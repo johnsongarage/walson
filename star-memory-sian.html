@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별 기억 카드 시안</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#fffdfd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 별 기억 카드 시안(2026-11-28).
+     가르시아 "별자리에서 과거의 별을 보았을 때 기록들로 시각화하고 날씨와 시간대를 단순 정보가 아니게 글로 한번 다듬어서 전달 …
+     비가 그친 뒤라는 표현은 날씨 정보에서 알 수 없는 내용 … 과거의 기록을 재해석해서 다시 들여다보는 별자리" →
+     "별을 눌렀을 때 ① 그날의 하늘(날씨·시간대 작은 장면) ② 그날의 기록(시간·거리·날짜) ③ 그날의 문장(왈슨이 재해석한 기억 문장)
+     + 왈슨 문장을 고치거나 내 한 줄을 더할 수 있게 — 시스템이 해석한 기억과 사용자가 남긴 기억이 같이".
+     - 문장은 휴대폰 안 규칙(아래 FACTS)으로 만든다 — AI·서버 없음. 문장마다 "근거"(어떤 기록·날씨에서 나왔나)를 같이 보인다.
+     - 날씨는 앞뒤 몇 시간의 흐름(비 → 그침)을 본다 — 그래야 "비가 그친 뒤"가 나온다.
+     - 값은 모두 가짜(동네 날씨도 가짜)이고 이 페이지는 아무 데도 보내거나 받지 않는다.
+       고친 문장·내 한 줄만 이 브라우저(localStorage walson_sian_memory_v1)에 둔다.
+     그림 칸(하늘 장면·밤하늘)은 테마와 상관없이 그 시간 하늘 색이라 hsl()로 적는다(_dev/theme-black.py가 안 건드리게). */
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 18px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 420px; margin: 0 auto; }
+  .sian-top { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); margin: 0 2px 12px; word-break: keep-all; }
+  .sian-top b { color: var(--ink); }
+  .sec { margin: 26px 2px 8px; font-size: 13px; font-weight: 900; color: var(--accent); }
+  .sec small { font-weight: 700; color: var(--ink-soft); margin-left: 4px; }
+  .note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+  .note b { color: var(--ink); }
+  .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 20px; padding: 12px; box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); }
+  .card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; }
+  .card-top b { font-size: 15px; font-weight: 800; }
+  .card-top span { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+
+  /* 이번 달 하늘 */
+  .sky-box { position: relative; border-radius: 16px; overflow: hidden; background: hsl(236 52% 9%); }
+  .sky-box canvas { display: block; width: 100%; cursor: pointer; touch-action: manipulation; }
+  .sky-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12.5px; font-weight: 700; color: hsl(250 60% 88%); pointer-events: none; }
+
+  /* 별 목록(빨리 고르기) */
+  .list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .list button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 10px;
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .list button i { font-style: normal; color: var(--ink-soft); font-weight: 600; margin-left: 3px; }
+
+  /* 기억 카드(아래에서 올라오는 판) */
+  .dim { position: fixed; inset: 0; background: rgba(10, 8, 30, .55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .mem { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 14px 14px 26px;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.25); animation: up .32s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .mem-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 10px; }
+  .mem-head b { font-size: 17px; font-weight: 900; }
+  .mem-head small { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-top: 2px; }
+  .x { border: 0; background: var(--panel); color: var(--ink); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .part { margin: 14px 2px 6px; font-size: 12px; font-weight: 900; color: var(--accent); letter-spacing: .02em; }
+  .part small { color: var(--ink-soft); font-weight: 700; margin-left: 4px; }
+
+  /* ① 그날의 하늘 */
+  .scene { position: relative; border-radius: 16px; overflow: hidden; }
+  .scene canvas { display: block; width: 100%; height: 150px; }
+  .scene .tag { position: absolute; left: 10px; top: 9px; font-size: 12px; font-weight: 800; color: hsl(0 0% 100%); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .flow { display: flex; gap: 3px; margin-top: 8px; }
+  .flow div { flex: 1; text-align: center; border-radius: 9px; padding: 5px 0 4px; background: var(--panel); border: 1.5px solid transparent; font-size: 15px; line-height: 1.1; }
+  .flow div small { display: block; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); margin-top: 3px; }
+  .flow div.walk { border-color: var(--accent); background: var(--hl); }
+  .flow div.walk small { color: var(--hl-ink); }
+  .flow-cap { margin: 5px 2px 0; font-size: 11.5px; color: var(--ink-soft); }
+
+  /* ② 그날의 기록 */
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .facts div { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; padding: 8px 9px; }
+  .facts small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+  .facts b { display: block; font-size: 15px; font-weight: 900; margin-top: 2px; }
+  .facts b.dim2 { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+
+  /* ③ 그날의 문장 */
+  .line-card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 13px 13px 11px; }
+  .who { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+  .who .badge { background: var(--hl); color: var(--hl-ink); border-radius: 999px; padding: 2px 8px; }
+  .said { margin: 7px 0 0; font-size: 17px; line-height: 1.55; font-weight: 800; word-break: keep-all; }
+  .basis { margin: 9px 0 0; padding: 0; list-style: none; font-size: 11.5px; line-height: 1.6; color: var(--ink-soft); }
+  .basis li::before { content: '· '; }
+  .orig { margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+  .orig summary { cursor: pointer; font-weight: 700; }
+  .orig p { margin: 5px 0 0; line-height: 1.5; }
+  .mine { margin-top: 8px; border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; }
+  .mine p { margin: 4px 0 0; font-size: 15px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+  .btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .btns button { border: 1.5px solid var(--panel-border); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 7px 12px;
+    font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .btns button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .edit textarea, .edit input { width: 100%; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: var(--bg);
+    border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 9px 10px; margin-top: 8px; resize: vertical; }
+  .edit .cnt { text-align: right; font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+
+  .mode { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 2px 10px; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+  .mode button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 11px;
+    font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .mode button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .flow div.info { font-size: 13px; font-weight: 800; padding: 6px 2px 5px; }
+  .rules { font-size: 12.5px; line-height: 1.6; border-collapse: collapse; width: 100%; }
+  .rules th, .rules td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--panel-border); vertical-align: top; word-break: keep-all; }
+  .rules th { font-size: 11.5px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="sian-top"><b>별 기억 카드 시안(11/28)</b>: 지난 별을 누르면 <b>① 그날의 하늘 ② 그날의 기록 ③ 그날의 문장</b>이 한 장으로 열려요.
+    왈슨 문장은 고칠 수 있고, 내 한 줄도 더할 수 있어요. <b>날씨 자료가 없을 때</b>는 휴대폰 안에서 계산되는 것(해 지는 시각·달 모양·절기)과 산책 습관만으로 문장을 만들어요.
+    값은 <b>모두 가짜</b>예요(동네 날씨 포함). 아무 데도 보내거나 받지 않고, 고친 문장만 이 브라우저에 남아요.</p>
+
+  <div class="mode" id="mode">날씨 자료
+    <button type="button" data-wx="1" aria-pressed="true">동네 날씨 있음</button>
+    <button type="button" data-wx="0" aria-pressed="false">없음 · 휴대폰 안 정보만</button></div>
+  <div class="card">
+    <div class="card-top"><b>11월 하늘 · 콩이자리</b><span id="cnt"></span></div>
+    <div class="sky-box"><canvas id="sky"></canvas><div class="sky-hint">별을 눌러 그날을 열어 보세요</div></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <p class="sec">왈슨이 문장을 고르는 법<small>가르시아용</small></p>
+  <table class="rules">
+    <tr><th>보는 것</th><th>나오는 말(예)</th><th>어디서</th></tr>
+    <tr><td>산책 전 3시간 비 → 걸을 땐 그침</td><td>비가 그친 뒤</td><td>동네 시간별 날씨</td></tr>
+    <tr><td>끝나고 1시간 안에 비</td><td>비가 쏟아지기 직전</td><td>동네 시간별 날씨</td></tr>
+    <tr><td>걷는 동안 비·눈</td><td>비가 내리던 · 첫눈이 내리던</td><td>동네 시간별 날씨</td></tr>
+    <tr><td>올겨울 처음 영하</td><td>올겨울 처음 영하로 내려간</td><td>기온 + 내 기록</td></tr>
+    <tr><td>어제 같은 시각보다 5도 넘게 떨어짐</td><td>어제보다 6도 쌀쌀해진</td><td>기온</td></tr>
+    <tr><td>걷는 동안 해가 짐</td><td>해가 지던 무렵</td><td>해 지는 시각(휴대폰 안 계산)</td></tr>
+    <tr><td>처음 밤 산책 · 이번 달 가장 긴 산책 · 나흘 넘게 쉬었다 나감</td><td>처음 나간 밤 · 가장 길었던 · 나흘 만의</td><td>내 기록만</td></tr>
+    <tr><th colspan="3">날씨 자료가 없어도 되는 것(휴대폰 안 계산 · 내 기록)</th></tr>
+    <tr><td>저녁·밤 산책 날 달이 보름 앞뒤</td><td>보름달이 뜨는 밤</td><td>달 모양 계산(날짜·시각만)</td></tr>
+    <tr><td>절기 앞뒤 하루(입동·소설·대설·동지 …)</td><td>입동 무렵 · 밤이 가장 긴 동지</td><td>날짜만</td></tr>
+    <tr><td>걷는 동안 해 짐</td><td>해가 지던 무렵</td><td>해 지는 시각 계산(동네를 모르면 전국 가운데로 어림)</td></tr>
+    <tr><td>지난 산책 대부분과 다른 시간대</td><td>평소엔 아침에 걷다가 이날은 저녁에</td><td>내 기록</td></tr>
+    <tr><td>사흘 넘게 같은 시간대로 이어 걸음</td><td>사흘 내리 아침마다</td><td>내 기록</td></tr>
+    <tr><td>별자리 코·눈 자리</td><td>콩이자리의 코가 된 별</td><td>별자리 순서</td></tr>
+  </table>
+  <p class="note">맞는 게 여럿이면 <b>점수가 가장 높은 하나가 주인공</b>, 그다음 하나를 둘째 문장으로 붙여요. 다 늘어놓으면 다시 날씨 정보처럼 읽혀서요.
+    날씨 자료가 없으면 날씨 줄은 건너뛰고 아래 줄들로만 골라요. 해·달·절기는 날짜와 시각만으로 휴대폰이 계산해서 밖으로 보내는 게 없어요.
+    아무것도 안 맞으면 기본 틀 <b>"비가 내리던 12도의 저녁, 32분의 산책이 별 하나로 남았어요"</b>로 써요.
+    <b>다녀와서 적은 산책</b>은 시각을 모르니 시간대·날씨 흐름 문장을 빼고 날짜만 써요.</p>
+  <p class="note"><b>정할 것</b>: ① 내가 고친 문장이 있으면 카드엔 내 문장을 먼저 보여요(왈슨 원래 문장은 접어 둠). 이대로 갈까요?
+    ② 3D 하늘 공유 링크에 문장을 실을지. 날짜와 날씨가 같이 가면 동네를 짐작할 수 있어서, 지금은 내 화면에서만 보이게 했어요.
+    ③ 실제 날씨를 받으려면 <b>날짜 + 동네(시·군·구) 중심 좌표</b>를 날씨 서비스에 보내야 해요. 붙이기 전에 따로 확인받을게요.</p>
+</div>
+
+<div class="dim" id="dim" hidden>
+  <div class="mem" role="dialog" aria-modal="true" aria-labelledby="memTitle">
+    <div class="mem-head"><div><b id="memTitle"></b><small id="memSub"></small></div><button class="x" id="close" aria-label="닫기">×</button></div>
+
+    <p class="part">① 그날의 하늘<small id="skySrc">동네 날씨 기준(어림)</small></p>
+    <div class="scene"><canvas id="scene"></canvas><span class="tag" id="sceneTag"></span></div>
+    <div class="flow" id="flow"></div>
+    <p class="flow-cap" id="flowCap"></p>
+
+    <p class="part">② 그날의 기록</p>
+    <div class="facts" id="facts"></div>
+
+    <p class="part">③ 그날의 문장</p>
+    <div class="line-card" id="lineCard"></div>
+  </div>
+</div>
+
+<script src="store.js?v=2"></script>
+<script src="site-config.js?v=12"></script>
+<script src="walk-stars.js?v=3"></script>
+<link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
+<script>
+(function () {
+  'use strict';
+  var DOG = 'poodle', NAME = '콩이';
+  var KEY = 'walson_sian_memory_v1';
+
+  // ── 가짜 산책 기록(11월) ──
+  // wx: 시간별 동네 날씨 [시, 날씨, 기온] — 산책 앞 4시간 ~ 뒤 2시간. yday: 어제 같은 시각 기온. 해 지는 시각은 sunsetMin으로 계산.
+  // km: 위치를 켠 잰 산책만. logged 'after' = 다녀와서 적은 산책(시각 모름).
+  function wx(from, list) { return list.map(function (x, i) { return { h: from + i, w: x[0], t: x[1] }; }); }
+  var WALKS = [
+    { id: 'w1', date: '2026-11-02', start: '07:40', min: 25, km: 1.6, yday: 8,
+      wx: wx(4, [['sun', 5], ['sun', 5], ['sun', 6], ['sun', 8], ['sun', 9], ['sun', 11]]) },
+    { id: 'w2', date: '2026-11-03', start: '18:40', min: 32, km: 2.1, yday: 13,
+      wx: wx(15, [['cloud', 14], ['rain', 13], ['rain', 13], ['rain', 12], ['rain', 12], ['rain', 11], ['cloud', 11]]) },
+    { id: 'w3', date: '2026-11-05', start: '17:05', min: 41, km: 2.6, yday: 12,
+      wx: wx(13, [['rain', 12], ['rain', 12], ['rain', 11], ['cloud', 11], ['cloud', 11], ['sun', 10], ['sun', 9]]),
+      memo: '' },
+    { id: 'w4', date: '2026-11-09', start: '13:10', min: 18, km: null, yday: 11,
+      wx: wx(9, [['cloud', 8], ['cloud', 9], ['cloud', 10], ['cloud', 10], ['cloud', 10], ['cloud', 10], ['cloud', 9]]) },
+    { id: 'w5', date: '2026-11-10', start: '21:20', min: 22, km: 1.3, yday: 10,
+      wx: wx(17, [['sun', 8], ['sun', 7], ['sun', 6], ['sun', 5], ['sun', 4], ['sun', 4], ['sun', 3]]) },
+    { id: 'w6', date: '2026-11-12', start: null, min: 30, km: null, logged: 'after', dayWx: ['cloud', 7],
+      memo: '공원 벤치 밑에서 고양이랑 눈싸움' },
+    { id: 'w7', date: '2026-11-15', start: '19:30', min: 27, km: 1.8, yday: 9,
+      wx: wx(15, [['cloud', 10], ['cloud', 10], ['cloud', 9], ['cloud', 9], ['cloud', 9], ['rain', 8], ['rain', 8]]) },
+    { id: 'w8', date: '2026-11-18', start: '07:20', min: 35, km: 2.2, yday: 3,
+      wx: wx(3, [['sun', 0], ['sun', -1], ['sun', -2], ['sun', -2], ['sun', -2], ['sun', -1], ['sun', 1]]) },
+    { id: 'w9', date: '2026-11-21', start: '16:40', min: 52, km: 3.4, yday: 7,
+      wx: wx(12, [['sun', 9], ['sun', 10], ['sun', 10], ['sun', 9], ['sun', 8], ['sun', 7], ['sun', 6]]) },
+    { id: 'w10', date: '2026-11-22', start: '09:00', min: 20, km: 1.1, yday: 2,
+      wx: wx(5, [['cloud', 1], ['cloud', 1], ['cloud', 0], ['snow', 0], ['snow', 0], ['snow', 1], ['cloud', 1]]) },
+    { id: 'w11', date: '2026-11-24', start: '18:10', min: 28, km: 1.7, yday: 6,
+      wx: wx(14, [['cloud', 7], ['cloud', 7], ['cloud', 6], ['cloud', 6], ['cloud', 5], ['cloud', 5], ['cloud', 4]]),
+      memo: '콩이가 처음으로 낙엽 더미에 뛰어들었다' }
+  ];
+
+  // ── 시간 ──
+  function hm(s) { var p = s.split(':'); return +p[0] * 60 + +p[1]; }
+  function hmText(m) { m = ((m % 1440) + 1440) % 1440; return (m / 60 | 0) + ':' + ('0' + m % 60).slice(-2); }
+  function todName(h) { return h >= 5 && h < 11 ? '아침' : h < 17 && h >= 11 ? '낮' : h >= 17 && h < 20 ? '저녁' : '밤'; }
+  function dayOf(w) { return +w.date.slice(8, 10); }
+  function dateText(w) { var d = new Date(w.date + 'T12:00'); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일'; }
+  var KO_N = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레'];
+
+  // ── 날씨 흐름 읽기 ──
+  function wxAt(w, h) { for (var i = 0; i < w.wx.length; i++) if (w.wx[i].h === h) return w.wx[i]; return null; }
+  function span(w) { var s = hm(w.start); return { s: s, e: s + w.min, sh: s / 60 | 0, eh: (s + w.min - 1) / 60 | 0 }; }
+  function during(w) { var p = span(w), out = []; for (var h = p.sh; h <= p.eh; h++) { var x = wxAt(w, h); if (x) out.push(x); } return out; }
+  function wet(x) { return x && (x.w === 'rain' || x.w === 'snow'); }
+  var WX_ON = true;   // 시안 전환: false면 날씨 자료가 없는 것처럼(휴대폰 안 계산 + 내 기록만)
+  function hasWx(w) { return WX_ON && !!(w.wx || w.dayWx); }
+  function tempOf(w) { if (!hasWx(w)) return null; if (!w.start) return w.dayWx[1]; var d = during(w); return d.length ? d[0].t : w.wx[0].t; }
+  function mainWx(w) {
+    if (!hasWx(w)) return null;
+    if (!w.start) return w.dayWx[0];
+    var d = during(w);
+    if (d.some(function (x) { return x.w === 'snow'; })) return 'snow';
+    if (d.some(function (x) { return x.w === 'rain'; })) return 'rain';
+    if (d.some(function (x) { return x.w === 'cloud'; })) return 'cloud';
+    return 'sun';
+  }
+  var WX_WORD = { sun: '맑음', cloud: '흐림', rain: '비', snow: '눈' };
+  // 화면에 적는 날씨 — 앞 3시간에 비가 왔고 지금은 안 오면 '비 갠 뒤'
+  function wxLabel(w) {
+    var mw = mainWx(w); if (!mw) return '모름';
+    if (!w.start || mw === 'rain' || mw === 'snow') return WX_WORD[mw];
+    var h0 = span(w).sh; return [h0 - 3, h0 - 2, h0 - 1].some(function (h) { return wet(wxAt(w, h)); }) ? '비 갠 뒤' : WX_WORD[mw];
+  }
+  var WX_ADJ = { sun: '맑은', cloud: '흐린', rain: '비가 내리던', snow: '눈이 내리던' };
+
+  // ── 휴대폰 안에서 계산되는 것(밖으로 보내는 것 없음) ──
+  // 해 지는 시각: NOAA 근사식. 동네를 모르면 전국 가운데(36.5, 127.8)로 어림 — 남북 끝 차이는 20분 안팎.
+  var HOME = { lat: 36.5, lon: 127.8, name: '전국 가운데 어림' };
+  function sunsetMin(date) {
+    var d = new Date(date + 'T12:00:00+09:00'), y0 = new Date(date.slice(0, 4) + '-01-01T12:00:00+09:00');
+    var N = Math.round((d - y0) / 864e5) + 1, g = 2 * Math.PI / 365 * (N - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var la = HOME.lat * Math.PI / 180, ha = Math.acos(Math.cos(90.833 * Math.PI / 180) / (Math.cos(la) * Math.cos(dec)) - Math.tan(la) * Math.tan(dec)) * 180 / Math.PI;
+    return Math.round(720 - 4 * (HOME.lon - ha) - eq + 540);
+  }
+  // 달 모양: 0 = 삭(그믐), 0.5 = 보름. 기준 삭 2000-01-06 18:14 UTC, 삭망월 29.53일.
+  function moonAge(date, min) {
+    var t = new Date(date + 'T00:00:00+09:00').getTime() + (min == null ? 21 * 60 : min) * 6e4;
+    var a = ((t / 864e5 + 2440587.5 - 2451550.26) / 29.530588853) % 1; return a < 0 ? a + 1 : a;
+  }
+  function moonName(a) {
+    return a < 0.03 || a > 0.97 ? '그믐(달 없는 밤)' : a < 0.22 ? '초승달' : a < 0.29 ? '상현달' : a < 0.46 ? '차오르는 달' : a < 0.54 ? '보름달'
+      : a < 0.71 ? '기우는 달' : a < 0.78 ? '하현달' : '그믐달';
+  }
+  var TERMS = [['01-05', '소한'], ['01-20', '대한'], ['02-04', '입춘'], ['11-07', '입동'], ['11-22', '소설'], ['12-07', '대설'], ['12-22', '동지']];
+  function termOf(date) {
+    var d0 = new Date('2001-' + date.slice(5) + 'T12:00');
+    for (var i = 0; i < TERMS.length; i++) { var dd = Math.round((d0 - new Date('2001-' + TERMS[i][0] + 'T12:00')) / 864e5); if (Math.abs(dd) <= 1) return { name: TERMS[i][1], off: dd }; }
+    return null;
+  }
+  function seasonText(date) {
+    var t = termOf(date); if (t) return t.name + ' 무렵';
+    var m = +date.slice(5, 7), d = +date.slice(8, 10);
+    return m + '월 ' + (d <= 10 ? '초' : d <= 20 ? '중순' : '끝자락');
+  }
+
+  // ── 그날에 맞는 것(점수가 높을수록 드문 것) ──
+  function facts(w, idx) {
+    var out = [], prev = WALKS.slice(0, idx);
+    var tmp = tempOf(w), mw = mainWx(w);
+    var gapDays = prev.length ? dayOf(w) - dayOf(prev[prev.length - 1]) : 0;
+    var longest = WALKS.every(function (o) { return o.min <= w.min; });
+    if (w.start) {
+      var p = span(w), h0 = p.sh, tod = todName(h0);
+      var before = [h0 - 3, h0 - 2, h0 - 1].map(function (h) { return wxAt(w, h); });
+      var rainBefore = before.filter(wet);
+      var after = [p.eh + 1].map(function (h) { return wxAt(w, h); }).filter(wet);
+      var snowNow = mw === 'snow', rainNow = mw === 'rain', W_ = hasWx(w);
+      if (!W_) { rainBefore = []; after = []; }
+      if (snowNow && !prev.some(function (o) { return o.start && mainWx(o) === 'snow'; }))
+        out.push({ k: 'firstSnow', score: 10, lead: '올겨울 첫눈이 내리던 ' + tod, why: '걷는 동안 눈(' + h0 + '시) · 이번 겨울 내 기록 중 처음' });
+      if (!rainNow && !snowNow && rainBefore.length)
+        out.push({ k: 'rainStopped', score: 9, lead: '비가 그친 뒤 ' + tmp + '도의 ' + tod,
+          why: '산책 전 ' + rainBefore[0].h + '~' + (rainBefore[rainBefore.length - 1].h + 1) + '시 비 → 걸을 땐 그침' });
+      if (!rainNow && !snowNow && after.length)
+        out.push({ k: 'rainAfter', score: 8, lead: '비가 쏟아지기 직전의 ' + tod, say: function (m) { return '비가 쏟아지기 직전의 ' + tod + ', ' + m + '분을 걷고 무사히 들어왔어요.'; },
+          why: '끝나고 ' + after[0].h + '시부터 비' });
+      if (W_ && tmp < 0 && !prev.some(function (o) { return tempOf(o) != null && tempOf(o) < 0; }))
+        out.push({ k: 'firstFreeze', score: 9, lead: '올겨울 처음 영하로 내려간 ' + tod, say: function (m) { return '올겨울 처음 영하 ' + (-tmp) + '도로 내려간 ' + tod + '에도 ' + m + '분을 함께 걸었어요.'; },
+          why: '기온 ' + tmp + '℃ · 이번 겨울 내 기록 중 처음 영하' });
+      if (W_ && w.yday - tmp >= 5)
+        out.push({ k: 'drop', score: 7, lead: '어제보다 ' + (w.yday - tmp) + '도 쌀쌀해진 ' + tod, why: '어제 같은 시각 ' + w.yday + '℃ → ' + tmp + '℃' });
+      var ss = sunsetMin(w.date);
+      if (ss >= p.s - 10 && ss <= p.e + 10)
+        out.push({ k: 'sunset', score: 7, lead: '해가 지던 무렵', say: function (m) { return '해가 지던 무렵 나가서 ' + m + '분, 걷는 사이 하늘이 저물었어요.'; },
+          second: '걷는 사이 해가 졌어요.', why: '해 진 시각 ' + hmText(ss) + '(휴대폰 계산 · ' + HOME.name + ') · 산책 ' + w.start + '~' + hmText(p.e) });
+      if (tod === '밤' && !prev.some(function (o) { return o.start && todName(span(o).sh) === '밤'; }))
+        out.push({ k: 'firstNight', score: 8, lead: '처음으로 함께 나간 밤', why: '내 기록 중 첫 밤 산책(' + w.start + ')' });
+      // 달: 저녁·밤 산책만(아침 보름달은 지는 달이라 뺌). 구름은 모르니 '뜨는'으로만 말한다.
+      var ma = moonAge(w.date, p.s);
+      if ((tod === '저녁' || tod === '밤') && Math.abs(ma - 0.5) < 0.05)
+        out.push({ k: 'fullMoon', score: 8, lead: (W_ && mw !== 'sun' ? '구름 뒤로 보름달이 떠 있던 ' : '보름달이 뜨는 ') + tod, why: '달 모양 보름(휴대폰 계산 · 날짜와 시각만)' });
+      // 습관: 지난 잰 산책 다섯 넘게 중 60% 넘게 같은 시간대인데 이번엔 다름
+      var past = prev.filter(function (o) { return o.start; }), cnt = {};
+      past.forEach(function (o) { var t = todName(span(o).sh); cnt[t] = (cnt[t] || 0) + 1; });
+      var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+      if (past.length >= 5 && top && top !== tod && cnt[top] / past.length >= 0.6)
+        out.push({ k: 'unusual', score: 7, lead: '평소엔 ' + top + '에 걷다가 이날은 ' + tod + '에 나간 길', why: '지난 ' + past.length + '번 중 ' + cnt[top] + '번이 ' + top });
+      // 같은 시간대로 하루씩 이어 걸음
+      var run = 1;
+      for (var j = idx - 1; j >= 0; j--) { var o = WALKS[j], q = WALKS[j + 1];
+        if (!o.start || todName(span(o).sh) !== tod || dayOf(q) - dayOf(o) !== 1) break; run++; }
+      if (run >= 3) out.push({ k: 'streak', score: 6, lead: (KO_N[run] || run + '일') + ' 내리 ' + tod + '마다 나간 길', why: '이어진 ' + run + '일 모두 ' + tod + ' 산책' });
+      if (W_ && rainNow) out.push({ k: 'rainNow', score: 5, lead: '비가 내리던 ' + tmp + '도의 ' + tod, why: '걷는 동안 비 · ' + tmp + '℃' });
+    }
+    var term = termOf(w.date);
+    if (term) out.push(term.name === '동지'
+      ? { k: 'term', score: 8, lead: '일 년 중 밤이 가장 긴 동지', why: '절기 동지(날짜만)' }
+      : { k: 'term', score: 5, lead: term.name + ' 무렵' + (w.start ? '의 ' + todName(span(w).sh) : ''), second: term.name + ' 무렵이었어요.', why: '절기 ' + term.name + (term.off ? (term.off > 0 ? ' 다음 날' : ' 전날') : ' 당일') + '(날짜만)' });
+    if (idx >= 12 && idx <= 14)
+      out.push({ k: 'pos', score: 4, lead: NAME + '자리의 ' + (idx === 12 ? '코' : '눈') + ' 자리', second: NAME + '자리의 ' + (idx === 12 ? '코' : idx === 13 ? '한쪽 눈' : '마지막 눈') + '이 된 별이에요.', why: '이번 달 ' + (idx + 1) + '번째 별' });
+    if (gapDays >= 4) out.push({ k: 'gap', score: 6, lead: (KO_N[gapDays] || gapDays + '일') + ' 만에 나간 길', second: (KO_N[gapDays] || gapDays + '일') + ' 만의 산책이었어요.',
+      why: '지난 산책 ' + prev[prev.length - 1].date.slice(5).replace('-', '/') + ' 뒤 ' + gapDays + '일' });
+    if (longest) out.push({ k: 'longest', score: 7, lead: '이번 달 가장 길었던 산책', second: '이번 달 가장 긴 산책이에요.', why: '11월 산책 중 가장 김(' + w.min + '분)' });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out;
+  }
+
+  // ── 문장 만들기 ──
+  function sentence(w, idx) {
+    var fs = facts(w, idx), tmp = tempOf(w), mw = mainWx(w);
+    if (!w.start) {
+      var fa = fs.filter(function (f) { return f.k === 'gap' || f.k === 'term' || f.k === 'longest'; })[0];
+      if (fa) return { text: fa.lead + ', ' + w.min + '분을 다녀온 산책이 별 하나로 남았어요.', basis: [fa.why, '다녀와서 적은 산책이라 시각은 몰라요 — 시간대·날씨 흐름은 빼요', '걸은 시간 ' + w.min + '분(적은 값)'] };
+      return { text: dateText(w).replace(/ \S+요일$/, '') + ', ' + w.min + '분을 다녀온 산책이 별 하나로 남았어요.',
+        basis: ['다녀와서 적은 산책이라 시각을 몰라요 — 시간대·날씨 흐름은 빼고 날짜만', '걸은 시간 ' + w.min + '분(적은 값)'] };
+    }
+    var tod = todName(span(w).sh);
+    if (!fs.length && !mw) {
+      var wd = '일월화수목금토'[new Date(w.date + 'T12:00').getDay()];
+      return { text: seasonText(w.date) + ', ' + wd + '요일 ' + tod + '의 ' + w.min + '분이 별 하나로 남았어요.',
+        basis: ['날씨 자료 없음 — 날짜·시간대만', '계절 ' + seasonText(w.date) + '(날짜만)', '시간대 ' + tod + '(' + w.start + ') · 걸은 시간 ' + w.min + '분'] };
+    }
+    if (!fs.length) {
+      return { text: WX_ADJ[mw] + ' ' + tmp + '도의 ' + tod + ', ' + w.min + '분의 산책이 별 하나로 남았어요.',
+        basis: ['날씨 ' + WX_WORD[mw] + ' · ' + tmp + '℃', '시간대 ' + tod + '(' + w.start + ')', '걸은 시간 ' + w.min + '분'] };
+    }
+    var a = fs[0];
+    var text = a.say ? a.say(w.min) : a.lead + ', ' + w.min + '분의 산책이 별 하나로 남았어요.';
+    var basis = [a.why];
+    var b = fs.filter(function (f) { return f.second && f.k !== a.k; })[0];
+    if (b) { text += ' ' + b.second; basis.push(b.why); }
+    basis.push('걸은 시간 ' + w.min + '분 · ' + w.start + ' 시작');
+    return { text: text, basis: basis, main: a.k };
+  }
+
+  // ── 저장(이 브라우저만) ──
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save(all) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {} }
+
+  // ── 이번 달 하늘 ──
+  var sky = document.getElementById('sky'), PTS = [], HIT = [];
+  var TOD_C = { 아침: [255, 226, 150], 낮: [255, 255, 255], 저녁: [255, 182, 212], 밤: [172, 212, 255] };
+  function starColor(w) { return w.start ? TOD_C[todName(span(w).sh)] : [210, 200, 230]; }
+  function drawSky(sel) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 3), W = sky.clientWidth || 380, H = Math.round(W * 0.78);
+    sky.width = W * dpr; sky.height = H * dpr; sky.style.height = H + 'px';
+    var g = sky.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, 'hsl(236 52% 9%)'); bg.addColorStop(1, 'hsl(250 45% 18%)');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var r = WalsonStars.rng(1128);
+    for (var i = 0; i < 70; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.15 + r() * 0.35).toFixed(2) + ')'; g.fillRect(r() * W, r() * H, 1.2, 1.2); }
+    var raw = WalsonStars.shapePoints(DOG), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    raw.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+    var s = Math.min((W - 90) / (x1 - x0), (H - 90) / (y1 - y0)), ox = (W - (x1 - x0) * s) / 2 - x0 * s, oy = 34 - y0 * s;
+    PTS = raw.map(function (p) { return { x: ox + p.x * s, y: oy + p.y * s }; });
+    // 선
+    g.strokeStyle = 'rgba(200,190,255,.28)'; g.lineWidth = 1; g.setLineDash([3, 4]);
+    WalsonStars.shapeEdges(DOG).forEach(function (e) { var a = PTS[e[0]], b = PTS[e[1]]; if (!a || !b) return; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
+    g.setLineDash([]);
+    HIT = [];
+    PTS.forEach(function (p, i) {
+      var w = WALKS[i];
+      if (!w) { g.fillStyle = 'rgba(200,190,255,.35)'; g.beginPath(); g.arc(p.x, p.y, 2, 0, 7); g.fill(); return; }
+      var c = starColor(w), rad = 3 + 4 * Math.min(1, w.min / 50), on = sel === i;
+      var halo = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * (on ? 5 : 3.2));
+      halo.addColorStop(0, 'rgba(' + c + ',.55)'); halo.addColorStop(1, 'rgba(' + c + ',0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(p.x, p.y, rad * (on ? 5 : 3.2), 0, 7); g.fill();
+      g.fillStyle = 'rgb(' + c + ')'; g.beginPath(); g.arc(p.x, p.y, rad * 0.55, 0, 7); g.fill();
+      var saved = load()[w.id];
+      if (saved && (saved.edit || saved.line)) { g.strokeStyle = 'rgba(255,150,200,.9)'; g.lineWidth = 1.4; g.beginPath(); g.arc(p.x, p.y, rad + 3, 0, 7); g.stroke(); }
+      HIT.push({ i: i, x: p.x, y: p.y });
+    });
+    document.getElementById('cnt').textContent = '별 ' + WALKS.length + '/15 · 분홍 테 = 내 한 줄';
+  }
+  sky.addEventListener('click', function (ev) {
+    var b = sky.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, best = null, bd = 30;
+    HIT.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } });
+    if (best) open(best.i);
+  });
+  var list = document.getElementById('list');
+  function drawList() {
+    list.innerHTML = '';
+    WALKS.forEach(function (w, i) {
+      var bt = document.createElement('button'); bt.type = 'button';
+      var sub = !w.start ? '적은 산책' : (mainWx(w) ? wxLabel(w) + ' ' : '') + todName(span(w).sh);
+      bt.innerHTML = (+w.date.slice(5, 7)) + '/' + dayOf(w) + '<i>' + sub + '</i>';
+      bt.addEventListener('click', function () { open(i); });
+      list.appendChild(bt);
+    });
+  }
+  drawList();
+  // 날씨 자료 있음/없음 전환(시안용)
+  Array.prototype.forEach.call(document.querySelectorAll('#mode button'), function (b) {
+    b.addEventListener('click', function () {
+      WX_ON = b.getAttribute('data-wx') === '1';
+      Array.prototype.forEach.call(document.querySelectorAll('#mode button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      drawList(); drawSky(cur);
+    });
+  });
+
+  // 달 모양 그리기(a: 0 삭 ~ 0.5 보름 ~ 1)
+  function drawMoon(g, x, y, rad, a, bgc) {
+    if (a < 0.03 || a > 0.97) return;   // 삭 — 달 없는 밤은 별만
+    var glow = g.createRadialGradient(x, y, 0, x, y, rad * 3); glow.addColorStop(0, 'rgba(255,250,220,.35)'); glow.addColorStop(1, 'rgba(255,250,220,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y, rad * 3, 0, 7); g.fill();
+    g.fillStyle = 'hsl(50 90% 88%)'; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    var off = 2 * rad * (1 - Math.abs(a - 0.5) * 2);
+    if (Math.abs(a - 0.5) > 0.04) {   // 보름 앞뒤 하루쯤은 둥글게
+      g.save(); g.beginPath(); g.arc(x, y, rad + 0.5, 0, 7); g.clip();
+      g.fillStyle = bgc; g.beginPath(); g.arc(a < 0.5 ? x - off : x + off, y, rad + 1, 0, 7); g.fill(); g.restore();
+    }
+  }
+
+  // ── ① 그날의 하늘 장면 ──
+  var GRAD = {
+    clear: { 아침: ['hsl(205 70% 68%)', 'hsl(35 90% 84%)'], 낮: ['hsl(205 78% 58%)', 'hsl(198 70% 84%)'], 저녁: ['hsl(255 42% 34%)', 'hsl(15 85% 68%)'], 밤: ['hsl(236 52% 9%)', 'hsl(240 40% 22%)'] },
+    gray: { 아침: ['hsl(210 12% 60%)', 'hsl(210 12% 80%)'], 낮: ['hsl(210 12% 62%)', 'hsl(210 10% 82%)'], 저녁: ['hsl(250 16% 30%)', 'hsl(20 22% 52%)'], 밤: ['hsl(230 20% 10%)', 'hsl(230 15% 22%)'] }
+  };
+  function drawScene(w, sent) {
+    var c = document.getElementById('scene'), dpr = Math.min(window.devicePixelRatio || 1, 3), W = c.clientWidth || 380, H = 150;
+    c.width = W * dpr; c.height = H * dpr;
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var mw = mainWx(w), tod = w.start ? todName(span(w).sh) : '낮', key = sent.main;
+    var afterRain = key === 'rainStopped', wetGround = mw === 'rain' || afterRain || mw === 'snow';
+    var gr = GRAD[(mw === 'sun' || afterRain || !mw) ? 'clear' : 'gray'][tod];
+    if (key === 'sunset') gr = ['hsl(262 40% 32%)', 'hsl(18 90% 66%)'];
+    // 해가 진 지 20분 넘은 저녁은 어스름 — 해 대신 달(해 지는 시각은 휴대폰 계산)
+    var dusk = tod === '저녁' && w.start && hm(w.start) > sunsetMin(w.date) + 20;
+    if (dusk && key !== 'sunset') gr = (mw === 'sun' || afterRain || !mw) ? ['hsl(240 45% 15%)', 'hsl(268 32% 36%)'] : ['hsl(235 18% 13%)', 'hsl(250 14% 28%)'];
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, gr[0]); bg.addColorStop(1, gr[1]);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var r = WalsonStars.rng(dayOf(w) * 97);
+    var groundY = H - 30;
+    // 해·달
+    if (tod === '밤' || dusk) {
+      for (var i = 0; i < (mw === 'sun' || !mw ? 40 : 8); i++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + r() * 0.6).toFixed(2) + ')'; g.fillRect(r() * W, r() * (groundY - 20), 1.4, 1.4); }
+      if (mw === 'sun' || !mw) drawMoon(g, W * 0.78, 36, 13, moonAge(w.date, hm(w.start)), gr[0]);
+    } else if (mw === 'sun' || !mw || afterRain || key === 'sunset') {
+      var sx = tod === '아침' ? W * 0.18 : tod === '낮' ? W * 0.5 : W * 0.8, sy = tod === '낮' ? 30 : tod === '아침' ? 62 : groundY - 4;
+      var halo = g.createRadialGradient(sx, sy, 0, sx, sy, 46); halo.addColorStop(0, 'rgba(255,240,200,.75)'); halo.addColorStop(1, 'rgba(255,240,200,0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(sx, sy, 46, 0, 7); g.fill();
+      g.fillStyle = tod === '저녁' || key === 'sunset' ? 'hsl(22 95% 62%)' : 'hsl(45 100% 80%)'; g.beginPath(); g.arc(sx, sy, 14, 0, 7); g.fill();
+    }
+    // 비 갠 뒤: 옅은 무지개(낮·저녁만)
+    if (afterRain && tod !== '밤') {
+      ['255,120,120', '255,200,120', '150,220,150', '130,170,255'].forEach(function (col, k) {
+        g.strokeStyle = 'rgba(' + col + ',.22)'; g.lineWidth = 4; g.beginPath(); g.arc(W * 0.35, groundY + 30, 120 - k * 5, Math.PI * 1.08, Math.PI * 1.62); g.stroke();
+      });
+    }
+    // 구름
+    var clouds = !mw ? 0 : mw === 'sun' ? 1 : afterRain ? 2 : 5, cc = tod === '밤' ? 'rgba(90,95,120,' : 'rgba(255,255,255,';
+    for (var k = 0; k < clouds; k++) {
+      var cx = r() * W, cy = 18 + r() * 40, cw = 50 + r() * 50, a = mw === 'sun' ? 0.5 : afterRain ? 0.55 : 0.7;
+      if (mw !== 'sun' && !afterRain && tod !== '밤') cc = 'rgba(190,195,205,';
+      g.fillStyle = cc + a + ')';
+      [[0, 0, 1], [-0.3, 0.15, 0.7], [0.32, 0.12, 0.75]].forEach(function (b) { g.beginPath(); g.ellipse(cx + b[0] * cw, cy + b[1] * 30, cw * 0.38 * b[2], 14 * b[2], 0, 0, 7); g.fill(); });
+    }
+    // 땅
+    g.fillStyle = tod === '밤' ? 'hsl(240 25% 12%)' : tod === '저녁' ? 'hsl(260 20% 26%)' : 'hsl(140 18% 42%)';
+    if (mw === 'snow') g.fillStyle = 'hsl(220 30% 92%)';
+    g.fillRect(0, groundY, W, H - groundY);
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, groundY, W, 2);
+    // 물웅덩이(젖은 길)
+    if (wetGround && mw !== 'snow') {
+      for (var q = 0; q < 4; q++) { var px = 30 + r() * (W - 60), pw = 20 + r() * 30;
+        g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(px, groundY + 12 + r() * 10, pw, 3.5, 0, 0, 7); g.fill(); }
+    }
+    // 비·눈
+    if (mw === 'rain') { g.strokeStyle = 'rgba(220,230,255,.55)'; g.lineWidth = 1.1;
+      for (var d = 0; d < 70; d++) { var rx = r() * W, ry = r() * groundY; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 3, ry + 9); g.stroke(); } }
+    if (mw === 'snow') { g.fillStyle = 'rgba(255,255,255,.9)';
+      for (var n = 0; n < 55; n++) { g.beginPath(); g.arc(r() * W, r() * groundY, 1 + r() * 1.6, 0, 7); g.fill(); } }
+    // 우리 개
+    if (DOG_IMG.complete && DOG_IMG.naturalWidth) {
+      var dh = 34, dw = dh * DOG_IMG.naturalWidth / DOG_IMG.naturalHeight;
+      g.imageSmoothingEnabled = false; g.drawImage(DOG_IMG, W * 0.14, groundY - dh + 8, dw, dh);
+    }
+    var tag = !mw ? (w.start ? tod + ' ' + w.start + ' · 날씨 모름' + (tod === '저녁' || tod === '밤' ? ' · ' + moonName(moonAge(w.date, hm(w.start))) : '') : '그날 · 날씨 모름')
+      : w.start ? tod + ' ' + w.start + ' · ' + wxLabel(w) + ' ' + tempOf(w) + '℃' : '그날 · ' + WX_WORD[mw] + ' ' + tempOf(w) + '℃(하루 어림)';
+    document.getElementById('sceneTag').textContent = tag;
+  }
+  var DOG_IMG = new Image(); DOG_IMG.src = 'icons/dot-dogs/px/' + DOG + '.png';
+
+  function glyph(x) { if (!x) return '·'; if (x.w === 'sun') return (x.h >= 18 || x.h < 6) ? '🌙' : '☀️'; return { cloud: '☁️', rain: '🌧️', snow: '❄️' }[x.w]; }
+  function drawFlow(w) {
+    var el = document.getElementById('flow'), cap = document.getElementById('flowCap');
+    el.innerHTML = '';
+    if (!hasWx(w)) {
+      el.hidden = false;
+      var a = moonAge(w.date, w.start ? hm(w.start) : null), moonIc = Array.from('🌑🌒🌓🌔🌕🌖🌗🌘')[Math.round(a * 8) % 8];
+      [['🗓️', seasonText(w.date)], ['🌇', '해 짐 ' + hmText(sunsetMin(w.date))], [moonIc, moonName(a).replace('(달 없는 밤)', '')]].forEach(function (c) {
+        var d = document.createElement('div'); d.className = 'info'; d.innerHTML = c[0] + '<small>' + c[1] + '</small>'; el.appendChild(d);
+      });
+      cap.textContent = '날씨 자료 없음 — 절기·해 지는 시각·달 모양은 날짜' + (w.start ? '와 시각' : '') + '만으로 휴대폰이 계산(해는 ' + HOME.name + ')';
+      return;
+    }
+    if (!w.start) { el.hidden = true; cap.textContent = '다녀와서 적은 산책이라 그날 하루 날씨만 보여요.'; return; }
+    el.hidden = false;
+    var p = span(w);
+    for (var h = p.sh - 3; h <= p.eh + 1; h++) {
+      var x = wxAt(w, h), d = document.createElement('div');
+      if (h >= p.sh && h <= p.eh) d.className = 'walk';
+      d.innerHTML = glyph(x) + '<small>' + (h >= p.sh && h <= p.eh ? '산책' : h + '시') + '</small>';
+      el.appendChild(d);
+    }
+    cap.textContent = '산책 앞 3시간부터 끝난 뒤 1시간까지 동네 날씨(가짜 값)';
+  }
+
+  function drawFacts(w) {
+    var p = w.start ? span(w) : null;
+    var rows = [
+      ['날짜', (+w.date.slice(5, 7)) + '/' + dayOf(w) + ' ' + '일월화수목금토'[new Date(w.date + 'T12:00').getDay()]],
+      ['시간대', w.start ? todName(p.sh) : null, '시각 모름'],
+      ['걸은 시간', w.min + '분'],
+      ['거리', w.km ? w.km.toFixed(1) + 'km' : null, w.logged === 'after' ? '적은 산책' : '위치 끔'],
+      hasWx(w) ? ['날씨', wxLabel(w)] : ['해 진 시각', hmText(sunsetMin(w.date))],
+      hasWx(w) ? ['기온', tempOf(w) + '℃'] : ['달', moonName(moonAge(w.date, w.start ? hm(w.start) : null)).replace('(달 없는 밤)', '')]
+    ];
+    document.getElementById('facts').innerHTML = rows.map(function (r) {
+      return '<div><small>' + r[0] + '</small>' + (r[1] != null ? '<b>' + r[1] + '</b>' : '<b class="dim2">' + r[2] + '</b>') + '</div>';
+    }).join('');
+  }
+
+  // ── ③ 그날의 문장(왈슨 + 나) ──
+  var cur = -1, mode = 'view';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function drawLine() {
+    var w = WALKS[cur], sent = sentence(w, cur), all = load(), my = all[w.id] || {}, box = document.getElementById('lineCard');
+    var memo = w.memo ? '<div class="mine"><div class="who">그날 남긴 메모</div><p>' + esc(w.memo) + '</p></div>' : '';
+    if (mode === 'edit') {
+      box.innerHTML = '<div class="who"><span class="badge">문장 고치기</span>왈슨 문장을 내 말로</div>' +
+        '<div class="edit"><textarea id="ed" rows="3" maxlength="80">' + esc(my.edit || sent.text) + '</textarea><div class="cnt" id="edc"></div></div>' +
+        '<div class="btns"><button class="main" id="ok">저장</button>' + (my.edit ? '<button id="reset">왈슨 문장으로 되돌리기</button>' : '') + '<button id="cancel">취소</button></div>';
+      var ed = document.getElementById('ed'), edc = document.getElementById('edc');
+      function c1() { edc.textContent = ed.value.length + '/80'; } ed.addEventListener('input', c1); c1(); ed.focus();
+      document.getElementById('ok').onclick = function () { var v = ed.value.trim(); if (v && v !== sent.text) my.edit = v; else delete my.edit; put(w, my); };
+      if (my.edit) document.getElementById('reset').onclick = function () { delete my.edit; put(w, my); };
+      document.getElementById('cancel').onclick = function () { mode = 'view'; drawLine(); };
+      return;
+    }
+    if (mode === 'line') {
+      box.innerHTML = '<div class="who"><span class="badge">내 한 줄</span>이 별에 남길 말</div>' +
+        '<div class="edit"><input id="ln" maxlength="60" placeholder="예) 우산 들고 나갔는데 결국 안 썼다" value="' + esc(my.line || '') + '"><div class="cnt" id="lnc"></div></div>' +
+        '<div class="btns"><button class="main" id="ok">남기기</button>' + (my.line ? '<button id="del">지우기</button>' : '') + '<button id="cancel">취소</button></div>';
+      var ln = document.getElementById('ln'), lnc = document.getElementById('lnc');
+      function c2() { lnc.textContent = ln.value.length + '/60'; } ln.addEventListener('input', c2); c2(); ln.focus();
+      document.getElementById('ok').onclick = function () { var v = ln.value.trim(); if (v) { my.line = v; my.lineAt = Date.now(); } else delete my.line; put(w, my); };
+      if (my.line) document.getElementById('del').onclick = function () { delete my.line; put(w, my); };
+      document.getElementById('cancel').onclick = function () { mode = 'view'; drawLine(); };
+      return;
+    }
+    var edited = !!my.edit;
+    box.innerHTML =
+      '<div class="who">' + (edited ? '<span class="badge">내가 고친 문장</span>' : '<span class="badge">왈슨의 문장</span>' + (hasWx(w) ? '그날 기록과 동네 날씨로 다시 쓴 기억' : '그날 기록과 해·달·절기로 다시 쓴 기억')) + '</div>' +
+      '<p class="said">' + esc(edited ? my.edit : sent.text) + '</p>' +
+      (edited ? '<details class="orig"><summary>왈슨 원래 문장</summary><p>' + esc(sent.text) + '</p></details>'
+              : '<ul class="basis">' + sent.basis.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>') +
+      memo +
+      (my.line ? '<div class="mine"><div class="who">내 한 줄</div><p>' + esc(my.line) + '</p></div>' : '') +
+      '<div class="btns"><button id="toEdit">✎ 문장 고치기</button><button id="toLine">' + (my.line ? '내 한 줄 고치기' : '+ 내 한 줄') + '</button></div>';
+    document.getElementById('toEdit').onclick = function () { mode = 'edit'; drawLine(); };
+    document.getElementById('toLine').onclick = function () { mode = 'line'; drawLine(); };
+  }
+  function put(w, my) {
+    var all = load(); if (my.edit || my.line) all[w.id] = my; else delete all[w.id];
+    save(all); mode = 'view'; drawLine(); drawSky(cur);
+  }
+
+  // ── 열기·닫기 ──
+  var dim = document.getElementById('dim');
+  function open(i) {
+    cur = i; mode = 'view';
+    var w = WALKS[i], sent = sentence(w, i);
+    document.getElementById('memTitle').textContent = dateText(w);
+    document.getElementById('skySrc').textContent = hasWx(w) ? '동네 날씨 기준(어림)' : '날씨 자료 없음 · 해·달은 휴대폰 계산';
+    document.getElementById('memSub').textContent = NAME + '자리 ' + (i + 1) + '번째 별' + (i === 13 ? ' · 오른쪽 눈' : '');
+    dim.hidden = false; document.body.style.overflow = 'hidden';
+    drawScene(w, sent); drawFlow(w); drawFacts(w); drawLine(); drawSky(i);
+  }
+  function close() { dim.hidden = true; document.body.style.overflow = ''; cur = -1; drawSky(-1); }
+  document.getElementById('close').onclick = close;
+  dim.addEventListener('click', function (e) { if (e.target === dim) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dim.hidden) close(); });
+
+  drawSky(-1);
+  window.addEventListener('resize', function () { drawSky(cur); if (cur >= 0) drawScene(WALKS[cur], sentence(WALKS[cur], cur)); });
+  var m = /#w(\d+)/.exec(location.hash); if (m && WALKS[m[1] - 1]) open(m[1] - 1);
+})();
+</script>
+</body>
+</html>

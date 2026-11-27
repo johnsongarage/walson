@@ -67,7 +67,7 @@
       var k = w.date;
       if ((perDay[k] || 0) >= PER_DAY) { capped = true; return; }
       perDay[k] = (perDay[k] || 0) + 1;
-      var s = { date: w.date, min: Math.round(Number(w.durationMin) || 0), h: hourOf(w) };
+      var s = { date: w.date, min: Math.round(Number(w.durationMin) || 0), h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
       (stars.length < GOAL ? stars : over).push(s);
     });
     return { ym: ym, stars: stars, over: over, full: stars.length >= GOAL, dayCapped: capped };
@@ -290,6 +290,8 @@
         if (i >= GOAL) flare = Math.max(flare, 0.4);
         var twk = 0.88 + 0.12 * Math.sin(now / 900 * (0.8 + (i % 5) * 0.23) + i * 1.7);
         drawStar(g, p.x, p.y, L.r * sc, L.c, twk, flare);
+        // 내가 문장을 고쳤거나 한 줄을 남긴 별 — 분홍 테(별 기억 카드)
+        if (st.marked && st.marked[i] && i !== fi) { g.strokeStyle = 'hsla(330, 100%, 80%, 0.85)'; g.lineWidth = 1.2 * unit; g.beginPath(); g.arc(p.x, p.y, L.r + 3.5 * unit, 0, 7); g.stroke(); }
       }
       // 새 별 — 만난 날 별 쪽에서 별똥별이 날아와 자리 잡고 고리가 퍼짐
       if (fi >= 0 && at < SHOOT + POP + 500) {
@@ -356,7 +358,7 @@
         : '산책할 때마다 별이 하나씩 떠서 ' + esc(dogName() || '우리 개') + ' 얼굴이 돼요. ' + (GOAL - m.stars.length) + '개 남았어요.') + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
       (n ? '' : '<p class="wst-empty">분홍 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
-      '<p class="wst-rule">5분 넘게 걸은 산책 1번 = 별 1개(하루 2개까지) · 별 크기는 걸은 시간, 색은 아침·낮·저녁·밤 · 별을 누르면 그날 산책</p>' +
+      '<p class="wst-rule">5분 넘게 걸은 산책 1번 = 별 1개(하루 2개까지) · 별 크기는 걸은 시간, 색은 아침·낮·저녁·밤 · 별을 누르면 그날의 기억</p>' +
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
       '<div class="wst-btns">' + (n ? '<button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' : '') +
@@ -365,6 +367,8 @@
     var box = back.querySelector('.wst-sky'), cv = box.querySelector('canvas');
     var dpr = Math.min(3, window.devicePixelRatio || 1), cw = box.clientWidth || 340, chh = Math.round(cw * 0.95);
     cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); cv.style.height = chh + 'px';
+    function mark() { st.marked = window.WalsonMemory ? st.stars.concat(st.over).map(function (x) { return x.walk ? WalsonMemory.has(x.walk) : false; }) : null; }
+    mark();
     var sky = new Sky(cv.width, cv.height, dpr, st), g = cv.getContext('2d'), raf = 0, alive = true, popEl = null;
     function frame(now) { raf = 0; if (!alive) return; sky.draw(g, now); if (!REDUCE) raf = requestAnimationFrame(frame); }
     if (REDUCE) sky.draw(g, 0); else raf = requestAnimationFrame(frame);
@@ -379,6 +383,12 @@
       for (var i = 0; i < all.length; i++) { var p = sky.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
       if (popEl) { popEl.remove(); popEl = null; }
       if (best < -1) return;
+      // 별 → 별 기억 카드(star-memory.js가 있는 화면에서만, 없으면 예전처럼 작은 말풍선)
+      if (best >= 0 && window.WalsonMemory && all[best].walk) {
+        WalsonMemory.open(all[best].walk, { idx: best, monthStars: all.map(function (x) { return x.walk; }), name: nm, dog: dogId(),
+          onChange: function () { mark(); if (REDUCE) sky.draw(g, 0); } });
+        return;
+      }
       var html, at;
       if (best === -1) { html = '<b>우리가 만난 날 별</b><br>' + fmtDay(met) + ' — 왈슨에서 처음 만난 날'; at = sky.met; }
       else {
@@ -449,7 +459,7 @@
   }
 
   window.WalsonStars = { GOAL: GOAL, PER_DAY: PER_DAY, MIN: MIN, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
-    starName: starName, countText: countText, thumb: thumb, open: open, card: card, todOf: todOf,
+    starName: starName, countText: countText, dogId: dogId, dogName: dogName, thumb: thumb, open: open, card: card, todOf: todOf,
     // 3D 하늘(sky.html)이 같이 쓰는 것
     sky: sky, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
