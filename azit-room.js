@@ -91,7 +91,7 @@
     { id: 'rug', spr: 'rug_pattern', i: 70, j: 50, decal: true, move: true, tapWalk: true, name: '러그', need: { walks: 3 } },
     { id: 'photo', spr: 'frame_photo', face: 'L', wall: 'L', u: 26, h: 96, name: '우리 개 사진 액자', need: { pass: 1 } },   // 11/24 아래 선반 위 → 두 선반 사이
     { id: 'basket', spr: 'basket_blue_carrot', i: 40, j: 72, name: '장난감 바구니', need: { walks: 15 } },
-    { id: 'house', spr: 'sofa_bed', i: 66, j: 10, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
+    { id: 'house', spr: 'sofa_bed', i: 66, j: 10, mirror: true, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
     { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '오늘의 한 장 게시판', need: { photos: 3 } },
     { id: 'poopbag', spr: 'bag_dispenser', face: 'L', wall: 'L', u: 12, h: 56, name: '응가 봉투 걸이', need: { poop: 10 } },   // 11/23 밤 받은 디스펜서 그림으로. 그림은 왼쪽 벽에 붙는 모양(벽 고리가 왼쪽 위, 몸통이 방 쪽으로 나옴) — face L(11/23 밤 가르시아 "풉백이 반대 방향으로 걸려")
     { id: 'keyhook', spr: 'keyhook_rail', face: 'R', wall: 'L', u: 28, h: 58, name: '키링 걸이', need: { keyring: 1 } },
@@ -107,6 +107,7 @@
     // 생기는 조건은 Claude 제안(11/23 밤) — 모두 "한 것"(산책·발도장·가게 QR·응가 치움·꾸준함·오늘의 한 장 + 산책 기록으로 세는
     //   밤 산책 night · 겨울 산책 winter · 40분 넘는 산책 long · 킁킁 지수 4 이상 산책 sniff). 단짝 수는 조건으로 쓰지 않는다(11/23).
     // turn: 보는 방향을 바꿀 수 있는 팻말(11/27 가르시아 "팻말의 각도를 바꿀 수 있게 해 줘") — 정면 · 왼쪽(L) · 오른쪽(R). 뒤집지 않고 바닥 기울기대로 비스듬히(글씨가 거울처럼 되지 않게)
+    // mirror: 보는 방향을 좌우로 바꿀 수 있는 바닥 소품(11/29 가르시아 "침대·유모차도 팻말 바꾸듯이") — 글씨가 없어 그림을 좌우로 뒤집는다(state.turn[id] = 'M')
     // tapWalk: 큰 깔개(러그·피크닉 매트, 11/28 가르시아 "러그 위치 이동 — 꾹 눌러 옮기기") — 톡은 바닥처럼 강아지가 걸어가고(방 가운데를 넓게 덮어서), 꾹(0.6초) 눌러야 들려서 옮긴다
     // move: 바닥에 깔지만 끌어서 옮길 수 있는 깔개(11/24 가르시아 "배변패드 위치 변경되게") — 작아서 걷기·화면 밀기를 덜 가린다(러그·매트는 그대로)
     { id: 'pee_pad', spr: 'pee_pad', i: 98, j: 24, decal: true, move: true, name: '배변판', need: {}, stash: true },
@@ -135,7 +136,7 @@
     { id: 'treat_jar', spr: 'treat_jar', shelf: true, sh: 3, i: 8, j: 44, name: '간식 통', need: { photos: 5 }, stash: true },
     { id: 'neon_chihuahua', spr: 'neon_chihuahua', face: 'R', wall: 'L', u: 10, h: 96, name: '치와와 네온사인', need: { night: 5 }, stash: true },
     { id: 'nosework_mat', spr: 'nosework_mat', i: 44, j: 44, name: '노즈워크 매트', need: { sniff: 5 }, stash: true },
-    { id: 'stroller', spr: 'stroller', i: 92, j: 8, name: '강아지 유모차', need: { long: 5 }, stash: true },
+    { id: 'stroller', spr: 'stroller', i: 92, j: 8, mirror: true, name: '강아지 유모차', need: { long: 5 }, stash: true },
     { id: 'cart_bungeoppang', spr: 'cart_bungeoppang', i: 76, j: 24, name: '붕어빵 포장마차', need: { winter: 5 }, stash: true },
     // ── 11/24 꽉 찬 방(가르시아 "이런 느낌의 배치 가능하겠냐? 꽉 차 있고 선반 위에도 화분과 풀들이 … 선반 사이에 액자도" → "앱에 넣어 줘") — 19개 ──
     // 받은 그림(11/23 밤 시트)에 있었는데 아직 소품이 아니던 것(분홍 가시 공은 두 장이 같은 그림이라 하나). 모두 stash.
