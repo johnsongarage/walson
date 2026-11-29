@@ -167,10 +167,22 @@
     background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
   .addbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .addbtn[hidden], .stage.full .addbtn { display: none; }
-  .addcard .ac-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin-top: 8px; -webkit-overflow-scrolling: touch; }
-  .addcard .ac-strip .slot { flex: none; width: 78px; }
-  .addcard .ac-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-  .addcard .ac-empty[hidden] { display: none; }
+  .editpanel .slot { padding: 6px 3px 5px; }
+  /* 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서, 소품을 방 아래에 목록으로, PC에서는 화면 오른쪽에") — 방은 눕히지 않고 위(PC는 왼쪽),
+     소품 판은 남은 자리(fit()가 자리를 정함). 위 칸 = 방에 없는 것(누르면 놓고 놓을 곳 고르기) · 아래 칸 = 방에 있는 것(누르면 빼기) */
+  .editpanel { position: fixed; z-index: 1060; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
+    display: flex; flex-direction: column; overflow: hidden; }
+  .editpanel[hidden] { display: none; }
+  .editpanel .ep-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 2px solid var(--line); }
+  .editpanel .ep-head b { flex: 1; font-size: 17px; font-weight: 900; }
+  .editpanel .ep-head .pbtn { padding: 7px 14px; }
+  .editpanel .ep-body { flex: 1; overflow-y: auto; padding: 4px 12px 14px; -webkit-overflow-scrolling: touch; }
+  .editpanel .ep-t { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 14px; margin: 12px 0 6px; }
+  .editpanel .ep-t small { font-weight: 500; font-size: 12px; color: var(--ink-soft); }
+  .editpanel .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+  .editpanel .ep-grid .slot[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
+  .editpanel .ep-empty { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+  .stage.full.edit .fullbtn { display: none; }
   .fullback { position: fixed; inset: 0; z-index: 1049; background-color: var(--accent-tint);
     background-image: radial-gradient(rgba(var(--shadow-rgb), .07) 1px, transparent 1.5px); background-size: 12px 12px; }
   .fullback[hidden] { display: none; }
@@ -425,7 +437,7 @@
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
       </div>
       <div class="closed" id="closed" hidden></div>
-      <button type="button" class="addbtn" id="addbtn" hidden>+ 소품</button>
+      <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
     </div>
     <!-- 아래 판(11/28 가르시아 "아지트는 항상 위에 있고 그 밑에서부터 스크롤, 버튼으로 누르고 끌어올리면 아지트를 가리는 화면") —
@@ -462,11 +474,15 @@
       </div>
       <div class="ic-btns" id="ic-btns"></div>
     </div>
-    <div class="itemcard addcard" id="addcard" role="dialog" aria-label="소품 넣기" hidden>
-      <button type="button" class="ic-close" id="ac-close" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-      <div class="ic-info"><p class="ic-name">소품 넣기</p><p class="ic-line" id="ac-line">누르면 방에 놓고, 놓을 곳을 고르게 해요</p></div>
-      <div class="ac-strip" id="ac-strip"></div>
-      <p class="ac-empty" id="ac-empty" hidden></p>
+    <div class="editpanel" id="editpanel" role="dialog" aria-label="방 꾸미기" hidden>
+      <div class="ep-head"><b>방 꾸미기</b><button type="button" class="pbtn" id="ep-save" hidden>저장소에 저장</button><button type="button" class="pbtn main" id="ep-done">다 했어요</button></div>
+      <div class="ep-body">
+        <div class="ep-t"><span>넣을 소품</span><small>누르고 놓을 곳을 눌러요</small></div>
+        <div class="ep-grid" id="ep-off"></div>
+        <p class="ep-empty" id="ep-off-empty" hidden></p>
+        <div class="ep-t"><span>방에 있는 소품</span><small>누르면 빼요 · 방에서 꾹 눌러 옮겨요</small></div>
+        <div class="ep-grid" id="ep-on"></div>
+      </div>
     </div>
     <div class="sample-note" id="sample-note" hidden>
       <p><b>샘플 방이에요</b> — 왈슨이 꾸며 둔 방이에요. 산책하면 소품이 생겨서 내 방도 이렇게 꾸밀 수 있어요.</p>
@@ -1310,6 +1326,7 @@
   })();
   // 소품 보기 창은 body 바로 밑으로(11/28) — 끌어 올리는 판(#sheet, z-index 20) 안에 있으면 크게 보기(방 칸 z-index 1050) 밑에 깔려 안 보였다
   document.body.appendChild($('itemcard'));
+  document.body.appendChild($('editpanel'));   // 꾸미기 판(11/29)도 — 방 칸(1050) 위에 뜨게
   var full = false, rot = false;   // 전체 화면(아래 setFull) · 세로 휴대폰에서 방을 눕혔나
   var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   function fit() {
@@ -1318,13 +1335,25 @@
       // 전체 화면: 방 전체 폭(429점) × 보통 높이(300점)가 화면에 다 들어가게 키워 가운데에. 화면 점은 방 한 점에 6개까지만(큰 모니터에서 그리기가 무거워지지 않게 — 넘으면 조금 키워 보임)
       // 세로로 든 휴대폰(11/28)은 방을 90도 눕혀 긴 쪽(세로)에 방 폭을 맞춘다 — 그냥 키우면 세로 화면에선 오히려 작아져서
       var W0 = window.innerWidth, H0 = window.innerHeight, edge = 3;
-      rot = TOUCH && H0 > W0;
+      rot = TOUCH && H0 > W0 && !editMode;
       var fw = rot ? H0 : W0, fh = rot ? W0 : H0, pad = rot ? 16 : 40;
+      if (editMode) {   // 꾸미기 화면 — 넓은 화면(PC·가로)은 오른쪽에 소품 판(폭 PW), 좁은 화면은 방 아래(방은 화면 폭, 판은 나머지 — 적어도 PH)
+        var side = W0 >= 760 && W0 > H0, PW = Math.min(360, Math.max(280, W0 * 0.28)), PH = Math.max(240, H0 * 0.4), gap = 8, ep = $('editpanel').style;
+        if (side) { fw = W0 - PW - gap * 3; fh = H0; pad = 24; }
+        else { fw = W0; fh = H0 - PH; pad = 8; }
+        k = Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));
+        var sw = RW * k + edge * 2, sh = 300 * k + edge * 2, sl, stp;
+        if (side) { sl = Math.max(gap, Math.round((fw - sw) / 2) + gap); stp = Math.max(gap, Math.round((H0 - sh) / 2)); ep.left = (W0 - PW - gap) + 'px'; ep.top = gap + 'px'; ep.width = PW + 'px'; ep.bottom = gap + 'px'; ep.right = ''; }
+        else { sl = Math.max(0, Math.round((W0 - sw) / 2)); stp = 4; ep.left = '6px'; ep.right = '6px'; ep.width = ''; ep.top = Math.round(stp + sh + gap) + 'px'; ep.bottom = '6px'; }
+        vw = RW; z = Math.min(k * dpr, 6);
+        var es = $('stage'); es.classList.remove('rot'); es.style.left = sl + 'px'; es.style.top = stp + 'px'; es.style.transform = '';
+      } else {
       vw = RW; k = Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300)); z = Math.min(k * dpr, 6);
       var stg = $('stage'), st = stg.style, bw = RW * k + edge * 2, bh = 300 * k + edge * 2;
       stg.classList.toggle('rot', rot);
       if (rot) { st.left = Math.round((W0 - bh) / 2) + 'px'; st.top = Math.round((H0 - bw) / 2) + 'px'; st.transform = 'translateX(' + bh + 'px) rotate(90deg)'; }
       else { st.left = Math.max(0, Math.round((fw - RW * k) / 2 - edge)) + 'px'; st.top = Math.max(0, Math.round((fh - 300 * k) / 2 - edge)) + 'px'; st.transform = ''; }
+      }
     } else {
       if (avail <= 0) return;
       vw = Math.min(RW, Math.max(VW_MIN, avail)); k = avail / vw; z = k * dpr;
@@ -2003,7 +2032,7 @@
     var o = cur, walker = ga(myName || '우리 개');
     var adminShow = !HE && o.show && ADMIN_TOKEN;   // 운영자 기기에서 모델하우스를 구경 중이면 [편집](편집 주소로)
     $('addbtn').hidden = view !== -1 && !adminShow;
-    $('addbtn').textContent = adminShow ? '✎ 이 방 편집' : '+ 소품';
+    $('addbtn').textContent = adminShow ? '✎ 이 방 편집' : '✎ 꾸미기';
     if (view !== -1) hideAdd();
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
@@ -2094,42 +2123,59 @@
   // 소품 보기 창(11/25) — 큰 그림 · 이름 · 한 줄 · 버튼([던지기] · [우리 개 보내기] · [이동하기]) · 오른쪽 위 X(11/26)
   var KIND_TXT = { play: '가지고 놀아요', eat: '냠냠·킁킁 맛봐요', rest: '올라가서 쉬어요', read: '글씨를 읽어요', look: '구경해요', walk: '산책 가자고 졸라요' };   // 반응 칸(11/25 가르시아 문구)
   function hideCard() { $('itemcard').hidden = true; tipFor = null; }
-  // ── 소품 넣기(11/29) — 방 오른쪽 아래 [+ 소품] → 아래 창에 지금 방에 없는(받은) 소품 → 누르면 처음 자리에 놓고 [이동하기]처럼 놓을 곳을 고름 ──
-  function hideAdd() { $('addcard').hidden = true; }
+  // ── 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서 — 소품은 방 아래 목록, PC는 화면 오른쪽") ──
+  // 방 오른쪽 아래 [✎ 꾸미기] → 방을 화면 가득(눕히지 않음) + 소품 판. 넣을 소품을 누르면 처음 자리에 놓고 바로 "옮길 곳을 눌러요",
+  // 방에 있는 소품을 누르면 뺀다(받은 소품은 남음). [다 했어요]·Esc로 나온다. 모델하우스 편집 중이면 판 위에 [저장소에 저장]도
+  var editMode = false;
+  function hideAdd() { if (editMode) setFull(false); }
+  function slotOf(it, on) {
+    var b = el('button', 'slot'); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.appendChild(slotCanvas(it.spr, false, 34));
+    b.appendChild(el('span', '', it.name));
+    b.setAttribute('aria-label', it.name + (on ? ' — 빼기' : ' — 넣기'));
+    b.addEventListener('click', function () { if (on) removeItem(it); else addItem(it); });
+    return b;
+  }
+  function fillEdit() {
+    if (!editMode) return;
+    var off = $('ep-off'), on = $('ep-on'); off.innerHTML = ''; on.innerHTML = '';
+    var have = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
+    var outs = have.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; }), ins = have.filter(function (it) { return state.hidden.indexOf(it.id) < 0; });
+    outs.forEach(function (it) { off.appendChild(slotOf(it, false)); });
+    ins.forEach(function (it) { on.appendChild(slotOf(it, true)); });
+    var left = AZ.ITEMS.length - have.length, em = $('ep-off-empty'); em.innerHTML = ''; em.hidden = !!outs.length;
+    if (!outs.length) {
+      em.appendChild(document.createTextNode('받은 소품은 다 방에 있어요.' + (left ? ' 아직 안 생긴 소품 ' + left + '개는 산책하면 생겨요 — ' : '')));
+      if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; em.appendChild(a); }
+    }
+    $('ep-save').hidden = !HE;
+  }
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
-    var strip = $('ac-strip'); strip.innerHTML = '';
-    var list = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog) && state.hidden.indexOf(it.id) >= 0; });
-    list.forEach(function (it) {
-      var b = el('button', 'slot'); b.type = 'button';
-      b.appendChild(slotCanvas(it.spr, false, 36));
-      b.appendChild(el('span', '', it.name));
-      b.addEventListener('click', function () { addItem(it); });
-      strip.appendChild(b);
-    });
-    var left = AZ.ITEMS.filter(function (it) { return !AZ.hasItem(it, prog); }).length;
-    $('ac-line').textContent = list.length ? '누르면 방에 놓고, 놓을 곳을 고르게 해요' : '';
-    $('ac-empty').hidden = !!list.length;
-    $('ac-empty').innerHTML = '';
-    if (!list.length) {
-      $('ac-empty').appendChild(document.createTextNode('받은 소품은 다 방에 있어요.' + (left ? ' 아직 안 생긴 소품 ' + left + '개는 산책하면 생겨요 — ' : '')));
-      if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; $('ac-empty').appendChild(a); }
-    }
-    $('addcard').hidden = false;
+    editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
+    if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
+    fillEdit();
   }
   function addItem(it) {
-    hideAdd();
+    hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
-    save(); refreshModel(); ui();
+    save(); refreshModel(); ui(); fillEdit();
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요" — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
+  }
+  function removeItem(it) {
+    hideCard(); if (moveSel) endMove();
+    if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
+    save(); refreshModel(); ui(); fillEdit();
+    toast(it.name + ' 뺐어요');
   }
   var ADMIN_TOKEN = false; try { ADMIN_TOKEN = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { ADMIN_TOKEN = false; }
   $('addbtn').addEventListener('click', function () {
     if (view <= -2 && !HE) { location.href = 'azit.html?house=edit#room=' + (-2 - view); return; }
-    if ($('addcard').hidden) openAdd(); else hideAdd();
+    openAdd();
   });
-  $('ac-close').addEventListener('click', hideAdd);
+  $('ep-done').addEventListener('click', function () { setFull(false); });
+  $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { setFull(false); b.click(); } });
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
   var HQ_ITEMS = ['sofa_bed', 'cushion_cafe_beige', 'rug_pattern', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',
@@ -2202,7 +2248,7 @@
         hideCard();
         if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
         save(); refreshModel(); ui();
-        toast(it.name + ' 뺐어요 — [+ 소품]에서 다시 넣어요');
+        toast(it.name + ' 뺐어요' + (editMode ? '' : ' — [✎ 꾸미기]에서 다시 넣어요')); fillEdit();
       });
       bx.appendChild(rm);
     }
@@ -2992,7 +3038,8 @@
     full = on;
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
-    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; }
+    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false;
+      if (editMode) { editMode = false; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard(); } }
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
     fit(); measureBubble(); staticDirty = true; kick();
@@ -3059,7 +3106,7 @@
       '<div class="row"><input id="he-name" maxlength="30" placeholder="방 이름"><select id="he-level"></select></div>' +
       '<div class="row"><input id="he-line" maxlength="40" placeholder="한 줄 설명 (예: 산책 30번이면 이렇게 돼요)"></div>' +
       '<div class="row"><button type="button" class="main" id="he-save">저장소에 저장</button><button type="button" id="he-copy">글자로 복사</button><button type="button" id="he-reset">처음 불러온 대로</button></div>' +
-      '<small id="he-status">방 오른쪽 아래 [+ 소품]으로 넣고, 소품을 누르면 [이동하기]·[빼기]. 벽지·강아지·머리 장식은 아래 [방 꾸미기]에서.</small>' +
+      '<small id="he-status">방 오른쪽 아래 [✎ 꾸미기] — 전체 화면에서 소품 넣고 빼기. 벽지·강아지·머리 장식은 아래 [방 꾸미기]에서.</small>' +
       '<small>저장하면 몇 분 뒤 모든 사람의 모델하우스에 보여요. 이 화면에서 고친 것은 이 휴대폰 아지트에 저장되지 않아요.</small>';
     var host = document.querySelector('main') || document.body;
     host.insertBefore(bar, host.firstChild);
