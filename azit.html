@@ -2001,7 +2001,9 @@
 
   function ui() {
     var o = cur, walker = ga(myName || '우리 개');
-    $('addbtn').hidden = view !== -1;
+    var adminShow = !HE && o.show && ADMIN_TOKEN;   // 운영자 기기에서 모델하우스를 구경 중이면 [편집](편집 주소로)
+    $('addbtn').hidden = view !== -1 && !adminShow;
+    $('addbtn').textContent = adminShow ? '✎ 이 방 편집' : '+ 소품';
     if (view !== -1) hideAdd();
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
@@ -2122,7 +2124,11 @@
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요" — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
   }
-  $('addbtn').addEventListener('click', function () { if ($('addcard').hidden) openAdd(); else hideAdd(); });
+  var ADMIN_TOKEN = false; try { ADMIN_TOKEN = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { ADMIN_TOKEN = false; }
+  $('addbtn').addEventListener('click', function () {
+    if (view <= -2 && !HE) { location.href = 'azit.html?house=edit#room=' + (-2 - view); return; }
+    if ($('addcard').hidden) openAdd(); else hideAdd();
+  });
   $('ac-close').addEventListener('click', hideAdd);
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
@@ -2855,6 +2861,9 @@
   window.addEventListener('resize', function () { if (signParts && signParts.length) setSign(signParts); });
   function goTo(v) {
     if (v >= friends.length || v < -1 - AZ.SHOWROOMS.length) v = -1;
+    // 모델하우스 편집 중(11/29 가르시아 "모델하우스에서는 편집이 안 되네") — 위 방 고르기 칸·아래 방 칩으로 모델하우스를 고르면
+    // 구경(읽기 전용) 대신 그 방을 편집 자리에 불러온다
+    if (HE && v <= -2 && HE.rooms[-2 - v]) { HE.sync(); HE.load(-2 - v); v = -1; view = 99; if (HE.onSwitch) setTimeout(HE.onSwitch, 0); }
     if (fetchJob) dropFetch();
     if (aim) endAim();
     if (moveSel) endMove();
@@ -3063,6 +3072,7 @@
     var lv = $('he-level');
     [0, 1, 2, 3].forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = '등급 표시: ' + AZ.rankName(l); lv.appendChild(o); });
     function fillFields() { var r = R[HE.k()]; $('he-name').value = r.name; $('he-line').value = r.line || ''; lv.value = r.level; }
+    HE.onSwitch = function () { show(); };
     function show() { fillRooms(); fillFields(); refreshModel(); ui(); try { history.replaceState(null, '', location.pathname + location.search + '#room=' + HE.k()); } catch (e) { /* 무시 */ } }
     function status(t) { $('he-status').textContent = t; }
     $('he-room').addEventListener('change', function () { HE.sync(); HE.load(+this.value); show(); });
