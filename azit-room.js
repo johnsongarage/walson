@@ -167,6 +167,19 @@
   ];
   // 보는 방향 바꾸기(11/29 가르시아 "각도를 회전하는 기능은 거의 다 들어가야 — 방석류 제외") — 바닥·선반·깔개 소품은 기본으로 mirror(좌우 뒤집기).
   // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
+  // 같은 종류(11/29 가르시아 — Cornerlet "다른 디자인으로 바꿔 끼우기"): 방에서 고른 소품의 도구 줄 [바꾸기] → 같은 줄의 다른(받았고 방에 없는) 소품이 그 자리에
+  var VARIANTS = [
+    ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion'],   // 방석
+    ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky'],                       // 공
+    ['plant', 'daisy', 'cactus', 'bonsai'],                                                        // 화분
+    ['bowl', 'feeder_blue', 'water_bowl'],                                                         // 밥그릇·물그릇
+    ['basket', 'basket_wicker'],                                                                   // 바구니
+    ['bone', 'carrot', 'toy_chicken', 'rope'],                                                     // 장난감
+    ['bubble_visited', 'bubble_interior', 'bubble_poop', 'bubble_chihuahua'],                      // 벽 말풍선
+    ['frame_gold', 'frame_dog', 'frame'],                                                          // 액자(사진·단짝 액자는 속 그림이 있어 빼고)
+    ['sign_snack', 'board_refuse']                                                                 // 팻말
+  ];
+  function variantGroup(id) { for (var g = 0; g < VARIANTS.length; g++) if (VARIANTS[g].indexOf(id) >= 0) return VARIANTS[g]; return null; }
   var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'cafe_cup', 'cart_bungeoppang', 'sign_meetup', 'flag'];
   ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
@@ -295,6 +308,7 @@
   }
   // 소품을 누르면 뜨는 글(모델하우스·친구 방) — how: 어떻게 생기는지, mine: 나는 어떤지
   function howText(need, p) {
+    if (giftMode() && isGiftItem({ need: need })) return { how: '산책 선물 카드로 받아요', mine: '' };
     need = eff(need);
     var how;
     if (need.level) { var rn = rankName(need.level), c = rn.charCodeAt(rn.length - 1); how = rn + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '이' : '가') + ' 되면 생겨요'; }
@@ -320,6 +334,7 @@
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
   function needText(need, p) {
+    if (giftMode() && isGiftItem({ need: need })) return '산책 선물';
     need = eff(need);
     var ok = met(need, p);
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
@@ -594,14 +609,63 @@
     if (window.__walsonHouseEdit || (WalsonStore.sampleOn && WalsonStore.sampleOn())) return [];
     var lp = null; try { lp = legacyProgress(); } catch (e) { lp = null; }
     if (!lp) return [];
-    var ids = ITEMS.filter(function (it) { return met(it.need, lp); }).map(function (it) { return it.id; });
+    var gc = giftCfg(), before = 0;
+    if (gc.on && gc.from) {   // 산책 선물(11/29) — 산책 횟수 소품은 선물이 시작되기 전에 걸은 만큼만 예전 셈으로
+      var pd = {};
+      WalsonStore.walks().forEach(function (w) { var d = w && w.date; if (!d || d >= gc.from || (Number(w.durationMin) || 0) < 5) return; pd[d] = (pd[d] || 0) + 1; if (pd[d] <= 2) before++; });
+    }
+    var ids = ITEMS.filter(function (it) { return gc.on && isGiftItem(it) ? it.need.walks <= before : met(it.need, lp); }).map(function (it) { return it.id; });
     try { if (WalsonStore.setJSON) WalsonStore.setJSON(KEPT_KEY, ids); else localStorage.setItem(KEPT_KEY, JSON.stringify(ids)); } catch (e) {}
     return (keptCache = ids);
   }
-  function hasItem(it, p) { return !!it && (met(it.need, p) || keptItems().indexOf(it.id) >= 0); }
+  // ── 산책 선물(11/29 — reward-rules.js WALK_REWARDS.gift) ── 산책 횟수로만 생기던 소품은 잰 산책 한 번마다 카드 세 장 중 하나를 골라 받는다.
+  // 받은 것·쓴 산책은 petwalk_gift_v1(이 휴대폰). 모델하우스 편집·샘플에선 예전 셈(전부 연 진행도·샘플 산책)
+  var GIFT_KEY = 'petwalk_gift_v1';
+  function giftCfg() { var RR = window.RewardRules, c = null; try { c = RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { c = null; } return (c && c.gift) || { on: false }; }
+  function giftMode() { return !!giftCfg().on && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); }
+  function isGiftItem(it) { var n = it && it.need, ks = n ? Object.keys(n) : []; return ks.length === 1 && ks[0] === 'walks' && n.walks > 0; }
+  function giftState() {
+    var g = null; try { g = WalsonStore.getJSON ? WalsonStore.getJSON(GIFT_KEY) : JSON.parse(localStorage.getItem(GIFT_KEY) || 'null'); } catch (e) { g = null; }
+    return g && Array.isArray(g.got) && Array.isArray(g.used) ? g : { got: [], used: [] };
+  }
+  function giftSave(g) { try { if (WalsonStore.setJSON) WalsonStore.setJSON(GIFT_KEY, g); else localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch (e) { /* 못 저장하면 다음에 다시 */ } }
+  function walkKey(w) { return String(w.startedAt || '') + '|' + (w.date || '') + '|' + (w.durationMin || 0); }
+  function giftTokens() {   // 선물을 받을 수 있는 산책 — from부터의 잰 산책, 하루 perDay번까지
+    var c = giftCfg(), per = {}, out = [];
+    if (!c.on) return out;
+    WalsonStore.walks().filter(function (w) { return isLive(w) && (Number(w.durationMin) || 0) >= 5; }).sort(function (a, b) { return String(a.startedAt || '').localeCompare(String(b.startedAt || '')); }).forEach(function (w) {
+      var d = w.date || ''; if (c.from && d < c.from) return;
+      per[d] = (per[d] || 0) + 1; if (per[d] <= (c.perDay || 2)) out.push(walkKey(w));
+    });
+    return out;
+  }
+  function owns(it, p) {
+    if (!it) return false;
+    if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
+    return met(it.need, p) || keptItems().indexOf(it.id) >= 0;
+  }
+  function giftLeft(p) { return ITEMS.filter(function (it) { return isGiftItem(it) && !owns(it, p); }); }
+  function giftPending(p) {   // 아직 안 연 선물(산책 열쇠 목록) — 받을 소품이 남아 있을 때만
+    if (!giftMode()) return [];
+    var g = giftState(), left = giftLeft(p || progress());
+    if (!left.length) return [];
+    return giftTokens().filter(function (k) { return g.used.indexOf(k) < 0; });
+  }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function giftDeal(key, p) {   // 세 장 — 산책 열쇠로 섞어 늘 같은 패(새로 열어도 바뀌지 않게)
+    return giftLeft(p || progress()).map(function (it) { return { id: it.id, r: hashStr(key + '#' + it.id) }; })
+      .sort(function (a, b) { return a.r - b.r; }).slice(0, 3).map(function (x) { return x.id; });
+  }
+  function giftPick(key, id) {
+    var g = giftState();
+    if (g.used.indexOf(key) < 0) g.used.push(key);
+    if (id && g.got.indexOf(id) < 0) g.got.push(id);
+    giftSave(g);
+  }
+  function hasItem(it, p) { return owns(it, p); }
   function unlockedItems(p) {
     var kept = keptItems();
-    var ids = ITEMS.filter(function (it) { return met(it.need, p) || kept.indexOf(it.id) >= 0; }).map(function (it) { return it.id; });
+    var ids = ITEMS.filter(function (it) { return owns(it, p); }).map(function (it) { return it.id; });
     // 한 번 받은 소품은 남긴다 — 베타(조건 완화)가 끝나도, 보상표를 고쳐도 사라지지 않게. 샘플을 켠 동안은 남기지 않음
     var add = ids.filter(function (id) { return kept.indexOf(id) < 0; });
     // 관리자 모델하우스 편집(azit.html?house=edit — 모든 소품을 연 가짜 진행도)에선 남기지 않는다
@@ -649,7 +713,8 @@
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
-    loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     dogSrc: function (id) { return 'icons/dot-dogs/' + id + '.webp?v=6'; },
     dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + id + '.png?v=6'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
