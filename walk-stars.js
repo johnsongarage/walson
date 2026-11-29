@@ -605,7 +605,7 @@
       '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
       (n ? '' : '<p class="wst-empty">분홍 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
-      '<p class="wst-rule">[산책 시작]을 누르고 5분 넘게 걸은 날 = 별 1개(같은 날 또 걸으면 그 별이 밝아져요) · 보름(15일)이면 별자리 완성 · 25일이면 은하수 · 하루도 안 빠지면 보름달 · 별을 누르면 그날의 산책 별</p>' +
+      '<p class="wst-rule">별을 누르면 그날의 산책 별</p>' +   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
       '<div class="wst-btns">' + (n ? '<button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' : '') +
