@@ -121,7 +121,7 @@
 <script src="showrooms-data.js?v=1"></script>
 <script src="azit-room.js?v=29"></script>
 <script src="save-image.js?v=4"></script>
-<script src="walk-stars.js?v=11"></script>
+<script src="walk-stars.js?v=12"></script>
 <script src="night-extras.js?v=4"></script>
 <script>
 (function () {
@@ -169,10 +169,11 @@
     var miles = [['별자리', Math.min(m.days, S.DAYS) + ' / ' + S.DAYS + '일', m.full], ['보름', Math.min(m.days, S.BORUM) + ' / ' + S.BORUM + '일', m.borum], ['은하수', Math.min(m.days, S.MILKY) + ' / ' + S.MILKY + '일', m.milky]];
     $('miles').innerHTML = miles.map(function (x) { return '<div class="mile' + (x[2] ? ' on' : '') + '"><b>' + (x[2] ? '✓ ' : '') + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
     // 이번 달 숫자(결산) — 별이 된 날 + 그 달 산책 전부(다녀와서 적은 산책·5분 미만 포함)
-    var all = m.stars.concat(m.over), walks = (WalsonStore.walks() || []).filter(function (w) { return w && typeof w.date === 'string' && w.date.slice(0, 7) === ym; });
+    // 별은 m.walks(산책 한 번에 하나)로 센다 — m.stars는 켜진 뼈대 점이라 그날 첫 산책이 두 점쯤 들어 있어 세면 겹친다(11/29 별 목록 18번 → 25개)
+    var walks = (WalsonStore.walks() || []).filter(function (w) { return w && typeof w.date === 'string' && w.date.slice(0, 7) === ym; });
     var totMin = 0, totKm = 0, after = 0, best = null;
     walks.forEach(function (w) { totMin += Number(w.durationMin) || 0; totKm += Number(w.distanceKm) || 0; if (w.logged === 'after') after++; });
-    all.forEach(function (s) { if (!best || s.min > best.min) best = s; });
+    m.walks.forEach(function (s) { if (!best || s.min > best.min) best = s; });
     $('nums-sum').textContent = walks.length ? '산책 ' + walks.length + '번 · ' + hm(totMin) : '아직 없어요';
     $('nums').innerHTML = !walks.length ? '<div class="num wide"><small>이 달엔 산책 기록이 없어요.</small></div>' :
       '<div class="num"><b>' + m.days + '일 · 별 ' + m.walks.length + '개</b><small>켜고 걸은 날 · 뜬 별</small></div>' +
@@ -180,9 +181,11 @@
       '<div class="num"><b>' + hm(totMin) + '</b><small>함께 걸은 시간</small></div>' +
       '<div class="num"><b>' + (totKm >= 0.05 ? (Math.round(totKm * 10) / 10) + 'km' : '—') + '</b><small>걸은 거리(길을 잰 산책만)</small></div>' +
       (best ? '<div class="num wide"><b><button type="button" data-day="' + best.date + '">' + esc(S.fmtDay(best.date)) + ' · ' + hm(best.min) + '</button></b><small>가장 오래 함께 걸은 날</small></div>' : '');
-    // 별 목록(산책 목록) — 날짜 순, 누르면 그날의 산책 별
-    $('list-n').textContent = all.length ? all.length + '개' : '';
-    $('list').innerHTML = all.length ? all.slice().reverse().map(function (s) {
+    // 별 목록(산책 목록) — 별 하나 = 산책 하나. 새것부터(늦은 날 먼저, 같은 날은 나중에 저장한 산책 먼저), 누르면 그날의 산책 별
+    var rows = m.walks.map(function (s, k) { return { s: s, k: k }; })
+      .sort(function (a, b) { return a.s.date < b.s.date ? 1 : a.s.date > b.s.date ? -1 : b.k - a.k; }).map(function (r) { return r.s; });
+    $('list-n').textContent = rows.length ? rows.length + '개' : '';
+    $('list').innerHTML = rows.length ? rows.map(function (s) {
       var d = new Date(+s.date.slice(0, 4), +s.date.slice(5, 7) - 1, +s.date.slice(8, 10)), t = S.todOf(s.h).name;
       return '<li><button type="button" data-day="' + s.date + '"><span class="dot" style="color:' + (TOD_CSS[t] || '#fff') + ';background:' + (TOD_CSS[t] || '#fff') + '"></span>' +
         '<span class="d">' + Number(s.date.slice(8, 10)) + '일 (' + DOW[d.getDay()] + ')</span><span class="m">' + t + ' · ' + hm(s.min) + (s.km >= 0.05 ? ' · ' + (Math.round(s.km * 10) / 10) + 'km' : '') + (s.n > 1 ? ' · ' + s.n + '번' : '') + '</span><span class="go">›</span></button></li>';
@@ -193,7 +196,7 @@
       e.hidden = false;
       e.innerHTML = '왼쪽 위 분홍 별은 우리가 만난 날 별이에요. [산책 시작]을 누르고 5분 넘게 걸으면 이 하늘에 첫 별이 떠요.<br><a href="go.html">산책 나가기</a>';
     } else e.hidden = true;
-    $('hint').hidden = !all.length;
+    $('hint').hidden = !m.walks.length;
   }
 
   // 별 누르기 → 그날의 산책 별(만난 날 별은 말풍선)
