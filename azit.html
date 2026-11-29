@@ -477,7 +477,7 @@
     </div>
     <div class="editpanel" id="editpanel" role="dialog" aria-label="방 꾸미기" hidden>
       <div class="ep-head"><b>방 꾸미기</b><button type="button" class="pbtn" id="ep-save" hidden>저장소에 저장</button><button type="button" class="pbtn main" id="ep-done">다 했어요</button></div>
-      <div class="ep-body">
+      <div class="ep-body" id="ep-body">
         <div class="ep-t"><span>넣을 소품</span><small>누르고 놓을 곳을 눌러요</small></div>
         <div class="ep-grid" id="ep-off"></div>
         <p class="ep-empty" id="ep-off-empty" hidden></p>
@@ -549,7 +549,7 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
-<script src="azit-room.js?v=32"></script>
+<script src="azit-room.js?v=33"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
@@ -1101,7 +1101,7 @@
     var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; document.head.appendChild(sc);
     var rooms = AZ.SHOWROOMS.map(function (r) {
       return { id: r.id, name: r.name, owner: r.owner, dog: r.dog, theme: r.theme, acc: r.acc, level: r.level, line: r.line,
-        dogs: r.dogs, pos: JSON.parse(JSON.stringify(r.pos)), turn: JSON.parse(JSON.stringify(r.turn || {})) };
+        dogs: JSON.parse(JSON.stringify(r.dogs)), pose: JSON.parse(JSON.stringify(r.pose || { seat: '', flip: false })), pos: JSON.parse(JSON.stringify(r.pos)), turn: JSON.parse(JSON.stringify(r.turn || {})) };
     });
     var orig = JSON.stringify(rooms);
     var hm = /room=(\d+)/.exec(location.hash), k = hm ? Math.max(0, Math.min(rooms.length - 1, +hm[1])) : 0, dirty = false;
@@ -2196,7 +2196,7 @@
   // ── 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서 — 소품은 방 아래 목록, PC는 화면 오른쪽") ──
   // 방 오른쪽 아래 [✎ 꾸미기] → 방을 화면 가득(눕히지 않음) + 소품 판. 넣을 소품을 누르면 처음 자리에 놓고 바로 "옮길 곳을 눌러요",
   // 방에 있는 소품을 누르면 뺀다(받은 소품은 남음). [다 했어요]·Esc로 나온다. 모델하우스 편집 중이면 판 위에 [저장소에 저장]도
-  var editMode = false;
+  var editMode = false, heHome = null;
   function hideAdd() { if (editMode) setFull(false); }
   function slotOf(it, on) {
     var b = el('button', 'slot'); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -2218,11 +2218,13 @@
       em.appendChild(document.createTextNode('받은 소품은 다 방에 있어요.' + (left ? ' 아직 안 생긴 소품 ' + left + '개는 산책하면 생겨요 — ' : '')));
       if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; em.appendChild(a); }
     }
-    $('ep-save').hidden = !HE;
+    $('ep-save').hidden = true;   // 모델하우스 편집이면 판 맨 위 편집 막대에 [저장소에 저장]이 있다
   }
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
     editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
+    var hb = $('he-bar');   // 모델하우스 편집(11/29) — 편집 막대(방·이름·강아지·자리·포즈·벽지·저장)를 꾸미기 판 맨 위로 옮겨 전체 화면에서도 다 다루게
+    if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); }
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     fillEdit();
   }
@@ -2564,6 +2566,19 @@
     if (k >= 1) { d.hop = null; d.mode = null; d.seat = null; }   // 다 내려야 개모차 바로 다음 그리는 순서에서 풀린다
   }
   function unseat(d) { d.mode = null; d.sink = 0; d.seat = null; d.hop = null; }
+  // 모델하우스 집주인 강아지 시작 자리·포즈(11/29) — dogs.host 자리에 서서 pose.flip 쪽을 보거나, pose.seat 소품(방석·소파·개모차)에 앉은(탄) 채로 시작
+  function applyPose(d, r, mine) {
+    if (!r) return;
+    unseat(d); stopAct(d);
+    var h = r.dogs && r.dogs.host; if (h) { d.i = d.ti = h[0]; d.j = d.tj = h[1]; }
+    var po = r.pose || {}; d.flip = !!po.flip; d.rest = 14;
+    var it = po.seat && AZ.byId(AZ.ITEMS, po.seat), st = it && cur && cur.items.indexOf(it.id) >= 0 ? seatOf(it) : null;
+    if (st) { d.seat = st; d.mode = 'sit'; d.modeT0 = 0; d.sink = SINK; d.hopK = 1; d.i = d.ti = st.at.i; d.j = d.tj = st.at.j; }
+    staticDirty = true; kick();
+  }
+  function seatItems(o) {   // 이 방에서 앉을(탈) 수 있는 소품
+    return (o ? o.items : []).map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) { return it && (SEATS[it.spr] || RIDES[it.spr]) && !it.decal; });
+  }
   function startAct(d, now) {
     var a = d.act, x = P(d.i, d.j).x;
     a.on = true; a.t0 = now;
@@ -2645,7 +2660,7 @@
   }
   function endAim() { aim = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
   // [이동하기](11/26) — 안내 "옮길 곳을 눌러요" → 방을 한 번 누르면 그 자리로(손가락을 밀면 화면 스크롤이라 그만두지 않고 다시 기다림)
-  var moveSel = null;
+  var moveSel = null, dogSel = null;   // dogSel — 모델하우스 강아지 자리 고르는 중(11/29)
   function canMove(s) { var it = s && AZ.byId(AZ.ITEMS, s.id); return view === -1 && !!it && !s.fixed && !it.corner && (!it.decal || !!it.move); }
   function startMove(s) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it) return;
@@ -2788,7 +2803,7 @@
   function endHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 안드로이드 꾹 누르기 메뉴 막기
   canvas.addEventListener('pointerdown', function (e) {
-    if (aim || moveSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
+    if (aim || moveSel || dogSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
     var p = at(e), s = itemAt(p); downAt = p; drag = null; tapItem = null; endHold();   // 지난 끌기가 덜 끝났어도 새로 시작
     winTap = !s && view === -1 && !!window.WalsonStars && inWindow(p);
     if (winTap) { downAt = null; return; }
@@ -2849,6 +2864,19 @@
     if (aim) {   // 던질 곳 — 바닥이면 던지고, 아니면 그만
       var ap = at(e), aq = unP(ap.x, ap.y), aid = aim.id; endAim(); downAt = null;
       if (onFloor(aq)) throwTo(aid, aq);
+      return;
+    }
+    if (dogSel) {   // 모델하우스 강아지 자리 고르기(11/29) — 누른 바닥이 집주인 강아지 발 자리, 손님 강아지는 옆에
+      var dp0 = at(e), dslid = downMoved(dp0); downAt = null;
+      if (dslid) return;
+      dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true;
+      var dq = clampFloor(unP(dp0.x, dp0.y)), hr0 = HE && HE.rooms[HE.k()];
+      if (hr0) {
+        var gq = clampFloor({ i: dq.i + 14, j: dq.j - 4 });
+        hr0.dogs = { host: [Math.round(dq.i * 10) / 10, Math.round(dq.j * 10) / 10], guest: [Math.round(gq.i * 10) / 10, Math.round(gq.j * 10) / 10] };
+        hr0.pose = { seat: '', flip: !!(hr0.pose && hr0.pose.flip) };
+        save(); applyPose(host, hr0, true); if (HE.onSwitch) HE.onSwitch();
+      }
       return;
     }
     if (moveSel) {   // 옮길 곳(11/26 [이동하기]) — 누른 곳이 소품 기준점(바닥 소품 = 발, 벽 소품·깔개 = 가운데). 놓는 규칙은 끌기와 같다
@@ -2993,6 +3021,8 @@
     host.i = host.ti = hd[0]; host.j = host.tj = hd[1]; host.flip = false; host.rest = 5;
     guest.i = guest.ti = gd[0]; guest.j = guest.tj = gd[1]; guest.flip = true;
     refreshModel(); ui();
+    if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
+    else if (HE) applyPose(host, HE.rooms[HE.k()], true);
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -3110,7 +3140,9 @@
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false;
-      if (editMode) { editMode = false; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard(); } }
+      if (editMode) { editMode = false; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
+        if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
+        var hb = $('he-bar'); if (hb && heHome) heHome.p.insertBefore(hb, heHome.n); } }
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
     fit(); measureBubble(); staticDirty = true; kick();
@@ -3160,7 +3192,7 @@
   $('sn-mine').addEventListener('click', function () { toMine(false); });
   $('sn-deco').addEventListener('click', function () { toMine(true); });
   fcSync();   // 친구 방·방명록을 켰으면 열 때마다 한 번 맞추기(서로 넣은 친구의 지금 방 · 새 방명록)
-  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
+  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
   (function heBar() {
     if (!HE) return;
@@ -3176,11 +3208,14 @@
       '<div class="row"><select id="he-room"></select><button type="button" id="he-new">＋ 새 방</button><button type="button" id="he-del">이 방 지우기</button></div>' +
       '<div class="row"><input id="he-name" maxlength="30" placeholder="방 이름"><select id="he-level"></select></div>' +
       '<div class="row"><input id="he-line" maxlength="40" placeholder="한 줄 설명 (예: 산책 30번이면 이렇게 돼요)"></div>' +
+      '<div class="row"><select id="he-dog" aria-label="강아지"></select><select id="he-acc" aria-label="머리 장식"></select></div>' +
+      '<div class="row"><select id="he-theme" aria-label="벽지"></select><select id="he-pose" aria-label="시작 포즈"></select></div>' +
+      '<div class="row"><button type="button" id="he-spot">강아지 자리 정하기</button><small id="he-spot-t" style="margin:0;flex:1"></small></div>' +
       '<div class="row"><button type="button" class="main" id="he-save">저장소에 저장</button><button type="button" id="he-copy">글자로 복사</button><button type="button" id="he-reset">처음 불러온 대로</button></div>' +
       '<small id="he-status">방 오른쪽 아래 [✎ 꾸미기] — 전체 화면에서 소품 넣고 빼기. 벽지·강아지·머리 장식은 아래 [방 꾸미기]에서.</small>' +
       '<small>저장하면 몇 분 뒤 모든 사람의 모델하우스에 보여요. 이 화면에서 고친 것은 이 휴대폰 아지트에 저장되지 않아요.</small>';
-    var host = document.querySelector('main') || document.body;
-    host.insertBefore(bar, host.firstChild);
+    var barHost = document.querySelector('main') || document.body;   // (host는 집주인 강아지 이름이라 겹치지 않게)
+    barHost.insertBefore(bar, barHost.firstChild);
     var R = HE.rooms;
     function fillRooms() {
       var sel = $('he-room'); sel.innerHTML = '';
@@ -3189,9 +3224,41 @@
     }
     var lv = $('he-level');
     [0, 1, 2, 3].forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = '등급 표시: ' + AZ.rankName(l); lv.appendChild(o); });
-    function fillFields() { var r = R[HE.k()]; $('he-name').value = r.name; $('he-line').value = r.line || ''; lv.value = r.level; }
+    // 강아지·머리 장식·벽지·시작 포즈(11/29 가르시아 "전체 보기에서도 모든 걸 — 강아지 고르기, 시작 위치, 시작 포즈, 벽지")
+    var dsel = $('he-dog'), asel = $('he-acc'), tsel = $('he-theme'), psel = $('he-pose');
+    AZ.DOGS.forEach(function (d) { dsel.appendChild(new Option('강아지: ' + d.breed, d.id)); });
+    asel.appendChild(new Option('머리 장식: 없음', ''));
+    AZ.ACCS.forEach(function (a) { asel.appendChild(new Option('머리 장식: ' + a.name, a.id)); });
+    AZ.THEMES.forEach(function (k) { tsel.appendChild(new Option('벽지: ' + ROOM[k].name, k)); });
+    function fillPose() {
+      var r = R[HE.k()], po = r.pose || { seat: '', flip: false };
+      psel.innerHTML = '';
+      psel.appendChild(new Option('포즈: 서서 왼쪽 보기', 'L'));
+      psel.appendChild(new Option('포즈: 서서 오른쪽 보기', 'R'));
+      seatItems(cur).forEach(function (it) { psel.appendChild(new Option('포즈: ' + it.name + (RIDES[it.spr] ? ' 타기' : '에 앉기'), 's:' + it.id)); });
+      psel.value = po.seat && cur.items.indexOf(po.seat) >= 0 ? 's:' + po.seat : po.flip ? 'R' : 'L';
+      var h = r.dogs && r.dogs.host; $('he-spot-t').textContent = h ? '지금 자리 ' + h[0] + ', ' + h[1] : '';
+    }
+    function fillFields() {
+      var r = R[HE.k()]; $('he-name').value = r.name; $('he-line').value = r.line || ''; lv.value = r.level;
+      dsel.value = state.dog; asel.value = state.acc || ''; tsel.value = state.theme; fillPose();
+    }
+    dsel.addEventListener('change', function () { state.dog = this.value; save(); refreshModel(); ui(); });
+    asel.addEventListener('change', function () { state.acc = this.value; save(); refreshModel(); ui(); });
+    tsel.addEventListener('change', function () { state.theme = this.value; save(); refreshModel(); ui(); });
+    psel.addEventListener('change', function () {
+      var r = R[HE.k()], v = this.value;
+      r.pose = v.indexOf('s:') === 0 ? { seat: v.slice(2), flip: false } : { seat: '', flip: v === 'R' };
+      save(); applyPose(host, r, true); fillPose();
+    });
+    $('he-spot').addEventListener('click', function () {
+      if (moveSel) endMove();
+      dogSel = true; canvas.classList.add('aim');
+      var t = $('tip'); t.textContent = '강아지가 서 있을 바닥을 눌러요'; t.hidden = false;
+      t.style.left = Math.round(VW * K / 2) + 'px'; t.style.top = (t.offsetHeight + 6) + 'px';
+    });
     HE.onSwitch = function () { show(); };
-    function show() { fillRooms(); fillFields(); refreshModel(); ui(); try { history.replaceState(null, '', location.pathname + location.search + '#room=' + HE.k()); } catch (e) { /* 무시 */ } }
+    function show() { fillRooms(); refreshModel(); ui(); applyPose(host, R[HE.k()], true); fillFields(); try { history.replaceState(null, '', location.pathname + location.search + '#room=' + HE.k()); } catch (e) { /* 무시 */ } }
     function status(t) { $('he-status').textContent = t; }
     $('he-room').addEventListener('change', function () { HE.sync(); HE.load(+this.value); show(); });
     $('he-name').addEventListener('input', function () { R[HE.k()].name = this.value.trim() || '왈슨의 방'; fillRooms(); save(); refreshModel(); ui(); });
