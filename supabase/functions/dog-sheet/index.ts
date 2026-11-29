@@ -23,12 +23,13 @@
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
 //
 // 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
-//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. boss(사장님 — 역할) · copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준).
+//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · dj · rocket 로켓 회사 대표 ·
+//   astro 우주견 · king 왕 · doctor 의사 · hero 히어로 · daeri 대리 · pirate 해적) + copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준). 앱은 ping의 scenes로 있는 것만 그린다.
 //   말풍선·이름·왈슨 두 줄은 앱이 얹는다 — 그림 속 글자는 깨지니 그림엔 글자를 안 넣고, 위 4분의 1은 말풍선 자리로 비워 달라고 한다.
 //   자르기·배경 빼기 없음(배경까지 그린 장면). 한도는 같은 표 — 한 장면 3번(번호를 '시험 번호_수트'로 보내서).
 //
 // 부르는 법: POST { dog: '번호(영소문자·숫자·_ 24자까지)', kind: 'breed'|'photo', breed?: '견종 이름', image: base64, mime: 'image/png'|'image/jpeg'|'image/webp',
-//                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: 'boss'|'copter'|'cute'(scene일 때),
+//                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: SCENES의 이름(scene일 때, 없으면 cute),
 //                  look?: { walk: 'smile'|'calm', happy: 'smile'|'growl', tilt: 'left'|'right' } }
 // 받는 것:  { ok: true, image: base64, mime, layout, look, suit? } 또는 { ok: false, why: 'day'|'dog'|'month'|'bad'|'gemini'|'noimage' }
 // 판 확인: POST { ping: 1 } → { ok: true, v: VERSION, scenes: [...] } — 그리지 않음(돈·한도 안 씀). 옛 판은 { ok: false, why: 'bad' }로 답한다.
@@ -155,8 +156,23 @@ Composition: the dog is the big main character, about half the height of the pic
 Keep the top quarter of the picture simple and empty (plain wall or plain sky, nothing in it) - a speech bubble will be added there later.
 No text, letters, numbers, logos, signatures or watermarks anywhere - papers, signs and screens stay blank.
 `;
+// 역할(11/30 가르시아 "개재벌 개탐정 개쉐프 개디제이 개머스크 개우주견 개킹 개의사 개히어로 개대리 개해적 — 우리 집 개한테 부여하는 거야"):
+//   옷·소품은 누구나 아는 흔한 모양만(특정 만화·영화 캐릭터 옷 X), 실존 인물 X(개머스크 → rocket '로켓 회사 대표'),
+//   적십자 표시 X(법으로 쓰임이 정해진 표장). 옷은 개 몸에 맞게, 머리·얼굴·귀는 진짜 우리 개 그대로.
+const WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
 const SCENES = {
-  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie (the clothes fit a dog's body; the head, face and ears stay the real dog). It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
+  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ${WEAR}. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
+  chaebol: `Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace ${WEAR}. It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.`,
+  detective: `Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ${WEAR}. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.`,
+  chef: `Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat ${WEAR}. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.`,
+  dj: `Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ${WEAR}. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.`,
+  rocket: `Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ${WEAR}. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.`,
+  astro: `Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ${WEAR}; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.`,
+  king: `Scene - THE KING: the dog wears a small golden crown and a red royal cape with white fur trim ${WEAR}. It sits on a big royal throne with red cushions, one front paw holding a short golden scepter topped with a little bone shape. A regal, proud face looking at the viewer. Behind it: a plain castle wall with a plain red banner (no symbols).`,
+  doctor: `Scene - THE DOCTOR: the dog wears a white doctor's coat with a stethoscope around its neck ${WEAR}. It sits behind a clinic desk with a small medicine box (no red cross symbol), one front paw raised as if saying "take care". A kind, caring face looking at the viewer. Behind it: a plain clinic wall, a small plant and a window.`,
+  hero: `Scene - THE HERO: the dog is a superhero with a flowing red cape and a simple dark eye mask ${WEAR} - no logos and no emblem on the chest. It stands heroically on a rooftop with a city skyline far below, chest out, cape blowing in the wind. A brave, kind face looking at the viewer. Behind it: a plain evening sky.`,
+  daeri: `Scene - THE OFFICE WORKER: the dog is a hard-working junior office worker in a white shirt, a slightly crooked necktie and an ID badge on a lanyard (blank badge) ${WEAR}. It sits at a small cubicle desk with a laptop (blank screen), a stack of blank papers and a coffee mug. A polite, slightly tired face with a small earnest smile, looking at the viewer. Behind it: a plain cubicle wall with a blank sticky note.`,
+  pirate: `Scene - THE PIRATE CAPTAIN: the dog wears a black pirate captain's hat and a black eye patch over one eye ${WEAR}. It stands on the deck of a small wooden ship next to the steering wheel, one front paw on a small open treasure chest full of gold coins. A bold, playful grin looking at the viewer. Behind it: a plain blue sky and a strip of sea.`,
   copter: `Scene - TAIL-COPTER: the dog flies through a bright blue sky above a green park. Its tail spins above its back like a helicopter rotor - draw the tail as a fast blurred circle with a few short curved spin marks around it (spin marks only around the tail). Ears flap in the wind, legs dangle, a big happy excited face with the mouth open. A few small fluffy clouds; tiny trees and a path far below.`,
   cute: `Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.`,
 } as const;
