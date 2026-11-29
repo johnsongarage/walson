@@ -40,7 +40,7 @@
       'height:calc(58px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);' +
       'background:var(--panel,#fffaf3);border-top:1.5px solid var(--panel-border,#e6d6c1);}' +
     '.tabbar a{position:relative;isolation:isolate;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;' +
-      'text-decoration:none;color:var(--ink-soft,#8a7a68);font:600 11px Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
+      'text-decoration:none;color:var(--ink-soft,#8a7a68);font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
       '-webkit-tap-highlight-color:transparent;}' +
     '.tabbar a[aria-current="page"]{color:var(--hl-ink,var(--ink,#2c2018));font-weight:800;}' +
     // 지금 탭: 아이콘·글자를 함께 감싸는 모서리 둥근 네모를 버튼 색으로 채운다 — 색 테마(theme.js)를 따른다.

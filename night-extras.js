@@ -26,16 +26,16 @@
 
   var CSS = '.nx-patrol{position:absolute;left:0;top:0;z-index:3;cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent}' +
     '.nx-patrol canvas{display:block}' +
-    '.nx-say{position:absolute;left:0;top:0;z-index:4;max-width:180px;font-size:12px;font-weight:800;line-height:1.35;color:#1b1d33;background:#fff;padding:6px 9px;border-radius:12px;' +
+    '.nx-say{position:absolute;left:0;top:0;z-index:4;max-width:180px;font-size:14px;font-weight:800;line-height:1.35;color:#1b1d33;background:#fff;padding:6px 9px;border-radius:12px;' +
     'box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;transition:opacity .25s}' +
     '.nx-say::after{content:"";position:absolute;left:18px;bottom:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}' +
     '.nx-alien{position:absolute;z-index:3;width:84px;height:60px;cursor:pointer;transition:transform .7s cubic-bezier(.2,.9,.3,1.2),opacity .4s;-webkit-tap-highlight-color:transparent}' +
     '.nx-alien canvas{display:block;width:100%;height:100%}' +
     '.nx-doors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.nx-door{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);' +
-    'color:#fff;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;line-height:1.3}' +
+    'color:#fff;font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;line-height:1.3}' +
     '.nx-door i{flex:none;width:28px;height:28px;border-radius:50%;display:block}' +
-    '.nx-door small{display:block;font-size:11px;font-weight:700;color:#aab3d4}' +
+    '.nx-door small{display:block;font-size:13px;font-weight:700;color:#aab3d4}' +
     '.nx-door.others i{background:radial-gradient(circle at 35% 30%,#ffe0ef,#ff7fb5 50%,#7a3fd1);box-shadow:0 0 12px rgba(255,127,181,.6)}' +
     '.nx-door.memory i{background:radial-gradient(circle at 35% 30%,#ffffff,#c9c3ff 50%,#5a57b0);box-shadow:0 0 12px rgba(201,195,255,.55)}' +
     '.nx-pl{position:fixed;inset:0;z-index:1170;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));' +
@@ -44,10 +44,10 @@
     '.nx-pl .orb{position:relative;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;transition:transform 1s cubic-bezier(.16,.84,.24,1)}' +
     '.nx-pl .orb canvas{display:block;width:100%;height:100%}' +
     '.nx-pl h2{margin:26px 0 8px;font-size:20px;font-weight:900;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
-    '.nx-pl p{margin:0 auto;max-width:300px;font-size:14px;line-height:1.6;color:#c3cbe2;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .4s .85s,transform .4s .85s}' +
-    '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
+    '.nx-pl p{margin:0 auto;max-width:300px;font-size:16px;line-height:1.6;color:#c3cbe2;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .4s .85s,transform .4s .85s}' +
+    '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
     '.nx-pl .btns{display:flex;gap:8px;margin-top:22px;width:100%;max-width:320px;opacity:0;transition:opacity .4s .95s}' +
-    '.nx-pl .btns button{flex:1;min-height:48px;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
+    '.nx-pl .btns button{flex:1;min-height:48px;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
     '.nx-pl .btns button.main{background:#ff5c9d}.nx-pl.memory .btns button.main{background:#8d86e8}' +
     '.nx-pl.on h2,.nx-pl.on p{opacity:1;transform:none}.nx-pl.on .btns{opacity:1}' +
     '.nx-pl .sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.nx-pl>*:not(.sparks){position:relative;z-index:1}';
