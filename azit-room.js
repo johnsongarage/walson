@@ -91,7 +91,7 @@
     { id: 'rug', spr: 'rug_pattern', i: 70, j: 50, decal: true, move: true, tapWalk: true, name: '러그', need: { walks: 3 } },
     { id: 'photo', spr: 'frame_photo', face: 'L', wall: 'L', u: 26, h: 96, name: '우리 개 사진 액자', need: { pass: 1 } },   // 11/24 아래 선반 위 → 두 선반 사이
     { id: 'basket', spr: 'basket_blue_carrot', i: 40, j: 72, name: '장난감 바구니', need: { walks: 15 } },
-    { id: 'house', spr: 'sofa_bed', i: 66, j: 10, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
+    { id: 'house', spr: 'sofa_bed', i: 66, j: 10, mirror: true, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
     { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '오늘의 한 장 게시판', need: { photos: 3 } },
     { id: 'poopbag', spr: 'bag_dispenser', face: 'L', wall: 'L', u: 12, h: 56, name: '응가 봉투 걸이', need: { poop: 10 } },   // 11/23 밤 받은 디스펜서 그림으로. 그림은 왼쪽 벽에 붙는 모양(벽 고리가 왼쪽 위, 몸통이 방 쪽으로 나옴) — face L(11/23 밤 가르시아 "풉백이 반대 방향으로 걸려")
     { id: 'keyhook', spr: 'keyhook_rail', face: 'R', wall: 'L', u: 28, h: 58, name: '키링 걸이', need: { keyring: 1 } },
@@ -107,6 +107,7 @@
     // 생기는 조건은 Claude 제안(11/23 밤) — 모두 "한 것"(산책·발도장·가게 QR·응가 치움·꾸준함·오늘의 한 장 + 산책 기록으로 세는
     //   밤 산책 night · 겨울 산책 winter · 40분 넘는 산책 long · 킁킁 지수 4 이상 산책 sniff). 단짝 수는 조건으로 쓰지 않는다(11/23).
     // turn: 보는 방향을 바꿀 수 있는 팻말(11/27 가르시아 "팻말의 각도를 바꿀 수 있게 해 줘") — 정면 · 왼쪽(L) · 오른쪽(R). 뒤집지 않고 바닥 기울기대로 비스듬히(글씨가 거울처럼 되지 않게)
+    // mirror: 보는 방향을 좌우로 바꿀 수 있는 바닥 소품(11/29 가르시아 "침대·유모차도 팻말 바꾸듯이") — 글씨가 없어 그림을 좌우로 뒤집는다(state.turn[id] = 'M')
     // tapWalk: 큰 깔개(러그·피크닉 매트, 11/28 가르시아 "러그 위치 이동 — 꾹 눌러 옮기기") — 톡은 바닥처럼 강아지가 걸어가고(방 가운데를 넓게 덮어서), 꾹(0.6초) 눌러야 들려서 옮긴다
     // move: 바닥에 깔지만 끌어서 옮길 수 있는 깔개(11/24 가르시아 "배변패드 위치 변경되게") — 작아서 걷기·화면 밀기를 덜 가린다(러그·매트는 그대로)
     { id: 'pee_pad', spr: 'pee_pad', i: 98, j: 24, decal: true, move: true, name: '배변판', need: {}, stash: true },
@@ -135,7 +136,7 @@
     { id: 'treat_jar', spr: 'treat_jar', shelf: true, sh: 3, i: 8, j: 44, name: '간식 통', need: { photos: 5 }, stash: true },
     { id: 'neon_chihuahua', spr: 'neon_chihuahua', face: 'R', wall: 'L', u: 10, h: 96, name: '치와와 네온사인', need: { night: 5 }, stash: true },
     { id: 'nosework_mat', spr: 'nosework_mat', i: 44, j: 44, name: '노즈워크 매트', need: { sniff: 5 }, stash: true },
-    { id: 'stroller', spr: 'stroller', i: 92, j: 8, name: '강아지 유모차', need: { long: 5 }, stash: true },
+    { id: 'stroller', spr: 'stroller', i: 92, j: 8, mirror: true, name: '강아지 유모차', need: { long: 5 }, stash: true },
     { id: 'cart_bungeoppang', spr: 'cart_bungeoppang', i: 76, j: 24, name: '붕어빵 포장마차', need: { winter: 5 }, stash: true },
     // ── 11/24 꽉 찬 방(가르시아 "이런 느낌의 배치 가능하겠냐? 꽉 차 있고 선반 위에도 화분과 풀들이 … 선반 사이에 액자도" → "앱에 넣어 줘") — 19개 ──
     // 받은 그림(11/23 밤 시트)에 있었는데 아직 소품이 아니던 것(분홍 가시 공은 두 장이 같은 그림이라 하나). 모두 stash.
@@ -164,6 +165,10 @@
     { id: 'ball_pastel', spr: 'ball_pastel', shelf: true, i: 84, j: 72, name: '무지개 공', need: { walks: 17 }, stash: true },
     { id: 'ball_spiky', spr: 'ball_spiky_pink_1', shelf: true, i: 60, j: 74, name: '분홍 가시 공', need: { walks: 21 }, stash: true }
   ];
+  // 보는 방향 바꾸기(11/29 가르시아 "각도를 회전하는 기능은 거의 다 들어가야 — 방석류 제외") — 바닥·선반·깔개 소품은 기본으로 mirror(좌우 뒤집기).
+  // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
+  var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'cafe_cup', 'cart_bungeoppang', 'sign_meetup', 'flag'];
+  ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).
   // 0~2 = 위 선반 왼쪽·가운데·오른쪽, 3~5 = 아래 선반. 11/26 고해상도 방(azit-hd-sian.html SHELF 선 위) — 예전 점 방의 선반 넷은 POS_V 3으로 버림.
@@ -433,9 +438,11 @@
         else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
       });
       var d = r.dogs && r.dogs.host && r.dogs.guest ? r.dogs : { host: [40, 34], guest: [58, 30] };
+      // 집주인 강아지 시작 포즈(11/29 가르시아 "모델하우스에 배치할 강아지 시작 위치·시작 포즈") — seat = 앉은(탄) 소품 id, flip = 오른쪽 보기
+      var po = r.pose && typeof r.pose === 'object' ? { seat: byId(ITEMS, r.pose.seat) ? r.pose.seat : '', flip: !!r.pose.flip } : { seat: '', flip: false };
       return { id: r.id.slice(0, 20), name: String(r.name || '왈슨의 방').slice(0, 30), owner: String(r.owner || '왈슨').slice(0, 12),
         dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
-        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pos: pos, turn: cleanTurn(r.turn) };
+        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn) };
     }).filter(function (r) { return r && Object.keys(r.pos).length; });
     if (ok.length) SHOWROOMS = ok;
   })(window.WALSON_SHOWROOMS);
@@ -473,7 +480,11 @@
   }
   function cleanTurn(raw) {   // 팻말 방향 { id: 'L' | 'R' } — 정면은 적지 않는다
     var t = {};
-    if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (id) { var it = byId(ITEMS, id); if (it && it.turn && raw[id] === 'L') t[id] = 'L'; });
+    if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (id) {
+      var it = byId(ITEMS, id); if (!it) return;
+      if (it.turn && raw[id] === 'L') t[id] = 'L';
+      else if (it.mirror && raw[id] === 'M') t[id] = 'M';   // 좌우 뒤집은 소품(11/29 [방향 바꾸기]) — 예전엔 여기서 빠져 다시 열면 원래 방향으로 돌아갔다
+    });
     return t;
   }
   function cleanHidden(raw) { return Array.isArray(raw) ? raw.filter(function (id) { return !!byId(ITEMS, id); }) : []; }
@@ -483,6 +494,7 @@
     return p && typeof p === 'object' && typeof p.sig === 'string' && typeof p.png === 'string' &&
       p.png.indexOf('data:image/png;base64,') === 0 && p.png.length < 80000 ? { sig: p.sig.slice(0, 40), png: p.png } : null;
   }
+  var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {
     var s = WalsonStore.object(KEY) || {};
     if (WalsonStore.sampleOn && WalsonStore.sampleOn() && (s.sample !== true || s.sampleV !== SAMPLE_V)) return sampleState();
@@ -502,6 +514,7 @@
       mood: (s.moodDay === todayKey() && MOODS.indexOf(s.mood) >= 0) ? s.mood : '',   // 오늘 기분은 그날만
       moodDay: s.moodDay === todayKey() ? s.moodDay : '',
       sample: s.sample === true, sampleV: s.sampleV,
+      sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
       undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
@@ -511,6 +524,7 @@
   function saveState(st) {
     var o = { dog: st.dog, dogAuto: !!st.dogAuto, theme: st.theme, acc: st.acc, hidden: st.hidden, pos: st.pos, posV: POS_V, seen: st.seen || [], mood: st.mood, moodDay: st.moodDay };
     if (st.lampOn) o.lampOn = true;
+    if (st.sky) o.sky = st.sky;
     if (st.turn && Object.keys(st.turn).length) o.turn = st.turn;
     if (st.sample) { o.sample = true; o.sampleV = st.sampleV; }
     if (st.undo) o.undo = st.undo;
@@ -632,7 +646,7 @@
   }
 
   window.WalsonAzit = {
-    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, MOODS: MOODS, SHELVES: SHELVES,
+    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, MOODS: MOODS, SHELVES: SHELVES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
