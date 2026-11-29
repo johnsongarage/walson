@@ -41,7 +41,15 @@ function serve() {
 // 페이지 안에서 — 보이는 글자를 블록(문단·버튼 등)별로 모아 센다
 function measure() {
   const vh = innerHeight, isBlock = (d) => !/^inline/.test(d) && d !== 'contents';
-  const visible = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return true; };
+  // 접힌 칸(<details> 닫힘) 안 글자는 안 보이는 것 — 요즘 크롬은 닫힌 칸 안에도 상자 크기를 남겨서 따로 거른다(11/29 고침)
+  const visible = (el) => {
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
+      if (e.tagName === 'DETAILS' && !e.open) { const sm = e.querySelector(':scope > summary'); if (!(sm && sm.contains(el))) return false; }
+    }
+    return true;
+  };
   const blocks = new Map(), walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = walker.nextNode())) {

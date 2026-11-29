@@ -314,8 +314,7 @@
     else if (need.long) how = '40분 넘게 걷는 산책을 ' + need.long + '번 하면 생겨요';
     else if (need.sniff) how = '킁킁 지수 4 이상인 산책을 ' + need.sniff + '번 하면 생겨요';
     else how = '처음부터 있어요';
-    // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈
-    if (need.night || need.long || need.sniff || need.photos || need.poop) how += ' · [시작]을 눌러 잰 산책만';
+    // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }

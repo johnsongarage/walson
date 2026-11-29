@@ -84,7 +84,7 @@
     if (!opts.compact) {   // 산책 끝 화면은 글을 줄인다(2026-11-18 "텍스트가 너무 많아") — 안내는 [오늘]·주민증에서
       var note = document.createElement('p');
       note.className = 'ss-note';
-      note.textContent = '시간만 잰 산책도 들어가요(5분 이상) · 월요일마다 새로 시작해요';
+      note.innerHTML = '<a href="rewards.html#steady" style="color:inherit">보상 받는 법 ›</a>';   // 11/29 규칙은 보상 받는 법 한 곳
       box.appendChild(note);
     }
     return box;
