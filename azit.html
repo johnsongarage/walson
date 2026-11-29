@@ -161,6 +161,16 @@
   .fullbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .fullbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .closed { right: 50px; }   /* 버튼 자리 */
+  /* 소품 넣기(11/29 가르시아 "아지트 편집할 때·모델하우스 편집할 때 소품 추가하고 삭제하는 기능") — 내 방에서만, [크게 보기] 옆.
+     예전엔 아래 판을 끌어 올리고 [방 꾸미기]를 펼쳐 50개 목록에서 찾아야 했다(판이 방을 가림). 빼기는 소품 보기 창 [빼기] */
+  .addbtn { position: absolute; right: 48px; bottom: 8px; z-index: 3; height: 34px; padding: 0 10px; font: inherit; font-weight: 800; font-size: 13px;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
+  .addbtn:active { transform: translate(2px, 2px); box-shadow: none; }
+  .addbtn[hidden], .stage.full .addbtn { display: none; }
+  .addcard .ac-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin-top: 8px; -webkit-overflow-scrolling: touch; }
+  .addcard .ac-strip .slot { flex: none; width: 78px; }
+  .addcard .ac-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+  .addcard .ac-empty[hidden] { display: none; }
   .fullback { position: fixed; inset: 0; z-index: 1049; background-color: var(--accent-tint);
     background-image: radial-gradient(rgba(var(--shadow-rgb), .07) 1px, transparent 1.5px); background-size: 12px 12px; }
   .fullback[hidden] { display: none; }
@@ -415,6 +425,7 @@
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
       </div>
       <div class="closed" id="closed" hidden></div>
+      <button type="button" class="addbtn" id="addbtn" hidden>+ 소품</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
     </div>
     <!-- 아래 판(11/28 가르시아 "아지트는 항상 위에 있고 그 밑에서부터 스크롤, 버튼으로 누르고 끌어올리면 아지트를 가리는 화면") —
@@ -450,6 +461,12 @@
         <div class="ic-info"><p class="ic-name" id="ic-name"></p><p class="ic-line" id="ic-line"></p></div>
       </div>
       <div class="ic-btns" id="ic-btns"></div>
+    </div>
+    <div class="itemcard addcard" id="addcard" role="dialog" aria-label="소품 넣기" hidden>
+      <button type="button" class="ic-close" id="ac-close" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      <div class="ic-info"><p class="ic-name">소품 넣기</p><p class="ic-line" id="ac-line">누르면 방에 놓고, 놓을 곳을 고르게 해요</p></div>
+      <div class="ac-strip" id="ac-strip"></div>
+      <p class="ac-empty" id="ac-empty" hidden></p>
     </div>
     <div class="sample-note" id="sample-note" hidden>
       <p><b>샘플 방이에요</b> — 왈슨이 꾸며 둔 방이에요. 산책하면 소품이 생겨서 내 방도 이렇게 꾸밀 수 있어요.</p>
@@ -1984,6 +2001,8 @@
 
   function ui() {
     var o = cur, walker = ga(myName || '우리 개');
+    $('addbtn').hidden = view !== -1;
+    if (view !== -1) hideAdd();
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
       $('title').textContent = '왈슨 모델하우스';
@@ -2073,6 +2092,38 @@
   // 소품 보기 창(11/25) — 큰 그림 · 이름 · 한 줄 · 버튼([던지기] · [우리 개 보내기] · [이동하기]) · 오른쪽 위 X(11/26)
   var KIND_TXT = { play: '가지고 놀아요', eat: '냠냠·킁킁 맛봐요', rest: '올라가서 쉬어요', read: '글씨를 읽어요', look: '구경해요', walk: '산책 가자고 졸라요' };   // 반응 칸(11/25 가르시아 문구)
   function hideCard() { $('itemcard').hidden = true; tipFor = null; }
+  // ── 소품 넣기(11/29) — 방 오른쪽 아래 [+ 소품] → 아래 창에 지금 방에 없는(받은) 소품 → 누르면 처음 자리에 놓고 [이동하기]처럼 놓을 곳을 고름 ──
+  function hideAdd() { $('addcard').hidden = true; }
+  function openAdd() {
+    hideCard(); if (aim) endAim(); if (moveSel) endMove();
+    var strip = $('ac-strip'); strip.innerHTML = '';
+    var list = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog) && state.hidden.indexOf(it.id) >= 0; });
+    list.forEach(function (it) {
+      var b = el('button', 'slot'); b.type = 'button';
+      b.appendChild(slotCanvas(it.spr, false, 36));
+      b.appendChild(el('span', '', it.name));
+      b.addEventListener('click', function () { addItem(it); });
+      strip.appendChild(b);
+    });
+    var left = AZ.ITEMS.filter(function (it) { return !AZ.hasItem(it, prog); }).length;
+    $('ac-line').textContent = list.length ? '누르면 방에 놓고, 놓을 곳을 고르게 해요' : '';
+    $('ac-empty').hidden = !!list.length;
+    $('ac-empty').innerHTML = '';
+    if (!list.length) {
+      $('ac-empty').appendChild(document.createTextNode('받은 소품은 다 방에 있어요.' + (left ? ' 아직 안 생긴 소품 ' + left + '개는 산책하면 생겨요 — ' : '')));
+      if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; $('ac-empty').appendChild(a); }
+    }
+    $('addcard').hidden = false;
+  }
+  function addItem(it) {
+    hideAdd();
+    var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
+    save(); refreshModel(); ui();
+    if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요" — 안 누르면 처음 자리 그대로
+    else toast(it.name + ' 놓았어요');
+  }
+  $('addbtn').addEventListener('click', function () { if ($('addcard').hidden) openAdd(); else hideAdd(); });
+  $('ac-close').addEventListener('click', hideAdd);
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
   var HQ_ITEMS = ['sofa_bed', 'cushion_cafe_beige', 'rug_pattern', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',
@@ -2138,6 +2189,16 @@
       var mv = el('button', 'pbtn', '이동하기'); mv.type = 'button';
       mv.addEventListener('click', function () { hideCard(); startMove(s); });
       bx.appendChild(mv);
+    }
+    if (view === -1 && !s.fixed) {   // 빼기(11/29) — 방에서만 치운다. 받은 소품은 그대로 남아 [+ 소품]으로 다시 넣는다
+      var rm = el('button', 'pbtn', '빼기'); rm.type = 'button';
+      rm.addEventListener('click', function () {
+        hideCard();
+        if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
+        save(); refreshModel(); ui();
+        toast(it.name + ' 뺐어요 — [+ 소품]에서 다시 넣어요');
+      });
+      bx.appendChild(rm);
     }
     $('itemcard').hidden = false;
     tipFor = s.id;
@@ -2989,7 +3050,7 @@
       '<div class="row"><input id="he-name" maxlength="30" placeholder="방 이름"><select id="he-level"></select></div>' +
       '<div class="row"><input id="he-line" maxlength="40" placeholder="한 줄 설명 (예: 산책 30번이면 이렇게 돼요)"></div>' +
       '<div class="row"><button type="button" class="main" id="he-save">저장소에 저장</button><button type="button" id="he-copy">글자로 복사</button><button type="button" id="he-reset">처음 불러온 대로</button></div>' +
-      '<small id="he-status">방에서 소품을 끌어 옮기고, 아래 [꾸미기]에서 소품 넣고 빼기·벽지·강아지·머리 장식을 고르세요.</small>' +
+      '<small id="he-status">방 오른쪽 아래 [+ 소품]으로 넣고, 소품을 누르면 [이동하기]·[빼기]. 벽지·강아지·머리 장식은 아래 [방 꾸미기]에서.</small>' +
       '<small>저장하면 몇 분 뒤 모든 사람의 모델하우스에 보여요. 이 화면에서 고친 것은 이 휴대폰 아지트에 저장되지 않아요.</small>';
     var host = document.querySelector('main') || document.body;
     host.insertBefore(bar, host.firstChild);
