@@ -9,11 +9,12 @@
 // 쓰는 곳: [아지트] 창가 줄·큰 하늘(azit.html), 산책 끝 "별 하나 떴어요"(walk-end.html).
 // 저장: 별은 산책 기록(WalsonStore.walks)에서 그때그때 센다 — 따로 저장하는 건 만난 날(localStorage) 하나. 밖으로 보내는 것 없음.
 //
-//   WalsonStars.month(walks?, ym?)   → { ym, stars:[{date, min, h}], over:[…별가루], full, dayCapped }
+//   WalsonStars.month(walks?, ym?)   → { ym, stars:[{date, min, h}], over:[…별가루], walks, days, full, dayCapped } — 별을 세거나 늘어놓을 땐 walks(stars는 켜진 뼈대 점이라 겹침)
 //   WalsonStars.lastWalkStar(walks?) → 마지막 산책이 이번 달 별이 됐는지 { got, index, month, reason }
 //   WalsonStars.thumb(canvas)        → 작은 창가 하늘(아지트 줄)
 //   WalsonStars.open({ fresh, room }) → 큰 하늘 판(저장·공유). fresh면 마지막 별이 날아와 앉는다. room = 아지트 방 캔버스(공유 그림에 같이)
 //   WalsonStars.sky(opts?)           → 1년 하늘 { dog, name, months:[{back, ym, stars:[{min,h}], over}] } — 이 기기 기록(3D 하늘 sky.html)
+//   WalsonStars.skyCount(달)         → { stars, days } — sky()·decode() 달 하나의 별 수와 별자리에 켜진 날(점 수로 세면 겹친다, 11/29)
 //   WalsonStars.encode(sky, { name, color }) / decode(text) → 공유 링크 글자(2026-11-27 "3D 하늘 공유" 1단계).
 //     링크에 싣는 것: 도트 강아지 · (고르면) 이름 · 달마다 별의 크기 4단계와 시간대 4가지(고르면 모두 흰 별) · 별가루 수.
 //     싣지 않는 것: 날짜·시각·걸은 분·위치. 주소 # 뒤에 있어서 서버로 가지 않는다.
@@ -98,6 +99,7 @@
   // 그 달 별(11/28) — ym 'YYYY-MM'
   //   stars = 켜진 뼈대 점(길이 0~GOAL, 점 j는 dayOf(j)번째 걸은 날의 첫 산책으로 그림) · over = 나머지 산책 별(그날 점 옆 near 또는 별가루)
   //   walks = 산책 별 전부(한 번에 하나) · days = 걸은 날 수 · full(DAYS일) · borum(15일) · milky(25일) · allDays · moon(0~1)
+  //   ※ stars엔 같은 산책이 두 점에 들어 있다(하루 두 점쯤) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
   function dayOf(j) { return Math.floor(j * DAYS / GOAL); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두 점쯤
   function litOf(days) { var n = 0; for (var j = 0; j < GOAL; j++) if (dayOf(j) < days) n++; return n; }
   function month(walks, ym) {
@@ -124,6 +126,12 @@
     });
     return { ym: ym, stars: stars, over: over, walks: list, days: n, dim: dim, lit: lit,
       full: n >= DAYS, borum: n >= BORUM, milky: n >= MILKY, allDays: n >= dim, moon: Math.min(1, n / dim), dayCapped: false };
+  }
+  // 1년 하늘·받은 하늘의 달 하나(sky()·decode() — stars = 켜진 뼈대 점, over = 나머지 별 수)의 별 수(11/29).
+  //   점 수로 세면 그날 첫 산책이 두 점쯤 겹친다 → 점이 켜진 날 수(= 뼈대에 쓰인 산책 수) + over. days = 별자리에 켜진 날(DAYS까지)
+  function skyCount(md) {
+    var lit = Math.min(md && md.stars ? md.stars.length : 0, GOAL), days = lit ? dayOf(lit - 1) + 1 : 0;
+    return { stars: days + (Number(md && md.over) || 0), days: days };
   }
   // ── 1년 하늘 + 공유 링크 글자 ──
   var DOG_IDS = ['pom', 'poodle', 'maltese', 'chihuahua', 'dachs', 'jindo', 'shiba', 'knit', 'spitz', 'cocker', 'chihuahua_long', 'bichon', 'golden', 'schnauzer', 'frenchie', 'sheltie', 'bedlington', 'maltipoo', 'greyhound', 'bordercollie', 'beagle', 'corgi', 'yorkie', 'shihtzu', 'minpin'];   // 링크에 번호로 실린다 — 순서 바꾸지 말 것(새 것은 뒤에)
@@ -460,9 +468,13 @@
     ['#ffe6f1', '#ff9cc6', '#f06ea6', '#d24a85'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
   ];
   var THANKS = ['오늘도 함께 걸어 줘서 고마워.', '같이 걸어서 좋았어. 내일도 가자!', '오늘 냄새 최고였어. 킁킁.', '너랑 걷는 시간이 제일 좋아.', '발바닥이 신났어. 또 나가자!'];
+  // 그날 별 — s = 그날 첫 산책(카드에 그리는 별), nth = 이달 몇 번째 걸은 날(11/29 — stars 자리는 하루 두 점쯤이라 날 순서가 아니다)
   function dayStar(date) {
-    var m = month(null, date.slice(0, 7)), all = m.stars.concat(m.over);
-    for (var i = 0; i < all.length; i++) if (all[i].date === date) return { s: all[i], index: i, m: m };
+    var m = month(null, date.slice(0, 7)), all = m.stars.concat(m.over), days = {};
+    for (var i = 0; i < all.length; i++) if (all[i].date === date) {
+      m.walks.forEach(function (w) { if (w.date <= date) days[w.date] = 1; });
+      return { s: all[i], nth: Object.keys(days).length, m: m };
+    }
     return null;
   }
   function starPath(g, cx, cy, R, r, rot) {
@@ -520,9 +532,9 @@
     var spots = [[-1.25, -0.85, 0.42], [1.05, -0.95, 0.28], [1.42, 0.35, 0.36], [-1.4, 0.45, 0.24], [-0.2, 1.3, 0.24], [0.55, 1.25, 0.18]];
     for (k = 0; k < 2 + tier && k < spots.length; k++) sparkle(g, cx + spots[k][0] * R, cy + spots[k][1] * R, spots[k][2] * R, 'rgba(255, 246, 214, 0.95)');
     g.restore();
-    // 하늘 칸 왼쪽 위 — 이달 몇 번째 별
-    var mm = hit.m, nth = hit.index + 1;
-    var tag = monthLabel(date.slice(0, 7)) + ' · ' + nth + '일째 별' + (mm.allDays && nth === mm.dim ? ' · 보름달' : nth === MILKY ? ' · 은하수' : nth === GOAL ? ' · 눈 뜬 별' : '');
+    // 하늘 칸 왼쪽 위 — 이달 몇 번째 걸은 날의 별(눈 뜬 별 = DAYS일째 — 11/28 걸은 날 8일 완성)
+    var mm = hit.m, nth = hit.nth;
+    var tag = monthLabel(date.slice(0, 7)) + ' · ' + nth + '일째 별' + (mm.allDays && nth === mm.dim ? ' · 보름달' : nth === MILKY ? ' · 은하수' : nth === DAYS ? ' · 눈 뜬 별' : '');
     g.font = '800 30px ' + font; var tw = g.measureText(tag).width + 40;
     g.fillStyle = 'rgba(255,255,255,0.14)'; rrect(g, sx + 26, sy + 24, tw, 52, 26); g.fill();
     g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.fillText(tag, sx + 46, sy + 61); g.textAlign = 'center';
@@ -651,7 +663,8 @@
   }
   function shareText(m) {
     var b = brand();
-    return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + m.stars.length + '/' + GOAL + ' ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
+    // 별자리 진행 = 걸은 날 / DAYS일(night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
+    return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + Math.min(m.days, DAYS) + '/' + DAYS + '일 ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
   }
 
   // ── 한 장 그림(⑤) — 1080×1350: 하늘 + (있으면) 아지트 방 + 제목 + 홍보 두 줄 + 앱 주소(글자, QR 아님) ──
@@ -698,6 +711,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

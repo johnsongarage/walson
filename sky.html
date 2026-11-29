@@ -108,7 +108,7 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="showrooms-data.js?v=1"></script>
 <script src="azit-room.js?v=34"></script>
-<script src="walk-stars.js?v=13"></script>
+<script src="walk-stars.js?v=14"></script>
 <script src="night-extras.js?v=4"></script>
 <script>
 // 데이터·글자(3D 모듈보다 먼저) — 결과는 window.SKY에
@@ -133,7 +133,8 @@
   var nm = data.name, cur = data.months[0] || { back: 0, ym: '', stars: [], over: 0 };
   var mo = cur.ym ? Number(cur.ym.slice(5, 7)) + '월' : '이번 달';
   data.starName = nm ? nm + '자리' : shared ? '강아지 별자리' : '우리 개 별자리';
-  var n = Math.min(cur.stars.length, S.GOAL), tot = cur.stars.length + (cur.over || 0), doneTxt = n >= S.GOAL ? ' · 별자리 완성' : '';   // 11/28 별 = 산책 한 번마다, 뼈대는 걸은 날 8일
+  // 11/28 별 = 산책 한 번마다, 뼈대는 걸은 날 8일. 별 수는 skyCount로(11/29 — stars는 켜진 뼈대 점이라 그날 첫 산책이 두 점쯤 겹친다)
+  var n = Math.min(cur.stars.length, S.GOAL), tot = S.skyCount(cur).stars, doneTxt = n >= S.GOAL ? ' · 별자리 완성' : '';
   if (shared) {
     $('t1').textContent = nm ? nm + '네 산책 하늘' : '어느 강아지의 산책 하늘';
     $('t2').textContent = mo + ' ' + data.starName + ' · 별 ' + tot + '개' + doneTxt + ' · 걸을 때마다 별 1개';
@@ -342,7 +343,8 @@ function start(renderer) {
   function info(md) {
     const n = Math.min(md.stars.length, GOAL), done = n >= GOAL, live = md.back === 0, sleeping = !done && !live;
     const name = sleeping && n > 0 ? '잠든 ' + D.starName : D.starName;
-    return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), over: md.over };
+    const c = S.skyCount(md);   // 카드 글자: 별 = 산책 수 · 남은 = 별자리 완성까지 걸은 날(n은 켜진 뼈대 점 — 그리기에만, 11/29)
+    return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), over: md.over, stars: c.stars, left: Math.max(0, S.DAYS - c.days) };
   }
   function buildMonth(md, i) {
     const inf = info(md), { n, done, live, sleeping } = inf;
@@ -537,10 +539,10 @@ function start(renderer) {
   let downAt = null, hlUntil = 0, hlGroup = null;
   function showCard(g) {
     const inf = g.userData.info, c = $('card');
-    const state = inf.done ? '완성 — 눈을 떴어요' : inf.sleeping ? (inf.n ? '잠든 채로 남은 달' : '') : '그리는 중 — ' + (GOAL - inf.n) + '개 남음';
+    const state = inf.done ? '완성 — 눈을 떴어요' : inf.sleeping ? (inf.n ? '잠든 채로 남은 달' : '') : '그리는 중 — ' + inf.left + '일 남음';
     c.innerHTML = '<button type="button" aria-label="닫기">×</button>';
     const b = document.createElement('b'); b.textContent = inf.y + '년 ' + inf.m + '월 · ' + inf.name; c.appendChild(b);
-    const sm = document.createElement('small'); sm.textContent = '별 ' + inf.n + '개' + (state ? ' · ' + state : '') + (inf.over ? ' · 별가루 ' + inf.over : ''); c.appendChild(sm);
+    const sm = document.createElement('small'); sm.textContent = '별 ' + inf.stars + '개' + (state ? ' · ' + state : '') + (inf.over ? ' · 별가루 ' + inf.over : ''); c.appendChild(sm);
     c.hidden = false;
     c.querySelector('button').addEventListener('click', () => { c.hidden = true; });
   }
