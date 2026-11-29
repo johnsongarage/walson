@@ -547,7 +547,7 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
-<script src="azit-room.js?v=29"></script>
+<script src="azit-room.js?v=30"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
@@ -1541,7 +1541,8 @@
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on');   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
-      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: lit || pic(sprOf(o, it)), hdn: lit ? 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn });
+      var mir = mirrorOf(o, it), sp0 = lit || pic(sprOf(o, it));
+      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn, mir: mir });
     });
     var fp = fj && fj.phase !== 'carry' ? (fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;
     if (fp && fp.hgt <= 0.5) things.push({ ball: true, z: fp.y, x: fp.x, y: fp.y, spr: fj.spr, rot: fp.rot, shadow: fj.phase === 'move' });   // 바닥(구르는 중·멈춘 것)
@@ -1587,7 +1588,7 @@
         return;
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
-      putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, false);
+      putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
@@ -2124,6 +2125,18 @@
   // '' = 받은 그림 그대로(오른쪽 벽과 나란히) · L = 왼쪽 벽과 나란히(빈 판을 뒤집어 글씨를 다시 써 넣은 원본 이름_L — _dev/azit-remake.py). 예전 저장값 R은 받은 그림으로
   function turnOf(o, id) { var t = o.me ? state.turn : o.turn; return (t && t[id]) === 'L' ? 'L' : ''; }
   function sprOf(o, it) { return it.turn && turnOf(o, it.id) === 'L' && pic(it.spr + '_L') ? it.spr + '_L' : it.spr; }
+  // 침대(강아지 소파)·개모차 보는 방향(11/29 가르시아 "팻말 바꾸듯이") — 글씨가 없어 좌우로 뒤집는다. 'M' = 받은 그림을 뒤집은 쪽(오른쪽 보기)
+  function mirrorOf(o, it) { var t = o.me ? state.turn : o.turn; return !!(it && it.mirror && t && t[it.id] === 'M'); }
+  function flipPic(im) {   // 점 그림 좌우 뒤집기(누르는 자리도 이 그림으로 잰다)
+    if (!im) return null;
+    var key = (im.__spr || '') + '|M';
+    if (!flipCache[key]) {
+      var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.translate(im.width, 0); g.scale(-1, 1); g.drawImage(im, 0, 0);
+      c.__spr = im.__spr; flipCache[key] = c;
+    }
+    return flipCache[key];
+  }
   function setTurn(id, v) {
     if (!state.turn) state.turn = {};
     if (v) state.turn[id] = v; else delete state.turn[id];
@@ -2229,7 +2242,7 @@
     var hdN = (it.both && img === pic(it.spr + '_L') && hd(it.spr + '_L')) ? it.spr + '_L' : it.spr;
     var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? HDI + hdN + '.webp?v=' + HD_V : null;
     if (hqSrc) {
-      var flipped = !!(it.face && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
+      var flipped = !!((it.face || it.mirror) && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
       hq.onload = function () {
         if (tipFor !== s.id || $('itemcard').hidden) return;   // 그사이 다른 소품을 눌렀거나 닫았으면 그대로
         var k = Math.min(100 / hq.naturalWidth, 100 / hq.naturalHeight), cw = hq.naturalWidth * k, ch = hq.naturalHeight * k;
@@ -2255,11 +2268,13 @@
     go.addEventListener('click', function () { hideCard(); goPlay(s); });
     bx.appendChild(go);
     var oldTurn = $('ic-turn'); if (oldTurn) oldTurn.remove();
-    if (view === -1 && it.turn && pic(it.spr + '_L')) {   // 팻말 방향(11/27) — 벽 소품처럼 두 칸(오른쪽 벽 쪽 · 왼쪽 벽 쪽), 왼쪽 벽 쪽 원본이 있을 때만
-      var tr = el('div', 'ic-turn'); tr.id = 'ic-turn'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '팻말 보는 방향');
-      [['L', '왼쪽 벽 쪽'], ['', '오른쪽 벽 쪽']].forEach(function (o) {
+    var turnSign = it.turn && pic(it.spr + '_L');
+    if (view === -1 && (turnSign || it.mirror)) {   // 팻말 방향(11/27) — 벽 소품처럼 두 칸(오른쪽 벽 쪽 · 왼쪽 벽 쪽), 왼쪽 벽 쪽 원본이 있을 때만 · 침대·개모차(11/29)는 왼쪽 보기 · 오른쪽 보기(뒤집기)
+      var tr = el('div', 'ic-turn'); tr.id = 'ic-turn'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', turnSign ? '팻말 보는 방향' : '보는 방향');
+      var curTurn = turnSign ? turnOf(cur, it.id) : (mirrorOf(cur, it) ? 'M' : '');
+      (turnSign ? [['L', '왼쪽 벽 쪽'], ['', '오른쪽 벽 쪽']] : [['', '왼쪽 보기'], ['M', '오른쪽 보기']]).forEach(function (o) {
         var tb = el('button', 'pbtn', o[1]); tb.type = 'button'; tb.setAttribute('data-turn', o[0]);
-        tb.setAttribute('aria-pressed', String(turnOf(cur, it.id) === o[0]));
+        tb.setAttribute('aria-pressed', String(curTurn === o[0]));
         tb.addEventListener('click', function () {
           setTurn(it.id, o[0]);
           Array.prototype.forEach.call(tr.children, function (b) { b.setAttribute('aria-pressed', String(b === tb)); });
@@ -2382,9 +2397,10 @@
     var st = SEATS[it.spr], rd = RIDES[it.spr], im = pic(it.spr), p = posOf(cur, it);
     if ((!st && !rd) || !im || it.decal || p.wall || p.shelf != null) return null;
     var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : st, sy = y0 + sp[1];
-    return { id: it.id, at: unP(x0 + sp[0], sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
+    var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
+    return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
-      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: rd.cx, crown: rd.crown, chin: rd.chin, rim: rd.rim, roll: rd.roll, win: rd.win } : null };
+      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
   }
   var rideCache = {}, rideMasks = {}, rideCans = {};
   function rideBitmap(id, w, h) {   // 개모차 안 강아지(곱게 줄인 것) — 크기는 강아지·화면 배율마다 하나
@@ -2419,17 +2435,19 @@
   }
   // 가리개(화면 점 배율로 한 번 만들어 둠, 흰 곳만 보임) — dx·dy = 개모차 그림 왼쪽 위에서 가리개 왼쪽 위까지(방 점)
   function winMask(r) {   // 창으로만(탄 동안)
-    var key = 'win:' + r.win + '@' + Z; if (rideMasks[key]) return rideMasks[key];
+    var key = 'win:' + r.win + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var m = pic(r.win); if (!m) return null;
+    if (r.mir) m = flipPic(m);
     var c = document.createElement('canvas'); c.width = Math.round(m.width * Z); c.height = Math.round(m.height * Z);
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
   var IN_MX = 24, IN_MY = 48;   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
   function inMask(r) {   // 개모차 안(타고 내리는 동안) — 창 + 바구니 앞판 윗선보다 위의 개모차 그림 바깥(지붕·손잡이·바구니 뒤는 가림)
-    var key = 'in:' + r.spr + '@' + Z; if (rideMasks[key]) return rideMasks[key];
+    var key = 'in:' + r.spr + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var sp = pic(r.spr), m = pic(r.win); if (!sp || !m) return null;
-    var hs = hd(r.spr) ? hdBitmap(r.spr, sp.width, sp.height, false) : null;   // 원본 개모차 모양으로 가린다(점 그림과 같은 칸)
+    if (r.mir) { sp = flipPic(sp); m = flipPic(m); }
+    var hs = hd(r.spr) ? hdBitmap(r.spr, sp.width, sp.height, !!r.mir) : null;   // 원본 개모차 모양으로 가린다(점 그림과 같은 칸)
     var c = document.createElement('canvas'); c.width = Math.round((sp.width + IN_MX * 2) * Z); c.height = Math.round((sp.height + IN_MY) * Z);
     var g = c.getContext('2d'); g.imageSmoothingEnabled = !!hs;
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.rim) * Z));
