@@ -489,9 +489,13 @@
   function cleanHidden(raw) { return Array.isArray(raw) ? raw.filter(function (id) { return !!byId(ITEMS, id); }) : []; }
   function cleanAcc(a) { return (a === '' || byId(ACCS, a)) ? a : ''; }   // 처음엔 머리 위 장식 없이(11/29 가르시아 "머리 리본은 기본적으로 안 쓰고 있게" — 예전 기본은 리본)
   // 워킹패스 사진 도트 — 작은 PNG(점 그림이라 몇 KB)만 받는다. 모양이 이상하면 없는 것으로
+  // art: 사진으로 그린 우리 개 캐릭터(11/30 dog-art.js — 그림 공장). 없으면 워킹패스 사진 도트(11/24). 둘 다 같은 자리(방 그림 png)
   function cleanPhotoDog(p) {
-    return p && typeof p === 'object' && typeof p.sig === 'string' && typeof p.png === 'string' &&
-      p.png.indexOf('data:image/png;base64,') === 0 && p.png.length < 80000 ? { sig: p.sig.slice(0, 40), png: p.png } : null;
+    if (!(p && typeof p === 'object' && typeof p.sig === 'string' && typeof p.png === 'string' &&
+      p.png.indexOf('data:image/png;base64,') === 0 && p.png.length < 80000)) return null;
+    var o = { sig: p.sig.slice(0, 40), png: p.png };
+    if (p.art === true) o.art = true;
+    return o;
   }
   var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {

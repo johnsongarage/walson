@@ -32,7 +32,11 @@
 //                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: SCENES의 이름(scene일 때, 없으면 cute),
 //                  look?: { walk: 'smile'|'calm', happy: 'smile'|'growl', tilt: 'left'|'right' } }
 // 받는 것:  { ok: true, image: base64, mime, layout, look, suit? } 또는 { ok: false, why: 'day'|'dog'|'month'|'bad'|'gemini'|'noimage' }
-// 판 확인: POST { ping: 1 } → { ok: true, v: VERSION, scenes: [...] } — 그리지 않음(돈·한도 안 씀). 옛 판은 { ok: false, why: 'bad' }로 답한다.
+// 판 확인: POST { ping: 1 } → { ok: true, v: VERSION, scenes: [...], layouts: [...] } — 그리지 않음(돈·한도 안 씀). 옛 판은 { ok: false, why: 'bad' }로 답한다.
+//
+// 우리 개 캐릭터(11/30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터, 아지트 강아지·역할 그림의 바탕): layout 'char' →
+//   한 마리 앉은 도트 캐릭터 한 장(1:1, 초록 바탕 — 앱이 dog-sheet.js 'char'로 잘라 아지트 강아지로). "우리 애다"가 전부라 생김새 지키기를 맨 앞에.
+//   역할 그림(scene)은 앱에서 고른 캐릭터 그림을 참고 그림으로 보낸다 — 방 강아지와 같은 얼굴로.
 
 const MODEL = 'gemini-nano-banana-2.1';
 const VERSION = '2026-11-30';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
@@ -178,6 +182,17 @@ const SCENES = {
 } as const;
 type SuitName = keyof typeof SCENES;
 
+const CHAR = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE pixel-art game character of THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+Style: cute pixel art with chunky visible pixels and a dark outline, like a cozy indie game character.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+`;
+const LAYOUT_NAMES = ['3x3', '3x2', 'pose', 'walk', 'scene', 'char'];
+
 function cors(req: Request) {
   const o = req.headers.get('origin') || '';
   const ok = ORIGINS.some((a) => o === a || o.startsWith(a + ':'));
@@ -210,7 +225,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES) });
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES });
   const dog = String(b?.dog || '');
   const kind = b?.kind === 'breed' ? 'breed' : 'photo';
   const breed = String(b?.breed || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30);
@@ -219,6 +234,7 @@ Deno.serve(async (req) => {
   const layout: LayoutName = (['3x2', 'pose', 'walk'] as const).find((k) => k === b?.layout) || '3x3';
   const L = LAYOUTS[layout];
   const scene = b?.layout === 'scene';
+  const char = b?.layout === 'char';
   const suit: SuitName = (Object.keys(SCENES) as SuitName[]).find((k) => k === b?.suit) || 'cute';
   const look: Look = {
     walk: b?.look?.walk in WALK_FACE ? b.look.walk : (Math.random() < 0.5 ? 'smile' : 'calm'),
@@ -236,17 +252,17 @@ Deno.serve(async (req) => {
   const id = Number(t.slice(3));
 
   try {
-    const g = !scene && L.guide ? await guideB64(L.guide) : null;
+    const g = !scene && !char && L.guide ? await guideB64(L.guide) : null;
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [
-          { text: scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
+          { text: char ? CHAR(breed) : scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
           { inline_data: { mime_type: mime, data: image } },
           ...(g ? [{ inline_data: { mime_type: 'image/png', data: g } }] : []),
         ] }],
-        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: scene ? '1:1' : L.aspect, imageSize: '1K' } },
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: scene || char ? '1:1' : L.aspect, imageSize: '1K' } },
       }),
     });
     if (!r.ok) {
@@ -263,7 +279,7 @@ Deno.serve(async (req) => {
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
-    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: scene ? 'scene' : layout, look, ...(scene ? { suit } : {}) });
+    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));
     await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});

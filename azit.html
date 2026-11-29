@@ -351,6 +351,13 @@
   .dogphoto[aria-pressed="true"] { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--hl); }
   .dogphoto:disabled { cursor: progress; }
   .dogphoto .pic { flex: none; width: 46px; height: 46px; display: flex; align-items: flex-end; justify-content: center; }
+  /* 11/30 사진으로 그린 우리 개(dog-art.js) — 다시 그리기 · 역할 사진 줄, 그리는 판 */
+  .dogart-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; }
+  .dogart-row button, .dogart-row a { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink);
+    padding: 6px 10px; text-decoration: none; cursor: pointer; }
+  .dogart { margin: 8px 0 4px; }
+  .dogart-close { display: block; margin: 6px 0 0; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
+  .fc-role { display: block; margin: 10px 0 0; text-align: center; font-size: 15px; font-weight: 800; color: var(--ink); }
   .dogphoto .pic img { max-width: 100%; max-height: 100%; display: block; }
   .dogphoto .pic img.ph { width: 42px; height: 42px; object-fit: cover; border: 2px solid var(--line); }
   .dogphoto .ph0 { width: 38px; height: 38px; border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--ink-soft); }
@@ -495,6 +502,11 @@
         <p class="fc-line">우리 개를 먼저 방에 불러올게요.</p>
         <label class="fc-lab" for="fc-input">우리 개 이름</label>
         <input id="fc-input" maxlength="12" placeholder="예: 콩이" autocomplete="off">
+        <!-- 11/30 사진 한 장 → 우리 개 캐릭터(dog-art.js — 그림 서버가 준비됐을 때만 보인다) -->
+        <div id="fc-art-wrap" hidden>
+          <p class="fc-lab">우리 개 사진 — 우리 개 그대로 그려 드려요</p>
+          <div id="fc-art"></div>
+        </div>
         <p class="fc-lab">견종(비슷한 그림으로)</p>
         <div class="fc-breeds" id="fc-breeds" role="group" aria-label="견종 고르기"></div>
         <button type="button" class="pbtn main fc-go" id="fc-meet">우리 개 만나기</button>
@@ -503,6 +515,7 @@
       <div id="fc-walk" hidden>
         <p class="fc-title" id="fc-walk-title">산책 가자!</p>
         <a class="pbtn main fc-go" id="fc-out" href="go.html">산책 나가기</a>
+        <a class="fc-role" id="fc-role" href="role-photo.html" hidden>우리 개한테 역할 입혀 보기 ›</a>
         <button type="button" class="fc-skip" id="fc-skip2">방 먼저 둘러볼게요</button>
       </div>
     </div>
@@ -561,6 +574,7 @@
       <summary class="deco-sum"><span>방 꾸미기</span><small id="deco-note">강아지 · 소품 · 장식 · 벽지 · 창밖</small></summary>
       <div class="box-title"><span>우리 개 도트 강아지</span><small id="dog-note"></small></div>
       <div id="dog-photo"></div>
+      <div class="dogart" id="dog-art" hidden></div>
       <div class="dogs" id="dogs"></div>
       <p class="dog-msg" id="dog-msg" hidden></p>
       <div class="box-title"><span>내 소품</span><small id="tray-note">산책으로 생긴 것 · 눌러서 넣고 빼기</small></div>
@@ -589,8 +603,10 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
-<script src="azit-room.js?v=34"></script>
+<script src="azit-room.js?v=35"></script>
 <script src="photo-dot.js?v=2"></script>
+<script src="dog-sheet.js?v=2"></script>
+<script src="dog-art.js?v=1"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -1244,6 +1260,8 @@
   // 실패하면 만들어 둔 도트도 못 골랐다). 사진이 바뀌었으면 새 도트는 뒤에서 만들어 바꾸고, 못 만들면 예전 도트 그대로.
   // 만들어 둔 게 없을 때만 만들고 나서 방에
   function pickPhotoDog() {
+    // 사진으로 그린 우리 개(11/30 dog-art.js)면 고르기만 — 워킹패스 사진이 바뀌었다고 도트로 다시 만들어 덮지 않는다
+    if (state.photoDog && state.photoDog.art) { state.dogPhoto = true; photoMsg = ''; save(); refreshModel(); ui(); return; }
     var p2 = WalsonStore.profile(); if (p2) profile = p2;   // 다른 탭에서 사진을 바꿨을 수 있어서 누를 때 다시 읽는다
     var src = photoSrcNow();
     photoSig = photoKey(src);
@@ -1284,6 +1302,38 @@
       photoKept = again;
       dogPicker();
     });
+  }
+
+  // ── 우리 개 = 사진으로 그린 캐릭터(11/30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터, dog-art.js) ──
+  // 그림 공장(서버 함수 → Gemini)이 그린 도트 캐릭터를 워킹패스 사진 도트와 같은 자리(PHOTO_ID)에 — 방 그리기·머리 장식·개모차가 그대로 쓴다.
+  // state.photoDog = { sig: 'art', png: 방 그림(키 88점), art: true }. 방 모습 QR엔 닮은 도트 강아지(state.dog), 서버 백업엔 빼고(cloud-backup.js).
+  // 그림 서버가 준비돼야(ping에 'char') 보인다 — 아니면 예전처럼 워킹패스 사진 도트.
+  var artOK = false, artMaker = null;
+  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artOK = !!(r && r.char); if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
+  function applyArt(c, persist) {
+    if (!c) return;
+    pickSeq++;
+    state.photoDog = { sig: 'art', png: c.px, art: true }; state.dogPhoto = true; photoMsg = '';
+    setPhotoSprite(c.px).then(function () { refreshModel(); ui(); });
+    if (persist) { save(); WalsonDogArt.save(c); }
+  }
+  function artBreed() {
+    var dn = AZ.byId(AZ.DOGS, state.dog);
+    return (profile && profile.breed) || (dn && !state.dogAuto ? dn.breed : '');
+  }
+  function openArt() {
+    var box = $('dog-art');
+    if (!box || !window.WalsonDogArt) return;
+    if (artMaker) { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    box.hidden = false;
+    var inner = el('div'); box.appendChild(inner);
+    artMaker = WalsonDogArt.maker(inner, {
+      breed: artBreed,
+      onPick: function (c) { applyArt(c, true); toast('사진으로 그린 우리 개가 방에 왔어요'); }
+    });
+    var close = el('button', 'dogart-close', '접기'); close.type = 'button';
+    close.addEventListener('click', function () { if (artMaker && artMaker.busy()) return; box.innerHTML = ''; box.hidden = true; artMaker = null; });
+    box.appendChild(close);
   }
 
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
@@ -1771,6 +1821,28 @@
   }
   function photoButton() {
     var box = $('dog-photo'); box.innerHTML = '';
+    // 11/30 사진으로 그린 우리 개 — 그림 서버가 준비됐거나 이미 그려 둔 캐릭터가 있으면 이쪽(워킹패스 사진 도트 대신)
+    var art = state.photoDog && state.photoDog.art;
+    if (art || artOK) {
+      var ab = el('button', 'dogphoto'); ab.type = 'button';
+      ab.setAttribute('aria-pressed', art && usingPhoto() ? 'true' : 'false');
+      var ap = el('div', 'pic');
+      if (art && dogSrc[PHOTO_ID]) ap.appendChild(dogThumb(PHOTO_ID)); else ap.appendChild(el('span', 'ph0', '+'));
+      ab.appendChild(ap);
+      var at = el('span', 'tx');
+      at.appendChild(el('span', '', art ? '사진으로 그린 우리 개' : '사진으로 우리 개 그리기'));
+      at.appendChild(el('small', '', !art ? '우리 개 사진 한 장이면 우리 개 그대로 그려 드려요' : usingPhoto() ? '방에 있는 우리 개예요' : '누르면 방에 와요'));
+      ab.appendChild(at);
+      ab.addEventListener('click', function () { if (art) pickPhotoDog(); else openArt(); });
+      box.appendChild(ab);
+      if (art) {
+        var row = el('div', 'dogart-row');
+        if (artOK) { var re = el('button', '', '다시 그리기'); re.type = 'button'; re.addEventListener('click', openArt); row.appendChild(re); }
+        var rl = el('a', '', '역할 사진 만들기 ›'); rl.href = 'role-photo.html'; row.appendChild(rl);
+        box.appendChild(row);
+      }
+      return;
+    }
     var src = photoSrcNow(), made = state.photoDog, fresh = !!(made && made.sig === photoSig);
     var b = el('button', 'dogphoto'); b.type = 'button';
     b.setAttribute('aria-pressed', usingPhoto() ? 'true' : 'false');
@@ -3306,7 +3378,8 @@
     gripEl.addEventListener('pointerup', end); gripEl.addEventListener('pointercancel', end);
   })();
   window.addEventListener('resize', function () { setTimeout(layoutSheet, 60); });
-  if (window.ResizeObserver) { var ro = new ResizeObserver(function () { layoutSheet(); }); ro.observe($('stage')); ro.observe(document.querySelector('.head')); }
+  // 11/30 이름을 sheetRO로 — 'var ro'가 조사 함수 ro(…으로)를 덮어써서, 사진 강아지를 쓰면 dogPicker가 멈추고 ui()가 중간에 끊겼다
+  if (window.ResizeObserver) { var sheetRO = new ResizeObserver(function () { layoutSheet(); }); sheetRO.observe($('stage')); sheetRO.observe(document.querySelector('.head')); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSheet);
   layoutSheet();
 
@@ -3543,21 +3616,37 @@
     function run() {
     var card = $('firstcard'), named = !!(profile && profile.name);
     var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['그 밖·잘 몰라요', '']];
-    var pick = null;
+    var pick = null, artCand = null;
     card.hidden = false;
     function close() { card.hidden = true; history.replaceState(null, '', location.pathname); }
+    function seeRoom() {   // 판을 내려 방이 보이게 + 휴대폰 자판을 내려 방이 가려지지 않게
+      try { setSheet(false); } catch (e) { /* 판이 없으면 그대로 */ }
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
+    }
     if (!named) {
       $('fc-name').hidden = false;
+      // 11/30 사진 한 장 → 우리 개 캐릭터(그림 서버가 준비됐을 때만) — 그린 걸 고르면 바로 방에, 저장은 [우리 개 만나기]에서
+      if (window.WalsonDogArt) WalsonDogArt.ping().then(function (r) {
+        if (!r || !r.char) return;
+        $('fc-art-wrap').hidden = false;
+        WalsonDogArt.maker($('fc-art'), {
+          breed: function () { return pick && pick[1] ? pick[0] : ''; },
+          onPick: function (c) {
+            artCand = c; applyArt(c, false); seeRoom();
+            setTimeout(function () { try { sayFor(host, '나 닮았어?', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 400);
+          }
+        });
+      });
       var box = $('fc-breeds');
       BREEDS.forEach(function (b) {
         var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = b[0]; bt.setAttribute('aria-pressed', 'false');
         bt.addEventListener('click', function () {
           pick = b; Array.prototype.forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', String(x === bt)); });
           // 고르자마자 방에 그 견종으로(11/29 가르시아 "견종 고르면 다시 아지트가 바로 보이게") — 판을 내려 방이 보이게, 저장은 [우리 개 만나기]에서
-          state.dog = b[1] || AZ.myDog(state, null); state.dogPhoto = false; refreshModel(); ui();
-          try { setSheet(false); } catch (e) { /* 판이 없으면 그대로 */ }
-          try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }   // 휴대폰 자판을 내려 방이 가려지지 않게
-          setTimeout(function () { try { sayFor(host, b[1] ? '나 닮았어?' : '멍!', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 150);
+          // 사진으로 그린 우리 개가 있으면 방엔 그대로(견종은 그림 서버에 알려 주고, 단짝 휴대폰에 보일 닮은 도트로만)
+          state.dog = b[1] || AZ.myDog(state, null); state.dogPhoto = !!artCand; refreshModel(); ui();
+          seeRoom();
+          if (!artCand) setTimeout(function () { try { sayFor(host, b[1] ? '나 닮았어?' : '멍!', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 150);
         });
         box.appendChild(bt);
       });
@@ -3569,6 +3658,7 @@
         if (pick && pick[1] && !p.breed) p.breed = pick[0];
         if (!WalsonStore.saveProfile(p)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return; }
         if (pick && pick[1]) { state.dog = pick[1]; state.dogAuto = true; save(); }   // 견종을 적었으니 앞으로도 견종 따라(dogAuto)
+        if (artCand) { state.photoDog = { sig: 'art', png: artCand.px, art: true }; state.dogPhoto = true; save(); WalsonDogArt.save(artCand); }   // 고른 캐릭터
         location.replace('azit.html?first=2');
       });
       $('fc-skip1').addEventListener('click', close);
@@ -3577,6 +3667,7 @@
     }
     $('fc-walk').hidden = false;
     $('fc-walk-title').textContent = ga(myName || '우리 개') + ' 리드줄을 물고 왔어요 — 산책 가자!';
+    if (window.WalsonDogArt && WalsonDogArt.load()) $('fc-role').hidden = false;   // 사진으로 그린 우리 개가 있으면 역할 사진으로 가는 한 줄(산책 없이도)
     $('fc-skip2').addEventListener('click', close);
     setTimeout(function () { try { sayFor(host, '산책 가자!', 6); } catch (e) { /* 그림을 아직 못 읽었으면 말풍선은 건너뜀 */ } }, 900);
     }

@@ -9,7 +9,8 @@
 //   ② 덩어리 찾기 — 칸을 3등분해 자르지 않고 강아지 덩어리를 찾아 가운데가 놓인 칸으로 나눈다(그림이 칸 선을 조금 넘어도 안 잘림).
 //   ③ 한 장 같은 비율 — 칸마다 따로 키우지 않고, 여섯 칸 중 가장 큰 키에 맞춘 한 비율만 쓴다(앉으면 작아지고 서면 커지게).
 //   ④ 발 맞추기 — 기준점은 발바닥 가운데. 걷기 두 장은 코끝(오른쪽 끝)을 맞춰 머리가 덜 흔들리게.
-// 쓰는 법: WalsonSheet.cut(img, '3x2'|'3x3') → { poses: { sit1, walk1, walk2, … }, maxH, missing, bad(빈 배열이면 통과) }
+// 쓰는 법: WalsonSheet.cut(img, '3x2'|'3x3'|'pose'|'walk'|'char') → { poses: { sit1, walk1, walk2, … }, maxH, missing, bad(빈 배열이면 통과) }
+//   char(11/30) = 우리 개 캐릭터 한 장(한 칸) — dog-art.js가 쓴다
 //   pose = { c: 잘린 캔버스(투명 배경), w, h, ax, ay(기준점 — 캔버스 안 픽셀) }
 (function () {
   var LAYOUTS = {
@@ -19,6 +20,8 @@
     // 11/28 한 마리에 두 장: 정지 자세 3x2 + 걷기 2x2(A → 중간1 → B → 중간2)
     'pose': { cols: 3, rows: 2, names: ['sit1', 'sit2', 'sleep', 'happy', 'growl', 'belly'] },
     'walk': { cols: 2, rows: 2, names: ['walk1', 'walkmid', 'walk2', 'walkmid2'] },
+    // 11/30 우리 개 캐릭터 한 장(서버 layout 'char', dog-art.js) — 한 마리가 그림 키의 80%라 '칸 선 지우기'를 하면 몸을 선으로 알고 지운다 → single
+    'char': { cols: 1, rows: 1, names: ['sit1'], single: true },
   };
 
   function cut(img, layout) {
@@ -51,11 +54,11 @@
     // 선 둘레(앞뒤 3줄)의 회색 점도 지운다 — 선 가장자리의 옅은 회색이 강아지에 붙어 걸을 때 격자가 따라다녔다(라운드 c 포메).
     var grayish = function (p) { var r = d[p * 4], gg = d[p * 4 + 1], b = d[p * 4 + 2]; return Math.max(r, gg, b) - Math.min(r, gg, b) < 45 && lum(p) < 215; };
     var lineRows = [], lineCols = [];
-    for (y = 0; y < H; y++) {
+    if (!LY.single) for (y = 0; y < H; y++) {
       var cnt = 0, run = 0; for (x = 0; x < W; x++) { run = bg[y * W + x] ? 0 : run + 1; if (run > cnt) cnt = run; }   // 가장 길게 이어진 길이(강아지 셋이 한 줄에 있어도 안 걸리게)
       if (cnt > W * 0.6) lineRows.push(y);
     }
-    for (x = 0; x < W; x++) {
+    if (!LY.single) for (x = 0; x < W; x++) {
       var cnt2 = 0, run2 = 0; for (y = 0; y < H; y++) { run2 = bg[y * W + x] ? 0 : run2 + 1; if (run2 > cnt2) cnt2 = run2; }
       if (cnt2 > H * 0.6) lineCols.push(x);
     }
