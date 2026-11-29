@@ -554,7 +554,8 @@
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
-<script src="walk-stars.js?v=14"></script>
+<script src="walk-stars.js?v=15"></script>
+<script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -2110,8 +2111,12 @@
     $('visit').textContent = view >= 0 && nx < 0 ? '내 아지트로 ◀' : '마실 가기 ▶';
     $('mine-box').hidden = !o.me;
     $('sample-note').hidden = !o.show;
-    $('hint').textContent = o.me ? '바닥 톡 걸어가기 · 소품 톡 놀기 · 꾹 옮기기'   // 휴대폰에서 한 줄에(11/24 — 길어서 두 줄로 넘쳤다)
-      : (o.open && o.items.length ? '소품을 누르면 어떻게 생기는지 보여요' : '바닥을 누르면 ' + walker + ' 걸어가요');
+    // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
+    $('hint').textContent = ''; $('hint').hidden = true;
+    if (window.WalsonHand && !HE && $('firstcard').hidden) {
+      if (!o.me && o.open && o.items.length) WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
+      else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+    }
     var closed = $('closed');
     closed.textContent = o.open ? '' : fcClosed(o) || (o.entry.pal ? '다음에 만나 서로 화면 QR을 찍으면 ' + o.name + '네 방 모습이 와요.'
       : '그 자리에서 서로 화면 QR을 찍어 단짝이 되면 ' + o.name + '네 방이 열려요.');

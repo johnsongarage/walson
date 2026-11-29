@@ -1,0 +1,63 @@
+// 처음 한 번 손가락 안내(2026-11-29 가르시아 "4단계 그림으로 바꾸기 진행해" — 글자 줄이기 기획안 4단계).
+// "바닥 톡 걸어가기"·"날짜를 누르면 …" 같은 조작 설명 글 대신, 누를 곳 위에서 손가락이 톡(또는 좌우로 끌기) 움직인다.
+//   WalsonHand.show(target, { key, kind: 'tap'|'drag', at: [x비율, y비율], dx: 끌기 거리(px), delay: ms, loops: 번 })
+//   - key마다 이 휴대폰에서 한 번만(localStorage walson_hand_<key>) — 화면을 한 번 만지거나 loops번 돌면 사라지고 다시 안 나온다.
+//   - at은 target 안 자리(0~1, 기본 가운데). 손가락 끝이 그 자리를 가리킨다.
+//   - 움직임 줄이기 설정이면 움직이지 않고 2.5초 보였다 사라진다.
+//   - 글자는 없다 — 화면 읽기 프로그램용 설명은 target의 aria-label에 둔다.
+//   WalsonHand.seen(key) → 이미 보여 줬는지 · WalsonHand.hide() → 지금 손가락 치우기
+(function () {
+  'use strict';
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var CSS = '.wh-hand{position:absolute;z-index:3000;width:34px;height:42px;pointer-events:none;opacity:0;transition:opacity .25s}' +
+    '.wh-hand.on{opacity:1}' +
+    '.wh-hand svg{position:absolute;left:0;top:0;width:34px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}' +
+    '.wh-ring{position:absolute;left:3px;top:-12px;width:24px;height:24px;border-radius:50%;border:2.5px solid rgba(255,255,255,.95);box-shadow:0 0 0 1.5px rgba(58,46,46,.45);opacity:0}' +
+    '.wh-tap svg{animation:whPress 1.5s ease-in-out infinite}' +
+    '.wh-tap .wh-ring{animation:whRing 1.5s ease-out infinite}' +
+    '.wh-drag{animation:whDrag 2.4s ease-in-out infinite}' +
+    '@keyframes whPress{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(3px) scale(.94)}55%{transform:translateY(0) scale(1)}}' +
+    '@keyframes whRing{0%,30%{opacity:0;transform:scale(.5)}40%{opacity:1}100%{opacity:0;transform:scale(1.7)}}' +
+    '@keyframes whDrag{0%,10%{transform:translateX(calc(var(--dx) * -.5))}50%,60%{transform:translateX(calc(var(--dx) * .5))}100%{transform:translateX(calc(var(--dx) * -.5))}}';
+  // 검지를 세운 손 — 손가락 끝이 (14, 1)
+  var SVG = '<svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" ' +
+    'fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var cur = null, timer = 0, pendTimer = 0, pendKey = '';
+  function key(k) { return 'walson_hand_' + k; }
+  function seen(k) { try { return localStorage.getItem(key(k)) === '1'; } catch (e) { return true; } }   // 저장 못 하면 매번 뜨지 않게 본 걸로
+  function mark(k) { try { localStorage.setItem(key(k), '1'); } catch (e) { /* 그대로 */ } }
+  function hide() {
+    if (!cur) return;
+    var el = cur; cur = null; clearTimeout(timer);
+    document.removeEventListener('pointerdown', hide, true);
+    el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260);
+  }
+  function show(target, o) {
+    o = o || {};
+    if (!target || !o.key || seen(o.key)) return false;
+    if (pendKey === o.key) return true;   // 같은 안내가 이미 기다리는 중 — 화면이 여러 번 다시 그려져도 하나만
+    clearTimeout(pendTimer); pendKey = o.key;   // 다른 안내가 기다리던 중이면 새것으로 바꿈(한 번에 하나)
+    if (!document.getElementById('wh-css')) { var st = document.createElement('style'); st.id = 'wh-css'; st.textContent = CSS; document.head.appendChild(st); }
+    hide();
+    pendTimer = setTimeout(function () {
+      pendKey = '';
+      if (!target.isConnected) return;
+      var rc = target.getBoundingClientRect();
+      if (rc.width < 4 || rc.height < 4) return;   // 안 보이는 칸이면 다음 기회에
+      var at = o.at || [0.5, 0.5], x = rc.left + window.scrollX + rc.width * at[0], y = rc.top + window.scrollY + rc.height * at[1];
+      var el = document.createElement('div');
+      el.className = 'wh-hand ' + (REDUCE ? '' : o.kind === 'drag' ? 'wh-drag' : 'wh-tap');
+      el.style.left = (x - 14) + 'px'; el.style.top = (y - 1) + 'px';
+      if (o.kind === 'drag') el.style.setProperty('--dx', (o.dx || Math.min(140, rc.width * 0.4)) + 'px');
+      el.innerHTML = (o.kind === 'drag' ? '' : '<i class="wh-ring"></i>') + SVG;
+      document.body.appendChild(el);
+      requestAnimationFrame(function () { el.classList.add('on'); });
+      cur = el; mark(o.key);
+      document.addEventListener('pointerdown', hide, true);   // 화면을 만지면 바로 치움(누른 것은 그대로 전해짐)
+      var life = REDUCE ? 2500 : (o.loops || 3) * (o.kind === 'drag' ? 2400 : 1500);
+      timer = setTimeout(hide, life);
+    }, o.delay == null ? 600 : o.delay);
+    return true;
+  }
+  window.WalsonHand = { show: show, hide: hide, seen: seen };
+})();

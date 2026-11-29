@@ -59,6 +59,8 @@
   .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border: 0; border-radius: 14px;
     background: var(--btn); color: #fff; font: inherit; font-size: 16px; font-weight: 900; text-decoration: none; }
   .note { margin: 8px 0 0; font-size: 12px; color: var(--soft); text-align: center; line-height: 1.5; word-break: keep-all; }
+  .note.lock { display: flex; align-items: center; justify-content: center; gap: 5px; }   /* 11/29 자물쇠 + 한마디 */
+  .note .lk { width: 12px; height: 12px; flex: none; }
   .brand { margin: 10px 0 0; text-align: center; line-height: 1.35; }
   .brand b { display: block; font-size: 15px; letter-spacing: .08em; color: var(--pink); }
   .brand span { font-size: 12px; color: var(--soft); }
@@ -81,7 +83,7 @@
   <a class="back" id="back" href="azit.html" aria-label="아지트로">‹</a>
   <div><p class="t1" id="t1">산책 별자리 하늘</p><p class="t2" id="t2"></p></div>
 </header>
-<p class="hint" id="hint">손가락으로 끌어 둘러보기 · 별자리를 누르면 그달 이야기</p>
+<p class="hint" id="hint" hidden></p>
 <div class="card" id="card" role="status" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <footer class="bot"><div class="bot-in">
@@ -91,7 +93,7 @@
       <label><input type="checkbox" id="o-color" checked> 시간대 색</label>
     </div>
     <button type="button" class="main" id="send">친구에게 보내기</button>
-    <p class="note">링크엔 별 크기·색만 실려요 — 날짜·시각·위치는 안 가요.</p>
+    <p class="note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>날짜·위치는 링크에 안 실려요</p>
   </div>
   <div id="theirs" hidden>
     <a class="main" id="make" href="azit.html?sky=mine">우리 개 하늘 만들기 ›</a>
@@ -108,8 +110,9 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="showrooms-data.js?v=1"></script>
 <script src="azit-room.js?v=34"></script>
-<script src="walk-stars.js?v=14"></script>
+<script src="walk-stars.js?v=15"></script>
 <script src="night-extras.js?v=4"></script>
+<script src="hint-hand.js?v=1"></script>
 <script>
 // 데이터·글자(3D 모듈보다 먼저) — 결과는 window.SKY에
 (function () {
@@ -568,6 +571,8 @@ function start(renderer) {
   controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeT); $('hint').style.opacity = '0'; });
   controls.addEventListener('end', () => { clearTimeout(resumeT); if (!REDUCE) resumeT = setTimeout(() => { controls.autoRotate = true; }, 6000); });
   setTimeout(() => { $('hint').style.opacity = '0'; }, 7000);
+  // 11/29 글자 줄이기 4단계 — 끌어 둘러보는 걸 글 대신 처음 한 번 손가락으로
+  if (window.WalsonHand) WalsonHand.show(canvas, { key: 'sky-drag', kind: 'drag', at: [0.5, 0.45], dx: 160, delay: 1400 });
 
   function resize() {
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
