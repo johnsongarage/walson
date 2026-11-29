@@ -22,11 +22,19 @@
 // 한도: docs/supabase-dog-sheet.sql의 walson_art_take(하루 20장 · 한 마리 3장 · 이번 달 어림 8,000원).
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
 //
+// 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
+//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. boss(사장님 — 역할) · copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준).
+//   말풍선·이름·왈슨 두 줄은 앱이 얹는다 — 그림 속 글자는 깨지니 그림엔 글자를 안 넣고, 위 4분의 1은 말풍선 자리로 비워 달라고 한다.
+//   자르기·배경 빼기 없음(배경까지 그린 장면). 한도는 같은 표 — 한 장면 3번(번호를 '시험 번호_수트'로 보내서).
+//
 // 부르는 법: POST { dog: '번호(영소문자·숫자·_ 24자까지)', kind: 'breed'|'photo', breed?: '견종 이름', image: base64, mime: 'image/png'|'image/jpeg'|'image/webp',
-//                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2), look?: { walk: 'smile'|'calm', happy: 'smile'|'growl', tilt: 'left'|'right' } }
-// 받는 것:  { ok: true, image: base64, mime, layout, look } 또는 { ok: false, why: 'day'|'dog'|'month'|'bad'|'gemini'|'noimage' }
+//                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: 'boss'|'copter'|'cute'(scene일 때),
+//                  look?: { walk: 'smile'|'calm', happy: 'smile'|'growl', tilt: 'left'|'right' } }
+// 받는 것:  { ok: true, image: base64, mime, layout, look, suit? } 또는 { ok: false, why: 'day'|'dog'|'month'|'bad'|'gemini'|'noimage' }
+// 판 확인: POST { ping: 1 } → { ok: true, v: VERSION, scenes: [...] } — 그리지 않음(돈·한도 안 씀). 옛 판은 { ok: false, why: 'bad' }로 답한다.
 
 const MODEL = 'gemini-nano-banana-2.1';
+const VERSION = '2026-11-30';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -138,6 +146,22 @@ ${WALK_FACE[look.walk]}`,
 } as const;
 type LayoutName = keyof typeof LAYOUTS;
 
+// 수트 짤 장면(위 설명) — 견주가 한눈에 "우리 애다" 하는 게 이 시험의 전부라 생김새 지키기를 맨 앞에.
+const SCENE_COMMON = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE square picture starring THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference.
+Never draw a leash, lead or harness; if the photo has one, leave it out and fill in the fur it covered.
+Style: cute pixel art with chunky visible pixels and a dark outline, bright soft colors, like a cozy indie game scene. One dog only.
+Composition: the dog is the big main character, about half the height of the picture, in the lower middle, its face clearly visible and turned toward the viewer.
+Keep the top quarter of the picture simple and empty (plain wall or plain sky, nothing in it) - a speech bubble will be added there later.
+No text, letters, numbers, logos, signatures or watermarks anywhere - papers, signs and screens stay blank.
+`;
+const SCENES = {
+  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie (the clothes fit a dog's body; the head, face and ears stay the real dog). It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
+  copter: `Scene - TAIL-COPTER: the dog flies through a bright blue sky above a green park. Its tail spins above its back like a helicopter rotor - draw the tail as a fast blurred circle with a few short curved spin marks around it (spin marks only around the tail). Ears flap in the wind, legs dangle, a big happy excited face with the mouth open. A few small fluffy clouds; tiny trees and a path far below.`,
+  cute: `Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.`,
+} as const;
+type SuitName = keyof typeof SCENES;
+
 function cors(req: Request) {
   const o = req.headers.get('origin') || '';
   const ok = ORIGINS.some((a) => o === a || o.startsWith(a + ':'));
@@ -170,6 +194,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES) });
   const dog = String(b?.dog || '');
   const kind = b?.kind === 'breed' ? 'breed' : 'photo';
   const breed = String(b?.breed || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30);
@@ -177,6 +202,8 @@ Deno.serve(async (req) => {
   const image = String(b?.image || '');
   const layout: LayoutName = (['3x2', 'pose', 'walk'] as const).find((k) => k === b?.layout) || '3x3';
   const L = LAYOUTS[layout];
+  const scene = b?.layout === 'scene';
+  const suit: SuitName = (Object.keys(SCENES) as SuitName[]).find((k) => k === b?.suit) || 'cute';
   const look: Look = {
     walk: b?.look?.walk in WALK_FACE ? b.look.walk : (Math.random() < 0.5 ? 'smile' : 'calm'),
     happy: layout !== '3x2' ? 'smile' : b?.look?.happy in HAPPY_FACE ? b.look.happy : (Math.random() < 0.7 ? 'smile' : 'growl'),
@@ -193,17 +220,17 @@ Deno.serve(async (req) => {
   const id = Number(t.slice(3));
 
   try {
-    const g = L.guide ? await guideB64(L.guide) : null;
+    const g = !scene && L.guide ? await guideB64(L.guide) : null;
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [
-          { text: L.prompt(breed, look) },
+          { text: scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
           { inline_data: { mime_type: mime, data: image } },
           ...(g ? [{ inline_data: { mime_type: 'image/png', data: g } }] : []),
         ] }],
-        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: L.aspect, imageSize: '1K' } },
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: scene ? '1:1' : L.aspect, imageSize: '1K' } },
       }),
     });
     if (!r.ok) {
@@ -220,7 +247,7 @@ Deno.serve(async (req) => {
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
-    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout, look });
+    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: scene ? 'scene' : layout, look, ...(scene ? { suit } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));
     await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
