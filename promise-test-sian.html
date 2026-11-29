@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>약속 시험지</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#fffdfd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 약속 시험지(2026-11-29 가르시아 "시험지 만들어 줘").
+     계기: "만드는 사람이라 쓸 거라는 전제를 해서 그런지, 비사용자들이 '이걸 왜 켜야 돼요? 뭐하는 앱이에요?' 이러고 있어"
+     → hq notes/petwalk-open-reason.md "처음 켤 이유" — 한 줄 약속을 만드는 사람 취향 대신 비사용자 반응으로 고르기.
+     가르시아가 공원·카페에서 휴대폰을 들고 진행하고, 화면은 상대에게 보여 준다. 순서(질문지 원칙 — hq notes/petwalk-interview-2030-women.md):
+       ① 누구(견주인지·나이대만) ② 지난 일 먼저 ③ 5초 테스트(처음 보는 화면을 5초 보여 주고 가린 뒤 "뭐하는 앱 같아요?")
+       ④ 약속 카드(A~D, 비견주는 E까지 — 순서는 사람마다 섞음, "하나만 깔아야 하면?") ⑤ 끝(원하면 그때 왈슨을 보여 줌)
+     5초 테스트 화면은 한 사람에게 하나만(한 번 보면 다음 화면 답이 물든다) — 가장 적게 해 본 화면을 먼저 골라 둔다.
+     화면 그림은 11/29 라이브 사이트를 처음 온 사람(빈 저장소)으로 찍은 것(sian-ref/promise-test) — 첫 화면이 바뀌면 다시 찍는다.
+     적은 내용은 이 휴대폰(localStorage walson_promise_test)에만 — 보내는 곳 없음, 사용 통계(track.js)도 안 붙임.
+     [모두 복사]로 글자로 옮겨 Claude에게 주면 hq에 적는다(이름·연락처·사는 곳은 적지 않는다). */
+  :root { --soft: #ede6e8; --butter: #fde8ad; --butter-ink: #5b4300; }
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    :root { --soft: color-mix(in srgb, var(--accent-tint) 18%, color-mix(in srgb, var(--ink) 8.5%, var(--panel))); }
+  }
+  html[data-palette="black"] { --soft: #2a2a31; --butter: #3b311c; --butter-ink: #f3d27a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 110px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 460px; margin: 0 auto; }
+  h1 { margin: 4px 2px 4px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+  .sub { margin: 0 2px 14px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); }
+  .panel h2 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
+  .panel p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .panel p b { color: var(--ink); }
+  details.rules summary { cursor: pointer; font-size: 14px; font-weight: 800; }
+  details.rules ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+  details.rules li b { color: var(--ink); }
+
+  /* 단계 표시 */
+  .steps { display: flex; gap: 4px; margin: 0 0 12px; }
+  .steps span { flex: 1; text-align: center; font-size: 11.5px; font-weight: 800; padding: 6px 2px; border-radius: 10px; background: var(--soft); color: var(--ink-soft); }
+  .steps span.on { background: var(--hl); color: var(--hl-ink); }
+  .steps span.done { color: var(--ink); }
+
+  /* 진행자용 말(상대에게 읽어 주는 말) */
+  .say { border-left: 4px solid var(--accent); padding: 4px 0 4px 10px; margin: 4px 0 10px; font-size: 16px; font-weight: 800; line-height: 1.45; word-break: keep-all; }
+  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin: -4px 0 8px; word-break: keep-all; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 9px 10px;
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .qa + .qa { margin-top: 14px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .chips button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 8px 12px;
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .lab { display: block; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin-top: 6px; }
+
+  /* 5초 테스트 고르기 */
+  .stims { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+  .stim { position: relative; border: 2px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 14px; padding: 6px; cursor: pointer; text-align: left; font: inherit; }
+  .stim[aria-pressed="true"] { border-color: var(--line); box-shadow: 0 0 0 3px var(--hl); }
+  .stim .th { display: block; height: 86px; border-radius: 9px; background: var(--soft) center top / cover no-repeat; }
+  .stim b { display: block; font-size: 13px; font-weight: 900; margin-top: 6px; }
+  .stim small { display: block; font-size: 11px; color: var(--ink-soft); line-height: 1.35; margin-top: 1px; }
+  .stim em { position: absolute; top: 10px; right: 10px; font-style: normal; font-size: 10.5px; font-weight: 900; padding: 1px 6px; border-radius: 6px; background: var(--butter); color: var(--butter-ink); }
+  .big { display: block; width: 100%; border: 2px solid var(--line); border-radius: 999px; padding: 13px 10px; background: var(--hl); color: var(--hl-ink);
+    font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  .big.ghost { background: var(--panel); color: var(--ink); }
+  .done-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--soft); margin-bottom: 8px; }
+
+  /* 약속 카드 — 상대가 읽는다: 크게, 모두 같은 모양 */
+  .cards { display: grid; gap: 10px; margin: 8px 0 10px; }
+  .pcard { position: relative; display: block; width: 100%; text-align: left; border: 2px solid var(--panel-border); border-radius: 18px; padding: 16px 16px 14px;
+    background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+  .pcard b { display: block; font-size: 21px; font-weight: 900; line-height: 1.35; letter-spacing: -0.02em; word-break: keep-all; }
+  .pcard span { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; word-break: keep-all; }
+  .pcard i { position: absolute; right: 10px; top: 8px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--ink-soft); opacity: 0.55; }
+  .pcard.pick { border-color: var(--line); box-shadow: 0 0 0 3px var(--hl); }
+  .pcard.least { border-style: dashed; opacity: 0.6; }
+  .pcard .badge { position: absolute; left: 12px; top: -11px; font-size: 11.5px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--hl); }
+  .pcard.least .badge { background: var(--soft); color: var(--ink); }
+  .pmode { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .pmode button { flex: 1; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+  .pmode button[aria-pressed="true"] { background: var(--line); color: var(--hl); border-color: var(--line); }
+
+  /* 아래 고정 버튼 */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg);
+    border-top: 1px solid var(--panel-border); display: flex; gap: 8px; justify-content: center; z-index: 5; }
+  .nav[hidden] { display: none; }
+  .nav button { flex: 1; max-width: 220px; border: 2px solid var(--line); border-radius: 999px; padding: 12px 8px; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer;
+    background: var(--panel); color: var(--ink); }
+  .nav button.go { background: var(--hl); color: var(--hl-ink); }
+
+  /* 모은 결과 */
+  .tally { display: grid; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 120px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; }
+  .bar i { display: block; height: 14px; border-radius: 7px; background: var(--hl); box-shadow: inset 0 0 0 1.5px var(--line); min-width: 2px; }
+  .bar b { text-align: right; }
+  .person { border-top: 1px dashed var(--panel-border); padding: 10px 0 2px; font-size: 13px; line-height: 1.55; word-break: keep-all; }
+  .person:first-child { border-top: none; padding-top: 0; }
+  .person .h { font-weight: 900; }
+  .person q { quotes: '"' '"'; color: var(--ink); }
+  .person .del { border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 0; margin-left: 6px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .msg { font-size: 12.5px; font-weight: 800; color: var(--accent); min-height: 18px; margin: 6px 2px 0; }
+
+  /* 5초 보여 주기 — 화면 전체 */
+  .shot { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 10px; }
+  .shot[hidden] { display: none; }
+  .shot img.full { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; box-shadow: 0 6px 30px rgba(var(--shadow-rgb), 0.25); }
+  .shot-count { position: absolute; right: 14px; top: calc(12px + env(safe-area-inset-top)); width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; background: var(--soft); color: var(--ink-soft); }
+  .shot-cover { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+  .shot-cover[hidden] { display: none; }
+  .shot-cover b { font-size: 26px; font-weight: 900; }
+  .shot-cover span { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+  .shot-cover .big { max-width: 280px; margin-top: 8px; }
+  /* 링크 미리보기(메신저에서 링크를 받았을 때 모양 — 특정 메신저 그림은 흉내 내지 않음) */
+  .lp { width: 100%; max-width: 360px; }
+  .lp-from { font-size: 13px; color: var(--ink-soft); margin: 0 0 6px 4px; }
+  .lp-card { border-radius: 16px; overflow: hidden; background: var(--panel); border: 1px solid var(--panel-border); box-shadow: 0 6px 24px rgba(var(--shadow-rgb), 0.18); }
+  .lp-card img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+  .lp-tx { padding: 10px 12px 12px; }
+  .lp-tx b { display: block; font-size: 15px; font-weight: 800; line-height: 1.35; }
+  .lp-tx span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.45; }
+  .lp-tx small { display: block; font-size: 11.5px; color: var(--ink-soft); margin-top: 6px; opacity: 0.8; }
+</style>
+</head>
+<body>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=2"><script src="theme.js?v=15"></script>
+<div class="wrap" id="app"></div>
+<div class="nav" id="nav" hidden></div>
+<div class="shot" id="shot" hidden>
+  <div id="shot-in"></div>
+  <span class="shot-count" id="shot-count" aria-hidden="true">5</span>
+  <div class="shot-cover" id="shot-cover" hidden>
+    <b>가렸어요</b>
+    <span>이제 물어보세요.<br>설명은 하지 않아요.</span>
+    <button type="button" class="big" id="shot-close">질문으로</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'walson_promise_test';
+
+  // ── 5초 테스트에 보여 줄 것(11/29 라이브 사이트, 처음 온 사람으로 찍음) ──
+  var STIMS = [
+    { id: 'link', name: '링크 미리보기', how: '친구가 왈슨 링크를 보냈을 때', thumb: 'og/walson-og-azit.png' },
+    { id: 'first', name: '앱 첫 화면', how: '링크를 눌러 처음 연 화면', img: 'sian-ref/promise-test/first-screen.jpg' },
+    { id: 'park', name: '공원 QR 첫 화면', how: '공원 QR을 찍고 연 화면([동네])', img: 'sian-ref/promise-test/park-screen.jpg' },
+    { id: 'poster', name: '공원 포스터', how: '공원에 붙은 포스터', img: 'sian-ref/promise-test/poster.jpg' }
+  ];
+  // 링크 미리보기 글자 — 11/29 main index.html의 og:title·og:description 그대로(바뀌면 같이 고친다)
+  var LINK = { img: 'og/walson-og-azit.png', title: '산책만 했는데 풀옵션이 됐다 · 왈슨',
+    desc: '빈 방에서 풀옵션까지, 산책으로 키우는 우리 개 아지트. 밤하늘엔 우리 개 별자리도 떠요.', host: 'johnsongarage.co.kr' };
+
+  // ── 약속 카드(hq notes/petwalk-open-reason.md "처음 켤 이유" 후보) — 모두 같은 모양, 순서는 사람마다 섞는다 ──
+  var PROMISES = [
+    { id: 'A', tag: '꾸미기', line: '산책하면 우리 개 방이 자라요', sub: '우리 개 닮은 도트 강아지가 바로 방에 들어와요' },
+    { id: 'B', tag: '쓸모', line: '나가기 전에, 지금 산책해도 되는지 알려 줘요', sub: '동네만 고르면 날씨·미세먼지·바닥 온도로 바로' },
+    { id: 'C', tag: '건강·재미', line: '응가 사진 한 장이면 우리 개 장 건강 체크', sub: '찍으면 응가가 몬스터로 — 평소대로인지 한 줄' },
+    { id: 'D', tag: '기록', line: '한 달 걸으면 우리 개 별자리가 떠요', sub: '걸을 때마다 별 하나, 보름이면 별자리' },
+    { id: 'E', tag: '비견주', line: '강아지가 없어도, 도트 강아지랑 걸어요', sub: '걸은 날마다 메이트 방이 자라고 하늘에 별이 떠요', nonOwner: true }
+  ];
+  var PMAP = {}; PROMISES.forEach(function (p) { PMAP[p.id] = p; });
+
+  var WHO = {
+    owner: { label: '강아지', opts: [['owner', '키워요'], ['none', '안 키워요'], ['past', '예전에 키웠어요']] },
+    age: { label: '나이대', opts: [['20', '20대'], ['30', '30대'], ['40', '40대'], ['50', '50대'], ['60', '60대+']] },
+    sex: { label: '성별', opts: [['f', '여'], ['m', '남'], ['x', '말 안 함']] },
+    where: { label: '어디서', opts: [['park', '공원'], ['cafe', '카페'], ['friend', '지인'], ['etc', '기타']] }
+  };
+  var GOT = [['yes', '맞힘'], ['half', '반쯤'], ['no', '모름']];
+  var STEP_NAMES = ['누구', '지난 일', '5초', '약속', '끝'];
+
+  // ── 저장(이 휴대폰에만) ──
+  var db = load();
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.list)) return d; } catch (e) { /* 처음 */ }
+    return { list: [], draft: null };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* 저장 못 해도 이번 화면은 그대로 */ } }
+
+  var app = document.getElementById('app');
+  var nav = document.getElementById('nav');
+  var step = -1;   // -1 = 처음 화면, -2 = 모은 결과, 0~4 = 한 사람 진행 중
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function optLabel(group, v) { var o = (WHO[group].opts.filter(function (x) { return x[0] === v; })[0]); return o ? o[1] : ''; }
+  function stimById(id) { return STIMS.filter(function (s) { return s.id === id; })[0]; }
+
+  // 가장 적게 해 본 화면을 먼저(한 사람에게 하나만)
+  function nextStim() {
+    var cnt = {}; STIMS.forEach(function (s) { cnt[s.id] = 0; });
+    db.list.forEach(function (r) { if (r.five && cnt[r.five.stim] != null) cnt[r.five.stim]++; });
+    var best = STIMS[0].id;
+    STIMS.forEach(function (s) { if (cnt[s.id] < cnt[best]) best = s.id; });
+    return best;
+  }
+  function newPerson() {
+    return { at: stamp(), who: {}, past: {}, five: { stim: nextStim(), shown: false, what: '', todo: '', whom: '', got: '' },
+      cards: { order: [], pick: '', least: '', why: '', other: '' }, after: '' };
+  }
+  function cardOrder(r) {
+    var ids = PROMISES.filter(function (p) { return !p.nonOwner || r.who.owner === 'none'; }).map(function (p) { return p.id; });
+    var cur = r.cards.order || [];
+    // 견주 여부를 바꿨으면 다시 섞는다
+    if (cur.length !== ids.length || cur.some(function (id) { return ids.indexOf(id) < 0; })) { r.cards.order = shuffle(ids); r.cards.pick = ''; r.cards.least = ''; }
+    return r.cards.order;
+  }
+
+  // ── 그리기 ──
+  function render() {
+    window.scrollTo(0, 0);
+    if (step === -1) return home();
+    if (step === -2) return results();
+    var r = db.draft;
+    var head = '<h1>약속 시험지</h1><div class="steps">' + STEP_NAMES.map(function (n, i) {
+      return '<span class="' + (i === step ? 'on' : i < step ? 'done' : '') + '">' + (i + 1) + ' ' + n + '</span>';
+    }).join('') + '</div>';
+    app.innerHTML = head + [whoView, pastView, fiveView, cardsView, afterView][step](r);
+    nav.hidden = false;
+    nav.innerHTML = '<button type="button" data-act="prev">' + (step === 0 ? '그만두기' : '이전') + '</button>' +
+      '<button type="button" class="go" data-act="next">' + (step === 4 ? '저장하고 끝' : '다음') + '</button>';
+  }
+
+  function home() {
+    nav.hidden = true;
+    var n = db.list.length;
+    app.innerHTML =
+      '<h1>약속 시험지</h1>' +
+      '<p class="sub">비사용자에게 "뭐하는 앱 같아요?"와 "하나만 깔아야 하면?"을 물어, 한 줄 약속을 만드는 사람 취향 대신 반응으로 고르는 시험지예요. ' +
+      '가르시아가 휴대폰을 들고 진행하고, 화면은 상대에게 보여 줘요. 한 사람에 5~10분.</p>' +
+      '<div class="panel"><details class="rules"><summary>진행 원칙(먼저 읽기)</summary><ul>' +
+      '<li><b>지난 일을 먼저</b> 물어요 — "이런 게 있으면 쓸 거예요?" 대신 "가장 최근에 ~했을 때".</li>' +
+      '<li><b>왈슨은 맨 끝에</b> — 5초 테스트 전엔 아무 설명 없이 "5초만 보여 드릴게요" 한마디만.</li>' +
+      '<li><b>답에 설명·반박하지 않아요</b> — "왜요?", "그때 어떻게 하셨어요?"만.</li>' +
+      '<li>5초 테스트 화면은 <b>한 사람에게 하나만</b> — 하나를 보면 다음 답이 물들어요. 적게 해 본 화면이 먼저 골라져 있어요.</li>' +
+      '<li><b>이름·연락처·사는 곳은 적지 않아요.</b> 시간대는 아침·저녁까지만. 녹음은 동의받고.</li>' +
+      '<li>감사(커피·키링)는 <b>끝나고</b> 드려요.</li>' +
+      '</ul></details></div>' +
+      (db.draft ? '<div class="panel"><h2>하던 사람이 있어요</h2><p>' + esc(db.draft.at) + '에 시작한 기록이 저장돼 있어요.</p>' +
+        '<div class="row"><button type="button" class="big" data-act="resume">이어서 하기</button><button type="button" class="big ghost" data-act="drop">버리기</button></div></div>' : '') +
+      '<button type="button" class="big" data-act="start">새 사람 시작</button>' +
+      '<div style="height:10px"></div>' +
+      '<button type="button" class="big ghost" data-act="results">모은 결과 보기 · 복사 (' + n + '명)</button>' +
+      '<p class="sub" style="margin-top:14px">적은 내용은 이 휴대폰에만 저장돼요. 보내는 곳은 없어요.</p>';
+  }
+
+  function chipRow(group, val) {
+    return '<span class="lab">' + WHO[group].label + '</span><div class="chips" data-group="' + group + '">' +
+      WHO[group].opts.map(function (o) {
+        return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</div>';
+  }
+  function whoView(r) {
+    return '<div class="panel"><h2>누구</h2><p class="hint">고르지 않아도 돼요. 이름·연락처·사는 곳은 적지 않아요.</p>' +
+      chipRow('owner', r.who.owner) + chipRow('age', r.who.age) + chipRow('sex', r.who.sex) + chipRow('where', r.who.where) + '</div>';
+  }
+  function memo(path, val, ph) { return '<textarea data-path="' + path + '" placeholder="' + esc(ph || '들은 말 그대로 짧게') + '">' + esc(val) + '</textarea>'; }
+  function pastView(r) {
+    var qs = r.who.owner === 'none' ? [
+      ['q1', '가장 최근에 길에서 강아지를 봤을 때, 뭘 했어요?'],
+      ['q2', '걷기·만보기처럼 걸을 때 켜는 앱이 있어요? 언제 켜요?'],
+      ['q3', '강아지를 보러 가거나 같이 걸어 본 적 있어요? 그때 어땠어요?']
+    ] : [
+      ['q1', '가장 최근 산책 나가기 전에, 폰으로 뭘 봤어요?'],
+      ['q2', '가장 최근 산책 때, 폰으로 뭘 했어요?'],
+      ['q3', '지난주 산책에서 제일 귀찮았던 게 뭐예요?']
+    ];
+    return '<div class="panel"><h2>지난 일 먼저</h2><p class="hint">읽어 주고, 답은 말 그대로 짧게 적어요. 왈슨 얘기는 아직 안 해요.</p>' +
+      qs.map(function (q) { return '<div class="qa"><div class="say">' + q[1] + '</div>' + memo('past.' + q[0], r.past[q[0]]) + '</div>'; }).join('') + '</div>';
+  }
+  function fiveView(r) {
+    var f = r.five;
+    var pick = '<div class="stims">' + STIMS.map(function (s) {
+      var th = s.img || s.thumb;
+      return '<button type="button" class="stim" data-stim="' + s.id + '" aria-pressed="' + (f.stim === s.id) + '"' + (f.shown ? ' disabled' : '') + '>' +
+        '<span class="th" style="background-image:url(\'' + th + '\')"></span><b>' + s.name + '</b><small>' + s.how + '</small>' +
+        (s.id === nextStim() && !f.shown ? '<em>적게 함</em>' : '') + '</button>';
+    }).join('') + '</div>';
+    var s = stimById(f.stim);
+    var top = f.shown
+      ? '<span class="done-tag">보여 줌 · ' + esc(s.name) + '</span>'
+      : '<p class="hint">상대에게 화면을 돌리고 "5초만 보여 드릴게요" 한마디만 하고 누르세요. 5초 뒤 저절로 가려져요.</p>' + pick +
+        '<button type="button" class="big" data-act="show">5초 보여 주기</button>';
+    var qs = f.shown ? (
+      '<div class="qa"><div class="say">뭐하는 앱 같아요?</div>' + memo('five.what', f.what) + '</div>' +
+      '<div class="qa"><div class="say">이걸로 뭘 하면 될 것 같아요?</div>' + memo('five.todo', f.todo) + '</div>' +
+      '<div class="qa"><div class="say">누구를 위한 앱 같아요?</div>' + memo('five.whom', f.whom) + '</div>' +
+      '<span class="lab">알아봤나(진행자 판단)</span><div class="chips" data-group="five.got">' + GOT.map(function (g) {
+        return '<button type="button" data-v="' + g[0] + '" aria-pressed="' + (f.got === g[0]) + '">' + g[1] + '</button>';
+      }).join('') + '</div><p class="hint">맞힘 = "강아지 산책"과 "뭘 얻는지"를 둘 다 말함 · 반쯤 = 하나만 · 모름 = 둘 다 아님</p>'
+    ) : '';
+    return '<div class="panel"><h2>5초 테스트</h2>' + top + qs + '</div>';
+  }
+  function cardsView(r) {
+    var c = r.cards;
+    var order = cardOrder(r);
+    save();
+    var mode = c._mode || 'pick';
+    var intro = r.who.owner === 'past' ? '키우던 때를 떠올려서 골라 주세요.' : '';
+    return '<div class="panel"><h2>약속 카드</h2>' +
+      '<div class="say">이 중에 하나만 깔아야 하면, 뭘 깔아요?</div>' +
+      (intro ? '<p class="hint">' + intro + '</p>' : '') +
+      '<div class="pmode"><button type="button" data-mode="pick" aria-pressed="' + (mode === 'pick') + '">고른 것</button>' +
+      '<button type="button" data-mode="least" aria-pressed="' + (mode === 'least') + '">제일 아닌 것</button></div>' +
+      '<div class="cards">' + order.map(function (id) {
+        var p = PMAP[id];
+        var cls = c.pick === id ? ' pick' : c.least === id ? ' least' : '';
+        var badge = c.pick === id ? '<span class="badge">고름</span>' : c.least === id ? '<span class="badge">제일 아님</span>' : '';
+        return '<button type="button" class="pcard' + cls + '" data-card="' + id + '">' + badge + '<i>' + id + '</i><b>' + esc(p.line) + '</b><span>' + esc(p.sub) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="qa"><div class="say">왜요?</div>' + memo('cards.why', c.why) + '</div>' +
+      '<div class="qa"><div class="say">이 중에 이미 다른 앱으로 하고 있는 게 있어요?</div>' + memo('cards.other', c.other, '어떤 앱인지까지') + '</div>' +
+      '</div>';
+  }
+  function afterView(r) {
+    return '<div class="panel"><h2>끝</h2>' +
+      '<p>원하면 이제 왈슨을 보여 줘요. 보여 준 뒤 반응은 아래에 따로 적어요(칭찬은 덜 믿어요).</p>' +
+      '<div class="qa"><div class="say">(왈슨을 본 뒤) 한마디</div>' + memo('after', r.after, '안 보여 줬으면 비워 둬요') + '</div>' +
+      '<p class="hint" style="margin-top:10px">감사 인사(커피·키링)는 지금 드려요. [저장하고 끝]을 누르면 이 사람 기록이 모은 결과에 들어가요.</p></div>';
+  }
+
+  // ── 모은 결과 ──
+  function tallyHtml() {
+    var list = db.list;
+    var pick = {}, least = {};
+    PROMISES.forEach(function (p) { pick[p.id] = 0; least[p.id] = 0; });
+    list.forEach(function (r) { if (r.cards.pick) pick[r.cards.pick]++; if (r.cards.least) least[r.cards.least]++; });
+    var max = Math.max.apply(null, PROMISES.map(function (p) { return pick[p.id]; }).concat([1]));
+    var bars = PROMISES.map(function (p) {
+      return '<div class="bar"><span>' + p.id + ' ' + esc(p.tag) + (least[p.id] ? ' <small>(아님 ' + least[p.id] + ')</small>' : '') + '</span>' +
+        '<i style="width:' + Math.round(pick[p.id] / max * 100) + '%"></i><b>' + pick[p.id] + '</b></div>';
+    }).join('');
+    var five = STIMS.map(function (s) {
+      var rs = list.filter(function (r) { return r.five && r.five.shown && r.five.stim === s.id; });
+      var y = rs.filter(function (r) { return r.five.got === 'yes'; }).length, h = rs.filter(function (r) { return r.five.got === 'half'; }).length,
+        no = rs.filter(function (r) { return r.five.got === 'no'; }).length;
+      return '<div class="bar"><span>' + esc(s.name) + '</span><span style="font-size:12.5px">맞힘 ' + y + ' · 반쯤 ' + h + ' · 모름 ' + no + '</span><b>' + rs.length + '</b></div>';
+    }).join('');
+    return '<div class="panel"><h2>고른 약속</h2><div class="tally">' + bars + '</div></div>' +
+      '<div class="panel"><h2>5초 테스트 — 알아봤나</h2><div class="tally">' + five + '</div></div>';
+  }
+  function whoText(r) {
+    return [optLabel('owner', r.who.owner) && (r.who.owner === 'owner' ? '견주' : r.who.owner === 'none' ? '비견주' : '예전 견주'),
+      optLabel('age', r.who.age), optLabel('sex', r.who.sex), optLabel('where', r.who.where)].filter(Boolean).join(' · ') || '(누구 안 적음)';
+  }
+  function personText(r, i) {
+    var s = stimById(r.five.stim);
+    var past = r.who.owner === 'none'
+      ? ['강아지 봤을 때', '걷기 앱', '같이 걸어 봄']
+      : ['산책 전 폰', '산책 때 폰', '제일 귀찮았던 것'];
+    var lines = ['#' + (i + 1) + ' ' + r.at + ' · ' + whoText(r)];
+    lines.push(' 지난 일: ' + ['q1', 'q2', 'q3'].map(function (q, k) { return past[k] + ' "' + (r.past[q] || '') + '"'; }).join(' / '));
+    if (r.five.shown) lines.push(' 5초(' + s.name + '): 뭐하는 앱 "' + (r.five.what || '') + '" · 뭘 하면 "' + (r.five.todo || '') + '" · 누구 "' + (r.five.whom || '') + '" → ' +
+      ({ yes: '맞힘', half: '반쯤', no: '모름' }[r.five.got] || '판단 안 함'));
+    else lines.push(' 5초: 안 함');
+    lines.push(' 약속: 고름 ' + (r.cards.pick ? r.cards.pick + '(' + PMAP[r.cards.pick].tag + ')' : '-') + ' · 제일 아님 ' + (r.cards.least ? r.cards.least + '(' + PMAP[r.cards.least].tag + ')' : '-') +
+      ' · 보인 순서 ' + (r.cards.order || []).join('') + ' · 왜 "' + (r.cards.why || '') + '" · 이미 다른 앱 "' + (r.cards.other || '') + '"');
+    if (r.after) lines.push(' 왈슨 본 뒤: "' + r.after + '"');
+    return lines.join('\n');
+  }
+  function allText() {
+    var list = db.list;
+    var pick = PROMISES.map(function (p) { return p.id + ' ' + p.tag + ' ' + list.filter(function (r) { return r.cards.pick === p.id; }).length; }).join(' · ');
+    var five = STIMS.map(function (s) {
+      var rs = list.filter(function (r) { return r.five.shown && r.five.stim === s.id; });
+      if (!rs.length) return null;
+      return s.name + ' 맞힘 ' + rs.filter(function (r) { return r.five.got === 'yes'; }).length + '·반쯤 ' + rs.filter(function (r) { return r.five.got === 'half'; }).length +
+        '·모름 ' + rs.filter(function (r) { return r.five.got === 'no'; }).length;
+    }).filter(Boolean).join(' / ');
+    return '[약속 시험지] ' + stamp().slice(0, 10) + ' — ' + list.length + '명\n' +
+      '약속 카드: ' + PROMISES.map(function (p) { return p.id + ' "' + p.line + '"'; }).join(' · ') + '\n' +
+      '고른 수: ' + pick + '\n' + '5초 테스트: ' + (five || '없음') + '\n---\n' + list.map(personText).join('\n\n');
+  }
+  function results() {
+    nav.hidden = false;
+    nav.innerHTML = '<button type="button" data-act="home">처음으로</button><button type="button" class="go" data-act="copy">모두 복사</button>';
+    var list = db.list;
+    app.innerHTML = '<h1>모은 결과 <small style="font-size:14px;color:var(--ink-soft)">' + list.length + '명</small></h1>' +
+      '<p class="sub">[모두 복사]로 글자를 옮겨 Claude에게 주면 hq에 적어요. 이름·연락처는 들어가지 않아요.</p>' +
+      tallyHtml() +
+      '<div class="panel"><h2>한 사람씩</h2>' + (list.length ? list.map(function (r, i) {
+        return '<div class="person"><span class="h">#' + (i + 1) + ' ' + esc(whoText(r)) + '</span><button type="button" class="del" data-del="' + i + '">지우기</button><br>' +
+          esc(personText(r, i)).split('\n').slice(1).join('<br>') + '</div>';
+      }).join('') : '<p>아직 없어요.</p>') + '</div>' +
+      '<p class="msg" id="msg"></p>';
+  }
+
+  // ── 5초 보여 주기 ──
+  var shot = document.getElementById('shot'), shotIn = document.getElementById('shot-in'),
+    shotCount = document.getElementById('shot-count'), shotCover = document.getElementById('shot-cover');
+  var timer = null;
+  function showShot() {
+    var r = db.draft, s = stimById(r.five.stim);
+    shotCover.hidden = true; shotCount.textContent = '5';
+    var src = s.id === 'link' ? LINK.img : s.img;
+    shotIn.innerHTML = s.id === 'link'
+      ? '<div class="lp"><div class="lp-from">친구가 링크를 보냈어요</div><div class="lp-card"><img alt="" src="' + LINK.img + '">' +
+        '<div class="lp-tx"><b>' + esc(LINK.title) + '</b><span>' + esc(LINK.desc) + '</span><small>' + LINK.host + '</small></div></div></div>'
+      : '<img class="full" alt="" src="' + src + '">';
+    shot.hidden = false;
+    var img = shotIn.querySelector('img');
+    var begin = function () {
+      var left = 5;
+      clearInterval(timer);
+      timer = setInterval(function () {
+        left--; shotCount.textContent = String(left);
+        if (left <= 0) { clearInterval(timer); shotIn.innerHTML = ''; shotCover.hidden = false; }
+      }, 1000);
+    };
+    // 그림이 다 뜬 뒤부터 5초(불러오는 시간은 세지 않는다)
+    if (img && !img.complete) { img.onload = begin; img.onerror = begin; } else begin();
+    r.five.shown = true; save();
+  }
+  document.getElementById('shot-close').onclick = function () { shot.hidden = true; render(); };
+
+  // ── 누르기 ──
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'start') { db.draft = newPerson(); save(); step = 0; return render(); }
+    if (act === 'resume') { step = db.draft._step || 0; return render(); }
+    if (act === 'drop') { if (confirm('하던 기록을 버릴까요?')) { db.draft = null; save(); render(); } return; }
+    if (act === 'results') { step = -2; return render(); }
+    if (act === 'home') { step = -1; return render(); }
+    if (act === 'copy') { return copyAll(); }
+    if (act === 'show') { return showShot(); }
+    if (act === 'prev') {
+      if (step === 0) { if (confirm('이 사람 기록을 그만둘까요? (적은 건 [이어서 하기]로 돌아올 수 있어요)')) { step = -1; render(); } return; }
+      step--; db.draft._step = step; save(); return render();
+    }
+    if (act === 'next') {
+      if (step === 4) {
+        var r = db.draft; delete r._step; delete r.cards._mode;
+        db.list.push(r); db.draft = null; save(); step = -2; return render();
+      }
+      step++; db.draft._step = step; save(); return render();
+    }
+    // 칩
+    var group = t.parentNode && t.parentNode.getAttribute('data-group');
+    if (group) {
+      var v = t.getAttribute('data-v'), r2 = db.draft;
+      if (group === 'five.got') r2.five.got = r2.five.got === v ? '' : v;
+      else r2.who[group] = r2.who[group] === v ? '' : v;
+      save(); [].forEach.call(t.parentNode.children, function (b) {
+        b.setAttribute('aria-pressed', String(b === t && (group === 'five.got' ? r2.five.got : r2.who[group]) === v));
+      });
+      return;
+    }
+    if (t.hasAttribute('data-stim')) { db.draft.five.stim = t.getAttribute('data-stim'); save(); return render(); }
+    if (t.hasAttribute('data-mode')) { db.draft.cards._mode = t.getAttribute('data-mode'); save(); return render(); }
+    if (t.hasAttribute('data-card')) {
+      var c = db.draft.cards, id = t.getAttribute('data-card');
+      if ((c._mode || 'pick') === 'pick') { c.pick = c.pick === id ? '' : id; if (c.least === id) c.least = ''; }
+      else { c.least = c.least === id ? '' : id; if (c.pick === id) c.pick = ''; }
+      save(); var y = window.scrollY; render(); window.scrollTo(0, y); return;
+    }
+    if (t.hasAttribute('data-del')) {
+      var i = Number(t.getAttribute('data-del'));
+      if (confirm('#' + (i + 1) + ' 기록을 지울까요? 되돌릴 수 없어요.')) { db.list.splice(i, 1); save(); render(); }
+    }
+  });
+  // 적는 칸 — 쓰는 대로 저장
+  document.addEventListener('input', function (e) {
+    var p = e.target.getAttribute && e.target.getAttribute('data-path');
+    if (!p || !db.draft) return;
+    var parts = p.split('.'), o = db.draft;
+    for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+    o[parts[parts.length - 1]] = e.target.value;
+    save();
+  });
+
+  function copyAll() {
+    var text = allText(), msg = document.getElementById('msg');
+    var done = function () { if (msg) msg.textContent = '복사했어요 — 대화창에 붙여 넣어 주세요.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* 못 하면 그대로 */ } ta.remove();
+  }
+
+  // 그림을 미리 받아 둔다(5초 안에 불러오지 않게)
+  STIMS.forEach(function (s) { var im = new Image(); im.src = s.img || s.thumb; });
+  render();
+})();
+</script>
+</body>
+</html>
