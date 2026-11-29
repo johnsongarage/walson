@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공간 체크인 시안</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#fffdfd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 공간 체크인 시안(2026-11-30 가르시아 "공간 체크인 시안").
+     계기(11/29 가르시아 체험): 엘베 스몰토크·횡단보도에서 아는 척하고 싶을 때·공원에서 하네스를 당기는 순간·강아지 전용 공간·건물 안 쉼터
+     → hq notes/petwalk-meeting-moments.md — 스치는 순간은 리드줄(키링 성향 한 줄)로, 머무는 공간(놀이터·쉼터·애견 카페)이 왈슨의 첫 무대.
+     장면 다섯: ① 공간에 놓인 QR 스탠드(왈슨이 직접 놓는 링크 QR + 왈슨 인사법) ② 찍으면 체크인(보이기 / 몰래)
+       ③ 오늘 여기 온 강아지들(오늘만·같이 찍은 사람끼리·이름·도트 강아지·성향만 → [같이 놀았어요]는 받아 두기)
+       ④ 집에 와서 넣기(서로 넣으면 "같이 논 날" 별 — 약속 시험지 F) ⑤ 이 공간의 이번 달 하늘(단골이 보이는 곳, 시각 없음).
+     지키는 것: 위치(GPS)는 안 읽는다 — 어느 공간 QR을 찍었는지와 날짜만. 몇 시에 왔는지는 어디에도 남기지 않는다. 오늘 목록은 자정에 사라진다.
+     "우리 아파트 강아지"·"근처에 지금 있는 강아지" 같은 목록은 만들지 않는다. 노는 동안엔 받아 두기만(11/24) — 넣을지는 집에 가서.
+     이 페이지는 가짜 데이터로만 움직이고 아무 데도 보내거나 받지 않는다(스탠드 QR은 이 시안 주소를 담은 링크 — 왈슨이 직접 내놓는 링크 QR). */
+  :root { --soft: #ede6e8; --butter: #fde8ad; --butter-ink: #5b4300; --sky: #1e1b33; --sky-2: #2c2650; --star: #fff3c4; }
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    :root { --soft: color-mix(in srgb, var(--accent-tint) 18%, color-mix(in srgb, var(--ink) 8.5%, var(--panel))); }
+  }
+  html[data-palette="black"] { --soft: #2a2a31; --butter: #3b311c; --butter-ink: #f3d27a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 430px; margin: 0 auto; }
+  .top { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); margin: 0 2px 12px; word-break: keep-all; }
+  .top b { color: var(--ink); }
+  .scenes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .scenes button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 11px;
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .scenes button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .sec { margin: 4px 2px 8px; font-size: 13px; font-weight: 900; color: var(--accent); }
+  .sec small { font-weight: 700; color: var(--ink-soft); margin-left: 4px; }
+  .frame { border: 2px dashed var(--panel-border); border-radius: 24px; padding: 14px 12px; }
+  .note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+  .note b { color: var(--ink); }
+  .note ul { margin: 4px 0 0; padding-left: 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); }
+  .panel h2 { margin: 0 0 6px; font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
+  .panel p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .go { display: block; width: 100%; border: 2px solid var(--line); border-radius: 999px; padding: 12px 10px; background: var(--hl); color: var(--hl-ink);
+    font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; margin-top: 10px; }
+  .go.ghost { background: var(--panel); color: var(--ink); }
+  .px { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  /* ① 스탠드 — 인쇄물(A5 세움 판) 모양 */
+  .stand { position: relative; max-width: 330px; margin: 0 auto; border-radius: 18px; border: 2px solid var(--line); background: var(--panel); padding: 18px 18px 16px; text-align: center;
+    box-shadow: 0 10px 24px rgba(var(--shadow-rgb), 0.18); }
+  .stand .brand { font-size: 26px; font-weight: 900; letter-spacing: 0.06em; }
+  .stand .tag { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin-top: 2px; }
+  .stand .place { display: inline-block; margin: 12px 0 6px; padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 800; }
+  .stand h3 { margin: 4px 0 10px; font-size: 21px; font-weight: 900; line-height: 1.3; word-break: keep-all; }
+  .stand .qr { width: 150px; height: 150px; margin: 0 auto; padding: 8px; background: #fff; border-radius: 12px; border: 2px solid var(--line); }
+  .stand .qr svg { width: 100%; height: 100%; display: block; }
+  .stand .cam { font-size: 12px; color: var(--ink-soft); margin-top: 8px; line-height: 1.5; }
+  .manners { margin-top: 14px; text-align: left; border-top: 1.5px dashed var(--panel-border); padding-top: 12px; }
+  .manners b { display: block; font-size: 13.5px; font-weight: 900; margin-bottom: 6px; text-align: center; }
+  .manners ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .manners li { background: var(--soft); border-radius: 10px; padding: 7px 8px; font-size: 12px; line-height: 1.4; word-break: keep-all; }
+  .manners li i { font-style: normal; font-weight: 900; color: var(--accent); margin-right: 3px; }
+  .signals { display: flex; justify-content: center; gap: 10px; margin-top: 8px; font-size: 11px; color: var(--ink-soft); flex-wrap: wrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; box-shadow: 0 0 0 1.5px var(--line); }
+  .g { background: #3f9b5b; } .y { background: #dfa21f; } .r { background: #d2493f; }
+
+  /* ② 체크인 */
+  .hello { display: flex; align-items: center; gap: 12px; }
+  .hello img { width: 72px; height: 104px; object-fit: contain; flex: none; }
+  .hello b { display: block; font-size: 20px; font-weight: 900; }
+  .hello span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--panel-border); border-radius: 14px; padding: 11px 12px; margin-top: 8px; cursor: pointer; background: var(--panel); text-align: left; width: 100%; font: inherit; color: var(--ink); }
+  .opt[aria-pressed="true"] { border-color: var(--line); box-shadow: 0 0 0 3px var(--hl); }
+  .opt i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); margin-top: 1px; font-style: normal; }
+  .opt[aria-pressed="true"] i { background: var(--hl); box-shadow: inset 0 0 0 3px var(--panel); }
+  .opt b { display: block; font-size: 15px; font-weight: 900; }
+  .opt span { display: block; font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.45; word-break: keep-all; }
+  .fine { font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; margin-top: 8px; word-break: keep-all; }
+  .newbie { border-radius: 14px; background: var(--butter); color: var(--butter-ink); padding: 11px 12px; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+  .newbie b { display: block; font-size: 15px; }
+
+  /* ③ 오늘 여기 온 강아지들 */
+  .today-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .today-h b { font-size: 18px; font-weight: 900; }
+  .today-h small { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+  .tip { margin: 8px 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--soft); font-size: 13px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+  .dogs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dog { position: relative; border: 1.5px solid var(--panel-border); border-radius: 16px; background: var(--panel); padding: 10px 8px 9px; text-align: center; }
+  .dog.me { border-color: var(--line); box-shadow: 0 0 0 2px var(--hl); }
+  .dog img { width: 56px; height: 81px; object-fit: contain; display: block; margin: 0 auto 4px; }
+  .dog b { display: block; font-size: 16px; font-weight: 900; }
+  .dog .br { display: block; font-size: 11.5px; color: var(--ink-soft); }
+  .dog .sig { display: block; font-size: 11.5px; font-weight: 700; margin-top: 4px; line-height: 1.35; word-break: keep-all; }
+  .dog .me-tag { position: absolute; left: 8px; top: 8px; font-size: 10.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; background: var(--line); color: var(--hl); }
+  .dog button { margin-top: 8px; width: 100%; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 4px; background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .dog button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
+  .dog.red button { border-style: dashed; }
+  .secret { margin-top: 8px; font-size: 12px; color: var(--ink-soft); text-align: center; }
+
+  /* ④ 집에 와서 */
+  .row { display: flex; align-items: center; gap: 10px; border-top: 1px dashed var(--panel-border); padding: 10px 0; }
+  .row:first-of-type { border-top: none; }
+  .row img { width: 40px; height: 58px; object-fit: contain; flex: none; }
+  .row .tx { flex: 1; min-width: 0; }
+  .row .tx b { display: block; font-size: 15px; font-weight: 900; }
+  .row .tx span { display: block; font-size: 12px; color: var(--ink-soft); }
+  .row button { flex: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 12px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .row button.done { background: var(--panel); color: var(--ink-soft); border-style: dashed; cursor: default; }
+  .sky { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, var(--sky-2), var(--sky)); margin-top: 8px; }
+  .sky svg { display: block; width: 100%; height: auto; }
+  .sky-cap { position: absolute; left: 12px; top: 10px; color: #fff3c4; font-size: 12.5px; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11.5px; color: var(--ink-soft); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .stats div { background: var(--soft); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .stats b { display: block; font-size: 18px; font-weight: 900; }
+  .stats small { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+</style>
+</head>
+<body>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=2"><script src="theme.js?v=15"></script>
+<script src="site-config.js?v=11"></script>
+<script src="vendor/qrcode/qrcode.js"></script>
+<div class="wrap">
+  <p class="top"><b>공간 체크인 시안</b>은 강아지 놀이터·건물 안 쉼터·애견 카페처럼 <b>머무는 공간</b>에서 견주끼리 말 걸 명분을 만드는 흐름이에요.
+    값은 <b>모두 가짜</b>이고, 이 페이지는 아무 데도 보내거나 받지 않아요. 장면을 눌러 보거나 각 장면의 버튼으로 이어 가세요.</p>
+  <div class="scenes" id="scenes" role="group" aria-label="장면"></div>
+  <div id="stage"></div>
+</div>
+
+<script>
+(function () {
+  var PLACE = '○○ 강아지 놀이터';
+  var SIG = {
+    g: { cls: 'g', line: '다가와도 좋아요' },
+    y: { cls: 'y', line: '천천히 인사해요' },
+    r: { cls: 'r', line: '눈으로만 예뻐해 주세요' }
+  };
+  // 가짜 강아지(그림은 icons/dot-dogs/px — 도트 강아지)
+  var ME = { id: 'me', name: '콩이', breed: '포메라니안', img: 'pom', sig: 'g', visits: 3 };
+  var DOGS = [
+    { id: 'bori', name: '보리', breed: '웰시코기', img: 'corgi', sig: 'g', visits: 9 },
+    { id: 'dubu', name: '두부', breed: '말티즈', img: 'maltese', sig: 'y', visits: 4 },
+    { id: 'mong', name: '몽이', breed: '푸들', img: 'poodle', sig: 'g', visits: 6 },
+    { id: 'tan', name: '탄이', breed: '시바', img: 'shiba', sig: 'r', visits: 2 },
+    { id: 'latte', name: '라떼', breed: '골든 리트리버', img: 'golden', sig: 'g', visits: 7 },
+    { id: 'hodu', name: '호두', breed: '닥스훈트', img: 'dachs', sig: 'y', visits: 1 },
+    { id: 'byeol', name: '별이', breed: '비숑', img: 'bichon', sig: 'g', visits: 5 }
+  ];
+  var SECRET_TODAY = 2, MONTH_DOGS = 23, MONTH_VISITS = 61;
+  var state = { scene: 0, mode: 'show', newbie: false, played: {}, added: {} };
+  var SCENES = ['① 공간에 놓인 것', '② 찍으면 체크인', '③ 오늘 온 강아지들', '④ 집에 와서', '⑤ 이 공간의 하늘'];
+  var brand = (window.WALSON_CONFIG && window.WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pic(d) { return 'icons/dot-dogs/px/' + d.img + '.png'; }
+  function sigLine(d) { var s = SIG[d.sig]; return '<span class="dot ' + s.cls + '"></span>' + s.line; }
+
+  var scenesEl = document.getElementById('scenes'), stage = document.getElementById('stage');
+  SCENES.forEach(function (n, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+    b.onclick = function () { go(i); }; scenesEl.appendChild(b);
+  });
+  function go(i) { state.scene = i; draw(); window.scrollTo(0, 0); }
+
+  // ── ① 공간에 놓인 QR 스탠드(인쇄물) ──
+  function standView() {
+    var qrSvg = '';
+    try {
+      var url = 'https://johnsongarage.co.kr/walson/place-checkin-sian.html#checkin';
+      var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      qrSvg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    } catch (e) { qrSvg = '<div style="padding-top:55px">QR</div>'; }
+    return '<p class="sec">① 공간에 놓인 것<small>입구·벤치에 세우는 판(인쇄물)</small></p>' +
+      '<div class="stand">' +
+        '<div class="brand">' + esc(brand.name) + '</div><div class="tag">' + esc(brand.tagline) + '</div>' +
+        '<div class="place">' + esc(PLACE) + '</div>' +
+        '<h3>오늘 같이 노는 친구,<br>이름부터 알아 볼까요?</h3>' +
+        '<div class="qr" aria-label="왈슨 체크인 QR">' + qrSvg + '</div>' +
+        '<div class="cam">휴대폰 카메라로 찍으면 열려요 · 앱 설치 없음<br>위치는 묻지 않아요 — 이 판을 찍은 것만 알아요</div>' +
+        '<div class="manners"><b>왈슨 인사법</b><ol>' +
+          '<li><i>1</i>보호자끼리 먼저 "인사해도 돼요?"</li>' +
+          '<li><i>2</i>리드줄·키링 색 확인</li>' +
+          '<li><i>3</i>3초 냄새 맡기</li>' +
+          '<li><i>4</i>웃고 헤어지기</li>' +
+        '</ol><div class="signals"><span><span class="dot g"></span>다가와도 좋아요</span><span><span class="dot y"></span>천천히 인사해요</span><span><span class="dot r"></span>눈으로만 예뻐해 주세요</span></div></div>' +
+      '</div>' +
+      '<button type="button" class="go" data-go="1">QR을 찍었다고 치고 ›</button>' +
+      '<div class="note"><b>왈슨이 직접 놓는 링크 QR</b>이에요(가게 카운터·공원 안내판과 같은 종류 — 견주끼리 보여 주는 친구 QR은 그대로 글자). ' +
+        '운영자에게 입력은 시키지 않고 판만 둬요. 인사법은 앱 기능이 아니라 약속이라, 앱이 없는 사람에게도 보여요 — 빨강도 존중받는 문화를 같은 판에.</div>';
+  }
+
+  // ── ② 체크인 ──
+  function checkinView() {
+    var head = state.newbie
+      ? '<div class="newbie"><b>처음이에요?</b>강아지 이름·견종·성향만 고르면 30초 워킹패스가 생기고 바로 들어가요. 사진은 나중에.</div>'
+      : '<div class="hello"><img class="px" src="' + pic(ME) + '" alt=""><div><b>' + esc(ME.name) + ', ' + esc(PLACE) + '에 왔어요</b>' +
+        '<span>' + esc(ME.breed) + ' · ' + sigLine(ME) + '</span><span>이번 달 ' + ME.visits + '번째 — 나만 보여요</span></div></div>';
+    return '<p class="sec">② 찍으면 체크인<small>앱 화면</small></p><div class="frame">' +
+      '<div class="panel">' + head +
+        '<button type="button" class="opt" data-mode="show" aria-pressed="' + (state.mode === 'show') + '"><i></i><span><b>오늘 여기 온 친구들에게 보이기</b>' +
+          '<span>이름·도트 강아지·성향만. 오늘 여기서 같이 찍은 사람만 보고, 자정이면 사라져요.</span></span></button>' +
+        '<button type="button" class="opt" data-mode="secret" aria-pressed="' + (state.mode === 'secret') + '"><i></i><span><b>몰래 체크인</b>' +
+          '<span>목록엔 안 떠요. 내 하늘에 별만 남고, 오늘 온 강아지 수에만 세져요.</span></span></button>' +
+        '<button type="button" class="go" data-go="2">' + (state.newbie ? '워킹패스 만들고 들어가기' : '체크인') + '</button>' +
+        '<p class="fine">보내는 것: 어느 공간 QR을 찍었는지 · 날짜 · 우리 개 이름·도트 강아지·성향. 보내지 않는 것: 위치(GPS)·걸은 길·몇 시에 왔는지·사진.</p>' +
+      '</div></div>' +
+      '<div class="note">장면 위 단추로 <b>처음 온 사람</b>도 볼 수 있어요 — 공간 QR이 새 사람 입구가 돼요. ' +
+        '<button type="button" class="go ghost" data-newbie style="margin-top:8px">' + (state.newbie ? '워킹패스 있는 사람으로 보기' : '처음 온 사람으로 보기') + '</button></div>';
+  }
+
+  // ── ③ 오늘 여기 온 강아지들 ──
+  function todayView() {
+    var list = (state.mode === 'show' ? [ME] : []).concat(DOGS);
+    var secretMe = state.mode === 'secret';
+    var secretN = SECRET_TODAY + (secretMe ? 1 : 0);
+    var cards = list.map(function (d) {
+      var me = d.id === 'me';
+      var btn = me ? '' : '<button type="button" data-play="' + d.id + '" aria-pressed="' + !!state.played[d.id] + '">' +
+        (state.played[d.id] ? '받아 둠 ✓' : (d.sig === 'r' ? '눈인사만 했어요' : '같이 놀았어요')) + '</button>';
+      return '<div class="dog' + (me ? ' me' : '') + (d.sig === 'r' ? ' red' : '') + '">' + (me ? '<span class="me-tag">나</span>' : '') +
+        '<img class="px" src="' + pic(d) + '" alt=""><b>' + esc(d.name) + '</b><span class="br">' + esc(d.breed) + '</span>' +
+        '<span class="sig">' + sigLine(d) + '</span>' + btn + '</div>';
+    }).join('');
+    var nPlayed = Object.keys(state.played).filter(function (k) { return state.played[k]; }).length;
+    return '<p class="sec">③ 오늘 여기 온 강아지들<small>앱 화면</small></p><div class="frame"><div class="panel">' +
+      '<div class="today-h"><b>오늘 ' + esc(PLACE) + '</b><small>' + list.length + '마리 · 몰래 ' + secretN + '마리' + (secretMe ? '(나 포함)' : '') + '</small></div>' +
+      '<div class="tip">이름을 불러 주세요 — "보리야~" 한마디면 보호자끼리 말이 열려요.</div>' +
+      '<div class="dogs">' + cards + '</div>' +
+      '<p class="secret">받아 둔 친구 ' + nPlayed + '마리 — 넣을지는 집에 가서 골라요. 노는 동안엔 강아지를 봐 주세요.</p>' +
+      '<button type="button" class="go" data-go="3">집에 왔다고 치고 ›</button>' +
+      '</div></div>' +
+      '<div class="note"><b>보이는 것</b>은 이름·견종·도트 강아지·성향뿐이에요. 몇 시에 왔는지, 몇 번 왔는지, 사진·위치는 여기 없어요. ' +
+        '빨강 친구에겐 [같이 놀았어요] 대신 [눈인사만 했어요] — 그래도 친구 별은 남길 수 있어요.</div>';
+  }
+
+  // ── ④ 집에 와서 넣기 ──
+  function homeView() {
+    var picked = DOGS.filter(function (d) { return state.played[d.id]; });
+    if (!picked.length) picked = [DOGS[0], DOGS[1]];   // 시안: 하나도 안 골랐으면 보리·두부로 보여 준다
+    var rows = picked.map(function (d) {
+      var done = state.added[d.id];
+      return '<div class="row"><img class="px" src="' + pic(d) + '" alt=""><div class="tx"><b>' + esc(d.name) + '</b><span>' + esc(d.breed) + ' · ' + esc(PLACE) + '에서 같이 논 날</span></div>' +
+        '<button type="button" data-add="' + d.id + '" class="' + (done ? 'done' : '') + '">' + (done ? '넣었어요' : '넣기') + '</button></div>';
+    }).join('');
+    var addedNames = picked.filter(function (d) { return state.added[d.id]; }).map(function (d) { return d.name; });
+    return '<p class="sec">④ 집에 와서<small>앱 화면 — 산책 끝·[오늘]에서 한 줄로 이어 줌</small></p><div class="frame"><div class="panel">' +
+      '<h2>오늘 같이 논 친구 ' + picked.length + '마리</h2><p>넣으면 서로의 도감에 들어가요. 상대도 넣으면 두 하늘에 "같이 논 날" 별이 떠요.</p>' +
+      rows +
+      '<div class="sky"><span class="sky-cap">콩이의 하늘 · 11월</span>' + mySky(addedNames) + '</div>' +
+      '<div class="legend"><span>★ 산책한 날</span><span>✦ 같이 논 날(서로 넣으면)</span></div>' +
+      '<button type="button" class="go" data-go="4">이 공간의 하늘 보기 ›</button>' +
+      '</div></div>' +
+      '<div class="note">약속 시험지 F 카드("산책길에 만난 강아지와 서로의 별을 남겨요")를 실제로 만든 모양이에요. 서버는 이미 있는 친구 방 서버(서로 넣은 사이)에 칸을 더하는 정도.</div>';
+  }
+  function mySky(friends) {
+    // 산책 별 9개 + 같이 논 날 별(넣은 친구 수만큼) — 자리는 정해 둔 값
+    var walk = [[40, 120], [78, 92], [112, 110], [150, 70], [186, 96], [220, 60], [256, 88], [292, 52], [326, 84]];
+    var lines = walk.slice(1).map(function (p, i) { var a = walk[i]; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#fff3c4" stroke-opacity="0.35" stroke-width="1.5"/>'; }).join('');
+    var stars = walk.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="#fff3c4"/>'; }).join('');
+    var fr = friends.map(function (n, i) {
+      var x = 120 + i * 120, y = 160;
+      return '<g><circle cx="' + x + '" cy="' + y + '" r="7" fill="#ffb4d0" opacity="0.25"/><path d="M' + x + ' ' + (y - 6) + ' l1.8 4.2 4.4 .4 -3.3 2.9 1 4.4 -3.9 -2.3 -3.9 2.3 1 -4.4 -3.3 -2.9 4.4 -.4z" fill="#ffb4d0"/>' +
+        '<text x="' + x + '" y="' + (y + 20) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd9e8">' + esc(n) + '와 같이 논 날</text></g>';
+    }).join('');
+    var bg = '';
+    for (var i = 0; i < 26; i++) { var x = (i * 53) % 360 + 6, y = (i * 37) % 190 + 8; bg += '<circle cx="' + x + '" cy="' + y + '" r="0.9" fill="#fff" opacity="0.35"/>'; }
+    return '<svg viewBox="0 0 360 200" aria-hidden="true">' + bg + lines + stars + fr + '</svg>';
+  }
+
+  // ── ⑤ 이 공간의 이번 달 하늘 ──
+  function placeView() {
+    var all = [ME].concat(DOGS);
+    var pos = [[60, 70], [140, 50], [230, 78], [300, 46], [90, 150], [180, 132], [270, 160], [330, 120]];
+    var named = all.map(function (d, i) {
+      var p = pos[i], r = 2.5 + Math.min(d.visits, 9) * 0.55;
+      return '<g><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r + 5) + '" fill="#fff3c4" opacity="0.12"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="#fff3c4"/>' +
+        '<text x="' + p[0] + '" y="' + (p[1] + r + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff3c4">' + esc(d.name) + '</text></g>';
+    }).join('');
+    var faint = '';
+    for (var i = 0; i < 15; i++) { var x = 20 + (i * 71) % 330, y = 18 + (i * 43) % 175; faint += '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="#fff3c4" opacity="0.35"/>'; }
+    return '<p class="sec">⑤ 이 공간의 이번 달 하늘<small>앱 화면 · 스탠드에도 띄울 수 있음</small></p><div class="frame"><div class="panel">' +
+      '<h2>' + esc(PLACE) + ' · 11월 하늘</h2><p>이번 달 여기 온 강아지들이 별이 돼요. 많이 온 친구일수록 밝아요.</p>' +
+      '<div class="sky"><svg viewBox="0 0 360 200" aria-hidden="true">' + faint + named + '</svg></div>' +
+      '<div class="legend"><span>밝은 별 = 보이기로 온 강아지(이름)</span><span>흐린 별 = 몰래 온 강아지(이름 없음)</span></div>' +
+      '<div class="stats"><div><b>' + MONTH_DOGS + '</b><small>이번 달 강아지</small></div><div><b>' + MONTH_VISITS + '</b><small>다녀간 횟수</small></div><div><b>' + (DOGS.length + 1 + SECRET_TODAY) + '</b><small>오늘</small></div></div>' +
+      '<button type="button" class="go ghost" data-go="0">처음 장면으로</button>' +
+      '</div></div>' +
+      '<div class="note"><b>단골이 보이는 곳</b>이에요 — 운영자에게도 보여 줄 거리가 되고(입력은 안 시킴), 새로 온 사람에겐 "여기 강아지가 이만큼 와요"가 돼요. ' +
+        '<b>몇 시에 왔는지는 어디에도 안 남아요.</b> 이름은 보이기로 체크인한 강아지만 — 자주 온다는 것(밝기)도 보이기 싫으면 몰래 체크인.</div>' +
+      '<div class="note"><b>가르시아용 — 만들려면</b><ul>' +
+        '<li>서버: 친구 방 서버(Supabase)에 표 하나 — 공간 번호 · 날짜 · 강아지 카드 번호 · 보이기/몰래. 오늘 목록은 자정에 지우고, 이번 달 하늘은 숫자만 모아 둠.</li>' +
+        '<li>위치: GPS는 안 읽음. 그래도 "그 날 그 장소"라서 위치정보지원센터 문의 목록에 한 줄 더하기.</li>' +
+        '<li>공간: 운영자 허락 → QR 판(공간마다 번호). 첫 후보는 아웃렛 강아지 놀이터·동네 쉼터·애견 카페 한 곳.</li>' +
+        '<li>볼 숫자(2~4주): 체크인 수 · 다시 온 비율 · 같이 논 친구 넣은 수 · "다음에 길에서 만났을 때 먼저 인사했나"(다음 체크인 때 한 줄 묻기).</li>' +
+      '</ul></div>';
+  }
+
+  function draw() {
+    [].forEach.call(scenesEl.children, function (b, i) { b.setAttribute('aria-pressed', String(i === state.scene)); });
+    stage.innerHTML = [standView, checkinView, todayView, homeView, placeView][state.scene]();
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.hasAttribute('data-go')) return go(Number(t.getAttribute('data-go')));
+    if (t.hasAttribute('data-mode')) { state.mode = t.getAttribute('data-mode'); return draw(); }
+    if (t.hasAttribute('data-newbie')) { state.newbie = !state.newbie; return draw(); }
+    if (t.hasAttribute('data-play')) { var id = t.getAttribute('data-play'); state.played[id] = !state.played[id]; var y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    if (t.hasAttribute('data-add')) { var a = t.getAttribute('data-add'); state.added[a] = true; var y2 = window.scrollY; draw(); window.scrollTo(0, y2); return; }
+  });
+
+  if (location.hash === '#checkin') state.scene = 1;   // 스탠드 QR로 열면 체크인 장면부터
+  window.addEventListener('hashchange', function () { if (location.hash === '#checkin') go(1); });
+  draw();
+})();
+</script>
+</body>
+</html>
