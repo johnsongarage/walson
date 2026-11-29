@@ -194,6 +194,7 @@
   body.azit-full { overflow: hidden; }
   /* 휴대폰에서 방 위를 위아래로 밀면 화면이 내려간다(pan-y, 11/23 가르시아 "고쳐줘" — 시안은 none이라 방 위에선 안 내려갔음).
      내 방 소품 위를 누를 때만 아래 스크립트(touchstart)가 막아서 끌기가 된다 */
+  #room.crisp { image-rendering: pixelated; }   /* 캔버스 픽셀 = 화면 픽셀(11/29 fit) — 혹시 브라우저가 조금 늘려도 번지지 않게 */
   #room { display: block; touch-action: pan-y; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* 꾹 누를 때 저장·복사 메뉴가 안 뜨게 */
   /* 11/26 가르시아 "클릭하면 배경색이 바뀌는 부분 점검" — 휴대폰 브라우저가 누른 곳(방 그림 전체·버튼)에 회색·파란 칠을 잠깐 덮던 것을 끈다.
      버튼은 :active(눌리는 모양)로 눌린 걸 보여 준다 */
@@ -336,6 +337,7 @@
   .accs, .walls { display: flex; gap: 6px; flex-wrap: wrap; }
   .accs .slot { flex: 1; min-width: 64px; }
   .walls .slot { flex: 1; min-width: 70px; padding: 8px 3px; }
+  .skies .slot { min-width: 54px; }   /* 창밖 풍경 여섯(11/29) */
 
   /* 킁킁 방명록(11/27부터 접힘 — 머리 줄을 눌러 열기) */
   .gb-fold > summary { cursor: pointer; list-style: none; }
@@ -450,7 +452,7 @@
     <div class="firstcard" id="firstcard" hidden>
       <div id="fc-name" hidden>
         <p class="fc-title">왈슨에 온 걸 환영해요!</p>
-        <p class="fc-line">우리 개를 먼저 방에 불러올게요. 산책할 때마다 이 방에 오늘 흔적이 생겨요.</p>
+        <p class="fc-line">우리 개를 먼저 방에 불러올게요.</p>
         <label class="fc-lab" for="fc-input">우리 개 이름</label>
         <input id="fc-input" maxlength="12" placeholder="예: 콩이" autocomplete="off">
         <p class="fc-lab">견종(비슷한 그림으로)</p>
@@ -460,8 +462,6 @@
       </div>
       <div id="fc-walk" hidden>
         <p class="fc-title" id="fc-walk-title">산책 가자!</p>
-        <p class="fc-line">첫 산책을 다녀오면 영수증이 나오고, 이 방에 첫 흔적이 생겨요. 시간만 재도 돼요 — 위치는 나갈 때 따로 물어요.</p>
-        <p class="fc-line fc-sky">✦ 창밖엔 첫 별이 떠요. 산책 1번 = 별 1개, 한 달이면 우리 개 얼굴 별자리가 돼요.</p>
         <a class="pbtn main fc-go" id="fc-out" href="go.html">산책 나가기</a>
         <button type="button" class="fc-skip" id="fc-skip2">방 먼저 둘러볼게요</button>
       </div>
@@ -485,7 +485,7 @@
       </div>
     </div>
     <div class="sample-note" id="sample-note" hidden>
-      <p><b>샘플 방이에요</b> — 왈슨이 꾸며 둔 방이에요. 산책하면 소품이 생겨서 내 방도 이렇게 꾸밀 수 있어요.</p>
+      <p><b>샘플 방이에요</b></p>
       <div class="sn-btns"><button type="button" class="pbtn main" id="sn-mine">내 방 보기</button><button type="button" class="pbtn" id="sn-deco">내 방 꾸미기</button></div>
     </div>
     <p class="hint" id="hint"></p>
@@ -517,7 +517,7 @@
 
     <!-- 방 꾸미기(접기 — 연 상태는 이 휴대폰에 기억, 새 소품이 생기면 저절로 펼친다) -->
     <details class="box px deco" id="mine-box">
-      <summary class="deco-sum"><span>방 꾸미기</span><small id="deco-note">강아지 · 소품 · 장식 · 벽지</small></summary>
+      <summary class="deco-sum"><span>방 꾸미기</span><small id="deco-note">강아지 · 소품 · 장식 · 벽지 · 창밖</small></summary>
       <div class="box-title"><span>우리 개 도트 강아지</span><small id="dog-note"></small></div>
       <div id="dog-photo"></div>
       <div class="dogs" id="dogs"></div>
@@ -529,6 +529,8 @@
       <div class="accs" id="accs"></div>
       <div class="box-title"><span>벽지</span></div>
       <div class="walls" id="walls"></div>
+      <div class="box-title"><span>창밖 풍경</span><small>시간 따라 = 낮·노을·밤이 저절로</small></div>
+      <div class="walls skies" id="skies"></div>
     </details>
 
     <div class="acts" id="acts"></div>
@@ -546,12 +548,12 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
-<script src="azit-room.js?v=29"></script>
+<script src="azit-room.js?v=31"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
-<script src="walk-stars.js?v=11"></script>
+<script src="walk-stars.js?v=12"></script>
 <script>
 (function () {
   'use strict';
@@ -656,9 +658,18 @@
     }
     return null;
   }
-  var winNight = null;
-  // 11/27 창살 자리까지 밤하늘로 덮는 판(별이 창살에 안 가림)
-  loadImg(HDI + 'window_night.webp?v=2').then(function (im) { winNight = im; roomCache = {}; staticDirty = true; kick(); });
+  // 창밖 풍경 — 창유리만 덮는 판(11/27 밤, 11/29 노을·비·눈을 더함 — 받은 2x3 시트에서 유리만 잘라 지금 창 자리에 맞춤, sian-ref/window-ref).
+  // 낮은 방 그림의 창 그대로. 밤 판은 시트의 별을 지웠다(별은 앱이 winStars로 그린다)
+  var winPics = {};
+  ['night', 'sunset', 'rain', 'snow'].forEach(function (k) {
+    loadImg(HDI + 'window_' + k + '.webp?v=3').then(function (im) { if (im) { winPics[k] = im; roomCache = {}; staticDirty = true; kick(); } });
+  });
+  // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
+  function skyNow(o) {
+    if (o && o.me && state.sky) return state.sky;
+    var hr = new Date().getHours();
+    return isNight() ? 'night' : hr >= 17 ? 'sunset' : 'day';
+  }
   // 벽 소품은 그려진 벽 방향(face)과 다른 벽에 걸면 좌우로 뒤집는다
   var flipCache = {};
   function oriented(it, side) {
@@ -759,6 +770,7 @@
     if (flip) { g.translate(W2, 0); g.scale(-1, 1); }
     g.drawImage(smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
     if (/^(bubble_|panel_guestbook|stamp_regular|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
+    else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
     return (bmpCache[key] = c);
   }
   function sharpen(c, a) {   // 3×3 선명하게(가운데 1+4a, 상하좌우 -a) — 알파는 그대로
@@ -831,16 +843,18 @@
     return (bmpCache[key] = c);
   }
   // 방 그림(+ 밤이면 창유리만 밤하늘) — 방 전체를 화면 픽셀로 한 장. 큰 원본을 받기 전엔 1x 미리보기를 키워서(흐림)
-  function roomBitmap(name, night) {
+  function roomBitmap(name, sky) {
     var rp = roomPic(name); if (!rp) return null;
-    var key = name + '|' + Z + '|' + (night && winNight ? 1 : 0) + '|' + (rp.small ? 1 : 0);
+    var wp = winPics[sky] || null;
+    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0);
     if (roomCache.key === key) return roomCache.c;
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), c;
     if (rp.small) { c = document.createElement('canvas'); c.width = W2; c.height = H2; var g0 = c.getContext('2d'); g0.imageSmoothingEnabled = true; g0.drawImage(rp, 0, 0, W2, H2); }
-    else c = smallCopy(rp, W2, H2);
-    if (night && winNight) {
+    else { c = smallCopy(rp, W2, H2); sharpen(c, 0.18); }   // 11/29 창틀·커튼·벽 몰딩 점 경계가 줄이며 무르는 것을 살짝 세운다(한 번만 — 배율이 바뀔 때)
+    if (wp) {
       var g = c.getContext('2d'), ww = Math.round(WIN_BOX[2] * Z), wh = Math.round(WIN_BOX[3] * Z);
-      g.drawImage(smallCopy(winNight, ww, wh), Math.round(WIN_BOX[0] * Z), Math.round(WIN_BOX[1] * Z));
+      var wn = smallCopy(wp, ww, wh); sharpen(wn, 0.18);
+      g.drawImage(wn, Math.round(WIN_BOX[0] * Z), Math.round(WIN_BOX[1] * Z));
     }
     roomCache = { key: key, c: c };
     return c;
@@ -935,8 +949,12 @@
     if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * 1.4 * im.naturalHeight / im.naturalWidth;
     var hh = Math.round(vis * Z * (x2 ? 2 : 1)), wd = Math.round(im.naturalWidth * hh / im.naturalHeight), c;
     if (s.px && hh >= im.naturalHeight) {
-      c = document.createElement('canvas'); c.width = wd; c.height = hh;
-      var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, wd, hh);
+      // 11/29 점 하나가 화면 픽셀 정수 배가 아니면(예: 122점 → 132픽셀) 그냥 점째 키우면 어떤 점은 1줄·어떤 점은 2줄로 들쭉날쭉 —
+      // 정수 배로 점째 키운 뒤 한 번만 곱게 줄인다(점 크기는 고르게, 경계만 살짝 부드럽게)
+      var n = Math.ceil(hh / im.naturalHeight - 1e-6);
+      c = document.createElement('canvas'); c.width = im.naturalWidth * n; c.height = im.naturalHeight * n;
+      var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, c.width, c.height);
+      if (c.width !== wd || c.height !== hh) c = smallCopy(c, wd, hh);
     } else c = smallCopy(im, wd, hh);
     return (dogCache[key] = c);
   }
@@ -1329,40 +1347,64 @@
   document.body.appendChild($('editpanel'));   // 꾸미기 판(11/29)도 — 방 칸(1050) 위에 뜨게
   var full = false, rot = false;   // 전체 화면(아래 setFull) · 세로 휴대폰에서 방을 눕혔나
   var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  // 11/29 가르시아 "매트·창문·도트 그림이 뭉개져(휴대폰에서 더)" — 방 한 점의 화면 픽셀 수(Z)를 정수로 맞춘다.
+  // 예전엔 Z = 칸 폭 × 화면 배율 그대로라 휴대폰(배율 2.625·2.75 등)에서 소수가 됐다 → ① 점 그림·도트 강아지를 점째 키우면 점 굵기가 2·3픽셀로
+  // 들쭉날쭉하고, 방·매트·창 원본도 점 경계가 화면 픽셀 사이에 걸려 번졌다. ② 캔버스(906픽셀)와 화면 칸(905.6픽셀)이 어긋나 방 전체를 브라우저가 한 번 더 늘려 그렸다.
+  // 이제 Z를 정수로 고르고 보는 칸(VW·VH 방 점)을 그만큼 넓히거나 좁히며, 캔버스 CSS 크기는 늘 캔버스 픽셀 ÷ 화면 배율(1:1).
+  // 방이 칸보다 좁아지면(PC 등) 양옆은 방 바깥 바탕색, 넓어지면 양옆을 조금 더 자른다(보통 칸 300점까지 — 그보다 좁아지면 Z를 하나 내림).
   function fit() {
-    var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, k, z;
+    var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = 300, z, k0, kCss = 0;
     if (full) {
       // 전체 화면: 방 전체 폭(429점) × 보통 높이(300점)가 화면에 다 들어가게 키워 가운데에. 화면 점은 방 한 점에 6개까지만(큰 모니터에서 그리기가 무거워지지 않게 — 넘으면 조금 키워 보임)
       // 세로로 든 휴대폰(11/28)은 방을 90도 눕혀 긴 쪽(세로)에 방 폭을 맞춘다 — 그냥 키우면 세로 화면에선 오히려 작아져서
       var W0 = window.innerWidth, H0 = window.innerHeight, edge = 3;
       rot = TOUCH && H0 > W0 && !editMode;
       var fw = rot ? H0 : W0, fh = rot ? W0 : H0, pad = rot ? 16 : 40;
-      if (editMode) {   // 꾸미기 화면 — 넓은 화면(PC·가로)은 오른쪽에 소품 판(폭 PW), 좁은 화면은 방 아래(방은 화면 폭, 판은 나머지 — 적어도 PH)
-        var side = W0 >= 760 && W0 > H0, PW = Math.min(360, Math.max(280, W0 * 0.28)), PH = Math.max(240, H0 * 0.4), gap = 8, ep = $('editpanel').style;
+      var side = false, PW = 0, PH = 0, gap = 8;
+      if (editMode) {   // 꾸미기 화면 — 넓은 화면(PC·가로)은 오른쪽에 소품 판(폭 PW), 좁은 화면은 방 아래(방은 화면 폭, 판은 나머지 — 적어도 PH). 자리는 아래 if (full)에서
+        side = W0 >= 760 && W0 > H0; PW = Math.min(360, Math.max(280, W0 * 0.28)); PH = Math.max(240, H0 * 0.4);
         if (side) { fw = W0 - PW - gap * 3; fh = H0; pad = 24; }
         else { fw = W0; fh = H0 - PH; pad = 8; }
-        k = Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));
-        var sw = RW * k + edge * 2, sh = 300 * k + edge * 2, sl, stp;
-        if (side) { sl = Math.max(gap, Math.round((fw - sw) / 2) + gap); stp = Math.max(gap, Math.round((H0 - sh) / 2)); ep.left = (W0 - PW - gap) + 'px'; ep.top = gap + 'px'; ep.width = PW + 'px'; ep.bottom = gap + 'px'; ep.right = ''; }
-        else { sl = Math.max(0, Math.round((W0 - sw) / 2)); stp = 4; ep.left = '6px'; ep.right = '6px'; ep.width = ''; ep.top = Math.round(stp + sh + gap) + 'px'; ep.bottom = '6px'; }
-        vw = RW; z = Math.min(k * dpr, 6);
-        var es = $('stage'); es.classList.remove('rot'); es.style.left = sl + 'px'; es.style.top = stp + 'px'; es.style.transform = '';
-      } else {
-      vw = RW; k = Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300)); z = Math.min(k * dpr, 6);
-      var stg = $('stage'), st = stg.style, bw = RW * k + edge * 2, bh = 300 * k + edge * 2;
-      stg.classList.toggle('rot', rot);
-      if (rot) { st.left = Math.round((W0 - bh) / 2) + 'px'; st.top = Math.round((H0 - bw) / 2) + 'px'; st.transform = 'translateX(' + bh + 'px) rotate(90deg)'; }
-      else { st.left = Math.max(0, Math.round((fw - RW * k) / 2 - edge)) + 'px'; st.top = Math.max(0, Math.round((fh - 300 * k) / 2 - edge)) + 'px'; st.transform = ''; }
       }
+      k0 = Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));
+      if (k0 * dpr > 6.5) { z = 6; kCss = k0; }   // 큰 모니터 — 6배로 그려 CSS로 키움(예전처럼)
+      else {
+        // 정수로 반올림해 키우면 위아래가 조금(7%까지) 잘릴 수 있다 — 더 잘리면 하나 내려 작게
+        var mw = (fw - edge * 2 - 4) * dpr, mh = (fh - edge * 2 - 4) * dpr;
+        z = Math.max(1, Math.round(k0 * dpr));
+        if (mw / z < RW * 0.93 || mh / z < 300 * 0.93) z = Math.max(1, Math.floor(k0 * dpr));
+        if (z < k0 * dpr * 0.85) z = k0 * dpr;   // 내리면 15% 넘게 작아질 때(배율 1.25·1.5 PC 등)는 예전처럼 소수 그대로 — 크기가 더 중요
+        vw = Math.min(RW, Math.floor(mw / z)); vh = Math.min(300, Math.floor(mh / z));
+      }
+      if (kCss) { vw = RW; vh = 300; }
     } else {
       if (avail <= 0) return;
-      vw = Math.min(RW, Math.max(VW_MIN, avail)); k = avail / vw; z = k * dpr;
+      var pref = Math.min(RW, Math.max(VW_MIN, avail)), z0 = avail * dpr / pref, px = Math.floor(avail * dpr + 0.01);
+      z = Math.max(1, Math.round(z0));
+      if (px / z < 300) z = Math.max(1, Math.floor(z0));
+      if (z < z0 * 0.85) z = z0;   // 내리면 15% 넘게 작아질 때(배율 1.25·1.5 PC 등)는 예전처럼 소수 그대로
+      vw = px / z;
     }
     if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
-    VW = vw; K = k; Z = z;
-    OX = Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))); OY = 30; VH = 300;
+    VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
+    OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
+    OY = 30 + Math.round((300 - VH) / 2);
     canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
-    canvas.style.width = (VW * K) + 'px'; canvas.style.height = (VH * K) + 'px';
+    canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
+    canvas.classList.toggle('crisp', !kCss);   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
+    if (full) {
+      var stg = $('stage'), st = stg.style, cw = canvas.width * K / Z, ch = canvas.height * K / Z, bw = cw + edge * 2, bh = ch + edge * 2;
+      if (editMode) {   // 꾸미기 화면 — 방 칸과 소품 판 자리
+        var ep = $('editpanel').style, sl, stp;
+        if (side) { sl = Math.max(gap, Math.round((fw - bw) / 2) + gap); stp = Math.max(gap, Math.round((H0 - bh) / 2)); ep.left = (W0 - PW - gap) + 'px'; ep.top = gap + 'px'; ep.width = PW + 'px'; ep.bottom = gap + 'px'; ep.right = ''; }
+        else { sl = Math.max(0, Math.round((W0 - bw) / 2)); stp = 4; ep.left = '6px'; ep.right = '6px'; ep.width = ''; ep.top = Math.round(stp + bh + gap) + 'px'; ep.bottom = '6px'; }
+        stg.classList.remove('rot'); st.left = sl + 'px'; st.top = stp + 'px'; st.transform = '';
+      } else {
+      stg.classList.toggle('rot', rot);
+      if (rot) { st.left = Math.round((W0 - bh) / 2) + 'px'; st.top = Math.round((H0 - bw) / 2) + 'px'; st.transform = 'translateX(' + bh + 'px) rotate(90deg)'; }
+      else { st.left = Math.max(0, Math.round((fw - cw) / 2 - edge)) + 'px'; st.top = Math.max(0, Math.round((fh - ch) / 2 - edge)) + 'px'; st.transform = ''; }
+      }
+    }
     staticDirty = true;
   }
   // 방·러그·벽 소품·가랜드·발자국·소품 그림자는 바뀔 때만 다시 그려 두고(staticLayer — 보는 칸만, 화면 픽셀), 바닥 소품·강아지는 앞뒤 순서대로 매번
@@ -1401,11 +1443,11 @@
     if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
-    staticNight = isNight();
+    staticNight = skyNow(o);
     var rb = roomBitmap((ROOM[o.theme] || ROOM.jelly).img, staticNight);
     if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
     toDots(g);
-    if (o.me && staticNight) winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
+    if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
     itemsOf(o, 'decal').forEach(function (it) {   // 바닥에 까는 것(러그·매트) — 맨 아래, 자리는 그림 가운데
       var s = pic(it.spr), p = posOf(o, it); if (!s) return;
@@ -1500,7 +1542,7 @@
   function render() {
     var o = cur;
     if (!o) return;
-    if (staticDirty || !staticLayer || staticNight !== isNight()) buildStatic();
+    if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
     toDots(ctx);   // 아래는 모두 방 점 단위로(보는 칸 밖은 잘려 안 보임)
@@ -1510,7 +1552,8 @@
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on');   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
-      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: lit || pic(sprOf(o, it)), hdn: lit ? 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn });
+      var mir = mirrorOf(o, it), sp0 = lit || pic(sprOf(o, it));
+      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn, mir: mir });
     });
     var fp = fj && fj.phase !== 'carry' ? (fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;
     if (fp && fp.hgt <= 0.5) things.push({ ball: true, z: fp.y, x: fp.x, y: fp.y, spr: fj.spr, rot: fp.rot, shadow: fj.phase === 'move' });   // 바닥(구르는 중·멈춘 것)
@@ -1556,7 +1599,7 @@
         return;
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
-      putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, false);
+      putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
@@ -1753,6 +1796,17 @@
       b.addEventListener('click', function () { state.theme = k; save(); refreshModel(); ui(); });
       wl.appendChild(b);
     });
+    var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
+    var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
+    var sk = $('skies'); sk.innerHTML = '';
+    (AZ.SKIES || []).forEach(function (k) {
+      var b = el('button', 'slot', SKY_NAME[k]); b.type = 'button';
+      b.style.background = SKY_BG[k]; b.style.color = (k === 'night' || k === '') ? '#ffffff' : '#2a2026';   // 하늘 견본(그림 색)
+      if (k === '') b.style.textShadow = '0 1px 0 #2a2026';
+      b.setAttribute('aria-pressed', (state.sky || '') === k ? 'true' : 'false');
+      b.addEventListener('click', function () { state.sky = k; save(); staticDirty = true; refreshModel(); ui(); });
+      sk.appendChild(b);
+    });
   }
   // 방명록 줄 — 도감의 만난 날 기록(log). 11/23 전에 넣은 강아지는 기록이 없어 처음 만난 날 한 줄로
   function linesOf(e, idx) {
@@ -1856,8 +1910,7 @@
       rooms.appendChild(b);
     });
     var have = o.items.filter(function (id) { var it = AZ.byId(AZ.ITEMS, id); return it && AZ.hasItem(it, prog); }).length;
-    $('copy-note').textContent = '내 방을 이 방 벽지와 자리 그대로 — 지금 가진 소품 ' + have + '개(' + o.items.length + '개 중)가 옮겨지고, ' +
-      '이 방에 없는 내 소품은 넣어 둬요([내 소품]에서 다시 꺼낼 수 있어요). 아직 없는 소품은 생기면 이 자리에 놓여요. 놓은 뒤 [되돌리기]로 돌아갈 수 있어요.';
+    $('copy-note').textContent = '내 방이 이 방처럼 바뀌어요. 가진 소품 ' + have + '개가 옮겨지고, [되돌리기]로 돌아갈 수 있어요.';   // 11/29 글자 줄이기(102자 → 한 줄)
   }
   $('copy-room').addEventListener('click', function () {
     var o = cur; if (!o || !o.show) return;
@@ -2037,7 +2090,7 @@
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
       $('title').textContent = '왈슨 모델하우스';
-      $('sub').textContent = o.sr.name + ' · ' + o.sr.line + ' — 산책으로 생기는 소품만 놓은 예시예요';
+      $('sub').textContent = o.sr.name + ' · ' + o.sr.line;
       $('count').textContent = '';   // 아래 줄에 이미 "예시예요"
       setSign([o.rank, '예시 방']);
     } else {
@@ -2093,6 +2146,18 @@
   // '' = 받은 그림 그대로(오른쪽 벽과 나란히) · L = 왼쪽 벽과 나란히(빈 판을 뒤집어 글씨를 다시 써 넣은 원본 이름_L — _dev/azit-remake.py). 예전 저장값 R은 받은 그림으로
   function turnOf(o, id) { var t = o.me ? state.turn : o.turn; return (t && t[id]) === 'L' ? 'L' : ''; }
   function sprOf(o, it) { return it.turn && turnOf(o, it.id) === 'L' && pic(it.spr + '_L') ? it.spr + '_L' : it.spr; }
+  // 침대(강아지 소파)·개모차 보는 방향(11/29 가르시아 "팻말 바꾸듯이") — 글씨가 없어 좌우로 뒤집는다. 'M' = 받은 그림을 뒤집은 쪽(오른쪽 보기)
+  function mirrorOf(o, it) { var t = o.me ? state.turn : o.turn; return !!(it && it.mirror && t && t[it.id] === 'M'); }
+  function flipPic(im) {   // 점 그림 좌우 뒤집기(누르는 자리도 이 그림으로 잰다)
+    if (!im) return null;
+    var key = (im.__spr || '') + '|M';
+    if (!flipCache[key]) {
+      var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.translate(im.width, 0); g.scale(-1, 1); g.drawImage(im, 0, 0);
+      c.__spr = im.__spr; flipCache[key] = c;
+    }
+    return flipCache[key];
+  }
   function setTurn(id, v) {
     if (!state.turn) state.turn = {};
     if (v) state.turn[id] = v; else delete state.turn[id];
@@ -2198,7 +2263,7 @@
     var hdN = (it.both && img === pic(it.spr + '_L') && hd(it.spr + '_L')) ? it.spr + '_L' : it.spr;
     var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? HDI + hdN + '.webp?v=' + HD_V : null;
     if (hqSrc) {
-      var flipped = !!(it.face && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
+      var flipped = !!((it.face || it.mirror) && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
       hq.onload = function () {
         if (tipFor !== s.id || $('itemcard').hidden) return;   // 그사이 다른 소품을 눌렀거나 닫았으면 그대로
         var k = Math.min(100 / hq.naturalWidth, 100 / hq.naturalHeight), cw = hq.naturalWidth * k, ch = hq.naturalHeight * k;
@@ -2224,11 +2289,13 @@
     go.addEventListener('click', function () { hideCard(); goPlay(s); });
     bx.appendChild(go);
     var oldTurn = $('ic-turn'); if (oldTurn) oldTurn.remove();
-    if (view === -1 && it.turn && pic(it.spr + '_L')) {   // 팻말 방향(11/27) — 벽 소품처럼 두 칸(오른쪽 벽 쪽 · 왼쪽 벽 쪽), 왼쪽 벽 쪽 원본이 있을 때만
-      var tr = el('div', 'ic-turn'); tr.id = 'ic-turn'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '팻말 보는 방향');
-      [['L', '왼쪽 벽 쪽'], ['', '오른쪽 벽 쪽']].forEach(function (o) {
+    var turnSign = it.turn && pic(it.spr + '_L');
+    if (view === -1 && (turnSign || it.mirror)) {   // 팻말 방향(11/27) — 벽 소품처럼 두 칸(오른쪽 벽 쪽 · 왼쪽 벽 쪽), 왼쪽 벽 쪽 원본이 있을 때만 · 침대·개모차(11/29)는 왼쪽 보기 · 오른쪽 보기(뒤집기)
+      var tr = el('div', 'ic-turn'); tr.id = 'ic-turn'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', turnSign ? '팻말 보는 방향' : '보는 방향');
+      var curTurn = turnSign ? turnOf(cur, it.id) : (mirrorOf(cur, it) ? 'M' : '');
+      (turnSign ? [['L', '왼쪽 벽 쪽'], ['', '오른쪽 벽 쪽']] : [['', '왼쪽 보기'], ['M', '오른쪽 보기']]).forEach(function (o) {
         var tb = el('button', 'pbtn', o[1]); tb.type = 'button'; tb.setAttribute('data-turn', o[0]);
-        tb.setAttribute('aria-pressed', String(turnOf(cur, it.id) === o[0]));
+        tb.setAttribute('aria-pressed', String(curTurn === o[0]));
         tb.addEventListener('click', function () {
           setTurn(it.id, o[0]);
           Array.prototype.forEach.call(tr.children, function (b) { b.setAttribute('aria-pressed', String(b === tb)); });
@@ -2351,9 +2418,10 @@
     var st = SEATS[it.spr], rd = RIDES[it.spr], im = pic(it.spr), p = posOf(cur, it);
     if ((!st && !rd) || !im || it.decal || p.wall || p.shelf != null) return null;
     var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : st, sy = y0 + sp[1];
-    return { id: it.id, at: unP(x0 + sp[0], sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
+    var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
+    return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
-      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: rd.cx, crown: rd.crown, chin: rd.chin, rim: rd.rim, roll: rd.roll, win: rd.win } : null };
+      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
   }
   var rideCache = {}, rideMasks = {}, rideCans = {};
   function rideBitmap(id, w, h) {   // 개모차 안 강아지(곱게 줄인 것) — 크기는 강아지·화면 배율마다 하나
@@ -2388,17 +2456,19 @@
   }
   // 가리개(화면 점 배율로 한 번 만들어 둠, 흰 곳만 보임) — dx·dy = 개모차 그림 왼쪽 위에서 가리개 왼쪽 위까지(방 점)
   function winMask(r) {   // 창으로만(탄 동안)
-    var key = 'win:' + r.win + '@' + Z; if (rideMasks[key]) return rideMasks[key];
+    var key = 'win:' + r.win + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var m = pic(r.win); if (!m) return null;
+    if (r.mir) m = flipPic(m);
     var c = document.createElement('canvas'); c.width = Math.round(m.width * Z); c.height = Math.round(m.height * Z);
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
   var IN_MX = 24, IN_MY = 48;   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
   function inMask(r) {   // 개모차 안(타고 내리는 동안) — 창 + 바구니 앞판 윗선보다 위의 개모차 그림 바깥(지붕·손잡이·바구니 뒤는 가림)
-    var key = 'in:' + r.spr + '@' + Z; if (rideMasks[key]) return rideMasks[key];
+    var key = 'in:' + r.spr + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var sp = pic(r.spr), m = pic(r.win); if (!sp || !m) return null;
-    var hs = hd(r.spr) ? hdBitmap(r.spr, sp.width, sp.height, false) : null;   // 원본 개모차 모양으로 가린다(점 그림과 같은 칸)
+    if (r.mir) { sp = flipPic(sp); m = flipPic(m); }
+    var hs = hd(r.spr) ? hdBitmap(r.spr, sp.width, sp.height, !!r.mir) : null;   // 원본 개모차 모양으로 가린다(점 그림과 같은 칸)
     var c = document.createElement('canvas'); c.width = Math.round((sp.width + IN_MX * 2) * Z); c.height = Math.round((sp.height + IN_MY) * Z);
     var g = c.getContext('2d'); g.imageSmoothingEnabled = !!hs;
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.rim) * Z));

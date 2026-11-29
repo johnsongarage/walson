@@ -217,7 +217,7 @@
         <small>찍거나 앨범에서 골라요</small>
       </button>
     </div>
-    <p class="photo-manners">다른 강아지나 사람이 함께 나오면 그 견주에게 먼저 물어봐요. 사진은 이 휴대폰에만 남아요.</p>
+    <p class="photo-manners">다른 강아지나 사람이 함께 나오면 그 견주에게 먼저 물어봐요.</p>
     <div class="photo-actions" id="photo-actions" hidden>
       <button type="button" id="photo-change">다른 사진</button>
       <button type="button" id="photo-clear">빼기</button>
@@ -246,7 +246,7 @@
 <script src="walk-photos.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=16"></script>
-<script src="walk-stars.js?v=11"></script>
+<script src="walk-stars.js?v=12"></script>
 <script src="steady-stamp.js?v=5"></script>
 <script src="walk-screen.js?v=5"></script>
 <script src="mock-server.js?v=2"></script>
@@ -390,7 +390,9 @@
     var counted = now.walks > before.walks;   // 이번 산책이 워킹패스 성장 횟수에 들어갔는지(5분 이상)
     var shortNote = (R.RECORD_MIN_MINUTES || 5) + '분 미만이라 워킹패스 성장 제외';
     // 주민증 성장(11/16 자라는 주민증) — 센 산책 하나마다 주민증이 자란다(특기·특이 사항이 생기고 승급)
+    var cardDrawn = false;   // 워킹패스 줄을 그렸는지 — 아래 '다음 보상'이 같은 말이면 빼려고(11/29)
     function cardRows() {
+      cardDrawn = true;
       var cardUps = R.newUnlocks(before, now).filter(function (t) { return t.indexOf('발도장') < 0; });
       var rankUp = cardUps.filter(function (t) { return t.indexOf('승급') >= 0; })[0];
       var others = cardUps.filter(function (t) { return t !== rankUp; });
@@ -452,7 +454,9 @@
     next.innerHTML = ARROW + '<span></span>';
     next.lastChild.textContent = m ? '다음 미션: ' + m.place.name + (m.place.kind === 'building' ? ' 앞까지' : '까지')
       : goal && goal !== '모든 보상을 모았어요' ? '다음 보상: ' + goal : R.STAMPS_ON ? '미션을 다 했어요' : '모든 보상을 모았어요';
-    box.appendChild(next);
+    // 11/29 글자 줄이기: 다음 보상이 바로 위 워킹패스 줄("○○까지 N회")과 같은 말이면 한 번만
+    var nextRk = R.nextRank ? R.nextRank(now.walks) : null;
+    if (!(cardDrawn && !m && nextRk && goal && goal.indexOf(nextRk.be) >= 0)) box.appendChild(next);
     if (hintEl) box.appendChild(hintEl);
     showGot();
     function showGot() {
