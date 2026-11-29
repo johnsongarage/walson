@@ -256,7 +256,8 @@
   .itemcard .ic-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .itemcard .ic-info { padding-right: 34px; }   /* X 자리 */
   .itemcard .ic-btns { display: flex; gap: 8px; margin-top: 10px; }
-  .itemcard .ic-btns .pbtn { flex: 1; padding: 9px 6px; }
+  .itemcard .ic-btns { flex-wrap: wrap; }
+  .itemcard .ic-btns .pbtn { flex: 1 1 28%; padding: 9px 6px; white-space: nowrap; }   /* 11/29 버튼이 넷·다섯이면 두 줄로 */
   /* 팻말 방향 세 칸(11/27 가르시아 "좌측 정면 우측 이렇게 세 개로 보이게") — 고른 칸은 강조색 */
   .itemcard .ic-turn { display: flex; gap: 6px; margin-top: 10px; }
   .itemcard .ic-turn .pbtn { flex: 1; padding: 9px 4px; }
@@ -548,7 +549,7 @@
 <script src="reward-rules.js?v=16"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
-<script src="azit-room.js?v=31"></script>
+<script src="azit-room.js?v=32"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
@@ -648,7 +649,8 @@
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
-  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 2, room_lilac: 3, room_pink: 3, room_night: 3 };   // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
+  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 2, room_lilac: 4, room_pink: 4, room_night: 4 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions)
+    // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
   function roomPic(name) {
     if (roomPics[name]) return roomPics[name];
     if (!roomLoading[name]) {
@@ -1450,8 +1452,9 @@
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
     itemsOf(o, 'decal').forEach(function (it) {   // 바닥에 까는 것(러그·매트) — 맨 아래, 자리는 그림 가운데
-      var s = pic(it.spr), p = posOf(o, it); if (!s) return;
-      var q = P(p.i, p.j); putItem(g, s, Math.round(q.x - s.width / 2), Math.round(q.y - s.height / 2), hdName(it), false);
+      var s0 = pic(it.spr), p = posOf(o, it); if (!s0) return;
+      var mir = mirrorOf(o, it), s = mir ? flipPic(s0) : s0;   // 보는 방향(11/29) — 깔개도 좌우로
+      var q = P(p.i, p.j); putItem(g, s, Math.round(q.x - s.width / 2), Math.round(q.y - s.height / 2), hdName(it), mir);
     });
     // 내 방 바닥 — 최근에 만난 친구 발자국(그 친구 털색, 자리는 번호로 정해져 늘 같은 곳)
     if (o.me) friends.slice(0, 8).forEach(function (e) {
@@ -1468,6 +1471,7 @@
     itemsOf(o, 'decal').forEach(function (it) {   // 옮길 수 있는 깔개(배변판, 11/24) — 누르는 순서는 맨 아래(위에 놓인 소품이 먼저 잡힌다)
       if (!it.move) return;
       var s = pic(it.spr), p = posOf(o, it); if (!s) return;
+      if (mirrorOf(o, it)) s = flipPic(s);
       var q = P(p.i, p.j), x = Math.round(q.x - s.width / 2), y = Math.round(q.y - s.height / 2);
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: q.x, y: q.y }, img: s, decal: true, walkTap: !!it.tapWalk });
     });
@@ -1490,8 +1494,9 @@
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 선반 위 작은 소품(11/24) — 가랜드보다 앞에(선반은 벽에서 튀어나와 있다)
       var s = pic(it.spr), sl = AZ.SHELVES[shelfAt[it.id]]; if (!s || !sl) return;
+      var smir = mirrorOf(o, it); if (smir) s = flipPic(s);   // 선반 위에서도 보는 방향 그대로(11/29)
       var x = Math.round(sl.x - s.width / 2), y = Math.round(sl.y - s.height + 1);
-      putItem(g, s, x, y, hdName(it), false);
+      putItem(g, s, x, y, hdName(it), smir);
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: sl.x, y: sl.y }, img: s });
     });
     staticLayer = c; staticDirty = false;
@@ -2290,19 +2295,15 @@
     bx.appendChild(go);
     var oldTurn = $('ic-turn'); if (oldTurn) oldTurn.remove();
     var turnSign = it.turn && pic(it.spr + '_L');
-    if (view === -1 && (turnSign || it.mirror)) {   // 팻말 방향(11/27) — 벽 소품처럼 두 칸(오른쪽 벽 쪽 · 왼쪽 벽 쪽), 왼쪽 벽 쪽 원본이 있을 때만 · 침대·개모차(11/29)는 왼쪽 보기 · 오른쪽 보기(뒤집기)
-      var tr = el('div', 'ic-turn'); tr.id = 'ic-turn'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', turnSign ? '팻말 보는 방향' : '보는 방향');
-      var curTurn = turnSign ? turnOf(cur, it.id) : (mirrorOf(cur, it) ? 'M' : '');
-      (turnSign ? [['L', '왼쪽 벽 쪽'], ['', '오른쪽 벽 쪽']] : [['', '왼쪽 보기'], ['M', '오른쪽 보기']]).forEach(function (o) {
-        var tb = el('button', 'pbtn', o[1]); tb.type = 'button'; tb.setAttribute('data-turn', o[0]);
-        tb.setAttribute('aria-pressed', String(curTurn === o[0]));
-        tb.addEventListener('click', function () {
-          setTurn(it.id, o[0]);
-          Array.prototype.forEach.call(tr.children, function (b) { b.setAttribute('aria-pressed', String(b === tb)); });
-        });
-        tr.appendChild(tb);
+    if (view === -1 && (turnSign || it.mirror)) {   // [방향 바꾸기](11/29 가르시아 "방향 바꾸기 버튼 넣어 줘" — 방석류 빼고 거의 다): 누를 때마다 좌우.
+      // 팻말(글씨)은 왼쪽 벽 쪽 원본(_L)과 받은 그림을, 그 밖은 받은 그림을 좌우로 뒤집는다('M')
+      var tb = el('button', 'pbtn', '방향 바꾸기'); tb.type = 'button';
+      tb.addEventListener('click', function () {
+        if (turnSign) setTurn(it.id, turnOf(cur, it.id) === 'L' ? '' : 'L');
+        else setTurn(it.id, mirrorOf(cur, it) ? '' : 'M');
+        refreshModel();
       });
-      bx.parentNode.insertBefore(tr, bx);
+      bx.appendChild(tb);
     }
     if (canMove(s)) {   // 11/26 가르시아 "아이템창에 이동하기 버튼 추가해 줘" — 꾹 누르기를 몰라도 옮길 수 있게
       var mv = el('button', 'pbtn', '이동하기'); mv.type = 'button';

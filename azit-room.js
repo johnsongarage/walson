@@ -165,6 +165,10 @@
     { id: 'ball_pastel', spr: 'ball_pastel', shelf: true, i: 84, j: 72, name: '무지개 공', need: { walks: 17 }, stash: true },
     { id: 'ball_spiky', spr: 'ball_spiky_pink_1', shelf: true, i: 60, j: 74, name: '분홍 가시 공', need: { walks: 21 }, stash: true }
   ];
+  // 보는 방향 바꾸기(11/29 가르시아 "각도를 회전하는 기능은 거의 다 들어가야 — 방석류 제외") — 바닥·선반·깔개 소품은 기본으로 mirror(좌우 뒤집기).
+  // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
+  var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'cafe_cup', 'cart_bungeoppang', 'sign_meetup', 'flag'];
+  ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).
   // 0~2 = 위 선반 왼쪽·가운데·오른쪽, 3~5 = 아래 선반. 11/26 고해상도 방(azit-hd-sian.html SHELF 선 위) — 예전 점 방의 선반 넷은 POS_V 3으로 버림.
