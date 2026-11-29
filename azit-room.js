@@ -438,9 +438,11 @@
         else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
       });
       var d = r.dogs && r.dogs.host && r.dogs.guest ? r.dogs : { host: [40, 34], guest: [58, 30] };
+      // 집주인 강아지 시작 포즈(11/29 가르시아 "모델하우스에 배치할 강아지 시작 위치·시작 포즈") — seat = 앉은(탄) 소품 id, flip = 오른쪽 보기
+      var po = r.pose && typeof r.pose === 'object' ? { seat: byId(ITEMS, r.pose.seat) ? r.pose.seat : '', flip: !!r.pose.flip } : { seat: '', flip: false };
       return { id: r.id.slice(0, 20), name: String(r.name || '왈슨의 방').slice(0, 30), owner: String(r.owner || '왈슨').slice(0, 12),
         dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
-        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pos: pos, turn: cleanTurn(r.turn) };
+        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn) };
     }).filter(function (r) { return r && Object.keys(r.pos).length; });
     if (ok.length) SHOWROOMS = ok;
   })(window.WALSON_SHOWROOMS);
@@ -478,7 +480,11 @@
   }
   function cleanTurn(raw) {   // 팻말 방향 { id: 'L' | 'R' } — 정면은 적지 않는다
     var t = {};
-    if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (id) { var it = byId(ITEMS, id); if (it && it.turn && raw[id] === 'L') t[id] = 'L'; });
+    if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (id) {
+      var it = byId(ITEMS, id); if (!it) return;
+      if (it.turn && raw[id] === 'L') t[id] = 'L';
+      else if (it.mirror && raw[id] === 'M') t[id] = 'M';   // 좌우 뒤집은 소품(11/29 [방향 바꾸기]) — 예전엔 여기서 빠져 다시 열면 원래 방향으로 돌아갔다
+    });
     return t;
   }
   function cleanHidden(raw) { return Array.isArray(raw) ? raw.filter(function (id) { return !!byId(ITEMS, id); }) : []; }
