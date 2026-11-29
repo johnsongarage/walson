@@ -167,7 +167,7 @@
     background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
   .addbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .addbtn[hidden], .stage.full .addbtn { display: none; }
-  .editpanel .slot { padding: 6px 3px 5px; }
+  .editpanel .slot { padding: 6px 3px 5px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서, 소품을 방 아래에 목록으로, PC에서는 화면 오른쪽에") — 방은 눕히지 않고 위(PC는 왼쪽),
      소품 판은 남은 자리(fit()가 자리를 정함). 위 칸 = 방에 없는 것(누르면 놓고 놓을 곳 고르기) · 아래 칸 = 방에 있는 것(누르면 빼기) */
   .editpanel { position: fixed; z-index: 1060; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
@@ -183,6 +183,23 @@
   .editpanel .ep-grid .slot[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
   .editpanel .ep-empty { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
   .stage.full.edit .fullbtn { display: none; }
+  /* 꾸미기 판 안의 모델하우스 편집 막대는 접어 둔다(휴대폰에서 판을 다 차지해 탭·소품이 안 보여서) — 제목을 누르면 펼침 */
+  .he-bar.in-ep > :not(b) { display: none; }
+  .he-bar.in-ep.open > :not(b) { display: flex; }
+  .he-bar.in-ep.open > small { display: block; }
+  .he-bar.in-ep > b { cursor: pointer; margin: 0; }
+  .he-bar.in-ep > b::after { content: ' ▸ 방·강아지·포즈'; font-weight: 600; color: var(--ink-soft); }
+  .he-bar.in-ep.open > b::after { content: ' ▾'; }
+  /* 종류 탭(11/29 가르시아 "종류 탭이랑 끌어다 놓기도" — Cornerlet 스티커 판처럼) — 판을 내려도 위에 붙어 있게 */
+  .editpanel .ep-tabs { position: sticky; top: -4px; z-index: 2; display: flex; gap: 6px; padding: 8px 0 6px; background: var(--panel); overflow-x: auto; }
+  .editpanel .ep-tabs button { flex: 1 0 auto; font: inherit; font-size: 14px; font-weight: 800; padding: 8px 10px; border-radius: 999px; cursor: pointer;
+    background: var(--bg); color: var(--ink); border: 1.5px solid var(--panel-border, var(--line)); white-space: nowrap; }
+  .editpanel .ep-tabs button[aria-selected="true"] { background: var(--accent); color: var(--hl-ink, #fff); border-color: var(--accent); }
+  .editpanel .ep-tabs button small { font-size: 11px; font-weight: 700; opacity: .8; margin-left: 3px; }
+  /* 판에서 방으로 끌어 놓기 — 손가락을 따라오는 소품 그림 */
+  .drag-ghost { position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -85%); filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  .drag-ghost canvas { display: block; }
+  .editpanel .ep-grid .slot.lift { opacity: .4; }
   .fullback { position: fixed; inset: 0; z-index: 1049; background-color: var(--accent-tint);
     background-image: radial-gradient(rgba(var(--shadow-rgb), .07) 1px, transparent 1.5px); background-size: 12px 12px; }
   .fullback[hidden] { display: none; }
@@ -493,7 +510,8 @@
     <div class="editpanel" id="editpanel" role="dialog" aria-label="방 꾸미기" hidden>
       <div class="ep-head"><b>방 꾸미기</b><button type="button" class="pbtn" id="ep-save" hidden>저장소에 저장</button><button type="button" class="pbtn main" id="ep-done">다 했어요</button></div>
       <div class="ep-body" id="ep-body">
-        <div class="ep-t"><span>넣을 소품</span><small>누르고 놓을 곳을 눌러요</small></div>
+        <div class="ep-tabs" id="ep-tabs" role="tablist" aria-label="소품 종류"></div>
+        <div class="ep-t"><span>넣을 소품</span><small>누르거나 방으로 끌어 놓아요</small></div>
         <div class="ep-grid" id="ep-off"></div>
         <p class="ep-empty" id="ep-off-empty" hidden></p>
         <div class="ep-t"><span>방에 있는 소품</span><small>누르면 빼요 · 방에서 꾹 눌러 옮겨요</small></div>
@@ -2223,28 +2241,93 @@
     b.appendChild(slotCanvas(it.spr, false, 34));
     b.appendChild(el('span', '', it.name));
     b.setAttribute('aria-label', it.name + (on ? ' — 빼기' : ' — 넣기'));
-    b.addEventListener('click', function () { if (on) removeItem(it); else addItem(it); });
+    b.addEventListener('click', function () { if (b.__dragged) { b.__dragged = false; return; } if (on) removeItem(it); else addItem(it); });
+    if (!on) slotDrag(b, it);
     return b;
+  }
+  // 판에서 방으로 끌어 놓기(11/29) — 마우스는 6픽셀 움직이면 바로, 손가락은 0.25초 누르고 있으면 집힌다(그냥 밀면 판이 스크롤).
+  // 방 위에서 놓으면 그 자리에(놓는 규칙은 끌어 옮기기와 같은 placeItem), 방 밖에서 놓으면 그만
+  function slotDrag(b, it) {
+    var st = null;
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      st = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse', on: false, timer: 0 };
+      if (st.touch) st.timer = setTimeout(function () { if (st) lift(e.clientX, e.clientY); }, 250);
+    });
+    function lift(x, y) {
+      st.on = true; b.classList.add('lift');
+      try { b.setPointerCapture(st.id); } catch (er) { /* 무시 */ }
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (er) { /* 무시 */ }
+      var g = el('div', 'drag-ghost'); g.appendChild(slotCanvas(it.spr, false, 56)); document.body.appendChild(g); st.g = g;
+      g.style.left = x + 'px'; g.style.top = y + 'px';
+      hideCard(); if (moveSel) endMove();
+    }
+    b.addEventListener('pointermove', function (e) {
+      if (!st) return;
+      var dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.on) {
+        if (st.touch) { if (Math.abs(dx) + Math.abs(dy) > 8) { clearTimeout(st.timer); st = null; } return; }   // 누르기 전에 밀면 스크롤
+        if (Math.abs(dx) + Math.abs(dy) > 6) lift(e.clientX, e.clientY); else return;
+      }
+      e.preventDefault();
+      st.g.style.left = e.clientX + 'px'; st.g.style.top = e.clientY + 'px';
+    });
+    function end(e, drop) {
+      if (!st) return;
+      clearTimeout(st.timer);
+      if (st.on) {
+        b.__dragged = true; b.classList.remove('lift'); if (st.g) st.g.remove();
+        var r = canvas.getBoundingClientRect();
+        if (drop && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          var p = at(e), i = state.hidden.indexOf(it.id);
+          if (i >= 0) state.hidden.splice(i, 1);
+          refreshModel();
+          if (!placeItem(it, p.x, p.y)) toast(it.name + ' 놓았어요 — 자리가 안 맞아 처음 자리에');
+          save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
+        }
+        setTimeout(function () { b.__dragged = false; }, 50);
+      }
+      st = null;
+    }
+    b.addEventListener('pointerup', function (e) { end(e, true); });
+    b.addEventListener('pointercancel', function (e) { end(e, false); });
+    b.addEventListener('contextmenu', function (e) { if (st) e.preventDefault(); });   // 길게 누를 때 휴대폰 메뉴가 뜨지 않게
+    b.addEventListener('touchmove', function (e) { if (st && st.on) e.preventDefault(); }, { passive: false });   // 집은 뒤엔 판이 스크롤되지 않게(집기 전 밀기는 스크롤)
+  }
+  // 종류 탭 — 가구(바닥에 놓는 큰 것) · 작은 것(선반에도 올라가는 것) · 벽 · 깔개
+  var EP_TABS = [['big', '가구'], ['small', '작은 것'], ['wall', '벽'], ['mat', '깔개']], epTab = 'big';
+  function kindOf(it) { return it.wall || it.corner ? 'wall' : it.decal ? 'mat' : it.shelf ? 'small' : 'big'; }
+  function fillTabs(have) {
+    var box = $('ep-tabs'); box.innerHTML = '';
+    EP_TABS.forEach(function (t) {
+      var n = have.filter(function (it) { return kindOf(it) === t[0] && state.hidden.indexOf(it.id) >= 0; }).length;
+      var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epTab === t[0]));
+      b.appendChild(document.createTextNode(t[1])); if (n) b.appendChild(el('small', '', String(n)));
+      b.addEventListener('click', function () { epTab = t[0]; fillEdit(); });
+      box.appendChild(b);
+    });
   }
   function fillEdit() {
     if (!editMode) return;
     var off = $('ep-off'), on = $('ep-on'); off.innerHTML = ''; on.innerHTML = '';
-    var have = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
+    var haveAll = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
+    fillTabs(haveAll);
+    var have = haveAll.filter(function (it) { return kindOf(it) === epTab; });
     var outs = have.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; }), ins = have.filter(function (it) { return state.hidden.indexOf(it.id) < 0; });
     outs.forEach(function (it) { off.appendChild(slotOf(it, false)); });
     ins.forEach(function (it) { on.appendChild(slotOf(it, true)); });
-    var left = AZ.ITEMS.length - have.length, em = $('ep-off-empty'); em.innerHTML = ''; em.hidden = !!outs.length;
+    var left = AZ.ITEMS.filter(function (it) { return kindOf(it) === epTab; }).length - have.length, em = $('ep-off-empty'); em.innerHTML = ''; em.hidden = !!outs.length;
     if (!outs.length) {
-      em.appendChild(document.createTextNode('받은 소품은 다 방에 있어요.' + (left ? ' 아직 안 생긴 소품 ' + left + '개는 산책하면 생겨요 — ' : '')));
+      em.appendChild(document.createTextNode('받은 것은 다 방에 있어요.' + (left ? ' 아직 안 생긴 것 ' + left + '개 — ' : '')));
       if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; em.appendChild(a); }
     }
-    $('ep-save').hidden = true;   // 모델하우스 편집이면 판 맨 위 편집 막대에 [저장소에 저장]이 있다
+    $('ep-save').hidden = !HE;   // 모델하우스 편집 — 판 머리에도 [저장소에 저장](편집 막대는 접혀 있어서)
   }
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
     editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
     var hb = $('he-bar');   // 모델하우스 편집(11/29) — 편집 막대(방·이름·강아지·자리·포즈·벽지·저장)를 꾸미기 판 맨 위로 옮겨 전체 화면에서도 다 다루게
-    if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); }
+    if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); hb.classList.add('in-ep'); hb.classList.remove('open'); }
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     fillEdit();
   }
@@ -2267,7 +2350,7 @@
     openAdd();
   });
   $('ep-done').addEventListener('click', function () { setFull(false); });
-  $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { setFull(false); b.click(); } });
+  $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { $('he-bar').classList.add('open'); b.click(); } });   // 펼쳐서 저장 결과 줄이 보이게
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
   var HQ_ITEMS = ['sofa_bed', 'cushion_cafe_beige', 'rug_pattern', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',
@@ -3217,7 +3300,7 @@
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false;
       if (editMode) { editMode = false; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
-        var hb = $('he-bar'); if (hb && heHome) heHome.p.insertBefore(hb, heHome.n); } }
+        var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); } } }
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
     fit(); measureBubble(); staticDirty = true; kick();
@@ -3289,6 +3372,7 @@
       '<div class="row"><button type="button" class="main" id="he-save">저장소에 저장</button><button type="button" id="he-copy">글자로 복사</button><button type="button" id="he-reset">처음 불러온 대로</button></div>' +
       '<small id="he-status">방 오른쪽 아래 [✎ 꾸미기] — 전체 화면에서 소품 넣고 빼기. 벽지·강아지·머리 장식은 아래 [방 꾸미기]에서.</small>' +
       '<small>저장하면 몇 분 뒤 모든 사람의 모델하우스에 보여요. 이 화면에서 고친 것은 이 휴대폰 아지트에 저장되지 않아요.</small>';
+    bar.querySelector('b').addEventListener('click', function () { if (bar.classList.contains('in-ep')) bar.classList.toggle('open'); });
     var barHost = document.querySelector('main') || document.body;   // (host는 집주인 강아지 이름이라 겹치지 않게)
     barHost.insertBefore(bar, barHost.firstChild);
     var R = HE.rooms;
