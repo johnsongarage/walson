@@ -183,6 +183,12 @@
   .editpanel .ep-grid .slot[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
   .editpanel .ep-empty { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
   .stage.full.edit .fullbtn { display: none; }
+  /* 꾸미기 확대 단추(11/29) — 꾸미기 전체 화면에서만. 두 손가락 벌리기·마우스 휠도 되고, 확대 중엔 빈 바닥을 끌어 둘러본다 */
+  .zoombtns { display: none; position: absolute; right: 8px; bottom: 8px; z-index: 3; flex-direction: column; gap: 6px; }
+  .stage.full.edit .zoombtns { display: flex; }
+  .zoombtns button { width: 38px; height: 38px; font: inherit; font-size: 22px; font-weight: 900; line-height: 1; padding: 0; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); }
+  .zoombtns button:disabled { opacity: .4; cursor: default; }
   /* 꾸미기 판 안의 모델하우스 편집 막대는 접어 둔다(휴대폰에서 판을 다 차지해 탭·소품이 안 보여서) — 제목을 누르면 펼침 */
   .he-bar.in-ep > :not(b) { display: none; }
   .he-bar.in-ep.open > :not(b) { display: flex; }
@@ -472,6 +478,7 @@
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
       </div>
       <div class="closed" id="closed" hidden></div>
+      <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
       <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
     </div>
@@ -1381,7 +1388,7 @@
   // 소품 보기 창은 body 바로 밑으로(11/28) — 끌어 올리는 판(#sheet, z-index 20) 안에 있으면 크게 보기(방 칸 z-index 1050) 밑에 깔려 안 보였다
   document.body.appendChild($('itemcard'));
   document.body.appendChild($('editpanel'));   // 꾸미기 판(11/29)도 — 방 칸(1050) 위에 뜨게
-  var full = false, rot = false;   // 전체 화면(아래 setFull) · 세로 휴대폰에서 방을 눕혔나
+  var full = false, rot = false, zoom = 1, zc = null;   // zoom·zc — 꾸미기 화면 확대 배율·보는 가운데(방 점, 11/29)   // 전체 화면(아래 setFull) · 세로 휴대폰에서 방을 눕혔나
   var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   // 11/29 가르시아 "매트·창문·도트 그림이 뭉개져(휴대폰에서 더)" — 방 한 점의 화면 픽셀 수(Z)를 정수로 맞춘다.
   // 예전엔 Z = 칸 폭 × 화면 배율 그대로라 휴대폰(배율 2.625·2.75 등)에서 소수가 됐다 → ① 점 그림·도트 강아지를 점째 키우면 점 굵기가 2·3픽셀로
@@ -1413,6 +1420,10 @@
         vw = Math.min(RW, Math.floor(mw / z)); vh = Math.min(300, Math.floor(mh / z));
       }
       if (kCss) { vw = RW; vh = 300; }
+      if (editMode && zoom > 1) {   // 꾸미기 확대(11/29) — 칸 크기는 그대로, 보는 방 범위만 좁혀 크게(점 배율을 올려 또렷하게)
+        if (kCss) { kCss *= zoom; vw = RW / zoom; vh = 300 / zoom; }
+        else { var z2 = Math.min(14, z === Math.round(z) ? Math.max(z + (zoom > 1.05 ? 1 : 0), Math.round(z * zoom)) : z * zoom); vw = vw * z / z2; vh = vh * z / z2; z = z2; }   // 정수 배율이면 정수로(점이 또렷하게)
+      }
     } else {
       if (avail <= 0) return;
       var pref = Math.min(RW, Math.max(VW_MIN, avail)), z0 = avail * dpr / pref, px = Math.floor(avail * dpr + 0.01);
@@ -1425,6 +1436,12 @@
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     OY = 30 + Math.round((300 - VH) / 2);
+    if (full && editMode && zoom > 1) {   // 확대 중 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+      zc = zc || { x: XC, y: 180 };
+      OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
+      OY = Math.round(Math.max(30, Math.min(330 - VH, zc.y - VH / 2)));
+      zc.x = OX + VW / 2; zc.y = OY + VH / 2;
+    }
     canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
     canvas.classList.toggle('crisp', !kCss);   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
@@ -2218,6 +2235,14 @@
     }
     return false;
   }
+  function spritesAt(p) {   // 그 자리의 소품 모두(위에 그린 것부터) — 같은 자리를 또 누르면 아래 것(11/29)
+    var out = [];
+    for (var n = sprites.length - 1; n >= 0; n--) {
+      var s = sprites[n];
+      if (p.x >= s.x - 2 && p.x < s.x + s.w + 2 && p.y >= s.y - 2 && p.y < s.y + s.h + 2 && onSprite(s, p.x, p.y) && out.indexOf(s) < 0) out.push(s);
+    }
+    return out;
+  }
   function spriteAt(p) {
     for (var n = sprites.length - 1; n >= 0; n--) {
       var s = sprites[n];
@@ -2510,7 +2535,12 @@
     ball_tennis: ['play', '공 던져 줘!'], ball_watermelon: ['play', '수박이다!'], ball_pastel: ['play', '무지개 공!'], ball_spiky: ['play', '말랑말랑!']
   };
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
-  function tapOn(s) {
+  function tapOn(s, p) {
+    // 내 방에서 도구 줄이 떠 있는 소품을 또 누르면 — 그 자리 아래에 깔린 소품이 있으면 그것을 고른다(Cornerlet처럼, 11/29). 없으면 예전처럼 놀기
+    if (view === -1 && p && tipFor === s.id && !$('tools').hidden) {
+      var all = spritesAt(p), k = all.map(function (x) { return x.id; }).indexOf(s.id);
+      if (all.length > 1) { showTools(all[(k + 1) % all.length]); return; }
+    }
     if (s.id === 'lamp') { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기
     if (tipFor === s.id && (!$('itemcard').hidden || !$('tools').hidden)) { hideCard(); goPlay(s); return; }   // 두 번 누르면 놀기
     showTip(s);
@@ -2959,6 +2989,55 @@
   function inWindow(p) { return p.x >= WIN_BOX[0] && p.x <= WIN_BOX[0] + WIN_BOX[2] && p.y >= WIN_BOX[1] && p.y <= WIN_BOX[1] + WIN_BOX[3]; }
   function endHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 안드로이드 꾹 누르기 메뉴 막기
+  // ── 꾸미기 확대·둘러보기(11/29 가르시아 "확대도 진행해" — Cornerlet처럼) ── 두 손가락 벌리기 · 마우스 휠 · [+][−] 단추로 1~3배,
+  // 확대 중엔 빈 바닥을 끌면 둘러보기(소품 위에서 시작하면 예전처럼 꾹 눌러 옮기기). 아래 누르기 처리보다 먼저(capture) 가로챈다
+  var ZMAX = 3, pts = {}, pz = null, pan = null;
+  function setZoom(zm, center) {
+    zm = Math.max(1, Math.min(ZMAX, zm));
+    if (Math.abs(zm - zoom) < 0.01) return;
+    zoom = zm; if (center) zc = { x: center.x, y: center.y };
+    if (zoom <= 1.001) { zoom = 1; zc = null; }
+    $('tools').hidden = true; tipFor = null;
+    fit(); staticDirty = true; kick();
+    $('zin').disabled = zoom >= ZMAX; $('zout').disabled = zoom <= 1;
+  }
+  $('zin').addEventListener('click', function () { setZoom(zoom * 1.5, zc || { x: XC, y: 180 }); });
+  $('zout').addEventListener('click', function () { setZoom(zoom / 1.5, zc); });
+  canvas.addEventListener('wheel', function (e) {
+    if (!(full && editMode)) return;
+    e.preventDefault();
+    setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), at(e));
+  }, { passive: false });
+  function mid() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return { clientX: (a[0].x + a[1].x) / 2, clientY: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!(full && editMode)) return;
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(pts).length === 2) {   // 두 손가락 — 확대(그 사이 점을 기준으로)
+      var m = mid(); pz = { d0: m.d || 1, z0: zoom, c: at(m) };
+      endHold(); drag = null; downAt = null; tapItem = null; pan = null;
+      e.stopImmediatePropagation(); return;
+    }
+    var ps = itemAt(at(e));
+    if (zoom > 1 && !aim && !moveSel && !dogSel && (!ps || ps.walkTap)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
+  }, true);
+  canvas.addEventListener('pointermove', function (e) {
+    if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
+    if (pz && Object.keys(pts).length >= 2) { var m = mid(); setZoom(pz.z0 * m.d / pz.d0, pz.c); e.stopImmediatePropagation(); return; }
+    if (pan) {
+      var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      pan.moved = true; downAt = null; endHold();
+      zc = { x: pan.c.x - dx / K, y: pan.c.y - dy / K }; fit(); staticDirty = true; kick();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  function ptrEnd(e) {
+    delete pts[e.pointerId];
+    if (pz) { if (Object.keys(pts).length < 2) pz = null; downAt = null; e.stopImmediatePropagation(); return; }
+    if (pan) { var moved = pan.moved; pan = null; if (moved) { downAt = null; e.stopImmediatePropagation(); } }
+  }
+  canvas.addEventListener('pointerup', ptrEnd, true);
+  canvas.addEventListener('pointercancel', ptrEnd, true);
   canvas.addEventListener('pointerdown', function (e) {
     if (aim || moveSel || dogSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
     var p = at(e), s = itemAt(p); downAt = p; drag = null; tapItem = null; endHold();   // 지난 끌기가 덜 끝났어도 새로 시작
@@ -2970,7 +3049,7 @@
       if (!h.touch) e.preventDefault();
       return;
     }
-    if (s && s.fixed) { tapItem = s; tapOn(s); return; }
+    if (s && s.fixed) { tapItem = s; tapOn(s, p); return; }
     if (view !== -1) { tapItem = spriteAt(p); if (tapItem) tapOn(tapItem); }   // 모델하우스·친구 방: 소품을 누르면 안내(걷지 않음), 한 번 더 누르면 우리 개가 그리로
   });
   // 휴대폰: 소품 위에서 시작한 손가락만 화면이 따라 움직이지 않게(끌기). 바닥에서 위아래로 밀면 화면이 내려가고
@@ -3048,7 +3127,7 @@
       return;
     }
     if (hold && hold.s.walkTap) endHold();   // 러그·매트(11/28) — 꾹 전에 뗌 = 바닥 톡(아래에서 강아지가 걸어감)
-    if (hold) { var hs = hold.s; endHold(); downAt = null; tapOn(hs); return; }   // 꾹 누르기 전에 뗌 = 톡(안내 → 한 번 더 = 놀러 가기)
+    if (hold) { var hs = hold.s, hp = hold.p; endHold(); downAt = null; tapOn(hs, hp); return; }   // 꾹 누르기 전에 뗌 = 톡(안내 → 한 번 더 = 놀러 가기)
     if (drag) {
       if (drag.moved) {
         save();
@@ -3298,7 +3377,7 @@
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false;
-      if (editMode) { editMode = false; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
+      if (editMode) { editMode = false; zoom = 1; zc = null; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
         var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); } } }
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
