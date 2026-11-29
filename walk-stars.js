@@ -437,15 +437,15 @@
   // ── 큰 하늘 판 ──
   var CSS = '.wst-back{position:fixed;inset:0;z-index:1150;background:rgba(10,8,30,.55);display:flex;align-items:flex-end;justify-content:center}' +
     '.wst-sheet{width:100%;max-width:440px;max-height:96vh;overflow:auto;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}' +
-    '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:13px;font-weight:800;color:var(--accent,#e0457b)}' +
-    '.wst-sub{margin:0 0 10px;font-size:13px;color:var(--ink-soft,#666);line-height:1.45}' +
+    '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:15px;font-weight:800;color:var(--accent,#e0457b)}' +
+    '.wst-sub{margin:0 0 10px;font-size:15px;color:var(--ink-soft,#666);line-height:1.45}' +
     '.wst-sky{position:relative;border-radius:14px;overflow:hidden;background:#0b0a24}.wst-sky canvas{display:block;width:100%}' +
-    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:800;color:#ffd1e6;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
-    '.wst-pop{position:absolute;max-width:200px;font-size:12px;line-height:1.4;color:#fff;background:rgba(20,16,50,.86);border:1px solid rgba(255,255,255,.18);padding:6px 9px;border-radius:10px;pointer-events:none}' +
-    '.wst-empty{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink,#222);background:var(--hl,#fff0f6);padding:10px 12px;border-radius:12px}' +
-    '.wst-rule{margin:10px 0 0;font-size:12px;color:var(--ink-soft,#666);line-height:1.5}' +
-    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#17123f;color:#ffd1e6;font-weight:900;font-size:15px;text-decoration:none;text-align:center}' +
-    '.wst-btns{display:flex;gap:8px;margin-top:12px}.wst-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:15px;font-weight:800}' +
+    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:13px;font-weight:800;color:#ffd1e6;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
+    '.wst-pop{position:absolute;max-width:200px;font-size:14px;line-height:1.4;color:#fff;background:rgba(20,16,50,.86);border:1px solid rgba(255,255,255,.18);padding:6px 9px;border-radius:10px;pointer-events:none}' +
+    '.wst-empty{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--ink,#222);background:var(--hl,#fff0f6);padding:10px 12px;border-radius:12px}' +
+    '.wst-rule{margin:10px 0 0;font-size:14px;color:var(--ink-soft,#666);line-height:1.5}' +
+    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#17123f;color:#ffd1e6;font-weight:900;font-size:16px;text-decoration:none;text-align:center}' +
+    '.wst-btns{display:flex;gap:8px;margin-top:12px}.wst-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:16px;font-weight:800}' +
     '.wst-btns button.main{background:var(--accent,#e0457b);border-color:var(--accent,#e0457b);color:#fff}';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtDay(k) { return Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일'; }
@@ -570,7 +570,7 @@
   var CARD_CSS = '.wsc-back{position:fixed;inset:0;z-index:1160;background:rgba(6,6,22,.92);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}' +
     '.wsc-box{position:relative;width:100%;max-width:400px}.wsc-view{border-radius:18px;overflow:hidden;line-height:0;background:#111a33}.wsc-view canvas{display:block;width:100%;height:auto}' +
     '.wsc-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
-    '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
+    '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
     '.wsc-btns .main{background:#ff5c9d}';
   // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
   function openDay(date, opts) {
@@ -618,7 +618,7 @@
       '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
       (n ? '' : '<p class="wst-empty">분홍 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
-      '<p class="wst-rule">별을 누르면 그날의 산책 별 · <a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
+      '<p class="wst-rule"><a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 4단계 — 별 누르기는 손가락으로(아래)   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
       '<div class="wst-btns">' + (n ? '<button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' : '') +
@@ -630,6 +630,8 @@
     var sky = new Sky(cv.width, cv.height, dpr, st), g = cv.getContext('2d'), raf = 0, alive = true, popEl = null;
     function frame(now) { raf = 0; if (!alive) return; sky.draw(g, now); if (!REDUCE) raf = requestAnimationFrame(frame); }
     if (REDUCE) sky.draw(g, 0); else raf = requestAnimationFrame(frame);
+    // 11/29 글자 줄이기 4단계 — 처음 한 번 가장 최근 별 위에 손가락(hint-hand.js가 있는 화면만, 밤하늘과 같은 key)
+    (function () { var n = st.stars.length + st.over.length; if (window.WalsonHand && n) { var p = sky.pos(n - 1); WalsonHand.show(cv, { key: 'star-tap', kind: 'tap', at: [p.x / cv.width, p.y / cv.height], delay: 1400 }); } })();
     function close() { alive = false; if (raf) cancelAnimationFrame(raf); back.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) opts.onClose(); }
     function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
