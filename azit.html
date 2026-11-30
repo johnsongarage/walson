@@ -649,7 +649,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=38"></script>
+<script src="azit-room.js?v=39"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
@@ -719,7 +719,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'stroller_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'stroller_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -748,7 +748,8 @@
     'bubble_visited', 'bubble_visited_L', 'bubble_interior', 'bubble_interior_L', 'panel_guestbook', 'panel_guestbook_L', 'stamp_regular', 'stamp_regular_L',
     'bubble_poop', 'bubble_poop_L', 'bubble_chihuahua', 'bubble_chihuahua_L', 'scroll_dogslife', 'scroll_dogslife_L', 'board_refuse', 'sign_snack',
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
-    'acc_ribbon', 'acc_cap', 'acc_crown'];
+    'acc_ribbon', 'acc_cap', 'acc_crown',
+    'desk_boss', 'coffee_machine', 'coffee_machine_on'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
   var hdPics = {}, HD_V = 1;
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + HD_V).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
@@ -1709,6 +1710,7 @@
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42;
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
+  function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.id === 'coffee_machine' && d.act.on; }); }
   function lampFoot(o) {
     var it = AZ.byId(AZ.ITEMS, 'lamp');
     if (!it || o.items.indexOf('lamp') < 0) return null;
@@ -1757,9 +1759,10 @@
     var fj = fetchJob, tnow = nowSec();
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
-      var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on');   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
+      var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
+        || (it.id === 'coffee_machine' && brewing() && pic('coffee_machine_on'));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var mir = mirrorOf(o, it), sp0 = lit || pic(sprOf(o, it));
-      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn, mir: mir });
+      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sprOf(o, it), sign: !!it.turn, mir: mir });
     });
     var fp = fj && fj.phase !== 'carry' ? (fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;
     if (fp && fp.hgt <= 0.5) things.push({ ball: true, z: fp.y, x: fp.x, y: fp.y, spr: fj.spr, rot: fp.rot, shadow: fj.phase === 'move' });   // 바닥(구르는 중·멈춘 것)
@@ -2819,7 +2822,9 @@
     frame_dog: ['look', '멋진 강아지네'], frame_gold: ['look', '번쩍번쩍!'], banner: ['look', '왈왈!'],
     cushion_yellow: ['rest', '폭신폭신'], cushion_blue: ['rest', '폭신폭신'], cushion_pink: ['rest', '폭신폭신'], cushion_mint: ['rest', '폭신폭신'],
     water_bowl: ['eat', '할짝할짝'], feeder_blue: ['eat', '냠냠'], basket_wicker: ['play', '당근 찾았다!'], rope: ['play', '당겨, 당겨!'],
-    ball_tennis: ['play', '공 던져 줘!'], ball_watermelon: ['play', '수박이다!'], ball_pastel: ['play', '무지개 공!'], ball_spiky: ['play', '말랑말랑!']
+    ball_tennis: ['play', '공 던져 줘!'], ball_watermelon: ['play', '수박이다!'], ball_pastel: ['play', '무지개 공!'], ball_spiky: ['play', '말랑말랑!'],
+    // 11/30 역할 소품 — 커피는 집사 것(강아지가 마시는 모습은 그리지 않는다 — 강아지에게 카페인은 위험)
+    desk_boss: ['read', '결재 들어간다.'], coffee_machine: ['look', '집사 커피 내려 줄게!']
   };
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
@@ -3520,7 +3525,13 @@
       var b = el('button', 'slot', x[1]); b.type = 'button';
       b.setAttribute('aria-pressed', RL.kind() === x[0] ? 'true' : 'false');
       b.addEventListener('click', function () {
-        var was = RL.kind(); RL.wear(x[0]); rolePicker(); signBtn();
+        var was = RL.kind(); RL.wear(x[0]);
+        if (x[0] !== was) {   // 역할 소품(11/30 사장님 책상·커피 머신)이 그 자리에서 바로 생기고 빠지게 — 빠진 소품에서 놀던 중이면 멈춘다
+          prog = AZ.progress(); refreshModel(); tray(); fillEdit();
+          [host, guest].forEach(function (d) { if (d && d.act && d.act.id && cur.items.indexOf(d.act.id) < 0) stopAct(d); });
+          kick();
+        }
+        rolePicker(); signBtn();
         if (x[0] && x[0] !== was) { roleTrack('wear'); roleSay(RL.enter(), 4.5); }
       });
       box.appendChild(b);
@@ -4016,7 +4027,7 @@
   // 톱니 설정 판은 11/28 가르시아 "톱니는 여기선 제거"로 뺐다 — 아지트 안내 둘은 개인정보 안내(privacy.html #azit·#friends)에
 
   // 시험용 — 지금 보는 방·그리는 배율
-  window.__azit = { goTo: goTo, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { goTo: goTo, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {

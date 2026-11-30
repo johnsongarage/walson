@@ -163,7 +163,12 @@
     { id: 'ball_tennis', spr: 'ball_tennis', shelf: true, i: 70, j: 28, name: '테니스공', need: { walks: 11 }, stash: true },
     { id: 'ball_watermelon', spr: 'ball_watermelon', shelf: true, i: 94, j: 62, name: '수박 공', need: { walks: 13 }, stash: true },
     { id: 'ball_pastel', spr: 'ball_pastel', shelf: true, i: 84, j: 72, name: '무지개 공', need: { walks: 17 }, stash: true },
-    { id: 'ball_spiky', spr: 'ball_spiky_pink_1', shelf: true, i: 60, j: 74, name: '분홍 가시 공', need: { walks: 21 }, stash: true }
+    { id: 'ball_spiky', spr: 'ball_spiky_pink_1', shelf: true, i: 60, j: 74, name: '분홍 가시 공', need: { walks: 21 }, stash: true },
+    // ── 11/30 역할 소품(가르시아가 프롬프트로 받은 그림 — _dev/azit-role-items.py, 원본 sian-ref/azit-role) ──
+    // [아지트]에서 우리 개에게 개사장님 역할을 입히면 생긴다(산책 없이 — 역할은 산책을 묻지 않는다, hq DECISIONS 11/30). 역할을 벗으면 방에서도 빠지고
+    // (자리는 기억), 다시 입히면 그 자리로. 책상 명패는 빈 판(뒤집어도 거울 글씨가 안 되게) · 커피 머신은 우리 개가 가서 놀 때 내리는 그림(coffee_machine_on)으로.
+    { id: 'desk_boss', spr: 'desk_boss', i: 44, j: 34, name: '사장님 책상', need: { roleBoss: 1 }, stash: true },
+    { id: 'coffee_machine', spr: 'coffee_machine', i: 10, j: 50, name: '커피 머신', need: { roleBoss: 1 }, stash: true }
   ];
   // 보는 방향 바꾸기(11/29 가르시아 "각도를 회전하는 기능은 거의 다 들어가야 — 방석류 제외") — 바닥·선반·깔개 소품은 기본으로 mirror(좌우 뒤집기).
   // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
@@ -271,10 +276,13 @@
       pass: prof && prof.name ? 1 : 0, photos: photos, poop: poop, keyring: WalsonStore.keyring() ? 1 : 0, park: park,
       steady5: (by[1] || 0) + (by[2] || 0),                       // 5일·7일 도장을 받은 주
       pals: WalsonStore.dex().filter(function (e) { return e && e.pal; }).length,   // 도감 단짝 수(그 자리에서 서로 찍은 친구)
-      night: night, winter: winter, long: long, sniff: sniff
+      night: night, winter: winter, long: long, sniff: sniff,
+      roleBoss: roleNow() === 'boss' ? 1 : 0                      // 11/30 [아지트] 우리 개 역할이 개사장님(azit-role.js 저장 walson_azit_role)
     };
   }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff'];
+  // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
+  function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -327,9 +335,10 @@
     else if (need.winter) how = '겨울(12~2월)에 ' + need.winter + '번 산책하면 생겨요';
     else if (need.long) how = '40분 넘게 걷는 산책을 ' + need.long + '번 하면 생겨요';
     else if (need.sniff) how = '킁킁 4 이상인 산책을 ' + need.sniff + '번 하면 생겨요';
+    else if (need.roleBoss) how = '우리 개에게 개사장님 역할을 입히면 생겨요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -353,6 +362,7 @@
     if (need.winter) return ok ? '겨울 산책 ' + need.winter + '번' : '겨울 산책 ' + (need.winter - (p.winter || 0)) + '번 더';
     if (need.long) return ok ? '긴 산책 ' + need.long + '번' : '40분 산책 ' + (need.long - (p.long || 0)) + '번 더';
     if (need.sniff) return ok ? '킁킁 산책 ' + need.sniff + '번' : '킁킁 산책 ' + (need.sniff - (p.sniff || 0)) + '번 더';
+    if (need.roleBoss) return ok ? '개사장님' : '개사장님 역할을 입히면';
     return '처음부터';
   }
 
@@ -644,7 +654,7 @@
       var pd = {};
       WalsonStore.walks().forEach(function (w) { var d = w && w.date; if (!d || d >= gc.from || (Number(w.durationMin) || 0) < 5) return; pd[d] = (pd[d] || 0) + 1; if (pd[d] <= 2) before++; });
     }
-    var ids = ITEMS.filter(function (it) { return gc.on && isGiftItem(it) ? it.need.walks <= before : met(it.need, lp); }).map(function (it) { return it.id; });
+    var ids = ITEMS.filter(function (it) { return !isRoleItem(it) && (gc.on && isGiftItem(it) ? it.need.walks <= before : met(it.need, lp)); }).map(function (it) { return it.id; });
     try { if (WalsonStore.setJSON) WalsonStore.setJSON(KEPT_KEY, ids); else localStorage.setItem(KEPT_KEY, JSON.stringify(ids)); } catch (e) {}
     return (keptCache = ids);
   }
@@ -669,8 +679,12 @@
     });
     return out;
   }
+  // 역할 소품(11/30 — 사장님 책상·커피 머신)은 지금 입힌 역할만 따른다: 받아 둔 목록(KEPT_KEY)에 넣지 않고, 들어 있어도 보지 않는다.
+  // 역할을 벗으면 방에서 빠지고(자리는 방 저장에 남음), 다시 입히면 그 자리로
+  function isRoleItem(it) { return !!(it && it.need && it.need.roleBoss); }
   function owns(it, p) {
     if (!it) return false;
+    if (isRoleItem(it)) return met(it.need, p);
     if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
     return met(it.need, p) || keptItems().indexOf(it.id) >= 0;
   }
@@ -697,7 +711,7 @@
     var kept = keptItems();
     var ids = ITEMS.filter(function (it) { return owns(it, p); }).map(function (it) { return it.id; });
     // 한 번 받은 소품은 남긴다 — 베타(조건 완화)가 끝나도, 보상표를 고쳐도 사라지지 않게. 샘플을 켠 동안은 남기지 않음
-    var add = ids.filter(function (id) { return kept.indexOf(id) < 0; });
+    var add = ids.filter(function (id) { return kept.indexOf(id) < 0 && !isRoleItem(byId(ITEMS, id)); });
     // 관리자 모델하우스 편집(azit.html?house=edit — 모든 소품을 연 가짜 진행도)에선 남기지 않는다
     if (add.length && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn())) {
       keptCache = kept.concat(add);
