@@ -114,5 +114,34 @@ def main():
     write("coffee_machine_on", d_on, hd_of(on, W, H))
 
 
+def main_chef():
+    """11/30 개요리사 — 주방 세트 · 김치 항아리(닫힘·연 것) · 김치 접시(가르시아 "새 에셋들 만들어 봤어", 프롬프트 sian-ref/azit-role/prompts.md)"""
+    # 주방 세트 — 가로 92점(책상 80점보다 조금 길게, 앞면 높이가 강아지 키쯤)
+    k = cut_full("kitchen_chef.webp")
+    x0, y0, x1, y1 = bbox(k); k = k[y0:y1, x0:x1]
+    dk = dot_of(k, 92 / k.shape[1])
+    write("kitchen_chef", dk, hd_of(k, dk.shape[1], dk.shape[0]))
+    # 김치 항아리 둘 — 커피 머신처럼 합친 한 칸으로 같이 자르고 같은 비율(세로 40점 — 커피 머신 54점보다 낮게). 연 그림은 뚜껑이 옆에 기대 칸이 넓다
+    off, on = cut_full("kimchi_jar.webp"), cut_full("kimchi_jar_open.webp")
+    assert off.shape == on.shape, "김치 항아리 두 그림 크기가 달라요"
+    b1, b2 = bbox(off), bbox(on)
+    x0, y0, x1, y1 = min(b1[0], b2[0]), min(b1[1], b2[1]), max(b1[2], b2[2]), max(b1[3], b2[3])
+    off, on = off[y0:y1, x0:x1], on[y0:y1, x0:x1]
+    f = 40 / off.shape[0]
+    d_off, d_on = dot_of(off, f), dot_of(on, f)
+    W, H = max(d_off.shape[1], d_on.shape[1]), max(d_off.shape[0], d_on.shape[0])
+    def pad(d):
+        o = np.zeros((H, W, 4), np.uint8); oy, ox = H - d.shape[0], (W - d.shape[1]) // 2
+        o[oy:oy + d.shape[0], ox:ox + d.shape[1]] = d
+        return o
+    write("kimchi_jar", pad(d_off), hd_of(off, W, H))
+    write("kimchi_jar_open", pad(d_on), hd_of(on, W, H))
+    # 김치 접시 — 가로 26점(밥그릇쯤)
+    pl = cut_full("kimchi_plate.webp")
+    x0, y0, x1, y1 = bbox(pl); pl = pl[y0:y1, x0:x1]
+    dp = dot_of(pl, 26 / pl.shape[1])
+    write("kimchi_plate", dp, hd_of(pl, dp.shape[1], dp.shape[0]))
+
+
 if __name__ == "__main__":
-    main()
+    main_chef() if "chef" in sys.argv[1:] else main()   # python _dev/azit-role-items.py chef = 개요리사 소품만
