@@ -117,10 +117,11 @@ Proportions: about 2:1 (long and low), front height about the height of a medium
 Pure white background (#FFFFFF). No floor, no wall, no range hood, no window, no cast shadow, no other objects, no dog, no people, no text, letters or brand logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
 ```
 
-끓는 그림(`kitchen_chef_on`)은 같은 대화에서 이어서 보낸다.
+끓는 그림(`kitchen_chef_on`)은 받아 둔 주방 그림(`sian-ref/azit-role/kitchen_chef.webp`)을 붙여 고쳐 그리게 한다. 겹침 방지와 반대로 이번엔 붙인 그림 위에 고치는 게 맞다.
+새 대화에서 화풍 견본 없이 이 그림 한 장만 붙인다. 넣을 땐 냄비 둘레(김 포함)만 잘라 원래 그림 위에 얹으므로, 다른 곳이 조금 달라져도 괜찮다(2026-11-30).
 
 ```
-Same image exactly — same object, same size, same position, same angle, same white background. Change only this: the red pot is now boiling, with soft white steam rising from under its lid and a small blue flame under it. Nothing else changes.
+Edit the attached image. Keep everything exactly as it is — same kitchen counter, same size, same position, same angle, same pixel-art style, same white background. Change only the red pot on the back-right burner: it is now boiling — its lid is lifted slightly and tilted, soft white steam puffs rise from under the lid (2–3 small rounded clouds going straight up, staying close above the pot, not wider than the pot), and a small blue gas flame shows under the pot. Nothing else changes: the other burners stay off, no extra objects, no text.
 ```
 
 ## 주방 후드(벽 소품) — `hood_chef`
@@ -137,3 +138,8 @@ Its back is flat as if fixed to a wall.
 Proportions: about 4:3 including the duct (the hood part is wider than tall).
 Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no dog, no text, letters or brand logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
 ```
+
+## 단짝 액자(벽 소품) — `frame_pal`: 새로 받지 않음
+
+2026-11-30 가르시아 "이거잖아": 단짝 액자는 다시 받은 강아지 초상화(`sian-ref/azit-redo-1130/frame_dog.webp`)의 속 그림을 비운 것이라 따로 받지 않는다.
+`python _dev/azit-frame-pal.py`로 만든다(속 칸 투명 + 점 그림 알파 1 칸 = 앱이 단짝 강아지를 끼우는 자리).
