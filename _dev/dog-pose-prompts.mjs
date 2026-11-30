@@ -2,6 +2,7 @@
 // 그림 서버(supabase/functions/dog-sheet/index.ts)의 3×3 글을 그대로 꺼내 견종마다 한 벌씩 쓴다:
 //   sian-ref/dog-sheet/PROMPTS.md   — 글로 보기
 //   sian-ref/dog-sheet/prompts.json — 시안 페이지 dog-pose-prompt-sian.html이 읽음(같은 날 가르시아 "시안 페이지로 정리해서 올려줘 — flow에서 찍어내게")
+//     견종·메모·고쳐 달라기는 여기서, 프롬프트 글은 페이지가 index.ts를 직접 읽어 만든다(json 글은 못 읽을 때만).
 // 서버 글을 고치면 이걸 다시 돌린다:  node _dev/dog-pose-prompts.mjs   (그리고 시안 페이지의 PROMPTS_V를 올린다)
 // 웹(제미나이 앱·flow)에서 손으로 그릴 때는 서버가 따로 정하던 정사각형(1:1)을 글 끝에 한 줄 더한다.
 import fs from 'node:fs';

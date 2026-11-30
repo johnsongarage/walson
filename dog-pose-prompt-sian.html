@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
   /* 견종별 포즈 3×3 프롬프트(2026-11-30 가르시아 "시안페이지에서 보면서 견종마다 프롬프트 직접 flow에서 찍어내려니까 페이지로 정리해서 올려줘").
-     글은 sian-ref/dog-sheet/prompts.json — _dev/dog-pose-prompts.mjs가 그림 서버(supabase/functions/dog-sheet) 3×3 글에서 만든다(PROMPTS.md와 같은 글).
+     견종·메모·고쳐 달라기는 sian-ref/dog-sheet/prompts.json(_dev/dog-pose-prompts.mjs), 프롬프트 글은 열 때마다 그림 서버 파일
+     (supabase/functions/dog-sheet/index.ts)을 읽어 만든다 — 서버 글을 고치면 같이 바뀜(dog-prompt-sian.html과 같은 방식). 못 읽으면 json에 적힌 글.
      "만들었어요" 체크만 이 브라우저에 남는다(localStorage) — 보내는 것 없음. 주소로만 여는 시안. */
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -91,6 +92,7 @@
     </div>
     <details><summary>받으면 볼 것</summary><ul id="checks"></ul></details>
     <details><summary>고쳐 달라기 — 같은 작업에 한 줄 더</summary><div id="fixes"></div></details>
+    <p class="meta" id="src">글은 그림 서버와 같아요 · 다른 짜임·직업별 글은 <a href="dog-prompt-sian.html">그림 공장 프롬프트 ›</a></p>
   </section>
 
   <nav class="bar" aria-label="견종 고르기">
@@ -210,7 +212,29 @@
     c.classList.add('hl'); setTimeout(function () { c.classList.remove('hl'); }, 1400);
   }
 
-  fetch('sian-ref/dog-sheet/prompts.json?v=' + PROMPTS_V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  // 서버 글(index.ts)에서 3×3 프롬프트 틀 꺼내기 — _dev/dog-pose-prompts.mjs와 같은 셈(타입만 지우고 돌림)
+  function layoutsOf(src) {
+    var a = src.indexOf('const WALK_FACE'), b = src.indexOf('type LayoutName');
+    if (a < 0 || b < 0) return null;
+    var block = src.slice(a, b)
+      .replace(/^type Look = .*$/m, '')
+      .replace(/\((\w+): string, (\w+): string, (\w+): string\)/g, '($1, $2, $3)')
+      .replace(/\((\w+): string, (\w+): Look\)/g, '($1, $2)')
+      .replace(/\((\w+): Look\)/g, '($1)')
+      .replace(/\}\s*as const;/g, '};');
+    try { var L = new Function(block + '\nreturn LAYOUTS;')(); return L && L['3x3'] ? L : null; } catch (e) { return null; }
+  }
+  var SRC = 'supabase/functions/dog-sheet/index.ts';
+  Promise.all([
+    fetch('sian-ref/dog-sheet/prompts.json?v=' + PROMPTS_V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch(SRC + '?t=' + Math.floor(Date.now() / 60000)).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }),
+  ]).then(function (res) {
+    var j = res[0], L = layoutsOf(res[1] || '');
+    if (L) j.breeds.forEach(function (it) {
+      if (it.group === 'done') return;
+      try { it.prompt = L['3x3'].prompt(it.en, { walk: 'smile', happy: 'smile', tilt: it.tilt || 'left' }).trim() + '\nThe whole image is square (1:1).'; } catch (e) { /* json 글 그대로 */ }
+    });
+    else $('src').insertBefore(document.createTextNode('서버 파일을 못 읽어 저장해 둔 글로 보여요 · '), $('src').firstChild);
     data = j;
     j.checks.forEach(function (t) { $('checks').appendChild(el('li', null, t)); });
     j.fixes.forEach(function (f) {
