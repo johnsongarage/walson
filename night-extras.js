@@ -48,7 +48,7 @@
     '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
     '.nx-pl .btns{display:flex;gap:8px;margin-top:22px;width:100%;max-width:320px;opacity:0;transition:opacity .4s .95s}' +
     '.nx-pl .btns button{flex:1;min-height:48px;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
-    '.nx-pl .btns button.main{background:#ff5c9d}.nx-pl.memory .btns button.main{background:#8d86e8}' +
+    '.nx-pl .btns button.main{background:#b4567a}.nx-pl.memory .btns button.main{background:#8d86e8}' +
     '.nx-pl.on h2,.nx-pl.on p{opacity:1;transform:none}.nx-pl.on .btns{opacity:1}' +
     '.nx-pl .sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.nx-pl>*:not(.sparks){position:relative;z-index:1}';
 
@@ -143,7 +143,7 @@
     g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, r * 1.45, 0, 7); g.fill();
     var body = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
     if (kind === 'memory') { body.addColorStop(0, '#ffffff'); body.addColorStop(0.45, '#cfc9ff'); body.addColorStop(1, '#4f4c9c'); }
-    else { body.addColorStop(0, '#ffe6f2'); body.addColorStop(0.45, '#ff86b9'); body.addColorStop(1, '#6a36c4'); }
+    else { body.addColorStop(0, '#ffe6f2'); body.addColorStop(0.45, '#ec9fbf'); body.addColorStop(1, '#6a36c4'); }
     if (kind !== 'memory') {   // 고리(뒤쪽 반)
       g.strokeStyle = 'rgba(255, 214, 236, .55)'; g.lineWidth = r * 0.09;
       g.beginPath(); g.ellipse(cx, cy, r * 1.55, r * 0.42, -0.35, Math.PI, Math.PI * 2); g.stroke();

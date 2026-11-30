@@ -11,19 +11,22 @@
 // 같은 날 가르시아 "블랙과 핑크도 테마로 추가해주고 기존 테마는 고를 수 있게 살려놔": 블랙 핑크(딥 차콜 #121215 + 네온 핑크 #ff4d94 + 핑크 글로우)를
 // 더하고, 아침에 젤리 핑크로 바꿨던 딸기우유를 다시 고를 수 있게 살렸다. 블랙은 어두운 색이라 화면마다 박힌 밝은 색(#fff 등)을 theme-black.css가
 // 블랙일 때만 덮어쓴다(_dev/theme-black.py로 다시 만듦) — 화면 <style>에 색을 새로 박으면 그 스크립트를 다시 돌리고 블랙으로 확인한다.
+// 2026-11-30 가르시아 "핑크색은 너무 쨍하니까 지금 톤다운된 안정된걸로 가자": 분홍을 톤다운(채도를 낮춘 장밋빛) — 젤리 면 #ff5c9d → #db8da5(위 글씨 딥 차콜 7.4:1),
+// 진한 핑크 글씨 #c2185b → #a3466a(5.7:1), 블랙 네온 #ff4d94 → #d07a96(위 글씨 6.2:1, 글로우도 흐리게), 블랙 바탕 무늬도 같은 색.
+// 어두운 화면(하늘 등)에서 흰 글씨를 얹는 버튼은 #b4567a(4.6:1). 딸기우유(고른 사람만)는 그대로. 저장·인쇄 그림(카드·키링)의 분홍은 따로.
 (function () {
   var KEY = 'walson_palette';
   try { localStorage.removeItem('walson_theme'); } catch (e) { /* 예전 테마 값(11/15) — 저장소를 못 써도 상관없음 */ }
 
   // 색 다섯 가지 — 글씨는 바탕·카드 위에서 대비 4.5:1 이상, 버튼 글씨(hlInk)는 버튼 색(hl) 위에서 6:1 이상
   var PALETTES = {
-    jelly: { label: '젤리 화이트', desc: '크림 화이트 · 젤리 핑크',
-      bg: '#fffdfd', panel: '#ffffff', panelBorder: '#f0d6e2', ink: '#121215', inkSoft: '#6b6b70',
-      accent: '#c2185b', accentTint: '#ffe4ef', hl: '#ff5c9d', hlInk: '#121215', line: '#121215', shadowRgb: '18, 18, 21' },
-    // 블랙 — line은 진한 테두리 대신 거의 안 보이는 선(버튼은 테두리·그림자 대신 핑크 글로우, 아래 BLACK 규칙)
-    black: { label: '젤리 블랙', desc: '딥 차콜 · 네온 핑크', dark: true,
+    jelly: { label: '젤리 화이트', desc: '크림 화이트 · 차분한 분홍',
+      bg: '#fffdfd', panel: '#ffffff', panelBorder: '#ecd9e0', ink: '#121215', inkSoft: '#6b6b70',
+      accent: '#a3466a', accentTint: '#f7e6ec', hl: '#db8da5', hlInk: '#121215', line: '#121215', shadowRgb: '18, 18, 21' },
+    // 블랙 — line은 진한 테두리 대신 거의 안 보이는 선(버튼은 테두리·그림자 대신 분홍 글로우, 아래 BLACK 규칙)
+    black: { label: '젤리 블랙', desc: '딥 차콜 · 차분한 분홍', dark: true,
       bg: '#121215', panel: '#1e1e24', panelBorder: '#2e2e38', ink: '#fffdfd', inkSoft: '#a3a3ad',
-      accent: '#ff4d94', accentTint: '#3a1f2c', hl: '#ff4d94', hlInk: '#121215', line: '#3a3a46', shadowRgb: '0, 0, 0' },
+      accent: '#d07a96', accentTint: '#33252b', hl: '#d07a96', hlInk: '#121215', line: '#3a3a46', shadowRgb: '0, 0, 0' },
     yellow: { label: '왈슨 노랑', desc: '노랑 · 진갈색',
       bg: '#f4ead3', panel: '#fffdf7', panelBorder: '#e3d3b4', ink: '#2c2018', inkSoft: '#6b5a46',
       accent: '#8a4a1c', accentTint: '#fbe3a4', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' },
@@ -65,7 +68,7 @@
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
     css += 'html[data-palette="' + k + '"]{' + vars(PALETTES[k]) + '}';
-    css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=1");}';
+    css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
   });
   css +=
     H + ' body{background-color:var(--bg);}' +
@@ -114,18 +117,18 @@
 
   // 블랙 핑크 — 주 버튼은 진한 테두리·떨어진 그림자 대신 핑크 글로우(한 화면에 주 버튼과 지금 탭 정도만 빛나게).
   // 진한 칸 위 핑크 글씨였던 것(오늘 목표 달성·끝내기 대기·고른 탭)은 블랙에선 핑크 칸 위 검은 글씨로 뒤집는다(대비 6:1).
-  var B = 'html[data-palette="black"]', GLOW = '0 0 18px rgba(255, 77, 148, 0.55)';
+  var B = 'html[data-palette="black"]', GLOW = '0 0 16px rgba(208, 122, 150, 0.4)';
   css +=
     B + ' .btn-main,' + B + ' .btn-primary,' + B + ' .btn-save,' + B + ' .report-btn,' + B + ' .ws-end' +
       '{border-color:var(--hl) !important;box-shadow:' + GLOW + ' !important;}' +
     B + ' .btn-main:active,' + B + ' .btn-primary:active,' + B + ' .btn-save:active,' + B + ' .report-btn:active' +
-      '{box-shadow:0 0 8px rgba(255, 77, 148, 0.45) !important;}' +
+      '{box-shadow:0 0 8px rgba(208, 122, 150, 0.35) !important;}' +
     B + ' .ws-end.is-armed{background:var(--ink) !important;color:var(--bg) !important;border-color:var(--ink) !important;box-shadow:none !important;}' +
     B + ' .ws-tip{background:rgba(255, 255, 255, 0.06) !important;}' +
     B + ' .today-goal.is-done,' + B + ' .side-toggle button.active{background:var(--hl) !important;color:var(--hl-ink) !important;}' +
     B + ' .opts button[aria-pressed="true"],' + B + ' .format button[aria-pressed="true"],' + B + ' .theme-opt[aria-pressed="true"]' +
-      '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(255, 77, 148, 0.35) !important;}' +
-    B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(255, 77, 148, 0.5);}';
+      '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(208, 122, 150, 0.3) !important;}' +
+    B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(208, 122, 150, 0.4);}';
 
   var st = document.createElement('style');
   st.id = 'walson-theme';
