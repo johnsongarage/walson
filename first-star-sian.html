@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>첫 별 시안 — 처음 켜는 화면의 밤하늘과 글자</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05061a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!--
+  첫 별 시안(2026-11-29). 처음 켜는 흐름 — 3D 밤하늘에서 별똥별이 내려와 박히며 우리 개 별이 생기고 → 이름·견종만 받고 → [아지트]가 생긴다.
+  가르시아 "3D에서 생성돼야 할 흐릿한 배경 화면에 텍스트가 올라가야 하는데 이것부터 일단 만들어야 해. 그 감성을 깨지 않아야 한다고 봐" →
+  글자 셋(A 초점 · B 별빛 · C 숨) 중 "A 초점으로"(같은 날) → 별똥별·이름·견종도 같은 초점 말투로.
+  - 바탕: sky.html 3D 하늘(three.js, vendor/three)과 같은 세계 — 하늘 지붕·바탕별·은하수·언덕·먼 집 불빛.
+    흐림은 화면 전체에 CSS blur를 덮지 않고 3D 안에서 "초점이 나간 사진기"처럼 그린다 — 별마다 같은 크기의 둥근 빛망울(보케),
+    넓게 퍼진 만큼 흐리게(빛의 양은 비슷하게), 언덕 능선도 부드럽게. 초점 값(FIRST.focus 0~1) 하나로 흐림 ↔ 또렷. 휴대폰이 덜 무겁게 화면 배율은 1.5까지.
+  - 별똥별·새 별은 사진의 주인공처럼 흐린 하늘 속에서도 또렷하다. 박히는 순간 번쩍 + 고리 + 별가루, 하늘이 잠깐 또렷해졌다 돌아간다.
+    새 별 자리는 sky.html "우리가 만난 날 별" 쪽(이번 달 별자리 오른쪽 위).
+  - 글자: 상자·버튼 모양 없이 하늘에 바로, 별빛 같은 흰 글씨 + 은은한 빛 번짐, 흐릿 → 또렷으로 나타난다(A). 이름은 분홍.
+    이름 칸은 밑줄 하나, 견종은 하늘에 뜬 작은 글씨 고리 — 한 장면에 하나씩(휴대폰 자판이 올라와도 칸이 안 가리게).
+    견종 목록은 [아지트] 첫 만남 카드(azit.html firstMeet)와 같다(앱에 붙일 때 profile.name·breed + 아지트 도트 강아지로 저장).
+  - 길이(같은 날 "길이 줄이기"): 8장면 → 6장면(① 밤하늘 · ② 별똥별(글자 없음) · ③ 이름 · ④ 견종 · ⑤ 우리 별 · ⑥ 아지트), 글자는 조금 빠르게.
+  - ⑥ 아지트(같은 날 가르시아 "아지트 넘어가기 장면"): 초점이 맞은 밤하늘이 아지트 창밖 풍경이 된다 — 창 너머 하늘만 보이다가
+    창문 밖으로 물러나듯(방이 30배쯤에서 제 크기로) 밤하늘에 뜬 크림 방이 드러나고, 새 별은 창 가운데에 남는다(3D가 화면을 옮기고 조금 넓게 봄).
+    이어서 창에서 별빛 한 줄기가 바닥으로 내려와 고른 견종의 도트 강아지가 "톡"(별가루) → "산책 가자!" 말풍선 →
+    "○○이/가 리드줄을 물고 왔어요" + "✦ 산책 1번 = 별 1개 · 한 달이면 ○○ 얼굴 별자리" + [산책 나가기] · 방 먼저 둘러볼게요([아지트] 첫 만남 카드 ②와 같은 말).
+    방 그림은 sian-ref/first-star/room_open.webp(_dev/first-star-room.py — 크림 방, 창유리 구멍, 둘레 투명).
+  - 문구: 별이 "되다"(반려동물을 떠나보낸 말로 많이 쓰임)·"강아지별"·"하늘나라"는 쓰지 않고, 늘 별이 "내려오다·생기다·뜨다" 쪽으로.
+    "태어났어요" 대신 "우리가 처음 만난 날"(실제 강아지는 이미 있는 아이라서).
+  - 3D 하늘이 실리기 전엔 같은 느낌의 2D 그림을 먼저 깔아 둔다(검은 화면으로 기다리지 않게). 3D를 못 그리는 브라우저는 2D 그대로.
+  - 화면 색은 늘 밤이라 theme.js를 쓰지 않고 색은 hsl()로 적는다(_dev/theme-black.py가 안 건드리게).
+  - 값은 모두 가짜이고 아무 데도 보내거나 받지 않는다. 적은 이름·고른 견종도 저장하지 않는다.
+  주소: ?scene=1~6(그 장면에서 멈춤) · blur=0~3 · name= · breed=poodle 등 · veil=0(글자 뒤 어둠 끔) · shot=1(시안 조절 단추 숨김) · style=b|c(고르지 않은 글자 — 비교용)
+-->
+<style>
+  :root {
+    --ink: hsl(250 100% 97%);
+    --soft: hsla(250, 70%, 90%, .68);
+    --pink: hsl(330 100% 86%);
+    --glow: hsla(290, 100%, 84%, .34);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: hsl(236 70% 5%); color: var(--ink); overflow: hidden;
+    font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  .stage { position: fixed; inset: 0; overflow: hidden; cursor: pointer; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #c3d { opacity: 0; transition: opacity 1.6s ease; }
+  #c3d.on { opacity: 1; }
+
+  /* 글자 뒤 어둠 — 상자가 아니라 하늘이 살짝 짙어지는 정도 */
+  .veil { position: absolute; inset: 0; pointer-events: none; transition: opacity .8s ease;
+    background:
+      radial-gradient(78% 32% at 50% 46%, hsla(240, 70%, 3%, .42), hsla(240, 70%, 3%, 0) 72%),
+      linear-gradient(hsla(240, 70%, 3%, .38), hsla(240, 70%, 3%, 0) 20%, hsla(240, 70%, 3%, 0) 72%, hsla(240, 70%, 3%, .5)); }
+  .stage.c .veil { background:
+      radial-gradient(95% 30% at 30% 80%, hsla(240, 70%, 3%, .5), hsla(240, 70%, 3%, 0) 72%),
+      linear-gradient(hsla(240, 70%, 3%, .38), hsla(240, 70%, 3%, 0) 20%, hsla(240, 70%, 3%, 0) 62%, hsla(240, 70%, 3%, .55)); }
+  .veil.off { opacity: 0; }
+
+  /* 글자 */
+  .words { position: absolute; inset: 0; pointer-events: none; }
+  .say { position: absolute; left: 28px; right: 28px; max-width: 420px; margin: 0 auto; color: var(--ink);
+    text-shadow: 0 0 1px hsla(0, 0%, 100%, .45), 0 0 16px var(--glow), 0 0 36px hsla(265, 100%, 78%, .16); }
+  .say p { margin: 0; }
+  .say .kick { font-size: 12px; font-weight: 700; letter-spacing: .38em; text-indent: .38em; color: var(--pink); margin-bottom: 18px; }
+  .say .main { font-size: 24px; font-weight: 500; line-height: 1.52; letter-spacing: -.01em; word-break: keep-all; }
+  .say .ln { display: block; }
+  .say .tail { margin-top: 16px; font-size: 14px; font-weight: 400; line-height: 1.6; letter-spacing: .01em; color: var(--soft); word-break: keep-all; }
+  .say .nm, .az-wrap .nm { color: var(--pink); text-shadow: 0 0 1px hsla(0, 0%, 100%, .5), 0 0 14px hsla(330, 100%, 72%, .55), 0 0 30px hsla(330, 100%, 70%, .2); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* A 초점(11/29 고름) — 바탕처럼 흐릿했다가 또렷해진다 */
+  .say.a { top: 43%; transform: translateY(-50%); text-align: center; }
+  .say.a .kick, .say.a .ln, .say.a .tail { opacity: 0; animation: focusIn 1.3s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) forwards; }
+  @keyframes focusIn {
+    0% { opacity: 0; filter: blur(12px); transform: scale(1.035); }
+    55% { opacity: .85; }
+    100% { opacity: 1; filter: blur(0); transform: none; }
+  }
+  .say.a .ln { transform-origin: 50% 60%; }
+
+  /* B 별빛 · C 숨 — 고르지 않음(주소 style=b|c로만, 비교용) */
+  .say.b { top: 43%; transform: translateY(-50%); text-align: center; }
+  .say.b .ch { opacity: 0; animation: twinkleIn 1.1s ease-out var(--d, 0s) forwards; }
+  .say.b .nm.ch { animation-name: twinkleInPink; }
+  .say.b .tail { opacity: 0; animation: softIn 1.4s ease var(--d, 0s) forwards; }
+  @keyframes twinkleIn {
+    0% { opacity: 0; text-shadow: none; }
+    30% { opacity: 1; text-shadow: 0 0 2px hsl(0 0% 100%), 0 0 12px hsla(320, 100%, 88%, .95), 0 0 28px hsla(290, 100%, 80%, .6); }
+    100% { opacity: 1; text-shadow: 0 0 1px hsla(0, 0%, 100%, .45), 0 0 16px var(--glow), 0 0 36px hsla(265, 100%, 78%, .16); }
+  }
+  @keyframes twinkleInPink {
+    0% { opacity: 0; text-shadow: none; }
+    30% { opacity: 1; text-shadow: 0 0 2px hsl(0 0% 100%), 0 0 14px hsla(330, 100%, 80%, 1), 0 0 32px hsla(330, 100%, 72%, .7); }
+    100% { opacity: 1; text-shadow: 0 0 1px hsla(0, 0%, 100%, .5), 0 0 14px hsla(330, 100%, 72%, .55), 0 0 30px hsla(330, 100%, 70%, .2); }
+  }
+  @keyframes softIn { from { opacity: 0; } to { opacity: 1; } }
+  .say.c { top: auto; bottom: calc(19% + env(safe-area-inset-bottom)); left: 32px; right: 32px; text-align: left; }
+  .say.c .kick { text-indent: 0; margin-bottom: 14px; }
+  .say.c .main { font-size: 22px; font-weight: 400; line-height: 1.72; }
+  .say.c .kick, .say.c .ln, .say.c .tail { opacity: 0; animation: breathIn 2.4s ease var(--d, 0s) forwards; }
+  @keyframes breathIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* 이름·견종을 묻는 장면 — 글자 묶음이 길어서 가운데를 조금 아래로(위의 새 별과 안 겹치게) */
+  .say.tall { top: 50%; }
+  .say.c.tall { top: auto; }
+
+  /* 이름 칸 — 상자 없이 밑줄 하나 */
+  .say .form { pointer-events: auto; margin-top: 26px; opacity: 0; animation: focusIn 1.3s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) forwards; }
+  .say.b .form, .say.c .form { animation-name: softIn; animation-duration: 1.2s; }
+  .name-in { display: block; width: 240px; max-width: 100%; margin: 0 auto; padding: 6px 4px 10px; border: 0; border-radius: 0; outline: none;
+    font: inherit; font-size: 22px; font-weight: 500; text-align: center; color: var(--ink); caret-color: var(--pink); text-shadow: inherit;
+    -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none;
+    background: linear-gradient(90deg, hsla(330, 100%, 86%, 0), hsla(330, 100%, 86%, .5), hsla(330, 100%, 86%, 0)) no-repeat 0 100% / 100% 1px; }
+  .say.c .name-in { margin: 0; text-align: left; }
+  .name-in::placeholder { color: hsla(250, 60%, 90%, .4); text-shadow: none; }
+  .name-in:focus { background-image: linear-gradient(90deg, hsla(330, 100%, 86%, 0), hsla(330, 100%, 90%, .95), hsla(330, 100%, 86%, 0)); }
+  .name-in.ask { animation: askPulse .8s ease 2; }
+  @keyframes askPulse { 40% { background-size: 100% 2px; filter: drop-shadow(0 0 6px hsla(330, 100%, 72%, .9)); } }
+  .go { display: block; min-height: 44px; margin: 12px auto 0; padding: 10px 18px; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: var(--pink); text-shadow: 0 0 12px hsla(330, 100%, 72%, .6);
+    opacity: 0; filter: blur(4px); pointer-events: none; transition: opacity .6s ease, filter .6s ease; }
+  .say.c .go { margin-left: 0; padding-left: 0; }
+  .go.on { opacity: 1; filter: none; pointer-events: auto; }
+
+  /* 견종 — 하늘에 뜬 작은 글씨 고리, 고르면 분홍으로 빛나고 나머지는 물러난다 */
+  .say .form.breeds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; margin-left: auto; margin-right: auto; opacity: 1; animation: none; }
+  .say.c .form.breeds { justify-content: flex-start; margin-left: 0; }
+  .breeds button { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid hsla(250, 60%, 90%, .28); background: hsla(250, 60%, 90%, .04);
+    font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); text-shadow: inherit; cursor: pointer;
+    opacity: 0; animation: focusIn 1.1s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) forwards;
+    transition: border-color .4s ease, color .4s ease, background-color .4s ease, box-shadow .4s ease; }
+  .say.b .breeds button, .say.c .breeds button { animation-name: softIn; }
+  .breeds button[aria-pressed="true"] { border-color: hsla(330, 100%, 86%, .9); color: var(--pink); background-color: hsla(330, 100%, 80%, .1);
+    box-shadow: 0 0 18px hsla(330, 100%, 72%, .35), inset 0 0 10px hsla(330, 100%, 80%, .12); }
+  .breeds button.dim { color: hsla(250, 60%, 90%, .4); border-color: hsla(250, 60%, 90%, .12); text-shadow: none; }
+
+  /* ⑥ 아지트 — 밤하늘에 뜬 작은 방(방 그림은 캔버스 #c-room, 글자는 그 위) */
+  #c-room { pointer-events: none; transition: opacity .6s ease; }
+  #c-room.off { opacity: 0; }
+  .stage.azit .veil { opacity: .45; }
+  .az-wrap { position: absolute; inset: 0; pointer-events: none; color: var(--ink);
+    text-shadow: 0 0 1px hsla(0, 0%, 100%, .45), 0 0 16px var(--glow), 0 0 36px hsla(265, 100%, 78%, .16); }
+  .az-wrap.out { animation: sayOut .9s ease forwards; }
+  .az-in { opacity: 0; animation: focusIn 1.3s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) forwards; }
+  .az-title { position: absolute; left: 20px; right: 20px; top: calc(9% + env(safe-area-inset-top)); margin: 0; text-align: center;
+    font-size: 20px; font-weight: 800; letter-spacing: -.01em; word-break: keep-all; }
+  .az-bubble-pos { position: absolute; transform: translate(-50%, -100%); }
+  .az-bubble { position: relative; padding: 5px 10px 6px; border-radius: 10px; background: hsla(0, 0%, 100%, .94); color: hsl(240 30% 14%);
+    font-size: 13px; font-weight: 800; white-space: nowrap; text-shadow: none; box-shadow: 0 2px 12px hsla(240, 60%, 5%, .4); }
+  .az-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: hsla(0, 0%, 100%, .94); border-bottom: 0; }
+  .az-bottom { position: absolute; left: 24px; right: 24px; bottom: calc(6% + env(safe-area-inset-bottom)); max-width: 380px; margin: 0 auto; text-align: center; pointer-events: auto; }
+  .az-line { margin: 0 0 6px; font-size: 18px; font-weight: 500; line-height: 1.5; word-break: keep-all; }
+  .az-mech { margin: 0 0 18px; font-size: 13px; font-weight: 500; line-height: 1.5; color: hsla(330, 100%, 90%, .82); word-break: keep-all; }
+  .az-walk { display: block; width: 100%; max-width: 280px; min-height: 50px; margin: 0 auto; border: 0; border-radius: 999px; cursor: pointer;
+    background: hsl(330 78% 62%); color: hsl(0 0% 100%); font: inherit; font-size: 16px; font-weight: 800; text-shadow: none; box-shadow: 0 0 26px hsla(330, 100%, 65%, .45); }
+  .az-later { display: block; min-height: 44px; margin: 6px auto 0; padding: 10px 16px; border: 0; background: none; cursor: pointer;
+    color: var(--soft); font: inherit; font-size: 14px; }
+  .az-note { min-height: 18px; margin: 2px 0 0; font-size: 12px; color: var(--soft); word-break: keep-all; }
+  @media (prefers-reduced-motion: reduce) { .az-in { animation: softIn .8s ease var(--d, 0s) forwards !important; } }
+
+  /* 장면이 바뀔 때 — 다시 흐려지며 사라진다 */
+  .say.out { animation: sayOut .7s ease forwards; }
+  .say.c.out { animation-name: sayOutC; }
+  @keyframes sayOut { to { opacity: 0; filter: blur(10px); } }
+  @keyframes sayOutC { to { opacity: 0; transform: translateY(-8px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .say.a .kick, .say.a .ln, .say.a .tail, .say.b .ch, .say.b .tail, .say.c .kick, .say.c .ln, .say.c .tail, .say .form, .breeds button {
+      animation: softIn .8s ease var(--d, 0s) forwards !important; }
+    .say .form.breeds { animation: none !important; }
+    .say.out, .say.c.out { animation: sayFade .6s ease forwards !important; }
+    @keyframes sayFade { to { opacity: 0; } }
+  }
+
+  /* 건너뛰기 · 넘기기 안내 — 하늘을 가리지 않게 흐린 글자만 */
+  .skip { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; padding: 10px 12px; border: 0; background: none;
+    font: inherit; font-size: 13px; font-weight: 500; color: var(--soft); opacity: .72; cursor: pointer; letter-spacing: .02em; }
+  .hint { position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom)); margin: 0; text-align: center;
+    font-size: 12.5px; letter-spacing: .04em; color: hsla(250, 60%, 92%, .5); opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+  .hint.on { opacity: 1; }
+
+  /* 시안 조절(앱엔 없음) */
+  .sian-tab { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 10; padding: 8px 12px; border-radius: 999px;
+    border: 1px solid hsla(250, 60%, 90%, .2); background: hsla(240, 50%, 10%, .55); color: var(--soft); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .panel { position: fixed; left: 8px; right: 8px; bottom: calc(50px + env(safe-area-inset-bottom)); z-index: 10; max-width: 440px; margin: 0 auto; max-height: 64vh; overflow-y: auto;
+    padding: 12px 12px 10px; border-radius: 16px; background: hsla(240, 40%, 8%, .9); border: 1px solid hsla(250, 60%, 90%, .16);
+    font-size: 12.5px; line-height: 1.55; color: var(--soft); -webkit-user-select: text; user-select: text; }
+  .panel b { color: var(--ink); }
+  .panel p { margin: 0 0 10px; word-break: keep-all; }
+  .p-row { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; }
+  .p-row > span { flex: none; width: 30px; padding-top: 6px; font-weight: 800; color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips button { border: 1px solid hsla(250, 60%, 90%, .22); background: hsla(250, 60%, 90%, .06); color: var(--ink); border-radius: 999px;
+    padding: 5px 10px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: hsl(330 75% 62%); border-color: hsl(330 75% 62%); color: hsl(0 0% 100%); }
+  .p-row label { display: inline-flex; align-items: center; gap: 5px; padding-top: 2px; font-weight: 700; }
+  .p-note { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="stage a" id="stage">
+  <canvas id="c2d" aria-hidden="true"></canvas>
+  <canvas id="c3d" aria-hidden="true"></canvas>
+  <div class="veil" id="veil"></div>
+  <canvas id="c-room" class="off" aria-hidden="true"></canvas>
+  <div class="words" id="words" aria-live="polite"></div>
+  <button type="button" class="skip" id="skip">건너뛰기</button>
+  <p class="hint" id="hint">화면을 톡 누르면 넘어가요</p>
+</div>
+
+<button type="button" class="sian-tab" id="tab" aria-expanded="false" aria-controls="panel">시안 조절</button>
+<div class="panel" id="panel" hidden>
+  <p><b>첫 별 시안(11/29)</b>: 처음 켜는 흐름이에요. 흐릿한 3D 밤하늘에 별똥별이 내려와 박히고, 이름과 견종을 받은 뒤 아지트로 넘어가요.
+    글자는 <b>A 초점</b>으로 정했어요. 값은 가짜이고 아무 데도 보내거나 받지 않아요. 적은 이름과 고른 견종도 저장하지 않아요.</p>
+  <div class="p-row"><span>장면</span><div class="chips" id="c-scene"></div></div>
+  <div class="p-row"><span></span><div class="chips"><button type="button" id="play">▶ 처음부터 이어 보기</button></div></div>
+  <div class="p-row"><span>바탕</span><div class="chips" id="c-blur"></div></div>
+  <div class="p-row"><span></span><label><input type="checkbox" id="veilOn"> 글자 뒤 어둠</label></div>
+  <p class="p-note">② 별똥별은 ① 글자가 흐려지는 사이 흐린 하늘 속에서도 또렷하게(사진의 주인공처럼) 내려와 박히고, 그 순간 하늘이 잠깐 또렷해졌다가 돌아가요. 박히면 바로 ③으로 넘어가요.
+    ③ 이름은 밑줄 하나, ④ 견종은 하늘에 뜬 작은 글씨 고리예요. 고르면 0.65초 뒤 넘어가요. 이름·견종 장면은 답해야 넘어가요(건너뛰기는 위 오른쪽).
+    ⑥에서는 하늘의 초점이 맞으며 그 하늘이 아지트 창밖 풍경이 돼요. 창 너머 하늘만 보이다가 창문 밖으로 물러나듯 밤하늘에 뜬 방이 드러나요.
+    이어서 창에서 별빛 한 줄기가 바닥으로 내려와 강아지가 "톡" 나타나고, "산책 가자!"와 별자리 한 줄(산책 1번 = 별 1개)이 떠요. ①·⑤는 화면을 톡 누르면 넘어가요.</p>
+</div>
+
+<script src="site-config.js?v=12"></script>
+<script>
+// 장면·글자·시안 조절(3D보다 먼저) — 3D는 window.FIRST의 값(초점·새 별·별똥별 차례)만 읽어 따라가고, 별이 박히면 FIRST.landedId를 적는다
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cfg = window.WALSON_CONFIG || {}, BRAND = (cfg.brand && cfg.brand.name) || 'WALSON';
+  var FALL_DELAY = 250, FALL_MS = 1500;   // 별똥별: ① 글자가 흐려지며 사라지는 사이 0.25초 뒤부터 1.5초 동안 내려온다(3D 쪽 FALL_MS와 같게)
+
+  var BLURS = [{ label: '흐림 강', v: 0 }, { label: '중', v: 0.3 }, { label: '약', v: 0.55 }, { label: '또렷', v: 1 }];
+  // 견종 — [아지트] 첫 만남 카드(azit.html firstMeet)와 같은 목록·같은 도트 강아지
+  var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['그 밖·잘 몰라요', '']];
+  // 장면 — kick(위 작은 글씨) · main(큰 글씨 줄들) · tail(아래 흐린 글씨). {name}은 이름(분홍)
+  // star: 새 별이 떠 있음 · through: 글자 없이 별똥별만, 박히면 바로 다음 · input: 답해야 넘어감 · focus: 이 장면에서 맞출 초점(없으면 고른 흐림) · hold: 다 나타난 뒤 머무는 시간
+  var SCENES = [
+    { label: '① 밤하늘', kick: BRAND, main: ['오늘 밤,', '별 하나가 내려와요'], hold: 1900 },
+    { label: '② 별똥별', star: 1, through: true },   // 글자 없이 별똥별만 — 박히면 바로 ③(화면 톡으로 못 넘김)
+    { label: '③ 이름', main: ['이 별은', '누구의 별일까요?'], star: 1, input: 'name' },
+    { label: '④ 견종', main: ['{name},', '어떤 강아지예요?'], tail: '고른 강아지 얼굴로 별자리가 그려져요', star: 1, input: 'breed' },
+    { label: '⑤ 우리 별', main: ['{name}의 별이에요'], tail: '오늘은 우리가 처음 만난 날', star: 1, hold: 1800 },
+    { label: '⑥ 아지트', azit: true, star: 1, focus: 1, input: 'cta' }   // 하늘이 창밖 풍경이 되고(초점이 맞으며) 방이 드러남 — 글자는 startAzit이 만든다
+  ];
+  // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
+  // ("작은 별 하나가 내려왔어요" = 별이 박히는 장면, "아지트가 생겼어요" = 방이 드러나는 장면),
+  // "걸을 때마다 별이 떠요"는 마지막 [산책 나가기] 바로 위 한 줄로. 첫 질문까지 약 18초 → 약 8초, 견종 고른 뒤 방까지 약 20초 → 약 10초
+  function intParam(k, lo, hi, def) { var v = parseInt(q.get(k), 10); return isNaN(v) ? def : Math.max(lo, Math.min(hi, v)); }
+  // 이름 — 첫 만남 카드와 같이 12자까지, 줄바꿈·꺾쇠는 뺀다
+  function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); }
+  var st = {
+    style: /^[bc]$/.test(q.get('style') || '') ? q.get('style') : 'a',
+    blur: intParam('blur', 0, 3, 0),
+    name: '콩이', typed: false, breed: '',   // 이름 장면을 건너뛰고 뒤 장면을 볼 때는 가짜 이름 "콩이"
+    veil: q.get('veil') !== '0',
+    auto: !q.has('scene'),
+    cur: -1
+  };
+  if (q.has('name')) { st.name = cleanName(q.get('name')); st.typed = true; }
+  if (BREEDS.some(function (b) { return b[1] && b[1] === q.get('breed'); })) st.breed = q.get('breed');   // ⑥을 바로 볼 때 강아지(주소 breed=poodle 등)
+  var F = window.FIRST = { focus: BLURS[st.blur].v, tau: 0.9, star: 0, lookStar: false, fall: null, landedId: 0 };
+
+  var stage = $('stage'), words = $('words'), hint = $('hint'), seq = 0, timer = 0, hintT = 0, fallSeq = 0;
+  function nameText() { return st.name || '우리 개'; }
+  function blurBase() { return BLURS[st.blur].v; }
+
+  // 이름 칸 — 밑줄 하나. 적으면 "이 이름으로 ›"가 떠오른다. 비우고 넘기려 하면 밑줄이 두 번 빛난다
+  function nameForm(at, my) {
+    var f = document.createElement('div'), inp = document.createElement('input'), go = document.createElement('button');
+    f.className = 'form'; f.style.setProperty('--d', at.toFixed(2) + 's');
+    inp.type = 'text'; inp.className = 'name-in'; inp.maxLength = 12; inp.placeholder = '우리 개 이름'; inp.spellcheck = false;
+    inp.setAttribute('aria-label', '우리 개 이름'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('enterkeyhint', 'next');
+    inp.value = st.typed ? st.name : '';
+    go.type = 'button'; go.className = 'go'; go.textContent = '이 이름으로 ›';
+    function sync() { go.classList.toggle('on', !!cleanName(inp.value)); }
+    function submit() {
+      var v = cleanName(inp.value);
+      if (!v) {
+        inp.placeholder = '이름을 적어 주세요';
+        inp.classList.remove('ask'); void inp.offsetWidth; inp.classList.add('ask');
+        try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+        return;
+      }
+      st.name = v; st.typed = true;
+      inp.blur();
+      if (my === seq) show(st.cur + 1);
+    }
+    inp.addEventListener('input', sync);
+    // 한글 입력 중 Enter(글자 맞춤)는 넘기지 않는다 — 한 번 더 누르면 넘어감
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(); } });
+    go.addEventListener('click', function (e) { e.stopPropagation(); submit(); });
+    f.appendChild(inp); f.appendChild(go); sync();
+    return f;
+  }
+  // 견종 — 고르면 그 고리만 분홍으로 빛나고 0.65초 뒤 다음 장면(그 사이 다른 걸 누르면 다시 셈)
+  function breedForm(at, my) {
+    var f = document.createElement('div'), pickT = 0;
+    f.className = 'form breeds'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', '견종 고르기');
+    BREEDS.forEach(function (b, i) {
+      var bt = document.createElement('button');
+      bt.type = 'button'; bt.textContent = b[0]; bt.setAttribute('aria-pressed', 'false');
+      bt.style.setProperty('--d', (at + i * 0.07).toFixed(2) + 's');
+      bt.addEventListener('click', function (e) {
+        e.stopPropagation();
+        st.breed = b[1];
+        Array.prototype.forEach.call(f.children, function (x) { x.setAttribute('aria-pressed', String(x === bt)); x.classList.toggle('dim', x !== bt); });
+        clearTimeout(pickT);
+        pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, 650);
+      });
+      f.appendChild(bt);
+    });
+    return f;
+  }
+
+  // 장면 하나의 글자 만들기 — 돌려주는 요소의 _dur = 다 나타나기까지(ms)
+  function build(sc, my) {
+    var s = st.style, el = document.createElement('div'), full = [], idx = 0, t = 0, last = 0;
+    el.className = 'say ' + s + (sc.input ? ' tall' : '');
+    function piece(tag, cls, text, delay) {
+      var p = document.createElement(tag);
+      p.className = cls; p.setAttribute('aria-hidden', 'true');
+      text.split('{name}').forEach(function (part, k) { if (k) add(p, nameText(), true); add(p, part, false); });
+      if (s !== 'b' || cls === 'tail') { p.style.setProperty('--d', delay.toFixed(2) + 's'); last = Math.max(last, delay); }
+      full.push(text.split('{name}').join(nameText()));
+      return p;
+    }
+    function add(p, text, isName) {
+      if (!text) return;
+      if (s === 'b' && p.className !== 'tail') {
+        Array.from(text).forEach(function (ch) {
+          var c = document.createElement('span');
+          c.className = 'ch' + (isName ? ' nm' : '');
+          c.textContent = ch;
+          var d = t + idx * 0.055; idx++;
+          c.style.setProperty('--d', d.toFixed(3) + 's'); last = Math.max(last, d);
+          p.appendChild(c);
+        });
+      } else if (isName) { var n = document.createElement('span'); n.className = 'nm'; n.textContent = text; p.appendChild(n); }
+      else p.appendChild(document.createTextNode(text));
+    }
+    var step = s === 'a' ? 0.38 : s === 'c' ? 0.9 : 0, inDur = s === 'a' ? 1.3 : s === 'c' ? 2.4 : 1.1;
+    if (sc.kick) { el.appendChild(piece('p', 'kick', sc.kick, 0)); t = s === 'a' ? 0.45 : s === 'c' ? 1.0 : 0.45; idx = 0; }
+    else t = 0.1;
+    var main = document.createElement('p'); main.className = 'main'; main.setAttribute('aria-hidden', 'true');
+    sc.main.forEach(function (line, i) {
+      if (s === 'b') { main.appendChild(piece('span', 'ln', line, 0)); idx += 3; }   // 줄 사이 짧은 쉼
+      else main.appendChild(piece('span', 'ln', line, t + i * step));
+    });
+    el.appendChild(main);
+    if (sc.tail) el.appendChild(piece('p', 'tail', sc.tail, (s === 'b' ? last + 0.35 : last + (s === 'c' ? 1.1 : 0.5))));
+    if (sc.input) {
+      var at = last + (s === 'c' ? 1.0 : 0.45);
+      if (sc.input === 'name') { el.appendChild(nameForm(at, my)); last = at; }
+      else { el.appendChild(breedForm(at, my)); last = at + (BREEDS.length - 1) * 0.07; }
+    }
+    var sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = full.join(' '); el.appendChild(sr);
+    el._dur = Math.round((last + (sc.tail && s === 'b' && !sc.input ? 1.4 : inDur)) * 1000);
+    if (REDUCE) el._dur = Math.min(el._dur, 1600);
+    return el;
+  }
+
+  // ── ⑥ 아지트 — 밤하늘이 아지트 창밖 풍경이 되고, 창문 밖으로 물러나듯 밤하늘에 뜬 방이 드러난다 ──
+  // 방 그림: sian-ref/first-star/room_open.webp(_dev/first-star-room.py — 크림 방, 창유리 구멍, 둘레 투명, 반 크기).
+  // 자리는 원본(1930×1536, 방 한 점 = 4.5픽셀) 픽셀: 창유리 가운데·안쪽 네모(스크립트 출력), 강아지 발 자리(바닥 가운데 조금 왼쪽 앞).
+  // 3D 쪽은 FIRST.aim을 받아 새 별이 창 가운데로 오게 화면을 옮기고 조금 넓게 본다(같은 시각 at·같은 늦춤 — 별은 물러나기의 65% 때 도착).
+  var ROOM = { w: 1930, h: 1536, win: { x: 1584, y: 543, x0: 1490, y0: 465, x1: 1679, y1: 623 }, feet: { x: 930, y: 1160 } };
+  var DOG_DOTS = 44, DOT = 4.5;   // 아지트 강아지 키(점, azit.html DOG_VIS) · 방 한 점 = 원본 4.5픽셀(HS)
+  var PULL = 2300, SPARK = 700;   // 물러나기 · 창에서 바닥까지 별빛
+  var roomImg = new Image(); roomImg.src = 'sian-ref/first-star/room_open.webp';
+  var dogImgs = {}, az = null;
+  function dogImg(id) {
+    id = id || 'pom';   // 그 밖·잘 몰라요 → 아지트 기본(포메)
+    if (!dogImgs[id]) { var im = new Image(); im.src = 'icons/dot-dogs/px/' + id + '.png'; dogImgs[id] = im; }
+    return dogImgs[id];
+  }
+  function easeIO(x) { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }   // 3D 쪽과 같게
+  function ga(n) { var c = n.charCodeAt(n.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; }
+  function azLayout() {
+    // 방은 위 제목(9% + 한 줄)과 아래 글자 묶음(6% + 약 205px — 한 줄·별자리 한 줄·버튼·둘러보기) 사이 가운데 — 키 작은 휴대폰에선 방을 줄여 안 겹치게
+    var vw = innerWidth, vh = innerHeight, topBand = vh * 0.09 + 44, botBand = vh * 0.06 + 205, avail = Math.max(140, vh - topBand - botBand);
+    var rw = Math.min(vw - 16, 440, avail * ROOM.w / ROOM.h), k = rw / ROOM.w, rh = ROOM.h * k;
+    var left = (vw - rw) / 2, top = Math.round(topBand + (avail - rh) / 2);
+    return { vw: vw, vh: vh, k: k, left: left, top: top, rw: rw, rh: rh,
+      win: { x: left + ROOM.win.x * k, y: top + ROOM.win.y * k, hw: (ROOM.win.x1 - ROOM.win.x0) / 2 * k, hh: (ROOM.win.y1 - ROOM.win.y0) / 2 * k },
+      hole: { x0: left + 1482 * k, y0: top + 384 * k, x1: left + 1687 * k, y1: top + 702 * k },   // 창유리 구멍 둘레 네모(불빛이 창에 안 비치게)
+      feet: { x: left + ROOM.feet.x * k, y: top + ROOM.feet.y * k }, dogH: DOG_DOTS * DOT * k };
+  }
+  function nmSpan(t) { var s = document.createElement('span'); s.className = 'nm'; s.textContent = t; return s; }
+  function azitUI(L) {
+    var nm = nameText(), w = document.createElement('div'); w.className = 'az-wrap';
+    var title = document.createElement('p'); title.className = 'az-title az-in'; title.style.setProperty('--d', '0s');
+    title.appendChild(nmSpan(nm)); title.appendChild(document.createTextNode('네 산책 아지트'));
+    var bp = document.createElement('div'); bp.className = 'az-bubble-pos';
+    bp.style.left = L.feet.x + 'px'; bp.style.top = (L.feet.y - L.dogH - 7) + 'px';
+    var bb = document.createElement('div'); bb.className = 'az-bubble az-in'; bb.style.setProperty('--d', '.25s'); bb.textContent = '산책 가자!';
+    bp.appendChild(bb);
+    var bot = document.createElement('div'); bot.className = 'az-bottom';
+    var line = document.createElement('p'); line.className = 'az-line az-in'; line.style.setProperty('--d', '.45s');
+    line.appendChild(nmSpan(nm)); line.appendChild(document.createTextNode(ga(nm) + ' 리드줄을 물고 왔어요'));
+    // 별자리 약속 — 걸으러 나가기 바로 위(예전 ⑥ "함께 걸을 때마다 별이 하나씩 떠요 / 한 달이면 ○○ 얼굴 별자리")
+    var mech = document.createElement('p'); mech.className = 'az-mech az-in'; mech.style.setProperty('--d', '.6s');
+    mech.appendChild(document.createTextNode('✦ 산책 1번 = 별 1개 · 한 달이면 ')); mech.appendChild(nmSpan(nm)); mech.appendChild(document.createTextNode(' 얼굴 별자리'));
+    var walk = document.createElement('button'); walk.type = 'button'; walk.className = 'az-walk az-in'; walk.style.setProperty('--d', '.8s'); walk.textContent = '산책 나가기';
+    var later = document.createElement('button'); later.type = 'button'; later.className = 'az-later az-in'; later.style.setProperty('--d', '1s'); later.textContent = '방 먼저 둘러볼게요';
+    var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
+    // 시안이라 가지 않고 앱에서 어디로 가는지만
+    walk.addEventListener('click', function (e) { e.stopPropagation(); note.textContent = '앱에선 산책 시작 화면(go.html)으로 — 위치는 거기서 따로 물어요'; });
+    later.addEventListener('click', function (e) { e.stopPropagation(); note.textContent = '앱에선 [아지트] 방으로 — 이 방 그대로 이어져요'; });
+    bot.appendChild(line); bot.appendChild(mech); bot.appendChild(walk); bot.appendChild(later); bot.appendChild(note);
+    w.appendChild(title); w.appendChild(bp); w.appendChild(bot);
+    words.appendChild(w);
+    return w;
+  }
+  function startAzit(my, instant) {
+    var L = azLayout(), cv = $('c-room'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(L.vw * dpr); cv.height = Math.round(L.vh * dpr); cv.classList.remove('off');
+    var g = cv.getContext('2d');
+    // 처음 크기 — 창유리 안쪽 네모가 화면을 다 덮을 만큼(창 너머 하늘만 보이다가 물러난다). 너무 크면 48배까지
+    var S0 = REDUCE ? 1 : Math.min(48, 1.08 * Math.max(L.win.x / L.win.hw, (L.vw - L.win.x) / L.win.hw, L.win.y / L.win.hh, (L.vh - L.win.y) / L.win.hh));
+    var dog = dogImg(st.breed), t0 = performance.now() - (instant ? 20000 : 0);
+    var sparkAt = REDUCE ? 0 : PULL + 150, popAt = REDUCE ? 700 : sparkAt + SPARK, trail = [], burst = [];
+    var dc = { x: L.feet.x, y: L.feet.y - L.dogH * 0.55 }, wc = { x: L.win.x, y: L.win.y }, cc = { x: (wc.x + dc.x) / 2, y: Math.min(wc.y, dc.y) - 70 };
+    for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2 + 0.3; burst.push({ a: a, v: 26 + (k * 37 % 19), s: 1.6 + (k % 3) * 0.7 }); }
+    az = { my: my, raf: 0, ui: null };
+    F.aim = { x: L.win.x, y: L.win.y, at: t0, dur: REDUCE ? 1 : PULL };
+    function star(x, y, r, al) {   // 작은 분홍 별빛(빛무리 + 심)
+      var gr = g.createRadialGradient(x, y, 0, x, y, r * 3);
+      gr.addColorStop(0, 'hsla(330, 100%, 96%, ' + al + ')'); gr.addColorStop(0.25, 'hsla(330, 100%, 80%, ' + (al * 0.7).toFixed(3) + ')'); gr.addColorStop(1, 'hsla(330, 100%, 70%, 0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 3, 0, 7); g.fill();
+    }
+    function frame(now) {
+      if (!az || az.my !== my) return;
+      az.raf = 0;
+      var t = now - t0;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, L.vw, L.vh);
+      var e = REDUCE ? 1 : easeIO(t / PULL), s = Math.pow(S0, 1 - e);
+      var op = REDUCE ? Math.min(1, t / 700) : Math.min(1, t / (PULL * 0.35));
+      // 크게 확대된 방(가까이 있는 창틀·벽)은 흐릿하게 — 물러나며 초점이 맞는다(바탕·글자와 같은 말투)
+      var bl = REDUCE ? 0 : Math.min(6, (s - 1) * 0.28);
+      if (Math.abs(bl - (az.bl || 0)) > 0.05 || (bl === 0 && az.bl)) { cv.style.filter = bl > 0.05 ? 'blur(' + bl.toFixed(2) + 'px)' : ''; az.bl = bl; }
+      if (roomImg.complete && roomImg.naturalWidth) {
+        var x = wc.x + (L.left - wc.x) * s, y = wc.y + (L.top - wc.y) * s;
+        var glow = Math.max(0, (e - 0.6) / 0.4) * op;   // 다 물러나면 방 둘레에 은은한 불빛(창유리엔 안 비치게)
+        if (glow > 0) {
+          g.save(); g.beginPath(); g.rect(0, 0, L.vw, L.vh); g.rect(L.hole.x0, L.hole.y0, L.hole.x1 - L.hole.x0, L.hole.y1 - L.hole.y0); g.clip('evenodd');
+          var gx = x + L.rw * s * 0.5, gy = y + L.rh * s * 0.62, gr = g.createRadialGradient(gx, gy, 0, gx, gy, L.rw * s * 0.64);
+          gr.addColorStop(0, 'hsla(36, 100%, 75%, ' + (0.17 * glow).toFixed(3) + ')'); gr.addColorStop(1, 'hsla(36, 100%, 75%, 0)');
+          g.fillStyle = gr; g.fillRect(0, 0, L.vw, L.vh); g.restore();
+        }
+        g.globalAlpha = op; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(roomImg, x, y, L.rw * s, L.rh * s);
+        g.globalAlpha = 1;
+      }
+      // 창에서 바닥까지 별빛 한 줄기(꼬리가 따라옴)
+      if (!REDUCE && t >= sparkAt && t < popAt + 200) {
+        var u = easeIO((t - sparkAt) / SPARK), iu = 1 - u;
+        var px = iu * iu * wc.x + 2 * iu * u * cc.x + u * u * dc.x, py = iu * iu * wc.y + 2 * iu * u * cc.y + u * u * dc.y;
+        if (t < popAt) { trail.unshift({ x: px, y: py }); if (trail.length > 16) trail.pop(); }
+        var fade = t < popAt ? 1 : Math.max(0, 1 - (t - popAt) / 200);
+        trail.forEach(function (p, i) { star(p.x, p.y, 2.6 * (1 - i / 16) + 0.4, (0.55 * (1 - i / 16) * fade).toFixed(3)); });
+        if (t < popAt) star(px, py, 3.4, 1);
+      }
+      // 톡 — 강아지가 나타나며 별가루가 흩어진다
+      if (t >= popAt) {
+        var tp = (t - popAt) / 1000;
+        if (!REDUCE && tp < 0.9) {
+          var rr = 6 + 30 * (1 - Math.pow(1 - Math.min(1, tp / 0.5), 3));
+          g.strokeStyle = 'hsla(330, 100%, 88%, ' + (0.7 * Math.max(0, 1 - tp / 0.5)).toFixed(3) + ')'; g.lineWidth = 1.5;
+          g.beginPath(); g.arc(dc.x, dc.y, rr, 0, 7); g.stroke();
+          burst.forEach(function (b) {
+            var d = b.v * (1 - Math.exp(-tp * 4)), al = Math.max(0, 1 - tp / 0.9);
+            star(dc.x + Math.cos(b.a) * d, dc.y + Math.sin(b.a) * d * 0.8 + 10 * tp * tp, b.s * 0.7, (0.8 * al).toFixed(3));
+          });
+        }
+        if (dog.complete && dog.naturalWidth) {
+          var grow = REDUCE ? Math.min(1, tp / 0.6) : Math.min(1, tp / 0.16), wob = REDUCE ? 0 : 0.16 * Math.exp(-tp * 5) * Math.sin(tp * 19);
+          var hh = L.dogH * (REDUCE ? 1 : grow) * (1 + wob), ww = dog.naturalWidth * L.dogH / dog.naturalHeight * (REDUCE ? 1 : grow) * (1 - wob * 0.6);
+          g.globalAlpha = REDUCE ? grow : 1;
+          g.fillStyle = 'hsla(25, 45%, 18%, .22)';   // 발밑 그림자
+          g.beginPath(); g.ellipse(L.feet.x, L.feet.y - 1, ww * 0.42, Math.max(1.5, L.dogH * 0.06), 0, 0, 7); g.fill();
+          g.imageSmoothingEnabled = hh * dpr < dog.naturalHeight;   // 키우면 점 그대로, 줄이면 곱게(아지트와 같게)
+          g.drawImage(dog, L.feet.x - ww / 2, L.feet.y - hh, ww, hh);
+          g.globalAlpha = 1;
+        }
+        if (!az.ui && tp >= (REDUCE ? 0 : 0.15)) az.ui = azitUI(L);
+      }
+      if (t < popAt + 1500 || !dog.complete || !roomImg.complete) az.raf = requestAnimationFrame(frame);   // 다 끝나면 멈춘다(하늘은 3D가 계속)
+    }
+    az.raf = requestAnimationFrame(frame);
+  }
+  function stopAzit() {
+    if (!az) return;
+    if (az.raf) cancelAnimationFrame(az.raf);
+    var ui = az.ui, cv = $('c-room');
+    if (ui) { ui.classList.add('out'); setTimeout(function () { ui.remove(); }, 1000); }
+    cv.classList.add('off');
+    setTimeout(function () { if (!az) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.style.filter = ''; } }, 650);
+    F.aim = null; az = null;
+  }
+
+  // 별이 박혔나(3D가 FIRST.landedId를 적음) — 3D가 없거나 늦으면 maxMs 뒤 그냥 진행
+  function whenLanded(id, cb, maxMs) {
+    var t0 = Date.now();
+    (function chk() { if (F.landedId === id || Date.now() - t0 > maxMs) cb(); else setTimeout(chk, 60); })();
+  }
+
+  function show(i) {
+    clearTimeout(timer); clearTimeout(hintT);
+    var sc = SCENES[i], my = ++seq;
+    st.cur = i;
+    var old = words.querySelectorAll('.say:not(.out)');
+    Array.prototype.forEach.call(old, function (o) {
+      if (o.contains(document.activeElement)) document.activeElement.blur();
+      o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
+    });
+    if (az) stopAzit();
+    F.focus = sc.focus != null ? Math.max(sc.focus, blurBase()) : blurBase();
+    F.tau = sc.focus === 1 ? 1.8 : 0.9;
+    F.star = sc.star ? 1 : 0; F.lookStar = !!sc.star;
+    if (!window.__first3d) paint2d(!!sc.star && !sc.through);
+    hint.classList.remove('on');
+    $('skip').hidden = !!sc.azit;
+    stage.classList.toggle('azit', !!sc.azit);
+    if (sc.azit) {   // ⑥ — 앞 글자가 사라지는 동안 바로 물러나기 시작
+      setTimeout(function () { if (my === seq) startAzit(my); }, old.length ? 300 : 0);
+      chips();
+      return;
+    }
+    if (sc.through) {   // ② 별똥별 — 앞 글자가 흐려지는 사이 내려오고, 박히고 0.5초 뒤 바로 다음 장면
+      var fid = ++fallSeq;
+      F.fall = { id: fid, at: performance.now() + (REDUCE ? 0 : FALL_DELAY) };
+      whenLanded(fid, function () {
+        setTimeout(function () { if (my === seq) show(i + 1); }, REDUCE ? 200 : 500);
+      }, window.__first3d ? FALL_DELAY + FALL_MS + 2500 : 1200);
+      chips();
+      return;
+    }
+    var el = build(sc, my), wait = old.length ? 500 : 250;
+    function reveal() {
+      if (my !== seq) return;
+      if (!window.__first3d) paint2d(!!sc.star);
+      words.appendChild(el);
+      if (sc.input === 'name' && !REDUCE) setTimeout(function () {   // 다 나타나면 칸에 글쇠를 놓는다(아이폰은 손으로 눌러야 자판이 뜸)
+        if (my !== seq) return;
+        var inp = el.querySelector('.name-in');
+        if (inp && !inp.value) { try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
+      }, el._dur);
+      if (i === 0) hintT = setTimeout(function () { if (my === seq) hint.classList.add('on'); }, el._dur + 200);
+      if (st.auto && !sc.input && i < SCENES.length - 1) timer = setTimeout(function () { if (my === seq) show(i + 1); }, el._dur + sc.hold);
+      else if (st.auto && i === SCENES.length - 1) timer = setTimeout(function () { if (my === seq) { st.auto = false; chips(); } }, el._dur);
+    }
+    setTimeout(reveal, wait);
+    chips();
+  }
+  function next() {
+    var sc = SCENES[st.cur];
+    if (sc && (sc.input || sc.through)) return;   // 이름·견종은 답해야 넘어가고, 별똥별은 박히면 저절로(건너뛰기는 위 오른쪽)
+    if (st.cur >= SCENES.length - 1) { st.auto = true; show(0); return; }   // 끝에서 누르면 처음부터
+    show(st.cur + 1);
+  }
+  stage.addEventListener('click', next);
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' && st.cur > 0) { st.auto = false; show(st.cur - 1); }
+    else if (e.key === 'Escape') setPanel(false);
+  });
+  // 건너뛰기 — 앱에선 [아지트] 첫 만남 카드로 간다. 시안에선 마지막 장면으로
+  $('skip').addEventListener('click', function (e) { e.stopPropagation(); st.auto = false; show(SCENES.length - 1); });
+
+  // ── 시안 조절 ──
+  function chipRow(box, list, isOn, onPick) {
+    box.innerHTML = '';
+    list.forEach(function (it, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it.label;
+      b.setAttribute('aria-pressed', String(isOn(it, i)));
+      b.addEventListener('click', function () { onPick(it, i); });
+      box.appendChild(b);
+    });
+  }
+  function chips() {
+    chipRow($('c-scene'), SCENES, function (it, i) { return i === st.cur; }, function (it, i) { st.auto = false; show(i); });
+    chipRow($('c-blur'), BLURS, function (it, i) { return i === st.blur; }, function (it, i) {
+      st.blur = i; var sc = SCENES[st.cur]; F.focus = sc && sc.focus != null ? Math.max(sc.focus, blurBase()) : blurBase(); F.tau = 0.9; chips();
+    });
+  }
+  function setPanel(open) { $('panel').hidden = !open; $('tab').setAttribute('aria-expanded', String(open)); }
+  $('tab').addEventListener('click', function () { setPanel($('panel').hidden); });
+  $('play').addEventListener('click', function () { st.auto = true; show(0); });
+  var veil = $('veil'), veilOn = $('veilOn');
+  veilOn.checked = st.veil; veil.classList.toggle('off', !st.veil);
+  veilOn.addEventListener('change', function () { st.veil = veilOn.checked; veil.classList.toggle('off', !st.veil); });
+  stage.className = 'stage ' + st.style;
+  if (q.get('shot') === '1') $('tab').hidden = true;
+
+  // ── 3D가 실리기 전(또는 못 그릴 때) 까는 2D 밤하늘 — 같은 색·같은 빛망울 느낌. star면 새 별(분홍)도 ──
+  function seeded(seed) { var a = seed | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var star2d = false;
+  function paint2d(star) {
+    if (star != null) star2d = star;
+    var c = $('c2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var hy = H * 0.76, bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, 'hsl(236 74% 6%)'); bg.addColorStop(0.45, 'hsl(242 60% 13%)'); bg.addColorStop(0.72, 'hsl(262 44% 28%)'); bg.addColorStop(1, 'hsl(270 40% 22%)');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var r = seeded(7);
+    for (var i = 0; i < 44; i++) {
+      var x = r() * W, y = r() * hy * 0.95, rad = 8 + r() * 9, a = 0.04 + Math.pow(r(), 3) * 0.32, hue = r() < 0.18 ? 330 : r() < 0.5 ? 262 : 228;
+      var gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'hsla(' + hue + ', 90%, 92%, ' + (a * 0.8).toFixed(3) + ')'); gr.addColorStop(0.78, 'hsla(' + hue + ', 90%, 90%, ' + a.toFixed(3) + ')');
+      gr.addColorStop(1, 'hsla(' + hue + ', 90%, 90%, 0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    }
+    // 언덕 — 능선이 부드럽게
+    var hg = g.createLinearGradient(0, hy - 34, 0, hy + 6);
+    hg.addColorStop(0, 'hsla(246, 56%, 6%, 0)'); hg.addColorStop(1, 'hsl(246 56% 6%)');
+    g.fillStyle = hg; g.beginPath(); g.moveTo(0, H);
+    for (var px = 0; px <= W + 8; px += 8) g.lineTo(px, hy - 10 - (Math.sin(px / W * 6 + 1.3) * 0.5 + 0.5) * 18 - (Math.sin(px / W * 17 + 0.4) * 0.5 + 0.5) * 6);
+    g.lineTo(W, H); g.closePath(); g.fill();
+    for (i = 0; i < 9; i++) {   // 먼 집 불빛(빛망울)
+      var lx = r() * W, ly = hy + 2 + r() * 14, lr = 6 + r() * 4, lg = g.createRadialGradient(lx, ly, 0, lx, ly, lr);
+      lg.addColorStop(0, 'hsla(36, 100%, 76%, .5)'); lg.addColorStop(1, 'hsla(36, 100%, 70%, 0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(lx, ly, lr, 0, 7); g.fill();
+    }
+    if (star2d) {
+      var sx = W * 0.5, sy = H * 0.25, sg = g.createRadialGradient(sx, sy, 0, sx, sy, 30);
+      sg.addColorStop(0, 'hsla(330, 100%, 96%, 1)'); sg.addColorStop(0.15, 'hsla(330, 100%, 82%, .9)'); sg.addColorStop(1, 'hsla(330, 100%, 70%, 0)');
+      g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, 30, 0, 7); g.fill();
+    }
+  }
+  paint2d(false);
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rzT);
+    rzT = setTimeout(function () {
+      paint2d();
+      if (az) { var my = az.my; stopAzit(); startAzit(my, true); }   // 화면 크기가 바뀌면 ⑥은 다 끝난 모습으로 다시
+    }, 200);
+  });
+
+  // 시작 — 글씨(Pretendard)가 실린 뒤, 하늘이 먼저 잠깐 보이고 글자
+  var startAt = intParam('scene', 1, SCENES.length, 1) - 1, started = false;
+  function go() { if (started) return; started = true; setTimeout(function () { show(startAt); }, 600); }
+  if (document.fonts && document.fonts.load) {
+    Promise.race([
+      Promise.all([document.fonts.load('500 24px Pretendard'), document.fonts.load('700 12px Pretendard'), document.fonts.load('400 14px Pretendard')]),
+      new Promise(function (res) { setTimeout(res, 1500); })
+    ]).then(go, go);
+  } else go();
+  chips();
+})();
+</script>
+<script type="module">
+// 흐릿한 3D 밤하늘 — sky.html과 같은 세계를 "초점이 나간 사진기"로. 카메라는 하늘 가운데서 천천히 고개를 돌린다(손으로 돌리지 않음).
+// 초점(FIRST.focus 0~1): 0이면 별마다 같은 크기의 둥근 빛망울 + 퍼진 만큼 흐리게, 언덕 능선은 부드럽게 / 1이면 sky.html처럼 또렷한 별.
+// 별똥별·새 별·별가루는 초점과 상관없이 또렷(sharp) — 흐린 하늘 속 사진의 주인공.
+import * as THREE from './vendor/three/three.module.min.js';
+
+const F = window.FIRST;
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('c3d');
+const deg = THREE.MathUtils.degToRad;
+const FALL_MS = 1500;   // 장면 쪽 FALL_MS와 같게
+
+function rng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const dirOf = (az, el) => new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
+
+function start(renderer) {
+  THREE.ColorManagement.enabled = false;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));   // 흐린 바탕이라 이 정도면 충분 — 휴대폰이 덜 무겁게
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 800);
+  camera.rotation.order = 'YXZ';
+  const U = { time: { value: 0 }, focus: { value: F.focus }, pr: { value: renderer.getPixelRatio() }, bokeh: { value: 22 } };
+
+  // 별 — 초점이 나가면 모든 별이 거의 같은 크기의 원(먼 불빛을 흐리게 찍은 것처럼), 퍼진 만큼 흐리게. sharp면 늘 또렷
+  function starMat(o) {
+    o = o || {};
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      uniforms: { time: U.time, focus: o.sharp ? { value: 1 } : U.focus, pr: U.pr, bokeh: U.bokeh, gain: { value: o.gain == null ? 1 : o.gain } },
+      vertexShader: `attribute float size; attribute float phase; attribute vec3 scol; attribute float bright;
+        uniform float time; uniform float pr; uniform float focus; uniform float bokeh; uniform float gain;
+        varying vec3 vC; varying float vA; varying float vF;
+        void main() {
+          float tw = .8 + .2 * sin(time * (1.1 + phase * .25) + phase * 9.);
+          tw = mix(.92 + .08 * tw, tw, focus);
+          float disc = max(size, mix(bokeh * (.82 + .36 * fract(phase * 3.71)), size, focus));
+          float k = pow(size / disc, 1.35) * mix(2.4, 1., focus);
+          vA = bright * tw * min(1., k) * gain; vC = scol; vF = focus;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          gl_PointSize = vA < .012 ? 0. : disc * pr;
+        }`,
+      fragmentShader: `varying vec3 vC; varying float vA; varying float vF;
+        void main() {
+          vec2 d = gl_PointCoord - .5; float r = length(d) * 2.; if (r > 1.) discard;
+          float core = smoothstep(.3, 0., r); float glow = exp(-r * r * 6.) * .62;
+          float bok = smoothstep(1., .74, r) * (.7 + .3 * smoothstep(.3, .9, r));
+          float a = mix(bok * .9, core + glow, vF);
+          gl_FragColor = vec4(mix(vC, vec3(1.), core * .7 * vF) * a * vA, 1.);
+        }`
+    });
+  }
+  function pointsOf(list, mat) {
+    const geo = new THREE.BufferGeometry(), n = list.length;
+    const pos = new Float32Array(n * 3), size = new Float32Array(n), col = new Float32Array(n * 3), br = new Float32Array(n), ph = new Float32Array(n);
+    list.forEach((s, i) => { pos.set([s.p.x, s.p.y, s.p.z], i * 3); size[i] = s.size; col.set(s.col, i * 3); br[i] = s.bright; ph[i] = s.phase; });
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('scol', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('bright', new THREE.BufferAttribute(br, 1));
+    geo.setAttribute('phase', new THREE.BufferAttribute(ph, 1));
+    const p = new THREE.Points(geo, mat || starMat()); p.frustumCulled = false;
+    return p;
+  }
+
+  // 하늘 지붕 — 지평선 둘레는 분홍빛이 살짝
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false,
+    uniforms: { top: { value: new THREE.Color(0x03041a) }, mid: { value: new THREE.Color(0x13124c) }, hor: { value: new THREE.Color(0x47307e) },
+      gnd: { value: new THREE.Color(0x05040f) }, pinkH: { value: new THREE.Color(0x8a4f9a) } },
+    vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 gnd; uniform vec3 pinkH; varying vec3 vP;
+      void main() { float y = vP.y; vec3 c;
+        if (y < 0.) c = mix(hor, gnd, smoothstep(0., .08, -y));
+        else if (y < .3) c = mix(hor, mid, smoothstep(0., .3, y));
+        else c = mix(mid, top, smoothstep(.3, .95, y));
+        c = mix(c, pinkH, exp(-abs(y) * 26.) * .32);
+        gl_FragColor = vec4(c, 1.); }`
+  }));
+  dome.renderOrder = -10; scene.add(dome);
+
+  // 바탕별 + 은하수(sky.html과 같은 꼴, 조금 적게)
+  const r0 = rng(11), bgList = [];
+  for (let i = 0; i < 1400; i++) {
+    const y = r0() * 1.06 - 0.06, a = r0() * Math.PI * 2, rr = Math.sqrt(1 - y * y), s = Math.pow(r0(), 5), t = r0();
+    bgList.push({ p: new THREE.Vector3(rr * Math.cos(a), y, rr * Math.sin(a)).multiplyScalar(300), size: 1.3 + s * 4.6, phase: r0() * 6.3,
+      col: t < 0.14 ? [1, 0.86, 0.68] : t < 0.22 ? [1, 0.72, 0.88] : t < 0.4 ? [0.74, 0.84, 1] : [1, 1, 1], bright: 0.3 + 0.7 * Math.sqrt(r0()) * (0.45 + s) });
+  }
+  const nrm = new THREE.Vector3(0.45, 0.78, 0.43).normalize(), uu = new THREE.Vector3().crossVectors(nrm, new THREE.Vector3(0, 0, 1)).normalize(), vv = new THREE.Vector3().crossVectors(nrm, uu);
+  const gauss = () => { let s = 0; for (let k = 0; k < 4; k++) s += r0(); return (s - 2) / 2; };
+  for (let i = 0; i < 3000; i++) {
+    const th = r0() * Math.PI * 2, off = gauss() * 0.16;
+    const p = uu.clone().multiplyScalar(Math.cos(th)).add(vv.clone().multiplyScalar(Math.sin(th))).add(nrm.clone().multiplyScalar(off)).normalize();
+    if (p.y < -0.04) continue;
+    bgList.push({ p: p.multiplyScalar(298), size: 0.9 + r0() * 1.3, phase: r0() * 6.3, col: r0() < 0.5 ? [0.82, 0.8, 1] : [1, 0.86, 0.95], bright: 0.14 + r0() * 0.26 });
+  }
+  const stars = pointsOf(bgList); stars.renderOrder = 0; scene.add(stars);
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  for (let i = 0; i < 16; i++) {
+    const th = r0() * Math.PI * 2, p = uu.clone().multiplyScalar(Math.cos(th)).add(vv.clone().multiplyScalar(Math.sin(th))).add(nrm.clone().multiplyScalar(gauss() * 0.08)).normalize();
+    if (p.y < 0.02) continue;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color().setHSL(0.72 + r0() * 0.18, 0.6, 0.55), transparent: true, opacity: 0.1 + r0() * 0.07,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    sp.position.copy(p.multiplyScalar(280)); const sc = 60 + r0() * 70; sp.scale.set(sc, sc, 1); sp.renderOrder = 1; scene.add(sp);
+  }
+
+  // 언덕(능선은 초점에 따라 부드럽게) + 먼 집 불빛
+  {
+    const N = 180, R = 220, pos = [], ty = [], idx = [], lights = [];
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2;
+      const hd = 1.6 + (Math.sin(a * 3 + 1.3) * 0.5 + 0.5) * 4.5 + (Math.sin(a * 8 + 0.4) * 0.5 + 0.5) * 1.8 + r0() * 0.5;
+      const top = Math.tan(deg(hd)) * R;
+      pos.push(R * Math.sin(a), top, -R * Math.cos(a), R * Math.sin(a), -90, -R * Math.cos(a));
+      ty.push(top, top);
+      // 먼 집 불빛 — 흐려도 "우리 동네"가 보이게 sky.html보다 조금 밝게
+      if (r0() < 0.16) lights.push({ p: new THREE.Vector3(R * 0.98 * Math.sin(a), top - 2 - r0() * 5, -R * 0.98 * Math.cos(a)), size: 2.2 + r0() * 1.6, phase: r0() * 6, col: [1, 0.78, 0.45], bright: 1.5 });
+    }
+    for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('ty', new THREE.Float32BufferAttribute(ty, 1));
+    geo.setIndex(idx);
+    const hills = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+      uniforms: { col: { value: new THREE.Color(0x070619) }, focus: U.focus },
+      vertexShader: 'attribute float ty; varying float vD; void main() { vD = ty - position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform vec3 col; uniform float focus; varying float vD; void main() { gl_FragColor = vec4(col, smoothstep(0., mix(9., .35, focus), vD)); }'
+    }));
+    hills.renderOrder = 5; hills.frustumCulled = false; scene.add(hills);
+    const lp = pointsOf(lights); lp.renderOrder = 6; scene.add(lp);
+  }
+
+  // 지평선 안개 — 분홍·보라 빛이 아주 옅게 흐른다
+  const mist = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 + r0() * 0.5, el = deg(2 + r0() * 9);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color().setHSL(r0() < 0.5 ? 0.9 : 0.74, 0.7, 0.6), transparent: true,
+      opacity: 0.05 + r0() * 0.05, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    sp.position.copy(dirOf(a, el).multiplyScalar(190)); sp.scale.set(170 + r0() * 120, 46 + r0() * 30, 1); sp.renderOrder = 7; mist.add(sp);
+  }
+  scene.add(mist);
+
+  // ── 새 별(분홍) — 별똥별이 와서 박히는 자리. 흐린 하늘 속에서 이 별만 또렷하게 ──
+  const STAR_AZ = deg(8), STAR_EL = deg(42), STAR_DIR = dirOf(STAR_AZ, STAR_EL);
+  const newMat = starMat({ gain: 0, sharp: true });
+  const newStar = pointsOf([{ p: STAR_DIR.clone().multiplyScalar(120), size: 26, col: [1, 0.66, 0.84], bright: 1, phase: 1 }], newMat);
+  newStar.renderOrder = 8; scene.add(newStar);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.55, 0.78), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  halo.position.copy(STAR_DIR).multiplyScalar(119); halo.scale.set(32, 32, 1); halo.renderOrder = 9; scene.add(halo);
+  // ✦ 반짝임 — 앱 곳곳의 별 표시(✦)와 같은 네 갈래 빛(sky.html 눈 뜬 별과 같은 그림)
+  const sparkTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,200,230,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.globalCompositeOperation = 'lighter';
+    [[0, 64, 128, 64], [64, 0, 64, 128]].forEach(([x0, y0, x1, y1]) => {
+      const lg = g.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, 'rgba(255,200,230,0)'); lg.addColorStop(0.5, 'rgba(255,240,250,1)'); lg.addColorStop(1, 'rgba(255,200,230,0)');
+      g.strokeStyle = lg; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    });
+    return new THREE.CanvasTexture(c);
+  })();
+  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: new THREE.Color(1, 0.82, 0.93), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  spark.position.copy(STAR_DIR).multiplyScalar(118.5); spark.scale.set(13, 13, 1); spark.renderOrder = 9; scene.add(spark);
+
+  // ── 별똥별 — 왼쪽 위에서 비스듬히 내려와(갈수록 느려지며) 새 별 자리에 박힌다. 꼬리는 또렷한 점 72개 ──
+  const FROM_DIR = dirOf(STAR_AZ - deg(22), STAR_EL + deg(15));
+  const TRAIL = 72, STEP = 0.0065, tmp = new THREE.Vector3();
+  const trailList = [];
+  for (let k = 0; k < TRAIL; k++) { const f = k / (TRAIL - 1); trailList.push({ p: new THREE.Vector3(), size: 1.5 + 12 * Math.pow(1 - f, 1.25), col: [1, 1 - 0.36 * f, 1 - 0.16 * f], bright: 0, phase: k * 0.37 }); }
+  const trailMat = starMat({ sharp: true });
+  const trail = pointsOf(trailList, trailMat); trail.renderOrder = 9; trail.visible = false; scene.add(trail);
+  const tPos = trail.geometry.attributes.position, tBr = trail.geometry.attributes.bright;
+  const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.88, 0.95), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  head.scale.set(20, 20, 1); head.renderOrder = 9; scene.add(head);
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 2.3);
+  const pathAt = (s, out) => out.copy(FROM_DIR).lerp(STAR_DIR, s).normalize().multiplyScalar(118);
+
+  // ── 박히는 순간 — 퍼지는 고리 + 별가루 ──
+  const ringTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.strokeStyle = 'rgba(255,214,236,1)'; g.lineWidth = 5; g.shadowColor = 'rgba(255,150,210,1)'; g.shadowBlur = 18;
+    g.beginPath(); g.arc(128, 128, 100, 0, Math.PI * 2); g.stroke(); return new THREE.CanvasTexture(c);
+  })();
+  const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  ring.position.copy(STAR_DIR).multiplyScalar(119); ring.renderOrder = 10; scene.add(ring);
+  const C0 = STAR_DIR.clone().multiplyScalar(119);
+  const tA = new THREE.Vector3().crossVectors(STAR_DIR, new THREE.Vector3(0, 1, 0)).normalize(), tB = new THREE.Vector3().crossVectors(tA, STAR_DIR).normalize();   // 별 둘레 평면(오른쪽·위)
+  const DUST = 28, rd = rng(5), dust = [], dustList = [];
+  for (let k = 0; k < DUST; k++) {
+    const a = rd() * Math.PI * 2, sp = 5 + rd() * 16;
+    dust.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.0 + rd() * 1.0 });
+    dustList.push({ p: C0.clone(), size: 2.5 + rd() * 3.5, col: rd() < 0.55 ? [1, 0.78, 0.9] : [1, 1, 1], bright: 0, phase: rd() * 6.3 });
+  }
+  const dustPts = pointsOf(dustList, starMat({ sharp: true })); dustPts.renderOrder = 10; dustPts.visible = false; scene.add(dustPts);
+  const dPos = dustPts.geometry.attributes.position, dBr = dustPts.geometry.attributes.bright;
+
+  let baseFov = 72;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    baseFov = camera.fov = w < h ? 72 : 58;
+    camera.updateProjectionMatrix();
+  }
+  const easeIO = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };   // 장면 쪽과 같게
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas); else window.addEventListener('resize', resize);
+  resize();
+
+  // 처음엔 새 별 조금 왼쪽에서 천천히 돌다가(①이 끝날 즈음 거의 그쪽), 별이 생기면 그쪽을 바라본다
+  let yaw = STAR_AZ - deg(10), pitch = deg(22), focus = F.focus, gain = 0, last = performance.now(), raf = 0, shown = false;
+  let fallId = 0, fallT0 = 0, falling = false, impactT = 0, aimFrom = null;
+  function loop(t) {
+    raf = 0;
+    if (document.hidden) return;
+    const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
+    U.time.value = t / 1000;
+
+    // 별똥별 차례 — 새 차례가 오면 새 별을 감추고 at 시각부터 내려온다
+    if (F.fall && F.fall.id !== fallId) { fallId = F.fall.id; fallT0 = Math.max(t, F.fall.at || t); falling = true; impactT = 0; gain = 0; trailMat.uniforms.gain.value = 1; }
+    const p = falling ? (t - fallT0) / FALL_MS : -1;
+    if (falling && (p >= 1 || (REDUCE && p >= 0))) { falling = false; impactT = t; gain = 1; F.landedId = fallId; }
+    const since = impactT ? (t - impactT) / 1000 : 99;
+
+    // 초점 — 별이 박히는 순간 하늘이 잠깐 또렷해졌다가 돌아간다
+    focus += (F.focus - focus) * (1 - Math.exp(-dt / Math.max(0.05, F.tau)));
+    const pulse = REDUCE || since > 4 ? 0 : 0.32 * (1 - Math.exp(-since / 0.07)) * Math.exp(-since / 0.75);
+    U.focus.value = Math.min(1, focus + pulse);
+
+    // 새 별 — 박히는 순간 번쩍(빛무리가 크게 퍼졌다 가라앉음)
+    gain += ((F.star && !falling ? 1 : 0) - gain) * (1 - Math.exp(-dt / 0.9));
+    const pop = !REDUCE && since < 3 ? Math.exp(-since / 0.25) : 0;
+    newMat.uniforms.gain.value = gain * (1 + 0.9 * pop);
+    halo.material.opacity = gain * (0.38 - 0.12 * focus) + 0.85 * pop;
+    const hs = 32 + (!REDUCE && since < 3 ? 56 * Math.exp(-since / 0.16) : 0); halo.scale.set(hs, hs, 1);
+    spark.material.opacity = gain * (0.6 + (REDUCE ? 0 : 0.18 * Math.sin(t / 900))) + 0.6 * pop;
+    spark.material.rotation = REDUCE ? 0 : 0.12 * Math.sin(t / 2600);
+
+    // 꼬리 — 내려오는 동안은 길게, 박히면 빠르게 사그라든다
+    if (falling && p >= 0 && !REDUCE) {
+      trail.visible = true;
+      for (let k = 0; k < TRAIL; k++) {
+        const pk = p - k * STEP;
+        pathAt(ease(pk), tmp); tPos.setXYZ(k, tmp.x, tmp.y, tmp.z);
+        tBr.setX(k, pk < 0 ? 0 : Math.pow(1 - k / TRAIL, 1.6) * Math.min(1, p / 0.06));
+      }
+      tPos.needsUpdate = true; tBr.needsUpdate = true;
+      pathAt(ease(p), tmp); head.position.copy(tmp); head.material.opacity = 0.75 * Math.min(1, p / 0.06);
+    } else if (trail.visible) {
+      trailMat.uniforms.gain.value = Math.exp(-since / 0.12);
+      head.material.opacity = 0.75 * Math.exp(-since / 0.1);
+      if (since > 0.8 || !impactT) { trail.visible = false; head.material.opacity = 0; }
+    }
+
+    // 고리 · 별가루
+    if (!REDUCE && since < 2.2) {
+      const rp = Math.min(1, since / 1.3), rs = 8 + 54 * (1 - Math.pow(1 - rp, 3));
+      ring.scale.set(rs, rs, 1); ring.material.opacity = 0.6 * (1 - rp);
+      dustPts.visible = true;
+      for (let k = 0; k < DUST; k++) {
+        const d = dust[k], s = Math.min(since, d.life), mv = (1 - Math.exp(-s * 2.4)) / 2.4;
+        tmp.copy(C0).addScaledVector(tA, d.vx * mv).addScaledVector(tB, d.vy * mv - 2.2 * s * s);
+        dPos.setXYZ(k, tmp.x, tmp.y, tmp.z);
+        dBr.setX(k, since > d.life ? 0 : Math.pow(1 - since / d.life, 1.4));
+      }
+      dPos.needsUpdate = true; dBr.needsUpdate = true;
+    } else { ring.material.opacity = 0; dustPts.visible = false; }
+
+    // 카메라
+    if (!REDUCE) {
+      if (F.lookStar) {   // 새 별 쪽으로 고개를 돌리고, 거기서 아주 조금씩 흔들린다
+        let d = STAR_AZ + Math.sin(t / 9000) * deg(3) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        yaw += d * (1 - Math.exp(-dt / 1.4));
+      } else yaw += dt * 0.022;
+      pitch = deg(22) + Math.sin(t / 7000) * deg(1.2);
+      mist.rotation.y += dt * 0.004;
+    } else if (F.lookStar) yaw = STAR_AZ;
+    camera.rotation.set(pitch, -yaw, 0);
+
+    // ⑥ 아지트 — 새 별이 아지트 창 가운데(FIRST.aim)로 오게 화면을 옮기고 조금 넓게 본다(멀어지는 느낌).
+    // 방이 물러나는 동안 별이 늘 창 구멍 안에 있게 별은 물러나기의 65% 때 먼저 도착한다
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (F.aim && cw && ch) {
+      const e = REDUCE ? 1 : easeIO((t - F.aim.at) / (F.aim.dur * 0.65));
+      camera.fov = baseFov + 14 * e; camera.clearViewOffset(); camera.updateMatrixWorld();
+      tmp.copy(STAR_DIR).multiplyScalar(120).project(camera);
+      const sx = (tmp.x * 0.5 + 0.5) * cw, sy = (-tmp.y * 0.5 + 0.5) * ch;
+      if (!aimFrom || aimFrom.at !== F.aim.at) aimFrom = { at: F.aim.at, x: sx, y: sy };
+      const tx = aimFrom.x + (F.aim.x - aimFrom.x) * e, ty = aimFrom.y + (F.aim.y - aimFrom.y) * e;
+      camera.setViewOffset(cw, ch, sx - tx, sy - ty, cw, ch);
+    } else if (aimFrom) {
+      aimFrom = null; camera.fov = baseFov; camera.clearViewOffset();
+    }
+    renderer.render(scene, camera);
+    if (!shown) { shown = true; canvas.classList.add('on'); }
+    raf = requestAnimationFrame(loop);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } });
+  raf = requestAnimationFrame(loop);
+  window.__first3d = { scene, camera, U, state: () => ({ falling, impactT, gain, focus: U.focus.value }) };
+}
+
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); } catch (e) { renderer = null; }
+if (renderer && F) start(renderer);   // 못 그리면 2D 밤하늘 그대로
+</script>
+</body>
+</html>
