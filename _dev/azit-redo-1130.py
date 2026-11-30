@@ -51,6 +51,12 @@ def cut(name):
     c, a, _ = role.hq.redo.cut(rgb, (0, 0, w, h), pad=0)
     full = np.zeros(c.shape[:2] + (4,), np.uint8); full[..., :3] = c; full[..., 3] = a * 255
     full = role.keep_main(full)
+    if name.startswith("frame_"):   # 걸이 끈 삼각형 안 흰 바탕(끈과 틀에 막혀 바탕 빼기에서 남음)을 비운다 — 틀 윗줄 위의 흰 점만
+        rows = np.nonzero((full[..., 3] > 0).mean(1) > 0.3)[0]
+        top = rows[0] if len(rows) else 0
+        white = (full[..., :3].min(-1) > 225) & (full[..., 3] > 0)
+        white[top:] = False
+        full[white, 3] = 0
     x0, y0, x1, y1 = role.bbox(full)
     return Image.fromarray(full[y0:y1, x0:x1])
 
