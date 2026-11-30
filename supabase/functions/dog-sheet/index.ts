@@ -1,0 +1,435 @@
+// 왈슨 그림 공장 — 강아지 사진(또는 견종 도트 그림) 한 장 → 동작 그림 한 장 (2026-11-28)
+// 칸 짜기 두 가지(11/28 가르시아 "3x3이건 3x2건 만들어 두고 내가 요청하는 방식에 따라 고를 수 있게"):
+//   3x2: 앉기1 · 걷기A · 걷기B / 자기 · 웃기(가끔 으르렁) · 앉기2(갸웃)               — 1K 3:2
+//   3x3: 앉기1 · 앉기2(갸웃) · 자기 / 걷기A · 걷기 중간 · 걷기B / 웃기 · 으르렁 · 배뒤집기 — 1K 1:1
+//   자르기·배경 빼기는 앱(브라우저, dog-sheet.js)에서.
+// 걷기: 왼다리·오른다리로 말하면 그림 모델이 못 알아듣는다(라운드 a — 두 장이 거의 같고 뒷다리는 그대로, 앞다리 교차 없음).
+//   그래서 자세 안내 그림(막대 뼈대 — 라운드 c의 굵은 회색 마네킹은 다리 질감·일자 꼬리까지 따라 해서 바꿈, _dev/gait-guide.py)을 두 번째 그림으로 같이 보낸다 — 3x2는 gait-guide.png(A·B),
+//   3x3은 pose-guide-3x3.png(A·중간·B·배뒤집기). 검은 굵은 선 = 가까운 다리, 옅은 회색 가는 선 = 먼 다리. 꼬리는 일부러 안 그림.
+//   짝은 대각선(가까운 앞 + 먼 뒤) — 빠른 걸음(트롯). 진짜 '걷기'는 네 박자라 두세 장으로는 못 그리고,
+//   같은 쪽 짝은 낙타 걸음처럼 보인다(점검 11/28). 중간 장은 A → 중간 → B → 중간으로 두 번 쓴다.
+//   안내 그림은 사이트에서 받아 온다 — 그림만 고쳐 올리면 함수를 다시 올리지 않아도 바뀐다. 못 받으면 글만으로 그린다.
+// 먼 다리 색(라운드 b 3x3 말티즈): '조금 어둡게'라고 하니 안내 그림처럼 진회색으로 칠함 → '같은 털색의 조금 짙은 색'으로.
+// 라운드 e(웹, 푸들): 갸웃 해결, 앞다리는 바뀌는데 뒷다리는 그대로, 배뒤집기 얼굴 여전히 거꾸로 뭉개짐 → 뒷다리 바꾸기를 따로 강조,
+//   배뒤집기는 '옆으로 반쯤 뒹굴기 · 머리는 똑바로'로(가르시아 11/28 "다시 줘").
+// 라운드 d(웹, 푸들): 털·꼬리는 해결, 걷기 A와 B가 같게 나옴 → B를 A의 반대로 다리마다 적고 '같으면 다시' · 배뒤집기 얼굴 뭉개짐 · 갸웃 약함 → 30도.
+// 목줄·하네스는 늘 뺀다(11/28 가르시아 "목줄 찬 채로 있는 가능성도 엄청 커" — 끊긴 줄이 매달리고 자르기도 망가짐). 옷은 그대로(벗기기는 나중에 고르게).
+// 표정(11/28 가르시아): 앉기1은 늘 살짝 웃음. 걷기 얼굴은 웃음/덤덤 반반, 갸웃 방향은 왼/오 반반,
+//   3x2 웃기 칸은 10번에 3번 장난 으르렁(3x3은 으르렁 칸이 따로). 부를 때 look으로 정할 수도.
+//
+// 비밀 값: GEMINI_API_KEY(Supabase Edge Function secrets에만 — 저장소·채팅·노트에 적지 않는다).
+// SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY는 Supabase가 함수에 저절로 넣어 준다.
+// 한도: docs/supabase-dog-sheet.sql의 walson_art_take(하루 20장 · 한 마리 3장 · 이번 달 어림 8,000원).
+// 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
+//
+// 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
+//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · barista 바리스타(11/30 더함) · dj · rocket 로켓 회사 대표 ·
+//   astro 우주견 · king 왕 · doctor 의사 · hero 히어로 · daeri 대리 · pirate 해적) + copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준). 앱은 ping의 scenes로 있는 것만 그린다.
+//   말풍선·이름·왈슨 두 줄은 앱이 얹는다 — 그림 속 글자는 깨지니 그림엔 글자를 안 넣고, 위 4분의 1은 말풍선 자리로 비워 달라고 한다.
+//   자르기·배경 빼기 없음(배경까지 그린 장면). 한도는 같은 표 — 한 장면 3번(번호를 '시험 번호_수트'로 보내서).
+//   효도 장면 셋(11/30 — hyo_kimjang 김장 · hyo_soup 청국장 · hyo_anma 안마, 앱 hyodo.html): 엄마·할머니는 카메라 자리, 사람은 안 그림, 강아지는 음식을 먹지 않는다.
+//
+// 부르는 법: POST { dog: '번호(영소문자·숫자·_ 24자까지)', kind: 'breed'|'photo', breed?: '견종 이름', image: base64, mime: 'image/png'|'image/jpeg'|'image/webp',
+//                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: SCENES의 이름(scene일 때, 없으면 cute),
+//                  look?: { walk: 'smile'|'calm', happy: 'smile'|'growl', tilt: 'left'|'right' } }
+// 받는 것:  { ok: true, image: base64, mime, layout, look, suit? } 또는 { ok: false, why: 'day'|'dog'|'month'|'bad'|'gemini'|'noimage' }
+// 판 확인: POST { ping: 1 } → { ok: true, v: VERSION, scenes: [...], layouts: [...] } — 그리지 않음(돈·한도 안 씀). 옛 판은 { ok: false, why: 'bad' }로 답한다.
+//
+// 우리 개 캐릭터(11/30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터, 아지트 강아지·역할 그림의 바탕): layout 'char' →
+//   한 마리 앉은 도트 캐릭터 한 장(1:1, 초록 바탕 — 앱이 dog-sheet.js 'char'로 잘라 아지트 강아지로). "우리 애다"가 전부라 생김새 지키기를 맨 앞에.
+//   역할 그림(scene)은 앱에서 고른 캐릭터 그림을 참고 그림으로 보낸다 — 방 강아지와 같은 얼굴로.
+//
+// 역할 옷(11/30 가르시아 "아지트에서 수트를 하나씩 추가해서 우리 집 개가 저러고 돌아다니는 걸 연출 — 개사장·개바리스타·개요리사" → "A로 진행"):
+//   layout 'outfit' + suit(OUTFITS 이름) → 'char'와 같은 앉은 도트 캐릭터 한 장(초록 바탕)인데 그 역할 옷을 입은 모습. 참고 그림 = 고른 우리 개 캐릭터.
+//   방 강아지가 역할을 입으면 이 그림으로 갈아입고 돌아다닌다(앱 dog-art.js outfit · azit.html). 장면·소품·글자 없이 옷과 모자만.
+//   한도는 같은 표 — 역할마다 3번(번호를 'o휴대폰번호_역할'로 보내서).
+
+// 역할 옷 신청 줄(11/30 가르시아 "신청하면 게이지가 차오르고 얼마나 걸릴지 알려 주고, 내가 수동으로 만들어 주고, 못 했을 땐 API" → "그렇게 해 주자 · 오자마자 입히는 건 하나만"):
+//   표 docs/supabase-outfit-queue.sql(walson_outfit_q). 앱은 첫 한 벌만 바로(layout 'outfit'), 그다음부터 신청 — 운영자가 손으로 만든 그림을 올리거나 [API로 그리기],
+//   마감(QUEUE_HOURS)을 넘기면 휴대폰이 도착을 물을 때 서버가 그 자리에서 API로 그린다(따로 도는 예약 작업 없음).
+//   앱:     { q: 'ask', dev, kind, image, mime } → { ok, id, at, due }   (한 휴대폰 기다리는 신청 4개까지 · 같은 역할은 새 신청으로 바꿈)
+//           { q: 'check', ids: [...] } → { ok, items: [{ id, state: 'wait'|'drawing'|'done'|'none', due, image?, mime? }] }
+//           { q: 'got', id } → 받아 간 줄을 지운다(우리 개 그림·옷 그림이 서버에 남지 않게)
+//   운영자: { q: 'list'|'put'|'api'|'drop', key, id?, image?, mime? } — key = Supabase 비밀 값 QUEUE_KEY(운영자 화면 outfit-queue.html에 한 번 넣음)
+
+const MODEL = 'gemini-nano-banana-2.1';
+const QUEUE_HOURS = 24;   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
+const VERSION = '2026-11-30g';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄)
+const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
+const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
+const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
+const guides: Record<string, { data: string; at: number }> = {};
+async function guideB64(name: string): Promise<string | null> {   // 10분 동안 기억
+  const c = guides[name];
+  if (c && Date.now() - c.at < 600_000) return c.data;
+  try {
+    const r = await fetch(GUIDE_BASE + name + '?t=' + Math.floor(Date.now() / 600_000));
+    if (!r.ok) throw new Error(String(r.status));
+    const u = new Uint8Array(await r.arrayBuffer());
+    let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    guides[name] = { data: btoa(bin), at: Date.now() };
+    return guides[name].data;
+  } catch (e) { console.log('guide', name, String(e).slice(0, 100)); return null; }
+}
+
+const WALK_FACE = {
+  smile: 'In every walk frame the face is happy: mouth open in a smile, tongue slightly out.',
+  calm: 'In every walk frame the face is calm: mouth closed, relaxed, looking ahead.',
+};
+const SMILE = 'happy, standing, big smile with mouth open, tongue out, tail up.';
+const GROWL = 'a playful little growl, standing: nose slightly wrinkled, lips lifted to show a few tiny teeth, ears forward, tail still up and wagging. Eyes stay soft and happy. Cute and teasing like play time, never grumpy, scary or aggressive.';
+const HAPPY_FACE = { smile: SMILE, growl: GROWL };
+const TILT = {   // 강아지 기준 왼·오가 아니라 그림 기준으로 말한다(모델이 덜 헷갈림)
+  left: 'head clearly tilted about 30 degrees so the top of the head leans toward the LEFT side of the picture (the tilt must be obvious, clearly different from cell 1)',
+  right: 'head clearly tilted about 30 degrees so the top of the head leans toward the RIGHT side of the picture (the tilt must be obvious, clearly different from cell 1)',
+};
+type Look = { walk: keyof typeof WALK_FACE; happy: keyof typeof HAPPY_FACE; tilt: keyof typeof TILT };
+
+const COMMON = (breed: string, grid: string, n: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw a sprite sheet of THIS SAME DOG: ${grid}, ${n} equal cells.
+Keep the breed, coat colors, markings, ear shape, tail and any clothing exactly the same in every cell.
+Keep the coat texture (curly, fluffy, long, wiry or smooth) on the whole body in every cell, legs included - legs are as furry as in the reference, with real paws.
+Keep the tail shape of the reference dog in every cell (curled, plumed, fluffy, short...). Never draw a straight stick tail.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered.
+Style: cute pixel art with chunky visible pixels and a dark outline, full body, side view facing right unless noted.
+Every cell: one dog only, centered, the same size, feet on the same ground line, generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no numbers, no frames, no ground shadow, no props, no motion lines or effect marks.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+`;
+const BELLY = 'belly-show half roll: lying on its side on the ground line with the body rolled slightly back so the belly shows, front paws loosely bent up in the air, back legs relaxed, tail on the ground. The head stays UPRIGHT (not upside down), lifted a little and turned to look at the viewer with a happy face - two eyes, nose and mouth clearly readable. Show the belly in a lighter shade of the coat.';
+const POTTY = 'the squatting posture a dog uses to go potty, side view facing right, like the third stick figure: back rounded and hunched, rear end low close to the ground, back legs bent and tucked forward under the body, front legs straight, tail raised, calm focused face looking ahead. Do not draw any poop or anything on the ground.';
+const SIT1 = 'sitting, facing right, with a gentle slight smile (mouth softly curved, closed or only a little open).';
+const SIT2 = (look: Look) => `sitting, ${TILT[look.tilt]}, curious face, looking at the viewer.`;
+const LEGS = `The guide is a stick figure: thick black lines are the near-side legs, thin light gray lines are the far-side legs, small circles are the joints. Put the dog's legs where those lines are.
+The lines only show positions. Draw real furry legs of this dog over them - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
+Diagonal pairs move together like a trot: when the near front leg is forward, the far back leg is also forward, and the far front leg and near back leg are back.
+In walk frames A and B the two front legs cross each other like an X and the two back legs cross each other like an X.
+THE BACK LEGS MUST SWAP TOO - this is the most common mistake. In frame A the lighter near back leg stretches backward behind the hips; in frame B the darker far back leg stretches backward behind the hips and the lighter near back leg comes forward under the belly.
+Frame A: the near front leg reaches FORWARD in front of the chest and the far front leg is BACK under the belly; the near back leg stretches BACKWARD behind the hips and the far back leg is forward under the belly.
+Frame B is the exact opposite: the near front leg is BACK under the belly and the far front leg reaches FORWARD in front of the chest; the near back leg is forward under the belly and the far back leg stretches BACKWARD behind the hips.
+Check before finishing: compare A and B leg by leg - the lighter front leg AND the lighter back leg each point in opposite directions in A and B. If A and B look alike, redraw B. The back legs move as much as the front legs.
+All four legs have the dog's own fur color. The far-side legs are only a slightly deeper shade of that same fur color - never gray or black unless the dog's fur really is. For a white or cream dog the far-side legs are a very light cream. Real dog anatomy: front legs bend at the wrist, back legs bend at the hock which points backward.`;
+
+const LAYOUTS = {
+  '3x2': {
+    aspect: '3:2', guide: 'gait-guide.png',
+    prompt: (breed: string, look: Look) => COMMON(breed, '3 columns x 2 rows', 'six') + `Row 1, cell 1: ${SIT1}
+Row 1, cell 2 and cell 3 - WALKING, two frames that alternate as a walk cycle.
+The SECOND attached image is only a POSE GUIDE: two stick-figure dogs, walk frame A on the left and walk frame B on the right.
+Cell 2 = frame A, cell 3 = frame B.
+${LEGS}
+Head, face, ears, tail, body, size and position in the cell stay identical between A and B; only the legs change.
+${WALK_FACE[look.walk]}
+Row 2, cell 1: sleeping, lying curled up, eyes closed.
+Row 2, cell 2: ${HAPPY_FACE[look.happy]}
+Row 2, cell 3: ${SIT2(look)}`,
+  },
+  // 3x3 한 장(11/28 가르시아 "3×3 한 장으로"): 걷기는 A ↔ 중간 두 장만(Gemini가 뒷다리 바꾼 B를 못 그림), 남는 칸에 똥 자세.
+  '3x3': {
+    aspect: '1:1', guide: 'pose-guide-3x3.png',
+    prompt: (breed: string, look: Look) => COMMON(breed, '3 columns x 3 rows', 'nine') + `Row 1, cell 1: ${SIT1}
+Row 1, cell 2: ${SIT2(look)}
+Row 1, cell 3: sleeping, lying curled up, eyes closed.
+The SECOND attached image is only a POSE GUIDE for row 2: three stick-figure dogs from left to right = walk frame A, walk middle frame, potty squat.
+The guide is a stick figure: thick black lines are the near-side legs, thin light gray lines are the far-side legs, small circles are the joints. Put the dog's legs where those lines are.
+The lines only show positions. Draw real furry legs of this dog over them - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
+Row 2, cell 1 - WALK FRAME A, legs open: the near front leg reaches forward in front of the chest and the far front leg is back under the belly; the near back leg stretches backward behind the hips and the far back leg is forward under the belly. The front legs cross like an X and the back legs cross like an X.
+Row 2, cell 2 - WALK MIDDLE FRAME, legs gathered: the near front leg and the far back leg stand straight under the body on the ground; the far front leg and the near back leg are lifted, bent and passing forward under the body.
+Frames A and middle alternate as the walk: head, face, ears, tail, body, size and position in the cell stay identical between them; only the legs change.
+${WALK_FACE[look.walk]}
+All four legs have the dog's own fur color. The far-side legs are only a slightly deeper shade of that same fur color - never gray or black unless the dog's fur really is. For a white or cream dog the far-side legs are a very light cream. Real dog anatomy: front legs bend at the wrist, back legs bend at the hock which points backward.
+Row 2, cell 3: ${POTTY}
+Row 3, cell 1: ${SMILE}
+Row 3, cell 2: ${GROWL}
+Row 3, cell 3: ${BELLY}`,
+  },
+  // 11/28 가르시아 "걷기 모션만 2x2로 빼는 게 맞겠네? 나머지는 2x3으로" — 한 마리에 두 장(정지 자세 · 걷기)
+  'pose': {
+    aspect: '3:2', guide: '',
+    prompt: (breed: string, look: Look) => COMMON(breed, '3 columns x 2 rows', 'six') + `Row 1, cell 1: ${SIT1}
+Row 1, cell 2: ${SIT2(look)}
+Row 1, cell 3: sleeping, lying curled up, eyes closed.
+Row 2, cell 1: ${SMILE}
+Row 2, cell 2: ${GROWL}
+Row 2, cell 3: ${BELLY}`,
+  },
+  'walk': {
+    aspect: '4:3', guide: 'walk-guide-2x2.png',
+    prompt: (breed: string, look: Look) => COMMON(breed, '2 columns x 2 rows', 'four') + `All four cells are ONE walk cycle, walking to the right, played in this order: top-left A, top-right middle 1, bottom-left B, bottom-right middle 2, then A again.
+The SECOND attached image is only a POSE GUIDE laid out the same way: four stick-figure dogs in a 2 x 2 grid, one for each cell.
+${LEGS}
+Middle 1 (top-right): the legs that were forward in A stand straight under the body on the ground; the other two legs are lifted, bent and passing forward under the body.
+Middle 2 (bottom-right): the opposite pair - the legs that were forward in B stand straight on the ground; the other two are lifted and passing forward.
+Head, face, ears, tail, body, size and position in the cell stay identical in all four cells; only the legs change.
+${WALK_FACE[look.walk]}`,
+  },
+} as const;
+type LayoutName = keyof typeof LAYOUTS;
+
+// 수트 짤 장면(위 설명) — 견주가 한눈에 "우리 애다" 하는 게 이 시험의 전부라 생김새 지키기를 맨 앞에.
+const SCENE_COMMON = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE square picture starring THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference.
+Never draw a leash, lead or harness; if the photo has one, leave it out and fill in the fur it covered.
+Style: cute pixel art with chunky visible pixels and a dark outline, bright soft colors, like a cozy indie game scene. One dog only.
+Composition: the dog is the big main character, about half the height of the picture, in the lower middle, its face clearly visible and turned toward the viewer.
+Keep the top quarter of the picture simple and empty (plain wall or plain sky, nothing in it) - a speech bubble will be added there later.
+No text, letters, numbers, logos, signatures or watermarks anywhere - papers, signs and screens stay blank.
+`;
+// 역할(11/30 가르시아 "개재벌 개탐정 개쉐프 개디제이 개머스크 개우주견 개킹 개의사 개히어로 개대리 개해적 — 우리 집 개한테 부여하는 거야"):
+//   옷·소품은 누구나 아는 흔한 모양만(특정 만화·영화 캐릭터 옷 X), 실존 인물 X(개머스크 → rocket '로켓 회사 대표'),
+//   적십자 표시 X(법으로 쓰임이 정해진 표장). 옷은 개 몸에 맞게, 머리·얼굴·귀는 진짜 우리 개 그대로.
+const WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
+const SCENES = {
+  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ${WEAR}. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
+  chaebol: `Scene - THE CHAIRMAN: the dog is the chairman of a super-rich family business group. It wears a deep burgundy silk dressing robe and a thick gold chain necklace ${WEAR}, and holds a small shiny gold spoon in its mouth. It sits upright behind a glossy black marble desk with a few gold bars and a golden dog bone on top. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. No money bills or envelopes. A proud, smug face with the chin up and half-closed eyes, looking at the viewer. Behind it: a penthouse office with tall glass windows showing a city skyline at night with tiny lights.`,
+  detective: `Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ${WEAR}. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.`,
+  chef: `Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat ${WEAR}. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.`,
+  barista: `Scene - THE BARISTA: the dog is a cafe barista in a dark brown barista apron over a light striped shirt and a small brown flat cap ${WEAR}. It stands behind a small wooden cafe counter next to a shiny espresso machine, one front paw holding a white cup of latte with a little paw-shaped latte art on top. A warm, proud face looking at the viewer. Behind it: a plain cafe wall with a shelf of a few jars of coffee beans (no labels).`,
+  dj: `Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ${WEAR}. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.`,
+  rocket: `Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ${WEAR}. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.`,
+  astro: `Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ${WEAR}; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.`,
+  king: `Scene - THE KING: the dog wears a small golden crown and a red royal cape with white fur trim ${WEAR}. It sits on a big royal throne with red cushions, one front paw holding a short golden scepter topped with a little bone shape. A regal, proud face looking at the viewer. Behind it: a plain castle wall with a plain red banner (no symbols).`,
+  doctor: `Scene - THE DOCTOR: the dog wears a white doctor's coat with a stethoscope around its neck ${WEAR}. It sits behind a clinic desk with a small medicine box (no red cross symbol), one front paw raised as if saying "take care". A kind, caring face looking at the viewer. Behind it: a plain clinic wall, a small plant and a window.`,
+  hero: `Scene - THE HERO: the dog is a superhero with a flowing red cape and a simple dark eye mask ${WEAR} - no logos and no emblem on the chest. It stands heroically on a rooftop with a city skyline far below, chest out, cape blowing in the wind. A brave, kind face looking at the viewer. Behind it: a plain evening sky.`,
+  daeri: `Scene - THE OFFICE WORKER: the dog is a hard-working junior office worker in a white shirt, a slightly crooked necktie and an ID badge on a lanyard (blank badge) ${WEAR}. It sits at a small cubicle desk with a laptop (blank screen), a stack of blank papers and a coffee mug. A polite, slightly tired face with a small earnest smile, looking at the viewer. Behind it: a plain cubicle wall with a blank sticky note.`,
+  pirate: `Scene - THE PIRATE CAPTAIN: the dog wears a black pirate captain's hat and a black eye patch over one eye ${WEAR}. It stands on the deck of a small wooden ship next to the steering wheel, one front paw on a small open treasure chest full of gold coins. A bold, playful grin looking at the viewer. Behind it: a plain blue sky and a strip of sea.`,
+  copter: `Scene - TAIL-COPTER: the dog flies through a bright blue sky above a green park. Its tail spins above its back like a helicopter rotor - draw the tail as a fast blurred circle with a few short curved spin marks around it (spin marks only around the tail). Ears flap in the wind, legs dangle, a big happy excited face with the mouth open. A few small fluffy clouds; tiny trees and a path far below.`,
+  cute: `Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.`,
+  // 효도 재롱(11/30 가르시아 "5060 어머니에게 재롱 떠는 형태 — 김치를 만들어 오는 강아지, 청국장 끓여 오는 강아지" → "만들어 줘", 앱 hyodo.html):
+  //   보는 사람(카메라)이 엄마·할머니 — 사람은 그리지 않는다. 음식은 엄마 몫 — 강아지가 먹거나 핥는 모습 X(김치·청국장은 강아지에게 위험, CLAUDE.md).
+  hyo_kimjang: `Scene - KIMCHI-MAKING DAY (gimjang) FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog is making kimchi for her. It wears a small red-and-white checked apron and bright pink rubber kitchen gloves on its front paws ${WEAR}. It sits behind a big round red plastic basin full of halved napa cabbages coated in red kimchi seasoning, one gloved paw proudly holding up a cabbage leaf toward the viewer. Next to the basin: a few fresh white cabbages and a closed glass jar. A proud, caring face looking at the viewer, as if saying "Mom, take a rest - I will do it". The dog only makes the kimchi - it does not eat, lick or taste anything. Behind it: a plain warm kitchen wall.`,
+  hyo_soup: `Scene - SOYBEAN STEW FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog has cooked a home meal for her. It wears a small simple apron ${WEAR} and holds a small wooden tray with both front paws: on the tray a black Korean earthenware pot (ttukbaegi) of bubbling brown soybean paste stew with tofu cubes, softly steaming, a bowl of white rice, a spoon and chopsticks. A warm, gentle, proud face looking at the viewer, as if saying "Mom, dinner is ready". The dog only serves it - it does not eat, lick or taste anything. Behind it: a plain cozy home wall and the edge of a low wooden dining table.`,
+  hyo_anma: `Scene - SHOULDER MASSAGE FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog offers her a massage. It kneels on a warm yellow heated floor mat next to a soft floor cushion set out for her, one front paw holding a classic wooden back scratcher (a long thin stick with a small curved hand at the end), the other front paw raised toward the viewer as if about to rub her shoulders. A small folded towel beside it. A sweet, caring face looking at the viewer, as if saying "Sit here - let me rub your shoulders". Behind it: a plain warm living-room wall.`,
+} as const;
+type SuitName = keyof typeof SCENES;
+
+const CHAR = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE pixel-art game character of THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+Style: cute pixel art with chunky visible pixels and a dark outline, like a cozy indie game character.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+`;
+// 역할 옷(위 설명) — 옷·모자는 누구나 아는 흔한 모양만, 글자·로고 없이. 앱 azit-role.js ROLES와 이름을 맞춘다(없는 역할 옷은 미리 만들어 둔 것)
+const OUTFITS = {
+  boss: 'a neat dark navy business suit jacket over a white shirt collar with a red necktie',
+  detective: 'a beige trench coat with the collar up and a brown detective hat (fedora) on its head',
+  chef: "a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat",
+  chaebol: 'a shiny dark velvet suit jacket with gold trim over a white shirt, and a chunky gold chain necklace',   // 11/30 개재벌(main)에도 옷
+  barista: 'a dark brown barista apron with a neck strap over a light striped shirt, and a small brown flat cap',
+} as const;
+type OutfitName = keyof typeof OUTFITS;
+const OUTFIT = (breed: string, kind: OutfitName) => CHAR(breed).replace('No text, no frames,', `Outfit: the dog wears ${OUTFITS[kind]} ${WEAR}. Draw the clothes in the same pixel style, fitted to this dog's body size and shape; the clothes must not hide the face or ears.
+No text, no logos, no frames,`).replace('Keep any clothes the dog wears.', 'Replace any clothes from the photo with the outfit below.');
+const LAYOUT_NAMES = ['3x3', '3x2', 'pose', 'walk', 'scene', 'char', 'outfit'];
+
+function cors(req: Request) {
+  const o = req.headers.get('origin') || '';
+  const ok = ORIGINS.some((a) => o === a || o.startsWith(a + ':'));
+  return {
+    'Access-Control-Allow-Origin': ok ? o : ORIGINS[0],
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+async function rpc(name: string, args: Record<string, unknown>) {
+  const url = Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/' + name;
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error('rpc ' + name + ' ' + r.status);
+  const t = await r.text();   // walson_art_done은 빈 답(void)
+  return t ? JSON.parse(t) : null;
+}
+
+// ── 역할 옷 신청 줄 ──
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/' + path, {
+    method: init.method || 'GET',
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key, ...(init.prefer ? { Prefer: init.prefer } : {}) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  if (!r.ok) throw new Error('db ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+const UUID = /^[0-9a-f-]{36}$/;
+function okImage(image: string, mime: string) {
+  return /^image\/(png|jpeg|webp)$/.test(mime) && !!image && image.length <= MAX_B64 && /^[A-Za-z0-9+/=]+$/.test(image);
+}
+// 옷 그림 한 장을 API로 — 한도 표(walson_art_take)를 같이 쓴다. 됐으면 { image, mime }, 아니면 { why }
+async function drawOutfit(dev: string, kind: OutfitName, ref: string): Promise<{ image?: string; mime?: string; why?: string }> {
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) return { why: 'gemini' };
+  const t = String(await rpc('walson_art_take', { p_dog: ('q' + dev + '_' + kind).slice(0, 24), p_kind: 'photo', p_model: MODEL }));
+  if (!t.startsWith('ok:')) return { why: t };
+  const id = Number(t.slice(3));
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: OUTFIT('', kind) }, { inline_data: { mime_type: 'image/png', data: ref } }] }],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1', imageSize: '1K' } },
+      }),
+    });
+    const j = r.ok ? await r.json() : null;
+    const pic = (j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.inlineData || p.inline_data).find((d: any) => d?.data);
+    await rpc('walson_art_done', { p_id: id, p_ok: !!pic });
+    if (!pic) { console.log('queue draw', r.status); return { why: r.ok ? 'noimage' : 'gemini' }; }
+    return { image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png' };
+  } catch (e) {
+    console.log('queue fail', String(e).slice(0, 200));
+    await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
+    return { why: 'gemini' };
+  }
+}
+// 기다리는 줄 하나를 API로 — 두 사람이 동시에 불러도 한 번만 그리게 상태를 먼저 'drawing'으로 잡는다
+async function drawRow(id: string): Promise<{ ok: boolean; why?: string }> {
+  const got = await db(`walson_outfit_q?id=eq.${id}&state=eq.wait`, { method: 'PATCH', body: { state: 'drawing' }, prefer: 'return=representation' });
+  const row = got?.[0];
+  if (!row) return { ok: false, why: 'busy' };
+  const kind = (Object.keys(OUTFITS) as OutfitName[]).find((k) => k === row.kind);
+  const d = kind && row.ref ? await drawOutfit(row.dev, kind, row.ref) : { why: 'bad' };
+  if (!d.image) { await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'wait' } }); return { ok: false, why: d.why }; }
+  await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'done', by: 'api', result: d.image, mime: d.mime, ref: null, done_at: new Date().toISOString() } });
+  return { ok: true };
+}
+async function queue(b: any): Promise<[unknown, number]> {
+  const q = String(b.q);
+  if (q === 'ask') {
+    const dev = String(b.dev || ''), kind = String(b.suit || ''), image = String(b.image || ''), mime = String(b.mime || '');
+    if (!/^[a-z0-9]{1,12}$/.test(dev) || !(kind in OUTFITS) || !okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
+    await db(`walson_outfit_q?at=lt.${new Date(Date.now() - 7 * 864e5).toISOString()}`, { method: 'DELETE' });   // 7일 넘은 줄 정리
+    await db(`walson_outfit_q?dev=eq.${dev}&kind=eq.${kind}&state=neq.done`, { method: 'DELETE' });             // 같은 역할은 새 신청으로
+    const mine = await db(`walson_outfit_q?dev=eq.${dev}&state=neq.done&select=id`);
+    if ((mine || []).length >= 4) return [{ ok: false, why: 'many' }, 429];
+    const due = new Date(Date.now() + QUEUE_HOURS * 3600e3).toISOString();
+    const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, due }, prefer: 'return=representation' }))?.[0];
+    return [{ ok: true, id: row.id, at: row.at, due: row.due }, 200];
+  }
+  if (q === 'check') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => UUID.test(x)).slice(0, 8);
+    if (!ids.length) return [{ ok: true, items: [] }, 200];
+    const rows = await db(`walson_outfit_q?id=in.(${ids.join(',')})&select=id,state,due`) || [];
+    const items = [];
+    for (const id of ids) {
+      let r = rows.find((x: any) => x.id === id);
+      if (!r) { items.push({ id, state: 'none' }); continue; }
+      if (r.state === 'wait' && Date.parse(r.due) <= Date.now()) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
+      if (r.state === 'done') {
+        const full = (await db(`walson_outfit_q?id=eq.${id}&select=result,mime`))?.[0];
+        items.push({ id, state: 'done', due: r.due, image: full?.result, mime: full?.mime || 'image/png' });
+      } else items.push({ id, state: r.state, due: r.due });
+    }
+    return [{ ok: true, items }, 200];
+  }
+  if (q === 'got') {
+    const id = String(b.id || '');
+    if (UUID.test(id)) await db(`walson_outfit_q?id=eq.${id}&state=eq.done`, { method: 'DELETE' });
+    return [{ ok: true }, 200];
+  }
+  // 운영자
+  const want = Deno.env.get('QUEUE_KEY') || '';
+  if (!want || String(b.key || '') !== want) return [{ ok: false, why: 'key' }, 403];
+  if (q === 'list') {
+    const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,at,due,state&order=due.asc&limit=30') || [];
+    const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
+    return [{ ok: true, rows, done }, 200];
+  }
+  const id = String(b.id || '');
+  if (!UUID.test(id)) return [{ ok: false, why: 'bad' }, 400];
+  if (q === 'put') {
+    const image = String(b.image || ''), mime = String(b.mime || '');
+    if (!okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
+    const r = await db(`walson_outfit_q?id=eq.${id}&state=neq.done`, { method: 'PATCH', body: { state: 'done', by: 'hand', result: image, mime, ref: null, done_at: new Date().toISOString() }, prefer: 'return=representation' });
+    return [{ ok: !!(r && r.length) }, 200];
+  }
+  if (q === 'api') { const r = await drawRow(id); return [r, r.ok ? 200 : 502]; }
+  if (q === 'drop') { await db(`walson_outfit_q?id=eq.${id}`, { method: 'DELETE' }); return [{ ok: true }, 200]; }
+  return [{ ok: false, why: 'bad' }, 400];
+}
+
+Deno.serve(async (req) => {
+  const h = { ...cors(req), 'Content-Type': 'application/json' };
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: h });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: h });
+  if (req.method !== 'POST') return out({ ok: false, why: 'bad' }, 405);
+
+  let b: any;
+  try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS });
+  if (b?.q) {
+    try { const [o, st] = await queue(b); return out(o, st); }
+    catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
+  }
+  const dog = String(b?.dog || '');
+  const kind = b?.kind === 'breed' ? 'breed' : 'photo';
+  const breed = String(b?.breed || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30);
+  const mime = String(b?.mime || '');
+  const image = String(b?.image || '');
+  const layout: LayoutName = (['3x2', 'pose', 'walk'] as const).find((k) => k === b?.layout) || '3x3';
+  const L = LAYOUTS[layout];
+  const scene = b?.layout === 'scene';
+  const outfit: OutfitName | null = b?.layout === 'outfit' ? ((Object.keys(OUTFITS) as OutfitName[]).find((k) => k === b?.suit) || null) : null;
+  if (b?.layout === 'outfit' && !outfit) return out({ ok: false, why: 'bad' }, 400);
+  const char = b?.layout === 'char' || !!outfit;
+  const suit: SuitName = (Object.keys(SCENES) as SuitName[]).find((k) => k === b?.suit) || 'cute';
+  const look: Look = {
+    walk: b?.look?.walk in WALK_FACE ? b.look.walk : (Math.random() < 0.5 ? 'smile' : 'calm'),
+    happy: layout !== '3x2' ? 'smile' : b?.look?.happy in HAPPY_FACE ? b.look.happy : (Math.random() < 0.7 ? 'smile' : 'growl'),
+    tilt: b?.look?.tilt in TILT ? b.look.tilt : (Math.random() < 0.5 ? 'left' : 'right'),
+  };
+  if (!/^[a-z0-9_]{1,24}$/.test(dog) || !/^image\/(png|jpeg|webp)$/.test(mime)
+    || !image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return out({ ok: false, why: 'bad' }, 400);
+
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) return out({ ok: false, why: 'gemini' }, 500);
+
+  const t = String(await rpc('walson_art_take', { p_dog: dog, p_kind: kind, p_model: MODEL }));
+  if (!t.startsWith('ok:')) return out({ ok: false, why: t }, 429);
+  const id = Number(t.slice(3));
+
+  try {
+    const g = !scene && !char && L.guide ? await guideB64(L.guide) : null;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [
+          { text: outfit ? OUTFIT(breed, outfit) : char ? CHAR(breed) : scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
+          { inline_data: { mime_type: mime, data: image } },
+          ...(g ? [{ inline_data: { mime_type: 'image/png', data: g } }] : []),
+        ] }],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: scene || char ? '1:1' : L.aspect, imageSize: '1K' } },
+      }),
+    });
+    if (!r.ok) {
+      console.log('gemini', r.status, (await r.text()).slice(0, 300));   // 사진·키는 찍지 않는다
+      await rpc('walson_art_done', { p_id: id, p_ok: false });
+      return out({ ok: false, why: 'gemini', code: r.status }, 502);   // 402 = AI Studio 선불 크레딧 바닥
+    }
+    const j = await r.json();
+    const parts = j?.candidates?.[0]?.content?.parts || [];
+    const pic = parts.map((p: any) => p.inlineData || p.inline_data).find((d: any) => d?.data);
+    if (!pic) {
+      console.log('noimage', JSON.stringify(j?.candidates?.[0]?.finishReason || j?.promptFeedback || '').slice(0, 200));
+      await rpc('walson_art_done', { p_id: id, p_ok: false });
+      return out({ ok: false, why: 'noimage' }, 502);
+    }
+    await rpc('walson_art_done', { p_id: id, p_ok: true });
+    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
+  } catch (e) {
+    console.log('fail', String(e).slice(0, 200));
+    await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
+    return out({ ok: false, why: 'gemini' }, 502);
+  }
+});

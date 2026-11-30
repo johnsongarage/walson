@@ -9,6 +9,8 @@
 // 2026-11-24 가르시아 "세로를 좀 더 줄여 봐, 위에 사진이 더 많이 나오게 · 날짜와 몇 분 사이 여백·몇 분 글씨 줄이고 ·
 //   홈페이지 주소 대신 산책 뒤에 왈슨": 조각 키를 줄이고(피드 590→480px쯤), 아래 줄은 문구 뒤에 이름 한 줄.
 //   → 같은 날 "영수증에 영어 말고 한글로 왈슨 적어 줘": "당신과 강아지의 유의미한 산책 · 왈슨"(site-config.js brand.nameKo).
+// 2026-11-30 글자 줄이기 5단계 이름 줄이기(가르시아 "5단계 이름 줄이기 진행해"): 따로 배워야 하는 지은 이름을 쉬운 말·그림으로 —
+//   상환 도장("상환 완료"·"일부 상환") → 글자 없는 발바닥 도장, 다녀와서 적은 산책 "자진 신고" → "다녀와서 적음".
 //
 // 넣는 것: 사진, 강아지 이름, 날짜(요일까지), 몇 번째 산책인지, 걸은 시간, 거리(길 기록만), 응가·킁킁·발도장(또는 꾸준함)·오늘 목표 달성 알약,
 //         특이 사항, 상환 도장(충분했나), 응가 도장. 다녀와서 적은 산책은 "자진 신고"라고 숨기지 않는다.
@@ -72,7 +74,7 @@
   // ── 조각에 들어갈 글 ──
   function parts(d) {
     var name = d.name || '우리 강아지';
-    var meta = name + ' · ' + dateText(d.date) + (d.after ? ' · 자진 신고' : '') + ' · No.' + pad4(d.no) + (d.demo ? ' (데모)' : '');
+    var meta = name + ' · ' + dateText(d.date) + (d.after ? ' · 다녀와서 적음' : '') + ' · No.' + pad4(d.no) + (d.demo ? ' (데모)' : '');
     // 큰 숫자: 숫자는 크게, 단위(분·km)는 작게(11/23 가르시아)
     var hero = [{ t: String(Math.max(0, d.durationMin | 0)), num: true }, { t: '분' }];
     if (d.mode !== 'time' && d.distanceKm) hero.push({ t: '·', sep: true }, { t: km(d.distanceKm), num: true }, { t: 'km' });
@@ -86,8 +88,8 @@
     var B = window.WALSON_CONFIG && WALSON_CONFIG.brand;
     return {
       meta: meta, hero: hero, pills: pills, note: d.note || '', noteEmpty: '평화로운 산책',
-      // "충분했어요"·답 없음 = 상환 완료, "조금 아쉬워요" = 일부 상환(연체가 아니라 이월 — 죄책감을 키우지 않게)
-      stamp: d.feel === 'short' ? ['일부', '상환'] : ['상환', '완료'],
+      // 도장 — 11/30 이름 줄이기: 예전 "상환 완료"·"일부 상환" 글자 대신 발바닥 그림 하나(drawStamp에 글자가 없으면 발바닥)
+      stamp: null,
       poop: typeof d.poop === 'number' ? d.poop : 0,
       // 브랜드 줄: 문구 뒤에 한글 이름 — "당신과 강아지의 유의미한 산책 · 왈슨"(11/24 가르시아 "산책 뒤에 왈슨" → "영어 말고 한글로 왈슨").
       // 글자는 site-config.js에서(nameKo가 없으면 영문 name). 영수증은 홍보물 두 줄 규칙("WALSON" 글자 그대로)에서 뺀 곳
@@ -99,7 +101,7 @@
   // 글꼴을 미리 불러올 때 쓰는 글자 모음 — 한글 글꼴은 글자 묶음별로 나뉘어 있어서, 그릴 글자를 같이 넘겨야 받아 온다
   function textOf(d) {
     var p = parts(d);
-    return [SHOP, p.meta, p.note, p.noteEmpty, p.brand].concat(p.pills.map(function (x) { return x.t; }), p.stamp).join('') +
+    return [SHOP, p.meta, p.note, p.noteEmpty, p.brand].concat(p.pills.map(function (x) { return x.t; }), p.stamp || []).join('') +
       p.hero.map(function (h) { return h.t; }).join('') + '0123456789.·/분km건곳일째응가킁킁발도장꾸준함오늘도해냈다×2+';
   }
   function ensureFonts(text) {
@@ -258,6 +260,16 @@
   }
 
   // 빨간 도장 — 잉크가 덜 묻은 자국까지(같은 산책이면 같은 모양). 사진 위에 걸치므로 종이색 받침(11/23)
+  // 발바닥 하나(walk-history.html PAW와 같은 모양, 24칸 그림) — 가운데 (cx, cy), 키 h
+  var PAW_PAD = 'M12 11.2c-2.6 0-4.3 2.4-5.4 4.4-.9 1.6-1.6 2.6-1.6 3.7 0 1.6 1.3 2.7 3 2.7 1.4 0 2.4-.6 4-.6s2.6.6 4 .6c1.7 0 3-1.1 3-2.7 0-1.1-.7-2.1-1.6-3.7-1.1-2-2.8-4.4-5.4-4.4z';
+  var PAW_TOES = [[5.3, 10.3, 2.1, 2.6, -25], [9.4, 5.7, 2.2, 2.8, -8], [14.6, 5.7, 2.2, 2.8, 8], [18.7, 10.3, 2.1, 2.6, 25]];
+  function pawMark(s, cx, cy, h) {
+    var k = h / 19.4;   // 발바닥 그림의 키(3 ~ 22.4)
+    s.save(); s.translate(cx - 12 * k, cy - 12.7 * k); s.scale(k, k);
+    PAW_TOES.forEach(function (t) { s.beginPath(); s.ellipse(t[0], t[1], t[2], t[3], t[4] * Math.PI / 180, 0, Math.PI * 2); s.fill(); });
+    if (window.Path2D) s.fill(new Path2D(PAW_PAD)); else { s.beginPath(); s.ellipse(12, 17.5, 5.2, 4.4, 0, 0, Math.PI * 2); s.fill(); }
+    s.restore();
+  }
   function drawStamp(ctx, x, y, R, words, seed) {
     var size = Math.ceil(R * 2 + 24), c = document.createElement('canvas');
     c.width = c.height = size;
@@ -265,10 +277,12 @@
     s.strokeStyle = STAMP; s.fillStyle = STAMP;
     s.lineWidth = Math.max(5, R * 0.08); s.beginPath(); s.arc(m, m, R, 0, Math.PI * 2); s.stroke();
     s.lineWidth = Math.max(2, R * 0.03); s.beginPath(); s.arc(m, m, R * 0.8, 0, Math.PI * 2); s.stroke();
-    s.textAlign = 'center'; s.textBaseline = 'middle';
-    s.font = Math.round(R * 0.46) + 'px ' + BIG;
-    s.fillText(words[0], m, m - R * 0.24);
-    s.fillText(words[1], m, m + R * 0.28);
+    if (words && words.length) {
+      s.textAlign = 'center'; s.textBaseline = 'middle';
+      s.font = Math.round(R * 0.46) + 'px ' + BIG;
+      s.fillText(words[0], m, m - R * 0.24);
+      s.fillText(words[1], m, m + R * 0.28);
+    } else pawMark(s, m, m, R * 1.08);   // 11/30 — 글자 없는 발바닥 도장
     var rnd = rng(seed);
     s.globalCompositeOperation = 'destination-out';
     for (var i = 0; i < 110; i++) {

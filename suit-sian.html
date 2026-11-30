@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수트 짤 시험</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#fffdfd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 수트 짤 현장 시험(2026-11-30 가르시아 "시험 도구 만들어 줘").
+     계기: 가르시아의 강아지 수트 기획서("우리 집 강아지가 현실에서 할 수 없는 역할과 행동") — 친구 피드백 "왜 켜야 하냐, 수요부터 봐라"에
+     "꼬리콥터만큼의 유인요소". Claude 평가: 앱을 만들기 전에 그림 한 장으로 먼저 본다 — ① 우리 애로 보이나(닮음) ② 어떤 재미가 이기나
+     ③ 받은 사람이 퍼뜨리나(보냄·올렸대요·옆 사람 "어떻게 만들어요?").
+     역할 메뉴·말 세 갈래(같은 날 가르시아 "개재벌 개탐정 개쉐프 개디제이 개머스크 개우주견 개킹 개의사 개히어로 개대리 개해적 — 우리 집 개한테
+     부여하는 거야. 그리고 주인을 걱정한다거나 주인 위에 있는 거야" → "넣어 줘"):
+       - 역할 열둘(사장님 + 위 열하나, 개머스크는 실존 인물이라 '로켓 회사 대표'로) 중 견주가 고른다 — 무엇을 고르는지가 데이터.
+         비교용으로 꼬리콥터(몸 개그)를 기본으로 한 장 더, 그냥 귀엽게는 골라서. 한 마리 두 장(약 100원)이면 하루 한도 20장으로 열 마리쯤.
+       - 말풍선은 역할마다 세 갈래: 위(군림 — 주인 위에 있는 개) · 걱정(다정 — 주인을 걱정하는 개) · 츤데레(둘 다). 카드마다 처음 갈래는 무작위
+         (한 갈래만 먼저 보여 주지 않게), [다른 말 보기]로 셋을 다 보여 드리고, 고른 그림의 말 갈래를 기록한다.
+     가르시아가 공원·카페에서 휴대폰을 들고 진행한다: 허락 → 사진 → 역할 고르기 → 두 장(20~40초) → 크게 보여 주고 하나 보내 드림 → 반응 적기.
+     그림: 서버 함수 dog-sheet의 layout 'scene'(supabase/functions/dog-sheet/index.ts SCENES) — 사진 → Gemini → 정사각형 장면 한 장.
+       서버가 옛 판이면({ ping: 1 }에 판 번호가 없음) 그리지 않고, 카드마다 [그림 넣기](다른 곳에서 만든 그림)로 시험한다. ping의 scenes에 없는 역할도 그리지 않는다.
+     보내는 것: 사진 한 장(1024px로 줄여 다시 그린 JPEG — 찍은 곳 같은 사진 정보는 따라가지 않음) → 왈슨 서버 함수 → 구글 Gemini. 사진·그림은 어디에도 저장 안 함.
+     말풍선·제목·왈슨 두 줄(site-config brand — 홍보물 규칙)은 이 화면이 그림 위에 얹는다. 그림 속 QR·링크 없음(QR 원칙).
+     말풍선 말은 우리 개 목소리. 진짜 산책을 안 한 날을 탓하는 말은 넣지 않는다(기획서 5-3 — 잔소리는 역할극 안에서만).
+     보내기 글에 앱 주소 ?from=suit-종류 — 받은 사람이 들어오면 사용 통계 처음 경로에 남는다.
+     적은 내용은 이 휴대폰(localStorage walson_suit_test)에만 — 사용 통계(track.js)도 안 붙임. [모두 복사]는 이름을 빼고 옮긴다. */
+  :root { --soft: #ede6e8; }
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    :root { --soft: color-mix(in srgb, var(--accent-tint) 18%, color-mix(in srgb, var(--ink) 8.5%, var(--panel))); }
+  }
+  html[data-palette="black"] { --soft: #2a2a31; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 40px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 460px; margin: 0 auto; }
+  h1 { margin: 4px 2px 4px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+  .sub { margin: 0 2px 12px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); }
+  .panel h2 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
+  .panel p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .panel p b { color: var(--ink); }
+  details.rules summary { cursor: pointer; font-size: 14px; font-weight: 800; }
+  details.rules ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+  details.rules li b { color: var(--ink); }
+  [hidden] { display: none !important; }
+
+  .srv { margin: 0 2px 12px; padding: 9px 11px; border-radius: 12px; background: var(--soft); font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .srv b { color: var(--ink); }
+  .srv.no { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .srv code { font-size: 11.5px; }
+  .link { border: none; background: none; color: var(--accent); font: inherit; font-weight: 800; padding: 0; cursor: pointer; text-decoration: underline; }
+
+  /* 진행자가 읽어 주는 말 */
+  .say { border-left: 4px solid var(--accent); padding: 4px 0 4px 10px; margin: 4px 0 10px; font-size: 16px; font-weight: 800; line-height: 1.45; word-break: keep-all; color: var(--ink); }
+  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin: 6px 0 0; word-break: keep-all; }
+  .lab { display: block; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 10px 0 4px; }
+  .lab:first-child { margin-top: 0; }
+
+  .pick { display: block; position: relative; width: 100%; padding: 0; border: 2px dashed var(--panel-border); border-radius: 16px; min-height: 150px; overflow: hidden; cursor: pointer;
+    background: var(--soft); color: var(--ink); font: inherit; text-align: center; margin: 4px 0 10px; }
+  .pick-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 10px; }
+  .pick-in b { font-size: 17px; font-weight: 900; }
+  .pick-in small { font-size: 12.5px; color: var(--ink-soft); }
+  .pick img { display: block; width: 100%; max-height: 280px; object-fit: cover; }
+  .pick .again { position: absolute; right: 8px; bottom: 8px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--ink); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  input.txt, textarea { width: 100%; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 9px 10px; background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 16px; line-height: 1.4; }
+  textarea { min-height: 60px; resize: vertical; }
+  input.txt:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .agree { display: flex; align-items: center; gap: 9px; margin: 12px 0 2px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .agree input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+  .chips button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 8px 12px;
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .big { display: block; width: 100%; border: 2px solid var(--line); border-radius: 999px; padding: 13px 10px; margin-top: 12px; background: var(--hl); color: var(--hl-ink);
+    font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  .big.ghost { background: var(--panel); color: var(--ink); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .pmode, .fl { display: flex; gap: 6px; margin: 2px 0 0; }
+  .fl { margin-top: 10px; }
+  .pmode button, .fl button { flex: 1; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 8px 4px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+  .pmode button[aria-pressed="true"], .fl button[aria-pressed="true"] { background: var(--line); color: var(--hl); border-color: var(--line); }
+  .now { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .now input { flex: 1; }
+  .now button { flex: none; border: 1.5px solid var(--panel-border); border-radius: 999px; padding: 9px 12px; background: var(--panel); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+  /* 그림 카드 — 순서는 강아지마다 섞는다 */
+  .card-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .card-h b { font-size: 15px; font-weight: 900; }
+  .card-h span { font-size: 12px; color: var(--ink-soft); }
+  canvas.view { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--soft); cursor: crosshair; touch-action: manipulation; }
+  .lines { margin-top: 8px; }
+  .card input.txt { margin-top: 6px; }
+  .err { color: var(--accent) !important; font-size: 12.5px !important; font-weight: 800; margin: 8px 0 0 !important; }
+  .err:empty { display: none; }
+  .acts { margin-top: 10px; }
+  .acts button { border: 2px solid var(--line); border-radius: 999px; padding: 11px 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+  .acts button.go { background: var(--hl); color: var(--hl-ink); }
+  .acts2 { margin-top: 6px; }
+  .acts2 button { border: 1.5px solid var(--panel-border); border-radius: 999px; padding: 9px 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+  /* 모은 결과 */
+  .tally { display: grid; gap: 6px; margin: 6px 0 10px; }
+  .bar { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 8px; font-size: 13px; }
+  .bar i { display: block; height: 14px; border-radius: 7px; background: var(--hl); box-shadow: inset 0 0 0 1.5px var(--line); min-width: 2px; }
+  .bar b { text-align: right; font-size: 12.5px; }
+  .person { border-top: 1px dashed var(--panel-border); padding: 10px 0 2px; font-size: 13px; line-height: 1.55; word-break: keep-all; }
+  .person .h { font-weight: 900; }
+  .person q { quotes: '"' '"'; color: var(--ink); }
+  .person .tg { border: 1.5px solid var(--panel-border); border-radius: 999px; padding: 3px 9px; margin: 4px 6px 0 0; background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .person .tg[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .person .del { border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 0; }
+  .msg { font-size: 12.5px; font-weight: 800; color: var(--accent); min-height: 18px; margin: 6px 2px 0; }
+
+  /* 크게 보여 드리기 — 화면 전체(이름표 없이 번호만, 고른 것에 영향 주지 않게) */
+  .shot { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(56px + env(safe-area-inset-top)) 12px calc(136px + env(safe-area-inset-bottom)); }
+  .shot img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; box-shadow: 0 6px 30px rgba(var(--shadow-rgb), 0.25); }
+  .shot-zone { position: absolute; top: 56px; bottom: 136px; width: 38%; z-index: 1; cursor: pointer; }
+  .shot-zone.l { left: 0; }
+  .shot-zone.r { right: 0; }
+  .shot-n { position: absolute; right: 14px; top: calc(12px + env(safe-area-inset-top)); padding: 6px 12px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 900; color: var(--ink-soft); }
+  .shot-x { position: absolute; left: 12px; top: calc(10px + env(safe-area-inset-top)); border: 1.5px solid var(--panel-border); border-radius: 999px; padding: 8px 14px;
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; z-index: 2; }
+  .shot-bot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; z-index: 2; max-width: 460px; margin: 0 auto; }
+  .shot-bot .row3 { display: flex; gap: 8px; }
+  .shot-bot button { flex: 1; border: 2px solid var(--line); border-radius: 999px; padding: 13px 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .shot-bot button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
+  .shot-bot button.nav { flex: none; width: 56px; }
+  .shot-bot button.say-b { border-width: 1.5px; border-color: var(--panel-border); padding: 10px 8px; font-size: 15px; font-weight: 800; }
+</style>
+</head>
+<body>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
+<script src="site-config.js?v=12"></script>
+<script src="device.js?v=1"></script>
+<script src="save-image.js?v=4"></script>
+<script src="canvas-view.js?v=1"></script>
+<script src="role-card.js?v=5"></script>
+
+<div class="wrap">
+  <h1>수트 짤 현장 시험</h1>
+  <p class="sub">견주분 강아지 사진 한 장에 견주분이 고른 역할을 입혀(비교용 꼬리콥터 한 장 더) 보여 드리고, 고른 그림을 보내 드려요. 적은 반응은 이 휴대폰에만 남아요.</p>
+
+  <details class="panel rules">
+    <summary>진행 순서 · 볼 것</summary>
+    <ul>
+      <li><b>① 허락 → 사진</b> — 얼굴이 잘 보이게. 목줄은 그림에서 빠져요.</li>
+      <li><b>② 역할 고르기</b> — "우리 애한테 어떤 역할을 줘 볼까요?" 견주분이 직접 골라요. 하나면 두 장(약 100원), 20~40초. 기다리는 동안 지난 산책 얘기를 들어요.</li>
+      <li><b>③ [크게 보여 드리기]</b> — 설명은 하지 않아요. [다른 말 보기]로 말 세 가지(주인 위에 있는 개 · 주인을 걱정하는 개 · 츤데레)를 다 보여 드리고 "어떤 게 제일 마음에 드세요? 하나 보내 드릴까요?"</li>
+      <li><b>④ 반응 적기</b> — 고른 그림 · 고른 말(저절로 채워져요) · 닮았는지 · "다른 것도 돼요?" · 옆 사람이 물어봤는지.</li>
+      <li><b>⑤ 다음에 만나면</b> "그 그림 어디 올리셨어요?" → 모은 결과에서 [올렸대요].</li>
+      <li><b>볼 것</b> — 닮음(우리 애로 보이나 — 제일 중요) · 어떤 역할을 고르나 · 어떤 말을 고르나 · 퍼짐(올렸대요 · 옆 사람).</li>
+      <li>보내기 글엔 앱 주소가 붙어요(?from=suit-역할). 받은 사람이 열면 사용 통계 처음 경로에 남아요.</li>
+    </ul>
+  </details>
+
+  <p class="srv" id="srv">그림 서버 확인 중…</p>
+
+  <section class="panel" id="p-photo">
+    <h2>① 사진</h2>
+    <p class="say">우리 애 그림 만들어 드려도 될까요? 사진은 그림 만드는 데만 쓰고 저장하지 않아요.</p>
+    <input type="file" id="photo" accept="image/*" hidden>
+    <button type="button" class="pick" id="pick">
+      <span class="pick-in" id="pick-in"><b>사진 찍기 · 고르기</b><small>강아지 얼굴이 잘 보이게</small></span>
+      <img id="thumb" alt="고른 사진" hidden>
+      <span class="again" id="pick-again" hidden>다른 사진</span>
+    </button>
+    <div class="row">
+      <label><span class="lab">이름(그림 제목에)</span><input class="txt" id="name" maxlength="8" placeholder="예: 콩이" autocomplete="off"></label>
+      <label><span class="lab">견종(알면)</span><input class="txt" id="breed" maxlength="12" placeholder="예: 말티즈" autocomplete="off"></label>
+    </div>
+    <label class="agree"><input type="checkbox" id="agree"> 견주분께 허락받았어요</label>
+    <p class="hint">보내는 것: 사진 한 장(1024px로 줄여 다시 그림 — 찍은 곳 같은 사진 정보는 지워져요) → 왈슨 서버 → 구글 Gemini가 그림을 그려요. 사진·그림은 어디에도 저장하지 않아요.</p>
+  </section>
+
+  <section class="panel" id="p-make">
+    <h2>② 역할 고르기</h2>
+    <p class="say">우리 애한테 어떤 역할을 줘 볼까요?</p>
+    <span class="lab">역할 — 견주분이 골라요(하나면 충분해요)</span>
+    <div class="chips" id="roles"></div>
+    <span class="lab">비교용</span>
+    <div class="chips" id="extras"></div>
+    <button class="big" id="make" type="button" disabled>그림 서버 확인 중…</button>
+    <p class="hint" id="make-hint"></p>
+  </section>
+
+  <section id="p-show" hidden>
+    <div class="panel">
+      <h2>③ 보여 드리기</h2>
+      <div class="now"><input class="txt" id="now-name" maxlength="8" placeholder="강아지 이름(제목)" autocomplete="off"><button type="button" id="drop">버리고 처음으로</button></div>
+      <div class="pmode" id="fmt"><button type="button" data-f="kakao" aria-pressed="true">카톡용 4:5</button><button type="button" data-f="story" aria-pressed="false">스토리 9:16</button></div>
+      <button class="big" id="full" type="button">크게 보여 드리기</button>
+      <p class="hint">말 갈래: 위 = 주인 위에 있는 개 · 걱정 = 주인을 걱정하는 개 · 츤데레 = 둘 다. 그림을 톡 누르면 말풍선 꼬리가 그쪽을 가리켜요.</p>
+    </div>
+    <div id="cards"></div>
+  </section>
+
+  <section class="panel" id="p-log" hidden>
+    <h2>④ 반응 적기</h2>
+    <span class="lab">고른 그림</span><div class="chips" id="lg-pick"></div>
+    <span class="lab">고른 말(고른 그림의 말로 저절로 — 다르면 고쳐요)</span><div class="chips" id="lg-say"></div>
+    <span class="lab">닮았대요?</span><div class="chips" id="lg-like"></div>
+    <span class="lab">있었던 일</span><div class="chips" id="lg-flags"></div>
+    <span class="lab">들은 말 그대로(이름·연락처·사는 곳은 적지 않기)</span><textarea id="lg-memo" maxlength="300"></textarea>
+    <button class="big" id="save" type="button">저장하고 다음 강아지</button>
+  </section>
+
+  <section class="panel" id="p-sum">
+    <h2>모은 결과</h2>
+    <div id="sum"></div>
+    <button class="big ghost" id="copy" type="button">모두 복사(이름 빼고)</button>
+    <p class="msg" id="msg"></p>
+  </section>
+</div>
+
+<input type="file" id="import" accept="image/*" hidden>
+<div class="shot" id="shot" hidden>
+  <img id="shot-img" alt="보여 드리는 그림">
+  <div class="shot-zone l" id="shot-prev" aria-hidden="true"></div>
+  <div class="shot-zone r" id="shot-next" aria-hidden="true"></div>
+  <button type="button" class="shot-x" id="shot-x">닫기</button>
+  <span class="shot-n" id="shot-n">1 / 2</span>
+  <div class="shot-bot">
+    <button type="button" class="say-b" id="shot-say">다른 말 보기</button>
+    <div class="row3">
+      <button type="button" class="nav" id="shot-b" aria-label="이전 그림">‹</button>
+      <button type="button" id="shot-pick" aria-pressed="false">이 그림 고르기</button>
+      <button type="button" class="nav" id="shot-f" aria-label="다음 그림">›</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var CFG = window.WALSON_CONFIG || {};
+  var CB = CFG.cloudBackup || {};
+  var FN = CB.url ? CB.url + '/functions/v1/dog-sheet' : '';
+  var KEY = 'walson_suit_test';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // 역할·말 갈래·말풍선 말·그림 짜기는 role-card.js(앱 [아지트] 우리 개 역할 사진과 같이 씀)
+  var RC = window.WalsonRoleCard;
+  var FLAVORS = RC.FLAVORS, flavorName = RC.flavorName, KINDS = RC.KINDS, ROLES = RC.ROLES, EXTRAS = RC.EXTRAS, ALL = RC.ALL, label = RC.label, FMT = RC.FMT;
+  function promptOf(kind, breed) { return RC.promptOf(kind, breed); }
+
+  // ── 기록(이 휴대폰에만) ──
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.list)) return d; } catch (e) { /* 처음 */ }
+    return { list: [], made: 0 };
+  }
+  var db = load();
+  function saveDb() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* 저장 못 해도 이번 화면은 그대로 */ } }
+
+  var server = null;   // null 확인 중 · true 새 판 · 'old' 옛 판 · 'off' 연결 안 됨
+  var serverScenes = [];
+  var photo = null;    // { b64, url } — 줄여 다시 그린 사진(이 화면 안에만)
+  var S = null;        // 지금 강아지
+  var fmt = 'kakao';
+  var want = { copter: true };   // 역할은 견주가 고른다 — 처음엔 비어 있음
+  var importKind = '', blobUrls = [];
+
+  // ── 그림 서버 판 확인(그리지 않음 — 돈·한도 안 씀) ──
+  function setSrv() {
+    var el = $('srv');
+    if (server === null) el.innerHTML = '그림 서버 확인 중…';
+    else if (server === true) el.innerHTML = '<b>그림 서버 준비됨</b> · 한 장 약 50원 · 하루 20장까지(실패는 0원)';
+    else if (server === 'off') el.innerHTML = '<b>그림 서버에 연결이 안 돼요</b> — 인터넷을 확인해 주세요. <button type="button" class="link" data-re="1">다시 확인</button>';
+    else el.innerHTML = '<b>그림 서버가 아직 옛 판이에요</b> — 새 판(<code>supabase/functions/dog-sheet/index.ts</code>)을 Supabase에 올리면 바로 그려요. ' +
+      '그전엔 카드마다 [그림 넣기]로 시험할 수 있어요. <button type="button" class="link" data-re="1">다시 확인</button>';
+    el.className = 'srv' + (server === true || server === null ? '' : ' no');
+    updMake();
+  }
+  function ping() {
+    server = null; setSrv();
+    if (!FN) { server = 'off'; setSrv(); return; }
+    fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: '{"ping":1}' })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (j) {
+        var ok = !!(j && j.ok && j.v && Array.isArray(j.scenes) && j.scenes.length);
+        server = ok ? true : 'old'; serverScenes = ok ? j.scenes : [];
+        setSrv(); if (S) buildCards();
+      })
+      .catch(function () { server = 'off'; serverScenes = []; setSrv(); });
+  }
+  function canDraw(k) { return server === true && serverScenes.indexOf(k) >= 0; }
+  $('srv').addEventListener('click', function (e) { if (e.target.closest('[data-re]')) ping(); });
+
+  // ── ① 사진 ──
+  $('pick').addEventListener('click', function () { $('photo').click(); });
+  $('photo').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (f) readPhoto(f);
+  });
+  function readPhoto(file) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight));
+      var w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+      g.drawImage(im, 0, 0, w, h);
+      // 다시 그려 새로 만든 JPEG — 원래 사진의 찍은 곳·기기 같은 정보는 따라가지 않는다
+      var data = c.toDataURL('image/jpeg', 0.9);
+      URL.revokeObjectURL(url);
+      photo = { b64: data.slice(data.indexOf(',') + 1), url: data };
+      $('thumb').src = data; $('thumb').hidden = false; $('pick-in').hidden = true; $('pick-again').hidden = false;
+      updMake();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); alert('사진을 못 읽었어요. 다른 사진으로 해 보세요.'); };
+    im.src = url;
+  }
+  $('agree').addEventListener('change', updMake);
+
+  // ── ② 역할 고르기 ──
+  function chipsOf(list) {
+    return list.map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + !!want[k] + '">' + esc(label(k)) + '</button>'; }).join('');
+  }
+  function renderKinds() { $('roles').innerHTML = chipsOf(ROLES); $('extras').innerHTML = chipsOf(EXTRAS); }
+  function onKind(e) {
+    var b = e.target.closest('button[data-k]'); if (!b) return;
+    want[b.dataset.k] = !want[b.dataset.k]; renderKinds(); updMake();
+  }
+  $('roles').addEventListener('click', onKind);
+  $('extras').addEventListener('click', onKind);
+  function chosen() { return ALL.filter(function (k) { return want[k]; }); }
+  function updMake() {
+    var ks = chosen(), n = ks.length, b = $('make'), ok = $('agree').checked, hint = '';
+    var roles = ks.filter(function (k) { return ROLES.indexOf(k) >= 0; }).length;
+    if (server === true) {
+      b.textContent = n ? '그림 ' + n + '장 만들기 · 약 ' + n * 50 + '원' : '역할을 골라 주세요';
+      b.disabled = !(n && photo && ok);
+      hint = !ok ? '먼저 견주분께 허락받고 체크해 주세요.' : !photo ? '사진을 넣어 주세요.' : !roles ? '역할은 견주분이 직접 골라요(하나면 충분해요).' :
+        '그림 순서는 강아지마다 섞여요(앞에 있는 그림을 더 고르지 않게).';
+    } else if (server === null) {
+      b.textContent = '그림 서버 확인 중…'; b.disabled = true;
+    } else {
+      b.textContent = '카드만 만들기 — 그림은 직접 넣기'; b.disabled = !(n && ok);
+      hint = !ok ? '먼저 견주분께 허락받고 체크해 주세요.' : '카드마다 [프롬프트 복사] → Gemini 앱에 사진과 같이 붙여 넣기 → 받은 그림을 [그림 넣기].';
+    }
+    $('make-hint').textContent = hint;
+  }
+  $('make').addEventListener('click', start);
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function start() {
+    var kinds = chosen();
+    if (!kinds.length) return;
+    S = { id: 's' + Date.now().toString(36), at: new Date(), name: $('name').value.trim(), breed: $('breed').value.trim(), b64: photo ? photo.b64 : '',
+      kinds: kinds, roles: kinds.filter(function (k) { return ROLES.indexOf(k) >= 0; }), order: shuffle(kinds.slice()), cards: {},
+      log: { pick: '', say: '', sayAuto: true, like: '', sent: false, more: false, ask: false, memo: '' } };
+    kinds.forEach(function (k) { S.cards[k] = RC.newCard(); });   // 처음 말 갈래는 카드마다 무작위(role-card.js)
+    $('p-photo').hidden = true; $('p-make').hidden = true; $('p-show').hidden = false; $('p-log').hidden = false;
+    $('now-name').value = S.name; $('lg-memo').value = '';
+    buildCards(); renderLog();
+    if (server === true && S.b64) kinds.forEach(gen);
+    $('p-show').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── 그리기(서버) ──
+  function errText(e) {
+    var w = e && e.why;
+    if (w === 'day') return '오늘 서버 한도(20장)를 다 썼어요.';
+    if (w === 'dog') return '이 그림은 3번 다 그렸어요.';
+    if (w === 'month') return '이번 달 한도(어림 8,000원)를 다 썼어요.';
+    if (w === 'gemini' && e.code === 402) return '구글 그림 크레딧이 바닥났어요(AI Studio에서 충전).';
+    if (w === 'gemini') return '구글 쪽에서 실패했어요 — 다시 그려 보세요(실패는 돈이 안 나가요).';
+    if (w === 'noimage') return '그림이 안 왔어요 — 사진이 막혔을 수 있어요. 다시 그리거나 다른 사진으로.';
+    if (w === 'bad') return '사진을 못 보냈어요 — 다른 사진으로 해 보세요.';
+    if (w === 'old') return '서버가 옛 판이에요 — 새 판을 올린 뒤 다시.';
+    if (w === 'noscene') return '서버 판에 이 역할 그림이 없어요 — 새 판을 올린 뒤 다시(그전엔 [그림 넣기]).';
+    return '연결이 안 돼요 — 인터넷을 확인하고 다시.';
+  }
+  function loadImg(src) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; });
+  }
+  function gen(k) {
+    var c = S && S.cards[k], who = S;
+    if (!c || c.busy || !S.b64) return;
+    if (!canDraw(k)) { c.err = errText({ why: 'noscene' }); syncCard(k); paintCard(k); return; }
+    c.busy = true; c.err = ''; c.t0 = Date.now();
+    syncCard(k); paintCard(k); tick();
+    fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' },
+      body: JSON.stringify({ dog: S.id + '_' + k, kind: 'photo', breed: S.breed, image: S.b64, mime: 'image/jpeg', layout: 'scene', suit: k }) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, why: 'http', code: r.status }; }); })
+      .then(function (j) {
+        if (!j || !j.ok) throw (j || {});
+        if (j.layout !== 'scene') throw { why: 'old' };   // 옛 판은 장면 대신 동작 그림을 보낸다
+        db.made = (db.made || 0) + 1; saveDb(); renderSum();
+        return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
+      })
+      .then(function (im) { if (who !== S) return; c.img = im; c.src = 'server'; c.tries++; })
+      .catch(function (e) { if (who !== S) return; c.err = errText(e); })
+      .then(function () { if (who !== S) return; c.busy = false; syncCard(k); paintCard(k); tick(); });
+  }
+  var timer = 0;
+  function tick() {
+    var any = !!S && S.kinds.some(function (k) { return S.cards[k].busy; });
+    if (any && !timer) timer = setInterval(function () {
+      if (S) S.kinds.forEach(function (k) { if (S.cards[k].busy) paintCard(k); });
+      tick();
+    }, 1000);
+    if (!any && timer) { clearInterval(timer); timer = 0; }
+  }
+
+  // ── 그림 짜기(저장·보내기 그림 = 화면 미리 보기와 같은 것 — role-card.js) ──
+  function lineOf(k) { return RC.lineOf(S.cards[k], k); }
+  function sayOf(k) { return RC.sayOf(S.cards[k]); }
+  // forView: 화면 미리 보기일 때만 "다시 그리는 중" 띠
+  function compose(k, f, forView) {
+    return RC.compose(S.cards[k], k, f, { name: S.name, forView: forView, idle: server === true ? '[그리기]를 눌러 주세요' : '[그림 넣기]로 넣어 주세요' });
+  }
+
+  // ── ③ 카드 ──
+  function cardEl(k) { return $('cards').querySelector('.card[data-k="' + k + '"]'); }
+  function part(k, r) { var el = cardEl(k); return el ? el.querySelector('[data-r="' + r + '"]') : null; }
+  function buildCards() {
+    if (!S) return;
+    var canShare = window.WalsonSave && WalsonSave.canShare();
+    $('cards').innerHTML = S.order.map(function (k) {
+      return '<div class="panel card" data-k="' + k + '">' +
+        '<div class="card-h"><b>' + esc(label(k)) + '</b><span data-r="tries"></span></div>' +
+        '<canvas class="view" data-r="view" aria-label="' + esc(label(k)) + ' 그림 — 누르면 말풍선 꼬리가 그쪽을 가리켜요"></canvas>' +
+        '<div class="fl" data-r="fl" role="group" aria-label="말 갈래">' + FLAVORS.map(function (f) { return '<button type="button" data-fl="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="chips lines" data-r="lines"></div>' +
+        '<input class="txt" data-r="own" maxlength="22" placeholder="말풍선 직접 쓰기" autocomplete="off" value="' + esc(S.cards[k].custom) + '">' +
+        '<p class="err" data-r="err"></p>' +
+        '<div class="row acts">' + (canShare ? '<button type="button" class="go" data-act="share">보내기</button>' : '') + '<button type="button" data-act="save">저장</button></div>' +
+        '<div class="row acts2"><button type="button" data-act="again">다시 그리기</button><button type="button" data-act="import">그림 넣기</button>' +
+        (server === true ? '' : '<button type="button" data-act="prompt">프롬프트 복사</button>') + '</div>' +
+      '</div>';
+    }).join('');
+    S.order.forEach(function (k) { syncCard(k); paintCard(k); });
+  }
+  function syncCard(k) {
+    var c = S.cards[k], el = cardEl(k);
+    if (!el) return;
+    part(k, 'fl').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(!c.custom && b.dataset.fl === c.fl)); });
+    part(k, 'lines').innerHTML = (KINDS[k].lines[c.fl] || []).map(function (l, i) {
+      return '<button type="button" data-line="' + i + '" aria-pressed="' + (!c.custom && c.li === i) + '">' + esc(l) + '</button>';
+    }).join('');
+    part(k, 'err').textContent = c.err;
+    part(k, 'tries').textContent = c.src === 'import' ? '넣은 그림' : c.tries ? c.tries + '번째 그림' : '';
+    var left = 3 - c.tries, again = el.querySelector('[data-act="again"]');
+    again.hidden = !canDraw(k) || !S.b64;
+    again.disabled = c.busy || left <= 0;
+    again.textContent = c.busy ? '그리는 중…' : left <= 0 ? '3번 다 그렸어요' : c.img ? '다시 그리기(' + left + '번 남음)' : '그리기';
+    el.querySelectorAll('[data-act="share"],[data-act="save"]').forEach(function (b) { b.disabled = !c.img || c.busy; });
+  }
+  function paintCard(k) {
+    var v = part(k, 'view');
+    if (v && window.WalsonView) WalsonView.show(v, compose(k, fmt, true));
+  }
+  function paintAll() { if (S) S.order.forEach(paintCard); }
+  function fileName(k) { return 'walson-' + k + (fmt === 'story' ? '-story' : '') + '.png'; }
+  function shareText(k) { return RC.shareText(k, S.name); }
+  // 고른 그림의 말 갈래를 반응 적기에 저절로(진행자가 직접 고치면 그다음부턴 그대로)
+  function autoSay() {
+    if (!S || !S.log.sayAuto) return;
+    S.log.say = S.cards[S.log.pick] ? sayOf(S.log.pick) : '';
+  }
+  function setPick(k) { S.log.pick = k; autoSay(); renderLog(); }
+  function lineChanged(k) { syncCard(k); paintCard(k); if (S.log.pick === k) { autoSay(); renderLog(); } }
+
+  $('cards').addEventListener('click', function (e) {
+    var el = e.target.closest('.card'); if (!el || !S) return;
+    var k = el.dataset.k, c = S.cards[k];
+    var fb = e.target.closest('button[data-fl]');
+    if (fb) { c.fl = fb.dataset.fl; c.li = 0; c.custom = ''; part(k, 'own').value = ''; lineChanged(k); return; }
+    var lb = e.target.closest('button[data-line]');
+    if (lb) { c.li = +lb.dataset.line; c.custom = ''; part(k, 'own').value = ''; lineChanged(k); return; }
+    if (e.target.closest('canvas.view')) { setTail(k, e); return; }
+    var ab = e.target.closest('button[data-act]'); if (!ab) return;
+    var act = ab.dataset.act;
+    if (act === 'share') {
+      WalsonSave.share(compose(k, fmt), fileName(k), shareText(k));
+      // 보내기를 눌렀으면 보통 보낸 것 — 반응 적기에 미리 켜 둔다(아니면 고치면 된다)
+      if (!S.log.pick) setPick(k);
+      S.log.sent = true; renderLog(); msg('반응 적기에 "보내 드렸어요"를 켰어요 — 안 보냈으면 꺼 주세요.');
+    } else if (act === 'save') WalsonSave.save(compose(k, fmt), fileName(k));
+    else if (act === 'again') gen(k);
+    else if (act === 'import') { importKind = k; $('import').click(); }
+    else if (act === 'prompt') copyText(promptOf(k, S.breed), function () { msg(label(k) + ' 프롬프트를 복사했어요 — Gemini 앱에 강아지 사진과 같이 붙여 넣으세요.'); });
+  });
+  $('cards').addEventListener('input', function (e) {
+    var inp = e.target.closest('input[data-r="own"]'); if (!inp || !S) return;
+    var k = inp.closest('.card').dataset.k;
+    S.cards[k].custom = inp.value.trim(); lineChanged(k);
+  });
+  function setTail(k, e) {
+    var c = S.cards[k], v = part(k, 'view'), r = v.getBoundingClientRect(), F = FMT[fmt];
+    if (!c.img || !r.width) return;
+    var bx = (e.clientX - r.left) / r.width * F.w, by = (e.clientY - r.top) / r.height * F.h;
+    var fx = (bx - F.sx) / F.s, fy = (by - F.sy) / F.s;
+    if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+    c.tx = fx; c.ty = Math.max(0.3, fy);   // 말풍선 자리보다 아래만
+    paintCard(k);
+  }
+  $('import').addEventListener('change', function () {
+    var f = this.files && this.files[0], k = importKind; this.value = '';
+    if (!f || !S || !S.cards[k]) return;
+    var url = URL.createObjectURL(f), im = new Image(), who = S;
+    im.onload = function () {
+      blobUrls.push(url);
+      if (who !== S) return;
+      var c = S.cards[k]; c.img = im; c.src = 'import'; c.err = '';
+      syncCard(k); paintCard(k);
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); alert('그림을 못 읽었어요.'); };
+    im.src = url;
+  });
+  $('now-name').addEventListener('input', function () { if (!S) return; S.name = this.value.trim(); paintAll(); });
+  $('fmt').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-f]'); if (!b) return;
+    fmt = b.dataset.f;
+    this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    paintAll();
+  });
+  $('drop').addEventListener('click', function () {
+    if (confirm('이 강아지 그림·기록을 버리고 처음으로 갈까요? 그림은 어디에도 남지 않아요.')) reset();
+  });
+
+  // ── 크게 보여 드리기 ──
+  var shotList = [], shotI = 0;
+  $('full').addEventListener('click', function () {
+    if (!S) return;
+    shotList = S.order.filter(function (k) { return S.cards[k].img; });
+    if (!shotList.length) { alert('아직 그림이 없어요.'); return; }
+    shotI = 0; showShot(); $('shot').hidden = false;
+  });
+  function showShot() {
+    var k = shotList[shotI];
+    $('shot-img').src = compose(k, fmt).toDataURL('image/png');
+    $('shot-n').textContent = (shotI + 1) + ' / ' + shotList.length;
+    $('shot-pick').setAttribute('aria-pressed', String(S.log.pick === k));
+    $('shot-pick').textContent = S.log.pick === k ? '고른 그림 ✓' : '이 그림 고르기';
+  }
+  function stepShot(d) { if (!shotList.length) return; shotI = (shotI + d + shotList.length) % shotList.length; showShot(); }
+  $('shot-prev').addEventListener('click', function () { stepShot(-1); });
+  $('shot-next').addEventListener('click', function () { stepShot(1); });
+  $('shot-b').addEventListener('click', function () { stepShot(-1); });
+  $('shot-f').addEventListener('click', function () { stepShot(1); });
+  $('shot-x').addEventListener('click', function () { $('shot').hidden = true; });
+  $('shot-pick').addEventListener('click', function () {
+    var k = shotList[shotI];
+    setPick(S.log.pick === k ? '' : k); showShot();
+  });
+  // 다른 말 보기 — 갈래를 위 → 걱정 → 츤데레 차례로(갈래 이름은 화면에 안 띄움 — 고르는 데 영향 주지 않게)
+  $('shot-say').addEventListener('click', function () {
+    var k = shotList[shotI];
+    RC.nextFlavor(S.cards[k]);
+    var own = part(k, 'own'); if (own) own.value = '';
+    lineChanged(k); showShot();
+  });
+
+  // ── ④ 반응 적기 ──
+  function chip(grp, v, text, on) { return '<button type="button" data-g="' + grp + '" data-v="' + v + '" aria-pressed="' + !!on + '">' + esc(text) + '</button>'; }
+  var LIKE = [['yes', '닮았대요'], ['some', '조금'], ['no', '안 닮았대요']];
+  var FLAGS = [['sent', '보내 드렸어요'], ['more', '"다른 것도 돼요?"'], ['ask', '옆 사람 "어떻게 만들어요?"']];
+  function renderLog() {
+    if (!S) return;
+    var L = S.log;
+    $('lg-pick').innerHTML = ALL.filter(function (k) { return S.cards[k]; }).map(function (k) { return chip('pick', k, label(k), L.pick === k); }).join('') +
+      chip('pick', 'none', '안 고름', L.pick === 'none');
+    $('lg-say').innerHTML = FLAVORS.concat([['own', '직접 쓴 말']]).map(function (a) { return chip('say', a[0], a[1], L.say === a[0]); }).join('');
+    $('lg-like').innerHTML = LIKE.map(function (a) { return chip('like', a[0], a[1], L.like === a[0]); }).join('');
+    $('lg-flags').innerHTML = FLAGS.map(function (a) { return chip('flag', a[0], a[1], L[a[0]]); }).join('');
+  }
+  $('p-log').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-g]'); if (!b || !S) return;
+    var grp = b.dataset.g, v = b.dataset.v, L = S.log;
+    if (grp === 'flag') L[v] = !L[v];
+    else if (grp === 'pick') { setPick(L.pick === v ? '' : v); return; }
+    else { if (grp === 'say') L.sayAuto = false; L[grp] = L[grp] === v ? '' : v; }
+    renderLog();
+  });
+  $('lg-memo').addEventListener('input', function () { if (S) S.log.memo = this.value; });
+  function stamp(d) {
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  $('save').addEventListener('click', function () {
+    if (!S) return;
+    var made = S.kinds.filter(function (k) { return S.cards[k].img; });
+    if (!made.length && !confirm('그림이 하나도 없어요. 그래도 저장할까요?')) return;
+    db.list.push({ at: stamp(S.at), name: S.name, asked: S.kinds, roles: S.roles, made: made, order: S.order, src: made.map(function (k) { return S.cards[k].src; }),
+      pick: S.log.pick, say: S.log.pick && S.log.pick !== 'none' ? S.log.say : '', like: S.log.like, sent: S.log.sent, more: S.log.more, ask: S.log.ask,
+      posted: false, memo: S.log.memo.trim().slice(0, 300) });
+    saveDb(); reset(); renderSum(); msg('저장했어요 — 다음 강아지를 만나 보세요.');
+  });
+  function reset() {
+    S = null; photo = null; tick();
+    blobUrls.forEach(function (u) { URL.revokeObjectURL(u); }); blobUrls = [];
+    want = { copter: true }; renderKinds();
+    $('photo').value = ''; $('thumb').hidden = true; $('thumb').removeAttribute('src'); $('pick-in').hidden = false; $('pick-again').hidden = true;
+    $('name').value = ''; $('breed').value = ''; $('agree').checked = false; $('lg-memo').value = '';
+    $('cards').innerHTML = ''; $('shot').hidden = true;
+    $('p-photo').hidden = false; $('p-make').hidden = false; $('p-show').hidden = true; $('p-log').hidden = true;
+    updMake(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── 모은 결과 ──
+  function likeName(v) { return v === 'yes' ? '닮았대요' : v === 'some' ? '조금 닮음' : v === 'no' ? '안 닮았대요' : ''; }
+  function rolesOf(e) { return e.roles || (e.asked || e.made || []).filter(function (k) { return ROLES.indexOf(k) >= 0; }); }
+  function counts() {
+    var L = db.list, n = function (f) { return L.filter(f).length; };
+    var by = {};
+    ALL.forEach(function (k) {
+      by[k] = { want: n(function (e) { return rolesOf(e).indexOf(k) >= 0; }), made: n(function (e) { return (e.made || []).indexOf(k) >= 0; }),
+        pick: n(function (e) { return e.pick === k; }), sent: n(function (e) { return e.pick === k && e.sent; }) };
+    });
+    var say = {};
+    FLAVORS.concat([['own']]).forEach(function (f) { say[f[0]] = n(function (e) { return e.say === f[0]; }); });
+    return { dogs: L.length, by: by, say: say, none: n(function (e) { return e.pick === 'none'; }),
+      yes: n(function (e) { return e.like === 'yes'; }), some: n(function (e) { return e.like === 'some'; }), no: n(function (e) { return e.like === 'no'; }),
+      sent: n(function (e) { return e.sent; }), more: n(function (e) { return e.more; }), ask: n(function (e) { return e.ask; }), posted: n(function (e) { return e.posted; }) };
+  }
+  function entryLine(e) {
+    var r = rolesOf(e);
+    return [r.length ? '역할 ' + r.map(label).join('·') : '', e.pick === 'none' ? '안 고름' : e.pick ? '고름 ' + label(e.pick) : '',
+      e.say ? '말 ' + flavorName(e.say) : '', likeName(e.like), e.sent ? '보냄' : '', e.more ? '"다른 것도?"' : '', e.ask ? '옆 사람이 물어봄' : '', e.posted ? '올렸대요' : '']
+      .filter(Boolean).join(' · ');
+  }
+  function bars(rows) {
+    var max = 1;
+    rows.forEach(function (r) { max = Math.max(max, r.v); });
+    return '<div class="tally">' + rows.map(function (r) {
+      return '<div class="bar"><span>' + esc(r.name) + '</span><i style="width:' + Math.round(r.v / max * 100) + '%"></i><b>' + esc(r.note) + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function renderSum() {
+    var L = db.list;
+    $('copy').disabled = !L.length;
+    if (!L.length) { $('sum').innerHTML = '<p>아직 기록이 없어요. 강아지마다 [저장하고 다음 강아지]를 누르면 여기 모여요.</p>'; return; }
+    var C = counts();
+    var wanted = ROLES.filter(function (k) { return C.by[k].want; }).sort(function (a, b) { return C.by[b].want - C.by[a].want; });
+    var shown = ALL.filter(function (k) { return C.by[k].made; }).sort(function (a, b) { return C.by[b].pick - C.by[a].pick || C.by[b].made - C.by[a].made; });
+    var html = '<p><b>' + C.dogs + '마리</b> · 서버 그림 ' + (db.made || 0) + '장(어림 ' + (db.made || 0) * 50 + '원)</p>';
+    if (wanted.length) html += '<span class="lab">견주가 고른 역할</span>' + bars(wanted.map(function (k) { return { name: label(k), v: C.by[k].want, note: String(C.by[k].want) }; }));
+    if (shown.length) html += '<span class="lab">보여 드린 뒤 고른 그림(고름 / 만듦)</span>' + bars(shown.map(function (k) { return { name: label(k), v: C.by[k].pick, note: C.by[k].pick + ' / ' + C.by[k].made }; }));
+    html += '<span class="lab">고른 말</span>' + bars(FLAVORS.concat([['own', '직접 쓴 말']]).map(function (f) { return { name: f[1], v: C.say[f[0]], note: String(C.say[f[0]]) }; }));
+    html += '<p>안 고름 ' + C.none + ' · 보냄 ' + C.sent + '<br>닮았대요 ' + C.yes + ' · 조금 ' + C.some + ' · 안 닮았대요 ' + C.no +
+      '<br>"다른 것도 돼요?" ' + C.more + ' · 옆 사람 "어떻게 만들어요?" ' + C.ask + ' · 올렸대요 ' + C.posted + '</p>';
+    html += L.map(function (e, i) { return { e: e, i: i }; }).reverse().map(function (o) {
+      var e = o.e, i = o.i;
+      return '<div class="person"><span class="h">#' + (i + 1) + ' · ' + esc(e.at) + (e.name ? ' · ' + esc(e.name) : '') + '</span> ' + esc(entryLine(e)) +
+        (e.memo ? '<br><q>' + esc(e.memo) + '</q>' : '') +
+        '<br><button type="button" class="tg" data-post="' + i + '" aria-pressed="' + !!e.posted + '">올렸대요</button><button type="button" class="del" data-del="' + i + '">지우기</button></div>';
+    }).join('');
+    $('sum').innerHTML = html;
+  }
+  $('sum').addEventListener('click', function (e) {
+    var p = e.target.closest('[data-post]'), d = e.target.closest('[data-del]');
+    if (p) { var x = db.list[+p.dataset.post]; if (x) { x.posted = !x.posted; saveDb(); renderSum(); } return; }
+    if (d) { var i = +d.dataset.del; if (confirm('#' + (i + 1) + ' 기록을 지울까요? 되돌릴 수 없어요.')) { db.list.splice(i, 1); saveDb(); renderSum(); } }
+  });
+  function summaryText() {
+    var C = counts(), L = db.list;
+    var head = '수트 짤 현장 시험(suit-sian) — 강아지 ' + C.dogs + '마리 · 서버 그림 ' + (db.made || 0) + '장(어림 ' + (db.made || 0) * 50 + '원)' +
+      (L.length ? ' · ' + L[0].at.slice(0, 5) + '~' + L[L.length - 1].at.slice(0, 5) : '');
+    var wanted = ROLES.filter(function (k) { return C.by[k].want; }).sort(function (a, b) { return C.by[b].want - C.by[a].want; });
+    var shown = ALL.filter(function (k) { return C.by[k].made; });
+    var lines = [head,
+      '견주가 고른 역할: ' + (wanted.length ? wanted.map(function (k) { return label(k) + ' ' + C.by[k].want; }).join(' · ') : '없음'),
+      '보여 드린 뒤 고른 그림(고름/만듦): ' + shown.map(function (k) { return label(k) + ' ' + C.by[k].pick + '/' + C.by[k].made; }).join(' · ') + ' · 안 고름 ' + C.none,
+      '고른 말: ' + FLAVORS.map(function (f) { return f[1] + ' ' + C.say[f[0]]; }).join(' · ') + ' · 직접 쓴 말 ' + C.say.own,
+      '보냄 ' + C.sent + ' · 닮았대요 ' + C.yes + ' · 조금 ' + C.some + ' · 안 닮았대요 ' + C.no,
+      '"다른 것도 돼요?" ' + C.more + ' · 옆 사람 "어떻게 만들어요?" ' + C.ask + ' · 올렸대요 ' + C.posted,
+      '— 강아지마다(이름 뺌)'];
+    L.forEach(function (e, i) {
+      lines.push('#' + (i + 1) + ' ' + e.at + ' · 순서 ' + (e.order || []).map(label).join('→') +
+        (e.src && e.src.indexOf('import') >= 0 ? ' · 넣은 그림 있음' : '') + (entryLine(e) ? ' · ' + entryLine(e) : '') + (e.memo ? ' · "' + e.memo.replace(/\s+/g, ' ') + '"' : ''));
+    });
+    return lines.join('\n');
+  }
+  function copyText(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* 못 하면 그대로 */ } ta.remove(); done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  $('copy').addEventListener('click', function () { copyText(summaryText(), function () { msg('복사했어요 — Claude에게 붙여 주면 hq에 정리해요.'); }); });
+  var msgT = 0;
+  function msg(t) { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(function () { $('msg').textContent = ''; }, 5000); }
+
+  // 그림이 있는데 저장 안 하고 나가려 하면 한 번 묻는다(그림은 이 화면에만 있다)
+  window.addEventListener('beforeunload', function (e) {
+    if (S && S.kinds.some(function (k) { return S.cards[k].img; })) { e.preventDefault(); e.returnValue = ''; }
+  });
+  // 글꼴이 늦게 오면 그림을 다시 그린다(캔버스 글씨가 기본 글꼴로 남지 않게)
+  RC.fonts().then(paintAll, function () { /* 글꼴 못 받아도 기본 글꼴로 */ });
+
+  renderKinds(); renderSum(); ping();
+})();
+</script>
+</body>
+</html>

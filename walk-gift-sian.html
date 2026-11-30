@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>산책 선물 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 산책 선물 시안(2026-11-29 가르시아 Cornerlet "Daily Draw"를 보고 "차용할 아이디어 — 피드백 받기를 배치하는 방식" → Claude 제안 셋 중 "3번부터 보자").
+     산책을 끝내면 카드 세 장 중 하나를 골라 소품을 받는다 — "산책 n번이면 생김"보다 받는 순간이 또렷하게. 고른 뒤 나머지 두 장도 뒤집어
+     보여 준다(다음에 또 나올 수 있다는 기대). 아래 막대 = 모은 소품 수. 고른 소품은 [아지트에 놓기]로 바로.
+     주소로만 여는 시안 — 진짜 아지트·산책 기록에는 쓰지 않고 이 화면 칸(walson_gift_sian)에만. 돈으로 뽑지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg);
+    padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  .walk { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 2px solid var(--line, var(--ink)); box-shadow: 3px 3px 0 var(--line, var(--ink));
+    padding: 10px 12px; margin-bottom: 18px; }
+  .walk .big { font-size: 26px; font-weight: 900; }
+  .walk small { display: block; font-size: 13px; color: var(--ink-soft); }
+  h1 { font-size: 22px; font-weight: 900; margin: 0 0 4px; text-align: center; }
+  .sub { text-align: center; font-size: 14px; color: var(--ink-soft); margin: 0 0 14px; min-height: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; perspective: 900px; }
+  .card { position: relative; aspect-ratio: 3 / 4.2; cursor: pointer; border: 0; padding: 0; background: none; font: inherit; color: inherit;
+    transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
+  .card:not([disabled]):hover { transform: translateY(-4px); }
+  .card.idle { animation: bob 2.4s ease-in-out infinite; }
+  .card.idle:nth-child(2) { animation-delay: .3s; } .card.idle:nth-child(3) { animation-delay: .6s; }
+  @keyframes bob { 50% { transform: translateY(-5px); } }
+  .card.flip { transform: rotateY(180deg); animation: none; }
+  .card.flip.pick { transform: rotateY(180deg) scale(1.06); }
+  .card.flip.other .face { opacity: .55; }   /* 부모에 opacity를 주면 3D가 납작해져 뒷면이 거울처럼 보인다 — 면에만 */
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--line, var(--ink));
+    box-shadow: 4px 4px 0 var(--line, var(--ink)); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .back { background: var(--accent); color: var(--hl-ink, #fff);
+    background-image: radial-gradient(rgba(255,255,255,.22) 2px, transparent 2.5px); background-size: 16px 16px; }
+  .back svg { width: 46%; fill: currentColor; opacity: .95; }
+  .back b { font-size: 12px; letter-spacing: .12em; margin-top: 8px; }
+  .front { background: var(--panel); transform: rotateY(180deg); padding: 8px 6px; }
+  .front img { width: 86%; height: 62%; object-fit: contain; image-rendering: auto; }
+  .front .nm { font-size: 13.5px; font-weight: 800; text-align: center; line-height: 1.3; margin-top: 4px; word-break: keep-all; }
+  .front .tag { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .card.pick .front { border-color: var(--accent); box-shadow: 4px 4px 0 var(--accent); }
+  .card.pick .front .tag { color: var(--accent); font-weight: 800; }
+  .after { margin-top: 20px; text-align: center; }
+  .after[hidden] { display: none; }
+  .btn { font: inherit; font-weight: 900; font-size: 17px; border: 2px solid var(--line, var(--ink)); box-shadow: 3px 3px 0 var(--line, var(--ink));
+    background: var(--accent); color: var(--hl-ink, #fff); padding: 13px 20px; width: 100%; cursor: pointer; }
+  .btn.soft { background: var(--panel); color: var(--ink); font-size: 14px; padding: 10px; margin-top: 10px; }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line, var(--ink)); }
+  .bar { margin: 22px 0 6px; }
+  .bar .t { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 5px; }
+  .bar .t span { color: var(--ink-soft); font-weight: 700; }
+  .track { height: 12px; background: var(--panel); border: 2px solid var(--line, var(--ink)); }
+  .fill { height: 100%; background: var(--accent); width: 0; transition: width .8s ease; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; font-size: 14px;
+    font-weight: 700; border-radius: 10px; z-index: 50; }
+  details.memo { margin-top: 26px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); border-top: 1px dashed var(--panel-border, var(--ink-soft)); padding-top: 10px; }
+  details.memo summary { cursor: pointer; font-weight: 800; color: var(--ink); }
+  details.memo li { margin-bottom: 4px; }
+  .demo { display: flex; gap: 6px; margin-top: 10px; }
+  .demo button { flex: 1; font: inherit; font-size: 12.5px; padding: 7px; background: var(--bg); color: var(--ink); border: 1px solid var(--panel-border, var(--ink-soft)); cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .card, .fill { transition: none; } .card.idle { animation: none; } }
+</style>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=1"><script src="theme.js?v=15"></script>
+<script src="site-config.js?v=12"></script>
+<script src="spots-data.js"></script>
+<script src="reward-rules.js?v=17"></script>
+<script src="showrooms-data.js?v=2"></script>
+<script src="azit-room.js?v=44"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="walk"><div class="big" id="w-min">32분</div><div><b>산책 끝!</b><small id="w-when">오늘 저녁 산책</small></div></div>
+
+  <h1>산책 선물</h1>
+  <p class="sub" id="sub">한 장 골라요</p>
+  <div class="cards" id="cards"></div>
+
+  <div class="after" id="after" hidden>
+    <button class="btn" type="button" id="place">아지트에 놓기</button>
+  </div>
+
+  <div class="bar">
+    <div class="t">모은 소품 <span id="cnt">0 / 0</span></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+  </div>
+
+  <details class="memo">
+    <summary>시안 메모(가르시아용)</summary>
+    <ul>
+      <li>산책 한 번([산책 시작]으로 잰 5분 넘는 산책)마다 카드 세 장 중 하나. 아직 없는 소품만 나오고, 세 장은 서로 다르다.</li>
+      <li>고른 뒤 나머지 두 장도 보여 준다 — "다음에 또 나올 수 있어요". 버리는 게 아니라 다음 기회.</li>
+      <li>정할 것 ① 규칙: <b>A</b> 소품 전부 카드로 / <b>B</b> 기본·특별 소품(밤 산책·긴 산책·킁킁 등)은 지금처럼 "한 것"으로, 나머지만 카드(제안).</li>
+      <li>정할 것 ② 다녀와서 적은 산책도 카드를 줄지(지금 규칙: 기본 소품은 하루 1번까지).</li>
+      <li>정할 것 ③ 하루 몇 장까지(지금 소품 규칙: 잰 산책 하루 2번).</li>
+      <li>다 모으면 카드 대신 별가루·아지트 벽지 같은 것으로 — 정하기 전엔 "다 모았어요!".</li>
+      <li>돈으로 뽑지 않음 · 확률 없음(아직 없는 것 중 고르게) — 보상 받는 법 표에 "세 장 중 하나 고르기"로 그대로 적는다.</li>
+    </ul>
+    <div class="demo">
+      <button type="button" id="again">한 번 더 산책한 셈</button>
+      <button type="button" id="reset">처음부터</button>
+    </div>
+  </details>
+</div>
+<script>
+(function () {
+  var AZ = window.WalsonAzit, KEY = 'walson_gift_sian';
+  var $ = function (id) { return document.getElementById(id); };
+  // 고를 수 있는 소품 — 같은 그림 두 장(엽서)은 하나로, 처음부터 있는 것(조건 없음)은 뺀다
+  var seen = {}, POOL = AZ.ITEMS.filter(function (it) {
+    if (!it.need || !Object.keys(it.need).length) return false;
+    if (seen[it.spr]) return false; seen[it.spr] = 1; return true;
+  });
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
+  function store(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 시안 — 못 저장해도 이 화면은 그대로 */ } }
+  function fresh() {   // 시안 시작: 이미 산책을 조금 한 사람처럼 앞쪽 소품 몇 개를 가진 상태
+    return { got: POOL.slice(0, 9).map(function (it) { return it.id; }), n: 0, picked: null, hand: null };
+  }
+  var S = load() || fresh();
+  function rand(seed) { var x = Math.sin(seed * 9301 + 49297) * 233280; return x - Math.floor(x); }
+  function deal() {   // 아직 없는 것 중 서로 다른 셋(산책 번호로 섞어 늘 같은 패 — 새로 고쳐도 바뀌지 않게)
+    var left = POOL.filter(function (it) { return S.got.indexOf(it.id) < 0; });
+    left.sort(function (a, b) { return rand(S.n * 131 + a.id.length * 7 + a.spr.charCodeAt(0)) - rand(S.n * 131 + b.id.length * 7 + b.spr.charCodeAt(0)); });
+    return left.slice(0, 3).map(function (it) { return it.id; });
+  }
+  function src(it) { return 'icons/azit-hd/' + it.spr + '.webp?v=1'; }
+  function kind(it) { return it.wall ? '벽에 거는 것' : it.decal ? '바닥에 까는 것' : it.shelf ? '선반에도 올려요' : '바닥에 놓는 것'; }
+  var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
+
+  function render() {
+    if (!S.hand) { S.hand = deal(); store(S); }
+    var box = $('cards'); box.innerHTML = '';
+    var total = POOL.length, have = S.got.length;
+    $('cnt').textContent = have + ' / ' + total;
+    $('fill').style.width = Math.round(have / total * 100) + '%';
+    if (!S.hand.length) {
+      $('sub').textContent = '다 모았어요!';
+      $('after').hidden = true; return;
+    }
+    S.hand.forEach(function (id, k) {
+      var it = AZ.byId(AZ.ITEMS, id), b = document.createElement('button');
+      b.type = 'button'; b.className = 'card' + (S.picked ? ' flip ' + (S.picked === id ? 'pick' : 'other') : ' idle');
+      b.setAttribute('aria-label', S.picked ? it.name : (k + 1) + '번째 카드');
+      b.innerHTML = '<div class="face back">' + PAW + '<b>WALSON</b></div>' +
+        '<div class="face front"><img alt="" src="' + src(it) + '"><div class="nm"></div><div class="tag"></div></div>';
+      var img = b.querySelector('img'); img.onerror = function () { img.onerror = null; img.src = 'icons/azit-room/' + it.spr + '.png'; img.style.imageRendering = 'pixelated'; };
+      b.querySelector('.nm').textContent = it.name;
+      b.querySelector('.tag').textContent = S.picked ? (S.picked === id ? '받았어요' : '다음에 또') : kind(it);
+      if (S.picked) b.disabled = true;
+      b.addEventListener('click', function () { pick(id); });
+      box.appendChild(b);
+    });
+    var p = S.picked && AZ.byId(AZ.ITEMS, S.picked);
+    $('sub').textContent = p ? josa(p.name, '을', '를') + ' 받았어요' : '한 장 골라요';
+    $('after').hidden = !p;
+  }
+  function pick(id) {
+    if (S.picked) return;
+    S.picked = id; if (S.got.indexOf(id) < 0) S.got.push(id); store(S);
+    // 고른 카드 먼저, 0.5초 뒤 나머지 둘
+    var cards = $('cards').children;
+    Array.prototype.forEach.call(cards, function (c, k) { if (S.hand[k] === id) c.classList.add('flip', 'pick'); c.classList.remove('idle'); c.disabled = true; });
+    setTimeout(render, 650);
+    if (navigator.vibrate) try { navigator.vibrate(18); } catch (e) { /* 무시 */ }
+  }
+  function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
+  function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2200); }
+  $('place').addEventListener('click', function () { toast('(시안) 아지트 [✎ 꾸미기]가 열리고 이 소품을 놓을 곳을 고르게 돼요'); });
+  $('again').addEventListener('click', function () { S.n++; S.picked = null; S.hand = null; store(S); render(); window.scrollTo(0, 0); });
+  $('reset').addEventListener('click', function () { S = fresh(); store(S); render(); });
+  var h = new Date().getHours(); $('w-when').textContent = '오늘 ' + (h < 11 ? '아침' : h < 17 ? '낮' : h < 20 ? '저녁' : '밤') + ' 산책';
+  render();
+})();
+</script>
+</body>
+</html>

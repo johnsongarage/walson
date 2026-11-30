@@ -1,21 +1,31 @@
 // 산책 별자리(2026-11-27 가르시아 "5번과 4번 2번 진행해" — 첫 경험 기획안 ②·④·⑤). 시안: constellation-sian.html.
-// 규칙(시안 그대로): 산책 1번 = 별 1개(5분 넘게 걸은 산책만, 하루 2개까지). 한 달 별 15개로 우리 개 머리 모양 —
-//   윤곽 12 → 코 → 왼눈 → 오른눈(마지막 둘이 눈이라 다 채우면 "눈을 떠요"). 크기 = 걸은 분, 색 = 시간대(아침·낮·저녁·밤). 16번째부터는 별가루.
+// 규칙(11/27 가르시아 "켜고 걸은 사람에게 이 정도 메리트는 있어야지" · "한 달 기준은 보름 이상으로" · "한 달 내내 걸은 가치도 인정"):
+//   [산책 시작]을 누르고 5분 넘게 걸은 날 = 별 1개(다녀와서 적은 산책은 별 없음 — 11/27까지 이미 뜬 별은 남김 AFTER_KEEP).
+//   같은 날 또 걸으면 새 별 대신 그 별이 밝아진다(걸은 분을 더함). 보름(15일)이면 우리 개 머리 모양 별자리 완성 —
+//   윤곽 12 → 코 → 왼눈 → 오른눈(마지막 둘이 눈이라 다 채우면 "눈을 떠요"). 16일째부터는 별가루, 25일이면 은하수, 하루도 안 빠지면 보름달
+//   (달은 걸은 날만큼 차오른다). 크기 = 그날 걸은 분, 색 = 시간대(아침·낮·저녁·밤).
+//   별을 누르면 그날의 "산책 별" 카드(dayCard — 11/27 "별을 누르면 영수증인데 이런 형태여야겠다, 영수증 너무 숫자야").
 // "우리가 만난 날 별"(④ 처음 온 날도 하늘이 비어 있지 않게): 이 기기에서 별자리를 처음 본 날 하나 — 산책 별 수에 세지 않는다.
 // 쓰는 곳: [아지트] 창가 줄·큰 하늘(azit.html), 산책 끝 "별 하나 떴어요"(walk-end.html).
 // 저장: 별은 산책 기록(WalsonStore.walks)에서 그때그때 센다 — 따로 저장하는 건 만난 날(localStorage) 하나. 밖으로 보내는 것 없음.
 //
-//   WalsonStars.month(walks?, ym?)   → { ym, stars:[{date, min, h}], over:[…별가루], full, dayCapped }
+//   WalsonStars.month(walks?, ym?)   → { ym, stars:[{date, min, h}], over:[…별가루], walks, days, full, dayCapped } — 별을 세거나 늘어놓을 땐 walks(stars는 켜진 뼈대 점이라 겹침)
 //   WalsonStars.lastWalkStar(walks?) → 마지막 산책이 이번 달 별이 됐는지 { got, index, month, reason }
 //   WalsonStars.thumb(canvas)        → 작은 창가 하늘(아지트 줄)
 //   WalsonStars.open({ fresh, room }) → 큰 하늘 판(저장·공유). fresh면 마지막 별이 날아와 앉는다. room = 아지트 방 캔버스(공유 그림에 같이)
 //   WalsonStars.sky(opts?)           → 1년 하늘 { dog, name, months:[{back, ym, stars:[{min,h}], over}] } — 이 기기 기록(3D 하늘 sky.html)
+//   WalsonStars.skyCount(달)         → { stars, days } — sky()·decode() 달 하나의 별 수와 별자리에 켜진 날(점 수로 세면 겹친다, 11/29)
 //   WalsonStars.encode(sky, { name, color }) / decode(text) → 공유 링크 글자(2026-11-27 "3D 하늘 공유" 1단계).
 //     링크에 싣는 것: 도트 강아지 · (고르면) 이름 · 달마다 별의 크기 4단계와 시간대 4가지(고르면 모두 흰 별) · 별가루 수.
 //     싣지 않는 것: 날짜·시각·걸은 분·위치. 주소 # 뒤에 있어서 서버로 가지 않는다.
 (function () {
   'use strict';
-  var GOAL = 15, PER_DAY = 2, MIN = 5, MET_KEY = 'walson_sky_met';
+  // 11/28 가르시아 "진행"(별자리 기획 검토 1·2): 별 = [산책 시작]으로 잰 산책 한 번마다 하나(하루에 몇 번이든 새 별 — 그 산책의 분·시간대 그대로).
+  //   별자리 뼈대(우리 개 얼굴 점 GOAL개 = 윤곽 12 + 코 + 눈 둘)는 걸은 **날**로 켠다 — DAYS일이면 다 켜져 눈을 뜸(하루에 두 점쯤).
+  //   하루에 여러 번 걸어도 뼈대는 그날 몫만 — 몰아서 채울 수 없고, 뼈대가 다 찬 뒤에도 산책하면 별은 늘 뜬다(그날 점 옆 작은 별 · 별가루).
+  //   단계: DAYS(8)일 별자리 완성(눈을 떠요) → BORUM(15)일 보름(별자리가 반짝) → MILKY(25)일 은하수 → 하루도 안 빠지면 보름달(숨은 보너스, 목표로 안 내건다).
+  //   GOAL은 예전 화면이 "점 수"로 쓰는 이름 그대로(15).
+  var GOAL = 15, DAYS = 8, BORUM = 15, PER_DAY = 1, MIN = 5, MILKY = 25, AFTER_KEEP = '2026-11-27', MET_KEY = 'walson_sky_met';
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function cfg() { return window.WALSON_CONFIG || {}; }
   function brand() { return cfg().brand || { name: 'WALSON', nameKo: '왈슨', tagline: '당신과 강아지의 유의미한 산책' }; }
@@ -30,7 +40,25 @@
     poodle: { line: [[13, 45], [14, 36], [8, 39], [0, 30], [6, 16], [19, 3], [33, 0], [43, 3], [56, 16], [62, 30], [53, 31], [51, 45]], face: [[23.5, 24], [39, 23.3], [31, 31]] },
     dachs: { line: [[13, 37], [3, 29], [0, 17], [12, 4], [22, 0], [30, 0], [40, 4], [52, 17], [48, 31], [42, 33], [37, 25], [39, 37]], face: [[18.3, 15.8], [34.2, 15.8], [26.3, 25.8]] },
     jindo: { line: [[9, 59], [8, 32], [3, 6], [11, 1], [23, 14], [37, 14], [50, 1], [56, 1], [57, 18], [52, 32], [54, 53], [59, 59]], face: [[20, 31.5], [40, 31.5], [30.4, 43]] },
-    knit: { close: true, line: [[25, 70], [20, 60], [7, 56], [4, 64], [0, 61], [0, 47], [5, 37], [0, 33], [13, 4], [19, 0], [26, 4], [36, 33]], face: [[11, 47], [20.5, 50], [14, 52]] }
+    knit: { close: true, line: [[25, 70], [20, 60], [7, 56], [4, 64], [0, 61], [0, 47], [5, 37], [0, 33], [13, 4], [19, 0], [26, 4], [36, 33]], face: [[11, 47], [20.5, 50], [14, 52]] },
+    // 11/27 새 견종 — _dev/constellation-points.py
+    spitz: { line: [[1,47],[1,25],[7,13],[9,2],[13,0],[23,9],[31,9],[41,0],[45,2],[49,21],[52,24],[52,47]], face: [[18.8,25.6],[35.3,25.6],[27,33]] },
+    cocker: { line: [[34,65],[33,45],[40,36],[46,16],[60,4],[68,0],[83,0],[102,13],[111,36],[118,45],[120,57],[117,65]], face: [[64.2,23.9],[86.9,23.9],[75.3,32]] },
+    chihuahua_long: { line: [[7,49],[6,33],[0,14],[1,2],[7,0],[22,9],[34,9],[50,0],[56,2],[54,28],[49,34],[49,49]], face: [[18.1,27.5],[37,27.5],[27.5,32.7]] },
+    bichon: { line: [[14,51],[16,45],[1,36],[0,28],[14,8],[26,0],[42,1],[63,22],[66,34],[62,39],[52,39],[51,51]], face: [[24.2,27.4],[41.9,27.4],[33,33]] },
+    golden: { line: [[45,55],[49,41],[39,24],[40,19],[53,4],[65,0],[82,0],[94,4],[108,21],[106,28],[98,41],[102,55]], face: [[63.2,19.6],[83.8,19.6],[73,30]] },
+    schnauzer: { line: [[11,45],[13,39],[0,9],[13,0],[36,4],[44,0],[57,9],[50,24],[45,27],[47,34],[44,39],[49,45]], face: [[19.1,20.1],[37.8,20.1],[28.5,28]] },
+    frenchie: { line: [[5,49],[7,27],[2,22],[0,5],[7,0],[17,13],[31,13],[41,0],[47,3],[46,22],[41,27],[43,49]], face: [[13,27.5],[35,27.5],[24.5,31.5]] },
+    sheltie: { line: [[39,57],[40,36],[49,21],[46,4],[60,0],[73,8],[87,0],[98,4],[96,21],[104,36],[107,46],[106,57]], face: [[64.7,26.9],[80.2,26.8],[72.5,42.3]] },
+    bedlington: { line: [[27,69],[16,61],[22,48],[16,34],[29,19],[30,9],[42,0],[64,9],[77,32],[72,52],[78,61],[67,69]], face: [[36.4,30.6],[57.6,30.6],[45.4,50.5]] },
+    maltipoo: { line: [[13,45],[14,36],[8,39],[0,30],[6,16],[19,3],[33,0],[43,3],[56,16],[62,30],[50,35],[49,45]], face: [[22.7,24.4],[39.4,24.4],[31,32.1]] },
+    greyhound: { line: [[35,45],[35,26],[32,15],[18,11],[26,2],[35,0],[41,3],[69,2],[77,11],[63,15],[60,26],[60,45]], face: [[38.8,16.6],[56.3,16.6],[47,33]] },
+    bordercollie: { line: [[48,61],[45,44],[50,30],[41,7],[59,0],[71,7],[87,7],[102,0],[115,5],[107,25],[111,45],[111,61]], face: [[68,28],[91,28],[79.5,43]] },
+    beagle: { line: [[48,55],[39,51],[32,29],[43,15],[47,8],[66,0],[86,0],[104,8],[108,15],[119,29],[117,38],[108,55]], face: [[62,22.1],[89.2,22.2],[76,35]] },
+    corgi: { line: [[7,47],[9,28],[0,11],[1,2],[9,1],[20,12],[37,12],[48,1],[54,0],[57,11],[48,28],[49,47]], face: [[19.8,24.8],[37.2,24.8],[28.5,32.1]] },
+    yorkie: { line: [[7,45],[0,22],[0,1],[4,0],[12,4],[15,9],[32,9],[43,0],[47,1],[47,22],[39,41],[41,45]], face: [[14.7,24.4],[31.5,24.5],[23,31.5]] },
+    shihtzu: { line: [[12,43],[14,37],[2,32],[0,21],[7,10],[17,2],[28,0],[44,2],[60,19],[61,28],[47,39],[51,43]], face: [[21.3,20.9],[38.7,20.9],[30,27.5]] },
+    minpin: { line: [[7,49],[6,24],[0,13],[5,0],[18,11],[34,11],[46,0],[51,2],[51,13],[45,24],[41,42],[46,49]], face: [[17.2,27],[34.7,27],[25.9,34.1]] }
   };
   var TOD = [
     { name: '아침', c: [255, 226, 150], from: 5, to: 11 }, { name: '낮', c: [255, 255, 255], from: 11, to: 17 },
@@ -57,23 +85,56 @@
     if (t) { var d = new Date(t); if (!isNaN(d)) return d.getHours() + d.getMinutes() / 60; }
     return 18;   // 시간을 모르는 기록(예전 기록)은 저녁 별
   }
+  // 별을 받나 — reward-rules.js WALK_REWARDS(산책 보상표)의 live.stars · after.stars(베타면 덮은 값)
+  function rewardCfg() { try { var RR = window.RewardRules; return RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { return null; } }
+  function starsPerDay() { return PER_DAY; }   // 하루 1칸(예전 화면이 부르는 이름 그대로)
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= MIN; }
-  // 그 달 별 — 기록 순서대로, 하루 2개까지. ym 'YYYY-MM'
+  function starWalk(w, cfg) {
+    if (!countable(w)) return false;
+    if (w.logged !== 'after') return !cfg || !!cfg.live.stars;
+    if (!cfg || cfg.after.stars) return true;
+    return w.date <= AFTER_KEEP;   // 다녀와서 적은 산책으로 이미 뜬 별(11/27까지)은 남긴다
+  }
+  function daysIn(ym) { return new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); }
+  // 그 달 별(11/28) — ym 'YYYY-MM'
+  //   stars = 켜진 뼈대 점(길이 0~GOAL, 점 j는 dayOf(j)번째 걸은 날의 첫 산책으로 그림) · over = 나머지 산책 별(그날 점 옆 near 또는 별가루)
+  //   walks = 산책 별 전부(한 번에 하나) · days = 걸은 날 수 · full(DAYS일) · borum(15일) · milky(25일) · allDays · moon(0~1)
+  //   ※ stars엔 같은 산책이 두 점에 들어 있다(하루 두 점쯤) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
+  function dayOf(j) { return Math.floor(j * DAYS / GOAL); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두 점쯤
+  function litOf(days) { var n = 0; for (var j = 0; j < GOAL; j++) if (dayOf(j) < days) n++; return n; }
   function month(walks, ym) {
     walks = walks || allWalks(); ym = ym || ymOf(new Date());
-    var perDay = {}, stars = [], over = [], capped = false;
+    var cfg = rewardCfg(), byDay = {}, keys = [], list = [];
     walks.forEach(function (w) {
-      if (!countable(w) || w.date.slice(0, 7) !== ym) return;
-      var k = w.date;
-      if ((perDay[k] || 0) >= PER_DAY) { capped = true; return; }
-      perDay[k] = (perDay[k] || 0) + 1;
-      var s = { date: w.date, min: Math.round(Number(w.durationMin) || 0), h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
-      (stars.length < GOAL ? stars : over).push(s);
+      if (!w || typeof w.date !== 'string' || w.date.slice(0, 7) !== ym || !starWalk(w, cfg)) return;
+      var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: Number(w.distanceKm) || 0, n: 1, h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
+      list.push(one);
+      if (!byDay[w.date]) { byDay[w.date] = []; keys.push(w.date); }
+      byDay[w.date].push(one);
     });
-    return { ym: ym, stars: stars, over: over, full: stars.length >= GOAL, dayCapped: capped };
+    keys.sort();
+    var n = keys.length, dim = daysIn(ym), lit = litOf(n), stars = [], used = [];
+    for (var j = 0; j < lit; j++) { var first = byDay[keys[dayOf(j)]][0]; stars.push(first); if (used.indexOf(first) < 0) used.push(first); }
+    var over = [];
+    keys.forEach(function (k, di) {
+      var near = -1;
+      for (var q = 0; q < lit; q++) if (dayOf(q) === di) { near = q; break; }
+      byDay[k].forEach(function (one) {
+        if (used.indexOf(one) >= 0) return;
+        over.push(near >= 0 ? { date: one.date, min: one.min, km: one.km, n: 1, h: one.h, near: near, walk: one.walk } : one);
+      });
+    });
+    return { ym: ym, stars: stars, over: over, walks: list, days: n, dim: dim, lit: lit,
+      full: n >= DAYS, borum: n >= BORUM, milky: n >= MILKY, allDays: n >= dim, moon: Math.min(1, n / dim), dayCapped: false };
+  }
+  // 1년 하늘·받은 하늘의 달 하나(sky()·decode() — stars = 켜진 뼈대 점, over = 나머지 별 수)의 별 수(11/29).
+  //   점 수로 세면 그날 첫 산책이 두 점쯤 겹친다 → 점이 켜진 날 수(= 뼈대에 쓰인 산책 수) + over. days = 별자리에 켜진 날(DAYS까지)
+  function skyCount(md) {
+    var lit = Math.min(md && md.stars ? md.stars.length : 0, GOAL), days = lit ? dayOf(lit - 1) + 1 : 0;
+    return { stars: days + (Number(md && md.over) || 0), days: days };
   }
   // ── 1년 하늘 + 공유 링크 글자 ──
-  var DOG_IDS = ['pom', 'poodle', 'maltese', 'chihuahua', 'dachs', 'jindo', 'shiba', 'knit'];   // 링크에 번호로 실린다 — 순서 바꾸지 말 것(새 것은 뒤에)
+  var DOG_IDS = ['pom', 'poodle', 'maltese', 'chihuahua', 'dachs', 'jindo', 'shiba', 'knit', 'spitz', 'cocker', 'chihuahua_long', 'bichon', 'golden', 'schnauzer', 'frenchie', 'sheltie', 'bedlington', 'maltipoo', 'greyhound', 'bordercollie', 'beagle', 'corgi', 'yorkie', 'shihtzu', 'minpin'];   // 링크에 번호로 실린다 — 순서 바꾸지 말 것(새 것은 뒤에)
   var SIZE_MIN = [10, 22, 37, 60], TOD_H = [8, 13, 18, 21];   // 크기 4단계·시간대 4가지 → 그리기용 분·시
   function sizeIdx(min) { return min < 15 ? 0 : min < 30 ? 1 : min < 45 ? 2 : 3; }
   function todIdx(h) { var t = todOf(h); return TOD.indexOf(t); }
@@ -121,18 +182,23 @@
   function shareUrl(code) { return appUrl() + '/sky.html?from=sky#' + code; }
 
   // 마지막 산책이 별이 됐나(산책 끝 화면) — 기록이 저장된 뒤 부른다
+  //   → { got(새 별), index(그달 몇 번째 — 0부터), date, month, dust(16일째부터) } · got이 아니면 reason: 'brighter'(오늘 별이 더 밝아짐) · 'after'(다녀와서 적은 산책) · 'short'(5분 미만)
   function lastWalkStar(walks) {
     walks = walks || allWalks();
     var w = walks[walks.length - 1];
     if (!w) return { got: false, reason: 'none' };
     var ym = w.date ? w.date.slice(0, 7) : ymOf(new Date());
     var now = month(walks, ym), before = month(walks.slice(0, -1), ym);
-    var total = now.stars.length + now.over.length, prev = before.stars.length + before.over.length;
-    if (total > prev) return { got: true, index: total - 1, month: now, dust: total > GOAL };
+    if (now.walks.length > before.walks.length) {
+      // 새 별 — 뼈대 점이 새로 켜졌으면 그 점, 아니면 별가루·그날 점 옆(맨 끝)
+      var idx = now.lit > before.lit ? now.lit - 1 : now.stars.length + now.over.length - 1;
+      var ms = milestone(now) !== milestone(before) ? milestone(now) : '';
+      return { got: true, index: idx, date: w.date, month: now, dust: !(now.lit > before.lit), newDay: now.days > before.days, milestone: ms };
+    }
     if (!countable(w)) return { got: false, reason: 'short', month: now };
-    return { got: false, reason: 'day', month: now };
+    if (w.logged === 'after') return { got: false, reason: 'after', month: now };
+    return { got: false, reason: 'none', month: now };
   }
-  // 만난 날 — 이 기기의 첫 산책 날(기록이 없으면 처음 별자리를 본 날)
   function metDay() {
     var v = '';
     try { v = localStorage.getItem(MET_KEY) || ''; } catch (e) { v = ''; }
@@ -168,7 +234,9 @@
     return e;
   }
   // 바탕(밤하늘 + 은하수 + 작은 별 + 초승달) — 한 번 그려 두고 다시 씀
-  function paintNight(g, w, h, u, seed) {
+  // o = { milky: 25일 은하수, moon: 0(초승달)~1(보름달 — 한 달 하루도 안 빠짐) }
+  function paintNight(g, w, h, u, seed, o) {
+    o = o || {};
     var r = rng(seed), i;
     var grd = g.createLinearGradient(0, 0, 0, h);
     grd.addColorStop(0, 'hsl(238, 62%, 7%)'); grd.addColorStop(0.6, 'hsl(246, 50%, 13%)'); grd.addColorStop(1, 'hsl(262, 46%, 22%)');
@@ -181,20 +249,38 @@
       g.fillStyle = gg; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
     }
     g.restore();
+    if (o.milky) {   // 25일 — 같은 대각선을 따라 은하수가 짙게(빛 덩이 + 촘촘한 잔별)
+      var rm = rng(seed + 11);
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (i = 0; i < 46; i++) {
+        var tm = rm(), mx2 = w * (-0.1 + 1.2 * tm), my2 = h * (0.85 - 0.7 * tm) + (rm() - 0.5) * h * 0.08, rad2 = (0.05 + rm() * 0.1) * Math.max(w, h);
+        var hue2 = 250 + rm() * 70, g2 = g.createRadialGradient(mx2, my2, 0, mx2, my2, rad2);
+        g2.addColorStop(0, 'hsla(' + hue2.toFixed(0) + ', 80%, 82%, ' + (0.07 + rm() * 0.06).toFixed(3) + ')'); g2.addColorStop(1, 'hsla(' + hue2.toFixed(0) + ', 80%, 70%, 0)');
+        g.fillStyle = g2; g.beginPath(); g.arc(mx2, my2, rad2, 0, 7); g.fill();
+      }
+      var nm = (w / u) * (h / u) / 260;
+      for (i = 0; i < nm; i++) {
+        var tq = rm(), qx = w * (-0.1 + 1.2 * tq) + (rm() - 0.5) * w * 0.08, qy = h * (0.85 - 0.7 * tq) + (rm() - 0.5) * h * 0.14;
+        g.fillStyle = 'hsla(' + (215 + rm() * 80).toFixed(0) + ', 90%, 92%, ' + (0.25 + rm() * 0.5).toFixed(3) + ')';
+        g.beginPath(); g.arc(qx, qy, (0.3 + rm() * 0.7) * u, 0, 7); g.fill();
+      }
+      g.restore();
+    }
     var n = (w / u) * (h / u) / 900;
     for (i = 0; i < n; i++) {
       var sx = r() * w, sy = r() * h, s = Math.pow(r(), 3);
       g.fillStyle = 'hsla(' + (205 + r() * 70).toFixed(0) + ', 80%, ' + (86 + r() * 14).toFixed(0) + '%, ' + (0.2 + 0.6 * s).toFixed(3) + ')';
       g.beginPath(); g.arc(sx, sy, (0.35 + s * 1.05) * u, 0, 7); g.fill();
     }
-    var mx = w * 0.87, my = h * 0.1, mr = Math.max(4, Math.min(w, h) * 0.035);
-    var mg = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.4);
-    mg.addColorStop(0, 'hsla(48, 100%, 86%, 0.22)'); mg.addColorStop(1, 'hsla(48, 100%, 86%, 0)');
-    g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * 3.4, 0, 7); g.fill();
+    // 달 — 걸은 날만큼 차오른다(초승달 → 하루도 안 빠지면 보름달, 둘레 빛도 커짐)
+    var ph = clamp01(o.moon || 0), mx = w * 0.87, my = h * 0.1, mr = Math.max(4, Math.min(w, h) * 0.035) * (1 + 0.2 * ph);
+    var mg = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * (3.4 + 1.6 * ph));
+    mg.addColorStop(0, 'hsla(48, 100%, 86%, ' + (0.22 + 0.2 * ph).toFixed(3) + ')'); mg.addColorStop(1, 'hsla(48, 100%, 86%, 0)');
+    g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * (3.4 + 1.6 * ph), 0, 7); g.fill();
     var mc = document.createElement('canvas'); mc.width = mc.height = Math.ceil(mr * 2 + 4);
     var m = mc.getContext('2d'), c0 = mc.width / 2;
     m.fillStyle = 'hsl(48, 100%, 90%)'; m.beginPath(); m.arc(c0, c0, mr, 0, 7); m.fill();
-    m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.arc(c0 + mr * 0.45, c0 - mr * 0.25, mr * 0.88, 0, 7); m.fill();
+    if (ph < 1) { m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.arc(c0 + mr * (0.45 + 1.8 * ph), c0 - mr * 0.25 * (1 - ph), mr * 0.88, 0, 7); m.fill(); }
     g.drawImage(mc, mx - c0, my - c0);
   }
   function drawStar(g, x, y, r, c, a, flare) {
@@ -220,7 +306,7 @@
   // st = { dog, stars, over, fresh(마지막 별 애니메이션 시작 ms) }
   function Sky(w, h, u, st, box) {
     var bg = document.createElement('canvas'); bg.width = w; bg.height = h;
-    paintNight(bg.getContext('2d'), w, h, u, 7);
+    paintNight(bg.getContext('2d'), w, h, u, 7, { milky: st.milky, moon: st.moon });
     var pts = shapePoints(st.dog), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
     var bx = box || { x: w * 0.16, y: h * 0.17, w: w * 0.68, h: h * 0.7 };   // 별자리 놓을 칸(공유 그림은 오른쪽에)
@@ -247,12 +333,24 @@
     var unit = w / 360;   // 별 크기는 하늘 폭 기준(시안과 같은 느낌)
 
     function look(sx) { return { r: (1.5 + 2.4 * starSize(sx.min)) * unit, c: todOf(sx.h).c }; }
-    function pos(i) { return i < GOAL ? P[i] : dust[(i - GOAL) % dust.length]; }
+    // 그날 점 옆 작은 별(11/28 — 같은 날 또 걸은 산책): 점 둘레 작은 고리 위에 하나씩(날마다 같은 자리)
+    function nearPos(it, k) {
+      var c = P[it.near], ang = (k * 2.4 + it.near * 0.9) % (Math.PI * 2), d = (6 + 2.2 * (k % 3)) * unit;
+      return { x: c.x + Math.cos(ang) * d, y: c.y + Math.sin(ang) * d };
+    }
+    var allNow = function () { return st.stars.concat(st.over); };
+    function pos(i) {
+      if (i < st.stars.length && i < GOAL) return P[i];
+      var all = allNow(), it = all[i];
+      if (it && it.near != null && P[it.near]) { var k = 0; for (var q = st.stars.length; q < i; q++) if (all[q].near === it.near) k++; return nearPos(it, k); }
+      var di = 0; for (var q2 = st.stars.length; q2 < i; q2++) if (all[q2].near == null) di++;
+      return dust[di % dust.length];
+    }
 
     this.met = met; this.P = P; this.pos = pos; this.w = w; this.h = h;
     this.draw = function (g, now) {
-      var all = st.stars.concat(st.over), n = all.length, lit = Math.min(n, GOAL), full = n >= GOAL;
-      var fi = st.fresh ? n - 1 : -1, at = st.fresh ? now - st.fresh : 1e9;
+      var all = st.stars.concat(st.over), n = all.length, lit = Math.min(st.stars.length, GOAL), full = lit >= GOAL, borum = !!st.borum;
+      var fi = st.fresh ? (st.freshIdx != null && st.freshIdx < n ? st.freshIdx : n - 1) : -1, at = st.fresh ? now - st.fresh : 1e9;   // 새 별 = 마지막 산책의 별(11/28)
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
       tw.forEach(function (t) { drawStar(g, t.x, t.y, t.r, [220, 228, 255], 0.22 + 0.28 * (0.5 + 0.5 * Math.sin(now / 1000 * t.sp + t.ph)), 0); });
       // 만난 날 별(분홍, 은은히 반짝)
@@ -286,8 +384,11 @@
           sc = tp < 1 ? (tp < 0.55 ? 1.7 * ease(tp / 0.55) : 1.7 - 0.7 * ease((tp - 0.55) / 0.45)) : 1;
           flare = Math.max(flare, 1 - clamp01(tp));
         }
-        if (i < GOAL && P[i].eye) { L = { r: L.r * 1.15, c: [255, 214, 236] }; if (full) flare = Math.max(flare, 0.32 + 0.12 * Math.sin(now / 700 + i)); }
-        if (i >= GOAL) flare = Math.max(flare, 0.4);
+        var onShape = i < lit;
+        if (onShape && P[i].eye) { L = { r: L.r * 1.15, c: [255, 214, 236] }; if (full) flare = Math.max(flare, 0.32 + 0.12 * Math.sin(now / 700 + i)); }
+        if (onShape && borum) flare = Math.max(flare, 0.22 + 0.14 * Math.sin(now / 800 + i * 0.7));   // 보름 — 별자리 전체가 반짝(11/28)
+        if (!onShape && all[i].near != null) L = { r: L.r * 0.62, c: L.c };   // 그날 점 옆 작은 별
+        else if (!onShape) flare = Math.max(flare, 0.4);
         var twk = 0.88 + 0.12 * Math.sin(now / 900 * (0.8 + (i % 5) * 0.23) + i * 1.7);
         drawStar(g, p.x, p.y, L.r * sc, L.c, twk, flare);
         // 내가 문장을 고쳤거나 한 줄을 남긴 별 — 분홍 테(별 기억 카드)
@@ -313,12 +414,16 @@
   }
   function stateNow(fresh) {
     var m = month();
-    return { dog: dogId(), stars: m.stars, over: m.over, fresh: fresh && !REDUCE && (m.stars.length + m.over.length) ? performance.now() + 350 : 0, m: m };
+    var lw = fresh ? lastWalkStar() : null;
+    return { dog: dogId(), stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: fresh && !REDUCE && (m.stars.length + m.over.length) ? performance.now() + 350 : 0,
+      freshIdx: lw && lw.got && lw.month && lw.month.ym === m.ym ? lw.index : null, m: m };
   }
   function countText(m) {
-    var n = m.stars.length;
-    return '별 ' + n + ' / ' + GOAL + (m.over.length ? ' · 별가루 ' + m.over.length : '');
+    var w = m.walks ? m.walks.length : m.stars.length + m.over.length;
+    return '별 ' + w + '개 · ' + m.days + '일';
   }
+
+  function milestone(m) { return m.allDays ? '보름달이 떴어요' : m.milky ? '은하수가 흘러요' : m.borum ? '보름을 채웠어요' : m.full ? '별자리를 완성했어요' : ''; }   // 11/30 이름 줄이기 — '눈을 떴어요' → 쉬운 말
   function monthLabel(ym) { return Number(ym.slice(5, 7)) + '월'; }
 
   // ── 아지트 창가 작은 하늘 ──
@@ -334,31 +439,188 @@
   // ── 큰 하늘 판 ──
   var CSS = '.wst-back{position:fixed;inset:0;z-index:1150;background:rgba(10,8,30,.55);display:flex;align-items:flex-end;justify-content:center}' +
     '.wst-sheet{width:100%;max-width:440px;max-height:96vh;overflow:auto;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}' +
-    '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:13px;font-weight:800;color:var(--accent,#e0457b)}' +
-    '.wst-sub{margin:0 0 10px;font-size:13px;color:var(--ink-soft,#666);line-height:1.45}' +
+    '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:15px;font-weight:800;color:var(--accent,#e0457b)}' +
+    '.wst-sub{margin:0 0 10px;font-size:15px;color:var(--ink-soft,#666);line-height:1.45}' +
     '.wst-sky{position:relative;border-radius:14px;overflow:hidden;background:#0b0a24}.wst-sky canvas{display:block;width:100%}' +
-    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:800;color:#ffd1e6;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
-    '.wst-pop{position:absolute;max-width:200px;font-size:12px;line-height:1.4;color:#fff;background:rgba(20,16,50,.86);border:1px solid rgba(255,255,255,.18);padding:6px 9px;border-radius:10px;pointer-events:none}' +
-    '.wst-empty{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink,#222);background:var(--hl,#fff0f6);padding:10px 12px;border-radius:12px}' +
-    '.wst-rule{margin:10px 0 0;font-size:12px;color:var(--ink-soft,#666);line-height:1.5}' +
-    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#17123f;color:#ffd1e6;font-weight:900;font-size:15px;text-decoration:none;text-align:center}' +
-    '.wst-btns{display:flex;gap:8px;margin-top:12px}.wst-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:15px;font-weight:800}' +
+    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:13px;font-weight:800;color:#ffd1e6;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
+    '.wst-pop{position:absolute;max-width:200px;font-size:14px;line-height:1.4;color:#fff;background:rgba(20,16,50,.86);border:1px solid rgba(255,255,255,.18);padding:6px 9px;border-radius:10px;pointer-events:none}' +
+    '.wst-empty{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--ink,#222);background:var(--hl,#fff0f6);padding:10px 12px;border-radius:12px}' +
+    '.wst-rule{margin:10px 0 0;font-size:14px;color:var(--ink-soft,#666);line-height:1.5}' +
+    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#17123f;color:#ffd1e6;font-weight:900;font-size:16px;text-decoration:none;text-align:center}' +
+    '.wst-btns{display:flex;gap:8px;margin-top:12px}.wst-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:16px;font-weight:800}' +
     '.wst-btns button.main{background:var(--accent,#e0457b);border-color:var(--accent,#e0457b);color:#fff}';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtDay(k) { return Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일'; }
+
+  // 이번 달 어디까지 왔나 — 보름 → 25일 은하수 → 하루도 안 빠지면 보름달
+  function goalText(m) {
+    var who = dogName() || '우리 개';
+    if (m.allDays) return '한 달 내내 함께 걸었어요. 하늘에 보름달이 떴어요.';
+    if (m.milky) return m.days + '일 걸어 은하수가 흘러요.';
+    // 11/29 규칙 한 곳 — 규칙 설명 대신 다음까지 며칠만(규칙은 보상 받는 법 #constellation)
+    if (m.borum) return '보름을 채웠어요 · 은하수까지 ' + (MILKY - m.days) + '일';
+    if (m.full) return who + ' 별자리 완성 · 보름까지 ' + (BORUM - m.days) + '일';
+    return who + ' 별자리 완성까지 ' + (DAYS - m.days) + '일';
+  }
+
+  // ── 그날의 산책 별 카드(1번 — 11/27 가르시아가 보낸 "오늘의 산책 별" 그림 모양) — 1080×1350, 저장·공유도 이 그림 ──
+  // 큰 별(색 = 시간대, 반짝이·둘레 빛 = 걸은 분) · 날짜 · 걸은 시간 · 거리(시간만 잰 날은 시간대) · 그날 산책 횟수 · 우리 개 한마디 · 홍보 두 줄
+  var CARD_STAR = [   // 시간대(TOD 순서)별 별 색 — 밝은 곳 · 몸 · 가장자리 · 테두리
+    ['#fff6c4', '#ffd24a', '#f2a93b', '#e0822f'], ['#ffffff', '#ffe58a', '#f5c64a', '#e2a13a'],
+    ['#ffe6f1', '#ff9cc6', '#f06ea6', '#d24a85'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
+  ];
+  var THANKS = ['오늘도 함께 걸어 줘서 고마워.', '같이 걸어서 좋았어. 내일도 가자!', '오늘 냄새 최고였어. 킁킁.', '너랑 걷는 시간이 제일 좋아.', '발바닥이 신났어. 또 나가자!'];
+  // 그날 별 — s = 그날 첫 산책(카드에 그리는 별), nth = 이달 몇 번째 걸은 날(11/29 — stars 자리는 하루 두 점쯤이라 날 순서가 아니다)
+  function dayStar(date) {
+    var m = month(null, date.slice(0, 7)), all = m.stars.concat(m.over), days = {};
+    for (var i = 0; i < all.length; i++) if (all[i].date === date) {
+      m.walks.forEach(function (w) { if (w.date <= date) days[w.date] = 1; });
+      return { s: all[i], nth: Object.keys(days).length, m: m };
+    }
+    return null;
+  }
+  function starPath(g, cx, cy, R, r, rot) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) { var a = rot + i * Math.PI / 5, rr = i % 2 ? r : R; g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    g.closePath();
+  }
+  function sparkle(g, x, y, R, col) {   // 네 갈래 반짝이
+    g.fillStyle = col; g.beginPath();
+    g.moveTo(x, y - R); g.quadraticCurveTo(x + R * 0.16, y - R * 0.16, x + R, y); g.quadraticCurveTo(x + R * 0.16, y + R * 0.16, x, y + R);
+    g.quadraticCurveTo(x - R * 0.16, y + R * 0.16, x - R, y); g.quadraticCurveTo(x - R * 0.16, y - R * 0.16, x, y - R); g.fill();
+  }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+  function dayCard(date) {
+    var hit = dayStar(date); if (!hit) return null;
+    var st = hit.s, W = 1080, H = 1350, b = brand(), today = dateKey(new Date());
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    var tod = todOf(st.h), col = CARD_STAR[TOD.indexOf(tod)] || CARD_STAR[0], tier = sizeIdx(st.min), r = rng(parseInt(date.replace(/-/g, ''), 10) || 7);
+    g.fillStyle = '#111a33'; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#ffd38a'; g.font = '900 52px ' + font;
+    g.fillText(date === today ? '오늘의 산책 별' : fmtDay(date) + '의 산책 별', W / 2, 100);
+    // 하늘 칸 — 가운데 보랏빛 + 빛살 + 잔별
+    var sx = 48, sy = 140, sw = W - 96, sh = 700, cx = W / 2, cy = sy + sh / 2;
+    g.save(); rrect(g, sx, sy, sw, sh, 40); g.clip();
+    var bgd = g.createLinearGradient(0, sy, 0, sy + sh); bgd.addColorStop(0, '#0a0b26'); bgd.addColorStop(1, '#151240'); g.fillStyle = bgd; g.fillRect(sx, sy, sw, sh);
+    var glow = g.createRadialGradient(cx, cy, 0, cx, cy, sh * 0.62); glow.addColorStop(0, 'rgba(98, 84, 200, ' + (0.55 + 0.1 * tier) + ')'); glow.addColorStop(1, 'rgba(60, 50, 150, 0)');
+    g.fillStyle = glow; g.fillRect(sx, sy, sw, sh);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (var k = 0; k < 18; k++) {   // 빛살
+      var a0 = k * Math.PI / 9 + 0.1, a1 = a0 + Math.PI / 30 + r() * 0.04, L = sh * 0.95;
+      g.fillStyle = 'rgba(140, 125, 255, ' + (0.05 + 0.02 * tier).toFixed(3) + ')';
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a0) * L, cy + Math.sin(a0) * L); g.lineTo(cx + Math.cos(a1) * L, cy + Math.sin(a1) * L); g.closePath(); g.fill();
+    }
+    g.restore();
+    for (k = 0; k < 170; k++) {   // 잔별
+      var px = sx + r() * sw, py = sy + r() * sh, ps = Math.pow(r(), 3);
+      if (Math.hypot(px - cx, py - cy) < 240) continue;
+      g.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.6 * ps).toFixed(3) + ')'; g.beginPath(); g.arc(px, py, 1.4 + ps * 3.2, 0, 7); g.fill();
+    }
+    // 큰 별 — 둘레 빛 → 테두리 → 몸(둥근 끝) → 윗면 빛
+    var R = 168 + tier * 12, ri = R * 0.5, rot = -Math.PI / 2;
+    var halo = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * (1.9 + 0.2 * tier)); halo.addColorStop(0, col[1] + 'aa'); halo.addColorStop(1, col[1] + '00');
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * (1.9 + 0.2 * tier), 0, 7); g.fill();
+    g.lineJoin = 'round';
+    starPath(g, cx, cy + 6, R, ri, rot); g.strokeStyle = col[3]; g.lineWidth = 34; g.stroke();
+    var body = g.createRadialGradient(cx - R * 0.25, cy - R * 0.35, R * 0.05, cx, cy, R * 1.05);
+    body.addColorStop(0, col[0]); body.addColorStop(0.45, col[1]); body.addColorStop(1, col[2]);
+    starPath(g, cx, cy, R, ri, rot); g.strokeStyle = col[1]; g.lineWidth = 22; g.stroke(); g.fillStyle = body; g.fill();
+    g.save(); starPath(g, cx, cy, R * 0.62, ri * 0.62, rot); g.clip();
+    var shine = g.createLinearGradient(cx, cy - R * 0.7, cx, cy + R * 0.2); shine.addColorStop(0, 'rgba(255,255,255,0.55)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = shine; g.fillRect(cx - R, cy - R, R * 2, R * 1.2); g.restore();
+    // 반짝이 — 오래 걸을수록 많이
+    var spots = [[-1.25, -0.85, 0.42], [1.05, -0.95, 0.28], [1.42, 0.35, 0.36], [-1.4, 0.45, 0.24], [-0.2, 1.3, 0.24], [0.55, 1.25, 0.18]];
+    for (k = 0; k < 2 + tier && k < spots.length; k++) sparkle(g, cx + spots[k][0] * R, cy + spots[k][1] * R, spots[k][2] * R, 'rgba(255, 246, 214, 0.95)');
+    g.restore();
+    // 하늘 칸 왼쪽 위 — 이달 몇 번째 걸은 날의 별(눈 뜬 별 = DAYS일째 — 11/28 걸은 날 8일 완성)
+    var mm = hit.m, nth = hit.nth;
+    var tag = monthLabel(date.slice(0, 7)) + ' · ' + nth + '일째 별' + (mm.allDays && nth === mm.dim ? ' · 보름달' : nth === MILKY ? ' · 은하수' : nth === DAYS ? ' · 별자리 완성' : '');
+    g.font = '800 30px ' + font; var tw = g.measureText(tag).width + 40;
+    g.fillStyle = 'rgba(255,255,255,0.14)'; rrect(g, sx + 26, sy + 24, tw, 52, 26); g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.fillText(tag, sx + 46, sy + 61); g.textAlign = 'center';
+    // 날짜 · 숫자 셋 · 한마디
+    var d = date.split('-');
+    g.fillStyle = '#ffd38a'; g.font = '900 64px ' + font; g.fillText(d[0] + '년 ' + Number(d[1]) + '월 ' + Number(d[2]) + '일', W / 2, 940);
+    var hm = st.min >= 60 ? Math.floor(st.min / 60) + '시간' + (st.min % 60 ? ' ' + st.min % 60 + '분' : '') : st.min + '분';
+    var cols = [[hm, '산책 시간'], st.km >= 0.05 ? [(Math.round(st.km * 10) / 10) + 'km', '산책 거리'] : [tod.name, '산책 시간대'], [st.n + '회', '산책 횟수']];
+    cols.forEach(function (cc, i) {
+      var x = W / 2 + (i - 1) * 330;
+      g.fillStyle = '#ffd38a'; g.font = '900 52px ' + font; g.fillText(cc[0], x, 1040);
+      g.fillStyle = '#c3cbe2'; g.font = '700 32px ' + font; g.fillText(cc[1], x, 1092);
+    });
+    var who = dogName(), line = THANKS[Math.floor(r() * THANKS.length)];
+    g.fillStyle = '#eef1fb'; g.font = '700 38px ' + font; g.fillText((who ? who + ': ' : '') + line, W / 2, 1176);
+    // 홍보 두 줄(밖에 나가는 그림 — site-config.js brand)
+    g.fillStyle = '#ff8fbf'; g.font = '900 40px ' + font; g.fillText(b.name, W / 2, 1262);
+    g.fillStyle = '#9aa6c4'; g.font = '700 28px ' + font; g.fillText(b.tagline, W / 2, 1306);
+    g.textAlign = 'left';
+    return c;
+  }
+  // 큰 그림을 화면 크기로 곱게(반씩 줄여 — canvas-view.js와 같은 셈, 이 파일만 읽는 화면에서도)
+  function fitTo(big, w, h) {
+    var cur = big;
+    while (cur.width / 2 >= w && cur.height / 2 >= h) {
+      var t = document.createElement('canvas'); t.width = Math.round(cur.width / 2); t.height = Math.round(cur.height / 2);
+      var tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(cur, 0, 0, t.width, t.height); cur = t;
+    }
+    var v = document.createElement('canvas'); v.width = w; v.height = h;
+    var vg = v.getContext('2d'); vg.imageSmoothingQuality = 'high'; vg.drawImage(cur, 0, 0, w, h);
+    return v;
+  }
+  var CARD_CSS = '.wsc-back{position:fixed;inset:0;z-index:1160;background:rgba(6,6,22,.92);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}' +
+    '.wsc-box{position:relative;width:100%;max-width:400px}.wsc-view{border-radius:18px;overflow:hidden;line-height:0;background:#111a33}.wsc-view canvas{display:block;width:100%;height:auto}' +
+    '.wsc-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+    '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
+    '.wsc-btns .main{background:#ff5c9d}';
+  // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
+  function openDay(date, opts) {
+    opts = opts || {};
+    if (!dayStar(date)) return null;
+    if (!document.getElementById('wsc-css')) { var stl = document.createElement('style'); stl.id = 'wsc-css'; stl.textContent = CARD_CSS; document.head.appendChild(stl); }
+    var back = document.createElement('div'); back.className = 'wsc-back';
+    back.innerHTML = '<div class="wsc-box" role="dialog" aria-modal="true" aria-label="' + esc(fmtDay(date)) + '의 산책 별"><div class="wsc-view"></div>' +
+      '<button type="button" class="wsc-x" data-a="close" aria-label="닫기">✕</button>' +
+      '<div class="wsc-btns"><button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' +
+      (opts.skyLink ? '<a href="' + esc(opts.skyLink) + '">하늘에서 보기</a>' : '') + '</div></div>';
+    document.body.appendChild(back);
+    var view = back.querySelector('.wsc-view'), big = null;
+    function paint() {
+      big = dayCard(date); if (!big) return;
+      var cw = view.clientWidth || 360, dpr = Math.min(3, window.devicePixelRatio || 1), vw = Math.round(cw * dpr), vh = Math.round(vw * big.height / big.width);
+      var v = fitTo(big, vw, vh); v.setAttribute('role', 'img'); v.setAttribute('aria-label', fmtDay(date) + ' 산책 별 — ' + dayStar(date).s.min + '분');
+      view.textContent = ''; view.appendChild(v);
+    }
+    paint();
+    if (document.fonts && document.fonts.load) document.fonts.load('900 52px Pretendard').then(function () { if (back.parentNode) paint(); }, function () {});
+    function close() { back.remove(); document.removeEventListener('keydown', onKey, true); }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    back.addEventListener('click', function (e) {
+      if (e.target === back) { close(); return; }
+      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+      if (a === 'close') close();
+      else if ((a === 'save' || a === 'share') && big && window.WalsonSave) {
+        var file = 'walson-star-' + date + '.png';
+        if (a === 'save') WalsonSave.save(big, file);
+        else WalsonSave.share(big, file, (dogName() || '우리 개') + '와 ' + fmtDay(date) + ' 산책 별 ✦\n' + brand().name + ' — ' + brand().tagline + '\n' + appUrl());
+      }
+    });
+    return { close: close };
+  }
 
   function open(opts) {
     opts = opts || {};
     if (!document.getElementById('wst-css')) { var stl = document.createElement('style'); stl.id = 'wst-css'; stl.textContent = CSS; document.head.appendChild(stl); }
     var met = metDay(), st = stateNow(!!opts.fresh), m = st.m, nm = starName(), n = m.stars.length + m.over.length;
     var back = document.createElement('div'); back.className = 'wst-back';
-    back.innerHTML = '<div class="wst-sheet" role="dialog" aria-modal="true" aria-label="창가 별자리">' +
+    back.innerHTML = '<div class="wst-sheet" role="dialog" aria-modal="true" aria-label="이번 달 별자리">' +
       '<p class="wst-h"><b>' + esc(monthLabel(m.ym)) + ' 하늘 · ' + esc(nm) + '</b><span>' + esc(countText(m)) + '</span></p>' +
-      '<p class="wst-sub">' + (m.full ? '이번 달 별자리가 눈을 떴어요. 더 걸으면 둘레에 별가루가 생겨요.'
-        : '산책할 때마다 별이 하나씩 떠서 ' + esc(dogName() || '우리 개') + ' 얼굴이 돼요. ' + (GOAL - m.stars.length) + '개 남았어요.') + '</p>' +
+      '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
       (n ? '' : '<p class="wst-empty">분홍 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
-      '<p class="wst-rule">5분 넘게 걸은 산책 1번 = 별 1개(하루 2개까지) · 별 크기는 걸은 시간, 색은 아침·낮·저녁·밤 · 별을 누르면 그날의 기억</p>' +
+      '<p class="wst-rule"><a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 4단계 — 별 누르기는 손가락으로(아래)   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
       '<div class="wst-btns">' + (n ? '<button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' : '') +
@@ -372,6 +634,8 @@
     var sky = new Sky(cv.width, cv.height, dpr, st), g = cv.getContext('2d'), raf = 0, alive = true, popEl = null;
     function frame(now) { raf = 0; if (!alive) return; sky.draw(g, now); if (!REDUCE) raf = requestAnimationFrame(frame); }
     if (REDUCE) sky.draw(g, 0); else raf = requestAnimationFrame(frame);
+    // 11/29 글자 줄이기 4단계 — 처음 한 번 가장 최근 별 위에 손가락(hint-hand.js가 있는 화면만, 밤하늘과 같은 key)
+    (function () { var n = st.stars.length + st.over.length; if (window.WalsonHand && n) { var p = sky.pos(n - 1); WalsonHand.show(cv, { key: 'star-tap', kind: 'tap', at: [p.x / cv.width, p.y / cv.height], delay: 1400 }); } })();
     function close() { alive = false; if (raf) cancelAnimationFrame(raf); back.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) opts.onClose(); }
     function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
@@ -383,18 +647,17 @@
       for (var i = 0; i < all.length; i++) { var p = sky.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
       if (popEl) { popEl.remove(); popEl = null; }
       if (best < -1) return;
-      // 별 → 별 기억 카드(star-memory.js가 있는 화면에서만, 없으면 예전처럼 작은 말풍선)
-      if (best >= 0 && window.WalsonMemory && all[best].walk) {
-        WalsonMemory.open(all[best].walk, { idx: best, monthStars: all.map(function (x) { return x.walk; }), name: nm, dog: dogId(),
-          onChange: function () { mark(); if (REDUCE) sky.draw(g, 0); } });
-        return;
+      if (best >= 0) {
+        // 별 기억 카드(11/28 — star-memory.js가 있는 [아지트]에서만): 그날의 하늘·기록·문장. 카드 안 [별 카드]로 아래 별 카드(저장·공유)
+        var hit = all[best], ds = window.WalsonMemory && hit.walk ? dayStar(hit.date) : null;
+        if (ds) {
+          WalsonMemory.open(hit.walk, { nth: ds.nth, monthStars: ds.m.walks.map(function (x) { return x.walk; }), name: nm, dog: dogId(),
+            onChange: function () { mark(); if (REDUCE) sky.draw(g, 0); } });
+          return;
+        }
+        openDay(hit.date); return;   // 11/27 별을 누르면 그날의 산책 별 카드
       }
-      var html, at;
-      if (best === -1) { html = '<b>우리가 만난 날 별</b><br>' + fmtDay(met) + ' — 왈슨에서 처음 만난 날'; at = sky.met; }
-      else {
-        var s = all[best]; at = sky.pos(best);
-        html = '<b>' + fmtDay(s.date) + ' · ' + todOf(s.h).name + '</b><br>' + s.min + '분 산책 · ' + (best + 1) + '번째 별' + (best >= GOAL ? '(별가루)' : best === GOAL - 1 ? '(눈 뜬 별)' : '');
-      }
+      var html = '<b>우리가 만난 날 별</b><br>' + fmtDay(met) + ' — 왈슨에서 처음 만난 날', at = sky.met;
       popEl = document.createElement('div'); popEl.className = 'wst-pop'; popEl.innerHTML = html; box.appendChild(popEl);
       var left = at.x / dpr - 90, top = at.y / dpr + 14;
       popEl.style.left = Math.max(6, Math.min(cw - 206, left)) + 'px';
@@ -415,7 +678,8 @@
   }
   function shareText(m) {
     var b = brand();
-    return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + m.stars.length + '/' + GOAL + ' ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
+    // 별자리 진행 = 걸은 날 / DAYS일(night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
+    return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + Math.min(m.days, DAYS) + '/' + DAYS + '일 ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
   }
 
   // ── 한 장 그림(⑤) — 1080×1350: 하늘 + (있으면) 아지트 방 + 제목 + 홍보 두 줄 + 앱 주소(글자, QR 아님) ──
@@ -428,7 +692,7 @@
     // 방이 있으면: 하늘(위 590) → 방(가로 꽉) → 홍보 두 줄·주소. 없으면 하늘을 크게. 별자리는 오른쪽, 제목은 왼쪽 아래(겹치지 않게)
     var skyH = room ? 590 : 1010;
     var box = room ? { x: W * 0.42, y: skyH * 0.2, w: W * 0.46, h: skyH * 0.72 } : null;
-    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, stars: st.stars, over: st.over, fresh: 0 }, box);
+    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
     sky.draw(g, 1200);
     g.setTransform(1, 0, 0, 1, 0, 0);
     var font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -438,7 +702,7 @@
     g.fillText(monthLabel(m.ym) + ' 하늘', 56, skyH - 150);
     g.font = '900 48px ' + font; g.fillText(starName(), 56, skyH - 88);
     g.fillStyle = 'rgba(255,209,230,.95)'; g.font = '800 32px ' + font;
-    g.fillText(countText(m) + (m.full ? ' · 눈을 떴어요' : ''), 56, skyH - 38);
+    g.fillText(countText(m) + (milestone(m) ? ' · ' + milestone(m) : ''), 56, skyH - 38);
     // 아래 판
     g.fillStyle = '#fff6fa'; g.fillRect(0, skyH, W, H - skyH);
     if (room) {
@@ -458,9 +722,10 @@
     return c;
   }
 
-  window.WalsonStars = { GOAL: GOAL, PER_DAY: PER_DAY, MIN: MIN, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
-    starName: starName, countText: countText, dogId: dogId, dogName: dogName, thumb: thumb, open: open, card: card, todOf: todOf,
+  window.WalsonStars = { GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+    starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
+    DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

@@ -583,7 +583,7 @@
     }
   }
   // 산책 등급 뱃지(reward-rules.js RANKS 이름 그대로) — 등급이 오를수록 진한 분홍, 앞에 발바닥
-  var GRADES = ['산책 입문자', '산책 러버', '프로 산책러', '핑크 앰배서더'], GRADE_COL = ['#fde0dc', '#fdcfd3', '#fbb8bf', '#feafc7'];
+  var GRADES = ['산책 입문자', '산책 러버', '프로 산책러', '산책 마스터'], GRADE_COL = ['#fde0dc', '#fdcfd3', '#fbb8bf', '#feafc7'];
   function gradeBadge(out, x, y, w, h, lv) {
     lv = Math.max(0, Math.min(3, lv | 0));
     var u = L.kr.light.u;

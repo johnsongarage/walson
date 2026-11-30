@@ -4,7 +4,7 @@
 // 담는 것: 이 사이트의 왈슨 기록(petwalk_*, walson_*)과 산책 사진(오늘의 한 장).
 // 빼는 것: 운영자 토큰·스팟 편집 초안(운영자 기기 정보), 샘플 모드 자료(지어낸 기록), 통계 대기열.
 (function () {
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
+  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
   var ARRAY_MERGE = {   // 합치기 때 겹침을 가리는 기준
     // loggedAt(다녀왔어요)·endedAt(길 기록)이 있으면 넣어서, 같은 날 같은 분 수의 다른 산책이 하나로 합쳐지지 않게(2026-11-16)
     petwalk_walks: function (w) { return [w.date, w.durationMin, w.distanceKm || 0, w.photoKey || '', w.loggedAt || w.endedAt || ''].join('|'); },
@@ -52,7 +52,7 @@
   // 내보내기 → { app, kind, v, at, data:{키:문자열}, photos:{열쇠:dataURL} }
   function exportAll() {
     if (localStorage.getItem('petwalk_sample_mode') === '1') {
-      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [오늘]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
+      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
     }
     var data = {};
     keys().forEach(function (k) { data[k] = localStorage.getItem(k); });
@@ -205,7 +205,7 @@
   // 옮기기 주소 만들기 → { url, walks, photoDropped }
   function moveLink(baseUrl) {
     if (localStorage.getItem('petwalk_sample_mode') === '1') {
-      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [오늘]에서 "샘플 끄기"를 누른 뒤 옮겨 주세요.'));
+      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 옮겨 주세요.'));
     }
     var data = {};
     keys().forEach(function (k) { if (!MOVE_SKIP.test(k)) data[k] = localStorage.getItem(k); });

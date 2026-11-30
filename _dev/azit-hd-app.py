@@ -82,12 +82,19 @@ def regions(img):
     chroma = img.max(-1) - img.min(-1)                       # 나무·문은 색이 진하고(채도 대신 — 밝은 크림도 채도는 높게 나와서) 테두리는 어둡다
     woody = (chroma > 0.25) | (L < 0.36)                     # 벽에 진 그림자(채도 0.18쯤)는 벽으로
     keep = np.zeros((H, W), bool)
-    for k, q in enumerate(WIN_PARTS):
-        m = poly_mask(H, W, q)
-        if k != 2:   # 봉·커튼 칸 둘레에 걸린 맨 벽은 칠한다(커튼은 더 누렇다 — 파랑 192~206). 창유리 칸은 그대로(흰 구름이 벽처럼 보여서)
-            px = img * 255
-            m &= ~((px[..., 2] >= 210) & (px[..., 0] - px[..., 2] <= 26) & (chroma < 0.12))
-        keep |= m
+    # 창·커튼(11/29 가르시아 "커튼 아래 색깔 다르게 나오는 문제랑 커튼 주변 색깔 뜨는 것") — 예전엔 칸(WIN_PARTS) 안의 밝은 벽만 골라 칠해서
+    # 커튼 가장자리·창턱 아래의 그늘진 크림 벽이 남아 다른 벽지에서 크림 테두리·띠로 떴다(커튼 천과 벽 크림은 색이 겹쳐 색으로는 못 가름).
+    # 이제 칸 안에서 진한 테두리선·나무로 둘러싸인 덩어리(봉·커튼·창틀·유리·창턱)만 남기고 그 밖은 다 벽으로 칠한다
+    winU = np.zeros((H, W), bool)
+    for q in WIN_PARTS:
+        winU |= poly_mask(H, W, q)
+    line = winU & ((L < 0.42) | (chroma > 0.25))
+    body = ndimage.binary_fill_holes(ndimage.binary_closing(line, iterations=3)) & winU
+    lab, n = ndimage.label(body)
+    if n:
+        sz = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+        body = np.isin(lab, 1 + np.nonzero(sz > 400)[0])   # 잔티(벽 무늬 점)는 버림
+    keep |= body
     keep |= (poly_mask(H, W, SHELF_QUADS[0]) | poly_mask(H, W, SHELF_QUADS[1]) | poly_mask(H, W, DOOR)) & woody   # 선반·문 나무(벽에 진 그림자는 칠함)
     return wall & ~keep, floor
 

@@ -16,20 +16,20 @@
     var css =
       '.ss-row{display:flex;align-items:center;gap:12px;}' +
       '.ss-days{flex:1;display:flex;justify-content:space-between;gap:4px;}' +
-      '.ss-day{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#6b5d4e);}' +
+      '.ss-day{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 12px Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#6b5d4e);}' +
       '.ss-dot{width:28px;height:28px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;' +
         'border-radius:50%;border:2px dashed var(--panel-border,#e0cfb9);' + '}' +
       '.ss-day.is-walked .ss-dot{' + 'border:none;background:var(--accent,#b8563a);color:#fff;' + '}' +   // 색은 화면 테마(theme.js)
       '.ss-day.is-today .ss-lbl{color:var(--accent,#b8563a);}' +
       '.ss-stamp{flex-shrink:0;width:58px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;transform:rotate(-8deg);' +
         'font:900 15px/1 Pretendard,-apple-system,sans-serif;' + 'border-radius:50%;border:3px dashed var(--panel-border,#d8cbb8);color:rgba(var(--shadow-rgb,74,63,53),0.72);' + '}' +   // 2026-11-23 밤 출시 점검: 0.45는 대비 3:1이라 진하게
-      '.ss-stamp small{display:block;font-size:10px;font-weight:800;margin-top:3px;}' +
-      '.ss-sum{word-break:keep-all;font:13px/1.5 Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#6b5d4e);margin:10px 0 0;}' +
+      '.ss-stamp small{display:block;font-size:12px;font-weight:800;margin-top:3px;}' +
+      '.ss-sum{word-break:keep-all;font:15px/1.5 Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#6b5d4e);margin:10px 0 0;}' +
       '.ss-sum b{color:var(--ink,#4a3f35);}' +
-      '.ss-note{word-break:keep-all;font:11px/1.5 Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#8a7a68);margin:2px 0 0;}' +
+      '.ss-note{word-break:keep-all;font:13px/1.5 Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#8a7a68);margin:2px 0 0;}' +
       '.ss-board{display:flex;justify-content:space-between;gap:4px;}' +
-      '.ss-week{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 10px Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#8a7a68);}' +
-      '.ss-week .ss-stamp{width:34px;height:34px;font-size:11px;border-width:2px;transform:rotate(-6deg);}';
+      '.ss-week{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px Pretendard,-apple-system,sans-serif;color:var(--ink-soft,#8a7a68);}' +
+      '.ss-week .ss-stamp{width:34px;height:34px;font-size:13px;border-width:2px;transform:rotate(-6deg);}';
     var el = document.createElement('style');
     el.textContent = css;
     document.head.appendChild(el);
@@ -84,7 +84,7 @@
     if (!opts.compact) {   // 산책 끝 화면은 글을 줄인다(2026-11-18 "텍스트가 너무 많아") — 안내는 [오늘]·주민증에서
       var note = document.createElement('p');
       note.className = 'ss-note';
-      note.textContent = '시간만 잰 산책도 들어가요(5분 이상) · 월요일마다 새로 시작해요';
+      note.innerHTML = '<a href="rewards.html#steady" style="color:inherit">보상 받는 법 ›</a>';   // 11/29 규칙은 보상 받는 법 한 곳
       box.appendChild(note);
     }
     return box;

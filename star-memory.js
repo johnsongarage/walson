@@ -2,11 +2,13 @@
 // 가르시아 "별을 눌렀을 때 ① 그날의 하늘 ② 그날의 기록 ③ 그날의 문장(왈슨이 데이터를 재해석한 짧은 기억 문장)
 //   + 왈슨 문장을 고치거나 자기만의 한 줄 — 시스템이 해석한 기억과 사용자가 남긴 기억이 같이" → "앱 [아지트]에 붙이기".
 // 시안: star-memory-sian.html(날씨 있음/없음 두 모드). 앱은 아직 날씨를 받지 않아서 "날씨 없음" 쪽만 —
-//   해 지는 시각·달 모양·절기는 날짜와 시각만으로 휴대폰이 계산하고, 나머지는 내 산책 기록(습관·간격·가장 긴 산책·별자리 자리)에서.
+//   해 지는 시각·달 모양·절기는 날짜와 시각만으로 휴대폰이 계산하고, 나머지는 내 산책 기록(습관·간격·가장 긴 산책·걸은 날 이정표)에서.
 //   동네 날씨를 붙이려면 날짜 + 동네 중심 좌표를 밖으로 보내야 해서 따로 확인받고 붙인다(CLAUDE.md 개인정보).
 // 문장은 정해 둔 규칙으로 만든다(AI·서버 없음). 문장마다 근거를 같이 보인다.
 // 고친 문장·내 한 줄: localStorage walson_star_memory { [WalsonStore.walkId]: { edit, line, at } } — 이 휴대폰에만(기록 옮기기 파일엔 들어감).
 // 그림 칸(하늘 장면)은 테마와 상관없이 그 시간 하늘 색이라 hsl()로 적는다.
+// 11/30 main 합치기: 별자리는 걸은 날로 센다(walk-stars.js DAYS 8일 완성 · BORUM 15일 보름 · MILKY 25일 은하수) — "15번째 별 = 눈"은 뺌.
+//   main의 별 카드(walk-stars.js openDay — 저장·공유 한 장)는 이 카드 아래 [별 카드로 저장·공유]로. 글씨는 보조 14px 이상(CLAUDE.md 글자 줄이기 6단계).
 (function () {
   'use strict';
   var KEY = 'walson_star_memory';
@@ -25,6 +27,7 @@
   function hmText(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return (m / 60 | 0) + ':' + pad2(m % 60); }
   function todName(h) { return h >= 5 && h < 11 ? '아침' : h >= 11 && h < 17 ? '낮' : h >= 17 && h < 20 ? '저녁' : '밤'; }
   function dayNum(date) { return Math.round(new Date(date + 'T12:00:00').getTime() / 864e5); }
+  function eul(s) { var c = String(s).charCodeAt(String(s).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; }
 
   // ── 산책 하나 읽기 ──
   function read(w) {
@@ -73,11 +76,11 @@
   }
 
   // ── 그날에 맞는 것(점수가 높을수록 드문 것) ──
-  // ctx: { all: 이 기기 산책 기록(시간 순), at: 이 산책의 자리, monthStars: 이번 달 별 산책들, idx: 이번 달 몇 번째 별(0부터), name: 별자리 이름 }
+  // ctx: { all: 이 기기 산책 기록(시간 순), at: 이 산책의 자리, monthStars: 이번 달 별 산책들, nth: 이번 달 걸은 날 몇째(1부터), name: 별자리 이름 }
   function facts(r, ctx) {
     var out = [], prev = ctx.all.slice(0, ctx.at).filter(countable).map(read);
     var last = prev[prev.length - 1], gap = last ? dayNum(r.date) - dayNum(last.date) : 0;
-    var nm = ctx.name, idx = ctx.idx;
+    var nm = ctx.name, nth = ctx.nth || 0;
     if (r.start != null) {
       var tod = r.tod, s = r.start, e = r.start + r.min, ss = sunsetMin(r.date);
       if (ss >= s - 10 && ss <= e + 10)
@@ -116,9 +119,11 @@
       out.push({ k: 'gap', score: 6, lead: gn + ' 만에 나간 길', second: gn + ' 만의 산책이었어요.', why: '지난 산책 ' + Number(last.date.slice(5, 7)) + '/' + Number(last.date.slice(8, 10)) + ' 뒤 ' + gap + '일' });
     }
     if (!prev.length) out.push({ k: 'first', score: 9, lead: '왈슨에서 처음 함께 걸은 날', why: '이 휴대폰의 첫 산책' });
-    if (idx === 14) out.push({ k: 'eyes', score: 7, lead: nm + '가 눈을 뜬 날', second: nm + '가 눈을 뜬 별이에요.', why: '이번 달 15번째 별 — 마지막 눈' });
-    else if (idx === 12 || idx === 13)
-      out.push({ k: 'pos', score: 4, lead: nm + '의 ' + (idx === 12 ? '코' : '눈') + ' 자리', second: nm + '의 ' + (idx === 12 ? '코가' : '한쪽 눈이') + ' 된 별이에요.', why: '이번 달 ' + (idx + 1) + '번째 별' });
+    // 이정표 — 이번 달 걸은 날로(walk-stars.js DAYS·BORUM·MILKY)
+    var S = window.WalsonStars;
+    var mile = S && nth ? (nth === S.MILKY ? ['은하수가 흐른 날', '은하수가 흐르기 시작한 별이에요.'] : nth === S.BORUM ? ['보름을 채운 날', '보름을 채운 별이에요.']
+      : nth === S.DAYS ? [nm + eul(nm) + ' 완성한 날', nm + eul(nm) + ' 완성한 별이에요.'] : null) : null;
+    if (mile) out.push({ k: 'mile', score: 7, lead: mile[0], second: mile[1], why: '이번 달 걸은 날 ' + nth + '일째' });
     out.sort(function (a, b) { return b.score - a.score; });
     return out;
   }
@@ -127,7 +132,7 @@
   function sentence(r, ctx) {
     var fs = facts(r, ctx);
     if (r.start == null) {
-      var fa = fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|eyes)$/.test(f.k); })[0];
+      var fa = fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0];
       var day = Number(r.date.slice(5, 7)) + '월 ' + Number(r.date.slice(8, 10)) + '일';
       return { text: (fa ? fa.lead : day) + ', ' + r.min + '분을 다녀온 산책이 별 하나로 남았어요.',
         basis: (fa ? [fa.why] : []).concat(['다녀와서 적은 산책이라 시각은 몰라요 — 시간대·해·달은 빼요', '걸은 시간 ' + r.min + '분(적은 값)']) };
@@ -190,32 +195,35 @@
   }
 
   // ── 카드 ──
-  var CSS = '.wsm-back{position:fixed;inset:0;z-index:1200;background:rgba(10,8,30,.5);display:flex;align-items:flex-end;justify-content:center}' +
+  // z-index: 큰 하늘 판(walk-stars.js .wst-back 1150) 위, 별 카드(.wsc-back 1160) 아래 — [별 카드로 저장·공유]가 이 카드 위에 뜬다
+  var CSS = '.wsm-back{position:fixed;inset:0;z-index:1155;background:rgba(10,8,30,.5);display:flex;align-items:flex-end;justify-content:center}' +
     '.wsm{width:100%;max-width:440px;max-height:94vh;overflow-y:auto;background:var(--bg,#fffdfd);color:var(--ink,#121215);border-radius:22px 22px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;animation:wsm-up .28s ease-out}' +
     '@keyframes wsm-up{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){.wsm{animation:none}}' +
-    '.wsm-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.wsm-head b{font-size:17px;font-weight:900}.wsm-head small{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft,#6b6b70);margin-top:2px}' +
-    '.wsm-x{border:0;background:var(--panel,#fff);color:var(--ink,#121215);width:36px;height:36px;border-radius:50%;font-size:19px;font-weight:800;cursor:pointer;flex:none}' +
-    '.wsm-part{margin:14px 2px 6px;font-size:12px;font-weight:900;color:var(--accent,#e0457b)}.wsm-part small{color:var(--ink-soft,#6b6b70);font-weight:700;margin-left:4px}' +
+    '.wsm-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.wsm-head b{font-size:18px;font-weight:900}.wsm-head small{display:block;font-size:14px;font-weight:700;color:var(--ink-soft,#6b6b70);margin-top:2px}' +
+    '.wsm-x{border:0;background:var(--panel,#fff);color:var(--ink,#121215);width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:800;cursor:pointer;flex:none}' +
+    '.wsm-part{margin:14px 2px 6px;font-size:14px;font-weight:900;color:var(--accent,#e0457b)}' +
     '.wsm-scene{position:relative;border-radius:16px;overflow:hidden}.wsm-scene canvas{display:block;width:100%;height:140px}' +
-    '.wsm-tag{position:absolute;left:10px;top:9px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}' +
-    '.wsm-flow{display:flex;gap:4px;margin-top:8px}.wsm-flow div{flex:1;text-align:center;border-radius:10px;padding:6px 2px 5px;background:var(--panel,#fff);font-size:15px;line-height:1.1}' +
-    '.wsm-flow small{display:block;font-size:11px;font-weight:800;color:var(--ink-soft,#6b6b70);margin-top:3px}' +
+    '.wsm-tag{position:absolute;left:10px;top:9px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}' +
+    '.wsm-flow{display:flex;gap:4px;margin-top:8px}.wsm-flow div{flex:1;text-align:center;border-radius:10px;padding:6px 2px 6px;background:var(--panel,#fff);font-size:16px;line-height:1.1}' +
+    '.wsm-flow small{display:block;font-size:14px;font-weight:800;color:var(--ink-soft,#6b6b70);margin-top:4px}' +
     '.wsm-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wsm-facts div{background:var(--panel,#fff);border:1px solid var(--panel-border,#f0d6e2);border-radius:12px;padding:8px 9px}' +
-    '.wsm-facts small{display:block;font-size:11px;font-weight:700;color:var(--ink-soft,#6b6b70)}.wsm-facts b{display:block;font-size:15px;font-weight:900;margin-top:2px}.wsm-facts b.dim{font-size:12.5px;font-weight:700;color:var(--ink-soft,#6b6b70)}' +
+    '.wsm-facts small{display:block;font-size:14px;font-weight:700;color:var(--ink-soft,#6b6b70)}.wsm-facts b{display:block;font-size:16px;font-weight:900;margin-top:2px;word-break:keep-all}.wsm-facts b.dim{font-size:14px;font-weight:700;color:var(--ink-soft,#6b6b70)}' +
     '.wsm-line{background:var(--panel,#fff);border:1px solid var(--panel-border,#f0d6e2);border-radius:16px;padding:13px 13px 11px}' +
-    '.wsm-who{font-size:11.5px;font-weight:800;color:var(--ink-soft,#6b6b70);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.wsm-badge{background:var(--hl,#fff0f6);color:var(--hl-ink,#121215);border-radius:999px;padding:2px 8px}' +
+    '.wsm-who{font-size:14px;font-weight:800;color:var(--ink-soft,#6b6b70);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.wsm-badge{background:var(--hl,#fff0f6);color:var(--hl-ink,#121215);border-radius:999px;padding:2px 9px}' +
     '.wsm-said{margin:7px 0 0;font-size:17px;line-height:1.55;font-weight:800;word-break:keep-all}' +
-    '.wsm-basis{margin:9px 0 0;padding:0;list-style:none;font-size:11.5px;line-height:1.6;color:var(--ink-soft,#6b6b70)}.wsm-basis li:before{content:"· "}' +
-    '.wsm-orig{margin-top:8px;font-size:12px;color:var(--ink-soft,#6b6b70)}.wsm-orig summary{cursor:pointer;font-weight:700}.wsm-orig p{margin:5px 0 0;line-height:1.5}' +
-    '.wsm-mine{margin-top:9px;border-left:3px solid var(--accent,#e0457b);padding:4px 0 4px 10px}.wsm-mine p{margin:4px 0 0;font-size:15px;font-weight:700;line-height:1.5;word-break:keep-all}' +
-    '.wsm-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.wsm-btns button{border:1.5px solid var(--panel-border,#f0d6e2);background:var(--bg,#fffdfd);color:var(--ink,#121215);border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}' +
+    '.wsm-basis{margin:9px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.6;color:var(--ink-soft,#6b6b70)}.wsm-basis li:before{content:"· "}' +
+    '.wsm-orig{margin-top:8px;font-size:14px;color:var(--ink-soft,#6b6b70)}.wsm-orig summary{cursor:pointer;font-weight:700}.wsm-orig p{margin:5px 0 0;line-height:1.5}' +
+    '.wsm-mine{margin-top:9px;border-left:3px solid var(--accent,#e0457b);padding:4px 0 4px 10px}.wsm-mine p{margin:4px 0 0;font-size:16px;font-weight:700;line-height:1.5;word-break:keep-all}' +
+    '.wsm-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.wsm-btns button{border:1.5px solid var(--panel-border,#f0d6e2);background:var(--bg,#fffdfd);color:var(--ink,#121215);border-radius:999px;padding:9px 14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
     '.wsm-btns button.main{background:var(--accent,#e0457b);border-color:var(--accent,#e0457b);color:#fff}' +
+    '.wsm-end{margin-top:12px}.wsm-end button{flex:1;min-height:46px}' +
     '.wsm-edit textarea,.wsm-edit input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;color:var(--ink,#121215);background:var(--bg,#fffdfd);border:1.5px solid var(--panel-border,#f0d6e2);border-radius:12px;padding:9px 10px;margin-top:8px;resize:vertical}' +
-    '.wsm-cnt{text-align:right;font-size:11px;color:var(--ink-soft,#6b6b70);margin-top:3px}' +
-    '.wsm-note{margin:10px 2px 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft,#6b6b70)}';
+    '.wsm-cnt{text-align:right;font-size:14px;color:var(--ink-soft,#6b6b70);margin-top:3px}' +
+    '.wsm-note{margin:12px 2px 0}.wsm-lock{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:var(--ink-soft,#6b6b70);text-decoration:none}.wsm-lock svg{width:13px;height:13px;flex:none}';
+  var LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 
-  // w: 산책 기록 하나, o: { idx(이번 달 몇 번째 별, 0부터), monthStars(이번 달 별 산책 기록들), name(별자리 이름), dog(도트 강아지 id), onChange }
+  // w: 산책 기록 하나, o: { nth(이번 달 걸은 날 몇째, 1부터), monthStars(이번 달 별 산책 기록들), name(별자리 이름), dog(도트 강아지 id), onChange }
   function open(w, o) {
     o = o || {};
     if (!w || !w.date) return null;
@@ -223,18 +231,19 @@
     var all = walks(), at = all.indexOf(w);
     if (at < 0) { var wid = idOf(w); for (var i = 0; i < all.length; i++) if (idOf(all[i]) === wid) { at = i; break; } }
     if (at < 0) at = all.length;
-    var r = read(w), name = o.name || '우리 개 별자리', idx = o.idx == null ? -1 : o.idx;
-    var ctx = { all: all, at: at, monthStars: o.monthStars || [], idx: idx, name: name };
+    var r = read(w), name = o.name || '우리 개 별자리', nth = o.nth || 0;
+    var ctx = { all: all, at: at, monthStars: o.monthStars || [], nth: nth, name: name };
     var sent = sentence(r, ctx), id = idOf(w), mode = 'view';
     var d = new Date(r.date + 'T12:00');
     var title = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일';
-    var sub = idx >= 15 ? name + ' 둘레 별가루' : idx >= 0 ? name + ' ' + (idx + 1) + '번째 별' : '';
+    var sub = nth ? name + ' · ' + nth + '일째 별' : '';
     var ma = moonAge(r.date, r.start), ss = sunsetMin(r.date);
+    var S = window.WalsonStars, canCard = !!(S && S.openDay);
 
     var back = document.createElement('div'); back.className = 'wsm-back';
     back.innerHTML = '<div class="wsm" role="dialog" aria-modal="true" aria-label="' + esc(title) + ' 별 기억">' +
       '<div class="wsm-head"><div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div><button type="button" class="wsm-x" data-a="close" aria-label="닫기">×</button></div>' +
-      '<p class="wsm-part">① 그날의 하늘<small>' + (r.start == null ? '시각을 몰라서 그날 하루만' : '해·달은 날짜와 시각으로 휴대폰이 계산') + '</small></p>' +
+      '<p class="wsm-part">① 그날의 하늘</p>' +
       '<div class="wsm-scene"><canvas aria-hidden="true"></canvas><span class="wsm-tag"></span></div>' +
       '<div class="wsm-flow"><div>🗓️<small>' + esc(seasonText(r.date)) + '</small></div><div>🌇<small>해 짐 ' + hmText(ss) + '</small></div>' +
         (r.start == null ? '' : '<div>' + moonIcon(ma) + '<small>' + esc(moonName(ma)) + '</small></div>') + '</div>' +
@@ -249,7 +258,8 @@
       ].map(function (c) { return '<div><small>' + c[0] + '</small>' + (c[1] != null ? '<b>' + esc(c[1]) + '</b>' : '<b class="dim">' + c[2] + '</b>') + '</div>'; }).join('') + '</div>' +
       '<p class="wsm-part">③ 그날의 문장</p>' +
       '<div class="wsm-line"></div>' +
-      '<p class="wsm-note">왈슨 문장은 그날 기록과 휴대폰이 계산한 해·달·절기로 만들어요. 고친 문장과 내 한 줄은 이 휴대폰에만 남아요.</p>' +
+      (canCard ? '<div class="wsm-btns wsm-end"><button type="button" data-a="card">✦ 별 카드로 저장·공유</button></div>' : '') +
+      '<p class="wsm-note"><a class="wsm-lock" href="privacy.html">' + LOCK + '이 휴대폰에만 남아요</a></p>' +
       '</div>';
     document.body.appendChild(back);
     var cv = back.querySelector('canvas'), line = back.querySelector('.wsm-line');
@@ -276,7 +286,7 @@
         return;
       }
       var edited = !!my.edit;
-      line.innerHTML = '<div class="wsm-who">' + (edited ? '<span class="wsm-badge">내가 고친 문장</span>' : '<span class="wsm-badge">왈슨의 문장</span>그날 기록으로 다시 쓴 기억') + '</div>' +
+      line.innerHTML = '<div class="wsm-who"><span class="wsm-badge">' + (edited ? '내가 고친 문장' : '왈슨의 문장') + '</span></div>' +
         '<p class="wsm-said"></p>' +
         (edited ? '<details class="wsm-orig"><summary>왈슨 원래 문장</summary><p></p></details>'
                 : '<ul class="wsm-basis">' + sent.basis.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>') +
@@ -295,13 +305,17 @@
     }
     draw();
     function close() { back.remove(); document.removeEventListener('keydown', onKey, true); if (o.onClose) o.onClose(); }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function onKey(e) {
+      if (e.key !== 'Escape' || document.querySelector('.wsc-back')) return;   // 위에 별 카드가 떠 있으면 그것부터(별 카드가 닫음)
+      e.stopPropagation(); close();
+    }
     document.addEventListener('keydown', onKey, true);   // 아래 큰 하늘 판보다 먼저 닫힘
     back.addEventListener('click', function (e) {
       if (e.target === back) { close(); return; }
       var t = e.target.closest && e.target.closest('[data-a]'), a = t && t.getAttribute('data-a');
       if (!a) return;
       if (a === 'close') close();
+      else if (a === 'card') { if (S && S.openDay) S.openDay(r.date); }   // main의 별 카드(그날 첫 산책 한 장 — 저장·공유)
       else if (a === 'toEdit') { mode = 'edit'; draw(); }
       else if (a === 'toLine') { mode = 'line'; draw(); }
       else if (a === 'cancel') { mode = 'view'; draw(); }
@@ -318,6 +332,6 @@
   // 그 산책에 내가 남긴 것이 있나(별에 분홍 테)
   function has(w) { var my = w && load()[idOf(w)]; return !!(my && (my.edit || my.line)); }
 
-  window.WalsonMemory = { open: open, has: has, sentence: function (w, o) { o = o || {}; var all = walks(), at = all.indexOf(w); return sentence(read(w), { all: all, at: at < 0 ? all.length : at, monthStars: o.monthStars || [], idx: o.idx == null ? -1 : o.idx, name: o.name || '우리 개 별자리' }); },
+  window.WalsonMemory = { open: open, has: has, sentence: function (w, o) { o = o || {}; var all = walks(), at = all.indexOf(w); return sentence(read(w), { all: all, at: at < 0 ? all.length : at, monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
     sunsetMin: sunsetMin, moonAge: moonAge, moonName: moonName, termOf: termOf };
 })();

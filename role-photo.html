@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 개 역할 사진</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fffdfd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 우리 개 역할 사진(2026-11-30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터 → 역할을 입혀 보내기, 산책 없이도).
+     계기: "산책을 인질로 한 우리 개 메타버스가 돼 간다 · 자기 개로 안 느껴지면 끝 아니냐" → Claude 추천 "현실의 우리 개가 주인공, 가상은 그 개를 비추는 렌즈":
+       ① 사진 한 장 → 우리 개 캐릭터(dog-art.js — 아지트 방 강아지와 같은 캐릭터) ② 역할·수트는 산책 없이도(새 사람을 데려오는 정문) ③ 산책은 별로만.
+     역할 열둘 + 꼬리콥터 · 그냥 귀엽게, 말풍선 세 갈래(위 · 걱정 · 츤데레), 그림 짜기는 role-card.js(수트 시험 화면과 같이).
+     그림: 고른 캐릭터(이 휴대폰 walson_dog_art)를 참고 그림으로 서버 함수(dog-sheet layout 'scene') → Gemini. 사진은 보내지 않는다(캐릭터 그림만).
+     그린 역할 그림은 이 화면에만 — 저장하거나 보내야 남는다. 역할마다 세 번까지(서버 한도).
+     사용 통계: 보내기 share_click(what role-역할 · via role · line 말 갈래) · 저장 card_saved(what role-역할 · format · how save). 이름·말 내용은 안 보냄. */
+  :root { --soft: #ede6e8; }
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    :root { --soft: color-mix(in srgb, var(--accent-tint) 18%, color-mix(in srgb, var(--ink) 8.5%, var(--panel))); }
+  }
+  html[data-palette="black"] { --soft: #2a2a31; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 460px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .topbar a { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; text-decoration: none;
+    background: var(--panel); border: 1px solid var(--panel-border); color: var(--ink); font-size: 18px; }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.01em; }
+  .lead { margin: 0 2px 12px; font-size: 16px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .hyo { display: block; margin: -4px 2px 12px; font-size: 15px; font-weight: 800; color: var(--accent); text-decoration: none; }   /* 효도 카드(11/30 hyodo.html) — 한 줄 링크만 */
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); }
+  .panel h2 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
+  .panel p { margin: 0 0 8px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+  .me { display: flex; align-items: center; gap: 12px; }
+  .me img { width: 84px; height: 84px; object-fit: contain; image-rendering: pixelated; background: var(--soft); border-radius: 14px; padding: 6px; flex: none; }
+  .me b { display: block; font-size: 17px; font-weight: 900; }
+  .me small { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
+  .me button { margin-top: 6px; border: 1.5px solid var(--panel-border); border-radius: 999px; padding: 6px 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .lab { display: block; font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 10px 0 4px; }
+  .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+  .chips button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 8px 12px;
+    font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .big { display: block; width: 100%; border: 2px solid var(--line); border-radius: 999px; padding: 13px 10px; margin-top: 12px; background: var(--hl); color: var(--hl-ink);
+    font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .hint { font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin: 6px 0 0; word-break: keep-all; }
+  .pmode, .fl { display: flex; gap: 6px; }
+  .fl { margin-top: 10px; }
+  .pmode button, .fl button { flex: 1; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 8px 4px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .pmode button[aria-pressed="true"], .fl button[aria-pressed="true"] { background: var(--line); color: var(--hl); border-color: var(--line); }
+  .card-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .card-h b { font-size: 16px; font-weight: 900; }
+  .card-h span { font-size: 14px; color: var(--ink-soft); }
+  canvas.view { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--soft); cursor: crosshair; touch-action: manipulation; }
+  .lines { margin-top: 8px; }
+  input.txt { width: 100%; margin-top: 6px; border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 9px 10px; background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 16px; }
+  input.txt:focus { outline: none; border-color: var(--accent); }
+  .err { color: var(--accent) !important; font-weight: 800; margin: 8px 0 0 !important; }
+  .err:empty { display: none; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .row button { border: 2px solid var(--line); border-radius: 999px; padding: 11px 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+  .row button.go { background: var(--hl); color: var(--hl-ink); }
+  .row.sm button { border-width: 1.5px; border-color: var(--panel-border); font-size: 14px; font-weight: 800; padding: 9px 6px; }
+  .wait { text-align: center; padding: 18px 6px; }
+  .wait b { display: block; font-size: 17px; font-weight: 900; margin-bottom: 4px; color: var(--ink); }
+</style>
+</head>
+<body>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
+<script src="site-config.js?v=12"></script>
+<script src="inapp.js?v=5"></script>
+<script src="track.js?v=11"></script>
+<script src="device.js?v=1"></script>
+<script src="save-image.js?v=4"></script>
+<script src="canvas-view.js?v=1"></script>
+<!-- 아지트 방 강아지도 같이 바꾸려고(WalsonAzit.loadState·saveState) — azit-room.js가 먼저 부르는 것들 -->
+<script src="spots-data.js"></script>
+<script src="reward-rules.js?v=18"></script>
+<script src="showrooms-data.js?v=2"></script>
+<script src="azit-room.js?v=44"></script>
+<script src="dog-sheet.js?v=2"></script>
+<script src="dog-art.js?v=4"></script>
+<script src="role-card.js?v=5"></script>
+
+<div class="wrap">
+  <div class="topbar">
+    <a href="azit.html" title="돌아가기" onclick="if (history.length > 1) { history.back(); return false; }">←</a>
+    <h1>우리 개 역할 사진</h1>
+  </div>
+  <p class="lead">우리 개한테 역할을 입혀 카톡·인스타로 보내 보세요. 산책 안 해도 돼요.</p>
+  <a class="hyo" href="hyodo.html">엄마·할머니께 보내는 효도 카드도 있어요 →</a>
+
+  <!-- 그림 서버 확인 중 / 아직 준비 중 -->
+  <section class="panel wait" id="p-wait"><b id="wait-t">잠깐만요…</b><span class="hint" id="wait-s"></span></section>
+
+  <!-- 우리 개 캐릭터가 아직 없으면 — 여기서 바로 그린다(아지트 방 강아지도 같이 바뀐다) -->
+  <section class="panel" id="p-make" hidden>
+    <h2>먼저 우리 개를 그려요</h2>
+    <p>사진 한 장이면 우리 개 그대로 도트 캐릭터로 그려요. 아지트 방에도 이 강아지가 와요.</p>
+    <div id="maker"></div>
+  </section>
+
+  <section id="p-main" hidden>
+    <div class="panel">
+      <div class="me">
+        <img id="me-img" alt="우리 개 캐릭터">
+        <div><b id="me-name">우리 개</b><small>사진으로 그린 우리 개</small><button type="button" id="me-redo">다시 그리기</button></div>
+      </div>
+      <div id="me-maker" hidden style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <h2>어떤 역할을 줘 볼까요?</h2>
+      <div class="chips" id="roles" role="group" aria-label="역할"></div>
+      <span class="lab">이런 것도</span>
+      <div class="chips" id="extras" role="group" aria-label="그 밖"></div>
+      <button class="big" id="draw" type="button" disabled>역할을 골라 주세요</button>
+      <p class="hint">한 장 그리는 데 20~40초 걸려요. 역할마다 세 번까지 그릴 수 있어요. 그린 그림은 저장하거나 보내야 남아요.</p>
+    </div>
+    <div class="pmode" id="fmt" hidden><button type="button" data-f="kakao" aria-pressed="true">카톡용 4:5</button><button type="button" data-f="story" aria-pressed="false">스토리 9:16</button></div>
+    <div id="cards" style="margin-top:12px"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var RC = window.WalsonRoleCard, DA = window.WalsonDogArt;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function track(ev, o) { try { if (window.WalsonTrack) WalsonTrack.send(ev, o); } catch (e) { /* 통계 실패는 무시 */ } }
+  // 조사 로/으로 — 받침이 있으면 '으로'(ㄹ 받침은 '로')
+  function ro(s) { s = String(s); var c = s.charCodeAt(s.length - 1) - 0xAC00, b = c >= 0 && c < 11172 ? c % 28 : 0; return s + (b && b !== 8 ? '으로' : '로'); }
+
+  var profile = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
+  var name = String(profile.name || '').trim().slice(0, 8);
+  var breed = String(profile.breed || '').trim();
+  var art = DA.load();        // { png, at } — 고른 우리 개 캐릭터
+  var scenes = [];            // 그림 서버에 있는 역할
+  var pickKind = '', fmt = 'kakao', cards = {}, order = [];   // 그린 역할 카드(이 화면에만)
+
+  // ── 시작: 그림 서버 확인 → 캐릭터가 있으면 역할 고르기, 없으면 캐릭터부터 ──
+  DA.ping().then(function (r) {
+    scenes = (r && r.scenes) || [];
+    if (!r || !r.char) {
+      $('wait-t').textContent = r && r.off ? '인터넷 연결을 확인해 주세요' : '곧 열려요';
+      $('wait-s').textContent = r && r.off ? '연결되면 다시 열어 주세요.' : '우리 개 그림 서버를 준비하고 있어요. 조금만 기다려 주세요.';
+      return;
+    }
+    $('p-wait').hidden = true;
+    if (art) showMain(); else showMake();
+  });
+  function showMake() {
+    $('p-make').hidden = false; $('p-main').hidden = true;
+    DA.maker($('maker'), { breed: function () { return breed; }, onPick: function (c) { keep(c); } });
+  }
+  // 고른 캐릭터를 이 휴대폰에(아지트 방 강아지도 같이)
+  function keep(c) {
+    DA.save(c); DA.toAzit(c); art = DA.load() || { png: c.hi };
+    $('me-img').src = art.png;
+    if (!$('p-main').hidden) return;
+    $('p-make').hidden = true; showMain();
+  }
+  function showMain() {
+    $('p-main').hidden = false;
+    $('me-img').src = art.png;
+    $('me-name').textContent = name || '우리 개';
+    renderKinds();
+  }
+  var redo = null;
+  $('me-redo').addEventListener('click', function () {
+    var box = $('me-maker');
+    if (redo) { box.hidden = !box.hidden; return; }
+    box.hidden = false;
+    redo = DA.maker(box, { breed: function () { return breed; }, onPick: function (c) { keep(c); } });
+  });
+
+  // ── 역할 고르기 ──
+  function chipsOf(list) {
+    return list.map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (pickKind === k) + '">' + esc(RC.label(k)) + '</button>'; }).join('');
+  }
+  function renderKinds() {
+    $('roles').innerHTML = chipsOf(RC.ROLES); $('extras').innerHTML = chipsOf(RC.EXTRAS);
+    var c = cards[pickKind], b = $('draw');
+    if (!pickKind) { b.textContent = '역할을 골라 주세요'; b.disabled = true; return; }
+    var left = 3 - (c ? c.tries : 0);
+    b.textContent = c && c.busy ? '그리는 중…' : left <= 0 ? '이 역할은 세 번 다 그렸어요' : c && c.img ? RC.label(pickKind) + ' 다시 그리기(' + left + '번 남음)'
+      : pickKind === 'cute' ? '그냥 귀엽게 그리기' : ro(RC.label(pickKind)) + ' 그리기';
+    b.disabled = (c && c.busy) || left <= 0;
+  }
+  function onKind(e) {
+    var b = e.target.closest('button[data-k]'); if (!b) return;
+    pickKind = pickKind === b.dataset.k ? '' : b.dataset.k; renderKinds();
+  }
+  $('roles').addEventListener('click', onKind);
+  $('extras').addEventListener('click', onKind);
+  $('draw').addEventListener('click', function () { if (pickKind) draw(pickKind); });
+
+  // ── 그리기 ──
+  function draw(k) {
+    var c = cards[k];
+    if (!c) { c = cards[k] = RC.newCard(); order.unshift(k); buildCards(); }
+    if (c.busy || c.tries >= 3) return;
+    if (scenes.indexOf(k) < 0) { c.err = '이 역할은 아직 준비 중이에요.'; syncCard(k); paintCard(k); return; }
+    c.busy = true; c.err = ''; c.t0 = Date.now();
+    syncCard(k); paintCard(k); tick(); renderKinds();
+    var el = cardEl(k); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    DA.role({ ref: art.png, kind: k, breed: breed })
+      .then(function (im) { c.img = im; c.tries++; },
+        function (e) { if (e && e.why === 'dog') c.tries = 3; c.err = DA.errText(e); })
+      .then(function () { c.busy = false; syncCard(k); paintCard(k); tick(); renderKinds(); });
+  }
+  var timer = 0;
+  function tick() {
+    var any = order.some(function (k) { return cards[k].busy; });
+    if (any && !timer) timer = setInterval(function () { order.forEach(function (k) { if (cards[k].busy) paintCard(k); }); tick(); }, 1000);
+    if (!any && timer) { clearInterval(timer); timer = 0; }
+  }
+
+  // ── 카드 ──
+  function cardEl(k) { return $('cards').querySelector('.card[data-k="' + k + '"]'); }
+  function part(k, r) { var el = cardEl(k); return el ? el.querySelector('[data-r="' + r + '"]') : null; }
+  function buildCards() {
+    var canShare = window.WalsonSave && WalsonSave.canShare();
+    $('fmt').hidden = !order.length;
+    $('cards').innerHTML = order.map(function (k) {
+      return '<div class="panel card" data-k="' + k + '">' +
+        '<div class="card-h"><b>' + esc(RC.label(k)) + '</b><span data-r="tries"></span></div>' +
+        '<canvas class="view" data-r="view" aria-label="' + esc(RC.label(k)) + ' 그림 — 누르면 말풍선 꼬리가 그쪽을 가리켜요"></canvas>' +
+        '<div class="fl" data-r="fl" role="group" aria-label="말 갈래">' + RC.FLAVORS.map(function (f) { return '<button type="button" data-fl="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="chips lines" data-r="lines"></div>' +
+        '<input class="txt" data-r="own" maxlength="22" placeholder="말풍선 직접 쓰기" autocomplete="off" value="' + esc(cards[k].custom) + '">' +
+        '<p class="err" data-r="err"></p>' +
+        '<div class="row">' + (canShare ? '<button type="button" class="go" data-act="share">보내기</button>' : '') + '<button type="button" data-act="save">저장</button></div>' +
+      '</div>';
+    }).join('');
+    order.forEach(function (k) { syncCard(k); paintCard(k); });
+  }
+  function syncCard(k) {
+    var c = cards[k], el = cardEl(k);
+    if (!el) return;
+    part(k, 'fl').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(!c.custom && b.dataset.fl === c.fl)); });
+    part(k, 'lines').innerHTML = (RC.KINDS[k].lines[c.fl] || []).map(function (l, i) {
+      return '<button type="button" data-line="' + i + '" aria-pressed="' + (!c.custom && c.li === i) + '">' + esc(l) + '</button>';
+    }).join('');
+    part(k, 'err').textContent = c.err;
+    part(k, 'tries').textContent = c.busy ? '그리는 중' : c.tries ? c.tries + '번째 그림' : '';
+    el.querySelectorAll('[data-act]').forEach(function (b) { b.disabled = !c.img || c.busy; });
+  }
+  function paintCard(k) {
+    var v = part(k, 'view');
+    if (v && window.WalsonView) WalsonView.show(v, RC.compose(cards[k], k, fmt, { name: name, forView: true, idle: '' }));
+  }
+  function paintAll() { order.forEach(paintCard); }
+  function fileName(k) { return 'walson-' + k + (fmt === 'story' ? '-story' : '') + '.png'; }
+
+  $('cards').addEventListener('click', function (e) {
+    var el = e.target.closest('.card'); if (!el) return;
+    var k = el.dataset.k, c = cards[k];
+    var fb = e.target.closest('button[data-fl]');
+    if (fb) { c.fl = fb.dataset.fl; c.li = 0; c.custom = ''; part(k, 'own').value = ''; syncCard(k); paintCard(k); return; }
+    var lb = e.target.closest('button[data-line]');
+    if (lb) { c.li = +lb.dataset.line; c.custom = ''; part(k, 'own').value = ''; syncCard(k); paintCard(k); return; }
+    var v = e.target.closest('canvas.view');
+    if (v && c.img) {
+      var r = v.getBoundingClientRect(), t = RC.tailAt(fmt, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      if (t) { c.tx = t.tx; c.ty = t.ty; paintCard(k); }
+      return;
+    }
+    var ab = e.target.closest('button[data-act]'); if (!ab || !c.img) return;
+    var big = RC.compose(c, k, fmt, { name: name });
+    if (ab.dataset.act === 'share') {
+      WalsonSave.share(big, fileName(k), RC.shareText(k, name, 'role-' + k));
+      track('share_click', { what: 'role-' + k, via: 'role', line: RC.sayOf(c) });
+    } else {
+      WalsonSave.save(big, fileName(k));
+      track('card_saved', { what: 'role-' + k, format: fmt, how: 'save' });
+    }
+  });
+  $('cards').addEventListener('input', function (e) {
+    var inp = e.target.closest('input[data-r="own"]'); if (!inp) return;
+    var k = inp.closest('.card').dataset.k;
+    cards[k].custom = inp.value.trim(); syncCard(k); paintCard(k);
+  });
+  $('fmt').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-f]'); if (!b) return;
+    fmt = b.dataset.f;
+    this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    paintAll();
+  });
+  RC.fonts().then(paintAll, function () { /* 글꼴 못 받아도 기본 글꼴로 */ });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+// 우리 개 캐릭터(2026-11-30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터). 전역 window.WalsonDogArt.
+// 왜: 아지트 방·역할 그림 같은 가상 콘텐츠는 전부 "이게 우리 애다"에 걸려 있는데, 방 강아지는 견종 그림이었다(말티즈면 다 같은 개).
+//     그림 공장(서버 함수 dog-sheet → Gemini)으로 우리 개 사진 한 장 → 우리 개 도트 캐릭터 한 장을 그려, 방 강아지와 역할 그림의 바탕으로 쓴다.
+// 흐름: 사진 고르기 → 1024px로 줄여 다시 그린 JPEG(찍은 곳 같은 사진 정보는 따라가지 않음) → 서버 함수(layout 'char') → Gemini가 그린 그림
+//       → dog-sheet.js 'char'로 초록 바탕 빼고 자르기 → 큰 그림(긴 변 320px — 역할 그림 참고·미리 보기) + 방 그림(키 88점, 점 하나 = 한 픽셀).
+//       한 사진에 세 번까지(서버 한도 — 처음 + 다시 그리기 2번), 그린 것 중 제일 닮은 걸 고른다.
+// 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 왈슨은 사진·그림을 저장하지 않는다(서버 기록 표엔 번호·날짜·됐는지만),
+//   구글 쪽은 유료 API 약관대로 — 개인정보 안내 privacy.html#art.
+// 저장: 고른 캐릭터만 이 휴대폰(localStorage walson_dog_art — 서버 백업엔 빼고, cloud-backup.js SKIP). 사진은 저장하지 않는다.
+// 서버가 옛 판이면(ping에 layouts·'char'가 없음) 쓰지 않는다 — 화면은 예전처럼 견종 강아지로.
+//
+// WalsonDogArt.ping() → Promise<{ ok, char, scenes }>     (한 번 묻고 10분 기억 — 그리지 않아 돈·한도 안 씀)
+// WalsonDogArt.photo(file) → Promise<{ b64, url, sig }>
+// WalsonDogArt.draw({ b64, sig, breed }) → Promise<{ hi, px, at }>   실패면 { why, code }로 reject
+// WalsonDogArt.role({ ref, kind, breed }) → Promise<HTMLImageElement>   역할 장면 — ref = 고른 캐릭터(hi)
+// WalsonDogArt.load() → { png, at } | null · save(cand) → true/false · toAzit(cand) — 아지트 방 강아지로(다른 화면에서 고를 때)
+// WalsonDogArt.errText(e)
+// WalsonDogArt.maker(box, { breed(), onPick(cand), onBusy(bool) }) — 사진 고르기 · 그리는 중 · 고르기 · 다시 그리기(첫 만남·아지트·역할 사진)
+(function () {
+  if (window.WalsonDogArt) return;
+  var CFG = window.WALSON_CONFIG || {}, CB = CFG.cloudBackup || {};
+  var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '';
+  var KEY = 'walson_dog_art', DEV = 'walson_art_dev', PING = 'walson_art_ping';
+  var TRIES = 3, PX_H = 88, HI = 320;   // HI: 큰 그림 긴 변 — 역할 그림 참고·미리 보기에 넉넉하고, localStorage에 무겁지 않게(PNG 100KB 안팎)
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i += 7) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  // 이 휴대폰 번호(서버 한도를 세는 이름 — 사람·사진을 알 수 있는 값이 아님)
+  function dev() {
+    var d = get(DEV);
+    if (!d || !/^[a-z0-9]{4,10}$/.test(d)) { d = Math.random().toString(36).slice(2, 9).replace(/[^a-z0-9]/g, '') || 'x'; set(DEV, d); }
+    return d;
+  }
+  function loadImg(src) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no({ why: 'img' }); }; im.src = src; });
+  }
+  function call(body) {
+    if (!FN) return Promise.reject({ why: 'off' });
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, why: 'http', code: r.status }; }); },
+        function () { throw { why: 'off' }; });
+  }
+
+  // ── 서버 판 확인 ──
+  var pingP = null;
+  function ping() {
+    if (pingP) return pingP;
+    try {
+      var c = JSON.parse(sessionStorage.getItem(PING) || 'null');
+      if (c && Date.now() - c.at < 600000) return (pingP = Promise.resolve(c.r));
+    } catch (e) { /* 기억 없음 */ }
+    pingP = (FN ? fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: '{"ping":1}' })
+      .then(function (r) { return r.json().catch(function () { return null; }); }) : Promise.resolve(null))
+      .then(function (j) {
+        var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
+          outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [],
+          queue: (j && j.ok && Number(j.queue)) || 0 };   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
+        try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
+        return r;
+      }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
+    return pingP;
+  }
+
+  // ── 사진 → 보낼 JPEG ──
+  function photo(file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight));
+        var w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+        // 다시 그려 새로 만든 JPEG — 원래 사진의 찍은 곳·기기 같은 정보는 따라가지 않는다
+        var data = c.toDataURL('image/jpeg', 0.9), b64 = data.slice(data.indexOf(',') + 1);
+        URL.revokeObjectURL(url);
+        ok({ b64: b64, url: data, sig: hash(b64).slice(0, 6) });
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); no({ why: 'img' }); };
+      im.src = url;
+    });
+  }
+
+  // ── 그린 그림 → 큰 그림(hi) + 방 그림(px) ──
+  function smallCopy(src, w, h) {   // 반씩 줄여 가며 곱게
+    var sw = src.width, sh = src.height;
+    while (sw / 2 >= w * 1.5) {
+      var t = document.createElement('canvas'); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2);
+      var tg = t.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, t.width, t.height);
+      src = t; sw = t.width; sh = t.height;
+    }
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+    return c;
+  }
+  function hiOf(src) {
+    var k = Math.min(1, HI / Math.max(src.width, src.height));
+    return (k < 1 ? smallCopy(src, Math.round(src.width * k), Math.round(src.height * k)) : src).toDataURL('image/png');
+  }
+  // 방 그림 — 키 88점(견종 도트와 비슷한 크기, 방에선 44점 키로 그린다). 테두리는 반투명 없이 딱 잘라 점 그림처럼
+  function pxOf(src) {
+    var th = Math.min(PX_H, src.height), tw = Math.max(1, Math.round(src.width * th / src.height));
+    var c = smallCopy(src, tw, th), g = c.getContext('2d'), d = g.getImageData(0, 0, tw, th), a = d.data;
+    for (var i = 3; i < a.length; i += 4) a[i] = a[i] >= 110 ? 255 : 0;
+    g.putImageData(d, 0, 0);
+    return c.toDataURL('image/png');
+  }
+  function fromImage(im) {
+    if (!window.WalsonSheet) throw { why: 'cut' };
+    var s = WalsonSheet.cut(im, 'char'), p = s.poses && s.poses.sit1;
+    if (!p || p.h < 60 || p.w < 30) throw { why: 'cut' };
+    return { hi: hiOf(p.c), px: pxOf(p.c), at: Date.now() };
+  }
+  function draw(o) {
+    return call({ dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char' })
+      .then(function (j) {
+        if (!j || !j.ok) throw (j || {});
+        if (j.layout !== 'char') throw { why: 'old' };   // 옛 판은 캐릭터 대신 동작 그림을 보낸다
+        return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
+      })
+      .then(fromImage);
+  }
+  // 역할 장면 — 고른 캐릭터를 흰 바탕에 얹어 참고 그림으로(투명 칸이 검게 읽히지 않게)
+  function role(o) {
+    return loadImg(o.ref).then(function (im) {
+      var pad = Math.round(Math.max(im.naturalWidth, im.naturalHeight) * 0.12);
+      var c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, pad, pad);
+      var data = c.toDataURL('image/png');
+      return call({ dog: 'r' + dev() + '_' + o.kind, kind: 'photo', breed: o.breed || '', image: data.slice(data.indexOf(',') + 1), mime: 'image/png', layout: 'scene', suit: o.kind });
+    }).then(function (j) {
+      if (!j || !j.ok) throw (j || {});
+      if (j.layout !== 'scene') throw { why: 'old' };
+      return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
+    });
+  }
+
+  // 역할 옷(11/30 가르시아 "개사장·개바리스타·개요리사처럼 우리 집 개가 그 옷으로 돌아다니게" → A안) — 고른 캐릭터를 참고 그림으로,
+  // 그 역할 옷을 입은 앉은 캐릭터 한 장(서버 layout 'outfit') → 캐릭터와 같은 자르기 → 방 그림. 역할마다 이 휴대폰에 하나(OUT_KEY)
+  var OUT_KEY = 'walson_dog_outfit';
+  function outfit(o) {
+    return loadImg(o.ref).then(function (im) {
+      var pad = Math.round(Math.max(im.naturalWidth, im.naturalHeight) * 0.12);
+      var c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, pad, pad);
+      var data = c.toDataURL('image/png');
+      return call({ dog: 'o' + dev() + '_' + o.kind, kind: 'photo', breed: o.breed || '', image: data.slice(data.indexOf(',') + 1), mime: 'image/png', layout: 'outfit', suit: o.kind });
+    }).then(function (j) {
+      if (!j || !j.ok) throw (j || {});
+      if (j.layout !== 'outfit') throw { why: 'old' };
+      return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
+    }).then(fromImage);
+  }
+  function outfits() { try { var o = JSON.parse(get(OUT_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function saveOutfit(kind, cand) {
+    var o = outfits();
+    if (cand) o[kind] = { px: cand.px, at: cand.at || Date.now(), n: ((o[kind] && o[kind].n) || 0) + 1, off: false }; else delete o[kind];
+    return set(OUT_KEY, JSON.stringify(o));
+  }
+  function outfitOn(kind, on) { var o = outfits(); if (!o[kind]) return; o[kind].off = !on; set(OUT_KEY, JSON.stringify(o)); }
+
+  // ── 역할 옷 신청 줄(11/30 가르시아 "신청하면 게이지가 차오르고 얼마나 걸릴지 알려 주고, 내가 수동으로 만들어 주고, 못 했을 땐 API" · "오자마자 입히는 건 하나만") ──
+  // 첫 한 벌만 바로 그린다(outfit — FREE_KEY에 썼다고 적음). 그다음부터는 신청: 우리 개 캐릭터 그림(진짜 사진 아님)을 서버 줄에 올리고,
+  // 운영자가 손으로 만들거나 마감(서버 QUEUE_HOURS)에 API로. 도착을 물어 받아 가면 서버 줄은 지운다. 이 휴대폰엔 신청 번호·시각만(Q_KEY).
+  var FREE_KEY = 'walson_outfit_free', Q_KEY = 'walson_outfit_q';
+  function freeLeft() { return !get(FREE_KEY) && !Object.keys(outfits()).length; }
+  function freeUsed() { set(FREE_KEY, '1'); }
+  function pending() { try { var o = JSON.parse(get(Q_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function setPending(o) { set(Q_KEY, JSON.stringify(o)); }
+  function padRef(src) {   // 캐릭터 그림에 흰 여백 — 바로 그리기와 같은 참고 그림
+    return loadImg(src).then(function (im) {
+      var pad = Math.round(Math.max(im.naturalWidth, im.naturalHeight) * 0.12);
+      var c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, pad, pad);
+      var d = c.toDataURL('image/png'); return d.slice(d.indexOf(',') + 1);
+    });
+  }
+  function askOutfit(o) {
+    return padRef(o.ref).then(function (b64) {
+      return call({ q: 'ask', dev: dev(), suit: o.kind, image: b64, mime: 'image/png' });
+    }).then(function (j) {
+      if (!j || !j.ok) throw (j || {});
+      var p = pending(); p[o.kind] = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+      return p[o.kind];
+    });
+  }
+  // 도착 확인 — 온 옷은 저장하고 서버 줄을 지운다. 돌려주는 것: 도착한 역할 이름들
+  var checking = null;
+  function checkQueue() {
+    if (checking) return checking;
+    var p = pending(), ks = Object.keys(p);
+    if (!ks.length || !FN) return Promise.resolve([]);
+    checking = call({ q: 'check', ids: ks.map(function (k) { return p[k].id; }) }).then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.items)) return [];
+      var got = [];
+      return j.items.reduce(function (chain, it) {
+        var k = ks.filter(function (x) { return p[x].id === it.id; })[0]; if (!k) return chain;
+        if (it.state === 'none') { delete p[k]; return chain; }
+        if (it.due) p[k].due = Date.parse(it.due) || p[k].due;
+        if (it.state !== 'done' || !it.image) { p[k].state = it.state; return chain; }
+        return chain.then(function () { return loadImg('data:' + (it.mime || 'image/png') + ';base64,' + it.image); }).then(fromImage).then(function (cand) {
+          saveOutfit(k, cand); delete p[k]; got.push(k);
+          call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ });
+        }, function () { /* 잘리지 않으면 다음에 다시 */ });
+      }, Promise.resolve()).then(function () { setPending(p); return got; });
+    }, function () { return []; }).then(function (g) { checking = null; return g; });
+    return checking;
+  }
+
+  // 캐릭터 털 대표 색 — 단짝 휴대폰에 보일 닮은 도트 강아지를 고를 때(견종을 안 적었을 때). 테두리처럼 아주 어두운 점은 빼고 평균
+  function furOf(im) {
+    try {
+      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var d = g.getImageData(0, 0, w, h).data, r = 0, gg = 0, b = 0, n = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200 || d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 40) continue;
+        r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++;
+      }
+      if (n < 20) return '';
+      var hx = function (v) { v = Math.round(v / n); return (v < 16 ? '0' : '') + v.toString(16); };
+      return '#' + hx(r) + hx(gg) + hx(b);
+    } catch (e) { return ''; }
+  }
+
+  // ── 저장(이 휴대폰에만) ──
+  function load() { try { var o = JSON.parse(get(KEY) || 'null'); return o && o.png ? o : null; } catch (e) { return null; } }
+  function save(cand) { return !!cand && set(KEY, JSON.stringify({ png: cand.hi, at: cand.at || Date.now(), v: 1 })); }
+  // 아지트 방 강아지로(아지트 밖 화면에서 고를 때 — 아지트 안에선 azit.html이 직접)
+  function toAzit(cand) {
+    try {
+      if (!window.WalsonAzit || !cand) return false;
+      if (window.WalsonStore && WalsonStore.sampleOn && WalsonStore.sampleOn()) return false;   // 샘플 방을 보는 중엔 내 방을 건드리지 않는다
+      var st = WalsonAzit.loadState();
+      st.photoDog = { sig: 'art', png: cand.px, art: true }; st.dogPhoto = true;
+      WalsonAzit.saveState(st);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function errText(e) {
+    var w = e && e.why;
+    if (w === 'day' || w === 'month') return '오늘 그릴 수 있는 그림을 다 썼어요. 내일 다시 해 주세요.';
+    if (w === 'dog') return '이 사진으로는 세 번 다 그렸어요. 다른 사진으로 해 보세요.';
+    if (w === 'gemini') return '그림이 잘 안 됐어요. 다시 해 볼게요 — 실패한 건 세지 않아요.';
+    if (w === 'noimage' || w === 'cut') return '그림에서 우리 개를 못 찾았어요. 강아지가 크게 나온 사진으로 해 보세요.';
+    if (w === 'bad' || w === 'img') return '사진을 읽지 못했어요. 다른 사진으로 해 보세요.';
+    if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
+    if (w === 'many') return '신청은 네 벌까지 기다릴 수 있어요.';
+    return '인터넷 연결을 확인하고 다시 해 주세요.';
+  }
+
+  // ── 고르기 화면(작은 판) ──
+  var cssDone = false;
+  function css() {
+    if (cssDone) return; cssDone = true;
+    var s = document.createElement('style');
+    s.textContent =
+      '.dart{display:block}' +
+      '.dart-pick{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:12px;border:2px dashed var(--ink-soft);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer}' +
+      '.dart-pick img{width:52px;height:52px;object-fit:cover;flex:none;border:2px solid var(--ink)}' +
+      '.dart-pick small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft);margin-top:2px}' +
+      '.dart-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);word-break:keep-all}' +
+      '.dart-busy{margin:10px 0 0;font-size:16px;font-weight:800;color:var(--ink)}' +
+      '.dart-busy small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}' +
+      '.dart-cands{display:flex;gap:8px;margin-top:10px}' +
+      '.dart-cands:empty{display:none}' +
+      '.dart-cands button{flex:0 0 84px;height:84px;padding:4px;border:2px solid var(--panel-border);background:var(--bg);cursor:pointer}' +
+      '.dart-cands button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--hl)}' +
+      '.dart-cands img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}' +
+      '.dart-tip{margin:6px 0 0;font-size:14px;color:var(--ink-soft)}' +
+      '.dart-again{margin-top:8px;padding:9px 12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
+      '.dart-again:disabled{opacity:.45;cursor:default}' +
+      '.dart-msg{margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:var(--accent);word-break:keep-all}' +
+      '.dart-msg:empty{display:none}';
+    document.head.appendChild(s);
+  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function maker(box, opt) {
+    opt = opt || {}; css();
+    box.innerHTML = '';
+    var st = { photo: null, cands: [], sel: -1, busy: false, t0: 0, err: '', tries: 0 }, timer = 0;
+    var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+    var pick = el('button', 'dart-pick'); pick.type = 'button';
+    var note = el('p', 'dart-note', '사진은 그림 그리는 데만 쓰고 왈슨은 저장하지 않아요. 그림은 구글 Gemini가 그려요. ');
+    var nl = el('a', '', '자세히'); nl.href = 'privacy.html#art'; note.appendChild(nl);
+    var busy = el('p', 'dart-busy'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
+    var again = el('button', 'dart-again'); again.type = 'button';
+    var msg = el('p', 'dart-msg');
+    var root = el('div', 'dart');
+    [file, pick, note, busy, list, tip, again, msg].forEach(function (n) { root.appendChild(n); });
+    box.appendChild(root);
+    pick.addEventListener('click', function () { if (!st.busy) file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0]; file.value = '';
+      if (!f) return;
+      photo(f).then(function (p) { st.photo = p; st.cands = []; st.sel = -1; st.tries = 0; st.err = ''; go(); },
+        function (e) { st.err = errText(e); render(); });
+    });
+    again.addEventListener('click', go);
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-i]'); if (!b) return;
+      choose(+b.dataset.i);
+    });
+    function choose(i) { st.sel = i; render(); if (opt.onPick) opt.onPick(st.cands[i]); }
+    function go() {
+      if (st.busy || !st.photo || st.tries >= TRIES) return;
+      st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
+      if (opt.onBusy) opt.onBusy(true);
+      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '' })
+        .then(function (c) { st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
+          function (e) { if (e && e.why === 'dog') st.tries = TRIES; st.err = errText(e); st.busy = false; })
+        .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
+    }
+    function tick() {
+      if (st.busy && !timer) timer = setInterval(render, 1000);
+      if (!st.busy && timer) { clearInterval(timer); timer = 0; }
+    }
+    function render() {
+      pick.innerHTML = '';
+      if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
+      var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
+      tx.appendChild(el('small', '', st.photo ? '사진을 바꾸면 처음부터 다시 그려요' : '얼굴이 잘 보이게, 몸 전체가 나오면 더 좋아요'));
+      pick.appendChild(tx);
+      pick.disabled = st.busy;
+      busy.hidden = !st.busy;
+      busy.innerHTML = '';
+      if (st.busy) { busy.appendChild(document.createTextNode('우리 개를 그리는 중… ' + Math.floor((Date.now() - st.t0) / 1000) + '초')); busy.appendChild(el('small', '', '보통 20~40초 걸려요')); }
+      list.innerHTML = '';
+      st.cands.forEach(function (c, i) {
+        var b = el('button'); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', String(st.sel === i));
+        b.setAttribute('aria-label', (i + 1) + '번째 그림');
+        var im = el('img'); im.src = c.hi; im.alt = ''; b.appendChild(im);
+        list.appendChild(b);
+      });
+      tip.hidden = st.cands.length < 2;
+      var left = TRIES - st.tries;
+      again.hidden = !st.photo || st.busy || left <= 0 || (!st.cands.length && !st.err);
+      again.disabled = st.busy;
+      again.textContent = st.cands.length ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
+      msg.textContent = st.err;
+    }
+    render();
+    return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; } };
+  }
+
+  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
+    fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
+    freeLeft: freeLeft, freeUsed: freeUsed, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue };
+})();
