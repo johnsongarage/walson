@@ -23,7 +23,7 @@
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
 //
 // 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
-//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · dj · rocket 로켓 회사 대표 ·
+//   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · barista 바리스타(11/30 더함) · dj · rocket 로켓 회사 대표 ·
 //   astro 우주견 · king 왕 · doctor 의사 · hero 히어로 · daeri 대리 · pirate 해적) + copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준). 앱은 ping의 scenes로 있는 것만 그린다.
 //   말풍선·이름·왈슨 두 줄은 앱이 얹는다 — 그림 속 글자는 깨지니 그림엔 글자를 안 넣고, 위 4분의 1은 말풍선 자리로 비워 달라고 한다.
 //   자르기·배경 빼기 없음(배경까지 그린 장면). 한도는 같은 표 — 한 장면 3번(번호를 '시험 번호_수트'로 보내서).
@@ -44,7 +44,7 @@
 //   한도는 같은 표 — 역할마다 3번(번호를 'o휴대폰번호_역할'로 보내서).
 
 const MODEL = 'gemini-nano-banana-2.1';
-const VERSION = '2026-11-30b';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
+const VERSION = '2026-11-30c';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -174,6 +174,7 @@ const SCENES = {
   chaebol: `Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace ${WEAR}. It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.`,
   detective: `Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ${WEAR}. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.`,
   chef: `Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat ${WEAR}. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.`,
+  barista: `Scene - THE BARISTA: the dog is a cafe barista in a dark brown barista apron over a light striped shirt and a small brown flat cap ${WEAR}. It stands behind a small wooden cafe counter next to a shiny espresso machine, one front paw holding a white cup of latte with a little paw-shaped latte art on top. A warm, proud face looking at the viewer. Behind it: a plain cafe wall with a shelf of a few jars of coffee beans (no labels).`,
   dj: `Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ${WEAR}. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.`,
   rocket: `Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ${WEAR}. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.`,
   astro: `Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ${WEAR}; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.`,
