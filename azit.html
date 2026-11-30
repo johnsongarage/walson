@@ -703,13 +703,13 @@
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=4"></script>
+<script src="dog-art.js?v=6"></script>
 <script src="azit-role.js?v=4"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
-<script src="walk-stars.js?v=18"></script>
+<script src="walk-stars.js?v=19"></script>
 <script src="star-memory.js?v=1"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
@@ -775,7 +775,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -805,7 +805,7 @@
     'bubble_poop', 'bubble_poop_L', 'bubble_chihuahua', 'bubble_chihuahua_L', 'scroll_dogslife', 'scroll_dogslife_L', 'board_refuse', 'sign_snack',
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
     'acc_ribbon', 'acc_cap', 'acc_crown',
-    'desk_boss', 'coffee_machine', 'coffee_machine_on'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
+    'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
   var hdPics = {}, HD_V = 1;
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + HD_V).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
@@ -1116,6 +1116,28 @@
   var DYE_SW = { pink: '#f39abf', red: '#e0504f', orange: '#f29a4a', yellow: '#f4d35e', mint: '#7fd6b4', sky: '#8cc8ef', blue: '#5b84d6', purple: '#a98ad8', gray: '#aaa5a2' };
   var DYE_OK = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'house', 'rug', 'mat', 'pee_pad', 'nosework_mat',
     'basket', 'basket_wicker', 'bowl', 'feeder_blue', 'water_bowl', 'pet_stairs', 'food_box', 'treat_jar', 'grooming_basket', 'raincoat_rack', 'balloons', 'parasol_set', 'cone_barricade'];
+  // 물들일 자리 지도(11/30 가르시아 "사료·물 색상 바꾸면 사료랑 물은 그대로 유지가 되어야 해" — _dev/azit-dye-mask.py → icons/azit-hd/dye/그림.png, 흰 점 = 바꿀 자리).
+  // 지도가 있는 그림은 그 자리 안에서만 색을 재고 돌린다 — 그릇 속 사료·물, 바구니 속 당근·도구, 매트 위 사과, 옷걸이·바리케이드·소파 나무, 노즈워크 색색 천은 그대로.
+  // DYE_SET(풍선 다발)은 자리 안을 고른 색 하나로. 그림을 바꾸면 스크립트를 다시 돌리고 DYE_MASK_V를 올린다 — 지도를 못 받으면 예전처럼 그림 전체에서
+  var DYE_MASK = ['feeder_wood_2bowl', 'water_bowl_blue', 'food_box', 'basket_wicker_carrot', 'grooming_basket', 'picnic_mat', 'raincoat_rack',
+    'cone_barricade', 'sofa_bed', 'nosework_mat', 'balloons'], DYE_SET = ['balloons'], DYE_MASK_V = 1, dyeMasks = {};
+  function dyeMask(n) {   // 지도 그림(지도 없는 그림이면 false, 받는 중이면 null — 받으면 다시 그린다)
+    if (DYE_MASK.indexOf(n) < 0) return false;
+    if (dyeMasks[n] === undefined) {
+      dyeMasks[n] = null;
+      loadImg(HDI + 'dye/' + n + '.png?v=' + DYE_MASK_V).then(function (im) { dyeMasks[n] = im || false; staticDirty = true; kick(); });
+    }
+    return dyeMasks[n];
+  }
+  function maskBits(n, w, h) {   // 지도를 w×h로 맞춰 칸마다 1(바꿀 자리)·0 — 지도가 없으면 null(점 그림은 원본 지도를 줄여서)
+    var m = dyeMasks[n]; if (!m) return null;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(m, 0, 0, w, h);
+    var d; try { d = g.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    var b = new Uint8Array(w * h);
+    for (var k = 0; k < b.length; k++) b[k] = d[k * 4 + 3] >= 128 ? 1 : 0;
+    return b;
+  }
   function canDye(it) { return !!it && DYE_OK.indexOf(it.id) >= 0; }
   function dyeOf(o, it) { return (o && o.me && !HE && it && state.dye && state.dye[it.id]) || ''; }
   function setDye(id, k) {
@@ -1141,10 +1163,10 @@
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
     var d; try { d = g.getImageData(0, 0, w, h).data; } catch (e) { return -1; }
-    var bins = [], k, b, tot = 0, best = -1, bv = 0;
+    var bins = [], k, b, tot = 0, best = -1, bv = 0, mb = maskBits(n, w, h);   // 지도가 있으면 바꿀 자리 안에서만 잰다
     for (b = 0; b < 36; b++) bins[b] = 0;
     for (k = 0; k < d.length; k += 4) {
-      if (d[k + 3] < 160) continue;
+      if (d[k + 3] < 160 || (mb && !mb[k >> 2])) continue;
       var x = rgbHsl(d[k], d[k + 1], d[k + 2]);
       if (x[1] < 0.22 || x[2] < 0.14 || x[2] > 0.93) continue;
       bins[Math.floor(x[0] / 10) % 36] += x[1]; tot += x[1];
@@ -1155,18 +1177,21 @@
     return res;
   }
   function dyeImage(im, n, key) {
-    var h0 = hueOfImage(n), T = DYE_HUE[key];
+    var T = DYE_HUE[key], one = DYE_SET.indexOf(n) >= 0, h0 = one ? 0 : hueOfImage(n);
     if (h0 < 0 || T == null) return null;
     var W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W0; c.height = H0;
     var g = c.getContext('2d'); g.drawImage(im, 0, 0);
     var id; try { id = g.getImageData(0, 0, W0, H0); } catch (e) { return null; }
-    var d = id.data, shift = ((T - h0 + 540) % 360) - 180;
+    var d = id.data, shift = ((T - h0 + 540) % 360) - 180, mb = maskBits(n, W0, H0), rgb;
     for (var k = 0; k < d.length; k += 4) {
-      if (!d[k + 3]) continue;
+      if (!d[k + 3] || (mb && !mb[k >> 2])) continue;   // 지도 밖(사료·물·당근 …)은 그대로
       var x = rgbHsl(d[k], d[k + 1], d[k + 2]); if (x[1] < 0.1) continue;
-      var ad = Math.abs(((x[0] - h0 + 540) % 360) - 180); if (ad > 48) continue;
-      var w = ad <= 30 ? 1 : (48 - ad) / 18;   // 덩어리 가장자리 색은 살살
-      var rgb = T < 0 ? hslRgb(x[0], x[1] * (1 - 0.9 * w), x[2]) : hslRgb((x[0] + w * shift + 360) % 360, x[1], x[2]);
+      if (one) rgb = T < 0 ? hslRgb(x[0], x[1] * 0.1, x[2]) : hslRgb(T, x[1], x[2]);   // 풍선 다발 — 여러 색을 고른 색 하나로(밝기는 그대로)
+      else {
+        var ad = Math.abs(((x[0] - h0 + 540) % 360) - 180); if (ad > 48) continue;
+        var w = ad <= 30 ? 1 : (48 - ad) / 18;   // 덩어리 가장자리 색은 살살
+        rgb = T < 0 ? hslRgb(x[0], x[1] * (1 - 0.9 * w), x[2]) : hslRgb((x[0] + w * shift + 360) % 360, x[1], x[2]);
+      }
       d[k] = rgb[0]; d[k + 1] = rgb[1]; d[k + 2] = rgb[2];
     }
     g.putImageData(id, 0, 0);
@@ -1175,6 +1200,7 @@
   // 그림 이름 → 색을 바꾼 그림 이름(아직 못 만들면 원래 이름). 원본을 나중에 받으면 그때 원본도 바꿔 둔다
   function dyedName(n, key) {
     if (!key || !n) return n;
+    if (dyeMask(n) === null) return n;   // 물들일 자리 지도를 받는 중 — 받으면 다시 그린다(그동안 원래 색)
     var dn = n + '~' + key;
     if (!pics[dn] && pics[n]) { var c = dyeImage(pics[n], n, key); if (c) { c.__spr = dn; pics[dn] = c; } }
     if (!hdPics[dn] && hdPics[n]) { var h = dyeImage(hdPics[n], n, key); if (h) { h.naturalWidth = h.width; h.naturalHeight = h.height; hdPics[dn] = h; } }
@@ -2009,7 +2035,18 @@
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42;
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
-  function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.id === 'coffee_machine' && d.act.on; }); }
+  function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.brew && d.act.on; }); }
+  // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 내 방에서 우리 개가 커피를 다 내리면
+  // 받침에 잔 하나가 남는다(coffee_machine_cup, _dev/azit-coffee-cup.py). 하루 한 잔 — 그날 다시 누르면 "식기 전에 마셔", 다음 날 빈 받침.
+  // 집사 커피라 강아지가 마시는 모습은 없다. 이 휴대폰에만(walson_azit_coffee = 내린 날)
+  var COFFEE_KEY = 'walson_azit_coffee';
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function cupReady() { try { return view === -1 && localStorage.getItem(COFFEE_KEY) === todayStr(); } catch (e) { return false; } }
+  function brewDone(d) {
+    try { localStorage.setItem(COFFEE_KEY, todayStr()); } catch (e) { /* 저장 못 해도 이번엔 보임 */ }
+    staticDirty = true; kick();
+    sayFor(d, '집사 커피 나왔다! ☕', 2.2);
+  }
   function lampFoot(o) {
     var it = AZ.byId(AZ.ITEMS, 'lamp');
     if (!it || o.items.indexOf('lamp') < 0) return null;
@@ -2059,7 +2096,7 @@
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
-        || (it.id === 'coffee_machine' && brewing() && pic('coffee_machine_on'));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
+        || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var sn = dyedName(sprOf(o, it), dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);   // 소품 색(11/30)
       things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir });
     });
@@ -3250,6 +3287,8 @@
   function goPlay(s) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
     var who = view === -1 ? host : guest, r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
+    var brew = it.id === 'coffee_machine' && view === -1, cupOn = brew && cupReady();   // 커피 머신 — 오늘 잔이 있으면 내리지 않고 한마디만
+    if (cupOn) r = ['look', '집사, 커피 식기 전에 마셔!'];
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
       stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;
@@ -3258,7 +3297,7 @@
     if (seat && view !== -1 && other.seat && other.seat.id === seat.id) seat = null;   // 다른 강아지가 앉아(타) 있으면 옆에 선다
     stopAct(who);
     who.ti = seat ? seat.front.i : sp.i; who.tj = seat ? seat.front.j : sp.j; who.fast = true;
-    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat };
+    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat, brew: brew && !cupOn, role: cupOn || undefined };
     kick();
   }
   // ── 방석·침대에 올라가 앉기(11/24 가르시아 "침대 방석에 올라갈 때 위치 조절 좀 해야겠어. 앉는 모션도 주면 좋고") ──
@@ -3466,6 +3505,7 @@
     var a = d.act, t = now - a.t0, hop = 0;
     if (t >= (ACT_LEN[a.kind] || 2.4)) {
       var kind = a.kind; stopAct(d);
+      if (a.brew && d === host && view === -1) brewDone(d);
       d.rest = kind === 'rest' ? 12 + Math.random() * 6 : 5 + Math.random() * 4;   // 쉬는 곳에선 좀 더 머문다(내 방 혼자 돌아다니기 전)
       return false;
     }

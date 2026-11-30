@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>역할 옷 신청 줄 (운영자)</title>
+<title>역할 옷 신청 줄 · 그린 그림 (운영자)</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
@@ -36,6 +36,11 @@
   .msg { font-size: 14px; color: var(--ink-soft, #666); }
   h2 { font-size: 16px; font-weight: 900; margin: 22px 0 8px; }
   .done { font-size: 14px; color: var(--ink-soft, #666); }
+  .arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .art { border: 2px solid var(--ink, #222); background: var(--panel, #fff); padding: 6px; font-size: 14px; }
+  .art img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; image-rendering: pixelated; display: block; }
+  .art .w { color: var(--ink-soft, #666); margin-top: 4px; }
+  .arthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -49,12 +54,18 @@
   <div id="list"></div>
   <h2 id="doneh" hidden>최근 보낸 것</h2>
   <div id="done" class="done"></div>
+  <!-- 그린 그림(11/30 가르시아 "오픈 전까지는 버리지 않는 걸로") — 결과 그림만, 진짜 사진은 없음. 보관 마지막 날이 지나면 [모두 지우기] -->
+  <div class="arthead" id="arthead" hidden><h2 id="artsh">최근 그린 그림</h2><button type="button" id="purge">모두 지우기</button></div>
+  <p class="sub" id="artsub" hidden></p>
+  <div class="keyrow" id="findrow" hidden><input id="find" placeholder="문의 번호로 찾기(비우면 전체)" autocomplete="off"><button type="button" id="findgo">찾기</button></div>
+  <div class="arts" id="arts"></div>
+  <p><button type="button" id="artmore" hidden>더 보기</button></p>
 </div>
 <script src="store.js?v=2"></script>
 <link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
 <script src="site-config.js?v=12"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=4"></script>
+<script src="dog-art.js?v=6"></script>
 <script src="role-card.js?v=2"></script>
 <script>
 (function () {
@@ -140,8 +151,35 @@
       var L = $('list'); L.innerHTML = ''; j.rows.forEach(function (r) { L.appendChild(card(r)); });
       var D = $('done'); D.innerHTML = ''; $('doneh').hidden = !j.done.length;
       j.done.forEach(function (r) { D.appendChild(el('div', '', (LABEL[r.kind] || r.kind) + ' · ' + (r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
+      if (!artLast) arts(false);
     }, function () { $('sub').textContent = '연결이 안 돼요.'; });
   }
+
+  // ── 그린 그림 ──
+  var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진' }, artLast = 0;
+  function arts(more) {
+    call({ q: 'arts', before: more ? artLast : 0, dev: ($('find').value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '') }).then(function (j) {
+      if (!j || !j.ok) return;   // 서버가 옛 판이면 칸을 숨긴 채로
+      $('arthead').hidden = false; $('artsub').hidden = false; $('findrow').hidden = false;
+      $('artsub').textContent = '모두 ' + j.total + '장 · ' + j.until + '까지 보관(원본 사진은 동의한 것만). 그날이 지나면 [모두 지우기].';
+      var A = $('arts'); if (!more) A.innerHTML = '';
+      j.rows.forEach(function (r) {
+        var c = el('div', 'art'), im = el('img'); im.src = r.url; im.alt = ''; im.loading = 'lazy'; c.appendChild(im);
+        c.appendChild(el('div', '', (NAMES[r.layout] || r.layout) + (r.suit ? ' · ' + (LABEL[r.suit] || r.suit) : '')));
+        c.appendChild(el('div', 'w', when(r.at) + ' · ' + r.dev));
+        A.appendChild(c); artLast = r.id;
+      });
+      $('artmore').hidden = j.rows.length < 48;
+    }, function () { /* 다음에 */ });
+  }
+  $('artmore').addEventListener('click', function () { arts(true); });
+  $('findgo').addEventListener('click', function () { artLast = 0; arts(false); });
+  $('find').addEventListener('keydown', function (e) { if (e.key === 'Enter') { artLast = 0; arts(false); } });
+  $('purge').addEventListener('click', function () {
+    if (!confirm('보관한 그림을 모두 지울까요? 되돌릴 수 없어요.')) return;
+    if (!confirm('정말 모두 지워요. 오픈하거나 보관 날짜가 지났을 때만 누르세요.')) return;
+    call({ q: 'purge' }).then(function (j) { alert(j.ok ? j.n + '장을 지웠어요.' : '못 지웠어요(' + (j.why || '?') + ')'); arts(false); });
+  });
   $('keysave').addEventListener('click', function () { try { localStorage.setItem(KEY, $('key').value.trim()); } catch (e) { /* 그대로 */ } load(); });
   load();
   setInterval(load, 120000);

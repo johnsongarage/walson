@@ -21,6 +21,7 @@
   var CFG = window.WALSON_CONFIG || {}, CB = CFG.cloudBackup || {};
   var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '';
   var KEY = 'walson_dog_art', DEV = 'walson_art_dev', PING = 'walson_art_ping';
+  var KEEP_KEY = 'walson_keep_photo', KEEP_TEXT = '2027년 1월 31일';   // 원본 사진 보관(서버 KEEP_UNTIL과 같은 날)
   var TRIES = 3, PX_H = 88, HI = 320;   // HI: 큰 그림 긴 변 — 역할 그림 참고·미리 보기에 넉넉하고, localStorage에 무겁지 않게(PNG 100KB 안팎)
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -112,7 +113,7 @@
     return { hi: hiOf(p.c), px: pxOf(p.c), at: Date.now() };
   }
   function draw(o) {
-    return call({ dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char' })
+    return call({ dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto })
       .then(function (j) {
         if (!j || !j.ok) throw (j || {});
         if (j.layout !== 'char') throw { why: 'old' };   // 옛 판은 캐릭터 대신 동작 그림을 보낸다
@@ -282,7 +283,9 @@
     var st = { photo: null, cands: [], sel: -1, busy: false, t0: 0, err: '', tries: 0 }, timer = 0;
     var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
     var pick = el('button', 'dart-pick'); pick.type = 'button';
-    var note = el('p', 'dart-note', '사진은 그림 그리는 데만 쓰고 왈슨은 저장하지 않아요. 그림은 구글 Gemini가 그려요. ');
+    // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
+    //   이 화면엔 안내를 더하지 않고 기본으로 보관, 끄기·설명은 개인정보 안내(privacy.html #art)의 [사진 보관] 한 곳에서(walson_keep_photo '0'이면 안 보냄)
+    var note = el('p', 'dart-note', '그림은 구글 Gemini가 그려요. ');
     var nl = el('a', '', '자세히'); nl.href = 'privacy.html#art'; note.appendChild(nl);
     var busy = el('p', 'dart-busy'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
     var again = el('button', 'dart-again'); again.type = 'button';
@@ -307,7 +310,7 @@
       if (st.busy || !st.photo || st.tries >= TRIES) return;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '' })
+      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && st.tries === 0 })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) { st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
           function (e) { if (e && e.why === 'dog') st.tries = TRIES; st.err = errText(e); st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
@@ -346,5 +349,6 @@
 
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
+    askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue };
 })();
