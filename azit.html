@@ -709,7 +709,8 @@
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
-<script src="walk-stars.js?v=17"></script>
+<script src="walk-stars.js?v=18"></script>
+<script src="star-memory.js?v=1"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -774,7 +775,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'stroller_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -804,7 +805,7 @@
     'bubble_poop', 'bubble_poop_L', 'bubble_chihuahua', 'bubble_chihuahua_L', 'scroll_dogslife', 'scroll_dogslife_L', 'board_refuse', 'sign_snack',
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
     'acc_ribbon', 'acc_cap', 'acc_crown',
-    'desk_boss', 'coffee_machine', 'coffee_machine_on'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
+    'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
   var hdPics = {}, HD_V = 1;
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + HD_V).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
@@ -2008,7 +2009,18 @@
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42;
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
-  function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.id === 'coffee_machine' && d.act.on; }); }
+  function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.brew && d.act.on; }); }
+  // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 내 방에서 우리 개가 커피를 다 내리면
+  // 받침에 잔 하나가 남는다(coffee_machine_cup, _dev/azit-coffee-cup.py). 하루 한 잔 — 그날 다시 누르면 "식기 전에 마셔", 다음 날 빈 받침.
+  // 집사 커피라 강아지가 마시는 모습은 없다. 이 휴대폰에만(walson_azit_coffee = 내린 날)
+  var COFFEE_KEY = 'walson_azit_coffee';
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function cupReady() { try { return view === -1 && localStorage.getItem(COFFEE_KEY) === todayStr(); } catch (e) { return false; } }
+  function brewDone(d) {
+    try { localStorage.setItem(COFFEE_KEY, todayStr()); } catch (e) { /* 저장 못 해도 이번엔 보임 */ }
+    staticDirty = true; kick();
+    sayFor(d, '집사 커피 나왔다! ☕', 2.2);
+  }
   function lampFoot(o) {
     var it = AZ.byId(AZ.ITEMS, 'lamp');
     if (!it || o.items.indexOf('lamp') < 0) return null;
@@ -2058,7 +2070,7 @@
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
-        || (it.id === 'coffee_machine' && brewing() && pic('coffee_machine_on'));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
+        || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var sn = dyedName(sprOf(o, it), dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);   // 소품 색(11/30)
       things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir });
     });
@@ -3249,7 +3261,9 @@
   function goPlay(s) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
     var who = view === -1 ? host : guest, r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
-    var seat = r[0] === 'rest' ? seatOf(it) : null;   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
+    var brew = it.id === 'coffee_machine' && view === -1, cupOn = brew && cupReady();   // 커피 머신 — 오늘 잔이 있으면 내리지 않고 한마디만
+    if (cupOn) r = ['look', '집사, 커피 식기 전에 마셔!'];
+    var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
       stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;
     }
@@ -3257,7 +3271,7 @@
     if (seat && view !== -1 && other.seat && other.seat.id === seat.id) seat = null;   // 다른 강아지가 앉아(타) 있으면 옆에 선다
     stopAct(who);
     who.ti = seat ? seat.front.i : sp.i; who.tj = seat ? seat.front.j : sp.j; who.fast = true;
-    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat };
+    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat, brew: brew && !cupOn, role: cupOn || undefined };
     kick();
   }
   // ── 방석·침대에 올라가 앉기(11/24 가르시아 "침대 방석에 올라갈 때 위치 조절 좀 해야겠어. 앉는 모션도 주면 좋고") ──
@@ -3280,7 +3294,10 @@
   // 탈 때(RIDE_IN초): 앞에서 바구니 앞판 윗선(rim) 위까지 뛰어오르고(그동안은 개모차 앞), 개모차 안으로 떨어지며 창으로 얼굴이 내려와 앉는다
   // (떨어지는 동안은 inMask — 창과 개모차 그림 바깥만 보이고 지붕·바구니에 가림). 내릴 때(RIDE_OUT초)는 거꾸로. 크기는 뛰는 동안 보통 ↔ 창 크기로.
   // 앉을 때 살짝 내려앉았다 올라오고, 내리기 전엔 살짝 웅크린다. 한마디 하는 동안(ROLL_T초) 개모차가 앞바퀴 쪽(roll — 왼쪽 아래)으로 두 번 갔다 온다
-  var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] } };
+  // 사장님 책상(11/30 가르시아 "사장님 책상에 상호작용하면 강아지 의자 위에 얼굴만 올라오게") — 개모차와 같은 타기: 책상 앞에서 폴짝 넘어
+  // 의자에 앉고 얼굴만 책상 윗면 위로(desk_boss_win — 책상 윗면보다 위만 보임, _dev/azit-desk-win.py). 책상은 굴러가지 않는다(roll 0)
+  var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] },
+    desk_boss: { cx: 65, crown: 14, chin: 29.5, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
   // 도트 강아지 얼굴 자리 — [얼굴 가운데 x, 정수리 y, 턱 y](그림 폭·키에 대한 비율, 눈으로 잰 값). 파란 니트는 거꾸로 누운 자세라
   // 얼굴이 아래쪽. 워킹패스 사진 강아지는 머리 자리(headOf)에서 정수리를 재고 턱은 키의 32% 아래로 어림
@@ -3333,9 +3350,9 @@
   // 가리개(화면 점 배율로 한 번 만들어 둠, 흰 곳만 보임) — dx·dy = 개모차 그림 왼쪽 위에서 가리개 왼쪽 위까지(방 점)
   function winMask(r) {   // 창으로만(탄 동안)
     var key = 'win:' + r.win + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
-    var m = pic(r.win); if (!m) return null;
+    var m = pic(r.win), sp = pic(r.spr); if (!m || !sp) return null;
     if (r.mir) m = flipPic(m);
-    var c = document.createElement('canvas'); c.width = Math.round(m.width * Z); c.height = Math.round(m.height * Z);
+    var c = document.createElement('canvas'); c.width = Math.round(sp.width * Z); c.height = Math.round(sp.height * Z);   // 소품 그림 크기로(가리개가 원본 크기여도)
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
@@ -3349,7 +3366,7 @@
     var g = c.getContext('2d'); g.imageSmoothingEnabled = !!hs;
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.rim) * Z));
     g.globalCompositeOperation = 'destination-out'; g.drawImage(hs || sp, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(sp.width * Z), Math.round(sp.height * Z));
-    g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.drawImage(m, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(m.width * Z), Math.round(m.height * Z));
+    g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.drawImage(m, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(sp.width * Z), Math.round(sp.height * Z));
     return (rideMasks[key] = { c: c, dx: -IN_MX, dy: -IN_MY });
   }
   // 출발! — 탄 강아지가 한마디 하는 동안 개모차(와 창 안 강아지)가 앞바퀴 쪽으로 갔다 왔다(방 점)
@@ -3462,6 +3479,7 @@
     var a = d.act, t = now - a.t0, hop = 0;
     if (t >= (ACT_LEN[a.kind] || 2.4)) {
       var kind = a.kind; stopAct(d);
+      if (a.brew && d === host && view === -1) brewDone(d);
       d.rest = kind === 'rest' ? 12 + Math.random() * 6 : 5 + Math.random() * 4;   // 쉬는 곳에선 좀 더 머문다(내 방 혼자 돌아다니기 전)
       return false;
     }

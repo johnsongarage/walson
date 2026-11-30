@@ -107,7 +107,7 @@
     var cfg = rewardCfg(), byDay = {}, keys = [], list = [];
     walks.forEach(function (w) {
       if (!w || typeof w.date !== 'string' || w.date.slice(0, 7) !== ym || !starWalk(w, cfg)) return;
-      var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: Number(w.distanceKm) || 0, n: 1, h: hourOf(w) };
+      var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: Number(w.distanceKm) || 0, n: 1, h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
       list.push(one);
       if (!byDay[w.date]) { byDay[w.date] = []; keys.push(w.date); }
       byDay[w.date].push(one);
@@ -121,7 +121,7 @@
       for (var q = 0; q < lit; q++) if (dayOf(q) === di) { near = q; break; }
       byDay[k].forEach(function (one) {
         if (used.indexOf(one) >= 0) return;
-        over.push(near >= 0 ? { date: one.date, min: one.min, km: one.km, n: 1, h: one.h, near: near } : one);
+        over.push(near >= 0 ? { date: one.date, min: one.min, km: one.km, n: 1, h: one.h, near: near, walk: one.walk } : one);
       });
     });
     return { ym: ym, stars: stars, over: over, walks: list, days: n, dim: dim, lit: lit,
@@ -391,6 +391,8 @@
         else if (!onShape) flare = Math.max(flare, 0.4);
         var twk = 0.88 + 0.12 * Math.sin(now / 900 * (0.8 + (i % 5) * 0.23) + i * 1.7);
         drawStar(g, p.x, p.y, L.r * sc, L.c, twk, flare);
+        // 내가 문장을 고쳤거나 한 줄을 남긴 별 — 분홍 테(별 기억 카드)
+        if (st.marked && st.marked[i] && i !== fi) { g.strokeStyle = 'hsla(330, 100%, 80%, 0.85)'; g.lineWidth = 1.2 * unit; g.beginPath(); g.arc(p.x, p.y, L.r + 3.5 * unit, 0, 7); g.stroke(); }
       }
       // 새 별 — 만난 날 별 쪽에서 별똥별이 날아와 자리 잡고 고리가 퍼짐
       if (fi >= 0 && at < SHOOT + POP + 500) {
@@ -627,6 +629,8 @@
     var box = back.querySelector('.wst-sky'), cv = box.querySelector('canvas');
     var dpr = Math.min(3, window.devicePixelRatio || 1), cw = box.clientWidth || 340, chh = Math.round(cw * 0.95);
     cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); cv.style.height = chh + 'px';
+    function mark() { st.marked = window.WalsonMemory ? st.stars.concat(st.over).map(function (x) { return x.walk ? WalsonMemory.has(x.walk) : false; }) : null; }
+    mark();
     var sky = new Sky(cv.width, cv.height, dpr, st), g = cv.getContext('2d'), raf = 0, alive = true, popEl = null;
     function frame(now) { raf = 0; if (!alive) return; sky.draw(g, now); if (!REDUCE) raf = requestAnimationFrame(frame); }
     if (REDUCE) sky.draw(g, 0); else raf = requestAnimationFrame(frame);
@@ -643,7 +647,16 @@
       for (var i = 0; i < all.length; i++) { var p = sky.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
       if (popEl) { popEl.remove(); popEl = null; }
       if (best < -1) return;
-      if (best >= 0) { openDay(all[best].date); return; }   // 11/27 별을 누르면 그날의 산책 별 카드
+      if (best >= 0) {
+        // 별 기억 카드(11/28 — star-memory.js가 있는 [아지트]에서만): 그날의 하늘·기록·문장. 카드 안 [별 카드]로 아래 별 카드(저장·공유)
+        var hit = all[best], ds = window.WalsonMemory && hit.walk ? dayStar(hit.date) : null;
+        if (ds) {
+          WalsonMemory.open(hit.walk, { nth: ds.nth, monthStars: ds.m.walks.map(function (x) { return x.walk; }), name: nm, dog: dogId(),
+            onChange: function () { mark(); if (REDUCE) sky.draw(g, 0); } });
+          return;
+        }
+        openDay(hit.date); return;   // 11/27 별을 누르면 그날의 산책 별 카드
+      }
       var html = '<b>우리가 만난 날 별</b><br>' + fmtDay(met) + ' — 왈슨에서 처음 만난 날', at = sky.met;
       popEl = document.createElement('div'); popEl.className = 'wst-pop'; popEl.innerHTML = html; box.appendChild(popEl);
       var left = at.x / dpr - 90, top = at.y / dpr + 14;
