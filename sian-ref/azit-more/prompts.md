@@ -1,0 +1,121 @@
+# 아지트 새 소품 — 선반 셋 · 레코드 플레이어 · 망원경 · 지붕 개집 · 거울 (2026-11-30)
+
+가르시아 11/30 "깃발은 패스 · 선반 위치를 조절하게 · 선반 에셋 3가지 정도 늘리고 · 주크박스·망원경·지붕 있는 개집·거울도 배치"(다른 게임 화면을 참고로 보냄).
+참고 화면은 붙이지 않고 생김새를 글로 적었다(그 게임 그림을 베끼지 않음 — 생김새는 우리 식으로 바꿈).
+받은 그림은 이 폴더에 아래 영어 이름 그대로 넣는다.
+
+**붙이는 그림:** 화풍 견본 한 장만 — 바닥 소품은 받아 둔 커피 머신(`sian-ref/azit-role/coffee_machine.webp`), 벽 소품은 강아지 초상화(`sian-ref/azit-redo-1130/frame_dog.webp`).
+소품마다 **새 대화**에서 보낸다(겹침 방지 — `sian-ref/azit-role/prompts.md` 맨 위).
+**바닥 소품**은 방 각도(22도)로 받고, **벽 소품**은 정면으로 받는다(넣을 때 벽 기울기로 민다). 단 **벽 선반 둘**(기본·구름)은 윗면이 보여야 소품을 올리니 오른쪽 벽에 건 모습을 방 각도로 받는다(왼쪽 벽엔 앱이 뒤집어 건다).
+
+---
+
+## 선반 ⓪ 기본 나무 벽 선반(벽) — `shelf_wall`
+
+방 그림에 붙어 있던 선반 둘을 옮길 수 있는 소품으로 바꾸는 것(같은 날 가르시아 "방 그림에서 잘라 쓰지 말고 새로 프롬프트로 — 퀄리티").
+선반 둘 다 이 그림 하나로 쓴다. 받으면 방 그림에서 선반을 지우고 처음 자리에 둘을 건다. 붙이는 그림은 커피 머신(방 각도 견본) — 구름 선반도 같다.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+Draw ONE object only: a simple long wall shelf — one thick plank of warm light-oak wood with visible wood grain, held up by two small curved wooden brackets underneath near each end. The shelf is EMPTY.
+It is mounted on the RIGHT-hand wall of an isometric room (the wall is not drawn), seen from above at the same isometric 3/4 angle: the plank's long front edge runs from upper left down to lower right at about 22 degrees (2 down for every 5 across), its flat top surface is clearly visible, and the brackets hang under it against the wall. Its back edge is straight, as if touching the wall.
+Proportions: about 5:1 (long and thin, including the brackets).
+Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+## 선반 ① 2단 수납장(바닥) — `shelf_cubby`
+
+위판과 가운데 칸에 작은 소품(화분·인형·컵)을 올린다.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a low two-tier open shelf in soft mint-green painted wood with rounded corners — a flat empty top board and one open shelf space in the middle, short round feet. Both the top board and the middle shelf are completely EMPTY (nothing on them).
+It stands on the floor: its long open front faces the lower left and its short side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 3:2 (wider than tall), about as tall as a small dog.
+Pure white background (#FFFFFF). No floor, no wall, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+## 선반 ② 구름 벽 선반(벽) — `shelf_cloud`
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+Draw ONE object only: a wall shelf shaped like a fluffy cloud — a flat cloud-shaped back board in pale sky-blue with one straight light-wood ledge across its bottom. The ledge is EMPTY.
+It is mounted on the RIGHT-hand wall of an isometric room (the wall is not drawn), seen from above at the same isometric 3/4 angle: the cloud board lies flat against the wall, slanting down to the lower right at about 22 degrees (2 down for every 5 across), and the ledge sticks out from the wall with its flat top surface clearly visible.
+Proportions: about 2:1 (wide and short).
+Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+## 선반 ③ 사다리 선반(바닥, 벽에 기댐) — `shelf_ladder`
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a tall wooden ladder shelf in warm honey-colored wood — two side rails leaning back slightly, with three flat shelf boards, the lowest one the deepest and the top one the narrowest. All three boards are EMPTY (nothing on them).
+It stands on the floor with its back against a wall (the wall is not drawn): its open front faces the lower left and its side faces the lower right. Its floor edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 1:2 (narrow and tall).
+Pure white background (#FFFFFF). No floor, no wall, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+---
+
+## 레코드 플레이어(바닥·선반) — `record_player`
+
+참고 화면의 "주크박스" 자리 물건(작은 가방형 턴테이블). 작아서 선반에도 올린다. 방에서 하는 일: 우리 개가 가서 들으면 음표가 뜬다.
+돌아가는 그림(`record_player_on`)은 같은 대화에서 이어서 보낸다(받은 그림을 고치는 것이라 같은 대화가 맞다).
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a small retro suitcase record player in dusty sky-blue with cream trim and a little handle, its lid open and standing up at the back. On the turntable: a black vinyl record with a pink center label (blank label, no writing) and a silver tone arm resting beside the record.
+It stands on the floor: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 1:1. Small object — about the size of a dog bowl.
+Pure white background (#FFFFFF). No floor, no cast shadow, no other objects, no dog, no music notes, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+```
+Same image exactly — same object, same size, same position, same angle, same white background. Change only this: the tone arm is now lowered onto the record, and three small pink and blue music notes float up from the record. Nothing else changes.
+```
+
+## 망원경(바닥) — `telescope`
+
+방에서 하는 일: 우리 개가 가서 들여다보면 "오늘 밤 별 보러 가자!"(밤하늘로 이어지는 소품).
+창(오른쪽 벽)을 내다보는 쪽으로 — 시계로 접안렌즈 6시 반~7시, 렌즈 12시~1시(가파르게 위로 조금 오른쪽, 11/30 가르시아 "지금의 창문을 바라보는 쪽으로" → "6시 반에서 7시 사이에서 12시에서 1시 사이로"). 창 쪽 오른쪽 벽 앞에 둔다.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a small cute telescope on a short wooden tripod — a navy-blue tube with a few tiny gold stars painted on it, a gold eyepiece and gold rings.
+Its aim, described like a clock face over the picture: the tube is a straight line from about the 6:30–7 o'clock direction to about the 12–1 o'clock direction. The small gold eyepiece is at the lower end (toward 6:30–7 o'clock — low and slightly to the left, at a height where a small dog could look into it), and the big front lens is at the upper end (toward 12–1 o'clock — high and slightly to the right), so the telescope points steeply up and a little to the right, toward a window high on the right-hand back wall.
+It stands on the floor: the three tripod legs spread evenly on the floor under the middle of the tube.
+Proportions: about 1:1, about as tall as a small dog.
+Pure white background (#FFFFFF). No floor, no sky, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+## 지붕 있는 개집(바닥) — `house_roof`
+
+우리 개가 들어가 쉬는 집(지금 강아지 집처럼). 입구 안쪽은 어둡게 — 넣을 때 강아지가 입구에 들어간 것처럼 가린다.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a small cozy pet house — soft cream-pink rounded walls, a pointed roof with dusty-rose shingles, and a big round arched doorway on its front with a dark empty inside (no pet, no cushion visible). A small round window on the side.
+It stands on the floor: its front with the doorway faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 1:1, big enough for a small dog to lie inside.
+Pure white background (#FFFFFF). No floor, no cast shadow, no other objects, no dog, no name plate, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+## 거울(벽) — `mirror_wall`
+
+방에서 하는 일: 우리 개가 가서 보면 "누구냐, 이 잘생긴 개는?"
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+Draw ONE object only: an oval wall mirror with a thin carved antique-gold frame and a small bow on top, seen perfectly straight from the front (flat front view, no perspective). The glass is plain pale blue-gray with two soft diagonal white shine streaks — no reflection of anything.
+Its back is flat as if fixed to a wall.
+Proportions: about 3:4 (taller than wide).
+Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```

@@ -57,7 +57,7 @@
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-11-30j';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸 · 옆모습 털)
+const VERSION = '2026-11-30k';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -279,6 +279,19 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   return t ? JSON.parse(t) : null;
 }
 
+
+// ── 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 표 walson_switch(docs/supabase-art-switch.sql), 줄이 없으면 켜짐 ──
+const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet'] as const;
+let swCache: { at: number; m: Record<string, boolean> } | null = null;
+async function switches(fresh = false): Promise<Record<string, boolean>> {
+  if (!fresh && swCache && Date.now() - swCache.at < 20_000) return swCache.m;
+  const m: Record<string, boolean> = {};
+  try { (await db('walson_switch?select=k,on_') || []).forEach((r: any) => { m[r.k] = !!r.on_; }); } catch { /* 표가 없으면 다 켜짐 */ }
+  swCache = { at: Date.now(), m };
+  return m;
+}
+function isOn(m: Record<string, boolean>, k: string) { return m.all !== false && m[k] !== false; }
+
 // ── 그린 그림 보관(시범 기간) ──
 const BUCKET = 'walson-art';
 function sb(path: string, init: { method?: string; body?: BodyInit; type?: string } = {}) {
@@ -375,7 +388,7 @@ async function queue(b: any): Promise<[unknown, number]> {
     for (const id of ids) {
       let r = rows.find((x: any) => x.id === id);
       if (!r) { items.push({ id, state: 'none' }); continue; }
-      if (r.state === 'wait' && Date.parse(r.due) <= Date.now()) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
+      if (r.state === 'wait' && Date.parse(r.due) <= Date.now() && isOn(await switches(), 'autoapi')) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
       if (r.state === 'done') {
         const full = (await db(`walson_outfit_q?id=eq.${id}&select=result,mime`))?.[0];
         items.push({ id, state: 'done', due: r.due, image: full?.result, mime: full?.mime || 'image/png' });
@@ -403,6 +416,14 @@ async function queue(b: any): Promise<[unknown, number]> {
     const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,at,due,state&order=due.asc&limit=30') || [];
     const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
     return [{ ok: true, rows, done }, 200];
+  }
+  if (q === 'switch') {   // 켜기·끄기 보기·바꾸기 — { set: { char: false, … } }
+    if (b.set && typeof b.set === 'object') {
+      const rows = Object.entries(b.set).filter(([k]) => (SWITCH_KEYS as readonly string[]).includes(k)).map(([k, v]) => ({ k, on_: !!v, at: new Date().toISOString() }));
+      if (rows.length) await db('walson_switch?on_conflict=k', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates' });
+    }
+    const m = await switches(true);
+    return [{ ok: true, sw: Object.fromEntries(SWITCH_KEYS.map((k) => [k, m[k] !== false])) }, 200];
   }
   if (q === 'arts') {   // 최근 그린 그림 — 1시간짜리 서명 주소로
     const before = Number(b.before) || 0;
@@ -448,7 +469,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' });
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
@@ -472,6 +493,9 @@ Deno.serve(async (req) => {
   };
   if (!/^[a-z0-9_]{1,24}$/.test(dog) || !/^image\/(png|jpeg|webp)$/.test(mime)
     || !image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return out({ ok: false, why: 'bad' }, 400);
+
+  const swk = outfit ? 'outfit' : char ? 'char' : scene ? (suit.startsWith('hyo_') ? 'hyodo' : dog.startsWith('r') ? 'role' : 'suit') : 'sheet';
+  if (!isOn(await switches(), swk)) return out({ ok: false, why: 'paused', what: swk }, 503);   // 운영자가 꺼 둠
 
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return out({ ok: false, why: 'gemini' }, 500);

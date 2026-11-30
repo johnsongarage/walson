@@ -699,11 +699,11 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=47"></script>
+<script src="azit-room.js?v=48"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=6"></script>
+<script src="dog-art.js?v=7"></script>
 <script src="azit-role.js?v=4"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
@@ -775,7 +775,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'kitchen_chef_on', 'record_player_on', 'stroller_win', 'desk_boss_win', 'house_roof_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -809,6 +809,7 @@
     'plant_cherry_blossom', 'plant_cactus', 'plant_daisy', 'balloons', 'nosework_mat', 'trophy_poop', 'parasol_set', 'cone_barricade', 'cart_bungeoppang',
     'bubble_visited', 'bubble_visited_L', 'bubble_interior', 'bubble_interior_L', 'panel_guestbook', 'panel_guestbook_L', 'stamp_regular', 'stamp_regular_L',
     'bubble_poop', 'bubble_poop_L', 'bubble_chihuahua', 'bubble_chihuahua_L', 'scroll_dogslife', 'scroll_dogslife_L', 'board_refuse', 'sign_snack',
+    'shelf_wall', 'kitchen_chef_on', 'shelf_cubby', 'shelf_ladder', 'shelf_cloud', 'record_player', 'record_player_on', 'telescope', 'house_roof', 'mirror_wall',   // 12/01 새 소품(_dev/azit-more-items.py)
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
     'acc_ribbon', 'acc_cap', 'acc_crown',
     'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'kitchen_chef', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'hood_chef',
@@ -818,7 +819,7 @@
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
-  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 2, room_lilac: 4, room_pink: 4, room_night: 4 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions)
+  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 3, room_lilac: 5, room_pink: 5, room_night: 5 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로)
     // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
   function roomPic(name) {
     if (roomPics[name]) return roomPics[name];
@@ -834,7 +835,7 @@
   // 지도 두 장은 내 색을 쓸 때만 받는다. 방 그림(room.webp)이 바뀌면 지도도 다시 뽑고 WALL_V를 올린다
   // 11/30 이어서(가르시아 "위아래 무늬도 다르게, 발바닥 무늬 넣을지 말지도") — 무늬 없는 벽 밝기(wall_shade — 왼쪽 벽지 칸의 발바닥을 지운 것) × 고른 색 위에
   // 고른 무늬(없음·발바닥·줄무늬·물방울·체크)를 두 벽 기울기대로 곱해 얹는다. 위 벽·아래 판벽 따로. 발바닥 한 칸은 받은 분홍 견본에서(pattern_paw)
-  var wallMasks = {}, wallMaskLoading = false, WALL_V = 2;
+  var wallMasks = {}, wallMaskLoading = false, WALL_V = 3;   // 3 = 12/01 선반 지운 방에서 다시
   var WALL_LUMA = { up: 0.919, down: 0.855 };   // 크림 방 벽의 평평한 곳 밝기 — 무늬 없는 밝기를 받기 전(잠깐)에만 쓴다
   var WALL_CX = 979, WALL_SL = 0.4325, WALL_SR = 0.398;   // 두 벽 모서리 x · 왼쪽·오른쪽 벽 바닥 줄 기울기(방 그림 픽셀 — _dev/azit-hd-app.py CXP·SL·SR)
   var WALL_PATS = [['none', '없음'], ['paw', '발바닥'], ['stripe', '줄무늬'], ['dot', '물방울'], ['check', '체크']];
@@ -1799,21 +1800,45 @@
   // 선반 위(11/24 꽉 찬 방) — 지금 방에서 선반에 올린 소품 {소품: 자리 번호}(azit-room.js SHELVES). 한 자리에 하나 — 옮겨 둔 자리가 먼저,
   // 그다음 처음 자리(sh). 벽 소품이 덮은 자리(처음 자리 트로피 → 오른쪽 선반)·폭이 모자란 자리·이미 찬 자리면 바닥 처음 자리(i·j)로
   var shelfAt = {};
-  function shelfBlocked(o) {
+  // 선반 자리(12/01 옮기는 선반) — 붙박이 선반 0~5(방 그림) + 놓인 선반 소품마다 그 그림 자리에서 잰 자리(azit-room.js slots·slot0).
+  // 번호가 그대로라 선반을 옮기면 올린 소품도 같이 간다. floor = 바닥 선반(그 위 소품은 앞뒤 순서 안에서 선반 바로 다음에 그린다)
+  var SLOTS = AZ.SHELVES.slice();
+  function slotsOf(o) {
+    var a = [];
+    AZ.SHELVES.forEach(function (sl, n) { a[n] = sl; });
+    if (!o) return a;
+    o.items.forEach(function (id) {
+      var it = AZ.byId(AZ.ITEMS, id), s = it && it.slots && pic(it.spr); if (!s) return;
+      var p = posOf(o, it), x0, y0, flip, z = 0, fi = 0, fj = 0;
+      if (it.wall) {
+        if (!p.wall) return;
+        var w = W(p.wall, p.u, p.h); x0 = Math.round(w.x - s.width / 2); y0 = Math.round(w.y - s.height / 2); flip = hdFlip(it, p.wall);
+      } else {
+        if (p.i == null) return;
+        var q = P(p.i, p.j); x0 = Math.round(q.x - s.width / 2); y0 = Math.round(q.y - s.height + 1); flip = mirrorOf(o, it); z = q.y; fi = p.i; fj = p.j;
+      }
+      it.slots.forEach(function (sl, k) {
+        a[it.slot0 + k] = { x: x0 + (flip ? s.width - sl[0] : sl[0]), y: y0 + sl[1], w: sl[2], hmax: sl[3] || 0, owner: it.id, floor: !it.wall, z: z, fi: fi, fj: fj };
+      });
+    });
+    return a;
+  }
+  function shelfBlocked(o) {   // 벽에 건 소품이 가린 벽 선반 자리(바닥 선반·그 선반 자신은 빼고)
     var b = {};
     itemsOf(o, 'wall').forEach(function (it) {
       var p = posOf(o, it), s = pic(it.spr); if (!s || !p.wall) return;
       var w = W(p.wall, p.u, p.h), x = Math.round(w.x - s.width / 2), y = Math.round(w.y - s.height / 2);
-      AZ.SHELVES.forEach(function (sl, n) { if (sl.x >= x && sl.x < x + s.width && sl.y - 2 >= y && sl.y - 2 < y + s.height) b[n] = 1; });
+      SLOTS.forEach(function (sl, n) { if (!sl.floor && sl.owner !== it.id && sl.x >= x && sl.x < x + s.width && sl.y - 2 >= y && sl.y - 2 < y + s.height) b[n] = 1; });
     });
     return b;
   }
-  function shelfFits(it, n) { var s = pic(it.spr), sl = AZ.SHELVES[n]; return !!(s && sl && s.width <= sl.w); }
+  function shelfFits(it, n) { var s = pic(it.spr), sl = SLOTS[n]; return !!(s && sl && s.width <= sl.w && (!sl.hmax || s.height <= sl.hmax)); }
   function shelfTaken(n, but) { for (var id in shelfAt) if (shelfAt[id] === n && id !== but) return true; return false; }
   function shelfPlan(o) {
+    SLOTS = slotsOf(o);
     var plan = {}, used = {}, blocked = shelfBlocked(o);
     var list = o.items.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) { return it && it.shelf; });
-    function take(it, n) { if (n == null || !AZ.SHELVES[n] || used[n] || blocked[n] || !shelfFits(it, n)) return; used[n] = 1; plan[it.id] = n; }
+    function take(it, n) { if (n == null || !SLOTS[n] || used[n] || blocked[n] || !shelfFits(it, n)) return; used[n] = 1; plan[it.id] = n; }
     list.forEach(function (it) { var p = storedPos(o, it); if (p && p.shelf != null) take(it, p.shelf); });
     list.forEach(function (it) { if (!storedPos(o, it) && plan[it.id] == null) take(it, it.sh); });
     return plan;
@@ -1821,7 +1846,7 @@
   // 끄는 소품의 발 자리가 빈 선반 자리 가까이(옆으로 18점·위아래 12점 안)면 가장 가까운 자리, 아니면 -1
   function nearShelf(it, x, y) {
     var best = -1, bd = 1, blocked = shelfBlocked(cur);
-    AZ.SHELVES.forEach(function (sl, n) {
+    SLOTS.forEach(function (sl, n) {
       if (blocked[n] || !shelfFits(it, n) || shelfTaken(n, it.id)) return;
       var dx = (x - sl.x) / 18, dy = (y - sl.y) / 12, d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = n; }
@@ -1832,11 +1857,11 @@
   // 선반 가까이 놓았는데 안 올라갔을 때 왜인지(11/24 가르시아 "선반에 올리려고 끌었는데 안 올라가") — 가까운 선반이 없으면 ''
   function shelfWhy(it, x, y) {
     var near = -1, bd = 1.6;
-    AZ.SHELVES.forEach(function (sl, n) { var dx = (x - sl.x) / 18, dy = (y - sl.y) / 12, d = dx * dx + dy * dy; if (d < bd) { bd = d; near = n; } });
+    SLOTS.forEach(function (sl, n) { var dx = (x - sl.x) / 18, dy = (y - sl.y) / 12, d = dx * dx + dy * dy; if (d < bd) { bd = d; near = n; } });
     if (near < 0) return '';
     var c = it.name.charCodeAt(it.name.length - 1), nm = it.name + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '은' : '는');
     if (!it.shelf) return nm + ' 선반에 못 올려요 — 작은 인형·공·화분 같은 것만 올라가요';
-    if (!shelfFits(it, near)) return nm + ' 이 선반보다 커요 — 왼쪽 위 긴 선반에 올려 보세요';
+    if (!shelfFits(it, near)) return nm + ' 이 선반 자리보다 커요 — 더 넓은 선반에 올려 보세요';
     if (shelfBlocked(cur)[near]) return '벽에 건 소품이 이 선반을 가리고 있어요 — 그 소품을 옮기면 올릴 수 있어요';
     if (shelfTaken(near, it.id)) return '이 선반 자리에는 이미 다른 소품이 있어요';
     return '';
@@ -2027,10 +2052,11 @@
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: s });
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 선반 위 작은 소품(11/24) — 가랜드보다 앞에(선반은 벽에서 튀어나와 있다)
-      var dn = dyedName(it.spr, dyeOf(o, it)), s = pic(dn), sl = AZ.SHELVES[shelfAt[it.id]]; if (!s || !sl) return;   // 소품 색(11/30)
+      var sl = SLOTS[shelfAt[it.id]]; if (!sl || sl.floor) return;   // 바닥 선반 위는 render에서(앞뒤 순서 안)
+      var lit = litPic(it), dn = dyedName(it.spr, dyeOf(o, it)), s = lit || pic(dn); if (!s) return;   // 소품 색(11/30)
       var smir = mirrorOf(o, it); if (smir) s = flipPic(s);   // 선반 위에서도 보는 방향 그대로(11/29)
       var x = Math.round(sl.x - s.width / 2), y = Math.round(sl.y - s.height + 1);
-      putItem(g, s, x, y, hdOf(dn) || hdName(it), smir);
+      putItem(g, s, x, y, lit ? lit.__spr : hdOf(dn) || hdName(it), smir);
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: sl.x, y: sl.y }, img: s });
     });
     staticLayer = c; staticDirty = false;
@@ -2040,10 +2066,18 @@
   // 빛을 '더하기'로 덧칠 — 바닥에 납작한 타원 웅덩이 + 갓 둘레 동그란 빛. 벽지·바닥 색이 무엇이든 그 색이 밝아진다.
   // 11/26 고해상도 방부터 점 계단(3겹) 대신 부드럽게, 웅덩이는 받은 그림 바닥만큼 납작하게(FLAT — 시안 azit-hd-sian.html과 같은 값).
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
-  var guestLamp = false, FLAT = 0.42;
+  var guestLamp = false, FLAT = 0.42, lastRecOn = false;
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
   function actingOn(id) { return [host, guest].some(function (d) { return d && d.act && d.act.id === id && d.act.on; }); }
   function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.brew && d.act.on; }); }
+  // 지금 바꿔 그릴 그림(켠 조명 · 커피 · 김치 뚜껑 · 12/01 도는 레코드) — 없으면 null
+  function litPic(it) {
+    return it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
+      || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')))
+      || (it.id === 'kimchi_jar' && actingOn('kimchi_jar') && pic('kimchi_jar_open'))   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다
+      || (it.id === 'kitchen_chef' && actingOn('kitchen_chef') && pic('kitchen_chef_on'))   // 12/01 주방 — 노는 동안 냄비가 끓는다(_dev/azit-role-items.py chef_on)
+      || (it.id === 'record_player' && actingOn('record_player') && pic('record_player_on')) || null;   // 레코드 — 노는 동안 바늘이 내려가고 음표
+  }
   // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 내 방에서 우리 개가 커피를 다 내리면
   // 받침에 잔 하나가 남는다(coffee_machine_cup, _dev/azit-coffee-cup.py). 하루 한 잔 — 그날 다시 누르면 "식기 전에 마셔", 다음 날 빈 받침.
   // 집사 커피라 강아지가 마시는 모습은 없다. 이 휴대폰에만(walson_azit_coffee = 내린 날)
@@ -2094,6 +2128,7 @@
   function render() {
     var o = cur;
     if (!o) return;
+    var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
@@ -2103,11 +2138,14 @@
     var fj = fetchJob, tnow = nowSec();
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
-      var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
-        || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')))
-        || (it.id === 'kimchi_jar' && actingOn('kimchi_jar') && pic('kimchi_jar_open'));   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
+      var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = litPic(it);   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var sn = dyedName(sprOf(o, it), dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);   // 소품 색(11/30)
       things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir });
+    });
+    itemsOf(o, 'shelf').forEach(function (it) {   // 바닥 선반(12/01) 위 소품 — 그 선반 바로 다음(안쪽 자리 먼저)
+      var sl = SLOTS[shelfAt[it.id]]; if (!sl || !sl.floor || (fj && it.id === fj.id)) return;
+      var lit = litPic(it), sn = dyedName(it.spr, dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);
+      things.push({ id: it.id, z: sl.z + 0.01 + sl.y * 0.0001, x: sl.x, y: sl.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr : sn, mir: mir });
     });
     var fp = fj && fj.phase !== 'carry' ? (fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;
     if (fp && fp.hgt <= 0.5) things.push({ ball: true, z: fp.y, x: fp.x, y: fp.y, spr: fj.spr, rot: fp.rot, shadow: fj.phase === 'move' });   // 바닥(구르는 중·멈춘 것)
@@ -2167,7 +2205,7 @@
     if (di && di.shelf) {   // 선반에 올릴 수 있는 소품을 끄는 동안 빈 선반 자리에 흰 줄(11/24)
       var bl = shelfBlocked(o);
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      AZ.SHELVES.forEach(function (sl, n) {
+      SLOTS.forEach(function (sl, n) {
         if (!bl[n] && shelfFits(di, n) && !shelfTaken(n, di.id)) ctx.fillRect(sl.x - 5, sl.y - 3, 10, 2);
       });
     }
@@ -3267,7 +3305,9 @@
     // 11/30 역할 소품 — 커피는 집사 것(강아지가 마시는 모습은 그리지 않는다 — 강아지에게 카페인은 위험)
     desk_boss: ['read', '결재 들어간다.'], coffee_machine: ['look', '집사 커피 내려 줄게!'],
     // 11/30 개요리사 — 김치는 엄마(집사) 드릴 것, 강아지는 안 먹는다
-    kitchen_chef: ['look', '오늘의 메뉴 준비 중!'], kimchi_jar: ['look', '엄마 김치 담그는 중!'], kimchi_plate: ['look', '엄마 드릴 김치!'], hood_chef: ['look', '킁킁, 맛있는 냄새']
+    kitchen_chef: ['look', '오늘의 메뉴 준비 중!'], kimchi_jar: ['look', '엄마 김치 담그는 중!'], kimchi_plate: ['look', '엄마 드릴 김치!'], hood_chef: ['look', '킁킁, 맛있는 냄새'],
+    shelf_up: ['look', '뭘 올려 볼까?'], shelf_low: ['look', '뭘 올려 볼까?'], shelf_cubby: ['look', '뭘 올려 볼까?'], shelf_ladder: ['look', '꼭대기까지 올라가 볼까?'], shelf_cloud: ['look', '구름이 벽에 붙었네'],
+    record_player: ['play', '쿵짝쿵짝 ♪'], telescope: ['look', '오늘 밤 별 보러 가자!'], house_roof: ['rest', '여기가 내 집이야'], mirror_wall: ['look', '누구냐, 이 잘생긴 개는?']
   };
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
@@ -3286,7 +3326,11 @@
     if (it.corner || p.wall || p.shelf != null) {   // 벽·선반·모서리 — 그 아래 바닥, 벽 앞 몇 칸에서 조금 비켜(소품이 머리에 가려지지 않게)
       if (it.corner) { var cg = clampFloor({ i: 67, j: 8 }); return { i: cg.i, j: cg.j, fx: GARLAND_AT.x }; }   // 가랜드 = 창 위(11/26) — 창 아래 바닥에서 올려다봄
       if (p.wall) { side = p.wall; u = p.u; }
-      else { var sl = AZ.SHELVES[p.shelf]; side = sl.x >= CORNER ? 'R' : 'L'; u = Math.abs(sl.x - CORNER) / 2; }
+      else {
+        var sl = SLOTS[p.shelf];
+        if (sl.floor) { var cf = clampFloor({ i: sl.fi + 7, j: sl.fj + 7 }); return { i: cf.i, j: cf.j, fx: s.x + s.w / 2 }; }   // 바닥 선반 앞
+        side = sl.x >= CORNER ? 'R' : 'L'; u = Math.abs(sl.x - CORNER) / 2;
+      }
       var c = clampFloor(side === 'R' ? { i: u + 2, j: 8 } : { i: 8, j: u + 2 });
       return { i: c.i, j: c.j, fx: s.x + s.w / 2 };
     }
@@ -3334,7 +3378,9 @@
   // 사장님 책상(11/30 가르시아 "사장님 책상에 상호작용하면 강아지 의자 위에 얼굴만 올라오게") — 개모차와 같은 타기: 책상 앞에서 폴짝 넘어
   // 의자에 앉고 얼굴만 책상 윗면 위로(desk_boss_win — 책상 윗면보다 위만 보임, _dev/azit-desk-win.py). 책상은 굴러가지 않는다(roll 0)
   var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] },
-    desk_boss: { cx: 65, crown: 14, chin: 29.5, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] } };
+    desk_boss: { cx: 65, crown: 14, chin: 29.5, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
+    // 12/01 지붕 있는 개집 — 들어가면 입구(house_roof_win — 입구 안 어두운 곳, _dev/azit-more-items.py)로 얼굴만
+    house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
   // 도트 강아지 얼굴 자리 — [얼굴 가운데 x, 정수리 y, 턱 y](그림 폭·키에 대한 비율, 눈으로 잰 값). 파란 니트는 거꾸로 누운 자세라
   // 얼굴이 아래쪽. 워킹패스 사진 강아지는 머리 자리(headOf)에서 정수리를 재고 턱은 키의 32% 아래로 어림
@@ -3612,8 +3658,8 @@
     var n = throwLog.reduce(function (a, e) { return a + e.w; }, 0), rebel = pick(['refuse', 'stay', 'steal']);
     var mood = n <= 3 ? 'happy' : n <= 4 ? 'tired' : n <= 5 ? (Math.random() < 0.5 ? 'tired' : rebel) : rebel;
     var L = clampFloor(q), Ls = P(L.i, L.j), p0 = posOf(cur, it), roll = ROLL.indexOf(id) >= 0, O, h0 = 0;
-    if (p0 && p0.shelf != null && AZ.SHELVES[p0.shelf]) {   // 선반 위 — 선반 앞 바닥에서 선반 높이만큼 떠 있는 데서 출발
-      var sl = AZ.SHELVES[p0.shelf], u = Math.abs(sl.x - CORNER) / 2, fq = clampFloor(sl.x >= CORNER ? { i: u, j: 4 } : { i: 4, j: u });
+    if (p0 && p0.shelf != null && SLOTS[p0.shelf]) {   // 선반 위 — 선반 앞 바닥에서 선반 높이만큼 떠 있는 데서 출발
+      var sl = SLOTS[p0.shelf], u = Math.abs(sl.x - CORNER) / 2, fq = sl.floor ? clampFloor({ i: sl.fi + 3, j: sl.fj + 3 }) : clampFloor(sl.x >= CORNER ? { i: u, j: 4 } : { i: 4, j: u });
       O = P(fq.i, fq.j); h0 = Math.max(0, O.y - sl.y);
     } else { var pq = p0 && p0.i != null ? p0 : { i: it.i, j: it.j }; O = P(pq.i, pq.j); }
     var dist = Math.sqrt((Ls.x - O.x) * (Ls.x - O.x) + (Ls.y - O.y) * (Ls.y - O.y)), fall = roll && h0 > 0 ? DROP : 0;
@@ -4035,9 +4081,10 @@
     if (o) {
       btn(o.off ? '옷 입기' : '옷 벗기', function () { WalsonDogArt.outfitOn(k, !!o.off); outfitSync().then(function () { ui(); }); outfitRow(); });
       if (!pend && useQ) btn('다시 신청', ask);
-      else if (!pend && (o.n || 1) < WalsonDogArt.TRIES) btn('다시 그리기', draw);
+      else if (!pend && (o.n || 1) < WalsonDogArt.TRIES && (outPing.off || []).indexOf('outfit') < 0) btn('다시 그리기', draw);
     } else if (!pend) {
-      if (WalsonDogArt.freeLeft() || !useQ) btn(label + ' 옷 입혀 보기', draw);
+      var instantOff = (outPing.off || []).indexOf('outfit') >= 0;   // 운영자가 바로 그리기를 꺼 두면 첫 한 벌도 신청으로(손으로 만들어 보냄)
+      if ((WalsonDogArt.freeLeft() || !useQ) && !(instantOff && useQ)) btn(label + ' 옷 입혀 보기', draw);
       else btn(label + ' 옷 신청하기', ask);
     }
     if (pend) {   // 게이지 — 신청부터 마감까지 시간이 차오른다(가짜로 빨리 차지 않게 실제 시각대로)
@@ -4046,10 +4093,10 @@
       bar.style.width = pct.toFixed(1) + '%'; g.appendChild(bar);
       var t = el('div', 'qtext'); t.appendChild(el('b', '', label + ' 옷 그리는 중')); t.appendChild(el('span', '', dueText(pend.due)));
       var wrap = el('div', 'qwrap'); wrap.appendChild(t); wrap.appendChild(g); box.appendChild(wrap);
-    } else if (useQ && !o && !WalsonDogArt.freeLeft()) {
+    } else if (useQ && !o && (!WalsonDogArt.freeLeft() || (outPing.off || []).indexOf('outfit') >= 0)) {
       box.appendChild(el('small', '', '늦어도 ' + outPing.queue + '시간 안에 와요'));
     }
-    if ((pend || (useQ && !o && !WalsonDogArt.freeLeft())) && !outMsg) {   // 그림이 나가는 때만(신청 전·기다리는 동안)
+    if ((pend || (useQ && !o && (!WalsonDogArt.freeLeft() || (outPing.off || []).indexOf('outfit') >= 0))) && !outMsg) {   // 그림이 나가는 때만(신청 전·기다리는 동안)
       var lk = el('a', 'qlock'); lk.href = 'privacy.html#outfit'; lk.innerHTML = LOCK_SVG + '우리 개 그림만 보내고, 받으면 지워요'; box.appendChild(lk);
     }
     if (outMsg) box.appendChild(el('small', '', outMsg));

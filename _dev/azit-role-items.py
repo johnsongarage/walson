@@ -149,5 +149,43 @@ def main_chef():
     write("hood_chef", dh, hd_of(hd_, dh.shape[1], dh.shape[0]))
 
 
+def main_chef_on():
+    """12/01 주방 끓는 그림(가르시아가 받은 kitchen_chef_on — 같은 자리에 후드까지 그려 옴): 냄비·뚜껑·불꽃만 원래 주방 그림에 옮겨 얹고,
+    김은 후드에 겹쳐 그려져 떼어 낼 수 없어 동글동글 세 덩이를 따로 그린다. 자르는 칸은 원래 주방과 같게(앱에서 같은 자리에 바꿔 그림)"""
+    base = np.asarray(Image.open(os.path.join(SRC, "kitchen_chef.webp")).convert("RGB")).astype(np.int32)
+    new = np.asarray(Image.open(os.path.join(SRC, "kitchen_chef_on.webp")).convert("RGB")).astype(np.int32)
+    from scipy import ndimage
+    diff = np.abs(base - new).sum(-1) > 60
+    box = np.zeros(diff.shape, bool); box[718:1010, 1300:1700] = True      # 냄비 둘레(후드 아래)
+    m = ndimage.binary_dilation(ndimage.binary_closing(diff & box, iterations=4), iterations=3) & box
+    comp = base.copy(); comp[m] = new[m]
+    k = cut_full("kitchen_chef.webp")
+    x0, y0, x1, y1 = bbox(k)
+    rgb = comp.astype(np.uint8)
+    c, a, _ = hq.redo.cut(rgb, (0, 0, rgb.shape[1], rgb.shape[0]), pad=0)
+    full = np.zeros(c.shape[:2] + (4,), np.uint8); full[..., :3] = c; full[..., 3] = a * 255
+    full = keep_main(full)
+    # 김 세 덩이 — 뚜껑 위로(크게 → 작게), 흰 속 + 옅은 회색 테두리
+    im = Image.fromarray(full); from PIL import ImageDraw
+    steam = Image.new("RGBA", im.size, (0, 0, 0, 0)); g = ImageDraw.Draw(steam)
+    for cx, cy, r in ((1545, 668, 34), (1580, 596, 28), (1552, 534, 22)):
+        for dx, dy, rr in ((0, 0, r), (-r * 0.7, r * 0.25, r * 0.7), (r * 0.7, r * 0.2, r * 0.75)):
+            g.ellipse((cx + dx - rr - 5, cy + dy - rr - 5, cx + dx + rr + 5, cy + dy + rr + 5), fill=(205, 200, 212, 235))
+        for dx, dy, rr in ((0, 0, r), (-r * 0.7, r * 0.25, r * 0.7), (r * 0.7, r * 0.2, r * 0.75)):
+            g.ellipse((cx + dx - rr, cy + dy - rr, cx + dx + rr, cy + dy + rr), fill=(252, 251, 253, 240))
+    im.alpha_composite(steam)
+    full = np.asarray(im)[y0:y1, x0:x1].copy()
+    kk = k[y0:y1, x0:x1]
+    dk = dot_of(kk, 92 / kk.shape[1])
+    don = dot_of(full, 92 / full.shape[1])
+    H, W = dk.shape[:2]
+    if don.shape[:2] != (H, W):   # 줄이며 칸이 한두 점 다를 수 있다 — 아래 가운데에 맞춤
+        o = np.zeros((H, W, 4), np.uint8); hh, ww = min(H, don.shape[0]), min(W, don.shape[1])
+        o[H - hh:, (W - ww) // 2:(W - ww) // 2 + ww] = don[don.shape[0] - hh:, :ww]; don = o
+    write("kitchen_chef_on", don, hd_of(full, W, H))
+
+
 if __name__ == "__main__":
-    main_chef() if "chef" in sys.argv[1:] else main()   # python _dev/azit-role-items.py chef = 개요리사 소품만
+    if "chef_on" in sys.argv[1:]: main_chef_on()   # python _dev/azit-role-items.py chef_on = 주방 끓는 그림만(12/01)
+    elif "chef" in sys.argv[1:]: main_chef()   # python _dev/azit-role-items.py chef = 개요리사 소품만
+    else: main()

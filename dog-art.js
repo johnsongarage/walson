@@ -56,7 +56,8 @@
       .then(function (j) {
         var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
           outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [],
-          queue: (j && j.ok && Number(j.queue)) || 0 };   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
+          queue: (j && j.ok && Number(j.queue)) || 0,
+          off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
       }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
@@ -247,6 +248,7 @@
     if (w === 'noimage' || w === 'cut') return '그림에서 우리 개를 못 찾았어요. 강아지가 크게 나온 사진으로 해 보세요.';
     if (w === 'bad' || w === 'img') return '사진을 읽지 못했어요. 다른 사진으로 해 보세요.';
     if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
+    if (w === 'paused') return '지금은 그림 그리기를 잠시 쉬고 있어요. 조금 뒤에 다시 해 주세요.';
     if (w === 'many') return '신청은 네 벌까지 기다릴 수 있어요.';
     return '인터넷 연결을 확인하고 다시 해 주세요.';
   }
@@ -341,9 +343,11 @@
       again.hidden = !st.photo || st.busy || left <= 0 || (!st.cands.length && !st.err);
       again.disabled = st.busy;
       again.textContent = st.cands.length ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
-      msg.textContent = st.err;
+      msg.textContent = st.paused ? errText({ why: 'paused' }) : st.err;
+      if (st.paused) { pick.disabled = true; again.hidden = true; }
     }
     render();
+    ping().then(function (r) { if (r && r.off && r.off.indexOf('char') >= 0) { st.paused = true; render(); } });   // 운영자가 캐릭터 그리기를 꺼 두면 고르기부터 막는다
     return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; } };
   }
 
