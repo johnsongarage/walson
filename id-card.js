@@ -127,7 +127,7 @@
     if (!(document.fonts && document.fonts.load)) return Promise.resolve();
     return Promise.all([
       document.fonts.load('800 76px Pretendard'), document.fonts.load('700 36px Pretendard'), document.fonts.load('600 34px Pretendard'),
-      document.fonts.load('60px "Black Han Sans"', '입문산책러버프로앰배서더확인시작강아지워킹패스')
+      document.fonts.load('60px "Black Han Sans"', '입문산책러버프로마스터확인시작강아지워킹패스')
     ]).catch(function () {});
   }
   function todayText() {
