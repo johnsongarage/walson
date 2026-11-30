@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>견종별 포즈 3×3 프롬프트</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 견종별 포즈 3×3 프롬프트(2026-11-30 가르시아 "시안페이지에서 보면서 견종마다 프롬프트 직접 flow에서 찍어내려니까 페이지로 정리해서 올려줘").
+     견종·메모·고쳐 달라기는 sian-ref/dog-sheet/prompts.json(_dev/dog-pose-prompts.mjs), 프롬프트 글은 열 때마다 그림 서버 파일
+     (supabase/functions/dog-sheet/index.ts)을 읽어 만든다 — 서버 글을 고치면 같이 바뀜(dog-prompt-sian.html과 같은 방식). 못 읽으면 json에 적힌 글.
+     "만들었어요" 체크만 이 브라우저에 남는다(localStorage) — 보내는 것 없음. 주소로만 여는 시안. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; background: #fbf6f1; color: #3a2e2a; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-size: 22px; font-weight: 900; margin: 0; }
+  .sub { margin: 4px 0 0; font-size: 15px; color: #7a6a62; }
+  .sub b { color: #3a2e2a; }
+  .kit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 16px 0 6px; }
+  .guide { display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid #eadbd0; border-radius: 16px; padding: 10px 14px; }
+  .guide img { width: min(360px, 52vw); height: auto; display: block; border-radius: 8px; background: #fff; }
+  .guide b { display: block; font-size: 16px; }
+  .guide small { display: block; font-size: 14px; color: #7a6a62; margin: 2px 0 8px; }
+  details { background: #fff; border: 1px solid #eadbd0; border-radius: 14px; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+  details ul { margin: 8px 0 2px; padding-left: 20px; font-size: 15px; }
+  .fix { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed #eadbd0; }
+  .fix:first-of-type { border-top: 0; }
+  .fix b { flex: none; width: 112px; font-size: 15px; }
+  .fix span { flex: 1; font-size: 14px; color: #6a5a52; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: #fbf6f1; border-bottom: 1px solid #eadbd0; }
+  #count { font-weight: 900; font-size: 16px; margin-right: 4px; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, .btn { font: inherit; font-size: 15px; font-weight: 800; border: 1.5px solid #e2d3c8; background: #fff; color: #3a2e2a; border-radius: 999px;
+    padding: 7px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  button.on { background: #3a2e2a; border-color: #3a2e2a; color: #fff; }
+  button.main { background: #ff6f9c; border-color: #ff6f9c; color: #fff; }
+  #next { margin-left: auto; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
+  .card { background: #fff; border: 1px solid #eadbd0; border-radius: 18px; padding: 12px 14px 14px; scroll-margin-top: 70px; transition: box-shadow .3s; }
+  .card.hl { box-shadow: 0 0 0 3px #ff6f9c; }
+  .card.is-done { opacity: .5; }
+  .card.is-done:hover { opacity: .85; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .head h2 { font-size: 18px; font-weight: 900; margin: 0; }
+  .head h2 small { font-size: 14px; font-weight: 700; color: #9a8a82; margin-left: 4px; }
+  .tag { font-size: 13px; font-weight: 800; border-radius: 999px; padding: 2px 9px; }
+  .tag.redo { background: #fff0d6; color: #8a5a10; }
+  .tag.new { background: #e6f2ff; color: #1f5a92; }
+  .tag.done { background: #e6f5e8; color: #24723a; }
+  .chk { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .chk input { width: 20px; height: 20px; accent-color: #ff6f9c; }
+  .body { display: flex; gap: 12px; margin-top: 10px; }
+  .ref { flex: none; width: 104px; height: 128px; margin: 0; border-radius: 12px; background: #f4ece6; display: flex; align-items: center; justify-content: center; }
+  .ref img { max-width: 92px; max-height: 116px; image-rendering: pixelated; }
+  .acts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  .acts button { justify-content: center; }
+  .acts .main { min-height: 46px; font-size: 16px; }
+  .meta { font-size: 14px; color: #7a6a62; }
+  .meta code { font-size: 14px; color: #3a2e2a; background: #f4ece6; border-radius: 6px; padding: 1px 5px; }
+  .meta a { color: #7a6a62; font-weight: 700; }
+  .note { margin: 10px 0 0; font-size: 14px; color: #8a5a10; background: #fff7e8; border-radius: 10px; padding: 7px 10px; }
+  pre { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.55 ui-monospace, Consolas, monospace; background: #f7f1ec; border-radius: 10px; padding: 10px; max-height: 340px; overflow: auto; }
+  .result { display: block; margin-top: 10px; }
+  .result img { width: 100%; height: auto; border-radius: 10px; image-rendering: pixelated; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #3a2e2a; color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 10px 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
+  #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .err { background: #fff; border: 1px solid #eadbd0; border-radius: 14px; padding: 14px; font-size: 15px; }
+  @media (max-width: 520px) {
+    .guide { flex-direction: column; align-items: stretch; }
+    .guide img { width: 100%; }
+    #next { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>견종별 포즈 3×3 프롬프트</h1>
+  <p class="sub">flow에서 한 마리씩 — 그림 두 장을 <b>① 강아지 → ② 안내</b> 순서로 넣고, 프롬프트를 붙여 넣고, <b>정사각형(1:1)</b>으로.</p>
+
+  <section class="kit">
+    <div class="guide">
+      <img src="sian-ref/dog-sheet/pose-guide-3x3.png" alt="② 자세 안내 그림 — 걷기 A · 걷기 중간 · 똥 자세">
+      <div>
+        <b>② 안내 그림</b>
+        <small>모든 견종 같아요 — 걷기 A · 걷기 중간 · 똥 자세</small>
+        <a class="btn" href="sian-ref/dog-sheet/pose-guide-3x3.png" download="guide_3x3.png">받기</a>
+      </div>
+    </div>
+    <details><summary>받으면 볼 것</summary><ul id="checks"></ul></details>
+    <details><summary>고쳐 달라기 — 같은 작업에 한 줄 더</summary><div id="fixes"></div></details>
+    <p class="meta" id="src">글은 그림 서버와 같아요 · 다른 짜임·직업별 글은 <a href="dog-prompt-sian.html">그림 공장 프롬프트 ›</a></p>
+  </section>
+
+  <nav class="bar" aria-label="견종 고르기">
+    <span id="count"></span>
+    <div class="filters">
+      <button type="button" data-f="all" class="on">전체</button>
+      <button type="button" data-f="redo">다시 그릴</button>
+      <button type="button" data-f="new">처음</button>
+      <button type="button" data-f="left">남은 것</button>
+    </div>
+    <button type="button" id="next">다음 견종 ›</button>
+  </nav>
+
+  <main id="grid"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var PROMPTS_V = 1;   // prompts.json을 다시 만들면 올린다(사이트 캐시 10분)
+  var KEY = 'walson_pose_prompt_done_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('grid'), data = null, filter = 'all';
+  var TAG = { redo: '다시', 'new': '처음', done: '끝남' };
+
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 체크만 못 남김 */ } }
+  var done = load();
+
+  var toastT = 0;
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 1600); }
+  function copy(text, what) {
+    function ok() { toast(what + ' 복사했어요'); }
+    function old() {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.top = '0'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); var r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; }
+      t.remove(); if (r) ok(); else toast('복사가 안 됐어요 — 펼쳐서 직접 골라 주세요');
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, old); else old();
+  }
+  // ① 강아지 그림을 흰 바탕 PNG로(투명 바탕을 검게 읽는 도구가 있어서)
+  function png(it) {
+    var im = new Image();
+    im.onload = function () {
+      var pad = Math.round(im.naturalHeight * 0.06), c = document.createElement('canvas');
+      c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(im, pad, pad);
+      c.toBlob(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ref_' + it.id + '.png';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        toast('① ' + it.ko + ' 그림 받았어요');
+      }, 'image/png');
+    };
+    im.onerror = function () { toast('그림을 못 불러왔어요'); };
+    im.src = it.img;
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function card(it) {
+    var c = el('article', 'card'); c.id = 'b-' + it.id; c.setAttribute('data-id', it.id); c.setAttribute('data-group', it.group);
+    var head = el('div', 'head'), h = el('h2', null, it.ko); h.appendChild(el('small', null, it.id));
+    head.appendChild(h); head.appendChild(el('span', 'tag ' + it.group, TAG[it.group]));
+    if (it.group !== 'done') {
+      var lab = el('label', 'chk'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!done[it.id];
+      cb.addEventListener('change', function () { if (cb.checked) done[it.id] = Date.now(); else delete done[it.id]; save(done); paint(); });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode('만들었어요')); head.appendChild(lab);
+    }
+    c.appendChild(head);
+    if (it.group === 'done') {
+      c.appendChild(el('p', 'meta', it.note || ''));
+      var r = el('a', 'result'); r.href = it.result; r.target = '_blank'; r.rel = 'noopener';
+      var ri = document.createElement('img'); ri.src = it.result; ri.alt = it.ko + ' 3×3 완성 그림'; ri.loading = 'lazy'; r.appendChild(ri); c.appendChild(r);
+      return c;
+    }
+    var body = el('div', 'body'), fig = el('figure', 'ref'), img = document.createElement('img');
+    img.src = it.img; img.alt = '① ' + it.ko + ' 참고 그림'; img.loading = 'lazy'; fig.appendChild(img); body.appendChild(fig);
+    var acts = el('div', 'acts');
+    var bc = el('button', 'main', '프롬프트 복사'); bc.type = 'button'; bc.addEventListener('click', function () { copy(it.prompt, it.ko + ' 프롬프트'); });
+    var bp = el('button', null, '① 강아지 그림 받기'); bp.type = 'button'; bp.addEventListener('click', function () { png(it); });
+    var bs = el('button', null, '저장 이름 복사'); bs.type = 'button'; bs.addEventListener('click', function () { copy(it.save, '저장 이름'); });
+    acts.appendChild(bc); acts.appendChild(bp); acts.appendChild(bs);
+    var meta = el('div', 'meta');
+    meta.innerHTML = '저장 <code></code> · 갸웃 ' + (it.tilt === 'right' ? '오른쪽' : '왼쪽') + ' · ' + it.prompt.length.toLocaleString('ko-KR') + '자';
+    meta.querySelector('code').textContent = it.save;
+    if (it.result) { meta.appendChild(document.createTextNode(' · ')); var old = el('a', null, '예전 그림 ›'); old.href = it.result; old.target = '_blank'; old.rel = 'noopener'; meta.appendChild(old); }
+    acts.appendChild(meta);
+    body.appendChild(acts); c.appendChild(body);
+    if (it.note) c.appendChild(el('p', 'note', it.note));
+    var det = el('details'), sum = el('summary', null, '프롬프트 펼치기'), pre = el('pre', null, it.prompt);
+    det.style.cssText = 'margin-top:10px;padding:8px 12px'; det.appendChild(sum); det.appendChild(pre); c.appendChild(det);
+    return c;
+  }
+
+  function visible(it) {
+    if (filter === 'all') return true;
+    if (filter === 'left') return it.group !== 'done' && !done[it.id];
+    return it.group === filter;
+  }
+  function paint() {
+    var work = data.breeds.filter(function (b) { return b.group !== 'done'; }), made = work.filter(function (b) { return done[b.id]; }).length;
+    $('count').textContent = '만든 것 ' + made + ' / ' + work.length;
+    data.breeds.forEach(function (it) {
+      var c = $('b-' + it.id); if (!c) return;
+      c.hidden = !visible(it);
+      c.classList.toggle('is-done', !!done[it.id]);
+    });
+    var left = work.length - made;
+    $('next').disabled = !left; $('next').textContent = left ? '다음 견종 ›' : '다 만들었어요';
+  }
+  function next() {
+    var cur = location.hash.replace('#b-', ''), list = data.breeds.filter(function (b) { return b.group !== 'done' && !done[b.id] && visible(b); });
+    if (!list.length) { toast('이 묶음은 다 만들었어요'); return; }
+    var i = 0; for (var k = 0; k < list.length; k++) if (list[k].id === cur) { i = (k + 1) % list.length; break; }
+    var c = $('b-' + list[i].id); if (!c) return;
+    history.replaceState(null, '', '#b-' + list[i].id);
+    c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    c.classList.add('hl'); setTimeout(function () { c.classList.remove('hl'); }, 1400);
+  }
+
+  // 서버 글(index.ts)에서 3×3 프롬프트 틀 꺼내기 — _dev/dog-pose-prompts.mjs와 같은 셈(타입만 지우고 돌림)
+  function layoutsOf(src) {
+    var a = src.indexOf('const WALK_FACE'), b = src.indexOf('type LayoutName');
+    if (a < 0 || b < 0) return null;
+    var block = src.slice(a, b)
+      .replace(/^type Look = .*$/m, '')
+      .replace(/\((\w+): string, (\w+): string, (\w+): string\)/g, '($1, $2, $3)')
+      .replace(/\((\w+): string, (\w+): Look\)/g, '($1, $2)')
+      .replace(/\((\w+): Look\)/g, '($1)')
+      .replace(/\}\s*as const;/g, '};');
+    try { var L = new Function(block + '\nreturn LAYOUTS;')(); return L && L['3x3'] ? L : null; } catch (e) { return null; }
+  }
+  var SRC = 'supabase/functions/dog-sheet/index.ts';
+  Promise.all([
+    fetch('sian-ref/dog-sheet/prompts.json?v=' + PROMPTS_V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch(SRC + '?t=' + Math.floor(Date.now() / 60000)).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }),
+  ]).then(function (res) {
+    var j = res[0], L = layoutsOf(res[1] || '');
+    if (L) j.breeds.forEach(function (it) {
+      if (it.group === 'done') return;
+      try { it.prompt = L['3x3'].prompt(it.en, { walk: 'smile', happy: 'smile', tilt: it.tilt || 'left' }).trim() + '\nThe whole image is square (1:1).'; } catch (e) { /* json 글 그대로 */ }
+    });
+    else $('src').insertBefore(document.createTextNode('서버 파일을 못 읽어 저장해 둔 글로 보여요 · '), $('src').firstChild);
+    data = j;
+    j.checks.forEach(function (t) { $('checks').appendChild(el('li', null, t)); });
+    j.fixes.forEach(function (f) {
+      var row = el('div', 'fix'), b = el('b', null, f.label), s = el('span', null, f.text), bt = el('button', null, '복사'); bt.type = 'button';
+      bt.addEventListener('click', function () { copy(f.text, '"' + f.label + '" 한 줄'); });
+      row.appendChild(b); row.appendChild(s); row.appendChild(bt); $('fixes').appendChild(row);
+    });
+    j.breeds.forEach(function (it) { grid.appendChild(card(it)); });
+    paint();
+    var h = location.hash && document.getElementById(location.hash.slice(1)); if (h) h.scrollIntoView();
+  }).catch(function () {
+    grid.innerHTML = '<p class="err">프롬프트를 못 불러왔어요. 사이트 주소(…/walson/dog-pose-prompt-sian.html)로 열어 주세요.</p>';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.filters button'), function (b) {
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-f');
+      Array.prototype.forEach.call(document.querySelectorAll('.filters button'), function (x) { x.classList.toggle('on', x === b); });
+      if (data) paint();
+    });
+  });
+  $('next').addEventListener('click', function () { if (data) next(); });
+})();
+</script>
+</body>
+</html>

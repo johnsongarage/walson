@@ -699,7 +699,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=44"></script>
+<script src="azit-room.js?v=46"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
@@ -775,7 +775,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -789,7 +789,11 @@
   // 11/25 기본 방 소품을 고화질로 다시 받은 그림으로 줄여 바꾼 것(_dev/azit-hq-items.py — 원본 sian-ref/azit-hq, 고화질판 icons/azit-hq) — v5
   var REDO_V5 = ['sofa_bed', 'cushion_cafe_beige', 'rug_pattern', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',
     'frame_jelly_pink', 'frame_gold', 'frame_photo', 'frame_dog', 'frame_pal', 'board_postcard'];
-  function picV(n) { return REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  // 11/30 다시 받기 3차(평평하게 받아 방 기울기대로 눕힘, _dev/azit-redo-1130.py) — 점 그림 v6 · 원본 v2
+  var REDO_V6 = ['postcard_paw', 'neon_chihuahua', 'frame_dog', 'keyhook_rail', 'picnic_mat', 'rug_pattern', 'nosework_mat', 'bubble_interior', 'sign_meetup',
+    'hood_chef'];   // _L도 같이 · 주방 후드는 같은 날 입체 그림으로 바꿔 캐시만 같이 올림
+  function hdV(n) { return REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
+  function picV(n) { return REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -805,9 +809,10 @@
     'bubble_poop', 'bubble_poop_L', 'bubble_chihuahua', 'bubble_chihuahua_L', 'scroll_dogslife', 'scroll_dogslife_L', 'board_refuse', 'sign_snack',
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
     'acc_ribbon', 'acc_cap', 'acc_crown',
-    'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup'];   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
+    'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'kitchen_chef', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'hood_chef',
+    'sign_meetup', 'sign_meetup_L'];   // 11/30 3차 — 산책길 조우 팻말 원본(빈 판에 글씨, 왼쪽 벽 쪽까지)   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
   var hdPics = {}, HD_V = 1;
-  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + HD_V).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
+  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + hdV(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
@@ -1120,7 +1125,7 @@
   // 지도가 있는 그림은 그 자리 안에서만 색을 재고 돌린다 — 그릇 속 사료·물, 바구니 속 당근·도구, 매트 위 사과, 옷걸이·바리케이드·소파 나무, 노즈워크 색색 천은 그대로.
   // DYE_SET(풍선 다발)은 자리 안을 고른 색 하나로. 그림을 바꾸면 스크립트를 다시 돌리고 DYE_MASK_V를 올린다 — 지도를 못 받으면 예전처럼 그림 전체에서
   var DYE_MASK = ['feeder_wood_2bowl', 'water_bowl_blue', 'food_box', 'basket_wicker_carrot', 'grooming_basket', 'picnic_mat', 'raincoat_rack',
-    'cone_barricade', 'sofa_bed', 'nosework_mat', 'balloons'], DYE_SET = ['balloons'], DYE_MASK_V = 1, dyeMasks = {};
+    'cone_barricade', 'sofa_bed', 'nosework_mat', 'balloons'], DYE_SET = ['balloons'], DYE_MASK_V = 2, dyeMasks = {};
   function dyeMask(n) {   // 지도 그림(지도 없는 그림이면 false, 받는 중이면 null — 받으면 다시 그린다)
     if (DYE_MASK.indexOf(n) < 0) return false;
     if (dyeMasks[n] === undefined) {
@@ -2035,6 +2040,7 @@
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42;
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
+  function actingOn(id) { return [host, guest].some(function (d) { return d && d.act && d.act.id === id && d.act.on; }); }
   function brewing() { return [host, guest].some(function (d) { return d && d.act && d.act.brew && d.act.on; }); }
   // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 내 방에서 우리 개가 커피를 다 내리면
   // 받침에 잔 하나가 남는다(coffee_machine_cup, _dev/azit-coffee-cup.py). 하루 한 잔 — 그날 다시 누르면 "식기 전에 마셔", 다음 날 빈 받침.
@@ -2096,7 +2102,8 @@
     itemsOf(o, 'floor').forEach(function (it) {
       if (fj && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = it.id === 'lamp' && lampLit() && pic('lamp_stand_on')
-        || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')));   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
+        || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')))
+        || (it.id === 'kimchi_jar' && actingOn('kimchi_jar') && pic('kimchi_jar_open'));   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var sn = dyedName(sprOf(o, it), dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);   // 소품 색(11/30)
       things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir });
     });
@@ -3056,8 +3063,8 @@
   $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { $('he-bar').classList.add('open'); b.click(); } });   // 펼쳐서 저장 결과 줄이 보이게
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
-  var HQ_ITEMS = ['sofa_bed', 'cushion_cafe_beige', 'rug_pattern', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',
-    'frame_jelly_pink', 'frame_gold', 'frame_dog', 'board_postcard', 'carrot_plush', 'donut_cushion', 'stroller'];
+  var HQ_ITEMS = ['sofa_bed', 'cushion_cafe_beige', 'feeder_wood_2bowl', 'basket_blue_carrot', 'toy_bone', 'ball_yellow', 'plant_pot',   // 러그·강아지 초상화는 11/30 3차로 바꿔 뺌
+    'frame_jelly_pink', 'frame_gold', 'board_postcard', 'carrot_plush', 'donut_cushion', 'stroller'];
   // 도구 줄 아이콘(선 그림, 24 칸)
   var TOOL_ICON = {
     throw: '<path d="M4 18c3-9 10-13 16-12"/><path d="M15 3l5 3-3 5"/><circle cx="5" cy="19" r="1.6"/>',
@@ -3171,7 +3178,7 @@
     // 11/26 고해상도 방 — 소품 원본(icons/azit-hd)이 있는 것도(사진·단짝 액자는 속을 채운 점 그림 그대로). 고화질판이 있는 15개는 같은 그림의
     // 더 큰 판이라 그쪽이 먼저. 왼쪽 벽에 건 글자 판은 왼쪽 벽용 원본(뒤집으면 거울 글씨)
     var hdN = (it.both && img === pic(it.spr + '_L') && hd(it.spr + '_L')) ? it.spr + '_L' : it.spr;
-    var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? HDI + hdN + '.webp?v=' + HD_V : null;
+    var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? HDI + hdN + '.webp?v=' + hdV(hdN) : null;
     if (hqSrc) {
       var flipped = !!((it.face || it.mirror) && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
       hq.onload = function () {
@@ -3256,7 +3263,9 @@
     water_bowl: ['eat', '할짝할짝'], feeder_blue: ['eat', '냠냠'], basket_wicker: ['play', '당근 찾았다!'], rope: ['play', '당겨, 당겨!'],
     ball_tennis: ['play', '공 던져 줘!'], ball_watermelon: ['play', '수박이다!'], ball_pastel: ['play', '무지개 공!'], ball_spiky: ['play', '말랑말랑!'],
     // 11/30 역할 소품 — 커피는 집사 것(강아지가 마시는 모습은 그리지 않는다 — 강아지에게 카페인은 위험)
-    desk_boss: ['read', '결재 들어간다.'], coffee_machine: ['look', '집사 커피 내려 줄게!']
+    desk_boss: ['read', '결재 들어간다.'], coffee_machine: ['look', '집사 커피 내려 줄게!'],
+    // 11/30 개요리사 — 김치는 엄마(집사) 드릴 것, 강아지는 안 먹는다
+    kitchen_chef: ['look', '오늘의 메뉴 준비 중!'], kimchi_jar: ['look', '엄마 김치 담그는 중!'], kimchi_plate: ['look', '엄마 드릴 김치!'], hood_chef: ['look', '킁킁, 맛있는 냄새']
   };
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
