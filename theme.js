@@ -14,38 +14,117 @@
 // 2026-11-30 가르시아 "핑크색은 너무 쨍하니까 지금 톤다운된 안정된걸로 가자": 분홍을 톤다운(채도를 낮춘 장밋빛) — 젤리 면 #ff5c9d → #db8da5(위 글씨 딥 차콜 7.4:1),
 // 진한 핑크 글씨 #c2185b → #a3466a(5.7:1), 블랙 네온 #ff4d94 → #d07a96(위 글씨 6.2:1, 글로우도 흐리게), 블랙 바탕 무늬도 같은 색.
 // 어두운 화면(하늘 등)에서 흰 글씨를 얹는 버튼은 #b4567a(4.6:1). 딸기우유(고른 사람만)는 그대로. 저장·인쇄 그림(카드·키링)의 분홍은 따로.
+// 같은 날 가르시아 "테마 설정에서 대표 테마 색상 3가지 … 화이트 핑크 검은 글씨 … 묶어서 3가지 색 정보를 보여 주고 3가지 색을 고를 수 있게":
+// 색 세트마다 바탕 · 포인트 · 글씨 세 가지(desc도 그 순서), 그리고 [내 색] — 세 가지를 고르면 나머지(카드·테두리·흐린 글씨·포인트 글씨·옅은 칸·선)는
+// derive()가 만든다. 고를 수 있는 색은 CHOICES 한 곳, 고르는 칸은 theme-pick.js(설정 판·프로필이 같이 씀).
 (function () {
   var KEY = 'walson_palette';
   try { localStorage.removeItem('walson_theme'); } catch (e) { /* 예전 테마 값(11/15) — 저장소를 못 써도 상관없음 */ }
 
-  // 색 다섯 가지 — 글씨는 바탕·카드 위에서 대비 4.5:1 이상, 버튼 글씨(hlInk)는 버튼 색(hl) 위에서 6:1 이상
+  // 색 다섯 가지 — 글씨는 바탕·카드 위에서 대비 4.5:1 이상, 버튼 글씨(hlInk)는 버튼 색(hl) 위에서 6:1 이상.
+  // desc = 바탕 · 포인트 · 글씨(고르는 칸의 세 칸 견본과 같은 순서 — bg · hl · ink)
   var PALETTES = {
-    jelly: { label: '젤리 화이트', desc: '크림 화이트 · 차분한 분홍',
+    jelly: { label: '젤리 화이트', desc: '크림 화이트 · 차분한 분홍 · 딥 차콜',
       bg: '#fffdfd', panel: '#ffffff', panelBorder: '#ecd9e0', ink: '#121215', inkSoft: '#6b6b70',
       accent: '#a3466a', accentTint: '#f7e6ec', hl: '#db8da5', hlInk: '#121215', line: '#121215', shadowRgb: '18, 18, 21' },
     // 블랙 — line은 진한 테두리 대신 거의 안 보이는 선(버튼은 테두리·그림자 대신 분홍 글로우, 아래 BLACK 규칙)
-    black: { label: '젤리 블랙', desc: '딥 차콜 · 차분한 분홍', dark: true,
+    black: { label: '젤리 블랙', desc: '딥 차콜 · 차분한 분홍 · 흰 글씨', dark: true,
       bg: '#121215', panel: '#1e1e24', panelBorder: '#2e2e38', ink: '#fffdfd', inkSoft: '#a3a3ad',
       accent: '#d07a96', accentTint: '#33252b', hl: '#d07a96', hlInk: '#121215', line: '#3a3a46', shadowRgb: '0, 0, 0' },
-    yellow: { label: '왈슨 노랑', desc: '노랑 · 진갈색',
+    yellow: { label: '왈슨 노랑', desc: '종이 · 노랑 · 진갈색',
       bg: '#f4ead3', panel: '#fffdf7', panelBorder: '#e3d3b4', ink: '#2c2018', inkSoft: '#6b5a46',
       accent: '#8a4a1c', accentTint: '#fbe3a4', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' },
-    sea: { label: '바다', desc: '하늘색 · 남색',
+    sea: { label: '바다', desc: '연하늘 · 하늘색 · 남색',
       bg: '#e8eef3', panel: '#fcfdfe', panelBorder: '#cad8e3', ink: '#13233a', inkSoft: '#52657a',
       accent: '#1d5fb5', accentTint: '#d3e5fa', hl: '#6db3f8', hlInk: '#0d1f36', line: '#13233a', shadowRgb: '19, 35, 58' },
-    pink: { label: '딸기우유', desc: '분홍 · 자두색',
+    pink: { label: '딸기우유', desc: '연분홍 · 딸기 분홍 · 자두색',
       bg: '#f8e9ec', panel: '#fffbfc', panelBorder: '#ecd2d8', ink: '#2e1c22', inkSoft: '#75585f',
       accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' }
   };
+
+  // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
+  // 글씨는 바탕이 밝으면 진한 것, 어두우면 밝은 것만 보인다(inkDark) — 바탕을 밝은 쪽 ↔ 어두운 쪽으로 바꾸면 글씨도 그쪽 첫 색으로(theme-pick.js)
+  var CKEY = 'walson_palette_custom';
+  var CHOICES = {
+    bg: [['#fffdfd', '크림 화이트'], ['#f4ead3', '종이'], ['#f8e9ec', '연분홍'], ['#e8eef3', '연하늘'], ['#e7f2ec', '연민트'], ['#efebf7', '연보라'],
+      ['#121215', '딥 차콜'], ['#141b31', '밤 남색']],
+    hl: [['#db8da5', '차분한 분홍'], ['#b4567a', '장밋빛'], ['#f2b52f', '왈슨 노랑'], ['#f0a07f', '살구'], ['#a6b87c', '쑥'], ['#7cc7aa', '민트'],
+      ['#6db3f8', '하늘'], ['#b3a1e6', '라일락']],
+    ink: [['#121215', '딥 차콜'], ['#2c2018', '진갈색'], ['#13233a', '남색'], ['#2e1c22', '자두색'], ['#1f2d26', '짙은 초록']],
+    inkDark: [['#fffdfd', '흰 글씨'], ['#f4ead3', '크림'], ['#e8eef3', '연하늘'], ['#f8e9ec', '연분홍'], ['#e7f2ec', '연민트']]
+  };
+  function rgbOf(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function hexOf(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function mix(a, b, t) { var x = rgbOf(a), y = rgbOf(b); return hexOf([0, 1, 2].map(function (i) { return x[i] + (y[i] - x[i]) * t; })); }
+  function lum(h) {
+    var c = rgbOf(h).map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function isDark(h) { return lum(h) < 0.18; }
+  function isHex(v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); }
+  function hslOf(h) {
+    var c = rgbOf(h).map(function (v) { return v / 255; }), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]), l = (mx + mn) / 2, d = mx - mn, s = 0, hh = 0;
+    if (d) {
+      s = d / (1 - Math.abs(2 * l - 1));
+      hh = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+      hh *= 60; if (hh < 0) hh += 360;
+    }
+    return [hh, s, l];
+  }
+  function fromHsl(hh, s, l) {
+    var C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - C / 2, r = 0, g = 0, b = 0;
+    if (hh < 60) { r = C; g = X; } else if (hh < 120) { r = X; g = C; } else if (hh < 180) { g = C; b = X; }
+    else if (hh < 240) { g = X; b = C; } else if (hh < 300) { r = X; b = C; } else { r = C; b = X; }
+    return hexOf([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+  }
+  // on 위에서 대비 min이 될 때까지 밝기만 옮긴다(색상·채도는 그대로) — 밝은 바탕이면 진하게, 어두운 바탕이면 밝게
+  function readable(c, on, min) {
+    if (contrast(c, on) >= min) return c;
+    var x = hslOf(c), down = !isDark(on);
+    for (var l = x[2]; down ? l >= 0 : l <= 1; l += down ? -0.02 : 0.02) {
+      var y = fromHsl(x[0], x[1], Math.max(0, Math.min(1, l)));
+      if (contrast(y, on) >= min) return y;
+    }
+    return down ? '#000000' : '#ffffff';
+  }
+  function nameOf(list, h) { for (var i = 0; i < list.length; i++) if (list[i][0] === h.toLowerCase()) return list[i][1]; return ''; }
+  // 세 가지 → 화면 색 한 벌. 글씨는 바탕 위 7:1, 흐린 글씨·포인트 글씨는 카드 위 4.5:1 이상, 버튼 글씨는 포인트 위에서 4.5:1이 안 되면
+  // 바탕·딥 차콜·흰색 중 더 잘 보이는 쪽. 어두운 바탕이면 블랙처럼 그린다(apply — theme-black.css가 화면마다 박힌 밝은 색을 덮음)
+  function derive(c) {
+    var bg = c.bg.toLowerCase(), hl = c.hl.toLowerCase(), dark = isDark(bg);
+    var ink = readable(c.ink.toLowerCase(), bg, 7);
+    var panel = dark ? mix(bg, '#ffffff', 0.07) : mix(bg, '#ffffff', 0.7);
+    var hlInk = ink;
+    if (contrast(ink, hl) < 4.5) [bg, '#121215', '#ffffff'].forEach(function (x) { if (contrast(x, hl) > contrast(hlInk, hl)) hlInk = x; });
+    var desc = [nameOf(CHOICES.bg, bg), nameOf(CHOICES.hl, hl), nameOf(CHOICES.ink.concat(CHOICES.inkDark), c.ink)].filter(Boolean).join(' · ');
+    return { label: '내 색', desc: desc || '바탕 · 포인트 · 글씨', custom: true, dark: dark, pick: { bg: bg, hl: hl, ink: c.ink.toLowerCase() },
+      bg: bg, panel: panel, panelBorder: dark ? mix(panel, ink, 0.14) : mix(bg, hl, 0.32), ink: ink, inkSoft: readable(mix(ink, bg, 0.38), panel, 4.5),
+      accent: readable(hl, panel, 4.5), accentTint: mix(bg, hl, dark ? 0.22 : 0.18), hl: hl, hlInk: hlInk,
+      line: dark ? mix(bg, '#ffffff', 0.2) : ink, shadowRgb: dark ? '0, 0, 0' : rgbOf(ink).join(', ') };
+  }
+  function loadCustom() {
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { c = null; }
+    return c && isHex(c.bg) && isHex(c.hl) && isHex(c.ink) ? c : null;
+  }
+  PALETTES.custom = derive(loadCustom() || { bg: '#fffdfd', hl: '#db8da5', ink: '#121215' });
+
   var DEFAULT = 'jelly';
   var key = DEFAULT;
   try { var saved = localStorage.getItem(KEY); if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
 
   var root = document.documentElement;
   root.setAttribute('data-theme', 'soft');      // 예전 표시(다른 코드가 읽음)
-  root.setAttribute('data-palette', key);
-  // 어두운 색이면 브라우저 기본 부품(고르기 칸·스크롤바·날짜 칸)도 어둡게
-  root.style.colorScheme = PALETTES[key].dark ? 'dark' : 'light';
+  // 고른 색을 화면에 — 내 색은 data-custom 위에 변수(아래 customCss), 어두운 바탕이면 data-palette="black"이라 블랙 덮어쓰기·밤 지도도 그대로 따라온다
+  function apply(k) {
+    var p = PALETTES[k];
+    root.setAttribute('data-palette', p.custom ? (p.dark ? 'black' : 'custom') : k);
+    if (p.custom) root.setAttribute('data-custom', '1'); else root.removeAttribute('data-custom');
+    // 어두운 색이면 브라우저 기본 부품(고르기 칸·스크롤바·날짜 칸)도 어둡게
+    root.style.colorScheme = p.dark ? 'dark' : 'light';
+  }
+  apply(key);
   // 스크롤바 자리를 늘 비워 둔다 — 내용이 길어져 스크롤바가 생겨도 가운데 정렬·하단 탭이 옆으로 밀리지 않게(2026-11-15)
   root.style.scrollbarGutter = 'stable';
 
@@ -61,12 +140,19 @@
   function vars(p) {
     return '--bg:' + p.bg + ';--panel:' + p.panel + ';--panel-border:' + p.panelBorder + ';--ink:' + p.ink + ';--ink-soft:' + p.inkSoft +
       ';--accent:' + p.accent + ';--accent-ink:' + p.accent + ';--accent-tint:' + p.accentTint + ';--hl:' + p.hl + ';--hl-ink:' + p.hlInk + ';--line:' + p.line +
-      ';--shadow-rgb:' + p.shadowRgb + ';';
+      ';--shadow-rgb:' + p.shadowRgb + ';--hl-rgb:' + rgbOf(p.hl).join(', ') + ';';   // --hl-rgb: 블랙 글로우(포인트 색으로 빛남)
+  }
+  // 내 색 — data-custom이 붙은 화면에서 어느 색 세트보다 앞서게(특이도 html[data-palette][data-custom] > html[data-palette="black"]).
+  // 바탕 무늬는 밝은 바탕엔 옅은 검정, 어두운 바탕엔 옅은 흰색 치와와(icons/dog-pattern-mine*.svg)
+  function customCss() {
+    var p = PALETTES.custom, C = 'html[data-palette][data-custom]';
+    return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
   var H = 'html[data-palette]';
   var BIG = "'Black Han Sans', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
+    if (PALETTES[k].custom) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀)
     css += 'html[data-palette="' + k + '"]{' + vars(PALETTES[k]) + '}';
     css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
   });
@@ -117,23 +203,28 @@
 
   // 블랙 핑크 — 주 버튼은 진한 테두리·떨어진 그림자 대신 핑크 글로우(한 화면에 주 버튼과 지금 탭 정도만 빛나게).
   // 진한 칸 위 핑크 글씨였던 것(오늘 목표 달성·끝내기 대기·고른 탭)은 블랙에선 핑크 칸 위 검은 글씨로 뒤집는다(대비 6:1).
-  var B = 'html[data-palette="black"]', GLOW = '0 0 16px rgba(208, 122, 150, 0.4)';
+  // 글로우는 포인트 색(--hl-rgb)으로 — 어두운 내 색도 블랙 규칙을 같이 쓰니 포인트가 노랑이면 노랑 빛
+  var B = 'html[data-palette="black"]', GLOW = '0 0 16px rgba(var(--hl-rgb), 0.4)';
   css +=
     B + ' .btn-main,' + B + ' .btn-primary,' + B + ' .btn-save,' + B + ' .report-btn,' + B + ' .ws-end' +
       '{border-color:var(--hl) !important;box-shadow:' + GLOW + ' !important;}' +
     B + ' .btn-main:active,' + B + ' .btn-primary:active,' + B + ' .btn-save:active,' + B + ' .report-btn:active' +
-      '{box-shadow:0 0 8px rgba(208, 122, 150, 0.35) !important;}' +
+      '{box-shadow:0 0 8px rgba(var(--hl-rgb), 0.35) !important;}' +
     B + ' .ws-end.is-armed{background:var(--ink) !important;color:var(--bg) !important;border-color:var(--ink) !important;box-shadow:none !important;}' +
     B + ' .ws-tip{background:rgba(255, 255, 255, 0.06) !important;}' +
     B + ' .today-goal.is-done,' + B + ' .side-toggle button.active{background:var(--hl) !important;color:var(--hl-ink) !important;}' +
     B + ' .opts button[aria-pressed="true"],' + B + ' .format button[aria-pressed="true"],' + B + ' .theme-opt[aria-pressed="true"]' +
-      '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(208, 122, 150, 0.3) !important;}' +
-    B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(208, 122, 150, 0.4);}';
+      '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(var(--hl-rgb), 0.3) !important;}' +
+    B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(var(--hl-rgb), 0.4);}';
 
   var st = document.createElement('style');
   st.id = 'walson-theme';
   st.textContent = css;
   document.head.appendChild(st);
+  var cst = document.createElement('style');   // 내 색(고를 때마다 이것만 다시 씀)
+  cst.id = 'walson-theme-custom';
+  cst.textContent = customCss();
+  document.head.appendChild(cst);
 
   // 제목·숫자 글꼴(Black Han Sans) — 화면에 없으면 붙인다
   if (!document.querySelector('link[href*="Black+Han+Sans"]')) {
@@ -156,14 +247,27 @@
     palettes: PALETTES,
     themes: { soft: { label: '차분', desc: '', color: PALETTES[key].bg } },
     set: function () { /* 모양 테마는 하나뿐 — 색은 setPalette */ },
-    // 화면 색 바꾸기(프로필) — 이 기기에만 저장, 지금 화면에 바로 반영
+    // 화면 색 바꾸기(설정 판·프로필) — 이 기기에만 저장, 지금 화면에 바로 반영
     setPalette: function (k) {
       if (!PALETTES[k]) return;
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
-      root.setAttribute('data-palette', k);
-      root.style.colorScheme = PALETTES[k].dark ? 'dark' : 'light';
+      apply(k);
       paintMeta(k);
       this.palette = k;
-    }
+    },
+    // 내 색 — { bg, hl, ink }('#rrggbb', 빠진 것은 지금 내 색 그대로)를 저장하고 내 색으로 바꾼다
+    setCustom: function (c) {
+      var cur = PALETTES.custom.pick;
+      c = c || {};
+      c = { bg: isHex(c.bg) ? c.bg : cur.bg, hl: isHex(c.hl) ? c.hl : cur.hl, ink: isHex(c.ink) ? c.ink : cur.ink };
+      try { localStorage.setItem(CKEY, JSON.stringify(c)); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
+      PALETTES.custom = derive(c);
+      cst.textContent = customCss();
+      this.setPalette('custom');
+    },
+    hasCustom: function () { return !!loadCustom(); },
+    choices: CHOICES,
+    isDark: isDark,
+    contrast: contrast
   };
 })();
