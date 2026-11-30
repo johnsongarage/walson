@@ -679,7 +679,7 @@
   }
   function shareText(m) {
     var b = brand();
-    // 별자리 진행 = 걸은 날 / DAYS일(night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
+    // 별자리 진행 = 걸은 날 / DAYS일(예전 night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
     return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + Math.min(m.days, DAYS) + '/' + DAYS + '일 ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
   }
 
