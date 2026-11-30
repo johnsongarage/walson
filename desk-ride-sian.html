@@ -28,11 +28,11 @@
 <body>
 <div class="wrap">
   <h1>사장님 책상 — 얼굴 자리 비교</h1>
-  <p class="sub">책상 숫자 한 줄(턱 선)만 바꾸면 모든 강아지에 똑같이 적용돼요. 얼굴 크기는 그대로 두고 앉은 높이만 올렸어요. 마지막 줄은 사진으로 그린 캐릭터(코기 예시 — 얼굴 자리는 어림)예요.</p>
+  <p class="sub">12/01: 앱엔 맨 오른쪽(B + 큰 얼굴 줄이기)을 넣었어요. 책상 숫자 한 줄(턱 선)만 바꾸면 모든 강아지에 똑같이 적용돼요. 얼굴 크기는 그대로 두고 앉은 높이만 올렸어요. 마지막 줄은 사진으로 그린 캐릭터(코기 예시 — 얼굴 자리는 어림)예요.</p>
   <div class="scroll"><table id="t"><thead><tr><th></th>
     <th>지금<small>턱 = 책상 윗면(29.5)</small></th>
-    <th>A<small>턱 4점 위 — 목이 살짝</small></th>
     <th>B<small>턱 7점 위 — 가슴 윗부분까지</small></th>
+    <th>B + 큰 얼굴 줄이기<small>얼굴 너비 24점 넘으면 줄여 띄움 — 앱에 넣은 것</small></th>
   </tr></thead><tbody></tbody></table></div>
 </div>
 <script src="dog-sheet.js?v=2"></script>
@@ -42,10 +42,10 @@
 (function () {
   // azit.html과 같은 숫자(12/01) — 책상 그림 80×82점, 원본 360×367
   var DESK = { cx: 65, crown: 14, chin: 29.5 };
-  var VARS = [{ up: 0 }, { up: 4 }, { up: 7 }];   // 턱·정수리를 같이 올리는 점
+  var VARS = [{ up: 0 }, { up: 7 }, { up: 7, fw: 24 }];   // 턱·정수리를 같이 올리는 점 · fw = 얼굴(귀까지) 너비 한도(12/01 "얼굴이 큰 개는 줄여서 띄워야")
   var RIDE_FACE = { yorkie: [0.41, 0.17, 0.54], maltese: [0.56, 0.06, 0.46], golden: [0.62, 0.01, 0.34], shiba: [0.69, 0.09, 0.36],
     poodle: [0.52, 0.04, 0.55], corgi: [0.49, 0.17, 0.58] };
-  var DOGS = [['yorkie', '요크셔테리어'], ['maltese', '말티즈'], ['golden', '골든 리트리버'], ['shiba', '시바'], ['poodle', '푸들'], ['photo', '사진 캐릭터(코기)']];
+  var DOGS = [['yorkie', '요크셔테리어'], ['maltese', '말티즈'], ['golden', '골든 리트리버'], ['shiba', '시바'], ['poodle', '푸들'], ['corgi', '코기(도트)'], ['photo', '사진 캐릭터(코기)']];
   var S = 4;   // 방 한 점 = 화면 4픽셀(크게 보이게)
   var PAD = 6; // 책상 위 여백(점)
   function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
@@ -57,16 +57,17 @@
     var band = ymin + Math.max(2, Math.round(h0 * 0.22)), best = null, s = -1;
     for (x = 0; x <= w0; x++) { var on = x < w0 && top[x] <= band; if (on && s < 0) s = x; if (!on && s >= 0) { if (!best || x - 1 - s > best[1] - best[0]) best = [s, x - 1]; s = -1; } }
     var ys = top.slice(best[0], best[1] + 1).sort(function (a, b) { return a - b; });
-    return { hx: (best[0] + best[1] + 1) / 2 / w0, hy: ys[Math.floor(ys.length / 2)] / h0 };
+    return { hx: (best[0] + best[1] + 1) / 2 / w0, hy: ys[Math.floor(ys.length / 2)] / h0, hw: (best[1] - best[0] + 1) / w0 };
   }
-  function draw(desk, mask, dog, face, up) {
+  function draw(desk, mask, dog, face, up, fw) {
     var W = 80, H = 82 + PAD, c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(desk, 0, PAD * S, W * S, 82 * S);
     // 앱 ridePose: 정수리~턱이 창 높이에, 얼굴 가운데가 창 가운데에
     var crown = DESK.crown - up, chin = DESK.chin - up;
     var h = (chin - crown) / Math.max(0.1, face[2] - face[1]), w = h * dog.naturalWidth / dog.naturalHeight;
-    var x = DESK.cx - face[0] * w, top = crown - face[1] * h;
+    if (fw && face[3] * w > fw) { var k = fw / (face[3] * w); h *= k; w *= k; }   // 앱 ridePose와 같게 — 턱 선은 그대로
+    var x = DESK.cx - face[0] * w, top = chin - face[2] * h;
     var d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
     var dg = d.getContext('2d'); dg.imageSmoothingEnabled = false;
     dg.drawImage(dog, Math.round(x * S), Math.round((top + PAD) * S), Math.round(w * S), Math.round(h * S));
@@ -88,9 +89,9 @@
         : load('icons/dot-dogs/px/' + dd[0] + '.png?v=8');
       p.then(function (dog) {
         if (!dog) return;
-        var face = RIDE_FACE[dd[0]];
-        if (!face) { var hd = headOf(dog); face = [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)]; }   // 앱 faceOf와 같은 어림
-        VARS.forEach(function (v, i) { cells[i].appendChild(draw(desk, mask, dog, face, v.up)); });
+        var hd = headOf(dog), f0 = RIDE_FACE[dd[0]] || [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)];   // 앱 faceOf와 같은 어림
+        var face = [f0[0], f0[1], f0[2], hd.hw];
+        VARS.forEach(function (v, i) { cells[i].appendChild(draw(desk, mask, dog, face, v.up, v.fw)); });
       });
     });
   });
