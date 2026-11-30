@@ -109,11 +109,19 @@
   .fix b { flex: none; width: 120px; font-size: 15px; }
   .fix span { flex: 1; font-size: 14px; color: #6a5a52; }
   .note { margin: 10px 0 0; font-size: 14px; color: #8a5a10; background: #fff7e8; border-radius: 10px; padding: 7px 10px; }
+  .t1 { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .t1 img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid #eadbd0; }
+  .ok { color: #24723a; font-weight: 800; }
+  .t8 { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .t8 figure { margin: 0; }
+  .t8 img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #eadbd0; background: #fff; }
+  .t8 figcaption { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 14px; font-weight: 800; color: #6a5a52; }
+  .ng { color: #A3466A; font-weight: 800; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #3a2e2a; color: #fff; font-weight: 800; font-size: 15px;
     border-radius: 999px; padding: 10px 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
   #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   @media (max-width: 780px) {
-    .see { grid-template-columns: minmax(0, 1fr); }
+    .see, .t1, .t8 { grid-template-columns: minmax(0, 1fr); }
     #thumbs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .fix { flex-wrap: wrap; }
     .fix b { width: auto; }
@@ -126,7 +134,7 @@
   <p class="sub">주인을 본 우리 개가 꼬리를 흔들다 → 빙글빙글 빨라지고 → 폴짝 → 꼬리 프로펠러로 방 안을 날며 허우적 → 철퍼덕. <b>약 7초 · 그림 9컷(한 장) + 앱 움직임</b>.</p>
   <p class="fit">11/30 "현실의 우리 개가 주인공"의 우리 개 캐릭터 위에 얹는 첫 동작이에요 · hq 밈 노트 첫 실험 후보(꼬리 회전·이륙·착륙 5~8초)와 같은 모양.</p>
   <nav class="jump" aria-label="이 판 차례">
-    <a href="#see">미리보기</a><a href="#cuts">① 컷 9개</a><a href="#when">② 언제</a><a href="#traits">③ 특징점</a><a href="#regen">④ 다른 강아지</a><a href="#decide">⑤ 정할 것</a><a href="#prompt">⑥ 프롬프트 틀</a>
+    <a href="#see">미리보기</a><a href="#cuts">① 컷 9개</a><a href="#when">② 언제</a><a href="#traits">③ 특징점</a><a href="#regen">④ 다른 강아지</a><a href="#decide">⑤ 정할 것</a><a href="#prompt">⑥ 프롬프트 틀</a><a href="#test1">⑦ 시험</a><a href="#tailtest">⑧ 꼬리 시험짤</a>
   </nav>
 
   <!-- 미리보기 -->
@@ -145,6 +153,8 @@
         <div class="trait"><b>귀</b><div class="seg" data-k="ears"></div></div>
         <div class="trait"><b>털</b><div class="seg" data-k="coat"></div></div>
         <div class="trait"><b>몸</b><div class="seg" data-k="body"></div></div>
+        <div class="trait"><b>효과</b><div class="seg" id="fx-spin"><button type="button" data-v="blades" class="on">꼬리 4개 날개(앱)</button><button type="button" data-v="art">그림 그대로</button><button type="button" data-v="grad">그라데이션 원반(앱)</button></div></div>
+        <label class="meta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fx-marks" checked> 양옆 도는 표시 (( )) — 앱이 그림</label>
         <p class="meta" id="trline"></p>
         <div class="row">
           <label class="btn" for="file">받은 그림 넣어 보기</label>
@@ -161,20 +171,21 @@
   <!-- ① 컷 -->
   <section id="cuts">
     <h2><span class="n">①</span>컷 9개</h2>
-    <p class="lead">그림은 정사각형 한 장에 3×3 — 그림 공장 3×3과 같은 칼(<code>dog-sheet.js</code>)로 잘라요. 순서: 1 → 2↔3 → 4 → 5 → 6↔7(돌아설 때 8) → 내려옴 → 9.</p>
+    <p class="lead">그림은 정사각형 한 장에 3×3 — 그림 공장 3×3과 같은 칼(<code>dog-sheet.js</code>)로 잘라요. <b>모든 칸 몸은 오른쪽</b>(코 오른쪽 · 꼬리 왼쪽), <b>프로펠러는 꼬리 그 자체</b>(엉덩이 왼쪽 끝). 순서: 주인 봄(기본 그림) → 1↔2 → 1→2→3 빙글빙글 → 4 → 5 → 6↔7(돌아설 때 8) → 내려옴 → 9.</p>
     <div class="scroll">
       <table class="tbl">
         <thead><tr><th>컷</th><th>그림(자세만)</th><th>앱이 더하는 것</th><th>길이</th></tr></thead>
         <tbody>
-          <tr><td class="num">1 주인 봄</td><td>서서 고개만 화면(=주인) 쪽으로 — 눈 반짝, 귀 쫑긋, 입 벌린 웃음</td><td>작게 폴짝 · 머리 위 반짝</td><td class="t">0.8초</td></tr>
-          <tr><td class="num">2 살랑</td><td>활짝 웃으며 꼬리를 한쪽으로 크게</td><td rowspan="2">2·3을 번갈아 — 간격 0.26초 → 0.05초로 점점 빨리 · 꼬리 둘레 도는 선이 늘고 몸이 떨림</td><td class="t" rowspan="2">1.2초</td></tr>
-          <tr class="join"><td class="num">3 빙글</td><td>엉덩이 들고 신난 얼굴, 꼬리가 등 위로 휙 — 한 바퀴 도는 중</td></tr>
-          <tr><td class="num">4 웅크림</td><td>다리 굽혀 웅크림 — 꼬리는 이미 프로펠러(바람개비·납작한 원반)</td><td>납작해짐 · 발밑 먼지</td><td class="t">0.5초</td></tr>
-          <tr><td class="num">5 폴짝</td><td>위로 쭉 뻗어 점프, 프로펠러는 엉덩이 위</td><td>솟구침 · 길쭉 · 그림자 작아짐 · 먼지</td><td class="t">0.35초</td></tr>
-          <tr><td class="num">6 비행</td><td>꼬리 프로펠러에 매달려 엉덩이가 위 — 앞발 개헤엄, 뒷다리 대롱. 귀·털은 특징점대로</td><td rowspan="3">6·7 번갈아(프로펠러가 도는 것) · 방 위쪽을 출렁출렁 왔다 갔다 · 그림자 따라옴 · 돌아설 땐 바로 돌아서고 그때마다 8을 0.35초</td><td class="t" rowspan="3">2.4~3초<small>몸·꼬리대로</small></td></tr>
-          <tr class="join"><td class="num">7 비행 · 반대 발</td><td>6과 같고 앞발만 반대, 프로펠러 무늬 자리 다름</td></tr>
-          <tr class="join"><td class="num">8 허우적</td><td>반대로 기울어 네 다리 버둥 — "어어!" 놀란 얼굴</td></tr>
-          <tr><td class="num">9 철퍼덕</td><td>배 깔고 네 다리 쫙, 꼬리는 원래대로, 혀 내밀고 뿌듯</td><td>내려오며 6·7이 느려짐(0.7초) → 쿵 · 통 튀었다 가라앉음 · 먼지 → 평소 모습</td><td class="t">1.1초</td></tr>
+          <tr><td class="num">주인 봄<small>기본 그림</small></td><td>콥터 그림엔 안 넣어요 — 이미 있는 우리 개 그림(3×3 웃기 칸 · 캐릭터)으로(11/30 가르시아 "1컷은 다른 거 써도 · 기본적으로 존재")</td><td>작게 폴짝 · 머리 위 반짝</td><td class="t">0.7초</td></tr>
+          <tr><td class="num">1 살랑</td><td>꼬리를 뒤로 쭉(왼쪽 위로) — 혀 내밀고 활짝</td><td rowspan="3">1↔2를 천천히 = 살랑(0.6초) → 1→2→3을 간격 0.16초 → 0.045초로 점점 빨리 = 꼬리가 한 바퀴씩 빙글빙글(0.9초) · 꼬리 둘레 도는 선이 늘고 몸이 떨림</td><td class="t" rowspan="3">1.5초</td></tr>
+          <tr class="join"><td class="num">2 빙글</td><td>꼬리를 앞으로 휙 넘김(등 위, 오른쪽 위로) — 눈 반짝</td></tr>
+          <tr class="join"><td class="num">3 빙글</td><td>꼬리가 아래로(뒷다리 뒤) — 눈 질끈, 활짝. 몸·다리는 1·2·3 모두 그대로, 꼬리와 얼굴만</td></tr>
+          <tr><td class="num">4 웅크림</td><td>다리 굽혀 웅크림, 결심한 얼굴 — 꼬리가 엉덩이에서 서서 털 부채 프로펠러가 됨</td><td>납작해짐 · 발밑 먼지</td><td class="t">0.5초</td></tr>
+          <tr><td class="num">5 폴짝</td><td>코를 위로 대각선으로 쭉 뻗어 점프, "와아" 입 크게 — 프로펠러는 엉덩이 끝</td><td>솟구침 · 길쭉 · 그림자 작아짐 · 먼지</td><td class="t">0.35초</td></tr>
+          <tr><td class="num">6 비행</td><td>엉덩이의 꼬리 프로펠러에 매달려 엉덩이가 위, 코 쪽으로 기울어 아래 — 앞발 개헤엄, 뒷다리 대롱, 혀 펄럭 활짝. 귀·털은 특징점대로</td><td rowspan="3">6·7 번갈아(프로펠러가 도는 것) · 방 위쪽을 출렁출렁 왔다 갔다 · 그림자 따라옴 · 돌아설 땐 바로 돌아서고 그때마다 8을 0.35초</td><td class="t" rowspan="3">2.4~3초<small>몸·꼬리대로</small></td></tr>
+          <tr class="join"><td class="num">7 비행 · 반대 발</td><td>6과 같고 앞발만 반대, 프로펠러 줄무늬 자리 다름 — 눈 감고 행복</td></tr>
+          <tr class="join"><td class="num">8 허우적</td><td>코 쪽으로 더 기울어 네 다리 버둥 — 흰 눈 깜짝 "어어!"(첫 시험 푸들 8칸 표정 그대로)</td></tr>
+          <tr><td class="num">9 철퍼덕</td><td>배 깔고 네 다리 쫙, 꼬리는 원래대로, 혀 내밀고 뿌듯 — ✦가 몸에 겹치면 지우기로(<code>_dev/flow-unstar.py</code>)</td><td>내려오며 6·7이 느려짐(0.7초) → 쿵 · 통 튀었다 가라앉음 · 먼지 → 평소 모습</td><td class="t">1.1초</td></tr>
         </tbody>
       </table>
     </div>
@@ -182,7 +193,8 @@
       <li><b>그림엔 자세만, 움직임·효과는 앱이</b> — 날아다니는 길·빠르기·그림자·먼지·도는 선은 앱이 그려요. 그림에 효과를 넣으면 자를 때 떨어져 나가고 견종마다 제각각이 돼요.</li>
       <li>돌아설 땐 바로 돌아서요(종이 뒤집기 없음 — 11/27 걸음과 같게). 프로펠러가 도는 건 6·7 번갈아로.</li>
       <li>보는 중에 누르면 바로 철퍼덕(건너뛰기). 휴대폰 '동작 줄이기'면 안 나와요.</li>
-      <li>칸 이름(앱): <code>see · wag · spin · crouch · jump · fly1 · fly2 · flail · land</code></li>
+      <li>칸마다 표정이 달라요(살랑 활짝 · 눈 반짝 · 눈 질끈 · 결심 · "와아" · 혀 펄럭 · 눈 감고 행복 · 깜짝 · 뿌듯) — 프로펠러의 어색함을 표정이 덮어요(가르시아 11/30).</li>
+      <li>칸 이름(앱): <code>wag · spin1 · spin2 · crouch · jump · fly1 · fly2 · flail · land</code> — 주인 봄은 기본 그림.</li>
     </ul>
   </section>
 
@@ -205,9 +217,9 @@
       <table class="tbl">
         <thead><tr><th>특징</th><th>값</th><th>그림에서</th><th>움직임에서</th></tr></thead>
         <tbody>
-          <tr><td class="num" rowspan="3">꼬리</td><td><span class="chip curl">말린</span></td><td>꼬리가 풀리며 휙 → 꼬리 서너 개가 둥글게 펼쳐진 바람개비</td><td>보통</td></tr>
-          <tr class="join"><td><span class="chip long">긴</span></td><td>긴 꼬리가 올가미처럼 크게 → 꼬리 두 개가 헬리콥터 날개처럼 길고 납작하게</td><td>보통</td></tr>
-          <tr class="join"><td><span class="chip short">짧은 · 거의 없음</span></td><td>꼬리는 짧은 그대로(길어지면 안 됨) — 엉덩이째 씰룩, 작은 원반이 엄청 빨리. <b>궁디콥터</b></td><td>낮게 · 더 짧게 · 프로펠러 빨리 · 더 흔들림</td></tr>
+          <tr><td class="num" rowspan="3">꼬리</td><td><span class="chip curl">말린</span></td><td>꼬리가 엉덩이에서 서고 끝 털이 둥근 주름 부채로 펼쳐져 헬리콥터처럼</td><td>보통</td></tr>
+          <tr class="join"><td><span class="chip long">긴</span></td><td>긴 꼬리가 엉덩이에서 서서 털 날개 두 장으로 — 헬리콥터 날개처럼 길고 납작하게</td><td>보통</td></tr>
+          <tr class="join"><td><span class="chip short">짧은 · 거의 없음</span></td><td>꼬리는 짧은 그대로(길어지면 안 됨) — 엉덩이째 씰룩, 엉덩이 위 작은 털 원반이 엄청 빨리. <b>궁디콥터</b></td><td>낮게 · 더 짧게 · 프로펠러 빨리 · 더 흔들림</td></tr>
           <tr><td class="num" rowspan="2">귀</td><td>선 귀</td><td>바람에 뒤로 납작</td><td>—</td></tr>
           <tr class="join"><td>늘어진 귀</td><td>날개처럼 위아래로 펄럭</td><td>—</td></tr>
           <tr><td class="num" rowspan="4">털</td><td>긴 털</td><td>바람에 휘날림</td><td>—</td></tr>
@@ -254,7 +266,7 @@
     </ul>
     <h3>다음</h3>
     <ul class="dots">
-      <li><b>flow로 세 마리</b> — 꼬리 셋을 하나씩: 시바(말린) · 골든(긴) · 코기(짧은). 받은 그림을 위 [받은 그림 넣어 보기]에 넣으면 바로 9컷으로 돌아요.</li>
+      <li><b>틀 2판으로 푸들 다시</b>(⑦ 첫 시험 — 방향·프로펠러 자리 고침) → 괜찮으면 꼬리 셋을 하나씩: 시바(말린) · 골든(긴) · 코기(짧은). 받은 그림을 위 [받은 그림 넣어 보기]에 넣으면 바로 9컷으로 돌아요.</li>
       <li>괜찮으면 앱에: 그림 공장 <code>copter</code> 짜임 + 특징점 · <code>dog-sheet.js</code> 칸 이름 · [아지트] 재생(돌아왔을 때·톡톡톡).</li>
       <li>견종 25마리를 flow로 채워 <code>icons/copter/</code>에.</li>
     </ul>
@@ -262,8 +274,8 @@
 
   <!-- ⑥ 프롬프트 -->
   <section id="prompt">
-    <h2><span class="n">⑥</span>프롬프트 틀</h2>
-    <p class="lead">flow에서: <b>① 강아지 그림</b> 한 장을 넣고, 프롬프트를 붙여 넣고, <b>정사각형(1:1)</b>으로. 안내 그림은 없어요 — 자세가 서로 달라 글로 충분하고, 섞여 나오면 그때 만들어요.</p>
+    <h2><span class="n">⑥</span>프롬프트 틀 <small style="font-size:14px;color:#9a8a82">2.1판 — 11/30 푸들 시험 두 번 보고 고침(⑦)</small></h2>
+    <p class="lead">flow에서: <b>① 강아지 그림</b> 한 장을 넣고, 프롬프트를 붙여 넣고, <b>정사각형(1:1)</b>으로. 안내 그림은 아직 없어요 — 2판에서도 방향·프로펠러 자리가 틀리면 그때 칸마다 몸 방향과 프로펠러 자리를 그린 안내 그림을 만들어요.</p>
     <div class="panel">
       <div class="pick">
         <img id="p-img" alt="">
@@ -282,6 +294,84 @@
     <details><summary>특징점 조각</summary><div class="scroll"><table class="tbl frag" id="frag" style="margin-top:8px"><thead><tr><th>자리</th><th>값</th><th>들어가는 글</th></tr></thead><tbody></tbody></table></div></details>
     <details><summary>받으면 볼 것</summary><ul class="dots" id="checks"></ul></details>
     <details><summary>고쳐 달라기 — 같은 작업에 한 줄 더</summary><div id="fixes"></div></details>
+  </section>
+
+  <!-- ⑧ 꼬리 시험짤 -->
+  <section id="tailtest">
+    <h2><span class="n">⑧</span>꼬리 시험짤 — 2×2 <small style="font-size:14px;color:#9a8a82">11/30</small></h2>
+    <p class="lead">11/30 가르시아 "프로펠러를 진짜 프로펠러로 따라 하려다 꼬리가 어색" → "꼬리 기둥이 안 보이게"(1판 4칸의 부채) → <b>"꼬리를 4개로 하고 빨라서 뭉개지는 효과"</b>(헬기 날개 사진).
+      세 가지로 그려 견줘요 — ① <b>꼬리 4개 날개 + 번짐</b>: 엉덩이에 바로 붙은 꼬리 네 개가 헬기 날개처럼, 번짐은 투명이 아니라 옅은 털색 잔상(초록 바탕을 지워도 얼룩이 안 남게)
+      ② <b>털 부채</b>: 앞 판 ③ <b>꼭지만</b>: 그림엔 엉덩이 위 짧은 꼬리 꼭지만, 날개·번짐은 앱이(견종마다 똑같이 고르게 — 미리보기 효과 [꼬리 4개 날개(앱)]).
+      네 칸(웅크림 · 폴짝 · 비행 · 비행′)만 그려요. 받은 그림은 위 [받은 그림 넣어 보기]에 그대로 — 2×2도 알아서 잘라요.</p>
+    <div class="panel">
+      <div class="t8">
+        <figure><img id="f-img" src="sian-ref/copter/tail-fan-ref.png" alt="② 꼬리 부채 — 1판 4칸에서 오린 것, 엉덩이에 바로 붙은 둥근 털 부채"><p class="meta" id="f-note" hidden></p><figcaption><span id="f-cap">② 꼬리 부채(1판 4칸)</span> <a class="btn" id="f-dl" href="sian-ref/copter/tail-fan-ref.png" download="tail_fan.png">받기</a></figcaption></figure>
+        <div class="ctl">
+          <div class="trait"><b>꼬리</b><div class="seg" id="o-tail"><button type="button" data-v="blades" class="on">4개 날개 + 번짐</button><button type="button" data-v="fan">털 부채</button><button type="button" data-v="hub">꼭지만(날개는 앱)</button></div></div>
+          <div class="trait"><b>②</b><div class="seg" id="o-doodle"><button type="button" data-v="on">참고 그림도 붙임</button><button type="button" data-v="off" class="on">강아지 그림만</button></div></div>
+          <div class="trait"><b>표시</b><div class="seg" id="o-marks"><button type="button" data-v="app" class="on">앱이 그림</button><button type="button" data-v="art">그림에 (( ))</button></div></div>
+          <p class="meta" id="t-meta"></p>
+          <div class="acts" style="margin-top:0"><button type="button" class="main" id="t-copy">시험 프롬프트 복사</button><button type="button" id="t-ref">① 강아지 그림 받기</button><button type="button" id="t-save">저장 이름 복사</button></div>
+        </div>
+      </div>
+      <details><summary>시험 프롬프트</summary><pre id="t-pre"></pre></details>
+    </div>
+    <ul class="dots">
+      <li>볼 것: 꼬리 날개(부채)가 엉덩이 왼쪽 끝에 바로 붙어 있는지(기둥·막대 없음) · 네 칸 모두 같은 크기·자리 · 머리·등에는 없는지 · 네 칸 모두 오른쪽 · 번짐이 초록빛 얼룩 없이 옅은 털색인지.</li>
+      <li>미리보기 효과: 4개 날개·부채로 받은 그림은 [그림 그대로], 꼭지만 받은 그림은 [꼬리 4개 날개(앱)]. 표시를 [그림에]로 받았으면 [양옆 도는 표시]는 끄고. 지금 자리 그림(견종 그림)으로도 [꼬리 4개 날개(앱)]이 어떻게 도는지 볼 수 있어요.</li>
+      <li>고르면 ⑥ 3×3 틀(3판)의 4~8칸 꼬리 글을 이걸로 바꿔요. ✦가 4칸 몸에 겹치면 <code>_dev/flow-unstar.py</code>. 앞 시험의 꼬리 낙서(소용돌이)는 <code>sian-ref/copter/tail-spin-ref.png</code>에 남겨 둠.</li>
+    </ul>
+  </section>
+
+  <!-- ⑦ 첫 시험 -->
+  <section id="test1">
+    <h2><span class="n">⑦</span>시험 — 푸들 <small style="font-size:14px;color:#9a8a82">flow · 11/30</small></h2>
+    <h3>2판 — 방향 · 프로펠러 자리 해결 <span class="ok">앱에 넣을 만해요</span></h3>
+    <div class="t1">
+      <a href="sian-ref/copter/b_poodle.webp" target="_blank" rel="noopener"><img src="sian-ref/copter/b_poodle.webp" alt="2판 시험 — 푸들 꼬리콥터 3×3" loading="lazy"></a>
+      <div>
+        <ul class="dots" style="margin-top:0">
+          <li><span class="ok">해결</span> 아홉 칸 모두 몸이 오른쪽 · 프로펠러 다섯 칸 모두 엉덩이 꼬리에서(머리·등 없음) · 칸마다 표정 · 날개 사이 초록 없음 · 잘라 보기 9칸(검은 칸 선·그림자도 저절로 빠짐).</li>
+          <li><span class="ng">✦</span> 9칸 몸에 또 겹침 — "칸 왼쪽에" 글은 두 번 다 안 먹어서 빼고 지우기로(<code>_dev/flow-unstar.py</code> → <code>b_poodle_clean.webp</code>, 혀 옆이 조금 번짐).</li>
+          <li><span class="ng">2칸</span> "눈 반짝"을 별 반짝이로 그림(머리 옆 노란 점 둘은 잘린 그림에 티끌로 남음) · 꼬리가 앞으로 안 넘어오고 위로 말림 — 세 자리가 달라 빙글은 보여요.</li>
+          <li><span class="ng">꼬리 줄무늬</span> "털 줄무늬로 도는 걸 보이게"가 꼬리에까지 번져 너구리 꼬리처럼 — 줄무늬는 원반 안에만.</li>
+          <li>매달린 기울기는 약함(거의 수평) — 그대로 둬도 괜찮아요.</li>
+        </ul>
+        <button type="button" class="main" data-sheet="sian-ref/copter/b_poodle_clean.webp">▶ 이 그림으로 미리보기(✦ 지운 판)</button>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:8px">2.1판에서 고친 것: 2칸 눈은 별 없이 큰 눈빛으로 · 줄무늬는 프로펠러 원반 안에만 · 2칸 꼬리는 등 위로 눕혀 머리 쪽으로 · 9칸 ✦ 자리 줄 뺌(지우기로) · 금지 줄에 별·반짝이 · 받으면 볼 것 한 줄, 고쳐 달라기 두 줄.</p>
+    <h3>1판 — 첫 시험</h3>
+    <p class="lead">아홉 칸 모두 같은 푸들이고 곱슬 털도 옆모습까지 살았어요. 앱 칼로 잘라 보니 9칸 다 잘렸고 칸 선·속도선·그림자는 저절로 빠졌어요. 틀린 건 <b>몸 방향</b>과 <b>프로펠러 자리</b>.</p>
+    <div class="t1">
+      <a href="sian-ref/copter/a_poodle.webp" target="_blank" rel="noopener"><img src="sian-ref/copter/a_poodle.webp" alt="첫 시험 — 푸들 꼬리콥터 3×3(틀 1판)" loading="lazy"></a>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>칸(1판)</th><th>본 것</th><th>2판</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1 주인 봄</td><td>정면으로 섬 — 표정은 좋음</td><td>뺌 → 기본 그림</td></tr>
+            <tr><td class="num">2 살랑</td><td><span class="ok">좋음</span> 오른쪽 · 꼬리 뒤 · 혀 내밀고 웃음</td><td>남김(1칸)</td></tr>
+            <tr><td class="num">3 빙글</td><td>2와 거의 같음(꼬리만 조금 위) — 번갈아도 도는 게 안 보임</td><td>꼬리 자리 셋(뒤 · 앞으로 넘김 · 아래)</td></tr>
+            <tr><td class="num">4 웅크림</td><td><span class="ok">프로펠러 좋음</span> 꼬리가 엉덩이에서 주름 부채로 — 이번 장에서 '꼬리 = 프로펠러'에 가장 가까움 · <span class="ng">왼쪽 봄</span></td><td>이 부채를 글로 · 방향</td></tr>
+            <tr><td class="num">5 폴짝</td><td>대각선 점프는 좋음 · <span class="ng">우산 프로펠러가 막대로 등에 꽂힘</span> · 방울 꼬리 따로</td><td>꼬리 = 프로펠러</td></tr>
+            <tr><td class="num">6 비행</td><td>개헤엄·웃음 좋음 · <span class="ng">프로펠러가 머리 위(모자처럼)</span> · 꼬리 따로</td><td>엉덩이 끝에만</td></tr>
+            <tr><td class="num">7 비행′</td><td><span class="ng">왼쪽 봄 · 프로펠러가 등 가운데 막대</span></td><td>방향 · 자리</td></tr>
+            <tr><td class="num">8 허우적</td><td><span class="ok">흰 눈 깜짝 표정 최고</span> · <span class="ng">정면 · 머리 위 프로펠러</span></td><td>표정은 글로 남기고 방향·자리</td></tr>
+            <tr><td class="num">9 철퍼덕</td><td>자세·표정 좋음 · <span class="ng">왼쪽 봄 · ✦가 몸에 겹침</span>(자를 때 안 빠짐)</td><td>방향 · 칸 왼쪽에</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <h3>왜 그랬나 → 2판에서 고친 것</h3>
+    <ul class="dots">
+      <li><b>방향</b> — 1판은 "오른쪽을 봄"이 스타일 줄에 한 번뿐이고, 1·9칸에 "보는 사람을 봄"이 있어 몸째 돌았어요 → 맨 위 방향 단락 + 칸마다 "facing right" + 정면 금지(머리만 살짝) + 끝에 방향 점검.</li>
+      <li><b>프로펠러 자리</b> — 1판 꼬리 조각이 "참고 그림 꼬리 모양 그대로"라, 방울 꼬리를 남긴 채 프로펠러를 따로(머리·등에 막대로) 그렸어요 → "꼬리가 곧 프로펠러" 단락: 꼬리는 하나, 엉덩이 왼쪽 끝에서 서서 끝 털이 부채로, 4~8칸엔 원래 꼬리 모양이 없음, 머리·목·어깨·등 가운데·막대·모자·장난감 금지.</li>
+      <li><b>날개 사이 초록</b> — 잘라 보니 날개 사이가 올리브색 테두리로 남아요 → 빈틈 없는 털 부채(4칸처럼), 도는 건 털 줄무늬로.</li>
+      <li><b>매달린 자세</b> — 엉덩이가 위, 코 쪽(오른쪽 아래)으로 기울게 — 프로펠러가 엉덩이에 있으니 자연스럽게.</li>
+      <li><b>표정</b> — 칸마다 따로 적음(살랑 활짝 · 눈 반짝 · 눈 질끈 · 결심 · "와아" · 혀 펄럭 · 눈 감고 행복 · 흰 눈 깜짝 · 뿌듯).</li>
+      <li><b>컷</b> — 주인 봄은 기본 그림으로, 살랑은 남기고(가르시아 정정), 빈 칸에 빙글 하나 더 — 꼬리가 뒤 · 앞으로 넘김 · 아래로, 차례로 돌리면 한 바퀴.</li>
+      <li><b>✦</b> — 9칸 강아지는 칸 왼쪽에(그림 오른쪽 아래 모서리 비움).</li>
+    </ul>
   </section>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -353,31 +443,43 @@
   function trLine(tr) { return T.tail.v[tr.tail] + ' 꼬리 · ' + T.ears.v[tr.ears] + ' · ' + T.coat.v[tr.coat] + ' · ' + T.body.v[tr.body] + ' 몸'; }
 
   // ── 프롬프트 틀 — 그림 공장 서버 글(COMMON·CHAR)의 검증된 줄을 그대로 쓰고, 콥터만 새로.
+  // 2판(11/30 푸들 첫 시험 — 몸 방향이 칸마다 제각각, 프로펠러가 머리·등에 막대로 따로 꽂히고 원래 꼬리가 남음): 맨 위 DIRECTION · 칸마다 facing right ·
+  // '꼬리가 곧 프로펠러'(엉덩이 왼쪽 끝, 꼬리는 하나) · 빈틈 없는 털 부채 · 칸마다 표정 · 주인 봄 뺌(기본 그림) → 살랑 + 빙글 둘(꼬리 자리 셋) · 9칸은 ✦ 자리 비움.
+  // 2.1판(같은 날 2판 시험 — 방향·자리는 해결): 2칸 '눈 반짝'을 별로 그림 → 별 없이 눈빛만 · 줄무늬가 꼬리에 번짐 → 원반 안에만 · 2칸 꼬리를 등 위로 눕혀 머리 쪽 ·
+  // 9칸 ✦ 자리 줄은 두 번 다 안 먹어 뺌(_dev/flow-unstar.py로 지운다) · 금지 줄에 별·반짝이.
+  // 2.7판(12/1 셸티 두 번째 — 꼬리 하나는 해결, 원반은 '몸길이만큼'이라 해도 접시만 하게): 크기를 자리로 — 원반 왼쪽 끝은 엉덩이 밖, 오른쪽 끝은 머리 위를 넘게, 칸에서 가장 넓은 것.
+  // 2.6판(12/1 셸티 — 7칸에 원래 긴 꼬리 + 기둥, 꼬리 둘 · 원반이 나무 접시처럼): 2·3줄 머리에 '4~8칸 꼬리는 기둥 하나' · 끝 점검에 꼬리 개수 세기 · 나무·플라스틱 접시 X.
+  // 2.5판(같은 날 비글 — '몸 뒤쪽 절반보다 넓지 않게'로 원반이 너무 작아지고 4칸은 원반 없이 꼬리만 섬): 원반 폭 = 몸길이(짧은 꼬리 2/3) · 4~8칸 모두 원반.
+  // 2.4판(같은 날 요키 — 4칸 원반이 꼬리와 떨어져 머리 위에 떠 있고, 원반이 회색 금속판): 원반 가운데는 꼬리 기둥 끝에 붙어 엉덩이 위 · 머리·어깨 위 금지 · 몸 뒤쪽 절반보다 넓지 않게 · 짧은 꼬리는 엉덩이만 한 털 원반.
+  // 2.3판(같은 날 스피츠 두 번째 — '말린 꼬리'라고 적으면 말린 꼬리를 남기고 회색 막대를 따로 세움): 말린 꼬리 견종도 글엔 '복슬한 꼬리'로만, 기둥은 굵은 털(회색 막대 X).
+  // 2.2판(같은 날 스피츠 — 말린 꼬리가 그대로 남고 옆에 기둥이 따로 서서 꼬리가 둘, 원반 안에 초록): 말린·깃털 꼬리는 펴져서 그 기둥이 된다 · 원반 안 초록 금지.
   // 효과(속도선·먼지·땀)는 그림에 넣지 않는다 — 앱이 그림(자를 때 떨어져 나가고 견종마다 제각각이라).
   var TPL = [
     'Use the dog in the FIRST attached image as the only character reference{BREED}.',
-    'Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells. The nine cells are one short comic action, the "tail-copter", read left to right and top to bottom.',
+    'Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells - one short comic action, the "tail-copter", read left to right and top to bottom.',
+    'DIRECTION: in all nine cells the body is in side view facing RIGHT - nose toward the right edge of the cell, rump and tail toward the left edge. Never mirror a cell and never show the body from the front. The head may turn a little toward the viewer (three-quarter view) so the face reads, but the body always stays in side view facing right.',
     'Keep the face, eyes, coat colors, markings, ear shape, coat texture and any clothing exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.',
     '{FUR}',
     'Never draw a leash, lead or harness (a small collar is fine); if the reference has one, leave it out and fill in the fur it covered.',
-    'Style: cute pixel art with chunky visible pixels and a dark outline, full body, side view facing right. The dog is the same size in every cell.',
-    'THE TAIL: {TAIL} When it spins, it stays attached to the rump - tail and body are one connected shape, drawn with solid, fully opaque pixels in the tail\'s own fur color (no transparency, blur, glow or white streaks).{EXTRA}',
-    'Row 1 - on the ground:',
-    'Cell 1 - SEES ITS OWNER: standing on all four legs, the head turned to look straight at the viewer with big sparkling eyes, ears perked up, mouth open in a happy surprised smile, tail up.',
-    'Cell 2 - WAG: standing, a big happy smile with the tongue out, {WAG}',
-    'Cell 3 - SPIN-UP: standing with the rump lifted, a thrilled face, {SPIN}',
-    'Row 2 - take-off:',
-    'Cell 4 - WIND-UP: crouched low on bent legs, ready to jump, a determined happy face. The tail spins so fast it has become a rotor: {ROTOR}',
-    'Cell 5 - JUMP: leaping straight up, the body stretched, all four legs stretched down, the rotor above the rump. It is in the air - empty space under its paws.',
-    'Cell 6 - FLYING: the tail-rotor above the rump holds the dog up in the air. The body hangs from it with the rump higher than the head; the front legs paddle like swimming (near front paw reaching forward, far front paw back) and the back legs dangle. {EARS} {COAT} {BODY} A delighted, excited face.',
-    'Row 3 - in the air, then landing:',
-    'Cell 7 - FLYING, OTHER STROKE: the same as cell 6, but the paddling front paws are swapped (near paw back, far paw forward) and the pattern inside the rotor has turned - cells 6 and 7 alternate as the flight.',
-    'Cell 8 - FLAILING: still held up by the rotor but tilted the other way, all four legs splayed out and kicking, eyes wide and mouth open in a surprised "whoa!" face. {EARS}',
-    'Cell 9 - LANDED: a belly flop - lying flat on its belly on the ground with all four legs spread out to the sides, the tail resting normally (no rotor), tongue out, a proud happy face looking at the viewer.',
-    'Cells 1 to 4 and 9 stand on one ground line; cells 5 to 8 float higher in their cells.',
+    'Style: cute pixel art with chunky visible pixels and a dark outline, full body. The dog is the same size in every cell.',
+    'THE TAIL IS THE PROPELLER. {TAIL} There is only ONE tail, on the rump at the LEFT end of the body. In cells 4 to 8 that tail stands up from the rump and turns into the rotor - its normal shape is gone there, never a normal tail plus a propeller. The mast IS the tail: thick and furry in the tail\'s own fur color, never a thin gray or metal stick, and no second tail next to it. The CENTER of the rotor sits exactly on the tip of that mast, touching it, right above the rump - the rotor never floats free, its middle is never above the head, the neck or the shoulders, and it is BIG - the widest thing in the cell: its left edge sticks out past the rump and its right edge reaches past the top of the head, so it spans the whole dog from end to end like a real helicopter rotor. A small plate-sized disc is wrong. Every one of cells 4 to 8 shows this rotor - never a plain raised tail without it. No propeller, blades, stick, pole or cap on the head, neck, shoulders or the middle of the back - the head and back look normal. No metal, wood or toy parts: the rotor is solid fur in the tail\'s own color with no see-through gaps and never any green inside it - show the spin with lighter and darker stripes inside the rotor disc only (the tail itself keeps its own plain fur, never banded), no transparency, blur or glow.{EXTRA}',
+    'Every cell has its own facial expression - the faces carry the joke.',
+    'Row 1 - THE TAIL STARTS TO GO AROUND: standing on all four legs on the ground, facing right. Body, legs, head and size stay identical in these three cells - only the tail and the face change. Cells 1 and 2 alternate as a wag; played 1, 2, 3, 1, 2, 3 faster and faster, the tail goes around in a full circle.',
+    'Cell 1 - WAG: {TAILN} sticks out straight back and a little up, toward the upper left. A big happy smile with the tongue out.',
+    'Cell 2 - SPIN: {TAILN} is flipped forward so it lies along the top of the back, its tip pointing toward the head (upper right). Wide shining eyes with big highlights (no stars or sparkles drawn), ears perked, mouth open.',
+    'Cell 3 - SPIN: {TAILN} swings straight down behind the back legs. Eyes squeezed shut with joy, a wide grin.',
+    'Row 2 - TAKE-OFF (cells 4 to 8: the mast holding the rotor is the ONLY tail - nothing hangs, curls or sticks out behind the rump):',
+    'Cell 4 - WIND-UP: crouched low on bent legs, facing right, ready to jump. The tail spins so fast it has become the rotor: {ROTOR} A determined face: eyebrows down, a tight happy grin.',
+    'Cell 5 - JUMP: leaping up off the ground, facing right, the body stretched diagonally with the nose up and the legs stretched down, the tail-rotor on the rump at the left end. Mouth wide open in a joyful "wheee!". Empty space under its paws.',
+    'Cell 6 - FLYING: in the air, held up by the tail-rotor on the rump at the left end of the body. The body hangs below the rotor, sloping down to the right: rump high, head lower, nose to the right. The front legs paddle like swimming (near front paw reaching forward, far front paw back), the back legs dangle. {EARS} {COAT} {BODY} A huge open-mouth grin.',
+    'Row 3 - IN THE AIR, THEN LANDING (cells 7 and 8 still have only the one tail-mast with the rotor, no other tail):',
+    'Cell 7 - FLYING, OTHER STROKE: the same as cell 6, still facing right, but the paddling front paws are swapped (near paw back, far paw forward) and the stripes of the rotor have turned. A blissful face with happy closed eyes.',
+    'Cell 8 - FLAILING: still hanging from the tail-rotor, facing right, the body tipped further nose-down, all four legs splayed out and kicking. A shocked face: eyes wide open with white around tiny pupils, mouth open in a "whoa!". {EARS}',
+    'Cell 9 - LANDED: a belly flop on the ground, facing right - lying flat on its belly with all four legs spread out to the sides, the tail back to its normal shape and resting (no rotor). A proud happy face, tongue out.',
+    'Cells 1 to 4 and 9 stand or lie on one ground line; cells 5 to 8 float higher in their cells.',
     'Every cell: one dog only, a generous empty margin, nothing touching the cell edges.',
-    'No grid lines, no text, no numbers, no frames, no ground, no shadows, no clouds or props, and no motion lines, speed lines, dust or sweat drops - only the dog and its spinning tail.',
-    'Before finishing, check every cell against the reference: the same coat length, volume and texture in every pose, and a fluffy, long or curly coat keeps its tufted outline in the side views too. If a cell looks smoother, slimmer or shorter-haired than the reference, redraw it with the fur.',
+    'No grid lines, no text, no numbers, no frames, no ground, no shadows, no clouds, stars, sparkles or props, and no motion lines, speed lines, dust or sweat drops - only the dog.',
+    'Before finishing, check every cell: the nose points right and the tail or tail-rotor is at the left end; the rotor grows only from the rump; count the tails in cells 4 to 8 - exactly ONE, the mast under the rotor; the rotor looks like a soft spinning blur of fur, not a wooden or plastic plate, and it spans the whole dog from past the rump to past the head; the coat has the same length, volume and texture as the reference, and a fluffy, long or curly coat keeps its tufted outline in the side views too. Redraw any cell that fails.',
     'Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.',
   ].join('\n');
   var SQUARE = 'The whole image is square (1:1).';   // 웹(flow)에서만 — 서버는 비율을 따로 정한다
@@ -387,24 +489,15 @@
   var F = {
     FUR: { long: FUR_LINES, curly: FUR_LINES, wiry: FUR_LINES, short: '' },
     TAIL: {
-      curl: 'This dog\'s tail curls up over its back - keep its exact shape and fur from the reference (if the tail is hidden in the reference, use the curled tail this breed naturally has).',
-      long: 'This dog has a long tail - keep its exact length, thickness and fur from the reference (if the tail is hidden in the reference, use the long tail this breed naturally has).',
-      short: 'This dog\'s tail is very short - keep it exactly that short in every cell and never make it longer (if the tail is hidden in the reference, use the tiny stub this breed naturally has). Because the tail is so small, the whole rump wiggles and twists with it.',
+      curl: 'This dog has a fluffy tail (keep its fur and color from the reference).',
+      long: 'This dog has a long tail (keep its length, thickness and fur from the reference; if it is hidden there, use this breed\'s natural long tail).',
+      short: 'This dog\'s tail is very short - keep it exactly that short and never longer (if it is hidden in the reference, use this breed\'s tiny natural stub). Because it is so small, the whole rump wiggles and twists with it.',
     },
-    WAG: {
-      curl: 'the curled tail swishing hard to one side.',
-      long: 'the long tail swept far down and back behind the rump.',
-      short: 'the tiny tail wagging so hard that the rump twists to one side.',
-    },
-    SPIN: {
-      curl: 'the tail uncurled and whipping up over the back - it is starting to whirl around in a full circle.',
-      long: 'the long tail swung high over the back like a lasso - it is starting to whirl around in a full circle.',
-      short: 'the rump twisted the other way and the tiny tail pointing straight up - it is starting to spin.',
-    },
+    TAILN: { curl: 'its fluffy tail', long: 'its long tail', short: 'its tiny stub tail, the rump twisting with it,' },
     ROTOR: {
-      curl: 'a round pinwheel above the rump - three or four copies of its own curled tail fanned out in a circle around the tail base, seen a little from the side like a flat oval.',
-      long: 'two long copies of its own tail pointing in opposite directions, spinning flat above the rump like helicopter blades - a wide, thin oval.',
-      short: 'a small flat oval right on the rump with a few tiny copies of the stubby tail fanned around it - small, but spinning super fast.',
+      curl: 'the fluffy tail stands straight up from the rump as one thick, short, furry mast, and its fluffy tip has spread into a round, pleated fan of fur spinning flat above the rump like a helicopter rotor - seen from the side as a wide flat oval.',
+      long: 'the long tail stands up from the rump and splits into two long fur blades spinning flat above the rump like helicopter blades - seen from the side as a wide thin oval.',
+      short: 'the tiny stub on the rump spins so fast it has fanned out into a small flat disc of fur sitting right on the stub - still big - it spans the whole back from the rump to the head, in the tail\'s own fur color, never a big gray or metal plate, but spinning super fast.',
     },
     EARS: { up: 'Its upright ears are blown back flat by the wind.', down: 'Its floppy ears flap up and out like little wings.' },
     COAT: {
@@ -425,27 +518,35 @@
     var map = {
       BREED: d.en ? ' (breed: ' + d.en + ')' : '', FUR: F.FUR[tr.coat],
       TAIL: F.TAIL[tr.tail], EXTRA: DARK[d.id] ? DARK_EYES : '',
-      WAG: F.WAG[tr.tail], SPIN: F.SPIN[tr.tail], ROTOR: F.ROTOR[tr.tail],
+      TAILN: F.TAILN[tr.tail], ROTOR: F.ROTOR[tr.tail],
       EARS: F.EARS[tr.ears], COAT: F.COAT[tr.coat], BODY: F.BODY[tr.body] + (tr.tail === 'short' ? SHORT_FLY : ''),
     };
     return TPL.replace(/\{(\w+)\}/g, function (m, k) { return k in map ? map[k] : m; }).replace(/\n{2,}/g, '\n') + '\n' + SQUARE;   // 빈 자리(짧은 털의 {FUR})는 줄째 뺀다
   }
   var CHECKS = [
-    '아홉 칸 순서: 1줄 주인 봄 · 살랑 · 빙글 / 2줄 웅크림 · 폴짝 · 비행 / 3줄 비행(반대 발) · 허우적 · 철퍼덕.',
-    '4~8칸 꼬리가 프로펠러(바람개비·납작한 원반)로 엉덩이에 붙어 있는지 — 떨어져 있으면 자를 때 따로 놀아요.',
+    '아홉 칸 순서: 1줄 살랑 · 빙글(앞으로 넘김) · 빙글(아래로) / 2줄 웅크림 · 폴짝 · 비행 / 3줄 비행(반대 발) · 허우적 · 철퍼덕.',
+    '아홉 칸 모두 몸이 오른쪽(코 오른쪽, 꼬리 왼쪽)인지 — 정면·왼쪽이 하나라도 있으면 고쳐 달라기 "방향이 섞임".',
+    '프로펠러가 엉덩이(왼쪽 끝)의 꼬리에서만 나왔는지 — 머리·목·등 가운데에 따로 꽂힌 프로펠러나, 원래 꼬리가 따로 남은 칸이 없어야 해요.',
+    '1~3칸 꼬리가 뒤 · 앞으로 넘김 · 아래로 확실히 다른지 — 비슷하면 도는 게 안 보여요.',
+    '6과 7이 다른지(앞발 · 날개 줄무늬).',
     '짧은 꼬리 견종인데 꼬리가 길어지지 않았는지.',
-    '6과 7이 달라졌는지(앞발이 바뀜) — 같으면 날 때 멈춘 것처럼 보여요.',
-    '바탕이 초록 단색이고 칸 선·글자·속도선·먼지·땀방울이 없는지(효과는 앱이 그려요).',
-    '오른쪽 아래 ✦ 표시는 [받은 그림 넣어 보기]에서 저절로 빠져요(작은 조각은 버림).',
+    '프로펠러 날개 사이로 초록이 비치면 자를 때 올리브색 테두리가 남아요 — 빈틈 없는 털 부채가 좋아요.',
+    '2칸 눈에 별·반짝이를 따로 그리지 않았는지, 꼬리(프로펠러 원반 말고)에 줄무늬가 생기지 않았는지.',
+    '오른쪽 아래 ✦가 강아지 몸에 겹치면 지워서 넣어요 — python _dev/flow-unstar.py 받은그림 저장할그림(초록 바탕 위면 자를 때 저절로 빠짐).',
   ];
   var FIXES = [
-    ['꼬리가 떨어짐', 'In cells 4 to 8 the spinning tail floats apart from the body. Redraw those cells so the rotor grows right out of the rump - one connected shape. Keep everything else the same.'],
-    ['프로펠러 같지 않음', 'In cells 4 to 8 the tail does not look like it is spinning. Redraw the tail there as a rotor: copies of the tail fanned out in a circle around the tail base, like a flat spinning disc. Keep everything else the same.'],
+    ['방향이 섞임', 'Some cells face left or face the viewer. Redraw every cell with the body in side view facing right - nose to the right, rump and tail to the left. Keep everything else the same.'],
+    ['프로펠러가 머리·등에', 'The propeller sits on the head, neck or back like a separate toy, and the normal tail is still there. Remove that propeller. The only propeller is the tail itself: it stands up from the rump at the left end of the body and its tip spreads into a fan of fur - one tail only. Keep everything else the same.'],
+    ['프로펠러 같지 않음', 'In cells 4 to 8 the tail does not look like it is spinning. Redraw the tail there as a rotor: it stands up from the rump and its tip spreads into a flat round fan of fur spinning like a helicopter rotor. Keep everything else the same.'],
+    ['빙글 세 장이 비슷', 'Cells 1, 2 and 3 look too alike. Keep the body exactly the same and move only the tail: cell 1 straight back toward the upper left, cell 2 flipped forward over the back toward the upper right, cell 3 straight down behind the back legs.'],
+    ['날개 사이 초록', 'The rotor has green gaps between the blades. Fill it in as a solid fan of fur in the tail\'s color and show the spin with lighter and darker fur stripes. Keep everything else the same.'],
     ['짧은 꼬리가 길어짐', 'The tail got longer than in the reference. This dog\'s tail is very short - redraw every cell with the tail exactly as short as in the first image; its rotor stays small. Keep everything else the same.'],
-    ['6·7이 같음', 'Cells 6 and 7 look the same. In cell 7 swap the paddling front paws (near paw back, far paw forward) and turn the pattern inside the rotor. Keep everything else the same.'],
-    ['순서가 섞임', 'The cells are out of order. Redraw the sheet in this order - row 1: sees its owner, wag, spin-up / row 2: wind-up, jump, flying / row 3: flying other stroke, flailing, belly-flop landing. Keep the dog the same.'],
-    ['효과·글자', 'Remove all motion lines, dust, sweat drops, text and grid lines. Keep only the nine dogs on one flat #00FF00 background.'],
-    ['투명·흐림', 'The spinning tail is see-through or blurry. Redraw it with solid, fully opaque pixels in the tail\'s own fur color. Keep everything else the same.'],
+    ['6·7이 같음', 'Cells 6 and 7 look the same. In cell 7 swap the paddling front paws (near paw back, far paw forward) and turn the stripes of the rotor. Keep everything else the same.'],
+    ['꼬리 줄무늬', 'The tail itself got stripes. Keep the stripes only inside the rotor disc; the tail keeps its own plain fur like the reference. Keep everything else the same.'],
+    ['별·반짝이', 'Remove the stars and sparkles drawn around the dog. Show the shining eyes with big highlights inside the eyes only. Keep everything else the same.'],
+    ['효과·글자', 'Remove all motion lines, dust, sweat drops, shadows, text and grid lines. Keep only the nine dogs on one flat #00FF00 background.'],
+    ['꼬리와 기둥이 겹침', 'In cells 4 to 8 the normal curled tail is still there next to the rotor mast, so the dog has two tails. Remove the curled tail: the tail itself uncurls and straightens into the one short mast that holds the rotor - only one tail. Keep everything else the same.'],
+    ['원반이 떠 있음', 'In some cells the rotor floats apart from the tail or sits above the head. Redraw those cells so the center of the rotor sits exactly on the tip of the tail, right above the rump at the left end of the body, made of the tail\'s own fur color. Keep everything else the same.'],
     ['다른 개 같음', 'This does not look like the dog in the first attached image. Redraw all nine cells keeping its face, coat colors, markings, ears and tail exactly like the reference.'],
   ];
 
@@ -460,11 +561,16 @@
   function fit() { var r = Math.min(3, window.devicePixelRatio || 1); cv.width = VW * r; cv.height = VH * r; g.setTransform(r, 0, 0, r, 0, 0); }
   fit();
   var dotImg = null, dotFor = '';
-  var CUTS = ['see', 'wag', 'spin', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
-  var CUT_KO = { see: '주인 봄', wag: '살랑', spin: '빙글', crouch: '웅크림', jump: '폴짝', fly1: '비행', fly2: '비행 · 반대 발', flail: '허우적', land: '철퍼덕' };
-  var FALL = { see: ['see', 'wag'], wag: ['wag', 'spin', 'see'], spin: ['spin', 'wag'], crouch: ['crouch', 'wag', 'see'], jump: ['jump', 'fly1', 'fly2'],
-    fly1: ['fly1', 'fly2', 'jump'], fly2: ['fly2', 'fly1', 'jump'], flail: ['flail', 'fly1', 'fly2'], land: ['land', 'see'] };
+  // 2판 칸(11/30 가르시아 "1컷은 다른 거 써도 · 기본적으로 존재" · "2컷은 필요할 수도") — 주인 봄(see)은 기본 그림(지금은 견종 그림), 살랑 + 빙글 둘 = 꼬리 자리 셋
+  var CUTS = ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
+  var CUT_KO = { see: '주인 봄 · 기본 그림', wag: '살랑', spin1: '빙글 · 넘김', spin2: '빙글 · 아래', crouch: '웅크림', jump: '폴짝', fly1: '비행', fly2: '비행 · 반대 발', flail: '허우적', land: '철퍼덕' };
+  var CUT_S = { wag: '살랑', spin1: '빙글↗', spin2: '빙글↓', crouch: '웅크림', jump: '폴짝', fly1: '비행', fly2: '비행′', flail: '허우적', land: '철퍼덕' };
+  var FALL = { wag: ['wag', 'spin1', 'spin2'], spin1: ['spin1', 'wag', 'spin2'], spin2: ['spin2', 'spin1', 'wag'], crouch: ['crouch', 'wag'], jump: ['jump', 'fly1', 'fly2'],
+    fly1: ['fly1', 'fly2', 'jump'], fly2: ['fly2', 'fly1', 'jump'], flail: ['flail', 'fly1', 'fly2'], land: ['land', 'wag'] };
   WalsonSheet.LAYOUTS.copter = { cols: 3, rows: 3, names: CUTS };   // 앱에 넣을 땐 dog-sheet.js LAYOUTS로
+  WalsonSheet.LAYOUTS.copter4 = { cols: 2, rows: 2, names: ['crouch', 'jump', 'fly1', 'fly2'] };   // ⑧ 꼬리 시험짤 2×2
+  var ROTOR_SEG = { crouch: 1, jump: 1, fly: 1, down: 1 };
+  var FX = { spin: 'blades', marks: true }, dotCol = [190, 140, 100];
   var AIR = { jump: 1, fly1: 1, fly2: 1, flail: 1 };
 
   function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
@@ -473,29 +579,32 @@
     if (t.body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.0; }
     if (t.body === 'big') { P.alt = 86; P.amp = 68; P.fly = 2.4; P.fdt = 0.1; P.wob = 4; }
     if (t.tail === 'short') { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; P.fdt = 0.055; P.wob += 3; }
-    var S = [], at = 0;
-    function seg(k, d) { S.push({ k: k, t0: at, t1: at + d }); at += d; }
-    seg('see', 0.8); seg('wag', 1.2); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
-    P.S = S; P.T = at;
-    var sw = [], a = S[1].t0, iv = 0.26; while (a < S[1].t1) { sw.push(a); a += iv; iv = Math.max(0.05, iv * 0.8); }
-    P.sw = sw;
-    P.xEnd = flyX(P, S[4].t1 - S[4].t0);
+    var S = [], M = {}, at = 0;
+    function seg(k, d) { var g1 = { k: k, t0: at, t1: at + d }; S.push(g1); M[k] = g1; at += d; }
+    seg('see', 0.7); seg('wag', 0.6); seg('spin', 0.9); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
+    P.S = S; P.M = M; P.T = at;
+    P.sw = switches(M.wag, 0.28, 0.9, 0.2);     // 살랑: 1↔2 천천히
+    P.ss = switches(M.spin, 0.16, 0.8, 0.045);  // 빙글: 1→2→3 점점 빨리 = 꼬리가 한 바퀴씩
+    P.xEnd = flyX(P, M.fly.t1 - M.fly.t0);
     return P;
   }
+  function switches(sg, iv, k, min) { var a = sg.t0, out = []; while (a < sg.t1) { out.push(a); a += iv; iv = Math.max(min, iv * k); } return out; }
+  function nth(list, t) { var n = 0; for (var i = 0; i < list.length; i++) if (t >= list[i]) n = i; return n; }
   var LOOP = 2.4;   // 한 번 왔다 갔다
   function flyX(P, u) { return BASE_X + P.amp * Math.sin(2 * Math.PI * u / LOOP); }
   function segOf(P, t) { for (var i = 0; i < P.S.length; i++) if (t < P.S[i].t1) return P.S[i]; return null; }
   function stateAt(P, t) {
     var s = { cut: 'see', x: BASE_X, lift: 0, rot: 0, sx: 1, sy: 1, face: 1, seg: 'end', k: 0, e: 0 };
     var sg = segOf(P, t);
-    if (!sg) { s.x = P.xEnd; s.cut = real ? 'see' : 'idle'; return s; }
+    if (!sg) { s.x = P.xEnd; s.cut = 'idle'; return s; }
     var k = t - sg.t0, dur = sg.t1 - sg.t0, i;
     s.seg = sg.k; s.k = k; s.e = k / dur;
     if (sg.k === 'see') {
       s.cut = 'see'; if (k > 0.18 && k < 0.5) s.lift = 9 * Math.sin(Math.PI * (k - 0.18) / 0.32);
     } else if (sg.k === 'wag') {
-      var n = 0; for (i = 0; i < P.sw.length; i++) if (t >= P.sw[i]) n = i;
-      s.cut = n % 2 ? 'spin' : 'wag'; s.rot = 2.6 * s.e * Math.PI / 180 * Math.sin(t * 38);
+      s.cut = nth(P.sw, t) % 2 ? 'spin1' : 'wag';
+    } else if (sg.k === 'spin') {
+      s.cut = ['wag', 'spin1', 'spin2'][nth(P.ss, t) % 3]; s.rot = 2.6 * s.e * Math.PI / 180 * Math.sin(t * 38);
     } else if (sg.k === 'crouch') {
       var c = ease(k / 0.22); s.cut = 'crouch'; s.sy = 1 - 0.13 * c; s.sx = 1 + 0.07 * c;
     } else if (sg.k === 'jump') {
@@ -508,30 +617,29 @@
       var turn = false; for (i = 1; i < 6; i++) { var tu = LOOP / 4 * (2 * i - 1); if (Math.abs(u - tu) < 0.18) turn = true; }
       s.cut = turn ? 'flail' : (Math.floor(u / P.fdt) % 2 ? 'fly2' : 'fly1');
     } else if (sg.k === 'down') {
-      var uEnd = P.S[4].t1 - P.S[4].t0, top = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * uEnd);
+      var uEnd = P.M.fly.t1 - P.M.fly.t0, top = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * uEnd);
       s.x = P.xEnd; s.face = Math.cos(2 * Math.PI * uEnd / LOOP) >= 0 ? 1 : -1;
       s.lift = top * (1 - Math.pow(s.e, 1.8));
       var a1 = P.fdt, a2 = 0.2, nn = dur / (a2 - a1) * Math.log((a1 + (a2 - a1) * s.e) / a1);   // 간격이 점점 늘어남(프로펠러가 느려짐)
       s.cut = Math.floor(nn) % 2 ? 'fly2' : 'fly1'; s.rot = P.wob * 0.5 * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k) * (1 - s.e);
     } else if (sg.k === 'land') {
-      var uE = P.S[4].t1 - P.S[4].t0, b = Math.exp(-6 * k) * Math.cos(13 * k);
+      var uE = P.M.fly.t1 - P.M.fly.t0, b = Math.exp(-6 * k) * Math.cos(13 * k);
       s.x = P.xEnd; s.face = Math.cos(2 * Math.PI * uE / LOOP) >= 0 ? 1 : -1;
       s.cut = 'land'; s.sy = 1 - 0.2 * b; s.sx = 1 + 0.12 * b;
     }
     return s;
   }
 
-  function sprite(cut) {
-    if (real) {
+  function sprite(cut) {   // 주인 봄·평소 모습(see·idle) = 기본 그림 — 지금은 견종 그림
+    if (real && cut !== 'see' && cut !== 'idle') {
       var l = FALL[cut] || [cut];
-      for (var i = 0; i < l.length; i++) { var p = real.poses[l[i]]; if (p) return { c: p.c, w: p.w, h: p.h }; }
-      var any = CUTS.filter(function (n) { return real.poses[n]; })[0]; if (any) return { c: real.poses[any].c, w: real.poses[any].w, h: real.poses[any].h };
+      for (var i = 0; i < l.length; i++) { var p = real.poses[l[i]]; if (p) return { c: p.c, w: p.w, h: p.h, nax: p.nax, tip: p.tip, col: p.col }; }
     }
     return dotImg ? { c: dotImg, w: dotImg.naturalWidth, h: dotImg.naturalHeight, ph: true } : null;
   }
   function scaleOf(sp) {
     if (sp.ph) return 92 / sp.h;
-    var base = real.poses.see || real.poses.wag || real.poses.spin;
+    var base = real.poses.wag || real.poses.spin1 || real.poses.spin2;
     return 92 / (base ? base.h : real.maxH * 0.8);
   }
   function room() {
@@ -548,8 +656,7 @@
     g.beginPath(); g.ellipse(s.x, FY + 2, w, w * 0.22, 0, 0, Math.PI * 2); g.fill(); g.restore();
   }
   function drawDog(s) {
-    var sp = sprite(s.cut === 'idle' ? 'see' : s.cut); if (!sp) return null;
-    if (s.cut === 'idle' && dotImg) sp = { c: dotImg, w: dotImg.naturalWidth, h: dotImg.naturalHeight, ph: true };
+    var sp = sprite(s.cut); if (!sp) return null;
     var sc = scaleOf(sp), w = sp.w * sc, h = sp.h * sc;
     var x = Math.max(w / 2 + 4, Math.min(VW - w / 2 - 4, s.x)), foot = FY - s.lift, air = !!AIR[s.cut] || s.seg === 'fly' || s.seg === 'down';
     s.x = x;
@@ -558,7 +665,14 @@
     g.imageSmoothingEnabled = !plain; g.imageSmoothingQuality = 'high';
     if (air) g.translate(x, foot - h * s.sy / 2); else g.translate(x, foot);
     g.rotate(s.rot); g.scale(s.sx * s.face, s.sy);
-    if (air) g.drawImage(sp.c, -w / 2, -h / 2, w, h); else g.drawImage(sp.c, -w / 2, -h, w, h);
+    var ax = sp.nax != null ? sp.nax * sc : w / 2, top0 = air ? -h / 2 : -h;   // 코끝 맞춘 칸은 그 기준점, 아니면 가운데
+    g.drawImage(sp.c, -ax, top0, w, h);
+    if (ROTOR_SEG[s.seg] && (FX.spin !== 'art' || FX.marks)) {
+      var tip = sp.ph ? { x: sp.w * 0.1, y: sp.h * 0.22 } : sp.tip;   // 자리 그림(앞모습)은 꼬리가 안 보여서 몸 왼쪽 위 옆에(머리 위 모자처럼 안 보이게)
+      var bl = FX.spin === 'blades', Rr = bl ? Math.max(12, Math.min(56, w * (tr.tail === 'long' ? 0.5 : tr.tail === 'short' ? 0.26 : 0.4)))
+        : Math.max(10, Math.min(46, w * (tr.tail === 'long' ? 0.44 : tr.tail === 'short' ? 0.2 : 0.32)));
+      if (tip) spinFx(-ax + tip.x * sc, top0 + tip.y * sc + Rr * (bl ? 0.06 : 0.25), Rr, (sp.ph ? dotCol : sp.col) || dotCol, s.t || 0, tr.tail === 'short');   // 날개는 꼬리 꼭지에, 원반은 조금 아래
+    }
     g.restore();
     return { x: x, top: foot - h * s.sy, w: w, h: h * s.sy, ph: !!sp.ph };
   }
@@ -588,16 +702,53 @@
     }
     g.restore();
   }
-  function phRotor(b, s, t) {   // 자리 그림일 때만 — 프로펠러 자리를 보여 주는 납작한 원반(진짜 그림에선 꼬리가 프로펠러)
-    var wR = b.w * (tr.tail === 'long' ? 1.1 : tr.tail === 'short' ? 0.42 : 0.78), hR = Math.max(6, wR * 0.17);
-    var cx = b.x - s.face * b.w * 0.1, cy = b.top - 3;
+  // 도는 꼬리(11/30 가르시아 "그라데이션 주는 것도 방법" · 낙서의 양옆 도는 표시) — 그림이 아니라 앱이: 꼬리 털색 그라데이션 원반(가운데 진하고 가장자리로 사라짐)
+  // + 도는 밝은 결 하나 + 가운데 축 점 + 양옆 (( )). 옆에서 본 도는 모양이라 납작하게(0.55). 견종마다 꼬리 끝 자리·털색만 바뀐다.
+  // 꼬리 4개 날개(11/30 가르시아 "꼬리를 4개로 하고 빨라서 뭉개지는 효과" — 헬기 날개 사진): 꼬리 털색 날개 넷이 납작한 원(옆에서 본 헬기 날개)을 돌고,
+  // 지나간 자리에 옅은 날개가 여러 장 남아 뭉개져 보인다. 날개 길이는 꼬리 모양대로(긴 꼬리 길게 · 짧은 꼬리 짧게), 색은 꼬리 털색.
+  function bladesFx(X, Y, R, c, dk, lt, t, fast) {
+    var ky = 0.3, wb = R * 0.2, th = t * (fast ? 34 : 24);
+    function blade(a, fill) {
+      var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa;
+      var px = -sa * wb, py = ca * wb * ky;
+      g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(mx + px, my + py, tx, ty); g.quadraticCurveTo(mx - px, my - py, X, Y); g.closePath();
+      g.fillStyle = fill; g.fill();
+      return g;
+    }
     g.save();
-    g.strokeStyle = '#6a5446'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy + hR / 2); g.lineTo(cx + s.face * 3, b.top + b.h * 0.2); g.stroke();
-    g.fillStyle = 'rgba(236,220,198,.96)'; g.lineWidth = 1.6;
-    g.beginPath(); g.ellipse(cx, cy, wR / 2, hR / 2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    var sp = tr.tail === 'short' ? 9 : 5.5;
-    g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineCap = 'round';
-    for (var i = 0; i < 2; i++) { var u = (t * sp + i * 0.5) % 1, px = cx + (u - 0.5) * wR * 0.86; g.beginPath(); g.moveTo(px - 2, cy - hR * 0.3); g.lineTo(px + 2, cy + hR * 0.3); g.stroke(); }
+    g.fillStyle = 'rgba(' + lt + ',0.16)'; g.beginPath(); g.ellipse(X, Y, R, R * ky, 0, 0, Math.PI * 2); g.fill();   // 도는 자리 전체가 옅게
+    for (var i = 6; i >= 1; i--) for (var k = 0; k < 4; k++) blade(th - i * 0.11 + k * Math.PI / 2, 'rgba(' + lt + ',' + (0.07 + (6 - i) * 0.035).toFixed(3) + ')');   // 잔상
+    g.lineWidth = 1.2; g.strokeStyle = 'rgba(' + dk + ',0.75)';
+    for (var k2 = 0; k2 < 4; k2++) { blade(th + k2 * Math.PI / 2, 'rgba(' + c + ',0.9)'); g.stroke(); }
+    g.fillStyle = 'rgb(' + c + ')'; g.beginPath(); g.ellipse(X, Y, Math.max(3, R * 0.13), Math.max(2.4, R * 0.1), 0, 0, Math.PI * 2); g.fill();   // 가운데 털 뭉치
+    g.strokeStyle = 'rgba(' + dk + ',0.9)'; g.lineWidth = 1.5; g.stroke();
+    g.restore();
+  }
+  function spinFx(X, Y, R, col, t, fast) {
+    var c = col, dk = c.map(function (v) { return Math.round(v * 0.7); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.4); });
+    var ry = R * (FX.spin === 'blades' ? 0.3 : 0.55), pr = R * (1 + 0.05 * Math.sin(t * 42));
+    g.save();
+    if (FX.spin === 'blades') bladesFx(X, Y, R, c, dk, lt, t, fast);
+    if (FX.spin === 'grad') {
+      g.save(); g.translate(X, Y); g.scale(1, ry / R);
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, pr);
+      gr.addColorStop(0, 'rgba(' + dk + ',0.8)'); gr.addColorStop(0.45, 'rgba(' + c + ',0.5)'); gr.addColorStop(1, 'rgba(' + lt + ',0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.fill();
+      g.restore();
+      var a = t * (fast ? 30 : 19);
+      g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(X, Y, R * 0.66, ry * 0.66, 0, a, a + 0.9); g.stroke();
+      g.fillStyle = 'rgba(' + dk + ',0.95)'; g.beginPath(); g.arc(X, Y, Math.max(1.8, R * 0.06), 0, Math.PI * 2); g.fill();
+    }
+    if (FX.marks) {   // (( )) — 두 줄이 번갈아 살짝 밖으로
+      var off = Math.floor(t * (fast ? 16 : 10)) % 2 ? 3 : 0, rr = Math.max(6, ry * 0.9);
+      g.lineCap = 'round'; g.strokeStyle = 'rgba(70,50,40,0.85)'; g.lineWidth = 2;
+      for (var i = 0; i < 2; i++) {
+        var d = R + 3 + i * 5 + off;
+        g.beginPath(); g.arc(X - d + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); g.stroke();
+        g.beginPath(); g.arc(X + d - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); g.stroke();
+      }
+    }
     g.restore();
   }
   function effects(s, b, P, t) {
@@ -607,34 +758,30 @@
       var a = s.k < 0.1 ? s.k / 0.1 : s.k > 0.6 ? Math.max(0, 1 - (s.k - 0.6) / 0.2) : 1, hx = b.x + (b.ph ? 0 : s.face * b.w * 0.28), hy = b.top - 8;
       star(hx - 13, hy - 2, 5 * a, '#E8B23A'); star(hx, hy - 11, 7 * a, '#DB8DA5'); star(hx + 13, hy - 1, 4 * a, '#E8B23A');
     }
-    if (s.seg === 'wag') {   // 꼬리 둘레 도는 선 — 점점 많고 빠르게
+    if (s.seg === 'wag' || s.seg === 'spin') {   // 꼬리 둘레 도는 선 — 살랑은 하나, 빙글은 점점 많고 빠르게
+      var e2 = s.seg === 'spin' ? s.e : 0;
       var tx = b.ph ? b.x - s.face * b.w * 0.42 : b.x - s.face * b.w * 0.36, ty = b.ph ? b.top + b.h * 0.6 : b.top + b.h * 0.3;
-      arcs(tx, ty, Math.max(11, b.w * 0.2), 1 + Math.floor(s.e * 2.99), t * (5 + 28 * s.e) * -s.face, 1);
-    }
-    var rotorOn = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
-    if (rotorOn) {
-      if (b.ph) phRotor(b, s, t);
-      else arcs(b.x - s.face * b.w * 0.2, b.top + 2, Math.max(14, b.w * 0.3), 2, t * (tr.tail === 'short' ? -26 : -16) * s.face, 0.28);
+      arcs(tx, ty, Math.max(11, b.w * 0.2), 1 + Math.floor(e2 * 2.99), t * (5 + 28 * e2) * -s.face, 1);
     }
     if (s.seg === 'fly') {   // 뒤로 남는 짧은 바람 줄
       g.save(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.lineCap = 'round';
       for (var i = 0; i < 2; i++) { var yy = b.top + b.h * (0.45 + i * 0.22), x0 = b.x - s.face * (b.w * 0.55 + 4); g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 - s.face * (12 + i * 5), yy); g.stroke(); }
       g.restore();
     }
-    dust(BASE_X, (t - S[2].t0) / 0.45, 2);
-    dust(BASE_X, (t - S[3].t0) / 0.5, 3);
-    dust(P.xEnd, (t - S[6].t0) / 0.55, 4);
+    dust(BASE_X, (t - P.M.crouch.t0) / 0.45, 2);
+    dust(BASE_X, (t - P.M.jump.t0) / 0.5, 3);
+    dust(P.xEnd, (t - P.M.land.t0) / 0.55, 4);
   }
 
   var P = null, t0 = 0, raf = 0, playing = false;
   function render(t) {
     room();
-    var s = stateAt(P, t);
+    var s = stateAt(P, t); s.t = t;
     shadow(s, P);
     var b = drawDog(s);
     effects(s, b, P, t);
-    var nm = s.cut === 'idle' ? '' : s.cut, n = CUTS.indexOf(nm);
-    $('cutchip').textContent = n >= 0 ? '컷 ' + (n + 1) + ' · ' + CUT_KO[nm] : (real ? '끝' : '끝 — 평소 모습');
+    var nm = s.cut, n = CUTS.indexOf(nm);
+    $('cutchip').textContent = nm === 'see' ? CUT_KO.see : n >= 0 ? '컷 ' + (n + 1) + ' · ' + CUT_KO[nm] : '끝 — 평소 모습';
     var hd = $('tl').querySelector('i'); if (hd) hd.style.left = Math.min(100, t / P.T * 100) + '%';
   }
   function tick(now) {
@@ -645,10 +792,10 @@
   }
   function timeline() {
     var box = $('tl'); box.innerHTML = '';
-    var NAME = { see: '주인 봄', wag: '살랑·빙글', crouch: '웅크림', jump: '폴짝', fly: '비행 · 허우적', down: '내려옴', land: '철퍼덕' };
-    var COL = { see: '#f3e3cf', wag: '#f8dfe8', crouch: '#efe0d2', jump: '#e6eef6', fly: '#dce9f5', down: '#e6eef6', land: '#f3e3cf' };
+    var NAME = { see: '주인 봄', wag: '살랑', spin: '빙글', crouch: '웅크림', jump: '폴짝', fly: '비행 · 허우적', down: '내려옴', land: '철퍼덕' };
+    var COL = { see: '#f3e3cf', wag: '#f8dfe8', spin: '#f2d0de', crouch: '#efe0d2', jump: '#e6eef6', fly: '#dce9f5', down: '#e6eef6', land: '#f3e3cf' };
     P.S.forEach(function (sg) {
-      var sp = el('span', null, (sg.t1 - sg.t0) >= 0.7 ? NAME[sg.k] : ''); sp.title = NAME[sg.k] + ' ' + (sg.t1 - sg.t0).toFixed(2) + '초';
+      var sp = el('span', null, (sg.t1 - sg.t0) >= 0.55 ? NAME[sg.k] : ''); sp.title = NAME[sg.k] + ' ' + (sg.t1 - sg.t0).toFixed(2) + '초';
       sp.style.flex = String(sg.t1 - sg.t0); sp.style.background = COL[sg.k]; box.appendChild(sp);
     });
     box.appendChild(el('i'));
@@ -662,18 +809,27 @@
   }
   cv.addEventListener('click', function () {   // 나는 중에 누르면 바로 철퍼덕(앱에서도 같게)
     if (!P) return;
-    var t = (performance.now() - t0) / 1000, land = P.S[6].t0;
+    var t = (performance.now() - t0) / 1000, land = P.M.land.t0;
     if (playing && t < land) { t0 = performance.now() - land * 1000; return; }
     play();
   });
   $('play').addEventListener('click', play);
   window.addEventListener('resize', function () { fit(); if (P && !playing) render(P.T + 0.6); });
 
+  function furOf(im) {   // 견종 그림의 털색 평균(윤곽선·투명 빼고)
+    try {
+      var c = document.createElement('canvas'), w = 64, h = Math.round(64 * im.naturalHeight / im.naturalWidth); c.width = w; c.height = h;
+      var cg = c.getContext('2d'); cg.drawImage(im, 0, 0, w, h);
+      var d = cg.getImageData(0, 0, w, h).data, r = 0, gg = 0, b = 0, m = 0;
+      for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 200 || d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 60) continue; r += d[i]; gg += d[i + 1]; b += d[i + 2]; m++; }
+      return m ? [Math.round(r / m), Math.round(gg / m), Math.round(b / m)] : dotCol;
+    } catch (e) { return dotCol; }
+  }
   function loadDot(id, then) {
     var d = byId[id]; if (d.id === 'photo') { if (then) then(); return; }   // 사진 강아지는 앞 견종 그림을 자리 그림으로
     if (dotFor === id && dotImg) { if (then) then(); return; }
     var im = new Image();
-    im.onload = function () { dotImg = im; dotFor = id; if (then) then(); };
+    im.onload = function () { dotImg = im; dotFor = id; dotCol = furOf(im); if (then) then(); };
     im.src = 'icons/dot-dogs/' + id + '.webp';
   }
 
@@ -683,6 +839,7 @@
     if (real) {
       $('mode').appendChild(document.createTextNode('받은 그림 9컷으로 돌아요 — '));
       $('mode').appendChild(el('b', null, realName));
+      $('mode').appendChild(document.createTextNode(' · 주인 봄은 기본 그림(지금은 견종 그림)'));
     } else {
       $('mode').textContent = '지금은 자리 그림 — 견종 그림 한 장에 움직임만 입혔어요(위 원반 = 프로펠러 자리). flow에서 받은 3×3 그림을 넣으면 진짜 9컷으로 돌아요. 그림은 이 브라우저 안에서만 잘라요.';
     }
@@ -695,31 +852,75 @@
       c.width = 96; c.height = 96;
       if (p) { var k = Math.min(88 / p.w, 88 / p.h), cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.drawImage(p.c, (96 - p.w * k) / 2, (96 - p.h * k) / 2, p.w * k, p.h * k); }
       else f.className = 'miss';
-      f.appendChild(c); f.appendChild(el('figcaption', null, (i + 1) + ' ' + CUT_KO[nm].replace(' · 반대 발', '′'))); box.appendChild(f);
+      f.appendChild(c); f.appendChild(el('figcaption', null, (i + 1) + ' ' + CUT_S[nm])); box.appendChild(f);
     });
+  }
+  function anchorsOf(sh) {   // 코끝 맞추기 — 꼬리·프로펠러만 바뀌는 칸끼리 오른쪽 끝(코)을 맞춰 몸이 덜 흔들리게(dog-sheet.js 걷기와 같은 셈)
+    [['wag', 'spin1', 'spin2'], ['fly1', 'fly2', 'flail']].forEach(function (grp) {
+      var ps = grp.map(function (n) { return sh.poses[n]; }).filter(Boolean); if (ps.length < 2) return;
+      var wa = ps.reduce(function (t, p) { return t + p.w; }, 0) / ps.length;
+      ps.forEach(function (p) { p.nax = p.w - wa / 2; });
+    });
+  }
+  function tipOf(p) {   // 꼬리 끝 — 오른쪽을 보는 개라 왼쪽 55% 안에서 가장 위의 점, 색은 그 아래 털(윤곽선 빼고)
+    var w = p.w, h = p.h, d = p.c.getContext('2d').getImageData(0, 0, w, h).data, xr = Math.floor(w * 0.55);
+    for (var y = 0; y < h; y++) {
+      var xs = 0, n = 0, x;
+      for (x = 0; x < xr; x++) if (d[(y * w + x) * 4 + 3] > 128) { xs += x; n++; }
+      if (n < 2) continue;
+      var tx = Math.round(xs / n), r = 0, gg = 0, b = 0, m = 0;
+      for (var yy = y + 2; yy < Math.min(h, y + 20); yy++) for (x = Math.max(0, tx - 8); x < Math.min(w, tx + 9); x++) {
+        var i = (yy * w + x) * 4; if (d[i + 3] < 200 || d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 55) continue;
+        r += d[i]; gg += d[i + 1]; b += d[i + 2]; m++;
+      }
+      return { x: tx, y: y + 6, col: m ? [Math.round(r / m), Math.round(gg / m), Math.round(b / m)] : null };
+    }
+    return null;
+  }
+  function tipsOf(sh) { ['crouch', 'jump', 'fly1', 'fly2', 'flail'].forEach(function (n) { var p = sh.poses[n]; if (p) { var t1 = tipOf(p); p.tip = t1; p.col = t1 && t1.col; } }); }
+  function useSheet(im, name) {
+    var sh = null;
+    try {
+      sh = WalsonSheet.cut(im, 'copter');
+      if (sh.missing.length >= 4) { var s4 = WalsonSheet.cut(im, 'copter4'); if (s4.missing.length < sh.missing.length) sh = s4; }   // 2×2 시험짤
+    } catch (e) { sh = null; }
+    if (!sh || !CUTS.some(function (n) { return sh.poses[n]; })) { toast('강아지를 못 찾았어요 — 초록 바탕 3×3 그림인지 봐 주세요'); return; }
+    anchorsOf(sh); tipsOf(sh);
+    real = sh; realName = name;
+    var guess = DOGS.map(function (d) { return d.id; }).sort(function (a, b) { return b.length - a.length; })
+      .filter(function (id) { return name.toLowerCase().indexOf(id) >= 0; })[0];
+    if (guess && guess !== cur) choose(guess, true);
+    var bad = sh.bad.map(function (b) { var p = b.split(':'); return (p[0] === 'miss' ? '빈 칸 ' : p[0] === 'big' ? '붙은 칸 ' : '너무 작은 칸 ') + (CUTS.indexOf(p[1]) + 1) + ' ' + CUT_KO[p[1]]; });
+    $('bad').hidden = !bad.length; $('bad').textContent = bad.length ? '검사: ' + bad.join(' · ') + ' — 빈 칸은 옆 컷으로 채워 돌려요. 앱이라면 고쳐 달라기 한 줄 붙여 다시.' : '';
+    thumbs(sh); paintMode(); play();
   }
   $('file').addEventListener('change', function () {
     var f = this.files && this.files[0]; this.value = ''; if (!f) return;
     var url = URL.createObjectURL(f), im = new Image();
-    im.onload = function () {
-      var sh = null; try { sh = WalsonSheet.cut(im, 'copter'); } catch (e) { sh = null; }
-      URL.revokeObjectURL(url);
-      if (!sh || !CUTS.some(function (n) { return sh.poses[n]; })) { toast('강아지를 못 찾았어요 — 초록 바탕 3×3 그림인지 봐 주세요'); return; }
-      real = sh; realName = f.name;
-      var guess = DOGS.map(function (d) { return d.id; }).sort(function (a, b) { return b.length - a.length; })
-        .filter(function (id) { return f.name.toLowerCase().indexOf(id) >= 0; })[0];
-      if (guess && guess !== cur) choose(guess, true);
-      var bad = sh.bad.map(function (b) { var p = b.split(':'); return (p[0] === 'miss' ? '빈 칸 ' : p[0] === 'big' ? '붙은 칸 ' : '너무 작은 칸 ') + (CUTS.indexOf(p[1]) + 1) + ' ' + CUT_KO[p[1]]; });
-      $('bad').hidden = !bad.length; $('bad').textContent = bad.length ? '검사: ' + bad.join(' · ') + ' — 빈 칸은 옆 컷으로 채워 돌려요. 앱이라면 고쳐 달라기 한 줄 붙여 다시.' : '';
-      thumbs(sh); paintMode(); play();
-    };
+    im.onload = function () { URL.revokeObjectURL(url); useSheet(im, f.name); };
     im.onerror = function () { URL.revokeObjectURL(url); toast('그림을 못 열었어요'); };
     im.src = url;
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sheet]'), function (b) {   // 시험 그림 바로 넣기(⑦)
+    b.addEventListener('click', function () {
+      var src = b.getAttribute('data-sheet'), im = new Image();
+      im.onload = function () { useSheet(im, src.split('/').pop()); $('see').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      im.onerror = function () { toast('그림을 못 불러왔어요'); };
+      im.src = src;
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#fx-spin button'), function (b) {
+    b.addEventListener('click', function () {
+      FX.spin = b.getAttribute('data-v');
+      Array.prototype.forEach.call(document.querySelectorAll('#fx-spin button'), function (x) { x.classList.toggle('on', x === b); });
+      play();
+    });
+  });
+  $('fx-marks').addEventListener('change', function () { FX.marks = this.checked; play(); });
   $('unload').addEventListener('click', function () { real = null; realName = ''; thumbs(null); $('bad').hidden = true; paintMode(); play(); });
 
   // ── 특징점 버튼 · 견종 고르기 · 프롬프트
-  Array.prototype.forEach.call(document.querySelectorAll('.seg'), function (box) {
+  Array.prototype.forEach.call(document.querySelectorAll('.seg[data-k]'), function (box) {
     var k = box.getAttribute('data-k');
     Object.keys(T[k].v).forEach(function (v) {
       var b = el('button', null, T[k].v[v]); b.type = 'button'; b.setAttribute('data-v', v);
@@ -728,7 +929,7 @@
     });
   });
   function paintTraits() {
-    Array.prototype.forEach.call(document.querySelectorAll('.seg'), function (box) {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg[data-k]'), function (box) {
       var k = box.getAttribute('data-k');
       Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === tr[k]); });
     });
@@ -769,7 +970,82 @@
     $('p-meta').querySelector('code').textContent = saveName();
     $('p-note').hidden = !NOTE[d.id]; $('p-note').textContent = NOTE[d.id] || '';
     $('p-pre').textContent = text;
+    paintTest();
   }
+  // ⑧ 꼬리 시험짤 2×2 — 3×3 틀과 같은 줄(방향·털·목줄·바탕)에 꼬리만 세 가지: blades 꼬리 4개 날개 + 옅은 털색 잔상(11/30 "꼬리를 4개로 하고 빨라서 뭉개지는 효과") ·
+  // fan 엉덩이에 바로 붙은 털 부채("꼬리 기둥이 안 보이게") · hub 짧은 꼬리 꼭지만(날개·번짐은 앱이). 번짐을 투명하게 그리면 초록 바탕을 지울 때 올리브색 얼룩이 남아 → 옅은 털색 잔상(불투명)으로.
+  var TT = { tail: 'blades', doodle: 'off', marks: 'app' }, lastTest = '';
+  var TFAN = {
+    curl: 'a round, pleated fan of fur - like a ruffled paper rosette -',
+    long: 'a wide, round, pleated fan of fur - the long tail fanned out all the way around like a ruffled paper rosette -',
+    short: 'a small, round, pleated fan of fur - small because the tail is short, the rump twisting with it -',
+  };
+  var TB = { curl: 'fluffy curled tail', long: 'long tail', short: 'short stubby tail (short blades, the rump twisting with them)' };
+  var TBODY = {   // 시험짤엔 'rotor'라는 말을 몸 설명에 안 쓴다
+    small: 'It is light and floats easily.',
+    long: 'Its long body sags gently in the middle like a hammock, the short legs paddling fast.',
+    big: 'It is big and heavy, so it hangs a little lower with its long legs dangling - working hard but happy.',
+  };
+  function buildTest(d, tr, o) {
+    var art = o.marks === 'art', v = o.tail, ref = o.doodle === 'on' && v !== 'hub';
+    var noun = v === 'blades' ? 'tail-rotor' : v === 'fan' ? 'tail-fan' : 'tail stub';
+    var L = ['Use the dog in the FIRST attached image as the only character reference' + (d.en ? ' (breed: ' + d.en + ')' : '') + '.'];
+    if (ref && v === 'fan') L.push('The SECOND attached image is a close-up crop that shows exactly how the spinning tail must look: a round, pleated fan of fur sitting right on top of the rump, with no tail stalk visible. Draw that same kind of tail-fan on this dog, in this dog\'s own fur color and pixel style - only the fan idea, not the crop\'s colors or the rest of that picture.');
+    if (ref && v === 'blades') L.push('The SECOND attached image is a photo of a helicopter: it only shows how fast rotor blades smear into blurry streaks. Copy only that smear idea onto the four tail-blades - never draw the helicopter, its body, metal blades or any part of it.');
+    L.push('Draw a sprite sheet of THIS SAME DOG: 2 columns x 2 rows, four equal cells - a test of the "tail-copter": the dog flies by spinning its tail' + (v === 'blades' ? ' so fast that it looks like four tails.' : v === 'fan' ? ' so fast that it becomes a fan.' : '.'));
+    L.push('DIRECTION: in all four cells the body is in side view facing RIGHT - nose toward the right edge of the cell, rump and tail toward the left edge. Never mirror a cell and never show the body from the front; the head may turn a little toward the viewer.');
+    L.push('Keep the face, eyes, coat colors, markings, ear shape, coat texture and any clothing exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.');
+    if (F.FUR[tr.coat]) L.push(F.FUR[tr.coat]);
+    L.push('Never draw a leash, lead or harness (a small collar is fine).');
+    L.push('Style: cute pixel art with chunky visible pixels and a dark outline, full body. The dog is the same size in every cell.');
+    var MARKS = art ? ' Beside it draw two short curved spin marks on each side, like (( and )), in the dark outline color.' : ' Do not draw spin marks or motion lines around it - those are added later.';
+    if (v === 'blades') L.push('THE SPINNING TAIL - this is what the test is about: the tail spins so fast that it looks like FOUR tails - four copies of the dog\'s own ' + TB[tr.tail] + ' sticking out from one point right on top of the rump at the LEFT end of the body, spread flat like the four blades of a helicopter rotor. THE NORMAL TAIL IS NOT VISIBLE in any cell - it has completely turned into this rotor; never draw the usual tail shape (curl, pompom or hanging tail) anywhere. The rotor lies flat and level above the rump and is seen from the side, so the whole spinning rotor forms a wide, thin, flat ELLIPSE (a squashed oval, about four times wider than it is tall), with the four tail-blades inside that ellipse. They spin so fast that they smear: behind each tail-blade, in the direction of the spin, draw two or three afterimages in lighter, solid shades of the same fur color - pixel-art motion trails, not transparent - so the whole rotor looks blurred by speed, like a helicopter rotor in a photo. NO tail stalk is visible: the four tail-blades meet right on the rump with no stick, pole, stem or mast. Same rotor, same size and same place on the rump in all four cells; only the angle of the blades changes from cell to cell. Never put it on the head, the neck, the shoulders or the middle of the back; no metal, wood or toy parts.' + MARKS);
+    if (v === 'fan') L.push('THE SPINNING TAIL - this is what the test is about: the tail spins so fast that it has become ' + TFAN[tr.tail] + ' sitting right on top of the rump at the LEFT end of the body. The fan is made of the tail\'s own fur and color, with soft pleats spreading out from a slightly darker center, and it leans back a little, seen slightly from above. NO tail stalk is visible: the fan sits directly on the rump with no stick, pole, stem or mast under it - the spinning hides the tail itself. It is the same fan, the same size and in the same place on the rump in all four cells; only its pleats turn a little from cell to cell. Never put it on the head, the neck, the shoulders or the middle of the back; no metal, wood or toy parts.' + MARKS);
+    if (v === 'hub') L.push('THE TAIL: in all four cells the tail is just a short furry stub pointing straight up from the top of the rump at the LEFT end of the body - the hub of a spinning rotor that is added later. Do not draw any rotor, blades, fan, disc, blur or afterimages; nothing on the head or back.' + (art ? ' Beside the stub draw two short curved spin marks on each side, like (( and )), in the dark outline color.' : ' No spin marks or motion lines either.'));
+    L.push('Cell 1 (top left) - WIND-UP: crouched low on bent legs, ready to jump, a determined grin; the ' + noun + (v === 'hub' ? ' points straight up on the rump.' : ' is already spinning on the rump.'));
+    L.push('Cell 2 (top right) - JUMP: leaping up off the ground, the body stretched diagonally with the nose up and the legs stretched down, the ' + noun + ' on the rump, mouth wide open in a joyful "wheee!".');
+    L.push('Cell 3 (bottom left) - FLYING: in the air, ' + (v === 'hub' ? 'held up by its spinning tail' : 'held up by the spinning ' + noun + ' on the rump') + ': rump high, head a little lower, nose to the right; the front legs paddle like swimming (near front paw forward, far front paw back), the back legs dangle. ' + F.EARS[tr.ears] + ' ' + F.COAT[tr.coat] + ' ' + TBODY[tr.body] + ' A huge open-mouth grin.');
+    L.push('Cell 4 (bottom right) - FLYING, OTHER STROKE: the same as cell 3, still facing right, but the front paws are swapped (near paw back, far paw forward)' + (v === 'blades' ? ' and the four tail-blades are at a different angle.' : v === 'fan' ? ' and the pleats of the fan have turned a little.' : '.') + ' A blissful face with happy closed eyes.');
+    L.push('Every cell: one dog only, a generous empty margin, nothing touching the cell edges; cells 2 to 4 float in the air with empty space under the paws.');
+    L.push('No grid lines, no text, no numbers, no frames, no ground, no shadows, no clouds, stars, sparkles or props' + (art ? ', and no motion lines other than the spin marks' : ', and no motion lines, speed lines or dust') + (v === 'blades' ? ' - the afterimages of the tail-blades are the only blur.' : '.'));
+    L.push('Before finishing, check every cell: the nose points right, and ' + (v === 'blades' ? 'the four smeared tail-blades form one flat ellipse directly on the rump at the left end with no stalk, no normal tail is visible anywhere, and it looks the same in all four cells.' : v === 'fan' ? 'the round pleated fur fan sits directly on the rump at the left end with no stalk under it, looking the same in all four cells.' : 'the short tail stub points straight up from the rump at the left end, with nothing spinning drawn around it.') + (DARK[d.id] ? DARK_EYES : ''));
+    L.push('Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.');
+    L.push(SQUARE);
+    return L.join('\n');
+  }
+  function testName() { return 'tailtest_' + cur + '_' + { blades: 'x4', fan: 'fan', hub: 'hub' }[TT.tail] + (TT.doodle === 'on' && TT.tail !== 'hub' ? '2' : '') + (TT.marks === 'art' ? 'm' : '') + '.png'; }
+  function paintTest() {
+    var d = byId[cur];
+    lastTest = buildTest(d, tr, TT);
+    $('t-pre').textContent = lastTest;
+    $('t-meta').innerHTML = '';
+    var two = TT.doodle === 'on' && TT.tail !== 'hub';
+    $('t-meta').appendChild(document.createTextNode(d.ko + ' · 붙일 그림 ' + (two ? '① 강아지 → ② ' + (TT.tail === 'fan' ? '꼬리 부채' : '헬기 사진') : '① 강아지 한 장') + ' · 저장 '));
+    $('t-meta').appendChild(el('code', null, testName()));
+    $('t-meta').appendChild(document.createTextNode(' · ' + lastTest.length.toLocaleString('ko-KR') + '자'));
+    $('t-ref').hidden = d.id === 'photo';
+    var fan = TT.tail === 'fan';   // ② 그림 칸 — 부채만 사이트에 둔다(헬기 사진은 남의 사진이라 저장소에 안 둠 — flow에 직접)
+    $('f-img').hidden = !fan; $('f-dl').hidden = !fan; $('f-note').hidden = fan;
+    $('f-cap').textContent = fan ? '② 꼬리 부채(1판 4칸)' : TT.tail === 'blades' ? '② 헬기 사진 — 붙일 때만' : '② 없음';
+    $('f-note').textContent = TT.tail === 'blades' ? '번짐 참고로 헬기 사진을 붙이고 싶으면 [참고 그림도 붙임]을 누르고 flow에 직접 넣어요(남의 사진이라 사이트엔 안 둬요). 안 붙여도 글에 헬기 날개 번짐이 들어 있어요.' : '꼭지만 그리고 날개·번짐은 앱이 얹어요 — 참고 그림 없음.';
+    Array.prototype.forEach.call(document.querySelectorAll('#o-doodle button'), function (b) { b.disabled = TT.tail === 'hub'; });
+  }
+  [['o-tail', 'tail'], ['o-doodle', 'doodle'], ['o-marks', 'marks']].forEach(function (a) {
+    Array.prototype.forEach.call(document.querySelectorAll('#' + a[0] + ' button'), function (b) {
+      b.addEventListener('click', function () {
+        TT[a[1]] = b.getAttribute('data-v');
+        Array.prototype.forEach.call(document.querySelectorAll('#' + a[0] + ' button'), function (x) { x.classList.toggle('on', x === b); });
+        if (a[1] === 'tail') {   // 부채는 ② 부채 그림을 붙이는 게 기본, 날개는 헬기 사진이 남의 사진이라 기본은 안 붙임
+          TT.doodle = TT.tail === 'fan' ? 'on' : 'off';
+          Array.prototype.forEach.call(document.querySelectorAll('#o-doodle button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === TT.doodle); });
+        }
+        paintTest();
+      });
+    });
+  });
+  $('t-copy').addEventListener('click', function () { copy(lastTest, byId[cur].ko + ' 시험 프롬프트'); });
+  $('t-save').addEventListener('click', function () { copy(testName(), '저장 이름'); });
+  $('t-ref').addEventListener('click', function () { $('p-ref').click(); });
   function saveName() { return 'copter_' + cur + '.png'; }
   $('p-copy').addEventListener('click', function () { copy(lastText, byId[cur].ko + ' 프롬프트'); });
   $('p-save').addEventListener('click', function () { copy(saveName(), '저장 이름'); });
@@ -792,7 +1068,7 @@
   // 틀 · 조각 · 볼 것 · 고쳐 달라기
   function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; }); }
   $('tpl').innerHTML = esc(TPL + '\n' + SQUARE + '   ← flow에서만').replace(/\{(\w+)\}/g, '<mark>{$1}</mark>');
-  var KO_OF = { FUR: ['털 → 모든 칸', 'coat'], TAIL: ['꼬리', 'tail'], WAG: ['꼬리 → 2 살랑', 'tail'], SPIN: ['꼬리 → 3 빙글', 'tail'], ROTOR: ['꼬리 → 4 프로펠러', 'tail'], EARS: ['귀 → 6·8', 'ears'], COAT: ['털 → 6', 'coat'], BODY: ['몸 → 6', 'body'] };
+  var KO_OF = { FUR: ['털 → 모든 칸', 'coat'], TAIL: ['꼬리', 'tail'], TAILN: ['꼬리 → 1~3 살랑·빙글', 'tail'], ROTOR: ['꼬리 → 4~8 프로펠러', 'tail'], EARS: ['귀 → 6·8', 'ears'], COAT: ['털 → 6', 'coat'], BODY: ['몸 → 6', 'body'] };
   var fb = document.querySelector('#frag tbody');
   Object.keys(KO_OF).forEach(function (key) {
     var tk = KO_OF[key][1];
