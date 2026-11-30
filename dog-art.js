@@ -269,8 +269,6 @@
       '.dart-cands button{flex:0 0 84px;height:84px;padding:4px;border:2px solid var(--panel-border);background:var(--bg);cursor:pointer}' +
       '.dart-cands button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--hl)}' +
       '.dart-cands img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}' +
-      '.dart-keep{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:14px;color:var(--ink-soft);cursor:pointer}' +
-      '.dart-keep input{margin-top:3px;flex:none;width:18px;height:18px}' +
       '.dart-tip{margin:6px 0 0;font-size:14px;color:var(--ink-soft)}' +
       '.dart-again{margin-top:8px;padding:9px 12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
       '.dart-again:disabled{opacity:.45;cursor:default}' +
@@ -285,13 +283,10 @@
     var st = { photo: null, cands: [], sel: -1, busy: false, t0: 0, err: '', tries: 0 }, timer = 0;
     var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
     var pick = el('button', 'dart-pick'); pick.type = 'button';
-    // 원본 사진 보관 동의(11/30 가르시아 "컴플레인 오면 원본을 봐야" → "응 그렇게 하고 배포해") — 기본 켬, 빼도 그림은 그대로 그린다
+    // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
+    //   이 화면엔 안내를 더하지 않고 기본으로 보관, 끄기·설명은 개인정보 안내(privacy.html #art)의 [사진 보관] 한 곳에서(walson_keep_photo '0'이면 안 보냄)
     var note = el('p', 'dart-note', '그림은 구글 Gemini가 그려요. ');
     var nl = el('a', '', '자세히'); nl.href = 'privacy.html#art'; note.appendChild(nl);
-    var keepL = el('label', 'dart-keep'), keepC = el('input'); keepC.type = 'checkbox'; keepC.checked = get(KEEP_KEY) !== '0';
-    keepC.addEventListener('change', function () { set(KEEP_KEY, keepC.checked ? '1' : '0'); });
-    keepL.appendChild(keepC); keepL.appendChild(document.createTextNode('그림이 이상할 때 확인할 수 있게 사진도 보관해요(' + KEEP_TEXT + '까지)'));
-    note.appendChild(keepL);
     var busy = el('p', 'dart-busy'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
     var again = el('button', 'dart-again'); again.type = 'button';
     var msg = el('p', 'dart-msg');
@@ -315,7 +310,7 @@
       if (st.busy || !st.photo || st.tries >= TRIES) return;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: keepC.checked && st.tries === 0 })   // 원본은 그 사진의 첫 그림 때 한 번만
+      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && st.tries === 0 })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) { st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
           function (e) { if (e && e.why === 'dog') st.tries = TRIES; st.err = errText(e); st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });

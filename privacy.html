@@ -127,7 +127,8 @@
     <ul>
       <li><strong>보내는 것</strong>: [우리 개 사진 고르기]로 고른 사진 한 장 — 작게 줄여 다시 그려서 촬영 위치 같은 사진 정보는 빠져요. 역할 사진은 사진 대신, 고른 우리 개 캐릭터 그림을 보내요. 견종을 적었으면 견종 이름도 같이 가요.</li>
       <li><strong>받는 곳</strong>: 왈슨 서버 함수(Supabase — 서울 지역)를 거쳐 구글 Gemini가 그림을 그려 돌려줘요. 구글 서버는 국외(미국 등)일 수 있고, 구글은 유료 API 약관에 따라 처리해요.</li>
-      <li><strong>왈슨이 남기는 것</strong>: 시범 운영 동안(2027년 1월 31일까지)은 품질을 살피고 문의에 답하려고 <strong>그려 낸 그림</strong>(우리 개 캐릭터·역할 옷·역할 사진)을 비공개 서버 저장소(Supabase — 서울 지역)에 두고 운영자만 봐요. 고른 사진은 사진 고르는 화면의 "사진도 보관해요"에 체크했을 때만 같이 두고(체크를 빼면 바로 버려요), 그날이 지나거나 정식으로 열면 모두 지워요. 서버 기록엔 그린 날짜, 됐는지, 그림 횟수를 세는 무작위 번호(이 휴대폰에서 만든 것 — 전화번호가 아니에요)만 남고 90일 뒤에 지워요.</li>
+      <li><strong>왈슨이 남기는 것</strong>: 시범 운영 동안(2027년 1월 31일까지)은 품질을 살피고 문의에 답하려고 <strong>그려 낸 그림</strong>(우리 개 캐릭터·역할 옷·역할 사진)을 비공개 서버 저장소(Supabase — 서울 지역)에 두고 운영자만 봐요. 고른 사진도 그림이 이상할 때 확인하려고 같이 둬요(아래에서 끌 수 있어요 — 끄면 그리고 바로 버려요). 그날이 지나거나 정식으로 열면 모두 지워요. 서버 기록엔 그린 날짜, 됐는지, 그림 횟수를 세는 무작위 번호(이 휴대폰에서 만든 것 — 전화번호가 아니에요)만 남고 90일 뒤에 지워요.</li>
+      <li><strong>사진 보관</strong>: <label><input type="checkbox" id="keep-photo"> 그림이 이상할 때 확인할 수 있게 고른 사진도 보관하기</label></li>
       <li><strong>문의 번호</strong>: <b id="ask-no">—</b> — 그림이 이상하면 이 번호와 함께 알려 주세요. 이 휴대폰에서 만든 무작위 번호예요(전화번호가 아니에요).</li>
       <li><strong>내 그림 지우기</strong>: 이 휴대폰으로 그린 그림·보관한 사진과 기다리는 옷 신청을 지금 서버에서 지워요(이 휴대폰 안의 그림은 그대로예요). <button type="button" id="art-forget">내 그림 지우기</button> <span id="art-forget-msg"></span></li>
       <li><strong>이 휴대폰에 남는 것</strong>: 고른 캐릭터 그림 한 장(아지트 방 강아지·역할 사진에 써요, 서버 백업엔 넣지 않아요). 역할 그림은 저장하거나 보낼 때만 남아요.</li>
@@ -245,6 +246,9 @@
     var CB = (window.WALSON_CONFIG || {}).cloudBackup || {}, dev = '';
     try { dev = localStorage.getItem('walson_art_dev') || ''; } catch (e) { dev = ''; }
     var no = document.getElementById('ask-no'); if (no && dev) no.textContent = dev;
+    var kp = document.getElementById('keep-photo');   // 원본 사진 보관 켜기·끄기(dog-art.js walson_keep_photo — 기본 켬)
+    if (kp) { try { kp.checked = localStorage.getItem('walson_keep_photo') !== '0'; } catch (e) { kp.checked = true; }
+      kp.addEventListener('change', function () { try { localStorage.setItem('walson_keep_photo', kp.checked ? '1' : '0'); } catch (e) { /* 그대로 */ } }); }
     if (!dev || !CB.url) { b.disabled = true; m.textContent = '이 휴대폰으로 그린 그림이 없어요.'; return; }
     b.addEventListener('click', function () {
       if (!confirm('이 휴대폰으로 그린 그림을 서버에서 모두 지울까요?')) return;
