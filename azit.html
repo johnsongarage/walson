@@ -398,6 +398,21 @@
   .accs, .walls { display: flex; gap: 6px; flex-wrap: wrap; }
   .accs .slot { flex: 1; min-width: 64px; }
   .walls .slot { flex: 1; min-width: 70px; padding: 8px 3px; }
+  /* 벽지 내 색(11/30) — 위 벽·아래 판벽을 골라 색 막대·톤 막대로. 막대 그림은 색 그 자체라 그림 색 */
+  .walls .wall-mine-btn { font-weight: 900; }
+  .wall-mine { margin-top: 8px; padding: 10px 8px 8px; border: 1.5px solid var(--panel-border); border-radius: 14px; background: var(--panel); }
+  .wall-mine[hidden] { display: none; }
+  .wm-parts { display: flex; gap: 6px; margin-bottom: 8px; }
+  .wm-parts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border: 1.5px solid var(--panel-border);
+    border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .wm-parts button[aria-pressed="true"] { border-color: var(--line); box-shadow: 0 0 0 2px var(--hl); }
+  .wm-parts i { display: inline-block; width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.22); }
+  .wm-lab { display: flex; justify-content: space-between; margin: 2px 6px 0; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+  .wm-bar { position: relative; height: 30px; border-radius: 15px; margin: 4px 6px 10px; touch-action: none; cursor: pointer;
+    box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.15); }
+  .wm-knob { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid var(--panel);
+    box-shadow: 0 0 0 1.5px var(--line), 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }
+  .wm-note { margin: 0 6px; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
   .skies .slot { min-width: 54px; }   /* 창밖 풍경 여섯(11/29) */
 
   /* 킁킁 방명록(11/27부터 접힘 — 머리 줄을 눌러 열기) */
@@ -612,8 +627,9 @@
       <details class="tray-more" id="tray-more" hidden><summary id="tray-more-sum"></summary><div class="tray" id="tray-locked"></div><p class="tray-guide"><a href="rewards.html#items">보상 받는 법 ›</a></p></details>
       <div class="box-title"><span>머리 위 장식</span><small>등급·꾸준함으로 생겨요</small></div>
       <div class="accs" id="accs"></div>
-      <div class="box-title"><span>벽지</span></div>
+      <div class="box-title"><span>벽지</span><small>내 색 = 위 벽·아래 판벽 따로</small></div>
       <div class="walls" id="walls"></div>
+      <div class="wall-mine" id="wall-mine" hidden></div>
       <div class="box-title"><span>창밖 풍경</span><small>시간 따라 = 낮·노을·밤이 저절로</small></div>
       <div class="walls skies" id="skies"></div>
     </details>
@@ -633,7 +649,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=37"></script>
+<script src="azit-room.js?v=38"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
@@ -749,6 +765,42 @@
     }
     return null;
   }
+  // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — 벽지마다 그림을 새로 만들지 않고, 크림 방(room) 위에서
+  // 벽 자리(위 벽·아래 판벽 지도 — _dev/azit-wall-mask.py)만 고른 색으로 다시 칠한다. 크림 방의 밝기(발바닥 무늬·판벽 홈·그늘)는 그대로 두고 색만.
+  // 지도 두 장은 내 색을 쓸 때만 받는다. 방 그림(room.webp)이 바뀌면 지도도 다시 뽑고 WALL_V를 올린다
+  var wallMasks = {}, wallMaskLoading = false, WALL_V = 1;
+  var WALL_LUMA = { up: 0.919, down: 0.855 };   // 크림 방 벽의 평평한 곳 밝기(위 벽 · 판벽 판 면) — 여기가 고른 색 그대로 나오게 맞춘다
+  function wallMask(k) {
+    if (!wallMaskLoading) {
+      wallMaskLoading = true;
+      ['up', 'down'].forEach(function (p) {
+        loadImg(HDI + 'wall_' + p + '.png?v=' + WALL_V).then(function (im) { if (im) { wallMasks[p] = im; roomCache = {}; staticDirty = true; kick(); } });
+      });
+    }
+    return wallMasks[k] || null;
+  }
+  // 색 막대 값 {h: 0~359 또는 -1(무채색), t: 0 연하게 ~ 1 진하게} → [r, g, b]
+  function hslRgb(h, s, l) {
+    var a = s * Math.min(l, 1 - l);
+    function f(n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }
+    return [f(0), f(8), f(4)];
+  }
+  function wallRgb(p) { return hslRgb(p.h < 0 ? 0 : p.h, p.h < 0 ? 0 : 0.5 - 0.1 * p.t, 0.9 - 0.5 * p.t); }
+  function wallCss(p) { return 'rgb(' + wallRgb(p).join(',') + ')'; }
+  function wallTint(c, wall) {
+    ['up', 'down'].forEach(function (k) {
+      var m = wallMask(k); if (!m || !wall[k]) return;
+      var boost = 1 / WALL_LUMA[k];
+      var fill = 'rgb(' + wallRgb(wall[k]).map(function (v) { return Math.min(255, Math.round(v * boost)); }).join(',') + ')';
+      var t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+      var g = t.getContext('2d');
+      g.drawImage(c, 0, 0);
+      g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, t.width, t.height);   // 색만 빼고 밝기는 그대로(무늬·홈·그늘)
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = fill; g.fillRect(0, 0, t.width, t.height);          // 고른 색 × 그 밝기
+      g.globalCompositeOperation = 'destination-in'; g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, t.width, t.height);   // 벽 자리만 남긴다
+      c.getContext('2d').drawImage(t, 0, 0);
+    });
+  }
   // 창밖 풍경 — 창유리만 덮는 판(11/27 밤, 11/29 노을·비·눈을 더함 — 받은 2x3 시트에서 유리만 잘라 지금 창 자리에 맞춤, sian-ref/window-ref).
   // 낮은 방 그림의 창 그대로. 밤 판은 시트의 별을 지웠다(별은 앱이 winStars로 그린다)
   var winPics = {};
@@ -848,7 +900,7 @@
   }
 
   // ── 화면 픽셀 그림(11/26 고해상도) — 방 점 크기 w×h 그림을 지금 배율 Z로 한 번 만들어 둔다(배율이 바뀌면 다시) ──
-  var bmpCache = {}, roomCache = {};
+  var bmpCache = {}, roomCache = {}, roomBaseCache = {};
   // 원본 → 칸(w×h 방 점) 안에 가로세로 비율대로, 아래 가운데에 맞춰 곱게 줄인 것. flip = 좌우 뒤집기(점 그림과 같은 방향으로)
   function hdBitmap(n, w, h, flip) {
     var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z;
@@ -934,14 +986,23 @@
     return (bmpCache[key] = c);
   }
   // 방 그림(+ 밤이면 창유리만 밤하늘) — 방 전체를 화면 픽셀로 한 장. 큰 원본을 받기 전엔 1x 미리보기를 키워서(흐림)
-  function roomBitmap(name, sky) {
+  function roomBitmap(name, sky, wall) {
     var rp = roomPic(name); if (!rp) return null;
     var wp = winPics[sky] || null;
-    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0);
+    var wkey = wall ? JSON.stringify(wall) + (wallMask('up') && wallMask('down') ? '+' : '-') : '';
+    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0) + '|' + wkey;
     if (roomCache.key === key) return roomCache.c;
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), c;
-    if (rp.small) { c = document.createElement('canvas'); c.width = W2; c.height = H2; var g0 = c.getContext('2d'); g0.imageSmoothingEnabled = true; g0.drawImage(rp, 0, 0, W2, H2); }
-    else { c = smallCopy(rp, W2, H2); sharpen(c, 0.18); }   // 11/29 창틀·커튼·벽 몰딩 점 경계가 줄이며 무르는 것을 살짝 세운다(한 번만 — 배율이 바뀔 때)
+    // 줄여서 세운 방 그림은 따로 한 장 둔다(11/30) — 벽지 내 색을 끄는 동안 색만 바뀌니 매번 줄이고 세우지 않게
+    var bkey = name + '|' + Z + '|' + (rp.small ? 1 : 0);
+    if (roomBaseCache.key !== bkey) {
+      var base;
+      if (rp.small) { base = document.createElement('canvas'); base.width = W2; base.height = H2; var g0 = base.getContext('2d'); g0.imageSmoothingEnabled = true; g0.drawImage(rp, 0, 0, W2, H2); }
+      else { base = smallCopy(rp, W2, H2); sharpen(base, 0.18); }   // 11/29 창틀·커튼·벽 몰딩 점 경계가 줄이며 무르는 것을 살짝 세운다(한 번만 — 배율이 바뀔 때)
+      roomBaseCache = { key: bkey, c: base };
+    }
+    c = document.createElement('canvas'); c.width = W2; c.height = H2; c.getContext('2d').drawImage(roomBaseCache.c, 0, 0);
+    if (wall) wallTint(c, wall);   // 벽지 내 색(11/30) — 크림 방 벽 자리만 다시 칠함(창밖 판은 그 위에)
     if (wp) {
       var g = c.getContext('2d'), ww = Math.round(WIN_BOX[2] * Z), wh = Math.round(WIN_BOX[3] * Z);
       var wn = smallCopy(wp, ww, wh); sharpen(wn, 0.18);
@@ -1585,7 +1646,8 @@
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
-    var rb = roomBitmap((ROOM[o.theme] || ROOM.jelly).img, staticNight);
+    var myWall = o.me && state.wall ? state.wall : null;   // 벽지 내 색은 내 방만(친구 방·모델하우스는 기본 벽지 그림)
+    var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall);
     if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
@@ -1958,10 +2020,22 @@
     AZ.THEMES.forEach(function (k) {
       var b = el('button', 'slot', ROOM[k].name); b.type = 'button';
       b.style.background = ROOM[k].paper; b.style.color = k === 'night' ? '#ffffff' : '#2a2026';   // 벽지 견본(그림 색) — 글자도 견본에 맞춰
-      b.setAttribute('aria-pressed', state.theme === k ? 'true' : 'false');
-      b.addEventListener('click', function () { state.theme = k; save(); refreshModel(); ui(); });
+      b.setAttribute('aria-pressed', !state.wall && state.theme === k ? 'true' : 'false');
+      b.addEventListener('click', function () { state.theme = k; state.wall = null; save(); refreshModel(); ui(); });
       wl.appendChild(b);
     });
+    // 벽지 내 색(11/30) — 누르면 아래에 위 벽·아래 판벽 색 막대. 처음 누르면 연분홍 위 벽 + 조금 진한 판벽으로 시작
+    var mb = el('button', 'slot wall-mine-btn', '내 색'); mb.type = 'button';
+    mb.style.background = state.wall ? 'linear-gradient(180deg, ' + wallCss(state.wall.up) + ' 58%, ' + wallCss(state.wall.down) + ' 58%)'
+      : 'linear-gradient(90deg, #f6c6c6, #f6e3b8, #cfe9c8, #c6dcf3, #dccaf0)';
+    mb.style.color = state.wall && state.wall.up.t > 0.6 ? '#ffffff' : '#2a2026';
+    mb.setAttribute('aria-pressed', state.wall ? 'true' : 'false');
+    mb.addEventListener('click', function () {
+      if (!state.wall) { state.wall = { up: { h: 335, t: 0.12 }, down: { h: 335, t: 0.42 } }; save(); refreshModel(); }
+      ui();
+    });
+    if (!HE) wl.appendChild(mb);   // 모델하우스 편집 중엔 기본 벽지만
+    wallEditor();
     var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
     var sk = $('skies'); sk.innerHTML = '';
@@ -2247,6 +2321,77 @@
   // 11/27 [밤하늘] 3단계 — 창문을 누르면 밤하늘 화면으로(산책 끝 ?sky=new·받은 하늘 ?sky=mine은 예전처럼 여기서 큰 하늘 판)
   $('skyrow').addEventListener('click', function () { location.href = 'night.html'; });
 
+  // 벽지 내 색 고르기 판(11/30) — [위 벽][아래 판벽][위아래 같게] + 색 막대(맨 왼쪽 = 무채색) + 톤 막대(연하게 ~ 진하게).
+  // 끄는 동안엔 방만 다시 그리고(판은 그대로 두어 손가락이 끊기지 않게), 손을 떼면 저장. 모델하우스 편집(HE) 중엔 안 보인다(모델하우스는 기본 벽지)
+  var wallPart = 'up', HUE_GRAY = 0.08;
+  function hueBg() {
+    var stops = ['#e9e5df 0%', '#e9e5df ' + (HUE_GRAY * 100) + '%'];
+    for (var h = 0; h <= 360; h += 30) stops.push(wallCss({ h: h % 360, t: 0.3 }) + ' ' + ((HUE_GRAY + (1 - HUE_GRAY) * h / 360) * 100).toFixed(1) + '%');
+    return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
+  }
+  function toneBg(p) { return 'linear-gradient(90deg, ' + wallCss({ h: p.h, t: 0 }) + ', ' + wallCss({ h: p.h, t: 0.5 }) + ', ' + wallCss({ h: p.h, t: 1 }) + ')'; }
+  function hueOf(f) { return f < HUE_GRAY ? -1 : Math.min(359, Math.round((f - HUE_GRAY) / (1 - HUE_GRAY) * 360)); }
+  function hueAt(h) { return h < 0 ? HUE_GRAY / 2 : HUE_GRAY + (1 - HUE_GRAY) * h / 360; }
+  function wallChipBg() {
+    var b = document.querySelector('#walls .wall-mine-btn'); if (!b || !state.wall) return;
+    b.style.background = 'linear-gradient(180deg, ' + wallCss(state.wall.up) + ' 58%, ' + wallCss(state.wall.down) + ' 58%)';
+    b.style.color = state.wall.up.t > 0.6 ? '#ffffff' : '#2a2026';
+  }
+  function wallEditor() {
+    var box = $('wall-mine'); if (!box) return;
+    box.innerHTML = '';
+    box.hidden = !state.wall || !!HE;
+    if (box.hidden) return;
+    var p = state.wall[wallPart], sw = {}, hueBar, toneBar;
+    var parts = el('div', 'wm-parts');
+    [['up', '위 벽'], ['down', '아래 판벽']].forEach(function (q) {
+      var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', wallPart === q[0] ? 'true' : 'false');
+      sw[q[0]] = el('i'); sw[q[0]].style.background = wallCss(state.wall[q[0]]);
+      b.appendChild(sw[q[0]]); b.appendChild(document.createTextNode(q[1]));
+      b.addEventListener('click', function () { wallPart = q[0]; wallEditor(); });
+      parts.appendChild(b);
+    });
+    var same = el('button', null, '위아래 같게'); same.type = 'button';
+    same.addEventListener('click', function () {
+      var other = wallPart === 'up' ? 'down' : 'up';
+      state.wall[other] = { h: p.h, t: p.t };
+      save(); refreshModel(); kick(); wallChipBg(); wallEditor();
+    });
+    parts.appendChild(same);
+    box.appendChild(parts);
+    function lab(a, b) { var r = el('div', 'wm-lab'); r.appendChild(el('span', null, a)); r.appendChild(el('span', null, b)); return r; }
+    function live() {
+      sw[wallPart].style.background = wallCss(p);
+      toneBar.el.style.background = toneBg(p);
+      hueBar.place(); toneBar.place(); wallChipBg();
+      staticDirty = true; kick();
+    }
+    function bar(bg, name, set, at, step) {
+      var d = el('div', 'wm-bar'), k = el('span', 'wm-knob');
+      d.style.background = bg; d.appendChild(k);
+      d.tabIndex = 0; d.setAttribute('role', 'slider'); d.setAttribute('aria-label', name);
+      function place() { var v = at(); k.style.left = (v * 100) + '%'; k.style.background = wallCss(p); d.setAttribute('aria-valuenow', String(Math.round(v * 100))); }
+      function pick(e) { var r = d.getBoundingClientRect(); set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); live(); }
+      function up() { if (!d._down) return; d._down = false; save(); refreshModel(); kick(); }
+      d.addEventListener('pointerdown', function (e) { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* 못 잡아도 움직임은 받음 */ } d._down = true; pick(e); });
+      d.addEventListener('pointermove', function (e) { if (d._down) pick(e); });
+      d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+      d.addEventListener('keydown', function (e) {   // 화살표로도
+        var dv = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0;
+        if (!dv) return;
+        e.preventDefault(); set(Math.max(0, Math.min(1, at() + dv))); live(); save(); refreshModel();
+      });
+      place();
+      return { el: d, place: place };
+    }
+    box.appendChild(lab('색', '맨 왼쪽 = 무채색'));
+    hueBar = bar(hueBg(), '벽지 색', function (f) { p.h = hueOf(f); }, function () { return hueAt(p.h); }, 0.02);
+    box.appendChild(hueBar.el);
+    box.appendChild(lab('톤', '연하게 ↔ 진하게'));
+    toneBar = bar(toneBg(p), '벽지 톤', function (f) { p.t = Math.round(f * 100) / 100; }, function () { return p.t; }, 0.05);
+    box.appendChild(toneBar.el);
+    box.appendChild(el('p', 'wm-note', '발바닥 무늬·판벽 홈·그늘은 그대로 두고 색만 바뀌어요. 친구에게는 가장 가까운 기본 벽지로 보여요.'));
+  }
   function ui() {
     if ($('giftbtn')) giftBtn();
     if ($('signbtn')) { signBtn(); if (view !== -1) closeSign(); }
