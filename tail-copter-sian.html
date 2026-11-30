@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>꼬리콥터 — 컷 · 특징점 · 프롬프트 틀</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 꼬리콥터 기획 시안(2026-11-30 가르시아 "주인을 보고 신나서 꼬리를 흔들더니 꼬리가 점점 360도 회전을 하면서 빨라지고 하늘로 한번 점프하고
+     꼬리가 프로펠러가 되어서 하늘을 날아다니면서 공중에서 허우적 … 컷별로 정의해두고 유저가 다른 강아지를 요청할때마다 특징점을 고려해서 다시 생성
+     … 기획부터 해주고 거기에 맞는 이미지 프롬프트 틀도"). 주소로만 여는 시안 — 보내는 것 없음, 사용 통계 안 붙임.
+     - 미리보기: 견종 그림 한 장(자리 그림)에 움직임만 입히거나, flow에서 받은 3×3 그림을 넣으면 dog-sheet.js(그림 공장 3×3과 같은 칼)로 잘라 9컷으로 돌린다 — 이 브라우저 안에서만.
+     - 프롬프트 틀·특징점 조각은 아직 이 파일에만(서버 그림 공장에 'copter' 짜임을 넣을 때 supabase/functions/dog-sheet/index.ts로 옮기고, 이 판은 dog-pose-prompt-sian.html처럼 서버 글을 읽게). */
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.55; background: #fbf6f1; color: #3a2e2a; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 18px 16px 70px; }
+  h1 { font-size: 24px; font-weight: 900; margin: 0; }
+  h1 small { font-size: 15px; font-weight: 700; color: #9a8a82; margin-left: 6px; }
+  .sub { margin: 6px 0 0; font-size: 16px; color: #5a4a42; }
+  .sub b { color: #3a2e2a; }
+  .fit { margin: 6px 0 0; font-size: 14px; color: #7a6a62; }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .jump a { font-size: 14px; font-weight: 800; color: #3a2e2a; text-decoration: none; background: #fff; border: 1px solid #eadbd0; border-radius: 999px; padding: 4px 11px; }
+  section { margin-top: 30px; scroll-margin-top: 12px; }
+  h2 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  h2 .n { color: #A3466A; margin-right: 6px; }
+  h3 { font-size: 17px; font-weight: 900; margin: 18px 0 6px; }
+  .lead { margin: 0 0 12px; font-size: 15px; color: #6a5a52; }
+  .panel { background: #fff; border: 1px solid #eadbd0; border-radius: 18px; padding: 14px 16px; }
+  ul.dots { margin: 10px 0 0; padding-left: 20px; font-size: 15px; }
+  ul.dots li { margin: 3px 0; }
+  code { font: 14px ui-monospace, Consolas, monospace; background: #f4ece6; border-radius: 6px; padding: 1px 5px; color: #3a2e2a; }
+
+  /* 미리보기 */
+  .see { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 16px; }
+  .stage { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid #eadbd0; background: #f6ede3; }
+  #stage { display: block; width: 100%; height: auto; aspect-ratio: 360 / 280; cursor: pointer; touch-action: manipulation; }
+  #cutchip { position: absolute; left: 10px; top: 10px; background: rgba(58, 46, 42, .84); color: #fff; font-size: 14px; font-weight: 800; border-radius: 999px; padding: 3px 11px; pointer-events: none; }
+  #tl { position: relative; display: flex; height: 30px; margin-top: 8px; border-radius: 10px; overflow: hidden; }
+  #tl span { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #5a4a42; white-space: nowrap; overflow: hidden; border-right: 2px solid #fbf6f1; }
+  #tl span:last-of-type { border-right: 0; }
+  #tl i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #A3466A; left: 0; }
+  .ctl { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select { font: inherit; font-size: 16px; font-weight: 800; border: 1.5px solid #e2d3c8; border-radius: 12px; padding: 7px 10px; background: #fff; color: #3a2e2a; }
+  button, .btn { font: inherit; font-size: 15px; font-weight: 800; border: 1.5px solid #e2d3c8; background: #fff; color: #3a2e2a; border-radius: 999px;
+    padding: 7px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  button.main, .btn.main { background: #B4567A; border-color: #B4567A; color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .trait { display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: center; }
+  .trait b { font-size: 15px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 5px; }
+  .seg button { padding: 5px 12px; font-size: 15px; }
+  .seg button.on { background: #3a2e2a; border-color: #3a2e2a; color: #fff; }
+  .meta { margin: 0; font-size: 14px; color: #7a6a62; }
+  .meta b { color: #3a2e2a; }
+  #thumbs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+  #thumbs figure { margin: 0; background: #fff; border: 1px solid #eadbd0; border-radius: 8px; padding: 2px; text-align: center; }
+  #thumbs figure.miss { border-style: dashed; opacity: .55; }
+  #thumbs canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+  #thumbs figcaption { font-size: 13px; font-weight: 800; color: #7a6a62; }
+  .warn { margin: 0; font-size: 14px; color: #8a5a10; background: #fff7e8; border-radius: 10px; padding: 7px 10px; }
+
+  /* 표 */
+  .tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #eadbd0; border-radius: 16px; overflow: hidden; font-size: 15px; }
+  .tbl th, .tbl td { text-align: left; vertical-align: top; padding: 9px 11px; border-top: 1px solid #f1e6dd; }
+  .tbl thead th { background: #f7efe8; font-size: 14px; color: #6a5a52; border-top: 0; white-space: nowrap; }
+  .tbl td.num { font-weight: 900; color: #A3466A; white-space: nowrap; }
+  .tbl td.t { white-space: nowrap; color: #7a6a62; font-size: 14px; }
+  .tbl td small { display: block; color: #8a7a72; font-size: 14px; }
+  .tbl tr.join td { border-top: 1px dashed #f1e6dd; }
+  .scroll { overflow-x: auto; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; counter-reset: st; margin: 0; padding: 0; list-style: none; }
+  .flow li { background: #fff; border: 1px solid #eadbd0; border-radius: 16px; padding: 12px 14px; font-size: 15px; counter-increment: st; }
+  .flow li::before { content: counter(st); display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #B4567A; color: #fff; font-weight: 900; font-size: 14px; align-items: center; justify-content: center; margin-right: 6px; }
+  .flow li b { font-size: 16px; }
+  .flow li p { margin: 6px 0 0; color: #5a4a42; }
+  .decide { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .decide li { background: #fff; border: 1px solid #eadbd0; border-radius: 14px; padding: 10px 14px; font-size: 15px; }
+  .decide li b { font-size: 16px; }
+  .rec { display: inline-block; font-size: 13px; font-weight: 900; color: #fff; background: #B4567A; border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 1px; }
+  .chip { display: inline-block; font-size: 14px; font-weight: 800; border-radius: 999px; padding: 1px 9px; background: #f4ece6; }
+  .chip.curl { background: #fde9cf; color: #7a4a0a; }
+  .chip.long { background: #e3effb; color: #1f4f7c; }
+  .chip.short { background: #f9e1ea; color: #8a2f55; }
+  .first { font-size: 13px; font-weight: 900; color: #A3466A; margin-left: 4px; }
+  #breeds tbody tr { cursor: pointer; }
+  #breeds tbody tr:hover td { background: #fcf7f3; }
+  #breeds tbody tr.cur td { background: #f9eef1; }
+
+  /* 프롬프트 */
+  .pick { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .pick img { width: 64px; height: 80px; object-fit: contain; image-rendering: pixelated; background: #f4ece6; border-radius: 12px; padding: 4px; }
+  .pick .who { flex: 1; min-width: 180px; }
+  .pick .who b { font-size: 18px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  pre { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.6 ui-monospace, Consolas, monospace; background: #f7f1ec; border-radius: 10px; padding: 10px 12px; max-height: 420px; overflow: auto; }
+  pre mark { background: #f6d9e4; color: #7a2a4a; border-radius: 4px; padding: 0 2px; font-weight: 700; }
+  details { background: #fff; border: 1px solid #eadbd0; border-radius: 14px; padding: 10px 14px; margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+  .frag td:first-child { white-space: nowrap; font-weight: 800; }
+  .frag td code { white-space: nowrap; }
+  .frag td.en { font: 13px/1.55 ui-monospace, Consolas, monospace; color: #4a3a32; }
+  .fix { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed #eadbd0; }
+  .fix:first-of-type { border-top: 0; }
+  .fix b { flex: none; width: 120px; font-size: 15px; }
+  .fix span { flex: 1; font-size: 14px; color: #6a5a52; }
+  .note { margin: 10px 0 0; font-size: 14px; color: #8a5a10; background: #fff7e8; border-radius: 10px; padding: 7px 10px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #3a2e2a; color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 10px 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
+  #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 780px) {
+    .see { grid-template-columns: minmax(0, 1fr); }
+    #thumbs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .fix { flex-wrap: wrap; }
+    .fix b { width: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>꼬리콥터 <small>컷 9개 · 특징점 · 프롬프트 틀</small></h1>
+  <p class="sub">주인을 본 우리 개가 꼬리를 흔들다 → 빙글빙글 빨라지고 → 폴짝 → 꼬리 프로펠러로 방 안을 날며 허우적 → 철퍼덕. <b>약 7초 · 그림 9컷(한 장) + 앱 움직임</b>.</p>
+  <p class="fit">11/30 "현실의 우리 개가 주인공"의 우리 개 캐릭터 위에 얹는 첫 동작이에요 · hq 밈 노트 첫 실험 후보(꼬리 회전·이륙·착륙 5~8초)와 같은 모양.</p>
+  <nav class="jump" aria-label="이 판 차례">
+    <a href="#see">미리보기</a><a href="#cuts">① 컷 9개</a><a href="#when">② 언제</a><a href="#traits">③ 특징점</a><a href="#regen">④ 다른 강아지</a><a href="#decide">⑤ 정할 것</a><a href="#prompt">⑥ 프롬프트 틀</a>
+  </nav>
+
+  <!-- 미리보기 -->
+  <section id="see" style="margin-top:14px">
+    <div class="see">
+      <div>
+        <div class="stage"><canvas id="stage" width="360" height="280" aria-label="꼬리콥터 미리보기 — 누르면 다시 보기, 나는 중에 누르면 바로 철퍼덕"></canvas><span id="cutchip"></span></div>
+        <div id="tl" aria-hidden="true"></div>
+      </div>
+      <div class="ctl">
+        <div class="row">
+          <select id="dog" aria-label="강아지 고르기"></select>
+          <button type="button" id="play" class="main">▶ 다시 보기</button>
+        </div>
+        <div class="trait"><b>꼬리</b><div class="seg" data-k="tail"></div></div>
+        <div class="trait"><b>귀</b><div class="seg" data-k="ears"></div></div>
+        <div class="trait"><b>털</b><div class="seg" data-k="coat"></div></div>
+        <div class="trait"><b>몸</b><div class="seg" data-k="body"></div></div>
+        <p class="meta" id="trline"></p>
+        <div class="row">
+          <label class="btn" for="file">받은 그림 넣어 보기</label>
+          <input type="file" id="file" accept="image/*" hidden>
+          <button type="button" id="unload" hidden>자리 그림으로</button>
+        </div>
+        <p class="meta" id="mode"></p>
+        <p class="warn" id="bad" hidden></p>
+        <div id="thumbs" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ① 컷 -->
+  <section id="cuts">
+    <h2><span class="n">①</span>컷 9개</h2>
+    <p class="lead">그림은 정사각형 한 장에 3×3 — 그림 공장 3×3과 같은 칼(<code>dog-sheet.js</code>)로 잘라요. 순서: 1 → 2↔3 → 4 → 5 → 6↔7(돌아설 때 8) → 내려옴 → 9.</p>
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th>컷</th><th>그림(자세만)</th><th>앱이 더하는 것</th><th>길이</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1 주인 봄</td><td>서서 고개만 화면(=주인) 쪽으로 — 눈 반짝, 귀 쫑긋, 입 벌린 웃음</td><td>작게 폴짝 · 머리 위 반짝</td><td class="t">0.8초</td></tr>
+          <tr><td class="num">2 살랑</td><td>활짝 웃으며 꼬리를 한쪽으로 크게</td><td rowspan="2">2·3을 번갈아 — 간격 0.26초 → 0.05초로 점점 빨리 · 꼬리 둘레 도는 선이 늘고 몸이 떨림</td><td class="t" rowspan="2">1.2초</td></tr>
+          <tr class="join"><td class="num">3 빙글</td><td>엉덩이 들고 신난 얼굴, 꼬리가 등 위로 휙 — 한 바퀴 도는 중</td></tr>
+          <tr><td class="num">4 웅크림</td><td>다리 굽혀 웅크림 — 꼬리는 이미 프로펠러(바람개비·납작한 원반)</td><td>납작해짐 · 발밑 먼지</td><td class="t">0.5초</td></tr>
+          <tr><td class="num">5 폴짝</td><td>위로 쭉 뻗어 점프, 프로펠러는 엉덩이 위</td><td>솟구침 · 길쭉 · 그림자 작아짐 · 먼지</td><td class="t">0.35초</td></tr>
+          <tr><td class="num">6 비행</td><td>꼬리 프로펠러에 매달려 엉덩이가 위 — 앞발 개헤엄, 뒷다리 대롱. 귀·털은 특징점대로</td><td rowspan="3">6·7 번갈아(프로펠러가 도는 것) · 방 위쪽을 출렁출렁 왔다 갔다 · 그림자 따라옴 · 돌아설 땐 바로 돌아서고 그때마다 8을 0.35초</td><td class="t" rowspan="3">2.4~3초<small>몸·꼬리대로</small></td></tr>
+          <tr class="join"><td class="num">7 비행 · 반대 발</td><td>6과 같고 앞발만 반대, 프로펠러 무늬 자리 다름</td></tr>
+          <tr class="join"><td class="num">8 허우적</td><td>반대로 기울어 네 다리 버둥 — "어어!" 놀란 얼굴</td></tr>
+          <tr><td class="num">9 철퍼덕</td><td>배 깔고 네 다리 쫙, 꼬리는 원래대로, 혀 내밀고 뿌듯</td><td>내려오며 6·7이 느려짐(0.7초) → 쿵 · 통 튀었다 가라앉음 · 먼지 → 평소 모습</td><td class="t">1.1초</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="dots">
+      <li><b>그림엔 자세만, 움직임·효과는 앱이</b> — 날아다니는 길·빠르기·그림자·먼지·도는 선은 앱이 그려요. 그림에 효과를 넣으면 자를 때 떨어져 나가고 견종마다 제각각이 돼요.</li>
+      <li>돌아설 땐 바로 돌아서요(종이 뒤집기 없음 — 11/27 걸음과 같게). 프로펠러가 도는 건 6·7 번갈아로.</li>
+      <li>보는 중에 누르면 바로 철퍼덕(건너뛰기). 휴대폰 '동작 줄이기'면 안 나와요.</li>
+      <li>칸 이름(앱): <code>see · wag · spin · crouch · jump · fly1 · fly2 · flail · land</code></li>
+    </ul>
+  </section>
+
+  <!-- ② 언제 -->
+  <section id="when">
+    <h2><span class="n">②</span>언제 나오나</h2>
+    <p class="lead">"주인을 보고 신나서" — 주인은 화면을 보는 사람이에요(그림에 사람은 안 그림).</p>
+    <ul class="decide">
+      <li><b>주인이 돌아왔을 때</b><span class="rec">추천</span><br>[아지트]에 들어왔는데 마지막으로 본 지 6시간이 넘었으면. 하루 많아야 두 번 — 매번이면 7초가 길어요.</li>
+      <li><b>보여 주고 싶을 때</b><span class="rec">추천</span><br>우리 개를 빠르게 세 번 톡톡톡. 한 번 누르기는 지금처럼 역할 말 그대로.</li>
+      <li><b>나중에</b><br>친구 방(마실)·산책 끝 화면 — 먼저 내 방에서 숫자를 봐요(<code>track.js</code> <code>copter</code>: 들어올 때/톡톡톡 · 끝까지/건너뜀).</li>
+    </ul>
+  </section>
+
+  <!-- ③ 특징점 -->
+  <section id="traits">
+    <h2><span class="n">③</span>특징점 — 네 가지</h2>
+    <p class="lead">강아지마다 이 네 가지만 정하면 같은 틀에서 그림 글과 움직임이 같이 바뀌어요. 견종 강아지는 아래 표, 사진 강아지는 서버가 사진을 보고 정해요(④).</p>
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th>특징</th><th>값</th><th>그림에서</th><th>움직임에서</th></tr></thead>
+        <tbody>
+          <tr><td class="num" rowspan="3">꼬리</td><td><span class="chip curl">말린</span></td><td>꼬리가 풀리며 휙 → 꼬리 서너 개가 둥글게 펼쳐진 바람개비</td><td>보통</td></tr>
+          <tr class="join"><td><span class="chip long">긴</span></td><td>긴 꼬리가 올가미처럼 크게 → 꼬리 두 개가 헬리콥터 날개처럼 길고 납작하게</td><td>보통</td></tr>
+          <tr class="join"><td><span class="chip short">짧은 · 거의 없음</span></td><td>꼬리는 짧은 그대로(길어지면 안 됨) — 엉덩이째 씰룩, 작은 원반이 엄청 빨리. <b>궁디콥터</b></td><td>낮게 · 더 짧게 · 프로펠러 빨리 · 더 흔들림</td></tr>
+          <tr><td class="num" rowspan="2">귀</td><td>선 귀</td><td>바람에 뒤로 납작</td><td>—</td></tr>
+          <tr class="join"><td>늘어진 귀</td><td>날개처럼 위아래로 펄럭</td><td>—</td></tr>
+          <tr><td class="num" rowspan="4">털</td><td>긴 털</td><td>바람에 휘날림</td><td>—</td></tr>
+          <tr class="join"><td>곱슬</td><td>구름처럼 동그랗게 부풂</td><td>—</td></tr>
+          <tr class="join"><td>짧은 털</td><td>볼·입술이 바람에 출렁</td><td>—</td></tr>
+          <tr class="join"><td>뻣뻣</td><td>수염·눈썹이 휘날림(슈나우저)</td><td>—</td></tr>
+          <tr><td class="num" rowspan="3">몸</td><td>작은</td><td>가볍게 올라탐</td><td>높이 · 넓게 · 3초</td></tr>
+          <tr class="join"><td>긴 몸</td><td>몸 가운데가 해먹처럼 축, 짧은 다리 빨리 버둥</td><td>보통</td></tr>
+          <tr class="join"><td>큰</td><td>프로펠러 아래 낮게 매달려 긴 다리 대롱 — 힘들지만 신남</td><td>낮게 · 좁게 · 짧게</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="dots">
+      <li>몸 묶음은 [아지트] 걸음(<code>azit.html</code> <code>BREED_GAIT</code>)과 같아요 — 걷는 모습과 나는 모습이 같은 개로 느껴지게.</li>
+      <li>꼬리는 우리 견종 그림에 그려진 대로예요(코기·프렌치·슈나우저·요키 = 짧은). 털이 검은 개(닥스·보더콜리·미니핀)는 눈 반짝 한 줄이 더 들어가요. 옷 입은 그림(포메 조끼·진도 손수건·니트)은 옷 그대로.</li>
+    </ul>
+    <h3>견종 25마리 <span class="meta" style="font-weight:700">— 줄을 누르면 위 미리보기·⑥ 프롬프트가 그 견종으로</span></h3>
+    <div class="scroll"><table class="tbl" id="breeds"><thead><tr><th>견종</th><th>꼬리</th><th>귀</th><th>털</th><th>몸</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ④ 다른 강아지 -->
+  <section id="regen">
+    <h2><span class="n">④</span>다른 강아지를 요청하면 — 다시 그리는 흐름</h2>
+    <p class="lead">우리 개가 바뀔 때마다 콥터 그림도 그 개로 다시 그려요. 틀은 하나, 바뀌는 건 참고 그림과 특징점 네 단어뿐.</p>
+    <ol class="flow">
+      <li><b>우리 개가 바뀜</b><p>사진으로 새 캐릭터를 만들거나, 견종 강아지를 바꿈.</p></li>
+      <li><b>특징점 정하기</b><p>견종 강아지는 ③ 표 그대로. 사진 강아지는 캐릭터를 그릴 때 서버가 사진을 보고 네 단어를 같이 적어 둬요(사진은 지금처럼 — 단어만 남음). 이미 만든 캐릭터는 캐릭터 그림을 보고. 운영자 화면에서 고칠 수 있게.</p></li>
+      <li><b>프롬프트 짜기</b><p>⑥ 틀에 특징점 조각을 끼움 — 서버 그림 공장에 짜임 <code>copter</code>로.</p></li>
+      <li><b>그리기</b><p>견종 25마리는 운영자가 이 판으로 flow에서 미리(<code>icons/copter/견종.webp</code> — 신청 없이 바로). 사진 강아지는 이 휴대폰 첫 우리 개만 바로(API, 한 장 약 50원), 다른 개를 또 요청하면 옷 신청 줄과 같은 줄로(운영자가 손으로 → 24시간 넘으면 API).</p></li>
+      <li><b>자르고 검사</b><p>앱이 9칸으로 자름. 빈 칸·붙은 칸·너무 작은 칸이면 고쳐 달라는 한 줄을 붙여 한 번 더, 그래도 안 되면 운영자 줄로.</p></li>
+      <li><b>저장 · 재생</b><p>이 휴대폰에 작게 줄여서(캐릭터 그림 옆). 서버는 그린 그림 보관 규칙 그대로(2027-01-31까지). 오는 동안엔 꼬리콥터를 안 띄워요 — 다른 개 그림으로 대신하지 않음(우리 애가 아니면 끝).</p></li>
+    </ol>
+  </section>
+
+  <!-- ⑤ 정할 것 -->
+  <section id="decide">
+    <h2><span class="n">⑤</span>정할 것</h2>
+    <ul class="decide">
+      <li><b>1. 언제 나오나</b> — 돌아왔을 때 + 톡톡톡<span class="rec">추천</span> · 산책 끝 화면에도 넣을지</li>
+      <li><b>2. 끝 컷</b> — 철퍼덕 + 뿌듯<span class="rec">추천</span> · 어지러워 눈이 빙글(그림 모델이 눈을 뭉갤 수 있음) · 사뿐히 착지하고 "봤지?"</li>
+      <li><b>3. 옷(역할)을 입었을 때</b> — 첫 판은 안 나옴<span class="rec">추천</span>(콥터 그림은 옷 안 입은 우리 개) · 옷마다 콥터도 따로(그림이 역할 수만큼)</li>
+      <li><b>4. 공유</b> — 9컷 중 넷(살랑·웅크림·비행·철퍼덕)으로 "꼬리콥터 네 컷" 그림(4:5, WALSON 두 줄) — 새 그림 없이 돼요. 움짤(영상)은 그다음.</li>
+      <li><b>5. 사진 강아지 첫 콥터</b> — 바로 그리기<span class="rec">추천</span>(첫 우리 개만) · 처음부터 신청 줄</li>
+    </ul>
+    <h3>다음</h3>
+    <ul class="dots">
+      <li><b>flow로 세 마리</b> — 꼬리 셋을 하나씩: 시바(말린) · 골든(긴) · 코기(짧은). 받은 그림을 위 [받은 그림 넣어 보기]에 넣으면 바로 9컷으로 돌아요.</li>
+      <li>괜찮으면 앱에: 그림 공장 <code>copter</code> 짜임 + 특징점 · <code>dog-sheet.js</code> 칸 이름 · [아지트] 재생(돌아왔을 때·톡톡톡).</li>
+      <li>견종 25마리를 flow로 채워 <code>icons/copter/</code>에.</li>
+    </ul>
+  </section>
+
+  <!-- ⑥ 프롬프트 -->
+  <section id="prompt">
+    <h2><span class="n">⑥</span>프롬프트 틀</h2>
+    <p class="lead">flow에서: <b>① 강아지 그림</b> 한 장을 넣고, 프롬프트를 붙여 넣고, <b>정사각형(1:1)</b>으로. 안내 그림은 없어요 — 자세가 서로 달라 글로 충분하고, 섞여 나오면 그때 만들어요.</p>
+    <div class="panel">
+      <div class="pick">
+        <img id="p-img" alt="">
+        <div class="who"><b id="p-name"></b><p class="meta" id="p-tr"></p></div>
+      </div>
+      <div class="acts">
+        <button type="button" class="main" id="p-copy">프롬프트 복사</button>
+        <button type="button" id="p-ref">① 강아지 그림 받기</button>
+        <button type="button" id="p-save">저장 이름 복사</button>
+      </div>
+      <p class="meta" id="p-meta" style="margin-top:8px"></p>
+      <p class="note" id="p-note" hidden></p>
+      <details open><summary>채운 글</summary><pre id="p-pre"></pre></details>
+    </div>
+    <details><summary>틀 — <mark style="background:#f6d9e4;color:#7a2a4a;border-radius:4px;padding:0 3px">{자리}</mark>에 특징점 조각이 들어가요</summary><pre id="tpl"></pre></details>
+    <details><summary>특징점 조각</summary><div class="scroll"><table class="tbl frag" id="frag" style="margin-top:8px"><thead><tr><th>자리</th><th>값</th><th>들어가는 글</th></tr></thead><tbody></tbody></table></div></details>
+    <details><summary>받으면 볼 것</summary><ul class="dots" id="checks"></ul></details>
+    <details><summary>고쳐 달라기 — 같은 작업에 한 줄 더</summary><div id="fixes"></div></details>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="dog-sheet.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var toastT = 0;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 1600); }
+  function copy(text, what) {
+    function ok() { toast(what + ' 복사했어요'); }
+    function old() {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.top = '0'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); var r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; }
+      t.remove(); if (r) ok(); else toast('복사가 안 됐어요 — 펼쳐서 직접 골라 주세요');
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, old); else old();
+  }
+
+  // ── 견종 25 — [아지트] 강아지 순서(azit-room.js DOGS) · en = 그림 모델에 주는 견종 이름(_dev/dog-pose-prompts.mjs와 같게)
+  // 특징점: 꼬리 curl 말린 | long 긴 | short 짧은·거의 없음 · 귀 up 선 | down 늘어진 · 털 long | curly | short | wiry 뻣뻣 · 몸 small | long | big(azit.html BREED_GAIT와 같은 묶음)
+  // 꼬리는 우리 견종 그림(icons/dot-dogs)에 그려진 대로 — 단미가 흔한 견종(코기·슈나우저·요키)과 프렌치는 짧은.
+  var DOGS = [
+    ['pom', '포메', 'Pomeranian', 'curl', 'up', 'long', 'small'],
+    ['poodle', '푸들', 'Toy Poodle', 'curl', 'down', 'curly', 'small'],
+    ['maltese', '말티즈', 'Maltese', 'curl', 'down', 'long', 'small'],
+    ['knit', '파란 니트', 'small white fluffy dog wearing a blue knit sweater', 'curl', 'down', 'long', 'small'],
+    ['chihuahua', '치와와', 'Chihuahua', 'long', 'up', 'short', 'small'],
+    ['dachs', '닥스훈트', 'Dachshund', 'long', 'down', 'short', 'long'],
+    ['jindo', '진돗개', 'Korean Jindo', 'curl', 'up', 'short', 'big'],
+    ['shiba', '시바', 'Shiba Inu', 'curl', 'up', 'short', 'big'],
+    ['spitz', '스피츠', 'Japanese Spitz', 'curl', 'up', 'long', 'small'],
+    ['cocker', '코카스파니엘', 'American Cocker Spaniel', 'long', 'down', 'long', 'big'],
+    ['chihuahua_long', '장모 치와와', 'Long-haired Chihuahua', 'curl', 'up', 'long', 'small'],
+    ['bichon', '비숑', 'Bichon Frise', 'curl', 'down', 'curly', 'small'],
+    ['golden', '골든 리트리버', 'Golden Retriever', 'long', 'down', 'long', 'big'],
+    ['schnauzer', '슈나우저', 'Miniature Schnauzer', 'short', 'up', 'wiry', 'small'],
+    ['frenchie', '프렌치불독', 'French Bulldog', 'short', 'up', 'short', 'small'],
+    ['sheltie', '셔틀랜드 쉽독', 'Shetland Sheepdog', 'long', 'up', 'long', 'big'],
+    ['bedlington', '베들링턴 테리어', 'Bedlington Terrier', 'long', 'down', 'curly', 'big'],
+    ['maltipoo', '말티푸', 'Maltipoo', 'curl', 'down', 'curly', 'small'],
+    ['greyhound', '그레이하운드', 'Greyhound', 'long', 'down', 'short', 'big'],
+    ['bordercollie', '보더콜리', 'Border Collie', 'long', 'up', 'long', 'big'],
+    ['beagle', '비글', 'Beagle', 'long', 'down', 'short', 'small'],
+    ['corgi', '웰시코기', 'Pembroke Welsh Corgi', 'short', 'up', 'short', 'long'],
+    ['yorkie', '요크셔테리어', 'Yorkshire Terrier', 'short', 'up', 'long', 'small'],
+    ['shihtzu', '시츄', 'Shih Tzu', 'curl', 'down', 'long', 'small'],
+    ['minpin', '미니핀', 'Miniature Pinscher', 'curl', 'up', 'short', 'small'],
+  ].map(function (a) { return { id: a[0], ko: a[1], en: a[2], tr: { tail: a[3], ears: a[4], coat: a[5], body: a[6] } }; });
+  var PHOTO = { id: 'photo', ko: '사진 강아지 · 믹스', en: '', tr: { tail: 'curl', ears: 'down', coat: 'long', body: 'small' } };   // 견종 글자 없이 — 참고 그림만
+  var byId = {}; DOGS.concat([PHOTO]).forEach(function (d) { byId[d.id] = d; });
+  var FIRST = { shiba: 1, golden: 1, corgi: 1 };   // 꼬리 셋을 하나씩 먼저
+  var DARK = { dachs: 1, bordercollie: 1, minpin: 1 };
+  var NOTE = {
+    knit: '참고 그림이 거꾸로 누운 모습이라 옆모습을 잘 못 그리면, 그림을 위아래로 돌려서 다시 올려 보기.',
+    jindo: '견종 그림에 꼬리가 안 보여요 — 글에 "말린 꼬리"가 들어가요. 엉뚱한 꼬리가 나오면 "Keep the curled tail of a Korean Jindo." 한 줄.',
+    corgi: '견종 그림에 꼬리가 안 보여요 — 짧은 꼬리(궁디콥터)로 그려요. 길게 나오면 고쳐 달라기 "짧은 꼬리가 길어짐".',
+    frenchie: '견종 그림에 꼬리가 안 보여요 — 짧은 꼬리(궁디콥터)로 그려요. 길게 나오면 고쳐 달라기 "짧은 꼬리가 길어짐".',
+    photo: '참고 그림 = 앱에서 고른 우리 개 캐릭터 그림. 견종 글자를 비우면 그림만 보고 그려요(견종을 알면 위 표에서 고르기). 특징점은 사진을 보고 직접 골라 주세요.',
+  };
+  var T = {
+    tail: { ko: '꼬리', v: { curl: '말린', long: '긴', short: '짧은' } },
+    ears: { ko: '귀', v: { up: '선 귀', down: '늘어진 귀' } },
+    coat: { ko: '털', v: { long: '긴 털', curly: '곱슬', short: '짧은 털', wiry: '뻣뻣' } },
+    body: { ko: '몸', v: { small: '작은', long: '긴', big: '큰' } },
+  };
+  function trLine(tr) { return T.tail.v[tr.tail] + ' 꼬리 · ' + T.ears.v[tr.ears] + ' · ' + T.coat.v[tr.coat] + ' · ' + T.body.v[tr.body] + ' 몸'; }
+
+  // ── 프롬프트 틀 — 그림 공장 서버 글(COMMON·CHAR)의 검증된 줄을 그대로 쓰고, 콥터만 새로.
+  // 효과(속도선·먼지·땀)는 그림에 넣지 않는다 — 앱이 그림(자를 때 떨어져 나가고 견종마다 제각각이라).
+  var TPL = [
+    'Use the dog in the FIRST attached image as the only character reference{BREED}.',
+    'Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells. The nine cells are one short comic action, the "tail-copter", read left to right and top to bottom.',
+    'Keep the face, eyes, coat colors, markings, ear shape, coat texture and any clothing exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.',
+    'Never draw a leash, lead or harness (a small collar is fine); if the reference has one, leave it out and fill in the fur it covered.',
+    'Style: cute pixel art with chunky visible pixels and a dark outline, full body, side view facing right. The dog is the same size in every cell.',
+    'THE TAIL: {TAIL} When it spins, it stays attached to the rump - tail and body are one connected shape, drawn with solid, fully opaque pixels in the tail\'s own fur color (no transparency, blur, glow or white streaks).{EXTRA}',
+    'Row 1 - on the ground:',
+    'Cell 1 - SEES ITS OWNER: standing on all four legs, the head turned to look straight at the viewer with big sparkling eyes, ears perked up, mouth open in a happy surprised smile, tail up.',
+    'Cell 2 - WAG: standing, a big happy smile with the tongue out, {WAG}',
+    'Cell 3 - SPIN-UP: standing with the rump lifted, a thrilled face, {SPIN}',
+    'Row 2 - take-off:',
+    'Cell 4 - WIND-UP: crouched low on bent legs, ready to jump, a determined happy face. The tail spins so fast it has become a rotor: {ROTOR}',
+    'Cell 5 - JUMP: leaping straight up, the body stretched, all four legs stretched down, the rotor above the rump. It is in the air - empty space under its paws.',
+    'Cell 6 - FLYING: the tail-rotor above the rump holds the dog up in the air. The body hangs from it with the rump higher than the head; the front legs paddle like swimming (near front paw reaching forward, far front paw back) and the back legs dangle. {EARS} {COAT} {BODY} A delighted, excited face.',
+    'Row 3 - in the air, then landing:',
+    'Cell 7 - FLYING, OTHER STROKE: the same as cell 6, but the paddling front paws are swapped (near paw back, far paw forward) and the pattern inside the rotor has turned - cells 6 and 7 alternate as the flight.',
+    'Cell 8 - FLAILING: still held up by the rotor but tilted the other way, all four legs splayed out and kicking, eyes wide and mouth open in a surprised "whoa!" face. {EARS}',
+    'Cell 9 - LANDED: a belly flop - lying flat on its belly on the ground with all four legs spread out to the sides, the tail resting normally (no rotor), tongue out, a proud happy face looking at the viewer.',
+    'Cells 1 to 4 and 9 stand on one ground line; cells 5 to 8 float higher in their cells.',
+    'Every cell: one dog only, a generous empty margin, nothing touching the cell edges.',
+    'No grid lines, no text, no numbers, no frames, no ground, no shadows, no clouds or props, and no motion lines, speed lines, dust or sweat drops - only the dog and its spinning tail.',
+    'Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.',
+  ].join('\n');
+  var SQUARE = 'The whole image is square (1:1).';   // 웹(flow)에서만 — 서버는 비율을 따로 정한다
+  var F = {
+    TAIL: {
+      curl: 'This dog\'s tail curls up over its back - keep its exact shape and fur from the reference (if the tail is hidden in the reference, use the curled tail this breed naturally has).',
+      long: 'This dog has a long tail - keep its exact length, thickness and fur from the reference (if the tail is hidden in the reference, use the long tail this breed naturally has).',
+      short: 'This dog\'s tail is very short - keep it exactly that short in every cell and never make it longer (if the tail is hidden in the reference, use the tiny stub this breed naturally has). Because the tail is so small, the whole rump wiggles and twists with it.',
+    },
+    WAG: {
+      curl: 'the curled tail swishing hard to one side.',
+      long: 'the long tail swept far down and back behind the rump.',
+      short: 'the tiny tail wagging so hard that the rump twists to one side.',
+    },
+    SPIN: {
+      curl: 'the tail uncurled and whipping up over the back - it is starting to whirl around in a full circle.',
+      long: 'the long tail swung high over the back like a lasso - it is starting to whirl around in a full circle.',
+      short: 'the rump twisted the other way and the tiny tail pointing straight up - it is starting to spin.',
+    },
+    ROTOR: {
+      curl: 'a round pinwheel above the rump - three or four copies of its own curled tail fanned out in a circle around the tail base, seen a little from the side like a flat oval.',
+      long: 'two long copies of its own tail pointing in opposite directions, spinning flat above the rump like helicopter blades - a wide, thin oval.',
+      short: 'a small flat oval right on the rump with a few tiny copies of the stubby tail fanned around it - small, but spinning super fast.',
+    },
+    EARS: { up: 'Its upright ears are blown back flat by the wind.', down: 'Its floppy ears flap up and out like little wings.' },
+    COAT: {
+      long: 'Its long fur streams and flutters in the wind.',
+      curly: 'Its curly coat puffs out round like a little cloud.',
+      short: 'Its cheeks and lips ripple in the wind.',
+      wiry: 'Its wiry beard and eyebrows flutter in the wind.',
+    },
+    BODY: {
+      small: 'It is light and rides the rotor easily.',
+      long: 'Its long body sags gently in the middle like a hammock, the short legs paddling fast.',
+      big: 'It is big and heavy, so it hangs a little lower under the rotor with its long legs dangling - working hard but happy.',
+    },
+  };
+  var SHORT_FLY = ' The tiny rotor works very hard - cheeks puffed, legs paddling extra fast.';
+  var DARK_EYES = ' The fur is dark, so keep both eyes clearly visible with a small white highlight in every cell.';
+  function build(d, tr) {
+    var map = {
+      BREED: d.en ? ' (breed: ' + d.en + ')' : '',
+      TAIL: F.TAIL[tr.tail], EXTRA: DARK[d.id] ? DARK_EYES : '',
+      WAG: F.WAG[tr.tail], SPIN: F.SPIN[tr.tail], ROTOR: F.ROTOR[tr.tail],
+      EARS: F.EARS[tr.ears], COAT: F.COAT[tr.coat], BODY: F.BODY[tr.body] + (tr.tail === 'short' ? SHORT_FLY : ''),
+    };
+    return TPL.replace(/\{(\w+)\}/g, function (m, k) { return k in map ? map[k] : m; }) + '\n' + SQUARE;
+  }
+  var CHECKS = [
+    '아홉 칸 순서: 1줄 주인 봄 · 살랑 · 빙글 / 2줄 웅크림 · 폴짝 · 비행 / 3줄 비행(반대 발) · 허우적 · 철퍼덕.',
+    '4~8칸 꼬리가 프로펠러(바람개비·납작한 원반)로 엉덩이에 붙어 있는지 — 떨어져 있으면 자를 때 따로 놀아요.',
+    '짧은 꼬리 견종인데 꼬리가 길어지지 않았는지.',
+    '6과 7이 달라졌는지(앞발이 바뀜) — 같으면 날 때 멈춘 것처럼 보여요.',
+    '바탕이 초록 단색이고 칸 선·글자·속도선·먼지·땀방울이 없는지(효과는 앱이 그려요).',
+    '오른쪽 아래 ✦ 표시는 [받은 그림 넣어 보기]에서 저절로 빠져요(작은 조각은 버림).',
+  ];
+  var FIXES = [
+    ['꼬리가 떨어짐', 'In cells 4 to 8 the spinning tail floats apart from the body. Redraw those cells so the rotor grows right out of the rump - one connected shape. Keep everything else the same.'],
+    ['프로펠러 같지 않음', 'In cells 4 to 8 the tail does not look like it is spinning. Redraw the tail there as a rotor: copies of the tail fanned out in a circle around the tail base, like a flat spinning disc. Keep everything else the same.'],
+    ['짧은 꼬리가 길어짐', 'The tail got longer than in the reference. This dog\'s tail is very short - redraw every cell with the tail exactly as short as in the first image; its rotor stays small. Keep everything else the same.'],
+    ['6·7이 같음', 'Cells 6 and 7 look the same. In cell 7 swap the paddling front paws (near paw back, far paw forward) and turn the pattern inside the rotor. Keep everything else the same.'],
+    ['순서가 섞임', 'The cells are out of order. Redraw the sheet in this order - row 1: sees its owner, wag, spin-up / row 2: wind-up, jump, flying / row 3: flying other stroke, flailing, belly-flop landing. Keep the dog the same.'],
+    ['효과·글자', 'Remove all motion lines, dust, sweat drops, text and grid lines. Keep only the nine dogs on one flat #00FF00 background.'],
+    ['투명·흐림', 'The spinning tail is see-through or blurry. Redraw it with solid, fully opaque pixels in the tail\'s own fur color. Keep everything else the same.'],
+    ['다른 개 같음', 'This does not look like the dog in the first attached image. Redraw all nine cells keeping its face, coat colors, markings, ears and tail exactly like the reference.'],
+  ];
+
+  // ── 고른 강아지 · 특징점
+  var cur = 'shiba', tr = null, real = null, realName = '';
+  var m = /(?:^|[#&])dog=([a-z_]+)/.exec(location.hash); if (m && byId[m[1]]) cur = m[1];
+  function same(a, b) { return a.tail === b.tail && a.ears === b.ears && a.coat === b.coat && a.body === b.body; }
+
+  // ── 미리보기(자리 그림 또는 받은 9컷) — [아지트]에 넣을 때도 이 셈(움직임 = 시간표, 효과 = 앱이 그림)
+  var cv = $('stage'), g = cv.getContext('2d'), VW = 360, VH = 280, FY = 236, BASE_X = 180;
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function fit() { var r = Math.min(3, window.devicePixelRatio || 1); cv.width = VW * r; cv.height = VH * r; g.setTransform(r, 0, 0, r, 0, 0); }
+  fit();
+  var dotImg = null, dotFor = '';
+  var CUTS = ['see', 'wag', 'spin', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
+  var CUT_KO = { see: '주인 봄', wag: '살랑', spin: '빙글', crouch: '웅크림', jump: '폴짝', fly1: '비행', fly2: '비행 · 반대 발', flail: '허우적', land: '철퍼덕' };
+  var FALL = { see: ['see', 'wag'], wag: ['wag', 'spin', 'see'], spin: ['spin', 'wag'], crouch: ['crouch', 'wag', 'see'], jump: ['jump', 'fly1', 'fly2'],
+    fly1: ['fly1', 'fly2', 'jump'], fly2: ['fly2', 'fly1', 'jump'], flail: ['flail', 'fly1', 'fly2'], land: ['land', 'see'] };
+  WalsonSheet.LAYOUTS.copter = { cols: 3, rows: 3, names: CUTS };   // 앱에 넣을 땐 dog-sheet.js LAYOUTS로
+  var AIR = { jump: 1, fly1: 1, fly2: 1, flail: 1 };
+
+  function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  function plan(t) {   // 몸·꼬리 → 높이·넓이·나는 시간·프로펠러 빠르기·흔들림
+    var P = { alt: 104, amp: 88, fly: 2.7, fdt: 0.085, wob: 6 };
+    if (t.body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.0; }
+    if (t.body === 'big') { P.alt = 86; P.amp = 68; P.fly = 2.4; P.fdt = 0.1; P.wob = 4; }
+    if (t.tail === 'short') { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; P.fdt = 0.055; P.wob += 3; }
+    var S = [], at = 0;
+    function seg(k, d) { S.push({ k: k, t0: at, t1: at + d }); at += d; }
+    seg('see', 0.8); seg('wag', 1.2); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
+    P.S = S; P.T = at;
+    var sw = [], a = S[1].t0, iv = 0.26; while (a < S[1].t1) { sw.push(a); a += iv; iv = Math.max(0.05, iv * 0.8); }
+    P.sw = sw;
+    P.xEnd = flyX(P, S[4].t1 - S[4].t0);
+    return P;
+  }
+  var LOOP = 2.4;   // 한 번 왔다 갔다
+  function flyX(P, u) { return BASE_X + P.amp * Math.sin(2 * Math.PI * u / LOOP); }
+  function segOf(P, t) { for (var i = 0; i < P.S.length; i++) if (t < P.S[i].t1) return P.S[i]; return null; }
+  function stateAt(P, t) {
+    var s = { cut: 'see', x: BASE_X, lift: 0, rot: 0, sx: 1, sy: 1, face: 1, seg: 'end', k: 0, e: 0 };
+    var sg = segOf(P, t);
+    if (!sg) { s.x = P.xEnd; s.cut = real ? 'see' : 'idle'; return s; }
+    var k = t - sg.t0, dur = sg.t1 - sg.t0, i;
+    s.seg = sg.k; s.k = k; s.e = k / dur;
+    if (sg.k === 'see') {
+      s.cut = 'see'; if (k > 0.18 && k < 0.5) s.lift = 9 * Math.sin(Math.PI * (k - 0.18) / 0.32);
+    } else if (sg.k === 'wag') {
+      var n = 0; for (i = 0; i < P.sw.length; i++) if (t >= P.sw[i]) n = i;
+      s.cut = n % 2 ? 'spin' : 'wag'; s.rot = 2.6 * s.e * Math.PI / 180 * Math.sin(t * 38);
+    } else if (sg.k === 'crouch') {
+      var c = ease(k / 0.22); s.cut = 'crouch'; s.sy = 1 - 0.13 * c; s.sx = 1 + 0.07 * c;
+    } else if (sg.k === 'jump') {
+      s.cut = 'jump'; s.lift = P.alt * (1 - Math.pow(1 - s.e, 2.2)); s.sy = 1.12 - 0.12 * s.e; s.sx = 0.94 + 0.06 * s.e;
+    } else if (sg.k === 'fly') {
+      var u = k, ph = 2 * Math.PI * u / LOOP;
+      s.x = flyX(P, u); s.face = Math.cos(ph) >= 0 ? 1 : -1;
+      s.lift = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * u) * Math.min(1, u / 0.3);
+      s.rot = P.wob * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * u);
+      var turn = false; for (i = 1; i < 6; i++) { var tu = LOOP / 4 * (2 * i - 1); if (Math.abs(u - tu) < 0.18) turn = true; }
+      s.cut = turn ? 'flail' : (Math.floor(u / P.fdt) % 2 ? 'fly2' : 'fly1');
+    } else if (sg.k === 'down') {
+      var uEnd = P.S[4].t1 - P.S[4].t0, top = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * uEnd);
+      s.x = P.xEnd; s.face = Math.cos(2 * Math.PI * uEnd / LOOP) >= 0 ? 1 : -1;
+      s.lift = top * (1 - Math.pow(s.e, 1.8));
+      var a1 = P.fdt, a2 = 0.2, nn = dur / (a2 - a1) * Math.log((a1 + (a2 - a1) * s.e) / a1);   // 간격이 점점 늘어남(프로펠러가 느려짐)
+      s.cut = Math.floor(nn) % 2 ? 'fly2' : 'fly1'; s.rot = P.wob * 0.5 * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k) * (1 - s.e);
+    } else if (sg.k === 'land') {
+      var uE = P.S[4].t1 - P.S[4].t0, b = Math.exp(-6 * k) * Math.cos(13 * k);
+      s.x = P.xEnd; s.face = Math.cos(2 * Math.PI * uE / LOOP) >= 0 ? 1 : -1;
+      s.cut = 'land'; s.sy = 1 - 0.2 * b; s.sx = 1 + 0.12 * b;
+    }
+    return s;
+  }
+
+  function sprite(cut) {
+    if (real) {
+      var l = FALL[cut] || [cut];
+      for (var i = 0; i < l.length; i++) { var p = real.poses[l[i]]; if (p) return { c: p.c, w: p.w, h: p.h }; }
+      var any = CUTS.filter(function (n) { return real.poses[n]; })[0]; if (any) return { c: real.poses[any].c, w: real.poses[any].w, h: real.poses[any].h };
+    }
+    return dotImg ? { c: dotImg, w: dotImg.naturalWidth, h: dotImg.naturalHeight, ph: true } : null;
+  }
+  function scaleOf(sp) {
+    if (sp.ph) return 92 / sp.h;
+    var base = real.poses.see || real.poses.wag || real.poses.spin;
+    return 92 / (base ? base.h : real.maxH * 0.8);
+  }
+  function room() {
+    g.fillStyle = '#f6ede3'; g.fillRect(0, 0, VW, VH);
+    g.fillStyle = '#efe2d4'; g.fillRect(0, 0, VW, 6);
+    g.fillStyle = '#dbe9f1'; g.fillRect(256, 36, 70, 62); g.strokeStyle = '#e3d2c2'; g.lineWidth = 4; g.strokeRect(256, 36, 70, 62);
+    g.lineWidth = 3; g.beginPath(); g.moveTo(291, 36); g.lineTo(291, 98); g.moveTo(256, 67); g.lineTo(326, 67); g.stroke();
+    g.fillStyle = '#ead8c4'; g.fillRect(0, FY - 40, VW, VH - FY + 40);
+    g.fillStyle = '#e0cbb4'; g.fillRect(0, FY - 42, VW, 5);
+  }
+  function shadow(s, P) {
+    var k = Math.min(1, s.lift / Math.max(1, P.alt)), w = 30 * (1 - 0.45 * k);
+    g.save(); g.fillStyle = 'rgba(90,60,40,' + (0.2 * (1 - 0.5 * k)).toFixed(3) + ')';
+    g.beginPath(); g.ellipse(s.x, FY + 2, w, w * 0.22, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  function drawDog(s) {
+    var sp = sprite(s.cut === 'idle' ? 'see' : s.cut); if (!sp) return null;
+    if (s.cut === 'idle' && dotImg) sp = { c: dotImg, w: dotImg.naturalWidth, h: dotImg.naturalHeight, ph: true };
+    var sc = scaleOf(sp), w = sp.w * sc, h = sp.h * sc;
+    var x = Math.max(w / 2 + 4, Math.min(VW - w / 2 - 4, s.x)), foot = FY - s.lift, air = !!AIR[s.cut] || s.seg === 'fly' || s.seg === 'down';
+    s.x = x;
+    var plain = !s.rot && s.sx === 1 && s.sy === 1;
+    g.save();
+    g.imageSmoothingEnabled = !plain; g.imageSmoothingQuality = 'high';
+    if (air) g.translate(x, foot - h * s.sy / 2); else g.translate(x, foot);
+    g.rotate(s.rot); g.scale(s.sx * s.face, s.sy);
+    if (air) g.drawImage(sp.c, -w / 2, -h / 2, w, h); else g.drawImage(sp.c, -w / 2, -h, w, h);
+    g.restore();
+    return { x: x, top: foot - h * s.sy, w: w, h: h * s.sy, ph: !!sp.ph };
+  }
+  function star(x, y, r, col) {
+    if (r <= 0.4) return;
+    g.save(); g.fillStyle = col; g.beginPath();
+    for (var i = 0; i < 8; i++) { var rr = i % 2 ? r * 0.38 : r, a = i * Math.PI / 4 - Math.PI / 2; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.restore();
+  }
+  function arcs(cx, cy, r, n, ang, flat) {   // 도는 선 — 흰 선에 갈색 테(밝은 방에서도 보이게), flat < 1이면 납작한 타원(프로펠러 둘레)
+    var ry = r * (flat || 1);
+    g.save(); g.lineCap = 'round';
+    for (var i = 0; i < n; i++) {
+      var a = ang + i * Math.PI * 2 / n;
+      g.strokeStyle = 'rgba(90,70,60,.5)'; g.lineWidth = 4.5; g.beginPath(); g.ellipse(cx, cy, r, ry, 0, a, a + 0.95); g.stroke();
+      g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(cx, cy, r, ry, 0, a, a + 0.95); g.stroke();
+    }
+    g.restore();
+  }
+  function dust(x, k, n) {
+    if (k < 0 || k > 1) return;
+    var a = 1 - k;
+    g.save(); g.fillStyle = 'rgba(255,255,255,' + (0.9 * a).toFixed(3) + ')'; g.strokeStyle = 'rgba(150,120,100,' + (0.55 * a).toFixed(3) + ')'; g.lineWidth = 1.2;
+    for (var i = 0; i < n; i++) {
+      var side = i % 2 ? 1 : -1, d = (12 + i * 6) * (0.45 + k), r = (3 + i * 0.8) * (0.6 + k);
+      g.beginPath(); g.arc(x + side * d, FY - 2 - k * 7 - i, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+  function phRotor(b, s, t) {   // 자리 그림일 때만 — 프로펠러 자리를 보여 주는 납작한 원반(진짜 그림에선 꼬리가 프로펠러)
+    var wR = b.w * (tr.tail === 'long' ? 1.1 : tr.tail === 'short' ? 0.42 : 0.78), hR = Math.max(6, wR * 0.17);
+    var cx = b.x - s.face * b.w * 0.1, cy = b.top - 3;
+    g.save();
+    g.strokeStyle = '#6a5446'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy + hR / 2); g.lineTo(cx + s.face * 3, b.top + b.h * 0.2); g.stroke();
+    g.fillStyle = 'rgba(236,220,198,.96)'; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(cx, cy, wR / 2, hR / 2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    var sp = tr.tail === 'short' ? 9 : 5.5;
+    g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineCap = 'round';
+    for (var i = 0; i < 2; i++) { var u = (t * sp + i * 0.5) % 1, px = cx + (u - 0.5) * wR * 0.86; g.beginPath(); g.moveTo(px - 2, cy - hR * 0.3); g.lineTo(px + 2, cy + hR * 0.3); g.stroke(); }
+    g.restore();
+  }
+  function effects(s, b, P, t) {
+    if (!b) return;
+    var S = P.S;
+    if (s.seg === 'see') {   // 머리 위 반짝
+      var a = s.k < 0.1 ? s.k / 0.1 : s.k > 0.6 ? Math.max(0, 1 - (s.k - 0.6) / 0.2) : 1, hx = b.x + (b.ph ? 0 : s.face * b.w * 0.28), hy = b.top - 8;
+      star(hx - 13, hy - 2, 5 * a, '#E8B23A'); star(hx, hy - 11, 7 * a, '#DB8DA5'); star(hx + 13, hy - 1, 4 * a, '#E8B23A');
+    }
+    if (s.seg === 'wag') {   // 꼬리 둘레 도는 선 — 점점 많고 빠르게
+      var tx = b.ph ? b.x - s.face * b.w * 0.42 : b.x - s.face * b.w * 0.36, ty = b.ph ? b.top + b.h * 0.6 : b.top + b.h * 0.3;
+      arcs(tx, ty, Math.max(11, b.w * 0.2), 1 + Math.floor(s.e * 2.99), t * (5 + 28 * s.e) * -s.face, 1);
+    }
+    var rotorOn = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
+    if (rotorOn) {
+      if (b.ph) phRotor(b, s, t);
+      else arcs(b.x - s.face * b.w * 0.2, b.top + 2, Math.max(14, b.w * 0.3), 2, t * (tr.tail === 'short' ? -26 : -16) * s.face, 0.28);
+    }
+    if (s.seg === 'fly') {   // 뒤로 남는 짧은 바람 줄
+      g.save(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.lineCap = 'round';
+      for (var i = 0; i < 2; i++) { var yy = b.top + b.h * (0.45 + i * 0.22), x0 = b.x - s.face * (b.w * 0.55 + 4); g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 - s.face * (12 + i * 5), yy); g.stroke(); }
+      g.restore();
+    }
+    dust(BASE_X, (t - S[2].t0) / 0.45, 2);
+    dust(BASE_X, (t - S[3].t0) / 0.5, 3);
+    dust(P.xEnd, (t - S[6].t0) / 0.55, 4);
+  }
+
+  var P = null, t0 = 0, raf = 0, playing = false;
+  function render(t) {
+    room();
+    var s = stateAt(P, t);
+    shadow(s, P);
+    var b = drawDog(s);
+    effects(s, b, P, t);
+    var nm = s.cut === 'idle' ? '' : s.cut, n = CUTS.indexOf(nm);
+    $('cutchip').textContent = n >= 0 ? '컷 ' + (n + 1) + ' · ' + CUT_KO[nm] : (real ? '끝' : '끝 — 평소 모습');
+    var hd = $('tl').querySelector('i'); if (hd) hd.style.left = Math.min(100, t / P.T * 100) + '%';
+  }
+  function tick(now) {
+    var t = (now - t0) / 1000;
+    if (t > P.T + 0.6) { playing = false; render(P.T + 0.6); return; }
+    render(t);
+    raf = requestAnimationFrame(tick);
+  }
+  function timeline() {
+    var box = $('tl'); box.innerHTML = '';
+    var NAME = { see: '주인 봄', wag: '살랑·빙글', crouch: '웅크림', jump: '폴짝', fly: '비행 · 허우적', down: '내려옴', land: '철퍼덕' };
+    var COL = { see: '#f3e3cf', wag: '#f8dfe8', crouch: '#efe0d2', jump: '#e6eef6', fly: '#dce9f5', down: '#e6eef6', land: '#f3e3cf' };
+    P.S.forEach(function (sg) {
+      var sp = el('span', null, (sg.t1 - sg.t0) >= 0.7 ? NAME[sg.k] : ''); sp.title = NAME[sg.k] + ' ' + (sg.t1 - sg.t0).toFixed(2) + '초';
+      sp.style.flex = String(sg.t1 - sg.t0); sp.style.background = COL[sg.k]; box.appendChild(sp);
+    });
+    box.appendChild(el('i'));
+  }
+  function play() {
+    if (!dotImg && !real) return;
+    P = plan(tr); timeline();
+    cancelAnimationFrame(raf);
+    if (RM) { playing = false; render(P.T + 0.6); return; }
+    playing = true; t0 = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', function () {   // 나는 중에 누르면 바로 철퍼덕(앱에서도 같게)
+    if (!P) return;
+    var t = (performance.now() - t0) / 1000, land = P.S[6].t0;
+    if (playing && t < land) { t0 = performance.now() - land * 1000; return; }
+    play();
+  });
+  $('play').addEventListener('click', play);
+  window.addEventListener('resize', function () { fit(); if (P && !playing) render(P.T + 0.6); });
+
+  function loadDot(id, then) {
+    var d = byId[id]; if (d.id === 'photo') { if (then) then(); return; }   // 사진 강아지는 앞 견종 그림을 자리 그림으로
+    if (dotFor === id && dotImg) { if (then) then(); return; }
+    var im = new Image();
+    im.onload = function () { dotImg = im; dotFor = id; if (then) then(); };
+    im.src = 'icons/dot-dogs/' + id + '.webp';
+  }
+
+  // ── 받은 그림 넣어 보기 — 이 브라우저 안에서만 자른다
+  function paintMode() {
+    $('mode').innerHTML = '';
+    if (real) {
+      $('mode').appendChild(document.createTextNode('받은 그림 9컷으로 돌아요 — '));
+      $('mode').appendChild(el('b', null, realName));
+    } else {
+      $('mode').textContent = '지금은 자리 그림 — 견종 그림 한 장에 움직임만 입혔어요(위 원반 = 프로펠러 자리). flow에서 받은 3×3 그림을 넣으면 진짜 9컷으로 돌아요. 그림은 이 브라우저 안에서만 잘라요.';
+    }
+    $('unload').hidden = !real;
+  }
+  function thumbs(sh) {
+    var box = $('thumbs'); box.innerHTML = ''; box.hidden = !sh; if (!sh) return;
+    CUTS.forEach(function (nm, i) {
+      var f = el('figure'), c = document.createElement('canvas'), p = sh.poses[nm];
+      c.width = 96; c.height = 96;
+      if (p) { var k = Math.min(88 / p.w, 88 / p.h), cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.drawImage(p.c, (96 - p.w * k) / 2, (96 - p.h * k) / 2, p.w * k, p.h * k); }
+      else f.className = 'miss';
+      f.appendChild(c); f.appendChild(el('figcaption', null, (i + 1) + ' ' + CUT_KO[nm].replace(' · 반대 발', '′'))); box.appendChild(f);
+    });
+  }
+  $('file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var sh = null; try { sh = WalsonSheet.cut(im, 'copter'); } catch (e) { sh = null; }
+      URL.revokeObjectURL(url);
+      if (!sh || !CUTS.some(function (n) { return sh.poses[n]; })) { toast('강아지를 못 찾았어요 — 초록 바탕 3×3 그림인지 봐 주세요'); return; }
+      real = sh; realName = f.name;
+      var guess = DOGS.map(function (d) { return d.id; }).sort(function (a, b) { return b.length - a.length; })
+        .filter(function (id) { return f.name.toLowerCase().indexOf(id) >= 0; })[0];
+      if (guess && guess !== cur) choose(guess, true);
+      var bad = sh.bad.map(function (b) { var p = b.split(':'); return (p[0] === 'miss' ? '빈 칸 ' : p[0] === 'big' ? '붙은 칸 ' : '너무 작은 칸 ') + (CUTS.indexOf(p[1]) + 1) + ' ' + CUT_KO[p[1]]; });
+      $('bad').hidden = !bad.length; $('bad').textContent = bad.length ? '검사: ' + bad.join(' · ') + ' — 빈 칸은 옆 컷으로 채워 돌려요. 앱이라면 고쳐 달라기 한 줄 붙여 다시.' : '';
+      thumbs(sh); paintMode(); play();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); toast('그림을 못 열었어요'); };
+    im.src = url;
+  });
+  $('unload').addEventListener('click', function () { real = null; realName = ''; thumbs(null); $('bad').hidden = true; paintMode(); play(); });
+
+  // ── 특징점 버튼 · 견종 고르기 · 프롬프트
+  Array.prototype.forEach.call(document.querySelectorAll('.seg'), function (box) {
+    var k = box.getAttribute('data-k');
+    Object.keys(T[k].v).forEach(function (v) {
+      var b = el('button', null, T[k].v[v]); b.type = 'button'; b.setAttribute('data-v', v);
+      b.addEventListener('click', function () { tr[k] = v; paintTraits(); paintPrompt(); play(); });
+      box.appendChild(b);
+    });
+  });
+  function paintTraits() {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg'), function (box) {
+      var k = box.getAttribute('data-k');
+      Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === tr[k]); });
+    });
+    var d = byId[cur], base = d.tr;
+    $('trline').textContent = (d.id === 'photo' ? '사진 강아지 — 특징점을 직접 골라요' : d.ko + ' 표: ' + trLine(base)) + (same(tr, base) || d.id === 'photo' ? '' : ' → 바꿔 보는 중');
+  }
+  var sel = $('dog');
+  DOGS.concat([PHOTO]).forEach(function (d) { var o = el('option', null, d.ko + (FIRST[d.id] ? ' — 먼저' : '')); o.value = d.id; sel.appendChild(o); });
+  sel.addEventListener('change', function () { choose(sel.value); });
+  function choose(id, keepReal) {
+    cur = id; tr = Object.assign({}, byId[id].tr); sel.value = id;
+    if (!keepReal) { real = null; realName = ''; thumbs(null); $('bad').hidden = true; }
+    history.replaceState(null, '', '#dog=' + id);
+    paintTraits(); paintPrompt(); paintMode(); paintRows();
+    loadDot(id, play);
+  }
+  var tbody = document.querySelector('#breeds tbody');
+  DOGS.forEach(function (d) {
+    var r = el('tr'); r.setAttribute('data-id', d.id);
+    var c0 = el('td'); c0.appendChild(el('b', null, d.ko)); if (FIRST[d.id]) c0.appendChild(el('span', 'first', '먼저'));
+    var c1 = el('td'); c1.appendChild(el('span', 'chip ' + d.tr.tail, T.tail.v[d.tr.tail]));
+    r.appendChild(c0); r.appendChild(c1);
+    ['ears', 'coat', 'body'].forEach(function (k) { r.appendChild(el('td', null, T[k].v[d.tr[k]])); });
+    r.addEventListener('click', function () { choose(d.id); $('see').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    tbody.appendChild(r);
+  });
+  function paintRows() { Array.prototype.forEach.call(tbody.children, function (r) { r.classList.toggle('cur', r.getAttribute('data-id') === cur); }); }
+
+  var lastText = '';
+  function paintPrompt() {
+    var d = byId[cur], text = build(d, tr);
+    lastText = text;
+    var img = $('p-img'); img.hidden = d.id === 'photo'; if (d.id !== 'photo') { img.src = 'icons/dot-dogs/' + d.id + '.webp'; img.alt = '① ' + d.ko + ' 참고 그림'; }
+    $('p-name').textContent = d.ko + (d.en && d.id !== 'knit' ? ' · ' + d.en : '');
+    $('p-tr').textContent = trLine(tr) + (d.id !== 'photo' && !same(tr, d.tr) ? ' (표에서 바꿈)' : '');
+    $('p-ref').hidden = d.id === 'photo';
+    $('p-meta').innerHTML = '저장 <code></code> · ' + text.length.toLocaleString('ko-KR') + '자';
+    $('p-meta').querySelector('code').textContent = saveName();
+    $('p-note').hidden = !NOTE[d.id]; $('p-note').textContent = NOTE[d.id] || '';
+    $('p-pre').textContent = text;
+  }
+  function saveName() { return 'copter_' + cur + '.png'; }
+  $('p-copy').addEventListener('click', function () { copy(lastText, byId[cur].ko + ' 프롬프트'); });
+  $('p-save').addEventListener('click', function () { copy(saveName(), '저장 이름'); });
+  $('p-ref').addEventListener('click', function () {   // 흰 바탕 PNG(투명 바탕을 검게 읽는 도구가 있어서) — dog-pose-prompt-sian.html과 같게
+    var d = byId[cur], im = new Image();
+    im.onload = function () {
+      var pad = Math.round(im.naturalHeight * 0.06), c = document.createElement('canvas');
+      c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var cg = c.getContext('2d'); cg.fillStyle = '#ffffff'; cg.fillRect(0, 0, c.width, c.height); cg.imageSmoothingEnabled = false; cg.drawImage(im, pad, pad);
+      c.toBlob(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ref_' + d.id + '.png';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        toast('① ' + d.ko + ' 그림 받았어요');
+      }, 'image/png');
+    };
+    im.onerror = function () { toast('그림을 못 불러왔어요'); };
+    im.src = 'icons/dot-dogs/' + d.id + '.webp';
+  });
+
+  // 틀 · 조각 · 볼 것 · 고쳐 달라기
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; }); }
+  $('tpl').innerHTML = esc(TPL + '\n' + SQUARE + '   ← flow에서만').replace(/\{(\w+)\}/g, '<mark>{$1}</mark>');
+  var KO_OF = { TAIL: ['꼬리', 'tail'], WAG: ['꼬리 → 2 살랑', 'tail'], SPIN: ['꼬리 → 3 빙글', 'tail'], ROTOR: ['꼬리 → 4 프로펠러', 'tail'], EARS: ['귀 → 6·8', 'ears'], COAT: ['털 → 6', 'coat'], BODY: ['몸 → 6', 'body'] };
+  var fb = document.querySelector('#frag tbody');
+  Object.keys(KO_OF).forEach(function (key) {
+    var tk = KO_OF[key][1];
+    Object.keys(F[key]).forEach(function (v, i) {
+      var r = el('tr'), c0 = el('td');
+      if (!i) { c0.appendChild(el('code', null, '{' + key + '}')); c0.appendChild(document.createElement('br')); c0.appendChild(document.createTextNode(KO_OF[key][0])); }
+      r.appendChild(c0); r.appendChild(el('td', null, T[tk].v[v])); r.appendChild(el('td', 'en', F[key][v])); fb.appendChild(r);
+    });
+  });
+  [['{BODY} 덧붙임', '짧은 꼬리', SHORT_FLY.trim()], ['{EXTRA}', '털이 검은 개', DARK_EYES.trim()], ['{BREED}', '견종', ' (breed: 영어 견종 이름) — 사진 강아지·믹스는 비움']].forEach(function (a) {
+    var r = el('tr'), c0 = el('td'); c0.appendChild(el('code', null, a[0])); r.appendChild(c0); r.appendChild(el('td', null, a[1])); r.appendChild(el('td', 'en', a[2])); fb.appendChild(r);
+  });
+  CHECKS.forEach(function (t) { $('checks').appendChild(el('li', null, t)); });
+  FIXES.forEach(function (f) {
+    var row = el('div', 'fix'), b = el('b', null, f[0]), s = el('span', null, f[1]), bt = el('button', null, '복사'); bt.type = 'button';
+    bt.addEventListener('click', function () { copy(f[1], '"' + f[0] + '" 한 줄'); });
+    row.appendChild(b); row.appendChild(s); row.appendChild(bt); $('fixes').appendChild(row);
+  });
+
+  choose(cur);
+})();
+</script>
+</body>
+</html>
