@@ -52,7 +52,7 @@
   // 내보내기 → { app, kind, v, at, data:{키:문자열}, photos:{열쇠:dataURL} }
   function exportAll() {
     if (localStorage.getItem('petwalk_sample_mode') === '1') {
-      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [오늘]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
+      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
     }
     var data = {};
     keys().forEach(function (k) { data[k] = localStorage.getItem(k); });
@@ -205,7 +205,7 @@
   // 옮기기 주소 만들기 → { url, walks, photoDropped }
   function moveLink(baseUrl) {
     if (localStorage.getItem('petwalk_sample_mode') === '1') {
-      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [오늘]에서 "샘플 끄기"를 누른 뒤 옮겨 주세요.'));
+      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 옮겨 주세요.'));
     }
     var data = {};
     keys().forEach(function (k) { if (!MOVE_SKIP.test(k)) data[k] = localStorage.getItem(k); });
