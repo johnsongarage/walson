@@ -183,6 +183,12 @@
   .editpanel .ep-grid .slot[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
   .editpanel .ep-empty { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
   .stage.full.edit .fullbtn { display: none; }
+  /* 산책 선물(11/29) — 안 연 선물이 있으면 방 왼쪽 아래에 */
+  .giftbtn { position: absolute; left: 8px; bottom: 8px; z-index: 3; height: 34px; padding: 0 10px; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer;
+    background: var(--accent); color: var(--hl-ink, #fff); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); animation: giftbob 1.8s ease-in-out infinite; }
+  .giftbtn[hidden], .stage.full .giftbtn { display: none; }
+  @keyframes giftbob { 50% { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .giftbtn { animation: none; } }
   /* 꾸미기 확대 단추(11/29) — 꾸미기 전체 화면에서만. 두 손가락 벌리기·마우스 휠도 되고, 확대 중엔 빈 바닥을 끌어 둘러본다 */
   .zoombtns { display: none; position: absolute; right: 8px; bottom: 8px; z-index: 3; flex-direction: column; gap: 6px; }
   .stage.full.edit .zoombtns { display: flex; }
@@ -485,6 +491,7 @@
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
       </div>
       <div class="closed" id="closed" hidden></div>
+      <button type="button" class="giftbtn" id="giftbtn" hidden></button>
       <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
       <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
@@ -600,13 +607,14 @@
 </main>
 
 <script src="spots-data.js"></script>
-<script src="reward-rules.js?v=16"></script>
+<script src="reward-rules.js?v=17"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=1"></script>
 <script src="azit-room.js?v=35"></script>
+<script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=1"></script>
+<script src="dog-art.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -1314,7 +1322,13 @@
     if (!c) return;
     pickSeq++;
     state.photoDog = { sig: 'art', png: c.px, art: true }; state.dogPhoto = true; photoMsg = '';
-    setPhotoSprite(c.px).then(function () { refreshModel(); ui(); });
+    setPhotoSprite(c.px).then(function () {
+      // 견종을 안 적었으면 단짝 휴대폰에 보일 닮은 도트 강아지를 캐릭터 털색으로(직접 고른 강아지·적은 견종이 있으면 그대로 — AZ.myDog)
+      var s = dogSrc[PHOTO_ID], col = s && state.dogAuto !== false ? WalsonDogArt.furOf(s.im) : '';
+      if (col) state.dog = AZ.myDog(state, col);
+      if (persist) save();
+      refreshModel(); ui();
+    });
     if (persist) { save(); WalsonDogArt.save(c); }
   }
   function artBreed() {
@@ -2210,6 +2224,7 @@
   $('skyrow').addEventListener('click', function () { location.href = 'night.html'; });
 
   function ui() {
+    if ($('giftbtn')) giftBtn();
     var o = cur, walker = ga(myName || '우리 개');
     var adminShow = !HE && o.show && ADMIN_TOKEN;   // 운영자 기기에서 모델하우스를 구경 중이면 [편집](편집 주소로)
     $('addbtn').hidden = view !== -1 && !adminShow;
@@ -2459,7 +2474,8 @@
     turn: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
     move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
     out: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    swap: '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'
   };
   function toolBtn(icon, label, fn, main) {
     var b = el('button', main ? 'main' : ''); b.type = 'button';
@@ -2488,6 +2504,8 @@
       else setTurn(it.id, mirrorOf(cur, it) ? '' : 'M');
       refreshModel();
     }));
+    var alt = swapNext(it);
+    if (alt) row.appendChild(toolBtn('swap', '바꾸기', function () { swapItem(it, alt); }));
     if (canMove(s)) row.appendChild(toolBtn('move', '옮기기', function () { hideCard(); startMove(s); }));
     if (!s.fixed) row.appendChild(toolBtn('out', '빼기', function () {
       hideCard();
@@ -2504,6 +2522,33 @@
     t.style.left = Math.round(Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx))) + 'px';
     t.style.top = Math.round(top) + 'px';
     tipFor = s.id;
+  }
+  // [바꾸기](11/29) — 같은 종류(azit-room.js VARIANTS) 중 받았고 방에 없는 다음 소품을 이 자리에. 선반·벽 자리는 갈 수 있는 소품일 때만 그대로
+  function swapNext(it) {
+    var g = AZ.variantGroup(it.id); if (!g) return null;
+    var k = g.indexOf(it.id);
+    for (var n = 1; n < g.length; n++) {
+      var c = AZ.byId(AZ.ITEMS, g[(k + n) % g.length]);
+      if (c && AZ.hasItem(c, prog) && state.hidden.indexOf(c.id) >= 0) return c;
+    }
+    return null;
+  }
+  function swapItem(it, nx) {
+    var p = posOf(cur, it), np = null;
+    if (p) {
+      if (p.wall && nx.wall) np = { wall: p.wall, u: p.u, h: p.h };
+      else if (p.shelf != null && nx.shelf) np = { shelf: p.shelf };
+      else if (p.i != null && !nx.wall) np = { i: p.i, j: p.j };
+    }
+    state.hidden.push(it.id);
+    var k = state.hidden.indexOf(nx.id); if (k >= 0) state.hidden.splice(k, 1);
+    if (np) state.pos[nx.id] = np;
+    [host, guest].forEach(function (d) { if (d.seat && d.seat.id === it.id) unseat(d); });
+    save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
+    setTimeout(function () {   // 바뀐 소품에 도구 줄을 다시(그려진 뒤 자리로)
+      var sp = sprites.filter(function (x) { return x.id === nx.id; })[0];
+      if (sp) showTools(sp); else hideCard();
+    }, 80);
   }
   function showCard(s) {
     var it = AZ.byId(AZ.ITEMS, s.id);
@@ -3432,7 +3477,13 @@
     }
   }
   // 견종을 안 적었으면 프로필 사진 털색으로 한 번 더 골라 둔다(사용자가 고른 뒤엔 그대로)
-  if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && DC.myCard) {
+  // 11/30 사진으로 그린 우리 개가 있으면 그 캐릭터 털색으로(단짝 휴대폰에 보일 닮은 도트 강아지)
+  if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && state.photoDog && state.photoDog.art && window.WalsonDogArt) {
+    photoReady.then(function () {
+      var s = dogSrc[PHOTO_ID], col = s ? WalsonDogArt.furOf(s.im) : '', d = col && AZ.guessDog(profile.size, col);
+      if (d && d !== state.dog && state.dogAuto) { state.dog = d; save(); refreshModel(); ui(); }
+    });
+  } else if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && DC.myCard) {
     DC.myCard().then(function (card) {
       if (!card || !state.dogAuto) return;
       var d = AZ.guessDog(profile.size, card.c);
@@ -3483,6 +3534,24 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measureBubble(); kick(); if (signParts && signParts.length) setSign(signParts); });   // 도트 글꼴이 늦게 오면 폭이 바뀐다
   fit(); refreshModel();
   if (!fromHash()) ui();
+  // 산책 선물(11/29 — walk-gift.js): 내 방에서 안 연 선물이 있으면 왼쪽 아래 [선물 n]. 고르면 소품이 생기니 방·판을 다시
+  function giftBtn() {
+    var b = $('giftbtn'), n = window.WalsonGift && !HE ? WalsonGift.pending() : 0;
+    b.hidden = !n || view !== -1; b.textContent = '선물 ' + n;
+  }
+  if (window.WalsonGift) {
+    $('giftbtn').addEventListener('click', function () { WalsonGift.open(); });
+    WalsonGift.onClose = function () { prog = AZ.progress(); refreshModel(); ui(); fillEdit(); giftBtn(); };
+  }
+  giftBtn();
+  // ?place=소품 — 선물 카드 [아지트에 놓기]에서 오면 꾸미기를 열고 그 소품을 놓을 곳을 고르게(빼 둔 상태면 넣으면서)
+  (function () {
+    var m = /[?&]place=([a-z_0-9]+)/.exec(location.search); if (!m || HE) return;
+    var it = AZ.byId(AZ.ITEMS, m[1]); if (!it || !AZ.hasItem(it, prog)) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* 무시 */ }
+    if (view !== -1) goTo(-1);
+    setTimeout(function () { openAdd(); addItem(it); }, 300);
+  })();
   // 처음 아지트에 온 사람은 샘플(모델하우스 첫 채)부터(11/29) — 아지트를 저장해 둔 적이 있는 사람(예전부터 쓰던 사람)은 그대로 내 방
   var pendingFirst = null, firstSample = false;
   (function () {

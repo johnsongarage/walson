@@ -133,6 +133,22 @@
     });
   }
 
+  // 캐릭터 털 대표 색 — 단짝 휴대폰에 보일 닮은 도트 강아지를 고를 때(견종을 안 적었을 때). 테두리처럼 아주 어두운 점은 빼고 평균
+  function furOf(im) {
+    try {
+      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var d = g.getImageData(0, 0, w, h).data, r = 0, gg = 0, b = 0, n = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200 || d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 40) continue;
+        r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++;
+      }
+      if (n < 20) return '';
+      var hx = function (v) { v = Math.round(v / n); return (v < 16 ? '0' : '') + v.toString(16); };
+      return '#' + hx(r) + hx(gg) + hx(b);
+    } catch (e) { return ''; }
+  }
+
   // ── 저장(이 휴대폰에만) ──
   function load() { try { var o = JSON.parse(get(KEY) || 'null'); return o && o.png ? o : null; } catch (e) { return null; } }
   function save(cand) { return !!cand && set(KEY, JSON.stringify({ png: cand.hi, at: cand.at || Date.now(), v: 1 })); }
@@ -254,5 +270,5 @@
   }
 
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
-    fromImage: fromImage, TRIES: TRIES };
+    fromImage: fromImage, furOf: furOf, TRIES: TRIES };
 })();

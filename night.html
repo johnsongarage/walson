@@ -16,7 +16,8 @@
   /* [밤하늘](2026-11-27 가르시아 기획 평가 검토 → "기록도 밤하늘로 바꾸는 게 통일감 있어 보여" → "기록은 남기자, 밤하늘에 이 기능을 구현해 보고 뺄 수 있으면 빼자" ·
      "순서대로 진행하자" — 3단계, hq DECISIONS 11/27). 산책 기록을 숫자 대신 밤하늘로 만나는 화면:
      이번 달 하늘(별 = 켜고 걸은 날, 누르면 그날의 산책 별 카드) · 지난달 넘기기 · 보름·은하수·보름달 · 접힌 "이번 달 숫자"(결산) · 접힌 "별 목록"(산책 목록).
-     별 규칙·그리기는 walk-stars.js 한 곳. [기록](walk-history.html)은 그대로 — 꾸준함 도장판·응가 달력·최근 7일은 아직 거기만.
+     별 규칙·그리기는 walk-stars.js 한 곳. [기록](walk-history.html)엔 결산 영수증·산책 달력·일기와 접힌 응가 달력·꾸준함 도장판·최근 7일·모두 합쳐·지난 산책이 남았다.
+     11/29 [기록] 정리(가르시아 "[기록] 정리 진행해") — [기록]의 리포트 칸(이달 가장 긴 연속·걸은 날 하루 평균과 지난달)을 이 화면 "이번 달 숫자"로 옮김.
      화면 색은 밤하늘이라 테마와 상관없이 늘 어두운 남색(탭 막대만 화면 색). 아무것도 밖으로 보내지 않는다. */
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -89,7 +90,7 @@
 <main class="wrap">
   <header class="head">
     <div><h1 id="title">우리 개 밤하늘</h1><p class="sub" id="sub"></p></div>
-    <a class="to-rec" href="walk-history.html">숫자 기록 ›</a>
+    <a class="to-rec" href="walk-history.html">기록 ›</a>
   </header>
   <nav class="months" aria-label="달 고르기">
     <button type="button" id="prev" aria-label="지난달">‹</button>
@@ -114,7 +115,7 @@
   <div class="acts"><button type="button" id="save">이달의 별자리 저장</button><button type="button" id="share" class="main">공유</button></div>
   <a class="threed" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>
 </main>
-<script src="reward-rules.js?v=16"></script>
+<script src="reward-rules.js?v=17"></script>
 <script src="showrooms-data.js?v=1"></script>
 <script src="azit-room.js?v=35"></script>
 <script src="save-image.js?v=4"></script>
@@ -172,12 +173,26 @@
     var totMin = 0, totKm = 0, after = 0, best = null;
     walks.forEach(function (w) { totMin += Number(w.durationMin) || 0; totKm += Number(w.distanceKm) || 0; if (w.logged === 'after') after++; });
     m.walks.forEach(function (s) { if (!best || s.min > best.min) best = s; });
+    // 11/29 [기록] 정리 — [기록] 리포트 칸에 있던 것: 이달 가장 긴 연속(걸은 날이 이어진 수) · 걸은 날 하루 평균(이달은 덜 지났으니 합계 대신) — 지난달과 견줌.
+    // 기준은 이 휴대폰 기록뿐(11/23 — 다른 앱 자료는 쓰지 않는다), 다녀와서 적은 산책도 넣는다
+    function dayMins(list) { var o = {}; list.forEach(function (w) { o[w.date] = (o[w.date] || 0) + (Number(w.durationMin) || 0); }); return o; }
+    function perDay(o) { var k = Object.keys(o), t = 0; k.forEach(function (d) { t += o[d]; }); return k.length ? Math.round(t / k.length) : 0; }
+    var curDays = dayMins(walks), prevYm = ymBack(ym, 1);
+    var prevDays = dayMins((WalsonStore.walks() || []).filter(function (w) { return w && typeof w.date === 'string' && w.date.slice(0, 7) === prevYm; }));
+    var streak = 0, run = 0, lastD = null;
+    Object.keys(curDays).sort().forEach(function (d) {
+      var gap = lastD ? Math.round((Date.parse(d) - Date.parse(lastD)) / 86400000) : 0;   // 둘 다 같은 기준(UTC 자정)이라 날 수가 딱 떨어진다
+      run = gap === 1 ? run + 1 : 1; streak = Math.max(streak, run); lastD = d;
+    });
+    var avg = perDay(curDays), prevAvg = perDay(prevDays);
     $('nums-sum').textContent = walks.length ? '산책 ' + walks.length + '번 · ' + hm(totMin) : '아직 없어요';
     $('nums').innerHTML = !walks.length ? '<div class="num wide"><small>이 달엔 산책 기록이 없어요.</small></div>' :
       '<div class="num"><b>' + m.days + '일 · 별 ' + m.walks.length + '개</b><small>켜고 걸은 날 · 뜬 별</small></div>' +
       '<div class="num"><b>' + walks.length + '번</b><small>산책' + (after ? ' · 다녀와서 적은 ' + after + '번 포함' : '') + '</small></div>' +
       '<div class="num"><b>' + hm(totMin) + '</b><small>함께 걸은 시간</small></div>' +
       '<div class="num"><b>' + (totKm >= 0.05 ? (Math.round(totKm * 10) / 10) + 'km' : '—') + '</b><small>걸은 거리</small></div>' +
+      '<div class="num"><b>' + streak + '일</b><small>가장 긴 연속</small></div>' +
+      '<div class="num"><b>' + hm(avg) + '</b><small>걸은 날 하루 평균</small>' + (prevAvg ? '<small>지난달 ' + hm(prevAvg) + '</small>' : '') + '</div>' +
       (best ? '<div class="num wide"><b><button type="button" data-day="' + best.date + '">' + esc(S.fmtDay(best.date)) + ' · ' + hm(best.min) + '</button></b><small>가장 오래 함께 걸은 날</small></div>' : '');
     // 별 목록(산책 목록) — 별 하나 = 산책 하나. 새것부터(늦은 날 먼저, 같은 날은 나중에 저장한 산책 먼저), 누르면 그날의 산책 별
     var rows = m.walks.map(function (s, k) { return { s: s, k: k }; })
