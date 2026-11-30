@@ -371,6 +371,13 @@
   .dogart-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; }
   .dogart-row button, .dogart-row a { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink);
     padding: 6px 10px; text-decoration: none; cursor: pointer; }
+  .dogart-row .qwrap { flex: 1 1 100%; }
+  .dogart-row .qtext { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+  .dogart-row .qtext b { color: var(--ink); font-weight: 800; }
+  .dogart-row .qgauge { height: 10px; border: 2px solid var(--ink); background: var(--panel); margin-top: 4px; overflow: hidden; }
+  .dogart-row .qgauge i { display: block; height: 100%; background: var(--accent); }
+  .dogart-row a.qlock { border: 0; background: none; padding: 0; font-size: 14px; font-weight: 600; color: var(--ink-soft); display: inline-flex; gap: 4px; align-items: center; }
+  .dogart-row a.qlock .lk { width: 14px; height: 14px; }
   .dogart { margin: 8px 0 4px; }
   .dogart-close { display: block; margin: 6px 0 0; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
   .fc-role { display: block; margin: 10px 0 0; text-align: center; font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -662,7 +669,7 @@
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=3"></script>
+<script src="dog-art.js?v=4"></script>
 <script src="azit-role.js?v=4"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
@@ -3665,6 +3672,15 @@
 
   // 역할 옷 줄(11/30) — 역할을 입었고 사진으로 그린 캐릭터가 있을 때: [옷 입혀 보기] → 그림 공장 → 방 강아지가 갈아입음 · [옷 벗기]/[옷 입기] · [다시 그리기]
   var outBusy = false, outMsg = '', outPing = null;
+  // 첫 한 벌만 바로 그리고(11/30 가르시아 "오자마자 입히는 건 하나만"), 그다음은 신청 — 게이지가 차고 늦어도 언제 오는지. 운영자가 손으로, 못 하면 마감에 API로
+  var LOCK_SVG = '<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  function dueText(due) {
+    var left = due - Date.now();
+    if (left <= 0) return '곧 도착해요';
+    var d = new Date(due), now = new Date(), h = d.getHours(), ap = h < 12 ? '오전' : '오후', hh = h % 12 || 12;
+    var day = d.toDateString() === now.toDateString() ? '오늘' : (d.getDate() === new Date(Date.now() + 864e5).getDate() ? '내일' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일');
+    return '늦어도 ' + day + ' ' + ap + ' ' + hh + '시까지 와요';
+  }
   function outfitRow() {
     var box = $('role-out'); if (!box || !RL) return;
     var k = RL.kind(), art = window.WalsonDogArt && state.photoDog && state.photoDog.art ? WalsonDogArt.load() : null;
@@ -3675,27 +3691,61 @@
     if (typeof outPing.then === 'function') return;
     if (outPing.outfits.indexOf(k) < 0) { box.hidden = true; return; }   // 서버가 옛 판이거나 이 역할 옷이 아직 없음
     box.hidden = false;
-    var o = WalsonDogArt.outfits()[k], label = RL.ROLES[k].label;
-    function draw() {
+    var o = WalsonDogArt.outfits()[k], label = RL.ROLES[k].label, pend = WalsonDogArt.pending()[k], useQ = !!outPing.queue;
+    function btn(t, fn) { var b = el('button', '', t); b.type = 'button'; b.addEventListener('click', fn); box.appendChild(b); return b; }
+    function draw() {   // 바로 그리기 — 첫 한 벌(신청 줄이 없는 옛 서버면 예전처럼 다시 그리기도)
       outBusy = true; outMsg = label + ' 옷 그리는 중… 20초쯤 걸려요'; outfitRow();
       WalsonDogArt.outfit({ ref: art.png, kind: k, breed: '' }).then(function (cand) {
-        WalsonDogArt.saveOutfit(k, cand); outMsg = '';
+        WalsonDogArt.saveOutfit(k, cand); WalsonDogArt.freeUsed(); outMsg = '';
         return outfitSync().then(function () { ui(); roleSay(RL.enter(), 4); });
       }, function (e) { outMsg = WalsonDogArt.errText(e); }).then(function () { outBusy = false; outfitRow(); });
     }
+    function ask() {
+      outBusy = true; outMsg = '신청하는 중…'; outfitRow();
+      WalsonDogArt.askOutfit({ ref: art.png, kind: k }).then(function () { outMsg = ''; queueWatch(); },
+        function (e) { outMsg = WalsonDogArt.errText(e); }).then(function () { outBusy = false; outfitRow(); });
+    }
     if (outBusy) { box.appendChild(el('small', '', outMsg)); return; }
-    if (!o) {
-      var b = el('button', '', label + ' 옷 입혀 보기'); b.type = 'button'; b.addEventListener('click', draw); box.appendChild(b);
-    } else {
-      var t = el('button', '', o.off ? '옷 입기' : '옷 벗기'); t.type = 'button';
-      t.addEventListener('click', function () { WalsonDogArt.outfitOn(k, !!o.off); outfitSync().then(function () { ui(); }); outfitRow(); });
-      box.appendChild(t);
-      if ((o.n || 1) < WalsonDogArt.TRIES) { var a = el('button', '', '다시 그리기'); a.type = 'button'; a.addEventListener('click', draw); box.appendChild(a); }
+    if (o) {
+      btn(o.off ? '옷 입기' : '옷 벗기', function () { WalsonDogArt.outfitOn(k, !!o.off); outfitSync().then(function () { ui(); }); outfitRow(); });
+      if (!pend && useQ) btn('다시 신청', ask);
+      else if (!pend && (o.n || 1) < WalsonDogArt.TRIES) btn('다시 그리기', draw);
+    } else if (!pend) {
+      if (WalsonDogArt.freeLeft() || !useQ) btn(label + ' 옷 입혀 보기', draw);
+      else btn(label + ' 옷 신청하기', ask);
+    }
+    if (pend) {   // 게이지 — 신청부터 마감까지 시간이 차오른다(가짜로 빨리 차지 않게 실제 시각대로)
+      var g = el('div', 'qgauge'), bar = el('i', '');
+      var pct = Math.max(4, Math.min(100, (Date.now() - pend.at) / Math.max(1, pend.due - pend.at) * 100));
+      bar.style.width = pct.toFixed(1) + '%'; g.appendChild(bar);
+      var t = el('div', 'qtext'); t.appendChild(el('b', '', label + ' 옷 그리는 중')); t.appendChild(el('span', '', dueText(pend.due)));
+      var wrap = el('div', 'qwrap'); wrap.appendChild(t); wrap.appendChild(g); box.appendChild(wrap);
+    } else if (useQ && !o && !WalsonDogArt.freeLeft()) {
+      box.appendChild(el('small', '', '늦어도 ' + outPing.queue + '시간 안에 와요'));
+    }
+    if ((pend || (useQ && !o && !WalsonDogArt.freeLeft())) && !outMsg) {   // 그림이 나가는 때만(신청 전·기다리는 동안)
+      var lk = el('a', 'qlock'); lk.href = 'privacy.html#outfit'; lk.innerHTML = LOCK_SVG + '우리 개 그림만 보내고, 받으면 지워요'; box.appendChild(lk);
     }
     if (outMsg) box.appendChild(el('small', '', outMsg));
   }
+  // 신청한 옷이 왔는지 — 열 때 · 다시 볼 때 · 기다리는 동안 2분마다
+  var qTimer = 0;
+  function queueWatch() {
+    if (!window.WalsonDogArt || !WalsonDogArt.checkQueue || HE) return;
+    clearTimeout(qTimer);
+    if (!Object.keys(WalsonDogArt.pending()).length) return;
+    WalsonDogArt.checkQueue().then(function (got) {
+      if (got.length) {
+        toast(got.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
+        outfitSync().then(function () { ui(); if (RL && got.indexOf(RL.kind()) >= 0) roleSay(RL.enter(), 4); });
+      }
+      outfitRow();
+      if (Object.keys(WalsonDogArt.pending()).length) qTimer = setTimeout(queueWatch, 120000);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) queueWatch(); });
   if (RL && cur) { rolePicker(); signBtn(); }
-  photoReady.then(function () { return outfitSync(); }).then(function () { if (outfitKind) ui(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
+  photoReady.then(function () { return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
   // ── 움직임 ── 움직일 때만 매 화면, 쉬는 동안은 천천히(배터리) · 다른 앱에 가 있으면 멈춤
   var raf = 0, idle = 0, last = 0;
