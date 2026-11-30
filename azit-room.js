@@ -174,8 +174,33 @@
     { id: 'kitchen_chef', spr: 'kitchen_chef', i: 40, j: 12, name: '주방 세트', need: { roleChef: 1 }, stash: true },
     { id: 'hood_chef', spr: 'hood_chef', face: 'R', wall: 'R', u: 41, h: 57, name: '주방 후드', need: { roleChef: 1 }, stash: true },   // 주방 세트 위 벽
     { id: 'kimchi_jar', spr: 'kimchi_jar', i: 90, j: 16, name: '김치 항아리', need: { roleChef: 1 }, stash: true },
-    { id: 'kimchi_plate', spr: 'kimchi_plate', i: 70, j: 30, name: '김치 접시', need: { roleChef: 1 }, stash: true }
+    { id: 'kimchi_plate', spr: 'kimchi_plate', i: 70, j: 30, name: '김치 접시', need: { roleChef: 1 }, stash: true },
+    // ── 12/01 새 소품(가르시아 11/30 "선반 위치를 조절하게 · 선반 3가지 늘리고 · 주크박스·망원경·지붕 있는 개집·거울" → 받은 그림, _dev/azit-more-items.py) ──
+    // 12/01 기본 나무 벽 선반 둘 — 방 그림에 붙어 있던 붙박이 선반(예전 SHELVES 0~5)을 옮기는 선반으로(가르시아 11/30 "선반 위치를 조절하게").
+    // 처음 자리는 예전 선반 자리, 자리 번호도 예전 그대로(0~2 위 · 3~5 아래)라 선반에 올려 둔 소품·모델하우스 배치가 그대로 남는다. 누구나 처음부터 있음
+    { id: 'shelf_up', spr: 'shelf_wall', face: 'R', wall: 'R', u: 19.4, h: 100.4, name: '나무 벽 선반', need: {}, base: true,
+      slot0: 0, slots: [[20, 10, 20], [38, 16, 20], [56, 23, 20]] },
+    { id: 'shelf_low', spr: 'shelf_wall', face: 'R', wall: 'R', u: 19.4, h: 66, name: '나무 벽 선반(아래)', need: {}, base: true,
+      slot0: 3, slots: [[20, 10, 20], [38, 16, 20], [56, 23, 20]] },
+    // 옮기는 선반 — slots = 소품을 올리는 자리 [x, y(윗면 줄), 폭, 높이 한도](선반 그림 왼쪽 위에서 방 점, 뒤집으면 좌우로), slot0 = 자리 번호 시작
+    // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
+    { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '2단 수납장', need: { walks: 9 }, stash: true,
+      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [14, 33, 16, 15], [27, 39, 16, 15]] },
+    { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
+      slot0: 20, slots: [[19, 12, 16], [17, 25, 17, 16], [16, 39, 18, 16], [15, 52, 20, 16]] },
+    { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
+      slot0: 30, slots: [[12, 17, 16], [26, 24, 16]] },
+    { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)
+    { id: 'telescope', spr: 'telescope', i: 64, j: 8, name: '망원경', need: { night: 3 }, stash: true },   // 창(오른쪽 벽) 아래에서 창 쪽을 본다
+    { id: 'house_roof', spr: 'house_roof', i: 22, j: 62, name: '지붕 있는 개집', need: { walks: 26 }, stash: true },   // 들어가면 입구로 얼굴만(azit.html RIDES)
+    { id: 'mirror_wall', spr: 'mirror_wall', face: 'R', wall: 'L', u: 30, h: 70, name: '거울', need: { walks: 6 }, stash: true }
   ];
+  // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
+  function slotOk(n) {
+    n = Number(n);
+    if (SHELVES[n]) return true;
+    return ITEMS.some(function (it) { return it.slots && n >= it.slot0 && n < it.slot0 + it.slots.length; });
+  }
   // 보는 방향 바꾸기(11/29 가르시아 "각도를 회전하는 기능은 거의 다 들어가야 — 방석류 제외") — 바닥·선반·깔개 소품은 기본으로 mirror(좌우 뒤집기).
   // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
   // 같은 종류(11/29 가르시아 — Cornerlet "다른 디자인으로 바꿔 끼우기"): 방에서 고른 소품의 도구 줄 [바꾸기] → 같은 줄의 다른(받았고 방에 없는) 소품이 그 자리에
@@ -197,8 +222,15 @@
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).
   // 0~2 = 위 선반 왼쪽·가운데·오른쪽, 3~5 = 아래 선반. 11/26 고해상도 방(azit-hd-sian.html SHELF 선 위) — 예전 점 방의 선반 넷은 POS_V 3으로 버림.
   // 번호가 저장·모델하우스에 쓰이니 순서를 바꾸지 말 것(새 자리는 맨 뒤에)
-  var SHELVES = [{ x: 239.8, y: 70.4, w: 26, hmax: 60 }, { x: 258.8, y: 78.2, w: 22, hmax: 60 }, { x: 275.2, y: 84.9, w: 16, hmax: 60 },
-    { x: 239.8, y: 98.9, w: 22, hmax: 23 }, { x: 257.2, y: 106.0, w: 20, hmax: 23 }, { x: 274.6, y: 113.1, w: 16, hmax: 23 }];
+  // 12/01부터 방 그림에 붙은 선반은 없다 — 자리는 다 선반 소품(slots)에서(azit.html slotsOf). 예전 자리(오른쪽 벽 모서리 쪽 둘):
+  // 위 {239.8, 70.4} {258.8, 78.2} {275.2, 84.9} · 아래 {239.8, 98.9} {257.2, 106.0} {274.6, 113.1}
+  var SHELVES = [];
+  // 기본 선반(base) — 예전 앱 친구 방·모델하우스처럼 선반 소품이 안 적힌 방에도 처음 자리로 넣는다(예전엔 방 그림에 늘 있던 것)
+  function withBase(ids) {
+    var out = ids.slice();
+    ITEMS.forEach(function (it) { if (it.base && out.indexOf(it.id) < 0) out.push(it.id); });
+    return out;
+  }
   var POS_V = 3;   // 저장한 자리의 좌표 판 — 3 = 11/26 고해상도 방(429×341점), 2 = 11/23 새 방(394×220점). 다른 판 자리는 읽지 않고 새 처음 자리로
   // 머리 위 장식 — 순서 고정(방 모습에 1부터 번호, 0 = 없음)
   var ACCS = [
@@ -470,7 +502,7 @@
         if (!it || !p || typeof p !== 'object') return;
         if (it.corner) pos[id] = { corner: 1 };
         else if (it.wall && (p.wall === 'R' || p.wall === 'L') && isFinite(p.u) && isFinite(p.h)) pos[id] = { wall: p.wall, u: +p.u, h: +p.h };
-        else if (it.shelf && p.shelf != null && SHELVES[p.shelf]) pos[id] = { shelf: +p.shelf };
+        else if (it.shelf && p.shelf != null && slotOk(p.shelf)) pos[id] = { shelf: +p.shelf };
         else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
       });
       var d = r.dogs && r.dogs.host && r.dogs.guest ? r.dogs : { host: [40, 34], guest: [58, 30] };
@@ -483,17 +515,17 @@
     if (ok.length) SHOWROOMS = ok;
   })(window.WALSON_SHOWROOMS);
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
-  SHOWROOMS.forEach(function (s) { s.items = ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; }); });
+  SHOWROOMS.forEach(function (s) { s.items = withBase(ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; })); });
   function copyPosOf(pos) { var o = {}; Object.keys(pos).forEach(function (k) { var p = pos[k], c = {}; for (var f in p) c[f] = p[f]; o[k] = c; }); return o; }
   // 샘플 모드의 내 방(공원 시연·처음 온 사람) — 샘플 강아지 왈슨이 지금 가진 소품을 1번 방과 같은 손 배치로. 벽지는 모델하우스와 다르게 라일락.
   // 1번 방에 없는 소품은 빼 둔 걸로(샘플 방이 흐트러지지 않게 — [내 소품]에서 넣을 수 있다).
   // 샘플을 끄면 원래대로(sample-data.js가 petwalk_azit을 보관했다 되돌린다). sample: true = 이 상태가 샘플용이라는 표시
-  var SAMPLE_V = 7;   // 샘플 방 모양 번호 — 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
+  var SAMPLE_V = 8;   // 샘플 방 모양 번호 — 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
   function sampleState() {
     var room = SHOWROOMS[0];
     var all = ITEMS.map(function (it) { return it.id; }).concat(ACCS.map(function (a) { return a.id; }));
     return { sample: true, sampleV: SAMPLE_V, dog: 'chihuahua', dogAuto: false, dogPhoto: false, photoDog: null, theme: 'lilac', acc: 'crown',
-      hidden: ITEMS.filter(function (it) { return !room.pos[it.id]; }).map(function (it) { return it.id; }),
+      hidden: ITEMS.filter(function (it) { return !room.pos[it.id] && !it.base; }).map(function (it) { return it.id; }),
       pos: copyPosOf(room.pos), seen: all, mood: '산책 가고 싶어', moodDay: todayKey() };
   }
 
@@ -509,7 +541,7 @@
       var p = raw[id], it = byId(ITEMS, id);
       if (!it || !p || typeof p !== 'object' || it.corner) return;   // 모서리 가랜드는 자리가 없다
       if (it.wall && (p.wall === 'R' || p.wall === 'L') && isFinite(p.u) && isFinite(p.h)) pos[id] = { wall: p.wall, u: +p.u, h: +p.h };
-      else if (it.shelf && p.shelf != null && SHELVES[p.shelf]) pos[id] = { shelf: Number(p.shelf) };   // 선반 위(11/24)
+      else if (it.shelf && p.shelf != null && slotOk(p.shelf)) pos[id] = { shelf: Number(p.shelf) };   // 선반 위(11/24)
       else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
     });
     return pos;
@@ -598,7 +630,7 @@
       hidden: cleanHidden(s.hidden),
       pos: newPos ? cleanPos(s.pos) : {},
       turn: cleanTurn(s.turn),   // 팻말 보는 방향(11/27)
-      seen: Array.isArray(s.seen) ? s.seen.filter(function (id) { return !!byId(ITEMS, id) || !!byId(ACCS, id); }) : null,   // null = 아지트를 처음 연다
+      seen: Array.isArray(s.seen) ? withBase(s.seen.filter(function (id) { return !!byId(ITEMS, id) || !!byId(ACCS, id); })) : null,   // null = 아지트를 처음 연다 · 기본 선반(12/01)은 원래 방에 있던 것이라 "새로 생겼어요"에 안 뜨게
       mood: (s.moodDay === todayKey() && MOODS.indexOf(s.mood) >= 0) ? s.mood : '',   // 오늘 기분은 그날만
       moodDay: s.moodDay === todayKey() ? s.moodDay : '',
       sample: s.sample === true, sampleV: s.sampleV,
@@ -789,7 +821,7 @@
     var a = ACCS[parseInt(m[3], 36) - 1], w = [m[5], m[6], m[7]].map(function (x) { return x ? parseInt(x, 16) >>> 0 : 0; });
     return {
       dog: d ? d.id : null, theme: th, acc: a ? a.id : '', level: Math.min(3, parseInt(m[4], 10)),
-      items: ITEMS.filter(function (it, i) { return i < 96 && (w[i >> 5] >>> (i & 31)) & 1; }).map(function (it) { return it.id; })
+      items: withBase(ITEMS.filter(function (it, i) { return i < 96 && (w[i >> 5] >>> (i & 31)) & 1; }).map(function (it) { return it.id; }))
     };
   }
 
