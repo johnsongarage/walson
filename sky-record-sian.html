@@ -27,7 +27,9 @@
   - 11/30 가르시아 "올라오는 버튼 눌러서 내리는기능 체크해줘": 흐린 판 손잡이(#grab)가 버튼 — 누르면 올라온 판을 내리고(접는 칸을 닫고 산 아래로)
     내려 있을 땐 올린다(산책 목록). 손잡이를 아래·위로 끌어도 같고, 판이 올라온 동안 하늘(3D·2D)을 누르면 판만 내린다.
   - 11/30 가르시아 "3d에서 줌인하면 화면안으로 들어가게해줘": 두 손가락 벌리기·마우스 휠로 확대(최대 약 3.6배) — 시야를 좁혀 손가락·커서 밑 하늘로
-    다가가고(그 자리가 손가락 밑에 남게), 별은 조금 커진다. 그 달로 날아가면 처음 넓이로. 하늘은 저절로 돌지 않는다(들어온 자리에 머물게).
+    다가가고(그 자리가 손가락 밑에 남게), 별은 조금 커진다. 그 달로 날아가면 처음 넓이로.
+  - 11/30 가르시아 "화면이 좌우로 천천히 움직이는거 좋아보이는데 탭해서 누를때는 멈춰야하니까 아무것도 안할땐 움직이는 조건으로": 하늘은 아무것도 안 할 때만
+    천천히 돈다 — 어디든 누르거나 끌거나 확대하면 바로 멈추고 5초 쉬면 다시. 고른 별 줄·별 카드·행성 창·올라온 판·2D일 땐 다시 돌지 않고 기다린다.
   - 11/30 가르시아 "다른강아지별, 기억별 크기 작고 연하게 해줘": 행성 문 46 → 30px, 빛 번짐·글씨를 덜어 흐리게.
 -->
 <style>
@@ -400,9 +402,11 @@ function start3d(renderer) {
   controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.rotateSpeed = -0.3;
   controls.minPolarAngle = THREE.MathUtils.degToRad(98); controls.maxPolarAngle = THREE.MathUtils.degToRad(150);
-  // 하늘은 저절로 돌지 않는다(11/30 — 가르시아가 고른 들어올 때 자리에 머물고, 확대해 들어가도 흔들리지 않게). 다시 돌리려면 true
-  const SPIN = false;
-  controls.autoRotate = SPIN; controls.autoRotateSpeed = 0.3;
+  // 저절로 돌기(11/30 가르시아 "화면이 좌우로 천천히 움직이는거 좋아보이는데 탭해서 누를때는 멈춰야하니까 아무것도 안할땐 움직이는 조건으로"):
+  // 아무것도 안 할 때만 천천히 돈다 — 화면 어디든 누르거나 끌거나 확대하면 바로 멈추고, IDLE 동안 손을 안 대면 다시(poke·calm 아래).
+  // 고른 별 줄·별 카드·행성 창이 떠 있거나 판이 올라와 있거나 2D일 땐 다시 돌지 않고 기다린다(보던 별이 흘러가지 않게). 움직임 줄이기 설정이면 안 돈다
+  const SPIN = !REDUCE, IDLE = 5000;
+  controls.autoRotate = false; controls.autoRotateSpeed = 0.3;
   controls.update();
 
   const mats = [], PR = renderer.getPixelRatio();
@@ -668,8 +672,18 @@ function start3d(renderer) {
     md.stars.forEach((s, k) => { if (k < GOAL && same(s) && g.userData.P[k]) ring(g.userData.P[k]); });
     (md.m.over || []).forEach((s, k) => { if (same(s) && g.userData.O[k]) ring(g.userData.O[k]); });
     hlGroup = g; hlUntil = performance.now() + 2600;
-    resumeT = setTimeout(() => { if (SPIN) controls.autoRotate = true; }, 12000);
   }
+  // 쉬는 중인지 — 보는 것(고른 별 줄·별 카드·행성 창·올라온 판·2D)이 없고 날아가는 중도 아닐 때
+  function calm() { return view === '3d' && !fly && $('pick').hidden && !$('dock').classList.contains('tall') && !document.querySelector('.wsc-back, .nx-pl'); }
+  // 무언가 했다 — 바로 멈추고, IDLE 동안 손을 안 대면 다시 돈다(그때 볼 것이 떠 있으면 닫힐 때까지 1.5초마다 다시 본다)
+  function poke(wait) {
+    controls.autoRotate = false; clearTimeout(resumeT);
+    if (!SPIN) return;
+    resumeT = setTimeout(function again() { if (calm()) controls.autoRotate = true; else resumeT = setTimeout(again, 1500); }, wait == null ? IDLE : wait);
+  }
+  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => poke(), true));
+  document.addEventListener('wheel', () => poke(), { capture: true, passive: true });
+  poke(2500);   // 들어와서 잠깐(고른 자리를 먼저 보고) 뒤부터
 
   // 확대(11/30 가르시아 "3d에서 줌인하면 화면안으로 들어가게해줘") — 두 손가락 벌리기·마우스 휠(노트북 터치패드 벌리기도).
   // 시야를 좁혀 손가락(커서) 아래 하늘로 다가간다 — 그 자리가 손가락 밑에 그대로 남게 고개를 같이 돌린다. 최대 약 3.6배,
@@ -678,7 +692,7 @@ function start3d(renderer) {
   const ZMIN = 0.28, R8 = THREE.MathUtils.degToRad(8.5), R60 = THREE.MathUtils.degToRad(60), ray = new THREE.Vector3();
   function applyZoom() {
     camera.fov = base * zoom; camera.updateProjectionMatrix();
-    controls.rotateSpeed = -0.3 * zoom;
+    controls.rotateSpeed = -0.3 * zoom; controls.autoRotateSpeed = 0.3 * zoom;   // 확대해 있으면 저절로 도는 것도 그만큼 천천히
     mats.forEach((m) => { m.uniforms.zk.value = 1 + (1 - zoom) * 0.8; });
   }
   const aeOf = (v) => ({ az: Math.atan2(v.x, -v.z), el: Math.asin(THREE.MathUtils.clamp(v.y, -1, 1)) });
@@ -686,7 +700,7 @@ function start3d(renderer) {
   function zoomAt(k, cx, cy) {
     const nz = THREE.MathUtils.clamp(zoom * k, ZMIN, 1); if (Math.abs(nz - zoom) < 1e-4) return;
     const rc = canvas.getBoundingClientRect(), nx = (cx - rc.left) / rc.width * 2 - 1, ny = -((cy - rc.top) / rc.height) * 2 + 1;
-    fly = null; controls.autoRotate = false; clearTimeout(resumeT);
+    fly = null; poke();
     camera.updateMatrixWorld();
     const a = dirAt(nx, ny); zoom = nz; applyZoom(); const b = dirAt(nx, ny), L = aeOf(camera.position.clone().negate().normalize());
     let daz = a.az - b.az; while (daz > Math.PI) daz -= Math.PI * 2; while (daz < -Math.PI) daz += Math.PI * 2;
@@ -732,8 +746,8 @@ function start3d(renderer) {
     const state = inf.done ? '별자리 완성' : inf.sleeping ? (inf.n ? '잠든 채로 남은 달' : '') : '그리는 중 — ' + inf.left + '일 남음';
     showPick('<span class="tx"><b>' + esc(inf.y + '년 ' + inf.m + '월 · ' + inf.name) + '</b><small>' + esc('별 ' + inf.stars + '개' + (state ? ' · ' + state : '')) + '</small></span>');
   });
-  controls.addEventListener('start', () => { controls.autoRotate = false; fly = null; clearTimeout(resumeT); });
-  controls.addEventListener('end', () => { clearTimeout(resumeT); if (SPIN) resumeT = setTimeout(() => { controls.autoRotate = true; }, 6000); });
+  controls.addEventListener('start', () => { fly = null; poke(); });
+  controls.addEventListener('end', () => poke());
   if (window.WalsonHand) WalsonHand.show(canvas, { key: 'sky-drag', kind: 'drag', at: [0.5, 0.4], dx: 160, delay: 1400 });
 
   function resize() {
@@ -759,7 +773,7 @@ function start3d(renderer) {
       camera.position.setFromSpherical(new THREE.Spherical(0.01, fly.from.phi + fly.dphi * e, fly.from.theta + fly.dth * e));
       if (fly.z0 < 1) { zoom = fly.z0 + (1 - fly.z0) * e; applyZoom(); }
       camera.lookAt(controls.target);
-      if (p >= 1) { const cb = fly.cb; fly = null; controls.update(); if (cb) cb(); }
+      if (p >= 1) { const cb = fly.cb; fly = null; controls.update(); if (cb) cb(); poke(); }
     } else controls.update();
     updateShoot(t);
     renderer.render(scene, camera);
