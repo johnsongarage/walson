@@ -503,6 +503,30 @@
   }
   function cleanHidden(raw) { return Array.isArray(raw) ? raw.filter(function (id) { return !!byId(ITEMS, id); }) : []; }
   function cleanAcc(a) { return (a === '' || byId(ACCS, a)) ? a : ''; }   // 처음엔 머리 위 장식 없이(11/29 가르시아 "머리 리본은 기본적으로 안 쓰고 있게" — 예전 기본은 리본)
+  // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — { up: {h, t}, down: {h, t} }
+  // h = 색(0~359, -1 = 무채색), t = 톤(0 연하게 ~ 1 진하게). 그리기는 azit.html wallTint(크림 방 위에 벽 자리만 다시 칠함). 없으면 null = 고른 기본 벽지
+  function cleanWallPart(p) {
+    if (!p || typeof p !== 'object') return null;
+    var h = Number(p.h), t = Number(p.t);
+    if (!isFinite(h) || !isFinite(t)) return null;
+    return { h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1, t)) * 100) / 100 };
+  }
+  function cleanWall(w) {
+    if (!w || typeof w !== 'object') return null;
+    var up = cleanWallPart(w.up), down = cleanWallPart(w.down);
+    return up && down ? { up: up, down: down } : null;
+  }
+  // 친구에게 가는 방 모습엔 벽지 글자 하나뿐(예전 앱도 읽어야 해서 그대로) — 내 색이면 가장 가까운 기본 벽지 글자로
+  function themeLetter(st) {
+    var w = st.wall;
+    if (!w) return st.theme.charAt(0);
+    var h = w.up.h, t = w.up.t;
+    if (t >= 0.75) return 'n';                         // 아주 진하면 밤 블랙 핑크
+    if (h < 0) return 'j';                             // 무채색 → 크림
+    if (h >= 235 && h < 315) return 'l';               // 보라 쪽 → 라일락
+    if (h >= 315 || h < 25) return 'p';                // 분홍·빨강 쪽 → 분홍
+    return 'j';                                        // 그 밖(노랑·초록·파랑 등) → 크림 발바닥
+  }
   // 워킹패스 사진 도트 — 작은 PNG(점 그림이라 몇 KB)만 받는다. 모양이 이상하면 없는 것으로
   // art: 사진으로 그린 우리 개 캐릭터(11/30 dog-art.js — 그림 공장). 없으면 워킹패스 사진 도트(11/24). 둘 다 같은 자리(방 그림 png)
   function cleanPhotoDog(p) {
@@ -524,6 +548,7 @@
       photoDog: cleanPhotoDog(s.photoDog),
       dogPhoto: s.dogPhoto === true && !!cleanPhotoDog(s.photoDog),
       theme: THEMES.indexOf(s.theme) >= 0 ? s.theme : 'jelly',
+      wall: cleanWall(s.wall),   // 벽지 내 색(11/30) — null이면 theme 그대로
       acc: cleanAcc(s.acc),
       hidden: cleanHidden(s.hidden),
       pos: newPos ? cleanPos(s.pos) : {},
@@ -535,7 +560,7 @@
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
-      undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
+      undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
         from: typeof u.from === 'string' ? u.from.slice(0, 20) : '' } : null
     };
   }
@@ -543,6 +568,7 @@
     var o = { dog: st.dog, dogAuto: !!st.dogAuto, theme: st.theme, acc: st.acc, hidden: st.hidden, pos: st.pos, posV: POS_V, seen: st.seen || [], mood: st.mood, moodDay: st.moodDay };
     if (st.lampOn) o.lampOn = true;
     if (st.sky) o.sky = st.sky;
+    if (st.wall) o.wall = st.wall;
     if (st.turn && Object.keys(st.turn).length) o.turn = st.turn;
     if (st.sample) { o.sample = true; o.sampleV = st.sampleV; }
     if (st.undo) o.undo = st.undo;
@@ -553,8 +579,8 @@
   // 아직 없는 소품은 생기면 그 자리에 놓인다), 그 방에 없는 내 소품은 넣어 둔다([내 소품]에서 다시 꺼낼 수 있다).
   // 바로 전 모습은 undo에 남겨 [되돌리기]로.
   function copyRoom(st, p, room) {
-    st.undo = { theme: st.theme, acc: st.acc, pos: copyPosOf(st.pos), hidden: st.hidden.slice(), from: room.id };
-    st.theme = room.theme;
+    st.undo = { theme: st.theme, wall: st.wall || null, acc: st.acc, pos: copyPosOf(st.pos), hidden: st.hidden.slice(), from: room.id };
+    st.theme = room.theme; st.wall = null;   // 모델하우스 벽지 그대로(내 색은 되돌리기로 돌아온다)
     var a = byId(ACCS, room.acc); if (a && met(a.need, p)) st.acc = room.acc;
     Object.keys(room.pos).forEach(function (id) {
       var c = {}, q = room.pos[id]; for (var f in q) c[f] = q[f];
@@ -566,7 +592,7 @@
   }
   function undoCopy(st) {
     if (!st.undo) return st;
-    st.theme = st.undo.theme; st.acc = st.undo.acc; st.pos = st.undo.pos; st.hidden = st.undo.hidden; st.undo = null;
+    st.theme = st.undo.theme; st.wall = st.undo.wall || null; st.acc = st.undo.acc; st.pos = st.undo.pos; st.hidden = st.undo.hidden; st.undo = null;
     return st;
   }
   // 우리 개 도트 강아지 — 직접 고른 것 → 견종 → 털색(color가 있으면 크기와 함께) → 지난번에 털색으로 골라 둔 것 → 크기 → 워킹패스가 없으면 포메(시안 B안 기본).
@@ -695,7 +721,7 @@
     });
     var di = indexOf(DOGS, myDog(st, color)), ai = indexOf(ACCS, accOn(st, p));
     var tail = w[2] ? '.' + w[1].toString(16) + '.' + w[2].toString(16) : w[1] ? '.' + w[1].toString(16) : '';
-    return (di < 0 ? 0 : di).toString(36) + st.theme.charAt(0) + (ai + 1).toString(36) + String(Math.max(0, Math.min(3, p.level))) +
+    return (di < 0 ? 0 : di).toString(36) + themeLetter(st) + (ai + 1).toString(36) + String(Math.max(0, Math.min(3, p.level))) +
       w[0].toString(16) + tail;
   }
   function mySnapshot(color) { try { return snapshot(loadState(), progress(), color); } catch (e) { return null; } }
