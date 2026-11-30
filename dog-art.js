@@ -53,7 +53,8 @@
     pingP = (FN ? fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: '{"ping":1}' })
       .then(function (r) { return r.json().catch(function () { return null; }); }) : Promise.resolve(null))
       .then(function (j) {
-        var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [] };
+        var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
+          outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [] };   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
       }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
@@ -132,6 +133,30 @@
       return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
     });
   }
+
+  // 역할 옷(11/30 가르시아 "개사장·개바리스타·개요리사처럼 우리 집 개가 그 옷으로 돌아다니게" → A안) — 고른 캐릭터를 참고 그림으로,
+  // 그 역할 옷을 입은 앉은 캐릭터 한 장(서버 layout 'outfit') → 캐릭터와 같은 자르기 → 방 그림. 역할마다 이 휴대폰에 하나(OUT_KEY)
+  var OUT_KEY = 'walson_dog_outfit';
+  function outfit(o) {
+    return loadImg(o.ref).then(function (im) {
+      var pad = Math.round(Math.max(im.naturalWidth, im.naturalHeight) * 0.12);
+      var c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, pad, pad);
+      var data = c.toDataURL('image/png');
+      return call({ dog: 'o' + dev() + '_' + o.kind, kind: 'photo', breed: o.breed || '', image: data.slice(data.indexOf(',') + 1), mime: 'image/png', layout: 'outfit', suit: o.kind });
+    }).then(function (j) {
+      if (!j || !j.ok) throw (j || {});
+      if (j.layout !== 'outfit') throw { why: 'old' };
+      return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
+    }).then(fromImage);
+  }
+  function outfits() { try { var o = JSON.parse(get(OUT_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function saveOutfit(kind, cand) {
+    var o = outfits();
+    if (cand) o[kind] = { px: cand.px, at: cand.at || Date.now(), n: ((o[kind] && o[kind].n) || 0) + 1, off: false }; else delete o[kind];
+    return set(OUT_KEY, JSON.stringify(o));
+  }
+  function outfitOn(kind, on) { var o = outfits(); if (!o[kind]) return; o[kind].off = !on; set(OUT_KEY, JSON.stringify(o)); }
 
   // 캐릭터 털 대표 색 — 단짝 휴대폰에 보일 닮은 도트 강아지를 고를 때(견종을 안 적었을 때). 테두리처럼 아주 어두운 점은 빼고 평균
   function furOf(im) {
@@ -270,5 +295,5 @@
   }
 
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
-    fromImage: fromImage, furOf: furOf, TRIES: TRIES };
+    fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn };
 })();
