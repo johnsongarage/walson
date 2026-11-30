@@ -43,7 +43,8 @@
     '.nx-pl.on{opacity:1}.nx-pl.memory{background:radial-gradient(circle at 50% 40%,#232052 0%,#0b0c20 72%)}' +
     '.nx-pl .orb{position:relative;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;transition:transform 1s cubic-bezier(.16,.84,.24,1)}' +
     '.nx-pl .orb canvas{display:block;width:100%;height:100%}' +
-    '.nx-pl h2{margin:26px 0 8px;font-size:20px;font-weight:900;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
+    '.nx-pl h2{margin:26px 0 8px;font-size:24px;font-weight:900;letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
+    '.nx-pl h2 small{display:block;margin-top:4px;font-size:15px;font-weight:700;letter-spacing:0;color:#c3cbe2}' +
     '.nx-pl p{margin:0 auto;max-width:300px;font-size:16px;line-height:1.6;color:#c3cbe2;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .4s .85s,transform .4s .85s}' +
     '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
     '.nx-pl .btns{display:flex;gap:8px;margin-top:22px;width:100%;max-width:320px;opacity:0;transition:opacity .4s .95s}' +
@@ -264,13 +265,16 @@
       if (alDraw) alDraw(now);
     }
     // ── 행성 문 ──
+    // 행성 이름(11/30 가르시아 "다른 강아지의 별 이러지 말고 영어로 행성 이름을 지어 주자 — 누르면 설명이 나오게"):
+    //   Pawpiter(발바닥 paw + 목성 Jupiter, 읽으면 '퍼피터' — 다른 강아지 별) · Iris(무지개 여신 — 무지개다리 친구를 남기는 기억의 별). 누르면 이름 + 무엇인지 한 줄 + 설명
+    var PLANET = { others: ['Pawpiter', '다른 강아지 별'], memory: ['Iris', '기억의 별'] };
     function openPlanet(kind, from) {
       track(kind, 'open');
-      var memory = kind === 'memory';
+      var memory = kind === 'memory', nm = PLANET[memory ? 'memory' : 'others'];
       var back = document.createElement('div'); back.className = 'nx-pl' + (memory ? ' memory' : ''); back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true');
-      back.setAttribute('aria-label', memory ? '기억의 별' : '다른 강아지 별');
+      back.setAttribute('aria-label', nm[0] + ' — ' + nm[1]);
       back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas></div>' +
-        '<h2>' + (memory ? '기억의 별' : '다른 강아지 별') + '</h2>' +
+        '<h2>' + nm[0] + '<small>' + nm[1] + '</small></h2>' +
         (memory
           ? '<p><span class="tag">정성껏 준비하고 있어요</span><br>언젠가 무지개다리를 건넌 친구를 별로 남겨 둘 수 있는 곳이에요. 보호자가 직접 남기고, 누구에게 보일지도 직접 정하게 만들고 있어요.</p>'
           : '<p><span class="tag">아직 공사 중이에요</span><br>친구들이 자기 하늘을 보여 주기로 하면 이 행성에서 다른 강아지들의 별을 구경할 수 있어요. 지금은 친구들 별이 오는 중이에요.</p>') +
@@ -315,8 +319,8 @@
       if (lsGet('walson_sky_wait_' + kind)) { var wb = back.querySelector('[data-a="wait"]'); wb.textContent = '기다리는 중 ✓'; wb.disabled = true; }
     }
     if (o.doors) {
-      o.doors.innerHTML = '<button type="button" class="nx-door others" data-door="others"><i aria-hidden="true"></i><span>다른 강아지 별 보러 가기<small>친구들 하늘 구경 · 준비 중</small></span></button>' +
-        '<button type="button" class="nx-door memory" data-door="memory"><i aria-hidden="true"></i><span>기억의 별<small>무지개다리 친구 · 준비 중</small></span></button>';
+      o.doors.innerHTML = '<button type="button" class="nx-door others" data-door="others"><i aria-hidden="true"></i><span>Pawpiter<small>다른 강아지 별 · 준비 중</small></span></button>' +
+        '<button type="button" class="nx-door memory" data-door="memory"><i aria-hidden="true"></i><span>Iris<small>기억의 별 · 준비 중</small></span></button>';
       o.doors.addEventListener('click', function (e) { var b = e.target.closest('[data-door]'); if (b) openPlanet(b.getAttribute('data-door'), b); });
     }
     return {
