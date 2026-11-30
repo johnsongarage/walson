@@ -774,7 +774,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'stroller_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'stroller_win', 'desk_boss_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -3249,7 +3249,7 @@
   function goPlay(s) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
     var who = view === -1 ? host : guest, r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
-    var seat = r[0] === 'rest' ? seatOf(it) : null;   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
+    var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
       stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;
     }
@@ -3280,7 +3280,10 @@
   // 탈 때(RIDE_IN초): 앞에서 바구니 앞판 윗선(rim) 위까지 뛰어오르고(그동안은 개모차 앞), 개모차 안으로 떨어지며 창으로 얼굴이 내려와 앉는다
   // (떨어지는 동안은 inMask — 창과 개모차 그림 바깥만 보이고 지붕·바구니에 가림). 내릴 때(RIDE_OUT초)는 거꾸로. 크기는 뛰는 동안 보통 ↔ 창 크기로.
   // 앉을 때 살짝 내려앉았다 올라오고, 내리기 전엔 살짝 웅크린다. 한마디 하는 동안(ROLL_T초) 개모차가 앞바퀴 쪽(roll — 왼쪽 아래)으로 두 번 갔다 온다
-  var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] } };
+  // 사장님 책상(11/30 가르시아 "사장님 책상에 상호작용하면 강아지 의자 위에 얼굴만 올라오게") — 개모차와 같은 타기: 책상 앞에서 폴짝 넘어
+  // 의자에 앉고 얼굴만 책상 윗면 위로(desk_boss_win — 책상 윗면보다 위만 보임, _dev/azit-desk-win.py). 책상은 굴러가지 않는다(roll 0)
+  var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] },
+    desk_boss: { cx: 65, crown: 14, chin: 29.5, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
   // 도트 강아지 얼굴 자리 — [얼굴 가운데 x, 정수리 y, 턱 y](그림 폭·키에 대한 비율, 눈으로 잰 값). 파란 니트는 거꾸로 누운 자세라
   // 얼굴이 아래쪽. 워킹패스 사진 강아지는 머리 자리(headOf)에서 정수리를 재고 턱은 키의 32% 아래로 어림
@@ -3333,9 +3336,9 @@
   // 가리개(화면 점 배율로 한 번 만들어 둠, 흰 곳만 보임) — dx·dy = 개모차 그림 왼쪽 위에서 가리개 왼쪽 위까지(방 점)
   function winMask(r) {   // 창으로만(탄 동안)
     var key = 'win:' + r.win + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
-    var m = pic(r.win); if (!m) return null;
+    var m = pic(r.win), sp = pic(r.spr); if (!m || !sp) return null;
     if (r.mir) m = flipPic(m);
-    var c = document.createElement('canvas'); c.width = Math.round(m.width * Z); c.height = Math.round(m.height * Z);
+    var c = document.createElement('canvas'); c.width = Math.round(sp.width * Z); c.height = Math.round(sp.height * Z);   // 소품 그림 크기로(가리개가 원본 크기여도)
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
@@ -3349,7 +3352,7 @@
     var g = c.getContext('2d'); g.imageSmoothingEnabled = !!hs;
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.rim) * Z));
     g.globalCompositeOperation = 'destination-out'; g.drawImage(hs || sp, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(sp.width * Z), Math.round(sp.height * Z));
-    g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.drawImage(m, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(m.width * Z), Math.round(m.height * Z));
+    g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.drawImage(m, Math.round(IN_MX * Z), Math.round(IN_MY * Z), Math.round(sp.width * Z), Math.round(sp.height * Z));
     return (rideMasks[key] = { c: c, dx: -IN_MX, dy: -IN_MY });
   }
   // 출발! — 탄 강아지가 한마디 하는 동안 개모차(와 창 안 강아지)가 앞바퀴 쪽으로 갔다 왔다(방 점)
