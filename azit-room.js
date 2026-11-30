@@ -532,6 +532,22 @@
     var up = cleanWallPart(w.up, 'paw'), down = cleanWallPart(w.down, 'none');
     return up && down ? { up: up, down: down } : null;
   }
+  // 바닥 색·재질(11/30 가르시아 "123까지 하고" — Cornerlet 롤러 탭) — { m: wood(나무결 그대로)·tile(타일)·carpet(카펫), h, t }(h·t는 벽지 내 색 막대와 같은 값).
+  // 그리기는 azit.html floorTint(크림 방 바닥 자리만 다시 칠함 — _dev/azit-floor-mask.py). 없으면 null = 방 그림 바닥 그대로. 친구에게 가는 방 모습엔 안 감
+  var FLOOR_MATS = ['wood', 'tile', 'carpet'];
+  function cleanFloor(f) {
+    if (!f || typeof f !== 'object' || FLOOR_MATS.indexOf(f.m) < 0) return null;
+    var h = Number(f.h), t = Number(f.t);
+    if (!isFinite(h) || !isFinite(t)) return null;
+    return { m: f.m, h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1, t)) * 100) / 100 };
+  }
+  // 소품 색(11/30 Cornerlet 물방울) — { 소품 id: 색 이름 }. 그림에서 가장 많은 색 둘레만 고른 색으로 돌린다(azit.html dyedName). 내 방에서만 — 친구에겐 원래 색
+  var DYES = ['pink', 'red', 'orange', 'yellow', 'mint', 'sky', 'blue', 'purple', 'gray'];
+  function cleanDye(d) {
+    var o = {};
+    if (d && typeof d === 'object') Object.keys(d).forEach(function (id) { if (byId(ITEMS, id) && DYES.indexOf(d[id]) >= 0) o[id] = d[id]; });
+    return o;
+  }
   // 친구에게 가는 방 모습엔 벽지 글자 하나뿐(예전 앱도 읽어야 해서 그대로) — 내 색이면 가장 가까운 기본 벽지 글자로
   function themeLetter(st) {
     var w = st.wall;
@@ -552,6 +568,7 @@
     if (p.art === true) o.art = true;
     return o;
   }
+  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy'];   // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
   var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {
     var s = WalsonStore.object(KEY) || {};
@@ -565,6 +582,8 @@
       dogPhoto: s.dogPhoto === true && !!cleanPhotoDog(s.photoDog),
       theme: THEMES.indexOf(s.theme) >= 0 ? s.theme : 'jelly',
       wall: cleanWall(s.wall),   // 벽지 내 색(11/30) — null이면 theme 그대로
+      floor: cleanFloor(s.floor),   // 바닥 색·재질(11/30) — null이면 방 그림 바닥
+      dye: cleanDye(s.dye),         // 소품 색(11/30) — { 소품 id: 색 이름 }
       acc: cleanAcc(s.acc),
       hidden: cleanHidden(s.hidden),
       pos: newPos ? cleanPos(s.pos) : {},
@@ -573,10 +592,11 @@
       mood: (s.moodDay === todayKey() && MOODS.indexOf(s.mood) >= 0) ? s.mood : '',   // 오늘 기분은 그날만
       moodDay: s.moodDay === todayKey() ? s.moodDay : '',
       sample: s.sample === true, sampleV: s.sampleV,
+      curtain: CURTAINS.indexOf(s.curtain) > 0 ? s.curtain : '',
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
-      undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
+      undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), floor: cleanFloor(u.floor), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
         from: typeof u.from === 'string' ? u.from.slice(0, 20) : '' } : null
     };
   }
@@ -585,6 +605,9 @@
     if (st.lampOn) o.lampOn = true;
     if (st.sky) o.sky = st.sky;
     if (st.wall) o.wall = st.wall;
+    if (st.floor) o.floor = st.floor;
+    if (st.dye && Object.keys(st.dye).length) o.dye = st.dye;
+    if (st.curtain) o.curtain = st.curtain;
     if (st.turn && Object.keys(st.turn).length) o.turn = st.turn;
     if (st.sample) { o.sample = true; o.sampleV = st.sampleV; }
     if (st.undo) o.undo = st.undo;
@@ -595,8 +618,8 @@
   // 아직 없는 소품은 생기면 그 자리에 놓인다), 그 방에 없는 내 소품은 넣어 둔다([내 소품]에서 다시 꺼낼 수 있다).
   // 바로 전 모습은 undo에 남겨 [되돌리기]로.
   function copyRoom(st, p, room) {
-    st.undo = { theme: st.theme, wall: st.wall || null, acc: st.acc, pos: copyPosOf(st.pos), hidden: st.hidden.slice(), from: room.id };
-    st.theme = room.theme; st.wall = null;   // 모델하우스 벽지 그대로(내 색은 되돌리기로 돌아온다)
+    st.undo = { theme: st.theme, wall: st.wall || null, floor: st.floor || null, acc: st.acc, pos: copyPosOf(st.pos), hidden: st.hidden.slice(), from: room.id };
+    st.theme = room.theme; st.wall = null; st.floor = null;   // 모델하우스 벽지·바닥 그대로(내 색·바닥은 되돌리기로 돌아온다)
     var a = byId(ACCS, room.acc); if (a && met(a.need, p)) st.acc = room.acc;
     Object.keys(room.pos).forEach(function (id) {
       var c = {}, q = room.pos[id]; for (var f in q) c[f] = q[f];
@@ -608,7 +631,7 @@
   }
   function undoCopy(st) {
     if (!st.undo) return st;
-    st.theme = st.undo.theme; st.wall = st.undo.wall || null; st.acc = st.undo.acc; st.pos = st.undo.pos; st.hidden = st.undo.hidden; st.undo = null;
+    st.theme = st.undo.theme; st.wall = st.undo.wall || null; st.floor = st.undo.floor || null; st.acc = st.undo.acc; st.pos = st.undo.pos; st.hidden = st.undo.hidden; st.undo = null;
     return st;
   }
   // 우리 개 도트 강아지 — 직접 고른 것 → 견종 → 털색(color가 있으면 크기와 함께) → 지난번에 털색으로 골라 둔 것 → 크기 → 워킹패스가 없으면 포메(시안 B안 기본).
@@ -759,7 +782,7 @@
   }
 
   window.WalsonAzit = {
-    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, MOODS: MOODS, SHELVES: SHELVES,
+    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
