@@ -31,6 +31,8 @@
     shop_list_open: [],            // [동네]에서 동반 가게 목록을 열었음(2026-11-16) — 지도가 실제로 쓰이는지 보려고, 값 없음
     sky_door: ['door', 'act'],     // [밤하늘] 행성 문(2026-11-27 4단계 — 아직 준비 중인 곳) — door: others(다른 강아지 별)·memory(기억의 별),
                                    // act: open(들어가 봄)·wait(기다릴게요). 어느 행성을 먼저 완성할지 보려고. 이름·위치는 안 보냄
+    hyodo: ['act', 'what', 'to'],       // 효도 카드(2026-11-30 hyodo.html — 5060 입구) — act: char(이 화면에서 우리 개를 그림)·draw(장면 그림), what: hyo_kimjang 같은 장면,
+                                        // to: mom·grandma(받는 사람 — 누가 쓰는지 보려고). 보내기·저장은 share_click·card_saved(what hyodo-장면)로. 이름·말은 안 보냄
     azit_role: ['act', 'kind', 'fl'],   // [아지트] 우리 개 역할(2026-11-30) — act: wear(입힘)·flavor(성격 바꿈)·tap(그날 첫 누르기)·belly(5번째 벌러덩)·heart(진심 한마디)·sign_yes·sign_no(결재),
                                         // kind: boss·none, fl: up·care·tsun. 대사 내용·이름은 안 보냄. 역할이 아지트에 머물게 하는지 보려고
     dex_add: ['kind', 'first']     // 강아지 도감에 넣음(2026-11-23 개방명록) — kind: live(그 자리 화면 QR)·static(키링·카드 주소)·stale(지난 캡처),
