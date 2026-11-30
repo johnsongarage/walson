@@ -408,6 +408,9 @@
   .wm-parts button[aria-pressed="true"] { border-color: var(--line); box-shadow: 0 0 0 2px var(--hl); }
   .wm-parts i { display: inline-block; width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.22); }
   .wm-lab { display: flex; justify-content: space-between; margin: 2px 6px 0; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+  .walls.curtains { flex-wrap: wrap; }
+  .cur-pats { flex: 1 1 100%; margin: 4px 0 2px; align-items: center; }
+  .cur-pats-lab { font-weight: 800; font-size: 14px; color: var(--ink-soft); margin-right: 2px; }
   .wm-pats { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 6px 10px; }
   .wm-pats button { flex: 1 1 auto; min-width: 52px; padding: 7px 6px; border: 1.5px solid var(--panel-border); border-radius: 999px; background: var(--panel);
     color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
@@ -658,7 +661,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=42"></script>
+<script src="azit-room.js?v=43"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
@@ -1050,15 +1053,34 @@
   // 방 그림(+ 밤이면 창유리만 밤하늘) — 방 전체를 화면 픽셀로 한 장. 큰 원본을 받기 전엔 1x 미리보기를 키워서(흐림)
   var curPics = {}, curLoading = {};
   function curtainPic(k) {
-    if (!k || !CURTAIN[k]) return null;
-    if (!curPics[k] && !curLoading[k]) { curLoading[k] = true; loadImg(HDI + 'curtain_' + k + '.webp?v=1').then(function (im) { if (im) { curPics[k] = im; roomCache = {}; staticDirty = true; kick(); } }); }
+    if (k === 'cream') k = '_cream';   // 크림 + 무늬 — 원래 색 그대로 떼어 낸 판
+    if (k !== '_cream' && (!k || !CURTAIN[k])) return null;
+    if (!curPics[k] && !curLoading[k]) { curLoading[k] = true; loadImg(HDI + 'curtain_' + k.replace(/^_/, '') + '.webp?v=1').then(function (im) { if (im) { curPics[k] = im; roomCache = {}; staticDirty = true; kick(); } }); }
     return curPics[k] || null;
   }
-  function roomBitmap(name, sky, wall, curtain) {
+  // 커튼 무늬(11/30 "커튼에 무늬도") — 벽지 무늬 한 칸(patTile)을 커튼 천에 곱해 얹는다. 커튼은 오른쪽 벽에 걸려 있어 그 기울기대로,
+  // 천이 좁아 벽지보다 작게(CUR_PAT_SCALE). 덧그림의 투명한 곳은 그대로(destination-in)
+  var CUR_PAT_SCALE = 0.7, CUR_PAT_PASS = 3;
+  function curtainPattern(cn, id, k, ox, oy) {
+    var tile = patTile(id); if (!tile) return cn;
+    var t = document.createElement('canvas'); t.width = cn.width; t.height = cn.height;
+    var g = t.getContext('2d'); g.drawImage(cn, 0, 0);
+    g.save(); g.globalCompositeOperation = 'multiply';
+    var s = k * CUR_PAT_SCALE * tile.scale;
+    g.setTransform(s, WALL_SR * s, 0, s, -ox, -oy + 0);   // 화면 픽셀 기준 무늬 칸 — 오른쪽 벽 기울기
+    g.fillStyle = g.createPattern(tile.c, 'repeat');
+    for (var n = 0; n < CUR_PAT_PASS; n++) g.fillRect(0, -800, (cn.width + ox) / s + 200, (cn.height + oy) / s + 1600);   // 좁은 천에선 벽지만큼 연하면 안 보여서 겹쳐 진하게
+    g.restore();
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(cn, 0, 0);
+    return t;
+  }
+  function roomBitmap(name, sky, wall, curtain, cpat) {
     var rp = roomPic(name); if (!rp) return null;
-    var wp = winPics[sky] || null, cp = curtainPic(curtain);
+    cpat = cpat && cpat !== 'none' ? cpat : '';
+    var wp = winPics[sky] || null, cp = curtainPic(curtain || (cpat ? 'cream' : ''));
+    if (cpat && !patTile(cpat)) { wallMask('paw'); cpat = cpat === 'paw' ? '' : cpat; }   // 발바닥 한 칸은 받은 뒤에
     var wkey = wall ? JSON.stringify(wall) + (wallMask('up') && wallMask('down') ? '+' : '-') + (wallMasks.shade ? 's' : '') + (wallMasks.paw ? 'p' : '') : '';
-    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0) + '|' + wkey + '|' + (cp ? curtain : '');
+    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0) + '|' + wkey + '|' + (cp ? (curtain || 'cream') + cpat : '');
     if (roomCache.key === key) return roomCache.c;
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), c;
     // 줄여서 세운 방 그림은 따로 한 장 둔다(11/30) — 벽지 내 색을 끄는 동안 색만 바뀌니 매번 줄이고 세우지 않게
@@ -1080,6 +1102,7 @@
       var cx = Math.round(CUR_BOX[0] / HS * Z), cy = Math.round(CUR_BOX[1] / HS * Z);
       var cw = Math.round((CUR_BOX[0] + CUR_BOX[2]) / HS * Z) - cx, ch = Math.round((CUR_BOX[1] + CUR_BOX[3]) / HS * Z) - cy;
       var cn = smallCopy(cp, cw, ch); if (!rp.small) sharpen(cn, 0.18);
+      if (cpat) cn = curtainPattern(cn, cpat, cw / CUR_BOX[2], cx, cy);
       c.getContext('2d').drawImage(cn, cx, cy);
     }
     roomCache = { key: key, c: c };
@@ -1740,7 +1763,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
     var myWall = o.me && state.wall ? state.wall : null;   // 벽지 내 색은 내 방만(친구 방·모델하우스는 기본 벽지 그림)
-    var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, o.me ? state.curtain : '');
+    var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, o.me ? state.curtain : '', o.me ? state.curtainPat : '');
     if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
@@ -2155,6 +2178,17 @@
       b.addEventListener('click', function () { state.curtain = k; save(); staticDirty = true; refreshModel(); ui(); fillCurtains($('ep-curtains')); });
       box.appendChild(b);
     });
+    // 무늬 — 벽지 무늬와 같은 다섯(없음·발바닥·줄무늬·물방울·체크)
+    var pats = el('div', 'wm-pats cur-pats');
+    pats.appendChild(el('span', 'cur-pats-lab', '무늬'));
+    (AZ.CURTAIN_PATS || []).forEach(function (id) {
+      var q = WALL_PATS.filter(function (w) { return w[0] === (id || 'none'); })[0];
+      var b = el('button', null, q[1]); b.type = 'button';
+      b.setAttribute('aria-pressed', (state.curtainPat || '') === id ? 'true' : 'false');
+      b.addEventListener('click', function () { state.curtainPat = id; save(); staticDirty = true; refreshModel(); ui(); fillCurtains($('ep-curtains')); });
+      pats.appendChild(b);
+    });
+    box.appendChild(pats);
   }
   // 방명록 줄 — 도감의 만난 날 기록(log). 11/23 전에 넣은 강아지는 기록이 없어 처음 만난 날 한 줄로
   function linesOf(e, idx) {

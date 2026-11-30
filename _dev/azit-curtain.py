@@ -73,6 +73,11 @@ def main():
     ys, xs = np.nonzero(cloth | edge)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     h, L, Sx = hd.hls(img)
+    # 크림(원래 색 그대로) — 크림 커튼에 무늬를 얹을 때 쓰는 판(11/30 "커튼에 무늬도")
+    out = np.zeros((img.shape[0], img.shape[1], 4))
+    out[cloth, :3] = img[cloth]; out[cloth, 3] = 1
+    crop = (np.clip(out[y0:y1, x0:x1], 0, 1) * 255).round().astype(np.uint8)
+    Image.fromarray(crop, "RGBA").save(os.path.join(hd.OUT, "curtain_cream.webp"), "WEBP", quality=90, method=6)
     for name, (hue, sat, dl) in COLORS.items():
         out = np.zeros((img.shape[0], img.shape[1], 4))
         Lc = L[cloth]
