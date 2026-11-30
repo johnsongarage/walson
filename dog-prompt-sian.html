@@ -191,21 +191,26 @@
   function breed() { return ($('breed').value || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30); }
 
   function setSrv() {
-    var el = $('srv'), t;
+    var el = $('srv'), t, bad = false;
     if (!P) { el.innerHTML = '<span class="err">서버 글을 못 읽었어요.</span> 잠시 뒤 다시 열어 주세요.'; el.className = 'srv no'; return; }
     t = '글 판 <b>' + VERSION + '</b> · 모델 <code>' + MODEL + '</code> · 그림 크기 1K';
     if (live === null) t += ' · 서버에 올라간 판 확인 중…';
     else if (live === 'off') t += ' · 서버에 올라간 판은 확인 못 했어요(연결 안 됨)';
     else if (live.v === VERSION) t += ' · 서버에 올라간 판도 <b>' + live.v + '</b> — 같아요';
-    else t += ' · 서버에 올라간 판은 <b>' + (live.v || '옛 판') + '</b> — 이 글과 달라요(글을 고친 뒤 서버에 아직 안 올렸을 수 있어요)';
+    else {   // 판 번호는 글 말고 다른 기능(그림 보관 등)을 고쳐도 올라간다 — 역할 옷·장면 이름 목록까지 견줘 본다
+      bad = !(live.v && sameList(live.outfits, Object.keys(P.OUTFITS)) && sameList(live.scenes, Object.keys(P.SCENES)));
+      t += ' · 서버에 올라간 판은 <b>' + (live.v || '옛 판') + '</b>(이 글은 ' + VERSION + ') — 판 번호는 글 말고 다른 기능을 고쳐도 올라가요. 역할 옷·장면 목록은 ' +
+        (bad ? '<b>달라요</b>(서버에 아직 안 올렸을 수 있어요)' : '같아요') + '.';
+    }
     el.innerHTML = t;
-    el.className = 'srv' + (live && live !== 'off' && live.v !== VERSION ? ' no' : '');
+    el.className = 'srv' + (bad ? ' no' : '');
   }
+  function sameList(a, b) { return Array.isArray(a) && a.length === b.length && b.every(function (k) { return a.indexOf(k) >= 0; }); }
   function ping() {
     if (!FN) { live = 'off'; setSrv(); return; }
     fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: '{"ping":1}' })
       .then(function (r) { return r.json().catch(function () { return null; }); })
-      .then(function (j) { live = j && j.ok ? { v: j.v || '' } : { v: '' }; setSrv(); })
+      .then(function (j) { live = j && j.ok ? { v: j.v || '', outfits: j.outfits || null, scenes: j.scenes || null } : { v: '' }; setSrv(); })
       .catch(function () { live = 'off'; setSrv(); });
   }
 
