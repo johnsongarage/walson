@@ -185,9 +185,9 @@
     // 옮기는 선반 — slots = 소품을 올리는 자리 [x, y(윗면 줄), 폭, 높이 한도](선반 그림 왼쪽 위에서 방 점, 뒤집으면 좌우로), slot0 = 자리 번호 시작
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
     { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '2단 수납장', need: { walks: 9 }, stash: true,
-      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [14, 33, 16, 15], [27, 39, 16, 15]] },
+      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [15, 26, 16, 16], [28, 32, 16, 16], [15, 39, 16, 16], [28, 45, 16, 16]] },   // 윗면 둘 · 가운데 칸 둘 · 아래 칸 둘(12/01 가르시아 "밑에 칸 수납")
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
-      slot0: 20, slots: [[19, 12, 16], [17, 25, 17, 16], [16, 39, 18, 16], [15, 52, 20, 16]] },
+      slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
     { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
       slot0: 30, slots: [[12, 17, 16], [26, 24, 16]] },
     { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)

@@ -119,3 +119,17 @@ Its back is flat as if fixed to a wall.
 Proportions: about 3:4 (taller than wide).
 Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
 ```
+
+## 작은 테이블(바닥) — `table_small`
+
+12/01 가르시아 "작은 테이블도 하나 만들어야 해". 위판에 작은 소품(화분·컵·레코드)을 올리는 바닥 선반으로 쓴다 — 윗면이 넓게 보여야 한다.
+붙이는 그림: 커피 머신(방 각도 견본). 새 대화.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a small low square side table in warm light-oak wood — a thick flat tabletop with softly rounded corners and four short, slightly tapered legs. The tabletop is completely EMPTY (nothing on it) and its flat top surface is clearly visible.
+It stands on the floor: one side faces the lower left and the other faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 4:3 (wider than tall), about as tall as a small dog's back.
+Pure white background (#FFFFFF) — the gaps between the legs must also be plain white, with nothing behind the table. No floor, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
