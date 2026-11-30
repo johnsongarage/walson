@@ -37,9 +37,14 @@
 // 우리 개 캐릭터(11/30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터, 아지트 강아지·역할 그림의 바탕): layout 'char' →
 //   한 마리 앉은 도트 캐릭터 한 장(1:1, 초록 바탕 — 앱이 dog-sheet.js 'char'로 잘라 아지트 강아지로). "우리 애다"가 전부라 생김새 지키기를 맨 앞에.
 //   역할 그림(scene)은 앱에서 고른 캐릭터 그림을 참고 그림으로 보낸다 — 방 강아지와 같은 얼굴로.
+//
+// 역할 옷(11/30 가르시아 "아지트에서 수트를 하나씩 추가해서 우리 집 개가 저러고 돌아다니는 걸 연출 — 개사장·개바리스타·개요리사" → "A로 진행"):
+//   layout 'outfit' + suit(OUTFITS 이름) → 'char'와 같은 앉은 도트 캐릭터 한 장(초록 바탕)인데 그 역할 옷을 입은 모습. 참고 그림 = 고른 우리 개 캐릭터.
+//   방 강아지가 역할을 입으면 이 그림으로 갈아입고 돌아다닌다(앱 dog-art.js outfit · azit.html). 장면·소품·글자 없이 옷과 모자만.
+//   한도는 같은 표 — 역할마다 3번(번호를 'o휴대폰번호_역할'로 보내서).
 
 const MODEL = 'gemini-nano-banana-2.1';
-const VERSION = '2026-11-30';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
+const VERSION = '2026-11-30b';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -191,7 +196,17 @@ One dog only, centered, about 80% of the picture height, with an empty margin ar
 No text, no frames, no ground, no shadow, no props, no effects.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 `;
-const LAYOUT_NAMES = ['3x3', '3x2', 'pose', 'walk', 'scene', 'char'];
+// 역할 옷(위 설명) — 옷·모자는 누구나 아는 흔한 모양만, 글자·로고 없이. 앱 azit-role.js ROLES와 이름을 맞춘다(없는 역할 옷은 미리 만들어 둔 것)
+const OUTFITS = {
+  boss: 'a neat dark navy business suit jacket over a white shirt collar with a red necktie',
+  detective: 'a beige trench coat with the collar up and a brown detective hat (fedora) on its head',
+  chef: "a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat",
+  barista: 'a dark brown barista apron with a neck strap over a light striped shirt, and a small brown flat cap',
+} as const;
+type OutfitName = keyof typeof OUTFITS;
+const OUTFIT = (breed: string, kind: OutfitName) => CHAR(breed).replace('No text, no frames,', `Outfit: the dog wears ${OUTFITS[kind]} ${WEAR}. Draw the clothes in the same pixel style, fitted to this dog's body size and shape; the clothes must not hide the face or ears.
+No text, no logos, no frames,`).replace('Keep any clothes the dog wears.', 'Replace any clothes from the photo with the outfit below.');
+const LAYOUT_NAMES = ['3x3', '3x2', 'pose', 'walk', 'scene', 'char', 'outfit'];
 
 function cors(req: Request) {
   const o = req.headers.get('origin') || '';
@@ -225,7 +240,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES });
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS) });
   const dog = String(b?.dog || '');
   const kind = b?.kind === 'breed' ? 'breed' : 'photo';
   const breed = String(b?.breed || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30);
@@ -234,7 +249,9 @@ Deno.serve(async (req) => {
   const layout: LayoutName = (['3x2', 'pose', 'walk'] as const).find((k) => k === b?.layout) || '3x3';
   const L = LAYOUTS[layout];
   const scene = b?.layout === 'scene';
-  const char = b?.layout === 'char';
+  const outfit: OutfitName | null = b?.layout === 'outfit' ? ((Object.keys(OUTFITS) as OutfitName[]).find((k) => k === b?.suit) || null) : null;
+  if (b?.layout === 'outfit' && !outfit) return out({ ok: false, why: 'bad' }, 400);
+  const char = b?.layout === 'char' || !!outfit;
   const suit: SuitName = (Object.keys(SCENES) as SuitName[]).find((k) => k === b?.suit) || 'cute';
   const look: Look = {
     walk: b?.look?.walk in WALK_FACE ? b.look.walk : (Math.random() < 0.5 ? 'smile' : 'calm'),
@@ -258,7 +275,7 @@ Deno.serve(async (req) => {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [
-          { text: char ? CHAR(breed) : scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
+          { text: outfit ? OUTFIT(breed, outfit) : char ? CHAR(breed) : scene ? SCENE_COMMON(breed) + SCENES[suit] : L.prompt(breed, look) },
           { inline_data: { mime_type: mime, data: image } },
           ...(g ? [{ inline_data: { mime_type: 'image/png', data: g } }] : []),
         ] }],
@@ -279,7 +296,7 @@ Deno.serve(async (req) => {
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
-    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}) });
+    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));
     await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
