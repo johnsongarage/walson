@@ -161,7 +161,8 @@
   }
   function decode(text) {
     var p = String(text || '').replace(/^#/, '').split('.');
-    if (p.length !== 5 || p[0] !== '1' || !/^[0-7]$/.test(p[1]) || !/^\d{6}$/.test(p[2]) || p[4].length > 260) return null;
+    // 강아지 번호는 DOG_IDS 안이면 다(11/30 — 예전엔 0~7만 받아 골든·웰시코기 같은 강아지 하늘 링크가 "열지 못했어요"로 떴다)
+    if (p.length !== 5 || p[0] !== '1' || !/^\d{1,2}$/.test(p[1]) || +p[1] >= DOG_IDS.length || !/^\d{6}$/.test(p[2]) || p[4].length > 260) return null;
     var y = +p[2].slice(0, 4), mo = +p[2].slice(4, 6);
     if (y < 2025 || y > 2100 || mo < 1 || mo > 12) return null;
     var name = '';

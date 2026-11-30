@@ -18,89 +18,182 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@300;500;800;900&display=swap">
 <!--
   산책 별자리 3D 하늘(2026-11-27 가르시아 "하늘을 3D로 둘러보는 거 남에게 공유할 수 있게" → "1단계 만들어 줘").
-  - 주소에 # 뒤 글자가 없으면 = 내 하늘: 이 휴대폰 산책 기록으로(walk-stars.js WalsonStars.sky) — [친구에게 보내기]로 링크를 만든다.
-  - # 뒤 글자가 있으면 = 받은 하늘: 그 글자만으로 그린다(WalsonStars.decode — 강아지·이름·달마다 별 크기·색). 내 기록은 읽지 않는다.
-    맨 아래 [우리 개 하늘 만들기]로 [아지트] 내 하늘(만난 날 별)로 — 공유 링크가 새 사람이 들어오는 입구(?from=sky로 유입 셈).
-  - 3D는 three.js(vendor/three, 3D 키링과 같은 파일) — 시안 constellation-sian.html ③에서 옮김. 3D를 못 그리는 브라우저는 이번 달 하늘만 2D로.
-  - 밤하늘 화면이라 블랙·젤리 테마와 상관없이 늘 어두운 색(theme.js 변수 안 씀).
+  2026-11-30 하늘 기록 시안(sky-record-sian.html)을 그대로 들임(가르시아 "이 시안 sky.html에 적용해줘") — [산책] 맨 위 하늘 칸이 여는 기록 화면.
+  기획 문서: claude.ai/artifact/Vkm13UGcX464m83U9jDcRo.
+  - 주소에 # 뒤 글자가 없으면 = 내 하늘: 이 휴대폰 산책 기록으로. # 뒤 글자가 있으면 = 받은 하늘: 그 글자만으로 그린다(WalsonStars.decode —
+    강아지·이름·달마다 별 크기·색). 받은 하늘은 내 기록을 읽지 않고, 흐린 판 대신 맨 아래 [우리 개 하늘 만들기]와 WALSON 두 줄(공유 링크가 새 사람이 들어오는 입구, ?from=sky).
+  - 바탕은 3D 하늘(둥근 지붕·바탕별·은하수·언덕·달마다 별자리·만난 날 별·별똥별). 순찰대·UFO는 시안대로 뺐다(그림·코드는 night-extras.js에 남김).
+  - 산 아래 흐린 판 = 밤하늘(night.html) 화면 내용: 달 넘기기 · 이정표(별자리·보름·은하수) · 산책 목록 · 이 달 숫자 · 지금까지 한 줄 + [보내기].
+    산책 목록은 그 달 모든 산책 — 별 없는 산책(다녀와서 적은 산책·5분 미만)도 흐린 점으로. 별 있는 줄을 누르면 그 달 별자리로 날아가 그날 별에 고리, 위에 [별 카드].
+    [보내기]는 작은 판에서 이름 넣기·시간대 색을 고르고 보낸다(예전 sky.html과 같은 링크 — 날짜·위치 없음).
+  - 오른쪽: 다른 강아지 별 · 기억의 별(night-extras.js 행성 문 — 준비 중), 작고 흐리게.
+  - 위 오른쪽 [3D][2D] — 2D는 같은 화면에서 밤하늘 그림(walk-stars.js SkyCanvas)으로. 고른 쪽은 이 휴대폰에 기억(walson_sky_view), ?view=3d|2d면 그쪽으로 열고 기억.
+  - 들어올 때 카메라: 별자리를 화면 위쪽에(13° 아래를 봄 — DROP), 이름표·산 능선이 흐린 판 위로. 다른 달로 날아갈 때도 같은 틀.
+  - 글씨 함렛(글씨 시안 열 가지 중 "3번으로") · 흐린 판 손잡이(#grab) 누르기·끌기로 내리기/올리기 · 판이 올라온 동안 하늘을 누르면 판만 내림 ·
+    두 손가락·휠 확대(zoomAt — 손가락 밑으로 다가감) · 하늘은 아무것도 안 할 때만 천천히 돈다(누르면 멈추고 5초 쉬면 다시 — poke·calm).
+  - 아무것도 밖으로 보내지 않는다. 3D를 못 그리는 브라우저는 같은 화면 2D로.
 -->
 <style>
-  :root { --sky: #05061a; --ink: #f4f1ff; --soft: rgba(230, 224, 255, .72); --pink: #ffb8d8; --btn: #e0457b; }
+  :root { --sky: #05061a; --ink: #f4f1ff; --soft: rgba(230, 224, 255, .74); --gold: #ffd38a; --btn: #ff5c9d;
+    /* 글씨 — 함렛(11/30 가르시아 글씨 시안 열 가지 중 "3번으로 해줘" — 잡지 표지: 굵기 대비 300 ↔ 900, 달 숫자를 크게, 이정표는 숫자가 위).
+       별 카드·행성 창은 각자 글씨(walk-stars.js·night-extras.js) 그대로 */
+    --fb: 'Hahmlet', Pretendard, 'Apple SD Gothic Neo', serif; --fh: var(--fb); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--sky); color: var(--ink); overflow: hidden;
-    font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-tap-highlight-color: transparent; }
+    font-family: var(--fb); -webkit-tap-highlight-color: transparent; }
+  .t1, .mrow b, .mile b, .fold summary, .list .d, .num b, .pick b { font-family: var(--fh); }
+  [hidden] { display: none !important; }
   .box { position: fixed; inset: 0; }
   .box canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .top { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 10px;
-    padding: calc(12px + env(safe-area-inset-top)) 16px 28px; background: linear-gradient(rgba(5, 6, 26, .85), rgba(5, 6, 26, 0)); pointer-events: none; }
+  /* 위 줄 — 뒤로 · 달 제목 · 3D/2D */
+  .top { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: flex-start; gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 26px; background: linear-gradient(rgba(5, 6, 26, .85), rgba(5, 6, 26, 0)); pointer-events: none; }
   .top a, .top button { pointer-events: auto; }
   .back { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); text-decoration: none;
     background: rgba(255, 255, 255, .1); font-size: 22px; line-height: 1; }
-  .back[hidden] { display: none; }
-  .t1 { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.3; word-break: keep-all; }
-  .t2 { margin: 2px 0 0; font-size: 15px; color: var(--soft); line-height: 1.45; word-break: keep-all; }
-  .hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(190px + env(safe-area-inset-bottom)); margin: 0; padding: 6px 12px; border-radius: 999px;
-    background: rgba(20, 16, 50, .6); color: var(--soft); font-size: 14px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
-  .card { position: fixed; left: 16px; right: 16px; bottom: calc(170px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto;
-    padding: 12px 40px 12px 14px; border-radius: 14px; background: rgba(20, 16, 50, .9); border: 1px solid rgba(255, 255, 255, .16); }
-  .card[hidden] { display: none; }
-  .card b { display: block; font-size: 16px; }
-  .card small { display: block; margin-top: 3px; font-size: 15px; color: var(--soft); }
-  .card button { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--soft); font-size: 20px; }
-  .bot { position: fixed; left: 0; right: 0; bottom: 0; padding: 30px 16px calc(14px + env(safe-area-inset-bottom));
+  .tt { flex: 1; min-width: 0; }
+  .t1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.3; letter-spacing: -.03em; word-break: keep-all; }
+  .t2 { margin: 2px 0 0; font-size: 15px; font-weight: 300; color: var(--soft); line-height: 1.45; word-break: keep-all; }
+  .seg { flex: none; display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+  .seg button { min-width: 46px; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--soft); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #fff; color: #1b1d33; }
+  .seg button:disabled { opacity: .35; }
+  /* 오른쪽 — 다른 하늘(준비 중) */
+  /* 오른쪽 행성 문 — 작고 연하게(11/30 가르시아 "다른강아지별, 기억별 크기 작고 연하게 해줘"): 46 → 30px, 빛 번짐·글씨를 덜어 하늘을 가리지 않게 */
+  .side { position: fixed; right: 6px; top: 30%; z-index: 3; display: flex; flex-direction: column; gap: 12px; opacity: .78; }
+  .door { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 58px; padding: 4px 0; border: 0; background: none; color: rgba(238, 241, 251, .82);
+    font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer; }
+  .door i { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); }
+  .door.others i { background: radial-gradient(circle at 34% 30%, #ffeef5, #f4a9c8 55%, #8a4f73); box-shadow: 0 0 8px rgba(255, 140, 190, .28); }
+  .door.memory i { background: radial-gradient(circle at 34% 30%, #f8f6ff, #cdc2ff 55%, #625a9c); box-shadow: 0 0 8px rgba(190, 175, 255, .26); }
+  .door span { text-shadow: 0 1px 5px rgba(0, 0, 0, .6); }
+  /* 고른 산책·달 — 위 카드 */
+  .pick { position: fixed; left: 14px; right: 14px; top: calc(78px + env(safe-area-inset-top)); z-index: 4; max-width: 440px; margin: 0 auto;
+    display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; border-radius: 14px; background: rgba(20, 16, 50, .9); border: 1px solid rgba(255, 255, 255, .16); }
+  .pick .tx { flex: 1; min-width: 0; }
+  .pick b { display: block; font-size: 16px; }
+  .pick small { display: block; margin-top: 2px; font-size: 14px; color: var(--soft); }
+  .pick .go { flex: none; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--btn); color: #fff; font: inherit; font-size: 15px; font-weight: 800; text-decoration: none; display: grid; place-items: center; cursor: pointer; }
+  .pick .x { flex: none; width: 34px; height: 34px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 20px; cursor: pointer; }
+  /* 산 아래 흐린 판 — 밤하늘 화면 내용(11/30 가르시아 "흐릿한 배경 메뉴로 … 별자리와 산 아래에") */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 37vh; overflow: hidden;
+    padding: 6px 14px calc(12px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    background: rgba(12, 14, 40, .44); border-top: 1px solid rgba(255, 255, 255, .14);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: max-height .35s ease; }
+  .dock.tall { max-height: 74vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .dock-in { max-width: 470px; margin: 0 auto; }
+  /* 손잡이 — 누르면 판을 내리고(접는 칸을 닫고 산 아래로), 내려 있을 땐 올린다(산책 목록). 아래·위로 끌어도 된다(11/30 가르시아 "올라오는 버튼 눌러서 내리는기능") */
+  .grab { display: block; width: 88px; height: 26px; margin: -4px auto 2px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; position: relative; -webkit-tap-highlight-color: transparent; }
+  .grab::before { content: ''; position: absolute; left: 24px; right: 24px; top: 9px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .34); transition: background .2s; }
+  .grab::after { content: ''; position: absolute; left: 50%; top: 15px; width: 7px; height: 7px; margin-left: -4px; border-right: 2px solid rgba(255, 255, 255, .5); border-bottom: 2px solid rgba(255, 255, 255, .5);
+    transform: rotate(-135deg); opacity: .8; transition: transform .25s; }
+  .dock.tall .grab::after { transform: rotate(45deg); top: 13px; }
+  .grab:hover::before, .grab:focus-visible::before { background: rgba(255, 255, 255, .6); }
+  .grab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 10px; }
+  .mrow { display: flex; align-items: center; justify-content: space-between; }
+  .mrow b { display: flex; align-items: baseline; gap: 6px; font-size: 16px; font-weight: 900; color: var(--gold); }
+  .mrow b .big { font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+  .mrow b .sm { font-size: 14px; font-weight: 300; color: var(--soft); }
+  .mrow button { width: 42px; height: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 18px; cursor: pointer; }
+  .mrow button:disabled { opacity: .25; cursor: default; }
+  .miles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+  .mile { display: flex; flex-direction: column-reverse; border-radius: 12px; padding: 6px 4px 5px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); text-align: center; }
+  .mile b { display: block; font-size: 14px; font-weight: 500; }
+  .mile small { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); }
+  .mile.on { background: rgba(255, 211, 138, .14); border-color: rgba(255, 211, 138, .55); }
+  .mile.on b, .mile.on small { color: var(--gold); }
+  .fold { margin-top: 6px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+  .fold summary { list-style: none; cursor: pointer; padding: 11px 12px; font-size: 17px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary::after { content: '▸'; margin-left: auto; color: var(--soft); }
+  .fold[open] summary::after { content: '▾'; }
+  .fold summary small { font-size: 14px; font-weight: 700; color: var(--soft); }
+  .list { list-style: none; margin: 0; padding: 0 6px 6px; }
+  .list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 6px; border: 0; border-top: 1px solid rgba(255, 255, 255, .07);
+    background: none; color: #eef1fb; font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .list li:first-child button { border-top: 0; }
+  .list .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+  .list .dot.none { background: none !important; box-shadow: none; border: 1.5px dashed rgba(230, 224, 255, .55); }
+  .list .d { flex: none; min-width: 78px; font-weight: 800; }
+  .list .m { color: var(--soft); font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .go { margin-left: auto; color: var(--gold); font-weight: 800; }
+  .list .empty { padding: 6px 8px 10px; font-size: 15px; color: var(--soft); }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px 8px; }
+  .num { border-radius: 10px; background: rgba(255, 255, 255, .05); padding: 8px 10px; }
+  .num b { display: block; font-size: 21px; font-weight: 900; letter-spacing: -.02em; color: var(--gold); }
+  .num small { display: block; margin-top: 2px; font-size: 14px; font-weight: 300; color: #c3cbe2; }
+  .num.wide { grid-column: 1 / -1; }
+  .sofar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--soft); }
+  .sofar span { flex: 1; min-width: 0; }
+  .sofar button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .toast { position: fixed; left: 50%; top: calc(140px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 32px); z-index: 6;
+    padding: 10px 14px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; font-weight: 700; text-align: center; }
+  /* 받은 하늘 — 흐린 판 대신 맨 아래 [우리 개 하늘 만들기] + WALSON 두 줄(홍보물 두 줄 — site-config.js brand) */
+  .bot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 30px 16px calc(14px + env(safe-area-inset-bottom));
     background: linear-gradient(rgba(5, 6, 26, 0), rgba(5, 6, 26, .92) 40%); }
   .bot-in { max-width: 440px; margin: 0 auto; }
-  .opts { display: flex; gap: 8px; margin-bottom: 8px; }
-  .opts label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 12px;
-    background: rgba(255, 255, 255, .08); font-size: 15px; font-weight: 700; color: var(--soft); }
-  .opts input { width: 18px; height: 18px; accent-color: var(--btn); margin: 0; }
   .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border: 0; border-radius: 14px;
-    background: var(--btn); color: #fff; font: inherit; font-size: 16px; font-weight: 900; text-decoration: none; }
+    background: var(--btn); color: #fff; font: inherit; font-size: 16px; font-weight: 900; text-decoration: none; cursor: pointer; }
   .note { margin: 8px 0 0; font-size: 14px; color: var(--soft); text-align: center; line-height: 1.5; word-break: keep-all; }
-  .note.lock { display: flex; align-items: center; justify-content: center; gap: 5px; }   /* 11/29 자물쇠 + 한마디 */
+  .note.lock { display: flex; align-items: center; justify-content: center; gap: 5px; }
   .note .lk { width: 12px; height: 12px; flex: none; }
   .brand { margin: 10px 0 0; text-align: center; line-height: 1.35; }
-  .brand b { display: block; font-size: 16px; letter-spacing: .08em; color: var(--pink); }
+  .brand b { display: block; font-size: 16px; letter-spacing: .08em; color: #ffb8d8; }
   .brand span { font-size: 14px; color: var(--soft); }
-  .toast { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 32px);
-    padding: 10px 14px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; font-weight: 700; text-align: center; z-index: 5; }
-  .toast[hidden] { display: none; }
-  [hidden] { display: none !important; }
-  /* 순찰대 말풍선(11/27) — 3D 로켓 위를 따라다님 */
-  .say3d { position: fixed; left: 0; top: 0; z-index: 4; max-width: 220px; font-size: 14px; font-weight: 800; line-height: 1.35; color: #1b1d33; background: #fff;
-    padding: 6px 9px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .25s; }
-  .say3d::after { content: ''; position: absolute; left: var(--ax, 18px); bottom: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
-  /* 로켓이 위 제목 가까이 오면 말풍선을 로켓 아래로 — 제목을 가리지 않게 */
-  .say3d.below::after { bottom: auto; top: -6px; border-top: 0; border-bottom: 6px solid #fff; }
+  /* 보내기 판 — [보내기]를 누르면 아래에서(이름 넣기·시간대 색 → 친구에게 보내기) */
+  .send { position: fixed; inset: 0; z-index: 8; display: flex; align-items: flex-end; justify-content: center; background: rgba(4, 4, 18, .5); }
+  .send-in { width: 100%; max-width: 470px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    background: rgba(20, 18, 52, .97); border-top: 1px solid rgba(255, 255, 255, .16); }
+  .send-in h2 { margin: 0 0 12px; font-size: 18px; font-weight: 900; }
+  .opts { display: flex; gap: 8px; margin-bottom: 10px; }
+  .opts label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px;
+    background: rgba(255, 255, 255, .08); font-size: 15px; font-weight: 500; color: var(--ink); }
+  .opts input { width: 18px; height: 18px; accent-color: var(--btn); margin: 0; }
+  .send-x { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 16px; cursor: pointer; }
 </style>
 </head>
 <body>
-<div class="box" id="box"><canvas id="c3d" aria-label="산책 별자리 밤하늘 — 손가락으로 끌어 둘러보기"></canvas><canvas id="c2d" hidden aria-label="이번 달 산책 별자리"></canvas></div>
-<div class="say3d" id="say3d" aria-live="polite"></div>
+<div class="box" id="box"><canvas id="c3d" aria-label="산책 별자리 밤하늘 — 손가락으로 끌어 둘러보기"></canvas><canvas id="c2d" hidden aria-label="이 달 산책 별자리 — 별을 누르면 그날의 산책 별"></canvas></div>
 <header class="top">
-  <a class="back" id="back" href="azit.html" aria-label="아지트로">‹</a>
-  <div><p class="t1" id="t1">산책 별자리 하늘</p><p class="t2" id="t2"></p></div>
+  <a class="back" id="back" href="index.html" aria-label="뒤로">‹</a>
+  <div class="tt"><p class="t1"><span id="t1">하늘</span></p><p class="t2" id="t2"></p></div>
+  <div class="seg" role="group" aria-label="하늘 보기"><button type="button" id="v3d" aria-pressed="true">3D</button><button type="button" id="v2d" aria-pressed="false">2D</button></div>
 </header>
-<p class="hint" id="hint" hidden></p>
-<div class="card" id="card" role="status" hidden></div>
+<nav class="side" id="side" aria-label="다른 하늘 — 준비 중">
+  <button type="button" class="door others" data-door="others"><i aria-hidden="true"></i><span>다른<br>강아지 별</span></button>
+  <button type="button" class="door memory" data-door="memory"><i aria-hidden="true"></i><span>기억의 별</span></button>
+</nav>
+<div class="pick" id="pick" role="status" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<footer class="bot"><div class="bot-in">
-  <div id="mine" hidden>
-    <div class="opts">
-      <label><input type="checkbox" id="o-name" checked> 이름 넣기</label>
-      <label><input type="checkbox" id="o-color" checked> 시간대 색</label>
-    </div>
-    <button type="button" class="main" id="send">친구에게 보내기</button>
-    <p class="note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>날짜·위치는 링크에 안 실려요</p>
-  </div>
-  <div id="theirs" hidden>
-    <a class="main" id="make" href="azit.html?sky=mine">우리 개 하늘 만들기 ›</a>
-    <p class="note">설치·가입 없이 바로</p>
-    <p class="brand"><b id="br1">WALSON</b><span id="br2">당신과 강아지의 유의미한 산책</span></p>
-  </div>
+<section class="dock" id="dock" aria-label="이 달 산책 기록"><div class="dock-in">
+  <button type="button" class="grab" id="grab" aria-label="판 내리기" aria-expanded="false"></button>
+  <div class="mrow"><button type="button" id="mprev" aria-label="지난달">‹</button><b id="mym" aria-live="polite"></b><button type="button" id="mnext" aria-label="다음 달">›</button></div>
+  <div class="miles" id="miles" aria-label="이 달 이정표"></div>
+  <details class="fold" id="f-list"><summary>산책 목록 <small id="list-n"></small></summary><ul class="list" id="list"></ul></details>
+  <details class="fold" id="f-nums"><summary>이 달 숫자 <small id="nums-sum"></small></summary><div class="nums" id="nums"></div></details>
+  <div class="sofar"><span id="sofar"></span><button type="button" id="share">보내기</button></div>
+</div></section>
+<!-- 받은 하늘(# 뒤 글자) — 흐린 판 대신 -->
+<footer class="bot" id="theirs" hidden><div class="bot-in">
+  <a class="main" id="make" href="azit.html?sky=mine">우리 개 하늘 만들기 ›</a>
+  <p class="note">설치·가입 없이 바로</p>
+  <p class="brand"><b id="br1">WALSON</b><span id="br2">당신과 강아지의 유의미한 산책</span></p>
 </div></footer>
+<!-- 보내기 판 — 이름 넣기·시간대 색(예전 sky.html 아래 줄 그대로) -->
+<div class="send" id="send-sheet" role="dialog" aria-modal="true" aria-labelledby="send-h" hidden><div class="send-in">
+  <h2 id="send-h">친구에게 보내기</h2>
+  <div class="opts">
+    <label><input type="checkbox" id="o-name" checked> 이름 넣기</label>
+    <label><input type="checkbox" id="o-color" checked> 시간대 색</label>
+  </div>
+  <button type="button" class="main" id="send">보내기</button>
+  <p class="note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>날짜·위치는 링크에 안 실려요</p>
+  <button type="button" class="send-x" id="send-x">닫기</button>
+</div></div>
 
 <script src="store.js?v=2"></script>
 <script src="site-config.js?v=12"></script>
@@ -110,111 +203,286 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=44"></script>
-<script src="walk-stars.js?v=18"></script>
+<script src="walk-stars.js?v=19"></script>
 <script src="night-extras.js?v=5"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
-// 데이터·글자(3D 모듈보다 먼저) — 결과는 window.SKY에
+// 데이터(3D 모듈보다 먼저) — 결과는 window.SKYREC. 달마다 별자리(이번 달 + 지난 11달 중 별이 있는 달)
 (function () {
   'use strict';
   var S = window.WalsonStars, $ = function (id) { return document.getElementById(id); };
-  var code = location.hash.slice(1), shared = !!code;
-  var data = shared ? S.decode(code) : S.sky();
-  var b = S.brand(); $('br1').textContent = b.name; $('br2').textContent = b.tagline;
-  // [우리 개 하늘 만들기] 갈 곳(11/27 가르시아 "그렇게 고쳐 줘") — 산책해 본 적 없는 사람은 [아지트] 첫 만남(이름·견종 → 산책 가자,
-  // index.html과 같은 기준: 끝낸 산책이 없음), 산책해 본 사람은 [아지트]에서 내 하늘을 바로 연다. 별이 없는데 공유 화면부터 보이지 않게
-  var newbie = true;
-  try { var w0 = WalsonStore.walks(); newbie = !(w0 && w0.length) && localStorage.getItem('petwalk_sample_mode') !== '1'; } catch (e) { newbie = true; }
-  $('make').href = newbie ? 'azit.html?first=1' : 'azit.html?sky=mine';
-  if (!newbie) $('make').textContent = '내 하늘 보러 가기 ›';
-  if (!data) {   // 잘린 링크
-    $('t1').textContent = '하늘을 열지 못했어요';
-    $('t2').textContent = '링크가 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';
-    $('theirs').hidden = false; $('back').hidden = true; $('hint').hidden = true;
-    window.SKY = null; return;
-  }
-  var nm = data.name, cur = data.months[0] || { back: 0, ym: '', stars: [], over: 0 };
-  var mo = cur.ym ? Number(cur.ym.slice(5, 7)) + '월' : '이번 달';
-  data.starName = nm ? nm + '자리' : shared ? '강아지 별자리' : '우리 개 별자리';
-  // 11/28 별 = 산책 한 번마다, 뼈대는 걸은 날 8일. 별 수는 skyCount로(11/29 — stars는 켜진 뼈대 점이라 그날 첫 산책이 두 점쯤 겹친다)
-  var n = Math.min(cur.stars.length, S.GOAL), tot = S.skyCount(cur).stars, doneTxt = n >= S.GOAL ? ' · 별자리 완성' : '';
-  if (shared) {
-    $('t1').textContent = nm ? nm + '네 산책 하늘' : '어느 강아지의 산책 하늘';
-    $('t2').textContent = mo + ' ' + data.starName + ' · 별 ' + tot + '개' + doneTxt + ' · 걸을 때마다 별 1개';
-    $('theirs').hidden = false; $('back').hidden = true;
-    document.title = (nm ? nm + '네' : '강아지') + ' 산책 별자리 하늘 · 왈슨';
-  } else {
-    $('t1').textContent = mo + ' 하늘 · ' + data.starName;
-    $('t2').textContent = '별 ' + tot + '개' + doneTxt + (data.months.length > 1 ? ' · 지난 달 별자리는 왼쪽으로' : n ? '' : ' · 분홍 별은 우리가 만난 날');
-    $('mine').hidden = false;
-    if (!nm) { $('o-name').checked = false; $('o-name').disabled = true; $('o-name').parentNode.title = '워킹패스에 이름을 적으면 넣을 수 있어요'; }
-  }
-  window.SKY = data;
-
-  // 친구에게 보내기 — 링크만(그림을 같이 보내면 카톡 등에서 글·링크가 빠질 수 있어서). 공유 창이 없으면 복사
-  var toastT = 0;
-  function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 3200); }
-  function copy(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-    return new Promise(function (ok, no) {
-      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy') ? ok() : no(); } catch (e) { no(e); } ta.remove();
-    });
-  }
-  // 복사도 안 되면 — 링크를 화면에 띄워 길게 눌러 복사하게(prompt는 막힌 곳이 있다)
-  function showLink(url) {
-    var e = $('toast'); clearTimeout(toastT);
-    e.textContent = '이 링크를 길게 눌러 복사해 보내 주세요\n' + url; e.style.whiteSpace = 'pre-wrap'; e.style.wordBreak = 'break-all'; e.style.userSelect = 'text'; e.hidden = false;
-    toastT = setTimeout(function () { e.hidden = true; }, 15000);
-  }
-  $('send').addEventListener('click', function () {
-    var url = S.shareUrl(S.encode(data, { name: $('o-name').checked, color: $('o-color').checked }));
-    var who = $('o-name').checked && nm ? nm : '우리 개';
-    var text = who + '랑 걸어서 만든 별자리 하늘이에요 ✦ 손가락으로 둘러봐요';
-    try { if (window.WalsonTrack) WalsonTrack.send('share_click', { what: 'sky3d', via: 'sky' }); } catch (e) { /* 통계 실패는 무시 */ }
-    var canShare = false;
-    try { canShare = window.WalsonDevice && WalsonDevice.canShare(); } catch (e) { canShare = false; }
-    if (canShare) {
-      WalsonDevice.share({ title: '왈슨 산책 별자리', text: text, url: url }).catch(function (err) {
-        if (err && err.name === 'AbortError') return;
-        copy(text + '\n' + url).then(function () { toast('링크를 복사했어요 — 카톡에 붙여 넣어 보내 주세요'); }, function () { showLink(url); });
-      });
-    } else {
-      copy(text + '\n' + url).then(function () { toast('링크를 복사했어요 — 카톡에 붙여 넣어 보내 주세요'); }, function () { showLink(url); });
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+  function ymBack(ym, b) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 - b; while (m < 0) { m += 12; y--; } return y + '-' + pad2(m + 1); }
+  var now = ymOf(new Date()), code = location.hash.slice(1);
+  if (code) {
+    // 받은 하늘 — 그 글자만으로. 흐린 판·행성 문·2D는 안 쓰고 맨 아래 [우리 개 하늘 만들기] + WALSON 두 줄
+    var data = S.decode(code), br = S.brand();
+    $('br1').textContent = br.name; $('br2').textContent = br.tagline;
+    // [우리 개 하늘 만들기] 갈 곳(11/27) — 산책해 본 적 없는 사람은 [아지트] 첫 만남, 산책해 본 사람은 [아지트] 내 하늘
+    var newbie = true;
+    try { var w0 = WalsonStore.walks(); newbie = !(w0 && w0.length) && localStorage.getItem('petwalk_sample_mode') !== '1'; } catch (e) { newbie = true; }
+    $('make').href = newbie ? 'azit.html?first=1' : 'azit.html?sky=mine';
+    if (!newbie) $('make').textContent = '내 하늘 보러 가기 ›';
+    if (!data) {   // 잘린 링크 — 빈 하늘 위에 안내
+      $('t1').textContent = '하늘을 열지 못했어요';
+      $('t2').textContent = '링크가 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';
+      window.SKYREC = { dog: 'pom', name: '', starName: '', months: [{ back: 0, ym: now, stars: [], over: 0 }], shared: true, broken: true };
+      return;
     }
-  });
-  window.addEventListener('hashchange', function () { location.reload(); });
+    var nm = data.name, cur = data.months[0] || { back: 0, ym: now, stars: [], over: 0 };
+    if (!data.months.length) data.months.push(cur);
+    data.starName = nm ? nm + '자리' : '강아지 별자리';
+    data.shared = true;
+    // 별 수는 skyCount로(11/29 — stars는 켜진 뼈대 점이라 그날 첫 산책이 두 점쯤 겹친다)
+    var n = Math.min(cur.stars.length, S.GOAL), tot = S.skyCount(cur).stars;
+    $('t1').textContent = nm ? nm + '네 산책 하늘' : '어느 강아지의 산책 하늘';
+    $('t2').textContent = Number(cur.ym.slice(5, 7)) + '월 ' + data.starName + ' · 별 ' + tot + '개' + (n >= S.GOAL ? ' · 별자리 완성' : '') + ' · 걸을 때마다 별 1개';
+    document.title = (nm ? nm + '네' : '강아지') + ' 산책 별자리 하늘 · 왈슨';
+    window.SKYREC = data;
+    return;
+  }
+  // 내 하늘 — 그 달 산책 목록·이정표까지(month()), 별은 날짜가 붙은 채로(그날 별에 고리를 걸려고)
+  var months = [];
+  for (var b = 0; b < 12; b++) {
+    var ym = ymBack(now, b), m = S.month(null, ym);
+    if (b && !m.stars.length) continue;
+    months.push({ back: b, ym: ym, stars: m.stars, over: m.over.length, m: m });
+  }
+  var nm2 = S.dogName();
+  window.SKYREC = { dog: S.dogId(), name: nm2, starName: nm2 ? nm2 + '자리' : '우리 개 별자리', months: months, mine: true };
 })();
+// 다른 하늘 링크로 바뀌면(# 뒤 글자만 달라져 다시 읽지 않는다) 새로 그린다 — 예전 sky.html 그대로
+window.addEventListener('hashchange', function () { location.reload(); });
 </script>
 <script type="module">
-// 3D 하늘 — 시안 constellation-sian.html ③에서 옮김. 하늘 한가운데에 서서 둘러보는 꼴(카메라는 제자리, 고개만 돌림).
-// 달마다 별자리 하나를 지평선 위에 30°씩 — 맨 앞이 이번 달, 왼쪽으로 갈수록 지난 달.
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 
-const S = window.WalsonStars, D = window.SKY;
+const S = window.WalsonStars, D = window.SKYREC;
 const $ = (id) => document.getElementById(id);
 const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GOAL = S.GOAL;
+const GOAL = S.GOAL, DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const TOD_CSS = { '아침': '#ffd24a', '낮': '#ffe58a', '저녁': '#ff9cc6', '밤': '#a7cdff' };
+const VIEW_KEY = 'walson_sky_view';
+const hm = (min) => { min = Math.round(min); return min >= 60 ? Math.floor(min / 60) + '시간' + (min % 60 ? ' ' + (min % 60) + '분' : '') : min + '분'; };
+const ymText = (ym) => ym.slice(0, 4) + '년 ' + Number(ym.slice(5, 7)) + '월';
+const dayText = (d) => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); return (t.getMonth() + 1) + '월 ' + t.getDate() + '일 (' + DOW[t.getDay()] + ')'; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SHARED = !!D.shared;   // 받은 하늘(# 뒤 글자)·잘린 링크 — 흐린 판·행성 문·2D 없이 3D만
+let view = '3d', sel = 0, toastT = 0;
+try { if (localStorage.getItem(VIEW_KEY) === '2d') view = '2d'; } catch (e) { /* 3D로 */ }
+{ const vq = /[?&]view=(3d|2d)(&|$)/.exec(location.search);   // [산책] 하늘 칸의 [2D로]·밤하늘의 [3D로 둘러보기] — 그쪽으로 열고 기억
+  if (vq && !SHARED) { view = vq[1]; try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* 이번만 */ } } }
+if (SHARED) {
+  view = '3d';
+  $('dock').hidden = true; $('side').hidden = true; $('back').hidden = true; $('theirs').hidden = false;
+  document.querySelector('.seg').hidden = true;
+}
+// 뒤로 — 앱 안에서 왔으면 온 곳으로(밤하늘·아지트·[산책]), 바깥에서 바로 열었으면 [산책]
+$('back').addEventListener('click', (e) => {
+  let inApp = false;
+  try { inApp = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch (er) { inApp = false; }
+  if (inApp) { e.preventDefault(); history.back(); }
+});
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3000); }
 
-if (D) {
-  let renderer = null;
-  try { renderer = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true }); } catch (e) { renderer = null; }
-  if (renderer) start(renderer); else flat();
+// ── 3D(못 그리면 2D만) ──
+let sky3 = null;
+try { const r = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true }); sky3 = start3d(r); } catch (e) { sky3 = null; }
+if (!sky3) { view = '2d'; $('v3d').disabled = true; }
+const sky2 = start2d();
+
+// ── 오른쪽 — 다른 강아지 별 · 기억의 별(night-extras.js 행성 문, 준비 중) ──
+const NXI = window.WalsonNightExtras ? WalsonNightExtras.init({ box: document.createElement('div'), who: D.name || '우리 개', toast }) : null;
+document.querySelector('.side').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-door]'); if (!b) return;
+  if (NXI && NXI.openPlanet) NXI.openPlanet(b.getAttribute('data-door'), b); else toast('준비 중이에요');
+});
+
+// ── 보기 바꾸기 3D ⇄ 2D — 고른 쪽 기억 ──
+function setView(v, first) {
+  view = v;
+  $('v3d').setAttribute('aria-pressed', v === '3d' ? 'true' : 'false'); $('v2d').setAttribute('aria-pressed', v === '2d' ? 'true' : 'false');
+  $('c3d').hidden = v !== '3d'; $('c2d').hidden = v !== '2d';
+  if (!first) { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* 이번만 */ } }
+  $('pick').hidden = true;
+  if (v === '2d') sky2.draw(sel); else if (sky3) { sky3.resume(); if (!first) sky3.flyTo(sel); }   // 처음 열 땐 이번 달을 보고 천천히 돈다(sky.html처럼)
+}
+$('v3d').addEventListener('click', () => { if (view !== '3d' && sky3) setView('3d'); });
+$('v2d').addEventListener('click', () => { if (view !== '2d') setView('2d'); });
+
+// ── 흐린 판 — 그 달(밤하늘 화면과 같은 셈) ──
+function walksOf(ym) { return (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === ym); }
+function paintDock() {
+  if (SHARED) return;   // 받은 하늘은 흐린 판 없이(제목은 데이터 칸에서)
+  const md = D.months[sel], m = md.m, ym = md.ym;
+  const yy = +ym.slice(0, 4), mo = Number(ym.slice(5, 7));
+  $('t1').textContent = mo + '월 하늘 · ' + D.starName;
+  $('t2').textContent = S.countText(m) + (S.milestone(m) ? ' · ' + S.milestone(m) : '');
+  // 달 머리 — 함렛 잡지 표지 배치(11/30 "3번으로"): 달 숫자를 크게, 옆에 작게 "월 · 2026 · 이번 달"
+  $('mym').innerHTML = '<span class="big">' + mo + '</span><span class="sm">월 · ' + yy + (sel === 0 ? ' · 이번 달' : '') + '</span>';
+  $('mprev').disabled = sel >= D.months.length - 1; $('mnext').disabled = sel <= 0;
+  const miles = [['별자리', S.DAYS, m.full], ['보름', S.BORUM, m.borum], ['은하수', S.MILKY, m.milky]];
+  $('miles').innerHTML = miles.map((x) => '<div class="mile' + (x[2] ? ' on' : '') + '"><b>' + (x[2] ? '✓ ' : '') + x[0] + '</b><small>' + Math.min(m.days, x[1]) + ' / ' + x[1] + '일</small></div>').join('');
+  // 산책 목록 — 그 달 모든 산책(별 없는 산책도). 별이 있는지는 그 달 별(m.walks)과 날짜·분으로 맞춘다
+  const all = walksOf(ym), pool = {};
+  m.walks.forEach((s) => { const k = s.date + '|' + Math.round(s.min); (pool[k] = pool[k] || []).push(s); });
+  const rows = all.map((w, j) => { const k = w.date + '|' + Math.round(Number(w.durationMin) || 0), star = pool[k] && pool[k].length ? pool[k].shift() : null; return { w, j, star }; })
+    .sort((a, b) => (a.w.date < b.w.date ? 1 : a.w.date > b.w.date ? -1 : b.j - a.j));
+  $('list-n').textContent = rows.length ? rows.length + '번' : '';
+  $('list').innerHTML = rows.length ? rows.map((r) => {
+    const w = r.w, t = r.star ? S.todOf(r.star.h).name : '', col = TOD_CSS[t] || '#fff', min = Number(w.durationMin) || 0;   // 점 색 = 그 별의 시간대(밤하늘 별 목록과 같게)
+    const km = Number(w.distanceKm) >= 0.05 && w.mode !== 'time' ? ' · ' + (Math.round(w.distanceKm * 10) / 10) + 'km' : '';
+    return '<li><button type="button" data-date="' + w.date + '" data-star="' + (r.star ? 1 : 0) + '" data-min="' + min + '">' +
+      '<span class="dot' + (r.star ? '' : ' none') + '" style="color:' + col + ';background:' + col + '"></span>' +
+      '<span class="d">' + Number(w.date.slice(8, 10)) + '일 (' + DOW[new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10)).getDay()] + ')</span>' +
+      '<span class="m">' + (r.star ? (t ? t + ' · ' : '') : '별 없음 · ') + hm(min) + km + '</span><span class="go">›</span></button></li>';
+  }).join('') : '<li class="empty">이 달엔 아직 산책이 없어요.</li>';
+  // 이 달 숫자(밤하늘 "이번 달 숫자"와 같은 셈 — 11/29 [기록] 리포트에서 옮겨 온 연속·하루 평균 포함)
+  let totMin = 0, totKm = 0, best = null;
+  all.forEach((w) => { totMin += Number(w.durationMin) || 0; totKm += w.mode === 'time' ? 0 : Number(w.distanceKm) || 0; });
+  m.walks.forEach((s) => { if (!best || s.min > best.min) best = s; });
+  const days = {}; all.forEach((w) => { days[w.date] = (days[w.date] || 0) + (Number(w.durationMin) || 0); });
+  const keys = Object.keys(days).sort(); let streak = 0, run = 0, last = null;
+  keys.forEach((d) => { const gap = last ? Math.round((Date.parse(d) - Date.parse(last)) / 864e5) : 0; run = gap === 1 ? run + 1 : 1; streak = Math.max(streak, run); last = d; });
+  const avg = keys.length ? Math.round(totMin / keys.length) : 0;
+  $('nums-sum').textContent = all.length ? '산책 ' + all.length + '번 · ' + hm(totMin) : '';
+  $('nums').innerHTML = !all.length ? '<div class="num wide"><small>이 달엔 산책 기록이 없어요.</small></div>' :
+    '<div class="num"><b>' + m.days + '일 · 별 ' + m.walks.length + '개</b><small>켜고 걸은 날 · 뜬 별</small></div>' +
+    '<div class="num"><b>' + hm(totMin) + '</b><small>함께 걸은 시간</small></div>' +
+    '<div class="num"><b>' + (totKm >= 0.05 ? (Math.round(totKm * 10) / 10) + 'km' : '—') + '</b><small>걸은 거리</small></div>' +
+    '<div class="num"><b>' + streak + '일</b><small>가장 긴 연속</small></div>' +
+    '<div class="num"><b>' + hm(avg) + '</b><small>걸은 날 하루 평균</small></div>' +
+    (best ? '<div class="num"><b>' + Number(best.date.slice(8, 10)) + '일 · ' + hm(best.min) + '</b><small>가장 오래 걸은 날</small></div>' : '');
+  // 지금까지(예전 [기록] "모두 합쳐" — 11/30 한 줄로)
+  const everything = WalsonStore.walks() || [];
+  if (everything.length) {
+    const allDays = {}; let km = 0, first = null;
+    everything.forEach((w) => { if (!w || !w.date) return; allDays[w.date] = 1; km += w.mode === 'time' ? 0 : Number(w.distanceKm) || 0; if (!first || w.date < first) first = w.date; });
+    $('sofar').textContent = '지금까지 ' + everything.length + '번 · ' + Object.keys(allDays).length + '일' + (km >= 0.05 ? ' · ' + (Math.round(km * 10) / 10) + 'km' : '') + (first ? ' · ' + Number(first.slice(5, 7)) + '월 ' + Number(first.slice(8, 10)) + '일부터' : '');
+  } else $('sofar').textContent = '';
+}
+// 접는 칸을 열면 판이 위로 커지고, 다 닫으면 산 아래로
+function syncGrab() {
+  const t = $('dock').classList.contains('tall');
+  $('grab').setAttribute('aria-expanded', t ? 'true' : 'false'); $('grab').setAttribute('aria-label', t ? '판 내리기' : '판 올리기 — 산책 목록');
+}
+['f-list', 'f-nums'].forEach((id) => $(id).addEventListener('toggle', () => { $('dock').classList.toggle('tall', $('f-list').open || $('f-nums').open); syncGrab(); }));
+function shrinkDock() { $('f-list').open = false; $('f-nums').open = false; $('dock').classList.remove('tall'); $('dock').scrollTop = 0; syncGrab(); }
+function raiseDock() { $('f-list').open = true; $('dock').classList.add('tall'); syncGrab(); }
+// 손잡이(11/30 가르시아 "올라오는 버튼 눌러서 내리는기능 체크해줘") — 누르면 올라온 판을 내리고, 내려 있을 땐 올린다(산책 목록).
+// 손잡이를 아래·위로 30px 넘게 끌어도 같은 일. 판이 올라온 동안 하늘을 누르면 판만 내린다(아래 3D·2D 누르기)
+{
+  let gy = null, dragged = false;
+  $('grab').addEventListener('pointerdown', (e) => { gy = e.clientY; dragged = false; try { $('grab').setPointerCapture(e.pointerId); } catch (er) { /* 그대로 */ } });
+  $('grab').addEventListener('pointermove', (e) => {
+    if (gy === null || dragged) return;
+    const dy = e.clientY - gy; if (Math.abs(dy) < 30) return;
+    dragged = true; if (dy > 0) shrinkDock(); else raiseDock();
+  });
+  $('grab').addEventListener('pointerup', () => { gy = null; });
+  $('grab').addEventListener('pointercancel', () => { gy = null; });
+  $('grab').addEventListener('click', () => { if (dragged) { dragged = false; return; } if ($('dock').classList.contains('tall')) shrinkDock(); else raiseDock(); });
+}
+function goMonth(i, fly) {
+  sel = Math.max(0, Math.min(D.months.length - 1, i)); paintDock(); $('pick').hidden = true;
+  if (view === '2d') sky2.draw(sel); else if (sky3 && fly) sky3.flyTo(sel);
+}
+$('mprev').addEventListener('click', () => goMonth(sel + 1, true));
+$('mnext').addEventListener('click', () => goMonth(sel - 1, true));
+
+// 산책 목록 → 그 별로(3D는 날아가서 그날 별에 고리, 2D는 바로 별 카드). 별 없는 산책은 영수증으로
+function showPick(html) { const p = $('pick'); p.innerHTML = html + '<button type="button" class="x" aria-label="닫기">×</button>'; p.hidden = false;
+  // 위 줄(제목·별 수)이 두세 줄로 접혀도 가리지 않게 — 제목 칸 바로 아래에 띄운다
+  const tt = document.querySelector('.top .tt'); if (tt) p.style.top = Math.round(tt.getBoundingClientRect().bottom + 8) + 'px'; }
+$('pick').addEventListener('click', (e) => {
+  if (e.target.closest('.x')) { $('pick').hidden = true; return; }
+  const b = e.target.closest('[data-card]'); if (b) S.openDay(b.getAttribute('data-card'));
+});
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-date]'); if (!b) return;
+  const date = b.getAttribute('data-date'), star = b.getAttribute('data-star') === '1', min = +b.getAttribute('data-min');
+  if (!star) {
+    showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><a class="go" href="walk-history.html?day=' + date + '">영수증</a>');
+    return;
+  }
+  if (view === '2d' || !sky3) { S.openDay(date); return; }
+  shrinkDock();
+  sky3.flyTo(sel, () => {
+    sky3.highlight(sel, date, min);
+    showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>' + esc(Number(date.slice(5, 7)) + '월 ' + D.starName) + '</small></span><button type="button" class="go" data-card="' + date + '">별 카드</button>');
+  });
+});
+
+// 보내기 — [보내기]를 누르면 작은 판(이름 넣기·시간대 색) → 친구에게 보내기. 예전 sky.html과 같은 하늘 링크(날짜·위치 없음).
+// 공유 창이 없으면 복사, 복사도 안 되면 링크를 띄워 길게 눌러 복사하게(prompt는 막힌 곳이 있다)
+if (!D.name) { $('o-name').checked = false; $('o-name').disabled = true; $('o-name').parentNode.title = '워킹패스에 이름을 적으면 넣을 수 있어요'; }
+function openSend(v) { $('send-sheet').hidden = !v; if (v) $('send').focus(); }
+$('share').addEventListener('click', () => openSend(true));
+$('send-x').addEventListener('click', () => openSend(false));
+$('send-sheet').addEventListener('click', (e) => { if (e.target === $('send-sheet')) openSend(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('send-sheet').hidden) openSend(false); });
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  return new Promise((ok, no) => {
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { if (document.execCommand('copy')) ok(); else no(); } catch (er) { no(er); } ta.remove();
+  });
+}
+function showLink(url) {
+  const e = $('toast'); clearTimeout(toastT);
+  e.textContent = '이 링크를 길게 눌러 복사해 보내 주세요\n' + url; e.style.whiteSpace = 'pre-wrap'; e.style.wordBreak = 'break-all'; e.style.userSelect = 'text'; e.hidden = false;
+  toastT = setTimeout(() => { e.hidden = true; }, 15000);
+}
+$('send').addEventListener('click', () => {
+  const data = { dog: D.dog, name: D.name, months: D.months.map((x) => ({ back: x.back, ym: x.ym, stars: x.stars, over: x.over })) };
+  const url = S.shareUrl(S.encode(data, { name: $('o-name').checked, color: $('o-color').checked }));
+  const who = $('o-name').checked && D.name ? D.name : '우리 개', text = who + '랑 걸어서 만든 별자리 하늘이에요 ✦ 손가락으로 둘러봐요';
+  try { if (window.WalsonTrack) WalsonTrack.send('share_click', { what: 'sky3d', via: 'sky' }); } catch (e) { /* 통계 실패는 무시 */ }
+  openSend(false);
+  const copied = () => copyText(text + '\n' + url).then(() => toast('링크를 복사했어요 — 카톡에 붙여 넣어 보내 주세요'), () => showLink(url));
+  let canShare = false;
+  try { canShare = !!(window.WalsonDevice && WalsonDevice.canShare()); } catch (e) { canShare = false; }
+  if (canShare) WalsonDevice.share({ title: '왈슨 산책 별자리', text, url }).catch((err) => { if (!err || err.name !== 'AbortError') copied(); });
+  else copied();
+});
+
+paintDock();
+setView(view, true);
+window.__sky = window.__skyrec = { goMonth, setView, sky3, sky2, state: () => ({ view, sel, shared: SHARED, tall: $('dock').classList.contains('tall') }) };   // 시험용
+
+// ── 2D — 같은 화면에서 밤하늘 그림(night.html과 같은 그림, 별자리는 판 위쪽에) ──
+function start2d() {
+  const cv = $('c2d'); let sk = null, st = null, raf = 0, dpr = 1;
+  function loop(t) { raf = 0; if (view !== '2d' || document.hidden || !sk) return; sk.draw(cv.getContext('2d'), t); raf = requestAnimationFrame(loop); }
+  function draw(i) {
+    const md = D.months[i], m = md.m;   // 받은 하늘·잘린 링크는 그 달 기록(month())이 없어 별 크기·색만으로
+    if (m) st = { dog: D.dog, stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: 0, m };
+    else { const over = []; for (let k = 0; k < (md.over || 0); k++) over.push({ min: 22, h: 13 }); st = { dog: D.dog, stars: md.stars.slice(0, GOAL), over, fresh: 0 }; }
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+    const W = cv.width, H = cv.height, bx = { x: W * 0.08, y: H * 0.16, w: W * 0.66, h: H * 0.4 };   // 위 줄 아래 ~ 흐린 판 위, 오른쪽 행성 버튼 비켜
+    sk = new S.SkyCanvas(W, H, dpr, st, bx);
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  cv.addEventListener('click', (e) => {
+    if ($('dock').classList.contains('tall')) { shrinkDock(); return; }   // 판이 올라와 있으면 하늘을 눌러 판만 내리기
+    if (!sk || !st) return;
+    const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) * cv.width / rc.width, y = (e.clientY - rc.top) * cv.height / rc.height;
+    const all = st.stars.concat(st.over); let best = -1, bd = 26 * dpr;
+    for (let i = 0; i < all.length; i++) { const p = sk.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
+    if (best >= 0 && all[best].date) S.openDay(all[best].date);   // 받은 하늘 별엔 날짜가 없다
+  });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === '2d') draw(sel); }, 150); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view === '2d' && !raf) raf = requestAnimationFrame(loop); });
+  return { draw };
 }
 
-// 3D를 못 그리면 — 이번 달 하늘만 2D(창가 하늘과 같은 그림)
-function flat() {
-  const c = $('c2d'), cur = D.months[0] || { stars: [], over: 0 };
-  $('c3d').hidden = true; c.hidden = false; $('hint').hidden = true;
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
-  c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr);
-  const over = []; for (let i = 0; i < cur.over; i++) over.push({ min: 22, h: 13 });
-  new S.SkyCanvas(c.width, c.height, dpr, { dog: D.dog, stars: cur.stars.slice(0, GOAL), over, fresh: 0 }).draw(c.getContext('2d'), 0);
-}
-
-function start(renderer) {
+// ── 3D — sky.html 그대로(순찰대·UFO 뺌) + 그 달로 날아가기 · 그날 별에 고리 ──
+function start3d(renderer) {
   THREE.ColorManagement.enabled = false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -222,25 +490,31 @@ function start(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05061a);
   const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 800);
-  const EL0 = THREE.MathUtils.degToRad(26);
+  // 들어올 때 카메라(11/30 가르시아 화면 "들어오면 이정도의 카메라 위치가 적당할것같다"): 이번 달 별자리(26° 높이)를 가운데가 아니라
+  // 화면 위쪽에 두고 13° 높이를 본다 — 별자리 이름표와 산 능선이 아래 흐린 판 위로 보인다. 그 달로 날아갈 때도 같은 틀(DROP)
+  const DROP = THREE.MathUtils.degToRad(13), EL0 = THREE.MathUtils.degToRad(26) - DROP;
   camera.position.set(0, -Math.sin(EL0) * 0.01, Math.cos(EL0) * 0.01);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0, 0);
   controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.rotateSpeed = -0.3;
   controls.minPolarAngle = THREE.MathUtils.degToRad(98); controls.maxPolarAngle = THREE.MathUtils.degToRad(150);
-  controls.autoRotate = !REDUCE; controls.autoRotateSpeed = 0.3;
+  // 저절로 돌기(11/30 가르시아 "화면이 좌우로 천천히 움직이는거 좋아보이는데 탭해서 누를때는 멈춰야하니까 아무것도 안할땐 움직이는 조건으로"):
+  // 아무것도 안 할 때만 천천히 돈다 — 화면 어디든 누르거나 끌거나 확대하면 바로 멈추고, IDLE 동안 손을 안 대면 다시(poke·calm 아래).
+  // 고른 별 줄·별 카드·행성 창이 떠 있거나 판이 올라와 있거나 2D일 땐 다시 돌지 않고 기다린다(보던 별이 흘러가지 않게). 움직임 줄이기 설정이면 안 돈다
+  const SPIN = !REDUCE, IDLE = 5000;
+  controls.autoRotate = false; controls.autoRotateSpeed = 0.3;
   controls.update();
 
   const mats = [], PR = renderer.getPixelRatio();
   function starMat() {
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { time: { value: 0 }, pr: { value: PR } },
+      uniforms: { time: { value: 0 }, pr: { value: PR }, zk: { value: 1 } },
       vertexShader: `attribute float size; attribute float phase; attribute vec3 scol; attribute float bright;
-        uniform float time; uniform float pr; varying vec3 vC; varying float vA;
+        uniform float time; uniform float pr; uniform float zk; varying vec3 vC; varying float vA;
         void main() { float tw = .8 + .2 * sin(time * (1.1 + phase * .25) + phase * 9.); vC = scol; vA = bright * tw;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = size * pr * (.93 + .07 * tw); }`,
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = size * pr * zk * (.93 + .07 * tw); }`,
       fragmentShader: `varying vec3 vC; varying float vA;
         void main() { vec2 d = gl_PointCoord - .5; float r = length(d) * 2.; if (r > 1.) discard;
           float core = smoothstep(.3, 0., r); float glow = exp(-r * r * 6.) * .62;
@@ -320,16 +594,27 @@ function start(renderer) {
     scene.add(pointsOf(lights));
   }
 
-  // 달마다 별자리(우리 개 머리 — 윤곽 12 → 코 → 왼눈 → 오른눈)
+  // 달마다 별자리(sky.html과 같음) — 그날 별에 고리를 걸려고 점 자리(P)를 남겨 둔다
   const RADIUS = 120, groups = [];
   const lineCol = new THREE.Color(0xbfd0ff), liveCol = new THREE.Color(0xffc4de), eyeCol = [1, 0.84, 0.93];
   const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog);
+  // 글자 사이를 벌려 가운데에 쓴다(캔버스 letterSpacing이 없는 브라우저도 같게). 512 칸을 넘으면 옆으로만 줄인다(긴 강아지 이름)
+  function spaced(g, t, x, y, ls) {
+    const ch = Array.from(t), ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, w) => a + w, 0) + (ls || 0) * (ch.length - 1), k = Math.min(1, 480 / Math.max(1, tot));
+    g.save(); g.translate(x, y); g.scale(k, 1); g.textAlign = 'left';
+    let cx = -tot / 2; ch.forEach((c, i) => { g.fillText(c, cx, 0); cx += ws[i] + (ls || 0); });
+    g.restore(); return tot * k;
+  }
+  // 달 이름표 — 함렛(11/30 "3번으로"): 위 줄 가는 300 · 이름 굵은 900 · 위에 짧은 막대(잡지 표지)
+  const LF1 = "300 30px 'Hahmlet', Pretendard, sans-serif", LF2 = "900 54px 'Hahmlet', Pretendard, sans-serif";
   function labelTex(l1, l2, live) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = live ? 'rgba(255,190,220,.95)' : 'rgba(196,190,255,.9)'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(l1, 256, 46);
+    g.textBaseline = 'middle';
+    g.fillStyle = live ? 'rgba(255,190,220,.95)' : 'rgba(196,190,255,.9)';
+    g.fillRect(232, 14, 48, 5);
+    g.font = LF1; spaced(g, l1, 256, 46, 0);
     g.shadowColor = live ? 'rgba(255,110,170,.9)' : 'rgba(150,140,255,.7)'; g.shadowBlur = 16;
-    g.fillStyle = 'rgba(255,252,255,1)'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(l2, 256, 106);
+    g.fillStyle = 'rgba(255,252,255,1)'; g.font = LF2; spaced(g, l2, 256, 106, -1);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   const sparkTex = (() => {
@@ -343,13 +628,19 @@ function start(renderer) {
     });
     return new THREE.CanvasTexture(c);
   })();
+  const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.strokeStyle = 'rgba(255,211,138,1)'; g.lineWidth = 10; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14;
+    g.beginPath(); g.arc(64, 64, 42, 0, Math.PI * 2); g.stroke();
+    return new THREE.CanvasTexture(c);
+  })();
   function info(md) {
     const n = Math.min(md.stars.length, GOAL), done = n >= GOAL, live = md.back === 0, sleeping = !done && !live;
     const name = sleeping && n > 0 ? '잠든 ' + D.starName : D.starName;
-    const c = S.skyCount(md);   // 카드 글자: 별 = 산책 수 · 남은 = 별자리 완성까지 걸은 날(n은 켜진 뼈대 점 — 그리기에만, 11/29)
-    return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), over: md.over, stars: c.stars, left: Math.max(0, S.DAYS - c.days) };
+    const c = S.skyCount(md);
+    return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), stars: c.stars, left: Math.max(0, S.DAYS - c.days) };
   }
-  function buildMonth(md, i) {
+  function buildMonth(md) {
     const inf = info(md), { n, done, live, sleeping } = inf;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach((s) => { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); });
@@ -358,8 +649,8 @@ function start(renderer) {
     const g = new THREE.Group(), rr = S.rng(1000 + md.back * 37), list = [];
     pts.forEach((s, k) => {
       const earned = k < n;
-      if (!earned && (!s.outline || sleeping)) return;   // 눈·코 자리는 미리 안 보임, 잠든 달은 빈 윤곽도 숨김
-      let size = 6, col = [0.78, 0.82, 1], bright = 0.6;   // 아직 안 뜬 윤곽 — 처음 온 날도 '저기 뭔가 생기겠구나' 보이게
+      if (!earned && (!s.outline || sleeping)) return;
+      let size = 6, col = [0.78, 0.82, 1], bright = 0.6;
       if (earned) {
         const w = md.stars[k];
         size = 8 + 9 * S.starSize(w.min); col = S.todOf(w.h).c.map((v) => v / 255); bright = sleeping ? 0.75 : 1;
@@ -367,10 +658,11 @@ function start(renderer) {
       }
       list.push({ p: at(s), size, col, bright, phase: rr() * 6.3 });
     });
-    // 별가루(15개 넘은 산책) — 별자리 둘레에
-    for (let k = 0; k < inf.over; k++) {
-      const a = rr() * Math.PI * 2, d = 24 + rr() * 10;
-      list.push({ p: new THREE.Vector3(Math.cos(a) * d, Math.sin(a) * d * 0.8, 0), size: 6 + rr() * 3, col: [1, 0.9, 0.97], bright: 0.9, phase: rr() * 6.3 });
+    const O = [];   // 별가루 자리(그 달 m.over와 같은 순서) — 뼈대가 다 찬 뒤의 산책·같은 날 나중 산책에도 고리를 걸려고
+    for (let k = 0; k < md.over; k++) {
+      const a = rr() * Math.PI * 2, d = 24 + rr() * 10, p = new THREE.Vector3(Math.cos(a) * d, Math.sin(a) * d * 0.8, 0);
+      O.push(p);
+      list.push({ p, size: 6 + rr() * 3, col: [1, 0.9, 0.97], bright: 0.9, phase: rr() * 6.3 });
     }
     if (list.length) g.add(pointsOf(list));
     const lp = [];
@@ -379,7 +671,7 @@ function start(renderer) {
       const lm = new THREE.LineBasicMaterial({ color: live ? liveCol : lineCol, transparent: true, opacity: done ? 0.6 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
       const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), lm); ls.userData.base = lm.opacity; g.userData.lines = ls; g.add(ls);
     }
-    if (live && n < GOAL) {   // 이번 달 아직 안 이은 윤곽 — 흐린 점선(앞으로 생길 얼굴이 보이게)
+    if (live && n < GOAL) {
       const gp = [];
       edges.forEach(([a, b]) => { if (Math.max(a, b) >= n) gp.push(at(pts[a]), at(pts[b])); });
       if (gp.length) {
@@ -388,7 +680,7 @@ function start(renderer) {
         gl.computeLineDistances(); g.add(gl);
       }
     }
-    if (sleeping && n > 0) {   // 감은 눈(‿)
+    if (sleeping && n > 0) {
       const ep = [];
       [pts[13], pts[14]].forEach((s) => {
         const c = at(s), w = 2;
@@ -397,7 +689,7 @@ function start(renderer) {
       });
       g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ep), new THREE.LineBasicMaterial({ color: 0xffb8d8, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })));
     }
-    if (done) {   // 뜬 눈 반짝
+    if (done) {
       [pts[13], pts[14]].forEach((s) => {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
         sp.position.copy(at(s)); sp.scale.set(7, 7, 1); g.add(sp);
@@ -405,117 +697,31 @@ function start(renderer) {
     }
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(inf.y + '년 ' + inf.m + '월', inf.name, live), transparent: true, depthWrite: false }));
     label.scale.set(34, 10.6, 1); label.position.set(0, -(y1 - y0) * sc / 2 - 7.5, 0); g.add(label);
+    g.userData.label = label;
     const back = md.back, az = THREE.MathUtils.degToRad(-back * 30), el = THREE.MathUtils.degToRad(back === 0 ? 26 : back % 2 ? 36 : 18);
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
-    g.userData.md = md; g.userData.info = inf;
+    g.userData.md = md; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
     return g;
   }
-  D.months.forEach((md, i) => { groups[i] = buildMonth(md, i); scene.add(groups[i]); });
-  if (!D.months.length) { const md = { back: 0, ym: new Date().toISOString().slice(0, 7), stars: [], over: 0 }; D.months.push(md); groups[0] = buildMonth(md, 0); scene.add(groups[0]); }
-  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 46px Pretendard'), document.fonts.load('700 34px Pretendard')]).then(() => {
-    groups.forEach((g, i) => { scene.remove(g); groups[i] = buildMonth(g.userData.md, i); scene.add(groups[i]); });
-  }).catch(() => {});
-
-  // 우리가 만난 날 별(내 하늘만) — 이번 달 별자리 오른쪽 위에 분홍
-  if (D.mine) {
-    const mc = S.MET_C.map((v) => v / 255);
-    scene.add(pointsOf([{ p: dirOf(THREE.MathUtils.degToRad(13), THREE.MathUtils.degToRad(40)).multiplyScalar(RADIUS), size: 13, col: mc, bright: 1, phase: 1 }]));
-  }
-
-  // 순찰대(11/27 가르시아 "3D에서 별자리 윗부분 가장자리를 순찰하는 강아지야, 하늘 끝부분의 타원 곡선을 그리면서") — 이 하늘의 강아지(D.dog 도트)가
-  // 받은 로켓을 타고 별자리들 위 높이(약 50°, 조금씩 오르내림)를 46초에 한 바퀴. 하늘 한가운데서 올려다보면 화면 위쪽에 타원 곡선으로 지나간다.
-  // 가는 쪽으로 그림을 뒤집고 길 기울기만큼 기울임. 말풍선으로 떠들고(night-extras.js SAY), 누르면 다음 말.
-  // UFO(외계 생명체가 돔 안에, 11/27 "외계인도 UFO 안에 있어야 해") — 25~50초에 한 번쯤 보는 쪽 하늘에 4.5초 지나감, 누르면 휙 도망.
-  // 11/28 가르시아 "3D 화면에서 우주인과 로켓 사이즈 10분의 1로 줄이고 대사 제거해줘" — night-extras.js ON3D(size·say): 1/10 크기, 말풍선 없이,
-  // 순찰대를 눌러도 아무 일 없음(별자리 누르기로 넘어감). UFO는 작아진 만큼 위아래 흔들림도 줄이고, 누르는 자리는 조금 넉넉히. 2D 밤하늘은 ON으로 꺼 둔 채.
-  const NX = window.WalsonNightExtras, deg = THREE.MathUtils.degToRad;
-  const X3 = (NX && NX.ON3D) || { patrol: false, alien: false, size: 1, say: false };
-  const who = D.name || (D.mine && S.dogName ? S.dogName() : '') || '멍멍이';
-  const patrol = { sprite: null, tex: null, texL: null, aspect: NX ? NX.ROCKET.aspect : 1.4, R: 150, el: deg(50), W: 22 * X3.size };
-  const sayEl = $('say3d'), headEl = document.querySelector('.top > div');
-  let sayI = 0, sayHold = performance.now() + 5200, faceL = false, seenN = 0;
-  try { seenN = +(localStorage.getItem('walson_alien_seen') || 0); } catch (e) { seenN = 0; }
-  function speak(text, hold) { if (!X3.say) return; sayEl.textContent = text.replace('{who}', who); sayHold = performance.now() + (hold || 5200); }
-  function nextSay() { if (!NX) return; sayI = (sayI + 1) % NX.SAY.length; speak(NX.SAY[sayI]); }
-  if (NX && X3.patrol) {   // night-extras.js ON3D.patrol이 false면 안 나옴
-    speak(NX.SAY[0]);
-    Promise.all([NX.loadImg(NX.ART.rocket), NX.loadImg('icons/dot-dogs/' + D.dog + '.webp?v=1')]).then(([rocket, dog]) => {
-      const w = X3.size < 0.5 ? 128 : 384, h = Math.round(w / patrol.aspect);   // 작게 띄우면 그림 칸도 작게
-      const mk = (flip) => {
-        const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-        if (flip) { g.translate(w, 0); g.scale(-1, 1); }
-        if (rocket) NX.drawRocketArt(g, w, h, dog, rocket, 0); else NX.drawRocket(g, w, h, dog, 0.6);
-        return new THREE.CanvasTexture(c);
-      };
-      patrol.tex = mk(false); patrol.texL = mk(true);
-      patrol.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: patrol.tex, transparent: true, depthWrite: false }));
-      patrol.sprite.scale.set(patrol.W, patrol.W / patrol.aspect, 1);
-      scene.add(patrol.sprite);
+  D.months.forEach((md, i) => { groups[i] = buildMonth(md); scene.add(groups[i]); });
+  // 달 이름표만 다시 그리기 — 글꼴이 늦게 왔을 때·글씨 시안을 바꿨을 때(별·고리는 그대로)
+  function relabel() {
+    groups.forEach((g) => {
+      const lb = g.userData.label, inf = g.userData.info; if (!lb) return;
+      const old = lb.material.map; lb.material.map = labelTex(inf.y + '년 ' + inf.m + '월', inf.name, inf.live); lb.material.needsUpdate = true;
+      if (old) old.dispose();
     });
   }
-  const ufo = { sprite: null, canvas: null, tex: null, img: null, t0: 0, nextAt: performance.now() + 9000 + Math.random() * 14000, az0: 0, dir: 1, el: 0, flee: 0, R: 165 };
-  if (NX && X3.alien && !REDUCE) {
-    NX.loadImg(NX.ART.ufo).then((im) => { ufo.img = im; });
-    ufo.canvas = document.createElement('canvas'); ufo.canvas.width = X3.size < 0.5 ? 64 : 256; ufo.canvas.height = Math.round(ufo.canvas.width * 180 / 256);
-    ufo.tex = new THREE.CanvasTexture(ufo.canvas);
-    ufo.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: ufo.tex, transparent: true, depthWrite: false }));
-    ufo.sprite.scale.set(20 * X3.size, 14 * X3.size, 1); ufo.sprite.visible = false; scene.add(ufo.sprite);
+  // 함렛이 오면 이름표를 다시(구글 폰트는 글자 조각마다 따로 온다 — 늦게 온 조각도)
+  if (document.fonts && document.fonts.load) {
+    const txt = '0123456789년월 잠든' + D.starName;
+    Promise.all([document.fonts.load(LF1, txt), document.fonts.load(LF2, txt)]).then(relabel).catch(() => {});
+    if (document.fonts.addEventListener) { let lt = 0; document.fonts.addEventListener('loadingdone', () => { clearTimeout(lt); lt = setTimeout(relabel, 150); }); }
   }
-  const camAz = () => { const d = camera.position.clone().negate(); return Math.atan2(d.x, -d.z); };
-  function screenOf(p) {
-    const v = p.clone().project(camera), rc = canvas.getBoundingClientRect();
-    return { on: v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15, x: (v.x * 0.5 + 0.5) * rc.width + rc.left, y: (-v.y * 0.5 + 0.5) * rc.height + rc.top, v };
-  }
-  function pxPerUnit(dist) { const rc = canvas.getBoundingClientRect(); return rc.height / (2 * Math.tan(deg(camera.fov / 2)) * dist); }
-  function updatePatrol(t) {
-    if (!patrol.sprite) return;
-    const posAt = (T) => dirOf(REDUCE ? 0.25 : -T * (Math.PI * 2 / 46), patrol.el + (REDUCE ? 0 : deg(2.5) * Math.sin(T * 0.9))).multiplyScalar(patrol.R);
-    const T = t / 1000;
-    patrol.sprite.position.copy(posAt(T));
-    const a = screenOf(patrol.sprite.position), b = screenOf(posAt(T + 0.15));   // 조금 뒤 자리 — 화면에서 가는 쪽
-    const dx = b.x - a.x, dy = b.y - a.y;
-    if (Math.abs(dx) > 0.01) { const l = dx < 0; if (l !== faceL) { faceL = l; patrol.sprite.material.map = l ? patrol.texL : patrol.tex; patrol.sprite.material.needsUpdate = true; } }
-    let ang = Math.atan2(-dy, dx); if (faceL) ang = ang > 0 ? ang - Math.PI : ang + Math.PI;
-    patrol.sprite.material.rotation = Math.max(-0.45, Math.min(0.45, ang * 0.7));
-    // 말풍선 — 로켓이 화면에 있을 때만, 로켓 위(11/28부터 대사 없음 — ON3D.say)
-    if (!X3.say) return;
-    if (t > sayHold + 2600) nextSay();
-    const showing = a.on && t < sayHold;
-    sayEl.style.opacity = showing ? '1' : '0';
-    if (a.on) {
-      const ph = patrol.sprite.scale.y * pxPerUnit(patrol.R), sw = sayEl.offsetWidth || 120, sh = sayEl.offsetHeight || 26;
-      const headB = headEl ? headEl.getBoundingClientRect().bottom + 6 : 8;
-      let y = a.y - ph / 2 - sh - 8;
-      const below = y < headB;   // 위에 자리가 없으면 로켓 아래로
-      if (below) y = a.y + ph / 2 + 8;
-      if (below !== sayEl.classList.contains('below')) sayEl.classList.toggle('below', below);
-      const x = Math.max(8, Math.min(innerWidth - sw - 8, a.x - 24));
-      sayEl.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      sayEl.style.setProperty('--ax', Math.max(10, Math.min(sw - 22, a.x - x - 6)).toFixed(0) + 'px');   // 꼬리는 로켓 쪽으로
-    }
-  }
-  function updateUfo(t) {
-    if (!ufo.sprite) return;
-    if (!ufo.sprite.visible) {
-      if (t < ufo.nextAt) return;
-      ufo.az0 = camAz() + (Math.random() - 0.5) * 0.7; ufo.dir = Math.random() < 0.5 ? -1 : 1; ufo.el = deg(38 + Math.random() * 8);
-      ufo.t0 = t; ufo.flee = 0; ufo.sprite.visible = true; ufo.sprite.material.opacity = 1;
-      seenN++; try { localStorage.setItem('walson_alien_seen', String(seenN)); } catch (e) { /* 이 휴대폰에만 */ }
-      speak('앗, 저기! 우주인?!', 3200);
-    }
-    const p = (t - ufo.t0) / 4500;
-    let az = ufo.az0 + ufo.dir * 0.5 * p, el = ufo.el + deg(2.5) * X3.size * Math.sin((t - ufo.t0) / 300), R = ufo.R, sc = 1;
-    if (ufo.flee) { const f = Math.min(1, (t - ufo.flee) / 650); el += deg(25) * f * f; sc = 1 - 0.8 * f; ufo.sprite.material.opacity = 1 - f; if (f >= 1) { ufo.sprite.visible = false; ufo.nextAt = t + 25000 + Math.random() * 25000; return; } }
-    else if (p >= 1) { ufo.sprite.visible = false; ufo.nextAt = t + 25000 + Math.random() * 25000; if (t < sayHold) speak('방금 그거 봤어? 다음엔 꼭 잡을게', 3600); return; }
-    ufo.sprite.position.copy(dirOf(az, el).multiplyScalar(R)); ufo.sprite.scale.set(20 * sc * X3.size, 14 * sc * X3.size, 1);
-    if (Math.floor(t / 50) !== ufo.lastDraw) { ufo.lastDraw = Math.floor(t / 50); NX.drawUfo(ufo.canvas.getContext('2d'), ufo.canvas.width, ufo.canvas.height, t, ufo.img); ufo.tex.needsUpdate = true; }
-  }
-  function hitSprite(sp, x, y, extra) {
-    if (!sp || !sp.visible) return false;
-    const a = screenOf(sp.position); if (!a.on) return false;
-    const r = sp.scale.x * pxPerUnit(sp.position.length()) / 2 + (extra || 10);
-    return Math.hypot(a.x - x, a.y - y) < r;
+  if (D.mine) {   // 우리가 만난 날 별 — 이번 달 별자리 오른쪽 위에 분홍
+    const mc = S.MET_C.map((v) => v / 255);
+    scene.add(pointsOf([{ p: dirOf(THREE.MathUtils.degToRad(13), THREE.MathUtils.degToRad(40)).multiplyScalar(RADIUS), size: 13, col: mc, bright: 1, phase: 1 }]));
   }
 
   // 별똥별
@@ -538,66 +744,142 @@ function start(renderer) {
     shoot.material.opacity = Math.sin(Math.PI * p) * 0.9;
   }
 
-  // 누르기 → 그달 이야기
-  let downAt = null, hlUntil = 0, hlGroup = null;
-  function showCard(g) {
-    const inf = g.userData.info, c = $('card');
-    const state = inf.done ? '별자리 완성' : inf.sleeping ? (inf.n ? '잠든 채로 남은 달' : '') : '그리는 중 — ' + inf.left + '일 남음';
-    c.innerHTML = '<button type="button" aria-label="닫기">×</button>';
-    const b = document.createElement('b'); b.textContent = inf.y + '년 ' + inf.m + '월 · ' + inf.name; c.appendChild(b);
-    const sm = document.createElement('small'); sm.textContent = '별 ' + inf.stars + '개' + (state ? ' · ' + state : ''); c.appendChild(sm);   // 11/30 이름 줄이기 — '별가루 N'은 별 수에 이미 들어 있어 뺌
-    c.hidden = false;
-    c.querySelector('button').addEventListener('click', () => { c.hidden = true; });
+  // 그 달로 날아가기 — 고개를 그 별자리 쪽으로(0.9초). 끝나면 cb
+  let fly = null, resumeT = 0, hlUntil = 0, hlGroup = null;
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+  function flyTo(i, cb) {
+    const g = groups[i]; if (!g) { if (cb) cb(); return; }
+    controls.autoRotate = false; clearTimeout(resumeT);
+    // 그 별자리를 정가운데가 아니라 들어올 때와 같은 틀로(DROP만큼 아래를 본다 — 올려다볼 수 있는 범위 8°~60° 안에서)
+    const d = g.position.clone().normalize(), az = Math.atan2(d.x, -d.z), el = Math.min(THREE.MathUtils.degToRad(60), Math.max(THREE.MathUtils.degToRad(8.5), Math.asin(d.y) - DROP));
+    const from = new THREE.Spherical().setFromVector3(camera.position), to = new THREE.Spherical().setFromVector3(dirOf(az, el).multiplyScalar(-0.01));
+    let dth = to.theta - from.theta; while (dth > Math.PI) dth -= Math.PI * 2; while (dth < -Math.PI) dth += Math.PI * 2;
+    fly = { from, dth, dphi: to.phi - from.phi, t0: performance.now(), dur: REDUCE ? 0 : 900, cb, z0: zoom };   // 확대해 있었으면 날아가며 처음 넓이로
   }
-  canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+  // 그 산책의 별에 금빛 고리 + 별자리 선 반짝 — 그날 첫 산책이 켠 뼈대 점들, 아니면 그 산책의 별가루(날짜·분으로 맞춤)
+  const rings = [];
+  function highlight(i, date, min) {
+    rings.forEach((sp) => { if (sp.parent) sp.parent.remove(sp); }); rings.length = 0;
+    const g = groups[i], md = D.months[i]; if (!g) return;
+    const same = (s) => s && s.date === date && Math.round(s.min) === Math.round(min);
+    const ring = (p) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.position.copy(p); sp.scale.set(7, 7, 1); sp.userData.t0 = performance.now(); g.add(sp); rings.push(sp);
+    };
+    md.stars.forEach((s, k) => { if (k < GOAL && same(s) && g.userData.P[k]) ring(g.userData.P[k]); });
+    (md.m.over || []).forEach((s, k) => { if (same(s) && g.userData.O[k]) ring(g.userData.O[k]); });
+    hlGroup = g; hlUntil = performance.now() + 2600;
+  }
+  // 쉬는 중인지 — 보는 것(고른 별 줄·별 카드·행성 창·올라온 판·2D)이 없고 날아가는 중도 아닐 때
+  function calm() { return view === '3d' && !fly && $('pick').hidden && !$('dock').classList.contains('tall') && !document.querySelector('.wsc-back, .nx-pl'); }
+  // 무언가 했다 — 바로 멈추고, IDLE 동안 손을 안 대면 다시 돈다(그때 볼 것이 떠 있으면 닫힐 때까지 1.5초마다 다시 본다)
+  function poke(wait) {
+    controls.autoRotate = false; clearTimeout(resumeT);
+    if (!SPIN) return;
+    resumeT = setTimeout(function again() { if (calm()) controls.autoRotate = true; else resumeT = setTimeout(again, 1500); }, wait == null ? IDLE : wait);
+  }
+  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => poke(), true));
+  document.addEventListener('wheel', () => poke(), { capture: true, passive: true });
+  poke(2500);   // 들어와서 잠깐(고른 자리를 먼저 보고) 뒤부터
+
+  // 확대(11/30 가르시아 "3d에서 줌인하면 화면안으로 들어가게해줘") — 두 손가락 벌리기·마우스 휠(노트북 터치패드 벌리기도).
+  // 시야를 좁혀 손가락(커서) 아래 하늘로 다가간다 — 그 자리가 손가락 밑에 그대로 남게 고개를 같이 돌린다. 최대 약 3.6배,
+  // 확대할수록 끄는 만큼 덜 돌고 별은 조금 커진다. 그 달로 날아가면 처음 넓이로 돌아온다(flyTo)
+  let base = 60, zoom = 1;
+  const ZMIN = 0.28, R8 = THREE.MathUtils.degToRad(8.5), R60 = THREE.MathUtils.degToRad(60), ray = new THREE.Vector3();
+  function applyZoom() {
+    camera.fov = base * zoom; camera.updateProjectionMatrix();
+    controls.rotateSpeed = -0.3 * zoom; controls.autoRotateSpeed = 0.3 * zoom;   // 확대해 있으면 저절로 도는 것도 그만큼 천천히
+    mats.forEach((m) => { m.uniforms.zk.value = 1 + (1 - zoom) * 0.8; });
+  }
+  const aeOf = (v) => ({ az: Math.atan2(v.x, -v.z), el: Math.asin(THREE.MathUtils.clamp(v.y, -1, 1)) });
+  const dirAt = (nx, ny) => aeOf(ray.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize());
+  function zoomAt(k, cx, cy) {
+    const nz = THREE.MathUtils.clamp(zoom * k, ZMIN, 1); if (Math.abs(nz - zoom) < 1e-4) return;
+    const rc = canvas.getBoundingClientRect(), nx = (cx - rc.left) / rc.width * 2 - 1, ny = -((cy - rc.top) / rc.height) * 2 + 1;
+    fly = null; poke();
+    camera.updateMatrixWorld();
+    const a = dirAt(nx, ny); zoom = nz; applyZoom(); const b = dirAt(nx, ny), L = aeOf(camera.position.clone().negate().normalize());
+    let daz = a.az - b.az; while (daz > Math.PI) daz -= Math.PI * 2; while (daz < -Math.PI) daz += Math.PI * 2;
+    camera.position.copy(dirOf(L.az + daz, THREE.MathUtils.clamp(L.el + (a.el - b.el), R8, R60)).multiplyScalar(-0.01));
+    camera.lookAt(controls.target); controls.update();
+  }
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.exp(e.deltaY * (e.ctrlKey ? 0.012 : 0.0018)), e.clientX, e.clientY); }, { passive: false });
+
+  // 누르기 → 그 달(판도 그 달로). 두 손가락이면 확대(누르기로 치지 않는다), 판이 올라와 있으면 판만 내린다
+  let downAt = null, pinch = null, pinched = false;
+  const touches = new Map();
+  canvas.addEventListener('pointerdown', (e) => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 1) { downAt = { x: e.clientX, y: e.clientY }; pinched = false; }
+    if (touches.size === 2) { const [p, q] = [...touches.values()]; pinch = { d: Math.max(10, Math.hypot(p.x - q.x, p.y - q.y)), z: zoom }; pinched = true; downAt = null; }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || touches.size !== 2) return;
+    const [p, q] = [...touches.values()], d = Math.max(10, Math.hypot(p.x - q.x, p.y - q.y));
+    zoomAt(pinch.z * pinch.d / d / zoom, (p.x + q.x) / 2, (p.y + q.y) / 2);
+  });
+  const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  canvas.addEventListener('pointercancel', (e) => { lift(e); downAt = null; });
   canvas.addEventListener('pointerup', (e) => {
-    if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
+    lift(e);
+    if (pinched || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
     downAt = null;
-    if (hitSprite(ufo.sprite, e.clientX, e.clientY, X3.size < 0.5 ? 22 : 14) && !ufo.flee) { ufo.flee = performance.now(); speak('앗, 놓쳤다! 우주인 목격 ' + seenN + '번째…', 4200); return; }
-    if (X3.say && hitSprite(patrol.sprite, e.clientX, e.clientY, 8)) { nextSay(); return; }
+    if ($('dock').classList.contains('tall')) { shrinkDock(); return; }
     const rc = canvas.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
-    let best = null, bd = Math.min(rc.width, rc.height) * 0.24;
+    let best = -1, bd = Math.min(rc.width, rc.height) * 0.24;
     const v = new THREE.Vector3();
-    groups.forEach((g) => {
+    groups.forEach((g, i) => {
       v.copy(g.position).project(camera);
       if (v.z > 1) return;
       const sx = (v.x * 0.5 + 0.5) * rc.width, sy = (-v.y * 0.5 + 0.5) * rc.height, d = Math.hypot(sx - x, sy - y);
-      if (d < bd) { bd = d; best = g; }
+      if (d < bd) { bd = d; best = i; }
     });
-    if (best) { showCard(best); hlGroup = best; hlUntil = performance.now() + 1600; }
-    else $('card').hidden = true;
+    if (best < 0) { $('pick').hidden = true; return; }
+    const inf = groups[best].userData.info;
+    sel = best; paintDock(); hlGroup = groups[best]; hlUntil = performance.now() + 1600;
+    const state = inf.done ? '별자리 완성' : inf.sleeping ? (inf.n ? '잠든 채로 남은 달' : '') : '그리는 중 — ' + inf.left + '일 남음';
+    showPick('<span class="tx"><b>' + esc(inf.y + '년 ' + inf.m + '월 · ' + inf.name) + '</b><small>' + esc('별 ' + inf.stars + '개' + (state ? ' · ' + state : '')) + '</small></span>');
   });
-  let resumeT = 0;
-  controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeT); $('hint').style.opacity = '0'; });
-  controls.addEventListener('end', () => { clearTimeout(resumeT); if (!REDUCE) resumeT = setTimeout(() => { controls.autoRotate = true; }, 6000); });
-  setTimeout(() => { $('hint').style.opacity = '0'; }, 7000);
-  // 11/29 글자 줄이기 4단계 — 끌어 둘러보는 걸 글 대신 처음 한 번 손가락으로
-  if (window.WalsonHand) WalsonHand.show(canvas, { key: 'sky-drag', kind: 'drag', at: [0.5, 0.45], dx: 160, delay: 1400 });
+  controls.addEventListener('start', () => { fly = null; poke(); });
+  controls.addEventListener('end', () => poke());
+  if (window.WalsonHand) WalsonHand.show(canvas, { key: 'sky-drag', kind: 'drag', at: [0.5, 0.4], dx: 160, delay: 1400 });
 
   function resize() {
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    camera.fov = w < h ? 72 : 60;   // 세로 휴대폰은 조금 넓게
-    camera.updateProjectionMatrix();
+    base = w < h ? 72 : 60;   // 확대 중이면 그 배율 그대로
+    applyZoom();
   }
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box); else window.addEventListener('resize', resize);
   resize();
   let raf = 0;
   function loop(t) {
     raf = 0;
-    if (document.hidden) return;
+    if (document.hidden || view !== '3d') return;
     mats.forEach((m) => { m.uniforms.time.value = t / 1000; });
     groups.forEach((g) => {
       const ls = g.userData.lines; if (!ls) return;
       ls.material.opacity = g === hlGroup && t < hlUntil ? Math.min(1, ls.userData.base + 0.45 * Math.sin(Math.PI * (hlUntil - t) / 1600)) : ls.userData.base;
     });
-    controls.update(); updateShoot(t); updatePatrol(t); updateUfo(t);
+    rings.forEach((sp) => { const a = (t - sp.userData.t0) / 1000, s = 9 + 2 * Math.sin(a * 4); sp.scale.set(s, s, 1); sp.material.opacity = 0.65 + 0.35 * Math.sin(a * 4); });
+    if (fly) {
+      const p = fly.dur ? Math.min(1, (t - fly.t0) / fly.dur) : 1, e = ease(p);
+      camera.position.setFromSpherical(new THREE.Spherical(0.01, fly.from.phi + fly.dphi * e, fly.from.theta + fly.dth * e));
+      if (fly.z0 < 1) { zoom = fly.z0 + (1 - fly.z0) * e; applyZoom(); }
+      camera.lookAt(controls.target);
+      if (p >= 1) { const cb = fly.cb; fly = null; controls.update(); if (cb) cb(); poke(); }
+    } else controls.update();
+    updateShoot(t);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
-  raf = requestAnimationFrame(loop);
-  window.__sky3d = { scene, camera, controls, groups, patrol, ufo, ufoNow: () => { ufo.nextAt = 0; } };
+  function resume() { if (!raf) raf = requestAnimationFrame(loop); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view === '3d') resume(); });
+  resume();
+  return { flyTo, highlight, resume, relabel, zoomAt, zoom: () => zoom, camera, groups, controls, rings };
 }
 </script>
 </body>
