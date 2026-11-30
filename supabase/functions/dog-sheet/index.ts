@@ -44,8 +44,17 @@
 //   방 강아지가 역할을 입으면 이 그림으로 갈아입고 돌아다닌다(앱 dog-art.js outfit · azit.html). 장면·소품·글자 없이 옷과 모자만.
 //   한도는 같은 표 — 역할마다 3번(번호를 'o휴대폰번호_역할'로 보내서).
 
+// 역할 옷 신청 줄(11/30 가르시아 "신청하면 게이지가 차오르고 얼마나 걸릴지 알려 주고, 내가 수동으로 만들어 주고, 못 했을 땐 API" → "그렇게 해 주자 · 오자마자 입히는 건 하나만"):
+//   표 docs/supabase-outfit-queue.sql(walson_outfit_q). 앱은 첫 한 벌만 바로(layout 'outfit'), 그다음부터 신청 — 운영자가 손으로 만든 그림을 올리거나 [API로 그리기],
+//   마감(QUEUE_HOURS)을 넘기면 휴대폰이 도착을 물을 때 서버가 그 자리에서 API로 그린다(따로 도는 예약 작업 없음).
+//   앱:     { q: 'ask', dev, kind, image, mime } → { ok, id, at, due }   (한 휴대폰 기다리는 신청 4개까지 · 같은 역할은 새 신청으로 바꿈)
+//           { q: 'check', ids: [...] } → { ok, items: [{ id, state: 'wait'|'drawing'|'done'|'none', due, image?, mime? }] }
+//           { q: 'got', id } → 받아 간 줄을 지운다(우리 개 그림·옷 그림이 서버에 남지 않게)
+//   운영자: { q: 'list'|'put'|'api'|'drop', key, id?, image?, mime? } — key = Supabase 비밀 값 QUEUE_KEY(운영자 화면 outfit-queue.html에 한 번 넣음)
+
 const MODEL = 'gemini-nano-banana-2.1';
-const VERSION = '2026-11-30f';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = main 30d(개사장님 책상 앞 비우기 + 역할 옷 outfit + 바리스타 장면) + 개재벌 회장님 장면(금수저·흑대리석 책상 앞 비우기) + 효도 장면 셋 hyo_kimjang·hyo_soup·hyo_anma)
+const QUEUE_HOURS = 24;   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
+const VERSION = '2026-11-30g';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -208,6 +217,7 @@ const OUTFITS = {
   boss: 'a neat dark navy business suit jacket over a white shirt collar with a red necktie',
   detective: 'a beige trench coat with the collar up and a brown detective hat (fedora) on its head',
   chef: "a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat",
+  chaebol: 'a shiny dark velvet suit jacket with gold trim over a white shirt, and a chunky gold chain necklace',   // 11/30 개재벌(main)에도 옷
   barista: 'a dark brown barista apron with a neck strap over a light striped shirt, and a small brown flat cap',
 } as const;
 type OutfitName = keyof typeof OUTFITS;
@@ -239,6 +249,115 @@ async function rpc(name: string, args: Record<string, unknown>) {
   return t ? JSON.parse(t) : null;
 }
 
+// ── 역할 옷 신청 줄 ──
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/' + path, {
+    method: init.method || 'GET',
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key, ...(init.prefer ? { Prefer: init.prefer } : {}) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  if (!r.ok) throw new Error('db ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+const UUID = /^[0-9a-f-]{36}$/;
+function okImage(image: string, mime: string) {
+  return /^image\/(png|jpeg|webp)$/.test(mime) && !!image && image.length <= MAX_B64 && /^[A-Za-z0-9+/=]+$/.test(image);
+}
+// 옷 그림 한 장을 API로 — 한도 표(walson_art_take)를 같이 쓴다. 됐으면 { image, mime }, 아니면 { why }
+async function drawOutfit(dev: string, kind: OutfitName, ref: string): Promise<{ image?: string; mime?: string; why?: string }> {
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) return { why: 'gemini' };
+  const t = String(await rpc('walson_art_take', { p_dog: ('q' + dev + '_' + kind).slice(0, 24), p_kind: 'photo', p_model: MODEL }));
+  if (!t.startsWith('ok:')) return { why: t };
+  const id = Number(t.slice(3));
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: OUTFIT('', kind) }, { inline_data: { mime_type: 'image/png', data: ref } }] }],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1', imageSize: '1K' } },
+      }),
+    });
+    const j = r.ok ? await r.json() : null;
+    const pic = (j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.inlineData || p.inline_data).find((d: any) => d?.data);
+    await rpc('walson_art_done', { p_id: id, p_ok: !!pic });
+    if (!pic) { console.log('queue draw', r.status); return { why: r.ok ? 'noimage' : 'gemini' }; }
+    return { image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png' };
+  } catch (e) {
+    console.log('queue fail', String(e).slice(0, 200));
+    await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
+    return { why: 'gemini' };
+  }
+}
+// 기다리는 줄 하나를 API로 — 두 사람이 동시에 불러도 한 번만 그리게 상태를 먼저 'drawing'으로 잡는다
+async function drawRow(id: string): Promise<{ ok: boolean; why?: string }> {
+  const got = await db(`walson_outfit_q?id=eq.${id}&state=eq.wait`, { method: 'PATCH', body: { state: 'drawing' }, prefer: 'return=representation' });
+  const row = got?.[0];
+  if (!row) return { ok: false, why: 'busy' };
+  const kind = (Object.keys(OUTFITS) as OutfitName[]).find((k) => k === row.kind);
+  const d = kind && row.ref ? await drawOutfit(row.dev, kind, row.ref) : { why: 'bad' };
+  if (!d.image) { await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'wait' } }); return { ok: false, why: d.why }; }
+  await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'done', by: 'api', result: d.image, mime: d.mime, ref: null, done_at: new Date().toISOString() } });
+  return { ok: true };
+}
+async function queue(b: any): Promise<[unknown, number]> {
+  const q = String(b.q);
+  if (q === 'ask') {
+    const dev = String(b.dev || ''), kind = String(b.suit || ''), image = String(b.image || ''), mime = String(b.mime || '');
+    if (!/^[a-z0-9]{1,12}$/.test(dev) || !(kind in OUTFITS) || !okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
+    await db(`walson_outfit_q?at=lt.${new Date(Date.now() - 7 * 864e5).toISOString()}`, { method: 'DELETE' });   // 7일 넘은 줄 정리
+    await db(`walson_outfit_q?dev=eq.${dev}&kind=eq.${kind}&state=neq.done`, { method: 'DELETE' });             // 같은 역할은 새 신청으로
+    const mine = await db(`walson_outfit_q?dev=eq.${dev}&state=neq.done&select=id`);
+    if ((mine || []).length >= 4) return [{ ok: false, why: 'many' }, 429];
+    const due = new Date(Date.now() + QUEUE_HOURS * 3600e3).toISOString();
+    const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, due }, prefer: 'return=representation' }))?.[0];
+    return [{ ok: true, id: row.id, at: row.at, due: row.due }, 200];
+  }
+  if (q === 'check') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => UUID.test(x)).slice(0, 8);
+    if (!ids.length) return [{ ok: true, items: [] }, 200];
+    const rows = await db(`walson_outfit_q?id=in.(${ids.join(',')})&select=id,state,due`) || [];
+    const items = [];
+    for (const id of ids) {
+      let r = rows.find((x: any) => x.id === id);
+      if (!r) { items.push({ id, state: 'none' }); continue; }
+      if (r.state === 'wait' && Date.parse(r.due) <= Date.now()) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
+      if (r.state === 'done') {
+        const full = (await db(`walson_outfit_q?id=eq.${id}&select=result,mime`))?.[0];
+        items.push({ id, state: 'done', due: r.due, image: full?.result, mime: full?.mime || 'image/png' });
+      } else items.push({ id, state: r.state, due: r.due });
+    }
+    return [{ ok: true, items }, 200];
+  }
+  if (q === 'got') {
+    const id = String(b.id || '');
+    if (UUID.test(id)) await db(`walson_outfit_q?id=eq.${id}&state=eq.done`, { method: 'DELETE' });
+    return [{ ok: true }, 200];
+  }
+  // 운영자
+  const want = Deno.env.get('QUEUE_KEY') || '';
+  if (!want || String(b.key || '') !== want) return [{ ok: false, why: 'key' }, 403];
+  if (q === 'list') {
+    const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,at,due,state&order=due.asc&limit=30') || [];
+    const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
+    return [{ ok: true, rows, done }, 200];
+  }
+  const id = String(b.id || '');
+  if (!UUID.test(id)) return [{ ok: false, why: 'bad' }, 400];
+  if (q === 'put') {
+    const image = String(b.image || ''), mime = String(b.mime || '');
+    if (!okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
+    const r = await db(`walson_outfit_q?id=eq.${id}&state=neq.done`, { method: 'PATCH', body: { state: 'done', by: 'hand', result: image, mime, ref: null, done_at: new Date().toISOString() }, prefer: 'return=representation' });
+    return [{ ok: !!(r && r.length) }, 200];
+  }
+  if (q === 'api') { const r = await drawRow(id); return [r, r.ok ? 200 : 502]; }
+  if (q === 'drop') { await db(`walson_outfit_q?id=eq.${id}`, { method: 'DELETE' }); return [{ ok: true }, 200]; }
+  return [{ ok: false, why: 'bad' }, 400];
+}
+
 Deno.serve(async (req) => {
   const h = { ...cors(req), 'Content-Type': 'application/json' };
   const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: h });
@@ -247,7 +366,11 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS) });
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS });
+  if (b?.q) {
+    try { const [o, st] = await queue(b); return out(o, st); }
+    catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
+  }
   const dog = String(b?.dog || '');
   const kind = b?.kind === 'breed' ? 'breed' : 'photo';
   const breed = String(b?.breed || '').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 30);
