@@ -92,7 +92,7 @@
     { id: 'photo', spr: 'frame_photo', face: 'L', wall: 'L', u: 26, h: 96, name: '우리 개 사진 액자', need: { pass: 1 } },   // 11/24 아래 선반 위 → 두 선반 사이
     { id: 'basket', spr: 'basket_blue_carrot', i: 40, j: 72, name: '장난감 바구니', need: { walks: 15 } },
     { id: 'house', spr: 'sofa_bed', i: 66, j: 10, mirror: true, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
-    { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '오늘의 한 장 게시판', need: { photos: 3 } },
+    { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '사진 게시판', need: { photos: 3 } },
     { id: 'poopbag', spr: 'bag_dispenser', face: 'L', wall: 'L', u: 12, h: 56, name: '응가 봉투 걸이', need: { poop: 10 } },   // 11/23 밤 받은 디스펜서 그림으로. 그림은 왼쪽 벽에 붙는 모양(벽 고리가 왼쪽 위, 몸통이 방 쪽으로 나옴) — face L(11/23 밤 가르시아 "풉백이 반대 방향으로 걸려")
     { id: 'keyhook', spr: 'keyhook_rail', face: 'R', wall: 'L', u: 28, h: 58, name: '키링 걸이', need: { keyring: 1 } },
     { id: 'lamp', spr: 'lamp_stand', i: 6, j: 22, name: '스탠드 조명', need: { steady: 1 } },
@@ -317,7 +317,7 @@
     else if (need.shop) how = need.shop > 1 ? '가게 QR을 ' + need.shop + '번 찍으면 생겨요' : '가게 QR을 찍으면 생겨요';
     else if (need.steady) how = '꾸준함 도장 ' + need.steady + '주 받으면 생겨요';
     else if (need.pass) how = '워킹패스를 만들면 생겨요';
-    else if (need.photos) how = '오늘의 한 장을 ' + need.photos + '장 남기면 생겨요';
+    else if (need.photos) how = '산책 사진을 ' + need.photos + '장 남기면 생겨요';
     else if (need.poop) how = '산책 끝에 응가를 ' + need.poop + '번 치우면 생겨요';
     else if (need.keyring) how = '키링을 받으면 생겨요';
     else if (need.park) how = '공원 발도장을 받으면 생겨요';
@@ -326,7 +326,7 @@
     else if (need.night) how = '밤 산책(저녁 8시~새벽 5시)을 ' + need.night + '번 하면 생겨요';
     else if (need.winter) how = '겨울(12~2월)에 ' + need.winter + '번 산책하면 생겨요';
     else if (need.long) how = '40분 넘게 걷는 산책을 ' + need.long + '번 하면 생겨요';
-    else if (need.sniff) how = '킁킁 지수 4 이상인 산책을 ' + need.sniff + '번 하면 생겨요';
+    else if (need.sniff) how = '킁킁 4 이상인 산책을 ' + need.sniff + '번 하면 생겨요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -343,7 +343,7 @@
     if (need.shop) return need.shop > 1 ? (ok ? '가게 QR ' + need.shop + '번' : '가게 QR ' + (need.shop - (p.shop || 0)) + '번 더') : (ok ? '가게 QR' : '가게 QR 찍으면');
     if (need.steady) return ok ? '꾸준함 ' + need.steady + '주' : '꾸준함 도장 ' + (need.steady - p.steady) + '주 더';
     if (need.pass) return ok ? '워킹패스' : '워킹패스 만들면';
-    if (need.photos) return ok ? '오늘의 한 장 ' + need.photos + '장' : '오늘의 한 장 ' + (need.photos - (p.photos || 0)) + '장 더';
+    if (need.photos) return ok ? '사진 ' + need.photos + '장' : '사진 ' + (need.photos - (p.photos || 0)) + '장 더';
     if (need.poop) return ok ? '응가 치움 ' + need.poop + '번' : '응가 치움 ' + (need.poop - (p.poop || 0)) + '번 더';
     if (need.keyring) return ok ? '키링' : '키링 받으면';
     if (need.park) return ok ? '공원 발도장' : '공원 발도장 받으면';

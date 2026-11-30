@@ -421,7 +421,7 @@
     return '별 ' + w + '개 · ' + m.days + '일';
   }
 
-  function milestone(m) { return m.allDays ? '보름달이 떴어요' : m.milky ? '은하수가 흘러요' : m.borum ? '보름을 채웠어요' : m.full ? '눈을 떴어요' : ''; }
+  function milestone(m) { return m.allDays ? '보름달이 떴어요' : m.milky ? '은하수가 흘러요' : m.borum ? '보름을 채웠어요' : m.full ? '별자리를 완성했어요' : ''; }   // 11/30 이름 줄이기 — '눈을 떴어요' → 쉬운 말
   function monthLabel(ym) { return Number(ym.slice(5, 7)) + '월'; }
 
   // ── 아지트 창가 작은 하늘 ──
@@ -457,7 +457,7 @@
     if (m.milky) return m.days + '일 걸어 은하수가 흘러요.';
     // 11/29 규칙 한 곳 — 규칙 설명 대신 다음까지 며칠만(규칙은 보상 받는 법 #constellation)
     if (m.borum) return '보름을 채웠어요 · 은하수까지 ' + (MILKY - m.days) + '일';
-    if (m.full) return who + ' 별자리가 눈을 떴어요 · 보름까지 ' + (BORUM - m.days) + '일';
+    if (m.full) return who + ' 별자리 완성 · 보름까지 ' + (BORUM - m.days) + '일';
     return who + ' 별자리 완성까지 ' + (DAYS - m.days) + '일';
   }
 
@@ -534,7 +534,7 @@
     g.restore();
     // 하늘 칸 왼쪽 위 — 이달 몇 번째 걸은 날의 별(눈 뜬 별 = DAYS일째 — 11/28 걸은 날 8일 완성)
     var mm = hit.m, nth = hit.nth;
-    var tag = monthLabel(date.slice(0, 7)) + ' · ' + nth + '일째 별' + (mm.allDays && nth === mm.dim ? ' · 보름달' : nth === MILKY ? ' · 은하수' : nth === DAYS ? ' · 눈 뜬 별' : '');
+    var tag = monthLabel(date.slice(0, 7)) + ' · ' + nth + '일째 별' + (mm.allDays && nth === mm.dim ? ' · 보름달' : nth === MILKY ? ' · 은하수' : nth === DAYS ? ' · 별자리 완성' : '');
     g.font = '800 30px ' + font; var tw = g.measureText(tag).width + 40;
     g.fillStyle = 'rgba(255,255,255,0.14)'; rrect(g, sx + 26, sy + 24, tw, 52, 26); g.fill();
     g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.fillText(tag, sx + 46, sy + 61); g.textAlign = 'center';
@@ -613,7 +613,7 @@
     if (!document.getElementById('wst-css')) { var stl = document.createElement('style'); stl.id = 'wst-css'; stl.textContent = CSS; document.head.appendChild(stl); }
     var met = metDay(), st = stateNow(!!opts.fresh), m = st.m, nm = starName(), n = m.stars.length + m.over.length;
     var back = document.createElement('div'); back.className = 'wst-back';
-    back.innerHTML = '<div class="wst-sheet" role="dialog" aria-modal="true" aria-label="창가 별자리">' +
+    back.innerHTML = '<div class="wst-sheet" role="dialog" aria-modal="true" aria-label="이번 달 별자리">' +
       '<p class="wst-h"><b>' + esc(monthLabel(m.ym)) + ' 하늘 · ' + esc(nm) + '</b><span>' + esc(countText(m)) + '</span></p>' +
       '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
