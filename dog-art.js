@@ -54,7 +54,8 @@
       .then(function (r) { return r.json().catch(function () { return null; }); }) : Promise.resolve(null))
       .then(function (j) {
         var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
-          outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [] };   // 역할 옷(11/30) — 새 판 서버만
+          outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [],
+          queue: (j && j.ok && Number(j.queue)) || 0 };   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
       }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
@@ -158,6 +159,54 @@
   }
   function outfitOn(kind, on) { var o = outfits(); if (!o[kind]) return; o[kind].off = !on; set(OUT_KEY, JSON.stringify(o)); }
 
+  // ── 역할 옷 신청 줄(11/30 가르시아 "신청하면 게이지가 차오르고 얼마나 걸릴지 알려 주고, 내가 수동으로 만들어 주고, 못 했을 땐 API" · "오자마자 입히는 건 하나만") ──
+  // 첫 한 벌만 바로 그린다(outfit — FREE_KEY에 썼다고 적음). 그다음부터는 신청: 우리 개 캐릭터 그림(진짜 사진 아님)을 서버 줄에 올리고,
+  // 운영자가 손으로 만들거나 마감(서버 QUEUE_HOURS)에 API로. 도착을 물어 받아 가면 서버 줄은 지운다. 이 휴대폰엔 신청 번호·시각만(Q_KEY).
+  var FREE_KEY = 'walson_outfit_free', Q_KEY = 'walson_outfit_q';
+  function freeLeft() { return !get(FREE_KEY) && !Object.keys(outfits()).length; }
+  function freeUsed() { set(FREE_KEY, '1'); }
+  function pending() { try { var o = JSON.parse(get(Q_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function setPending(o) { set(Q_KEY, JSON.stringify(o)); }
+  function padRef(src) {   // 캐릭터 그림에 흰 여백 — 바로 그리기와 같은 참고 그림
+    return loadImg(src).then(function (im) {
+      var pad = Math.round(Math.max(im.naturalWidth, im.naturalHeight) * 0.12);
+      var c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, pad, pad);
+      var d = c.toDataURL('image/png'); return d.slice(d.indexOf(',') + 1);
+    });
+  }
+  function askOutfit(o) {
+    return padRef(o.ref).then(function (b64) {
+      return call({ q: 'ask', dev: dev(), suit: o.kind, image: b64, mime: 'image/png' });
+    }).then(function (j) {
+      if (!j || !j.ok) throw (j || {});
+      var p = pending(); p[o.kind] = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+      return p[o.kind];
+    });
+  }
+  // 도착 확인 — 온 옷은 저장하고 서버 줄을 지운다. 돌려주는 것: 도착한 역할 이름들
+  var checking = null;
+  function checkQueue() {
+    if (checking) return checking;
+    var p = pending(), ks = Object.keys(p);
+    if (!ks.length || !FN) return Promise.resolve([]);
+    checking = call({ q: 'check', ids: ks.map(function (k) { return p[k].id; }) }).then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.items)) return [];
+      var got = [];
+      return j.items.reduce(function (chain, it) {
+        var k = ks.filter(function (x) { return p[x].id === it.id; })[0]; if (!k) return chain;
+        if (it.state === 'none') { delete p[k]; return chain; }
+        if (it.due) p[k].due = Date.parse(it.due) || p[k].due;
+        if (it.state !== 'done' || !it.image) { p[k].state = it.state; return chain; }
+        return chain.then(function () { return loadImg('data:' + (it.mime || 'image/png') + ';base64,' + it.image); }).then(fromImage).then(function (cand) {
+          saveOutfit(k, cand); delete p[k]; got.push(k);
+          call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ });
+        }, function () { /* 잘리지 않으면 다음에 다시 */ });
+      }, Promise.resolve()).then(function () { setPending(p); return got; });
+    }, function () { return []; }).then(function (g) { checking = null; return g; });
+    return checking;
+  }
+
   // 캐릭터 털 대표 색 — 단짝 휴대폰에 보일 닮은 도트 강아지를 고를 때(견종을 안 적었을 때). 테두리처럼 아주 어두운 점은 빼고 평균
   function furOf(im) {
     try {
@@ -197,6 +246,7 @@
     if (w === 'noimage' || w === 'cut') return '그림에서 우리 개를 못 찾았어요. 강아지가 크게 나온 사진으로 해 보세요.';
     if (w === 'bad' || w === 'img') return '사진을 읽지 못했어요. 다른 사진으로 해 보세요.';
     if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
+    if (w === 'many') return '신청은 네 벌까지 기다릴 수 있어요.';
     return '인터넷 연결을 확인하고 다시 해 주세요.';
   }
 
@@ -295,5 +345,6 @@
   }
 
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
-    fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn };
+    fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
+    freeLeft: freeLeft, freeUsed: freeUsed, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue };
 })();
