@@ -84,7 +84,7 @@
   // 서버가 옛 판일 때 Gemini 앱에 붙여 넣을 글(수트 시험) — 서버(supabase/functions/dog-sheet/index.ts SCENE_COMMON·SCENES)와 같은 글. 고칠 땐 둘 다.
   var WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
   var SCENE_EN = {
-    boss: 'Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ' + WEAR + '. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.',
+    boss: 'Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ' + WEAR + '. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.',
     chaebol: "Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace " + WEAR + ". It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.",
     detective: 'Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ' + WEAR + '. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.',
     chef: "Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat " + WEAR + '. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.',
@@ -198,6 +198,24 @@
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
     lines.forEach(function (l, i) { g.fillText(l, bx + bw / 2, by + padY + lh * (i + 0.5) + fs * 0.04); });
   }
+  // 명패(11/30 가르시아 "개사장은 책상 앞에 명패도 만들고 이름도 넣는 게 좋을 것 같은데") — 그림 속 글자는 깨져서(특히 한글)
+  // 그림엔 빈 책상 앞만 두고, 앱이 이름을 넣은 금빛 명패를 책상 앞 가운데(장면 아래쪽)에 얹는다. 도트 느낌 — 진한 테두리 · 각진 판 · 아래 그림자.
+  var PLATES = { boss: function (n) { return '대표이사 ' + (n || '우리 개'); } };
+  function plate(g, text, ox, oy, s) {
+    var fs = Math.round(s * 0.042), px = Math.max(2, Math.round(s * 0.006));
+    g.font = '900 ' + fs + 'px Pretendard, sans-serif';
+    var w = Math.min(s * 0.7, g.measureText(text).width + s * 0.1), h = Math.round(s * 0.085);
+    var x = Math.round(ox + (s - w) / 2), y = Math.round(oy + s * 0.972 - h);
+    g.fillStyle = 'rgba(18, 18, 21, 0.35)'; g.fillRect(x + px * 2, y + px * 2, w, h);   // 그림자
+    g.fillStyle = INK; g.fillRect(x - px, y - px, w + px * 2, h + px * 2);            // 테두리
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#f8dc84'); gr.addColorStop(0.55, '#e3b350'); gr.addColorStop(1, '#c48a2c');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255, 255, 255, 0.45)'; g.fillRect(x + px, y + px, w - px * 2, px);   // 윗면 빛
+    g.strokeStyle = 'rgba(96, 62, 12, 0.6)'; g.lineWidth = px; g.strokeRect(x + px * 2.5, y + px * 2.5, w - px * 5, h - px * 5);   // 새긴 줄
+    g.fillStyle = '#3a2810'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, x + w / 2, y + h / 2 + fs * 0.05);
+  }
   function fitFont(g, text, weight, size, maxW) {
     var px = size;
     g.font = weight + ' ' + px + 'px Pretendard, sans-serif';
@@ -235,6 +253,10 @@
       g.textAlign = 'center';
       g.font = '900 56px Pretendard, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, F.w / 2, 1592);
       g.font = '700 38px Pretendard, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, F.w / 2, 1656);
+    }
+    if (c.img && PLATES[kind]) {
+      g.save(); if (f === 'story') { rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); }   // 스토리는 장면 둥근 모서리 안에서만
+      plate(g, PLATES[kind](o.name || ''), F.sx, F.sy, F.s); g.restore();
     }
     if (c.img) bubble(g, lineOf(c, kind), F.sx, F.sy, F.s, c.tx, c.ty);
     if (o.forView && c.busy && c.img) {

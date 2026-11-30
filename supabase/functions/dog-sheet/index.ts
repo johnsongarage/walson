@@ -39,7 +39,7 @@
 //   역할 그림(scene)은 앱에서 고른 캐릭터 그림을 참고 그림으로 보낸다 — 방 강아지와 같은 얼굴로.
 
 const MODEL = 'gemini-nano-banana-2.1';
-const VERSION = '2026-11-30';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
+const VERSION = '2026-11-30b';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -165,7 +165,7 @@ No text, letters, numbers, logos, signatures or watermarks anywhere - papers, si
 //   적십자 표시 X(법으로 쓰임이 정해진 표장). 옷은 개 몸에 맞게, 머리·얼굴·귀는 진짜 우리 개 그대로.
 const WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
 const SCENES = {
-  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ${WEAR}. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
+  boss: `Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ${WEAR}. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.`,
   chaebol: `Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace ${WEAR}. It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.`,
   detective: `Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ${WEAR}. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.`,
   chef: `Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat ${WEAR}. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.`,
