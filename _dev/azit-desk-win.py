@@ -18,9 +18,16 @@ chair = (a > 0.5) & (chroma < 0.12) & (rgb.max(-1) < 0.5)   # 검은 가죽 의�
 desk = (a > 0.5) & ~chair
 H, W = a.shape
 m = np.zeros((H, W), np.uint8)
+tops = []
 for x in range(W):
     ys = np.nonzero(desk[:, x])[0]
-    top = ys.min() if len(ys) else H
+    tops.append(ys.min() if len(ys) else H)
+# 12/01 가르시아 "책상에 앉으면 세로 줄무늬" — 의자 가장자리에 의자로 안 잡힌 점 하나가 있으면 그 한 줄만 윗면이 높아져
+# 앉은 강아지 얼굴에 1점짜리 세로 틈이 생겼다(x=315). 양옆 둘씩과 견줘 가운데값보다 높은(작은 y) 윗면은 가운데값으로
+tops = np.array(tops)
+for x in range(W):
+    med = int(np.median(tops[max(0, x - 2):x + 3]))
+    top = max(tops[x], med)
     m[:max(0, top - 2), x] = 255   # 책상 테두리선은 남긴다
 out = np.zeros((H, W, 4), np.uint8); out[..., :3] = 255; out[..., 3] = m
 Image.fromarray(out, "RGBA").save(os.path.join(root, "icons/azit-room/desk_boss_win.png"), optimize=True)
