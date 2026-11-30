@@ -86,7 +86,7 @@
     { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '뼈다귀', need: { walks: 1 } },
     { id: 'carrot', spr: 'carrot_plush', shelf: true, i: 62, j: 36, name: '당근 인형', need: { walks: 5 } },
     { id: 'ball', spr: 'ball_yellow', shelf: true, i: 52, j: 24, name: '공', need: {} },
-    { id: 'flag', spr: 'flag_stand', i: 40, j: 3, name: '앰배서더 깃발', need: { level: 3 } },
+    { id: 'flag', spr: 'flag_stand', i: 40, j: 3, name: '마스터 깃발', need: { level: 3 } },
     // ── 11/23 모델하우스 2단계 ──
     { id: 'rug', spr: 'rug_pattern', i: 70, j: 50, decal: true, move: true, tapWalk: true, name: '러그', need: { walks: 3 } },
     { id: 'photo', spr: 'frame_photo', face: 'L', wall: 'L', u: 26, h: 96, name: '우리 개 사진 액자', need: { pass: 1 } },   // 11/24 아래 선반 위 → 두 선반 사이
@@ -203,7 +203,7 @@
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
   // ── 산책 기록 → 생긴 것 ──
-  var RANK_NAMES = ['산책 입문자', '산책 러버', '프로 산책러', '핑크 앰배서더'];
+  var RANK_NAMES = ['산책 입문자', '산책 러버', '프로 산책러', '산책 마스터'];   // 11/30 핑크 컨셉 뺌 — 예전 '핑크 앰배서더'
   function rankName(level) {
     var RR = window.RewardRules, r = RR && RR.RANKS && RR.RANKS[level];
     return r ? r.name : (RANK_NAMES[level] || RANK_NAMES[0]);
@@ -399,7 +399,7 @@
     return pos;
   }
   var SHOWROOMS = [
-    { id: 'pink', name: '핑크 앰배서더의 방', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
+    { id: 'pink', name: '산책 마스터의 방', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
       line: '산책 30번이면 이렇게 돼요',   // 등급·꾸준함 — 선반 위 트로피·소파 옆 깃발, 왼쪽 벽엔 우리 개 사진·단짝·등급 액자, 창 위 가랜드
       dogs: { host: [42, 36], guest: [60, 32] },
       pos: roomPos(['garland', 'frame', 'card0', 'photo', 'card1', 'palframe', 'rug', 'trophy', 'flag', 'bed', 'bowl', 'bone', 'plant', 'house', 'ball', 'carrot'],

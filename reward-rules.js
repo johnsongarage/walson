@@ -23,7 +23,7 @@
     { level: 0, name: '산책 입문자',   short: '입문자',   seal: '입문',     to: '산책 입문자로',   be: '산책 입문자가 돼요',   minWalks: 0 },
     { level: 1, name: '산책 러버',     short: '러버',     seal: '산책러버', to: '산책 러버로',     be: '산책 러버가 돼요',     minWalks: 5 },
     { level: 2, name: '프로 산책러',   short: '프로',     seal: '프로',     to: '프로 산책러로',   be: '프로 산책러가 돼요',   minWalks: 15 },
-    { level: 3, name: '핑크 앰배서더', short: '앰배서더', seal: '앰배서더', to: '핑크 앰배서더로', be: '핑크 앰배서더가 돼요', minWalks: 30 }
+    { level: 3, name: '산책 마스터', short: '마스터', seal: '마스터', to: '산책 마스터로', be: '산책 마스터가 돼요', minWalks: 30 }   // 11/30 핑크 컨셉 뺌 — 예전 '핑크 앰배서더'
   ];
 
   // 공원 두 곳은 OSM 공원 중심 좌표(2026-09-25 확인). 공원 경계를 못 받아와서 반경은 넉넉히 잡음 —
