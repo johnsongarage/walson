@@ -3,7 +3,8 @@
 // "산책 지도에도 달아줘" + "모아줘"(지도 위에 따로 있던 [도트]·[이름] 버튼도 이 판으로 모음).
 //
 // 판에 있는 것
-//   - 화면 색 다섯 가지: 프로필 "화면 색"과 같은 설정(theme.js setPalette, 이 기기에 저장). 견본은 theme.js 색 값으로 그린다(색 고칠 땐 theme.js 한 곳).
+//   - 화면 색: 색 세트 다섯 + [내 색](11/30 — 바탕 · 포인트 · 글씨 세 가지를 직접). 프로필 "화면 색"과 같은 설정(이 기기에 저장).
+//     견본은 세 칸 묶음(바탕 · 포인트 · 글씨), 고르는 칸은 theme-pick.js(프로필과 같이 씀 — 이 파일보다 먼저 불러온다), 색 값은 theme.js 한 곳.
 //   - 지도 모양 [기본]·[도트]과 길·장소 이름 [끄기]·[켜기](도트 지도일 때만 — 기본 지도엔 이름이 원래 있다). 고른 것은 pixel-map.js가 기억하고 두 화면이 같이 쓴다.
 //   - (app: true일 때 — 2026-11-23 탭 정리, 가르시아 "복잡한 거 다 접어 버리고 싶어") 앱 링크:
 //     강아지 정보·프로필 · 기록 옮기기 · 홈 화면에 추가(둘 수 있을 때만, install.js) · 새 소식 받기(카톡 채널 — site-config.js에 주소가 있을 때만) ·
@@ -16,7 +17,7 @@
 // 색은 모두 화면 색 변수라 블랙에서도 그대로 보인다(theme-black.css에 더할 것 없음).
 // 겹침 순서: 판은 10001 — 시연 모드 "가짜 위치" 배지(demo-geo.js 9999)보다 위, 미션 도착 알림(mission-alert.js 12000)보다 아래.
 //
-// 쓰는 법(theme.js 다음에 불러온다. app 링크를 쓰면 site-config.js·install.js도 먼저):
+// 쓰는 법(theme.js·theme-pick.js 다음에 불러온다. app 링크를 쓰면 site-config.js·install.js도 먼저):
 //   var qs = WalsonQuickSet.attach(톱니 버튼, {
 //     side: 'left' | 'below',      // 판을 버튼 왼쪽(오른쪽 버튼 줄)에 / 버튼 아래(위쪽 띠)에
 //     map: { get(), set(v), labels(), setLabels(on) },   // 지도 모양·이름 — 없으면 지도 칸을 안 보인다. setLabels는 Promise를 돌려줘도 됨
@@ -37,14 +38,6 @@
     '.qs-close{width:30px;height:30px;margin-right:-6px;border:none;border-radius:50%;background:transparent;color:var(--ink-soft);font:inherit;font-size:22px;line-height:1;cursor:pointer;}' +
     '.qs-label{margin:4px 0 7px;font-size:13px;font-weight:800;color:var(--ink);}' +
     '.qs-label small{font-size:11px;font-weight:700;color:var(--ink-soft);margin-left:4px;}' +
-    '.qs-pals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}' +
-    '.qs-pal{font:inherit;padding:5px 5px 6px;border-radius:12px;border:2px solid var(--panel-border);background:var(--panel);color:var(--ink);cursor:pointer;text-align:center;}' +
-    '.qs-pal[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-tint);}' +
-    '.qs-pal .sw{position:relative;display:block;height:36px;border-radius:8px;border:1.5px solid rgba(0,0,0,0.14);background-size:120px 120px;background-position:-12px -8px;}' +
-    '.qs-pal .sw i{position:absolute;left:5px;bottom:5px;width:24px;height:11px;border-radius:999px;border:2px solid;box-sizing:border-box;}' +
-    '.qs-pal .nm{display:block;margin-top:5px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.qs-done{margin:7px 2px 0;font-size:12px;font-weight:800;color:var(--accent);word-break:keep-all;}' +
-    '.qs-done:empty{display:none;}' +
     '.qs-sec{margin-top:10px;padding-top:8px;border-top:1px dashed var(--panel-border);}' +
     '.qs-sec[hidden],.qs-row[hidden]{display:none;}' +
     '.qs-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}' +
@@ -76,11 +69,6 @@
     document.head.appendChild(st);
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  // 받침 있으면 '으로'(ㄹ 받침은 '로')
-  function ro(word) {
-    var last = word.charCodeAt(word.length - 1) - 0xAC00;
-    return (last >= 0 && last < 11172 && last % 28 !== 0 && last % 28 !== 8) ? '으로' : '로';
-  }
   // [끄기][켜기] 같은 두 칸 고르기
   function seg(name, items, onPick) {
     var box = el('div', 'qs-seg'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', name);
@@ -99,7 +87,7 @@
     attach: function (btn, opt) {
       opt = opt || {};
       var T = window.WalsonTheme, map = opt.map || null;
-      var hasPal = !!(T && T.palettes && T.setPalette);
+      var hasPal = !!(T && T.palettes && T.setPalette && window.WalsonThemePick);
       if (!btn || (!hasPal && !map)) { if (btn) btn.hidden = true; return { close: function () {} }; }
       addCss();
       var box = el('div', 'quick-set'); box.hidden = true;
@@ -119,30 +107,14 @@
       var x = el('button', 'qs-close', '×'); x.type = 'button'; x.setAttribute('aria-label', '설정 닫기'); head.appendChild(x);
       box.appendChild(head);
 
-      // 화면 색
-      var pals = null, done = null;
+      // 화면 색 — 색 세트마다 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색](theme-pick.js, 프로필과 같이). 누르면 바로 바뀌고 "✓ … 저장됐어요" 한 줄
+      var picker = null;
       if (hasPal) {
-        var lab = el('p', 'qs-label', '화면 색'); lab.appendChild(el('small', '', '누르면 바로 바뀌고 저장돼요'));
+        var lab = el('p', 'qs-label', '화면 색'); lab.appendChild(el('small', '', '바탕 · 포인트 · 글씨'));
         box.appendChild(lab);
-        pals = el('div', 'qs-pals'); pals.setAttribute('role', 'group'); pals.setAttribute('aria-label', '화면 색');
-        Object.keys(T.palettes).forEach(function (k) {
-          var p = T.palettes[k], b = el('button', 'qs-pal'); b.type = 'button'; b.setAttribute('data-pal', k);
-          var sw = el('span', 'sw'); sw.style.backgroundColor = p.bg; sw.style.backgroundImage = 'url("icons/dog-pattern-' + k + '.svg?v=1")';
-          var chip = el('i'); chip.style.background = p.hl; chip.style.borderColor = p.line; sw.appendChild(chip);
-          b.appendChild(sw); b.appendChild(el('span', 'nm', p.label));
-          pals.appendChild(b);
-        });
-        box.appendChild(pals);
-        done = el('p', 'qs-done'); done.setAttribute('aria-live', 'polite'); box.appendChild(done);
-        pals.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-pal]'); if (!b) return;
-          var was = T.palette, k = b.getAttribute('data-pal');
-          T.setPalette(k);
-          paint();
-          if (opt.onPalette) { try { opt.onPalette(was, k); } catch (err) { /* 지도 색 다시 칠하기가 실패해도 화면 색은 바뀜 */ } }
-          var nm = T.palettes[k].label;
-          done.textContent = '✓ ' + nm + ro(nm) + ' 바꿨어요 · 저장됐어요';
-        });
+        var pbox = el('div', 'qs-pick'); box.appendChild(pbox);
+        picker = WalsonThemePick.mount(pbox, { onChange: opt.onPalette });
+        if (!picker) { lab.hidden = true; pbox.hidden = true; }
       }
 
       // 지도 모양·이름
@@ -226,9 +198,7 @@
 
       document.body.appendChild(box);
       function paint() {
-        if (pals) Array.prototype.forEach.call(pals.children, function (b) {
-          b.setAttribute('aria-pressed', b.getAttribute('data-pal') === T.palette ? 'true' : 'false');
-        });
+        if (picker) picker.paint();
         if (map) {
           var st = map.get();
           styleSeg.paint(st);
@@ -249,7 +219,7 @@
       function open(on) {
         box.hidden = !on;
         btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-        if (on) { if (done) done.textContent = ''; paint(); place(); }
+        if (on) { if (picker) picker.quiet(); paint(); place(); }
       }
       btn.addEventListener('click', function () { open(box.hidden); });
       x.addEventListener('click', function () { open(false); btn.focus(); });

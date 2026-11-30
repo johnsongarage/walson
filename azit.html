@@ -514,7 +514,7 @@
     box-shadow: 0 6px 18px rgba(var(--shadow-rgb), .25); }
 </style>
 <script src="store.js?v=2"></script>
-<link rel="stylesheet" href="theme-black.css?v=1"><script src="theme.js?v=15"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
 <script src="site-config.js?v=11"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=1"></script>
@@ -699,18 +699,18 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=47"></script>
+<script src="azit-room.js?v=48"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=6"></script>
+<script src="dog-art.js?v=7"></script>
 <script src="azit-role.js?v=4"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
-<script src="walk-stars.js?v=19"></script>
-<script src="star-memory.js?v=1"></script>
+<script src="walk-stars.js?v=21"></script>
+<script src="star-memory.js?v=2"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -2729,8 +2729,8 @@
       if (skyFresh) { skyFresh = false; $('skyrow').classList.remove('new'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 주소 정리 못 해도 그대로 */ } }
     } });
   }
-  // 11/27 [밤하늘] 3단계 — 창문을 누르면 밤하늘 화면으로(산책 끝 ?sky=new·받은 하늘 ?sky=mine은 예전처럼 여기서 큰 하늘 판)
-  $('skyrow').addEventListener('click', function () { location.href = 'night.html'; });
+  // 11/27 [밤하늘] 3단계 — 창문을 누르면 밤하늘 화면으로(산책 끝 ?sky=new·받은 하늘 ?sky=mine은 예전처럼 여기서 큰 하늘 판) → 11/30 밤하늘은 sky.html 한 화면
+  $('skyrow').addEventListener('click', function () { location.href = 'sky.html'; });
 
   // 벽지 내 색 고르기 판(11/30) — [위 벽][아래 판벽][위아래 같은 색] + 무늬(없음·발바닥·줄무늬·물방울·체크, 고른 쪽만) + 색 막대(맨 왼쪽 = 무채색) + 톤 막대(연하게 ~ 진하게).
   // 끄는 동안엔 방만 다시 그리고(판은 그대로 두어 손가락이 끊기지 않게), 손을 떼면 저장. 모델하우스 편집(HE) 중엔 안 보인다(모델하우스는 기본 벽지)
@@ -3387,7 +3387,7 @@
   var RIDE_FACE = { chihuahua: [0.52, 0.14, 0.38], dachs: [0.5, 0.05, 0.55], jindo: [0.5, 0.09, 0.29], maltese: [0.56, 0.06, 0.46],
     pom: [0.44, 0.04, 0.42], poodle: [0.52, 0.04, 0.55], shiba: [0.47, 0.12, 0.43], knit: [0.43, 0.52, 0.82],
     spitz: [0.39, 0.11, 0.5], cocker: [0.62, 0.01, 0.35], chihuahua_long: [0.41, 0.11, 0.49], bichon: [0.49, 0.02, 0.57], golden: [0.62, 0.01, 0.34],
-    schnauzer: [0.49, 0.06, 0.52], frenchie: [0.49, 0.16, 0.57], sheltie: [0.62, 0.03, 0.32], bedlington: [0.55, 0.01, 0.37], maltipoo: [0.48, 0.02, 0.51],
+    schnauzer: [0.49, 0.06, 0.52], frenchie: [0.49, 0.16, 0.57], sheltie: [0.62, 0.03, 0.32], bedlington: [0.36, 0.01, 0.39], maltipoo: [0.48, 0.02, 0.51],
     greyhound: [0.58, 0.02, 0.22], bordercollie: [0.64, 0.03, 0.37], beagle: [0.63, 0.01, 0.32], corgi: [0.49, 0.17, 0.58],
     yorkie: [0.41, 0.17, 0.54], shihtzu: [0.44, 0.03, 0.54], minpin: [0.43, 0.15, 0.54] };   // 11/27 새 견종 — 별자리 눈·코 자리로 잰 값
   function seatOf(it) {
@@ -4081,9 +4081,10 @@
     if (o) {
       btn(o.off ? '옷 입기' : '옷 벗기', function () { WalsonDogArt.outfitOn(k, !!o.off); outfitSync().then(function () { ui(); }); outfitRow(); });
       if (!pend && useQ) btn('다시 신청', ask);
-      else if (!pend && (o.n || 1) < WalsonDogArt.TRIES) btn('다시 그리기', draw);
+      else if (!pend && (o.n || 1) < WalsonDogArt.TRIES && (outPing.off || []).indexOf('outfit') < 0) btn('다시 그리기', draw);
     } else if (!pend) {
-      if (WalsonDogArt.freeLeft() || !useQ) btn(label + ' 옷 입혀 보기', draw);
+      var instantOff = (outPing.off || []).indexOf('outfit') >= 0;   // 운영자가 바로 그리기를 꺼 두면 첫 한 벌도 신청으로(손으로 만들어 보냄)
+      if ((WalsonDogArt.freeLeft() || !useQ) && !(instantOff && useQ)) btn(label + ' 옷 입혀 보기', draw);
       else btn(label + ' 옷 신청하기', ask);
     }
     if (pend) {   // 게이지 — 신청부터 마감까지 시간이 차오른다(가짜로 빨리 차지 않게 실제 시각대로)
@@ -4092,10 +4093,10 @@
       bar.style.width = pct.toFixed(1) + '%'; g.appendChild(bar);
       var t = el('div', 'qtext'); t.appendChild(el('b', '', label + ' 옷 그리는 중')); t.appendChild(el('span', '', dueText(pend.due)));
       var wrap = el('div', 'qwrap'); wrap.appendChild(t); wrap.appendChild(g); box.appendChild(wrap);
-    } else if (useQ && !o && !WalsonDogArt.freeLeft()) {
+    } else if (useQ && !o && (!WalsonDogArt.freeLeft() || (outPing.off || []).indexOf('outfit') >= 0)) {
       box.appendChild(el('small', '', '늦어도 ' + outPing.queue + '시간 안에 와요'));
     }
-    if ((pend || (useQ && !o && !WalsonDogArt.freeLeft())) && !outMsg) {   // 그림이 나가는 때만(신청 전·기다리는 동안)
+    if ((pend || (useQ && !o && (!WalsonDogArt.freeLeft() || (outPing.off || []).indexOf('outfit') >= 0))) && !outMsg) {   // 그림이 나가는 때만(신청 전·기다리는 동안)
       var lk = el('a', 'qlock'); lk.href = 'privacy.html#outfit'; lk.innerHTML = LOCK_SVG + '우리 개 그림만 보내고, 받으면 지워요'; box.appendChild(lk);
     }
     if (outMsg) box.appendChild(el('small', '', outMsg));

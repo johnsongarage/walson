@@ -57,7 +57,7 @@
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-11-30i';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기)
+const VERSION = '2026-11-30k';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -80,18 +80,28 @@ const WALK_FACE = {
   calm: 'In every walk frame the face is calm: mouth closed, relaxed, looking ahead.',
 };
 const SMILE = 'happy, standing, big smile with mouth open, tongue out, tail up.';
-const GROWL = 'a playful little growl, standing: nose slightly wrinkled, lips lifted to show a few tiny teeth, ears forward, tail still up and wagging. Eyes stay soft and happy. Cute and teasing like play time, never grumpy, scary or aggressive.';
-const HAPPY_FACE = { smile: SMILE, growl: GROWL };
+// 으르렁 칸(11/30 가르시아 "강아지가 조금은 사나워질 수도 있는 거잖아" → "이빨을 너무 드러내지는 않도록", 말티즈로 시험해 보고 반영):
+//   예전 글은 이빨 드러내기에 '부드러운 눈·꼬리 흔들기·장난'을 같이 적어 웃으며 이빨만 보이는 어색한 얼굴이 나왔다
+//   → 진짜 경고 으르렁(코 주름 · 살짝 든 입술 · 찡그린 눈 · 앞으로 쏠린 굳은 몸). 3x2 웃기 칸의 가끔 으르렁은 웃기 자리라 장난 그대로(GROWL_PLAY).
+const GROWL = 'a real warning growl, standing, side view facing right. The body is stiff and braced: front legs planted a little apart, weight leaning forward, head lowered slightly and pushed forward. The mouth stays closed; the upper lip lifts only a little at the front, so just the tip of one canine and a thin line of front teeth peek out - no gums, never a wide snarl full of teeth. The top of the muzzle bunches into two or three short wrinkles behind the nose. Eyes narrowed in a hard stare straight ahead, brow pulled down into a frown, ears tense and pushed forward (floppy ears lift a little at the base), the fur on the neck and shoulders bristled up a little, tail raised high and stiff. The growl reads mostly from the wrinkled nose, the lifted lip and the frowning eyes; draw the wrinkles as dark pixel lines and the small teeth as a few white pixels. A little fierce and genuinely annoyed, like a small dog acting tough, but still this same cute dog in the same pixel style. No drool, foam, red eyes or big fangs, and no "grr" text, anger marks or sound lines - the growl is shown only by the face and body.';
+const GROWL_PLAY = 'a playful little growl, standing: nose slightly wrinkled, lips lifted to show a few tiny teeth, ears forward, tail still up and wagging. Eyes stay soft and happy. Cute and teasing like play time, never grumpy, scary or aggressive.';
+const HAPPY_FACE = { smile: SMILE, growl: GROWL_PLAY };
 const TILT = {   // 강아지 기준 왼·오가 아니라 그림 기준으로 말한다(모델이 덜 헷갈림)
   left: 'head clearly tilted about 30 degrees so the top of the head leans toward the LEFT side of the picture (the tilt must be obvious, clearly different from cell 1)',
   right: 'head clearly tilted about 30 degrees so the top of the head leans toward the RIGHT side of the picture (the tilt must be obvious, clearly different from cell 1)',
 };
 type Look = { walk: keyof typeof WALK_FACE; happy: keyof typeof HAPPY_FACE; tilt: keyof typeof TILT };
 
+// 옆모습 털(11/30 가르시아 "말티즈로 했더니 옆모습이 들어간 컷들 3~부터 털 질감이 제대로 반영 안 되고 있어"): 앉은 칸은 사진을 닮아 복슬한데
+//   자기·걷기·응가·웃기·으르렁·배 보이기는 매끈한 단모 몸이 된다(sian-ref/dog-sheet/c_3x3_maltese.jpg — 걷기 칸은 머리털까지 매끈).
+//   → 털을 색이 아니라 테두리(뭉친 털 끝)·명암으로 그리라고 적고, 맨 끝에 칸마다 사진과 털을 대 보게(COAT_CHECK). 매끈한 단모 견종은 그대로.
+const COAT_CHECK = 'Before finishing, check every cell against the reference: the same coat length, volume and texture in every pose, and a fluffy, long or curly coat keeps its tufted outline in the side views too. If a cell looks smoother, slimmer or shorter-haired than the reference, redraw it with the fur.';
 const COMMON = (breed: string, grid: string, n: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
 Draw a sprite sheet of THIS SAME DOG: ${grid}, ${n} equal cells.
 Keep the breed, coat colors, markings, ear shape, tail and any clothing exactly the same in every cell.
 Keep the coat texture (curly, fluffy, long, wiry or smooth) on the whole body in every cell, legs included - legs are as furry as in the reference, with real paws.
+Side views (lying, walking, standing, rolling over) are exactly as furry as the reference, with the same coat length and volume and the same head fur and ear hair; a fluffy, long or curly dog never turns into a smooth, slim, short-haired dog.
+Draw the fur with the outline and the shading, not only the color: on a fluffy, long or curly coat the dark outline is never one smooth line - it breaks into small tufts, curls or hanging strands all around the head, ears, chest, back, belly, legs and tail, and little clusters of lighter and darker shades inside the coat show the locks. A long coat hangs from the back, chest and belly in a fringe over the top of the legs; a fluffy short cut stays round and puffy all over. On a white or cream coat keep those shades very light so the dog still reads as white.
 Keep the tail shape of the reference dog in every cell (curled, plumed, fluffy, short...). Never draw a straight stick tail.
 Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered.
 Style: cute pixel art with chunky visible pixels and a dark outline, full body, side view facing right unless noted.
@@ -104,7 +114,7 @@ const POTTY = 'the squatting posture a dog uses to go potty, side view facing ri
 const SIT1 = 'sitting, facing right, with a gentle slight smile (mouth softly curved, closed or only a little open).';
 const SIT2 = (look: Look) => `sitting, ${TILT[look.tilt]}, curious face, looking at the viewer.`;
 const LEGS = `The guide is a stick figure: thick black lines are the near-side legs, thin light gray lines are the far-side legs, small circles are the joints. Put the dog's legs where those lines are.
-The lines only show positions. Draw real furry legs of this dog over them - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
+The lines only show positions and are thinner than real legs. Draw this dog's real legs over them, as thick and furry as in the reference - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
 Diagonal pairs move together like a trot: when the near front leg is forward, the far back leg is also forward, and the far front leg and near back leg are back.
 In walk frames A and B the two front legs cross each other like an X and the two back legs cross each other like an X.
 THE BACK LEGS MUST SWAP TOO - this is the most common mistake. In frame A the lighter near back leg stretches backward behind the hips; in frame B the darker far back leg stretches backward behind the hips and the lighter near back leg comes forward under the belly.
@@ -125,7 +135,8 @@ Head, face, ears, tail, body, size and position in the cell stay identical betwe
 ${WALK_FACE[look.walk]}
 Row 2, cell 1: sleeping, lying curled up, eyes closed.
 Row 2, cell 2: ${HAPPY_FACE[look.happy]}
-Row 2, cell 3: ${SIT2(look)}`,
+Row 2, cell 3: ${SIT2(look)}
+${COAT_CHECK}`,
   },
   // 3x3 한 장(11/28 가르시아 "3×3 한 장으로"): 걷기는 A ↔ 중간 두 장만(Gemini가 뒷다리 바꾼 B를 못 그림), 남는 칸에 똥 자세.
   '3x3': {
@@ -135,7 +146,7 @@ Row 1, cell 2: ${SIT2(look)}
 Row 1, cell 3: sleeping, lying curled up, eyes closed.
 The SECOND attached image is only a POSE GUIDE for row 2: three stick-figure dogs from left to right = walk frame A, walk middle frame, potty squat.
 The guide is a stick figure: thick black lines are the near-side legs, thin light gray lines are the far-side legs, small circles are the joints. Put the dog's legs where those lines are.
-The lines only show positions. Draw real furry legs of this dog over them - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
+The lines only show positions and are thinner than real legs. Draw this dog's real legs over them, as thick and furry as in the reference - never copy the lines, circles, colors or the outline body of the guide, and the guide has no tail on purpose.
 Row 2, cell 1 - WALK FRAME A, legs open: the near front leg reaches forward in front of the chest and the far front leg is back under the belly; the near back leg stretches backward behind the hips and the far back leg is forward under the belly. The front legs cross like an X and the back legs cross like an X.
 Row 2, cell 2 - WALK MIDDLE FRAME, legs gathered: the near front leg and the far back leg stand straight under the body on the ground; the far front leg and the near back leg are lifted, bent and passing forward under the body.
 Frames A and middle alternate as the walk: head, face, ears, tail, body, size and position in the cell stay identical between them; only the legs change.
@@ -144,7 +155,8 @@ All four legs have the dog's own fur color. The far-side legs are only a slightl
 Row 2, cell 3: ${POTTY}
 Row 3, cell 1: ${SMILE}
 Row 3, cell 2: ${GROWL}
-Row 3, cell 3: ${BELLY}`,
+Row 3, cell 3: ${BELLY}
+${COAT_CHECK}`,
   },
   // 11/28 가르시아 "걷기 모션만 2x2로 빼는 게 맞겠네? 나머지는 2x3으로" — 한 마리에 두 장(정지 자세 · 걷기)
   'pose': {
@@ -154,7 +166,8 @@ Row 1, cell 2: ${SIT2(look)}
 Row 1, cell 3: sleeping, lying curled up, eyes closed.
 Row 2, cell 1: ${SMILE}
 Row 2, cell 2: ${GROWL}
-Row 2, cell 3: ${BELLY}`,
+Row 2, cell 3: ${BELLY}
+${COAT_CHECK}`,
   },
   'walk': {
     aspect: '4:3', guide: 'walk-guide-2x2.png',
@@ -164,7 +177,8 @@ ${LEGS}
 Middle 1 (top-right): the legs that were forward in A stand straight under the body on the ground; the other two legs are lifted, bent and passing forward under the body.
 Middle 2 (bottom-right): the opposite pair - the legs that were forward in B stand straight on the ground; the other two are lifted and passing forward.
 Head, face, ears, tail, body, size and position in the cell stay identical in all four cells; only the legs change.
-${WALK_FACE[look.walk]}`,
+${WALK_FACE[look.walk]}
+${COAT_CHECK}`,
   },
 } as const;
 type LayoutName = keyof typeof LAYOUTS;
@@ -265,6 +279,19 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   return t ? JSON.parse(t) : null;
 }
 
+
+// ── 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 표 walson_switch(docs/supabase-art-switch.sql), 줄이 없으면 켜짐 ──
+const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet'] as const;
+let swCache: { at: number; m: Record<string, boolean> } | null = null;
+async function switches(fresh = false): Promise<Record<string, boolean>> {
+  if (!fresh && swCache && Date.now() - swCache.at < 20_000) return swCache.m;
+  const m: Record<string, boolean> = {};
+  try { (await db('walson_switch?select=k,on_') || []).forEach((r: any) => { m[r.k] = !!r.on_; }); } catch { /* 표가 없으면 다 켜짐 */ }
+  swCache = { at: Date.now(), m };
+  return m;
+}
+function isOn(m: Record<string, boolean>, k: string) { return m.all !== false && m[k] !== false; }
+
 // ── 그린 그림 보관(시범 기간) ──
 const BUCKET = 'walson-art';
 function sb(path: string, init: { method?: string; body?: BodyInit; type?: string } = {}) {
@@ -361,7 +388,7 @@ async function queue(b: any): Promise<[unknown, number]> {
     for (const id of ids) {
       let r = rows.find((x: any) => x.id === id);
       if (!r) { items.push({ id, state: 'none' }); continue; }
-      if (r.state === 'wait' && Date.parse(r.due) <= Date.now()) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
+      if (r.state === 'wait' && Date.parse(r.due) <= Date.now() && isOn(await switches(), 'autoapi')) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
       if (r.state === 'done') {
         const full = (await db(`walson_outfit_q?id=eq.${id}&select=result,mime`))?.[0];
         items.push({ id, state: 'done', due: r.due, image: full?.result, mime: full?.mime || 'image/png' });
@@ -389,6 +416,14 @@ async function queue(b: any): Promise<[unknown, number]> {
     const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,at,due,state&order=due.asc&limit=30') || [];
     const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
     return [{ ok: true, rows, done }, 200];
+  }
+  if (q === 'switch') {   // 켜기·끄기 보기·바꾸기 — { set: { char: false, … } }
+    if (b.set && typeof b.set === 'object') {
+      const rows = Object.entries(b.set).filter(([k]) => (SWITCH_KEYS as readonly string[]).includes(k)).map(([k, v]) => ({ k, on_: !!v, at: new Date().toISOString() }));
+      if (rows.length) await db('walson_switch?on_conflict=k', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates' });
+    }
+    const m = await switches(true);
+    return [{ ok: true, sw: Object.fromEntries(SWITCH_KEYS.map((k) => [k, m[k] !== false])) }, 200];
   }
   if (q === 'arts') {   // 최근 그린 그림 — 1시간짜리 서명 주소로
     const before = Number(b.before) || 0;
@@ -434,7 +469,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' });
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
@@ -458,6 +493,9 @@ Deno.serve(async (req) => {
   };
   if (!/^[a-z0-9_]{1,24}$/.test(dog) || !/^image\/(png|jpeg|webp)$/.test(mime)
     || !image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return out({ ok: false, why: 'bad' }, 400);
+
+  const swk = outfit ? 'outfit' : char ? 'char' : scene ? (suit.startsWith('hyo_') ? 'hyodo' : dog.startsWith('r') ? 'role' : 'suit') : 'sheet';
+  if (!isOn(await switches(), swk)) return out({ ok: false, why: 'paused', what: swk }, 503);   // 운영자가 꺼 둠
 
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return out({ ok: false, why: 'gemini' }, 500);

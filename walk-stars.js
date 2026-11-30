@@ -50,7 +50,7 @@
     schnauzer: { line: [[11,45],[13,39],[0,9],[13,0],[36,4],[44,0],[57,9],[50,24],[45,27],[47,34],[44,39],[49,45]], face: [[19.1,20.1],[37.8,20.1],[28.5,28]] },
     frenchie: { line: [[5,49],[7,27],[2,22],[0,5],[7,0],[17,13],[31,13],[41,0],[47,3],[46,22],[41,27],[43,49]], face: [[13,27.5],[35,27.5],[24.5,31.5]] },
     sheltie: { line: [[39,57],[40,36],[49,21],[46,4],[60,0],[73,8],[87,0],[98,4],[96,21],[104,36],[107,46],[106,57]], face: [[64.7,26.9],[80.2,26.8],[72.5,42.3]] },
-    bedlington: { line: [[27,69],[16,61],[22,48],[16,34],[29,19],[30,9],[42,0],[64,9],[77,32],[72,52],[78,61],[67,69]], face: [[36.4,30.6],[57.6,30.6],[45.4,50.5]] },
+    bedlington: { line: [[4,32],[2,24],[2,16],[6,10],[11,4],[19,0],[27,3],[32,9],[36,16],[36,24],[34,30],[31,32]], face: [[11.6,16],[24.2,16.4],[18.5,26]] },   // 12/1 새 그림(51×80점) — 왼쪽 귀 끝 → 정수리 → 오른쪽 귀 끝
     maltipoo: { line: [[13,45],[14,36],[8,39],[0,30],[6,16],[19,3],[33,0],[43,3],[56,16],[62,30],[50,35],[49,45]], face: [[22.7,24.4],[39.4,24.4],[31,32.1]] },
     greyhound: { line: [[35,45],[35,26],[32,15],[18,11],[26,2],[35,0],[41,3],[69,2],[77,11],[63,15],[60,26],[60,45]], face: [[38.8,16.6],[56.3,16.6],[47,33]] },
     bordercollie: { line: [[48,61],[45,44],[50,30],[41,7],[59,0],[71,7],[87,7],[102,0],[115,5],[107,25],[111,45],[111,61]], face: [[68,28],[91,28],[79.5,43]] },
@@ -574,7 +574,7 @@
     '.wsc-box{position:relative;width:100%;max-width:400px}.wsc-view{border-radius:18px;overflow:hidden;line-height:0;background:#111a33}.wsc-view canvas{display:block;width:100%;height:auto}' +
     '.wsc-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
     '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
-    '.wsc-btns .main{background:#ff5c9d}';
+    '.wsc-btns .main{background:#b4567a}';
   // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
   function openDay(date, opts) {
     opts = opts || {};
@@ -679,7 +679,7 @@
   }
   function shareText(m) {
     var b = brand();
-    // 별자리 진행 = 걸은 날 / DAYS일(night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
+    // 별자리 진행 = 걸은 날 / DAYS일(예전 night.html 공유 글과 같게 — m.stars.length는 켜진 뼈대 점 수라 날이 아니다, 11/29)
     return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + Math.min(m.days, DAYS) + '/' + DAYS + '일 ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
   }
 
