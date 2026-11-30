@@ -1,6 +1,6 @@
 // [밤하늘] 4단계(2026-11-27 가르시아 "3D 우주 탐험·외계 생명체·다른 강아지 별·기억의 별도 만들 거야 — 외계 생명체는 이미지 하나로 두고 가끔 출몰,
 // 순찰대는 로켓 탄 우주복 입은 강아지를 계속 비행시켜서 하늘에서 우주인을 탐색한다고 떠들게, 다른 강아지 별 보러 가기·기억의 별 메뉴는
-// 누르면 다른 행성이 줌인 — 아직 미완성인 형태로 남겨 두는 거지"). night.html이 부른다. 전역 window.WalsonNightExtras.
+// 누르면 다른 행성이 줌인 — 아직 미완성인 형태로 남겨 두는 거지"). night.html이 부른다(11/30 밤하늘을 sky.html로 합쳐 이제 sky.html — 행성 문만). 전역 window.WalsonNightExtras.
 //   순찰대: 우리 개 도트(icons/dot-dogs)가 유리 돔 로켓을 타고 별자리 위쪽 하늘 끝을 타원을 그리며 계속 돈다(11/27 가르시아 "3D에서 별자리 윗부분
 //     가장자리를 순찰하는 강아지야, 하늘 끝부분의 타원 곡선을 그리면서" — 3D 하늘 sky.html은 별자리들 위 높이를 한 바퀴, 2D 밤하늘은 위쪽 타원 — 뒤쪽은 작고 흐리게).
 //     말풍선으로 떠든다. 누르면 다음 말.
@@ -48,7 +48,7 @@
     '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
     '.nx-pl .btns{display:flex;gap:8px;margin-top:22px;width:100%;max-width:320px;opacity:0;transition:opacity .4s .95s}' +
     '.nx-pl .btns button{flex:1;min-height:48px;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
-    '.nx-pl .btns button.main{background:#ff5c9d}.nx-pl.memory .btns button.main{background:#8d86e8}' +
+    '.nx-pl .btns button.main{background:#b4567a}.nx-pl.memory .btns button.main{background:#8d86e8}' +
     '.nx-pl.on h2,.nx-pl.on p{opacity:1;transform:none}.nx-pl.on .btns{opacity:1}' +
     '.nx-pl .sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.nx-pl>*:not(.sparks){position:relative;z-index:1}';
 
@@ -143,7 +143,7 @@
     g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, r * 1.45, 0, 7); g.fill();
     var body = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
     if (kind === 'memory') { body.addColorStop(0, '#ffffff'); body.addColorStop(0.45, '#cfc9ff'); body.addColorStop(1, '#4f4c9c'); }
-    else { body.addColorStop(0, '#ffe6f2'); body.addColorStop(0.45, '#ff86b9'); body.addColorStop(1, '#6a36c4'); }
+    else { body.addColorStop(0, '#ffe6f2'); body.addColorStop(0.45, '#ec9fbf'); body.addColorStop(1, '#6a36c4'); }
     if (kind !== 'memory') {   // 고리(뒤쪽 반)
       g.strokeStyle = 'rgba(255, 214, 236, .55)'; g.lineWidth = r * 0.09;
       g.beginPath(); g.ellipse(cx, cy, r * 1.55, r * 0.42, -0.35, Math.PI, Math.PI * 2); g.stroke();

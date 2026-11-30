@@ -5,7 +5,7 @@
 //   다섯 칸: [동네] [오늘] [기록] [아지트] [워킹패스]. 앞 세 칸 자리는 그대로 두고, 도감(워킹패스 안)과 이어지는 아지트를 그 옆에.
 // '산책'은 탭이 아니라 모드라서 산책 화면(walk.html)에는 이 탭을 붙이지 않는다.
 // 11/30 [오늘]+[기록] 합치기(가르시아 "기록탭은 없애고 오늘탭 위에 하늘에 전체 기록 보게 … 오늘이라는 이름도 바꿔야"): 네 칸 [동네] [산책] [아지트] [워킹패스].
-//   [산책] = 예전 [오늘](index.html, 키는 그대로 'today'). [기록](walk-history.html)·밤하늘(night.html)은 탭에서 빠지고 data-tab="history"면 [산책]에 불.
+//   [산책] = 예전 [오늘](index.html, 키는 그대로 'today'). [기록](walk-history.html)은 탭에서 빠지고 data-tab="history"면 [산책]에 불(밤하늘 night.html은 같은 날 sky.html로 합쳐 탭 막대 없는 한 화면).
 // 쓰는 법: 화면 맨 아래에 <script src="tabbar.js?v=13" data-tab="today|history|azit|card|town"></script>
 // 탭 높이만큼 body 아래 여백을 넣고, 높이를 CSS 변수 --tabbar-h로 알려 준다(지도 화면이 그만큼 비켜 앉게).
 // 화면 테마는 11/16부터 차분 하나뿐(뉴브루탈 모양은 지움).

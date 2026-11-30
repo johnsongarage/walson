@@ -384,8 +384,9 @@
   @media (prefers-reduced-motion: reduce) { .deco-dog { animation: none; } }
   .stamp.is-done { border: 2px solid var(--accent); color: #fff; background: var(--accent); }
 </style>
-<link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
-<script src="quick-set.js?v=6"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
+<script src="theme-pick.js?v=1"></script>
+<script src="quick-set.js?v=7"></script>
 <script src="site-config.js?v=11"></script>
 <script src="cloud-backup.js?v=7" defer></script>
 <script src="inapp.js?v=5"></script>
@@ -549,11 +550,15 @@
   // ── 지도 위 설정(2026-11-23 가르시아 "지도에 설정 버튼 달아봐 거기서 하게 해" → "모아줘") ──
   // 톱니 → 설정 판(quick-set.js, [산책] 지도와 같이 씀): 화면 색(프로필 "화면 색"과 같은 설정) · 지도 모양 · 길·장소 이름.
   // 화면은 색 변수라 바로 바뀌고, 벡터 지도는 밤(블랙)·낮 색이 따로라 블랙을 오갈 때 다시 칠한다(map-vector.js repaint). 도트·그림 지도는 그대로.
+  var mapNight = document.documentElement.getAttribute('data-palette') === 'black';   // 지금 벡터 지도가 밤 색인지
   if (window.WalsonQuickSet) WalsonQuickSet.attach(document.getElementById('set-btn'), {
     side: 'left',
     map: mapCtl,
-    onPalette: function (was, k) {
-      if ((was === 'black') !== (k === 'black') && window.WalsonVectorTiles && WalsonVectorTiles.repaint) WalsonVectorTiles.repaint();
+    onPalette: function () {
+      // 11/30 내 색 — 어두운 바탕을 고르면 data-palette가 black(블랙처럼 그림)이라 이름 대신 화면이 어두운지로 본다
+      var night = document.documentElement.getAttribute('data-palette') === 'black';
+      if (night !== mapNight && window.WalsonVectorTiles && WalsonVectorTiles.repaint) WalsonVectorTiles.repaint();
+      mapNight = night;
     }
   });
 

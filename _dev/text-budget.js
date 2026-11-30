@@ -19,7 +19,7 @@ const BUDGET = 80;   // 첫 화면(스크롤 없이) 예산 — 기획안
 const PAGES = [
   ['산책(예전 오늘)', 'index.html'], ['동네', 'town.html'], ['산책 시작 전', 'go.html'], ['산책 끝', 'walk-end.html'],
   ['기록(탭 밖)', 'walk-history.html'], ['아지트', 'azit.html'], ['아지트 첫 만남', 'azit.html?first=1'], ['워킹패스', 'my-card.html'],
-  ['밤하늘', 'night.html'], ['3D 하늘', 'sky.html'], ['보상 받는 법', 'rewards.html'], ['(본보기) 쉬운 왈슨 시안', 'easy-sian.html'],
+  ['하늘(3D·2D — 밤하늘 합침)', 'sky.html'], ['보상 받는 법', 'rewards.html'], ['(본보기) 쉬운 왈슨 시안', 'easy-sian.html'],
 ];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
