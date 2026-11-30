@@ -18,12 +18,19 @@
   - 오른쪽: 다른 강아지 별 · 기억의 별(night-extras.js 행성 문 — 준비 중 그대로).
   - 위 오른쪽 [3D][2D] — 2D는 같은 화면에서 밤하늘 그림(walk-stars.js SkyCanvas)으로. 고른 쪽은 이 휴대폰에 기억(walson_sky_view — 앱에 넣을 때도 이 열쇠).
   - 아무것도 밖으로 보내지 않는다([보내기]는 sky.html과 같은 하늘 링크 — 날짜·위치 없음).
+  - 11/30 들어올 때 카메라(가르시아 화면 "들어오면 이정도의 카메라 위치가 적당할것같다"): 별자리를 정가운데가 아니라 화면 위쪽에(13° 아래를 봄 — DROP),
+    별자리 이름표와 산 능선이 흐린 판 위로 보이게. 다른 달로 날아갈 때도 같은 틀.
+  - 11/30 글씨 시안(?font=0~10, 짧은 주소 sky-font-sian.html — 가르시아 "배경에서 글씨체만 바꿔볼수있게 글씨체 시안 샘플 10가지 … 디자인 배치까지도해서"):
+    위 막대에서 글씨를 바꾸면 화면 글씨·크기·자간·배치(달 머리·위 제목)와 3D 달 이름표가 같이 바뀐다. 하늘은 들어온 자리에 멈춘다. 고르면 그 테마만 남기고 정리.
 -->
 <style>
-  :root { --sky: #05061a; --ink: #f4f1ff; --soft: rgba(230, 224, 255, .74); --gold: #ffd38a; --btn: #ff5c9d; }
+  :root { --sky: #05061a; --ink: #f4f1ff; --soft: rgba(230, 224, 255, .74); --gold: #ffd38a; --btn: #ff5c9d;
+    /* 글씨 — 본문(--fb)·제목(--fh). 11/30 글씨 시안(?font=1~10)이 html[data-font]로 바꾼다. 기본은 앱 글씨 그대로 */
+    --fb: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; --fh: var(--fb); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--sky); color: var(--ink); overflow: hidden;
-    font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-tap-highlight-color: transparent; }
+    font-family: var(--fb); -webkit-tap-highlight-color: transparent; }
+  .t1, .mrow b, .mile b, .fold summary, .list .d, .num b, .pick b { font-family: var(--fh); }
   [hidden] { display: none !important; }
   .box { position: fixed; inset: 0; }
   .box canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -108,6 +115,197 @@
   .memo ul { margin: 0; padding-left: 18px; }
   .memo button { margin-top: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #2a2420; color: #fff; font: inherit; font-weight: 800; }
 </style>
+<style id="font-lab-css">
+  /* ── 글씨 시안(2026-11-30 가르시아 "우선 글씨체를 수정할건데 배경에서 글씨체만 바꿔볼수있게 글씨체 시안 샘플 10가지만 줘봐 디자인 배치까지도해서") ──
+     주소에 ?font=1~10(짧은 주소 sky-font-sian.html)일 때만 켜진다. 색·하늘·카메라는 그대로 두고 글씨·크기·자간·배치만 바꾼다.
+     3D 하늘 속 달 이름표(캔버스)는 아래 스크립트 FONT_LAB 테마의 label이 그린다. 본문 16px·보조 14px 아래로 내리지 않는다(글씨 크기 기준) */
+  @font-face { font-family: 'Galmuri11'; src: url('vendor/galmuri/Galmuri11-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+  /* 1 고운바탕 — 밤하늘 일기: 차분한 명조, 굵기는 둘만(400·700), 줄 간격 넉넉히 */
+  html[data-font="1"] { --fb: 'Gowun Batang', serif; --fh: 'Gowun Batang', serif; }
+  html[data-font="1"] .t1 { font-weight: 700; font-size: 21px; }
+  html[data-font="1"] .t2 { font-size: 15px; line-height: 1.55; }
+  html[data-font="1"] .mrow b { font-weight: 700; font-size: 18px; }
+  html[data-font="1"] .mrow b small { margin-left: 6px; font-size: 14px; font-weight: 400; color: var(--soft); }
+  html[data-font="1"] .mile b, html[data-font="1"] .fold summary, html[data-font="1"] .list .d, html[data-font="1"] .num b { font-weight: 700; }
+  html[data-font="1"] .list button { line-height: 1.5; }
+  html[data-font="1"] .sofar { font-size: 15px; }
+
+  /* 2 나눔명조 — 별자리 도감: 고전 명조, 제목 가운데·이름이 크게, 달 머리 양옆 가는 줄, 이정표는 위아래 줄만 */
+  html[data-font="2"] { --fb: 'Nanum Myeongjo', serif; --fh: 'Nanum Myeongjo', serif; }
+  html[data-font="2"] .tt { text-align: center; }
+  html[data-font="2"] .t1 { font-weight: 800; font-size: 23px; letter-spacing: .06em; }
+  html[data-font="2"] .t2 { font-size: 14px; letter-spacing: .04em; }
+  html[data-font="2"] .mrow b { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: .14em; }
+  html[data-font="2"] .mrow b::before, html[data-font="2"] .mrow b::after { content: ''; width: 26px; height: 1px; background: rgba(255, 211, 138, .6); }
+  html[data-font="2"] .mile { border-width: 1px 0; border-radius: 0; background: none; padding: 7px 2px; }
+  html[data-font="2"] .mile b { font-size: 14px; font-weight: 700; letter-spacing: .2em; }
+  html[data-font="2"] .mile small { margin-top: 2px; font-size: 17px; font-weight: 800; color: var(--ink); }
+  html[data-font="2"] .mile.on small { color: var(--gold); }
+  html[data-font="2"] .fold { border-radius: 3px; }
+  html[data-font="2"] .fold summary { font-weight: 800; letter-spacing: .08em; }
+  html[data-font="2"] .list .d { font-weight: 800; }
+  html[data-font="2"] .num { border-radius: 3px; }
+  html[data-font="2"] .num b { font-weight: 800; }
+
+  /* 3 함렛 — 잡지 표지: 굵기 대비(300 ↔ 900), 달 숫자를 크게, 이정표는 숫자가 위에 */
+  html[data-font="3"] { --fb: 'Hahmlet', serif; --fh: 'Hahmlet', serif; }
+  html[data-font="3"] .t1 { font-weight: 900; font-size: 22px; letter-spacing: -.03em; }
+  html[data-font="3"] .t2 { font-weight: 300; font-size: 15px; }
+  html[data-font="3"] .mrow b { display: flex; align-items: baseline; gap: 6px; }
+  html[data-font="3"] .mrow b .big { font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+  html[data-font="3"] .mrow b .sm { font-size: 14px; font-weight: 300; color: var(--soft); }
+  html[data-font="3"] .mile { display: flex; flex-direction: column-reverse; padding: 6px 4px 5px; }
+  html[data-font="3"] .mile b { font-size: 14px; font-weight: 500; }
+  html[data-font="3"] .mile small { font-size: 20px; font-weight: 800; line-height: 1.2; color: var(--ink); letter-spacing: -.02em; }
+  html[data-font="3"] .mile.on small { color: var(--gold); }
+  html[data-font="3"] .fold summary { font-weight: 800; font-size: 17px; }
+  html[data-font="3"] .list .d { font-weight: 800; }
+  html[data-font="3"] .list .m { font-weight: 300; }
+  html[data-font="3"] .num b { font-size: 21px; font-weight: 900; letter-spacing: -.02em; }
+  html[data-font="3"] .num small { font-weight: 300; }
+
+  /* 4 송명 — 시집: 붓맛 명조 한 굵기, 자간을 벌리고 칸 테두리를 덜어 낸다 */
+  html[data-font="4"] { --fb: 'Song Myung', serif; --fh: 'Song Myung', serif; }
+  html[data-font="4"] body * { font-weight: 400 !important; }
+  html[data-font="4"] .t1 { font-size: 22px; letter-spacing: .08em; }
+  html[data-font="4"] .t2 { font-size: 15px; letter-spacing: .04em; }
+  html[data-font="4"] .mrow b { font-size: 18px; letter-spacing: .16em; }
+  html[data-font="4"] .mile { background: none; border-color: rgba(255, 255, 255, .12); }
+  html[data-font="4"] .mile b { font-size: 16px; letter-spacing: .12em; }
+  html[data-font="4"] .fold { background: none; border-width: 1px 0 0; border-radius: 0; }
+  html[data-font="4"] .fold summary { font-size: 17px; letter-spacing: .12em; }
+  html[data-font="4"] .list button { font-size: 17px; letter-spacing: .03em; }
+  html[data-font="4"] .num { background: none; border-left: 1px solid rgba(255, 211, 138, .4); border-radius: 0; }
+  html[data-font="4"] .num b { font-size: 19px; }
+  html[data-font="4"] .sofar { font-size: 15px; letter-spacing: .03em; }
+
+  /* 5 고운돋움 — 동화책: 부드러운 고딕 한 굵기, 글씨를 한 치수 키우고 칸을 둥글게 */
+  html[data-font="5"] { --fb: 'Gowun Dodum', sans-serif; --fh: 'Gowun Dodum', sans-serif; }
+  html[data-font="5"] body * { font-weight: 400 !important; }
+  html[data-font="5"] .t1 { font-size: 22px; }
+  html[data-font="5"] .t2 { font-size: 16px; }
+  html[data-font="5"] .mrow b { font-size: 18px; }
+  html[data-font="5"] .mile { border-radius: 18px; padding: 8px 4px; }
+  html[data-font="5"] .mile b { font-size: 16px; }
+  html[data-font="5"] .mile small { font-size: 15px; }
+  html[data-font="5"] .fold { border-radius: 18px; }
+  html[data-font="5"] .fold summary { font-size: 17px; }
+  html[data-font="5"] .list button { font-size: 17px; }
+  html[data-font="5"] .num { border-radius: 14px; }
+  html[data-font="5"] .num b { font-size: 18px; }
+  html[data-font="5"] .sofar { font-size: 15px; }
+  html[data-font="5"] .sofar button, html[data-font="5"] .mrow button { border-radius: 999px; }
+
+  /* 6 주아 — 말랑 둥근: 통통한 둥근 글씨(앱의 귀여운 결), 이정표는 알약 모양 */
+  html[data-font="6"] { --fb: 'Jua', sans-serif; --fh: 'Jua', sans-serif; }
+  html[data-font="6"] body * { font-weight: 400 !important; }
+  html[data-font="6"] .t1 { font-size: 23px; }
+  html[data-font="6"] .t2 { font-size: 16px; }
+  html[data-font="6"] .mrow b { font-size: 20px; }
+  html[data-font="6"] .miles { gap: 8px; }
+  html[data-font="6"] .mile { border-radius: 999px; padding: 8px 4px; }
+  html[data-font="6"] .mile b { font-size: 17px; }
+  html[data-font="6"] .mile small { font-size: 15px; }
+  html[data-font="6"] .fold { border-radius: 20px; }
+  html[data-font="6"] .fold summary { font-size: 18px; }
+  html[data-font="6"] .list button { font-size: 17px; }
+  html[data-font="6"] .num { border-radius: 16px; text-align: center; }
+  html[data-font="6"] .num b { font-size: 20px; }
+  html[data-font="6"] .sofar { font-size: 15px; }
+  html[data-font="6"] .sofar button, html[data-font="6"] .mrow button { border-radius: 999px; }
+
+  /* 7 도현 + 본고딕 — 포스터: 제목·숫자는 단단한 도현으로 크게, 작은 글은 본고딕 */
+  html[data-font="7"] { --fb: 'Noto Sans KR', sans-serif; --fh: 'Do Hyeon', sans-serif; }
+  html[data-font="7"] .t1, html[data-font="7"] .mrow b, html[data-font="7"] .fold summary, html[data-font="7"] .list .d, html[data-font="7"] .num b, html[data-font="7"] .pick b { font-weight: 400; }
+  html[data-font="7"] .t1 { font-size: 26px; line-height: 1.15; }
+  html[data-font="7"] .t2 { font-size: 14px; font-weight: 500; }
+  html[data-font="7"] .mrow b { display: flex; align-items: baseline; gap: 8px; }
+  html[data-font="7"] .mrow b .big { font-size: 30px; line-height: 1; }
+  html[data-font="7"] .mrow b .sm { font-family: var(--fb); font-size: 14px; font-weight: 500; color: var(--soft); }
+  html[data-font="7"] .mile { display: flex; flex-direction: column-reverse; padding: 6px 4px 5px; }
+  html[data-font="7"] .mile small { font-family: var(--fh); font-size: 24px; line-height: 1.1; color: var(--ink); }
+  html[data-font="7"] .mile.on small { color: var(--gold); }
+  html[data-font="7"] .mile b { font-family: var(--fb); font-size: 14px; font-weight: 700; }
+  html[data-font="7"] .fold summary { font-size: 21px; }
+  html[data-font="7"] .fold summary small { font-family: var(--fb); }
+  html[data-font="7"] .list .d { font-size: 19px; }
+  html[data-font="7"] .num b { font-size: 24px; }
+
+  /* 8 오르빗 — 우주 관측소: 반듯한 우주 글씨, 넓은 자간, 모서리를 각지게, 날짜는 2026.11 */
+  html[data-font="8"] { --fb: 'Orbit', sans-serif; --fh: 'Orbit', sans-serif; }
+  html[data-font="8"] body * { font-weight: 400 !important; }
+  html[data-font="8"] .t1 { font-size: 20px; letter-spacing: .06em; }
+  html[data-font="8"] .t2 { font-size: 14px; letter-spacing: .04em; }
+  html[data-font="8"] .mrow b { font-size: 17px; letter-spacing: .14em; }
+  html[data-font="8"] .mrow button, html[data-font="8"] .sofar button, html[data-font="8"] .seg, html[data-font="8"] .seg button { border-radius: 4px; }
+  html[data-font="8"] .mile { border-radius: 4px; background: rgba(140, 170, 255, .06); border-color: rgba(170, 190, 255, .35); }
+  html[data-font="8"] .mile b { font-size: 15px; letter-spacing: .08em; }
+  html[data-font="8"] .mile small { letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+  html[data-font="8"] .fold { border-radius: 4px; }
+  html[data-font="8"] .fold summary { font-size: 16px; letter-spacing: .1em; }
+  html[data-font="8"] .fold summary::after { content: '[+]'; font-size: 14px; }
+  html[data-font="8"] .fold[open] summary::after { content: '[−]'; }
+  html[data-font="8"] .list .d { letter-spacing: .04em; }
+  html[data-font="8"] .num { border-radius: 4px; border: 1px solid rgba(170, 190, 255, .2); }
+  html[data-font="8"] .num b { font-size: 18px; letter-spacing: .04em; }
+  html[data-font="8"] .sofar { letter-spacing: .04em; }
+
+  /* 9 나눔손글씨 펜 — 산책 수첩: 손글씨는 작아 보여서 한 치수 반 키우고, 줄은 점선 공책처럼, 이정표는 살짝 기운 메모 */
+  html[data-font="9"] { --fb: 'Nanum Pen Script', cursive; --fh: 'Nanum Pen Script', cursive; }
+  html[data-font="9"] body * { font-weight: 400 !important; }
+  html[data-font="9"] .t1 { font-size: 30px; line-height: 1.1; }
+  html[data-font="9"] .t2 { font-size: 21px; line-height: 1.2; }
+  html[data-font="9"] .tag { font-size: 17px; }
+  html[data-font="9"] .seg button { font-size: 20px; }
+  html[data-font="9"] .door { font-size: 20px; line-height: 1.05; }
+  html[data-font="9"] .mrow b { font-size: 27px; }
+  html[data-font="9"] .mile { transform: rotate(-1.2deg); border-style: dashed; padding: 4px; }
+  html[data-font="9"] .mile:nth-child(2) { transform: rotate(1deg); }
+  html[data-font="9"] .mile b { font-size: 23px; line-height: 1.1; }
+  html[data-font="9"] .mile small { font-size: 20px; line-height: 1.1; }
+  html[data-font="9"] .fold summary { font-size: 24px; padding: 7px 12px; }
+  html[data-font="9"] .fold summary small { font-size: 20px; }
+  html[data-font="9"] .list button { font-size: 22px; padding: 6px; border-top: 1px dashed rgba(255, 255, 255, .18); }
+  html[data-font="9"] .num b { font-size: 24px; }
+  html[data-font="9"] .num small { font-size: 19px; }
+  html[data-font="9"] .sofar, html[data-font="9"] .sofar button { font-size: 20px; }
+  html[data-font="9"] .pick b { font-size: 22px; }
+  html[data-font="9"] .pick small { font-size: 19px; }
+  html[data-font="9"] .pick .go { font-size: 20px; }
+
+  /* 10 갈무리 + 본고딕 — 도트 별자리: 제목·달·숫자만 도트(갈무리11 굵게 24px — 12의 배수), 나머지는 또렷한 본고딕 */
+  html[data-font="10"] { --fb: 'Noto Sans KR', sans-serif; --fh: 'Noto Sans KR', sans-serif; }
+  html[data-font="10"] .t1, html[data-font="10"] .mrow b .big, html[data-font="10"] .num b { font-family: 'Galmuri11', monospace; font-weight: 700; font-size: 24px; line-height: 1.25; letter-spacing: 0; }
+  html[data-font="10"] .mrow b { display: flex; align-items: baseline; gap: 8px; }
+  html[data-font="10"] .mrow b .sm { font-size: 14px; font-weight: 500; color: var(--soft); }
+  html[data-font="10"] .tag { vertical-align: 4px; }
+  html[data-font="10"] .mile b, html[data-font="10"] .fold summary { font-weight: 700; }
+  html[data-font="10"] .num b { color: var(--gold); }
+
+  /* 글씨 고르기 막대 — 시험 도구라 늘 같은 글씨(앱 글씨)로, 위 가운데 */
+  html body .flab, html body .flab *, html body .flab-list, html body .flab-list small { font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important; letter-spacing: 0 !important; }
+  .flab { position: fixed; z-index: 9; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100% - 16px)); height: 44px;
+    display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 14px; background: rgba(255, 252, 245, .95); color: #1b1d33; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+  .flab button { border: 0; background: none; color: inherit; cursor: pointer; }
+  html body .flab .flab-arrow { flex: none; width: 40px; height: 36px; border-radius: 10px; font-size: 22px; font-weight: 800 !important; }
+  .flab-arrow:active { background: rgba(0, 0, 0, .06) !important; }
+  .flab-cur { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; background: rgba(0, 0, 0, .05) !important; }
+  html body .flab .flab-cur b { flex: none; font-size: 14px; font-weight: 800 !important; color: #b2366c; }
+  html body .flab .flab-cur span { min-width: 0; font-size: 15px; font-weight: 800 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flab-cur i { flex: none; width: 8px; height: 8px; margin: -4px 2px 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .55; }
+  .flab-cur[aria-expanded="true"] i { transform: rotate(-135deg); margin-top: 4px; }
+  .flab-list { position: fixed; z-index: 9; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100% - 16px));
+    max-height: calc(100% - 72px); overflow-y: auto; padding: 6px; border-radius: 14px; background: rgba(255, 252, 245, .98); color: #1b1d33; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+  .flab-list button { width: 100%; display: block; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; cursor: pointer; }
+  .flab-list button[aria-current="true"] { background: rgba(178, 54, 108, .1); }
+  .flab-list b { display: block; font-size: 20px; line-height: 1.3; }
+  html body .flab-list small { font-weight: 500 !important; }
+  .flab-list small { display: block; margin-top: 1px; font-size: 14px; color: #5c5870; }
+  body.flab-on .top { top: 52px; }
+  body.flab-on .memo { top: calc(130px + env(safe-area-inset-top)); }
+  body.flab-on .toast { top: calc(190px + env(safe-area-inset-top)); }
+</style>
 </head>
 <body>
 <div class="box" id="box"><canvas id="c3d" aria-label="산책 별자리 밤하늘 — 손가락으로 끌어 둘러보기"></canvas><canvas id="c2d" hidden aria-label="이 달 산책 별자리 — 별을 누르면 그날의 산책 별"></canvas></div>
@@ -170,6 +368,120 @@
   window.SKYREC = { dog: S.dogId(), name: nm, starName: nm ? nm + '자리' : '우리 개 별자리', months: months, mine: true };
 })();
 </script>
+<script>
+// ── 글씨 시안(2026-11-30 가르시아 "배경에서 글씨체만 바꿔볼수있게 글씨체 시안 샘플 10가지 … 디자인 배치까지도해서") ──
+// 주소 ?font=0~10일 때만 켜진다(0 = 지금 앱 글씨). 위 가운데 막대 ‹ › 또는 목록으로 바꾸고, PC는 ← → 키로도. 고른 번호는 주소에 남는다.
+// 테마마다: 글꼴 이름·뜻 · 3D 달 이름표(label — 캔버스 글꼴·자간·장식) · 배치 고리(month: 달 머리 / title: 위 제목). 화면 글씨는 위 CSS html[data-font].
+// 하늘이 돌지 않게 멈춘다(배경은 그대로 두고 글씨만 견주려고). 글꼴은 구글 폰트(OFL)·앱 안 갈무리 — 시안을 열 때만 불러온다.
+(function () {
+  'use strict';
+  var q = /[?&]font=(\d+)/.exec(location.search), on = !!q;
+  var PRE = "Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif";
+  var GF = 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&family=Hahmlet:wght@300;500;800;900' +
+    '&family=Song+Myung&family=Gowun+Dodum&family=Jua&family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&family=Orbit&family=Nanum+Pen+Script&display=swap';
+  function mm(m) { return (m < 10 ? '0' : '') + m; }
+  var THEMES = [
+    { no: 0, name: '프리텐다드', mood: '지금 앱 글씨', face: PRE, label: null },
+    { no: 1, name: '고운바탕', mood: '밤하늘 일기 — 차분한 명조, 굵기는 둘만', face: "'Gowun Batang'",
+      label: { l1: { font: "400 32px 'Gowun Batang'" }, l2: { font: "700 50px 'Gowun Batang'", ls: 2 } },
+      month: function (y, m, now) { return m + '월<small>' + y + (now ? ' · 이번 달' : '') + '</small>'; } },
+    { no: 2, name: '나눔명조', mood: '별자리 도감 — 이름을 크게 가운데, 가는 줄', face: "'Nanum Myeongjo'",
+      label: { l1: { font: "700 26px 'Nanum Myeongjo'", text: function (t, y, m) { return y + ' · ' + m; }, ls: 8 }, l2: { font: "800 50px 'Nanum Myeongjo'", ls: 3 }, deco: 'rules' },
+      title: function (o) { return { t1: o.starName, t2: o.y + '년 ' + o.m + '월 · ' + o.count }; } },
+    { no: 3, name: '함렛', mood: '잡지 표지 — 굵기 대비, 달 숫자를 크게', face: "'Hahmlet'",
+      label: { l1: { font: "300 30px 'Hahmlet'" }, l2: { font: "900 54px 'Hahmlet'", ls: -1 }, deco: 'bar' },
+      month: function (y, m, now) { return '<span class="big">' + m + '</span><span class="sm">월 · ' + y + (now ? ' · 이번 달' : '') + '</span>'; } },
+    { no: 4, name: '송명', mood: '시집 — 붓맛 명조, 자간을 벌리고 테두리를 덜어', face: "'Song Myung'",
+      label: { l1: { font: "400 30px 'Song Myung'", ls: 2 }, l2: { font: "400 52px 'Song Myung'", ls: 12 } } },
+    { no: 5, name: '고운돋움', mood: '동화책 — 부드러운 고딕, 한 치수 크게', face: "'Gowun Dodum'",
+      label: { l1: { font: "400 32px 'Gowun Dodum'" }, l2: { font: "400 52px 'Gowun Dodum'", ls: 1 } } },
+    { no: 6, name: '주아', mood: '말랑 둥근 — 통통한 글씨, 알약 칸', face: "'Jua'",
+      label: { l1: { font: "400 32px 'Jua'" }, l2: { font: "400 58px 'Jua'", ls: 1 } } },
+    { no: 7, name: '도현 + 본고딕', mood: '포스터 — 제목·숫자는 크고 단단하게', face: "'Do Hyeon'",
+      label: { l1: { font: "700 24px 'Noto Sans KR'", ls: 6 }, l2: { font: "400 64px 'Do Hyeon'", ls: 1 } },
+      month: function (y, m, now) { return '<span class="big">' + m + '월</span><span class="sm">' + y + (now ? ' · 이번 달' : '') + '</span>'; } },
+    { no: 8, name: '오르빗', mood: '우주 관측소 — 반듯한 우주 글씨, 2026.11', face: "'Orbit'",
+      label: { l1: { font: "400 28px 'Orbit'", text: function (t, y, m) { return y + '.' + mm(m); }, ls: 6 }, l2: { font: "400 48px 'Orbit'", ls: 4 }, deco: 'brackets' },
+      month: function (y, m, now) { return y + '.' + mm(m) + (now ? ' · 이번 달' : ''); } },
+    { no: 9, name: '나눔손글씨 펜', mood: '산책 수첩 — 손글씨, 점선 공책', face: "'Nanum Pen Script'", listSize: 27,
+      label: { l1: { font: "400 40px 'Nanum Pen Script'" }, l2: { font: "400 70px 'Nanum Pen Script'" }, deco: 'scribble' } },
+    { no: 10, name: '갈무리 + 본고딕', mood: '도트 별자리 — 제목·달·숫자만 도트', face: "'Galmuri11'", listSize: 24,
+      label: { l1: { font: "700 24px 'Galmuri11'" }, l2: { font: "700 48px 'Galmuri11'" }, deco: 'pixels' },
+      month: function (y, m, now) { return '<span class="big">' + m + '월</span><span class="sm">' + y + (now ? ' · 이번 달' : '') + '</span>'; } }
+  ];
+  var cur = 0, subs = [], linkReady = Promise.resolve();
+  function $(id) { return document.getElementById(id); }
+  function ready() {   // 이 테마의 3D 이름표 글꼴이 올 때까지(화면 글씨는 CSS가 알아서)
+    var T = THEMES[cur];
+    return linkReady.then(function () {
+      if (!T.label || !document.fonts || !document.fonts.load) return null;
+      var txt = '0123456789년월.· 잠든 ' + ((window.SKYREC && SKYREC.starName) || '');
+      return Promise.all([T.label.l1.font, T.label.l2.font].map(function (f) { return document.fonts.load(f, txt).catch(function () { return null; }); }));
+    });
+  }
+  function fire() { subs.forEach(function (f) { try { f(); } catch (e) { /* 다음 것 */ } }); }
+  function paintBar() {
+    if (!$('flab')) return;
+    var T = THEMES[cur];
+    $('flab-no').textContent = cur ? cur + ' / 10' : '지금';
+    $('flab-name').textContent = T.name + ' · ' + T.mood.split(' — ')[0];
+    Array.prototype.forEach.call($('flab-list').children, function (b) { b.setAttribute('aria-current', +b.getAttribute('data-i') === cur ? 'true' : 'false'); });
+  }
+  function set(i) {
+    cur = (i + THEMES.length) % THEMES.length;
+    if (cur) document.documentElement.setAttribute('data-font', String(cur)); else document.documentElement.removeAttribute('data-font');
+    try { history.replaceState(null, '', location.pathname + '?font=' + cur + location.hash); } catch (e) { /* 주소는 그대로 */ }
+    paintBar();
+    fire();             // 바로 한 번(배치·글씨) — 3D 이름표는 글꼴이 오면 한 번 더
+    ready().then(fire);
+  }
+  function openList(v) { $('flab-list').hidden = !v; $('flab-cur').setAttribute('aria-expanded', v ? 'true' : 'false'); }
+  function bar() {
+    document.body.classList.add('flab-on');
+    var b = document.createElement('div');
+    b.className = 'flab'; b.id = 'flab'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '글씨 시안 고르기');
+    b.innerHTML = '<button type="button" class="flab-arrow" id="flab-prev" aria-label="이전 글씨">‹</button>' +
+      '<button type="button" class="flab-cur" id="flab-cur" aria-expanded="false" aria-controls="flab-list"><b id="flab-no"></b><span id="flab-name"></span><i aria-hidden="true"></i></button>' +
+      '<button type="button" class="flab-arrow" id="flab-next" aria-label="다음 글씨">›</button>';
+    document.body.appendChild(b);
+    var L = document.createElement('div');
+    L.className = 'flab-list'; L.id = 'flab-list'; L.hidden = true;
+    L.innerHTML = THEMES.map(function (t) {
+      return '<button type="button" data-i="' + t.no + '"><b style="font-family:' + t.face.replace(/"/g, "'") + ', sans-serif' + (t.listSize ? ';font-size:' + t.listSize + 'px' : '') + '">' +
+        (t.no ? t.no + '. ' : '') + t.name + '</b><small>' + t.mood + '</small></button>';
+    }).join('');
+    document.body.appendChild(L);
+    $('flab-prev').addEventListener('click', function () { set(cur - 1); });
+    $('flab-next').addEventListener('click', function () { set(cur + 1); });
+    $('flab-cur').addEventListener('click', function () { openList($('flab-list').hidden); });
+    L.addEventListener('click', function (e) { var x = e.target.closest('[data-i]'); if (!x) return; set(+x.getAttribute('data-i')); openList(false); });
+    document.addEventListener('pointerdown', function (e) { if (!$('flab-list').hidden && !e.target.closest('.flab-list, .flab')) openList(false); }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowLeft') { set(cur - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { set(cur + 1); e.preventDefault(); }
+      else if (e.key === 'Escape') openList(false);
+    });
+  }
+  if (on) {
+    var ln = document.createElement('link');
+    ln.rel = 'stylesheet'; ln.href = GF;
+    linkReady = new Promise(function (res) { ln.onload = res; ln.onerror = res; setTimeout(res, 5000); });
+    document.head.appendChild(ln);
+    cur = Math.max(0, Math.min(THEMES.length - 1, +q[1] || 0));
+    if (cur) document.documentElement.setAttribute('data-font', String(cur));
+    bar(); paintBar();
+    // 늦게 온 글꼴(구글 폰트는 글자 조각마다 따로 온다)도 이름표에 다시 그린다
+    if (document.fonts && document.fonts.addEventListener) { var lt = 0; document.fonts.addEventListener('loadingdone', function () { clearTimeout(lt); lt = setTimeout(fire, 120); }); }
+  }
+  window.SKYFONT = {
+    on: on, themes: THEMES,
+    cur: function () { return on && cur ? THEMES[cur] : null; },
+    onChange: function (f) { subs.push(f); if (on) ready().then(f); },
+    set: set   // 시험용
+  };
+})();
+</script>
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
@@ -217,9 +529,12 @@ $('v2d').addEventListener('click', () => { if (view !== '2d') setView('2d'); });
 function walksOf(ym) { return (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === ym); }
 function paintDock() {
   const md = D.months[sel], m = md.m, ym = md.ym;
-  $('t1').textContent = Number(ym.slice(5, 7)) + '월 하늘 · ' + D.starName;
-  $('t2').textContent = S.countText(m) + (S.milestone(m) ? ' · ' + S.milestone(m) : '');
-  $('mym').textContent = ymText(ym) + (sel === 0 ? ' · 이번 달' : '');
+  // 글씨 시안(?font=)이면 그 테마의 배치(위 제목·달 머리)로 — 없으면 그대로
+  const FT = window.SKYFONT && SKYFONT.cur(), yy = +ym.slice(0, 4), mo = Number(ym.slice(5, 7));
+  const count = S.countText(m) + (S.milestone(m) ? ' · ' + S.milestone(m) : '');
+  const tt = FT && FT.title ? FT.title({ y: yy, m: mo, starName: D.starName, count }) : { t1: mo + '월 하늘 · ' + D.starName, t2: count };
+  $('t1').textContent = tt.t1; $('t2').textContent = tt.t2;
+  if (FT && FT.month) $('mym').innerHTML = FT.month(yy, mo, sel === 0); else $('mym').textContent = ymText(ym) + (sel === 0 ? ' · 이번 달' : '');
   $('mprev').disabled = sel >= D.months.length - 1; $('mnext').disabled = sel <= 0;
   const miles = [['별자리', S.DAYS, m.full], ['보름', S.BORUM, m.borum], ['은하수', S.MILKY, m.milky]];
   $('miles').innerHTML = miles.map((x) => '<div class="mile' + (x[2] ? ' on' : '') + '"><b>' + (x[2] ? '✓ ' : '') + x[0] + '</b><small>' + Math.min(m.days, x[1]) + ' / ' + x[1] + '일</small></div>').join('');
@@ -308,6 +623,7 @@ $('memo-x').addEventListener('click', () => { $('memo').hidden = true; });
 paintDock();
 setView(view, true);
 window.__skyrec = { goMonth, setView, sky3, sky2, state: () => ({ view, sel, tall: $('dock').classList.contains('tall') }) };   // 시험용
+if (window.SKYFONT && SKYFONT.on) SKYFONT.onChange(() => { paintDock(); if (sky3) sky3.relabel(); });
 
 // ── 2D — 같은 화면에서 밤하늘 그림(night.html과 같은 그림, 별자리는 판 위쪽에) ──
 function start2d() {
@@ -344,14 +660,17 @@ function start3d(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05061a);
   const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 800);
-  const EL0 = THREE.MathUtils.degToRad(26);
+  // 들어올 때 카메라(11/30 가르시아 화면 "들어오면 이정도의 카메라 위치가 적당할것같다"): 이번 달 별자리(26° 높이)를 가운데가 아니라
+  // 화면 위쪽에 두고 13° 높이를 본다 — 별자리 이름표와 산 능선이 아래 흐린 판 위로 보인다. 그 달로 날아갈 때도 같은 틀(DROP)
+  const DROP = THREE.MathUtils.degToRad(13), EL0 = THREE.MathUtils.degToRad(26) - DROP;
   camera.position.set(0, -Math.sin(EL0) * 0.01, Math.cos(EL0) * 0.01);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0, 0);
   controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.rotateSpeed = -0.3;
   controls.minPolarAngle = THREE.MathUtils.degToRad(98); controls.maxPolarAngle = THREE.MathUtils.degToRad(150);
-  controls.autoRotate = !REDUCE; controls.autoRotateSpeed = 0.3;
+  const SPIN = !REDUCE && !(window.SKYFONT && SKYFONT.on);   // 글씨 시안에선 하늘이 돌지 않게(배경은 그대로 두고 글씨만 견주려고)
+  controls.autoRotate = SPIN; controls.autoRotateSpeed = 0.3;
   controls.update();
 
   const mats = [], PR = renderer.getPixelRatio();
@@ -446,12 +765,38 @@ function start3d(renderer) {
   const RADIUS = 120, groups = [];
   const lineCol = new THREE.Color(0xbfd0ff), liveCol = new THREE.Color(0xffc4de), eyeCol = [1, 0.84, 0.93];
   const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog);
-  function labelTex(l1, l2, live) {
+  // 글자 사이를 벌려 가운데에 쓴다(캔버스 letterSpacing이 없는 브라우저도 같게). 512 칸을 넘으면 옆으로만 줄인다(긴 강아지 이름)
+  function spaced(g, t, x, y, ls) {
+    const ch = Array.from(t), ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, w) => a + w, 0) + (ls || 0) * (ch.length - 1), k = Math.min(1, 480 / Math.max(1, tot));
+    g.save(); g.translate(x, y); g.scale(k, 1); g.textAlign = 'left';
+    let cx = -tot / 2; ch.forEach((c, i) => { g.fillText(c, cx, 0); cx += ws[i] + (ls || 0); });
+    g.restore(); return tot * k;
+  }
+  function labelTex(l1, l2, live, y, mo) {
+    const FT = window.SKYFONT && SKYFONT.cur(), L = FT && FT.label;   // 글씨 시안(?font=)이면 그 테마 글꼴·자간·장식
+    const a = L ? L.l1 : { font: '700 34px Pretendard, sans-serif' }, b = L ? L.l2 : { font: '800 46px Pretendard, sans-serif' };
+    const t1 = a.text ? a.text(l1, y, mo) : l1;
     const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = live ? 'rgba(255,190,220,.95)' : 'rgba(196,190,255,.9)'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(l1, 256, 46);
+    g.textBaseline = 'middle';
+    const c1 = live ? 'rgba(255,190,220,.95)' : 'rgba(196,190,255,.9)';
+    g.fillStyle = c1; g.font = a.font + ', sans-serif'; const w1 = spaced(g, t1, 256, 46, a.ls);
+    if (L && L.deco === 'rules') { g.fillStyle = c1; g.globalAlpha = 0.7; g.fillRect(256 - w1 / 2 - 74, 45, 56, 2); g.fillRect(256 + w1 / 2 + 18, 45, 56, 2); g.globalAlpha = 1; }
+    if (L && L.deco === 'bar') { g.fillStyle = c1; g.fillRect(232, 14, 48, 5); }
     g.shadowColor = live ? 'rgba(255,110,170,.9)' : 'rgba(150,140,255,.7)'; g.shadowBlur = 16;
-    g.fillStyle = 'rgba(255,252,255,1)'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(l2, 256, 106);
+    g.fillStyle = 'rgba(255,252,255,1)'; g.font = b.font + ', sans-serif'; const w2 = spaced(g, l2, 256, 106, b.ls);
+    g.shadowBlur = 0;
+    if (L && L.deco === 'brackets') {   // 우주 관측소 — 네 귀퉁이 꺾쇠
+      g.strokeStyle = 'rgba(170,190,255,.75)'; g.lineWidth = 3; const x0 = 256 - Math.max(w1, w2) / 2 - 22, x1 = 512 - x0, y0 = 12, y1 = 148, k = 18;
+      [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, yy, sx, sy]) => { g.beginPath(); g.moveTo(x, yy + sy * k); g.lineTo(x, yy); g.lineTo(x + sx * k, yy); g.stroke(); });
+    }
+    if (L && L.deco === 'scribble') {   // 산책 수첩 — 이름 밑 손으로 그은 줄
+      g.strokeStyle = c1; g.lineWidth = 3; g.lineCap = 'round'; const x0 = 256 - w2 / 2 + 6, x1 = 256 + w2 / 2 - 6;
+      g.beginPath(); g.moveTo(x0, 144); g.bezierCurveTo(x0 + (x1 - x0) * 0.3, 136, x0 + (x1 - x0) * 0.7, 152, x1, 140); g.stroke();
+    }
+    if (L && L.deco === 'pixels') {   // 도트 별자리 — 이름 양옆 도트 반짝이
+      g.fillStyle = 'rgba(255,211,138,1)'; const P = 4;
+      [256 - w2 / 2 - 30, 256 + w2 / 2 + 18].forEach((x) => { [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]].forEach(([i, j]) => g.fillRect(x + i * P, 100 + j * P, P, P)); });
+    }
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   const sparkTex = (() => {
@@ -532,8 +877,9 @@ function start3d(renderer) {
         sp.position.copy(at(s)); sp.scale.set(7, 7, 1); g.add(sp);
       });
     }
-    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(inf.y + '년 ' + inf.m + '월', inf.name, live), transparent: true, depthWrite: false }));
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(inf.y + '년 ' + inf.m + '월', inf.name, live, inf.y, inf.m), transparent: true, depthWrite: false }));
     label.scale.set(34, 10.6, 1); label.position.set(0, -(y1 - y0) * sc / 2 - 7.5, 0); g.add(label);
+    g.userData.label = label;
     const back = md.back, az = THREE.MathUtils.degToRad(-back * 30), el = THREE.MathUtils.degToRad(back === 0 ? 26 : back % 2 ? 36 : 18);
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
@@ -541,9 +887,15 @@ function start3d(renderer) {
     return g;
   }
   D.months.forEach((md, i) => { groups[i] = buildMonth(md); scene.add(groups[i]); });
-  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 46px Pretendard'), document.fonts.load('700 34px Pretendard')]).then(() => {
-    groups.forEach((g, i) => { scene.remove(g); groups[i] = buildMonth(g.userData.md); scene.add(groups[i]); });
-  }).catch(() => {});
+  // 달 이름표만 다시 그리기 — 글꼴이 늦게 왔을 때·글씨 시안을 바꿨을 때(별·고리는 그대로)
+  function relabel() {
+    groups.forEach((g) => {
+      const lb = g.userData.label, inf = g.userData.info; if (!lb) return;
+      const old = lb.material.map; lb.material.map = labelTex(inf.y + '년 ' + inf.m + '월', inf.name, inf.live, inf.y, inf.m); lb.material.needsUpdate = true;
+      if (old) old.dispose();
+    });
+  }
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 46px Pretendard'), document.fonts.load('700 34px Pretendard')]).then(relabel).catch(() => {});
   if (D.mine) {   // 우리가 만난 날 별 — 이번 달 별자리 오른쪽 위에 분홍
     const mc = S.MET_C.map((v) => v / 255);
     scene.add(pointsOf([{ p: dirOf(THREE.MathUtils.degToRad(13), THREE.MathUtils.degToRad(40)).multiplyScalar(RADIUS), size: 13, col: mc, bright: 1, phase: 1 }]));
@@ -575,7 +927,9 @@ function start3d(renderer) {
   function flyTo(i, cb) {
     const g = groups[i]; if (!g) { if (cb) cb(); return; }
     controls.autoRotate = false; clearTimeout(resumeT);
-    const from = new THREE.Spherical().setFromVector3(camera.position), to = new THREE.Spherical().setFromVector3(g.position.clone().normalize().multiplyScalar(-0.01));
+    // 그 별자리를 정가운데가 아니라 들어올 때와 같은 틀로(DROP만큼 아래를 본다 — 올려다볼 수 있는 범위 8°~60° 안에서)
+    const d = g.position.clone().normalize(), az = Math.atan2(d.x, -d.z), el = Math.min(THREE.MathUtils.degToRad(60), Math.max(THREE.MathUtils.degToRad(8.5), Math.asin(d.y) - DROP));
+    const from = new THREE.Spherical().setFromVector3(camera.position), to = new THREE.Spherical().setFromVector3(dirOf(az, el).multiplyScalar(-0.01));
     let dth = to.theta - from.theta; while (dth > Math.PI) dth -= Math.PI * 2; while (dth < -Math.PI) dth += Math.PI * 2;
     fly = { from, dth, dphi: to.phi - from.phi, t0: performance.now(), dur: REDUCE ? 0 : 900, cb };
   }
@@ -592,7 +946,7 @@ function start3d(renderer) {
     md.stars.forEach((s, k) => { if (k < GOAL && same(s) && g.userData.P[k]) ring(g.userData.P[k]); });
     (md.m.over || []).forEach((s, k) => { if (same(s) && g.userData.O[k]) ring(g.userData.O[k]); });
     hlGroup = g; hlUntil = performance.now() + 2600;
-    resumeT = setTimeout(() => { if (!REDUCE) controls.autoRotate = true; }, 12000);
+    resumeT = setTimeout(() => { if (SPIN) controls.autoRotate = true; }, 12000);
   }
 
   // 누르기 → 그 달(판도 그 달로)
@@ -617,7 +971,7 @@ function start3d(renderer) {
     showPick('<span class="tx"><b>' + esc(inf.y + '년 ' + inf.m + '월 · ' + inf.name) + '</b><small>' + esc('별 ' + inf.stars + '개' + (state ? ' · ' + state : '')) + '</small></span>');
   });
   controls.addEventListener('start', () => { controls.autoRotate = false; fly = null; clearTimeout(resumeT); });
-  controls.addEventListener('end', () => { clearTimeout(resumeT); if (!REDUCE) resumeT = setTimeout(() => { controls.autoRotate = true; }, 6000); });
+  controls.addEventListener('end', () => { clearTimeout(resumeT); if (SPIN) resumeT = setTimeout(() => { controls.autoRotate = true; }, 6000); });
   if (window.WalsonHand) WalsonHand.show(canvas, { key: 'sky-drag', kind: 'drag', at: [0.5, 0.4], dx: 160, delay: 1400 });
 
   function resize() {
@@ -651,7 +1005,7 @@ function start3d(renderer) {
   function resume() { if (!raf) raf = requestAnimationFrame(loop); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && view === '3d') resume(); });
   resume();
-  return { flyTo, highlight, resume, camera, groups, controls, rings };
+  return { flyTo, highlight, resume, relabel, camera, groups, controls, rings };
 }
 </script>
 </body>
