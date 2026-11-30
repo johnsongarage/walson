@@ -32,7 +32,7 @@
     { id: 'schnauzer',      breed: '슈나우저',     fur: '#8a8a8c', sizes: 'sm' },
     { id: 'frenchie',       breed: '프렌치불독',   fur: '#e3c497', sizes: 'sm' },
     { id: 'sheltie',        breed: '셔틀랜드 쉽독', fur: '#c8762e', sizes: 'm' },
-    { id: 'bedlington',     breed: '베들링턴 테리어', fur: '#d4dbe2', sizes: 'm' },
+    { id: 'bedlington',     breed: '베들링턴 테리어', fur: '#efede6', sizes: 'm' },
     { id: 'maltipoo',       breed: '말티푸',       fur: '#f2ece0', sizes: 's' },
     { id: 'greyhound',      breed: '그레이하운드', fur: '#8c939c', sizes: 'l' },
     { id: 'bordercollie',   breed: '보더콜리',     fur: '#2f2d30', sizes: 'ml' },
@@ -801,7 +801,7 @@
     loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
-    dogSrc: function (id) { return 'icons/dot-dogs/' + id + '.webp?v=6'; },
-    dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + id + '.png?v=6'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
+    dogSrc: function (id) { return 'icons/dot-dogs/' + id + '.webp?v=7'; },
+    dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + id + '.png?v=7'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
   };
 })();
