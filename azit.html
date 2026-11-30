@@ -626,6 +626,7 @@
       <div class="box-title"><span>우리 개 역할 · 성격</span><small>방에서 우리 개를 눌러 보세요</small></div>
       <div class="walls roles" id="roles"></div>
       <div class="walls roles" id="role-fl" hidden></div>
+      <div class="dogart-row" id="role-out" hidden></div>
       <div class="box-title"><span>내 소품</span><small id="tray-note">산책으로 생긴 것 · 눌러서 넣고 빼기</small></div>
       <div class="tray" id="tray"></div>
       <details class="tray-more" id="tray-more" hidden><summary id="tray-more-sum"></summary><div class="tray" id="tray-locked"></div><p class="tray-guide"><a href="rewards.html#items">보상 받는 법 ›</a></p></details>
@@ -657,8 +658,8 @@
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
-<script src="dog-art.js?v=2"></script>
-<script src="azit-role.js?v=2"></script>
+<script src="dog-art.js?v=3"></script>
+<script src="azit-role.js?v=3"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -1374,7 +1375,26 @@
   }
   var photoReady = state.photoDog ? setPhotoSprite(state.photoDog.png) : Promise.resolve();
   function usingPhoto() { return !!(state.dogPhoto && state.photoDog && dogSrc[PHOTO_ID]); }
-  function myDogId() { return usingPhoto() ? PHOTO_ID : state.dog; }
+  // 역할 옷(11/30 가르시아 "우리 집 개가 개사장·개바리스타·개요리사 차림으로 돌아다니게" → A안): 사진으로 그린 우리 개 캐릭터가 역할을 입었고
+  // 그 역할 옷 그림(그림 공장 'outfit' — dog-art.js outfit, walson_dog_outfit)이 있으면 방 강아지를 그 그림으로. 옷을 벗기면(off) 캐릭터 그대로
+  var OUTFIT_ID = 'outfit', outfitKind = '';
+  function outfitWant() {
+    var RLx = window.WalsonAzitRole, k = RLx && RLx.kind(), o = k && window.WalsonDogArt ? WalsonDogArt.outfits()[k] : null;
+    return state.photoDog && state.photoDog.art && o && !o.off ? { k: k, px: o.px } : null;
+  }
+  function outfitSync() {   // 역할·옷이 바뀌면 방 강아지 그림을 다시
+    var w = outfitWant(), key = w ? w.k + '|' + w.px.length : '';
+    if (key === outfitKind) return Promise.resolve();
+    outfitKind = key;
+    Object.keys(dogCache).forEach(function (k) { if (k.indexOf(OUTFIT_ID + '@') === 0) delete dogCache[k]; });
+    Object.keys(rideCache || {}).forEach(function (k) { if (k.indexOf(OUTFIT_ID + '@') === 0) delete rideCache[k]; });
+    if (!w) { delete dogSrc[OUTFIT_ID]; delete heads[OUTFIT_ID]; refreshModel(); return Promise.resolve(); }
+    return loadImg(w.px).then(function (im) {
+      if (im && im.naturalWidth) { dogSrc[OUTFIT_ID] = { im: im, px: true }; heads[OUTFIT_ID] = headOf(im); }
+      refreshModel(); if (typeof kick === 'function') kick();
+    });
+  }
+  function myDogId() { return usingPhoto() && dogSrc[OUTFIT_ID] && outfitWant() ? OUTFIT_ID : usingPhoto() ? PHOTO_ID : state.dog; }
   // 강아지만 도트로 — 강아지 키를 방 강아지 키(DOG_VIS점, 위아래 테두리 한 칸씩 포함)에 맞춰 칸을 나누고, 강아지·테두리 칸만 남겨 꼭 맞게 자른다
   function photoSprite(img, mask) {
     var x0 = mask.w, x1 = -1, y0 = mask.h, y1 = -1, x, y, i;
@@ -3593,7 +3613,7 @@
           [host, guest].forEach(function (d) { if (d && d.act && d.act.id && cur.items.indexOf(d.act.id) < 0) stopAct(d); });
           kick();
         }
-        rolePicker(); signBtn();
+        rolePicker(); signBtn(); outfitSync().then(function () { ui(); });
         if (x[0] && x[0] !== was) { roleTrack('wear'); roleSay(RL.enter(), 4.5); }
       });
       box.appendChild(b);
@@ -3606,9 +3626,42 @@
       b.addEventListener('click', function () { RL.wear(RL.kind(), f[0]); rolePicker(); roleTrack('flavor'); roleSay(RL.tap().say, 3.5); });
       fb.appendChild(b);
     });
+    if (typeof outfitRow === 'function') outfitRow();
   }
 
-  if (RL && cur) { rolePicker(); signBtn(); }   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
+  // 역할 옷 줄(11/30) — 역할을 입었고 사진으로 그린 캐릭터가 있을 때: [옷 입혀 보기] → 그림 공장 → 방 강아지가 갈아입음 · [옷 벗기]/[옷 입기] · [다시 그리기]
+  var outBusy = false, outMsg = '', outPing = null;
+  function outfitRow() {
+    var box = $('role-out'); if (!box || !RL) return;
+    var k = RL.kind(), art = window.WalsonDogArt && state.photoDog && state.photoDog.art ? WalsonDogArt.load() : null;
+    box.innerHTML = '';
+    if (!k || HE) { box.hidden = true; return; }
+    if (!art) { box.hidden = false; box.appendChild(el('small', '', '사진으로 우리 개를 그리면 역할 옷도 입혀요')); return; }
+    if (!outPing) { outPing = WalsonDogArt.ping().then(function (r) { outPing = r; outfitRow(); }); box.hidden = true; return; }
+    if (typeof outPing.then === 'function') return;
+    if (outPing.outfits.indexOf(k) < 0) { box.hidden = true; return; }   // 서버가 옛 판이거나 이 역할 옷이 아직 없음
+    box.hidden = false;
+    var o = WalsonDogArt.outfits()[k], label = RL.ROLES[k].label;
+    function draw() {
+      outBusy = true; outMsg = label + ' 옷 그리는 중… 20초쯤 걸려요'; outfitRow();
+      WalsonDogArt.outfit({ ref: art.png, kind: k, breed: '' }).then(function (cand) {
+        WalsonDogArt.saveOutfit(k, cand); outMsg = '';
+        return outfitSync().then(function () { ui(); roleSay(RL.enter(), 4); });
+      }, function (e) { outMsg = WalsonDogArt.errText(e); }).then(function () { outBusy = false; outfitRow(); });
+    }
+    if (outBusy) { box.appendChild(el('small', '', outMsg)); return; }
+    if (!o) {
+      var b = el('button', '', label + ' 옷 입혀 보기'); b.type = 'button'; b.addEventListener('click', draw); box.appendChild(b);
+    } else {
+      var t = el('button', '', o.off ? '옷 입기' : '옷 벗기'); t.type = 'button';
+      t.addEventListener('click', function () { WalsonDogArt.outfitOn(k, !!o.off); outfitSync().then(function () { ui(); }); outfitRow(); });
+      box.appendChild(t);
+      if ((o.n || 1) < WalsonDogArt.TRIES) { var a = el('button', '', '다시 그리기'); a.type = 'button'; a.addEventListener('click', draw); box.appendChild(a); }
+    }
+    if (outMsg) box.appendChild(el('small', '', outMsg));
+  }
+  if (RL && cur) { rolePicker(); signBtn(); }
+  photoReady.then(function () { return outfitSync(); }).then(function () { if (outfitKind) ui(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
   // ── 움직임 ── 움직일 때만 매 화면, 쉬는 동안은 천천히(배터리) · 다른 앱에 가 있으면 멈춤
   var raf = 0, idle = 0, last = 0;
