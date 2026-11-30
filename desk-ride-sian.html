@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>사장님 책상 얼굴 자리 비교</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 사장님 책상 — 앉은 강아지 얼굴 자리 비교(2026-12-01 가르시아 "개사장의 책상에 얼굴이 이렇게 올라가고 있거든 … 에셋마다 상호작용할 때 위치를 보정해 주게 정해야 하나?" → "응 비교 화면 만들어 줘").
+     앱(azit.html)과 같은 계산: 소품 숫자(RIDES.desk_boss — 창 안 정수리 crown · 턱 chin) × 강아지 숫자(RIDE_FACE — 그림 안 얼굴 가운데·정수리·턱, 사진 강아지는 headOf 어림) →
+     강아지를 줄여 그리고 책상 가리개(desk_boss_win — 책상 윗면보다 위만 보임)로 오린다. 지금(턱 29.5 = 책상 윗면)은 턱 바로 아래가 잘려 얼굴이 책상 위에 '놓인' 듯 보인다.
+     안 A·B는 턱 선만 올려 목·가슴 윗부분이 보이다 책상에 가려지게(얼굴 크기는 같게 — 정수리도 같이 올림). 고르면 azit.html RIDES.desk_boss 한 줄만 바꾼다. */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg, #fffdfd); color: var(--ink, #222); font-size: 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: var(--ink-soft, #666); margin: 0 0 14px; line-height: 1.5; }
+  table { border-collapse: collapse; width: 100%; }
+  th { font-size: 15px; font-weight: 900; padding: 8px 4px; text-align: center; }
+  th small { display: block; font-size: 14px; font-weight: 600; color: var(--ink-soft, #666); }
+  td { padding: 4px; text-align: center; vertical-align: top; }
+  td.name { font-weight: 800; font-size: 15px; text-align: left; white-space: nowrap; padding-right: 8px; vertical-align: middle; }
+  canvas { width: 100%; max-width: 220px; height: auto; background: #efe6da; border-radius: 10px; display: block; margin: 0 auto; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>사장님 책상 — 얼굴 자리 비교</h1>
+  <p class="sub">책상 숫자 한 줄(턱 선)만 바꾸면 모든 강아지에 똑같이 적용돼요. 얼굴 크기는 그대로 두고 앉은 높이만 올렸어요. 마지막 줄은 사진으로 그린 캐릭터(코기 예시 — 얼굴 자리는 어림)예요.</p>
+  <div class="scroll"><table id="t"><thead><tr><th></th>
+    <th>지금<small>턱 = 책상 윗면(29.5)</small></th>
+    <th>A<small>턱 4점 위 — 목이 살짝</small></th>
+    <th>B<small>턱 7점 위 — 가슴 윗부분까지</small></th>
+  </tr></thead><tbody></tbody></table></div>
+</div>
+<script src="dog-sheet.js?v=2"></script>
+<script src="site-config.js?v=12"></script>
+<script src="dog-art.js?v=7"></script>
+<script>
+(function () {
+  // azit.html과 같은 숫자(12/01) — 책상 그림 80×82점, 원본 360×367
+  var DESK = { cx: 65, crown: 14, chin: 29.5 };
+  var VARS = [{ up: 0 }, { up: 4 }, { up: 7 }];   // 턱·정수리를 같이 올리는 점
+  var RIDE_FACE = { yorkie: [0.41, 0.17, 0.54], maltese: [0.56, 0.06, 0.46], golden: [0.62, 0.01, 0.34], shiba: [0.69, 0.09, 0.36],
+    poodle: [0.52, 0.04, 0.55], corgi: [0.49, 0.17, 0.58] };
+  var DOGS = [['yorkie', '요크셔테리어'], ['maltese', '말티즈'], ['golden', '골든 리트리버'], ['shiba', '시바'], ['poodle', '푸들'], ['photo', '사진 캐릭터(코기)']];
+  var S = 4;   // 방 한 점 = 화면 4픽셀(크게 보이게)
+  var PAD = 6; // 책상 위 여백(점)
+  function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function headOf(src) {   // azit.html headOf 그대로
+    var w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
+    var c = document.createElement('canvas'); c.width = w0; c.height = h0; var g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    var px = g.getImageData(0, 0, w0, h0).data, top = [], ymin = h0, x, y;
+    for (x = 0; x < w0; x++) { top[x] = h0; for (y = 0; y < h0; y++) if (px[(y * w0 + x) * 4 + 3] > 128) { top[x] = y; break; } if (top[x] < ymin) ymin = top[x]; }
+    var band = ymin + Math.max(2, Math.round(h0 * 0.22)), best = null, s = -1;
+    for (x = 0; x <= w0; x++) { var on = x < w0 && top[x] <= band; if (on && s < 0) s = x; if (!on && s >= 0) { if (!best || x - 1 - s > best[1] - best[0]) best = [s, x - 1]; s = -1; } }
+    var ys = top.slice(best[0], best[1] + 1).sort(function (a, b) { return a - b; });
+    return { hx: (best[0] + best[1] + 1) / 2 / w0, hy: ys[Math.floor(ys.length / 2)] / h0 };
+  }
+  function draw(desk, mask, dog, face, up) {
+    var W = 80, H = 82 + PAD, c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(desk, 0, PAD * S, W * S, 82 * S);
+    // 앱 ridePose: 정수리~턱이 창 높이에, 얼굴 가운데가 창 가운데에
+    var crown = DESK.crown - up, chin = DESK.chin - up;
+    var h = (chin - crown) / Math.max(0.1, face[2] - face[1]), w = h * dog.naturalWidth / dog.naturalHeight;
+    var x = DESK.cx - face[0] * w, top = crown - face[1] * h;
+    var d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
+    var dg = d.getContext('2d'); dg.imageSmoothingEnabled = false;
+    dg.drawImage(dog, Math.round(x * S), Math.round((top + PAD) * S), Math.round(w * S), Math.round(h * S));
+    // 가리개: 책상 윗면보다 위만(그림 위 여백도 보이게 — 앱에선 그림 밖은 방이라 그대로 보임) — 한 장으로 만들어 한 번에 오림
+    var mk = document.createElement('canvas'); mk.width = c.width; mk.height = c.height;
+    var mg = mk.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(0, 0, c.width, PAD * S); mg.imageSmoothingEnabled = true; mg.drawImage(mask, 0, PAD * S, W * S, 82 * S);
+    dg.globalCompositeOperation = 'destination-in'; dg.drawImage(mk, 0, 0);
+    g.drawImage(d, 0, 0);
+    return c;
+  }
+  Promise.all([load('icons/azit-hd/desk_boss.webp'), load('icons/azit-room/desk_boss_win.png')]).then(function (a) {
+    var desk = a[0], mask = a[1], tb = document.querySelector('#t tbody');
+    DOGS.forEach(function (dd) {
+      var tr = document.createElement('tr'), td0 = document.createElement('td'); td0.className = 'name'; td0.textContent = dd[1]; tr.appendChild(td0);
+      var cells = VARS.map(function () { var td = document.createElement('td'); tr.appendChild(td); return td; });
+      tb.appendChild(tr);
+      var p = dd[0] === 'photo'
+        ? load('sian-ref/dog-art/a_char_corgi.jpg').then(function (im) { var c = WalsonDogArt.fromImage(im); return load(c.px); })
+        : load('icons/dot-dogs/px/' + dd[0] + '.png?v=8');
+      p.then(function (dog) {
+        if (!dog) return;
+        var face = RIDE_FACE[dd[0]];
+        if (!face) { var hd = headOf(dog); face = [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)]; }   // 앱 faceOf와 같은 어림
+        VARS.forEach(function (v, i) { cells[i].appendChild(draw(desk, mask, dog, face, v.up)); });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
