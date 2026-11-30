@@ -35,6 +35,10 @@
       up: ['오늘 메뉴는 내가 정한다. 닭가슴살.', '간 보기는 셰프 특권이다.'],
       care: ['밥은 먹고 다니는 거지?', '따뜻한 거 먹고 푹 쉬어.'],
       tsun: ['메뉴는 내 맘. 대신 너 먼저 먹어.', '맛없으면 남겨. …다 먹었네?'] } },
+    barista: { label: '개바리스타', title: function (n) { return n ? '바리스타 ' + n : '개바리스타'; }, lines: {
+      up: ['오늘의 한 잔은 내가 정한다.', '줄 서. 단골부터 내려 준다.'],
+      care: ['커피 말고 물도 마셔.', '오늘은 따뜻한 걸로 줄게.'],
+      tsun: ['네 자리 비워 놨다. …우연히.', '샷 하나 더 넣었다. 서비스 아니다.'] } },
     dj: { label: '개디제이', title: function (n) { return n ? 'DJ ' + n : '개디제이'; }, lines: {
       up: ['집사, 볼륨 올려. 산책 BGM 간다.', '오늘 플레이리스트는 내가 짠다.'],
       care: ['기분 꿀꿀한 날엔 이 노래야.', '오늘도 수고했어. 한 곡 틀어 줄게.'],
@@ -76,7 +80,7 @@
       care: ['오늘도 산책 고마워!', '오늘 하루 어땠어?'],
       tsun: ['산책 가자. 네가 가고 싶어 하니까.', '쓰다듬어도 돼. 오늘만.'] } }
   };
-  var ROLES = ['boss', 'chaebol', 'detective', 'chef', 'dj', 'rocket', 'astro', 'king', 'doctor', 'hero', 'daeri', 'pirate'];
+  var ROLES = ['boss', 'chaebol', 'detective', 'chef', 'barista', 'dj', 'rocket', 'astro', 'king', 'doctor', 'hero', 'daeri', 'pirate'];
   var EXTRAS = ['copter', 'cute'];
   var ALL = ROLES.concat(EXTRAS);
   function label(k) { return KINDS[k] ? KINDS[k].label : k; }
@@ -84,10 +88,11 @@
   // 서버가 옛 판일 때 Gemini 앱에 붙여 넣을 글(수트 시험) — 서버(supabase/functions/dog-sheet/index.ts SCENE_COMMON·SCENES)와 같은 글. 고칠 땐 둘 다.
   var WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
   var SCENE_EN = {
-    boss: 'Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ' + WEAR + '. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.',
+    boss: 'Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ' + WEAR + '. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.',
     chaebol: "Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace " + WEAR + ". It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.",
     detective: 'Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ' + WEAR + '. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.',
     chef: "Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat " + WEAR + '. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.',
+    barista: 'Scene - THE BARISTA: the dog is a cafe barista in a dark brown barista apron over a light striped shirt and a small brown flat cap ' + WEAR + '. It stands behind a small wooden cafe counter next to a shiny espresso machine, one front paw holding a white cup of latte with a little paw-shaped latte art on top. A warm, proud face looking at the viewer. Behind it: a plain cafe wall with a shelf of a few jars of coffee beans (no labels).',
     dj: 'Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ' + WEAR + '. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.',
     rocket: 'Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ' + WEAR + '. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.',
     astro: 'Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ' + WEAR + '; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.',
@@ -198,6 +203,24 @@
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
     lines.forEach(function (l, i) { g.fillText(l, bx + bw / 2, by + padY + lh * (i + 0.5) + fs * 0.04); });
   }
+  // 명패(11/30 가르시아 "개사장은 책상 앞에 명패도 만들고 이름도 넣는 게 좋을 것 같은데") — 그림 속 글자는 깨져서(특히 한글)
+  // 그림엔 빈 책상 앞만 두고, 앱이 이름을 넣은 금빛 명패를 책상 앞 가운데(장면 아래쪽)에 얹는다. 도트 느낌 — 진한 테두리 · 각진 판 · 아래 그림자.
+  var PLATES = { boss: function (n) { return '대표이사 ' + (n || '우리 개'); } };
+  function plate(g, text, ox, oy, s) {
+    var fs = Math.round(s * 0.042), px = Math.max(2, Math.round(s * 0.006));
+    g.font = '900 ' + fs + 'px Pretendard, sans-serif';
+    var w = Math.min(s * 0.7, g.measureText(text).width + s * 0.1), h = Math.round(s * 0.085);
+    var x = Math.round(ox + (s - w) / 2), y = Math.round(oy + s * 0.972 - h);
+    g.fillStyle = 'rgba(18, 18, 21, 0.35)'; g.fillRect(x + px * 2, y + px * 2, w, h);   // 그림자
+    g.fillStyle = INK; g.fillRect(x - px, y - px, w + px * 2, h + px * 2);            // 테두리
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#f8dc84'); gr.addColorStop(0.55, '#e3b350'); gr.addColorStop(1, '#c48a2c');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255, 255, 255, 0.45)'; g.fillRect(x + px, y + px, w - px * 2, px);   // 윗면 빛
+    g.strokeStyle = 'rgba(96, 62, 12, 0.6)'; g.lineWidth = px; g.strokeRect(x + px * 2.5, y + px * 2.5, w - px * 5, h - px * 5);   // 새긴 줄
+    g.fillStyle = '#3a2810'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, x + w / 2, y + h / 2 + fs * 0.05);
+  }
   function fitFont(g, text, weight, size, maxW) {
     var px = size;
     g.font = weight + ' ' + px + 'px Pretendard, sans-serif';
@@ -235,6 +258,10 @@
       g.textAlign = 'center';
       g.font = '900 56px Pretendard, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, F.w / 2, 1592);
       g.font = '700 38px Pretendard, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, F.w / 2, 1656);
+    }
+    if (c.img && PLATES[kind]) {
+      g.save(); if (f === 'story') { rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); }   // 스토리는 장면 둥근 모서리 안에서만
+      plate(g, PLATES[kind](o.name || ''), F.sx, F.sy, F.s); g.restore();
     }
     if (c.img) bubble(g, lineOf(c, kind), F.sx, F.sy, F.s, c.tx, c.ty);
     if (o.forView && c.busy && c.img) {

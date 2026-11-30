@@ -201,7 +201,7 @@
     var ready = window.PetwalkSample ? Promise.resolve()
       : (window.WalkPhotos ? Promise.resolve() : loadScript('walk-photos.js?v=1')).then(function () { return loadScript('sample-data.js?v=5'); });
     return ready.then(function () {
-      if (!window.PetwalkSample) { alert('샘플을 끄지 못했어요. [오늘]에서 "샘플 끄기"를 누른 뒤 다시 적어 주세요.'); return false; }
+      if (!window.PetwalkSample) { alert('샘플을 끄지 못했어요. [산책]에서 "샘플 끄기"를 누른 뒤 다시 적어 주세요.'); return false; }
       return PetwalkSample.leaveForRealRecord('다녀온 산책을 기록하면');
     });
   }
