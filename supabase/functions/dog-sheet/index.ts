@@ -22,7 +22,7 @@
 // 한도: docs/supabase-dog-sheet.sql의 walson_art_take(하루 20장 · 한 마리 3장 · 이번 달 어림 8,000원).
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
 // 그린 그림 보관(11/30 가르시아 "오픈 전까지는 버리지 않는 걸로" → "그렇게 하자"): 결과 그림만 비공개 저장소 walson-art + 색인 표 walson_art_kept(docs/supabase-art-keep.sql),
-//   KEEP_UNTIL까지. 진짜 사진은 그대로 버린다. 운영자: { q: 'arts'|'purge', key } · 사용자: { q: 'forget', dev } — 그 휴대폰 번호의 그림만 지움.
+//   KEEP_UNTIL까지. 진짜 사진은 사진 고르기 화면에서 동의(keepPhoto, 기본 켬 — 11/30 가르시아 "컴플레인 오면 원본을 봐야" → "응 그렇게 하고 배포해")한 때만 같이 보관, 아니면 버린다. 운영자: { q: 'arts'|'purge', key } · 사용자: { q: 'forget', dev } — 그 휴대폰 번호의 그림만 지움.
 //
 // 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
 //   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · barista 바리스타(11/30 더함) · dj · rocket 로켓 회사 대표 ·
@@ -57,7 +57,7 @@
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-11-30h';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관)
+const VERSION = '2026-11-30i';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -392,7 +392,8 @@ async function queue(b: any): Promise<[unknown, number]> {
   }
   if (q === 'arts') {   // 최근 그린 그림 — 1시간짜리 서명 주소로
     const before = Number(b.before) || 0;
-    const rows = await db(`walson_art_kept?select=id,at,dev,layout,suit,path&order=id.desc&limit=48${before ? '&id=lt.' + before : ''}`) || [];
+    const who = /^[a-z0-9]{1,12}$/.test(String(b.dev || '')) ? String(b.dev) : '';   // 문의 번호로 찾기
+    const rows = await db(`walson_art_kept?select=id,at,dev,layout,suit,path&order=id.desc&limit=48${before ? '&id=lt.' + before : ''}${who ? '&dev=eq.' + who : ''}`) || [];
     let urls: string[] = [];
     if (rows.length) {
       const r = await sb(`object/sign/${BUCKET}`, { method: 'POST', body: JSON.stringify({ expiresIn: 3600, paths: rows.map((x: any) => x.path) }) });
@@ -493,6 +494,7 @@ Deno.serve(async (req) => {
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
+    if (b?.keepPhoto === true && b?.layout === 'char' && kind === 'photo') await keep(devOf(dog), 'photo', null, image, mime);   // 원본 사진 — 사진 고르기 화면에서 동의(기본 켬)했을 때만, 그 사진의 첫 그림 때
     await keep(devOf(dog), outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, outfit || (scene ? suit : null), pic.data, pic.mimeType || pic.mime_type || 'image/png');
     return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
   } catch (e) {
