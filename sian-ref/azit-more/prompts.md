@@ -133,3 +133,17 @@ It stands on the floor: one side faces the lower left and the other faces the lo
 Proportions: about 4:3 (wider than tall), about as tall as a small dog's back.
 Pure white background (#FFFFFF) — the gaps between the legs must also be plain white, with nothing behind the table. No floor, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
 ```
+
+## 1단 수납장(바닥) — `shelf_cubby` 다시
+
+12/01 가르시아 "1단 수납으로 해야겠네 — 가운데 선반을 뚫고 있어서": 2단은 칸 안 소품이 가운데 판 위로 비쳐 보인다(앱은 소품을 선반 앞에 그린다).
+칸을 하나로 — 안쪽 바닥 판 하나, 칸 높이를 넉넉히(작은 소품 키보다 크게). 받으면 같은 이름(shelf_cubby)으로 바꾼다. 견본: 커피 머신, 새 대화.
+
+```
+Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
+Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
+Draw ONE object only: a low open cubby shelf in soft mint-green painted wood with rounded corners — a flat empty top board, ONE single open compartment underneath (no middle shelf, no dividers, no doors, no back opening), and short round feet. The compartment is wide and tall, and its inside floor is a flat board that is clearly visible through the open front. Both the top board and the inside of the compartment are completely EMPTY.
+It stands on the floor: its long open front faces the lower left and its short side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Proportions: about 3:2 (wider than tall), about as tall as a small dog.
+Pure white background (#FFFFFF). No floor, no wall, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+```
