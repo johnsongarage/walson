@@ -438,7 +438,7 @@
       // 시연 모드 중엔 진짜 산책을 건드리지 않는다 — 끄고 이어 갈지 묻는다
       // (여기서 산책 나가기로 보내면 산책 나가기가 진행 중인 산책을 보고 다시 여기로 보내서 멈추지 않는다)
       leaving = true;
-      if (confirm('길 기록 중인 진짜 산책이 있어요.\n시연 모드를 끄고 이어서 기록할까요?\n\n취소: 시연 모드를 그대로 두고 [오늘]로')) PetwalkDemoGeo.disable();
+      if (confirm('길 기록 중인 진짜 산책이 있어요.\n시연 모드를 끄고 이어서 기록할까요?\n\n취소: 시연 모드를 그대로 두고 [산책]으로')) PetwalkDemoGeo.disable();
       else location.replace('index.html');
       return;
     }

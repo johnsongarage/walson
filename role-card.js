@@ -35,6 +35,10 @@
       up: ['오늘 메뉴는 내가 정한다. 닭가슴살.', '간 보기는 셰프 특권이다.'],
       care: ['밥은 먹고 다니는 거지?', '따뜻한 거 먹고 푹 쉬어.'],
       tsun: ['메뉴는 내 맘. 대신 너 먼저 먹어.', '맛없으면 남겨. …다 먹었네?'] } },
+    barista: { label: '개바리스타', title: function (n) { return n ? '바리스타 ' + n : '개바리스타'; }, lines: {
+      up: ['오늘의 한 잔은 내가 정한다.', '줄 서. 단골부터 내려 준다.'],
+      care: ['커피 말고 물도 마셔.', '오늘은 따뜻한 걸로 줄게.'],
+      tsun: ['네 자리 비워 놨다. …우연히.', '샷 하나 더 넣었다. 서비스 아니다.'] } },
     dj: { label: '개디제이', title: function (n) { return n ? 'DJ ' + n : '개디제이'; }, lines: {
       up: ['집사, 볼륨 올려. 산책 BGM 간다.', '오늘 플레이리스트는 내가 짠다.'],
       care: ['기분 꿀꿀한 날엔 이 노래야.', '오늘도 수고했어. 한 곡 틀어 줄게.'],
@@ -96,7 +100,7 @@
   }
   var HYODO = ['hyo_kimjang', 'hyo_soup', 'hyo_anma'];
   var TO = [['mom', '엄마'], ['grandma', '할머니']];
-  var ROLES = ['boss', 'chaebol', 'detective', 'chef', 'dj', 'rocket', 'astro', 'king', 'doctor', 'hero', 'daeri', 'pirate'];
+  var ROLES = ['boss', 'chaebol', 'detective', 'chef', 'barista', 'dj', 'rocket', 'astro', 'king', 'doctor', 'hero', 'daeri', 'pirate'];
   var EXTRAS = ['copter', 'cute'];
   var ALL = ROLES.concat(EXTRAS);
   function label(k) { return KINDS[k] ? KINDS[k].label : k; }
@@ -108,6 +112,7 @@
     chaebol: "Scene - THE CHAIRMAN: the dog is the chairman of a super-rich family business group. It wears a deep burgundy silk dressing robe and a thick gold chain necklace " + WEAR + ", and holds a small shiny gold spoon in its mouth. It sits upright behind a glossy black marble desk with a few gold bars and a golden dog bone on top. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. No money bills or envelopes. A proud, smug face with the chin up and half-closed eyes, looking at the viewer. Behind it: a penthouse office with tall glass windows showing a city skyline at night with tiny lights.",
     detective: 'Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ' + WEAR + '. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.',
     chef: "Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat " + WEAR + '. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.',
+    barista: 'Scene - THE BARISTA: the dog is a cafe barista in a dark brown barista apron over a light striped shirt and a small brown flat cap ' + WEAR + '. It stands behind a small wooden cafe counter next to a shiny espresso machine, one front paw holding a white cup of latte with a little paw-shaped latte art on top. A warm, proud face looking at the viewer. Behind it: a plain cafe wall with a shelf of a few jars of coffee beans (no labels).',
     dj: 'Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ' + WEAR + '. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.',
     rocket: 'Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ' + WEAR + '. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.',
     astro: 'Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ' + WEAR + '; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.',
