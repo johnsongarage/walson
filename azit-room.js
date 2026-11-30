@@ -512,6 +512,7 @@
     if (p.art === true) o.art = true;
     return o;
   }
+  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy'];   // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
   var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {
     var s = WalsonStore.object(KEY) || {};
@@ -532,6 +533,7 @@
       mood: (s.moodDay === todayKey() && MOODS.indexOf(s.mood) >= 0) ? s.mood : '',   // 오늘 기분은 그날만
       moodDay: s.moodDay === todayKey() ? s.moodDay : '',
       sample: s.sample === true, sampleV: s.sampleV,
+      curtain: CURTAINS.indexOf(s.curtain) > 0 ? s.curtain : '',
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
@@ -543,6 +545,7 @@
     var o = { dog: st.dog, dogAuto: !!st.dogAuto, theme: st.theme, acc: st.acc, hidden: st.hidden, pos: st.pos, posV: POS_V, seen: st.seen || [], mood: st.mood, moodDay: st.moodDay };
     if (st.lampOn) o.lampOn = true;
     if (st.sky) o.sky = st.sky;
+    if (st.curtain) o.curtain = st.curtain;
     if (st.turn && Object.keys(st.turn).length) o.turn = st.turn;
     if (st.sample) { o.sample = true; o.sampleV = st.sampleV; }
     if (st.undo) o.undo = st.undo;
@@ -713,7 +716,7 @@
   }
 
   window.WalsonAzit = {
-    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, MOODS: MOODS, SHELVES: SHELVES,
+    KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, MOODS: MOODS, SHELVES: SHELVES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,

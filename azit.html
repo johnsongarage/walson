@@ -563,6 +563,8 @@
         <p class="ep-empty" id="ep-off-empty" hidden></p>
         <div class="ep-t"><span>방에 있는 소품</span><small>누르면 빼요 · 방에서 꾹 눌러 옮겨요</small></div>
         <div class="ep-grid" id="ep-on"></div>
+        <div class="ep-t"><span>커튼</span><small>창 양옆 커튼 색</small></div>
+        <div class="walls curtains" id="ep-curtains"></div>
       </div>
     </div>
     <div class="sample-note" id="sample-note" hidden>
@@ -614,6 +616,8 @@
       <div class="accs" id="accs"></div>
       <div class="box-title"><span>벽지</span></div>
       <div class="walls" id="walls"></div>
+      <div class="box-title"><span>커튼</span></div>
+      <div class="walls curtains" id="curtains"></div>
       <div class="box-title"><span>창밖 풍경</span><small>시간 따라 = 낮·노을·밤이 저절로</small></div>
       <div class="walls skies" id="skies"></div>
     </details>
@@ -633,7 +637,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=37"></script>
+<script src="azit-room.js?v=38"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
@@ -698,6 +702,10 @@
     pink: { name: '분홍', img: 'room_pink', paper: '#ffbcba', ink: '#2a2026' }   // 11/26 고해상도 방부터 줄무늬 대신 분홍 발바닥 벽지(원본이 없어 크림 방 색만 바꿈)
   };
   // 밤 창(창유리만 밤하늘로 바꾼 덧그림, 방 점 x·y·w·h) · 가랜드(창 위 오른쪽 벽, 벽 기울기대로 민 그림 — 가운데 자리)
+  // 커튼 색(11/30) — 크림 방에서 커튼 천만 떼어 색을 바꾼 덧그림(_dev/azit-curtain.py). CUR_BOX = 방 그림 픽셀 자리(스크립트가 찍은 값). '' = 크림(그대로)
+  var CURTAIN = { '': { name: '크림', sw: '#f3e9da' }, pink: { name: '분홍', sw: '#f4a7bf' }, lilac: { name: '라일락', sw: '#c9b0ea' },
+    sky: { name: '하늘', sw: '#a9d2f2' }, mint: { name: '민트', sw: '#a8e3cb' }, navy: { name: '밤', sw: '#4b4680' } };
+  var CUR_BOX = [1397, 294, 380, 524];
   var WIN_BOX = [1470 / HS, 350 / HS, 230 / HS, 410 / HS], GARLAND_AT = W('R', 67, 140);
 
   // ── 그림 불러오기 ──
@@ -934,10 +942,16 @@
     return (bmpCache[key] = c);
   }
   // 방 그림(+ 밤이면 창유리만 밤하늘) — 방 전체를 화면 픽셀로 한 장. 큰 원본을 받기 전엔 1x 미리보기를 키워서(흐림)
-  function roomBitmap(name, sky) {
+  var curPics = {}, curLoading = {};
+  function curtainPic(k) {
+    if (!k || !CURTAIN[k]) return null;
+    if (!curPics[k] && !curLoading[k]) { curLoading[k] = true; loadImg(HDI + 'curtain_' + k + '.webp?v=1').then(function (im) { if (im) { curPics[k] = im; roomCache = {}; staticDirty = true; kick(); } }); }
+    return curPics[k] || null;
+  }
+  function roomBitmap(name, sky, curtain) {
     var rp = roomPic(name); if (!rp) return null;
-    var wp = winPics[sky] || null;
-    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0);
+    var wp = winPics[sky] || null, cp = curtainPic(curtain);
+    var key = name + '|' + Z + '|' + (wp ? sky : '') + '|' + (rp.small ? 1 : 0) + '|' + (cp ? curtain : '');
     if (roomCache.key === key) return roomCache.c;
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), c;
     if (rp.small) { c = document.createElement('canvas'); c.width = W2; c.height = H2; var g0 = c.getContext('2d'); g0.imageSmoothingEnabled = true; g0.drawImage(rp, 0, 0, W2, H2); }
@@ -946,6 +960,12 @@
       var g = c.getContext('2d'), ww = Math.round(WIN_BOX[2] * Z), wh = Math.round(WIN_BOX[3] * Z);
       var wn = smallCopy(wp, ww, wh); sharpen(wn, 0.18);
       g.drawImage(wn, Math.round(WIN_BOX[0] * Z), Math.round(WIN_BOX[1] * Z));
+    }
+    if (cp) {   // 커튼 색 — 창밖 판 위에(커튼이 창 앞)
+      var cx = Math.round(CUR_BOX[0] / HS * Z), cy = Math.round(CUR_BOX[1] / HS * Z);
+      var cw = Math.round((CUR_BOX[0] + CUR_BOX[2]) / HS * Z) - cx, ch = Math.round((CUR_BOX[1] + CUR_BOX[3]) / HS * Z) - cy;
+      var cn = smallCopy(cp, cw, ch); if (!rp.small) sharpen(cn, 0.18);
+      c.getContext('2d').drawImage(cn, cx, cy);
     }
     roomCache = { key: key, c: c };
     return c;
@@ -1585,7 +1605,7 @@
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
-    var rb = roomBitmap((ROOM[o.theme] || ROOM.jelly).img, staticNight);
+    var rb = roomBitmap((ROOM[o.theme] || ROOM.jelly).img, staticNight, o.me ? state.curtain : '');
     if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
@@ -1962,6 +1982,7 @@
       b.addEventListener('click', function () { state.theme = k; save(); refreshModel(); ui(); });
       wl.appendChild(b);
     });
+    fillCurtains($('curtains'));
     var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
     var sk = $('skies'); sk.innerHTML = '';
@@ -1972,6 +1993,18 @@
       b.setAttribute('aria-pressed', (state.sky || '') === k ? 'true' : 'false');
       b.addEventListener('click', function () { state.sky = k; save(); staticDirty = true; refreshModel(); ui(); });
       sk.appendChild(b);
+    });
+  }
+  // 커튼 고르기(11/30) — [방 꾸미기] 칸과 ✎ 꾸미기 판에 같은 단추 줄
+  function fillCurtains(box) {
+    if (!box) return;
+    box.innerHTML = '';
+    (AZ.CURTAINS || []).forEach(function (k) {
+      var b = el('button', 'slot', CURTAIN[k].name); b.type = 'button';
+      b.style.background = CURTAIN[k].sw; b.style.color = k === 'navy' ? '#ffffff' : '#2a2026';   // 커튼 견본(그림 색)
+      b.setAttribute('aria-pressed', (state.curtain || '') === k ? 'true' : 'false');
+      b.addEventListener('click', function () { state.curtain = k; save(); staticDirty = true; refreshModel(); ui(); fillCurtains($('ep-curtains')); });
+      box.appendChild(b);
     });
   }
   // 방명록 줄 — 도감의 만난 날 기록(log). 11/23 전에 넣은 강아지는 기록이 없어 처음 만난 날 한 줄로
@@ -2458,6 +2491,7 @@
       em.appendChild(document.createTextNode('받은 것은 다 방에 있어요.' + (left ? ' 아직 안 생긴 것 ' + left + '개 — ' : '')));
       if (left) { var a = el('a', '', '보상 받는 법'); a.href = 'rewards.html'; em.appendChild(a); }
     }
+    fillCurtains($('ep-curtains'));
     $('ep-save').hidden = !HE;   // 모델하우스 편집 — 판 머리에도 [저장소에 저장](편집 막대는 접혀 있어서)
   }
   function openAdd() {
