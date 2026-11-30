@@ -24,14 +24,14 @@
       care: ['오늘도 고생 많았어. 칼퇴해.', '직원 건강이 회사 자산이야.'],
       tsun: ['야근 금지다. …걱정돼서 아니고.', '보너스는 산책이다. 같이 가.'] } },
     chaebol: { label: '개재벌', title: function (n) { return n ? n + ' 회장님' : '개재벌'; }, lines: {
-      up: ['이 산책로, 오늘부로 내 거다.', '집사, 연봉 협상은 간식으로 하지.'],
-      care: ['돈보다 건강이야. 일찍 자.', '필요한 거 있으면 말만 해.'],
-      tsun: ['이 산책로 내가 샀다. …너 걸으라고.', '재산 다 줄 거 아니니까 오래 살아.'] } },
+      up: ['이 산책로, 오늘부로 내 거다.', '금수저? 난 금뼈다귀 물고 태어났다.'],
+      care: ['집사, 넌 내 유일한 상속자야.', '돈보다 건강이야. 일찍 자.'],
+      tsun: ['이 간식 받고 산책 가.', '이 공원 통째로 샀다. …너 뛰라고.'] } },
     detective: { label: '개탐정', title: function (n) { return n ? '탐정 ' + n : '개탐정'; }, lines: {
       up: ['범인은 간식 서랍을 연 너야.', '냄새가 수상해. 3분만 조사하지.'],
       care: ['오늘 표정이 어둡던데. 무슨 일이야?', '네 걱정은 내가 다 찾아낼게.'],
       tsun: ['수상해. 요즘 왜 이렇게 피곤해 보여?', '사건 조사 중. …네 기분 말이야.'] } },
-    chef: { label: '개쉐프', title: function (n) { return n ? n + ' 셰프' : '개쉐프'; }, lines: {
+    chef: { label: '개요리사', title: function (n) { return n ? n + ' 셰프' : '개요리사'; }, lines: {
       up: ['오늘 메뉴는 내가 정한다. 닭가슴살.', '간 보기는 셰프 특권이다.'],
       care: ['밥은 먹고 다니는 거지?', '따뜻한 거 먹고 푹 쉬어.'],
       tsun: ['메뉴는 내 맘. 대신 너 먼저 먹어.', '맛없으면 남겨. …다 먹었네?'] } },
@@ -85,7 +85,7 @@
   var WEAR = "(the clothes fit a dog's body; the head, face and ears stay the real dog)";
   var SCENE_EN = {
     boss: 'Scene - THE BOSS: the dog is the boss of a small company. It wears a neat dark navy business suit jacket over a white shirt with a red necktie ' + WEAR + '. It sits upright behind a wooden office desk, front paws resting on the desk next to a few blank papers and a coffee mug. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. A confident, slightly grumpy boss face with one eyebrow raised, looking straight at the viewer. Behind it: a plain office wall, a window and a small plant.',
-    chaebol: "Scene - THE TYCOON: the dog is a super-rich business tycoon. It wears a shiny dark velvet suit jacket with gold trim and a chunky gold chain necklace " + WEAR + ". It lounges in a huge red leather chairman's chair behind a glossy desk with a small stack of gold bars and a golden dog bone. A proud, smug face with the chin slightly up, looking at the viewer. Behind it: a plain penthouse wall and a big window.",
+    chaebol: "Scene - THE CHAIRMAN: the dog is the chairman of a super-rich family business group. It wears a deep burgundy silk dressing robe and a thick gold chain necklace " + WEAR + ", and holds a small shiny gold spoon in its mouth. It sits upright behind a glossy black marble desk with a few gold bars and a golden dog bone on top. Keep the front center of the desk plain and clear - a name plate will be added there later, so do not draw one. No money bills or envelopes. A proud, smug face with the chin up and half-closed eyes, looking at the viewer. Behind it: a penthouse office with tall glass windows showing a city skyline at night with tiny lights.",
     detective: 'Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ' + WEAR + '. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.',
     chef: "Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat " + WEAR + '. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.',
     dj: 'Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ' + WEAR + '. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.',
@@ -200,14 +200,31 @@
   }
   // 명패(11/30 가르시아 "개사장은 책상 앞에 명패도 만들고 이름도 넣는 게 좋을 것 같은데") — 그림 속 글자는 깨져서(특히 한글)
   // 그림엔 빈 책상 앞만 두고, 앱이 이름을 넣은 금빛 명패를 책상 앞 가운데(장면 아래쪽)에 얹는다. 도트 느낌 — 진한 테두리 · 각진 판 · 아래 그림자.
-  var PLATES = { boss: function (n) { return '대표이사 ' + (n || '우리 개'); } };
-  function plate(g, text, ox, oy, s) {
+  // 개재벌(11/30 컨셉)은 흑대리석에 금글씨 "회장 ○○" — 사장님의 금빛 "대표이사"보다 한 단계 위로 보이게
+  var PLATES = { boss: function (n) { return '대표이사 ' + (n || '우리 개'); }, chaebol: function (n) { return '회장 ' + (n || '우리 개'); } };
+  var PLATE_LOOK = { chaebol: 'marble' };
+  function plate(g, text, ox, oy, s, look) {
     var fs = Math.round(s * 0.042), px = Math.max(2, Math.round(s * 0.006));
     g.font = '900 ' + fs + 'px Pretendard, sans-serif';
     var w = Math.min(s * 0.7, g.measureText(text).width + s * 0.1), h = Math.round(s * 0.085);
     var x = Math.round(ox + (s - w) / 2), y = Math.round(oy + s * 0.972 - h);
     g.fillStyle = 'rgba(18, 18, 21, 0.35)'; g.fillRect(x + px * 2, y + px * 2, w, h);   // 그림자
     g.fillStyle = INK; g.fillRect(x - px, y - px, w + px * 2, h + px * 2);            // 테두리
+    if (look === 'marble') {   // 흑대리석 — 검은 판에 흰 결 두 줄, 금 테 · 금글씨
+      var mg = g.createLinearGradient(x, y, x + w, y + h);
+      mg.addColorStop(0, '#3b3a40'); mg.addColorStop(0.5, '#1c1b20'); mg.addColorStop(1, '#2e2d33');
+      g.fillStyle = mg; g.fillRect(x, y, w, h);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.strokeStyle = 'rgba(255, 255, 255, 0.16)'; g.lineWidth = Math.max(1, px * 0.7);
+      g.beginPath(); g.moveTo(x + w * 0.06, y + h); g.quadraticCurveTo(x + w * 0.2, y + h * 0.4, x + w * 0.34, y); g.stroke();
+      g.beginPath(); g.moveTo(x + w * 0.64, y + h); g.quadraticCurveTo(x + w * 0.78, y + h * 0.55, x + w * 0.93, y); g.stroke();
+      g.restore();
+      g.fillStyle = 'rgba(255, 255, 255, 0.2)'; g.fillRect(x + px, y + px, w - px * 2, px);   // 윗면 빛
+      g.strokeStyle = '#d9a93f'; g.lineWidth = px; g.strokeRect(x + px * 2.5, y + px * 2.5, w - px * 5, h - px * 5);   // 금 테
+      g.fillStyle = '#f3cf6a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, x + w / 2, y + h / 2 + fs * 0.05);
+      return;
+    }
     var gr = g.createLinearGradient(0, y, 0, y + h);
     gr.addColorStop(0, '#f8dc84'); gr.addColorStop(0.55, '#e3b350'); gr.addColorStop(1, '#c48a2c');
     g.fillStyle = gr; g.fillRect(x, y, w, h);
@@ -256,7 +273,7 @@
     }
     if (c.img && PLATES[kind]) {
       g.save(); if (f === 'story') { rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); }   // 스토리는 장면 둥근 모서리 안에서만
-      plate(g, PLATES[kind](o.name || ''), F.sx, F.sy, F.s); g.restore();
+      plate(g, PLATES[kind](o.name || ''), F.sx, F.sy, F.s, PLATE_LOOK[kind]); g.restore();
     }
     if (c.img) bubble(g, lineOf(c, kind), F.sx, F.sy, F.s, c.tx, c.ty);
     if (o.forView && c.busy && c.img) {
