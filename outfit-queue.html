@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>역할 옷 신청 줄 (운영자)</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 운영자 화면 — 역할 옷 신청 줄(2026-11-30 가르시아 "신청하면 게이지가 차오르고 …, 내가 수동으로 만들어 주고, 못 했을 땐 API" → "그렇게 해 주자").
+     열쇠 = Supabase 함수 비밀 값 QUEUE_KEY — 이 브라우저(localStorage walson_queue_key)에만 두고 서버 함수(dog-sheet)로만 보낸다.
+     신청마다: 우리 개 캐릭터 그림(참고) · 역할 · 마감까지 남은 시간 → [그림 올리기](손으로 만든 그림 — 올리기 전에 앱과 같은 자르기로 미리 보기) · [API로 그리기] · [지우기].
+     손으로 만들 땐 참고 그림을 [받기]로 내려받아 Gemini 앱 등에서 "이 강아지에게 ○○ 옷을 입혀 줘, 초록 바탕, 앉은 도트 캐릭터 한 마리"로 그리면 앱이 같은 식으로 자른다.
+     마감이 지나면 휴대폰이 도착을 물을 때 서버가 API로 그린다 — 이 화면을 안 열어도 약속은 지켜진다. */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg, #fffdfd); color: var(--ink, #222); font-size: 16px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { color: var(--ink-soft, #666); font-size: 14px; margin: 0 0 14px; }
+  .keyrow { display: flex; gap: 8px; margin-bottom: 14px; }
+  .keyrow input { flex: 1; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid var(--ink, #222); background: var(--panel, #fff); color: var(--ink, #222); }
+  button, .btn { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink, #222); background: var(--panel, #fff); border: 2px solid var(--ink, #222);
+    padding: 6px 10px; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.go { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
+  button:disabled { opacity: .5; cursor: default; }
+  .card { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 12px; border: 2px solid var(--ink, #222); background: var(--panel, #fff); margin-bottom: 10px; }
+  .card img.ref { width: 120px; height: 120px; object-fit: contain; background: #fff; border: 1px solid #ddd; image-rendering: pixelated; }
+  .card .t { font-weight: 900; font-size: 16px; }
+  .card .m { font-size: 14px; color: var(--ink-soft, #666); margin: 2px 0 8px; }
+  .card .late { color: #d33; font-weight: 800; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prev { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .prev img { height: 96px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; image-rendering: pixelated; }
+  .msg { font-size: 14px; color: var(--ink-soft, #666); }
+  h2 { font-size: 16px; font-weight: 900; margin: 22px 0 8px; }
+  .done { font-size: 14px; color: var(--ink-soft, #666); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>역할 옷 신청 줄</h1>
+  <p class="sub" id="sub">불러오는 중…</p>
+  <div class="keyrow" id="keyrow" hidden>
+    <input id="key" type="password" placeholder="QUEUE_KEY (Supabase 함수 비밀 값)" autocomplete="off">
+    <button id="keysave" type="button">넣기</button>
+  </div>
+  <div id="list"></div>
+  <h2 id="doneh" hidden>최근 보낸 것</h2>
+  <div id="done" class="done"></div>
+</div>
+<script src="store.js?v=2"></script>
+<link rel="stylesheet" href="theme-black.css?v=3"><script src="theme.js?v=15"></script>
+<script src="site-config.js?v=12"></script>
+<script src="dog-sheet.js?v=2"></script>
+<script src="dog-art.js?v=4"></script>
+<script src="role-card.js?v=2"></script>
+<script>
+(function () {
+  var CB = (window.WALSON_CONFIG || {}).cloudBackup || {};
+  var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '';
+  var KEY = 'walson_queue_key';
+  var LABEL = { boss: '개사장님', detective: '개탐정', chef: '개쉐프', barista: '개바리스타' };
+  function $(id) { return document.getElementById(id); }
+  function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
+  function key() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function call(body) {
+    body.key = key();
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function left(due) {
+    var m = Math.round((Date.parse(due) - Date.now()) / 60000);
+    if (m <= 0) return { t: '마감 지남 — 휴대폰이 열면 API로 그려요', late: true };
+    return { t: '마감까지 ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분', late: m < 120 };
+  }
+  function when(s) { var d = new Date(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  // 올릴 그림 — 긴 변 1024로 줄여 PNG로
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var im = new Image(); im.onload = function () {
+        var s = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src);
+        ok({ data: c.toDataURL('image/png'), img: im });
+      }; im.onerror = no; im.src = URL.createObjectURL(file);
+    });
+  }
+  function card(r) {
+    var c = el('div', 'card'), img = el('img', 'ref'); img.src = 'data:image/png;base64,' + r.ref; img.alt = '우리 개 캐릭터';
+    var body = el('div'), lf = left(r.due);
+    body.appendChild(el('div', 't', (LABEL[r.kind] || r.kind) + ' 옷' + (r.state === 'drawing' ? ' · API로 그리는 중' : '')));
+    var m = el('div', 'm'); m.appendChild(document.createTextNode('신청 ' + when(r.at) + ' · ')); var sp = el('span', lf.late ? 'late' : '', lf.t); m.appendChild(sp); body.appendChild(m);
+    var acts = el('div', 'acts'), msg = el('div', 'msg'), prev = el('div', 'prev'); prev.hidden = true;
+    var dl = el('a', 'btn', '참고 그림 받기'); dl.href = img.src; dl.download = 'walson-' + r.kind + '-' + r.id.slice(0, 6) + '.png'; acts.appendChild(dl);
+    var fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
+    var up = el('button', 'go', '그림 올리기'); up.type = 'button'; up.addEventListener('click', function () { fi.click(); }); acts.appendChild(up); acts.appendChild(fi);
+    var api = el('button', '', 'API로 그리기'); api.type = 'button'; acts.appendChild(api);
+    var del = el('button', '', '지우기'); del.type = 'button'; acts.appendChild(del);
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      msg.textContent = '자르는 중…';
+      shrink(f).then(function (s) {
+        return Promise.resolve().then(function () { return WalsonDogArt.fromImage(s.img); }).then(function (cand) {   // 앱이 받을 때와 같은 자르기 — 여기서 잘 잘려야 휴대폰에서도 된다
+          prev.innerHTML = ''; prev.hidden = false;
+          var a = el('img'); a.src = s.data; a.alt = '올릴 그림'; var bimg = el('img'); bimg.src = cand.px; bimg.alt = '방에 들어갈 모습';
+          prev.appendChild(a); prev.appendChild(el('span', 'msg', '→')); prev.appendChild(bimg);
+          var send = el('button', 'go', '이걸로 보내기'); send.type = 'button'; prev.appendChild(send);
+          msg.textContent = '오른쪽이 방에 들어갈 모습이에요.';
+          send.addEventListener('click', function () {
+            send.disabled = true; msg.textContent = '보내는 중…';
+            call({ q: 'put', id: r.id, image: s.data.slice(s.data.indexOf(',') + 1), mime: 'image/png' })
+              .then(function (j) { msg.textContent = j.ok ? '보냈어요. 휴대폰이 열면 받아 가요.' : '못 보냈어요(' + (j.why || '?') + ')'; if (j.ok) setTimeout(load, 800); }, function () { msg.textContent = '연결이 안 돼요.'; send.disabled = false; });
+          });
+        }, function () { msg.textContent = '이 그림에서 강아지를 못 잘랐어요. 초록(또는 단색) 바탕에 한 마리만 크게 그린 그림으로 해 주세요.'; });
+      }, function () { msg.textContent = '그림을 못 읽었어요.'; });
+    });
+    api.addEventListener('click', function () {
+      api.disabled = true; msg.textContent = 'API로 그리는 중… 20초쯤';
+      call({ q: 'api', id: r.id }).then(function (j) { msg.textContent = j.ok ? '그렸어요. 휴대폰이 열면 받아 가요.' : '안 됐어요(' + (j.why || '?') + ')'; api.disabled = false; if (j.ok) setTimeout(load, 800); },
+        function () { msg.textContent = '연결이 안 돼요.'; api.disabled = false; });
+    });
+    del.addEventListener('click', function () {
+      if (!confirm('이 신청을 지울까요? 휴대폰에선 신청이 사라져요.')) return;
+      call({ q: 'drop', id: r.id }).then(load);
+    });
+    body.appendChild(acts); body.appendChild(prev); body.appendChild(msg);
+    c.appendChild(img); c.appendChild(body);
+    return c;
+  }
+  function load() {
+    if (!FN) { $('sub').textContent = '서버 주소가 없어요(site-config.js).'; return; }
+    if (!key()) { $('keyrow').hidden = false; $('sub').textContent = '열쇠를 한 번 넣어 주세요. 이 브라우저에만 남아요.'; return; }
+    $('sub').textContent = '불러오는 중…';
+    call({ q: 'list' }).then(function (j) {
+      if (!j.ok) { $('keyrow').hidden = false; $('sub').textContent = j.why === 'key' ? '열쇠가 맞지 않아요.' : '못 불러왔어요(' + (j.why || '?') + ') — 서버 판·표를 확인해 주세요.'; return; }
+      $('keyrow').hidden = true;
+      $('sub').textContent = j.rows.length ? '기다리는 신청 ' + j.rows.length + '개 — 마감 빠른 순' : '기다리는 신청이 없어요.';
+      var L = $('list'); L.innerHTML = ''; j.rows.forEach(function (r) { L.appendChild(card(r)); });
+      var D = $('done'); D.innerHTML = ''; $('doneh').hidden = !j.done.length;
+      j.done.forEach(function (r) { D.appendChild(el('div', '', (LABEL[r.kind] || r.kind) + ' · ' + (r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
+    }, function () { $('sub').textContent = '연결이 안 돼요.'; });
+  }
+  $('keysave').addEventListener('click', function () { try { localStorage.setItem(KEY, $('key').value.trim()); } catch (e) { /* 그대로 */ } load(); });
+  load();
+  setInterval(load, 120000);
+})();
+</script>
+</body>
+</html>
