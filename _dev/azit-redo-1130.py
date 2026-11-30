@@ -161,9 +161,7 @@ def main_more(font):
             written, size, m = remake.write_on(src, sp, font)
             save(name + side, trim(wall(written, "R" if side == "" else "L_SR", 0, ow)))
             print(f"  글씨 {size}px")
-    keep = SRC; SRC = SRC_ROLE
-    save("hood_chef", trim(wall(cut("hood_chef"), "R", 2.4, 34)))
-    SRC = keep
+    # 주방 후드(정면 → 벽 기울기)는 같은 날 받은 입체 그림으로 바꿈 — 지금은 _dev/azit-role-items.py chef가 만든다(정면 원본은 hood_chef_v1.webp)
 
 
 if __name__ == "__main__":

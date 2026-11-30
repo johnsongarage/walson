@@ -172,7 +172,7 @@
     // 11/30 개요리사 소품(가르시아 "요리사도 넣을 거고 김치도" → 받은 그림, _dev/azit-role-items.py chef) — 주방 세트 · 김치 항아리(놀 때 뚜껑 연 그림) · 김치 접시.
     // 김치·음식은 집사(엄마) 몫 — 강아지가 먹는 모습은 넣지 않는다(마늘·고춧가루)
     { id: 'kitchen_chef', spr: 'kitchen_chef', i: 40, j: 12, name: '주방 세트', need: { roleChef: 1 }, stash: true },
-    { id: 'hood_chef', spr: 'hood_chef', face: 'R', wall: 'R', u: 40, h: 78, name: '주방 후드', need: { roleChef: 1 }, stash: true },   // 주방 세트 위 벽
+    { id: 'hood_chef', spr: 'hood_chef', face: 'R', wall: 'R', u: 41, h: 57, name: '주방 후드', need: { roleChef: 1 }, stash: true },   // 주방 세트 위 벽
     { id: 'kimchi_jar', spr: 'kimchi_jar', i: 90, j: 16, name: '김치 항아리', need: { roleChef: 1 }, stash: true },
     { id: 'kimchi_plate', spr: 'kimchi_plate', i: 70, j: 30, name: '김치 접시', need: { roleChef: 1 }, stash: true }
   ];

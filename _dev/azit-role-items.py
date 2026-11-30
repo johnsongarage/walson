@@ -141,6 +141,12 @@ def main_chef():
     x0, y0, x1, y1 = bbox(pl); pl = pl[y0:y1, x0:x1]
     dp = dot_of(pl, 26 / pl.shape[1])
     write("kimchi_plate", dp, hd_of(pl, dp.shape[1], dp.shape[0]))
+    # 주방 후드 — 같은 날 가르시아 "이걸로 후드를 교체한다": 정면 그림(hood_chef_v1, 앱에서 벽 기울기로 밀었던 것) 대신 받은 입체 그림 그대로(앞면이 왼쪽 아래 = 오른쪽 벽용, face R).
+    # 가로 40점(주방 세트 화구 위를 덮게)
+    hd_ = cut_full("hood_chef.webp")
+    x0, y0, x1, y1 = bbox(hd_); hd_ = hd_[y0:y1, x0:x1]
+    dh = dot_of(hd_, 40 / hd_.shape[1])
+    write("hood_chef", dh, hd_of(hd_, dh.shape[1], dh.shape[0]))
 
 
 if __name__ == "__main__":
