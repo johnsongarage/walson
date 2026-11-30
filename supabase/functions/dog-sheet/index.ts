@@ -27,6 +27,7 @@
 //   astro 우주견 · king 왕 · doctor 의사 · hero 히어로 · daeri 대리 · pirate 해적) + copter(꼬리콥터 — 몸 개그) · cute(그냥 귀엽게 — 비교 기준). 앱은 ping의 scenes로 있는 것만 그린다.
 //   말풍선·이름·왈슨 두 줄은 앱이 얹는다 — 그림 속 글자는 깨지니 그림엔 글자를 안 넣고, 위 4분의 1은 말풍선 자리로 비워 달라고 한다.
 //   자르기·배경 빼기 없음(배경까지 그린 장면). 한도는 같은 표 — 한 장면 3번(번호를 '시험 번호_수트'로 보내서).
+//   효도 장면 셋(11/30 — hyo_kimjang 김장 · hyo_soup 청국장 · hyo_anma 안마, 앱 hyodo.html): 엄마·할머니는 카메라 자리, 사람은 안 그림, 강아지는 음식을 먹지 않는다.
 //
 // 부르는 법: POST { dog: '번호(영소문자·숫자·_ 24자까지)', kind: 'breed'|'photo', breed?: '견종 이름', image: base64, mime: 'image/png'|'image/jpeg'|'image/webp',
 //                  layout?: '3x3'(기본)|'3x2'|'pose'(정지 자세 3x2)|'walk'(걷기 2x2)|'scene'(수트 장면 1:1), suit?: SCENES의 이름(scene일 때, 없으면 cute),
@@ -39,7 +40,7 @@
 //   역할 그림(scene)은 앱에서 고른 캐릭터 그림을 참고 그림으로 보낸다 — 방 강아지와 같은 얼굴로.
 
 const MODEL = 'gemini-nano-banana-2.1';
-const VERSION = '2026-11-30d';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30d = 개재벌 회장님 장면(금수저·흑대리석 책상 앞 비우기) + 30c 개사장님 책상 앞 비우기 — 역할 옷 브랜치의 30b와 다른 판, 합치면 새 이름으로)
+const VERSION = '2026-11-30e';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30e = 효도 장면 셋 hyo_kimjang·hyo_soup·hyo_anma + 30d 개재벌 회장님 장면 + 30c 개사장님 책상 앞 비우기 — 역할 옷 브랜치의 30b와 다른 판, 합치면 새 이름으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -179,6 +180,11 @@ const SCENES = {
   pirate: `Scene - THE PIRATE CAPTAIN: the dog wears a black pirate captain's hat and a black eye patch over one eye ${WEAR}. It stands on the deck of a small wooden ship next to the steering wheel, one front paw on a small open treasure chest full of gold coins. A bold, playful grin looking at the viewer. Behind it: a plain blue sky and a strip of sea.`,
   copter: `Scene - TAIL-COPTER: the dog flies through a bright blue sky above a green park. Its tail spins above its back like a helicopter rotor - draw the tail as a fast blurred circle with a few short curved spin marks around it (spin marks only around the tail). Ears flap in the wind, legs dangle, a big happy excited face with the mouth open. A few small fluffy clouds; tiny trees and a path far below.`,
   cute: `Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.`,
+  // 효도 재롱(11/30 가르시아 "5060 어머니에게 재롱 떠는 형태 — 김치를 만들어 오는 강아지, 청국장 끓여 오는 강아지" → "만들어 줘", 앱 hyodo.html):
+  //   보는 사람(카메라)이 엄마·할머니 — 사람은 그리지 않는다. 음식은 엄마 몫 — 강아지가 먹거나 핥는 모습 X(김치·청국장은 강아지에게 위험, CLAUDE.md).
+  hyo_kimjang: `Scene - KIMCHI-MAKING DAY (gimjang) FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog is making kimchi for her. It wears a small red-and-white checked apron and bright pink rubber kitchen gloves on its front paws ${WEAR}. It sits behind a big round red plastic basin full of halved napa cabbages coated in red kimchi seasoning, one gloved paw proudly holding up a cabbage leaf toward the viewer. Next to the basin: a few fresh white cabbages and a closed glass jar. A proud, caring face looking at the viewer, as if saying "Mom, take a rest - I will do it". The dog only makes the kimchi - it does not eat, lick or taste anything. Behind it: a plain warm kitchen wall.`,
+  hyo_soup: `Scene - SOYBEAN STEW FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog has cooked a home meal for her. It wears a small simple apron ${WEAR} and holds a small wooden tray with both front paws: on the tray a black Korean earthenware pot (ttukbaegi) of bubbling brown soybean paste stew with tofu cubes, softly steaming, a bowl of white rice, a spoon and chopsticks. A warm, gentle, proud face looking at the viewer, as if saying "Mom, dinner is ready". The dog only serves it - it does not eat, lick or taste anything. Behind it: a plain cozy home wall and the edge of a low wooden dining table.`,
+  hyo_anma: `Scene - SHOULDER MASSAGE FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog offers her a massage. It kneels on a warm yellow heated floor mat next to a soft floor cushion set out for her, one front paw holding a classic wooden back scratcher (a long thin stick with a small curved hand at the end), the other front paw raised toward the viewer as if about to rub her shoulders. A small folded towel beside it. A sweet, caring face looking at the viewer, as if saying "Sit here - let me rub your shoulders". Behind it: a plain warm living-room wall.`,
 } as const;
 type SuitName = keyof typeof SCENES;
 

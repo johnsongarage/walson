@@ -1,5 +1,5 @@
 // 우리 개 역할 그림(2026-11-30) — 역할·말풍선 말·그림 짜기를 한 곳에. 전역 window.WalsonRoleCard.
-// 쓰는 곳: [아지트] 우리 개 역할 사진(role-photo.html) · 수트 짤 현장 시험(suit-sian.html).
+// 쓰는 곳: [아지트] 우리 개 역할 사진(role-photo.html) · 수트 짤 현장 시험(suit-sian.html) · 효도 카드(hyodo.html — 11/30 5060 입구).
 // 역할(가르시아 "개재벌 개탐정 개쉐프 개디제이 개머스크 개우주견 개킹 개의사 개히어로 개대리 개해적 같은 캐릭터를 우리 집 개한테 부여하는 거야.
 //   그리고 주인을 걱정한다거나 주인 위에 있는 거야"): 이름은 서버 함수 SCENES(supabase/functions/dog-sheet/index.ts)와 같다.
 //   개머스크는 실존 인물이라 개로켓사장(로켓 회사 대표). 옷은 흔한 모양만, 적십자 표시 X — 서버 글에서.
@@ -74,8 +74,28 @@
     cute: { label: '그냥 귀엽게', title: function (n) { return n || '우리 개'; }, lines: {
       up: ['나 오늘 좀 예쁘지?', '간식은 언제 나와?'],
       care: ['오늘도 산책 고마워!', '오늘 하루 어땠어?'],
-      tsun: ['산책 가자. 네가 가고 싶어 하니까.', '쓰다듬어도 돼. 오늘만.'] } }
+      tsun: ['산책 가자. 네가 가고 싶어 하니까.', '쓰다듬어도 돼. 오늘만.'] } },
+    // 효도 재롱(11/30 가르시아 "5060 어머니에게 재롱 떠는 형태 — 김치를 만들어 오는 강아지, 청국장 끓여 오는 강아지" → "만들어 줘") — hyodo.html.
+    //   말은 갈래(위·걱정·츤데레) 대신 받는 사람마다(mom 엄마 · grandma 할머니 — 카드의 fl 칸에 넣는다), 글씨는 크게(big).
+    //   음식은 엄마 몫 — 강아지가 먹는 말은 넣지 않는다(CLAUDE.md). 공유 글의 링크는 page(hyodo.html)로 — 받은 사람이 바로 "우리 개도 해 보기".
+    hyo_kimjang: { label: '김장 해 오기', page: 'hyodo.html', big: true, title: function (n) { return ga(n) + ' 김장했어요'; }, lines: {
+      mom: ['엄마, 이번 김장은 내가 할게', '엄마는 쉬어. 배추는 내가 버무릴게'],
+      grandma: ['할머니, 김장 도와드리러 왔어요', '할머니, 올해 김장은 제가 할게요'] } },
+    hyo_soup: { label: '청국장 끓여 오기', page: 'hyodo.html', big: true, title: function (n) { return ga(n) + ' 청국장 끓였어요'; }, lines: {
+      mom: ['엄마, 청국장 끓여 왔어', '엄마, 밥 먹을 시간이야'],
+      grandma: ['할머니, 청국장 끓여 왔어요', '할머니, 진지 드세요'] } },
+    hyo_anma: { label: '어깨 주물러 드리기', page: 'hyodo.html', big: true, title: function (n) { return ga(n) + ' 안마해 드려요'; }, lines: {
+      mom: ['엄마, 여기 앉아. 어깨 주물러 줄게', '오늘 많이 힘들었지? 시원하게 해 줄게'],
+      grandma: ['할머니, 어깨 주물러 드릴게요', '할머니, 시원하세요?'] } }
   };
+  // "콩이가" · "별이가"(받침이 있으면 이가) · 이름이 없으면 "우리 강아지가"
+  function ga(n) {
+    n = String(n || '').trim(); if (!n) return '우리 강아지가';
+    var c = n.charCodeAt(n.length - 1) - 0xAC00;
+    return n + (c >= 0 && c < 11172 && c % 28 ? '이가' : '가');
+  }
+  var HYODO = ['hyo_kimjang', 'hyo_soup', 'hyo_anma'];
+  var TO = [['mom', '엄마'], ['grandma', '할머니']];
   var ROLES = ['boss', 'chaebol', 'detective', 'chef', 'dj', 'rocket', 'astro', 'king', 'doctor', 'hero', 'daeri', 'pirate'];
   var EXTRAS = ['copter', 'cute'];
   var ALL = ROLES.concat(EXTRAS);
@@ -97,7 +117,10 @@
     daeri: 'Scene - THE OFFICE WORKER: the dog is a hard-working junior office worker in a white shirt, a slightly crooked necktie and an ID badge on a lanyard (blank badge) ' + WEAR + '. It sits at a small cubicle desk with a laptop (blank screen), a stack of blank papers and a coffee mug. A polite, slightly tired face with a small earnest smile, looking at the viewer. Behind it: a plain cubicle wall with a blank sticky note.',
     pirate: "Scene - THE PIRATE CAPTAIN: the dog wears a black pirate captain's hat and a black eye patch over one eye " + WEAR + '. It stands on the deck of a small wooden ship next to the steering wheel, one front paw on a small open treasure chest full of gold coins. A bold, playful grin looking at the viewer. Behind it: a plain blue sky and a strip of sea.',
     copter: 'Scene - TAIL-COPTER: the dog flies through a bright blue sky above a green park. Its tail spins above its back like a helicopter rotor - draw the tail as a fast blurred circle with a few short curved spin marks around it (spin marks only around the tail). Ears flap in the wind, legs dangle, a big happy excited face with the mouth open. A few small fluffy clouds; tiny trees and a path far below.',
-    cute: 'Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.'
+    cute: 'Scene - JUST CUTE: the dog sits on a round soft cushion in a cozy room with a happy face and a gentle smile, looking at the viewer. Behind it: a plain soft wall and a small sunny window.',
+    hyo_kimjang: "Scene - KIMCHI-MAKING DAY (gimjang) FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog is making kimchi for her. It wears a small red-and-white checked apron and bright pink rubber kitchen gloves on its front paws " + WEAR + '. It sits behind a big round red plastic basin full of halved napa cabbages coated in red kimchi seasoning, one gloved paw proudly holding up a cabbage leaf toward the viewer. Next to the basin: a few fresh white cabbages and a closed glass jar. A proud, caring face looking at the viewer, as if saying "Mom, take a rest - I will do it". The dog only makes the kimchi - it does not eat, lick or taste anything. Behind it: a plain warm kitchen wall.',
+    hyo_soup: "Scene - SOYBEAN STEW FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog has cooked a home meal for her. It wears a small simple apron " + WEAR + ' and holds a small wooden tray with both front paws: on the tray a black Korean earthenware pot (ttukbaegi) of bubbling brown soybean paste stew with tofu cubes, softly steaming, a bowl of white rice, a spoon and chopsticks. A warm, gentle, proud face looking at the viewer, as if saying "Mom, dinner is ready". The dog only serves it - it does not eat, lick or taste anything. Behind it: a plain cozy home wall and the edge of a low wooden dining table.',
+    hyo_anma: "Scene - SHOULDER MASSAGE FOR MOM: the viewer is the dog's mom or grandma, so draw no people at all. The dog offers her a massage. It kneels on a warm yellow heated floor mat next to a soft floor cushion set out for her, one front paw holding a classic wooden back scratcher (a long thin stick with a small curved hand at the end), the other front paw raised toward the viewer as if about to rub her shoulders. A small folded towel beside it. A sweet, caring face looking at the viewer, as if saying \"Sit here - let me rub your shoulders\". Behind it: a plain warm living-room wall."
   };
   function promptOf(kind, breed) {
     return 'Use the dog in the FIRST attached image as the only character reference' + (breed ? ' (breed: ' + breed + ')' : '') + '.\n' +
@@ -165,9 +188,9 @@
     g.fillText(c.busy ? Math.floor((Date.now() - c.t0) / 1000) + '초 · 보통 20~40초' : c.err ? '아래 안내를 봐 주세요' : (idle || ''), x + s / 2, y + s * 0.64);
   }
   // 말풍선 — 위 4분의 1(그림에 비워 달라고 한 자리)에, 꼬리는 (tx, ty) 쪽으로
-  function bubble(g, text, ox, oy, s, tx, ty) {
+  function bubble(g, text, ox, oy, s, tx, ty, big) {
     if (!text) return;
-    var fs = Math.round(s * 0.05), lh = fs * 1.3;
+    var fs = Math.round(s * (big ? 0.062 : 0.05)), lh = fs * 1.3;   // big: 효도 카드(5060이 카톡에서 바로 읽게)
     g.font = '800 ' + fs + 'px Pretendard, sans-serif';
     var lines = wrap(g, text, s * 0.74), tw = 0;
     lines.forEach(function (l) { tw = Math.max(tw, g.measureText(l).width); });
@@ -245,14 +268,14 @@
     var cv = c.big[f] || (c.big[f] = document.createElement('canvas'));
     if (cv.width !== F.w) cv.width = F.w;
     if (cv.height !== F.h) cv.height = F.h;
-    var g = cv.getContext('2d'), title = KINDS[kind].title(o.name || '');
+    var g = cv.getContext('2d'), title = KINDS[kind].title(o.name || ''), big = !!KINDS[kind].big;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, F.w, F.h);
     if (f !== 'story') {
       g.fillStyle = '#fff3f7'; g.fillRect(0, 0, F.w, F.h);
       drawScene(g, c, F.sx, F.sy, F.s, o.idle);
       g.fillStyle = '#ffd3e3'; g.fillRect(0, F.s, F.w, 6);
       g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-      fitFont(g, title, '900', 64, F.w - 120); g.fillText(title, 60, F.s + 118);
+      fitFont(g, title, '900', big ? 76 : 64, F.w - 120); g.fillText(title, 60, F.s + 118);
       g.font = '900 38px Pretendard, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, 60, F.s + 214);
       var bw = g.measureText(BRAND.name).width;
       g.font = '700 32px Pretendard, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, 60 + bw + 18, F.s + 213);
@@ -261,7 +284,7 @@
       gr.addColorStop(0, '#ffdce9'); gr.addColorStop(0.55, '#fff1f6'); gr.addColorStop(1, CREAM);
       g.fillStyle = gr; g.fillRect(0, 0, F.w, F.h);
       g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      fitFont(g, title, '900', 80, F.w - 140); g.fillText(title, F.w / 2, 350);
+      fitFont(g, title, '900', big ? 92 : 80, F.w - 140); g.fillText(title, F.w / 2, 350);
       g.save();
       g.shadowColor = 'rgba(18, 18, 21, 0.18)'; g.shadowBlur = 44; g.shadowOffsetY = 16;
       rr(g, F.sx - 16, F.sy - 16, F.s + 32, F.s + 32, 52); g.fillStyle = '#ffffff'; g.fill();
@@ -275,7 +298,7 @@
       g.save(); if (f === 'story') { rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); }   // 스토리는 장면 둥근 모서리 안에서만
       plate(g, PLATES[kind](o.name || ''), F.sx, F.sy, F.s, PLATE_LOOK[kind]); g.restore();
     }
-    if (c.img) bubble(g, lineOf(c, kind), F.sx, F.sy, F.s, c.tx, c.ty);
+    if (c.img) bubble(g, lineOf(c, kind), F.sx, F.sy, F.s, c.tx, c.ty, big);
     if (o.forView && c.busy && c.img) {
       var bh = F.s * 0.12;
       g.fillStyle = 'rgba(18, 18, 21, 0.72)'; g.fillRect(F.sx, F.sy + F.s - bh, F.s, bh);
@@ -292,8 +315,9 @@
     return { tx: x, ty: Math.max(0.3, y) };   // 말풍선 자리보다 아래만
   }
   function shareText(kind, name, from) {
-    return KINDS[kind].title(name || '') + ' 🐾\n' + BRAND.name + ' · ' + BRAND.tagline + '\n' +
-      String(CFG.appUrl || 'https://johnsongarage.co.kr/walson').replace(/\/+$/, '') + '/?from=' + (from || 'suit-' + kind);
+    var K = KINDS[kind], base = String(CFG.appUrl || 'https://johnsongarage.co.kr/walson').replace(/\/+$/, '');
+    if (K.page) return K.title(name || '') + ' 🐾\n우리 집 강아지도 해 보기 👉 ' + base + '/' + K.page + '?from=' + (from || 'hyodo') + '\n' + BRAND.name + ' · ' + BRAND.tagline;
+    return K.title(name || '') + ' 🐾\n' + BRAND.name + ' · ' + BRAND.tagline + '\n' + base + '/?from=' + (from || 'suit-' + kind);
   }
   // 글꼴이 늦게 오면 다시 그리게(캔버스 글씨가 기본 글꼴로 남지 않게)
   function fonts() {
@@ -301,7 +325,7 @@
     return Promise.all(['900 64px Pretendard', '800 54px Pretendard', '700 32px Pretendard'].map(function (f) { return document.fonts.load(f); }));
   }
 
-  window.WalsonRoleCard = { FLAVORS: FLAVORS, flavorName: flavorName, KINDS: KINDS, ROLES: ROLES, EXTRAS: EXTRAS, ALL: ALL, label: label,
+  window.WalsonRoleCard = { FLAVORS: FLAVORS, flavorName: flavorName, KINDS: KINDS, ROLES: ROLES, EXTRAS: EXTRAS, ALL: ALL, HYODO: HYODO, TO: TO, ga: ga, label: label,
     promptOf: promptOf, SCENE_EN: SCENE_EN, FMT: FMT, newCard: newCard, lineOf: lineOf, sayOf: sayOf, nextFlavor: nextFlavor,
     compose: compose, tailAt: tailAt, shareText: shareText, fonts: fonts };
 })();
