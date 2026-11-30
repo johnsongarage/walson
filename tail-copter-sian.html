@@ -358,6 +358,7 @@
     'Use the dog in the FIRST attached image as the only character reference{BREED}.',
     'Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells. The nine cells are one short comic action, the "tail-copter", read left to right and top to bottom.',
     'Keep the face, eyes, coat colors, markings, ear shape, coat texture and any clothing exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.',
+    '{FUR}',
     'Never draw a leash, lead or harness (a small collar is fine); if the reference has one, leave it out and fill in the fur it covered.',
     'Style: cute pixel art with chunky visible pixels and a dark outline, full body, side view facing right. The dog is the same size in every cell.',
     'THE TAIL: {TAIL} When it spins, it stays attached to the rump - tail and body are one connected shape, drawn with solid, fully opaque pixels in the tail\'s own fur color (no transparency, blur, glow or white streaks).{EXTRA}',
@@ -376,10 +377,15 @@
     'Cells 1 to 4 and 9 stand on one ground line; cells 5 to 8 float higher in their cells.',
     'Every cell: one dog only, a generous empty margin, nothing touching the cell edges.',
     'No grid lines, no text, no numbers, no frames, no ground, no shadows, no clouds or props, and no motion lines, speed lines, dust or sweat drops - only the dog and its spinning tail.',
+    'Before finishing, check every cell against the reference: the same coat length, volume and texture in every pose, and a fluffy, long or curly coat keeps its tufted outline in the side views too. If a cell looks smoother, slimmer or shorter-haired than the reference, redraw it with the fur.',
     'Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.',
   ].join('\n');
   var SQUARE = 'The whole image is square (1:1).';   // 웹(flow)에서만 — 서버는 비율을 따로 정한다
+  // 옆모습 털 — 그림 공장 3×3과 같은 줄(11/30 서버 판 j, 말티즈 옆모습이 매끈한 단모가 됨). 콥터는 거의 다 옆모습이라 털이 긴·곱슬·뻣뻣한 개에만 넣는다
+  var FUR_LINES = 'Side views (standing, crouching, jumping, flying, lying) are exactly as furry as the reference, with the same coat length and volume and the same head fur and ear hair; a fluffy, long or curly dog never turns into a smooth, slim, short-haired dog.\n' +
+    'Draw the fur with the outline and the shading, not only the color: on a fluffy, long or curly coat the dark outline is never one smooth line - it breaks into small tufts, curls or hanging strands all around the head, ears, chest, back, belly, legs and tail, and little clusters of lighter and darker shades inside the coat show the locks. A long coat hangs from the back, chest and belly in a fringe over the top of the legs; a fluffy short cut stays round and puffy all over. On a white or cream coat keep those shades very light so the dog still reads as white.';
   var F = {
+    FUR: { long: FUR_LINES, curly: FUR_LINES, wiry: FUR_LINES, short: '' },
     TAIL: {
       curl: 'This dog\'s tail curls up over its back - keep its exact shape and fur from the reference (if the tail is hidden in the reference, use the curled tail this breed naturally has).',
       long: 'This dog has a long tail - keep its exact length, thickness and fur from the reference (if the tail is hidden in the reference, use the long tail this breed naturally has).',
@@ -417,12 +423,12 @@
   var DARK_EYES = ' The fur is dark, so keep both eyes clearly visible with a small white highlight in every cell.';
   function build(d, tr) {
     var map = {
-      BREED: d.en ? ' (breed: ' + d.en + ')' : '',
+      BREED: d.en ? ' (breed: ' + d.en + ')' : '', FUR: F.FUR[tr.coat],
       TAIL: F.TAIL[tr.tail], EXTRA: DARK[d.id] ? DARK_EYES : '',
       WAG: F.WAG[tr.tail], SPIN: F.SPIN[tr.tail], ROTOR: F.ROTOR[tr.tail],
       EARS: F.EARS[tr.ears], COAT: F.COAT[tr.coat], BODY: F.BODY[tr.body] + (tr.tail === 'short' ? SHORT_FLY : ''),
     };
-    return TPL.replace(/\{(\w+)\}/g, function (m, k) { return k in map ? map[k] : m; }) + '\n' + SQUARE;
+    return TPL.replace(/\{(\w+)\}/g, function (m, k) { return k in map ? map[k] : m; }).replace(/\n{2,}/g, '\n') + '\n' + SQUARE;   // 빈 자리(짧은 털의 {FUR})는 줄째 뺀다
   }
   var CHECKS = [
     '아홉 칸 순서: 1줄 주인 봄 · 살랑 · 빙글 / 2줄 웅크림 · 폴짝 · 비행 / 3줄 비행(반대 발) · 허우적 · 철퍼덕.',
@@ -786,14 +792,14 @@
   // 틀 · 조각 · 볼 것 · 고쳐 달라기
   function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; }); }
   $('tpl').innerHTML = esc(TPL + '\n' + SQUARE + '   ← flow에서만').replace(/\{(\w+)\}/g, '<mark>{$1}</mark>');
-  var KO_OF = { TAIL: ['꼬리', 'tail'], WAG: ['꼬리 → 2 살랑', 'tail'], SPIN: ['꼬리 → 3 빙글', 'tail'], ROTOR: ['꼬리 → 4 프로펠러', 'tail'], EARS: ['귀 → 6·8', 'ears'], COAT: ['털 → 6', 'coat'], BODY: ['몸 → 6', 'body'] };
+  var KO_OF = { FUR: ['털 → 모든 칸', 'coat'], TAIL: ['꼬리', 'tail'], WAG: ['꼬리 → 2 살랑', 'tail'], SPIN: ['꼬리 → 3 빙글', 'tail'], ROTOR: ['꼬리 → 4 프로펠러', 'tail'], EARS: ['귀 → 6·8', 'ears'], COAT: ['털 → 6', 'coat'], BODY: ['몸 → 6', 'body'] };
   var fb = document.querySelector('#frag tbody');
   Object.keys(KO_OF).forEach(function (key) {
     var tk = KO_OF[key][1];
     Object.keys(F[key]).forEach(function (v, i) {
       var r = el('tr'), c0 = el('td');
       if (!i) { c0.appendChild(el('code', null, '{' + key + '}')); c0.appendChild(document.createElement('br')); c0.appendChild(document.createTextNode(KO_OF[key][0])); }
-      r.appendChild(c0); r.appendChild(el('td', null, T[tk].v[v])); r.appendChild(el('td', 'en', F[key][v])); fb.appendChild(r);
+      r.appendChild(c0); r.appendChild(el('td', null, T[tk].v[v])); r.appendChild(el('td', 'en', F[key][v] || '(넣지 않음)')); fb.appendChild(r);
     });
   });
   [['{BODY} 덧붙임', '짧은 꼬리', SHORT_FLY.trim()], ['{EXTRA}', '털이 검은 개', DARK_EYES.trim()], ['{BREED}', '견종', ' (breed: 영어 견종 이름) — 사진 강아지·믹스는 비움']].forEach(function (a) {
