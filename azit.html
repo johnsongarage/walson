@@ -638,7 +638,7 @@
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=2"></script>
 <script src="dog-art.js?v=2"></script>
-<script src="azit-role.js?v=1"></script>
+<script src="azit-role.js?v=2"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -3296,7 +3296,7 @@
 
   // ── 우리 개 역할·성격(11/30 가르시아 "역할을 부여받은 개가 컨셉을 유지하고 어디까지 아지트에서 놀 수 있을까" → "응, 넣어 줘") ──
   // 대사·결재 기록은 azit-role.js(WalsonAzitRole). 내 방에서만(친구 방·모델하우스·편집 중엔 X):
-  // 우리 개를 톡 = 누를수록 이어지는 말(5번째 벌러덩) · 들어올 때 한마디 · 가만히 두면 혼잣말 · 왼쪽 아래 [결재판] 하루 한 건
+  // 우리 개를 톡 = 누를수록 이어지는 말(5번째 벌러덩) · 들어올 때 한마디 · 가만히 두면 혼잣말 · 왼쪽 아래 [결재판](개탐정은 [사건 수첩]) 하루 한 건
   var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 40000, hiddenAt = 0;
   function roleTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_role', { act: act, kind: RL.kind() || 'none', fl: RL.kind() ? RL.flavor() : '' }); } catch (e) { /* 통계 실패는 무시 */ } }
   function roleHere() { return !!RL && view === -1 && !HE && !editMode && !!cur && cur.me; }
@@ -3336,7 +3336,7 @@
   function signBtn() {
     var b = $('signbtn'), sg = RL && view === -1 && !HE && cur && cur.me ? RL.sign() : null;
     b.hidden = !sg; if (!sg) return;
-    b.textContent = sg.done ? '결재판' : '결재 1건';
+    b.textContent = sg.done ? sg.board.btnDone : sg.board.btn;
     b.classList.toggle('new', !sg.done);
   }
   function closeSign() { $('rolecard').hidden = true; }
@@ -3344,15 +3344,15 @@
     var sg = RL && RL.sign(); if (!sg) return;
     hideCard(); $('tip').hidden = true;
     var pc = $('rc-pic'); pc.innerHTML = ''; pc.appendChild(dogThumb(cur.dog));
-    $('rc-kicker').textContent = RL.title(myName) + '의 결재판';
+    $('rc-kicker').textContent = RL.title(myName) + sg.board.name; $('rolecard').setAttribute('aria-label', sg.board.btnDone);
     $('rc-doc').textContent = '「' + sg.doc + '」';
     var bt = $('rc-btns'); bt.innerHTML = '';
     if (sg.done) {
-      $('rc-line').textContent = (sg.yes ? '승인했어요. ' : '반려했어요. ') + sg.doneLine;
+      $('rc-line').textContent = (sg.yes ? sg.board.yesDone : sg.board.noDone) + sg.doneLine;
       var ok = el('button', 'pbtn', '닫기'); ok.type = 'button'; ok.addEventListener('click', closeSign); bt.appendChild(ok);
     } else {
-      $('rc-line').textContent = sg.ask;
-      [[true, '승인'], [false, '반려']].forEach(function (x) {
+      $('rc-line').textContent = (sg.clue ? sg.clue + ' ' : '') + sg.ask;   // 개탐정 — 우리 개의 추리 + 물음
+      [[true, sg.board.yes], [false, sg.board.no]].forEach(function (x) {
         var b = el('button', 'pbtn' + (x[0] ? ' main' : ''), x[1]); b.type = 'button';
         b.addEventListener('click', function () {
           var line = RL.answer(x[0]); closeSign(); signBtn(); roleTrack(x[0] ? 'sign_yes' : 'sign_no');
