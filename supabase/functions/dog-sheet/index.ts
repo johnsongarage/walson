@@ -21,6 +21,8 @@
 // SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY는 Supabase가 함수에 저절로 넣어 준다.
 // 한도: docs/supabase-dog-sheet.sql의 walson_art_take(하루 20장 · 한 마리 3장 · 이번 달 어림 8,000원).
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
+// 그린 그림 보관(11/30 가르시아 "오픈 전까지는 버리지 않는 걸로" → "그렇게 하자"): 결과 그림만 비공개 저장소 walson-art + 색인 표 walson_art_kept(docs/supabase-art-keep.sql),
+//   KEEP_UNTIL까지. 진짜 사진은 그대로 버린다. 운영자: { q: 'arts'|'purge', key } · 사용자: { q: 'forget', dev } — 그 휴대폰 번호의 그림만 지움.
 //
 // 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
 //   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · barista 바리스타(11/30 더함) · dj · rocket 로켓 회사 대표 ·
@@ -53,8 +55,9 @@
 //   운영자: { q: 'list'|'put'|'api'|'drop', key, id?, image?, mime? } — key = Supabase 비밀 값 QUEUE_KEY(운영자 화면 outfit-queue.html에 한 번 넣음)
 
 const MODEL = 'gemini-nano-banana-2.1';
-const QUEUE_HOURS = 24;   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-11-30g';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄)
+const QUEUE_HOURS = 24;
+const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
+const VERSION = '2026-11-30h';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -261,6 +264,38 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
+
+// ── 그린 그림 보관(시범 기간) ──
+const BUCKET = 'walson-art';
+function sb(path: string, init: { method?: string; body?: BodyInit; type?: string } = {}) {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  return fetch(Deno.env.get('SUPABASE_URL') + '/storage/v1/' + path, {
+    method: init.method || 'GET',
+    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': init.type || 'application/json' },
+    body: init.body,
+  });
+}
+function devOf(dog: string) { const m = /^[a-z]([a-z0-9]{4,10})_/.exec(dog); return m ? m[1] : 'etc'; }
+function keepOn() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) <= KEEP_UNTIL; }
+// 결과 그림 한 장 보관 — 실패해도 그림 주기는 막지 않는다
+async function keep(dev: string, layout: string, suit: string | null, image: string, mime: string) {
+  if (!keepOn() || !image) return;
+  try {
+    const ext = mime.includes('jpeg') ? 'jpg' : mime.includes('webp') ? 'webp' : 'png';
+    const path = `${/^[a-z0-9]{1,12}$/.test(dev) ? dev : 'etc'}/${Date.now()}-${layout}${suit ? '-' + suit : ''}.${ext}`;
+    const bin = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
+    const r = await sb(`object/${BUCKET}/${path}`, { method: 'POST', body: bin, type: mime });
+    if (!r.ok) { console.log('keep', r.status, (await r.text()).slice(0, 120)); return; }
+    await db('walson_art_kept', { method: 'POST', body: { dev: path.split('/')[0], layout, suit, path } });
+  } catch (e) { console.log('keep fail', String(e).slice(0, 160)); }
+}
+async function dropKept(rows: { id: number; path: string }[]) {
+  for (let i = 0; i < rows.length; i += 100) {
+    const part = rows.slice(i, i + 100);
+    await sb(`object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: part.map((r) => r.path) }) });
+    await db(`walson_art_kept?id=in.(${part.map((r) => r.id).join(',')})`, { method: 'DELETE' });
+  }
+}
 const UUID = /^[0-9a-f-]{36}$/;
 function okImage(image: string, mime: string) {
   return /^image\/(png|jpeg|webp)$/.test(mime) && !!image && image.length <= MAX_B64 && /^[A-Za-z0-9+/=]+$/.test(image);
@@ -285,7 +320,9 @@ async function drawOutfit(dev: string, kind: OutfitName, ref: string): Promise<{
     const pic = (j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.inlineData || p.inline_data).find((d: any) => d?.data);
     await rpc('walson_art_done', { p_id: id, p_ok: !!pic });
     if (!pic) { console.log('queue draw', r.status); return { why: r.ok ? 'noimage' : 'gemini' }; }
-    return { image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png' };
+    const got = { image: pic.data as string, mime: (pic.mimeType || pic.mime_type || 'image/png') as string };
+    await keep(dev, 'outfit', kind, got.image, got.mime);
+    return got;
   } catch (e) {
     console.log('queue fail', String(e).slice(0, 200));
     await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
@@ -337,6 +374,14 @@ async function queue(b: any): Promise<[unknown, number]> {
     if (UUID.test(id)) await db(`walson_outfit_q?id=eq.${id}&state=eq.done`, { method: 'DELETE' });
     return [{ ok: true }, 200];
   }
+  if (q === 'forget') {   // 개인정보 안내 [내 그림 지우기] — 이 휴대폰 번호의 보관 그림·기다리는 신청을 지운다
+    const dev = String(b.dev || '');
+    if (!/^[a-z0-9]{4,12}$/.test(dev)) return [{ ok: false, why: 'bad' }, 400];
+    const rows = await db(`walson_art_kept?dev=eq.${dev}&select=id,path&limit=1000`) || [];
+    await dropKept(rows);
+    await db(`walson_outfit_q?dev=eq.${dev}`, { method: 'DELETE' });
+    return [{ ok: true, n: rows.length }, 200];
+  }
   // 운영자
   const want = Deno.env.get('QUEUE_KEY') || '';
   if (!want || String(b.key || '') !== want) return [{ ok: false, why: 'key' }, 403];
@@ -345,12 +390,34 @@ async function queue(b: any): Promise<[unknown, number]> {
     const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
     return [{ ok: true, rows, done }, 200];
   }
+  if (q === 'arts') {   // 최근 그린 그림 — 1시간짜리 서명 주소로
+    const before = Number(b.before) || 0;
+    const rows = await db(`walson_art_kept?select=id,at,dev,layout,suit,path&order=id.desc&limit=48${before ? '&id=lt.' + before : ''}`) || [];
+    let urls: string[] = [];
+    if (rows.length) {
+      const r = await sb(`object/sign/${BUCKET}`, { method: 'POST', body: JSON.stringify({ expiresIn: 3600, paths: rows.map((x: any) => x.path) }) });
+      const j = r.ok ? await r.json() : [];
+      urls = rows.map((x: any) => { const f = (j || []).find((y: any) => y.path === x.path); return f && f.signedURL ? Deno.env.get('SUPABASE_URL') + '/storage/v1' + f.signedURL : ''; });
+    }
+    const total = (await db('walson_art_kept?select=id', { prefer: 'count=exact' }) || []).length;
+    return [{ ok: true, until: KEEP_UNTIL, total, rows: rows.map((x: any, i: number) => ({ ...x, url: urls[i] })) }, 200];
+  }
+  if (q === 'purge') {   // 모두 지우기 — 보관 끝날 때(오픈)
+    let n = 0;
+    for (;;) {
+      const rows = await db('walson_art_kept?select=id,path&limit=500') || [];
+      if (!rows.length) break;
+      await dropKept(rows); n += rows.length;
+    }
+    return [{ ok: true, n }, 200];
+  }
   const id = String(b.id || '');
   if (!UUID.test(id)) return [{ ok: false, why: 'bad' }, 400];
   if (q === 'put') {
     const image = String(b.image || ''), mime = String(b.mime || '');
     if (!okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
     const r = await db(`walson_outfit_q?id=eq.${id}&state=neq.done`, { method: 'PATCH', body: { state: 'done', by: 'hand', result: image, mime, ref: null, done_at: new Date().toISOString() }, prefer: 'return=representation' });
+    if (r && r.length) await keep(r[0].dev, 'hand', r[0].kind, image, mime);
     return [{ ok: !!(r && r.length) }, 200];
   }
   if (q === 'api') { const r = await drawRow(id); return [r, r.ok ? 200 : 502]; }
@@ -366,7 +433,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS });
+  if (b?.ping) return out({ ok: true, v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' });
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
@@ -426,6 +493,7 @@ Deno.serve(async (req) => {
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
+    await keep(devOf(dog), outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, outfit || (scene ? suit : null), pic.data, pic.mimeType || pic.mime_type || 'image/png');
     return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));

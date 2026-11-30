@@ -43,6 +43,8 @@
   .date { font-size: 12px; color: var(--ink-soft); margin-top: 16px; }
   .consent-now { font-size: 13px; font-weight: 700; margin: 6px 0 8px; }
   .consent-btns { display: flex; gap: 8px; }
+  #art-forget { font: inherit; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--panel-border, #e6d6c1); background: var(--panel); color: var(--ink); cursor: pointer; }
+  #art-forget-msg { font-size: 14px; color: var(--ink-soft); }
   .consent-btns button { flex: 1; font-family: inherit; font-size: 14px; font-weight: 800; padding: 11px; border-radius: 12px; border: 1px solid var(--panel-border, #e6d6c1); background: #fff; color: inherit; cursor: pointer; }
   .biz-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,0.12); font-size: 12.5px; line-height: 1.75; opacity: 0.85; }
   .biz-footer a { color: inherit; }
@@ -125,7 +127,8 @@
     <ul>
       <li><strong>보내는 것</strong>: [우리 개 사진 고르기]로 고른 사진 한 장 — 작게 줄여 다시 그려서 촬영 위치 같은 사진 정보는 빠져요. 역할 사진은 사진 대신, 고른 우리 개 캐릭터 그림을 보내요. 견종을 적었으면 견종 이름도 같이 가요.</li>
       <li><strong>받는 곳</strong>: 왈슨 서버 함수(Supabase — 서울 지역)를 거쳐 구글 Gemini가 그림을 그려 돌려줘요. 구글 서버는 국외(미국 등)일 수 있고, 구글은 유료 API 약관에 따라 처리해요.</li>
-      <li><strong>왈슨이 남기는 것</strong>: 사진과 그림은 저장하지 않아요. 서버 기록엔 그린 날짜, 됐는지, 그림 횟수를 세는 무작위 번호(이 휴대폰에서 만든 것 — 전화번호가 아니에요)만 남고 90일 뒤에 지워요.</li>
+      <li><strong>왈슨이 남기는 것</strong>: 고른 사진은 저장하지 않아요(그리고 바로 버려요). 시범 운영 동안(2027년 1월 31일까지)은 품질을 살피려고 <strong>그려 낸 그림</strong>(우리 개 캐릭터·역할 옷·역할 사진)을 비공개 서버 저장소(Supabase — 서울 지역)에 두고 운영자만 봐요. 그날이 지나거나 정식으로 열면 모두 지워요. 서버 기록엔 그린 날짜, 됐는지, 그림 횟수를 세는 무작위 번호(이 휴대폰에서 만든 것 — 전화번호가 아니에요)만 남고 90일 뒤에 지워요.</li>
+      <li><strong>내 그림 지우기</strong>: 이 휴대폰으로 그린 그림과 기다리는 옷 신청을 지금 서버에서 지워요(이 휴대폰 안의 그림은 그대로예요). <button type="button" id="art-forget">내 그림 지우기</button> <span id="art-forget-msg"></span></li>
       <li><strong>이 휴대폰에 남는 것</strong>: 고른 캐릭터 그림 한 장(아지트 방 강아지·역할 사진에 써요, 서버 백업엔 넣지 않아요). 역할 그림은 저장하거나 보낼 때만 남아요.</li>
       <li>사진 전체가 가니, 사람 얼굴이나 집 안이 크게 나온 사진은 피하고 강아지가 크게 나온 사진을 골라 주세요.</li>
     </ul>
@@ -234,6 +237,23 @@
   <p class="date">2026년 11월 30일 기준 · 왈슨(시범 운영)</p>
   <footer id="operator" class="biz-footer" hidden></footer>
 </div>
+<script>
+  // 내 그림 지우기(11/30) — 이 휴대폰 번호(walson_art_dev, 그림 횟수를 세는 무작위 글자)로 서버 보관 그림·기다리는 옷 신청을 지운다
+  (function () {
+    var b = document.getElementById('art-forget'), m = document.getElementById('art-forget-msg'); if (!b) return;
+    var CB = (window.WALSON_CONFIG || {}).cloudBackup || {}, dev = '';
+    try { dev = localStorage.getItem('walson_art_dev') || ''; } catch (e) { dev = ''; }
+    if (!dev || !CB.url) { b.disabled = true; m.textContent = '이 휴대폰으로 그린 그림이 없어요.'; return; }
+    b.addEventListener('click', function () {
+      if (!confirm('이 휴대폰으로 그린 그림을 서버에서 모두 지울까요?')) return;
+      b.disabled = true; m.textContent = '지우는 중…';
+      fetch(String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify({ q: 'forget', dev: dev }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { m.textContent = j && j.ok ? '지웠어요.' : '지금은 못 지웠어요. 조금 뒤 다시 해 주세요.'; if (!(j && j.ok)) b.disabled = false; },
+          function () { m.textContent = '인터넷 연결을 확인하고 다시 해 주세요.'; b.disabled = false; });
+    });
+  })();
+</script>
 <script>window.WalsonBizInfo && WalsonBizInfo(document.getElementById('operator'), true);</script>
 <script>
 // 사용 통계 동의 바꾸기(track.js)
