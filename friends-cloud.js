@@ -95,7 +95,7 @@
         try { b = blobOf(r.img); } catch (e) { b = null; }
         if (!b) return Promise.resolve(0);
         return WalkPhotos.put(key, b).then(function () {
-          addAlbum({ key: key, i: r.guest, n: typeof r.n === 'string' && !DC.nameProblem(r.n) ? r.n.slice(0, 12) : '', d: d,
+          addAlbum({ key: key, seen: 0, i: r.guest, n: typeof r.n === 'string' && !DC.nameProblem(r.n) ? r.n.slice(0, 12) : '', d: d,
             k: (typeof r.k === 'number' && MARKS[r.k]) ? r.k : null, m: (typeof r.m === 'number' && DC.MSGS[r.m]) ? r.m : null });
           return 1;
         }, function () { return 0; });
@@ -196,6 +196,13 @@
     MARKS: MARKS,
     // 같이 찍은 사진(이 휴대폰 앨범 — 받은 것 · 내가 놀러 가서 찍은 것). 사진은 WalkPhotos(IndexedDB)에, 여기엔 목록만
     album: function () { var s = state(); return (s && Array.isArray(s.vp)) ? s.vp : []; },
+    // 받은 사진 중 아직 안 본 것(12/01 — [아지트] 내 방 위 띠·문 앞 편지) · 봤다고 적기. 예전에 받은 것(seen 칸 없음)은 본 것으로
+    newPhotos: function () { return api.album().filter(function (x) { return !x.mine && x.seen === 0; }); },
+    markPhotosSeen: function (keys) {
+      var st = state(); if (!st || !Array.isArray(st.vp)) return;
+      st.vp.forEach(function (x) { if (keys.indexOf(x.key) >= 0) x.seen = 1; });
+      setState(st);
+    },
     // 내가 놀러 가서 찍은 큰 판(1080×1350)을 이 휴대폰 앨범에
     keepMine: function (host, hostName, k, m, blob) {
       if (!blob || !window.WalkPhotos) return Promise.resolve(null);
