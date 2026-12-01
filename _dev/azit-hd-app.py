@@ -28,6 +28,7 @@ S = 4.5   # 방 한 점 = 원본 4.5픽셀
 CXP, CY = 979, 736                      # 두 벽 모서리 바닥(원본 1379 − 400)
 SR, SL = 0.398, 0.4325                  # 오른쪽·왼쪽 벽 바닥 줄 기울기
 BG = (212, 195, 176)                    # 방 바깥 바탕
+BG_TOL = 6                              # 바탕과 이만큼 가까우면 바탕(예전 도트 방은 14) — 12/01 매끈한 방은 오른쪽 벽 끝 두께 면이 바탕색과 10쯤 차이라 6
 WIN_PARTS = [[(1372, 280), (1796, 452), (1796, 480), (1372, 306)],   # 커튼 봉(양 끝 손잡이까지)
              [(1394, 292), (1481, 328), (1481, 717), (1394, 692)],   # 왼쪽 커튼
              [(1474, 326), (1694, 416), (1694, 764), (1474, 694)],   # 창틀·유리·창턱
@@ -72,10 +73,15 @@ def regions(img):
     H, W = img.shape[:2]
     ys, xs = np.mgrid[0:H, 0:W]
     floor_y = np.where(xs >= CXP, CY + SR * (xs - CXP), CY + SL * (CXP - xs))
-    near = np.abs(img * 255 - np.array(BG)).sum(-1) < 14      # 판벽 속 칸도 바탕과 거의 같은 색이라 — 그림 가장자리에 닿은 덩어리만 바탕
+    near = np.abs(img * 255 - np.array(BG)).sum(-1) < BG_TOL  # 판벽 속 칸도 바탕과 거의 같은 색이라 — 그림 가장자리에 닿은 덩어리만 바탕
     lab, _ = ndimage.label(near)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     bg = np.isin(lab, edge[edge > 0])
+    # 바탕의 잔티(바탕색과 조금 다른 점)는 방이 아니다 — 방은 가장 큰 덩어리 하나(구멍은 메움)
+    lab2, n2 = ndimage.label(~bg)
+    if n2 > 1:
+        sz = ndimage.sum(np.ones_like(lab2), lab2, range(1, n2 + 1))
+        bg = ~ndimage.binary_fill_holes(lab2 == 1 + int(np.argmax(sz)))
     wall = (ys < floor_y - 2) & ~bg
     floor = (ys >= floor_y - 2) & ~bg
     _, L, _ = hls(img)
