@@ -41,7 +41,7 @@
     '.nx-pl{position:fixed;inset:0;z-index:1170;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));' +
     'background:radial-gradient(circle at 50% 40%,#1d1850 0%,#090b22 70%);opacity:0;transition:opacity .35s;text-align:center;color:#eef1fb;overflow:hidden}' +
     '.nx-pl.on{opacity:1}.nx-pl.memory{background:radial-gradient(circle at 50% 40%,#232052 0%,#0b0c20 72%)}' +
-    '.nx-pl .orb{position:relative;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;transition:transform 1s cubic-bezier(.16,.84,.24,1)}' +
+    '.nx-pl .orb{position:relative;width:min(74vw,300px);aspect-ratio:1;border-radius:50%;transition:transform 1s cubic-bezier(.16,.84,.24,1)}' +
     '.nx-pl .orb canvas{display:block;width:100%;height:100%}' +
     '.nx-pl h2{margin:26px 0 8px;font-size:24px;font-weight:900;letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
     '.nx-pl h2 small{display:block;margin-top:4px;font-size:15px;font-weight:700;letter-spacing:0;color:#c3cbe2}' +
@@ -137,7 +137,7 @@
     }
   }
   function drawPlanet(g, W, kind, t) {
-    var r = W * 0.36, cx = W / 2, cy = W / 2;
+    var r = W * 0.3, cx = W / 2, cy = W / 2;   // 12/01 가르시아 "행성 그림이 안 잘리게" — 고리(1.55배)·빛 번짐(1.45배)까지 그림 칸 안에(0.36 → 0.3)
     g.clearRect(0, 0, W, W);
     var halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.45);
     halo.addColorStop(0, kind === 'memory' ? 'rgba(201,195,255,.35)' : 'rgba(255,127,181,.35)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
