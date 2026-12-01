@@ -437,7 +437,7 @@
        산책 달력(날짜를 누르면 [기록] 그날 일기 walk-history.html?day=). 산책 기록이 없으면 숨김 -->
   <section class="panel" id="settle-card" aria-label="이달 결산" hidden>
     <div class="settle">
-      <a class="msky" id="month-sky" href="sky.html" aria-label="이 달 하늘 보기"><canvas id="msky-cv" aria-hidden="true"></canvas><b id="rc-t"></b></a>
+      <a class="msky" id="month-sky" href="sky.html" aria-label="이 달 별자리 카드 만들기"><canvas id="msky-cv" aria-hidden="true"></canvas><b id="rc-t"></b></a>
       <div class="cal" id="cal"></div>
     </div>
   </section>
@@ -492,7 +492,9 @@
 <script src="walk-stars.js?v=26"></script>
 <script src="receipt-info.js?v=1"></script>
 <script src="star-memory.js?v=4"></script>
-<script src="star-card.js?v=1"></script>
+<script src="device.js?v=1"></script>
+<script src="save-image.js?v=4"></script>
+<script src="star-card.js?v=2"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="steady-stamp.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -847,7 +849,8 @@
     var y = calView.getFullYear(), m = calView.getMonth(), s = monthStats(y, m), now = new Date();
     var isNow = y === now.getFullYear() && m === now.getMonth();
     $('rc-t').textContent = (m + 1) + '월 하늘';
-    paintMonthSky(y + '-' + pad2(m + 1));
+    calYm = y + '-' + pad2(m + 1);
+    paintMonthSky(calYm);
     var first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
     var h = '<div class="m"><button type="button" id="settle-prev" aria-label="이전 달"' + (calView <= firstWalkMonth ? ' disabled' : '') + '>‹</button><b>' + (m + 1) + '월</b>' +
       '<button type="button" id="settle-next" aria-label="다음 달"' + (isNow ? ' disabled' : '') + '>›</button></div><div class="grid">' +
@@ -865,6 +868,12 @@
   paintSettle();
   $('settle-card').hidden = false;
   // 이 달 하늘 그림(12/01 영수증 그림 대신) — 그 달 별자리(walk-stars.js Sky). 누르면 하늘 화면
+  // 누르면 그 달 별자리 한 달 카드(12/01 가르시아 "별자리 한 달 카드로 다시 만들어줘" — 예전 한 달 리포트 자리, star-card.js shareMonth)
+  var calYm = '';
+  $('month-sky').addEventListener('click', function (e) {
+    if (!window.WalsonStarCard || !calYm) return;   // 못 불러왔으면 하늘 화면으로
+    e.preventDefault(); WalsonStarCard.shareMonth(calYm);
+  });
   function paintMonthSky(ym) {
     var cv = $('msky-cv'), St = window.WalsonStars;
     if (!cv || !St || !St.Sky) return;

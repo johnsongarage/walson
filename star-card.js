@@ -196,6 +196,92 @@
     }, function (e) { free(photos); throw e; });
   }
 
+  // ①-2 한 달 카드(12/01 가르시아 "별자리 한 달 카드로 다시 만들어줘" — 예전 [산책] 이달 칸의 한 달 리포트(month-report.js) 자리).
+  //   그 달 별자리를 크게 + 그 달 이름("12월 하늘" · 우리 개 별자리) + 이정표(별자리 완성·보름·은하수·보름달) + 그 달 사진 조각 몇 장(산책마다 맨 앞 한 장, 최근 것부터 5장) +
+  //   한 줄 + 흐린 숫자(걸은 날·산책·시간·거리 / 가장 오래 걸은 날·가장 긴 연속) + WALSON 두 줄. 위치·경로·장소 이름은 넣지 않는다
+  function monthFacts(ym) {
+    var list = (WalsonStore.walks() || []).filter(function (w) { return w && typeof w.date === 'string' && w.date.slice(0, 7) === ym; });
+    var days = {}, min = 0, km = 0, longest = null;
+    list.forEach(function (w) {
+      days[w.date] = 1; min += Number(w.durationMin) || 0;
+      if (w.mode !== 'time' && !w.noRoute) km += Number(w.distanceKm) || 0;
+      if (!longest || (Number(w.durationMin) || 0) > (Number(longest.durationMin) || 0)) longest = w;
+    });
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7), dim = new Date(y, m, 0).getDate(), run = 0, best = 0;
+    for (var d = 1; d <= dim; d++) { if (days[ym + '-' + (d < 10 ? '0' : '') + d]) { run++; best = Math.max(best, run); } else run = 0; }
+    return { list: list, days: Object.keys(days).length, walks: list.length, min: Math.round(min), km: km, longest: longest, streak: best };
+  }
+  function monthPhotos(list) {
+    var p = P(); if (!p) return Promise.resolve([]);
+    var picks = list.filter(function (w) { return keysOf(w).length; }).slice(-5).reverse();
+    return Promise.all(picks.map(function (w) {
+      var k = keysOf(w)[0];
+      return p.get(k).then(function (b) {
+        if (!b) return null;
+        var url = URL.createObjectURL(b), im = new Image();
+        return new Promise(function (ok) { im.onload = function () { ok({ url: url, img: im, a: im.naturalWidth / Math.max(1, im.naturalHeight) }); }; im.onerror = function () { URL.revokeObjectURL(url); ok(null); }; im.src = url; });
+      }, function () { return null; });
+    })).then(function (got) { return got.filter(Boolean); });
+  }
+  function drawMonth(ym) {
+    var St = S();
+    if (!St || !St.Sky) return Promise.reject(new Error('별 그림을 불러오지 못했어요'));
+    var f = monthFacts(ym), photos;
+    return Promise.all([fonts(), monthPhotos(f.list)]).then(function (a) {
+      photos = a[1];
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'), m = St.month(WalsonStore.walks(), ym), mon = Number(ym.slice(5, 7)) + '월';
+      // 별자리 크게(위쪽 절반)
+      var box = { x: 170, y: 210, w: 740, h: 620 };
+      var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: 0 }, box);
+      sky.draw(g, 1600);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.shadowColor = 'rgba(5,6,26,.8)'; g.shadowBlur = 16;
+      g.fillStyle = 'rgba(206,203,246,.92)'; g.font = "300 40px " + SERIF; g.fillText(ym.slice(0, 4) + '년 ' + mon + ' 하늘', W / 2, 126);
+      g.fillStyle = '#f4f1ff'; g.font = "800 64px " + SERIF; g.fillText(St.starName(), W / 2, 930);
+      var ms = St.milestone ? St.milestone(m) : '';
+      g.fillStyle = 'rgba(255,211,138,.92)'; g.font = "500 34px " + SERIF;
+      if (ms || m.walks.length) g.fillText(ms || ('별 ' + m.walks.length + '개가 떴어요'), W / 2, 990);
+      g.shadowBlur = 0; g.shadowColor = 'transparent';
+      // 그 달 사진 조각 — 비뚤게 한 줄(사진이 없으면 건너뜀)
+      var rowY = 1200;
+      if (photos.length) {
+        var n = photos.length, sz = n <= 2 ? 300 : n === 3 ? 260 : 210, gap = n <= 3 ? 30 : 8, tot = n * sz + (n - 1) * gap, x0 = (W - tot) / 2 + sz / 2;
+        photos.forEach(function (ph, i) {
+          var ar = Math.max(0.75, Math.min(1.34, ph.a || 1)), w = ar >= 1 ? sz : sz * ar, h = ar >= 1 ? sz / ar : sz;
+          framed(g, ph.img, x0 + i * (sz + gap), rowY + (i % 2 ? 16 : -12), w, h, (i % 2 ? 1 : -1) * (0.04 + 0.02 * (i % 3)));
+        });
+      } else rowY = 1110;
+      // 한 줄 + 흐린 숫자
+      var name = St.dogName ? St.dogName() : '';
+      var gwa = name ? ((name.charCodeAt(name.length - 1) - 0xAC00) % 28 > 0 && name.charCodeAt(name.length - 1) >= 0xAC00 ? '과 ' : '와 ') : '';
+      var line = f.days ? mon + ', ' + (name ? name + gwa : '') + f.days + '일을 걸었어요.' : mon + '엔 쉬었어요.';
+      var ty = photos.length ? 1500 : 1300;
+      g.shadowColor = 'rgba(5,6,26,.8)'; g.shadowBlur = 16;
+      g.fillStyle = '#f4f1ff'; g.font = "800 50px " + SERIF; wrap(g, line, 900, 2).forEach(function (t, i) { g.fillText(t, W / 2, ty + i * 70); });
+      g.shadowBlur = 0; g.shadowColor = 'transparent';
+      var n1 = ['걸은 날 ' + f.days + '일', '산책 ' + f.walks + '번', hm(f.min)];
+      if (f.km >= 0.1) n1.push((Math.round(f.km * 10) / 10) + 'km');
+      var n2 = [];
+      if (f.longest) { var ld = new Date(f.longest.date + 'T12:00:00'); n2.push('가장 오래 걸은 날 ' + (ld.getMonth() + 1) + '/' + ld.getDate() + ' ' + hm(Number(f.longest.durationMin))); }
+      if (f.streak >= 2) n2.push('연속 ' + f.streak + '일');
+      g.fillStyle = 'rgba(206,203,246,.95)'; g.font = '600 34px ' + SANS; if (f.walks) g.fillText(n1.join('  ·  '), W / 2, 1640);
+      if (n2.length) { g.fillStyle = 'rgba(175,169,236,.88)'; g.font = '600 30px ' + SANS; g.fillText(n2.join('  ·  '), W / 2, 1692); }
+      // WALSON 두 줄
+      g.strokeStyle = 'rgba(127,119,221,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2 - 150, 1752); g.lineTo(W / 2 + 150, 1752); g.stroke();
+      var b = brand();
+      g.fillStyle = 'rgba(236,232,255,.95)'; g.font = '800 44px ' + SANS;
+      if ('letterSpacing' in g) g.letterSpacing = '10px';
+      g.fillText(b.name, W / 2 + 5, 1818);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.fillStyle = 'rgba(159,151,230,.92)'; g.font = '500 28px ' + SANS;
+      g.fillText(b.tagline, W / 2, 1866);
+      free(photos);
+      return c;
+    }, function (e) { free(photos); throw e; });
+  }
+
   // ② 겹친 사진 — list = [{ url, a }] (url은 부른 쪽이 관리)
   var CSS = '' +
     '.wst{position:relative;display:block;margin:0 auto;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
@@ -285,7 +371,9 @@
   }
 
   // ③ 공유 사진 판 — 미리 보기 + [저장·공유]
-  function share(w) {
+  function share(w) { return panel(function () { return draw(w); }, 'walson-star-' + w.date + '.png', 'star_card'); }
+  function shareMonth(ym) { return panel(function () { return drawMonth(ym); }, 'walson-sky-' + ym + '.png', 'star_month'); }
+  function panel(make, fileName, what) {
     css();
     var CSS2 = '.wsc{position:fixed;inset:0;z-index:2050;background:rgba(5,6,26,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(56px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}' +
       '.wsc .wpv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}' +
@@ -301,7 +389,7 @@
     function key(e) { if (e.key === 'Escape') close(); }
     window.addEventListener('keydown', key);
     el.querySelector('.x').addEventListener('click', close);
-    draw(w).then(function (big) {
+    make().then(function (big) {
       if (!el.parentNode) return;
       var pv = el.querySelector('.wpv'), view = document.createElement('canvas');
       view.setAttribute('role', 'img'); view.setAttribute('aria-label', '별 공유 사진 미리 보기');
@@ -314,13 +402,12 @@
       view.style.width = Math.round(ww) + 'px'; view.style.height = Math.round(ww * 16 / 9) + 'px';
       if (window.WalsonView) WalsonView.show(view, big); else { view.width = big.width; view.height = big.height; view.getContext('2d').drawImage(big, 0, 0); }
       btn.addEventListener('click', function () {
-        var name = 'walson-star-' + w.date + '.png';
-        if (window.WalsonSave) WalsonSave.canvas(big, name);
-        window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'star_card' });
+        if (window.WalsonSave) WalsonSave.canvas(big, fileName);
+        window.WalsonTrack && WalsonTrack.send('card_saved', { what: what });
       });
     }, function (e) { var m = el.querySelector('.msg'); if (m) m.textContent = '그리지 못했어요 — ' + (e && e.message || ''); });
     return { close: close };
   }
 
-  window.WalsonStarCard = { draw: draw, photosOf: photosOf, free: free, stack: stack, spread: spread, share: share, keysOf: keysOf, numsOf: numsOf, dayLine: dayLine };
+  window.WalsonStarCard = { draw: draw, drawMonth: drawMonth, shareMonth: shareMonth, photosOf: photosOf, free: free, stack: stack, spread: spread, share: share, keysOf: keysOf, numsOf: numsOf, dayLine: dayLine };
 })();
