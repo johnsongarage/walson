@@ -154,7 +154,7 @@
      누르면 방 칸만 화면 가득(방 전체 폭이 다 들어가게 키워 가운데에 — 자리는 fit()이 정함) + 브라우저 전체 화면도(Esc로 나옴).
      방 이름표·기분 칸·말풍선은 방 모서리 그대로, 소품 보기 창·알림은 방 위에 뜬다 */
   /* 11/28 가르시아 "모바일에서도 아지트 화면 크게 볼 수 있게" — 버튼을 휴대폰에도. 세로로 든 휴대폰은 방을 옆으로 눕혀(90도) 화면 가득 — 폰을 옆으로 돌려 본다.
-     가로로 든 휴대폰·PC는 그대로 키움. 휴대폰은 브라우저 전체 화면·가로 고정을 쓰지 않는다(12/1 — 브라우저 안내가 버튼을 가려서, PC만 브라우저 전체 화면) */
+     안드로이드는 가로 고정도 시도(되면 눕힐 필요 없음). 가로로 든 휴대폰·PC는 그대로 키움 */
   .fullbtn { display: flex; position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center;
     background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
   .fullbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -4903,10 +4903,12 @@
     if (!full) {
       setFull(true);
       var de = document.documentElement;
-      // 브라우저 전체 화면은 마우스 화면(PC)에서만 — 12/1 가르시아 "[크게 보기] 브라우저 전체 화면 안내도 휴대폰에서 꺼 줘":
-      // 휴대폰에서 부르면 브라우저가 "전체 화면 — 나가려면 …" 안내를 띄워 버튼을 가렸다. 휴대폰은 앱 안에서만 화면 가득(세로로 들면 방을 눕혀 — 돌리면 바로 섬).
-      // 예전 안드로이드 가로 고정(11/28)도 전체 화면이 있어야 돼서 같이 뺐다
-      if (!TOUCH) { try { if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(function () { /* 화면 안에서만 */ }); } catch (e) { /* 화면 안에서만 */ } }
+      try {
+        if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(function () {
+          // 안드로이드: 가로로 고정되면 방을 눕힐 필요 없이 그대로 크게(아이폰은 안 됨 — 눕혀 보임)
+          if (TOUCH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(function () { fit(); measureBubble(); staticDirty = true; kick(); }).catch(function () { /* 눕혀 보임 */ });
+        }).catch(function () { /* 화면 안에서만 */ });
+      } catch (e) { /* 화면 안에서만 */ }
     } else {
       try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 그대로 */ }
       try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { /* 그대로 */ }
