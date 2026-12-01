@@ -55,6 +55,9 @@
     사진 개수만큼 좌에서 우로 천천히 … 가로인지 세로인지 따라서 잘 조각돼서": 빛덩어리 둘레 테를 빼고 끝까지 옅어지게(밝은 색일수록 덜 진하게) ·
     문장은 빛덩어리 한가운데 흐릿하게 떠올랐다가 사진이 붙을 때 위로 미끄러짐(FLIP) · 사진은 제 모양 조각으로 두 줄에 엇갈려 다닥다닥(이은 선은 뺌, 4장까지 화면 안) ·
     길면 왼쪽에서 오른쪽으로 천천히 훑고 끝에서 쉬었다 처음으로(가려진 쪽 끝만 옅게).
+    → 12/01 가르시아 "그날 하늘부터 넣고 날씨는 산책 끝 한 번 누르기로 시안": 별 하나를 보는 동안 뒤 하늘을 그날 하늘로(day-sky.js — 산책 한가운데 시각을
+    그날 해 뜨고 지는 시각으로 해 뜰 무렵·낮·노을 전·해 질 녘·어스름·밤, 그 시각에 떠 있던 달만 모양대로, 위치 안 씀), 제목 줄 끝에 "해 뜰 무렵"·"해 질 녘"·달 이름.
+    날씨(산책 기록 weather)는 산책 끝 질문이 생기면 같은 층에 구름·빗줄기·눈송이(시안 walk-weather-sian.html).
     3D에서 같은 날 다른 산책 별은 그날 점 옆에(2D와 같게), 별가루는 이름표 자리를 비켜서 — 가장 오래 걸은 날 고리가 이름표 위에 걸리던 것 고침.
     오른쪽 행성은 영어 이름(Pawpiter — 다른 강아지 별 · Iris — 기억의 별), 누르면 설명(night-extras.js 행성 창).
 -->
@@ -304,6 +307,7 @@
 <script src="azit-room.js?v=52"></script>
 <script src="walk-stars.js?v=24"></script>
 <script src="star-memory.js?v=3"></script>
+<script src="day-sky.js?v=1"></script>
 <script src="night-extras.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
@@ -412,6 +416,8 @@ let sky3 = null;
 try { const r = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true }); sky3 = start3d(r); } catch (e) { sky3 = null; }
 if (!sky3) { view = '2d'; $('v3d').disabled = true; }
 const sky2 = start2d();
+// 그날 하늘(12/01 가르시아 "그날 하늘부터 넣고") — 별 하나를 보는 동안 뒤 하늘을 그 산책의 하늘로(day-sky.js — 날짜·시각만, 위치 안 씀). 빛덩어리 아래·흐린 테 아래 층
+const DSK = window.WalsonDaySky && sky3 ? WalsonDaySky.create(document.body, { fixed: true, z: 1 }) : null;
 
 // ── 오른쪽 — 다른 강아지 별 · 기억의 별(night-extras.js 행성 문, 준비 중) ──
 const NXI = window.WalsonNightExtras ? WalsonNightExtras.init({ box: document.createElement('div'), who: D.name || '우리 개', toast }) : null;
@@ -596,7 +602,7 @@ function unfocus(fromPop) {
   if (!focus) return;
   focus = null;
   if (sky3) sky3.unfocus();
-  hideRecord(); closePhoto();
+  hideRecord(); closePhoto(); if (DSK) DSK.hide();
   $('fdim').classList.remove('on');
   dock.classList.remove('away'); document.body.classList.remove('focusing');
   paintTitle();
@@ -622,7 +628,11 @@ function paintRecord(i, s, o) {
   const w = s.walk || {}, h = s.h != null ? s.h : hourOfWalk(w), tod = S.todOf(h).name, t = new Date(w.startedAt || w.endedAt || 0);
   const clock = w.startedAt && !isNaN(t) ? ' ' + (t.getHours() % 12 || 12) + ':' + String(t.getMinutes()).padStart(2, '0') : '';
   $('t1').textContent = dayText(s.date);
-  $('t2').textContent = tod + clock + ' 산책';
+  // 그날 하늘 — 산책 한가운데 시각으로(시각을 모르는 산책은 밤하늘 그대로). 해 뜰 무렵·해 질 녘이거나 달이 떠 있었으면 제목 줄 끝에 한마디
+  const st0 = w.startedAt ? new Date(w.startedAt) : w.endedAt ? new Date(new Date(w.endedAt).getTime() - (Number(w.durationMin) || 0) * 6e4) : null;
+  const startMin = st0 && !isNaN(st0) && w.logged !== 'after' ? st0.getHours() * 60 + st0.getMinutes() : null;
+  const day = DSK ? DSK.show({ date: s.date, min: startMin == null ? null : (startMin + (Number(w.durationMin) || 0) / 2) % 1440, weather: w.weather }) : null;
+  $('t2').textContent = tod + clock + ' 산책' + (day && day.label ? ' · ' + day.label : '');
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
   $('fsay').innerHTML = (o.fresh ? '<span class="tag">' + esc(o.fresh) + '</span>' : '') + '<b>' + esc(sayOf(i, s, my)) + '</b>' + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '');
   const bits = [hm(s.min)];
@@ -633,6 +643,7 @@ function paintRecord(i, s, o) {
     '<a class="frl" href="walk-history.html?day=' + esc(s.date) + '">기록 보기 ›</a>';
   const el = $('frec'), tt = document.querySelector('.top .tt');
   if (tt) el.style.setProperty('--frt', Math.round(tt.getBoundingClientRect().bottom + 8) + 'px');
+  if (tt && DSK) DSK.top.style.setProperty('--dsk-top', Math.round(tt.getBoundingClientRect().bottom + 6) + 'px');   // 달은 위 줄 바로 아래 오른쪽
   recTok++; recAt = performance.now();
   $('fsay').style.transition = ''; $('fsay').style.transform = '';   // 앞 별에서 위로 미끄러진 자국
   // 다른 별로 바로 옮겨 갈 때도 처음처럼 펼쳐지게 — 움직임을 잠깐 끄고 감췄다가 다시

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>날씨 한 번 누르기 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@300;500;800;900&display=swap">
+<style>
+  /* 날씨 한 번 누르기 시안(2026-12-01 가르시아 "그날 하늘부터 넣고 날씨는 산책 끝 한 번 누르기로 시안 만들어줘").
+     ① 산책 끝 화면(walk-end.html)에 질문 하나 — "날씨는요?" 그림 버튼 다섯(맑음·구름·흐림·비·눈), 고르지 않아도 됨, 이 휴대폰에만(밖으로 안 보냄).
+     ② 그 산책 별에 다가가면(sky.html 별 하나) 그날 하늘(이미 앱에 넣음 — day-sky.js, 날짜·시각만으로 계산) 위로 그 날씨가 깔린다.
+     그림은 앱과 같은 day-sky.js를 그대로 쓴다(빛덩어리·글은 이 화면에서 흉내). 주소로만 여는 시안 — 아무것도 저장하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg);
+    padding: 18px 14px calc(40px + env(safe-area-inset-bottom, 0px)); font-size: 16px; line-height: 1.55; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 900; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { margin: 0 0 18px; font-size: 15px; color: var(--ink-soft); word-break: keep-all; }
+  h2.part { font-size: 18px; font-weight: 900; margin: 26px 0 10px; }
+  .note { margin: 8px 2px 0; font-size: 14px; color: var(--ink-soft); word-break: keep-all; }
+  /* ① 산책 끝 질문 — walk-end.html .q · .opts.pic 그대로 */
+  .q { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(var(--shadow-rgb, 74, 63, 53), 0.06); }
+  .q h3 { font-size: 16px; font-weight: 800; margin: 0 0 10px; }
+  .q.dim { opacity: .55; }
+  .q .new { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 800; color: var(--accent); background: var(--accent-tint, rgba(219, 141, 165, .18)); vertical-align: 2px; }
+  .opts { display: flex; gap: 8px; }
+  .opts button { flex: 1; border: 2px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 14px; padding: 13px 4px; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .opts button:active { transform: scale(0.97); }
+  .opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .opts.pic button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 2px 9px; font-size: 15px; line-height: 1.2; min-width: 0; }
+  .opts.pic svg { width: 32px; height: 32px; flex: none; }
+  /* ② 별 하나 미리 보기 — 휴대폰 한 칸(앱 sky.html 별 하나를 흉내, 그날 하늘·날씨는 day-sky.js 그대로) */
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; font-size: 15px; }
+  .ctl label { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  .ctl input[type="date"] { font: inherit; font-size: 15px; padding: 5px 8px; border-radius: 10px; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); }
+  .ctl input[type="range"] { width: 170px; accent-color: var(--accent); }
+  .ctl output { font-weight: 800; min-width: 120px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .phone { position: relative; isolation: isolate; overflow: hidden; width: min(100%, 360px); aspect-ratio: 390 / 780; margin: 0 auto; border-radius: 30px;
+    background: #05061a; box-shadow: 0 10px 30px rgba(0, 0, 0, .28), 0 0 0 1px rgba(0, 0, 0, .25); color: #f4f1ff; font-family: 'Hahmlet', Pretendard, serif; }
+  .phone canvas.stars { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+  .phone .orb { position: absolute; left: 50%; top: 50%; width: 118%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, 0) 13%), radial-gradient(circle, rgba(var(--oc), .64) 0%, rgba(var(--oc), .5) 16%, rgba(var(--oc), .3) 28%, rgba(var(--oc), .12) 38%, rgba(var(--oc), .04) 46%, rgba(var(--oc), 0) 52%);
+    animation: breathe 4.5s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.03); } }
+  .phone .vig { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(5, 6, 26, 0) 34%, rgba(5, 6, 26, .66) 86%); }
+  .phone .rec { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; padding: 14px 14px 12px; }
+  .phone .hd { display: flex; align-items: flex-start; gap: 10px; }
+  .phone .hd .bk, .phone .hd .x { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); font-family: Pretendard, sans-serif; font-size: 20px; line-height: 1; }
+  .phone .hd div { flex: 1; min-width: 0; }
+  .phone .hd b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -.03em; line-height: 1.3; }
+  .phone .hd small { display: block; font-size: 13px; font-weight: 300; color: rgba(230, 224, 255, .78); }
+  .phone .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .phone .say { margin: 0; padding: 0 10px; text-align: center; font-size: 19px; font-weight: 800; line-height: 1.5; letter-spacing: -.02em; word-break: keep-all; text-wrap: balance;
+    text-shadow: 0 1px 2px rgba(5, 6, 26, .75), 0 0 16px rgba(5, 6, 26, .7), 0 0 34px rgba(5, 6, 26, .45); }
+  .phone .ph { display: flex; gap: 6px; align-items: flex-start; }
+  .phone .ph i { display: block; width: 92px; height: 70px; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, .5); background: linear-gradient(135deg, #e8a87c, #c38d9e); box-shadow: 0 8px 22px rgba(0, 0, 0, .42); }
+  .phone .ph i + i { width: 62px; height: 84px; margin-top: 46px; background: linear-gradient(135deg, #85c1c8, #41b3a3); }
+  .phone .bot { text-align: center; font-family: Pretendard, sans-serif; }
+  .phone .bot small { display: block; font-size: 13px; color: rgba(230, 224, 255, .74); text-shadow: 0 1px 2px rgba(5, 6, 26, .8); }
+  .phone .bot b { display: inline-block; margin-top: 2px; font-size: 14px; color: #ffd38a; }
+  .phone.go .say, .phone.go .ph, .phone.go .bot { animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+  .phone.go .say { animation-delay: .7s; } .phone.go .ph { animation-delay: 1.2s; } .phone.go .bot { animation-delay: 1.6s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+  @media (prefers-reduced-motion: reduce) { .phone .orb, .phone.go .say, .phone.go .ph, .phone.go .bot { animation: none; } }
+  .again { display: block; margin: 10px auto 0; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  /* ③④ 한눈에 — 작은 칸 여러 개 */
+  .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+  .mini { margin: 0; }
+  .mini .phone { width: 100%; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, .22); }
+  .mini .phone .rec, .mini .phone .vig { display: none; }
+  .mini figcaption { margin-top: 5px; text-align: center; font-size: 14px; font-weight: 800; line-height: 1.35; }
+  .mini figcaption small { display: block; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .todo { margin: 0; padding-left: 20px; font-size: 15px; }
+  .todo li { margin: 6px 0; word-break: keep-all; }
+</style>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>날씨 한 번 누르기 · 그날 하늘</h1>
+  <p class="sub">시안 — 산책 끝에 날씨를 한 번 누르면, 그 산책 별에 다가갈 때 그날 하늘 위로 그 날씨가 깔려요. 그날 하늘(시간대·해 뜨고 지는 때·달)은 이미 앱에 넣었고, 여기선 날씨만 새로 봐요.</p>
+
+  <h2 class="part">① 산책 끝 화면 — 질문 하나 더</h2>
+  <section class="q dim" aria-hidden="true"><h3>오늘 산책, 충분했나요?</h3><div class="opts"><button type="button" tabindex="-1">충분했어요</button><button type="button" tabindex="-1">아쉬워요</button></div></section>
+  <section class="q"><h3>날씨는요?<span class="new">새로</span></h3><div class="opts pic" id="ask" role="group" aria-label="날씨"></div></section>
+  <p class="note">다른 질문처럼 안 골라도 되고, 같은 걸 다시 누르면 풀려요. 산책 기록에 한 단어(weather)로만 남고 밖으로 보내지 않아요.</p>
+
+  <h2 class="part">② 그 별에 다가가면</h2>
+  <div class="ctl">
+    <label>날짜 <input type="date" id="d"></label>
+    <label>시각 <input type="range" id="t" min="300" max="1430" step="5" aria-label="산책 시각"></label>
+    <output id="tt" for="t"></output>
+  </div>
+  <div class="ctl"><div class="chips" id="wx" role="group" aria-label="날씨 고르기"></div></div>
+  <div class="phone" id="phone">
+    <canvas class="stars" aria-hidden="true"></canvas><div class="orb" aria-hidden="true"></div>
+    <div class="vig" aria-hidden="true"></div>
+    <div class="rec">
+      <div class="hd"><span class="bk" aria-hidden="true">‹</span><div><b id="p1"></b><small id="p2"></small></div><span class="x" aria-hidden="true">×</span></div>
+      <div class="mid"><p class="say" id="say"></p><div class="ph" aria-hidden="true"><i></i><i></i></div></div>
+      <div class="bot"><small>46분 · 2.8km · 킁킁 5/5 · 응가 1</small><b>기록 보기 ›</b></div>
+    </div>
+  </div>
+  <button type="button" class="again" id="again">다시 다가가기</button>
+  <p class="note">문장 앞머리에 날씨가 들어가요(제안) — "비 오던 해 질 녘, …" · "눈 내리던 밤, …". 날씨를 안 고른 산책은 지금 앱 문장 그대로예요.</p>
+
+  <h2 class="part">③ 날씨 다섯 — 같은 날 같은 시각</h2>
+  <div class="minis" id="mw"></div>
+
+  <h2 class="part">④ 날씨 없이 — 그날 하늘 여섯(지금 앱)</h2>
+  <div class="minis" id="mp"></div>
+  <p class="note">해 뜨고 지는 시각은 날짜로 휴대폰이 계산해요(전국 가운데로 어림, 위치는 안 씀). 달은 그 시각에 떠 있던 것만, 차오른 모양대로.</p>
+
+  <h2 class="part">정할 것</h2>
+  <ul class="todo">
+    <li>질문 자리 — "충분했나요?" 바로 아래(제안). 버튼 다섯(맑음·구름·흐림·비·눈) — 바람·안개·더위도 넣을지</li>
+    <li>문장 앞머리에 날씨 넣기 — "비 오던 해 질 녘"처럼(제안). 안 넣으면 그림만 바뀜</li>
+    <li>다녀와서 적은 산책에도 물을지 — 시각을 모르면 그날 하늘은 안 깔리고 날씨만(제안: 물음)</li>
+    <li>나중에 자동으로 채우기(기상청 — 대략 위치를 보내야 해서 따로 확인) — 지금은 하지 않음</li>
+  </ul>
+</div>
+<script src="day-sky.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var DS = window.WalsonDaySky, $ = function (id) { return document.getElementById(id); };
+  var DOW = '일월화수목금토', TOD_C = { 아침: '255,226,150', 낮: '255,255,255', 저녁: '255,182,212', 밤: '172,212,255' };
+  var WORD = { dawn: '이른 아침', day: '낮', golden: '저녁', sunset: '해 질 녘', dusk: '저녁', night: '밤' };
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todOf(h) { return h >= 5 && h < 11 ? '아침' : h >= 11 && h < 17 ? '낮' : h >= 17 && h < 20 ? '저녁' : '밤'; }
+  function clock(min) { var h = Math.floor(min / 60) % 24, m = Math.round(min % 60); return (h % 12 || 12) + ':' + pad(m); }
+  function rnd(seed) { var a = seed | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // 휴대폰 칸 — 별 바탕(그림) · 빛덩어리(시간대 색) · 그날 하늘 층(day-sky.js — 앱과 같은 것)
+  function stars(cv) {
+    var r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 300, H = r.height || 600, R = rnd(7);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#05061a'; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < W * H / 900; i++) { var a = 0.25 + R() * 0.6; g.fillStyle = 'rgba(235,232,255,' + a.toFixed(2) + ')'; g.fillRect(R() * W, R() * H, R() < 0.12 ? 1.8 : 1.1, R() < 0.12 ? 1.8 : 1.1); }
+  }
+  function frame(host) {
+    var o = { host: host, cv: host.querySelector('canvas.stars'), orb: host.querySelector('.orb') };
+    o.sky = DS.create(host, { z: 1, before: host.querySelector('.vig') });
+    return o;
+  }
+  // 문장 — 날씨가 있으면 앞머리에(제안), 없으면 지금 앱처럼 그날 하늘로
+  function sentence(ph, wx, moon) {
+    var w = WORD[ph] || '산책', lead = wx === 'rain' ? '비 오던 ' + w : wx === 'snow' ? '눈 내리던 ' + w : wx === 'cloudy' ? '흐린 ' + w : wx === 'partly' ? '구름 낀 ' + w
+      : wx === 'clear' ? (ph === 'night' && moon === '보름달' ? '보름달 뜬 밤' : '맑은 ' + w)
+      : ph === 'sunset' ? '해가 지던 무렵' : ph === 'dawn' ? '해 뜰 무렵' : '12월 초의 ' + w;
+    return lead + ', 냄새를 실컷 맡고 응가도 치운 46분, 충분히 걸었어요.';
+  }
+  var state = { date: '', min: 1025, wx: '' };
+  // ① 질문 — 그림 버튼 다섯(day-sky.js WEATHER — 앱에 넣을 때도 같은 그림)
+  $('ask').innerHTML = DS.WEATHER.map(function (w) { return '<button type="button" data-v="' + w.id + '" aria-pressed="false" aria-label="' + w.name + '"><svg viewBox="0 0 32 32" aria-hidden="true">' + w.svg + '</svg><span>' + (w.short || w.name) + '</span></button>'; }).join('');
+  $('wx').innerHTML = '<button type="button" data-v="" aria-pressed="true">안 고름</button>' + DS.WEATHER.map(function (w) { return '<button type="button" data-v="' + w.id + '" aria-pressed="false">' + w.name + '</button>'; }).join('');
+  function pickWx(v) {
+    state.wx = v;
+    [].forEach.call(document.querySelectorAll('#ask button, #wx button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v ? 'true' : 'false'); });
+    paintMain(true);
+  }
+  $('ask').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickWx(state.wx === b.getAttribute('data-v') ? '' : b.getAttribute('data-v')); });
+  $('wx').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickWx(b.getAttribute('data-v')); });
+  // ② 크게 한 칸
+  var main = frame($('phone'));
+  function paintFrame(f, date, min, wx) {
+    var h = Math.floor(min / 60) % 24; f.orb.style.setProperty('--oc', TOD_C[todOf(h)]);
+    return f.sky.show({ date: date, min: min, weather: wx || null });
+  }
+  function paintMain(replay) {
+    var d = new Date(state.date + 'T12:00'), h = Math.floor(state.min / 60);
+    var r = paintFrame(main, state.date, state.min, state.wx), wxName = state.wx ? DS.WEATHER.filter(function (w) { return w.id === state.wx; })[0].name : '';
+    $('p1').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
+    $('p2').textContent = todOf(h) + ' ' + clock(state.min) + ' 산책' + (r.label ? ' · ' + r.label : '') + (wxName ? ' · ' + wxName : '');
+    $('say').textContent = sentence(r.phase, state.wx, r.moon);
+    $('tt').textContent = clock(state.min) + ' · ' + (DS.PHASE_NAME[r.phase] || '');
+    if (replay) { $('phone').classList.remove('go'); void $('phone').offsetWidth; $('phone').classList.add('go'); }
+  }
+  // ③ 날씨 다섯 · ④ 그날 하늘 여섯
+  function miniHtml() { return '<div class="phone"><canvas class="stars" aria-hidden="true"></canvas><div class="orb" aria-hidden="true"></div><div class="vig"></div></div>'; }
+  var mw = DS.WEATHER.map(function (w) { var fig = document.createElement('figure'); fig.className = 'mini'; fig.innerHTML = miniHtml() + '<figcaption>' + w.name + '</figcaption>'; $('mw').appendChild(fig); return { w: w, f: frame(fig.querySelector('.phone')), cap: fig.querySelector('figcaption') }; });
+  var PH = ['dawn', 'day', 'golden', 'sunset', 'dusk', 'night'];
+  var mp = PH.map(function (p) { var fig = document.createElement('figure'); fig.className = 'mini'; fig.innerHTML = miniHtml() + '<figcaption></figcaption>'; $('mp').appendChild(fig); return { p: p, f: frame(fig.querySelector('.phone')), cap: fig.querySelector('figcaption') }; });
+  function paintRows() {
+    mw.forEach(function (m) { paintFrame(m.f, state.date, state.min, m.w.id); });
+    var s = DS.sunTimes(state.date), at = { dawn: s.rise + 5, day: 780, golden: s.set - 40, sunset: s.set, dusk: s.set + 35, night: 1290 };
+    mp.forEach(function (m) { var min = at[m.p], r = paintFrame(m.f, state.date, min, null); m.cap.innerHTML = DS.PHASE_NAME[m.p] + '<small>' + clock(min) + (r.moon ? ' · ' + r.moon : '') + '</small>'; });
+  }
+  function drawStars() { [main].concat(mw.map(function (m) { return m.f; }), mp.map(function (m) { return m.f; })).forEach(function (f) { stars(f.cv); }); }
+  // 시작 — 오늘, 그날 해 지는 무렵
+  var t = new Date(); state.date = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  state.min = DS.sunTimes(state.date).set - 5;
+  $('d').value = state.date; $('t').value = state.min;
+  $('d').addEventListener('change', function () { if (!$('d').value) return; state.date = $('d').value; paintMain(true); paintRows(); });
+  $('t').addEventListener('input', function () { state.min = +$('t').value; paintMain(false); });
+  $('t').addEventListener('change', function () { paintRows(); paintMain(true); });
+  $('again').addEventListener('click', function () { paintMain(true); });
+  var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawStars(); paintMain(false); paintRows(); }, 150); });
+  drawStars(); paintMain(true); paintRows();
+  window.__wxs = { state: state, pickWx: pickWx, paintRows: paintRows };   // 시험용
+})();
+</script>
+</body>
+</html>
