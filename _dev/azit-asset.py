@@ -131,6 +131,7 @@ def main():
     print(f'{o.name}: 점 그림 {w}×{h}점 · 고해상도 {hd.width}×{hd.height} · 원본 보관 sian-ref/azit-asset/')
     print('앱에 넣을 줄:')
     print(f"  azit.html HD_NAMES 에  '{o.name}',")
+    if not o.smooth: print(f"  azit.html GRID_V 에  '{o.name}',   // 점 격자 그림 — 휴대폰에서 점째 또렷하게")
     print(f"  azit-room.js 소품 목록에  {{ id: '{o.name}', spr: '{o.name}', i: 0, j: 0, name: '이름', need: {{ walks: 0 }} }},   // 자리·조건은 고쳐서")
 
 
