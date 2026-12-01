@@ -15,7 +15,7 @@
   'use strict';
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ON = { patrol: false, alien: false };   // 2D 밤하늘 — 11/28 "지금 빼줘" — 순찰대(로켓)·외계 생명체(UFO)
-  var ON3D = { patrol: true, alien: true, size: 0.35, say: false };   // 3D 하늘 — 11/28 "사이즈 10분의 1로 줄이고 대사 제거" → 12/01 "로켓맨과 우주인 술래잡기 되살려"(sky.html updateChase — 쫓는 게 보이게 0.35, 말은 그대로 없음)
+  var ON3D = { patrol: true, alien: true, size: 0.21, say: false };   // 3D 하늘 — 11/28 "사이즈 10분의 1로 줄이고 대사 제거" → 12/01 "로켓맨과 우주인 술래잡기 되살려"(sky.html updateChase, 말은 그대로 없음) 0.35 → 같은 날 "크기 60%로 줄여줘" 0.21
   var ART = { rocket: 'icons/night/rocket.webp?v=1', ufo: '', others: '', memory: '' };   // 받은 그림 주소(비어 있으면 코드 그림) — ufo = 외계인이 탄 UFO 한 장
   // 받은 로켓(11/27 가르시아 "추가하고 배포" — _dev/night-rocket.py): 그림 비율과 유리 돔 자리(돔 속은 반투명 — 우리 개를 로켓 뒤에 그리면 돔 안에 탄 것처럼)·불꽃 자리
   var ROCKET = { aspect: 1.3908, dome: { cx: 0.5317, top: 0.0216, base: 0.4452, w: 0.3612 }, flame: { x: 0.1009, y: 0.6818, r: 0.0799 } };
