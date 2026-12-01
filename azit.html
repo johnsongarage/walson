@@ -600,6 +600,9 @@
   .fc-msgs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .fc-msgs .stamp { display: inline-block; width: 12px; height: 12px; color: var(--accent); }
   .fc-msgs .stamp svg { display: block; width: 100%; height: 100%; }
+  /* 놀러 가기 흔적(12/01 — 고르는 칸, 한마디와 같은 모양) · 방명록 줄 기념사진 작은 그림 */
+  .fc-marks { margin-bottom: 8px; }
+  .gb-row .ph { flex: none; width: 30px; height: 38px; object-fit: cover; border: 2px solid var(--line); background: var(--bg); }
   .gb-row .tag { flex: none; margin-left: auto; padding-left: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
   .foot-note { font-size: 14px; color: var(--ink-soft); line-height: 1.55; margin: 0; word-break: keep-all; }
   /* 처음 온 사람 첫 만남 카드(11/27) — 방 바로 아래, 색은 화면 색 변수로 */
@@ -834,7 +837,7 @@
 <div class="shotview" id="shotview" role="dialog" aria-label="방 사진" hidden>
   <canvas class="shot-img" id="shot-img" width="1" height="1" role="img" aria-label="찍은 방 사진"></canvas>
   <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
-  <p class="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
+  <p class="shot-note" id="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
 </div>
 
 <script src="spots-data.js"></script>
@@ -848,7 +851,8 @@
 <script src="dog-sheet.js?v=3"></script>
 <script src="dog-art.js?v=7"></script>
 <script src="azit-role.js?v=5"></script>
-<script src="friends-cloud.js?v=1"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="friends-cloud.js?v=2"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
@@ -2946,11 +2950,32 @@
       var li = el('li'), b = el('button', 'gb-row' + (x.m == null && x.k === 'f' ? ' foot' : '')); b.type = 'button';
       b.appendChild(el('span', 'day', dayLabel(x.d)));
       if (o.me) b.appendChild(el('span', 'who', x.name));
-      if (x.m != null) { b.appendChild(stampEl(x.m)); b.appendChild(el('span', 'what', msgText(x.m))); }
+      if (x.ph && o.me && window.WalkPhotos) {   // 같이 찍은 사진(12/01) — 받아 둔 것만 보이고, 누르면 크게
+        var ph = el('img', 'ph'); ph.alt = ''; ph.hidden = true;
+        WalkPhotos.show(x.ph, ph).then(function (ok) { ph.hidden = !ok; });
+        b.appendChild(ph);
+      }
+      if (x.m != null) { b.appendChild(stampEl(x.m)); b.appendChild(el('span', 'what', (x.mk != null && FC && FC.MARKS[x.mk] ? FC.MARKS[x.mk].t + ' · ' : '') + msgText(x.m))); }
       else b.appendChild(el('span', 'what soft', x.k === 'v' ? '다녀갔어요' : x.k === 'l' ? '단짝으로 만났어요' : '발자국을 남겼어요'));
       if (x.k === 'v' && x.m != null) b.appendChild(el('span', 'tag', '다녀감'));
       b.setAttribute('aria-label', dayLabel(x.d) + ' ' + x.name + ' — ' + (x.m != null ? msgText(x.m) : (x.k === 'v' ? '다녀감' : x.k === 'l' ? '단짝으로 만남' : '발자국')) + (x.k === 'v' && x.m != null ? ' (다녀가며 남김)' : '') + (o.me && x.v >= 0 ? ', ' + x.name + '네 아지트로' : ''));
-      b.addEventListener('click', function () { if (o.me && x.v >= 0) goTo(x.v); });
+      b.addEventListener('click', function () {
+        if (x.ph && o.me && window.WalkPhotos) {   // 사진이 있으면 사진부터(친구 방으로는 사진 판을 닫고 이름을 눌러)
+          WalkPhotos.get(x.ph).then(function (blob) {
+            if (!blob) { if (x.v >= 0) goTo(x.v); return; }
+            var im = new Image(), u = URL.createObjectURL(blob);
+            im.onload = function () {
+              var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+              URL.revokeObjectURL(u);
+              showPhoto(c, 'walson-visit-' + x.d + '.png', x.name + (batchim(x.name) ? '과' : '와') + ' 같이 찍힌 사진 · 이 휴대폰에 있어요');
+            };
+            im.onerror = function () { URL.revokeObjectURL(u); };
+            im.src = u;
+          }, function () { if (x.v >= 0) goTo(x.v); });
+          return;
+        }
+        if (o.me && x.v >= 0) goTo(x.v);
+      });
       if (!o.me) b.style.cursor = 'default';
       li.appendChild(b); list.appendChild(li);
     });
@@ -3045,11 +3070,12 @@
   function fcSync(quiet) {
     if (!fcOk() || !FC.on() || fcBusy) return;
     fcBusy = true;
-    FC.sync().then(function () {
+    FC.sync().then(function (r) {
       fcBusy = false; fcErr = '';
       fcMerge(); refreshModel(); ui();
       var n = FC.unseen();
       if (n && !quiet) toast('방명록에 새 한마디 ' + n + '줄이 왔어요');
+      else if (r && r.photos && !quiet) toast('친구가 다녀가며 같이 찍은 사진 ' + r.photos + '장이 왔어요');
       FC.markSeen();
     }, function (e) {
       fcBusy = false;
@@ -3064,7 +3090,7 @@
     return FC.guestbook().filter(function (x) { return o.me || x.i === o.entry.i; }).map(function (x) {
       var v = fcIdx(x.i), f = friends[v];
       if (f && f.blocked) return null;
-      return { d: x.d, k: 'v', m: x.m, name: (f ? f.n.trim() : x.n) || '친구', v: v };
+      return { d: x.d, k: 'v', m: x.m, mk: x.k, ph: x.ph ? 'visit-' + x.i + '-' + x.d : '', name: (f ? f.n.trim() : x.n) || '친구', v: v };
     }).filter(function (x) { return x && /^\d{4}-\d{2}-\d{2}$/.test(x.d); });
   }
   function fcClosed(o) {
@@ -3073,14 +3099,26 @@
     if (!FC.on()) return '아래 [친구 방·방명록 켜기]를 켜면, 서로 카드를 넣은 친구의 지금 방에 놀러 갈 수 있어요.';
     return o.name + '도 우리 개 카드를 친구로 넣고 친구 방·방명록을 켜면 방이 열려요. 카드 주소를 보내 주세요(만난 친구 → 내 카드 보여 주기 → 카드 주소 보내기).';
   }
-  // 친구 방에서 — 한마디 남기고 가기 · 막기
+  // 친구 방에서 — 흔적 하나 + 한마디 남기고 가기(두 강아지 기념사진이 같이) · 막기
+  // 12/01 가르시아 "친구 아지트 가서 상호작용 — 비동기로라도" → "기념사진은 서버에" → "그대로 진행해서 서버 표 붙여줘"(시안 friend-visit-sian.html):
+  // 흔적(인사·간식·하트·발자국)을 고르고 한마디를 누르면 지금 친구 방(두 강아지가 같이 있는 모습)을 사진 한 장으로 — 서버 판(720×900)은 친구에게, 큰 판(1080×1350)은 내 휴대폰 앨범에.
+  // 사진엔 장소·시각이 없다(날짜만). 서버가 옛 판이면 예전처럼 한마디만(friends-cloud.js)
+  var fcMark = 0;
   function fcVisit() {
     var box = $('fc-visit'), o = cur;
     box.innerHTML = '';
     box.hidden = !(fcOk() && FC.on() && o && !o.me && !o.show && o.entry && o.entry.mut && !o.entry.blocked);
     if (box.hidden) return;
     var done = FC.visitedToday(o.entry.i);
-    box.appendChild(el('p', '', done ? '오늘 ' + o.name + '네 방에 다녀갔어요. 한마디를 바꿀 수 있어요.' : ga(myName || '우리 개') + ' 다녀간 걸 한마디로 남길까요? ' + o.name + '네 방명록에 보여요.'));
+    box.appendChild(el('p', '', done ? '오늘 ' + o.name + '네 방에 다녀갔어요. 다시 남기면 사진도 바뀌어요.' : '흔적 하나 고르고 한마디를 누르면, 두 강아지 사진과 함께 ' + o.name + '네 방명록에 남아요.'));
+    var marks = el('div', 'fc-msgs fc-marks');
+    FC.MARKS.forEach(function (x, i) {
+      var b = el('button', '', x.t); b.type = 'button';
+      b.setAttribute('aria-pressed', i === fcMark ? 'true' : 'false');
+      b.addEventListener('click', function () { fcMark = i; Array.prototype.forEach.call(marks.children, function (c, j) { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); }); });
+      marks.appendChild(b);
+    });
+    box.appendChild(marks);
     var row = el('div', 'fc-msgs');
     DC.MSGS.forEach(function (x, i) {
       var b = el('button'); b.type = 'button';
@@ -3088,9 +3126,20 @@
       b.addEventListener('click', function () {
         if (fcBusy) return;
         fcBusy = true;
-        FC.visit(o.entry.i, i).then(function (ok) {
+        var host = o.entry.i, hostName = o.name, k = fcMark, card = null;
+        visitPhoto(o, k, i).then(function (c) {
+          card = c;
+          return c ? encodeSmall(c.small) : null;
+        }).then(function (blob) {
+          return FC.visit(host, i, k, blob);
+        }).then(function (r) {
           fcBusy = false;
-          toast(ok ? o.name + '네 방명록에 남겼어요: ' + x.t : '남기지 못했어요. 서로 카드를 넣은 사이인지 확인해 주세요.');
+          if (!r) { toast('남기지 못했어요. 서로 카드를 넣은 사이인지 확인해 주세요.'); fcVisit(); return; }
+          toast(hostName + '네 방명록에 남겼어요: ' + FC.MARKS[k].t + ' · ' + x.t);
+          if (r === 'ok' && card) {
+            card.big.toBlob(function (bb) { FC.keepMine(host, hostName, k, i, bb); }, 'image/jpeg', 0.9);
+            showPhoto(card.big, 'walson-visit-' + DC.dayKey() + '.png', hostName + '네 방에도 남았어요 · 위치는 안 들어가요');
+          }
           fcVisit();
         }, function (e) { fcBusy = false; toast((e && e.message) || '남기지 못했어요.'); });
       });
@@ -5492,12 +5541,80 @@
       $('shot-save').focus();
     });
   }
-  function closeShot() { $('shotview').hidden = true; }
+  function closeShot() { $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE; }
+  // 다른 그림(놀러 가기 기념사진 · 방명록에서 받은 사진)도 같은 판으로 보이고 저장·공유(12/01)
+  var shotName = '', SHOT_NOTE = $('shot-note').textContent;
+  function showPhoto(c, name, note) {
+    hideCard();
+    shotCanvas = c; shotName = name || '';
+    $('shot-note').textContent = note || SHOT_NOTE;
+    $('shotview').hidden = false;
+    $('shot-share').hidden = !(window.WalsonSave && WalsonSave.canShare());
+    if (window.WalsonView) WalsonView.show($('shot-img'), c);
+    else { var v = $('shot-img'); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); }
+    $('shot-save').focus();
+  }
+  // ── 친구 방 놀러 가기 기념사진(12/01 — 시안 friend-visit-sian.html) ──
+  // 지금 보는 친구 방(손님 = 우리 개)을 방 사진과 같은 길로 다시 그려 위에 · 아래 두 강아지 이름 · 날짜와 "○○네 방" · 고른 한마디 · 흔적 그림.
+  // 크림 바탕 고정(받는 친구 화면 색과 상관없이 같은 사진). 장소·시각은 넣지 않는다. small = 서버 판 720×900, big = 내 앨범 1080×1350
+  var ROLE_TAG = { boss: '사장 회의', chef: '출장 요리', detective: '수사 중' };   // 역할 특별 조합(12/01 시안 — 요리는 냄새만)
+  function markIcon(c, k, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    if (k === 2) { c.fillStyle = '#e07a98'; c.beginPath(); c.moveTo(0, 10); c.bezierCurveTo(-22, -6, -10, -22, 0, -10); c.bezierCurveTo(10, -22, 22, -6, 0, 10); c.fill(); }
+    else if (k === 1) { c.fillStyle = '#d9a35a'; c.strokeStyle = '#7a5226'; c.lineWidth = 2; c.beginPath(); c.rect(-16, -6, 32, 12); c.fill(); c.stroke();
+      [[-16, -6], [-16, 6], [16, -6], [16, 6]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 6, 0, Math.PI * 2); c.fill(); c.stroke(); }); }
+    else if (k === 3) { c.fillStyle = '#7a5a43'; [[-9, -8], [-3, -13], [3, -13], [9, -8]].forEach(function (p) { c.beginPath(); c.ellipse(p[0], p[1], 3, 4, 0, 0, Math.PI * 2); c.fill(); });
+      c.beginPath(); c.ellipse(0, 2, 8, 7, 0, 0, Math.PI * 2); c.fill(); }
+    else { c.fillStyle = '#ffd38a'; c.strokeStyle = '#a8742a'; c.lineWidth = 2; c.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  function visitCard(room, o, k, m, scale) {
+    var W = 720, H = 900, c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale;
+    var g = c.getContext('2d'), F = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    var rk = window.WalsonAzitRole && WalsonAzitRole.kind ? WalsonAzitRole.kind() : '', tag = ROLE_TAG[rk] || '';
+    var d = new Date(), me = myName || '우리 개';
+    g.scale(scale, scale);
+    g.fillStyle = '#fffaf3'; g.fillRect(0, 0, W, H);
+    var x0 = 24, y0 = 24, w = W - 48, h = Math.round(w * room.height / room.width);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(room, x0, y0, w, h);
+    g.strokeStyle = '#4a3f35'; g.lineWidth = 3; g.strokeRect(x0, y0, w, h);
+    markIcon(g, k, x0 + w / 2, y0 + h - 34, 1.4);
+    if (tag) { g.font = '900 22px ' + F; var tw = g.measureText(tag).width + 26; g.fillStyle = '#4a3f35'; g.fillRect(x0 + w - tw - 12, y0 + 12, tw, 36);
+      g.fillStyle = '#fde8ad'; g.textBaseline = 'middle'; g.fillText(tag, x0 + w - tw + 1, y0 + 31); }
+    var y = y0 + h + 62; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#4a3f35'; g.font = '900 40px ' + F; g.fillText(me + ' × ' + o.name, 36, y, W - 72);
+    g.fillStyle = '#6b5d4e'; g.font = '700 26px ' + F;
+    g.fillText(d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.  ' + o.name + '네 방 · ' + FC.MARKS[k].t, 36, y + 44, W - 72);
+    var by = y + 76; g.fillStyle = '#fde8ad'; g.fillRect(36, by, W - 72, 80);
+    g.fillStyle = '#5b4300'; g.font = '800 30px ' + F; g.fillText('“' + msgText(m) + '” — ' + me, 58, by + 51, W - 116);
+    g.fillStyle = '#b9ab98'; g.font = '900 22px ' + F; g.fillText('WALSON', 36, H - 30);
+    return c;
+  }
+  function visitPhoto(o, k, m) {
+    var room;
+    try { room = roomShot(); } catch (e) { return Promise.resolve(null); }
+    var ready = document.fonts && document.fonts.load ? Promise.all(['900 40px Pretendard', '800 30px Pretendard', '700 26px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
+    return ready.then(function () { return { small: visitCard(room, o, k, m, 1), big: visitCard(room, o, k, m, 1.5) }; }, function () { return null; });
+  }
+  // 서버 판 굽기 — webp(되는 휴대폰), 안 되면 jpeg. 80KB(서버 한도) 안에 들 때까지 화질을 낮춘다. 끝내 크면 사진 없이(null)
+  function encodeSmall(c) {
+    var LIMIT = 78 * 1024;
+    function bake(type, q) { return new Promise(function (res) { try { c.toBlob(function (b) { res(b); }, type, q); } catch (e) { res(null); } }); }
+    function tryQ(type, qs) {
+      if (!qs.length) return Promise.resolve(null);
+      return bake(type, qs[0]).then(function (b) {
+        if (b && b.type === type && b.size <= LIMIT) return b;
+        if (b && b.type !== type) return null;   // 이 형식을 못 굽는 브라우저(예: 사파리 webp → png)
+        return tryQ(type, qs.slice(1));
+      });
+    }
+    return tryQ('image/webp', [0.8, 0.6, 0.45]).then(function (b) { return b || tryQ('image/jpeg', [0.8, 0.65, 0.5, 0.38]); });
+  }
   $('snapbtn').addEventListener('click', openShot);
   $('shot-close').addEventListener('click', closeShot);
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
-  $('shot-save').addEventListener('click', function () { if (shotCanvas) WalsonSave.save(shotCanvas, shotFile()); });
-  $('shot-share').addEventListener('click', function () { if (shotCanvas) WalsonSave.share(shotCanvas, shotFile(), shotText()); });
+  $('shot-save').addEventListener('click', function () { if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
+  $('shot-share').addEventListener('click', function () { if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText()); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('shotview').hidden) closeShot(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measureBubble(); kick(); if (signParts && signParts.length) setSign(signParts); });   // 도트 글꼴이 늦게 오면 폭이 바뀐다
   fit(); refreshModel();
