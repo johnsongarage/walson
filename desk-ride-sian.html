@@ -28,11 +28,10 @@
 <body>
 <div class="wrap">
   <h1>사장님 책상 — 얼굴 자리 비교</h1>
-  <p class="sub">12/01: 앱엔 맨 오른쪽(B + 큰 얼굴 줄이기)을 넣었어요. 책상 숫자 한 줄(턱 선)만 바꾸면 모든 강아지에 똑같이 적용돼요. 얼굴 크기는 그대로 두고 앉은 높이만 올렸어요. 마지막 줄은 사진으로 그린 캐릭터(코기 예시 — 얼굴 자리는 어림)예요.</p>
+  <p class="sub">12/01 두 번째: 오른쪽 새 안 — 의자 등판 너비 안에서 얼굴만(유모차처럼). 책상 숫자 한 줄(턱 선)만 바꾸면 모든 강아지에 똑같이 적용돼요. 얼굴 크기는 그대로 두고 앉은 높이만 올렸어요. 마지막 줄은 사진으로 그린 캐릭터(코기 예시 — 얼굴 자리는 어림)예요.</p>
   <div class="scroll"><table id="t"><thead><tr><th></th>
-    <th>지금<small>턱 = 책상 윗면(29.5)</small></th>
-    <th>B<small>턱 7점 위 — 가슴 윗부분까지</small></th>
-    <th>B + 큰 얼굴 줄이기<small>얼굴 너비 24점 넘으면 줄여 띄움 — 앱에 넣은 것</small></th>
+    <th>어제 배포<small>턱 7점 위 · 가슴까지 · 의자 밖까지 보임</small></th>
+    <th>새 안 — 얼굴만, 의자 안에서<small>보이는 곳 = 의자 등판 너비 · 턱 25 · 얼굴 너비 19점까지</small></th>
   </tr></thead><tbody></tbody></table></div>
 </div>
 <script src="dog-sheet.js?v=2"></script>
@@ -41,8 +40,9 @@
 <script>
 (function () {
   // azit.html과 같은 숫자(12/01) — 책상 그림 80×82점, 원본 360×367
-  var DESK = { cx: 65, crown: 14, chin: 29.5 };
-  var VARS = [{ up: 0 }, { up: 7 }, { up: 7, fw: 24 }];   // 턱·정수리를 같이 올리는 점 · fw = 얼굴(귀까지) 너비 한도(12/01 "얼굴이 큰 개는 줄여서 띄워야")
+  var DESK = { cx: 65, crown: 14, chin: 29.5 };   // 처음(11/30) 숫자 — 아래 VARS가 바꿔 씀
+  // 12/01 두 번째: "의자랑 개랑 겹치고 몸통이 의자를 뚫고 나와" → 보이는 곳을 의자 등판 너비로 좁히고(가리개 새 판) 얼굴만
+  var VARS = [{ up: 7, fw: 24, mask: 'old' }, { cx: 64.5, crown: 8, chin: 25, fw: 19 }];   // 턱·정수리를 같이 올리는 점 · fw = 얼굴(귀까지) 너비 한도(12/01 "얼굴이 큰 개는 줄여서 띄워야")
   var RIDE_FACE = { yorkie: [0.41, 0.17, 0.54], maltese: [0.56, 0.06, 0.46], golden: [0.62, 0.01, 0.34], shiba: [0.69, 0.09, 0.36],
     poodle: [0.52, 0.04, 0.55], corgi: [0.49, 0.17, 0.58] };
   var DOGS = [['yorkie', '요크셔테리어'], ['maltese', '말티즈'], ['golden', '골든 리트리버'], ['shiba', '시바'], ['poodle', '푸들'], ['corgi', '코기(도트)'], ['photo', '사진 캐릭터(코기)']];
@@ -59,15 +59,16 @@
     var ys = top.slice(best[0], best[1] + 1).sort(function (a, b) { return a - b; });
     return { hx: (best[0] + best[1] + 1) / 2 / w0, hy: ys[Math.floor(ys.length / 2)] / h0, hw: (best[1] - best[0] + 1) / w0 };
   }
-  function draw(desk, mask, dog, face, up, fw) {
+  function draw(desk, mask, dog, face, v) {
+    var up = v.up || 0, fw = v.fw, D = { cx: v.cx || DESK.cx, crown: v.crown != null ? v.crown : DESK.crown - up, chin: v.chin != null ? v.chin : DESK.chin - up };
     var W = 80, H = 82 + PAD, c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(desk, 0, PAD * S, W * S, 82 * S);
     // 앱 ridePose: 정수리~턱이 창 높이에, 얼굴 가운데가 창 가운데에
-    var crown = DESK.crown - up, chin = DESK.chin - up;
+    var crown = D.crown, chin = D.chin;
     var h = (chin - crown) / Math.max(0.1, face[2] - face[1]), w = h * dog.naturalWidth / dog.naturalHeight;
     if (fw && face[3] * w > fw) { var k = fw / (face[3] * w); h *= k; w *= k; }   // 앱 ridePose와 같게 — 턱 선은 그대로
-    var x = DESK.cx - face[0] * w, top = chin - face[2] * h;
+    var x = D.cx - face[0] * w, top = chin - face[2] * h;
     var d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
     var dg = d.getContext('2d'); dg.imageSmoothingEnabled = false;
     dg.drawImage(dog, Math.round(x * S), Math.round((top + PAD) * S), Math.round(w * S), Math.round(h * S));
@@ -78,8 +79,8 @@
     g.drawImage(d, 0, 0);
     return c;
   }
-  Promise.all([load('icons/azit-hd/desk_boss.webp'), load('icons/azit-room/desk_boss_win.png')]).then(function (a) {
-    var desk = a[0], mask = a[1], tb = document.querySelector('#t tbody');
+  Promise.all([load('icons/azit-hd/desk_boss.webp'), load('icons/azit-room/desk_boss_win.png?v=8'), load('sian-ref/desk_boss_win_old.png')]).then(function (a) {
+    var desk = a[0], mask = a[1], maskOld = a[2], tb = document.querySelector('#t tbody');
     DOGS.forEach(function (dd) {
       var tr = document.createElement('tr'), td0 = document.createElement('td'); td0.className = 'name'; td0.textContent = dd[1]; tr.appendChild(td0);
       var cells = VARS.map(function () { var td = document.createElement('td'); tr.appendChild(td); return td; });
@@ -91,7 +92,7 @@
         if (!dog) return;
         var hd = headOf(dog), f0 = RIDE_FACE[dd[0]] || [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)];   // 앱 faceOf와 같은 어림
         var face = [f0[0], f0[1], f0[2], hd.hw];
-        VARS.forEach(function (v, i) { cells[i].appendChild(draw(desk, mask, dog, face, v.up, v.fw)); });
+        VARS.forEach(function (v, i) { cells[i].appendChild(draw(desk, v.mask === 'old' ? maskOld : mask, dog, face, v)); });
       });
     });
   });
