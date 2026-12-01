@@ -4870,7 +4870,7 @@
   // 움직임·효과(나는 길·박자·그림자·먼지·도는 선·프로펠러)는 여기서 그린다. 그림은 오른쪽을 본다 — 왼쪽으로 날 땐 바로 돌아섬(종이 뒤집기 X).
   // 프로펠러: 4판 그림(꼬리만 세움 — 12/1 "앱이 그리기로")은 앱이 꼬리 끝(tipOf)에 날개 4개 번짐을 얹고, 그림에 원반이 있는 예전 판(COPTER_ART)은 그림 그대로.
   // 나오는 때(표대로): 내 방에서만 — 마지막으로 본 지 6시간 넘어 들어올 때(하루 2번까지) · 우리 개를 빠르게 세 번 톡톡톡. 나는 중에 누르면 바로 철퍼덕.
-  // 안 나오는 때: 견종 그림이 없는 개(파란 니트) · 사진으로 만든 우리 개·역할 옷(그 개 그림으로 새로 그려야 함 — 아직 없음) · 개모차·방석 · 휴대폰 '동작 줄이기'.
+  // 안 나오는 때: 견종 그림이 없는 개(파란 니트) · 개모차·방석 · 휴대폰 '동작 줄이기'. 사진으로 만든 우리 개·역할 옷은 12/01부터 그 한 장으로 난다(photoSheet).
   // 머리 장식은 나는 동안만 숨긴다(9컷마다 머리 자리가 달라서).
   var COPTER_V = 1, COPTER_KEY = 'walson_copter_v1';
   var COPTER_IDS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound',
@@ -4886,7 +4886,27 @@
   function copterTrack(how, end) { try { if (window.WalsonTrack) WalsonTrack.send('azit_copter', { how: how, end: end, dog: copter ? copter.id : '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
   function copterCan() {
     var id = cur && cur.dog;
-    return !RM && view === -1 && !HE && !editMode && !!cur && !!cur.me && COPTER_IDS.indexOf(id) >= 0 && !host.seat && !host.mode && !document.hidden && !!window.WalsonSheet;
+    return !RM && view === -1 && !HE && !editMode && !!cur && !!cur.me && copterOk(id) && !host.seat && !host.mode && !document.hidden;
+  }
+  // 12/01 가르시아 "사진 강아지도 꼬리콥터 나오게" — 사진으로 그린 우리 개(옷 입은 그림도)는 9컷이 없어 그 한 장으로 난다:
+  // 움직임(빙글·웅크림·폴짝·날기·철퍼덕)과 꼬리 끝 프로펠러·도는 선·먼지는 견종과 같은 길, 그림만 한 장(photoSheet). 9컷을 받으면 견종처럼 바꿔 끼우면 된다
+  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID; }
+  function copterOk(id) { return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  function photoSheet(id) {
+    var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = !dogSrc[id].px; g.drawImage(im, 0, 0, w, h);
+    // 프로펠러 자리 — 그림 공장 캐릭터는 앞을 보고 앉아 꼬리가 몸 뒤에 있다. 그래서 엉덩이 뒤(가운데 조금 오른쪽·아래 40%)에서 몸 뒤로 돌린다
+    // (drawCopter가 그림보다 먼저 그려 날개 끝만 양옆으로 보이게). 색은 그 자리 털
+    var dd = g.getImageData(0, 0, w, h).data, best = { x: Math.round(w * 0.6), y: Math.round(h * 0.62) };
+    var r = 0, g2 = 0, b = 0, m = 0;
+    for (var yy = Math.max(0, best.y - 10); yy < Math.min(h, best.y + 10); yy++) for (var xx = Math.max(0, best.x - 12); xx < Math.min(w, best.x + 12); xx++) {
+      var i = (yy * w + xx) * 4; if (dd[i + 3] < 200 || dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11 < 55) continue;
+      r += dd[i]; g2 += dd[i + 1]; b += dd[i + 2]; m++;
+    }
+    var p = { c: c, w: w, h: h, tip: { x: best.x, y: best.y }, back: true, col: m ? [Math.round(r / m), Math.round(g2 / m), Math.round(b / m)] : [200, 160, 120] };
+    var poses = {}; ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].forEach(function (k) { poses[k] = p; });
+    return { poses: poses, im: im, one: true };
   }
   function copterTips(sh) {   // 꼬리 끝 — 오른쪽을 보는 그림이라 왼쪽 55% 안에서 가장 위의 점, 색은 그 아래 털
     ['crouch', 'jump', 'fly1', 'fly2', 'flail'].forEach(function (n) {
@@ -4912,6 +4932,11 @@
     });
   }
   function copterSheet(id) {
+    if (photoId(id)) {   // 사진 강아지 — 그림이 바뀌면 다시
+      if (!dogSrc[id]) return Promise.reject();
+      if (!copterSheets[id] || copterSheets[id].im !== dogSrc[id].im) copterSheets[id] = photoSheet(id);
+      return Promise.resolve(copterSheets[id]);
+    }
     if (copterSheets[id]) return Promise.resolve(copterSheets[id]);
     return new Promise(function (ok, no) {
       var im = new Image();
@@ -5046,9 +5071,10 @@
     if (air) ctx.translate(x, foot - h * s.sy / 2); else ctx.translate(x, foot);
     ctx.rotate(s.rot); ctx.scale(s.sx * s.face, s.sy);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
     var rotorSeg = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
-    if (rotorSeg && !COPTER_ART[c.id] && p.tip) {   // 4판 — 꼬리 끝에 앱 프로펠러
+    if (rotorSeg && p.back) cpBlades(-ax + p.tip.x * sc, top0 + p.tip.y * sc, Math.max(8, Math.min(30, w * 0.62)), p.col, t, P.short, u * 2);   // 사진 강아지 — 몸 뒤에서(그림이 앞을 가림)
+    ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
+    if (rotorSeg && !COPTER_ART[c.id] && p.tip && !p.back) {   // 4판 — 꼬리 끝에 앱 프로펠러
       var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4))), tx = -ax + p.tip.x * sc, ty = top0 + p.tip.y * sc;
       var f1 = sh.poses.fly1, f2 = sh.poses.fly2;
       if (air && s.seg !== 'jump' && f1 && f2 && f1.tip && f2.tip) {   // 12/01 "프로펠러가 중간에 튀네" — 날갯짓 두 그림의 꼬리 끝이 옆으로 많게는 몸 40%씩 달라서, 나는 동안은 두 끝의 가운데 한 자리에(몸 가운데 기준)
@@ -5589,7 +5615,7 @@
   var MEME_ON = /[?&]meme=1/.test(location.search), MEME_DOG = (location.search.match(/[?&]memedog=([a-z_]+)/) || [])[1] || '';
   var MEME_FPS = 12.5, MEME_PX = 480, MEME_BAND = 104, memeBlob = null, memeUrl = '', memeBusy = false;
   function memeId() { return MEME_DOG || (cur && cur.dog); }
-  function memeDogOk() { return !!(MEME_ON && cur && cur.me && COPTER_IDS && COPTER_IDS.indexOf(memeId()) >= 0 && window.WalsonSheet && window.WalsonGif); }
+  function memeDogOk() { return !!(MEME_ON && cur && cur.me && copterOk(memeId()) && window.WalsonGif); }   // 사진 강아지도(12/01)
   function memeTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_meme', { what: 'copter', act: act, dog: cur ? cur.dog : '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
   function memeFile() { var d = new Date(); return 'walson-copter-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.gif'; }
   function memeOff() {

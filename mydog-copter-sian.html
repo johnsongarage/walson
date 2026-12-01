@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>실제 강아지 꼬리콥터 짤</title>
+<!-- 12/01 밤 가르시아 "랜덤으로 고른 실제 강아지를 2D 캐릭터로 먼저 만들고 그걸로 개짤" → 수동으로 프롬프트(sian-ref/copter/PROMPTS-mydog.md)를 돌려 받은 그림 →
+     "이걸 샘플로 시안 페이지에 올려 줘, 원본 개가 이렇게 되었다를 짤로 표현해 줘".
+     짤 = 원본 사진 → 캐릭터(앞모습) → 꼬리콥터 9컷(dog-sheet.js 'copter'로 자름)이 이어지는 한 장면. 프로펠러는 앱처럼 꼬리 끝에 날개 넷(그림엔 꼬리만).
+     움직임은 아지트 꼬리콥터(azit.html copterState)를 줄인 것 — 살랑 → 빙글빙글 → 웅크림 → 폴짝 → 날기(좌우 한 번) → 내려옴 → 철퍼덕.
+     [짤 저장]은 이 휴대폰 안에서 GIF로(gif-maker.js, 밖으로 보내는 것 없음). 그림: sian-ref/mydog-copter -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fbf3ee; color: #2a2026; font-size: 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: #6f6168; margin: 0 0 14px; line-height: 1.55; word-break: keep-all; }
+  .cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .meme { width: 420px; max-width: 100%; }
+  .meme canvas { display: block; width: 100%; aspect-ratio: 1; border: 3px solid #2a2026; border-radius: 16px; box-shadow: 4px 4px 0 #2a2026; background: #f3e9da; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btns button { flex: 1; height: 48px; border-radius: 12px; border: 2px solid #2a2026; background: #fff; font: 800 16px Pretendard, sans-serif; cursor: pointer; }
+  .btns button.go { background: #b4567a; color: #fff; border-color: #2a2026; }
+  .btns button:disabled { opacity: .5; cursor: default; }
+  .gif { margin-top: 12px; }
+  .gif img { display: block; width: 100%; border: 2px solid #2a2026; border-radius: 10px; }
+  .meta { font-size: 14px; color: #6f6168; margin: 6px 0 0; }
+  .steps { flex: 1; min-width: 280px; }
+  .steps h2 { font-size: 16px; font-weight: 900; margin: 0 0 10px; }
+  .step { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; background: #fff; border: 2px solid #2a2026; border-radius: 12px; padding: 10px; }
+  .step img { width: 120px; height: 120px; object-fit: contain; border-radius: 8px; background: #f3e9da; }
+  .step b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .step span { font-size: 14px; color: #6f6168; line-height: 1.5; word-break: keep-all; }
+  .step a { color: #a3466a; font-weight: 800; }
+  ul { font-size: 14px; color: #4a3f45; line-height: 1.6; padding-left: 18px; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>실제 강아지 → 캐릭터 → 꼬리콥터 짤</h1>
+  <p class="sub">아무 강아지 사진 한 장으로 그림 AI를 두 번 돌려 만든 샘플이에요. 사진 → 캐릭터 기준 그림 → 꼬리콥터 9컷.</p>
+  <div class="cols">
+    <div class="meme">
+      <canvas id="cv" width="480" height="480" aria-label="원본 사진이 캐릭터가 되어 꼬리콥터로 나는 짤"></canvas>
+      <div class="btns"><button type="button" id="replay">처음부터</button><button type="button" class="go" id="save">짤 저장(GIF)</button></div>
+      <div class="gif" id="gif" hidden><img id="gifimg" alt="만든 짤"><p class="meta" id="gifmeta"></p></div>
+    </div>
+    <div class="steps">
+      <h2>만든 순서</h2>
+      <div class="step"><img src="sian-ref/mydog-copter/photo.webp" alt="원본 사진"><div><b>① 원본 사진</b><span>아무 강아지 사진 한 장(치와와).</span></div></div>
+      <div class="step"><img src="sian-ref/mydog-copter/ref.webp" alt="캐릭터 기준 그림"><div><b>② 캐릭터 기준 그림</b><span>사진 → 옆모습 서기 + 앞모습 앉기. 여기서 닮음을 먼저 맞춰요.</span></div></div>
+      <div class="step"><img src="sian-ref/mydog-copter/copter.webp" alt="꼬리콥터 9컷"><div><b>③ 꼬리콥터 9컷</b><span>기준 그림 → 3×3. 프로펠러는 앱이 그려요.</span></div></div>
+      <div class="step"><img src="sian-ref/mydog-copter/front.webp" alt="앞모습 캐릭터"><div><b>프롬프트</b><span><a href="sian-ref/copter/PROMPTS-mydog.md">PROMPTS-mydog.md</a> — ① 기준 그림 · ② 꼬리콥터 · 고치기 한 줄</span></div></div>
+      <ul id="notes"></ul>
+    </div>
+  </div>
+</div>
+<script src="dog-sheet.js"></script>
+<script src="gif-maker.js"></script>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = 480, H = 480, GROUND = 420;
+  var IMG = {}, sheet = null;
+  function load(n, src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { IMG[n] = im; ok(); }; im.onerror = function () { ok(); }; im.src = src; }); }
+
+  // ── 시간표(초) — 사진 → 캐릭터 → 꼬리콥터 ──
+  var T_PHOTO = 1.6, T_MORPH = 0.7, T_CHAR = 1.1;
+  var C0 = T_PHOTO + T_MORPH + T_CHAR;   // 꼬리콥터 시작
+  var SEG = [['wag', 0.6], ['spin', 0.9], ['crouch', 0.5], ['jump', 0.35], ['fly', 2.7], ['down', 0.7], ['land', 1.2]];
+  var S = {}, at = 0; SEG.forEach(function (s) { S[s[0]] = { t0: at, t1: at + s[1] }; at += s[1]; });
+  var CT = at, TOTAL = C0 + CT + 0.6;
+  var ALT = 150, AMP = 120, LOOP = 2.7;
+  function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  function swaps(t0, t1, iv, k, min) { var a = t0, o = []; while (a < t1) { o.push(a); a += iv; iv = Math.max(min, iv * k); } return o; }
+  var SW = swaps(S.wag.t0, S.wag.t1, 0.2, 0.9, 0.16), SS = swaps(S.spin.t0, S.spin.t1, 0.14, 0.8, 0.06);
+  function nth(l, t) { var n = 0; for (var i = 0; i < l.length; i++) if (t >= l[i]) n = i; return n; }
+  function state(t) {
+    var s = { cut: 'wag', dx: 0, lift: 0, rot: 0, sx: 1, sy: 1, face: 1, prop: false };
+    var k;
+    if (t < S.wag.t1) s.cut = nth(SW, t) % 2 ? 'spin1' : 'wag';
+    else if (t < S.spin.t1) { s.cut = ['wag', 'spin1', 'spin2'][nth(SS, t) % 3]; }
+    else if (t < S.crouch.t1) { k = ease((t - S.crouch.t0) / 0.25); s.cut = 'crouch'; s.sy = 1 - 0.12 * k; s.sx = 1 + 0.06 * k; s.prop = true; }
+    else if (t < S.jump.t1) { k = (t - S.jump.t0) / (S.jump.t1 - S.jump.t0); s.cut = 'jump'; s.lift = ALT * (1 - Math.pow(1 - k, 2.2)); s.prop = true; }
+    else if (t < S.fly.t1) {
+      k = t - S.fly.t0; var ph = 2 * Math.PI * k / LOOP, end = S.fly.t1 - S.fly.t0;
+      s.dx = AMP * Math.sin(ph) * Math.min(1, (end - k) / 0.4); s.face = Math.cos(ph) >= 0 ? 1 : -1;
+      s.lift = ALT + 9 * Math.sin(2 * Math.PI * 2 * k) * Math.min(1, k / 0.3);
+      s.rot = 5 * Math.PI / 180 * Math.sin(2 * Math.PI * k);
+      var turn = Math.abs(k - LOOP / 4) < 0.16 || Math.abs(k - LOOP * 3 / 4) < 0.16;
+      s.cut = turn ? 'flail' : (Math.floor(k / 0.16) % 2 ? 'fly2' : 'fly1'); s.prop = true;
+    } else if (t < S.down.t1) { k = (t - S.down.t0) / (S.down.t1 - S.down.t0); s.lift = ALT * (1 - Math.pow(k, 1.8)); s.cut = Math.floor(k * 6) % 2 ? 'fly2' : 'fly1'; s.prop = true; }
+    else { k = t - S.land.t0; var bb = Math.exp(-6 * k) * Math.cos(13 * k); s.cut = 'land'; s.sy = 1 - 0.2 * bb; s.sx = 1 + 0.12 * bb; }
+    return s;
+  }
+
+  // 꼬리 끝(오른쪽을 보는 그림 — 왼쪽 55% 안에서 가장 위 점)·털색
+  function tips(sh) {
+    ['crouch', 'jump', 'fly1', 'fly2', 'flail'].forEach(function (n) {
+      var p = sh.poses[n]; if (!p) return;
+      var w = p.w, h = p.h, d = p.c.getContext('2d').getImageData(0, 0, w, h).data, xr = Math.floor(w * 0.55);
+      for (var y = 0; y < h; y++) {
+        var xs = 0, k = 0, x;
+        for (x = 0; x < xr; x++) if (d[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
+        if (k < 2) continue;
+        var tx = Math.round(xs / k), r = 0, gg = 0, b = 0, m = 0;
+        for (var yy = y + 2; yy < Math.min(h, y + 24); yy++) for (x = Math.max(0, tx - 8); x < Math.min(w, tx + 9); x++) {
+          var i = (yy * w + x) * 4; if (d[i + 3] < 200 || d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 55) continue;
+          r += d[i]; gg += d[i + 1]; b += d[i + 2]; m++;
+        }
+        p.tip = { x: tx, y: y + 6 }; p.col = m ? [r / m, gg / m, b / m].map(Math.round) : [110, 70, 60];
+        return;
+      }
+    });
+  }
+  function blades(X, Y, R, c, t) {   // 꼬리 날개 넷 — 납작한 원을 돌고 지나간 자리에 옅은 번짐
+    var dk = 'rgb(' + c.map(function (v) { return Math.round(v * 0.6); }) + ')', fill = 'rgb(' + c + ')', ky = 0.3, wb = R * 0.22, th = t * 22;
+    function blade(a, alpha) {
+      var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa, px = -sa * wb, py = ca * wb * ky;
+      g.globalAlpha = alpha; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(mx + px, my + py, tx, ty); g.quadraticCurveTo(mx - px, my - py, X, Y); g.closePath();
+      g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = dk; g.stroke();
+    }
+    g.save();
+    for (var i = 0; i < 4; i++) { var a = th + i * Math.PI / 2; blade(a - 0.35, 0.18); blade(a - 0.18, 0.35); blade(a, 1); }
+    g.globalAlpha = 1; g.fillStyle = dk; g.beginPath(); g.arc(X, Y, 4, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  function bg() {
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fdf6ec'); gr.addColorStop(1, '#f1e2cc');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(120, 90, 70, .1)'; g.fillRect(0, GROUND + 6, W, H - GROUND);
+  }
+  function caption(text, alpha) {
+    if (!text || alpha <= 0) return;
+    g.save(); g.globalAlpha = alpha; g.font = '900 30px Pretendard, sans-serif'; g.textAlign = 'center';
+    var w = g.measureText(text).width + 36;
+    g.fillStyle = 'rgba(42, 32, 38, .82)'; roundRect(W / 2 - w / 2, 18, w, 48, 24); g.fill();
+    g.fillStyle = '#fff'; g.fillText(text, W / 2, 53); g.restore();
+  }
+  function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function brand(alpha) {
+    g.save(); g.globalAlpha = alpha * 0.75; g.fillStyle = '#2a2026'; g.font = '900 16px Pretendard, sans-serif'; g.textAlign = 'right';
+    g.fillText('WALSON', W - 16, H - 16); g.restore();
+  }
+  function photoAt(alpha, zoom) {
+    var im = IMG.photo; if (!im) return;
+    // 바탕 = 같은 사진을 꽉 채워 흐리게, 위 = 사진 전체(머리·발이 잘리지 않게)
+    var kc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.1, kf = Math.min((W - 40) / im.naturalWidth, (H - 70) / im.naturalHeight) * zoom;
+    g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true;
+    g.filter = 'blur(14px) brightness(.9)'; g.drawImage(im, (W - im.naturalWidth * kc) / 2, (H - im.naturalHeight * kc) / 2, im.naturalWidth * kc, im.naturalHeight * kc); g.filter = 'none';
+    var w = im.naturalWidth * kf, h = im.naturalHeight * kf, x = (W - w) / 2, y = 76 + (H - 76 - h) / 2 - 4;
+    roundRect(x, y, w, h, 14); g.save(); g.clip(); g.drawImage(im, x, y, w, h); g.restore();
+    g.restore();
+  }
+  function charAt(alpha, scale) {
+    var im = IMG.front; if (!im) return;
+    var h = 330 * scale, w = im.naturalWidth * h / im.naturalHeight;
+    g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.drawImage(im, W / 2 - w / 2, GROUND - h, w, h); g.restore();
+  }
+  var DOG_H = 230;   // 서 있는 컷 키(화면 점)
+  function dogAt(t) {
+    if (!sheet) return;
+    var s = state(t), p = sheet.poses[s.cut] || sheet.poses.wag; if (!p) return;
+    var k = DOG_H / sheet.maxH, w = p.w * k, h = p.h * k, cx = W / 2 + s.dx, foot = GROUND - s.lift;
+    // 그림자
+    g.save(); g.fillStyle = 'rgba(60, 40, 30,' + (0.18 * Math.max(0.25, 1 - s.lift / 220)) + ')';
+    g.beginPath(); g.ellipse(W / 2 + s.dx, GROUND + 4, Math.max(20, 70 - s.lift * 0.2), 9, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    g.save(); g.translate(cx, foot); g.rotate(s.rot); g.scale(s.face * s.sx, s.sy);
+    var ax = (p.ax != null ? p.ax : p.w / 2) * k, ay = (p.ay != null ? p.ay : p.h) * k;
+    g.imageSmoothingEnabled = true; g.drawImage(p.c, -ax, -ay, w, h);
+    if (s.prop && p.tip) blades(p.tip.x * k - ax, p.tip.y * k - ay - 6, 34, p.col || [110, 70, 60], t);
+    g.restore();
+  }
+
+  function frame(t) {
+    bg();
+    if (t < T_PHOTO) { photoAt(1, 1 + t * 0.02); caption('이 강아지가', Math.min(1, t / 0.3)); }
+    else if (t < T_PHOTO + T_MORPH) {
+      var k = (t - T_PHOTO) / T_MORPH;
+      photoAt(1 - k, 1 + T_PHOTO * 0.02 + k * 0.06); charAt(k, 0.9 + 0.1 * ease(k));
+      caption('캐릭터가 되고', k);
+    } else if (t < C0) {
+      var b = Math.sin(Math.min(1, (t - T_PHOTO - T_MORPH) / 0.35) * Math.PI) * 0.04;
+      charAt(1, 1 + b); caption('캐릭터가 되고', 1);
+    } else {
+      var tc = t - C0;
+      if (tc < 0.25) charAt(1 - tc / 0.25, 1);
+      dogAt(tc);
+      var fly = tc >= S.crouch.t0 && tc < S.land.t0;
+      caption(tc < S.crouch.t0 ? '꼬리를 돌리더니' : fly ? '날았다!' : '철퍼덕', 1);
+    }
+    brand(1);
+  }
+
+  var start = performance.now(), raf = 0, paused = false;
+  function loop(now) {
+    var t = ((now - start) / 1000) % TOTAL;
+    frame(t); raf = requestAnimationFrame(loop);
+  }
+  document.getElementById('replay').onclick = function () { start = performance.now(); };
+
+  // ── 짤 저장(GIF, 이 휴대폰 안에서만) ──
+  document.getElementById('save').onclick = function () {
+    if (!window.WalsonGif) return;
+    var btn = this; btn.disabled = true; btn.textContent = '만드는 중…';
+    cancelAnimationFrame(raf);
+    setTimeout(function () {
+      var FPS = 10, n = Math.ceil(TOTAL * FPS), frames = [];
+      for (var i = 0; i < n; i++) { frame(i / FPS); frames.push(g.getImageData(0, 0, W, H)); }
+      var bytes = WalsonGif.encode(frames, { delay: 10 }), url = URL.createObjectURL(WalsonGif.blob(bytes));
+      var img = document.getElementById('gifimg'); img.src = url;
+      document.getElementById('gifmeta').textContent = 'GIF ' + Math.round(bytes.length / 1024) + 'KB · ' + n + '장 · 길게 눌러 저장';
+      document.getElementById('gif').hidden = false;
+      var a = document.createElement('a'); a.href = url; a.download = 'walson-copter.gif'; document.body.appendChild(a); a.click(); a.remove();
+      btn.disabled = false; btn.textContent = '짤 저장(GIF)';
+      start = performance.now(); raf = requestAnimationFrame(loop);
+    }, 30);
+  };
+
+  Promise.all([load('photo', 'sian-ref/mydog-copter/photo.webp'), load('front', 'sian-ref/mydog-copter/front.webp'), load('sheet', 'sian-ref/mydog-copter/copter.webp')]).then(function () {
+    if (IMG.sheet && window.WalsonSheet) {
+      try { sheet = WalsonSheet.cut(IMG.sheet, 'copter'); tips(sheet); } catch (e) { sheet = null; }
+    }
+    document.getElementById('notes').innerHTML = [
+      '<li>그림 AI는 두 번(기준 그림 · 9컷). 짤 움직임·프로펠러·글자는 이 화면이 그려요.</li>',
+      '<li>9컷 자르기: ' + (sheet ? (Object.keys(sheet.poses).length + '컷' + (sheet.bad && sheet.bad.length ? ' · 확인 필요 ' + sheet.bad.join(', ') : ' 모두 잘림')) : '못 자름') + '</li>'
+    ].join('');
+    raf = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
