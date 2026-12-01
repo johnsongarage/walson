@@ -938,14 +938,16 @@
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
-  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 3, room_lilac: 5, room_pink: 5, room_night: 5 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로)
+  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 3, room_smooth: 1, room_lilac: 5, room_pink: 5, room_night: 5 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로)
     // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
   function roomPic(name) {
     if (roomPics[name]) return roomPics[name];
     if (!roomLoading[name]) {
       roomLoading[name] = true;
-      loadImg(HDI + name + '-1x.webp?v=' + (ROOM_V[name] || HD_V)).then(function (im) { if (im && !roomPics[name]) { roomPics[name] = im; roomPics[name].small = true; roomCache = {}; staticDirty = true; kick(); } });
-      loadImg(HDI + name + '.webp?v=' + (ROOM_V[name] || HD_V)).then(function (im) { if (im) { roomPics[name] = im; roomCache = {}; staticDirty = true; kick(); } });
+      // 12/01 매끈한 방 시험(azit.html?room=smooth — 크림 방만 _dev/azit-room-smooth.py 그림으로, 비교 시안 room-smooth-sian.html)
+      var file = name === 'room' && /[?&]room=smooth\b/.test(location.search) ? 'room_smooth' : name;
+      loadImg(HDI + file + '-1x.webp?v=' + (ROOM_V[file] || HD_V)).then(function (im) { if (im && !roomPics[name]) { roomPics[name] = im; roomPics[name].small = true; roomCache = {}; staticDirty = true; kick(); } });
+      loadImg(HDI + file + '.webp?v=' + (ROOM_V[file] || HD_V)).then(function (im) { if (im) { roomPics[name] = im; roomCache = {}; staticDirty = true; kick(); } });
     }
     return null;
   }
