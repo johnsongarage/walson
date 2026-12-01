@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>꼬리콥터 짤 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 꼬리콥터 짤(12/01 가르시아 "짤 생성기라는 타이틀이 있어야 이 앱이 그나마 성공" → "짤 저장부터" → "이건 시안페이지에 올려봐").
+     왼쪽 = 진짜 아지트(azit.html?meme=1&memedog=견종 — 이 시안에서만 [짤] 단추가 보임, 고른 견종으로 짤을 만든다. 방은 내 방 그대로).
+     오른쪽 = 만든 GIF(아지트가 postMessage로 알려 줌) · 크기. 만드는 길은 azit.html makeMeme · gif-maker.js. 앱에 넣을 땐 MEME_ON 조건만 푼다. */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fbf3ee; color: #2a2026; font-size: 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: #6f6168; margin: 0 0 14px; line-height: 1.55; word-break: keep-all; }
+  .pick { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; flex-wrap: wrap; }
+  select { font: 700 16px Pretendard, sans-serif; padding: 8px 10px; border: 2px solid #2a2026; border-radius: 8px; background: #fff; }
+  .cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { width: 375px; max-width: 100%; height: 720px; border: 3px solid #2a2026; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 4px 4px 0 #2a2026; }
+  .phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .out { flex: 1; min-width: 280px; }
+  .out h2 { font-size: 16px; font-weight: 900; margin: 0 0 8px; }
+  .out img { display: block; width: 100%; max-width: 420px; border: 2px solid #2a2026; border-radius: 10px; background: #fff; }
+  .empty { max-width: 420px; aspect-ratio: 480 / 584; border: 2px dashed #b9a9b0; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #6f6168; font-size: 14px; text-align: center; padding: 16px; }
+  .empty[hidden] { display: none; }
+  .meta { font-size: 14px; color: #6f6168; margin: 8px 0 0; }
+  ul { font-size: 14px; color: #4a3f45; line-height: 1.6; padding-left: 18px; margin: 14px 0 0; max-width: 420px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>꼬리콥터 짤 — 움직이는 그림 저장·공유</h1>
+  <p class="sub">견종을 고르고, 왼쪽 방 오른쪽 아래 <b>[짤]</b>을 눌러 보세요. 약 8초짜리 GIF가 만들어지고 [사진 저장]·[공유]가 떠요. 휴대폰 안에서만 만들고 위치는 안 들어가요.</p>
+  <div class="pick"><label for="dog"><b>견종</b></label><select id="dog"></select></div>
+  <div class="cols">
+    <div class="phone"><iframe id="azit" title="아지트(짤 시안)"></iframe></div>
+    <div class="out">
+      <h2>만든 짤</h2>
+      <div class="empty" id="empty">[짤]을 누르면 여기에도 보여요</div>
+      <img id="gif" alt="만든 꼬리콥터 짤" hidden>
+      <p class="meta" id="meta"></p>
+      <ul>
+        <li>그림 = 우리 개 둘레 정사각 480 + 아래 띠("○○ 꼬리콥터 출동!" · WALSON 두 줄)</li>
+        <li>12.5장/초 · 100장 · 끝없이 반복 · 처음·끝 장면은 조금 길게</li>
+        <li>방은 내 방 그대로, 강아지만 고른 견종(사진으로 그린 우리 개는 꼬리콥터 그림이 아직 없음)</li>
+        <li>아이폰은 그림을 꾹 눌러 "사진 앱에 저장"</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="azit-room.js?v=54"></script>
+<script>
+  (function () {
+    var IDS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound',
+      'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];   // azit.html COPTER_IDS와 같게
+    var names = {};
+    ((window.WalsonAzit && WalsonAzit.DOGS) || []).forEach(function (d) { names[d.id] = d.breed; });
+    var sel = document.getElementById('dog'), frame = document.getElementById('azit');
+    IDS.forEach(function (id) { var o = document.createElement('option'); o.value = id; o.textContent = names[id] || id; sel.appendChild(o); });
+    var start = (location.hash.match(/dog=([a-z_]+)/) || [])[1];
+    sel.value = IDS.indexOf(start) >= 0 ? start : 'shiba';
+    function load() { frame.src = 'azit.html?meme=1&memedog=' + sel.value; history.replaceState(null, '', '#dog=' + sel.value); }
+    sel.addEventListener('change', load); load();
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || !e.data.walsonMeme) return;
+      var im = document.getElementById('gif');
+      im.src = e.data.walsonMeme; im.hidden = false; document.getElementById('empty').hidden = true;
+      document.getElementById('meta').textContent = (names[sel.value] || sel.value) + ' · ' + Math.round(e.data.size / 1024) + 'KB';
+    });
+  })();
+</script>
+</body>
+</html>

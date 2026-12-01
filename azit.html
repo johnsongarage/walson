@@ -5540,8 +5540,11 @@
   // 내 방 [짤] → 우리 개가 화면에서 꼬리콥터로 날고, 같은 비행을 방 사진과 같은 그리기 길(render)로 한 장면씩 다시 그려(우리 개 둘레 정사각, 480점)
   // 움직이는 그림(GIF — gif-maker.js) 한 장. 아래 띠에 "○○ 꼬리콥터 출동!"과 WALSON 두 줄(밖으로 나가는 그림 — 홍보물 규칙, site-config.js brand).
   // 이 휴대폰 안에서만 만들고 위치·사진 정보는 없다. 꼬리콥터 그림이 없는 개(사진으로 그린 우리 개·역할 옷·니트)는 단추를 숨긴다 — 그 개 9컷이 생기면 저절로.
+  // 12/01 가르시아 "이건 시안페이지에 올려봐" — 앱엔 아직 안 보이고 시안(copter-meme-sian.html)이 여는 azit.html?meme=1에서만. memedog=견종이면 그 견종으로(내 개 대신)
+  var MEME_ON = /[?&]meme=1/.test(location.search), MEME_DOG = (location.search.match(/[?&]memedog=([a-z_]+)/) || [])[1] || '';
   var MEME_FPS = 12.5, MEME_PX = 480, MEME_BAND = 104, memeBlob = null, memeUrl = '', memeBusy = false;
-  function memeDogOk() { return !!(cur && cur.me && COPTER_IDS && COPTER_IDS.indexOf(cur.dog) >= 0 && window.WalsonSheet && window.WalsonGif); }
+  function memeId() { return MEME_DOG || (cur && cur.dog); }
+  function memeDogOk() { return !!(MEME_ON && cur && cur.me && COPTER_IDS && COPTER_IDS.indexOf(memeId()) >= 0 && window.WalsonSheet && window.WalsonGif); }
   function memeTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_meme', { what: 'copter', act: act, dog: cur ? cur.dog : '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
   function memeFile() { var d = new Date(); return 'walson-copter-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.gif'; }
   function memeOff() {
@@ -5566,9 +5569,10 @@
   function memeFrame(bag, t) {   // roomShot과 같은 길 — 그림 보관함은 bag에 두고 장면마다 다시 씀, 우리 개는 bag의 꼬리콥터(시각 t)
     var keep = { canvas: canvas, ctx: ctx, Z: Z, K: K, VW: VW, VH: VH, OX: OX, OY: OY, sl: staticLayer, sn: staticNight, sd: staticDirty, sp: sprites, wh: wallHits,
       dog: dogCache, bmp: bmpCache, room: roomCache, base: roomBaseCache, fill: fillCache, ride: rideCache, rm: rideMasks, ball: ballSmall, cop: copter,
-      hi: host.i, hj: host.j, hf: host.flip };
+      hi: host.i, hj: host.j, hf: host.flip, cd: cur.dog };
     try {
       host.i = bag.hi; host.j = bag.hj; host.flip = false;   // 처음 자리에서(화면 강아지가 그사이 걸어도)
+      cur.dog = bag.cop.id;   // 시안에서 고른 견종(memedog)
       Z = bag.Z; K = 1; VW = bag.side; VH = bag.side; OX = bag.ox; OY = bag.oy;
       canvas = bag.canvas; ctx = bag.ctx;
       dogCache = bag.dog; bmpCache = bag.bmp; roomCache = bag.room; roomBaseCache = bag.base; fillCache = bag.fill; rideCache = bag.ride; rideMasks = bag.rm; ballSmall = bag.ball;
@@ -5577,7 +5581,7 @@
       render();
       bag.sl = staticLayer; bag.sn = staticNight;
     } finally {
-      clockAt = null; copter = keep.cop; host.i = keep.hi; host.j = keep.hj; host.flip = keep.hf;
+      clockAt = null; copter = keep.cop; host.i = keep.hi; host.j = keep.hj; host.flip = keep.hf; cur.dog = keep.cd;
       canvas = keep.canvas; ctx = keep.ctx; Z = keep.Z; K = keep.K; VW = keep.VW; VH = keep.VH; OX = keep.OX; OY = keep.OY;
       staticLayer = keep.sl; staticNight = keep.sn; staticDirty = keep.sd; sprites = keep.sp; wallHits = keep.wh;
       dogCache = keep.dog; bmpCache = keep.bmp; roomCache = keep.room; roomBaseCache = keep.base; fillCache = keep.fill; rideCache = keep.ride; rideMasks = keep.rm; ballSmall = keep.ball;
@@ -5590,10 +5594,10 @@
   }
   function makeMeme() {
     if (memeBusy || !memeDogOk()) return;
-    var id = cur.dog, btn = $('gifbtn');
+    var id = memeId(), btn = $('gifbtn');
     memeBusy = true; btn.disabled = true; btn.textContent = '…';
     function done() { memeBusy = false; btn.disabled = false; btn.textContent = '짤'; }
-    if (!copter) copterStart('meme');   // 화면에서도 날기(안 되는 때 — 동작 줄이기·방석 위 — 엔 짤만)
+    if (!copter && !MEME_DOG) copterStart('meme');   // 화면에서도 날기(안 되는 때 — 동작 줄이기·방석 위 — 엔 짤만)
     var fonts = document.fonts && document.fonts.load ? Promise.all(['900 26px Pretendard', '900 20px Pretendard', '700 14px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
     Promise.all([copterSheet(id), fonts]).then(function (r) {
       var sh = r[0], PL = copterPlan(id), u = DOG_VIS / 92, hp = P(host.i, host.j);
@@ -5631,6 +5635,7 @@
           $('shot-share').hidden = !memeCanShare();
           $('shot-save').focus();
           memeTrack('make');
+          if (window.parent !== window) try { window.parent.postMessage({ walsonMeme: memeUrl, size: memeBlob.size }, location.origin); } catch (e) { /* 시안 밖이면 그만 */ }
         }, copter ? Math.max(0, (copter.t0 + copter.P.T - nowSec()) * 1000 + 300) : 0);
       })();
     }, function () { done(); });
