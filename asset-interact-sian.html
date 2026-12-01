@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>에셋 상호작용</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 에셋 상호작용 시안(2026-12-01 가르시아 "새 안에서 의자 기준으로 왼쪽으로 더 와야 하고 개 얼굴이 책상을 조금 덮는 게 자연스럽다.
+     책상 사진 주고 개 얼굴만 따는 버튼 주고 그 강아지 얼굴을 드래그로 위치 잡는 기능 … 얼굴을 따는 기능은 나중에 상호작용하는 에셋들을 만들 때도 쓰일 거야").
+     ① 에셋 고르기(책상·개모차·지붕 개집·방석 … 또는 내 그림 올리기) ② 강아지 고르기(견종 도트 · 내 그림) ③ [얼굴만 따기] — 머리 띠 너비 × 정수리~턱, 아래는 둥글게
+     ④ 얼굴을 끌어서 자리 잡기 · 크기 막대 · 얼굴이 에셋 위/뒤 ⑤ 숫자(에셋 점 단위 — 앱 RIDES와 같은 cx·crown·chin) 복사 · 따낸 얼굴 PNG 저장 · 합친 그림 저장.
+     얼굴 자리는 앱(azit.html)과 같은 계산: RIDE_FACE(견종 도트 — 얼굴 가운데·정수리·턱 비율) 또는 headOf(사진 그림 — 머리 띠에서 어림). 점 1 = 고해상도 원본 4.5픽셀.
+     이 화면은 아무것도 서버로 보내지 않는다(올린 그림도 이 브라우저 안에서만). */
+  :root { --bg: #fffdfd; --panel: #fff; --ink: #222; --soft: #666; --line: #e5dcd6; --accent: #a3466a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 16px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: var(--soft); margin: 0 0 14px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .box { border: 2px solid var(--ink); background: var(--panel); padding: 12px; margin-bottom: 12px; }
+  .box h2 { font-size: 16px; font-weight: 900; margin: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, label.btn { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); padding: 6px 10px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=file] { display: none; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row small { font-size: 14px; color: var(--soft); }
+  .face { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .face canvas { width: 96px; height: 96px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; image-rendering: pixelated; border: 1px solid var(--line); }
+  .stage { position: relative; background: #efe6da; border: 2px solid var(--ink); touch-action: none; user-select: none; overflow: hidden; }
+  .stage canvas { display: block; width: 100%; height: auto; }
+  .nums { font: 600 14px/1.6 ui-monospace, monospace; background: #f6f1ee; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; margin-top: 8px; }
+  input[type=range] { width: 100%; }
+  .msg { font-size: 14px; color: var(--soft); min-height: 1.4em; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>에셋 상호작용</h1>
+  <p class="sub">에셋을 고르고 → 강아지 얼굴만 따서 → 끌어서 자리를 잡으면 앱에 넣을 숫자가 나와요. 얼굴 따기는 다른 상호작용 에셋에도 그대로 써요.</p>
+  <div class="grid">
+    <div>
+      <div class="box"><h2>① 에셋</h2><div class="chips" id="assets"></div>
+        <div class="row"><label class="btn" for="up-asset">내 그림 올리기</label><input type="file" id="up-asset" accept="image/*"><small id="asset-note"></small></div></div>
+      <div class="box"><h2>② 강아지</h2><div class="chips" id="dogs"></div>
+        <div class="row"><label class="btn" for="up-dog">내 강아지 그림</label><input type="file" id="up-dog" accept="image/*"><small>배경이 투명한 그림</small></div></div>
+      <div class="box"><h2>③ 얼굴만 따기</h2>
+        <div class="row"><button type="button" class="go" id="cut">얼굴만 따기</button><button type="button" id="save-face" disabled>얼굴 PNG 저장</button></div>
+        <div class="face"><canvas id="face-prev" width="96" height="96"></canvas><small id="face-note">강아지를 고르고 눌러 주세요</small></div>
+        <div class="row"><small>턱 아래 둥글게</small><input type="range" id="curve" min="0" max="20" value="8" style="width:120px"></div>
+      </div>
+      <div class="box"><h2>④ 자리</h2>
+        <div class="row"><small>얼굴 크기</small><input type="range" id="size" min="6" max="40" step="0.5" value="15"></div>
+        <div class="row"><button type="button" id="front" aria-pressed="true">얼굴이 에셋 위(덮기)</button><button type="button" id="back" aria-pressed="false">에셋 뒤(가리개)</button></div>
+        <div class="row"><button type="button" id="flip" aria-pressed="false">좌우 뒤집기</button><button type="button" id="reset">처음 자리</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+      <div class="msg">얼굴을 끌어서 옮겨요. 크기는 왼쪽 막대로.</div>
+      <div class="nums" id="nums">—</div>
+      <div class="row"><button type="button" id="copy">숫자 복사</button><button type="button" id="save-all">합친 그림 저장</button></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var HD = 4.5;   // 고해상도 원본 픽셀 / 점
+  var ASSETS = [['desk_boss', '사장님 책상', { cx: 60, crown: 16, chin: 28.5 }, 'icons/azit-room/desk_boss_win.png'], ['stroller', '개모차', { cx: 15.5, crown: 15, chin: 25.5 }, 'icons/azit-room/stroller_win.png'],
+    ['house_roof', '지붕 개집', { cx: 14.5, crown: 31, chin: 44 }, 'icons/azit-room/house_roof_win.png'], ['sofa_bed', '강아지 소파'], ['cushion_cafe_beige', '둥근 쿠션'], ['donut_cushion', '도넛 방석']];
+  var RIDE_FACE = { chihuahua: [0.44, 0.13, 0.36], dachs: [0.5, 0.05, 0.55], jindo: [0.29, 0.1, 0.3], maltese: [0.56, 0.06, 0.46], pom: [0.36, 0.06, 0.44], poodle: [0.52, 0.04, 0.55],
+    shiba: [0.69, 0.09, 0.36], spitz: [0.39, 0.11, 0.5], cocker: [0.62, 0.01, 0.35], bichon: [0.49, 0.02, 0.57], golden: [0.62, 0.01, 0.34], schnauzer: [0.49, 0.06, 0.52],
+    frenchie: [0.49, 0.16, 0.57], beagle: [0.63, 0.01, 0.32], corgi: [0.49, 0.17, 0.58], yorkie: [0.41, 0.17, 0.54], shihtzu: [0.44, 0.03, 0.54], maltipoo: [0.48, 0.02, 0.51] };
+  var DOGS = [['yorkie', '요키'], ['maltese', '말티즈'], ['poodle', '푸들'], ['pom', '포메'], ['bichon', '비숑'], ['shiba', '시바'], ['corgi', '코기'], ['golden', '골든'],
+    ['chihuahua', '치와와'], ['frenchie', '프렌치불독'], ['beagle', '비글'], ['shihtzu', '시츄'], ['maltipoo', '말티푸'], ['schnauzer', '슈나우저']];
+  function $(id) { return document.getElementById(id); }
+  function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function fileImg(f) { return new Promise(function (ok) { var u = URL.createObjectURL(f); load(u).then(function (im) { ok(im); }); }); }
+  var S = { asset: null, assetId: '', assetName: '', mask: null, pts: HD, dog: null, dogId: '', face: null, faceInfo: null, fx: 0, fy: 0, size: 15, front: true, flip: false };
+
+  // 머리 띠(azit.html headOf와 같은 셈) — 가운데 x·정수리 y(비율)·너비
+  function headOf(src) {
+    var w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height, c = document.createElement('canvas'); c.width = w0; c.height = h0;
+    var g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    var px = g.getImageData(0, 0, w0, h0).data, top = [], ymin = h0, x, y;
+    for (x = 0; x < w0; x++) { top[x] = h0; for (y = 0; y < h0; y++) if (px[(y * w0 + x) * 4 + 3] > 128) { top[x] = y; break; } if (top[x] < ymin) ymin = top[x]; }
+    var band = ymin + Math.max(2, Math.round(h0 * 0.22)), best = [0, w0 - 1], s = -1, got = null;
+    for (x = 0; x <= w0; x++) { var on = x < w0 && top[x] <= band; if (on && s < 0) s = x; if (!on && s >= 0) { if (!got || x - 1 - s > got[1] - got[0]) got = [s, x - 1]; s = -1; } }
+    if (got) best = got;
+    var ys = top.slice(best[0], best[1] + 1).sort(function (a, b) { return a - b; });
+    return { hx: (best[0] + best[1] + 1) / 2 / w0, hy: ys[Math.floor(ys.length / 2)] / h0, x0: best[0], x1: best[1] + 1, ymin: ymin };
+  }
+  // ③ 얼굴만 따기 — 머리 띠 너비(양옆 조금 여유) × 정수리 위 끝~턱, 턱 아래는 둥글게(가운데가 더 내려옴)
+  function cutFace() {
+    var im = S.dog; if (!im) return;
+    var W = im.naturalWidth, H = im.naturalHeight, hd = headOf(im), f = RIDE_FACE[S.dogId] || [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)];
+    var pad = Math.round((hd.x1 - hd.x0) * 0.06), x0 = Math.max(0, hd.x0 - pad), x1 = Math.min(W, hd.x1 + pad), y0 = Math.max(0, hd.ymin - 1);
+    var chinY = Math.round(f[2] * H), bulge = Math.round(H * Number($('curve').value) / 100), y1 = Math.min(H, chinY + bulge + 1);
+    var c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    var d = g.getImageData(0, 0, c.width, c.height), p = d.data, mid = (f[0] * W) - x0, half = Math.max(1, (x1 - x0) / 2);
+    for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) {
+      var t = Math.max(0, 1 - Math.pow((x + 0.5 - mid) / half, 2)), limit = (chinY - y0) + bulge * t;   // 턱 선 + 가운데 둥근 만큼
+      if (y > limit) p[(y * c.width + x) * 4 + 3] = 0;
+    }
+    g.putImageData(d, 0, 0);
+    S.face = c;
+    // 따낸 그림 안의 얼굴 자리(비율) — 정수리·턱·가운데
+    S.faceInfo = { cx: (f[0] * W - x0) / c.width, crown: (f[1] * H - y0) / c.height, chin: (chinY - y0) / c.height };
+    var pv = $('face-prev'), pg = pv.getContext('2d'); pg.clearRect(0, 0, 96, 96); pg.imageSmoothingEnabled = false;
+    var k = Math.min(96 / c.width, 96 / c.height); pg.drawImage(c, (96 - c.width * k) / 2, (96 - c.height * k) / 2, c.width * k, c.height * k);
+    $('face-note').textContent = c.width + '×' + c.height + ' — ' + (RIDE_FACE[S.dogId] ? '견종 잰 값' : '머리 띠로 어림');
+    $('save-face').disabled = false;
+    resetPos(); draw();
+  }
+  function resetPos() {
+    var a = ASSETS.filter(function (x) { return x[0] === S.assetId; })[0], r = a && a[2];
+    if (r) { S.size = r.chin - r.crown; S.fx = r.cx; S.fy = r.chin; }   // 얼굴 가운데 x · 턱 y(점) — 책상은 12/01 "왼쪽으로 더 · 책상을 조금 덮게" 처음 자리
+    else if (S.asset) { S.size = 15; S.fx = S.asset.naturalWidth / S.pts / 2; S.fy = S.asset.naturalHeight / S.pts / 2; }
+    $('size').value = S.size;
+  }
+  // 그리기 — 점 1 = Z 화면 픽셀
+  var cv = $('cv'), ctx = cv.getContext('2d'), Z = 6;
+  function faceRect() {
+    if (!S.face || !S.faceInfo) return null;
+    var fi = S.faceInfo, h = S.size / Math.max(0.05, fi.chin - fi.crown), w = h * S.face.width / S.face.height, cx = S.flip ? 1 - fi.cx : fi.cx;
+    return { x: S.fx - cx * w, y: S.fy - fi.chin * h, w: w, h: h };
+  }
+  function draw() {
+    if (!S.asset) return;
+    var AW = S.asset.naturalWidth / S.pts, AH = S.asset.naturalHeight / S.pts, M = 8;   // 둘레 여백(점)
+    cv.width = Math.round((AW + M * 2) * Z); cv.height = Math.round((AH + M * 2) * Z);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    var fr = faceRect();
+    function face(g) {
+      if (!fr) return;
+      g.save(); g.imageSmoothingEnabled = false;
+      var X = (fr.x + M) * Z, Y = (fr.y + M) * Z, W = fr.w * Z, H = fr.h * Z;
+      if (S.flip) { g.translate(X * 2 + W, 0); g.scale(-1, 1); }
+      g.drawImage(S.face, X, Y, W, H); g.restore();
+    }
+    if (S.front) { ctx.drawImage(S.asset, M * Z, M * Z, AW * Z, AH * Z); face(ctx); }
+    else {   // 에셋 뒤 — 앱처럼 가리개(흰 곳만 보임)로 오린 얼굴을 에셋 위에(가리개가 없으면 그냥 뒤에)
+      if (S.mask) {
+        ctx.drawImage(S.asset, M * Z, M * Z, AW * Z, AH * Z);
+        var t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; var tg = t.getContext('2d'); face(tg);
+        var mk = document.createElement('canvas'); mk.width = cv.width; mk.height = cv.height; var mg = mk.getContext('2d');
+        mg.fillStyle = '#fff'; mg.fillRect(0, 0, cv.width, M * Z); mg.drawImage(S.mask, M * Z, M * Z, AW * Z, AH * Z);
+        tg.globalCompositeOperation = 'destination-in'; tg.drawImage(mk, 0, 0); ctx.drawImage(t, 0, 0);
+      } else { face(ctx); ctx.drawImage(S.asset, M * Z, M * Z, AW * Z, AH * Z); }
+    }
+    if (fr) {   // 자리 표시 — 턱 선·가운데
+      ctx.strokeStyle = 'rgba(163,70,106,.7)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo((fr.x + M) * Z, (S.fy + M) * Z); ctx.lineTo((fr.x + fr.w + M) * Z, (S.fy + M) * Z); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo((S.fx + M) * Z, (fr.y + M) * Z); ctx.lineTo((S.fx + M) * Z, (S.fy + M) * Z); ctx.stroke(); ctx.setLineDash([]);
+    }
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    $('nums').textContent = fr
+      ? S.assetName + ' (' + (S.assetId || '내 그림') + ') — 점 단위(1점 = 원본 ' + S.pts + '픽셀)\n' +
+        S.assetId + ': { cx: ' + r1(S.fx) + ', crown: ' + r1(S.fy - S.size) + ', chin: ' + r1(S.fy) + ' }   // 얼굴 ' + (S.front ? '위(덮기)' : '뒤(가리개)') + (S.flip ? ' · 뒤집음' : '') +
+        '\n얼굴 너비 ' + r1(fr.w) + '점 · 강아지 ' + (S.dogId || '내 그림')
+      : '얼굴을 따면 숫자가 나와요';
+  }
+  // 끌기
+  var drag = null;
+  function pt(e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * cv.width / b.width / Z - 8, y: (e.clientY - b.top) * cv.height / b.height / Z - 8 }; }
+  cv.addEventListener('pointerdown', function (e) { var fr = faceRect(); if (!fr) return; var p = pt(e); drag = { dx: S.fx - p.x, dy: S.fy - p.y }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', function (e) { if (!drag) return; var p = pt(e); S.fx = p.x + drag.dx; S.fy = p.y + drag.dy; draw(); });
+  cv.addEventListener('pointerup', function () { drag = null; });
+  cv.addEventListener('pointercancel', function () { drag = null; });
+  $('size').addEventListener('input', function () { S.size = Number(this.value); draw(); });
+  $('curve').addEventListener('change', function () { if (S.face) { var keep = { fx: S.fx, fy: S.fy, size: S.size }; cutFace(); S.fx = keep.fx; S.fy = keep.fy; S.size = keep.size; $('size').value = S.size; draw(); } });
+  $('front').addEventListener('click', function () { S.front = true; this.setAttribute('aria-pressed', 'true'); $('back').setAttribute('aria-pressed', 'false'); draw(); });
+  $('back').addEventListener('click', function () { S.front = false; this.setAttribute('aria-pressed', 'true'); $('front').setAttribute('aria-pressed', 'false'); draw(); });
+  $('flip').addEventListener('click', function () { S.flip = !S.flip; this.setAttribute('aria-pressed', String(S.flip)); draw(); });
+  $('reset').addEventListener('click', function () { resetPos(); draw(); });
+  $('cut').addEventListener('click', cutFace);
+  function saveCanvas(c, name) { c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png'); }
+  $('save-face').addEventListener('click', function () { if (S.face) saveCanvas(S.face, 'face-' + (S.dogId || 'mine') + '.png'); });
+  $('save-all').addEventListener('click', function () { saveCanvas(cv, 'asset-' + (S.assetId || 'mine') + '-' + (S.dogId || 'mine') + '.png'); });
+  $('copy').addEventListener('click', function () { var t = $('nums').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copy').textContent = '복사했어요'; setTimeout(function () { $('copy').textContent = '숫자 복사'; }, 1500); }, function () { prompt('복사해 주세요', t); }); });
+
+  // ① 에셋 · ② 강아지 고르기
+  function chips(box, list, on) {
+    list.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { [].forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); on(x); });
+      box.appendChild(b);
+    });
+  }
+  function pickAsset(x) {
+    Promise.all([load('icons/azit-hd/' + x[0] + '.webp'), x[3] ? load(x[3] + '?v=8') : Promise.resolve(null)]).then(function (a) {
+      S.asset = a[0]; S.mask = a[1]; S.assetId = x[0]; S.assetName = x[1]; S.pts = HD; $('asset-note').textContent = '';
+      resetPos(); draw();
+    });
+  }
+  function pickDog(x) {
+    load('icons/dot-dogs/px/' + x[0] + '.png?v=8').then(function (im) { S.dog = im; S.dogId = x[0]; cutFace(); });
+  }
+  chips($('assets'), ASSETS, pickAsset); chips($('dogs'), DOGS, pickDog);
+  $('up-asset').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    fileImg(f).then(function (im) { if (!im) return; S.asset = im; S.mask = null; S.assetId = ''; S.assetName = f.name; S.pts = HD; $('asset-note').textContent = '1점 = ' + HD + '픽셀로 셈';
+      [].forEach.call($('assets').children, function (c) { c.setAttribute('aria-pressed', 'false'); }); resetPos(); draw(); });
+  });
+  $('up-dog').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    fileImg(f).then(function (im) { if (!im) return; S.dog = im; S.dogId = ''; [].forEach.call($('dogs').children, function (c) { c.setAttribute('aria-pressed', 'false'); }); cutFace(); });
+  });
+  // 처음엔 사장님 책상 + 요키
+  $('assets').children[0].click(); setTimeout(function () { $('dogs').children[0].click(); }, 50);
+})();
+</script>
+</body>
+</html>
