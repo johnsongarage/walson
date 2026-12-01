@@ -1243,7 +1243,7 @@
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var g = c.getContext('2d');
     if (flip) { g.translate(W2, 0); g.scale(-1, 1); }
-    g.drawImage(smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
+    g.drawImage(PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? pixelCopy(im, dw, dh) : smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
     if (/^(bubble_|panel_guestbook|stamp_regular|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
     else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
     return (bmpCache[key] = c);
@@ -1549,6 +1549,28 @@
     var b = d.box, hd = heads[dogId];
     if (!b || !hd) return { x: px, y: top };
     return { x: b.x + (d.flip ? 1 - hd.hx : hd.hx) * b.w, y: top + hd.hy * b.h };
+  }
+  // 도트로 바꾼 소품(PIXEL_V — 원본이 방 한 점 = 4.5픽셀 네모)은 곱게 줄이면 점 경계가 번져 휴대폰에서 깨져 보인다(12/01 가르시아 "모바일에선 에셋이 너무 깨지는데").
+  // 점 가운데 색만 집어 방 점 크기 그림으로 되돌린 뒤 점째(번짐 없이) 키운다 — 점 그림·도트 강아지와 같은 그리기
+  var pixelGrid = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function pixelCopy(src, w, h) {
+    var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, grid = pixelGrid && pixelGrid.get(src);
+    if (!grid) {
+      var pw = Math.max(1, Math.round(sw / 4.5)), ph = Math.max(1, Math.round(sh / 4.5));
+      var t = document.createElement('canvas'); t.width = sw; t.height = sh; var tg = t.getContext('2d'); tg.drawImage(src, 0, 0);
+      var d = tg.getImageData(0, 0, sw, sh).data;
+      grid = document.createElement('canvas'); grid.width = pw; grid.height = ph;
+      var gg = grid.getContext('2d'), out = gg.createImageData(pw, ph), o = out.data;
+      for (var y = 0; y < ph; y++) for (var x = 0; x < pw; x++) {
+        var sx = Math.min(sw - 1, Math.floor((x + 0.5) * sw / pw)), sy = Math.min(sh - 1, Math.floor((y + 0.5) * sh / ph)), i = (sy * sw + sx) * 4, j = (y * pw + x) * 4;
+        o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = d[i + 3];
+      }
+      gg.putImageData(out, 0, 0);
+      if (pixelGrid) pixelGrid.set(src, grid);
+    }
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(grid, 0, 0, w, h);
+    return c;
   }
   function smallCopy(src, w, h) {   // 곱게 줄이기 — 한 번에 많이 줄이면 거칠어져서 반씩 줄여 간다
     var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
@@ -2664,7 +2686,7 @@
     var big = name === 'frame_photo' || name === 'frame_pal' ? null : (hd(name) || hd('acc_' + name)), g;   // 11/26 머리 장식 원본도
     var ch = Math.round(H * dpr), cw = Math.max(1, Math.round((big ? big.naturalWidth / big.naturalHeight : s.width / s.height) * ch));   // 원본은 원본 비율대로
     c.width = cw; c.height = ch; g = c.getContext('2d');
-    if (big) g.drawImage(smallCopy(big, cw, ch), 0, 0);   // 11/26 원본이 있으면 곱게(사진·단짝 액자는 속이 빈 원본이라 점 그림 그대로)
+    if (big) g.drawImage(PIXEL_V.indexOf(name) >= 0 ? pixelCopy(big, cw, ch) : smallCopy(big, cw, ch), 0, 0);   // 12/01 도트로 바꾼 소품은 점째 · 11/26 원본이 있으면 곱게(사진·단짝 액자는 속이 빈 원본이라 점 그림 그대로)
     else if (ch >= s.height) { g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, cw, ch); }
     else g.drawImage(smallCopy(s, cw, ch), 0, 0);
     if (dim) {
