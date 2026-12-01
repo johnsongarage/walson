@@ -22,6 +22,8 @@
     'walk': { cols: 2, rows: 2, names: ['walk1', 'walkmid', 'walk2', 'walkmid2'] },
     // 11/30 우리 개 캐릭터 한 장(서버 layout 'char', dog-art.js) — 한 마리가 그림 키의 80%라 '칸 선 지우기'를 하면 몸을 선으로 알고 지운다 → single
     'char': { cols: 1, rows: 1, names: ['sit1'], single: true },
+    // 12/1 꼬리콥터 9컷(tail-copter-sian.html · azit.html 꼬리콥터) — 살랑 · 빙글(넘김) · 빙글(아래) / 웅크림 · 폴짝 · 비행 / 비행(반대 발) · 허우적 · 철퍼덕
+    'copter': { cols: 3, rows: 3, names: ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'] },
   };
 
   function cut(img, layout) {
