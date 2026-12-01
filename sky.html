@@ -55,6 +55,9 @@
     사진 개수만큼 좌에서 우로 천천히 … 가로인지 세로인지 따라서 잘 조각돼서": 빛덩어리 둘레 테를 빼고 끝까지 옅어지게(밝은 색일수록 덜 진하게) ·
     문장은 빛덩어리 한가운데 흐릿하게 떠올랐다가 사진이 붙을 때 위로 미끄러짐(FLIP) · 사진은 제 모양 조각으로 두 줄에 엇갈려 다닥다닥(이은 선은 뺌, 4장까지 화면 안) ·
     길면 왼쪽에서 오른쪽으로 천천히 훑고 끝에서 쉬었다 처음으로(가려진 쪽 끝만 옅게).
+    → 12/01 가르시아 "그날 하늘부터 넣고 날씨는 산책 끝 한 번 누르기로 시안": 별 하나를 보는 동안 뒤 하늘을 그날 하늘로(day-sky.js — 산책 한가운데 시각을
+    그날 해 뜨고 지는 시각으로 해 뜰 무렵·낮·노을 전·해 질 녘·어스름·밤, 그 시각에 떠 있던 달만 모양대로, 위치 안 씀), 제목 줄 끝에 "해 뜰 무렵"·"해 질 녘"·달 이름.
+    날씨(산책 기록 weather)는 산책 끝 질문이 생기면 같은 층에 구름·빗줄기·눈송이(시안 walk-weather-sian.html).
     3D에서 같은 날 다른 산책 별은 그날 점 옆에(2D와 같게), 별가루는 이름표 자리를 비켜서 — 가장 오래 걸은 날 고리가 이름표 위에 걸리던 것 고침.
     오른쪽 행성은 영어 이름(Pawpiter — 다른 강아지 별 · Iris — 기억의 별), 누르면 설명(night-extras.js 행성 창).
 -->
@@ -86,12 +89,16 @@
   .seg button:disabled { opacity: .35; }
   /* 오른쪽 — 다른 하늘(준비 중) */
   /* 오른쪽 행성 문 — 작고 연하게(11/30 가르시아 "다른강아지별, 기억별 크기 작고 연하게 해줘"): 46 → 30px, 빛 번짐·글씨를 덜어 하늘을 가리지 않게 */
-  .side { position: fixed; right: 6px; top: 30%; z-index: 3; display: flex; flex-direction: column; gap: 12px; opacity: .78; }
+  .side { position: fixed; right: 6px; top: 30%; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; opacity: .78; transition: transform .45s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
+  /* 12/01 가르시아 "행성을 좌우로 접었다 폈다" — 접으면 오른쪽 끝으로 들어가고 작은 손잡이(‹)만, 고른 쪽은 이 휴대폰에 기억(walson_sky_planets) */
+  .side .fold { width: 22px; height: 34px; margin-right: 4px; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: rgba(255, 255, 255, .1); color: rgba(238, 241, 251, .8);
+    font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .side.folded { transform: translateX(calc(100% - 32px)); }
+  .side.folded .door { opacity: 0; pointer-events: none; }
+  .side .door { transition: opacity .3s; }
   .door { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 58px; padding: 4px 0; border: 0; background: none; color: rgba(238, 241, 251, .82);
     font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer; }
-  .door i { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); }
-  .door.others i { background: radial-gradient(circle at 34% 30%, #ffeef5, #f4a9c8 55%, #8a4f73); box-shadow: 0 0 8px rgba(255, 140, 190, .28); }
-  .door.memory i { background: radial-gradient(circle at 34% 30%, #f8f6ff, #cdc2ff 55%, #625a9c); box-shadow: 0 0 8px rgba(190, 175, 255, .26); }
+  .door canvas { display: block; width: 44px; height: 44px; margin: -7px 0; }   /* 도는 행성(night-extras.js drawPlanet — 행성 창과 같은 그림) */
   .door span { text-shadow: 0 1px 5px rgba(0, 0, 0, .6); }
   /* 고른 산책·달 — 위 카드 */
   .pick { position: fixed; left: 14px; right: 14px; top: calc(78px + env(safe-area-inset-top)); z-index: 4; max-width: 440px; margin: 0 auto;
@@ -142,6 +149,7 @@
   .list .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
   .list .dot.none { background: none !important; box-shadow: none; border: 1.5px dashed rgba(230, 224, 255, .55); }
   .list .d { flex: none; min-width: 78px; font-weight: 800; }
+  .list .pic { flex: none; width: 15px; height: 15px; margin-left: 6px; color: var(--gold); opacity: .8; }
   .list .m { color: var(--soft); font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .list .go { margin-left: auto; color: var(--gold); font-weight: 800; }
   .list .empty { padding: 6px 8px 10px; font-size: 15px; color: var(--soft); }
@@ -230,6 +238,9 @@
   .frec.on .fbot { opacity: 1; transform: none; transition-delay: 2s; }
   .fph { opacity: 0; transition: transform .85s cubic-bezier(.2, .85, .3, 1.1), opacity .45s ease; }
   .fph.in { opacity: 1; }
+  /* 글씨가 떠오를 때 뒤(하늘·빛덩어리·그날 하늘)를 한 겹 어둡게 — 12/01 가르시아 "글씨가 올라올 때는 전체적으로 밝기를 낮추는 필터" */
+  .frec::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(5, 6, 26, 0) 0, rgba(5, 6, 26, .34) var(--frt, 90px));   /* 위 줄(그날 제목)은 어둡게 안 함 */ opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+  .frec.on::before { opacity: 1; transition-delay: .55s; }
   .frec.out { opacity: 0; transition: opacity .26s ease; }
   .frec.reset, .frec.reset * { transition: none !important; }
   @media (prefers-reduced-motion: reduce) { .frec, .frec *, .fph { transition: none !important; } .frec .fsay > * { filter: none; } }
@@ -252,8 +263,9 @@
   <div class="seg" role="group" aria-label="하늘 보기"><button type="button" id="v3d" aria-pressed="true">3D</button><button type="button" id="v2d" aria-pressed="false">2D</button></div>
 </header>
 <nav class="side" id="side" aria-label="행성 — 준비 중">
-  <button type="button" class="door others" data-door="others" aria-label="Pawpiter — 다른 강아지 별, 준비 중"><i aria-hidden="true"></i><span>Pawpiter</span></button>
-  <button type="button" class="door memory" data-door="memory" aria-label="Iris — 기억의 별, 준비 중"><i aria-hidden="true"></i><span>Iris</span></button>
+  <button type="button" class="fold" id="side-fold" aria-expanded="true" aria-label="행성 접기">›</button>
+  <button type="button" class="door others" data-door="others" aria-label="Pawpiter — 다른 강아지 별, 준비 중"><canvas aria-hidden="true"></canvas><span>Pawpiter</span></button>
+  <button type="button" class="door memory" data-door="memory" aria-label="Iris — 기억의 별, 준비 중"><canvas aria-hidden="true"></canvas><span>Iris</span></button>
 </nav>
 <div class="pick" id="pick" role="status" hidden></div>
 <!-- 별 하나(11/30 다시 짬) — 그 별로 다가가면 동그란 빛덩어리가 바탕에 깔리고, 그 위에 그날 기록(한 문장 · 지그재그 사진 · 아래 작은 숫자) -->
@@ -303,8 +315,9 @@
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=54"></script>
 <script src="walk-stars.js?v=24"></script>
-<script src="star-memory.js?v=3"></script>
-<script src="night-extras.js?v=7"></script>
+<script src="star-memory.js?v=4"></script>
+<script src="day-sky.js?v=1"></script>
+<script src="night-extras.js?v=8"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 // 데이터(3D 모듈보다 먼저) — 결과는 window.SKYREC. 달마다 별자리(이번 달 + 지난 11달 중 별이 있는 달)
@@ -412,9 +425,29 @@ let sky3 = null;
 try { const r = new THREE.WebGLRenderer({ canvas: $('c3d'), antialias: true }); sky3 = start3d(r); } catch (e) { sky3 = null; }
 if (!sky3) { view = '2d'; $('v3d').disabled = true; }
 const sky2 = start2d();
+// 그날 하늘(12/01 가르시아 "그날 하늘부터 넣고") — 별 하나를 보는 동안 뒤 하늘을 그 산책의 하늘로(day-sky.js — 날짜·시각만, 위치 안 씀). 빛덩어리 아래·흐린 테 아래 층
+const DSK = window.WalsonDaySky && sky3 ? WalsonDaySky.create(document.body, { fixed: true, z: 1 }) : null;
 
 // ── 오른쪽 — 다른 강아지 별 · 기억의 별(night-extras.js 행성 문, 준비 중) ──
 const NXI = window.WalsonNightExtras ? WalsonNightExtras.init({ box: document.createElement('div'), who: D.name || '우리 개', toast }) : null;
+// 행성 접기·펴기(12/01) · 작은 행성이 도는 그림(보일 때만 그림)
+{
+  const side = $('side'), fb = $('side-fold'), KEY = 'walson_sky_planets';
+  const setFold = (f) => { side.classList.toggle('folded', f); fb.textContent = f ? '‹' : '›'; fb.setAttribute('aria-expanded', f ? 'false' : 'true'); fb.setAttribute('aria-label', f ? '행성 펴기' : '행성 접기'); };
+  try { setFold(localStorage.getItem(KEY) === 'fold'); } catch (e) { setFold(false); }
+  fb.addEventListener('click', (e) => { e.stopPropagation(); const f = !side.classList.contains('folded'); setFold(f); try { localStorage.setItem(KEY, f ? 'fold' : 'open'); } catch (er) { /* 이번만 */ } });
+  const NX = window.WalsonNightExtras, cvs = [...side.querySelectorAll('.door canvas')];
+  if (NX && NX.drawPlanet && !SHARED) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cvs.forEach((c) => { c.width = c.height = Math.round(44 * dpr); });
+    let last = 0;
+    const tick = (t) => {
+      requestAnimationFrame(tick);
+      if (document.hidden || side.classList.contains('folded') || document.body.classList.contains('focusing') || t - last < 40) return; last = t;
+      cvs.forEach((c) => NX.drawPlanet(c.getContext('2d'), c.width, c.closest('.door').getAttribute('data-door'), t));
+    };
+    if (REDUCE) cvs.forEach((c) => NX.drawPlanet(c.getContext('2d'), c.width, c.closest('.door').getAttribute('data-door'), 0)); else requestAnimationFrame(tick);
+  }
+}
 document.querySelector('.side').addEventListener('click', (e) => {
   const b = e.target.closest('[data-door]'); if (!b) return;
   if (NXI && NXI.openPlanet) NXI.openPlanet(b.getAttribute('data-door'), b); else toast('준비 중이에요');
@@ -467,7 +500,9 @@ function paintDock() {
     return '<li><button type="button" data-date="' + w.date + '" data-star="' + (r.star ? 1 : 0) + '" data-min="' + min + '" data-wid="' + esc(wid(w)) + '">' +
       '<span class="dot' + (r.star ? '' : ' none') + '" style="color:' + col + ';background:' + col + '"></span>' +
       '<span class="d">' + Number(w.date.slice(8, 10)) + '일 (' + DOW[new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10)).getDay()] + ')</span>' +
-      '<span class="m">' + (r.star ? (t ? t + ' · ' : '') : '별 없음 · ') + hm(min) + km + '</span><span class="go">›</span></button></li>';
+      '<span class="m">' + (r.star ? (t ? t + ' · ' : '') : '별 없음 · ') + hm(min) + km + '</span>' +
+      (w.photoKey ? '<svg class="pic" viewBox="0 0 16 16" role="img" aria-label="사진 있음"><rect x="1.5" y="3.5" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' : '') +   // 사진 있는 날 — 작은 표시만
+      '<span class="go">›</span></button></li>';
   }).join('') : '<li class="empty">이 달엔 아직 산책이 없어요.</li>';
   // 이 달 숫자(밤하늘 "이번 달 숫자"와 같은 셈 — 11/29 [기록] 리포트에서 옮겨 온 연속·하루 평균 포함)
   let totMin = 0, totKm = 0, best = null;
@@ -596,7 +631,7 @@ function unfocus(fromPop) {
   if (!focus) return;
   focus = null;
   if (sky3) sky3.unfocus();
-  hideRecord(); closePhoto();
+  hideRecord(); closePhoto(); if (DSK) DSK.hide();
   $('fdim').classList.remove('on');
   dock.classList.remove('away'); document.body.classList.remove('focusing');
   paintTitle();
@@ -622,7 +657,11 @@ function paintRecord(i, s, o) {
   const w = s.walk || {}, h = s.h != null ? s.h : hourOfWalk(w), tod = S.todOf(h).name, t = new Date(w.startedAt || w.endedAt || 0);
   const clock = w.startedAt && !isNaN(t) ? ' ' + (t.getHours() % 12 || 12) + ':' + String(t.getMinutes()).padStart(2, '0') : '';
   $('t1').textContent = dayText(s.date);
-  $('t2').textContent = tod + clock + ' 산책';
+  // 그날 하늘 — 산책 한가운데 시각으로(시각을 모르는 산책은 밤하늘 그대로). 해 뜰 무렵·해 질 녘이거나 달이 떠 있었으면 제목 줄 끝에 한마디
+  const st0 = w.startedAt ? new Date(w.startedAt) : w.endedAt ? new Date(new Date(w.endedAt).getTime() - (Number(w.durationMin) || 0) * 6e4) : null;
+  const startMin = st0 && !isNaN(st0) && w.logged !== 'after' ? st0.getHours() * 60 + st0.getMinutes() : null;
+  const day = DSK ? DSK.show({ date: s.date, min: startMin == null ? null : (startMin + (Number(w.durationMin) || 0) / 2) % 1440, weather: w.weather }) : null;
+  $('t2').textContent = tod + clock + ' 산책' + (day && day.label ? ' · ' + day.label : '');
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
   $('fsay').innerHTML = (o.fresh ? '<span class="tag">' + esc(o.fresh) + '</span>' : '') + '<b>' + esc(sayOf(i, s, my)) + '</b>' + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '');
   const bits = [hm(s.min)];
@@ -633,6 +672,7 @@ function paintRecord(i, s, o) {
     '<a class="frl" href="walk-history.html?day=' + esc(s.date) + '">기록 보기 ›</a>';
   const el = $('frec'), tt = document.querySelector('.top .tt');
   if (tt) el.style.setProperty('--frt', Math.round(tt.getBoundingClientRect().bottom + 8) + 'px');
+  if (tt && DSK) DSK.top.style.setProperty('--dsk-top', Math.round(tt.getBoundingClientRect().bottom + 6) + 'px');   // 달은 위 줄 바로 아래 오른쪽
   recTok++; recAt = performance.now();
   $('fsay').style.transition = ''; $('fsay').style.transform = '';   // 앞 별에서 위로 미끄러진 자국
   // 다른 별로 바로 옮겨 갈 때도 처음처럼 펼쳐지게 — 움직임을 잠깐 끄고 감췄다가 다시
@@ -1234,6 +1274,44 @@ function start3d(renderer) {
   // 확대(11/30 가르시아 "3d에서 줌인하면 화면안으로 들어가게해줘") — 두 손가락 벌리기·마우스 휠(노트북 터치패드 벌리기도).
   // 시야를 좁혀 손가락(커서) 아래 하늘로 다가간다 — 그 자리가 손가락 밑에 그대로 남게 고개를 같이 돌린다. 최대 약 3.6배,
   // 확대할수록 끄는 만큼 덜 돌고 별은 조금 커진다. 그 달로 날아가면 처음 넓이로 돌아온다(flyTo)
+  // ── 사진 별(12/01 가르시아 "줌인 시 사진 섬네일 보이게 … 줌이 3단계라고 하면 3단계는 잘 보이고 2단계는 덜 보이게 … 사진이 많으면 겹쳐") ──
+  // 확대(두 손가락·휠)하면 사진이 있는 산책 별 자리에 그 사진이 작은 조각으로 박혀 보인다 — 1단계(처음 넓이 ~ 0.78배)는 안 보임, 2단계(~0.5배)는 흐리게,
+  // 3단계(0.5배보다 더)는 또렷하게. 같은 날 여러 장은 별끼리 가까워 조각이 살짝 비뚤게 겹쳐 쌓인다. 사진은 처음 2단계에 들어설 때 이 휴대폰 저장소에서 읽는다(밖으로 안 보냄).
+  // 사진을 누르면 그 별 하나로(별 자리와 같음). 별 하나를 보는 동안은 숨김
+  const thumbs = []; let thumbsAsked = false;
+  const thumbOp = (z) => (z >= 0.78 ? 0 : z >= 0.5 ? 0.38 * (0.78 - z) / 0.28 : 0.38 + 0.62 * Math.min(1, (0.5 - z) / 0.14));
+  function thumbTex(img) {
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = 14, b = 6;
+    const rr = (x, y, w, h, q) => { g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + w, y, x + w, y + h, q); g.arcTo(x + w, y + h, x, y + h, q); g.arcTo(x, y + h, x, y, q); g.arcTo(x, y, x + w, y, q); g.closePath(); };
+    g.fillStyle = 'rgba(255,250,240,.95)'; rr(2, 2, N - 4, N - 4, r); g.fill();
+    g.save(); rr(2 + b, 2 + b, N - 4 - 2 * b, N - 4 - 2 * b, r - 4); g.clip();
+    const iw = img.width, ih = img.height, k = Math.max((N - 4 - 2 * b) / iw, (N - 4 - 2 * b) / ih);
+    g.drawImage(img, (N - iw * k) / 2, (N - ih * k) / 2, iw * k, ih * k); g.restore();
+    const t = new THREE.CanvasTexture(c); return t;
+  }
+  function loadThumbs() {
+    if (thumbsAsked || !D.mine || !window.WalkPhotos) return; thumbsAsked = true;
+    const keyOf = {}; (WalsonStore.walks() || []).forEach((w) => { if (w && w.photoKey) keyOf[wid(w)] = w.photoKey; });
+    let n = 0;
+    groups.forEach((g) => {
+      const seen = {}; let k = 0;
+      (g.userData.S || []).forEach((e) => {
+        const id = wid(e.s.walk), key = keyOf[id]; if (!key || seen[id] || n >= 80) return; seen[id] = 1; n++;
+        const order = k++, rr = S.rng(order * 31 + 7);
+        WalkPhotos.get(key).then((blob) => {
+          if (!blob) return null;
+          return window.createImageBitmap ? createImageBitmap(blob) : new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = URL.createObjectURL(blob); });
+        }).then((img) => {
+          if (!img) return;
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: thumbTex(img), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+          sp.material.rotation = (rr() - 0.5) * 0.26;   // 살짝 비뚤게 — 겹치면 쌓인 사진처럼
+          sp.position.copy(e.p).add(new THREE.Vector3((rr() - 0.5) * 1.2, (rr() - 0.5) * 1.2, 0.2 + order * 0.01));
+          sp.scale.set(5.6, 5.6, 1); sp.renderOrder = 6 + order; sp.visible = false;
+          g.add(sp); thumbs.push(sp);
+        }, () => {});
+      });
+    });
+  }
   let base = 60, zoom = 1;
   const ZMIN = 0.28, R8 = THREE.MathUtils.degToRad(8.5), R60 = THREE.MathUtils.degToRad(60), ray = new THREE.Vector3();
   function applyZoom() {
@@ -1364,6 +1442,9 @@ function start3d(renderer) {
         fx.core.scale.set(cs, cs, 1); fx.core.material.opacity = q * (REDUCE ? 0.28 : 0.25 + 0.06 * Math.sin(a * 1.7 + 1));
       }
     }
+    { const op = focus ? 0 : thumbOp(zoom);   // 사진 별 — 확대한 만큼
+      if (op > 0 && !thumbsAsked) loadThumbs();
+      thumbs.forEach((sp) => { sp.visible = op > 0.01; sp.material.opacity = op; }); }
     updateShoot(t);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);

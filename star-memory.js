@@ -142,8 +142,17 @@
     else if (pp === 1) bits.push({ p: ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
     var feel = w.feel === 'enough' || w.feel === 'short' ? w.feel : null;
     if (!bits.length && !feel) return null;
-    return { bits: bits, feel: feel, tail: feel === 'enough' ? ', 충분히 걸었어요.' : feel === 'short' ? ', 조금 아쉬웠어요.' : '이었어요.' };
+    return { bits: bits, feel: feel };
   }
+  // 문장 마무리(12/01 가르시아 "문장이 중요해서 완성하는 문장 마무리에 변화를") — 같은 말로만 끝나지 않게 산책마다 고른다.
+  // 고르는 건 날짜·분·시작 시각으로 정해져서 같은 산책은 늘 같은 문장(열 때마다 바뀌지 않음). 산책 안 한 날을 탓하거나 "다음엔 더" 같은 재촉은 넣지 않는다
+  var TAIL = {
+    enough: [', 충분히 걸었어요.', ', 둘 다 흡족한 길이었어요.', ', 발걸음이 가벼웠어요.', ', 꽉 채워 걸었어요.', ', 오늘 몫을 다 걸었어요.'],
+    short: [', 조금 아쉬웠어요.', ', 아쉬움이 살짝 남았어요.', ', 한 바퀴 더 돌고 싶었어요.', ', 짧아서 더 생각나는 길이었어요.'],
+    none: ['이었어요.', '을 함께 걸었어요.', '이 별이 됐어요.', '의 기억이에요.']   // "46분" 뒤에 바로 붙는 꼴
+  };
+  var STAR = ['별 하나로 남았어요.', '별이 되어 떴어요.', '하늘에 한 점 빛으로 남았어요.', '별자리에 한 점을 보탰어요.'];
+  function pickOf(list, r) { return list[Math.abs(dayNum(r.date) * 7 + r.min * 3 + (r.start || 0)) % list.length]; }
   // 여는 말 + 산책 끝 답 — "해가 지던 무렵, 냄새를 실컷 맡고 응가도 치운 46분, 충분히 걸었어요." 여는 말이 긴 날은 응가·냄새 순으로 덜어 낸다(근거 줄도 문장에 든 것만)
   function endSentence(r, fs, end) {
     var a = r.start == null ? fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0]
@@ -157,7 +166,7 @@
     if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '조금 아쉬워요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
       ['걸은 시간 ' + r.min + '분' + (r.start != null ? ' · ' + hmText(r.start) + ' 시작' : '')]);
-    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + end.tail, basis: basis, main: a ? a.k : 'end' };
+    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + pickOf(TAIL[end.feel || 'none'], r), basis: basis, main: a ? a.k : 'end' };
   }
 
   // ── 문장 ──
@@ -167,16 +176,16 @@
     if (r.start == null) {
       var fa = fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0];
       var day = Number(r.date.slice(5, 7)) + '월 ' + Number(r.date.slice(8, 10)) + '일';
-      return { text: (fa ? fa.lead : day) + ', ' + r.min + '분을 다녀온 산책이 별 하나로 남았어요.',
+      return { text: (fa ? fa.lead : day) + ', ' + r.min + '분을 다녀온 산책이 ' + pickOf(STAR, r),
         basis: (fa ? [fa.why] : []).concat(['다녀와서 적은 산책이라 시각은 몰라요 — 시간대·해·달은 빼요', '걸은 시간 ' + r.min + '분(적은 값)']) };
     }
     var startTxt = hmText(r.start);
     if (!fs.length) {
       var wd = WD[new Date(r.date + 'T12:00').getDay()];
-      return { text: seasonText(r.date) + ', ' + wd + '요일 ' + r.tod + '의 ' + r.min + '분이 별 하나로 남았어요.',
+      return { text: seasonText(r.date) + ', ' + wd + '요일 ' + r.tod + '의 ' + r.min + '분이 ' + pickOf(STAR, r),
         basis: ['계절 ' + seasonText(r.date) + '(날짜만)', '시간대 ' + r.tod + '(' + startTxt + ') · 걸은 시간 ' + r.min + '분'] };
     }
-    var a = fs[0], text = a.say || a.lead + ', ' + r.min + '분의 산책이 별 하나로 남았어요.', basis = [a.why];
+    var a = fs[0], text = a.say || a.lead + ', ' + r.min + '분의 산책이 ' + pickOf(STAR, r), basis = [a.why];
     var b = fs.filter(function (f) { return f.second && f.k !== a.k; })[0];
     if (b) { text += ' ' + b.second; basis.push(b.why); }
     basis.push('걸은 시간 ' + r.min + '분 · ' + startTxt + ' 시작');
