@@ -4,7 +4,8 @@
 # 밤 방은 방 그림이 문까지 어둡게 칠해져 있어서, 예전 문 자리의 밝기 비율만큼 새 문도 어둡게.
 # 원래 방 그림은 sian-ref/azit-hd/with-old-door/에 한 번만 남기고 늘 거기서 다시 만든다(다시 돌려도 같음).
 # 주의: _dev/azit-room-noshelf.py를 다시 돌리면(그 스크립트는 with-shelves에서 다시 만듦) 문이 예전 것으로 돌아간다 — 그 뒤에 이 스크립트를 다시.
-# 같은 날 그림체 도트 통일(CLAUDE.md — 방 한 점 = 4.5픽셀): 받은 문은 매끈해서 방 자리로 민 뒤 azit-pixelize.py pixel_small로 점 크기에 맞추고 점째 키워 붙인다.
+# 같은 날 그림체 도트 통일(CLAUDE.md)로 한 번 도트로 바꿨다가, 가르시아 "문 도트 말고 원래 그림으로 해 줘" — 문은 받은 그림 그대로(도트 통일의 예외).
+# 도트로 다시 하려면 python _dev/azit-door.py --pixel
 # 방 그림을 바꾸는 다른 스크립트(azit-room-softline.py 등) 뒤에 돌린다 — with-old-door를 지우고 돌리면 지금 방 그림을 새 바탕으로 삼는다.
 # 쓰는 법: python _dev/azit-door.py → python _dev/azit-wall-mask.py(벽 자리 지도) → azit.html ROOM_V 올리기
 import os, shutil
@@ -17,6 +18,8 @@ HD = os.path.join(ROOT, "icons", "azit-hd")
 KEEP = os.path.join(ROOT, "sian-ref", "azit-hd", "with-old-door")
 SRC = os.path.join(ROOT, "sian-ref", "azit-door", "door_1201.webp")
 S = 4.5
+import sys as _sys
+PIXEL = '--pixel' in _sys.argv[1:]
 OLD = np.float32([[167, 1075], [375, 995], [290, 709]])   # 예전 문: 왼쪽 기둥 아래 · 오른쪽 기둥 아래 · 아치 꼭대기(크림 방에서 잰 값)
 
 
@@ -76,7 +79,8 @@ def main():
             shutil.copyfile(path, keep)
         room = np.asarray(Image.open(keep).convert("RGB")).astype(np.float64)
         H, W = room.shape[:2]
-        w = pixel_door(cv2.warpAffine(d, M, (W, H), flags=cv2.INTER_AREA, borderValue=(0, 0, 0, 0)).astype(np.float64))
+        w = cv2.warpAffine(d, M, (W, H), flags=cv2.INTER_AREA, borderValue=(0, 0, 0, 0)).astype(np.float64)
+        if PIXEL: w = pixel_door(w)
         al = w[..., 3:4] / 255
         rgb = w[..., :3]
         if name == "room":
