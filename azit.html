@@ -201,7 +201,7 @@
   .editpanel .ep-grid.room-on { background: var(--accent-tint); border-radius: 16px; padding: 10px 10px 8px; }   /* 방에 있는 소품 — 칸 대신 바탕 한 장 */
   .stk { position: relative; isolation: isolate; display: inline-flex; align-items: flex-end; justify-content: center; min-width: 40px; min-height: 40px; margin: 0; padding: 4px 2px 6px;
     background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  .stk canvas { display: block; image-rendering: pixelated; transition: transform .12s; }
+  .stk canvas { display: block; image-rendering: auto; transition: transform .12s; }   /* 고화질 원본을 화면 픽셀로 줄여 둔 그림 — 점째 늘리지 않음(12/1) */
   html[data-palette="black"] .stk canvas, html[data-palette="black"] .fly-ghost canvas { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent)); }   /* 어두운 바탕 — 짙은 소품(밧줄 등)이 묻히지 않게 옅은 테두리 빛 */
   .stk:not(.wall)::after { content: ''; position: absolute; z-index: -1; left: 16%; right: 16%; bottom: 3px; height: 6px; border-radius: 50%; background: rgba(var(--shadow-rgb), .16); }   /* 바닥에 놓인 그림자 */
   .stk:active canvas { transform: translateY(1px) scale(.95); }
@@ -327,7 +327,10 @@
   .stage.fs-hush .sign, .stage.fs-hush .moodchip { opacity: 0; pointer-events: none; }
   /* 휴대폰에서 방 위를 위아래로 밀면 화면이 내려간다(pan-y, 11/23 가르시아 "고쳐줘" — 시안은 none이라 방 위에선 안 내려갔음).
      내 방 소품 위를 누를 때만 아래 스크립트(touchstart)가 막아서 끌기가 된다 */
-  #room.crisp { image-rendering: pixelated; }   /* 캔버스 픽셀 = 화면 픽셀(11/29 fit) — 혹시 브라우저가 조금 늘려도 번지지 않게 */
+  #room.crisp { image-rendering: pixelated; }
+  /* 12/1 가르시아 "폰에서 보니 도트 아닌 에셋들이 도트화되니 뭉개짐이 심해 — 풀어 줘": 휴대폰 화면 배율이 소수(2.625배 등)면 캔버스 칸과 화면 픽셀이
+     딱 안 맞아 '점째 늘리기'가 고화질 그림을 들쭉날쭉 찍었다 — 꾸미기 화면(방을 크게)과 소품 판 그림은 곱게 */
+  .stage.bleed #room.crisp { image-rendering: auto; }   /* 캔버스 픽셀 = 화면 픽셀(11/29 fit) — 혹시 브라우저가 조금 늘려도 번지지 않게 */
   #room { display: block; touch-action: pan-y; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* 꾹 누를 때 저장·복사 메뉴가 안 뜨게 */
   /* 11/26 가르시아 "클릭하면 배경색이 바뀌는 부분 점검" — 휴대폰 브라우저가 누른 곳(방 그림 전체·버튼)에 회색·파란 칠을 잠깐 덮던 것을 끈다.
      버튼은 :active(눌리는 모양)로 눌린 걸 보여 준다 */
@@ -3563,8 +3566,21 @@
     editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
     var hb = $('he-bar');   // 모델하우스 편집(11/29) — 편집 막대(방·이름·강아지·자리·포즈·벽지·저장)를 꾸미기 판 맨 위로 옮겨 전체 화면에서도 다 다루게
     if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); hb.classList.add('in-ep'); hb.classList.remove('open'); }
+    var r0 = !full ? $('stage').getBoundingClientRect() : null;
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     epShow();
+    growIn(r0);
+  }
+  // 꾸미기 들어갈 때 방이 제자리에서 커지며 위로(12/1 가르시아 "방이 커지는 애니메이션 효과") — 그린 뒤 자리 차이만큼 거꾸로 두고 풀어 준다
+  function growIn(r0) {
+    if (REDUCE || !r0 || !r0.width || !document.body.animate) return;
+    var stg = $('stage'), r1 = stg.getBoundingClientRect(); if (!r1.width) return;
+    var sx = r0.width / r1.width, sy = r0.height / r1.height;
+    stg.animate([{ transformOrigin: '0 0', transform: 'translate(' + (r0.left - r1.left) + 'px,' + (r0.top - r1.top) + 'px) scale(' + sx + ',' + sy + ')' },
+      { transformOrigin: '0 0', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    var ep = $('editpanel');
+    if (ep.classList.contains('bottom')) ep.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    $('fullback').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
   }
   function addItem(it, fromBtn) {   // 12/1 가르시아 "누르면 날아가는 게 아니라 맵에 생성되고 잠깐 테두리가 강조돼서 위치를 알려 주는 게" — 바로 방에 생기고 테두리가 1.6초 반짝
     hideCard(); if (moveSel) endMove();

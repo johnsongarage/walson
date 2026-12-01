@@ -66,6 +66,15 @@
   .prev p { margin: 8px 0 0; font-family: var(--fh); font-size: 20px; font-weight: 800; line-height: 1.55; word-break: keep-all; text-wrap: balance; transition: opacity .25s; }
   .prev q { display: block; margin-top: 6px; font-family: var(--fh); font-size: 15px; color: var(--soft); quotes: none; }
   .prev .nums { margin-top: 10px; font-size: 14px; color: rgba(206, 203, 246, .9); }
+  .chips.big button.save { margin-top: 0; height: auto; border: 0; background: var(--btn); color: #fff; }
+  .morebtn { display: block; width: 100%; margin-top: 16px; padding: 14px 16px; border-radius: 18px; border: 1px dashed rgba(255, 211, 138, .45); background: rgba(255, 211, 138, .06);
+    color: var(--gold); font: inherit; text-align: left; cursor: pointer; }
+  .morebtn b { display: block; font-size: 17px; font-weight: 800; }
+  .morebtn small { display: block; margin-top: 3px; font-size: 14px; color: var(--soft); }
+  .morebox { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .morehd { display: flex; width: 100%; justify-content: space-between; align-items: center; margin: 10px 0 -4px; padding: 6px 2px; border: 0; background: none; color: var(--ink);
+    font-family: var(--fh); font-size: 17px; font-weight: 800; cursor: pointer; }
+  .morehd span { font-family: Pretendard, sans-serif; font-size: 14px; color: var(--soft); font-weight: 700; }
   .save { display: block; width: 100%; height: 56px; margin-top: 16px; border: 0; border-radius: 16px; background: var(--btn); color: #fff; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
   .skip { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--soft); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
   /* B안 — 한 장씩 */
@@ -108,7 +117,7 @@
   </section>
   <div class="note">
     <b>시안에서 보는 것</b> — 답할 때마다 위 문장이 바뀌어요(실제 앱은 이 답으로 별 하나 화면·공유 사진 문장을 만듦).
-    A는 한 화면에 다, B는 질문 하나씩. 날씨 줄은 <a href="walk-weather-sian.html" style="color:var(--gold)">날씨 시안</a>과 같은 다섯 — 넣을지는 따로 정해요. 아무것도 저장하지 않아요.
+    간단히(세 번 누르기 — 충분했나요·응가·사진)가 먼저, 나머지는 [자세히 적기]로. A는 한 화면, B는 질문 하나씩. 날씨 줄은 <a href="walk-weather-sian.html" style="color:var(--gold)">날씨 시안</a>과 같은 다섯 — 넣을지는 따로 정해요. 아무것도 저장하지 않아요.
   </div>
 </div>
 <script>
@@ -141,7 +150,14 @@
       return '<section class="q"><h2>사진</h2><div class="phrow">' + stk + '<button type="button" class="addph" data-g="ph" aria-label="사진 더 넣기">+</button>' + (st.ph ? '' : '<small>이 휴대폰에만 남아요</small>') + '</div></section>'; },
     line: function () { return '<section class="q"><h2>별에 적을 한 줄</h2><textarea class="line" id="line" rows="2" maxlength="40" placeholder="' + esc(DOG) + '가 오늘 제일 좋아한 순간">' + esc(st.line) + '</textarea></section>'; }
   };
-  var ORDER = ['feel', 'wx', 'did', 'sniff', 'poop', 'photo', 'line'];
+  // 간단히 · 자세히(12/01 가르시아 "기록할 게 많아서 간단 기록 · 상세히 기록 나눠야겠는데") —
+  //   간단히 = 세 번 누르기(충분했나요 · 응가 · 사진 — 보상 도장·응가 캠페인·별 사진에 바로 쓰이는 것). 자세히 = 킁킁 · 있었던 일 · 하늘 · 한 줄(별 문장 재료).
+  //   자세히는 접혀 있다가 [자세히 적기]로 펼침. 실제 앱에선 마지막에 고른 쪽을 이 휴대폰이 기억(자세히 적은 사람은 다음에도 펼친 채로)
+  var SIMPLE = ['feel', 'poop', 'photo'], MORE = ['sniff', 'did', 'wx', 'line'];
+  st.more = false;
+  function order() { return SIMPLE.concat(st.more ? MORE : ['ask']); }
+  Q.ask = function () { return '<section class="q"><h2>더 적을까요?</h2><p class="hint" style="margin:-6px 0 14px">킁킁 · 있었던 일 · 하늘 · 한 줄</p>' +
+    '<div class="chips big"><button type="button" class="save">이대로 저장</button><button type="button" data-more="1">자세히 적기</button></div></section>'; };
 
   // 공유 사진 문장(시안용 — 실제 앱은 star-memory.js가 만든다)
   function sentence() {
@@ -168,14 +184,17 @@
   function render(dir) {
     var m = $('main');
     if (st.v === 'a') {
-      m.innerHTML = ORDER.map(function (k) { return Q[k](); }).join('') + '<button type="button" class="save">저장하기</button><button type="button" class="skip">묻지 않고 넘어가기</button>';
+      m.innerHTML = SIMPLE.map(function (k) { return Q[k](); }).join('') +
+        (st.more ? '<div class="morebox"><button type="button" class="morehd" data-more="0">자세히 <span>접기 ˄</span></button>' + MORE.map(function (k) { return Q[k](); }).join('') + '</div>'
+          : '<button type="button" class="morebtn" data-more="1"><b>자세히 적기 ›</b><small>킁킁 · 있었던 일 · 하늘 · 한 줄</small></button>') +
+        '<button type="button" class="save">저장하기</button><button type="button" class="skip">묻지 않고 넘어가기</button>';
     } else {
-      var k = ORDER[st.step], last = st.step === ORDER.length - 1;
-      m.innerHTML = '<div class="deck"><div class="dots" aria-hidden="true">' + ORDER.map(function (x, i) { return '<b class="' + (i === st.step ? 'on' : '') + '"></b>'; }).join('') + '</div>' +
+      var O = order(), k = O[st.step], last = st.step === O.length - 1;
+      m.innerHTML = '<div class="deck"><div class="dots" aria-hidden="true">' + O.map(function (x, i) { return '<b class="' + (i === st.step ? 'on' : '') + '"></b>'; }).join('') + '</div>' +
         '<div class="card' + (dir < 0 ? ' back' : '') + '">' + Q[k]() + '</div>' +
         '<div class="nav"><button type="button" data-nav="-1"' + (st.step ? '' : ' hidden') + '>이전</button>' +
-        '<button type="button" class="go" data-nav="1">' + (last ? '저장하기' : '다음') + '</button></div>' +
-        '<button type="button" class="skip">' + (last ? '묻지 않고 넘어가기' : '이건 건너뛰기') + '</button></div>';
+        (k === 'ask' ? '</div>' : '<button type="button" class="go" data-nav="1">' + (last ? '저장하기' : '다음') + '</button></div>' +
+        '<button type="button" class="skip">' + (last ? '묻지 않고 넘어가기' : '이건 건너뛰기') + '</button>') + '</div>';
     }
     var ln = $('line'); if (ln) ln.addEventListener('input', function () { st.line = ln.value; paintPrev(); });
     paintPrev();
@@ -189,21 +208,26 @@
     else if (g === 'sniff') st.sniff = st.sniff === +v ? 0 : +v;
     else if (g === 'poop') st.poop = st.poop === +v ? null : +v;
     else if (g === 'ph') st.ph = st.ph >= 5 ? 0 : st.ph + 1;
+    else if (b.hasAttribute('data-more')) {
+      st.more = b.getAttribute('data-more') === '1';
+      if (st.v === 'b') { if (st.more) st.step = SIMPLE.length; render(1); return; }
+      render(0); if (st.more) { var mb = document.querySelector('.morebox'); if (mb) mb.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return;
+    }
     else if (b.hasAttribute('data-nav')) {
       var d = +b.getAttribute('data-nav');
-      if (d > 0 && st.step === ORDER.length - 1) { b.textContent = '저장했어요(시안)'; return; }
-      st.step = Math.max(0, Math.min(ORDER.length - 1, st.step + d)); render(d); return;
-    } else if (b.classList.contains('skip') && st.v === 'b' && st.step < ORDER.length - 1) { st.step++; render(1); return; }
+      if (d > 0 && st.step === order().length - 1) { b.textContent = '저장했어요(시안)'; return; }
+      st.step = Math.max(0, Math.min(order().length - 1, st.step + d)); render(d); return;
+    } else if (b.classList.contains('skip') && st.v === 'b' && st.step < order().length - 1) { st.step++; render(1); return; }
     else if (b.classList.contains('save')) { b.textContent = '저장했어요(시안)'; return; }
     else return;
     // B안 — 하나만 고르는 질문은 고르면 잠깐 뒤 다음 장으로
     var auto = st.v === 'b' && (g === 'feel' || g === 'wx' || g === 'poop' || g === 'sniff');
     render(0);
-    if (auto) setTimeout(function () { if (st.v === 'b' && ORDER[st.step] === g) { st.step++; render(1); } }, 420);
+    if (auto) setTimeout(function () { if (st.v === 'b' && order()[st.step] === g) { st.step++; render(1); } }, 420);
   });
   document.querySelector('.seg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    st.v = b.getAttribute('data-v'); st.step = 0;
+    st.v = b.getAttribute('data-v'); st.step = 0; st.more = false;
     Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
     render(0);
   });
