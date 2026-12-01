@@ -180,10 +180,19 @@
   .td-pic canvas { display: block; width: 96px; height: 171px; border-radius: 10px; background: #0b0d2a; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.18); }
   .td-tx { flex: 1; min-width: 0; }
   .td-tx > b { display: block; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; }
-  .td-chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .td-chips[hidden] { display: none; }
-  .td-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 700; line-height: 1.3; }
-  .td-chips svg { flex: none; width: 15px; height: 15px; }
+  /* 오늘의 산책 도장 — 12/01 가르시아 "압축해서 한 줄로 5개로": 작은 동그라미 다섯이 한 줄. 찍힌 칸은 진한 테두리·기울임 + 짧은 내용, 안 찍힌 칸은 흐린 그림 + 이름 */
+  .st-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(var(--shadow-rgb), 0.08); }
+  html[data-palette="black"] .st-row { border-color: var(--panel-border); }
+  .st-row .st { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
+  .st-row .sl { width: 40px; height: 40px; border-radius: 50%; border: 1.5px dashed var(--panel-border); display: flex; align-items: center; justify-content: center; color: var(--ink-soft); overflow: hidden; }
+  .st-row .sl svg { width: 20px; height: 20px; opacity: 0.4; }
+  .st-row .sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .st-row .on .sl { border: 2px solid var(--line); background: var(--accent-tint); color: var(--ink); transform: rotate(-8deg); box-shadow: 0 2px 0 var(--line); }
+  .st-row .on .sl svg { opacity: 1; }
+  .st-row .part .sl { border: 2px solid var(--hl); color: var(--ink); }
+  .st-row .part .sl svg { opacity: 0.9; }
+  .st-row span.t { max-width: 100%; font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-row .on span.t { color: var(--ink); font-weight: 800; }
   .td-week { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--ink-soft); word-break: keep-all; }
   .td-week b { color: var(--ink); }
   .did-got { list-style: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--butter); color: var(--butter-ink); }
@@ -382,10 +391,10 @@
       <div class="td-pic" id="td-pic"></div>
       <div class="td-tx">
         <b id="td-big"></b>
-        <ul class="td-chips" id="td-chips" hidden></ul>
         <p class="td-week" id="wk-sum"></p>
       </div>
     </div>
+    <div class="st-row" id="st-row" aria-label="오늘의 산책 도장"></div>
     <ul class="did-got" id="did-got" aria-label="오늘 생긴 것" hidden></ul>
     <div class="btn-row" id="btn-row">
       <a class="btn-main" id="go-btn" href="go.html">산책 나가기</a>
@@ -687,24 +696,38 @@
     { id: 'friend', label: '친구', on: friends.length > 0,
       detail: friends.length ? friends[0].name + (friends.length > 1 ? ' 외 ' + (friends.length - 1) : '') + (friends[0].pal ? ' · 단짝' : '') : '', hint: '공원에서 QR 찍으면' }
   ].filter(function (st) { return st.id !== 'stamp' || RR.STAMPS_ON; });   // 11/24 전국판 — 발도장 장소가 없으면 발도장 칸은 뺀다
-  // 12/01 도장 5칸(동그라미) → 한 것 칩 한 줄. 한 것만 보이고(안 한 건 숨김 — 어떻게 받는지는 보상 받는 법 한 곳), 사진은 왼쪽 오늘 별 사진에 들어 있어 뺀다.
-  // 산책 분은 위 큰 줄에 있어 [산책] 칩은 목표 달성·끝 화면 느낌만
-  var CHIP = {
-    walk: goal.reached ? '목표 달성' : feel ? FEEL[feel] : '',
-    poop: poopN ? '응가 ' + poopN + '번' + (poopMore ? ' 이상' : '') + ' 치움' : '응가 안 함',
-    sniff: '킁킁 ' + sniff + '/5',
-    stamp: '발도장 ' + (placesToday[0] || '') + (placesToday.length > 1 ? ' 외 ' + (placesToday.length - 1) : ''),
-    friend: friends.length ? (friends[0].pal ? '단짝 ' : '친구 ') + friends[0].name + (friends.length > 1 ? ' 외 ' + (friends.length - 1) : '') : ''
+  // 12/01 가르시아 "오늘의 산책 도장은 압축해서 한 줄로 5개로" — 작은 동그라미 다섯 한 줄(찍힌 칸은 짧은 내용, 안 찍힌 칸은 이름만 — 어떻게 받는지는 aria-label에)
+  var SHORT = {
+    walk: live && sum < 5 ? liveMin + '분째' : goal.reached ? '목표 달성' : sum + '분',
+    poop: poopN ? poopN + '번' + (poopMore ? '+' : '') : '안 쌌어요',
+    sniff: sniff + '/5',
+    photo: '사진',
+    stamp: placesToday[0] || '발도장',
+    friend: friends.length ? friends[0].name : '친구'
   };
-  var chipsEl = document.getElementById('td-chips');
+  var row = document.getElementById('st-row');
+  row.style.setProperty('--n', stamps.length);
   stamps.forEach(function (st) {
-    if (!st.on || st.id === 'photo' || !CHIP[st.id]) return;
-    var li = document.createElement('li');
-    li.innerHTML = ICON[st.id];
-    li.appendChild(document.createTextNode(CHIP[st.id]));
-    chipsEl.appendChild(li);
+    var el = document.createElement('div');
+    el.className = 'st' + (st.on ? ' on' : st.part ? ' part' : '');
+    el.setAttribute('data-st', st.id);
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', st.label + (st.on ? ' 도장 — ' + st.detail : st.part ? ' — ' + st.detail : ' — 아직, ' + st.hint));
+    el.innerHTML = '<span class="sl">' + ICON[st.id] + '</span>';
+    var t = document.createElement('span'); t.className = 't';
+    t.textContent = !(st.on || st.part) || st.id === 'photo' ? st.label
+      : st.id === 'walk' || st.id === 'friend' ? SHORT[st.id] : st.label + ' ' + SHORT[st.id];
+    el.appendChild(t);
+    row.appendChild(el);
   });
-  chipsEl.hidden = !chipsEl.children.length;
+  // 사진 칸은 찍히면 그날 사진으로(이 휴대폰 안 저장소에서 읽음)
+  if (photoWalk && window.WalkPhotos) {
+    var phImg = document.createElement('img'); phImg.alt = '';
+    WalkPhotos.show(photoWalk.photoKey, phImg).then(function (ok) {
+      if (!ok) return;
+      var sl = row.querySelector('[data-st="photo"] .sl'); sl.innerHTML = ''; sl.appendChild(phImg);
+    });
+  }
   document.getElementById('td-big').textContent = live && sum < 5 ? liveMin + '분째 걷는 중'
     : todays.length ? (todays.length > 1 ? todays.length + '번 · ' : '') + sum + '분 걸었어요'
     : live ? liveMin + '분째 걷는 중' : '오늘 별은 아직이에요';
