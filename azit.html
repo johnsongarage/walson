@@ -2158,20 +2158,23 @@
       }
       // 12/01 가르시아 "휴대폰 가로 모드로 열 때 더 꽉 차게" — 가로로 든 휴대폰 전체 화면도 꾸미기 화면처럼 테두리 없이 폭을 꽉(위아래는 조금 잘리고 빈 바닥을 끌어 둘러봄)
       bleed = !!(editMode ? !side : (TOUCH && W0 > H0));
-      k0 = bleed ? Math.max(fw / RW, fh / 300) : Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));   // 꽉 채우기 — 세로에 맞추면 양옆이 잘리고(끌어 둘러봄)
+      // 같은 날 실제 폰(가로 2.2:1)에서 폭을 꽉 채우니 위 선반·액자와 아래 러그가 잘렸다("이렇게 되버리네") → 가로 휴대폰은 방 높이를 꽉(방 전체가 보이게), 남는 양옆은 방 바깥 바탕색으로 채운다(테두리·빈 틀 없이)
+      var land = bleed && !editMode;
+      k0 = land ? fh / 300 : bleed ? Math.max(fw / RW, fh / 300) : Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));   // 꽉 채우기 — 세로에 맞추면 양옆이 잘리고(끌어 둘러봄)
       if (k0 * dpr > 6.5) { z = 6; kCss = k0; }   // 큰 모니터 — 6배로 그려 CSS로 키움(예전처럼)
       else {
         // 정수로 반올림해 키우면 위아래가 조금(7%까지) 잘릴 수 있다 — 더 잘리면 하나 내려 작게
         var mw = (fw - (bleed ? 0 : edge * 2 + 4)) * dpr, mh = (fh - (bleed ? 0 : edge * 2 + 4)) * dpr;
         z = Math.max(1, Math.round(k0 * dpr));
-        if (bleed) { if (TOUCH) z = Math.ceil(k0 * dpr - 1e-6); else if (Math.abs(z - k0 * dpr) > k0 * dpr * 0.06) z = k0 * dpr; }   // 꽉 채우기 — 정수 배율이 6% 안이면 정수(점이 또렷하게). 12/01 저녁 휴대폰은 늘 정수로 올려 채운다(소수 3.62배로 그려 모든 점이 번졌다 — 가르시아 "폰에서 에셋 너무 깨져")
+        if (land) { z = Math.max(1, Math.round(k0 * dpr)); if (300 * z > mh * 1.06) z = Math.max(1, Math.floor(k0 * dpr)); }   // 위아래가 6% 넘게 잘리면 하나 내림(정수 — 점이 또렷하게)
+        else if (bleed) { if (TOUCH) z = Math.ceil(k0 * dpr - 1e-6); else if (Math.abs(z - k0 * dpr) > k0 * dpr * 0.06) z = k0 * dpr; }   // 꽉 채우기 — 정수 배율이 6% 안이면 정수(점이 또렷하게). 12/01 저녁 휴대폰은 늘 정수로 올려 채운다(소수 3.62배로 그려 모든 점이 번졌다 — 가르시아 "폰에서 에셋 너무 깨져")
         else {
         if (mw / z < RW * 0.93 || mh / z < 300 * 0.93) z = Math.max(1, Math.floor(k0 * dpr));
         // 12/01 저녁 가르시아 "폰에서 에셋 너무 깨져" — 꾸미기 화면(배율 2.625 휴대폰)에서 내린 정수가 15% 넘게 작다고 소수 배율(2.47 → 확대 3.62)로 그려 모든 점이 번졌다.
         // 휴대폰(TOUCH)은 늘 정수: 내리면 너무 작을 때는 올려서(방 양옆을 조금 더 자르고 둘러보기로 본다). PC는 예전처럼 소수
         if (z < k0 * dpr * 0.85) z = TOUCH ? Math.ceil(k0 * dpr - 1e-6) : k0 * dpr;
         }   // 내리면 15% 넘게 작아질 때(배율 1.25·1.5 PC 등)는 예전처럼 소수 그대로 — 크기가 더 중요
-        vw = Math.min(RW, Math.floor(mw / z)); vh = Math.min(300, Math.floor(mh / z));
+        vw = land ? Math.floor(mw / z) : Math.min(RW, Math.floor(mw / z)); vh = Math.min(300, Math.floor(mh / z));   // 가로 휴대폰은 방보다 넓어도 화면 폭 그대로(양옆 바탕색)
       }
       if (kCss) { vw = RW; vh = 300; }
       if (editMode && zoom > 1) {   // 꾸미기 확대(11/29) — 칸 크기는 그대로, 보는 방 범위만 좁혀 크게(점 배율을 올려 또렷하게)
