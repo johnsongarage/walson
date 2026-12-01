@@ -186,7 +186,7 @@
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
     // 12/01 2단 → 1단(가르시아 "1단 수납으로 해야겠네 — 가운데 선반을 뚫고 있어서" → 받은 흰 수납장, _dev/azit-items-1201b.py). 자리 번호 10~13만(예전 14·15에 둔 소품은 바닥으로)
     { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '1단 수납장', need: { walks: 9 }, stash: true,
-      slot0: 10, slots: [[18, 9, 20], [37, 17, 20], [19, 32, 14, 15], [30, 36, 14, 15]] },   // 윗면 둘 · 아래 칸 둘(칸 높이 15점)
+      slot0: 10, slots: [[18, 9, 24], [37, 17, 24], [19, 32, 16, 15], [30, 36, 16, 15]] },   // 윗면 둘 · 아래 칸 둘(칸 높이 15점)
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
       slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
     { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
@@ -197,7 +197,7 @@
     { id: 'mirror_wall', spr: 'mirror_wall', face: 'R', wall: 'L', u: 30, h: 70, name: '거울', need: { walks: 6 }, stash: true },
     // 12/01 작은 테이블 · 커피잔(가르시아 "작은 테이블도 하나" → 받은 그림 "추가해 줘", _dev/azit-items-1201b.py) — 테이블은 위판에 소품 셋을 올리는 바닥 선반
     { id: 'table_small', spr: 'table_small', i: 70, j: 40, name: '작은 테이블', need: { walks: 8 }, stash: true,
-      slot0: 40, slots: [[25, 7, 16], [19, 14, 16], [32, 14, 16]] },   // 뒤 하나 · 앞 둘
+      slot0: 40, slots: [[25, 7, 24], [19, 14, 16], [32, 14, 16]] },   // 뒤 하나(레코드도) · 앞 둘
     { id: 'coffee_cup', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔', need: { walks: 5 }, stash: true }
   ];
   // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
