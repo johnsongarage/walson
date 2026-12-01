@@ -1,19 +1,45 @@
-# 꼬리콥터 3×3 프롬프트 — 우리 개(사진으로 만든 캐릭터) 판 (2026-12-01)
+# 우리 개 꼬리콥터 — 사진 → 2D 캐릭터 → 9컷 프롬프트 (2026-12-01)
 
 가르시아 "색만 입혀도 튄다 — 닮음은 프롬프트로" → "공장에 돌리지 말고 실제로 돌아가는 프롬프트를 쓰면 돼, 개헬리콥터를 시작부터 끝까지 내가 수동으로 해 볼게".
 견종판(PROMPTS-4.md 포메)과 같은 틀 — 견종 이름·견종 꼬리·귀 설명을 빼고 "참고 그림의 그 개"로 바꾼 것. 프로펠러는 그대로 앱이 그린다(그림엔 꼬리만 세움).
 
-## 순서(수동)
+## 순서(수동) — 사진 → 2D 캐릭터(중간) → 꼬리콥터
 
-1. 참고 그림: [아지트]에서 만든 **우리 개 캐릭터 그림**이면 아래 첫 프롬프트, **실제 사진**이면 "실제 사진으로 바로" 프롬프트.
-2. 그림 AI(Gemini 등)에 참고 그림 한 장 + 아래 프롬프트 + 정사각형(1:1).
-3. 받은 그림을 `tail-copter-sian.html` → [받은 그림 넣어 보기]에 넣으면 이 브라우저 안에서 9컷으로 잘라 돌려 봐요. 효과 [꼬리 4개 날개(앱)]로 프로펠러까지.
-4. 원반·고리를 그려 버리면 같은 대화에서 아래 "고치기" 한 줄.
+12/01 밤 가르시아 "랜덤으로 고른 실제 강아지를 2D 캐릭터로 먼저 만들고, 그걸로 개짤을 만들기 쉽게 중간 과정을": 사진에서 바로 9컷을 그리면 생김새 잡기와 동작 그리기를 한 번에 해야 해서 칸마다 흔들린다 →
+① 사진 → **캐릭터 기준 그림** 한 장(옆모습 서기 + 앉은 정면, 같은 개 둘) — 여기서 "우리 애 맞다"를 먼저 맞춘다. 맞을 때까지 이 단계만 다시.
+② 그 기준 그림 → 꼬리콥터 9컷(아래 "② 꼬리콥터" 프롬프트). 옆모습이 이미 있어서 9컷(전부 옆모습)이 덜 흔들린다. 다른 동작 시트를 만들 때도 같은 기준 그림을 쓴다.
 
-## 프롬프트
+1. 그림 AI(Gemini 등)에 우리 개 사진 한 장 + "① 캐릭터 기준 그림" 프롬프트 + 가로 3:2.
+2. 닮았는지 보고(얼굴·귀·무늬·털 길이·꼬리), 아니면 같은 대화에서 "고치기"의 덜 닮았을 때 한 줄.
+3. 새 대화에 ①에서 받은 그림 한 장 + "② 꼬리콥터" 프롬프트 + 정사각형(1:1).
+4. 받은 그림을 `tail-copter-sian.html` → [받은 그림 넣어 보기]에 넣으면 9컷으로 잘라 돌려 봐요. 효과 [꼬리 4개 날개(앱)]로 프로펠러까지.
+5. 원반·고리를 그려 버리면 같은 대화에서 아래 "고치기" 한 줄.
+
+## ① 캐릭터 기준 그림 — 사진 → 2D 캐릭터
+
+사진 고르는 법: 개 한 마리 · 전신(다리·꼬리까지) · 얼굴이 또렷 · 털색이 실제와 비슷하게 찍힌 것(어둡거나 노란 조명 X). 옆모습이 보이면 더 좋아요.
 
 ```
-Use the dog in the FIRST attached image as the only character reference. It is one specific real pet, so looking exactly like THIS dog matters more than anything else: same face shape, eye shape and color, nose, muzzle length, ear shape and position, head fur, body build, leg length, coat length, coat colors and every marking, in every cell.
+The FIRST attached image is a real PHOTO of one specific pet dog. Turn THIS dog into a pixel-art game character. Its owner must instantly recognize their own dog, so looking exactly like THIS dog matters more than anything else: keep the face shape, eye shape and color, nose, muzzle length, ear shape and position, head fur, body build, leg length, coat length, coat texture (curly, fluffy, long, wiry or smooth), coat colors, every marking and the tail shape exactly like the photo.
+From the photo take only the dog: ignore the background, people, other animals, furniture and toys. Use the dog's true coat colors, not the color cast of the room light, the camera flash or the shadows. If part of the dog is hidden or cut off in the photo, complete it so it fits the rest of this dog (same coat, same colors) without inventing new markings.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
+Draw a character reference sheet of THIS ONE DOG, two views side by side, the same dog at the same size and the same pixel scale:
+LEFT - SIDE VIEW: standing on all four legs in a full side view facing RIGHT (nose toward the right edge, rump and tail toward the left), all four legs and the whole tail clearly visible, the tail in its natural relaxed position, the head in profile turned only slightly toward the viewer.
+RIGHT - SITTING VIEW: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+The markings sit on the same body parts in both views (face, chest, legs, back, tail), and the coat length and volume are the same in both views.
+Style: cute pixel art with chunky visible pixels and a dark outline, like a cozy indie game character.
+Each dog has a generous empty margin; the two dogs do not touch each other or the edges.
+No text, no labels, no arrows, no grid lines, no frames, no ground, no shadows, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+The whole image is landscape 3:2.
+```
+
+## ② 꼬리콥터 — 캐릭터 기준 그림 → 9컷
+
+참고 그림 = ①에서 받은 기준 그림(또는 [아지트]에서 만든 우리 개 캐릭터 그림).
+
+```
+Use the dog in the FIRST attached image as the only character reference (if it shows the same dog twice - a side view and a sitting view - use the side view for the body, legs and tail and both views for the face and markings). It is one specific real pet, so looking exactly like THIS dog matters more than anything else: same face shape, eye shape and color, nose, muzzle length, ear shape and position, head fur, body build, leg length, coat length, coat colors and every marking, in every cell.
 Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells - one short comic action, the "tail-copter", read left to right and top to bottom.
 DIRECTION: in all nine cells the body is in side view facing RIGHT - nose toward the right edge of the cell, rump and tail toward the left edge. Never mirror a cell and never show the body from the front. The head may turn a little toward the viewer (three-quarter view) so the face reads, but the body always stays in side view facing right. If the reference shows the dog from the front, work out its side view from it without changing the dog: the markings stay on the same body parts (chest, legs, face, back) where the reference shows them.
 Keep the face, eyes, coat colors, markings, ear shape, coat texture and any clothing exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.
@@ -43,7 +69,7 @@ Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no tex
 The whole image is square (1:1).
 ```
 
-## 프롬프트 — 실제 사진으로 바로(12/01 밤 가르시아 "아예 실제 사진으로 시작할 거야")
+## (다른 길) 실제 사진에서 바로 9컷 — ①을 건너뛸 때
 
 참고 그림 = 우리 개 **실제 사진** 한 장. 위 프롬프트와 같은 틀에 "사진에서 개만 가져오기"(배경·사람·조명 색 빼기, 가려진 곳은 지어내지 말고 이어 그리기)만 더했어요.
 사진 고르는 법: 개 한 마리 · 전신(다리·꼬리까지) · 얼굴이 또렷 · 털색이 실제와 비슷하게 찍힌 것(어둡거나 노란 조명 X). 옆모습이 보이면 더 좋아요.
