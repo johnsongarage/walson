@@ -152,14 +152,23 @@
     g.fillStyle = body; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
     // 무늬 — 다른 강아지 별: 발바닥 크레이터 · 기억의 별: 잔잔한 띠
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
+    // 12/01 가르시아 "행성을 3D로 … 빙글 돌아가게" — 무늬를 경도로 두고 시간 따라 돌린다(보이는 반구만, 가장자리로 갈수록 납작 · 빛·그늘은 그대로라 공이 도는 것처럼)
+    var spin = REDUCE ? 0.6 : t * 0.00035;
+    var onSphere = function (lon, lat) { var L = lon + spin, c = Math.cos(L); return c <= 0.05 ? null : { x: cx + Math.sin(L) * Math.cos(lat) * r, y: cy + Math.sin(lat) * r, k: c }; };
     if (kind === 'memory') {
       for (var i = 0; i < 4; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.1 + 0.04 * i) + ')'; g.lineWidth = r * 0.06; g.beginPath(); g.ellipse(cx, cy + r * (-0.5 + i * 0.32), r * 1.1, r * 0.12, 0.1, 0, 7); g.stroke(); }
+      [[0.3, -0.35, 0.2], [2.1, 0.15, 0.26], [3.6, -0.05, 0.16], [4.9, 0.4, 0.22]].forEach(function (p) {   // 구름 같은 옅은 빛 얼룩
+        var q = onSphere(p[0], p[1]); if (!q) return; var pr = p[2] * r;
+        var gl = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, pr); gl.addColorStop(0, 'rgba(255,255,255,' + (0.32 * q.k).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gl; g.beginPath(); g.ellipse(q.x, q.y, pr * q.k, pr * 0.7, 0, 0, 7); g.fill();
+      });
     } else {
-      var pads = [[-0.35, 0.25, 0.22], [0.3, -0.2, 0.15], [0.15, 0.45, 0.11]];
-      pads.forEach(function (p) {
-        var px = cx + p[0] * r, py = cy + p[1] * r, pr = p[2] * r;
-        g.fillStyle = 'rgba(120, 40, 140, .28)'; g.beginPath(); g.ellipse(px, py + pr * 0.25, pr, pr * 0.8, 0, 0, 7); g.fill();
-        for (var k = 0; k < 4; k++) { var a = -2.4 + k * 0.55; g.beginPath(); g.arc(px + Math.cos(a) * pr * 1.25, py + Math.sin(a) * pr * 1.15, pr * 0.32, 0, 7); g.fill(); }
+      [[-0.4, 0.25, 0.22], [1.2, -0.2, 0.15], [2.4, 0.45, 0.12], [3.6, 0.05, 0.2], [4.9, -0.35, 0.14]].forEach(function (p) {   // 발바닥 크레이터
+        var q = onSphere(p[0], p[1]); if (!q) return; var pr = p[2] * r;
+        g.save(); g.translate(q.x, q.y); g.scale(q.k, 1);
+        g.fillStyle = 'rgba(120, 40, 140, ' + (0.3 * Math.min(1, q.k * 1.4)).toFixed(3) + ')'; g.beginPath(); g.ellipse(0, pr * 0.25, pr, pr * 0.8, 0, 0, 7); g.fill();
+        for (var k = 0; k < 4; k++) { var a = -2.4 + k * 0.55; g.beginPath(); g.arc(Math.cos(a) * pr * 1.25, Math.sin(a) * pr * 1.15, pr * 0.32, 0, 7); g.fill(); }
+        g.restore();
       });
     }
     var sh = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.65, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(10,8,40,.5)');
@@ -276,8 +285,8 @@
       back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas></div>' +
         '<h2>' + nm[0] + '<small>' + nm[1] + '</small></h2>' +
         (memory
-          ? '<p><span class="tag">정성껏 준비하고 있어요</span><br>언젠가 무지개다리를 건넌 친구를 별로 남겨 둘 수 있는 곳이에요. 보호자가 직접 남기고, 누구에게 보일지도 직접 정하게 만들고 있어요.</p>'
-          : '<p><span class="tag">아직 공사 중이에요</span><br>친구들이 자기 하늘을 보여 주기로 하면 이 행성에서 다른 강아지들의 별을 구경할 수 있어요. 지금은 친구들 별이 오는 중이에요.</p>') +
+          ? '<p><span class="tag">준비 중</span><br>보고 싶은 친구가 별로 머무는 곳.</p>'   // 12/01 가르시아 "구구절절 하지 말고 요약 — 호기심 유발되게"
+          : '<p><span class="tag">공사 중</span><br>다른 강아지들의 별이 모이는 곳.</p>') +
         '<div class="btns"><button type="button" data-a="back">돌아가기</button><button type="button" data-a="wait" class="main">기다릴게요</button></div>';
       document.body.appendChild(back);
       // 줌인 — 누른 문 자리에서 작게 시작해 가운데로
@@ -324,10 +333,10 @@
       o.doors.addEventListener('click', function (e) { var b = e.target.closest('[data-door]'); if (b) openPlanet(b.getAttribute('data-door'), b); });
     }
     return {
-      tick: tick, openPlanet: openPlanet, showAlien: showAlien,
+      tick: tick, openPlanet: openPlanet, showAlien: showAlien, drawPlanet: drawPlanet,
       destroy: function () { alive = false; pat.remove(); say.remove(); if (al) al.remove(); }
     };
   }
   // 3D 하늘(sky.html)이 같이 쓰는 것 — 순찰대 로켓·UFO 그리기, 말
-  window.WalsonNightExtras = { init: init, ON: ON, ON3D: ON3D, ART: ART, ROCKET: ROCKET, SAY: SAY, loadImg: loadImg, drawRocketArt: drawRocketArt, drawRocket: drawRocket, drawUfo: drawUfo };
+  window.WalsonNightExtras = { init: init, drawPlanet: drawPlanet, ON: ON, ON3D: ON3D, ART: ART, ROCKET: ROCKET, SAY: SAY, loadImg: loadImg, drawRocketArt: drawRocketArt, drawRocket: drawRocket, drawUfo: drawUfo };
 })();
