@@ -179,8 +179,35 @@
   .editpanel .ep-body { flex: 1; overflow-y: auto; padding: 4px 12px 14px; -webkit-overflow-scrolling: touch; }
   .editpanel .ep-t { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 16px; margin: 12px 0 6px; }
   .editpanel .ep-t small { font-weight: 500; font-size: 14px; color: var(--ink-soft); }
-  .editpanel .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-  .editpanel .ep-grid .slot[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
+  /* 소품 고르기(12/1 가르시아 "소품에 이름을 보여주지 마 — 눈으로 알 수 있어, 소품 크기로 · 사각형 테두리 치지 말고 자연스럽게 늘어뜨려 놓고 고르게"):
+     칸·이름 없이 그림만, 방에 놓였을 때 크기 그대로(방 한 점 = CSS 1픽셀 — stickerPic) 바닥에 늘어놓듯 아래 줄을 맞춰 놓는다. 이름은 누를 때 말해 주는 글(aria-label)·PC 마우스 글(title)에만 */
+  .editpanel .ep-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 4px 2px 6px; }
+  .editpanel .ep-grid.room-on { background: var(--accent-tint); border-radius: 16px; padding: 10px 10px 8px; }   /* 방에 있는 소품 — 칸 대신 바탕 한 장 */
+  .stk { position: relative; isolation: isolate; display: inline-flex; align-items: flex-end; justify-content: center; min-width: 40px; min-height: 40px; margin: 0; padding: 4px 2px 6px;
+    background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .stk canvas { display: block; image-rendering: pixelated; transition: transform .12s; }
+  html[data-palette="black"] .stk canvas, html[data-palette="black"] .fly-ghost canvas { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent)); }   /* 어두운 바탕 — 짙은 소품(밧줄 등)이 묻히지 않게 옅은 테두리 빛 */
+  .stk:not(.wall)::after { content: ''; position: absolute; z-index: -1; left: 16%; right: 16%; bottom: 3px; height: 6px; border-radius: 50%; background: rgba(var(--shadow-rgb), .16); }   /* 바닥에 놓인 그림자 */
+  .stk:active canvas { transform: translateY(1px) scale(.95); }
+  .stk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .stk.lift { opacity: .4; }
+  .stk.dim canvas { opacity: .55; }   /* 아직 안 생긴 것 — 회색 그림 */
+  .stk.dim::after { opacity: .5; }
+  .stk.in-group { background: var(--accent-tint); border-radius: 12px; }
+  .stk.pop canvas { animation: stkpop .3s ease-out; }
+  @keyframes stkpop { 0% { transform: scale(1.3); } 100% { transform: scale(1); } }
+  .stk .ndot { top: 0; right: 0; }
+  /* 같은 종류 한 칸 — 뒤에 한두 개가 겹쳐 보이는 더미 + ×n */
+  .stk.group { margin-right: 12px; }
+  .stk .pile { position: relative; display: inline-flex; align-items: flex-end; }
+  .stk .pile canvas.back { position: absolute; left: 0; bottom: 0; opacity: .5; transform: translate(9px, -4px); }
+  .stk .pile canvas.back2 { opacity: .3; transform: translate(17px, -8px); }
+  .stk .gcount { position: absolute; top: -2px; left: -4px; z-index: 1; font-size: 13px; font-weight: 900; line-height: 1.3; color: var(--accent); background: var(--panel);
+    border-radius: 999px; padding: 0 5px; box-shadow: 0 0 0 1.5px var(--accent); }
+  .stk.group.open .pile { opacity: .45; }
+  /* 넣고 뺄 때 판↔방 사이를 날아가는 그림(12/1 가르시아 "선택한 게 넣을 소품으로 가는 애니메이션") */
+  .fly-ghost { position: fixed; z-index: 2001; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(var(--shadow-rgb), .3)); }
+  .fly-ghost canvas { display: block; image-rendering: pixelated; }
   .editpanel .ep-empty { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
   .stage.full.edit .fullbtn { display: none; }
   /* 산책 선물(11/29) — 안 연 선물이 있으면 방 왼쪽 아래에 */
@@ -235,14 +262,13 @@
   /* 새것 점(12/1) — 새로 생겨 아직 안 본 소품·머리 장식. 꾸미기 판을 닫거나 방에 놓으면 꺼진다 */
   .ndot { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
   .editpanel .slot { position: relative; }
-  /* 같은 종류 한 칸(12/1 — azit-room.js VARIANTS): 겹친 카드처럼, ×n. 누르면 그 줄이 바로 뒤에 펼쳐진다 */
-  .editpanel .ep-grid .slot.group { box-shadow: 3px 3px 0 -1px var(--bg), 3px 3px 0 1px var(--line); }
-  .editpanel .ep-grid .slot.group[aria-expanded="true"], .editpanel .ep-grid .slot.in-group { background: var(--accent-tint); }
-  .editpanel .slot .gcount { position: absolute; top: 3px; left: 5px; font-size: 13px; font-weight: 900; color: var(--accent); }
   /* 판에서 방으로 끌어 놓기 — 손가락을 따라오는 소품 그림 */
   .drag-ghost { position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -85%); filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
-  .drag-ghost canvas { display: block; }
-  .editpanel .ep-grid .slot.lift { opacity: .4; }
+  .drag-ghost canvas { display: block; image-rendering: pixelated; }
+  /* 역할 칸(12/1 가르시아 "성격을 구분하는 칸을 구분지어 줘") — 역할 · 성격을 따로 묶은 칸 */
+  .editpanel .ep-sec { border: 1.5px solid var(--panel-border, var(--line)); border-radius: 14px; padding: 10px; margin-top: 10px; }
+  .editpanel .ep-sec[hidden] { display: none; }
+  .editpanel .ep-sec-t { margin: 0 0 8px; font-size: 15px; font-weight: 900; color: var(--ink); }
   .fullback { position: fixed; inset: 0; z-index: 1049; background-color: var(--accent-tint);
     background-image: radial-gradient(rgba(var(--shadow-rgb), .07) 1px, transparent 1.5px); background-size: 12px 12px; }
   .fullback[hidden] { display: none; }
@@ -651,9 +677,13 @@
         </div>
         <div class="ep-pane" id="pane-dog-role" hidden>
           <p class="ep-note">방에서 우리 개를 눌러 보세요</p>
-          <div class="walls roles" id="roles"></div>
-          <div class="walls roles" id="role-fl" hidden></div>
-          <div class="dogart-row" id="role-out" hidden></div>
+          <div class="ep-sec"><p class="ep-sec-t">역할</p>
+            <div class="walls roles" id="roles"></div>
+            <div class="dogart-row" id="role-out" hidden></div>
+          </div>
+          <div class="ep-sec" id="role-fl-sec" hidden><p class="ep-sec-t">성격</p>
+            <div class="walls roles" id="role-fl"></div>
+          </div>
         </div>
         <div class="ep-pane" id="pane-item-item" hidden>
           <div class="ep-tabs" id="ep-tabs" role="tablist" aria-label="소품 종류"></div>
@@ -661,8 +691,8 @@
           <div class="ep-grid" id="ep-off"></div>
           <p class="ep-empty" id="ep-off-empty" hidden></p>
           <div class="ep-t"><span>방에 있는 소품</span><small>누르면 빼요 · 방에서 꾹 눌러 옮겨요</small></div>
-          <div class="ep-grid" id="ep-on"></div>
-          <details class="tray-more" id="tray-more" hidden><summary id="tray-more-sum"></summary><div class="ep-grid" id="tray-locked"></div><p class="tray-guide"><a href="rewards.html#items">보상 받는 법 ›</a></p></details>
+          <div class="ep-grid room-on" id="ep-on"></div>
+          <details class="tray-more" id="tray-more" hidden><summary id="tray-more-sum"></summary><div class="ep-grid" id="tray-locked"></div><p class="ep-note" id="tray-why" role="status"></p><p class="tray-guide"><a href="rewards.html#items">보상 받는 법 ›</a></p></details>
         </div>
         <div class="ep-pane" id="pane-item-acc" hidden>
           <p class="ep-note">등급·꾸준함으로 생겨요</p>
@@ -747,18 +777,19 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=50"></script>
+<script src="ride-data.js?v=1"></script>
+<script src="azit-room.js?v=52"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
-<script src="dog-sheet.js?v=2"></script>
+<script src="dog-sheet.js?v=3"></script>
 <script src="dog-art.js?v=7"></script>
-<script src="azit-role.js?v=4"></script>
+<script src="azit-role.js?v=5"></script>
 <script src="friends-cloud.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
-<script src="walk-stars.js?v=23"></script>
-<script src="star-memory.js?v=2"></script>
+<script src="walk-stars.js?v=24"></script>
+<script src="star-memory.js?v=3"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -773,6 +804,7 @@
   function ro(s) { s = String(s); var c = s.charCodeAt(s.length - 1); return s + (batchim(s) && (c - 0xAC00) % 28 !== 8 ? '으로' : '로'); }   // ㄹ 받침은 "로"
   function dayLabel(k) { return k ? Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일' : ''; }
   function toast(msg) {
+    if (quietEdit()) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
     var t = el('div', 'toast', msg); t.setAttribute('role', 'status');
     document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
   }
@@ -841,9 +873,10 @@
   var REDO_V6 = ['postcard_paw', 'neon_chihuahua', 'frame_dog', 'keyhook_rail', 'picnic_mat', 'rug_pattern', 'nosework_mat', 'bubble_interior', 'sign_meetup',
     'hood_chef'];   // _L도 같이 · 주방 후드는 같은 날 입체 그림으로 바꿔 캐시만 같이 올림
   // 같은 날 단짝 액자를 다시 받은 초상화로 비워 만들고(_dev/azit-frame-pal.py) 두 액자 걸이 끈 속 흰 바탕을 비움 — 점 그림 v7 · 원본 v3
-  var REDO_V7 = ['frame_dog', 'frame_pal', 'shelf_ladder', 'pee_pad', 'desk_boss_win'];   // + 12/01 책상 가리개 1점 세로 틈 메움(앉은 얼굴 세로 줄무늬, _dev/azit-desk-win.py)   // 12/01 사다리 선반 칸 사이 흰 바탕 뚫음 · 배변판 바닥 각도(_dev/azit-peepad-fit.py)
+  var REDO_V7 = ['frame_dog', 'frame_pal', 'shelf_ladder', 'pee_pad'];
+  var REDO_V8 = ['desk_boss_win'];   // 12/01 책상 가리개 — 1점 세로 틈 메움 · 보이는 곳을 의자 등판 너비로(_dev/azit-desk-win.py)   // 12/01 사다리 선반 칸 사이 흰 바탕 뚫음 · 배변판 바닥 각도(_dev/azit-peepad-fit.py)
   function hdV(n) { return REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  function picV(n) { return REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -1527,6 +1560,7 @@
   // 기울이거나 찌그러뜨릴 땐 ctx를 발 가운데 축으로 돌려 둔 채 돌려준다 — 머리 장식·입에 문 공도 같은 묶음으로 그린 뒤 render가 되돌린다(d.tf)
   function drawDog(d, dogId, px, py) {
     d.headX = null; d.gid = dogId;
+    if (copter && d === host && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
     var b = dogBitmap(dogId);
     if (!b) { d.box = null; return py - DOG_VIS; }
     var w = b.width / Z, h = b.height / Z;
@@ -1960,6 +1994,7 @@
       var side = false, PW = 0, PH = 0, gap = 8;
       if (editMode) {   // 꾸미기 화면 — 넓은 화면(PC·가로)은 오른쪽에 소품 판(폭 PW), 좁은 화면은 방 아래(방은 화면 폭, 판은 나머지 — 적어도 PH). 자리는 아래 if (full)에서
         side = W0 >= 760 && W0 > H0; PW = Math.min(360, Math.max(280, W0 * 0.28)); PH = Math.max(240, H0 * 0.4);
+        epSideNow = side;   // 판이 오른쪽이면 안내 글을 그대로, 방 아래(휴대폰)면 quietEdit
         if (side) { fw = W0 - PW - gap * 3; fh = H0; pad = 24; }
         else { fw = W0; fh = H0 - PH; pad = 8; }
       }
@@ -2221,7 +2256,7 @@
         else {
           top = drawDog(t.dog, t.dogId, t.x, t.y);
           ctx.imageSmoothingEnabled = false;
-          var a = t.acc && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
+          var a = t.acc && !(copter && t.dog === host) && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
           if (a) {   // 머리 꼭대기에(11/24) — 원본이 있으면 곱게(11/26)
             var head = headPoint(t.dog, t.dogId, t.x, top);
             if (ahd) { ctx.imageSmoothingEnabled = true; ctx.drawImage(ahd.b, Math.round(head.x - ahd.w / 2), Math.round(head.y) + 4 - ahd.h, ahd.w, ahd.h); }
@@ -3038,17 +3073,73 @@
   // ── 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서 — 소품은 방 아래 목록, PC는 화면 오른쪽") ──
   // 방 오른쪽 아래 [✎ 꾸미기] → 방을 화면 가득(눕히지 않음) + 소품 판. 넣을 소품을 누르면 처음 자리에 놓고 바로 "옮길 곳을 눌러요",
   // 방에 있는 소품을 누르면 뺀다(받은 소품은 남음). [다 했어요]·Esc로 나온다. 모델하우스 편집 중이면 판 위에 [저장소에 저장]도
-  var editMode = false, heHome = null;
+  var editMode = false, heHome = null, epSideNow = false;   // epSideNow — 꾸미기 판이 방 오른쪽(PC·가로 화면)인지(fit이 정함)
   function hideAdd() { if (editMode) setFull(false); }
-  function slotOf(it, on, isNew) {
-    var b = el('button', 'slot'); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.appendChild(slotCanvas(it.spr, false, 34));
-    b.appendChild(el('span', '', it.name));
+  // 휴대폰 꾸미기 화면(판이 방 아래)에선 안내 글을 띄우지 않는다(12/1 가르시아 "전체화면 안내 멘트 모바일에서 없애 줘 — 버튼을 가리고 있어"):
+  // 방 위 "○○ — 옮길 곳을 눌러요"는 [오늘 기분은?]·등급 칸을, 아래 알림("○○ 뺐어요")은 소품 칸을 가렸다. 넣고 빼기는 날아가는 그림으로, 옮기기는 처음 한 번 손가락으로
+  function quietEdit() { return editMode && !epSideNow; }
+  // 소품 그림 크기(12/1 "소품 크기로 측정 가능해") — 방에 놓였을 때 크기(방 점 — 점 그림, 팻말은 크게 그리는 만큼) × CSS 1픽셀. 아주 넓은 깔개만 판 폭에 맞춰 줄임
+  function itemSize(it) {
+    var s = pic(it.spr), k = it.turn ? SIGN_SCALE : 1;
+    return s ? { w: s.width * k, h: s.height * k } : { w: 30, h: 30 };
+  }
+  function stickerPic(it, dim) {
+    var z = itemSize(it), w = z.w, h = z.h;
+    if (w > 150) { h = h * 150 / w; w = 150; }
+    var c = slotCanvas(it.spr, dim, Math.max(8, Math.round(h)));
+    c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = 'none';
+    return c;
+  }
+  function slotOf(it, on, isNew) {   // 소품 하나 — 칸·이름 없이 그림만(이름은 aria-label·title)
+    var b = el('button', 'stk' + (it.wall || it.corner ? ' wall' : '')); b.type = 'button';
+    b.setAttribute('data-id', it.id);
+    b.appendChild(stickerPic(it, false));
     if (isNew) b.appendChild(el('i', 'ndot'));
+    b.title = it.name;
     b.setAttribute('aria-label', it.name + (isNew ? ' 새것' : '') + (on ? ' — 빼기' : ' — 넣기'));
-    b.addEventListener('click', function () { if (b.__dragged) { b.__dragged = false; return; } if (on) removeItem(it); else addItem(it); });
+    b.addEventListener('click', function () { if (b.__dragged) { b.__dragged = false; return; } if (on) removeItem(it, b); else addItem(it, b); });
     if (!on) slotDrag(b, it);
     return b;
+  }
+  // ── 넣고 뺄 때 날아가는 그림(12/1 가르시아 "선택한 게 넣을 소품으로 가는 애니메이션") — 판 → 방(넣기), 방·판 → [넣을 소품](빼기) ──
+  var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function picRect(b) { var c = b && b.querySelector('canvas'); return c ? c.getBoundingClientRect() : null; }
+  function roomRect(id) {   // 방에 놓인 소품의 화면 자리(바닥 소품 sprites · 벽·깔개·선반 wallHits — 방 점 → 화면)
+    var s = sprites.filter(function (q) { return q.id === id; })[0] || wallHits.filter(function (q) { return q.id === id; })[0];
+    if (!s) return null;
+    var r = canvas.getBoundingClientRect(), k = r.width / VW;
+    return { left: r.left + (s.x - OX) * k, top: r.top + (s.y - OY) * k, width: s.w * k, height: s.h * k };
+  }
+  function flyGhost(it, from, to, land) {
+    if (REDUCE || !from || !to || !from.height || !document.body.animate) { if (land) land(); return; }
+    var h = Math.round(from.height), g = el('div', 'fly-ghost'), c = slotCanvas(it.spr, false, Math.max(8, h));
+    c.style.height = Math.max(8, h) + 'px'; c.style.width = 'auto';
+    g.appendChild(c); document.body.appendChild(g);
+    var x0 = from.left + from.width / 2, y0 = from.top + from.height / 2, x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+    var s1 = Math.max(0.4, Math.min(2.5, (to.height || h) / h)), up = Math.min(70, 24 + Math.abs(y1 - y0) * 0.25);
+    function at(x, y, s) { return 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%) scale(' + s.toFixed(3) + ')'; }
+    var a = g.animate([
+      { transform: at(x0, y0, 1) },
+      { transform: at((x0 + x1) / 2, Math.min(y0, y1) - up, (1 + s1) / 2 * 1.12), offset: 0.5 },
+      { transform: at(x1, y1, s1) }
+    ], { duration: 460, easing: 'cubic-bezier(.35,.6,.3,1)' });
+    a.onfinish = function () { g.remove(); if (land) land(); };
+  }
+  function flyToShelf(it, from) {   // 뺀 소품 → [넣을 소품]의 그 자리(묶인 칸이면 그 칸 · 다른 종류면 종류 칸 · 다른 탭이면 [소품] 탭)
+    if (!editMode || !from) return;
+    var box = $('ep-off'), body = $('ep-body'), tgt = null;
+    if (epMain === 'item' && epSub.item === 'item') {
+      tgt = box.querySelector('[data-id="' + it.id + '"]') || box.querySelector('[data-ids~="' + it.id + '"]');
+      if (!tgt) tgt = Array.prototype.filter.call($('ep-tabs').children, function (b) { return b.getAttribute('data-kind') === kindOf(it); })[0] || null;
+      if (tgt && box.contains(tgt)) {   // 판 안에서 안 보이는 자리면 보이게 당겨 놓고 날린다
+        var br = body.getBoundingClientRect(), tr = tgt.getBoundingClientRect(), navH = $('ep-nav').offsetHeight;
+        if (tr.top < br.top + navH || tr.bottom > br.bottom) body.scrollTop += tr.top - br.top - navH - 12;
+      }
+    } else tgt = $('ep-main').children[1] || null;   // [소품] 탭
+    if (!tgt) return;
+    var to = picRect(tgt) || tgt.getBoundingClientRect(), pc = tgt.querySelector('canvas');
+    if (pc) pc.style.visibility = 'hidden';
+    flyGhost(it, from, to, function () { if (pc) { pc.style.visibility = ''; tgt.classList.remove('pop'); void tgt.offsetWidth; tgt.classList.add('pop'); } });
   }
   // 판에서 방으로 끌어 놓기(11/29) — 마우스는 6픽셀 움직이면 바로, 손가락은 0.25초 누르고 있으면 집힌다(그냥 밀면 판이 스크롤).
   // 방 위에서 놓으면 그 자리에(놓는 규칙은 끌어 옮기기와 같은 placeItem), 방 밖에서 놓으면 그만
@@ -3063,7 +3154,7 @@
       st.on = true; b.classList.add('lift');
       try { b.setPointerCapture(st.id); } catch (er) { /* 무시 */ }
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (er) { /* 무시 */ }
-      var g = el('div', 'drag-ghost'); g.appendChild(slotCanvas(it.spr, false, 56)); document.body.appendChild(g); st.g = g;
+      var g = el('div', 'drag-ghost'); g.appendChild(stickerPic(it, false)); document.body.appendChild(g); st.g = g;   // 방에 놓일 크기 그대로
       g.style.left = x + 'px'; g.style.top = y + 'px';
       hideCard(); if (moveSel) endMove();
     }
@@ -3168,7 +3259,7 @@
     var box = $('ep-tabs'), nw = newOwned().items; box.innerHTML = '';
     EP_TABS.forEach(function (t) {
       var n = have.filter(function (it) { return kindOf(it) === t[0] && state.hidden.indexOf(it.id) >= 0; }).length;
-      var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epTab === t[0]));
+      var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epTab === t[0])); b.setAttribute('data-kind', t[0]);
       b.appendChild(document.createTextNode(t[1])); if (n) b.appendChild(el('small', '', String(n)));
       if (nw.some(function (id) { return kindOf(AZ.byId(AZ.ITEMS, id)) === t[0]; })) b.appendChild(el('i', 'ndot'));
       b.addEventListener('click', function () { epTab = t[0]; epGroup = ''; fillEdit(); });
@@ -3179,12 +3270,15 @@
   // 누르면 그 줄이 바로 뒤에 펼쳐진다(한 번에 한 줄). 새것은 묶지 않고 맨 앞에 따로(점)
   var GROUP_NAME = { bed: '방석', ball: '공', plant: '화분', bowl: '밥그릇', basket: '바구니', bone: '장난감', bubble_visited: '말풍선', frame_gold: '액자', sign_snack: '팻말' };
   var epGroup = '';
-  function groupSlot(key, mates, open) {
-    var name = GROUP_NAME[key] || mates[0].name, b = el('button', 'slot group'); b.type = 'button';
-    b.setAttribute('aria-expanded', String(open));
+  function groupSlot(key, mates, open) {   // 같은 종류 더미 — 앞에 하나, 뒤에 한두 개가 겹쳐 보이고 ×n(이름은 aria-label·title)
+    var name = GROUP_NAME[key] || mates[0].name, b = el('button', 'stk group' + (open ? ' open' : '')); b.type = 'button';
+    b.setAttribute('data-ids', mates.map(function (x) { return x.id; }).join(' '));
+    b.setAttribute('aria-expanded', String(open)); b.title = name + ' ' + mates.length + '개';
     b.setAttribute('aria-label', name + ' ' + mates.length + '개 — ' + (open ? '접기' : '펼쳐 보기'));
-    b.appendChild(slotCanvas(mates[0].spr, false, 34));
-    b.appendChild(el('span', '', open ? name + ' 접기' : name));
+    var pile = el('span', 'pile');
+    mates.slice(1, 3).forEach(function (x, k) { var c = stickerPic(x, false); c.classList.add('back'); if (k) c.classList.add('back2'); pile.appendChild(c); });
+    pile.appendChild(stickerPic(mates[0], false));
+    b.appendChild(pile);
     b.appendChild(el('b', 'gcount', '×' + mates.length));
     b.addEventListener('click', function () { epGroup = open ? '' : key; fillEdit(); });
     return b;
@@ -3216,11 +3310,16 @@
     // 아직 안 생긴 것(이 종류) — 접어 두고, 펼치면 어떻게 생기는지
     var locked = AZ.ITEMS.filter(function (it) { return kindOf(it) === epTab && !AZ.hasItem(it, prog); }), lk = $('tray-locked');
     lk.innerHTML = '';
-    locked.forEach(function (it) {
-      var b = el('button', 'slot'); b.type = 'button'; b.disabled = true;
-      b.appendChild(slotCanvas(it.spr, true, 34)); b.appendChild(el('span', '', it.name)); b.appendChild(el('span', 'why', AZ.needText(it.need, prog)));
+    locked.forEach(function (it) {   // 회색 그림만 — 누르면 어떻게 생기는지 한 줄(이름은 여기서만 말로)
+      var b = el('button', 'stk dim' + (it.wall || it.corner ? ' wall' : '')); b.type = 'button';
+      var need = AZ.needText(it.need, prog);
+      b.appendChild(stickerPic(it, true));
+      b.title = it.name + ' — ' + need;
+      b.setAttribute('aria-label', it.name + ' — 아직 안 생겼어요. ' + need);
+      b.addEventListener('click', function () { $('tray-why').textContent = it.name + ' — ' + need; });
       lk.appendChild(b);
     });
+    $('tray-why').textContent = '';
     $('tray-more').hidden = !locked.length;
     $('tray-more-sum').textContent = '아직 안 생긴 것 ' + locked.length + '개';
   }
@@ -3232,18 +3331,22 @@
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     epShow();
   }
-  function addItem(it) {
+  function addItem(it, fromBtn) {   // fromBtn — 판에서 누른 소품(있으면 그 그림이 방 자리로 날아간다)
+    var from = picRect(fromBtn);
     hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
-    save(); refreshModel(); ui(); fillEdit();
-    if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요" — 안 누르면 처음 자리 그대로
+    save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
+    if (from) setTimeout(function () { flyGhost(it, from, roomRect(it.id) || canvas.getBoundingClientRect()); }, 40);   // 다음 그림에 자리가 잡힌 뒤
+    if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요"(휴대폰 꾸미기 화면은 손가락 한 번) — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
   }
-  function removeItem(it) {
+  function removeItem(it, fromBtn) {   // fromBtn — 판의 [방에 있는 소품]에서 누른 것(없으면 방에서 뺀 것 — 방 자리에서 날아간다)
+    var from = picRect(fromBtn) || roomRect(it.id);
     hideCard(); if (moveSel) endMove();
     if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
     save(); refreshModel(); ui(); fillEdit();
+    flyToShelf(it, from);
     toast(it.name + ' 뺐어요');
   }
   var ADMIN_TOKEN = false; try { ADMIN_TOKEN = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { ADMIN_TOKEN = false; }
@@ -3300,12 +3403,7 @@
     if (alt) row.appendChild(toolBtn('swap', '바꾸기', function () { swapItem(it, alt); }));
     if (canMove(s)) row.appendChild(toolBtn('move', '옮기기', function () { hideCard(); startMove(s); }));
     if (dyeable) row.appendChild(toolBtn('dye', '색', function () { showTools(s, !dyeOpen); }));   // 소품 색(11/30) — 아래에 색 칩 줄
-    if (!s.fixed) row.appendChild(toolBtn('out', '빼기', function () {
-      hideCard();
-      if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
-      save(); refreshModel(); ui();
-      toast(it.name + ' 뺐어요'); fillEdit();
-    }));
+    if (!s.fixed) row.appendChild(toolBtn('out', '빼기', function () { removeItem(it); }));   // 꾸미기 중이면 방 자리에서 [넣을 소품]으로 날아간다(12/1)
     row.appendChild(toolBtn('info', '정보', function () { showCard(s); }));
     if (dyeOpen && dyeable) {   // [원래] + 색 칩 아홉 — 누르면 방에 바로, 줄은 열어 둔 채(여러 색을 대 보게)
       var dr = el('div', 'dyes'), now = (state.dye && state.dye[it.id]) || '';
@@ -3532,19 +3630,38 @@
   var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] },
     // 12/01 가르시아 "책상에 얼굴이 놓인 것처럼" → 비교 시안(desk-ride-sian.html) B: 턱을 책상 윗면보다 7점 위(29.5 → 22.5) — 가슴 윗부분까지 보여 의자에 앉은 사장님으로(나중에 사장님 옷을 입히면 옷깃·넥타이가 보이게).
     // fw = 얼굴(귀까지) 너비 한도(점) — "얼굴이 큰 개는 줄여서 얼굴을 띄워야": 넘으면 턱 선은 그대로 두고 줄인다(책상 그림 밖으로 잘리지 않게)
-    desk_boss: { cx: 65, crown: 7, chin: 22.5, fw: 24, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
+    // 같은 날 두 번째 — "의자랑 개랑 겹치고 몸통이 의자를 뚫고 나와 어색해 — 개 얼굴만 의자에 나오게, 유모차처럼": 가리개를 의자 등판 너비(54~75점)로 좁히고
+    // 얼굴만(턱 25 — 책상 윗면 근처) · 얼굴 너비 19점까지 · 가운데는 등판 가운데(64.5). 사장님 옷을 입히면 옷깃은 등판 안에서 조금 보인다
+    desk_boss: { cx: 64.5, crown: 8, chin: 25, fw: 19, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
     // 12/01 지붕 있는 개집 — 들어가면 입구(house_roof_win — 입구 안 어두운 곳, _dev/azit-more-items.py)로 얼굴만
     house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
+
   var DESK_STAY = 30;   // 사장님 책상에 앉은 뒤 혼자 일어나기 전까지(초) — 12/01 가르시아 "개사장 자리에 앉으면 30초는 앉아 있는 걸로, 누르지 않으면"
   // 도트 강아지 얼굴 자리 — [얼굴 가운데 x, 정수리 y, 턱 y](그림 폭·키에 대한 비율, 눈으로 잰 값). 파란 니트는 거꾸로 누운 자세라
   // 얼굴이 아래쪽. 워킹패스 사진 강아지는 머리 자리(headOf)에서 정수리를 재고 턱은 키의 32% 아래로 어림
-  var RIDE_FACE = { chihuahua: [0.44, 0.13, 0.36], dachs: [0.5, 0.05, 0.55], jindo: [0.29, 0.1, 0.3], maltese: [0.56, 0.06, 0.46],
+  var RIDE_FACE = { chihuahua: [0.44, 0.13, 0.36], dachs: [0.47, 0.02, 0.52], jindo: [0.29, 0.1, 0.3], maltese: [0.56, 0.06, 0.46],
     pom: [0.36, 0.06, 0.44], poodle: [0.52, 0.04, 0.55], shiba: [0.69, 0.09, 0.36], knit: [0.43, 0.52, 0.82],
     spitz: [0.39, 0.11, 0.5], cocker: [0.62, 0.01, 0.35], chihuahua_long: [0.41, 0.11, 0.49], bichon: [0.49, 0.02, 0.57], golden: [0.62, 0.01, 0.34],
     schnauzer: [0.49, 0.06, 0.52], frenchie: [0.49, 0.16, 0.57], sheltie: [0.62, 0.03, 0.32], bedlington: [0.36, 0.01, 0.39], maltipoo: [0.48, 0.02, 0.51],
     greyhound: [0.58, 0.02, 0.22], bordercollie: [0.64, 0.03, 0.37], beagle: [0.63, 0.01, 0.32], corgi: [0.49, 0.17, 0.58],
     yorkie: [0.41, 0.17, 0.54], shihtzu: [0.44, 0.03, 0.54], minpin: [0.43, 0.15, 0.54] };   // 11/27 새 견종 — 별자리 눈·코 자리로 잰 값
+  // 상호작용 자리 덮어쓰기(12/01 가르시아 "변경 사항 바로 적용해서 반영 · 상호작용 시 기억") — ride-data.js(저장소, 모두에게) 위에
+  // 운영자 기기의 초안(localStorage walson_ride_draft — 에셋 상호작용 시안 [앱에 바로 보기], GitHub 토큰이 있는 기기에서만)을 얹는다
+  (function () {
+    var base = window.WALSON_RIDES || {}, draft = null;
+    try { if (localStorage.getItem('petwalk_admin_token')) draft = JSON.parse(localStorage.getItem('walson_ride_draft') || 'null'); } catch (e) { draft = null; }
+    [base, draft || {}].forEach(function (src) {
+      var rd = src.rides || {}, fc = src.faces || {};
+      Object.keys(rd).forEach(function (k) {
+        var o = rd[k]; if (!o || typeof o !== 'object') return;
+        if (!RIDES[k]) return;   // 타는 소품만(새 소품은 seat·win을 azit.html에 먼저 더해야)
+        ['cx', 'crown', 'chin', 'fw'].forEach(function (f) { if (typeof o[f] === 'number' && isFinite(o[f])) RIDES[k][f] = o[f]; });
+        if (typeof o.over === 'boolean') RIDES[k].over = o.over;
+      });
+      Object.keys(fc).forEach(function (k) { var f = fc[k]; if (Array.isArray(f) && f.length >= 3 && f.every(function (v) { return typeof v === 'number' && isFinite(v); })) RIDE_FACE[k] = f.slice(0, 3); });
+    });
+  })();
   function seatOf(it) {
     var st = SEATS[it.spr], rd = RIDES[it.spr], im = pic(it.spr), p = posOf(cur, it);
     if ((!st && !rd) || !im || it.decal || p.wall || p.shelf != null) return null;
@@ -3552,7 +3669,7 @@
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
     return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
-      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
+      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
   }
   var rideCache = {}, rideMasks = {}, rideCans = {};
   function rideBitmap(id, w, h) {   // 개모차 안 강아지(곱게 줄인 것) — 크기는 강아지·화면 배율마다 하나
@@ -3595,7 +3712,14 @@
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
-  var IN_MX = 24, IN_MY = 48;   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
+  var IN_MX = 24, IN_MY = 48;
+  function chinMask(r) {   // 얼굴이 소품 위(덮기) — 턱 선(조금 둥글게 1점) 위만 보임, 소품 그림 밖 양옆·위로도
+    var key = 'chin:' + r.spr + '@' + Z + ':' + r.chin + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
+    var sp = pic(r.spr); if (!sp) return null;
+    var c = document.createElement('canvas'); c.width = Math.round((sp.width + IN_MX * 2) * Z); c.height = Math.round((sp.height + IN_MY) * Z);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.chin + 1) * Z));
+    return (rideMasks[key] = { c: c, dx: -IN_MX, dy: -IN_MY });
+  }   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
   function inMask(r) {   // 개모차 안(타고 내리는 동안) — 창 + 바구니 앞판 윗선보다 위의 개모차 그림 바깥(지붕·손잡이·바구니 뒤는 가림)
     var key = 'in:' + r.spr + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var sp = pic(r.spr), m = pic(r.win); if (!sp || !m) return null;
@@ -3626,7 +3750,7 @@
     var src = dogSrc[dogId], W = Math.max(1, Math.round(p.w * Z)), H = Math.max(1, Math.round(p.h * Z));
     var img = still ? rideBitmap(dogId, W, H) : src && src.im;
     if (!img) return null;
-    var m = how === 'win' ? winMask(r) : how === 'in' ? inMask(r) : null;
+    var m = how === 'win' ? winMask(r) : how === 'in' ? inMask(r) : how === 'chin' ? chinMask(r) : null;
     if (how && !m) return null;
     var x = p.x + off.x, top = p.top + off.y, a = acc && pic('acc_' + acc), k = p.h / DOG_VIS;
     var hx = x + p.ax * p.w, hy = top + p.ay * p.h;
@@ -3668,7 +3792,7 @@
     var rp = ridePose(d, dogId, r);
     if (d.mode === 'sit' || d.mode === 'stand') {   // 창 안 — 앉을 때 살짝 내려앉았다 올라오고, 내리기 전엔 살짝 웅크린다
       rp.top += Math.round(2 * Math.sin(Math.PI * Math.min(1, (d.sink || 0) / SINK)));
-      return drawRidePose(d, dogId, acc, r, rp, 'win', true, rollOf(s.id));
+      return drawRidePose(d, dogId, acc, r, rp, r.over ? 'chin' : 'win', true, rollOf(s.id));   // over = 얼굴이 소품 위(덮기, ride-data.js) — 턱 아래만 자름
     }
     if (d.mode !== 'hop' && d.mode !== 'hopout') return null;
     var out = d.mode === 'hopout', k = Math.min(1, d.hopK || 0), fq = out ? s.front : d.hopFrom, fl = P(fq.i, fq.j);
@@ -3797,6 +3921,11 @@
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it) return;
     if (aim) endAim();
     moveSel = { id: s.id }; clearTimeout(tipTimer); tipFor = null;
+    if (quietEdit()) {   // 휴대폰 꾸미기 화면 — 글 대신 처음 한 번 손가락(놓을 곳을 톡). 글은 [오늘 기분은?]·등급 칸을 가렸다(12/1)
+      $('tip').hidden = true; canvas.classList.add('aim');
+      if (window.WalsonHand) WalsonHand.show($('room'), { key: 'azit-move', kind: 'tap', at: [0.5, 0.78], delay: 500 });
+      return;
+    }
     var t = $('tip'); t.textContent = it.name + ' — 옮길 곳을 눌러요';
     t.appendChild(el('span', 'tip-sub', it.wall ? '벽을 누르면 그 자리에 걸어요' : it.shelf ? '바닥이나 빈 선반을 눌러요' : '바닥을 눌러요'));
     t.hidden = false;
@@ -4043,7 +4172,7 @@
   canvas.addEventListener('pointerup', function (e) {
     canvas.classList.remove('grab');
     if (winTap) { winTap = false; openSky(false); return; }
-    if (dogDown) { var dd = dogDown, dq2 = at(e); dogDown = null; if (Math.abs(dq2.x - dd.x) + Math.abs(dq2.y - dd.y) <= 6) roleTap(); return; }
+    if (dogDown) { var dd = dogDown, dq2 = at(e); dogDown = null; if (Math.abs(dq2.x - dd.x) + Math.abs(dq2.y - dd.y) <= 6) dogTapped(); return; }
     if (aim) {   // 던질 곳 — 바닥이면 던지고, 아니면 그만
       var ap = at(e), aq = unP(ap.x, ap.y), aid = aim.id; endAim(); downAt = null;
       if (onFloor(aq)) throwTo(aid, aq);
@@ -4116,6 +4245,7 @@
   }
   function roleSay(line, sec) { if (!line) return; sayFor(host, line, sec || 4); kick(); }
   function roleEnter() {
+    if (copter || copterBusy) return;   // 꼬리콥터로 들어오면 한마디는 건너뜀
     if (!roleHere() || !$('firstcard').hidden) return;
     roleSay(RL.enter(), 4.5);
   }
@@ -4135,6 +4265,252 @@
       hiddenAt = 0; lastTouch = Date.now();
     });
   }
+
+  // ── 꼬리콥터(12/1 가르시아 "표대로 정하고 아지트에 넣어 줘" — 기획·9컷 정의는 tail-copter-sian.html) ──
+  // 주인을 본 우리 개가 꼬리를 흔들다 빙글빙글 → 웅크림 → 폴짝 → 꼬리 프로펠러로 방 위를 날며 허우적 → 철퍼덕(약 7초).
+  // 그림 = 견종마다 9컷 한 장(icons/copter/견종.webp, dog-sheet.js 'copter'로 자름 — 칸: 살랑·빙글·빙글 / 웅크림·폴짝·비행 / 비행′·허우적·철퍼덕),
+  // 움직임·효과(나는 길·박자·그림자·먼지·도는 선·프로펠러)는 여기서 그린다. 그림은 오른쪽을 본다 — 왼쪽으로 날 땐 바로 돌아섬(종이 뒤집기 X).
+  // 프로펠러: 4판 그림(꼬리만 세움 — 12/1 "앱이 그리기로")은 앱이 꼬리 끝(tipOf)에 날개 4개 번짐을 얹고, 그림에 원반이 있는 예전 판(COPTER_ART)은 그림 그대로.
+  // 나오는 때(표대로): 내 방에서만 — 마지막으로 본 지 6시간 넘어 들어올 때(하루 2번까지) · 우리 개를 빠르게 세 번 톡톡톡. 나는 중에 누르면 바로 철퍼덕.
+  // 안 나오는 때: 견종 그림이 없는 개(파란 니트) · 사진으로 만든 우리 개·역할 옷(그 개 그림으로 새로 그려야 함 — 아직 없음) · 개모차·방석 · 휴대폰 '동작 줄이기'.
+  // 머리 장식은 나는 동안만 숨긴다(9컷마다 머리 자리가 달라서).
+  var COPTER_V = 1, COPTER_KEY = 'walson_copter_v1';
+  var COPTER_IDS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound',
+    'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];
+  var COPTER_ART = { beagle: 1, bedlington: 1, bichon: 1, bordercollie: 1, cocker: 1, corgi: 1, frenchie: 1, golden: 1, greyhound: 1, maltese: 1,
+    minpin: 1, poodle: 1, schnauzer: 1, sheltie: 1, shihtzu: 1, spitz: 1, yorkie: 1 };   // 그림 속에 원반이 있는 예전 판 — 4판으로 다시 받으면 여기서 뺀다
+  var COPTER_SHORT = { schnauzer: 1, frenchie: 1, corgi: 1, yorkie: 1 };   // 짧은 꼬리 — 낮고 짧게, 프로펠러 빨리
+  var copter = null, copterSheets = {}, copterTaps = [], copterBusy = false;
+  function copterGet() { try { var v = JSON.parse(localStorage.getItem(COPTER_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function copterPut(v) { try { localStorage.setItem(COPTER_KEY, JSON.stringify(v)); } catch (e) { /* 못 남겨도 그만 */ } }
+  function copterToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function copterSeen() { var v = copterGet(); v.seen = Date.now(); copterPut(v); }
+  function copterTrack(how, end) { try { if (window.WalsonTrack) WalsonTrack.send('azit_copter', { how: how, end: end, dog: copter ? copter.id : '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
+  function copterCan() {
+    var id = cur && cur.dog;
+    return !RM && view === -1 && !HE && !editMode && !!cur && !!cur.me && COPTER_IDS.indexOf(id) >= 0 && !host.seat && !host.mode && !document.hidden && !!window.WalsonSheet;
+  }
+  function copterTips(sh) {   // 꼬리 끝 — 오른쪽을 보는 그림이라 왼쪽 55% 안에서 가장 위의 점, 색은 그 아래 털
+    ['crouch', 'jump', 'fly1', 'fly2', 'flail'].forEach(function (n) {
+      var p = sh.poses[n]; if (!p) return;
+      var w = p.w, h = p.h, dd = p.c.getContext('2d').getImageData(0, 0, w, h).data, xr = Math.floor(w * 0.55);
+      for (var y = 0; y < h; y++) {
+        var xs = 0, k = 0, x;
+        for (x = 0; x < xr; x++) if (dd[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
+        if (k < 2) continue;
+        var tx = Math.round(xs / k), r = 0, g2 = 0, b = 0, m = 0;
+        for (var yy = y + 2; yy < Math.min(h, y + 20); yy++) for (x = Math.max(0, tx - 8); x < Math.min(w, tx + 9); x++) {
+          var i = (yy * w + x) * 4; if (dd[i + 3] < 200 || dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11 < 55) continue;
+          r += dd[i]; g2 += dd[i + 1]; b += dd[i + 2]; m++;
+        }
+        p.tip = { x: tx, y: y + 6 }; p.col = m ? [Math.round(r / m), Math.round(g2 / m), Math.round(b / m)] : [200, 160, 120];
+        return;
+      }
+    });
+    [['wag', 'spin1', 'spin2'], ['fly1', 'fly2', 'flail']].forEach(function (grp) {   // 코끝 맞추기 — 꼬리만 바뀌는 칸끼리 몸이 덜 흔들리게
+      var ps = grp.map(function (n) { return sh.poses[n]; }).filter(Boolean); if (ps.length < 2) return;
+      var wa = ps.reduce(function (t, p) { return t + p.w; }, 0) / ps.length;
+      ps.forEach(function (p) { p.nax = p.w - wa / 2; });
+    });
+  }
+  function copterSheet(id) {
+    if (copterSheets[id]) return Promise.resolve(copterSheets[id]);
+    return new Promise(function (ok, no) {
+      var im = new Image();
+      im.onload = function () {
+        var sh = null; try { sh = WalsonSheet.cut(im, 'copter'); } catch (e) { sh = null; }
+        if (!sh || !sh.poses.fly1) { no(); return; }
+        copterTips(sh); copterSheets[id] = sh; ok(sh);
+      };
+      im.onerror = function () { no(); };
+      im.src = 'icons/copter/' + id + '.webp?v=' + COPTER_V;
+    });
+  }
+  function copterPlan(id) {   // 몸·꼬리 → 높이·넓이·나는 시간·프로펠러 빠르기·흔들림(시안과 같은 셈, 단위는 시안 화면 점 — 그릴 때 방 점으로)
+    var body = BREED_GAIT[id] || 'small', P = { alt: 104, amp: 88, fly: 2.7, fdt: 0.085, wob: 6, short: !!COPTER_SHORT[id] };
+    if (body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.0; }
+    if (body === 'big') { P.alt = 86; P.amp = 68; P.fly = 2.4; P.fdt = 0.1; P.wob = 4; }
+    if (P.short) { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; P.fdt = 0.055; P.wob += 3; }
+    var S = [], M = {}, at = 0;
+    function seg(k, d) { var g1 = { k: k, t0: at, t1: at + d }; S.push(g1); M[k] = g1; at += d; }
+    seg('see', 0.7); seg('wag', 0.6); seg('spin', 0.9); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
+    P.S = S; P.M = M; P.T = at;
+    function sw(sg, iv, k, min) { var a = sg.t0, out = []; while (a < sg.t1) { out.push(a); a += iv; iv = Math.max(min, iv * k); } return out; }
+    P.sw = sw(M.wag, 0.28, 0.9, 0.2); P.ss = sw(M.spin, 0.16, 0.8, 0.045);
+    return P;
+  }
+  var CP_LOOP = 2.4;
+  function cpNth(list, t) { var n = 0; for (var i = 0; i < list.length; i++) if (t >= list[i]) n = i; return n; }
+  function cpEase(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  function copterState(P, t) {   // dx·lift는 시안 화면 점(아래에서 방 점으로 줄인다)
+    var s = { cut: 'idle', dx: 0, lift: 0, rot: 0, sx: 1, sy: 1, face: 1, seg: 'end', k: 0, e: 0 };
+    var sg = null; for (var i = 0; i < P.S.length; i++) if (t < P.S[i].t1) { sg = P.S[i]; break; }
+    var uEnd = P.M.fly.t1 - P.M.fly.t0;
+    if (!sg) return s;
+    var k = t - sg.t0, dur = sg.t1 - sg.t0; s.seg = sg.k; s.k = k; s.e = k / dur;
+    if (sg.k === 'see') { s.cut = 'see'; if (k > 0.18 && k < 0.5) s.lift = 9 * Math.sin(Math.PI * (k - 0.18) / 0.32); }
+    else if (sg.k === 'wag') s.cut = cpNth(P.sw, t) % 2 ? 'spin1' : 'wag';
+    else if (sg.k === 'spin') { s.cut = ['wag', 'spin1', 'spin2'][cpNth(P.ss, t) % 3]; s.rot = 2.6 * s.e * Math.PI / 180 * Math.sin(t * 38); }
+    else if (sg.k === 'crouch') { var c = cpEase(k / 0.22); s.cut = 'crouch'; s.sy = 1 - 0.13 * c; s.sx = 1 + 0.07 * c; }
+    else if (sg.k === 'jump') { s.cut = 'jump'; s.lift = P.alt * (1 - Math.pow(1 - s.e, 2.2)); s.sy = 1.12 - 0.12 * s.e; s.sx = 0.94 + 0.06 * s.e; }
+    else if (sg.k === 'fly') {   // 한 번 왔다 갔다(사인) — 끝나면 처음 자리로 돌아와 앉는다
+      var ph = 2 * Math.PI * k / CP_LOOP;
+      s.dx = P.amp * Math.sin(ph) * Math.min(1, (uEnd - k) / 0.4); s.face = Math.cos(ph) >= 0 ? 1 : -1;
+      s.lift = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * k) * Math.min(1, k / 0.3);
+      s.rot = P.wob * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k);
+      var turn = false; for (i = 1; i < 6; i++) if (Math.abs(k - CP_LOOP / 4 * (2 * i - 1)) < 0.18) turn = true;
+      s.cut = turn ? 'flail' : (Math.floor(k / P.fdt) % 2 ? 'fly2' : 'fly1');
+    } else if (sg.k === 'down') {
+      var top = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * uEnd);
+      s.face = 1; s.lift = top * (1 - Math.pow(s.e, 1.8));
+      var a1 = P.fdt, a2 = 0.2, nn = dur / (a2 - a1) * Math.log((a1 + (a2 - a1) * s.e) / a1);
+      s.cut = Math.floor(nn) % 2 ? 'fly2' : 'fly1'; s.rot = P.wob * 0.5 * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k) * (1 - s.e);
+    } else if (sg.k === 'land') { var bb = Math.exp(-6 * k) * Math.cos(13 * k); s.cut = 'land'; s.sy = 1 - 0.2 * bb; s.sx = 1 + 0.12 * bb; }
+    return s;
+  }
+  function copterBmp(p, w, h) {   // 화면 픽셀 크기로 곱게 줄여 둔 컷(Z가 바뀌면 다시)
+    var key = Z + ':' + w.toFixed(2);
+    if (p.bmpKey !== key) { p.bmp = smallCopy(p.c, Math.max(1, Math.round(w * Z)), Math.max(1, Math.round(h * Z))); p.bmpKey = key; }
+    return p.bmp;
+  }
+  function cpArcs(cx, cy, r, ry, n, ang, lw) {   // 도는 선 — 흰 선에 갈색 테
+    ctx.save(); ctx.lineCap = 'round';
+    for (var i = 0; i < n; i++) {
+      var a = ang + i * Math.PI * 2 / n;
+      ctx.strokeStyle = 'rgba(90,70,60,.5)'; ctx.lineWidth = lw * 2.2; ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, a, a + 0.95); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, a, a + 0.95); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function cpBlades(X, Y, R, c, t, fast, lw) {   // 꼬리 4개 날개 — 털색 날개 넷이 납작한 원을 돌고 지나간 자리에 옅은 날개(번짐)
+    var dk = c.map(function (v) { return Math.round(v * 0.62); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.35); });
+    var ky = 0.3, wb = R * 0.2, th = t * (fast ? 34 : 24);
+    function blade(a, fill) {
+      var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa, px = -sa * wb, py = ca * wb * ky;
+      ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(mx + px, my + py, tx, ty); ctx.quadraticCurveTo(mx - px, my - py, X, Y); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(' + lt + ',0.16)'; ctx.beginPath(); ctx.ellipse(X, Y, R, R * ky, 0, 0, Math.PI * 2); ctx.fill();
+    for (var i = 6; i >= 1; i--) for (var k = 0; k < 4; k++) blade(th - i * 0.11 + k * Math.PI / 2, 'rgba(' + lt + ',' + (0.07 + (6 - i) * 0.035).toFixed(3) + ')');
+    ctx.lineWidth = lw * 0.6; ctx.strokeStyle = 'rgba(' + dk + ',0.75)';
+    for (var k2 = 0; k2 < 4; k2++) { blade(th + k2 * Math.PI / 2, 'rgba(' + c + ',0.9)'); ctx.stroke(); }
+    ctx.fillStyle = 'rgb(' + c + ')'; ctx.beginPath(); ctx.ellipse(X, Y, Math.max(1.2, R * 0.13), Math.max(1, R * 0.1), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + dk + ',0.9)'; ctx.lineWidth = lw * 0.75; ctx.stroke();
+    var off = Math.floor(t * (fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, R * ky * 0.9);   // 양옆 (( ))
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(70,50,40,0.85)'; ctx.lineWidth = lw;
+    for (var j = 0; j < 2; j++) {
+      var dd = R + lw * 1.5 + j * lw * 2.5 + off;
+      ctx.beginPath(); ctx.arc(X - dd + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X + dd - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function cpDust(x, y, k, n, u) {
+    if (k < 0 || k > 1) return;
+    var a = 1 - k;
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * a).toFixed(3) + ')'; ctx.strokeStyle = 'rgba(150,120,100,' + (0.55 * a).toFixed(3) + ')'; ctx.lineWidth = u * 1.2;
+    for (var i = 0; i < n; i++) {
+      var side = i % 2 ? 1 : -1, d = (12 + i * 6) * (0.45 + k) * u, r = (3 + i * 0.8) * (0.6 + k) * u;
+      ctx.beginPath(); ctx.arc(x + side * d, y - (2 + k * 7 + i) * u, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function cpStar(x, y, r, col) {
+    if (r <= 0.2) return;
+    ctx.save(); ctx.fillStyle = col; ctx.beginPath();
+    for (var i = 0; i < 8; i++) { var rr = i % 2 ? r * 0.38 : r, a = i * Math.PI / 4 - Math.PI / 2; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
+  function drawCopter(d, dogId, px, py) {
+    var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = DOG_VIS / 92;   // u = 시안 화면 점 하나의 방 점
+    var x = px + s.dx * u, lift = s.lift * u, foot = py - lift;
+    var kk = Math.min(1, s.lift / Math.max(1, P.alt));
+    shadowOn(ctx, x, py + 1, DOG_VIS * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
+    if (s.cut === 'see' || s.cut === 'idle') {   // 주인 봄·끝 = 평소 그림(기본 그림)
+      var b = dogBitmap(dogId); if (!b) return py - DOG_VIS;
+      var bw = b.width / Z, bh = b.height / Z, bx = Math.round((x - bw / 2) * Z) / Z, by = Math.round((foot - bh + 1) * Z) / Z;
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(b, bx, by, bw, bh); ctx.restore();
+      d.box = { x: bx, y: by, w: bw, h: bh };
+      if (s.cut === 'see') {   // 머리 위 반짝
+        var a = s.k < 0.1 ? s.k / 0.1 : s.k > 0.6 ? Math.max(0, 1 - (s.k - 0.6) / 0.2) : 1;
+        cpStar(x - 13 * u, by - 10 * u, 5 * u * a, '#E8B23A'); cpStar(x, by - 19 * u, 7 * u * a, '#DB8DA5'); cpStar(x + 13 * u, by - 9 * u, 4 * u * a, '#E8B23A');
+      }
+      return by;
+    }
+    var p = sh.poses[s.cut] || sh.poses[{ spin1: 'wag', spin2: 'spin1', flail: 'fly1', fly2: 'fly1', land: 'wag', crouch: 'wag', jump: 'fly1' }[s.cut]] || sh.poses.wag;
+    var base = sh.poses.wag || sh.poses.fly1, sc = DOG_VIS * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
+    var air = s.seg === 'fly' || s.seg === 'down' || s.seg === 'jump', ax = p.nax != null ? p.nax * sc : w / 2, top0 = air ? -h / 2 : -h;
+    ctx.save();
+    if (air) ctx.translate(x, foot - h * s.sy / 2); else ctx.translate(x, foot);
+    ctx.rotate(s.rot); ctx.scale(s.sx * s.face, s.sy);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
+    var rotorSeg = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
+    if (rotorSeg && !COPTER_ART[c.id] && p.tip) {   // 4판 — 꼬리 끝에 앱 프로펠러
+      var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4)));
+      cpBlades(-ax + p.tip.x * sc, top0 + p.tip.y * sc + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);
+    }
+    if (s.seg === 'wag' || s.seg === 'spin') {   // 꼬리 둘레 도는 선
+      var e2 = s.seg === 'spin' ? s.e : 0;
+      cpArcs(-ax + w * 0.14, top0 + h * 0.3, Math.max(5, w * 0.2), Math.max(5, w * 0.2), 1 + Math.floor(e2 * 2.99), -t * (5 + 28 * e2), u * 2);
+    }
+    if (rotorSeg && COPTER_ART[c.id]) cpArcs(-ax + w * 0.3, top0 + 1, Math.max(7, w * 0.3), Math.max(7, w * 0.3) * 0.28, 2, -t * (P.short ? 26 : 16), u * 2);   // 그림 원반 둘레 도는 선
+    ctx.restore();
+    if (s.seg === 'fly') {   // 뒤로 남는 바람 줄
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = u * 2; ctx.lineCap = 'round';
+      for (var i = 0; i < 2; i++) { var yy = foot - h * (0.55 - i * 0.22), x0 = x - s.face * (w * 0.55 + 4 * u); ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 - s.face * (12 + i * 5) * u, yy); ctx.stroke(); }
+      ctx.restore();
+    }
+    cpDust(px, py, (t - P.M.crouch.t0) / 0.45, 2, u);
+    cpDust(px, py, (t - P.M.jump.t0) / 0.5, 3, u);
+    cpDust(px, py, (t - P.M.land.t0) / 0.55, 4, u);
+    var topY = air ? foot - h * s.sy : foot - h * s.sy;
+    d.box = { x: x - w / 2, y: topY, w: w, h: h * s.sy };
+    return topY;
+  }
+  function copterStart(how) {
+    if (copter || copterBusy || !copterCan()) return false;
+    var id = cur.dog; copterBusy = true;
+    copterSheet(id).then(function (sh) {
+      copterBusy = false;
+      if (!copterCan() || cur.dog !== id) return;
+      if (fetchJob && fetchJob.dog === host) dropFetch();
+      stopAct(host); host.ti = host.i; host.tj = host.j; host.fast = false; host.amp = 0; host.idle = null; host.rest = 12;
+      copter = { id: id, sh: sh, P: copterPlan(id), t0: nowSec(), how: how };
+      if (how === 'enter') { var v = copterGet(), day = copterToday(); if (v.day !== day) { v.day = day; v.n = 0; } v.n = (v.n || 0) + 1; copterPut(v); }
+      copterTrack(how, 'start');
+      kick();
+    }, function () { copterBusy = false; });
+    return true;
+  }
+  function copterTick() {   // step에서 — 나는 동안 제자리, 끝나면 평소로
+    if (!copter) return;
+    host.ti = host.i; host.tj = host.j; host.amp = 0; host.idle = null;
+    if (nowSec() - copter.t0 > copter.P.T + 0.3) { copterTrack(copter.how, copter.skip ? 'skip' : 'done'); copter = null; staticDirty = true; }
+  }
+  function copterSkip() {   // 나는 중에 누르면 바로 철퍼덕
+    if (!copter) return;
+    var land = copter.P.M.land.t0;
+    if (nowSec() - copter.t0 < land) { copter.t0 = nowSec() - land; copter.skip = true; }
+  }
+  function copterEnter() {   // 들어올 때 — 마지막으로 본 지 6시간 넘었고 오늘 두 번 안 됐으면
+    var v = copterGet(), day = copterToday(), seen = v.seen || 0;
+    copterSeen();
+    if (!seen || Date.now() - seen < 6 * 3600 * 1000) return false;
+    if (v.day === day && (v.n || 0) >= 2) return false;
+    return copterStart('enter');
+  }
+  function dogTapped() {   // 우리 개 톡 — 나는 중이면 철퍼덕, 빠르게 세 번이면 꼬리콥터, 아니면 역할 말
+    if (copter) { copterSkip(); return; }
+    var now = Date.now();
+    copterTaps = copterTaps.filter(function (x) { return now - x < 1400; }); copterTaps.push(now);
+    if (copterTaps.length >= 3 && copterStart('tap')) { copterTaps = []; return; }
+    roleTap();
+  }
+  setTimeout(copterEnter, 1100);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) copterSeen(); else setTimeout(copterEnter, 600); });
   function signBtn() {
     var b = $('signbtn'), sg = RL && view === -1 && !HE && cur && cur.me ? RL.sign() : null;
     b.hidden = !sg; if (!sg) return;
@@ -4188,7 +4564,7 @@
       });
       box.appendChild(b);
     });
-    fb.hidden = !RL.kind();
+    if ($('role-fl-sec')) $('role-fl-sec').hidden = !RL.kind();   // 성격 칸(12/1 따로 묶음) — 역할을 입었을 때만
     RL.FLAVORS.forEach(function (f) {
       var b = el('button', 'slot'); b.type = 'button';
       b.appendChild(document.createTextNode(f[1])); b.appendChild(el('span', 'why', f[2]));
@@ -4290,7 +4666,9 @@
     raf = 0;
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
+    copterTick();
     [host, guest].forEach(function (d) {
+      if (copter && d === host) return;   // 꼬리콥터 동안 제자리
       if (d.mode === 'hop') { hopStep(d, now); return; }
       if (d.mode === 'hopout') { hopOutStep(d, now); return; }
       if (d.mode === 'sit') {
@@ -4342,6 +4720,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
+    if (copter) { raf = requestAnimationFrame(step); return; }
     if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, 150);
   }
@@ -4828,7 +5207,7 @@
   // 톱니 설정 판은 11/28 가르시아 "톱니는 여기선 제거"로 뺐다 — 아지트 안내 둘은 개인정보 안내(privacy.html #azit·#friends)에
 
   // 시험용 — 지금 보는 방·그리는 배율
-  window.__azit = { goTo: goTo, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { goTo: goTo, copter: function (h) { return copterStart(h || 'test'); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
