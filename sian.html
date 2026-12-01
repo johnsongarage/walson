@@ -11,10 +11,12 @@
   /* 시안 모음(2026-11-22 밤 가르시아 "지금 시안으로 만들어대는 페이지를 한번에 볼 수 있는 탭을 만들어 줘").
      주소로만 여는 시안 페이지(*-sian · *-sample · *-proto)를 위쪽 탭으로 골라 아래에서 바로 본다. 앱 메뉴에는 없다.
      새 시안을 만들면 아래 SIANS 맨 위에 한 줄 더한다(CLAUDE.md). 이 화면은 아무것도 보내지 않는다 —
-     고른 탭만 이 브라우저에 기억한다(다시 열면 그 시안부터). */
+     고른 시안만 이 브라우저에 기억한다(다시 열면 그 시안부터).
+     2026-11-30 가르시아 "시안 페이지를 추가할 때마다 보기 편하게 콤보박스로 달아줘": 옆으로 미는 탭(30개 넘음) 대신 콤보박스 하나 —
+     날짜별로 묶고(최신이 위), 앱에 들어간 것은 ✓. 양옆 ‹ › 로 하나씩 넘기기(PC는 ← → 키도). SIANS에 한 줄 더하면 콤보박스에 저절로 들어간다. */
   :root {
     --bg: #fffdfd; --panel: #ffffff; --panel-border: #f3d6e3; --ink: #2a2026; --ink-soft: #6f6168;
-    --accent: #ff5c9d; --accent-tint: #ffe4ef; --hl: #ff5c9d; --hl-ink: #ffffff; --line: #2a2026; --shadow-rgb: 74, 40, 58;
+    --accent: #a3466a; --accent-tint: #f7e6ec; --hl: #db8da5; --hl-ink: #121215; --line: #2a2026; --shadow-rgb: 74, 40, 58;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg); }
@@ -24,15 +26,17 @@
   .top { display: flex; align-items: baseline; gap: 8px; padding: 0 14px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
   .top small { font-size: 12px; color: var(--ink-soft); }
-  /* 탭 — 옆으로 밀어 넘긴다 */
-  .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px 11px; border-radius: 10px;
-    border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  .tab small { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
-  .tab b { font-size: 14px; font-weight: 800; white-space: nowrap; }
-  .tab[aria-selected="true"] { background: var(--hl); border-color: var(--hl); color: var(--hl-ink); }
-  .tab[aria-selected="true"] small { color: var(--hl-ink); opacity: 0.85; }
+  /* 시안 고르기 — 콤보박스 하나(날짜별 묶음) + 양옆 ‹ › */
+  .pickrow { display: flex; align-items: center; gap: 6px; padding: 8px 14px 4px; }
+  .pickrow select { flex: 1; min-width: 0; min-height: 46px; padding: 0 38px 0 12px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: var(--panel) no-repeat right 13px center / 13px 13px; color: var(--ink); font: inherit; font-size: 16px; font-weight: 800;
+    -webkit-appearance: none; appearance: none; text-overflow: ellipsis; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%238a8a90' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .pickrow select:focus-visible, .step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .step { flex: none; width: 46px; height: 46px; border-radius: 12px; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+  .step:disabled { opacity: 0.35; cursor: default; }
+  .count { font-size: 12px; color: var(--ink-soft); }
   .info { display: flex; align-items: flex-start; gap: 10px; padding: 6px 14px 0; }
   .info p { flex: 1; margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -58,8 +62,12 @@
 </head>
 <body>
 <header class="head" id="head">
-  <div class="top"><h1>시안 모음</h1><small>주소로만 열려요 · 앱 메뉴엔 없어요 · 실제 화면은 그대로</small></div>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="시안"></nav>
+  <div class="top"><h1>시안 모음</h1><small>주소로만 열려요 · 앱 메뉴엔 없어요 · 실제 화면은 그대로 · <span class="count" id="count"></span></small></div>
+  <div class="pickrow">
+    <button type="button" class="step" id="prev" aria-label="더 새 시안">‹</button>
+    <select id="pick" aria-label="시안 고르기 — 날짜별, ✓는 앱에 들어간 것"></select>
+    <button type="button" class="step" id="next" aria-label="더 예전 시안">›</button>
+  </div>
   <div class="info"><p id="desc"></p><a class="open" id="open" href="#" target="_blank" rel="noopener">새 창으로</a></div>
   <div class="sizes" role="group" aria-label="보는 크기">
     <button type="button" id="size-phone" aria-pressed="true">폰 크기</button>
@@ -75,6 +83,10 @@
   'use strict';
   // 새 시안을 만들면 맨 위에 한 줄(최신이 위). id는 주소 뒤 #에 쓰는 짧은 이름. done: 앱에 들어간 것
   var SIANS = [
+    { id: 'asset-interact', file: 'asset-interact-sian.html', date: '12/01', title: '에셋 상호작용 — 강아지 얼굴만 따서 끌어 자리 잡기',
+      desc: '에셋(사장님 책상·개모차·지붕 개집·방석 … 또는 내 그림)과 강아지(견종 도트·내 그림)를 고르고 [얼굴만 따기] → 얼굴을 끌어 자리·크기 → 앱 숫자(cx·crown·chin) 복사 · 얼굴 PNG · 합친 그림 저장. 얼굴이 에셋 위(덮기)/뒤(가리개).' },
+    { id: 'desk-ride', file: 'desk-ride-sian.html', date: '12/01', title: '사장님 책상 — 앉은 강아지 얼굴 자리 비교',
+      desc: '책상 숫자 한 줄(턱 선)만 바꿔 지금 · A(턱 4점 위) · B(7점 위)를 견종 다섯 + 사진 캐릭터로 나란히. 앱과 같은 계산(소품 숫자 × 강아지 얼굴 자리).' },
     { id: 'tail-copter', file: 'tail-copter-sian.html', date: '11/30', title: '꼬리콥터 — 컷 9개 · 특징점 · 프롬프트 틀',
       desc: '주인을 본 우리 개가 꼬리를 흔들다 빙글빙글 → 폴짝 → 꼬리 프로펠러로 날며 허우적 → 철퍼덕(약 7초). 그림 9컷 한 장 + 앱 움직임, 언제 나오나, 특징점 넷(꼬리·귀·털·몸 — 견종 25마리 표), 다른 강아지일 때 다시 그리는 흐름, 정할 것. 미리보기에 flow에서 받은 3×3 그림을 넣으면 9컷으로 돌고(이 브라우저 안에서만), 견종마다 채운 프롬프트 [복사] · [① 강아지 그림 받기].' },
     { id: 'dog-pose-prompt', file: 'dog-pose-prompt-sian.html', date: '11/30', title: '견종별 포즈 3×3 프롬프트 — flow에서 한 마리씩',
@@ -146,28 +158,43 @@
     { id: 'edit', file: 'edit-proto.html', date: '11/16', title: '한 화면 편집기', done: '꾸미고 저장하기로',
       desc: '사진·글자를 한 화면에서 고치는 편집기의 첫 시안.' }
   ];
-  var KEY = 'walson_sian_tab';   // 마지막에 본 탭(이 브라우저에만)
+  var KEY = 'walson_sian_tab';   // 마지막에 본 시안(이 브라우저에만)
   var $ = function (id) { return document.getElementById(id); };
   var view = $('view'), cur = null;
 
-  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function paintTabs() {
-    $('tabs').innerHTML = SIANS.map(function (s) {
-      return '<button type="button" class="tab" role="tab" data-id="' + s.id + '" aria-selected="' + (cur && cur.id === s.id) + '"><small>' + esc(s.date) + '</small><b>' + esc(s.title) + '</b></button>';
-    }).join('');
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-id'), true); }); });
-  }
-  function pick(id, user) {
-    var s = SIANS.filter(function (x) { return x.id === id; })[0] || SIANS[0];
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  // 콤보박스 차례 — 날짜별로 묶는다(날짜는 SIANS에 처음 나온 차례 = 최신이 위, 같은 날은 SIANS 차례). ‹ › 도 이 차례로
+  var ORDER = [], groups = {}, dates = [];
+  SIANS.forEach(function (s) { if (!groups[s.date]) { groups[s.date] = []; dates.push(s.date); } groups[s.date].push(s); });
+  dates.forEach(function (d) { ORDER = ORDER.concat(groups[d]); });
+  $('pick').innerHTML = dates.map(function (d) {
+    return '<optgroup label="' + esc(d) + '">' + groups[d].map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc((s.done ? '✓ ' : '') + s.title) + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+  var doneN = SIANS.filter(function (s) { return s.done; }).length;
+  $('count').textContent = '시안 ' + SIANS.length + '개 · ✓ 앱에 들어간 것 ' + doneN + '개';
+  $('pick').addEventListener('change', function () { pick($('pick').value); });
+  function step(d) { var i = ORDER.indexOf(cur) + d; if (i >= 0 && i < ORDER.length) pick(ORDER[i].id); }
+  $('prev').addEventListener('click', function () { step(-1); });
+  $('next').addEventListener('click', function () { step(1); });
+  // PC — ← → 로 하나씩(글자 칸·콤보박스에 손이 있을 땐 그대로)
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === 'SELECT' || t === 'INPUT' || t === 'TEXTAREA' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
+  });
+  function pick(id) {
+    var s = SIANS.filter(function (x) { return x.id === id; })[0] || ORDER[0];
     cur = s;
-    paintTabs();
+    $('pick').value = s.id;
+    var i = ORDER.indexOf(s);
+    $('prev').disabled = i <= 0; $('next').disabled = i >= ORDER.length - 1;
     $('desc').innerHTML = '<b>' + esc(s.title) + '</b> · ' + esc(s.date) + (s.done ? '<span class="tag">앱에 들어감 — ' + esc(s.done) + '</span>' : '') + '<br>' + esc(s.desc);
     $('open').href = s.file;
     if (view.getAttribute('src') !== s.file) view.setAttribute('src', s.file);
     try { localStorage.setItem(KEY, s.id); } catch (e) { /* 기억 못 해도 그만 */ }
     if (location.hash !== '#' + s.id) history.replaceState(null, '', '#' + s.id);
-    var on = $('tabs').querySelector('[aria-selected="true"]');
-    if (on && on.scrollIntoView && user) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }
   $('size-phone').addEventListener('click', function () { size('phone'); });
   $('size-wide').addEventListener('click', function () { size('wide'); });
@@ -176,12 +203,12 @@
     $('size-phone').setAttribute('aria-pressed', k === 'phone' ? 'true' : 'false');
     $('size-wide').setAttribute('aria-pressed', k === 'wide' ? 'true' : 'false');
   }
-  window.addEventListener('hashchange', function () { var id = location.hash.replace('#', ''); if (id && (!cur || cur.id !== id)) pick(id, true); });
+  window.addEventListener('hashchange', function () { var id = location.hash.replace('#', ''); if (id && (!cur || cur.id !== id)) pick(id); });
 
   // 처음: 주소 뒤 #이 있으면 그것, 없으면 지난번에 본 것, 그것도 없으면 맨 위(최신)
   var first = location.hash.replace('#', '');
   if (!first) { try { first = localStorage.getItem(KEY) || ''; } catch (e) { first = ''; } }
-  pick(first, false);
+  pick(first);
 })();
 </script>
 </body>

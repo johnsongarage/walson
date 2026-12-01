@@ -37,8 +37,23 @@ def crop(full):
     return full[y0:y1, x0:x1]
 
 
-def floor_item(name, width):
+def open_holes(full):
+    """틀에 둘러싸여 바탕 빼기에서 남은 흰 칸(사다리 칸 사이 — 12/01 가르시아 "사다리는 배경이 흰색이야")을 투명하게"""
+    rgb = full[..., :3].astype(int); a = full[..., 3] > 0
+    white = a & (rgb.min(-1) > 222) & (rgb.max(-1) - rgb.min(-1) < 18)
+    lab, n = ndimage.label(white)
+    out = full.copy()
+    for k in range(1, n + 1):
+        part = lab == k
+        if part.sum() > 200:                                    # 나무결의 작은 밝은 점은 그대로
+            out[ndimage.binary_dilation(part, iterations=2) & (rgb.min(-1) > 200)] = 0
+    return out
+
+
+def floor_item(name, width, holes=False):
     f = crop(role.cut_full(name + ".webp"))
+    if holes:
+        f = crop(open_holes(f))
     d = role.dot_of(f, width / f.shape[1])
     role.write(name, d, role.hd_of(f, d.shape[1], d.shape[0]))
     return f, d
@@ -46,7 +61,7 @@ def floor_item(name, width):
 
 def main():
     floor_item("shelf_cubby", 56)
-    floor_item("shelf_ladder", 34)
+    floor_item("shelf_ladder", 34, holes=True)
     floor_item("shelf_cloud", 40)          # 오른쪽 벽에 건 모습 그대로
     floor_item("telescope", 30)
     house, dh = floor_item("house_roof", 50)

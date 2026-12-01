@@ -185,9 +185,9 @@
     // 옮기는 선반 — slots = 소품을 올리는 자리 [x, y(윗면 줄), 폭, 높이 한도](선반 그림 왼쪽 위에서 방 점, 뒤집으면 좌우로), slot0 = 자리 번호 시작
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
     { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '2단 수납장', need: { walks: 9 }, stash: true,
-      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [14, 33, 16, 15], [27, 39, 16, 15]] },
+      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [15, 26, 16, 16], [28, 32, 16, 16], [15, 39, 16, 16], [28, 45, 16, 16]] },   // 윗면 둘 · 가운데 칸 둘 · 아래 칸 둘(12/01 가르시아 "밑에 칸 수납")
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
-      slot0: 20, slots: [[19, 12, 16], [17, 25, 17, 16], [16, 39, 18, 16], [15, 52, 20, 16]] },
+      slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
     { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
       slot0: 30, slots: [[12, 17, 16], [26, 24, 16]] },
     { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)
@@ -375,9 +375,9 @@
     else if (need.winter) how = '겨울(12~2월)에 ' + need.winter + '번 산책하면 생겨요';
     else if (need.long) how = '40분 넘게 걷는 산책을 ' + need.long + '번 하면 생겨요';
     else if (need.sniff) how = '킁킁 4 이상인 산책을 ' + need.sniff + '번 하면 생겨요';
-    else if (need.roleBoss) how = '우리 개에게 개사장님 역할을 입히면 생겨요';
-    else if (need.roleCafe) how = '우리 개에게 개사장님이나 개바리스타 역할을 입히면 생겨요';
-    else if (need.roleChef) how = '우리 개에게 개요리사 역할을 입히면 생겨요';
+    else if (need.roleBoss) how = '우리 개에게 사장 역할을 입히면 생겨요';   // 12/1 역할 단추 이름(사장·탐정·재벌·요리사·바리스타)과 같게
+    else if (need.roleCafe) how = '우리 개에게 사장이나 바리스타 역할을 입히면 생겨요';
+    else if (need.roleChef) how = '우리 개에게 요리사 역할을 입히면 생겨요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -404,9 +404,9 @@
     if (need.winter) return ok ? '겨울 산책 ' + need.winter + '번' : '겨울 산책 ' + (need.winter - (p.winter || 0)) + '번 더';
     if (need.long) return ok ? '긴 산책 ' + need.long + '번' : '40분 산책 ' + (need.long - (p.long || 0)) + '번 더';
     if (need.sniff) return ok ? '킁킁 산책 ' + need.sniff + '번' : '킁킁 산책 ' + (need.sniff - (p.sniff || 0)) + '번 더';
-    if (need.roleBoss) return ok ? '개사장님' : '개사장님 역할을 입히면';
-    if (need.roleCafe) return ok ? (roleNow() === 'barista' ? '개바리스타' : '개사장님') : '사장님·바리스타 역할로';
-    if (need.roleChef) return ok ? '개요리사' : '개요리사 역할을 입히면';
+    if (need.roleBoss) return ok ? '사장' : '사장 역할을 입히면';
+    if (need.roleCafe) return ok ? (roleNow() === 'barista' ? '바리스타' : '사장') : '사장·바리스타 역할로';
+    if (need.roleChef) return ok ? '요리사' : '요리사 역할을 입히면';
     return '처음부터';
   }
 
