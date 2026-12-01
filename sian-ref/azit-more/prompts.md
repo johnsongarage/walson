@@ -6,6 +6,8 @@
 1판은 화풍 견본이 매끈한 커피 머신이라 매끈한 소품이 섞여 들어왔다 → 2판은 **화풍 견본 = 도트 소품 모음 한 장**(`sian-ref/azit-style/style-ref.png`)과 **점 격자 크기**를 못 박는다.
 프롬프트 만들기·받은 그림 미리 보기는 `asset-style-sian.html`, 받은 그림 넣기는 `python3 _dev/azit-asset.py 그림 이름 --width 점 --kind floor|wall|item`(무엇이 와도 왈슨 도트로 맞춰 넣음).
 
+같은 날 "매끈한 원본도 받아 둘까" → 가르시아 "비용이 너무 들긴 하겠네, 도트로 가는 걸로 일단 결정" — 한 장만, 처음부터 도트로.
+
 **붙이는 그림(순서 그대로):** 1. `sian-ref/azit-style/style-ref.png`(도트 소품 여덟) 2. (있으면) 실물 사진 한 장.
 **지킬 것:** 소품마다 새 대화 · `[ ]`만 바꿔 끼운다 · 각도 문장은 아래 1판 셋 그대로 · 사진이 비쳐 나오면 "Start over on a blank canvas. Remove every trace of both attached images."
 
