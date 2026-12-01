@@ -91,9 +91,38 @@
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= MIN; }
   function starWalk(w, cfg) {
     if (!countable(w)) return false;
+    if (w.rescued) return true;   // 별로 올린 산책(구제 — 아래 rescue)
     if (w.logged !== 'after') return !cfg || !!cfg.live.stars;
     if (!cfg || cfg.after.stars) return true;
     return w.date <= AFTER_KEEP;   // 다녀와서 적은 산책으로 이미 뜬 별(11/27까지)은 남긴다
+  }
+  // ── 별로 올리기(구제, 2026-12-01 가르시아 "억울하게 기록을 못 한 경우" → "5회로 · 그렇게 진행하고 배포해") ──
+  //   웹에선 켜고 걸어야 별(치팅 방지)인데, 깜빡하고 다녀와 적은 날도 그날 찍은 사진이 있으면 한 달 RESCUE번까지 별로 올린다.
+  //   올린 별은 w.rescued(올린 시각)로 표시만 남긴다 — 화면엔 똑같은 별, 나중에 실물 보상·순위가 생기면 이 표시로 빼고 센다.
+  //   한 달 횟수는 reward-rules.js WALK_REWARDS.rescuePerMonth(없으면 5). 네이티브(화면 꺼도 위치 기록)가 나오면 구제 대신 자동 감지
+  function rescueMax() { var c = rewardCfg(); return c && c.rescuePerMonth != null ? c.rescuePerMonth : 5; }
+  function hasPhoto(w) { try { return !!(window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w).length : w && w.photoKey); } catch (e) { return !!(w && w.photoKey); } }
+  function rescueUsed(ym) { return allWalks().filter(function (w) { return w && w.rescued && typeof w.date === 'string' && w.date.slice(0, 7) === ym; }).length; }
+  function rescueLeft(ym) { return Math.max(0, rescueMax() - rescueUsed(ym)); }
+  // 올릴 수 있나 — 'ok' · 'star'(이미 별) · 'short'(5분 미만) · 'photo'(그날 사진 없음) · 'used'(이 달 다 씀)
+  function rescueState(w) {
+    if (!w || typeof w.date !== 'string') return 'none';
+    if (starWalk(w, rewardCfg())) return 'star';
+    if (!countable(w)) return 'short';
+    if (!hasPhoto(w)) return 'photo';
+    if (rescueLeft(w.date.slice(0, 7)) <= 0) return 'used';
+    return 'ok';
+  }
+  function walkKey(w) { try { return window.WalsonStore && WalsonStore.walkId ? WalsonStore.walkId(w) : String(w.endedAt || w.loggedAt || w.startedAt || w.date || ''); } catch (e) { return ''; } }
+  function rescue(w) {
+    if (rescueState(w) !== 'ok') return false;
+    var key = walkKey(w), arr = allWalks(), hit = null;
+    arr.forEach(function (x) { if (!hit && walkKey(x) === key) hit = x; });
+    if (!hit) return false;
+    hit.rescued = Date.now();
+    try { WalsonStore.saveWalks(arr); } catch (e) { return false; }
+    w.rescued = hit.rescued;
+    return true;
   }
   function daysIn(ym) { return new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); }
   // 그 달 별(11/28) — ym 'YYYY-MM'
@@ -723,7 +752,7 @@
     return c;
   }
 
-  window.WalsonStars = { Sky: Sky, GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
