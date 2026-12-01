@@ -3749,11 +3749,53 @@
     hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
-    save(); refreshModel(); ui(); fillEdit(); staticDirty = true;
+    save(); refreshModel();
+    if (cur && cur.me && freeSpot(it)) { save(); refreshModel(); }   // 다른 소품 뒤에 가려지는 자리면 빈자리로(12/01 밤)
+    ui(); fillEdit(); staticDirty = true;
     // 12/01 저녁 가르시아 "추가하면 애니메이션 주지 마, 너무 느려져 · 테두리 잡고 정보창을 띄워 어디 있는지 알게 · 작은 건 테두리가 안 보인다" —
     // 반짝이는 고리 대신 가만히 있는 테두리 + 그 소품 바로 위에 "여기" 말풍선(아래로 꼭지 — 작은 소품도 어디인지 보인다). 손가락 안내도 띄우지 않는다
     flashSel = { id: it.id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);   // 끝날 때 한 번 더 그려 말풍선을 거둔다
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id }, true);   // 다음에 누른 곳으로 옮긴다 — 안 누르면 처음 자리 그대로
+  }
+  // 새로 넣은 바닥 소품이 앞 소품 뒤에 숨는 자리면 덜 가려지는 바닥 자리로(12/01 밤 가르시아 "새 소품이 가려지지 않는 자리에 놓이게") —
+  // 방 점 네모로 겹침을 잰다: 앞에 그려지는 소품에 가려진 넓이(크게) + 내가 덮는 뒤 소품 넓이(작게) + 처음 자리에서 먼 만큼(조금).
+  // 깔개(decal)는 납작해서 안 셈. 처음 자리가 거의 안 가려지면 그대로 둔다. 선반에 올라간 것·벽 소품은 그대로
+  function freeSpot(it) {
+    if (!cur || it.wall || it.decal || it.corner) return false;
+    var p0 = posOf(cur, it); if (!p0 || p0.i == null) return false;
+    var s = pic(it.spr); if (!s) return false;
+    var others = [];
+    cur.items.forEach(function (id) {
+      if (id === it.id) return;
+      var o2 = AZ.byId(AZ.ITEMS, id); if (!o2 || o2.wall || o2.decal || o2.corner) return;
+      var q2 = posOf(cur, o2); if (!q2 || q2.i == null) return;
+      var s2 = pic(o2.spr); if (!s2) return;
+      var c = P(q2.i, q2.j); others.push({ x: c.x - s2.width / 2, y: c.y - s2.height + 1, w: s2.width, h: s2.height, z: c.y });
+    });
+    var area = s.width * s.height;
+    function cost(q) {
+      var c = P(q.i, q.j), x = c.x - s.width / 2, y = c.y - s.height + 1, hid = 0, cov = 0;
+      others.forEach(function (r) {
+        var ow = Math.min(x + s.width, r.x + r.w) - Math.max(x, r.x), oh = Math.min(y + s.height, r.y + r.h) - Math.max(y, r.y);
+        if (ow <= 0 || oh <= 0) return;
+        if (r.z >= c.y) hid += ow * oh; else cov += ow * oh;
+      });
+      // 지금 화면에 보이는 방 칸(OX~OX+VW, OY~OY+VH) 밖으로 나간 만큼 — 휴대폰에선 방 양끝이 잘려 보여서
+      var vw = Math.max(0, Math.min(x + s.width, OX + VW - 2) - Math.max(x, OX + 2)), vh = Math.max(0, Math.min(y + s.height, OY + VH - 2) - Math.max(y, OY + 2));
+      var off = 1 - vw * vh / area;
+      return { hid: hid / area, off: off, all: (hid + cov * 0.35) / area + off * 3 };
+    }
+    var c0 = cost(p0);
+    if (c0.hid < 0.06 && c0.off < 0.02 && c0.all < 0.12) return false;
+    var best = null, bs = c0.all;
+    for (var i = 8; i <= 96; i += 4) for (var j = 8; j <= 88; j += 4) {
+      var q = clampFloor({ i: i, j: j }), k = cost(q), d = Math.hypot(q.i - p0.i, q.j - p0.j);
+      var sc = k.all + d * 0.0025;
+      if (sc < bs) { bs = sc; best = q; }
+    }
+    if (!best) return false;
+    state.pos[it.id] = { i: Math.round(best.i * 10) / 10, j: Math.round(best.j * 10) / 10 };
+    return true;
   }
   function removeItem(it, fromBtn) {   // fromBtn — 판의 [방에 있는 소품]에서 누른 것(없으면 방에서 뺀 것 — 방 자리에서 날아간다)
     var from = picRect(fromBtn) || roomRect(it.id);
