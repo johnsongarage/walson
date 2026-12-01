@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>직업 판 시안 — 옷은 직업 장면에서만</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 직업 판 시안(2026-12-01 가르시아 "직업 장면에서만 옷 입는 걸로 기획 문서" → "직업 판 시안").
+     기획: claude.ai/artifact/Jws2XMcKLGTxc4qRaPrc59 — 강아지 한 마리 = 기본 3×3 + 꼬리콥터 3×3, 직업을 고를 때마다 직업 3×3 한 판
+     (1줄 옷 입은 평소 · 2줄 직업 일 셋 · 3줄 반응 셋). 잠·응가·배·꼬리콥터는 옷 없는 기본 그림.
+     이 판: 직업마다 9칸 표 · 견종별 영어 프롬프트(flow용, 꼬리콥터 4판과 같은 털·바탕 줄) · 받은 그림 넣어 보기(dog-sheet.js 'job'으로 잘라 1줄 → 일 한 바퀴 → 반응).
+     프롬프트 틀은 아직 이 파일에만 — 서버 그림 공장에 'job' 짜임을 넣을 때 supabase/functions/dog-sheet/index.ts로 옮긴다(옷 글은 서버 OUTFITS와 같게).
+     주소로만 여는 시안 — 보내는 것 없음. 받은 그림은 이 화면 안에서만. */
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.55; background: #fbf6f1; color: #3a2e2a; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 18px 16px 70px; }
+  h1 { font-size: 24px; font-weight: 900; margin: 0; }
+  .sub { margin: 6px 0 0; font-size: 15px; color: #5a4a42; word-break: keep-all; }
+  .sub a { color: #A3466A; font-weight: 800; }
+  section { margin-top: 26px; }
+  h2 { font-size: 20px; font-weight: 900; margin: 0 0 8px; }
+  h2 .n { color: #A3466A; margin-right: 6px; }
+  .panel { background: #fff; border: 1px solid #eadbd0; border-radius: 18px; padding: 14px 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+  .tabs button { font: inherit; font-size: 16px; font-weight: 900; border: 1.5px solid #e2d3c8; background: #fff; color: #3a2e2a; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
+  .tabs button.on { background: #3a2e2a; border-color: #3a2e2a; color: #fff; }
+  .outfit { margin: 0 0 10px; font-size: 15px; color: #5a4a42; }
+  .outfit b { color: #3a2e2a; }
+  .grid { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .grid .rh { font-size: 14px; font-weight: 900; color: #7a6a62; display: flex; align-items: center; }
+  .cell { background: #fbf6f1; border: 1px solid #eadbd0; border-radius: 12px; padding: 8px 10px; min-height: 64px; }
+  .cell b { display: block; font-size: 15px; font-weight: 900; }
+  .cell span { display: block; font-size: 14px; color: #6a5a52; word-break: keep-all; }
+  .cell canvas { display: block; width: 100%; max-width: 120px; height: auto; aspect-ratio: 1; margin: 6px auto 0; background: #fff; border-radius: 8px; image-rendering: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  select { font: inherit; font-size: 16px; font-weight: 800; border: 1.5px solid #e2d3c8; border-radius: 12px; padding: 7px 10px; background: #fff; color: #3a2e2a; }
+  button.b { font: inherit; font-size: 15px; font-weight: 800; border: 1.5px solid #e2d3c8; background: #fff; color: #3a2e2a; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+  button.b.main { background: #B4567A; border-color: #B4567A; color: #fff; }
+  textarea { width: 100%; height: 220px; font: 13.5px/1.5 ui-monospace, Consolas, monospace; border: 1.5px solid #e2d3c8; border-radius: 12px; padding: 10px; background: #fffdfb; color: #3a2e2a; resize: vertical; }
+  .meta { margin: 6px 0 0; font-size: 14px; color: #7a6a62; }
+  .see { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  #stage { display: block; width: 100%; height: auto; aspect-ratio: 1; background: #f6ede3; border: 1px solid #eadbd0; border-radius: 18px; }
+  #chip { margin: 6px 0 0; font-size: 14px; font-weight: 800; color: #A3466A; min-height: 22px; }
+  ul.dots { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
+  ul.dots li { margin: 3px 0; word-break: keep-all; }
+  code { font: 14px ui-monospace, Consolas, monospace; background: #f4ece6; border-radius: 6px; padding: 1px 5px; }
+  .got { margin: 10px 0 0; font-size: 14px; color: #6a5a52; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .got button { font: inherit; font-size: 14px; font-weight: 800; border: 1.5px solid #A3466A; color: #A3466A; background: #fff; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .got button.on { background: #A3466A; color: #fff; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(58, 46, 42, .92); color: #fff; font-size: 15px; font-weight: 800; border-radius: 999px; padding: 9px 18px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  @media (max-width: 720px) { .see { grid-template-columns: 1fr; } .grid { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); } .grid .rh { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>직업 판 시안</h1>
+  <p class="sub">옷은 직업 장면에서만 입어요. 직업마다 3×3 한 판(옷 입은 평소 · 일 · 반응)을 받아, 방에서 쓰고 짤도 만들어요. <a href="https://claude.ai/artifact/Jws2XMcKLGTxc4qRaPrc59" target="_blank" rel="noopener">기획 문서 ›</a></p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <p class="got" id="got"></p>
+
+  <section>
+    <h2><span class="n">1</span>9칸</h2>
+    <div class="panel">
+      <p class="outfit" id="outfit"></p>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>프롬프트(flow)</h2>
+    <div class="panel">
+      <div class="row">
+        <select id="dog" aria-label="견종"></select>
+        <button type="button" class="b" id="ref">① 견종 그림 받기</button>
+        <button type="button" class="b main" id="copy">② 프롬프트 복사</button>
+        <button type="button" class="b" id="savename">저장 이름 복사</button>
+      </div>
+      <textarea id="prompt" readonly aria-label="영어 프롬프트"></textarea>
+      <p class="meta" id="pmeta"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>받은 그림 넣어 보기</h2>
+    <div class="panel see">
+      <div>
+        <canvas id="stage" width="360" height="360" aria-label="직업 판 움직임 미리 보기"></canvas>
+        <p id="chip"></p>
+      </div>
+      <div>
+        <div class="row">
+          <button type="button" class="b main" id="pick">받은 그림 넣기</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <p class="meta" id="cutmeta">flow에서 받은 3×3 그림(초록 바탕)을 넣으면 9칸으로 잘라 위 표에 끼우고, 왼쪽에서 방에서처럼 돌려 봐요 — 옷 입고 앉기 → 일 한 바퀴 둘 → 반응 하나.</p>
+        <ul class="dots">
+          <li>아홉 칸 모두 같은 옷 · 같은 크기 · 오른쪽 보기(얼굴은 살짝 앞으로)인지</li>
+          <li>소품(서류·냄비·우유 통·청소기)은 앞발로 들 만큼 작게 — 책상·주방 같은 가구는 방 소품이 맡아요</li>
+          <li>먹거나 마시는 모습이 없는지(요리사는 냄새만)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="dog-sheet.js?v=4"></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var toastT = null;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 1600); }
+  function copy(text, what) {
+    function ok() { toast(what + ' 복사했어요'); }
+    function old() {
+      var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+      var r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; } t.remove(); if (r) ok(); else toast('복사가 안 됐어요 — 칸에서 직접 골라 주세요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, old); else old();
+  }
+
+  // 견종 — 꼬리콥터 시안과 같은 이름·털(털이 긴·곱슬·뻣뻣한 개는 옆모습 털 줄을 넣음)
+  var DOGS = [
+    ['pom', '포메', 'Pomeranian', 'long'], ['poodle', '푸들', 'Toy Poodle', 'curly'], ['maltese', '말티즈', 'Maltese', 'long'],
+    ['chihuahua', '치와와', 'Chihuahua', 'short'], ['dachs', '닥스훈트', 'Dachshund', 'short'], ['jindo', '진돗개', 'Korean Jindo', 'short'],
+    ['shiba', '시바', 'Shiba Inu', 'short'], ['spitz', '스피츠', 'Japanese Spitz', 'long'], ['cocker', '코카스파니엘', 'American Cocker Spaniel', 'long'],
+    ['chihuahua_long', '장모 치와와', 'Long-haired Chihuahua', 'long'], ['bichon', '비숑', 'Bichon Frise', 'curly'], ['golden', '골든 리트리버', 'Golden Retriever', 'long'],
+    ['schnauzer', '슈나우저', 'Miniature Schnauzer', 'wiry'], ['frenchie', '프렌치불독', 'French Bulldog', 'short'], ['sheltie', '셔틀랜드 쉽독', 'Shetland Sheepdog', 'long'],
+    ['bedlington', '베들링턴 테리어', 'Bedlington Terrier', 'curly'], ['maltipoo', '말티푸', 'Maltipoo', 'curly'], ['greyhound', '그레이하운드', 'Greyhound', 'short'],
+    ['bordercollie', '보더콜리', 'Border Collie', 'long'], ['beagle', '비글', 'Beagle', 'short'], ['corgi', '웰시코기', 'Pembroke Welsh Corgi', 'short'],
+    ['yorkie', '요크셔테리어', 'Yorkshire Terrier', 'long'], ['shihtzu', '시츄', 'Shih Tzu', 'long'], ['minpin', '미니핀', 'Miniature Pinscher', 'short'],
+  ].map(function (a) { return { id: a[0], ko: a[1], en: a[2], coat: a[3] }; });
+  DOGS.push({ id: 'photo', ko: '사진 강아지 · 믹스', en: '', coat: 'long' });
+
+  // 직업 — 옷 글은 서버 OUTFITS(supabase/functions/dog-sheet/index.ts)와 같게, 주부는 새로
+  var JOBS = [
+    { id: 'boss', ko: '개사장', outfitKo: '남색 정장 · 흰 셔츠 · 빨간 넥타이',
+      outfit: 'a neat dark navy business suit jacket over a white shirt collar with a red necktie',
+      work: [['서류 읽기', '앞발로 든 종이 한 장을 한쪽 눈썹 올리고 읽기', 'reading a single sheet of paper held up in its front paws, one eyebrow raised, very serious'],
+             ['도장 쾅', '빨간 도장을 높이 들었다가 종이에 쾅', 'stamping a sheet of paper on the ground with a big red rubber stamp, the stamp paw raised high for a strong hit'],
+             ['전화 받기', '옛날 수화기를 귀에 대고 거만하게', 'holding an old-fashioned telephone receiver to its ear, chin up, talking importantly']],
+      react: [['뿌듯', '앞발 하나 번쩍 · 가슴 펴고 의기양양', 'chest out, one front paw raised high like a thumbs-up, a smug confident grin'],
+              ['실수', '종이가 사방으로 날림 · 당황', 'sheets of paper flying up all around it, a panicked face with wide eyes'],
+              ['지침', '앉은 채 꾸벅꾸벅 · 고개 떨굼', 'sitting and nodding off, eyes closed, head drooping forward, the tie loose']] },
+    { id: 'chef', ko: '개요리사', outfitKo: '흰 조리복 · 빨간 스카프 · 높은 모자',
+      outfit: "a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat",
+      work: [['냄비 젓기', '작은 냄비를 나무 숟가락으로 휘휘', 'stirring a small cooking pot on the ground with a long wooden spoon held in its front paws'],
+             ['프라이팬 뒤집기', '프라이팬을 들어 당근 조각을 공중으로', 'tossing a small frying pan held in its front paws, a few carrot slices flying in the air above the pan'],
+             ['냄새 킁킁', '냄비 김 냄새를 눈 감고 킁킁(먹지 않음)', 'sniffing the white steam rising from the small pot (steam in white and light gray, never green) with eyes closed and a blissful face - only smelling it, the mouth closed, never eating']],
+      react: [['뿌듯', '셰프 키스 — 앞발을 입가에', 'a chef kiss gesture: one front paw at its lips, eyes closed, delighted'],
+              ['실수', '밀가루를 뒤집어써 하얗게 · 눈만 끔뻑', 'covered in white flour from head to chest, a small cloud of flour around it, blinking in surprise'],
+              ['지침', '모자 삐뚤 · 헥헥 · 털썩 앉음', 'slumped sitting on the ground, the chef hat tipped over one eye, tongue out panting']] },
+    { id: 'barista', ko: '개바리스타', outfitKo: '갈색 앞치마 · 줄무늬 셔츠 · 납작 모자',
+      outfit: 'a dark brown barista apron with a neck strap over a light striped shirt, and a small brown flat cap',
+      work: [['원두 갈기', '작은 손 그라인더 손잡이를 빙빙', 'turning the handle of a small hand coffee grinder held between its front paws, focused'],
+             ['우유 스팀', '작은 은색 우유 통에서 김이 폴폴', 'holding a small steel milk pitcher, a puff of white steam rising from it (steam in white and light gray, never green)'],
+             ['라떼아트', '우유 통을 기울여 잔에 붓기 · 혀끝 살짝', 'carefully pouring milk from the pitcher into a coffee cup on the ground, the tip of the tongue sticking out in concentration']],
+      react: [['뿌듯', '하트 라떼 잔을 내밀며 활짝', 'proudly holding out a coffee cup with a heart drawn in the latte foam, beaming (never drinking it)'],
+              ['실수', '우유 거품이 코끝에 · 사팔눈', 'a blob of milk foam on the tip of its nose, cross-eyed looking at it'],
+              ['지침', '엎드려 턱 괴고 꾸벅', 'lying down with its chin on its front paws, nodding off, the cap slipping']] },
+    { id: 'housewife', ko: '개주부', outfitKo: '체크 앞치마 · 물방울 머릿수건 · 노란 고무장갑(새 옷)',
+      outfit: 'a pink-and-white checkered apron, a red polka-dot headscarf tied in a bow on top of the head, and yellow rubber gloves on the front paws',
+      work: [['빨래 개기', '작은 수건을 반듯하게 · 옆에 개 놓은 더미', 'neatly folding a small towel with its gloved front paws, a tidy little stack of folded towels beside it'],
+             ['청소기 밀기', '작은 청소기를 앞발로 쭉', 'pushing a small upright vacuum cleaner forward with both gloved front paws, determined'],
+             ['장바구니', '라탄 바구니를 들고 총총(대파가 삐죽)', 'trotting along carrying a woven shopping basket in its mouth by the handle, a green leek sticking out of the basket']],
+      react: [['뿌듯', '앞발 허리에 · 턱 들고 의기양양', 'standing proud with gloved front paws on its hips, chin up, very satisfied'],
+              ['실수', '청소기에 화들짝 · 털이 쭈뼛', 'jumping up in fright away from the vacuum cleaner, all its fur standing on end'],
+              ['지침', '옆으로 뻗음 · 앞치마 삐뚤', 'flopped flat on its side, exhausted, tongue out, the apron twisted and the headscarf askew']] },
+    // 12/02 가르시아 "개 판사도 해줘" — 서버 OUTFITS에는 아직 없음(그림 공장에 넣을 때 같은 옷 글로)
+    { id: 'judge', ko: '개판사', outfitKo: '검은 법복 · 흰 깃(새 옷)',
+      outfit: "a long black judge's robe with wide sleeves and a small white collar at the neck",
+      work: [['판결문 읽기', '두루마리 종이를 펼쳐 근엄하게', 'holding open a paper scroll in its front paws and reading it out with a stern, serious face'],
+             ['증거 살피기', '돋보기로 뼈다귀 하나를 꼼꼼히', 'peering through a small magnifying glass at a dog bone lying on the ground, one eyebrow raised'],
+             ['의사봉 땅땅땅', '작은 나무 의사봉을 높이 들었다가 받침에 땅', 'raising a small wooden gavel high and bringing it down on a little round wooden sound block on the ground']],
+      react: [['뿌듯', '판결 끝 · 눈 감고 고개 끄덕', 'eyes closed, chin up, nodding with great dignity after the verdict, the gavel resting on its shoulder'],
+              ['실수', '의사봉이 제 앞발을 쾅 · 눈물 찔끔', 'the gavel just hit its own front paw - holding up the sore paw, eyes squeezed shut, a tiny tear'],
+              ['지침', '법복에 파묻혀 꾸벅', 'sinking down into the big robe until only the sleepy head pokes out, nodding off']] },
+    // 12/02 가르시아 "개라이더, 개개발자, 개의사 넣어줘" — 서버 OUTFITS에는 아직 없음. 상표·글자는 넣지 않는다
+    { id: 'rider', ko: '개라이더', outfitKo: '노란 헬멧 · 주황 배달 조끼(글자·상표 없음 · 새 옷 — 12/02 민트는 초록 바탕과 같이 지워져서 주황으로)',
+      outfit: 'a round yellow scooter helmet with a clear visor pushed up and a bright orange delivery vest - plain orange fabric with no logo, no letters, no words and no text anywhere on it',
+      work: [['출발', '작은 스쿠터에 올라 앞발로 핸들 꽉', 'sitting on a small toy-sized red-and-white delivery scooter (no green on it), front paws gripping the handlebars, leaning forward ready to go'],
+             ['배달통 메고 달리기', '등에 네모 배달통 · 귀 휘날리며 총총', 'running fast to the right with a closed square delivery box strapped on its back, ears flying back'],
+             ['벨 누르기', '배달통을 내려놓고 앞발로 초인종 꾹', 'standing on its hind legs next to the closed delivery box, pressing a small doorbell button with one front paw']],
+      react: [['뿌듯', '배달 완료 · 앞발 하나 척(엄지)', 'delivery done: standing proud next to the box, one front paw up like a thumbs-up, a big grin under the helmet'],
+              ['실수', '헬멧이 눈까지 푹 · 허둥지둥', 'the helmet has slipped down over its eyes, paws flailing, lost'],
+              ['지침', '스쿠터에 엎드려 헥헥', 'slumped over the scooter handlebars, tongue out, panting']] },
+    { id: 'dev', ko: '개개발자', outfitKo: '회색 후드티 · 동그란 안경 · 목에 사원증 줄(새 옷)',
+      outfit: 'a cozy gray hoodie with the hood down, round black-rimmed glasses, and a blank ID badge on a blue neck lanyard (no text on the badge)',
+      work: [['타닥타닥', '작은 노트북을 앞발로 빠르게 두드림', 'typing very fast on a small open laptop on the ground with both front paws, intensely focused'],
+             ['고무 오리', '고무 오리에게 코드를 설명하듯 진지하게', 'seriously explaining something to a small yellow rubber duck sitting on the ground in front of it, one paw raised'],
+             ['머리 감싸기', '화면 보며 두 앞발로 머리 감싸기', 'staring at the laptop screen with both front paws on its head, puzzled']],
+      react: [['뿌듯', '두 앞발 번쩍 만세 — 됐다!', 'both front paws thrown up high in victory, a huge happy grin'],
+              ['실수', '노트북에서 연기 폴폴 · 얼음', 'a small puff of smoke coming out of the laptop, the dog frozen with wide eyes and the glasses crooked'],
+              ['지침', '노트북 위에 엎드려 잠 · 안경 이마로', 'fallen asleep face-down on the closed laptop, the glasses pushed up on its forehead']] },
+    { id: 'doctor', ko: '개의사', outfitKo: '흰 가운 · 청진기(새 옷)',
+      outfit: "a white doctor's coat with a stethoscope hanging around the neck",
+      work: [['청진기 진찰', '곰 인형 환자 가슴에 청진기', 'listening with the stethoscope to the chest of a small teddy bear patient sitting on the ground, eyes closed, concentrating'],
+             ['차트 쓰기', '작은 클립보드에 펜으로 끄적', 'writing on a small clipboard with a pen held in its paw, very serious'],
+             ['붕대 감기', '곰 인형 팔에 붕대를 꼼꼼히', 'carefully wrapping a white bandage around the teddy bear\'s arm']],
+      react: [['뿌듯', '곰 인형을 안고 활짝 — 완치!', 'hugging the bandaged teddy bear and beaming'],
+              ['실수', '붕대에 자기가 칭칭 감김', 'tangled up in its own long white bandage, wrapped around its body and paws, confused'],
+              ['지침', '가운 입은 채 의자 없이 털썩 · 청진기 삐뚤', 'sitting slumped on the ground, exhausted, the stethoscope crooked and the coat sliding off one shoulder']] },
+  ];
+  var ROW1 = [['앉기', '옷 입고 앉기(방 평소)', 'SIT: sitting upright on the ground, a calm content face'],
+              ['걷기', '옷 입고 걷기(방에서 걸을 때)', 'WALK: walking to the right mid-stride, one front paw lifted, a cheerful face'],
+              ['신남', '옷 입고 신남(누르면)', 'HAPPY: standing on all four legs, a big happy open-mouth smile, ears perked']];
+
+  var FUR_LINES = 'Side views are exactly as furry as the reference, with the same coat length and volume and the same head fur and ear hair; a fluffy, long or curly dog never turns into a smooth, slim, short-haired dog.\n' +
+    'Draw the fur with the outline and the shading, not only the color: on a fluffy, long or curly coat the dark outline is never one smooth line - it breaks into small tufts, curls or hanging strands, and little clusters of lighter and darker shades inside the coat show the locks. On a white or cream coat keep those shades very light so the dog still reads as white.';
+
+  function build(job, d) {
+    var L = [];
+    L.push('Use the dog in the FIRST attached image as the only character reference' + (d.en ? ' (breed: ' + d.en + ')' : '') + '.');
+    L.push('Draw a sprite sheet of THIS SAME DOG doing one job: 3 columns x 3 rows, nine equal cells, read left to right and top to bottom.');
+    L.push('THE OUTFIT: in all nine cells the dog wears ' + job.outfit + ' (the clothes fit a dog\'s body; the head, face and ears stay the real dog). The outfit is exactly the same in every cell - same colors, same details. Draw the clothes in the same pixel style; they never hide the face or ears.');
+    L.push('DIRECTION: in all nine cells the body faces RIGHT (side or three-quarter view, nose toward the right edge). The head may turn a little toward the viewer so the face reads. Never mirror a cell.');
+    L.push('Keep the face, eyes, coat colors, markings, ear shape and coat texture exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.');
+    if (d.coat !== 'short') L.push(FUR_LINES);
+    L.push('Never draw a leash, lead or harness; if the reference has one, leave it out and fill in the fur it covered.');
+    L.push('Style: cute pixel art with chunky visible pixels and a dark outline, full body. The dog is the same size in every cell.');
+    L.push('Props: only small hand-held things named below, held in the front paws or standing on the ground next to the dog - no furniture, no desk, no counter, no kitchen, no room. The dog never eats or drinks anything.');
+    L.push('Row 1 - EVERYDAY, IN THE OUTFIT:');
+    ROW1.forEach(function (c, i) { L.push('Cell ' + (i + 1) + ' - ' + c[2] + '.'); });
+    L.push('Row 2 - THE JOB (three different moments of the work, each its own pose):');
+    job.work.forEach(function (c, i) { L.push('Cell ' + (i + 4) + ' - ' + c[2] + '.'); });
+    L.push('Row 3 - REACTIONS (every face is different and funny):');
+    job.react.forEach(function (c, i) { L.push('Cell ' + (i + 7) + ' - ' + ['PROUD', 'OOPS', 'TIRED'][i] + ': ' + c[2] + '.'); });
+    L.push('Every cell: one dog only, a generous empty margin, nothing touching the cell edges.');
+    L.push('No grid lines, no text, no letters, no numbers, no sound-effect words (no BAM, no POW), no frames, no ground line, no shadows, no motion lines, no sparkles - only the dog, its outfit and the small props.');
+    L.push('Before finishing, check every cell: the same outfit in all nine cells; the body faces right; the coat has the same length and texture as the reference; nobody eats or drinks. Redraw any cell that fails.');
+    L.push('Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog, the clothes or the props - and no green, mint or teal anywhere on the clothes or props (they would be cut away with the background).');
+    L.push('The whole image is square (1:1).');
+    return L.join('\n');
+  }
+
+  var cur = JOBS[0], dog = DOGS.filter(function (d) { return d.id === 'shiba'; })[0], sheets = {}, cutImg = null;
+  // 받은 그림(flow) — sian-ref/job/job_직업_견종.webp. 고르면 그 직업·견종으로 바뀌고 저절로 잘라 넣는다. 받으면 여기 한 줄
+  var GOT = ['boss@maltipoo', 'boss@pom', 'chef@dachs', 'chef@bordercollie', 'housewife@beagle', 'housewife@bichon', 'rider@frenchie'];   // 12/02 첫 다섯 + 둘
+  function jobOf(id) { return JOBS.filter(function (j) { return j.id === id; })[0]; }
+  function dogOf(id) { return DOGS.filter(function (d) { return d.id === id; })[0]; }
+  function loadGot(key) {
+    if (sheets[key] || sheets[key] === false) return;
+    var a = key.split('@'), im = new Image(); sheets[key] = false;
+    im.onload = function () { var sh = null; try { sh = WalsonSheet.cut(im, 'job'); } catch (e) { sh = null; } sheets[key] = sh || false; t0 = performance.now(); draw(); };
+    im.onerror = function () { delete sheets[key]; };
+    im.src = 'sian-ref/job/job_' + a[0] + '_' + a[1] + '.webp?v=2';
+  }
+  function gotRow() {
+    var g = $('got'); g.innerHTML = '<span>받은 그림</span>';
+    GOT.forEach(function (key) {
+      var a = key.split('@'), j = jobOf(a[0]), d = dogOf(a[1]); if (!j || !d) return;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = j.ko + ' · ' + d.ko;
+      if (cur === j && dog === d) b.className = 'on';
+      b.addEventListener('click', function () { cur = j; dog = d; $('dog').value = d.id; draw(); });
+      g.appendChild(b);
+    });
+  }
+  JOBS.forEach(function (j) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = j.ko; b.setAttribute('role', 'tab');
+    b.addEventListener('click', function () { cur = j; draw(); }); j.btn = b; $('tabs').appendChild(b);
+  });
+  DOGS.forEach(function (d) { var o = document.createElement('option'); o.value = d.id; o.textContent = d.ko; $('dog').appendChild(o); });
+  $('dog').value = dog.id;
+  $('dog').addEventListener('change', function () { dog = DOGS.filter(function (d) { return d.id === $('dog').value; })[0]; draw(); });
+
+  var NAMES = ['o_sit', 'o_walk', 'o_happy', 'w1', 'w2', 'w3', 'r_proud', 'r_oops', 'r_tired'];
+  function cells(j) { return ROW1.concat(j.work, j.react); }
+  function draw() {
+    gotRow();
+    if (GOT.indexOf(cur.id + '@' + dog.id) >= 0) loadGot(cur.id + '@' + dog.id);
+    JOBS.forEach(function (j) { j.btn.className = j === cur ? 'on' : ''; j.btn.setAttribute('aria-selected', j === cur ? 'true' : 'false'); });
+    $('outfit').innerHTML = '<b>옷</b> ' + cur.outfitKo + ' — 아홉 칸 모두 같은 옷';
+    var g = $('grid'); g.innerHTML = '';
+    var sh = sheets[cur.id + '@' + dog.id], cs = cells(cur), rows = ['옷 평소', '일', '반응'];
+    for (var r = 0; r < 3; r++) {
+      var h = document.createElement('div'); h.className = 'rh'; h.textContent = rows[r]; g.appendChild(h);
+      for (var c = 0; c < 3; c++) {
+        var k = r * 3 + c, el = document.createElement('div'); el.className = 'cell';
+        el.innerHTML = '<b>' + (k + 1) + ' ' + cs[k][0] + '</b><span>' + cs[k][1] + '</span>';
+        var p = sh && sh.poses[NAMES[k]];
+        if (p) { var cv = document.createElement('canvas'), s = 160 / Math.max(p.w, p.h); cv.width = 160; cv.height = 160; cv.getContext('2d').drawImage(p.c, (160 - p.w * s) / 2, (160 - p.h * s) / 2, p.w * s, p.h * s); el.appendChild(cv); }
+        g.appendChild(el);
+      }
+    }
+    var t = build(cur, dog); $('prompt').value = t;
+    $('pmeta').textContent = dog.ko + ' · ' + cur.ko + ' · ' + t.length.toLocaleString() + '자 · 저장 이름 ' + saveName();
+    $('cutmeta').textContent = sh ? (dog.ko + ' · ' + cur.ko + ' 그림 — ' + (sh.missing.length ? '빈 칸 ' + sh.missing.length + '개(' + sh.missing.join(', ') + ')' : '아홉 칸 다 잘렸어요')) : 'flow에서 받은 3×3 그림(초록 바탕)을 넣으면 9칸으로 잘라 위 표에 끼우고, 왼쪽에서 방에서처럼 돌려 봐요 — 옷 입고 앉기 → 일 한 바퀴 둘 → 반응 하나.';
+  }
+  function saveName() { return 'job_' + cur.id + '_' + dog.id + '.png'; }
+  $('copy').addEventListener('click', function () { copy($('prompt').value, cur.ko + ' 프롬프트'); });
+  $('savename').addEventListener('click', function () { copy(saveName(), '저장 이름'); });
+  $('ref').addEventListener('click', function () {   // 흰 바탕 PNG — 꼬리콥터 시안과 같게
+    if (dog.id === 'photo') { toast('사진 강아지는 우리 개 캐릭터 그림을 넣어 주세요'); return; }
+    var im = new Image();
+    im.onload = function () {
+      var pad = Math.round(im.naturalHeight * 0.06), c = document.createElement('canvas');
+      c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      var cg = c.getContext('2d'); cg.fillStyle = '#fff'; cg.fillRect(0, 0, c.width, c.height); cg.imageSmoothingEnabled = false; cg.drawImage(im, pad, pad);
+      c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ref_' + dog.id + '.png'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('① ' + dog.ko + ' 그림 받았어요'); }, 'image/png');
+    };
+    im.onerror = function () { toast('그림을 못 불러왔어요'); };
+    im.src = 'icons/dot-dogs/' + dog.id + '.webp';
+  });
+  $('pick').addEventListener('click', function () { $('file').click(); });
+  $('file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var sh = null; try { sh = WalsonSheet.cut(im, 'job'); } catch (e) { sh = null; }
+      URL.revokeObjectURL(url);
+      if (!sh) { toast('그림을 자르지 못했어요'); return; }
+      sheets[cur.id + '@' + dog.id] = sh; t0 = performance.now(); draw(); toast('받은 그림을 넣었어요');
+    };
+    im.onerror = function () { toast('그림을 못 읽었어요'); };
+    im.src = url; this.value = '';
+  });
+
+  // 미리 보기 — 방에서 쓰는 차례: 옷 입고 앉기(1.2초) → 일 4·5·6 두 바퀴(장면마다 0.35초) → 반응(뿌듯·실수·지침 돌아가며 1.4초) → 걷기 살짝
+  var stage = $('stage'), sg = stage.getContext('2d'), t0 = performance.now(), react = 0, lastLoop = -1;
+  var SEQ = [['o_sit', 1.2, '1 옷 입고 앉기']].concat([0, 1].reduce(function (a) { return a.concat([['w1', 0.35, '일 ①'], ['w2', 0.35, '일 ②'], ['w3', 0.35, '일 ③']]); }, []))
+    .concat([['R', 1.4, '반응'], ['o_walk', 0.8, '2 옷 입고 걷기'], ['o_happy', 0.8, '3 신남']]);
+  var TOTAL = SEQ.reduce(function (s, x) { return s + x[1]; }, 0);
+  function frame() {
+    requestAnimationFrame(frame);
+    var W = stage.width, H = stage.height;
+    sg.clearRect(0, 0, W, H);
+    var sh = sheets[cur.id + '@' + dog.id];
+    if (!sh) { sg.fillStyle = '#9a8a82'; sg.font = '700 15px Pretendard, sans-serif'; sg.textAlign = 'center'; sg.fillText('받은 그림을 넣으면 여기서 움직여요', W / 2, H / 2); $('chip').textContent = ''; return; }
+    var t = (performance.now() - t0) / 1000, loop = Math.floor(t / TOTAL), u = t - loop * TOTAL;
+    if (loop !== lastLoop) { lastLoop = loop; react = loop % 3; }
+    var k = 0; while (k < SEQ.length - 1 && u >= SEQ[k][1]) { u -= SEQ[k][1]; k++; }
+    var name = SEQ[k][0], label = SEQ[k][2];
+    if (name === 'R') { name = ['r_proud', 'r_oops', 'r_tired'][react]; label = '반응 — ' + cur.react[react][0]; }
+    var p = sh.poses[name] || sh.poses.o_sit; if (!p) return;
+    var base = sh.poses.o_sit || p, sc = (H * 0.62) / base.h, w = p.w * sc, h = p.h * sc;
+    sg.fillStyle = 'rgba(58,46,42,.12)'; sg.beginPath(); sg.ellipse(W / 2, H * 0.86, w * 0.36, 9, 0, 0, Math.PI * 2); sg.fill();
+    sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high';
+    sg.drawImage(p.c, W / 2 - w / 2, H * 0.86 - h, w, h);
+    $('chip').textContent = label;
+  }
+  cur = jobOf('boss'); dog = dogOf('maltipoo'); $('dog').value = dog.id;
+  draw(); frame();
+})();
+</script>
+</body>
+</html>
