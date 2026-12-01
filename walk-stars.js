@@ -62,9 +62,9 @@
   };
   var TOD = [
     { name: '아침', c: [255, 226, 150], from: 5, to: 11 }, { name: '낮', c: [255, 255, 255], from: 11, to: 17 },
-    { name: '저녁', c: [255, 182, 212], from: 17, to: 20 }, { name: '밤', c: [172, 212, 255], from: 20, to: 29 }
+    { name: '저녁', c: [255, 204, 128], from: 17, to: 20 }, { name: '밤', c: [172, 212, 255], from: 20, to: 29 }
   ];
-  var MET_C = [255, 150, 200];   // 만난 날 별 — 분홍
+  var MET_C = [255, 222, 150];   // 만난 날 별 — 연노랑(12/01 가르시아 "별은 노란색이 맞아 핑크빛으로 하지 말자" — 저녁 별도 분홍 → 호박빛)
   function todOf(h) { for (var i = 0; i < 3; i++) if (h >= TOD[i].from && h < TOD[i].to) return TOD[i]; return TOD[3]; }
   function starSize(min) { return Math.max(0, Math.min(1, (min - 10) / 50)); }
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -468,7 +468,7 @@
   // 큰 별(색 = 시간대, 반짝이·둘레 빛 = 걸은 분) · 날짜 · 걸은 시간 · 거리(시간만 잰 날은 시간대) · 그날 산책 횟수 · 우리 개 한마디 · 홍보 두 줄
   var CARD_STAR = [   // 시간대(TOD 순서)별 별 색 — 밝은 곳 · 몸 · 가장자리 · 테두리
     ['#fff6c4', '#ffd24a', '#f2a93b', '#e0822f'], ['#ffffff', '#ffe58a', '#f5c64a', '#e2a13a'],
-    ['#ffe6f1', '#ff9cc6', '#f06ea6', '#d24a85'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
+    ['#fff1d6', '#ffc46b', '#f0a040', '#d47f2a'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
   ];
   var THANKS = ['오늘도 함께 걸어 줘서 고마워.', '같이 걸어서 좋았어. 내일도 가자!', '오늘 냄새 최고였어. 킁킁.', '너랑 걷는 시간이 제일 좋아.', '발바닥이 신났어. 또 나가자!'];
   // 그날 별 — s = 그날 첫 산책(카드에 그리는 별), nth = 이달 몇 번째 걸은 날(11/29 — stars 자리는 하루 두 점쯤이라 날 순서가 아니다)
@@ -574,7 +574,7 @@
     '.wsc-box{position:relative;width:100%;max-width:400px}.wsc-view{border-radius:18px;overflow:hidden;line-height:0;background:#111a33}.wsc-view canvas{display:block;width:100%;height:auto}' +
     '.wsc-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
     '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
-    '.wsc-btns .main{background:#b4567a}';
+    '.wsc-btns .main{background:#ffe08a;color:#2a2140}';
   // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
   function openDay(date, opts) {
     opts = opts || {};
