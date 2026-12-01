@@ -24,6 +24,8 @@
     'char': { cols: 1, rows: 1, names: ['sit1'], single: true },
     // 12/1 꼬리콥터 9컷(tail-copter-sian.html · azit.html 꼬리콥터) — 살랑 · 빙글(넘김) · 빙글(아래) / 웅크림 · 폴짝 · 비행 / 비행(반대 발) · 허우적 · 철퍼덕
     'copter': { cols: 3, rows: 3, names: ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'] },
+    // 12/1 직업 판(job-sheet-sian.html — 기획 "옷은 직업 장면에서만"): 옷 입은 평소 셋 / 직업 일 셋 / 반응 셋
+    'job': { cols: 3, rows: 3, names: ['o_sit', 'o_walk', 'o_happy', 'w1', 'w2', 'w3', 'r_proud', 'r_oops', 'r_tired'] },
   };
 
   function cut(img, layout) {
