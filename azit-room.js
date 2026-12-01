@@ -20,7 +20,7 @@
     { id: 'maltese',   breed: '말티즈',   fur: '#e8e6df', sizes: 's' },
     { id: 'knit',      breed: '파란 니트', fur: '',        sizes: '' },    // 니트를 입은 그림이라 대신 보여 주기엔 안 씀(고르기만)
     { id: 'chihuahua', breed: '치와와',   fur: '#f6e6d2', sizes: 's' },
-    { id: 'dachs',     breed: '닥스훈트', fur: '#3a3a40', sizes: 'sm' },   // 11/27 블랙 앤 탄으로 다시 칠함(_dev/dachs-piebald.py) — 털색 맞추기도 짙은 색 쪽
+    { id: 'dachs',     breed: '닥스훈트', fur: '#8b4115', sizes: 'sm' },   // 12/1 갈색 새 그림(가르시아 "갈색닥스가 기본")
     { id: 'jindo',     breed: '진돗개',   fur: '#f0e6d6', sizes: 'ml' },
     { id: 'shiba',     breed: '시바',     fur: '#e2a464', sizes: 'ml' },
     // 11/27 새 견종(제미나이 초록 바탕 → _dev/dot-dog-green.py, 원본 sian-ref/dot-dogs-new/src) — 순서는 방 모습 번호라 뒤에만 더한다
