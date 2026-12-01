@@ -1,6 +1,29 @@
 # 아지트 소품 프롬프트
 
-## 기준 프롬프트 — 새 소품은 이 틀로 (2026-12-01)
+## 기준 프롬프트 2판 — 왈슨 도트로 통일 (2026-12-01 저녁)
+
+가르시아 12/01 "매끈함과 도트가 뒤섞여" → "1번이야(도트 통일)" → "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응하도록".
+1판은 화풍 견본이 매끈한 커피 머신이라 매끈한 소품이 섞여 들어왔다 → 2판은 **화풍 견본 = 도트 소품 모음 한 장**(`sian-ref/azit-style/style-ref.png`)과 **점 격자 크기**를 못 박는다.
+프롬프트 만들기·받은 그림 미리 보기는 `asset-style-sian.html`, 받은 그림 넣기는 `python3 _dev/azit-asset.py 그림 이름 --width 점 --kind floor|wall|item`(무엇이 와도 왈슨 도트로 맞춰 넣음).
+
+**붙이는 그림(순서 그대로):** 1. `sian-ref/azit-style/style-ref.png`(도트 소품 여덟) 2. (있으면) 실물 사진 한 장.
+**지킬 것:** 소품마다 새 대화 · `[ ]`만 바꿔 끼운다 · 각도 문장은 아래 1판 셋 그대로 · 사진이 비쳐 나오면 "Start over on a blank canvas. Remove every trace of both attached images."
+
+```
+Create a brand-new image from scratch on a blank white canvas. Attached images are references only — do not edit, trace or blend them, and nothing from them may appear directly in the result.
+- Image 1 (style reference): match EXACTLY this chunky cozy pixel-art style — every pixel is a clear square block, a 1-block dark-brown outline around the object, simple 2–3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients, no painterly or vector look.
+- Image 2 (real photo, if attached): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its angle, lighting, background and any brand names or text.
+Pixel grid: the object is about [가로] × [세로] big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.
+Draw ONE object only: [물건 이름 + 꼭 들어갈 부분 + 비워 둘 곳(선반 위·칸 안은 EMPTY)].
+[각도 — 아래 1판 셋 중 하나]
+Pure white background (#FFFFFF), including gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+크기(가로 점)는 `asset-style-sian.html` 표 — 방석 34 · 밥그릇 24 · 바구니 30 · 화분 30 · 액자 22 · 소파 56 · 작은 탁자 50 · 책상 80 · 커피 잔 13 쯤.
+
+---
+
+## 기준 프롬프트 1판 (2026-12-01 낮 — 각도 문장은 2판도 이걸 씀)
 
 가르시아 12/01 "화풍을 잡는 문장, 샘플 사진, 만들고 싶은 에셋의 실물 사진을 첨부해서 그려 내도록" → "기본으로 넣어 줘, 맨 위에".
 `[ ]`만 바꿔 끼운다. 화풍 문장·흰 바탕·금지 목록은 고치지 않는다(소품마다 달라지면 결과가 들쭉날쭉해진다).
