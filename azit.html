@@ -102,6 +102,16 @@
   .azset-close { width: 34px; height: 34px; padding: 0; background: var(--panel); color: var(--ink); border: 2px solid var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .azset-close svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .azset .acts { margin: 0; }
+  /* 화면 표시 판(12/1) — 아지트 방 위에 뜨는 것 켜고 끄기 */
+  .show-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .show-row { display: flex; align-items: center; gap: 10px; border: 2px solid var(--line); padding: 10px 12px; background: var(--panel); }
+  .show-row span { flex: 1; font-size: 16px; font-weight: 800; color: var(--ink); }
+  .sw-btn { flex: none; position: relative; width: 52px; height: 30px; padding: 0; border: 2px solid var(--line); border-radius: 15px; background: var(--bg); cursor: pointer; }
+  .sw-btn::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink-soft); transition: transform .15s, background .15s; }
+  .sw-btn[aria-checked="true"] { background: var(--accent); }
+  .sw-btn[aria-checked="true"]::after { transform: translateX(22px); background: var(--panel); }
+  .sw-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stage.hide-sign .sign, .stage.hide-mood .moodchip { display: none; }
   /* 샘플 방 안내(11/29 가르시아 "처음 들어왔을 때 샘플로 보여 준다는 안내부터 하고, 빠져나가거나 꾸밀 때 내 방 보기로 유도") — 모델하우스에서 아래 판 맨 위 */
   .sample-note { background: var(--accent-tint); border: 2px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
   .sample-note[hidden] { display: none; }
@@ -400,7 +410,9 @@
   .toc-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--panel);
     border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); padding: 8px 10px; text-align: left; cursor: pointer; }
   .toc-row:active { transform: translate(2px, 2px); box-shadow: none; }
-  .toc-pic { flex: none; width: 56px; height: 40px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .toc-pic { flex: none; width: 56px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 2px; }
+  /* 아이콘 자리(12/1 가르시아 "그래픽이 깨지니까 지금은 빼고 아이콘이 들어갈 공간으로") — 아이콘을 받으면 이 칸 가운데에 */
+  .toc-pic.slot-empty::before { content: ''; width: 40px; height: 40px; box-sizing: border-box; border: 2px dashed var(--line-soft, var(--ink-soft)); border-radius: 8px; opacity: .5; }
   .toc-pic canvas, .toc-pic img { display: block; max-height: 40px; max-width: 100%; width: auto; image-rendering: pixelated; }
   .toc-pic.sw { align-items: center; }
   .toc-pic.sw i { width: 16px; height: 28px; border: 1.5px solid var(--line); }
@@ -725,6 +737,12 @@
       <div class="sn-btns"><button type="button" class="pbtn main" id="sn-mine">내 방 보기</button><button type="button" class="pbtn" id="sn-deco">내 방 꾸미기</button></div>
     </div>
     <p class="hint" id="hint"></p>
+    <div class="azset" id="showset" role="dialog" aria-label="화면 표시" hidden>
+      <div class="azset-card">
+        <div class="azset-head"><b>화면 표시</b><button type="button" class="azset-close" id="showset-close" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+        <ul class="show-list" id="show-list"></ul>
+      </div>
+    </div>
     <div class="azset" id="azset" role="dialog" aria-label="아지트 설정" hidden>
       <div class="azset-card">
         <div class="azset-head"><b>아지트 설정</b><button type="button" class="azset-close" id="azset-close" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
@@ -755,8 +773,9 @@
          세 줄(꾸미기 판의 큰 탭과 같은 이름) — 누르면 꾸미기 판이 그 탭으로 열린다 -->
     <div class="toc" id="mine-box" role="group" aria-label="방 꾸미기">
       <button type="button" class="toc-row" data-tab="dog"><span class="toc-pic" id="toc-dog-pic"></span><span class="toc-tx"><b>강아지</b><small id="toc-dog"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
-      <button type="button" class="toc-row" data-tab="item"><span class="toc-pic" id="toc-item-pic"></span><span class="toc-tx"><b>소품</b><small id="toc-item"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
+      <button type="button" class="toc-row" data-tab="item"><span class="toc-pic slot-empty" id="toc-item-pic" aria-hidden="true"></span><span class="toc-tx"><b>소품</b><small id="toc-item"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
       <button type="button" class="toc-row" data-tab="skin"><span class="toc-pic sw" id="toc-skin-pic"></span><span class="toc-tx"><b>스킨</b><small id="toc-skin"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
+      <button type="button" class="toc-row" id="toc-show-btn" aria-haspopup="dialog"><span class="toc-pic slot-empty" aria-hidden="true"></span><span class="toc-tx"><b>화면 표시</b><small id="toc-show"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
     </div>
 
     <div class="acts" id="acts"></div>
@@ -1977,6 +1996,37 @@
     pane.addEventListener('click', function (e) { if (e.target === pane) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pane.hidden) close(); });
   })();
+  // 화면 표시 판(12/1 가르시아 "아지트를 구성하는 기능들 온오프 할 수 있게 화면 하나") — 내 방 위에 뜨는 것 켜고 끄기, 이 휴대폰에만.
+  // 더할 땐 SHOW_ITEMS에 한 줄 + bubble()에서 숨기는 클래스. 친구 방·모델하우스는 늘 그대로(이름표가 누구 방인지 알려 줌)
+  var SHOW_KEY = 'walson_azit_show', SHOW_ITEMS = [['sign', '산책 등급'], ['mood', '오늘의 기분']];
+  function showPrefs() { var o = {}; try { o = JSON.parse(localStorage.getItem(SHOW_KEY) || '{}') || {}; } catch (e) { o = {}; } SHOW_ITEMS.forEach(function (t) { if (typeof o[t[0]] !== 'boolean') o[t[0]] = true; }); return o; }
+  function showRow() {
+    var n = $('toc-show'); if (!n) return;
+    var o = showPrefs(), on = SHOW_ITEMS.filter(function (t) { return o[t[0]]; }).length;
+    n.textContent = on === SHOW_ITEMS.length ? '모두 켜짐' : on ? '켜짐 ' + on + ' · 꺼짐 ' + (SHOW_ITEMS.length - on) : '모두 꺼짐';
+  }
+  (function () {
+    var pane = $('showset'), list = $('show-list');
+    document.body.appendChild(pane);
+    function fill() {
+      var o = showPrefs(); list.innerHTML = '';
+      SHOW_ITEMS.forEach(function (t) {
+        var li = el('li', 'show-row'), tx = el('span', '', t[1]), b = el('button', 'sw-btn'); b.type = 'button';
+        b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(o[t[0]])); b.setAttribute('aria-label', t[1]);
+        b.addEventListener('click', function () {
+          var p = showPrefs(); p[t[0]] = !p[t[0]];
+          try { localStorage.setItem(SHOW_KEY, JSON.stringify(p)); } catch (e) { /* 못 남겨도 이번엔 바뀜 */ }
+          b.setAttribute('aria-checked', String(p[t[0]])); bubble(); showRow();
+        });
+        li.appendChild(tx); li.appendChild(b); list.appendChild(li);
+      });
+    }
+    function close() { pane.hidden = true; document.body.style.overflow = ''; $('toc-show-btn').focus(); }
+    $('toc-show-btn').addEventListener('click', function () { fill(); pane.hidden = false; document.body.style.overflow = 'hidden'; });
+    $('showset-close').addEventListener('click', close);
+    pane.addEventListener('click', function (e) { if (e.target === pane) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pane.hidden) close(); });
+  })();
   // 소품 보기 창은 body 바로 밑으로(11/28) — 끌어 올리는 판(#sheet, z-index 20) 안에 있으면 크게 보기(방 칸 z-index 1050) 밑에 깔려 안 보였다
   document.body.appendChild($('itemcard'));
   document.body.appendChild($('editpanel'));   // 꾸미기 판(11/29)도 — 방 칸(1050) 위에 뜨게
@@ -2528,10 +2578,9 @@
     var nw = newOwned(), nn = nw.items.length + nw.accs.length, ip = $('toc-item-pic'), is = $('toc-item');
     var got = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
     var inRoom = got.filter(function (it) { return state.hidden.indexOf(it.id) < 0; }).length;
-    ip.innerHTML = '';
-    var pics = nn ? nw.items.concat(nw.accs) : got.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; }).map(function (it) { return it.id; });
-    pics.slice(0, 2).forEach(function (id) { var x = AZ.byId(AZ.ITEMS, id); ip.appendChild(slotCanvas(x ? x.spr : id, false, 26)); });
-    is.textContent = nn ? '새로 생겼어요 ' + nn : '받은 ' + got.length + ' · 방에 ' + inRoom;
+    ip.innerHTML = '';   // 아이콘 자리만(12/1 — 소품 그림 둘을 겹쳐 얹으면 깨져 보여서 뺌, 아이콘을 받으면 여기 가운데에)
+    is.textContent = nn ? '새로 생겼어요 ' + nn : '설치 중 ' + inRoom + ' · 수집 완료(' + got.length + '/' + AZ.ITEMS.length + ')';
+    showRow();
     is.classList.toggle('new', !!nn);
     var sp = $('toc-skin-pic'); sp.innerHTML = '';
     [state.wall ? wallCss(state.wall.up) : ROOM[state.theme].paper, state.floor ? floorCss(state.floor) : '#c8945c', (CURTAIN[state.curtain || ''] || CURTAIN['']).sw].forEach(function (c) {
@@ -2625,6 +2674,7 @@
     function add(n) { b.appendChild(n); }
     // 내 방 오늘 기분 = 왼쪽 위 모서리 칸(11/24) — 고른 말(11/23 밤 "'오늘 기분:' 이건 빼 줘"), 안 골랐으면 "오늘 기분은?", 끝에 ▾
     $('moodchip').hidden = !o.me;
+    var sh = showPrefs(); $('stage').classList.toggle('hide-sign', !!o.me && !sh.sign); $('stage').classList.toggle('hide-mood', !!o.me && !sh.mood);
     $('moodtxt').textContent = state.mood || '오늘 기분은?';
     moodSel.value = state.mood || '';
     if (o.me) {
@@ -3234,7 +3284,7 @@
     body.scrollTop = Math.max(0, Math.min(body.scrollTop, nav.offsetTop));   // 모델하우스 편집 막대가 위에 있으면 탭 줄까지만
   }
   function openEdit(tab) { if (tab) epMain = tab; openAdd(); }
-  Array.prototype.forEach.call(document.querySelectorAll('#mine-box .toc-row'), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll('#mine-box .toc-row[data-tab]'), function (b) {
     b.addEventListener('click', function () { openEdit(b.getAttribute('data-tab')); });
   });
 
