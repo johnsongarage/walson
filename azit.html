@@ -841,9 +841,10 @@
   var REDO_V6 = ['postcard_paw', 'neon_chihuahua', 'frame_dog', 'keyhook_rail', 'picnic_mat', 'rug_pattern', 'nosework_mat', 'bubble_interior', 'sign_meetup',
     'hood_chef'];   // _L도 같이 · 주방 후드는 같은 날 입체 그림으로 바꿔 캐시만 같이 올림
   // 같은 날 단짝 액자를 다시 받은 초상화로 비워 만들고(_dev/azit-frame-pal.py) 두 액자 걸이 끈 속 흰 바탕을 비움 — 점 그림 v7 · 원본 v3
-  var REDO_V7 = ['frame_dog', 'frame_pal', 'shelf_ladder', 'pee_pad', 'desk_boss_win'];   // + 12/01 책상 가리개 1점 세로 틈 메움(앉은 얼굴 세로 줄무늬, _dev/azit-desk-win.py)   // 12/01 사다리 선반 칸 사이 흰 바탕 뚫음 · 배변판 바닥 각도(_dev/azit-peepad-fit.py)
+  var REDO_V7 = ['frame_dog', 'frame_pal', 'shelf_ladder', 'pee_pad'];
+  var REDO_V8 = ['desk_boss_win'];   // 12/01 책상 가리개 — 1점 세로 틈 메움 · 보이는 곳을 의자 등판 너비로(_dev/azit-desk-win.py)   // 12/01 사다리 선반 칸 사이 흰 바탕 뚫음 · 배변판 바닥 각도(_dev/azit-peepad-fit.py)
   function hdV(n) { return REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  function picV(n) { return REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -3532,7 +3533,9 @@
   var RIDES = { stroller: { cx: 15.5, crown: 15, chin: 25.5, rim: 26, seat: [16, 48], win: 'stroller_win', roll: [-2, 1] },
     // 12/01 가르시아 "책상에 얼굴이 놓인 것처럼" → 비교 시안(desk-ride-sian.html) B: 턱을 책상 윗면보다 7점 위(29.5 → 22.5) — 가슴 윗부분까지 보여 의자에 앉은 사장님으로(나중에 사장님 옷을 입히면 옷깃·넥타이가 보이게).
     // fw = 얼굴(귀까지) 너비 한도(점) — "얼굴이 큰 개는 줄여서 얼굴을 띄워야": 넘으면 턱 선은 그대로 두고 줄인다(책상 그림 밖으로 잘리지 않게)
-    desk_boss: { cx: 65, crown: 7, chin: 22.5, fw: 24, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
+    // 같은 날 두 번째 — "의자랑 개랑 겹치고 몸통이 의자를 뚫고 나와 어색해 — 개 얼굴만 의자에 나오게, 유모차처럼": 가리개를 의자 등판 너비(54~75점)로 좁히고
+    // 얼굴만(턱 25 — 책상 윗면 근처) · 얼굴 너비 19점까지 · 가운데는 등판 가운데(64.5). 사장님 옷을 입히면 옷깃은 등판 안에서 조금 보인다
+    desk_boss: { cx: 64.5, crown: 8, chin: 25, fw: 19, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
     // 12/01 지붕 있는 개집 — 들어가면 입구(house_roof_win — 입구 안 어두운 곳, _dev/azit-more-items.py)로 얼굴만
     house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;

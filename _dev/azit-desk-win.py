@@ -30,5 +30,12 @@ for x in range(W):
     top = max(tops[x], med)
     m[:max(0, top - 2), x] = 255   # 책상 테두리선은 남긴다
 out = np.zeros((H, W, 4), np.uint8); out[..., :3] = 255; out[..., 3] = m
+# 12/01 가르시아 "의자랑 개랑 겹치고 몸통이 의자를 뚫고 나와서 어색해 — 개 얼굴만 의자에 나오게, 유모차처럼":
+# 보이는 곳을 의자 등판 너비(맨 위 30줄에서 잰 의자 가로, 양옆 3픽셀 여유) 안으로 좁힌다 — 그 밖(팔걸이·책상 위 빈 곳)으로는 몸이 안 삐져나온다
+top_cols = np.nonzero(chair[:30].any(0))[0]
+x0, x1 = (max(0, top_cols.min() - 3), min(W, top_cols.max() + 4)) if len(top_cols) else (0, W)
+m[:, :x0] = 0; m[:, x1:] = 0
+out[..., 3] = m
+print("chair columns", x0, x1, "→ 점", round(x0 / 4.5, 1), round(x1 / 4.5, 1))
 Image.fromarray(out, "RGBA").save(os.path.join(root, "icons/azit-room/desk_boss_win.png"), optimize=True)
 print("desk_boss_win", W, H)
