@@ -186,6 +186,12 @@
   .editpanel .ep-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 2px solid var(--line); }
   .editpanel .ep-head b { flex: 1; font-size: 17px; font-weight: 900; }
   .editpanel .ep-head .pbtn { padding: 7px 14px; }
+  /* 되돌리기·다시 하기(12/1 가르시아 "화살표로 작은 아이콘 두 개") */
+  .ep-hist { display: flex; gap: 4px; }
+  .ep-hist button { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--panel); color: var(--ink); border: 2px solid var(--line); cursor: pointer; }
+  .ep-hist button:disabled { opacity: .35; cursor: default; }
+  .ep-hist svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ep-hist button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .editpanel .ep-body { flex: 1; overflow-y: auto; padding: 4px 12px 14px; -webkit-overflow-scrolling: touch; }
   .editpanel .ep-t { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 16px; margin: 12px 0 6px; }
   .editpanel .ep-t small { font-weight: 500; font-size: 14px; color: var(--ink-soft); }
@@ -580,6 +586,7 @@
   .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + 18px); transform: translateX(-50%); z-index: 1200; max-width: calc(100vw - 32px);
     background: var(--ink); color: var(--bg); padding: 10px 14px; font-size: 15px; line-height: 1.45; border-radius: 10px; word-break: keep-all; text-align: center;
     box-shadow: 0 6px 18px rgba(var(--shadow-rgb), .25); }
+  .toast.in-room { position: absolute; top: 10px; bottom: auto; z-index: 6; max-width: calc(100% - 120px); pointer-events: none; }
 </style>
 <script src="store.js?v=2"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
@@ -677,7 +684,7 @@
          고르는 칸은 모두 이 판 한 곳(방을 보면서 고른다) — 방 아래 판엔 세 줄 목차만. 창밖 풍경은 방 겉모습이라 스킨 맨 끝.
          큰 탭·작은 탭 단추는 스크립트(epNav)가 그린다. 칸(id)은 예전 [방 꾸미기] 칸 그대로 옮겨 와서 채우는 코드는 같다 -->
     <div class="editpanel" id="editpanel" role="dialog" aria-label="방 꾸미기" hidden>
-      <div class="ep-head"><b>방 꾸미기</b><button type="button" class="pbtn" id="ep-save" hidden>저장소에 저장</button><button type="button" class="pbtn main" id="ep-done">다 했어요</button></div>
+      <div class="ep-head"><b>방 꾸미기</b><button type="button" class="pbtn" id="ep-save" hidden>저장소에 저장</button><span class="ep-hist"><button type="button" id="ep-undo" aria-label="되돌리기" title="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H9"/></svg></button><button type="button" id="ep-redo" aria-label="다시 하기" title="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h3"/></svg></button></span><button type="button" class="pbtn main" id="ep-done">다 했어요</button></div>
       <div class="ep-body" id="ep-body">
         <div class="ep-nav" id="ep-nav">
           <div class="ep-main" id="ep-main" role="tablist" aria-label="꾸미기 종류"></div>
@@ -828,7 +835,8 @@
   function toast(msg) {
     if (quietEdit()) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
     var t = el('div', 'toast', msg); t.setAttribute('role', 'status');
-    document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
+    // 전체 화면에선 방 위쪽에(12/1 가르시아 "알림이 전체 화면 버튼을 가리니까 바닥이 아닌 방 위에") — 방 칸 안이라 눕힌 방과 같이 돈다
+    if (full) { t.classList.add('in-room'); $('stage').appendChild(t); } else document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
   }
   function msgText(m) { return DC.MSGS[m] ? DC.MSGS[m].t : ''; }
   function stampEl(m) { var s = el('span', 'stamp'); s.innerHTML = DC.stampSvg(DC.MSGS[m] ? DC.MSGS[m].s : 'paw'); return s; }   // 우리 코드가 만든 그림만
@@ -1321,7 +1329,11 @@
   function hdOf(n) { return n && hd(n) ? n : null; }
   // 소품 그리기(g는 방 점 단위) — 원본이 있으면 화면 픽셀 그림을 곱게, 없으면 점 그림을 점째 키워서. s = 점 그림(크기·누르는 자리 기준)
   // w·h를 주면 그 크기로(팻말 1.5배 등 — 비틀거나 늘려 그리지 않고 그 크기 그림을 따로 줄여 둔다)
+  // 넣은 소품은 날아가 앉은 뒤에 보인다(12/1 가르시아 "날아간 다음 생성되게") — 그리는 곳마다 putId를 정하고, flyHide에 있으면 건너뜀(자리·누르기 칸은 그대로 잰다)
+  var putId = null, flyHide = {};
   function putItem(g, s, x, y, n, flip, w, h) {
+    var pid = putId; putId = null;
+    if (pid && flyHide[pid]) return;
     w = w || s.width; h = h || s.height;
     var b = n ? hdBitmap(n, w, h, flip) : null;
     if (b) {
@@ -1655,7 +1667,29 @@
   function hexOk(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#e8b77a'; }
   // 직접 고르기 전에는 열 때마다 견종 → (지난번 털색) → 크기로 다시 고르고, 아래에서 사진 털색으로 한 번 더(11/23 — 나중에 견종을 적어도 따라가게)
   if (!state.dog || state.dogAuto) { state.dog = AZ.myDog(state, null); state.dogAuto = true; }
-  function save() { if (!AZ.saveState(state)) toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); }
+  function save() { if (!AZ.saveState(state)) toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); histPush(); }
+  // ── 꾸미기 되돌리기·다시 하기(12/1 가르시아 "되돌리기 기능 · 다시 하기도 화살표로 작은 아이콘 두 개") ──
+  // 꾸미기 판이 열린 동안 저장할 때마다 바로 앞 모습을 쌓는다(넣기·빼기·옮기기·벽지·바닥·강아지 … 다). 판을 닫으면 비움
+  var hist = null, histSnap = '';
+  function histStart() { hist = { u: [], r: [] }; histSnap = JSON.stringify(state); histBtns(); }
+  function histStop() { hist = null; histBtns(); }
+  function histPush() {
+    if (!hist) return;
+    var now = JSON.stringify(state); if (now === histSnap) return;
+    hist.u.push(histSnap); if (hist.u.length > 50) hist.u.shift();
+    hist.r = []; histSnap = now; histBtns();
+  }
+  function histBtns() { var u = $('ep-undo'), r = $('ep-redo'); if (u) u.disabled = !(hist && hist.u.length); if (r) r.disabled = !(hist && hist.r.length); }
+  function histGo(back) {
+    if (!hist) return;
+    var from = back ? hist.u : hist.r, to = back ? hist.r : hist.u; if (!from.length) return;
+    to.push(JSON.stringify(state));
+    var o = JSON.parse(from.pop());
+    Object.keys(state).forEach(function (k) { delete state[k]; }); Object.keys(o).forEach(function (k) { state[k] = o[k]; });
+    histSnap = JSON.stringify(state); AZ.saveState(state);
+    if (moveSel) endMove(); hideCard(); $('tools').hidden = true;
+    refreshModel(); ui(); fillEdit(); staticDirty = true; kick(); histBtns();
+  }
 
   // ── 관리자: 모델하우스 꾸미기(2026-11-28 가르시아 "방별로 정교하게 배치 · 그 방 내용 수정을 내가 할 수 있도록 · 유저는 못 보게") ──
   // azit.html?house=edit#room=번호 — 운영자 기기(스팟 편집과 같은 GitHub 토큰 petwalk_admin_token이 있는 브라우저)에서만 열린다. 토큰이 없으면 보통 아지트.
@@ -2154,7 +2188,7 @@
     itemsOf(o, 'decal').forEach(function (it) {   // 바닥에 까는 것(러그·매트) — 맨 아래, 자리는 그림 가운데
       var dn = dyedName(it.spr, dyeOf(o, it)), s0 = pic(dn), p = posOf(o, it); if (!s0) return;   // 소품 색(11/30)
       var mir = mirrorOf(o, it), s = mir ? flipPic(s0) : s0;   // 보는 방향(11/29) — 깔개도 좌우로
-      var q = P(p.i, p.j); putItem(g, s, Math.round(q.x - s.width / 2), Math.round(q.y - s.height / 2), hdOf(dn) || hdName(it), mir);
+      var q = P(p.i, p.j); putId = it.id; putItem(g, s, Math.round(q.x - s.width / 2), Math.round(q.y - s.height / 2), hdOf(dn) || hdName(it), mir);
     });
     // 내 방 바닥 — 최근에 만난 친구 발자국(그 친구 털색, 자리는 번호로 정해져 늘 같은 곳)
     if (o.me) friends.slice(0, 8).forEach(function (e) {
@@ -2179,17 +2213,17 @@
       var p = posOf(o, it), s = wallSprite(o, it, p.wall); if (!s) return;
       var w = W(p.wall, p.u, p.h), x = Math.round(w.x - s.width / 2), y = Math.round(w.y - s.height / 2);
       var fb = hdFilled(o, it, p.wall);   // 사진 액자·단짝 액자(원본 액자 + 화면 픽셀 사진)
-      if (fb) { g.imageSmoothingEnabled = true; g.drawImage(fb, x, y, s.width, s.height); }
+      if (fb) { if (!flyHide[it.id]) { g.imageSmoothingEnabled = true; g.drawImage(fb, x, y, s.width, s.height); } }
       else {   // 11/26 글자 판(both)을 그려진 벽과 다른 벽에 걸면 그 벽용 원본(_L) — 원본을 뒤집으면 글씨가 거울처럼 된다
         var bothL = it.both && it.face && it.face !== p.wall && hd(it.spr + '_L');
-        putItem(g, s, x, y, frameSrc(o, it) ? null : bothL ? it.spr + '_L' : hdName(it), bothL ? false : hdFlip(it, p.wall));
+        putId = it.id; putItem(g, s, x, y, frameSrc(o, it) ? null : bothL ? it.spr + '_L' : hdName(it), bothL ? false : hdFlip(it, p.wall));
       }
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, img: s });
     });
     itemsOf(o, 'corner').forEach(function (it) {   // 가랜드 — 창 위 오른쪽 벽에 벽 기울기대로(11/26 고해상도 방, 끌지 않음)
       var s = pic(it.spr); if (!s) return;
       var x = Math.round(GARLAND_AT.x - s.width / 2), y = Math.round(GARLAND_AT.y - s.height / 2);
-      putItem(g, s, x, y, hdName(it), false);
+      putId = it.id; putItem(g, s, x, y, hdName(it), false);
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: s });
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 선반 위 작은 소품(11/24) — 가랜드보다 앞에(선반은 벽에서 튀어나와 있다)
@@ -2197,7 +2231,7 @@
       var lit = litPic(it), dn = dyedName(it.spr, dyeOf(o, it)), s = lit || pic(dn); if (!s) return;   // 소품 색(11/30)
       var smir = mirrorOf(o, it); if (smir) s = flipPic(s);   // 선반 위에서도 보는 방향 그대로(11/29)
       var x = Math.round(sl.x - s.width / 2), y = Math.round(sl.y - s.height + 1);
-      putItem(g, s, x, y, lit ? lit.__spr : hdOf(dn) || hdName(it), smir);
+      putId = it.id; putItem(g, s, x, y, lit ? lit.__spr : hdOf(dn) || hdName(it), smir);
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: sl.x, y: sl.y }, img: s });
     });
     staticLayer = c; staticDirty = false;
@@ -2336,12 +2370,12 @@
       if (t.sign) {   // 팻말(11/27) — 크게(SIGN_SCALE). 방향은 원본 두 장(sprOf) — 비틀어 그리지 않아 글씨가 또렷하다
         var k = SIGN_SCALE, sw = Math.round(t.spr.width * k), shh = Math.round(t.spr.height * k);
         var sx = Math.round(t.x - sw / 2), sy = Math.round(t.y - shh + 1);
-        putItem(ctx, t.spr, sx, sy, hd(t.hdn) ? t.hdn : null, false, sw, shh);
+        putId = t.id; putItem(ctx, t.spr, sx, sy, hd(t.hdn) ? t.hdn : null, false, sw, shh);
         sprites.push({ id: t.id, x: sx, y: sy, w: sw, h: shh, foot: { x: t.x, y: t.y }, img: t.spr, k: k });
         return;
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
-      putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
+      putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
@@ -3146,9 +3180,10 @@
     var s = pic(it.spr), k = it.turn ? SIGN_SCALE : 1;
     return s ? { w: s.width * k, h: s.height * k } : { w: 30, h: 30 };
   }
+  var STK_K = 1.35;   // 12/1 가르시아 "소품 목록 사이즈 좀 키울 수 있어?" — 방 크기 × 1.35(크기 차이는 그대로)
   function stickerPic(it, dim) {
-    var z = itemSize(it), w = z.w, h = z.h;
-    if (w > 150) { h = h * 150 / w; w = 150; }
+    var z = itemSize(it), w = z.w * STK_K, h = z.h * STK_K;
+    if (w > 190) { h = h * 190 / w; w = 190; }
     var c = slotCanvas(it.spr, dim, Math.max(8, Math.round(h)));
     c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = 'none';
     return c;
@@ -3388,6 +3423,7 @@
   }
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
+    if (!editMode) histStart();
     editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
     var hb = $('he-bar');   // 모델하우스 편집(11/29) — 편집 막대(방·이름·강아지·자리·포즈·벽지·저장)를 꾸미기 판 맨 위로 옮겨 전체 화면에서도 다 다루게
     if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); hb.classList.add('in-ep'); hb.classList.remove('open'); }
@@ -3399,8 +3435,9 @@
     hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
+    if (from && !REDUCE) { flyHide[it.id] = true; setTimeout(function () { if (flyHide[it.id]) { delete flyHide[it.id]; staticDirty = true; kick(); } }, 1500); }   // 날아가 앉으면 보임(늦어도 1.5초)
     save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
-    if (from) setTimeout(function () { flyGhost(it, from, roomRect(it.id) || canvas.getBoundingClientRect()); }, 40);   // 다음 그림에 자리가 잡힌 뒤
+    if (from) setTimeout(function () { flyGhost(it, from, roomRect(it.id) || canvas.getBoundingClientRect(), function () { delete flyHide[it.id]; staticDirty = true; kick(); }); }, 40);   // 다음 그림에 자리가 잡힌 뒤
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요"(휴대폰 꾸미기 화면은 손가락 한 번) — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
   }
@@ -3418,6 +3455,8 @@
     openAdd();
   });
   $('ep-done').addEventListener('click', function () { setFull(false); });
+  $('ep-undo').addEventListener('click', function () { histGo(true); });
+  $('ep-redo').addEventListener('click', function () { histGo(false); });
   $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { $('he-bar').classList.add('open'); b.click(); } });   // 펼쳐서 저장 결과 줄이 보이게
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
   // 소품 보기 창에서 큰 그림을 고화질판으로 보여 줄 소품(받은 고화질 원본에서 자른 것 — 트로피·가랜드는 방 그림과 모양이 달라 뺌)
@@ -4907,7 +4946,7 @@
     function end() {
       if (!drag) return;
       sheetEl.classList.remove('dragging');
-      if (drag.moved) setSheet(parseFloat(sheetEl.style.top) < sheetTop0 / 2); else setSheet(!sheetUp);
+      if (drag.moved) { var tp = parseFloat(sheetEl.style.top); setSheet(drag.top ? tp < sheetTop0 * 0.75 : tp < sheetTop0 * 0.25); } else setSheet(!sheetUp);   // 12/1 — 올릴 땐 판 높이 ¼만 끌어도(예전 ½), 내릴 때도 ¼
       drag = null;
     }
     gripEl.addEventListener('pointerup', end); gripEl.addEventListener('pointercancel', end);
@@ -4990,7 +5029,7 @@
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; stg.classList.remove('fs-hush');
-      if (editMode) { editMode = false; zoom = 1; zc = null; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
+      if (editMode) { editMode = false; histStop(); zoom = 1; zc = null; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
         var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
         clearShown(); epGroup = ''; tocRows(); } }   // 판에서 본 새것은 점을 끈다(12/1)
