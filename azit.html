@@ -3842,6 +3842,13 @@
       var s2 = pic(o2.spr); if (!s2) return;
       var c = P(q2.i, q2.j); others.push({ x: c.x - s2.width / 2, y: c.y - s2.height + 1, w: s2.width, h: s2.height, z: c.y });
     });
+    // 방 위에 떠 있는 버튼(+·−·되돌리기·다시 하기·다 했어요) 자리도 피한다(같은 날 가르시아 "+·− 버튼 자리도 피하게") — 화면 칸을 방 점으로 바꿔서
+    var btns = [], cr = canvas.getBoundingClientRect();
+    ['zin', 'zout', 'fab-undo', 'fab-redo', 'fab-done'].forEach(function (id) {
+      var b = $(id); if (!b || !b.offsetParent) return;
+      var r = b.getBoundingClientRect(); if (!r.width || !r.height) return;
+      btns.push({ x: (r.left - cr.left) / K + OX - 2, y: (r.top - cr.top) / K + OY - 2, w: r.width / K + 4, h: r.height / K + 4 });
+    });
     var area = s.width * s.height;
     function cost(q) {
       var c = P(q.i, q.j), x = c.x - s.width / 2, y = c.y - s.height + 1, hid = 0, cov = 0;
@@ -3852,7 +3859,12 @@
       });
       // 지금 화면에 보이는 방 칸(OX~OX+VW, OY~OY+VH) 밖으로 나간 만큼 — 휴대폰에선 방 양끝이 잘려 보여서
       var vw = Math.max(0, Math.min(x + s.width, OX + VW - 2) - Math.max(x, OX + 2)), vh = Math.max(0, Math.min(y + s.height, OY + VH - 2) - Math.max(y, OY + 2));
-      var off = 1 - vw * vh / area;
+      var off = 1 - vw * vh / area, ub = 0;
+      btns.forEach(function (r) {
+        var ow = Math.min(x + s.width, r.x + r.w) - Math.max(x, r.x), oh = Math.min(y + s.height, r.y + r.h) - Math.max(y, r.y);
+        if (ow > 0 && oh > 0) ub += ow * oh;
+      });
+      off += ub / area;   // 버튼 밑은 화면 밖과 같이 본다
       return { hid: hid / area, off: off, all: (hid + cov * 0.35) / area + off * 3 };
     }
     var c0 = cost(p0);
