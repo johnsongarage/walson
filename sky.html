@@ -89,14 +89,13 @@
   .seg button:disabled { opacity: .35; }
   /* 오른쪽 — 다른 하늘(준비 중) */
   /* 오른쪽 행성 문 — 작고 연하게(11/30 가르시아 "다른강아지별, 기억별 크기 작고 연하게 해줘"): 46 → 30px, 빛 번짐·글씨를 덜어 하늘을 가리지 않게 */
-  .side { position: fixed; right: 6px; top: 30%; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; opacity: .78; transition: transform .45s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
+  .side { position: fixed; right: 0; top: 30%; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; padding-right: 24px; opacity: .78; transition: opacity .3s; }
   /* 12/01 가르시아 "행성을 좌우로 접었다 폈다" — 접으면 오른쪽 끝으로 들어가고 작은 손잡이(‹)만, 고른 쪽은 이 휴대폰에 기억(walson_sky_planets) */
-  .side .fold { width: 22px; height: 34px; margin-right: 4px; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: rgba(255, 255, 255, .1); color: rgba(238, 241, 251, .8);
+  /* 12/01 가르시아 "화살표 세로 가운데 · 흐릿한 바탕을 오른쪽에 바짝 · 접었다 폈다 해도 화살표만 바뀌게" — 손잡이는 늘 그 자리, 행성만 들어가고 나옴 */
+  .side .fold { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 10px 0 0 10px; background: rgba(255, 255, 255, .1); color: rgba(238, 241, 251, .8);
     font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
-  .side .fold { align-self: flex-start; }   /* 손잡이는 줄 왼쪽 — 접혀도 화면 안에 남게 */
-  .side.folded { transform: translateX(calc(100% - 28px)); }
-  .side.folded .door { opacity: 0; pointer-events: none; }
-  .side .door { transition: opacity .3s; }
+  .side.folded .door { opacity: 0; transform: translateX(46px); pointer-events: none; }
+  .side .door { transition: opacity .3s, transform .45s cubic-bezier(.3, .8, .3, 1); }
   .door { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; padding: 4px 0; border: 0; background: none; color: rgba(238, 241, 251, .82);
     font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer; }
   .door canvas { display: block; width: 52px; height: 52px; margin: -10px 0; }   /* 고리까지 칸 안(잘리지 않게) */   /* 도는 행성(night-extras.js drawPlanet — 행성 창과 같은 그림) */
@@ -208,7 +207,7 @@
     padding: var(--frt, calc(84px + env(safe-area-inset-top))) 0 calc(10px + env(safe-area-inset-bottom)); }
   .frec .fx { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%;
     background: rgba(255, 255, 255, .12); color: var(--ink); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; pointer-events: auto; }
-  .fmid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .fmid { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .fsay { max-width: 360px; padding: 0 22px; text-align: center; pointer-events: auto; }
   .fsay .tag { display: inline-block; margin-bottom: 10px; padding: 3px 11px; border-radius: 999px; font-size: 14px; font-weight: 800; color: var(--gold);
     background: rgba(20, 16, 50, .5); border: 1px solid rgba(255, 211, 138, .45); }
@@ -218,6 +217,17 @@
     text-shadow: 0 1px 2px rgba(5, 6, 26, .8), 0 0 14px rgba(5, 6, 26, .6); }
   .ftrack { width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; -webkit-overflow-scrolling: touch; }
   .ftrack::-webkit-scrollbar { display: none; }
+  /* 12/01 가르시아 "글씨 읽는 동안 사진이 밑에 박히고 어느 순간 사진이 중앙으로 — 시간은 글씨 양에 비례, 3줄이면 3초 · 글씨를 누르면 바로" —
+     읽는 동안(park)은 아래에 작고 흐리게, 다 읽을 즈음(settle) 문장은 위로·사진은 가운데로(FLIP) */
+  .ftrack { transition: opacity .8s ease; }
+  .ftrack.park { position: absolute; left: 0; right: 0; bottom: 0; opacity: .5; transform: scale(.78); transform-origin: 50% 100%; }
+  .fsay.wait { cursor: pointer; }
+  /* 위쪽 흐린 화살표 — 앞날 · 다음날 산책 기록(12/01 가르시아 "뒷날 다음날 산책 기록을 볼 수 있게 하는 화살표 버튼 흐릿하게") */
+  .fnav { position: absolute; top: var(--frt, 90px); width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .07); color: var(--ink);
+    font: inherit; font-size: 22px; line-height: 1; opacity: .42; cursor: pointer; pointer-events: auto; transition: opacity .2s; }
+  .fnav:hover, .fnav:focus-visible { opacity: .8; }
+  .fnav.l { left: 10px; } .fnav.r { right: 10px; }
+  .fnav[hidden] { display: none; }
   /* 화면보다 긴 사진 칸 — 가려진 쪽 끝만 옅게 사라지게(처음엔 오른쪽만, 끝에선 왼쪽만 — --fl·--fr은 panEdges) */
   .ftrack.over { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 36px)), transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 36px)), transparent 100%); }
@@ -273,6 +283,7 @@
 <div class="fdim" id="fdim"></div>
 <section class="frec" id="frec" aria-label="그날 산책 기록" hidden>
   <button type="button" class="fx" id="frec-x" aria-label="닫기">×</button>
+  <button type="button" class="fnav l" id="fprev" aria-label="앞날 산책" hidden>‹</button><button type="button" class="fnav r" id="fnext" aria-label="다음 날 산책" hidden>›</button>
   <div class="fmid"><div class="fsay" id="fsay"></div><div class="ftrack" id="ftrack" hidden><div class="fstrip" id="fstrip"></div></div></div>
   <div class="fbot" id="fbot"></div>
 </section>
@@ -653,7 +664,24 @@ function sayOf(i, s, my) {
   return hm(s.min) + '의 산책이 별 하나로 남았어요.';
 }
 // 기록 펼치기 — 위 줄 제목을 그날로(닫으면 paintTitle이 그 달로), 가운데 한 문장, 아래 작은 숫자. 사진은 loadPhotos가 받아 오는 대로 layPhotos
-let recTok = 0, recAt = 0;
+let recTok = 0, recAt = 0, rec = { settled: true, at: 0, parked: false };
+// 앞날 · 다음날 — 산책한 날만 건너가며(빈 날은 건너뜀), 그날 가장 오래 걸은 산책 별로. 다른 달이면 그 달로 날아감
+function neighborDays(s) {
+  const all = []; D.months.forEach((md, i) => { if (md.m) md.m.walks.forEach((x) => { if (x.walk) all.push({ i, s: x }); }); });
+  const best = (d) => all.filter((x) => x.s.date === d).sort((a, b) => b.s.min - a.s.min)[0] || null;
+  const ds = [...new Set(all.map((x) => x.s.date))].sort();
+  const before = ds.filter((d) => d < s.date), after = ds.filter((d) => d > s.date);
+  return { prev: before.length ? best(before[before.length - 1]) : null, next: after.length ? best(after[0]) : null };
+}
+function goDay(dir) {
+  if (!focus) return;
+  const nb = neighborDays(focus.s), t = dir < 0 ? nb.prev : nb.next;
+  if (t) focusOn(t.i, t.s);
+}
+$('fprev').addEventListener('click', (e) => { e.stopPropagation(); goDay(-1); });
+$('fnext').addEventListener('click', (e) => { e.stopPropagation(); goDay(1); });
+// 글씨를 누르면 바로 — 문장은 위로, 사진은 가운데로
+$('fsay').addEventListener('click', () => { if (focus) settle(); });
 function paintRecord(i, s, o) {
   const w = s.walk || {}, h = s.h != null ? s.h : hourOfWalk(w), tod = S.todOf(h).name, t = new Date(w.startedAt || w.endedAt || 0);
   const clock = w.startedAt && !isNaN(t) ? ' ' + (t.getHours() % 12 || 12) + ':' + String(t.getMinutes()).padStart(2, '0') : '';
@@ -676,6 +704,15 @@ function paintRecord(i, s, o) {
   if (tt && DSK) DSK.top.style.setProperty('--dsk-top', Math.round(tt.getBoundingClientRect().bottom + 6) + 'px');   // 달은 위 줄 바로 아래 오른쪽
   recTok++; recAt = performance.now();
   $('fsay').style.transition = ''; $('fsay').style.transform = '';   // 앞 별에서 위로 미끄러진 자국
+  // 읽는 시간 — 문장 줄 수에 비례(한 줄 1.1초, 내 한 줄은 0.8초, 적어도 2.4초 — 3줄이면 3.3초). 글씨가 떠오르는 1.4초 뒤부터 센다
+  const fb = $('fsay').querySelector('b'), fq = $('fsay').querySelector('q');
+  const lines = fb ? Math.max(1, Math.round(fb.getBoundingClientRect().height / 33)) : 1, qlines = fq ? Math.max(1, Math.round(fq.getBoundingClientRect().height / 24)) : 0;
+  rec = { settled: REDUCE, at: recAt + 1400 + Math.max(2400, lines * 1100 + qlines * 800), parked: false };
+  $('fsay').classList.remove('wait');
+  const nb = neighborDays(s);
+  $('fprev').hidden = !nb.prev; $('fnext').hidden = !nb.next;
+  if (nb.prev) $('fprev').setAttribute('aria-label', '앞날 산책 — ' + dayText(nb.prev.s.date));
+  if (nb.next) $('fnext').setAttribute('aria-label', '다음 날 산책 — ' + dayText(nb.next.s.date));
   // 다른 별로 바로 옮겨 갈 때도 처음처럼 펼쳐지게 — 움직임을 잠깐 끄고 감췄다가 다시
   el.classList.add('reset'); el.classList.remove('out', 'on'); el.hidden = false; void el.offsetWidth;
   el.classList.remove('reset'); el.classList.add('on');
@@ -695,7 +732,7 @@ function hideRecord() {
 // 조각마다 넓이는 같게(가로 사진은 넓고 낮게, 세로 사진은 좁고 높게).
 // 화면보다 길면 왼쪽에서 오른쪽으로 천천히(초당 24px — 사진이 많을수록 오래) 훑고, 끝에서 쉬었다 처음으로 미끄러져 돌아와 다시(손대면 3초 멈춤)
 let photos = [], photoTok = 0, pan = { raf: 0, x: 0, hold: 0, last: 0, back: null };
-function dropPhotos() { photoTok++; cancelAnimationFrame(pan.raf); pan.raf = 0; photos.forEach((p) => URL.revokeObjectURL(p.url)); photos = []; $('fstrip').innerHTML = ''; $('ftrack').hidden = true; $('ftrack').classList.remove('over'); }
+function dropPhotos() { photoTok++; cancelAnimationFrame(pan.raf); pan.raf = 0; photos.forEach((p) => URL.revokeObjectURL(p.url)); photos = []; $('fstrip').innerHTML = ''; $('ftrack').hidden = true; $('ftrack').classList.remove('over', 'park'); $('ftrack').style.transform = $('ftrack').style.transition = ''; rec.parked = false; }
 // 가려진 쪽 끝만 옅게(12/01 "테두리의 끝이 그라데이션으로 연하게 마무리 페이드아웃" — 빛덩어리 둘레와 함께 사진 칸 양 끝도)
 function panEdges() { const tr = $('ftrack'), max = tr.scrollWidth - tr.clientWidth; tr.style.setProperty('--fl', tr.scrollLeft > 2 ? '36px' : '0px'); tr.style.setProperty('--fr', tr.scrollLeft < max - 2 ? '36px' : '0px'); }
 function loadPhotos(s) {
@@ -711,12 +748,14 @@ function loadPhotos(s) {
       return (im.decode ? im.decode() : new Promise((ok) => { im.onload = im.onerror = ok; })).then(() => { if (im.naturalWidth && im.naturalHeight) p.a = im.naturalWidth / im.naturalHeight; }, () => {}); }));
   }).then(() => {
     if (tok !== photoTok || !focus || !photos.length) return;
-    setTimeout(() => { if (tok === photoTok && focus) layPhotos(tok); }, REDUCE ? 0 : Math.max(0, recAt + 1750 - performance.now()));
+    setTimeout(() => { if (tok === photoTok && focus) layPhotos(tok); }, REDUCE ? 0 : Math.max(0, recAt + 1500 - performance.now()));
   });
 }
 function layPhotos(tok) {
   const n = photos.length, tr = $('ftrack'), st = $('fstrip'), say = $('fsay');
   const top0 = say.getBoundingClientRect().top;   // 문장이 지금(가운데) 있는 자리
+  const park = !rec.settled && performance.now() < rec.at;
+  tr.classList.toggle('park', park); rec.parked = park;
   tr.hidden = false;
   const cw = tr.clientWidth || innerWidth, vw = Math.min(cw, 560), vh = innerHeight, g = 6, pad = 18, pv = 26;
   function place(U) {
@@ -738,6 +777,15 @@ function layPhotos(tok) {
   tr.scrollLeft = 0; tr.classList.toggle('over', W > tr.clientWidth + 4); panEdges();
   const btns = [...st.querySelectorAll('.fph')];
   if (REDUCE) { btns.forEach((b) => b.classList.add('in')); return; }
+  if (park) {   // 읽는 동안 — 문장은 가운데 그대로, 사진은 빛 속에서 나와 아래에 작게 박힘. 다 읽을 즈음 settle
+    const sr0 = st.getBoundingClientRect(), k0 = sr0.width / (st.offsetWidth || 1);
+    btns.forEach((b, k) => { b.style.transform = 'translate(' + Math.round((innerWidth / 2 - sr0.left) / k0 - R[k].x - R[k].w / 2) + 'px,' + Math.round((innerHeight / 2 - sr0.top) / k0 - R[k].y - R[k].h / 2) + 'px) scale(.2)'; });
+    void st.offsetWidth;
+    btns.forEach((b, k) => { b.style.transitionDelay = (0.12 + k * 0.09).toFixed(2) + 's'; b.style.transform = ''; b.classList.add('in'); });
+    say.classList.add('wait');
+    const tk = recTok; setTimeout(() => { if (tk === recTok && focus) settle(); }, Math.max(0, rec.at - performance.now()));
+    return;
+  }
   // 문장 — 사진 칸이 생기며 올라간 자리에서 거꾸로 시작해 위로 미끄러지게(FLIP). 사진 — 빛덩어리 가운데(화면 가운데)에서 작게 나와 제자리로
   const dy = Math.round(top0 - say.getBoundingClientRect().top);
   say.style.transition = 'none'; say.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
@@ -746,8 +794,34 @@ function layPhotos(tok) {
   void st.offsetWidth;
   say.style.transition = 'transform .85s cubic-bezier(.2, .8, .2, 1)'; say.style.transform = '';
   btns.forEach((b, k) => { b.style.transitionDelay = (0.12 + k * 0.09).toFixed(2) + 's'; b.style.transform = ''; b.classList.add('in'); });
-  pan.x = 0; pan.last = 0; pan.back = null; pan.hold = performance.now() + (0.12 + (n - 1) * 0.09 + 0.85 + 1.4) * 1000;   // 다 붙고 1.4초 뒤부터
-  if (W > tr.clientWidth + 4) pan.raf = requestAnimationFrame(panStep);
+  startPan((0.12 + (n - 1) * 0.09 + 0.85 + 1.4) * 1000);   // 다 붙고 1.4초 뒤부터
+}
+function startPan(after) {
+  const tr = $('ftrack');
+  cancelAnimationFrame(pan.raf); pan.raf = 0;
+  pan.x = 0; pan.last = 0; pan.back = null; pan.hold = performance.now() + after;
+  if (tr.scrollWidth > tr.clientWidth + 4) pan.raf = requestAnimationFrame(panStep);
+}
+// 다 읽었을 때(또는 글씨를 눌렀을 때) — 아래에 박혀 있던 사진 칸이 가운데로, 문장은 그만큼 위로(둘 다 FLIP)
+function settle() {
+  if (rec.settled) return;
+  rec.settled = true;
+  const say = $('fsay'), tr = $('ftrack');
+  say.classList.remove('wait');
+  if (!rec.parked || tr.hidden) return;   // 사진이 아직이면 — 오는 대로 바로 가운데로(layPhotos)
+  rec.parked = false;
+  const s0 = say.getBoundingClientRect(), t0 = tr.getBoundingClientRect();
+  tr.classList.remove('park');
+  const s1 = say.getBoundingClientRect(), t1 = tr.getBoundingClientRect();
+  say.style.transition = 'none'; say.style.transform = 'translateY(' + Math.round(s0.top - s1.top) + 'px)';
+  tr.style.transition = 'none'; tr.style.transformOrigin = '0 0';
+  tr.style.transform = 'translate(' + Math.round(t0.left - t1.left) + 'px,' + Math.round(t0.top - t1.top) + 'px) scale(' + (t0.width / (t1.width || 1)).toFixed(3) + ')';
+  void tr.offsetWidth;
+  say.style.transition = 'transform .95s cubic-bezier(.2, .8, .2, 1)'; say.style.transform = '';
+  tr.style.transition = 'transform .95s cubic-bezier(.2, .8, .2, 1), opacity .8s ease'; tr.style.transform = '';
+  setTimeout(() => { tr.style.transformOrigin = ''; }, 1000);
+  tr.classList.toggle('over', tr.scrollWidth > tr.clientWidth + 4); panEdges();
+  startPan(2400);
 }
 function panStep(t) {
   pan.raf = 0;
@@ -789,6 +863,7 @@ $('pv').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (!$('pv').hidden) { if (e.key === 'Escape') closePhoto(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') openPhoto((pvAt + (e.key === 'ArrowRight' ? 1 : -1) + photos.length) % photos.length); return; }
   if (e.key === 'Escape' && focus && $('send-sheet').hidden) unfocus();
+  else if (focus && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) goDay(e.key === 'ArrowLeft' ? -1 : 1);
 });
 
 // 보내기 — [보내기]를 누르면 작은 판(이름 넣기·시간대 색) → 친구에게 보내기. 예전 sky.html과 같은 하늘 링크(날짜·위치 없음).
