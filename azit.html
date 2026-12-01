@@ -621,7 +621,7 @@
   .toast.in-room { position: absolute; top: 10px; bottom: auto; z-index: 6; max-width: calc(100% - 120px); pointer-events: none; }
 </style>
 <script src="store.js?v=2"></script>
-<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=11"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=1"></script>
@@ -1235,10 +1235,32 @@
   // ── 화면 픽셀 그림(11/26 고해상도) — 방 점 크기 w×h 그림을 지금 배율 Z로 한 번 만들어 둔다(배율이 바뀌면 다시) ──
   var bmpCache = {}, roomCache = {}, roomBaseCache = {};
   // 원본 → 칸(w×h 방 점) 안에 가로세로 비율대로, 아래 가운데에 맞춰 곱게 줄인 것. flip = 좌우 뒤집기(점 그림과 같은 방향으로)
+  // 사장님 책상 이름표(12/01 밤 가르시아 "사장 테이블 이름표에 이름도 넣자") — 받은 그림의 빈 금색 판 앞면에 그 방 강아지 이름을 판 기울기대로 새긴다.
+  // 원본(360×367) 위에 쓰고 평소처럼 줄여 그린다. 판 앞면 네 모서리(원본 픽셀): 왼위 87.5,113.8 · 오른위 180,157.5 · 왼아래 82.5,135 · 오른아래 172.5,177.5
+  var plateName = '', plateCache = {};
+  function namedDesk(im, name) {
+    if (plateCache[name]) return plateCache[name];
+    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    var ux = 92.5, uy = 43.7, ul = Math.hypot(ux, uy), vx = -5, vy = 21.3, vl = Math.hypot(vx, vy);
+    g.setTransform(ux / ul, uy / ul, vx / vl, vy / vl, 130.6, 146);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var maxW = ul * 0.84, fit = function (t, px) { g.font = '900 ' + px + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
+    var text = '사장 ' + name, px = 15;
+    while (px > 9 && !fit(text, px)) px--;
+    if (!fit(text, px)) { text = name; px = 15; while (px > 7 && !fit(text, px)) px--; }   // 길면 이름만
+    g.fillStyle = 'rgba(255, 236, 170, .75)'; g.fillText(text, 0, 1.2, maxW);   // 새긴 홈 아래 밝은 턱
+    g.fillStyle = '#4a2c10'; g.fillText(text, 0, 0, maxW);
+    c.naturalWidth = c.width; c.naturalHeight = c.height;
+    var ks = Object.keys(plateCache); if (ks.length > 8) delete plateCache[ks[0]];
+    return (plateCache[name] = c);
+  }
   function hdBitmap(n, w, h, flip) {
-    var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z;
+    var named = n === 'desk_boss' && plateName;
+    var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
+    if (named) im = namedDesk(im, plateName);
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
@@ -2349,13 +2371,13 @@
         var wn = frameSrc(o, it) ? null : bothL ? it.spr + '_L' : hdName(it), wf = bothL ? false : hdFlip(it, p.wall);
         putId = it.id; putItem(g, s, x, y, wn, wf);
       }
-      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, img: fb ? s : shapeOf(s, wn && hd(wn) ? wn : null, wf), src: s });
+      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, img: fb ? s : shapeOf(s, wn && hd(wn) ? wn : null, wf), src: s, drawn: fb || null, hdn: !fb && wn && hd(wn) ? wn : null, hf: wf });
     });
     itemsOf(o, 'corner').forEach(function (it) {   // 가랜드 — 창 위 오른쪽 벽에 벽 기울기대로(11/26 고해상도 방, 끌지 않음)
       var s = pic(it.spr); if (!s) return;
       var x = Math.round(GARLAND_AT.x - s.width / 2), y = Math.round(GARLAND_AT.y - s.height / 2);
       putId = it.id; putItem(g, s, x, y, hdName(it), false);
-      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: s });
+      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: s, hdn: hdOf(hdName(it)) });
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 선반 위 작은 소품(11/24) — 가랜드보다 앞에(선반은 벽에서 튀어나와 있다)
       var sl = SLOTS[shelfAt[it.id]]; if (!sl || sl.floor) return;   // 바닥 선반 위는 render에서(앞뒤 순서 안)
@@ -2364,7 +2386,7 @@
       var x = Math.round(sl.x - s.width / 2), y = Math.round(sl.y - s.height + 1);
       var sn = lit ? lit.__spr : hdOf(dn) || hdName(it);
       putId = it.id; putItem(g, s, x, y, sn, smir);
-      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: sl.x, y: sl.y }, img: shapeOf(s, sn && hd(sn) ? sn : null, smir), src: s });
+      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: sl.x, y: sl.y }, img: shapeOf(s, sn && hd(sn) ? sn : null, smir), src: s, hdn: hdOf(sn), hf: smir });
     });
     staticLayer = c; staticDirty = false;
   }
@@ -2467,6 +2489,7 @@
   function render() {
     var o = cur;
     if (!o) return;
+    plateName = String(o.name || '').trim().slice(0, 8);   // 사장님 책상 이름표 — 그 방 강아지 이름
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2527,12 +2550,12 @@
         var k = SIGN_SCALE, sw = Math.round(t.spr.width * k), shh = Math.round(t.spr.height * k);
         var sx = Math.round(t.x - sw / 2), sy = Math.round(t.y - shh + 1);
         putId = t.id; putItem(ctx, t.spr, sx, sy, hd(t.hdn) ? t.hdn : null, false, sw, shh);
-        sprites.push({ id: t.id, x: sx, y: sy, w: sw, h: shh, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, k: k });
+        sprites.push({ id: t.id, x: sx, y: sy, w: sw, h: shh, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, k: k, hdn: hdOf(t.hdn), hf: false });
         return;
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
-      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, mir: !!t.mir });
+      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
@@ -2558,16 +2581,45 @@
       });
     }
   }
-  var selRings = new WeakMap(), flashSel = null, FLASH_MS = 3200;   // flashSel — 방금 넣은 소품(자리 알려 주기 반짝)
-  function selRing(img, col) {   // 소품 그림 둘레 한 점 두께 고리(점 단위) — 색이 바뀌면(화면 색) 다시 만든다
-    var r = selRings.get(img); if (r && r.col === col) return r.c;
-    var w = img.width + 4, h = img.height + 4, c = document.createElement('canvas'); c.width = w; c.height = h;
-    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].forEach(function (d) { g.drawImage(img, 2 + d[0], 2 + d[1]); });
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 2, 2);
-    selRings.set(img, { col: col, c: c });
+  var selRings = {}, flashSel = null, FLASH_MS = 3200;   // flashSel — 방금 넣은 소품(자리 알려 주기 반짝)
+  // 고른 소품 둘레(12/01 밤 가르시아 "선택 후 테두리가 어색 — 부드럽게 감싸 줘, 도트가 아니어도 돼 · 테두리 감지를 잘 못해"):
+  // 예전엔 방 점 단위로 두 점 두께 고리를 만들어 키워서 계단처럼 각졌고, 모양도 원본을 점 크기로 줄여 반 넘게 찬 점만 남긴 판이라 실제 그림과 어긋났다 →
+  // 지금 방에 그려진 그림(원본이면 hdBitmap 그 장, 점 그림이면 점째 키운 것)을 화면 픽셀로 받아 둥글게 넓혀(원 둘레 24방향) 부드러운 띠 + 옅은 빛
+  function selBase(hs) {
+    var W2 = Math.max(1, Math.round(hs.w * Z)), H2 = Math.max(1, Math.round(hs.h * Z));
+    if (hs.hdn) { var b = hdBitmap(hs.hdn, hs.w, hs.h, !!hs.hf); if (b) return b; }
+    var src = hs.drawn || hs.src || hs.img, c = document.createElement('canvas'); c.width = W2; c.height = H2;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = !!hs.drawn; g.drawImage(src, 0, 0, W2, H2);
     return c;
+  }
+  function selRing(hs, col) {
+    var r = Math.max(2, Math.round(2.2 * Z / (K || 1))), glow = r * 2, pad = r + glow;   // 띠 두께 ≈ CSS 2.2픽셀
+    var key = hs.id + '|' + (hs.hdn || '') + '|' + (hs.hf ? 1 : 0) + '|' + hs.w + 'x' + hs.h + '|' + Z + '|' + col;
+    if (selRings[key]) return selRings[key];
+    var base = selBase(hs), w = base.width, h = base.height;
+    // 1) 그림 모양만 — 배경을 덜 지운 옅은 가장자리(알파 낮은 번짐)는 빼고
+    var m = document.createElement('canvas'); m.width = w; m.height = h;
+    var mg = m.getContext('2d'); mg.drawImage(base, 0, 0);
+    try {
+      var d = mg.getImageData(0, 0, w, h), a = d.data;
+      for (var n = 3; n < a.length; n += 4) { var v = a[n] < 70 ? 0 : 255; a[n - 3] = a[n - 2] = a[n - 1] = 0; a[n] = v; }
+      mg.putImageData(d, 0, 0);
+    } catch (e) { /* 못 읽으면 그대로 */ }
+    // 2) 원 둘레로 넓힌 모양 → 색 → 안쪽(그림 자리) 지우기
+    var c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    for (var k = 0; k < 24; k++) { var t = k / 24 * Math.PI * 2; g.drawImage(m, pad + Math.cos(t) * r, pad + Math.sin(t) * r); }
+    for (k = 0; k < 12; k++) { t = (k + 0.5) / 12 * Math.PI * 2; g.drawImage(m, pad + Math.cos(t) * r * 0.55, pad + Math.sin(t) * r * 0.55); }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    // 3) 바깥으로 옅은 빛(같은 색) — 띠를 흐리게 한 번 더 깔아 둥글게 감싼 느낌
+    var o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+    var og = o.getContext('2d');
+    og.filter = 'blur(' + Math.round(glow * 0.6) + 'px)'; og.globalAlpha = 0.55; og.drawImage(c, 0, 0);
+    og.filter = 'none'; og.globalAlpha = 1; og.drawImage(c, 0, 0);
+    og.globalCompositeOperation = 'destination-out'; og.drawImage(m, pad, pad);
+    var res = { c: o, pad: pad };
+    var ks = Object.keys(selRings); if (ks.length > 24) delete selRings[ks[0]];
+    return (selRings[key] = res);
   }
   // 방금 넣은 소품 위 "여기" 말풍선(#tip 자리 그대로 — 소품 꼭대기 가운데, 아래로 꼭지). 방 점 → 화면: (x − OX) × K
   var hereShown = false, hereW = 0;
@@ -2579,14 +2631,18 @@
     t.style.setProperty('--here-dx', Math.round(Math.max(-half + 10, Math.min(half - 10, cx - left))) + 'px');
   }
   function hideHere() { var t = $('tip'); t.classList.remove('here'); t.hidden = true; hereShown = false; t.style.removeProperty('--here-dx'); }
-  function drawSelRing(hs, flash) {   // flash 0~1 — 방금 넣은 것: 세 번 크게 반짝(끝나면 집은 동안처럼 은은하게)
+  function drawSelRing(hs, flash) {   // flash 0~1 — 방금 넣은 것은 가만히, 집은 동안은 살짝 숨 쉬듯
     var col = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#a3466a';
-    var ring = selRing(hs.img, col), kx = hs.w / hs.img.width, ky = hs.h / hs.img.height;
-    var pulse = flash >= 0 ? 1 : 0.75 + 0.25 * Math.sin(performance.now() / 160);   // 방금 넣은 것은 가만히(12/01 저녁 — 반짝이지 않게) · 집은 동안은 살짝 숨 쉬듯
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = pulse;
-    var x = hs.x - 2 * kx, y = hs.y - 2 * ky, w = ring.width * kx, h = ring.height * ky;
-    if (hs.mir) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(ring, 0, 0, w, h); }
-    else ctx.drawImage(ring, x, y, w, h);
+    var ring = selRing(hs, col), mt = ctx.getTransform ? ctx.getTransform() : null;
+    var pulse = flash >= 0 ? 1 : 0.8 + 0.2 * Math.sin(performance.now() / 180);
+    ctx.save(); ctx.globalAlpha = pulse;
+    if (mt && !mt.b && !mt.c) {   // 화면 픽셀 칸에 1:1(그림을 찍은 putItem과 같은 자리)
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(ring.c, Math.round(mt.a * hs.x + mt.e) - ring.pad, Math.round(mt.d * hs.y + mt.f) - ring.pad);
+    } else {
+      ctx.imageSmoothingEnabled = true; var p = ring.pad / Z;
+      ctx.drawImage(ring.c, hs.x - p, hs.y - p, ring.c.width / Z, ring.c.height / Z);
+    }
     ctx.restore();
   }
   // 말풍선 — 강아지 머리 위, 방 가장자리에 걸리면 방 안쪽으로(폭은 글자가 바뀔 때·크기가 바뀔 때만 잰다)
