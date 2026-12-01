@@ -204,8 +204,8 @@
     </button>
   </div>
   <div class="just" id="just" role="status" hidden>
-    <span><b>방금 산책 영수증이 나왔어요.</b></span>
-    <button type="button" id="just-save">꾸미고 저장</button>
+    <span><b>방금 산책 별 사진이 나왔어요.</b></span>
+    <button type="button" id="just-save">저장·공유</button>
   </div>
 
   <div class="empty" id="empty" hidden>
@@ -238,23 +238,23 @@
     <div class="diary-head"><h2 id="viewer-title">산책 일기</h2><button type="button" class="x" id="viewer-x" aria-label="닫기">×</button></div>
     <div class="day-pick" id="day-pick" role="group" aria-label="그날의 산책" hidden></div>
     <!-- 2026-11-16 한 화면 편집기: 모양·사진(끌기·확대)·특이 사항·글자 붙이기는 '꾸미고 저장하기'(image-editor.js)에서 한 화면에. 여기는 미리 보기만 -->
-    <div class="canvas-box" id="rc-box" role="button" tabindex="0" aria-label="영수증 꾸미고 저장하기"><canvas id="rc" width="1080" height="1920" role="img" aria-label="산책 영수증 미리 보기"></canvas></div>
+    <div class="canvas-box" id="rc-box" role="button" tabindex="0" aria-label="별 사진 저장하기"><canvas id="rc" width="1080" height="1920" role="img" aria-label="별 사진 미리 보기"></canvas></div>
     <p class="which" id="which"></p>
-    <button type="button" class="btn-main" id="save-btn">꾸미고 저장하기</button>
+    <button type="button" class="btn-main" id="save-btn">저장·공유</button>
     <!-- 안심 한마디(11/29) — 영수증엔 사진·이름·날짜·산책 시간·끝 화면 답만. 위치·경로·산책한 시각·장소 이름은 넣지 않고, 이 휴대폰 안에서 만든다 -->
     <p class="note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>위치는 안 들어가요</p>
   </section>
 </div>
 
-<script src="walk-photos.js?v=1"></script>
+<script src="walk-photos.js?v=2"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=18"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=54"></script>
-<script src="walk-stars.js?v=25"></script>
+<script src="walk-stars.js?v=26"></script>
+<script src="star-memory.js?v=4"></script>
+<script src="star-card.js?v=2"></script>
 <script src="receipt-info.js?v=1"></script>
-<script src="walk-receipt.js?v=14"></script>
-<script src="image-editor.js?v=7"></script>
 <script>
 (function () {
   // 산책 기록(walk.html·go.html·[오늘] "다녀왔어요"가 저장)·주민증은 store.js(WalsonStore)로 읽고 쓴다
@@ -360,7 +360,8 @@
     var keep = all.filter(function (w) { return !(w && w.demo); });
     if (!WalsonStore.saveWalks(keep)) { alert('지우지 못했어요.'); return; }
     WalsonStore.remove(WalsonStore.KEYS.lastWalk);   // 마지막 산책 요약은 다음 산책 때 다시 생김
-    var jobs = gone.map(function (w) { return (w.photoKey && window.WalkPhotos) ? WalkPhotos.remove(w.photoKey).catch(function () {}) : null; });
+    var jobs = [];   // 한 산책에 여러 장(12/01 photoKeys)도 다 지운다
+    gone.forEach(function (w) { if (window.WalkPhotos) WalkPhotos.keysOf(w).forEach(function (k) { jobs.push(WalkPhotos.remove(k).catch(function () {})); }); });
     Promise.all(jobs).then(function () { location.reload(); });
   }
   // 톱니 → 설정 판(quick-set.js app 링크 — [오늘]과 같은 판): 화면 색 · 프로필 · 홈 화면에 추가 · 카톡 채널 … · 시연용(샘플 + 데모 기록 지우기)
@@ -465,92 +466,27 @@
     rafPending = true;
     requestAnimationFrame(function () { rafPending = false; lastRender = drawNow(); });
   }
+  // 12/01 가르시아 "영수증은 프로젝트에서 내려" — 그날 창 미리 보기·저장은 별 사진(star-card.js — 하늘 별 하나 화면의 [공유 사진 만들기]와 같은 그림)
   function drawNow() {
-    var my = ++token, i = state.i, d = receiptData(i);
-    return Promise.all([sourcesFor(i), WalkReceipt.ensureFonts(WalkReceipt.textOf(d, state.fmt))]).then(function (a) {
+    var my = ++token, w = walks[state.i];
+    if (!window.WalsonStarCard) return Promise.resolve();
+    return WalsonStarCard.draw(w).then(function (big) {
       if (my !== token) return;
-      var s = a[0], pick = pickSource(i, s), c = choice(i);
-      WalkReceipt.draw(canvas, d, pick === 'logo' ? null : s[pick], {
-        fmt: state.fmt, logo: s.logo, photoY: (c.pos != null ? c.pos : 40) / 100,
-        photoX: (c.px != null ? c.px : 50) / 100, photoZoom: c.zoom || 1
-      });
-      if (window.WalsonEditor && c.stickers && c.stickers.length) WalsonEditor.drawStickers(canvas, c.stickers);
-      if (window.WalsonView) WalsonView.show(view, canvas);
-      else { view.width = canvas.width; view.height = canvas.height; view.getContext('2d').drawImage(canvas, 0, 0); }
+      canvas = big;
+      if (window.WalsonView) WalsonView.show(view, big);
+      else { view.width = big.width; view.height = big.height; view.getContext('2d').drawImage(big, 0, 0); }
+    }, function () { /* 못 그려도 창은 그대로 */ });
+  }
+  function saveStar() {
+    var w = walks[state.i];
+    lastRender.then(function () {
+      if (!canvas || !canvas.width || !window.WalsonSave) return;
+      WalsonSave.canvas(canvas, 'walson-star-' + w.date + '-' + pad4(state.i + 1) + '.png');
+      window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'star_card', from: 'history' });
     });
   }
 
-  // ── 꾸미기(한 화면 편집기 — image-editor.js, 2026-11-16) ──
-  // 모양·사진(끌어서 옮기기·두 손가락 확대)·특이 사항·글자 붙이기를 한 화면에서. 고른 것은 산책마다 이 휴대폰에 남는다
-  var NOTE_TEXT = NOTES.map(function (n) { return n.text; }).join('') + '없음 (평화로운 산책)';
-  function noteFrom(extra, i) {
-    if (extra.note === 'none') return '';
-    if (extra.note === 'custom') return (extra.custom || '').trim() || noteById(defaultNote(i));
-    return noteById(extra.note || defaultNote(i));
-  }
-  function openEditor() {
-    if (!window.WalsonEditor) return;
-    var i = state.i, w = walks[i];
-    Promise.all([sourcesFor(i), WalkReceipt.ensureFonts(WalkReceipt.textOf(receiptData(i), 'story') + NOTE_TEXT)]).then(function (a) {
-      var s = a[0], c = choice(i);
-      var avail = ['walk', 'profile', 'logo'].filter(function (k) { return k === 'logo' || s[k]; });
-      var noteNow = c.note === 'custom' && c.custom && c.custom.trim() ? 'custom' : (c.note || defaultNote(i));
-      // 특이 사항 — 큰 글 칸(2026-11-16 가르시아 "옆으로 스크롤 하는 거 아닌 것 같아 … 사진을 침범하더라도 크게").
-      // 위: 영수증에 찍힐 글 그대로(영수증 글꼴), 눌러서 바로 고쳐 쓴다. 아래: 본보기 문구 전부를 줄바꿈해 한눈에 — 누르면 글 칸에 들어간다.
-      // 이 탭에선 미리 보기가 영수증의 특이 사항 줄 둘레로 확대된다(작아진 미리 보기·자판이 올라온 화면에서도 찍힌 글이 읽히게)
-      var lastL = null;
-      var noteTab = {
-        id: 'note', label: '특이 사항', icon: 'note', focusLabel: '특이 사항 줄 확대',
-        focus: function () {
-          if (!lastL || !lastL.note || !lastL.paper) return null;
-          var m = lastL.note.h * 1.6;   // 위아래로 조금 더(앞뒤 줄이 보여야 어디인지 안다)
-          return { x: lastL.paper.x, w: lastL.paper.w, y: lastL.note.y - m, h: lastL.note.h + m * 2 };
-        },
-        text: {
-          title: '특이 사항', hint: '영수증에 이대로 찍혀요', max: 28,
-          empty: '없음 (평화로운 산책)', font: 'Pretendard, "Apple SD Gothic Neo", sans-serif',   // 11/23 개편 — 영수증 조각의 특이 사항 글꼴과 같게
-          presets: NOTES.map(function (n) { return { text: n.text, value: n.id, group: n.g }; }),
-          get: function (st) { return noteFrom(st.extra, i); },
-          set: function (st, t, id) {
-            if (id) { st.extra.note = id; st.extra.custom = undefined; }
-            else if (t) { st.extra.note = 'custom'; st.extra.custom = t; }
-            else { st.extra.note = 'none'; st.extra.custom = undefined; }
-          },
-          fonts: function (t) { return WalkReceipt.ensureFonts(t); }
-        }
-      };
-      WalsonEditor.open({
-        title: '산책 영수증 · No.' + pad4(i + 1),
-        formats: [['story', '스토리 9:16'], ['feed', '피드 4:5']], fmt: state.fmt,
-        photo: { sources: avail.map(function (k) { return [k, SRC_LABEL[k]]; }), fixed: ['logo'], src: pickSource(i, s),
-          zoom: c.zoom || 1, x: (c.px != null ? c.px : 50) / 100, y: (c.pos != null ? c.pos : 40) / 100, home: { x: 0.5, y: 0.4 } },
-        tabs: [noteTab],
-        stickers: c.stickers || [],
-        extra: { note: noteNow, custom: noteNow === 'custom' ? c.custom : undefined },
-        hint: avail.length > 1 || s.walk || s.profile ? '사진은 끌어서 옮기고, 두 손가락으로 키워요' : '글자 붙이기로 한마디 얹어 보세요',
-        draw: function (cv, st) {
-          var L = {}, img = st.photo.src === 'logo' ? null : s[st.photo.src], d = receiptData(i);
-          d.note = noteFrom(st.extra, i);
-          WalkReceipt.draw(cv, d, img, { fmt: st.fmt, logo: s.logo, photoX: st.photo.x, photoY: st.photo.y, photoZoom: st.photo.zoom, layout: L });
-          lastL = L;
-          return { x: 0, y: 0, w: L.W, h: L.photoH, img: img };
-        },
-        fileName: function (st) { return 'walson-receipt-' + w.date + '-' + pad4(i + 1) + (st.fmt === 'feed' ? '-feed' : '') + '.png'; },
-        onSave: function (st, how) { keep(st); window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'walk_receipt', format: st.fmt, how: how }); },
-        onClose: function (st, kept) { if (kept) keep(st); render(); }   // [×]로 버리고 나오면 남기지 않는다(11/18 — [저장]이 고친 걸 남기기)
-      });
-      // 편집기에서 고른 것을 이 산책에 남긴다(닫아도 남는다)
-      function keep(st) {
-        setChoice(i, {
-          photo: st.photo.src, pos: Math.round(st.photo.y * 100), px: Math.round(st.photo.x * 100),
-          zoom: st.photo.zoom > 1.001 ? Math.round(st.photo.zoom * 100) / 100 : undefined,
-          note: st.extra.note, custom: st.extra.note === 'custom' ? st.extra.custom : undefined,
-          stickers: st.stickers.length ? st.stickers.map(function (x) { return { text: x.text, nx: Math.round(x.nx * 1000) / 1000, ny: Math.round(x.ny * 1000) / 1000, s: Math.round(x.s * 100) / 100, style: x.style }; }) : undefined
-        });
-        if (state.fmt !== st.fmt) { state.fmt = st.fmt; try { localStorage.setItem(FMT_KEY, state.fmt); } catch (e) { /* 이번만 */ } }
-      }
-    });
-  }
+  // 영수증 꾸미기 편집기(image-editor.js, 11/16)는 12/01 영수증을 내리며 뺐다 — 그날 창은 별 사진 저장·공유만
 
   // ── 지난 산책 — 최신이 위. 한 줄을 누르면 그 산책의 일기 창. 줄엔 날짜·분만(11/29 — 느낌·킁킁·연속·산책 종류는 일기 창 영수증에) ──
   var listEl = $('list'), bookMore = $('book-more');
@@ -617,7 +553,7 @@
   function paintWhich() {
     var w = walks[state.i];
     $('viewer-title').textContent = dayText(w.date) + ' 산책 일기';
-    $('which').textContent = 'No.' + pad4(state.i + 1) + (state.i === walks.length - 1 ? ' · 가장 최근 산책' : '');
+    $('which').textContent = state.i === walks.length - 1 ? '가장 최근 산책' : '';
     var same = [];
     walks.forEach(function (x, j) { if (x.date === w.date) same.push(j); });
     var pick = $('day-pick');
@@ -657,10 +593,10 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('viewer').hidden && !document.querySelector('.we')) closeViewer(); });
 
   // ── 꾸미고 저장하기 — 버튼·미리 보기·안내 줄 모두 편집기를 연다 ──
-  $('save-btn').addEventListener('click', openEditor);
-  $('just-save').addEventListener('click', function () { state.i = walks.length - 1; openEditor(); });
-  $('rc-box').addEventListener('click', openEditor);
-  $('rc-box').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditor(); } });
+  $('save-btn').addEventListener('click', saveStar);
+  $('just-save').addEventListener('click', function () { state.i = walks.length - 1; saveStar(); });
+  $('rc-box').addEventListener('click', saveStar);
+  $('rc-box').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); saveStar(); } });
 
   paintBook();
   // 끝 화면에서 왔거나(?end=1) 번호로 왔으면(?no=12) 그 산책의 일기를 바로 연다
