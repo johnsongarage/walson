@@ -548,6 +548,10 @@
   .snapbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .snapbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .snapbtn[hidden], .stage.edit .snapbtn { display: none; }
+  .gifbtn { bottom: 88px; font: 900 13px Pretendard, -apple-system, sans-serif; }   /* 꼬리콥터 짤(12/01) — 사진기 위 */
+  .gifbtn:disabled { opacity: 0.55; cursor: default; }
+  .shot-gif { display: block; width: min(92vw, 62vh * 0.82); height: auto; max-width: 100%; -webkit-touch-callout: default; }
+  .shot-gif[hidden], .shot-img[hidden] { display: none; }
   .floors[hidden] { display: none; }
   .shotview { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(24, 16, 22, 0.9); }
@@ -669,6 +673,7 @@
       <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
       <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+      <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
       <button type="button" class="snapbtn" id="snapbtn" aria-label="방 사진 찍기" title="방 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button>
     </div>
     <!-- 아래 판(11/28 가르시아 "아지트는 항상 위에 있고 그 밑에서부터 스크롤, 버튼으로 누르고 끌어올리면 아지트를 가리는 화면") —
@@ -836,6 +841,7 @@
 <!-- 방 사진(11/30 Cornerlet 카메라) — 찍은 한 장(1080×1350)을 화면에 맞춰 보이고 저장·공유는 원래 크기로 -->
 <div class="shotview" id="shotview" role="dialog" aria-label="방 사진" hidden>
   <canvas class="shot-img" id="shot-img" width="1" height="1" role="img" aria-label="찍은 방 사진"></canvas>
+  <img class="shot-gif" id="shot-gif" alt="꼬리콥터 짤" hidden>
   <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
   <p class="shot-note" id="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
 </div>
@@ -856,6 +862,7 @@
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
+<script src="gif-maker.js?v=1"></script>
 <script src="walk-stars.js?v=28"></script>
 <script src="star-memory.js?v=5"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -3364,6 +3371,7 @@
     var adminShow = !HE && o.show && ADMIN_TOKEN;   // 운영자 기기에서 모델하우스를 구경 중이면 [편집](편집 주소로)
     $('addbtn').hidden = view !== -1 && !adminShow;
     $('snapbtn').hidden = view !== -1 || !!HE;   // 방 사진(11/30) — 내 방만
+    $('gifbtn').hidden = view !== -1 || !!HE || !memeDogOk();   // 꼬리콥터 짤(12/01) — 꼬리콥터 그림이 있는 개만
     $('addbtn').textContent = adminShow ? '✎ 이 방 편집' : '✎ 꾸미기';
     if (view !== -1) hideAdd();
     friendsRow();
@@ -4415,7 +4423,8 @@
     if (cur && cur.me) state.pos[id] = p; else visitPos[id] = p;
   }
   function saveIfMine() { if (cur && cur.me) save(); }
-  function nowSec() { return performance.now() / 1000; }
+  var clockAt = null;   // 짤 만들 때만 — 정한 시각의 장면을 그리게(12/01)
+  function nowSec() { return clockAt != null ? clockAt : performance.now() / 1000; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function sayFor(d, text, sec) {   // 한마디를 잠깐(놀이 중 한마디와 같은 자리)
     showReact(d, text); var tok = {}; d.sayTok = tok;
@@ -5527,6 +5536,121 @@
     var C = window.WALSON_CONFIG || {};
     return (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/?from=azitphoto' : '');
   }
+  // ── 꼬리콥터 짤(12/01 가르시아 "짤 생성기라는 타이틀이 있어야 이 앱이 그나마 성공" → "짤 저장부터") ──
+  // 내 방 [짤] → 우리 개가 화면에서 꼬리콥터로 날고, 같은 비행을 방 사진과 같은 그리기 길(render)로 한 장면씩 다시 그려(우리 개 둘레 정사각, 480점)
+  // 움직이는 그림(GIF — gif-maker.js) 한 장. 아래 띠에 "○○ 꼬리콥터 출동!"과 WALSON 두 줄(밖으로 나가는 그림 — 홍보물 규칙, site-config.js brand).
+  // 이 휴대폰 안에서만 만들고 위치·사진 정보는 없다. 꼬리콥터 그림이 없는 개(사진으로 그린 우리 개·역할 옷·니트)는 단추를 숨긴다 — 그 개 9컷이 생기면 저절로.
+  var MEME_FPS = 12.5, MEME_PX = 480, MEME_BAND = 104, memeBlob = null, memeUrl = '', memeBusy = false;
+  function memeDogOk() { return !!(cur && cur.me && COPTER_IDS && COPTER_IDS.indexOf(cur.dog) >= 0 && window.WalsonSheet && window.WalsonGif); }
+  function memeTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_meme', { what: 'copter', act: act, dog: cur ? cur.dog : '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
+  function memeFile() { var d = new Date(); return 'walson-copter-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.gif'; }
+  function memeOff() {
+    $('shot-gif').hidden = true; $('shot-img').hidden = false;
+    if (memeUrl) { URL.revokeObjectURL(memeUrl); memeUrl = ''; }
+    memeBlob = null;
+  }
+  function memeBand(W) {   // 아래 띠 — 한 번만 그려 둔다
+    var c = document.createElement('canvas'); c.width = W; c.height = MEME_BAND;
+    var g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+    function tok(n, d) { var x = cs.getPropertyValue(n).trim(); return x || d; }
+    var F = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    var B = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+    g.fillStyle = tok('--bg', '#fbf3ee'); g.fillRect(0, 0, W, MEME_BAND);
+    g.fillStyle = tok('--line', '#2a2026'); g.fillRect(0, 0, W, 3);
+    g.textAlign = 'center';
+    g.fillStyle = tok('--ink', '#2a2026'); g.font = '900 26px ' + F; g.fillText((myName || '우리 개') + ' 꼬리콥터 출동!', W / 2, 40, W - 24);
+    g.fillStyle = tok('--accent', '#a3466a'); g.font = '900 20px ' + F; g.fillText(B.name, W / 2, 70);
+    g.fillStyle = tok('--ink-soft', '#6f6168'); g.font = '700 14px ' + F; g.fillText(B.tagline, W / 2, 92);
+    return { c: c, bg: tok('--bg', '#fbf3ee') };
+  }
+  function memeFrame(bag, t) {   // roomShot과 같은 길 — 그림 보관함은 bag에 두고 장면마다 다시 씀, 우리 개는 bag의 꼬리콥터(시각 t)
+    var keep = { canvas: canvas, ctx: ctx, Z: Z, K: K, VW: VW, VH: VH, OX: OX, OY: OY, sl: staticLayer, sn: staticNight, sd: staticDirty, sp: sprites, wh: wallHits,
+      dog: dogCache, bmp: bmpCache, room: roomCache, base: roomBaseCache, fill: fillCache, ride: rideCache, rm: rideMasks, ball: ballSmall, cop: copter,
+      hi: host.i, hj: host.j, hf: host.flip };
+    try {
+      host.i = bag.hi; host.j = bag.hj; host.flip = false;   // 처음 자리에서(화면 강아지가 그사이 걸어도)
+      Z = bag.Z; K = 1; VW = bag.side; VH = bag.side; OX = bag.ox; OY = bag.oy;
+      canvas = bag.canvas; ctx = bag.ctx;
+      dogCache = bag.dog; bmpCache = bag.bmp; roomCache = bag.room; roomBaseCache = bag.base; fillCache = bag.fill; rideCache = bag.ride; rideMasks = bag.rm; ballSmall = bag.ball;
+      staticLayer = bag.sl; staticNight = bag.sn; staticDirty = !bag.sl || bag.fresh;   // fresh — 방 그림이 늦게 오면 다시
+      copter = bag.cop; clockAt = bag.cop.t0 + t;
+      render();
+      bag.sl = staticLayer; bag.sn = staticNight;
+    } finally {
+      clockAt = null; copter = keep.cop; host.i = keep.hi; host.j = keep.hj; host.flip = keep.hf;
+      canvas = keep.canvas; ctx = keep.ctx; Z = keep.Z; K = keep.K; VW = keep.VW; VH = keep.VH; OX = keep.OX; OY = keep.OY;
+      staticLayer = keep.sl; staticNight = keep.sn; staticDirty = keep.sd; sprites = keep.sp; wallHits = keep.wh;
+      dogCache = keep.dog; bmpCache = keep.bmp; roomCache = keep.room; roomBaseCache = keep.base; fillCache = keep.fill; rideCache = keep.ride; rideMasks = keep.rm; ballSmall = keep.ball;
+    }
+    var g = bag.out.getContext('2d');
+    g.fillStyle = bag.band.bg; g.fillRect(0, 0, MEME_PX, MEME_PX);
+    g.drawImage(bag.canvas, 0, 0, MEME_PX, MEME_PX);
+    g.drawImage(bag.band.c, 0, MEME_PX);
+    return g.getImageData(0, 0, MEME_PX, MEME_PX + MEME_BAND);
+  }
+  function makeMeme() {
+    if (memeBusy || !memeDogOk()) return;
+    var id = cur.dog, btn = $('gifbtn');
+    memeBusy = true; btn.disabled = true; btn.textContent = '…';
+    function done() { memeBusy = false; btn.disabled = false; btn.textContent = '짤'; }
+    if (!copter) copterStart('meme');   // 화면에서도 날기(안 되는 때 — 동작 줄이기·방석 위 — 엔 짤만)
+    var fonts = document.fonts && document.fonts.load ? Promise.all(['900 26px Pretendard', '900 20px Pretendard', '700 14px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
+    Promise.all([copterSheet(id), fonts]).then(function (r) {
+      var sh = r[0], PL = copterPlan(id), u = DOG_VIS / 92, hp = P(host.i, host.j);
+      var wR = 2 * PL.amp * u + DOG_VIS * 2.4, hR = PL.alt * u + DOG_VIS * 2.4, side = Math.min(Math.max(wR, hR), RW, RH);
+      var ox = Math.max(0, Math.min(RW - side, hp.x - side / 2)), oy = Math.max(0, Math.min(RH - side, hp.y + DOG_VIS * 0.45 - side));
+      var c = document.createElement('canvas'), Zm = MEME_PX / side;
+      c.width = MEME_PX; c.height = MEME_PX;
+      var out = document.createElement('canvas'); out.width = MEME_PX; out.height = MEME_PX + MEME_BAND;
+      var bag = { hi: host.i, hj: host.j, Z: Zm, side: side, ox: ox, oy: oy, canvas: c, ctx: c.getContext('2d'), dog: {}, bmp: {}, room: {}, base: {}, fill: {}, ride: {}, rm: {}, ball: {},
+        sl: null, sn: null, cop: { id: id, sh: sh, P: PL, t0: 1000, how: 'meme' }, out: out, band: memeBand(MEME_PX) };
+      var n = Math.ceil(PL.T * MEME_FPS) + 1, frames = [], k = 0, warm = 0;
+      (function chunk() {   // 몇 장면씩 나눠 그려 화면 비행이 끊기지 않게
+        try {
+          if (warm < 3) {   // 먼저 몇 번 그려 보며 방·소품 그림을 이 크기로 받아 둔다(그림이 늦게 오면 빈 방이 찍혀서)
+            bag.fresh = true; memeFrame(bag, 0); warm++; setTimeout(chunk, 250); return;
+          }
+          for (var e = 0; e < 4 && k < n; e++, k++) { bag.fresh = k % 8 === 0; frames.push(memeFrame(bag, Math.min(PL.T, k / MEME_FPS))); }
+        } catch (err) { done(); kick(); return; }
+        if (k < n) { setTimeout(chunk, 0); return; }
+        kick();
+        setTimeout(function () {   // 다 그렸으면 한 번에 묶기 — 화면 비행이 끝난 뒤에(묶는 동안 잠깐 멈춤)
+          var bytes;
+          try {
+            var dl = frames.map(function () { return 8; }); dl[0] = 40; dl[dl.length - 1] = 120;   // 처음·끝 장면은 조금 길게
+            bytes = WalsonGif.encode(frames, { delay: dl });
+          } catch (err2) { done(); return; }
+          done();
+          memeBlob = WalsonGif.blob(bytes);
+          memeUrl = URL.createObjectURL(memeBlob);
+          hideCard();
+          shotName = memeFile();
+          var im = $('shot-gif'); im.src = memeUrl; im.hidden = false; $('shot-img').hidden = true;
+          $('shot-note').textContent = WalsonSave.isIOS() ? '그림을 꾹 눌러 "사진 앱에 저장" · 이 휴대폰 안에서만 만들어요' : SHOT_NOTE;
+          $('shotview').hidden = false;
+          $('shot-share').hidden = !memeCanShare();
+          $('shot-save').focus();
+          memeTrack('make');
+        }, copter ? Math.max(0, (copter.t0 + copter.P.T - nowSec()) * 1000 + 300) : 0);
+      })();
+    }, function () { done(); });
+  }
+  function memeShareFile() { return new File([memeBlob], shotName || memeFile(), { type: 'image/gif' }); }
+  function memeCanShare() {
+    try { return !!(window.WalsonDevice && WalsonDevice.canShare() && WalsonDevice.canShare({ files: [memeShareFile()] }) !== false); } catch (e) { return false; }
+  }
+  function memeSave() {
+    memeTrack('save');
+    if (WalsonSave.isIOS()) { $('shot-note').textContent = '그림을 꾹 눌러 "사진 앱에 저장"을 눌러요'; return; }   // 아이폰은 내려받으면 '파일' 앱으로 가서
+    WalsonSave.download(memeBlob, shotName || memeFile());
+  }
+  function memeShare() {
+    memeTrack('share');
+    WalsonDevice.share({ files: [memeShareFile()], text: shotText() }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      alert('공유 창을 열지 못했어요. [사진 저장]한 뒤 보내 주세요.');
+    });
+  }
   function openShot() {
     if (!cur || !cur.me) return;
     hideCard();
@@ -5541,7 +5665,7 @@
       $('shot-save').focus();
     });
   }
-  function closeShot() { $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE; }
+  function closeShot() { $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE; memeOff(); }
   // 다른 그림(놀러 가기 기념사진 · 방명록에서 받은 사진)도 같은 판으로 보이고 저장·공유(12/01)
   var shotName = '', SHOT_NOTE = $('shot-note').textContent;
   function showPhoto(c, name, note) {
@@ -5613,8 +5737,9 @@
   $('snapbtn').addEventListener('click', openShot);
   $('shot-close').addEventListener('click', closeShot);
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
-  $('shot-save').addEventListener('click', function () { if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
-  $('shot-share').addEventListener('click', function () { if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText()); });
+  $('shot-save').addEventListener('click', function () { if (memeBlob) return memeSave(); if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
+  $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText()); });
+  $('gifbtn').addEventListener('click', makeMeme);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('shotview').hidden) closeShot(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measureBubble(); kick(); if (signParts && signParts.length) setSign(signParts); });   // 도트 글꼴이 늦게 오면 폭이 바뀐다
   fit(); refreshModel();
