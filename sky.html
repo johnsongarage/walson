@@ -239,10 +239,35 @@
   .fph { position: absolute; padding: 0; border: 1.5px solid rgba(255, 255, 255, .5); border-radius: 10px; overflow: hidden; background: #14162e; cursor: pointer;
     box-shadow: 0 8px 22px rgba(0, 0, 0, .42), 0 0 24px rgba(255, 226, 196, .14); }
   .fph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* 한 산책에 여러 장(12/01 가르시아 "겹쳐서 여러 개가 있다 정도로만") — 뒤로 테두리 두 겹만, 누르면 펼침(star-card.js spread) */
+  .fph.multi { overflow: visible; }
+  .fph.multi img { border-radius: 8.5px; }
+  .fph.multi::before, .fph.multi::after { content: ''; position: absolute; inset: -1.5px; z-index: -1; border-radius: 10px; background: rgba(255, 250, 240, .9); border: 1.5px solid rgba(255, 255, 255, .5); }
+  .fph.multi::before { transform: rotate(6deg) translate(5px, -3px); opacity: .75; }
+  .fph.multi::after { transform: rotate(-5deg) translate(-5px, 3px); opacity: .5; }
+  /* 기록 요약 판(12/01 가르시아 "기록 보기 누르면 이 화면에서 요약된 거 보게") — 별 하나 화면 위로 아래에서 올라온다 */
+  .fsum { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(5, 6, 26, 0); transition: background .3s; }
+  .fsum.on { background: rgba(5, 6, 26, .55); }
+  .fsum[hidden] { display: none; }
+  .fsum .sh { max-height: 86vh; overflow-y: auto; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    background: rgba(22, 24, 58, .96); border-top: 1px solid rgba(255, 255, 255, .14); transform: translateY(100%); transition: transform .38s cubic-bezier(.2, .85, .3, 1); }
+  .fsum.on .sh { transform: none; }
+  .fsum .gr { display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: rgba(255, 255, 255, .25); }
+  .fsum h3 { margin: 0 0 2px; font-family: var(--fh); font-size: 20px; font-weight: 800; text-align: center; }
+  .fsum .sub { margin: 0 0 14px; text-align: center; font-size: 14px; color: var(--soft); }
+  .fsum .ph { display: flex; justify-content: center; padding: 10px 0 18px; }
+  .fsum dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .06); font-size: 16px; }
+  .fsum dt { color: var(--soft); }
+  .fsum dd { margin: 0; text-align: right; font-weight: 700; }
+  .fsum .say { margin: 0 0 14px; font-family: var(--fh); font-size: 17px; line-height: 1.6; text-align: center; word-break: keep-all; }
+  .fsum .say q { display: block; margin-top: 6px; font-family: inherit; font-size: 15px; color: var(--soft); }
+  .fsum .go { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--btn); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .fsum .all { display: block; padding: 12px 0 2px; text-align: center; font-size: 15px; font-weight: 800; color: var(--gold); text-decoration: none; }
+  @media (prefers-reduced-motion: reduce) { .fsum, .fsum .sh { transition: none; } }
   .fph:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .fbot { flex: none; padding: 0 16px; text-align: center; pointer-events: auto; }
   .fnums { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); word-break: keep-all; text-shadow: 0 1px 2px rgba(5, 6, 26, .8); }
-  .frl { display: inline-block; padding: 6px 12px 8px; font-size: 15px; font-weight: 800; color: var(--gold); text-decoration: none; }
+  .frl { display: inline-block; padding: 6px 12px 8px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--gold); text-decoration: none; cursor: pointer; }
   /* 펼치기 — 별로 다가가는 동안(1.1초) 빛덩어리가 부풀고, 문장이 떠오른 뒤 사진이 빛 속에서 하나씩 나와 제자리로(자리는 JS), 숫자는 마지막에.
      닫을 땐 다 같이 흐려진다(out) */
   .frec .fsay > *, .frec .fbot { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .9s cubic-bezier(.2, .8, .2, 1), filter .8s ease; }
@@ -291,6 +316,7 @@
   <div class="fbot" id="fbot"></div>
 </section>
 <div class="pv" id="pv" role="dialog" aria-modal="true" aria-label="그날 사진" hidden></div>
+<div class="fsum" id="fsum" role="dialog" aria-modal="true" aria-label="그날 산책 기록 요약" hidden><div class="sh" id="fsum-sh"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <section class="dock" id="dock" aria-label="이 달 산책 기록"><div class="dock-in">
   <button type="button" class="grab" id="grab" aria-label="판 내리기" aria-expanded="false"></button>
@@ -324,13 +350,15 @@
 <script src="track.js?v=11"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
-<script src="walk-photos.js?v=1"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=18"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=54"></script>
-<script src="walk-stars.js?v=25"></script>
+<script src="walk-stars.js?v=26"></script>
 <script src="star-memory.js?v=4"></script>
+<script src="star-card.js?v=1"></script>
 <script src="day-sky.js?v=1"></script>
 <script src="night-extras.js?v=9"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -609,7 +637,7 @@ $('dock').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-date]'); if (!b) return;
   const date = b.getAttribute('data-date'), star = b.getAttribute('data-star') === '1', min = +b.getAttribute('data-min');
   if (!star) {
-    showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><a class="go" href="walk-history.html?day=' + date + '">영수증</a>');
+    showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><a class="go" href="walk-history.html?day=' + date + '">기록</a>');
     return;
   }
   const key = b.getAttribute('data-wid'), m = D.months[sel].m;
@@ -703,7 +731,8 @@ function paintRecord(i, s, o) {
   if (Number(w.sniff) > 0) bits.push('킁킁 ' + Math.min(5, Number(w.sniff)) + '/5');
   if (Number(w.poop) > 0) bits.push('응가 ' + Number(w.poop));
   $('fbot').innerHTML = '<p class="fnums">' + esc(bits.map((x) => x.replace(/ /g, ' ')).join(' · ')) + '</p>' +   // "응가 1"처럼 한 칸은 안 끊기게
-    '<a class="frl" href="walk-history.html?day=' + esc(s.date) + '">기록 보기 ›</a>';
+    '<button type="button" class="frl" id="frl">기록 보기 ›</button>';
+  sumOf = s;
   const el = $('frec'), tt = document.querySelector('.top .tt');
   if (tt) el.style.setProperty('--frt', Math.round(tt.getBoundingClientRect().bottom + 8) + 'px');
   if (tt && DSK) DSK.top.style.setProperty('--dsk-top', Math.round(tt.getBoundingClientRect().bottom + 6) + 'px');   // 달은 위 줄 바로 아래 오른쪽
@@ -737,20 +766,22 @@ function hideRecord() {
 // 조각마다 넓이는 같게(가로 사진은 넓고 낮게, 세로 사진은 좁고 높게).
 // 화면보다 길면 왼쪽에서 오른쪽으로 천천히(초당 24px — 사진이 많을수록 오래) 훑고, 끝에서 쉬었다 처음으로 미끄러져 돌아와 다시(손대면 3초 멈춤)
 let photos = [], photoTok = 0, pan = { raf: 0, x: 0, hold: 0, last: 0, back: null };
-function dropPhotos() { photoTok++; cancelAnimationFrame(pan.raf); pan.raf = 0; photos.forEach((p) => URL.revokeObjectURL(p.url)); photos = []; $('fstrip').innerHTML = ''; $('ftrack').hidden = true; $('ftrack').classList.remove('over', 'park'); $('ftrack').style.transform = $('ftrack').style.transition = ''; rec.parked = false; }
+function dropPhotos() { photoTok++; cancelAnimationFrame(pan.raf); pan.raf = 0; photos.forEach((p) => (p.all || [p]).forEach((x) => URL.revokeObjectURL(x.url))); photos = []; $('fstrip').innerHTML = ''; $('ftrack').hidden = true; $('ftrack').classList.remove('over', 'park'); $('ftrack').style.transform = $('ftrack').style.transition = ''; rec.parked = false; }
 // 가려진 쪽 끝만 옅게(12/01 "테두리의 끝이 그라데이션으로 연하게 마무리 페이드아웃" — 빛덩어리 둘레와 함께 사진 칸 양 끝도)
 function panEdges() { const tr = $('ftrack'), max = tr.scrollWidth - tr.clientWidth; tr.style.setProperty('--fl', tr.scrollLeft > 2 ? '36px' : '0px'); tr.style.setProperty('--fr', tr.scrollLeft < max - 2 ? '36px' : '0px'); }
 function loadPhotos(s) {
   dropPhotos();
   const tok = photoTok, P = window.WalkPhotos, me = wid(s.walk);
-  const ws = (WalsonStore.walks() || []).filter((w) => w && w.date === s.date && w.photoKey).sort((a, b) => (wid(a) === me ? -1 : wid(b) === me ? 1 : 0));
+  // 한 산책에 여러 장이면(12/01) 조각 하나에 겹쳐 — 맨 앞 한 장만 보이고 누르면 펼침(star-card.js spread)
+  const ws = (WalsonStore.walks() || []).filter((w) => w && w.date === s.date && P && P.keysOf(w).length).sort((a, b) => (wid(a) === me ? -1 : wid(b) === me ? 1 : 0));
   if (!P || !ws.length) return;
-  Promise.all(ws.map((w) => P.get(w.photoKey).then((b) => (b ? { w, b } : null), () => null))).then((got) => {
+  Promise.all(ws.map((w) => Promise.all(P.keysOf(w).map((k) => P.get(k).then((b) => b || null, () => null))).then((bs) => { bs = bs.filter(Boolean); return bs.length ? { w, bs } : null; }))).then((got) => {
     if (tok !== photoTok || !focus) return;
-    photos = got.filter(Boolean).map((x) => ({ w: x.w, url: URL.createObjectURL(x.b), a: 1 }));
+    photos = got.filter(Boolean).map((x) => { const all = x.bs.map((b) => ({ url: URL.createObjectURL(b), a: 1 })); return { w: x.w, url: all[0].url, a: 1, all }; });
     // 사진 모양 — 그림을 풀어 원래 가로·세로를 읽는다(못 읽으면 정사각)
-    return Promise.all(photos.map((p) => { const im = new Image(); im.src = p.url;
-      return (im.decode ? im.decode() : new Promise((ok) => { im.onload = im.onerror = ok; })).then(() => { if (im.naturalWidth && im.naturalHeight) p.a = im.naturalWidth / im.naturalHeight; }, () => {}); }));
+    return Promise.all(photos.flatMap((p) => p.all).map((p) => { const im = new Image(); im.src = p.url;
+      return (im.decode ? im.decode() : new Promise((ok) => { im.onload = im.onerror = ok; })).then(() => { if (im.naturalWidth && im.naturalHeight) p.a = im.naturalWidth / im.naturalHeight; }, () => {}); }))
+      .then(() => { photos.forEach((p) => { p.a = p.all[0].a; }); });
   }).then(() => {
     if (tok !== photoTok || !focus || !photos.length) return;
     setTimeout(() => { if (tok === photoTok && focus) layPhotos(tok); }, REDUCE ? 0 : Math.max(0, recAt + 1500 - performance.now()));
@@ -777,7 +808,7 @@ function layPhotos(tok) {
   for (let t = 0; t < 3 && n <= 4 && L.W > cw; t++) { U *= (cw - pad * 2) / (L.W - pad * 2) * 0.99; L = place(U); }
   const { H, W, R } = L;
   st.style.width = W + 'px'; st.style.height = H + 'px'; tr.style.height = H + 'px';
-  st.innerHTML = photos.map((p, k) => '<button type="button" class="fph" data-ph="' + k + '" aria-label="사진 ' + (k + 1) + (n > 1 ? '/' + n : '') + ' 크게 보기" style="left:' + R[k].x + 'px;top:' + R[k].y +
+  st.innerHTML = photos.map((p, k) => '<button type="button" class="fph' + (p.all && p.all.length > 1 ? ' multi' : '') + '" data-ph="' + k + '" aria-label="' + (p.all && p.all.length > 1 ? '사진 여러 장 펼쳐 보기' : '사진 ' + (k + 1) + (n > 1 ? '/' + n : '') + ' 크게 보기') + '" style="left:' + R[k].x + 'px;top:' + R[k].y +
     'px;width:' + R[k].w + 'px;height:' + R[k].h + 'px"><img alt="" src="' + p.url + '"></button>').join('');
   tr.scrollLeft = 0; tr.classList.toggle('over', W > tr.clientWidth + 4); panEdges();
   const btns = [...st.querySelectorAll('.fph')];
@@ -847,7 +878,51 @@ function panStep(t) {
 }
 ['pointerdown', 'wheel', 'touchstart'].forEach((ev) => $('ftrack').addEventListener(ev, () => { pan.hold = performance.now() + 3000; pan.back = null; }, { passive: true }));
 $('ftrack').addEventListener('scroll', () => { if (performance.now() < pan.hold) pan.x = $('ftrack').scrollLeft; panEdges(); }, { passive: true });
-$('ftrack').addEventListener('click', (e) => { const b = e.target.closest('[data-ph]'); if (b) openPhoto(+b.getAttribute('data-ph')); });
+$('ftrack').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ph]'); if (!b) return;
+  const p = photos[+b.getAttribute('data-ph')];
+  if (p && p.all && p.all.length > 1 && window.WalsonStarCard) WalsonStarCard.spread(p.all, b); else openPhoto(+b.getAttribute('data-ph'));
+});
+// ── 기록 요약 판(12/01 가르시아 "기록 보기 누르면 이 화면에서 요약된 거 보게 · 공유는 별자리로") ──
+// 예전엔 [기록 보기 ›]가 walk-history.html 그날 창(영수증)으로 넘어갔다. 이제 이 화면에서 아래 판으로: 겹친 사진 · 한 문장 · 숫자 · [공유 사진 만들기]
+var sumOf = null, sumPics = [];
+const FEEL = { enough: '충분했어요', short: '조금 아쉬워요' };
+function openSum() {
+  const s = sumOf; if (!s) return;
+  const w = s.walk || {}, C = window.WalsonStarCard, el = $('fsum'), sh = $('fsum-sh');
+  const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null, say = $('fsay').querySelector('b');
+  const rows = [['걸은 시간', hm(s.min)]];
+  const km = Number(w.distanceKm); if (w.mode !== 'time' && !w.noRoute && km >= 0.05) rows.push(['거리', (Math.round(km * 10) / 10) + 'km']);
+  if (Number(w.sniff) > 0) rows.push(['킁킁', Math.min(5, Number(w.sniff)) + '/5']);
+  if (w.poop != null && w.poop !== '') rows.push(['응가', Number(w.poop) > 0 ? Number(w.poop) + '번 치움' : '안 쌌어요']);
+  if (FEEL[w.feel]) rows.push(['충분했나요', FEEL[w.feel]]);
+  sh.innerHTML = '<span class="gr" aria-hidden="true"></span><h3>' + esc(dayText(s.date)) + '</h3><p class="sub">' + esc($('t2').textContent) + '</p>' +
+    '<div class="ph" id="fsum-ph" hidden></div>' +
+    (say ? '<p class="say">' + esc(say.textContent) + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '') + '</p>' : '') +
+    '<dl>' + rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
+    (C ? '<button type="button" class="go" id="fsum-go">공유 사진 만들기</button>' : '') +
+    '<a class="all" href="walk-history.html">지난 산책 모두 ›</a>';
+  el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  // 이 산책 사진 — 겹쳐 두고 누르면 펼침
+  if (C) C.photosOf(w).then((list) => {
+    if (el.hidden || sumOf !== s) { C.free(list); return; }
+    C.free(sumPics); sumPics = list;
+    if (!list.length) return;
+    const box = $('fsum-ph'); box.innerHTML = ''; box.appendChild(C.stack(list, { size: Math.round(Math.min(220, innerWidth * 0.52)) })); box.hidden = false;
+  });
+  window.WalsonTrack && WalsonTrack.send('sky_summary', {});
+}
+function closeSum() {
+  const el = $('fsum'); if (el.hidden) return;
+  el.classList.remove('on');
+  setTimeout(() => { if (el.classList.contains('on')) return; el.hidden = true; $('fsum-sh').innerHTML = ''; if (window.WalsonStarCard) WalsonStarCard.free(sumPics); sumPics = []; }, REDUCE ? 0 : 320);
+}
+$('fbot').addEventListener('click', (e) => { if (e.target.closest('#frl')) openSum(); });
+$('fsum').addEventListener('click', (e) => {
+  if (e.target.closest('#fsum-go')) { if (sumOf) WalsonStarCard.share(sumOf.walk); return; }
+  if (e.target === $('fsum')) closeSum();
+});
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('fsum').hidden && !document.querySelector('.wsp,.wsc')) { e.stopImmediatePropagation(); closeSum(); } }, true);
 // 사진 크게 — 진하게 한 장, 여러 장이면 ‹ ›
 let pvAt = 0;
 function openPhoto(k) {
@@ -1361,18 +1436,23 @@ function start3d(renderer) {
   // 사진을 누르면 그 별 하나로(별 자리와 같음). 별 하나를 보는 동안은 숨김
   const thumbs = []; let thumbsAsked = false;
   const thumbOp = (z) => (z >= 0.78 ? 0 : z >= 0.5 ? 0.38 * (0.78 - z) / 0.28 : 0.38 + 0.62 * Math.min(1, (0.5 - z) / 0.14));
-  function thumbTex(img) {
+  // 한 산책에 여러 장이면(12/01 가르시아 "사진 겹치는 기능은 하늘에 보이는 사진들에도") 뒤로 한두 장을 비뚤게 겹쳐 그린다 — 맨 앞 한 장만 보이게
+  function thumbTex(img, more) {
     const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = 14, b = 6;
     const rr = (x, y, w, h, q) => { g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + w, y, x + w, y + h, q); g.arcTo(x + w, y + h, x, y + h, q); g.arcTo(x, y + h, x, y, q); g.arcTo(x, y, x + w, y, q); g.closePath(); };
-    g.fillStyle = 'rgba(255,250,240,.95)'; rr(2, 2, N - 4, N - 4, r); g.fill();
-    g.save(); rr(2 + b, 2 + b, N - 4 - 2 * b, N - 4 - 2 * b, r - 4); g.clip();
-    const iw = img.width, ih = img.height, k = Math.max((N - 4 - 2 * b) / iw, (N - 4 - 2 * b) / ih);
-    g.drawImage(img, (N - iw * k) / 2, (N - ih * k) / 2, iw * k, ih * k); g.restore();
+    const pic = (im, x0, y0, sz) => { g.save(); rr(x0 + b, y0 + b, sz - 2 * b, sz - 2 * b, r - 4); g.clip();
+      const iw = im.width, ih = im.height, k = Math.max((sz - 2 * b) / iw, (sz - 2 * b) / ih);
+      g.drawImage(im, x0 + (sz - iw * k) / 2, y0 + (sz - ih * k) / 2, iw * k, ih * k); g.restore(); };
+    const sz = more ? N - 22 : N - 4, o = more ? 11 : 2;
+    if (more) [[0.17, 6, -2, 0.55], [-0.13, -5, 4, 0.75]].slice(0, Math.min(2, more)).forEach(([a, dx, dy, al]) => {
+      g.save(); g.translate(N / 2 + dx, N / 2 + dy); g.rotate(a); g.globalAlpha = al; g.fillStyle = 'rgba(255,250,240,.95)'; rr(-sz / 2, -sz / 2, sz, sz, r); g.fill(); g.restore(); });
+    g.fillStyle = 'rgba(255,250,240,.95)'; rr(o, o, sz, sz, r); g.fill();
+    pic(img, o, o, sz);
     const t = new THREE.CanvasTexture(c); return t;
   }
   function loadThumbs() {
     if (thumbsAsked || !D.mine || !window.WalkPhotos) return; thumbsAsked = true;
-    const keyOf = {}; (WalsonStore.walks() || []).forEach((w) => { if (w && w.photoKey) keyOf[wid(w)] = w.photoKey; });
+    const keyOf = {}, moreOf = {}; (WalsonStore.walks() || []).forEach((w) => { const ks = WalkPhotos.keysOf ? WalkPhotos.keysOf(w) : (w && w.photoKey ? [w.photoKey] : []); if (ks.length) { keyOf[wid(w)] = ks[0]; moreOf[wid(w)] = ks.length - 1; } });
     let n = 0;
     groups.forEach((g) => {
       const seen = {}; let k = 0;
@@ -1384,7 +1464,7 @@ function start3d(renderer) {
           return window.createImageBitmap ? createImageBitmap(blob) : new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = URL.createObjectURL(blob); });
         }).then((img) => {
           if (!img) return;
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: thumbTex(img), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: thumbTex(img, moreOf[id]), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
           sp.material.rotation = (rr() - 0.5) * 0.26;   // 살짝 비뚤게 — 겹치면 쌓인 사진처럼
           sp.position.copy(e.p).add(new THREE.Vector3((rr() - 0.5) * 1.2, (rr() - 0.5) * 1.2, 0.2 + order * 0.01));
           sp.scale.set(5.6, 5.6, 1); sp.renderOrder = 6 + order; sp.visible = false;

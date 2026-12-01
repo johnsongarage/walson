@@ -56,7 +56,8 @@
     }
     var data = {};
     keys().forEach(function (k) { data[k] = localStorage.getItem(k); });
-    var photoKeys = walksOf(data.petwalk_walks).map(function (w) { return w && w.photoKey; }).filter(Boolean);
+    var photoKeys = [];   // 한 산책에 여러 장(12/01 photoKeys)도 다 담는다
+    walksOf(data.petwalk_walks).forEach(function (w) { (window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w) : (w && w.photoKey ? [w.photoKey] : [])).forEach(function (k) { if (photoKeys.indexOf(k) < 0) photoKeys.push(k); }); });
     var photos = {};
     var jobs = photoKeys.map(function (k) {
       return (window.WalkPhotos ? WalkPhotos.get(k) : Promise.resolve(null)).then(function (b) {
@@ -170,7 +171,7 @@
     var places = (window.RewardRules && RewardRules.PLACES) || [];
     return JSON.stringify(walksOf(raw).map(function (w) {
       var o = {};
-      Object.keys(w || {}).forEach(function (k) { if (k !== 'route' && k !== 'stampRoute' && k !== 'photoKey') o[k] = w[k]; });
+      Object.keys(w || {}).forEach(function (k) { if (k !== 'route' && k !== 'stampRoute' && k !== 'photoKey' && k !== 'photoKeys') o[k] = w[k]; });
       var hit = [];
       (w.stampRoute || w.route || []).forEach(function (pt) {
         places.forEach(function (pl) {
