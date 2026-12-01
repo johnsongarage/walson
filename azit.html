@@ -777,6 +777,7 @@
 <script src="reward-rules.js?v=18"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
+<script src="ride-data.js?v=1"></script>
 <script src="azit-room.js?v=51"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
@@ -3634,6 +3635,7 @@
     // 12/01 지붕 있는 개집 — 들어가면 입구(house_roof_win — 입구 안 어두운 곳, _dev/azit-more-items.py)로 얼굴만
     house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
+
   var DESK_STAY = 30;   // 사장님 책상에 앉은 뒤 혼자 일어나기 전까지(초) — 12/01 가르시아 "개사장 자리에 앉으면 30초는 앉아 있는 걸로, 누르지 않으면"
   // 도트 강아지 얼굴 자리 — [얼굴 가운데 x, 정수리 y, 턱 y](그림 폭·키에 대한 비율, 눈으로 잰 값). 파란 니트는 거꾸로 누운 자세라
   // 얼굴이 아래쪽. 워킹패스 사진 강아지는 머리 자리(headOf)에서 정수리를 재고 턱은 키의 32% 아래로 어림
@@ -3643,6 +3645,22 @@
     schnauzer: [0.49, 0.06, 0.52], frenchie: [0.49, 0.16, 0.57], sheltie: [0.62, 0.03, 0.32], bedlington: [0.36, 0.01, 0.39], maltipoo: [0.48, 0.02, 0.51],
     greyhound: [0.58, 0.02, 0.22], bordercollie: [0.64, 0.03, 0.37], beagle: [0.63, 0.01, 0.32], corgi: [0.49, 0.17, 0.58],
     yorkie: [0.41, 0.17, 0.54], shihtzu: [0.44, 0.03, 0.54], minpin: [0.43, 0.15, 0.54] };   // 11/27 새 견종 — 별자리 눈·코 자리로 잰 값
+  // 상호작용 자리 덮어쓰기(12/01 가르시아 "변경 사항 바로 적용해서 반영 · 상호작용 시 기억") — ride-data.js(저장소, 모두에게) 위에
+  // 운영자 기기의 초안(localStorage walson_ride_draft — 에셋 상호작용 시안 [앱에 바로 보기], GitHub 토큰이 있는 기기에서만)을 얹는다
+  (function () {
+    var base = window.WALSON_RIDES || {}, draft = null;
+    try { if (localStorage.getItem('petwalk_admin_token')) draft = JSON.parse(localStorage.getItem('walson_ride_draft') || 'null'); } catch (e) { draft = null; }
+    [base, draft || {}].forEach(function (src) {
+      var rd = src.rides || {}, fc = src.faces || {};
+      Object.keys(rd).forEach(function (k) {
+        var o = rd[k]; if (!o || typeof o !== 'object') return;
+        if (!RIDES[k]) return;   // 타는 소품만(새 소품은 seat·win을 azit.html에 먼저 더해야)
+        ['cx', 'crown', 'chin', 'fw'].forEach(function (f) { if (typeof o[f] === 'number' && isFinite(o[f])) RIDES[k][f] = o[f]; });
+        if (typeof o.over === 'boolean') RIDES[k].over = o.over;
+      });
+      Object.keys(fc).forEach(function (k) { var f = fc[k]; if (Array.isArray(f) && f.length >= 3 && f.every(function (v) { return typeof v === 'number' && isFinite(v); })) RIDE_FACE[k] = f.slice(0, 3); });
+    });
+  })();
   function seatOf(it) {
     var st = SEATS[it.spr], rd = RIDES[it.spr], im = pic(it.spr), p = posOf(cur, it);
     if ((!st && !rd) || !im || it.decal || p.wall || p.shelf != null) return null;
@@ -3650,7 +3668,7 @@
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
     return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
-      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
+      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
   }
   var rideCache = {}, rideMasks = {}, rideCans = {};
   function rideBitmap(id, w, h) {   // 개모차 안 강아지(곱게 줄인 것) — 크기는 강아지·화면 배율마다 하나
@@ -3693,7 +3711,14 @@
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(m, 0, 0, c.width, c.height);   // 원본 개모차라 창 가장자리도 곱게
     return (rideMasks[key] = { c: c, dx: 0, dy: 0 });
   }
-  var IN_MX = 24, IN_MY = 48;   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
+  var IN_MX = 24, IN_MY = 48;
+  function chinMask(r) {   // 얼굴이 소품 위(덮기) — 턱 선(조금 둥글게 1점) 위만 보임, 소품 그림 밖 양옆·위로도
+    var key = 'chin:' + r.spr + '@' + Z + ':' + r.chin + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
+    var sp = pic(r.spr); if (!sp) return null;
+    var c = document.createElement('canvas'); c.width = Math.round((sp.width + IN_MX * 2) * Z); c.height = Math.round((sp.height + IN_MY) * Z);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, Math.round((IN_MY + r.chin + 1) * Z));
+    return (rideMasks[key] = { c: c, dx: -IN_MX, dy: -IN_MY });
+  }   // 뛰는 강아지가 개모차 그림 밖으로 나가는 만큼(양옆·위)
   function inMask(r) {   // 개모차 안(타고 내리는 동안) — 창 + 바구니 앞판 윗선보다 위의 개모차 그림 바깥(지붕·손잡이·바구니 뒤는 가림)
     var key = 'in:' + r.spr + '@' + Z + (r.mir ? 'M' : ''); if (rideMasks[key]) return rideMasks[key];
     var sp = pic(r.spr), m = pic(r.win); if (!sp || !m) return null;
@@ -3724,7 +3749,7 @@
     var src = dogSrc[dogId], W = Math.max(1, Math.round(p.w * Z)), H = Math.max(1, Math.round(p.h * Z));
     var img = still ? rideBitmap(dogId, W, H) : src && src.im;
     if (!img) return null;
-    var m = how === 'win' ? winMask(r) : how === 'in' ? inMask(r) : null;
+    var m = how === 'win' ? winMask(r) : how === 'in' ? inMask(r) : how === 'chin' ? chinMask(r) : null;
     if (how && !m) return null;
     var x = p.x + off.x, top = p.top + off.y, a = acc && pic('acc_' + acc), k = p.h / DOG_VIS;
     var hx = x + p.ax * p.w, hy = top + p.ay * p.h;
@@ -3766,7 +3791,7 @@
     var rp = ridePose(d, dogId, r);
     if (d.mode === 'sit' || d.mode === 'stand') {   // 창 안 — 앉을 때 살짝 내려앉았다 올라오고, 내리기 전엔 살짝 웅크린다
       rp.top += Math.round(2 * Math.sin(Math.PI * Math.min(1, (d.sink || 0) / SINK)));
-      return drawRidePose(d, dogId, acc, r, rp, 'win', true, rollOf(s.id));
+      return drawRidePose(d, dogId, acc, r, rp, r.over ? 'chin' : 'win', true, rollOf(s.id));   // over = 얼굴이 소품 위(덮기, ride-data.js) — 턱 아래만 자름
     }
     if (d.mode !== 'hop' && d.mode !== 'hopout') return null;
     var out = d.mode === 'hopout', k = Math.min(1, d.hopK || 0), fq = out ? s.front : d.hopFrom, fl = P(fq.i, fq.j);
