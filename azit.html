@@ -944,7 +944,7 @@
   var PIXEL_V = ['coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'coffee_cup', 'desk_boss', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef',
     'shelf_cloud', 'shelf_cubby', 'shelf_ladder', 'shelf_wall', 'pet_stairs', 'table_small', 'telescope', 'stroller', 'toy_bone', 'toy_chicken', 'carrot_plush', 'lamp_stand', 'lamp_stand_on'];
   function hdV(n) { return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 4 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return n === 'desk_boss_win' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  function picV(n) { return n === 'desk_boss_win' ? 10 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -2160,17 +2160,19 @@
         // 정수로 반올림해 키우면 위아래가 조금(7%까지) 잘릴 수 있다 — 더 잘리면 하나 내려 작게
         var mw = (fw - (bleed ? 0 : edge * 2 + 4)) * dpr, mh = (fh - (bleed ? 0 : edge * 2 + 4)) * dpr;
         z = Math.max(1, Math.round(k0 * dpr));
-        if (bleed) { if (Math.abs(z - k0 * dpr) > k0 * dpr * 0.06) z = k0 * dpr; }   // 꽉 채우기 — 정수 배율이 6% 안이면 정수(점이 또렷하게)
+        if (bleed) { if (TOUCH) z = Math.ceil(k0 * dpr - 1e-6); else if (Math.abs(z - k0 * dpr) > k0 * dpr * 0.06) z = k0 * dpr; }   // 꽉 채우기 — 정수 배율이 6% 안이면 정수(점이 또렷하게). 12/01 저녁 휴대폰은 늘 정수로 올려 채운다(소수 3.62배로 그려 모든 점이 번졌다 — 가르시아 "폰에서 에셋 너무 깨져")
         else {
         if (mw / z < RW * 0.93 || mh / z < 300 * 0.93) z = Math.max(1, Math.floor(k0 * dpr));
-        if (z < k0 * dpr * 0.85) z = k0 * dpr;
+        // 12/01 저녁 가르시아 "폰에서 에셋 너무 깨져" — 꾸미기 화면(배율 2.625 휴대폰)에서 내린 정수가 15% 넘게 작다고 소수 배율(2.47 → 확대 3.62)로 그려 모든 점이 번졌다.
+        // 휴대폰(TOUCH)은 늘 정수: 내리면 너무 작을 때는 올려서(방 양옆을 조금 더 자르고 둘러보기로 본다). PC는 예전처럼 소수
+        if (z < k0 * dpr * 0.85) z = TOUCH ? Math.ceil(k0 * dpr - 1e-6) : k0 * dpr;
         }   // 내리면 15% 넘게 작아질 때(배율 1.25·1.5 PC 등)는 예전처럼 소수 그대로 — 크기가 더 중요
         vw = Math.min(RW, Math.floor(mw / z)); vh = Math.min(300, Math.floor(mh / z));
       }
       if (kCss) { vw = RW; vh = 300; }
       if (editMode && zoom > 1) {   // 꾸미기 확대(11/29) — 칸 크기는 그대로, 보는 방 범위만 좁혀 크게(점 배율을 올려 또렷하게)
         if (kCss) { kCss *= zoom; vw = RW / zoom; vh = 300 / zoom; }
-        else { var z2 = Math.min(14, z === Math.round(z) ? Math.max(z + (zoom > 1.05 ? 1 : 0), Math.round(z * zoom)) : z * zoom); vw = vw * z / z2; vh = vh * z / z2; z = z2; }   // 정수 배율이면 정수로(점이 또렷하게)
+        else { var z2 = Math.min(14, z === Math.round(z) || TOUCH ? Math.max(Math.round(z) + (zoom > 1.05 ? 1 : 0), Math.round(z * zoom)) : z * zoom); vw = vw * z / z2; vh = vh * z / z2; z = z2; }   // 정수 배율이면 정수로(점이 또렷하게)
       }
     } else {
       if (avail <= 0) return;
@@ -4481,8 +4483,8 @@
       endHold(); drag = null; downAt = null; tapItem = null; pan = null;
       e.stopImmediatePropagation(); return;
     }
-    var ps = itemAt(at(e));
-    if ((zoom > 1 || VW < RW - 1) && !aim && !moveSel && !dogSel && (!ps || ps.walkTap)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
+    var ps = itemAt(at(e));   // 12/01 저녁 가르시아 "러그를 옮기려니 방이 좌우로 스크롤" — 꾸미기 중엔 러그·매트도 소품이라 끌기 몫(둘러보기는 빈 바닥에서만)
+    if ((zoom > 1 || VW < RW - 1) && !aim && !moveSel && !dogSel && !ps) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
   }, true);
   canvas.addEventListener('pointermove', function (e) {
     if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
