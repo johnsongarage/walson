@@ -730,7 +730,15 @@
   }
   document.getElementById('td-big').textContent = live && sum < 5 ? liveMin + '분째 걷는 중'
     : todays.length ? (todays.length > 1 ? todays.length + '번 · ' : '') + sum + '분 걸었어요'
-    : live ? liveMin + '분째 걷는 중' : '오늘 별은 아직이에요';
+    : live ? liveMin + '분째 걷는 중' : waitLine(profile.name);
+  // 산책 전 큰 줄(12/01 가르시아 "오늘은 별이 아직이에요 말고, 강아지 이름으로 산책을 기다리고 있다고") — 재촉·탓하는 말 없이.
+  // 이름 끝 받침에 따라 이/가(콩이가 · 보리가 · 단단이가 — 받침 있는 이름은 '이'를 붙여 부르는 말로: 단단 → 단단이가)
+  function waitLine(name) {
+    name = String(name || '').trim();
+    if (!name) return '우리 아이가 산책을 기다리고 있어요';
+    var c = name.charCodeAt(name.length - 1), batchim = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+    return name + (batchim ? '이가' : '가') + ' 산책을 기다리고 있어요';
+  }
 
   // ── ③ 이번 주 7칸(월~일) — 오늘 이미 걸었으면 "이번 주 n일째", 아직이면 "오늘 나가면 n일째"(어제 요약 대신 오늘 할 것) ──
   document.getElementById('wk').innerHTML = ['월', '화', '수', '목', '금', '토', '일'].map(function (d, k) {
