@@ -912,8 +912,11 @@
   // 같은 날 단짝 액자를 다시 받은 초상화로 비워 만들고(_dev/azit-frame-pal.py) 두 액자 걸이 끈 속 흰 바탕을 비움 — 점 그림 v7 · 원본 v3
   var REDO_V7 = ['frame_dog', 'frame_pal', 'shelf_ladder', 'pee_pad', 'shelf_cubby', 'kitchen_chef', 'kitchen_chef_on'];   // 12/01 shelf_cubby 2단 → 1단 그림 · 주방 각도·수도꼭지(_dev/azit-kitchen-fit.py)
   var REDO_V8 = ['desk_boss_win'];   // 12/01 책상 가리개 — 1점 세로 틈 메움 · 보이는 곳을 의자 등판 너비로(_dev/azit-desk-win.py)   // 12/01 사다리 선반 칸 사이 흰 바탕 뚫음 · 배변판 바닥 각도(_dev/azit-peepad-fit.py)
-  function hdV(n) { return REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  // 12/01 매끈한 소품을 방 점 크기 도트로(가르시아 "1번이야" — _dev/azit-pixelize.py, 원본은 sian-ref/azit-hd/smooth-orig)
+  var PIXEL_V = ['coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'coffee_cup', 'desk_boss', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef',
+    'shelf_cloud', 'shelf_cubby', 'shelf_ladder', 'shelf_wall', 'pet_stairs', 'table_small', 'telescope', 'stroller', 'toy_bone', 'toy_chicken', 'carrot_plush', 'lamp_stand', 'lamp_stand_on'];
+  function hdV(n) { return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 4 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
+  function picV(n) { return n === 'desk_boss_win' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -938,7 +941,7 @@
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
-  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 3, room_smooth: 1, room_lilac: 5, room_pink: 5, room_night: 5 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로)
+  var roomPics = {}, roomLoading = {}, ROOM_V = { room: 4, room_smooth: 1, room_lilac: 6, room_pink: 6, room_night: 6 };   // 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로)
     // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
   function roomPic(name) {
     if (roomPics[name]) return roomPics[name];
@@ -956,7 +959,7 @@
   // 지도 두 장은 내 색을 쓸 때만 받는다. 방 그림(room.webp)이 바뀌면 지도도 다시 뽑고 WALL_V를 올린다
   // 11/30 이어서(가르시아 "위아래 무늬도 다르게, 발바닥 무늬 넣을지 말지도") — 무늬 없는 벽 밝기(wall_shade — 왼쪽 벽지 칸의 발바닥을 지운 것) × 고른 색 위에
   // 고른 무늬(없음·발바닥·줄무늬·물방울·체크)를 두 벽 기울기대로 곱해 얹는다. 위 벽·아래 판벽 따로. 발바닥 한 칸은 받은 분홍 견본에서(pattern_paw)
-  var wallMasks = {}, wallMaskLoading = false, WALL_V = 3;   // 3 = 12/01 선반 지운 방에서 다시
+  var wallMasks = {}, wallMaskLoading = false, WALL_V = 4;   // 3 = 12/01 선반 지운 방에서 다시 · 4 = 같은 날 판벽 위 검은 선 낮춤(_dev/azit-room-softline.py)
   var WALL_LUMA = { up: 0.919, down: 0.855 };   // 크림 방 벽의 평평한 곳 밝기 — 무늬 없는 밝기를 받기 전(잠깐)에만 쓴다
   var WALL_CX = 979, WALL_SL = 0.4325, WALL_SR = 0.398;   // 두 벽 모서리 x · 왼쪽·오른쪽 벽 바닥 줄 기울기(방 그림 픽셀 — _dev/azit-hd-app.py CXP·SL·SR)
   var WALL_PATS = [['none', '없음'], ['paw', '발바닥'], ['stripe', '줄무늬'], ['dot', '물방울'], ['check', '체크']];
@@ -2385,14 +2388,19 @@
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
-      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr });
+      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr, mir: !!t.mir });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
-    if (drag && drag.armed && !drag.moved) {   // 꾹 눌러 집은 소품 — 둘레에 흰 테두리(아직 안 움직였을 때)
-      var hs = drag.s; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1;
-      ctx.strokeRect(hs.x - 1.5, hs.y - 1.5, hs.w + 3, hs.h + 3);
-      ctx.strokeStyle = 'rgba(232,74,130,0.9)'; ctx.strokeRect(hs.x - 2.5, hs.y - 2.5, hs.w + 5, hs.h + 5);
+    // 집은 소품 강조(12/1 가르시아 "꾹 눌러 옮기거나 옮기기를 할 경우 에셋 테두리에 색을 입혀 강조") — 꾹 눌러 집은 동안·끄는 동안·[옮기기]로 고른 동안,
+    // 소품 모양 그대로 포인트 색 테두리(예전엔 집었을 때만 네모 테두리)
+    var selId = (drag && drag.id && (drag.armed || drag.moved)) ? drag.id : moveSel ? moveSel.id : null;
+    if (flashSel && performance.now() - flashSel.t0 > FLASH_MS) flashSel = null;
+    var flashOn = flashSel && (!selId || selId === flashSel.id);
+    if (flashOn) selId = flashSel.id;
+    if (selId) {
+      var hs = sprites.filter(function (q) { return q.id === selId; })[0] || wallHits.filter(function (q) { return q.id === selId; })[0];
+      if (hs && hs.img) drawSelRing(hs, flashOn ? (performance.now() - flashSel.t0) / FLASH_MS : -1);
     }
     var di = drag && drag.moved && AZ.byId(AZ.ITEMS, drag.id);
     if (di && di.shelf) {   // 선반에 올릴 수 있는 소품을 끄는 동안 빈 선반 자리에 흰 줄(11/24)
@@ -2402,6 +2410,27 @@
         if (!bl[n] && shelfFits(di, n) && !shelfTaken(n, di.id)) ctx.fillRect(sl.x - 5, sl.y - 3, 10, 2);
       });
     }
+  }
+  var selRings = new WeakMap(), flashSel = null, FLASH_MS = 1600;   // flashSel — 방금 넣은 소품(자리 알려 주기 반짝)
+  function selRing(img, col) {   // 소품 그림 둘레 한 점 두께 고리(점 단위) — 색이 바뀌면(화면 색) 다시 만든다
+    var r = selRings.get(img); if (r && r.col === col) return r.c;
+    var w = img.width + 4, h = img.height + 4, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].forEach(function (d) { g.drawImage(img, 2 + d[0], 2 + d[1]); });
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 2, 2);
+    selRings.set(img, { col: col, c: c });
+    return c;
+  }
+  function drawSelRing(hs, flash) {   // flash 0~1 — 방금 넣은 것: 세 번 크게 반짝(끝나면 집은 동안처럼 은은하게)
+    var col = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#a3466a';
+    var ring = selRing(hs.img, col), kx = hs.w / hs.img.width, ky = hs.h / hs.img.height;
+    var pulse = flash >= 0 ? 0.55 + 0.45 * Math.abs(Math.cos(flash * Math.PI * 3)) : 0.75 + 0.25 * Math.sin(performance.now() / 160);   // 살짝 숨 쉬듯
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = pulse;
+    var x = hs.x - 2 * kx, y = hs.y - 2 * ky, w = ring.width * kx, h = ring.height * ky;
+    if (hs.mir) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(ring, 0, 0, w, h); }
+    else ctx.drawImage(ring, x, y, w, h);
+    ctx.restore();
   }
   // 말풍선 — 강아지 머리 위, 방 가장자리에 걸리면 방 안쪽으로(폭은 글자가 바뀔 때·크기가 바뀔 때만 잰다)
   var bubbleW = 0;
@@ -3449,14 +3478,12 @@
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     epShow();
   }
-  function addItem(it, fromBtn) {   // fromBtn — 판에서 누른 소품(있으면 그 그림이 방 자리로 날아간다)
-    var from = picRect(fromBtn);
+  function addItem(it, fromBtn) {   // 12/1 가르시아 "누르면 날아가는 게 아니라 맵에 생성되고 잠깐 테두리가 강조돼서 위치를 알려 주는 게" — 바로 방에 생기고 테두리가 1.6초 반짝
     hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
-    if (from && !REDUCE) { flyHide[it.id] = true; setTimeout(function () { if (flyHide[it.id]) { delete flyHide[it.id]; staticDirty = true; kick(); } }, 1500); }   // 날아가 앉으면 보임(늦어도 1.5초)
-    save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
-    if (from) setTimeout(function () { flyGhost(it, from, roomRect(it.id) || canvas.getBoundingClientRect(), function () { delete flyHide[it.id]; staticDirty = true; kick(); }); }, 40);   // 다음 그림에 자리가 잡힌 뒤
+    save(); refreshModel(); ui(); fillEdit(); staticDirty = true;
+    flashSel = { id: it.id, t0: performance.now() }; kick();
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요"(휴대폰 꾸미기 화면은 손가락 한 번) — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
   }
@@ -4879,7 +4906,7 @@
   function schedule() {
     if (raf || idle || document.hidden) return;
     if (copter) { raf = requestAnimationFrame(step); return; }
-    if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
+    if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, 150);
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }

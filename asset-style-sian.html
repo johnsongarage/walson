@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>아지트 그림 규칙</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 아지트 새 소품 그림 규칙(2026-12-01 가르시아 "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응할 수 있도록").
+     ① 규칙 ② 화풍 견본 ③ 프롬프트 만들기(크기 = 비슷한 지금 소품에서) ④ 받은 그림 미리 보기(이 브라우저 안에서만 — 어디로도 안 보냄)
+     넣기는 _dev/azit-asset.py(무엇이 와도 같은 도트 규칙 — _dev/azit-pixelize.py pixel_small). 프롬프트 원문은 sian-ref/azit-more/prompts.md 2판. */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fffdfd; color: #222; font-size: 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 26px 0 8px; }
+  .sub { font-size: 14px; color: #666; margin: 0 0 12px; line-height: 1.55; }
+  ol.rules { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; }
+  .box { border: 2px solid #2a2026; border-radius: 14px; padding: 14px; background: #fff; }
+  label { display: block; font-size: 14px; font-weight: 800; margin: 10px 0 4px; }
+  input[type=text], select, input[type=number] { font: inherit; font-size: 16px; width: 100%; padding: 8px 10px; border: 1px solid #cdb9a5; border-radius: 10px; background: #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .row > div { flex: 1 1 180px; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f6efe8; border-radius: 10px; padding: 12px; margin: 10px 0 8px; }
+  button { font: inherit; font-size: 14px; font-weight: 800; padding: 7px 14px; border-radius: 10px; border: 1px solid #2a2026; background: #db8da5; color: #2a2026; cursor: pointer; }
+  .ok { font-size: 14px; color: #3a7a4a; font-weight: 800; margin-left: 8px; }
+  img.ref { max-width: 100%; border-radius: 10px; border: 1px solid #eee; display: block; }
+  .prev { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .prev canvas { width: 100%; height: auto; background: #efe6da; border-radius: 10px; image-rendering: pixelated; display: block; }
+  .cap { font-size: 14px; font-weight: 800; text-align: center; margin: 4px 0 0; }
+  @media (max-width: 600px) { .prev { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>아지트 그림 규칙 — 새 소품을 만들 때</h1>
+  <p class="sub">아지트는 도트 하나로 가요(12/01). 방 한 점 = 원본 4.5픽셀 크기의 네모 점, 한 점 진한 갈색 테두리. 그림 AI가 어떤 그림을 줘도 넣을 때 이 규칙으로 맞춰요.</p>
+
+  <h2>① 규칙</h2>
+  <ol class="rules">
+    <li>화풍 견본은 늘 아래 ② 한 장(도트 소품 여덟) — 매끈한 그림을 견본으로 쓰지 않아요.</li>
+    <li>크기는 "점 몇 개"로 말해요 — 비슷한 지금 소품을 고르면 ③이 숫자를 넣어 줘요.</li>
+    <li>소품마다 새 대화 · 흰 바탕 · 글자·로고·그림자 없이.</li>
+    <li>받은 그림은 ④에서 먼저 앱 크기로 보고, 괜찮으면 채팅에 올려 "넣어 줘" — 매끈하게 와도 같은 도트로 맞춰 넣어요.</li>
+  </ol>
+
+  <h2>② 화풍 견본 (프롬프트에 1번 그림으로 붙이기)</h2>
+  <a href="sian-ref/azit-style/style-ref.png" download="walson-style-ref.png"><img class="ref" src="sian-ref/azit-style/style-ref.png" alt="왈슨 도트 소품 여덟"></a>
+  <p class="sub" style="margin-top:6px">누르면 받아져요. 바닥 소품·벽 소품 모두 이 한 장.</p>
+
+  <h2>③ 프롬프트 만들기</h2>
+  <div class="box">
+    <div class="row">
+      <div><label for="what">무엇을 (영어로 — 꼭 들어갈 부분·비워 둘 곳까지)</label><input type="text" id="what" value="a small wooden bookshelf with two EMPTY shelves"></div>
+      <div><label for="kind">어디에</label><select id="kind"><option value="floor">바닥에 놓는 것</option><option value="wall">벽에 거는 것</option><option value="shelf">벽 선반(윗면 보이게)</option><option value="item">선반에 올리는 작은 것</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="like">크기가 비슷한 지금 소품</label><select id="like"></select></div>
+      <div style="flex:0 1 120px"><label for="gw">가로 점</label><input type="number" id="gw" min="6" max="120"></div>
+      <div style="flex:0 1 120px"><label for="gh">세로 점</label><input type="number" id="gh" min="6" max="120"></div>
+    </div>
+    <label><input type="checkbox" id="photo" checked> 실물 사진도 붙임(2번 그림)</label>
+    <pre id="prompt"></pre>
+    <button type="button" id="copy">프롬프트 복사</button><span class="ok" id="ok"></span>
+  </div>
+
+  <h2>④ 받은 그림 미리 보기</h2>
+  <div class="box">
+    <p class="sub" style="margin:0 0 8px">그림은 이 브라우저 안에서만 써요(어디로도 보내지 않아요). 바탕을 빼고 ③의 가로 점으로 도트를 맞춰, 고른 지금 소품 옆에 놓아 봐요. 실제로 넣을 땐 같은 규칙을 _dev/azit-asset.py가 해요.</p>
+    <input type="file" id="file" accept="image/*">
+    <div class="prev">
+      <div><canvas id="pv-app"></canvas><p class="cap">앱 크기(휴대폰)</p></div>
+      <div><canvas id="pv-zoom"></canvas><p class="cap">확대 — 왼쪽 지금 소품 · 오른쪽 받은 그림</p></div>
+    </div>
+    <pre id="cmd"></pre>
+  </div>
+</div>
+<script>
+(function () {
+  var SIZES = [["carrot_plush", "당근 인형", 11, 24], ["cafe_cup", "동네 카페 컵", 12, 25], ["coffee_cup", "커피잔", 13, 12], ["ball_yellow", "공", 15, 15], ["treat_jar", "간식 통", 15, 23], ["ball_tennis", "테니스공", 15, 15], ["ball_watermelon", "수박 공", 15, 15], ["ball_pastel", "무지개 공", 15, 15], ["plant_cactus", "선인장 화분", 16, 22], ["ball_spiky_pink_1", "분홍 가시 공", 16, 16], ["postcard_paw", "엽서", 17, 26], ["toy_bone", "뼈다귀", 17, 14], ["lamp_stand", "스탠드 조명", 18, 51], ["plant_daisy", "데이지 화분", 19, 26], ["plant_hanging", "걸이 화분", 19, 62], ["mirror_wall", "거울", 20, 30], ["water_bowl_blue", "물그릇", 22, 18], ["frame_jelly_pink", "등급 액자", 23, 33], ["flag_stand", "마스터 깃발", 23, 47], ["frame_pal", "단짝 액자", 23, 41], ["trophy_poop", "황금 똥 트로피", 23, 28], ["frame_dog", "강아지 초상화", 23, 41], ["trophy", "트로피", 24, 32], ["frame_photo", "우리 개 사진 액자", 24, 34], ["frame_gold", "금색 액자", 24, 34], ["record_player", "레코드 플레이어", 24, 25], ["raincoat_rack", "우비 옷걸이", 25, 58], ["bag_dispenser", "응가 봉투 걸이", 26, 21], ["kimchi_plate", "김치 접시", 26, 15], ["board_postcard", "사진 게시판", 28, 39], ["toy_chicken", "삑삑이 닭 인형", 29, 19], ["leash_hook", "리드줄 걸이", 29, 44], ["keyhook_rail", "키링 걸이", 30, 26], ["food_box", "사료통", 30, 35], ["grooming_basket", "미용 바구니", 30, 29], ["sign_meetup", "산책길 조우 팻말", 30, 41], ["plant_cherry_blossom", "벚꽃 분재", 30, 37], ["feeder_blue_2bowl", "파란 식기", 30, 20], ["telescope", "망원경", 30, 34], ["neon_chihuahua", "치와와 네온사인", 32, 43], ["sign_snack", "간식 내놔라 팻말", 34, 46], ["shelf_ladder", "사다리 선반", 34, 66], ["balloons", "헬륨 풍선 다발", 36, 59], ["stamp_regular", "단골 인증 스탬프", 37, 45], ["plant_pot", "화분", 38, 50], ["board_refuse", "안가 안걸어 대자보", 38, 55], ["toy_rope_blue", "밧줄 장난감", 38, 9], ["scroll_dogslife", "개팔자 상팔자 족자", 39, 70], ["stroller", "강아지 유모차", 39, 55], ["kimchi_jar", "김치 항아리", 39, 40], ["feeder_wood_2bowl", "밥그릇", 40, 37], ["basket_blue_carrot", "장난감 바구니", 40, 36], ["hood_chef", "주방 후드", 40, 49], ["shelf_cloud", "구름 벽 선반", 40, 30], ["donut_cushion", "도넛 쿠션", 41, 26], ["cone_barricade", "라바콘 바리케이드", 42, 41], ["basket_wicker_carrot", "당근 라탄 바구니", 43, 38], ["cushion_pink", "분홍 꽃 방석", 45, 27], ["cushion_blue", "파란 줄무늬 방석", 46, 29], ["cushion_cafe_beige", "가게 방석", 47, 37], ["banner_flag_blue", "파란 깃발 배너", 47, 56], ["cushion_cafe_mint", "민트 뼈다귀 방석", 47, 37], ["coffee_machine", "커피 머신", 47, 54], ["bubble_interior", "인테리어 맛집 말풍선", 50, 42], ["pet_stairs", "강아지 계단", 50, 52], ["house_roof", "지붕 있는 개집", 50, 52], ["table_small", "작은 테이블", 50, 39], ["parasol_set", "편의점 파라솔", 51, 67], ["bubble_visited", "다녀감 말풍선", 52, 48], ["shelf_cubby", "1단 수납장", 56, 50], ["nosework_mat", "노즈워크 매트", 57, 24], ["panel_guestbook", "집사의 삶 판넬", 58, 69], ["cushion_yellow", "노란 방석", 58, 35], ["bubble_poop", "오늘도 똥줍 말풍선", 66, 62], ["pee_pad", "배변판", 68, 32], ["cart_bungeoppang", "붕어빵 포장마차", 68, 55], ["sofa_bed", "강아지 소파", 72, 57], ["garland_R", "가랜드", 72, 48], ["shelf_wall", "나무 벽 선반", 75, 38], ["desk_boss", "사장님 책상", 80, 82], ["bubble_chihuahua", "참지않긔 말풍선", 91, 88], ["kitchen_chef", "주방 세트", 92, 80], ["picnic_mat", "피크닉 매트", 98, 41], ["rug_pattern", "러그", 157, 65]];   // [그림 이름, 화면 이름, 가로 점, 세로 점] — 지금 소품(azit-room.js · icons/azit-room)
+  var HS = 4.5;
+  var $ = function (id) { return document.getElementById(id); };
+  SIZES.forEach(function (s) { var o = document.createElement('option'); o.value = s[0]; o.textContent = s[1] + ' — ' + s[2] + '×' + s[3] + '점'; $('like').appendChild(o); });
+  $('like').value = 'shelf_cubby';
+  function sizeOf(n) { for (var i = 0; i < SIZES.length; i++) if (SIZES[i][0] === n) return SIZES[i]; return null; }
+  function pickLike() { var s = sizeOf($('like').value); if (s) { $('gw').value = s[2]; $('gh').value = s[3]; } }
+  pickLike();
+  var ANGLE = {
+    floor: "Ignore the photo's angle. It stands on the floor, seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.",
+    wall: "Ignore the photo's angle. Seen perfectly straight from the front (flat front view, no perspective, no visible sides). Its back is flat as if fixed to a wall.",
+    shelf: "Ignore the photo's angle. Mounted on the RIGHT-hand wall of an isometric room (the wall is not drawn): its long front edge runs down to the lower right at about 22 degrees, and its flat top surface is clearly visible.",
+    item: "Ignore the photo's angle. Seen from slightly above at a 3/4 angle, front facing the lower left, as a small object resting on a shelf."
+  };
+  function prompt() {
+    var photo = $('photo').checked, w = $('gw').value || 30, h = $('gh').value || 30;
+    return 'Create a brand-new image from scratch on a blank white canvas. Attached images are references only — do not edit, trace or blend them, and nothing from them may appear directly in the result.\n' +
+      '- Image 1 (style reference): match EXACTLY this chunky cozy pixel-art style — every pixel is a clear square block, a 1-block dark-brown outline around the object, simple 2–3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients, no painterly or vector look.\n' +
+      (photo ? "- Image 2 (real photo): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its angle, lighting, background and any brand names or text.\n" : '') +
+      'Pixel grid: the object is about ' + w + ' × ' + h + ' big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.\n' +
+      'Draw ONE object only: ' + ($('what').value || '[object]') + '.\n' + ANGLE[$('kind').value] + '\n' +
+      'Pure white background (#FFFFFF), including gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.';
+  }
+  function name() { return ($('what').value || 'new_item').toLowerCase().replace(/^(a|an|the)\s+/, '').split(/\s+with\s+|,/)[0].trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'new_item'; }
+  function refresh() {
+    $('prompt').textContent = prompt();
+    var kind = $('kind').value === 'floor' ? 'floor' : $('kind').value === 'item' ? 'item' : 'wall';
+    $('cmd').textContent = '넣을 때(채팅에 그림 올리고 "넣어 줘" — 제가 돌리는 줄):\npython3 _dev/azit-asset.py 받은그림.png ' + name() + ' --width ' + ($('gw').value || 30) + ' --kind ' + kind;
+    drawPreview();
+  }
+  ['what', 'kind', 'gw', 'gh', 'photo'].forEach(function (id) { $(id).addEventListener('input', refresh); });
+  $('like').addEventListener('change', function () { pickLike(); refresh(); });
+  $('copy').onclick = function () {
+    var t = prompt(), ok = function () { $('ok').textContent = '복사했어요'; setTimeout(function () { $('ok').textContent = ''; }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { window.prompt('복사해 주세요', t); }); else window.prompt('복사해 주세요', t);
+  };
+
+  // ── 미리 보기: 바탕 빼기(귀퉁이 색에서 이어진 곳) → 가로 w점 도트(줄이기 · 반 넘게 찬 점만 · 한 점 진한 테두리) ──
+  var got = null, likePic = {};
+  $('file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var im = new Image(); im.onload = function () { got = im; drawPreview(); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f);
+  });
+  function cutBg(im) {
+    var W = Math.min(1024, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H);
+    var d = g.getImageData(0, 0, W, H), p = d.data, i;
+    var transparent = 0; for (i = 3; i < p.length; i += 4 * 97) if (p[i] < 250) transparent++;
+    if (transparent < (p.length / (4 * 97)) * 0.02) {
+      var cs = [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]].map(function (q) { var k = (q[1] * W + q[0]) * 4; return [p[k], p[k + 1], p[k + 2]]; });
+      var bg = [0, 1, 2].map(function (j) { var v = cs.map(function (c0) { return c0[j]; }).sort(function (a, b) { return a - b; }); return (v[1] + v[2]) / 2; });
+      var near = function (k) { return Math.abs(p[k] - bg[0]) + Math.abs(p[k + 1] - bg[1]) + Math.abs(p[k + 2] - bg[2]) < 60; };
+      var seen = new Uint8Array(W * H), st = [];
+      for (var x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); } for (var y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+      while (st.length) { var n = st.pop(); if (seen[n] || !near(n * 4)) continue; seen[n] = 1; p[n * 4 + 3] = 0; var xx = n % W;
+        if (xx > 0) st.push(n - 1); if (xx < W - 1) st.push(n + 1); if (n >= W) st.push(n - W); if (n < W * (H - 1)) st.push(n + W); }
+    }
+    // 물건 칸으로 자르기
+    var x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (i = 0; i < W * H; i++) if (p[i * 4 + 3] > 128) { var X = i % W, Y = (i / W) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    g.putImageData(d, 0, 0);
+    var o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d').drawImage(c, -x0, -y0);
+    return o;
+  }
+  function toDots(src, w) {
+    var h = Math.max(1, Math.round(src.height * w / src.width));
+    var s = document.createElement('canvas'); s.width = w; s.height = h; var g = s.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+    var d = g.getImageData(0, 0, w, h), p = d.data, solid = new Uint8Array(w * h), i;
+    for (i = 0; i < w * h; i++) { if (p[i * 4 + 3] > 110) { solid[i] = 1; var a = p[i * 4 + 3] / 255; p[i * 4] /= a; p[i * 4 + 1] /= a; p[i * 4 + 2] /= a; p[i * 4 + 3] = 255; } else p[i * 4 + 3] = 0; }
+    for (i = 0; i < w * h; i++) { if (!solid[i]) continue; var x = i % w, y = (i / w) | 0;
+      var inner = x > 0 && x < w - 1 && y > 0 && y < h - 1 && solid[i - 1] && solid[i + 1] && solid[i - w] && solid[i + w];
+      if (!inner) { p[i * 4] = p[i * 4] * 0.28 + 18; p[i * 4 + 1] = p[i * 4 + 1] * 0.28 + 10; p[i * 4 + 2] = p[i * 4 + 2] * 0.28 + 8; } }
+    g.putImageData(d, 0, 0); return s;
+  }
+  function loadLike(n) { if (likePic[n]) return Promise.resolve(likePic[n]); return new Promise(function (ok) { var im = new Image(); im.onload = function () { likePic[n] = im; ok(im); }; im.onerror = function () { ok(null); }; im.src = 'icons/azit-room/' + n + '.png'; }); }
+  function drawPreview() {
+    loadLike($('like').value).then(function (ref) {
+      var dots = got ? toDots(cutBg(got), Math.max(4, +$('gw').value || 30)) : null;
+      var items = [ref, dots].filter(Boolean); if (!items.length) return;
+      var gap = 6, W = items.reduce(function (a, b) { return a + b.width; }, 0) + gap * (items.length + 1), H = Math.max.apply(null, items.map(function (b) { return b.height; })) + gap * 2;
+      [['pv-app', 3], ['pv-zoom', 8]].forEach(function (z) {
+        var c = $(z[0]), k = z[1]; c.width = W * k; c.height = H * k; var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        g.fillStyle = '#efe6da'; g.fillRect(0, 0, c.width, c.height);
+        var x = gap; items.forEach(function (b) { g.drawImage(b, x * k, (H - gap - b.height) * k, b.width * k, b.height * k); x += b.width + gap; });
+        c.style.maxWidth = z[0] === 'pv-app' ? (W * 1.2) + 'px' : '';
+      });
+    });
+  }
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>도트 통일 비교</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 도트 통일(2026-12-01 가르시아 "지금 매끈함과 도트가 뒤섞여 있지?" → "1번이야" — 방은 도트 그대로, 판벽 위 검은 선만 낮추고, 매끈한 소품 24장을 방 점 크기 도트로).
+     전 = sian-ref/azit-hd/hardline·smooth-orig(원본 보관), 후 = icons/azit-hd(앱이 쓰는 것). 만든 스크립트: _dev/azit-room-softline.py · _dev/azit-pixelize.py */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fffdfd; color: #222; font-size: 16px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 900; margin: 22px 0 8px; }
+  .sub { font-size: 14px; color: #666; margin: 0 0 12px; line-height: 1.5; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cap { font-size: 15px; font-weight: 800; margin: 0 0 6px; text-align: center; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #efe6da; image-rendering: pixelated; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .it { background: #efe6da; border-radius: 10px; padding: 8px; }
+  .it p { margin: 6px 0 0; font-size: 14px; font-weight: 700; text-align: center; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; }
+  .pair canvas { background: transparent; }
+  .pair small { display: block; text-align: center; font-size: 14px; color: #666; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+  button { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 1px solid #d9c7b4; background: #fff; cursor: pointer; }
+  button[aria-pressed="true"] { background: #a3466a; color: #fff; border-color: #a3466a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>도트 통일 — 전·후</h1>
+  <p class="sub">방은 도트 그대로 두고 판벽 위 검은 계단 선만 판벽 색으로 낮췄어요. 매끈하던 소품 24장(커피 머신·책상·주방·선반·계단 …)은 방과 같은 점 크기(원본 4.5픽셀 = 방 한 점)로 바꿨어요. 원본은 남겨 둬서 언제든 되돌릴 수 있어요.</p>
+
+  <h2>① 확대 — 판벽 모서리 + 커피 머신(보내 주신 화면 자리)</h2>
+  <div class="two">
+    <div><p class="cap">전</p><canvas id="z-old"></canvas></div>
+    <div><p class="cap">후</p><canvas id="z-new"></canvas></div>
+  </div>
+
+  <h2>② 소품 24장</h2>
+  <div class="row" id="scale"></div>
+  <div class="grid" id="items"></div>
+</div>
+<script>
+(function () {
+  var NAMES = ['coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'coffee_cup', 'desk_boss', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef',
+    'shelf_cloud', 'shelf_cubby', 'shelf_ladder', 'shelf_wall', 'pet_stairs', 'table_small', 'telescope', 'stroller', 'toy_bone', 'toy_chicken', 'carrot_plush', 'lamp_stand', 'lamp_stand_on'];
+  var KO = { coffee_machine: '커피 머신', coffee_machine_on: '커피 머신(내리는 중)', coffee_machine_cup: '커피 머신(잔)', coffee_cup: '커피 잔', desk_boss: '사장님 책상', kimchi_jar: '김치 항아리', kimchi_jar_open: '김치 항아리(열림)',
+    kimchi_plate: '김치 접시', kitchen_chef: '주방', kitchen_chef_on: '주방(요리 중)', hood_chef: '후드', shelf_cloud: '구름 선반', shelf_cubby: '칸 선반', shelf_ladder: '사다리 선반', shelf_wall: '벽 선반', pet_stairs: '강아지 계단',
+    table_small: '작은 탁자', telescope: '망원경', stroller: '개모차', toy_bone: '뼈다귀', toy_chicken: '고무 닭', carrot_plush: '당근 인형', lamp_stand: '스탠드', lamp_stand_on: '스탠드(켬)' };
+  var HD = 4.5;
+  function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  // ① 확대
+  Promise.all([load('sian-ref/azit-hd/hardline/room.webp'), load('icons/azit-hd/room.webp?v=4'), load('sian-ref/azit-hd/smooth-orig/coffee_machine.webp'), load('icons/azit-hd/coffee_machine.webp?v=4')]).then(function (a) {
+    var R = [760, 440, 1220, 800], at = [800, 520];
+    [['z-old', a[0], a[2]], ['z-new', a[1], a[3]]].forEach(function (x) {
+      var c = document.getElementById(x[0]), w = R[2] - R[0], h = R[3] - R[1]; c.width = w * 2; c.height = h * 2;
+      var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.drawImage(x[1], R[0], R[1], w, h, 0, 0, c.width, c.height);
+      if (x[2]) g.drawImage(x[2], (at[0] - R[0]) * 2, (at[1] - R[1]) * 2, x[2].width * 2, x[2].height * 2);
+    });
+  });
+  // ② 소품 — 앱 크기(방 한 점 = 화면 1픽셀 × 휴대폰 3배) · 확대(원본 그대로)
+  var SCALES = [['앱에서 보이는 크기', 3 / HD], ['원본 크기(확대)', 1]], cur = 0, pics = {};
+  var box = document.getElementById('scale');
+  SCALES.forEach(function (s, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = s[0]; b.setAttribute('aria-pressed', String(i === 0));
+    b.onclick = function () { cur = i; [].forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); render(); };
+    box.appendChild(b);
+  });
+  function render() {
+    var k = SCALES[cur][1];
+    NAMES.forEach(function (n) {
+      var p = pics[n]; if (!p) return;
+      [p.o, p.n].forEach(function (im, j) {
+        var c = p.c[j]; if (!im) return; c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+        c.style.width = (c.width / 2) + 'px'; c.style.maxWidth = '100%';
+      });
+    });
+  }
+  var grid = document.getElementById('items');
+  Promise.all(NAMES.map(function (n) {
+    var d = document.createElement('div'); d.className = 'it';
+    d.innerHTML = '<div class="pair"><div><canvas></canvas><small>전</small></div><div><canvas></canvas><small>후</small></div></div><p></p>';
+    d.querySelector('p').textContent = KO[n] || n; grid.appendChild(d);
+    var cs = d.querySelectorAll('canvas');
+    return Promise.all([load('sian-ref/azit-hd/smooth-orig/' + n + '.webp'), load('icons/azit-hd/' + n + '.webp?v=4')]).then(function (a) { pics[n] = { o: a[0], n: a[1], c: cs }; });
+  })).then(render);
+})();
+</script>
+</body>
+</html>
