@@ -135,8 +135,14 @@
   // 말마다 이어 쓰는 꼴(~고)과 꾸미는 꼴(~은) 둘. 답을 하나도 안 골랐으면 null(예전 문장 그대로)
   var SNIFF = { 5: ['냄새를 실컷 맡고', '냄새를 실컷 맡은'], 4: ['냄새를 많이 맡고', '냄새를 많이 맡은'], 3: ['냄새도 맡고', '냄새도 맡은'],
     2: ['냄새를 조금 맡고', '냄새를 조금 맡은'], 1: ['냄새는 거의 못 맡고', '냄새는 거의 못 맡은'] };
+  // 12/01 기록 적는 칸 자세히 — 오늘 있었던 일(did, 여러 개)·하늘(weather)도 문장 재료로. 있었던 일이 먼저, 그다음 하늘·냄새·응가
+  var DID = { new: ['새 길로 가서', '새 길로 간', '새 길'], friend: ['친구를 만나고', '친구를 만난', '친구를 만남'], run: ['신나게 뛰고', '신나게 뛴', '신나게 뜀'],
+    slow: ['느긋하게 걷고', '느긋하게 걸은', '느긋하게 걸음'], rest: ['쉬엄쉬엄 쉬어 가고', '쉬엄쉬엄 쉬어 간', '쉬었다 옴'] };
+  var WXS = { clear: ['맑은 하늘 아래 걷고', '맑은 하늘 아래 걸은', '맑음'], rain: ['빗속을 걷고', '빗속을 걸은', '비'], snow: ['눈을 맞으며 걷고', '눈을 맞으며 걸은', '눈'] };
   function endOf(w) {
     var sn = Math.round(Number(w.sniff) || 0), pp = Math.round(Number(w.poop) || 0), bits = [];
+    (Array.isArray(w.did) ? w.did : []).forEach(function (k) { if (DID[k]) bits.push({ p: DID[k], why: '있었던 일 ' + DID[k][2] }); });
+    if (WXS[w.weather]) bits.push({ p: WXS[w.weather], why: '하늘 ' + WXS[w.weather][2] });
     if (SNIFF[sn]) bits.push({ p: SNIFF[sn], why: '냄새 ' + sn + '/5' });
     if (pp >= 2) bits.push({ p: ['응가를 두어 번 치우고', '응가를 두어 번 치운'], why: '응가 2번 이상' });
     else if (pp === 1) bits.push({ p: ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
@@ -158,10 +164,11 @@
     var a = r.start == null ? fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0]
       : fs.filter(function (f) { return f.lead; })[0];
     var lead = a ? a.lead : seasonText(r.date) + (r.tod ? '의 ' + r.tod : '');
-    var frontOf = function (u) { return u.length === 2 ? u[0].p[0] + ' ' + u[1].p[1] : u.length ? u[0].p[1] : ''; };
-    var use = end.bits;
-    if ((lead + frontOf(use)).length > 30 && use.length === 2) use = use.slice(0, 1);
-    if ((lead + frontOf(use)).length > 34) use = [];
+    // 여럿이면 앞은 이어 쓰는 꼴(~고), 마지막만 꾸미는 꼴(~은) — 세 개까지, 길면 뒤에서부터 덜어 낸다
+    var frontOf = function (u) { return u.map(function (x, i) { return i === u.length - 1 ? x.p[1] : x.p[0]; }).join(' '); };
+    var use = end.bits.slice(0, 3);
+    while (use.length > 1 && (lead + frontOf(use)).length > (use.length >= 3 ? 40 : 32)) use = use.slice(0, -1);
+    if ((lead + frontOf(use)).length > 36) use = [];
     var front = frontOf(use), why = use.map(function (u) { return u.why; });
     if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '조금 아쉬워요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
@@ -380,6 +387,13 @@
     return at < 0 ? all.length : at;
   }
 
-  window.WalsonMemory = { open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
+  // 산책 끝 기록 칸의 "별에 적을 한 줄"(12/01) — 별 기억 카드에서 남기는 한 줄과 같은 자리(빈 글이면 지움, 고친 문장 edit은 그대로)
+  function setLine(w, text) {
+    var all = load(), id = idOf(w), t = String(text || '').trim().slice(0, 40), cur = all[id] || {};
+    if (t) cur.line = t; else delete cur.line;
+    if (cur.edit || cur.line) { cur.at = Date.now(); all[id] = cur; } else delete all[id];
+    save(all);
+  }
+  window.WalsonMemory = { setLine: setLine, open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
     sunsetMin: sunsetMin, moonAge: moonAge, moonName: moonName, termOf: termOf };
 })();
