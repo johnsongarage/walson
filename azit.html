@@ -2071,6 +2071,52 @@
     });
   }
   function toDots(g) { g.setTransform(Z, 0, 0, Z, -OX * Z, -OY * Z); }   // 아래 그리기는 모두 방 점 단위로
+  // 창밖 비·눈 내리기(12/01 가르시아 "눈이나 비는 내리는 효과 있어야겠지?" → "응, 만들어 줘") — 창밖 판(비·눈)을 고르면 창유리 안에서만 내린다.
+  // 그림은 배경만(밤 별처럼 내리는 건 앱이), 유리 자리 = 창밖 판의 보이는 곳(커튼이 덮은 곳은 판에서 빠져 있음) ∩ 유리 네 모서리(WIN_GLASS — 창턱 띠 빼기).
+  // 비는 비스듬한 가는 줄이 빠르게, 눈은 작은 점이 흔들리며 천천히. 숫자는 창밖 판 픽셀(230×410) 단위. 동작 줄이기면 멈춘 한 장면
+  var WIN_GLASS = [[8, 29], [221, 114], [221, 356], [8, 267]];
+  var WEATHER = {
+    rain: { n: 34, speed: 520, len: 22, slant: 0.22, w: 1.3, color: 'rgba(225, 238, 255, 0.6)' },
+    snow: { n: 46, speed: 38, r: [1.6, 3], sway: 7, color: 'rgba(255, 255, 255, 0.9)' }
+  };
+  var wxMask = { key: '' }, wxCanvas = null, wxSeed = [];
+  function weatherSky(o) { var k = o && skyNow(o); return WEATHER[k] && winPics[k] ? k : ''; }
+  function weatherOn() { return !RM && !!weatherSky(cur); }
+  function drawWeather(g, o) {
+    var sk = weatherSky(o); if (!sk) return;
+    var mw = Math.max(1, Math.round(WIN_BOX[2] * Z)), mh = Math.max(1, Math.round(WIN_BOX[3] * Z)), k = mw / 230;
+    var key = sk + '|' + mw + 'x' + mh;
+    if (wxMask.key !== key) {   // 유리 자리 — 창밖 판 알파 ∩ 유리 네 모서리
+      var m = document.createElement('canvas'); m.width = mw; m.height = mh;
+      var mg = m.getContext('2d'); mg.drawImage(winPics[sk], 0, 0, mw, mh);
+      mg.globalCompositeOperation = 'destination-in'; mg.beginPath();
+      WIN_GLASS.forEach(function (q, i) { mg[i ? 'lineTo' : 'moveTo'](q[0] * k, q[1] * k); }); mg.closePath(); mg.fillStyle = '#000'; mg.fill();
+      wxMask = { key: key, c: m };
+      wxCanvas = document.createElement('canvas'); wxCanvas.width = mw; wxCanvas.height = mh;
+    }
+    var w = WEATHER[sk], c = wxCanvas, x = c.getContext('2d'), t = RM ? 3.7 : performance.now() / 1000;
+    while (wxSeed.length < 60) wxSeed.push([Math.random(), Math.random(), Math.random()]);
+    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, mw, mh);
+    x.fillStyle = x.strokeStyle = w.color;
+    if (sk === 'rain') {
+      x.lineWidth = Math.max(1, w.w * k); x.beginPath();
+      for (var i = 0; i < w.n; i++) {
+        var r = wxSeed[i], span = 410 + w.len, y = ((t * w.speed * (0.85 + r[2] * 0.3) + r[1] * span) % span) - w.len;
+        var x0 = r[0] * 300 - 40 - y * w.slant;   // 비스듬히 — 위가 오른쪽
+        x.moveTo(x0 * k, y * k); x.lineTo((x0 - w.len * w.slant) * k, (y + w.len) * k);
+      }
+      x.stroke();
+    } else {
+      for (var j = 0; j < w.n; j++) {
+        var q = wxSeed[j], sp = 410 + 10, yy = ((t * w.speed * (0.7 + q[2] * 0.6) + q[1] * sp) % sp) - 5;
+        var xx = q[0] * 240 - 5 + Math.sin(t * (0.8 + q[2]) + q[0] * 9) * w.sway, rr = w.r[0] + (w.r[1] - w.r[0]) * q[2];
+        x.beginPath(); x.arc(xx * k, yy * k, Math.max(0.6, rr * k), 0, Math.PI * 2); x.fill();
+      }
+    }
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(wxMask.c, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(c, WIN_BOX[0], WIN_BOX[1], WIN_BOX[2], WIN_BOX[3]);
+  }
   // 밤 창유리 별(2026-11-27 첫 경험 ④) — 분홍 만난 날 별 하나 + 이번 달 뜬 별 수만큼 작은 별. g는 방 점 단위, 창 칸은 WIN_BOX
   function winStars(g) {
     if (!window.WalsonStars) return;
@@ -2234,6 +2280,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
     toDots(ctx);   // 아래는 모두 방 점 단위로(보는 칸 밖은 잘려 안 보임)
+    drawWeather(ctx, o);   // 창밖 비·눈(12/01) — 소품·강아지보다 먼저(앞에 선 것이 가린다)
     sprites = wallHits.slice();
     var things = [];
     var fj = fetchJob, tnow = nowSec();
@@ -4773,7 +4820,7 @@
     if (raf || idle || document.hidden) return;
     if (copter) { raf = requestAnimationFrame(step); return; }
     if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
-    else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, 150);
+    else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }
   document.addEventListener('visibilitychange', function () {
