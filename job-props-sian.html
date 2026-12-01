@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>직업 소품 시안 — 소품 + 상호작용 먼저</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 직업 소품 시안(2026-12-02 가르시아 "직업을 막 찍을 게 아니라 직업별로 소품을 만들고 아지트에서 상호작용을 하는 게 먼저" → "소품 프롬프트 시안 만들어 줘").
+     방에서 일하는 건 강아지 그림이 아니라 소품 — 다가가기 → 소품이 바뀜(켠 그림 · 타기) → 한마디. 강아지는 옷 입은 기본 자세만.
+     이미 있는 셋(사장님 책상 · 주방 · 커피 머신)과 같은 틀로 새 직업 다섯(주부 · 판사 · 라이더 · 개발자 · 의사)의 소품.
+     프롬프트는 아지트 소품 기준 2판 그대로(asset-style-sian.html · sian-ref/azit-more/prompts.md) — 화풍 견본 sian-ref/azit-style/style-ref.png를 1번 그림으로.
+     켠 그림은 같은 대화에 "Same image exactly … Change only this"(레코드 플레이어 때와 같게). 받은 그림 넣기는 _dev/azit-asset.py.
+     미리 보기는 이 브라우저 안에서만 — 어디로도 안 보냄. */
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.55; background: #fbf6f1; color: #3a2e2a; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 70px; }
+  h1 { font-size: 24px; font-weight: 900; margin: 0; }
+  .sub { margin: 6px 0 0; font-size: 15px; color: #5a4a42; word-break: keep-all; }
+  .sub a { color: #A3466A; font-weight: 800; }
+  h2 { font-size: 20px; font-weight: 900; margin: 28px 0 8px; }
+  .panel { background: #fff; border: 1px solid #eadbd0; border-radius: 18px; padding: 14px 16px; }
+  .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .flow div { background: #fbf6f1; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+  .flow b { display: block; font-size: 16px; }
+  .have { display: flex; flex-wrap: wrap; gap: 10px; }
+  .have figure { margin: 0; background: #fbf6f1; border-radius: 12px; padding: 8px 10px; text-align: center; font-size: 14px; }
+  .have img { display: block; height: 70px; margin: 0 auto 4px; image-rendering: pixelated; }
+  .opts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 15px; margin: 0 0 4px; }
+  .opts a { color: #A3466A; font-weight: 800; }
+  .opts select { font: inherit; font-size: 15px; font-weight: 800; border: 1.5px solid #e2d3c8; border-radius: 10px; padding: 4px 8px; background: #fff; }
+  .job { margin-top: 18px; }
+  .job h3 { font-size: 19px; font-weight: 900; margin: 0 0 6px; }
+  .job h3 small { font-size: 14px; font-weight: 700; color: #7a6a62; margin-left: 6px; }
+  .prop { border-top: 1px dashed #eadbd0; padding-top: 12px; margin-top: 12px; }
+  .prop:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .ptop { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+  .ptop b { font-size: 17px; }
+  .chip { font-size: 13px; font-weight: 800; border-radius: 999px; padding: 2px 9px; background: #f4ece6; color: #5a4a42; }
+  .chip.k-ride { background: #e7f1fb; color: #2d5a87; }
+  .chip.k-on { background: #f9eeda; color: #8a5a12; }
+  .how { margin: 6px 0 0; font-size: 15px; word-break: keep-all; }
+  .need { margin: 4px 0 0; font-size: 14px; color: #7a6a62; word-break: keep-all; }
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+  .st { background: #fbf6f1; border-radius: 14px; padding: 10px 12px; }
+  .st .nm { font-size: 15px; font-weight: 900; }
+  .st .nm code { font: 13px ui-monospace, Consolas, monospace; background: #fff; border-radius: 6px; padding: 1px 5px; color: #5a4a42; }
+  .st p { margin: 4px 0 0; font-size: 14px; color: #6a5a52; word-break: keep-all; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button.b, label.b { font: inherit; font-size: 14px; font-weight: 800; border: 1.5px solid #e2d3c8; background: #fff; color: #3a2e2a; border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+  button.b.main { background: #B4567A; border-color: #B4567A; color: #fff; }
+  label.b input { display: none; }
+  details { margin-top: 8px; }
+  details summary { font-size: 14px; font-weight: 800; color: #7a6a62; cursor: pointer; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.5 ui-monospace, Consolas, monospace; background: #fff; border-radius: 10px; padding: 10px; margin: 6px 0 0; }
+  canvas.pv { display: block; width: 100%; height: auto; margin-top: 8px; background: #efe6da; border-radius: 10px; image-rendering: pixelated; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(58, 46, 42, .92); color: #fff; font-size: 15px; font-weight: 800; border-radius: 999px; padding: 9px 18px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  @media (max-width: 640px) { .flow { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>직업 소품 시안</h1>
+  <p class="sub">방에서 일하는 건 강아지 그림이 아니라 소품이에요. 직업마다 소품을 하나(많아야 둘) 놓고, 우리 개가 가서 쓰면 소품이 바뀌어요. 강아지는 옷 입은 기본 자세만 있으면 돼요. <a href="https://claude.ai/artifact/Jws2XMcKLGTxc4qRaPrc59" target="_blank" rel="noopener">기획 문서 ›</a></p>
+
+  <h2>상호작용 — 세 박자</h2>
+  <div class="panel">
+    <div class="flow">
+      <div><b>1 다가가기</b>소품을 두 번 누르면 우리 개가 옆으로(지금 소품과 놀기 그대로)</div>
+      <div><b>2 소품이 바뀜</b><span class="chip k-ride">타기</span> 안에 들어가 얼굴만 · <span class="chip k-on">켜기</span> 노는 동안 켠 그림으로</div>
+      <div><b>3 한마디</b>직업 말투로 한 줄(역할 성격 따라) — 먹거나 마시는 말은 없음</div>
+    </div>
+  </div>
+
+  <h2>이미 있는 셋</h2>
+  <div class="panel have">
+    <figure><img src="icons/azit-room/desk_boss.png" alt="">개사장 · 사장님 책상<br><span class="chip k-ride">타기</span></figure>
+    <figure><img src="icons/azit-room/kitchen_chef.png" alt="">개요리사 · 주방<br><span class="chip k-on">켜기</span> 냄비 끓음</figure>
+    <figure><img src="icons/azit-room/coffee_machine.png" alt="">개바리스타 · 커피 머신<br><span class="chip k-on">켜기</span> 잔이 생김</figure>
+  </div>
+
+  <h2>새 다섯 — 프롬프트</h2>
+  <div class="panel">
+    <div class="opts">
+      <span>1번 그림: <a href="sian-ref/azit-style/style-ref.png" download="walson-style-ref.png">화풍 견본 받기</a></span>
+      <label><input type="checkbox" id="photo"> 실물 사진도 붙임(2번 그림)</label>
+      <span>크기 비교 강아지 <select id="cmpdog"></select></span>
+    </div>
+    <p class="need">소품마다 새 대화. 기본 그림을 받은 뒤 켠 그림은 <b>같은 대화</b>에 이어서 보내요(같은 그림을 고치는 거라서). 받은 그림은 채팅에 올리고 "넣어 줘" — 같은 도트로 맞춰 넣어요.</p>
+    <div id="jobs"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var toastT = null;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 1600); }
+  function copy(text, what) {
+    function ok() { toast(what + ' 복사했어요'); }
+    function old() { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); var r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; } t.remove(); if (r) ok(); else toast('복사가 안 됐어요 — 펼쳐서 직접 골라 주세요'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, old); else old();
+  }
+
+  // 아지트 소품 기준 2판(asset-style-sian.html prompt()와 같은 글 — 고칠 땐 같이)
+  var FLOOR = "Ignore the photo's angle. It stands on the floor, seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.";
+  function base(p, photo) {
+    return 'Create a brand-new image from scratch on a blank white canvas. Attached images are references only — do not edit, trace or blend them, and nothing from them may appear directly in the result.\n' +
+      '- Image 1 (style reference): match EXACTLY this chunky cozy pixel-art style — every pixel is a clear square block, a 1-block dark-brown outline around the object, simple 2–3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients, no painterly or vector look.\n' +
+      (photo ? "- Image 2 (real photo): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its angle, lighting, background and any brand names or text.\n" : '') +
+      'Pixel grid: the object is about ' + p.w + ' × ' + p.h + ' big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.\n' +
+      'Draw ONE object only: ' + p.what + '.\n' + FLOOR + '\n' +
+      'Pure white background (#FFFFFF), including gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.';
+  }
+  function state(change) {
+    return 'Same image exactly — same object, same size, same position, same angle, same white background. Change only this: ' + change + ' Nothing else changes.';
+  }
+
+  // 새 직업 다섯의 소품. kind: ride(안에 들어가 얼굴만 — azit.html RIDES, 창 그림은 받은 뒤 스크립트로) · on(노는 동안 켠 그림 — litPic)
+  // w·h = 점(방 한 점 = 원본 4.5픽셀). 강아지 키는 44점. 크기는 지금 소품에 빗대어(유모차 39×55 · 사장님 책상 80×82 · 작은 테이블 50×39 · 방석 45×27)
+  var JOBS = [
+    { ko: '개주부', role: '체크 앞치마 · 머릿수건', props: [
+      { id: 'laundry_basket', ko: '빨래 바구니', w: 48, h: 36, kind: 'ride', say: '뽀송뽀송, 여기 내 자리!',
+        how: '바구니에 폴짝 들어가 앞 테두리 위로 얼굴만 쏙(개집·유모차와 같은 타기). 빨래 위에 눕는 개 — 다 아는 장면.',
+        need: '앱: RIDES 한 줄 + 입구 창 그림(받은 뒤 스크립트) · 주부 역할일 때 생김(roleHouse)',
+        what: 'a big round woven laundry basket in light honey-colored wicker with two side handles and a soft pastel-pink cloth liner folded over the rim. A few folded white and pale-blue towels lie flat at the very bottom inside; the rest of the inside is EMPTY and roomy, deep enough for a small dog to sit in with only its head above the front rim',
+        states: [] },
+      { id: 'vacuum', ko: '청소기', w: 24, h: 46, kind: 'on', say: '으악, 청소기다!',
+        how: '옆에 가면 청소기가 혼자 켜지고 우리 개는 화들짝 뒤로 폴짝(새 작은 움직임 하나). 청소기 무서워하는 개.',
+        need: '앱: litPic 한 줄(vacuum_on) + 화들짝 움직임 · roleHouse',
+        what: 'a small cute upright vacuum cleaner: a rounded pastel-yellow body with a clear dust cup, a long gray handle with a loop grip on top, a flat gray floor head at the bottom, and a power cord coiled on two hooks at the back',
+        states: [{ id: 'vacuum_on', ko: '켬', change: 'the vacuum is switched on — a small round light on its body glows red, two tiny wiggle lines appear on each side of the floor head, and a few small gray dust specks swirl into the floor head.' }] } ] },
+    { ko: '개판사', role: '검은 법복', props: [
+      { id: 'judge_bench', ko: '판사석(법대 + 의자 + 의사봉)', w: 66, h: 64, kind: 'ride', say: '판결합니다. 간식 무죄!',
+        how: '법대 뒤 의자에 앉아 얼굴만(사장님 책상과 같은 타기). 앉아 있는 동안 의사봉 두 그림이 번갈아 — 땅땅땅.',
+        need: '앱: RIDES 한 줄 + 의자 등판 창 그림(desk_boss_win처럼) · 앉은 동안 기본·켠 그림 번갈아 · roleJudge',
+        what: 'a small wooden judge\'s bench: a tall front desk panel in dark walnut wood with a simple carved border and a small gold scales emblem in the middle (no letters), its flat top clearly visible; a tall dark-red leather high-backed chair stands right behind the bench with only its upper back showing above it; on the bench top, to the right, a small wooden gavel lies on a round wooden sound block. Leave the bench top in front of the chair back clear',
+        states: [{ id: 'judge_bench_on', ko: '의사봉 듦', change: 'the gavel is now lifted up in the air above the sound block, tilted, ready to strike, with two short curved motion lines above it.' }] } ] },
+    { ko: '개라이더', role: '노란 헬멧 · 파란 조끼', props: [
+      { id: 'scooter', ko: '배달 스쿠터', w: 56, h: 50, kind: 'ride', say: '배달 출발! 부릉부릉',
+        how: '스쿠터에 올라 앞 가림판 위로 얼굴만(유모차처럼 타기). 타는 동안 앞뒤로 살짝 움직이고, 켠 그림(불빛·배기)으로.',
+        need: '앱: RIDES 한 줄(roll 있음) + 가림판 위 창 그림 · litPic(scooter_on) · roleRider',
+        what: 'a small cute retro delivery scooter in red and cream: a tall rounded front leg shield (tall enough that a small dog sitting on the seat behind it is hidden up to its chin), a round headlight on the handlebars, a cushioned seat behind the shield, two small black wheels, and a square red delivery box with a cream lid strapped on a rack behind the seat. Its front with the headlight faces the lower left. Plain colors only — no logo, letters or numbers anywhere',
+        states: [{ id: 'scooter_on', ko: '시동', change: 'the scooter is running — the headlight glows warm yellow with a few short light rays, and two small round gray exhaust puffs float out from the back near the rear wheel.' }] } ] },
+    { ko: '개개발자', role: '후드티 · 동그란 안경', props: [
+      { id: 'dev_desk', ko: '개발자 책상', w: 56, h: 52, kind: 'on', say: '버그 잡는 중… 타닥타닥!',
+        how: '책상 앞에 서서 타닥타닥(통통 놀기), 그동안 화면이 켜져요. 가끔(열에 하나) 연기 그림 — 실수.',
+        need: '앱: litPic 한 줄(dev_desk_on · 가끔 dev_desk_oops) · roleDev',
+        what: 'a small low computer desk in light wood with a big monitor on it whose screen faces the lower left (toward the viewer), the screen switched off (dark charcoal), a small keyboard in front of it, a yellow rubber duck sitting at the left corner of the desk and a small potted cactus at the right corner. The floor space in front of the desk is open',
+        states: [
+          { id: 'dev_desk_on', ko: '화면 켬', change: 'the monitor is switched on — its screen glows dark navy with rows of short colorful blocks like lines of code (pink, yellow, sky blue and white blocks, no real letters) and one small blinking cursor block.' },
+          { id: 'dev_desk_oops', ko: '연기(실수 — 있으면)', change: 'something went wrong — the monitor screen turns plain bright blue and a small round gray puff of smoke rises from behind the monitor.' } ] } ] },
+    { ko: '개의사', role: '흰 가운 · 청진기', props: [
+      { id: 'exam_bed', ko: '진료 침대 + 곰 인형 환자', w: 62, h: 40, kind: 'on', say: '곰돌이 환자, 다 나았어요!',
+        how: '침대 옆에서 진찰(올려다보기), 그동안 곰 인형에 붕대가 감기고 하트가 떠요.',
+        need: '앱: litPic 한 줄(exam_bed_on) · roleDoc',
+        what: 'a small low pet-clinic examination bed with a padded sky-blue mattress, short silver legs and a little white pillow at the left end, and a light-brown teddy bear patient lying on it on its back with its head on the pillow',
+        states: [{ id: 'exam_bed_on', ko: '치료 끝', change: 'the teddy bear now has a white bandage wrapped around one arm, a small round plaster on its head, and one small red heart floats just above it.' }] } ] },
+  ];
+
+  var DOGS = [['shiba', '시바'], ['pom', '포메'], ['maltese', '말티즈'], ['frenchie', '프렌치불독'], ['golden', '골든 리트리버'], ['dachs', '닥스훈트'], ['beagle', '비글'], ['bichon', '비숑']];
+  DOGS.forEach(function (d) { var o = document.createElement('option'); o.value = d[0]; o.textContent = d[1]; $('cmpdog').appendChild(o); });
+  var dogPic = {}, got = {};
+  function loadDog(id) {
+    if (dogPic[id]) return Promise.resolve(dogPic[id]);
+    return new Promise(function (ok) { var im = new Image(); im.onload = function () { dogPic[id] = im; ok(im); }; im.onerror = function () { ok(null); }; im.src = 'icons/dot-dogs/' + id + '.webp'; });
+  }
+
+  function render() {
+    var photo = $('photo').checked, box = $('jobs'); box.innerHTML = '';
+    JOBS.forEach(function (j) {
+      var el = document.createElement('div'); el.className = 'job';
+      el.innerHTML = '<h3>' + j.ko + '<small>옷 ' + j.role + '</small></h3>';
+      j.props.forEach(function (p) {
+        var pe = document.createElement('div'); pe.className = 'prop';
+        var kc = p.kind === 'ride' ? '<span class="chip k-ride">타기</span>' : '<span class="chip k-on">켜기</span>';
+        pe.innerHTML = '<div class="ptop"><b>' + p.ko + '</b>' + kc + '<span class="chip">' + p.w + '×' + p.h + '점</span><span class="chip">“' + p.say + '”</span></div>' +
+          '<p class="how">' + p.how + '</p><p class="need">' + p.need + '</p>';
+        var sts = document.createElement('div'); sts.className = 'states';
+        var list = [{ id: p.id, ko: '기본', text: base(p, photo), first: true }].concat(p.states.map(function (s) { return { id: s.id, ko: s.ko, text: state(s.change) }; }));
+        list.forEach(function (s) {
+          var c = document.createElement('div'); c.className = 'st';
+          c.innerHTML = '<div class="nm">' + s.ko + ' <code>' + s.id + '</code></div>' +
+            '<p>' + (s.first ? '새 대화 · 1번 그림 화풍 견본' + (photo ? ' · 2번 그림 실물 사진' : '') : '기본 그림을 받은 같은 대화에 이어서') + '</p>' +
+            '<div class="btns"><button type="button" class="b main">프롬프트 복사</button><button type="button" class="b">저장 이름</button>' +
+            '<label class="b">받은 그림 보기<input type="file" accept="image/*"></label></div>' +
+            '<details><summary>프롬프트 펼치기</summary><pre></pre></details><canvas class="pv" hidden></canvas>';
+          c.querySelector('pre').textContent = s.text;
+          var bs = c.querySelectorAll('button');
+          bs[0].addEventListener('click', function () { copy(s.text, p.ko + ' ' + s.ko + ' 프롬프트'); });
+          bs[1].addEventListener('click', function () { copy(s.id + '.png', '저장 이름'); });
+          var cv = c.querySelector('canvas');
+          c.querySelector('input').addEventListener('change', function () {
+            var f = this.files && this.files[0]; if (!f) return;
+            var im = new Image(); im.onload = function () { got[s.id] = im; URL.revokeObjectURL(im.src); draw(cv, s.id, p.w); }; im.src = URL.createObjectURL(f); this.value = '';
+          });
+          if (got[s.id]) draw(cv, s.id, p.w);
+          sts.appendChild(c);
+        });
+        pe.appendChild(sts); el.appendChild(pe);
+      });
+      box.appendChild(el);
+    });
+  }
+
+  // 받은 그림 → 바탕 빼기 → 가로 w점 도트(asset-style-sian.html과 같은 셈) → 강아지(키 44점) 옆에 4배로
+  function cutBg(im) {
+    var W = Math.min(1024, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H);
+    var d = g.getImageData(0, 0, W, H), p = d.data, i;
+    var cs = [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]].map(function (q) { var k = (q[1] * W + q[0]) * 4; return [p[k], p[k + 1], p[k + 2]]; });
+    var bg = [0, 1, 2].map(function (j) { var v = cs.map(function (c0) { return c0[j]; }).sort(function (a, b) { return a - b; }); return (v[1] + v[2]) / 2; });
+    var near = function (k) { return Math.abs(p[k] - bg[0]) + Math.abs(p[k + 1] - bg[1]) + Math.abs(p[k + 2] - bg[2]) < 60; };
+    var seen = new Uint8Array(W * H), st = [];
+    for (var x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); } for (var y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+    while (st.length) { var n = st.pop(); if (seen[n] || !near(n * 4)) continue; seen[n] = 1; p[n * 4 + 3] = 0; var xx = n % W;
+      if (xx > 0) st.push(n - 1); if (xx < W - 1) st.push(n + 1); if (n >= W) st.push(n - W); if (n < W * (H - 1)) st.push(n + W); }
+    var x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (i = 0; i < W * H; i++) if (p[i * 4 + 3] > 128) { var X = i % W, Y = (i / W) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    g.putImageData(d, 0, 0);
+    var o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1); o.getContext('2d').drawImage(c, -x0, -y0);
+    return o;
+  }
+  function toDots(src, w) {
+    var h = Math.max(1, Math.round(src.height * w / src.width));
+    var s = document.createElement('canvas'); s.width = w; s.height = h; var g = s.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+    var d = g.getImageData(0, 0, w, h), p = d.data, solid = new Uint8Array(w * h), i;
+    for (i = 0; i < w * h; i++) { if (p[i * 4 + 3] > 110) { solid[i] = 1; var a = p[i * 4 + 3] / 255; p[i * 4] /= a; p[i * 4 + 1] /= a; p[i * 4 + 2] /= a; p[i * 4 + 3] = 255; } else p[i * 4 + 3] = 0; }
+    for (i = 0; i < w * h; i++) { if (!solid[i]) continue; var x = i % w, y = (i / w) | 0;
+      var inner = x > 0 && x < w - 1 && y > 0 && y < h - 1 && solid[i - 1] && solid[i + 1] && solid[i - w] && solid[i + w];
+      if (!inner) { p[i * 4] = p[i * 4] * 0.28 + 18; p[i * 4 + 1] = p[i * 4 + 1] * 0.28 + 10; p[i * 4 + 2] = p[i * 4 + 2] * 0.28 + 8; } }
+    g.putImageData(d, 0, 0); return s;
+  }
+  function draw(cv, id, w) {
+    loadDog($('cmpdog').value).then(function (dg) {
+      var dots = toDots(cutBg(got[id]), w), DOG = 44, dw = dg ? Math.round(dg.naturalWidth * DOG / dg.naturalHeight) : 0, gap = 6, k = 4;
+      var W = dots.width + dw + gap * 3, H = Math.max(dots.height, DOG) + gap * 2;
+      cv.width = W * k; cv.height = H * k; cv.hidden = false;
+      var g = cv.getContext('2d'); g.fillStyle = '#efe6da'; g.fillRect(0, 0, cv.width, cv.height);
+      g.imageSmoothingEnabled = false; g.drawImage(dots, gap * k, (H - gap - dots.height) * k, dots.width * k, dots.height * k);
+      if (dg) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(dg, (gap * 2 + dots.width) * k, (H - gap - DOG) * k, dw * k, DOG * k); }
+      cv.style.maxWidth = Math.min(W * 4, 440) + 'px';
+    });
+  }
+  $('photo').addEventListener('change', render);
+  $('cmpdog').addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
