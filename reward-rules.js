@@ -262,6 +262,7 @@
   var WALK_REWARDS = {
     live:  { dayCap: 2, special: true, stars: true },
     after: { dayCap: 1, special: false, stars: false },   // 11/27 가르시아 "켜고 걸은 사람에게 이 정도 메리트는" — 별은 잰 산책만(이미 뜬 별은 walk-stars.js AFTER_KEEP로 남김)
+    rescuePerMonth: 5,   // 별로 올리기(12/01 가르시아 "구제 5회") — 다녀와서 적은 산책 중 그날 사진이 있는 것을 한 달 이만큼 별로(walk-stars.js rescue, 표시 rescued)
     starsPerDay: 1,   // 별자리 뼈대는 걸은 날 하루 몫씩(walk-stars.js — 11/28 별은 산책 한 번마다 하나, 뼈대는 날짜로 8일 완성)
     needScale: 1,
     // 산책 선물(11/29 가르시아 "둘 다 진행해서 배포" — 시안 walk-gift-sian.html의 B안): 산책 횟수로만 생기던 소품(조건이 walks 하나뿐인 30개)은
@@ -288,7 +289,7 @@
     return {
       live:  { dayCap: pick('live', 'dayCap'), special: pick('live', 'special'), stars: pick('live', 'stars') },
       after: { dayCap: pick('after', 'dayCap'), special: pick('after', 'special'), stars: pick('after', 'stars') },
-      starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES,
+      starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES, rescuePerMonth: pick('rescuePerMonth'),
       gift: { on: !!(WALK_REWARDS.gift && WALK_REWARDS.gift.on), from: (WALK_REWARDS.gift && WALK_REWARDS.gift.from) || '', perDay: (WALK_REWARDS.gift && WALK_REWARDS.gift.perDay) || 2 },
       betaOn: on, betaUntil: on ? (b.until || '') : '', betaLabel: b.label || '베타 기간'
     };
