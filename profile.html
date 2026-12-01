@@ -63,7 +63,8 @@
   .cl-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 6px 0; }
   .cl-check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .cl-codebox { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--panel-border); background: var(--bg); }
-  .cl-code { margin: 0 0 10px; font: 800 19px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-align: center; color: var(--ink); word-break: break-all; user-select: all; }
+  /* 12/01: 휴대폰 폭(390)에서 한 줄에 들어가게 글자를 폭에 맞추고, 넘치면 네 글자 묶음(하이픈 뒤)에서만 줄바꿈 — 글자 중간에서 끊기면 받아 적다 틀린다 */
+  .cl-code { margin: 0 0 10px; font: 800 clamp(15px, 4.4vw, 19px) ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-align: center; color: var(--ink); word-break: normal; overflow-wrap: anywhere; user-select: all; }
   .photo-acts { display: flex; gap: 8px; }
   .photo-act { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--panel-border); background: #fff; color: var(--ink);
     font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -120,7 +121,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=18"></script>
 <script src="backup.js?v=10"></script>
-<script src="cloud-backup.js?v=7"></script>
+<script src="cloud-backup.js?v=8"></script>
 <script src="image-editor.js?v=7"></script>
 <script src="sample-data.js?v=9"></script>
 <script src="dog-tags.js?v=2"></script>
@@ -611,7 +612,7 @@
   $('cl-go').addEventListener('click', function () {
     $('cl-go').disabled = true; busy('잠가서 올리는 중…');
     C.enable().then(function (r) {
-      busy('백업했어요(산책 ' + r.walks + '개). 아래 복구 코드를 꼭 보관해 주세요.');
+      busy('백업했어요(산책 ' + r.walks + '개). 복구 코드를 꼭 보관해 주세요.');   // 12/01 "아래" 뺌 — 이 줄은 코드 칸 밑에 뜬다
       paint(true);
     }).catch(function (e) { busy(e.message); check(); });
   });
@@ -654,6 +655,11 @@
     }).catch(function (e) { busy(e.message); });
   });
   paint(false);
+  // [산책]의 백업 묻기에서 [백업 켜기]로 왔으면(#cloud-start, 12/01) 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 백업]은 그대로 본인이
+  if (location.hash === '#cloud-start' && !((C.state() || {}).code)) {
+    $('cl-start').hidden = true; $('cl-consent').hidden = false;
+    setTimeout(function () { $('cloud').scrollIntoView({ block: 'start' }); }, 0);
+  }
 })();
 </script>
 </body>
