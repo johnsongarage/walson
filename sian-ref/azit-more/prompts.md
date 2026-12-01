@@ -1,4 +1,53 @@
-# 아지트 새 소품 — 선반 셋 · 레코드 플레이어 · 망원경 · 지붕 개집 · 거울 (2026-11-30)
+# 아지트 소품 프롬프트
+
+## 기준 프롬프트 — 새 소품은 이 틀로 (2026-12-01)
+
+가르시아 12/01 "화풍을 잡는 문장, 샘플 사진, 만들고 싶은 에셋의 실물 사진을 첨부해서 그려 내도록" → "기본으로 넣어 줘, 맨 위에".
+`[ ]`만 바꿔 끼운다. 화풍 문장·흰 바탕·금지 목록은 고치지 않는다(소품마다 달라지면 결과가 들쭉날쭉해진다).
+
+**붙이는 그림 두 장(순서 그대로):**
+1. 화풍 견본 한 장 — 바닥 소품·벽 선반은 커피 머신(`sian-ref/azit-role/coffee_machine.webp`), 벽 소품은 강아지 초상화(`sian-ref/azit-redo-1130/frame_dog.webp`).
+2. 만들고 싶은 물건의 실물 사진 한 장 — 물건 하나만 크게 나온 것. 상표·글자가 크게 찍힌 사진은 피한다.
+
+**지킬 것:**
+- 소품마다 **새 대화**(앞 그림을 닮아 간다).
+- 사진 각도는 따라가기 쉽다 — 각도 문장은 늘 "Ignore the photo's angle"로 시작. 그래도 각도는 받은 뒤 앱 쪽에서 방 기울기로 편다.
+- 선반 위·칸 안처럼 소품을 올릴 곳은 EMPTY, 칸 수는 글로 못 박는다(2단 수납장은 칸 안 소품이 가운데 판을 뚫어 보였다).
+- 다리·사다리 칸 사이도 흰 바탕(사다리 칸 사이가 흰 판으로 막혀 왔다).
+- 사진이 비쳐 나오면 같은 대화에 "Start over on a blank canvas. Remove every trace of both attached images."
+
+```
+Create a brand-new image from scratch on a blank white canvas. Two images are attached, each for ONE purpose only — do not edit, trace, overlay or blend either of them, and nothing from them may appear directly in the result.
+- Image 1 (style reference): copy ONLY its art style — a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+- Image 2 (real photo): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its camera angle, lighting, shadows, background, floor, and any brand names, logos or text.
+Draw ONE object only: [물건 이름 + 꼭 들어갈 부분 + 비워 둘 곳(선반 위·칸 안은 EMPTY)].
+[각도 — 아래 셋 중 하나]
+Proportions: [가로:세로], [크기 — 강아지 키·밥그릇 등에 빗대어].
+Pure white background (#FFFFFF), including any gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```
+
+**각도 문장(`[각도]` 자리에 하나):**
+
+바닥 소품
+```
+Ignore the photo's angle. It stands on the floor, seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+```
+
+벽 소품(넣을 때 앱이 벽 기울기로 민다)
+```
+Ignore the photo's angle. Seen perfectly straight from the front (flat front view, no perspective, no visible sides). Its back is flat as if fixed to a wall.
+```
+
+벽 선반(윗면이 보여야 소품을 올린다 — 왼쪽 벽엔 앱이 뒤집어 건다)
+```
+Ignore the photo's angle. Mounted on the RIGHT-hand wall of an isometric room (the wall is not drawn): its long front edge runs down to the lower right at about 22 degrees, and its flat top surface is clearly visible.
+```
+
+사진 없이 그릴 때는 2번 그림 줄을 빼고 첫 줄을 "One image is attached (style reference) …"로 — 아래 11/30 프롬프트들이 그 모양이다.
+
+---
+
+## 11/30 새 소품 — 선반 셋 · 레코드 플레이어 · 망원경 · 지붕 개집 · 거울
 
 가르시아 11/30 "깃발은 패스 · 선반 위치를 조절하게 · 선반 에셋 3가지 정도 늘리고 · 주크박스·망원경·지붕 있는 개집·거울도 배치"(다른 게임 화면을 참고로 보냄).
 참고 화면은 붙이지 않고 생김새를 글로 적었다(그 게임 그림을 베끼지 않음 — 생김새는 우리 식으로 바꿈).
@@ -123,27 +172,30 @@ Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no t
 ## 작은 테이블(바닥) — `table_small`
 
 12/01 가르시아 "작은 테이블도 하나 만들어야 해". 위판에 작은 소품(화분·컵·레코드)을 올리는 바닥 선반으로 쓴다 — 윗면이 넓게 보여야 한다.
-붙이는 그림: 커피 머신(방 각도 견본). 새 대화.
+같은 날 기준 틀로 바꿈(가르시아 "작은 테이블이랑 1단 수납장도 이 틀로"). **붙이는 그림:** ① 커피 머신(화풍 견본) ② 낮은 사각 사이드 테이블 실물 사진 한 장. 새 대화.
 
 ```
-Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
-Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
-Draw ONE object only: a small low square side table in warm light-oak wood — a thick flat tabletop with softly rounded corners and four short, slightly tapered legs. The tabletop is completely EMPTY (nothing on it) and its flat top surface is clearly visible.
-It stands on the floor: one side faces the lower left and the other faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Create a brand-new image from scratch on a blank white canvas. Two images are attached, each for ONE purpose only — do not edit, trace, overlay or blend either of them, and nothing from them may appear directly in the result.
+- Image 1 (style reference): copy ONLY its art style — a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+- Image 2 (real photo): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its camera angle, lighting, shadows, background, floor, and any brand names, logos or text.
+Draw ONE object only: a small low square side table in warm light-oak wood (follow the photo's shape and leg style; if the photo's wood is dark or painted, still draw it in warm light oak) — a thick flat tabletop and short legs. The tabletop is completely EMPTY (nothing on it) and its flat top surface is clearly visible.
+Ignore the photo's angle. It stands on the floor, seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
 Proportions: about 4:3 (wider than tall), about as tall as a small dog's back.
-Pure white background (#FFFFFF) — the gaps between the legs must also be plain white, with nothing behind the table. No floor, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+Pure white background (#FFFFFF), including any gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
 ```
+
 
 ## 1단 수납장(바닥) — `shelf_cubby` 다시
 
 12/01 가르시아 "1단 수납으로 해야겠네 — 가운데 선반을 뚫고 있어서": 2단은 칸 안 소품이 가운데 판 위로 비쳐 보인다(앱은 소품을 선반 앞에 그린다).
-칸을 하나로 — 안쪽 바닥 판 하나, 칸 높이를 넉넉히(작은 소품 키보다 크게). 받으면 같은 이름(shelf_cubby)으로 바꾼다. 견본: 커피 머신, 새 대화.
+칸을 하나로 — 안쪽 바닥 판 하나, 칸 높이를 넉넉히. 받으면 같은 이름(shelf_cubby)으로 바꾼다. 같은 날 기준 틀로 바꿈. **붙이는 그림:** ① 커피 머신(화풍 견본) ② 칸 하나짜리 낮은 오픈 수납장(큐브 선반) 실물 사진 한 장. 새 대화.
 
 ```
-Create a brand-new image from scratch on a blank white canvas. Do not edit, trace, overlay or blend the attached image — nothing from it (its object, outlines, colors in place, background) may appear in the result. Use it only to copy the art style.
-Draw in exactly the same art style as the attached reference image: a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette, seen from the same isometric 3/4 top-down angle.
-Draw ONE object only: a low open cubby shelf in soft mint-green painted wood with rounded corners — a flat empty top board, ONE single open compartment underneath (no middle shelf, no dividers, no doors, no back opening), and short round feet. The compartment is wide and tall, and its inside floor is a flat board that is clearly visible through the open front. Both the top board and the inside of the compartment are completely EMPTY.
-It stands on the floor: its long open front faces the lower left and its short side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Create a brand-new image from scratch on a blank white canvas. Two images are attached, each for ONE purpose only — do not edit, trace, overlay or blend either of them, and nothing from them may appear directly in the result.
+- Image 1 (style reference): copy ONLY its art style — a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette.
+- Image 2 (real photo): copy ONLY the object's shape, parts, proportions, material and main colors. Ignore its camera angle, lighting, shadows, background, floor, and any brand names, logos or text.
+Draw ONE object only: a low open cubby shelf (follow the photo's shape, but draw it in soft mint-green painted wood with rounded corners) — a flat top board and exactly ONE single open compartment underneath: no middle shelf, no dividers, no drawers, no doors. The compartment is wide and tall, and its inside floor is a flat board clearly visible through the open front. Short round feet. Both the top board and the inside of the compartment are completely EMPTY.
+Ignore the photo's angle. It stands on the floor, seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
 Proportions: about 3:2 (wider than tall), about as tall as a small dog.
-Pure white background (#FFFFFF). No floor, no wall, no cast shadow, no other objects, no dog, no text or letters, no watermark or logo. Keep the whole object in frame with a margin on every side. Square image.
+Pure white background (#FFFFFF), including any gaps inside the object (between legs, rungs, shelves). No floor, no wall, no cast shadow, no other objects, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
 ```

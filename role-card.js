@@ -16,7 +16,8 @@
   var BRAND = CFG.brand || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
   var CREAM = '#fffdfd', PINK = '#ff5c9d', INK = '#121215', INK2 = '#5c5560';
 
-  var FLAVORS = [['up', '위'], ['care', '걱정'], ['tsun', '츤데레']];
+  // 말 갈래 이름(12/1 가르시아 "역할 사진 말 갈래도 근엄개·걱정말개·츤데레개로" — [아지트] 성격 이름과 같게). 저장 값 up·care·tsun은 그대로
+  var FLAVORS = [['up', '근엄개'], ['care', '걱정말개'], ['tsun', '츤데레개']];
   function flavorName(v) { for (var i = 0; i < FLAVORS.length; i++) if (FLAVORS[i][0] === v) return FLAVORS[i][1]; return v === 'own' ? '직접 쓴 말' : ''; }
   var KINDS = {
     boss: { label: '개사장님', title: function (n) { return n ? n + ' 사장님' : '개사장님'; }, lines: {
