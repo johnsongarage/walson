@@ -45,7 +45,10 @@
       var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
       first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
     } catch (e2) { first = false; }
-    if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace('azit.html?first=1' + (q ? '&' + q.slice(1) : ''));
+    // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
+    var named = false;
+    try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
+    if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace((named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : ''));
     else location.replace('town.html' + q);
   } catch (e) { /* 모르면 [오늘] 그대로 */ }
 })();
