@@ -25,7 +25,7 @@ From the photo take only the dog: ignore the background, people, other animals, 
 Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
 Draw a character reference sheet of THIS ONE DOG, two views side by side, the same dog at the same size and the same pixel scale:
 LEFT - SIDE VIEW: standing on all four legs in a full side view facing RIGHT (nose toward the right edge, rump and tail toward the left), all four legs and the whole tail clearly visible, the tail in its natural relaxed position, the head in profile turned only slightly toward the viewer.
-RIGHT - SITTING VIEW: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+RIGHT - FRONT VIEW: sitting, full body, facing the viewer straight on - the face is a true front view, symmetrical: both eyes the same size, the nose in the exact middle, both ears seen from the front, looking straight out of the picture with a gentle happy look. The chest and both front legs face the viewer too.
 The markings sit on the same body parts in both views (face, chest, legs, back, tail), and the coat length and volume are the same in both views.
 Style: cute pixel art with chunky visible pixels and a dark outline, like a cozy indie game character.
 Each dog has a generous empty margin; the two dogs do not touch each other or the edges.
@@ -107,6 +107,12 @@ The whole image is square (1:1).
 ```
 
 ## 고치기(같은 대화에서)
+
+① 기준 그림에서 앉은 쪽 얼굴이 옆으로 돌아가 있을 때(12/01 첫 시험 — 치와와가 3/4 얼굴로 나옴):
+
+```
+Redraw only the RIGHT dog: make its face a true front view, looking straight at the viewer - symmetrical, both eyes the same size, the nose in the exact middle, both ears seen from the front. Keep the left dog, the markings, the colors, the pixel style and the green background exactly the same.
+```
 
 원반·고리를 그렸을 때:
 
