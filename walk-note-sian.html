@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>기록 적는 칸 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@300;500;800;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  기록 적는 칸 시안(2026-12-01 가르시아 "기록을 적는 칸을 별자리에 맞춰서 다시 그려볼 거야" → "기록 적는 칸 시안 만들어줘").
+  지금 산책 끝 화면(walk-end.html)의 질문들(충분했나요 · 응가 · 킁킁 · 사진)을 하늘 화면 분위기(남색 밤 · 함렛 글씨)로 다시 그리고,
+  적는 대로 공유 사진의 한 문장이 바뀌는 걸 아래에서 바로 본다. 답 = 별 사진 재료.
+  A안 한 화면 — 위에서 아래로 한 번에. B안 한 장씩 — 질문 하나씩 넘김(5060도 한 번에 하나만 봄).
+  새로 넣은 것: "오늘 있었던 일"(여러 개 고름 — 문장 재료) · 날씨 다섯(walk-weather-sian.html 제안을 같이 — 고를지는 따로) · 별에 적을 한 줄.
+  킁킁은 별 다섯을 켜는 모양(1~5 그대로). 이 화면은 시안이라 아무것도 저장하지 않는다. 사진은 가짜 그림.
+-->
+<style>
+  :root { --sky: #070920; --ink: #f4f1ff; --soft: rgba(230, 224, 255, .72); --line: rgba(255, 255, 255, .14); --chip: rgba(255, 255, 255, .07);
+    --on: rgba(255, 211, 138, .2); --onb: rgba(255, 211, 138, .75); --gold: #ffd38a; --btn: #b4567a;
+    --fh: 'Hahmlet', Pretendard, 'Apple SD Gothic Neo', serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--sky); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  body { background: radial-gradient(120% 70% at 50% 0%, #1d1f52 0%, #0b0d2c 45%, #070920 100%) no-repeat #070920; min-height: 100vh; }
+  .wrap { max-width: 430px; margin: 0 auto; padding: 12px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .seg { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); margin-bottom: 14px; }
+  .seg button { flex: 1; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: var(--ink); }
+  /* 머리 — 방금 뜬 별 */
+  .head { text-align: center; padding: 8px 0 6px; }
+  .orb { width: 74px; height: 74px; margin: 0 auto 6px; border-radius: 50%; background: radial-gradient(circle, #fff 0 5px, rgba(255, 182, 212, .75) 7px, rgba(255, 182, 212, .2) 22px, rgba(255, 182, 212, 0) 37px); animation: tw 3.2s ease-in-out infinite; }
+  @keyframes tw { 50% { transform: scale(1.08); opacity: .85; } }
+  .head b { display: block; font-family: var(--fh); font-size: 22px; font-weight: 800; }
+  .head small { display: block; margin-top: 4px; font-size: 15px; color: var(--soft); }
+  /* 질문 */
+  .q { margin-top: 16px; padding: 16px 14px; border-radius: 18px; background: rgba(255, 255, 255, .045); border: 1px solid var(--line); }
+  .q h2 { margin: 0 0 12px; font-family: var(--fh); font-size: 18px; font-weight: 800; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--on); border-color: var(--onb); color: #fff3dc; }
+  .chips.big button { flex: 1; min-height: 54px; border-radius: 16px; font-size: 17px; }
+  .chips.wx button { flex: 1; padding: 0; min-width: 0; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 58px; border-radius: 14px; }
+  .chips.wx svg { width: 24px; height: 24px; }
+  .stars { display: flex; gap: 6px; justify-content: space-between; }
+  .stars button { flex: 1; aspect-ratio: 1; max-width: 62px; border: 0; background: none; padding: 0; cursor: pointer; color: rgba(255, 255, 255, .22); }
+  .stars button svg { width: 100%; height: 100%; display: block; transition: transform .2s, color .2s, filter .2s; }
+  .stars button.on { color: var(--gold); }
+  .stars button.on svg { filter: drop-shadow(0 0 8px rgba(255, 211, 138, .55)); }
+  .stars button:active svg { transform: scale(.9); }
+  .hint { margin: 8px 0 0; font-size: 14px; color: var(--soft); text-align: center; min-height: 20px; }
+  .line { width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ink);
+    font-family: var(--fh); font-size: 17px; line-height: 1.5; resize: none; }
+  .line::placeholder { color: rgba(230, 224, 255, .42); }
+  .line:focus { outline: 2px solid var(--onb); outline-offset: 1px; }
+  /* 사진 — 겹친 묶음 + 더하기 */
+  .phrow { display: flex; align-items: center; gap: 18px; }
+  .stk { position: relative; width: 112px; height: 112px; flex: none; }
+  .stk i { position: absolute; inset: 0; border-radius: 12px; border: 3px solid #fffaf0; box-shadow: 0 6px 16px rgba(0, 0, 0, .4); }
+  .stk i.b1 { transform: rotate(6deg) translate(6px, -3px); } .stk i.b2 { transform: rotate(-6deg) translate(-6px, 3px); }
+  .addph { width: 112px; height: 112px; border-radius: 14px; border: 2px dashed rgba(255, 255, 255, .25); background: none; color: var(--gold); font: inherit; font-size: 32px; font-weight: 800; cursor: pointer; }
+  .phrow small { color: var(--soft); font-size: 14px; }
+  /* 공유 사진 미리 보기 — 답 따라 바뀜 */
+  .prev { margin-top: 18px; padding: 18px 16px 16px; border-radius: 18px; text-align: center;
+    background: linear-gradient(180deg, rgba(40, 34, 96, .6), rgba(45, 28, 82, .55)); border: 1px solid rgba(175, 169, 236, .3); }
+  .prev .tag { font-size: 13px; color: rgba(206, 203, 246, .85); letter-spacing: .04em; }
+  .prev p { margin: 8px 0 0; font-family: var(--fh); font-size: 20px; font-weight: 800; line-height: 1.55; word-break: keep-all; text-wrap: balance; transition: opacity .25s; }
+  .prev q { display: block; margin-top: 6px; font-family: var(--fh); font-size: 15px; color: var(--soft); quotes: none; }
+  .prev .nums { margin-top: 10px; font-size: 14px; color: rgba(206, 203, 246, .9); }
+  .save { display: block; width: 100%; height: 56px; margin-top: 16px; border: 0; border-radius: 16px; background: var(--btn); color: #fff; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .skip { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--soft); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  /* B안 — 한 장씩 */
+  .deck { position: relative; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 4px 0 2px; }
+  .dots b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: background .2s, width .2s; }
+  .dots b.on { width: 20px; border-radius: 4px; background: var(--gold); }
+  .card { min-height: 330px; display: flex; flex-direction: column; justify-content: center; animation: inR .35s cubic-bezier(.2, .8, .2, 1); }
+  .card.back { animation-name: inL; }
+  @keyframes inR { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes inL { from { opacity: 0; transform: translateX(-28px); } }
+  .card .q { margin-top: 0; padding: 22px 16px; }
+  .card .q h2 { font-size: 21px; text-align: center; margin-bottom: 18px; }
+  .nav { display: flex; gap: 10px; margin-top: 14px; }
+  .nav button { flex: 1; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .nav button.go { flex: 2; border: 0; background: var(--btn); color: #fff; }
+  .nav button[hidden] { display: none; }
+  .note { margin: 22px 0 0; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, .04); font-size: 14px; line-height: 1.6; color: var(--soft); }
+  .note b { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .orb, .card { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="seg" role="group" aria-label="시안 고르기">
+    <button type="button" data-v="a" aria-pressed="true">A 한 화면</button>
+    <button type="button" data-v="b" aria-pressed="false">B 한 장씩</button>
+  </div>
+  <div class="head">
+    <div class="orb" aria-hidden="true"></div>
+    <b>오늘 별이 떴어요</b>
+    <small>저녁 6:40 · 34분 · 2.1km</small>
+  </div>
+  <main id="main"></main>
+  <section class="prev" aria-live="polite" aria-label="공유 사진에 들어갈 말">
+    <div class="tag">12월의 9번째 별 · 공유 사진에 이렇게</div>
+    <p id="say"></p>
+    <q id="mine" hidden></q>
+    <div class="nums" id="nums"></div>
+  </section>
+  <div class="note">
+    <b>시안에서 보는 것</b> — 답할 때마다 위 문장이 바뀌어요(실제 앱은 이 답으로 별 하나 화면·공유 사진 문장을 만듦).
+    A는 한 화면에 다, B는 질문 하나씩. 날씨 줄은 <a href="walk-weather-sian.html" style="color:var(--gold)">날씨 시안</a>과 같은 다섯 — 넣을지는 따로 정해요. 아무것도 저장하지 않아요.
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DOG = '케리', MIN = 34, TOD = '저녁';
+  var st = { feel: '', wx: '', did: [], poop: null, sniff: 0, line: '', ph: 2, v: 'a', step: 0 };
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.8 6.2 20.2l1.5-6.5-5-4.4 6.6-.6z" fill="currentColor"/></svg>';
+  var WX = [['sun', '맑음', '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'],
+    ['cloud', '구름', '<path d="M7 18h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.4 3.4 0 0 0 7 18z"/><path d="M15.5 6.2A3.6 3.6 0 0 1 20 9"/>'],
+    ['gray', '흐림', '<path d="M6.5 17h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 17z"/><path d="M5 20.5h14"/>'],
+    ['rain', '비', '<path d="M6.5 14h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>'],
+    ['snow', '눈', '<path d="M6.5 14h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 14z"/><path d="M8 18.5h.01M12 20h.01M16 18.5h.01" stroke-width="3"/>']];
+  var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  var SNIFF = ['', '거의 못 맡았어요', '조금', '적당히', '많이', '실컷 맡았어요'];
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function chip(group, val, label, on) { return '<button type="button" data-g="' + group + '" data-v="' + val + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>'; }
+
+  // 질문 하나씩 — A·B가 같은 조각을 씀
+  var Q = {
+    feel: function () { return '<section class="q"><h2>오늘 산책, 충분했나요?</h2><div class="chips big">' + chip('feel', 'enough', '충분했어요', st.feel === 'enough') + chip('feel', 'short', '조금 아쉬워요', st.feel === 'short') + '</div></section>'; },
+    wx: function () { return '<section class="q"><h2>하늘은 어땠어요?</h2><div class="chips wx">' + WX.map(function (w) {
+      return '<button type="button" data-g="wx" data-v="' + w[0] + '" aria-pressed="' + (st.wx === w[0]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' + w[2] + '</svg>' + w[1] + '</button>'; }).join('') + '</div></section>'; },
+    did: function () { return '<section class="q"><h2>오늘 있었던 일</h2><div class="chips">' + DID.map(function (d) { return chip('did', d[0], d[1], st.did.indexOf(d[0]) >= 0); }).join('') + '</div></section>'; },
+    sniff: function () { var h = ''; for (var i = 1; i <= 5; i++) h += '<button type="button" data-g="sniff" data-v="' + i + '" class="' + (i <= st.sniff ? 'on' : '') + '" aria-label="킁킁 ' + i + '/5">' + STAR + '</button>';
+      return '<section class="q"><h2>냄새 얼마나 맡았나요?</h2><div class="stars">' + h + '</div><p class="hint">' + (st.sniff ? '킁킁 ' + st.sniff + '/5 · ' + SNIFF[st.sniff] : '') + '</p></section>'; },
+    poop: function () { return '<section class="q"><h2>응가 치웠나요?</h2><div class="chips big">' + chip('poop', '0', '안 쌌어요', st.poop === 0) + chip('poop', '1', '1번', st.poop === 1) + chip('poop', '2', '2번 이상', st.poop === 2) + '</div></section>'; },
+    photo: function () {
+      var stk = st.ph ? '<div class="stk" aria-label="사진 ' + st.ph + '장">' + (st.ph > 2 ? '<i class="b2" style="background:linear-gradient(135deg,#9fd3c7,#2d5d7b)"></i>' : '') + (st.ph > 1 ? '<i class="b1" style="background:linear-gradient(135deg,#e9a6b8,#6b4fa0)"></i>' : '') + '<i style="background:linear-gradient(135deg,#ffd6a5,#7a4b2a)"></i></div>' : '';
+      return '<section class="q"><h2>사진</h2><div class="phrow">' + stk + '<button type="button" class="addph" data-g="ph" aria-label="사진 더 넣기">+</button>' + (st.ph ? '' : '<small>이 휴대폰에만 남아요</small>') + '</div></section>'; },
+    line: function () { return '<section class="q"><h2>별에 적을 한 줄</h2><textarea class="line" id="line" rows="2" maxlength="40" placeholder="' + esc(DOG) + '가 오늘 제일 좋아한 순간">' + esc(st.line) + '</textarea></section>'; }
+  };
+  var ORDER = ['feel', 'wx', 'did', 'sniff', 'poop', 'photo', 'line'];
+
+  // 공유 사진 문장(시안용 — 실제 앱은 star-memory.js가 만든다)
+  function sentence() {
+    var wx = { sun: '맑은 ', cloud: '구름 낀 ', gray: '흐린 ', rain: '비 오던 ', snow: '눈 내리던 ' }[st.wx] || '';
+    var lead = wx + TOD;
+    // 한 문장으로 이어지게 — 앞은 '…하고/…해서', 마지막만 '…한' (세 개까지)
+    var A = { new: ['새 길로 가서', '새 길로 간'], friend: ['친구를 만나고', '친구를 만난'], run: ['신나게 뛰고', '신나게 뛴'], slow: ['느긋하게 걷고', '느긋하게 걸은'], rest: ['쉬엄쉬엄', '쉬엄쉬엄 다녀온'] };
+    var acts = st.did.map(function (k) { return A[k]; }).filter(Boolean);
+    if (st.sniff >= 4) acts.push(['냄새를 실컷 맡고', '냄새를 실컷 맡은']);
+    if (st.poop >= 1) acts.push(['응가' + (st.poop >= 2 ? '를 두 번' : '를') + ' 치우고', '응가' + (st.poop >= 2 ? '를 두 번' : '를') + ' 치운']);
+    acts = acts.slice(0, 3);
+    var tail = st.feel === 'enough' ? ' 꽉 찬 하루였어요.' : st.feel === 'short' ? ' 내일은 조금 더 멀리.' : '';
+    var body = acts.length ? acts.map(function (a, i) { return i === acts.length - 1 ? a[1] : a[0]; }).join(' ') + ' ' + MIN + '분.' : DOG + '와 걸은 ' + MIN + '분.';
+    return lead + ', ' + body + tail;
+  }
+  function paintPrev() {
+    $('say').textContent = sentence();
+    $('mine').hidden = !st.line.trim(); $('mine').textContent = st.line.trim();
+    var bits = [MIN + '분', '2.1km'];
+    if (st.sniff) bits.push('킁킁 ' + st.sniff + '/5');
+    if (st.poop) bits.push('응가 ' + st.poop);
+    $('nums').textContent = bits.join(' · ');
+  }
+  function render(dir) {
+    var m = $('main');
+    if (st.v === 'a') {
+      m.innerHTML = ORDER.map(function (k) { return Q[k](); }).join('') + '<button type="button" class="save">저장하기</button><button type="button" class="skip">묻지 않고 넘어가기</button>';
+    } else {
+      var k = ORDER[st.step], last = st.step === ORDER.length - 1;
+      m.innerHTML = '<div class="deck"><div class="dots" aria-hidden="true">' + ORDER.map(function (x, i) { return '<b class="' + (i === st.step ? 'on' : '') + '"></b>'; }).join('') + '</div>' +
+        '<div class="card' + (dir < 0 ? ' back' : '') + '">' + Q[k]() + '</div>' +
+        '<div class="nav"><button type="button" data-nav="-1"' + (st.step ? '' : ' hidden') + '>이전</button>' +
+        '<button type="button" class="go" data-nav="1">' + (last ? '저장하기' : '다음') + '</button></div>' +
+        '<button type="button" class="skip">' + (last ? '묻지 않고 넘어가기' : '이건 건너뛰기') + '</button></div>';
+    }
+    var ln = $('line'); if (ln) ln.addEventListener('input', function () { st.line = ln.value; paintPrev(); });
+    paintPrev();
+  }
+  $('main').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var g = b.getAttribute('data-g'), v = b.getAttribute('data-v');
+    if (g === 'feel') st.feel = st.feel === v ? '' : v;
+    else if (g === 'wx') st.wx = st.wx === v ? '' : v;
+    else if (g === 'did') { var i = st.did.indexOf(v); if (i >= 0) st.did.splice(i, 1); else st.did.push(v); }
+    else if (g === 'sniff') st.sniff = st.sniff === +v ? 0 : +v;
+    else if (g === 'poop') st.poop = st.poop === +v ? null : +v;
+    else if (g === 'ph') st.ph = st.ph >= 5 ? 0 : st.ph + 1;
+    else if (b.hasAttribute('data-nav')) {
+      var d = +b.getAttribute('data-nav');
+      if (d > 0 && st.step === ORDER.length - 1) { b.textContent = '저장했어요(시안)'; return; }
+      st.step = Math.max(0, Math.min(ORDER.length - 1, st.step + d)); render(d); return;
+    } else if (b.classList.contains('skip') && st.v === 'b' && st.step < ORDER.length - 1) { st.step++; render(1); return; }
+    else if (b.classList.contains('save')) { b.textContent = '저장했어요(시안)'; return; }
+    else return;
+    // B안 — 하나만 고르는 질문은 고르면 잠깐 뒤 다음 장으로
+    var auto = st.v === 'b' && (g === 'feel' || g === 'wx' || g === 'poop' || g === 'sniff');
+    render(0);
+    if (auto) setTimeout(function () { if (st.v === 'b' && ORDER[st.step] === g) { st.step++; render(1); } }, 420);
+  });
+  document.querySelector('.seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    st.v = b.getAttribute('data-v'); st.step = 0;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    render(0);
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>
