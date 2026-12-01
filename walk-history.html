@@ -590,10 +590,14 @@
     paintWhich(); paintCurrent(); render();
     $('viewer-x').focus();
   }
-  function openDay(day) {   // 그날 마지막 산책부터
-    var last = -1;
-    walks.forEach(function (w, j) { if (w.date === day) last = j; });
-    if (last >= 0) openWalk(last);
+  function openDay(day) {   // 그날 마지막 산책부터 — 다녀와서 적은 산책이 있으면 그것부터(12/01 가르시아 "다녀와서 적은 산책이면 그 산책을 먼저" — 별로 올리기 버튼이 바로 보이게)
+    var last = -1, after = -1, S = window.WalsonStars;
+    walks.forEach(function (w, j) {
+      if (w.date !== day) return;
+      last = j;
+      if (w.logged === 'after' && (after < 0 || (S && S.rescueState && S.rescueState(w) === 'ok') || !(S && S.rescueState && S.rescueState(walks[after]) === 'ok'))) after = j;
+    });
+    if (after >= 0) openWalk(after); else if (last >= 0) openWalk(last);
   }
   function closeViewer() {
     if ($('viewer').hidden) return;
@@ -621,7 +625,7 @@
   paintBook();
   // 끝 화면에서 왔거나(?end=1) 번호로 왔으면(?no=12) 그 산책의 일기를 바로 연다
   if (fromEnd || m) openWalk(state.i);
-  // [오늘] "오늘 영수증 보기"(11/23)는 ?day=YYYY-MM-DD — 그날 일기 창(그날 마지막 산책부터, 여럿이면 위에서 골라 보기)
+  // [오늘] "오늘 영수증 보기"(11/23)는 ?day=YYYY-MM-DD — 그날 일기 창(그날 마지막 산책부터 — 다녀와서 적은 산책이 있으면 그것부터, 여럿이면 위에서 골라 보기)
   var dayQ = /[?&]day=(\d{4}-\d{2}-\d{2})(&|$)/.exec(location.search);
   if (dayQ) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* 주소를 못 바꿔도 화면은 그대로 */ }
