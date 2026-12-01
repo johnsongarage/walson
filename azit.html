@@ -271,6 +271,12 @@
   .editpanel .ep-note:empty { display: none; }
   /* 소품 종류(11/29 가르시아 "종류 탭이랑 끌어다 놓기도" — Cornerlet 스티커 판처럼) — 12/1부터 [소품]→[아이템] 칸 맨 위 작은 줄 */
   .editpanel .ep-tabs { display: flex; gap: 6px; padding: 0 0 2px; overflow-x: auto; }
+  .editpanel .ep-tabs[hidden] { display: none; }
+  /* 종류 구분선(12/1 가르시아 "카테고리 탭 대신 스크롤로 — 선으로 구분, 선에 이름, 선도 톤에 맞게, 글씨는 가독성 있게") — 가구 · 작은 것 · 벽 · 깔개 */
+  .editpanel .ep-div { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .editpanel .ep-div:first-child { margin-top: 0; }
+  .editpanel .ep-div::after { content: ''; flex: 1; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .editpanel .ep-div small { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
   .editpanel .ep-tabs button { position: relative; flex: 1 0 auto; font: inherit; font-size: 14px; font-weight: 800; padding: 5px 10px; border-radius: 999px; cursor: pointer;
     background: var(--bg); color: var(--ink); border: 1.5px solid var(--panel-border, var(--line)); white-space: nowrap; }
   .editpanel .ep-tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
@@ -708,7 +714,7 @@
           </div>
         </div>
         <div class="ep-pane" id="pane-item-item" hidden>
-          <div class="ep-tabs" id="ep-tabs" role="tablist" aria-label="소품 종류"></div>
+          <div class="ep-tabs" id="ep-tabs" role="tablist" aria-label="소품 종류" hidden></div>
           <div class="ep-t"><span>넣을 소품</span><small>누르거나 방으로 끌어 놓아요</small></div>
           <div class="ep-grid" id="ep-off"></div>
           <p class="ep-empty" id="ep-off-empty" hidden></p>
@@ -760,8 +766,9 @@
     <!-- 모델하우스에서만: 방 고르기 + [이 방처럼 놓기](11/23 2단계) -->
     <div class="show-bar" id="show-bar" hidden>
       <div class="rooms px" id="rooms" role="group" aria-label="모델하우스 방 고르기"></div>
-      <button type="button" class="pbtn main" id="copy-room">이 방처럼 놓기</button>
-      <p class="show-note" id="copy-note"></p>
+      <!-- [이 방처럼 놓기]는 숨김(12/1 가르시아 "잘못 누르면 되돌릴 수도 없어") — 코드는 남겨 둠 -->
+      <button type="button" class="pbtn main" id="copy-room" hidden>이 방처럼 놓기</button>
+      <p class="show-note" id="copy-note" hidden></p>
     </div>
     <div class="undo-row" id="undo-row" hidden><span id="undo-text"></span><button type="button" class="more" id="undo-btn">되돌리기</button></div>
 
@@ -3228,7 +3235,7 @@
     var box = $('ep-off'), body = $('ep-body'), tgt = null;
     if (epMain === 'item' && epSub.item === 'item') {
       tgt = box.querySelector('[data-id="' + it.id + '"]') || box.querySelector('[data-ids~="' + it.id + '"]');
-      if (!tgt) tgt = Array.prototype.filter.call($('ep-tabs').children, function (b) { return b.getAttribute('data-kind') === kindOf(it); })[0] || null;
+      if (!tgt) tgt = box.querySelector('.ep-div[data-kind="' + kindOf(it) + '"]');   // 종류 구분선(12/1 — 탭 대신)
       if (tgt && box.contains(tgt)) {   // 판 안에서 안 보이는 자리면 보이게 당겨 놓고 날린다
         var br = body.getBoundingClientRect(), tr = tgt.getBoundingClientRect(), navH = $('ep-nav').offsetHeight;
         if (tr.top < br.top + navH || tr.bottom > br.bottom) body.scrollTop += tr.top - br.top - navH - 12;
@@ -3388,38 +3395,48 @@
     if (epMain !== 'item' || epSub.item !== 'item') return;
     var off = $('ep-off'), on = $('ep-on'); off.innerHTML = ''; on.innerHTML = '';
     var haveAll = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
-    fillTabs(haveAll);
-    var have = haveAll.filter(function (it) { return kindOf(it) === epTab; });
-    var outs = have.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; }), ins = have.filter(function (it) { return state.hidden.indexOf(it.id) < 0; });
-    var nw = newOwned().items, fresh = outs.filter(function (it) { return nw.indexOf(it.id) >= 0; }), rest = outs.filter(function (it) { return nw.indexOf(it.id) < 0; }), done = {};
-    fresh.forEach(function (it) { off.appendChild(slotOf(it, false, true)); });
-    markShown(fresh.map(function (it) { return it.id; }));
-    rest.forEach(function (it) {
-      if (done[it.id]) return;
-      var g = AZ.variantGroup(it.id), mates = g ? rest.filter(function (x) { return g.indexOf(x.id) >= 0; }) : [];
-      if (mates.length < 2) { off.appendChild(slotOf(it, false)); return; }
-      mates.forEach(function (x) { done[x.id] = 1; });
-      var open = epGroup === g[0];
-      off.appendChild(groupSlot(g[0], mates, open));
-      if (open) mates.forEach(function (x) { var s = slotOf(x, false); s.classList.add('in-group'); off.appendChild(s); });
+    // 12/1 — 종류 탭(가구·작은 것·벽·깔개) 대신 한 줄로 내려 보며 고르기, 종류마다 이름 있는 구분선
+    function divOf(kind, n) { var d = el('div', 'ep-div'); d.setAttribute('data-kind', kind); d.appendChild(document.createTextNode(EP_TABS.filter(function (t) { return t[0] === kind; })[0][1] + ' ')); d.appendChild(el('small', '', String(n))); return d; }
+    var nw = newOwned().items, outN = 0;
+    var lk = $('tray-locked'); lk.innerHTML = ''; var lockedN = 0;
+    EP_TABS.forEach(function (t) {
+      var have = haveAll.filter(function (it) { return kindOf(it) === t[0]; });
+      var outs = have.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; }), ins = have.filter(function (it) { return state.hidden.indexOf(it.id) < 0; });
+      outN += outs.length;
+      if (outs.length) {
+        off.appendChild(divOf(t[0], outs.length));
+        var fresh = outs.filter(function (it) { return nw.indexOf(it.id) >= 0; }), rest = outs.filter(function (it) { return nw.indexOf(it.id) < 0; }), done = {};
+        fresh.forEach(function (it) { off.appendChild(slotOf(it, false, true)); });
+        markShown(fresh.map(function (it) { return it.id; }));
+        rest.forEach(function (it) {
+          if (done[it.id]) return;
+          var g = AZ.variantGroup(it.id), mates = g ? rest.filter(function (x) { return g.indexOf(x.id) >= 0; }) : [];
+          if (mates.length < 2) { off.appendChild(slotOf(it, false)); return; }
+          mates.forEach(function (x) { done[x.id] = 1; });
+          var open = epGroup === g[0];
+          off.appendChild(groupSlot(g[0], mates, open));
+          if (open) mates.forEach(function (x) { var s = slotOf(x, false); s.classList.add('in-group'); off.appendChild(s); });
+        });
+      }
+      if (ins.length) { on.appendChild(divOf(t[0], ins.length)); ins.forEach(function (it) { on.appendChild(slotOf(it, true)); }); }
+      // 아직 안 생긴 것 — 접어 두고, 펼치면 종류마다 구분선 아래 회색 그림(누르면 어떻게 생기는지 한 줄)
+      var locked = AZ.ITEMS.filter(function (it) { return kindOf(it) === t[0] && !AZ.hasItem(it, prog); });
+      lockedN += locked.length;
+      if (locked.length) lk.appendChild(divOf(t[0], locked.length));
+      locked.forEach(function (it) {
+        var b = el('button', 'stk dim' + (it.wall || it.corner ? ' wall' : '')); b.type = 'button';
+        var need = AZ.needText(it.need, prog);
+        b.appendChild(stickerPic(it, true));
+        b.title = it.name + ' — ' + need;
+        b.setAttribute('aria-label', it.name + ' — 아직 안 생겼어요. ' + need);
+        b.addEventListener('click', function () { $('tray-why').textContent = it.name + ' — ' + need; });
+        lk.appendChild(b);
+      });
     });
-    ins.forEach(function (it) { on.appendChild(slotOf(it, true)); });
-    var em = $('ep-off-empty'); em.textContent = outs.length ? '' : '받은 것은 다 방에 있어요.'; em.hidden = !!outs.length;
-    // 아직 안 생긴 것(이 종류) — 접어 두고, 펼치면 어떻게 생기는지
-    var locked = AZ.ITEMS.filter(function (it) { return kindOf(it) === epTab && !AZ.hasItem(it, prog); }), lk = $('tray-locked');
-    lk.innerHTML = '';
-    locked.forEach(function (it) {   // 회색 그림만 — 누르면 어떻게 생기는지 한 줄(이름은 여기서만 말로)
-      var b = el('button', 'stk dim' + (it.wall || it.corner ? ' wall' : '')); b.type = 'button';
-      var need = AZ.needText(it.need, prog);
-      b.appendChild(stickerPic(it, true));
-      b.title = it.name + ' — ' + need;
-      b.setAttribute('aria-label', it.name + ' — 아직 안 생겼어요. ' + need);
-      b.addEventListener('click', function () { $('tray-why').textContent = it.name + ' — ' + need; });
-      lk.appendChild(b);
-    });
+    var em = $('ep-off-empty'); em.textContent = outN ? '' : '받은 것은 다 방에 있어요.'; em.hidden = !!outN;
     $('tray-why').textContent = '';
-    $('tray-more').hidden = !locked.length;
-    $('tray-more-sum').textContent = '아직 안 생긴 것 ' + locked.length + '개';
+    $('tray-more').hidden = !lockedN;
+    $('tray-more-sum').textContent = '아직 안 생긴 것 ' + lockedN + '개';
   }
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
@@ -5044,7 +5061,8 @@
       setFull(true);
       var de = document.documentElement;
       try {
-        if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(function () {
+        // 휴대폰에선 브라우저 전체 화면을 부르지 않는다(12/1 가르시아 "그 알람만 안 뜨게 — 거의 다 알아") — 부르면 브라우저가 "밀어서 종료" 안내를 띄워 버튼을 가림. 방은 화면 안에서 가득
+        if (!TOUCH && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(function () {
           if (TOUCH) { var hs = $('stage'); hs.classList.add('fs-hush'); clearTimeout(fsHushT); fsHushT = setTimeout(function () { hs.classList.remove('fs-hush'); }, 3500); }
           // 안드로이드: 가로로 고정되면 방을 눕힐 필요 없이 그대로 크게(아이폰은 안 됨 — 눕혀 보임)
           if (TOUCH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(function () { fit(); measureBubble(); staticDirty = true; kick(); }).catch(function () { /* 눕혀 보임 */ });
