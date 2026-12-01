@@ -347,6 +347,23 @@
     padding: 3px 7px; font-size: 15px; line-height: 1.3; width: max-content; max-width: 78%; text-align: center; word-break: keep-all;
     pointer-events: none; z-index: 3; display: flex; align-items: center; gap: 4px; }
   .bubble[hidden] { display: none; }
+  /* 다녀간 친구(12/01) — 방 위 띠(이름표·기분 칸 아래 가운데) · 문 앞 발자국(문 위 편지는 같은 날 뺌) */
+  .vband { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: 88%;
+    padding: 6px 12px 6px 8px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); font: inherit; text-align: left; cursor: pointer;
+    animation: vbob 2.6s ease-in-out infinite; }
+  .vband[hidden], .vpaws[hidden] { display: none; }
+  .vb-pics { position: relative; flex: none; width: 34px; height: 40px; }
+  .vb-pics img { position: absolute; left: 0; top: 0; width: 30px; height: 38px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); background: #eee; }
+  .vb-pics img + img { left: 5px; top: 2px; transform: rotate(6deg); }
+  .vb-tx { min-width: 0; line-height: 1.3; }
+  .vb-tx b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vb-tx small { display: block; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+  .vpaws { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+  .vpaws i { position: absolute; width: 14px; height: 12px; margin: -6px 0 0 -7px; color: rgba(110, 78, 55, .8); }
+  .vpaws svg { display: block; width: 100%; height: 100%; }
+  .stage.edit .vband, .stage.edit .vpaws { display: none; }
+  @keyframes vbob { 50% { margin-top: -3px; } }
+  @media (prefers-reduced-motion: reduce) { .vband { animation: none; } }
   /* 오늘 기분 = 내 방 왼쪽 위 모서리 칸을 눌러 고른다(11/24 가르시아 "기분은 왼쪽 상단 모서리에서 변경하는 걸로 올려 줘" —
      강아지 머리 위 말풍선은 강아지를 따라다녀 누르기 어려웠다). 오른쪽 위 방 이름표와 짝(같은 테두리). 고른 기분을 칸에 그대로 보인다.
      고르기 칸(select)은 위에 투명하게 겹쳐(누르는 자리는 칸보다 조금 넓게) 휴대폰 고르기 창이 뜬다. 아이폰이 화면을 키우지 않게 글씨 16px */
@@ -660,6 +677,9 @@
         <div class="tip" id="tip" role="status" hidden></div>
         <div class="tools" id="tools" role="toolbar" aria-label="소품 도구" hidden></div>
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
+        <!-- 다녀간 친구(12/01 가르시아 "a랑 c 같이 해 줘" → 같은 날 "문 위 편지는 지우고" — 시안 visit-arrive-sian.html): A 방 위 띠 · 문 앞 발자국. 내 방 · 안 본 사진이 있을 때만 -->
+        <div class="vpaws" id="vpaws" aria-hidden="true" hidden></div>
+        <button type="button" class="vband" id="vband" hidden><span class="vb-pics" id="vb-pics"></span><span class="vb-tx"><b id="vb-t"></b><small id="vb-s"></small></span></button>
       </div>
       <div class="closed" id="closed" hidden></div>
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
@@ -853,7 +873,7 @@
 <script src="dog-art.js?v=7"></script>
 <script src="azit-role.js?v=5"></script>
 <script src="walk-photos.js?v=2"></script>
-<script src="friends-cloud.js?v=2"></script>
+<script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
@@ -2251,6 +2271,7 @@
       }
     }
     staticDirty = true;
+    placeVisit();
   }
   // 방·러그·벽 소품·가랜드·발자국·소품 그림자는 바뀔 때만 다시 그려 두고(staticLayer — 보는 칸만, 화면 픽셀), 바닥 소품·강아지는 앞뒤 순서대로 매번
   var staticDirty = true, staticLayer = null, staticNight = null, wallHits = [], sprites = [];
@@ -3077,7 +3098,6 @@
       fcMerge(); refreshModel(); ui();
       var n = FC.unseen();
       if (n && !quiet) toast('방명록에 새 한마디 ' + n + '줄이 왔어요');
-      else if (r && r.photos && !quiet) toast('친구가 다녀가며 같이 찍은 사진 ' + r.photos + '장이 왔어요');
       FC.markSeen();
     }, function (e) {
       fcBusy = false;
@@ -3361,6 +3381,7 @@
   }
   function ui() {
     if ($('giftbtn')) giftBtn();
+    visitArrive();
     if ($('signbtn')) { signBtn(); if (view !== -1) closeSign(); }
     var o = cur, walker = ga(myName || '우리 개');
     var adminShow = !HE && o.show && ADMIN_TOKEN;   // 운영자 기기에서 모델하우스를 구경 중이면 [편집](편집 주소로)
@@ -5555,7 +5576,10 @@
       $('shot-save').focus();
     });
   }
-  function closeShot() { $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE; }
+  function closeShot() {
+    if (photoQueue.length) { openQueued(); return; }   // 다녀간 친구 사진이 여러 장이면 닫기 = 다음 장
+    $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE;
+  }
   // 다른 그림(놀러 가기 기념사진 · 방명록에서 받은 사진)도 같은 판으로 보이고 저장·공유(12/01)
   var shotName = '', SHOT_NOTE = $('shot-note').textContent;
   function showPhoto(c, name, note) {
@@ -5568,6 +5592,69 @@
     else { var v = $('shot-img'); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); }
     $('shot-save').focus();
   }
+  // ── 다녀간 친구 — 내 방에서 바로(12/01 가르시아 "a랑 c 같이 해 줘", 시안 visit-arrive-sian.html) ──
+  // 친구가 내 방에 다녀가며 남긴 기념사진 중 아직 안 본 것이 있으면: 방 위 띠("보리가 다녀갔어요 · 같이 찍은 사진 n장") +
+  // 문에서 방 안으로 발자국(문 위 편지는 같은 날 가르시아 "문 위 편지는 지우고"로 뺌). 띠를 누르면 사진이 차례로 열리고(닫기 = 다음 장), 연 순간 띠·발자국이 사라진다.
+  // 사진·목록은 이 휴대폰 것(friends-cloud.js album — 받은 것만, seen 표시). 내 방에서만, 꾸미기·모델하우스 편집 중엔 안 보임
+  var PAW_PT = [[78, 246], [92, 252], [104, 260], [118, 265], [130, 273]];   // 방 그림 점(문 위 가운데 · 문 앞 바닥 — 12/01 새 문 _dev/azit-door.py)
+  var photoQueue = [], photoQ = [];
+  function unseenVisits() { return fcOk() && FC.newPhotos ? FC.newPhotos() : []; }
+  function visitArrive() {
+    var list = (cur && cur.me && !HE && view === -1 && !editMode) ? unseenVisits() : [];
+    var on = list.length > 0;
+    $('vband').hidden = $('vpaws').hidden = !on;
+    if (!on) return;
+    var names = [];
+    list.forEach(function (x) { var n = (x.n || '친구').trim(); if (names.indexOf(n) < 0) names.push(n); });
+    var who = names[0] + (names.length > 1 ? ' 외 ' + (names.length - 1) + '마리' : '');
+    $('vb-t').textContent = ga(who) + ' 다녀갔어요';
+    $('vb-s').textContent = '같이 찍은 사진 ' + list.length + '장';
+    $('vband').setAttribute('aria-label', ga(who) + ' 다녀갔어요 — 같이 찍은 사진 ' + list.length + '장 보기');
+    var pics = $('vb-pics');
+    if (pics.getAttribute('data-k') !== list.map(function (x) { return x.key; }).join(',')) {
+      pics.setAttribute('data-k', list.map(function (x) { return x.key; }).join(','));
+      pics.innerHTML = '';
+      list.slice(0, 2).reverse().forEach(function (x) { var im = el('img'); im.alt = ''; pics.appendChild(im); if (window.WalkPhotos) WalkPhotos.show(x.key, im); });
+    }
+    var paws = $('vpaws');
+    if (!paws.firstChild) PAW_PT.forEach(function () {
+      var i = el('i'); i.innerHTML = '<svg viewBox="0 0 24 20"><ellipse cx="5" cy="6" rx="2.4" ry="3"/><ellipse cx="10" cy="3.5" rx="2.4" ry="3"/><ellipse cx="15" cy="3.5" rx="2.4" ry="3"/><ellipse cx="20" cy="6" rx="2.4" ry="3"/><ellipse cx="12.5" cy="13.5" rx="6.5" ry="5.5"/></svg>';
+      i.querySelector('svg').setAttribute('fill', 'currentColor'); paws.appendChild(i);
+    });
+    placeVisit();
+  }
+  function placeVisit() {   // 방 그림 점 → 화면 자리(보는 칸이 바뀔 때마다). 휴대폰에서 잘린 쪽(문 왼쪽)에 걸린 발자국은 숨김
+    var paws = $('vpaws'); if (!paws || paws.hidden) return;
+    Array.prototype.forEach.call($('vpaws').children, function (i, n) {
+      var p = PAW_PT[n], vis = p[0] > OX + 4;
+      i.style.left = (p[0] - OX) * K + 'px'; i.style.top = (p[1] - OY) * K + 'px'; i.style.display = vis ? '' : 'none';
+      i.style.transform = 'rotate(' + (n % 2 ? 58 : 72) + 'deg)';
+    });
+  }
+  function openQueued() {
+    var x = photoQueue.shift(); if (!x || !window.WalkPhotos) return;
+    WalkPhotos.get(x.key).then(function (blob) {
+      if (!blob) { if (photoQueue.length) openQueued(); else closeShot(); return; }
+      var im = new Image(), u = URL.createObjectURL(blob);
+      im.onload = function () {
+        var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+        URL.revokeObjectURL(u);
+        var n = (x.n || '친구').trim(), pos = photoQ.length > 1 ? ' (' + (photoQ.length - photoQueue.length) + '/' + photoQ.length + ')' : '';
+        showPhoto(c, 'walson-visit-' + x.d + '.png', n + (batchim(n) ? '과' : '와') + ' 같이 찍힌 사진' + pos + (photoQueue.length ? ' · 닫으면 다음 장' : ''));
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); if (photoQueue.length) openQueued(); };
+      im.src = u;
+    });
+  }
+  function openVisits() {
+    var list = unseenVisits(); if (!list.length) return;
+    photoQ = list.slice(); photoQueue = list.slice();
+    FC.markPhotosSeen(list.map(function (x) { return x.key; }));
+    visitArrive();
+    openQueued();
+  }
+  $('vband').addEventListener('click', openVisits);
+
   // ── 친구 방 놀러 가기 기념사진(12/01 — 시안 friend-visit-sian.html) ──
   // 지금 보는 친구 방(손님 = 우리 개)을 방 사진과 같은 길로 다시 그려 위에 · 아래 두 강아지 이름 · 날짜와 "○○네 방" · 고른 한마디 · 흔적 그림.
   // 크림 바탕 고정(받는 친구 화면 색과 상관없이 같은 사진). 장소·시각은 넣지 않는다. small = 서버 판 720×900, big = 내 앨범 1080×1350

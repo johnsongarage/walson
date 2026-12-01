@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>다녀간 친구 알림 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  다녀간 친구 알림 시안(2026-12-01 가르시아 "정확히 이 방명록 기능에 대해 설명해 봐" → Claude "방명록이 톱니 판 안 접힌 칸에 숨어 있어
+  '누가 다녀갔나'를 시험하기엔 너무 깊다 — 사진이 온 날 방 화면에 바로 보이게" → "시안 만들어줘").
+  친구가 내 방에 다녀가며 남긴 기념사진(friend-visit-sian.html · 앱 azit.html 친구 방 놀러 가기)을 내 방 화면에서 바로 알아채게 하는 세 가지:
+    A 방 위 띠 — 방 그림 위쪽에 "보리가 다녀갔어요" 한 줄 + 작은 사진
+    B 벽에 걸린 사진 — 왼쪽 벽에 폴라로이드가 벽 기울기대로 걸림(여러 장이면 겹쳐)
+    C 문 앞 편지 — 방 문 위에 편지 말풍선 + 문 앞 발자국(손님이 문으로 왔다 감)
+  누르면 사진이 크게(받은 사진 창). 본 뒤엔 A·C는 사라지고 B는 다음 사진이 올 때까지 걸려 있다(제안).
+  [2명이 다녀감]으로 여러 장일 때 모습도 본다. 시안이라 아무것도 저장·전송하지 않는다. 강아지는 견종 도트.
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --accent: #b8563a; --tint: #f3ddd2;
+    --hl: #db8da5; --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .seg { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: #efe3d3; margin-bottom: 10px; }
+  .seg button { flex: 1; height: 42px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 4px rgba(74, 63, 53, .12); }
+  .opts { display: flex; gap: 8px; margin-bottom: 12px; }
+  .opts button { flex: 1; height: 40px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74, 63, 53, .07); }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .head b { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .head span { font-size: 14px; font-weight: 700; color: var(--soft); }
+  .room { position: relative; border: 3px solid var(--ink); background: #d9cbb8; }
+  .room canvas { display: block; width: 100%; height: auto; cursor: pointer; }
+  .desc { margin: 12px 0 0; font-size: 15px; line-height: 1.55; word-break: keep-all; }
+  .desc b { font-weight: 900; }
+  .pc { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.6; color: var(--soft); }
+  .pc li::before { content: '· '; }
+  .reco { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+  .reco b { font-weight: 900; }
+  .reset { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+
+  .reset[hidden] { display: none; }
+  .view { position: fixed; inset: 0; z-index: 10; background: rgba(40, 30, 24, .72); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .view[hidden] { display: none; }
+  .view img { width: min(340px, 86vw); display: block; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); background: #fff; }
+  .view .nav { display: flex; gap: 8px; margin-top: 14px; }
+  .view button { height: 44px; padding: 0 18px; border: 2px solid #fff; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .view button.main { background: #fde8ad; color: #5b4300; border-color: #fde8ad; }
+  .view p { margin: 10px 0 0; color: #f3e9dc; font-size: 15px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>다녀간 친구, 방에서 바로</h1>
+  <p class="lead">친구가 내 방에 다녀가며 사진을 남긴 날, 방명록을 열지 않아도 내 방 화면에서 바로 알게 하는 세 가지예요. 방을 누르면 사진이 열려요.</p>
+
+  <div class="seg" role="group" aria-label="안">
+    <button type="button" data-k="A" aria-pressed="false">A 방 위 띠</button>
+    <button type="button" data-k="B" aria-pressed="false">B 벽 사진</button>
+    <button type="button" data-k="C" aria-pressed="true">C 문 앞 편지</button>
+  </div>
+  <div class="opts" role="group" aria-label="몇 명">
+    <button type="button" data-n="1" aria-pressed="true">1명이 다녀감</button>
+    <button type="button" data-n="2" aria-pressed="false">2명이 다녀감</button>
+  </div>
+
+  <div class="panel">
+    <div class="head"><b>콩이네 산책 아지트</b><span>내 방</span></div>
+    <div class="room"><canvas id="cv" width="720" height="573" role="img" aria-label="내 방"></canvas></div>
+    <p class="desc" id="desc"></p>
+    <ul class="pc" id="pc"></ul>
+    <button type="button" class="reset" id="reset" hidden>다시 안 본 상태로</button>
+  </div>
+
+  <div class="panel">
+    <p class="reco"><b>추천: C 문 앞 편지</b> — 손님은 문으로 왔다 가니 "누가 왔다 갔다"가 그림만으로 읽혀요. 꾸민 방(벽 소품·러그)을 가리지 않고, 소품이 많아도 늘 같은 자리라 찾기 쉬워요.
+      본 뒤엔 편지가 사라지고 사진은 휴대폰 앨범·방명록에 남아요. B는 "모은다"는 느낌이 좋지만 벽 소품과 자리를 다퉈서, 나중에 "같이 찍은 사진 액자" 소품으로 따로 두는 걸 제안해요.</p>
+  </div>
+</div>
+
+<div class="view" id="view" hidden>
+  <img id="view-img" alt="같이 찍은 사진">
+  <p id="view-t"></p>
+  <div class="nav"><button type="button" id="view-next" hidden>다음 사진</button><button type="button" class="main" id="view-close">닫기</button></div>
+</div>
+
+<script>
+(function () {
+  var IMG = { room: 'icons/azit-hd/room.webp', me: 'icons/dot-dogs/maltese.webp', g1: 'icons/dot-dogs/shiba.webp', g2: 'icons/dot-dogs/pom.webp' };
+  var pics = {}, left = Object.keys(IMG).length;
+  Object.keys(IMG).forEach(function (k) { var im = new Image(); im.onload = function () { if (!--left) start(); }; im.src = IMG[k]; pics[k] = im; });
+  var GUESTS = [{ n: '보리', dog: 'g1', mark: '간식', word: '또 냄새 맡자' }, { n: '두부', dog: 'g2', mark: '하트', word: '다음에 또 놀자' }];
+  var W = 720, H = 573, st = { k: 'C', n: 1, seen: false }, cv, g, shots = [], t0 = performance.now();
+  var DOOR = { x: 103, y: 268 };   // 문 위(방 그림 1930×1536 → 720 기준)
+  function $(id) { return document.getElementById(id); }
+
+  function dog(c, im, x, y, h, flip) {
+    var w = h * im.width / im.height;
+    c.save(); c.translate(x, y); if (flip) c.scale(-1, 1);
+    c.fillStyle = 'rgba(60,40,20,.18)'; c.beginPath(); c.ellipse(0, 0, w * 0.38, h * 0.06, 0, 0, Math.PI * 2); c.fill();
+    c.drawImage(im, -w / 2, -h, w, h); c.restore();
+  }
+  // 친구가 남긴 기념사진(앱 visitCard와 같은 짜임 — 친구 방이 아니라 시안이라 같은 방 그림으로)
+  function visitPhoto(gu) {
+    var P = document.createElement('canvas'); P.width = 720; P.height = 900; var c = P.getContext('2d');
+    c.fillStyle = '#fffaf3'; c.fillRect(0, 0, 720, 900);
+    c.save(); c.translate(24, 24); c.beginPath(); c.rect(0, 0, 672, 535); c.clip(); c.scale(672 / W, 535 / H);
+    c.drawImage(pics.room, 0, 0, W, H); dog(c, pics.me, 300, 440, 150, false); dog(c, pics[gu.dog], 440, 400, 150, true); c.restore();
+    c.strokeStyle = '#4a3f35'; c.lineWidth = 3; c.strokeRect(24, 24, 672, 535);
+    c.fillStyle = '#4a3f35'; c.font = '900 40px Pretendard, sans-serif'; c.fillText(gu.n + ' × 콩이', 36, 622);
+    c.fillStyle = '#6b5d4e'; c.font = '700 26px Pretendard, sans-serif'; c.fillText('2026. 12. 1.  콩이네 방 · ' + gu.mark, 36, 666);
+    c.fillStyle = '#fde8ad'; c.fillRect(36, 698, 648, 80);
+    c.fillStyle = '#5b4300'; c.font = '800 30px Pretendard, sans-serif'; c.fillText('“' + gu.word + '” — ' + gu.n, 58, 749);
+    c.fillStyle = '#b9ab98'; c.font = '900 22px Pretendard, sans-serif'; c.fillText('WALSON', 36, 870);
+    return P;
+  }
+  function guests() { return GUESTS.slice(0, st.n); }
+  function who() { var gs = guests(); return gs[0].n + (gs.length > 1 ? ' 외 ' + (gs.length - 1) + '마리' : ''); }
+  function ga(s) { var c = s.charCodeAt(s.length - 1); return s + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이가' : '가'); }
+
+  // ── 그리기 ──
+  function polaroid(c, P, x, y, w, rot) {   // 사진 한 장(흰 테두리)
+    var h = w * P.height / P.width;
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
+    c.drawImage(P, -w / 2, -h / 2, w, h);
+    c.strokeStyle = 'rgba(74,63,53,.5)'; c.lineWidth = 1.5; c.strokeRect(-w / 2, -h / 2, w, h);
+    c.restore();
+  }
+  function envelope(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.fillStyle = '#fffdf6'; c.strokeStyle = '#4a3f35'; c.lineWidth = 2.5;
+    c.beginPath(); c.rect(-20, -13, 40, 26); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-20, -13); c.lineTo(0, 3); c.lineTo(20, -13); c.stroke();
+    c.fillStyle = '#e07a98'; c.beginPath(); c.moveTo(0, 8); c.bezierCurveTo(-7, 3, -4, -2, 0, 1); c.bezierCurveTo(4, -2, 7, 3, 0, 8); c.fill();
+    c.restore();
+  }
+  function paws(c, x0, y0, n) {   // 문에서 방 안으로 발자국
+    c.save(); c.fillStyle = 'rgba(110,78,55,.8)';
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * 34, y = y0 + i * 14 + (i % 2 ? 9 : -9);
+      c.save(); c.translate(x, y); c.rotate(-0.35); c.scale(1.15, 0.8);
+      [[-6, -6], [-2, -9], [2, -9], [6, -6]].forEach(function (p) { c.beginPath(); c.ellipse(p[0], p[1], 2.2, 2.8, 0, 0, Math.PI * 2); c.fill(); });
+      c.beginPath(); c.ellipse(0, 1, 5.5, 4.8, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    c.restore();
+  }
+  function bubble(c, x, y, text) {
+    c.save(); c.font = '800 22px Pretendard, sans-serif';
+    var w = c.measureText(text).width + 70, h = 44, bx = Math.max(8, Math.min(W - w - 8, x - w / 2)), by = y - h;
+    c.fillStyle = '#fff'; c.strokeStyle = '#4a3f35'; c.lineWidth = 3;
+    c.beginPath(); c.rect(bx, by, w, h); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x - 9, by + h - 1.5); c.lineTo(x, by + h + 12); c.lineTo(x + 9, by + h - 1.5); c.fill();
+    c.beginPath(); c.moveTo(x - 9, by + h); c.lineTo(x, by + h + 12); c.lineTo(x + 9, by + h); c.stroke();
+    envelope(c, bx + 28, by + h / 2, 0.72);
+    c.fillStyle = '#4a3f35'; c.textBaseline = 'middle'; c.fillText(text, bx + 52, by + h / 2 + 1);
+    c.restore();
+    return { x: bx, y: by, w: w, h: h + 12 };
+  }
+  var hit = null;
+  function draw(now) {
+    var t = (now - t0) / 1000;
+    g.clearRect(0, 0, W, H);
+    g.drawImage(pics.room, 0, 0, W, H);
+    dog(g, pics.me, 360, 430, 150, false);
+    hit = null;
+    var gs = guests();
+    if (st.k === 'A' && !st.seen) {
+      // 방 위 띠 — 방 그림 위쪽 가운데. 작은 사진 + 한 줄
+      var bw = 430, bh = 74, bx = (W - bw) / 2, by = 18 + Math.sin(t * 2.2) * 2;
+      g.fillStyle = 'rgba(255,253,246,.96)'; g.strokeStyle = '#4a3f35'; g.lineWidth = 3; g.fillRect(bx, by, bw, bh); g.strokeRect(bx, by, bw, bh);
+      shots.slice(0, gs.length).reverse().forEach(function (P, i, a) { polaroid(g, P, bx + 40 + (a.length - 1 - i) * 7, by + bh / 2, 44, -0.08 + i * 0.12); });
+      g.fillStyle = '#4a3f35'; g.font = '900 24px Pretendard, sans-serif'; g.textBaseline = 'middle';
+      g.fillText(ga(who()) + ' 다녀갔어요', bx + 84 + (gs.length - 1) * 7, by + bh / 2 - 12);
+      g.fillStyle = '#6b5d4e'; g.font = '700 19px Pretendard, sans-serif';
+      g.fillText('같이 찍은 사진 ' + gs.length + '장 · 눌러서 보기', bx + 84 + (gs.length - 1) * 7, by + bh / 2 + 15);
+      hit = { x: bx, y: by, w: bw, h: bh };
+    }
+    if (st.k === 'B') {
+      // 왼쪽 벽(문 오른쪽) — 벽 윗변 기울기(오른쪽으로 갈수록 올라감)대로 기울여 걸기
+      g.save(); g.translate(262, 196); g.transform(1, -0.42, 0, 1, 0, 0);
+      gs.forEach(function (gu, i) { polaroid(g, shots[i], i * 30, i * 6, 78, -0.05 + i * 0.09); });
+      if (!st.seen) { g.fillStyle = '#e07a98'; g.beginPath(); g.arc(46 + (gs.length - 1) * 30, -54 + (gs.length - 1) * 6, 9, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+      hit = { x: 210, y: 90, w: 150, h: 170 };
+    }
+    if (st.k === 'C' && !st.seen) {
+      paws(g, DOOR.x + 20, DOOR.y + 132, 5);
+      var b = bubble(g, DOOR.x, DOOR.y - 6 + Math.sin(t * 2.4) * 3, ga(who()) + ' 다녀갔어요');
+      hit = { x: Math.min(b.x, DOOR.x - 40), y: b.y, w: Math.max(b.w, 80), h: 200 };
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // ── 설명 ──
+  var TEXT = {
+    A: { d: '<b>A 방 위 띠</b> — 방 그림 위쪽에 "보리가 다녀갔어요" 한 줄과 작은 사진. 누르면 사진, 본 뒤엔 사라져요.',
+      pc: ['가장 분명함 — 처음 쓰는 사람도 바로 앎', '알림 같아서 방 그림 위에 글이 얹힌 느낌', '방 위쪽(선반·트로피 자리)을 잠깐 가림'] },
+    B: { d: '<b>B 벽에 걸린 사진</b> — 왼쪽 벽에 폴라로이드가 벽 기울기대로 걸려요. 새 사진엔 분홍 점, 본 뒤에도 다음 사진이 올 때까지 걸려 있어요.',
+      pc: ['방이 친구와의 기록으로 채워지는 느낌 — 아지트답다', '벽 소품(액자·선반·글자 판)과 자리를 다툼', '작아서 "새로 왔다"가 덜 띔(분홍 점으로 보완)'] },
+    C: { d: '<b>C 문 앞 편지</b> — 방 문 위에 편지 말풍선, 문에서 방 안으로 발자국. 누르면 사진, 본 뒤엔 둘 다 사라져요.',
+      pc: ['"문으로 누가 왔다 갔다"가 그림만으로 읽힘', '꾸민 방을 가리지 않고 늘 같은 자리', '말풍선 글이 길면 문 쪽 벽을 조금 가림'] }
+  };
+  function paint() {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === st.k ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.opts button'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-n') === st.n ? 'true' : 'false'); });
+    $('desc').innerHTML = TEXT[st.k].d;
+    $('pc').innerHTML = TEXT[st.k].pc.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    $('reset').hidden = !st.seen;
+  }
+  // ── 사진 보기 ──
+  var vi = 0;
+  function open() {
+    vi = 0; show();
+    $('view').hidden = false;
+  }
+  function show() {
+    var gs = guests(), gu = gs[vi];
+    $('view-img').src = shots[vi].toDataURL('image/png');
+    $('view-t').textContent = gu.n + ' · ' + gu.mark + ' · “' + gu.word + '”' + (gs.length > 1 ? '  (' + (vi + 1) + '/' + gs.length + ')' : '');
+    $('view-next').hidden = vi >= gs.length - 1;
+  }
+  function close() { $('view').hidden = true; st.seen = true; paint(); }
+
+  function start() {
+    cv = $('cv'); g = cv.getContext('2d');
+    shots = GUESTS.map(visitPhoto);
+    cv.addEventListener('click', function (e) {
+      var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+      if (hit && x >= hit.x && x <= hit.x + hit.w && y >= hit.y && y <= hit.y + hit.h) open();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      b.addEventListener('click', function () { st.k = b.getAttribute('data-k'); st.seen = false; paint(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.opts button'), function (b) {
+      b.addEventListener('click', function () { st.n = +b.getAttribute('data-n'); st.seen = false; paint(); });
+    });
+    $('reset').addEventListener('click', function () { st.seen = false; paint(); });
+    $('view-next').addEventListener('click', function () { vi++; show(); });
+    $('view-close').addEventListener('click', close);
+    $('view').addEventListener('click', function (e) { if (e.target === this) close(); });
+    paint();
+    requestAnimationFrame(draw);
+  }
+})();
+</script>
+</body>
+</html>
