@@ -778,7 +778,7 @@
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=53"></script>
+<script src="azit-room.js?v=54"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -2166,16 +2166,25 @@
       || (it.id === 'kitchen_chef' && actingOn('kitchen_chef') && pic('kitchen_chef_on'))   // 12/01 주방 — 노는 동안 냄비가 끓는다(_dev/azit-role-items.py chef_on)
       || (it.id === 'record_player' && actingOn('record_player') && pic('record_player_on')) || null;   // 레코드 — 노는 동안 바늘이 내려가고 음표
   }
-  // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 내 방에서 우리 개가 커피를 다 내리면
-  // 받침에 잔 하나가 남는다(coffee_machine_cup, _dev/azit-coffee-cup.py). 하루 한 잔 — 그날 다시 누르면 "식기 전에 마셔", 다음 날 빈 받침.
-  // 집사 커피라 강아지가 마시는 모습은 없다. 이 휴대폰에만(walson_azit_coffee = 내린 날)
-  var COFFEE_KEY = 'walson_azit_coffee';
-  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function cupReady() { try { return view === -1 && localStorage.getItem(COFFEE_KEY) === todayStr(); } catch (e) { return false; } }
+  // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 예전엔 받침에 잔 하나(하루 한 잔)가 남았다.
+  // 12/01 가르시아 "커피를 만들면 자동으로 에셋에 추가 · 들고 다닐 수 있게 · 5잔까지": 내 방에서 우리 개가 커피를 다 내릴 때마다
+  // 커피잔 소품(azit-room.js CUPS) 한 잔이 머신 옆 바닥에 놓인다 — 다른 소품처럼 옮기고 선반·테이블에 올린다. 5잔이 다 차면 더 내리지 않는다.
+  // 하루 한 잔 제한은 없앴다(받침 잔 그림 coffee_machine_cup은 안 씀). 집사 커피라 강아지가 마시는 모습은 없다. 이 휴대폰에만(walson_azit_cups = 내린 잔 수)
+  function cupReady() { return false; }
+  function cupsFull() { return view === -1 && AZ.cupsMade() >= AZ.CUPS.length; }
   function brewDone(d) {
-    try { localStorage.setItem(COFFEE_KEY, todayStr()); } catch (e) { /* 저장 못 해도 이번엔 보임 */ }
+    var n = AZ.cupsMade(); if (n >= AZ.CUPS.length) return;
+    var id = AZ.CUPS[n], mc = AZ.byId(AZ.ITEMS, 'coffee_machine'), mp = mc && cur ? posOf(cur, mc) : null;
+    try { localStorage.setItem(AZ.CUP_KEY, String(n + 1)); } catch (e) { sayFor(d, '집사 커피 나왔다! ☕', 2.2); return; }
+    // 머신 옆 바닥에 — 잔마다 조금씩 비켜서(겹쳐 쌓이지 않게)
+    var base = mp && mp.i != null ? mp : { i: 20, j: 50 }, off = [[12, -2], [12, 4], [17, 1], [17, 7], [22, 4]][n];
+    state.pos[id] = clampFloor({ i: base.i + off[0], j: base.j + off[1] });
+    state.hidden = state.hidden.filter(function (x) { return x !== id; });
+    if (state.seen && state.seen.indexOf(id) < 0) state.seen.push(id);
+    save();
+    prog = AZ.progress(); refreshModel(); ui(); fillEdit();
     staticDirty = true; kick();
-    sayFor(d, '집사 커피 나왔다! ☕', 2.2);
+    sayFor(d, n + 1 >= AZ.CUPS.length ? '집사 커피 다섯 잔 완성! ☕' : '집사 커피 나왔다! ☕ ' + (n + 1) + '/' + AZ.CUPS.length, 2.4);
   }
   function lampFoot(o) {
     var it = AZ.byId(AZ.ITEMS, 'lamp');
@@ -3561,6 +3570,7 @@
     record_player: ['play', '쿵짝쿵짝 ♪'], telescope: ['look', '오늘 밤 별 보러 가자!'], house_roof: ['rest', '여기가 내 집이야'], mirror_wall: ['look', '누구냐, 이 잘생긴 개는?'],
     table_small: ['look', '여기에 뭘 올려 둘까?'], coffee_cup: ['look', '킁킁, 커피 냄새! 집사 거야']
   };
+  AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
     // 내 방에서 도구 줄이 떠 있는 소품을 또 누르면 — 그 자리 아래에 깔린 소품이 있으면 그것을 고른다(Cornerlet처럼, 11/29). 없으면 예전처럼 놀기
@@ -3594,8 +3604,8 @@
   function goPlay(s) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
     var who = view === -1 ? host : guest, r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
-    var brew = it.id === 'coffee_machine' && view === -1, cupOn = brew && cupReady();   // 커피 머신 — 오늘 잔이 있으면 내리지 않고 한마디만
-    if (cupOn) r = ['look', '집사, 커피 식기 전에 마셔!'];
+    var brew = it.id === 'coffee_machine' && view === -1, cupOn = brew && cupsFull();   // 커피 머신 — 잔이 다섯 다 찼으면 내리지 않고 한마디만(12/01)
+    if (cupOn) r = ['look', '커피잔이 다섯 잔 다 찼어! 집사, 식기 전에 마셔'];
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
       stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;

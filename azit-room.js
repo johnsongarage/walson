@@ -198,8 +198,16 @@
     // 12/01 작은 테이블 · 커피잔(가르시아 "작은 테이블도 하나" → 받은 그림 "추가해 줘", _dev/azit-items-1201b.py) — 테이블은 위판에 소품 셋을 올리는 바닥 선반
     { id: 'table_small', spr: 'table_small', i: 70, j: 40, name: '작은 테이블', need: { walks: 8 }, stash: true,
       slot0: 40, slots: [[25, 7, 24], [19, 14, 16], [32, 14, 16]] },   // 뒤 하나(레코드도) · 앞 둘
-    { id: 'coffee_cup', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔', need: { walks: 5 }, stash: true }
+    // 커피잔 다섯(12/01 가르시아 "커피 머신에서 커피를 만들면 커피를 자동으로 에셋에 추가 · 들고 다닐 수 있게 · 5잔까지") — 내 방에서 우리 개가
+    // 커피를 다 내릴 때마다 한 잔씩 방(머신 옆 바닥)에 놓인다(azit.html brewDone). 다른 소품처럼 옮기고 선반·테이블에 올린다. 한 번 생긴 잔은 역할을 벗어도 남는다
+    { id: 'coffee_cup', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔', need: { cups: 1 } },
+    { id: 'coffee_cup2', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(둘째)', need: { cups: 2 } },
+    { id: 'coffee_cup3', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(셋째)', need: { cups: 3 } },
+    { id: 'coffee_cup4', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(넷째)', need: { cups: 4 } },
+    { id: 'coffee_cup5', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(다섯째)', need: { cups: 5 } }
   ];
+  var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
+  function cupsMade() { try { var n = Number(localStorage.getItem(CUP_KEY)); return n > 0 ? Math.min(CUPS.length, Math.floor(n)) : 0; } catch (e) { return 0; } }
   // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
   function slotOk(n) {
     n = Number(n);
@@ -322,12 +330,13 @@
       night: night, winter: winter, long: long, sniff: sniff,
       roleBoss: roleNow() === 'boss' ? 1 : 0,                     // 11/30 [아지트] 우리 개 역할이 개사장님(azit-role.js 저장 walson_azit_role)
       roleCafe: roleNow() === 'boss' || roleNow() === 'barista' ? 1 : 0,  // 11/30 커피 머신 — 개사장님이나 개바리스타(가르시아 "커피 머신 바리스타에도 생기게")
-      roleChef: roleNow() === 'chef' ? 1 : 0                              // 11/30 주방 세트·김치 — 개요리사
+      roleChef: roleNow() === 'chef' ? 1 : 0,                             // 11/30 주방 세트·김치 — 개요리사
+      cups: cupsMade()                                                    // 12/01 커피 머신에서 내린 잔(5까지)
     };
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'cups'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -383,9 +392,10 @@
     else if (need.roleBoss) how = '우리 개에게 사장 역할을 입히면 생겨요';   // 12/1 역할 단추 이름(사장·탐정·재벌·요리사·바리스타)과 같게
     else if (need.roleCafe) how = '우리 개에게 사장이나 바리스타 역할을 입히면 생겨요';
     else if (need.roleChef) how = '우리 개에게 요리사 역할을 입히면 생겨요';
+    else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -412,6 +422,7 @@
     if (need.roleBoss) return ok ? '사장' : '사장 역할을 입히면';
     if (need.roleCafe) return ok ? (roleNow() === 'barista' ? '바리스타' : '사장') : '사장·바리스타 역할로';
     if (need.roleChef) return ok ? '요리사' : '요리사 역할을 입히면';
+    if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     return '처음부터';
   }
 
@@ -831,6 +842,7 @@
   }
 
   window.WalsonAzit = {
+    CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
