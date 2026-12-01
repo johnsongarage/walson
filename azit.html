@@ -278,6 +278,9 @@
   .stage.full #room { touch-action: none; }   /* 크게 볼 땐 화면이 안 내려가니 끌기가 바로 되게 */
   .stage.full.rot { transform-origin: 0 0; }
   body.azit-full { overflow: hidden; }
+  /* 12/1 가르시아 "숨겨 줘" — 휴대폰 전체 화면에 들어가면 브라우저가 위에 몇 초 "밀어서 종료" 안내를 띄운다(끌 수 없음). 그동안 방 위 두 칸을 숨겼다 보인다 */
+  .stage .sign, .stage .moodchip { transition: opacity .4s; }
+  .stage.fs-hush .sign, .stage.fs-hush .moodchip { opacity: 0; pointer-events: none; }
   /* 휴대폰에서 방 위를 위아래로 밀면 화면이 내려간다(pan-y, 11/23 가르시아 "고쳐줘" — 시안은 none이라 방 위에선 안 내려갔음).
      내 방 소품 위를 누를 때만 아래 스크립트(touchstart)가 막아서 끌기가 된다 */
   #room.crisp { image-rendering: pixelated; }   /* 캔버스 픽셀 = 화면 픽셀(11/29 fit) — 혹시 브라우저가 조금 늘려도 번지지 않게 */
@@ -789,7 +792,7 @@
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="walk-stars.js?v=24"></script>
-<script src="star-memory.js?v=2"></script>
+<script src="star-memory.js?v=3"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -4889,7 +4892,7 @@
     full = on;
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
-    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false;
+    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; stg.classList.remove('fs-hush');
       if (editMode) { editMode = false; zoom = 1; zc = null; stg.classList.remove('edit'); $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
         var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
@@ -4899,12 +4902,14 @@
     fit(); measureBubble(); staticDirty = true; kick();
     if (signParts && signParts.length) setSign(signParts);
   }
+  var fsHushT = 0;
   $('fullbtn').addEventListener('click', function () {
     if (!full) {
       setFull(true);
       var de = document.documentElement;
       try {
         if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(function () {
+          if (TOUCH) { var hs = $('stage'); hs.classList.add('fs-hush'); clearTimeout(fsHushT); fsHushT = setTimeout(function () { hs.classList.remove('fs-hush'); }, 3500); }
           // 안드로이드: 가로로 고정되면 방을 눕힐 필요 없이 그대로 크게(아이폰은 안 됨 — 눕혀 보임)
           if (TOUCH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(function () { fit(); measureBubble(); staticDirty = true; kick(); }).catch(function () { /* 눕혀 보임 */ });
         }).catch(function () { /* 화면 안에서만 */ });
