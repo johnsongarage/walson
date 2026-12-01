@@ -38,6 +38,10 @@ window.WALSON_CONFIG = {
   // 서버 백업(복구 코드, 2026-11-23 — cloud-backup.js, docs/supabase-backup.sql). Supabase 프로젝트 주소와 공개(anon/publishable) 키.
   // 비어 있으면 서버 백업 화면이 안 보이고 아무것도 보내지 않는다. service_role(secret) 키는 절대 여기에 넣지 않는다.
   cloudBackup: { url: 'https://dioklspwkjsnluncguxn.supabase.co', anonKey: 'sb_publishable_uakDQXKJpSt73z1gt_cYEQ_e0npsccT' },   // 2026-11-23 가르시아 프로젝트(서울)
+  // 카카오로 기록 지키기(가입, 2026-12-01 가르시아 "써 보다가 가입을 권하는" → "그러자" — account.js, docs/supabase-account.sql).
+  // false면 가입 칸이 안 보이고 아무것도 보내지 않는다(5일 판은 복구 코드 백업으로). true는 가르시아 설정이 끝난 뒤에만 —
+  // 카카오 개발자 앱 · Supabase 카카오 공급자·Redirect URLs · SQL 실행 · 위치기반서비스사업 신고 준비(hq 남은 일). 켤 땐 이 파일 번호(?v=)도 올린다.
+  account: false,
   // 지도 그림(타일)을 받아 오는 곳(2026-11-16 한곳에 모음). 지도 화면([산책]·[동네]·스팟 편집)이 모두 이 값을 쓴다.
   // 지금: OpenStreetMap 공용 서버 — 가입·키·요금 없음. 대신 사용량이 많아지면 차단될 수 있고(이용 정책), 속도·가동 보장이 없고,
   //       한국 지도는 네이버·카카오보다 덜 자세하다. 출처 표시(© OpenStreetMap)는 의무라 지우지 않는다.
