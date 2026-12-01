@@ -2383,14 +2383,19 @@
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
-      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr });
+      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: t.spr, mir: !!t.mir });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
-    if (drag && drag.armed && !drag.moved) {   // 꾹 눌러 집은 소품 — 둘레에 흰 테두리(아직 안 움직였을 때)
-      var hs = drag.s; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1;
-      ctx.strokeRect(hs.x - 1.5, hs.y - 1.5, hs.w + 3, hs.h + 3);
-      ctx.strokeStyle = 'rgba(232,74,130,0.9)'; ctx.strokeRect(hs.x - 2.5, hs.y - 2.5, hs.w + 5, hs.h + 5);
+    // 집은 소품 강조(12/1 가르시아 "꾹 눌러 옮기거나 옮기기를 할 경우 에셋 테두리에 색을 입혀 강조") — 꾹 눌러 집은 동안·끄는 동안·[옮기기]로 고른 동안,
+    // 소품 모양 그대로 포인트 색 테두리(예전엔 집었을 때만 네모 테두리)
+    var selId = (drag && drag.id && (drag.armed || drag.moved)) ? drag.id : moveSel ? moveSel.id : null;
+    if (flashSel && performance.now() - flashSel.t0 > FLASH_MS) flashSel = null;
+    var flashOn = flashSel && (!selId || selId === flashSel.id);
+    if (flashOn) selId = flashSel.id;
+    if (selId) {
+      var hs = sprites.filter(function (q) { return q.id === selId; })[0] || wallHits.filter(function (q) { return q.id === selId; })[0];
+      if (hs && hs.img) drawSelRing(hs, flashOn ? (performance.now() - flashSel.t0) / FLASH_MS : -1);
     }
     var di = drag && drag.moved && AZ.byId(AZ.ITEMS, drag.id);
     if (di && di.shelf) {   // 선반에 올릴 수 있는 소품을 끄는 동안 빈 선반 자리에 흰 줄(11/24)
@@ -2400,6 +2405,27 @@
         if (!bl[n] && shelfFits(di, n) && !shelfTaken(n, di.id)) ctx.fillRect(sl.x - 5, sl.y - 3, 10, 2);
       });
     }
+  }
+  var selRings = new WeakMap(), flashSel = null, FLASH_MS = 1600;   // flashSel — 방금 넣은 소품(자리 알려 주기 반짝)
+  function selRing(img, col) {   // 소품 그림 둘레 한 점 두께 고리(점 단위) — 색이 바뀌면(화면 색) 다시 만든다
+    var r = selRings.get(img); if (r && r.col === col) return r.c;
+    var w = img.width + 4, h = img.height + 4, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].forEach(function (d) { g.drawImage(img, 2 + d[0], 2 + d[1]); });
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out'; g.drawImage(img, 2, 2);
+    selRings.set(img, { col: col, c: c });
+    return c;
+  }
+  function drawSelRing(hs, flash) {   // flash 0~1 — 방금 넣은 것: 세 번 크게 반짝(끝나면 집은 동안처럼 은은하게)
+    var col = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#a3466a';
+    var ring = selRing(hs.img, col), kx = hs.w / hs.img.width, ky = hs.h / hs.img.height;
+    var pulse = flash >= 0 ? 0.55 + 0.45 * Math.abs(Math.cos(flash * Math.PI * 3)) : 0.75 + 0.25 * Math.sin(performance.now() / 160);   // 살짝 숨 쉬듯
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = pulse;
+    var x = hs.x - 2 * kx, y = hs.y - 2 * ky, w = ring.width * kx, h = ring.height * ky;
+    if (hs.mir) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(ring, 0, 0, w, h); }
+    else ctx.drawImage(ring, x, y, w, h);
+    ctx.restore();
   }
   // 말풍선 — 강아지 머리 위, 방 가장자리에 걸리면 방 안쪽으로(폭은 글자가 바뀔 때·크기가 바뀔 때만 잰다)
   var bubbleW = 0;
@@ -3447,14 +3473,12 @@
     if (full) { fit(); staticDirty = true; kick(); } else setFull(true);
     epShow();
   }
-  function addItem(it, fromBtn) {   // fromBtn — 판에서 누른 소품(있으면 그 그림이 방 자리로 날아간다)
-    var from = picRect(fromBtn);
+  function addItem(it, fromBtn) {   // 12/1 가르시아 "누르면 날아가는 게 아니라 맵에 생성되고 잠깐 테두리가 강조돼서 위치를 알려 주는 게" — 바로 방에 생기고 테두리가 1.6초 반짝
     hideCard(); if (moveSel) endMove();
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
-    if (from && !REDUCE) { flyHide[it.id] = true; setTimeout(function () { if (flyHide[it.id]) { delete flyHide[it.id]; staticDirty = true; kick(); } }, 1500); }   // 날아가 앉으면 보임(늦어도 1.5초)
-    save(); refreshModel(); ui(); fillEdit(); staticDirty = true; kick();
-    if (from) setTimeout(function () { flyGhost(it, from, roomRect(it.id) || canvas.getBoundingClientRect(), function () { delete flyHide[it.id]; staticDirty = true; kick(); }); }, 40);   // 다음 그림에 자리가 잡힌 뒤
+    save(); refreshModel(); ui(); fillEdit(); staticDirty = true;
+    flashSel = { id: it.id, t0: performance.now() }; kick();
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id });   // 위 안내 "옮길 곳을 눌러요"(휴대폰 꾸미기 화면은 손가락 한 번) — 안 누르면 처음 자리 그대로
     else toast(it.name + ' 놓았어요');
   }
@@ -4877,7 +4901,7 @@
   function schedule() {
     if (raf || idle || document.hidden) return;
     if (copter) { raf = requestAnimationFrame(step); return; }
-    if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
+    if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, 150);
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }
