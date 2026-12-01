@@ -79,5 +79,19 @@
 
   function newKey() { return 'walk-' + Date.now() + '-' + Math.floor(Math.random() * 1e4); }
 
-  window.WalkPhotos = { put: put, get: get, remove: remove, shrink: shrink, show: show, newKey: newKey };
+  // 한 산책에 여러 장(12/01 가르시아 "오늘 찍은 사진이 여러 개면 겹쳐서") — 기록엔 photoKeys(순서대로)와 맨 앞 한 장 photoKey(예전 화면·예전 앱이 읽게)를 같이 적는다
+  var MAX = 10;   // 산책 한 번에 넣는 사진 수
+  function keysOf(w) {
+    if (!w) return [];
+    var ks = Array.isArray(w.photoKeys) ? w.photoKeys.filter(function (k) { return typeof k === 'string' && k; }) : [];
+    if (w.photoKey && ks.indexOf(w.photoKey) < 0) ks.unshift(w.photoKey);
+    return ks;
+  }
+  function setKeys(w, ks) {
+    ks = (ks || []).filter(Boolean).slice(0, MAX);
+    if (ks.length) { w.photoKey = ks[0]; if (ks.length > 1) w.photoKeys = ks; else delete w.photoKeys; }
+    else { delete w.photoKey; delete w.photoKeys; }
+  }
+
+  window.WalkPhotos = { put: put, get: get, remove: remove, shrink: shrink, show: show, newKey: newKey, keysOf: keysOf, setKeys: setKeys, MAX: MAX };
 })();

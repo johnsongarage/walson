@@ -4,6 +4,8 @@
 # 밤 방은 방 그림이 문까지 어둡게 칠해져 있어서, 예전 문 자리의 밝기 비율만큼 새 문도 어둡게.
 # 원래 방 그림은 sian-ref/azit-hd/with-old-door/에 한 번만 남기고 늘 거기서 다시 만든다(다시 돌려도 같음).
 # 주의: _dev/azit-room-noshelf.py를 다시 돌리면(그 스크립트는 with-shelves에서 다시 만듦) 문이 예전 것으로 돌아간다 — 그 뒤에 이 스크립트를 다시.
+# 같은 날 그림체 도트 통일(CLAUDE.md — 방 한 점 = 4.5픽셀): 받은 문은 매끈해서 방 자리로 민 뒤 azit-pixelize.py pixel_small로 점 크기에 맞추고 점째 키워 붙인다.
+# 방 그림을 바꾸는 다른 스크립트(azit-room-softline.py 등) 뒤에 돌린다 — with-old-door를 지우고 돌리면 지금 방 그림을 새 바탕으로 삼는다.
 # 쓰는 법: python _dev/azit-door.py → python _dev/azit-wall-mask.py(벽 자리 지도) → azit.html ROOM_V 올리기
 import os, shutil
 import numpy as np, cv2
@@ -44,6 +46,23 @@ def anchors(al):
     return np.float32([[xl, yl], [xr, yr], [xt, yt]])
 
 
+def pixel_door(w):
+    """방 자리로 민 문(방 크기 RGBA) → 그 칸만 점 크기 도트로 → 점째 키워 같은 자리에"""
+    import importlib.util, sys
+    spec = importlib.util.spec_from_file_location("px", os.path.join(here, "azit-pixelize.py"))
+    px = importlib.util.module_from_spec(spec); keep = sys.argv; sys.argv = [sys.argv[0]]; spec.loader.exec_module(px); sys.argv = keep
+    ys, xs = np.nonzero(w[..., 3] > 0)
+    x0, y0 = int(np.floor(xs.min() / S) * S), int(np.floor(ys.min() / S) * S)
+    x1, y1 = int(np.ceil((xs.max() + 1) / S) * S), int(np.ceil((ys.max() + 1) / S) * S)
+    x0, y0 = int(round(round(x0 / S) * S)), int(round(round(y0 / S) * S))
+    dw, dh = round((x1 - x0) / S), round((y1 - y0) / S)
+    crop = Image.fromarray(w[y0:y0 + round(dh * S), x0:x0 + round(dw * S)].astype(np.uint8), 'RGBA')
+    dot = px.pixel_small(crop, dw, dh)
+    big = np.asarray(dot.resize((round(dw * S), round(dh * S)), Image.NEAREST)).astype(np.float64)
+    out = np.zeros_like(w); out[y0:y0 + big.shape[0], x0:x0 + big.shape[1]] = big
+    return out
+
+
 def main():
     d = door_rgba()
     M = cv2.getAffineTransform(anchors(d[..., 3]), OLD)
@@ -57,7 +76,7 @@ def main():
             shutil.copyfile(path, keep)
         room = np.asarray(Image.open(keep).convert("RGB")).astype(np.float64)
         H, W = room.shape[:2]
-        w = cv2.warpAffine(d, M, (W, H), flags=cv2.INTER_AREA, borderValue=(0, 0, 0, 0)).astype(np.float64)
+        w = pixel_door(cv2.warpAffine(d, M, (W, H), flags=cv2.INTER_AREA, borderValue=(0, 0, 0, 0)).astype(np.float64))
         al = w[..., 3:4] / 255
         rgb = w[..., :3]
         if name == "room":

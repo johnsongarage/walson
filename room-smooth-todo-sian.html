@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>매끈한 방 할 일</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 매끈한 방으로 바꿀 때 할 일(2026-12-01 가르시아 "위에서 해야 할 것들 새 시안 페이지에 프롬프트로 만들어서 줘").
+     A = 그림 AI에 맡길 것(참고 그림 + 영어 프롬프트 복사) · B = Claude(코드탭)에 붙여 넣을 말 — 스크립트로 다시 뽑는 것.
+     순서: A를 받아 오면 B 한 번에. 비교 시안은 room-smooth-sian.html. */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fffdfd; color: #222; font-size: 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 26px 0 6px; }
+  .sub { font-size: 14px; color: #666; margin: 0 0 12px; line-height: 1.55; }
+  .card { border: 2px solid #2a2026; border-radius: 14px; padding: 14px; margin: 0 0 14px; background: #fff; }
+  .card h3 { font-size: 16px; font-weight: 900; margin: 0 0 4px; }
+  .card h3 small { font-size: 14px; font-weight: 700; color: #a3466a; margin-left: 6px; }
+  .why { font-size: 14px; color: #555; margin: 0 0 10px; line-height: 1.5; }
+  .refs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .refs a { display: block; text-align: center; font-size: 14px; color: #222; text-decoration: none; }
+  .refs img { display: block; height: 110px; width: auto; max-width: 160px; object-fit: contain; background: #efe6da; border-radius: 8px; margin: 0 auto 4px; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f6efe8; border-radius: 10px; padding: 12px; margin: 0 0 8px; }
+  button { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 1px solid #2a2026; background: #db8da5; color: #2a2026; cursor: pointer; }
+  .done { font-size: 14px; color: #3a7a4a; font-weight: 800; margin-left: 8px; }
+  ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>매끈한 방 — 할 일과 프롬프트</h1>
+  <p class="sub">A는 그림 AI(Gemini 등)에 참고 그림과 함께 넣는 프롬프트, B는 코드탭 Claude에게 붙여 넣는 말이에요. A 그림을 받아 오면 B를 한 번에 시키면 돼요. 비교는 <a href="room-smooth-sian.html">매끈한 방 비교 시안</a>.</p>
+
+  <h2>순서</h2>
+  <ol>
+    <li>A-1 문 · A-2 창밖 네 장을 그림 AI로 받기(안 받아도 B는 할 수 있어요 — 문은 지금 그대로, 창밖은 도트 그대로)</li>
+    <li>받은 그림을 채팅에 올리고 B-1 붙여 넣기 → 방 바꾸기·지도·벽지·커튼·가리개 다시 뽑기</li>
+    <li>비교 화면 확인 → "배포"</li>
+  </ol>
+
+  <h2>A. 그림 AI에 맡길 것</h2>
+  <div id="a"></div>
+
+  <h2>B. Claude에게 붙여 넣을 말</h2>
+  <div id="b"></div>
+</div>
+<script>
+(function () {
+  var R = 'sian-ref/azit-hd/smooth-ref/';
+  var A = [
+    { t: 'A-1 아치 문', tag: '1장', why: '받은 방에서 왼쪽 벽 아치 문 테두리만 아직 도트 계단이에요. 같은 각도로 문만 다시 받아 방에 덧그려요.',
+      refs: [['door_now.png', '지금 문(참고)']],
+      p: 'Redraw ONLY the arched wooden door from the attached image, as a smooth hand-painted cartoon illustration — not pixel art.\n' +
+         'Keep exactly the same shape, angle (it is on an isometric left wall, slanted the same way), proportions, wood planks, cream inner trim, small brass handle and colors.\n' +
+         'Smooth anti-aliased edges, thin soft warm-dark-brown outlines (no pure black), no stair-stepped pixel edges, no dithering.\n' +
+         'Place it on a flat solid pure green background (#00FF00) with nothing else — no wall, no floor, no shadow on the background, no text. Same aspect ratio as the reference.' },
+    { t: 'A-2 창밖 — 밤', tag: '창밖 4장 중 1', why: '창밖 풍경만 새로 받아요(12/01 저녁 도트판). 화풍 견본 한 장만 붙이고 창 그림은 붙이지 마세요 — 창 그림을 붙이면 그림 AI가 그 그림을 고쳐 커튼·벽까지 바꿔 버려요. 평평한 풍경으로 받으면 제가 창 모양에 맞게 기울여 넣어요.',
+      refs: [['../../azit-style/style-ref.png', '화풍 견본(이것만 붙이기)'], ['window_night_now.png', '지금 밤(참고만 — 붙이지 않음)']],
+      p: SCENE('a calm night: deep navy sky with a few soft stars, dark green rounded trees and a gentle hill line, no moon') },
+    { t: 'A-2 창밖 — 비', tag: '창밖 4장 중 2', why: '', refs: [['../../azit-style/style-ref.png', '화풍 견본(이것만 붙이기)'], ['window_rain_now.png', '지금 비(참고만 — 붙이지 않음)']],
+      p: SCENE('a rainy day: soft blue-grey sky and clouds, thin light rain streaks, misty grey-green rounded trees and a gentle hill line') },
+    { t: 'A-2 창밖 — 눈', tag: '창밖 4장 중 3', why: '', refs: [['../../azit-style/style-ref.png', '화풍 견본(이것만 붙이기)'], ['window_snow_now.png', '지금 눈(참고만 — 붙이지 않음)']],
+      p: SCENE('a snowy day: pale grey-lilac sky, small soft snowflakes falling, snow-covered rounded trees and white snowy ground') },
+    { t: 'A-2 창밖 — 노을', tag: '창밖 4장 중 4', why: '', refs: [['../../azit-style/style-ref.png', '화풍 견본(이것만 붙이기)'], ['window_sunset_now.png', '지금 노을(참고만 — 붙이지 않음)']],
+      p: SCENE('a sunset: warm coral-pink to orange sky in soft bands, a half golden sun on the horizon, purple silhouette rounded trees and hills') }
+  ];
+  function SCENE(what) {   // 12/01 저녁 도트판 — 붙이는 그림은 화풍 견본 한 장만(창 그림을 붙이면 그림 AI가 그 그림을 고쳐 방 안까지 바꿔 버림)
+    return 'Create a brand-new image from scratch. Do NOT edit or redraw any attached image — the attached image is ONLY a style reference.\n' +
+      'Style: match EXACTLY the attached chunky cozy pixel-art style — every pixel is a clear square block, simple 2-3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients.\n' +
+      'Paint ONLY an outdoor landscape: ' + what + '.\n' +
+      'Pixel grid: about 52 x 72 big pixel blocks (portrait). The scene fills the whole canvas edge to edge.\n' +
+      'This is just the view itself — NO window, NO window frame, NO curtains, NO wall, NO room, NO border, no perspective tilt, no text, no logo, no watermark.';
+  }
+  var B = [
+    { t: 'B-1 크림 방을 매끈한 방으로 바꾸기(한 번에)', tag: '받은 그림 올리고 붙여 넣기', why: '방 그림이 바뀌면 그 그림에서 뽑은 것들을 전부 다시 만들어야 해요. 이 말 하나로 다 시키면 돼요.',
+      p: '[아지트] 매끈한 방(icons/azit-hd/room_smooth.webp, room-smooth-sian.html)으로 크림 방을 바꿔 줘.\n' +
+         '1) room.webp·room-1x.webp를 room_smooth로 바꾸고 ROOM_V 올리기(?room=smooth 시험 분기는 지우기)\n' +
+         '2) 벽지 셋(라일락·밤·분홍)을 새 방에 다시 입히기(_dev/azit-hd-app.py paper_room) + ROOM_V\n' +
+         '3) 벽 자리 지도·밝기(_dev/azit-wall-mask.py → wall_up·wall_down·wall_shade) + WALL_V\n' +
+         '4) 바닥 지도(_dev/azit-floor-mask.py → floor_top·floor_side·floor_shade) + FLOOR_V\n' +
+         '5) 커튼 덧그림(_dev/azit-curtain.py → curtain_*) — 찍힌 CUR_BOX를 azit.html에 맞추기\n' +
+         '6) 창 자리 WIN_BOX·창밖 그림이 새 창틀에 맞는지 확인(어긋나면 고치기)\n' +
+         '7) 붙박이 선반 지운 자리·책상 가리개(desk_boss_win)·모델하우스 그림이 새 방에서 맞는지 확인\n' +
+         '8) (받았으면) 올린 문 그림을 초록 바탕 빼고 왼쪽 벽 문 자리에 덧그리기 · 창밖 네 장을 창 모양대로 기울여 window_* 바꾸기\n' +
+         '9) 크림·라일락·밤·분홍 × 내 색 벽지·바닥 화면 찍어 지금과 비교해서 보여 주고, 개발 브랜치에 올리기(배포는 내가 말할 때)' },
+    { t: 'B-2 문만 받았을 때', tag: '나중에 따로', why: '방은 이미 바꾼 뒤 문 그림만 늦게 받았을 때.',
+      p: '[아지트] 올린 문 그림(초록 바탕)을 매끈한 크림 방 왼쪽 벽 문 자리에 맞춰 덧그려 줘. 지금 문 테두리와 자리·크기를 맞추고, 벽지 셋도 다시 입히고, 비교 화면 보여 줘.' },
+    { t: 'B-3 창밖만 받았을 때', tag: '나중에 따로', why: '창밖 네 장만 늦게 받았을 때.',
+      p: '[아지트] 올린 창밖 그림(밤·비·눈·노을, 평평한 풍경)을 지금 창 모양(WIN_BOX, window_*.webp 기울기)에 맞게 기울여 window_night·rain·snow·sunset을 바꾸고 버전 올려 줘. 창가 별(밤)이 유리 안에 잘 뜨는지도 확인해 줘.' }
+  ];
+  function card(box, x) {
+    var d = document.createElement('div'); d.className = 'card';
+    var h = document.createElement('h3'); h.textContent = x.t; var sm = document.createElement('small'); sm.textContent = x.tag; h.appendChild(sm); d.appendChild(h);
+    if (x.why) { var w = document.createElement('p'); w.className = 'why'; w.textContent = x.why; d.appendChild(w); }
+    if (x.refs) {
+      var r = document.createElement('div'); r.className = 'refs';
+      x.refs.forEach(function (f) { var a = document.createElement('a'); a.href = R + f[0]; a.download = f[0]; var im = document.createElement('img'); im.src = R + f[0]; im.alt = f[1]; a.appendChild(im); a.appendChild(document.createTextNode(f[1] + ' ↓')); r.appendChild(a); });
+      d.appendChild(r);
+    }
+    var pre = document.createElement('pre'); pre.textContent = x.p; d.appendChild(pre);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '프롬프트 복사'; var ok = document.createElement('span'); ok.className = 'done';
+    b.onclick = function () {
+      var done = function () { ok.textContent = '복사했어요'; setTimeout(function () { ok.textContent = ''; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(x.p).then(done, function () { window.prompt('복사해 주세요', x.p); });
+      else window.prompt('복사해 주세요', x.p);
+    };
+    d.appendChild(b); d.appendChild(ok); box.appendChild(d);
+  }
+  A.forEach(function (x) { card(document.getElementById('a'), x); });
+  B.forEach(function (x) { card(document.getElementById('b'), x); });
+})();
+</script>
+</body>
+</html>
