@@ -4924,16 +4924,18 @@
       im.src = 'icons/copter/' + id + '.webp?v=' + COPTER_V;
     });
   }
-  function copterPlan(id) {   // 몸·꼬리 → 높이·넓이·나는 시간·프로펠러 빠르기·흔들림(시안과 같은 셈, 단위는 시안 화면 점 — 그릴 때 방 점으로)
+  function copterPlan(id, fps) {   // 몸·꼬리 → 높이·넓이·나는 시간·프로펠러 빠르기·흔들림(시안과 같은 셈, 단위는 시안 화면 점 — 그릴 때 방 점으로)
+    // fps(짤 — 12/01 "프로펠러가 중간에 튀네"): 장면이 띄엄띄엄이라 날갯짓·빙글 바꾸기를 장면 두 칸·한 칸에 맞춘다(안 맞추면 들쭉날쭉 튀어 보임)
     var body = BREED_GAIT[id] || 'small', P = { alt: 104, amp: 88, fly: 2.7, fdt: 0.085, wob: 6, short: !!COPTER_SHORT[id] };
     if (body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.0; }
     if (body === 'big') { P.alt = 86; P.amp = 68; P.fly = 2.4; P.fdt = 0.1; P.wob = 4; }
     if (P.short) { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; P.fdt = 0.055; P.wob += 3; }
+    if (fps) P.fdt = 2 / fps;
     var S = [], M = {}, at = 0;
     function seg(k, d) { var g1 = { k: k, t0: at, t1: at + d }; S.push(g1); M[k] = g1; at += d; }
     seg('see', 0.7); seg('wag', 0.6); seg('spin', 0.9); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
     P.S = S; P.M = M; P.T = at;
-    function sw(sg, iv, k, min) { var a = sg.t0, out = []; while (a < sg.t1) { out.push(a); a += iv; iv = Math.max(min, iv * k); } return out; }
+    function sw(sg, iv, k, min) { if (fps) { min = Math.max(min, 1 / fps); iv = Math.max(iv, min); } var a = sg.t0, out = []; while (a < sg.t1) { out.push(a); a += iv; iv = Math.max(min, iv * k); } return out; }
     P.sw = sw(M.wag, 0.28, 0.9, 0.2); P.ss = sw(M.spin, 0.16, 0.8, 0.045);
     return P;
   }
@@ -4982,7 +4984,7 @@
   }
   function cpBlades(X, Y, R, c, t, fast, lw) {   // 꼬리 4개 날개 — 털색 날개 넷이 납작한 원을 돌고 지나간 자리에 옅은 날개(번짐)
     var dk = c.map(function (v) { return Math.round(v * 0.62); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.35); });
-    var ky = 0.3, wb = R * 0.2, th = t * (fast ? 34 : 24);
+    var ky = 0.3, wb = R * 0.2, th = t * (clockAt != null ? 5.6 : fast ? 34 : 24);   // 짤(장면 12.5장/초)은 한 장에 0.45바퀴쯤만 — 빠르면 거꾸로 도는 듯 튄다
     function blade(a, fill) {
       var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa, px = -sa * wb, py = ca * wb * ky;
       ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(mx + px, my + py, tx, ty); ctx.quadraticCurveTo(mx - px, my - py, X, Y); ctx.closePath();
@@ -4995,7 +4997,7 @@
     for (var k2 = 0; k2 < 4; k2++) { blade(th + k2 * Math.PI / 2, 'rgba(' + c + ',0.9)'); ctx.stroke(); }
     ctx.fillStyle = 'rgb(' + c + ')'; ctx.beginPath(); ctx.ellipse(X, Y, Math.max(1.2, R * 0.13), Math.max(1, R * 0.1), 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(' + dk + ',0.9)'; ctx.lineWidth = lw * 0.75; ctx.stroke();
-    var off = Math.floor(t * (fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, R * ky * 0.9);   // 양옆 (( ))
+    var off = Math.floor(t * (clockAt != null ? 6.25 : fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, R * ky * 0.9);   // 양옆 (( ))
     ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(70,50,40,0.85)'; ctx.lineWidth = lw;
     for (var j = 0; j < 2; j++) {
       var dd = R + lw * 1.5 + j * lw * 2.5 + off;
@@ -5047,14 +5049,19 @@
     ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
     var rotorSeg = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
     if (rotorSeg && !COPTER_ART[c.id] && p.tip) {   // 4판 — 꼬리 끝에 앱 프로펠러
-      var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4)));
-      cpBlades(-ax + p.tip.x * sc, top0 + p.tip.y * sc + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);
+      var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4))), tx = -ax + p.tip.x * sc, ty = top0 + p.tip.y * sc;
+      var f1 = sh.poses.fly1, f2 = sh.poses.fly2;
+      if (air && s.seg !== 'jump' && f1 && f2 && f1.tip && f2.tip) {   // 12/01 "프로펠러가 중간에 튀네" — 날갯짓 두 그림의 꼬리 끝이 옆으로 많게는 몸 40%씩 달라서, 나는 동안은 두 끝의 가운데 한 자리에(몸 가운데 기준)
+        var rel = function (q) { return [-(q.nax != null ? q.nax * sc : q.w * sc / 2) + q.tip.x * sc, -q.h * sc / 2 + q.tip.y * sc]; }, a1 = rel(f1), a2 = rel(f2);
+        tx = (a1[0] + a2[0]) / 2; ty = (a1[1] + a2[1]) / 2;
+      }
+      cpBlades(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);
     }
     if (s.seg === 'wag' || s.seg === 'spin') {   // 꼬리 둘레 도는 선
       var e2 = s.seg === 'spin' ? s.e : 0;
-      cpArcs(-ax + w * 0.14, top0 + h * 0.3, Math.max(5, w * 0.2), Math.max(5, w * 0.2), 1 + Math.floor(e2 * 2.99), -t * (5 + 28 * e2), u * 2);
+      cpArcs(-ax + w * 0.14, top0 + h * 0.3, Math.max(5, w * 0.2), Math.max(5, w * 0.2), 1 + Math.floor(e2 * 2.99), -t * (clockAt != null ? 5 + 2 * e2 : 5 + 28 * e2), u * 2);
     }
-    if (rotorSeg && COPTER_ART[c.id]) cpArcs(-ax + w * 0.3, top0 + 1, Math.max(7, w * 0.3), Math.max(7, w * 0.3) * 0.28, 2, -t * (P.short ? 26 : 16), u * 2);   // 그림 원반 둘레 도는 선
+    if (rotorSeg && COPTER_ART[c.id]) cpArcs(-ax + w * 0.3, top0 + 1, Math.max(7, w * 0.3), Math.max(7, w * 0.3) * 0.28, 2, -t * (clockAt != null ? 5.6 : P.short ? 26 : 16), u * 2);   // 그림 원반 둘레 도는 선
     ctx.restore();
     if (s.seg === 'fly') {   // 뒤로 남는 바람 줄
       ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = u * 2; ctx.lineCap = 'round';
@@ -5638,7 +5645,7 @@
     if (!copter && !MEME_DOG) copterStart('meme');   // 화면에서도 날기(안 되는 때 — 동작 줄이기·방석 위 — 엔 짤만)
     var fonts = document.fonts && document.fonts.load ? Promise.all(['900 26px Pretendard', '900 20px Pretendard', '700 14px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
     Promise.all([copterSheet(id), fonts]).then(function (r) {
-      var sh = r[0], PL = copterPlan(id), u = DOG_VIS / 92, hp = P(host.i, host.j);
+      var sh = r[0], PL = copterPlan(id, MEME_FPS), u = DOG_VIS / 92, hp = P(host.i, host.j);
       var wR = 2 * PL.amp * u + DOG_VIS * 2.4, hR = PL.alt * u + DOG_VIS * 2.4, side = Math.min(Math.max(wR, hR), RW, RH);
       var ox = Math.max(0, Math.min(RW - side, hp.x - side / 2)), oy = Math.max(0, Math.min(RH - side, hp.y + DOG_VIS * 0.45 - side));
       var c = document.createElement('canvas'), Zm = MEME_PX / side;
@@ -6064,7 +6071,7 @@
   // 톱니 설정 판은 11/28 가르시아 "톱니는 여기선 제거"로 뺐다 — 아지트 안내 둘은 개인정보 안내(privacy.html #azit·#friends)에
 
   // 시험용 — 지금 보는 방·그리는 배율
-  window.__azit = { flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
