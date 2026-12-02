@@ -9,10 +9,10 @@
   var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
   var css = document.createElement('style');
   css.textContent =
-    '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.55)}' +
+    '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
     '.we[hidden]{display:none}' +
-    '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,#1b1d4a,#0f1030);color:#f1eeff;border-radius:22px 22px 0 0;' +
-    'border-top:1px solid rgba(255,255,255,.12);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:Pretendard,system-ui,sans-serif;' +
+    '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:rgba(12,14,40,.5);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border-radius:22px 22px 0 0;' +
+    'border-top:1px solid rgba(255,255,255,.14);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:Pretendard,system-ui,sans-serif;' +
     'transform:translateY(0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}' +
     '.we.in .we-sheet{transform:translateY(100%)}' +
     '.we-grip{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 8px}' +
