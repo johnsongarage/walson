@@ -44,7 +44,13 @@
     // 12/02 가르시아 "개사장 옷 입은 견종을 선택 견종에 추가해서 올려 봐" — 직업 판(sian-ref/job/job_boss_*.webp) 정장 입고 앉은 컷(o_sit) → _dev/dot-dog-green.py.
     // 옷 입은 그림이라 니트처럼 남의 개를 대신 보여 주기엔 안 씀(fur·sizes 비움, 고르기만)
     { id: 'pom_boss',       breed: '포메 · 사장 정장',   fur: '', sizes: '' },
-    { id: 'maltipoo_boss',  breed: '말티푸 · 사장 정장', fur: '', sizes: '' }
+    { id: 'maltipoo_boss',  breed: '말티푸 · 사장 정장', fur: '', sizes: '' },
+    // 같은 날 "옷 입은 모든 견종 다 반영" — 받아 둔 직업 판(sian-ref/job) 정장·조리복·앞치마·라이더 옷 입고 앉은 컷
+    { id: 'bordercollie_chef', breed: '보더콜리 · 요리사', fur: '', sizes: '' },
+    { id: 'dachs_chef',        breed: '닥스훈트 · 요리사', fur: '', sizes: '' },
+    { id: 'beagle_house',      breed: '비글 · 주부',       fur: '', sizes: '' },
+    { id: 'bichon_house',      breed: '비숑 · 주부',       fur: '', sizes: '' },
+    { id: 'frenchie_rider',    breed: '프렌치불독 · 라이더', fur: '', sizes: '' }
   ];
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [

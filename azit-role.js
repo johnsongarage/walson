@@ -303,6 +303,46 @@
     // 개요리사: 결재판 대신 오늘의 메뉴 — 하루 한 접시 + 셰프의 한마디 → [맛있다]·[다음에]
     chef: {
       label: '요리사',
+      // 아지트 상황극(12/02 가르시아 "엔진 활용해서 개요리사 상황극 짤 수 있는 것 짜 봐") — 명령은 개사장과 같은 실행기(azit.html PLAY).
+      // 더 쓰는 명령: use(소품으로 가서 kind대로 노는 동안 소품이 켜짐 — 주방 냄비 끓음·김치 뚜껑 열림) · jump(화들짝) · go away(멀리 도망) · fx at(소품 위 효과 — fire 불·steam 김·spicy 매움).
+      // on = 그 소품을 톡 누르면 시작 · auto = 가만히 두면 드물게 · opt = 그 소품이 없으면 건너뜀
+      plays: {
+        taste: { title: '간 보다 다 먹기', need: ['kitchen_chef'], on: 'kitchen_chef', auto: true, steps: [
+          { do: 'say', pool: ['오늘의 메뉴, 시작한다.', '주방 오픈. 오늘은 특선 요리다.'], sec: 2.2, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.2 }, { do: 'fx', name: 'steam', at: 'kitchen_chef', sec: 6 },
+          { do: 'say', pool: ['간 보는 중.', '흠… 간을 봐야겠군.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 1.8 },
+          { do: 'say', pool: ['…한 번 더.', '…아직 잘 모르겠군.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 1.8 },
+          { do: 'say', pool: ['…마지막으로 딱 한 번만.', '정확히 하려면 한 번 더.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 2.2 },
+          { do: 'look', at: 'viewer' }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['…요리가 없어졌다.', '…냄비가 비었군.'], sec: 2.2 },
+          { do: 'say', pool: ['오늘의 메뉴는 \'셰프의 빈 냄비\'다.', '간은 완벽했다. 손님 몫이 없을 뿐.'], sec: 3.2 }] },
+        fire: { title: '불맛', need: ['kitchen_chef'], on: 'kitchen_chef', auto: true, steps: [
+          { do: 'say', pool: ['센 불로 간다. 불맛이 생명이지.', '오늘은 불 쇼를 보여 주지.'], sec: 2.4, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.4 },
+          { do: 'fx', name: 'fire', at: 'kitchen_chef', sec: 1.6 }, { do: 'shake', item: 'kitchen_chef', sec: 0.8 },
+          { do: 'jump' },
+          { do: 'say', pool: ['앗 뜨거!', '불이야!'], sec: 1.4, wait: false },
+          { do: 'go', to: 'away' },
+          { do: 'wait', sec: 0.8 },
+          { do: 'look', at: 'viewer' },
+          { do: 'say', pool: ['…의도한 불쇼였다.', '…방금 그건 불향을 입힌 거다.'], sec: 2.6 },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.4 }, { do: 'fx', name: 'steam', at: 'kitchen_chef', sec: 2.6 },
+          { do: 'say', pool: ['불향 요리, 완성.', '셰프의 비법은 원래 위험한 법.'], sec: 3 }] },
+        kimchi: { title: '엄마 김치 간 보기', need: ['kimchi_jar'], on: 'kimchi_jar', auto: true, steps: [
+          { do: 'say', pool: ['엄마 드릴 김치, 잘 익었나 보자.', '김치 숙성 점검 들어간다.'], sec: 2.4, wait: false },
+          { do: 'use', item: 'kimchi_jar', kind: 'look', sec: 2.4 },
+          { do: 'use', item: 'kimchi_jar', kind: 'eat', sec: 1.4 },
+          { do: 'say', pool: ['…간만 보는 거다.', '…셰프는 맛을 봐야 하니까.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kimchi_jar', kind: 'eat', sec: 1.8 },
+          { do: 'fx', name: 'spicy', sec: 2 }, { do: 'jump' },
+          { do: 'say', pool: ['…매워! 매워매워!', '흐어어 맵다!'], sec: 1.8, wait: false },
+          { do: 'use', item: 'water_bowl', kind: 'eat', sec: 2, opt: true },
+          { do: 'use', item: 'bowl', kind: 'eat', sec: 2, opt: true, unless: 'water_bowl' },
+          { do: 'say', pool: ['엄마 거는… 내일 다시 담근다.', '이 김치는 아직 숙성이 덜 됐다. 그렇게 해 두자.'], sec: 3 }] }
+      },
       title: function (n) { return n ? n + ' 셰프' : '개요리사'; },
       enter: {
         morning: {

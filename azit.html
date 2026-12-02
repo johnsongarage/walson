@@ -2039,7 +2039,7 @@
 
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
   function meModel() {
-    return { me: true, name: myName || '우리 개', dog: myDogId(), theme: state.theme, acc: AZ.accOn(state, prog),
+    return { me: true, name: myName || '우리 개', dog: (PLAY_DOG && AZ.byId(AZ.DOGS, PLAY_DOG) ? PLAY_DOG : myDogId()), theme: state.theme, acc: AZ.accOn(state, prog),
       level: prog.level, rank: prog.rank, items: playItems(AZ.placedItems(state, prog)), open: true };   // playItems — ?play= 시험 판에서만 책상·간식 통을 잠깐(저장 안 함)
   }
   function friendModel(e) {
@@ -4140,6 +4140,7 @@
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
     if (s.id === 'treat_jar' && playJarTap()) return;   // 개사장 — 집사(직원)가 간식 통을 건드리면 쏟아짐 → 간식 회식
+    if (playOnTap(s.id)) return;   // 요리사 등 — 대본의 on 소품을 톡 하면 그 상황극
     if (PLAY) playAbort();
     // 내 방에서 도구 줄이 떠 있는 소품을 또 누르면 — 그 자리 아래에 깔린 소품이 있으면 그것을 고른다(Cornerlet처럼, 11/29). 없으면 예전처럼 놀기
     if (view === -1 && p && tipFor === s.id && !$('tools').hidden) {
@@ -4437,6 +4438,7 @@
     if (a.kind === 'play') hop = t < 1.2 ? Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
     else if (a.kind === 'eat') hop = t < (a.len ? a.len - 0.15 : 2) ? Math.floor(t * 7) % 2 : 0;
     else if (a.kind === 'walk') hop = t < 0.8 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
+    else if (a.kind === 'jump') hop = t < 0.45 ? Math.round(10 * Math.sin(t * Math.PI / 0.45)) : 0;   // 상황극 화들짝
     else if (a.id === 'vacuum') {   // 12/02 청소기 — 켜지자마자 화들짝 높이 폴짝, 내려와선 등을 돌린다(청소기 무서워하는 개)
       hop = t > 0.15 && t < 0.6 ? Math.round(9 * Math.sin((t - 0.15) * Math.PI / 0.45)) : t > 0.6 && t < 1.4 ? Math.floor(t * 9) % 2 : 0;
       if (t > 0.6 && !a.turned) { a.turned = true; d.flip = !d.flip; }
@@ -4445,7 +4447,7 @@
     d.hop = hop; d.frame = 0;
     return true;
   }
-  function stopAct(d) { d.act = null; d.hop = null; if (reactDog === d) hideReact(); }
+  function stopAct(d) { var q = d.act && d.act.quiet; d.act = null; d.hop = null; if (reactDog === d && !q) hideReact(); }   // quiet(상황극) 놀기는 말풍선을 띄우지 않았으니 남의 말풍선도 지우지 않음
   // 한마디 — 노는 강아지 머리 위(말풍선과 같은 자리, 그동안 기분 말풍선은 숨김)
   var reactDog = null, reactW = 0;
   function showReact(d, text) {
@@ -4496,7 +4498,7 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function sayFor(d, text, sec) {   // 한마디를 잠깐(놀이 중 한마디와 같은 자리)
     showReact(d, text); var tok = {}; d.sayTok = tok;
-    setTimeout(function () { if (d.sayTok === tok && reactDog === d && !d.act) hideReact(); }, sec * 1000);
+    setTimeout(function () { if (d.sayTok === tok && reactDog === d && (!d.act || d.act.quiet)) hideReact(); }, sec * 1000);
   }
   function startAim(id) {
     aim = { id: id }; clearTimeout(tipTimer); tipFor = null;
@@ -4904,7 +4906,8 @@
   // 언제: 낮잠 = 개사장이 책상에 앉아 12초 가만히(20분 쉬고 하루 3번) · 회식 = 집사가 간식 통을 톡(3분 쉬고 하루 5번) · 횡령 = 들어올 때 드물게(하루 1번).
   // 시험: azit.html?play=nap|feast|steal — 역할·소품이 없어도 그 판에서만 책상·간식 통을 잠깐 놓고(저장 안 함) 돌리고, 끝나면 5초 뒤 다시.
   var PLAY = null, PLAY_KEY = 'walson_play_v1', PLAY_EXTRA = [];
-  var PLAY_TEST = (/[?&]play=(nap|feast|steal)\b/.exec(location.search) || [])[1] || null;
+  var PLAY_TEST = (/[?&]play=([a-z_]+)/.exec(location.search) || [])[1] || null;
+  var PLAY_DOG = PLAY_TEST && (/[?&]dog=([a-z_]+)/.exec(location.search) || [])[1] || null;   // 시험 판 — 그 판에서만 이 강아지로(저장 안 함)
   var SV = { sinkFrom: 0, sinkTo: 0, sinkT0: 0, sinkDur: 0, nod: null, shake: null, fx: [], jarDown: false, bits: [], spillT0: 0, eat: null, head: null };
   function playItems(a) { (PLAY_EXTRA || []).forEach(function (id) { if (a.indexOf(id) < 0) a.push(id); }); return a; }
   function playDay() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
@@ -4919,7 +4922,12 @@
     var o = playSt(); if (o.day !== playDay()) { o.day = playDay(); o.n = {}; }
     o.n = o.n || {}; o.n[id] = (o.n[id] || 0) + 1; o.last = o.last || {}; o.last[id] = Date.now(); playPut(o);
   }
-  function playDefs() { return RL && RL.plays ? RL.plays('boss') : null; }   // 지금은 개사장만(12/02 기획 — 첫 역할 하나로)
+  function playDefs() { return RL && RL.plays ? RL.plays('boss') : null; }   // 개사장(책상·간식 통 상황극 — 낮잠은 앉은 채로 따로 셈)
+  function playFind(id) {   // 어느 역할의 대본인지 — { def, role }
+    var R = RL && RL.ROLES; if (!R) return null;
+    for (var k in R) if (R[k].plays && R[k].plays[id]) return { def: R[k].plays[id], role: k };
+    return null;
+  }
   function playBoss() { return !!RL && (RL.kind() === 'boss' || !!PLAY_TEST); }
   function playHere() { return view === -1 && !HE && !editMode && !!cur && cur.me && !copter; }
   function hasItem(id) { return !!cur && cur.items.indexOf(id) >= 0; }
@@ -4936,8 +4944,8 @@
     return deskSit();
   }
   function playStart(id, why) {
-    var defs = playDefs(), def = defs && defs[id];
-    if (!def || PLAY || !playHere() || !playBoss()) return false;
+    var fd = playFind(id), def = fd && fd.def;
+    if (!def || PLAY || !playHere() || !(PLAY_TEST || RL.kind() === fd.role)) return false;
     if (def.need.some(function (n) { return !hasItem(n); })) return false;
     if (fetchJob) dropFetch(); if (aim) endAim();
     $('tip').hidden = true; hideCard();
@@ -4959,11 +4967,11 @@
       else if (st.do === 'wait') pl.end = now + st.sec;
       else if (st.do === 'nod') { SV.nod = { t0: now, sec: st.sec }; fxAdd('zzz', st.sec + 0.3); pl.end = now + st.sec; }
       else if (st.do === 'sink') { SV.sinkFrom = playSinkAt(now); SV.nod = null; SV.sinkTo = st.to; SV.sinkT0 = now; SV.sinkDur = st.sec; pl.end = now + st.sec; }
-      else if (st.do === 'shake') SV.shake = { id: 'desk_boss', t0: now, sec: st.sec };
-      else if (st.do === 'fx') fxAdd(st.name, st.sec);
+      else if (st.do === 'shake') SV.shake = { id: st.item || 'desk_boss', t0: now, sec: st.sec };
+      else if (st.do === 'fx') fxAdd(st.name, st.sec, st.at);
       else if (st.do === 'spill') { if (spillSnacks(st.n || 6, now)) pl.end = now + 0.75; }
       else if (st.do === 'go') {
-        var to = st.to === 'bits' ? bitsSpot() : st.to === 'jar' ? jarSpot() : null;
+        var to = st.to === 'bits' ? bitsSpot() : st.to === 'jar' ? jarSpot() : st.to === 'away' ? awaySpot() : null;
         if (to) { stopAct(d); d.ti = to.i; d.tj = to.j; d.fast = true; pl.face = to.fx; pl.until = function () { return !moving(host) && !host.mode; }; pl.end = now + 8; }
       }
       else if (st.do === 'sniff' || st.do === 'eat') {
@@ -4973,6 +4981,16 @@
       }
       else if (st.do === 'wag') { d.wag = { t0: now, sec: st.sec }; pl.end = now + st.sec; }
       else if (st.do === 'look') { d.act = { id: '', kind: 'look', say: '', fx: null, on: false, seat: null, quiet: true, len: 0.8 }; pl.end = now + 0.8; }
+      else if (st.do === 'use') {   // 소품으로 가서 kind대로 놀기 — 노는 동안 소품이 켜짐(주방 끓음·김치 뚜껑 — litPic actingOn)
+        var uit = AZ.byId(AZ.ITEMS, st.item), usp = spriteOf(st.item);
+        if (uit && usp && hasItem(st.item) && !(st.unless && hasItem(st.unless))) {
+          var us = playSpot(uit, usp, d, st.kind || 'look');
+          d.act = null; d.hop = null; d.ti = us.i; d.tj = us.j; d.fast = Math.hypot(us.i - d.i, us.j - d.j) > 6; pl.face = us.fx;   // stopAct는 방금 띄운 말풍선까지 지워서 쓰지 않음
+          d.act = { id: st.item, kind: st.kind || 'look', say: '', fx: us.fx, on: false, seat: null, quiet: true, len: st.sec || 2 };
+          pl.until = function () { return !host.act; }; pl.end = now + 9 + (st.sec || 2);
+        }
+      }
+      else if (st.do === 'jump') { d.act = { id: '', kind: 'jump', say: '', fx: null, on: false, seat: null, quiet: true, len: 0.9 }; pl.end = now + 0.9; }
       else if (st.do === 'crumb') crumbDrop();
       else if (st.do === 'restore') playRestore();
       if (pl.until || pl.end > now) break;   // 기다릴 게 없는 명령은 바로 다음으로
@@ -5011,7 +5029,21 @@
     if (!playBoss() || !hasItem('desk_boss') || !hasItem('treat_jar') || !playCan('steal', 600, 1) || Math.random() > 0.4) return false;
     return playStart('steal', 'enter');
   }
-  function playAuto() {   // 책상에 앉아 12초 가만히 — 낮잠(20분 쉬고 하루 세 번)
+  function playPool(fn) {   // 지금 역할 대본 중 조건에 맞는 것 하나(골고루)
+    var R = RL && RL.ROLES && RL.ROLES[RL.kind()], ps = R && R.plays, ids = [];
+    if (!ps) return null;
+    for (var id in ps) if (fn(ps[id]) && ps[id].need.every(hasItem) && playCan(id, 6, 4)) ids.push(id);
+    return ids.length ? pick(ids) : null;
+  }
+  function playOnTap(itemId) {
+    if (PLAY || !RL || RL.kind() === 'boss' || !playHere()) return false;
+    var id = playPool(function (d) { return d.on === itemId; });
+    return !!id && playStart(id, 'tap');
+  }
+  function playAuto() {   // 책상에 앉아 12초 가만히 — 낮잠(20분 쉬고 하루 세 번) · 다른 역할은 가만히 20초면 드물게(auto)
+    if (!PLAY && RL && RL.kind() && RL.kind() !== 'boss' && playHere() && !host.act && !reactDog && !host.seat && !moving(host) && Date.now() - lastTouch > 20000 && Math.random() < 0.35) {
+      var aid = playPool(function (d) { return d.auto; }); if (aid) { playStart(aid, 'auto'); return; }
+    }
     if (PLAY || !playBoss() || !playHere() || !deskSeated() || host.act || reactDog) return;
     if (Date.now() - lastTouch < 12000 || !playCan('nap', 20, 3)) return;
     playStart('nap', 'auto');
@@ -5028,7 +5060,12 @@
     }
     return v;
   }
-  function fxAdd(name, sec) { SV.fx.push({ name: name, t0: nowSec(), sec: sec || { bang: 1.2, dust: 1, excl: 0.9, zzz: 3 }[name] || 1 }); kick(); }
+  function fxAdd(name, sec, at) { SV.fx.push({ name: name, at: at || null, t0: nowSec(), sec: sec || { bang: 1.2, dust: 1, excl: 0.9, zzz: 3, fire: 1.5, steam: 3, spicy: 2 }[name] || 1 }); kick(); }
+  function awaySpot() {   // 지금 자리에서 가장 먼 빈 바닥(도망)
+    var best = null, bd = -1;
+    SPOTS.forEach(function (q) { var dd = (q[0] - host.i) * (q[0] - host.i) + (q[1] - host.j) * (q[1] - host.j); if (dd > bd) { bd = dd; best = q; } });
+    var c = clampFloor({ i: best[0], j: best[1] }); return { i: c.i, j: c.j, fx: null };
+  }
   function deskBox() { return spriteOf('desk_boss'); }
   function jarFloor() {   // 간식 통이 바닥에 있나(선반 위면 넘어뜨리지 않고 조각만 아래로)
     var it = AZ.byId(AZ.ITEMS, 'treat_jar'), p = it && cur && posOf(cur, it);
@@ -5121,6 +5158,23 @@
         var b = u < 0.15 ? 0.5 + u / 0.15 * 0.7 : u < 0.3 ? 1.2 - (u - 0.15) / 0.15 * 0.2 : 1;
         ctx.globalAlpha = Math.min(1, (f.sec - a) / 0.25);
         playText('꽈당!', sp.x + sp.w * 0.66, sp.y - 6 * U, 30 * U, '#a3466a', b); ctx.globalAlpha = 1;
+      } else if ((f.name === 'fire' || f.name === 'steam') && f.at && spriteOf(f.at)) {   // 소품 위 — 불길(주황·노랑) · 김(흰 줄기)
+        var fs = spriteOf(f.at), fx0 = fs.x + fs.w * 0.42, fy0 = fs.y + fs.h * 0.22;
+        for (var q2 = 0; q2 < (f.name === 'fire' ? 7 : 4); q2++) {
+          var ph = ((a * (f.name === 'fire' ? 2.2 : 0.8)) + q2 / 7) % 1, sx = fx0 + Math.sin(q2 * 2.3 + a * 5) * 5 * U + (q2 - 3) * 2.2 * U;
+          ctx.globalAlpha = (1 - ph) * Math.min(1, (f.sec - a) / 0.3) * (f.name === 'fire' ? 1 : 0.75);
+          ctx.fillStyle = f.name === 'fire' ? (q2 % 2 ? '#ffb02e' : '#ff6a2b') : '#ffffff';
+          ctx.beginPath(); ctx.arc(sx, fy0 - ph * (f.name === 'fire' ? 26 : 34) * U, (f.name === 'fire' ? 7 : 5) * U * (1 - ph * 0.5), 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (f.name === 'spicy' && hd0) {   // 매움 — 머리 둘레 작은 불꽃 + 땀
+        for (var q3 = 0; q3 < 3; q3++) {
+          var ph3 = ((a * 2.4) + q3 / 3) % 1, ang3 = -2.2 + q3 * 1.1;
+          ctx.globalAlpha = (1 - ph3) * Math.min(1, (f.sec - a) / 0.3);
+          ctx.fillStyle = q3 % 2 ? '#ff6a2b' : '#ffb02e';
+          ctx.beginPath(); ctx.arc(hd0.x + Math.cos(ang3) * 16 * U, hd0.y + 10 * U + Math.sin(ang3) * 14 * U - ph3 * 10 * U, 4.5 * U * (1 - ph3 * 0.4), 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       } else if (f.name === 'dust' && sp) {
         ctx.fillStyle = '#c9b8a2';
         for (var d = 0; d < 6; d++) {
@@ -5132,8 +5186,9 @@
       }
     });
   }
-  if (PLAY_TEST) {   // 시험 판 — 책상·간식 통을 잠깐 놓고 개사장으로 돌림(저장 안 함)
-    PLAY_EXTRA = ['desk_boss', 'treat_jar'];
+  if (PLAY_TEST) {   // 시험 판 — 그 대본이 쓰는 소품을 잠깐 놓고 돌림(저장 안 함)
+    var ptf = playFind(PLAY_TEST);
+    PLAY_EXTRA = ptf ? ptf.def.need.concat(ptf.role === 'boss' ? ['desk_boss', 'treat_jar'] : []).concat(PLAY_TEST === 'kimchi' ? ['water_bowl'] : []) : [];
     if (view === -1) refreshModel();
     setTimeout(function () { if (view !== -1) goTo(-1); refreshModel(); staticDirty = true; kick(); setTimeout(function () { playStart(PLAY_TEST, 'test'); }, 900); }, 1200);   // 처음 온 휴대폰은 예시 방부터 보여 줘서 — 내 방으로
   }
