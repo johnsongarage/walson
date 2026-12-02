@@ -122,7 +122,7 @@
     var pend = 0; try { pend = WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { /* 없음 */ }
     if (pend) row('받아 둔 친구 카드 ' + pend + '장 · 넣을지 고르기', 'dex.html?pending=1');
   }
-  function go(url) { if (save(true)) location.href = url; }
+  function go(url) { if (ed) ed.going = true; if (save(true)) location.href = url; }   // 다른 화면으로 — 닫힘 알림(onClose)은 안 부름
   function top() {
     var el = $('we-top'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
     if (wr.sub) { var p = document.createElement('p'); p.textContent = wr.sub; el.appendChild(p); }
@@ -131,7 +131,7 @@
       var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g);
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
       WalsonGift.tone = 'night';
-      WalsonGift.beforeGo = function () { if (ed) save(true); return true; };
+      WalsonGift.beforeGo = function () { if (ed) { ed.going = true; save(true); } return true; };
       if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 700);
     }
   }
@@ -206,8 +206,9 @@
     var P = window.WalkPhotos;
     if (!saved && P) ed.added.forEach(function (k) { P.remove(k).catch(function () {}); });   // 저장 안 하고 닫으면 새로 넣은 사진은 버림
     ed.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    var going = ed.going;
     ed = null; box.hidden = true; $('we-confirm').innerHTML = '';
-    if (opts.onClose) opts.onClose();
+    if (opts.onClose && !going) opts.onClose();
   }
   function open(w, o) {
     if (!w) return;
