@@ -57,7 +57,7 @@
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-11-30k';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k)
+const VERSION = '2026-12-02a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -202,6 +202,7 @@ const SCENES = {
   detective: `Scene - THE DETECTIVE: the dog is a classic detective in a beige trench coat and a brown detective hat ${WEAR}. One front paw holds a big magnifying glass near its face, one eye looking bigger through the lens. A curious, suspicious face looking at the viewer. Behind it: a plain wall with a cork board holding a few blank notes and red strings, and a desk lamp.`,
   chef: `Scene - THE CHEF: the dog is a head chef in a white chef's jacket and a tall white chef's hat ${WEAR}. It stands behind a kitchen counter, one front paw holding a wooden spoon, next to a small steaming pot and a plate with a neat little meal. A proud, caring face looking at the viewer. Behind it: a plain kitchen wall with a few hanging pans.`,
   barista: `Scene - THE BARISTA: the dog is a cafe barista in a dark brown barista apron over a light striped shirt and a small brown flat cap ${WEAR}. It stands behind a small wooden cafe counter next to a shiny espresso machine, one front paw holding a white cup of latte with a little paw-shaped latte art on top. A warm, proud face looking at the viewer. Behind it: a plain cafe wall with a shelf of a few jars of coffee beans (no labels).`,
+  housewife: `Scene - THE HOMEMAKER: the dog is a cheerful homemaker in a pink-and-white checkered apron, a red polka-dot headscarf tied in a bow on top of the head, and yellow rubber gloves on the front paws ${WEAR}. It stands in a tidy, sunny living room next to a small woven laundry basket with neatly folded towels, one gloved front paw proudly holding up a fluffy folded towel toward the viewer. A small upright vacuum cleaner stands nearby. A proud, caring face looking at the viewer. Behind it: a plain living-room wall and a window with soft sunlight. No food anywhere.`,   // 12/02 개주부(짤 생성기 출시 직업 다섯째)
   dj: `Scene - THE DJ: the dog is a club DJ wearing big headphones over its ears and a cap turned backward ${WEAR}. One front paw spins a record on a DJ booth with two turntables and a small mixer. An excited face with the mouth open, looking at the viewer. Behind it: a plain dark wall with soft colorful party light dots.`,
   rocket: `Scene - THE ROCKET COMPANY CEO: the dog is the boss of a space rocket company, wearing a smart dark jacket with a small blank name badge ${WEAR}. It stands proudly in front of a big white rocket on a launch pad, one front paw pointing up at the sky. A confident, dreamy face looking at the viewer. Behind it: a pale sky with a small faint red planet.`,
   astro: `Scene - THE SPACE DOG: the dog wears a white spacesuit and a round clear helmet ${WEAR}; its face is clearly visible through the glass. It floats in space next to a small round spaceship window, little stars around and the blue Earth small in a lower corner. A brave, happy face looking at the viewer. The top of the picture is plain dark space.`,
@@ -236,6 +237,7 @@ const OUTFITS = {
   chef: "a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat",
   chaebol: 'a shiny dark velvet suit jacket with gold trim over a white shirt, and a chunky gold chain necklace',   // 11/30 개재벌(main)에도 옷
   barista: 'a dark brown barista apron with a neck strap over a light striped shirt, and a small brown flat cap',
+  housewife: 'a pink-and-white checkered apron, a red polka-dot headscarf tied in a bow on top of the head, and yellow rubber gloves on the front paws',   // 12/02 개주부 — job-sheet-sian.html 옷과 같게
 } as const;
 type OutfitName = keyof typeof OUTFITS;
 const OUTFIT = (breed: string, kind: OutfitName) => CHAR(breed).replace('No text, no frames,', `Outfit: the dog wears ${OUTFITS[kind]} ${WEAR}. Draw the clothes in the same pixel style, fitted to this dog's body size and shape; the clothes must not hide the face or ears.
