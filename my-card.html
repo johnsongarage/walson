@@ -265,7 +265,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=1"></script>
 <script src="track.js?v=8"></script>
-<script src="save-image.js?v=3"></script>
+<script src="save-image.js?v=5"></script>
 <script src="canvas-view.js?v=1"></script>
 </head>
 <body>
@@ -365,8 +365,7 @@
     <!-- 테두리 색은 [꾸미고 저장하기] 안 [테두리] 탭에서 고른다(2026-11-19 가르시아 "꾸미고 저장하기 안에다가 테두리 색 변경 기능 넣어라").
          카드 아래 접는 줄(11/18 밤)은 뺐다. 고르는 칩·색 막대는 id-card.js openEditor + card-color.js -->
     <div class="dot-save" id="dot-save" hidden>
-      <button type="button" class="btn btn-primary" id="dot-save-btn">키링 카드 저장</button>
-      <button type="button" class="btn btn-secondary" id="dot-share-btn" hidden>공유</button>
+      <button type="button" class="btn btn-primary" id="dot-share-btn">키링 카드 공유</button>
     </div>
     <p class="color-note" id="dot-note" hidden></p>
   </div>
@@ -432,7 +431,7 @@
 <script src="id-card.js?v=18"></script>
 <script src="pass-pixel.js?v=8"></script>
 <script src="card-color.js?v=2"></script>
-<script src="image-editor.js?v=7"></script>
+<script src="image-editor.js?v=8"></script>
 <!-- 키링 카드(11/24) 그림 — 3D 키링 시안 앞면과 같은 트레이싱판. 글자·특기 고치는 창(11/24 밤)은 keyring-edit.js -->
 <script src="pass-trace.js?v=24"></script>
 <script src="keyring-edit.js?v=4"></script>
@@ -1068,15 +1067,12 @@
   // 판 크기 그대로(세로 1214×1675 · 가로 1700×1427 — 고리 구멍 자리는 투명) — 그림은 이 휴대폰 안에서만 만든다
   function krSave(what, how) {
     window.WalsonTrack && WalsonTrack.send('card_saved', { what: what, format: 'keyring', how: how });
-    krFile().then(function (c) { if (how === 'share') WalsonSave.share(c, krName()); else saveFile(c, krName()); },
-      function () { if (how !== 'share') alert('그림을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); });
+    krFile().then(function (c) { if (how === 'sheet') WalsonSave.sheet(c, krName()); else saveFile(c, krName()); },
+      function () { alert('그림을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); });
   }
   if (PP && PT) {
-    $('dot-save-btn').addEventListener('click', function () { krSave('id_card_keyring', 'save'); });
-    if (window.WalsonSave && WalsonSave.canShare && WalsonSave.canShare()) {
-      $('dot-share-btn').hidden = false;
-      $('dot-share-btn').addEventListener('click', function () { krSave('id_card_keyring', 'share'); });
-    }
+    // 12/02 가르시아 "저장은 앱에 바로 저장, 공유로 링크를 날리든 폰에 저장" — 내려받기는 [공유] 판(WalsonSave.sheet) 안 '휴대폰에 저장'
+    $('dot-share-btn').addEventListener('click', function () { krSave('id_card_keyring', 'sheet'); });
     // 인쇄용 파일 칸의 키링 파일 = [키링 카드] 그림 그대로(앞뒤 같은 그림이라 파일 하나). 그 전 카드형 키링(기본 카드 앞면 + 도감 QR·손글씨 뒷면)은 뺐다
     $('keyring-file-btn').addEventListener('click', function () { krSave('keyring_front', 'save'); });
   } else $('keyring-file-btn').hidden = true;

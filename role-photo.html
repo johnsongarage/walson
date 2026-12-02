@@ -80,7 +80,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="track.js?v=11"></script>
 <script src="device.js?v=1"></script>
-<script src="save-image.js?v=4"></script>
+<script src="save-image.js?v=5"></script>
 <script src="canvas-view.js?v=1"></script>
 <!-- 아지트 방 강아지도 같이 바꾸려고(WalsonAzit.loadState·saveState) — azit-room.js가 먼저 부르는 것들 -->
 <script src="spots-data.js"></script>
@@ -229,7 +229,6 @@
   function cardEl(k) { return $('cards').querySelector('.card[data-k="' + k + '"]'); }
   function part(k, r) { var el = cardEl(k); return el ? el.querySelector('[data-r="' + r + '"]') : null; }
   function buildCards() {
-    var canShare = window.WalsonSave && WalsonSave.canShare();
     $('fmt').hidden = !order.length;
     $('cards').innerHTML = order.map(function (k) {
       return '<div class="panel card" data-k="' + k + '">' +
@@ -239,7 +238,7 @@
         '<div class="chips lines" data-r="lines"></div>' +
         '<input class="txt" data-r="own" maxlength="22" placeholder="말풍선 직접 쓰기" autocomplete="off" value="' + esc(cards[k].custom) + '">' +
         '<p class="err" data-r="err"></p>' +
-        '<div class="row">' + (canShare ? '<button type="button" class="go" data-act="share">보내기</button>' : '') + '<button type="button" data-act="save">저장</button></div>' +
+        '<div class="row"><button type="button" class="go" data-act="share">공유</button></div>' +
       '</div>';
     }).join('');
     order.forEach(function (k) { syncCard(k); paintCard(k); });
@@ -277,13 +276,9 @@
     }
     var ab = e.target.closest('button[data-act]'); if (!ab || !c.img) return;
     var big = RC.compose(c, k, fmt, { name: name });
-    if (ab.dataset.act === 'share') {
-      WalsonSave.share(big, fileName(k), RC.shareText(k, name, 'role-' + k));
-      track('share_click', { what: 'role-' + k, via: 'role', line: RC.sayOf(c) });
-    } else {
-      WalsonSave.save(big, fileName(k));
-      track('card_saved', { what: 'role-' + k, format: fmt, how: 'save' });
-    }
+    // 12/02 가르시아 "저장은 앱에 바로 저장, 공유로 링크를 날리든 폰에 저장" — 내려받기는 [공유] 판(WalsonSave.sheet) 안 '휴대폰에 저장'
+    WalsonSave.sheet(big, fileName(k), RC.shareText(k, name, 'role-' + k));
+    track('share_click', { what: 'role-' + k, via: 'role', line: RC.sayOf(c) });
   });
   $('cards').addEventListener('input', function (e) {
     var inp = e.target.closest('input[data-r="own"]'); if (!inp) return;

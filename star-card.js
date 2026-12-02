@@ -395,14 +395,14 @@
       view.setAttribute('role', 'img'); view.setAttribute('aria-label', '별 공유 사진 미리 보기');
       pv.innerHTML = ''; pv.appendChild(view);
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'go';
-      btn.textContent = window.WalsonSave ? WalsonSave.label() : '저장';
+      btn.textContent = '공유';   // 12/02 — 휴대폰에 저장·보내기는 [공유] 판 안에서
       el.appendChild(btn);   // 단추를 먼저 붙이고 남은 높이를 잰다
       // 화면 칸 크기만큼(세로 9:16) — canvas-view.js가 곱게 줄인다
       var r = pv.getBoundingClientRect(), hh = Math.max(200, r.height), ww = Math.min(r.width, hh * 9 / 16);
       view.style.width = Math.round(ww) + 'px'; view.style.height = Math.round(ww * 16 / 9) + 'px';
       if (window.WalsonView) WalsonView.show(view, big); else { view.width = big.width; view.height = big.height; view.getContext('2d').drawImage(big, 0, 0); }
       btn.addEventListener('click', function () {
-        if (window.WalsonSave) WalsonSave.canvas(big, fileName);
+        if (window.WalsonSave) WalsonSave.sheet(big, fileName);
         window.WalsonTrack && WalsonTrack.send('card_saved', { what: what });
       });
     }, function (e) { var m = el.querySelector('.msg'); if (m) m.textContent = '그리지 못했어요 — ' + (e && e.message || ''); });

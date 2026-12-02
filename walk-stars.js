@@ -583,7 +583,7 @@
     var back = document.createElement('div'); back.className = 'wsc-back';
     back.innerHTML = '<div class="wsc-box" role="dialog" aria-modal="true" aria-label="' + esc(fmtDay(date)) + '의 산책 별"><div class="wsc-view"></div>' +
       '<button type="button" class="wsc-x" data-a="close" aria-label="닫기"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
-      '<div class="wsc-btns"><button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' +
+      '<div class="wsc-btns"><button type="button" data-a="share" class="main">공유</button>' +   // 12/02 [저장](내려받기)은 [공유] 판 안 '휴대폰에 저장'으로
       (opts.skyLink ? '<a href="' + esc(opts.skyLink) + '">하늘에서 보기</a>' : '') + '</div></div>';
     document.body.appendChild(back);
     var view = back.querySelector('.wsc-view'), big = null;
@@ -602,10 +602,9 @@
       if (e.target === back) { close(); return; }
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
       if (a === 'close') close();
-      else if ((a === 'save' || a === 'share') && big && window.WalsonSave) {
+      else if (a === 'share' && big && window.WalsonSave) {
         var file = 'walson-star-' + date + '.png';
-        if (a === 'save') WalsonSave.save(big, file);
-        else WalsonSave.share(big, file, (dogName() || '우리 개') + '와 ' + fmtDay(date) + ' 산책 별 ✦\n' + brand().name + ' — ' + brand().tagline + '\n' + appUrl());
+        WalsonSave.sheet(big, file, (dogName() || '우리 개') + '와 ' + fmtDay(date) + ' 산책 별 ✦\n' + brand().name + ' — ' + brand().tagline + '\n' + appUrl());
       }
     });
     return { close: close };
@@ -624,7 +623,7 @@
       '<p class="wst-rule"><a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 4단계 — 별 누르기는 손가락으로(아래)   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
-      '<div class="wst-btns">' + (n ? '<button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' : '') +
+      '<div class="wst-btns">' + (n ? '<button type="button" data-a="share" class="main">공유</button>' : '') +
       '<button type="button" data-a="close">닫기</button></div></div>';
     document.body.appendChild(back);
     var box = back.querySelector('.wst-sky'), cv = box.querySelector('canvas');
@@ -668,11 +667,8 @@
       if (e.target === back) { close(); return; }
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
       if (a === 'close') close();
-      else if (a === 'save' || a === 'share') {
-        var c = card({ room: opts.room, st: st });
-        var file = 'walson-sky-' + m.ym + '.png';
-        if (a === 'save') { if (window.WalsonSave) WalsonSave.save(c, file); }
-        else if (window.WalsonSave) WalsonSave.share(c, file, shareText(m));
+      else if (a === 'share' && window.WalsonSave) {
+        WalsonSave.sheet(function () { return card({ room: opts.room, st: st }); }, 'walson-sky-' + m.ym + '.png', shareText(m));
       }
     });
     return { close: close };

@@ -115,13 +115,13 @@
 <script src="install.js?v=1"></script>
 <script src="track.js?v=8"></script>
 <script src="walk-photos.js?v=1"></script>
-<script src="save-image.js?v=3"></script>
+<script src="save-image.js?v=5"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=18"></script>
 <script src="backup.js?v=10"></script>
 <script src="cloud-backup.js?v=7"></script>
-<script src="image-editor.js?v=7"></script>
+<script src="image-editor.js?v=8"></script>
 <script src="sample-data.js?v=9"></script>
 <script src="dog-tags.js?v=2"></script>
 </head>
@@ -400,7 +400,8 @@
   function openFit(fresh) {
     var src = fresh || photoOrig || photoDataUrl;
     if (!src || isSample(src)) return;
-    var done = fresh ? '사진을 바꿨어요. 아래 [프로필 저장]을 눌러야 저장돼요.' : '사진을 맞췄어요. 아래 [프로필 저장]을 눌러야 저장돼요.';
+    // 12/02 가르시아 "저장은 앱에 바로 저장" — 편집기 [저장]이 프로필 사진까지 바로 남긴다([프로필 저장]을 또 누르지 않게)
+    var done = fresh ? '사진을 바꿨어요.' : '사진을 맞췄어요.';
     loadImg(src).then(function (img) {
       var f = (!fresh && photoFrame) || { zoom: 1, x: 0.5, y: 0.5 };
       if (!window.WalsonEditor) { if (fresh) apply(src, img, f, done); return; }   // 편집기를 못 불렀으면 가운데로
@@ -409,7 +410,7 @@
       WalsonEditor.open({
         title: '프로필 사진 맞추기',
         photo: { sources: [['orig', fresh ? '고른 사진' : '이 사진']], src: 'orig', zoom: f.zoom, x: f.x, y: f.y, home: { x: 0.5, y: 0.5 } },
-        stickers: false, noExport: true,
+        stickers: false, noExport: true, fresh: !!fresh,   // 방금 고른 사진이면 ×에서 묻는다(말없이 버리지 않게)
         hint: '끌어서 옮기고, 두 손가락으로 키우고 줄여요 · 동그라미 안이 프로필로 보여요',
         draw: function (cv, st) {
           if (cv.width !== S) { cv.width = S; cv.height = S; }
@@ -426,7 +427,7 @@
           return { x: 0, y: 0, w: S, h: S, img: img };
         },
         onClose: function (st, kept) {
-          if (kept) apply(src, img, st.photo, done);   // [×]는 고친 것을 버린다(방금 고른 사진이면 그 사진도)
+          if (kept) { apply(src, img, st.photo, done); savePhotoNow(); }   // [저장하고 나가기]·[저장] — 사진만 바로 프로필에. [저장 안 하고 나가기]는 버림
         }
       });
     }).catch(function (err) { alert(err.message); });
@@ -476,6 +477,21 @@
     }
     saveProfileNow();
   });
+  // 사진만 바로 프로필에 남긴다(이름 칸 등 고치던 다른 칸은 [프로필 저장] 그대로). 샘플을 보는 중이면 남기지 않는다(샘플을 끄면 되돌아가서)
+  function savePhotoNow() {
+    if (window.PetwalkSample && PetwalkSample.isOn()) { note('샘플을 보는 중이라 아래 [프로필 저장]을 눌러야 저장돼요.'); return; }
+    if (isSample(photoDataUrl)) return;
+    var p = loadProfile() || {};
+    p.photo = photoDataUrl;
+    if (photoOrig && photoFrame && !isSample(photoOrig)) { p.photoOrig = photoOrig; p.photoFrame = photoFrame; } else { delete p.photoOrig; delete p.photoFrame; }
+    var ok = WalsonStore.saveProfile(p);
+    if (!ok && p.photoOrig) {
+      delete p.photoOrig; delete p.photoFrame;
+      ok = WalsonStore.saveProfile(p);
+      if (ok) { photoOrig = null; photoFrame = null; note('저장 공간이 모자라 맞추기용 원본은 빼고 저장했어요.'); }
+    }
+    if (!ok) note('사진을 저장하지 못했어요. 저장 공간이 모자랄 수 있어요.');
+  }
   function saveProfileNow() {
     // start.html이 같이 저장해 둔 값(카드 번호·발급일)을 지우지 않게 기존 프로필 위에 덮어쓴다
     var profile = loadProfile() || {};

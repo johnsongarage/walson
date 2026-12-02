@@ -90,6 +90,44 @@
     });
   }
 
+  // ── [공유] 판(2026-12-02 가르시아 "저장은 앱에 바로 저장이고 공유 기능으로 링크로 날리던가 폰에 저장하는 게 맞다") ──
+  // 화면의 [저장]은 앱 안에 남기는 뜻만 — 휴대폰 사진첩에 넣기·카톡 보내기는 이 판 안에서 고른다.
+  //   WalsonSave.sheet(canvas 또는 () => canvas, fileName, text?) — 보내기(공유 창이 되는 기기만) · 휴대폰에 저장 · 닫기
+  //   그림은 판을 열 때 한 번 만든다(보내기는 누른 직후 바로 불러야 아이폰이 막지 않는다).
+  var SHEET_CSS = '.wss-back{position:fixed;inset:0;z-index:7000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}' +
+    '.wss{width:100%;max-width:480px;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;' +
+    'font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.2)}' +
+    '.wss b{font-size:18px;font-weight:900;text-align:center;margin-bottom:6px}' +
+    '.wss button{min-height:52px;border-radius:14px;border:1.5px solid var(--panel-border,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
+    '.wss button.main{background:var(--hl,#db8da5);border-color:var(--hl,#db8da5);color:var(--hl-ink,#222)}';
+  function sheet(c, fileName, text) {
+    if (!document.getElementById('wss-css')) { var st = document.createElement('style'); st.id = 'wss-css'; st.textContent = SHEET_CSS; document.head.appendChild(st); }
+    var cv = null;
+    function get() { if (!cv) cv = typeof c === 'function' ? c() : c; return cv; }
+    var send = canShare(), opener = document.activeElement;
+    var back = document.createElement('div'); back.className = 'wss-back';
+    back.innerHTML = '<div class="wss" role="dialog" aria-modal="true" aria-label="공유"><b>공유</b>' +
+      (send ? '<button type="button" class="main" data-a="send">카톡 등으로 보내기</button>' : '') +
+      '<button type="button"' + (send ? '' : ' class="main"') + ' data-a="phone">휴대폰에 저장</button>' +
+      '<button type="button" data-a="close">닫기</button></div>';
+    function close() { back.remove(); document.removeEventListener('keydown', onKey, true); if (opener && opener.focus && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ } } }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    back.addEventListener('click', function (e) {
+      if (e.target === back) { close(); return; }
+      var a = e.target.closest && e.target.closest('[data-a]'); if (!a) return;
+      var k = a.getAttribute('data-a');
+      if (k === 'close') { close(); return; }
+      var big = get(); close();
+      if (!big) return;
+      if (k === 'send') share(big, fileName, text);
+      else save(big, fileName);
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(back);
+    var first = back.querySelector('button'); if (first) first.focus();
+    return { close: close };
+  }
+
   window.WalsonSave = { canvas: canvas, blob: blob, download: download, isMobile: isMobile, label: label,
-    save: save, share: share, canShare: canShare, isIOS: isIOS };
+    save: save, share: share, canShare: canShare, isIOS: isIOS, sheet: sheet };
 })();

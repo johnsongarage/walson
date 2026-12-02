@@ -25,6 +25,7 @@
 //   hint, fileName: function (st), onSave: function (st, how) — 그림을 내보낼 때만: how 'save'(사진첩에 저장·내려받기)·'share'(공유 창),
 //   onClose: function (st, kept) — kept: [저장]을 눌렀거나 그림을 내보냈으면 true, [×]로 버리고 나왔으면 false,
 //   storeKey: 'walson_edit_…' — 주면 [저장]한 꾸미기(모양·사진 자리·붙인 글자, storeExtra에 적은 extra 칸)를 이 휴대폰에 남겨 다음에 이어서 연다
+//   fresh: true — 방금 고른 사진처럼 열자마자 '고친 것'으로 본다([×]·뒤로 가기에서 묻는 판이 뜸, 2026-12-02)
 //   noExport: true — [공유](사진첩 저장·공유 창)를 숨긴다. 프로필 사진 맞추기처럼 그림을 내보내는 화면이 아닐 때(2026-11-18)
 // })
 // 2026-11-18 가르시아 "저장하면 진짜 폰으로 다운로드를 해 버리잖아. 공유 안에 있는 기능 아니냐? 저장은 내가 수정한 걸 저장하고 편집에서 빠져나오는 것":
@@ -170,7 +171,14 @@
       '.we-sheet-in{display:flex;gap:8px;align-items:center;}',
       '.we-sheet input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#1f1915;color:#fbf4ea;}',
       '.we-sheet .we-chip{font-family:inherit;}',
-      '.we-count{font-size:11px;color:#c9b9a6;margin:6px 2px 0;}'
+      '.we-count{font-size:11px;color:#c9b9a6;margin:6px 2px 0;}',
+      // 저장 안 하고 닫을 때 묻는 판(12/02 가르시아 "묻는 판으로 통일" — 휴대폰 기본 확인 창 대신, 버튼에 할 일을 적음)
+      '.we-ask{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;background:rgba(0,0,0,.5);}',
+      '.we-ask[hidden]{display:none;}',
+      '.we-ask-in{width:100%;background:#362c26;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;}',
+      '.we-ask b{font-size:18px;font-weight:900;text-align:center;margin-bottom:6px;}',
+      '.we-ask button{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fbf4ea;font:inherit;font-size:16px;font-weight:800;cursor:pointer;}',
+      '.we-ask button.main{border-color:var(--hl,#e2774f);background:var(--hl,#e2774f);color:var(--hl-ink,#fff);}'
     ].join('\n');
     document.head.appendChild(c);
   }
@@ -219,10 +227,13 @@
         '<button type="button" class="we-save" aria-label="저장하고 닫기">' + CHECK_SVG + '<span>저장</span></button></div>' +
       '<div class="we-menu" role="menu" hidden>' +
         '<button type="button" role="menuitem" data-out="share" hidden>' + SHARE_SVG + '<span>공유하기<small>카톡·인스타 등으로 보내기</small></span></button>' +
-        '<button type="button" role="menuitem" data-out="save">' + SAVE_SVG + '<span>사진첩에 저장<small>이 휴대폰에 그림 파일로</small></span></button>' +
+        '<button type="button" role="menuitem" data-out="save">' + SAVE_SVG + '<span>휴대폰에 저장<small>사진첩에 그림 파일로</small></span></button>' +
       '</div>' +
       '<div class="we-stage"><canvas role="img" aria-label="미리 보기"></canvas><div class="we-hint"></div><div class="we-zoomtag" hidden></div></div>' +
-      '<div class="we-tray"></div><div class="we-tabs" role="tablist"></div>';
+      '<div class="we-tray"></div><div class="we-tabs" role="tablist"></div>' +
+      '<div class="we-ask" hidden role="alertdialog" aria-label="고친 것을 저장할까요?"><div class="we-ask-in"><b>고친 것을 저장할까요?</b>' +
+        '<button type="button" class="main" data-ask="save">저장하고 나가기</button><button type="button" data-ask="drop">저장 안 하고 나가기</button>' +
+        '<button type="button" data-ask="stay">계속 고치기</button></div></div>';
     var sheet = document.createElement('div');
     sheet.className = 'we-sheet'; sheet.hidden = true;
     sheet.innerHTML = '<div class="we-sheet-in"><input type="text" autocomplete="off" enterkeyhint="done"><button type="button" class="we-chip accent">완료</button></div><p class="we-count"></p>';
@@ -575,21 +586,32 @@
       if (cfg.onClose) cfg.onClose(st, kept);
     }
     function close() { if (pushed) { pushed = false; history.back(); } else cleanup(); }   // 뒤로 가기(popstate)가 cleanup을 부른다
-    var asked = false;   // [×]에서 이미 물었으면 뒤이은 뒤로 가기(popstate)에서 또 묻지 않는다(2026-11-19 — 두 번 묻던 것)
+    var asked = false;   // 묻는 판에서 고른 뒤의 뒤로 가기(popstate)에서 또 묻지 않는다
+    // 고친 게 있는지 — [저장]·내보내기를 했으면 없음. cfg.fresh(방금 고른 사진)면 손대지 않았어도 있음(12/02 — 새 사진을 고르고 ×하면 말없이 버려지던 것)
+    function dirty() { return !kept && (!!cfg.fresh || snapshot() !== opened); }
+    var askEl = q('.we-ask');
+    function showAsk(on) { askEl.hidden = !on; if (on) { var b = askEl.querySelector('.main'); if (b) b.focus(); } }
     function onPop() {
-      // 안드로이드 뒤로 가기도 [×]처럼 — 저장 안 한 고침이 있으면 묻고, 남겠다면 편집기 그대로
-      if (!asked && !kept && snapshot() !== opened && !confirm('고친 내용을 저장하지 않고 나갈까요?')) {
+      // 안드로이드 뒤로 가기도 [×]처럼 — 고친 게 있으면 묻는 판, 편집기는 그대로
+      if (!asked && dirty()) {
         try { history.pushState({ walsonEditor: 1 }, ''); } catch (e) { /* 못 막으면 닫힘 */ }
+        showAsk(true);
         return;
       }
       pushed = false; cleanup();
     }
-    // [×]·뒤로 가기: 고친 게 있는데 [저장]도 내보내기도 안 했으면 한 번 묻는다(아니요면 편집기에 그대로)
+    // [×]: 고친 게 있으면 [저장하고 나가기]·[저장 안 하고 나가기]·[계속 고치기]
     function askClose() {
-      if (!kept && snapshot() !== opened && !confirm('고친 내용을 저장하지 않고 나갈까요?')) return;
+      if (dirty()) { showAsk(true); return; }
       asked = true;
       close();
     }
+    askEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ask]'), k = b ? b.getAttribute('data-ask') : (e.target === askEl ? 'stay' : '');
+      if (k === 'stay') showAsk(false);
+      else if (k === 'save') { showAsk(false); saveClose(); }
+      else if (k === 'drop') { showAsk(false); asked = true; close(); }
+    });
     // 고친 것 남기기 — 부른 화면은 onClose(st, true)로, storeKey가 있으면 여기서 이 휴대폰에
     function keep() {
       kept = true;
@@ -624,11 +646,12 @@
     });
     root.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) toggleMenu(false); });
     // [저장] = 고친 것을 남기고 편집기에서 나온다(폰으로 내려받지 않음)
-    q('.we-save').addEventListener('click', function () {
+    function saveClose() {
       if (pending) finish(true);
       keep();
       close();
-    });
+    }
+    q('.we-save').addEventListener('click', saveClose);
 
     var api = {
       state: st,
