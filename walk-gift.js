@@ -5,7 +5,7 @@
 (function () {
   var AZ = window.WalsonAzit;
   if (!AZ || !AZ.giftPending) return;
-  var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
+  var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="wg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e1a6"/><stop offset=".55" stop-color="#d6a94a"/><stop offset="1" stop-color="#9c7424"/></linearGradient></defs><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
   var css = document.createElement('style');
   css.textContent =
     '.wg-row{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer;margin:0 0 12px;padding:12px 14px;' +
@@ -31,8 +31,16 @@
     '.wg-back.night{background:rgba(4,5,22,.35)}' +
     '.night .wg-box{background:rgba(12,14,40,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.35);border-radius:22px;padding:18px 14px 14px;font-family:Pretendard,system-ui,sans-serif}' +
     '.night .wg-box h2{font-family:Hahmlet,Pretendard,serif;font-weight:800;color:#fff3dc}.night .wg-sub,.night .wg-bar .t span{color:rgba(230,224,255,.75)}' +
-    '.night .wg-f{border:1px solid rgba(255,211,138,.45);box-shadow:none;border-radius:14px}' +
-    '.night .wg-back-f{background:linear-gradient(160deg,#2c2f72,#15173f);color:#ffd38a;background-image:radial-gradient(rgba(255,211,138,.16) 1.5px,transparent 2px),linear-gradient(160deg,#2c2f72,#15173f);background-size:14px 14px,auto}' +
+    // 카드 뒷면은 진한 검정 메탈 + 빛 한 줄이 지나감, 발바닥·글씨는 금색(12/02 가르시아 "검정 톤 그라데이션에 골드로" → "진한 검정 메탈 빛나게, 발바닥과 글씨는 골드로")
+    '.night .wg-f{border:1px solid rgba(214,178,94,.75);box-shadow:inset 0 0 0 3px rgba(214,178,94,.16),inset 0 1px 0 rgba(255,255,255,.12);border-radius:14px}' +
+    '.night .wg-back-f{background:linear-gradient(135deg,#2b2b2f 0%,#0b0b0d 28%,#1d1d21 46%,#050506 62%,#18181b 80%,#020203 100%)}' +
+    '.night .wg-back-f::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 60% at 30% 0%,rgba(255,255,255,.16),transparent 60%);pointer-events:none}' +
+    '.night .wg-back-f::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.05) 35%,rgba(255,246,220,.28) 50%,rgba(255,255,255,.05) 65%,transparent);transform:skewX(-18deg);animation:wgsheen 3.2s ease-in-out infinite;pointer-events:none}' +
+    '.wg-card:nth-child(2) .wg-back-f::after{animation-delay:.4s}.wg-card:nth-child(3) .wg-back-f::after{animation-delay:.8s}' +
+    '@keyframes wgsheen{0%{left:-60%}55%,100%{left:130%}}' +
+    '.night .wg-back-f svg{position:relative;fill:url(#wg-gold);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(227,194,122,.35))}' +
+    '.night .wg-back-f b{position:relative;letter-spacing:.16em;background:linear-gradient(180deg,#f6e1a6,#d6a94a 55%,#9c7424);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+    '@media (prefers-reduced-motion:reduce){.night .wg-back-f::after{animation:none;display:none}}' +
     '.night .wg-front{background:#fbf5e8;color:#2b2140}.night .wg-front .tg{color:#6b5f7a}' +
     '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
     '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
