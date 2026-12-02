@@ -872,7 +872,7 @@
 <script src="dex-card.js?v=6"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=54"></script>
+<script src="azit-room.js?v=55"></script>
 <script src="walk-gift.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -952,7 +952,7 @@
   // ── 그림 불러오기 ──
   var pics = {};
   function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
-  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'kitchen_chef_on', 'record_player_on', 'stroller_win', 'desk_boss_win', 'house_roof_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
+  var picNames = ['lamp_stand_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'kitchen_chef_on', 'record_player_on', 'vacuum_on', 'stroller_win', 'desk_boss_win', 'house_roof_win', 'laundry_basket_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
     .filter(function (n, k, a) { return a.indexOf(n) === k; });
@@ -995,7 +995,8 @@
     'board_refuse_L', 'sign_snack_L',   // 11/27 팻말 왼쪽 벽 쪽(글씨를 다시 써 넣은 원본 — 거울 글씨 X)
     'acc_ribbon', 'acc_cap', 'acc_crown',
     'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'kitchen_chef', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'hood_chef',
-    'sign_meetup', 'sign_meetup_L'];   // 11/30 3차 — 산책길 조우 팻말 원본(빈 판에 글씨, 왼쪽 벽 쪽까지)   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
+    'sign_meetup', 'sign_meetup_L',
+    'laundry_basket', 'vacuum', 'vacuum_on'];   // 12/02 개주부 소품(_dev/azit-house-items.py — 점 그림을 점째 4.5배, GRID_V)   // 11/30 3차 — 산책길 조우 팻말 원본(빈 판에 글씨, 왼쪽 벽 쪽까지)   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
   var hdPics = {}, HD_V = 1;
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + hdV(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
@@ -1609,7 +1610,7 @@
   // 점 가운데 색만 집어 방 점 크기 그림으로 되돌린 뒤 점째(번짐 없이) 키운다 — 점 그림·도트 강아지와 같은 그리기
   // 12/01 저녁 — 24장이 매끈한 원본으로 돌아가(PIXEL_V v5) 점째 그리기를 그대로 두면 매끈한 그림이 4.5픽셀마다 한 점씩 뽑혀 깨졌다(가르시아 "폰에서 에셋 너무 깨져").
   // 점째 그리기는 원본이 정확히 방 점 × 4.5 격자인 그림(_dev/azit-asset.py로 넣은 도트 소품)만 — 넣을 때 이름을 여기에
-  var GRID_V = [];
+  var GRID_V = ['laundry_basket', 'vacuum', 'vacuum_on'];   // 12/02 개주부 소품 — 점 격자 그림이라 점째 또렷하게
   var pixelGrid = typeof WeakMap === 'function' ? new WeakMap() : null;
   function pixelCopy(src, w, h) {
     var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, grid = pixelGrid && pixelGrid.get(src);
@@ -2441,7 +2442,8 @@
       || (it.id === 'coffee_machine' && (brewing() && pic('coffee_machine_on') || cupReady() && pic('coffee_machine_cup')))
       || (it.id === 'kimchi_jar' && actingOn('kimchi_jar') && pic('kimchi_jar_open'))   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다
       || (it.id === 'kitchen_chef' && actingOn('kitchen_chef') && pic('kitchen_chef_on'))   // 12/01 주방 — 노는 동안 냄비가 끓는다(_dev/azit-role-items.py chef_on)
-      || (it.id === 'record_player' && actingOn('record_player') && pic('record_player_on')) || null;   // 레코드 — 노는 동안 바늘이 내려가고 음표
+      || (it.id === 'record_player' && actingOn('record_player') && pic('record_player_on'))   // 레코드 — 노는 동안 바늘이 내려가고 음표
+      || (it.id === 'vacuum' && actingOn('vacuum') && pic('vacuum_on')) || null;   // 12/02 청소기 — 옆에 가면 혼자 켜진다(우리 개는 화들짝)   // 레코드 — 노는 동안 바늘이 내려가고 음표
   }
   // 다 내린 커피(11/30 가르시아 "커피 머신에도 상호작용 넣어 줘 커피가 하나 생성되면 좋겠어") — 예전엔 받침에 잔 하나(하루 한 잔)가 남았다.
   // 12/01 가르시아 "커피를 만들면 자동으로 에셋에 추가 · 들고 다닐 수 있게 · 5잔까지": 내 방에서 우리 개가 커피를 다 내릴 때마다
@@ -4120,7 +4122,8 @@
     kitchen_chef: ['look', '오늘의 메뉴 준비 중!'], kimchi_jar: ['look', '엄마 김치 담그는 중!'], kimchi_plate: ['look', '엄마 드릴 김치!'], hood_chef: ['look', '킁킁, 맛있는 냄새'],
     shelf_up: ['look', '뭘 올려 볼까?'], shelf_low: ['look', '뭘 올려 볼까?'], shelf_cubby: ['look', '뭘 올려 볼까?'], shelf_ladder: ['look', '꼭대기까지 올라가 볼까?'], shelf_cloud: ['look', '구름이 벽에 붙었네'],
     record_player: ['play', '쿵짝쿵짝 ♪'], telescope: ['look', '오늘 밤 별 보러 가자!'], house_roof: ['rest', '여기가 내 집이야'], mirror_wall: ['look', '누구냐, 이 잘생긴 개는?'],
-    table_small: ['look', '여기에 뭘 올려 둘까?'], coffee_cup: ['look', '킁킁, 커피 냄새! 집사 거야']
+    table_small: ['look', '여기에 뭘 올려 둘까?'], coffee_cup: ['look', '킁킁, 커피 냄새! 집사 거야'],
+    laundry_basket: ['rest', '뽀송뽀송, 여기 내 자리!'], vacuum: ['look', '으악, 청소기다!']   // 12/02 개주부
   };
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
@@ -4198,7 +4201,10 @@
     // 얼굴만(턱 25 — 책상 윗면 근처) · 얼굴 너비 19점까지 · 가운데는 등판 가운데(64.5). 사장님 옷을 입히면 옷깃은 등판 안에서 조금 보인다
     desk_boss: { cx: 64.5, crown: 8, chin: 25, fw: 19, rim: 26, seat: [62, 44], win: 'desk_boss_win', roll: [0, 0] },
     // 12/01 지붕 있는 개집 — 들어가면 입구(house_roof_win — 입구 안 어두운 곳, _dev/azit-more-items.py)로 얼굴만
-    house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] } };
+    house_roof: { cx: 14.5, crown: 31, chin: 44, rim: 26, seat: [15, 47], win: 'house_roof_win', roll: [0, 0] },
+    // 12/02 빨래 바구니(개주부) — 들어가 앞 테두리(분홍 천 윗선 21점) 위로 얼굴만. over = 얼굴이 바구니 위(턱 선 위만 보임 — 바구니가 낮아 머리가 그림 위로 나온다),
+    // 가리개 laundry_basket_win(바구니 안쪽 입구 — _dev/azit-house-items.py)는 들어가고 나올 때만
+    laundry_basket: { cx: 18.5, crown: 7, chin: 23, fw: 22, rim: 21, seat: [19, 34], win: 'laundry_basket_win', roll: [0, 0], over: true } };
   var RIDE_IN = 0.5, RIDE_OUT = 0.45, ROLL_T = 1.6;
 
   var DESK_STAY = 30;   // 사장님 책상에 앉은 뒤 혼자 일어나기 전까지(초) — 12/01 가르시아 "개사장 자리에 앉으면 30초는 앉아 있는 걸로, 누르지 않으면"
@@ -4414,6 +4420,10 @@
     if (a.kind === 'play') hop = t < 1.2 ? Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
     else if (a.kind === 'eat') hop = t < 2 ? Math.floor(t * 7) % 2 : 0;
     else if (a.kind === 'walk') hop = t < 0.8 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
+    else if (a.id === 'vacuum') {   // 12/02 청소기 — 켜지자마자 화들짝 높이 폴짝, 내려와선 등을 돌린다(청소기 무서워하는 개)
+      hop = t > 0.15 && t < 0.6 ? Math.round(9 * Math.sin((t - 0.15) * Math.PI / 0.45)) : t > 0.6 && t < 1.4 ? Math.floor(t * 9) % 2 : 0;
+      if (t > 0.6 && !a.turned) { a.turned = true; d.flip = !d.flip; }
+    }
     else if (a.kind !== 'rest') hop = t < 0.3 ? Math.round(2 * Math.sin(t * Math.PI / 0.3)) : 0;
     d.hop = hop; d.frame = 0;
     return true;
