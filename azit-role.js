@@ -87,6 +87,49 @@
       // 개그 공식: 사장다운 권위 → 뜻밖의 사건 → 강아지 본능 → 사장다운 자기합리화. 사장님은 늘 진지하다 — 웃긴 건 상황.
       brain: { one: '직원은 고생하고 사장님은 행복한, 어딘가 이상한 회사의 대표.',
         formula: ['권위', '사건', '본능', '합리화'] },
+      // 아지트 상황극(12/02 가르시아 "스킨을 만들 때 전제 — 소품과 상호작용하면서 아지트 안에서 시나리오가 굴러가게" · 기획 azit-play-plan-sian.html).
+      // azit.html 실행기(PLAY)가 do 명령을 차례로 돌린다 — 검증된 명령만: sit(책상 의자에 앉기) · go(bits 쏟은 간식 · jar 간식 통 · desk) · say(pool에서 하나, wait:false면 기다리지 않음)
+      // · wait · nod(꾸벅 + Zzz) · sink(얼굴 창 아래로 to점 · 0이면 다시 위로) · shake(책상 흔들) · fx(bang 꽈당 · dust 먼지 · excl 느낌표 · zzz) · spill(간식 통 넘어짐 + 조각 n개)
+      // · sniff · eat(조각을 하나씩 먹음) · wag(엉덩이 흔들) · look(집사 쪽 멈칫) · crumb(부스러기 — 그날 남음) · restore(간식 통·조각 처음대로). need = 방에 있어야 하는 소품
+      plays: {
+        nap: { title: '업무 중 낮잠', need: ['desk_boss'], steps: [
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['오늘 업무는 상당히 많네. 우선 낮잠부터 자도록 하지.', '결재 서류가… 왜 이렇게 포근하지.', '눈 좀 붙이겠네. 딱 5분만.'], sec: 3 },
+          { do: 'nod', sec: 3.6 },
+          { do: 'sink', to: 30, sec: 0.32 },
+          { do: 'shake', sec: 0.7 }, { do: 'fx', name: 'bang' }, { do: 'fx', name: 'dust' },
+          { do: 'wait', sec: 1.5 },
+          { do: 'sink', to: 9, sec: 0.6 },
+          { do: 'wait', sec: 1.1 },
+          { do: 'sink', to: 0, sec: 0.25 },
+          { do: 'say', pool: ['나는 아무것도 보지 못했네.', '이건 계획된 일이었네.', '방금 무슨 일이 있었는가?'], sec: 3.2 }],
+          tap: ['깨어 있었네. 눈만 감았을 뿐.', '…회의 중이었네. 눈 감고.'] },
+        feast: { title: '간식 회식', need: ['desk_boss', 'treat_jar'], steps: [
+          { do: 'say', pool: ['오늘도 우리 회사는 순항 중이군.', '흠, 이번 분기 실적이 좋군.'], sec: 2.2, seated: true },
+          { do: 'spill', n: 7 }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['뭐야?! 간식이 전부 쏟아졌잖아!', '누구야?! 간식을 쏟은 게!'], sec: 2.2 },
+          { do: 'go', to: 'bits' },
+          { do: 'say', pool: ['잠깐… 이건 회식인가?', '잠깐. 이건 사고가 아니라 기회일세.'], sec: 2, wait: false },
+          { do: 'sniff', sec: 1.8 },
+          { do: 'wag', sec: 1.3 },
+          { do: 'eat', sec: 3.2 },
+          { do: 'say', pool: ['이건 사고가 아니라 전 직원 회식일세!', '오늘부로 전 직원 회식이다!!!', '괜찮네. 자네도 좀 먹게. …다 먹었군.'], sec: 3 },
+          { do: 'restore' },
+          { do: 'sit', at: 'desk' }] },
+        steal: { title: '간식 횡령', need: ['desk_boss', 'treat_jar'], steps: [
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['긴급 공지다. 오늘부터 전 직원 간식 섭취를 금지한다.'], sec: 3 },
+          { do: 'say', pool: ['회사 재정이 심각한 상황이야…'], sec: 2.2 },
+          { do: 'go', to: 'jar' },
+          { do: 'sniff', sec: 1.2 },
+          { do: 'look', at: 'viewer' }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['…나는 아무것도 보지 못했네.', '…자네, 언제부터 거기 있었나?'], sec: 2.2 },
+          { do: 'say', pool: ['그러므로 간식은 내가 일괄 관리하겠다.', '이건 횡령이 아니라 전략적 자산 재배치일세.'], sec: 2.6, wait: false },
+          { do: 'eat', sec: 2.4, keep: true },
+          { do: 'crumb' },
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['희생은 경영진부터 시작하는 법이지.', '이 회사 간식은 내 소유일세.'], sec: 3 }] }
+      },
       // 상황극 4컷 — pose = 책상째 그림 칸(boss-skit-sian.html POSE: serious·type·read·cheer·sleep·phone·wave·eat·paper·gone(빈 책상)),
       // fx = 앱이 얹는 것(spill 간식 쏟아짐 · jar 책상 위 간식 통 · ball 공 굴러옴 · clock 시계 말풍선 · mon 월요일 · zzz · dust · shine 반짝 · plate 명패 번쩍), cap = 마지막 자막
       skits: [
@@ -260,6 +303,46 @@
     // 개요리사: 결재판 대신 오늘의 메뉴 — 하루 한 접시 + 셰프의 한마디 → [맛있다]·[다음에]
     chef: {
       label: '요리사',
+      // 아지트 상황극(12/02 가르시아 "엔진 활용해서 개요리사 상황극 짤 수 있는 것 짜 봐") — 명령은 개사장과 같은 실행기(azit.html PLAY).
+      // 더 쓰는 명령: use(소품으로 가서 kind대로 노는 동안 소품이 켜짐 — 주방 냄비 끓음·김치 뚜껑 열림) · jump(화들짝) · go away(멀리 도망) · fx at(소품 위 효과 — fire 불·steam 김·spicy 매움).
+      // on = 그 소품을 톡 누르면 시작 · auto = 가만히 두면 드물게 · opt = 그 소품이 없으면 건너뜀
+      plays: {
+        taste: { title: '간 보다 다 먹기', need: ['kitchen_chef'], on: 'kitchen_chef', auto: true, steps: [
+          { do: 'say', pool: ['오늘의 메뉴, 시작한다.', '주방 오픈. 오늘은 특선 요리다.'], sec: 2.2, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.2 }, { do: 'fx', name: 'steam', at: 'kitchen_chef', sec: 6 },
+          { do: 'say', pool: ['간 보는 중.', '흠… 간을 봐야겠군.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 1.8 },
+          { do: 'say', pool: ['…한 번 더.', '…아직 잘 모르겠군.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 1.8 },
+          { do: 'say', pool: ['…마지막으로 딱 한 번만.', '정확히 하려면 한 번 더.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'eat', sec: 2.2 },
+          { do: 'look', at: 'viewer' }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['…요리가 없어졌다.', '…냄비가 비었군.'], sec: 2.2 },
+          { do: 'say', pool: ['오늘의 메뉴는 \'셰프의 빈 냄비\'다.', '간은 완벽했다. 손님 몫이 없을 뿐.'], sec: 3.2 }] },
+        fire: { title: '불맛', need: ['kitchen_chef'], on: 'kitchen_chef', auto: true, steps: [
+          { do: 'say', pool: ['센 불로 간다. 불맛이 생명이지.', '오늘은 불 쇼를 보여 주지.'], sec: 2.4, wait: false },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.4 },
+          { do: 'fx', name: 'fire', at: 'kitchen_chef', sec: 1.6 }, { do: 'shake', item: 'kitchen_chef', sec: 0.8 },
+          { do: 'jump' },
+          { do: 'say', pool: ['앗 뜨거!', '불이야!'], sec: 1.4, wait: false },
+          { do: 'go', to: 'away' },
+          { do: 'wait', sec: 0.8 },
+          { do: 'look', at: 'viewer' },
+          { do: 'say', pool: ['…의도한 불쇼였다.', '…방금 그건 불향을 입힌 거다.'], sec: 2.6 },
+          { do: 'use', item: 'kitchen_chef', kind: 'look', sec: 2.4 }, { do: 'fx', name: 'steam', at: 'kitchen_chef', sec: 2.6 },
+          { do: 'say', pool: ['불향 요리, 완성.', '셰프의 비법은 원래 위험한 법.'], sec: 3 }] },
+        kimchi: { title: '엄마 김치 간 보기', need: ['kimchi_jar'], on: 'kimchi_jar', auto: true, steps: [
+          { do: 'say', pool: ['엄마 드릴 김치, 잘 익었나 보자.', '김치 숙성 점검 들어간다.'], sec: 2.4, wait: false },
+          { do: 'use', item: 'kimchi_jar', kind: 'look', sec: 2.4 },
+          { do: 'use', item: 'kimchi_jar', kind: 'eat', sec: 1.4 },
+          { do: 'say', pool: ['…간만 보는 거다.', '…셰프는 맛을 봐야 하니까.'], sec: 1.8, wait: false },
+          { do: 'use', item: 'kimchi_jar', kind: 'eat', sec: 1.8 },
+          { do: 'fx', name: 'spicy', sec: 2 }, { do: 'jump' },
+          { do: 'say', pool: ['…매워! 매워매워!', '흐어어 맵다!'], sec: 1.8, wait: false },
+          { do: 'use', item: 'water_bowl', kind: 'eat', sec: 2, opt: true },
+          { do: 'use', item: 'bowl', kind: 'eat', sec: 2, opt: true, unless: 'water_bowl' },
+          { do: 'say', pool: ['엄마 거는… 내일 다시 담근다.', '이 김치는 아직 숙성이 덜 됐다. 그렇게 해 두자.'], sec: 3 }] }
+      },
       title: function (n) { return n ? n + ' 셰프' : '개요리사'; },
       enter: {
         morning: {
@@ -548,6 +631,7 @@
       return { doc: doc.t, clue: doc.c || '', ask: r.ask[st.fl], done: !!a, yes: a ? a.yes : null, doneLine: r.done, board: r.board };
     },
     // 상황극 — 지금 역할의 4컷 목록(없으면 []) · kind를 주면 그 역할 것
+    plays: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.plays) || null; },
     skits: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.skits) || []; },
     answer: function (yes) {
       var r = role(), s = API.sign(); if (!r || !s || s.done) return '';
