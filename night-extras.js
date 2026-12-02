@@ -285,7 +285,7 @@
       back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas></div>' +
         '<h2>' + nm[0] + '<small>' + nm[1] + '</small></h2>' +
         (memory
-          ? '<p><span class="tag">준비 중</span><br>먼저 떠난 친구들이 별로 모이는 곳.</p>'   // 12/02 가르시아 "먼저 떠난 친구들이 별로 모이는곳이라고"
+          ? '<p><span class="tag">준비 중</span><br>먼저 떠난 친구들이 모여 살아가는 별.</p>'   // 12/02 가르시아 "모여 살아가는 별 — 기대감을 심어주자"
           : '<p><span class="tag">공사 중</span><br>다른 강아지들의 별이 모이는 곳.</p>') +
         '<div class="btns"><button type="button" data-a="back">돌아가기</button><button type="button" data-a="wait" class="main">기다릴게요</button></div>';
       document.body.appendChild(back);
