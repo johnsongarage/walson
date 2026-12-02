@@ -3,6 +3,8 @@
 2026-12-02 가르시아 "앞으로 개들이 일하는 상황이 많이 생길 거야, 이거 프롬프트로 만들어 줘. 직원들이 여러 명 배치될 거야."
 화풍 견본: `ref-shiba-desk.png`(시바가 책상에서 서류 보는 도트 그림 — 받은 그림).
 
+> **12/02 각도 바꿈** — 아지트 안에 넣을 그림은 맨 아래 "아지트 각도로 다시"(H·G2)를 쓴다. 아래 A~G의 정면 각도는 짤·역할 사진처럼 방 밖에서 쓰는 한 장에만.
+
 ## 어떻게 나눴나
 
 직원이 여러 명이면 한 장에 여러 마리를 그리게 하면 안 된다 — 그림 AI는 개가 늘수록 얼굴·크기·화풍이 마리마다 달라진다.
@@ -240,3 +242,67 @@ Background: one flat pure chroma green (#00FF00) everywhere, including gaps betw
 ```
 
 **앱이 할 것:** LEAN으로 앉아 있다 → NAP으로 바꾸며 의자째 뒤로 젖혀짐(정면이라 세로로 납작해지며 조금씩 가라앉음, "Zzz"는 앱이 그림) → 흔들 → WIDE로 멈칫 → 책상 뒤로 휙 사라짐 → "꽈당"·먼지·책상 흔들림(넘어진 모습은 안 보임) → 머리만 빼꼼 → SMUG로 다시 앉아 시치미.
+
+---
+
+## 아지트 각도로 다시(12/02 가르시아 "책상을 거의 정면으로 보고 있어 — 실제로 아지트에서는 각도가 사이드인 걸 고려해 줘")
+
+받은 B 판(정면, `staff_shiba_front.webp`로 보관)을 아지트 사장님 책상(`desk_boss`, 비스듬한 3/4 각도)에 끼워 보니,
+책상 윗면 뒤 모서리가 오른쪽 아래로 기울어(2:1, 약 27°) 가로로 잘린 개는 **앞발이 책상에 먹힌다** — 이 장면의 웃음 포인트가 사라짐.
+개 그림만 받아 앱이 책상과 맞추는 방식은 각도가 있으면 발 자리를 못 맞춘다. 그래서 **책상·의자·개를 한 칸에 같이 그리게** 바꾼다
+(앞발이 책상 윗면 위에 제대로 놓임). 여러 직원 = 이 칸을 방 바닥 칸에 여러 개 놓기(뒤 줄부터 그림). 정면 판은 방 밖 짤·역할 사진(E)용으로 둔다.
+
+붙이는 그림(차례 그대로): 1. `ref-shiba-desk.png`(화풍) 2. 개 그림(시바면 `icons/dot-dogs/shiba.webp`) 3. `ref-azit-angle.png`(아지트 사장님 책상 — 각도 견본).
+화풍 문단의 CAMERA 줄은 아래로 바꾼다:
+
+```
+CAMERA (copy from the THIRD attached image): the exact same three-quarter top-down angle as the desk in the third image — the desk's long front side faces the lower left, the desk top is a parallelogram whose long edges slope down to the right at about 27° (2 blocks across for 1 block down), the chair sits behind the desk at the upper right. Never a straight front view, never a side view.
+```
+
+### H. 직원 자리 3×3 — 시바(받으면 `sian-ref/office/staff_shiba.webp`)
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+CAMERA (copy from the THIRD attached image): the exact same three-quarter top-down angle as the desk in the third image — the desk's long front side faces the lower left, the desk top is a parallelogram whose long edges slope down to the right at about 27° (2 blocks across for 1 block down), the chair sits behind the desk at the upper right. Never a straight front view, never a side view.
+Use the dog in the SECOND attached image as the only character reference (breed: Shiba Inu). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly: red-orange short coat, cream-white cheeks, muzzle, eyebrow dots, throat and chest (urajiro), small upright triangle ears, dark almond eyes, black nose.
+Draw a sprite sheet: 3 columns x 3 rows, nine equal cells. Every cell shows ONE employee workstation from that angle: a small plain light-brown wooden office desk (about 60% of the cell wide, simpler and smaller than the desk in the third image, no drawers, nothing on it except the work thing named below) and a dark-gray office chair behind it at the upper right.
+THIS SAME DOG sits in the chair behind the desk, body turned to face the lower left across the desk, face toward the viewer.
+SIGNATURE POSE — in EVERY cell BOTH front paws rest flat ON the desk top near its back edge, side by side, following the slant of the desk (the left paw a little higher than the right paw), like a human office worker with hands on the desk. The paws are never lifted into the air. The desk hides the dog below the chest.
+The desk and chair are exactly the same size, design and position in every cell; the dog is the same size in every cell.
+Cell 1 - both paws pressing a spreadsheet paper flat on the desk, reading it with a calm focused face
+Cell 2 - both paws on a small keyboard lying on the desk, typing fast, tongue slightly out in concentration
+Cell 3 - a phone tucked between ear and shoulder, head tilted, both paws flat on the desk, very professional
+Cell 4 - a burger lying on the desk between the paws, leaning down to take a big bite, cheeks puffed, eyes closed happily
+Cell 5 - an iced coffee cup standing on the desk next to one paw, leaning in to sip through the straw, eyes half closed
+Cell 6 - asleep, chin resting on the two paws on the desk, a little drool
+Cell 7 - eyes wide and ears straight up, leaning back in shock, both paws still pressed flat on the desk
+Cell 8 - chin up, eyes closed proudly, paws neatly crossed on the desk like a boss
+Cell 9 - a tiny backpack strap on one shoulder, both paws pushing on the desk as if about to stand up, sly grin
+Every cell: one dog, one desk, one chair; nothing touching the cell edges. No floor, no rug, no wall.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no shadows on the ground, no motion lines, no sparkles.
+Before finishing, check every cell: same angle as the third image (desk front faces the lower left, not the viewer); BOTH front paws flat on the desk top, never in the air; same desk and chair in the same spot. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, including the gaps between the desk, chair and dog. Never use green, mint or teal on the dog, furniture or work things. Square image (1:1).
+```
+
+### G2. 개사장 의자 낮잠 2×2 — 시바(받으면 `sian-ref/office/chair_shiba.webp`, G 대신)
+
+사장님 책상은 아지트에 이미 있는 그림이라 **그 책상 그대로** 그리게 한다(세 번째 그림). 네 칸 모두 책상·의자가 같은 곳이라 앱은 칸만 바꿔 끼우고,
+낮잠 → 책상 뒤로 사라짐 → 꽈당은 앱이(개만 책상 윗면 아래로 내려가 가려짐 · 책상 흔들림 · 먼지).
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+CAMERA (copy from the THIRD attached image): the exact same three-quarter top-down angle as the desk in the third image — the desk's long front side faces the lower left, the desk top is a parallelogram whose long edges slope down to the right at about 27° (2 blocks across for 1 block down), the chair sits behind the desk at the upper right. Never a straight front view, never a side view.
+Use the dog in the SECOND attached image as the only character reference (breed: Shiba Inu). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly: red-orange short coat, cream-white cheeks, muzzle, eyebrow dots, throat and chest (urajiro), small upright triangle ears, dark almond eyes, black nose.
+Draw a sprite sheet: 2 columns x 2 rows, four equal cells. Every cell shows the SAME executive desk and black leather chair as in the third image (same design, same angle, same size and position in every cell; desk top empty except a small gold name plate with no letters).
+THIS SAME DOG sits deep in the black chair behind the desk like a human boss, leaning back against the tall backrest, body turned to face the lower left, BOTH front legs resting along the chair's armrests. The desk hides the dog below the chest.
+Cell 1 (top left) - LEAN: relaxed and smug, half-closed eyes, a tiny satisfied smile, like a boss after a big meal.
+Cell 2 (top right) - NAP: fast asleep, head tilted back and to one side against the backrest, eyes shut, mouth slightly open, a little drool.
+Cell 3 (bottom left) - WIDE: suddenly wide awake in panic, eyes huge, ears straight up, paws gripping the armrests.
+Cell 4 (bottom right) - SMUG: sitting up straight, nose in the air, eyes closed, pretending nothing happened.
+The dog is the same size and in the same spot in every cell; only the face, head tilt and ears change.
+No floor, no rug, no wall, no text, no letters, no "Zzz", no sound-effect words, no grid lines, no frames, no motion lines, no sparkles.
+Before finishing, check every cell: same desk and chair at the same angle and place as the third image; both front legs along the armrests. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on the dog or the furniture. Square image (1:1).
+```
