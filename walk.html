@@ -26,7 +26,7 @@
 <script src="walk-photos.js?v=1"></script>
 <script src="sample-data.js?v=10"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="walk-screen.css?v=5">
+<link rel="stylesheet" href="walk-screen.css?v=6">
 <style>
   /* 산책 중 화면 — 위치를 쓰는 산책(2026-11-16 2단계, 가르시아 "시안대로 2단계 바로 진행해줘", 시안 캔버스 ⑪·⑫).
      예전엔 지도가 바탕인 화면이었다. 이제 11/13 C안대로 큰 시간이 주인공이고, 위치를 쓰면 미션 카드·알림 띠가 더해진다.
@@ -85,6 +85,7 @@
   /* 대략적인 위치일 때 미션 카드 안 '켜는 법' 링크(2026-11-18) */
   .ws-mlink { display: inline-block; margin-left: 4px; font-weight: 800; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
   .pin-delete-btn { align-self: flex-start; border: none; background: none; padding: 2px 0; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; color: #b3392b; }
+  .pin-memo-btn { color: var(--ink, #4a3f35); }
 </style>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="theme-pick.js?v=1"></script>
@@ -135,17 +136,12 @@
   <section class="ws-mission" id="mission-card" aria-label="미션" hidden></section>
   <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text" id="walk-notice-text"></span></div>
   <footer class="ws-bottom">
-    <!-- 여기 찍기 · 응가 찍기(2026-11-17 가르시아) — 누른 자리를 길에 넣는다. 꺼져 있던 사이는 직선으로 잇는다 -->
-    <div class="ws-marks">
-      <button type="button" class="ws-mark" id="mark-here">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-        <span>여기 찍기</span>
-      </button>
-      <button type="button" class="ws-mark" id="mark-poop">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a3 3 0 0 0 .6-5.9A3 3 0 0 0 15 9.2 3 3 0 0 0 12.5 5c.3 1.2-.4 2-1.5 2.2A3 3 0 0 0 9 9.2a3 3 0 0 0-2.6 3.9A3 3 0 0 0 7 19z"/></svg>
-        <span>응가 찍기</span>
-      </button>
-    </div>
+    <!-- 핀 꽂기(2026-12-02 가르시아 "여기 찍기·응가 찍기 없애고 핀 꽂기를 지도 밖으로 — 꾹 누르기") — 주머니에서 잘못 눌리지 않게 꾹 눌러야 꽂힌다 -->
+    <button type="button" class="ws-mark ws-pin" id="pin-hold" aria-label="핀 꽂기 — 꾹 누르면 지금 자리에 꽂혀요">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+      <span>핀 꽂기</span>
+    </button>
+    <p class="ws-hint ws-pin-hint" id="pin-hint">꾹 누르면 지금 자리에 꽂혀요</p>
     <button type="button" class="ws-map-btn" id="map-btn">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>
       <span>지도 보기</span>
@@ -196,7 +192,7 @@
   // (설정 petwalk_keep_screen_off = '1'), 산책 중일 때만 잡는다. 웹앱은 화면이 꺼지거나 다른 앱으로 가면 위치를 못 받는다.
   var KEEP_SCREEN_OFF_KEY = WalsonStore.KEYS.keepScreenOff;
   var keepAwake = WalsonDevice.keepAwake;
-  var POCKET_TIP = '화면을 끄면 그동안 길이 안 그려져요. 응가 자리나 쉬는 곳에서 꺼내 "여기 찍기"를 누르면 그 사이는 직선으로 이어요.';
+  var POCKET_TIP = '화면을 끄면 그동안 길이 안 그려져요. 꺼내서 화면을 열면 그 사이는 직선으로 이어요.';
   var KEEP_TIP = '화면을 켜 둘게요 — 앱을 켜 둔 채 걸어야 길이 그려져요.';
   var kmText = E.kmText, pad2 = E.pad2;
   function keepScreen() { return !WalsonStore.flag(KEEP_SCREEN_OFF_KEY); }
@@ -242,7 +238,7 @@
         '<span class="ws-m2"></span>' +
         '<span class="ws-m3">' + (weak && !pending ? (s.lastAcc >= 1000 ? '‘대략적인 위치’라 도착을 알 수 없어요' : '위치가 흐려서 도착을 아직 몰라요') +
           '<a class="ws-mlink" href="location-guide.html?back=walk">켜는 법</a>'
-          : pending ? '도착! 5분·200m 넘게 걸으면 찍혀요' : here ? '도착했어요' : (keepScreen() ? '도착하면 발도장이 찍혀요' : '도착하면 꺼내서 "여기 찍기"를 눌러 주세요')) + '</span>';
+          : pending ? '도착! 5분·200m 넘게 걸으면 찍혀요' : here ? '도착했어요' : (keepScreen() ? '도착하면 발도장이 찍혀요' : '도착하면 꺼내서 화면을 열어 주세요')) + '</span>';
       if (lastFix && !(s.lastAcc >= 1000)) {   // 2km 넘게 틀린 위치로는 방향·거리를 안 보여 준다
         var km = window.RewardRules.distanceKm(lastFix, now.place.center);
         dir = here ? '<span class="ws-mdir">도착</span>'
@@ -324,7 +320,7 @@
   // ── 화면 켜 두기 ── 잡고 푸는 일은 device.js(keepAwake), 언제 잡을지(켠 사람 · 산책 중 · 다시 보일 때)는 여기서
   function paintKeepScreen() {
     $('keep-screen-label').textContent = '화면 켜 두기 · ' + (keepScreen() ? '켬' : '꺼짐');
-    $('pocket-tip-text').textContent = keepScreen() ? '앱을 켜 둔 채 걸어요 · 통화·유튜브 중엔 기록이 끊길 수 있어요' : '화면을 끄면 길이 끊겨요 · 장소에서 "여기 찍기"';
+    $('pocket-tip-text').textContent = keepScreen() ? '앱을 켜 둔 채 걸어요 · 통화·유튜브 중엔 기록이 끊길 수 있어요' : '화면을 끄면 길이 끊겨요 · 꺼내서 열면 직선으로 이어요';
   }
   paintKeepScreen();
   $('keep-screen-toggle').addEventListener('click', function () {
@@ -468,6 +464,22 @@
     memoEl.className = memo ? 'pin-popup-memo' : 'pin-popup-empty';
     memoEl.textContent = memo || '메모 없음';
     wrap.appendChild(memoEl);
+    // 메모 적기(2026-12-02) — 꾹 눌러 꽂은 핀은 메모 없이 꽂히니, 지도에서 핀을 눌러 적는다
+    var edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'pin-delete-btn pin-memo-btn';
+    edit.textContent = memo ? '메모 고치기' : '메모 적기';
+    edit.addEventListener('click', function () {
+      var cur = (WalsonStore.pins().filter(function (p) { return p.id === id; })[0] || {}).memo || '';
+      var next = prompt('이 지점에 남길 메모', cur);
+      if (next === null) return;
+      next = next.trim() || null;
+      WalsonStore.savePins(WalsonStore.pins().map(function (p) { return p.id === id ? Object.assign({}, p, { memo: next }) : p; }));
+      memoEl.className = next ? 'pin-popup-memo' : 'pin-popup-empty';
+      memoEl.textContent = next || '메모 없음';
+      edit.textContent = next ? '메모 고치기' : '메모 적기';
+    });
+    wrap.appendChild(edit);
     var del = document.createElement('button');
     del.type = 'button';
     del.className = 'pin-delete-btn';
@@ -481,26 +493,42 @@
     marker.bindPopup(wrap);
     return marker;
   }
-  // ── 여기 찍기 · 응가 찍기 ── 위치를 바로 읽어 길에 점을 넣는다(엔진). 발도장·도착은 엔진이 onStamp로 알려 화면 가운데 카드로 띄운다
-  function markBtn(id, kind) {
-    var btn = $(id);
-    btn.addEventListener('click', function () {
-      if (btn.disabled || !E.state().walking) return;
-      btn.disabled = true;
-      btn.classList.add('is-busy');
-      E.markHere(kind).then(function (r) {
-        btn.disabled = false;
-        btn.classList.remove('is-busy');
-        if (!r.ok) { showWalkNotice('아직 위치를 못 받았어요. 하늘이 트인 곳에서 다시 눌러 주세요.', 'warn'); return; }
-        WalsonDevice.vibrate(40, { onlyAfterTap: true });
-        if (kind === 'poop') showWalkNotice('응가 자리를 찍었어요 · 이번 산책 ' + r.poopCount + '번' + (r.weak ? ' (위치가 흐려서 대략이에요)' : ''), 'info');
-        else showWalkNotice(r.weak ? '위치가 흐려서 길에는 못 넣었어요. 하늘이 트인 곳에서 다시 눌러 주세요.' : '여기를 찍었어요 · 화면이 꺼져 있던 사이는 직선으로 이었어요', r.weak ? 'warn' : 'info');
-        if (mapOpen) drawMap(false);
+  // ── 핀 꽂기(꾹 누르기) ── 0.6초 눌러야 꽂힌다(주머니 속 잘못 눌림 막기). 위치는 새로 읽고(엔진 markHere — 길에도 점이 들어감),
+  // 흐리거나 못 받으면 조금 전 위치로 꽂고 알려 준다. 받아 둔 위치도 없으면 안 꽂고 안내. 메모는 지도에서 핀을 눌러(산책 중엔 글을 못 쳐서 묻지 않음)
+  var HOLD_MS = 600;
+  (function () {
+    var btn = $('pin-hold'), timer = 0, busy = false;
+    function cancel() { clearTimeout(timer); timer = 0; btn.classList.remove('is-holding'); }
+    function nudge() {   // 짧게 눌렀을 때 — 안내 글을 잠깐 흔든다
+      var h = $('pin-hint'); h.classList.remove('is-nudge'); void h.offsetWidth; h.classList.add('is-nudge');
+    }
+    function fire() {
+      timer = 0; btn.classList.remove('is-holding');
+      if (busy || !E.state().walking) return;
+      busy = true; btn.classList.add('is-busy');
+      WalsonDevice.vibrate(40, { onlyAfterTap: true });
+      E.markHere('here').then(function (r) {
+        busy = false; btn.classList.remove('is-busy');
+        var at = E.state().lastFix;
+        if (!r.ok || !at) { showWalkNotice('아직 위치를 못 받았어요. 하늘이 트인 곳에서 다시 꾹 눌러 주세요.', 'warn'); return; }
+        var pins = WalsonStore.pins(), id = Date.now();
+        pins.push({ id: id, lat: at[0], lng: at[1], memo: null, rough: r.weak || undefined });
+        WalsonStore.savePins(pins);
+        if (pinLayer) addPinMarker(id, at[0], at[1], null);
+        showWalkNotice(r.weak ? '핀을 꽂았어요 · 위치가 흐려서 대략 자리예요' : '핀을 꽂았어요 · 메모는 지도에서 핀을 눌러요', 'info');
       });
+    }
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || busy) return;
+      cancel(); btn.classList.add('is-holding');
+      timer = setTimeout(fire, HOLD_MS);
     });
-  }
-  markBtn('mark-here', 'here');
-  markBtn('mark-poop', 'poop');
+    btn.addEventListener('pointerup', function () { if (timer) { cancel(); nudge(); } });
+    ['pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, cancel); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // 키보드(엔터·스페이스)는 주머니에서 눌릴 일이 없어 바로 꽂는다
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fire(); } });
+  })();
 
   $('pin-btn').addEventListener('click', function () {
     var s = E.state();
