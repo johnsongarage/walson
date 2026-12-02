@@ -1,0 +1,143 @@
+# 개 직원 — 책상에서 일하는 장면 프롬프트
+
+2026-12-02 가르시아 "앞으로 개들이 일하는 상황이 많이 생길 거야, 이거 프롬프트로 만들어 줘. 직원들이 여러 명 배치될 거야."
+화풍 견본: `ref-shiba-desk.png`(시바가 책상에서 서류 보는 도트 그림 — 받은 그림).
+
+## 어떻게 나눴나
+
+직원이 여러 명이면 한 장에 여러 마리를 그리게 하면 안 된다 — 그림 AI는 개가 늘수록 얼굴·크기·화풍이 마리마다 달라진다.
+그래서 **조각으로 받아 앱이 줄 세운다.** 모든 조각은 같은 카메라(정면, 살짝 위에서) · 같은 점 크기 · 같은 책상 높이 선.
+
+| 판 | 무엇 | 몇 장 | 쓰는 곳 |
+|---|---|---|---|
+| A | 책상 한 벌(의자 + 책상, 사람·개 없음) | 한 번 | 직원 자리마다 같은 책상을 되풀이 |
+| B | 직원 개 3×3(책상 뒤 윗몸 — 일하는 모습 9가지) | 견종(또는 우리 개)마다 한 장 | 책상 뒤에 끼움 |
+| C | 책상 위 일거리 3×3(서류·노트북·햄버거 …) | 한 번 | 직원마다 다르게 올림 |
+| D | 사무실 바탕(빈 방) | 한 번 | 맨 뒤 |
+| E | 한 장 완성(지금 그림처럼 한 마리 한 책상) | 필요할 때 | 짤·역할 사진 한 장 |
+
+앱에서 겹치는 차례: D 바탕 → (자리마다) A 의자 등판 → **A 책상 윗면** → B 개 → **A 책상 앞판** → C 일거리. 뒤 줄은 작게·위로.
+
+### 앞발 두 개를 책상 위에(12/02 가르시아 "앞발 두 개를 책상 위로 올리는 포인트를 가져가고 싶어")
+
+이 장면의 웃음 포인트라 모든 칸에서 지킨다 — **두 앞발은 늘 책상 윗면에 납작하게.** 물건은 들어 올리지 않고 책상 위(앞발 사이·밑)에 두거나 입·어깨로.
+
+- 책상은 두 판으로 가른다: **윗면**(얇은 비스듬한 띠, 이미지 높이 54~62%)과 **앞판**(62% 아래).
+- 개(B)는 윗면 **뒤에** 그리지 않고 **위에** 얹힌다 — 그리는 차례가 윗면 → 개 → 앞판이라, 앞발이 윗면 위에 올라가고 몸통 잘린 곳(62% 선)은 앞판 윗변에 딱 붙어 숨는다.
+- 그래서 B 프롬프트는 "앞발을 54~62% 띠 안에, 발끝이 62% 선에 닿게"로 자리를 못 박는다. 칸마다 앞발 자리가 같아야 책상 하나에 어느 개를 끼워도 발이 책상 위에 놓인다.
+- 발끝이 앞판 밖으로 살짝 걸치는 모습(견본 그림)까지 원하면, 받은 뒤 앱에서 앞발 부분만 오려 앞판 뒤에 한 번 더 그린다(앞발 덧그림) — 처음엔 하지 않고 띠 안에 두는 걸로 시작.
+
+## 공통으로 지킬 것
+
+- 붙이는 그림 첫째는 늘 화풍 견본 `ref-shiba-desk.png`. B는 둘째로 개 그림(우리 개 캐릭터 그림 또는 견종 도트).
+- 판마다 **새 대화**(앞 그림을 닮아 간다). `[ ]`만 바꿔 끼우고 나머지 문장은 고치지 않는다.
+- 바탕은 초록(#00FF00) — 직업 판(`job-sheet-sian.html`)과 같은 자르기 길. 초록·민트를 그림 안에 쓰지 않는다.
+- 사진이 비쳐 나오면 같은 대화에 "Start over on a blank canvas. Remove every trace of the attached images."
+
+### 화풍 문단(A~E 맨 위에 그대로)
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+CAMERA: straight front view, camera slightly above, so the desk top is visible as a thin slanted surface — exactly the angle of the desk in the first image. Never a side view, never isometric.
+SCALE: the whole square image is about 100 pixel blocks wide (the same block size as the first image).
+```
+
+---
+
+## A. 책상 한 벌
+
+```
+[화풍 문단]
+Draw ONE empty office workstation: a simple light-brown wooden desk seen from the front (the front panel fills the lower part, the top surface is a thin strip) and a dark-gray office chair behind it — only the chair's backrest shows above the desk, centered.
+The desk is about 80 blocks wide. The desk top surface is a thin slanted strip between 54% and 62% of the image height; its front edge (where the front panel starts) is a straight horizontal line at exactly 62%. The chair backrest is about 34 blocks wide.
+The desk top is completely EMPTY — no papers, no food, no computer, no objects at all.
+No dog, no people, no text, no logos.
+Background: one flat pure chroma green (#00FF00) everywhere, including the gap between the chair and the desk. Never use green, mint or teal anywhere on the furniture. Square image (1:1).
+```
+
+받으면 세 장으로 가른다(앱 쪽): 의자 등판 · 책상 윗면(54~62% 띠) · 책상 앞판(62% 아래). 62% 선 = 책상 앞 모서리 = 개 몸이 잘리는 선.
+
+## B. 직원 개 3×3 — 책상 뒤 윗몸
+
+`[견종 영어]` · 직원 옷은 `[옷]`(없으면 그 줄을 지운다). 9칸 일 목록은 아래 표에서 고르거나 바꾼다.
+
+```
+[화풍 문단]
+Use the dog in the SECOND attached image as the only character reference (breed: [견종 영어]). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly.
+Draw a sprite sheet of THIS SAME DOG working at an office desk: 3 columns x 3 rows, nine equal cells, read left to right and top to bottom.
+In every cell the dog sits upright facing the viewer behind an invisible desk, seen from the chest up: draw ONLY the head, shoulders, chest and the two front legs reaching forward.
+SIGNATURE POSE — in EVERY cell BOTH front paws rest flat ON TOP of the invisible desk, side by side about shoulder-width apart, like a human office worker with hands on the desk. The paws lie inside a band between 54% and 62% of the cell height, toes touching the 62% line. The paws are never lifted into the air.
+The invisible desk front edge is a straight horizontal line at 62% of the cell height in every cell; nothing is drawn below that line — the chest simply ends there in a straight cut.
+The dog is the same size and in the same spot in every cell (head centered, about 34 blocks wide at the shoulders).
+[The dog wears [옷] on its body; the head, face and ears stay the real dog.]
+Work things lie on the invisible desk top inside the same band, between or under the paws, or are held by the mouth or tucked at the shoulder — never held up in the paws. No desk, no chair, no other furniture.
+Cell 1 - [일 1]
+Cell 2 - [일 2]
+Cell 3 - [일 3]
+Cell 4 - [일 4]
+Cell 5 - [일 5]
+Cell 6 - [일 6]
+Cell 7 - [일 7]
+Cell 8 - [일 8]
+Cell 9 - [일 9]
+Every cell: one dog only, nothing touching the cell edges except the straight cut at the desk line.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no shadows, no motion lines, no sparkles.
+Before finishing, check every cell: same dog, same size; BOTH front paws flat on the desk band, never in the air; cut straight at the 62% line. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on the dog, clothes or held things. Square image (1:1).
+```
+
+**기본 9칸(사무실 직원):**
+
+| 칸 | 한국어 | 영어(그대로 붙임) |
+|---|---|---|
+| 1 | 서류 보기(견본 그림) | both paws pressing a spreadsheet paper flat on the desk, reading it with a calm focused face |
+| 2 | 타자 | both paws on a small keyboard lying on the desk, typing fast, tongue slightly out in concentration |
+| 3 | 전화 | a phone tucked between ear and shoulder, head tilted, both paws flat on the desk, very professional |
+| 4 | 햄버거 | a burger lying on the desk between the paws, leaning down to take a big bite, cheeks puffed, eyes closed happily |
+| 5 | 커피 | an iced coffee cup standing on the desk next to one paw, leaning in to sip through the straw, eyes half closed |
+| 6 | 졸기 | asleep, chin resting on the two crossed paws on the desk, a little drool |
+| 7 | 깜짝 | eyes wide and ears straight up, leaning back in shock, both paws still pressed flat on the desk |
+| 8 | 뿌듯 | chin up, eyes closed proudly, paws neatly crossed on the desk like a boss |
+| 9 | 퇴근 | a tiny backpack strap on one shoulder, both paws pushing on the desk as if about to stand up, sly grin |
+
+다른 직업은 같은 틀에 줄만 바꾼다(예: 판사 — 망치 두드리기·서류 넘기기, 개발자 — 모니터 노려보기·에러에 깜짝).
+직업 판 3×3(`job-sheet-sian.html`)은 온몸·오른쪽 보기라 이 판과 섞지 않는다 — 책상 장면은 이 판으로.
+
+## C. 책상 위 일거리 3×3
+
+```
+[화풍 문단]
+Draw a sprite sheet of small desk items: 3 columns x 3 rows, nine equal cells, each cell ONE item standing on an invisible desk top, seen from the same front-slightly-above angle.
+Each item is small — sized for a desk about 80 blocks wide (a burger is about 12 blocks wide).
+Cell 1 - an open binder with a printed spreadsheet (tiny red and blue marks, no readable text)
+Cell 2 - a stack of four hardcover books
+Cell 3 - two burgers side by side
+Cell 4 - a red soda can (no logo, no letters)
+Cell 5 - a small black flip phone lying flat
+Cell 6 - a laptop, screen facing the viewer, screen glowing pale blue
+Cell 7 - a steaming coffee mug
+Cell 8 - a messy pile of papers
+Cell 9 - a small potted plant (terracotta pot, brown-red leaves — no green)
+No dog, no desk, no text, no letters, no logos, no shadows.
+Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on any item. Square image (1:1).
+```
+
+## D. 사무실 바탕
+
+```
+[화풍 문단]
+Draw an empty small office room seen from the front: a back wall with a big window (blue sky), a whiteboard with blank scribbles, a wall clock, and a plain floor. Leave the floor area in the lower 60% open and empty — no desks, no chairs, no furniture on the floor.
+No dog, no people, no text, no letters, no logos. Fill the whole image edge to edge. Square image (1:1).
+```
+
+## E. 한 장 완성(지금 그림처럼)
+
+```
+[화풍 문단]
+Use the dog in the SECOND attached image as the only character reference (breed: [견종 영어]). Keep its face, coat colors and markings exactly.
+Draw ONE scene: the dog sits at an office desk like a human employee, seen from the front, chest up above the desk. SIGNATURE POSE: BOTH front paws rest flat on the desk top, side by side, never lifted. [일 — 위 B 표의 영어 한 줄].
+Behind it a dark-gray office chair backrest. On the desk: [책상 위 물건 2~4개].
+[The dog wears [옷].]
+Plain white background (#FFFFFF), no room. No text, no letters, no logos, no watermark. Square image (1:1).
+```
