@@ -141,3 +141,36 @@ Behind it a dark-gray office chair backrest. On the desk: [책상 위 물건 2~4
 [The dog wears [옷].]
 Plain white background (#FFFFFF), no room. No text, no letters, no logos, no watermark. Square image (1:1).
 ```
+
+---
+
+## 채운 판 — B · 시바(12/02 가르시아 "시바로 B 판 프롬프트 채워 줘")
+
+붙이는 그림: 1. `ref-shiba-desk.png` 2. `icons/dot-dogs/shiba.webp`. 옷 없음. 받으면 `sian-ref/office/staff_shiba.webp`.
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+CAMERA: straight front view, camera slightly above, so the desk top is visible as a thin slanted surface — exactly the angle of the desk in the first image. Never a side view, never isometric.
+SCALE: the whole square image is about 100 pixel blocks wide (the same block size as the first image).
+Use the dog in the SECOND attached image as the only character reference (breed: Shiba Inu). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly: red-orange short coat, cream-white cheeks, muzzle, eyebrow dots, throat and chest (urajiro), small upright triangle ears, dark almond eyes, black nose.
+Draw a sprite sheet of THIS SAME DOG working at an office desk: 3 columns x 3 rows, nine equal cells, read left to right and top to bottom.
+In every cell the dog sits upright facing the viewer behind an invisible desk, seen from the chest up: draw ONLY the head, shoulders, chest and the two front legs reaching forward.
+SIGNATURE POSE — in EVERY cell BOTH front paws rest flat ON TOP of the invisible desk, side by side about shoulder-width apart, like a human office worker with hands on the desk. The paws lie inside a band between 54% and 62% of the cell height, toes touching the 62% line. The paws are never lifted into the air.
+The invisible desk front edge is a straight horizontal line at 62% of the cell height in every cell; nothing is drawn below that line — the chest simply ends there in a straight cut.
+The dog is the same size and in the same spot in every cell (head centered, about 34 blocks wide at the shoulders).
+Work things lie on the invisible desk top inside the same band, between or under the paws, or are held by the mouth or tucked at the shoulder — never held up in the paws. No desk, no chair, no other furniture.
+Cell 1 - both paws pressing a spreadsheet paper flat on the desk, reading it with a calm focused face
+Cell 2 - both paws on a small keyboard lying on the desk, typing fast, tongue slightly out in concentration
+Cell 3 - a phone tucked between ear and shoulder, head tilted, both paws flat on the desk, very professional
+Cell 4 - a burger lying on the desk between the paws, leaning down to take a big bite, cheeks puffed, eyes closed happily
+Cell 5 - an iced coffee cup standing on the desk next to one paw, leaning in to sip through the straw, eyes half closed
+Cell 6 - asleep, chin resting on the two paws on the desk, a little drool
+Cell 7 - eyes wide and ears straight up, leaning back in shock, both paws still pressed flat on the desk
+Cell 8 - chin up, eyes closed proudly, paws neatly crossed on the desk like a boss
+Cell 9 - a tiny backpack strap on one shoulder, both paws pushing on the desk as if about to stand up, sly grin
+Every cell: one dog only, nothing touching the cell edges except the straight cut at the desk line.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no shadows, no motion lines, no sparkles.
+Before finishing, check every cell: same dog, same size; BOTH front paws flat on the desk band, never in the air; cut straight at the 62% line. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on the dog or the work things. Square image (1:1).
+```
