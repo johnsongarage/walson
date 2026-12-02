@@ -57,7 +57,7 @@
   var TINT = { dawn: 0.62, day: 0.5, golden: 0.62, sunset: 0.68, dusk: 0.85, night: 1 };
   // B 낮처럼(12/02 가르시아 "초반에는 b로 가서 극적으로 보이게" — 비교 시안 day-sky-compare-sian.html B): 밝은 시간대(해 뜰 무렵·낮·노을 전·해 질 녘)는
   // 밤하늘을 덮고 진짜 하늘색으로 칠한다(섞지 않고 덮음). 흐림·비·눈이면 회색 하늘. 어스름·밤은 예전처럼 밤하늘 위에 비침.
-  // 글씨·빛덩어리는 sky.html이 show()가 돌려주는 light로 바꾼다(진한 글씨 · 흰 원). 되돌리려면 PAINT = false(그땐 TINT 비침)
+  // 글씨·빛덩어리는 sky.html이 show()가 돌려주는 light로 바꾼다(진한 글씨 · 흰 원). 모두에게 되돌리려면 PAINT = false(그땐 TINT 비침) · 한 사람은 설정 판 [기록 속 낮 하늘]로(walson_day_paint 'off')
   var PAINT = true;
   var BRIGHT = { dawn: [[143, 166, 214], [243, 195, 164]], day: [[95, 155, 224], [207, 228, 247]], golden: [[127, 143, 208], [245, 194, 126]], sunset: [[91, 79, 160], [240, 134, 106]] };
   var GREY = { cloudy: [[154, 166, 184], [213, 218, 226]], snow: [[170, 180, 196], [226, 230, 236]], rain: [[112, 124, 144], [172, 182, 196]] };
@@ -176,7 +176,8 @@
       // 다른 별로 바로 옮겨 가면 처음부터 다시 스며들게
       [sky, top].forEach(function (e) { e.classList.add('dsk-reset'); e.classList.remove('on'); });
       void sky.offsetWidth;
-      var paint = PAINT && !!BRIGHT[ph], gw = /cloudy|rain|snow/.exec(o.weather || ''), pal = paint ? (gw ? GREY[gw[0]] : BRIGHT[ph]) : [sk.top, sk.bot];
+      var userOff = false; try { userOff = localStorage.getItem('walson_day_paint') === 'off'; } catch (e) { userOff = false; }   // 설정 판 [기록 속 낮 하늘] 끄기(quick-set.js)
+      var paint = PAINT && !userOff && !!BRIGHT[ph], gw = /cloudy|rain|snow/.exec(o.weather || ''), pal = paint ? (gw ? GREY[gw[0]] : BRIGHT[ph]) : [sk.top, sk.bot];
       var G = sk.glow, bg = 'linear-gradient(180deg,' + rgb(pal[0]) + ' 0%,' + rgb(pal[1]) + ' 100%)';
       var glowA = G ? G[3] * (o.weather === 'clear' ? 1.25 : gw ? (paint ? 0 : 0.45) : 1) * (paint ? 1.5 : 1) : 0;
       sky.style.setProperty('--dsk-o', paint ? 1 : TINT[ph] == null ? 1 : TINT[ph]);

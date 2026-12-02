@@ -5364,3 +5364,5 @@ Black Han Sans 굵게 뭉개짐 0곳. 실제 폰은 아직.
 - **12/02 개주부 소품 배포**(가르시아 "배포해 줘"): main 963bcbb — 사이트에서 azit-room.js roleHouse · azit.html azit-room.js?v=55 · icons/azit-hd/vacuum_on.webp 200 확인.
 - **배포**: 12/02 "배포" — 밝은 그날 하늘 글씨 읽히게(day-sky.js·sky.html) + 그날 하늘 비교 시안(day-sky-compare-sian.html) (Pages 빌드 결과는 이 세션에서 못 봄).
 - **12/02 그날 하늘 B 낮처럼**(가르시아 "초반에는 b로 가서 극적으로 보이게 해야 할 것 같아 b로 가 보자"): day-sky.js PAINT — 해 뜰 무렵·낮·노을 전·해 질 녘은 밤하늘을 덮고 진짜 하늘색(흐림·비·눈은 회색 하늘 + 흰 구름), 어스름·밤은 그대로 비침. sky.html body.daypaint — 글씨·위 줄·버튼 진한 남색, 하늘 위 흰 원 빛덩어리(.forb), 어둡게 덮던 막 끔. A안으로 되돌리려면 PAINT=false.
+- **12/02 기록 속 낮 하늘 켜기·끄기**(가르시아 "이거를 설정에서 온오프하게 만들어놔 그리고 배포해"): 설정 판(quick-set.js app — [산책]·기록 화면 톱니) 화면 색 아래 [기록 속 낮 하늘] 낮처럼(기본)·밤하늘에 → walson_day_paint, day-sky.js가 off면 A안(밤하늘 위에 비침).
+- **배포**: 12/02 "배포해" — 그날 하늘 B 낮처럼 + 설정 판 [기록 속 낮 하늘] 켜기·끄기 (Pages 빌드 결과는 이 세션에서 못 봄).

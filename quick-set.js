@@ -135,6 +135,14 @@
       }
 
       if (opt.app) {
+        // 기록 속 낮 하늘(12/02 가르시아 "이거를 설정에서 온오프하게") — 별 하나를 열 때 낮 산책의 뒤 하늘. 켜기 = 낮처럼 진짜 하늘색(기본, day-sky.js PAINT),
+        // 끄기 = 밤하늘 위에 그날 색만 비치게. 이 휴대폰에만(walson_day_paint)
+        var DP = 'walson_day_paint', dpSec = el('div', 'qs-sec'), dpRow = el('div', 'qs-row');
+        dpRow.appendChild(el('span', '', '기록 속 낮 하늘'));
+        var dpSeg = seg('기록 속 낮 하늘', [['on', '낮처럼'], ['off', '밤하늘에']], function (v) { try { localStorage.setItem(DP, v); } catch (e) { /* 이번만 */ } dpSeg.paint(v); });
+        var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
+        dpSeg.paint(dpNow);
+        dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); box.appendChild(dpSec);
         // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
