@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<!-- 12/02 가르시아 "기록 고치기 화면이 산책 끝난 뒤 작성할 화면이야" → "하늘로 바로": 이 화면은 받은 것만 셈하고 하늘(sky.html)의 기록 판으로 넘긴다. ?stay=1이면 예전 화면 -->
+<script>if (!/[?&]stay=1(&|$)/.test(location.search)) document.documentElement.style.visibility = 'hidden';</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>산책 끝</title>
 <link rel="manifest" href="manifest.json">
@@ -343,7 +345,7 @@
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=55"></script>
-<script src="walk-gift.js?v=2"></script>
+<script src="walk-gift.js?v=8"></script>
 <script>if (window.WalsonGift) WalsonGift.mount(document.getElementById('gift-slot'));</script>
 <script src="walk-stars.js?v=29"></script>
 <script src="star-memory.js?v=5"></script>
@@ -568,6 +570,20 @@
       el.hidden = false; el.disabled = true; el.style.cursor = 'default';
     }
   })();
+
+  // ── 하늘로 넘기기(12/02 "하늘로 바로") — 받은 것 칩·첫 줄은 한 번만 쓰게 sessionStorage에 두고, 하늘 화면이 기록 판(walk-edit.js 산책 끝 모양) 위에 보인다.
+  // 별이 뜬 산책을 처음 넘길 땐 ?new=1(별이 날아옴), 응가 캐릭터·도감에서 돌아온 두 번째부터는 그 산책으로(?w=)
+  if (!/[?&]stay=1(&|$)/.test(location.search)) {
+    var endId = WalsonStore.walkId ? WalsonStore.walkId(walk) : String(walk.endedAt || walk.loggedAt || walk.startedAt || walk.date);
+    var gotTexts = Array.prototype.map.call(document.querySelectorAll('#got-chips span'), function (e) { return e.textContent; });
+    var seenKey = 'walson_end_seen', firstTime = true;
+    try { firstTime = sessionStorage.getItem(seenKey) !== endId; sessionStorage.setItem(seenKey, endId);
+      sessionStorage.setItem('walson_end_top', JSON.stringify({ wid: endId, title: document.getElementById('sum-label').textContent,
+        sub: walk.durationMin + '분' + document.getElementById('sum-rest').textContent, chips: gotTexts })); } catch (e) { /* 칩 없이 */ }
+    var rs = window.WalsonStars && WalsonStars.lastWalkStar ? WalsonStars.lastWalkStar(walks) : null;
+    location.replace(firstTime && rs && rs.got ? 'sky.html?new=1&write=1' : 'sky.html?w=' + encodeURIComponent(endId) + '&write=1');
+    return;
+  }
 
   // 꾸준함 도장 — 이 산책으로 이번 주 단계가 올랐는지(방금 것 빼고 센 것과 비교)
   if (window.RewardRules && RewardRules.steady && window.SteadyStamp) {
