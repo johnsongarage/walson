@@ -6,6 +6,8 @@
   var AZ = window.WalsonAzit;
   if (!AZ || !AZ.giftPending) return;
   var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="wg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e1a6"/><stop offset=".55" stop-color="#d6a94a"/><stop offset="1" stop-color="#9c7424"/></linearGradient></defs><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
+  // 도트 발바닥(12/02 가르시아 "카드는 도트 감성으로") — 점 11×8, 위 밝은 점·아래 그늘 점
+  var PIXPAW = '<svg class="px" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d9ad4f" d="M4 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1z"/><path fill="#f7e3a3" d="M3 0h1v1h-1zM6 0h1v1h-1zM0 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#9c7424" d="M4 1h1v1h-1zM7 1h1v1h-1zM10 3h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1z"/></svg>';
   var css = document.createElement('style');
   css.textContent =
     '.wg-row{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer;margin:0 0 12px;padding:12px 14px;' +
@@ -41,6 +43,15 @@
     '.night .wg-back-f svg{position:relative;fill:url(#wg-gold);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(227,194,122,.35))}' +
     '.night .wg-back-f b{position:relative;letter-spacing:.16em;background:linear-gradient(180deg,#f6e1a6,#d6a94a 55%,#9c7424);-webkit-background-clip:text;background-clip:text;color:transparent}' +
     '@media (prefers-reduced-motion:reduce){.night .wg-back-f::after{animation:none;display:none}}' +
+    // 도트 판(WalsonGift.dot) — 검정 메탈 위 계단 금테·도트 발바닥·갈무리 글씨·작은 도트 발바닥 무늬, 빛은 계단식으로 지나감
+    '@font-face{font-family:Galmuri11;font-weight:700;src:url(vendor/galmuri/Galmuri11-Bold.woff2) format("woff2");font-display:swap}' +
+    '.night.dot .wg-f{border:4px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23d6a94a%27 d=%27M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z%27/%3E%3Cpath fill=%27%23f7e3a3%27 d=%27M2 1h8v1H2zM1 2h1v8H1z%27/%3E%3Cpath fill=%27%235a4214%27 d=%27M2 10h8v1H2zM10 2h1v8h-1z%27/%3E%3C/svg%3E") 4 / 4px stretch;border-radius:0;box-shadow:none;image-rendering:pixelated}' +
+    '.night.dot .wg-back-f{background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 viewBox=%270 0 12 12%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23d6a94a%27 fill-opacity=%27.16%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z%27/%3E%3Cpath fill=%27%23d6a94a%27 fill-opacity=%27.16%27 transform=%27translate(6 6)%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z%27/%3E%3C/svg%3E") 0 0/24px 24px,linear-gradient(135deg,#2b2b2f 0%,#0b0b0d 28%,#1d1d21 46%,#050506 62%,#18181b 80%,#020203 100%)}' +
+    '.night.dot .wg-back-f::before{display:none}' +
+    '.night.dot .wg-back-f::after{width:30%;background:repeating-linear-gradient(90deg,rgba(255,246,220,.22) 0 4px,transparent 4px 8px);transform:skewX(-18deg);animation-timing-function:steps(10)}' +
+    '.night.dot .wg-back-f svg.px{width:56%;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}' +
+    '.night.dot .wg-back-f b{font-family:Galmuri11,monospace;font-weight:700;font-size:12px;letter-spacing:.08em;background:none;color:#e9c56f;text-shadow:1px 1px 0 #000;-webkit-text-fill-color:#e9c56f}' +
+    '.night.dot .wg-front{border-radius:0}' +
     '.night .wg-front{background:#fbf5e8;color:#2b2140}.night .wg-front .tg{color:#6b5f7a}' +
     '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
     '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
@@ -67,7 +78,8 @@
     var keys = pending(); if (!keys.length) return;
     var key = keys[0], hand = AZ.giftDeal(key);
     if (!hand.length) return;
-    var back = el('div', 'wg-back' + (window.WalsonGift.tone === 'night' ? ' night' : '')), box = el('div', 'wg-box'); back.appendChild(box);
+    var night = window.WalsonGift.tone === 'night', dot = night && window.WalsonGift.dot !== false;
+    var back = el('div', 'wg-back' + (night ? ' night' : '') + (dot ? ' dot' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
     box.appendChild(el('h2', '', '산책 선물'));
     var sub = el('p', 'wg-sub', '한 장 골라요'); box.appendChild(sub);
@@ -82,7 +94,7 @@
     hand.forEach(function (id, k) {
       var it = AZ.byId(AZ.ITEMS, id), c = el('button', 'wg-card idle'); c.type = 'button';
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
-      c.innerHTML = '<div class="wg-f wg-back-f">' + PAW + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
+      c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
       var img = c.querySelector('img'); img.src = 'icons/azit-hd/' + it.spr + '.webp?v=1';
       img.onerror = function () { img.onerror = null; img.src = 'icons/azit-room/' + it.spr + '.png'; img.style.imageRendering = 'pixelated'; };
       c.querySelector('.nm').textContent = it.name;
