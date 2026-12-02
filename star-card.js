@@ -124,16 +124,20 @@
   }
 
   // ① 공유 사진
-  function draw(w) {
+  // opt.bare(12/02 가르시아 "오늘 칸 이미지 글씨가 아예 안 보여" → "추천안대로"): 글씨 없이 별자리 + 그 별 빛덩어리만, 1080×1440(3:4) — [산책] 오늘 칸 작은 미리 보기용.
+  //   사진은 안 그린다(사진이 있으면 그 칸이 사진 그대로 — 같은 날 "사진 먼저, 없으면 별, 별도 없으면 기본"), 빛덩어리는 그림 한가운데("별 위치가 사진 중앙에 오게").
+  //   한 문장은 그 화면이 글씨로 따로 적는다(sentence). 저장·공유는 늘 글씨 있는 원래 그림
+  function draw(w, opt) {
+    var bare = !!(opt && opt.bare), H = bare ? 1440 : 1920;
     var St = S();
     if (!St || !St.Sky) return Promise.reject(new Error('별 그림을 불러오지 못했어요'));
     var info = starInfo(w), photos;
-    return Promise.all([fonts(), photosOf(w)]).then(function (a) {
+    return Promise.all([fonts(), bare ? [] : photosOf(w)]).then(function (a) {
       photos = a[1];
       var c = document.createElement('canvas'); c.width = W; c.height = H;
       var g = c.getContext('2d'), m = info.m;
       // 하늘 + 이 달 별자리(위쪽 칸)
-      var box = { x: 250, y: 150, w: 580, h: 430 };
+      var box = bare ? { x: 220, y: 60, w: 640, h: 340 } : { x: 250, y: 150, w: 580, h: 430 };
       var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), stars: m.stars, over: m.over, milky: m.milky, moon: m.moon, fresh: 0 }, box);
       sky.draw(g, 1200);
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -148,16 +152,16 @@
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.fillStyle = 'rgba(206,203,246,.92)'; g.font = "300 38px " + SERIF;
       var mon = Number(info.ym.slice(5, 7)) + '월';
-      g.fillText(info.nth ? mon + '의 ' + info.nth + '번째 별' : mon + '의 하늘', W / 2, 672);
+      if (!bare) g.fillText(info.nth ? mon + '의 ' + info.nth + '번째 별' : mon + '의 하늘', W / 2, 672);
       // 아래 글을 먼저 재고, 남는 높이에 사진
       var say = sentenceOf(w, info);
       g.font = "800 54px " + SERIF; var L1 = wrap(g, say.text, 880, 3);
       g.font = "300 36px " + SERIF; var L2 = say.line ? wrap(g, say.line, 860, 2) : [];
       var textH = L1.length * 76 + (L2.length ? 24 + L2.length * 52 : 0);
       var numsY = 1688, textTop = numsY - 120 - textH;   // 숫자 두 줄 위로 글
-      var top = 730, bot = textTop - 70;
+      var top = bare ? 570 : 730, bot = bare ? 1400 : textTop - 70;
       // 사진 — 맨 앞 한 장 + 뒤로 두 장까지 테두리만 비뚤게(몇 장인지는 숫자로 안 적음)
-      var avail = Math.max(260, bot - top), cy = top + avail / 2;
+      var avail = Math.max(260, bot - top), cy = bare ? H / 2 : top + avail / 2;
       if (photos.length) {
         var f = photos[0], ar = Math.max(0.75, Math.min(1.34, f.a || 1));
         var ph = Math.min(avail - 40, 640), pw = ph * ar; if (pw > 720) { pw = 720; ph = pw / ar; }
@@ -171,6 +175,7 @@
         g.fillStyle = og; g.beginPath(); g.arc(W / 2, cy, r, 0, 7); g.fill();
         g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(W / 2, cy, 7, 0, 7); g.fill();
       }
+      if (bare) { free(photos); return c; }
       // 한 문장 · 내 한 줄
       g.shadowColor = 'rgba(5,6,26,.8)'; g.shadowBlur = 18;
       g.fillStyle = '#f4f1ff'; g.font = "800 54px " + SERIF;
@@ -409,5 +414,7 @@
     return { close: close };
   }
 
-  window.WalsonStarCard = { draw: draw, drawMonth: drawMonth, shareMonth: shareMonth, photosOf: photosOf, free: free, stack: stack, spread: spread, share: share, keysOf: keysOf, numsOf: numsOf, dayLine: dayLine };
+  function hasStar(w) { try { var i = starInfo(w); return !!(i && i.idx >= 0); } catch (e) { return false; } }
+  function sentence(w) { try { return sentenceOf(w, starInfo(w)); } catch (e) { return null; } }
+  window.WalsonStarCard = { draw: draw, sentence: sentence, hasStar: hasStar, drawMonth: drawMonth, shareMonth: shareMonth, photosOf: photosOf, free: free, stack: stack, spread: spread, share: share, keysOf: keysOf, numsOf: numsOf, dayLine: dayLine };
 })();

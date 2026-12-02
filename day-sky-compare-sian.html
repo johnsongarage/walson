@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>그날 하늘 비교 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;800&display=swap">
+<style>
+  /* 그날 하늘 비교 시안(2026-12-02 가르시아 "낮처럼 칠하면 어떤 문제가 있어?" → "시안을 줘 봐").
+     별 하나 화면(sky.html)의 뒤 하늘을 두 가지로 나란히:
+     A 지금(밤하늘 위에 그날 색이 비치는 정도 — day-sky.js TINT · 문장 뒤 어둠 · 빛덩어리 덜 진하게)
+     B 낮처럼(그날 하늘을 진짜 하늘색으로 칠하고, 낮엔 글씨를 진하게 · 빛덩어리는 흰 원 + 그림자로)
+     값은 모두 가짜(문장·숫자·사진 자리), 아무것도 저장하지 않는다. */
+  :root { --bg: #14162e; --ink: #f4f2ff; --soft: rgba(244, 242, 255, .7); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; padding: 16px 12px 40px; font-size: 16px; line-height: 1.5; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 900; margin: 0 0 4px; }
+  .sub { margin: 0 0 14px; font-size: 15px; color: var(--soft); word-break: keep-all; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 14px; }
+  .ctl .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ctl .grp > span { font-size: 14px; font-weight: 800; color: var(--soft); margin-right: 2px; }
+  .ctl button { border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .06); color: var(--ink); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .ctl button[aria-pressed="true"] { background: #ffe08a; border-color: #ffe08a; color: #2a2140; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .col h2 { font-size: 16px; font-weight: 900; margin: 0 0 6px; }
+  .col p.n { margin: 8px 2px 0; font-size: 14px; color: var(--soft); word-break: keep-all; }
+  /* 휴대폰 한 칸 */
+  .ph { position: relative; aspect-ratio: 9 / 17; border-radius: 22px; overflow: hidden; background: #050616; }
+  .ph .night { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, #1b1d4a, #070820 70%); }
+  .ph .stars { position: absolute; inset: 0; }
+  .ph .sky { position: absolute; inset: 0; transition: opacity 1.5s ease, background 1s ease; }
+  .ph .clouds { position: absolute; inset: 0; transition: opacity 1s ease; }
+  .ph .orb { position: absolute; left: 50%; top: 46%; width: 92%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; transition: background .8s, box-shadow .8s; }
+  .ph .top { position: absolute; left: 14px; right: 14px; top: 14px; }
+  .ph .top b { display: block; font-family: Hahmlet, serif; font-size: 17px; font-weight: 800; }
+  .ph .top small { font-size: 12px; opacity: .75; }
+  .ph .say { position: absolute; left: 0; right: 0; top: 34%; padding: 0 18px; text-align: center; isolation: isolate; }
+  .ph .say::before { content: ''; position: absolute; z-index: -1; left: -6%; right: -6%; top: -55%; bottom: -55%; border-radius: 50%; transition: background .8s; }
+  .ph .say b { font-family: Hahmlet, serif; font-size: 17px; font-weight: 800; line-height: 1.5; word-break: keep-all; }
+  .ph .pics { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); display: flex; gap: 5px; align-items: flex-end; }
+  .ph .pics i { display: block; border-radius: 6px; background: linear-gradient(135deg, #9fb5c9, #d9c3a0); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+  .ph .bot { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; }
+  .ph .bot a { display: block; margin-top: 4px; font-weight: 800; color: #ffd36b; font-size: 13px; }
+  .ph.dark-ink { color: #1f2340; }
+  .ph.dark-ink .bot a { color: #8a5a00; }
+  .ph.light-ink { color: #f4f2ff; }
+  .verdict { margin-top: 18px; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); font-size: 15px; word-break: keep-all; }
+  .verdict b { color: #ffe08a; }
+  @media (max-width: 420px) { .ph .say b { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>그날 하늘 — 비치는 정도 vs 낮처럼</h1>
+  <p class="sub">별 하나를 눌렀을 때 뒤 하늘이에요. 시간대와 날씨를 바꿔 가며 두 화면을 나란히 보세요. 가짜 문장·사진이에요.</p>
+  <div class="ctl">
+    <div class="grp" id="g-ph"><span>시간</span></div>
+    <div class="grp" id="g-wx"><span>날씨</span></div>
+  </div>
+  <div class="pair">
+    <div class="col"><h2>A 지금 — 비치는 정도</h2><div class="ph" id="pa"></div><p class="n" id="na"></p></div>
+    <div class="col"><h2>B 낮처럼 칠하기</h2><div class="ph" id="pb"></div><p class="n" id="nb"></p></div>
+  </div>
+  <div class="verdict" id="vd"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  // 시간대 — day-sky.js SKY와 같은 색(A) · B는 실제 하늘에 가까운 밝은 색
+  var PH = [
+    { id: 'dawn', name: '해 뜰 무렵', a: ['rgb(62,64,122)', 'rgb(196,134,128)'], tint: 0.62, b: ['#8fa6d6', '#f3c3a4'], light: 1, glow: 'rgba(255,192,146,' },
+    { id: 'day', name: '낮', a: ['rgb(52,96,160)', 'rgb(100,146,196)'], tint: 0.5, b: ['#5f9be0', '#cfe4f7'], light: 1, glow: 'rgba(255,250,226,' },
+    { id: 'golden', name: '노을 전', a: ['rgb(64,64,120)', 'rgb(210,146,92)'], tint: 0.62, b: ['#7f8fd0', '#f5c27e'], light: 1, glow: 'rgba(255,198,120,' },
+    { id: 'sunset', name: '해 질 녘', a: ['rgb(50,38,100)', 'rgb(212,104,86)'], tint: 0.68, b: ['#5b4fa0', '#f0866a'], light: 1, glow: 'rgba(255,140,84,' },
+    { id: 'night', name: '밤', a: ['rgb(4,6,20)', 'rgb(20,24,58)'], tint: 1, b: ['#04061a', '#161a46'], light: 0, glow: null }
+  ];
+  var WX = [{ id: 'clear', name: '맑음' }, { id: 'cloudy', name: '흐림' }];
+  var st = { ph: 'day', wx: 'clear' };
+  function starsSvg(seed, op) {
+    var a = seed, r = function () { a = (a * 9301 + 49297) % 233280; return a / 233280; }, s = '';
+    for (var i = 0; i < 70; i++) s += '<circle cx="' + (r() * 100).toFixed(1) + '%" cy="' + (r() * 100).toFixed(1) + '%" r="' + (0.4 + r() * 0.9).toFixed(2) + '" fill="#fff" opacity="' + ((0.3 + r() * 0.7) * op).toFixed(2) + '"/>';
+    return '<svg class="stars" width="100%" height="100%">' + s + '</svg>';
+  }
+  function cloudsBg(col, al) {
+    return 'radial-gradient(40% 18% at 24% 16%, ' + col + al + '), transparent 70%),radial-gradient(46% 20% at 70% 24%, ' + col + al + '), transparent 70%),radial-gradient(36% 16% at 44% 8%, ' + col + (al * 0.8) + '), transparent 70%)';
+  }
+  var SAY = '왈슨에서 처음 함께 걸은 날,<br>71분, 오늘 몫을 다 걸었어요.';
+  function frame(el) {
+    el.innerHTML = '<div class="night"></div>' + starsSvg(7, 1) + '<div class="sky"></div><div class="clouds"></div><div class="orb"></div>' +
+      '<div class="top"><b>12월 1일 (화)</b><small class="t2"></small></div>' +
+      '<div class="say"><b>' + SAY + '</b></div>' +
+      '<div class="pics"><i style="width:62px;height:46px"></i><i style="width:44px;height:58px;margin-bottom:-12px"></i><i style="width:56px;height:42px"></i></div>' +
+      '<div class="bot">1시간 11분 · 3.1km<a>기록 보기 ›</a></div>';
+  }
+  frame($('pa')); frame($('pb'));
+  function paint() {
+    var p = PH.filter(function (x) { return x.id === st.ph; })[0], cloudy = st.wx === 'cloudy';
+    // A — 밤하늘 위에 비치는 정도(스크린 섞기 · TINT) + 문장 뒤 어둠 + 빛덩어리 덜 진하게
+    var A = $('pa'), sa = A.querySelector('.sky');
+    sa.style.mixBlendMode = 'screen'; sa.style.opacity = p.tint;
+    sa.style.background = (p.glow ? 'radial-gradient(circle at 80% -6%, ' + p.glow + (cloudy ? '0.15' : '0.34') + ') 0%, transparent 72%),' : '') + 'linear-gradient(180deg,' + p.a[0] + ',' + p.a[1] + ')';
+    A.querySelector('.clouds').style.background = cloudy ? cloudsBg(p.light ? 'rgba(164,167,172,' : 'rgba(76,84,116,', p.light ? 0.3 : 0.5) : 'none';
+    A.querySelector('.orb').style.background = 'radial-gradient(closest-side, rgba(255,236,170,' + (p.light ? 0.3 : 0.5) + '), rgba(255,236,170,' + (p.light ? 0.08 : 0.14) + ') 55%, transparent)';
+    A.querySelector('.say').style.setProperty('--x', 1);
+    A.querySelector('.say').querySelector('b').style.textShadow = p.light ? '0 1px 2px rgba(6,8,30,.6), 0 0 18px rgba(6,8,30,.5)' : '0 0 14px rgba(6,8,30,.4)';
+    A.querySelector('.say').style.cssText = '';
+    A.querySelector('.say').style.setProperty('--d', '1');
+    A.classList.add('light-ink');
+    setBefore('pa', p.light ? 'radial-gradient(closest-side, rgba(6,8,30,.66), rgba(6,8,30,.38) 55%, transparent)' : 'radial-gradient(closest-side, rgba(6,8,30,.42), rgba(6,8,30,.22) 55%, transparent)');
+    A.querySelector('.t2').textContent = p.name + ' 12:10 산책';
+    // B — 실제 하늘색을 그대로(밤하늘을 덮음) · 밝은 하늘이면 글씨 진하게 · 빛덩어리는 흰 원 + 그림자
+    var B = $('pb'), sb = B.querySelector('.sky');
+    sb.style.mixBlendMode = 'normal'; sb.style.opacity = 1;
+    var bTop = cloudy && p.light ? '#9aa6b8' : p.b[0], bBot = cloudy && p.light ? '#d5dae2' : p.b[1];
+    sb.style.background = (p.glow && !cloudy ? 'radial-gradient(circle at 80% -6%, ' + p.glow + '0.7) 0%, transparent 60%),' : '') + 'linear-gradient(180deg,' + bTop + ',' + bBot + ')';
+    B.querySelector('.clouds').style.background = cloudy ? cloudsBg(p.light ? 'rgba(250,251,253,' : 'rgba(76,84,116,', p.light ? 0.85 : 0.5) : 'none';
+    B.querySelector('.orb').style.background = p.light ? 'radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,.2) 60%, transparent)' : 'radial-gradient(closest-side, rgba(255,236,170,.5), rgba(255,236,170,.14) 55%, transparent)';
+    B.querySelector('.orb').style.boxShadow = p.light ? '0 18px 40px rgba(40,60,100,.18)' : 'none';
+    B.classList.toggle('dark-ink', !!p.light); B.classList.toggle('light-ink', !p.light);
+    B.querySelector('.say b').style.textShadow = p.light ? '0 1px 0 rgba(255,255,255,.6)' : '0 0 14px rgba(6,8,30,.4)';
+    setBefore('pb', p.light ? 'none' : 'radial-gradient(closest-side, rgba(6,8,30,.42), rgba(6,8,30,.22) 55%, transparent)');
+    B.querySelector('.t2').textContent = p.name + ' 12:10 산책';
+    B.querySelector('.stars').style.opacity = p.light ? 0 : 1;
+    // 설명
+    $('na').textContent = p.light ? '밤하늘이 그대로 보이고, 그날 색은 비치기만 해요. 별을 누른 앞 화면과 이어져요.' : '밤 산책은 둘 다 같아요.';
+    $('nb').textContent = p.light ? '진짜 낮처럼 환해요. 대신 글씨가 진한 색으로 바뀌고, 별(빛덩어리)은 흰 원이 돼요. 밤하늘에서 들어오면 화면이 확 밝아져요.' : '밤 산책은 둘 다 같아요.';
+    $('vd').innerHTML = '<b>보는 법</b> — 밤하늘(3D)에서 별을 누르면 이 화면으로 들어와요. A는 밤하늘을 유지한 채 색만 바뀌고, B는 하늘이 바뀌어요. ' +
+      '실제 휴대폰은 어두운 방에서 볼 때가 많아요. 그때 B의 밝기(눈부심)와, 낮·밤 산책마다 글씨 색이 바뀌는 게 괜찮은지 봐 주세요.';
+  }
+  var sheet = document.createElement('style'); document.head.appendChild(sheet);
+  var befores = {};
+  function setBefore(id, bg) { befores[id] = bg; sheet.textContent = Object.keys(befores).map(function (k) { return '#' + k + ' .say::before{background:' + befores[k] + '}'; }).join(''); }
+  function chips(box, list, key) {
+    list.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = it.name;
+      b.addEventListener('click', function () { st[key] = it.id; sync(); paint(); });
+      b.dataset.id = it.id; box.appendChild(b);
+    });
+  }
+  function sync() {
+    [['g-ph', 'ph'], ['g-wx', 'wx']].forEach(function (g) { Array.prototype.forEach.call($(g[0]).querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === st[g[1]])); }); });
+  }
+  chips($('g-ph'), PH, 'ph'); chips($('g-wx'), WX, 'wx'); sync(); paint();
+})();
+</script>
+</body>
+</html>
