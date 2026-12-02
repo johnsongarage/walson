@@ -174,3 +174,42 @@ No grid lines, no text, no letters, no numbers, no sound-effect words, no frames
 Before finishing, check every cell: same dog, same size; BOTH front paws flat on the desk band, never in the air; cut straight at the 62% line. Redraw any cell that fails.
 Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on the dog or the work things. Square image (1:1).
 ```
+
+---
+
+## F. 사장 따라 하다 의자째 뒤로 넘어가기(12/02 가르시아 — 받은 쇼츠 "주인보다 더 편하게 누웠다가!" `ref-chair-recline-shorts.jpg` → "개가 사장 따라 하다가 의자가 뒤로 넘어가는 것도 구현해야 한다")
+
+**흐름(4컷 + 시치미):** 사장님 의자에 앉음 → 사장처럼 뒤로 기댐(앞발 머리 뒤) → 쇼츠처럼 배 드러내고 쭉 누움(눈 감고 행복) → 의자가 스르륵 젖혀지다 넘어감(눈 번쩍) → 바닥에 의자째 벌러덩(네 발 하늘로) → 빼꼼 → 의자 세우고 시치미.
+
+**나눔:** 넘어가는 움직임(젖혀짐·흔들·쿵)은 앱이 그림을 의자 뒷바퀴를 축으로 돌려서 — 그림 AI는 표정·자세만. 떨어지는 중간을 AI에 여러 장 그리게 하면 의자·개 크기가 장마다 달라진다.
+그래서 칸 1~4·8·9는 **의자 바퀴 자리를 같은 곳에** 못 박는다(앱이 그 점을 축으로 돌림).
+
+**보는 방향:** 옆(오른쪽 보기 — 직업 판과 같은 방향). 정면이면 뒤로 넘어가는 게 화면 안쪽이라 안 읽힌다 — 옆에서 봐야 의자가 왼쪽 뒤로 넘어가는 게 보인다.
+
+붙이는 그림: 1. `ref-shiba-desk.png`(화풍) 2. 개 그림. 받으면 `sian-ref/office/chair_견종.webp`.
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+SCALE: the whole square image is about 100 pixel blocks wide (the same block size as the first image).
+Use the dog in the SECOND attached image as the only character reference (breed: [견종 영어]). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly.
+Draw a sprite sheet of THIS SAME DOG and ONE black high-back office chair with five wheels and a reclining backrest: 3 columns x 3 rows, nine equal cells, read left to right and top to bottom.
+VIEW: side view in every cell — the chair seat faces RIGHT, the backrest is on the LEFT, so when the chair tips over backward it falls toward the LEFT. Never mirror a cell.
+The chair is exactly the same size and design in every cell. In cells 1, 2, 3, 4, 8 and 9 the chair's wheel base sits at the same spot: centered, its bottom at 88% of the cell height.
+Cell 1 - sitting upright in the chair like a strict boss, front paws on the armrests, serious face
+Cell 2 - leaning back with both front paws behind its head, smug half-closed eyes, backrest slightly reclined
+Cell 3 - fully reclined, lying on its back across the reclined chair like a human napping, belly up, front paws dangling, mouth open, eyes closed in bliss
+Cell 4 - the same reclined pose but eyes suddenly wide open in panic, front paws flailing forward, the whole chair tilted back about 25 degrees on its back wheels
+Cell 5 - mid-fall: the chair tipped back about 60 degrees toward the left, ears flying up, mouth open in an "oops" face
+Cell 6 - crashed: the chair lying flat on its back on the floor (backrest on the floor at the left, wheels pointing right), the dog still in the seat on its back with all four legs up in the air, dazed swirly eyes
+Cell 7 - only the head and two front paws peeking up from behind the fallen chair, embarrassed face
+Cell 8 - standing on the floor next to the upright chair, pushing it back up with both front paws, ears down
+Cell 9 - sitting upright in the chair again, nose up and eyes closed, pretending nothing happened
+Every cell: one dog and one chair only, nothing touching the cell edges. No desk, no other furniture, no floor line.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no shadows, no motion lines, no sparkles, no dizzy stars.
+Before finishing, check every cell: same dog, same chair size and design; side view with the backrest on the left; in cells 1–4, 8, 9 the wheels are at the same spot. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, including the gaps in the chair. Never use green, mint or teal on the dog or the chair. Square image (1:1).
+```
+
+**앱이 할 것(그림을 받은 뒤):** 칸 2 → 칸 3으로 넘기며 뒤로 기댐 · 칸 3을 뒷바퀴 축으로 천천히 0→12° 젖힘(흔들흔들 두 번) · 칸 4로 바꾸며 25°에서 멈칫 · 칸 5로 휙 · 칸 6 쿵(먼지·화면 살짝 흔들림 — 앱이 그림) · 칸 7 빼꼼 · 칸 8 세우기 · 칸 9 시치미. 별·어지러움 선은 앱이 그린다.
+**쓰는 곳(제안):** [아지트] 사장님 책상에 앉은 동안 가끔(또는 세 번 톡톡톡 — 꼬리콥터와 같은 손짓) · 개 직원 사무실의 사장 자리 · 짤.
