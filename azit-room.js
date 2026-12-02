@@ -40,7 +40,11 @@
     { id: 'corgi',          breed: '웰시코기',     fur: '#e0954a', sizes: 'sm' },
     { id: 'yorkie',         breed: '요크셔테리어', fur: '#c87a35', sizes: 's' },
     { id: 'shihtzu',        breed: '시츄',         fur: '#efe6d6', sizes: 's' },
-    { id: 'minpin',         breed: '미니핀',       fur: '#2c2a2c', sizes: 's' }
+    { id: 'minpin',         breed: '미니핀',       fur: '#2c2a2c', sizes: 's' },
+    // 12/02 가르시아 "개사장 옷 입은 견종을 선택 견종에 추가해서 올려 봐" — 직업 판(sian-ref/job/job_boss_*.webp) 정장 입고 앉은 컷(o_sit) → _dev/dot-dog-green.py.
+    // 옷 입은 그림이라 니트처럼 남의 개를 대신 보여 주기엔 안 씀(fur·sizes 비움, 고르기만)
+    { id: 'pom_boss',       breed: '포메 · 사장 정장',   fur: '', sizes: '' },
+    { id: 'maltipoo_boss',  breed: '말티푸 · 사장 정장', fur: '', sizes: '' }
   ];
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [
