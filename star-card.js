@@ -128,7 +128,7 @@
   //   사진은 안 그린다(사진이 있으면 그 칸이 사진 그대로 — 같은 날 "사진 먼저, 없으면 별, 별도 없으면 기본"), 빛덩어리는 그림 한가운데("별 위치가 사진 중앙에 오게").
   //   한 문장은 그 화면이 글씨로 따로 적는다(sentence). 저장·공유는 늘 글씨 있는 원래 그림
   function draw(w, opt) {
-    var bare = !!(opt && opt.bare), H = bare ? 1440 : 1920;
+    var bare = !!(opt && opt.bare), diary = !!(opt && opt.diary), H = bare ? 1440 : 1920;
     var St = S();
     if (!St || !St.Sky) return Promise.reject(new Error('별 그림을 불러오지 못했어요'));
     var info = starInfo(w), photos;
@@ -155,6 +155,8 @@
       if (!bare) g.fillText(info.nth ? mon + '의 ' + info.nth + '번째 별' : mon + '의 하늘', W / 2, 672);
       // 아래 글을 먼저 재고, 남는 높이에 사진
       var say = sentenceOf(w, info);
+      // 산책 일기(opt.diary — 12/02 가르시아 "산책 기록을 다 적었더니 … 내가 적은 게 나오게"): 내가 적은 한 줄이 있으면 그것을 큰 글씨로, 앱이 지은 문장은 아래 작게
+      if (diary && say.line) say = { text: say.line, line: say.text };
       g.font = "800 54px " + SERIF; var L1 = wrap(g, say.text, 880, 3);
       g.font = "300 36px " + SERIF; var L2 = say.line ? wrap(g, say.line, 860, 2) : [];
       var textH = L1.length * 76 + (L2.length ? 24 + L2.length * 52 : 0);
@@ -162,7 +164,28 @@
       var top = bare ? 570 : 730, bot = bare ? 1400 : textTop - 70;
       // 사진 — 맨 앞 한 장 + 뒤로 두 장까지 테두리만 비뚤게(몇 장인지는 숫자로 안 적음)
       var avail = Math.max(260, bot - top), cy = bare ? H / 2 : top + avail / 2;
-      if (photos.length) {
+      if (diary && photos.length > 1) {
+        // 산책 일기 — 여러 장이면 6장까지 두 줄 지그재그(12/02 "위에 6장 정도까지는 지그재그로"): 제 모양(2:3~3:2) 같은 넓이 조각,
+        // 위 줄은 0·2·4번째(아랫변을 가운데 선에), 아래 줄은 1·3·5번째(윗변을 가운데 선에, 반 칸 밀려서)
+        var ps = photos.slice(0, 6).map(function (x) { var a = Math.max(0.667, Math.min(1.5, x.a || 1)); return { img: x.img, w: Math.sqrt(a), h: 1 / Math.sqrt(a) }; });
+        var GAP = 0.06, rowW = function (k) { var r = ps.filter(function (x, i) { return i % 2 === k; }); return r.reduce(function (s2, x) { return s2 + x.w; }, 0) + GAP * Math.max(0, r.length - 1); };
+        var off = ps[0].w / 2 + GAP / 2, totW = Math.max(rowW(0), off + rowW(1));
+        var topH = Math.max.apply(null, ps.filter(function (x, i) { return i % 2 === 0; }).map(function (x) { return x.h; }));
+        var botH = Math.max.apply(null, ps.filter(function (x, i) { return i % 2 === 1; }).map(function (x) { return x.h; }));
+        var sc = Math.min(940 / totW, (avail - 30) / (topH + botH + GAP)), x0 = W / 2 - totW * sc / 2, mid = top + (avail - (topH + botH + GAP) * sc) / 2 + topH * sc;
+        var xs = [0, off];
+        ps.forEach(function (x, i) {
+          var k = i % 2, pw2 = x.w * sc, ph2 = x.h * sc, cx2 = x0 + (xs[k] + x.w / 2) * sc;
+          var cy2 = k ? mid + GAP * sc + ph2 / 2 : mid - ph2 / 2;
+          framed(g, x.img, cx2, cy2, pw2 - 18, ph2 - 18, 0);
+          xs[k] += x.w + GAP;
+        });
+      } else if (diary && photos.length) {
+        // 산책 일기 — 한 장이면 제 비율대로 크게(12/02 "한 장일 때 사진 크기를 비율에 맞게 더 키워줘")
+        var f1 = photos[0], a1 = Math.max(0.6, Math.min(1.7, f1.a || 1));
+        var ph1 = avail - 50, pw1 = ph1 * a1; if (pw1 > 900) { pw1 = 900; ph1 = pw1 / a1; }
+        framed(g, f1.img, W / 2, cy, pw1, ph1, 0);
+      } else if (photos.length) {
         var f = photos[0], ar = Math.max(0.75, Math.min(1.34, f.a || 1));
         var ph = Math.min(avail - 40, 640), pw = ph * ar; if (pw > 720) { pw = 720; ph = pw / ar; }
         var back = photos.slice(1, 3);
@@ -376,7 +399,7 @@
   }
 
   // ③ 공유 사진 판 — 미리 보기 + [저장·공유]
-  function share(w) { return panel(function () { return draw(w); }, 'walson-star-' + w.date + '.png', 'star_card'); }
+  function share(w, opt) { return panel(function () { return draw(w, opt); }, 'walson-star-' + w.date + '.png', 'star_card'); }
   function shareMonth(ym) { return panel(function () { return drawMonth(ym); }, 'walson-sky-' + ym + '.png', 'star_month'); }
   function panel(make, fileName, what) {
     css();

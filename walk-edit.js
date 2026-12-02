@@ -1,0 +1,193 @@
+// 산책 기록 고치기 판(2026-12-02 가르시아 "walk-history.html을 없애고 별자리 화면에서 기록 보기로 합치고 싶다 · 편집 화면도 별자리 감성에 맞게" → "권하는 대로").
+// 하늘 화면(sky.html) 별 하나 · 기록 보기 위에 아래에서 올라오는 남색 판. 예전 그날 창(walk-history.html)의 [기록 고치기]를 옮겨 온 것 —
+// 답(충분했나요·응가·킁킁·하늘·있었던 일)·사진 더하기·빼기·별에 적을 한 줄·다녀와서 적은 산책의 걸은 시간, [별로 올리기](walk-stars.js rescue), [이 산책 지우기].
+// 쓰는 법: WalsonWalkEdit.open(산책, { onDone: function (kind, date) {} }) — kind = 'saved' | 'deleted' | 'rescued'
+// 모두 이 휴대폰 안에서만(기록·사진·별 기억), 밖으로 보내지 않는다.
+(function () {
+  'use strict';
+  var WX = [['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
+  var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  var css = document.createElement('style');
+  css.textContent =
+    '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
+    '.we[hidden]{display:none}' +
+    '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:rgba(12,14,40,.5);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border-radius:22px 22px 0 0;' +
+    'border-top:1px solid rgba(255,255,255,.14);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:Pretendard,system-ui,sans-serif;' +
+    'transform:translateY(0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}' +
+    '.we.in .we-sheet{transform:translateY(100%)}' +
+    '.we-grip{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 8px}' +
+    '.we-head{display:flex;align-items:center;justify-content:space-between}' +
+    '.we-head h3{margin:0;font-family:Hahmlet,Pretendard,serif;font-size:19px;font-weight:800;color:#fff3dc}' +
+    '.we-x{width:40px;height:40px;border:0;background:none;color:rgba(230,224,255,.8);cursor:pointer;display:grid;place-items:center}' +
+    '.we-x svg{width:20px;height:20px}' +
+    '.we-q{margin:16px 0 0}.we-q>b{display:block;font-size:15px;font-weight:800;margin-bottom:8px;color:#f1eeff}' +
+    '.we-q small{font-weight:600;color:rgba(230,224,255,.7);margin-left:6px;font-size:14px}' +
+    '.we-ch{display:flex;flex-wrap:wrap;gap:6px}' +
+    '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
+    '.we-ch button[aria-pressed="true"]{background:rgba(255,211,138,.2);border-color:rgba(255,211,138,.85);color:#fff3dc}' +
+    '.we-ph{display:flex;flex-wrap:wrap;gap:8px}' +
+    '.we-ph figure{position:relative;margin:0;width:72px;height:72px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06)}' +
+    '.we-ph img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.we-ph figure button{position:absolute;right:3px;top:3px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}' +
+    '.we-ph label{width:72px;height:72px;border-radius:12px;border:1.5px dashed rgba(255,211,138,.6);display:grid;place-items:center;font-size:28px;color:#ffd38a;cursor:pointer}' +
+    '.we input[type=text],.we input[type=number]{width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:16px;box-sizing:border-box}' +
+    '.we input::placeholder{color:rgba(230,224,255,.45)}' +
+    '.we input[type=number]{width:110px}' +
+    '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
+    '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer}' +
+    '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid rgba(255,211,138,.75);border-radius:14px;background:rgba(255,211,138,.12);color:#fff3dc;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
+    '.we-rescue:disabled{opacity:.55;cursor:default}' +
+    '.we-del{display:block;margin:16px auto 0;padding:10px 14px;border:0;background:none;color:rgba(230,224,255,.65);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}' +
+    '.we-confirm{margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-size:15px;line-height:1.5;word-break:keep-all}' +
+    '.we-confirm .row{display:flex;gap:8px;margin-top:10px}.we-confirm button{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:none;color:#f1eeff;font:inherit;font-weight:800;cursor:pointer}' +
+    '.we-confirm button.go{background:#b4567a;border-color:transparent;color:#fff}' +
+    '.we button:focus-visible,.we input:focus-visible,.we label:focus-within{outline:2px solid #ffd38a;outline-offset:2px}' +
+    '@media (prefers-reduced-motion:reduce){.we-sheet{transition:none}}';
+  document.head.appendChild(css);
+
+  var box = null, ed = null, opts = {};
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function chips(f, list, on) { return '<div class="we-ch" data-f="' + f + '">' + list.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + on(o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  function keyOf(w) { return [w.date, w.startedAt || '', w.endedAt || '', w.loggedAt || '', w.durationMin].join('|'); }
+  function rawIndex(raw) { for (var j = raw.length - 1; j >= 0; j--) if (raw[j] && keyOf(raw[j]) === ed.key) return j; return -1; }
+  function $(id) { return document.getElementById(id); }
+  function toast(t) { if (opts.toast) opts.toast(t); else alert(t); }
+
+  function build() {
+    box = document.createElement('div'); box.className = 'we'; box.hidden = true;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'we-title');
+    box.innerHTML = '<section class="we-sheet"><div class="we-grip" aria-hidden="true"></div>' +
+      '<div class="we-head"><h3 id="we-title">기록 고치기</h3><button type="button" class="we-x" id="we-x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div id="we-body"></div>' +
+      '<button type="button" class="we-save" id="we-save">저장</button>' +
+      '<button type="button" class="we-rescue" id="we-rescue" hidden></button>' +
+      '<button type="button" class="we-del" id="we-del">이 산책 지우기</button><div id="we-confirm"></div></section>';
+    document.body.appendChild(box);
+    $('we-x').addEventListener('click', function () { close(false); });
+    box.addEventListener('click', function (e) {
+      if (e.target === box) { close(false); return; }
+      var b = e.target.closest('.we-ch button'); if (!b || !ed) return;
+      keepInputs();
+      var f = b.parentNode.getAttribute('data-f'), v = b.getAttribute('data-v'), a = ed.a;
+      if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
+      else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
+      else a[f] = a[f] === v ? undefined : v;   // 같은 걸 또 누르면 비움
+      paint();
+    });
+    $('we-save').addEventListener('click', function () { save(false); });
+    $('we-del').addEventListener('click', askDelete);
+    $('we-rescue').addEventListener('click', rescue);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ed) close(false); });
+  }
+  function keepInputs() { if ($('we-line')) ed.line = $('we-line').value; if ($('we-min')) ed.min = $('we-min').value; }
+  function paint() {
+    var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
+    $('we-body').innerHTML =
+      '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
+      '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
+      '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
+      '<div class="we-q"><b>하늘</b>' + chips('weather', WX, function (v) { return a.weather === v; }) + '</div>' +
+      '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
+      '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
+      '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>' +
+      '<div class="we-q"><b>걸은 시간</b>' + (after ? '<input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분'
+        : '<p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p>') + '</div>';
+    photos();
+    // 별로 올리기 — 다녀와서 적은 산책 중 그날 사진이 있는 것만, 한 달 몇 번(walk-stars.js)
+    var S = window.WalsonStars, rb = $('we-rescue');
+    if (S && S.rescueState) {
+      var st = S.rescueState(w), max = S.rescueMax ? S.rescueMax() : 5, left = S.rescueLeft ? S.rescueLeft(String(w.date).slice(0, 7)) : 0;
+      if (st === 'ok') { rb.hidden = false; rb.disabled = false; rb.textContent = '✦ 별로 올리기 (이번 달 ' + (max - left) + '/' + max + ')'; }
+      else if (st === 'used' && w.logged === 'after') { rb.hidden = false; rb.disabled = true; rb.textContent = '이번 달 별로 올리기는 다 썼어요 (' + max + '/' + max + ')'; }
+      else rb.hidden = true;
+    } else rb.hidden = true;
+  }
+  function photos() {
+    var el = $('we-ph'), P = window.WalkPhotos; if (!el) return;
+    el.innerHTML = '';
+    ed.keys.forEach(function (k) {
+      var f = document.createElement('figure'), im = document.createElement('img'), x = document.createElement('button');
+      im.alt = ''; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '이 사진 빼기');
+      if (P) P.get(k).then(function (b) { if (b) { var u = URL.createObjectURL(b); ed.urls.push(u); im.src = u; } }, function () {});
+      x.addEventListener('click', function () { keepInputs(); ed.keys = ed.keys.filter(function (z) { return z !== k; }); if (ed.added.indexOf(k) < 0) ed.drop.push(k); paint(); });
+      f.appendChild(im); f.appendChild(x); el.appendChild(f);
+    });
+    if (P && ed.keys.length < P.MAX) {
+      var lb = document.createElement('label'), inp = document.createElement('input');
+      lb.textContent = '+'; lb.setAttribute('aria-label', '사진 더하기'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true;
+      inp.addEventListener('change', function () {
+        keepInputs();
+        var files = Array.prototype.slice.call(inp.files || [], 0, P.MAX - ed.keys.length);
+        files.reduce(function (pr, file) { return pr.then(function () { return P.shrink(file, 1080).then(function (blob) { var k = P.newKey(); return P.put(k, blob).then(function () { ed.keys.push(k); ed.added.push(k); }); }); }); }, Promise.resolve())
+          .then(paint, function () { toast('사진을 넣지 못했어요. 다른 사진으로 해 주세요.'); paint(); });
+      });
+      lb.appendChild(inp); el.appendChild(lb);
+    }
+  }
+  function save(quiet) {
+    if (!ed) return false; keepInputs();
+    var raw = WalsonStore.walks(), j = rawIndex(raw), a = ed.a;
+    if (j < 0) { toast('이 산책을 찾지 못했어요. 화면을 새로 열어 주세요.'); return false; }
+    var t = raw[j], date = t.date;
+    if (a.feel) t.feel = a.feel; else delete t.feel;
+    if (a.poop !== undefined) t.poop = Number(a.poop); else delete t.poop;
+    if (a.sniff) t.sniff = Number(a.sniff); else delete t.sniff;
+    if (a.weather) t.weather = a.weather; else delete t.weather;
+    if (a.did.length) t.did = a.did.slice(); else delete t.did;
+    if (t.logged === 'after') { var mn = Math.round(Number(ed.min)); if (mn >= 1 && mn <= 600) t.durationMin = mn; }
+    if (window.WalkPhotos) WalkPhotos.setKeys(t, ed.keys);
+    t.edited = Date.now();
+    if (window.WalsonMemory && WalsonMemory.setLine) WalsonMemory.setLine(t, ed.line);
+    if (!WalsonStore.saveWalks(raw)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return false; }
+    if (window.WalkPhotos) ed.drop.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
+    var cb = opts.onDone, w2 = t; close(true);
+    if (cb && quiet !== true) cb('saved', date, w2);
+    return keyOf(t);
+  }
+  function rescue() {
+    if (!ed) return;
+    var S = window.WalsonStars, cb = opts.onDone, k = save(true);   // 고친 것 먼저 저장(판은 닫힘)
+    var w = k ? (WalsonStore.walks() || []).filter(function (x) { return keyOf(x) === k; })[0] : null;
+    if (!w || !S || !S.rescue(w)) { toast('별로 올리지 못했어요.'); return; }
+    if (window.WalsonTrack) WalsonTrack.send('star_rescue');
+    if (cb) cb('rescued', w.date, w);
+  }
+  function askDelete() {
+    $('we-confirm').innerHTML = '<div class="we-confirm">이 산책을 지울까요? 이 산책의 별과 사진도 같이 사라져요. 받은 소품은 남아요.' +
+      '<div class="row"><button type="button" id="we-no">그대로 두기</button><button type="button" class="go" id="we-yes">지우기</button></div></div>';
+    $('we-no').addEventListener('click', function () { $('we-confirm').innerHTML = ''; });
+    $('we-yes').addEventListener('click', del);
+  }
+  function del() {
+    if (!ed) return;
+    var raw = WalsonStore.walks(), j = rawIndex(raw);
+    if (j < 0) { toast('이 산책을 찾지 못했어요. 화면을 새로 열어 주세요.'); return; }
+    var gone = raw.splice(j, 1)[0], ks = window.WalkPhotos ? WalkPhotos.keysOf(gone).concat(ed.added) : [];
+    if (!WalsonStore.saveWalks(raw)) { toast('지우지 못했어요. 저장 공간을 확인해 주세요.'); return; }
+    if (window.WalkPhotos) ks.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
+    ed.added = []; var cb = opts.onDone, date = gone.date; close(true);
+    if (cb) cb('deleted', date, null);
+  }
+  function close(saved) {
+    if (!ed) return;
+    var P = window.WalkPhotos;
+    if (!saved && P) ed.added.forEach(function (k) { P.remove(k).catch(function () {}); });   // 저장 안 하고 닫으면 새로 넣은 사진은 버림
+    ed.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    ed = null; box.hidden = true; $('we-confirm').innerHTML = '';
+    if (opts.onClose) opts.onClose();
+  }
+  function open(w, o) {
+    if (!w) return;
+    try { if (localStorage.getItem('petwalk_sample_mode') === '1') { (o && o.toast ? o.toast : alert)('샘플을 보는 중엔 고칠 수 없어요.'); return; } } catch (e) { /* 그대로 */ }
+    if (!box) build();
+    opts = o || {};
+    var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
+    ed = { w: w, key: keyOf(w), keys: window.WalkPhotos ? WalkPhotos.keysOf(w).slice() : [], added: [], drop: [], urls: [], line: my && my.line || '', min: Number(w.durationMin) || '',
+      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [] } };
+    paint(); box.hidden = false;
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) { box.classList.add('in'); requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.remove('in'); }); }); }
+    setTimeout(function () { var x = $('we-x'); if (x) x.focus(); }, 50);
+  }
+  window.WalsonWalkEdit = { open: open, isOpen: function () { return !!ed; } };
+})();
