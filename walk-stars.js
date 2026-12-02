@@ -128,7 +128,7 @@
   // 그 달 별(11/28) — ym 'YYYY-MM'
   //   stars = 켜진 뼈대 점(길이 0~GOAL, 점 j는 dayOf(j)번째 걸은 날의 첫 산책으로 그림) · over = 나머지 산책 별(그날 점 옆 near 또는 별가루)
   //   walks = 산책 별 전부(한 번에 하나) · days = 걸은 날 수 · full(DAYS일) · borum(15일) · milky(25일) · allDays · moon(0~1)
-  //   ※ stars엔 같은 산책이 두 점에 들어 있다(하루 두 점쯤) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
+  //   ※ stars엔 같은 산책이 두 점에 들어 있을 수 있다(그날 산책이 점보다 적을 때 — 12/02부터 두 번째 산책은 두 번째 점) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
   function dayOf(j) { return Math.floor(j * DAYS / GOAL); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두 점쯤
   function litOf(days) { var n = 0; for (var j = 0; j < GOAL; j++) if (dayOf(j) < days) n++; return n; }
   function month(walks, ym) {
@@ -143,7 +143,13 @@
     });
     keys.sort();
     var n = keys.length, dim = daysIn(ym), lit = litOf(n), stars = [], used = [];
-    for (var j = 0; j < lit; j++) { var first = byDay[keys[dayOf(j)]][0]; stars.push(first); if (used.indexOf(first) < 0) used.push(first); }
+    // 그날 켜지는 뼈대 점(하루 두 점쯤)은 그날 산책 차례대로 — 하루 두 번 걸으면 두 번째 산책이 두 번째 점(12/02 가르시아 "별이 위치가 이상한데 점검" —
+    // 예전엔 두 점 다 첫 산책 몫이라 두 번째 산책이 첫 점 옆 아주 작은 별로 겹쳐 보였다). 산책이 점보다 적으면 남은 점은 첫 산책, 많으면 나머지는 그날 첫 점 옆 작은 별
+    var seen = {};
+    for (var j = 0; j < lit; j++) {
+      var dk = keys[dayOf(j)], k = seen[dk] || 0, list0 = byDay[dk], one = list0[k] || list0[0];
+      seen[dk] = k + 1; stars.push(one); if (used.indexOf(one) < 0) used.push(one);
+    }
     var over = [];
     keys.forEach(function (k, di) {
       var near = -1;
@@ -174,7 +180,9 @@
     for (var b = 0; b < 12; b++) {
       var ym = ymBack(now, b), m = month(walks, ym);
       if (b && !m.stars.length) continue;
-      out.push({ back: b, ym: ym, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: m.over.length });
+      // over = 산책 수 − 켜진 날 수(skyCount가 날 수 + over로 세니 받은 하늘의 별 수가 산책 수와 같게 — 12/02 뼈대 점에 그날 두 번째 산책이 앉으면서)
+      var lit0 = Math.min(m.stars.length, GOAL), d0 = lit0 ? dayOf(lit0 - 1) + 1 : 0;
+      out.push({ back: b, ym: ym, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: Math.max(0, m.walks.length - d0) });
     }
     return { dog: dogId(), name: dogName(), months: out, mine: true };
   }
@@ -365,7 +373,7 @@
     function look(sx) { return { r: (1.5 + 2.4 * starSize(sx.min)) * unit, c: todOf(sx.h).c }; }
     // 그날 점 옆 작은 별(11/28 — 같은 날 또 걸은 산책): 점 둘레 작은 고리 위에 하나씩(날마다 같은 자리)
     function nearPos(it, k) {
-      var c = P[it.near], ang = (k * 2.4 + it.near * 0.9) % (Math.PI * 2), d = (6 + 2.2 * (k % 3)) * unit;
+      var c = P[it.near], ang = (k * 2.4 + it.near * 0.9) % (Math.PI * 2), d = (11 + 3 * (k % 3)) * unit;   // 12/02 — 그날 점과 겹쳐 보이지 않게 조금 떨어뜨림(6 → 11)
       return { x: c.x + Math.cos(ang) * d, y: c.y + Math.sin(ang) * d };
     }
     var allNow = function () { return st.stars.concat(st.over); };
