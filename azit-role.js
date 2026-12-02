@@ -87,6 +87,49 @@
       // 개그 공식: 사장다운 권위 → 뜻밖의 사건 → 강아지 본능 → 사장다운 자기합리화. 사장님은 늘 진지하다 — 웃긴 건 상황.
       brain: { one: '직원은 고생하고 사장님은 행복한, 어딘가 이상한 회사의 대표.',
         formula: ['권위', '사건', '본능', '합리화'] },
+      // 아지트 상황극(12/02 가르시아 "스킨을 만들 때 전제 — 소품과 상호작용하면서 아지트 안에서 시나리오가 굴러가게" · 기획 azit-play-plan-sian.html).
+      // azit.html 실행기(PLAY)가 do 명령을 차례로 돌린다 — 검증된 명령만: sit(책상 의자에 앉기) · go(bits 쏟은 간식 · jar 간식 통 · desk) · say(pool에서 하나, wait:false면 기다리지 않음)
+      // · wait · nod(꾸벅 + Zzz) · sink(얼굴 창 아래로 to점 · 0이면 다시 위로) · shake(책상 흔들) · fx(bang 꽈당 · dust 먼지 · excl 느낌표 · zzz) · spill(간식 통 넘어짐 + 조각 n개)
+      // · sniff · eat(조각을 하나씩 먹음) · wag(엉덩이 흔들) · look(집사 쪽 멈칫) · crumb(부스러기 — 그날 남음) · restore(간식 통·조각 처음대로). need = 방에 있어야 하는 소품
+      plays: {
+        nap: { title: '업무 중 낮잠', need: ['desk_boss'], steps: [
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['오늘 업무는 상당히 많네. 우선 낮잠부터 자도록 하지.', '결재 서류가… 왜 이렇게 포근하지.', '눈 좀 붙이겠네. 딱 5분만.'], sec: 3 },
+          { do: 'nod', sec: 3.6 },
+          { do: 'sink', to: 30, sec: 0.32 },
+          { do: 'shake', sec: 0.7 }, { do: 'fx', name: 'bang' }, { do: 'fx', name: 'dust' },
+          { do: 'wait', sec: 1.5 },
+          { do: 'sink', to: 9, sec: 0.6 },
+          { do: 'wait', sec: 1.1 },
+          { do: 'sink', to: 0, sec: 0.25 },
+          { do: 'say', pool: ['나는 아무것도 보지 못했네.', '이건 계획된 일이었네.', '방금 무슨 일이 있었는가?'], sec: 3.2 }],
+          tap: ['깨어 있었네. 눈만 감았을 뿐.', '…회의 중이었네. 눈 감고.'] },
+        feast: { title: '간식 회식', need: ['desk_boss', 'treat_jar'], steps: [
+          { do: 'say', pool: ['오늘도 우리 회사는 순항 중이군.', '흠, 이번 분기 실적이 좋군.'], sec: 2.2, seated: true },
+          { do: 'spill', n: 7 }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['뭐야?! 간식이 전부 쏟아졌잖아!', '누구야?! 간식을 쏟은 게!'], sec: 2.2 },
+          { do: 'go', to: 'bits' },
+          { do: 'say', pool: ['잠깐… 이건 회식인가?', '잠깐. 이건 사고가 아니라 기회일세.'], sec: 2, wait: false },
+          { do: 'sniff', sec: 1.8 },
+          { do: 'wag', sec: 1.3 },
+          { do: 'eat', sec: 3.2 },
+          { do: 'say', pool: ['이건 사고가 아니라 전 직원 회식일세!', '오늘부로 전 직원 회식이다!!!', '괜찮네. 자네도 좀 먹게. …다 먹었군.'], sec: 3 },
+          { do: 'restore' },
+          { do: 'sit', at: 'desk' }] },
+        steal: { title: '간식 횡령', need: ['desk_boss', 'treat_jar'], steps: [
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['긴급 공지다. 오늘부터 전 직원 간식 섭취를 금지한다.'], sec: 3 },
+          { do: 'say', pool: ['회사 재정이 심각한 상황이야…'], sec: 2.2 },
+          { do: 'go', to: 'jar' },
+          { do: 'sniff', sec: 1.2 },
+          { do: 'look', at: 'viewer' }, { do: 'fx', name: 'excl' },
+          { do: 'say', pool: ['…나는 아무것도 보지 못했네.', '…자네, 언제부터 거기 있었나?'], sec: 2.2 },
+          { do: 'say', pool: ['그러므로 간식은 내가 일괄 관리하겠다.', '이건 횡령이 아니라 전략적 자산 재배치일세.'], sec: 2.6, wait: false },
+          { do: 'eat', sec: 2.4, keep: true },
+          { do: 'crumb' },
+          { do: 'sit', at: 'desk' },
+          { do: 'say', pool: ['희생은 경영진부터 시작하는 법이지.', '이 회사 간식은 내 소유일세.'], sec: 3 }] }
+      },
       // 상황극 4컷 — pose = 책상째 그림 칸(boss-skit-sian.html POSE: serious·type·read·cheer·sleep·phone·wave·eat·paper·gone(빈 책상)),
       // fx = 앱이 얹는 것(spill 간식 쏟아짐 · jar 책상 위 간식 통 · ball 공 굴러옴 · clock 시계 말풍선 · mon 월요일 · zzz · dust · shine 반짝 · plate 명패 번쩍), cap = 마지막 자막
       skits: [
@@ -548,6 +591,7 @@
       return { doc: doc.t, clue: doc.c || '', ask: r.ask[st.fl], done: !!a, yes: a ? a.yes : null, doneLine: r.done, board: r.board };
     },
     // 상황극 — 지금 역할의 4컷 목록(없으면 []) · kind를 주면 그 역할 것
+    plays: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.plays) || null; },
     skits: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.skits) || []; },
     answer: function (yes) {
       var r = role(), s = API.sign(); if (!r || !s || s.done) return '';

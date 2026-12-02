@@ -1696,6 +1696,11 @@
       var a = t - d.idle.t0, env = a < 0.16 ? ease(a / 0.16) : a < 0.95 ? 1 : a < 1.2 ? 1 - ease((a - 0.95) / 0.25) : 0;
       p.rot += env * 6 * Math.PI / 180 * d.idle.side; p.sy *= 1 + 0.02 * env; p.sx *= 1 - 0.012 * env;
     }
+    if (d.wag) {   // 상황극 — 엉덩이 흔들기(그림이 한 장이라 발 가운데 축으로 좌우로 까딱, 꼬리 흔들기 대신)
+      var wa = t - d.wag.t0;
+      if (wa >= 0 && wa < d.wag.sec) { var we = Math.min(1, wa / 0.15) * Math.min(1, (d.wag.sec - wa) / 0.2); p.rot += Math.sin(wa * 26) * 7 * Math.PI / 180 * we; p.sy *= 1 - 0.025 * we * Math.abs(Math.sin(wa * 26)); }
+      else d.wag = null;
+    }
     return p;
   }
   function idleStep(d, t, dt) {   // 쉴 때 가끔 갸웃·두리번(내 방·친구 방 모두)
@@ -2035,7 +2040,7 @@
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
   function meModel() {
     return { me: true, name: myName || '우리 개', dog: myDogId(), theme: state.theme, acc: AZ.accOn(state, prog),
-      level: prog.level, rank: prog.rank, items: AZ.placedItems(state, prog), open: true };
+      level: prog.level, rank: prog.rank, items: playItems(AZ.placedItems(state, prog)), open: true };   // playItems — ?play= 시험 판에서만 책상·간식 통을 잠깐(저장 안 함)
   }
   function friendModel(e) {
     var r = e.room && !e.blocked ? AZ.parseRoom(e.room) : null;   // 막은 친구(11/25)는 받아 둔 방도 닫는다
@@ -2056,6 +2061,7 @@
   var visitPos = {};
   function storedPos(o, it) { return o.me ? state.pos[it.id] : (visitPos[it.id] || (o.pos ? o.pos[it.id] : null)); }   // 옮겨 둔 자리(내 방)·꾸민 자리(모델하우스)
   function posOf(o, it) {
+    if (PLAY_TEST && o.me && it.id === 'treat_jar' && PLAY_EXTRA.indexOf('treat_jar') >= 0) return { i: 34, j: 58 };   // 상황극 시험 판 — 책상 왼쪽 앞 바닥
     if (it.shelf && shelfAt[it.id] != null) return { shelf: shelfAt[it.id] };
     var p = storedPos(o, it);
     if (p && !it.corner && p.shelf == null) return p;   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
@@ -2374,6 +2380,7 @@
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
+    if (PLAY_TEST && o.me && PLAY_EXTRA.indexOf('treat_jar') >= 0) delete shelfAt.treat_jar;   // 상황극 시험 판 — 간식 통은 바닥에(넘어지는 모습까지 보이게)
     itemsOf(o, 'decal').forEach(function (it) {   // 바닥에 까는 것(러그·매트) — 맨 아래, 자리는 그림 가운데
       var dn = dyedName(it.spr, dyeOf(o, it)), s0 = pic(dn), p = posOf(o, it); if (!s0) return;   // 소품 색(11/30)
       var mir = mirrorOf(o, it), s = mir ? flipPic(s0) : s0;   // 보는 방향(11/29) — 깔개도 좌우로
@@ -2541,7 +2548,7 @@
       if (fj && fj.phase !== 'go' && it.id === fj.id) return;   // 던진 공은 아래에서 따로(날아가는 중·바닥·입에)
       var p = posOf(o, it), q = P(p.i, p.j), ro = rollOf(it.id), lit = litPic(it);   // 김치 항아리 — 우리 개가 옆에서 노는 동안 뚜껑을 연다   // 11/30 커피 머신은 우리 개가 옆에서 노는 동안 커피를 내린다   // 개모차는 탄 강아지가 "출발!" 하는 동안 살짝 굴러간다
       var sn = dyedName(sprOf(o, it), dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);   // 소품 색(11/30)
-      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir });
+      things.push({ id: it.id, z: q.y, x: q.x + ro.x, y: q.y + ro.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr || 'lamp_stand_on' : sn, sign: !!it.turn, mir: mir, jd: it.id === 'treat_jar' && !!SV && SV.jarDown });
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 바닥 선반(12/01) 위 소품 — 그 선반 바로 다음(안쪽 자리 먼저)
       var sl = SLOTS[shelfAt[it.id]]; if (!sl || !sl.floor || (fj && fj.phase !== 'go' && it.id === fj.id)) return;
@@ -2559,6 +2566,7 @@
       things.push({ dog: guest, z: guest.seat ? guest.seat.z : gp.y + 0.5, x: gp.x, y: gp.y, dogId: me.dog, acc: me.acc });
     }
     things.sort(function (a, b) { return a.z - b.z || a.x - b.x; });   // 뒤에서 앞으로
+    if (SV) drawPlayFloor();   // 상황극 — 쏟은 간식 조각·부스러기(바닥에 납작, 소품·강아지보다 먼저)
     things.forEach(function (t) {
       if (t.ball) {   // 던진 공·장난감(바닥) — 구르는 공은 90도씩 돌려 그린다
         if (!t.spr) return;
@@ -2582,11 +2590,13 @@
         }
         if (fj && fj.phase === 'carry' && t.dog === fj.dog && rt == null) drawCarried(t.dog, t.dogId, top);   // 문 공
         if (t.dog.tf) { ctx.restore(); t.dog.flip = t.dog.tf.flip; t.dog.tf = null; }   // 걷는 기울기·찌그러짐 묶음 끝(drawDog)
+        if (t.dog === host && SV) SV.head = { x: bx, y: top };   // 상황극 효과(Zzz·느낌표) 자리
         if (t.dog === reactDog) placeReact(bx, top + 2);
         else if (t.dog === host) placeBubble(bx, top + 2);
         return;
       }
       if (!t.spr) return;
+      if (t.jd) { drawJarDown(t); return; }   // 상황극 — 넘어진 간식 통
       if (t.sign) {   // 팻말(11/27) — 크게(SIGN_SCALE). 방향은 원본 두 장(sprOf) — 비틀어 그리지 않아 글씨가 또렷하다
         var k = SIGN_SCALE, sw = Math.round(t.spr.width * k), shh = Math.round(t.spr.height * k);
         var sx = Math.round(t.x - sw / 2), sy = Math.round(t.y - shh + 1);
@@ -2601,6 +2611,7 @@
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
     drawCoffeePop();   // 커피 내리는 동안 머신 둘레로 잔이 톡톡(12/01 저녁)
+    if (SV) drawPlayTop();   // 상황극 — Zzz·꽈당·먼지·느낌표
     // 집은 소품 강조(12/1 가르시아 "꾹 눌러 옮기거나 옮기기를 할 경우 에셋 테두리에 색을 입혀 강조") — 꾹 눌러 집은 동안·끄는 동안·[옮기기]로 고른 동안,
     // 소품 모양 그대로 포인트 색 테두리(예전엔 집었을 때만 네모 테두리)
     var selId = (drag && drag.id && (drag.armed || drag.moved)) ? drag.id : moveSel ? moveSel.id : null;
@@ -4128,6 +4139,8 @@
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
+    if (s.id === 'treat_jar' && playJarTap()) return;   // 개사장 — 집사(직원)가 간식 통을 건드리면 쏟아짐 → 간식 회식
+    if (PLAY) playAbort();
     // 내 방에서 도구 줄이 떠 있는 소품을 또 누르면 — 그 자리 아래에 깔린 소품이 있으면 그것을 고른다(Cornerlet처럼, 11/29). 없으면 예전처럼 놀기
     if (view === -1 && p && tipFor === s.id && !$('tools').hidden) {
       var all = spritesAt(p), k = all.map(function (x) { return x.id; }).indexOf(s.id);
@@ -4305,6 +4318,8 @@
   // 출발! — 탄 강아지가 한마디 하는 동안 개모차(와 창 안 강아지)가 앞바퀴 쪽으로 갔다 왔다(방 점)
   function rollOf(id) {
     var o = { x: 0, y: 0 };
+    var sh = SV && SV.shake;   // 상황극 꽈당 — 책상(과 그 안 얼굴)이 같이 흔들림
+    if (sh && sh.id === id) { var sa = nowSec() - sh.t0; if (sa >= 0 && sa < sh.sec) { var se = 1 - sa / sh.sec; return { x: Math.round(Math.sin(sa * 70) * 2.4 * se), y: -Math.round(Math.abs(Math.sin(sa * 45)) * 1.4 * se) }; } SV.shake = null; }
     [host, guest].forEach(function (d) {
       var a = d.act, s = d.seat, t = a && a.on ? last - a.t0 : -1;
       if (!s || !s.ride || s.id !== id || d.mode !== 'sit' || !(t >= 0 && t < ROLL_T)) return;
@@ -4362,6 +4377,7 @@
     var rp = ridePose(d, dogId, r);
     if (d.mode === 'sit' || d.mode === 'stand') {   // 창 안 — 앉을 때 살짝 내려앉았다 올라오고, 내리기 전엔 살짝 웅크린다
       rp.top += Math.round(2 * Math.sin(Math.PI * Math.min(1, (d.sink || 0) / SINK)));
+      if (d === host && SV) rp.top += Math.round(playSinkAt(nowSec()));   // 상황극 — 꾸벅·책상 아래로 사라짐·빼꼼(창이 가려 줌)
       return drawRidePose(d, dogId, acc, r, rp, r.over ? 'chin' : 'win', true, rollOf(s.id));   // over = 얼굴이 소품 위(덮기, ride-data.js) — 턱 아래만 자름
     }
     if (d.mode !== 'hop' && d.mode !== 'hopout') return null;
@@ -4406,11 +4422,11 @@
     var a = d.act, x = P(d.i, d.j).x;
     a.on = true; a.t0 = now;
     if (a.fx != null && Math.abs(a.fx - x) > 2) d.flip = a.fx < x;   // 소품 쪽을 본다
-    showReact(d, a.role || d !== host || view !== -1 || !window.WalsonAzitRole ? a.say : WalsonAzitRole.act(a.kind, a.say));
+    if (!a.quiet) showReact(d, a.role || d !== host || view !== -1 || !window.WalsonAzitRole ? a.say : WalsonAzitRole.act(a.kind, a.say));   // quiet = 상황극이 말을 따로 함
   }
   function actStep(d, now) {   // 노는 동안 true — 통통 높이(d.hop)만 바꾼다
     var a = d.act, t = now - a.t0, hop = 0;
-    if (t >= (ACT_LEN[a.kind] || 2.4)) {
+    if (t >= (a.len || ACT_LEN[a.kind] || 2.4)) {   // len = 상황극이 정한 길이
       var kind = a.kind; stopAct(d);
       if (a.addCup && d === host && view === -1) brewDone(d);
       d.rest = kind === 'rest' ? 12 + Math.random() * 6 : 5 + Math.random() * 4;   // 쉬는 곳에선 좀 더 머문다(내 방 혼자 돌아다니기 전)
@@ -4418,7 +4434,7 @@
       return false;
     }
     if (a.kind === 'play') hop = t < 1.2 ? Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
-    else if (a.kind === 'eat') hop = t < 2 ? Math.floor(t * 7) % 2 : 0;
+    else if (a.kind === 'eat') hop = t < (a.len ? a.len - 0.15 : 2) ? Math.floor(t * 7) % 2 : 0;
     else if (a.kind === 'walk') hop = t < 0.8 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
     else if (a.id === 'vacuum') {   // 12/02 청소기 — 켜지자마자 화들짝 높이 폴짝, 내려와선 등을 돌린다(청소기 무서워하는 개)
       hop = t > 0.15 && t < 0.6 ? Math.round(9 * Math.sin((t - 0.15) * Math.PI / 0.45)) : t > 0.6 && t < 1.4 ? Math.floor(t * 9) % 2 : 0;
@@ -4830,6 +4846,7 @@
     $('tip').hidden = true; hideCard();
     var who = view === -1 ? host : guest, c = clampFloor(q);
     if (fetchJob && fetchJob.dog === who) dropFetch();   // 공 가지러 가던 중이면 그만두고 누른 곳으로
+    if (PLAY) playAbort();   // 상황극 중 바닥을 누르면 그만두고 처음 상태로
     stopAct(who); who.fast = false;
     if (who.mode === 'hop') { who.mode = 'sit'; who.modeT0 = 0; who.hop = null; }   // 폴짝 중이면 앉은 셈 치고 일어나서 간다
     who.ti = c.i; who.tj = c.j; who.rest = 9 + Math.random() * 4;     // 누른 곳에선 한동안 쉰다
@@ -4857,11 +4874,13 @@
   function roleSay(line, sec) { if (!line) return; sayFor(host, line, sec || 4); kick(); }
   function roleEnter() {
     if (copter || copterBusy) return;   // 꼬리콥터로 들어오면 한마디는 건너뜀
-    if (!roleHere() || !$('firstcard').hidden) return;
+    if (!roleHere() || !$('firstcard').hidden || PLAY || PLAY_TEST) return;
+    if (playEnter()) return;   // 개사장 — 들어올 때 드물게 간식 횡령(하루 한 번)
     roleSay(RL.enter(), 4.5);
   }
   function roleIdle() {
-    var busy = !roleHere() || !RL.kind() || document.hidden || !$('rolecard').hidden || !$('itemcard').hidden || !!host.act || !!fetchJob || !!reactDog || !!aim || !!moveSel;
+    playAuto();   // 상황극 — 개사장이 책상에서 가만히 있으면 낮잠
+    var busy = !roleHere() || !RL.kind() || document.hidden || !$('rolecard').hidden || !$('itemcard').hidden || !!host.act || !!fetchJob || !!reactDog || !!aim || !!moveSel || !!PLAY;
     if (busy) { lastTouch = Date.now(); return; }
     if (Date.now() - lastTouch < idleWait) return;
     lastTouch = Date.now(); idleWait = 35000 + Math.random() * 25000;
@@ -4875,6 +4894,247 @@
       if (hiddenAt && Date.now() - hiddenAt > 60000) setTimeout(roleEnter, 600);
       hiddenAt = 0; lastTouch = Date.now();
     });
+  }
+
+  // ── 아지트 상황극 실행기(12/02 가르시아 "스킨을 만들 때 전제 — 소품과 상호작용하면서 아지트 안에서 시나리오를 굴러가게" → "행동 엔진 먼저", 기획 azit-play-plan-sian.html) ──
+  // 대본은 azit-role.js 역할의 plays(do 명령 차례) — 여기선 명령만 돌린다. 이동·의자 앉기·고개 까딱·한마디는 원래 길(goPlay·hop·act·sayFor) 그대로,
+  // 더한 것: 얼굴 창 아래로 가라앉기(꾸벅·사라짐·빼꼼 — 책상 가리개가 가려 줌) · 책상 흔들기(rollOf) · 간식 통 넘어짐·간식 조각·부스러기(소품 상태) ·
+  // Zzz·꽈당·먼지·느낌표 · 엉덩이 흔들기(poseOf wag). 내 방에서만. 누르면 — 우리 개: 대본의 tap 한마디(낮잠이면 깸) · 바닥·소품: 그만두고 처음 상태로.
+  // 언제: 낮잠 = 개사장이 책상에 앉아 12초 가만히(20분 쉬고 하루 3번) · 회식 = 집사가 간식 통을 톡(3분 쉬고 하루 5번) · 횡령 = 들어올 때 드물게(하루 1번).
+  // 시험: azit.html?play=nap|feast|steal — 역할·소품이 없어도 그 판에서만 책상·간식 통을 잠깐 놓고(저장 안 함) 돌리고, 끝나면 5초 뒤 다시.
+  var PLAY = null, PLAY_KEY = 'walson_play_v1', PLAY_EXTRA = [];
+  var PLAY_TEST = (/[?&]play=(nap|feast|steal)\b/.exec(location.search) || [])[1] || null;
+  var SV = { sinkFrom: 0, sinkTo: 0, sinkT0: 0, sinkDur: 0, nod: null, shake: null, fx: [], jarDown: false, bits: [], spillT0: 0, eat: null, head: null };
+  function playItems(a) { (PLAY_EXTRA || []).forEach(function (id) { if (a.indexOf(id) < 0) a.push(id); }); return a; }
+  function playDay() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
+  function playSt() { try { return JSON.parse(localStorage.getItem(PLAY_KEY)) || {}; } catch (e) { return {}; } }
+  function playPut(o) { try { localStorage.setItem(PLAY_KEY, JSON.stringify(o)); } catch (e) { /* 못 써도 그만 */ } }
+  function playCan(id, gapMin, perDay) {   // 쉬는 시간·하루 몇 번
+    var o = playSt(), n = o.day === playDay() && o.n ? o.n[id] || 0 : 0, last = o.last ? o.last[id] || 0 : 0;
+    return n < perDay && Date.now() - last > gapMin * 60000;
+  }
+  function playCount(id) {
+    if (PLAY_TEST) return;
+    var o = playSt(); if (o.day !== playDay()) { o.day = playDay(); o.n = {}; }
+    o.n = o.n || {}; o.n[id] = (o.n[id] || 0) + 1; o.last = o.last || {}; o.last[id] = Date.now(); playPut(o);
+  }
+  function playDefs() { return RL && RL.plays ? RL.plays('boss') : null; }   // 지금은 개사장만(12/02 기획 — 첫 역할 하나로)
+  function playBoss() { return !!RL && (RL.kind() === 'boss' || !!PLAY_TEST); }
+  function playHere() { return view === -1 && !HE && !editMode && !!cur && cur.me && !copter; }
+  function hasItem(id) { return !!cur && cur.items.indexOf(id) >= 0; }
+  function spriteOf(id) { for (var n = 0; n < sprites.length; n++) if (sprites[n].id === id) return sprites[n]; return null; }
+  function deskSeated() { var s = host.seat; return host.mode === 'sit' && !!s && !!s.ride && s.ride.spr === 'desk_boss'; }
+  function deskSit() {   // 책상 의자로(말 없이) — 이미 앉았으면 false
+    if (deskSeated()) return false;
+    var sp = spriteOf('desk_boss'); if (!sp) return false;
+    goPlay(sp); if (host.act) { host.act.quiet = true; host.act.len = 0.5; }
+    return true;
+  }
+  function playDeskGo() {   // 혼자 돌아다닐 때 개사장은 셋에 하나꼴로 책상에 가서 앉는다
+    if (PLAY || !playBoss() || !playHere() || !hasItem('desk_boss') || Math.random() > 0.34) return false;
+    return deskSit();
+  }
+  function playStart(id, why) {
+    var defs = playDefs(), def = defs && defs[id];
+    if (!def || PLAY || !playHere() || !playBoss()) return false;
+    if (def.need.some(function (n) { return !hasItem(n); })) return false;
+    if (fetchJob) dropFetch(); if (aim) endAim();
+    $('tip').hidden = true; hideCard();
+    var steps = def.steps;
+    if (why === 'test' && id === 'feast') steps = [{ do: 'sit', at: 'desk' }].concat(steps);   // 시험 판 — 앉아서 일하던 중에 쏟아지게
+    PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
+    playCount(id);
+    playNext(); kick();
+    return true;
+  }
+  function playNext() {
+    var pl = PLAY; if (!pl) return;
+    var now = nowSec(), d = host, st;
+    for (;;) {
+      pl.k++; st = pl.steps[pl.k]; pl.until = null; pl.end = now;
+      if (!st) { playFinish(); return; }
+      if (st.do === 'sit') { if (deskSit()) { pl.until = function () { return deskSeated() && !host.act; }; pl.end = now + 9; } }
+      else if (st.do === 'say') { if (!st.seated || deskSeated()) { sayFor(d, pick(st.pool), st.sec || 3); if (st.wait !== false) pl.end = now + (st.sec || 3); } }
+      else if (st.do === 'wait') pl.end = now + st.sec;
+      else if (st.do === 'nod') { SV.nod = { t0: now, sec: st.sec }; fxAdd('zzz', st.sec + 0.3); pl.end = now + st.sec; }
+      else if (st.do === 'sink') { SV.sinkFrom = playSinkAt(now); SV.nod = null; SV.sinkTo = st.to; SV.sinkT0 = now; SV.sinkDur = st.sec; pl.end = now + st.sec; }
+      else if (st.do === 'shake') SV.shake = { id: 'desk_boss', t0: now, sec: st.sec };
+      else if (st.do === 'fx') fxAdd(st.name, st.sec);
+      else if (st.do === 'spill') { if (spillSnacks(st.n || 6, now)) pl.end = now + 0.75; }
+      else if (st.do === 'go') {
+        var to = st.to === 'bits' ? bitsSpot() : st.to === 'jar' ? jarSpot() : null;
+        if (to) { stopAct(d); d.ti = to.i; d.tj = to.j; d.fast = true; pl.face = to.fx; pl.until = function () { return !moving(host) && !host.mode; }; pl.end = now + 8; }
+      }
+      else if (st.do === 'sniff' || st.do === 'eat') {
+        d.act = { id: '', kind: 'eat', say: '', fx: pl.face != null ? pl.face : null, on: false, seat: null, quiet: true, len: st.sec };
+        if (st.do === 'eat') SV.eat = { t0: now, sec: st.sec };
+        pl.end = now + st.sec + 0.15;
+      }
+      else if (st.do === 'wag') { d.wag = { t0: now, sec: st.sec }; pl.end = now + st.sec; }
+      else if (st.do === 'look') { d.act = { id: '', kind: 'look', say: '', fx: null, on: false, seat: null, quiet: true, len: 0.8 }; pl.end = now + 0.8; }
+      else if (st.do === 'crumb') crumbDrop();
+      else if (st.do === 'restore') playRestore();
+      if (pl.until || pl.end > now) break;   // 기다릴 게 없는 명령은 바로 다음으로
+    }
+  }
+  function playTick() {
+    var pl = PLAY; if (!pl) return;
+    if (!playHere()) { playAbort(); return; }
+    var now = nowSec();
+    if (pl.until) { if (pl.until() || now > pl.end) playNext(); return; }
+    if (now >= pl.end) playNext();
+  }
+  function playRestore() { SV.jarDown = false; SV.bits = []; SV.eat = null; }
+  function playFinish() {
+    var was = PLAY; PLAY = null;
+    host.rest = deskSeated() ? DESK_STAY : 6 + Math.random() * 4; lastTouch = Date.now();
+    if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test'); }, 5000);   // 시험 판은 다시
+    kick();
+  }
+  function playAbort() {   // 끼어들면 — 하던 걸 그만두고 소품·얼굴을 처음 상태로(부스러기는 남김)
+    if (!PLAY) return;
+    PLAY = null; playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
+    if (host.act && host.act.quiet) stopAct(host);
+    lastTouch = Date.now(); kick();
+  }
+  function playDogTap() {   // 상황극 중 우리 개 톡 — 대본에 tap 한마디가 있으면(낮잠) 깨서 그 말, 없으면 하던 대로
+    var pl = PLAY, tl = pl && pl.def.tap; if (!tl) return;
+    playAbort(); sayFor(host, pick(tl), 3); fxAdd('excl');
+  }
+  function playJarTap() {   // 개사장 방에서 간식 통 톡 = 직원(집사)의 실수 → 간식 회식
+    if (PLAY || !playBoss() || !playHere() || !hasItem('desk_boss')) return false;
+    if (!PLAY_TEST && !playCan('feast', 3, 5)) return false;
+    return playStart('feast', 'tap');
+  }
+  function playEnter() {   // 들어올 때 드물게 — 간식 횡령(하루 한 번, 열에 넷)
+    if (!playBoss() || !hasItem('desk_boss') || !hasItem('treat_jar') || !playCan('steal', 600, 1) || Math.random() > 0.4) return false;
+    return playStart('steal', 'enter');
+  }
+  function playAuto() {   // 책상에 앉아 12초 가만히 — 낮잠(20분 쉬고 하루 세 번)
+    if (PLAY || !playBoss() || !playHere() || !deskSeated() || host.act || reactDog) return;
+    if (Date.now() - lastTouch < 12000 || !playCan('nap', 20, 3)) return;
+    playStart('nap', 'auto');
+  }
+  // 얼굴이 창 아래로 내려간 만큼(방 점) — 꾸벅(nod)은 두 번 고개가 툭 떨어졌다 조금 올라오며 점점 내려감
+  function playSinkAt(t) {
+    if (!SV) return 0;
+    var v = SV.sinkDur > 0 ? SV.sinkFrom + (SV.sinkTo - SV.sinkFrom) * Math.min(1, Math.max(0, (t - SV.sinkT0) / SV.sinkDur)) : SV.sinkTo;
+    if (SV.sinkDur > 0 && t - SV.sinkT0 >= SV.sinkDur) { SV.sinkFrom = SV.sinkTo; SV.sinkDur = 0; }
+    var n = SV.nod;
+    if (n) {
+      var a = t - n.t0, k = Math.min(1, a / n.sec), beat = (a % 1.3) / 1.3;
+      v += 3.5 * k + 2.2 * (beat > 0.62 && beat < 0.8 ? (beat - 0.62) / 0.18 : beat >= 0.8 ? 1 - (beat - 0.8) / 0.2 : 0);
+    }
+    return v;
+  }
+  function fxAdd(name, sec) { SV.fx.push({ name: name, t0: nowSec(), sec: sec || { bang: 1.2, dust: 1, excl: 0.9, zzz: 3 }[name] || 1 }); kick(); }
+  function deskBox() { return spriteOf('desk_boss'); }
+  function jarFloor() {   // 간식 통이 바닥에 있나(선반 위면 넘어뜨리지 않고 조각만 아래로)
+    var it = AZ.byId(AZ.ITEMS, 'treat_jar'), p = it && cur && posOf(cur, it);
+    return p && p.i != null ? p : null;
+  }
+  function spillSnacks(n, now) {
+    var sp = spriteOf('treat_jar'); if (!sp) return false;
+    var fl = jarFloor(), ox, oy, bits = [];
+    if (fl) {   // 바닥 간식 통 — 왼쪽으로 넘어지고 입구 쪽으로 쏟아짐
+      SV.jarDown = true;
+      var q = P(fl.i, fl.j); ox = q.x - sp.h * 0.9; oy = q.y - 2;
+      for (var k = 0; k < n; k++) bits.push({ fx: q.x - 4, fy: q.y - sp.h, x: ox - 10 + Math.random() * 18, y: oy - 3 + Math.random() * 10, r: Math.random() < 0.5 });
+    } else {   // 선반 위 — 통은 그대로, 조각만 바닥으로 떨어짐
+      var it = AZ.byId(AZ.ITEMS, 'treat_jar'), ps = playSpot(it, sp, host, 'eat'), mid = clampFloor({ i: ps.i + (50 - ps.i) * 0.6, j: ps.j + (52 - ps.j) * 0.6 }), g = P(mid.i, mid.j);   // 선반 밑은 벽 쪽이라 가려지기 쉬워 방 가운데 쪽으로
+      for (var m = 0; m < n; m++) bits.push({ fx: sp.x + sp.w / 2, fy: sp.y + sp.h * 0.4, x: g.x - 12 + Math.random() * 22, y: g.y - 2 + Math.random() * 9, r: Math.random() < 0.5 });
+    }
+    bits.sort(function (a, b) { return a.y - b.y; });
+    SV.bits = bits; SV.spillT0 = now; SV.eat = null;
+    return true;
+  }
+  function bitsSpot() {   // 쏟은 간식 가운데 바로 뒤(간식이 우리 개 발 앞에 보이게)
+    if (!SV.bits.length) return null;
+    var cx = 0, cy = 0; SV.bits.forEach(function (b) { cx += b.x; cy += b.y; }); cx /= SV.bits.length; cy /= SV.bits.length;
+    var q = clampFloor(unP(cx + 6, cy - 4)); return { i: q.i, j: q.j, fx: cx };
+  }
+  function jarSpot() {
+    var sp = spriteOf('treat_jar'), it = AZ.byId(AZ.ITEMS, 'treat_jar'); if (!sp || !it) return null;
+    var ps = playSpot(it, sp, host, 'eat'); return { i: ps.i, j: ps.j, fx: ps.fx };
+  }
+  function crumbDrop() {   // 몰래 먹은 증거 — 간식 통 옆 부스러기 하나(그날 동안)
+    var js = jarSpot(); if (!js) return;
+    var g = P(js.i, js.j), o = playSt(); o.crumb = { day: playDay(), x: Math.round(g.x - 7), y: Math.round(g.y + 3) };
+    if (!PLAY_TEST) playPut(o); else SV.crumbTest = o.crumb;
+  }
+  function bone(x, y, r, a) {   // 간식 조각 — 방 점 7×4 뼈다귀(도트 그대로, r = 세로로 놓임)
+    x = Math.round(x); y = Math.round(y);
+    var W = r ? 4 : 7, H = r ? 7 : 4;
+    ctx.globalAlpha = a == null ? 1 : a;
+    ctx.fillStyle = '#6e4220'; ctx.fillRect(x - 1, y - 1, W + 2, H + 2);   // 진한 테두리
+    ctx.fillStyle = '#e3ac6c';
+    if (r) { ctx.fillRect(x, y, 4, 2); ctx.fillRect(x + 1, y + 2, 2, 3); ctx.fillRect(x, y + 5, 4, 2); }
+    else { ctx.fillRect(x, y, 2, 4); ctx.fillRect(x + 2, y + 1, 3, 2); ctx.fillRect(x + 5, y, 2, 4); }
+    ctx.fillStyle = '#6e4220';   // 테두리 안 빈 곳(뼈 가운데 홈)
+    if (r) { ctx.fillRect(x, y + 2, 1, 3); ctx.fillRect(x + 3, y + 2, 1, 3); } else { ctx.fillRect(x + 2, y, 3, 1); ctx.fillRect(x + 2, y + 3, 3, 1); }
+    ctx.globalAlpha = 1;
+  }
+  function drawPlayFloor() {
+    var now = nowSec(), o = playSt(), cr = SV.crumbTest || (o.crumb && o.crumb.day === playDay() ? o.crumb : null);
+    if (cr && view === -1) { ctx.fillStyle = '#c98a4b'; ctx.fillRect(cr.x, cr.y, 2, 1); ctx.fillRect(cr.x + 3, cr.y + 1, 1, 1); }
+    if (!SV.bits.length) return;
+    var gone = 0;
+    if (SV.eat) gone = Math.min(SV.bits.length, Math.floor((now - SV.eat.t0) / SV.eat.sec * SV.bits.length + 0.3));
+    SV.bits.forEach(function (b, k) {
+      if (k >= SV.bits.length - gone) return;   // 앞(아래)부터 먹음
+      var u = Math.min(1, Math.max(0, (now - SV.spillT0 - k * 0.035) / 0.5));
+      var x = b.fx + (b.x - b.fx) * u, y = b.fy + (b.y - b.fy) * u - Math.sin(u * Math.PI) * 9;
+      bone(x - 3, y - 2, u < 1 ? (k + Math.floor(u * 4)) % 2 === 0 : b.r);
+    });
+  }
+  function drawJarDown(t) {   // 넘어진 간식 통 — 발 가운데 축으로 왼쪽으로 쓰러짐(0.25초)
+    var k = Math.min(1, (nowSec() - SV.spillT0) / 0.25), w = t.spr.width, h = t.spr.height;
+    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(-1.42 * k * k);
+    putId = t.id; putItem(ctx, t.spr, Math.round(-w / 2), Math.round(-h + 1), hd(t.hdn) ? t.hdn : null, !!t.mir);
+    ctx.restore();
+  }
+  function playText(txt, x, y, size, fill, k) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.font = '900 ' + size + 'px Pretendard, "Apple SD Gothic Neo", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.28; ctx.strokeStyle = '#fffaf3'; ctx.strokeText(txt, 0, 0);
+    ctx.fillStyle = fill; ctx.fillText(txt, 0, 0); ctx.restore();
+  }
+  function drawPlayTop() {
+    var now = nowSec(), hd0 = SV.head, sp = deskBox();
+    var cssDot = (canvas.getBoundingClientRect().width / canvas.width) * Z || 1, U = 1 / cssDot;   // U = 화면 1px이 방 몇 점 — 글씨는 화면 크기로 정함
+    SV.fx = SV.fx.filter(function (f) { return now - f.t0 < f.sec; });
+    SV.fx.forEach(function (f) {
+      var a = now - f.t0, u = a / f.sec;
+      if (f.name === 'zzz' && hd0) {
+        for (var z = 0; z < 3; z++) {
+          var q = ((a / 1.5) + z / 3) % 1; if (a < z * 0.5) continue;
+          ctx.globalAlpha = Math.min(1, (1 - q) * 1.6) * Math.min(1, (f.sec - a) / 0.3);
+          playText('z', hd0.x + 9 * U * 1.6 + q * 14 * U, hd0.y + 4 * U - q * 26 * U, (15 + q * 8) * U, '#4a5a8a', 1);
+        }
+        ctx.globalAlpha = 1;
+      } else if (f.name === 'excl' && hd0) {
+        var pop = u < 0.2 ? 0.6 + 2 * u : 1;
+        ctx.globalAlpha = Math.min(1, (f.sec - a) / 0.2);
+        playText('!', hd0.x + 12 * U, hd0.y - 2 * U, 26 * U, '#a3466a', pop); ctx.globalAlpha = 1;
+      } else if (f.name === 'bang' && sp) {
+        var b = u < 0.15 ? 0.5 + u / 0.15 * 0.7 : u < 0.3 ? 1.2 - (u - 0.15) / 0.15 * 0.2 : 1;
+        ctx.globalAlpha = Math.min(1, (f.sec - a) / 0.25);
+        playText('꽈당!', sp.x + sp.w * 0.66, sp.y - 6 * U, 30 * U, '#a3466a', b); ctx.globalAlpha = 1;
+      } else if (f.name === 'dust' && sp) {
+        ctx.fillStyle = '#c9b8a2';
+        for (var d = 0; d < 6; d++) {
+          var ang = Math.PI * (1.05 + d / 5 * 0.9), r = (6 + u * 14) * U;
+          ctx.globalAlpha = (1 - u) * 0.9;
+          ctx.beginPath(); ctx.arc(sp.x + sp.w * 0.8 + Math.cos(ang) * r * 1.4, sp.y + sp.h * 0.3 + Math.sin(ang) * r * 0.7 - u * 6 * U, 5 * U * (1 - u * 0.4), 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
+  if (PLAY_TEST) {   // 시험 판 — 책상·간식 통을 잠깐 놓고 개사장으로 돌림(저장 안 함)
+    PLAY_EXTRA = ['desk_boss', 'treat_jar'];
+    if (view === -1) refreshModel();
+    setTimeout(function () { if (view !== -1) goTo(-1); refreshModel(); staticDirty = true; kick(); setTimeout(function () { playStart(PLAY_TEST, 'test'); }, 900); }, 1200);   // 처음 온 휴대폰은 예시 방부터 보여 줘서 — 내 방으로
   }
 
   // ── 꼬리콥터(12/1 가르시아 "표대로 정하고 아지트에 넣어 줘" — 기획·9컷 정의는 tail-copter-sian.html) ──
@@ -5115,7 +5375,7 @@
     return topY;
   }
   function copterStart(how) {
-    if (copter || copterBusy || !copterCan()) return false;
+    if (copter || copterBusy || !copterCan() || PLAY || PLAY_TEST) return false;   // 상황극 중·시험 판엔 안 남
     var id = cur.dog; copterBusy = true;
     copterSheet(id).then(function (sh) {
       copterBusy = false;
@@ -5148,6 +5408,7 @@
   }
   function dogTapped() {   // 우리 개 톡 — 나는 중이면 철퍼덕, 빠르게 세 번이면 꼬리콥터, 아니면 역할 말
     if (copter) { copterSkip(); return; }
+    if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
     var now = Date.now();
     copterTaps = copterTaps.filter(function (x) { return now - x < 1400; }); copterTaps.push(now);
     if (copterTaps.length >= 3 && copterStart('tap')) { copterTaps = []; return; }
@@ -5303,6 +5564,7 @@
   // 내 방에선 우리 개가 가끔 혼자 돌아다닌다(C안) — 빈 바닥 몇 곳 중에서. 친구 방·모델하우스는 그 자리에(꾸민 것이 가려지지 않게)
   var SPOTS = [[30, 30], [50, 40], [58, 54], [44, 66], [78, 42], [26, 46], [70, 30], [86, 44]];
   function wander(d) {
+    if (d === host && playDeskGo()) return;   // 개사장은 가끔 스스로 책상에 가서 앉는다(상황극 낮잠의 시작 자리)
     var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 });
     d.ti = c.i; d.tj = c.j;
   }
@@ -5311,6 +5573,7 @@
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
     copterTick();
+    playTick();   // 상황극(12/02)
     [host, guest].forEach(function (d) {
       if (copter && d === host) return;   // 꼬리콥터 동안 제자리
       if (d.mode === 'hop') { hopStep(d, now); return; }
@@ -5356,7 +5619,7 @@
         d.frame = 0;   // 11/27부터 쉴 때 4초마다 통통(딸꾹질) 대신 가끔 갸웃·두리번
         if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host)) idleStep(d, now, dt || 0.15);
         else if (d.idle) { d.idle = null; d.still = 0; }
-        if (d === host && view === -1 && !drag && !fetchJob) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
+        if (d === host && view === -1 && !drag && !fetchJob && !PLAY) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
       }
     });
     render();
@@ -5364,7 +5627,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
-    if (copter) { raf = requestAnimationFrame(step); return; }
+    if (copter || PLAY || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
     if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
