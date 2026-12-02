@@ -39,8 +39,7 @@
       box.innerHTML = ''; box.hidden = !n; if (!n) return;
       var b = el('button', 'wg-row'); b.type = 'button';
       b.innerHTML = '<span class="wg-ic">' + PAW + '</span>';
-      var t = el('span', '', '산책 선물이 왔어요' + (n > 1 ? ' · ' + n + '개' : ''));
-      t.appendChild(el('small', '', '카드 한 장을 골라요'));
+      var t = el('span', '', '선물 도착' + (n > 1 ? ' · ' + n + '개' : ''));   // 12/02 가르시아 "산책 끝나고 글씨가 너무 많아" — 한 줄만(설명 줄 뺌)
       b.appendChild(t); b.appendChild(el('span', 'wg-go', '›'));
       b.addEventListener('click', open);
       box.appendChild(b);

@@ -125,7 +125,15 @@
   .deck .toon-row { background: rgba(255, 255, 255, .08); color: var(--dk-ink); }
   .deck .toon-row b { color: #ffd38a; } .deck .toon-row small { color: var(--dk-soft); } .deck .toon-row .toon-go { color: #ffd38a; }
   .deck .toon-row.catch-row { background: transparent; border-color: rgba(255, 255, 255, .25); }
-  .dk-after { margin-top: 4px; }   /* 응가 줄 둘 — 판 맨 아래(12/02) */
+  .dk-after { margin-top: 4px; }
+  /* 가벼운 한 장(12/02) — 충분했나요 · 응가 · 사진을 한 판에, 점·이전·건너뛰기 없이 */
+  .deck.lite .q[data-k="feel"], .deck.lite .q[data-k="poop"], .deck.lite .q[data-k="photo"] { display: flex; margin-bottom: 8px; animation: none; }
+  .deck.lite .q { min-height: 0; padding: 12px; }
+  .deck.lite .q h2 { font-size: 18px; margin-bottom: 10px; }
+  .deck.lite .photo-pick { min-height: 0; padding: 12px; flex-direction: row; gap: 8px; }
+  .deck.lite .photo-note { margin: 6px 0 0; }
+  .deck.lite .dk-dots, .deck.lite .photo-manners, .deck.lite .q[data-k="photo"] h2 { display: none; }
+  .deck.lite .dk-nav { margin-top: 4px; }   /* 응가 줄 둘 — 판 맨 아래(12/02) */
   .dk-dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 12px; }
   .dk-dots b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: width .2s, background .2s; }
   .dk-dots b.on { width: 20px; border-radius: 4px; background: #ffd38a; }
@@ -293,6 +301,7 @@
   </section>
   <div class="dk-nav"><button type="button" id="dk-prev">이전</button><button type="button" class="go" id="dk-next">다음</button></div>
   <button type="button" class="dk-skip" id="dk-skip">이건 건너뛰기</button>
+  <button type="button" class="dk-skip" id="dk-more" hidden>더 적기</button>
   <!-- 응가 줄 둘(12/02 가르시아 "응가만 다음을 눌러야 해서 일관성 떨어짐" → "둘 다 진행해줘"): 응가 장도 고르면 넘어가게 하면서, 장 안에 있던
        응가 캐릭터·남의 응가 줄을 판 맨 아래로 — 응가에 답한 뒤엔 다음 장들을 넘기는 동안에도 늘 보인다. 하나만 고르는 질문은 고르면 넘어가고,
        여러 개 고르거나 쓰는 질문(사진·있었던 일·한 줄)만 [다음] -->
@@ -335,7 +344,7 @@
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=54"></script>
-<script src="walk-gift.js?v=1"></script>
+<script src="walk-gift.js?v=2"></script>
 <script>if (window.WalsonGift) WalsonGift.mount(document.getElementById('gift-slot'));</script>
 <script src="walk-stars.js?v=28"></script>
 <script src="star-memory.js?v=5"></script>
@@ -349,7 +358,7 @@
     if (!window.WalsonInstall) return;
     var ws = WalsonStore.walks(), last = ws[ws.length - 1];
     if (!last || last.demo) return;
-    setTimeout(function () { WalsonInstall.offer(); }, 2500);
+    return;   // 12/02 가르시아 "산책 끝나고 질문 공세·글씨가 너무 많아 피로" — 산책 끝 화면에선 안 권한다(첫 별 화면에서 한 번만)
   })();
 </script>
 <script>
@@ -551,15 +560,13 @@
     if (hintEl) box.appendChild(hintEl);
     showGot();
     function showGot() {
-      box.hidden = false;
+      // 12/02 글씨 줄이기 — 받은 것은 칩 한 줄만(같은 내용을 되풀이하던 아래 상자는 안 띄움, 자세한 건 [산책] 탭)
       var el = document.getElementById('got-chips');
       if (!chips.length) return;
       chips.sort(function (a, b) { return b.main - a.main; }).slice(0, 4).forEach(function (c) {
         var sp = document.createElement('span'); if (c.main) sp.className = 'is-main'; sp.textContent = c.text; el.appendChild(sp);
       });
-      var more = document.createElement('span'); more.className = 'more'; more.textContent = '자세히 ›'; el.appendChild(more);
-      el.hidden = false;
-      el.addEventListener('click', function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      el.hidden = false; el.disabled = true; el.style.cursor = 'default';
     }
   })();
 
@@ -568,7 +575,7 @@
     var stBefore = RewardRules.steady(walks.slice(0, -1)), stAfter = RewardRules.steady(walks);
     var justGot = stAfter.thisWeek.level > stBefore.thisWeek.level;
     document.getElementById('steady-end-box').appendChild(SteadyStamp.week(stAfter, { justGot: justGot, compact: true }));
-    document.getElementById('steady-end').hidden = false;
+    // 12/02 산책 끝 화면엔 안 띄움 — 꾸준함 도장은 [산책] 탭 접는 칸에
   }
 
   // 영수증 줄의 작은 글씨 — 예전엔 "충분했나" 답에 따라 영수증 상환 도장 말(상환 완료·일부 상환)을 따라 했다.
@@ -620,7 +627,11 @@
   var deckMore = (function () { try { return localStorage.getItem(MORE_KEY) === '1'; } catch (e) { return false; } })();
   if (answers.did.length) deckMore = true;   // 다시 들어온 끝 화면 — 적어 둔 게 있으면 펼친 채로
   var SIMPLE = ['feel', 'poop', 'sniff', 'wx', 'photo'], MORE = ['did', 'line'];   // 12/01 가르시아 "날씨 질문 산책 끝에 넣어줘" — 하늘은 자세히에서 간단히로(누구나 한 번 누르기)
-  function deckOrder() { return SIMPLE.concat(deckMore ? MORE : ['ask']); }
+  // 12/02 가르시아 "산책 끝나고 질문 공세·글씨가 너무 많아 피로" → "그렇게 진행하고 배포해": 처음엔 한 장(충분했나요 · 응가 · 사진을 한꺼번에) + [저장하기].
+  // 킁킁·하늘·있었던 일·한 줄은 [더 적기]를 누른 사람만(그 뒤로는 이 휴대폰에서 늘 펼친 채 — walson_note_more)
+  var deckEl = document.getElementById('deck');
+  function lite() { return !deckMore; }
+  function deckOrder() { return lite() ? ['feel'] : SIMPLE.concat(MORE); }
   var deckAt = 0, cards = {};
   Array.prototype.forEach.call(document.querySelectorAll('#deck > .q[data-k]'), function (q) { cards[q.getAttribute('data-k')] = q; });
   // 킁킁 별 다섯
@@ -658,11 +669,13 @@
   // 별에 적을 한 줄 — 별 기억(star-memory.js)에 그 산책 한 줄로
   var lineEl = document.getElementById('star-line');
   try { var mine0 = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(walk) : null; if (mine0 && mine0.line) lineEl.value = mine0.line; } catch (e) { /* 빈 칸 */ }
-  var nm = (WalsonStore.profile && WalsonStore.profile().name) || '';
+  var nm = (WalsonStore.profile && (WalsonStore.profile() || {}).name) || '';   // 12/02 프로필이 아직 없으면 null — 예전엔 여기서 멈춰 질문 판이 통째로 안 떴다
   if (nm) lineEl.placeholder = nm + '가 오늘 제일 좋아한 순간';
   paintStars(); paintDid(); paintWx();
 
   function showCard(dir) {
+    deckEl.classList.toggle('lite', lite());
+    document.getElementById('dk-more').hidden = !lite();
     var order = deckOrder(); deckAt = Math.max(0, Math.min(order.length - 1, deckAt));
     Object.keys(cards).forEach(function (k) { cards[k].classList.remove('on', 'back'); });
     var c = cards[order[deckAt]]; c.classList.add('on'); if (dir < 0) c.classList.add('back');
@@ -673,7 +686,7 @@
     document.getElementById('dk-skip').hidden = ask || last;
   }
   function go(d) { deckAt += d; showCard(d); }
-  function autoNext(k) { setTimeout(function () { var o = deckOrder(); if (o[deckAt] === k && deckAt < o.length - 1) go(1); }, 420); }
+  function autoNext(k) { if (lite()) return; setTimeout(function () { var o = deckOrder(); if (o[deckAt] === k && deckAt < o.length - 1) go(1); }, 420); }
   document.getElementById('dk-prev').addEventListener('click', function () { go(-1); });
   document.getElementById('dk-skip').addEventListener('click', function () { go(1); });
   document.getElementById('dk-next').addEventListener('click', function () {
@@ -681,6 +694,10 @@
     go(1);
   });
   document.getElementById('ask-save').addEventListener('click', function () { saveBtn.click(); });
+  document.getElementById('dk-more').addEventListener('click', function () {
+    deckMore = true; try { localStorage.setItem(MORE_KEY, '1'); } catch (e) { /* 이번만 */ }
+    deckAt = SIMPLE.indexOf('sniff'); showCard(1);
+  });
   document.getElementById('ask-more').addEventListener('click', function () {
     deckMore = true; try { localStorage.setItem(MORE_KEY, '1'); } catch (e) { /* 이번만 */ }
     deckAt = SIMPLE.length; showCard(1);
