@@ -52,6 +52,9 @@
     night: { top: [4, 6, 20], bot: [20, 24, 58], glow: null }
   };
   var LIGHT = { dawn: 1, day: 1, golden: 1, sunset: 1 };   // 밝은 하늘(구름·빗줄기 색이 달라짐)
+  // 하늘이 비치는 세기(12/02 가르시아 "너무 환한 바탕에 글이 올라가는 느낌" → "그렇게 진행해줘"): 낮처럼 쨍하게 칠하지 않고 밤하늘 위에 그날 색이 비치는 정도 —
+  // 가장 밝은 낮도 노을·어스름쯤에서 멈춘다(색으로 시간대는 알리고 밝기는 낮게, 흰 글씨가 읽히게)
+  var TINT = { dawn: 0.62, day: 0.5, golden: 0.62, sunset: 0.68, dusk: 0.85, night: 1 };
 
   // ── 산책 끝 질문 칸(시안 · 나중에 walk-end.html) — 그림은 walk-end 다른 질문과 같은 선 그림(32 칸, 굵기 2.4) ──
   var CLOUD = 'M8.5 26a4.6 4.6 0 0 1 .9-9.1 7.2 7.2 0 0 1 13.8-1.7 5.3 5.3 0 0 1 1.3 10.8z';
@@ -66,7 +69,7 @@
   // ── 그리기 ──
   var CSS = '.dsk-sky,.dsk-top{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease}' +
     '.dsk-sky{mix-blend-mode:screen}.dsk-fixed{position:fixed}' +
-    '.dsk-sky.on{opacity:1;transition:opacity 1.2s ease .45s}.dsk-top.on{opacity:1;transition:opacity 1.1s ease .8s}' +
+    '.dsk-sky.on{opacity:var(--dsk-o,1);transition:opacity 1.5s ease .45s}.dsk-top.on{opacity:1;transition:opacity 1.1s ease .8s}' +
     '.dsk-top canvas{position:absolute;display:block}.dsk-wx{left:0;top:0;width:100%;height:100%}' +
     '.dsk-moon{width:44px;height:44px;right:20px;top:var(--dsk-top,88px);opacity:0;transition:opacity .9s ease .7s}.dsk-moon.up{opacity:var(--dsk-moon-o,1)}' +
     '.dsk-reset,.dsk-reset *{transition:none!important}' +
@@ -114,16 +117,17 @@
     function size() { var r = top.getBoundingClientRect(); W = r.width || 1; H = r.height || 1; dpr = Math.min(2, window.devicePixelRatio || 1); wx.width = Math.round(W * dpr); wx.height = Math.round(H * dpr); }
     function build(o, ph) {
       var R = rnd(Math.round((Date.parse(o.date) || 0) / 864e5) * 131 + (o.min | 0)), kind = o.weather || '', lightSky = !!LIGHT[ph];
-      var col = CLOUD_COL[ph] || CLOUD_COL.night, dark = kind === 'rain' ? 0.74 : 1, cols = col.map(function (v) { return Math.round(v * dark); });
+      var col = CLOUD_COL[ph] || CLOUD_COL.night, dark = (kind === 'rain' ? 0.74 : 1) * (lightSky ? 0.7 : 1),   // 밝은 하늘도 이제 낮게 비치니 구름도 흰색 대신 회청색으(12/02)
+         cols = col.map(function (v) { return Math.round(v * dark); });
       var nC = kind === 'partly' ? 3 : kind === 'cloudy' || kind === 'rain' ? 6 : kind === 'snow' ? 4 : 0, clouds = [], parts = [], area = W * H;
       for (var i = 0; i < nC; i++) {
         var s = Math.max(W, H) * (kind === 'partly' ? 0.13 : 0.2) * (0.75 + R() * 0.5);
         // 구름은 위쪽에(가운데 빛덩어리·문장은 덜 가리게)
-        clouds.push({ img: cloudImg(s, cols, (lightSky ? 0.58 : 0.5) + (kind === 'partly' ? 0 : 0.08), i * 977 + 13, dpr), x: (R() * 1.3 - 0.15) * W, y: (0.04 + R() * (kind === 'partly' ? 0.28 : 0.36)) * H, v: 5 + R() * 7 });
+        clouds.push({ img: cloudImg(s, cols, (lightSky ? 0.3 : 0.5) + (kind === 'partly' ? 0 : 0.08), i * 977 + 13, dpr), x: (R() * 1.3 - 0.15) * W, y: (0.04 + R() * (kind === 'partly' ? 0.28 : 0.36)) * H, v: 5 + R() * 7 });
       }
       if (kind === 'rain') for (i = 0; i < Math.round(area / 3000); i++) parts.push({ x: R() * W * 1.25, y: R() * H * 2 - H, l: 12 + R() * 10, v: 680 + R() * 280 });
       if (kind === 'snow') for (i = 0; i < Math.round(area / 5200); i++) parts.push({ x: R() * W, y: R() * H * 2 - H, r: 1.1 + R() * 2.1, v: 22 + R() * 30, p: R() * 6.3 });
-      var haze = kind === 'cloudy' || kind === 'rain' ? (lightSky ? [176, 184, 198, 0.18] : [40, 46, 70, 0.2]) : kind === 'snow' ? (lightSky ? [214, 220, 232, 0.12] : [64, 70, 96, 0.14]) : null;
+      var haze = kind === 'cloudy' || kind === 'rain' ? (lightSky ? [150, 160, 180, 0.08] : [40, 46, 70, 0.2]) : kind === 'snow' ? (lightSky ? [200, 208, 224, 0.06] : [64, 70, 96, 0.14]) : null;
       return { kind: kind, clouds: clouds, parts: parts, haze: haze, rainCol: lightSky ? 'rgba(96,112,140,.42)' : 'rgba(200,212,240,.42)', snowDark: lightSky };
     }
     function draw(dt) {
@@ -168,6 +172,7 @@
       void sky.offsetWidth;
       var G = sk.glow, bg = 'linear-gradient(180deg,' + rgb(sk.top) + ' 0%,' + rgb(sk.bot) + ' 100%)';
       var glowA = G ? G[3] * (o.weather === 'clear' ? 1.25 : /cloudy|rain|snow/.test(o.weather || '') ? 0.45 : 1) : 0;
+      sky.style.setProperty('--dsk-o', TINT[ph] == null ? 1 : TINT[ph]);
       sky.style.background = (G ? 'radial-gradient(circle at ' + (G[0] * 100) + '% ' + (G[1] * 100) + '%,' + rgb(G[2], glowA.toFixed(2)) + ' 0%,' + rgb(G[2], 0) + ' ' + (G[4] * 100) + '%),' : '') + bg;
       // 달 — 그 시각에 떠 있던 달만(구름·비·눈이면 흐리게·안 보이게)
       var a = moonAge(o.date, o.min), up = /night|dusk|dawn/.test(ph) && a > 0.03 && a < 0.97 && moonUp(a, o.min) && !/rain|snow/.test(o.weather || '');
@@ -177,7 +182,7 @@
       [sky, top].forEach(function (e) { e.classList.remove('dsk-reset'); e.classList.add('on'); });
       on = true; cancelAnimationFrame(raf); raf = 0;
       if (!REDUCE && scene.kind && scene.kind !== 'clear') raf = requestAnimationFrame(loop);
-      return { phase: ph, label: ph === 'dawn' ? '해 뜰 무렵' : ph === 'sunset' ? '해 질 녘' : up ? moonName(a) : '', moon: up ? moonName(a) : null };
+      return { phase: ph, light: !!LIGHT[ph], label: ph === 'dawn' ? '해 뜰 무렵' : ph === 'sunset' ? '해 질 녘' : up ? moonName(a) : '', moon: up ? moonName(a) : null };
     }
     function hide() {
       if (!on) { sky.classList.remove('on'); top.classList.remove('on'); return; }

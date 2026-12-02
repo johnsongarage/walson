@@ -211,7 +211,12 @@
   .frec .fx { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%;
     background: rgba(255, 255, 255, .12); color: var(--ink); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; pointer-events: auto; }
   .fmid { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .fsay { max-width: 360px; padding: 0 22px; text-align: center; pointer-events: auto; }
+  .fsay { position: relative; isolation: isolate; max-width: 360px; padding: 0 22px; text-align: center; pointer-events: auto; }
+  /* 문장 뒤에만 부드러운 어둠(12/02 가르시아 "너무 환한 바탕에 글이 올라가는 느낌") — 밝은 그날 하늘(해 뜰 무렵·낮·노을)일수록 진하게 */
+  .fsay::before { content: ''; position: absolute; z-index: -1; left: -14%; right: -14%; top: -55%; bottom: -55%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(6, 8, 30, .42), rgba(6, 8, 30, .22) 55%, rgba(6, 8, 30, 0)); transition: background .8s ease; }
+  body.brightsky .fsay::before { background: radial-gradient(closest-side, rgba(6, 8, 30, .66), rgba(6, 8, 30, .38) 55%, rgba(6, 8, 30, 0)); }
+  body.brightsky .fsay b { text-shadow: 0 1px 2px rgba(6, 8, 30, .6), 0 0 18px rgba(6, 8, 30, .5); }
   .fsay .tag { display: inline-block; margin-bottom: 10px; padding: 3px 11px; border-radius: 999px; font-size: 14px; font-weight: 800; color: var(--gold);
     background: rgba(20, 16, 50, .5); border: 1px solid rgba(255, 211, 138, .45); }
   .fsay b { display: block; font-family: var(--fh); font-size: 22px; font-weight: 800; line-height: 1.5; letter-spacing: -.02em; word-break: keep-all; text-wrap: balance;
@@ -359,7 +364,7 @@
 <script src="walk-stars.js?v=28"></script>
 <script src="star-memory.js?v=5"></script>
 <script src="star-card.js?v=2"></script>
-<script src="day-sky.js?v=1"></script>
+<script src="day-sky.js?v=2"></script>
 <script src="night-extras.js?v=13"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
@@ -692,7 +697,7 @@ function unfocus(fromPop) {
   if (!focus) return;
   focus = null;
   if (sky3) sky3.unfocus();
-  hideRecord(); closePhoto(); if (DSK) DSK.hide();
+  hideRecord(); closePhoto(); if (DSK) DSK.hide(); document.body.classList.remove('brightsky');
   $('fdim').classList.remove('on');
   dock.classList.remove('away'); document.body.classList.remove('focusing');
   paintTitle();
@@ -743,6 +748,9 @@ function paintRecord(i, s, o) {
   const startMin = st0 && !isNaN(st0) && w.logged !== 'after' ? st0.getHours() * 60 + st0.getMinutes() : null;
   const day = DSK ? DSK.show({ date: s.date, min: startMin == null ? null : (startMin + (Number(w.durationMin) || 0) / 2) % 1440, weather: w.weather }) : null;
   $('t2').textContent = tod + clock + ' 산책' + (day && day.label ? ' · ' + day.label : '');
+  // 밝은 그날 하늘이면 문장 뒤 어둠을 진하게, 빛덩어리는 덜 진하게(밝은 바탕에 빛을 더하면 하얗게 날아감)
+  const bright = !!(day && day.light); document.body.classList.toggle('brightsky', bright);
+  const F = sky3 && sky3.fx ? sky3.fx() : null; if (F && bright && !F.dimmed) { F.op *= 0.6; F.dimmed = 1; }
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
   $('fsay').innerHTML = (o.fresh ? '<span class="tag">' + esc(o.fresh) + '</span>' : '') + '<b>' + esc(sayOf(i, s, my)) + '</b>' + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '');
   const bits = [hm(s.min)];
