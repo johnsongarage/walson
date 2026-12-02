@@ -46,6 +46,7 @@
     '.we-top{margin-top:2px}.we-top p{margin:2px 0 0;font-size:15px;color:rgba(230,224,255,.75)}' +
     '.we-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.we-chips span{padding:6px 11px;border-radius:999px;background:rgba(255,211,138,.16);border:1px solid rgba(255,211,138,.5);color:#fff3dc;font-size:14px;font-weight:700}' +
     '.we-gift:not([hidden]){display:block;margin-top:10px}' +
+    '.we .wg-row{margin:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,211,138,.6);box-shadow:none;color:#fff3dc;border-radius:14px}.we .wg-row .wg-ic{background:#ffd38a;color:#2b2140}' +
     '.we-links{margin-top:12px;display:flex;flex-direction:column;gap:8px}.we-links button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}' +
     '.we-links button::after{content:"›";font-size:20px;color:rgba(255,211,138,.9)}' +
     '.we button:focus-visible,.we input:focus-visible,.we label:focus-within{outline:2px solid #ffd38a;outline-offset:2px}' +
@@ -126,7 +127,13 @@
     var el = $('we-top'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
     if (wr.sub) { var p = document.createElement('p'); p.textContent = wr.sub; el.appendChild(p); }
     if (wr.chips && wr.chips.length) { var c = document.createElement('div'); c.className = 'we-chips'; wr.chips.forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; c.appendChild(sp); }); el.appendChild(c); }
-    if (window.WalsonGift) { var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g); }
+    if (window.WalsonGift) {
+      var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g);
+      // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
+      WalsonGift.tone = 'night';
+      WalsonGift.beforeGo = function () { if (ed) save(true); return true; };
+      if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 700);
+    }
   }
   function photos() {
     var el = $('we-ph'), P = window.WalkPhotos; if (!el) return;

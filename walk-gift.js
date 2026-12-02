@@ -27,6 +27,16 @@
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
     '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
     '.wg-btn.soft{background:var(--panel);color:var(--ink);font-size:16px}' +
+    // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
+    '.wg-back.night{background:rgba(4,5,22,.35)}' +
+    '.night .wg-box{background:rgba(12,14,40,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.35);border-radius:22px;padding:18px 14px 14px;font-family:Pretendard,system-ui,sans-serif}' +
+    '.night .wg-box h2{font-family:Hahmlet,Pretendard,serif;font-weight:800;color:#fff3dc}.night .wg-sub,.night .wg-bar .t span{color:rgba(230,224,255,.75)}' +
+    '.night .wg-f{border:1px solid rgba(255,211,138,.45);box-shadow:none;border-radius:14px}' +
+    '.night .wg-back-f{background:linear-gradient(160deg,#2c2f72,#15173f);color:#ffd38a;background-image:radial-gradient(rgba(255,211,138,.16) 1.5px,transparent 2px),linear-gradient(160deg,#2c2f72,#15173f);background-size:14px 14px,auto}' +
+    '.night .wg-front{background:#fbf5e8;color:#2b2140}.night .wg-front .tg{color:#6b5f7a}' +
+    '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
+    '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
+    '.night .wg-btn{background:#ffe7a8;color:#2b2140;border:0;box-shadow:none;border-radius:14px}.night .wg-btn.soft{background:rgba(255,255,255,.06);color:#f1eeff;border:1px solid rgba(255,255,255,.16)}' +
     '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle{animation:none}}';
   document.head.appendChild(css);
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
@@ -49,7 +59,7 @@
     var keys = pending(); if (!keys.length) return;
     var key = keys[0], hand = AZ.giftDeal(key);
     if (!hand.length) return;
-    var back = el('div', 'wg-back'), box = el('div', 'wg-box'); back.appendChild(box);
+    var back = el('div', 'wg-back' + (window.WalsonGift.tone === 'night' ? ' night' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
     box.appendChild(el('h2', '', '산책 선물'));
     var sub = el('p', 'wg-sub', '한 장 골라요'); box.appendChild(sub);
@@ -80,7 +90,9 @@
         sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
         paintBar(); paintSlots();
         btns.innerHTML = '';
-        var go = el('a', 'wg-btn', '아지트에 놓기'); go.href = 'azit.html?place=' + encodeURIComponent(id); btns.appendChild(go);
+        var go = el('a', 'wg-btn', '아지트에 놓기'); go.href = 'azit.html?place=' + encodeURIComponent(id);
+        go.addEventListener('click', function (e) { var bg = window.WalsonGift.beforeGo; if (bg && bg() === false) e.preventDefault(); });   // 하늘 기록 판 — 적던 답을 먼저 저장
+        btns.appendChild(go);
         if (pending().length) { var more = el('button', 'wg-btn soft', '선물 하나 더 열기'); more.type = 'button'; more.addEventListener('click', function () { close(); open(); }); btns.appendChild(more); }
         var cl = el('button', 'wg-btn soft', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
         btns.hidden = false;
@@ -96,6 +108,6 @@
   }
   window.WalsonGift = {
     mount: function (box) { if (box && slots.indexOf(box) < 0) slots.push(box); paintSlots(); },
-    open: open, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null
+    open: open, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null, tone: '', beforeGo: null
   };
 })();
