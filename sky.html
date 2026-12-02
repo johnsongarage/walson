@@ -1645,7 +1645,7 @@ function start3d(renderer) {
     });
   }
   const ufo = { sprite: null, canvas: null, tex: null, img: null, t0: 0, end: 0, flee: 0, nextAt: performance.now() + 8000 + Math.random() * 10000, az0: 0, dir: 1, el0: 0, lastDraw: -1 };
-  const UFO_MS = 12000, CHASE_MS = 8000;   // 12/02 가르시아 "너무 빨리 지나다녀 — 은근히 하늘 위를 지나다니는 무언가": 다 느리게
+  const UFO_MS = 6000, CHASE_MS = 4500;   // 12/02 가르시아 "너무 빨리 지나다녀 — 은근히 하늘 위를 지나다니는 무언가": 다 느리게 → 같은 날 "UFO는 절반 정도의 시간만 있다가 사라지게" 12→6초
   if (NX && X3.alien && !REDUCE) {
     NX.loadImg(NX.ART.ufo).then((im) => { ufo.img = im; });
     ufo.canvas = document.createElement('canvas'); ufo.canvas.width = X3.size < 0.5 ? 128 : 256; ufo.canvas.height = Math.round(ufo.canvas.width * 180 / 256);
@@ -1661,12 +1661,12 @@ function start3d(renderer) {
   // UFO 길(때 t의 방향) — 보는 쪽 하늘을 완만한 물결로 가로지름(예전 지그재그는 정신없어서 뺌)
   function ufoDir(t) {
     const p = Math.max(0, Math.min(1, (t - ufo.t0) / UFO_MS)), e = p * p * (3 - 2 * p) * 0.6 + p * 0.4;
-    return dirOf(ufo.az0 + ufo.dir * (0.7 * e + 0.03 * Math.sin(p * Math.PI * 2)), ufo.el0 + dg(3) * Math.sin(p * Math.PI * 1.5));
+    return dirOf(ufo.az0 + ufo.dir * (0.35 * e + 0.03 * Math.sin(p * Math.PI * 2)), ufo.el0 + dg(3) * Math.sin(p * Math.PI * 1.5));
   }
   function patrolDir(t) { const T = t / 1000; return dirOf(REDUCE ? 0.25 : -T * (Math.PI * 2 / 150), dg(50) + (REDUCE ? 0 : dg(2.5) * Math.sin(T * 0.3))); }
   // 로켓 — 자리(P, 하늘 방향)와 가는 쪽(V, P에 수직)을 갖고 매 장면 조금씩 돌아선다(한 초에 TURN 라디안까지). 목표는 순찰 길의 조금 앞,
   // UFO가 나온 동안(CHASE_MS까지)은 UFO. 꺾는 각도에 한도가 있어 가까이 가면 저절로 둘레를 휘돌고, 놓아주면 크게 돌아 순찰 길로.
-  const rk = { P: null, V: null, last: 0 }, TURN = 0.32, BASE_W = Math.PI * 2 / 150;
+  const rk = { P: null, V: null, last: 0 }, TURN = 0.55, BASE_W = Math.PI * 2 / 150;   // TURN: 12/02 "로켓 선회 좀 더 빠르게" 0.32→0.55
   const tv = new THREE.Vector3(), tw = new THREE.Vector3();
   function chasing(t) { return ufo.t0 && ufo.sprite && ufo.sprite.visible && !ufo.flee && !ufo.end && t - ufo.t0 < CHASE_MS; }
   function stepRocket(t) {
