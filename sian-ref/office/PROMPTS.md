@@ -306,3 +306,31 @@ No floor, no rug, no wall, no text, no letters, no "Zzz", no sound-effect words,
 Before finishing, check every cell: same desk and chair at the same angle and place as the third image; both front legs along the armrests. Redraw any cell that fails.
 Background: one flat pure chroma green (#00FF00) everywhere. Never use green, mint or teal on the dog or the furniture. Square image (1:1).
 ```
+
+---
+
+## I. 가르시아 판 — 사장님 책상째 9포즈(12/02 가르시아가 직접 받은 판, 프렌치불독·정장 → `boss_frenchie_src.webp`)
+
+붙인 그림: 강아지 에셋 + 책상 그림. 흰 바탕이지만 책상·개 둘레가 진한 테두리라 가장자리부터 흰색을 지우면 깔끔히 빠진다.
+받은 판은 책상 바퀴(왼쪽 아래)에 맞춰 줄 세워 `boss_frenchie.webp`(3×3, 칸 560×660, 책상 왼쪽 x20 · 바퀴 y640)로 — 아홉 책상이 거의 1점 안으로 겹쳐 **칸만 바꿔 끼우면 사장님만 바뀐다**(시안 `boss-work-sian.html`).
+H 판보다 이쪽이 잘 나왔다 — 앞으로 책상 장면은 이 틀로. 칸마다 명패·컵이 있다 없다 하는 건 다음엔 "the desk items (nameplate, papers, mug) stay identical in every cell unless the action replaces them"을 더해 막는다.
+이 책상은 앱 `desk_boss`보다 짧고 깊다 — 방에 넣으려면 같은 대화에서 빈 의자판(개 없음) 한 장을 더 받아 `desk_boss`를 바꾸는 게 맞다(빈 책상 ↔ 앉은 책상이 튀지 않게).
+
+```
+Create a brand-new image from scratch on a solid pure white background (#FFFFFF). Attached images are references only — do not edit, trace or blend them.
+STYLE: chunky cozy pixel art — every pixel is a clear square block, a 1-block dark brown outline around every object and character, simple 2–3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients, no painterly or vector look.
+LAYOUT: a 3 columns x 3 rows sprite sheet of nine equal isometric scenes, read left to right and top to bottom, with generous white margin around each scene and no grid lines, frames, text, letters, numbers, or sound-effect words.
+CAMERA & FURNITURE: every cell uses the exact same isometric 3/4 view of a warm wood executive desk with a golden-brown nameplate plaque on the front edge, white papers on top, and a blue ceramic coffee mug, with a dark charcoal padded executive office chair behind the desk.
+CHARACTER: in all 9 cells, the SAME [BREED_AND_APPEARANCE, e.g., cream-colored Maltipoo with fluffy curly fur, dark round eyes, black nose, and floppy ears] sits upright in the office chair behind the desk, wearing [BOSS_OUTFIT, e.g., a dark charcoal business suit with a white dress shirt and red silk tie]. Keep the dog's breed, coat color, markings, ear shape, face, and boss outfit consistent across all 9 cells.
+Actions in the 9 cells (left to right, top to bottom):
+1. Top-left: typing on a gray keyboard on the desk with a focused expression.
+2. Top-center: wearing round glasses and holding an open book with both front paws.
+3. Top-right: stretching both front paws high up with a big happy open-mouth yawn/cheer.
+4. Middle-left: curled up fast asleep on top of the desk and keyboard.
+5. Middle-center: sitting tall with a serious boss expression and both front paws resting neatly on the desk.
+6. Middle-right: holding a vintage cream rotary telephone handset to one ear with a front paw while talking.
+7. Bottom-left: waving one front paw cheerfully toward a small desk webcam/ring-light in front of the desk.
+8. Bottom-center: happily eating a big roasted drumstick on a white plate sitting on the desk.
+9. Bottom-right: leaning over the desk reading a wide-open newspaper or report.
+Pure white background (#FFFFFF) everywhere, no floor, no walls, no cast shadows, no sparkles. Square image (1:1).
+```
