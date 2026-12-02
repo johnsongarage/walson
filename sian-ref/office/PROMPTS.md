@@ -213,3 +213,30 @@ Background: one flat pure chroma green (#00FF00) everywhere, including the gaps 
 
 **앱이 할 것(그림을 받은 뒤):** 칸 2 → 칸 3으로 넘기며 뒤로 기댐 · 칸 3을 뒷바퀴 축으로 천천히 0→12° 젖힘(흔들흔들 두 번) · 칸 4로 바꾸며 25°에서 멈칫 · 칸 5로 휙 · 칸 6 쿵(먼지·화면 살짝 흔들림 — 앱이 그림) · 칸 7 빼꼼 · 칸 8 세우기 · 칸 9 시치미. 별·어지러움 선은 앱이 그린다.
 **쓰는 곳(제안):** [아지트] 사장님 책상에 앉은 동안 가끔(또는 세 번 톡톡톡 — 꼬리콥터와 같은 손짓) · 개 직원 사무실의 사장 자리 · 짤.
+
+---
+
+## G. 개사장 의자 낮잠 2×2(12/02 가르시아 "개사장은 의자에 앉은 사진이 없다는 게 함정 — 의자에 기대앉아 팔을 기댄 사진이 필요 · 의자가 뒤로 꺾이며 자다가 넘어가는 건 안 보여도, 책상 뒤로 강아지가 안 보이게 하면 충분한 연출")
+
+정면 · 의자 포함 · 네 칸 모두 **의자와 앉은 자리가 같은 곳**(앱이 의자째 젖히고 책상 뒤로 떨어뜨림 — 넘어지는 모습은 안 그림).
+자르기 `dog-sheet.js` `'chair'`(lean · nap · wide · smug). 시안 `boss-nap-sian.html`. 받으면 `sian-ref/office/chair_견종.webp`.
+붙이는 그림: 1. `ref-shiba-desk.png`(화풍) 2. 개 그림(시바면 `icons/dot-dogs/shiba.webp`).
+
+```
+Create a brand-new image from scratch. Attached images are references only — do not edit, trace or blend them.
+STYLE (copy from the first attached image): chunky cozy pixel art — every pixel is a clear square block, a 1-block dark outline, simple 2–3 step block shading, warm slightly muted colors, no anti-aliasing, no smooth gradients, no painterly or vector look.
+Use the dog in the SECOND attached image as the only character reference (breed: Shiba Inu). Keep its face, eyes, coat colors, markings, ear shape and coat texture exactly: red-orange short coat, cream-white cheeks, muzzle, eyebrow dots, throat and chest (urajiro), small upright triangle ears, dark almond eyes, black nose.
+Draw a sprite sheet: 2 columns x 2 rows, four equal cells. In every cell THIS SAME DOG sits in ONE big black leather executive office chair, seen straight from the front: tall padded backrest behind the dog rising above its head, two padded armrests on both sides.
+POSE in every cell: the dog sits deep in the chair like a human boss, leaning back against the backrest, BOTH front legs resting along the armrests with the paws hanging over the armrest ends. Hind legs are hidden by the seat.
+The chair is exactly the same size, design and position in every cell (centered, backrest top at 12% of the cell height, seat at 72%). Draw the chair down to the seat only — no chair legs, no wheels, nothing below the seat.
+Cell 1 (top left) - LEAN: relaxed and smug, half-closed eyes, a tiny satisfied smile, like a boss after a big meal.
+Cell 2 (top right) - NAP: fast asleep in the same pose, head tilted to one side against the backrest, eyes shut, mouth slightly open, a little drool.
+Cell 3 (bottom left) - WIDE: suddenly wide awake in panic, eyes huge, ears straight up, paws gripping the armrests.
+Cell 4 (bottom right) - SMUG: sitting up straight, nose in the air, eyes closed, pretending nothing happened.
+The dog is the same size and in the same spot in every cell; only the face, head tilt and ears change.
+No desk, no other furniture, no floor, no text, no letters, no "Zzz", no sound-effect words, no grid lines, no frames, no shadows, no motion lines, no sparkles.
+Before finishing, check every cell: same chair in the same place, both front legs along the armrests, nothing drawn below the seat. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, including gaps between the dog and the chair. Never use green, mint or teal on the dog or the chair. Square image (1:1).
+```
+
+**앱이 할 것:** LEAN으로 앉아 있다 → NAP으로 바꾸며 의자째 뒤로 젖혀짐(정면이라 세로로 납작해지며 조금씩 가라앉음, "Zzz"는 앱이 그림) → 흔들 → WIDE로 멈칫 → 책상 뒤로 휙 사라짐 → "꽈당"·먼지·책상 흔들림(넘어진 모습은 안 보임) → 머리만 빼꼼 → SMUG로 다시 앉아 시치미.
