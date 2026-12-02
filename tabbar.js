@@ -86,4 +86,18 @@
     document.body.appendChild(wrap);
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
+
+  // 빠른 탭 이동(12/02 가르시아 "탭 전환 반응이 느려") — 서비스워커(sw.js)가 번호 붙은 파일을 휴대폰에 두고 바로 쓴다.
+  // 화면이 다 뜨고 조금 쉰 뒤, 이번에 한 번만 다른 탭 화면이 쓰는 파일을 미리 받아 둔다(처음 여는 탭도 빨리)
+  if ('serviceWorker' in navigator && location.pathname.indexOf('/sample/') < 0) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 설치 지원이 안 될 뿐 화면은 그대로 */ });
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        try { if (sessionStorage.getItem('walson_warm')) return; sessionStorage.setItem('walson_warm', '1'); } catch (e) { return; }
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (reg.active) reg.active.postMessage({ type: 'warm', pages: TABS.map(function (t) { return t.href; }).concat('sky.html') });
+        }).catch(function () {});
+      }, 2500);
+    });
+  }
 })();
