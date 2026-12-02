@@ -486,6 +486,7 @@
     });
     return pos;
   }
+  var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
   var SHOWROOMS = [
     { id: 'pink', name: '산책 마스터의 방', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
       line: '산책 30번이면 이렇게 돼요',   // 등급·꾸준함 — 선반 위 트로피·소파 옆 깃발, 왼쪽 벽엔 우리 개 사진·단짝·등급 액자, 창 위 가랜드
@@ -546,10 +547,13 @@
         dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
         level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn) };
     }).filter(function (r) { return r && Object.keys(r.pos).length; });
-    if (ok.length) SHOWROOMS = ok;
+    if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
-  SHOWROOMS.forEach(function (s) { s.items = withBase(ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; })); });
+  // 12/02 가르시아 "모델하우스를 편집하면 벽 나무 선반 둘이 자동 생성되는 버그" — 편집 화면(azit.html HE)은 적힌 소품만 보이는데 구경 화면만 기본 선반(base)을 덧붙여
+  // 둘이 달랐다(선반을 빼고 저장해도 구경 화면엔 다시 생김). showrooms-data.js에서 읽은 방은 적힌 그대로 — 기본 선반에 소품을 올려 둔 방은 그 선반을 파일에 적어 둠(같은 날).
+  // 파일이 없을 때 쓰는 안의 기본 배치만 예전처럼 기본 선반을 덧붙인다
+  SHOWROOMS.forEach(function (s) { var ids = ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; }); s.items = SHOWROOMS_FILE ? ids : withBase(ids); });
   function copyPosOf(pos) { var o = {}; Object.keys(pos).forEach(function (k) { var p = pos[k], c = {}; for (var f in p) c[f] = p[f]; o[k] = c; }); return o; }
   // 샘플 모드의 내 방(공원 시연·처음 온 사람) — 샘플 강아지 왈슨이 지금 가진 소품을 1번 방과 같은 손 배치로. 벽지는 모델하우스와 다르게 라일락.
   // 1번 방에 없는 소품은 빼 둔 걸로(샘플 방이 흐트러지지 않게 — [내 소품]에서 넣을 수 있다).
