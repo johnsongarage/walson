@@ -13,6 +13,8 @@
 // (renewal-sian.html은 이 파일을 안 부르고 아이콘만 옮겨 쓴다)
 (function () {
   var current = (document.currentScript && document.currentScript.getAttribute('data-tab')) || '';
+  // 열던 탭 기억(12/02 가르시아 "열던 탭 기억해서 그 탭으로 열리게") — 홈 화면 앱을 새로 열 때 index.html이 이 탭으로 보낸다
+  try { if (/^(town|today|azit|card)$/.test(current) && location.pathname.indexOf('/sample/') < 0) localStorage.setItem('walson_last_tab', current); } catch (e) { /* 기억 못 해도 그대로 */ }
   if (current === 'history') current = 'today';   // 11/30 [기록] 탭을 뺐다 — 기록·밤하늘 화면은 [산책]에 불
   // 아이콘은 Phosphor Icons(MIT) regular SVG 경로(infra-pins.js와 같은 방식)
   var TABS = [

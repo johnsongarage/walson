@@ -31,6 +31,18 @@
     // 넘어가는 동안 이 화면은 그리지 않는다(11/18 가르시아 "가운데만 새로 바뀐 얼굴이 잠깐 떴다가 다시 또 화면이 바뀐다") —
     // 예전엔 넘어가기 직전에 여기 시작 화면이 잠깐 그려지고 '이번에 봤음' 표시까지 남겨서 [동네] 쪽 시작 화면은 안 나왔다.
     // no-splash면 splash.js가 표시를 남기지 않는다. 바탕은 앱 아이콘과 같은 크림(manifest background_color)
+    // 홈 화면 앱으로 새로 열면 마지막에 보던 탭으로(12/02 가르시아 "열던 탭 기억해서 그 탭으로 열리게" — tabbar.js가 walson_last_tab에 적음).
+    // 처음 온 사람(끝낸 산책도 없고)·홍보 링크(?from=)·샘플은 아래 원래 나눔대로. 브라우저로 연 것은 예전처럼 [동네]
+    try {
+      var sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      var lt = localStorage.getItem('walson_last_tab'), wk = JSON.parse(localStorage.getItem('petwalk_walks') || '[]');
+      var TAB_URL = { town: 'town.html', azit: 'azit.html', card: 'my-card.html' };
+      if (sa && lt && Array.isArray(wk) && wk.length && !/[?&]from=/.test(location.search) && localStorage.getItem('petwalk_sample_mode') !== '1' &&
+          !localStorage.getItem('petwalk_active_walk') && !localStorage.getItem('petwalk_active_route')) {
+        if (lt === 'today') return;   // [산책] = 여기 그대로
+        if (TAB_URL[lt]) { document.documentElement.classList.add('no-splash'); location.replace(TAB_URL[lt]); return; }
+      }
+    } catch (e4) { /* 모르면 아래 원래대로 */ }
     var de = document.documentElement;
     de.classList.add('no-splash');
     de.style.background = '#fff6e2';
@@ -126,6 +138,18 @@
   .who-breed[hidden] { display: none; }
   .pill-y { display: inline-block; flex: none; padding: 2px 8px; border-radius: 7px; background: var(--butter); color: var(--butter-ink); font-size: 14px; font-weight: 700; }
   .pill-y[hidden] { display: none; }
+  /* 12/02 가르시아 "프로필 만드는 게 안내가 안 되고 있어 · 산책 탭에 우리 강아지 얼굴이 나와야" — 머리가 곧 우리 개 카드:
+     얼굴을 조금 크게, 사진이 없으면 얼굴에 작은 사진기 표시, 이름 옆 꺾쇠(누르면 프로필), 등록 전엔 이름 자리에 "우리 강아지 등록하기" */
+  .face { width: 60px; height: 60px; }
+  .face-cam { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--hl-ink, #fff);
+    border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center; }
+  .face-cam svg { width: 12px; height: 12px; }
+  .face-cam[hidden] { display: none; }
+  .face { overflow: visible; }
+  .face img { border-radius: 50%; }
+  .face-clip { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .who-name .chev { font-weight: 800; color: var(--ink-soft); margin-left: 4px; }
+  .who-name.is-new { color: var(--accent-ink, var(--accent)); font-size: 18px; }
   .gear { flex: none; width: 42px; height: 42px; border: none; border-radius: 50%; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .gear svg { width: 25px; height: 25px; }
   .gear[aria-expanded="true"] { color: var(--accent); box-shadow: 0 0 0 2.5px var(--hl); }
@@ -360,8 +384,9 @@
   <div class="who">
     <a class="who-link" href="profile.html" title="프로필 고치기">
       <span class="face" id="face">
-        <span id="face-pup" aria-hidden="true"></span>
-        <img id="face-img" alt="" hidden>
+        <span class="face-clip"><span id="face-pup" aria-hidden="true"></span>
+        <img id="face-img" alt="" hidden></span>
+        <span class="face-cam" id="face-cam" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
       </span>
       <span class="who-nm">
         <span class="who-name" id="who-name">우리 아이</span>
@@ -523,7 +548,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=13" data-tab="today"></script>
+<script src="tabbar.js?v=14" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
@@ -539,7 +564,13 @@
 
   // ── 강아지(머리 — [기록]과 같은 머리, 11/23) ──
   var profile = WalsonStore.profile() || {};
-  if (profile.name) document.getElementById('who-name').textContent = profile.name;
+  (function () {
+    var nmEl = document.getElementById('who-name'), link = document.querySelector('.who-link');
+    if (profile.name) { nmEl.textContent = profile.name; }
+    else { nmEl.textContent = '우리 강아지 등록하기'; nmEl.classList.add('is-new'); link.href = 'start.html'; link.title = '우리 강아지 등록하기'; }
+    var ch = document.createElement('span'); ch.className = 'chev'; ch.setAttribute('aria-hidden', 'true'); ch.textContent = '›'; nmEl.appendChild(ch);
+    document.getElementById('face-cam').hidden = !!profile.photo;   // 사진이 없으면 얼굴에 사진기 — 눌러서 넣으라는 뜻(글 대신)
+  })();
   if (profile.breed) { var brEl = document.getElementById('who-breed'); brEl.textContent = profile.breed; brEl.hidden = false; }
   // 도트 모드: [산책]·[동네] 지도에서 [도트]를 고른 사람만(localStorage walson_map_style, pixel-map.js와 같은 값)
   var pixelOn = false;
@@ -584,11 +615,18 @@
     sigEl.textContent = sig.label;
     sigEl.hidden = false;
   }
-  document.getElementById('start-notice').hidden = !!(profile.name && sig);
+  document.getElementById('start-notice').hidden = true;   // 12/02 등록 안내는 머리(이름 자리 "우리 강아지 등록하기" · 얼굴 사진기)로 — 같은 말 띠는 뺌
   // 톱니 → 설정 판(quick-set.js app 링크): 화면 색 · 강아지 정보·프로필 · 기록 옮기기 · 홈 화면에 추가 · 카톡 채널 · 산책 유형 테스트 ·
   // 왈슨 소개·개인정보 안내 · 시연용(샘플 데이터 — 이 화면 주소 ?sample=on|off가 처리, 아래)
   if (window.WalsonQuickSet) WalsonQuickSet.attach(document.getElementById('set-btn'), { side: 'below', app: true });
   else document.getElementById('set-btn').hidden = true;
+  // 홈 화면에 두기 두 번째 권하기(12/02 가르시아 "산책 탭으로 옮기고 배포해" — 산책 끝 화면에서 옮김): 끝낸 산책이 둘 넘으면 이 탭에서 조금 뒤에.
+  // 횟수(모두 두 번)·2주 쉼·샘플·앱 안 브라우저·이미 홈 화면 앱은 install.js가 거른다. 시연 산책만 있으면 안 권함
+  (function () {
+    if (!window.WalsonInstall) return;
+    var ws = (WalsonStore.walks() || []).filter(function (w) { return w && !w.demo; });
+    if (ws.length >= 2) setTimeout(function () { WalsonInstall.offer(); }, 2500);
+  })();
 
   // ── 오늘(11/23 저녁 — today-sian.html 시안대로: 오늘 링 · 도장 6칸 · 이번 주 · 다음 갈 곳 · 오늘 영수증) ──
   var walks = WalsonStore.walks();     // walk.html이 산책을 끝낼 때 저장하는 기록
