@@ -46,6 +46,7 @@
     '.nx-pl h2{margin:26px 0 8px;font-size:24px;font-weight:900;letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
     '.nx-pl h2 small{display:block;margin-top:4px;font-size:15px;font-weight:700;letter-spacing:0;color:#c3cbe2}' +
     '.nx-pl p{margin:0 auto;max-width:300px;font-size:16px;line-height:1.6;color:#c3cbe2;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .4s .85s,transform .4s .85s}' +
+    '.nx-pl p .sub{display:block;margin-top:6px;font-size:14px;color:#8f98b8}' +
     '.nx-pl .tag{display:inline-block;margin-bottom:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#ffd38a;background:rgba(255,211,138,.12);border:1px solid rgba(255,211,138,.35)}' +
     '.nx-pl .btns{display:flex;gap:8px;margin-top:22px;width:100%;max-width:320px;opacity:0;transition:opacity .4s .95s}' +
     '.nx-pl .btns button{flex:1;min-height:48px;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
@@ -285,7 +286,7 @@
       back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas></div>' +
         '<h2>' + nm[0] + '<small>' + nm[1] + '</small></h2>' +
         (memory
-          ? '<p><span class="tag">준비 중</span><br>먼저 떠난 친구들이 모여 살아가는 별.</p>'   // 12/02 가르시아 "모여 살아가는 별 — 기대감을 심어주자"
+          ? '<p><span class="tag">준비 중</span><br>먼저 떠난 친구들이 모여 살아가는 별.<small class="sub">오래전 먼저 도착한 4마리가 살아가고 있어요..</small></p>'   // 12/02 가르시아 "모여 살아가는 별 — 기대감을 심어주자"
           : '<p><span class="tag">공사 중</span><br>다른 강아지들의 별이 모이는 곳.</p>') +
         '<div class="btns"><button type="button" data-a="back">돌아가기</button><button type="button" data-a="wait" class="main">기다릴게요</button></div>';
       document.body.appendChild(back);
