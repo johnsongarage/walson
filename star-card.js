@@ -399,7 +399,7 @@
   }
 
   // ③ 공유 사진 판 — 미리 보기 + [저장·공유]
-  function share(w) { return panel(function () { return draw(w); }, 'walson-star-' + w.date + '.png', 'star_card'); }
+  function share(w, opt) { return panel(function () { return draw(w, opt); }, 'walson-star-' + w.date + '.png', 'star_card'); }
   function shareMonth(ym) { return panel(function () { return drawMonth(ym); }, 'walson-sky-' + ym + '.png', 'star_month'); }
   function panel(make, fileName, what) {
     css();

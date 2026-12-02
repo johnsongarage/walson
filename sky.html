@@ -269,6 +269,7 @@
   .fsum .go { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--btn); color: var(--btn-ink); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
   .fsum .alls { display: flex; justify-content: center; gap: 20px; margin: 0; }
   .fsum .all { display: inline-block; padding: 12px 0 2px; text-align: center; font-size: 15px; font-weight: 800; color: var(--gold); text-decoration: none; }
+  button.all { border: 0; background: none; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
   @media (prefers-reduced-motion: reduce) { .fsum, .fsum .sh { transition: none; } }
   .fph:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .fbot { flex: none; padding: 0 16px; text-align: center; pointer-events: auto; }
@@ -342,7 +343,7 @@
   <button type="button" class="grab" id="grab" aria-label="판 내리기" aria-expanded="false"></button>
   <div class="mrow"><button type="button" id="mprev" aria-label="지난달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.25 5.5 8.75 12l6.5 6.5"/></svg></button><b id="mym" aria-live="polite"></b><button type="button" id="mnext" aria-label="다음 달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5 15.25 12l-6.5 6.5"/></svg></button></div>
   <div class="first" id="first" hidden><span>산책하면 이 하늘에 첫 별이 떠요</span><a href="go.html">산책 나가기</a></div>
-  <details class="fold" id="f-list"><summary>산책 목록 <small id="list-n"></small></summary><ul class="list" id="list"></ul><a class="more" href="walk-history.html">지난 산책 모두 ›</a></details>
+  <details class="fold" id="f-list"><summary>산책 목록 <small id="list-n"></small></summary><ul class="list" id="list"></ul></details>
   <details class="fold" id="f-nums"><summary>이 달 숫자 <small id="nums-sum"></small></summary><div class="nums" id="nums"></div><a class="more" href="rewards.html#stars">별이 뜨는 법 ›</a></details>
   <div class="sofar"><span id="sofar"></span><button type="button" id="share">보내기</button></div>
 </div></section>
@@ -378,7 +379,8 @@
 <script src="azit-room.js?v=55"></script>
 <script src="walk-stars.js?v=29"></script>
 <script src="star-memory.js?v=5"></script>
-<script src="star-card.js?v=5"></script>
+<script src="star-card.js?v=6"></script>
+<script src="walk-edit.js?v=1"></script>
 <script src="day-sky.js?v=4"></script>
 <script src="night-extras.js?v=15"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -485,7 +487,18 @@ if (!SHARED && !fresh) {
   if (wq) {
     const key = decodeURIComponent(wq[1]), w = (WalsonStore.walks() || []).find((x) => wid(x) === key);
     const i = w ? D.months.findIndex((x) => x.ym === w.date.slice(0, 7)) : -1;
-    if (i >= 0) { fresh = { i, date: w.date, min: Number(w.durationMin) || 0, wid: key, msg: '별로 올렸어요 ✦' }; sel = i; }
+    if (i >= 0) { fresh = { i, date: w.date, min: Number(w.durationMin) || 0, wid: key, walk: w, msg: /[?&]r=1(&|$)/.test(location.search) ? '별로 올렸어요 ✦' : '' }; sel = i; }
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
+  }
+}
+// 그날 산책(?day=YYYY-MM-DD — 12/02 가르시아 "walk-history.html을 없애고 별자리 화면에서 기록 보기로 합치고 싶다" → "권하는 대로"):
+// 예전 그날 창(walk-history.html?day=)으로 오던 길([산책] 오늘 별 사진·산책 달력 날짜·옛 주소)이 이리로 — 그날 가장 최근 산책(별이든 흐린 점이든) 하나로 바로
+if (!SHARED && !fresh) {
+  const dq = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search);
+  if (dq) {
+    const same = (WalsonStore.walks() || []).filter((x) => x && x.date === dq[1]), w = same[same.length - 1];
+    const i = w ? D.months.findIndex((x) => x.ym === w.date.slice(0, 7)) : -1;
+    if (i >= 0) { fresh = { i, date: w.date, min: Number(w.durationMin) || 0, wid: wid(w), walk: w, msg: '' }; sel = i; }
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
   }
 }
@@ -658,8 +671,21 @@ $('mnext').addEventListener('click', () => goMonth(sel - 1, true));
 function showPick(html) { const p = $('pick'); p.innerHTML = html + '<button type="button" class="x" aria-label="닫기">' + IC.x + '</button>'; p.hidden = false;
   // 위 줄(제목·별 수)이 두세 줄로 접혀도 가리지 않게 — 제목 칸 바로 아래에 띄운다
   const tt = document.querySelector('.top .tt'); if (tt) p.style.top = Math.round(tt.getBoundingClientRect().bottom + 8) + 'px'; }
+// 3D를 못 그릴 때 별 없는 산책 — 위 카드 한 장 + [기록 고치기](같은 남색 판)
+function noStarPick(w) {
+  showPick('<span class="tx"><b>' + esc(dayText(w.date)) + ' · ' + hm(Number(w.durationMin) || 0) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><button type="button" class="go" data-edit="' + esc(wid(w)) + '">기록 고치기</button>');
+}
+// 기록 고치기 판(walk-edit.js — 12/02 walk-history.html에서 옮겨 옴) — 고치면 그 산책으로 다시 열고, 지우면 그 달 하늘로
+function openEditOf(w) {
+  if (!w || !window.WalsonWalkEdit) return;
+  WalsonWalkEdit.open(w, { toast, onDone: (kind, date, w2) => {
+    if (kind === 'deleted') { toast('지웠어요'); setTimeout(() => location.replace('sky.html'), 600); return; }
+    location.replace('sky.html?w=' + encodeURIComponent(wid(w2)) + (kind === 'rescued' ? '&r=1' : ''));
+  } });
+}
 $('pick').addEventListener('click', (e) => {
   if (e.target.closest('.x')) { $('pick').hidden = true; return; }
+  const ed = e.target.closest('[data-edit]'); if (ed) { openEditOf((WalsonStore.walks() || []).find((x) => wid(x) === ed.getAttribute('data-edit'))); return; }
   const b = e.target.closest('[data-card]'); if (b) S.openDay(b.getAttribute('data-card'));
 });
 // 산책 목록 줄 · 이 달 숫자의 가장 오래 걸은 날 — 같은 길: 별이 있는 산책은 그 별로(별 하나), 별 없는 산책은 영수증으로
@@ -668,8 +694,8 @@ $('dock').addEventListener('click', (e) => {
   const date = b.getAttribute('data-date'), star = b.getAttribute('data-star') === '1', min = +b.getAttribute('data-min');
   if (!star) {
     const fw = (WalsonStore.walks() || []).find((w) => wid(w) === b.getAttribute('data-wid'));
-    if (fw && hasPics(fw) && sky3 && !SHARED) { focusOn(sel, faintOf(fw)); if (focus) return; }
-    showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><a class="go" href="walk-history.html?day=' + date + '">기록</a>');
+    if (fw && sky3 && !SHARED) { focusOn(sel, faintOf(fw)); if (focus) return; }   // 12/02 사진이 없어도 같은 기록 화면으로
+    if (fw) noStarPick(fw);
     return;
   }
   const key = b.getAttribute('data-wid'), m = D.months[sel].m;
@@ -694,7 +720,7 @@ const hourOfWalk = (w) => { const t = w && (w.startedAt || w.endedAt) ? new Date
 function focusOn(i, s, o) {
   o = o || {};
   if (!s || !s.walk) return;
-  if (!sky3) { S.openDay(s.date); return; }
+  if (!sky3) { if (s.faint) noStarPick(s.walk); else showPick('<span class="tx"><b>' + esc(dayText(s.date)) + ' · ' + hm(s.min) + '</b></span><button type="button" class="go" data-card="' + esc(s.date) + '">별 카드</button><button type="button" class="go" data-edit="' + esc(wid(s.walk)) + '">고치기</button>'); return; }   // 12/02 3D를 못 그려도 고치기는 여기서
   if (focus && focus.i === i && (focus.s === s || (wid(focus.s.walk) === wid(s.walk) && Math.round(focus.s.min) === Math.round(s.min)))) return;   // 보고 있는 그 별
   if (view === '2d') { back2d = true; setView('3d', true); }
   $('pick').hidden = true; $('toast').hidden = true; closePhoto();
@@ -730,10 +756,10 @@ function sayOf(i, s, my) {
     const days = {}; m.walks.forEach((x) => { if (x.date <= s.date) days[x.date] = 1; });
     try {
       const t = M.sentence(s.walk, { nth: s.faint ? 0 : Object.keys(days).length, monthStars: m.walks.map((x) => x.walk), name: D.starName }).text;
-      return s.faint ? t.replace(/(별 하나로 남았어요|별이 되어 떴어요|하늘에 한 점 빛으로 남았어요|별자리에 한 점을 보탰어요|별이 됐어요)\.?$/, '사진으로 남았어요.') : t;
+      return s.faint ? t.replace(/(별 하나로 남았어요|별이 되어 떴어요|하늘에 한 점 빛으로 남았어요|별자리에 한 점을 보탰어요|별이 됐어요)\.?$/, hasPics(s.walk) ? '사진으로 남았어요.' : '기록으로 남았어요.') : t;   // 12/02 사진 없는 별 없는 산책도 하늘에 — '기록으로'
     } catch (e) { /* 아래 한 줄로 */ }
   }
-  return hm(s.min) + (s.faint ? '의 산책이 사진으로 남았어요.' : '의 산책이 별 하나로 남았어요.');
+  return hm(s.min) + (s.faint ? (hasPics(s.walk) ? '의 산책이 사진으로 남았어요.' : '의 산책이 기록으로 남았어요.') : '의 산책이 별 하나로 남았어요.');
 }
 // 기록 펼치기 — 위 줄 제목을 그날로(닫으면 paintTitle이 그 달로), 가운데 한 문장, 아래 작은 숫자. 사진은 loadPhotos가 받아 오는 대로 layPhotos
 let recTok = 0, recAt = 0, rec = { settled: true, at: 0, parked: false };
@@ -945,7 +971,7 @@ function openSum() {
     (say ? '<p class="say">' + esc(say.textContent) + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '') + '</p>' : '') +
     '<dl>' + rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
     (C ? '<button type="button" class="go" id="fsum-go">공유 사진 만들기</button>' : '') +
-    '<p class="alls"><a class="all" href="walk-history.html?day=' + s.date + '&edit=1">기록 고치기</a><a class="all" href="walk-history.html">지난 산책 모두 ›</a></p>';   // 12/02 지난 산책 고치기
+    '<p class="alls"><button type="button" class="all" id="fsum-ed">기록 고치기</button></p>';   // 12/02 고치기는 이 화면 위 남색 판(walk-edit.js)
   el.hidden = false; void el.offsetWidth; el.classList.add('on');
   // 이 산책 사진 — 겹쳐 두고 누르면 펼침
   if (C) C.photosOf(w).then((list) => {
@@ -963,7 +989,8 @@ function closeSum() {
 }
 $('fbot').addEventListener('click', (e) => { if (e.target.closest('#frl')) openSum(); });
 $('fsum').addEventListener('click', (e) => {
-  if (e.target.closest('#fsum-go')) { if (sumOf) WalsonStarCard.share(sumOf.walk); return; }
+  if (e.target.closest('#fsum-go')) { if (sumOf) WalsonStarCard.share(sumOf.walk, { diary: true }); return; }   // 내 한 줄 크게 · 사진 지그재그(예전 그날 창 그림)
+  if (e.target.closest('#fsum-ed')) { if (sumOf) openEditOf(sumOf.walk); return; }
   if (e.target === $('fsum')) closeSum();
 });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('fsum').hidden && !document.querySelector('.wsp,.wsc')) { e.stopImmediatePropagation(); closeSum(); } }, true);
@@ -1054,8 +1081,10 @@ if (!SHARED) {
 // 방금 뜬 별(?new=1) — 3D: 그 별 하나로(다가가 도는 별 + 그날 기록·사진). 2D: 처음 그릴 때 새 별이 날아와 앉았다(fresh2d) — 한 줄 알림만
 if (fresh) {
   const f = fresh, fm = D.months[f.i] && D.months[f.i].m, fs = fm && fm.walks.find((x) => wid(x.walk) === f.wid);
-  if (view === '3d' && sky3 && fs) focusOn(f.i, fs, { fresh: f.msg });
-  else toast(f.msg);
+  if (view === '3d' && sky3 && fs) focusOn(f.i, fs, f.msg ? { fresh: f.msg } : {});
+  else if (sky3 && !fs && f.walk) { if (view === '2d') setView('3d', true); focusOn(f.i, faintOf(f.walk)); }   // 별 없는 산책 — 흐린 점의 기록으로
+  else if (!fs && f.walk) noStarPick(f.walk);
+  else if (f.msg) toast(f.msg);
 }
 fresh2d = null;
 window.__sky = window.__skyrec = { goMonth, setView, sky3, sky2, focusOn, unfocus, state: () => ({ view, sel, shared: SHARED, tall: dock.classList.contains('tall'), dock: dockState(), focus: focus ? { i: focus.i, date: focus.s.date, min: focus.s.min } : null, photos: photos.length }) };   // 시험용
@@ -1069,7 +1098,7 @@ function start2d() {
     const md = D.months[i]; faint = [];
     if (!D.mine || SHARED || !md || !md.ym || !S.isStar) return;
     const fr = S.rng ? S.rng(7000 + i * 41) : Math.random;
-    (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === md.ym && !S.isStar(w) && hasPics(w)).slice(0, 40).forEach((w) => {
+    (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === md.ym && !S.isStar(w) && Number(w.durationMin) > 0).slice(0, 40).forEach((w) => {
       const a = fr() * Math.PI * 2, k = 1.08 + fr() * 0.14;
       faint.push({ w, x: Math.max(14 * dpr, Math.min(bx.x + bx.w, bx.x + bx.w / 2 + Math.cos(a) * bx.w / 2 * k)), y: Math.max(bx.y, Math.min(bx.y + bx.h * 1.12, bx.y + bx.h / 2 + Math.sin(a) * bx.h / 2 * k)) });   // 오른쪽 행성 문·위 제목 줄을 비켜
     });
@@ -1105,7 +1134,7 @@ function start2d() {
     if (best === -2) { showMet(); return; }
     if (best >= 0 && all[best].date) { $('pick').hidden = true; focusOn(sel, all[best]); return; }   // 받은 하늘 별엔 날짜가 없다 · 3D를 못 그리면 별 카드
     { let fb = null, fd = 22 * dpr; faint.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y); if (d < fd) { fd = d; fb = f; } });
-      if (fb) { $('pick').hidden = true; if (sky3) { focusOn(sel, faintOf(fb.w)); if (focus) return; } location.href = 'walk-history.html?day=' + encodeURIComponent(fb.w.date); return; } }
+      if (fb) { $('pick').hidden = true; if (sky3) { focusOn(sel, faintOf(fb.w)); if (focus) return; } noStarPick(fb.w); return; } }
     $('pick').hidden = true;   // 빈 하늘 — 위 카드만 닫기(3D와 같게)
   });
   let rt = 0;
@@ -1360,9 +1389,9 @@ function start3d(renderer) {
     // 별 없는 산책의 사진(12/01 가르시아 "별이 없는 산책인데 사진은 있어" → 2번): 다녀와서 적었거나 5분이 안 된 산책도 사진이 있으면
     // 별자리 바깥 둘레에 흐린 작은 점 — 빛나지 않고 별자리·별 수엔 안 들어감. 확대하면 사진 조각, 누르면 그날 창(별 하나 화면 아님)
     const FL = [];
-    if (D.mine && !SHARED && S.isStar && S.hasPhoto) {
+    if (D.mine && !SHARED && S.isStar) {   // 12/02 사진이 없어도 별 없는 산책은 흐린 점(walk-history.html을 하늘로 합치며)
       const fr = S.rng(5000 + md.back * 41);
-      (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === md.ym && !S.isStar(w) && S.hasPhoto(w)).slice(0, 40).forEach((w) => {
+      (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === md.ym && !S.isStar(w) && Number(w.durationMin) > 0).slice(0, 40).forEach((w) => {
         let p = null;
         for (let tries = 0; tries < 24; tries++) {
           const a = fr() * Math.PI * 2, d = 26 + fr() * 9;
@@ -1735,7 +1764,7 @@ function start3d(renderer) {
     { let fb = null, fi = -1, fd = 22; groups.forEach((g, gi) => (g.userData.F || []).forEach((e) => {
         sv.copy(e.p); g.localToWorld(sv); sv.project(camera); if (sv.z > 1) return;
         const d = Math.hypot((sv.x * 0.5 + 0.5) * rc.width - x, (-sv.y * 0.5 + 0.5) * rc.height - y); if (d < fd) { fd = d; fb = e; fi = gi; } }));
-      if (fb) { focusOn(fi, faintOf(fb.w), { at: fb.p }); if (!focus) location.href = 'walk-history.html?day=' + encodeURIComponent(fb.w.date); return; } }
+      if (fb) { focusOn(fi, faintOf(fb.w), { at: fb.p }); if (!focus) noStarPick(fb.w); return; } }
     groups.forEach((g, i) => {
       v.copy(g.position).project(camera);
       if (v.z > 1) return;
