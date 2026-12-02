@@ -360,7 +360,7 @@
 <script src="star-memory.js?v=5"></script>
 <script src="star-card.js?v=2"></script>
 <script src="day-sky.js?v=1"></script>
-<script src="night-extras.js?v=11"></script>
+<script src="night-extras.js?v=12"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 // 데이터(3D 모듈보다 먼저) — 결과는 window.SKYREC. 달마다 별자리(이번 달 + 지난 11달 중 별이 있는 달)
@@ -647,6 +647,8 @@ $('dock').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-date]'); if (!b) return;
   const date = b.getAttribute('data-date'), star = b.getAttribute('data-star') === '1', min = +b.getAttribute('data-min');
   if (!star) {
+    const fw = (WalsonStore.walks() || []).find((w) => wid(w) === b.getAttribute('data-wid'));
+    if (fw && hasPics(fw) && sky3 && !SHARED) { focusOn(sel, faintOf(fw)); if (focus) return; }
     showPick('<span class="tx"><b>' + esc(dayText(date)) + ' · ' + hm(min) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><a class="go" href="walk-history.html?day=' + date + '">기록</a>');
     return;
   }
@@ -664,6 +666,10 @@ $('dock').addEventListener('click', (e) => {
 //   아래 작게 분·거리·킁킁·응가 + [기록 보기 ›](walk-history.html?day=).
 // 산책 목록·가장 오래 걸은 날·2D 별(잠깐 3D로 와서 보고 닫으면 2D)·산책 끝 ?new=1도 같은 길. 닫기 = × · 빈 하늘 · 뒤로(휴대폰 뒤로 가기는 별만 닫음 — history 한 칸).
 // 보고 있는 별을 또 누르면 그대로, 둘레의 다른 별을 누르면 그 별로. 3D를 못 그리면 예전 별 카드(openDay)
+// 별 없는 사진 산책(12/02 가르시아 "사진이 올라간 어떤 형태의 기록이더라도 볼 수 있게" → "그렇게 진행해줘"): 다녀와서 적었거나 5분이 안 된 산책도
+// 사진이 있으면 별과 같은 화면으로 연다 — 빛덩어리만 흐린 회청색(별이 아니라서), 한 문장 끝도 '별' 대신 사진으로. 별 수·별자리엔 여전히 안 들어감
+const faintOf = (w) => ({ walk: w, date: w.date, min: Number(w.durationMin) || 0, h: hourOfWalk(w), faint: true });
+const hasPics = (w) => !!(w && window.WalkPhotos && (WalkPhotos.keysOf ? WalkPhotos.keysOf(w).length : w.photoKey));
 const hourOfWalk = (w) => { const t = w && (w.startedAt || w.endedAt) ? new Date(w.startedAt || w.endedAt) : null; return t && !isNaN(t) ? t.getHours() + t.getMinutes() / 60 : 18; };
 function focusOn(i, s, o) {
   o = o || {};
@@ -702,9 +708,12 @@ function sayOf(i, s, my) {
   const M = window.WalsonMemory, m = D.months[i] && D.months[i].m;
   if (M && m) {
     const days = {}; m.walks.forEach((x) => { if (x.date <= s.date) days[x.date] = 1; });
-    try { return M.sentence(s.walk, { nth: Object.keys(days).length, monthStars: m.walks.map((x) => x.walk), name: D.starName }).text; } catch (e) { /* 아래 한 줄로 */ }
+    try {
+      const t = M.sentence(s.walk, { nth: s.faint ? 0 : Object.keys(days).length, monthStars: m.walks.map((x) => x.walk), name: D.starName }).text;
+      return s.faint ? t.replace(/(별 하나로 남았어요|별이 되어 떴어요|하늘에 한 점 빛으로 남았어요|별자리에 한 점을 보탰어요|별이 됐어요)\.?$/, '사진으로 남았어요.') : t;
+    } catch (e) { /* 아래 한 줄로 */ }
   }
-  return hm(s.min) + '의 산책이 별 하나로 남았어요.';
+  return hm(s.min) + (s.faint ? '의 산책이 사진으로 남았어요.' : '의 산책이 별 하나로 남았어요.');
 }
 // 기록 펼치기 — 위 줄 제목을 그날로(닫으면 paintTitle이 그 달로), 가운데 한 문장, 아래 작은 숫자. 사진은 loadPhotos가 받아 오는 대로 layPhotos
 let recTok = 0, recAt = 0, rec = { settled: true, at: 0, parked: false };
@@ -1029,7 +1038,23 @@ window.__sky = window.__skyrec = { goMonth, setView, sky3, sky2, focusOn, unfocu
 // ── 2D — 같은 화면에서 밤하늘 그림(night.html과 같은 그림, 별자리는 판 위쪽에) ──
 function start2d() {
   const cv = $('c2d'); let sk = null, st = null, raf = 0, dpr = 1;
-  function loop(t) { raf = 0; if (view !== '2d' || document.hidden || !sk) return; sk.draw(cv.getContext('2d'), t); raf = requestAnimationFrame(loop); }
+  // 별 없는 사진 산책(12/02) — 3D처럼 별자리 둘레 바깥에 흐린 작은 점, 누르면 그 기록(별과 같은 화면)
+  let faint = [];
+  function faintDots(i, W, H, bx) {
+    const md = D.months[i]; faint = [];
+    if (!D.mine || SHARED || !md || !md.ym || !S.isStar) return;
+    const fr = S.rng ? S.rng(7000 + i * 41) : Math.random;
+    (WalsonStore.walks() || []).filter((w) => w && typeof w.date === 'string' && w.date.slice(0, 7) === md.ym && !S.isStar(w) && hasPics(w)).slice(0, 40).forEach((w) => {
+      const a = fr() * Math.PI * 2, k = 1.08 + fr() * 0.14;
+      faint.push({ w, x: Math.max(14 * dpr, Math.min(bx.x + bx.w, bx.x + bx.w / 2 + Math.cos(a) * bx.w / 2 * k)), y: Math.max(bx.y, Math.min(bx.y + bx.h * 1.12, bx.y + bx.h / 2 + Math.sin(a) * bx.h / 2 * k)) });   // 오른쪽 행성 문·위 제목 줄을 비켜
+    });
+  }
+  function loop(t) {
+    raf = 0; if (view !== '2d' || document.hidden || !sk) return;
+    const g = cv.getContext('2d'); sk.draw(g, t);
+    if (faint.length) { g.save(); faint.forEach((f, k) => { const al = 0.38 + 0.12 * Math.sin(t / 1400 + k); g.fillStyle = 'rgba(184,194,230,' + al.toFixed(3) + ')'; g.beginPath(); g.arc(f.x, f.y, 2.6 * dpr, 0, 7); g.fill(); }); g.restore(); }
+    raf = requestAnimationFrame(loop);
+  }
   function draw(i) {
     const md = D.months[i], m = md.m;   // 받은 하늘·잘린 링크는 그 달 기록(month())이 없어 별 크기·색만으로
     // 방금 뜬 별(?new=1)은 처음 그릴 때 한 번 날아와 앉는다(밤하늘 화면과 같게 — 새 별 = 마지막 산책의 별)
@@ -1040,6 +1065,7 @@ function start2d() {
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     const W = cv.width, H = cv.height, bx = { x: W * 0.08, y: H * 0.16, w: W * 0.66, h: H * 0.4 };   // 위 줄 아래 ~ 흐린 판 위, 오른쪽 행성 버튼 비켜
     sk = new S.SkyCanvas(W, H, dpr, st, bx);
+    faintDots(i, W, H, bx);
     if (!raf) raf = requestAnimationFrame(loop);
     // 처음 한 번 — 가장 최근 별 위에 누르는 손가락(밤하늘 화면 · 창가 별자리 판과 같은 key)
     if (window.WalsonHand && m && i === 0 && m.walks.length) { const n = st.stars.length + st.over.length - 1; if (n >= 0) { const lp = sk.pos(n); WalsonHand.show(cv, { key: 'star-tap', kind: 'tap', at: [lp.x / W, lp.y / H], delay: 1200 }); } }
@@ -1053,11 +1079,14 @@ function start2d() {
     for (let i = 0; i < all.length; i++) { const p = sk.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
     if (best === -2) { showMet(); return; }
     if (best >= 0 && all[best].date) { $('pick').hidden = true; focusOn(sel, all[best]); return; }   // 받은 하늘 별엔 날짜가 없다 · 3D를 못 그리면 별 카드
+    { let fb = null, fd = 22 * dpr; faint.forEach((f) => { const d = Math.hypot(f.x - x, f.y - y); if (d < fd) { fd = d; fb = f; } });
+      if (fb) { $('pick').hidden = true; if (sky3) { focusOn(sel, faintOf(fb.w)); if (focus) return; } location.href = 'walk-history.html?day=' + encodeURIComponent(fb.w.date); return; } }
     $('pick').hidden = true;   // 빈 하늘 — 위 카드만 닫기(3D와 같게)
   });
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === '2d') draw(sel); }, 150); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && view === '2d' && !raf) raf = requestAnimationFrame(loop); });
+  window.__sky2faint = () => faint.map((f) => ({ x: f.x / dpr, y: f.y / dpr, date: f.w.date }));   // 시험용
   return { draw };
 }
 
@@ -1418,7 +1447,7 @@ function start3d(renderer) {
   function clearFx() { if (!fx) return; scene.remove(fx.root); fx.body.material.dispose(); fx.core.material.dispose(); fx = null; }
   function focusStar(i, s, atLocal) {
     const g = groups[i]; if (!g || !s) return false;
-    const key = wid(s.walk), hit = atLocal ? { p: atLocal } : (g.userData.S || []).find((e) => wid(e.s.walk) === key);
+    const key = wid(s.walk), hit = atLocal ? { p: atLocal } : (g.userData.S || []).find((e) => wid(e.s.walk) === key) || (g.userData.F || []).find((e) => wid(e.w) === key);
     if (!hit) return false;
     rings.forEach((sp) => { if (sp.parent) sp.parent.remove(sp); }); rings.length = 0;
     clearFx();
@@ -1429,13 +1458,13 @@ function start3d(renderer) {
     // 빛덩어리 지름 — 다가간 넓이에서 화면 너비의 0.9쯤(가로가 긴 화면은 높이의 0.62까지), 오래 걸을수록 조금 크게
     const hView = 2 * T.length() * Math.tan(THREE.MathUtils.degToRad(base * FZ) / 2);
     const D0 = Math.min(hView * camera.aspect * 0.9, hView * 0.62) * (0.88 + 0.12 * S.starSize(s.min));
-    const c = new THREE.Color().fromArray(S.todOf(s.h).c.map((v) => v / 255));
+    const c = s.faint ? new THREE.Color(0.62, 0.68, 0.84) : new THREE.Color().fromArray(S.todOf(s.h).c.map((v) => v / 255));   // 별 없는 사진 산책은 흐린 회청빛
     const mk = (map, col) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); sp.renderOrder = 10; sp.scale.set(0.001, 0.001, 1); return sp; };
     const body = mk(orbTex, c), core = mk(glowTex, new THREE.Color(1, 1, 1).lerp(c, 0.3));
     const root = new THREE.Group(); root.position.copy(T); root.add(body); root.add(core);
     scene.add(root);
     // 밝은 색(낮 = 흰빛)일수록 조금 덜 진하게 — 가운데 떠오르는 문장이 묻히지 않게, 네 시간대가 비슷한 밝기로
-    const op = 0.92 * (1.12 - 0.3 * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+    const op = 0.92 * (1.12 - 0.3 * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)) * (s.faint ? 0.75 : 1);
     fx = { root, body, core, D: D0, op, t0: performance.now() + (REDUCE ? 0 : 200), end: 0 };
     return true;
   }
@@ -1678,10 +1707,10 @@ function start3d(renderer) {
     // 빛나는 별(내 하늘 — 산책 기록이 붙은 별)을 누르면 그 별 하나로
     const h = starAt(x, y, rc, 24); if (h) { focusOn(h.i, h.e.s, { at: h.e.p }); return; }
     // 별 없는 사진 산책의 흐린 점 → 그날 창
-    { let fb = null, fd = 22; groups.forEach((g) => (g.userData.F || []).forEach((e) => {
+    { let fb = null, fi = -1, fd = 22; groups.forEach((g, gi) => (g.userData.F || []).forEach((e) => {
         sv.copy(e.p); g.localToWorld(sv); sv.project(camera); if (sv.z > 1) return;
-        const d = Math.hypot((sv.x * 0.5 + 0.5) * rc.width - x, (-sv.y * 0.5 + 0.5) * rc.height - y); if (d < fd) { fd = d; fb = e; } }));
-      if (fb) { location.href = 'walk-history.html?day=' + encodeURIComponent(fb.w.date); return; } }
+        const d = Math.hypot((sv.x * 0.5 + 0.5) * rc.width - x, (-sv.y * 0.5 + 0.5) * rc.height - y); if (d < fd) { fd = d; fb = e; fi = gi; } }));
+      if (fb) { focusOn(fi, faintOf(fb.w), { at: fb.p }); if (!focus) location.href = 'walk-history.html?day=' + encodeURIComponent(fb.w.date); return; } }
     groups.forEach((g, i) => {
       v.copy(g.position).project(camera);
       if (v.z > 1) return;
