@@ -105,14 +105,27 @@
       e.prompt();
     });
   }
+  // 12/02 가르시아 "우리 별을 홈 화면에 둘까요? 이게 무슨 말일까" → "다시 치는 쪽으로": 첫 별 화면에선 옮길 게 이름·견종뿐이라 복사·붙여넣기를 빼고
+  // 홈 화면에 두는 법만 — 홈 화면 왈슨은 첫 별 화면부터 새로(이름·견종을 다시 적음)
+  function openFirstIOS() {
+    var b = sheet('<h3>왈슨을 홈 화면에 둘까요?</h3>' +
+      '<p>앱처럼 바로 열리고, 기록이 지워지지 않아요.</p>' +
+      '<ol><li>사파리 ' + SHARE_ICON + ' <b>공유</b> → <b>홈 화면에 추가</b> → <b>추가</b></li>' +
+      '<li>홈 화면 왈슨에서 이름만 한 번 더 적어요</li></ol>' +
+      '<button type="button" class="wi-btn" data-ok>알겠어요</button>' +
+      '<button type="button" class="wi-btn sub" data-no>나중에</button>');
+    b.querySelector('[data-ok]').addEventListener('click', function () { b.remove(); });
+    b.querySelector('[data-no]').addEventListener('click', function () { b.remove(); });
+  }
   function openIOS(first) {
+    if (first) { openFirstIOS(); return; }
     var link = null;
     var b = sheet('<h3>' + (first ? '우리 별을 홈 화면에 둘까요?' : '왈슨을 홈 화면에 둘까요?') + '</h3>' +
       (first ? '<p>사파리는 오래 안 열면 기록을 지울 수 있어요. 홈 화면 왈슨은 그대로 남아요 — 기록이 적은 지금 옮기는 게 가장 쉬워요.</p>'
         : '<p>홈 화면 아이콘으로 앱처럼 바로 열려요. 아이폰은 홈 화면 왈슨이 사파리와 기록을 따로 가져서, 먼저 기록을 복사해 두고 거기서 붙여 넣어요.</p>') +
       '<ol><li><b>' + (first ? '우리 개 정보 복사하기' : '기록 복사하기') + '</b>를 눌러요</li>' +
       '<li>사파리 아래 가운데 ' + SHARE_ICON + ' <b>공유</b> → <b>홈 화면에 추가</b> → <b>추가</b></li>' +
-      '<li>홈 화면의 왈슨을 열면 <b>기록 가져오기</b>가 떠요 → <b>붙여넣기</b></li></ol>' +
+      '<li>홈 화면 왈슨 첫 화면 왼쪽 위 <b>사파리 기록 가져오기</b> → <b>붙여넣기</b></li></ol>' +
       '<button type="button" class="wi-btn" data-copy disabled>기록 담는 중…</button>' +
       '<p class="wi-ok" data-ok></p>' +
       '<button type="button" class="wi-btn sub" data-no>나중에</button>' +
@@ -166,12 +179,12 @@
 
   // ── 아이폰 홈 화면 앱을 처음 열었을 때: 사파리에서 쓰던 기록 가져오기 ──
   function pendingImport() { return ios && standalone && !get(IMPORT_KEY) && !hasRecords(); }
-  var importing = pendingImport();
-  if (importing) window.WALSON_TRACK_SKIP = true;   // 기기 번호를 넘겨받은 뒤에 센다(같은 사람이 두 번 세어지지 않게)
+  var importing = pendingImport(), importLink = !!window.WALSON_IMPORT_LINK;   // 첫 별 화면은 저절로 안 띄우고 작은 글자로(12/02)
+  if (importing && !importLink) window.WALSON_TRACK_SKIP = true;   // 기기 번호를 넘겨받은 뒤에 센다(같은 사람이 두 번 세어지지 않게)
   function finishImport(reload) {
     set(IMPORT_KEY, new Date().toISOString().slice(0, 10));
     window.WALSON_TRACK_SKIP = false;
-    if (reload) location.replace(location.pathname);
+    if (reload) location.replace(importLink ? 'index.html' : location.pathname);
     else if (window.WalsonTrack) WalsonTrack.send('page_view');
   }
   function openImport() {
@@ -205,13 +218,13 @@
     }
     b.querySelector('[data-new]').addEventListener('click', function () { b.remove(); finishImport(true); });
   }
-  if (importing) {
+  if (importing && !importLink) {
     var show = function () { openImport(); };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
 
   window.WalsonInstall = {
     ios: ios, iosSafari: iosSafari, standalone: standalone,
-    canOffer: canOffer, whenReady: whenReady, open: open, offer: offer, pendingImport: function () { return importing; }
+    canOffer: canOffer, whenReady: whenReady, open: open, offer: offer, pendingImport: function () { return importing; }, openImport: openImport
   };
 })();
