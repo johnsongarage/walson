@@ -90,9 +90,11 @@
   }
 
   // ── 권하는 창 ──
-  function openAndroid() {
-    var b = sheet('<h3>왈슨을 홈 화면에 둘까요?</h3>' +
-      '<p>홈 화면 아이콘으로 앱처럼 바로 열려요. 플레이스토어 설치나 가입이 아니고, 지금 기록이 그대로 이어져요.</p>' +
+  // first — 첫 별 화면(우리 개 이름·견종을 막 정한 때, 12/02): 글을 짧게, 이유를 "우리 별을 지키기"로
+  function openAndroid(first) {
+    var b = sheet('<h3>' + (first ? '우리 별을 홈 화면에 둘까요?' : '왈슨을 홈 화면에 둘까요?') + '</h3>' +
+      (first ? '<p>아이콘으로 앱처럼 바로 열려요. 설치·가입 없이, 지금 정한 그대로예요.</p>'
+        : '<p>홈 화면 아이콘으로 앱처럼 바로 열려요. 플레이스토어 설치나 가입이 아니고, 지금 기록이 그대로 이어져요.</p>') +
       '<button type="button" class="wi-btn" data-go>홈 화면에 두기</button>' +
       '<button type="button" class="wi-btn sub" data-no>나중에</button>');
     b.querySelector('[data-no]').addEventListener('click', function () { b.remove(); });
@@ -103,17 +105,18 @@
       e.prompt();
     });
   }
-  function openIOS() {
+  function openIOS(first) {
     var link = null;
-    var b = sheet('<h3>왈슨을 홈 화면에 둘까요?</h3>' +
-      '<p>홈 화면 아이콘으로 앱처럼 바로 열려요. 아이폰은 홈 화면 왈슨이 사파리와 기록을 따로 가져서, 먼저 기록을 복사해 두고 거기서 붙여 넣어요.</p>' +
-      '<ol><li><b>기록 복사하기</b>를 눌러요</li>' +
+    var b = sheet('<h3>' + (first ? '우리 별을 홈 화면에 둘까요?' : '왈슨을 홈 화면에 둘까요?') + '</h3>' +
+      (first ? '<p>사파리는 오래 안 열면 기록을 지울 수 있어요. 홈 화면 왈슨은 그대로 남아요 — 기록이 적은 지금 옮기는 게 가장 쉬워요.</p>'
+        : '<p>홈 화면 아이콘으로 앱처럼 바로 열려요. 아이폰은 홈 화면 왈슨이 사파리와 기록을 따로 가져서, 먼저 기록을 복사해 두고 거기서 붙여 넣어요.</p>') +
+      '<ol><li><b>' + (first ? '우리 개 정보 복사하기' : '기록 복사하기') + '</b>를 눌러요</li>' +
       '<li>사파리 아래 가운데 ' + SHARE_ICON + ' <b>공유</b> → <b>홈 화면에 추가</b> → <b>추가</b></li>' +
       '<li>홈 화면의 왈슨을 열면 <b>기록 가져오기</b>가 떠요 → <b>붙여넣기</b></li></ol>' +
       '<button type="button" class="wi-btn" data-copy disabled>기록 담는 중…</button>' +
       '<p class="wi-ok" data-ok></p>' +
       '<button type="button" class="wi-btn sub" data-no>나중에</button>' +
-      '<p style="margin:12px 0 0;font-size:12px;">걸은 길·산책 사진은 옮겨지지 않아요(사파리 왈슨엔 그대로 있어요). 다 옮기려면 프로필 → 기록 옮기기(파일).</p>');
+      (first ? '' : '<p style="margin:12px 0 0;font-size:12px;">걸은 길·산책 사진은 옮겨지지 않아요(사파리 왈슨엔 그대로 있어요). 다 옮기려면 프로필 → 기록 옮기기(파일).</p>'));
     var copyBtn = b.querySelector('[data-copy]'), ok = b.querySelector('[data-ok]');
     b.querySelector('[data-no]').addEventListener('click', function () { b.remove(); });
     // 복사는 버튼을 누른 그 순간에 해야 해서(아이폰 규칙) 주소를 미리 만들어 둔다
@@ -123,7 +126,7 @@
     }).then(function (r) {
       link = r.url;
       copyBtn.disabled = false;
-      copyBtn.textContent = '기록 복사하기' + (r.walks ? '(산책 ' + r.walks + '개)' : '');
+      copyBtn.textContent = (first && !r.walks ? '우리 개 정보 복사하기' : '기록 복사하기') + (r.walks ? '(산책 ' + r.walks + '개)' : '');
     }).catch(function (e) { copyBtn.textContent = '기록을 담지 못했어요'; ok.style.color = '#a33a2f'; ok.textContent = e.message; });
     copyBtn.addEventListener('click', function () {
       if (!link) return;
@@ -145,14 +148,19 @@
     else alert('이 브라우저에서는 메뉴(⋮) → "홈 화면에 추가"로 둘 수 있어요.');
   }
   // 저절로 권하기 — 첫 산책을 마친 끝 화면 등. 두 번까지, 한 번 권하면 2주 쉼. 샘플 보기 중엔 안 권함
-  function offer() {
+  // 12/02 가르시아 "왈슨을 홈 화면에 두기를 최초에 유도하는 게 어떨지" → "둘 다 진행해줘": 첫 별 화면(first-star.html — 우리 개 이름·견종을 막 정하고 방이 뜬 뒤)에서
+  // 한 번(opts.first). 아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로라 기록이 적은 이때 옮기는 게 가장 쉽고, 사파리는 오래 안 열면 사이트 기록을 지울 수 있다.
+  // 이때 권한 건 횟수에 넣되 2주 쉼은 두지 않는다 — 끝 화면이 두 번째 기회(그때부터 2주 쉼)
+  function offer(opts) {
+    var first = !!(opts && opts.first);
     if (get('petwalk_sample_mode') === '1') return;
     var s = {};
     try { s = JSON.parse(get(OFFER_KEY)) || {}; } catch (e) { s = {}; }
     if ((s.n || 0) >= 2 || (s.at && Date.now() - s.at < 14 * DAY)) return;
+    if (first && s.first) return;
     whenReady(function () {
-      set(OFFER_KEY, JSON.stringify({ n: (s.n || 0) + 1, at: Date.now() }));
-      if (ios) openIOS(); else openAndroid();
+      set(OFFER_KEY, JSON.stringify(first ? { n: (s.n || 0) + 1, at: 0, first: 1 } : { n: (s.n || 0) + 1, at: Date.now(), first: s.first || 0 }));
+      if (ios) openIOS(first); else openAndroid(first);
     });
   }
 
