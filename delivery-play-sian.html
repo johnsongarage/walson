@@ -61,6 +61,12 @@
     <button type="button" data-v="care" aria-pressed="false">걱정말개</button>
     <button type="button" data-v="tsun" aria-pressed="false">츤데레개</button>
   </div>
+  <p class="lab">반전</p>
+  <div class="opts" id="o-twist">
+    <button type="button" data-v="leash" aria-pressed="true">리드줄</button>
+    <button type="button" data-v="empty" aria-pressed="false">빈 봉투</button>
+    <button type="button" data-v="cod" aria-pressed="false">착불</button>
+  </div>
   <p class="lab">집사 말</p>
   <div class="opts" id="o-say">
     <button type="button" data-v="tap" aria-pressed="true">내가 누르기</button>
@@ -79,6 +85,7 @@
     <div class="acts">
       <button type="button" id="b-start">배달 역할극 시작</button>
       <button type="button" id="b-say" hidden>배달 음식 먹으면 어떡해요!</button>
+      <button type="button" id="b-open" hidden>봉투 열어 보기</button>
       <button type="button" id="b-meme" hidden>방금 장면 짤로</button>
       <button type="button" class="sub" id="b-again" hidden>다시 해 보기</button>
     </div>
@@ -92,8 +99,9 @@
       <li><b>똑똑</b> — 문을 눌러야 열림(6초마다 다시 똑똑, 12초면 저절로)</li>
       <li><b>뚜벅뚜벅</b> — 두 발로 아메리카노를 빨며 입장, 쪼옥</li>
       <li><b>툭</b> — 배달 봉투를 바닥에</li>
-      <li><b>집사 말</b> → "이건 제 거고요" → "배달은 이거예요" → 성격 한마디</li>
-      <li><b>평소로</b> — 봉투·컵은 오늘 방에 남음, [방금 장면 짤로]</li>
+      <li><b>집사 말</b> → "이건 제 거고요" → "배달은 이거예요"</li>
+      <li><b>반전</b> — 리드줄: 봉투를 열면 리드줄이 쑥, "배달 완료. 산책 결재하시죠." · 빈 봉투: 텅, 입가에 부스러기, "배달비로 받았습니다." · 착불: 앞발을 내밀며 "착불입니다." → 간식으로 계산(말은 성격마다 다름)</li>
+      <li><b>평소로</b> — 봉투·컵(리드줄)은 오늘 방에 남음, [방금 장면 짤로]</li>
     </ol>
     <p class="note">두 발로 선 그림은 임시예요(도트 강아지 + 앱이 그린 다리·백팩·봉투). 앱에선 그림 공장이 우리 개 그림으로 4컷(걷기 둘·컵 들기·봉투 내밀기)을 그려요.
       짤은 같은 장면을 다시 그려 세로 영상·GIF로 — 소리는 없고, 음원은 릴스에서 붙여요.</p>
@@ -121,8 +129,14 @@
   var DOOR_FOOT = { x: 101, y: 392 };       // 문 앞 바닥
   var STOP = { x: 330, y: 470 };            // 들어와 멈추는 자리
   var DOOR_BOX = { x: 55, y: 255, w: 95, h: 155 };
-  var LINES = { up: '팁은 간식으로 받습니다.', care: '식기 전에 드세요!', tsun: '…리뷰는 알아서 써.' };
-  var opt = { tone: 'up', say: 'tap', dog: 'maltese' };
+  // 넷째 컷 반전 — 성격마다 말이 다름
+  var TW = {
+    leash: { open: true, a: { up: '배달 완료. 산책 결재하시죠.', care: '이제 같이 나가요!', tsun: '…딱히 나가자는 건 아니고.' } },
+    empty: { open: true, a: { up: '배달비로 받았습니다.', care: '오다가 조금… 다 먹었어요.', tsun: '…원래 빈 거였거든.' } },
+    cod: { open: false, a: { up: '착불입니다.', care: '저… 착불이에요.', tsun: '착불이거든.' },
+      b: { up: '영수증은 생략합니다.', care: '감사합니다, 고객님!', tsun: '…다음에도 시켜.' } }
+  };
+  var opt = { tone: 'up', say: 'tap', dog: 'maltese', twist: 'leash' };
   var cv, g, ph = 'idle', t0 = 0, pokes = [], knocks = 0, said = false, done = false;
   function $(id) { return document.getElementById(id); }
   function now() { return performance.now(); }
@@ -243,7 +257,9 @@
     var tone = o.tone || opt.tone;
     if (p === 'idle') { sitDog(c, HOME.x, HOME.y, 150); return; }
     if (p === 'after') {
-      cup(c, STOP.x - 74, STOP.y + 6, 64); bag(c, STOP.x + 80, STOP.y + 14, 56, 0); sitDog(c, STOP.x, STOP.y, 150);
+      cup(c, STOP.x - 74, STOP.y + 6, 64); bag(c, STOP.x + 80, STOP.y + 14, 56, 0);
+      if ((o.twist || opt.twist) === 'leash') leash(c, STOP.x + 80, STOP.y - 42, 0.5);
+      sitDog(c, STOP.x, STOP.y, 150);
       return;
     }
     if (p === 'gone' || p === 'knock') {
@@ -295,7 +311,7 @@
       word(c, D.x - 60, D.y - D.h - 6, '쪼옥', sp === 1 && (t % 2400) > 300 ? 1 : 0, 26);
       return;
     }
-    if (p === 'talk') {   // 0 집사 말 · 1400 이건 제 거고요 · 3000 배달은 이거예요 · 4600 성격 한마디 · 6400 끝
+    if (p === 'talk') {   // 0 집사 말 · 1400 이건 제 거고요 · 3000 배달은 이거예요 · 4600 끝 → 반전
       var nudge = win(t, 3000, 3600) ? Math.sin((t - 3000) / 600 * Math.PI) * 14 : 0;
       bag(c, D.x + 88 + nudge, D.y + 14, 56, 0);
       var show = t < 1400 ? 0 : t < 1700 ? (t - 1400) / 300 : t < 3000 ? 1 : t < 3300 ? 1 - (t - 3000) / 300 : 0;
@@ -308,11 +324,64 @@
       var top = D.y - D.h - 6;
       if (win(t, 1400, 3000)) bubble(c, D.x - 30, top, '이건 제 거고요', 'dog', 1);
       if (win(t, 3000, 4600)) bubble(c, D.x + 40, top, '배달은 이거예요', 'dog', 1);
-      if (!o.meme && win(t, 4600, 6400)) bubble(c, D.x, top, LINES[tone], 'dog', 1);
+      return;
+    }
+    var tw = o.twist || opt.twist, T = TW[tw], top2 = D.y - D.h - 6, BX = D.x + 88, BY = D.y + 14;
+    if (p === 'open') {   // 봉투 열기를 기다림 — 봉투 둘레 동그라미
+      bag(c, BX, BY, 56, 0);
+      standDog(c, { x: D.x, y: D.y, h: D.h, sip: (t % 2400) < 900 ? 1 : 0.15 });
+      var r = 30 + (t % 1200) / 1200 * 20;
+      c.save(); c.globalAlpha = 1 - (t % 1200) / 1200; c.strokeStyle = '#b8563a'; c.lineWidth = 4;
+      c.beginPath(); c.arc(BX, BY - 30, r, 0, 7); c.stroke(); c.restore();
+      return;
+    }
+    if (p === 'twist') {   // 넷째 컷
+      if (tw === 'cod') {   // 0 앞발 내밀며 착불 · 1400 간식이 날아와 계산 · 2400 인사
+        bag(c, BX, BY, 56, 0);
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0.15 });
+        var pk = clamp(t / 300, 0, 1), px = D.x + 30 + pk * 34, py = D.y - D.h * 0.42;
+        if (t < 2400) { c.save(); c.strokeStyle = '#4a3f35'; c.lineWidth = 3; c.fillStyle = '#fffaf3';
+          c.beginPath(); c.ellipse(px, py, 17, 13, 0, 0, 7); c.fill(); c.stroke();
+          c.fillStyle = '#e8a0a8'; [[-6, -3], [0, -6], [6, -3], [0, 4]].forEach(function (q, i) { c.beginPath(); c.arc(px + q[0], py + q[1], i === 3 ? 5 : 2.6, 0, 7); c.fill(); }); c.restore(); }
+        if (t >= 1400 && t < 2400) { var fk = ease((t - 1400) / 700); bone(c, W / 2 + (px - W / 2) * fk, H + 20 + (py - 10 - H - 20) * fk, fk * 6); }
+        if (t >= 2100) bone(c, D.x + 40, D.y - D.h * 0.36, 0.4);
+        if (t < 1400) bubble(c, D.x + 40, top2, T.a[tone], 'dog', 1);
+        if (win(t, 1400, 2400)) bubble(c, W / 2, H - 4, '…간식으로 계산할게요', 'me', 1);
+        if (t >= 2400) bubble(c, D.x, top2, T.b[tone], 'dog', 1);
+        return;
+      }
+      var ok = ease(t / 500);   // 봉투가 열림
+      bag(c, BX, BY, 56, 0);
+      c.save(); c.globalAlpha = ok; c.fillStyle = '#4a3020'; c.beginPath(); c.ellipse(BX, BY - 56, 18, 6, 0, 0, 7); c.fill(); c.restore();
+      if (tw === 'leash') {   // 리드줄이 쑥
+        var lk = ease((t - 400) / 700);
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0.15, step: t > 1400 ? (t - 1400) / 160 : 0 });   // 신나서 들썩
+        if (lk > 0) leash(c, BX, BY - 56, lk);
+        word(c, BX + 6, BY - 56 - 120 * lk - 30, '!', win(t, 700, 1500) ? 1 : 0, 44);
+      } else {   // 빈 봉투 — 텅, 입가에 부스러기
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0 });
+        word(c, BX, BY - 76, '텅', win(t, 400, 1600) ? 1 : 0, 30);
+        if (t > 1000) { c.save(); c.fillStyle = '#c98a4a'; [[-14, 4], [-6, 9], [5, 6], [12, 10]].forEach(function (q) { c.beginPath(); c.arc(D.x + q[0], D.y - D.h * 0.6 + q[1], 3, 0, 7); c.fill(); }); c.restore();
+          c.save(); c.fillStyle = '#9fd3ef'; c.beginPath(); c.ellipse(D.x + 44, D.y - D.h * 0.86, 6, 10, 0.3, 0, 7); c.fill(); c.restore(); }
+      }
+      if (t >= 900) bubble(c, D.x, top2, T.a[tone], 'dog', 1);
       return;
     }
   }
-  var TALK_MS = 6400;
+  function bone(c, x, y, rot) {   // 뼈다귀 간식
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.fillStyle = '#fff4dc'; c.strokeStyle = '#6b4a2a'; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(-16, -5, 32, 10, 4); c.fill(); c.stroke();
+    [[-16, -5], [-16, 5], [16, -5], [16, 5]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.stroke(); });
+    c.fillRect(-14, -4, 28, 8); c.restore();
+  }
+  function leash(c, x, y, k) {   // 봉투에서 솟는 리드줄(빨강) + 손잡이 고리
+    var hy = y - 120 * k;
+    c.save(); c.strokeStyle = '#c8453a'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - 24, y - 40 * k, x + 24, y - 80 * k, x, hy); c.stroke();
+    c.beginPath(); c.ellipse(x, hy - 14, 12, 16, 0, 0, 7); c.stroke();
+    c.fillStyle = '#d8b04a'; c.beginPath(); c.arc(x, y - 4, 5, 0, 7); c.fill(); c.restore();
+  }
+  var TALK_MS = 4600, TWIST_MS = 4200;
 
   // ── 화면(살아 있는 역할극) ──
   var hintUsed = false;
@@ -324,16 +393,19 @@
     else if (ph === 'drop' && t > DROP_MS + 400) go(opt.say === 'tap' ? 'wait' : 'talk');
     else if (ph === 'wait' && opt.say === 'auto') go('talk');
     else if (ph === 'wait' && t > 3000 && !said) { said = true; go('talk'); }   // 3초 안 누르면 저절로
-    else if (ph === 'talk' && t > TALK_MS) { done = true; go('after'); }
+    else if (ph === 'talk' && t > TALK_MS) go(TW[opt.twist].open && opt.say === 'tap' ? 'open' : 'twist');
+    else if (ph === 'open' && t > 4000) go('twist');   // 4초 안 열면 저절로
+    else if (ph === 'twist' && t > TWIST_MS) { done = true; go('after'); }
     scene(g, ph, now() - t0, { pokes: pokes, hint: ph === 'knock' && !hintUsed });
     requestAnimationFrame(frame);
   }
   function ui() {
     $('b-start').hidden = ph !== 'idle';
     $('b-say').hidden = ph !== 'wait';
+    $('b-open').hidden = ph !== 'open';
     $('b-meme').hidden = ph !== 'after';
     $('b-again').hidden = ph !== 'after';
-    var N = { idle: '', gone: '어디 갔지? 방을 눌러 봐요', knock: '문을 눌러 열어 주세요', enter: '', drop: '', wait: '', talk: '', after: '봉투와 컵은 오늘 하루 방에 남아요' };
+    var N = { idle: '', gone: '어디 갔지? 방을 눌러 봐요', knock: '문을 눌러 열어 주세요', open: '봉투를 눌러 열어 봐요', enter: '', drop: '', wait: '', talk: '', after: '봉투와 컵은 오늘 하루 방에 남아요' };
     $('now').textContent = N[ph] || '';
   }
   function pt(e) {
@@ -350,14 +422,16 @@
         if (p.x > DOOR_BOX.x && p.x < DOOR_BOX.x + DOOR_BOX.w && p.y > DOOR_BOX.y && p.y < DOOR_BOX.y + DOOR_BOX.h) { hintUsed = true; go('enter'); }
         else pokes.push({ x: p.x, y: p.y, at: now() });
       }
+      if (ph === 'open' && Math.abs(p.x - (STOP.x + 88)) < 60 && p.y > STOP.y - 90 && p.y < STOP.y + 40) go('twist');
       if (ph === 'idle') go('gone');
     });
     $('b-start').onclick = function () { pokes = []; said = false; go('gone'); };
     $('b-say').onclick = function () { said = true; go('talk'); };
+    $('b-open').onclick = function () { go('twist'); };
     $('b-again').onclick = function () { go('idle'); };
     $('b-meme').onclick = makeMeme;
     $('view-close').onclick = function () { $('view').hidden = true; $('view-media').innerHTML = ''; };
-    ['tone', 'say', 'dog'].forEach(function (k) {
+    ['tone', 'say', 'dog', 'twist'].forEach(function (k) {
       $('o-' + k).addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         opt[k] = b.dataset.v; [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
@@ -368,7 +442,7 @@
 
   // ── 짤: 같은 장면을 줄인 차례로 다시 그림(세로 9:16) ──
   //   빈 방 0.8초 → 똑똑 1.0 → 입장 2.9 → 툭 0.9 → 말 4.6 → 끝 카드 1.0  ≈ 11초
-  var MEME = [['gone', 800, 1200], ['knock', 1000, 0], ['enter', ENTER_MS, 0], ['drop', DROP_MS + 200, 0], ['talk', 4600, 0], ['end', 1000, 0]];
+  var MEME = [['gone', 800, 1200], ['knock', 1000, 0], ['enter', ENTER_MS, 0], ['drop', DROP_MS + 200, 0], ['talk', TALK_MS, 0], ['twist', TWIST_MS, 0], ['end', 1000, 0]];
   var MEME_T = MEME.reduce(function (s, m) { return s + m[1]; }, 0);
   var room = document.createElement('canvas'); room.width = W; room.height = H; var rg = room.getContext('2d');
   function memeFrame(c, MW, MH, t) {
@@ -377,7 +451,7 @@
     var u = MW / 720;
     c.fillStyle = '#fffaf3'; c.fillRect(0, 0, MW, MH);
     var rh = MH * 0.62, rw = rh * W / H, ry = MH * 0.1, rx = clamp(MW / 2 - (STOP.x / W) * rw, MW - rw, 0);   // 세로 판 — 방 가운데를 크게(문은 왼쪽 끝에 보임)
-    scene(rg, p[0] === 'end' ? 'talk' : p[0], p[0] === 'end' ? 4599 : lt, { meme: true, tone: opt.tone });
+    scene(rg, p[0] === 'end' ? 'twist' : p[0], p[0] === 'end' ? TWIST_MS - 1 : lt, { meme: true, tone: opt.tone, twist: opt.twist });
     c.drawImage(room, rx, ry, rw, rh);
     c.fillStyle = '#4a3f35'; c.textAlign = 'center';
     c.font = '900 ' + Math.round(44 * u) + 'px Pretendard, sans-serif'; c.fillText(BRAND.name, MW / 2, MH - 150 * u);
