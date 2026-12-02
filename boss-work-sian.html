@@ -10,6 +10,7 @@
   개사장 근무 9포즈(2026-12-02 가르시아가 받은 판 — 프렌치불독·정장, 아지트 각도 사장님 책상과 의자를 칸마다 같이 그림, 흰 바탕).
   원본 sian-ref/office/boss_frenchie_src.webp → 흰 바탕을 가장자리부터 지우고 책상 바퀴(왼쪽 아래)에 맞춰 줄 세운 판 sian-ref/office/boss_frenchie.webp(3×3, 칸 560×660, 책상 왼쪽 x20 · 바퀴 y640).
   아홉 칸 책상이 거의 1점 안으로 겹친다 — 그래서 앱은 칸만 바꿔 끼우면 된다(책상은 그대로, 개만 바뀌는 것처럼). 바꿀 때 살짝 눌렸다 펴짐.
+  빈 책상 판 sian-ref/office/boss_empty_src.webp(가르시아가 받은 — 같은 아홉 칸에서 개만 지움) → boss_empty.webp(같은 줄 세우기). 1·3·4·5·7 칸은 깨끗, 2·6·8·9는 물건 든 앞발이 남아 안 씀.
   시안이라 아무것도 저장·전송하지 않는다.
 -->
 <style>
@@ -27,6 +28,7 @@
   .grid button { min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
   .grid button.on { background: var(--butter); border-color: var(--butter); color: var(--butter-ink); }
   .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .acts button.sub { background: #fff; border: 1.5px solid var(--line); color: var(--ink); }
   .acts button { flex: 1; min-height: 48px; border-radius: 14px; border: 0; background: var(--butter); color: var(--butter-ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
   .note { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
   .note + .note { margin-top: 8px; }
@@ -35,54 +37,91 @@
 <body>
 <div class="wrap">
   <h1>개사장 근무 — 칸만 바꿔 끼우기</h1>
-  <p class="lead">책상은 그대로, 사장님만 바뀌어요.</p>
+  <p class="lead">책상은 그대로, 사장님만 바뀌어요. 빈 책상 판도 같은 자리라 앉고·사라지는 게 돼요.</p>
   <div class="panel">
     <div class="stage"><canvas id="cv" width="560" height="560"></canvas></div>
     <p class="now" id="now"></p>
     <div class="grid" id="grid"></div>
-    <div class="acts"><button id="auto">자동으로 돌리기</button></div>
+    <div class="acts"><button id="empty" class="sub">빈 책상</button><button id="auto">근무 돌리기</button><button id="gag">꽈당 낮잠</button></div>
   </div>
   <div class="panel">
     <p class="note">아홉 칸의 책상이 거의 같은 자리에 겹쳐요. 그래서 칸만 바꿔도 책상이 튀지 않아요.</p>
+    <p class="note">꽈당 낮잠: 엎드려 자다(Zzz) → 같은 칸 빈 책상으로(키보드만 남음 — 책상 뒤로 미끄러짐) → 꽈당·흔들림·먼지 → 결재 대기로 시치미. 새로 받은 그림 없이 두 판만으로.</p>
     <p class="note">칸마다 명패·컵이 있다 없다 해요(타자·웹캠·닭다리·신문). 바꿀 때 소품이 나타났다 사라지는 게 보여요.</p>
   </div>
 </div>
 <script>
 (function () {
   var CW = 560, CH = 660;
+  // 앉은 판(boss_frenchie) 칸 번호 → 이름. 빈 판(boss_empty)은 같은 칸 자리에 개만 지운 그림 — 1·3·4·5·7은 깨끗, 2·6·8·9는 앞발이 둥둥 떠 있어 안 씀
   var POSES = [
     { i: 4, name: '결재 대기' }, { i: 0, name: '타자' }, { i: 5, name: '전화' },
     { i: 1, name: '독서' }, { i: 7, name: '닭다리' }, { i: 2, name: '기지개' },
     { i: 3, name: '엎드려 잠' }, { i: 8, name: '신문' }, { i: 6, name: '화상 회의' }];
   var cv = document.getElementById('cv'), c = cv.getContext('2d');
-  var img = new Image(); img.src = 'sian-ref/office/boss_frenchie.webp?v=1';
-  var cur = 0, swapAt = 0, auto = true, nextAt = 0;
-  var grid = document.getElementById('grid');
+  var occ = new Image(); occ.src = 'sian-ref/office/boss_frenchie.webp?v=1';
+  var emp = new Image(); emp.src = 'sian-ref/office/boss_empty.webp?v=1';
+  var grid = document.getElementById('grid'), nowEl = document.getElementById('now');
+  // 지금 보이는 장면: { sheet: occ|emp, i: 칸 } + 효과
+  var frame = { sheet: emp, i: 4 }, swapAt = 0, auto = false, nextAt = 0, cur = -1;
+  var gag = null;   // 꽈당: { t0 }
+  function show(sheet, i) { frame = { sheet: sheet, i: i }; swapAt = performance.now(); }
+  function mark(k) { [].forEach.call(grid.children, function (b, j) { b.classList.toggle('on', j === k); }); }
   POSES.forEach(function (p, k) {
     var b = document.createElement('button'); b.textContent = p.name;
-    b.onclick = function () { auto = false; autoBtn(); go(k); };
+    b.onclick = function () { stopAll(); go(k); };
     grid.appendChild(b);
   });
-  function go(k) { cur = k; swapAt = performance.now(); nextAt = swapAt + 2400;
-    document.getElementById('now').textContent = POSES[k].name;
-    [].forEach.call(grid.children, function (b, j) { b.classList.toggle('on', j === k); }); }
-  function autoBtn() { document.getElementById('auto').textContent = auto ? '멈추기' : '자동으로 돌리기'; }
-  document.getElementById('auto').onclick = function () { auto = !auto; autoBtn(); if (auto) nextAt = performance.now() + 600; };
+  function go(k) { cur = k; gag = null; show(occ, POSES[k].i); nextAt = performance.now() + 2400; nowEl.textContent = POSES[k].name; mark(k); }
+  function stopAll() { auto = false; gag = null; btns(); }
+  function btns() { document.getElementById('auto').textContent = auto ? '멈추기' : '근무 돌리기'; }
+  document.getElementById('auto').onclick = function () { gag = null; auto = !auto; btns(); if (auto) { if (frame.sheet === emp) go(0); nextAt = performance.now() + 600; } };
+  document.getElementById('empty').onclick = function () { stopAll(); cur = -1; show(emp, 4); nowEl.textContent = '빈 책상'; mark(-1); };
+  document.getElementById('gag').onclick = function () { stopAll(); cur = 6; mark(6); gag = { t0: performance.now() }; show(occ, 3); nowEl.textContent = '꾸벅…'; };
+  // 꽈당: 엎드려 잠(0~2.6초, Zzz·흔들) → 빈 책상(키보드만 남음 — 책상 뒤로 미끄러져 사라짐) → 꽈당·흔들림·먼지 → 1초 쉬고 결재 대기로 시치미
+  function gagStep(t) {
+    var u = t - gag.t0;
+    if (u < 2600) return { zzz: true, sway: Math.sin(u / 260) * 2 };
+    if (u < 2700) { if (frame.sheet !== emp) { show(emp, 3); nowEl.textContent = '…어?'; } return { drop: (u - 2600) / 100 }; }
+    if (u < 3500) { if (nowEl.textContent !== '꽈당!') nowEl.textContent = '꽈당!'; var k = (u - 2700) / 800; return { bang: k, shake: (1 - k) * 7 * Math.sin(u / 22) }; }
+    if (u < 4600) return {};
+    if (frame.sheet !== occ || frame.i !== 4) { show(occ, 4); nowEl.textContent = '(아무 일 없었다)'; mark(0); }
+    if (u > 7000) { gag = null; }
+    return {};
+  }
   function draw(t) {
     c.imageSmoothingEnabled = false;
+    var fx = gag ? gagStep(t) : {};
     c.fillStyle = '#efe3d3'; c.fillRect(0, 0, 560, 560);
-    // 방 바닥 마름모(아지트 각도 2:1)
+    c.save(); if (fx.shake) c.translate(fx.shake, 0);
     c.fillStyle = '#e2cfb6'; c.beginPath(); c.moveTo(280, 250); c.lineTo(560, 390); c.lineTo(280, 530); c.lineTo(0, 390); c.closePath(); c.fill();
+    var img = frame.sheet;
+    var s = 0.78, w = CW * s, h = CH * s, x = 280 - w / 2 + 6, base = 540;
     if (img.complete && img.naturalWidth) {
-      var p = POSES[cur], sx = (p.i % 3) * CW, sy = Math.floor(p.i / 3) * CH;
-      var u = Math.min(1, (t - swapAt) / 220), sq = 1 - 0.05 * Math.sin(u * Math.PI);   // 바꿀 때 살짝 눌림
-      var s = 0.78, w = CW * s, h = CH * s, x = 280 - w / 2 + 6, base = 540;
-      c.drawImage(img, sx, sy, CW, CH, x, base - h * sq, w, h * sq);
+      var sx = (frame.i % 3) * CW, sy = Math.floor(frame.i / 3) * CH;
+      var u = Math.min(1, (t - swapAt) / 220), sq = 1 - 0.05 * Math.sin(u * Math.PI);
+      c.save(); if (fx.sway) { c.translate(x + w * 0.55, base - h * 0.55); c.rotate(fx.sway * Math.PI / 180); c.translate(-(x + w * 0.55), -(base - h * 0.55)); }
+      c.drawImage(img, sx, sy, CW, CH, x, base - h * sq, w, h * sq); c.restore();
     }
-    if (auto && t > nextAt) go((cur + 1) % POSES.length);
+    c.restore();
+    if (fx.zzz) {   // Zzz — 의자 위로 떠오름
+      c.font = '900 30px Pretendard, sans-serif'; c.fillStyle = '#4a3f35';
+      for (var z = 0; z < 3; z++) { var q = ((t / 1400) + z / 3) % 1; c.globalAlpha = 1 - q; c.fillText('z', 330 + q * 50 + z * 4, 200 - q * 90); }
+      c.globalAlpha = 1;
+    }
+    if (fx.bang != null) {   // 꽈당 글씨 + 책상 뒤 먼지
+      var k = fx.bang;
+      c.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (var d = 0; d < 7; d++) { var ang = Math.PI + d / 6 * Math.PI; c.fillStyle = '#d9c7ae';
+        c.beginPath(); c.arc(360 + Math.cos(ang) * 40 * (0.4 + k), 250 + Math.sin(ang) * 22 * (0.4 + k) - k * 18, 14 * (1 - k * 0.5), 0, 7); c.fill(); }
+      c.font = '900 ' + Math.round(44 + 8 * Math.sin(Math.min(1, k * 4) * Math.PI)) + 'px Pretendard, sans-serif';
+      c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = '#fffaf3'; c.strokeText('꽈당!', 380, 150); c.fillStyle = '#a3466a'; c.fillText('꽈당!', 380, 150);
+      c.textAlign = 'start'; c.globalAlpha = 1;
+    }
+    if (auto && !gag && t > nextAt) go((cur + 1) % POSES.length);
     requestAnimationFrame(draw);
   }
-  go(0); autoBtn(); requestAnimationFrame(draw);
+  nowEl.textContent = '빈 책상'; btns(); requestAnimationFrame(draw);
 })();
 </script>
 </body>

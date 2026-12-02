@@ -334,3 +334,9 @@ Actions in the 9 cells (left to right, top to bottom):
 9. Bottom-right: leaning over the desk reading a wide-open newspaper or report.
 Pure white background (#FFFFFF) everywhere, no floor, no walls, no cast shadows, no sparkles. Square image (1:1).
 ```
+
+### 빈 책상 판(12/02 가르시아가 같은 대화에서 받은 — 같은 아홉 칸에서 개만 지움 → `boss_empty_src.webp` → `boss_empty.webp`)
+
+앉은 판과 같은 자리로 거의 1점 안에 겹친다(가운데 칸 비교: 다른 곳은 개뿐). 1·3·4·5·7 칸은 깨끗, 2·6·8·9는 물건 든 앞발이 둥둥 남아 안 씀.
+쓰는 곳: 가운데 칸(명패만) = 방에 놓는 빈 사장님 책상 · 앉은 칸 ↔ 같은 칸 빈 책상 = 앉기·사라지기.
+**꽈당 낮잠은 새 그림 없이 된다**(`boss-work-sian.html` [꽈당 낮잠]): 엎드려 잠(4) + Zzz → 같은 칸 빈 책상(키보드만 남음 — 책상 뒤로 미끄러짐) → 꽈당·흔들림·먼지 → 결재 대기(5)로 시치미. G·G2 판은 받지 않아도 된다.
