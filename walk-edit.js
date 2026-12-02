@@ -2,6 +2,8 @@
 // 하늘 화면(sky.html) 별 하나 · 기록 보기 위에 아래에서 올라오는 남색 판. 예전 그날 창(walk-history.html)의 [기록 고치기]를 옮겨 온 것 —
 // 답(충분했나요·응가·킁킁·하늘·있었던 일)·사진 더하기·빼기·별에 적을 한 줄·다녀와서 적은 산책의 걸은 시간, [별로 올리기](walk-stars.js rescue), [이 산책 지우기].
 // 쓰는 법: WalsonWalkEdit.open(산책, { onDone: function (kind, date) {} }) — kind = 'saved' | 'deleted' | 'rescued'
+// 산책 끝 모양(12/02 가르시아 "기록 고치기 화면이 산책 끝난 뒤 작성할 화면이야" → "하늘로 바로"): open(산책, { write: { title, sub, chips } }) —
+//   제목·[저장하기], 위에 받은 것 칩·선물 도착(walk-gift.js), 응가에 답하면 응가 캐릭터·남의 응가 줄, 받아 둔 친구 카드 줄. [이 산책 지우기]는 없음
 // 모두 이 휴대폰 안에서만(기록·사진·별 기억), 밖으로 보내지 않는다.
 (function () {
   'use strict';
@@ -10,7 +12,7 @@
   var css = document.createElement('style');
   css.textContent =
     '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
-    '.we[hidden]{display:none}' +
+    '.we[hidden],.we [hidden]{display:none!important}' +
     '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:rgba(12,14,40,.5);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border-radius:22px 22px 0 0;' +
     'border-top:1px solid rgba(255,255,255,.14);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:Pretendard,system-ui,sans-serif;' +
     'transform:translateY(0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}' +
@@ -41,6 +43,11 @@
     '.we-confirm{margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-size:15px;line-height:1.5;word-break:keep-all}' +
     '.we-confirm .row{display:flex;gap:8px;margin-top:10px}.we-confirm button{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:none;color:#f1eeff;font:inherit;font-weight:800;cursor:pointer}' +
     '.we-confirm button.go{background:#b4567a;border-color:transparent;color:#fff}' +
+    '.we-top{margin-top:2px}.we-top p{margin:2px 0 0;font-size:15px;color:rgba(230,224,255,.75)}' +
+    '.we-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.we-chips span{padding:6px 11px;border-radius:999px;background:rgba(255,211,138,.16);border:1px solid rgba(255,211,138,.5);color:#fff3dc;font-size:14px;font-weight:700}' +
+    '.we-gift:not([hidden]){display:block;margin-top:10px}' +
+    '.we-links{margin-top:12px;display:flex;flex-direction:column;gap:8px}.we-links button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}' +
+    '.we-links button::after{content:"›";font-size:20px;color:rgba(255,211,138,.9)}' +
     '.we button:focus-visible,.we input:focus-visible,.we label:focus-within{outline:2px solid #ffd38a;outline-offset:2px}' +
     '@media (prefers-reduced-motion:reduce){.we-sheet{transition:none}}';
   document.head.appendChild(css);
@@ -58,9 +65,9 @@
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'we-title');
     box.innerHTML = '<section class="we-sheet"><div class="we-grip" aria-hidden="true"></div>' +
       '<div class="we-head"><h3 id="we-title">기록 고치기</h3><button type="button" class="we-x" id="we-x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div id="we-body"></div>' +
+      '<div class="we-top" id="we-top"></div><div id="we-body"></div>' +
       '<button type="button" class="we-save" id="we-save">저장</button>' +
-      '<button type="button" class="we-rescue" id="we-rescue" hidden></button>' +
+      '<button type="button" class="we-rescue" id="we-rescue" hidden></button><div class="we-links" id="we-links"></div>' +
       '<button type="button" class="we-del" id="we-del">이 산책 지우기</button><div id="we-confirm"></div></section>';
     document.body.appendChild(box);
     $('we-x').addEventListener('click', function () { close(false); });
@@ -96,11 +103,30 @@
     // 별로 올리기 — 다녀와서 적은 산책 중 그날 사진이 있는 것만, 한 달 몇 번(walk-stars.js)
     var S = window.WalsonStars, rb = $('we-rescue');
     if (S && S.rescueState) {
-      var st = S.rescueState(w), max = S.rescueMax ? S.rescueMax() : 5, left = S.rescueLeft ? S.rescueLeft(String(w.date).slice(0, 7)) : 0;
+      var wp = Object.assign({}, w, { photoKeys: ed.keys.slice(), photoKey: ed.keys[0] });   // 이 판에서 막 넣은 사진도 셈(12/02 — 사진을 넣어도 버튼이 안 떴다)
+      var st = S.rescueState(wp), max = S.rescueMax ? S.rescueMax() : 5, left = S.rescueLeft ? S.rescueLeft(String(w.date).slice(0, 7)) : 0;
       if (st === 'ok') { rb.hidden = false; rb.disabled = false; rb.textContent = '✦ 별로 올리기 (이번 달 ' + (max - left) + '/' + max + ')'; }
-      else if (st === 'used' && w.logged === 'after') { rb.hidden = false; rb.disabled = true; rb.textContent = '이번 달 별로 올리기는 다 썼어요 (' + max + '/' + max + ')'; }
+      else if (st === 'used' && w.logged === 'after' && wp.photoKey) { rb.hidden = false; rb.disabled = true; rb.textContent = '이번 달 별로 올리기는 다 썼어요 (' + max + '/' + max + ')'; }
       else rb.hidden = true;
     } else rb.hidden = true;
+    links();
+  }
+  // 산책 끝 모양일 때 아래 줄 — 답을 먼저 저장하고 넘어간다(돌아오면 하늘 기록 판이 다시 열림)
+  function links() {
+    var el = $('we-links'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
+    var a = ed.a, t = ed.w.endedAt || ed.w.loggedAt || ed.w.startedAt || ed.w.date || '';
+    function row(text, url) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', function () { go(url); }); el.appendChild(b); }
+    if (a.poop === '1' || a.poop === '2') row(ed.w.poopToon ? '응가 캐릭터 다시 만들기' : '응가 캐릭터로 가족에게 보내기', 'poop-toon.html?walk=' + encodeURIComponent(String(t)));
+    if (a.poop !== undefined) row('남의 응가도 치웠다면', 'poop-toon.html?mode=catch&walk=' + encodeURIComponent(String(t)));
+    var pend = 0; try { pend = WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { /* 없음 */ }
+    if (pend) row('받아 둔 친구 카드 ' + pend + '장 · 넣을지 고르기', 'dex.html?pending=1');
+  }
+  function go(url) { if (save(true)) location.href = url; }
+  function top() {
+    var el = $('we-top'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
+    if (wr.sub) { var p = document.createElement('p'); p.textContent = wr.sub; el.appendChild(p); }
+    if (wr.chips && wr.chips.length) { var c = document.createElement('div'); c.className = 'we-chips'; wr.chips.forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; c.appendChild(sp); }); el.appendChild(c); }
+    if (window.WalsonGift) { var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g); }
   }
   function photos() {
     var el = $('we-ph'), P = window.WalkPhotos; if (!el) return;
@@ -184,7 +210,11 @@
     var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
     ed = { w: w, key: keyOf(w), keys: window.WalkPhotos ? WalkPhotos.keysOf(w).slice() : [], added: [], drop: [], urls: [], line: my && my.line || '', min: Number(w.durationMin) || '',
       a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [] } };
-    paint(); box.hidden = false;
+    var wr = opts.write;
+    $('we-title').textContent = wr ? (wr.title || '오늘 산책 기록') : '기록 고치기';
+    $('we-save').textContent = wr ? '저장하기' : '저장';
+    $('we-del').hidden = !!wr;
+    top(); paint(); box.hidden = false;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!reduce) { box.classList.add('in'); requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.remove('in'); }); }); }
     setTimeout(function () { var x = $('we-x'); if (x) x.focus(); }, 50);

@@ -380,7 +380,8 @@
 <script src="walk-stars.js?v=29"></script>
 <script src="star-memory.js?v=5"></script>
 <script src="star-card.js?v=6"></script>
-<script src="walk-edit.js?v=2"></script>
+<script src="walk-gift.js?v=3"></script>
+<script src="walk-edit.js?v=3"></script>
 <script src="day-sky.js?v=4"></script>
 <script src="night-extras.js?v=16"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -470,6 +471,8 @@ $('back').addEventListener('click', (e) => {
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3000); }
 // 산책 끝 [하늘에서 보기](?new=1 — 11/30 밤하늘 화면을 합치며 이리로): 방금 뜬 별. 3D는 그 달로 날아가 고리 + 위 카드, 2D는 새 별이 날아와 앉고 한 줄 알림.
 // 다시 열거나 새로 고침해도 또 날아오지 않게 주소에서 지운다(고른 보기는 이미 기억했다)
+// 산책 끝(walk-end.html이 넘김, 12/02 "하늘로 바로") — &write=1이면 그 산책 별을 띄운 뒤 기록 판을 산책 끝 모양으로 올린다(아래 fresh 쓰는 곳)
+const WRITE = !SHARED && /[?&]write=1(&|$)/.test(location.search);
 let fresh = null;
 if (!SHARED && /[?&]new=1(&|$)/.test(location.search)) {
   const lw = S.lastWalkStar(), ws = WalsonStore.walks() || [], w = ws[ws.length - 1];
@@ -676,9 +679,9 @@ function noStarPick(w) {
   showPick('<span class="tx"><b>' + esc(dayText(w.date)) + ' · ' + hm(Number(w.durationMin) || 0) + '</b><small>별 없는 산책(다녀와서 적었거나 5분 미만)</small></span><button type="button" class="go" data-edit="' + esc(wid(w)) + '">기록 고치기</button>');
 }
 // 기록 고치기 판(walk-edit.js — 12/02 walk-history.html에서 옮겨 옴) — 고치면 그 산책으로 다시 열고, 지우면 그 달 하늘로
-function openEditOf(w) {
+function openEditOf(w, more) {
   if (!w || !window.WalsonWalkEdit) return;
-  WalsonWalkEdit.open(w, { toast, onDone: (kind, date, w2) => {
+  WalsonWalkEdit.open(w, { toast, write: more && more.write, onDone: (kind, date, w2) => {
     if (kind === 'deleted') { toast('지웠어요'); setTimeout(() => location.replace('sky.html'), 600); return; }
     location.replace('sky.html?w=' + encodeURIComponent(wid(w2)) + (kind === 'rescued' ? '&r=1' : ''));
   } });
@@ -1085,6 +1088,12 @@ if (fresh) {
   else if (sky3 && !fs && f.walk) { if (view === '2d') setView('3d', true); focusOn(f.i, faintOf(f.walk)); }   // 별 없는 산책 — 흐린 점의 기록으로
   else if (!fs && f.walk) noStarPick(f.walk);
   else if (f.msg) toast(f.msg);
+}
+if (WRITE) {
+  const ws = WalsonStore.walks() || [], w = (fresh && fresh.walk) || (fresh && ws.find((x) => wid(x) === fresh.wid)) || ws[ws.length - 1];
+  let top = null; try { top = JSON.parse(sessionStorage.getItem('walson_end_top')); } catch (e) { /* 없음 */ }
+  if (top && w && top.wid !== wid(w)) top = null;
+  if (w) setTimeout(() => { $('pick').hidden = true; openEditOf(w, { write: top || {} }); }, fresh && fresh.msg ? 2200 : 700);
 }
 fresh2d = null;
 window.__sky = window.__skyrec = { goMonth, setView, sky3, sky2, focusOn, unfocus, state: () => ({ view, sel, shared: SHARED, tall: dock.classList.contains('tall'), dock: dockState(), focus: focus ? { i: focus.i, date: focus.s.date, min: focus.s.min } : null, photos: photos.length }) };   // 시험용
