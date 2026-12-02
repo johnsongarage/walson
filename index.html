@@ -31,6 +31,18 @@
     // 넘어가는 동안 이 화면은 그리지 않는다(11/18 가르시아 "가운데만 새로 바뀐 얼굴이 잠깐 떴다가 다시 또 화면이 바뀐다") —
     // 예전엔 넘어가기 직전에 여기 시작 화면이 잠깐 그려지고 '이번에 봤음' 표시까지 남겨서 [동네] 쪽 시작 화면은 안 나왔다.
     // no-splash면 splash.js가 표시를 남기지 않는다. 바탕은 앱 아이콘과 같은 크림(manifest background_color)
+    // 홈 화면 앱으로 새로 열면 마지막에 보던 탭으로(12/02 가르시아 "열던 탭 기억해서 그 탭으로 열리게" — tabbar.js가 walson_last_tab에 적음).
+    // 처음 온 사람(끝낸 산책도 없고)·홍보 링크(?from=)·샘플은 아래 원래 나눔대로. 브라우저로 연 것은 예전처럼 [동네]
+    try {
+      var sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      var lt = localStorage.getItem('walson_last_tab'), wk = JSON.parse(localStorage.getItem('petwalk_walks') || '[]');
+      var TAB_URL = { town: 'town.html', azit: 'azit.html', card: 'my-card.html' };
+      if (sa && lt && Array.isArray(wk) && wk.length && !/[?&]from=/.test(location.search) && localStorage.getItem('petwalk_sample_mode') !== '1' &&
+          !localStorage.getItem('petwalk_active_walk') && !localStorage.getItem('petwalk_active_route')) {
+        if (lt === 'today') return;   // [산책] = 여기 그대로
+        if (TAB_URL[lt]) { document.documentElement.classList.add('no-splash'); location.replace(TAB_URL[lt]); return; }
+      }
+    } catch (e4) { /* 모르면 아래 원래대로 */ }
     var de = document.documentElement;
     de.classList.add('no-splash');
     de.style.background = '#fff6e2';
@@ -536,7 +548,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=13" data-tab="today"></script>
+<script src="tabbar.js?v=14" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
