@@ -285,6 +285,19 @@
   /* 글씨가 떠오를 때 뒤(하늘·빛덩어리·그날 하늘)를 한 겹 어둡게 — 12/01 가르시아 "글씨가 올라올 때는 전체적으로 밝기를 낮추는 필터" */
   .frec::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(5, 6, 26, 0) 0, rgba(5, 6, 26, .34) var(--frt, 90px));   /* 위 줄(그날 제목)은 어둡게 안 함 */ opacity: 0; transition: opacity 1s ease; pointer-events: none; }
   .frec.on::before { opacity: 1; transition-delay: .55s; }
+  /* B 낮처럼(12/02 가르시아 "초반에는 b로 가서 극적으로 보이게") — 밝은 시간대 그날 하늘을 진짜 하늘색으로 칠한 동안(day-sky.js PAINT):
+     글씨는 진한 남색, 빛덩어리는 하늘 위에 뜬 흰 원(3D 빛덩어리는 칠한 하늘 아래라 안 보임), 어둡게 덮던 막은 끔 */
+  .forb { position: absolute; left: 50%; top: 46%; width: min(86vw, 62vh); aspect-ratio: 1; transform: translate(-50%, -50%) scale(.2); border-radius: 50%; z-index: -1; pointer-events: none; opacity: 0;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .62), rgba(255, 255, 255, .24) 60%, rgba(255, 255, 255, 0)); transition: opacity 1s ease .5s, transform 1.3s cubic-bezier(.2, .8, .2, 1) .4s; }
+  body.daypaint .frec.on .forb { opacity: 1; transform: translate(-50%, -50%); }
+  body.daypaint .frec, body.daypaint .top { --ink: #1f2340; --soft: rgba(31, 35, 64, .72); --gold: #8a5a00; color: #1f2340; }
+  body.daypaint .frec::before, body.daypaint .fsay::before { display: none; }
+  body.daypaint .fdim { opacity: 0 !important; }
+  body.daypaint .top { background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); transition: background .8s; }
+  body.daypaint .back { background: rgba(31, 35, 64, .1); }
+  body.daypaint .fsay b { text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+  body.daypaint .fnums { text-shadow: none; }
+  body.daypaint .frec .fx, body.daypaint .fnav { background: rgba(31, 35, 64, .1); color: #1f2340; }
   .frec.out { opacity: 0; transition: opacity .26s ease; }
   .frec.reset, .frec.reset * { transition: none !important; }
   @media (prefers-reduced-motion: reduce) { .frec, .frec *, .fph { transition: none !important; } .frec .fsay > * { filter: none; } }
@@ -315,6 +328,7 @@
 <!-- 별 하나(11/30 다시 짬) — 그 별로 다가가면 동그란 빛덩어리가 바탕에 깔리고, 그 위에 그날 기록(한 문장 · 지그재그 사진 · 아래 작은 숫자) -->
 <div class="fdim" id="fdim"></div>
 <section class="frec" id="frec" aria-label="그날 산책 기록" hidden>
+  <div class="forb" aria-hidden="true"></div>
   <button type="button" class="fx" id="frec-x" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <button type="button" class="fnav l" id="fprev" aria-label="앞날 산책" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.25 5.5 8.75 12l6.5 6.5"/></svg></button><button type="button" class="fnav r" id="fnext" aria-label="다음 날 산책" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5 15.25 12l-6.5 6.5"/></svg></button>
   <div class="fmid"><div class="fsay" id="fsay"></div><div class="ftrack" id="ftrack" hidden><div class="fstrip" id="fstrip"></div></div></div>
@@ -364,7 +378,7 @@
 <script src="walk-stars.js?v=28"></script>
 <script src="star-memory.js?v=5"></script>
 <script src="star-card.js?v=2"></script>
-<script src="day-sky.js?v=2"></script>
+<script src="day-sky.js?v=3"></script>
 <script src="night-extras.js?v=15"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
@@ -697,7 +711,7 @@ function unfocus(fromPop) {
   if (!focus) return;
   focus = null;
   if (sky3) sky3.unfocus();
-  hideRecord(); closePhoto(); if (DSK) DSK.hide(); document.body.classList.remove('brightsky');
+  hideRecord(); closePhoto(); if (DSK) DSK.hide(); document.body.classList.remove('brightsky', 'daypaint');
   $('fdim').classList.remove('on');
   dock.classList.remove('away'); document.body.classList.remove('focusing');
   paintTitle();
@@ -749,7 +763,8 @@ function paintRecord(i, s, o) {
   const day = DSK ? DSK.show({ date: s.date, min: startMin == null ? null : (startMin + (Number(w.durationMin) || 0) / 2) % 1440, weather: w.weather }) : null;
   $('t2').textContent = tod + clock + ' 산책' + (day && day.label ? ' · ' + day.label : '');
   // 밝은 그날 하늘이면 문장 뒤 어둠을 진하게, 빛덩어리는 덜 진하게(밝은 바탕에 빛을 더하면 하얗게 날아감)
-  const bright = !!(day && day.light); document.body.classList.toggle('brightsky', bright);
+  const paint = !!(day && day.paint), bright = !!(day && day.light) && !paint;
+  document.body.classList.toggle('brightsky', bright); document.body.classList.toggle('daypaint', paint);
   const F = sky3 && sky3.fx ? sky3.fx() : null; if (F && bright && !F.dimmed) { F.op *= 0.6; F.dimmed = 1; }
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
   $('fsay').innerHTML = (o.fresh ? '<span class="tag">' + esc(o.fresh) + '</span>' : '') + '<b>' + esc(sayOf(i, s, my)) + '</b>' + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '');
