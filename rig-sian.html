@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>관절 인형 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  관절 인형 시안(2026-12-02 가르시아 "이런 거를 새로 찍는 것보다 앱에서 기존 시안으로 만드는 쪽은 어때? 관절을 꺾기 좋게" → Claude "통째로 도는 건 앱이,
+  팔다리 몇 군데는 관절로, 표정·몸이 완전히 바뀌는 한 컷만 그림으로 — 먼저 지금 있는 시바 도트를 잘라 시험" → "해 봐").
+  지금 있는 견종 도트(icons/dot-dogs/shiba.webp — 앞을 보고 앉은 한 장)를 _dev/rig-cut.py로 머리·몸통·오른 앞다리(아랫마디)로 자르고,
+  눈 둘(감은 눈·놀란 눈)은 눈 자리만 덧칠 → sian-ref/rig/shiba_*.png. 새 그림은 한 장도 받지 않았다.
+  장면: 사장님 의자(앱이 그린 임시 의자)에 앉아 책상 뒤 — 몸 아래는 책상 앞판이 가려서 다리를 몸에서 지우지 않아도 된다.
+  [의자째 넘어가기] 정면에서 뒤로 넘어가는 건 의자째 세로로 납작해지며(멀어짐) 책상 뒤로 떨어지고 → 네 발만 책상 위로 버둥 → 빼꼼 → 시치미.
+  [점 맞추기]를 켜면 다 그린 장면을 점 칸(4점)에 다시 맞춰, 돌린 부품도 도트가 비뚤게 뭉개지지 않게(도트 하나 규칙). 끄면 매끈하게 돌린 그대로 — 둘을 견주어 본다.
+  시안이라 아무것도 저장·전송하지 않는다.
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --accent: #b8563a; --tint: #f3ddd2;
+    --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74, 63, 53, .07); }
+  .stage { border: 3px solid var(--ink); background: #efe3d3; }
+  .stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .acts button { flex: 1 1 40%; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--butter); color: var(--butter-ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .acts button.sub { background: #fff; border: 1.5px solid var(--line); color: var(--ink); font-weight: 800; }
+  .acts button.sub[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+  .now { margin: 8px 2px 0; font-size: 14px; color: var(--soft); min-height: 20px; }
+  h2 { margin: 0 0 8px; font-size: 17px; font-weight: 900; }
+  .note { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+  .note + .note { margin-top: 8px; }
+  .note b { font-weight: 900; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>관절 인형 — 지금 있는 그림으로</h1>
+  <p class="lead">새 그림 없이 시바 도트 한 장을 머리·몸통·앞다리로 잘라 움직였어요.</p>
+
+  <div class="panel">
+    <div class="stage"><canvas id="cv" width="720" height="720" role="img" aria-label="사장님 의자에 앉은 시바"></canvas></div>
+    <div class="acts">
+      <button type="button" id="b-fall">의자째 넘어가기</button>
+      <button type="button" id="b-wave">손 흔들기</button>
+      <button type="button" class="sub" id="b-dot" aria-pressed="true">점 맞추기 켬</button>
+      <button type="button" class="sub" id="b-parts" aria-pressed="false">부품 보기</button>
+    </div>
+    <p class="now" id="now"></p>
+  </div>
+
+  <div class="panel">
+    <h2>무엇을 썼나</h2>
+    <p class="note"><b>받은 그림 0장.</b> 시바 도트 한 장을 머리·몸통·오른 앞다리 아랫마디로 자르고, 감은 눈·놀란 눈은 눈 자리만 덧칠했어요.</p>
+    <p class="note"><b>앱이 한 것:</b> 고개 젖히기·앞발 머리 뒤로·흔들흔들(관절 돌리기), 의자째 납작해지며 책상 뒤로 떨어지기(통째로), 쿵·먼지·화면 흔들림.</p>
+    <p class="note"><b>점 맞추기:</b> 돌린 부품은 도트가 비뚤게 뭉개져요. 켜면 다 그린 장면을 점 칸에 다시 맞춰 도트가 반듯하게 남아요. 껐다 켜며 견주어 보세요.</p>
+    <p class="note"><b>한계:</b> 앞을 보고 앉은 그림 하나라 옆으로 걷기·눕기·배 보이기는 못 해요. 그런 자세는 그림으로 받는 한 컷으로 남겨요.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var NAMES = ['body', 'head', 'leg', 'head_closed', 'head_wide'];
+  var P = {}, left = NAMES.length;
+  NAMES.forEach(function (n) { var im = new Image(); im.onload = function () { if (!--left) boot(); }; im.src = 'sian-ref/rig/shiba_' + n + '.png'; P[n] = im; });
+  var S = 720, K = 0.55, AX = 360, AY = 640, SRC_CX = 360;   // 원본 점(x, y) → 장면 (AX + (x - 360)K, AY + (y - 800)K)
+  var NECK = [355, 320], SHOULDER = [468, 458], DESK_Y = 497, GRID = 4;
+  var cv, g, buf, bg, small, sg, opt = { dot: true, parts: false }, play = null;
+  function $(id) { return document.getElementById(id); }
+  function sx(x) { return AX + (x - SRC_CX) * K; }
+  function sy(y) { return AY + (y - 800) * K; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(k) { k = clamp(k, 0, 1); return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+
+  // 부품 하나를 관절 점(원본 좌표) 둘레로 돌려 그림
+  function part(c, im, piv, ang, dx, dy) {
+    c.save(); c.translate(sx(piv[0]) + (dx || 0), sy(piv[1]) + (dy || 0)); c.rotate(ang || 0);
+    c.drawImage(im, -piv[0] * K, -piv[1] * K, im.width * K, im.height * K); c.restore();
+  }
+  function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function chairBack(c) {   // 앱이 그린 임시 사장님 의자 등판
+    var x = 258, y = 150, w = 204, h = 376;
+    px(c, x - 6, y - 6, w + 12, h + 12, '#2a2220');
+    px(c, x, y, w, h, '#3d3a3e'); px(c, x + 12, y + 12, w - 24, 28, '#56525a'); px(c, x + w - 22, y + 10, 10, h - 20, '#2f2c31');
+  }
+  function desk(c) {
+    px(c, 40, DESK_Y - 30, 640, 34, '#2a1a10'); px(c, 44, DESK_Y - 26, 632, 26, '#c9935a'); px(c, 44, DESK_Y - 26, 632, 6, '#dcae76');
+    px(c, 50, DESK_Y + 4, 620, S - DESK_Y, '#2a1a10'); px(c, 56, DESK_Y + 4, 608, S - DESK_Y, '#a8743f');
+    px(c, 90, DESK_Y + 40, 220, 120, '#2a1a10'); px(c, 96, DESK_Y + 46, 208, 108, '#b9824a');
+    px(c, 410, DESK_Y + 40, 220, 120, '#2a1a10'); px(c, 416, DESK_Y + 46, 208, 108, '#b9824a');
+    px(c, 190, DESK_Y + 92, 20, 8, '#5a3a20'); px(c, 510, DESK_Y + 92, 20, 8, '#5a3a20');
+  }
+  function word(c, x, y, t, size, a) {
+    if (a <= 0) return; c.save(); c.globalAlpha = clamp(a, 0, 1); c.font = '900 ' + size + 'px Pretendard, sans-serif'; c.textAlign = 'center';
+    c.lineWidth = 8; c.strokeStyle = '#fffaf3'; c.strokeText(t, x, y); c.fillStyle = '#4a3f35'; c.fillText(t, x, y); c.restore();
+  }
+  function dust(c, x, y, k) {
+    c.save(); c.globalAlpha = (1 - k) * 0.8; c.fillStyle = '#f3e9dc';
+    for (var i = -2; i <= 2; i++) { c.beginPath(); c.arc(x + i * (26 + k * 30), y - k * 20 - Math.abs(i) * 4, 12 + k * 10, 0, 7); c.fill(); }
+    c.restore();
+  }
+
+  // 자세 = { face, head(고개 각), leg(앞다리: null 원래 자리 · 각도), legFront, sy(의자째 세로 배율), dy(의자째 아래로), paws(책상 위 발 버둥 0~1), peek }
+  function pose(t, kind) {
+    var o = { face: 'head', head: 0, leg: null, sy: 1, dy: 0, paws: 0, peek: -1, shake: 0, fx: [] };
+    if (kind === 'wave') {
+      if (t < 2400) { var k = ease(t / 300); o.leg = lerp(0, -2.5, k) + Math.sin(t / 130) * 0.35 * k; o.legFront = true; o.head = Math.sin(t / 260) * 0.06; o.face = 'head_closed'; }
+      return o;
+    }
+    if (kind !== 'fall') return o;
+    if (t < 900) return o;                                   // 근엄하게 앉음
+    if (t < 2000) { var a = ease((t - 900) / 700);           // 뒤로 기댐 — 고개 젖히고 앞발 머리 뒤로
+      o.head = -0.22 * a; o.leg = -2.75 * a; o.face = a > 0.5 ? 'head_closed' : 'head'; o.sy = 1 - 0.06 * a; return o; }
+    if (t < 3300) { var w = (t - 2000) / 1300;               // 흔들흔들 — 젖힐수록 납작
+      o.head = -0.22; o.leg = -2.75; o.face = 'head_closed'; o.sy = 0.94 - 0.05 * Math.abs(Math.sin(w * Math.PI * 2)) - 0.04 * w; return o; }
+    if (t < 3800) { var b = (t - 3300) / 500;                // 멈칫 — 눈 번쩍, 앞발 버둥
+      o.head = -0.1; o.leg = -2.2 + Math.sin(t / 45) * 0.5; o.face = 'head_wide'; o.sy = 0.85 - 0.25 * ease(b); o.dy = -10 * ease(b); return o; }
+    if (t < 4150) { var f = ease((t - 3800) / 350);          // 휙 — 의자째 책상 뒤로
+      o.head = -0.1; o.leg = -2.2; o.face = 'head_wide'; o.sy = lerp(0.6, 0.25, f); o.dy = lerp(-10, 300, f); return o; }
+    var u = t - 4150; o.sy = 0; o.fx.push(['dust', u / 700]); o.shake = u < 350 ? (1 - u / 350) * 8 : 0;
+    o.fx.push(['word', '쿵', u < 900 ? 1 : 0]);
+    if (u < 2200) { o.paws = Math.min(1, u / 300); return o; } // 네 발만 책상 위로 버둥
+    if (u < 3400) { o.peek = ease((u - 2200) / 600); o.face = 'head_wide'; return o; }   // 빼꼼
+    var r = ease((u - 3400) / 600); o.sy = r; o.dy = (1 - r) * 120;                      // 다시 앉아 시치미
+    o.face = 'head_closed'; o.head = 0.12 * r; return o;
+  }
+  var DUR = { fall: 4150 + 4800, wave: 2400 };
+
+  function scene(c, o) {
+    c.fillStyle = '#efe3d3'; c.fillRect(0, 0, S, S);
+    px(c, 0, 0, S, 300, '#f6ecdf'); px(c, 0, 300, S, 6, '#e2d2bd');   // 벽·걸레받이
+    c.save(); if (o.shake) c.translate(Math.round(Math.sin(performance.now() / 30) * o.shake), 0);
+    if (o.sy > 0) {   // 의자 + 개(의자째 세로 배율 — 앉은 자리를 축으로)
+      c.save(); c.translate(0, 520 + o.dy); c.scale(1, o.sy); c.translate(0, -520);
+      chairBack(c);
+      if (o.leg != null && !o.legFront) part(c, P.leg, SHOULDER, o.leg);
+      c.drawImage(P.body, sx(0), sy(0), P.body.width * K, P.body.height * K);
+      part(c, P[o.face], NECK, o.head);
+      if (o.leg != null && o.legFront) part(c, P.leg, SHOULDER, o.leg);
+      c.restore();
+    }
+    if (o.peek >= 0) part(c, P[o.face], NECK, 0, 0, (1 - o.peek) * 200 + 140);   // 책상 너머 빼꼼(머리만)
+    desk(c);
+    if (o.paws > 0) {   // 넘어진 뒤 — 발만 책상 위로 버둥(앞다리 조각을 거꾸로)
+      [[250, 1], [330, -1], [400, 1], [470, -1]].forEach(function (q, i) {
+        var wig = Math.sin(performance.now() / 90 + i * 1.7) * 0.25;
+        c.save(); c.translate(q[0], DESK_Y - 4 + (1 - o.paws) * 80); c.rotate(Math.PI + wig * q[1]); if (q[1] < 0) c.scale(-1, 1);
+        c.drawImage(P.leg, -468 * K, -455 * K, P.leg.width * K, P.leg.height * K); c.restore();
+      });
+      desk(c); // 발 아래쪽은 책상 앞판 뒤로
+      c.save(); c.beginPath(); c.rect(0, 0, S, DESK_Y - 30); c.clip();
+      [[250, 1], [330, -1], [400, 1], [470, -1]].forEach(function (q, i) {
+        var wig = Math.sin(performance.now() / 90 + i * 1.7) * 0.25;
+        c.save(); c.translate(q[0], DESK_Y - 4 + (1 - o.paws) * 80); c.rotate(Math.PI + wig * q[1]); if (q[1] < 0) c.scale(-1, 1);
+        c.drawImage(P.leg, -468 * K, -455 * K, P.leg.width * K, P.leg.height * K); c.restore();
+      });
+      c.restore();
+    }
+    o.fx.forEach(function (f) {
+      if (f[0] === 'dust' && f[1] < 1) dust(c, 360, DESK_Y - 30, f[1]);
+      if (f[0] === 'word') word(c, 360, 200, f[1], 64, f[2]);
+    });
+    c.restore();
+  }
+  function partsView(c) {   // 부품 펼쳐 보기
+    c.fillStyle = '#efe3d3'; c.fillRect(0, 0, S, S);
+    var L = [['body', 30, 250, 0.55], ['head', 330, 20, 0.55], ['leg', 560, 300, 0.55], ['head_closed', 330, 260, 0.4], ['head_wide', 520, 40, 0.4]];
+    L.forEach(function (q) { var im = P[q[0]], b = 'head' === q[0].slice(0, 4) ? [200, 20, 300, 330] : q[0] === 'leg' ? [420, 430, 90, 350] : [0, 290, 522, 510];
+      c.drawImage(im, b[0], b[1], b[2], b[3], q[1], q[2], b[2] * q[3], b[3] * q[3]); });
+    c.fillStyle = '#b8563a';
+    [[30 + (355 - 0) * 0.55, 250 + (320 - 290) * 0.55], [560 + (468 - 420) * 0.55, 300 + (458 - 430) * 0.55]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 8, 0, 7); c.fill(); });
+    word(c, 360, 690, '머리 · 몸통 · 앞다리 + 눈 둘 (빨간 점 = 관절)', 26, 1);
+  }
+
+  function frame() {
+    var o;
+    if (opt.parts) { partsView(bg); }
+    else {
+      var t = play ? performance.now() - play.t0 : 0;
+      if (play && t > DUR[play.kind]) { play = null; t = 0; $('now').textContent = ''; }
+      o = pose(t, play && play.kind); scene(bg, o);
+    }
+    g.imageSmoothingEnabled = false;
+    if (opt.dot && !opt.parts) {   // 점 맞추기 — 점 칸(GRID)으로 줄였다가 그대로 키움
+      sg.imageSmoothingEnabled = false; sg.clearRect(0, 0, small.width, small.height); sg.drawImage(buf, 0, 0, small.width, small.height);
+      g.drawImage(small, 0, 0, S, S);
+    } else g.drawImage(buf, 0, 0);
+    requestAnimationFrame(frame);
+  }
+  function boot() {
+    cv = $('cv'); g = cv.getContext('2d');
+    buf = document.createElement('canvas'); buf.width = buf.height = S; bg = buf.getContext('2d'); bg.imageSmoothingEnabled = true;
+    small = document.createElement('canvas'); small.width = small.height = S / GRID; sg = small.getContext('2d');
+    $('b-fall').onclick = function () { opt.parts = false; setP(); play = { kind: 'fall', t0: performance.now() }; $('now').textContent = '기대기 → 흔들흔들 → 멈칫 → 쿵 → 버둥 → 빼꼼 → 시치미'; };
+    $('b-wave').onclick = function () { opt.parts = false; setP(); play = { kind: 'wave', t0: performance.now() }; $('now').textContent = '앞다리 아랫마디만 어깨를 축으로'; };
+    $('b-dot').onclick = function () { opt.dot = !opt.dot; this.setAttribute('aria-pressed', opt.dot); this.textContent = opt.dot ? '점 맞추기 켬' : '점 맞추기 끔'; };
+    $('b-parts').onclick = function () { opt.parts = !opt.parts; setP(); };
+    function setP() { $('b-parts').setAttribute('aria-pressed', opt.parts); }
+    requestAnimationFrame(frame);
+  }
+  window.__rig = { pose: pose, scene: function (t, k) { scene(bg, pose(t, k)); return buf; } };
+})();
+</script>
+</body>
+</html>
