@@ -123,16 +123,22 @@
   html body.ws-night .ws-end.is-armed { background: #8a3e27 !important; border-color: #8a3e27 !important; color: #f1e6e0 !important; }
   body.ws-night .ws-hint { color: var(--nt-soft); font-size: 13px; }
 
+  /* 아래 조작 배치(같은 날 가르시아 "그렇게 하고" — 평가안): 지도 보기 · 끝내기는 반쪽 둘 한 줄, 가장 자주 쓰는 핀 줄이 맨 아래 엄지 자리 */
+  .ws-act-row { display: flex; gap: 10px; }
+  .ws-act-row > button { flex: 1 1 0; min-width: 0; margin: 0; align-self: stretch; }
+  html body.ws-night .ws-act-row .ws-map-btn, html body.ws-night .ws-act-row .ws-end { height: 48px; min-height: 48px; font-size: 15px; justify-content: center; padding: 0 10px; }
+  html body.ws-night .ws-act-row .ws-end.is-armed { font-size: 14px; white-space: nowrap; }
+  body.ws-night .ws-bottom { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   /* 끌어서 핀 꽂기(같은 날 "핀을 왼쪽에 두고 절반 이상 넘어가면") — 손잡이가 왼쪽 끝에서 시작, 줄의 절반을 넘겨 놓으면 꽂힌다 */
   .ws-pinbox { position: relative; }
-  .ws-swipe { position: relative; height: 56px; border-radius: 999px; border: 1.5px solid var(--nt-line, #3a3a40); background: var(--nt-card, #1b1b1f);
+  .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--nt-line, #3a3a40); background: var(--nt-card, #1b1b1f);
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
   .ws-swipe .sw-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; background: #2e2a22; }
   .ws-swipe .sw-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 15px; font-weight: 700; color: var(--nt-soft, #a1a1a8); pointer-events: none; }
   .ws-swipe .sw-label i { font-style: normal; margin-left: 6px; letter-spacing: -2px; }
   .ws-swipe .sw-label { z-index: 0; } /* 같은 날 "밀어서 핀 꽂기도 화면 중앙에" — 줄 전체 가운데(손잡이 옆 남은 칸 가운데가 아니라) */
-  .ws-swipe .sw-knob { z-index: 1; position: absolute; top: 5px; left: 5px; width: 72px; height: 44px; border-radius: 999px; background: var(--nt-ink, #d4d4d8); color: #1b1b1f;
+  .ws-swipe .sw-knob { z-index: 1; position: absolute; top: 5px; left: 5px; width: 88px; height: 48px; border-radius: 999px; background: var(--nt-ink, #d4d4d8); color: #1b1b1f;
     display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 15px; font-weight: 800; cursor: grab; }
   .ws-swipe .sw-knob.is-back { transition: transform .25s ease; }
   .ws-swipe.is-busy { opacity: .55; }
@@ -197,6 +203,14 @@
   <section class="ws-mission" id="mission-card" aria-label="미션" hidden></section>
   <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text" id="walk-notice-text"></span></div>
   <footer class="ws-bottom">
+    <!-- 끝내기는 두 번 누르기 — 처음 누르면 버튼 글이 "한 번 더 누르면 끝나요"로 바뀌니 아래 안내 문장은 뺐다(12/03) -->
+    <div class="ws-act-row">
+    <button type="button" class="ws-map-btn" id="map-btn">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>
+      <span>지도 보기</span>
+    </button>
+    <button type="button" class="ws-end" id="walk-btn"><span class="ws-end-label">끝내기</span></button>
+    </div>
     <!-- 핀 꽂기(2026-12-03 가르시아 "버튼이 아니라 좌우로 드래그하는 걸로 핀 꽂기 → 응가·소변·그냥 중에 고르게 → 거기까지 고르면 자동 기록"; 12/02엔 꾹 누르기) -->
     <div class="ws-pinbox">
       <!-- 핀 고르기 — 끌어서 꽂으면 이 줄 바로 위에 뜬다. 고르는 순간 기록(응가·소변은 산책 기록의 자리로, 그냥은 핀으로) -->
@@ -214,12 +228,6 @@
         <span class="sw-knob" id="pin-knob" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>핀</span>
       </div>
     </div>
-    <button type="button" class="ws-map-btn" id="map-btn">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>
-      <span>지도 보기</span>
-    </button>
-    <button type="button" class="ws-end" id="walk-btn"><span class="ws-end-label">끝내기</span></button>
-    <p class="ws-hint">주머니 속에서 잘못 눌려도 끝나지 않게 두 번 눌러요</p>
   </footer>
 </div>
 
