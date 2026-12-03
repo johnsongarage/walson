@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>강아지 털색 입히기 시험</title>
+<!-- 12/01 밤 가르시아 "아지트 동작을 늘리기 전에 강아지 에셋이 어디까지 재활용되는지 — 생성한 강아지가 맘에 안 들면 커스텀하고 싶어할 수 있어.
+     기존 강아지에 털색이나 무늬를 입혔을 때 얼마나 자연스러운지 테스트":
+     견종 한 마리의 그림 열 컷(방 도트 앉기 1 + 꼬리콥터 9컷)에 같은 털색·무늬를 입혀, 동작이 바뀌어도 같은 개로 보이는지 본다.
+     털 나누기 = 그림 안 색을 (그대로 둘 것: 선·눈·코 · 혀) / 털 1(진한 쪽) / 털 2(밝은 쪽)로 — 열 컷을 한꺼번에 재서 같은 기준으로 나눈다.
+     새 색은 원래 밝기 차이(그늘·결)를 그대로 두고 색만 바꾼다. 무늬는 그림 네모 안 자리로 칠해서 자세가 바뀌면 따라가지 못한다 — 그게 이번 시험의 핵심 -->
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { font-size: 15px; color: var(--ink-soft); margin: 0 0 14px; line-height: 1.55; }
+  .ctl { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 12px 14px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .row > b { font-size: 14px; min-width: 64px; }
+  select, button { font: inherit; font-size: 15px; }
+  select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--panel-border); cursor: pointer; padding: 0; }
+  .sw[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type=color] { width: 36px; height: 32px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: transparent; font-weight: 800; }
+  .stage { display: grid; grid-template-columns: 220px 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 640px) { .stage { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 10px; }
+  .card h3 { font-size: 14px; margin: 0 0 8px; color: var(--ink-soft); }
+  .play { display: grid; gap: 10px; justify-items: center; }
+  .play canvas { background: #eadfcd; border-radius: 12px; image-rendering: pixelated; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .cell { background: #eadfcd; border-radius: 10px; aspect-ratio: 1; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .cell canvas { max-width: 92%; max-height: 92%; }
+  .cell.px canvas { image-rendering: pixelated; }
+  .cell small { position: absolute; left: 6px; top: 4px; font-size: 12px; color: #6b5a46; }
+  .notes { margin-top: 14px; font-size: 15px; line-height: 1.6; }
+  .notes li { margin-bottom: 4px; }
+  .stat { font-size: 13px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>강아지 털색 입히기 시험</h1>
+  <p class="lead">견종 하나의 그림 열 컷(방 도트 앉기 + 꼬리콥터 9컷)에 같은 털색·무늬를 입혀 봐요. 동작이 바뀌어도 같은 개로 보이는지 보는 시험이에요.</p>
+
+  <section class="ctl">
+    <div class="row"><b>견종</b><select id="breed"></select><span class="stat" id="stat"></span></div>
+    <div class="row"><b>털 1</b><span id="sw1" class="row"></span><input type="color" id="c1" aria-label="털 1 직접 고르기"><span class="stat">진한 쪽 털</span></div>
+    <div class="row"><b>털 2</b><span id="sw2" class="row"></span><input type="color" id="c2" aria-label="털 2 직접 고르기"><span class="stat">밝은 쪽 털</span></div>
+    <div class="row"><b>무늬</b><span id="pats" class="row"></span></div>
+    <div class="row"><b>무늬 색</b><span id="sw3" class="row"></span><input type="color" id="c3" aria-label="무늬 색 직접 고르기"></div>
+    <div class="row"><b>보기</b><span id="views" class="row"></span></div>
+  </section>
+
+  <div class="stage">
+    <div class="card play">
+      <h3>움직여 보기</h3>
+      <canvas id="anim" width="200" height="200"></canvas>
+      <canvas id="room" width="200" height="200" title="방 크기 도트(앉기)"></canvas>
+      <span class="stat">위: 꼬리콥터 9컷 · 아래: 방 도트</span>
+    </div>
+    <div class="card">
+      <h3>열 컷</h3>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+
+  <ul class="notes" id="notes"></ul>
+</main>
+<script src="dog-sheet.js"></script>
+<script>
+(function () {
+  var BREEDS = [['pom', '포메'], ['poodle', '푸들'], ['maltese', '말티즈'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['corgi', '웰시코기'],
+    ['beagle', '비글'], ['chihuahua', '치와와'], ['chihuahua_long', '장모 치와와'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['schnauzer', '슈나우저'],
+    ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['dachs', '닥스훈트'], ['cocker', '코카스파니엘'], ['golden', '골든 리트리버'], ['sheltie', '셔틀랜드 쉽독'],
+    ['bedlington', '베들링턴 테리어'], ['greyhound', '그레이하운드'], ['spitz', '스피츠'], ['minpin', '미니핀'], ['maltipoo', '말티푸']];
+  var COATS = [['', '원래 색'], ['#f4f1ea', '흰색'], ['#efe0c2', '크림'], ['#e8a868', '살구'], ['#c4692e', '레드'], ['#93562b', '갈색'], ['#5a3624', '초코'],
+    ['#a4a8ad', '회색'], ['#c9ccd1', '은회'], ['#2e2c30', '검정']];
+  var PATS = [['none', '없음'], ['chest', '흰 가슴·발'], ['spots', '점박이'], ['patch', '큰 얼룩'], ['saddle', '등 안장'], ['mask', '얼굴 가면']];
+  var VIEWS = [['coat', '입힌 것'], ['orig', '원래 그림'], ['split', '털 나누기']];
+  var ORDER = ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
+  var st = { breed: 'pom', c1: '', c2: '', pat: 'none', c3: '#f4f1ea', view: 'coat' };
+  var frames = [], kinfo = null, cache = {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ── 색 셈 ──
+  function hex2rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgb2hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    return [h, s, l];
+  }
+  function hsl2rgb(h, s, l) {
+    if (!s) { var v = Math.round(l * 255); return [v, v, v]; }
+    function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [Math.round(f(p, q, h + 1 / 3) * 255), Math.round(f(p, q, h) * 255), Math.round(f(p, q, h - 1 / 3) * 255)];
+  }
+  function rgb2lab(r, g, b) {
+    function lin(c) { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; }
+    r = lin(r); g = lin(g); b = lin(b);
+    var x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+    function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+    var fx = f(x), fy = f(y), fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+  // 그대로 둘 점: 아주 진한 것(선·눈·코) · 분홍 혀
+  function keepPx(h, s, l) { return l < 0.17 || (s > 0.32 && l > 0.38 && (h > 0.9 || h < 0.025)); }
+
+  // ── 그림 읽기 ──
+  function loadImg(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function toCanvas(im) { var c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; c.getContext('2d').drawImage(im, 0, 0); return c; }
+
+  function loadBreed(id) {
+    if (cache[id]) return Promise.resolve(cache[id]);
+    return Promise.all([loadImg('icons/dot-dogs/px/' + id + '.png'), loadImg('icons/copter/' + id + '.webp')]).then(function (r) {
+      var out = [];
+      if (r[0]) out.push({ name: '방 도트', c: toCanvas(r[0]), px: true });
+      if (r[1] && window.WalsonSheet) {
+        var sh = WalsonSheet.cut(r[1], 'copter');
+        ORDER.forEach(function (n, i) { var p = sh.poses[n]; if (p) out.push({ name: (i + 1) + ' ' + n, c: p.c, cut: n }); });
+      }
+      return (cache[id] = out);
+    });
+  }
+
+  // 열 컷 털을 한 기준으로 둘로 — 색(Lab) k-평균. 컷마다 따로 나누면 같은 털이 컷마다 다른 쪽으로 갈 수 있다.
+  // 두 무리 색(a·b)이 비슷하면 한 색 개(포메처럼 그늘만 다름) → 털 한 무리로 본다(밝기로 나누면 그늘을 다른 털로 칠해 버린다)
+  var LW = 0.45;   // 밝기는 덜 보고 색을 더 본다
+  function analyze(fs) {
+    var P = [];
+    fs.forEach(function (f) {
+      var c = f.c, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, step = f.px ? 1 : 3;
+      for (var i = 0; i < d.length; i += 4 * step) {
+        if (d[i + 3] < 128) continue;
+        var hsl = rgb2hsl(d[i], d[i + 1], d[i + 2]); if (keepPx(hsl[0], hsl[1], hsl[2])) continue;
+        P.push(rgb2lab(d[i], d[i + 1], d[i + 2]));
+      }
+    });
+    var A = [30, 0, 0], B = [85, 0, 0];
+    if (P.length) { var lo = P[0], hi = P[0]; P.forEach(function (q) { if (q[0] < lo[0]) lo = q; if (q[0] > hi[0]) hi = q; }); A = lo.slice(); B = hi.slice(); }
+    function dist(q, c) { var dl = (q[0] - c[0]) * LW; return dl * dl + (q[1] - c[1]) * (q[1] - c[1]) + (q[2] - c[2]) * (q[2] - c[2]); }
+    for (var it = 0; it < 14; it++) {
+      var sa = [0, 0, 0], na = 0, sb = [0, 0, 0], nb = 0;
+      P.forEach(function (q) { var t = dist(q, A) <= dist(q, B) ? (na++, sa) : (nb++, sb); t[0] += q[0]; t[1] += q[1]; t[2] += q[2]; });
+      if (na) A = [sa[0] / na, sa[1] / na, sa[2] / na]; if (nb) B = [sb[0] / nb, sb[1] / nb, sb[2] / nb];
+    }
+    if (A[0] > B[0]) { var t = A; A = B; B = t; }   // 털 1 = 진한 쪽
+    var dab = Math.hypot(A[1] - B[1], A[2] - B[2]), dL = Math.abs(A[0] - B[0]);
+    var mono = dab < 14 && dL < 45;   // 색이 거의 같고 밝기만 조금 다르면 한 색 개
+    var n1 = 0, sl = [0, 0], cnt = [0, 0], all = 0;
+    P.forEach(function (q) { all += q[0]; var k = !mono && dist(q, A) > dist(q, B) ? 1 : 0; if (!k) n1++; sl[k] += q[0]; cnt[k]++; });
+    var mAll = P.length ? all / P.length / 100 : 0.5;
+    return { A: A, B: B, mono: mono, share1: P.length ? n1 / P.length : 0, n: P.length,
+      m1: mono ? mAll : (cnt[0] ? sl[0] / cnt[0] / 100 : 0.4), m2: mono ? mAll : (cnt[1] ? sl[1] / cnt[1] / 100 : 0.8) };
+  }
+  function groupOf(r, g, b) {
+    if (kinfo.mono) return 0;
+    var q = rgb2lab(r, g, b), A = kinfo.A, B = kinfo.B;
+    var da = ((q[0] - A[0]) * LW) * ((q[0] - A[0]) * LW) + (q[1] - A[1]) * (q[1] - A[1]) + (q[2] - A[2]) * (q[2] - A[2]);
+    var db = ((q[0] - B[0]) * LW) * ((q[0] - B[0]) * LW) + (q[1] - B[1]) * (q[1] - B[1]) + (q[2] - B[2]) * (q[2] - B[2]);
+    return da <= db ? 0 : 1;
+  }
+
+  // 무늬 — 그림 네모(털이 있는 곳) 안 자리 u·v(0~1, 코는 오른쪽)로 정한다
+  function hash(x, y) { var s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+  function patAt(kind, u, v) {
+    if (kind === 'chest') return (u > 0.52 && v > 0.5 && u < 0.92) || v > 0.86;
+    if (kind === 'saddle') return u > 0.18 && u < 0.62 && v > 0.28 && v < 0.55;
+    if (kind === 'mask') { var dx = (u - 0.76) / 0.2, dy = (v - 0.27) / 0.2; return dx * dx + dy * dy < 1; }
+    if (kind === 'spots' || kind === 'patch') {
+      var g = kind === 'spots' ? 7 : 3, r = kind === 'spots' ? 0.32 : 0.42, gx = u * g, gy = v * g, hit = false;
+      for (var ox = -1; ox <= 1 && !hit; ox++) for (var oy = -1; oy <= 1 && !hit; oy++) {
+        var cx = Math.floor(gx) + ox, cy = Math.floor(gy) + oy, k = hash(cx, cy);
+        if (k > (kind === 'spots' ? 0.45 : 0.5)) continue;
+        var px = cx + 0.5 + (hash(cy, cx) - 0.5) * 0.5, py = cy + 0.5 + (hash(cx + 7, cy + 3) - 0.5) * 0.5;
+        if ((gx - px) * (gx - px) + (gy - py) * (gy - py) < r * r) hit = true;
+      }
+      return hit;
+    }
+    return false;
+  }
+
+  function paint(f) {
+    var src = f.c, w = src.width, h = src.height, out = document.createElement('canvas'); out.width = w; out.height = h;
+    var g = out.getContext('2d'); g.drawImage(src, 0, 0);
+    if (st.view === 'orig') return out;
+    var id = g.getImageData(0, 0, w, h), d = id.data;
+    // 털 네모(무늬 자리 기준)
+    var x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    var bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+    var t1 = st.c1 ? rgb2hsl.apply(null, hex2rgb(st.c1)) : null, t2 = st.c2 ? rgb2hsl.apply(null, hex2rgb(st.c2)) : null, t3 = rgb2hsl.apply(null, hex2rgb(st.c3));
+    for (var i = 0, p = 0; i < d.length; i += 4, p++) {
+      if (d[i + 3] < 16) continue;
+      var hsl = rgb2hsl(d[i], d[i + 1], d[i + 2]), keep = keepPx(hsl[0], hsl[1], hsl[2]);
+      var dark = groupOf(d[i], d[i + 1], d[i + 2]) === 0, m = dark ? kinfo.m1 : kinfo.m2, L = rgb2lab(d[i], d[i + 1], d[i + 2])[0] / 100;
+      if (st.view === 'split') {
+        var col = keep ? [120, 120, 128] : dark ? [70, 120, 220] : [245, 160, 60];
+        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; continue;
+      }
+      if (keep) continue;
+      var u = ((p % w) - x0) / bw, v = (Math.floor(p / w) - y0) / bh;
+      var t = st.pat !== 'none' && patAt(st.pat, u, v) ? t3 : kinfo.mono ? (t1 || t2) : dark ? t1 : t2;
+      if (!t) continue;
+      // 원래 그늘·결(털 무리 평균에서 얼마나 밝고 어두운지)은 그대로, 색만 새로
+      var l = Math.max(0.04, Math.min(0.97, t[2] + (L - m) * 0.9));
+      var c = hsl2rgb(t[0], t[1] * (0.85 + 0.15 * Math.min(1, hsl[1] * 2)), l);
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+    }
+    g.putImageData(id, 0, 0);
+    return out;
+  }
+
+  var painted = [];
+  function render() {
+    painted = frames.map(function (f) { return { f: f, c: paint(f) }; });
+    var grid = $('grid'); grid.innerHTML = '';
+    painted.forEach(function (p) {
+      var cell = document.createElement('div'); cell.className = 'cell' + (p.f.px ? ' px' : '');
+      var c = p.c;
+      if (p.f.px) { var big = document.createElement('canvas'); big.width = c.width * 2; big.height = c.height * 2; var bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, big.width, big.height); c = big; }
+      cell.appendChild(c);
+      var s = document.createElement('small'); s.textContent = p.f.name; cell.appendChild(s);
+      grid.appendChild(cell);
+    });
+    var rc = $('room'), rg = rc.getContext('2d'); rg.clearRect(0, 0, 200, 200);
+    var px = painted.filter(function (p) { return p.f.px; })[0];
+    if (px) { rg.imageSmoothingEnabled = false; var k = Math.max(1, Math.floor(Math.min(190 / px.c.width, 190 / px.c.height))); rg.drawImage(px.c, Math.round((200 - px.c.width * k) / 2), 200 - px.c.height * k - 4, px.c.width * k, px.c.height * k); }
+  }
+
+  var at = 0;
+  setInterval(function () {
+    var seq = painted.filter(function (p) { return p.f.cut; }); if (!seq.length) return;
+    var p = seq[at++ % seq.length], c = $('anim'), g = c.getContext('2d'), k = Math.min(180 / p.c.width, 180 / p.c.height);
+    g.clearRect(0, 0, 200, 200); g.imageSmoothingEnabled = true;
+    g.drawImage(p.c, (200 - p.c.width * k) / 2, 196 - p.c.height * k, p.c.width * k, p.c.height * k);
+  }, 260);
+
+  function swatches(box, key, list) {
+    box.innerHTML = '';
+    list.forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.title = c[1]; b.setAttribute('aria-label', c[1]);
+      b.style.background = c[0] || 'repeating-linear-gradient(45deg, #ddd 0 4px, #fff 4px 8px)';
+      b.setAttribute('aria-pressed', String(st[key] === c[0]));
+      b.onclick = function () { st[key] = c[0]; ui(); render(); };
+      box.appendChild(b);
+    });
+  }
+  function chips(box, key, list) {
+    box.innerHTML = '';
+    list.forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = c[1];
+      b.setAttribute('aria-pressed', String(st[key] === c[0]));
+      b.onclick = function () { st[key] = c[0]; ui(); render(); };
+      box.appendChild(b);
+    });
+  }
+  function ui() {
+    swatches($('sw1'), 'c1', COATS); swatches($('sw2'), 'c2', COATS);
+    swatches($('sw3'), 'c3', COATS.slice(1)); chips($('pats'), 'pat', PATS); chips($('views'), 'view', VIEWS);
+  }
+  ['c1', 'c2', 'c3'].forEach(function (k) { $(k).addEventListener('input', function (e) { st[k] = e.target.value; ui(); render(); }); });
+
+  var sel = $('breed');
+  BREEDS.forEach(function (b) { sel.appendChild(new Option(b[1], b[0])); });
+  function pickBreed() {
+    st.breed = sel.value; $('stat').textContent = '읽는 중…';
+    loadBreed(st.breed).then(function (fs) {
+      frames = fs; kinfo = analyze(fs);
+      $('stat').textContent = fs.length + '컷 · ' + (kinfo.mono ? '한 색 개(털 1·2 중 고른 색 하나로)' : '두 색 개 — 털 1 ' + Math.round(kinfo.share1 * 100) + '% / 털 2 ' + Math.round((1 - kinfo.share1) * 100) + '%');
+      render();
+    });
+  }
+  sel.addEventListener('change', pickBreed);
+  try { var q = new URLSearchParams(location.search); if (q.get('b')) sel.value = q.get('b'); } catch (e) { /* 기본 */ }
+  ui(); pickBreed();
+
+  // 보는 법(시험 메모)
+  $('notes').innerHTML = [
+    '<li><b>털 나누기</b>로 먼저 보세요 — 파랑 = 털 1, 주황 = 털 2, 회색 = 그대로 둘 것(선·눈·코·혀). 여기서 엉뚱하게 갈리면 색을 입혀도 어색해요.</li>',
+    '<li><b>털색만 바꾸기</b>는 열 컷이 같은 기준이라 동작이 바뀌어도 색이 따라가요.</li>',
+    '<li><b>무늬</b>는 그림 네모 안 자리로 칠해서 몸 모양을 모르면 자세가 바뀔 때 미끄러져요(빙글·비행 컷에서 잘 보여요).</li>'
+  ].join('');
+})();
+</script>
+</body>
+</html>

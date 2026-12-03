@@ -62,9 +62,9 @@
   };
   var TOD = [
     { name: '아침', c: [255, 226, 150], from: 5, to: 11 }, { name: '낮', c: [255, 255, 255], from: 11, to: 17 },
-    { name: '저녁', c: [255, 182, 212], from: 17, to: 20 }, { name: '밤', c: [172, 212, 255], from: 20, to: 29 }
+    { name: '저녁', c: [255, 204, 128], from: 17, to: 20 }, { name: '밤', c: [172, 212, 255], from: 20, to: 29 }
   ];
-  var MET_C = [255, 150, 200];   // 만난 날 별 — 분홍
+  var MET_C = [255, 222, 150];   // 만난 날 별 — 연노랑(12/01 가르시아 "별은 노란색이 맞아 핑크빛으로 하지 말자" — 저녁 별도 분홍 → 호박빛)
   function todOf(h) { for (var i = 0; i < 3; i++) if (h >= TOD[i].from && h < TOD[i].to) return TOD[i]; return TOD[3]; }
   function starSize(min) { return Math.max(0, Math.min(1, (min - 10) / 50)); }
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -91,15 +91,44 @@
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= MIN; }
   function starWalk(w, cfg) {
     if (!countable(w)) return false;
+    if (w.rescued) return true;   // 별로 올린 산책(구제 — 아래 rescue)
     if (w.logged !== 'after') return !cfg || !!cfg.live.stars;
     if (!cfg || cfg.after.stars) return true;
     return w.date <= AFTER_KEEP;   // 다녀와서 적은 산책으로 이미 뜬 별(11/27까지)은 남긴다
+  }
+  // ── 별로 올리기(구제, 2026-12-01 가르시아 "억울하게 기록을 못 한 경우" → "5회로 · 그렇게 진행하고 배포해") ──
+  //   웹에선 켜고 걸어야 별(치팅 방지)인데, 깜빡하고 다녀와 적은 날도 그날 찍은 사진이 있으면 한 달 RESCUE번까지 별로 올린다.
+  //   올린 별은 w.rescued(올린 시각)로 표시만 남긴다 — 화면엔 똑같은 별, 나중에 실물 보상·순위가 생기면 이 표시로 빼고 센다.
+  //   한 달 횟수는 reward-rules.js WALK_REWARDS.rescuePerMonth(없으면 5). 네이티브(화면 꺼도 위치 기록)가 나오면 구제 대신 자동 감지
+  function rescueMax() { var c = rewardCfg(); return c && c.rescuePerMonth != null ? c.rescuePerMonth : 5; }
+  function hasPhoto(w) { try { return !!(window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w).length : w && w.photoKey); } catch (e) { return !!(w && w.photoKey); } }
+  function rescueUsed(ym) { return allWalks().filter(function (w) { return w && w.rescued && typeof w.date === 'string' && w.date.slice(0, 7) === ym; }).length; }
+  function rescueLeft(ym) { return Math.max(0, rescueMax() - rescueUsed(ym)); }
+  // 올릴 수 있나 — 'ok' · 'star'(이미 별) · 'short'(5분 미만) · 'photo'(그날 사진 없음) · 'used'(이 달 다 씀)
+  function rescueState(w) {
+    if (!w || typeof w.date !== 'string') return 'none';
+    if (starWalk(w, rewardCfg())) return 'star';
+    if (!countable(w)) return 'short';
+    if (!hasPhoto(w)) return 'photo';
+    if (rescueLeft(w.date.slice(0, 7)) <= 0) return 'used';
+    return 'ok';
+  }
+  function walkKey(w) { try { return window.WalsonStore && WalsonStore.walkId ? WalsonStore.walkId(w) : String(w.endedAt || w.loggedAt || w.startedAt || w.date || ''); } catch (e) { return ''; } }
+  function rescue(w) {
+    if (rescueState(w) !== 'ok') return false;
+    var key = walkKey(w), arr = allWalks(), hit = null;
+    arr.forEach(function (x) { if (!hit && walkKey(x) === key) hit = x; });
+    if (!hit) return false;
+    hit.rescued = Date.now();
+    try { WalsonStore.saveWalks(arr); } catch (e) { return false; }
+    w.rescued = hit.rescued;
+    return true;
   }
   function daysIn(ym) { return new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); }
   // 그 달 별(11/28) — ym 'YYYY-MM'
   //   stars = 켜진 뼈대 점(길이 0~GOAL, 점 j는 dayOf(j)번째 걸은 날의 첫 산책으로 그림) · over = 나머지 산책 별(그날 점 옆 near 또는 별가루)
   //   walks = 산책 별 전부(한 번에 하나) · days = 걸은 날 수 · full(DAYS일) · borum(15일) · milky(25일) · allDays · moon(0~1)
-  //   ※ stars엔 같은 산책이 두 점에 들어 있다(하루 두 점쯤) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
+  //   ※ stars엔 같은 산책이 두 점에 들어 있을 수 있다(그날 산책이 점보다 적을 때 — 12/02부터 두 번째 산책은 두 번째 점) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
   function dayOf(j) { return Math.floor(j * DAYS / GOAL); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두 점쯤
   function litOf(days) { var n = 0; for (var j = 0; j < GOAL; j++) if (dayOf(j) < days) n++; return n; }
   function month(walks, ym) {
@@ -114,7 +143,13 @@
     });
     keys.sort();
     var n = keys.length, dim = daysIn(ym), lit = litOf(n), stars = [], used = [];
-    for (var j = 0; j < lit; j++) { var first = byDay[keys[dayOf(j)]][0]; stars.push(first); if (used.indexOf(first) < 0) used.push(first); }
+    // 그날 켜지는 뼈대 점(하루 두 점쯤)은 그날 산책 차례대로 — 하루 두 번 걸으면 두 번째 산책이 두 번째 점(12/02 가르시아 "별이 위치가 이상한데 점검" —
+    // 예전엔 두 점 다 첫 산책 몫이라 두 번째 산책이 첫 점 옆 아주 작은 별로 겹쳐 보였다). 산책이 점보다 적으면 남은 점은 첫 산책, 많으면 나머지는 그날 첫 점 옆 작은 별
+    var seen = {};
+    for (var j = 0; j < lit; j++) {
+      var dk = keys[dayOf(j)], k = seen[dk] || 0, list0 = byDay[dk], one = list0[k] || list0[0];
+      seen[dk] = k + 1; stars.push(one); if (used.indexOf(one) < 0) used.push(one);
+    }
     var over = [];
     keys.forEach(function (k, di) {
       var near = -1;
@@ -145,7 +180,9 @@
     for (var b = 0; b < 12; b++) {
       var ym = ymBack(now, b), m = month(walks, ym);
       if (b && !m.stars.length) continue;
-      out.push({ back: b, ym: ym, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: m.over.length });
+      // over = 산책 수 − 켜진 날 수(skyCount가 날 수 + over로 세니 받은 하늘의 별 수가 산책 수와 같게 — 12/02 뼈대 점에 그날 두 번째 산책이 앉으면서)
+      var lit0 = Math.min(m.stars.length, GOAL), d0 = lit0 ? dayOf(lit0 - 1) + 1 : 0;
+      out.push({ back: b, ym: ym, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: Math.max(0, m.walks.length - d0) });
     }
     return { dog: dogId(), name: dogName(), months: out, mine: true };
   }
@@ -336,7 +373,7 @@
     function look(sx) { return { r: (1.5 + 2.4 * starSize(sx.min)) * unit, c: todOf(sx.h).c }; }
     // 그날 점 옆 작은 별(11/28 — 같은 날 또 걸은 산책): 점 둘레 작은 고리 위에 하나씩(날마다 같은 자리)
     function nearPos(it, k) {
-      var c = P[it.near], ang = (k * 2.4 + it.near * 0.9) % (Math.PI * 2), d = (6 + 2.2 * (k % 3)) * unit;
+      var c = P[it.near], ang = (k * 2.4 + it.near * 0.9) % (Math.PI * 2), d = (11 + 3 * (k % 3)) * unit;   // 12/02 — 그날 점과 겹쳐 보이지 않게 조금 떨어뜨림(6 → 11)
       return { x: c.x + Math.cos(ang) * d, y: c.y + Math.sin(ang) * d };
     }
     var allNow = function () { return st.stars.concat(st.over); };
@@ -468,7 +505,7 @@
   // 큰 별(색 = 시간대, 반짝이·둘레 빛 = 걸은 분) · 날짜 · 걸은 시간 · 거리(시간만 잰 날은 시간대) · 그날 산책 횟수 · 우리 개 한마디 · 홍보 두 줄
   var CARD_STAR = [   // 시간대(TOD 순서)별 별 색 — 밝은 곳 · 몸 · 가장자리 · 테두리
     ['#fff6c4', '#ffd24a', '#f2a93b', '#e0822f'], ['#ffffff', '#ffe58a', '#f5c64a', '#e2a13a'],
-    ['#ffe6f1', '#ff9cc6', '#f06ea6', '#d24a85'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
+    ['#fff1d6', '#ffc46b', '#f0a040', '#d47f2a'], ['#eef6ff', '#a7cdff', '#6aa6f0', '#477fd2']
   ];
   var THANKS = ['오늘도 함께 걸어 줘서 고마워.', '같이 걸어서 좋았어. 내일도 가자!', '오늘 냄새 최고였어. 킁킁.', '너랑 걷는 시간이 제일 좋아.', '발바닥이 신났어. 또 나가자!'];
   // 그날 별 — s = 그날 첫 산책(카드에 그리는 별), nth = 이달 몇 번째 걸은 날(11/29 — stars 자리는 하루 두 점쯤이라 날 순서가 아니다)
@@ -574,7 +611,7 @@
     '.wsc-box{position:relative;width:100%;max-width:400px}.wsc-view{border-radius:18px;overflow:hidden;line-height:0;background:#111a33}.wsc-view canvas{display:block;width:100%;height:auto}' +
     '.wsc-x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
     '.wsc-btns{display:flex;gap:8px;margin-top:10px}.wsc-btns button,.wsc-btns a{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:0;background:#2b3358;color:#fff;font:inherit;font-size:16px;font-weight:800;text-decoration:none;white-space:nowrap;cursor:pointer}' +
-    '.wsc-btns .main{background:#b4567a}';
+    '.wsc-btns .main{background:#ffe08a;color:#2a2140}';
   // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
   function openDay(date, opts) {
     opts = opts || {};
@@ -582,7 +619,7 @@
     if (!document.getElementById('wsc-css')) { var stl = document.createElement('style'); stl.id = 'wsc-css'; stl.textContent = CARD_CSS; document.head.appendChild(stl); }
     var back = document.createElement('div'); back.className = 'wsc-back';
     back.innerHTML = '<div class="wsc-box" role="dialog" aria-modal="true" aria-label="' + esc(fmtDay(date)) + '의 산책 별"><div class="wsc-view"></div>' +
-      '<button type="button" class="wsc-x" data-a="close" aria-label="닫기">✕</button>' +
+      '<button type="button" class="wsc-x" data-a="close" aria-label="닫기"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
       '<div class="wsc-btns"><button type="button" data-a="save">저장</button><button type="button" data-a="share" class="main">공유</button>' +
       (opts.skyLink ? '<a href="' + esc(opts.skyLink) + '">하늘에서 보기</a>' : '') + '</div></div>';
     document.body.appendChild(back);
@@ -723,7 +760,7 @@
     return c;
   }
 
-  window.WalsonStars = { GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것

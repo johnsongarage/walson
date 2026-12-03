@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>개사장 상황극 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  개사장 상황극 4컷(2026-12-02 가르시아 "강아지 직원별 두뇌 업데이트 해 놔 봐 — 이걸로 상황극을 만들어 보는 거야, 가지고 있는 에셋 활용해서").
+  두뇌(캐릭터·대사)는 docs/brain/boss.md 원문 → azit-role.js boss.skits(4컷 6편)를 그대로 읽는다 — 이 화면에 대사를 따로 적지 않는다.
+  그림은 새로 받은 것 없이: 가르시아가 받은 사장님 책상째 9포즈(sian-ref/office/boss_frenchie.webp)·같은 자리 빈 책상(boss_empty.webp) + 아지트 소품 간식 통·노란 공.
+  컷이 바뀔 때 책상은 그대로라 개만 바뀌어 보이게 짧게 겹쳐 바꾼다. 쏟아짐·공·시계·월요일·Zzz·먼지·반짝은 앱이 그린다.
+  시안이라 아무것도 저장·전송하지 않는다.
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .stage { border: 3px solid var(--ink); background: #efe3d3; }
+  .stage canvas { display: block; width: 100%; height: auto; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .grid button { min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .grid button.on { background: var(--butter); border-color: var(--butter); color: var(--butter-ink); }
+  .note { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+  .note + .note { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>개사장 상황극</h1>
+  <p class="lead">권위 → 사건 → 본능 → 합리화. 고르면 4컷이 돌아요.</p>
+  <div class="panel">
+    <div class="stage"><canvas id="cv" width="540" height="720"></canvas></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="panel">
+    <p class="note">대사는 개사장 두뇌(docs/brain/boss.md)에서, 그림은 받은 책상째 9포즈·빈 책상 + 아지트 간식 통·공만 썼어요.</p>
+    <p class="note">자세가 딱 맞지 않는 컷이 있어요(반짝이는 눈·명패 끌어당기기 등). 그런 컷은 가까운 자세 + 앱 효과로 메웠어요.</p>
+  </div>
+</div>
+<script src="azit-role.js"></script>
+<script>
+(function () {
+  var SK = window.WalsonAzitRole.skits('boss');
+  var CW = 560, CH = 660;
+  var POSE = { type: 0, read: 1, cheer: 2, sleep: 3, serious: 4, phone: 5, wave: 6, eat: 7, paper: 8 };
+  function load(src) { var i = new Image(); i.src = src; return i; }
+  var occ = load('sian-ref/office/boss_frenchie.webp?v=1'), emp = load('sian-ref/office/boss_empty.webp?v=1');
+  var jar = load('icons/azit-hd/treat_jar.webp'), ball = load('icons/azit-hd/ball_yellow.webp');
+  var cv = document.getElementById('cv'), c = cv.getContext('2d'), grid = document.getElementById('grid');
+  // 책상 그림 자리(칸 → 캔버스): 칸 x·y에 S배 + (OX, OY)
+  var S = 0.8, OX = 46, OY = 600 - CH * S;
+  function P(x, y) { return [OX + x * S, OY + y * S]; }
+  var CUT = 2600, LAST = 3600, CAP = 2800, FADE = 160;
+  var cur = 0, t0 = 0, prevPose = null;
+  SK.forEach(function (k, i) {
+    var b = document.createElement('button'); b.textContent = (i + 1) + '. ' + k.title;
+    b.onclick = function () { play(i); }; grid.appendChild(b);
+  });
+  function play(i) { cur = i; t0 = performance.now(); [].forEach.call(grid.children, function (b, j) { b.classList.toggle('on', j === i); }); }
+  function timeline(u) {   // → { k: 컷 번호(4 = 자막), lt: 그 컷 안 시간 }
+    var cuts = SK[cur].cuts, at = 0;
+    for (var k = 0; k < cuts.length; k++) { var d = k === cuts.length - 1 ? LAST : CUT; if (u < at + d) return { k: k, lt: u - at, d: d }; at += d; }
+    return { k: cuts.length, lt: u - at, d: CAP };
+  }
+  function cell(pose) { return pose === 'gone' ? { img: emp, i: 4 } : { img: occ, i: POSE[pose] }; }
+  function drawCell(p, a) {
+    if (!p.img.complete || !p.img.naturalWidth) return;
+    c.globalAlpha = a; c.drawImage(p.img, (p.i % 3) * CW, Math.floor(p.i / 3) * CH, CW, CH, OX, OY, CW * S, CH * S); c.globalAlpha = 1;
+  }
+  function wrapText(s, x, y, maxW, lh) {
+    var words = s.split(' '), line = '', lines = [];
+    words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+    lines.push(line);
+    lines.forEach(function (l, i) { var yy = y + (i - (lines.length - 1) / 2) * lh; c.strokeText(l, x, yy); c.fillText(l, x, yy); });
+  }
+  function bone(x, y, r) {
+    c.save(); c.translate(x, y); c.rotate(r); c.fillStyle = '#c98a4b'; c.strokeStyle = '#5a3a1e'; c.lineWidth = 2;
+    c.beginPath(); c.rect(-9, -3, 18, 6); c.arc(-9, -4, 4, 0, 7); c.arc(-9, 4, 4, 0, 7); c.arc(9, -4, 4, 0, 7); c.arc(9, 4, 4, 0, 7); c.fill(); c.restore();
+  }
+  // 쏟아진 간식 자리(바닥, 책상 왼쪽 앞)
+  var BITS = []; for (var b = 0; b < 11; b++) BITS.push({ x: 70 + (b * 37) % 170, y: 610 + (b * 23) % 50, r: b * 1.3 });
+  function fx(name, lt, d) {
+    var u = Math.min(1, lt / 600);
+    if (name === 'spill' || name === 'spillEat') {
+      if (jar.complete) { c.save(); c.translate(95, 600); c.rotate((name === 'spill' ? Math.min(1, lt / 250) : 1) * -1.4); c.drawImage(jar, -35, -104, 69, 104); c.restore(); }
+      BITS.forEach(function (p, i) {
+        var k = name === 'spill' ? Math.min(1, Math.max(0, (lt - 200 - i * 30) / 450)) : 1;
+        if (name === 'spillEat' && lt > 400 + i * 220) return;   // 하나씩 사라짐(먹는 중)
+        var x = 70 + (p.x - 70) * k, y = 560 + (p.y - 560) * k - Math.sin(k * Math.PI) * 60;
+        bone(x, y, p.r * k);
+      });
+    }
+    if (name === 'jar' && jar.complete) { var q = P(150, 250); c.drawImage(jar, q[0], q[1] - 70 + (1 - u) * -30, 46, 69); }
+    if (name === 'shine') {   // 눈빛 반짝
+      for (var s = 0; s < 2; s++) { var e = P(295 + s * 70, 150), k2 = 0.6 + 0.4 * Math.sin(lt / 120 + s);
+        c.save(); c.translate(e[0], e[1]); c.scale(k2, k2); c.fillStyle = '#ffe36b'; c.strokeStyle = '#5b4300'; c.lineWidth = 2;
+        c.beginPath(); for (var j = 0; j < 8; j++) { var R = j % 2 ? 6 : 22, A = j / 8 * Math.PI * 2; c.lineTo(Math.cos(A) * R, Math.sin(A) * R); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    }
+    if (name === 'zzz') {
+      c.font = '900 34px Pretendard, sans-serif'; c.fillStyle = '#4a3f35';
+      for (var z = 0; z < 3; z++) { var qz = ((lt / 1400) + z / 3) % 1; c.globalAlpha = 1 - qz; var pz = P(400, 120); c.fillText('z', pz[0] + qz * 50, pz[1] - qz * 90); }
+      c.globalAlpha = 1;
+    }
+    if (name === 'ball' || name === 'ballGo') {
+      if (!ball.complete) return;
+      var x0 = name === 'ball' ? 560 - u * 190 : 370 - Math.min(1, lt / 500) * 420, y0 = 640, rot = x0 / 30;
+      c.save(); c.translate(x0, y0 - Math.abs(Math.sin(x0 / 40)) * 10); c.rotate(rot); c.drawImage(ball, -24, -24, 48, 47); c.restore();
+    }
+    if (name === 'ballGo' || name === 'dust') {
+      var k3 = Math.min(1, lt / 700); c.globalAlpha = 1 - k3;
+      for (var dd = 0; dd < 6; dd++) { var pd = P(340 + dd * 22, 210); c.fillStyle = '#d9c7ae'; c.beginPath(); c.arc(pd[0], pd[1] - k3 * 30 - (dd % 2) * 10, 16 * (1 - k3 * 0.4), 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+    }
+    if (name === 'clock' || name === 'mon') {   // 말풍선 — 시계 18:00 · 월요일
+      var pb = P(60, 130); c.save(); c.translate(pb[0], pb[1]); c.scale(0.6 + 0.4 * u, 0.6 + 0.4 * u);
+      c.fillStyle = '#fffaf3'; c.strokeStyle = '#4a3f35'; c.lineWidth = 4; c.beginPath(); c.roundRect(-70, -50, 140, 100, 18); c.fill(); c.stroke();
+      c.textAlign = 'center'; c.fillStyle = '#4a3f35';
+      if (name === 'clock') { c.beginPath(); c.arc(0, -6, 26, 0, 7); c.stroke(); c.beginPath(); c.moveTo(0, -6); c.lineTo(0, -26); c.moveTo(0, -6); c.lineTo(0, 14); c.stroke(); c.font = '900 18px Pretendard, sans-serif'; c.fillText('18:00', 0, 42); }
+      else { c.fillStyle = '#a3466a'; c.fillRect(-70, -50, 140, 30); c.fillStyle = '#fff'; c.font = '900 18px Pretendard, sans-serif'; c.fillText('MON', 0, -28); c.fillStyle = '#4a3f35'; c.font = '900 40px Pretendard, sans-serif'; c.fillText('월', 0, 30); }
+      c.restore(); c.textAlign = 'start';
+    }
+    if (name === 'plate') {   // 직함이 하나씩 늘어남
+      var tags = ['대표이사', '인사팀장', '복지팀장'];
+      c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'center';
+      tags.forEach(function (tg, i) { if (lt < i * 450) return; var pt = P(150, 330 - i * 44);
+        c.fillStyle = '#e8b84a'; c.strokeStyle = '#5b4300'; c.lineWidth = 3; c.beginPath(); c.roundRect(pt[0] - 52, pt[1] - 18, 104, 34, 8); c.fill(); c.stroke();
+        c.fillStyle = '#4a2d00'; c.fillText(tg, pt[0], pt[1] + 6); });
+      c.textAlign = 'start';
+    }
+  }
+  function draw(t) {
+    var sk = SK[cur], u = t - t0, tl = timeline(u);
+    if (tl.k > sk.cuts.length) { play((cur + 1) % SK.length); requestAnimationFrame(draw); return; }
+    if (tl.k === sk.cuts.length && tl.lt > CAP) { t0 = t; requestAnimationFrame(draw); return; }   // 같은 편 다시
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = '#efe3d3'; c.fillRect(0, 0, 540, 720);
+    // 머리띠 — 몇 번째 편 · 제목
+    c.fillStyle = '#4a3f35'; c.fillRect(0, 0, 540, 64); c.fillStyle = '#fde8ad'; c.font = '900 26px Pretendard, sans-serif'; c.fillText('개사장 · ' + sk.title, 22, 42);
+    var shake = 0, ci = Math.min(tl.k, sk.cuts.length - 1), cut = sk.cuts[ci];
+    if (cut.fx === 'spill' && tl.lt < 500 && tl.k < sk.cuts.length) shake = Math.sin(tl.lt / 25) * 6 * (1 - tl.lt / 500);
+    c.save(); c.translate(shake, 0);
+    c.fillStyle = '#e2cfb6'; c.beginPath(); c.moveTo(270, 330); c.lineTo(540, 465); c.lineTo(270, 600 + 100); c.lineTo(0, 465); c.closePath(); c.fill();
+    var now = cell(cut.pose), before = ci > 0 ? cell(sk.cuts[ci - 1].pose) : now;
+    if (tl.k < sk.cuts.length && tl.lt < FADE && (before.img !== now.img || before.i !== now.i)) { drawCell(before, 1); drawCell(now, tl.lt / FADE); }
+    else drawCell(now, 1);
+    if (cut.fx) fx(cut.fx, tl.k < sk.cuts.length ? tl.lt : 99999, tl.d);
+    c.restore();
+    // 아래 — 컷 번호 점 · 대사(크게) 또는 마지막 자막
+    var y0 = 610;
+    if (tl.k < sk.cuts.length) {
+      for (var d = 0; d < 4; d++) { c.fillStyle = d === tl.k ? '#a3466a' : '#cdbba3'; c.beginPath(); c.arc(270 - 33 + d * 22, 96, 6, 0, 7); c.fill(); }
+      c.font = '900 30px Pretendard, sans-serif'; c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = '#fffaf3'; c.fillStyle = '#2d241c';
+      c.globalAlpha = Math.min(1, tl.lt / 150); wrapText('“' + cut.line + '”', 270, 670, 490, 38); c.globalAlpha = 1; c.textAlign = 'start';
+    } else {
+      c.fillStyle = 'rgba(45,36,28,.86)'; c.fillRect(0, 560, 540, 160);
+      c.font = '900 30px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fde8ad'; c.lineWidth = 0; c.strokeStyle = 'rgba(0,0,0,0)';
+      c.globalAlpha = Math.min(1, tl.lt / 250); wrapText(sk.cap, 270, 630, 480, 40); c.globalAlpha = 1;
+      c.font = '800 16px Pretendard, sans-serif'; c.fillStyle = '#cdbba3'; c.fillText(sk.type, 270, 700); c.textAlign = 'start';
+    }
+    requestAnimationFrame(draw);
+  }
+  play(0); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

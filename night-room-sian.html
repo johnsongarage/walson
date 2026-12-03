@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>밤 방 분위기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 밤 방 분위기(2026-12-01 가르시아 "밤배경" — 밤엔 방 전체가 푸른 보랏빛으로 어둑하고 창밖 밤하늘만 그대로인 그림을 보냄).
+     보낸 그림의 벽·커튼 색을 재 보니 낮 색 × 약 (0.45, 0.47, 0.58) — 이 곱하기 색을 지금 도트 방에 얹고, 창유리(window_night 자리)는 빼고, 스탠드를 켜면 빛만 더한다.
+     앱엔 아직 안 넣음(11/26 "켜면 방이 어두워져 배경색이 바뀌는 것처럼" 보여 뺀 적이 있어 — 켜는 때·세기를 여기서 고른다). */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: #fffdfd; color: #222; font-size: 16px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: #666; margin: 0 0 12px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .cap { font-size: 15px; font-weight: 800; margin: 6px 0 0; text-align: center; }
+  .cap small { display: block; font-size: 14px; font-weight: 600; color: #666; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #d4c3b0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 1px solid #d9c7b4; background: #fff; cursor: pointer; }
+  button[aria-pressed="true"] { background: #a3466a; color: #fff; border-color: #a3466a; }
+  img.ref { max-width: 260px; width: 100%; border-radius: 10px; display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>밤 방 분위기</h1>
+  <p class="sub">보내 주신 밤 그림처럼 밤엔 방 전체를 푸른 보랏빛으로 낮추고 창밖 밤하늘만 그대로 둔 모습이에요(지금 도트 방에 얹음). 세기 셋 중 고르면 밤 7시~아침 6시에 이렇게 보이게 넣어요.</p>
+  <div class="row"><button type="button" id="lamp" aria-pressed="false">스탠드 켜기</button><button type="button" id="zoom" aria-pressed="false">창가 확대</button></div>
+  <div class="grid" id="g"></div>
+  <p class="cap" style="text-align:left;margin-top:16px">보내 주신 그림</p>
+  <img class="ref" src="sian-ref/night-room/ref.webp" alt="보내 주신 밤 그림">
+</div>
+<script>
+(function () {
+  var HDI = 'icons/azit-hd/', WIN = [1470, 350];   // window_night 자리(원본 픽셀, azit.html WIN_BOX × 4.5)
+  var TINT = [0.45, 0.47, 0.58];                     // 보낸 그림에서 잰 밤 곱하기(벽·커튼)
+  var VARS = [['지금', 0, '밤에도 낮처럼 — 창밖만 밤'], ['약하게', 0.5, '반만 어둑하게'], ['그림대로', 1, '보내 주신 그림 세기']];
+  var lamp = false, zoom = false;
+  function load(s) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = s; }); }
+  Promise.all([load(HDI + 'room.webp?v=4'), load(HDI + 'window_night.webp?v=3'), load(HDI + 'lamp_stand_on.webp?v=4'), load(HDI + 'sofa_bed.webp'), load(HDI + 'plant_pot.webp')]).then(function (a) {
+    var room = a[0], win = a[1], lampOn = a[2], sofa = a[3], plant = a[4], g = document.getElementById('g');
+    var cells = VARS.map(function (v) { var d = document.createElement('div'); d.innerHTML = '<canvas></canvas><p class="cap"></p>'; d.querySelector('.cap').innerHTML = v[0] + '<small>' + v[2] + '</small>'; g.appendChild(d); return d.querySelector('canvas'); });
+    function draw() {
+      VARS.forEach(function (v, i) {
+        var W = room.width, H = room.height, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+        x.drawImage(room, 0, 0);
+        if (sofa) x.drawImage(sofa, 1150, 760);
+        if (plant) x.drawImage(plant, 620, 640);
+        if (lampOn) x.drawImage(lampOn, 1300, 560);
+        if (win) x.drawImage(win, WIN[0], WIN[1]);
+        var s = v[1];
+        if (s > 0) {   // 방 전체 곱하기 — 창유리는 빼고
+          var t = document.createElement('canvas'); t.width = W; t.height = H; var y = t.getContext('2d');
+          var col = TINT.map(function (k) { return Math.round(255 * (1 - s + s * k)); });
+          y.fillStyle = 'rgb(' + col.join(',') + ')'; y.fillRect(0, 0, W, H);
+          if (win) { y.globalCompositeOperation = 'destination-out'; y.drawImage(win, WIN[0], WIN[1]); }
+          x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'source-over';
+        }
+        if (lamp) {   // 스탠드 빛 — 갓 둘레·바닥 웅덩이(앱 drawLampLight처럼 더하기)
+          x.globalCompositeOperation = 'lighter';
+          var lx = 1300 + (lampOn ? lampOn.width / 2 : 60), ly = 590, k = 0.6 + s * 0.6;
+          [[lx, ly, 120, 0.34], [lx, 560 + (lampOn ? lampOn.height : 230), 210, 0.30]].forEach(function (q) {
+            var gr = x.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]);
+            gr.addColorStop(0, 'rgba(255,196,112,' + Math.min(1, q[3] * k) + ')'); gr.addColorStop(1, 'rgba(255,196,112,0)');
+            x.fillStyle = gr; x.beginPath(); x.arc(q[0], q[1], q[2], 0, Math.PI * 2); x.fill();
+          });
+          x.globalCompositeOperation = 'source-over';
+        }
+        var out = cells[i], R = zoom ? [1300, 220, 1930, 1000] : [0, 0, W, H];
+        out.width = Math.round((R[2] - R[0]) / (zoom ? 1 : 2)); out.height = Math.round((R[3] - R[1]) / (zoom ? 1 : 2));
+        var o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(c, R[0], R[1], R[2] - R[0], R[3] - R[1], 0, 0, out.width, out.height);
+      });
+    }
+    document.getElementById('lamp').onclick = function () { lamp = !lamp; this.setAttribute('aria-pressed', String(lamp)); draw(); };
+    document.getElementById('zoom').onclick = function () { zoom = !zoom; this.setAttribute('aria-pressed', String(zoom)); draw(); };
+    draw();
+  });
+})();
+</script>
+</body>
+</html>

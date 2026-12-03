@@ -33,8 +33,12 @@
                                    // act: open(들어가 봄)·wait(기다릴게요). 어느 행성을 먼저 완성할지 보려고. 이름·위치는 안 보냄
     hyodo: ['act', 'what', 'to'],       // 효도 카드(2026-11-30 hyodo.html — 5060 입구) — act: char(이 화면에서 우리 개를 그림)·draw(장면 그림), what: hyo_kimjang 같은 장면,
                                         // to: mom·grandma(받는 사람 — 누가 쓰는지 보려고). 보내기·저장은 share_click·card_saved(what hyodo-장면)로. 이름·말은 안 보냄
+    azit_play: ['id', 'how', 'end'],   // [아지트] 상황극(12/03) — id 대본 이름(report = 산책 보고) · how walk·tap·auto·enter · end start·done·abort·shot(끝난 장면 사진)
+    azit_copter: ['how', 'end', 'dog'],   // [아지트] 꼬리콥터(12/01부터 보냈지만 여기 없어 버려지고 있었음 — 12/03 더함) — how enter·tap · end start·done·skip
     azit_role: ['act', 'kind', 'fl'],   // [아지트] 우리 개 역할(2026-11-30) — act: wear(입힘)·flavor(성격 바꿈)·tap(그날 첫 누르기)·belly(5번째 벌러덩)·heart(진심 한마디)·sign_yes·sign_no(결재),
                                         // kind: boss·none, fl: up·care·tsun. 대사 내용·이름은 안 보냄. 역할이 아지트에 머물게 하는지 보려고
+    first_star: ['act', 'scene', 'breed'],   // 처음 켜는 화면(2026-12-01 first-star.html) — act: open·named(이름·견종 받음)·walk·room·skip, scene: 몇 번째 장면에서,
+                                             // breed: 고른 견종 도트 id. 어디서 그만두는지 보려고. 이름은 안 보냄
     dex_add: ['kind', 'first']     // 강아지 도감에 넣음(2026-11-23 개방명록) — kind: live(그 자리 화면 QR)·static(키링·카드 주소)·stale(지난 캡처),
                                    // first: 처음 넣은 강아지면 1. 강아지 이름·번호·받은 한마디는 안 보냄. 첫 30마리 판 "서로 찍는가"를 세려고
   };

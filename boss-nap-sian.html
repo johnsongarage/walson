@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>개사장 낮잠 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  개사장 의자 낮잠 → 책상 뒤로 꽈당(2026-12-02 가르시아 "개사장은 의자에 앉은 사진이 없다는 게 함정 — 의자에 기대앉아 팔을 기댄 사진이 필요해 보여.
+  이걸 생성해 두고 의자가 뒤로 꺾이도록 잔다거나, 넘어가서 꽈당하는 게 안 보이더라도 책상 뒤로 강아지가 안 보이게 하면 충분한 연출").
+  그림: G 판(sian-ref/office/PROMPTS.md — 2×2 lean·nap·wide·smug, dog-sheet.js 'chair')을 받아 sian-ref/office/chair_shiba.webp에 두면 그걸로.
+  없으면 임시 — 시바 도트(앞을 보고 앉은 한 장) + 얼굴만 바꾼 판(sian-ref/rig — 감은 눈·놀란 눈) + 앱이 그린 정면 의자. 부품을 돌리지 않는다(통째로만).
+  앱이 하는 것: 의자째 뒤로 젖힘(정면이라 세로로 납작해지며 가라앉음) · Zzz · 흔들 · 멈칫 · 책상 뒤로 휙 · 꽈당·먼지·책상 흔들림 · 빼꼼 · 시치미. 넘어지는 모습은 안 그린다.
+  시안이라 아무것도 저장·전송하지 않는다.
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74, 63, 53, .07); }
+  .stage { border: 3px solid var(--ink); background: #efe3d3; }
+  .stage canvas { display: block; width: 100%; height: auto; }
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .acts button { flex: 1; min-height: 48px; border-radius: 14px; border: 0; background: var(--butter); color: var(--butter-ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .acts button.sub { background: #fff; border: 1.5px solid var(--line); color: var(--ink); font-weight: 800; }
+  .now { margin: 8px 2px 0; font-size: 15px; font-weight: 800; color: var(--soft); min-height: 22px; text-align: center; }
+  .note { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+  .note + .note { margin-top: 8px; }
+  .note b { font-weight: 900; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>개사장 낮잠 — 책상 뒤로 꽈당</h1>
+  <p class="lead" id="lead">기대앉아 졸다가 의자째 넘어가요. 넘어지는 건 책상이 가려요.</p>
+  <div class="panel">
+    <div class="stage"><canvas id="cv" width="720" height="720" role="img" aria-label="사장님 의자에 앉은 시바"></canvas></div>
+    <div class="acts"><button type="button" id="b-play">다시 보기</button><button type="button" class="sub" id="b-slow">느리게</button></div>
+    <p class="now" id="now"></p>
+  </div>
+  <div class="panel">
+    <p class="note" id="src"></p>
+    <p class="note"><b>앱이 하는 것:</b> 의자째 뒤로 젖히기(정면이라 납작해지며 가라앉음) · Zzz · 흔들 · 멈칫 · 책상 뒤로 휙 · 꽈당·먼지·책상 흔들림 · 빼꼼 · 시치미. 부품은 돌리지 않아요.</p>
+    <p class="note"><b>필요한 그림:</b> G 판 한 장(2×2 — 기대앉음 · 꾸벅 잠 · 눈 번쩍 · 시치미, 의자 포함 정면).</p>
+  </div>
+</div>
+
+<script src="dog-sheet.js"></script>
+<script>
+(function () {
+  var S = 720, DESK_Y = 470, SEAT_Y = 520, K = 0.5;
+  var cv, g, t0 = 0, speed = 1, ART = null, TMP = {};
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(k) { k = clamp(k, 0, 1); return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+  // 그림 — 받은 G 판이 있으면 그것, 없으면 임시
+  var left = 4;
+  function done() { if (!--left) boot(); }
+  var art = new Image();
+  art.onload = function () { try { var sh = WalsonSheet.cut(art, 'chair'); if (!sh.missing.length) ART = sh.poses; } catch (e) {} done(); };
+  art.onerror = done; art.src = 'sian-ref/office/chair_shiba.webp';
+  ['body', 'head_closed', 'head_wide'].forEach(function (n) { var im = new Image(); im.onload = done; im.onerror = done; im.src = 'sian-ref/rig/shiba_' + n + '.png'; TMP[n] = im; });
+
+  // 의자 + 개 한 덩어리 — 원점 = 앉은 자리 가운데(SEAT), face: lean·nap·wide·smug
+  function chairFront(c, part) {   // 임시 정면 의자(받은 그림엔 의자가 들어 있음)
+    if (part === 'back') { R(c, -128, -420, 256, 430, '#1f1a1a'); R(c, -118, -410, 236, 410, '#2f2b2e'); R(c, -104, -396, 208, 40, '#423d42'); R(c, -60, -250, 120, 6, '#3a3539'); R(c, -60, -190, 120, 6, '#3a3539'); }
+    else { [-1, 1].forEach(function (sd) { R(c, sd * 150 - 26, -132, 52, 132, '#1f1a1a'); R(c, sd * 150 - 20, -126, 40, 120, '#3a3539'); R(c, sd * 150 - 30, -150, 60, 28, '#1f1a1a'); R(c, sd * 150 - 24, -146, 48, 18, '#4a454a'); }); }
+  }
+  function unit(c, face, bare) {
+    if (ART) {
+      var p = ART[face] || ART.lean, k = 560 / ART.lean.h;
+      c.imageSmoothingEnabled = false; c.drawImage(p.c, -p.ax * k, -p.h * k * 0.72 - 0, p.w * k, p.h * k); return;   // 받은 그림: 자리 72% = 앉은 자리
+    }
+    if (!bare) chairFront(c, 'back');
+    var body = TMP.body, head = face === 'nap' || face === 'smug' ? TMP.head_closed : face === 'wide' ? TMP.head_wide : TMP.head_closed;
+    var bx = -360 * K, by = -760 * K;   // 시바 도트 (360, 760) = 앉은 자리
+    c.imageSmoothingEnabled = false;
+    c.save(); if (face === 'nap') { c.translate(0, -230); c.rotate(-0.12); c.translate(0, 230); }   // 꾸벅 — 통째로 살짝
+    c.drawImage(body, bx, by, body.width * K, body.height * K);
+    c.drawImage(head, bx, by, head.width * K, head.height * K);
+    c.restore();
+    if (!bare) chairFront(c, 'arm');
+  }
+  function desk(c, dy) {
+    var y = DESK_Y + dy;
+    R(c, 30, y - 30, 660, 34, '#2a1a10'); R(c, 34, y - 26, 652, 26, '#c9935a'); R(c, 34, y - 26, 652, 6, '#dcae76');
+    R(c, 40, y + 4, 640, S - y + 40, '#2a1a10'); R(c, 46, y + 4, 628, S - y + 40, '#a8743f');
+    R(c, 80, y + 50, 230, 130, '#2a1a10'); R(c, 86, y + 56, 218, 118, '#b9824a'); R(c, 410, y + 50, 230, 130, '#2a1a10'); R(c, 416, y + 56, 218, 118, '#b9824a');
+    R(c, 185, y + 108, 20, 8, '#5a3a20'); R(c, 515, y + 108, 20, 8, '#5a3a20');
+    R(c, 520, y - 62, 120, 36, '#2a1a10'); R(c, 524, y - 58, 112, 28, '#f2ead8'); R(c, 530, y - 52, 60, 4, '#9aa6c0'); R(c, 530, y - 44, 80, 4, '#c08a9a');   // 결재 서류
+  }
+  function word(c, x, y, t, size, a, rot) {
+    if (a <= 0) return; c.save(); c.globalAlpha = clamp(a, 0, 1); c.translate(x, y); c.rotate(rot || 0);
+    c.font = '900 ' + size + 'px Pretendard, sans-serif'; c.textAlign = 'center';
+    c.lineWidth = 9; c.strokeStyle = '#fffaf3'; c.strokeText(t, 0, 0); c.fillStyle = '#4a3f35'; c.fillText(t, 0, 0); c.restore();
+  }
+  function dust(c, k) {
+    if (k < 0 || k > 1) return; c.save(); c.globalAlpha = (1 - k) * 0.85; c.fillStyle = '#e9dccb';
+    for (var i = -3; i <= 3; i++) { c.beginPath(); c.arc(360 + i * (60 + k * 40), DESK_Y - 34 - k * 40 - (3 - Math.abs(i)) * 6, 18 + k * 14, 0, 7); c.fill(); }
+    c.restore();
+  }
+
+  // 시각 → 장면
+  function at(t) {
+    var o = { face: 'lean', sy: 1, dy: 0, rock: 0, z: 0, gone: false, peek: -1, shake: 0, deskDy: 0, fx: [], beat: '' };
+    if (t < 1400) { o.beat = '배부른 사장님'; return o; }
+    if (t < 4000) { var a = (t - 1400) / 2600; o.face = 'nap'; o.beat = '꾸벅…';   // 졸며 의자째 뒤로 — 납작해지며 가라앉음
+      o.sy = 1 - 0.22 * ease(a); o.dy = 40 * ease(a); o.rock = Math.sin(a * Math.PI * 4) * 0.025 * a; o.z = a; return o; }
+    if (t < 4500) { var b = (t - 4000) / 500; o.face = 'wide'; o.beat = '…어?!';
+      o.sy = 0.78 - 0.08 * b; o.dy = 40 + 10 * b; o.rock = Math.sin(t / 35) * 0.03; return o; }
+    if (t < 4800) { var f = ease((t - 4500) / 300); o.face = 'wide'; o.beat = '…어어어?!';
+      o.sy = lerp(0.7, 0.25, f); o.dy = lerp(50, 330, f); return o; }
+    var u = t - 4800; o.gone = true; o.beat = '꽈당';
+    o.shake = u < 400 ? (1 - u / 400) * 12 : 0; o.deskDy = u < 300 ? Math.sin(u / 300 * Math.PI) * 6 : 0;
+    o.fx.push(['dust', u / 900]); o.fx.push(['word', '꽈당', u < 1100 ? 1 : 0]);
+    if (u < 1700) return o;
+    if (u < 2700) { o.peek = ease((u - 1700) / 700); o.beat = '빼꼼'; return o; }
+    var r = ease((u - 2700) / 700); o.gone = false; o.face = 'smug'; o.sy = lerp(0.6, 1, r); o.dy = lerp(160, 0, r); o.beat = '…아무 일 없었다';
+    return o;
+  }
+  var DUR = 4800 + 2700 + 2400;
+
+  function scene(c, o) {
+    c.save();
+    if (o.shake) c.translate(Math.round(Math.sin(performance.now() / 26) * o.shake), 0);
+    R(c, -20, -20, S + 40, S + 40, '#f6ecdf'); R(c, -20, 330, S + 40, 8, '#e2d2bd');
+    R(c, 70, 90, 150, 110, '#2a1a10'); R(c, 76, 96, 138, 98, '#cfe3ef'); R(c, 76, 160, 138, 34, '#e7f1d9');   // 창
+    if (!o.gone) {
+      c.save(); c.translate(360, SEAT_Y + o.dy); c.rotate(o.rock); c.scale(1, o.sy); unit(c, o.face); c.restore();
+      if (o.z > 0.15) [0, 1, 2].forEach(function (i) { var k = ((o.z * 3 + i * 0.33) % 1); word(c, 470 + k * 50, 200 - k * 90, 'Z', 26 + i * 8, (1 - k) * Math.min(1, o.z * 3), 0.2); });
+    }
+    if (o.peek >= 0) { c.save(); c.beginPath(); c.rect(0, 0, S, DESK_Y - 30); c.clip(); c.translate(360, SEAT_Y + 240 - o.peek * 150); unit(c, 'wide', true); c.restore(); }
+    desk(c, o.deskDy);
+    o.fx.forEach(function (f) { if (f[0] === 'dust') dust(c, f[1]); if (f[0] === 'word') word(c, 360, 300, '꽈당', 80, f[2], -0.08); });
+    c.restore();
+  }
+  function frame() {
+    var t = (performance.now() - t0) * speed; if (t > DUR + 1200) { t0 = performance.now(); t = 0; }
+    var o = at(Math.min(t, DUR)); scene(g, o); $('now').textContent = o.beat; requestAnimationFrame(frame);
+  }
+  function boot() {
+    cv = $('cv'); g = cv.getContext('2d');
+    $('src').innerHTML = ART ? '<b>쓴 그림:</b> 받은 G 판(chair_shiba.webp) 네 칸.' : '<b>쓴 그림(임시):</b> 시바 도트 한 장 + 눈만 바꾼 얼굴 둘 + 앱이 그린 의자. G 판이 오면 그 그림으로 바뀌어요 — 앞발이 팔걸이에 걸친 기대앉은 모습.';
+    $('b-play').onclick = function () { t0 = performance.now(); };
+    $('b-slow').onclick = function () { speed = speed === 1 ? 0.5 : 1; this.textContent = speed === 1 ? '느리게' : '보통 빠르기'; t0 = performance.now(); };
+    t0 = performance.now(); requestAnimationFrame(frame);
+  }
+  window.__nap = { shot: function (t) { scene(g, at(t)); return cv.toDataURL(); } };
+})();
+</script>
+</body>
+</html>

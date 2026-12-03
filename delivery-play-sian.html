@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>배달 역할극 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  아지트 배달 역할극 시안(2026-12-02 가르시아 — 퍼진 릴스 "문 열자마자 백팩 멘 우리 개가 두 발로 서서 아메리카노를 빨고 있고,
+  '배달 음식 먹으면 어떡해요' 하면 '이건 제 거고요, 배달은 이거예요' 하고 건넨다"를 아지트 안에서 재현 —
+  "역할극이 시작되면 강아지가 사라지고, 어리둥절하다 문이 똑똑, 열면 뚜벅뚜벅 들어와 배달을 내려놓는다 … 여기서부터 완성해 봐" → "시안 만들어줘").
+  흐름: 사라짐(?) → 어리둥절(방을 누르면 들썩) → 똑똑(문을 눌러 열기) → 뚜벅뚜벅(쪼옥) → 봉투 툭 → 집사 말 → "이건 제 거고요" → "배달은 이거예요" → 성격 한마디 → 평소로(봉투·컵은 방에 남음).
+  [방금 장면 짤로]는 같은 장면을 앱이 다시 그려 세로 영상(mp4/webm — 이 브라우저가 되는 것)·GIF(gif-maker.js)로 — 소리 없음, 음원은 릴스에서.
+  두 발로 선 그림은 임시(도트 강아지 윗몸 + 뒷다리 + 백팩·봉투를 앱이 그림) — 진짜는 그림 공장 4컷(걷기 둘·컵 들기·봉투 내밀기).
+  시안이라 아무것도 저장·전송하지 않는다.
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --accent: #b8563a; --tint: #f3ddd2;
+    --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .lab { margin: 0 2px 4px; font-size: 14px; font-weight: 800; color: var(--soft); }
+  .opts { display: flex; gap: 6px; margin-bottom: 10px; }
+  .opts button { flex: 1; height: 40px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74, 63, 53, .07); }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .head b { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .head span { font-size: 14px; font-weight: 700; color: var(--soft); }
+  .room { position: relative; border: 3px solid var(--ink); background: #d9cbb8; }
+  .room canvas { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 48px; }
+  .acts button { flex: 1 1 auto; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--butter); color: var(--butter-ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .acts button.sub { background: #fff; border: 1.5px solid var(--line); color: var(--ink); font-weight: 800; }
+  .acts button[hidden] { display: none; }
+  .now { margin: 8px 2px 0; font-size: 14px; color: var(--soft); min-height: 20px; }
+  .steps { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.65; word-break: keep-all; }
+  .steps b { font-weight: 900; }
+  .note { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--soft); word-break: keep-all; }
+  .view { position: fixed; inset: 0; z-index: 10; background: rgba(40, 30, 24, .8); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 10px; }
+  .view[hidden] { display: none; }
+  .view video, .view img { max-height: 70vh; max-width: 90vw; display: block; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+  .view p { margin: 0; color: #f3e9dc; font-size: 15px; font-weight: 700; text-align: center; }
+  .view .row { display: flex; gap: 8px; }
+  .view button, .view a { height: 44px; padding: 0 18px; border: 2px solid #fff; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+  .view .main { background: var(--butter); color: var(--butter-ink); border-color: var(--butter); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>배달 역할극 — 아지트에서</h1>
+  <p class="lead">[배달]을 누르면 우리 개가 사라져요. 문을 두드리면 열어 주세요.</p>
+
+  <p class="lab">성격</p>
+  <div class="opts" id="o-tone">
+    <button type="button" data-v="up" aria-pressed="true">근엄개</button>
+    <button type="button" data-v="care" aria-pressed="false">걱정말개</button>
+    <button type="button" data-v="tsun" aria-pressed="false">츤데레개</button>
+  </div>
+  <p class="lab">반전</p>
+  <div class="opts" id="o-twist">
+    <button type="button" data-v="leash" aria-pressed="true">리드줄</button>
+    <button type="button" data-v="empty" aria-pressed="false">빈 봉투</button>
+    <button type="button" data-v="cod" aria-pressed="false">착불</button>
+  </div>
+  <p class="lab">집사 말</p>
+  <div class="opts" id="o-say">
+    <button type="button" data-v="tap" aria-pressed="true">내가 누르기</button>
+    <button type="button" data-v="auto" aria-pressed="false">저절로</button>
+  </div>
+  <p class="lab">강아지</p>
+  <div class="opts" id="o-dog">
+    <button type="button" data-v="maltese" aria-pressed="true">말티즈</button>
+    <button type="button" data-v="shiba" aria-pressed="false">시바</button>
+    <button type="button" data-v="pom" aria-pressed="false">포메</button>
+  </div>
+
+  <div class="panel">
+    <div class="head"><b>콩이네 산책 아지트</b><span>내 방</span></div>
+    <div class="room"><canvas id="cv" width="720" height="573" role="img" aria-label="내 방"></canvas></div>
+    <div class="acts">
+      <button type="button" id="b-start">배달 역할극 시작</button>
+      <button type="button" id="b-say" hidden>배달 음식 먹으면 어떡해요!</button>
+      <button type="button" id="b-open" hidden>봉투 열어 보기</button>
+      <button type="button" id="b-meme" hidden>방금 장면 짤로</button>
+      <button type="button" class="sub" id="b-again" hidden>다시 해 보기</button>
+    </div>
+    <p class="now" id="now"></p>
+  </div>
+
+  <div class="panel">
+    <ol class="steps">
+      <li><b>사라짐</b> — 앉아 있던 자리에 물음표만</li>
+      <li><b>어리둥절</b> — 방을 누르면 그 자리가 들썩, 4초 뒤 다음으로</li>
+      <li><b>똑똑</b> — 문을 눌러야 열림(6초마다 다시 똑똑, 12초면 저절로)</li>
+      <li><b>뚜벅뚜벅</b> — 두 발로 아메리카노를 빨며 입장, 쪼옥</li>
+      <li><b>툭</b> — 배달 봉투를 바닥에</li>
+      <li><b>집사 말</b> → "이건 제 거고요" → "배달은 이거예요"</li>
+      <li><b>반전</b> — 리드줄: 봉투를 열면 리드줄이 쑥, "배달 완료. 산책 결재하시죠." · 빈 봉투: 텅, 입가에 부스러기, "배달비로 받았습니다." · 착불: 앞발을 내밀며 "착불입니다." → 간식으로 계산(말은 성격마다 다름)</li>
+      <li><b>평소로</b> — 봉투·컵(리드줄)은 오늘 방에 남음, [방금 장면 짤로]</li>
+    </ol>
+    <p class="note">두 발로 선 그림은 임시예요(도트 강아지 + 앱이 그린 다리·백팩·봉투). 앱에선 그림 공장이 우리 개 그림으로 4컷(걷기 둘·컵 들기·봉투 내밀기)을 그려요.
+      짤은 같은 장면을 다시 그려 세로 영상·GIF로 — 소리는 없고, 음원은 릴스에서 붙여요.</p>
+  </div>
+</div>
+
+<div class="view" id="view" hidden>
+  <div id="view-media"></div>
+  <p id="view-t"></p>
+  <div class="row"><a id="view-save" class="main" download>저장</a><button type="button" id="view-close">닫기</button></div>
+</div>
+
+<script src="site-config.js"></script>
+<script src="gif-maker.js?v=1"></script>
+<script>
+(function () {
+  var BRAND = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var IMG = { room: 'icons/azit-hd/room.webp', cup: 'icons/azit-hd/cafe_cup.webp',
+    maltese: 'icons/dot-dogs/maltese.webp', shiba: 'icons/dot-dogs/shiba.webp', pom: 'icons/dot-dogs/pom.webp' };
+  var pics = {}, left = Object.keys(IMG).length;
+  Object.keys(IMG).forEach(function (k) { var im = new Image(); im.onload = function () { if (!--left) boot(); }; im.src = IMG[k]; pics[k] = im; });
+
+  var W = 720, H = 573;
+  var HOME = { x: 430, y: 440 };            // 평소 앉은 자리
+  var DOOR_FOOT = { x: 101, y: 392 };       // 문 앞 바닥
+  var STOP = { x: 330, y: 470 };            // 들어와 멈추는 자리
+  var DOOR_BOX = { x: 55, y: 255, w: 95, h: 155 };
+  // 넷째 컷 반전 — 성격마다 말이 다름
+  var TW = {
+    leash: { open: true, a: { up: '배달 완료. 산책 결재하시죠.', care: '이제 같이 나가요!', tsun: '…딱히 나가자는 건 아니고.' } },
+    empty: { open: true, a: { up: '배달비로 받았습니다.', care: '오다가 조금… 다 먹었어요.', tsun: '…원래 빈 거였거든.' } },
+    cod: { open: false, a: { up: '착불입니다.', care: '저… 착불이에요.', tsun: '착불이거든.' },
+      b: { up: '영수증은 생략합니다.', care: '감사합니다, 고객님!', tsun: '…다음에도 시켜.' } }
+  };
+  var opt = { tone: 'up', say: 'tap', dog: 'maltese', twist: 'leash' };
+  var cv, g, ph = 'idle', t0 = 0, pokes = [], knocks = 0, said = false, done = false;
+  function $(id) { return document.getElementById(id); }
+  function now() { return performance.now(); }
+  function go(p) { ph = p; t0 = now(); ui(); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(k) { k = clamp(k, 0, 1); return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function win(t, a, b) { return t >= a && t < b; }
+
+  // ── 그리기 조각 ──
+  function doorPath(c) {
+    c.beginPath(); c.moveTo(63, 400); c.lineTo(63, 322); c.quadraticCurveTo(66, 268, 101, 265);
+    c.quadraticCurveTo(137, 268, 139, 300); c.lineTo(139, 371); c.closePath();
+  }
+  function drawDoor(c, open, shake) {
+    if (shake) {   // 닫힌 문이 문틀 안에서 흔들림
+      c.save(); doorPath(c); c.clip(); c.fillStyle = '#5a3a24'; c.fillRect(55, 255, 95, 155);
+      c.drawImage(pics.room, shake / W * pics.room.width, 0, pics.room.width, pics.room.height, 0, 0, W, H); c.restore();
+    }
+    if (open <= 0) return;
+    c.save(); doorPath(c); c.clip();
+    var gr = c.createLinearGradient(63, 270, 139, 400); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(1, '#e9c48d');
+    c.globalAlpha = open; c.fillStyle = gr; c.fillRect(55, 255, 95, 155); c.restore();
+    // 안쪽으로 열린 문짝(경첩 왼쪽)
+    var d = 38 * open;
+    c.save(); c.fillStyle = '#7a4a2c'; c.strokeStyle = '#4a2c18'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(63, 400); c.lineTo(63, 322); c.quadraticCurveTo(60, 284, 63 - d, 284 + d * 0.5);
+    c.lineTo(63 - d, 412 + d * 0.3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#e8c48a'; c.beginPath(); c.arc(63 - d * 0.8, 360 + d * 0.3, 3, 0, 7); c.fill(); c.restore();
+  }
+  function shadow(c, x, y, w) { c.fillStyle = 'rgba(60,40,20,.18)'; c.beginPath(); c.ellipse(x, y, w, w * 0.18, 0, 0, 7); c.fill(); }
+  function sitDog(c, x, y, h) {
+    var im = pics[opt.dog], w = h * im.width / im.height;
+    shadow(c, x, y, w * 0.38); c.drawImage(im, x - w / 2, y - h, w, h);
+  }
+  function bag(c, x, y, s, rot) {   // 배달 봉투(종이 가방) — 바닥 가운데가 (x, y)
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    var w = s * 0.8, h = s;
+    c.strokeStyle = '#6b4a2a'; c.lineWidth = Math.max(2, s * 0.05);
+    c.beginPath(); c.moveTo(-w * 0.22, -h); c.quadraticCurveTo(0, -h * 1.35, w * 0.22, -h); c.stroke();
+    c.fillStyle = '#c8955c'; c.fillRect(-w / 2, -h, w, h); c.strokeRect(-w / 2, -h, w, h);
+    c.fillStyle = '#b07c45'; c.fillRect(-w / 2, -h, w, h * 0.16);
+    c.fillStyle = '#fffaf3'; c.font = '900 ' + Math.round(s * 0.24) + 'px Pretendard, sans-serif'; c.textAlign = 'center';
+    c.fillText('배달', 0, -h * 0.4); c.restore();
+  }
+  function cup(c, x, y, h) {   // (x, y) = 컵 바닥 가운데
+    var im = pics.cup, w = h * im.width / im.height; c.drawImage(im, x - w / 2, y - h, w, h);
+  }
+  // 두 발로 선 우리 개(임시 그림): 앞면 도트 윗몸 + 뒷다리 + 백팩 + 컵·봉투
+  //   o = { x, y, h, step(0~), sip(0~1 컵이 입에), show(0~1 컵 들어 보이기), hand(0~1 봉투 내밀기), bag(봉투 들고 있나) }
+  function standDog(c, o) {
+    var im = pics[opt.dog], h = o.h, bodyH = h * 0.8, w = bodyH * im.width / (im.height * 0.72);
+    var s = o.step || 0, bob = -Math.abs(Math.sin(s * Math.PI)) * h * 0.04, tilt = Math.sin(s * Math.PI) * 0.07;
+    shadow(c, o.x, o.y, w * 0.3);
+    c.save(); c.translate(o.x, o.y + bob); c.rotate(tilt);
+    // 뒷다리 — 걸음마다 한쪽씩 들림
+    var lift = Math.sin(s * Math.PI), la = lift > 0 ? lift : 0, ra = lift < 0 ? -lift : 0;
+    c.fillStyle = '#fffaf3'; c.strokeStyle = '#4a3f35'; c.lineWidth = 3;
+    [[-w * 0.16, la], [w * 0.16, ra]].forEach(function (L) {
+      c.beginPath(); c.roundRect(L[0] - w * 0.09, -h * 0.3 - L[1] * h * 0.06, w * 0.18, h * 0.3, w * 0.08); c.fill(); c.stroke();
+    });
+    var leg = pics[opt.dog];
+    // 백팩(몸 뒤 — 어깨 위·양옆으로 보임)
+    c.fillStyle = '#f2b84b'; c.strokeStyle = '#8a5a12';
+    c.beginPath(); c.roundRect(-w * 0.5, -h * 0.98, w, h * 0.52, 10); c.fill(); c.stroke();
+    // 윗몸(도트 강아지 위 72%)
+    c.drawImage(leg, 0, 0, leg.width, leg.height * 0.72, -w / 2, -h * 0.22 - bodyH, w, bodyH);
+    // 어깨끈
+    c.strokeStyle = '#8a5a12'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(-w * 0.3, -h * 0.72); c.lineTo(-w * 0.26, -h * 0.42); c.moveTo(w * 0.3, -h * 0.72); c.lineTo(w * 0.26, -h * 0.42); c.stroke();
+    var mouth = { x: w * 0.01, y: -h * 0.22 - bodyH * 0.6 };
+    // 컵(왼손): 옆 → 입(쪽쪽) → 들어 보이기
+    var ch = h * 0.5, cwid = ch * pics.cup.width / pics.cup.height;
+    var side = { x: -w * 0.46, y: -h * 0.3 }, sip = { x: mouth.x - cwid * 0.12, y: mouth.y + ch * 0.98 }, show = { x: -w * 0.62, y: -h * 0.55 };
+    var p = { x: side.x + (sip.x - side.x) * (o.sip || 0), y: side.y + (sip.y - side.y) * (o.sip || 0) };
+    p.x += (show.x - p.x) * (o.show || 0); p.y += (show.y - p.y) * (o.show || 0);
+    cup(c, p.x, p.y, ch);
+    c.fillStyle = '#fffaf3'; c.strokeStyle = '#4a3f35'; c.lineWidth = 3;   // 앞발(컵 쥔 손)
+    c.beginPath(); c.ellipse(p.x + cwid * 0.42, p.y - ch * 0.35, w * 0.07, w * 0.06, 0, 0, 7); c.fill(); c.stroke();
+    // 봉투(오른손)
+    if (o.bag) {
+      var hx = w * 0.46 + (o.hand || 0) * w * 0.28, hy = -h * 0.28 - (o.hand || 0) * h * 0.08;
+      bag(c, hx, hy + h * 0.24, h * 0.32, 0);
+      c.beginPath(); c.ellipse(hx, hy - h * 0.04, w * 0.07, w * 0.06, 0, 0, 7); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  function bubble(c, x, y, text, kind, a) {   // (x, y) = 꼭지 끝
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = clamp(a, 0, 1);
+    c.font = '800 28px Pretendard, sans-serif';
+    var tw = c.measureText(text).width, bw = tw + 32, bh = 50, bx = clamp(x - bw / 2, 8, W - 8 - bw), by = y - 14 - bh;
+    c.fillStyle = kind === 'me' ? '#fde8ad' : '#fffaf3'; c.strokeStyle = '#4a3f35'; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(bx, by, bw, bh, 16); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x - 9, by + bh - 1); c.lineTo(x, y); c.lineTo(x + 9, by + bh - 1); c.fill(); c.stroke();
+    c.fillStyle = kind === 'me' ? '#5b4300' : '#4a3f35'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, bx + bw / 2, by + bh / 2 + 1); c.restore();
+  }
+  function word(c, x, y, text, a, size) {
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = clamp(a, 0, 1); c.font = '900 ' + (size || 30) + 'px Pretendard, sans-serif'; c.textAlign = 'center';
+    c.lineWidth = 6; c.strokeStyle = '#fffaf3'; c.strokeText(text, x, y); c.fillStyle = '#4a3f35'; c.fillText(text, x, y); c.restore();
+  }
+  function dust(c, x, y, k) {   // k 0→1 퍼지며 사라짐
+    c.save(); c.globalAlpha = (1 - k) * 0.7; c.fillStyle = '#efe3d3';
+    for (var i = -1; i <= 1; i += 2) { c.beginPath(); c.arc(x + i * (10 + k * 18), y - 4 - k * 6, 6 + k * 5, 0, 7); c.fill(); }
+    c.restore();
+  }
+
+  // ── 장면 하나: 단계 이름 + 그 단계 안 시각(ms) → 그림 ── (짤도 같은 함수)
+  var ENTER_MS = 2900, DROP_MS = 700;
+  function walkAt(t) {   // 문 앞 → 멈추는 자리
+    var k = clamp((t - 500) / (ENTER_MS - 500), 0, 1);
+    return { x: DOOR_FOOT.x + (STOP.x - DOOR_FOOT.x) * k, y: DOOR_FOOT.y + (STOP.y - DOOR_FOOT.y) * k, h: 150 + 50 * k, step: k * 6, k: k };
+  }
+  function scene(c, p, t, o) {
+    o = o || {};
+    c.clearRect(0, 0, W, H); c.drawImage(pics.room, 0, 0, W, H);
+    var tone = o.tone || opt.tone;
+    if (p === 'idle') { sitDog(c, HOME.x, HOME.y, 150); return; }
+    if (p === 'after') {
+      cup(c, STOP.x - 74, STOP.y + 6, 64); bag(c, STOP.x + 80, STOP.y + 14, 56, 0);
+      if ((o.twist || opt.twist) === 'leash') leash(c, STOP.x + 80, STOP.y - 42, 0.5);
+      sitDog(c, STOP.x, STOP.y, 150);
+      return;
+    }
+    if (p === 'gone' || p === 'knock') {
+      var qa = p === 'gone' ? 1 : clamp(1 - t / 600, 0, 1);
+      word(c, HOME.x, HOME.y - 50 + Math.sin(t / 260) * 6, '?', qa, 72);
+      (o.pokes || []).forEach(function (pk) {
+        var k = (now() - pk.at) / 500; if (k > 1) return;
+        c.save(); c.globalAlpha = 1 - k; c.strokeStyle = '#4a3f35'; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(pk.x, pk.y, 16 + k * 26, (16 + k * 26) * 0.45, 0, 0, 7); c.stroke(); c.restore();
+        word(c, pk.x, pk.y - 18 - k * 16, '?', 1 - k, 26);
+      });
+      if (p === 'knock') {
+        var cyc = t % 3000, sh = cyc < 700 ? Math.sin(cyc / 28) * 3 : 0;
+        drawDoor(c, 0, sh);
+        word(c, 106, 250 - (cyc < 900 ? Math.sin(cyc / 900 * Math.PI) * 10 : 0), '똑똑', cyc < 1100 ? 1 : 0, 34);
+        if (o.hint) {   // 처음 한 번 — 문을 가리키는 동그라미
+          var r = 26 + (t % 1200) / 1200 * 22;
+          c.save(); c.globalAlpha = 1 - (t % 1200) / 1200; c.strokeStyle = '#b8563a'; c.lineWidth = 4;
+          c.beginPath(); c.arc(101, 335, r, 0, 7); c.stroke(); c.restore();
+        }
+      }
+      return;
+    }
+    if (p === 'enter') {
+      drawDoor(c, ease(t / 500), 0);
+      var wk = walkAt(t);
+      standDog(c, { x: wk.x, y: wk.y, h: wk.h, step: wk.step, bag: true, sip: (win(t, 900, 1500) || win(t, 1900, 2500)) ? 1 : 0.15 });
+      for (var s = 1; s <= 6; s++) {   // 걸음마다 먼지
+        var at = 500 + (ENTER_MS - 500) * s / 6, dk = (t - at) / 400;
+        if (dk >= 0 && dk < 1) { var q = walkAt(at); dust(c, q.x, q.y, dk); }
+      }
+      var m = walkAt(t);
+      word(c, m.x - 60, m.y - m.h - 6, '쪼옥', win(t, 1000, 1500) || win(t, 2000, 2500) ? 1 : 0, 26);
+      return;
+    }
+    drawDoor(c, 1, 0);
+    var D = { x: STOP.x, y: STOP.y, h: 200, step: 0 };
+    if (p === 'drop') {   // 봉투를 바닥에 툭
+      var k = ease(t / DROP_MS);
+      standDog(c, { x: D.x, y: D.y, h: D.h, bag: k < 0.5, hand: k * 2, sip: 0.15 });
+      if (k >= 0.5) { var bk = (k - 0.5) * 2; bag(c, D.x + 88, D.y + 14 - (1 - bk) * 60, 56, (1 - bk) * 0.3); }
+      if (k >= 0.95) word(c, D.x + 88, D.y - 50, '툭', clamp(1 - (t - DROP_MS) / 600, 0, 1), 26);
+      return;
+    }
+    if (p === 'wait') {   // 집사 말을 기다림 — 빨대 쪽쪽
+      bag(c, D.x + 88, D.y + 14, 56, 0);
+      var sp = (t % 2400) < 900 ? 1 : 0.15;
+      standDog(c, { x: D.x, y: D.y, h: D.h, sip: sp });
+      word(c, D.x - 60, D.y - D.h - 6, '쪼옥', sp === 1 && (t % 2400) > 300 ? 1 : 0, 26);
+      return;
+    }
+    if (p === 'talk') {   // 0 집사 말 · 1400 이건 제 거고요 · 3000 배달은 이거예요 · 4600 끝 → 반전
+      var nudge = win(t, 3000, 3600) ? Math.sin((t - 3000) / 600 * Math.PI) * 14 : 0;
+      bag(c, D.x + 88 + nudge, D.y + 14, 56, 0);
+      var show = t < 1400 ? 0 : t < 1700 ? (t - 1400) / 300 : t < 3000 ? 1 : t < 3300 ? 1 - (t - 3000) / 300 : 0;
+      standDog(c, { x: D.x, y: D.y, h: D.h, sip: show > 0 ? 0 : 0.15, show: show });
+      if (t >= 3000 && t < 4600) {   // 발로 봉투 가리키기
+        c.save(); c.strokeStyle = '#4a3f35'; c.lineWidth = 3; c.fillStyle = '#fffaf3';
+        c.beginPath(); c.ellipse(D.x + 56 + nudge * 0.6, D.y - 4, 13, 9, 0, 0, 7); c.fill(); c.stroke(); c.restore();
+      }
+      bubble(c, W / 2, H - 4, '배달 음식 먹으면 어떡해요!', 'me', t < 1400 ? 1 : clamp(1 - (t - 1400) / 300, 0, 1));
+      var top = D.y - D.h - 6;
+      if (win(t, 1400, 3000)) bubble(c, D.x - 30, top, '이건 제 거고요', 'dog', 1);
+      if (win(t, 3000, 4600)) bubble(c, D.x + 40, top, '배달은 이거예요', 'dog', 1);
+      return;
+    }
+    var tw = o.twist || opt.twist, T = TW[tw], top2 = D.y - D.h - 6, BX = D.x + 88, BY = D.y + 14;
+    if (p === 'open') {   // 봉투 열기를 기다림 — 봉투 둘레 동그라미
+      bag(c, BX, BY, 56, 0);
+      standDog(c, { x: D.x, y: D.y, h: D.h, sip: (t % 2400) < 900 ? 1 : 0.15 });
+      var r = 30 + (t % 1200) / 1200 * 20;
+      c.save(); c.globalAlpha = 1 - (t % 1200) / 1200; c.strokeStyle = '#b8563a'; c.lineWidth = 4;
+      c.beginPath(); c.arc(BX, BY - 30, r, 0, 7); c.stroke(); c.restore();
+      return;
+    }
+    if (p === 'twist') {   // 넷째 컷
+      if (tw === 'cod') {   // 0 앞발 내밀며 착불 · 1400 간식이 날아와 계산 · 2400 인사
+        bag(c, BX, BY, 56, 0);
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0.15 });
+        var pk = clamp(t / 300, 0, 1), px = D.x + 30 + pk * 34, py = D.y - D.h * 0.42;
+        if (t < 2400) { c.save(); c.strokeStyle = '#4a3f35'; c.lineWidth = 3; c.fillStyle = '#fffaf3';
+          c.beginPath(); c.ellipse(px, py, 17, 13, 0, 0, 7); c.fill(); c.stroke();
+          c.fillStyle = '#e8a0a8'; [[-6, -3], [0, -6], [6, -3], [0, 4]].forEach(function (q, i) { c.beginPath(); c.arc(px + q[0], py + q[1], i === 3 ? 5 : 2.6, 0, 7); c.fill(); }); c.restore(); }
+        if (t >= 1400 && t < 2400) { var fk = ease((t - 1400) / 700); bone(c, W / 2 + (px - W / 2) * fk, H + 20 + (py - 10 - H - 20) * fk, fk * 6); }
+        if (t >= 2100) bone(c, D.x + 40, D.y - D.h * 0.36, 0.4);
+        if (t < 1400) bubble(c, D.x + 40, top2, T.a[tone], 'dog', 1);
+        if (win(t, 1400, 2400)) bubble(c, W / 2, H - 4, '…간식으로 계산할게요', 'me', 1);
+        if (t >= 2400) bubble(c, D.x, top2, T.b[tone], 'dog', 1);
+        return;
+      }
+      var ok = ease(t / 500);   // 봉투가 열림
+      bag(c, BX, BY, 56, 0);
+      c.save(); c.globalAlpha = ok; c.fillStyle = '#4a3020'; c.beginPath(); c.ellipse(BX, BY - 56, 18, 6, 0, 0, 7); c.fill(); c.restore();
+      if (tw === 'leash') {   // 리드줄이 쑥
+        var lk = ease((t - 400) / 700);
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0.15, step: t > 1400 ? (t - 1400) / 160 : 0 });   // 신나서 들썩
+        if (lk > 0) leash(c, BX, BY - 56, lk);
+        word(c, BX + 6, BY - 56 - 120 * lk - 30, '!', win(t, 700, 1500) ? 1 : 0, 44);
+      } else {   // 빈 봉투 — 텅, 입가에 부스러기
+        standDog(c, { x: D.x, y: D.y, h: D.h, sip: 0 });
+        word(c, BX, BY - 76, '텅', win(t, 400, 1600) ? 1 : 0, 30);
+        if (t > 1000) { c.save(); c.fillStyle = '#c98a4a'; [[-14, 4], [-6, 9], [5, 6], [12, 10]].forEach(function (q) { c.beginPath(); c.arc(D.x + q[0], D.y - D.h * 0.6 + q[1], 3, 0, 7); c.fill(); }); c.restore();
+          c.save(); c.fillStyle = '#9fd3ef'; c.beginPath(); c.ellipse(D.x + 44, D.y - D.h * 0.86, 6, 10, 0.3, 0, 7); c.fill(); c.restore(); }
+      }
+      if (t >= 900) bubble(c, D.x, top2, T.a[tone], 'dog', 1);
+      return;
+    }
+  }
+  function bone(c, x, y, rot) {   // 뼈다귀 간식
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.fillStyle = '#fff4dc'; c.strokeStyle = '#6b4a2a'; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(-16, -5, 32, 10, 4); c.fill(); c.stroke();
+    [[-16, -5], [-16, 5], [16, -5], [16, 5]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.stroke(); });
+    c.fillRect(-14, -4, 28, 8); c.restore();
+  }
+  function leash(c, x, y, k) {   // 봉투에서 솟는 리드줄(빨강) + 손잡이 고리
+    var hy = y - 120 * k;
+    c.save(); c.strokeStyle = '#c8453a'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - 24, y - 40 * k, x + 24, y - 80 * k, x, hy); c.stroke();
+    c.beginPath(); c.ellipse(x, hy - 14, 12, 16, 0, 0, 7); c.stroke();
+    c.fillStyle = '#d8b04a'; c.beginPath(); c.arc(x, y - 4, 5, 0, 7); c.fill(); c.restore();
+  }
+  var TALK_MS = 4600, TWIST_MS = 4200;
+
+  // ── 화면(살아 있는 역할극) ──
+  var hintUsed = false;
+  function frame() {
+    var t = now() - t0;
+    if (ph === 'gone' && t > 4000) go('knock');
+    else if (ph === 'knock' && t > 12000) go('enter');
+    else if (ph === 'enter' && t > ENTER_MS) go('drop');
+    else if (ph === 'drop' && t > DROP_MS + 400) go(opt.say === 'tap' ? 'wait' : 'talk');
+    else if (ph === 'wait' && opt.say === 'auto') go('talk');
+    else if (ph === 'wait' && t > 3000 && !said) { said = true; go('talk'); }   // 3초 안 누르면 저절로
+    else if (ph === 'talk' && t > TALK_MS) go(TW[opt.twist].open && opt.say === 'tap' ? 'open' : 'twist');
+    else if (ph === 'open' && t > 4000) go('twist');   // 4초 안 열면 저절로
+    else if (ph === 'twist' && t > TWIST_MS) { done = true; go('after'); }
+    scene(g, ph, now() - t0, { pokes: pokes, hint: ph === 'knock' && !hintUsed });
+    requestAnimationFrame(frame);
+  }
+  function ui() {
+    $('b-start').hidden = ph !== 'idle';
+    $('b-say').hidden = ph !== 'wait';
+    $('b-open').hidden = ph !== 'open';
+    $('b-meme').hidden = ph !== 'after';
+    $('b-again').hidden = ph !== 'after';
+    var N = { idle: '', gone: '어디 갔지? 방을 눌러 봐요', knock: '문을 눌러 열어 주세요', open: '봉투를 눌러 열어 봐요', enter: '', drop: '', wait: '', talk: '', after: '봉투와 컵은 오늘 하루 방에 남아요' };
+    $('now').textContent = N[ph] || '';
+  }
+  function pt(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  function boot() {
+    cv = $('cv'); g = cv.getContext('2d');
+    if (!g.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { this.rect(x, y, w, h); };
+    cv.addEventListener('pointerdown', function (e) {
+      var p = pt(e);
+      if (ph === 'gone') pokes.push({ x: p.x, y: p.y, at: now() });
+      if (ph === 'knock') {
+        if (p.x > DOOR_BOX.x && p.x < DOOR_BOX.x + DOOR_BOX.w && p.y > DOOR_BOX.y && p.y < DOOR_BOX.y + DOOR_BOX.h) { hintUsed = true; go('enter'); }
+        else pokes.push({ x: p.x, y: p.y, at: now() });
+      }
+      if (ph === 'open' && Math.abs(p.x - (STOP.x + 88)) < 60 && p.y > STOP.y - 90 && p.y < STOP.y + 40) go('twist');
+      if (ph === 'idle') go('gone');
+    });
+    $('b-start').onclick = function () { pokes = []; said = false; go('gone'); };
+    $('b-say').onclick = function () { said = true; go('talk'); };
+    $('b-open').onclick = function () { go('twist'); };
+    $('b-again').onclick = function () { go('idle'); };
+    $('b-meme').onclick = makeMeme;
+    $('view-close').onclick = function () { $('view').hidden = true; $('view-media').innerHTML = ''; };
+    ['tone', 'say', 'dog', 'twist'].forEach(function (k) {
+      $('o-' + k).addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        opt[k] = b.dataset.v; [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      });
+    });
+    go('idle'); requestAnimationFrame(frame);
+  }
+
+  // ── 짤: 같은 장면을 줄인 차례로 다시 그림(세로 9:16) ──
+  //   빈 방 0.8초 → 똑똑 1.0 → 입장 2.9 → 툭 0.9 → 말 4.6 → 끝 카드 1.0  ≈ 11초
+  var MEME = [['gone', 800, 1200], ['knock', 1000, 0], ['enter', ENTER_MS, 0], ['drop', DROP_MS + 200, 0], ['talk', TALK_MS, 0], ['twist', TWIST_MS, 0], ['end', 1000, 0]];
+  var MEME_T = MEME.reduce(function (s, m) { return s + m[1]; }, 0);
+  var room = document.createElement('canvas'); room.width = W; room.height = H; var rg = room.getContext('2d');
+  function memeFrame(c, MW, MH, t) {
+    var a = 0, p = MEME[0], lt = 0;
+    for (var i = 0; i < MEME.length; i++) { if (t < a + MEME[i][1] || i === MEME.length - 1) { p = MEME[i]; lt = t - a + p[2]; break; } a += MEME[i][1]; }
+    var u = MW / 720;
+    c.fillStyle = '#fffaf3'; c.fillRect(0, 0, MW, MH);
+    var rh = MH * 0.62, rw = rh * W / H, ry = MH * 0.1, rx = clamp(MW / 2 - (STOP.x / W) * rw, MW - rw, 0);   // 세로 판 — 방 가운데를 크게(문은 왼쪽 끝에 보임)
+    scene(rg, p[0] === 'end' ? 'twist' : p[0], p[0] === 'end' ? TWIST_MS - 1 : lt, { meme: true, tone: opt.tone, twist: opt.twist });
+    c.drawImage(room, rx, ry, rw, rh);
+    c.fillStyle = '#4a3f35'; c.textAlign = 'center';
+    c.font = '900 ' + Math.round(44 * u) + 'px Pretendard, sans-serif'; c.fillText(BRAND.name, MW / 2, MH - 150 * u);
+    c.font = '700 ' + Math.round(28 * u) + 'px Pretendard, sans-serif'; c.fillStyle = '#6b5d4e'; c.fillText(BRAND.tagline, MW / 2, MH - 104 * u);
+    if (p[0] === 'end') {
+      var k = clamp(lt / 400, 0, 1);
+      c.fillStyle = 'rgba(255,250,243,' + (k * 0.92) + ')'; c.fillRect(0, 0, MW, MH);
+      c.globalAlpha = k; c.fillStyle = '#4a3f35';
+      c.font = '900 ' + Math.round(84 * u) + 'px Pretendard, sans-serif'; c.fillText(BRAND.name, MW / 2, MH / 2);
+      c.font = '700 ' + Math.round(32 * u) + 'px Pretendard, sans-serif'; c.fillStyle = '#6b5d4e'; c.fillText(BRAND.tagline, MW / 2, MH / 2 + 56 * u);
+      c.globalAlpha = 1;
+    }
+  }
+  function show(url, kind, name, note) {
+    var box = $('view-media'); box.innerHTML = '';
+    var el = document.createElement(kind === 'video' ? 'video' : 'img');
+    el.src = url; if (kind === 'video') { el.autoplay = true; el.loop = true; el.muted = true; el.playsInline = true; el.controls = true; }
+    box.appendChild(el); $('view-save').href = url; $('view-save').download = name; $('view-t').textContent = note; $('view').hidden = false;
+  }
+  function makeMeme() {
+    var b = $('b-meme'), old = b.textContent; b.disabled = true; b.textContent = '만드는 중…';
+    var V = document.createElement('canvas'); V.width = 720; V.height = 1280; var vc = V.getContext('2d');
+    var type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); })[0];
+    if (!type || !V.captureStream) { gifOnly(); return; }
+    var rec = new MediaRecorder(V.captureStream(30), { mimeType: type, videoBitsPerSecond: 4e6 }), parts = [];
+    rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+    rec.onstop = function () {
+      var bl = new Blob(parts, { type: type.split(';')[0] }), ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+      b.disabled = false; b.textContent = old;
+      show(URL.createObjectURL(bl), 'video', 'walson-delivery.' + ext, '소리 없는 영상(' + ext + ') — 릴스에서 음원을 붙여요');
+    };
+    var s0 = now(); rec.start();
+    (function tick() {
+      var t = now() - s0; memeFrame(vc, 720, 1280, Math.min(t, MEME_T));
+      if (t < MEME_T + 150) requestAnimationFrame(tick); else rec.stop();
+    })();
+    function gifOnly() {   // 영상이 안 되는 브라우저 — GIF
+      setTimeout(function () {
+        var MW = 360, MH = 640, C = document.createElement('canvas'); C.width = MW; C.height = MH; var cc = C.getContext('2d');
+        var frames = [], FPS = 10;
+        for (var t = 0; t <= MEME_T; t += 1000 / FPS) { memeFrame(cc, MW, MH, t); frames.push(cc.getImageData(0, 0, MW, MH)); }
+        var bytes = WalsonGif.encode(frames, { delay: 10 });
+        b.disabled = false; b.textContent = old;
+        show(URL.createObjectURL(WalsonGif.blob(bytes)), 'img', 'walson-delivery.gif', '움직이는 그림(GIF) — 이 브라우저는 영상 저장이 안 돼요');
+      }, 30);
+    }
+  }
+  window.__deliv = { go: go, get ph() { return ph; }, memeFrame: memeFrame, MEME_T: MEME_T, scene: scene };
+})();
+</script>
+</body>
+</html>

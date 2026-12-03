@@ -110,7 +110,7 @@
   }
   PALETTES.custom = derive(loadCustom() || { bg: '#fffdfd', hl: '#db8da5', ink: '#121215' });
 
-  var DEFAULT = 'jelly';
+  var DEFAULT = 'yellow';   // 12/01 가르시아 "이 색상을 기본 테마로 — 핑크는 놔두고": 처음 온 사람·고른 적 없는 사람은 왈슨 노랑(젤리 화이트·딸기우유는 고르는 칸에 그대로)
   var key = DEFAULT;
   try { var saved = localStorage.getItem(KEY); if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
 

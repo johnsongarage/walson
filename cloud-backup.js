@@ -86,7 +86,7 @@
       if (!places || (!places.length && RRb.STAMPS_ON !== false)) return null;
       try {
         data.petwalk_walks = JSON.stringify((JSON.parse(data.petwalk_walks) || []).map(function (w) {
-          var o = {}; Object.keys(w || {}).forEach(function (f) { if (f !== 'route' && f !== 'stampRoute' && f !== 'photoKey') o[f] = w[f]; });
+          var o = {}; Object.keys(w || {}).forEach(function (f) { if (f !== 'route' && f !== 'stampRoute' && f !== 'photoKey' && f !== 'photoKeys') o[f] = w[f]; });
           // 걸은 점 대신 '받은 발도장 장소의 가운데 점'만(되살리면 reward-rules.js가 같은 발도장으로 판정한다)
           var hit = [];
           (w && (w.stampRoute || w.route) || []).forEach(function (pt) {

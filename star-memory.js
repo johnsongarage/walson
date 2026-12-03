@@ -135,29 +135,45 @@
   // 말마다 이어 쓰는 꼴(~고)과 꾸미는 꼴(~은) 둘. 답을 하나도 안 골랐으면 null(예전 문장 그대로)
   var SNIFF = { 5: ['냄새를 실컷 맡고', '냄새를 실컷 맡은'], 4: ['냄새를 많이 맡고', '냄새를 많이 맡은'], 3: ['냄새도 맡고', '냄새도 맡은'],
     2: ['냄새를 조금 맡고', '냄새를 조금 맡은'], 1: ['냄새는 거의 못 맡고', '냄새는 거의 못 맡은'] };
+  // 12/01 기록 적는 칸 자세히 — 오늘 있었던 일(did, 여러 개)·하늘(weather)도 문장 재료로. 있었던 일이 먼저, 그다음 하늘·냄새·응가
+  var DID = { new: ['새 길로 가서', '새 길로 간', '새 길'], friend: ['친구를 만나고', '친구를 만난', '친구를 만남'], run: ['신나게 뛰고', '신나게 뛴', '신나게 뜀'],
+    slow: ['느긋하게 걷고', '느긋하게 걸은', '느긋하게 걸음'], rest: ['쉬엄쉬엄 쉬어 가고', '쉬엄쉬엄 쉬어 간', '쉬었다 옴'] };
+  var WXS = { clear: ['맑은 하늘 아래 걷고', '맑은 하늘 아래 걸은', '맑음'], rain: ['빗속을 걷고', '빗속을 걸은', '비'], snow: ['눈을 맞으며 걷고', '눈을 맞으며 걸은', '눈'] };
   function endOf(w) {
     var sn = Math.round(Number(w.sniff) || 0), pp = Math.round(Number(w.poop) || 0), bits = [];
+    (Array.isArray(w.did) ? w.did : []).forEach(function (k) { if (DID[k]) bits.push({ p: DID[k], why: '있었던 일 ' + DID[k][2] }); });
+    if (WXS[w.weather]) bits.push({ p: WXS[w.weather], why: '하늘 ' + WXS[w.weather][2] });
     if (SNIFF[sn]) bits.push({ p: SNIFF[sn], why: '냄새 ' + sn + '/5' });
     if (pp >= 2) bits.push({ p: ['응가를 두어 번 치우고', '응가를 두어 번 치운'], why: '응가 2번 이상' });
     else if (pp === 1) bits.push({ p: ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
     var feel = w.feel === 'enough' || w.feel === 'short' ? w.feel : null;
     if (!bits.length && !feel) return null;
-    return { bits: bits, feel: feel, tail: feel === 'enough' ? ', 충분히 걸었어요.' : feel === 'short' ? ', 조금 아쉬웠어요.' : '이었어요.' };
+    return { bits: bits, feel: feel };
   }
+  // 문장 마무리(12/01 가르시아 "문장이 중요해서 완성하는 문장 마무리에 변화를") — 같은 말로만 끝나지 않게 산책마다 고른다.
+  // 고르는 건 날짜·분·시작 시각으로 정해져서 같은 산책은 늘 같은 문장(열 때마다 바뀌지 않음). 산책 안 한 날을 탓하거나 "다음엔 더" 같은 재촉은 넣지 않는다
+  var TAIL = {
+    enough: [', 충분히 걸었어요.', ', 둘 다 흡족한 길이었어요.', ', 발걸음이 가벼웠어요.', ', 꽉 채워 걸었어요.', ', 오늘 몫을 다 걸었어요.'],
+    short: [', 조금 아쉬웠어요.', ', 아쉬움이 살짝 남았어요.', ', 한 바퀴 더 돌고 싶었어요.', ', 짧아서 더 생각나는 길이었어요.'],
+    none: ['이었어요.', '을 함께 걸었어요.', '이 별이 됐어요.', '의 기억이에요.']   // "46분" 뒤에 바로 붙는 꼴
+  };
+  var STAR = ['별 하나로 남았어요.', '별이 되어 떴어요.', '하늘에 한 점 빛으로 남았어요.', '별자리에 한 점을 보탰어요.'];
+  function pickOf(list, r) { return list[Math.abs(dayNum(r.date) * 7 + r.min * 3 + (r.start || 0)) % list.length]; }
   // 여는 말 + 산책 끝 답 — "해가 지던 무렵, 냄새를 실컷 맡고 응가도 치운 46분, 충분히 걸었어요." 여는 말이 긴 날은 응가·냄새 순으로 덜어 낸다(근거 줄도 문장에 든 것만)
   function endSentence(r, fs, end) {
     var a = r.start == null ? fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0]
       : fs.filter(function (f) { return f.lead; })[0];
     var lead = a ? a.lead : seasonText(r.date) + (r.tod ? '의 ' + r.tod : '');
-    var frontOf = function (u) { return u.length === 2 ? u[0].p[0] + ' ' + u[1].p[1] : u.length ? u[0].p[1] : ''; };
-    var use = end.bits;
-    if ((lead + frontOf(use)).length > 30 && use.length === 2) use = use.slice(0, 1);
-    if ((lead + frontOf(use)).length > 34) use = [];
+    // 여럿이면 앞은 이어 쓰는 꼴(~고), 마지막만 꾸미는 꼴(~은) — 세 개까지, 길면 뒤에서부터 덜어 낸다
+    var frontOf = function (u) { return u.map(function (x, i) { return i === u.length - 1 ? x.p[1] : x.p[0]; }).join(' '); };
+    var use = end.bits.slice(0, 3);
+    while (use.length > 1 && (lead + frontOf(use)).length > (use.length >= 3 ? 40 : 32)) use = use.slice(0, -1);
+    if ((lead + frontOf(use)).length > 36) use = [];
     var front = frontOf(use), why = use.map(function (u) { return u.why; });
     if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '조금 아쉬워요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
       ['걸은 시간 ' + r.min + '분' + (r.start != null ? ' · ' + hmText(r.start) + ' 시작' : '')]);
-    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + end.tail, basis: basis, main: a ? a.k : 'end' };
+    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + pickOf(TAIL[end.feel || 'none'], r), basis: basis, main: a ? a.k : 'end' };
   }
 
   // ── 문장 ──
@@ -167,16 +183,16 @@
     if (r.start == null) {
       var fa = fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0];
       var day = Number(r.date.slice(5, 7)) + '월 ' + Number(r.date.slice(8, 10)) + '일';
-      return { text: (fa ? fa.lead : day) + ', ' + r.min + '분을 다녀온 산책이 별 하나로 남았어요.',
+      return { text: (fa ? fa.lead : day) + ', ' + r.min + '분을 다녀온 산책이 ' + pickOf(STAR, r),
         basis: (fa ? [fa.why] : []).concat(['다녀와서 적은 산책이라 시각은 몰라요 — 시간대·해·달은 빼요', '걸은 시간 ' + r.min + '분(적은 값)']) };
     }
     var startTxt = hmText(r.start);
     if (!fs.length) {
       var wd = WD[new Date(r.date + 'T12:00').getDay()];
-      return { text: seasonText(r.date) + ', ' + wd + '요일 ' + r.tod + '의 ' + r.min + '분이 별 하나로 남았어요.',
+      return { text: seasonText(r.date) + ', ' + wd + '요일 ' + r.tod + '의 ' + r.min + '분이 ' + pickOf(STAR, r),
         basis: ['계절 ' + seasonText(r.date) + '(날짜만)', '시간대 ' + r.tod + '(' + startTxt + ') · 걸은 시간 ' + r.min + '분'] };
     }
-    var a = fs[0], text = a.say || a.lead + ', ' + r.min + '분의 산책이 별 하나로 남았어요.', basis = [a.why];
+    var a = fs[0], text = a.say || a.lead + ', ' + r.min + '분의 산책이 ' + pickOf(STAR, r), basis = [a.why];
     var b = fs.filter(function (f) { return f.second && f.k !== a.k; })[0];
     if (b) { text += ' ' + b.second; basis.push(b.why); }
     basis.push('걸은 시간 ' + r.min + '분 · ' + startTxt + ' 시작');
@@ -302,11 +318,11 @@
     drawScene(cv, r, sent, null);
 
     function draw() {
-      var my = load()[id] || {};
+      var my = myOf(w);
       if (mode === 'edit' || mode === 'line') {
-        var isEdit = mode === 'edit', max = isEdit ? 80 : 60;
+        var isEdit = mode === 'edit', max = isEdit ? 80 : 120;
         line.innerHTML = '<div class="wsm-who"><span class="wsm-badge">' + (isEdit ? '문장 고치기' : '내 한 줄') + '</span>' + (isEdit ? '왈슨 문장을 내 말로' : '이 별에 남길 말') + '</div>' +
-          '<div class="wsm-edit">' + (isEdit ? '<textarea rows="3" maxlength="80"></textarea>' : '<input maxlength="60" placeholder="예) 우산 들고 나갔는데 결국 안 썼다">') + '<div class="wsm-cnt"></div></div>' +
+          '<div class="wsm-edit">' + (isEdit ? '<textarea rows="3" maxlength="80"></textarea>' : '<input maxlength="120" placeholder="예) 우산 들고 나갔는데 결국 안 썼다">') + '<div class="wsm-cnt"></div></div>' +
           '<div class="wsm-btns"><button type="button" class="main" data-a="ok">' + (isEdit ? '저장' : '남기기') + '</button>' +
           ((isEdit ? my.edit : my.line) ? '<button type="button" data-a="clear">' + (isEdit ? '왈슨 문장으로 되돌리기' : '지우기') + '</button>' : '') +
           '<button type="button" data-a="cancel">취소</button></div>';
@@ -330,7 +346,7 @@
     function put(fn) {
       var allm = load(), my = allm[id] || {};
       fn(my);
-      if (my.edit || my.line) { my.at = Date.now(); allm[id] = my; } else delete allm[id];
+      if (my.edit || my.line || my.noNote) { my.at = Date.now(); allm[id] = my; } else delete allm[id];
       save(allm); mode = 'view'; draw();
       if (o.onChange) o.onChange();
     }
@@ -353,17 +369,25 @@
       else if (a === 'ok') {
         var v = (line.querySelector('textarea, input').value || '').replace(/[\u0000-\u001f]/g, ' ').trim();
         if (mode === 'edit') put(function (my) { if (v && v !== sent.text) my.edit = v.slice(0, 80); else delete my.edit; });
-        else put(function (my) { if (v) my.line = v.slice(0, 60); else delete my.line; });
+        else put(function (my) { if (v) { my.line = v.slice(0, 120); delete my.noNote; } else { delete my.line; if (notesText(w)) my.noNote = 1; } });
       } else if (a === 'clear') {
-        if (mode === 'edit') put(function (my) { delete my.edit; }); else put(function (my) { delete my.line; });
+        if (mode === 'edit') put(function (my) { delete my.edit; }); else put(function (my) { delete my.line; if (notesText(w)) my.noNote = 1; });
       }
     });
     return { close: close };
   }
   // 그 산책에 내가 남긴 것이 있나(별에 분홍 테)
-  function has(w) { var my = w && load()[idOf(w)]; return !!(my && (my.edit || my.line)); }
+  // 산책 중 남긴 한 줄(12/03 — walk.html 고르기 판 [한 줄] → 산책 기록 w.notes [{ t, text }])은 내 한 줄을 따로 적지 않았을 때 그 자리에.
+  // 카드에서 [지우기]를 누르면 noNote로 표시해 다시 나오지 않게
+  function notesText(w) { return w && Array.isArray(w.notes) ? w.notes.map(function (n) { return n && n.text; }).filter(Boolean).join(' · ') : ''; }
+  function myOf(w) {
+    var my = w ? load()[idOf(w)] || {} : {};
+    if (!my.line && !my.noNote) { var nt = notesText(w); if (nt) { my = Object.assign({}, my); my.line = nt; } }
+    return my;
+  }
+  function has(w) { var my = myOf(w); return !!(my.edit || my.line); }
   // 내가 고친 문장·내 한 줄(11/30 — 3D 하늘 sky.html 별 하나 화면이 같이 보인다). 없으면 null
-  function mine(w) { var my = w && load()[idOf(w)]; return my && (my.edit || my.line) ? { edit: my.edit || '', line: my.line || '' } : null; }
+  function mine(w) { var my = myOf(w); return my.edit || my.line ? { edit: my.edit || '', line: my.line || '' } : null; }
   // 이 산책이 기록 몇째인지 — walks()는 부를 때마다 새로 읽어 같은 물건이 아니라, 못 찾으면 산책 열쇠(walkId)로 찾는다
   function atOf(all, w) {
     var at = all.indexOf(w);
@@ -371,6 +395,13 @@
     return at < 0 ? all.length : at;
   }
 
-  window.WalsonMemory = { open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
+  // 산책 끝 기록 칸의 "별에 적을 한 줄"(12/01) — 별 기억 카드에서 남기는 한 줄과 같은 자리(빈 글이면 지움, 고친 문장 edit은 그대로)
+  function setLine(w, text) {
+    var all = load(), id = idOf(w), t = String(text || '').trim().slice(0, 40), cur = all[id] || {};
+    if (t) cur.line = t; else delete cur.line;
+    if (cur.edit || cur.line) { cur.at = Date.now(); all[id] = cur; } else delete all[id];
+    save(all);
+  }
+  window.WalsonMemory = { setLine: setLine, open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
     sunsetMin: sunsetMin, moonAge: moonAge, moonName: moonName, termOf: termOf };
 })();

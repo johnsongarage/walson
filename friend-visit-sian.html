@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>친구 방 놀러 가기 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  친구 방 놀러 가기 시안(2026-12-01 가르시아 "친구의 아지트 가서 상호작용 하는 것 정도는 열어 줄 수 있지 않나 비동기로라도" →
+  "기념사진은 서버에 두고 시안 만들어줘 · 사진 첨부 한계 · 용량 처리 — 앱 안에 두고 서버에는 저용량만?").
+  hq DECISIONS 12/01 · notes/petwalk-sns-plan-1201-review.md.
+  ① 놀러 가기 — 친구 방에 내 강아지가 들어가 흔적 하나(인사·간식·하트·발자국) + 고른 한마디 → 두 강아지 기념사진 한 장.
+     역할이 있으면 역할 한 줄(특별 조합: 사장×사장 회의 · 요리사가 가면 출장 요리(냄새만) · 탐정이 가면 수사).
+  ② 친구가 볼 때 — 친구가 자기 방에 들어오면 "보리가 다녀갔어요" + 기념사진 · [답방 가기].
+  ③ 사진 크기 — 기념사진을 실제로 webp로 구워 크기를 잰다. 서버는 전달용 우체통(작은 한 장 · 받아 가면 30일 뒤 지움), 앨범은 각자 휴대폰.
+  시안이라 아무것도 저장·전송하지 않는다. 강아지는 견종 도트(실제 앱에선 우리 개 캐릭터 그림).
+-->
+<style>
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --soft: #6b5d4e; --accent: #b8563a; --tint: #f3ddd2;
+    --hl: #db8da5; --butter: #fde8ad; --butter-ink: #5b4300; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 4px 2px 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .lead { margin: 0 2px 12px; font-size: 15px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+  .seg { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: #efe3d3; margin-bottom: 12px; }
+  .seg button { flex: 1; height: 42px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 4px rgba(74, 63, 53, .12); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74, 63, 53, .07); }
+  .panel h2 { margin: 0 0 10px; font-size: 16px; font-weight: 900; }
+  .panel h2 small { font-size: 14px; font-weight: 700; color: var(--soft); margin-left: 6px; }
+  .pane[hidden] { display: none; }
+
+  .room { position: relative; border-radius: 14px; overflow: hidden; background: #d9cbb8; }
+  .room canvas { display: block; width: 100%; height: auto; }
+  .who-row { display: flex; gap: 8px; margin-top: 10px; }
+  .who-row label { flex: 1; font-size: 14px; font-weight: 800; color: var(--soft); }
+  .who-row select { display: block; width: 100%; margin-top: 4px; height: 42px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; padding: 0 8px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+  .sub { margin: 12px 0 6px; font-size: 14px; font-weight: 800; color: var(--soft); }
+  .btn { display: block; width: 100%; height: 52px; margin-top: 14px; border: 0; border-radius: 999px; background: var(--hl); color: #2a2228; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); }
+  .btn.line { background: #fff; border: 2px solid var(--line); color: var(--ink); box-shadow: none; height: 48px; font-size: 16px; }
+  .btn:disabled { opacity: .45; }
+
+  .shot { margin-top: 14px; text-align: center; }
+  .shot[hidden] { display: none; }
+  .shot img { display: block; width: 78%; margin: 0 auto; border-radius: 6px; box-shadow: 0 6px 18px rgba(74, 63, 53, .22); transform: rotate(-2deg); background: #fff; }
+  .shot p { margin: 12px 0 0; font-size: 15px; font-weight: 800; }
+  .shot small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--soft); }
+
+  /* ② 친구가 볼 때 */
+  .visit { display: flex; gap: 12px; align-items: center; }
+  .visit img { flex: none; width: 104px; border-radius: 6px; box-shadow: 0 3px 10px rgba(74, 63, 53, .18); transform: rotate(-3deg); background: #fff; }
+  .visit .tx b { display: block; font-size: 18px; font-weight: 900; line-height: 1.35; word-break: keep-all; }
+  .visit .tx span { display: block; margin-top: 4px; font-size: 15px; color: var(--soft); }
+  .visit .tx q { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--butter); color: var(--butter-ink); font-size: 15px; font-weight: 800; quotes: none; }
+  .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .album img, .album span { width: 100%; aspect-ratio: 4 / 5; border-radius: 6px; background: #efe3d3; display: block; }
+  .note { margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: var(--soft); word-break: keep-all; }
+
+  /* ③ 사진 크기 */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; word-break: keep-all; }
+  th { font-weight: 900; color: var(--soft); font-size: 13px; }
+  td b { font-weight: 900; }
+  .flow { display: grid; gap: 8px; }
+  .flow div { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+  .flow i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--tint); font-style: normal; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .kb { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>친구 방 놀러 가기</h1>
+  <p class="lead">서로 친구인 강아지 방에 놀러 가서 흔적 하나를 남기면, 두 강아지가 같이 찍힌 사진 한 장이 양쪽에 남아요. 장소·시각은 안 실어요.</p>
+
+  <div class="seg" role="group" aria-label="보기">
+    <button type="button" data-pane="go" aria-pressed="true">① 놀러 가기</button>
+    <button type="button" data-pane="see" aria-pressed="false">② 친구가 볼 때</button>
+    <button type="button" data-pane="size" aria-pressed="false">③ 사진 크기</button>
+  </div>
+
+  <!-- ① 놀러 가기 -->
+  <section class="pane" id="pane-go">
+    <div class="panel">
+      <h2>콩이네 방 <small>내 강아지 보리가 놀러 왔어요</small></h2>
+      <div class="room"><canvas id="cv" width="720" height="573" role="img" aria-label="콩이네 방에 보리가 들어온 모습"></canvas></div>
+      <div class="who-row">
+        <label>보리(나) 역할<select id="role-me"></select></label>
+        <label>콩이(친구) 역할<select id="role-fr"></select></label>
+      </div>
+      <p class="sub">흔적 하나</p>
+      <div class="chips" id="marks"></div>
+      <p class="sub">한마디</p>
+      <div class="chips" id="words"></div>
+      <button type="button" class="btn" id="snap">기념사진 찍기</button>
+      <div class="shot" id="shot" hidden>
+        <img id="shot-img" alt="보리와 콩이 기념사진">
+        <p>콩이네 방에도 남았어요</p>
+        <small>콩이가 다음에 방에 들어오면 보여요</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 친구가 볼 때 -->
+  <section class="pane" id="pane-see" hidden>
+    <div class="panel">
+      <h2>콩이 쪽 화면 <small>방에 들어올 때 한 번</small></h2>
+      <div class="visit">
+        <img id="see-img" alt="">
+        <div class="tx"><b id="see-t">보리가 다녀갔어요</b><span id="see-d"></span><q id="see-q"></q></div>
+      </div>
+      <button type="button" class="btn" id="back-visit">보리네 답방 가기</button>
+      <button type="button" class="btn line" id="see-save">사진 저장</button>
+    </div>
+    <div class="panel">
+      <h2>같이 찍은 사진 <small>각자 휴대폰 앨범</small></h2>
+      <div class="album" id="album"></div>
+      <p class="note">처음 볼 때 이 휴대폰에 옮겨 두고, 서버 사진은 30일 뒤 지워요. 앨범은 휴대폰에서 계속 남아요.</p>
+    </div>
+  </section>
+
+  <!-- ③ 사진 크기 -->
+  <section class="pane" id="pane-size" hidden>
+    <div class="panel">
+      <h2>방금 찍은 사진, 실제 크기</h2>
+      <table>
+        <thead><tr><th>판</th><th>크기</th><th>쓰는 곳</th></tr></thead>
+        <tbody id="size-rows"><tr><td colspan="3">① 에서 기념사진을 찍으면 여기서 재요.</td></tr></tbody>
+      </table>
+      <p class="note">도트 그림이라 사진보다 훨씬 가벼워요. 숫자는 이 기기에서 webp로 구운 실제 크기예요.</p>
+    </div>
+    <div class="panel">
+      <h2>서버는 우체통, 앨범은 휴대폰</h2>
+      <div class="flow">
+        <div><i>1</i><span>놀러 간 쪽 휴대폰이 사진을 그려서 <b>작은 판(720×900) 한 장</b>만 서버에 올려요. 큰 판은 내 휴대폰 앨범에.</span></div>
+        <div><i>2</i><span>친구가 방에 들어오면 받아 가서 <b>친구 휴대폰 앨범</b>에 넣어요.</span></div>
+        <div><i>3</i><span>받아 간 뒤 <b>30일</b>이 지나면 서버에서 지워요(안 받아 가도 60일). 서버엔 지난 한두 달 치만 남아요.</span></div>
+        <div><i>4</i><span>서버에 두는 글자: 누가 → 누구에게 · 날짜 · 흔적 · 한마디. <b>장소·시각 없음.</b></span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>한계</h2>
+      <table>
+        <tbody>
+          <tr><td><b>누구에게</b></td><td>서로 친구인 강아지만(공원 QR·카톡 링크로 이어진 사이)</td></tr>
+          <tr><td><b>몇 번</b></td><td>같은 친구 방은 하루 한 번 사진(놀러 가기는 몇 번이든 — 사진만 하루 한 장)</td></tr>
+          <tr><td><b>사진 첨부</b></td><td>이 기능엔 없음 — 사진은 두 강아지 그림을 앱이 그린 것만. 진짜 사진 올리기는 신고·차단이 생긴 뒤(사진첩 공개 단계)</td></tr>
+          <tr><td><b>지우기</b></td><td>받은 쪽이 지우면 그 쪽 앨범에서만. 친구를 끊으면 서버에 남은 것도 같이 지움</td></tr>
+        </tbody>
+      </table>
+      <p class="note" id="est"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  // ── 그림 ──
+  var IMG = { room: 'icons/azit-hd/room.webp', me: 'icons/dot-dogs/shiba.webp', fr: 'icons/dot-dogs/maltese.webp' };
+  var pics = {}, left = 3;
+  Object.keys(IMG).forEach(function (k) {
+    var im = new Image(); im.onload = function () { if (!--left) start(); }; im.src = IMG[k]; pics[k] = im;
+  });
+
+  // ── 역할·흔적·한마디 ──
+  var ROLES = [['', '없음'], ['boss', '사장'], ['chef', '요리사'], ['detective', '탐정']];
+  var MARKS = [
+    { id: 'hi', label: '인사', me: '안녕 콩이야!', fr: '어서 와, 보리야!' },
+    { id: 'treat', label: '간식', me: '간식 두고 갈게', fr: '킁킁… 고마워!' },
+    { id: 'heart', label: '하트', me: '네 방 좋다', fr: '헤헤, 또 와' },
+    { id: 'paw', label: '발자국', me: '여기 다녀감!', fr: '발자국 찍혔네' }
+  ];
+  var WORDS = ['또 놀자', '산책 같이 가자', '방 예쁘다', '보고 싶었어', '오늘 날씨 좋다', '냄새 좋은 방', '다음엔 우리 집', '잘 자'];
+  // 특별 조합 셋 — 나머지는 흔적 말 그대로(공통 동작). 사람 음식은 냄새만(CLAUDE.md 역할 규칙)
+  function special(me, fr) {
+    if (me === 'boss' && fr === 'boss') return { me: '회의를 시작하지.', fr: '안건은 산책 시간 연장이오.', tag: '사장 회의' };
+    if (me === 'chef') return { me: '출장 요리 왔어요. 냄새만!', fr: '음~ 냄새 좋다!', tag: '출장 요리' };
+    if (me === 'detective') return { me: '이 방… 간식 냄새가 나는군.', fr: '헉, 들켰다!', tag: '수사 중' };
+    return null;
+  }
+  var st = { mark: 'hi', word: '또 놀자', me: '', fr: '' };
+
+  function $(id) { return document.getElementById(id); }
+  function fillSel(el, v) {
+    ROLES.forEach(function (r) { var o = document.createElement('option'); o.value = r[0]; o.textContent = r[1]; el.appendChild(o); });
+    el.value = v; el.addEventListener('change', function () { st[el.id === 'role-me' ? 'me' : 'fr'] = el.value; walkIn(); });
+  }
+  function chips(el, list, key, labelOf, valOf) {
+    list.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = labelOf(x);
+      b.setAttribute('aria-pressed', valOf(x) === st[key] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        st[key] = valOf(x);
+        Array.prototype.forEach.call(el.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+        if (key === 'mark') walkIn(true);
+      });
+      el.appendChild(b);
+    });
+  }
+
+  // ── 방 그리기(방 그림 1930×1536 → 캔버스 720×573) ──
+  var W = 720, H = 573, cv, g, t0 = 0, arrive = 1600;
+  var DOOR = { x: 150, y: 410 }, MEPOS = { x: 300, y: 440 }, FRPOS = { x: 440, y: 400 };
+  function lines() {
+    var sp = special(st.me, st.fr), mk = MARKS.filter(function (m) { return m.id === st.mark; })[0];
+    return sp || { me: mk.me, fr: mk.fr, tag: '' };
+  }
+  function dog(c, im, x, y, h, flip, bob) {
+    var w = h * im.width / im.height;
+    c.save(); c.translate(x, y - bob);
+    if (flip) c.scale(-1, 1);
+    c.fillStyle = 'rgba(60,40,20,.18)'; c.beginPath(); c.ellipse(0, bob, w * 0.38, h * 0.06, 0, 0, Math.PI * 2); c.fill();
+    c.drawImage(im, -w / 2, -h, w, h); c.restore();
+  }
+  function bubble(c, x, y, text, s) {
+    c.save(); c.font = '800 ' + (22 * s) + 'px Pretendard, sans-serif';
+    var w = c.measureText(text).width + 26 * s, h = 40 * s, bx = Math.max(8, Math.min(W - w - 8, x - w / 2)), by = y - h;
+    c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = '#4a3f35'; c.lineWidth = 2.5 * s;
+    c.beginPath(); c.roundRect(bx, by, w, h, 12 * s); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x - 7 * s, by + h - 1); c.lineTo(x, by + h + 10 * s); c.lineTo(x + 7 * s, by + h - 1); c.fill();
+    c.fillStyle = '#4a3f35'; c.textBaseline = 'middle'; c.fillText(text, bx + 13 * s, by + h / 2 + 1); c.restore();
+  }
+  function markIcon(c, id, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    if (id === 'heart') { c.fillStyle = '#e07a98'; c.beginPath(); c.moveTo(0, 10); c.bezierCurveTo(-22, -6, -10, -22, 0, -10); c.bezierCurveTo(10, -22, 22, -6, 0, 10); c.fill(); }
+    else if (id === 'treat') { c.fillStyle = '#d9a35a'; c.strokeStyle = '#7a5226'; c.lineWidth = 2; c.beginPath(); c.roundRect(-16, -6, 32, 12, 6); c.fill(); c.stroke();
+      [[-16, -6], [-16, 6], [16, -6], [16, 6]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 6, 0, Math.PI * 2); c.fill(); c.stroke(); }); }
+    else if (id === 'paw') { c.fillStyle = '#7a5a43'; [[-9, -8], [-3, -13], [3, -13], [9, -8]].forEach(function (p) { c.beginPath(); c.ellipse(p[0], p[1], 3, 4, 0, 0, Math.PI * 2); c.fill(); });
+      c.beginPath(); c.ellipse(0, 2, 8, 7, 0, 0, Math.PI * 2); c.fill(); }
+    else { c.fillStyle = '#ffd38a'; c.strokeStyle = '#a8742a'; c.lineWidth = 2; c.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  function scene(c, k, now, s) {   // k = 걸어 들어온 정도 0..1, s = 배율(사진은 1)
+    c.drawImage(pics.room, 0, 0, W, H);
+    var mx = DOOR.x + (MEPOS.x - DOOR.x) * k, my = DOOR.y + (MEPOS.y - DOOR.y) * k;
+    var walking = k < 1, bob = walking ? Math.abs(Math.sin(now / 110)) * 6 : 0;
+    dog(c, pics.fr, FRPOS.x, FRPOS.y, 150, true, 0);
+    dog(c, pics.me, mx, my, 150, false, bob);
+    if (!walking) {
+      var L = lines();
+      bubble(c, MEPOS.x, MEPOS.y - 160, L.me, 1);
+      bubble(c, FRPOS.x + 10, FRPOS.y - 160, L.fr, 1);
+      markIcon(c, st.mark, (MEPOS.x + FRPOS.x) / 2, (MEPOS.y + FRPOS.y) / 2 - 28 - Math.abs(Math.sin(now / 300)) * 6, 1.3);
+      if (L.tag) { c.save(); c.font = '900 20px Pretendard, sans-serif'; var tw = c.measureText(L.tag).width + 24;
+        c.fillStyle = '#4a3f35'; c.beginPath(); c.roundRect(W - tw - 14, 14, tw, 34, 17); c.fill(); c.fillStyle = '#fde8ad'; c.textBaseline = 'middle'; c.fillText(L.tag, W - tw - 2, 32); c.restore(); }
+    }
+  }
+  function loop(now) {
+    if (!t0) t0 = now;
+    var k = Math.min(1, (now - t0) / arrive); k = 1 - Math.pow(1 - k, 2);
+    scene(g, k, now, 1);
+    requestAnimationFrame(loop);
+  }
+  function walkIn(quick) { t0 = 0; arrive = quick ? 1 : 1600; }
+
+  // ── 기념사진 — 720×900(서버 판). 위 방 장면 · 아래 이름·날짜·한마디 ──
+  function today() { var d = new Date(); return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.'; }
+  function photo(scale) {
+    var P = document.createElement('canvas'); P.width = 720 * scale; P.height = 900 * scale;
+    var c = P.getContext('2d'); c.scale(scale, scale);
+    c.fillStyle = '#fffaf3'; c.fillRect(0, 0, 720, 900);
+    c.save(); c.translate(24, 24); c.beginPath(); c.roundRect(0, 0, 672, 535, 10); c.clip(); c.scale(672 / W, 535 / H); scene(c, 1, 0, 1); c.restore();
+    c.fillStyle = '#4a3f35'; c.textBaseline = 'alphabetic';
+    c.font = '900 40px Pretendard, sans-serif'; c.fillText('보리 × 콩이', 36, 628);
+    c.font = '700 26px Pretendard, sans-serif'; c.fillStyle = '#6b5d4e'; c.fillText(today() + '  콩이네 방', 36, 672);
+    c.fillStyle = '#fde8ad'; c.beginPath(); c.roundRect(36, 706, 648, 84, 16); c.fill();
+    c.fillStyle = '#5b4300'; c.font = '800 32px Pretendard, sans-serif'; c.fillText('“' + st.word + '” — 보리', 60, 760);
+    c.fillStyle = '#b9ab98'; c.font = '900 22px Pretendard, sans-serif'; c.fillText('WALSON', 36, 862);
+    return P;
+  }
+  function blobOf(cv, q) { return new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/webp', q); }); }
+  function kb(n) { return (n / 1024).toFixed(0) + 'KB'; }
+
+  var lastUrl = '';
+  function snap(quiet) {
+    var small = photo(1), big = photo(1.5);
+    Promise.all([blobOf(small, 0.8), blobOf(big, 0.85), blobOf(small, 0.6)]).then(function (bs) {
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(bs[0]);
+      $('shot-img').src = lastUrl; if (quiet !== true) $('shot').hidden = false;
+      $('see-img').src = lastUrl;
+      $('see-t').textContent = '보리가 다녀갔어요';
+      $('see-d').textContent = today() + ' · ' + MARKS.filter(function (m) { return m.id === st.mark; })[0].label + (lines().tag ? ' · ' + lines().tag : '');
+      $('see-q').textContent = '“' + st.word + '”';
+      var al = $('album'); al.innerHTML = '';
+      var im = document.createElement('img'); im.src = lastUrl; im.alt = ''; al.appendChild(im);
+      for (var i = 0; i < 5; i++) al.appendChild(document.createElement('span'));
+      var isWebp = bs[0] && bs[0].type === 'image/webp';
+      $('size-rows').innerHTML =
+        '<tr><td><b>서버 판</b><br>720×900</td><td class="kb"><b>' + kb(bs[0].size) + '</b>' + (isWebp ? '' : ' (이 브라우저는 webp 대신 png)') + '</td><td>친구에게 전달 · 30일 뒤 지움</td></tr>' +
+        '<tr><td><b>더 줄인 판</b><br>720×900 · 화질 60%</td><td class="kb">' + kb(bs[2].size) + '</td><td>용량이 문제 되면 이쪽</td></tr>' +
+        '<tr><td><b>큰 판</b><br>1080×1350</td><td class="kb">' + kb(bs[1].size) + '</td><td>찍은 사람 휴대폰 앨범·저장·공유(서버 X)</td></tr>';
+      var per = bs[0].size / 1024;
+      $('est').textContent = '어림: 한 장 ' + per.toFixed(0) + 'KB × 하루 1,000장이면 한 달 약 ' + (per * 1000 * 30 / 1024 / 1024).toFixed(1) +
+        'GB가 오가고, 30일 뒤 지우니 서버에 쌓이는 건 늘 그 한 달 치 안팎이에요. Supabase 무료 판 저장 공간(1GB — 지금 기준, 확인 필요)을 넘으면 화질 60% 판으로 낮추거나 보관 일수를 줄여요.';
+    });
+  }
+
+  function start() {
+    cv = $('cv'); g = cv.getContext('2d');
+    fillSel($('role-me'), ''); fillSel($('role-fr'), '');
+    chips($('marks'), MARKS, 'mark', function (m) { return m.label; }, function (m) { return m.id; });
+    chips($('words'), WORDS, 'word', function (w) { return w; }, function (w) { return w; });
+    $('snap').addEventListener('click', function () { snap(); });
+    $('back-visit').addEventListener('click', function () { alert('시안이라 답방은 여기까지예요. 실제로는 보리네 방으로 가서 같은 흐름이에요.'); });
+    $('see-save').addEventListener('click', function () { if (lastUrl) { var a = document.createElement('a'); a.href = lastUrl; a.download = 'walson-visit.webp'; a.click(); } });
+    requestAnimationFrame(loop);
+    setTimeout(function () { snap(true); }, 1700);   // ②·③이 바로 보이게 처음 한 장(걸어 들어온 뒤)
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      ['go', 'see', 'size'].forEach(function (p) { $('pane-' + p).hidden = p !== b.getAttribute('data-pane'); });
+    });
+  });
+})();
+</script>
+</body>
+</html>

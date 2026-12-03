@@ -11,7 +11,11 @@ from PIL import Image
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-im = np.asarray(Image.open(os.path.join(root, "icons/azit-hd/desk_boss.webp")).convert("RGBA")).astype(np.float64) / 255
+# 12/01 저녁 — 도트로 바꾼 책상(icons/azit-hd)은 의자 색이 점으로 뭉쳐 의자·책상 구분이 깨진다(가리개가 줄무늬로 나와 얼굴이 조각남) →
+# 같은 크기·자리의 매끈한 원본(sian-ref/azit-hd/smooth-orig, _dev/azit-pixelize.py가 남김)이 있으면 그걸로 잰다
+src = os.path.join(root, "sian-ref/azit-hd/smooth-orig/desk_boss.webp")
+if not os.path.exists(src): src = os.path.join(root, "icons/azit-hd/desk_boss.webp")
+im = np.asarray(Image.open(src).convert("RGBA")).astype(np.float64) / 255
 rgb, a = im[..., :3], im[..., 3]
 chroma = rgb.max(-1) - rgb.min(-1)
 chair = (a > 0.5) & (chroma < 0.12) & (rgb.max(-1) < 0.5)   # 검은 가죽 의자(등판·팔걸이·바퀴)

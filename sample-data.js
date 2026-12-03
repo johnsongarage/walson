@@ -12,7 +12,7 @@
 //   - 산책 중에 찍은 메모 핀 2개
 //   - 산책 아지트: 왈슨이 꾸민 방(azit-room.js sampleState — 켤 때 아지트 설정을 비워 두면 [아지트]가 샘플 방으로 연다, 2026-11-23)
 //   (가게·지킴이(옛 수호견)는 넣지 않는다)
-// 사진: 왈슨은 앱 그림(icons/sample-walson.jpg). 오늘의 한 장도 왈슨 그림.
+// 사진: 왈슨은 앱 로고 그림(icons/walson-logo.webp — 12/01부터, 예전 sample-walson.jpg). 오늘의 한 장도 왈슨 그림.
 // 경로는 공용 공원(다산중앙공원·다산수변공원) 둘레를 도는 지어낸 고리다 — 누구의 실제 경로도 아니다.
 //
 // 켜면 지금 기록을 따로 보관해 두고(petwalk_sample_backup), 끄면 샘플을 지우고 그대로 되돌린다.
@@ -78,8 +78,8 @@
     [20, 'time', 18, null, 0, 'enough', 3, 1, -1]
   ];
 
-  // 샘플 사진: 왈슨 = 앱 그림. 파일로 두고 경로로 쓴다(메타데이터 없이 다시 저장한 것).
-  var WALSON_PHOTO = 'icons/sample-walson.jpg';
+  // 샘플 사진: 왈슨 = 앱 로고 그림(목줄 문 치와와). 12/01 가르시아 "입질하는 노란 사진은 빼줘" — 예전 icons/sample-walson.jpg(으르렁 얼굴) 대신
+  var WALSON_PHOTO = 'icons/walson-logo.webp?v=2';
 
   function turnOn() {
     if (isOn()) return Promise.resolve();
@@ -111,9 +111,9 @@
 
     try {
       localStorage.setItem('petwalk_walks', JSON.stringify(walks));
-      // 샘플 강아지는 왈슨(앱 그림) — 빨강불은 으르렁 얼굴에 맞춘 것
+      // 샘플 강아지는 왈슨(앱 로고 그림) — 12/01 으르렁 얼굴을 빼며 인사 신호도 초록불로(예전 빨강불은 그 얼굴에 맞춘 것)
       localStorage.setItem('petwalk_profile', JSON.stringify({
-        name: '왈슨', size: 'small', signal: 'red', photo: WALSON_PHOTO,
+        name: '왈슨', size: 'small', signal: 'green', photo: WALSON_PHOTO,
         cardNo: 'WALSON-SAMPLE', cardIssued: now.getFullYear() + '. ' + (now.getMonth() + 1) + '. ' + now.getDate() + '.'
       }));
       localStorage.setItem('petwalk_pins', JSON.stringify([

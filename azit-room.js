@@ -40,7 +40,17 @@
     { id: 'corgi',          breed: '웰시코기',     fur: '#e0954a', sizes: 'sm' },
     { id: 'yorkie',         breed: '요크셔테리어', fur: '#c87a35', sizes: 's' },
     { id: 'shihtzu',        breed: '시츄',         fur: '#efe6d6', sizes: 's' },
-    { id: 'minpin',         breed: '미니핀',       fur: '#2c2a2c', sizes: 's' }
+    { id: 'minpin',         breed: '미니핀',       fur: '#2c2a2c', sizes: 's' },
+    // 12/02 가르시아 "개사장 옷 입은 견종을 선택 견종에 추가해서 올려 봐" — 직업 판(sian-ref/job/job_boss_*.webp) 정장 입고 앉은 컷(o_sit) → _dev/dot-dog-green.py.
+    // 옷 입은 그림이라 니트처럼 남의 개를 대신 보여 주기엔 안 씀(fur·sizes 비움, 고르기만)
+    { id: 'pom_boss',       breed: '포메 · 사장 정장',   fur: '', sizes: '' },
+    { id: 'maltipoo_boss',  breed: '말티푸 · 사장 정장', fur: '', sizes: '' },
+    // 같은 날 "옷 입은 모든 견종 다 반영" — 받아 둔 직업 판(sian-ref/job) 정장·조리복·앞치마·라이더 옷 입고 앉은 컷
+    { id: 'bordercollie_chef', breed: '보더콜리 · 요리사', fur: '', sizes: '' },
+    { id: 'dachs_chef',        breed: '닥스훈트 · 요리사', fur: '', sizes: '' },
+    { id: 'beagle_house',      breed: '비글 · 주부',       fur: '', sizes: '' },
+    { id: 'bichon_house',      breed: '비숑 · 주부',       fur: '', sizes: '' },
+    { id: 'frenchie_rider',    breed: '프렌치불독 · 라이더', fur: '', sizes: '' }
   ];
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [
@@ -184,8 +194,9 @@
       slot0: 3, slots: [[20, 10, 20], [38, 16, 20], [56, 23, 20]] },
     // 옮기는 선반 — slots = 소품을 올리는 자리 [x, y(윗면 줄), 폭, 높이 한도](선반 그림 왼쪽 위에서 방 점, 뒤집으면 좌우로), slot0 = 자리 번호 시작
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
-    { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '2단 수납장', need: { walks: 9 }, stash: true,
-      slot0: 10, slots: [[17, 12, 24], [35, 20, 24], [15, 26, 16, 16], [28, 32, 16, 16], [15, 39, 16, 16], [28, 45, 16, 16]] },   // 윗면 둘 · 가운데 칸 둘 · 아래 칸 둘(12/01 가르시아 "밑에 칸 수납")
+    // 12/01 2단 → 1단(가르시아 "1단 수납으로 해야겠네 — 가운데 선반을 뚫고 있어서" → 받은 흰 수납장, _dev/azit-items-1201b.py). 자리 번호 10~13만(예전 14·15에 둔 소품은 바닥으로)
+    { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '1단 수납장', need: { walks: 9 }, stash: true,
+      slot0: 10, slots: [[18, 9, 24], [37, 17, 24], [19, 32, 16, 15], [30, 36, 16, 15]] },   // 윗면 둘 · 아래 칸 둘(칸 높이 15점)
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
       slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
     { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
@@ -193,8 +204,25 @@
     { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)
     { id: 'telescope', spr: 'telescope', i: 64, j: 8, name: '망원경', need: { night: 3 }, stash: true },   // 창(오른쪽 벽) 아래에서 창 쪽을 본다
     { id: 'house_roof', spr: 'house_roof', i: 22, j: 62, name: '지붕 있는 개집', need: { walks: 26 }, stash: true },   // 들어가면 입구로 얼굴만(azit.html RIDES)
-    { id: 'mirror_wall', spr: 'mirror_wall', face: 'R', wall: 'L', u: 30, h: 70, name: '거울', need: { walks: 6 }, stash: true }
+    { id: 'mirror_wall', spr: 'mirror_wall', face: 'R', wall: 'L', u: 30, h: 70, name: '거울', need: { walks: 6 }, stash: true },
+    // 12/01 작은 테이블 · 커피잔(가르시아 "작은 테이블도 하나" → 받은 그림 "추가해 줘", _dev/azit-items-1201b.py) — 테이블은 위판에 소품 셋을 올리는 바닥 선반
+    { id: 'table_small', spr: 'table_small', i: 70, j: 40, name: '작은 테이블', need: { walks: 8 }, stash: true,
+      slot0: 40, slots: [[25, 7, 24], [19, 14, 16], [32, 14, 16]] },   // 뒤 하나(레코드도) · 앞 둘
+    // 커피잔 다섯(12/01 가르시아 "커피 머신에서 커피를 만들면 커피를 자동으로 에셋에 추가 · 들고 다닐 수 있게 · 5잔까지") — 내 방에서 우리 개가
+    // 커피를 다 내릴 때마다 한 잔씩 방(머신 옆 바닥)에 놓인다(azit.html brewDone). 다른 소품처럼 옮기고 선반·테이블에 올린다. 한 번 생긴 잔은 역할을 벗어도 남는다
+    { id: 'coffee_cup', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔', need: { cups: 1 } },
+    { id: 'coffee_cup2', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(둘째)', need: { cups: 2 } },
+    { id: 'coffee_cup3', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(셋째)', need: { cups: 3 } },
+    { id: 'coffee_cup4', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(넷째)', need: { cups: 4 } },
+    { id: 'coffee_cup5', spr: 'coffee_cup', shelf: true, i: 74, j: 52, name: '커피잔(다섯째)', need: { cups: 5 } },
+    // 12/02 개주부 소품 — 맨 뒤에 붙인다(방 모습 글자 snapshot이 목록 순서 번호라 가운데 끼우면 친구에게 가는 방이 밀린다)
+    //   (가르시아 "개주부부터" → job-props-sian.html 프롬프트로 받은 그림, _dev/azit-house-items.py) — 빨래 바구니(들어가 얼굴만 — azit.html RIDES)
+    // · 청소기(옆에 가면 켜지고(vacuum_on) 우리 개는 화들짝). 개주부 역할을 입히면 생긴다
+    { id: 'laundry_basket', spr: 'laundry_basket', i: 30, j: 70, name: '빨래 바구니', need: { roleHouse: 1 }, stash: true },
+    { id: 'vacuum', spr: 'vacuum', i: 62, j: 20, name: '청소기', need: { roleHouse: 1 }, stash: true }
   ];
+  var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
+  function cupsMade() { try { var n = Number(localStorage.getItem(CUP_KEY)); return n > 0 ? Math.min(CUPS.length, Math.floor(n)) : 0; } catch (e) { return 0; } }
   // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
   function slotOk(n) {
     n = Number(n);
@@ -317,12 +345,14 @@
       night: night, winter: winter, long: long, sniff: sniff,
       roleBoss: roleNow() === 'boss' ? 1 : 0,                     // 11/30 [아지트] 우리 개 역할이 개사장님(azit-role.js 저장 walson_azit_role)
       roleCafe: roleNow() === 'boss' || roleNow() === 'barista' ? 1 : 0,  // 11/30 커피 머신 — 개사장님이나 개바리스타(가르시아 "커피 머신 바리스타에도 생기게")
-      roleChef: roleNow() === 'chef' ? 1 : 0                              // 11/30 주방 세트·김치 — 개요리사
+      roleChef: roleNow() === 'chef' ? 1 : 0,                             // 11/30 주방 세트·김치 — 개요리사
+      roleHouse: roleNow() === 'housewife' ? 1 : 0,                       // 12/02 빨래 바구니·청소기 — 개주부
+      cups: cupsMade()                                                    // 12/01 커피 머신에서 내린 잔(5까지)
     };
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -378,9 +408,11 @@
     else if (need.roleBoss) how = '우리 개에게 사장 역할을 입히면 생겨요';   // 12/1 역할 단추 이름(사장·탐정·재벌·요리사·바리스타)과 같게
     else if (need.roleCafe) how = '우리 개에게 사장이나 바리스타 역할을 입히면 생겨요';
     else if (need.roleChef) how = '우리 개에게 요리사 역할을 입히면 생겨요';
+    else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
+    else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -407,6 +439,8 @@
     if (need.roleBoss) return ok ? '사장' : '사장 역할을 입히면';
     if (need.roleCafe) return ok ? (roleNow() === 'barista' ? '바리스타' : '사장') : '사장·바리스타 역할로';
     if (need.roleChef) return ok ? '요리사' : '요리사 역할을 입히면';
+    if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
+    if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     return '처음부터';
   }
 
@@ -452,6 +486,7 @@
     });
     return pos;
   }
+  var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
   var SHOWROOMS = [
     { id: 'pink', name: '산책 마스터의 방', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
       line: '산책 30번이면 이렇게 돼요',   // 등급·꾸준함 — 선반 위 트로피·소파 옆 깃발, 왼쪽 벽엔 우리 개 사진·단짝·등급 액자, 창 위 가랜드
@@ -512,10 +547,13 @@
         dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
         level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn) };
     }).filter(function (r) { return r && Object.keys(r.pos).length; });
-    if (ok.length) SHOWROOMS = ok;
+    if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
-  SHOWROOMS.forEach(function (s) { s.items = withBase(ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; })); });
+  // 12/02 가르시아 "모델하우스를 편집하면 벽 나무 선반 둘이 자동 생성되는 버그" — 편집 화면(azit.html HE)은 적힌 소품만 보이는데 구경 화면만 기본 선반(base)을 덧붙여
+  // 둘이 달랐다(선반을 빼고 저장해도 구경 화면엔 다시 생김). showrooms-data.js에서 읽은 방은 적힌 그대로 — 기본 선반에 소품을 올려 둔 방은 그 선반을 파일에 적어 둠(같은 날).
+  // 파일이 없을 때 쓰는 안의 기본 배치만 예전처럼 기본 선반을 덧붙인다
+  SHOWROOMS.forEach(function (s) { var ids = ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; }); s.items = SHOWROOMS_FILE ? ids : withBase(ids); });
   function copyPosOf(pos) { var o = {}; Object.keys(pos).forEach(function (k) { var p = pos[k], c = {}; for (var f in p) c[f] = p[f]; o[k] = c; }); return o; }
   // 샘플 모드의 내 방(공원 시연·처음 온 사람) — 샘플 강아지 왈슨이 지금 가진 소품을 1번 방과 같은 손 배치로. 벽지는 모델하우스와 다르게 라일락.
   // 1번 방에 없는 소품은 빼 둔 걸로(샘플 방이 흐트러지지 않게 — [내 소품]에서 넣을 수 있다).
@@ -754,7 +792,7 @@
   }
   // 역할 소품(11/30 — 사장님 책상·커피 머신)은 지금 입힌 역할만 따른다: 받아 둔 목록(KEPT_KEY)에 넣지 않고, 들어 있어도 보지 않는다.
   // 역할을 벗으면 방에서 빠지고(자리는 방 저장에 남음), 다시 입히면 그 자리로
-  function isRoleItem(it) { return !!(it && it.need && (it.need.roleBoss || it.need.roleCafe || it.need.roleChef)); }
+  function isRoleItem(it) { return !!(it && it.need && (it.need.roleBoss || it.need.roleCafe || it.need.roleChef || it.need.roleHouse)); }
   function owns(it, p) {
     if (!it) return false;
     if (isRoleItem(it)) return met(it.need, p);
@@ -826,6 +864,7 @@
   }
 
   window.WalsonAzit = {
+    CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,

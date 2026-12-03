@@ -2,6 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<!-- 12/02 가르시아 "기록 고치기 화면이 산책 끝난 뒤 작성할 화면이야" → "하늘로 바로": 이 화면은 받은 것만 셈하고 하늘(sky.html)의 기록 판으로 넘긴다. ?stay=1이면 예전 화면 -->
+<!-- 12/02 가르시아 "기록 적는 화면 전환 오래 걸려 — 남색 배경으로 기록 칸을 빠르게 띄우고 적는 동안 하늘 화면을 뒤에서": 이 화면 내용은 숨기고
+     남색 바탕에 기록 판(walk-edit.js 산책 끝 모양)을 바로, 뒤에는 하늘(sky.html?bg=1)을 iframe으로 천천히 불러와 밝혀 둔다. 저장하면 하늘로. ?stay=1이면 예전 화면 -->
+<script>if (!/[?&]stay=1(&|$)/.test(location.search)) { document.documentElement.className += ' end-write'; document.write('<style>html.end-write,html.end-write body{background:#0f1030!important}html.end-write body>:not(.we):not(.wg-back):not(.end-sky){display:none!important}.end-sky{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#0f1030}</style>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>산책 끝</title>
 <link rel="manifest" href="manifest.json">
@@ -103,9 +107,78 @@
   .toon-row.catch-row .toon-ico { width: 32px; height: 32px; }
   .toon-row.catch-row b { font-size: 16px; }
 
-  .photo { position: relative; border-radius: 14px; overflow: hidden; background: #fff; }
-  .photo img { display: block; width: 100%; max-height: 360px; object-fit: cover; }
-  .photo img[hidden] { display: none; }
+  .photo { position: relative; border-radius: 14px; }
+  /* 기록 적는 칸 — 한 장씩(12/01). 하늘 화면과 같은 남색 판(화면 색과 상관없이) */
+  .deck { --dk-ink: #f4f1ff; --dk-soft: rgba(230, 224, 255, .72); --dk-line: rgba(255, 255, 255, .14); --dk-on: rgba(255, 211, 138, .2); --dk-onb: rgba(255, 211, 138, .78);
+    margin: 4px 0 14px; padding: 14px 12px 12px; border-radius: 22px; color: var(--dk-ink);
+    background: radial-gradient(120% 80% at 50% 0%, #1d1f52 0%, #0b0d2c 55%, #070920 100%); box-shadow: 0 10px 26px rgba(7, 9, 32, .28); }
+  .deck .q { display: none; margin: 0; background: rgba(255, 255, 255, .045); border: 1px solid var(--dk-line); color: var(--dk-ink); box-shadow: none;
+    min-height: 236px; flex-direction: column; justify-content: center; animation: dkIn .32s cubic-bezier(.2, .8, .2, 1); }
+  .deck .q.on { display: flex; }
+  .deck .q.back { animation-name: dkBack; }
+  @keyframes dkIn { from { opacity: 0; transform: translateX(26px); } }
+  @keyframes dkBack { from { opacity: 0; transform: translateX(-26px); } }
+  .deck .q h2 { color: var(--dk-ink); text-align: center; font-family: 'Hahmlet', Pretendard, serif; font-size: 20px; margin-bottom: 16px; }
+  .deck .opts.pic button { background: rgba(255, 255, 255, .07) !important; border-color: var(--dk-line) !important; color: var(--dk-ink) !important; box-shadow: none !important; }
+  /* theme.js가 고른 버튼 색을 !important로 칠해서 남색 판 안에선 이겨야 한다 */
+  .deck .opts.pic button[aria-pressed="true"] { background: var(--dk-on) !important; border-color: var(--dk-onb) !important; color: #fff3dc !important; box-shadow: none !important; }
+  .deck .photo-pick { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .25); color: #ffd38a; }
+  .deck .photo-pick small, .deck .photo-manners, .deck .photo-note, .deck .lock { color: var(--dk-soft); }
+  .deck .ph-tile { background: rgba(255, 255, 255, .06); border-color: var(--dk-line); }
+  .deck .ph-add { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .25); color: #ffd38a; }
+  .deck .toon-row { background: rgba(255, 255, 255, .08); color: var(--dk-ink); }
+  .deck .toon-row b { color: #ffd38a; } .deck .toon-row small { color: var(--dk-soft); } .deck .toon-row .toon-go { color: #ffd38a; }
+  .deck .toon-row.catch-row { background: transparent; border-color: rgba(255, 255, 255, .25); }
+  .dk-after { margin-top: 4px; }
+  /* 가벼운 한 장(12/02) — 충분했나요 · 응가 · 사진을 한 판에, 점·이전·건너뛰기 없이 */
+  /* 12/02 한 판 하나로 — 어땠어요 · 응가 · 하늘 · 사진, [더 적기]를 펴면 있었던 일 · 한 줄이 같은 판 아래에(넘기는 장 없음) */
+  .deck.lite .q[data-k="feel"], .deck.lite .q[data-k="poop"], .deck.lite .q[data-k="wx"], .deck.lite .q[data-k="photo"],
+  .deck.lite.more .q[data-k="did"], .deck.lite.more .q[data-k="line"] { display: flex; margin-bottom: 8px; animation: none; }
+  .deck.lite .q[data-k="wx"] h2 { font-size: 16px; margin-bottom: 8px; }
+  .deck.lite .dk-wx button { min-height: 52px; }
+  .deck.lite .q { min-height: 0; padding: 12px; }
+  .deck.lite .q h2 { font-size: 18px; margin-bottom: 10px; }
+  .deck.lite .photo-pick { min-height: 0; padding: 12px; flex-direction: row; gap: 8px; }
+  .deck.lite .photo-note { margin: 6px 0 0; }
+  .deck.lite .dk-dots, .deck.lite .photo-manners, .deck.lite .q[data-k="photo"] h2 { display: none; }
+  .deck.lite .dk-nav { margin-top: 4px; }   /* 응가 줄 둘 — 판 맨 아래(12/02) */
+  .dk-dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 12px; }
+  .dk-dots b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: width .2s, background .2s; }
+  .dk-dots b.on { width: 20px; border-radius: 4px; background: #ffd38a; }
+  .dk-hint { margin: -6px 0 14px; text-align: center; font-size: 14px; color: var(--dk-soft); min-height: 20px; }
+  .stars5 { display: flex; gap: 6px; justify-content: space-between; }
+  .stars5 button { flex: 1; aspect-ratio: 1; max-width: 60px; border: 0; background: none; padding: 0; cursor: pointer; color: rgba(255, 255, 255, .22); }
+  .stars5 button svg { display: block; width: 100%; height: 100%; transition: color .2s, filter .2s; }
+  .stars5 button.on { color: #ffd38a; } .stars5 button.on svg { filter: drop-shadow(0 0 8px rgba(255, 211, 138, .55)); }
+  .stars5 + .dk-hint { margin: 10px 0 0; }
+  .dk-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .dk-chips button, .dk-two button, .dk-wx button { min-height: 46px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--dk-line); background: rgba(255, 255, 255, .07);
+    color: var(--dk-ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .dk-chips button[aria-pressed="true"], .dk-wx button[aria-pressed="true"] { background: var(--dk-on); border-color: var(--dk-onb); color: #fff3dc; }
+  .dk-wx { display: flex; gap: 6px; }
+  .dk-wx button { flex: 1; min-width: 0; padding: 0; min-height: 60px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 15px; }
+  .dk-wx svg { width: 24px; height: 24px; }
+  .dk-two { display: flex; gap: 8px; }
+  .dk-two button { flex: 1; min-height: 54px; border-radius: 16px; font-size: 17px; }
+  .dk-two .dk-save { background: var(--hl); border-color: transparent; color: var(--hl-ink); }
+  .dk-line { width: 100%; min-height: 56px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--dk-line); background: rgba(255, 255, 255, .06); color: var(--dk-ink);
+    font: inherit; font-family: 'Hahmlet', Pretendard, serif; font-size: 17px; line-height: 1.5; resize: none; }
+  .dk-line::placeholder { color: rgba(230, 224, 255, .42); }
+  .dk-nav { display: flex; gap: 10px; margin-top: 12px; }
+  .dk-nav button { flex: 1; height: 54px; border-radius: 16px; border: 1px solid var(--dk-line); background: rgba(255, 255, 255, .06); color: var(--dk-ink); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .dk-nav button.go { flex: 2; border: 0; background: var(--hl); color: var(--hl-ink); }
+  .dk-nav button[hidden], .dk-skip[hidden] { display: none; }
+  .dk-skip { display: block; margin: 8px auto 0; padding: 6px 10px; border: 0; background: none; color: var(--dk-soft); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .deck .q { animation: none; } }
+  /* 여러 장(12/01 가르시아 "오늘 찍은 사진이 여러 개면 겹쳐서") — 고른 사진은 세 칸씩, 맨 앞 칸이 하늘·별 사진에서 맨 앞 */
+  .ph-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ph-grid[hidden] { display: none; }
+  .ph-tile { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--panel-border); }
+  .ph-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ph-tile .x { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff;
+    font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+  .ph-add { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--panel-border); border-radius: 12px;
+    background: var(--panel); color: var(--accent); font: inherit; font-size: 30px; font-weight: 800; cursor: pointer; }
   .photo-pick {
     width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
     border: 2px dashed var(--panel-border); border-radius: 14px; background: #fff; color: var(--accent);
@@ -115,12 +188,6 @@
   .photo-pick .plus { font-size: 28px; line-height: 1; }
   .photo-pick small { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
   .photo-manners { margin: 6px 2px 0; font-size: 14px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }   /* 11/24 다른 견주와 만났을 때 */
-  .photo-actions { display: flex; gap: 8px; margin-top: 8px; }
-  .photo-actions[hidden] { display: none; }
-  .photo-actions button {
-    flex: 1; border: 1px solid var(--panel-border); background: #fff; color: var(--ink);
-    border-radius: 12px; padding: 10px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-  }
   .photo-note { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
   /* 11/29 글자 줄이기 4단계 — 안심 문구는 자물쇠 + 한마디 */
   .lock { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--ink-soft); text-decoration: none; }
@@ -146,12 +213,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <script src="store.js?v=1"></script>
 <script src="device.js?v=1"></script>
-<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=11"></script>
 <script src="inapp.js?v=5"></script>
-<script src="install.js?v=1"></script>
-<script src="track.js?v=8"></script>
+<script src="install.js?v=4"></script>
+<script src="track.js?v=13"></script>
 <script src="save-image.js?v=3"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@800&display=swap">
 </head>
 <body>
 
@@ -175,24 +243,72 @@
     <span id="met-text">스친 강아지 찾는 중…</span><span aria-hidden="true">→</span>
   </a>
 
-  <section class="q">
-    <h2>오늘 산책, 충분했나요?</h2>
-    <div class="opts pic" data-field="feel">
-      <button type="button" data-value="enough" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="11.5" cy="13" r="1.9" fill="currentColor"/><circle cx="20.5" cy="13" r="1.9" fill="currentColor"/><path d="M10 19c1.6 3 3.6 4.4 6 4.4s4.4-1.4 6-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>충분했어요</span></button>
+  <!-- 12/02 한 판으로 다시(가르시아 "산책 후 질문 간소화" → "응, 만들어 줘"): 어땠어요(충분+킁킁 세 칸) · 응가 · 하늘 · 사진 + [저장하기],
+       [더 적기]를 누르면 같은 판에 있었던 일 · 한 줄. 아래 12/01 글은 예전 한 장씩 판 이야기 -->
+  <!-- 기록 적는 칸(12/01 가르시아 "간단 기록 · 상세히 기록 나눠야" → "킁킁 자세히, 날씨 줄은 자세히, 오늘 있던 일 칩은 다 넣어, B 한 장씩으로" — 시안 walk-note-sian.html):
+       하늘 화면처럼 남색 판에 질문을 한 장씩. 간단히 = 충분했나요 · 응가 · 킁킁 · 하늘(12/01 "날씨 질문 산책 끝에 넣어줘") · 사진 → "더 적을까요?" → 자세히 = 오늘 있었던 일 · 별에 적을 한 줄.
+       자세히 적은 사람은 다음 산책에도 자세히까지 이어서(이 휴대폰 walson_note_more). 답은 별 하나 화면·공유 사진 문장 재료(star-memory.js) -->
+  <div class="deck" id="deck">
+  <div class="dk-dots" id="dk-dots" aria-hidden="true"></div>
+  <!-- 오늘 어땠어요(12/02 — 순서 아쉬워요 · 적당히 · 실컷 킁킁, 같은 날 가르시아 "실컷킁킁이 오른쪽으로"; 가르시아 "산책 후 질문 간소화 — 순위" → "응, 만들어 줘"): 충분했나요 + 킁킁 별 다섯을 한 번 누르기로.
+       저장 값은 그대로 둘 — 실컷 킁킁 = feel enough·sniff 5(소품 조건 킁킁 4 이상) · 적당히 = enough·3 · 아쉬워요 = short(킁킁 안 적음) -->
+  <section class="q" data-k="feel">
+    <h2>오늘 산책 어땠어요?</h2>
+    <div class="opts pic" data-field="mood">
       <button type="button" data-value="short" aria-pressed="false" aria-label="조금 아쉬워요"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="11.5" cy="13.5" r="1.9" fill="currentColor"/><circle cx="20.5" cy="13.5" r="1.9" fill="currentColor"/><path d="M11 22.5c1.4-1.7 3-2.5 5-2.5s3.6.8 5 2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>아쉬워요</span></button>
+      <button type="button" data-value="ok" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="11.5" cy="13" r="1.9" fill="currentColor"/><circle cx="20.5" cy="13" r="1.9" fill="currentColor"/><path d="M10 19c1.6 3 3.6 4.4 6 4.4s4.4-1.4 6-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>적당히</span></button>
+      <button type="button" data-value="lots" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9 13.5q2.5-3 5 0M18 13.5q2.5-3 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9.5 18h13c-.6 4-3.4 6.4-6.5 6.4S10.1 22 9.5 18z" fill="currentColor"/></svg><span>실컷 킁킁</span></button>
     </div>
   </section>
 
 
   <!-- 응가 치웠나요?(2026-11-17 가르시아 — 예전 "응가는요?"): 응가 기록을 "치운 횟수"로 읽게 한다(똥 치우기 캠페인·나중 뱃지의 근거).
        사진 인증은 안 한다 — 한 번 누르기(자기 신고). "안 했어요"는 "안 치웠다"로 읽힐 수 있어 "안 쌌어요"로. 저장 값(poop 0·1·2)은 그대로 -->
-  <section class="q">
+  <section class="q" data-k="poop">
     <h2>응가 치웠나요?</h2>
     <div class="opts pic" data-field="poop">
       <button type="button" data-value="0" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.6" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g></svg><span>안 쌌어요</span></button>
       <button type="button" data-value="1" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#8a5a2b" stroke="#4a3f35" stroke-width="2" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g></svg><span>1번</span></button>
       <button type="button" data-value="2" aria-pressed="false"><svg class="poo2" viewBox="0 0 50 40" aria-hidden="true"><g transform="translate(0 9) scale(.76)" fill="#8a5a2b" stroke="#4a3f35" stroke-width="2.6" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g><g transform="translate(19 3) scale(.86)" fill="#8a5a2b" stroke="#4a3f35" stroke-width="2.4" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g></svg><span>2번 이상</span></button>
     </div>
+  </section>
+
+
+  <section class="q" data-k="wx">
+    <h2>하늘</h2>
+    <div class="dk-wx" id="wx-chips"></div>
+  </section>
+
+  <!-- 오늘의 한 장(2026-11-14): 이 휴대폰 안(IndexedDB)에만 저장. 위치 정보는 빠진다(walk-photos.js) -->
+  <section class="q" data-k="photo">
+    <h2>사진</h2>
+    <div class="photo" id="photo-box">
+      <div class="ph-grid" id="ph-grid" hidden></div>
+      <button type="button" class="photo-pick" id="photo-pick">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11a3 3 0 0 1 3-3h3l2-3h6l2 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+        <span>사진 남기기</span>
+      </button>
+    </div>
+    <p class="photo-manners">다른 강아지나 사람이 함께 나오면 그 견주에게 먼저 물어봐요.</p>
+    <input type="file" id="photo-input" accept="image/*" multiple hidden>
+    <p class="photo-note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>이 휴대폰에만 남아요 · 위치 정보는 빼요</p>
+  </section>
+
+  <section class="q" data-k="did">
+    <h2>오늘 있었던 일</h2>
+    <div class="dk-chips" id="did-chips"></div>
+  </section>
+  <section class="q" data-k="line">
+    <h2>별에 적을 한 줄</h2>
+    <textarea class="dk-line" id="star-line" rows="2" maxlength="40" placeholder="오늘 제일 좋았던 순간"></textarea>
+  </section>
+  <div class="dk-nav"><button type="button" id="dk-prev">이전</button><button type="button" class="go" id="dk-next">다음</button></div>
+  <button type="button" class="dk-skip" id="dk-skip">이건 건너뛰기</button>
+  <button type="button" class="dk-skip" id="dk-more" hidden>더 적기</button>
+  <!-- 응가 줄 둘(12/02 가르시아 "응가만 다음을 눌러야 해서 일관성 떨어짐" → "둘 다 진행해줘"): 응가 장도 고르면 넘어가게 하면서, 장 안에 있던
+       응가 캐릭터·남의 응가 줄을 판 맨 아래로 — 응가에 답한 뒤엔 다음 장들을 넘기는 동안에도 늘 보인다. 하나만 고르는 질문은 고르면 넘어가고,
+       여러 개 고르거나 쓰는 질문(사진·있었던 일·한 줄)만 [다음] -->
+  <div class="dk-after" id="dk-after">
     <!-- 응가 캐릭터(2026-11-16): 1번·2번 이상이면 여기서 바로 그림으로 만들어 가족에게. 응가 사진은 저장하지 않는다(poop-toon.html) -->
     <a class="toon-row" id="toon-row" href="poop-toon.html" hidden>
       <svg class="toon-ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 33c-3-1-3-6 1-7-2-3 1-7 5-6 0-4 4-7 8-5 2-4 8-3 8 1 4 0 6 4 4 7 3 1 4 5 1 7z" fill="#8a5a2b" stroke="#4a3f35" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="24" r="3.4" fill="#fff" stroke="#4a3f35" stroke-width="1.4"/><circle cx="25" cy="24" r="3.4" fill="#fff" stroke="#4a3f35" stroke-width="1.4"/><circle cx="16.8" cy="24.6" r="1.5" fill="#4a3f35"/><circle cx="25.8" cy="24.6" r="1.5" fill="#4a3f35"/><path d="M17 29.5q3.5 2.6 7 0" fill="none" stroke="#4a3f35" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -206,39 +322,10 @@
       <span class="toon-txt"><b>남의 응가도 치웠다면</b><small id="catch-sub">치운 응가 카드 만들기</small></span>
       <span class="toon-go" aria-hidden="true">›</span>
     </a>
-  </section>
+  </div>
+  </div>
 
-  <section class="q">
-    <h2>냄새 얼마나 맡았나요?</h2>
-    <div class="opts pic sniff" data-field="sniff">
-      <button type="button" data-value="1" aria-pressed="false" aria-label="냄새 1 — 거의 못 맡음"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 22c0-3.3 3.6-5 8-5s8 1.7 8 5c0 3.6-4.4 7-8 7s-8-3.4-8-7z M11 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z M17.6 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z" fill="currentColor" fill-rule="evenodd"/></svg><span>1</span></button>
-      <button type="button" data-value="2" aria-pressed="false" aria-label="냄새 2 — 조금"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 14c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 22c0-3.3 3.6-5 8-5s8 1.7 8 5c0 3.6-4.4 7-8 7s-8-3.4-8-7z M11 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z M17.6 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z" fill="currentColor" fill-rule="evenodd"/></svg><span>2</span></button>
-      <button type="button" data-value="3" aria-pressed="false" aria-label="냄새 3 — 보통"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 14c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 10c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 22c0-3.3 3.6-5 8-5s8 1.7 8 5c0 3.6-4.4 7-8 7s-8-3.4-8-7z M11 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z M17.6 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z" fill="currentColor" fill-rule="evenodd"/></svg><span>3</span></button>
-      <button type="button" data-value="4" aria-pressed="false" aria-label="냄새 4 — 많이"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 14c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 10c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 6c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 22c0-3.3 3.6-5 8-5s8 1.7 8 5c0 3.6-4.4 7-8 7s-8-3.4-8-7z M11 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z M17.6 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z" fill="currentColor" fill-rule="evenodd"/></svg><span>4</span></button>
-      <button type="button" data-value="5" aria-pressed="false" aria-label="냄새 5 — 실컷 맡음"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 14c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 10c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 6c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 2.4c2-1.5 4-1.5 6 0s4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 22c0-3.3 3.6-5 8-5s8 1.7 8 5c0 3.6-4.4 7-8 7s-8-3.4-8-7z M11 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z M17.6 22a1.7 1.2 0 1 0 3.4 0a1.7 1.2 0 1 0 -3.4 0z" fill="currentColor" fill-rule="evenodd"/></svg><span>5</span></button>
-    </div>
-  </section>
-
-  <!-- 오늘의 한 장(2026-11-14): 이 휴대폰 안(IndexedDB)에만 저장. 위치 정보는 빠진다(walk-photos.js) -->
-  <section class="q">
-    <h2>사진</h2>
-    <div class="photo" id="photo-box">
-      <img id="photo-img" alt="오늘 산책 사진" hidden>
-      <button type="button" class="photo-pick" id="photo-pick">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11a3 3 0 0 1 3-3h3l2-3h6l2 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
-        <span>사진 남기기</span>
-      </button>
-    </div>
-    <p class="photo-manners">다른 강아지나 사람이 함께 나오면 그 견주에게 먼저 물어봐요.</p>
-    <div class="photo-actions" id="photo-actions" hidden>
-      <button type="button" id="photo-change">다른 사진</button>
-      <button type="button" id="photo-clear">빼기</button>
-    </div>
-    <input type="file" id="photo-input" accept="image/*" hidden>
-    <p class="photo-note lock"><svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>이 휴대폰에만 남아요 · 위치 정보는 빼요</p>
-  </section>
-
-  <button type="button" class="btn-main" id="save-btn">저장하고 영수증 받기</button>
+  <button type="button" class="btn-main" id="save-btn" hidden>저장하기</button>
   <!-- 받아 둔 친구 카드(2026-11-24 받아 두기) — 산책 중에 찍어 둔 카드가 있으면 한 줄. 누르면 이 산책 답을 저장하고 도감에서 넣을지 고르기 -->
   <button type="button" class="pend-line" id="pend-line" hidden></button>
   <a class="btn-text" href="index.html">묻지 않고 넘어가기</a>
@@ -255,14 +342,16 @@
   </section>
 </div>
 
-<script src="walk-photos.js?v=1"></script>
+<script src="walk-photos.js?v=2"></script>
 <script src="spots-data.js"></script>
-<script src="reward-rules.js?v=18"></script>
+<script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=52"></script>
-<script src="walk-gift.js?v=1"></script>
+<script src="azit-room.js?v=55"></script>
+<script src="walk-gift.js?v=9"></script>
 <script>if (window.WalsonGift) WalsonGift.mount(document.getElementById('gift-slot'));</script>
-<script src="walk-stars.js?v=24"></script>
+<script src="walk-stars.js?v=29"></script>
+<script src="star-memory.js?v=6"></script>
+<script src="walk-edit.js?v=7"></script>
 <script src="steady-stamp.js?v=7"></script>
 <script src="walk-screen.js?v=6"></script>
 <script src="mock-server.js?v=2"></script>
@@ -273,7 +362,7 @@
     if (!window.WalsonInstall) return;
     var ws = WalsonStore.walks(), last = ws[ws.length - 1];
     if (!last || last.demo) return;
-    setTimeout(function () { WalsonInstall.offer(); }, 2500);
+    return;   // 12/02 가르시아 "산책 끝나고 질문 공세·글씨가 너무 많아 피로" — 산책 끝 화면에선 안 권한다(첫 별 화면에서 한 번만)
   })();
 </script>
 <script>
@@ -303,7 +392,8 @@
   var profile = WalsonStore.profile() || {};
   var loggedAfter = walk.logged === 'after', timeOnly = walk.mode === 'time';
   var rang = window.WalkScreen ? WalkScreen.rang(profile.name) : '';
-  document.getElementById('sum-label').textContent = (rang ? rang + ' ' : '') + (loggedAfter ? '다녀온 산책 적었어요' : '산책 다녀왔어요');
+  // 12/03 가르시아 "대표견 말고 다른 견만 데리고 나간 경우" — 제목에 대표 강아지 이름을 넣지 않는다(누구랑 갔는지는 판의 "누구랑 갔어요?")
+  document.getElementById('sum-label').textContent = loggedAfter ? '다녀온 산책 적었어요' : '산책 다녀왔어요';
   document.getElementById('sum-min').textContent = walk.durationMin || 0;
   // 분 · km · 출발 시각(시안 ⑭) — 출발 시각은 2026-11-16부터 기록에 남긴다(그 전 기록은 없음)
   var rest = [];
@@ -371,8 +461,7 @@
         else if (g.reached) { row(GOAL, true, '오늘 목표 달성', g.total + '분'); chip('목표 달성'); }
         else { row(GOAL, true, '목표까지 ' + g.left + '분', g.total + '/' + g.target + '분' + (sizeName ? ' · ' + sizeName : '')); chip('목표까지 ' + g.left + '분'); }
       }
-      // 영수증 — "충분했나" 답에 따라 상환 문구가 바뀐다(아래 paintReceiptLine)
-      receiptSmall = row(RECEIPT, true, '영수증 No.' + ('000' + walks.length).slice(-4), ' ').querySelector('small');
+      // 영수증 줄은 12/01 뺌(가르시아 "영수증은 프로젝트에서 내려" — 공유는 별 사진으로)
     }
     // 창가 별자리(2026-11-27 첫 경험 ② — walk-stars.js) — 산책 저장 바로 뒤 "별 하나 떴어요" → [아지트] 창가에서 새 별이 날아와 앉는 걸 본다
     var STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.8l2.6 6 6.5.6-4.9 4.3 1.5 6.4L12 16.7 6.3 20.1l1.5-6.4L2.9 9.4l6.5-.6z" fill="currentColor"/></svg>';
@@ -425,7 +514,7 @@
       goalAndReceipt();
       note('위치를 못 받아 시간만 남겼어요' + (R.STAMPS_ON ? ' · 발도장 없음' : '') + (counted ? '' : ' · ' + shortNote), 'got-hint');
       // 진짜 이유는 대개 화면 꺼짐·다른 앱(웹앱은 그동안 위치를 못 받는다) — 11/17 고지, 11/18 한 줄로 줄임
-      note('화면이 꺼지거나 다른 앱을 쓰면 위치가 끊겨요 · 앱을 켜 두거나 "여기 찍기"', 'got-hint');
+      note('화면이 꺼지거나 다른 앱을 쓰면 위치가 끊겨요 · 앱을 켜 두고 걸어요', 'got-hint');
       showGot();
       return;
     }
@@ -452,7 +541,7 @@
       if (counted) { cardRows(); if (R.STAMPS_ON) note('200m 미만이라 발도장 없음', 'got-hint'); }
       else note('5분 미만이라 ' + (R.STAMPS_ON ? '발도장·' : '') + '워킹패스 성장 제외', 'got-hint');
       // 화면이 꺼져 있던(다른 앱) 동안 길이 끊겨 거리가 모자랐을 수 있다 — 앱을 켜 두거나 여기 찍기(11/17)
-      if (walk.gapMin > 0) note('화면이 꺼진 동안은 길이 끊겨요 · 앱을 켜 두거나 "여기 찍기"', 'got-hint');
+      if (walk.gapMin > 0) note('화면이 꺼진 동안은 길이 끊겨요 · 앱을 켜 두고 걸어요', 'got-hint');
     } else {
       var all = R.missions ? R.missions(now) : [];
       var doneBefore = R.missions ? R.missions(before).filter(function (m) { return m.done; }).length : 0;
@@ -476,24 +565,52 @@
     if (hintEl) box.appendChild(hintEl);
     showGot();
     function showGot() {
-      box.hidden = false;
+      // 12/02 글씨 줄이기 — 받은 것은 칩 한 줄만(같은 내용을 되풀이하던 아래 상자는 안 띄움, 자세한 건 [산책] 탭)
       var el = document.getElementById('got-chips');
       if (!chips.length) return;
       chips.sort(function (a, b) { return b.main - a.main; }).slice(0, 4).forEach(function (c) {
         var sp = document.createElement('span'); if (c.main) sp.className = 'is-main'; sp.textContent = c.text; el.appendChild(sp);
       });
-      var more = document.createElement('span'); more.className = 'more'; more.textContent = '자세히 ›'; el.appendChild(more);
-      el.hidden = false;
-      el.addEventListener('click', function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      el.hidden = false; el.disabled = true; el.style.cursor = 'default';
     }
   })();
+
+  // ── 하늘로 넘기기(12/02 "하늘로 바로") — 받은 것 칩·첫 줄은 한 번만 쓰게 sessionStorage에 두고, 하늘 화면이 기록 판(walk-edit.js 산책 끝 모양) 위에 보인다.
+  // 별이 뜬 산책을 처음 넘길 땐 ?new=1(별이 날아옴), 응가 캐릭터·도감에서 돌아온 두 번째부터는 그 산책으로(?w=)
+  if (!/[?&]stay=1(&|$)/.test(location.search)) {
+    var endId = WalsonStore.walkId ? WalsonStore.walkId(walk) : String(walk.endedAt || walk.loggedAt || walk.startedAt || walk.date);
+    var gotTexts = Array.prototype.map.call(document.querySelectorAll('#got-chips span'), function (e) { return e.textContent; });
+    var seenKey = 'walson_end_seen', firstTime = true;
+    try { firstTime = sessionStorage.getItem(seenKey) !== endId; sessionStorage.setItem(seenKey, endId);
+      sessionStorage.setItem('walson_end_top', JSON.stringify({ wid: endId, title: document.getElementById('sum-label').textContent,
+        sub: walk.durationMin + '분' + document.getElementById('sum-rest').textContent, chips: gotTexts })); } catch (e) { /* 칩 없이 */ }
+    var rs = window.WalsonStars && WalsonStars.lastWalkStar ? WalsonStars.lastWalkStar(walks) : null;
+    var skyUrl = firstTime && rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(endId);
+    if (!window.WalsonWalkEdit) { location.replace(skyUrl + '&write=1'); return; }   // 판을 못 불렀으면 예전처럼 하늘에서
+    // 뒤 하늘 — 바로 깐다(12/02 가르시아 "남색판 필요 없어졌어 — 작성 동안 별자리 대기"): 남색 바탕에서 하늘이 스며드는 단계 없이 처음부터 별자리(bg=1 — 움직임 없이 대기)
+    var skyBg = document.createElement('iframe');
+    skyBg.className = 'end-sky'; skyBg.setAttribute('aria-hidden', 'true'); skyBg.tabIndex = -1; skyBg.title = '';
+    skyBg.src = skyUrl + '&bg=1';
+    document.body.insertBefore(skyBg, document.body.firstChild);
+    var leaving = false;
+    function goSky(url) { if (leaving) return; leaving = true; location.replace(url); }
+    WalsonWalkEdit.open(walk, {
+      write: { title: document.getElementById('sum-label').textContent, sub: walk.durationMin + '분' + document.getElementById('sum-rest').textContent, chips: gotTexts },
+      onDone: function (kind, date, w2) {
+        var id = w2 && WalsonStore.walkId ? WalsonStore.walkId(w2) : endId;
+        goSky(kind === 'rescued' ? 'sky.html?w=' + encodeURIComponent(id) + '&r=1' : (rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(id)));
+      },
+      onClose: function () { setTimeout(function () { goSky(skyUrl); }, 0); }   // ×로 닫아도 하늘로(저장했으면 onDone이 먼저 감)
+    });
+    return;
+  }
 
   // 꾸준함 도장 — 이 산책으로 이번 주 단계가 올랐는지(방금 것 빼고 센 것과 비교)
   if (window.RewardRules && RewardRules.steady && window.SteadyStamp) {
     var stBefore = RewardRules.steady(walks.slice(0, -1)), stAfter = RewardRules.steady(walks);
     var justGot = stAfter.thisWeek.level > stBefore.thisWeek.level;
     document.getElementById('steady-end-box').appendChild(SteadyStamp.week(stAfter, { justGot: justGot, compact: true }));
-    document.getElementById('steady-end').hidden = false;
+    // 12/02 산책 끝 화면엔 안 띄움 — 꾸준함 도장은 [산책] 탭 접는 칸에
   }
 
   // 영수증 줄의 작은 글씨 — 예전엔 "충분했나" 답에 따라 영수증 상환 도장 말(상환 완료·일부 상환)을 따라 했다.
@@ -508,6 +625,8 @@
   if (walk.feel) answers.feel = walk.feel;
   if (walk.sniff) answers.sniff = String(walk.sniff);
   if (walk.poop !== undefined) answers.poop = String(walk.poop);
+  // 어땠어요 칸(12/02) — 예전 답(feel·sniff)에서 고름
+  if (+answers.sniff >= 4) answers.mood = 'lots'; else if (answers.feel === 'short') answers.mood = 'short'; else if (answers.feel === 'enough' || answers.sniff) answers.mood = 'ok';
   Array.prototype.forEach.call(document.querySelectorAll('.opts'), function (group) {
     var field = group.getAttribute('data-field');
     var buttons = group.querySelectorAll('button');
@@ -529,6 +648,69 @@
   });
 
   paintReceiptLine();
+
+  // ── 기록 적는 칸 — 한 판(12/02 가르시아 "산책 후 질문 간소화" → "응, 만들어 줘"; 예전 12/01 한 장씩 판은 뺌) ──
+  // 어땠어요 · 응가 · 하늘 · 사진 + [저장하기]. [더 적기]를 누르면 같은 판 아래에 있었던 일 · 한 줄(그 뒤로 이 휴대폰은 늘 펼침 — walson_note_more)
+  var MORE_KEY = 'walson_note_more';
+  var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  var WX = [['clear', '맑음', '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'],
+    ['partly', '구름', '<path d="M7 18h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.4 3.4 0 0 0 7 18z"/><path d="M15.5 6.2A3.6 3.6 0 0 1 20 9"/>'],
+    ['cloudy', '흐림', '<path d="M6.5 17h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 17z"/><path d="M5 20.5h14"/>'],
+    ['rain', '비', '<path d="M6.5 14h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>'],
+    ['snow', '눈', '<path d="M6.5 14h11a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 14z"/><path d="M8 18.5h.01M12 20h.01M16 18.5h.01" stroke-width="3"/>']];
+  // 어땠어요 → 저장 값 feel·sniff(다른 화면·소품 조건·별 문장은 예전 값 그대로 읽음). 다시 들어온 끝 화면은 예전 답에서 칸을 고름
+  var MOOD = { lots: ['enough', '5'], ok: ['enough', '3'], short: ['short', null] };
+  answers.did = Array.isArray(walk.did) ? walk.did.slice() : [];
+  if (walk.weather) answers.weather = walk.weather;
+  var deckMore = (function () { try { return localStorage.getItem(MORE_KEY) === '1'; } catch (e) { return false; } })();
+  if (answers.did.length) deckMore = true;   // 다시 들어온 끝 화면 — 적어 둔 게 있으면 펼친 채로
+  var deckEl = document.getElementById('deck');
+  // 있었던 일 — 여러 개
+  var didEl = document.getElementById('did-chips');
+  function paintDid() { didEl.innerHTML = DID.map(function (d) { return '<button type="button" data-d="' + d[0] + '" aria-pressed="' + (answers.did.indexOf(d[0]) >= 0) + '">' + d[1] + '</button>'; }).join(''); }
+  didEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-d]'); if (!b) return;
+    var k = b.getAttribute('data-d'), i = answers.did.indexOf(k);
+    if (i >= 0) answers.did.splice(i, 1); else answers.did.push(k);
+    paintDid();
+  });
+  // 하늘(날씨 다섯 — day-sky.js와 같은 값)
+  var wxEl = document.getElementById('wx-chips');
+  function paintWx() { wxEl.innerHTML = WX.map(function (w) { return '<button type="button" data-w="' + w[0] + '" aria-pressed="' + (answers.weather === w[0]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' + w[2] + '</svg>' + w[1] + '</button>'; }).join(''); }
+  wxEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-w]'); if (!b) return;
+    var k = b.getAttribute('data-w');
+    if (answers.weather === k) delete answers.weather; else answers.weather = k;
+    paintWx();
+  });
+  // 별에 적을 한 줄 — 별 기억(star-memory.js)에 그 산책 한 줄로
+  var lineEl = document.getElementById('star-line');
+  try { var mine0 = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(walk) : null; if (mine0 && mine0.line) lineEl.value = mine0.line; } catch (e) { /* 빈 칸 */ }
+  var nm = (WalsonStore.profile && (WalsonStore.profile() || {}).name) || '';   // 12/02 프로필이 아직 없으면 null — 예전엔 여기서 멈춰 질문 판이 통째로 안 떴다
+  if (nm) lineEl.placeholder = nm + '가 오늘 제일 좋아한 순간';
+  paintDid(); paintWx();
+
+  function showCard() {
+    deckEl.classList.add('lite'); deckEl.classList.toggle('more', deckMore);
+    document.getElementById('dk-more').hidden = deckMore;
+    Object.keys(cards).forEach(function (k) { cards[k].classList.remove('on', 'back'); });
+    document.getElementById('dk-prev').hidden = true; document.getElementById('dk-skip').hidden = true;
+    document.getElementById('dk-next').textContent = '저장하기';
+  }
+  var cards = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#deck > .q[data-k]'), function (q) { cards[q.getAttribute('data-k')] = q; });
+  document.getElementById('dk-next').addEventListener('click', function () { saveBtn.click(); });
+  document.getElementById('dk-more').addEventListener('click', function () {
+    deckMore = true; try { localStorage.setItem(MORE_KEY, '1'); } catch (e) { /* 이번만 */ }
+    showCard();
+  });
+  // 어땠어요 칸을 누르면 feel·sniff를 함께(위 공통 .opts 처리 뒤에 돈다 — 같은 칸 다시 누르면 둘 다 풀림)
+  Array.prototype.forEach.call(document.querySelectorAll('.opts[data-field="mood"] button'), function (b) {
+    b.addEventListener('click', function () {
+      var m = MOOD[answers.mood];
+      if (m) { answers.feel = m[0]; if (m[1]) answers.sniff = m[1]; else delete answers.sniff; } else { delete answers.feel; delete answers.sniff; }
+    });
+  });
 
   // ── 응가 캐릭터로 보내기: 1번·2번 이상일 때만. 이미 만들었으면 '다시 만들기' ──
   var toonRow = document.getElementById('toon-row');
@@ -573,52 +755,55 @@
     });
   });
 
-  // ── 오늘의 한 장 ──
-  var photoBlob = null;          // 새로 고른 사진(아직 저장 전)
-  var photoRemoved = false;      // 이미 있던 사진을 빼기로 했는지
-  var photoImg = document.getElementById('photo-img');
+  // ── 사진 — 한 산책에 여러 장(12/01 가르시아 "오늘 찍은 사진이 여러 개면 겹쳐서 … 맨 앞 것만") ──
+  // 고른 차례대로 기록에 photoKeys(맨 앞 photoKey)로 남는다(walk-photos.js setKeys). 하늘·별 사진은 맨 앞 한 장을 보이고 뒤는 겹쳐 둔다
+  var pics = [];                 // { key(저장된 것) 또는 blob(새로 고른 것), url }
+  var dropped = [];              // 이미 저장된 사진 중 뺀 것(저장할 때 지움)
+  var MAXP = (window.WalkPhotos && WalkPhotos.MAX) || 10;
+  var grid = document.getElementById('ph-grid');
   var photoPick = document.getElementById('photo-pick');
-  var photoActions = document.getElementById('photo-actions');
   var photoInput = document.getElementById('photo-input');
-  var previewUrl = null;
-  function showPhoto(has) {
-    photoImg.hidden = !has;
-    photoPick.hidden = has;
-    photoActions.hidden = !has;
+  function paintPics() {
+    photoPick.hidden = pics.length > 0;
+    grid.hidden = !pics.length;
+    grid.innerHTML = pics.map(function (p, i) {
+      return '<div class="ph-tile"><img alt="산책 사진 ' + (i + 1) + '" src="' + p.url + '"><button type="button" class="x" data-x="' + i + '" aria-label="사진 ' + (i + 1) + ' 빼기">×</button></div>';
+    }).join('') + (pics.length < MAXP ? '<button type="button" class="ph-add" id="ph-add" aria-label="사진 더 넣기">+</button>' : '');
   }
   function pickPhoto() { photoInput.click(); }
   photoPick.addEventListener('click', pickPhoto);
-  document.getElementById('photo-change').addEventListener('click', pickPhoto);
-  document.getElementById('photo-clear').addEventListener('click', function () {
-    photoBlob = null;
-    photoRemoved = true;
-    showPhoto(false);
+  grid.addEventListener('click', function (e) {
+    if (e.target.closest('#ph-add')) { pickPhoto(); return; }
+    var x = e.target.closest('[data-x]'); if (!x) return;
+    var p = pics.splice(+x.getAttribute('data-x'), 1)[0];
+    if (p) { if (p.key) dropped.push(p.key); URL.revokeObjectURL(p.url); }
+    paintPics();
   });
   photoInput.addEventListener('change', function () {
-    var file = photoInput.files[0];
+    var files = Array.prototype.slice.call(photoInput.files || [], 0, Math.max(0, MAXP - pics.length));
     photoInput.value = '';
-    if (!file || !window.WalkPhotos) return;
-    WalkPhotos.shrink(file, 1080).then(function (blob) {
-      photoBlob = blob;
-      photoRemoved = false;
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(blob);
-      photoImg.src = previewUrl;
-      showPhoto(true);
-    }).catch(function (err) { alert('사진을 불러오지 못했어요: ' + err.message); });
+    if (!files.length || !window.WalkPhotos) return;
+    files.reduce(function (pr, file) {
+      return pr.then(function () {
+        return WalkPhotos.shrink(file, 1080).then(function (blob) { pics.push({ blob: blob, url: URL.createObjectURL(blob) }); paintPics(); });
+      });
+    }, Promise.resolve()).catch(function (err) { alert('사진을 불러오지 못했어요: ' + err.message); });
   });
   // 이 산책에 이미 사진이 있으면(끝 화면에 다시 들어온 경우) 보여 준다
-  if (walk.photoKey && window.WalkPhotos) {
-    WalkPhotos.show(walk.photoKey, photoImg).then(function (ok) { showPhoto(ok); });
+  if (window.WalkPhotos) {
+    Promise.all(WalkPhotos.keysOf(walk).map(function (k) { return WalkPhotos.get(k).then(function (b) { return b ? { key: k, url: URL.createObjectURL(b) } : null; }, function () { return null; }); }))
+      .then(function (got) { pics = got.filter(Boolean).concat(pics); paintPics(); });
   }
 
   var saveBtn = document.getElementById('save-btn');
+  showCard();
   saveBtn.addEventListener('click', function () {
     saveBtn.disabled = true;
     saveAnswers().then(function (ok) {
       if (!ok) { saveBtn.disabled = false; return; }
-      // 방금 산책 영수증으로([기록] 탭이 end=1을 보고 맨 마지막 산책 영수증을 열고 안내 한 줄을 띄운다)
-      location.replace('walk-history.html?end=1');
+      // 12/01 영수증 대신 별로 — 별이 뜬 산책은 하늘에서 그 별 하나(?new=1 — 그날 기록·사진, [기록 보기]에서 공유 사진), 별이 없는 산책은 그날 창
+      var r = window.WalsonStars && WalsonStars.lastWalkStar ? WalsonStars.lastWalkStar(WalsonStore.walks()) : null;
+      location.replace(r && r.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(WalsonStore.walkId ? WalsonStore.walkId(walk) : String(walk.endedAt || walk.loggedAt || walk.startedAt || walk.date)));   // 12/02 별 없는 산책도 하늘의 흐린 점으로(그날 창은 하늘로 합침)
     });
   });
   // 받아 둔 친구 카드(11/24) — 넣을지는 산책 끝나고. 답을 먼저 저장하고 도감 "받아 둔 카드"로(답을 잃지 않게)
@@ -638,16 +823,21 @@
   })();
   // 답 저장: 사진부터 휴대폰 안 저장소에 넣고, 기록에는 열쇠만 적는다. 됐으면 true
   function saveAnswers() {
-    var key = (walk.photoKey && !photoRemoved) ? walk.photoKey : null;
-    var step = Promise.resolve();
-    if (photoBlob && window.WalkPhotos) {
-      key = walk.photoKey || WalkPhotos.newKey();
-      step = WalkPhotos.put(key, photoBlob).catch(function (err) {
-        key = null;
-        alert('사진은 저장하지 못했어요(' + err.message + '). 나머지는 저장할게요.');
+    // 새로 고른 사진부터 휴대폰 저장소에 넣고(못 넣은 건 빼고), 뺀 사진은 지운다
+    var step = Promise.resolve(), keys = [];
+    if (window.WalkPhotos) {
+      step = pics.reduce(function (pr, p) {
+        return pr.then(function () {
+          if (p.key) { keys.push(p.key); return; }
+          var k = WalkPhotos.newKey() + '-' + keys.length;
+          return WalkPhotos.put(k, p.blob).then(function () { p.key = k; p.blob = null; keys.push(k); }, function (err) {
+            alert('사진 한 장을 저장하지 못했어요(' + err.message + '). 나머지는 저장할게요.');
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        var gone = dropped.slice(); dropped = [];
+        return Promise.all(gone.map(function (k) { return WalkPhotos.remove(k).catch(function () { /* 지우지 못해도 기록에서는 뺀다 */ }); }));
       });
-    } else if (photoRemoved && walk.photoKey && window.WalkPhotos) {
-      step = WalkPhotos.remove(walk.photoKey).catch(function () { /* 지우지 못해도 기록에서는 뺀다 */ });
     }
     return step.then(function () {
       // 다른 탭에서 기록이 바뀌었을 수 있으니 다시 읽어 마지막 기록에 붙인다
@@ -657,14 +847,15 @@
         if (answers.feel) target.feel = answers.feel; else delete target.feel;
         if (answers.sniff) target.sniff = Number(answers.sniff); else delete target.sniff;
         if (answers.poop !== undefined) target.poop = Number(answers.poop); else delete target.poop;
-        if (key) target.photoKey = key; else delete target.photoKey;
+        if (answers.did && answers.did.length) target.did = answers.did.slice(); else delete target.did;
+        if (answers.weather) target.weather = answers.weather; else delete target.weather;
+        if (window.WalsonMemory && WalsonMemory.setLine) WalsonMemory.setLine(target, lineEl.value);
+        if (window.WalkPhotos) WalkPhotos.setKeys(target, keys);
         if (!WalsonStore.saveWalks(latest)) {
           alert('저장하지 못했어요. 저장 공간을 확인해 주세요.');
           return false;
         }
-        // 다시 저장해도 같은 사진을 두 번 넣지 않게
-        if (key) { walk.photoKey = key; photoBlob = null; } else delete walk.photoKey;
-        photoRemoved = false;
+        if (window.WalkPhotos) WalkPhotos.setKeys(walk, keys);
       }
       return true;
     });

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>워킹패스 개편 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  워킹패스 탭 개편 시안(2026-12-02 가르시아 "워킹패스 탭 어떻게 개편할지 고민" → "역할극도 패스에서 하는 게 맞고" → "2 시안도 해").
+  워킹패스 = 우리 개가 누구이고, 무엇이 될 수 있는지 — ① 우리 개 카드(첫 별 화면에서 받은 이름·견종으로 처음부터 채워짐, 빈 "만들기" 화면 없음)
+  ② 역할 옷장(고르면 아지트 강아지도 그 옷·그 상황극 — 대본은 azit-role.js plays를 그대로 읽음) ③ 짤 만들기(짤 생성기의 집) ④ 친구 QR(접힘).
+  오픈 전엔 테스터가 써 봐야 해서 아지트 꾸미기의 견종·역할 바꾸기는 그대로 둔다(같은 날 가르시아) — 이 시안은 오픈 때 모습.
+  이름·견종은 이 휴대폰 프로필이 있으면 그것, 없으면 보기용 "보리 · 포메". 아무것도 저장하지 않는다.
+-->
+<style>
+  :root { --bg: #f4ead3; --panel: #fffdf7; --line: #2c2018; --pb: #e3d3b4; --ink: #2c2018; --soft: #6b5a46; --hl: #f2b52f; --hl-ink: #2c2018; --tint: #fbe3a4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; -webkit-text-size-adjust: 100%; }
+  .page { max-width: 430px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .bar { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; }
+  .bar h1 { margin: 0; font-size: 20px; font-weight: 900; flex: 1; }
+  .bar a { font-size: 14px; font-weight: 800; color: var(--soft); text-decoration: none; border: 1.5px solid var(--pb); border-radius: 999px; padding: 6px 10px; background: var(--panel); }
+  .box { background: var(--panel); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .box h2 { margin: 0 0 10px; font-size: 17px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; }
+  .box h2 small { font-size: 14px; font-weight: 700; color: var(--soft); }
+  /* ① 우리 개 카드 */
+  .card { display: flex; gap: 14px; align-items: center; }
+  .card .pic { flex: none; width: 112px; height: 132px; border-radius: 14px; background: var(--tint); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; border: 2px solid var(--line); }
+  .card .pic img { width: 96px; height: auto; image-rendering: pixelated; margin-bottom: 4px; }
+  .card .who { flex: 1; min-width: 0; }
+  .card .name { font-size: 24px; font-weight: 900; line-height: 1.2; }
+  .card .breed { font-size: 15px; color: var(--soft); margin-top: 2px; }
+  .card .role { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 900; background: var(--hl); color: var(--hl-ink); border-radius: 999px; padding: 4px 10px; }
+  .grade { margin-top: 12px; font-size: 14px; color: var(--soft); }
+  .grade .track { height: 8px; border-radius: 99px; background: #efe3c8; margin-top: 6px; overflow: hidden; }
+  .grade .track i { display: block; height: 100%; width: 0; background: var(--hl); }
+  .card-links { display: flex; gap: 8px; margin-top: 12px; }
+  .card-links a { flex: 1; text-align: center; font-size: 14px; font-weight: 800; color: var(--ink); text-decoration: none; border: 2px solid var(--line); border-radius: 12px; padding: 9px 6px; background: var(--panel); }
+  /* ② 역할 옷장 */
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .roles button { font: inherit; cursor: pointer; background: var(--panel); border: 2px solid var(--pb); border-radius: 14px; padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); }
+  .roles button img { width: 58px; height: 62px; object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+  .roles button b { font-size: 15px; font-weight: 900; }
+  .roles button small { font-size: 13px; color: var(--soft); }
+  .roles button[aria-pressed="true"] { border-color: var(--line); background: var(--tint); box-shadow: 2px 2px 0 var(--line); }
+  .plays { margin-top: 12px; border-top: 1.5px dashed var(--pb); padding-top: 10px; }
+  .plays p { margin: 0 0 8px; font-size: 15px; color: var(--soft); }
+  .plays .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .plays a { font-size: 14px; font-weight: 800; color: var(--hl-ink); background: var(--hl); border: 2px solid var(--line); border-radius: 999px; padding: 7px 11px; text-decoration: none; }
+  .plays .none { font-size: 14px; color: var(--soft); }
+  /* ③ 짤 만들기 */
+  .memes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .memes a { display: block; text-decoration: none; color: var(--ink); border: 2px solid var(--pb); border-radius: 14px; padding: 10px; background: var(--panel); }
+  .memes a b { display: block; font-size: 15px; font-weight: 900; }
+  .memes a span { display: block; font-size: 13px; color: var(--soft); margin-top: 2px; }
+  .memes a .ic { font-size: 24px; line-height: 1; margin-bottom: 6px; }
+  .memes a.soon { opacity: .6; }
+  /* ④ 친구 QR */
+  details.box { padding: 0; }
+  details.box summary { list-style: none; cursor: pointer; padding: 14px; font-size: 17px; font-weight: 900; display: flex; justify-content: space-between; }
+  details.box summary::-webkit-details-marker { display: none; }
+  details.box summary::after { content: '›'; transform: rotate(90deg); color: var(--soft); }
+  details.box[open] summary::after { transform: rotate(-90deg); }
+  details.box .in { padding: 0 14px 14px; font-size: 15px; color: var(--soft); }
+  details.box .in a { display: block; text-align: center; margin-top: 8px; font-weight: 900; color: var(--hl-ink); background: var(--hl); border: 2px solid var(--line); border-radius: 12px; padding: 11px; text-decoration: none; }
+  .lock { font-size: 14px; color: var(--soft); margin: 0 2px 18px; }
+  /* 기획 메모 */
+  .memo { border: 2px dashed var(--soft); border-radius: 16px; padding: 14px; background: #fff8e6; }
+  .memo h3 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
+  .memo ul { margin: 0; padding-left: 18px; }
+  .memo li { font-size: 15px; line-height: 1.55; margin: 3px 0; word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bar"><h1>워킹패스</h1><a href="my-card.html">지금 화면 ›</a></div>
+
+  <section class="box" aria-label="우리 개">
+    <div class="card">
+      <div class="pic"><img id="dogpic" alt=""></div>
+      <div class="who">
+        <div class="name" id="dname">보리</div>
+        <div class="breed" id="dbreed">포메</div>
+        <span class="role" id="drole">사장</span>
+      </div>
+    </div>
+    <div class="grade">산책 입문자 → 산책 러버 · 5회 남음<div class="track"><i style="width:28%"></i></div></div>
+    <div class="card-links"><a href="profile.html">사진으로 그리기</a><a href="my-card.html">카드 저장</a></div>
+  </section>
+
+  <section class="box" aria-label="역할 옷장">
+    <h2>역할 옷장 <small>고르면 아지트 강아지도</small></h2>
+    <div class="roles" id="roles"></div>
+    <div class="plays" id="plays"></div>
+  </section>
+
+  <section class="box" aria-label="짤 만들기">
+    <h2>짤 만들기</h2>
+    <div class="memes">
+      <a href="copter-meme-sian.html"><div class="ic">🚁</div><b>꼬리콥터</b><span>날아오르는 우리 개</span></a>
+      <a href="azit-play-plan-sian.html#try"><div class="ic">💥</div><b>상황극 한 장면</b><span>꽈당·불쇼를 짤로</span></a>
+      <a href="role-photo.html"><div class="ic">📸</div><b>역할 사진</b><span>옷 입은 한 장</span></a>
+      <a href="hyodo.html"><div class="ic">💌</div><b>효도 카드</b><span>엄마께 재롱</span></a>
+    </div>
+  </section>
+
+  <details class="box">
+    <summary>친구 QR 교환</summary>
+    <div class="in">산책길에 만난 강아지와 서로 찍어요.<a href="dex.html">만난 친구 · QR 교환</a></div>
+  </details>
+
+  <p class="lock">🔒 이 휴대폰에만 남아요</p>
+
+  <section class="memo" aria-label="기획 메모">
+    <h3>지금과 달라지는 것</h3>
+    <ul>
+      <li><b>빈 화면이 없어요</b> — 첫 별 화면에서 받은 이름·견종으로 카드가 처음부터 채워져요("워킹패스 만들기" 없음).</li>
+      <li><b>역할은 여기가 집</b> — 고르면 아지트 강아지가 그 옷을 입고 그 상황극을 해요. 아지트에선 이미 입어 본 역할끼리 바꿔 입기만(우리 개 톡 → 작은 옷 줄).</li>
+      <li><b>짤 생성기의 집</b> — 꼬리콥터·상황극 장면·역할 사진·효도 카드를 한 줄로. 상황극 장면 짤은 아직 없음(만들 것).</li>
+      <li><b>친구 QR은 접힘</b> — 친구 방은 아지트 그대로.</li>
+      <li><b>산책 유형 테스트는 탭에서 뺌</b> — 카드 만들 때 한 번(또는 카드 안 링크).</li>
+      <li><b>견종 고정은 오픈 때</b> — 오픈 전엔 테스터용으로 아지트 꾸미기의 견종·역할 바꾸기를 그대로 둠.</li>
+    </ul>
+  </section>
+</div>
+<script src="store.js?v=1"></script>
+<script src="azit-role.js"></script>
+<script>
+(function () {
+  // 역할마다 보기용 옷 그림(옷 입은 견종 일곱 중) — 없는 역할은 우리 개 그대로 + "옷 만들기"
+  var OUTFIT = { boss: 'pom_boss', chef: 'dachs_chef', housewife: 'beagle_house' };
+  var BREEDS = { '포메': 'pom', '말티푸': 'maltipoo', '닥스훈트': 'dachs', '비글': 'beagle', '비숑': 'bichon', '시바': 'shiba', '푸들': 'poodle', '말티즈': 'maltese', '보더콜리': 'bordercollie', '프렌치불독': 'frenchie' };
+  var name = '보리', breed = '포메';
+  try { var pf = window.WalsonStore && WalsonStore.profile && WalsonStore.profile(); if (pf && pf.name) { name = String(pf.name).slice(0, 12); breed = pf.breed || breed; } } catch (e) { /* 보기용 */ }
+  var base = 'pom'; Object.keys(BREEDS).forEach(function (k) { if (breed.indexOf(k) >= 0) base = BREEDS[k]; });
+  document.getElementById('dname').textContent = name; document.getElementById('dbreed').textContent = breed;
+  var RL = window.WalsonAzitRole, R = RL ? RL.ROLES : {}, order = ['boss', 'chef', 'housewife', 'barista', 'detective', 'chaebol'], cur = 'boss';
+  var src = function (id) { return 'icons/dot-dogs/' + id + '.webp?v=9'; };
+  var box = document.getElementById('roles');
+  function pick(k) {
+    cur = k;
+    [].forEach.call(box.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); });
+    var r = R[k] || {}, outfit = OUTFIT[k];
+    document.getElementById('dogpic').src = src(outfit || base);
+    document.getElementById('drole').textContent = (r.title ? r.title(name) : r.label || '');
+    var ps = r.plays || null, el = document.getElementById('plays');
+    if (ps) {
+      el.innerHTML = '<p>아지트에서 이렇게 놀아요</p><div class="row"></div>';
+      Object.keys(ps).forEach(function (id) {
+        var a = document.createElement('a'); a.href = 'azit.html?play=' + id + (outfit ? '&dog=' + outfit : ''); a.textContent = ps[id].title + ' ›';
+        el.querySelector('.row').appendChild(a);
+      });
+    } else el.innerHTML = '<p>아지트에서 이렇게 놀아요</p><span class="none">상황극 준비 중 — 지금은 말·결재판만</span>';
+  }
+  order.forEach(function (k) {
+    var r = R[k]; if (!r) return;
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.k = k;
+    b.innerHTML = '<img alt=""><b></b><small></small>';
+    b.querySelector('img').src = src(OUTFIT[k] || base);
+    b.querySelector('b').textContent = r.label;
+    b.querySelector('small').textContent = OUTFIT[k] ? '옷 있음' : '옷 만들기';
+    b.addEventListener('click', function () { pick(k); });
+    box.appendChild(b);
+  });
+  pick(cur);
+})();
+</script>
+</body>
+</html>

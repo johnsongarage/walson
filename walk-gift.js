@@ -5,14 +5,16 @@
 (function () {
   var AZ = window.WalsonAzit;
   if (!AZ || !AZ.giftPending) return;
-  var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
+  var PAW = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="wg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e1a6"/><stop offset=".55" stop-color="#d6a94a"/><stop offset="1" stop-color="#9c7424"/></linearGradient></defs><ellipse cx="32" cy="42" rx="15" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8"/><ellipse cx="26" cy="16" rx="6.5" ry="8.5"/><ellipse cx="38" cy="16" rx="6.5" ry="8.5"/><ellipse cx="50" cy="26" rx="6.5" ry="8"/></svg>';
+  // 도트 발바닥(12/02 가르시아 "카드는 도트 감성으로") — 점 11×8, 위 밝은 점·아래 그늘 점
+  var PIXPAW = '<svg class="px" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d9ad4f" d="M4 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1z"/><path fill="#f7e3a3" d="M3 0h1v1h-1zM6 0h1v1h-1zM0 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#9c7424" d="M4 1h1v1h-1zM7 1h1v1h-1zM10 3h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1z"/></svg>';
   var css = document.createElement('style');
   css.textContent =
     '.wg-row{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer;margin:0 0 12px;padding:12px 14px;' +
     'border:2px solid var(--accent);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:3px 3px 0 var(--accent)}' +
     '.wg-row .wg-ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--hl-ink,#fff);display:flex;align-items:center;justify-content:center}' +
     '.wg-row .wg-ic svg{width:20px;fill:currentColor}.wg-row small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}.wg-row .wg-go{margin-left:auto;font-size:20px}' +
-    '.wg-back{position:fixed;inset:0;z-index:3000;background:rgba(20,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
+    '.wg-back{position:fixed;inset:0;z-index:4100;background:rgba(20,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
     '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:auto}' +
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
     '.wg-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;perspective:900px}' +
@@ -27,6 +29,33 @@
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
     '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
     '.wg-btn.soft{background:var(--panel);color:var(--ink);font-size:16px}' +
+    // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
+    '.wg-back.night{background:rgba(4,5,22,.35)}' +
+    '.night .wg-box{background:rgba(12,14,40,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.35);border-radius:22px;padding:18px 14px 14px;font-family:Pretendard,system-ui,sans-serif}' +
+    '.night .wg-box h2{font-family:Hahmlet,Pretendard,serif;font-weight:800;color:#fff3dc}.night .wg-sub,.night .wg-bar .t span{color:rgba(230,224,255,.75)}' +
+    // 카드 뒷면은 진한 검정 메탈 + 빛 한 줄이 지나감, 발바닥·글씨는 금색(12/02 가르시아 "검정 톤 그라데이션에 골드로" → "진한 검정 메탈 빛나게, 발바닥과 글씨는 골드로")
+    '.night .wg-f{border:1px solid rgba(214,178,94,.75);box-shadow:inset 0 0 0 3px rgba(214,178,94,.16),inset 0 1px 0 rgba(255,255,255,.12);border-radius:14px}' +
+    '.night .wg-back-f{background:url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2722%27 height=%2722%27 viewBox=%270 0 64 64%27%3E%3Cg fill=%27%23d6a94a%27 fill-opacity=%27.13%27%3E%3Cellipse cx=%2732%27 cy=%2742%27 rx=%2715%27 ry=%2712%27/%3E%3Cellipse cx=%2714%27 cy=%2726%27 rx=%276.5%27 ry=%278%27/%3E%3Cellipse cx=%2726%27 cy=%2716%27 rx=%276.5%27 ry=%278.5%27/%3E%3Cellipse cx=%2738%27 cy=%2716%27 rx=%276.5%27 ry=%278.5%27/%3E%3Cellipse cx=%2750%27 cy=%2726%27 rx=%276.5%27 ry=%278%27/%3E%3C/g%3E%3C/svg%3E\") 0 0/24px 24px,url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2722%27 height=%2722%27 viewBox=%270 0 64 64%27%3E%3Cg fill=%27%23d6a94a%27 fill-opacity=%27.13%27%3E%3Cellipse cx=%2732%27 cy=%2742%27 rx=%2715%27 ry=%2712%27/%3E%3Cellipse cx=%2714%27 cy=%2726%27 rx=%276.5%27 ry=%278%27/%3E%3Cellipse cx=%2726%27 cy=%2716%27 rx=%276.5%27 ry=%278.5%27/%3E%3Cellipse cx=%2738%27 cy=%2716%27 rx=%276.5%27 ry=%278.5%27/%3E%3Cellipse cx=%2750%27 cy=%2726%27 rx=%276.5%27 ry=%278%27/%3E%3C/g%3E%3C/svg%3E\") 12px 12px/24px 24px,linear-gradient(135deg,#2b2b2f 0%,#0b0b0d 28%,#1d1d21 46%,#050506 62%,#18181b 80%,#020203 100%)}' +   // 작은 금빛 발바닥 무늬(엇갈려 두 겹)
+    '.night .wg-back-f::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 60% at 30% 0%,rgba(255,255,255,.16),transparent 60%);pointer-events:none}' +
+    '.night .wg-back-f::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.05) 35%,rgba(255,246,220,.28) 50%,rgba(255,255,255,.05) 65%,transparent);transform:skewX(-18deg);animation:wgsheen 3.2s ease-in-out infinite;pointer-events:none}' +
+    '.wg-card:nth-child(2) .wg-back-f::after{animation-delay:.4s}.wg-card:nth-child(3) .wg-back-f::after{animation-delay:.8s}' +
+    '@keyframes wgsheen{0%{left:-60%}55%,100%{left:130%}}' +
+    '.night .wg-back-f svg{position:relative;fill:url(#wg-gold);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(227,194,122,.35))}' +
+    '.night .wg-back-f b{position:relative;letter-spacing:.16em;background:linear-gradient(180deg,#f6e1a6,#d6a94a 55%,#9c7424);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+    '@media (prefers-reduced-motion:reduce){.night .wg-back-f::after{animation:none;display:none}}' +
+    // 도트 판(WalsonGift.dot) — 검정 메탈 위 계단 금테·도트 발바닥·갈무리 글씨·작은 도트 발바닥 무늬, 빛은 계단식으로 지나감
+    '@font-face{font-family:Galmuri11;font-weight:700;src:url(vendor/galmuri/Galmuri11-Bold.woff2) format("woff2");font-display:swap}' +
+    '.night.dot .wg-f{border:4px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23d6a94a%27 d=%27M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z%27/%3E%3Cpath fill=%27%23f7e3a3%27 d=%27M2 1h8v1H2zM1 2h1v8H1z%27/%3E%3Cpath fill=%27%235a4214%27 d=%27M2 10h8v1H2zM10 2h1v8h-1z%27/%3E%3C/svg%3E") 4 / 4px stretch;border-radius:0;box-shadow:none;image-rendering:pixelated}' +
+    '.night.dot .wg-back-f{background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 viewBox=%270 0 12 12%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23d6a94a%27 fill-opacity=%27.16%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z%27/%3E%3Cpath fill=%27%23d6a94a%27 fill-opacity=%27.16%27 transform=%27translate(6 6)%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z%27/%3E%3C/svg%3E") 0 0/24px 24px,linear-gradient(135deg,#2b2b2f 0%,#0b0b0d 28%,#1d1d21 46%,#050506 62%,#18181b 80%,#020203 100%)}' +
+    '.night.dot .wg-back-f::before{display:none}' +
+    '.night.dot .wg-back-f::after{width:30%;background:repeating-linear-gradient(90deg,rgba(255,246,220,.22) 0 4px,transparent 4px 8px);transform:skewX(-18deg);animation-timing-function:steps(10)}' +
+    '.night.dot .wg-back-f svg.px{width:56%;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}' +
+    '.night.dot .wg-back-f b{font-family:Galmuri11,monospace;font-weight:700;font-size:12px;letter-spacing:.08em;background:none;color:#e9c56f;text-shadow:1px 1px 0 #000;-webkit-text-fill-color:#e9c56f}' +
+    '.night.dot .wg-front{border-radius:0}' +
+    '.night .wg-front{background:#fbf5e8;color:#2b2140}.night .wg-front .tg{color:#6b5f7a}' +
+    '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
+    '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
+    '.night .wg-btn{background:#ffe7a8;color:#2b2140;border:0;box-shadow:none;border-radius:14px}.night .wg-btn.soft{background:rgba(255,255,255,.06);color:#f1eeff;border:1px solid rgba(255,255,255,.16)}' +
     '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle{animation:none}}';
   document.head.appendChild(css);
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
@@ -39,8 +68,7 @@
       box.innerHTML = ''; box.hidden = !n; if (!n) return;
       var b = el('button', 'wg-row'); b.type = 'button';
       b.innerHTML = '<span class="wg-ic">' + PAW + '</span>';
-      var t = el('span', '', '산책 선물이 왔어요' + (n > 1 ? ' · ' + n + '개' : ''));
-      t.appendChild(el('small', '', '카드 한 장을 골라요'));
+      var t = el('span', '', '선물 도착' + (n > 1 ? ' · ' + n + '개' : ''));   // 12/02 가르시아 "산책 끝나고 글씨가 너무 많아" — 한 줄만(설명 줄 뺌)
       b.appendChild(t); b.appendChild(el('span', 'wg-go', '›'));
       b.addEventListener('click', open);
       box.appendChild(b);
@@ -50,7 +78,8 @@
     var keys = pending(); if (!keys.length) return;
     var key = keys[0], hand = AZ.giftDeal(key);
     if (!hand.length) return;
-    var back = el('div', 'wg-back'), box = el('div', 'wg-box'); back.appendChild(box);
+    var night = window.WalsonGift.tone === 'night', dot = night && window.WalsonGift.dot !== false;
+    var back = el('div', 'wg-back' + (night ? ' night' : '') + (dot ? ' dot' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
     box.appendChild(el('h2', '', '산책 선물'));
     var sub = el('p', 'wg-sub', '한 장 골라요'); box.appendChild(sub);
@@ -65,7 +94,7 @@
     hand.forEach(function (id, k) {
       var it = AZ.byId(AZ.ITEMS, id), c = el('button', 'wg-card idle'); c.type = 'button';
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
-      c.innerHTML = '<div class="wg-f wg-back-f">' + PAW + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
+      c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
       var img = c.querySelector('img'); img.src = 'icons/azit-hd/' + it.spr + '.webp?v=1';
       img.onerror = function () { img.onerror = null; img.src = 'icons/azit-room/' + it.spr + '.png'; img.style.imageRendering = 'pixelated'; };
       c.querySelector('.nm').textContent = it.name;
@@ -81,7 +110,16 @@
         sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
         paintBar(); paintSlots();
         btns.innerHTML = '';
-        var go = el('a', 'wg-btn', '아지트에 놓기'); go.href = 'azit.html?place=' + encodeURIComponent(id); btns.appendChild(go);
+        // 12/03 가르시아 "아지트에 넣기라고 했을 때 아지트에 저장됐어요 라고만 안내 · 페이지 이동은 시키지 마": 받은 소품은 이미 아지트 꾸미기에 들어가 있다.
+        // 아지트 화면에서 연 창만 예전처럼 바로 방에 놓기(azit.html?place=)
+        var onAzit = /azit\.html$/.test(location.pathname);
+        var go = el(onAzit ? 'a' : 'button', 'wg-btn', onAzit ? '아지트에 놓기' : '아지트에 넣기');
+        if (onAzit) go.href = 'azit.html?place=' + encodeURIComponent(id);
+        else {
+          go.type = 'button';
+          go.addEventListener('click', function () { sub.textContent = '아지트에 저장됐어요'; go.textContent = '아지트에 저장됐어요 ✓'; go.disabled = true; });
+        }
+        btns.appendChild(go);
         if (pending().length) { var more = el('button', 'wg-btn soft', '선물 하나 더 열기'); more.type = 'button'; more.addEventListener('click', function () { close(); open(); }); btns.appendChild(more); }
         var cl = el('button', 'wg-btn soft', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
         btns.hidden = false;
@@ -97,6 +135,6 @@
   }
   window.WalsonGift = {
     mount: function (box) { if (box && slots.indexOf(box) < 0) slots.push(box); paintSlots(); },
-    open: open, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null
+    open: open, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null, tone: '', beforeGo: null
   };
 })();

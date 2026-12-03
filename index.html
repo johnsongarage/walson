@@ -31,6 +31,18 @@
     // 넘어가는 동안 이 화면은 그리지 않는다(11/18 가르시아 "가운데만 새로 바뀐 얼굴이 잠깐 떴다가 다시 또 화면이 바뀐다") —
     // 예전엔 넘어가기 직전에 여기 시작 화면이 잠깐 그려지고 '이번에 봤음' 표시까지 남겨서 [동네] 쪽 시작 화면은 안 나왔다.
     // no-splash면 splash.js가 표시를 남기지 않는다. 바탕은 앱 아이콘과 같은 크림(manifest background_color)
+    // 홈 화면 앱으로 새로 열면 마지막에 보던 탭으로(12/02 가르시아 "열던 탭 기억해서 그 탭으로 열리게" — tabbar.js가 walson_last_tab에 적음).
+    // 처음 온 사람(끝낸 산책도 없고)·홍보 링크(?from=)·샘플은 아래 원래 나눔대로. 브라우저로 연 것은 예전처럼 [동네]
+    try {
+      var sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      var lt = localStorage.getItem('walson_last_tab'), wk = JSON.parse(localStorage.getItem('petwalk_walks') || '[]');
+      var TAB_URL = { town: 'town.html', azit: 'azit.html', card: 'my-card.html' };
+      if (sa && lt && Array.isArray(wk) && wk.length && !/[?&]from=/.test(location.search) && localStorage.getItem('petwalk_sample_mode') !== '1' &&
+          !localStorage.getItem('petwalk_active_walk') && !localStorage.getItem('petwalk_active_route')) {
+        if (lt === 'today') return;   // [산책] = 여기 그대로
+        if (TAB_URL[lt]) { document.documentElement.classList.add('no-splash'); location.replace(TAB_URL[lt]); return; }
+      }
+    } catch (e4) { /* 모르면 아래 원래대로 */ }
     var de = document.documentElement;
     de.classList.add('no-splash');
     de.style.background = '#fff6e2';
@@ -45,8 +57,17 @@
       var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
       first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
     } catch (e2) { first = false; }
-    if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace('azit.html?first=1' + (q ? '&' + q.slice(1) : ''));
-    else location.replace('town.html' + q);
+    // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
+    var named = false;
+    try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
+    if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace((named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : ''));
+    // 12/03 가르시아 "그렇게 해줘"(아지트 첫 번째 탭): 한 번이라도 산책한 사람도 브라우저로 열면 [아지트]부터.
+    // 공원·가게 홍보로 온 사람(?from=park·partner — 그 장소를 보러 옴)·산책 중·샘플은 예전처럼 [동네]
+    else {
+      var toTown = /[?&]from=(park|partner)\b/.test(q);
+      try { var ls2 = window.localStorage; if (ls2.getItem('petwalk_sample_mode') === '1' || ls2.getItem('petwalk_active_walk') || ls2.getItem('petwalk_active_route')) toTown = true; } catch (e5) { toTown = true; }
+      location.replace((toTown ? 'town.html' : 'azit.html') + q);
+    }
   } catch (e) { /* 모르면 [오늘] 그대로 */ }
 })();
 </script>
@@ -110,14 +131,31 @@
     border: 2.5px solid var(--gold-ring); background: var(--soft);
     display: flex; align-items: center; justify-content: center;
   }
-  .who .face { display: none; }   /* 11/27 가르시아 "오늘 탭 위에 달려 있는 사진은 제거" — 얼굴은 아래 링 가운데에 크게(누르면 프로필). 요소는 링 얼굴이 그림을 빌려 가서 남겨 둠 */
+  /* 11/27 가르시아 "오늘 탭 위에 달려 있는 사진은 제거"로 숨겼던 얼굴을 12/01 "개 프로필"로 다시 — 머리 한 줄 크기로만(크게 걸지 않음) */
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .face img[hidden] { display: none; }
+  .face { position: relative; }
+  .face img.face-logo { position: absolute; width: 200%; height: auto; max-width: none; left: -34%; top: -4%; object-fit: initial; }   /* 로고는 온몸 그림(900×730) — 얼굴(가로 43%·세로 32% 자리)이 가운데 오게 키움 */
   .face svg { width: 40px; height: 40px; }
   .who-nm { min-width: 0; }
   .who-name { display: block; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pill-y { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 7px; background: var(--butter); color: var(--butter-ink); font-size: 14px; font-weight: 700; }
+  .who-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; }
+  .who-breed { font-size: 14px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who-breed[hidden] { display: none; }
+  .pill-y { display: inline-block; flex: none; padding: 2px 8px; border-radius: 7px; background: var(--butter); color: var(--butter-ink); font-size: 14px; font-weight: 700; }
   .pill-y[hidden] { display: none; }
+  /* 12/02 가르시아 "프로필 만드는 게 안내가 안 되고 있어 · 산책 탭에 우리 강아지 얼굴이 나와야" — 머리가 곧 우리 개 카드:
+     얼굴을 조금 크게, 사진이 없으면 얼굴에 작은 사진기 표시, 이름 옆 꺾쇠(누르면 프로필), 등록 전엔 이름 자리에 "우리 강아지 등록하기" */
+  .face { width: 60px; height: 60px; }
+  .face-cam { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--hl-ink, #fff);
+    border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center; }
+  .face-cam svg { width: 12px; height: 12px; }
+  .face-cam[hidden] { display: none; }
+  .face { overflow: visible; }
+  .face img { border-radius: 50%; }
+  .face-clip { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .who-name .chev { font-weight: 800; color: var(--ink-soft); margin-left: 4px; }
+  .who-name.is-new { color: var(--accent-ink, var(--accent)); font-size: 18px; }
   .gear { flex: none; width: 42px; height: 42px; border: none; border-radius: 50%; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .gear svg { width: 25px; height: 25px; }
   .gear[aria-expanded="true"] { color: var(--accent); box-shadow: 0 0 0 2.5px var(--hl); }
@@ -134,14 +172,16 @@
   /* ① 이달 하늘 칸(11/30 가르시아 "오늘과 기록을 합치는 기획 … 오늘 탭 맨 위에는 다 지우고 하늘 보러 가기라는 느낌으로 … 3d 열게 … 옵션에서 2d로 열기"):
      예전 오늘 링·가운데 얼굴·말풍선 자리. 누르면 하늘 화면 sky.html(고른 쪽 3D·2D — 11/30 밤하늘 night.html을 합침), 오른쪽 위 작은 칸은 다른 쪽으로 열고 그쪽을 기억(walson_sky_view).
      밤하늘이라 화면 색과 상관없이 남색. 오늘 걸은 분은 아래 도장 칸 [산책]에 */
-  .skyhome { position: relative; }
+  .skyhome { position: relative; margin-bottom: 12px; }
   .sh-main { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border-radius: 16px; text-decoration: none; color: #eef1fb;
     background: #121a3d linear-gradient(135deg, #0b1029, #1b1548); border: 1px solid rgba(255, 255, 255, .1); -webkit-tap-highlight-color: transparent; }
   .sh-main:active { transform: scale(0.99); }
   .sh-main canvas { flex: none; display: block; width: 104px; height: 104px; border-radius: 14px; background: #0b0a24; }
   .sh-tx { flex: 1; min-width: 0; }
   .sh-tx b { display: block; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
-  .sh-tx small { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; color: #c3cbe2; }
+  .sh-tx small { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; color: #c3cbe2; word-break: keep-all; }
+  .sh-tx .sh-goal { margin-top: 2px; font-size: 14px; color: #ffd38a; }
+  .sh-tx .sh-goal:empty { display: none; }
   .sh-go { flex: none; font-size: 24px; color: #ffd38a; }
   .sh-alt { position: absolute; right: 8px; top: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 211, 138, .45);
     background: rgba(255, 255, 255, .08); color: #ffd38a; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
@@ -155,36 +195,51 @@
   }
   .btn-main:active { transform: scale(0.98); }
   /* 버튼 줄 — [산책 나가기]가 넓게, [다녀왔어요]가 옆에(산책 중이면 [다녀왔어요]가 숨어 혼자 한 줄) */
-  .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-row { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 14px; }
   .btn-row > * { margin-top: 0 !important; }
-  .btn-row .btn-main { flex: 1.55 1 0; }
-  .btn-row .btn-sub { flex: 1 1 0; }
-  .btn-row.even .btn-main, .btn-row.even .btn-sub { flex: 1 1 0; }
+  /* 12/01 가르시아 "기록만 적기는 작게" → "다녀왔어요는 버튼 아래 글씨 밑줄로" — 큰 버튼 한 줄 + 그 아래 밑줄 글씨 */
+  .btn-row .btn-main { padding: 15px 8px; font-size: 18px; }
+  .after-link { align-self: center; padding: 10px 12px 2px; border: none; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink-soft);
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .after-link[hidden] { display: none; }
 
   /* 도트 모드(2026-11-22 — [산책]·[동네]에서 [도트]를 고른 사람만): 사진 없으면 도트 강아지 얼굴.
      최근 7일 막대(도트면 블록)는 11/23 [기록] '산책 기록'로 옮겼다 */
   .face img.face-pixel { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
 
-  /* ② 오늘의 산책 도장 6칸 — 빈칸(점선)은 찍히는 법, 찍힌 칸(진한 테두리·기울임)은 그날 내용. 사진 칸은 찍히면 진짜 사진 */
-  .did-got { list-style: none; margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: var(--butter); color: var(--butter-ink); }
+  /* ① 오늘(12/01 — 맨 위 큰 칸): 왼쪽 오늘 별 사진(다녀온 날) 또는 빈 밤하늘, 오른쪽 큰 한 줄 + 한 것 칩(한 것만, 안 한 건 안 보임) + 이번 주 한 줄 + 버튼.
+     예전 오늘의 산책 도장 5칸(동그라미 아이콘)은 칩 한 줄로 — 칸이 화면 가운데를 차지하던 것을 줄였다 */
+  .td { display: flex; gap: 14px; align-items: center; }
+  .td-pic { flex: none; width: 96px; }
+  .td-pic a { display: block; }
+  /* 12/02 가르시아 "이미지에 적힌 글씨 아예 안 보여" → "추천안대로": 미리 보기는 글씨 없는 그림(3:4, star-card.js bare), 한 문장은 옆에 글씨로(.td-say) */
+  .td-pic img.td-photo { display: block; width: 96px; height: 128px; object-fit: cover; border-radius: 10px; background: #0b0d2a; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.18); }
+  .td-pic canvas { display: block; width: 96px; height: 128px; border-radius: 10px; background: #0b0d2a; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.18); }
+  .td-tx { flex: 1; min-width: 0; }
+  .td-tx > b { display: block; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; }
+  /* 오늘의 산책 도장 — 12/01 가르시아 "압축해서 한 줄로 5개로": 작은 동그라미 다섯이 한 줄. 찍힌 칸은 진한 테두리·기울임 + 짧은 내용, 안 찍힌 칸은 흐린 그림 + 이름 */
+  .st-row[hidden] { display: none !important; }
+  .st-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(var(--shadow-rgb), 0.08); }
+  html[data-palette="black"] .st-row { border-color: var(--panel-border); }
+  .st-row .st { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
+  .st-row .sl { width: 40px; height: 40px; border-radius: 50%; border: 1.5px dashed var(--panel-border); display: flex; align-items: center; justify-content: center; color: var(--ink-soft); overflow: hidden; }
+  .st-row .sl svg { width: 20px; height: 20px; opacity: 0.4; }
+  .st-row .sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .st-row .on .sl { border: 2px solid var(--line); background: var(--accent-tint); color: var(--ink); transform: rotate(-8deg); box-shadow: 0 2px 0 var(--line); }
+  .st-row .on .sl svg { opacity: 1; }
+  .st-row .part .sl { border: 2px solid var(--hl); color: var(--ink); }
+  .st-row .part .sl svg { opacity: 0.9; }
+  .st-row span.t { max-width: 100%; font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-row .on span.t { color: var(--ink); font-weight: 800; }
+  .td-say { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .td-say[hidden] { display: none; }
+  .td-week { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--ink-soft); word-break: keep-all; }
+  .td-week b { color: var(--ink); }
+  .did-got { list-style: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--butter); color: var(--butter-ink); }
   .did-got[hidden] { display: none; }
   .did-got li { font-size: 15px; font-weight: 800; line-height: 1.55; word-break: keep-all; }
   .did-got li::before { content: '✓ '; }
-  .st-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; }   /* 11/24 전국판 — 발도장 칸이 빠져 5칸, 아랫줄은 가운데로 */
-  .st-grid > .st { flex: 0 0 calc((100% - 12px) / 3); }
-  .st { text-align: center; min-width: 0; text-decoration: none; color: var(--ink); }
-  .st .sl { width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; border: 2px dashed var(--panel-border); display: flex; align-items: center; justify-content: center;
-    color: var(--ink-soft); overflow: hidden; }
-  .st .sl svg { width: 28px; height: 28px; opacity: 0.45; }
-  .st .sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .st.on .sl { border: 2.5px solid var(--line); background: var(--accent-tint); color: var(--ink); transform: rotate(-8deg); box-shadow: 0 2px 0 var(--line); }
-  .st.on .sl svg { opacity: 1; }
-  .st.part .sl { border: 2.5px solid var(--hl); color: var(--ink); }
-  .st.part .sl svg { opacity: 0.9; }
-  .st b { display: block; margin-top: 7px; font-size: 15px; font-weight: 800; }
-  .st small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: var(--ink-soft); word-break: keep-all; }
-  .st.on small { color: var(--ink); font-weight: 700; }
-  .st-note { margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); text-align: center; }
 
   /* ③ 이번 주 7칸(월~일) — 8주 도장판은 맨 아래 접는 칸(11/30 [기록]에서 옮김) */
   .wk { display: flex; justify-content: space-between; gap: 4px; }
@@ -194,7 +249,6 @@
   .wk .on i { border: none; background: var(--hl); color: var(--hl-ink); box-shadow: inset 0 0 0 1.5px var(--line); }
   .wk .today i { border: 2px solid var(--line); }
   .wk .today { color: var(--ink); font-weight: 900; }
-  .wk-sum { margin: 10px 0 0; font-size: 15px; font-weight: 700; text-align: center; word-break: keep-all; }
 
   /* ④ 다음 갈 곳 한 줄 — [동네] 미션 */
   .next { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
@@ -205,50 +259,29 @@
   .next .tx b { display: block; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .next .go { flex: none; font-size: 15px; font-weight: 800; color: var(--ink-soft); }
 
-  /* ⑤ 오늘 영수증 — 다녀오면 진짜 영수증(피드 4:5) 작게, 산책 전엔 빈 종이 자리 */
-  .rc { display: flex; gap: 14px; align-items: center; }
-  .rc-img { flex: none; width: 132px; display: block; }
-  .rc-img canvas { display: block; width: 132px; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.18); }
-  .rc-tx { flex: 1; min-width: 0; }
-  .rc-tx b { display: block; font-size: 16px; font-weight: 900; }
-  .rc-tx small { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-soft); line-height: 1.45; word-break: keep-all; }
-  .rc-tx .btn-main { font-size: 16px; padding: 11px; margin-top: 10px; }
-  .rc-empty { flex: none; width: 104px; height: 128px; border-radius: 4px; background: var(--paper); transform: rotate(-5deg); position: relative; opacity: 0.75;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--paper-ink); }
-  .rc-empty::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23fffaf0'/%3E%3C/svg%3E") 0 0 / 10px 6px repeat-x; }
-  .rc-empty i { display: block; width: 64px; height: 6px; border-radius: 3px; background: rgba(42, 36, 32, 0.16); }
-  .rc-empty i.s { width: 40px; }
-  .rc-empty em { font-style: normal; font-size: 22px; font-weight: 900; opacity: 0.35; }
+  .rc-night { flex: none; width: 96px; height: 128px; border-radius: 10px; background: #0b0d2a; position: relative; overflow: hidden; }
+  .rc-night::before { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: rgba(255, 255, 255, .35);
+    box-shadow: 0 0 18px 6px rgba(206, 203, 246, .18), -30px -28px 0 -3px rgba(255, 255, 255, .5), 26px -36px 0 -3px rgba(255, 255, 255, .4), 32px 30px 0 -3px rgba(255, 255, 255, .35), -24px 34px 0 -3px rgba(255, 255, 255, .3); }
 
-  /* ⑥ 이달 결산 — 종이 영수증 그림(누르면 한 달 리포트 한 장) + 산책 달력(날짜를 누르면 [기록] 그날 일기).
-     11/30 가르시아 "이것도 산책탭에 달아" — [기록](walk-history.html)에서 모양 그대로 옮김. 제목 줄은 없다(달력 머리가 달, 11/29) */
-  .settle { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: 10px; align-items: center; }
-  .rc-wrap { position: relative; display: block; width: 100%; padding: 6px 6px 16px 2px; border: none; background: transparent; font: inherit; color: inherit; cursor: pointer; text-align: center; }
-  .rc-wrap[aria-busy="true"] { opacity: 0.6; }
-  .rc-back { position: absolute; left: 12px; right: 2px; top: 12px; bottom: 18px; border-radius: 3px; background: var(--paper); transform: rotate(5deg);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); border: 1px solid rgba(0, 0, 0, 0.07); }
-  .rcpt { position: relative; display: block; transform: rotate(-7deg); padding: 12px 9px 20px; border-radius: 3px 3px 0 0; background: var(--paper); color: var(--paper-ink);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); }
-  .rcpt::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23fffaf0'/%3E%3C/svg%3E") 0 0 / 10px 6px repeat-x; }
-  .rcpt b { display: block; font-size: 14px; font-weight: 900; letter-spacing: -0.02em; padding-bottom: 7px; border-bottom: 1.5px dashed #b9ada0; }
-  .rcpt .p { display: block; margin: 8px 0; padding-bottom: 8px; font-size: 15px; font-weight: 900; line-height: 1.35; letter-spacing: -0.02em; border-bottom: 1.5px dashed #b9ada0; word-break: keep-all; }
-  .rcpt .bar { display: block; height: 24px; margin: 0 4px; background: repeating-linear-gradient(90deg, #2a2420 0 2px, transparent 2px 4px, #2a2420 4px 5px, transparent 5px 8px, #2a2420 8px 11px, transparent 11px 12px); }
+  /* ③ 요약 — 이번 주 7칸 아래 산책 달력(11/30 [기록]에서 옮긴 모양, 12/01 이 달 하늘 그림을 빼고 너비 전체) */
+  #settle-card { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(var(--shadow-rgb), 0.08); }
+  #settle-card[hidden] { display: none; }
+  html[data-palette="black"] #settle-card { border-color: var(--panel-border); }
+  .mcard { display: block; margin: 8px 0 0 auto; padding: 6px 2px; border: none; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--accent); cursor: pointer; }
   .cal .m { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 3px; }
   .cal .m b { font-size: 16px; font-weight: 900; min-width: 3.2em; text-align: center; }
   .cal .m button { width: 36px; height: 36px; border: none; border-radius: 50%; background: transparent; color: var(--ink-soft); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
   .cal .m button:disabled { opacity: 0.25; cursor: default; }
   .cal .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
   .cal .w { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); opacity: 0.85; padding-bottom: 1px; }
-  .cal .d { position: relative; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--ink);
+  .cal .d { position: relative; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--ink);
     border: none; background: transparent; padding: 0; font-family: inherit; text-decoration: none; }
   .cal a.d { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .cal .d.walk::before { content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--soft-2); }
-  .cal .d.today::after { content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cal .d.walk::before { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--soft-2); }
+  .cal .d.today::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--accent); }
   .cal .d span { position: relative; }
   .cal .d.walk span { font-weight: 900; }
-  .cal .d svg { position: absolute; left: 50%; bottom: -3px; width: 10px; height: 10px; margin-left: -10px; color: var(--paw-ink); }
+  .cal .d svg { position: absolute; left: 50%; bottom: -1px; width: 10px; height: 10px; margin-left: -10px; color: var(--paw-ink); }
 
   /* ⑦ 접는 칸 셋 — 꾸준함 도장판 · 최근 7일 · 지금까지(11/30 가르시아 "그거는 일단 산책 탭에 달아" — [기록]에서 옮김).
      제목 줄을 누르면 펼치고, 펼친 건 칸마다 이 휴대폰에 기억([기록] 때와 같은 열쇠 walson_history_open_이름) */
@@ -338,15 +371,15 @@
 <link rel="stylesheet" href="splash.css?v=2">
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <script src="store.js?v=1"></script>
-<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=17"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=11"></script>
-<script src="cloud-backup.js?v=9" defer></script>
+<script src="cloud-backup.js?v=10" defer></script>
 <script src="account.js?v=1" defer></script>
 <script src="inapp.js?v=5"></script>
-<script src="install.js?v=1"></script>
+<script src="install.js?v=4"></script>
 <script src="theme-pick.js?v=1"></script>
-<script src="quick-set.js?v=7"></script>
-<script src="track.js?v=8"></script>
+<script src="quick-set.js?v=8"></script>
+<script src="track.js?v=13"></script>
 </head>
 <body>
 <div id="splash" role="img" aria-label="왈슨, 우리 동네 강아지 산책 앱. 제작 johnsongarage">
@@ -364,12 +397,13 @@
   <div class="who">
     <a class="who-link" href="profile.html" title="프로필 고치기">
       <span class="face" id="face">
-        <span id="face-pup" aria-hidden="true"></span>
-        <img id="face-img" alt="" hidden>
+        <span class="face-clip"><span id="face-pup" aria-hidden="true"></span>
+        <img id="face-img" alt="" hidden></span>
+        <span class="face-cam" id="face-cam" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
       </span>
       <span class="who-nm">
         <span class="who-name" id="who-name">우리 아이</span>
-        <span class="pill-y" id="who-sig" hidden></span>
+        <span class="who-sub"><span class="who-breed" id="who-breed" hidden></span><span class="pill-y" id="who-sig" hidden></span></span>
       </span>
     </a>
     <button type="button" class="gear" id="set-btn" aria-label="설정 — 화면 색·프로필·홈 화면에 추가" aria-expanded="false">
@@ -393,51 +427,47 @@
     <span id="inapp-msg" style="display:block;font-weight:800;"></span>
   </div>
 
-  <!-- ① 오늘 링(11/23 저녁 — today-sian.html 그대로): 오늘 목표를 채워 가는 링 + 강아지 얼굴 + 말풍선 -->
-  <section class="panel hero" id="hero">
-    <!-- 11/30 [오늘]+[기록] 합치기 — 맨 위는 이달 하늘(누르면 3D·고른 쪽), 링·얼굴·말풍선은 뺐다. 그림은 walk-stars.js thumb(아지트 창가와 같은 작은 하늘) -->
-    <div class="skyhome">
-      <a class="sh-main" id="sky-home" href="sky.html"><canvas id="sky-home-cv" aria-hidden="true"></canvas><span class="sh-tx"><b id="sky-home-t">하늘</b><small id="sky-home-s"></small></span><span class="sh-go" aria-hidden="true">›</span></a>
-      <button type="button" class="sh-alt" id="sky-home-alt">2D로</button>
+  <!-- ① 기록(12/01 가르시아 "산책 탭 맨 위를 그달 기록으로 하고 왼쪽 뱃지에 3D 화면 박아서 현재 별자리 만들어가는 현황") — 왼쪽 뱃지는 이 달 별자리가 천천히 도는 3D(skyBadge), 누르면 sky.html(고른 쪽 3D·2D), 작은 칸은 다른 쪽으로 열고 그쪽을 기억 -->
+  <section class="skyhome" id="hero">
+    <a class="sh-main" id="sky-home" href="sky.html"><canvas id="sky-home-cv" aria-hidden="true"></canvas><span class="sh-tx"><b id="sky-home-t">기록</b><small id="sky-home-s"></small><small class="sh-goal" id="sky-home-g"></small></span><span class="sh-go" aria-hidden="true">›</span></a>
+    <button type="button" class="sh-alt" id="sky-home-alt">2D로</button>
+  </section>
+
+  <!-- 12/01 가르시아 "산책 탭 — 개 프로필, 하늘보기, 오늘 기록, 요약보기 정도면 … 아이콘 5개가 정중앙인데 굳이 … 가장 중요한 정보를 중요한 자리에":
+       머리 = 개 프로필(얼굴·이름·견종·인사 신호) → ① 오늘(가장 중요 — 오늘 걸었나·오늘 별·버튼, 예전 도장 5칸은 한 줄 칩으로) → ② 하늘 보기 → ③ 요약(이번 주·달력) → 접는 칸 셋 -->
+  <section class="panel today" id="today">
+    <h2>오늘</h2>
+    <div class="td">
+      <div class="td-pic" id="td-pic"></div>
+      <div class="td-tx">
+        <b id="td-big"></b>
+        <p class="td-say" id="td-say" hidden></p>
+        <p class="td-week" id="wk-sum"></p>
+      </div>
     </div>
+    <div class="st-row" id="st-row" aria-label="오늘의 산책 도장" hidden></div><!-- 12/01 가르시아 "그 밑에 산책 응가 이 아이콘 빼 버려" — 줄은 숨김(도장 셈은 그대로) -->
+    <ul class="did-got" id="did-got" aria-label="오늘 생긴 것" hidden></ul>
     <div class="btn-row" id="btn-row">
       <a class="btn-main" id="go-btn" href="go.html">산책 나가기</a>
-      <button type="button" class="btn-sub" id="after-btn">다녀왔어요<small>몇 분만 적기</small></button>
+      <button type="button" class="after-link" id="after-btn">다녀왔어요 · 몇 분만 적기</button>
     </div>
   </section>
 
-  <!-- ⑤ 오늘 영수증 — 다녀온 날엔 링 바로 아래(진짜 그림), 산책 전엔 맨 아래 빈 자리(아래 스크립트가 자리를 옮긴다) -->
-  <section class="panel" id="rc-panel" hidden></section>
 
-  <!-- ② 오늘의 산책 도장 6칸 — 매일 새로, 보상 없음. 오늘 생긴 것은 위 버터색 줄 -->
-  <section class="panel" id="stamp-panel">
-    <h2>오늘의 산책 도장 <small id="stamp-count">0 / 5</small></h2>
-    <ul class="did-got" id="did-got" aria-label="오늘 생긴 것" hidden></ul>
-    <div class="st-grid" id="st-grid"></div>
-  </section>
-
-  <!-- ③ 이번 주 7칸(월~일) — 한 주에 산책한 날 3·5·7일마다 도장(reward-rules.js steady). 8주 도장판은 맨 아래 접는 칸 -->
-  <section class="panel" id="week-panel">
-    <h2>이번 주</h2>
+  <!-- ③ 요약 — 이번 주 7칸(월~일, 3·5·7일 도장은 reward-rules.js steady) + 산책 달력(날짜를 누르면 그날 일기 walk-history.html?day=,
+       [한 달 카드]는 그 달 별자리 한 달 카드 — star-card.js shareMonth). 이 달 하늘 그림은 ② 하늘 칸과 겹쳐 뺐다(12/01) -->
+  <section class="panel" id="summary">
+    <h2>요약</h2>
     <div class="wk" id="wk"></div>
-    <p class="wk-sum" id="wk-sum"></p>
+    <div class="cal" id="settle-card" hidden>
+      <div id="cal"></div>
+      <button type="button" class="mcard" id="month-card">한 달 카드 만들기 ›</button>
+    </div>
   </section>
 
-  <!-- ④ 다음 갈 곳 한 줄 — [동네] 미션(다음 발도장 장소). 다 모았으면 안 보인다 -->
+  <!-- 다음 갈 곳 한 줄 — [동네] 미션(다음 발도장 장소). 발도장 장소가 없거나 다 모았으면 안 보인다 -->
   <section class="panel" id="next-panel" hidden>
     <a class="next" href="town.html"><span class="pin" id="next-pin"></span><span class="tx"><small id="next-sub"></small><b id="next-name"></b></span><span class="go">지도 ›</span></a>
-  </section>
-
-  <!-- ⑥ 이달 결산(11/30 가르시아 "이것도 산책탭에 달아" — [기록]에서 옮김): 영수증 그림(누르면 한 달 리포트 한 장 — 그 스크립트는 누를 때 불러옴) +
-       산책 달력(날짜를 누르면 [기록] 그날 일기 walk-history.html?day=). 산책 기록이 없으면 숨김 -->
-  <section class="panel" id="settle-card" aria-label="이달 결산" hidden>
-    <div class="settle">
-      <button type="button" class="rc-wrap" id="month-receipt" aria-label="이달 결산 영수증 — 한 달 리포트를 한 장으로 만들기">
-        <span class="rc-back"></span>
-        <span class="rcpt"><b id="rc-t"></b><span class="p" id="rc-p"></span><span class="bar"></span></span>
-      </button>
-      <div class="cal" id="cal"></div>
-    </div>
   </section>
 
   <!-- ⑦ 접는 칸 셋(11/30 가르시아 "그거는 일단 산책 탭에 달아" — [기록]에서 옮김) — 제목 줄만, 펼친 건 칸마다 이 휴대폰에 기억 -->
@@ -493,19 +523,22 @@
   </div>
 </div>
 
-<script src="walk-photos.js?v=1"></script>
-<script src="sample-data.js?v=9"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
-<script src="reward-rules.js?v=18"></script>
+<script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=52"></script>
-<script src="walk-stars.js?v=24"></script>
+<script src="azit-room.js?v=55"></script>
+<script src="walk-stars.js?v=29"></script>
 <script src="receipt-info.js?v=1"></script>
-<script src="walk-receipt.js?v=14"></script>
+<script src="star-memory.js?v=6"></script>
+<script src="device.js?v=1"></script>
+<script src="save-image.js?v=4"></script>
+<script src="star-card.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="steady-stamp.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
-<script src="backup.js?v=11"></script>
+<script src="backup.js?v=12"></script>
 <script>
   // 앱 안 브라우저 안내 + 카톡 → 크롬·사파리 옮기기, 그리고 옮기기 주소로 열렸을 때 받기(2026-11-15)
   (function () {
@@ -541,7 +574,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=13" data-tab="today"></script>
+<script src="tabbar.js?v=16" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
@@ -557,7 +590,14 @@
 
   // ── 강아지(머리 — [기록]과 같은 머리, 11/23) ──
   var profile = WalsonStore.profile() || {};
-  if (profile.name) document.getElementById('who-name').textContent = profile.name;
+  (function () {
+    var nmEl = document.getElementById('who-name'), link = document.querySelector('.who-link');
+    if (profile.name) { nmEl.textContent = profile.name; }
+    else { nmEl.textContent = '우리 강아지 등록하기'; nmEl.classList.add('is-new'); link.href = 'start.html'; link.title = '우리 강아지 등록하기'; }
+    var ch = document.createElement('span'); ch.className = 'chev'; ch.setAttribute('aria-hidden', 'true'); ch.textContent = '›'; nmEl.appendChild(ch);
+    document.getElementById('face-cam').hidden = !!profile.photo;   // 사진이 없으면 얼굴에 사진기 — 눌러서 넣으라는 뜻(글 대신)
+  })();
+  if (profile.breed) { var brEl = document.getElementById('who-breed'); brEl.textContent = profile.breed; brEl.hidden = false; }
   // 도트 모드: [산책]·[동네] 지도에서 [도트]를 고른 사람만(localStorage walson_map_style, pixel-map.js와 같은 값)
   var pixelOn = false;
   try { pixelOn = localStorage.getItem('walson_map_style') === 'pixel'; } catch (e) { /* 기본 모양 */ }
@@ -569,12 +609,15 @@
     '<circle cx="15.2" cy="20" r="1.8" fill="#3a2a20"/><circle cx="24.8" cy="20" r="1.8" fill="#3a2a20"/><circle cx="15.8" cy="19.4" r="0.55" fill="#fff"/><circle cx="25.4" cy="19.4" r="0.55" fill="#fff"/>' +
     '<ellipse cx="20" cy="24.4" rx="2.2" ry="1.6" fill="#3a2a20"/><path d="M20 26v1.2M17.8 27.4q2.2 1.6 4.4 0" stroke="#3a2a20" stroke-width="1" fill="none" stroke-linecap="round"/>' +
     '<circle cx="12.3" cy="24.2" r="1.6" fill="#f7a8b8" opacity="0.7"/><circle cx="27.7" cy="24.2" r="1.6" fill="#f7a8b8" opacity="0.7"/></svg>';
-  if (profile.photo) {
+  // 12/01 가르시아 "개 이미지 디폴트 사진은 강아지 로고로" — 사진이 없으면 그림 강아지 대신 왈슨 로고(목줄 문 치와와) 얼굴 쪽
+  var LOGO = 'icons/walson-logo.webp?v=2';
+  if (profile.photo || !pixelOn) {
     var img = document.getElementById('face-img');
-    img.src = profile.photo;
+    img.src = profile.photo || LOGO;
+    if (!profile.photo || profile.photo.indexOf('walson-logo') >= 0) img.className = 'face-logo';
     img.hidden = false;
     document.getElementById('face-pup').style.display = 'none';
-  } else if (pixelOn) {
+  } else {   // 도트 모드(사진 없을 때)
     // 사진이 없으면 발바닥 대신 16×16 도트 강아지(map-pixel-sample.html과 같은 그림)
     var DOG = ['................', '..kk........kk..', '.kwck......kcwk.', '.kwwckkkkkkcwwk.', 'kwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwk',
       'kwwekwwwwwwekwwk', 'kwweewwwwwweewwk', 'kcwwwwwkkwwwwwck', '.kcwwwwppwwwwck.', '.kkbbbbbbbbbbkk.', '.kbllbbbbbbllbk.',
@@ -598,11 +641,18 @@
     sigEl.textContent = sig.label;
     sigEl.hidden = false;
   }
-  document.getElementById('start-notice').hidden = !!(profile.name && sig);
+  document.getElementById('start-notice').hidden = true;   // 12/02 등록 안내는 머리(이름 자리 "우리 강아지 등록하기" · 얼굴 사진기)로 — 같은 말 띠는 뺌
   // 톱니 → 설정 판(quick-set.js app 링크): 화면 색 · 강아지 정보·프로필 · 기록 옮기기 · 홈 화면에 추가 · 카톡 채널 · 산책 유형 테스트 ·
   // 왈슨 소개·개인정보 안내 · 시연용(샘플 데이터 — 이 화면 주소 ?sample=on|off가 처리, 아래)
   if (window.WalsonQuickSet) WalsonQuickSet.attach(document.getElementById('set-btn'), { side: 'below', app: true });
   else document.getElementById('set-btn').hidden = true;
+  // 홈 화면에 두기 두 번째 권하기(12/02 가르시아 "산책 탭으로 옮기고 배포해" — 산책 끝 화면에서 옮김): 끝낸 산책이 둘 넘으면 이 탭에서 조금 뒤에.
+  // 횟수(모두 두 번)·2주 쉼·샘플·앱 안 브라우저·이미 홈 화면 앱은 install.js가 거른다. 시연 산책만 있으면 안 권함
+  (function () {
+    if (!window.WalsonInstall) return;
+    var ws = (WalsonStore.walks() || []).filter(function (w) { return w && !w.demo; });
+    if (ws.length >= 2) setTimeout(function () { WalsonInstall.offer(); }, 2500);
+  })();
 
   // ── 오늘(11/23 저녁 — today-sian.html 시안대로: 오늘 링 · 도장 6칸 · 이번 주 · 다음 갈 곳 · 오늘 영수증) ──
   var walks = WalsonStore.walks();     // walk.html이 산책을 끝낼 때 저장하는 기록
@@ -623,13 +673,65 @@
       try { localStorage.setItem(KEY, other); } catch (e) { /* 이번만 */ }
       location.href = HREF[other];
     });
-    document.getElementById('sky-home-t').textContent = (now.getMonth() + 1) + '월 하늘';
-    card.setAttribute('aria-label', (now.getMonth() + 1) + '월 하늘 보기' + (pref === '2d' ? ' — 2D' : ''));
+    // 12/01 가르시아 "12월 하늘은 뭐지 싶으니 하늘 대신 기록으로" — 칸 이름은 기록(들어가면 하늘 화면 그대로)
+    document.getElementById('sky-home-t').textContent = (now.getMonth() + 1) + '월 기록';
+    card.setAttribute('aria-label', (now.getMonth() + 1) + '월 기록 보기' + (pref === '2d' ? ' — 2D' : ''));
     if (!S) return;
     var m = S.month(null);
     document.getElementById('sky-home-s').textContent = m.walks.length ? S.countText(m) : '';
-    try { S.thumb(document.getElementById('sky-home-cv')); } catch (e) { /* 그림 없이 */ }
+    var gl = S.goalText ? S.goalText(m) : '';
+    if (gl) document.getElementById('sky-home-g').textContent = gl.replace(/^.*?(별자리 완성)/, '$1');   // 별자리 어디까지 — 다음까지 며칠
+    try { skyBadge(document.getElementById('sky-home-cv'), S, m); } catch (e) { try { S.thumb(document.getElementById('sky-home-cv')); } catch (er) { /* 그림 없이 */ } }
   })();
+  // 기록 칸 왼쪽 뱃지 — 이 달 별자리를 3D처럼(별자리 판이 천천히 좌우로 돌고, 뒤 별 하늘이 같이 돎). three.js 없이 캔버스에 원근만 — 첫 화면이 무거워지지 않게.
+  // 켜진 별 = 이 달 걸은 날(색 = 시간대, 크기 = 걸은 분), 아직 안 켜진 자리는 흐린 점 · 선은 켜진 별끼리만 밝게 → 별자리가 어디까지 왔나 한눈에
+  function skyBadge(cv, S, m) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 104, H = cv.clientHeight || 104;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'), dog = S.dogId(), P = S.shapePoints(dog), E = S.shapeEdges(dog), lit = m.stars.length;
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    P.forEach(function (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    var sc = 1.9 / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    var pts = P.map(function (p, j) { var s = m.stars[j]; return { x: (p.x - cx) * sc, y: (p.y - cy) * sc, on: j < lit, c: s ? S.todOf(s.h).c : null, r: s ? 1 + 0.9 * S.starSize(s.min) : 0 }; });
+    var BG = [], r0 = 1234567; function rnd() { r0 = (r0 * 16807) % 2147483647; return r0 / 2147483647; }
+    for (var k = 0; k < 90; k++) { var u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, q = Math.sqrt(1 - u * u); BG.push({ x: q * Math.cos(a) * 3, y: u * 3, z: q * Math.sin(a) * 3, b: 0.25 + rnd() * 0.6 }); }
+    var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, vis = true, raf = 0;
+    function proj(x, y, z, yaw, tilt) {   // 위로 살짝 올려다보는 카메라 — 별자리 판은 z=0, 카메라는 z=-2.6
+      var X = x * Math.cos(yaw) + z * Math.sin(yaw), Z = -x * Math.sin(yaw) + z * Math.cos(yaw);
+      var Y = y * Math.cos(tilt) - Z * Math.sin(tilt); Z = y * Math.sin(tilt) + Z * Math.cos(tilt);
+      var d = Z + 2.6; if (d < 0.2) return null;
+      var f = 1.9 / d; return { x: cv.width / 2 + X * f * cv.width / 2.2, y: cv.height / 2 + Y * f * cv.height / 2.2, f: f };
+    }
+    function draw(t) {
+      var yaw = Math.sin(t / 5200) * 0.55, tilt = -0.32, spin = t / 26000;
+      g.clearRect(0, 0, cv.width, cv.height);
+      var grd = g.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#070a24'); grd.addColorStop(1, '#1c1650'); g.fillStyle = grd; g.fillRect(0, 0, cv.width, cv.height);
+      BG.forEach(function (b) {
+        var x = b.x * Math.cos(spin) + b.z * Math.sin(spin), z = -b.x * Math.sin(spin) + b.z * Math.cos(spin), p = proj(x, b.y, z, 0, tilt);
+        if (!p) return; g.fillStyle = 'rgba(220,225,255,' + (b.b * Math.min(1, p.f)).toFixed(2) + ')'; g.fillRect(p.x, p.y, dpr * 0.9, dpr * 0.9);
+      });
+      var Q = pts.map(function (p) { return proj(p.x, p.y, 0, yaw, tilt); });
+      E.forEach(function (e) {
+        var a = Q[e[0]], b = Q[e[1]]; if (!a || !b) return;
+        var on = pts[e[0]].on && pts[e[1]].on;
+        g.strokeStyle = on ? 'rgba(255,226,160,.75)' : 'rgba(190,200,255,.16)'; g.lineWidth = (on ? 1.2 : 0.8) * dpr;
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      });
+      pts.forEach(function (p, j) {
+        var q = Q[j]; if (!q) return;
+        if (!p.on) { g.fillStyle = 'rgba(200,208,255,.28)'; g.beginPath(); g.arc(q.x, q.y, 1.1 * dpr, 0, 7); g.fill(); return; }
+        var rr = (2 + 1.6 * p.r) * dpr * q.f * 0.8, c = p.c || [255, 226, 150], tw = 0.85 + 0.15 * Math.sin(t / 600 + j);
+        var gl = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr * 4); gl.addColorStop(0, 'rgba(' + c.join(',') + ',' + (0.55 * tw).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(' + c.join(',') + ',0)');
+        g.fillStyle = gl; g.beginPath(); g.arc(q.x, q.y, rr * 4, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, rr * 0.7, 0, 7); g.fill();
+      });
+    }
+    function loop(t) { raf = 0; if (!vis || document.hidden) return; draw(t); raf = requestAnimationFrame(loop); }
+    if (REDUCE) { draw(0); return; }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop); }).observe(cv);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && vis && !raf) raf = requestAnimationFrame(loop); });
+    draw(0); raf = requestAnimationFrame(loop);
+  }
   // 그림 — 발바닥·응가(응가 달력과 같은 모양)·코·사진기·장소 핀·하트
   var PAW = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5.3" cy="10.3" rx="2.1" ry="2.6" transform="rotate(-25 5.3 10.3)"/><ellipse cx="9.4" cy="5.7" rx="2.2" ry="2.8" transform="rotate(-8 9.4 5.7)"/>' +
     '<ellipse cx="14.6" cy="5.7" rx="2.2" ry="2.8" transform="rotate(8 14.6 5.7)"/><ellipse cx="18.7" cy="10.3" rx="2.1" ry="2.6" transform="rotate(25 18.7 10.3)"/>' +
@@ -661,7 +763,7 @@
   // 버튼 — 산책 중이면 그 화면으로([다녀왔어요]는 아래 스크립트가 숨겨서 혼자 한 줄), 다녀온 날엔 [한 번 더 나가기]를 [다녀왔어요]와 같은 모양으로
   var goBtn = document.getElementById('go-btn');
   if (live) { goBtn.href = live.href; goBtn.textContent = '산책 화면으로 돌아가기'; }
-  else if (todays.length) { goBtn.className = 'btn-sub'; goBtn.textContent = '한 번 더 나가기'; document.getElementById('btn-row').classList.add('even'); }
+  else if (todays.length) goBtn.textContent = '한 번 더 나가기';   // 12/01 가르시아 "한 번 더 나가기가 크게" — 큰 버튼 모양 그대로
 
   // ── ② 오늘의 산책 도장 6칸 + 오늘 생긴 것 ──
   var before = walks.filter(function (w) { return w && w.date < todayKey; });
@@ -692,11 +794,11 @@
   gotEl.hidden = !got.length;
   // 끝 화면 답(충분·킁킁·응가)·오늘의 한 장·오늘 도감 QR로 만난 강아지
   var feel = null, sniff = 0, poopAns = false, poopN = 0, poopMore = false, photoWalk = null;
+  if (todays.length && todays[todays.length - 1].photoKey) photoWalk = todays[todays.length - 1];   // 12/03 오늘 마지막 산책 사진만(앞 산책 사진 X)
   todays.forEach(function (w) {
     if (w.feel === 'enough' || w.feel === 'short') feel = w.feel;
     if (w.sniff > sniff) sniff = w.sniff;
     if (typeof w.poop === 'number') { poopAns = true; poopN += Math.min(2, w.poop); if (w.poop >= 2) poopMore = true; }
-    if (w.photoKey) photoWalk = w;
   });
   var friends = [];
   ((WalsonStore.dex && WalsonStore.dex()) || []).forEach(function (d) {
@@ -716,27 +818,48 @@
     { id: 'friend', label: '친구', on: friends.length > 0,
       detail: friends.length ? friends[0].name + (friends.length > 1 ? ' 외 ' + (friends.length - 1) : '') + (friends[0].pal ? ' · 단짝' : '') : '', hint: '공원에서 QR 찍으면' }
   ].filter(function (st) { return st.id !== 'stamp' || RR.STAMPS_ON; });   // 11/24 전국판 — 발도장 장소가 없으면 발도장 칸은 뺀다
-  var grid = document.getElementById('st-grid');
+  // 12/01 가르시아 "오늘의 산책 도장은 압축해서 한 줄로 5개로" — 작은 동그라미 다섯 한 줄(찍힌 칸은 짧은 내용, 안 찍힌 칸은 이름만 — 어떻게 받는지는 aria-label에)
+  var SHORT = {
+    walk: live && sum < 5 ? liveMin + '분째' : goal.reached ? '목표 달성' : sum + '분',
+    poop: poopN ? poopN + '번' + (poopMore ? '+' : '') : '안 쌌어요',
+    sniff: sniff + '/5',
+    photo: '사진',
+    stamp: placesToday[0] || '발도장',
+    friend: friends.length ? friends[0].name : '친구'
+  };
+  var row = document.getElementById('st-row');
+  row.style.setProperty('--n', stamps.length);
   stamps.forEach(function (st) {
     var el = document.createElement('div');
     el.className = 'st' + (st.on ? ' on' : st.part ? ' part' : '');
     el.setAttribute('data-st', st.id);
-    var sl = document.createElement('span'); sl.className = 'sl'; sl.innerHTML = ICON[st.id];
-    var b = document.createElement('b'); b.textContent = st.label;
-    // 11/29 글자 줄이기 4단계 — 아직 안 찍힌 칸은 흐린 그림만(어떻게 받는지는 aria-label에), 사진은 찍히면 그날 사진이 보여서 글 없음
-    var sm = document.createElement('small'); sm.textContent = st.on || st.part ? (st.id === 'photo' ? '' : st.detail) : '';
-    el.appendChild(sl); el.appendChild(b); el.appendChild(sm);
+    el.setAttribute('role', 'img');
     el.setAttribute('aria-label', st.label + (st.on ? ' 도장 — ' + st.detail : st.part ? ' — ' + st.detail : ' — 아직, ' + st.hint));
-    grid.appendChild(el);
+    el.innerHTML = '<span class="sl">' + ICON[st.id] + '</span>';
+    var t = document.createElement('span'); t.className = 't';
+    t.textContent = !(st.on || st.part) || st.id === 'photo' ? st.label
+      : st.id === 'walk' || st.id === 'friend' ? SHORT[st.id] : st.label + ' ' + SHORT[st.id];
+    el.appendChild(t);
+    row.appendChild(el);
   });
-  document.getElementById('stamp-count').textContent = stamps.filter(function (s) { return s.on; }).length + ' / ' + stamps.length;
   // 사진 칸은 찍히면 그날 사진으로(이 휴대폰 안 저장소에서 읽음)
   if (photoWalk && window.WalkPhotos) {
     var phImg = document.createElement('img'); phImg.alt = '';
     WalkPhotos.show(photoWalk.photoKey, phImg).then(function (ok) {
       if (!ok) return;
-      var sl = grid.querySelector('[data-st="photo"] .sl'); sl.innerHTML = ''; sl.appendChild(phImg);
+      var sl = row.querySelector('[data-st="photo"] .sl'); sl.innerHTML = ''; sl.appendChild(phImg);
     });
+  }
+  document.getElementById('td-big').textContent = live && sum < 5 ? liveMin + '분째 걷는 중'
+    : todays.length ? (todays.length > 1 ? todays.length + '번 · ' : '') + sum + '분 걸었어요'
+    : live ? liveMin + '분째 걷는 중' : waitLine(profile.name);
+  // 산책 전 큰 줄(12/01 가르시아 "오늘은 별이 아직이에요 말고, 강아지 이름으로 산책을 기다리고 있다고") — 재촉·탓하는 말 없이.
+  // 이름 끝 받침에 따라 이/가(콩이가 · 보리가 · 단단이가 — 받침 있는 이름은 '이'를 붙여 부르는 말로: 단단 → 단단이가)
+  function waitLine(name) {
+    name = String(name || '').trim();
+    if (!name) return '우리 아이가 산책을 기다리고 있어요';
+    var c = name.charCodeAt(name.length - 1), batchim = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+    return name + (batchim ? '이가' : '가') + ' 산책을 기다리고 있어요';
   }
 
   // ── ③ 이번 주 7칸(월~일) — 오늘 이미 걸었으면 "이번 주 n일째", 아직이면 "오늘 나가면 n일째"(어제 요약 대신 오늘 할 것) ──
@@ -761,51 +884,36 @@
     document.getElementById('next-panel').hidden = false;
   }
 
-  // ── ⑤ 오늘 영수증 — 다녀온 날엔 링 바로 아래 진짜 영수증(그날 마지막 산책 — [기록] ?day=가 여는 것과 같은 산책), 산책 전엔 맨 아래 빈 자리 ──
-  var rcPanel = document.getElementById('rc-panel');
+  // ── 오늘 별 사진(12/01 영수증 대신 — 가르시아 "공유하려면 별자리가 맞지") — 다녀온 날엔 ① 오늘 칸 왼쪽에 그날 마지막 산책의 별 사진(누르면 그날 창 — 저장·공유),
+  //    산책 전엔 빈 밤하늘 ──
+  var picEl = document.getElementById('td-pic');
   if (todays.length) {
-    var dayHref = 'walk-history.html?day=' + todayKey;
-    rcPanel.innerHTML = '<div class="rc"><a class="rc-img" href="' + dayHref + '" aria-label="오늘 영수증 크게 보기"><canvas width="1080" height="1350" role="img" aria-label="오늘 영수증 미리 보기"></canvas></a>' +
-      '<div class="rc-tx"><b>오늘 영수증' + (todays.length > 1 ? ' ' + todays.length + '장' : '') + '</b>' +
-      '<a class="btn-main" href="' + dayHref + '">꾸미고 저장하기</a></div></div>';
-    drawTodayReceipt(rcPanel.querySelector('canvas'));
+    var dayHref = 'sky.html?day=' + todayKey;   // 12/02 그날 창(walk-history.html)은 하늘 화면으로 합침
+    // 12/02 가르시아 "산책 중 찍은 사진이 있으면 그걸 먼저, 없으면 별, 별도 못 얻었으면 기본": 오늘 산책 중 사진 있는 가장 늦은 것 → 별 뜬 가장 늦은 것 → 빈 밤 칸
+    var SC = window.WalsonStarCard, WP = window.WalkPhotos;
+    // 12/03 가르시아 "오늘 여러 번 걸었을 때 과거 이미지가 보인다": 앞 산책 사진을 끌어오지 않는다 — 오늘 가장 마지막 산책 하나만
+    //  (그 산책 사진 → 그 산책 별 → 빈 밤 칸). 누르면 가는 하늘(?day=)도 그날 가장 마지막 산책이라 같은 산책
+    var showW5 = todays[todays.length - 1];
+    var photoW5 = WP && WP.keysOf && WP.keysOf(showW5).length ? showW5 : null;
+    var starW5 = !photoW5 && SC && SC.hasStar && SC.hasStar(showW5) ? showW5 : null;
+    var say5 = SC && SC.sentence ? SC.sentence(showW5) : null;
+    if (say5 && say5.text) { var sayEl = document.getElementById('td-say'); sayEl.textContent = say5.text; sayEl.hidden = false; }
+    var lk5 = '<a href="' + dayHref + '" aria-label="오늘 별 사진 크게 보기">';
+    if (photoW5) {
+      picEl.innerHTML = lk5 + '<img class="td-photo" alt="오늘 산책 사진"></a>';
+      var im5 = picEl.querySelector('img');
+      WP.get(WP.keysOf(photoW5)[0]).then(function (bl) { if (bl) im5.src = URL.createObjectURL(bl); }, function () { /* 못 읽으면 빈 칸 */ });
+    } else if (starW5) {
+      picEl.innerHTML = lk5 + '<canvas width="1080" height="1440" role="img" aria-label="오늘 별 미리 보기"></canvas></a>';
+      var cv5 = picEl.querySelector('canvas');
+      SC.draw(starW5, { bare: true }).then(function (big) {
+        if (window.WalsonView) WalsonView.show(cv5, big); else cv5.getContext('2d').drawImage(big, 0, 0);
+      }, function () { /* 못 그리면 빈 밤 칸 그대로 */ });
+    } else {
+      picEl.innerHTML = lk5 + '<div class="rc-night" aria-hidden="true"></div></a>';
+    }
   } else {
-    rcPanel.innerHTML = '<div class="rc"><div class="rc-empty" aria-hidden="true"><em>?</em><i></i><i class="s"></i><i></i></div>' +
-      '<div class="rc-tx"><b>오늘 영수증</b><small>다녀와서 몇 분인지 적거나 산책을 끝내면 오늘 영수증이 여기 나와요.</small></div></div>';
-    var nextPanel = document.getElementById('next-panel');
-    nextPanel.parentNode.insertBefore(rcPanel, nextPanel.nextSibling);
-  }
-  rcPanel.hidden = false;
-  // 영수증 그림 — [기록] 일기 창과 같은 셈(receipt-info.js)·같은 그림(walk-receipt.js, 피드 4:5)을 작게(canvas-view.js). 글자 붙이기는 일기 창에서만
-  function loadImage(src) {
-    return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
-  }
-  function drawTodayReceipt(canvas) {
-    var RI = window.WalsonReceiptInfo;
-    if (!RI || !window.WalkReceipt || !canvas) return;
-    var all = RI.clean(WalsonStore.walks()), idx = -1;
-    all.forEach(function (w, j) { if (w.date === todayKey) idx = j; });
-    if (idx < 0) return;
-    var info = RI.infoFor(all, RR), c = RI.loadChoices()[info[idx].key] || {};
-    var d = RI.dataFor(all, info, idx, c, profile, RR), w = all[idx];
-    var walkP = (w.photoKey && window.WalkPhotos)
-      ? WalkPhotos.get(w.photoKey).then(function (blob) {
-          if (!blob) return null;
-          var url = URL.createObjectURL(blob);
-          return loadImage(url).then(function (im) { URL.revokeObjectURL(url); return im; });
-        }).catch(function () { return null; })
-      : Promise.resolve(null);
-    Promise.all([walkP, loadImage(profile.photo || null), loadImage('icons/walson-logo.webp?v=2'), WalkReceipt.ensureFonts(WalkReceipt.textOf(d))]).then(function (a) {
-      // 사진 — 고른 것 → 산책 사진 → 프로필 사진 → 앱 그림([기록] pickSource와 같은 차례)
-      var s = { walk: a[0], profile: a[1] }, want = c.photo;
-      var pick = (want && (want === 'logo' || s[want])) ? want : (s.walk ? 'walk' : s.profile ? 'profile' : 'logo');
-      var big = document.createElement('canvas');
-      WalkReceipt.draw(big, d, pick === 'logo' ? null : s[pick], {
-        fmt: 'feed', logo: a[2], photoY: (c.pos != null ? c.pos : 40) / 100, photoX: (c.px != null ? c.px : 50) / 100, photoZoom: c.zoom || 1
-      });
-      if (window.WalsonView) WalsonView.show(canvas, big);
-      else { canvas.width = big.width; canvas.height = big.height; canvas.getContext('2d').drawImage(big, 0, 0); }
-    });
+    picEl.innerHTML = '<div class="rc-night" aria-hidden="true"></div>';
   }
 
   // ── 샘플 데이터(11/23 밤 가르시아 "sample 링크로 다 몰아서 버튼 하나만" — 처음 온 사람에게 저절로 켜지 않는다) ──
@@ -877,15 +985,12 @@
   }
 
   // ── ⑥ 이달 결산 영수증 그림 + 산책 달력 ──
-  var calView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  var calView = new Date(new Date().getFullYear(), new Date().getMonth(), 1), calYm = '';   // calYm — 달력에 보이는 달([한 달 카드])
   var firstWalkMonth = (function () { var f = walks.reduce(function (a, w) { return w.date < a ? w.date : a; }, walks[0].date); return new Date(+f.slice(0, 4), +f.slice(5, 7) - 1, 1); })();
   function paintSettle() {
     var y = calView.getFullYear(), m = calView.getMonth(), s = monthStats(y, m), now = new Date();
     var isNow = y === now.getFullYear() && m === now.getMonth();
-    $('rc-t').textContent = (m + 1) + '월 결산 영수증';
-    // 영수증 그림 속 한 줄 — 이달 가장 많이 간 발도장 장소(이 화면에만, 저장 그림엔 장소 이름을 넣지 않는다), 없으면 산책 수·시간
-    $('rc-p').innerHTML = s.top ? esc(placeName(s.top.pl.name)) + '<br>' + s.top.n + '회 정복!'
-      : s.count ? s.count + '번 산책<br>' + hm(s.mins) : (isNow ? '이달의 첫 산책<br>기다리는 중' : '이달엔<br>쉬었어요');
+    calYm = y + '-' + pad2(m + 1);
     var first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
     var h = '<div class="m"><button type="button" id="settle-prev" aria-label="이전 달"' + (calView <= firstWalkMonth ? ' disabled' : '') + '>‹</button><b>' + (m + 1) + '월</b>' +
       '<button type="button" id="settle-next" aria-label="다음 달"' + (isNow ? ' disabled' : '') + '>›</button></div><div class="grid">' +
@@ -893,7 +998,7 @@
     for (var i = 0; i < first; i++) h += '<span></span>';
     for (var d = 1; d <= last; d++) {
       var key = y + '-' + pad2(m + 1) + '-' + pad2(d), today = isNow && d === now.getDate();
-      if (s.days[key] !== undefined) h += '<a class="d walk' + (today ? ' today' : '') + '" href="walk-history.html?day=' + key + '" aria-label="' + (m + 1) + '월 ' + d + '일 산책 일기 보기"><span>' + d + '</span>' + PAW + '</a>';
+      if (s.days[key] !== undefined) h += '<a class="d walk' + (today ? ' today' : '') + '" href="sky.html?day=' + key + '" aria-label="' + (m + 1) + '월 ' + d + '일 산책 일기 보기"><span>' + d + '</span>' + PAW + '</a>';
       else h += '<span class="d' + (today ? ' today' : '') + '"><span>' + d + '</span></span>';
     }
     $('cal').innerHTML = h + '</div>';
@@ -902,29 +1007,13 @@
   }
   paintSettle();
   $('settle-card').hidden = false;
-  // 영수증 그림을 누르면 한 달 리포트 한 장(month-report.js — 편집기 image-editor.js·저장 save-image.js와 함께).
-  // 이 탭은 앱을 열면 먼저 뜨는 화면이라 이 셋(약 70KB)은 누를 때 불러온다 — 버전은 다른 화면과 같게(찾아 올릴 때 여기도)
-  function need(src, ok) {
-    return new Promise(function (res, rej) {
-      if (ok()) { res(); return; }
-      var s = document.createElement('script');
-      s.src = src;
-      s.onload = function () { if (ok()) res(); else rej(new Error(src)); };
-      s.onerror = function () { rej(new Error(src)); };
-      document.body.appendChild(s);
-    });
-  }
-  $('month-receipt').addEventListener('click', function () {
-    var btn = this;
-    if (btn.getAttribute('aria-busy') === 'true') return;
-    btn.setAttribute('aria-busy', 'true');
-    need('save-image.js?v=4', function () { return !!window.WalsonSave; })
-      .then(function () { return need('image-editor.js?v=7', function () { return !!window.WalsonEditor; }); })
-      .then(function () { return need('month-report.js?v=7', function () { return !!window.MonthReport; }); })
-      .then(function () { MonthReport.open({ walks: WalsonStore.walks(), profile: profile }); })
-      .catch(function () { alert('한 달 리포트를 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); })
-      .then(function () { btn.removeAttribute('aria-busy'); });
+  // [한 달 카드 만들기] — 달력에 보이는 달의 별자리 한 달 카드(12/01 가르시아 "별자리 한 달 카드로 다시 만들어줘", star-card.js shareMonth).
+  // 예전엔 달력 옆 이 달 하늘 그림을 누르면 열렸다 — 하늘 그림은 ② 하늘 칸과 겹쳐 뺐다(12/01). 못 불러왔으면 하늘 화면으로
+  $('month-card').addEventListener('click', function () {
+    if (window.WalsonStarCard && calYm) WalsonStarCard.shareMonth(calYm);
+    else location.href = 'sky.html';
   });
+
   // 글 대신 처음 한 번 손가락(11/29 글자 줄이기 4단계 — [기록] 때와 같은 열쇠라 거기서 본 사람은 다시 안 뜬다).
   // 이 칸은 화면 아래쪽이라, 칸이 화면에 들어왔을 때 가장 최근 걸은 날 위에 → 그걸 본 다음엔 영수증 그림 위에. 한 번 열 때 하나만
   if (window.WalsonHand && 'IntersectionObserver' in window) {
@@ -933,7 +1022,7 @@
       io.disconnect();
       var walked = $('cal').querySelectorAll('.d.walk');
       if (!WalsonHand.seen('history-day')) { if (walked.length) WalsonHand.show(walked[walked.length - 1], { key: 'history-day', kind: 'tap', delay: 700 }); }
-      else WalsonHand.show($('month-receipt'), { key: 'history-receipt', kind: 'tap', at: [0.5, 0.5], delay: 700 });
+
     }, { threshold: 0.6 });
     io.observe($('settle-card'));
   }
