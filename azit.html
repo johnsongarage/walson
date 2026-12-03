@@ -2591,7 +2591,7 @@
       var lit = litPic(it), sn = dyedName(it.spr, dyeOf(o, it)), mir = mirrorOf(o, it), sp0 = lit || pic(sn);
       things.push({ id: it.id, z: sl.z + 0.01 + sl.y * 0.0001, x: sl.x, y: sl.y, spr: mir ? flipPic(sp0) : sp0, hdn: lit ? lit.__spr : sn, mir: mir });
     });
-    var fp = fj && fj.phase !== 'carry' && fj.phase !== 'go' ? (fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;
+    var fp = fj && fj.phase !== 'carry' && fj.phase !== 'go' ? (fj.phase === 'held' ? { x: fj.hx, y: fj.hy, hgt: Math.max(0.6, fj.hgt), rot: 0 } : fj.phase === 'move' ? tossPos(fj, tnow - fj.t0) : { x: fj.Ls.x, y: fj.Ls.y, hgt: 0, rot: fj.rot }) : null;   // held = 손에 든 것(12/03 — 늘 공중에 그림)
     if (fp && fp.hgt <= 0.5) things.push({ ball: true, z: fp.y, x: fp.x, y: fp.y, spr: fj.spr, rot: fp.rot, shadow: fj.phase === 'move' });   // 바닥(구르는 중·멈춘 것)
     var hp = P(host.i, host.j), hz = host.seat ? host.seat.z : hp.y + 0.5;   // 방석 위면 방석 바로 다음(11/24)
     // 꼬리콥터로 떠 있는 동안(폴짝·날기·내려오기)은 맨 앞에 — 바닥 자리 순서대로 그리면 앞쪽 소품이 나는 강아지를 가렸다(12/02 가르시아 "짤 저장할 때 강아지가 에셋 뒤로 넘어가")
@@ -4584,7 +4584,7 @@
   }
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
   function downMoved(p) { return !downAt || Math.abs(p.x - downAt.x) + Math.abs(p.y - downAt.y) > 6; }   // 누른 채 밀었으면(스크롤) 옮기지 않음
-  function throwTo(id, q) {
+  function throwTo(id, q, hand) {   // hand(12/03 집어서 던지기): { O: 손을 놓은 자리 아래 바닥(방 점), h0: 그 높이, speed: 던진 빠르기(방 점/초) }
     var it = AZ.byId(AZ.ITEMS, id), d = fetcher(), now = nowSec();
     if (!it) return;
     if (fetchJob) dropFetch();
@@ -4598,12 +4598,21 @@
       var sl = SLOTS[p0.shelf], u = Math.abs(sl.x - CORNER) / 2, fq = sl.floor ? clampFloor({ i: sl.fi + 3, j: sl.fj + 3 }) : clampFloor(sl.x >= CORNER ? { i: u, j: 4 } : { i: 4, j: u });
       O = P(fq.i, fq.j); h0 = Math.max(0, O.y - sl.y);
     } else { var pq = p0 && p0.i != null ? p0 : { i: it.i, j: it.j }; O = P(pq.i, pq.j); }
+    if (hand) { O = hand.O; h0 = hand.h0; }
     var dist = Math.sqrt((Ls.x - O.x) * (Ls.x - O.x) + (Ls.y - O.y) * (Ls.y - O.y)), fall = roll && h0 > 0 ? DROP : 0;
     var dur = roll ? fall + Math.min(1.8, Math.max(0.7, 0.6 + dist / 210)) : Math.min(1.0, Math.max(0.5, 0.45 + dist / 320));
     setBallPos(id, L); staticDirty = true;   // 선반에 있던 것도 바닥으로(움직이는 동안은 따로 그린다)
     stopAct(d);
     fetchJob = { id: id, dog: d, spr: pic(it.spr), roll: roll, phase: 'move', t0: now, dur: dur, fall: fall, O: O, h0: h0, L: L, Ls: Ls,
       peak: Math.min(40, Math.max(16, 12 + dist * 0.14)), hop: Math.min(22, 8 + dist * 0.08), go: false, rot: 0, mood: mood, n: n };
+    if (hand) {   // 손에서 날아가 떨어진 뒤 — 공은 남은 길을 통통 구르고, 다른 장난감은 떨어진 자리에 툭
+      var f = fetchJob, A = roll ? { x: O.x + (Ls.x - O.x) * 0.7, y: O.y + (Ls.y - O.y) * 0.7 } : Ls;
+      var dA = Math.sqrt((A.x - O.x) * (A.x - O.x) + (A.y - O.y) * (A.y - O.y));
+      f.hand = true; f.A = A; f.fly = Math.min(0.85, Math.max(0.3, 0.28 + dA / 380));
+      f.peak = Math.min(48, Math.max(6, 6 + (hand.speed || 0) * 0.025 + dA * 0.08));
+      f.dur = f.fly + (roll ? Math.min(1.1, Math.max(0.35, 0.3 + (dist - dA) / 160)) : 0); f.fall = 0;
+      f.hop = Math.min(12, 4 + dist * 0.05);
+    }
     if (mood !== 'refuse') sayFor(d, n <= 1 ? '!' : '!!', 0.9);
     kick();
   }
@@ -4635,6 +4644,18 @@
   // 던진 것의 바닥 자리(x·y, 방 점)·뜬 높이(hgt)·구른 각도(rot — 90도 몇 번)
   function tossPos(f, t) {
     var k, e;
+    if (f.hand) {   // 집어서 던진 것(12/03) — 손 높이에서 포물선으로 A까지(빙글 돌며), 공은 A에서 Ls까지 낮게 통통 구른다
+      if (t < f.fly) {
+        k = t / f.fly;
+        return { x: f.O.x + (f.A.x - f.O.x) * k, y: f.O.y + (f.A.y - f.O.y) * k, hgt: Math.max(0, f.h0 * (1 - k) + f.peak * 4 * k * (1 - k)), rot: Math.floor(t * 10) % 4 };
+      }
+      if (!f.roll || f.dur <= f.fly) return { x: f.A.x, y: f.A.y, hgt: 0, rot: 0 };
+      k = Math.min(1, (t - f.fly) / (f.dur - f.fly)); e = 1 - (1 - k) * (1 - k);
+      var hx = f.A.x + (f.Ls.x - f.A.x) * e, hy = f.A.y + (f.Ls.y - f.A.y) * e, hh = 0;
+      for (var hj = 0; hj < HOPS.length; hj++) { var hq = HOPS[hj]; if (e >= hq[0] && e < hq[1]) { var hu = (e - hq[0]) / (hq[1] - hq[0]); hh = f.hop * hq[2] * 4 * hu * (1 - hu); break; } }
+      var htr = Math.sqrt((hx - f.A.x) * (hx - f.A.x) + (hy - f.A.y) * (hy - f.A.y)), hqt = Math.PI * ((f.spr && f.spr.width) || 15) / 4, hst = Math.floor(htr / hqt) % 4;
+      return { x: hx, y: hy, hgt: hh, rot: f.Ls.x < f.A.x ? (4 - hst) % 4 : hst };
+    }
     if (f.roll) {
       if (t < f.fall) { k = t / f.fall; return { x: f.O.x, y: f.O.y, hgt: f.h0 * (1 - k * k), rot: 0 }; }   // 선반에서 툭
       k = Math.min(1, (t - f.fall) / Math.max(0.01, f.dur - f.fall)); e = 1 - (1 - k) * (1 - k);   // 점점 느려지며 멈춤
@@ -4722,6 +4743,51 @@
     var sm = ballSmallOf(f.spr, (TOSS[f.id] || {}).carry), w = sm.width / Z, h = sm.height / Z;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(sm, Math.round((mx - w / 2) * Z) / Z, Math.round((my - h / 2) * Z) / Z, w, h);
   }
+  // ── 집어서 던지기(12/03 가르시아 "공 같은 건 집어서 던져야 하잖아 — 지금은 그냥 굴러가 버려, 던질 수 있는 거 전부") ──
+  // 놀기 화면에서 공·장난감(BALLS)을 누른 채 움직이면 손에 들려 손가락을 따라온다(바닥엔 그림자). 떼는 순간 손가락이 가던 쪽·빠르기대로 날아가고
+  // (빠를수록 멀리·높이), 공은 떨어진 뒤 조금 더 통통 구른다 → 우리 개가 물어 온다(throwTo 그대로). 거의 멈춘 채 떼면 그 자리에 살짝 내려놓는다.
+  // 톡 = 예전처럼 아무 데나 던져 주기 · 꾹 = 꾸미기로 옮기기는 그대로
+  var held = null, HELD_LIFT = 26;
+  function heldGround(p, s) {   // 손가락 아래 바닥 자리와 그 높이 — 장난감(s) 가운데가 손가락에 오게
+    var hh = s ? s.height / 2 : 6;
+    var g = clampFloor(unP(p.x, p.y + hh + HELD_LIFT)), G = P(g.i, g.j);
+    return { q: g, G: G, hgt: Math.max(0, Math.min(140, G.y - (p.y + hh))) };
+  }
+  function startHeld(h, e) {
+    var it = AZ.byId(AZ.ITEMS, h.s.id), d = fetcher(); if (!it) return false;
+    if (fetchJob) dropFetch();
+    if (PLAY) playAbort();
+    stopAct(d);
+    held = { id: it.id, pid: e.pointerId, spr: pic(it.spr), trail: [] };
+    try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
+    canvas.classList.add('grab'); hideCard(); $('tip').hidden = true;
+    setBallPos(it.id, heldGround(at(e), held.spr).q); staticDirty = true;   // 선반 위에 있던 것도 손으로(놓기 전엔 저장 안 함)
+    moveHeld(e);
+    sayFor(d, pick(['!', '던져 줘!', '그거 줘!']), 0.9);
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) { /* 없음 */ }
+    return true;
+  }
+  function moveHeld(e) {
+    var p = at(e), t = nowSec(), g = heldGround(p, held.spr);
+    held.trail.push({ x: p.x, y: p.y, t: t }); held.trail = held.trail.filter(function (a) { return t - a.t < 0.12; });
+    fetchJob = { id: held.id, dog: fetcher(), spr: held.spr, phase: 'held', hx: g.G.x, hy: g.G.y, hgt: g.hgt, rot: 0, mood: 'held', n: 0 };
+    kick();
+  }
+  function releaseHeld(e) {
+    var h = held; held = null; canvas.classList.remove('grab');
+    var p = at(e), g = heldGround(p, h.spr);
+    var tr = h.trail, a = tr[0], b = tr[tr.length - 1], dt = a && b ? b.t - a.t : 0;
+    var vx = dt > 0.01 ? (b.x - a.x) / dt : 0, vy = dt > 0.01 ? (b.y - a.y) / dt : 0, sp = Math.sqrt(vx * vx + vy * vy);
+    fetchJob = null;
+    if (sp < 70) {   // 거의 멈춘 채 놓음 — 그 자리에 내려놓기(우리 개는 가지러 가지 않음)
+      setBallPos(h.id, g.q); staticDirty = true; saveIfMine(); kick(); return;
+    }
+    var far = Math.min(240, Math.max(24, sp * 0.32)), nx = vx / sp, ny = vy / sp;
+    var L = clampFloor(unP(g.G.x + nx * far, g.G.y + ny * far));
+    throwTo(h.id, L, { O: g.G, h0: g.hgt, speed: sp });
+  }
+  function cancelHeld() { if (!held) return; held = null; canvas.classList.remove('grab'); if (fetchJob && fetchJob.phase === 'held') fetchJob = null; staticDirty = true; kick(); }
+
   function drawAir(f, p) {   // 공중(던진 장난감·선반에서 떨어지는 공·통통 튀는 공) — 바닥엔 그림자(높이 뜰수록 조금 작게)
     var s = f.spr; if (!s) return;
     shadowOn(ctx, p.x, p.y, s.width * Math.max(0.3, 0.5 - p.hgt * 0.008), 0.15);
@@ -4823,12 +4889,13 @@
     }
     if (aim || moveSel || dogSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
     lastTouch = Date.now();
-    if (dogHit(at(e))) { dogDown = at(e); downAt = null; drag = null; tapItem = null; endHold(); return; }   // 우리 개를 톡(역할 — 소품·바닥보다 먼저)
+    var toyFirst = playOnly() && (function () { var ts = itemAt(at(e)); return !!ts && canThrow(ts.id); })();   // 우리 개 앞에 내려놓은 공 — 개보다 공이 먼저 잡히게(12/03 집어서 던지기)
+    if (!toyFirst && dogHit(at(e))) { dogDown = at(e); downAt = null; drag = null; tapItem = null; endHold(); return; }   // 우리 개를 톡(역할 — 소품·바닥보다 먼저)
     var p = at(e), s = itemAt(p); downAt = p; drag = null; tapItem = null; endHold();   // 지난 끌기가 덜 끝났어도 새로 시작
     winTap = !s && view === -1 && !!window.WalsonStars && inWindow(p);
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
-      hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch' };
+      hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch', toy: playOnly() && canThrow(s.id) && !away };   // toy = 집어서 던질 수 있는 것(12/03)
       var h = hold; h.timer = setTimeout(function () {
         if (hold !== h) return;
         hold = null;
@@ -4844,13 +4911,15 @@
   // 휴대폰: 소품 위에서 시작한 손가락만 화면이 따라 움직이지 않게(끌기). 바닥에서 위아래로 밀면 화면이 내려가고
   // 그때 브라우저가 보내는 pointercancel로 걷기도 취소된다. 그냥 톡 누르면 그 칸으로 걸어간다.
   // 꾹 누르기를 기다리는 동안은 화면 스크롤을 막지 않는다(움직이면 스크롤 → 꾹 누르기 취소). 끌기가 시작되면 화면이 안 움직이게
-  canvas.addEventListener('touchmove', function (e) { if ((drag && drag.armed) || (moveSel && moveSel.down)) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchmove', function (e) { if ((drag && drag.armed) || (moveSel && moveSel.down) || held || (hold && hold.toy)) e.preventDefault(); }, { passive: false });   // 장난감 위에서 시작한 손가락은 화면을 밀지 않고 집기(12/03)
   canvas.addEventListener('pointermove', function (e) {
     if (moveSel && moveSel.down && moveSel.down.pid === e.pointerId) {   // [옮기기] 누른 채 끌기
       var mvi = AZ.byId(AZ.ITEMS, moveSel.id), mvp = at(e);
       if (mvi) { placeItem(mvi, mvp.x, mvp.y); moveSel.x = mvp.x; moveSel.y = mvp.y; kick(); }
       return;
     }
+    if (held && held.pid === e.pointerId) { moveHeld(e); return; }   // 손에 든 장난감 — 손가락을 따라온다(12/03)
+    if (hold && hold.toy && Math.abs(e.clientX - hold.cx) + Math.abs(e.clientY - hold.cy) > HOLD_SLOP) { var th = hold; endHold(); downAt = null; startHeld(th, e); return; }   // 장난감을 누른 채 움직임 = 집기
     if (hold && Math.abs(e.clientX - hold.cx) + Math.abs(e.clientY - hold.cy) > HOLD_SLOP) { endHold(); downAt = null; }   // 꾹 누르기 전에 움직임 = 톡도 끌기도 아님
     if (!drag) return;
     var p = at(e), it = AZ.byId(AZ.ITEMS, drag.id);
@@ -4887,8 +4956,9 @@
     [host, guest].forEach(function (d) { if (d.seat && d.seat.id === it.id) unseat(d); });   // 앉아 있던 방석을 옮기면 그 자리에 선다
     return kind;
   }
-  canvas.addEventListener('pointercancel', function () { if (moveSel && moveSel.down) { endMove(); save(); } dogDown = null; endHold(); canvas.classList.remove('grab'); if (drag && drag.moved) save(); drag = null; downAt = null; tapItem = null; winTap = false; });
+  canvas.addEventListener('pointercancel', function () { cancelHeld(); if (moveSel && moveSel.down) { endMove(); save(); } dogDown = null; endHold(); canvas.classList.remove('grab'); if (drag && drag.moved) save(); drag = null; downAt = null; tapItem = null; winTap = false; });
   canvas.addEventListener('pointerup', function (e) {
+    if (held && held.pid === e.pointerId) { releaseHeld(e); downAt = null; return; }   // 손에서 놓기 = 던지기(12/03)
     canvas.classList.remove('grab');
     if (winTap) { winTap = false; openSky(false); return; }
     if (dogDown) { var dd = dogDown, dq2 = at(e); dogDown = null; if (Math.abs(dq2.x - dd.x) + Math.abs(dq2.y - dd.y) <= 6) dogTapped(); return; }
