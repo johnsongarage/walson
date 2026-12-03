@@ -246,7 +246,7 @@
   // ── 카드 ──
   // z-index: 큰 하늘 판(walk-stars.js .wst-back 1150) 위, 별 카드(.wsc-back 1160) 아래 — [별 카드로 저장·공유]가 이 카드 위에 뜬다
   var CSS = '.wsm-back{position:fixed;inset:0;z-index:1155;background:rgba(10,8,30,.5);display:flex;align-items:flex-end;justify-content:center}' +
-    '.wsm{width:100%;max-width:440px;max-height:94vh;overflow-y:auto;background:var(--bg,#fffdfd);color:var(--ink,#121215);border-radius:22px 22px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;animation:wsm-up .28s ease-out}' +
+    '.wsm{width:100%;max-width:440px;max-height:94vh;max-height:94dvh;overflow-y:auto;background:var(--bg,#fffdfd);color:var(--ink,#121215);border-radius:22px 22px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;animation:wsm-up .28s ease-out}' +
     '@keyframes wsm-up{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){.wsm{animation:none}}' +
     '.wsm-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.wsm-head b{font-size:18px;font-weight:900}.wsm-head small{display:block;font-size:14px;font-weight:700;color:var(--ink-soft,#6b6b70);margin-top:2px}' +

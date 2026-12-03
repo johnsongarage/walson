@@ -342,6 +342,12 @@
   .stage.full #room { touch-action: none; }   /* 크게 볼 땐 화면이 안 내려가니 끌기가 바로 되게 */
   .stage.full.rot { transform-origin: 0 0; }
   body.azit-full { overflow: hidden; }
+  /* 눕힌 전체 보기에서 뜨는 하늘 판(.wst-back)·별 기억(.wsm-back)·별 카드(.wsc-back) — 판째 90도(방과 같은 방향) */
+  body.azit-rot .wst-back, body.azit-rot .wsm-back, body.azit-rot .wsc-back { inset: auto; top: 0; left: 0; width: var(--az-h); height: var(--az-w);
+    transform-origin: 0 0; transform: translateX(var(--az-w)) rotate(90deg); }
+  body.azit-rot .wst-sheet { max-height: 96%; }
+  body.azit-rot .wsm { max-height: 94%; }
+  body.azit-rot .wsc-box { max-width: calc((var(--az-w) - 90px) / 1.25); }
   /* 12/1 가르시아 "숨겨 줘" — 휴대폰 전체 화면에 들어가면 브라우저가 위에 몇 초 "밀어서 종료" 안내를 띄운다(끌 수 없음). 그동안 방 위 두 칸을 숨겼다 보인다 */
   .stage .sign, .stage .moodchip { transition: opacity .4s; }
   .stage.fs-hush .sign, .stage.fs-hush .moodchip { opacity: 0; pointer-events: none; }
@@ -905,8 +911,8 @@
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=1"></script>
-<script src="walk-stars.js?v=29"></script>
-<script src="star-memory.js?v=6"></script>
+<script src="walk-stars.js?v=30"></script>
+<script src="star-memory.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -2310,6 +2316,14 @@
     }
     staticDirty = true;
     placeVisit();
+    rotSync();
+  }
+  // 창문을 눌러 뜨는 하늘 판·별 기억 카드도 방처럼 눕힌다(12/03 가르시아 "전체 화면 후 창문 누르면 뜨는 화면도 회전이 되게") —
+  // 세로 휴대폰 전체 보기(rot)일 때 body.azit-rot + 화면 크기(--az-w·--az-h)를 걸면 walk-stars.js·star-memory.js의 판이 90도 돈다
+  function rotSync() {
+    var on = full && rot, b = document.body;
+    b.classList.toggle('azit-rot', on);
+    if (on) { b.style.setProperty('--az-w', window.innerWidth + 'px'); b.style.setProperty('--az-h', window.innerHeight + 'px'); }
   }
   // 방·러그·벽 소품·가랜드·발자국·소품 그림자는 바뀔 때만 다시 그려 두고(staticLayer — 보는 칸만, 화면 픽셀), 바닥 소품·강아지는 앞뒤 순서대로 매번
   var staticDirty = true, staticLayer = null, staticNight = null, wallHits = [], sprites = [];
@@ -5945,7 +5959,7 @@
     full = on;
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
-    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
+    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; rotSync(); stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
       if (editMode) { editMode = false; histStop(); zoom = 1; zc = null; stg.classList.remove('edit', 'bleed'); $('editpanel').classList.remove('bottom'); $('fullback').classList.remove('sky');
         if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
