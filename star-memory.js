@@ -318,11 +318,11 @@
     drawScene(cv, r, sent, null);
 
     function draw() {
-      var my = load()[id] || {};
+      var my = myOf(w);
       if (mode === 'edit' || mode === 'line') {
-        var isEdit = mode === 'edit', max = isEdit ? 80 : 60;
+        var isEdit = mode === 'edit', max = isEdit ? 80 : 120;
         line.innerHTML = '<div class="wsm-who"><span class="wsm-badge">' + (isEdit ? '문장 고치기' : '내 한 줄') + '</span>' + (isEdit ? '왈슨 문장을 내 말로' : '이 별에 남길 말') + '</div>' +
-          '<div class="wsm-edit">' + (isEdit ? '<textarea rows="3" maxlength="80"></textarea>' : '<input maxlength="60" placeholder="예) 우산 들고 나갔는데 결국 안 썼다">') + '<div class="wsm-cnt"></div></div>' +
+          '<div class="wsm-edit">' + (isEdit ? '<textarea rows="3" maxlength="80"></textarea>' : '<input maxlength="120" placeholder="예) 우산 들고 나갔는데 결국 안 썼다">') + '<div class="wsm-cnt"></div></div>' +
           '<div class="wsm-btns"><button type="button" class="main" data-a="ok">' + (isEdit ? '저장' : '남기기') + '</button>' +
           ((isEdit ? my.edit : my.line) ? '<button type="button" data-a="clear">' + (isEdit ? '왈슨 문장으로 되돌리기' : '지우기') + '</button>' : '') +
           '<button type="button" data-a="cancel">취소</button></div>';
@@ -346,7 +346,7 @@
     function put(fn) {
       var allm = load(), my = allm[id] || {};
       fn(my);
-      if (my.edit || my.line) { my.at = Date.now(); allm[id] = my; } else delete allm[id];
+      if (my.edit || my.line || my.noNote) { my.at = Date.now(); allm[id] = my; } else delete allm[id];
       save(allm); mode = 'view'; draw();
       if (o.onChange) o.onChange();
     }
@@ -369,17 +369,25 @@
       else if (a === 'ok') {
         var v = (line.querySelector('textarea, input').value || '').replace(/[\u0000-\u001f]/g, ' ').trim();
         if (mode === 'edit') put(function (my) { if (v && v !== sent.text) my.edit = v.slice(0, 80); else delete my.edit; });
-        else put(function (my) { if (v) my.line = v.slice(0, 60); else delete my.line; });
+        else put(function (my) { if (v) { my.line = v.slice(0, 120); delete my.noNote; } else { delete my.line; if (notesText(w)) my.noNote = 1; } });
       } else if (a === 'clear') {
-        if (mode === 'edit') put(function (my) { delete my.edit; }); else put(function (my) { delete my.line; });
+        if (mode === 'edit') put(function (my) { delete my.edit; }); else put(function (my) { delete my.line; if (notesText(w)) my.noNote = 1; });
       }
     });
     return { close: close };
   }
   // 그 산책에 내가 남긴 것이 있나(별에 분홍 테)
-  function has(w) { var my = w && load()[idOf(w)]; return !!(my && (my.edit || my.line)); }
+  // 산책 중 남긴 한 줄(12/03 — walk.html 고르기 판 [한 줄] → 산책 기록 w.notes [{ t, text }])은 내 한 줄을 따로 적지 않았을 때 그 자리에.
+  // 카드에서 [지우기]를 누르면 noNote로 표시해 다시 나오지 않게
+  function notesText(w) { return w && Array.isArray(w.notes) ? w.notes.map(function (n) { return n && n.text; }).filter(Boolean).join(' · ') : ''; }
+  function myOf(w) {
+    var my = w ? load()[idOf(w)] || {} : {};
+    if (!my.line && !my.noNote) { var nt = notesText(w); if (nt) { my = Object.assign({}, my); my.line = nt; } }
+    return my;
+  }
+  function has(w) { var my = myOf(w); return !!(my.edit || my.line); }
   // 내가 고친 문장·내 한 줄(11/30 — 3D 하늘 sky.html 별 하나 화면이 같이 보인다). 없으면 null
-  function mine(w) { var my = w && load()[idOf(w)]; return my && (my.edit || my.line) ? { edit: my.edit || '', line: my.line || '' } : null; }
+  function mine(w) { var my = myOf(w); return my.edit || my.line ? { edit: my.edit || '', line: my.line || '' } : null; }
   // 이 산책이 기록 몇째인지 — walks()는 부를 때마다 새로 읽어 같은 물건이 아니라, 못 찾으면 산책 열쇠(walkId)로 찾는다
   function atOf(all, w) {
     var at = all.indexOf(w);

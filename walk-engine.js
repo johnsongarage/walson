@@ -114,6 +114,8 @@
   var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null;
   var poopMarks = [];   // 응가 찍기(2026-11-17) — [{ c:[lat,lng], t }] 이 휴대폰 안에만
   var peeMarks = [];    // 소변 자리(2026-12-03 가르시아 "좌우로 끌어 핀 → 응가·소변·그냥") — 응가와 같은 모양, 이 휴대폰 안에만
+  var friendMarks = []; // 친구 만난 자리(12/03 가르시아 "1,2,3,4 진행" — 고르기 판 [친구]) — 같은 모양, 이 휴대폰 안에만
+  var walkNotes = [];   // 산책 중 남긴 한 줄(12/03 같은 때 — 고르기 판 [한 줄]) — [{ t, text }] 자리는 안 남김. 그날 별의 '내 한 줄'로(star-memory.js)
   var routeSavedAt = 0;
   var locationExplained = false;
 
@@ -125,7 +127,7 @@
     return {
       walking: walking, leaving: leaving, startedAt: walkStartTime,
       routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc,
-      liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks, peeMarks: peeMarks
+      liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks, peeMarks: peeMarks, friendMarks: friendMarks, notes: walkNotes
     };
   }
   // 위치가 들어와 바뀐 것을 화면에(미션 카드 · mapToo면 펼친 지도도)
@@ -182,7 +184,7 @@
     // 저장 공간이 모자라도 산책은 계속된다 — 이어 하기만 안 될 뿐
     WalsonStore.saveActiveRoute({
       v: 1, startedAt: walkStartTime, samples: samples, liveKm: liveKm, visited: liveVisited, gapMs: walkGapMs, savedAt: t,
-      poop: poopRows(), pee: rowsOf(peeMarks)
+      poop: poopRows(), pee: rowsOf(peeMarks), friend: rowsOf(friendMarks), notes: walkNotes
     });
   }
   function loadActiveRoute() {
@@ -297,16 +299,27 @@
   // 이미 읽은 자리에 응가·소변 표시만 붙인다(12/03 — 끌어서 핀을 꽂을 때 markHere로 자리를 먼저 읽고, 고른 뒤 여기로). 돌려주는 값: 그 종류 몇 번째
   function tagMark(kind, c, t) {
     if (!walking || !c) return 0;
-    var list = kind === 'poop' ? poopMarks : kind === 'pee' ? peeMarks : null;
+    var list = kind === 'poop' ? poopMarks : kind === 'pee' ? peeMarks : kind === 'friend' ? friendMarks : null;
     if (!list) return 0;
     list.push({ c: [c[0], c[1]], t: t || nowMs() });
     saveActiveRoute(true);
     return list.length;
   }
+  // 산책 중 한 줄 남기기(12/03) — 돌려주는 값: 몇 번째 한 줄. 120자까지
+  var NOTE_MAX = 120;
+  function addNote(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+    if (!walking || !text) return 0;
+    walkNotes.push({ t: nowMs(), text: text });
+    saveActiveRoute(true);
+    return walkNotes.length;
+  }
   // 저장하는 산책에 응가 자리를 붙이고, 끝 화면 "응가 치웠나요?"를 찍은 횟수로 미리 골라 둔다(0 안 쌌어요 · 1 · 2 이상 — 바꿀 수 있다)
   function addPoop(w) {
     if (!w) return;
     if (peeMarks.length) w.peeMarks = rowsOf(peeMarks);
+    if (friendMarks.length) w.friendMarks = rowsOf(friendMarks);
+    if (walkNotes.length) w.notes = walkNotes.slice();
     if (!poopMarks.length) return;
     w.poopMarks = poopRows();
     w.poop = Math.min(2, poopMarks.length);
@@ -436,7 +449,7 @@
   function startWalk() {
     if (!navigator.geolocation) { alert('이 브라우저에서는 위치 정보를 사용할 수 없어요.'); leaving = true; location.replace('go.html'); return; }
     if (!isDemo()) window.WalsonTrack && WalsonTrack.send('walk_start', { mode: 'gps' });
-    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = [];
+    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = []; friendMarks = []; walkNotes = [];
     walkStartTime = nowMs();
     enterWalking('start');   // 화면: 화면 켜 두기·출발 시각·시계·주머니 안내
     notifyFix(false);        // 화면: 미션 카드
@@ -471,6 +484,10 @@
     peeMarks = (Array.isArray(a.pee) ? a.pee : []).filter(function (p) {
       return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]);
     }).map(function (p) { return { c: [p[0], p[1]], t: p[2] }; });
+    friendMarks = (Array.isArray(a.friend) ? a.friend : []).filter(function (p) {
+      return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]);
+    }).map(function (p) { return { c: [p[0], p[1]], t: p[2] }; });
+    walkNotes = (Array.isArray(a.notes) ? a.notes : []).filter(function (n) { return n && typeof n.text === 'string' && n.text; });
     walkStartTime = a.startedAt;
     // 마지막 위치 뒤로 오래 지났으면(끝내기를 잊은 산책) 이어 하지 않고, 그때 끝난 걸로 저장할지 묻는다
     if (Date.now() - Math.max(lastT, a.savedAt || 0) > ROUTE_STALE_MS) {
@@ -525,7 +542,7 @@
 
   window.WalkEngine = {
     init: init, resume: resumeActiveRoute, autoStart: autoStart, exitIfIdle: exitIfIdle,
-    start: startWalk, stop: stopWalk, discard: discard, markHere: markHere, tagMark: tagMark,
+    start: startWalk, stop: stopWalk, discard: discard, markHere: markHere, tagMark: tagMark, addNote: addNote, NOTE_MAX: NOTE_MAX,
     state: state, missionProgress: missionProgress, missionNow: missionNow, isDemo: isDemo, now: nowMs,
     RULES: WALK_RULES, GAP_MS: GAP_MS, JITTER: JITTER, seenT: seenT,
     haversineKm: haversineKm, bearingDeg: bearingDeg, kmText: kmText, pad2: pad2,
