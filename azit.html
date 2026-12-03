@@ -3994,6 +3994,8 @@
     b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
     return b;
   }
+  // 놀기 화면 = 내 방 평소 모습(꾸미기·모델하우스 편집이 아님). 누르면 강아지가 반응하는 것만 — 꾸미는 일은 [✎ 꾸미기]에서(꾹 누르면 그리로 넘어간다)
+  function playOnly() { return view === -1 && !editMode && !HE && !!cur && cur.me; }
   function showTip(s) {
     if (view === -1) { showTools(s); return; }   // 내 방·모델하우스 편집 — 소품 위 도구 줄(11/29)
     showCard(s);
@@ -4006,9 +4008,10 @@
     var t = $('tools'); t.innerHTML = '';
     t.appendChild(el('span', 'tn', it.name));
     var row = el('div', 'tb'); t.appendChild(row);
-    var thr = canThrow(s.id);
-    if (thr) row.appendChild(toolBtn('throw', '던지기', function () { hideCard(); startAim(s.id); }, true));
-    if (canCarry(s.id)) row.appendChild(toolBtn('play', '물기', function () { hideCard(); startCarry(s.id); }, true));   // 커피잔 — 물고 다니기(12/01)
+    var thr = canThrow(s.id), withPlay = !editMode;   // 꾸미기 중엔 우리 개가 외출 중이라 놀기·던지기 없음(12/03)
+    if (thr && withPlay) row.appendChild(toolBtn('throw', '던지기', function () { hideCard(); startAim(s.id); }, true));
+    if (!withPlay) { /* 놀기 없음 */ }
+    else if (canCarry(s.id)) row.appendChild(toolBtn('play', '물기', function () { hideCard(); startCarry(s.id); }, true));   // 커피잔 — 물고 다니기(12/01)
     else row.appendChild(toolBtn('play', '놀기', function () { hideCard(); goPlay(s); }, !thr));
     var turnSign = it.turn && pic(it.spr + '_L');
     if (turnSign || it.mirror) row.appendChild(toolBtn('turn', '방향', function () {
@@ -4190,7 +4193,16 @@
       var all = spritesAt(p), k = all.map(function (x) { return x.id; }).indexOf(s.id);
       if (all.length > 1) { showTools(all[(k + 1) % all.length]); return; }
     }
-    if (s.id === 'lamp') { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기
+    if (playOnly()) {   // 놀기 화면(12/03 안권 "편집 모드랑 놀기 모드가 따로" → 가르시아 "그렇게 해줘") — 메뉴 없이 누르면 바로 논다
+      hideCard();
+      if (s.id === 'lamp') toggleLamp();
+      else if (canThrow(s.id)) throwTo(s.id, carryTarget());   // 공·장난감 — 아무 데나 던져 준다
+      else if (canCarry(s.id)) startCarry(s.id);
+      else goPlay(s);
+      return;
+    }
+    if (s.id === 'lamp' && !editMode) { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기(꾸미기 중엔 도구 줄)
+    if (editMode) { showTip(s); return; }   // 꾸미기 — 우리 개는 외출 중이라 늘 도구 줄(옮기기·방향·색·빼기·정보)
     if (tipFor === s.id && (!$('itemcard').hidden || !$('tools').hidden)) { hideCard(); if (canCarry(s.id)) startCarry(s.id); else goPlay(s); return; }   // 두 번 누르면 놀기
     showTip(s);
   }
@@ -4817,7 +4829,12 @@
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
       hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch' };
-      var h = hold; h.timer = setTimeout(function () { if (hold === h) { hold = null; armDrag(h); } }, HOLD_MS);
+      var h = hold; h.timer = setTimeout(function () {
+        if (hold !== h) return;
+        hold = null;
+        if (playOnly()) { h.toEdit = true; openAdd(); }   // 놀기 화면에서 꾹 = 꾸미기로 넘어가며 그 소품을 잡은 채(12/03) — 자리가 바뀌어도 방 점 기준이라 그대로 끈다
+        armDrag(h);
+      }, HOLD_MS);
       if (!h.touch) e.preventDefault();
       return;
     }
