@@ -6,7 +6,7 @@
 // '산책'은 탭이 아니라 모드라서 산책 화면(walk.html)에는 이 탭을 붙이지 않는다.
 // 11/30 [오늘]+[기록] 합치기(가르시아 "기록탭은 없애고 오늘탭 위에 하늘에 전체 기록 보게 … 오늘이라는 이름도 바꿔야"): 네 칸 [동네] [산책] [아지트] [워킹패스].
 //   [산책] = 예전 [오늘](index.html, 키는 그대로 'today'). [기록](walk-history.html)은 탭에서 빠지고 data-tab="history"면 [산책]에 불(밤하늘 night.html은 같은 날 sky.html로 합쳐 탭 막대 없는 한 화면).
-// 쓰는 법: 화면 맨 아래에 <script src="tabbar.js?v=13" data-tab="today|history|azit|card|town"></script>
+// 쓰는 법: 화면 맨 아래에 <script src="tabbar.js?v=16" data-tab="today|history|azit|card|town"></script>
 // 탭 높이만큼 body 아래 여백을 넣고, 높이를 CSS 변수 --tabbar-h로 알려 준다(지도 화면이 그만큼 비켜 앉게).
 // 화면 테마는 11/16부터 차분 하나뿐(뉴브루탈 모양은 지움).
 // 고치면 쓰는 화면(index·walk-history·azit·my-card·town·guardians, 시안 map-sheet-proto)의 ?v= 번호를 같이 올릴 것.
@@ -30,7 +30,24 @@
   // (지도 화면 등이 --tabbar-h만큼 비켜 앉으므로 띠를 가리지 않는다)
   var sampleOn = false;
   try { sampleOn = localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { sampleOn = false; }
-  var bandH = sampleOn ? 28 : 0;
+  // 산책 중 띠(12/03 가르시아 "산책 중에 뒤로 가기로 다른 탭을 볼 수 있어 — 그 와중에도 기록되고 있으니 알 수 있게"):
+  // 산책 화면 밖(탭 화면)에 있는 동안 탭 위에 "● 산책 중 · N분 · 돌아가기 ›" — 누르면 그 산책 화면으로.
+  // 시간 재기(go.html, petwalk_active_walk) / 길 기록(walk.html, petwalk_active_route — 3시간 넘게 멈춘 기록은 엔진처럼 끝난 것으로 봄)
+  function liveWalk() {
+    try {
+      var t = JSON.parse(localStorage.getItem('petwalk_active_walk') || 'null');
+      if (t && typeof t.startedAt === 'number') return { href: 'go.html', startedAt: t.startedAt };
+      var r = JSON.parse(localStorage.getItem('petwalk_active_route') || 'null');
+      if (r && typeof r.startedAt === 'number') {
+        var last = r.savedAt || r.startedAt;
+        if (Array.isArray(r.samples) && r.samples.length) last = Math.max(last, r.samples[r.samples.length - 1][2] || 0);
+        if (Date.now() - last <= 3 * 60 * 60 * 1000) return { href: 'walk.html', startedAt: r.startedAt };
+      }
+    } catch (e) { /* 못 읽으면 띠 없이 */ }
+    return null;
+  }
+  var live = liveWalk();
+  var bandH = (sampleOn ? 28 : 0) + (live ? 36 : 0);
 
   var style = document.createElement('style');
   var common =
@@ -41,6 +58,13 @@
     '.sample-band{display:flex;align-items:center;justify-content:center;gap:10px;height:28px;background:var(--line,#4a3f35);color:#fff;' +
       'font:700 12px Pretendard,-apple-system,"Malgun Gothic",sans-serif;}' +
     '.sample-band a{color:var(--hl,#ffd9c9);text-decoration:underline;}' +
+    '.live-band{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;text-decoration:none;' +
+      'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border-top:1.5px solid var(--panel-border,#e6d6c1);' +
+      'font:800 14px Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;}' +
+    '.live-band i{width:9px;height:9px;border-radius:50%;background:#d6453d;box-shadow:0 0 0 0 rgba(214,69,61,0.6);animation:livePulse 1.6s ease-out infinite;}' +
+    '.live-band u{text-decoration:underline;text-underline-offset:3px;}' +
+    '@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(214,69,61,0.6);}100%{box-shadow:0 0 0 8px rgba(214,69,61,0);}}' +
+    '@media (prefers-reduced-motion: reduce){.live-band i{animation:none;}}' +
     '.tabbar{position:relative;display:flex;justify-content:center;' +
       'height:calc(58px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);' +
       'background:var(--panel,#fffaf3);border-top:1.5px solid var(--panel-border,#e6d6c1);}' +
@@ -81,6 +105,31 @@
       off.textContent = '샘플 끄기';
       band.appendChild(off);
       wrap.appendChild(band);
+    }
+    if (live) {
+      var lb = document.createElement('a');
+      lb.className = 'live-band';
+      lb.href = live.href;
+      lb.setAttribute('role', 'status');
+      var dot = document.createElement('i');
+      dot.setAttribute('aria-hidden', 'true');
+      var txt = document.createElement('span');
+      var back = document.createElement('u');
+      back.textContent = '돌아가기 ›';
+      lb.appendChild(dot); lb.appendChild(txt); lb.appendChild(back);
+      var tick = function () {
+        var m = Math.max(0, Math.floor((Date.now() - live.startedAt) / 60000));
+        txt.textContent = '산책 중 · ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분');
+      };
+      tick();
+      setInterval(tick, 20000);
+      wrap.appendChild(lb);
+      // 산책을 끝내고 뒤로 가기로 돌아온 화면(bfcache)이면 띠를 걷는다
+      window.addEventListener('pageshow', function () {
+        if (liveWalk() || !lb.parentNode) return;
+        lb.parentNode.removeChild(lb);
+        document.documentElement.style.setProperty('--tabbar-h', 'calc(' + (58 + (sampleOn ? 28 : 0)) + 'px + env(safe-area-inset-bottom, 0px))');
+      });
     }
     wrap.appendChild(nav);
     document.body.appendChild(wrap);
