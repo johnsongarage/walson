@@ -18,10 +18,25 @@
   // 스위치: true = 모두 · 'admin' = 운영자 기기(GitHub 토큰 petwalk_admin_token — 모델하우스 편집과 같은 것)에서만 · 그 밖 = 끔(12/03 가르시아 "배포해 두고 관리자만").
   //   'admin'은 화면만 가리는 것 — 진짜 문은 서버(docs/supabase-account.sql 가입 문: 처음 한 명만 받고 그 뒤 새 가입은 서버가 거절)
   function adminDevice() { try { return !!localStorage.getItem('petwalk_admin_token'); } catch (e) { return false; } }
+  // 초대(12/03 가르시아 "원하는 유저만 열어 주는 기능"): 운영자가 보낸 링크 ?invite=코드로 들어오면 이 휴대폰에 기억(walson_invite — 백업·옮기기 파일엔 안 실음).
+  //   'admin' 동안엔 운영자 기기와 초대받은 기기에만 보인다. 서버도 코드를 확인한다(supabase-account.sql walson_invite_open·confirm — 코드는 한 번만).
+  var INVITE = 'walson_invite';
+  function invite() { try { var v = localStorage.getItem(INVITE) || ''; return /^[A-F0-9]{8}$/.test(v) ? v : ''; } catch (e) { return ''; } }
+  (function catchInvite() {
+    try {
+      var q = new URLSearchParams(location.search), v = String(q.get('invite') || '').trim().toUpperCase();
+      if (!q.has('invite')) return;
+      if (/^[A-F0-9]{8}$/.test(v)) localStorage.setItem(INVITE, v);
+      q.delete('invite');
+      var left = q.toString();
+      history.replaceState(history.state, '', location.pathname + (left ? '?' + left : '') + location.hash);
+    } catch (e) { /* 그대로 */ }
+  })();
+  function invited() { return !adminDevice() && !!invite(); }
   function conf() {
     var c = window.WALSON_CONFIG || {}, b = c.cloudBackup;
     if (!(b && b.url && b.anonKey)) return null;
-    return c.account === true || (c.account === 'admin' && adminDevice()) ? b : null;
+    return c.account === true || (c.account === 'admin' && (adminDevice() || !!invite())) ? b : null;
   }
   function base() { return conf().url.replace(/\/$/, ''); }
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
@@ -87,7 +102,10 @@
     if (!conf()) return Promise.reject(new Error('카카오 로그인이 아직 준비되지 않았어요.'));
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이에요. 샘플을 끄고 다시 해 주세요.'));
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (h) {
+    // 초대받은 기기는 카카오로 가기 직전 서버에 코드를 보여 10분짜리 표를 연다(운영자 기기는 건너뜀)
+    var gate = invited() ? fetch(base() + '/rest/v1/rpc/walson_invite_open', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
+      .then(answer, offline).then(function (ok) { if (ok !== true) throw new Error('초대 코드를 쓸 수 없어요(이미 썼거나 없는 코드예요). 보낸 사람에게 물어봐 주세요.'); }) : Promise.resolve();
+    return gate.then(function () { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); }).then(function (h) {
       write(PKCE, { v: v, at: Date.now() });
       location.assign(base() + '/auth/v1/authorize?provider=kakao&redirect_to=' + encodeURIComponent(backUrl()) +
         '&code_challenge=' + b64url(new Uint8Array(h)) + '&code_challenge_method=s256');
@@ -114,7 +132,15 @@
     if (!code || !p || !p.v) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
     return fetch(base() + '/auth/v1/token?grant_type=pkce', { method: 'POST', headers: headers(), body: JSON.stringify({ auth_code: code, code_verifier: p.v }) })
       .then(answer, offline)
-      .then(function (r) { keep(r, null); return fetchMine(); })
+      .then(function (r) {
+        keep(r, null);
+        if (!invited()) return fetchMine();
+        // 초대받은 기기: 같은 코드로 한 번 더 확인해야 서버가 기록 칸을 열어 준다
+        return rest('POST', '/rest/v1/rpc/walson_invite_confirm', { p_code: invite() }).then(function (x) {
+          if (x.j !== true) { write(KEY, null); throw new Error('초대 코드를 확인하지 못했어요. 보낸 사람에게 새 코드를 받아 주세요.'); }
+          return fetchMine();
+        });
+      })
       .then(function (remote) { return { remote: remote }; });
   }
 

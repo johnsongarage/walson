@@ -30,10 +30,52 @@ alter table public.walson_account_allow enable row level security;
 revoke all on public.walson_account_gate from anon, authenticated;
 revoke all on public.walson_account_allow from anon, authenticated;
 
--- 새 가입마다: 열려 있으면 통과 · 운영자 자리가 남았으면 받아 허용 목록에 · 아니면 거절(가입 자체가 취소된다)
+-- 초대(2026-12-03 가르시아 "원하는 유저만 열어 주는 기능"): 운영자가 SQL Editor에서 코드를 만들어 링크로 보낸다 —
+--   select public.walson_invite_new('콩이 엄마');   → 'A1B2C3D4' → https://johnsongarage.co.kr/walson/profile.html?invite=A1B2C3D4#account-start
+--   보기: select code, memo, created_at, used_at, user_id from public.walson_invites order by created_at desc;
+--   거두기(아직 안 쓴 코드): delete from public.walson_invites where code = 'A1B2C3D4' and used_at is null;
+--   흐름: 받은 사람 앱이 카카오로 가기 직전 walson_invite_open(코드) → 그 코드에 10분짜리 표가 열림 → 새 가입이 들어오면 문지기가 열린 표를 그 사람에게 묶음
+--   → 돌아와서 walson_invite_confirm(코드)로 한 번 더 확인해야 허용 목록에. 그 10분 사이 남이 끼어들어 가입해도 코드가 없으면 확인을 못 해 기록 칸을 못 쓴다.
+--   코드는 한 번만(묶이면 끝). 묶였는데 확인 안 된 계정 찾기: select * from public.walson_invites where user_id is not null and user_id not in (select user_id from public.walson_account_allow);
+create table if not exists public.walson_invites (
+  code       text primary key check (code ~ '^[A-F0-9]{8}$'),
+  memo       text check (length(memo) <= 100),
+  created_at timestamptz not null default now(),
+  opened_at  timestamptz,
+  user_id    uuid references auth.users (id) on delete set null,
+  used_at    timestamptz
+);
+alter table public.walson_invites enable row level security;
+revoke all on public.walson_invites from anon, authenticated;
+
+create or replace function public.walson_invite_new(p_memo text default null)
+returns text language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  loop
+    c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
+    exit when not exists (select 1 from public.walson_invites where code = c);
+  end loop;
+  insert into public.walson_invites (code, memo) values (c, p_memo);
+  return c;
+end $$;
+revoke all on function public.walson_invite_new(text) from public, anon, authenticated;   -- 운영자(SQL Editor)만
+
+-- 받은 사람 앱: 카카오로 가기 직전(로그인 전이라 anon). 안 쓴 코드면 10분짜리 표를 연다
+create or replace function public.walson_invite_open(p_code text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if p_code is null or upper(p_code) !~ '^[A-F0-9]{8}$' then return false; end if;
+  update public.walson_invites set opened_at = now() where code = upper(p_code) and used_at is null;
+  return found;
+end $$;
+revoke all on function public.walson_invite_open(text) from public;
+grant execute on function public.walson_invite_open(text) to anon, authenticated;
+
+-- 새 가입마다: 열려 있으면 통과 · 운영자 자리가 남았으면 받아 허용 목록에 · 10분 안에 열린 초대 표가 있으면 그 사람에게 묶음 · 아니면 거절(가입 자체가 취소된다)
 create or replace function public.walson_account_gatekeep()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare g record;
+declare g record; c text;
 begin
   select open, admin_slots into g from public.walson_account_gate where id = 1 for update;
   if g.open is true then return new; end if;
@@ -42,8 +84,27 @@ begin
     insert into public.walson_account_allow (user_id) values (new.id) on conflict (user_id) do nothing;
     return new;
   end if;
+  select code into c from public.walson_invites
+    where used_at is null and opened_at > now() - interval '10 minutes' order by opened_at limit 1 for update skip locked;
+  if c is not null then
+    update public.walson_invites set user_id = new.id, used_at = now() where code = c;
+    return new;   -- 허용 목록엔 아직 아님 — 돌아와서 walson_invite_confirm(코드)로
+  end if;
   raise exception 'walson: sign-up closed';
 end $$;
+
+-- 받은 사람 앱: 로그인한 뒤 같은 코드로 확인 → 허용 목록에
+create or replace function public.walson_invite_confirm(p_code text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or p_code is null then return false; end if;
+  if not exists (select 1 from public.walson_invites where code = upper(p_code) and user_id = me) then return false; end if;
+  insert into public.walson_account_allow (user_id) values (me) on conflict (user_id) do nothing;
+  return true;
+end $$;
+revoke all on function public.walson_invite_confirm(text) from public, anon;
+grant execute on function public.walson_invite_confirm(text) to authenticated;
 drop trigger if exists walson_account_gatekeep on auth.users;
 create trigger walson_account_gatekeep after insert on auth.users
   for each row execute function public.walson_account_gatekeep();

@@ -80,6 +80,28 @@
   style.textContent = common + softCss;
   document.head.appendChild(style);
 
+  // 산책 중 띠 — "● 산책 중 · N분 · 돌아가기 ›", 누르면 그 산책 화면으로
+  function liveBand(lv) {
+    var lb = document.createElement('a');
+    lb.className = 'live-band';
+    lb.href = lv.href;
+    lb.setAttribute('role', 'status');
+    var dot = document.createElement('i');
+    dot.setAttribute('aria-hidden', 'true');
+    var txt = document.createElement('span');
+    var back = document.createElement('u');
+    back.textContent = '돌아가기 ›';
+    lb.appendChild(dot); lb.appendChild(txt); lb.appendChild(back);
+    lb.__start = lv.startedAt;
+    lb.__draw = function () {
+      var m = Math.max(0, Math.floor((Date.now() - lb.__start) / 60000));
+      txt.textContent = '산책 중 · ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분');
+    };
+    lb.__draw();
+    lb.__tick = setInterval(lb.__draw, 20000);
+    return lb;
+  }
+
   function build() {
     var nav = document.createElement('nav');
     nav.className = 'tabbar';
@@ -107,31 +129,16 @@
       band.appendChild(off);
       wrap.appendChild(band);
     }
-    if (live) {
-      var lb = document.createElement('a');
-      lb.className = 'live-band';
-      lb.href = live.href;
-      lb.setAttribute('role', 'status');
-      var dot = document.createElement('i');
-      dot.setAttribute('aria-hidden', 'true');
-      var txt = document.createElement('span');
-      var back = document.createElement('u');
-      back.textContent = '돌아가기 ›';
-      lb.appendChild(dot); lb.appendChild(txt); lb.appendChild(back);
-      var tick = function () {
-        var m = Math.max(0, Math.floor((Date.now() - live.startedAt) / 60000));
-        txt.textContent = '산책 중 · ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분');
-      };
-      tick();
-      setInterval(tick, 20000);
-      wrap.appendChild(lb);
-      // 산책을 끝내고 뒤로 가기로 돌아온 화면(bfcache)이면 띠를 걷는다
-      window.addEventListener('pageshow', function () {
-        if (liveWalk() || !lb.parentNode) return;
-        lb.parentNode.removeChild(lb);
-        document.documentElement.style.setProperty('--tabbar-h', 'calc(' + (58 + (sampleOn ? 28 : 0)) + 'px + env(safe-area-inset-bottom, 0px))');
-      });
-    }
+    if (live) wrap.appendChild(liveBand(live));
+    // 뒤로 가기로 돌아온 화면(bfcache — 휴대폰이 떠나기 전 화면을 그대로 꺼냄)은 스크립트가 다시 돌지 않는다:
+    // 산책을 시작하고 뒤로 오면 띠가 없었고(12/03 가르시아 "산책 시작 누르고 뒤로 가기 — 산책 중 안내가 안 보여"), 끝내고 오면 띠가 남았다 — 보일 때마다 다시 본다
+    window.addEventListener('pageshow', function () {
+      var now = liveWalk(), lb = wrap.querySelector('.live-band');
+      if (now && !lb) wrap.insertBefore(liveBand(now), nav);
+      else if (!now && lb) { clearInterval(lb.__tick); lb.parentNode.removeChild(lb); }
+      else if (now && lb) { lb.href = now.href; lb.__start = now.startedAt; lb.__draw(); }
+      document.documentElement.style.setProperty('--tabbar-h', 'calc(' + (58 + (sampleOn ? 28 : 0) + (now ? 36 : 0)) + 'px + env(safe-area-inset-bottom, 0px))');
+    });
     wrap.appendChild(nav);
     document.body.appendChild(wrap);
   }
