@@ -59,7 +59,7 @@
   //  묻고 나서 REST_AUTO_AFTER_MS 더 답이 없으면 멈춘 시각에 끝난 걸로 저장. 걷는 동안엔 몇 시간이든 끊지 않는다.
   //  화면이 꺼져 있으면 웹앱이 멈춰서, 다시 열 때(이어 하기·다시 보일 때) ROUTE_STALE_MS 넘게 소식이 없었으면 묻지 않고 그때 끝난 걸로 저장
   var ROUTE_STALE_MS = 60 * 60 * 1000;
-  var REST_RADIUS_KM = 0.05, REST_ASK_MS = 20 * 60 * 1000, REST_AUTO_AFTER_MS = 40 * 60 * 1000;
+  var REST_RADIUS_KM = 0.05, REST_ASK_MS = 30 * 60 * 1000, REST_AUTO_AFTER_MS = 30 * 60 * 1000;   // 같은 날 "20분은 너무 짧을까?" → 30분(자동 끝은 총 60분 그대로)
 
   function isDemo() { return !!(window.PetwalkDemoGeo && PetwalkDemoGeo.on); }
   function nowMs() { return isDemo() ? PetwalkDemoGeo.now() : Date.now(); }
@@ -352,7 +352,7 @@
     if (!restAskedAt && now - at >= REST_ASK_MS && now >= restSnoozeTo) { restAskedAt = now; emit('onRest', 'ask', at); return; }
     if (restAskedAt && now - restAskedAt >= REST_AUTO_AFTER_MS) autoEnd(at);
   }
-  // [계속 걸어요] — 이번 멈춤은 20분 뒤에 다시 묻는다
+  // [계속 걸어요] — 이번 멈춤은 30분 뒤에 다시 묻는다
   function restKeep() { restAskedAt = 0; restSnoozeTo = nowMs() + REST_ASK_MS; }
   // 멈춘 시각에 끝내기 — 1분이 안 되면(켜자마자 잊음) 저장하지 않고 지운다
   function autoEnd(at) {
