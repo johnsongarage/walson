@@ -2,6 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<!-- 미리 받기 판(?warm=1 — 12/03 가르시아 "로딩 화면에서 아지트가 백그라운드에서 미리 로딩되게"): 다른 탭이 숨은 칸(iframe)으로 열어 그림·스크립트를 휴대폰에 받아 둔다(sw.js 캐시).
+     이 판은 아무것도 남기지 않는다 — 저장(localStorage·sessionStorage)은 버리고, 바깥 서버·보내기(fetch·sendBeacon)는 막고, 같은 곳 GET만 -->
+<script>if (/[?&]warm=1(&|$)/.test(location.search)) { try {
+  var noop = function () {}; Storage.prototype.setItem = noop; Storage.prototype.removeItem = noop; Storage.prototype.clear = noop;
+  var f0 = window.fetch; window.fetch = function (u, o) { var url = new URL(typeof u === 'string' ? u : u.url, location.href), m = (o && o.method) || (u && u.method) || 'GET';
+    return url.origin === location.origin && String(m).toUpperCase() === 'GET' ? f0.apply(this, arguments) : Promise.reject(new Error('warm')); };
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return true; };
+  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (new URL(u, location.href).origin !== location.origin) throw new Error('warm'); return xo.apply(this, arguments); };
+  window.__walsonWarm = true;
+} catch (e) { /* 그대로 */ } }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>산책 아지트</title>
 <link rel="manifest" href="manifest.json">
@@ -6530,6 +6540,6 @@
     dogs: function () { return [host, guest].map(function (d) { var q = P(d.i, d.j); return { i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
-<script src="tabbar.js?v=15" data-tab="azit"></script>
+<script src="tabbar.js?v=16" data-tab="azit"></script>
 </body>
 </html>
