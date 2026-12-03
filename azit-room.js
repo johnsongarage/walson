@@ -594,6 +594,19 @@
     return t;
   }
   function cleanHidden(raw) { return Array.isArray(raw) ? raw.filter(function (id) { return !!byId(ITEMS, id); }) : []; }
+  // 같이 사는 아이(12/03 가르시아 "3마리까지 · 아지트에 추가한 강아지를 어떻게 관리" → "추천안대로 만들어") — 아이 id(dogs.js others)마다
+  // 견종 도트 dog · 머리 장식 acc · 역할 role · 성격 fl · 사진으로 그린 캐릭터 png(방 그림, art). 이 휴대폰에만(친구에게 가는 방 모습엔 대표 강아지만)
+  function cleanKids(k) {
+    var o = {}; if (!k || typeof k !== 'object') return o;
+    Object.keys(k).slice(0, 4).forEach(function (id) {
+      var v = k[id]; if (!/^[a-z0-9]{1,24}$/i.test(id) || id === 'main' || !v || typeof v !== 'object') return;
+      var r = { dog: byId(DOGS, v.dog) ? v.dog : null, acc: cleanAcc(v.acc || ''), role: typeof v.role === 'string' ? v.role.slice(0, 20) : '',
+        fl: ['up', 'care', 'tsun'].indexOf(v.fl) >= 0 ? v.fl : 'tsun' };
+      if (typeof v.png === 'string' && v.png.indexOf('data:image/png;base64,') === 0 && v.png.length < 80000) { r.png = v.png; if (v.art === true) r.art = true; }
+      o[id] = r;
+    });
+    return o;
+  }
   function cleanAcc(a) { return (a === '' || byId(ACCS, a)) ? a : ''; }   // 처음엔 머리 위 장식 없이(11/29 가르시아 "머리 리본은 기본적으로 안 쓰고 있게" — 예전 기본은 리본)
   // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — { up: {h, t}, down: {h, t} }
   // h = 색(0~359, -1 = 무채색), t = 톤(0 연하게 ~ 1 진하게). 그리기는 azit.html wallTint(크림 방 위에 벽 자리만 다시 칠함). 없으면 null = 고른 기본 벽지
@@ -665,6 +678,7 @@
       floor: cleanFloor(s.floor),   // 바닥 색·재질(11/30) — null이면 방 그림 바닥
       dye: cleanDye(s.dye),         // 소품 색(11/30) — { 소품 id: 색 이름 }
       acc: cleanAcc(s.acc),
+      kids: cleanKids(s.kids),   // 같이 사는 아이(12/03)
       hidden: cleanHidden(s.hidden),
       pos: newPos ? cleanPos(s.pos) : {},
       turn: cleanTurn(s.turn),   // 팻말 보는 방향(11/27)
@@ -694,6 +708,7 @@
     if (st.sample) { o.sample = true; o.sampleV = st.sampleV; }
     if (st.undo) o.undo = st.undo;
     if (st.photoDog) { o.photoDog = st.photoDog; if (st.dogPhoto) o.dogPhoto = true; }
+    if (st.kids && Object.keys(st.kids).length) o.kids = st.kids;
     return WalsonStore.setJSON(KEY, o);
   }
   // [이 방처럼 놓기](11/23 모델하우스 2단계) — 모델하우스 room의 벽지·머리 장식·자리를 내 방으로. 그 방 소품 자리를 모두 옮기고(빼 뒀으면 다시 넣음 —
