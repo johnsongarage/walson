@@ -320,11 +320,12 @@
     '.wsp{position:fixed;inset:0;z-index:2100;background:rgba(5,6,26,0);transition:background .3s;display:flex;flex-direction:column;justify-content:center}' +
     '.wsp.on{background:rgba(5,6,26,.86)}' +
     '.wsp .row{display:flex;align-items:center;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px calc(50vw - min(39vw,170px));scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}' +
-    '.wsp .row::-webkit-scrollbar{display:none}' +
+    '.wsp .row::-webkit-scrollbar{display:none}.wsp .row{user-select:none;-webkit-user-select:none;cursor:grab}.wsp .row.drag{cursor:grabbing}.wsp .row img{-webkit-user-drag:none;cursor:pointer}' +
     '.wsp .row img{flex:none;display:block;width:auto;height:auto;max-height:min(62vh,520px);max-width:86vw;border-radius:14px;border:4px solid #fffaf0;scroll-snap-align:center;box-shadow:0 10px 28px rgba(0,0,0,.5);' +
     'transition:transform .5s cubic-bezier(.2,.85,.3,1),opacity .35s;background:#f6f0e6}' +
     '.wsp .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:26px;line-height:1;cursor:pointer}' +
     '.wsp .dots{display:flex;justify-content:center;gap:7px;margin-top:6px}.wsp .dots b{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3)}.wsp .dots b.on{background:#fff}' +
+    '@media (max-width:600px){.wsp .row img{max-width:74vw}}' +   /* 12/03 휴대폰 — 옆 사진이 손가락으로 누를 만큼 보이게 */
     '@media (prefers-reduced-motion: reduce){.wsp,.wsp .row img{transition:none}}';
   function css() { if (document.getElementById('wst-css')) return; var st = document.createElement('style'); st.id = 'wst-css'; st.textContent = CSS; document.head.appendChild(st); }
 
@@ -351,11 +352,18 @@
   function spread(list, from) {
     css(); if (open) open.close(true);
     var el = document.createElement('div'); el.className = 'wsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '산책 사진');
-    el.innerHTML = '<div class="row">' + list.map(function (p, i) { return '<img alt="산책 사진 ' + (i + 1) + '" src="' + p.url + '">'; }).join('') + '</div>' +
+    el.innerHTML = '<div class="row">' + list.map(function (p, i) { return '<img alt="산책 사진 ' + (i + 1) + '" src="' + p.url + '" draggable="false">'; }).join('') + '</div>' +
       (list.length > 1 ? '<div class="dots" aria-hidden="true">' + list.map(function (p, i) { return '<b' + (i ? '' : ' class="on"') + '></b>'; }).join('') + '</div>' : '') +
       '<button type="button" class="x" aria-label="닫기">×</button>';
     document.body.appendChild(el);
     var row = el.querySelector('.row'), imgs = row.querySelectorAll('img'), dots = el.querySelectorAll('.dots b');
+    // 양 끝 여백 — 첫 장·마지막 장도 가운데에 올 만큼(사진 폭이 저마다라 그림을 읽은 뒤 다시)
+    function ends() {
+      var a = imgs[0], z = imgs[imgs.length - 1], hw = row.clientWidth / 2; if (!a) return;
+      row.style.paddingLeft = Math.max(12, hw - a.offsetWidth / 2) + 'px'; row.style.paddingRight = Math.max(12, hw - z.offsetWidth / 2) + 'px';
+    }
+    ends();
+    Array.prototype.forEach.call(imgs, function (im) { if (!im.complete) im.addEventListener('load', ends); });
     // 처음엔 모두 묶음 자리에 겹쳐 있다가 → 제자리로
     var fr = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
     if (fr && !REDUCE) {
@@ -368,27 +376,79 @@
       Array.prototype.forEach.call(imgs, function (im, i) { im.style.transition = ''; im.style.transitionDelay = (i * 45) + 'ms'; im.style.transform = ''; im.style.opacity = ''; });
     }
     requestAnimationFrame(function () { el.classList.add('on'); });
-    row.addEventListener('scroll', function () {
-      if (!dots.length) return;
+    // 지금 가운데 사진 · 가운데로 옮기기
+    var want = -1;   // 옮기는 중이면 그 사진(휠·화살표를 연달아 눌러도 한 장씩 차례로)
+    function cur() {
+      if (want >= 0) return want;
       var mid = row.scrollLeft + row.clientWidth / 2, best = 0, bd = 1e9;
       Array.prototype.forEach.call(imgs, function (im, i) { var d = Math.abs(im.offsetLeft + im.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    function leftOf(i) { var im = imgs[i]; return im ? im.offsetLeft + im.offsetWidth / 2 - row.clientWidth / 2 : row.scrollLeft; }
+    var snapT = 0;
+    function center(i) {   // 12/03 가르시아 "펼쳐진 사진들 중에 옆을 누르면 그 사진이 가운데로"
+      i = Math.max(0, Math.min(imgs.length - 1, i)); want = i;
+      row.style.scrollSnapType = 'none'; clearTimeout(snapT);   // 끌다 놓은 자리에서 딸깍 붙지 않고 부드럽게
+      try { row.scrollTo({ left: leftOf(i), behavior: REDUCE ? 'auto' : 'smooth' }); } catch (e) { row.scrollLeft = leftOf(i); }
+      snapT = setTimeout(function () { want = -1; row.style.scrollSnapType = ''; }, REDUCE ? 0 : 650);
+    }
+    row.addEventListener('scroll', function () {
+      if (!dots.length) return;
+      var best = cur();
       Array.prototype.forEach.call(dots, function (d, i) { d.classList.toggle('on', i === best); });
     }, { passive: true });
-    // PC — 마우스로 끌어 넘기기
+    row.addEventListener('dragstart', function (e) { e.preventDefault(); });   // PC — 그림 끌어가기(유령 그림)가 넘기기를 막았다
+    // PC — 마우스로 끌어 넘기기. 세게 휙 끌면 여러 장 넘어감(놓을 때 속도만큼 더 가서 가장 가까운 사진에 멈춤)
     var drag = null;
-    row.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; drag = { x: e.clientX, s: row.scrollLeft, moved: false }; row.style.scrollSnapType = 'none'; });
+    row.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      clearTimeout(snapT); want = -1;
+      drag = { x: e.clientX, s: row.scrollLeft, moved: false, from: cur(), pts: [{ x: e.clientX, t: e.timeStamp }] };
+      row.style.scrollSnapType = 'none'; row.classList.add('drag');
+    });
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    function onMove(e) { if (!drag) return; var dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; row.scrollLeft = drag.s - dx; }
-    function onUp() { if (!drag) return; var mv = drag.moved; drag = null; row.style.scrollSnapType = ''; if (mv) { el.__moved = Date.now(); } }
+    window.addEventListener('pointercancel', onUp);
+    function onMove(e) {
+      if (!drag) return; var dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 5) drag.moved = true;
+      row.scrollLeft = drag.s - dx;
+      drag.pts.push({ x: e.clientX, t: e.timeStamp }); if (drag.pts.length > 8) drag.pts.shift();
+    }
+    function onUp(e) {
+      if (!drag) return; var d = drag; drag = null; row.classList.remove('drag');
+      if (!d.moved) { row.style.scrollSnapType = ''; return; }
+      el.__moved = Date.now();
+      var now = e && e.timeStamp || 0, p = d.pts.filter(function (q) { return now - q.t < 120; }), v = 0;
+      if (p.length > 1) v = (p[p.length - 1].x - p[0].x) / Math.max(16, p[p.length - 1].t - p[0].t);   // px/ms, 오른쪽으로 끌면 +
+      var aim = row.scrollLeft - v * 420, best = 0, bd = 1e9;
+      Array.prototype.forEach.call(imgs, function (im, i) { var dd = Math.abs(leftOf(i) - aim); if (dd < bd) { bd = dd; best = i; } });
+      var dx = (e && e.clientX || d.x) - d.x;
+      if (best === d.from && Math.abs(dx) > 40) best = d.from + (dx < 0 ? 1 : -1);   // 조금만 끌어도 한 장은 넘어가게
+      center(best);
+    }
+    // PC 휠 — 위아래로 굴려도 옆으로 한 장씩
+    var wheelAt = 0;
+    row.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault(); var t = Date.now(); if (t - wheelAt < 350) return; wheelAt = t;
+      center(cur() + (e.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
+    // 옆 사진을 누르면 그 사진이 가운데로
+    row.addEventListener('click', function (e) {
+      if (e.target.tagName !== 'IMG') return;
+      if (el.__moved && Date.now() - el.__moved < 300) return;
+      var i = Array.prototype.indexOf.call(imgs, e.target);
+      if (i >= 0 && i !== cur()) center(i);
+    });
     function close(now) {
       if (!el.parentNode) return; open = null;
-      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', key);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', key);
       if (now || REDUCE) { el.remove(); return; }
       el.classList.remove('on'); Array.prototype.forEach.call(imgs, function (im) { im.style.opacity = '0'; im.style.transform = 'scale(.9)'; });
       setTimeout(function () { el.remove(); }, 300);
     }
-    function key(e) { if (e.key === 'Escape') close(); }
+    function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); center(cur() + (e.key === 'ArrowRight' ? 1 : -1)); } }   // 브라우저가 스스로 조금 미는 것과 겹치지 않게
     window.addEventListener('keydown', key);
     el.addEventListener('click', function (e) {
       if (el.__moved && Date.now() - el.__moved < 300) return;
