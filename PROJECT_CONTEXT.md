@@ -5412,3 +5412,8 @@ Black Han Sans 굵게 뭉개짐 0곳. 실제 폰은 아직.
   서버 가입 문(`docs/supabase-account.sql` — `walson_account_gate` open·admin_slots, `walson_account_allow`, auth.users 가입 트리거가 닫힌 동안 운영자 자리 밖 새 가입을 거절, 기록 칸 RLS도 허용 목록만).
   로컬 Postgres 16으로 SQL을 두 번 실행(다시 실행해도 됨)하고 문 시험(첫 가입 받음 · 다음 가입 거절 · 남의 칸 거절 · 닫힌 뒤 목록 밖은 못 봄 · anon 못 봄 · 탈퇴) 통과. 앱 시험 24개·백업 묻기 18개 통과.
 - **배포**: 12/03 "배포해 두고" — 카카오 가입은 운영자 기기만(서버 설정 전이라 눌러도 로그인은 아직 안 됨).
+- 12/03 가르시아 "원하는 유저만 열어 주는 기능도 더해 줘": 초대 코드 — 운영자가 Supabase SQL Editor에서 `select public.walson_invite_new('메모');`(16진 8자) →
+  링크 `https://johnsongarage.co.kr/walson/profile.html?invite=코드#account-start`. 받은 기기는 코드를 기억(`walson_invite` — 주소에서 바로 지움, 백업·옮기기 파일엔 안 실음)하고 'admin' 동안에도 가입 칸이 보인다.
+  서버: 카카오로 가기 직전 `walson_invite_open`(안 쓴 코드면 10분짜리 표) → 가입 트리거가 열린 표를 새 사람에게 묶음 → 돌아와 `walson_invite_confirm`(같은 코드)이 맞아야 허용 목록.
+  그 10분 사이 남이 끼어들어 가입해도 코드가 없으면 확인을 못 해 기록 칸을 못 쓴다. 코드는 한 번만, 10분 지난 표는 안 받음. 거두기·보기 SQL은 `docs/supabase-account.sql` 머리말.
+  로컬 Postgres로 초대 시험(코드 없는 가입 거절 · 표 열고 가입 → 맞는 코드만 확인 · 같은 코드 다시 못 씀 · 끼어든 사람 못 씀 · 10분 지난 표 거절 · anon은 코드 못 만듦) 통과, 앱 시험 30개·백업 묻기 18개 통과. account.js v2·cloud-backup.js v11·backup.js v13.
