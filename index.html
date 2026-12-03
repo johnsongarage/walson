@@ -61,7 +61,13 @@
     var named = false;
     try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
     if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace((named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : ''));
-    else location.replace('town.html' + q);
+    // 12/03 가르시아 "그렇게 해줘"(아지트 첫 번째 탭): 한 번이라도 산책한 사람도 브라우저로 열면 [아지트]부터.
+    // 공원·가게 홍보로 온 사람(?from=park·partner — 그 장소를 보러 옴)·산책 중·샘플은 예전처럼 [동네]
+    else {
+      var toTown = /[?&]from=(park|partner)\b/.test(q);
+      try { var ls2 = window.localStorage; if (ls2.getItem('petwalk_sample_mode') === '1' || ls2.getItem('petwalk_active_walk') || ls2.getItem('petwalk_active_route')) toTown = true; } catch (e5) { toTown = true; }
+      location.replace((toTown ? 'town.html' : 'azit.html') + q);
+    }
   } catch (e) { /* 모르면 [오늘] 그대로 */ }
 })();
 </script>
