@@ -789,6 +789,10 @@
     setTimeout(function () { $('account').scrollIntoView({ block: 'start' }); }, 0);
     busy('카카오 로그인 마무리하는 중…');
     A.finish().then(function (r) {
+      var fromFirst = false;
+      try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
+      // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
+      if (!r.remote && fromFirst) return A.save().then(function () { location.replace('first-star.html'); });
       if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개).'); paint(); });
       var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0;
       return B.importAll(r.remote.obj, merge).then(function () { return A.save(); }).then(function (x) {
