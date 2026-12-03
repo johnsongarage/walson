@@ -54,8 +54,12 @@
   function seenT(p) { return p.s || p.t; }   // 그 자리에서 위치를 마지막으로 받은 시각(제자리 흔들림을 건너뛴 동안 늘어난다)
   // 앱이 아예 닫혀도(아이폰이 숨겨 둔 앱을 정리) 이어지게 진행 중인 산책을 이 휴대폰에만 저장한다. 시연 모드 산책은 저장 안 함.
   // 저장 모양(store.js activeRoute): { v:1, startedAt, samples:[[lat,lng,ms]], liveKm, visited, gapMs, savedAt }
-  var ROUTE_STALE_MS = 3 * 60 * 60 * 1000;
-  var REST_RADIUS_KM = 0.05, REST_ASK_MS = 20 * 60 * 1000;
+  // 끝내기를 깜빡했을 때(12/03 가르시아 "끄는 걸 깜빡할 가능성이 매우 높아 · 실제로 산책 중일 수도" → "이대로"):
+  //  같은 자리(REST_RADIUS_KM 안)에 REST_ASK_MS 머물면 화면이 "아직 산책 중이에요?"를 묻고 화면 켜 두기를 푼다(onRest 'ask'),
+  //  묻고 나서 REST_AUTO_AFTER_MS 더 답이 없으면 멈춘 시각에 끝난 걸로 저장. 걷는 동안엔 몇 시간이든 끊지 않는다.
+  //  화면이 꺼져 있으면 웹앱이 멈춰서, 다시 열 때(이어 하기·다시 보일 때) ROUTE_STALE_MS 넘게 소식이 없었으면 묻지 않고 그때 끝난 걸로 저장
+  var ROUTE_STALE_MS = 60 * 60 * 1000;
+  var REST_RADIUS_KM = 0.05, REST_ASK_MS = 20 * 60 * 1000, REST_AUTO_AFTER_MS = 40 * 60 * 1000;
 
   function isDemo() { return !!(window.PetwalkDemoGeo && PetwalkDemoGeo.on); }
   function nowMs() { return isDemo() ? PetwalkDemoGeo.now() : Date.now(); }
@@ -197,6 +201,8 @@
   // why: 'start' | 'resume' — 화면이 화면 켜 두기·출발 시각·시계를 맞춘다(새로 시작이면 주머니 안내도)
   function enterWalking(why) {
     walking = true;
+    restAskedAt = 0; restSnoozeTo = 0; restAt = null;
+    clearInterval(restTimer); restTimer = setInterval(checkRest, 30000);
     emit('onState', state(), why);
     watchId = navigator.geolocation.watchPosition(onWalkFix, function (err) {
       // 위치 권한이 꺼져 있고 아직 한 점도 못 받았으면 시간만 재기로 이어 간다(1단계 — 출발 시각 그대로)
@@ -324,10 +330,46 @@
     w.poopMarks = poopRows();
     w.poop = Math.min(2, poopMarks.length);
   }
+  // ── 쉬는 중 살피기(12/03) ── 30초마다. restAt = 멈춰 선 시각(한 번도 안 움직였으면 출발 시각)
+  var restAskedAt = 0, restSnoozeTo = 0, restAt = null, restTimer = null;
+  function restStartNow() {
+    if (!routeSamples.length) return walkStartTime;
+    var r = estimateRestStart(routeSamples);
+    if (r) return r;
+    var first = routeSamples[0].c;   // 한 번도 반경 밖으로 안 나갔으면 출발부터 쭉 그 자리
+    for (var i = 1; i < routeSamples.length; i++) if (haversineKm(routeSamples[i].c, first) > REST_RADIUS_KM) return routeSamples[routeSamples.length - 1].t;
+    return walkStartTime;
+  }
+  function checkRest() {
+    if (!walking || leaving || document.visibilityState !== 'visible') return;
+    var now = nowMs(), at = restStartNow();
+    if (restAt !== null && at > restAt) {   // 다시 움직였다
+      var wasAsked = !!restAskedAt;
+      restAskedAt = 0; restSnoozeTo = 0;
+      if (wasAsked) emit('onRest', 'moved', at);
+    }
+    restAt = at;
+    if (!restAskedAt && now - at >= REST_ASK_MS && now >= restSnoozeTo) { restAskedAt = now; emit('onRest', 'ask', at); return; }
+    if (restAskedAt && now - restAskedAt >= REST_AUTO_AFTER_MS) autoEnd(at);
+  }
+  // [계속 걸어요] — 이번 멈춤은 20분 뒤에 다시 묻는다
+  function restKeep() { restAskedAt = 0; restSnoozeTo = nowMs() + REST_ASK_MS; }
+  // 멈춘 시각에 끝내기 — 1분이 안 되면(켜자마자 잊음) 저장하지 않고 지운다
+  function autoEnd(at) {
+    if (!walking) return;
+    if (at - walkStartTime < 60000) { discard(); location.replace('go.html'); return; }
+    stopWalk({ endMs: at, auto: true });
+  }
+  // 묻는 판의 [○시 ○분에 끝내기]
+  function endAtRest() { if (walking) stopWalk({ endMs: restAt || restStartNow() }); }
+
   // 화면이 숨겨지고 다시 보일 때(엔진 쪽 — 화면 켜 두기·시계는 walk.html이 따로 맞춘다)
   function onVisibilityChange() {
     if (!walking) return;
     if (document.visibilityState === 'visible') {
+      // 오래 꺼져 있다 돌아옴(12/03) — 마지막 소식이 ROUTE_STALE_MS 넘었으면 그때 끝난 걸로(그 전에 멈춰 있었으면 멈춘 시각)
+      var lastSeen = routeSamples.length ? seenT(routeSamples[routeSamples.length - 1]) : walkStartTime;
+      if (!isDemo() && Date.now() - lastSeen > ROUTE_STALE_MS) { var rs = restStartNow(); autoEnd(lastSeen - rs >= REST_ASK_MS ? rs : lastSeen); return; }
       freshFix();   // 주머니에서 꺼내 열었을 때 — 기다리지 않고 지금 위치를 바로 읽어 발도장을 판정한다
     } else {
       saveActiveRoute(true);   // 숨겨지는 순간 저장 — 이대로 앱이 닫혀도 다시 열면 이어진다
@@ -349,6 +391,7 @@
       startedAt: walkStartTime   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
     addPoop(walks[walks.length - 1]);
+    if (autoEndNext) walks[walks.length - 1].autoEnded = true;   // 깜빡해서 저절로 끝난 산책 — 끝 화면이 "○시 ○분에 끝난 걸로 저장했어요"
     if (isDemo()) walks[walks.length - 1].demo = true;   // 시연 모드 산책 — 키링(실제 보상)과 통계에서 뺀다
     if (!commitWalks(walks)) return false;   // 저장 공간이 꽉 참 — 산책은 남겨 두고 끝내지 않는다(saveFailed)
     var total = walks.reduce(function (sum, w) { return sum + (w.distanceKm || 0); }, 0);
@@ -384,8 +427,11 @@
   }
   // opts.endMs: 끝난 시각을 정해 저장할 때(오래된 산책 정리 — 마지막 위치 시각)
   // 진행 중 산책(이어 하기 저장)은 기록이 저장된 뒤에 지운다(commitWalks) — 묻는 창이 떠 있는 동안 앱이 닫혀도 다시 열면 이어진다
+  var autoEndNext = false;
   function stopWalk(opts) {
     opts = opts || {};
+    autoEndNext = !!opts.auto;
+    clearInterval(restTimer);
     walking = false;
     leaving = true;
     emit('onState', state(), 'stop');   // 화면: 화면 켜 두기 풀기
@@ -399,6 +445,7 @@
       var walks = loadWalks(), ended = new Date(opts.endMs || Date.now());
       walks.push({ date: dateKey(ended), distanceKm: 0, durationMin: mins, route: [], stampRoute: [], rewardEligible: false, gapMin: 0, mode: 'time', noRoute: true, endedAt: ended.getTime(), startedAt: walkStartTime });
       addPoop(walks[walks.length - 1]);
+      if (autoEndNext) walks[walks.length - 1].autoEnded = true;
       if (isDemo()) walks[walks.length - 1].demo = true;
       // 예전엔 저장이 실패해도 알림만 띄우고 끝 화면(지난 산책)으로 갔다 — 이제 산책을 남겨 두고 끝내지 않는다
       if (!commitWalks(walks)) { saveFailed(opts); return; }
@@ -491,16 +538,11 @@
     walkStartTime = a.startedAt;
     // 마지막 위치 뒤로 오래 지났으면(끝내기를 잊은 산책) 이어 하지 않고, 그때 끝난 걸로 저장할지 묻는다
     if (Date.now() - Math.max(lastT, a.savedAt || 0) > ROUTE_STALE_MS) {
-      if (routeSamples.length < 2) { clearActiveRoute(); return; }
-      var t = new Date(lastT);
-      var when = (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + t.getHours() + '시 ' + pad2(t.getMinutes()) + '분';
-      if (confirm('끝내지 않은 길 기록 산책이 있어요.\n마지막으로 위치를 받은 ' + when + '에 끝난 걸로 저장할까요?\n\n' +
-          '확인: 그때 끝난 걸로 저장\n취소: 저장하지 않고 지우기')) {
-        walking = true;
-        stopWalk({ endMs: lastT });
-      } else {
-        clearActiveRoute();
-      }
+      // 12/03 "이대로" — 묻지 않고 그때 끝난 걸로 저장(예전엔 [취소]가 기록을 통째로 지웠다). 멈춰 있었으면 멈춘 시각
+      if (routeSamples.length < 2 && lastT - walkStartTime < 60000) { clearActiveRoute(); return; }
+      var rs = restStartNow();
+      walking = true;
+      autoEnd(lastT - rs >= REST_ASK_MS ? rs : lastT);
       return;
     }
     enterWalking('resume');   // 화면: 화면 켜 두기·출발 시각·시계
@@ -542,7 +584,7 @@
 
   window.WalkEngine = {
     init: init, resume: resumeActiveRoute, autoStart: autoStart, exitIfIdle: exitIfIdle,
-    start: startWalk, stop: stopWalk, discard: discard, markHere: markHere, tagMark: tagMark, addNote: addNote, NOTE_MAX: NOTE_MAX,
+    start: startWalk, stop: stopWalk, discard: discard, restKeep: restKeep, endAtRest: endAtRest, checkRest: checkRest, markHere: markHere, tagMark: tagMark, addNote: addNote, NOTE_MAX: NOTE_MAX,
     state: state, missionProgress: missionProgress, missionNow: missionNow, isDemo: isDemo, now: nowMs,
     RULES: WALK_RULES, GAP_MS: GAP_MS, JITTER: JITTER, seenT: seenT,
     haversineKm: haversineKm, bearingDeg: bearingDeg, kmText: kmText, pad2: pad2,
