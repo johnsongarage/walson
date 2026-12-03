@@ -70,6 +70,11 @@
   .photo-note { margin: 0; max-width: 300px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); text-align: center; word-break: keep-all; }
 
   .field { margin-bottom: 16px; }
+  .others-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .others-row input { flex: 1; }
+  .others-row button { flex: none; width: 44px; border: 1.5px solid var(--panel-border, #e6d6c1); border-radius: 12px; background: var(--panel); color: var(--ink-soft); font: inherit; font-size: 20px; cursor: pointer; }
+  .others-add { border: 0; background: none; padding: 6px 0; color: var(--accent-ink, var(--ink)); font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .others-add[hidden] { display: none; }
   .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
   .field input, .field select {
     width: 100%; font-family: 'Pretendard', sans-serif; font-size: 15px; padding: 11px 12px;
@@ -184,6 +189,14 @@
         <option value="진돗개"></option><option value="비글"></option><option value="슈나우저"></option><option value="프렌치 불도그"></option>
         <option value="보더콜리"></option><option value="골든 리트리버"></option><option value="래브라도 리트리버"></option>
       </datalist>
+    </div>
+
+    <!-- 같이 사는 아이(2026-12-03 가르시아 "강아지가 여러 마리일 때" → "몇 마리까지 열어 줄지 의견 주고 그대로 진행"): 대표 강아지 + 둘(모두 세 마리)까지.
+         이름만 — 산책 끝 기록 판 "누구랑 갔어요?"에 쓴다. 워킹패스·아지트·친구에게 가는 방 모습은 대표 강아지 그대로. 이 휴대폰 프로필에만 -->
+    <div class="field" id="others-field">
+      <label>같이 사는 아이 (선택 · 두 마리까지)</label>
+      <div id="others-list"></div>
+      <button type="button" class="others-add" id="others-add">+ 같이 사는 아이 더하기</button>
     </div>
 
     <!-- 성향(2026-11-14, 기획표 V4-04): 주민증 성향 띠·불 색으로 쓴다(테두리는 11/18부터 주민증 탭에서 고르는 카드 색). 지도 노출과는 잇지 않는다. -->
@@ -301,6 +314,26 @@
   var fTag = document.getElementById('f-tag');
   var fSex = document.getElementById('f-sex');
   var fBreed = document.getElementById('f-breed');
+  // 같이 사는 아이 — 대표 강아지 말고 둘까지(OTHERS_MAX). id는 한 번 정하면 바꾸지 않는다(산책 기록 dogs에 적히는 값)
+  var OTHERS_MAX = 2, othersList = document.getElementById('others-list'), othersAdd = document.getElementById('others-add');
+  function otherRow(o) {
+    var row = document.createElement('div'); row.className = 'others-row'; row.setAttribute('data-id', o.id);
+    var inp = document.createElement('input'); inp.maxLength = 20; inp.placeholder = '이름'; inp.value = o.name || ''; inp.setAttribute('aria-label', '같이 사는 아이 이름');
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '이 아이 빼기');
+    x.addEventListener('click', function () { row.remove(); paintOthersAdd(); });
+    row.appendChild(inp); row.appendChild(x); othersList.appendChild(row);
+    return inp;
+  }
+  function paintOthersAdd() { othersAdd.hidden = othersList.children.length >= OTHERS_MAX; }
+  othersAdd.addEventListener('click', function () {
+    if (othersList.children.length >= OTHERS_MAX) return;
+    otherRow({ id: 'd' + Date.now().toString(36) }).focus(); paintOthersAdd();
+  });
+  function readOthers() {
+    return Array.prototype.map.call(othersList.children, function (row) {
+      return { id: row.getAttribute('data-id'), name: row.querySelector('input').value.replace(/\s+/g, ' ').trim().slice(0, 20) };
+    }).filter(function (o) { return o.name; }).slice(0, OTHERS_MAX);
+  }
   // 한 줄 소개 — 고른 신호등에 맞는 태그만 목록에 둔다(신호등을 바꾸면 다시 채움, 안 맞으면 기본 문구로)
   var DEFAULT_LINE = { green: '다가와도 좋아요', yellow: '천천히 인사해요', red: '눈으로만 예뻐해 주세요' };
   function paintTagSelect(keep) {
@@ -358,6 +391,8 @@
     if (existing.signal) fSignal.value = existing.signal;
     if (existing.sex === 'female' || existing.sex === 'male') fSex.value = existing.sex + (existing.neutered ? '-n' : '');
     fBreed.value = existing.breed || '';
+    (Array.isArray(existing.others) ? existing.others : []).slice(0, OTHERS_MAX).forEach(otherRow);
+    paintOthersAdd();
     paintTagSelect(existing.tag || '');
     photoDataUrl = existing.photo || null;
     var fr = existing.photoFrame;
@@ -493,6 +528,8 @@
     if (profile.sex && sx[1] === 'n') profile.neutered = true; else delete profile.neutered;
     var breed = fBreed.value.replace(/\s+/g, ' ').trim().slice(0, 30);   // 긴 견종은 워킹패스에서 단어 단위로 줄을 나눈다
     if (breed) profile.breed = breed; else delete profile.breed;
+    var others = readOthers();
+    if (others.length) profile.others = others; else delete profile.others;
     var ok = WalsonStore.saveProfile(profile);
     if (!ok && profile.photoOrig) {
       // 저장 공간이 모자라면 맞추기용 원본은 빼고 맞춘 사진만 남긴다

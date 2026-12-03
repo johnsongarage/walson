@@ -53,7 +53,33 @@
     '@media (prefers-reduced-motion:reduce){.we-sheet{transition:none}}';
   document.head.appendChild(css);
 
-  var box = null, ed = null, opts = {};
+  var box = null, ed = null, opts = {}, resume = null;
+  // 누구랑 갔어요?(2026-12-03 가르시아 "여러 마리 — 대표견 말고 다른 견만 데리고 나간 경우") — 프로필에 같이 사는 아이가 있을 때만.
+  // 기록엔 dogs: ['main' | 같이 사는 아이 id …], 칸이 없는 예전 기록은 대표 강아지. 산책 끝엔 지난번에 고른 아이들(없으면 모두)로 미리 골라 둔다
+  var LAST_WITH = 'walson_with_last';
+  function dogList() {
+    var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
+    var others = Array.isArray(p.others) ? p.others.filter(function (o) { return o && o.id && o.name; }) : [];
+    if (!others.length) return [];
+    return [['main', p.name || '대표 강아지']].concat(others.map(function (o) { return [o.id, o.name]; }));
+  }
+  function startDogs(w, list) {
+    var ids = list.map(function (d) { return d[0]; });
+    if (Array.isArray(w.dogs) && w.dogs.length) return w.dogs.filter(function (x) { return ids.indexOf(x) >= 0; });
+    if (!opts.write) return ['main'];
+    try { var last = JSON.parse(localStorage.getItem(LAST_WITH)); if (Array.isArray(last)) { last = last.filter(function (x) { return ids.indexOf(x) >= 0; }); if (last.length) return last; } } catch (e) { /* 처음 */ }
+    return ids;
+  }
+  // 적던 것 잠깐 두기(12/03 가르시아 "선물을 고르거나 응가 작성하고 뒤로 돌아오면 산책 작성하던 게 날아간다"):
+  // 고를 때마다 이 탭(sessionStorage)에 적어 두고, 같은 산책 판을 다시 열면 그대로 채운다 — 저장·닫기·지우기 하면 지움.
+  // 휴대폰이 사진 고르는 동안 화면을 새로 불러도 남는다. 밖으로 보내지 않는다.
+  var DRAFT = 'walson_we_draft';
+  function draftPut() {
+    if (!ed) return;
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ key: ed.key, a: ed.a, line: ed.line, min: ed.min, keys: ed.keys, added: ed.added, drop: ed.drop })); } catch (e) { /* 그대로 */ }
+  }
+  function draftGet(key) { try { var d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); return d && d.key === key ? d : null; } catch (e) { return null; } }
+  function draftDrop() { try { sessionStorage.removeItem(DRAFT); } catch (e) { /* 그대로 */ } }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function chips(f, list, on) { return '<div class="we-ch" data-f="' + f + '">' + list.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + on(o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function keyOf(w) { return [w.date, w.startedAt || '', w.endedAt || '', w.loggedAt || '', w.durationMin].join('|'); }
@@ -78,19 +104,29 @@
       keepInputs();
       var f = b.parentNode.getAttribute('data-f'), v = b.getAttribute('data-v'), a = ed.a;
       if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
+      else if (f === 'dogs') { var j = a.dogs.indexOf(v); if (j >= 0) a.dogs.splice(j, 1); else a.dogs.push(v); }
       else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
       else a[f] = a[f] === v ? undefined : v;   // 같은 걸 또 누르면 비움
-      paint();
+      paint(); draftPut();
     });
     $('we-save').addEventListener('click', function () { save(false); });
     $('we-del').addEventListener('click', askDelete);
     $('we-rescue').addEventListener('click', rescue);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ed) close(false); });
+    box.addEventListener('input', function () { if (ed) { keepInputs(); draftPut(); } });   // 한 줄·걸은 시간 칠 때마다
+    window.addEventListener('pagehide', function () { if (ed) { keepInputs(); draftPut(); } });
+    // 다른 화면(응가 캐릭터·선물 → 아지트·친구 카드)에 갔다가 뒤로 돌아오면 휴대폰이 떠나기 전 화면을 그대로 꺼내는데(bfcache), 그땐 판이 닫혀 있었다 — 다시 연다
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted || !resume || ed) return;
+      var r = resume, w = (WalsonStore.walks() || []).filter(function (x) { return keyOf(x) === r.key; })[0];
+      resume = null; if (w) open(w, r.o);
+    });
   }
   function keepInputs() { if ($('we-line')) ed.line = $('we-line').value; if ($('we-min')) ed.min = $('we-min').value; }
   function paint() {
     var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
-    $('we-body').innerHTML =
+    var dl = dogList();
+    $('we-body').innerHTML = (dl.length ? '<div class="we-q"><b>누구랑 갔어요?</b>' + chips('dogs', dl, function (v) { return a.dogs.indexOf(v) >= 0; }) + '</div>' : '') +
       '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
       '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
       '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
@@ -122,7 +158,8 @@
     var pend = 0; try { pend = WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { /* 없음 */ }
     if (pend) row('받아 둔 친구 카드 ' + pend + '장 · 넣을지 고르기', 'dex.html?pending=1');
   }
-  function go(url) { if (save(true)) location.href = url; }
+  function leave() { if (!ed) return false; ed.going = true; resume = { key: ed.key, o: opts }; var k = save(true); if (k) resume.key = k; return k; }
+  function go(url) { if (leave()) location.href = url; }   // 다른 화면으로 — 적던 답 저장, 닫힘 알림(onClose)은 안 부름, 뒤로 오면 다시 열림
   function top() {
     var el = $('we-top'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
     if (wr.sub) { var p = document.createElement('p'); p.textContent = wr.sub; el.appendChild(p); }
@@ -131,7 +168,7 @@
       var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g);
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
       WalsonGift.tone = 'night';
-      WalsonGift.beforeGo = function () { if (ed) save(true); return true; };
+      WalsonGift.beforeGo = function () { leave(); return true; };
       if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 700);
     }
   }
@@ -142,7 +179,7 @@
       var f = document.createElement('figure'), im = document.createElement('img'), x = document.createElement('button');
       im.alt = ''; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '이 사진 빼기');
       if (P) P.get(k).then(function (b) { if (b) { var u = URL.createObjectURL(b); ed.urls.push(u); im.src = u; } }, function () {});
-      x.addEventListener('click', function () { keepInputs(); ed.keys = ed.keys.filter(function (z) { return z !== k; }); if (ed.added.indexOf(k) < 0) ed.drop.push(k); paint(); });
+      x.addEventListener('click', function () { keepInputs(); ed.keys = ed.keys.filter(function (z) { return z !== k; }); if (ed.added.indexOf(k) < 0) ed.drop.push(k); paint(); draftPut(); });
       f.appendChild(im); f.appendChild(x); el.appendChild(f);
     });
     if (P && ed.keys.length < P.MAX) {
@@ -151,7 +188,7 @@
       inp.addEventListener('change', function () {
         keepInputs();
         var files = Array.prototype.slice.call(inp.files || [], 0, P.MAX - ed.keys.length);
-        files.reduce(function (pr, file) { return pr.then(function () { return P.shrink(file, 1080).then(function (blob) { var k = P.newKey(); return P.put(k, blob).then(function () { ed.keys.push(k); ed.added.push(k); }); }); }); }, Promise.resolve())
+        files.reduce(function (pr, file) { return pr.then(function () { return P.shrink(file, 1080).then(function (blob) { var k = P.newKey(); return P.put(k, blob).then(function () { ed.keys.push(k); ed.added.push(k); draftPut(); }); }); }); }, Promise.resolve())
           .then(paint, function () { toast('사진을 넣지 못했어요. 다른 사진으로 해 주세요.'); paint(); });
       });
       lb.appendChild(inp); el.appendChild(lb);
@@ -167,12 +204,17 @@
     if (a.sniff) t.sniff = Number(a.sniff); else delete t.sniff;
     if (a.weather) t.weather = a.weather; else delete t.weather;
     if (a.did.length) t.did = a.did.slice(); else delete t.did;
+    if (dogList().length) {
+      if (a.dogs.length) t.dogs = a.dogs.slice(); else delete t.dogs;   // 아무도 안 고르면 예전처럼 대표 강아지
+      if (opts.write && a.dogs.length) try { localStorage.setItem(LAST_WITH, JSON.stringify(a.dogs)); } catch (e) { /* 다음에 다시 고름 */ }
+    }
     if (t.logged === 'after') { var mn = Math.round(Number(ed.min)); if (mn >= 1 && mn <= 600) t.durationMin = mn; }
     if (window.WalkPhotos) WalkPhotos.setKeys(t, ed.keys);
-    t.edited = Date.now();
+    if (!opts.write) t.edited = Date.now();   // 산책 끝에 처음 적는 건 고친 게 아님
     if (window.WalsonMemory && WalsonMemory.setLine) WalsonMemory.setLine(t, ed.line);
     if (!WalsonStore.saveWalks(raw)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return false; }
     if (window.WalkPhotos) ed.drop.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
+    draftDrop();
     var cb = opts.onDone, w2 = t; close(true);
     if (cb && quiet !== true) cb('saved', date, w2);
     return keyOf(t);
@@ -198,16 +240,18 @@
     var gone = raw.splice(j, 1)[0], ks = window.WalkPhotos ? WalkPhotos.keysOf(gone).concat(ed.added) : [];
     if (!WalsonStore.saveWalks(raw)) { toast('지우지 못했어요. 저장 공간을 확인해 주세요.'); return; }
     if (window.WalkPhotos) ks.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
-    ed.added = []; var cb = opts.onDone, date = gone.date; close(true);
+    ed.added = []; draftDrop(); var cb = opts.onDone, date = gone.date; close(true);
     if (cb) cb('deleted', date, null);
   }
   function close(saved) {
     if (!ed) return;
     var P = window.WalkPhotos;
     if (!saved && P) ed.added.forEach(function (k) { P.remove(k).catch(function () {}); });   // 저장 안 하고 닫으면 새로 넣은 사진은 버림
+    if (!saved) draftDrop();
     ed.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    var going = ed.going;
     ed = null; box.hidden = true; $('we-confirm').innerHTML = '';
-    if (opts.onClose) opts.onClose();
+    if (opts.onClose && !going) opts.onClose();
   }
   function open(w, o) {
     if (!w) return;
@@ -216,7 +260,13 @@
     opts = o || {};
     var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
     ed = { w: w, key: keyOf(w), keys: window.WalkPhotos ? WalkPhotos.keysOf(w).slice() : [], added: [], drop: [], urls: [], line: my && my.line || '', min: Number(w.durationMin) || '',
-      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [] } };
+      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [], dogs: startDogs(w, dogList()) } };
+    var d = draftGet(ed.key);   // 저장 전에 화면을 떠났다 온 것 — 적던 그대로
+    if (d) {
+      ed.a = Object.assign(ed.a, d.a || {}); if (!Array.isArray(ed.a.did)) ed.a.did = []; if (!Array.isArray(ed.a.dogs)) ed.a.dogs = [];
+      if (typeof d.line === 'string') ed.line = d.line; if (d.min !== undefined) ed.min = d.min;
+      if (Array.isArray(d.keys)) ed.keys = d.keys.slice(); if (Array.isArray(d.added)) ed.added = d.added.slice(); if (Array.isArray(d.drop)) ed.drop = d.drop.slice();
+    }
     var wr = opts.write;
     $('we-title').textContent = wr ? (wr.title || '오늘 산책 기록') : '기록 고치기';
     $('we-save').textContent = wr ? '저장하기' : '저장';

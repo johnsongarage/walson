@@ -86,6 +86,64 @@
   .ws-mlink { display: inline-block; margin-left: 4px; font-weight: 800; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
   .pin-delete-btn { align-self: flex-start; border: none; background: none; padding: 2px 0; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; color: #b3392b; }
   .pin-memo-btn { color: var(--ink, #4a3f35); }
+  /* ── 밤 화면(2026-12-03 가르시아 "산책 중인 화면을 검게 · 작게 글씨를 밝게 · 버튼 대신 좌우로 끌어 핀 → 응가·소변·그냥 → 자동 기록") ──
+     화면을 켜 둔 채 걷는 동안 OLED 휴대폰 전기를 덜 쓰게 바탕은 완전한 검정, 글씨는 작고 밝게. 1분마다 몇 픽셀씩 옮겨 번인을 막는다(#screen 안쪽 .ws-drift).
+     화면 색 설정(블랙 핑크 등)과 상관없이 늘 이 색 — 지도 보기는 예전 그대로 */
+  html, body.ws-night { background: #000; }
+  body.ws-night { color: #f4f1ff; }
+  body.ws-night .ws-screen { background: #000; }
+  .ws-drift { display: contents; }
+  body.ws-night .ws-screen > * { transition: transform 2.5s ease; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+  body.ws-night .ws-chip { background: transparent; border-color: rgba(255,255,255,.18); color: rgba(244,241,255,.78); font-size: 12px; padding: 6px 11px; }
+  body.ws-night .ws-chip .ws-dot { background: #ffd38a; }
+  body.ws-night .ws-icon-btn { background: transparent; border-color: rgba(255,255,255,.18); color: rgba(244,241,255,.8); }
+  body.ws-night .ws-menu { background: #14141c; border-color: rgba(255,255,255,.14); box-shadow: none; }
+  body.ws-night .ws-menu button { color: #f4f1ff; }
+  body.ws-night .ws-menu button svg { color: #ffd38a; }
+  body.ws-night .ws-menu button:active { background: rgba(255,255,255,.08); }
+  body.ws-night .ws-tip { background: transparent; color: rgba(244,241,255,.55); font-size: 12px; padding: 4px 10px; }
+  body.ws-night .ws-who { font-size: 15px; color: rgba(244,241,255,.7); }
+  body.ws-night .ws-clock { color: #fff; }
+  body.ws-night .ws-clock span { font-size: 64px; font-weight: 700; }
+  body.ws-night .ws-clock small { font-size: 20px; color: rgba(244,241,255,.75); }
+  body.ws-night .ws-since { font-size: 13px; color: rgba(244,241,255,.6); }
+  body.ws-night .ws-mission { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); box-shadow: none; color: #f4f1ff; }
+  body.ws-night .ws-mission .ws-flag { background: rgba(255,211,138,.18); color: #ffd38a; }
+  body.ws-night .ws-mission .ws-m1, body.ws-night .ws-mission .ws-mdir { color: #ffd38a; }
+  body.ws-night .ws-mission .ws-m3 { color: rgba(244,241,255,.6); }
+  body.ws-night .ws-mission .ws-mlink { color: #ffd38a; }
+  body.ws-night .ws-notice { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); color: #f4f1ff; }
+  body.ws-night .ws-notice .ws-notice-icon { color: #ffd38a; }
+  body.ws-night .ws-notice.is-stamp { background: rgba(120,200,140,.14); border-color: rgba(120,200,140,.35); color: #bfe9c8; }
+  body.ws-night .ws-notice.is-warn { background: rgba(255,190,120,.1); border-color: rgba(255,190,120,.3); }
+  body.ws-night .ws-map-btn { background: transparent; border-color: rgba(255,255,255,.22); color: rgba(244,241,255,.85); font-size: 14px; min-height: 40px; }
+  /* 화면 색(theme.js)이 끝내기·위 띠를 !important로 칠해서 밤 화면에선 html까지 붙여 이긴다 */
+  html body.ws-night .ws-end { background: transparent !important; border: 1.5px solid rgba(255,255,255,.3) !important; color: #fff !important; box-shadow: none !important; height: 54px; font-size: 16px; }
+  html body.ws-night .ws-end.is-armed { background: #8a3e27 !important; border-color: #8a3e27 !important; color: #fff !important; }
+  html body.ws-night .ws-tip { background: transparent !important; }
+  body.ws-night .ws-hint { color: rgba(244,241,255,.5); font-size: 12px; }
+
+  /* 끌어서 핀 꽂기 — 가운데 손잡이를 왼쪽이나 오른쪽 끝까지 밀면 꽂힌다(주머니 속 잘못 눌림은 미는 거리로 막음) */
+  .ws-swipe { position: relative; height: 56px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.2); background: rgba(255,255,255,.04);
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+  .ws-swipe .sw-fill { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: rgba(255,211,138,.18); }
+  .ws-swipe .sw-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+    font-size: 14px; font-weight: 700; color: rgba(244,241,255,.55); pointer-events: none; }
+  .ws-swipe .sw-knob { position: absolute; top: 5px; left: 50%; width: 76px; height: 44px; margin-left: -38px; border-radius: 999px; background: #f4f1ff; color: #14141c;
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 800; cursor: grab; box-shadow: 0 0 18px rgba(255,211,138,.25); }
+  .ws-swipe .sw-knob.is-back { transition: transform .25s ease; }
+  .ws-swipe.is-busy { opacity: .5; }
+  /* 고르기 — 응가 · 소변 · 그냥. 고르면 바로 기록 */
+  .ws-pick { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px;
+    padding: 20px 20px calc(26px + env(safe-area-inset-bottom, 0px)); background: rgba(0,0,0,.94); }
+  .ws-pick[hidden] { display: none; }
+  .ws-pick p { margin: 0; text-align: center; font-size: 15px; font-weight: 700; color: rgba(244,241,255,.75); }
+  .ws-pick .pk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ws-pick .pk-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 112px; border-radius: 20px;
+    border: 1.5px solid rgba(255,255,255,.2); background: #15151d; color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .ws-pick .pk-row button:active { background: rgba(255,211,138,.22); border-color: #ffd38a; }
+  .ws-pick .pk-row svg { width: 36px; height: 36px; }
+  .ws-pick .pk-x { align-self: center; min-height: 40px; padding: 0 16px; border: 0; background: none; color: rgba(244,241,255,.55); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="theme-pick.js?v=1"></script>
@@ -97,9 +155,9 @@
 <script src="geo.js?v=4"></script>
 <script src="mission-alert.js?v=2"></script>
 <script src="walk-screen.js?v=6"></script>
-<script src="walk-engine.js?v=6"></script>
+<script src="walk-engine.js?v=7"></script>
 </head>
-<body>
+<body class="ws-night">
 
 <div class="ws-screen" id="screen">
   <header class="ws-top">
@@ -136,12 +194,12 @@
   <section class="ws-mission" id="mission-card" aria-label="미션" hidden></section>
   <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text" id="walk-notice-text"></span></div>
   <footer class="ws-bottom">
-    <!-- 핀 꽂기(2026-12-02 가르시아 "여기 찍기·응가 찍기 없애고 핀 꽂기를 지도 밖으로 — 꾹 누르기") — 주머니에서 잘못 눌리지 않게 꾹 눌러야 꽂힌다 -->
-    <button type="button" class="ws-mark ws-pin" id="pin-hold" aria-label="핀 꽂기 — 꾹 누르면 지금 자리에 꽂혀요">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-      <span>핀 꽂기</span>
-    </button>
-    <p class="ws-hint ws-pin-hint" id="pin-hint">꾹 누르면 지금 자리에 꽂혀요</p>
+    <!-- 핀 꽂기(2026-12-03 가르시아 "버튼이 아니라 좌우로 드래그하는 걸로 핀 꽂기 → 응가·소변·그냥 중에 고르게 → 거기까지 고르면 자동 기록"; 12/02엔 꾹 누르기) -->
+    <div class="ws-swipe" id="pin-swipe" role="button" tabindex="0" aria-label="핀 꽂기 — 가운데를 왼쪽이나 오른쪽 끝까지 밀어요">
+      <span class="sw-fill" id="pin-fill" aria-hidden="true"></span>
+      <span class="sw-label" aria-hidden="true"><span>‹</span><span>›</span></span>
+      <span class="sw-knob" id="pin-knob" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>핀</span>
+    </div>
     <button type="button" class="ws-map-btn" id="map-btn">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>
       <span>지도 보기</span>
@@ -149,6 +207,17 @@
     <button type="button" class="ws-end" id="walk-btn"><span class="ws-end-label">끝내기</span></button>
     <p class="ws-hint">주머니 속에서 잘못 눌려도 끝나지 않게 두 번 눌러요</p>
   </footer>
+</div>
+
+<!-- 핀 고르기(12/03) — 끌어서 꽂으면 뜬다. 고르는 순간 기록(응가·소변은 산책 기록의 자리로, 그냥은 핀으로) -->
+<div class="ws-pick" id="pin-pick" role="dialog" aria-label="무엇을 남길까요" hidden>
+  <p>여기에 무엇을 남길까요?</p>
+  <div class="pk-row">
+    <button type="button" data-k="poop"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#8a5a2b" stroke="#f4f1ff" stroke-width="1.6" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g></svg>응가</button>
+    <button type="button" data-k="pee"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c6 8 11 14.5 11 21a11 11 0 0 1-22 0C9 18.5 14 12 20 4z" fill="#f2cf5b" stroke="#f4f1ff" stroke-width="1.6" stroke-linejoin="round"/></svg>소변</button>
+    <button type="button" data-k="pin"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd38a" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>그냥</button>
+  </div>
+  <button type="button" class="pk-x" id="pin-pick-x">안 남기기</button>
 </div>
 
 <!-- 지도 보기(펼침, 시안 ⑫) — 처음 열 때 지도를 만든다 -->
@@ -388,6 +457,9 @@
     (s.poopMarks || []).forEach(function (p) {
       L.circleMarker(p.c, { radius: 7, color: '#fff', weight: 2, fillColor: '#8a5a2b', fillOpacity: 1 }).bindTooltip('응가').addTo(markLayer);
     });
+    (s.peeMarks || []).forEach(function (p) {   // 소변 자리(12/03)
+      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#e8b923', fillOpacity: 1 }).bindTooltip('소변').addTo(markLayer);
+    });
     var M = E.missionNow(), now = M && M.now;
     if (now) {
       L.circle(now.place.center, { radius: now.place.radiusKm * 1000, color: '#b8563a', weight: 2, dashArray: '6 6', fillColor: '#b8563a', fillOpacity: 0.07, interactive: false }).addTo(markLayer);
@@ -493,42 +565,76 @@
     marker.bindPopup(wrap);
     return marker;
   }
-  // ── 핀 꽂기(꾹 누르기) ── 0.6초 눌러야 꽂힌다(주머니 속 잘못 눌림 막기). 위치는 새로 읽고(엔진 markHere — 길에도 점이 들어감),
-  // 흐리거나 못 받으면 조금 전 위치로 꽂고 알려 준다. 받아 둔 위치도 없으면 안 꽂고 안내. 메모는 지도에서 핀을 눌러(산책 중엔 글을 못 쳐서 묻지 않음)
-  var HOLD_MS = 600;
+  // ── 핀 꽂기(끌기, 12/03) ── 가운데 손잡이를 왼쪽이나 오른쪽 끝까지 밀면(폭의 절반 중 70%) 지금 자리를 읽기 시작하고 고르기 판을 띄운다.
+  // 응가·소변·그냥 중 고르는 순간 기록 — 응가·소변은 산책 기록의 자리(엔진 tagMark → 끝 화면 "응가 치웠나요?"도 미리 골라짐), 그냥은 예전처럼 핀(메모는 지도에서).
+  // 자리를 못 받았으면 안 남기고 안내. 위치가 흐리면 조금 전 자리로
   (function () {
-    var btn = $('pin-hold'), timer = 0, busy = false;
-    function cancel() { clearTimeout(timer); timer = 0; btn.classList.remove('is-holding'); }
-    function nudge() {   // 짧게 눌렀을 때 — 안내 글을 잠깐 흔든다
-      var h = $('pin-hint'); h.classList.remove('is-nudge'); void h.offsetWidth; h.classList.add('is-nudge');
+    var sw = $('pin-swipe'), knob = $('pin-knob'), fill = $('pin-fill'), pick = $('pin-pick');
+    var startX = 0, dx = 0, dragging = false, busy = false, fix = null;
+    function half() { return (sw.clientWidth - knob.offsetWidth) / 2; }
+    function paint(x) {
+      knob.style.transform = 'translateX(' + x + 'px)';
+      fill.style.left = (x < 0 ? 'calc(50% + ' + x + 'px)' : '50%'); fill.style.width = Math.abs(x) + 'px';
     }
-    function fire() {
-      timer = 0; btn.classList.remove('is-holding');
+    function back() { knob.classList.add('is-back'); paint(0); setTimeout(function () { knob.classList.remove('is-back'); }, 260); }
+    sw.addEventListener('pointerdown', function (e) {
       if (busy || !E.state().walking) return;
-      busy = true; btn.classList.add('is-busy');
-      WalsonDevice.vibrate(40, { onlyAfterTap: true });
-      E.markHere('here').then(function (r) {
-        busy = false; btn.classList.remove('is-busy');
-        var at = E.state().lastFix;
-        if (!r.ok || !at) { showWalkNotice('아직 위치를 못 받았어요. 하늘이 트인 곳에서 다시 꾹 눌러 주세요.', 'warn'); return; }
-        var pins = WalsonStore.pins(), id = Date.now();
-        pins.push({ id: id, lat: at[0], lng: at[1], memo: null, rough: r.weak || undefined });
-        WalsonStore.savePins(pins);
-        if (pinLayer) addPinMarker(id, at[0], at[1], null);
-        showWalkNotice(r.weak ? '핀을 꽂았어요 · 위치가 흐려서 대략 자리예요' : '핀을 꽂았어요 · 메모는 지도에서 핀을 눌러요', 'info');
-      });
-    }
-    btn.addEventListener('pointerdown', function (e) {
-      if (e.button > 0 || busy) return;
-      cancel(); btn.classList.add('is-holding');
-      timer = setTimeout(fire, HOLD_MS);
+      dragging = true; startX = e.clientX; dx = 0; knob.classList.remove('is-back');
+      try { sw.setPointerCapture(e.pointerId); } catch (err) { /* 그대로 */ }
     });
-    btn.addEventListener('pointerup', function () { if (timer) { cancel(); nudge(); } });
-    ['pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, cancel); });
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    // 키보드(엔터·스페이스)는 주머니에서 눌릴 일이 없어 바로 꽂는다
-    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fire(); } });
+    sw.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var h = half(); dx = Math.max(-h, Math.min(h, e.clientX - startX)); paint(dx);
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      if (Math.abs(dx) >= half() * 0.7) fire(); else back();
+    }
+    sw.addEventListener('pointerup', end); sw.addEventListener('pointercancel', function () { dragging = false; back(); });
+    sw.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    sw.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fire(); } });   // 키보드는 주머니에서 눌릴 일이 없어 바로
+    function fire() {
+      if (busy || !E.state().walking) { back(); return; }
+      busy = true; sw.classList.add('is-busy');
+      WalsonDevice.vibrate(40, { onlyAfterTap: true });
+      // 자리는 민 그 순간에 읽기 시작 — 고르는 동안 받아 둔다
+      fix = E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: E.now() }; });
+      pick.hidden = false;
+      back();
+    }
+    function close() { pick.hidden = true; busy = false; sw.classList.remove('is-busy'); fix = null; }
+    var SAID = { poop: '응가 자리를 남겼어요', pee: '소변 자리를 남겼어요', pin: '핀을 꽂았어요 · 메모는 지도에서 핀을 눌러요' };
+    pick.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-k]'); if (!b || !fix) return;
+      var k = b.getAttribute('data-k'), wait = fix;
+      pick.hidden = true;
+      wait.then(function (got) {
+        close();
+        var r = got.r, at = got.at;
+        if (!r.ok || !at) { showWalkNotice('아직 위치를 못 받았어요. 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
+        if (k === 'pin') {
+          var pins = WalsonStore.pins(), id = Date.now();
+          pins.push({ id: id, lat: at[0], lng: at[1], memo: null, rough: r.weak || undefined });
+          WalsonStore.savePins(pins);
+          if (pinLayer) addPinMarker(id, at[0], at[1], null);
+        } else {
+          E.tagMark(k, at, got.t);
+          if (mapOpen) drawMap(false);
+        }
+        showWalkNotice(SAID[k] + (r.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
+      });
+    });
+    $('pin-pick-x').addEventListener('click', close);
   })();
+
+  // ── 밤 화면 번인 막기(12/03) — 1분마다 몇 픽셀씩 자리를 옮긴다 ──
+  setInterval(function () {
+    var sc = $('screen');
+    sc.style.setProperty('--dx', Math.round(Math.random() * 8 - 4) + 'px');
+    sc.style.setProperty('--dy', Math.round(Math.random() * 8 - 4) + 'px');
+  }, 60000);
+  (function () { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#000000'); })();
 
   $('pin-btn').addEventListener('click', function () {
     var s = E.state();

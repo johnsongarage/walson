@@ -774,11 +774,11 @@
   gotEl.hidden = !got.length;
   // 끝 화면 답(충분·킁킁·응가)·오늘의 한 장·오늘 도감 QR로 만난 강아지
   var feel = null, sniff = 0, poopAns = false, poopN = 0, poopMore = false, photoWalk = null;
+  if (todays.length && todays[todays.length - 1].photoKey) photoWalk = todays[todays.length - 1];   // 12/03 오늘 마지막 산책 사진만(앞 산책 사진 X)
   todays.forEach(function (w) {
     if (w.feel === 'enough' || w.feel === 'short') feel = w.feel;
     if (w.sniff > sniff) sniff = w.sniff;
     if (typeof w.poop === 'number') { poopAns = true; poopN += Math.min(2, w.poop); if (w.poop >= 2) poopMore = true; }
-    if (w.photoKey) photoWalk = w;
   });
   var friends = [];
   ((WalsonStore.dex && WalsonStore.dex()) || []).forEach(function (d) {
@@ -871,12 +871,11 @@
     var dayHref = 'sky.html?day=' + todayKey;   // 12/02 그날 창(walk-history.html)은 하늘 화면으로 합침
     // 12/02 가르시아 "산책 중 찍은 사진이 있으면 그걸 먼저, 없으면 별, 별도 못 얻었으면 기본": 오늘 산책 중 사진 있는 가장 늦은 것 → 별 뜬 가장 늦은 것 → 빈 밤 칸
     var SC = window.WalsonStarCard, WP = window.WalkPhotos;
-    var photoW5 = null, starW5 = null;
-    for (var t5 = todays.length - 1; t5 >= 0; t5--) {
-      if (!photoW5 && WP && WP.keysOf && WP.keysOf(todays[t5]).length) photoW5 = todays[t5];
-      if (!starW5 && SC && SC.hasStar && SC.hasStar(todays[t5])) starW5 = todays[t5];
-    }
-    var showW5 = photoW5 || starW5 || todays[todays.length - 1];
+    // 12/03 가르시아 "오늘 여러 번 걸었을 때 과거 이미지가 보인다": 앞 산책 사진을 끌어오지 않는다 — 오늘 가장 마지막 산책 하나만
+    //  (그 산책 사진 → 그 산책 별 → 빈 밤 칸). 누르면 가는 하늘(?day=)도 그날 가장 마지막 산책이라 같은 산책
+    var showW5 = todays[todays.length - 1];
+    var photoW5 = WP && WP.keysOf && WP.keysOf(showW5).length ? showW5 : null;
+    var starW5 = !photoW5 && SC && SC.hasStar && SC.hasStar(showW5) ? showW5 : null;
     var say5 = SC && SC.sentence ? SC.sentence(showW5) : null;
     if (say5 && say5.text) { var sayEl = document.getElementById('td-say'); sayEl.textContent = say5.text; sayEl.hidden = false; }
     var lk5 = '<a href="' + dayHref + '" aria-label="오늘 별 사진 크게 보기">';
