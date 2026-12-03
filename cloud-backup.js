@@ -9,15 +9,32 @@
 //   발도장 장소: 2026-11-23 위치정보지원센터에 가르시아가 물어봄 — "폰에서 잠가 운영자가 못 푸는, 이름·연락처 없는 백업이면 신고 필요 없다".
 // 받는 곳: site-config.js cloudBackup { url, anonKey } — 비어 있으면 이 기능은 화면에 안 보이고 아무것도 보내지 않는다.
 // 서버 쪽: docs/supabase-backup.sql(함수 셋 — 넣기·꺼내기·지우기, 표는 직접 못 읽음).
+// 묻기(2026-12-01 가르시아 "데이터를 5일 이상 쌓으면 기본으로 켜게 물어보게"): 산책 기록이 있는 날이 ASK_DAYS일 이상 쌓였는데 꺼져 있으면
+//   [산책](index.html)에서 아래 판으로 묻는다 — [백업 켜기]가 큰 기본 버튼(프로필 동의 화면 #cloud-start로), [나중에]·바깥 누르기는 ASK_AGAIN일 뒤 다시.
+//   묻지 않고 켜거나 동의 칸을 미리 체크해 두지 않는다 — 서버로 보내는 일이라 본인 동의·만 14세 확인을 거친다(동의 내용은 프로필 한 곳).
+//   하루 한 번까지 · 샘플·산책 중·앱 안 브라우저(카톡 등 — 그쪽은 "크롬으로 옮기기" 안내가 먼저)에선 묻지 않는다.
+//   12/01 카카오로 기록 지키기(account.js · site-config.js account)가 켜져 있으면 같은 판이 [카카오로 시작하기](#account-start)로 가입을 권하고, 로그인해 있으면 묻지 않는다.
 (function () {
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|petwalk_location_explained|petwalk_pins|petwalk_visits|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|petwalk_location_explained|petwalk_pins|petwalk_visits|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
 
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function state() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
   function setState(s) { try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch (e) { /* 이번만 */ } }
+
+  // ── 묻기(12/01) — 맨 위 머리말 참고 ──
+  var ASK_KEY = 'walson_cloud_ask', ASK_DAYS = 5, ASK_AGAIN = 7;   // { last: 마지막으로 물은 날, until: 이 날 전까진 안 묻기 }
+  function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function askState() { try { return JSON.parse(localStorage.getItem(ASK_KEY)) || {}; } catch (e) { return {}; } }
+  function setAsk(a) { try { localStorage.setItem(ASK_KEY, JSON.stringify(a)); } catch (e) { /* 이번만 */ } }
+  function walkedDays() {
+    var seen = {}, n = 0, walks = [];
+    try { walks = (window.WalsonStore ? WalsonStore.walks() : JSON.parse(localStorage.getItem('petwalk_walks') || '[]')) || []; } catch (e) { walks = []; }
+    walks.forEach(function (w) { if (w && typeof w.date === 'string' && !seen[w.date]) { seen[w.date] = 1; n++; } });
+    return n;
+  }
 
   // ── 복구 코드: WALSON-XXXX-XXXX-XXXX-XXXX(80비트) ──
   function newCode() {
@@ -129,6 +146,8 @@
   var api = {
     available: function () { return !!cfg() && !!(window.crypto && crypto.subtle); },
     state: state,
+    // 올릴 내용·요약 — 카카오로 기록 지키기(account.js)도 같은 것을 맡긴다(무엇을 빼는지는 여기 SKIP·payload 한 곳)
+    payload: payload, summaryOf: summaryOf,
     normCode: normCode,
     // 처음 켜기(동의 뒤) — 코드를 만들고 첫 백업. 실패하면 켜지 않는다
     enable: function () {
@@ -172,6 +191,21 @@
       a.textContent = '복구 코드를 보관하셨나요? 코드가 없으면 서버 백업을 되찾을 수 없어요 — [프로필]에서 보기';
       before.parentNode.insertBefore(a, before);
     },
+    // 묻기 — 지금 물을 때면 산책 기록이 있는 날 수, 아니면 0([산책]이 부른다)
+    askDue: function () {
+      var s = state(), a = askState(), t = dayKey(new Date());
+      if (!api.available() || (s && s.code)) return 0;
+      if (window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn()) return 0;   // 카카오로 이미 지키는 중(account.js)
+      try {
+        if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return 0;
+      } catch (e) { return 0; }
+      if (window.WalsonInApp && WalsonInApp.name) return 0;
+      if (a.last === t || (a.until && t < a.until)) return 0;
+      var n = walkedDays();
+      return n >= ASK_DAYS ? n : 0;
+    },
+    askShown: function () { var a = askState(); a.last = dayKey(new Date()); setAsk(a); },
+    askLater: function () { var a = askState(), d = new Date(); d.setDate(d.getDate() + ASK_AGAIN); a.until = dayKey(d); setAsk(a); },
     // 화면을 열 때: 켜져 있고 자동이고 내용이 바뀌었으면 조용히 올린다(10분에 한 번까지)
     autoSync: function () {
       var s = state();

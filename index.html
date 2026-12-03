@@ -61,7 +61,13 @@
     var named = false;
     try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
     if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace((named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : ''));
-    else location.replace('town.html' + q);
+    // 12/03 가르시아 "그렇게 해줘"(아지트 첫 번째 탭): 한 번이라도 산책한 사람도 브라우저로 열면 [아지트]부터.
+    // 공원·가게 홍보로 온 사람(?from=park·partner — 그 장소를 보러 옴)·산책 중·샘플은 예전처럼 [동네]
+    else {
+      var toTown = /[?&]from=(park|partner)\b/.test(q);
+      try { var ls2 = window.localStorage; if (ls2.getItem('petwalk_sample_mode') === '1' || ls2.getItem('petwalk_active_walk') || ls2.getItem('petwalk_active_route')) toTown = true; } catch (e5) { toTown = true; }
+      location.replace((toTown ? 'town.html' : 'azit.html') + q);
+    }
   } catch (e) { /* 모르면 [오늘] 그대로 */ }
 })();
 </script>
@@ -339,6 +345,7 @@
   .after-card .btn-main:disabled { opacity: 0.5; }
   .after-close { display: block; width: 100%; margin-top: 6px; padding: 10px; background: none; border: none; font-family: inherit;
     font-size: 16px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  .ask-kicker { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: var(--accent); }
 
   .notice {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -366,7 +373,8 @@
 <script src="store.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=11"></script>
-<script src="cloud-backup.js?v=7" defer></script>
+<script src="cloud-backup.js?v=10" defer></script>
+<script src="account.js?v=1" defer></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="theme-pick.js?v=1"></script>
@@ -503,6 +511,18 @@
   </div>
 </div>
 
+<!-- 서버 백업 묻기(2026-12-01 가르시아 "데이터를 5일 이상 쌓으면 기본으로 켜게 물어보게") — 언제 묻는지는 cloud-backup.js askDue.
+     [백업 켜기]는 프로필 동의 화면으로(보내는 것·만 14세·동의 체크는 거기 한 곳) -->
+<div class="after-sheet" id="cloud-ask" hidden>
+  <div class="after-card" role="dialog" aria-modal="true" aria-labelledby="cloud-ask-title">
+    <p class="ask-kicker" id="cloud-ask-days"></p>
+    <h3 id="cloud-ask-title">지금은 이 휴대폰에만 있어요</h3>
+    <p class="after-sub" id="cloud-ask-sub">가입 없이 복구 코드 하나로, 폰을 바꿔도 되찾아요.</p>
+    <a class="btn-main" id="cloud-ask-go" href="profile.html#cloud-start">백업 켜기</a>
+    <button type="button" class="after-close" id="cloud-ask-later">나중에</button>
+  </div>
+</div>
+
 <script src="walk-photos.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
@@ -514,11 +534,11 @@
 <script src="star-memory.js?v=6"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
-<script src="star-card.js?v=6"></script>
+<script src="star-card.js?v=7"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="steady-stamp.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
-<script src="backup.js?v=10"></script>
+<script src="backup.js?v=12"></script>
 <script>
   // 앱 안 브라우저 안내 + 카톡 → 크롬·사파리 옮기기, 그리고 옮기기 주소로 열렸을 때 받기(2026-11-15)
   (function () {
@@ -554,7 +574,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=15" data-tab="today"></script>
+<script src="tabbar.js?v=16" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
@@ -1187,7 +1207,35 @@
 </script>
 <script>
 // 서버 백업을 켰는데 복구 코드 보관을 아직 안 눌렀으면 맨 위에 한 줄(cloud-backup.js, 11/23)
-window.addEventListener('load', function () { if (window.WalsonCloud) WalsonCloud.remind(document.getElementById('cloud-remind-at')); });
+// + 산책 기록이 있는 날이 5일 이상인데 꺼져 있으면 아래 판으로 묻기(12/01 — 언제 묻는지는 cloud-backup.js askDue). 다른 판이 떠 있으면 안 띄운다
+window.addEventListener('load', function () {
+  var C = window.WalsonCloud;
+  if (!C) return;
+  C.remind(document.getElementById('cloud-remind-at'));
+  if (!C.askDue) return;
+  setTimeout(function tryAsk(left) {
+    // 시작 화면(splash.js — 이 세션 첫 화면이면 2초)이 걷힌 뒤에 — 그 밑에 깔리지 않게
+    if (document.getElementById('splash') && left !== 0) { setTimeout(function () { tryAsk((left == null ? 20 : left) - 1); }, 300); return; }
+    var n = C.askDue(), sh = document.getElementById('cloud-ask');
+    if (!n || !sh || document.querySelector('.after-sheet:not([hidden])')) return;
+    document.getElementById('cloud-ask-days').textContent = '산책 기록 ' + n + '일째';
+    // 12/01 카카오로 기록 지키기(account.js)가 켜져 있으면 가입을 권한다 — 버튼 색은 카카오 노랑(style 속성으로 — 블랙 변환이 손대지 않게)
+    var A = window.WalsonAccount;
+    if (A && A.available && A.available()) {
+      document.getElementById('cloud-ask-sub').textContent = '카카오로 시작하면 폰을 바꿔도 그대로예요.';
+      var go = document.getElementById('cloud-ask-go');
+      go.textContent = '카카오로 시작하기'; go.href = 'profile.html#account-start';
+      // theme.js가 .btn-main 색을 !important로 칠해서 여기도 !important(카카오 버튼은 화면 색과 상관없이 노랑)
+      [['background', '#FEE500'], ['color', 'rgba(0,0,0,.85)'], ['border', '0'], ['box-shadow', 'none'], ['border-radius', '12px']]
+        .forEach(function (p) { go.style.setProperty(p[0], p[1], 'important'); });
+    }
+    sh.hidden = false;
+    C.askShown();
+    function later() { C.askLater(); sh.hidden = true; }
+    document.getElementById('cloud-ask-later').addEventListener('click', later);
+    sh.addEventListener('click', function (e) { if (e.target === sh) later(); });   // 판 바깥을 눌러도 [나중에]
+  }, 700);
+});
 </script>
 </body>
 </html>

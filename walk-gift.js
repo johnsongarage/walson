@@ -110,8 +110,15 @@
         sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
         paintBar(); paintSlots();
         btns.innerHTML = '';
-        var go = el('a', 'wg-btn', '아지트에 놓기'); go.href = 'azit.html?place=' + encodeURIComponent(id);
-        go.addEventListener('click', function (e) { var bg = window.WalsonGift.beforeGo; if (bg && bg() === false) e.preventDefault(); });   // 하늘 기록 판 — 적던 답을 먼저 저장
+        // 12/03 가르시아 "아지트에 넣기라고 했을 때 아지트에 저장됐어요 라고만 안내 · 페이지 이동은 시키지 마": 받은 소품은 이미 아지트 꾸미기에 들어가 있다.
+        // 아지트 화면에서 연 창만 예전처럼 바로 방에 놓기(azit.html?place=)
+        var onAzit = /azit\.html$/.test(location.pathname);
+        var go = el(onAzit ? 'a' : 'button', 'wg-btn', onAzit ? '아지트에 놓기' : '아지트에 넣기');
+        if (onAzit) go.href = 'azit.html?place=' + encodeURIComponent(id);
+        else {
+          go.type = 'button';
+          go.addEventListener('click', function () { sub.textContent = '아지트에 저장됐어요'; go.textContent = '아지트에 저장됐어요 ✓'; go.disabled = true; });
+        }
         btns.appendChild(go);
         if (pending().length) { var more = el('button', 'wg-btn soft', '선물 하나 더 열기'); more.type = 'button'; more.addEventListener('click', function () { close(); open(); }); btns.appendChild(more); }
         var cl = el('button', 'wg-btn soft', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);

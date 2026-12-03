@@ -62,8 +62,22 @@
   .cl-list b { color: var(--ink); }
   .cl-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 6px 0; }
   .cl-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  /* 카카오로 기록 지키기(12/01 — account.js). 카카오 버튼 색은 style 속성으로(블랙 변환이 손대지 않게), 글씨는 14px 이상(11/29 글씨 기준) */
+  .ac-lead { margin: 4px 0 12px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+  .ac-kakao { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 12px;
+    font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .ac-kakao:disabled { opacity: .45; cursor: default; }
+  .ac-kakao[hidden] { display: none; }   /* display:flex가 hidden을 이기지 않게 */
+  .ac-list { margin: 0 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .ac-list b { color: var(--ink); }
+  .ac-list a { color: var(--ink); font-weight: 700; }
+  .ac-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink); margin: 8px 0; }
+  .ac-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .ac-msg { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .ac-msg:empty { display: none; }
   .cl-codebox { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--panel-border); background: var(--bg); }
-  .cl-code { margin: 0 0 10px; font: 800 19px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-align: center; color: var(--ink); word-break: break-all; user-select: all; }
+  /* 12/01: 휴대폰 폭(390)에서 한 줄에 들어가게 글자를 폭에 맞추고, 넘치면 네 글자 묶음(하이픈 뒤)에서만 줄바꿈 — 글자 중간에서 끊기면 받아 적다 틀린다 */
+  .cl-code { margin: 0 0 10px; font: 800 clamp(15px, 4.4vw, 19px) ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-align: center; color: var(--ink); word-break: normal; overflow-wrap: anywhere; user-select: all; }
   .photo-acts { display: flex; gap: 8px; }
   .photo-act { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--panel-border); background: #fff; color: var(--ink);
     font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -124,8 +138,9 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
-<script src="backup.js?v=10"></script>
-<script src="cloud-backup.js?v=7"></script>
+<script src="backup.js?v=12"></script>
+<script src="cloud-backup.js?v=10"></script>
+<script src="account.js?v=1"></script>
 <script src="image-editor.js?v=7"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dog-tags.js?v=2"></script>
@@ -251,6 +266,41 @@
     <input type="file" id="backup-file" accept=".txt,.json,text/plain,application/json" hidden>
     <p class="sub" id="backup-msg" style="margin:10px 0 0;font-weight:700;"></p>
     <p class="sub" style="margin:6px 0 0;font-size:11px;">파일은 이 휴대폰에서 만들고 어디로도 올리지 않아요. 파일 안에 강아지 사진과 산책 기록(길 기록을 켰다면 걸은 길)이 들어 있으니 아무에게나 보내지 마세요.</p>
+  </div>
+
+  <!-- 카카오로 기록 지키기(가입, 2026-12-01 — account.js, docs/supabase-account.sql). site-config.js account가 꺼져 있으면 숨는다.
+       [산책] 5일 판의 [카카오로 시작하기]는 #account-start로 와서 동의 내용을 펼친 채 연다. 만 14세·동의 체크는 미리 하지 않는다 -->
+  <div class="card theme-card" id="account" hidden>
+    <h2>카카오로 기록 지키기</h2>
+    <p class="ac-lead">폰을 바꿔도 카카오로 다시 들어오면 기록이 그대로예요.</p>
+    <div id="ac-off">
+      <button type="button" class="ac-kakao" id="ac-start" style="background:#FEE500;color:rgba(0,0,0,.85);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 시작하기</button>
+      <div id="ac-consent" hidden style="margin-top:12px;">
+        <ul class="ac-list">
+          <li><b>받는 것</b>: 카카오 회원번호·닉네임·프로필 사진 주소(카카오 로그인)</li>
+          <li><b>맡기는 것</b>: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·남긴 답·특이 사항), 앱 설정</li>
+          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진</li>
+          <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 카카오로 되찾기 위해서</li>
+          <li><b>어디에</b>: Supabase(서울 지역 서버)에 맡겨요(처리 위탁). 잠그지 않아서 운영자가 볼 수 있어요.</li>
+          <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
+          <li><b>자동</b>: 로그인한 동안 앱을 열 때 바뀐 기록이 있으면 알아서 올려요.</li>
+          <li><b>사용 통계</b>: 지금처럼 이 휴대폰의 무작위 번호로만 세고 카카오 계정과 잇지 않아요(<a href="privacy.html#stats">개인정보 안내</a>에서 끌 수 있어요).</li>
+          <li>동의하지 않아도 앱은 그대로 쓸 수 있어요(가입 없이 복구 코드로 백업하는 칸은 아래).</li>
+        </ul>
+        <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
+        <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
+        <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
+      </div>
+    </div>
+    <div id="ac-on" hidden>
+      <p class="ac-lead" id="ac-who" style="font-weight:700;color:var(--ink);"></p>
+      <div class="theme-opts">
+        <button type="button" class="theme-opt" id="ac-now"><span class="name">지금 저장</span><span class="desc">바로 올리기</span></button>
+        <button type="button" class="theme-opt" id="ac-out"><span class="name">로그아웃</span><span class="desc">이 폰 기록은 그대로</span></button>
+      </div>
+      <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">계정과 서버에 맡긴 기록 지우기 · 이 폰 기록은 그대로</span></button>
+    </div>
+    <p class="ac-msg" id="ac-msg" role="status"></p>
   </div>
 
   <!-- 서버 백업(복구 코드, 2026-11-23 — cloud-backup.js). site-config.js cloudBackup이 비어 있으면 숨는다 -->
@@ -648,7 +698,7 @@
   $('cl-go').addEventListener('click', function () {
     $('cl-go').disabled = true; busy('잠가서 올리는 중…');
     C.enable().then(function (r) {
-      busy('백업했어요(산책 ' + r.walks + '개). 아래 복구 코드를 꼭 보관해 주세요.');
+      busy('백업했어요(산책 ' + r.walks + '개). 복구 코드를 꼭 보관해 주세요.');   // 12/01 "아래" 뺌 — 이 줄은 코드 칸 밑에 뜬다
       paint(true);
     }).catch(function (e) { busy(e.message); check(); });
   });
@@ -691,6 +741,67 @@
     }).catch(function (e) { busy(e.message); });
   });
   paint(false);
+  // [산책]의 백업 묻기에서 [백업 켜기]로 왔으면(#cloud-start, 12/01) 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 백업]은 그대로 본인이
+  if (location.hash === '#cloud-start' && !((C.state() || {}).code)) {
+    $('cl-start').hidden = true; $('cl-consent').hidden = false;
+    setTimeout(function () { $('cloud').scrollIntoView({ block: 'start' }); }, 0);
+  }
+})();
+</script>
+
+<script>
+// 카카오로 기록 지키기(가입, 12/01) — account.js. 카카오에서 돌아오면 여기서 마무리한다(돌아오는 곳이 늘 이 화면)
+(function () {
+  var A = window.WalsonAccount, B = window.WalsonBackup;
+  if (!A || !A.available()) return;
+  function $(id) { return document.getElementById(id); }
+  $('account').hidden = false;
+  function when(iso) { if (!iso) return '아직 저장 전'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function busy(t) { $('ac-msg').textContent = t || ''; }
+  function paint() {
+    var s = A.state(), on = A.signedIn();
+    $('ac-off').hidden = on; $('ac-on').hidden = !on;
+    if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 마지막 저장 ' + when(s.savedAt);
+  }
+  function openConsent() { $('ac-consent').hidden = false; $('ac-start').hidden = true; }
+  function check() { $('ac-go').disabled = !($('ac-age').checked && $('ac-agree').checked); }
+  $('ac-start').addEventListener('click', openConsent);
+  $('ac-age').addEventListener('change', check); $('ac-agree').addEventListener('change', check);
+  $('ac-go').addEventListener('click', function () {
+    $('ac-go').disabled = true; busy('카카오로 가는 중…');
+    A.start().catch(function (e) { busy(e.message); check(); });
+  });
+  $('ac-now').addEventListener('click', function () {
+    busy('올리는 중…');
+    A.save().then(function (r) { busy('저장했어요(산책 ' + r.walks + '개).'); paint(); }).catch(function (e) { busy(e.message); paint(); });
+  });
+  $('ac-out').addEventListener('click', function () {
+    if (!confirm('로그아웃할까요?\n이 휴대폰 기록은 그대로고, 카카오로 다시 들어오면 이어서 맡겨요.')) return;
+    A.logout().then(function () { busy('로그아웃했어요.'); paint(); });
+  });
+  $('ac-del').addEventListener('click', function () {
+    if (!confirm('카카오 계정과 서버에 맡긴 기록을 지우고 탈퇴할까요?\n이 휴대폰의 기록은 그대로예요.')) return;
+    busy('지우는 중…');
+    A.remove().then(function () { busy('탈퇴했어요. 서버에 맡긴 기록을 지웠어요.'); paint(); }).catch(function (e) { busy(e.message); paint(); });
+  });
+  if (A.returning()) {
+    // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
+    setTimeout(function () { $('account').scrollIntoView({ block: 'start' }); }, 0);
+    busy('카카오 로그인 마무리하는 중…');
+    A.finish().then(function (r) {
+      if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개).'); paint(); });
+      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0;
+      return B.importAll(r.remote.obj, merge).then(function () { return A.save(); }).then(function (x) {
+        alert((merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개). 처음 화면으로 갈게요.');
+        location.replace('index.html');
+      });
+    }).catch(function (e) { busy(e.message); paint(); });
+  } else if (location.hash === '#account-start' && !A.signedIn()) {
+    // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
+    openConsent();
+    setTimeout(function () { $('account').scrollIntoView({ block: 'start' }); }, 0);
+  }
+  paint();
 })();
 </script>
 </body>
