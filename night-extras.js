@@ -43,6 +43,12 @@
     '.nx-pl.on{opacity:1}.nx-pl.memory{background:radial-gradient(circle at 50% 40%,#232052 0%,#0b0c20 72%)}' +
     '.nx-pl .orb{position:relative;width:min(74vw,300px);aspect-ratio:1;border-radius:50%;transition:transform 1s cubic-bezier(.16,.84,.24,1)}' +
     '.nx-pl .orb canvas{display:block;width:100%;height:100%}' +
+    // Iris 위 먼저 간 녀석들 이름(12/03 가르시아 "덤덤하게 흐리게 이름만") — 행성이 다가온 뒤 천천히, 누르면 한 줄
+    '.nx-pl .iris-names{position:absolute;inset:0;border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;opacity:0;transition:opacity 1.6s 1.1s;font:inherit;color:inherit}' +
+    '.nx-pl.on .iris-names{opacity:1}' +
+    '.nx-pl .iris-names span{position:absolute;transform:translate(-50%,-50%);font-size:14px;font-weight:600;letter-spacing:.08em;color:rgba(52,44,128,.5);white-space:nowrap}' +
+    '.nx-pl .iris-names em{position:absolute;left:50%;top:80%;transform:translateX(-50%);font-style:normal;font-size:14px;font-weight:600;color:rgba(235,232,255,.7);white-space:nowrap;opacity:0;transition:opacity .8s}' +
+    '.nx-pl .iris-names.say em{opacity:1}' +
     '.nx-pl h2{margin:26px 0 8px;font-size:24px;font-weight:900;letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity .4s .75s,transform .4s .75s}' +
     '.nx-pl h2 small{display:block;margin-top:4px;font-size:15px;font-weight:700;letter-spacing:0;color:#c3cbe2}' +
     '.nx-pl p{margin:0 auto;max-width:300px;font-size:16px;line-height:1.6;color:#c3cbe2;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .4s .85s,transform .4s .85s}' +
@@ -278,12 +284,17 @@
     // 행성 이름(11/30 가르시아 "다른 강아지의 별 이러지 말고 영어로 행성 이름을 지어 주자 — 누르면 설명이 나오게"):
     //   Pawpiter(발바닥 paw + 목성 Jupiter, 읽으면 '퍼피터' — 다른 강아지 별) · Iris(무지개 여신 — 무지개다리 친구를 남기는 기억의 별). 누르면 이름 + 무엇인지 한 줄 + 설명
     var PLANET = { others: ['Pawpiter', '다른 강아지 별'], memory: ['Iris', '기억의 별'] };
+    // 먼저 별이 된 우리 집 녀석들(12/03 가르시아 — 만든 집의 헌정, 모두에게 같음). 설명은 누르면 한 줄만. 꽃·하트·반짝임은 넣지 않는다
+    var IRIS = [['또또', 40, 41], ['케리', 59, 34], ['뽀미', 43, 61], ['또또2세', 60, 54]];   // 행성 원(가운데 · 반지름 약 31%) 안쪽
+    var IRIS_NAMES = '<button type="button" class="iris-names" aria-label="먼저 별이 된 우리 집 녀석들 — ' + IRIS.map(function (n) { return n[0]; }).join(', ') + '">' +
+      IRIS.map(function (n) { return '<span style="left:' + n[1] + '%;top:' + n[2] + '%">' + n[0] + '</span>'; }).join('') +
+      '<em>먼저 별이 된 우리 집 녀석들</em></button>';
     function openPlanet(kind, from) {
       track(kind, 'open');
       var memory = kind === 'memory', nm = PLANET[memory ? 'memory' : 'others'];
       var back = document.createElement('div'); back.className = 'nx-pl' + (memory ? ' memory' : ''); back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true');
       back.setAttribute('aria-label', nm[0] + ' — ' + nm[1]);
-      back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas></div>' +
+      back.innerHTML = '<canvas class="sparks" aria-hidden="true"></canvas><div class="orb"><canvas aria-hidden="true"></canvas>' + (memory ? IRIS_NAMES : '') + '</div>' +
         '<h2>' + nm[0] + '<small>' + nm[1] + '</small></h2>' +
         (memory
           ? '<p><span class="tag">준비 중</span><br>먼저 떠난 강아지 친구들이 모여 살아가는 별.<small class="sub">오래전 먼저 도착한 4마리가 살고 있는 행성</small></p>'   // 12/02 가르시아 "모여 살아가는 별 — 기대감을 심어주자"
@@ -317,6 +328,8 @@
       function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
       document.addEventListener('keydown', onKey, true);
       back.addEventListener('click', function (e) {
+        var nb = e.target && e.target.closest && e.target.closest('.iris-names');
+        if (nb) { nb.classList.toggle('say'); return; }
         var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
         if (a === 'back') close();
         else if (a === 'wait') {
