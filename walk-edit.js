@@ -54,6 +54,22 @@
   document.head.appendChild(css);
 
   var box = null, ed = null, opts = {}, resume = null;
+  // 누구랑 갔어요?(2026-12-03 가르시아 "여러 마리 — 대표견 말고 다른 견만 데리고 나간 경우") — 프로필에 같이 사는 아이가 있을 때만.
+  // 기록엔 dogs: ['main' | 같이 사는 아이 id …], 칸이 없는 예전 기록은 대표 강아지. 산책 끝엔 지난번에 고른 아이들(없으면 모두)로 미리 골라 둔다
+  var LAST_WITH = 'walson_with_last';
+  function dogList() {
+    var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
+    var others = Array.isArray(p.others) ? p.others.filter(function (o) { return o && o.id && o.name; }) : [];
+    if (!others.length) return [];
+    return [['main', p.name || '대표 강아지']].concat(others.map(function (o) { return [o.id, o.name]; }));
+  }
+  function startDogs(w, list) {
+    var ids = list.map(function (d) { return d[0]; });
+    if (Array.isArray(w.dogs) && w.dogs.length) return w.dogs.filter(function (x) { return ids.indexOf(x) >= 0; });
+    if (!opts.write) return ['main'];
+    try { var last = JSON.parse(localStorage.getItem(LAST_WITH)); if (Array.isArray(last)) { last = last.filter(function (x) { return ids.indexOf(x) >= 0; }); if (last.length) return last; } } catch (e) { /* 처음 */ }
+    return ids;
+  }
   // 적던 것 잠깐 두기(12/03 가르시아 "선물을 고르거나 응가 작성하고 뒤로 돌아오면 산책 작성하던 게 날아간다"):
   // 고를 때마다 이 탭(sessionStorage)에 적어 두고, 같은 산책 판을 다시 열면 그대로 채운다 — 저장·닫기·지우기 하면 지움.
   // 휴대폰이 사진 고르는 동안 화면을 새로 불러도 남는다. 밖으로 보내지 않는다.
@@ -88,6 +104,7 @@
       keepInputs();
       var f = b.parentNode.getAttribute('data-f'), v = b.getAttribute('data-v'), a = ed.a;
       if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
+      else if (f === 'dogs') { var j = a.dogs.indexOf(v); if (j >= 0) a.dogs.splice(j, 1); else a.dogs.push(v); }
       else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
       else a[f] = a[f] === v ? undefined : v;   // 같은 걸 또 누르면 비움
       paint(); draftPut();
@@ -108,7 +125,8 @@
   function keepInputs() { if ($('we-line')) ed.line = $('we-line').value; if ($('we-min')) ed.min = $('we-min').value; }
   function paint() {
     var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
-    $('we-body').innerHTML =
+    var dl = dogList();
+    $('we-body').innerHTML = (dl.length ? '<div class="we-q"><b>누구랑 갔어요?</b>' + chips('dogs', dl, function (v) { return a.dogs.indexOf(v) >= 0; }) + '</div>' : '') +
       '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
       '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
       '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
@@ -186,6 +204,10 @@
     if (a.sniff) t.sniff = Number(a.sniff); else delete t.sniff;
     if (a.weather) t.weather = a.weather; else delete t.weather;
     if (a.did.length) t.did = a.did.slice(); else delete t.did;
+    if (dogList().length) {
+      if (a.dogs.length) t.dogs = a.dogs.slice(); else delete t.dogs;   // 아무도 안 고르면 예전처럼 대표 강아지
+      if (opts.write && a.dogs.length) try { localStorage.setItem(LAST_WITH, JSON.stringify(a.dogs)); } catch (e) { /* 다음에 다시 고름 */ }
+    }
     if (t.logged === 'after') { var mn = Math.round(Number(ed.min)); if (mn >= 1 && mn <= 600) t.durationMin = mn; }
     if (window.WalkPhotos) WalkPhotos.setKeys(t, ed.keys);
     if (!opts.write) t.edited = Date.now();   // 산책 끝에 처음 적는 건 고친 게 아님
@@ -238,10 +260,10 @@
     opts = o || {};
     var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
     ed = { w: w, key: keyOf(w), keys: window.WalkPhotos ? WalkPhotos.keysOf(w).slice() : [], added: [], drop: [], urls: [], line: my && my.line || '', min: Number(w.durationMin) || '',
-      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [] } };
+      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [], dogs: startDogs(w, dogList()) } };
     var d = draftGet(ed.key);   // 저장 전에 화면을 떠났다 온 것 — 적던 그대로
     if (d) {
-      ed.a = Object.assign(ed.a, d.a || {}); if (!Array.isArray(ed.a.did)) ed.a.did = [];
+      ed.a = Object.assign(ed.a, d.a || {}); if (!Array.isArray(ed.a.did)) ed.a.did = []; if (!Array.isArray(ed.a.dogs)) ed.a.dogs = [];
       if (typeof d.line === 'string') ed.line = d.line; if (d.min !== undefined) ed.min = d.min;
       if (Array.isArray(d.keys)) ed.keys = d.keys.slice(); if (Array.isArray(d.added)) ed.added = d.added.slice(); if (Array.isArray(d.drop)) ed.drop = d.drop.slice();
     }
