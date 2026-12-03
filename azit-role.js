@@ -552,6 +552,36 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function role() { return ROLES[st.kind] || null; }
   function slot() { var h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h < 17 ? 'day' : h < 22 ? 'evening' : 'night'; }
+  // 산책 보고 상황극(12/03 가르시아 "제안대로 해봐" — 상황극이 산책과 끊겨 있다는 비판에서): [산책 시작]으로 잰 산책을 끝내고 처음 아지트에 오면
+  // 그 산책을 소재로 한 번 — 여는 말 → (꼬리) 본론({min} 분 · {when} 아침·낮·저녁·밤) → (폴짝) 마무리. 역할이 없으면 그냥 강아지 말. 소품이 없어도 돈다(사장님 책상이 있으면 앉아서)
+  var REPORT = {
+    '': { title: '산책 보고', open: ['헥헥! 다녀왔다!', '다녀왔어! 들어 봐!'],
+      body: ['{when} 산책 {min}분! 냄새 최고였어!', '{min}분이나 걸었어! 다리가 뿌듯해.', '{when}에 {min}분, 전봇대 다 맡고 왔어!'],
+      close: ['또 가자! (꼬리 붕붕)', '내일도 나가는 거지?', '이제 낮잠 잘래. 헤헤.'] },
+    boss: { title: '출장 보고서 결재', open: ['출장 보고서가 올라왔군. 어디 보자.', '현장 실사 보고를 받겠네.'],
+      body: ['{when} 현장 순찰 {min}분. 영역 표시 이상 무.', '출장 {min}분이라… 냄새 조사 성과가 상당하군.', '{min}분 동안 우리 구역을 전부 둘러봤네.'],
+      close: ['결재. 승인일세. 간식으로 포상하지.', '좋아. 이 정도면 내일 승진이야.', '훌륭하군. 보고서는 액자에 걸어 두게.'] },
+    detective: { title: '탐문 보고', open: ['수사 보고 들어간다.', '오늘 현장 기록을 정리하지.'],
+      body: ['{when} 탐문 {min}분. 냄새 단서 확보.', '잠복 {min}분… 수상한 전봇대가 있었어.', '{min}분 추적 끝에 발자국을 찾았지.'],
+      close: ['사건은 아직 미궁. 내일 또 나가야겠어.', '범인은 저 고양이일 가능성이 높아.', '오늘 수사 종료. 간식으로 마무리하지.'] },
+    chaebol: { title: '영토 시찰 보고', open: ['오늘 시찰 결과를 보고하게.', '시찰 다녀왔네.'],
+      body: ['{when} 영토 시찰 {min}분. 저 공원도 사들이지.', '{min}분 걸어 본 결과, 이 동네는 전부 내 것으로 하지.', '{min}분 시찰에 땅값이 올랐다네.'],
+      close: ['인수 완료일세.', '수고했네. 보너스는 간식으로 주지.', '내일은 옆 동네를 둘러보지.'] },
+    chef: { title: '장보기 보고', open: ['장보기 다녀왔지!', '오늘 재료 탐색 끝!'],
+      body: ['{when} 재료 탐색 {min}분. 냄새로 메뉴 다 정했어.', '{min}분 산책이 최고의 식전 운동이지.', '{min}분 걷고 왔더니 입맛이 확 돌아.'],
+      close: ['오늘의 메뉴는… 간식 코스!', '배고프다. 이제 시식 시간!', '이 맛은 산책한 개만 알지.'] },
+    barista: { title: '원두 산지 보고', open: ['원두 산지 다녀왔어요.', '오늘 향 수집 끝났어요.'],
+      body: ['{when} {min}분 산책 블렌드. 풀 향이 진해요.', '{min}분 걸으면 향이 확 열리죠.', '{min}분 로스팅… 아니, 산책했어요.'],
+      close: ['오늘의 한 잔, 준비할게요.', '이 맛이 바로 산책 로스팅이에요.', '한 모금 하고 쉬어요.'] },
+    housewife: { title: '동네 한 바퀴 보고', open: ['다녀왔다! 장도 보고 왔지.', '동네 한 바퀴 끝!'],
+      body: ['{when} {min}분 동네 한 바퀴. 소문 다 들었지.', '{min}분 걷고 오니 집이 반짝이네.', '{min}분 동안 이웃 강아지 다 만났어.'],
+      close: ['오늘 집안일 끝! 이제 낮잠.', '수고했어. 발 닦고 들어와.', '저녁은 내가 차릴게. 간식으로.'] }
+  };
+  function whenOf(w) {
+    var h = typeof w.startedAt === 'number' ? new Date(w.startedAt).getHours() : -1;
+    return h < 0 ? '오늘' : h >= 5 && h < 11 ? '아침' : h < 17 ? '낮' : h < 21 ? '저녁' : '밤';
+  }
+
   // 같은 말이 바로 또 나오지 않게(마지막 말은 한 번 거른다)
   var lastLine = '';
   function fresh(a) { var b = a.filter(function (x) { return x !== lastLine; }); var s = pick(b.length ? b : a); lastLine = s; return s; }
@@ -633,6 +663,18 @@
     // 상황극 — 지금 역할의 4컷 목록(없으면 []) · kind를 주면 그 역할 것
     plays: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.plays) || null; },
     skits: function (kind) { var r = ROLES[kind || st.kind]; return (r && r.skits) || []; },
+    // 산책 보고 상황극 — 그 산책(w: durationMin·startedAt)으로 대본 한 벌. 실행기(azit.html PLAY)가 그대로 돌린다
+    report: function (w) {
+      var R = REPORT[st.kind] || REPORT[''], min = Math.round(Number(w && w.durationMin) || 0), when = whenOf(w || {});
+      function fill(a) { return [pick(a).replace('{min}', String(min)).replace('{when}', when).replace('오늘에', '오늘')]; }
+      return { title: R.title, need: [], tap: [pick(['헤헤, 보고 중이야!', '잠깐, 끝까지 들어 봐!'])], steps: [
+        { do: 'sit', at: 'desk' },
+        { do: 'say', pool: fill(R.open), sec: 2.4 },
+        { do: 'wag', sec: 1.1 },
+        { do: 'say', pool: fill(R.body), sec: 3.2 },
+        { do: 'jump' }, { do: 'fx', name: 'excl' },
+        { do: 'say', pool: fill(R.close), sec: 3 }] };
+    },
     answer: function (yes) {
       var r = role(), s = API.sign(); if (!r || !s || s.done) return '';
       st.ans = { day: dayKey(), kind: st.kind, doc: s.doc, yes: !!yes }; save();
