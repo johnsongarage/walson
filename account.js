@@ -15,7 +15,14 @@
   var TABLE = 'walson_account_backups';
   var pendingCode = null, pendingError = null, refreshing = null;
 
-  function conf() { var c = window.WALSON_CONFIG || {}, b = c.cloudBackup; return c.account && b && b.url && b.anonKey ? b : null; }
+  // 스위치: true = 모두 · 'admin' = 운영자 기기(GitHub 토큰 petwalk_admin_token — 모델하우스 편집과 같은 것)에서만 · 그 밖 = 끔(12/03 가르시아 "배포해 두고 관리자만").
+  //   'admin'은 화면만 가리는 것 — 진짜 문은 서버(docs/supabase-account.sql 가입 문: 처음 한 명만 받고 그 뒤 새 가입은 서버가 거절)
+  function adminDevice() { try { return !!localStorage.getItem('petwalk_admin_token'); } catch (e) { return false; } }
+  function conf() {
+    var c = window.WALSON_CONFIG || {}, b = c.cloudBackup;
+    if (!(b && b.url && b.anonKey)) return null;
+    return c.account === true || (c.account === 'admin' && adminDevice()) ? b : null;
+  }
   function base() { return conf().url.replace(/\/$/, ''); }
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
   function write(k, v) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* 이번만 */ } }

@@ -6,6 +6,56 @@
 --   그래서 운영자는 볼 수 있다(개인정보 안내 #account에 적음). 로그인 정보(카카오 회원번호·닉네임·프로필 사진 주소)는 Supabase가 auth.users에 둔다.
 -- 누가 무엇을 할 수 있나: 로그인한 본인만 자기 칸을 읽고·넣고·바꾸고·지운다(RLS). 로그인 안 한 앱(anon)은 아무것도 못 한다.
 -- 탈퇴: walson_account_delete() — 로그인한 본인의 계정을 지우면 기록 칸도 같이 지워진다(on delete cascade).
+--
+-- 가입 문(2026-12-03 가르시아 "배포해 두고 관리자만 · 혹시 새더라도 서버에서 거를 장치"):
+--   앱의 account: 'admin'은 화면만 가린다. 진짜 문은 여기 — 문이 닫혀 있으면(open = false) 새 가입(auth.users에 새 사람)을 서버가 거절한다.
+--   다만 admin_slots만큼은 받아 허용 목록(walson_account_allow)에 넣는다 — 처음 1명 = 가르시아(운영자 기기에서 가장 먼저 가입).
+--   그 뒤 새 가입은 카카오에서 돌아올 때 "Database error saving new user"로 막히고, 허용 목록에 없는 사람은 기록 칸을 읽고 쓰지 못한다.
+--   운영자 자리 하나 더: update public.walson_account_gate set admin_slots = admin_slots + 1 where id = 1;
+--   모두에게 열 때(신고 뒤, 스위치 true와 같이): update public.walson_account_gate set open = true where id = 1;
+--   이 문은 이 Supabase 프로젝트의 모든 로그인 가입에 걸린다(지금 로그인을 쓰는 건 카카오로 기록 지키기 하나).
+
+create table if not exists public.walson_account_gate (
+  id          int primary key default 1 check (id = 1),
+  open        boolean not null default false,
+  admin_slots int not null default 1 check (admin_slots >= 0)
+);
+insert into public.walson_account_gate (id) values (1) on conflict (id) do nothing;
+create table if not exists public.walson_account_allow (
+  user_id  uuid primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+alter table public.walson_account_gate enable row level security;
+alter table public.walson_account_allow enable row level security;
+revoke all on public.walson_account_gate from anon, authenticated;
+revoke all on public.walson_account_allow from anon, authenticated;
+
+-- 새 가입마다: 열려 있으면 통과 · 운영자 자리가 남았으면 받아 허용 목록에 · 아니면 거절(가입 자체가 취소된다)
+create or replace function public.walson_account_gatekeep()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare g record;
+begin
+  select open, admin_slots into g from public.walson_account_gate where id = 1 for update;
+  if g.open is true then return new; end if;
+  if coalesce(g.admin_slots, 0) > 0 then
+    update public.walson_account_gate set admin_slots = admin_slots - 1 where id = 1;
+    insert into public.walson_account_allow (user_id) values (new.id) on conflict (user_id) do nothing;
+    return new;
+  end if;
+  raise exception 'walson: sign-up closed';
+end $$;
+drop trigger if exists walson_account_gatekeep on auth.users;
+create trigger walson_account_gatekeep after insert on auth.users
+  for each row execute function public.walson_account_gatekeep();
+
+-- 기록 칸을 쓸 수 있나: 문이 열렸거나 허용 목록에 있는 사람
+create or replace function public.walson_account_allowed()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select open from public.walson_account_gate where id = 1), false)
+      or exists (select 1 from public.walson_account_allow where user_id = auth.uid());
+$$;
+revoke all on function public.walson_account_allowed() from public, anon;
+grant execute on function public.walson_account_allowed() to authenticated;
 
 create table if not exists public.walson_account_backups (
   user_id     uuid primary key references auth.users (id) on delete cascade,
@@ -22,9 +72,9 @@ drop policy if exists "본인 칸 읽기" on public.walson_account_backups;
 drop policy if exists "본인 칸 넣기" on public.walson_account_backups;
 drop policy if exists "본인 칸 바꾸기" on public.walson_account_backups;
 drop policy if exists "본인 칸 지우기" on public.walson_account_backups;
-create policy "본인 칸 읽기" on public.walson_account_backups for select to authenticated using ((select auth.uid()) = user_id);
-create policy "본인 칸 넣기" on public.walson_account_backups for insert to authenticated with check ((select auth.uid()) = user_id);
-create policy "본인 칸 바꾸기" on public.walson_account_backups for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "본인 칸 읽기" on public.walson_account_backups for select to authenticated using ((select auth.uid()) = user_id and (select public.walson_account_allowed()));
+create policy "본인 칸 넣기" on public.walson_account_backups for insert to authenticated with check ((select auth.uid()) = user_id and (select public.walson_account_allowed()));
+create policy "본인 칸 바꾸기" on public.walson_account_backups for update to authenticated using ((select auth.uid()) = user_id and (select public.walson_account_allowed())) with check ((select auth.uid()) = user_id and (select public.walson_account_allowed()));
 create policy "본인 칸 지우기" on public.walson_account_backups for delete to authenticated using ((select auth.uid()) = user_id);
 
 -- 바꿀 때마다 updated_at
