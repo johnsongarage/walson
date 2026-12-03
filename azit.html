@@ -342,6 +342,12 @@
   .stage.full #room { touch-action: none; }   /* 크게 볼 땐 화면이 안 내려가니 끌기가 바로 되게 */
   .stage.full.rot { transform-origin: 0 0; }
   body.azit-full { overflow: hidden; }
+  /* 눕힌 전체 보기에서 뜨는 하늘 판(.wst-back)·별 기억(.wsm-back)·별 카드(.wsc-back) — 판째 90도(방과 같은 방향) */
+  body.azit-rot .wst-back, body.azit-rot .wsm-back, body.azit-rot .wsc-back { inset: auto; top: 0; left: 0; width: var(--az-h); height: var(--az-w);
+    transform-origin: 0 0; transform: translateX(var(--az-w)) rotate(90deg); }
+  body.azit-rot .wst-sheet { max-height: 96%; }
+  body.azit-rot .wsm { max-height: 94%; }
+  body.azit-rot .wsc-box { max-width: calc((var(--az-w) - 90px) / 1.25); }
   /* 12/1 가르시아 "숨겨 줘" — 휴대폰 전체 화면에 들어가면 브라우저가 위에 몇 초 "밀어서 종료" 안내를 띄운다(끌 수 없음). 그동안 방 위 두 칸을 숨겼다 보인다 */
   .stage .sign, .stage .moodchip { transition: opacity .4s; }
   .stage.fs-hush .sign, .stage.fs-hush .moodchip { opacity: 0; pointer-events: none; }
@@ -367,6 +373,7 @@
     padding: 3px 7px; font-size: 15px; line-height: 1.3; width: max-content; max-width: 78%; text-align: center; word-break: keep-all;
     pointer-events: none; z-index: 3; display: flex; align-items: center; gap: 4px; }
   .bubble[hidden] { display: none; }
+  #bubble.away { visibility: hidden !important; }   /* 꾸미기 동안 외출(12/03) — 기분 말풍선도 같이 숨김 */
   /* 다녀간 친구(12/01) — 방 위 띠(이름표·기분 칸 아래 가운데) · 문 앞 발자국(문 위 편지는 같은 날 뺌) */
   .vband { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: 88%;
     padding: 6px 12px 6px 8px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); font: inherit; text-align: left; cursor: pointer;
@@ -905,8 +912,8 @@
 <script src="save-image.js?v=4"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=1"></script>
-<script src="walk-stars.js?v=29"></script>
-<script src="star-memory.js?v=6"></script>
+<script src="walk-stars.js?v=30"></script>
+<script src="star-memory.js?v=7"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -2310,6 +2317,14 @@
     }
     staticDirty = true;
     placeVisit();
+    rotSync();
+  }
+  // 창문을 눌러 뜨는 하늘 판·별 기억 카드도 방처럼 눕힌다(12/03 가르시아 "전체 화면 후 창문 누르면 뜨는 화면도 회전이 되게") —
+  // 세로 휴대폰 전체 보기(rot)일 때 body.azit-rot + 화면 크기(--az-w·--az-h)를 걸면 walk-stars.js·star-memory.js의 판이 90도 돈다
+  function rotSync() {
+    var on = full && rot, b = document.body;
+    b.classList.toggle('azit-rot', on);
+    if (on) { b.style.setProperty('--az-w', window.innerWidth + 'px'); b.style.setProperty('--az-h', window.innerHeight + 'px'); }
   }
   // 방·러그·벽 소품·가랜드·발자국·소품 그림자는 바뀔 때만 다시 그려 두고(staticLayer — 보는 칸만, 화면 픽셀), 바닥 소품·강아지는 앞뒤 순서대로 매번
   var staticDirty = true, staticLayer = null, staticNight = null, wallHits = [], sprites = [];
@@ -2581,7 +2596,9 @@
     var hp = P(host.i, host.j), hz = host.seat ? host.seat.z : hp.y + 0.5;   // 방석 위면 방석 바로 다음(11/24)
     // 꼬리콥터로 떠 있는 동안(폴짝·날기·내려오기)은 맨 앞에 — 바닥 자리 순서대로 그리면 앞쪽 소품이 나는 강아지를 가렸다(12/02 가르시아 "짤 저장할 때 강아지가 에셋 뒤로 넘어가")
     if (copter && copter.id === o.dog && copter.P) { var cs = copterState(copter.P, nowSec() - copter.t0); if (cs.lift > 0.5 || cs.seg === 'fly' || cs.seg === 'down' || cs.seg === 'jump') hz = 1e6; }
-    things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc });
+    var hal = awayAlpha();   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
+    $('bubble').classList.toggle('away', hal < 1);
+    if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
     if (view !== -1) {   // 친구 방·모델하우스엔 우리 개가 손님으로
       var me = meModel(), gp = P(guest.i, guest.j);
       things.push({ dog: guest, z: guest.seat ? guest.seat.z : gp.y + 0.5, x: gp.x, y: gp.y, dogId: me.dog, acc: me.acc });
@@ -2597,6 +2614,7 @@
         return;
       }
       if (t.dog) {
+        if (t.alpha != null && t.alpha < 1) ctx.globalAlpha = t.alpha;
         var rt = rideDraw(t.dog, t.dogId, t.acc), top, bx = t.x;   // 개모차 타기 · 탄 동안(창으로 얼굴만) · 내리기(11/24)
         if (rt) { top = rt.y; bx = rt.x; }
         else {
@@ -2610,7 +2628,9 @@
           }
         }
         if (fj && fj.phase === 'carry' && t.dog === fj.dog && rt == null) drawCarried(t.dog, t.dogId, top);   // 문 공
+        if (t.dog === host && brag && brag.tr && brag.phase !== 'gone' && rt == null) drawTreat(t.dog, t.dogId, top);   // 얻어 온 간식(12/03)
         if (t.dog.tf) { ctx.restore(); t.dog.flip = t.dog.tf.flip; t.dog.tf = null; }   // 걷는 기울기·찌그러짐 묶음 끝(drawDog)
+        ctx.globalAlpha = 1;
         if (t.dog === host && SV) SV.head = { x: bx, y: top };   // 상황극 효과(Zzz·느낌표) 자리
         if (t.dog === reactDog) placeReact(bx, top + 2);
         else if (t.dog === host) placeBubble(bx, top + 2);
@@ -3847,6 +3867,7 @@
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
     if (!editMode) { histStart(); try { if (!(history.state && history.state.azEdit)) history.pushState({ azEdit: 1 }, ''); } catch (e) { /* 그대로 */ } }
     editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
+    awayGo();   // 우리 개는 잠깐 밖으로(12/03)
     var hb = $('he-bar');   // 모델하우스 편집(11/29) — 편집 막대(방·이름·강아지·자리·포즈·벽지·저장)를 꾸미기 판 맨 위로 옮겨 전체 화면에서도 다 다루게
     if (hb) { heHome = heHome || { p: hb.parentNode, n: hb.nextSibling }; $('ep-body').insertBefore(hb, $('ep-body').firstChild); hb.classList.add('in-ep'); hb.classList.remove('open'); }
     var r0 = !full ? $('stage').getBoundingClientRect() : null;
@@ -3973,6 +3994,8 @@
     b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
     return b;
   }
+  // 놀기 화면 = 내 방 평소 모습(꾸미기·모델하우스 편집이 아님). 누르면 강아지가 반응하는 것만 — 꾸미는 일은 [✎ 꾸미기]에서(꾹 누르면 그리로 넘어간다)
+  function playOnly() { return view === -1 && !editMode && !HE && !!cur && cur.me; }
   function showTip(s) {
     if (view === -1) { showTools(s); return; }   // 내 방·모델하우스 편집 — 소품 위 도구 줄(11/29)
     showCard(s);
@@ -3985,9 +4008,10 @@
     var t = $('tools'); t.innerHTML = '';
     t.appendChild(el('span', 'tn', it.name));
     var row = el('div', 'tb'); t.appendChild(row);
-    var thr = canThrow(s.id);
-    if (thr) row.appendChild(toolBtn('throw', '던지기', function () { hideCard(); startAim(s.id); }, true));
-    if (canCarry(s.id)) row.appendChild(toolBtn('play', '물기', function () { hideCard(); startCarry(s.id); }, true));   // 커피잔 — 물고 다니기(12/01)
+    var thr = canThrow(s.id), withPlay = !editMode;   // 꾸미기 중엔 우리 개가 외출 중이라 놀기·던지기 없음(12/03)
+    if (thr && withPlay) row.appendChild(toolBtn('throw', '던지기', function () { hideCard(); startAim(s.id); }, true));
+    if (!withPlay) { /* 놀기 없음 */ }
+    else if (canCarry(s.id)) row.appendChild(toolBtn('play', '물기', function () { hideCard(); startCarry(s.id); }, true));   // 커피잔 — 물고 다니기(12/01)
     else row.appendChild(toolBtn('play', '놀기', function () { hideCard(); goPlay(s); }, !thr));
     var turnSign = it.turn && pic(it.spr + '_L');
     if (turnSign || it.mirror) row.appendChild(toolBtn('turn', '방향', function () {
@@ -4169,7 +4193,16 @@
       var all = spritesAt(p), k = all.map(function (x) { return x.id; }).indexOf(s.id);
       if (all.length > 1) { showTools(all[(k + 1) % all.length]); return; }
     }
-    if (s.id === 'lamp') { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기
+    if (playOnly()) {   // 놀기 화면(12/03 안권 "편집 모드랑 놀기 모드가 따로" → 가르시아 "그렇게 해줘") — 메뉴 없이 누르면 바로 논다
+      hideCard();
+      if (s.id === 'lamp') toggleLamp();
+      else if (canThrow(s.id)) throwTo(s.id, carryTarget());   // 공·장난감 — 아무 데나 던져 준다
+      else if (canCarry(s.id)) startCarry(s.id);
+      else goPlay(s);
+      return;
+    }
+    if (s.id === 'lamp' && !editMode) { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기(꾸미기 중엔 도구 줄)
+    if (editMode) { showTip(s); return; }   // 꾸미기 — 우리 개는 외출 중이라 늘 도구 줄(옮기기·방향·색·빼기·정보)
     if (tipFor === s.id && (!$('itemcard').hidden || !$('tools').hidden)) { hideCard(); if (canCarry(s.id)) startCarry(s.id); else goPlay(s); return; }   // 두 번 누르면 놀기
     showTip(s);
   }
@@ -4677,11 +4710,15 @@
     if (!ballSmall[key]) ballSmall[key] = smallCopy(src, Math.max(1, Math.round(spr.width * Z * k)), Math.max(1, Math.round(spr.height * Z * k)));
     return ballSmall[key];
   }
-  function drawCarried(d, dogId, top) {   // 입(턱 조금 위) — 개모차 얼굴 자리 표(RIDE_FACE)·사진 강아지는 머리 자리에서 어림
-    var f = fetchJob, b = d.box; if (!b || !f || !f.spr) return;
+  function mouthAt(d, dogId, top) {   // 입 자리(턱 조금 위) — 문 공·얻어 온 간식이 같이 쓴다
+    var b = d.box; if (!b) return null;
     var fc = RIDE_FACE[dogId], hd = heads[dogId];
     if (!fc) fc = hd ? [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)] : [0.5, 0.05, 0.4];
-    var mx = b.x + (d.flip ? 1 - fc[0] : fc[0]) * b.w, my = top + (fc[2] - (fc[2] - fc[1]) * 0.18) * b.h;
+    return { x: b.x + (d.flip ? 1 - fc[0] : fc[0]) * b.w, y: top + (fc[2] - (fc[2] - fc[1]) * 0.18) * b.h };
+  }
+  function drawCarried(d, dogId, top) {   // 입(턱 조금 위) — 개모차 얼굴 자리 표(RIDE_FACE)·사진 강아지는 머리 자리에서 어림
+    var f = fetchJob, b = d.box; if (!b || !f || !f.spr) return;
+    var m = mouthAt(d, dogId, top), mx = m.x, my = m.y;
     var sm = ballSmallOf(f.spr, (TOSS[f.id] || {}).carry), w = sm.width / Z, h = sm.height / Z;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(sm, Math.round((mx - w / 2) * Z) / Z, Math.round((my - h / 2) * Z) / Z, w, h);
   }
@@ -4774,6 +4811,16 @@
   canvas.addEventListener('pointerup', ptrEnd, true);
   canvas.addEventListener('pointercancel', ptrEnd, true);
   canvas.addEventListener('pointerdown', function (e) {
+    if (moveSel && !aim && !dogSel) {   // [옮기기] 고른 뒤 — 누르면 그 자리로 오고, 누른 채 끌면 손가락을 따라간다(12/03 가르시아). 떼는 곳에 놓는다
+      var mi = AZ.byId(AZ.ITEMS, moveSel.id), mp0 = at(e); downAt = mp0; drag = null; tapItem = null; endHold();
+      if (mi && placeItem(mi, mp0.x, mp0.y)) {
+        moveSel.down = { pid: e.pointerId };
+        try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
+        canvas.classList.add('grab'); $('tip').hidden = true; kick();
+      }
+      if (e.pointerType !== 'touch') e.preventDefault();
+      return;
+    }
     if (aim || moveSel || dogSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
     lastTouch = Date.now();
     if (dogHit(at(e))) { dogDown = at(e); downAt = null; drag = null; tapItem = null; endHold(); return; }   // 우리 개를 톡(역할 — 소품·바닥보다 먼저)
@@ -4782,7 +4829,12 @@
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
       hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch' };
-      var h = hold; h.timer = setTimeout(function () { if (hold === h) { hold = null; armDrag(h); } }, HOLD_MS);
+      var h = hold; h.timer = setTimeout(function () {
+        if (hold !== h) return;
+        hold = null;
+        if (playOnly()) { h.toEdit = true; openAdd(); }   // 놀기 화면에서 꾹 = 꾸미기로 넘어가며 그 소품을 잡은 채(12/03) — 자리가 바뀌어도 방 점 기준이라 그대로 끈다
+        armDrag(h);
+      }, HOLD_MS);
       if (!h.touch) e.preventDefault();
       return;
     }
@@ -4792,8 +4844,13 @@
   // 휴대폰: 소품 위에서 시작한 손가락만 화면이 따라 움직이지 않게(끌기). 바닥에서 위아래로 밀면 화면이 내려가고
   // 그때 브라우저가 보내는 pointercancel로 걷기도 취소된다. 그냥 톡 누르면 그 칸으로 걸어간다.
   // 꾹 누르기를 기다리는 동안은 화면 스크롤을 막지 않는다(움직이면 스크롤 → 꾹 누르기 취소). 끌기가 시작되면 화면이 안 움직이게
-  canvas.addEventListener('touchmove', function (e) { if (drag && drag.armed) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchmove', function (e) { if ((drag && drag.armed) || (moveSel && moveSel.down)) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointermove', function (e) {
+    if (moveSel && moveSel.down && moveSel.down.pid === e.pointerId) {   // [옮기기] 누른 채 끌기
+      var mvi = AZ.byId(AZ.ITEMS, moveSel.id), mvp = at(e);
+      if (mvi) { placeItem(mvi, mvp.x, mvp.y); moveSel.x = mvp.x; moveSel.y = mvp.y; kick(); }
+      return;
+    }
     if (hold && Math.abs(e.clientX - hold.cx) + Math.abs(e.clientY - hold.cy) > HOLD_SLOP) { endHold(); downAt = null; }   // 꾹 누르기 전에 움직임 = 톡도 끌기도 아님
     if (!drag) return;
     var p = at(e), it = AZ.byId(AZ.ITEMS, drag.id);
@@ -4830,7 +4887,7 @@
     [host, guest].forEach(function (d) { if (d.seat && d.seat.id === it.id) unseat(d); });   // 앉아 있던 방석을 옮기면 그 자리에 선다
     return kind;
   }
-  canvas.addEventListener('pointercancel', function () { dogDown = null; endHold(); canvas.classList.remove('grab'); if (drag && drag.moved) save(); drag = null; downAt = null; tapItem = null; winTap = false; });
+  canvas.addEventListener('pointercancel', function () { if (moveSel && moveSel.down) { endMove(); save(); } dogDown = null; endHold(); canvas.classList.remove('grab'); if (drag && drag.moved) save(); drag = null; downAt = null; tapItem = null; winTap = false; });
   canvas.addEventListener('pointerup', function (e) {
     canvas.classList.remove('grab');
     if (winTap) { winTap = false; openSky(false); return; }
@@ -4854,7 +4911,7 @@
       return;
     }
     if (moveSel) {   // 옮길 곳(11/26 [이동하기]) — 누른 곳이 소품 기준점(바닥 소품 = 발, 벽 소품·깔개 = 가운데). 놓는 규칙은 끌기와 같다
-      var mp = at(e), slid = downMoved(mp); downAt = null;
+      var mp = at(e), slid = !moveSel.down && downMoved(mp); downAt = null;
       if (slid) return;   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
       var mit = AZ.byId(AZ.ITEMS, moveSel.id); endMove();
       if (mit && placeItem(mit, mp.x, mp.y)) {
@@ -4880,6 +4937,7 @@
     if (!onFloor(q)) return;                                            // 바닥 밖(벽)을 누르면 그대로
     $('tip').hidden = true; hideCard();
     var who = view === -1 ? host : guest, c = clampFloor(q);
+    if (who === host && away) return;   // 나가 있는 동안(꾸미기)
     if (fetchJob && fetchJob.dog === who) dropFetch();   // 공 가지러 가던 중이면 그만두고 누른 곳으로
     if (PLAY) playAbort();   // 상황극 중 바닥을 누르면 그만두고 처음 상태로
     stopAct(who); who.fast = false;
@@ -4894,6 +4952,78 @@
   var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 40000, hiddenAt = 0;
   function roleTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_role', { act: act, kind: RL.kind() || 'none', fl: RL.kind() ? RL.flavor() : '' }); } catch (e) { /* 통계 실패는 무시 */ } }
   function roleHere() { return !!RL && view === -1 && !HE && !editMode && !!cur && cur.me; }
+  // ── 꾸미기 동안 외출(12/03 가르시아 "편집 모드를 만들어서 강아지를 잠깐 다른 곳에 보내고 · 끝내고 돌아오면 가끔 나가서 맛있는 거 얻어 왔다고 주인한테 자랑") ──
+  // [✎ 꾸미기]를 열면 우리 개는 하던 걸 멈추고 문으로 걸어가 흐려지며 나간다(소품을 옮기는 동안 방에 없음). 꾸미기를 끝내면 문에서 나타나 방 앞쪽으로 오고,
+  // 6초 넘게 나가 있었으면 열에 넷쯤 입에 간식(점 그림 TREATS)을 물고 와 자랑 → 잠시 뒤 냠. 아니면 "다녀왔어!" 한마디. 내 방에서만(모델하우스 편집·친구 방은 그대로)
+  var DOOR_PT = [130, 273], away = null, brag = null, BRAG_P = 0.4;
+  var TREAT_COL = { o: '#6b2a1e', S: '#c0573f', H: '#e8876a', c: '#5a3518', C: '#d9a05b', k: '#7a4a22', W: '#f6ead0', b: '#9b7b55' };
+  var TREATS = [
+    { px: ['.kkkkkkkk.', 'kHHHHHHHSk', 'kSSSSSSSSk', '.kkkkkkkk.'], map: { k: 'o' },
+      say: ['나가서 소시지 얻어 왔어!', '옆집에서 소시지 받았다!', '이거 봐, 소시지야!'] },
+    { px: ['..kkk..', '.kCCCk.', 'kCcCCCk', 'kCCCcCk', 'kCcCCCk', '.kCCck.', '..kkk..'],
+      say: ['산책 친구가 쿠키 줬어!', '나가서 쿠키 얻어 왔지롱', '쿠키 득템! 부럽지?'] },
+    { px: ['.bb......bb.', 'bWWbbbbbbWWb', 'bWWWWWWWWWWb', 'bWWWWWWWWWWb', 'bWWbbbbbbWWb', '.bb......bb.'],
+      say: ['이거 봐, 뼈다귀 껌!', '나가서 뼈다귀 얻어 왔어!', '오늘 수확 — 뼈다귀!'] }
+  ];
+  var BACK_SAY = ['다녀왔어!', '나 왔어~', '방이 달라졌네?', '어디 바뀌었어?'];
+  function treatPic(tr) {
+    if (tr.c) return tr.c;
+    var w = tr.px[0].length, h = tr.px.length, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    tr.px.forEach(function (row, y) { for (var x = 0; x < w; x++) { var ch = row[x]; if (ch === '.') continue; ch = (tr.map && tr.map[ch]) || ch; g.fillStyle = TREAT_COL[ch] || '#000'; g.fillRect(x, y, 1, 1); } });
+    return (tr.c = c);
+  }
+  function drawTreat(d, dogId, top) {
+    if (brag.phase === 'eat' && nowSec() - brag.t0 > 0.3) return;   // 냠 — 고개 숙이면 사라짐
+    var m = mouthAt(d, dogId, top); if (!m) return;
+    var c = treatPic(brag.tr);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(m.x - c.width / 2), Math.round(m.y - c.height / 2), c.width, c.height);
+  }
+  function doorQ() { return clampFloor(unP(DOOR_PT[0], DOOR_PT[1])); }
+  function awayAlpha() {
+    if (!away) return 1;
+    var t = nowSec() - away.t0;
+    if (away.phase === 'gone') return Math.max(0, 1 - t / 0.35);
+    if (away.phase === 'back') return Math.min(1, t / 0.35);
+    return 1;
+  }
+  function awayGo() {
+    if (away || view !== -1 || HE || !cur || !cur.me) return;
+    var d = host, q = doorQ();
+    if (PLAY) playAbort();
+    if (copter) { copter = null; staticDirty = true; }
+    if (fetchJob && fetchJob.dog === d) dropFetch();
+    if (reactDog === d) hideReact();
+    brag = null; stopAct(d); unseat(d);
+    away = { phase: 'out', t0: nowSec(), since: Date.now() };
+    d.ti = q.i; d.tj = q.j; d.fast = false;
+    if (REDUCE) { d.i = q.i; d.j = q.j; away.phase = 'gone'; away.t0 = nowSec() - 1; }
+    kick();
+  }
+  function awayBack() {
+    if (!away || editMode) return;
+    var d = host, q = doorQ(), secs = (Date.now() - away.since) / 1000, to = clampFloor(unP(OX + VW / 2, OY + VH - 40));
+    stopAct(d); unseat(d);
+    d.i = d.ti = q.i; d.j = d.tj = q.j; d.v = 0;
+    away = REDUCE ? null : { phase: 'back', t0: nowSec() };
+    d.ti = to.i; d.tj = to.j; d.fast = false; d.rest = 14;
+    brag = { phase: 'walk', tr: secs >= 6 && Math.random() < BRAG_P ? pick(TREATS) : null };
+    kick();
+  }
+  function awayTick(now) {
+    var d = host;
+    if (away && away.phase === 'out' && !d.mode && arrived(d)) { away.phase = 'gone'; away.t0 = now; }
+    if (away && away.phase === 'back' && now - away.t0 > 0.4) away = null;
+    var b = brag; if (!b || away) return;
+    if (b.phase === 'walk') {
+      if (d.mode || !arrived(d)) return;
+      if (!b.tr) { brag = null; sayFor(d, pick(BACK_SAY), 2.2); return; }
+      b.phase = 'show'; b.t0 = now; sayFor(d, pick(b.tr.say), 3.2);
+      return;
+    }
+    if (b.phase === 'show' && now - b.t0 > 3.4) { b.phase = 'eat'; b.t0 = now; d.hop = -1; sayFor(d, pick(['냠냠!', '맛있다!', '아껴 먹어야지… 냠']), 1.6); kick(); return; }
+    if (b.phase === 'eat' && now - b.t0 > 0.7) { d.hop = null; brag = null; kick(); }
+  }
   function dogHit(p) {
     var b = host.box;
     return roleHere() && !!b && b.y != null && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
@@ -5730,8 +5860,10 @@
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
     copterTick();
     playTick();   // 상황극(12/02)
+    awayTick(nowSec());   // 꾸미기 동안 외출·돌아와 자랑(12/03)
     [host, guest].forEach(function (d) {
       if (copter && d === host) return;   // 꼬리콥터 동안 제자리
+      if (d === host && away && away.phase === 'gone') return;   // 나가 있는 동안 — 방에 없음
       if (d.mode === 'hop') { hopStep(d, now); return; }
       if (d.mode === 'hopout') { hopOutStep(d, now); return; }
       if (d.mode === 'sit') {
@@ -5773,9 +5905,9 @@
         }
         if (d.act && actStep(d, now)) return;   // 소품과 노는 중 — 쉬는 통통·혼자 돌아다니기는 잠깐 쉼
         d.frame = 0;   // 11/27부터 쉴 때 4초마다 통통(딸꾹질) 대신 가끔 갸웃·두리번
-        if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host)) idleStep(d, now, dt || 0.15);
+        if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host) && !(d === host && (away || brag))) idleStep(d, now, dt || 0.15);
         else if (d.idle) { d.idle = null; d.still = 0; }
-        if (d === host && view === -1 && !drag && !fetchJob && !PLAY) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
+        if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !away && !brag) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
       }
     });
     render();
@@ -5783,7 +5915,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
-    if (copter || PLAY || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
+    if (copter || PLAY || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
     if (moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
@@ -5952,12 +6084,12 @@
     full = on;
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
-    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
+    if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; rotSync(); stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
       if (editMode) { editMode = false; histStop(); zoom = 1; zc = null; stg.classList.remove('edit', 'bleed'); $('editpanel').classList.remove('bottom'); $('fullback').classList.remove('sky');
         if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
         if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
         var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
-        clearShown(); epGroup = ''; tocRows(); } }   // 판에서 본 새것은 점을 끈다(12/1)
+        clearShown(); epGroup = ''; tocRows(); setTimeout(awayBack, 0); } }   // 자리를 다시 잡은 뒤(fit) 문에서 돌아온다   // 판에서 본 새것은 점을 끈다(12/1)
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
     fit(); measureBubble(); staticDirty = true; kick();
