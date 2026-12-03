@@ -89,9 +89,9 @@
   .others-row button { flex: none; width: 44px; border: 1.5px solid var(--panel-border, #e6d6c1); border-radius: 12px; background: var(--panel); color: var(--ink-soft); font: inherit; font-size: 20px; cursor: pointer; }
   .others-add { border: 0; background: none; padding: 6px 0; color: var(--accent-ink, var(--ink)); font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .others-add[hidden] { display: none; }
-  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+  .field label { display: block; font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
   .field input, .field select {
-    width: 100%; font-family: 'Pretendard', sans-serif; font-size: 15px; padding: 11px 12px;
+    width: 100%; font-family: 'Pretendard', sans-serif; font-size: 16px; padding: 11px 12px;
     border: 1px solid var(--panel-border); border-radius: 10px; color: var(--ink); background: #fff;
   }
 
@@ -119,16 +119,40 @@
     background: #fff; border: 2px solid var(--panel-border); border-radius: 14px; color: var(--ink);
   }
   .theme-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
-  .theme-opt .name { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 800; margin-top: 8px; }
+  .theme-opt .name { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; margin-top: 2px; }
   .theme-opt .name .on { font-size: 11px; font-weight: 800; color: var(--accent); }
-  .theme-opt .desc { display: block; font-size: 11px; color: var(--ink-soft); line-height: 1.4; margin-top: 3px; }
-  /* 화면 색 고르는 칸은 theme-pick.js가 그린다(11/30 — 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색]) */
+  .theme-opt .desc { display: block; font-size: 13px; color: var(--ink-soft); line-height: 1.4; margin-top: 3px; }
+  /* 12/03 프로필 정리 — 접는 칸·아래 고정 저장·묶음 안 작은 제목 */
+  .fold { margin-top: 4px; }
+  .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 16px; font-weight: 800; color: var(--ink); padding: 12px 0; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: ''; flex: none; width: 9px; height: 9px; border-right: 2.5px solid var(--ink-soft); border-bottom: 2.5px solid var(--ink-soft); transform: rotate(45deg); margin: -4px 4px 0 0; }
+  .fold[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .fold-in { padding-top: 4px; }
+  .keep { margin-top: 16px; padding-top: 10px; padding-bottom: 10px; }
+  .keep .sec { padding: 14px 0; border-top: 1px solid var(--panel-border); }
+  .keep .sec:first-child { border-top: 0; padding-top: 4px; }
+  .keep h3 { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+  .keep .sub { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; line-height: 1.5; }
+  .sub-fold { padding: 12px 0; border-top: 1px solid var(--panel-border); }
+  .sub-fold > summary { cursor: pointer; font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+  .sub-fold.flat > summary { pointer-events: none; list-style: none; font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .sub-fold.flat > summary::-webkit-details-marker { display: none; }
+  .sub-fold[open] > summary { margin-bottom: 10px; }
+  .sub-fold[hidden] { display: none; }
+  .save-bar { position: sticky; bottom: 0; margin: 10px -20px -24px; padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--panel);
+    border-radius: 0 0 18px 18px; z-index: 2; }
+  .save-bar .btn-save { margin-top: 0; }
+  .save-bar .saved-toast { margin-top: 6px; }
+  .lock-note { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14px; font-weight: 700; text-decoration: none; }
+  .lock-note[hidden] { display: none; }
+  .hint { text-align: center; }
 </style>
 <script src="store.js?v=1"></script>
 <script src="dex-card.js?v=6"></script>
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
-<script src="theme-pick.js?v=1"></script>
 <script src="site-config.js?v=11"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
@@ -149,7 +173,7 @@
 
 <div class="wrap">
   <div class="topbar">
-    <a href="index.html" title="오늘로 돌아가기">←</a>
+    <a href="index.html" title="산책 탭으로">←</a>
     <h1>프로필</h1>
   </div>
 
@@ -173,27 +197,14 @@
       <input id="f-name" placeholder="코코" maxlength="20">
     </div>
 
-    <div class="field">
-      <label for="f-size">크기 (오늘 목표 시간에 쓰여요)</label>
-      <select id="f-size">
-        <option value="small">소형견 (말티즈·포메라니안·치와와 등)</option>
-        <option value="medium" selected>중형견 (비글·시바견·웰시코기 등)</option>
-        <option value="large">대형견 (리트리버·진돗개·허스키 등)</option>
-      </select>
+    <!-- 같이 사는 아이(2026-12-03 가르시아 "강아지가 여러 마리일 때" → "몇 마리까지 열어 줄지 의견 주고 그대로 진행"): 대표 강아지 + 둘(모두 세 마리)까지.
+         이름만 — 산책 끝 기록 판 "누구랑 갔어요?"에 쓴다. 워킹패스·아지트·친구에게 가는 방 모습은 대표 강아지 그대로. 이 휴대폰 프로필에만 -->
+    <div class="field" id="others-field">
+      <label id="others-label" hidden>같이 사는 아이</label>
+      <div id="others-list"></div>
+      <button type="button" class="others-add" id="others-add">+ 같이 사는 아이</button>
     </div>
 
-    <!-- 성별·견종(2026-11-18 가르시아 "암컷/수컷", "견종은 선택으로"): 안 적어도 된다. 주민증 '이름' 옆·키링 뒷면 이름 옆에 작게.
-         이 휴대폰 프로필에만 — 통계·도감 QR에는 안 들어간다 -->
-    <div class="field">
-      <label for="f-sex">성별 (선택 · 워킹패스 이름 옆에 작게 들어가요)</label>
-      <select id="f-sex">
-        <option value="">안 적을래요</option>
-        <option value="female">암컷</option>
-        <option value="female-n">암컷 · 중성화</option>
-        <option value="male">수컷</option>
-        <option value="male-n">수컷 · 중성화</option>
-      </select>
-    </div>
     <div class="field">
       <label for="f-breed">견종 (선택)</label>
       <input id="f-breed" list="breed-list" maxlength="30" placeholder="예: 말티즈, 믹스" autocomplete="off">
@@ -206,17 +217,35 @@
       </datalist>
     </div>
 
-    <!-- 같이 사는 아이(2026-12-03 가르시아 "강아지가 여러 마리일 때" → "몇 마리까지 열어 줄지 의견 주고 그대로 진행"): 대표 강아지 + 둘(모두 세 마리)까지.
-         이름만 — 산책 끝 기록 판 "누구랑 갔어요?"에 쓴다. 워킹패스·아지트·친구에게 가는 방 모습은 대표 강아지 그대로. 이 휴대폰 프로필에만 -->
-    <div class="field" id="others-field">
-      <label>같이 사는 아이 (선택 · 두 마리까지)</label>
-      <div id="others-list"></div>
-      <button type="button" class="others-add" id="others-add">+ 같이 사는 아이 더하기</button>
+    <!-- 성별·견종(2026-11-18 가르시아 "암컷/수컷", "견종은 선택으로"): 안 적어도 된다. 주민증 '이름' 옆·키링 뒷면 이름 옆에 작게.
+         이 휴대폰 프로필에만 — 통계·도감 QR에는 안 들어간다 -->
+    <div class="field">
+      <label for="f-sex">성별 (선택)</label>
+      <select id="f-sex">
+        <option value="">안 적을래요</option>
+        <option value="female">암컷</option>
+        <option value="female-n">암컷 · 중성화</option>
+        <option value="male">수컷</option>
+        <option value="male-n">수컷 · 중성화</option>
+      </select>
     </div>
 
+    <div class="field">
+      <label for="f-size">크기</label>
+      <select id="f-size">
+        <option value="small">소형견 (말티즈·포메라니안·치와와 등)</option>
+        <option value="medium" selected>중형견 (비글·시바견·웰시코기 등)</option>
+        <option value="large">대형견 (리트리버·진돗개·허스키 등)</option>
+      </select>
+    </div>
+
+    <!-- 12/03 프로필 정리(가르시아 "빼 , 보여줘 , 한번에"): 성향·한 줄 소개는 워킹패스에만 쓰여서 접는 칸 하나로 -->
+    <details class="fold" id="pass-fold">
+      <summary>워킹패스에 보이는 것</summary>
+      <div class="fold-in">
     <!-- 성향(2026-11-14, 기획표 V4-04): 주민증 성향 띠·불 색으로 쓴다(테두리는 11/18부터 주민증 탭에서 고르는 카드 색). 지도 노출과는 잇지 않는다. -->
     <div class="field">
-      <label for="f-signal">강아지 성향 (다른 강아지를 만났을 때)</label>
+      <label for="f-signal">다른 강아지를 만났을 때</label>
       <select id="f-signal">
         <option value="">아직 안 골랐어요</option>
         <option value="green">다가와도 좋아요</option>
@@ -226,52 +255,27 @@
     </div>
     <!-- 한 줄 소개(2026-11-16, dog-tags.js): 주민증 카드 신호등 띠 아랫줄에 기본 문구 대신 들어간다. 신호등에 맞는 것만 -->
     <div class="field" id="tag-field" hidden>
-      <label for="f-tag">한 줄 소개 (워킹패스 성향 띠 아래에 들어가요)</label>
+      <label for="f-tag">한 줄 소개</label>
       <select id="f-tag"></select>
     </div>
+      </div>
+    </details>
 
+    <div class="save-bar">
     <button class="btn-save" id="save-btn">프로필 저장</button>
     <div class="saved-toast" id="toast">저장됐어요!</div>
-  </div>
-
-  <!-- 화면 색(2026-11-17 가르시아 "색 테마는 고를 수 있게 3가지"): 색은 theme.js가 들고 있고 여기선 고르기만. 이 기기에만 저장 -->
-  <div class="card theme-card" id="palette">
-    <h2>화면 색</h2>
-    <p class="sub">바탕 · 포인트 · 글씨 세 가지 색이에요. 워킹패스·영수증 그림은 그대로예요.</p>
-    <div id="pal-opts"></div>
-  </div>
-
-  <!-- 산책할 때 위치(2026-11-16 1단계): 산책 나가기는 "산책 시작" 하나 — 위치를 쓸지는 처음 산책 때 묻고 여기서도 바꾼다(go.html과 같은 값) -->
-  <div class="card theme-card" id="walk-loc">
-    <h2>산책할 때 위치</h2>
-    <p class="sub">위치를 쓰면 길·거리가 남아요. 위치는 이 휴대폰 안에서만 써요.</p>
-    <div class="theme-opts">
-      <button type="button" class="theme-opt" id="loc-on" aria-pressed="false"><span class="name">위치 쓰기</span><span class="desc">길도 기록해요</span></button>
-      <button type="button" class="theme-opt" id="loc-off" aria-pressed="false"><span class="name">시간만</span><span class="desc">위치를 쓰지 않아요</span></button>
     </div>
   </div>
 
-  <!-- 기록 옮기기(2026-11-15): 카톡·크롬 창 ↔ 홈 화면 앱 ↔ 새 휴대폰. backup.js -->
-  <div class="card theme-card" id="backup">
-    <h2>기록 옮기기</h2>
-    <p class="sub">카톡·크롬에서 쓰던 기록을 홈 화면 앱(또는 새 휴대폰)으로 옮길 때 써요. 카톡 창, 크롬, 홈 화면 앱은 기록이 따로 저장되거든요.<br>
-      ① 기록이 있는 곳에서 <b>내보내기</b> → 파일을 휴대폰에 저장(또는 카톡 "나에게 보내기")<br>
-      ② 옮길 곳에서 <b>불러오기</b> → 그 파일 고르기</p>
-    <div class="theme-opts">
-      <button type="button" class="theme-opt" id="backup-export"><span class="name">내보내기</span><span class="desc">워킹패스·산책·사진을 파일 하나로</span></button>
-      <button type="button" class="theme-opt" id="backup-import"><span class="name">불러오기</span><span class="desc">내보낸 파일에서 가져오기</span></button>
-    </div>
-    <!-- 카톡 창에서만: 크롬·사파리로 한 번에 옮기기(2026-11-15, 사진·걸은 길 제외) -->
-    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">파일 없이 한 번에 · 사진·걸은 길은 빼고</span></button>
-    <input type="file" id="backup-file" accept=".txt,.json,text/plain,application/json" hidden>
-    <p class="sub" id="backup-msg" style="margin:10px 0 0;font-weight:700;"></p>
-    <p class="sub" style="margin:6px 0 0;font-size:11px;">파일은 이 휴대폰에서 만들고 어디로도 올리지 않아요. 파일 안에 강아지 사진과 산책 기록(길 기록을 켰다면 걸은 길)이 들어 있으니 아무에게나 보내지 마세요.</p>
-  </div>
-
-  <!-- 카카오로 기록 지키기(가입, 2026-12-01 — account.js, docs/supabase-account.sql). site-config.js account가 꺼져 있으면 숨는다.
+<!-- 12/03 프로필 정리: 화면 색은 톱니 설정 판에만(가르시아 "빼"). 위치·카카오·서버 백업·기록 옮기기는 접는 칸 하나 — 카카오가 열린 기기에선 서버 백업을 "다른 방법"으로 접는다.
+       바로 오는 주소(#account·#account-start·#cloud·#cloud-start·#backup·카카오에서 돌아옴)는 칸을 펼친 채 연다(아래 openKeep) -->
+  <details class="card fold keep" id="keep">
+    <summary>내 기록 지키기 · 위치</summary>
+    <div class="fold-in">
+    <!-- 카카오로 기록 지키기(가입, 2026-12-01 — account.js, docs/supabase-account.sql). site-config.js account가 꺼져 있으면 숨는다.
        [산책] 5일 판의 [카카오로 시작하기]는 #account-start로 와서 동의 내용을 펼친 채 연다. 만 14세·동의 체크는 미리 하지 않는다 -->
-  <div class="card theme-card" id="account" hidden>
-    <h2>카카오로 기록 지키기</h2>
+  <div class="sec" id="account" hidden>
+    <h3>카카오로 기록 지키기</h3>
     <p class="ac-lead">폰을 바꿔도 카카오로 다시 들어오면 기록이 그대로예요.</p>
     <div id="ac-off">
       <button type="button" class="ac-kakao" id="ac-start" style="background:#FEE500;color:rgba(0,0,0,.85);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 시작하기</button>
@@ -303,9 +307,9 @@
     <p class="ac-msg" id="ac-msg" role="status"></p>
   </div>
 
-  <!-- 서버 백업(복구 코드, 2026-11-23 — cloud-backup.js). site-config.js cloudBackup이 비어 있으면 숨는다 -->
-  <div class="card theme-card" id="cloud" hidden>
-    <h2>서버에 백업</h2>
+    <!-- 서버 백업(복구 코드, 2026-11-23 — cloud-backup.js). site-config.js cloudBackup이 비어 있으면 숨는다 -->
+  <details class="sub-fold" id="cloud" hidden>
+    <summary id="cl-sum">서버에 백업</summary>
     <p class="sub" id="cl-lead">폰을 바꾸거나 기록이 지워져도 복구 코드로 되찾을 수 있어요. 회원 가입은 없어요.</p>
     <div id="cl-off">
       <button type="button" class="theme-opt" id="cl-start" style="width:100%;"><span class="name">서버에 백업하기</span><span class="desc">무엇을 보내는지 먼저 보여 드려요</span></button>
@@ -342,14 +346,35 @@
     </div>
     <button type="button" class="theme-opt" id="cl-restore" style="width:100%;margin-top:10px;"><span class="name">복구 코드로 되찾기</span><span class="desc">새 폰이거나 기록이 지워졌을 때</span></button>
     <p class="sub" id="cl-msg" style="margin:10px 0 0;font-weight:700;"></p>
+  </details>
+
+    <!-- 기록 옮기기(2026-11-15): 카톡·크롬 창 ↔ 홈 화면 앱 ↔ 새 휴대폰. backup.js -->
+  <div class="sec" id="backup">
+    <h3>기록 옮기기</h3>
+    <p class="sub">카톡·크롬 창과 홈 화면 앱, 새 휴대폰은 기록이 따로예요. 파일로 옮겨요.</p>
+    <div class="theme-opts">
+      <button type="button" class="theme-opt" id="backup-export"><span class="name">내보내기</span><span class="desc">워킹패스·산책·사진을 파일 하나로</span></button>
+      <button type="button" class="theme-opt" id="backup-import"><span class="name">불러오기</span><span class="desc">옮길 곳에서 그 파일 고르기</span></button>
+    </div>
+    <!-- 카톡 창에서만: 크롬·사파리로 한 번에 옮기기(2026-11-15, 사진·걸은 길 제외) -->
+    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">파일 없이 한 번에 · 사진·걸은 길은 빼고</span></button>
+    <input type="file" id="backup-file" accept=".txt,.json,text/plain,application/json" hidden>
+    <p class="sub" id="backup-msg" style="margin:10px 0 0;font-weight:700;"></p>
+    
   </div>
 
-  <p class="hint">
-    로그인 없이 이 기기에만 저장돼요(다른 기기와는 공유되지 않아요). 견주 이름은 따로 받지
-    않고, 반려동물 정보만 등록합니다.
-    <a href="start.html" style="color: var(--accent); font-weight: 700;">워킹패스 카드 만들기</a> ·
-    <a href="privacy.html" style="color: var(--ink-soft);">개인정보 안내</a>
-  </p>
+    <!-- 산책할 때 위치(2026-11-16 1단계): 산책 나가기는 "산책 시작" 하나 — 위치를 쓸지는 처음 산책 때 묻고 여기서도 바꾼다(go.html과 같은 값) -->
+  <div class="sec" id="walk-loc">
+    <h3>산책할 때 위치</h3>
+        <div class="theme-opts">
+      <button type="button" class="theme-opt" id="loc-on" aria-pressed="false"><span class="name">위치 쓰기</span><span class="desc">길도 기록해요</span></button>
+      <button type="button" class="theme-opt" id="loc-off" aria-pressed="false"><span class="name">시간만</span><span class="desc">위치를 쓰지 않아요</span></button>
+    </div>
+  </div>
+    </div>
+  </details>
+
+  <p class="hint"><a href="privacy.html" class="lock-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>이 휴대폰에만 남아요</a></p>
 </div>
 
 <script>
@@ -374,7 +399,7 @@
     row.appendChild(inp); row.appendChild(x); othersList.appendChild(row);
     return inp;
   }
-  function paintOthersAdd() { othersAdd.hidden = othersList.children.length >= OTHERS_MAX; }
+  function paintOthersAdd() { othersAdd.hidden = othersList.children.length >= OTHERS_MAX; document.getElementById('others-label').hidden = !othersList.children.length; }
   othersAdd.addEventListener('click', function () {
     if (othersList.children.length >= OTHERS_MAX) return;
     otherRow({ id: 'd' + Date.now().toString(36) }).focus(); paintOthersAdd();
@@ -397,6 +422,13 @@
     fTag.value = list.some(function (t) { return t.id === keep; }) ? keep : '';
   }
   fSignal.addEventListener('change', function () { paintTagSelect(fTag.value); });
+  // 견종을 고르면 크기를 맞춰 둔다(12/03 — 크기 칸은 그대로 보이고 고칠 수 있음, 손으로 고른 뒤엔 건드리지 않음). 믹스·푸들처럼 크기가 갈리는 건 그대로
+  var BREED_SIZE = { '말티즈': 'small', '포메라니안': 'small', '비숑 프리제': 'small', '비숑': 'small', '치와와': 'small', '시츄': 'small', '요크셔테리어': 'small',
+    '닥스훈트': 'small', '슈나우저': 'small', '프렌치 불도그': 'small', '스피츠': 'medium', '웰시코기': 'medium', '시바견': 'medium', '비글': 'medium',
+    '보더콜리': 'medium', '진돗개': 'large', '골든 리트리버': 'large', '래브라도 리트리버': 'large' };
+  var sizeTouched = false;
+  fSize.addEventListener('change', function () { sizeTouched = true; });
+  fBreed.addEventListener('change', function () { var z = BREED_SIZE[fBreed.value.replace(/\s+/g, ' ').trim()]; if (z && !sizeTouched) fSize.value = z; });
   var saveBtn = document.getElementById('save-btn');
   var toast = document.getElementById('toast');
 
@@ -661,14 +693,23 @@
 })();
 </script>
 
+
 <script>
-// 화면 색 고르기(2026-11-17 → 11/30 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색]) — 칸은 theme-pick.js(설정 판과 같이), 색 값은 theme.js 한 곳.
-// 저장 버튼이 없으니 바뀌면 "✓ … 저장됐어요" 한 줄(11/19 가르시아 "적용 저장 버튼 없네")
+// 12/03 프로필 정리 — 바로 오는 주소면 "내 기록 지키기" 칸을 펼쳐서(서버 백업은 그 안 접는 칸도), 카카오가 열린 기기에선 서버 백업을 "다른 방법"으로 접는다
+// 맨 아래 "이 휴대폰에만 남아요"는 서버 백업·카카오가 켜져 있으면 숨긴다(그땐 맞지 않으니)
+window.lockNote = function () {
+  var on = (window.WalsonCloud && WalsonCloud.available() && (WalsonCloud.state() || {}).code) || (window.WalsonAccount && WalsonAccount.available() && WalsonAccount.signedIn());
+  var n = document.querySelector('.lock-note'); if (n) n.hidden = !!on;
+};
+window.openKeep = function (id) {
+  var k = document.getElementById('keep'); if (k) k.open = true;
+  var el = id && document.getElementById(id); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 0);
+};
 (function () {
-  var box = document.getElementById('pal-opts');
-  if (!box) return;
-  var pk = window.WalsonThemePick && WalsonThemePick.mount(box, { big: true });
-  if (!pk) document.getElementById('palette').hidden = true;
+  var h = location.hash.replace('#', '').replace(/-start$/, '');
+  if (h === 'backup' || h === 'walk-loc') openKeep(h);   // 카카오·서버 백업은 아래 각 칸이 보일 때 연다
 })();
 </script>
 
@@ -680,10 +721,17 @@
   function $(id) { return document.getElementById(id); }
   var msg = $('cl-msg');
   $('cloud').hidden = false;
+  // 카카오가 이 기기에 열려 있으면 "다른 방법"으로 접고, 아니면 펼친 채 제목처럼
+  var acOn = window.WalsonAccount && WalsonAccount.available();
+  if (acOn) $('cl-sum').textContent = '다른 방법 · 복구 코드로 백업';
+  else { $('cloud').classList.add('flat'); $('cloud').open = true; }
+  $('cloud').querySelector('summary').addEventListener('click', function (e) { if ($('cloud').classList.contains('flat')) e.preventDefault(); });
+  if (location.hash === '#cloud' || location.hash === '#cloud-start') openKeep('cloud');
   function when(iso) { if (!iso) return '아직 올린 적 없어요'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function paint(showCode) {
     var s = C.state(), on = !!(s && s.code);
     $('cl-off').hidden = on; $('cl-on').hidden = !on;
+    lockNote();
     if (!on) return;
     $('cl-when').textContent = '켜짐 · 마지막 백업 ' + when(s.at);
     $('cl-auto').checked = s.auto !== false;
@@ -744,7 +792,6 @@
   // [산책]의 백업 묻기에서 [백업 켜기]로 왔으면(#cloud-start, 12/01) 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 백업]은 그대로 본인이
   if (location.hash === '#cloud-start' && !((C.state() || {}).code)) {
     $('cl-start').hidden = true; $('cl-consent').hidden = false;
-    setTimeout(function () { $('cloud').scrollIntoView({ block: 'start' }); }, 0);
   }
 })();
 </script>
@@ -756,11 +803,13 @@
   if (!A || !A.available()) return;
   function $(id) { return document.getElementById(id); }
   $('account').hidden = false;
+  if (location.hash === '#account' || location.hash === '#account-start' || A.returning()) openKeep('account');
   function when(iso) { if (!iso) return '아직 저장 전'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function busy(t) { $('ac-msg').textContent = t || ''; }
   function paint() {
     var s = A.state(), on = A.signedIn();
     $('ac-off').hidden = on; $('ac-on').hidden = !on;
+    lockNote();
     if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 마지막 저장 ' + when(s.savedAt);
   }
   function openConsent() { $('ac-consent').hidden = false; $('ac-start').hidden = true; }
@@ -786,7 +835,6 @@
   });
   if (A.returning()) {
     // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
-    setTimeout(function () { $('account').scrollIntoView({ block: 'start' }); }, 0);
     busy('카카오 로그인 마무리하는 중…');
     A.finish().then(function (r) {
       var fromFirst = false;
@@ -803,7 +851,6 @@
   } else if (location.hash === '#account-start' && !A.signedIn()) {
     // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
     openConsent();
-    setTimeout(function () { $('account').scrollIntoView({ block: 'start' }); }, 0);
   }
   paint();
 })();
