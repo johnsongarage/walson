@@ -476,7 +476,7 @@
 
   // ── 큰 하늘 판 ──
   var CSS = '.wst-back{position:fixed;inset:0;z-index:1150;background:rgba(10,8,30,.55);display:flex;align-items:flex-end;justify-content:center}' +
-    '.wst-sheet{width:100%;max-width:440px;max-height:96vh;overflow:auto;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}' +
+    '.wst-sheet{width:100%;max-width:440px;max-height:96vh;max-height:96dvh;overflow:auto;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}' +
     '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:15px;font-weight:800;color:var(--accent,#e0457b)}' +
     '.wst-sub{margin:0 0 10px;font-size:15px;color:var(--ink-soft,#666);line-height:1.45}' +
     '.wst-sky{position:relative;border-radius:14px;overflow:hidden;background:#0b0a24}.wst-sky canvas{display:block;width:100%}' +
@@ -635,6 +635,9 @@
     function close() { back.remove(); document.removeEventListener('keydown', onKey, true); }
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
     document.addEventListener('keydown', onKey, true);
+    // 창문을 손가락으로 떼는 순간 판이 뜨니, 뒤따라오는 클릭(같은 자리)이 판을 바로 닫거나 별을 누르지 않게 잠깐 막는다(12/03)
+    var born = Date.now();
+    back.addEventListener('click', function (e) { if (Date.now() - born < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
     back.addEventListener('click', function (e) {
       if (e.target === back) { close(); return; }
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
@@ -648,6 +651,7 @@
     return { close: close };
   }
 
+  function rotated() { return document.body.classList.contains('azit-rot'); }   // 아지트 세로 휴대폰 전체 보기 — 판이 90도 돌아 있다
   function open(opts) {
     opts = opts || {};
     if (!document.getElementById('wst-css')) { var stl = document.createElement('style'); stl.id = 'wst-css'; stl.textContent = CSS; document.head.appendChild(stl); }
@@ -666,6 +670,7 @@
     document.body.appendChild(back);
     var box = back.querySelector('.wst-sky'), cv = box.querySelector('canvas');
     var dpr = Math.min(3, window.devicePixelRatio || 1), cw = box.clientWidth || 340, chh = Math.round(cw * 0.95);
+    if (rotated()) chh = Math.min(chh, Math.round(window.innerWidth * 0.5));   // 눕힌 판은 위아래가 짧다 — 하늘을 낮게(버튼까지 보이게)
     cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); cv.style.height = chh + 'px';
     function mark() { st.marked = window.WalsonMemory ? st.stars.concat(st.over).map(function (x) { return x.walk ? WalsonMemory.has(x.walk) : false; }) : null; }
     mark();
@@ -673,13 +678,15 @@
     function frame(now) { raf = 0; if (!alive) return; sky.draw(g, now); if (!REDUCE) raf = requestAnimationFrame(frame); }
     if (REDUCE) sky.draw(g, 0); else raf = requestAnimationFrame(frame);
     // 11/29 글자 줄이기 4단계 — 처음 한 번 가장 최근 별 위에 손가락(hint-hand.js가 있는 화면만, 밤하늘과 같은 key)
-    (function () { var n = st.stars.length + st.over.length; if (window.WalsonHand && n) { var p = sky.pos(n - 1); WalsonHand.show(cv, { key: 'star-tap', kind: 'tap', at: [p.x / cv.width, p.y / cv.height], delay: 1400 }); } })();
+    (function () { var n = st.stars.length + st.over.length; if (window.WalsonHand && n && !rotated()) { var p = sky.pos(n - 1); WalsonHand.show(cv, { key: 'star-tap', kind: 'tap', at: [p.x / cv.width, p.y / cv.height], delay: 1400 }); } })();
     function close() { alive = false; if (raf) cancelAnimationFrame(raf); back.remove(); document.removeEventListener('keydown', onKey); if (opts.onClose) opts.onClose(); }
     function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
     // 별 누르기 → 그날 산책
     cv.addEventListener('click', function (e) {
-      var rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) * cv.width / rc.width, y = (e.clientY - rc.top) * cv.height / rc.height;
+      var rc = cv.getBoundingClientRect(), x, y;
+      if (rotated()) { x = (e.clientY - rc.top) * cv.width / rc.height; y = (rc.right - e.clientX) * cv.height / rc.width; }   // 판째 90도 돈 아지트 전체 보기(12/03)
+      else { x = (e.clientX - rc.left) * cv.width / rc.width; y = (e.clientY - rc.top) * cv.height / rc.height; }
       var all = st.stars.concat(st.over), best = -2, bd = 26 * dpr;
       if (Math.hypot(sky.met.x - x, sky.met.y - y) < bd) { best = -1; bd = Math.hypot(sky.met.x - x, sky.met.y - y); }
       for (var i = 0; i < all.length; i++) { var p = sky.pos(i), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } }
@@ -701,6 +708,9 @@
       popEl.style.left = Math.max(6, Math.min(cw - 206, left)) + 'px';
       popEl.style.top = (top + 60 > chh ? Math.max(6, at.y / dpr - 64) : top) + 'px';
     });
+    // 창문을 손가락으로 떼는 순간 판이 뜨니, 뒤따라오는 클릭(같은 자리)이 판을 바로 닫거나 별을 누르지 않게 잠깐 막는다(12/03)
+    var born = Date.now();
+    back.addEventListener('click', function (e) { if (Date.now() - born < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
     back.addEventListener('click', function (e) {
       if (e.target === back) { close(); return; }
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
