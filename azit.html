@@ -398,13 +398,16 @@
      강아지 머리 위 말풍선은 강아지를 따라다녀 누르기 어려웠다). 오른쪽 위 방 이름표와 짝(같은 테두리). 고른 기분을 칸에 그대로 보인다.
      고르기 칸(select)은 위에 투명하게 겹쳐(누르는 자리는 칸보다 조금 넓게) 휴대폰 고르기 창이 뜬다. 아이폰이 화면을 키우지 않게 글씨 16px */
   /* 같이 사는 아이 얼굴(12/04 가르시아 "세 마리면 왼쪽에 강아지 프로필 얼굴 3개 — 누를 때마다 그 강아지를 제어") — 고른 얼굴의 강아지가 바닥 톡·소품 놀기·공 물어 오기 */
-  .dogfaces { position: absolute; left: 8px; top: 44px; z-index: 3; display: flex; flex-direction: column; gap: 8px; }
+  /* 12/04 저녁 "겹치게 · 누르면 아래로 펼쳐지게 · 조금 작게(벽을 가려서)": 접힌 동안은 고른 얼굴이 맨 위, 나머지는 아래로 살짝 겹쳐 보임 → 누르면 펼침 → 고르면 다시 접힘 */
+  .dogfaces { position: absolute; left: 8px; top: 40px; z-index: 3; display: flex; flex-direction: column; }
   .dogfaces[hidden], .stage.full.edit.bleed .dogfaces { display: none; }
-  .dogface { width: 42px; height: 42px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: var(--panel);
-    border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); opacity: .72; transition: opacity .15s, transform .15s; }
+  .dogface { position: relative; width: 32px; height: 32px; flex: 0 0 auto; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: var(--panel);
+    border: 2px solid var(--line); box-shadow: 1px 1px 0 var(--line); opacity: .8; transition: opacity .15s, transform .15s, margin .18s; }
+  .dogface + .dogface { margin-top: -27px; }
+  .dogfaces.open .dogface + .dogface { margin-top: 6px; }
   .dogface img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .dogface img.px { object-fit: contain; image-rendering: pixelated; transform: scale(1.5) translateY(14%); }
-  .dogface[aria-pressed="true"] { opacity: 1; border-color: var(--hl); box-shadow: 0 0 0 2px var(--hl); transform: scale(1.08); }
+  .dogface[aria-pressed="true"] { opacity: 1; border-color: var(--hl); box-shadow: 0 0 0 2px var(--hl); }
   .moodchip { position: absolute; left: 8px; top: 6px; max-width: 46%; background: var(--panel); color: var(--ink); border: 2px solid var(--line);
     box-shadow: 2px 2px 0 var(--line); padding: 3px 7px; font-size: 14px; line-height: 1.3; z-index: 3; display: flex; align-items: center; gap: 4px;
     word-break: keep-all; cursor: pointer; }
@@ -2020,13 +2023,25 @@
         var b = el('button', 'dogface'); b.type = 'button'; b.dataset.id = k.kid;
         b.setAttribute('aria-label', k.name); b.title = k.name;
         b.appendChild(faceImg(k.kid));
-        b.addEventListener('click', function () { pickCtl(k.kid); });
+        b.addEventListener('click', function () {   // 접혀 있으면 펼치기만, 펼친 동안 누르면 그 강아지로 고르고 접기
+          if (!box.classList.contains('open')) { facesOpen(true); return; }
+          facesOpen(false); pickCtl(k.kid);
+        });
         box.appendChild(b);
       });
     }
     box.hidden = false;
-    Array.prototype.forEach.call(box.children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === sel ? 'true' : 'false'); });
+    // 고른 얼굴이 맨 위(접힌 동안 그것만 보이고 나머지는 아래로 살짝) — 나머지는 원래 순서
+    var bs = Array.prototype.slice.call(box.children).sort(function (a, b) {
+      return (a.dataset.id === sel ? -1 : 0) - (b.dataset.id === sel ? -1 : 0) || list.findIndex(function (k) { return k.kid === a.dataset.id; }) - list.findIndex(function (k) { return k.kid === b.dataset.id; });
+    });
+    bs.forEach(function (b, n) {
+      box.appendChild(b); b.style.zIndex = String(bs.length - n);
+      b.setAttribute('aria-pressed', b.dataset.id === sel ? 'true' : 'false');
+      b.setAttribute('aria-label', (b.title || '') + (box.classList.contains('open') ? '' : n === 0 ? ' — 눌러서 다른 강아지 고르기' : ''));
+    });
   }
+  function facesOpen(on) { var box = $('dogfaces'); if (box) { box.classList.toggle('open', !!on); dogFaces(); } }
   function pickCtl(id) {
     if (editMode) { pickKid(id, true); dogFaces(); return; }
     var was = ctlId; ctlId = id; dogFaces();
@@ -5027,6 +5042,7 @@
     setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), at(e));
   }, { passive: false });
   function mid() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return { clientX: (a[0].x + a[1].x) / 2, clientY: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; }
+  canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
     if (!full) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
