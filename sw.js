@@ -12,18 +12,19 @@
 // 미리 받아 두기: 화면이 {type:'warm', pages:[...]}를 보내면 그 화면들이 쓰는 번호 붙은 파일을 미리 받아 둔다
 // (산책 중엔 하늘·산책 끝, 탭 화면에선 다른 탭 — 처음 한 번 느린 것도 줄이려고).
 var CACHE = 'walson-static-1';
+var PAGES = 'walson-pages-1';   // 탭 화면 파일 — 번호가 없어 static과 따로(지울 때 헷갈리지 않게)
 var FONT_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
+// 2026-12-03 가르시아 "탭 이동이 느리게 느껴져" → C안: 탭 네 화면(아지트·산책·동네·워킹패스)의 화면 파일(HTML)도 이 휴대폰에 두고
+// 바로 보여 준 뒤 뒤에서 늘 새것을 받아 둔다 — 탭마다 GitHub까지 다녀오던 시간이 없어지고, 새 배포는 그다음 번 열 때 보인다.
+// 그래서 11/18의 '화면 이동은 서비스워커를 거치지 않게'(addRoutes) 길 안내는 뺐다. 다른 화면(HTML)은 예전처럼 브라우저가 받는다.
+var TAB_PAGES = /\/(index|azit|town|my-card)\.html$/;
 self.addEventListener('install', function (event) {
-  if (event.addRoutes && typeof URLPattern === 'function') {
-    // 화면(HTML) 이동은 서비스워커를 깨우지 않고 바로 — 지원하지 않으면 길 안내 없이 설치만 된다
-    event.waitUntil(event.addRoutes([{ condition: { requestMode: 'navigate' }, source: 'network' }]).catch(function () {}));
-  }
   self.skipWaiting();
 });
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== PAGES; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -67,6 +68,21 @@ self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url; try { url = new URL(req.url); } catch (e) { return; }
+  // 탭 화면: 물음표 뒤 글자가 없을 때만(?sample=on·?first=1 같은 건 예전처럼) — 둔 게 있으면 바로, 늘 뒤에서 새것
+  if (req.mode === 'navigate' && url.origin === self.location.origin && !url.search && TAB_PAGES.test(url.pathname) && url.pathname.indexOf('/sample/') < 0) {
+    var key = new Request(url.origin + url.pathname);
+    event.respondWith(caches.open(PAGES).then(function (cache) {
+      var fresh = fetch(req).then(function (res) {
+        if (res && res.ok && !res.redirected) return cache.put(key, res.clone()).then(function () { return res; });
+        return res;
+      });
+      return cache.match(key).then(function (hit) {
+        if (hit) { event.waitUntil(fresh.catch(function () {})); return hit; }
+        return fresh;
+      });
+    }));
+    return;
+  }
   if (!cacheable(url)) return;   // respondWith를 부르지 않는다 — 브라우저가 서비스워커가 없을 때와 똑같이 받는다
   event.respondWith(caches.open(CACHE).then(function (cache) {
     return cache.match(req).then(function (hit) {

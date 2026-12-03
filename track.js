@@ -125,5 +125,7 @@
     enabled: function () { return !!endpoint(); }
   };
 
-  send('page_view');
+  // 미리 열어 둔 화면(탭 막대를 누르는 순간 — tabbar.js)은 실제로 보일 때 센다
+  if (document.prerendering) document.addEventListener('prerenderingchange', function () { send('page_view'); }, { once: true });
+  else send('page_view');
 })();

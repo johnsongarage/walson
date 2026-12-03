@@ -14,7 +14,11 @@
 (function () {
   var current = (document.currentScript && document.currentScript.getAttribute('data-tab')) || '';
   // 열던 탭 기억(12/02 가르시아 "열던 탭 기억해서 그 탭으로 열리게") — 홈 화면 앱을 새로 열 때 index.html이 이 탭으로 보낸다
-  try { if (/^(town|today|azit|card)$/.test(current) && location.pathname.indexOf('/sample/') < 0) localStorage.setItem('walson_last_tab', current); } catch (e) { /* 기억 못 해도 그대로 */ }
+  function rememberTab() {
+    try { if (/^(town|today|azit|card)$/.test(current) && location.pathname.indexOf('/sample/') < 0) localStorage.setItem('walson_last_tab', current); } catch (e) { /* 기억 못 해도 그대로 */ }
+  }
+  // 미리 열어 둔 화면(아래 '탭 미리 열기')은 실제로 보일 때 기억한다 — 누르다 만 탭이 '열던 탭'이 되지 않게
+  if (document.prerendering) document.addEventListener('prerenderingchange', rememberTab, { once: true }); else rememberTab();
   if (current === 'history') current = 'today';   // 11/30 [기록] 탭을 뺐다 — 기록·밤하늘 화면은 [산책]에 불
   // 아이콘은 Phosphor Icons(MIT) regular SVG 경로(infra-pins.js와 같은 방식)
   // 탭 순서(12/03 가르시아 "아지트를 첫 번째 탭으로, 지도를 세 번째 탭으로"): 아지트 · 산책 · 동네(지도) · 워킹패스
@@ -66,6 +70,7 @@
     '.live-band u{text-decoration:underline;text-underline-offset:3px;}' +
     '@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(214,69,61,0.6);}100%{box-shadow:0 0 0 8px rgba(214,69,61,0);}}' +
     '@media (prefers-reduced-motion: reduce){.live-band i{animation:none;}}' +
+    '.tabbar-wrap{view-transition-name:walson-tabbar;}' +   /* 탭 사이 넘어갈 때 탭 막대는 제자리(12/03 A안) */
     '.tabbar{position:relative;display:flex;justify-content:center;' +
       'height:calc(58px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);' +
       'background:var(--panel,#fffaf3);border-top:1.5px solid var(--panel-border,#e6d6c1);}' +
@@ -143,6 +148,19 @@
     document.body.appendChild(wrap);
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
+
+  // 탭 미리 열기(12/03 가르시아 "탭 이동이 느리게 느껴져" → B안): 탭 막대에 손가락이 닿는 순간 그 탭 화면을 뒤에서 미리 열어 두고,
+  // 손을 떼면 바로 보여 준다(크롬 — Speculation Rules 'conservative'. 아이폰 사파리는 이 줄을 모른 척해서 예전 그대로).
+  // 미리 연 화면은 보일 때까지 통계·열던 탭을 미룬다(track.js·위 rememberTab). 샘플 주소·미리 받기 판에선 안 함
+  (function () {
+    if (window.__walsonWarm || location.pathname.indexOf('/sample/') >= 0) return;
+    if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
+    var urls = TABS.filter(function (t) { return t.key !== current; }).map(function (t) { return t.href; });
+    var sr = document.createElement('script');
+    sr.type = 'speculationrules';
+    sr.textContent = JSON.stringify({ prerender: [{ source: 'list', urls: urls, eagerness: 'conservative' }] });
+    document.head.appendChild(sr);
+  })();
 
   // 빠른 탭 이동(12/02 가르시아 "탭 전환 반응이 느려") — 서비스워커(sw.js)가 번호 붙은 파일을 휴대폰에 두고 바로 쓴다.
   // 화면이 다 뜨고 조금 쉰 뒤, 이번에 한 번만 다른 탭 화면이 쓰는 파일을 미리 받아 둔다(처음 여는 탭도 빨리)
