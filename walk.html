@@ -104,7 +104,10 @@
   body.ws-night .ws-menu button svg { color: var(--nt-hl); }
   body.ws-night .ws-menu button:active { background: #26262b; }
   /* 화면 색(theme.js)이 끝내기·위 띠를 !important로 칠해서 밤 화면에선 html까지 붙여 이긴다 */
-  html body.ws-night .ws-tip { background: transparent !important; color: var(--nt-soft); font-size: 13px; padding: 4px 10px; }
+  html body.ws-night .ws-tip { background: transparent !important; color: var(--nt-soft); font-size: 14px; padding: 6px 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ws-tip #pocket-tip-text { display: inline-block; max-width: 320px; white-space: nowrap; overflow: hidden; transition: max-width .5s ease, opacity .4s ease; }
+  .ws-tip.is-mini { gap: 0; }
+  .ws-tip.is-mini #pocket-tip-text { max-width: 0; opacity: 0; }
   body.ws-night .ws-who { font-size: 16px; font-weight: 700; color: var(--nt-soft); }
   body.ws-night .ws-clock { color: var(--nt-ink); }
   body.ws-night .ws-clock span { font-size: 64px; font-weight: 800; }
@@ -204,9 +207,11 @@
       </div>
     </div>
   </header>
-  <p class="ws-tip" id="pocket-tip">
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-    <span id="pocket-tip-text">화면을 꺼서 주머니에 넣어도 돼요</span>
+  <!-- 끄지 말고 걷기 안내(12/03 가르시아 "꺼도 되나 보다 하고 전원을 끄는 게 문제 · 안내 글씨가 많아지는 걸 경계" → "이대로"):
+       처음 3번 산책은 10초 보였다가 아이콘만, 그다음부터는 처음부터 아이콘만(전원 버튼에 빗금). 누르면 언제든 한 줄이 다시 펼쳐짐 -->
+  <p class="ws-tip" id="pocket-tip" role="button" tabindex="0" aria-label="끄지 말고 걸어요 · 배터리 아끼는 화면이에요">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/><path d="M4 20L20 4" stroke-width="2.2"/></svg>
+    <span id="pocket-tip-text">끄지 말고 걸어요 · 배터리 아끼는 화면이에요</span>
   </p>
   <main class="ws-clock-area">
     <span class="ws-who" id="who">산책 중</span>
@@ -437,7 +442,29 @@
 
   // ── 화면 켜 두기 ── 산책 중엔 늘 잡는다(12/03 가르시아 "메뉴 빼고 늘 켜" — 끄는 스위치는 기록만 끊기게 해서 뺐다.
   // 화면을 끄고 싶은 사람은 전원 버튼으로, 예전에 끈 기록 petwalk_keep_screen_off는 읽지 않는다). 잡고 푸는 일은 device.js(keepAwake)
-  $('pocket-tip-text').textContent = '앱을 켜 둔 채 걸어요 · 통화·유튜브 중엔 기록이 끊길 수 있어요';
+  // 위 안내 줄 — 끝까지 걸은 길 기록 산책(다녀와서 적은 것·시연 빼고)이 TIP_WALKS번 안이면 10초 보이고 아이콘만, 그 뒤로는 처음부터 아이콘만
+  (function () {
+    var TIP_WALKS = 3, TIP_SHOW_MS = 10000, tip = $('pocket-tip'), timer = null;
+    var done = 0;
+    try { done = WalsonStore.walks().filter(function (w) { return w && w.logged !== 'after' && !w.noRoute && !w.demo; }).length; } catch (e) { /* 처음처럼 */ }
+    function mini(on) { tip.classList.toggle('is-mini', on); tip.setAttribute('aria-expanded', on ? 'false' : 'true'); }
+    function openFor(ms) { mini(false); clearTimeout(timer); timer = setTimeout(function () { mini(true); }, ms); }
+    if (done < TIP_WALKS) openFor(TIP_SHOW_MS); else mini(true);
+    function toggle() { if (tip.classList.contains('is-mini')) openFor(TIP_SHOW_MS); else { clearTimeout(timer); mini(true); } }
+    tip.addEventListener('click', toggle);
+    tip.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  })();
+
+  // 끊겼다 돌아왔을 때 한 마디(12/03) — 그 산책에서 처음 한 번, 이 휴대폰에서 두 번까지만
+  var GAP_TIP_KEY = 'walson_gap_tip_n', GAP_TIP_MAX = 2, gapTipped = false;
+  function gapTail(text) {
+    if (gapTipped || !/^다시 이어서 기록해요 · 그 사이 .*직선으로 셌어요.$/.test(text)) return text;
+    var n = 0; try { n = +localStorage.getItem(GAP_TIP_KEY) || 0; } catch (e) { return text; }
+    if (n >= GAP_TIP_MAX) return text;
+    gapTipped = true;
+    try { localStorage.setItem(GAP_TIP_KEY, String(n + 1)); } catch (e) { /* 다음에 또 */ }
+    return text + ' 화면을 켜 두면 걸은 길 그대로 그려져요.';
+  }
 
   // ── 가게 QR 찍기 ──
   if (window.WalsonQR && window.ShopVisits) {
@@ -749,7 +776,7 @@
       announceArrival(pl);
     },
     // 엔진이 보여 달라는 안내(끊겼다 다시 이어서 기록 · 이어 하기)
-    onNotice: function (text, kind) { showWalkNotice(text, kind); }
+    onNotice: function (text, kind) { showWalkNotice(gapTail(text), kind); }
   });
   // 앱이 닫혔다 다시 열렸으면 이어 하기 → 산책 나가기·[동네]에서 ?start=1로 왔으면 바로 시작 → 그래도 산책 중이 아니면 산책 나가기로
   E.resume();
