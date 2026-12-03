@@ -241,6 +241,14 @@
   .signbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .giftbtn:not([hidden]) ~ .signbtn { bottom: 48px; }
   .signbtn[hidden], .stage.full .signbtn { display: none; }
+  /* 상황극 칩(12/03) — 방 위 가운데 작게 */
+  .playchip { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; max-width: 80%;
+    height: 30px; padding: 0 6px 0 12px; font: inherit; font-weight: 800; font-size: 14px; line-height: 1.2; white-space: nowrap; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 15px; box-shadow: 2px 2px 0 var(--line); opacity: .92; }
+  .playchip span { overflow: hidden; text-overflow: ellipsis; }
+  .playchip i { font-style: normal; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 10px; background: var(--line); color: var(--panel); font-size: 12px; }
+  .playchip.shot { padding: 0 12px; background: var(--hl); color: var(--hl-ink); border-color: var(--hl-ink); }
+  .playchip[hidden], .playchip i[hidden], .stage.edit .playchip { display: none; }
   .rolecard .ic-pic img { max-width: 100px; max-height: 100px; image-rendering: pixelated; }
   .rolecard .rc-kicker { margin: 2px 0 0; font-size: 13px; font-weight: 800; color: var(--accent); }
   .rolecard .ic-name { margin-top: 2px; }
@@ -652,7 +660,7 @@
 <script src="site-config.js?v=11"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
-<script src="track.js?v=12"></script>
+<script src="track.js?v=13"></script>
 </head>
 <body>
 <main class="wrap">
@@ -685,6 +693,7 @@
         <div class="bubble px react" id="react" aria-hidden="true" hidden></div>
         <!-- 다녀간 친구(12/01 가르시아 "a랑 c 같이 해 줘" → 같은 날 "문 위 편지는 지우고" — 시안 visit-arrive-sian.html): A 방 위 띠 · 문 앞 발자국. 내 방 · 안 본 사진이 있을 때만 -->
         <div class="vpaws" id="vpaws" aria-hidden="true" hidden></div>
+        <button type="button" class="playchip" id="playchip" hidden><span id="pc-t"></span><i id="pc-x" aria-label="그만">✕</i></button>
         <button type="button" class="vband" id="vband" hidden><span class="vb-pics" id="vb-pics"></span><span class="vb-tx"><b id="vb-t"></b><small id="vb-s"></small></span></button>
       </div>
       <div class="closed" id="closed" hidden></div>
@@ -879,7 +888,7 @@
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
 <script src="dog-art.js?v=7"></script>
-<script src="azit-role.js?v=7"></script>
+<script src="azit-role.js?v=8"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -4918,7 +4927,7 @@
   // Zzz·꽈당·먼지·느낌표 · 엉덩이 흔들기(poseOf wag). 내 방에서만. 누르면 — 우리 개: 대본의 tap 한마디(낮잠이면 깸) · 바닥·소품: 그만두고 처음 상태로.
   // 언제: 낮잠 = 개사장이 책상에 앉아 12초 가만히(20분 쉬고 하루 3번) · 회식 = 집사가 간식 통을 톡(3분 쉬고 하루 5번) · 횡령 = 들어올 때 드물게(하루 1번).
   // 시험: azit.html?play=nap|feast|steal — 역할·소품이 없어도 그 판에서만 책상·간식 통을 잠깐 놓고(저장 안 함) 돌리고, 끝나면 5초 뒤 다시.
-  var PLAY = null, PLAY_KEY = 'walson_play_v1', PLAY_EXTRA = [];
+  var PLAY = null, PLAY_KEY = 'walson_play_v1', PLAY_EXTRA = [], PLAY_REPORT = null;
   var PLAY_TEST = (/[?&]play=([a-z_]+)/.exec(location.search) || [])[1] || null;
   var PLAY_DOG = PLAY_TEST && (/[?&]dog=([a-z_]+)/.exec(location.search) || [])[1] || null;   // 시험 판 — 그 판에서만 이 강아지로(저장 안 함)
   var SV = { sinkFrom: 0, sinkTo: 0, sinkT0: 0, sinkDur: 0, nod: null, shake: null, fx: [], jarDown: false, bits: [], spillT0: 0, eat: null, head: null };
@@ -4956,8 +4965,8 @@
     if (PLAY || !playBoss() || !playHere() || !hasItem('desk_boss') || Math.random() > 0.34) return false;
     return deskSit();
   }
-  function playStart(id, why) {
-    var fd = playFind(id), def = fd && fd.def;
+  function playStart(id, why, def0) {   // def0 = 그 자리에서 만든 대본(산책 보고 — 역할 상관없이)
+    var fd = def0 ? { def: def0, role: RL.kind() } : playFind(id), def = fd && fd.def;
     if (!def || PLAY || !playHere() || !(PLAY_TEST || RL.kind() === fd.role)) return false;
     if (def.need.some(function (n) { return !hasItem(n); })) return false;
     if (fetchJob) dropFetch(); if (aim) endAim();
@@ -4965,7 +4974,7 @@
     var steps = def.steps;
     if (why === 'test' && id === 'feast') steps = [{ do: 'sit', at: 'desk' }].concat(steps);   // 시험 판 — 앉아서 일하던 중에 쏟아지게
     PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
-    playCount(id);
+    playCount(id); playTrack('start'); playChip();
     playNext(); kick();
     return true;
   }
@@ -5019,26 +5028,65 @@
   function playRestore() { SV.jarDown = false; SV.bits = []; SV.eat = null; }
   function playFinish() {
     var was = PLAY; PLAY = null;
+    if (was) { playTrack('done', was); playChip(was); }
     host.rest = deskSeated() ? DESK_STAY : 6 + Math.random() * 4; lastTouch = Date.now();
-    if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test'); }, 5000);   // 시험 판은 다시
+    if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 5000);   // 시험 판은 다시
     kick();
   }
   function playAbort() {   // 끼어들면 — 하던 걸 그만두고 소품·얼굴을 처음 상태로(부스러기는 남김)
     if (!PLAY) return;
-    PLAY = null; playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
+    playTrack('abort'); PLAY = null; playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
     if (host.act && host.act.quiet) stopAct(host);
     lastTouch = Date.now(); kick();
   }
-  function playDogTap() {   // 상황극 중 우리 개 톡 — 대본에 tap 한마디가 있으면(낮잠) 깨서 그 말, 없으면 하던 대로
-    var pl = PLAY, tl = pl && pl.def.tap; if (!tl) return;
+  function playDogTap() {   // 상황극 중 우리 개 톡 — 대본에 tap 한마디가 있으면(낮잠) 깨서 그 말, 없으면 하던 대로 + 느낌표만(12/03 — 누르면 아무 반응이 없어 고장 같았다)
+    var pl = PLAY, tl = pl && pl.def.tap;
+    if (!tl) { fxAdd('excl'); return; }
+    if (pl.id === 'report') { sayFor(host, pick(tl), 1.6); fxAdd('excl'); return; }   // 보고는 끊지 않고
     playAbort(); sayFor(host, pick(tl), 3); fxAdd('excl');
+  }
+  // 상황극 통계(12/03 — 직업을 더 만들기 전에 몇 번 시작하고 끝까지 보는지부터): start · done(끝까지) · abort(누르거나 나가서 끊김)
+  function playTrack(end, pl) { pl = pl || PLAY; if (!pl || PLAY_TEST) return; try { if (window.WalsonTrack) WalsonTrack.send('azit_play', { id: pl.id, how: pl.why, end: end }); } catch (e) { /* 통계 실패는 그냥 */ } }
+  // 방 위 작은 칩(12/03) — 상황극 중엔 "🎬 제목 ✕"(✕ = 그만), 산책 보고가 끝나면 잠깐 "📷 이 장면 남기기"(방 사진 판)
+  var chipT = 0;
+  function playChip(done) {
+    var c = $('playchip'); if (!c) return;
+    clearTimeout(chipT);
+    if (PLAY) { c.hidden = false; c.className = 'playchip'; $('pc-t').textContent = '🎬 ' + PLAY.def.title; $('pc-x').hidden = false; return; }
+    if (done && done.id === 'report') {
+      c.hidden = false; c.className = 'playchip shot'; $('pc-t').textContent = '📷 이 장면 남기기'; $('pc-x').hidden = true;
+      chipT = setTimeout(function () { c.hidden = true; }, 6000); return;
+    }
+    c.hidden = true;
+  }
+  // 산책 보고(12/03 가르시아 "제안대로 해봐") — [산책 시작]으로 잰 5분 넘는 산책을 끝내고(12시간 안) 처음 내 방에 오면 한 번. 본 산책 번호는 walson_play_v1.rep
+  function reportWalk() {
+    if (!window.WalsonStore || !WalsonStore.walks || !RL || !RL.report) return null;
+    var best = null, now = Date.now();
+    try {
+      WalsonStore.walks().forEach(function (w) {
+        if (!w || w.logged === 'after' || (Number(w.durationMin) || 0) < 5) return;
+        var t = Number(w.endedAt) || 0; if (!t || now - t > 12 * 3600e3 || now < t) return;
+        if (!best || t > best.endedAt) best = w;
+      });
+    } catch (e) { return null; }
+    if (!best) return null;
+    var id = WalsonStore.walkId ? WalsonStore.walkId(best) : String(best.endedAt);
+    return playSt().rep === id ? null : { w: best, id: id };
+  }
+  function reportStart() {
+    var r = reportWalk(); if (!r || PLAY || !playHere()) return false;
+    if (!playStart('report', 'walk', RL.report(r.w))) return false;
+    var o = playSt(); o.rep = r.id; playPut(o);
+    return true;
   }
   function playJarTap() {   // 개사장 방에서 간식 통 톡 = 직원(집사)의 실수 → 간식 회식
     if (PLAY || !playBoss() || !playHere() || !hasItem('desk_boss')) return false;
     if (!PLAY_TEST && !playCan('feast', 3, 5)) return false;
     return playStart('feast', 'tap');
   }
-  function playEnter() {   // 들어올 때 드물게 — 간식 횡령(하루 한 번, 열에 넷)
+  function playEnter() {   // 들어올 때 — 산책 보고가 있으면 먼저(12/03), 아니면 드물게 간식 횡령(하루 한 번, 열에 넷)
+    if (reportStart()) return true;
     if (!playBoss() || !hasItem('desk_boss') || !hasItem('treat_jar') || !playCan('steal', 600, 1) || Math.random() > 0.4) return false;
     return playStart('steal', 'enter');
   }
@@ -5201,9 +5249,16 @@
   }
   if (PLAY_TEST) {   // 시험 판 — 그 대본이 쓰는 소품을 잠깐 놓고 돌림(저장 안 함)
     var ptf = playFind(PLAY_TEST);
+    if (PLAY_TEST === 'report') {   // ?play=report — 가짜 산책(32분 · 저녁)으로 보고(역할은 지금 것, &role=boss면 그 역할 — 저장 안 함)
+      var prole = (/[?&]role=([a-z]+)/.exec(location.search) || [])[1];
+      if (prole && RL.ROLES[prole]) { var keepK = RL.kind(); RL.wear(prole); setTimeout(function () { RL.wear(keepK); }, 0); }
+      ptf = { def: RL.report({ durationMin: 32, startedAt: new Date().setHours(19, 10) }), role: RL.kind() };
+      ptf.def.need = prole === 'boss' ? ['desk_boss'] : [];
+      PLAY_REPORT = ptf.def;
+    }
     PLAY_EXTRA = ptf ? ptf.def.need.concat(ptf.role === 'boss' ? ['desk_boss', 'treat_jar'] : []).concat(PLAY_TEST === 'kimchi' ? ['water_bowl'] : []) : [];
     if (view === -1) refreshModel();
-    setTimeout(function () { if (view !== -1) goTo(-1); refreshModel(); staticDirty = true; kick(); setTimeout(function () { playStart(PLAY_TEST, 'test'); }, 900); }, 1200);   // 처음 온 휴대폰은 예시 방부터 보여 줘서 — 내 방으로
+    setTimeout(function () { if (view !== -1) goTo(-1); refreshModel(); staticDirty = true; kick(); setTimeout(function () { playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 900); }, 1200);   // 처음 온 휴대폰은 예시 방부터 보여 줘서 — 내 방으로
   }
 
   // ── 꼬리콥터(12/1 가르시아 "표대로 정하고 아지트에 넣어 줘" — 기획·9컷 정의는 tail-copter-sian.html) ──
@@ -5473,6 +5528,7 @@
   }
   function copterEnter() {   // 들어올 때 — 마지막으로 본 지 6시간 넘었고 오늘 두 번 안 됐으면
     var v = copterGet(), day = copterToday(), seen = v.seen || 0;
+    if (reportWalk()) return false;   // 산책 보고가 먼저(12/03) — 본 것으로 치지 않아 다음에 들어올 때 꼬리콥터
     copterSeen();
     if (!seen || Date.now() - seen < 6 * 3600 * 1000) return false;
     if (v.day === day && (v.n || 0) >= 2) return false;
@@ -6236,6 +6292,10 @@
     return tryQ('image/webp', [0.8, 0.6, 0.45]).then(function (b) { return b || tryQ('image/jpeg', [0.8, 0.65, 0.5, 0.38]); });
   }
   $('snapbtn').addEventListener('click', openShot);
+  $('playchip').addEventListener('click', function (e) {   // 상황극 칩 — ✕(또는 칩)는 그만, 끝난 뒤 칩은 방 사진
+    if (PLAY) { playAbort(); return; }
+    if (this.classList.contains('shot')) { this.hidden = true; try { if (window.WalsonTrack) WalsonTrack.send('azit_play', { id: 'report', how: 'walk', end: 'shot' }); } catch (er) { /* 그냥 */ } openShot(); }
+  });
   $('shot-close').addEventListener('click', closeShot);
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
   $('shot-save').addEventListener('click', function () { if (memeBlob) return memeSave(); if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
