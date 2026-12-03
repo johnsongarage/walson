@@ -5430,3 +5430,4 @@ Black Han Sans 굵게 뭉개짐 0곳. 실제 폰은 아직.
 - **12/03 출시판 역할·옷 묶기**(가르시아 "초기에는 역할 옷 두 번까지만, 사장님·요리사만, 친구 가는 방은 대표만, 베타 보류" → "지금 만들어"): `site-config.js` `roles { open: boss·chef, outfitMax: 2 }` —
   [아지트] 꾸미기 역할 칸은 없음·사장·요리사(이미 다른 역할을 입은 사람은 그 역할도 보임, 지우지 않음) · 옷은 이 휴대폰에서 두 번(첫 바로 그리기·신청·다시 그리기 다 한 번, `dog-art.js` `outfitLeft`·`walson_outfit_used`), 다 쓰면 "역할 옷은 다 받았어요"(입기·벗기는 그대로).
   서버 dog-sheet 2026-12-03a: `OUTFIT_OPEN`·`OUTFIT_MAX` + 표 `walson_outfit_used`(docs/supabase-outfit-queue.sql 아래쪽) — 휴대폰 번호로 세어 사이트 데이터를 지워도 다시 못 받게(번호가 새로 나오면 못 막음 — 계정이 생기면 집 단위로). ping이 열린 역할 옷만·남은 횟수를 알려 줌. **Supabase에 새 판 올리기 + SQL 실행이 필요**(안 올리면 휴대폰 쪽 막기만). 역할 사진은 그대로.
+- **배포**: 12/03 "배포해 줘" — 출시판 역할·옷 묶기 walson main `90e523f`(라이브 site-config roles·azit-role v9 확인). 서버 dog-sheet 2026-12-03a·SQL은 아직 Supabase에 안 올림.
