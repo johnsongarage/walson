@@ -495,6 +495,7 @@
   function openMap() {
     $('map-view').hidden = false;
     document.body.classList.add('map-open');
+    nightScreen(false);
     mapOpen = true;
     if (!map) initMap(); else map.invalidateSize();
     drawMap(true);
@@ -526,7 +527,7 @@
       setLabels: function (on) { if (!map) return null; PixelMap.setLabels(on); return setLabels(on); }
     } : null
   }) : null;
-  function closeMap() { $('map-view').hidden = true; document.body.classList.remove('map-open'); mapOpen = false; if (quickSet) quickSet.close(); }
+  function closeMap() { $('map-view').hidden = true; document.body.classList.remove('map-open'); nightScreen(true); mapOpen = false; if (quickSet) quickSet.close(); }
   $('map-btn').addEventListener('click', openMap);
   $('map-close').addEventListener('click', closeMap);
   $('map-close-x').addEventListener('click', closeMap);
@@ -639,7 +640,17 @@
     sc.style.setProperty('--dx', Math.round(Math.random() * 8 - 4) + 'px');
     sc.style.setProperty('--dy', Math.round(Math.random() * 8 - 4) + 'px');
   }, 60000);
-  (function () { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#000000'); })();
+  // 밤 화면은 산책 화면에서만(12/03 가르시아 "지도 보기 화면으로 들어갔을 때는 테마의 글씨색을 유지") — 지도를 열면 ws-night를 떼고
+  // 휴대폰 위쪽 띠도 테마 색으로, 닫으면 다시 검게
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var themeBar = themeMeta ? themeMeta.getAttribute('content') : '';
+  function nightScreen(on) {
+    document.body.classList.toggle('ws-night', on);
+    if (!themeMeta) return;
+    if (on) { themeBar = themeMeta.getAttribute('content') || themeBar; themeMeta.setAttribute('content', '#000000'); }
+    else themeMeta.setAttribute('content', themeBar);
+  }
+  nightScreen(true);
 
   $('pin-btn').addEventListener('click', function () {
     var s = E.state();
