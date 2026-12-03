@@ -387,7 +387,6 @@
     <div class="next-label"><span id="rank-label"></span><small id="rank-left"></small></div>
     <div class="bar"><i id="rank-bar"></i></div>
     <p class="rank-sub" id="rank-sub"></p>
-    <a class="type-row" href="walk-type.html"><span>산책 유형</span><b id="type-name">테스트 해 보기</b></a>
   </div>
 
   <!-- QR 교환(11/23) — 개방명록(hq DECISIONS 11/23 "교환은 앱 QR이 기본"): 내 카드 QR을 보여 주고 찍는 곳이라 워킹패스에 늘 보인다.
@@ -553,6 +552,10 @@
   if (!PP || !PT) cardStyle = 'basic';   // 그림 파일을 못 받았으면 기본 카드만
   var can3d = !!PT && 'noModule' in document.createElement('script');   // 3D는 모듈 스크립트(three.js)를 읽는 브라우저만
   if (cardStyle === 'k3d' && !can3d) cardStyle = 'keyring';
+  // 키링 카드·3D 키링은 시안으로 돌림(2026-12-04 가르시아 "일단 키링을 시안으로 돌리고") — 주소에 ?keyring=1이 있을 때만(sian.html).
+  // 예전에 키링을 골라 둔 사람도 기본 카드로 보이고, 고른 값(walson_pass_dot style)은 지우지 않는다
+  var KR_SIAN = /[?&]keyring=1/.test(location.search);
+  if (!KR_SIAN) cardStyle = 'basic';
 
   // ── 카드 글자(11/24 가르시아 "들어가는 내용들도 수정할 수 있게") — 키링 카드의 ID·NAME·TYPE ──
   // 처음엔 내 기록(번호 끝 네 자리 · 이름 · 견종, 없으면 DOG). 고친 것만 dot.text에 남긴다 — 프로필 이름·견종은 그대로.
@@ -900,8 +903,9 @@
     PP.bindFit($('dot-grab'), { photo: function () { return dotPhoto || photo; }, get: function () { return fit; }, set: setFit, box: fitBox,
       onEmpty: function () { location.href = profilePage(); } });   // 사진이 없으면 사진 칸을 눌러 프로필에서 넣는다
     syncPhotoMode(); syncZoom();
-  } else {
-    document.querySelector('.style-toggle').hidden = true;   // 그림 파일(pass-pixel.js·pass-trace.js)을 못 받았으면 기본 카드만
+  }
+  if (!PP || !PT || !KR_SIAN) {
+    document.querySelector('.style-toggle').hidden = true;   // 키링이 시안인 동안 · 그림 파일(pass-pixel.js·pass-trace.js)을 못 받았으면 기본 카드만
   }
 
   // ── 등급 한 줄 · 발도장 모음판(11/23 탭 정리 — 누적 km·횟수 칸은 [기록] '산책 기록' 모두 합쳐로) ──
@@ -940,12 +944,13 @@
     // "다음 · …" 한 줄(RR.nextGoalText)은 11/23 뺐다 — 등급 막대·칭호 칸·이 판·[동네] 미션이 같은 걸 보여 준다
   }
 
+  // 12/04 가르시아 "워킹패스에서 산책유형 빼줘" — 줄은 뺐고(#type-name 없음) 아래는 다시 넣을 때를 위해 남김
   // ── 산책 유형(누구인지 — walk-type.html 결과, 이 휴대폰에만 petwalk_walk_type). 이름은 walk-type.html TYPES와 같게 ──
   (function () {
     var NAMES = { sniff: '킁킁 탐정형', run: '직진 마라토너형', social: '동네 이장님형', home: '집돌이 귀가형', snack: '간식 협상가형', chill: '감성 산책러형' };
     var wt = null;
     try { wt = JSON.parse(localStorage.getItem('petwalk_walk_type')); } catch (e) { wt = null; }
-    if (wt && NAMES[wt.type]) $('type-name').textContent = NAMES[wt.type];
+    if (wt && NAMES[wt.type] && $('type-name')) $('type-name').textContent = NAMES[wt.type];
   })();
 
   // ── 만난 친구 한 줄 — 도감(petwalk_dex) 마릿수 · 단짝 수(dex.html과 같은 셈). 누르면 [아지트](친구 줄·방명록) ──
@@ -1112,7 +1117,8 @@
     }
     // 인쇄용 파일 칸의 키링 파일 = [키링 카드] 그림 그대로(앞뒤 같은 그림이라 파일 하나). 그 전 카드형 키링(기본 카드 앞면 + 도감 QR·손글씨 뒷면)은 뺐다
     $('keyring-file-btn').addEventListener('click', function () { krSave('keyring_front', 'save'); });
-  } else $('keyring-file-btn').hidden = true;
+  }
+  if (!PP || !PT || !KR_SIAN) $('keyring-file-btn').hidden = true;
 
   // ── 실물로 뽑기: A4에 앞·뒷면 네 쌍(실제 크기) ──
   $('print-btn').addEventListener('click', function () {
