@@ -67,6 +67,12 @@
      11/24 밤 가르시아 "도트 카드는 없애 줘 … 대신 3D로 키링 시안 보는 탭을 만들어 줘" → [기본 카드] [키링 카드] [3D 키링].
      키링 카드는 한 면이라 앞면·뒷면 대신 사진 맞추기(사진 칸 끌기·두 손가락·막대)와 저장·공유, 3D 키링은 보기만. 고른 것은 이 휴대폰에만(walson_pass_dot —
      이름은 도트 카드 때 그대로, 예전에 도트 카드를 골랐던 사람은 키링 카드로) */
+  /* 어느 아이 워킹패스(12/03 — 같이 사는 아이도 워킹패스, dogs.js): 같이 사는 아이가 있을 때만 */
+  .dog-pick { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .dog-pick[hidden] { display: none; }
+  .dog-pick button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--panel-border, #e6d6c1); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .dog-pick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   .style-toggle { display: flex; gap: 4px; padding: 4px; margin: 0 auto 10px; width: max-content;
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 999px; }
   .style-toggle button { border: none; background: transparent; color: var(--ink-soft); border-radius: 999px;
@@ -258,7 +264,8 @@
   }
 </style>
 <script src="store.js?v=1"></script>
-<script src="dex-card.js?v=6"></script>
+<script src="dogs.js?v=1"></script>
+<script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=12"></script>
@@ -275,6 +282,7 @@
     <a href="index.html" title="오늘로 돌아가기">←</a>
     <h1>워킹패스</h1>
   </div>
+  <div class="dog-pick" id="dog-pick" role="group" aria-label="어느 아이 워킹패스" hidden></div>
 
   <!-- 주민증이 아직 없을 때(공원 QR이 아니라 링크로 온 사람) -->
   <div class="panel make" id="make-panel" hidden>
@@ -429,7 +437,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="dog-tags.js?v=2"></script>
-<script src="id-card.js?v=18"></script>
+<script src="id-card.js?v=19"></script>
 <script src="pass-pixel.js?v=8"></script>
 <script src="card-color.js?v=2"></script>
 <script src="image-editor.js?v=7"></script>
@@ -452,8 +460,29 @@
   // 산책 기록·주민증·특기와 특이 사항은 store.js(WalsonStore)로 읽고 쓴다
   function $(id) { return document.getElementById(id); }
 
-  var walks = WalsonStore.walks();
-  var profile = WalsonStore.profile() || {};
+  // 어느 아이 워킹패스(12/03, dogs.js) — 같이 사는 아이면 그 아이 칸·그 아이가 같이 간 산책만. 별자리·아지트는 대표 강아지 그대로
+  var D = window.WalsonDogs, baseProfile = WalsonStore.profile() || {};
+  var dogId = D ? D.current(baseProfile) : 'main';
+  var walks = D ? D.walksOf(WalsonStore.walks(), dogId) : WalsonStore.walks();
+  var profile = (D ? D.profileOf(baseProfile, dogId) : baseProfile) || {};
+  if (dogId !== 'main') {   // 카드 꾸미기(id-card.js)가 이 아이 프로필을 저장하면 그 아이 칸에
+    var save0 = WalsonStore.saveProfile;
+    WalsonStore.saveProfile = function (p) { return p === profile ? D.saveDog(p) : save0.apply(WalsonStore, arguments); };
+  }
+  (function () {
+    var list = D ? D.list(baseProfile) : [], box = $('dog-pick');
+    if (list.length < 2) return;
+    list.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t.name;
+      b.setAttribute('aria-pressed', t.id === dogId ? 'true' : 'false');
+      b.addEventListener('click', function () { if (t.id === dogId) return; D.setCurrent(t.id); location.replace('my-card.html'); });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+    var q = dogId === 'main' ? '' : '?dog=' + dogId, ql = document.querySelector('a[href="dex.html"]');
+    if (ql) ql.href = 'dex.html' + q;   // 친구 QR은 보고 있는 아이로
+  })();
+  function profilePage() { return 'profile.html' + (dogId === 'main' ? '' : '?dog=' + dogId); }
   var hasCard = !!profile.name;
   var progress = RR.computeProgress(walks);
   var rank = RR.rankFor(progress.walks), next = RR.nextRank(progress.walks);
@@ -468,9 +497,10 @@
   }
   function savePick() {
     pick.skillT = skills[pick.skill].title; pick.passiveT = passives[pick.passive].title;
-    WalsonStore.saveRewardCard(pick);   // 저장 실패해도 화면은 그대로
+    if (dogId === 'main') WalsonStore.saveRewardCard(pick);   // 저장 실패해도 화면은 그대로
+    else { profile.rewardCard = { skill: pick.skill, passive: pick.passive, skillT: pick.skillT, passiveT: pick.passiveT }; D.saveDog(profile); }
   }
-  var pick = WalsonStore.rewardCard() || {};
+  var pick = (dogId === 'main' ? WalsonStore.rewardCard() : profile.rewardCard && JSON.parse(JSON.stringify(profile.rewardCard))) || {};
   pick.skill = findPick(skills, pick.skill, pick.skillT);
   pick.passive = findPick(passives, pick.passive, pick.passiveT);
   if (pick.skill < 0 || pick.passive < 0) {
@@ -508,7 +538,7 @@
   // ── 키링 카드 · 3D 키링 설정(2026-11-22 도트 카드 때부터 — 11/24 밤 가르시아 "도트 카드는 없애 줘"로 도트 카드는 뺐다) ──
   // 고른 모양·사진 방식·사진 맞춤·카드 글자는 이 휴대폰에만(localStorage walson_pass_dot — 이름은 그대로) — 어디로도 안 보낸다.
   // 사진 맞추기·사진 방식은 pass-pixel.js(도트 카드 때 그림 파일 — 사진 맞춤 셈·사진 도트로 바꾸기만 쓴다). 사진은 원본(photoOrig)이 있으면 그것으로(덜 잘림).
-  var PP = window.WalsonPassPixel, PT = window.WalsonPassTrace, DOT_KEY = 'walson_pass_dot';
+  var PP = window.WalsonPassPixel, PT = window.WalsonPassTrace, DOT_KEY = 'walson_pass_dot' + (dogId === 'main' ? '' : ':' + dogId);
   var dotPhoto = null;
   function readDot() { try { var v = JSON.parse(localStorage.getItem(DOT_KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
   function writeDot() { try { localStorage.setItem(DOT_KEY, JSON.stringify(dot)); } catch (e) { /* 못 남겨도 이번 화면은 그대로 */ } }
@@ -865,7 +895,7 @@
     $('dz-out').addEventListener('click', function () { dotZoom(fit.zoom / 1.2); });
     $('dz-reset').addEventListener('click', function () { setFit({ zoom: 1, qx: 0.5, qy: 0.5 }); });
     PP.bindFit($('dot-grab'), { photo: function () { return dotPhoto || photo; }, get: function () { return fit; }, set: setFit, box: fitBox,
-      onEmpty: function () { location.href = 'profile.html'; } });   // 사진이 없으면 사진 칸을 눌러 프로필에서 넣는다
+      onEmpty: function () { location.href = profilePage(); } });   // 사진이 없으면 사진 칸을 눌러 프로필에서 넣는다
     syncPhotoMode(); syncZoom();
   } else {
     document.querySelector('.style-toggle').hidden = true;   // 그림 파일(pass-pixel.js·pass-trace.js)을 못 받았으면 기본 카드만
@@ -1053,7 +1083,7 @@
       frontOpts: function () { var o = frontOpts(); delete o.photo; return o; },
       drawBack: function (c) { IC.drawBack(c, profile, progress, backOpts()); },
       // 정사각형·스토리 그림에 넣을 산책 기록 + 특기(2026-11-19)
-      stats: function () { var s = IC.myStats ? IC.myStats() : null, sk = skills[pick.skill]; if (s && sk) s.skill = typeof sk === 'string' ? sk : (sk.title || sk.text || ''); return s; },
+      stats: function () { var s = IC.myStats ? IC.myStats(walks) : null, sk = skills[pick.skill]; if (s && sk) s.skill = typeof sk === 'string' ? sk : (sk.title || sk.text || ''); return s; },
       onSave: function (st, how) { window.WalsonTrack && WalsonTrack.send('card_saved', { what: st.extra.side === 'back' ? 'id_card_back' : 'id_card', format: st.fmt, how: how }); },
       onClose: function (st) { if (st.extra.side !== side) setSide(st.extra.side); else render(); }   // [저장]한 사진 맞춤을 카드에 바로
     });

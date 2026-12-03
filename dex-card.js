@@ -17,6 +17,11 @@
     }
     return id;
   }
+  function dogIdOf(dogId) {
+    var s = myId() + ':' + dogId, a = 5381, b = 52711;
+    for (var i = 0; i < s.length; i++) { a = ((a << 5) + a + s.charCodeAt(i)) >>> 0; b = ((b << 5) + b + s.charCodeAt(i) * 7) >>> 0; }
+    return (a.toString(36) + b.toString(36)).padEnd(8, '0').slice(0, 8);
+  }
   function hashColor(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
   // 프로필 사진 가운데 색을 하나 뽑아 털색으로 쓴다(사진 자체는 QR에 안 넣는다)
   function photoColor(src) {
@@ -52,10 +57,12 @@
     return '';
   }
   // 내 카드 — 주민증(이름)이 없으면 null. 이름에 연락처·주소가 있어도 null(QR로 내보내지 않는다 — 부르는 쪽이 nameProblem으로 까닭을 알린다)
-  function myCard() {
+  // dogId(12/03 같이 사는 아이도 워킹패스 — dogs.js): 그 아이 이름·크기·성향으로, 친구 번호는 이 휴대폰 번호에서 아이마다 따로 뽑은 8글자
+  function myCard(dogId) {
     var p = WalsonStore.profile();
+    if (dogId && dogId !== 'main' && window.WalsonDogs) p = WalsonDogs.has(p, dogId) ? WalsonDogs.profileOf(p, dogId) : p;
     if (!p || !p.name || nameProblem(p.name)) return Promise.resolve(null);
-    var id = myId();
+    var id = p.dogId ? dogIdOf(p.dogId) : myId();
     return photoColor(p.photo).then(function (c) {
       return { v: 1, i: id, n: String(p.name).slice(0, 12), s: SIZE_FROM[p.size] || 'm', g: SIG_FROM[p.signal] || '', c: c || hashColor(id) };
     });

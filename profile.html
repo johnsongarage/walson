@@ -89,6 +89,12 @@
   .others-row button { flex: none; width: 44px; border: 1.5px solid var(--panel-border, #e6d6c1); border-radius: 12px; background: var(--panel); color: var(--ink-soft); font: inherit; font-size: 20px; cursor: pointer; }
   .others-add { border: 0; background: none; padding: 6px 0; color: var(--accent-ink, var(--ink)); font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .others-add[hidden] { display: none; }
+  /* 강아지 고르기(12/03 — 같이 사는 아이도 워킹패스): 같이 사는 아이가 있을 때만. 고른 아이 칸을 아래 같은 칸으로 고친다 */
+  .dog-tabs { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; }
+  .dog-tabs[hidden] { display: none; }
+  .dog-tabs button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--panel-border, #e6d6c1); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .dog-tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
   .field input, .field select {
     width: 100%; font-family: 'Pretendard', sans-serif; font-size: 15px; padding: 11px 12px;
@@ -125,7 +131,7 @@
   /* 화면 색 고르는 칸은 theme-pick.js가 그린다(11/30 — 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색]) */
 </style>
 <script src="store.js?v=1"></script>
-<script src="dex-card.js?v=6"></script>
+<script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="theme-pick.js?v=1"></script>
@@ -144,6 +150,7 @@
 <script src="image-editor.js?v=7"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dog-tags.js?v=2"></script>
+<script src="dogs.js?v=1"></script>
 </head>
 <body>
 
@@ -154,6 +161,7 @@
   </div>
 
   <div class="card">
+    <div class="dog-tabs" id="dog-tabs" role="group" aria-label="강아지 고르기" hidden></div>
     <div class="photo-picker">
       <button type="button" class="photo-btn" id="photo-btn" aria-label="사진 고르기">
         <img id="photo-preview" alt="">
@@ -207,7 +215,8 @@
     </div>
 
     <!-- 같이 사는 아이(2026-12-03 가르시아 "강아지가 여러 마리일 때" → "몇 마리까지 열어 줄지 의견 주고 그대로 진행"): 대표 강아지 + 둘(모두 세 마리)까지.
-         이름만 — 산책 끝 기록 판 "누구랑 갔어요?"에 쓴다. 워킹패스·아지트·친구에게 가는 방 모습은 대표 강아지 그대로. 이 휴대폰 프로필에만 -->
+         산책 끝 기록 판 "누구랑 갔어요?"에 쓴다. 12/03부터 아이마다 워킹패스 — 위 이름 칸(dog-tabs)을 누르면 이 화면 칸들이 그 아이 것(dogs.js).
+         아지트·별자리·친구에게 가는 방 모습은 대표 강아지 그대로. 이 휴대폰 프로필에만 -->
     <div class="field" id="others-field">
       <label>같이 사는 아이 (선택 · 두 마리까지)</label>
       <div id="others-list"></div>
@@ -370,7 +379,8 @@
     var row = document.createElement('div'); row.className = 'others-row'; row.setAttribute('data-id', o.id);
     var inp = document.createElement('input'); inp.maxLength = 20; inp.placeholder = '이름'; inp.value = o.name || ''; inp.setAttribute('aria-label', '같이 사는 아이 이름');
     var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '이 아이 빼기');
-    x.addEventListener('click', function () { row.remove(); paintOthersAdd(); });
+    x.addEventListener('click', function () { row.remove(); delete drafts[o.id]; paintOthersAdd(); paintTabs(); });
+    inp.addEventListener('input', paintTabs);
     row.appendChild(inp); row.appendChild(x); othersList.appendChild(row);
     return inp;
   }
@@ -434,22 +444,70 @@
     pickBtn.textContent = real ? '사진 바꾸기' : '사진 고르기';
   }
 
-  var existing = loadProfile();
-  if (existing) {
-    fName.value = existing.name || '';
-    if (existing.size) fSize.value = existing.size;
-    if (existing.signal) fSignal.value = existing.signal;
-    if (existing.sex === 'female' || existing.sex === 'male') fSex.value = existing.sex + (existing.neutered ? '-n' : '');
-    fBreed.value = existing.breed || '';
-    (Array.isArray(existing.others) ? existing.others : []).slice(0, OTHERS_MAX).forEach(otherRow);
-    paintOthersAdd();
-    paintTagSelect(existing.tag || '');
-    photoDataUrl = existing.photo || null;
-    var fr = existing.photoFrame;
-    if (photoDataUrl && existing.photoOrig && fr && fr.sig === sigOf(photoDataUrl)) { photoOrig = existing.photoOrig; photoFrame = fr; }
-    showPhoto(photoDataUrl);
+  // ── 강아지마다 칸(12/03 — 같이 사는 아이도 워킹패스) ── 이 화면 칸들은 지금 고른 아이(cur) 것. 고르는 아이를 바꾸면
+  // 고친 것을 drafts에 들고 있다가 [프로필 저장]에서 한꺼번에 — 대표는 프로필 그대로, 같이 사는 아이는 profile.others 그 아이 칸(dogs.js FIELDS)
+  var cur = 'main', drafts = {};
+  var dogTabs = document.getElementById('dog-tabs'), othersField = document.getElementById('others-field');
+  function draftOf(o) {
+    o = o || {};
+    var fr = o.photoFrame, okFr = !!(o.photo && o.photoOrig && fr && fr.sig === sigOf(o.photo));
+    return { name: o.name || '', size: o.size || 'medium', signal: o.signal || '', tag: o.tag || '', breed: o.breed || '',
+      sexv: (o.sex === 'female' || o.sex === 'male') ? o.sex + (o.neutered ? '-n' : '') : '',
+      photo: o.photo || null, photoOrig: okFr ? o.photoOrig : null, photoFrame: okFr ? fr : null };
   }
-  paintFit();
+  function rowOf(id) { return othersList.querySelector('.others-row[data-id="' + id + '"]'); }
+  function formRead() {
+    var d = drafts[cur] || (drafts[cur] = draftOf());
+    d.name = fName.value.trim(); d.size = fSize.value; d.signal = fSignal.value; d.tag = fTag.value; d.sexv = fSex.value; d.breed = fBreed.value;
+    d.photo = photoDataUrl; d.photoOrig = photoOrig; d.photoFrame = photoFrame;
+    var row = cur !== 'main' && rowOf(cur);
+    if (row && d.name) row.querySelector('input').value = d.name;   // 이름을 비우면 원래 이름 그대로(같이 사는 아이 빼기는 대표 칸의 ×로)
+  }
+  function formLoad(id) {
+    var row = id !== 'main' && rowOf(id);
+    var d = drafts[id] || (drafts[id] = draftOf());
+    if (row) d.name = row.querySelector('input').value.trim();
+    fName.value = d.name; fSize.value = d.size; fSignal.value = d.signal; fSex.value = d.sexv; fBreed.value = d.breed;
+    paintTagSelect(d.tag);
+    photoDataUrl = d.photo; photoOrig = d.photoOrig; photoFrame = d.photoFrame;
+    showPhoto(photoDataUrl); paintFit(); note('');
+  }
+  function paintTabs() {
+    var rows = Array.prototype.filter.call(othersList.children, function (r) { return r.querySelector('input').value.trim(); });
+    dogTabs.hidden = !rows.length;
+    dogTabs.innerHTML = '';
+    if (!rows.length) return;
+    var mainName = cur === 'main' ? fName.value.trim() : (drafts.main && drafts.main.name);
+    [{ id: 'main', name: mainName || '대표 강아지' }].concat(rows.map(function (r) {
+      return { id: r.getAttribute('data-id'), name: r.querySelector('input').value.trim() };
+    })).forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t.name;
+      b.setAttribute('aria-pressed', t.id === cur ? 'true' : 'false');
+      b.addEventListener('click', function () { switchTo(t.id); });
+      dogTabs.appendChild(b);
+    });
+  }
+  function switchTo(id) {
+    if (id === cur) return;
+    formRead(); cur = id; formLoad(id);
+    othersField.hidden = cur !== 'main';   // 같이 사는 아이 더하기·빼기는 대표 칸에서만
+    paintTabs();
+  }
+  fName.addEventListener('input', function () { if (!dogTabs.hidden) paintTabs(); });
+
+  var existing = loadProfile();
+  drafts.main = draftOf(existing);
+  if (existing) (Array.isArray(existing.others) ? existing.others : []).slice(0, OTHERS_MAX).forEach(function (o) {
+    if (!o || !o.id) return;
+    otherRow(o); drafts[o.id] = draftOf(o);
+  });
+  paintOthersAdd();
+  formLoad('main');
+  paintTabs();
+  (function () {   // 워킹패스에서 그 아이로 왔으면(profile.html?dog=…) 그 아이 칸부터
+    var id = window.WalsonDogs && WalsonDogs.fromUrl();
+    if (id && rowOf(id)) switchTo(id);
+  })();
 
   photoBtn.addEventListener('click', function () { photoInput.click(); });
   pickBtn.addEventListener('click', function () { photoInput.click(); });
@@ -552,8 +610,13 @@
 
   saveBtn.addEventListener('click', function () {
     // 이름에 전화번호·인터넷 주소는 안 받는다(11/24 — 친구 QR로 모르는 사람 휴대폰에도 보이는 이름, dex-card.js nameProblem)
-    var bad = window.WalsonDexCard && WalsonDexCard.nameProblem(fName.value.trim());
-    if (bad) { alert('강아지 이름에 ' + bad + '는 넣을 수 없어요. 친구 QR로 모르는 사람 휴대폰에도 보이는 이름이라서요.'); fName.focus(); return; }
+    formRead();
+    var ids = ['main'].concat(Array.prototype.map.call(othersList.children, function (r) { return r.getAttribute('data-id'); }));
+    for (var i = 0; i < ids.length; i++) {
+      var nm = ids[i] === 'main' ? drafts.main.name : rowOf(ids[i]).querySelector('input').value.trim();
+      var bad = window.WalsonDexCard && WalsonDexCard.nameProblem(nm);
+      if (bad) { switchTo(ids[i]); alert('강아지 이름에 ' + bad + '는 넣을 수 없어요. 친구 QR로 모르는 사람 휴대폰에도 보이는 이름이라서요.'); fName.focus(); return; }
+    }
     // 샘플을 보는 중이면 먼저 끄게 한다(2026-11-15) — 샘플을 켠 채 저장한 프로필은 샘플을 끌 때 되돌아가므로
     if (window.PetwalkSample && PetwalkSample.isOn()) {
       PetwalkSample.leaveForRealRecord('프로필을 저장하면').then(function (ok) { if (ok) saveProfileNow(); });
@@ -561,31 +624,50 @@
     }
     saveProfileNow();
   });
+  // 한 아이 칸(d)을 저장할 프로필 객체(t)에 — 안 적은 칸은 지운다(워킹패스에 안 나옴)
+  function applyDraft(t, d) {
+    t.size = d.size;
+    // 샘플 강아지(왈슨) 그림이 그대로 남아 있으면 내 강아지 사진으로 저장하지 않는다
+    t.photo = isSample(d.photo) ? null : d.photo;
+    if (t.photo && d.photoOrig && d.photoFrame && !isSample(d.photoOrig)) { t.photoOrig = d.photoOrig; t.photoFrame = d.photoFrame; }
+    else { delete t.photoOrig; delete t.photoFrame; }
+    if (!t.photo) delete t.photo;
+    if (d.signal) t.signal = d.signal; else delete t.signal;
+    if (d.tag && window.DogTags && DogTags.fits(d.tag, d.signal)) t.tag = d.tag; else delete t.tag;
+    // 성별·중성화·견종
+    var sx = (d.sexv || '').split('-');
+    if (sx[0] === 'female' || sx[0] === 'male') t.sex = sx[0]; else delete t.sex;
+    if (t.sex && sx[1] === 'n') t.neutered = true; else delete t.neutered;
+    var breed = (d.breed || '').replace(/\s+/g, ' ').trim().slice(0, 30);   // 긴 견종은 워킹패스에서 단어 단위로 줄을 나눈다
+    if (breed) t.breed = breed; else delete t.breed;
+  }
   function saveProfileNow() {
+    formRead();
     // start.html이 같이 저장해 둔 값(카드 번호·발급일)을 지우지 않게 기존 프로필 위에 덮어쓴다
     var profile = loadProfile() || {};
-    profile.name = fName.value.trim();
-    profile.size = fSize.value;
-    // 샘플 강아지(왈슨) 그림이 그대로 남아 있으면 내 강아지 사진으로 저장하지 않는다
-    profile.photo = isSample(photoDataUrl) ? null : photoDataUrl;
-    if (profile.photo && photoOrig && photoFrame && !isSample(photoOrig)) { profile.photoOrig = photoOrig; profile.photoFrame = photoFrame; }
-    else { delete profile.photoOrig; delete profile.photoFrame; }
-    if (fSignal.value) profile.signal = fSignal.value; else delete profile.signal;
-    if (fTag.value && window.DogTags && DogTags.fits(fTag.value, fSignal.value)) profile.tag = fTag.value; else delete profile.tag;
-    // 성별·중성화·견종 — 안 적었으면 지운다(주민증에 안 나옴)
-    var sx = fSex.value.split('-');
-    if (sx[0] === 'female' || sx[0] === 'male') profile.sex = sx[0]; else delete profile.sex;
-    if (profile.sex && sx[1] === 'n') profile.neutered = true; else delete profile.neutered;
-    var breed = fBreed.value.replace(/\s+/g, ' ').trim().slice(0, 30);   // 긴 견종은 워킹패스에서 단어 단위로 줄을 나눈다
-    if (breed) profile.breed = breed; else delete profile.breed;
-    var others = readOthers();
+    profile.name = drafts.main.name;
+    applyDraft(profile, drafts.main);
+    if (!profile.photo) profile.photo = null;   // 예전처럼 사진 없음은 null
+    // 같이 사는 아이 — 이름 줄 순서대로. 예전에 저장한 칸(카드 번호·특기 …) 위에 덮어쓰고, 처음이면 카드 번호·발급일을 뽑는다
+    var prev = Array.isArray(profile.others) ? profile.others : [];
+    var others = readOthers().map(function (o) {
+      var n = {}, old = prev.filter(function (x) { return x && x.id === o.id; })[0] || {};
+      for (var k in old) n[k] = old[k];
+      n.id = o.id; n.name = o.name;
+      if (drafts[o.id]) applyDraft(n, drafts[o.id]);
+      if (!n.size) n.size = 'medium';
+      if (!n.cardNo && window.WalsonDogs) n.cardNo = WalsonDogs.makeCardNo();
+      if (!n.cardIssued) { var t = new Date(); n.cardIssued = t.getFullYear() + '. ' + (t.getMonth() + 1) + '. ' + t.getDate() + '.'; }
+      return n;
+    });
     if (others.length) profile.others = others; else delete profile.others;
     var ok = WalsonStore.saveProfile(profile);
-    if (!ok && profile.photoOrig) {
-      // 저장 공간이 모자라면 맞추기용 원본은 빼고 맞춘 사진만 남긴다
-      delete profile.photoOrig; delete profile.photoFrame;
+    var all = [profile].concat(profile.others || []);
+    if (!ok && all.some(function (t) { return t.photoOrig; })) {
+      // 저장 공간이 모자라면 맞추기용 원본은 빼고 맞춘 사진만 남긴다(아이 여럿이면 모두)
+      all.forEach(function (t) { delete t.photoOrig; delete t.photoFrame; });
       ok = WalsonStore.saveProfile(profile);
-      if (ok) { photoOrig = null; photoFrame = null; note('저장 공간이 모자라 맞추기용 원본은 빼고 저장했어요. 다음에 맞출 땐 지금 사진보다 넓게는 못 잡아요.'); }
+      if (ok) { photoOrig = null; photoFrame = null; for (var dk in drafts) { drafts[dk].photoOrig = null; drafts[dk].photoFrame = null; } note('저장 공간이 모자라 맞추기용 원본은 빼고 저장했어요. 다음에 맞출 땐 지금 사진보다 넓게는 못 잡아요.'); }
     } else if (ok) note('');
     if (ok) {
       toast.classList.add('show');
