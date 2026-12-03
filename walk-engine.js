@@ -113,6 +113,7 @@
   var walking = false, leaving = false, walkStartTime = null, watchId = null;
   var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null;
   var poopMarks = [];   // 응가 찍기(2026-11-17) — [{ c:[lat,lng], t }] 이 휴대폰 안에만
+  var peeMarks = [];    // 소변 자리(2026-12-03 가르시아 "좌우로 끌어 핀 → 응가·소변·그냥") — 응가와 같은 모양, 이 휴대폰 안에만
   var routeSavedAt = 0;
   var locationExplained = false;
 
@@ -124,7 +125,7 @@
     return {
       walking: walking, leaving: leaving, startedAt: walkStartTime,
       routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc,
-      liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks
+      liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks, peeMarks: peeMarks
     };
   }
   // 위치가 들어와 바뀐 것을 화면에(미션 카드 · mapToo면 펼친 지도도)
@@ -181,7 +182,7 @@
     // 저장 공간이 모자라도 산책은 계속된다 — 이어 하기만 안 될 뿐
     WalsonStore.saveActiveRoute({
       v: 1, startedAt: walkStartTime, samples: samples, liveKm: liveKm, visited: liveVisited, gapMs: walkGapMs, savedAt: t,
-      poop: poopRows()
+      poop: poopRows(), pee: rowsOf(peeMarks)
     });
   }
   function loadActiveRoute() {
@@ -291,10 +292,22 @@
         function () { settle(null); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
     });
   }
-  function poopRows() { return poopMarks.map(function (p) { return [Math.round(p.c[0] * 1e6) / 1e6, Math.round(p.c[1] * 1e6) / 1e6, p.t]; }); }
+  function rowsOf(list) { return list.map(function (p) { return [Math.round(p.c[0] * 1e6) / 1e6, Math.round(p.c[1] * 1e6) / 1e6, p.t]; }); }
+  function poopRows() { return rowsOf(poopMarks); }
+  // 이미 읽은 자리에 응가·소변 표시만 붙인다(12/03 — 끌어서 핀을 꽂을 때 markHere로 자리를 먼저 읽고, 고른 뒤 여기로). 돌려주는 값: 그 종류 몇 번째
+  function tagMark(kind, c, t) {
+    if (!walking || !c) return 0;
+    var list = kind === 'poop' ? poopMarks : kind === 'pee' ? peeMarks : null;
+    if (!list) return 0;
+    list.push({ c: [c[0], c[1]], t: t || nowMs() });
+    saveActiveRoute(true);
+    return list.length;
+  }
   // 저장하는 산책에 응가 자리를 붙이고, 끝 화면 "응가 치웠나요?"를 찍은 횟수로 미리 골라 둔다(0 안 쌌어요 · 1 · 2 이상 — 바꿀 수 있다)
   function addPoop(w) {
-    if (!w || !poopMarks.length) return;
+    if (!w) return;
+    if (peeMarks.length) w.peeMarks = rowsOf(peeMarks);
+    if (!poopMarks.length) return;
     w.poopMarks = poopRows();
     w.poop = Math.min(2, poopMarks.length);
   }
@@ -423,7 +436,7 @@
   function startWalk() {
     if (!navigator.geolocation) { alert('이 브라우저에서는 위치 정보를 사용할 수 없어요.'); leaving = true; location.replace('go.html'); return; }
     if (!isDemo()) window.WalsonTrack && WalsonTrack.send('walk_start', { mode: 'gps' });
-    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = [];
+    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = [];
     walkStartTime = nowMs();
     enterWalking('start');   // 화면: 화면 켜 두기·출발 시각·시계·주머니 안내
     notifyFix(false);        // 화면: 미션 카드
@@ -453,6 +466,9 @@
     liveVisited = a.visited && typeof a.visited === 'object' ? a.visited : {};
     walkGapMs = +a.gapMs || 0;
     poopMarks = (Array.isArray(a.poop) ? a.poop : []).filter(function (p) {
+      return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]);
+    }).map(function (p) { return { c: [p[0], p[1]], t: p[2] }; });
+    peeMarks = (Array.isArray(a.pee) ? a.pee : []).filter(function (p) {
       return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]);
     }).map(function (p) { return { c: [p[0], p[1]], t: p[2] }; });
     walkStartTime = a.startedAt;
@@ -509,7 +525,7 @@
 
   window.WalkEngine = {
     init: init, resume: resumeActiveRoute, autoStart: autoStart, exitIfIdle: exitIfIdle,
-    start: startWalk, stop: stopWalk, discard: discard, markHere: markHere,
+    start: startWalk, stop: stopWalk, discard: discard, markHere: markHere, tagMark: tagMark,
     state: state, missionProgress: missionProgress, missionNow: missionNow, isDemo: isDemo, now: nowMs,
     RULES: WALK_RULES, GAP_MS: GAP_MS, JITTER: JITTER, seenT: seenT,
     haversineKm: haversineKm, bearingDeg: bearingDeg, kmText: kmText, pad2: pad2,
