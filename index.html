@@ -574,7 +574,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=16" data-tab="today"></script>
+<script src="tabbar.js?v=17" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
@@ -764,6 +764,13 @@
   var goBtn = document.getElementById('go-btn');
   if (live) { goBtn.href = live.href; goBtn.textContent = '산책 화면으로 돌아가기'; }
   else if (todays.length) goBtn.textContent = '한 번 더 나가기';   // 12/01 가르시아 "한 번 더 나가기가 크게" — 큰 버튼 모양 그대로
+  // 뒤로 가기로 돌아온 화면(bfcache)은 산책을 시작·끝낸 걸 모른다 — 산책 중인지가 바뀌었으면 새로 그린다(12/03)
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var aw = WalsonStore.activeWalk(), ar = WalsonStore.activeRoute();
+    var nowLive = !!((aw && aw.startedAt) || (ar && typeof ar.startedAt === 'number'));
+    if (nowLive !== !!live) location.reload();
+  });
 
   // ── ② 오늘의 산책 도장 6칸 + 오늘 생긴 것 ──
   var before = walks.filter(function (w) { return w && w.date < todayKey; });
