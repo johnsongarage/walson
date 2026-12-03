@@ -27,3 +27,17 @@ revoke all on public.walson_outfit_q from anon, authenticated;
 
 -- 운영자가 보는 법(SQL Editor) — 보통은 운영자 화면(outfit-queue.html)에서:
 --   select kind, state, by, at, due from walson_outfit_q order by at desc;
+
+-- ── 출시판 옷 횟수(2026-12-03 가르시아 "초기에는 역할 옷 두 번까지만, 사장님·요리사만") ──
+-- 휴대폰 번호(dev)마다 옷을 그려 받은 횟수 — 바로 그리기를 끝냈을 때·신청을 받았을 때 한 줄. 서버 dog-sheet OUTFIT_MAX(2)에 닿으면 더 안 그린다.
+-- 이 표가 없으면 서버는 세지 않는다(예전처럼 열림). 위 신청 줄과 달리 7일 뒤 지우지 않는다(지우면 다시 그릴 수 있게 되므로) — 그림·사진은 없고 번호·역할·시각만.
+create table if not exists public.walson_outfit_used (
+  id    bigserial primary key,
+  dev   text not null check (dev ~ '^[a-z0-9]{1,12}$'),
+  kind  text not null check (kind ~ '^[a-z]{1,16}$'),
+  at    timestamptz not null default now()
+);
+create index if not exists walson_outfit_used_dev on public.walson_outfit_used(dev);
+alter table public.walson_outfit_used enable row level security;
+revoke all on public.walson_outfit_used from anon, authenticated;
+-- 한 휴대폰 횟수를 풀어 줄 때(운영자): delete from walson_outfit_used where dev = '번호';

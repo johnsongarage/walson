@@ -781,10 +781,10 @@
   }
 
   // 저장 그림에 넣을 산책 기록(이 휴대폰 기록) — 가게 지킴이 카드처럼 내 기록이 아닌 카드는 openEditor({ stats: null })
-  function myStats() {
+  function myStats(walks) {   // walks: 그 아이 산책만(12/03 같이 사는 아이 워킹패스) — 없으면 모두
     var RR = window.RewardRules, S = window.WalsonStore;
     if (!RR || !S || !RR.computeProgress) return null;
-    var p = RR.computeProgress(S.walks() || []);
+    var p = RR.computeProgress(walks || S.walks() || []);
     return {
       walks: p.walks, km: p.km, rank: RR.rankFor(p.walks), next: RR.nextRank(p.walks),
       places: (RR.PLACES || []).filter(function (pl) { return !pl.pending; }).map(function (pl) { return { name: pl.name, got: !!p.visited[pl.id] }; })

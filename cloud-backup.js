@@ -105,7 +105,7 @@
       try { var p = JSON.parse(data.petwalk_profile) || {}; delete p.photo; delete p.photoOrig; delete p.photoFrame; data.petwalk_profile = JSON.stringify(p); } catch (e) { delete data.petwalk_profile; }
     }
     if (data.petwalk_azit) {   // 아지트의 워킹패스 사진 도트(사진에서 만든 그림, 11/24)도 사진처럼 빼고 보낸다
-      try { var az = JSON.parse(data.petwalk_azit) || {}; delete az.photoDog; delete az.dogPhoto; data.petwalk_azit = JSON.stringify(az); } catch (e) { delete data.petwalk_azit; }
+      try { var az = JSON.parse(data.petwalk_azit) || {}; delete az.photoDog; delete az.dogPhoto; if (az.kids) Object.keys(az.kids).forEach(function (k) { if (az.kids[k]) { delete az.kids[k].png; delete az.kids[k].art; } }); data.petwalk_azit = JSON.stringify(az); } catch (e) { delete data.petwalk_azit; }
     }
     return data;
   }

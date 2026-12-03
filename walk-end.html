@@ -46,6 +46,7 @@
   .sum .line { margin: 0; font-size: 16px; font-weight: 700; }
   .sum .sub { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
   .sum .sub span { display: block; }
+  .sum .sub a { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; }   /* 기록 기준 링크(12/03 — location-guide.html #off·#forgot) */
 
   /* 이번 산책으로 받은 것(2026-11-16 2단계, 시안 ⑭) */
   .got { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin-bottom: 12px; border-radius: 18px;
@@ -347,11 +348,11 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
-<script src="azit-room.js?v=55"></script>
+<script src="azit-room.js?v=56"></script>
 <script src="walk-gift.js?v=9"></script>
 <script>if (window.WalsonGift) WalsonGift.mount(document.getElementById('gift-slot'));</script>
-<script src="walk-stars.js?v=29"></script>
-<script src="star-memory.js?v=6"></script>
+<script src="walk-stars.js?v=30"></script>
+<script src="star-memory.js?v=7"></script>
 <script src="walk-edit.js?v=7"></script>
 <script src="steady-stamp.js?v=7"></script>
 <script src="walk-screen.js?v=6"></script>
@@ -409,14 +410,19 @@
   var todayMin = 0, todayCount = 0;
   walks.forEach(function (w) { if (w.date === walk.date) { todayMin += w.durationMin || 0; todayCount += 1; } });
   var subLines = [];
-  if (!timeOnly && walk.gapMin > 0) subLines.push('화면이 꺼져 있던 ' + walk.gapMin + '분은 직선으로 이어서 셌어요');
+  if (!timeOnly && walk.gapMin > 0) subLines.push({ t: '화면이 꺼져 있던 ' + walk.gapMin + '분은 직선으로 이어서 셌어요', href: 'location-guide.html#off', link: '기준 ›' });
   if (walk.autoEnded && walk.endedAt) {   // 끝내기를 깜빡해서 저절로 끝난 산책(12/03 walk-engine.js autoEnd)
     var ea = new Date(walk.endedAt);
-    subLines.push(ea.getHours() + '시 ' + (ea.getMinutes() < 10 ? '0' : '') + ea.getMinutes() + '분에 끝난 걸로 저장했어요');
+    subLines.push({ t: ea.getHours() + '시 ' + (ea.getMinutes() < 10 ? '0' : '') + ea.getMinutes() + '분에 끝난 걸로 저장했어요', href: 'location-guide.html#forgot', link: '기준 ›' });
   }
   if (todayCount > 1) subLines.push('오늘 모두 ' + todayMin + '분 · ' + todayCount + '번째 산책');
   var subEl = document.getElementById('sum-sub');
-  subLines.forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; subEl.appendChild(sp); });
+  subLines.forEach(function (t) {
+    var sp = document.createElement('span');
+    if (typeof t === 'string') sp.textContent = t;
+    else { sp.textContent = t.t + ' '; var a = document.createElement('a'); a.href = t.href; a.textContent = t.link; sp.appendChild(a); }
+    subEl.appendChild(sp);
+  });
 
   var receiptSmall = null;   // 아래 "영수증" 줄의 작은 글씨(paintReceiptLine이 바꾼다)
 

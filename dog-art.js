@@ -51,12 +51,13 @@
       var c = JSON.parse(sessionStorage.getItem(PING) || 'null');
       if (c && Date.now() - c.at < 600000) return (pingP = Promise.resolve(c.r));
     } catch (e) { /* 기억 없음 */ }
-    pingP = (FN ? fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: '{"ping":1}' })
+    pingP = (FN ? fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify({ ping: 1, dev: dev() }) })
       .then(function (r) { return r.json().catch(function () { return null; }); }) : Promise.resolve(null))
       .then(function (j) {
         var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
           outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [],
           queue: (j && j.ok && Number(j.queue)) || 0,
+          outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
@@ -150,6 +151,7 @@
     }).then(function (j) {
       if (!j || !j.ok) throw (j || {});
       if (j.layout !== 'outfit') throw { why: 'old' };
+      useOne();
       return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
     }).then(fromImage);
   }
@@ -167,6 +169,20 @@
   var FREE_KEY = 'walson_outfit_free', Q_KEY = 'walson_outfit_q';
   function freeLeft() { return !get(FREE_KEY) && !Object.keys(outfits()).length; }
   function freeUsed() { set(FREE_KEY, '1'); }
+  // 옷 그린 횟수(12/03 출시판 — site-config roles.outfitMax, 서버도 휴대폰 번호로 따로 센다). 처음 읽을 땐 예전에 받은 옷 수로 시작
+  var USED_KEY = 'walson_outfit_used';
+  function usedN() {
+    var v = get(USED_KEY);
+    if (v === null) { var o = outfits(), n = 0; Object.keys(o).forEach(function (k) { n += (o[k] && o[k].n) || 1; }); n += Object.keys(pending()).length; set(USED_KEY, String(n)); return n; }
+    return Number(v) || 0;
+  }
+  function useOne() { set(USED_KEY, String(usedN() + 1)); }
+  // 남은 횟수 — r: ping() 결과(서버가 센 수가 더 크면 그걸로). 한도가 없으면 Infinity
+  function outfitLeft(r) {
+    var R = CFG.roles || {}, max = (r && r.outfitMax) || Number(R.outfitMax) || 0;
+    if (!max) return Infinity;
+    return Math.max(0, max - Math.max(usedN(), (r && r.outfitUsed) || 0));
+  }
   function pending() { try { var o = JSON.parse(get(Q_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function setPending(o) { set(Q_KEY, JSON.stringify(o)); }
   function padRef(src) {   // 캐릭터 그림에 흰 여백 — 바로 그리기와 같은 참고 그림
@@ -182,6 +198,7 @@
       return call({ q: 'ask', dev: dev(), suit: o.kind, image: b64, mime: 'image/png' });
     }).then(function (j) {
       if (!j || !j.ok) throw (j || {});
+      useOne();
       var p = pending(); p[o.kind] = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
       return p[o.kind];
     });
@@ -243,6 +260,8 @@
   function errText(e) {
     var w = e && e.why;
     if (w === 'day' || w === 'month') return '오늘 그릴 수 있는 그림을 다 썼어요. 내일 다시 해 주세요.';
+    if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
+    if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
     if (w === 'dog') return '이 사진으로는 세 번 다 그렸어요. 다른 사진으로 해 보세요.';
     if (w === 'gemini') return '그림이 잘 안 됐어요. 다시 해 볼게요 — 실패한 건 세지 않아요.';
     if (w === 'noimage' || w === 'cut') return '그림에서 우리 개를 못 찾았어요. 강아지가 크게 나온 사진으로 해 보세요.';
@@ -354,5 +373,5 @@
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
-    freeLeft: freeLeft, freeUsed: freeUsed, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue };
+    freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue };
 })();

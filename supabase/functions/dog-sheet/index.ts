@@ -57,7 +57,7 @@
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-02a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷)
+const VERSION = '2026-12-03a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -240,6 +240,21 @@ const OUTFITS = {
   housewife: 'a pink-and-white checkered apron, a red polka-dot headscarf tied in a bow on top of the head, and yellow rubber gloves on the front paws',   // 12/02 개주부 — job-sheet-sian.html 옷과 같게
 } as const;
 type OutfitName = keyof typeof OUTFITS;
+// 출시판 옷 묶기(12/03 가르시아 "초기에는 역할 옷 두 번까지만, 사장님·요리사만") — 앱 site-config.js roles와 같게 고친다.
+// OUTFIT_OPEN: 옷을 그려 주는 역할(바로 그리기·신청 둘 다) · OUTFIT_MAX: 휴대폰 번호 하나가 옷을 그려 받을 수 있는 횟수(바로 그리기 + 신청, 다시 그리기·다시 신청도 한 번).
+// 센 것은 표 walson_outfit_used(docs/supabase-outfit-queue.sql 아래쪽) — 표가 없으면 세지 않는다(예전처럼 열림).
+const OUTFIT_OPEN: string[] = ['boss', 'chef'];
+const OUTFIT_MAX = 2;
+async function outfitUsed(dev: string): Promise<number> {
+  try { return ((await db(`walson_outfit_used?dev=eq.${dev}&select=at`)) || []).length; } catch { return 0; }
+}
+async function outfitCount(dev: string, kind: string) {
+  try { await db('walson_outfit_used', { method: 'POST', body: { dev, kind } }); } catch { /* 표가 없으면 안 셈 */ }
+}
+async function outfitBlock(dev: string, kind: string): Promise<string> {   // '' = 그려도 됨
+  if (OUTFIT_OPEN.indexOf(kind) < 0) return 'closed';
+  return (await outfitUsed(dev)) >= OUTFIT_MAX ? 'limit' : '';
+}
 const OUTFIT = (breed: string, kind: OutfitName) => CHAR(breed).replace('No text, no frames,', `Outfit: the dog wears ${OUTFITS[kind]} ${WEAR}. Draw the clothes in the same pixel style, fitted to this dog's body size and shape; the clothes must not hide the face or ears.
 No text, no logos, no frames,`).replace('Keep any clothes the dog wears.', 'Replace any clothes from the photo with the outfit below.');
 const LAYOUT_NAMES = ['3x3', '3x2', 'pose', 'walk', 'scene', 'char', 'outfit'];
@@ -378,8 +393,11 @@ async function queue(b: any): Promise<[unknown, number]> {
     await db(`walson_outfit_q?dev=eq.${dev}&kind=eq.${kind}&state=neq.done`, { method: 'DELETE' });             // 같은 역할은 새 신청으로
     const mine = await db(`walson_outfit_q?dev=eq.${dev}&state=neq.done&select=id`);
     if ((mine || []).length >= 4) return [{ ok: false, why: 'many' }, 429];
+    const blk = await outfitBlock(dev, kind);
+    if (blk) return [{ ok: false, why: blk, max: OUTFIT_MAX }, 429];
     const due = new Date(Date.now() + QUEUE_HOURS * 3600e3).toISOString();
     const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, due }, prefer: 'return=representation' }))?.[0];
+    await outfitCount(dev, kind);
     return [{ ok: true, id: row.id, at: row.at, due: row.due }, 200];
   }
   if (q === 'check') {
@@ -471,7 +489,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' }); }
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
@@ -498,6 +516,8 @@ Deno.serve(async (req) => {
 
   const swk = outfit ? 'outfit' : char ? 'char' : scene ? (suit.startsWith('hyo_') ? 'hyodo' : dog.startsWith('r') ? 'role' : 'suit') : 'sheet';
   if (!isOn(await switches(), swk)) return out({ ok: false, why: 'paused', what: swk }, 503);   // 운영자가 꺼 둠
+
+  if (outfit) { const blk = await outfitBlock(devOf(dog), outfit); if (blk) return out({ ok: false, why: blk, max: OUTFIT_MAX }, 429); }
 
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return out({ ok: false, why: 'gemini' }, 500);
@@ -535,6 +555,7 @@ Deno.serve(async (req) => {
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
     if (b?.keepPhoto === true && b?.layout === 'char' && kind === 'photo') await keep(devOf(dog), 'photo', null, image, mime);   // 원본 사진 — 사진 고르기 화면에서 동의(기본 켬)했을 때만, 그 사진의 첫 그림 때
+    if (outfit) await outfitCount(devOf(dog), outfit);   // 다 그려서 돌려줄 때만 센다(실패는 안 셈)
     await keep(devOf(dog), outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, outfit || (scene ? suit : null), pic.data, pic.mimeType || pic.mime_type || 'image/png');
     return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
   } catch (e) {
