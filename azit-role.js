@@ -536,6 +536,9 @@
     }
   };
 
+  // 출시판에 보이는 역할(site-config.js roles.open — 없으면 모두). 지금 입고 있는 역할은 닫혀도 그대로 둔다(고르는 칸에서만 숨김)
+  function isOpen(k) { var o = window.WALSON_CONFIG && WALSON_CONFIG.roles && WALSON_CONFIG.roles.open; return !Array.isArray(o) || o.indexOf(k) >= 0; }
+
   function load() {
     var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
     if (!s || typeof s !== 'object') s = {};
@@ -606,6 +609,7 @@
   var API = {
     FLAVORS: FLAVORS,
     ROLES: ROLES,
+    isOpen: isOpen,
     kind: function () { return st.kind; },
     flavor: function () { return st.fl; },
     label: function () { var r = role(); return r ? r.label : ''; },

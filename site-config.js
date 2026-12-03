@@ -10,6 +10,10 @@ window.WALSON_CONFIG = {
   // 필수 두 줄(brand)과는 따로 — 홍보물엔 brand 두 줄을 꼭 넣고, 이건 눈길 끄는 제목으로 곁들인다. 별 이야기는 제목이 아니라 설명 줄에.
   // 숫자(산책 30번 등)는 넣지 않는다 — 풀옵션 소품은 산책 횟수 말고도 가게·사진·밤 산책 조건이 섞여 있어서(azit-room.js need).
   // 쓰는 곳: 카톡 미리보기 그림(_print/logo/og-azit-hook.html → og/walson-og-azit.png)과 index·town·house의 og:title·og:description.
+  // 출시판 역할·옷(12/03 가르시아 "초기에는 역할 옷 두 번까지만, 사장님·요리사만"): open = [아지트] 꾸미기에 보이는 역할(이미 다른 역할을 입은 사람은 그 역할도 보임),
+  // outfitMax = 이 휴대폰이 역할 옷을 그려 받을 수 있는 횟수(첫 바로 그리기·신청·다시 그리기 모두 한 번씩). 서버 dog-sheet OUTFIT_OPEN·OUTFIT_MAX와 같게 고친다.
+  // 다 열려면 open을 지우면 된다(없으면 모든 역할)
+  roles: { open: ['boss', 'chef'], outfitMax: 2 },
   promo: {
     hook: ['산책만 했는데', '풀옵션이 됐다'],   // 두 줄 제목
     hookEm: '풀옵션',                           // 둘째 줄에서 크게 강조할 말
