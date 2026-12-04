@@ -615,7 +615,9 @@
   // openDay('YYYY-MM-DD', { skyLink: 아지트 창가로 가는 주소 }) — 그날 별이 없으면 null
   function openDay(date, opts) {
     opts = opts || {};
-    if (!dayStar(date)) return null;
+    var ds = dayStar(date); if (!ds) return null;
+    // 12/04 밤 가르시아 "별을 누르면 2D 사진 허접하게" — 새 공유 사진(star-card.js)이 있는 화면이면 그걸로, 없으면 예전 별 카드
+    if (window.WalsonStarCard && WalsonStarCard.share && ds.s.walk) return WalsonStarCard.share(ds.s.walk) || {};
     if (!document.getElementById('wsc-css')) { var stl = document.createElement('style'); stl.id = 'wsc-css'; stl.textContent = CARD_CSS; document.head.appendChild(stl); }
     var back = document.createElement('div'); back.className = 'wsc-back';
     back.innerHTML = '<div class="wsc-box" role="dialog" aria-modal="true" aria-label="' + esc(fmtDay(date)) + '의 산책 별"><div class="wsc-view"></div>' +
@@ -640,7 +642,7 @@
     back.addEventListener('click', function (e) { if (Date.now() - born < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
     back.addEventListener('click', function (e) {
       if (e.target === back) { close(); return; }
-      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+      var ab = e.target && e.target.closest && e.target.closest('[data-a]'), a = ab && ab.getAttribute('data-a');   // 12/04 버튼 안 그림(svg)을 눌러도
       if (a === 'close') close();
       else if ((a === 'save' || a === 'share') && big && window.WalsonSave) {
         var file = 'walson-star-' + date + '.png';
@@ -713,7 +715,7 @@
     back.addEventListener('click', function (e) { if (Date.now() - born < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
     back.addEventListener('click', function (e) {
       if (e.target === back) { close(); return; }
-      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+      var ab = e.target && e.target.closest && e.target.closest('[data-a]'), a = ab && ab.getAttribute('data-a');   // 12/04 버튼 안 그림(svg)을 눌러도
       if (a === 'close') close();
       else if (a === 'save' || a === 'share') {
         var c = card({ room: opts.room, st: st });
