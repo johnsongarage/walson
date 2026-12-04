@@ -221,6 +221,15 @@
       if (typeof p0.photo === 'string' && p0.photo.indexOf('data:image/') === 0 && p0.photo.length > 60000) {
         prep = shrinkPhoto(p0.photo, 320).then(function (u) { p0.photo = u; });
       }
+      // 12/04 버그(아이폰 사파리 → 홈 화면 옮기기가 안 됨): 같이 사는 아이(others)의 사진·원본이 그대로 실려 주소가 2MB 가까이 됐다 —
+      // 아이들도 원본·맞춤은 빼고 맞춘 사진만 320px로
+      if (Array.isArray(p0.others)) p0.others.forEach(function (o) {
+        if (!o || typeof o !== 'object') return;
+        delete o.photoOrig; delete o.photoFrame;
+        if (typeof o.photo === 'string' && o.photo.indexOf('data:image/') === 0 && o.photo.length > 60000) {
+          prep = prep.then(function () { return shrinkPhoto(o.photo, 320).then(function (u) { o.photo = u; }); });
+        }
+      });
       prep = prep.then(function () { data.petwalk_profile = JSON.stringify(p0); });
     }
     var photoDropped = false;
@@ -233,10 +242,12 @@
     }
     return prep.then(build).then(function (url) {
       if (url.length <= MOVE_MAX || !data.petwalk_profile) return url;
-      try {   // 너무 길면 강아지 사진만 빼고 다시
-        var p = JSON.parse(data.petwalk_profile) || {};
-        if (!p.photo) return url;
-        delete p.photo; data.petwalk_profile = JSON.stringify(p); photoDropped = true;
+      try {   // 너무 길면 강아지 사진(같이 사는 아이 것도)만 빼고 다시
+        var p = JSON.parse(data.petwalk_profile) || {}, had = !!p.photo;
+        delete p.photo;
+        (p.others || []).forEach(function (o) { if (o && o.photo) { had = true; delete o.photo; } });
+        if (!had) return url;
+        data.petwalk_profile = JSON.stringify(p); photoDropped = true;
       } catch (e) { return url; }
       return build();
     }).then(function (url) {

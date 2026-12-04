@@ -102,7 +102,12 @@
       } catch (e) { delete data.petwalk_walks; }
     }
     if (data.petwalk_profile) {
-      try { var p = JSON.parse(data.petwalk_profile) || {}; delete p.photo; delete p.photoOrig; delete p.photoFrame; data.petwalk_profile = JSON.stringify(p); } catch (e) { delete data.petwalk_profile; }
+      try {
+        var p = JSON.parse(data.petwalk_profile) || {}; delete p.photo; delete p.photoOrig; delete p.photoFrame;
+        // 12/04 버그: 같이 사는 아이(12/03 others)의 사진·원본이 그대로 실려 "사진 빼고"가 아니었고 백업이 몇 MB로 커졌다 — 아이들 사진도 뺀다
+        if (Array.isArray(p.others)) p.others = p.others.map(function (o) { var c = {}; Object.keys(o || {}).forEach(function (f) { if (f !== 'photo' && f !== 'photoOrig' && f !== 'photoFrame') c[f] = o[f]; }); return c; });
+        data.petwalk_profile = JSON.stringify(p);
+      } catch (e) { delete data.petwalk_profile; }
     }
     if (data.petwalk_azit) {   // 아지트의 워킹패스 사진 도트(사진에서 만든 그림, 11/24)도 사진처럼 빼고 보낸다
       try { var az = JSON.parse(data.petwalk_azit) || {}; delete az.photoDog; delete az.dogPhoto; data.petwalk_azit = JSON.stringify(az); } catch (e) { delete data.petwalk_azit; }
