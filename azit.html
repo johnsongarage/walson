@@ -7547,12 +7547,17 @@
       var CAKE = { x: cartAt.x, y: cy(-4) };               // 케이크 가운데쯤
       var nm = myName2();
 
-      // 12/04 밤 가르시아 시안 "이 시안으로 하되 너무 촉박하지 않게 · 오래 끌면 안 된다는 기준은 여기서 끊어 — 새로운 개가 등장했기 때문" (5초 기준 번복):
-      //   ① 카트와 개요리사가 방 안에 서서히(들어오는 길 없이 이미 대기) → 개요리사가 덮개를 살며시 들어 치움(날아가지 않음)
-      //   ② 위 안내 "○○의 아지트 입주를 축하해요!" → 개요리사 한 줄(케이크 설명 — 대사는 이것뿐), 그동안 우리 개가 케이크 앞으로 와서 킁킁
-      //   ③ 대사가 사라지면 안내 둘째 줄 + 👆 (7초면 저절로) → 선 자리 그대로 후~ → 연기 → 문패 탁 + ♥ → 개요리사와 카트가 같이 나감
-      var CHEF_LINE = '개껌에 수제 베이컨까지 층층이\n올려 만든 3단 특제 케이크입니다.';
+      // 12/04 밤 가르시아 시안 "이 시안으로 하되 너무 촉박하지 않게 · 오래 끌면 안 된다는 기준은 여기서 끊어 — 새로운 개가 등장했기 때문" (5초 기준 번복)
+      // → 같은 날 밤 "대사를 좀 길게 · 웃을 수 있게 여유 · 왜 음식을 가져왔는지 · 입주 축하는 요리사 개가 · 갈 때 '나중에 또 만나' · 흐름이 너무 빠르지 않게":
+      //   ① 카트와 개요리사가 방 안에 서서히 → 덮개를 살며시 들어 치움
+      //   ② 개요리사 말 넷(축하 → 왜 케이크인지(이 동네는 이사 떡을 거꾸로 이웃이) → 케이크 자랑 → 우리 개가 킁킁·츄릅 하면 "촛불 먼저요!") — 말 사이 0.5~0.6초 쉼
+      //   ③ 위 안내 "케이크를 톡 눌러 촛불을 꺼 주세요" + 👆 (7초면 저절로) → 후~ → 연기 → 문패 탁 + ♥ → 개요리사 "나중에 또 만나요!" → 카트와 같이 천천히 나감
       var dogAt = clampFloor(unP(cartAt.x + 24, cartAt.y + 5));   // 케이크 바로 앞 오른쪽(뒤로 가면 카트에 가려져서)
+      function chefSay(text, ms, cut) {   // 개요리사 말풍선 — 케이크 위(케이크·우리 개를 가리지 않게)
+        if (cut) face(chef, cut, ms / 1000);
+        say(text, chef._rx + 8, Math.min(chef._ry - DOG_VIS * (chef._h || 1) - 2, cy(-32)), ms);
+      }
+      var nim = nm + (nm === '우리 개' ? '' : '님');
       at(300, function () {
         cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl" aria-label="촛불 끄기"></div>';
         cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
@@ -7567,20 +7572,22 @@
         puffs(cartAt.x, cy(4), 10, '', 18);
         try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
       });
-      // ② 축하 안내 → 개요리사 한 줄 · 우리 개가 걸어와 킁킁
+      // ② 개요리사 말 넷 — 우리 개는 셋째 말 동안 케이크 앞으로
       var tip;
-      at(2600, function () { tip = el2('div', 'tr-cap3', nm + '의 아지트 입주를 축하해요!'); $('stage').appendChild(tip); });
-      at(3300, function () {
-        face(chef, 'r_proud', 3.8);
-        say(CHEF_LINE, chef._rx + 8, Math.min(chef._ry - DOG_VIS * (chef._h || 1) - 2, cy(-32)), 4000);   // 케이크 위로(케이크·우리 개를 가리지 않게)
+      at(2700, function () { chefSay(nim + ',\n입주를 축하합니다!', 2800, 'r_proud'); });
+      at(6100, function () { chefSay('이사 오면 떡을 돌리잖아요?\n이 동네는 거꾸로예요.\n이웃이 케이크를 구워 오죠!', 4300, 'o_happy'); });
+      at(10900, function () {
+        chefSay('개껌에 수제 베이컨까지\n층층이 올린 3단 특제 케이크!', 3700, 'r_proud');
         host.rest = 1e9; host.ti = dogAt.i; host.tj = dogAt.j; kick();
       });
-      at(7400, function () { sayFor(host, '킁킁', 1.4); });   // 개요리사 말이 끝난 뒤(말풍선이 겹치지 않게)
-      // ③ 안내 둘째 줄 + 케이크 톡(7초 가만히 있으면 저절로)
-      at(8900, function () {
+      at(15000, function () { sayFor(host, '킁킁', 1.4); });
+      at(16600, function () { sayFor(host, '…츄릅', 1.2); });
+      at(18000, function () { chefSay('앗, 촛불 먼저요!\n입주 케이크는 불고 먹는 거예요.', 3600, 'r_oops'); });
+      // ③ 안내 + 케이크 톡(7초 가만히 있으면 저절로)
+      at(21800, function () {
+        tip = el2('div', 'tr-cap3', '케이크를 톡 눌러 촛불을 꺼 주세요'); $('stage').appendChild(tip);
         var fl = cart.querySelector('.fl'), blown = false, hand = el2('div', 'tr-hand', '👆'), ring = el2('div', 'tr-slot');
         layer.appendChild(ring); place(ring, FLAME.x, FLAME.y);
-        if (tip) { var sm = el2('small', '', '케이크를 톡 눌러 촛불을 꺼 주세요'); tip.appendChild(sm); }
         at(700, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
         fl.classList.add('on');
         fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); go('tap'); });
@@ -7617,8 +7624,13 @@
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* 무시 */ }
           });
           at(2500, function () { sayFor(host, '♥', 1.8); });
-          at(3600, function () { face(chef, 'o_walk'); place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0; });   // 카트와 같이 조용히 나감
-          at(4500, function () { cart.remove(); chef.remove(); track('cer', 'done'); run('end'); });
+          at(3700, function () { chefSay('나중에 또 만나요!', 2400, 'o_happy'); });
+          at(6300, function () {   // 카트와 같이 천천히 나감(예전보다 1초 더 — 12/04 밤 가르시아 "사라지는 시간 1초 정도 늘려")
+            face(chef, 'o_walk');
+            [cart, chef].forEach(function (n) { n.style.transition = 'left 2.1s ease-in-out,top 2.1s ease-in-out,opacity 1.5s ease-in .6s'; });
+            place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0;
+          });
+          at(8500, function () { cart.remove(); chef.remove(); track('cer', 'done'); run('end'); });
         }
       });
     }
