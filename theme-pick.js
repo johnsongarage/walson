@@ -37,7 +37,16 @@
     '.tp-big .tp-sw{width:36px;height:36px;}' +
     '.tp-done{margin:7px 2px 0;font-size:12px;font-weight:800;color:var(--accent);word-break:keep-all;}' +
     '.tp-done:empty{display:none;}' +
-    '.tp-big .tp-done{font-size:14px;}';
+    '.tp-big .tp-done{font-size:14px;}' +
+    // 작게(12/04 가르시아 "색깔 고르는 설정 크기 줄여줘" — 설정 판) — 견본 띠를 얇게, 칸을 촘촘하게
+    '.tp-small .tp-grid{gap:5px;}' +
+    '.tp-small .tp-opt{padding:4px 4px 5px;border-radius:10px;border-width:1.5px;}' +
+    '.tp-small .tp-chip{height:14px;border-radius:5px;border-width:1px;}' +
+    '.tp-small .tp-nm{margin-top:3px;font-size:12px;}' +
+    '.tp-small .tp-edit{margin-top:6px;padding:6px 6px 2px;}' +
+    '.tp-small .tp-rl{font-size:12px;margin-bottom:4px;}' +
+    '.tp-small .tp-sws{gap:6px;}' +
+    '.tp-small .tp-sw{width:24px;height:24px;}';
   var cssDone = false, uid = 0;
   function addCss() {
     if (cssDone) return; cssDone = true;
@@ -58,7 +67,7 @@
       var T = window.WalsonTheme;
       if (!box || !T || !T.palettes || !T.setPalette || !T.setCustom) return null;
       addCss();
-      var wrap = el('div', 'tp' + (opt.big ? ' tp-big' : ''));
+      var wrap = el('div', 'tp' + (opt.big ? ' tp-big' : opt.small ? ' tp-small' : ''));
       var grid = el('div', 'tp-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '화면 색 — 바탕 · 포인트 · 글씨');
       Object.keys(T.palettes).filter(function (k) { return !T.palettes[k].custom; }).concat(['custom']).forEach(function (k) {
         var b = el('button', 'tp-opt'); b.type = 'button'; b.setAttribute('data-pal', k);
