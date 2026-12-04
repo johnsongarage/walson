@@ -5061,7 +5061,15 @@
       if (window.__azitTourEv) window.__azitTourEv('back', f.id);
       sayFor(d, f.mood === 'happy' ? pick(['또 던져!', '물어 왔다!', '한 번 더!']) : f.mood === 'tired' ? (f.n > 4 ? '마지막이야…' : '헥헥…') : '여기 숨겨야지', 2.4);
       d.rest = f.mood === 'happy' ? 7 : 12; fetchJob = null;
+      ballDragHint(f.id, q);
     }
+  }
+  // 12/04 밤 가르시아 "뼈다귀나 공 가지고 놀 때 누르고 드래그하라고 안내" — 톡으로 던져 주고 물어 오면 그 장난감 위에서 손가락이 끌기(이 휴대폰에서 한 번,
+  //   이미 집어 던져 봤으면 안 나옴 — startHeld가 본 걸로 적음). 첫 아지트 소개 중엔 안 띄움
+  function ballDragHint(id, q) {
+    if (!window.WalsonHand || window.__azitTourEv || !playOnly() || WalsonHand.seen('azit-ball-drag')) return;
+    var b = P(q.i, q.j), sp = pic((AZ.byId(AZ.ITEMS, id) || {}).spr), hh = sp ? sp.height / 2 : 6;
+    WalsonHand.show(canvas, { key: 'azit-ball-drag', kind: 'drag', at: [(b.x - OX) / VW, (b.y - hh - OY) / VH], dx: 70, delay: 1400, loops: 3 });
   }
   function dropFetch() {   // 중간에 그만둠(바닥을 눌러 다른 데로 보냄·다른 방으로) — 물고 있었으면 그 자리 앞에 내려놓는다
     var f = fetchJob; if (!f) return;
@@ -5102,6 +5110,7 @@
     if (PLAY) playAbort();
     stopAct(d);
     held = { id: it.id, pid: e.pointerId, spr: pic(it.spr), trail: [] };
+    try { localStorage.setItem('walson_hand_azit-ball-drag', '1'); } catch (er) { /* 그대로 */ }   // 집어 봤으니 끌기 안내는 안 띄움
     try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
     canvas.classList.add('grab'); hideCard(); $('tip').hidden = true;
     setBallPos(it.id, heldGround(at(e), held.spr).q); staticDirty = true;   // 선반 위에 있던 것도 손으로(놓기 전엔 저장 안 함)
