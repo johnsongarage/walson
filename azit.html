@@ -7222,7 +7222,8 @@
   // 카트·케이크 그림은 받기 전까지 임시(CSS), 문패도 임시 나무 판(azit-room.js nameplate spr). 받으면 여기 TOUR_ART·CSS만 바꾼다
   (function azitTour() {
     var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
-    var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef') };
+    var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef'),
+      cart: 'icons/tour/cart.webp?v=1', cloche: 'icons/tour/cloche.webp?v=1', cakeLit: 'icons/tour/cake_lit.webp?v=1', cakeOut: 'icons/tour/cake_out.webp?v=1' };
     function getS() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && STEPS.indexOf(o.s) >= 0 ? o.s : ''; } catch (e) { return ''; } }
     function setS(s) { try { localStorage.setItem(KEY, JSON.stringify({ s: s, t: Date.now() })); } catch (e) { /* 저장 못 하면 처음부터 */ } }
     function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
@@ -7252,24 +7253,20 @@
       '.tr-tag{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:1px 7px;white-space:nowrap}' +
       '.tr-say{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:nowrap;border-radius:8px;pointer-events:none;z-index:2}' +
       '.tr-cap2{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(20,20,30,.72);color:#fff;font-size:15px;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none}' +
-      '.tr-cart{position:absolute;width:64px;height:56px;transform-origin:50% 100%;transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;pointer-events:none}' +
-      '.tr-cart .dome{position:absolute;left:8px;top:0;width:48px;height:26px;border-radius:24px 24px 0 0;background:linear-gradient(#e8edf2,#9aa6b3);border:2px solid #4a5560;transition:transform .6s;transform-origin:left bottom;pointer-events:auto;touch-action:none;cursor:grab}' +
-      '.tr-cart.open .dome{transform:rotate(-38deg) translate(-4px,-8px)!important;pointer-events:none}' +
-      '.tr-cart .tray{position:absolute;left:4px;top:26px;width:56px;height:7px;background:#c9d1da;border:2px solid #4a5560;border-radius:3px}' +
-      '.tr-cart .leg{position:absolute;left:10px;top:33px;width:44px;height:14px;border-left:3px solid #4a5560;border-right:3px solid #4a5560}' +
-      '.tr-cart .wh{position:absolute;top:46px;width:10px;height:10px;border-radius:50%;background:#2a2f36}' +
-      '.tr-cart .food{position:absolute;left:14px;top:6px;width:36px;height:20px;opacity:0;transition:opacity .3s}' +
-      '.tr-cart.open .food{opacity:1}' +
-      '.tr-cart .food .ck{position:absolute;left:0;bottom:0;width:36px;height:14px;background:#fff4f0;border:2px solid #8a5a4a;border-radius:4px 4px 3px 3px;box-shadow:inset 0 -4px 0 #f3b6c4}' +
-      '.tr-cart .food .ck:before{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:5px;background:#ff9fb6;border-radius:4px}' +
-      '.tr-cart .food .cd{position:absolute;left:16px;bottom:14px;width:4px;height:9px;background:repeating-linear-gradient(#7ec4ff 0 2px,#fff 2px 4px);border:1px solid #4a5560}' +
-      '.tr-cart .food .fl{position:absolute;left:14px;bottom:24px;width:8px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff7c2,#ffb52e 60%,rgba(255,120,0,.0) 75%);animation:trFl .5s ease-in-out infinite alternate;pointer-events:auto;cursor:pointer}' +
-      '.tr-cart .food .fl.out{display:none}' +
-      '@keyframes trFl{from{transform:scale(.9) rotate(-4deg)}to{transform:scale(1.1) rotate(4deg)}}' +
-      '.tr-cart.gone .food{opacity:0}' +
+      // 12/04 가르시아가 받아 온 그림(icons/tour — _dev/tour-art.py): 빈 카트 · 은색 덮개 · 케이크(촛불 켠 판/끈 판). 카트 칸은 64×77 단위(그림 640×769)
+      '.tr-cart{position:absolute;width:64px;height:77px;transform-origin:50% 100%;transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;pointer-events:none}' +
+      '.tr-cart img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}' +
+      '.tr-cart .cartimg{left:0;top:0;width:64px;height:77px}' +
+      '.tr-cart .cake{left:17px;top:-27px;width:30px;height:49px;opacity:0;transition:opacity .35s}' +
+      '.tr-cart.open .cake{opacity:1}.tr-cart.gone .cake{opacity:0}' +
+      '.tr-cart .dome{position:absolute;left:12px;top:-7px;width:40px;height:31px;transition:transform .6s,opacity .6s;pointer-events:auto;touch-action:none;cursor:grab}' +
+      '.tr-cart .dome img{left:0;top:0;width:40px;height:31px}' +
+      '.tr-cart.open .dome{transform:translate(6px,-46px) rotate(-14deg)!important;opacity:0;pointer-events:none}' +
+      '.tr-cart .fl{position:absolute;left:24px;top:-28px;width:16px;height:16px;pointer-events:none;cursor:pointer}' +
+      '.tr-cart.open .fl{pointer-events:auto}.tr-cart .fl.out{pointer-events:none}' +
       '.tr-flag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:900;color:#5a2a3a;background:#fff;border:1.5px solid #5a2a3a;border-radius:6px;padding:0 5px;white-space:nowrap;pointer-events:none}' +
       '.tr-puff{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6c8;box-shadow:0 0 6px #ffe38a;pointer-events:none;transition:transform .9s ease-out,opacity .9s ease-out}' +
-      '.tr-hand{position:absolute;font-size:30px;pointer-events:none;transform:translate(-30%,-10%);z-index:3}' +
+      '.tr-hand{position:absolute;font-size:24px;pointer-events:none;transform:translate(-30%,-10%);z-index:3}' +
       '.tr-slot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #ffe9a8;border-radius:50%;box-shadow:0 0 8px #ffe9a8;animation:trPulse 1.1s infinite;pointer-events:none}' +
       '@keyframes trPulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}' +
       '.tr-end{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:4050;background:var(--panel);color:var(--ink);border:1px solid var(--panel-border);border-radius:16px;padding:14px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:420px;margin:0 auto}' +
@@ -7381,6 +7378,7 @@
       ensureLayer(); blockOn(true); freeze(true);
       host.flip = true; kick();
       var DOOR = PAW_PT[0], NPC_H = DOG_VIS * K;
+      [TOUR_ART.cart, TOUR_ART.cloche, TOUR_ART.cakeLit, TOUR_ART.cakeOut].forEach(function (u) { var im = new Image(); im.src = u; });   // 미리 받아 두기(바꿔 끼울 때 깜빡이지 않게)
       var bossAt = P(22, 66), chefAt = P(50, 78), cartAt = P(70, 82);
       function npc(src, tag) {
         var w = el2('div', 'tr-npc'); var im = el2('img'); im.src = src; im.alt = ''; im.style.height = NPC_H + 'px'; im.style.display = 'block';
@@ -7389,12 +7387,15 @@
         w.style.opacity = 0; layer.appendChild(w); place(w, DOOR[0], DOOR[1]); return w;
       }
       var boss, chef, cart, opened = false;
+      function CART_SC() { return 40 * K / 64; }   // 카트 가로 40점
+      var CU = 40 / 64;   // 카트 그림 한 칸 = 방 점 0.625
+      function cy(u) { return cartAt.y - (77 - u) * CU; }   // 카트 칸 세로 단위 u → 화면 y
       at(400, function () { boss = npc(TOUR_ART.boss, '개사장'); requestAnimationFrame(function () { boss.style.opacity = 1; }); });
       at(600, function () { place(boss, bossAt.x, bossAt.y); });
       at(1300, function () {
         chef = npc(TOUR_ART.chef, '개요리사'); requestAnimationFrame(function () { chef.style.opacity = 1; });
-        cart = el2('div', 'tr-cart'); cart.innerHTML = '<div class="dome"></div><div class="food"><div class="ck"></div><div class="cd"></div><div class="fl"></div></div><div class="tray"></div><div class="leg"></div><div class="wh" style="left:10px"></div><div class="wh" style="left:44px"></div>';
-        cart._fit = function () { var sc = 44 * K / 64; cart.style.transform = 'translate(-50%,-100%) scale(' + sc + ')'; cart.style.transformOrigin = '50% 100%'; };
+        cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl"></div>';
+        cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
         cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, DOOR[0] + 10, DOOR[1] + 4);
         requestAnimationFrame(function () { cart.style.opacity = 1; });
       });
@@ -7406,7 +7407,7 @@
         var dome = cart.querySelector('.dome'), st = null, hand = el2('div', 'tr-hand', '👆'), iv = 0, ht = 0;
         layer.appendChild(hand);
         function handGo() {
-          var y0 = cartAt.y - 44, t = 0; clearInterval(iv); hand.hidden = false;
+          var y0 = cy(4), t = 0; clearInterval(iv); hand.hidden = false;
           iv = setInterval(function () { t = (t + .03) % 1.6; var k = Math.min(1, t / 1.1), e = k * k * (3 - 2 * k); place(hand, cartAt.x, y0 - 12 * e); hand.style.opacity = t > 1.3 ? 0 : 1; }, 30);
         }
         function handStop() { clearInterval(iv); hand.hidden = true; }
@@ -7414,7 +7415,7 @@
         dome.addEventListener('pointerdown', function (e) { if (opened) return; st = { x: e.clientX, y: e.clientY }; try { dome.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ } handStop(); e.preventDefault(); });
         dome.addEventListener('pointermove', function (e) {
           if (!st || opened) return;
-          var dy = Math.min(0, e.clientY - st.y), dx = e.clientX - st.x, sc = 44 * K / 64;
+          var dy = Math.min(0, e.clientY - st.y), dx = e.clientX - st.x, sc = CART_SC();
           dome.style.transition = 'none'; dome.style.transform = 'translate(' + (dx * .4 / sc) + 'px,' + (dy / sc) + 'px)';
           if (-dy > 30 || Math.abs(dx) > 42) openIt('drag');
         });
@@ -7427,20 +7428,20 @@
           try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
           track('cer', how);
           // 이름 초 — 케이크 위 작은 깃발
-          var flag = el2('div', 'tr-flag', nm); layer.appendChild(flag); place(flag, cartAt.x, cartAt.y - 34);
+          var flag = el2('div', 'tr-flag', nm); layer.appendChild(flag); place(flag, cartAt.x, cy(-31));   // 촛불 바로 위 — 케이크를 가리지 않게
           at(700, function () { say('입주 축하 케이크입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 2000); });
           at(1500, function () { sayFor(host, '!', 1); });
           // 촛불 끄기 — 불꽃을 톡(5초 가만히 있으면 저절로)
           var fl = cart.querySelector('.fl'), blown = false;
-          at(2000, function () { if (!blown) caption('촛불을 톡 눌러 꺼 봐요', 0); place(hand, cartAt.x, cartAt.y - 30); hand.hidden = false; hand.style.opacity = 1; layer.appendChild(hand); });
+          at(2000, function () { if (!blown) caption('촛불을 톡 눌러 꺼 봐요', 0); place(hand, cartAt.x + 12 * CU, cy(-20)); hand.hidden = false; hand.style.opacity = 1; layer.appendChild(hand); });
           fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); blow('tap'); });
           at(7000, function () { blow('auto'); });
           function blow(how2) {
-            if (blown) return; blown = true; fl.classList.add('out'); hand.remove(); if (cap) { cap.remove(); cap = null; }
+            if (blown) return; blown = true; fl.classList.add('out'); cart.querySelector('.cake').src = TOUR_ART.cakeOut;   // 촛불 끈 판(연기) hand.remove(); if (cap) { cap.remove(); cap = null; }
             track('candle', how2);
             try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
             for (var pi = 0; pi < 10; pi++) (function (pi) {   // 별가루 톡
-              var pf = el2('div', 'tr-puff'); layer.appendChild(pf); place(pf, cartAt.x, cartAt.y - 30);
+              var pf = el2('div', 'tr-puff'); layer.appendChild(pf); place(pf, cartAt.x, cy(-20));
               var a = pi / 10 * Math.PI * 2, d = 18 + (pi % 3) * 8;
               requestAnimationFrame(function () { requestAnimationFrame(function () { pf.style.transform = 'translate(' + Math.cos(a) * d * K / 2 + 'px,' + (Math.sin(a) * d - 10) * K / 2 + 'px)'; pf.style.opacity = 0; }); });
               setTimeout(function () { pf.remove(); }, 1000);
