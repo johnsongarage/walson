@@ -58,6 +58,7 @@
   .btn-main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 14px; padding: 0 16px;
     border: 0; border-radius: 999px; font-family: inherit; font-size: 16px; font-weight: 800; background: var(--hl); color: var(--hl-ink); cursor: pointer; }
   .btn-main[disabled] { opacity: 0.6; cursor: default; }
+  .btn-main[hidden] { display: none; }
   .ck-note { font-size: 12.5px; color: var(--ink-soft); margin: 10px 2px 0; line-height: 1.5; word-break: keep-all; }
 
   /* ── 아이폰 / 안드로이드 ── */
@@ -165,7 +166,7 @@
 <div class="wrap">
   <a class="back" id="back" href="town.html">‹ 돌아가기</a>
   <h1>걸은 길을 또렷하게 남기려면<br>‘정확한 위치’를 켜 주세요</h1>
-  <p class="lead">휴대폰이 ‘대략적인 위치’만 알려 주면 오차가 2km 넘게 생겨서, 걸은 길이 엉뚱하게 그려지고 거리도 틀려요. 웹에서는 켜 달라고 물어볼 수가 없어서 설정에서 한 번만 켜 주시면 돼요.</p>
+  <p class="lead">‘대략적인 위치’면 오차가 2km 넘어 걸은 길과 거리가 틀려요.</p>
 
   <section class="check" id="check" data-state="idle" aria-live="polite">
     <div class="ck-head">
@@ -177,7 +178,6 @@
     </div>
     <div class="ck-meter" id="ck-meter" hidden><i id="ck-meter-bar"></i></div>
     <button type="button" class="btn-main" id="ck-btn">지금 확인하기</button>
-    <p class="ck-note">위치는 오차가 몇 m인지 재는 데만 쓰고, 저장하거나 보내지 않아요.</p>
   </section>
 
   <div class="seg" role="tablist" aria-label="휴대폰 종류">
@@ -369,14 +369,14 @@
     $('ck-title').textContent = TITLES[s];
     setSub(subFor(s, acc, from));
     var btn = $('ck-btn');
-    btn.disabled = s === 'busy';
+    btn.disabled = s === 'busy'; btn.hidden = s === 'pc';
     btn.textContent = s === 'busy' ? '재는 중…' : s === 'idle' ? '지금 확인하기' : '다시 확인';
     $('ck-meter').hidden = s !== 'busy';
     // 아래 고정 줄
     var dock = $('dock');
     dock.setAttribute('data-state', s);
     $('dk-pill').textContent = s === 'busy' ? '재는 중…' : (DOCK[s] || '') + (acc != null && s !== 'denied' && s !== 'fail' ? ' · 오차 ' + accText(acc) : '');
-    $('dk-btn').disabled = s === 'busy';
+    $('dk-btn').disabled = s === 'busy'; $('dk-btn').hidden = s === 'pc';
     paintDock();
     // 이미 켜져 있으면 순서는 다른 사람 폰을 도와줄 때 보는 것
     document.querySelectorAll('.ok-note').forEach(function (n) { n.hidden = s !== 'good'; });
@@ -414,6 +414,7 @@
 
   function runCheck(auto) {
     if (busy) return;
+    if (!MOBILE) { paint('pc', null); return; }   // 12/04 가르시아 "PC에서 계속 위치 재는 거 막아줘" — PC는 늘 대략적이라 재지 않는다(돌아올 때마다 다시 재던 것도)
     if (!navigator.geolocation) { paint('fail', null); setSub(['이 브라우저에서는 위치 기능을 쓸 수 없어요.']); return; }
     busy = true;
     var before = state, wasChecked = checkedOnce;
@@ -647,7 +648,7 @@
   else paint('idle', null);
   if (!MOBILE && !hint) paint('pc', null);
   // 위치를 이미 허용한 폰이면 열자마자 잰다(허용 창이 뜨지 않으니까). 막혀 있으면 막힌 상태부터 보여 준다.
-  try {
+  if (MOBILE) try {
     navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
       if (p.state === 'granted') runCheck(true);
       else if (p.state === 'denied') { checkedOnce = true; paint('denied', null); }
