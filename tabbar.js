@@ -195,4 +195,8 @@
       }, 2500);
     });
   }
+
+  // 이 휴대폰 기록을 브라우저가 지우지 않게 부탁(12/04 가르시아 "한 줄 넣어 줘" — 사파리가 오래 안 연 사이트 저장소를 지우는 것 등).
+  // 산책 기록이 하나라도 있을 때만 — 파이어폭스는 묻는 창을 띄우므로 처음 온 사람에겐 묻지 않는다
+  try { if (navigator.storage && navigator.storage.persist && (localStorage.getItem('petwalk_walks') || '[]').length > 2) navigator.storage.persisted().then(function (y) { if (!y) navigator.storage.persist(); }).catch(function () {}); } catch (e) { /* 그대로 */ }
 })();
