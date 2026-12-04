@@ -480,13 +480,13 @@
     '.wst-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}.wst-h b{font-size:18px;font-weight:900}.wst-h span{margin-left:auto;font-size:15px;font-weight:800;color:var(--accent,#e0457b)}' +
     '.wst-sub{margin:0 0 10px;font-size:15px;color:var(--ink-soft,#666);line-height:1.45}' +
     '.wst-sky{position:relative;border-radius:14px;overflow:hidden;background:#0b0a24}.wst-sky canvas{display:block;width:100%}' +
-    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:13px;font-weight:800;color:#ffd1e6;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
+    '.wst-tag{position:absolute;left:10px;bottom:8px;font-size:13px;font-weight:800;color:#ffe7a8;background:rgba(20,16,50,.55);padding:3px 7px;border-radius:999px;pointer-events:none}' +
     '.wst-pop{position:absolute;max-width:200px;font-size:14px;line-height:1.4;color:#fff;background:rgba(20,16,50,.86);border:1px solid rgba(255,255,255,.18);padding:6px 9px;border-radius:10px;pointer-events:none}' +
     '.wst-empty{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--ink,#222);background:var(--hl,#fff0f6);padding:10px 12px;border-radius:12px}' +
     '.wst-rule{margin:10px 0 0;font-size:14px;color:var(--ink-soft,#666);line-height:1.5}' +
-    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#17123f;color:#ffd1e6;font-weight:900;font-size:16px;text-decoration:none;text-align:center}' +
+    '.wst-3d{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--accent,#17123f);color:var(--panel,#fff);font-weight:900;font-size:16px;text-decoration:none;text-align:center}' +
     '.wst-btns{display:flex;gap:8px;margin-top:12px}.wst-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fafafa);color:var(--ink,#222);font:inherit;font-size:16px;font-weight:800}' +
-    '.wst-btns button.main{background:var(--accent,#e0457b);border-color:var(--accent,#e0457b);color:#fff}';
+    '.wst-btns button.main{background:var(--accent,#e0457b);border-color:var(--accent,#e0457b);color:var(--panel,#fff)}';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtDay(k) { return Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일'; }
 
@@ -660,8 +660,8 @@
     back.innerHTML = '<div class="wst-sheet" role="dialog" aria-modal="true" aria-label="이번 달 별자리">' +
       '<p class="wst-h"><b>' + esc(monthLabel(m.ym)) + ' 하늘 · ' + esc(nm) + '</b><span>' + esc(countText(m)) + '</span></p>' +
       '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
-      '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">분홍 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
-      (n ? '' : '<p class="wst-empty">분홍 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
+      '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">노란 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
+      (n ? '' : '<p class="wst-empty">노란 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
       '<p class="wst-rule"><a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 4단계 — 별 누르기는 손가락으로(아래)   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +
