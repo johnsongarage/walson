@@ -651,8 +651,11 @@
   .floors[hidden] { display: none; }
   .shotview { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(24, 16, 22, 0.9); }
+  .shotview { z-index: 1300; }   /* 전체 보기(.stage.full 1050) 위로 — 12/04 밤 가르시아 "전체화면에서 사진 누르면 안 보여" */
   .shotview[hidden] { display: none; }
-  .shot-img { display: block; width: min(92vw, 64vh * 0.8); height: auto; aspect-ratio: 4 / 5; max-width: 100%; }
+  .shot-img { display: block; width: min(92vw, (100vh - 150px) * 0.8); height: auto; aspect-ratio: 4 / 5; max-width: 100%; }   /* 12/04 밤 — PC에서 작게(460px) 줄어 흐려 보여서 화면 높이만큼 */
+  body.azit-rot .shotview { inset: auto; top: 0; left: 0; width: var(--az-h); height: var(--az-w); transform-origin: 0 0; transform: translateX(var(--az-w)) rotate(90deg); }
+  body.azit-rot .shot-img, body.azit-rot .shot-gif { width: min(92%, (var(--az-w) - 150px) * 0.8); }
   .shot-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .shot-note { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.78); text-align: center; word-break: keep-all; }
 
@@ -951,7 +954,7 @@
 <div class="shotview" id="shotview" role="dialog" aria-label="방 사진" hidden>
   <canvas class="shot-img" id="shot-img" width="1" height="1" role="img" aria-label="찍은 방 사진"></canvas>
   <img class="shot-gif" id="shot-gif" alt="꼬리콥터 짤" hidden>
-  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
+  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-copy" hidden>이미지 복사</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
   <p class="shot-note" id="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
 </div>
 
@@ -6732,12 +6735,12 @@
   // 위 방 이름 · 날짜·등급 · 가운데 방 · 아래 WALSON 두 줄(밖으로 나가는 그림 — CLAUDE.md 홍보물 규칙, site-config.js brand).
   // 말풍선·도구 줄(화면 위 글자)은 안 들어간다. 화면엔 canvas-view.js로 줄여 보이고 저장·공유는 원래 크기로(save-image.js). 위치·사진 정보는 없다
   var SHOT_Z = 3, shotCanvas = null;
-  function roomShot() {   // 그리기 길(render)을 그대로 쓰되, 잠깐 다른 칸·배율로 — 배율마다 따로 두는 그림 보관함도 잠깐 바꿨다가 돌려놓는다
+  function roomShot(z) {   // z — 배율(기본 SHOT_Z 3; 방 사진은 원본 그대로 4.5 — 12/04 밤 가르시아 "PC에서 저화질")   // 그리기 길(render)을 그대로 쓰되, 잠깐 다른 칸·배율로 — 배율마다 따로 두는 그림 보관함도 잠깐 바꿨다가 돌려놓는다
     var keep = { canvas: canvas, ctx: ctx, Z: Z, K: K, VW: VW, VH: VH, OX: OX, OY: OY, sl: staticLayer, sn: staticNight, sd: staticDirty, sp: sprites, wh: wallHits,
       dog: dogCache, bmp: bmpCache, room: roomCache, base: roomBaseCache, fill: fillCache, ride: rideCache, rm: rideMasks, ball: ballSmall };
     var c = document.createElement('canvas');
     try {
-      Z = SHOT_Z; K = 1; VW = RW; VH = 300; OX = 0; OY = 30;
+      Z = z || SHOT_Z; K = 1; VW = RW; VH = 300; OX = 0; OY = 30;
       c.width = Math.round(VW * Z); c.height = Math.round(VH * Z);
       canvas = c; ctx = c.getContext('2d');
       dogCache = {}; bmpCache = {}; roomCache = {}; roomBaseCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {};
@@ -6752,7 +6755,7 @@
     return c;
   }
   function shotCard(room) {
-    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var S = 4 / 3, W = 1440, H = 1800, c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
     function tok(n, d) { var x = cs.getPropertyValue(n).trim(); return x || d; }
     var bg = tok('--bg', '#fbf3ee'), ink = tok('--ink', '#2a2026'), soft = tok('--ink-soft', '#6f6168'), acc = tok('--accent', '#e8478a'), line = tok('--line', ink);
@@ -6761,15 +6764,15 @@
     var d = new Date(), title = ($('title').textContent || '우리 개 산책 아지트').trim();
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillStyle = ink; g.font = '900 64px ' + F; g.fillText(title, W / 2, 190, W - 100);
-    g.fillStyle = soft; g.font = '700 32px ' + F;
-    g.fillText(d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.' + (prog && prog.rank ? ' · ' + prog.rank : ''), W / 2, 248);
-    var x0 = 54, w = W - 108, h = Math.round(w * room.height / room.width), y0 = 296;
-    g.fillStyle = line; g.fillRect(x0 + 12, y0 + 12, w, h);   // 앱처럼 굵은 테두리 + 밀린 그림자
+    g.fillStyle = ink; g.font = '900 ' + (64 * S) + 'px ' + F; g.fillText(title, W / 2, 190 * S, W - 100 * S);
+    g.fillStyle = soft; g.font = '700 ' + (32 * S) + 'px ' + F;
+    g.fillText(d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.' + (prog && prog.rank ? ' · ' + prog.rank : ''), W / 2, 248 * S);
+    var x0 = 54 * S, w = W - 108 * S, h = Math.round(w * room.height / room.width), y0 = 296 * S;
+    g.fillStyle = line; g.fillRect(x0 + 12 * S, y0 + 12 * S, w, h);   // 앱처럼 굵은 테두리 + 밀린 그림자
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(room, x0, y0, w, h);
-    g.lineWidth = 6; g.strokeStyle = line; g.strokeRect(x0, y0, w, h);
-    g.fillStyle = acc; g.font = '900 60px ' + F; g.fillText(B.name, W / 2, y0 + h + 140);
-    g.fillStyle = ink; g.font = '800 36px ' + F; g.fillText(B.tagline, W / 2, y0 + h + 198);
+    g.lineWidth = 6 * S; g.strokeStyle = line; g.strokeRect(x0, y0, w, h);
+    g.fillStyle = acc; g.font = '900 ' + (60 * S) + 'px ' + F; g.fillText(B.name, W / 2, y0 + h + 140 * S);
+    g.fillStyle = ink; g.font = '800 ' + (36 * S) + 'px ' + F; g.fillText(B.tagline, W / 2, y0 + h + 198 * S);
     return c;
   }
   function shotFile() { var d = new Date(); return 'walson-azit-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.png'; }
@@ -6873,7 +6876,7 @@
           var im = $('shot-gif'); im.src = memeUrl; im.hidden = false; $('shot-img').hidden = true;
           $('shot-note').textContent = WalsonSave.isIOS() ? '그림을 꾹 눌러 "사진 앱에 저장" · 이 휴대폰 안에서만 만들어요' : SHOT_NOTE;
           $('shotview').hidden = false;
-          $('shot-share').hidden = !memeCanShare();
+          $('shot-share').hidden = !memeCanShare(); $('shot-copy').hidden = true;
           $('shot-save').focus();
           memeTrack('make');
           if (window.parent !== window) try { window.parent.postMessage({ walsonMeme: memeUrl, size: memeBlob.size }, location.origin); } catch (e) { /* 시안 밖이면 그만 */ }
@@ -6900,16 +6903,34 @@
   function openShot() {
     if (!cur || !cur.me) return;
     hideCard();
-    var room = roomShot();
+    var room = roomShot(4.5);
     var ready = document.fonts && document.fonts.load ? Promise.all(['900 64px Pretendard', '800 36px Pretendard', '700 32px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
     ready.then(function () {
       shotCanvas = shotCard(room);
       $('shotview').hidden = false;
-      $('shot-share').hidden = !(window.WalsonSave && WalsonSave.canShare());
+      shotBtns();
       if (window.WalsonView) WalsonView.show($('shot-img'), shotCanvas);   // 화면 칸엔 보이는 크기만큼 곱게 줄여서(CLAUDE.md — 작은 글씨가 끊기지 않게)
       else { var v = $('shot-img'); v.width = shotCanvas.width; v.height = shotCanvas.height; v.getContext('2d').drawImage(shotCanvas, 0, 0); }
       $('shot-save').focus();
     });
+  }
+  // PC(12/04 밤 가르시아 "피씨에서 공유하기 누르면 인터페이스가 뭐가 맞냐"): 공유 창은 휴대폰에서만 — PC 공유 창(윈도 공유 등)은 카톡이 없어 막다른 길이라,
+  //   PC는 [사진 저장](내려받기) + [이미지 복사](카톡 PC·메신저 대화창에 Ctrl+V)
+  function pcCopyOk() { return !(window.WalsonDevice && WalsonDevice.isMobile()) && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem); }
+  function shotBtns() {
+    var mob = !!(window.WalsonDevice && WalsonDevice.isMobile());
+    $('shot-share').hidden = !(mob && window.WalsonSave && WalsonSave.canShare());
+    $('shot-copy').hidden = !pcCopyOk();
+  }
+  function shotCopy() {
+    if (!shotCanvas) return;
+    var mac = /Mac/.test(navigator.platform || navigator.userAgent);
+    try {
+      var item = new ClipboardItem({ 'image/png': new Promise(function (ok, no) { shotCanvas.toBlob(function (b) { if (b) ok(b); else no(new Error('blob')); }, 'image/png'); }) });
+      navigator.clipboard.write([item]).then(function () {
+        $('shot-note').textContent = '복사했어요 — 카톡·메신저 대화창에 ' + (mac ? '⌘V' : 'Ctrl+V') + '로 붙여 넣어요';
+      }, function () { $('shot-note').textContent = '복사하지 못했어요. [사진 저장]으로 받아 보내 주세요'; });
+    } catch (e) { $('shot-note').textContent = '복사하지 못했어요. [사진 저장]으로 받아 보내 주세요'; }
   }
   function closeShot() {
     if (photoQueue.length) { openQueued(); return; }   // 다녀간 친구 사진이 여러 장이면 닫기 = 다음 장
@@ -6922,7 +6943,7 @@
     shotCanvas = c; shotName = name || '';
     $('shot-note').textContent = note || SHOT_NOTE;
     $('shotview').hidden = false;
-    $('shot-share').hidden = !(window.WalsonSave && WalsonSave.canShare());
+    shotBtns();
     if (window.WalsonView) WalsonView.show($('shot-img'), c);
     else { var v = $('shot-img'); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); }
     $('shot-save').focus();
@@ -7063,6 +7084,7 @@
   $('shot-close').addEventListener('click', closeShot);
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
   $('shot-save').addEventListener('click', function () { if (memeBlob) return memeSave(); if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
+  $('shot-copy').addEventListener('click', shotCopy);
   $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText()); });
   $('gifbtn').addEventListener('click', makeMeme);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('shotview').hidden) closeShot(); });
@@ -7334,7 +7356,7 @@
       '.tr-cart .dome img{left:0;top:0;width:40px;height:31px}' +
       '.tr-cart.open .dome{transform:translate(14px,-110px) rotate(-40deg);opacity:0}' +
       // 촛불 끄기 누르는 곳 — 케이크 둘레 넉넉히(카트 칸 단위)
-      '.tr-cart .fl{position:absolute;left:6px;top:-36px;width:52px;height:66px;pointer-events:none;cursor:pointer}.tr-cart .fl.on{pointer-events:auto}' +
+      '.tr-cart .fl{position:absolute;left:-10px;top:-40px;width:84px;height:124px;pointer-events:none;cursor:pointer}.tr-cart .fl.on{pointer-events:auto}' +
       '.tr-flag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:900;color:#5a2a3a;background:#fff;border:1.5px solid #5a2a3a;border-radius:6px;padding:0 5px;white-space:nowrap;pointer-events:none}' +
       '.tr-puff{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6c8;box-shadow:0 0 6px #ffe38a;pointer-events:none;transition:transform .9s ease-out,opacity .9s ease-out}' +
       '.tr-hand{position:absolute;font-size:24px;pointer-events:none;transform:translate(-30%,-10%);z-index:3}' +
@@ -7510,17 +7532,7 @@
       }
       var PLATE_AT = { x: PAW_PT[3][0], y: PAW_PT[3][1] };   // 문패(기본 자리 — 문 위) 아래, 문 앞 바닥
       var cart;
-      // 줌인 — 방 판(roomwrap)째 그 점을 가운데로 키움. 카트도 같이 커진다. s 1 = 처음대로
-      var wrap = $('roomwrap');
-      function zoomTo(x, y, s) {
-        wrap.style.transition = 'transform .75s cubic-bezier(.3,.1,.2,1)';
-        if (!s || s <= 1) { wrap.style.transform = ''; ZS = { s: 1, tx: 0, ty: 0 }; layer.style.setProperty('--iz', 1); return; }
-        var q = rp(x, y), lw = wrap.clientWidth, lh = wrap.clientHeight;
-        var tx = lw / 2 - q.x * s, ty = lh * 0.55 - q.y * s;   // 그 점이 화면 가운데 조금 아래로
-        tx = Math.min(0, Math.max(lw - lw * s, tx)); ty = Math.min(0, Math.max(lh - lh * s, ty));   // 방 밖이 보이지 않게
-        wrap.style.transformOrigin = '0 0'; wrap.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
-        ZS = { s: s, tx: tx, ty: ty }; layer.style.setProperty('--iz', 1 / s);   // 말풍선 글씨는 원래 크기로
-      }
+      // 줌인은 뺐다(12/04 밤 가르시아 "컷씬에서 강아지 이미지가 뭉개져 · 줌인하지 말자") — 도트 그림을 키우면 흐려져서. 대신 케이크 누르는 칸을 카트째로 넓힘
       function bump(n, cls, ms) { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); setTimeout(function () { n.classList.remove(cls); }, ms); }
       function puffs(x, y, n, col, spread) {   // 작은 빛 알갱이 톡
         for (var pi = 0; pi < n; pi++) (function (pi) {
@@ -7553,7 +7565,6 @@
       at(1450, function () { bump(cart, 'tr-bump', 600); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 무시 */ } });
       // ② 덮개가 뿅 — 3단 케이크
       at(2000, function () {
-        zoomTo(CAKE.x, CAKE.y, 1.6);
         cart.classList.add('open'); track('cer', 'open'); face(chef, 'r_proud', 1.6);
         puffs(cartAt.x, cy(4), 12, '', 20);
         try { if (navigator.vibrate) navigator.vibrate([15, 30, 15]); } catch (e) { /* 무시 */ }
@@ -7591,7 +7602,6 @@
             puffs(FLAME.x, FLAME.y, 8, 'rgba(220,220,220,.8)', 10);
             try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
           });
-          at(2900, function () { zoomTo(0, 0, 1); });
           at(3300, function () {   // 문패 탁 + 반짝이
             giveGift();
             flashSel = { id: 'nameplate', t0: performance.now(), here: false }; kick(); setTimeout(kick, FLASH_MS + 50);
