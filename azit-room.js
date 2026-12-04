@@ -94,7 +94,9 @@
     { id: 'plant', spr: 'plant_pot', i: 2, j: 2, name: '화분', need: { walks: 10 } },
     { id: 'bowl', spr: 'feeder_wood_2bowl', i: 10, j: 48, name: '밥그릇', need: {} },
     // 12/04 가르시아 "원조 뼈다귀는 특별한 방법으로" → 초창기(2026년 안에 온) 강아지만 — 예전엔 산책 1번(need walks 1). 이미 받은 사람은 받은 목록(KEPT_KEY)에 남는다
-    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1 } },
+    // 같은 날 저녁 가르시아 "그렇게 하자" — 원조 세 가지를 첫날 한꺼번에 주지 않고 첫 산책들에 하나씩(뼈다귀 1번 · 명패 2번 · 개껌 3번).
+    //   자격(walson_early)은 12/31까지 써 본 것으로 정해지고, 산책은 그 뒤여도 받는다
+    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1, walks: 1 } },
     { id: 'carrot', spr: 'carrot_plush', shelf: true, i: 62, j: 36, name: '당근 인형', need: { walks: 5 } },
     { id: 'ball', spr: 'ball_yellow', shelf: true, i: 52, j: 24, name: '공', need: {} },
     { id: 'flag', spr: 'flag_stand', i: 40, j: 3, name: '마스터 깃발', need: { level: 3 } },
@@ -224,9 +226,9 @@
     // 12/04 입주 선물 개껌(가르시아 "개껌으로 할까 — 원조 뼈다귀는 나중에 특별한 방법으로") — 첫 아지트 소개(azit-tour.js) 입주식에서 받는다.
     // 그림은 받기 전까지 뼈다귀 그림을 빌려 씀(받으면 spr만 바꿈). 던질 수 있음(azit.html BALLS)
     // 같은 날 가르시아 "개벽다구만 나오니까 유저를 놀리는 기분" → 입주 선물은 케이크(그 자리에서 먹음)·문패로 바꾸고 개껌은 원조 멍주민 몫만(이미 받은 사람은 남음)
-    { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { early: 1 } },
+    { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { early: 1, walks: 3 } },
     // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
-    { id: 'plaque_early', spr: 'frame_gold', face: 'R', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1 } },
+    { id: 'plaque_early', spr: 'frame_gold', face: 'R', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },
     // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 집"을 앱이 써 넣음(azit.html namedPlate).
     // 그림은 받기 전까지 임시 나무 판(sian-ref/azit-asset/nameplate_temp.png → _dev/azit-asset.py --width 34 --kind wall)
     { id: 'nameplate', spr: 'nameplate', wall: 'R', u: 58, h: 40, name: '우리 집 문패', need: { tour: 1 } }
@@ -425,7 +427,8 @@
     if (giftMode() && isGiftItem({ need: need })) return { how: '산책 선물 카드로 받아요', mine: '' };
     need = eff(need);
     var how;
-    if (need.level) { var rn = rankName(need.level), c = rn.charCodeAt(rn.length - 1); how = rn + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '이' : '가') + ' 되면 생겨요'; }
+    if (need.early) how = need.walks ? '2026년에 온 강아지가 산책 ' + need.walks + '번 하면 생겨요' : '2026년에 온 강아지만 받았어요';
+    else if (need.level) { var rn = rankName(need.level), c = rn.charCodeAt(rn.length - 1); how = rn + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '이' : '가') + ' 되면 생겨요'; }
     else if (need.walks) how = '산책 ' + need.walks + '번 하면 생겨요';
     else if (need.stamps) how = '발도장 ' + need.stamps + '곳 받으면 생겨요';
     else if (need.shop) how = need.shop > 1 ? '가게 QR을 ' + need.shop + '번 찍으면 생겨요' : '가게 QR을 찍으면 생겨요';
@@ -447,7 +450,6 @@
     else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
-    else if (need.early) how = '2026년에 온 강아지만 받았어요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -458,6 +460,7 @@
     if (giftMode() && isGiftItem({ need: need })) return '산책 선물';
     need = eff(need);
     var ok = met(need, p);
+    if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년 한정');
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
     if (need.walks) return ok ? (need.walks === 1 ? '첫 산책' : '산책 ' + need.walks + '번') : '산책 ' + (need.walks - p.walks) + '번 더';
     if (need.stamps) return ok ? '발도장 ' + need.stamps + '곳' : '발도장 ' + (need.stamps - p.stamps) + '곳 더';
@@ -480,7 +483,6 @@
     if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
-    if (need.early) return ok ? '원조 멍주민' : '2026년 한정';
     return '처음부터';
   }
 
