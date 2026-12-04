@@ -62,6 +62,8 @@
   .cl-list b { color: var(--ink); }
   .cl-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 6px 0; }
   .cl-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .lb-pw { display: block; width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--panel-border); background: var(--bg); color: var(--ink); font-size: 16px; }
+  .lb-link { margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--ink-soft); font-size: 14px; text-decoration: underline; cursor: pointer; }
   /* 카카오로 기록 지키기(12/01 — account.js). 카카오 버튼 색은 style 속성으로(블랙 변환이 손대지 않게), 글씨는 14px 이상(11/29 글씨 기준) */
   .ac-lead { margin: 4px 0 12px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
   .ac-kakao { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 12px;
@@ -168,9 +170,9 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
-<script src="backup.js?v=14"></script>
-<script src="cloud-backup.js?v=13"></script>
-<script src="account.js?v=2"></script>
+<script src="backup.js?v=15"></script>
+<script src="cloud-backup.js?v=15"></script>
+<script src="account.js?v=3"></script>
 <script src="image-editor.js?v=7"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dog-tags.js?v=2"></script>
@@ -292,13 +294,13 @@
         <ul class="ac-list">
           <li><b>받는 것</b>: 카카오 회원번호·닉네임·프로필 사진 주소·이메일(카카오 로그인 — 앱에선 계정 표시에 닉네임만 써요)</li>
           <li><b>맡기는 것</b>: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·남긴 답·특이 사항), 앱 설정</li>
-          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 맡겨요</span></li>
+          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
           <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 카카오로 되찾기 위해서</li>
           <li><b>어디에</b>: Supabase(서울 지역 서버)에 맡겨요(처리 위탁). 잠그지 않아서 운영자가 볼 수 있어요.</li>
           <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
           <li><b>자동</b>: 로그인한 동안 앱을 열 때 바뀐 기록이 있으면 알아서 올려요.</li>
           <li><b>사용 통계</b>: 지금처럼 이 휴대폰의 무작위 번호로만 세고 카카오 계정과 잇지 않아요(<a href="privacy.html#stats">개인정보 안내</a>에서 끌 수 있어요).</li>
-          <li>동의하지 않아도 앱은 그대로 쓸 수 있어요(가입 없이 복구 코드로 백업하는 칸은 아래).</li>
+          <li>동의하지 않아도 앱은 그대로 쓸 수 있어요. 아래 [기록 옮기기] 파일 저장도 그대로 돼요.</li>
         </ul>
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
         <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
@@ -362,14 +364,29 @@
   <div class="sec" id="locbk" hidden>
     <h3>지도 기록도 맡기기</h3>
     <p class="sub">폰을 바꿔도 걸은 길과 지도에 남긴 핀까지 그대로 돌아와요.</p>
+    <!-- 새 휴대폰에서 카카오로 되찾았는데 지도 기록이 잠겨 있을 때(cloud-backup.js locPending) -->
+    <div id="lb-unlock" hidden>
+      <p class="sub" style="font-weight:700;color:var(--ink);">맡겨 둔 지도 기록이 잠겨 있어요. 정해 둔 비밀번호를 넣어 주세요.</p>
+      <input type="password" id="lb-upw" class="lb-pw" autocomplete="current-password" placeholder="지도 기록 비밀번호" aria-label="지도 기록 비밀번호">
+      <button type="button" class="theme-opt" id="lb-ugo" style="width:100%;margin-top:8px;"><span class="name">풀어서 되찾기</span></button>
+      <button type="button" class="lb-link" id="lb-forget">비밀번호를 잊었어요</button>
+    </div>
+    <div id="lb-main">
     <ul class="cl-list">
       <li><b>맡기는 것</b>: 산책마다 걸은 길(위치 점 60개까지)과 산책 중 남긴 자리(응가·소변·친구 만난 곳), 내가 꽂은 핀, 가게 방문 도장</li>
       <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 지도 기록까지 되찾기 위해서</li>
-      <li><b>어디에</b>: 위와 같은 곳 — 서버 백업은 복구 코드로 잠가서(운영자도 못 읽음), 카카오 기록은 잠그지 않아서 운영자가 볼 수 있어요. 다른 이용자에게는 보이지 않아요.</li>
-      <li><b>얼마나</b>: 백업·카카오 기록과 같아요. 끄면 바로 서버에서 빼고 다시 맡겨요.</li>
-      <li>동의하지 않아도 백업은 그대로 되고, 지도 기록만 빠져요. 진행 중인 산책과 사진은 맡기지 않아요.</li>
+      <li><b>어떻게</b>: 이 휴대폰에서 내가 정한 비밀번호로 잠가서 보내요. 운영자도 읽을 수 없고, 다른 이용자에게도 보이지 않아요.</li>
+      <li><b>어디에</b>: 카카오 기록과 같은 곳(Supabase 서울 지역 서버)</li>
+      <li><b>얼마나</b>: 카카오 기록과 같아요. 끄면 바로 서버에서 빼요.</li>
+      <li>비밀번호를 잊으면 저희도 풀 수 없어서 지도 기록만 못 되찾아요(나머지 기록은 카카오로 그대로). 진행 중인 산책과 사진은 맡기지 않아요.</li>
     </ul>
     <label class="cl-check"><input type="checkbox" id="lb-on"> 위 내용을 읽고 지도 기록(위치정보)도 맡기는 데 동의해요</label>
+    <div id="lb-set" hidden style="margin-top:8px;">
+      <input type="password" id="lb-pw1" class="lb-pw" autocomplete="new-password" placeholder="비밀번호 정하기(6글자 이상)" aria-label="지도 기록 비밀번호 정하기">
+      <input type="password" id="lb-pw2" class="lb-pw" autocomplete="new-password" placeholder="한 번 더" aria-label="지도 기록 비밀번호 한 번 더" style="margin-top:6px;">
+      <button type="button" class="theme-opt" id="lb-go" style="width:100%;margin-top:8px;"><span class="name">잠가서 맡기기</span></button>
+    </div>
+    </div>
     <p class="sub" id="lb-msg" role="status" style="margin:8px 0 0;font-weight:700;"></p>
   </div>
 
@@ -800,32 +817,59 @@ window.lockNote = function () {
   var n = document.querySelector('.lock-note'); if (n) n.hidden = !!on;
   if (window.locPaint) locPaint();
 };
-// 지도 기록(위치)도 맡기기(12/04) — 스위치(site-config.js locBackup)가 켜진 기기에서 서버 백업·카카오 기록 중 하나라도 켜져 있으면 보인다
+// 지도 기록(위치)도 맡기기(12/04) — 스위치(site-config.js locBackup)가 켜진 기기에서 카카오로 로그인해 있으면 보인다.
+//   같은 날 "위치는 암호화" — 켤 때 비밀번호를 정하고(이 휴대폰에서 잠가 보냄), 새 휴대폰에서 되찾은 잠긴 지도 기록은 비밀번호로 푼다
 window.locPaint = function () {
   var C = window.WalsonCloud, A = window.WalsonAccount, box = document.getElementById('locbk');
   if (!C || !box || !C.locSwitch) return;
   var sw = C.locSwitch();
   document.querySelectorAll('[data-locnote]').forEach(function (el) { el.hidden = !sw; });
-  var cl = C.available() && (C.state() || {}).code, ac = A && A.available() && A.signedIn();
-  box.hidden = !(sw && (cl || ac));
-  document.getElementById('lb-on').checked = C.locOn();
+  var ac = A && A.available() && A.signedIn(), pend = C.locPending && C.locPending();
+  box.hidden = !(sw && ac);
+  document.getElementById('lb-unlock').hidden = !pend;
+  document.getElementById('lb-main').hidden = !!pend;
+  var on = C.locOn(), el = document.getElementById('lb-on');
+  if (!document.getElementById('lb-set').hidden && !on) return;   // 비밀번호 정하는 중
+  el.checked = on;
 };
 (function () {
   var el = document.getElementById('lb-on'); if (!el) return;
-  function say(t) { document.getElementById('lb-msg').textContent = t || ''; }
-  // 지금 켜진 곳에 바로 다시 맡긴다 — 켜면 지도 기록을 더하고, 끄면 서버 칸에서 빼서 덮어쓴다
+  function $(id) { return document.getElementById(id); }
+  function say(t) { $('lb-msg').textContent = t || ''; }
+  // 카카오 기록에 바로 다시 맡긴다 — 켜면 잠긴 지도 기록을 더하고, 끄면 칸째 빼서 덮어쓴다
   function resend() {
-    var C = window.WalsonCloud, A = window.WalsonAccount, jobs = [];
-    if (C.available() && (C.state() || {}).code) jobs.push(C.backupNow());
-    if (A && A.available() && A.signedIn()) jobs.push(A.save());
-    return Promise.all(jobs);
+    var A = window.WalsonAccount;
+    return A && A.available() && A.signedIn() ? A.save() : Promise.resolve();
   }
   el.addEventListener('change', function () {
-    var C = window.WalsonCloud, on = el.checked;
-    if (on && !confirm('걸은 길과 지도에 남긴 핀(위치정보)도 서버에 맡길까요?\n다른 이용자에게는 보이지 않고, 언제든 끌 수 있어요.')) { el.checked = false; return; }
-    C.setLoc(on); say(on ? '지도 기록까지 맡기는 중…' : '서버에서 지도 기록을 빼는 중…');
-    resend().then(function () { say(on ? '지도 기록까지 맡겼어요.' : '서버에서 지도 기록을 뺐어요. 이 휴대폰 기록은 그대로예요.'); },
-      function (e) { say((e && e.message) || '잠시 뒤 다시 해 주세요.'); });
+    var C = window.WalsonCloud;
+    if (el.checked) { $('lb-set').hidden = false; $('lb-pw1').focus(); say(''); return; }   // 켜기는 비밀번호를 정한 뒤에
+    if (!C.locOn()) { $('lb-set').hidden = true; return; }
+    if (!confirm('서버에 맡긴 지도 기록을 뺄까요?\n이 휴대폰 기록은 그대로예요.')) { el.checked = true; return; }
+    C.setLoc(false).then(function () { say('서버에서 지도 기록을 빼는 중…'); return resend(); })
+      .then(function () { say('서버에서 지도 기록을 뺐어요. 이 휴대폰 기록은 그대로예요.'); locPaint(); }, function (e) { say((e && e.message) || '잠시 뒤 다시 해 주세요.'); });
+  });
+  $('lb-go').addEventListener('click', function () {
+    var C = window.WalsonCloud, a = $('lb-pw1').value, b = $('lb-pw2').value;
+    if (a.length < 6) { say('비밀번호는 6글자 이상으로 정해 주세요.'); return; }
+    if (a !== b) { say('두 칸이 달라요. 다시 넣어 주세요.'); return; }
+    if (!confirm('이 비밀번호는 저희도 모르고 찾아 드릴 수 없어요.\n잊으면 지도 기록만 못 되찾아요. 맡길까요?')) return;
+    $('lb-go').disabled = true; say('잠가서 맡기는 중…');
+    C.setLoc(true, a).then(resend).then(function () {
+      $('lb-pw1').value = $('lb-pw2').value = ''; $('lb-set').hidden = true; say('지도 기록까지 잠가서 맡겼어요.'); locPaint();
+    }, function (e) { say((e && e.message) || '잠시 뒤 다시 해 주세요.'); }).then(function () { $('lb-go').disabled = false; });
+  });
+  $('lb-ugo').addEventListener('click', function () {
+    var C = window.WalsonCloud, pw = $('lb-upw').value;
+    if (!pw) return;
+    $('lb-ugo').disabled = true; say('푸는 중…');
+    C.locUnlock(pw).then(function (r) {
+      $('lb-upw').value = ''; say('지도 기록을 되찾았어요(걸은 길 ' + r.walks + '번 · 핀 ' + r.pins + '개).'); locPaint(); return resend();
+    }, function (e) { say(e.message); }).then(function () { $('lb-ugo').disabled = false; });
+  });
+  $('lb-forget').addEventListener('click', function () {
+    if (!confirm('잠긴 지도 기록을 버릴까요?\n서버에서도 빠지고 되돌릴 수 없어요. 다른 기록은 그대로예요.')) return;
+    window.WalsonCloud.locForget(); say('잠긴 지도 기록을 버렸어요. 새로 맡기려면 아래에서 다시 켜 주세요.'); locPaint(); resend().catch(function () {});
   });
 })();
 window.openKeep = function (id) {
@@ -850,8 +894,11 @@ window.openKeep = function (id) {
   $('cloud').hidden = false;
   // 카카오가 이 기기에 열려 있으면 "다른 방법"으로 접고, 아니면 펼친 채 제목처럼
   var acOn = window.WalsonAccount && WalsonAccount.available();
-  if (acOn) $('cl-sum').textContent = '다른 방법 · 복구 코드로 백업';
-  else { $('cloud').classList.add('flat'); $('cloud').open = true; }
+  // 12/04 가르시아 "비회원은 서버 백업 못 한다" — 새로 켜기는 없음. 이미 켠 휴대폰만 관리 칸, 아니면 예전 코드로 되찾기만
+  var had = !!((C.state() || {}).code);
+  if (!C.canStart()) { $('cl-start').hidden = true; $('cl-lead').textContent = had ? '예전에 켠 복구 코드 백업이에요. 이제 서버에 맡기기는 카카오로 기록 지키기 하나예요.' : '예전에 받은 복구 코드가 있으면 여기서 되찾아요.'; }
+  if (acOn || !had) $('cl-sum').textContent = had ? '예전 방법 · 복구 코드 백업' : '예전 복구 코드로 되찾기';
+  else if (had) { $('cloud').classList.add('flat'); $('cloud').open = true; }
   $('cloud').querySelector('summary').addEventListener('click', function (e) { if ($('cloud').classList.contains('flat')) e.preventDefault(); });
   if (location.hash === '#cloud' || location.hash === '#cloud-start') openKeep('cloud');
   function when(iso) { if (!iso) return '아직 올린 적 없어요'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -917,7 +964,7 @@ window.openKeep = function (id) {
   });
   paint(false);
   // [산책]의 백업 묻기에서 [백업 켜기]로 왔으면(#cloud-start, 12/01) 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 백업]은 그대로 본인이
-  if (location.hash === '#cloud-start' && !((C.state() || {}).code)) {
+  if (location.hash === '#cloud-start' && C.canStart() && !((C.state() || {}).code)) {
     $('cl-start').hidden = true; $('cl-consent').hidden = false;
   }
 })();
@@ -969,9 +1016,13 @@ window.openKeep = function (id) {
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
       if (!r.remote && fromFirst) return A.save().then(function () { location.replace('first-star.html'); });
       if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개).'); paint(); });
-      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0;
-      return B.importAll(r.remote.obj, merge).then(function () { return A.save(); }).then(function (x) {
-        alert((merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개). 처음 화면으로 갈게요.');
+      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0, needPw = false;
+      // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
+      return B.importAll(r.remote.obj, merge).then(function () { return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
+        .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
+        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개).';
+        if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
+        alert(t + ' 처음 화면으로 갈게요.');
         location.replace('index.html');
       });
     }).catch(function (e) { busy(e.message); paint(); });

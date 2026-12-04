@@ -6,6 +6,8 @@
 //   없으면 이 휴대폰 기록을 맡긴다. 로그인한 동안은 화면을 열 때 바뀐 게 있으면 자동으로 다시 올린다(10분에 한 번까지).
 // 올리는 것: 서버 백업과 같다(cloud-backup.js payload — 걸은 길·좌표·핀·가게 방문 도장·사진·토큰 빼고).
 //   잠그지 않는다 — 카카오만으로 되찾으려면 서버가 풀 수 있어야 해서. 그래서 운영자가 볼 수 있다(개인정보 안내 #account, 동의 칸에 적음).
+//   지도 기록(위치)은 다르다(12/04 가르시아 "위치는 암호화해서 저장해"): 따로 동의하면 본인 비밀번호로 잠근 덩어리를 같은 줄 data.loc에 — 운영자도 못 읽음(cloud-backup.js locPack).
+//   12/04 가르시아 "비회원은 서버 백업 못 한다" — 서버에 맡기는 길은 이것 하나(복구 코드 백업은 새로 못 켬).
 // 받는 곳: site-config.js cloudBackup(같은 Supabase)에 account: true일 때만 — 아니면 화면에 안 보이고 아무것도 보내지 않는다.
 //   서버 쪽: docs/supabase-account.sql(본인 칸만 읽고 쓰기 · 탈퇴 함수). 카카오 앱·Supabase 공급자 설정은 hq 남은 일(가르시아).
 //   가입을 여는 날 = 위치기반서비스사업 '사업 개시'로 볼 수 있다(11/23 위치정보지원센터 답) — 켜기 전에 신고 준비(LBS_REPORT_DRAFT.md).
@@ -151,9 +153,12 @@
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이라 올리지 않았어요. 샘플을 끄고 다시 해 주세요.'));
     var data = C && C.payload ? C.payload() : null;
     if (!data) return Promise.reject(new Error('잠시 뒤 다시 해 주세요.'));
-    var sum = C.summaryOf(data), at = new Date().toISOString();
-    return rest('POST', '/rest/v1/' + TABLE + '?on_conflict=user_id', { user_id: s0.uid, data: { app: 'walson', kind: 'account', v: 1, at: at, data: data } },
-      'resolution=merge-duplicates,return=minimal').then(function (x) {
+    var sum = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-'), at = new Date().toISOString();
+    return (C.locPack ? C.locPack() : Promise.resolve(null)).then(function (loc) {
+      var row = { app: 'walson', kind: 'account', v: 1, at: at, data: data };
+      if (loc) row.loc = loc;   // 잠긴 지도 기록(없으면 칸째 빠져 서버에서도 빠진다)
+      return rest('POST', '/rest/v1/' + TABLE + '?on_conflict=user_id', { user_id: s0.uid, data: row }, 'resolution=merge-duplicates,return=minimal');
+    }).then(function (x) {
       var s = read(KEY) || x.s; s.savedAt = at; s.sum = sum; write(KEY, s);
       return { at: at, walks: walksIn(data) };
     });
@@ -166,7 +171,7 @@
       var row = x.j && x.j[0], d = row && row.data;
       if (!d || !d.data) return null;
       var p = {}; try { p = JSON.parse(d.data.petwalk_profile || '{}') || {}; } catch (e) { p = {}; }
-      return { obj: { app: 'walson', kind: 'backup', v: 2, at: d.at, data: d.data, photos: {} }, at: d.at || row.updated_at, walks: walksIn(d.data), name: p.name || '' };
+      return { obj: { app: 'walson', kind: 'backup', v: 2, at: d.at, data: d.data, photos: {} }, at: d.at || row.updated_at, walks: walksIn(d.data), name: p.name || '', loc: d.loc || null };
     });
   }
   // 로그아웃 — 이 휴대폰에서만(기록은 그대로, 서버에 맡긴 것도 그대로)
@@ -186,7 +191,7 @@
     var last = 0; try { last = Number(sessionStorage.getItem('walson_account_try') || 0); } catch (e) { last = 0; }
     if (Date.now() - last < 10 * 60 * 1000) return;
     var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null;
-    if (!data || C.summaryOf(data) === (read(KEY) || {}).sum) return;
+    if (!data || C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') === (read(KEY) || {}).sum) return;
     try { sessionStorage.setItem('walson_account_try', String(Date.now())); } catch (e) { /* 그대로 */ }
     save().catch(function () { /* 다음에 다시 */ });
   }

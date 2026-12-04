@@ -19,7 +19,7 @@
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_loc_backup|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_loc_backup|walson_loc_key|walson_loc_pending|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
 
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function state() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
@@ -74,40 +74,123 @@
 
   // ── 올릴 내용(위치·사진 빼고) ──
   // ── 지도 기록(위치)도 맡기기(2026-12-04 가르시아 "핀 꽂으면 지도에 기록이 돼 · 산책 기능인 이상 지도 위에 뭔가를 남겨야 해 · 백업하면 날아가면 기능에 문제 · 진행해. 그리고 확장해") ──
-  // 걸은 길(route·stampRoute)·산책 중 남긴 자리(응가·소변·친구)·내가 꽂은 핀·가게 방문 도장을 서버 백업·카카오 기록에 같이 맡긴다.
+  // 걸은 길(route·stampRoute)·산책 중 남긴 자리(응가·소변·친구)·내가 꽂은 핀·가게 방문 도장을 카카오 기록에 같이 맡긴다.
+  // 같은 날 가르시아 "위치는 암호화해서 저장해, 그게 안전해 보인다": 지도 기록만 따로 이 휴대폰에서 본인이 정한 비밀번호로 잠가(AES-GCM, PBKDF2) 보낸다 —
+  //   서버·운영자는 못 읽고, 비밀번호를 잊으면 지도 기록만 못 되찾는다(나머지 기록은 카카오로 그대로). 비밀번호에서 뽑은 열쇠는 이 휴대폰에만(LOC_KEYSTORE — 백업·옮기기 파일에 안 실음).
+  //   새 휴대폰에서 카카오로 되찾으면 잠긴 지도 기록은 LOC_PENDING에 그대로 두고(덮어써서 잃지 않게 — 저장할 때도 그대로 다시 보냄) 비밀번호를 넣으면 풀어서 합친다.
   // 위치정보라 ① site-config.js locBackup 스위치가 켜져 있고(위치기반서비스사업 신고 뒤에 켠다 — privacy.html 약속) ② 이 휴대폰에서
   //   따로 동의했을 때만(LOC_KEY, 기본 꺼짐 · 다른 휴대폰으로 옮겨 가지 않음 — SKIP). 둘 중 하나라도 아니면 위치는 하나도 안 보낸다.
+  //   payload()(서버 백업·카카오 기록의 평문 칸)에는 위치를 절대 넣지 않는다 — 잠긴 지도 기록은 account.js가 따로 칸(loc)에 싣는다.
   // 그 전엔 자리 좌표(poopMarks 등)가 의도와 달리 실려 갔다(12/03 자리 남기기 때 빼는 처리를 빠뜨림) — 12/04 고침.
-  var LOC_KEY = 'walson_loc_backup';   // { on: true, at }
+  var LOC_KEY = 'walson_loc_backup';     // { on: true, at }
+  var LOC_KEYSTORE = 'walson_loc_key';   // { s: 소금 b64, k: 열쇠 b64 } — 비밀번호에서 뽑은 것
+  var LOC_PENDING = 'walson_loc_pending';  // 서버에서 받아 왔지만 아직 못 푼 잠긴 지도 기록(그대로 다시 보낸다)
   var LOC_FIELDS = ['route', 'stampRoute', 'poopMarks', 'peeMarks', 'friendMarks'];
+  var LOC_ITER = 310000;
   function locSwitch() {
     var v = window.WALSON_CONFIG && WALSON_CONFIG.locBackup;
     if (v === true) return true;
     if (v !== 'admin') return false;
     try { return !!localStorage.getItem('petwalk_admin_token'); } catch (e) { return false; }
   }
+  function rd(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function wr(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) { /* 이번만 */ } }
+  function locKey() { var v = rd(LOC_KEYSTORE); return v && v.s && v.k ? v : null; }
   function locOn() {
     if (!locSwitch()) return false;
-    try { var v = JSON.parse(localStorage.getItem(LOC_KEY)); return !!(v && v.on); } catch (e) { return false; }
+    var v = rd(LOC_KEY); return !!(v && v.on && locKey());
   }
-  function setLoc(on) { try { if (on) localStorage.setItem(LOC_KEY, JSON.stringify({ on: true, at: new Date().toISOString() })); else localStorage.removeItem(LOC_KEY); } catch (e) { /* 이번만 */ } }
+  function locPending() { try { var v = localStorage.getItem(LOC_PENDING); return /^l1\./.test(v || '') ? v : null; } catch (e) { return null; } }
+  // 비밀번호 + 소금 → 열쇠 바이트(32)
+  function locDerive(pw, salt) {
+    return crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: LOC_ITER, hash: 'SHA-256' }, base, 256);
+    }).then(function (bits) { return new Uint8Array(bits); });
+  }
+  function aes(raw, use) { return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, [use]); }
+  // 켜기: 새 소금으로 열쇠를 만들어 이 휴대폰에 두고 동의 표시 — 실제로 올리는 건 화면이 account.save()
+  function setLoc(on, pw) {
+    if (!on) { wr(LOC_KEY, null); wr(LOC_KEYSTORE, null); return Promise.resolve(); }
+    if (!pw || String(pw).length < 6) return Promise.reject(new Error('비밀번호는 6글자 이상으로 정해 주세요.'));
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    return locDerive(pw, salt).then(function (raw) {
+      wr(LOC_KEYSTORE, { s: b64(salt), k: b64(raw) });
+      wr(LOC_KEY, { on: true, at: new Date().toISOString() });
+      wr(LOC_PENDING, null);
+    });
+  }
+  // 산책을 가리는 칸(backup.js ARRAY_MERGE petwalk_walks와 같은 칸 — 사진 열쇠는 빼고: 서버 기록엔 사진 열쇠가 없어서)
+  var WALK_ID = ['date', 'durationMin', 'distanceKm', 'loggedAt', 'endedAt'];
+  function locPlain() {
+    var walks = rd('petwalk_walks') || [], out = { v: 1, walks: [], pins: rd('petwalk_pins') || [], visits: rd('petwalk_visits') || [] };
+    walks.forEach(function (w) {
+      if (!w) return;
+      var o = {}, has = false;
+      LOC_FIELDS.forEach(function (f) { if (Array.isArray(w[f]) && w[f].length) { o[f] = w[f]; has = true; } });
+      if (!has) return;
+      WALK_ID.forEach(function (f) { if (w[f] != null) o[f] = w[f]; });
+      out.walks.push(o);
+    });
+    return out;
+  }
+  // 올릴 잠긴 지도 기록: 못 푼 것이 있으면 그것 그대로(덮어쓰지 않게) → 켜져 있으면 지금 것을 잠가서 → 아니면 null(서버에서 빠짐)
+  function locPack() {
+    var pend = locPending();
+    if (pend) return Promise.resolve(pend);
+    if (!locOn()) return Promise.resolve(null);
+    var k = locKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+    return aes(unb64(k.k), 'encrypt').then(function (key) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(locPlain()))); })
+      .then(function (ct) { return 'l1.' + k.s + '.' + b64(iv) + '.' + b64(new Uint8Array(ct)); });
+  }
+  // 바뀌었는지 볼 요약(평문은 이 휴대폰 안에서만)
+  function locSum() { var p = locPending(); return p ? 'p' + summaryOf(p) : locOn() ? summaryOf(locPlain()) : '-'; }
+  // 비밀번호로 풀기 → 이 휴대폰 기록에 합치고 열쇠를 그 소금 그대로 둔다(다음 저장도 같은 비밀번호)
+  function locUnlock(pw, packed) {
+    packed = packed || locPending();
+    var p = String(packed || '').split('.');
+    if (p.length !== 4 || p[0] !== 'l1') return Promise.reject(new Error('풀 지도 기록이 없어요.'));
+    var raw;
+    return locDerive(pw, unb64(p[1])).then(function (r) { raw = r; return aes(r, 'decrypt'); })
+      .then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, key, unb64(p[3])); })
+      .then(null, function () { throw new Error('비밀번호가 맞지 않아요.'); })
+      .then(function (buf) {
+        var plain = JSON.parse(new TextDecoder().decode(buf)) || {};
+        var obj = { app: 'walson', kind: 'backup', v: 2, data: {
+          petwalk_walks: JSON.stringify(plain.walks || []), petwalk_pins: JSON.stringify(plain.pins || []), petwalk_visits: JSON.stringify(plain.visits || []) }, photos: {} };
+        return window.WalsonBackup.importAll(obj, true).then(function () {
+          wr(LOC_KEYSTORE, { s: p[1], k: b64(raw) });
+          wr(LOC_KEY, { on: true, at: new Date().toISOString() });
+          wr(LOC_PENDING, null);
+          return { walks: (plain.walks || []).length, pins: (plain.pins || []).length };
+        });
+      });
+  }
+  // 서버에서 받아 온 잠긴 지도 기록 — 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(true = 비밀번호 필요)
+  function locReceive(packed) {
+    if (!/^l1\./.test(packed || '')) return Promise.resolve(false);
+    var k = locKey(), p = packed.split('.');
+    if (k && k.s === p[1]) {
+      return aes(unb64(k.k), 'decrypt').then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, key, unb64(p[3])); })
+        .then(function (buf) {
+          var plain = JSON.parse(new TextDecoder().decode(buf)) || {};
+          return window.WalsonBackup.importAll({ app: 'walson', kind: 'backup', v: 2, data: {
+            petwalk_walks: JSON.stringify(plain.walks || []), petwalk_pins: JSON.stringify(plain.pins || []), petwalk_visits: JSON.stringify(plain.visits || []) }, photos: {} }, true);
+        }).then(function () { return false; }, function () { wr(LOC_PENDING, packed); return true; });
+    }
+    wr(LOC_PENDING, packed);
+    return Promise.resolve(true);
+  }
+  // 비밀번호를 잊었어요 — 못 푼 지도 기록을 버린다(다음 저장부터 서버에서도 빠지거나, 켜져 있으면 이 휴대폰 것으로 바뀐다)
+  function locForget() { wr(LOC_PENDING, null); }
 
   function payload() {
-    var data = {}, loc = locOn();
+    var data = {};
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
       if (/^(petwalk_|walson_)/.test(k) && !SKIP.test(k)) data[k] = localStorage.getItem(k);
     }
-    if (!loc) { delete data.petwalk_pins; delete data.petwalk_visits; }
-    if (data.petwalk_walks && loc) {
-      // 위치까지 맡김 — 산책 기록은 사진 열쇠만 빼고 그대로(걸은 길·자리 포함)
-      try {
-        data.petwalk_walks = JSON.stringify((JSON.parse(data.petwalk_walks) || []).map(function (w) {
-          var o = {}; Object.keys(w || {}).forEach(function (f) { if (f !== 'photoKey' && f !== 'photoKeys') o[f] = w[f]; });
-          return o;
-        }));
-      } catch (e) { delete data.petwalk_walks; }
-    } else if (data.petwalk_walks) {
+    delete data.petwalk_pins; delete data.petwalk_visits;   // 지도 기록은 평문 칸에 안 싣는다 — 잠가서 따로(locPack)
+    if (data.petwalk_walks) {
       // 발도장 장소를 알아야 하므로 장소 목록(reward-rules.js)이 없는 화면에서는 올리지 않는다(발도장 없는 백업으로 덮어쓰지 않게).
       // 11/24 전국판 — 발도장이 꺼져 있으면(STAMPS_ON false) 목록이 비어 있는 게 맞다: 그때는 받은 발도장 점 없이 올린다
       // (예전엔 빈 목록이면 "못 읽었어요"로 멈춰서 백업이 늘 실패했을 것)
@@ -177,11 +260,19 @@
     state: state,
     // 올릴 내용·요약 — 카카오로 기록 지키기(account.js)도 같은 것을 맡긴다(무엇을 빼는지는 여기 SKIP·payload 한 곳)
     payload: payload, summaryOf: summaryOf,
-    // 지도 기록(위치)도 맡기기 — locSwitch: 운영자 스위치(신고 뒤) · locOn: 이 휴대폰 동의까지 · setLoc: 동의 켜기·끄기(끄면 화면이 바로 다시 올려 서버에서 뺀다)
-    locSwitch: locSwitch, locOn: locOn, setLoc: setLoc,
+    // 지도 기록(위치)도 맡기기 — locSwitch: 운영자 스위치(신고 뒤) · locOn: 이 휴대폰 동의·열쇠까지 · setLoc(on, 비밀번호): 켜기·끄기(끄면 화면이 바로 다시 올려 서버에서 뺀다)
+    // locPack·locSum: account.js가 따로 칸에 싣는 잠긴 지도 기록 · locReceive·locUnlock·locForget: 새 휴대폰에서 받아 풀기
+    locSwitch: locSwitch, locOn: locOn, setLoc: setLoc, locPack: locPack, locSum: locSum,
+    locPending: function () { return !!locPending(); }, locUnlock: locUnlock, locReceive: locReceive, locForget: locForget,
     normCode: normCode,
     // 처음 켜기(동의 뒤) — 코드를 만들고 첫 백업. 실패하면 켜지 않는다
+    // 12/04 가르시아 "비회원은 서버 백업 못 한다": 새로 켜기는 막는다 — 서버 백업은 카카오로 기록 지키기(account.js) 하나로.
+    //   이미 켠 휴대폰은 그대로 올리고(기록이 낡지 않게)·코드로 되찾기·지우기도 그대로 — 위치는 이 길로 안 보낸다.
+    canStart: function () { return false; },
     enable: function () {
+      return Promise.reject(new Error('서버 백업은 카카오로 기록 지키기로 바뀌었어요.'));
+    },
+    _enableOld: function () {
       var code = newCode();
       setState({ code: code, auto: true, consentAt: new Date().toISOString() });
       return upload(code).then(function (r) { r.code = code; return r; }, function (e) { setState(null); throw e; });
@@ -226,6 +317,7 @@
     askDue: function () {
       var s = state(), a = askState(), t = dayKey(new Date());
       if (!api.available() || (s && s.code)) return 0;
+      if (!(window.WalsonAccount && WalsonAccount.available && WalsonAccount.available())) return 0;   // 12/04 비회원 서버 백업 없음 — 카카오가 열린 기기에서만 묻는다
       if (window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn()) return 0;   // 카카오로 이미 지키는 중(account.js)
       try {
         if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return 0;
