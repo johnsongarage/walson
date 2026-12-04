@@ -1680,7 +1680,7 @@
   }
   // 장식을 얹을 머리 꼭대기(방 점) — drawDog가 그린 자리(d.box) 안에서, 걸어서 그림이 뒤집히면 가로도 뒤집는다
   function headPoint(d, dogId, px, top) {
-    var b = d.box, hd = heads[dogId];
+    var b = d.box, hd = heads[d.cutId || dogId];
     if (!b || !hd) return { x: px, y: top };
     return { x: b.x + (d.flip ? 1 - hd.hx : hd.hx) * b.w, y: top + hd.hy * b.h };
   }
@@ -1725,7 +1725,7 @@
     if (key in dogCache) return dogCache[key];
     var s = dogSrc[id];
     if (!s) return null;
-    var im = s.im, vis = DOG_VIS;
+    var im = s.im, vis = DOG_VIS * (s.h || 1);   // s.h = 옷 입은 견종 컷 높이 ÷ 앉은 컷 높이(JOB_CUTS)
     // 워킹패스 사진 도트가 옆으로 길면(누운 사진) 너무 넓어지지 않게 — 폭을 키의 1.4배까지로
     if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * 1.4 * im.naturalHeight / im.naturalWidth;
     var hh = Math.round(vis * Z * (x2 ? 2 : 1)), wd = Math.round(im.naturalWidth * hh / im.naturalHeight), c;
@@ -1739,6 +1739,47 @@
     } else c = smallCopy(im, wd, hh);
     return (dogCache[key] = c);
   }
+  // ── 옷 입은 견종 아홉 컷(12/04 가르시아 "3x3 반영 가능한 견종 반영" → "9컷 다") ──
+  // 직업 판 3×3(sian-ref/job → _dev/job-sheet-cuts.py → icons/dot-dogs/job/<id>/<칸>.png): o_sit 앉기(= 원래 그림) · o_walk 걷기 · o_happy 웃기 /
+  // w1·w2·w3 일(결재·도장·전화 · 요리 · 청소·빨래 · 배달) / r_proud 뿌듯 · r_oops 당황 · r_tired 지침·졸기. 값 = 그 컷 높이 ÷ 앉은 컷 높이(판 위 실제 크기).
+  // 걸을 땐 걷기 · 톡 하면 웃기 · 혼자 쉴 때 가끔 일 컷 · 오래 가만히 있으면 지침 · 청소기·화들짝·상황극 쏟기는 당황 · 상황극 졸기는 지침 · 상황극 끝은 뿌듯.
+  // 타는 소품(책상·개모차)·방석·꼬리콥터는 예전 한 장 그대로. 그 견종을 고른 방에서만 받는다(그림 63장을 다 받지 않게)
+  var JOB_CUTS = {
+    pom_boss: {'o_walk': 0.929, 'o_happy': 0.994, 'w1': 0.954, 'w2': 1.027, 'w3': 0.98, 'r_proud': 1.031, 'r_oops': 0.92, 'r_tired': 0.869},
+    maltipoo_boss: {'o_walk': 1.032, 'o_happy': 1.039, 'w1': 0.978, 'w2': 1.009, 'w3': 0.989, 'r_proud': 1.028, 'r_oops': 1.026, 'r_tired': 0.93},
+    bordercollie_chef: {'o_walk': 0.963, 'o_happy': 0.988, 'w1': 0.922, 'w2': 0.989, 'w3': 0.91, 'r_proud': 0.976, 'r_oops': 0.976, 'r_tired': 0.938},
+    dachs_chef: {'o_walk': 0.935, 'o_happy': 0.98, 'w1': 0.98, 'w2': 0.964, 'w3': 0.94, 'r_proud': 0.993, 'r_oops': 0.991, 'r_tired': 0.938},
+    beagle_house: {'o_walk': 1.0, 'o_happy': 1.005, 'w1': 0.923, 'w2': 1.071, 'w3': 0.891, 'r_proud': 1.073, 'r_oops': 0.755, 'r_tired': 0.441},
+    bichon_house: {'o_walk': 1.019, 'o_happy': 1.046, 'w1': 0.965, 'w2': 1.119, 'w3': 0.953, 'r_proud': 1.067, 'r_oops': 1.206, 'r_tired': 0.6},
+    frenchie_rider: {'o_walk': 1.001, 'o_happy': 1.022, 'w1': 1.12, 'w2': 0.853, 'w3': 1.119, 'r_proud': 1.072, 'r_oops': 1.062, 'r_tired': 1.044}
+  };
+  var JOB_V = 1, jobGot = {}, JOB_WORK = ['w1', 'w2', 'w3'];
+  function jobLoad(id) {
+    if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
+    Object.keys(JOB_CUTS[id]).forEach(function (n) {
+      loadImg('icons/dot-dogs/job/' + id + '/' + n + '.png?v=' + JOB_V).then(function (im) {
+        if (!im || !im.naturalWidth) return;
+        var key = id + '~' + n; dogSrc[key] = { im: im, px: true, h: JOB_CUTS[id][n] }; heads[key] = headOf(im); kick();
+      });
+    });
+  }
+  function jobCut(d, dogId, t) {   // 지금 보일 컷 이름(없으면 원래 앉은 그림)
+    if (!JOB_CUTS[dogId] || RM) return null;
+    jobLoad(dogId);
+    var a = d.act;
+    if (a && d.hop != null) {
+      d.quiet = 0;
+      if (a.kind === 'jump' || a.id === 'vacuum') return 'r_oops';
+      if (a.role || a.kind === 'play' || a.kind === 'eat') return 'o_happy';
+      return null;
+    }
+    if (d.seat) return null;
+    if (d.cut && t < d.cut.until) return d.cut.n;
+    if ((d.amp || 0) > 0.12 || moving(d)) { d.quiet = 0; return 'o_walk'; }
+    if ((d.quiet || 0) > 45) return 'r_tired';   // 오래 가만히 — 꾸벅
+    return null;
+  }
+  function jobSet(d, n, sec) { if (d && JOB_CUTS[d.gid]) { d.cut = { n: n, until: nowSec() + sec }; d.quiet = 0; } }
   // ── 걷는 움직임(11/27 가르시아 "콩콩 거리는 거 너무 어색해" → 시안 azit-dog-motion-sian.html → "C로 넣고 배포") ──
   // C 말랑 걸음: 오르내림은 둥근 곡선(화면 픽셀 단위) · 걸음 박자 = 간 바닥 거리 ÷ 보폭(뛰면 박자도 빨라짐) · 견종별 걸음 ·
   // 발 닿을 때 좌우로 뒤뚱 · 닿을 때 살짝 납작·뜰 때 살짝 길쭉 · 천천히 출발·도착 전 줄이기 · 뛸 땐 가는 쪽으로 기울기 ·
@@ -1782,25 +1823,29 @@
     return p;
   }
   function idleStep(d, t, dt) {   // 쉴 때 가끔 갸웃·두리번(내 방·친구 방 모두)
-    d.still = (d.still || 0) + dt;
+    d.still = (d.still || 0) + dt; d.quiet = (d.quiet || 0) + dt;
     if (d.idle) {
       var a = t - d.idle.t0;
       if (a > IDLE_LEN[d.idle.kind]) { d.idle = null; d.still = 0; d.idleNext = 2.5 + Math.random() * 3.5; }
     } else if (d.still > (d.idleNext || 3)) {
+      if (JOB_CUTS[d.gid] && d.quiet < 40 && Math.random() < 0.55 && !(d.cut && t < d.cut.until + 4)) {   // 옷 입은 견종 — 갸웃 대신 가끔 일하는 컷(12/04)
+        d.cut = { n: JOB_WORK[Math.floor(Math.random() * 3)], until: t + 3 + Math.random() * 1.5 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
+      }
       d.idle = { kind: 'tilt', t0: t, side: d.flip ? -1 : 1 };
     }
   }
   function motionBusy(d) {   // 걷기 끝·툭·갸웃 동안은 매 화면 그린다
     var t = nowSec();
-    return !RM && ((d.amp || 0) > 0 || !!d.idle || t - (d.stopT0 || -9) < 0.5);
+    return !RM && ((d.amp || 0) > 0 || !!d.idle || t - (d.stopT0 || -9) < 0.5 || (!!d.cut && t < d.cut.until + 0.2));
   }
 
   // 바닥 (px, py)에 발을 딛고 서 있는 강아지 — 발밑에 그림자. 걷는 모양은 poseOf(위)
   // 기울이거나 찌그러뜨릴 땐 ctx를 발 가운데 축으로 돌려 둔 채 돌려준다 — 머리 장식·입에 문 공도 같은 묶음으로 그린 뒤 render가 되돌린다(d.tf)
   function drawDog(d, dogId, px, py) {
-    d.headX = null; d.gid = dogId;
+    d.headX = null; d.gid = dogId; d.cutId = null;
     if (copter && d === host && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
-    var b = dogBitmap(dogId);
+    var cn = jobCut(d, dogId, nowSec()), b = cn && dogBitmap(dogId + '~' + cn);
+    if (b) { d.cutId = dogId + '~' + cn; dogId = d.cutId; } else b = dogBitmap(dogId);
     if (!b) { d.box = null; return py - DOG_VIS; }
     var w = b.width / Z, h = b.height / Z;
     var sink = d.sink || 0;   // 방석에 앉은 만큼 내려앉음(11/24) — 앉는 점 아래로 내려간 다리는 방석 앞에 가려진다
@@ -5589,11 +5634,11 @@
       if (st.do === 'sit') { if (deskSit()) { pl.until = function () { return deskSeated() && !host.act; }; pl.end = now + 9; } }
       else if (st.do === 'say') { if (!st.seated || deskSeated()) { sayFor(d, pick(st.pool), st.sec || 3); if (st.wait !== false) pl.end = now + (st.sec || 3); } }
       else if (st.do === 'wait') pl.end = now + st.sec;
-      else if (st.do === 'nod') { SV.nod = { t0: now, sec: st.sec }; fxAdd('zzz', st.sec + 0.3); pl.end = now + st.sec; }
+      else if (st.do === 'nod') { jobSet(d, 'r_tired', st.sec); SV.nod = { t0: now, sec: st.sec }; fxAdd('zzz', st.sec + 0.3); pl.end = now + st.sec; }
       else if (st.do === 'sink') { SV.sinkFrom = playSinkAt(now); SV.nod = null; SV.sinkTo = st.to; SV.sinkT0 = now; SV.sinkDur = st.sec; pl.end = now + st.sec; }
-      else if (st.do === 'shake') SV.shake = { id: st.item || 'desk_boss', t0: now, sec: st.sec };
+      else if (st.do === 'shake') { jobSet(d, 'r_oops', Math.max(1.4, st.sec || 0)); SV.shake = { id: st.item || 'desk_boss', t0: now, sec: st.sec }; }
       else if (st.do === 'fx') fxAdd(st.name, st.sec, st.at);
-      else if (st.do === 'spill') { if (spillSnacks(st.n || 6, now)) pl.end = now + 0.75; }
+      else if (st.do === 'spill') { jobSet(d, 'r_oops', 1.8); if (spillSnacks(st.n || 6, now)) pl.end = now + 0.75; }
       else if (st.do === 'go') {
         var to = st.to === 'bits' ? bitsSpot() : st.to === 'jar' ? jarSpot() : st.to === 'away' ? awaySpot() : null;
         if (to) { stopAct(d); d.ti = to.i; d.tj = to.j; d.fast = true; pl.face = to.fx; pl.until = function () { return !moving(host) && !host.mode; }; pl.end = now + 8; }
@@ -5630,7 +5675,7 @@
   function playRestore() { SV.jarDown = false; SV.bits = []; SV.eat = null; }
   function playFinish() {
     var was = PLAY; PLAY = null; kidsAway(false);
-    if (was) { playTrack('done', was); playChip(was); }
+    if (was) { playTrack('done', was); playChip(was); jobSet(host, 'r_proud', 2.2); }   // 옷 입은 견종 — 끝나면 뿌듯(12/04)
     host.rest = deskSeated() ? DESK_STAY : 6 + Math.random() * 4; lastTouch = Date.now();
     if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 5000);   // 시험 판은 다시
     kick();
