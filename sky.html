@@ -459,6 +459,7 @@ const SHARED = !!D.shared;
 // 그 달 별자리만 보여 주고 별 하나 다가가기·문구·새 별 날아오기·로켓·UFO·별똥별·저절로 돌기는 하지 않는다. 저장하면 진짜 하늘(?new=1)에서 문구가 완성된다
 const BGM = /[?&]bg=1(&|$)/.test(location.search);   // 받은 하늘(# 뒤 글자)·잘린 링크 — 흐린 판·행성 문·2D 없이 3D만
 let view = '3d', sel = 0, toastT = 0;
+var ARRIVE_FOCUS = /[?&](new|w|day)=/.test(location.search);
 let focus = null, back2d = false;   // 별 하나를 보는 중(focusOn) · 2D에서 별을 눌러 잠깐 3D로 왔는지
 const wid = (w) => (w ? (WalsonStore.walkId ? WalsonStore.walkId(w) : String(w.endedAt || w.loggedAt || w.startedAt || w.date || '')) : '');
 try { if (localStorage.getItem(VIEW_KEY) === '2d') view = '2d'; } catch (e) { /* 3D로 */ }
@@ -743,7 +744,9 @@ function focusOn(i, s, o) {
   paintRecord(i, s, o);
   loadPhotos(s);
   $('fdim').classList.add('on');
-  if (!was) { try { history.pushState({ skyFocus: 1 }, ''); } catch (e) { /* 뒤로 가기로 못 닫아도 × */ } }
+  // 12/04 가르시아 "산책 마치고 뒤로 가기 한 번 눌렀는데 별자리 화면이" — 주소로 바로 연 별(?new·?w·?day)은 뒤로 가기 = 이 화면 나가기
+  if (!was && !ARRIVE_FOCUS) { try { history.pushState({ skyFocus: 1 }, ''); } catch (e) { /* 뒤로 가기로 못 닫아도 × */ } }
+  ARRIVE_FOCUS = false;
 }
 function unfocus(fromPop) {
   if (!focus) return;

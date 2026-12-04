@@ -7227,7 +7227,11 @@
     function setS(s) { try { localStorage.setItem(KEY, JSON.stringify({ s: s, t: Date.now() })); } catch (e) { /* 저장 못 하면 처음부터 */ } }
     function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
     if (!TOUR_ON) return;
-    if (/[?&]again=1/.test(location.search)) setS('house');
+    if (/[?&]again=1/.test(location.search)) {
+      setS('house');
+      // 12/04 가르시아 "뒤로 가기 했더니 모델하우스·입주식이 또" — again은 한 번만 먹게 주소에서 뺀다(뒤로 와도 처음부터 다시 안 함)
+      try { history.replaceState(null, '', location.pathname + '?tour=1'); } catch (e) { /* 그대로 */ }
+    }
     var s0 = getS() || 'house';
     if (s0 === 'sky') s0 = 'house';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
     if (s0 === 'done') { try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
@@ -7467,7 +7471,7 @@
       var now = el2('button', 'main', '지금 산책 나가기'), later = el2('button', '', '다음 산책 때');
       now.type = later.type = 'button';
       row.appendChild(now); row.appendChild(later); c.appendChild(p); c.appendChild(row); document.body.appendChild(c);
-      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); location.href = 'go.html'; });
+      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } location.href = 'go.html'; });   // 뒤로 오면 그냥 아지트
       later.addEventListener('click', function () {
         track('end', 'later'); setS('done'); c.remove();
         cleanup();
