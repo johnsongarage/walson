@@ -958,7 +958,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=60"></script>
+<script src="azit-room.js?v=61"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -1062,8 +1062,8 @@
   // 12/01 매끈한 소품을 방 점 크기 도트로(가르시아 "1번이야") → 같은 날 "고화질 유지할 수 있는 건 하자" — 원본(sian-ref/azit-hd/smooth-orig)으로 되돌림(v5)
   var PIXEL_V = ['coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'coffee_cup', 'desk_boss', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef',
     'shelf_cloud', 'shelf_cubby', 'shelf_ladder', 'shelf_wall', 'pet_stairs', 'table_small', 'telescope', 'stroller', 'toy_bone', 'toy_chicken', 'carrot_plush', 'lamp_stand', 'lamp_stand_on'];
-  function hdV(n) { return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 5 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return n === 'desk_boss_win' ? 10 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  function hdV(n) { if (n === 'nameplate') return 9; return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 5 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
+  function picV(n) { return n === 'desk_boss_win' ? 10 : n === 'nameplate' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
@@ -1375,15 +1375,29 @@
     var ks = Object.keys(plateCache); if (ks.length > 8) delete plateCache[ks[0]];
     return (plateCache[name] = c);
   }
-  // 입주 선물 문패(12/04) — 판 가운데(그림 높이 52~92%)에 "○○네 아지트"(12/04 저녁 새 입주식 대본, 처음엔 "○○네 집"). 줄인 뒤 화면 픽셀에 바로 써서 또렷하게
-  function namedPlate(c, name) {
-    var g = c.getContext('2d'), W2 = c.width, H2 = c.height, maxW = W2 * 0.76, text = name ? name + '네 아지트' : '우리 아지트', px = Math.round(H2 * 0.3);
+  // 입주 선물 문패(12/04) — 판(그림 높이 52~92% — 평평한 원본 기준)에 "○○네 아지트"(12/04 저녁 새 입주식 대본, 처음엔 "○○네 집").
+  // 12/04 밤 가르시아 "방 벽 각도대로 기울게": 그림은 왼쪽 벽 기울기로 민 판(_dev/azit-plate-tilt.py, 오른쪽 벽엔 뒤집혀 걸림) — 글씨도 같은 기울기로.
+  // 이름이 길면(같은 날 "길어지면 어떻게") — 한 줄에 들어가면 한 줄, 아니면 "○○네" / "아지트" 두 줄, 그래도 넘치면 글씨를 줄이고(7px까지) 마지막엔 가로로 눌러 맞춤(이름은 자르지 않음)
+  var PLATE_SL = 0.4325;
+  function namedPlate(c, name, flip) {
+    var g = c.getContext('2d'), W2 = c.width, H2 = c.height, sh = PLATE_SL * W2, FH = H2 - sh;   // FH = 민 판의 원래(평평한) 높이
+    if (flip) g.setTransform(1, PLATE_SL, 0, 1, 0, 0); else g.setTransform(1, -PLATE_SL, 0, 1, 0, sh);   // 왼쪽 벽: 오른쪽이 올라감 · 오른쪽 벽: 왼쪽이 올라감
+    var maxW = W2 * 0.74, top = FH * 0.55, bot = FH * 0.9, mid = (top + bot) / 2;
+    var one = name ? name + '네 아지트' : '우리 아지트', lines = [one], px = Math.round(FH * 0.27);
     var fit = function (t, k) { g.font = '900 ' + k + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
-    while (px > 6 && !fit(text, px)) px--;
+    var lim = Math.max(8, Math.round(FH * 0.19));   // 한 줄로 이보다 작아지면 두 줄로
+    while (px > lim && !fit(one, px)) px--;
+    if (!fit(one, px) && name) {
+      lines = [name + '네', '아지트']; px = Math.round((bot - top) * 0.44);
+      while (px > 7 && !(fit(lines[0], px) && fit(lines[1], px))) px--;
+    }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    var y = H2 * 0.71;
-    g.fillStyle = 'rgba(255, 236, 190, .8)'; g.fillText(text, W2 / 2, y + Math.max(1, px * 0.08), maxW);
-    g.fillStyle = '#4a2c10'; g.fillText(text, W2 / 2, y, maxW);
+    lines.forEach(function (t, i) {
+      var y = lines.length === 1 ? mid : mid + (i - 0.5) * px * 1.08;
+      g.fillStyle = 'rgba(255, 236, 190, .8)'; g.fillText(t, W2 / 2, y + Math.max(1, px * 0.08), maxW);
+      g.fillStyle = '#4a2c10'; g.fillText(t, W2 / 2, y, maxW);
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
   }
   function hdBitmap(n, w, h, flip) {
     var named = (n === 'desk_boss' || n === 'nameplate') && plateName;
@@ -1397,7 +1411,7 @@
     var g = c.getContext('2d');
     if (flip) { g.translate(W2, 0); g.scale(-1, 1); }
     g.drawImage(GRID_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? pixelCopy(im, dw, dh) : smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
-    if (n === 'nameplate') namedPlate(c, plateName);
+    if (n === 'nameplate') namedPlate(c, plateName, flip);
     if (/^(bubble_|panel_guestbook|stamp_regular|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
     else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
     return (bmpCache[key] = c);
@@ -5302,8 +5316,9 @@
     var kind = null;
     if (it.wall) {   // 벽 소품 — 모서리를 넘기면 다른 벽으로(그림도 그 벽 방향으로 뒤집힌다)
       var side = ax >= CORNER ? 'R' : 'L', u = side === 'R' ? (ax - CORNER) / 2 : (CORNER - ax) / 2;
-      u = Math.max(4, Math.min(side === 'R' ? 97 : 66, u));   // 오른쪽 벽 끝까지 · 왼쪽 벽은 문 앞까지(11/26 고해상도 방)
+      u = Math.max(4, Math.min(side === 'R' ? 97 : 92, u));   // 오른쪽 벽 끝까지 · 왼쪽 벽은 문 위까지(12/04 밤 가르시아 "문 위에 — 설치 영역 넓혀 줘", 예전 66 = 문 앞까지)
       var h = wallH(side, u, ay);
+      if (side === 'L' && u > DOOR_U[0]) { var ph = pic(it.spr); h = Math.max(h, DOOR_U[1] + (ph ? ph.height / 2 : 12) + 2); }   // 문 자리(u 64~92)에선 문틀 위로만
       state.pos[it.id] = { wall: side, u: Math.round(u * 10) / 10, h: Math.round(Math.max(30, Math.min(140, h)) * 10) / 10 };
       kind = 'wall';
     } else if (it.decal && it.move) {   // 옮길 수 있는 깔개(배변판, 11/24) — 그림 네 끝이 바닥 밖으로 안 나가게
@@ -5407,6 +5422,7 @@
   // ── 꾸미기 동안 외출(12/03 가르시아 "편집 모드를 만들어서 강아지를 잠깐 다른 곳에 보내고 · 끝내고 돌아오면 가끔 나가서 맛있는 거 얻어 왔다고 주인한테 자랑") ──
   // [✎ 꾸미기]를 열면 우리 개는 하던 걸 멈추고 문으로 걸어가 흐려지며 나간다(소품을 옮기는 동안 방에 없음). 꾸미기를 끝내면 문에서 나타나 방 앞쪽으로 오고,
   // 6초 넘게 나가 있었으면 열에 넷쯤 입에 간식(점 그림 TREATS)을 물고 와 자랑 → 잠시 뒤 냠. 아니면 "다녀왔어!" 한마디. 내 방에서만(모델하우스 편집·친구 방은 그대로)
+  var DOOR_U = [64, 76];   // 왼쪽 벽 문 자리 시작 u · 문틀 꼭대기 높이 h(방 점 — room.webp 문 x 170~375px · 꼭대기 712px)
   var DOOR_PT = [130, 273], away = null, brag = null, BRAG_P = 0.4;
   var TREAT_COL = { o: '#6b2a1e', S: '#c0573f', H: '#e8876a', c: '#5a3518', C: '#d9a05b', k: '#7a4a22', W: '#f6ead0', b: '#9b7b55' };
   var TREATS = [
@@ -7460,7 +7476,7 @@
       var DOOR = PAW_PT[0], NPC_H = DOG_VIS * K;
       [TOUR_ART.cart, TOUR_ART.cloche, TOUR_ART.cakeLit, TOUR_ART.cakeOut].forEach(function (u) { var im = new Image(); im.src = u; });   // 미리 받아 두기(바꿔 끼울 때 깜빡이지 않게)
       var bossAt = P(22, 66), chefAt = P(50, 78), cartAt = P(70, 82);
-      var PLATE_AT = P(56, 10);   // 문패(nameplate 기본 자리 — 오른쪽 벽 u 58) 아래 바닥
+      var PLATE_AT = { x: PAW_PT[3][0], y: PAW_PT[3][1] };   // 문패(기본 자리 — 문 위) 아래, 문 앞 바닥
       function npc(src, tag, gid) {
         var w = el2('div', 'tr-npc'); var im = el2('img'); im.src = src; im.alt = ''; im.style.height = NPC_H + 'px'; im.style.display = 'block';
         w.appendChild(im); var t = el2('span', 'tr-tag', tag); t.style.top = NPC_H + 2 + 'px'; w.appendChild(t);
