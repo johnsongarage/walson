@@ -19,7 +19,7 @@
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_loc_backup|walson_loc_key|walson_loc_pending|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
 
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function state() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
@@ -30,6 +30,18 @@
   function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function askState() { try { return JSON.parse(localStorage.getItem(ASK_KEY)) || {}; } catch (e) { return {}; } }
   function setAsk(a) { try { localStorage.setItem(ASK_KEY, JSON.stringify(a)); } catch (e) { /* 이번만 */ } }
+  // 열어 본 날(12/04 가르시아 "앱 사용 3번으로" → 서로 다른 3일) — 날짜만 최근 30일, 위치와 상관없음. 이 휴대폰·이 브라우저에서만 센다
+  var VISIT_KEY = 'walson_visit_days', ASK_VISITS = 3;
+  function visitList() { try { var v = JSON.parse(localStorage.getItem(VISIT_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function recordVisit() {
+    if (document.prerendering || localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_admin_token')) return;
+    if (/[?&]warm=1/.test(location.search)) return;   // 아지트 미리 받기 칸은 안 센다
+    var t = dayKey(new Date()), v = visitList();
+    if (v.indexOf(t) >= 0) return;
+    v.push(t);
+    try { localStorage.setItem(VISIT_KEY, JSON.stringify(v.slice(-30))); } catch (e) { /* 이번만 */ }
+  }
+  try { if (document.prerendering) document.addEventListener('prerenderingchange', recordVisit, { once: true }); else recordVisit(); } catch (e) { /* 그대로 */ }
   function walkedDays() {
     var seen = {}, n = 0, walks = [];
     try { walks = (window.WalsonStore ? WalsonStore.walks() : JSON.parse(localStorage.getItem('petwalk_walks') || '[]')) || []; } catch (e) { walks = []; }
@@ -319,19 +331,26 @@
       before.parentNode.insertBefore(a, before);
     },
     // 묻기 — 지금 물을 때면 산책 기록이 있는 날 수, 아니면 0([산책]이 부른다)
-    askDue: function () {
+    // 지금 물을 때면 { n, why } — why 'walk' = 산책 기록 있는 날 5일, 'visit' = 서로 다른 3일 열어 봄(12/04). 아니면 null
+    dueInfo: function () {
       var s = state(), a = askState(), t = dayKey(new Date());
-      if (!api.available() || (s && s.code)) return 0;
-      if (!(window.WalsonAccount && WalsonAccount.available && WalsonAccount.available())) return 0;   // 12/04 비회원 서버 백업 없음 — 카카오가 열린 기기에서만 묻는다
-      if (window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn()) return 0;   // 카카오로 이미 지키는 중(account.js)
+      if (!api.available() || (s && s.code)) return null;
+      if (!(window.WalsonAccount && WalsonAccount.available && WalsonAccount.available())) return null;   // 12/04 비회원 서버 백업 없음 — 카카오가 열린 기기에서만 묻는다
+      if (window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn()) return null;   // 카카오로 이미 지키는 중(account.js)
       try {
-        if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return 0;
-      } catch (e) { return 0; }
-      if (window.WalsonInApp && WalsonInApp.name) return 0;
-      if (a.last === t || (a.until && t < a.until)) return 0;
-      var n = walkedDays();
-      return n >= ASK_DAYS ? n : 0;
+        if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return null;
+      } catch (e) { return null; }
+      if (window.WalsonInApp && WalsonInApp.name) return null;
+      if (a.until && t < a.until) return null;
+      var n = walkedDays(), v = visitList().length;
+      if (n >= ASK_DAYS) return { n: n, why: 'walk' };
+      if (v >= ASK_VISITS) return { n: v, why: 'visit' };
+      return null;
     },
+    // 판으로 묻기는 하루 한 번까지, 방 위 띠(아지트)는 [나중에]·✕ 전까지 늘
+    askDue: function () { var d = api.dueInfo(), a = askState(); return d && a.last !== dayKey(new Date()) ? d.n : 0; },
+    askWhy: function () { var d = api.dueInfo(); return d ? d.why : ''; },
+    bandDue: function () { return !!api.dueInfo(); },
     askShown: function () { var a = askState(); a.last = dayKey(new Date()); setAsk(a); },
     askLater: function () { var a = askState(), d = new Date(); d.setDate(d.getDate() + ASK_AGAIN); a.until = dayKey(d); setAsk(a); },
     // 화면을 열 때: 켜져 있고 자동이고 내용이 바뀌었으면 조용히 올린다(10분에 한 번까지)
