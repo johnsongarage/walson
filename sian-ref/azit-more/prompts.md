@@ -21,6 +21,18 @@ Pure white background (#FFFFFF), including gaps inside the object (between the l
 **고화질 판(1판 문장, 도트 소품보다 매끈한 고해상도로 받고 싶을 때):** 위 프롬프트에서 화풍 문장만 `a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette`로 바꾸고 Pixel grid 줄은 빼고 `Proportions: about 1:1` 로. 단, 12/01 결정(아지트는 도트 하나)대로 앱에 넣을 땐 `azit-asset.py`가 도트로 맞춘다 — 고화질 그대로 쓰려면 소품 원본 규칙(`_dev/azit-hd-app.py`, `HD_NAMES`)으로 넣는다.
 
 ---
+
+## 개껌 (2026-12-04 — 입주식 선물, 첫 산책 뒤 정식 소품 · 던질 수 있는 장난감)
+
+가르시아 12/04 "뼈다귀 말고 개껌으로 · 원조 뼈다귀는 나중에 특별한 방법으로" — 기존 `bone`(toy_bone)은 원조 뼈다귀로 남기고, 개껌은 새 소품(`azit-room.js` `ITEMS` 맨 뒤에 붙임 · `azit.html` `BALLS`에 추가). 크기는 `toy_bone`과 비슷한 작은 바닥 소품(가로 약 18점). 붙이는 그림은 `sian-ref/azit-style/style-ref.png`, 넣기는 `python3 _dev/azit-asset.py 그림 이름 --width 18 --kind item`.
+카트 프롬프트와 같은 틀에서 `Draw ONE object only:` 줄과 크기만 바꾼다:
+```
+Pixel grid: the object is about 18 × 8 big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.
+Draw ONE object only: a single dog chew — a rolled rawhide chew stick with a knot at each end, light tan with a slightly darker twisted band across the middle.
+```
+(각도는 카트와 같은 바닥 소품 문장. 흰 바탕·금지 목록도 그대로.)
+
+---
 ## 기준 프롬프트 2판 — 왈슨 도트로 통일 (2026-12-01 저녁)
 
 가르시아 12/01 "매끈함과 도트가 뒤섞여" → "1번이야(도트 통일)" → "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응하도록".
