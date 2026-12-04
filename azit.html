@@ -7285,6 +7285,7 @@
       '.tr-dark{position:absolute;inset:0;background:rgba(6,7,22,.86);transition:opacity 1s ease;pointer-events:none}' +
       '.tr-dark.on{opacity:1}.tr-dark.off{opacity:0}' +
       '.tr-go{white-space:nowrap;position:fixed;z-index:4100;left:50%;bottom:calc(env(safe-area-inset-bottom) + 136px);transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.3);min-height:48px;padding:0 28px;border:0;border-radius:99px;background:#ffe9a8;color:#2b2410;font:inherit;font-size:17px;font-weight:900;cursor:pointer}' +
+      '.tr-go.in-room{position:absolute;bottom:12px;z-index:30}' +
       '.tr-skip{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:4100;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(20,20,30,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '.tr-layer{position:absolute;inset:0;z-index:6;pointer-events:none;line-height:normal}' +
       '.tr-block{position:absolute;inset:0;z-index:5;pointer-events:auto}' +
@@ -7411,9 +7412,27 @@
       }
       at(nk >= 0 ? 9200 : 4600, function () {
         if (gone) return;
-        back = el2('button', 'tr-go', '내 방으로 돌아가기'); back.type = 'button'; document.body.appendChild(back);
-        back.addEventListener('click', function () { home('tap'); });
+        // 12/04 밤 가르시아 "줄바뀜되니까 '내 방으로 가기' · 아지트 하단에" — 방 판 아래 가운데
+        back = el2('button', 'tr-go in-room', '내 방으로 가기'); back.type = 'button'; $('stage').appendChild(back);
+        back.addEventListener('click', function (e) { e.stopPropagation(); home('tap'); });
       });
+      // 남아서 다른 걸 하면(방·판·다른 모델하우스를 누르거나 굴림) 안내를 접고 마음껏 구경 — 아래 판 [내 방 보기]로 내 방에 오면 입주식
+      // (12/04 밤 가르시아 "그 밑에 어차피 내 방 가기가 보이거든 — 남아서 다른 거 하면 그 버튼을 사라지게")
+      var stayed = false, armT = Date.now() + 1200;
+      function stay(e) {
+        if (stayed || gone || !alive || Date.now() < armT) return;
+        if (e && e.target && e.target.closest && e.target.closest('.tr-go, .tr-skip')) return;
+        stayed = true; gone = true; clearAt();
+        document.removeEventListener('pointerdown', stay, true); window.removeEventListener('wheel', stay, true);
+        if (back) back.remove(); if (cap) { cap.remove(); cap = null; }
+        guestLamp = true; staticDirty = true; dark.classList.add('off'); setTimeout(function () { dark.remove(); }, 1000);
+        blockOn(false); freeze(false); kick(); track('house', 'stay'); setS('cer');
+        var iv = setInterval(function () {
+          if (!alive) { clearInterval(iv); return; }
+          if (view === -1) { clearInterval(iv); freeze(true); at(500, function () { run('cer'); }); }
+        }, 400);
+      }
+      document.addEventListener('pointerdown', stay, true); window.addEventListener('wheel', stay, true);
       at(17000, function () { if (!gone) caption('이제 ' + myName2() + '의 집도 꾸며볼까요?'); });
       at(20000, function () { home('auto'); });
       function home(how) {
