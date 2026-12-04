@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <script>/* 화면 바뀜 기록기 — ?trace=1이면 이 세션 동안 켜짐, ?trace=0이면 끔(screen-trace.js) */try{var q=location.search;if(/[?&]trace=1/.test(q))sessionStorage.setItem('walson_trace','1');if(/[?&]trace=0/.test(q))sessionStorage.removeItem('walson_trace');if(sessionStorage.getItem('walson_trace'))document.write('<script src="screen-trace.js?v=1"><\/script>')}catch(e){}</script>
+<!-- 12/04 밤 가르시아 "모델하우스 보러 가는 전환이 너무 빨라 — 어두워졌다가 로드되게": 첫 별 화면이 어두워진 뒤 ?fade=1로 오면 처음부터 검게 덮고, 모델하우스가 그려지면 천천히 걷는다(__trLift, 늦어도 4초) -->
+<style>html.tr-pre::after{content:'';position:fixed;inset:0;z-index:99999;background:#06071a;pointer-events:none;transition:opacity 1.4s ease}html.tr-pre.tr-lift::after{opacity:0}</style>
+<script>(function(){if(!/[?&]fade=1/.test(location.search))return;var h=document.documentElement;h.classList.add('tr-pre');var done=false;window.__trLift=function(){if(done)return;done=true;h.classList.add('tr-lift');setTimeout(function(){h.classList.remove('tr-pre','tr-lift')},1500);try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])fade=1&?/,'$1').replace(/[?&]$/,''))}catch(e){}};setTimeout(window.__trLift,4000)})();</script>
 <!-- 탭 사이를 부드럽게(12/03 가르시아 "탭 이동이 느리게 느껴져" → A안): 빈 화면 대신 앞 화면이 짧게 스르르 바뀐다. 최신 크롬·사파리만, 동작 줄이기면 끔 -->
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: .16s; } }</style>
 <!-- 미리 받기 판(?warm=1 — 12/03 가르시아 "로딩 화면에서 아지트가 백그라운드에서 미리 로딩되게"): 다른 탭이 숨은 칸(iframe)으로 열어 그림·스크립트를 휴대폰에 받아 둔다(sw.js 캐시).
@@ -7289,7 +7292,7 @@
     }
     var s0 = getS() || 'house';
     if (s0 === 'sky') s0 = 'house';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
-    if (s0 === 'done') { try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
+    if (s0 === 'done') { if (window.__trLift) window.__trLift(); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
     var ZS = { s: 1, tx: 0, ty: 0 };   // 입주식 줌인 상태(말풍선 자리 맞추기)
     var TM = [], layer = null, block = null, skipBtn = null, cap = null, alive = true;
     function at(ms, f) { TM.push(setTimeout(function () { if (alive) f(); }, ms)); }
@@ -7390,7 +7393,7 @@
     var darkEl = null;
     if (s0 === 'house') { ensureLayer(); blockOn(true); darkEl = el2('div', 'tr-dark'); layer.insertBefore(darkEl, layer.firstChild); }   // 내 방이 먼저 비치지 않게 처음부터 어둡게
     if (['house', 'cer'].indexOf(s0) >= 0 && state.hidden.indexOf('nameplate') < 0) { state.hidden.push('nameplate'); save(); refreshModel(); staticDirty = true; }   // 입주식 전엔 문패를 방에서 치워 둠(초창기 강아지는 이미 가졌을 수 있어서)
-    setTimeout(function () { run(s0); }, 60);
+    setTimeout(function () { run(s0); if (window.__trLift) setTimeout(window.__trLift, 700); }, 60);   // 첫 별 화면에서 어둡게 넘어왔으면 방이 그려진 뒤 걷음
     function run(s) {
       setS(s);
       if (s === 'house') return house();
@@ -7413,7 +7416,7 @@
       var back = null, gone = false;
       function click() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 진동 없는 기기 */ } }
       function quirk(t) { at(t, function () { if (!gone) sayFor(host, ['킁킁', '♪', '?', '왈!'][Math.floor(Math.random() * 4)], 1.4); }); }   // 그 집 강아지가 엉뚱하게 한마디
-      at(1700, function () {   // 딸깍
+      at(window.__trLift ? 2900 : 1700, function () {   // 딸깍 — 어둡게 넘어왔으면 막이 걷히고 불 꺼진 방을 잠깐 본 뒤
         guestLamp = true; staticDirty = true; kick(); dark.classList.add('off'); click();
         caption('이렇게 꾸미는 것도 가능하고요');
       });

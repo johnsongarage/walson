@@ -507,8 +507,17 @@
     var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '다른 집은 어떻게 꾸몄을까?';
     var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '일단 우리 집부터 들어가 볼래요';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
-    enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'; });
-    skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); location.href = REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'; });   // 모델하우스만 건너뛰고 입주식은
+    // 12/04 밤 가르시아 "모델하우스 보러 가는 전환이 너무 빨라 — 어두워졌다가 로드되게": 화면이 검게 잠긴 뒤 넘어가고, 아지트는 검게 열려 천천히 밝아짐(?fade=1)
+    function leave(url) {
+      if (document.querySelector('.fs-fade')) return;
+      var f = document.createElement('div'); f.className = 'fs-fade';
+      f.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#06071a;opacity:0;transition:opacity .9s ease;pointer-events:auto';
+      document.body.appendChild(f);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '1'; }); });
+      setTimeout(function () { location.href = url + '&fade=1'; }, REDUCE ? 0 : 950);
+    }
+    enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); leave(REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'); });
+    skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); leave(REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'); });   // 모델하우스만 건너뛰고 입주식은
     row.appendChild(enter); row.appendChild(skip);
     bot.appendChild(row); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);
