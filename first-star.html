@@ -463,7 +463,7 @@
     // 별자리 이야기는 ⑥이, 모델하우스 → 입주식 → 산책 나가기·홈 화면 권하기는 아지트 소개(azit.html?tour=1)가 이어서 한다
     var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk az-in'; enter.style.setProperty('--d', '1.3s'); enter.textContent = '모델하우스 보러 가기';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
-    enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = 'azit.html?tour=1'; });
+    enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'; });
     bot.appendChild(enter); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);
     words.appendChild(w);
@@ -564,8 +564,9 @@
 
   // 워킹패스 프로필에 이름·견종만(첫 만남 카드와 같게 — 사진·카드 번호는 나중에). 아지트 강아지는 견종 따라(dogAuto) 저절로
   var saved = false;
+  var REPLAY = q.has('replay');   // 12/04 설정 판 [처음 화면 다시 보기] — 다시 보기만, 프로필은 그대로
   function saveDog(note) {
-    if (saved) return true;
+    if (saved || REPLAY) return true;
     if (!st.typed || !st.name) return true;   // 이름을 안 받았으면(건너뜀) 저장할 것 없음
     var p = (window.WalsonStore && WalsonStore.profile()) || {};
     p.name = st.name;
@@ -664,7 +665,7 @@
     else if (e.key === 'ArrowLeft' && st.cur > 0) { st.auto = false; show(st.cur - 1); }
   });
   // 건너뛰기 — [아지트] 첫 만남 카드(이름·견종을 거기서 적음 — 사진으로 그리기도 거기)
-  $('skip').addEventListener('click', function (e) { e.stopPropagation(); track('skip'); location.replace(saved ? 'azit.html' : 'azit.html?first=1'); });
+  $('skip').addEventListener('click', function (e) { e.stopPropagation(); track('skip'); location.replace(saved || REPLAY ? 'azit.html' : 'azit.html?first=1'); });
 
 
   // ── 3D가 실리기 전(또는 못 그릴 때) 까는 2D 밤하늘 — 같은 색·같은 빛망울 느낌. star면 새 별(흰빛)도 ──

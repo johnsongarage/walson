@@ -83,30 +83,6 @@
     return box;
   }
 
-  // 시작 화면 다시 보기 — index.html #splash와 같은 그림·글(2초, 누르면 바로 닫힘)
-  function replaySplash() {
-    if (document.getElementById('splash')) return;
-    if (!document.querySelector('link[href^="splash.css"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'splash.css?v=2'; document.head.appendChild(l); }
-    var root = document.documentElement, hadNo = root.classList.contains('no-splash');
-    root.classList.remove('no-splash');
-    var s = el('div'); s.id = 'splash'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', '왈슨, 우리 동네 강아지 산책 앱');
-    s.style.opacity = '0';
-    var m = el('div', 'splash-main'), im = document.createElement('img');
-    im.src = 'icons/walson-logo.webp?v=2'; im.alt = ''; im.width = 900; im.height = 732;
-    m.appendChild(im); m.appendChild(el('div', 'splash-name', '왈슨')); m.appendChild(el('div', 'splash-tag', '우리 동네 강아지 산책 앱'));
-    s.appendChild(m); s.appendChild(el('div', 'splash-by', '제작자 johnsongarage'));
-    document.body.appendChild(s);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { s.style.opacity = ''; }); });
-    var gone = false;
-    function leave() {
-      if (gone) return; gone = true;
-      s.classList.add('is-leaving');
-      setTimeout(function () { s.remove(); if (hadNo) root.classList.add('no-splash'); }, 500);
-    }
-    s.addEventListener('click', leave);
-    setTimeout(leave, 2400);
-  }
-
   window.WalsonQuickSet = {
     attach: function (btn, opt) {
       opt = opt || {};
@@ -181,9 +157,9 @@
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
         link('walk-type.html', '산책 유형 테스트');
-        // 오프닝 로고 다시 보기(12/04 가르시아 "오프닝 로고 설정에서 재연하게 버튼 달아줘") — 앱을 열 때 나오는 시작 화면(splash.css)을 이 자리에서 한 번 더
-        var rp = link('#', '오프닝 로고 다시 보기');
-        rp.addEventListener('click', function (e) { e.preventDefault(); open(false); replaySplash(); });
+        // 처음 화면 다시 보기(12/04 가르시아 "인트로 이름 적고 하는 연출까지 다시 재연") — 첫 별 화면(이름·견종·별자리) → 방 → 모델하우스 → 입주식.
+        // replay=1: 적는 이름·견종은 저장하지 않는다(프로필 그대로)
+        link('first-star.html?again=1&replay=1', '처음 화면 다시 보기');
         // 샘플 — 앱 안에서 켜는 버튼은 이 한 줄뿐(주소 sample/와 같은 곳으로 간다)
         var sOn = false;
         try { sOn = localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { sOn = false; }
