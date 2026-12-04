@@ -22,6 +22,20 @@ Pure white background (#FFFFFF), including gaps inside the object (between the l
 
 ---
 
+## 원조 멍주민 명패 (2026-12-04 — 초창기 강아지 전용, 벽에 거는 소품)
+
+가르시아 12/04 "초창기 유저에게만 · 12월 31일 전까지 · 귀엽고 참신한 것" → "원조 멍주민". 2026-12-31까지 왈슨을 쓴 휴대폰만 받는다(`azit-room.js` `plaque_early` `need.early`, 원조 뼈다귀와 같은 조건). 지금은 금색 액자 그림을 빌려 씀 — 받으면 `spr`만 바꾼다.
+크기는 벽 액자와 비슷한 가로 약 30점. 넣기: `python3 _dev/azit-asset.py 그림 plaque_early --width 30 --kind wall`. 글자가 들어가는 판이라 다른 벽용 `plaque_early_L` 원본도 따로(글씨가 거울처럼 뒤집히지 않게 — CLAUDE.md 글자 판 규칙, `_dev/azit-remake.py`).
+카트 프롬프트와 같은 틀에서 크기·물건·각도 줄만 바꾼다:
+```
+Pixel grid: the object is about 30 × 18 big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.
+Draw ONE object only: a small cute wooden name plaque for a dog's house, hanging on the wall from a short rope loop. Rounded rectangle board, warm honey wood with a darker edge, a tiny paw print in the top-left corner and a small bone shape in the bottom-right corner. Leave the center of the board EMPTY (plain wood, no letters) — the text is added later.
+Angle: hanging flat on the LEFT wall of the room, seen from the room's front corner like the other wall frames in Image 1 (the board's right side is slightly nearer the viewer).
+```
+글자 "원조 멍주민"은 그림 AI에 쓰게 하지 않고 받은 빈 판에 앱 쪽에서 써 넣는다(글자 판 규칙). 흰 바탕·금지 목록은 카트와 그대로.
+
+---
+
 ## 개껌 (2026-12-04 — 입주식 선물, 첫 산책 뒤 정식 소품 · 던질 수 있는 장난감)
 
 가르시아 12/04 "뼈다귀 말고 개껌으로 · 원조 뼈다귀는 나중에 특별한 방법으로" — 기존 `bone`(toy_bone)은 원조 뼈다귀로 남기고, 개껌은 새 소품(`azit-room.js` `ITEMS` 맨 뒤에 붙임 · `azit.html` `BALLS`에 추가). 크기는 `toy_bone`과 비슷한 작은 바닥 소품(가로 약 18점). 붙이는 그림은 `sian-ref/azit-style/style-ref.png`, 넣기는 `python3 _dev/azit-asset.py 그림 이름 --width 18 --kind item`.

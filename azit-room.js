@@ -93,7 +93,8 @@
     { id: 'trophy', spr: 'trophy', shelf: true, sh: 0, i: 16, j: 4, name: '트로피', need: { steady: 3 } },   // 11/26 고해상도 방 — 받은 새 그림엔 벽 선반이 없어 붙박이 선반 위에(자리가 차 있으면 선반 아래 바닥)
     { id: 'plant', spr: 'plant_pot', i: 2, j: 2, name: '화분', need: { walks: 10 } },
     { id: 'bowl', spr: 'feeder_wood_2bowl', i: 10, j: 48, name: '밥그릇', need: {} },
-    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '뼈다귀', need: { walks: 1 } },
+    // 12/04 가르시아 "원조 뼈다귀는 특별한 방법으로" → 초창기(2026년 안에 온) 강아지만 — 예전엔 산책 1번(need walks 1). 이미 받은 사람은 받은 목록(KEPT_KEY)에 남는다
+    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1 } },
     { id: 'carrot', spr: 'carrot_plush', shelf: true, i: 62, j: 36, name: '당근 인형', need: { walks: 5 } },
     { id: 'ball', spr: 'ball_yellow', shelf: true, i: 52, j: 24, name: '공', need: {} },
     { id: 'flag', spr: 'flag_stand', i: 40, j: 3, name: '마스터 깃발', need: { level: 3 } },
@@ -222,11 +223,35 @@
     { id: 'vacuum', spr: 'vacuum', i: 62, j: 20, name: '청소기', need: { roleHouse: 1 }, stash: true },
     // 12/04 입주 선물 개껌(가르시아 "개껌으로 할까 — 원조 뼈다귀는 나중에 특별한 방법으로") — 첫 아지트 소개(azit-tour.js) 입주식에서 받는다.
     // 그림은 받기 전까지 뼈다귀 그림을 빌려 씀(받으면 spr만 바꿈). 던질 수 있음(azit.html BALLS)
-    { id: 'chew', spr: 'toy_bone', shelf: true, i: 50, j: 70, name: '개껌', need: { tour: 1 } }
+    { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { tour: 1 } },
+    // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
+    { id: 'plaque_early', spr: 'frame_gold', face: 'R', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1 } }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(개껌)을 받았나 — 첫 아지트 소개 입주식에서 1
   function tourGift() { try { return localStorage.getItem(TOUR_GIFT) ? 1 : 0; } catch (e) { return 0; } }
+  // 초창기 강아지(12/04 가르시아 "12월 31일 전까지") — EARLY_END(이날 포함)까지 이 휴대폰에서 왈슨을 쓴 적이 있으면.
+  // 그 사이에 열면 표시(walson_early)를 남기고, 표시가 없어도 그때까지의 산책·연 날 기록이 있으면 초창기로 본다(기록 옮기기 파일에도 실림)
+  var EARLY_END = '2026-12-31', EARLY_KEY = 'walson_early';
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function tourPending() {   // 첫 아지트 소개(azit.html?tour=1)가 입주식 전인가 — 그동안은 개껌을 방에 두지 않는다
+    try {
+      var o = JSON.parse(localStorage.getItem('walson_tour_v1') || 'null'), pre = ['sky', 'house', 'cer'];
+      if (/[?&]tour=1/.test(location.search)) return !o || /[?&]again=1/.test(location.search) || pre.indexOf(o.s) >= 0;
+      return !!(o && pre.indexOf(o.s) >= 0);
+    } catch (e) { return false; }
+  }
+  function earlyUser() {
+    try {
+      if (localStorage.getItem(EARLY_KEY)) return 1;
+      if (WalsonStore.sampleOn && WalsonStore.sampleOn()) return 0;   // 샘플 산책으로는 안 셈
+      var hit = ymd(new Date()) <= EARLY_END;
+      if (!hit) { var vd = JSON.parse(localStorage.getItem('walson_visit_days') || '[]'); hit = Array.isArray(vd) && vd.some(function (d) { return d && d <= EARLY_END; }); }
+      if (!hit) hit = WalsonStore.walks().some(function (w) { return w && w.date && w.date <= EARLY_END; });
+      if (hit) { localStorage.setItem(EARLY_KEY, '1'); return 1; }
+    } catch (e) { /* 못 읽으면 아님 */ }
+    return 0;
+  }
   function cupsMade() { try { var n = Number(localStorage.getItem(CUP_KEY)); return n > 0 ? Math.min(CUPS.length, Math.floor(n)) : 0; } catch (e) { return 0; } }
   // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
   function slotOk(n) {
@@ -353,12 +378,13 @@
       roleChef: roleNow() === 'chef' ? 1 : 0,                             // 11/30 주방 세트·김치 — 개요리사
       roleHouse: roleNow() === 'housewife' ? 1 : 0,                       // 12/02 빨래 바구니·청소기 — 개주부
       cups: cupsMade(),                                                   // 12/01 커피 머신에서 내린 잔(5까지)
-      tour: tourGift()                                                    // 12/04 입주 선물(개껌)
+      early: earlyUser(),                                                 // 12/04 초창기 강아지(원조 뼈다귀·원조 멍주민 명패)
+      tour: tourGift() || (earlyUser() && !tourPending()) ? 1 : 0         // 12/04 입주 선물(개껌) — 초창기 강아지는 소개를 못 봤어도(소개 중엔 입주식 전까지 숨김)
     };
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -417,6 +443,7 @@
     else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else if (need.tour) how = '입주식 때 받는 선물이에요';
+    else if (need.early) how = '2026년에 온 강아지만 받았어요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -449,6 +476,7 @@
     if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
+    if (need.early) return ok ? '원조 멍주민' : '2026년 한정';
     return '처음부터';
   }
 
