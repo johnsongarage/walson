@@ -278,8 +278,8 @@
     // 12/04 가르시아 "산책을 해서 별자리를 하나씩 밝히면서 선을 이어 주고 그 주변으로 사진들이 하나씩 박히면서 늘어 가는 연출이 중요해 —
     //   그리고 나서 강아지 얼굴 나오고 별이 돼서 방으로 날아와": 진짜 3D 하늘에서 우리 별(코) 둘레로 견종 얼굴 별자리가 한 점씩 켜지고(선이 이어지고)
     //   점마다 산책 사진이 박혀 쌓인다(예시 — 우리 개 도트를 산책 풍경에 그린 작은 사진) → 우리 개가 나타났다 코 별로 오므라들어 → ⑦에서 방으로
-    // 12/04 밤 개선안 — 내레이션 세 줄을 한 줄씩 바꿔 띄움(화면엔 늘 한 줄 — 길이는 그대로), 둘째·셋째 줄은 constel()이 NARR로
-    { label: '⑥ 별자리', main: ['이 별은 혼자 빛나는', '별이 아니에요'], star: 1, constel: true, low: true },
+    // 12/04 밤 — 내레이션은 별자리 그림과 겹치지 않게: 첫 줄(여기) → 글 없이 별자리 → 마지막 한 줄(constel())
+    { label: '⑥ 별자리', main: ['이 별은 혼자 빛나는', '별이 아니에요'], star: 1, constel: true },   // 12/04 밤 — 별자리가 켜지기 전 가운데에서 읽고 걷힘
     { label: '⑦ 아지트', azit: true, star: 1, focus: 1, input: 'cta' }   // 하늘이 창밖 풍경이 되고(초점이 맞으며) 방이 드러남 — 글자는 startAzit이 만든다
   ];
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
@@ -677,18 +677,16 @@
   var DEMO_STEP = 420, demoSeq = 0, faceEl = null;
   function constel(i, my) {
     if (!window.__first3d) { timer = setTimeout(function () { if (my === seq) show(i + 1); }, 3600); return; }
-    var t0 = performance.now(), n = 14;   // 코(우리 별)를 뺀 점 14
-    F.demo = { id: ++demoSeq, at: t0 + 900, step: REDUCE ? 0 : DEMO_STEP, dog: dogImg(st.breed).src, breed: st.breed || 'pom' };
-    var done = REDUCE ? 1500 : 900 + n * DEMO_STEP + 1100;
-    // 내레이션 둘째·셋째 줄 — 앞 줄을 흐리며 바꿔 띄움(화면엔 늘 한 줄)
-    var NARR = [['함께 걸었던 길,', '함께 보았던 풍경'], ['그 모든 순간이 모여', '하나의 별자리가 되었어요']];
-    NARR.forEach(function (ln, k) {
-      setTimeout(function () {
-        if (my !== seq) return;
-        var o = words.querySelector('.say:not(.out)'); if (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 800); }
-        setTimeout(function () { if (my === seq) words.appendChild(build({ main: ln, low: true }, my)); }, 450);
-      }, REDUCE ? 0 : 2700 + k * 2700);
-    });
+    // 12/04 밤 가르시아 "위에선 별 박히고 밑에선 글씨 — 시선이 분산" → 글과 그림을 번갈아: 첫 줄(가운데)만 읽고 → 글 없이 점·선·사진 →
+    //   다 켜진 별자리 아래 마지막 한 줄 → 우리 개 얼굴. "함께 걸었던 길, 함께 보았던 풍경"은 사진이 보여 주니 뺌
+    var t0 = performance.now(), n = 14, LEAD = REDUCE ? 0 : 3300;   // 코(우리 별)를 뺀 점 14 · 첫 줄 읽는 시간
+    F.demo = { id: ++demoSeq, at: t0 + LEAD, step: REDUCE ? 0 : DEMO_STEP, dog: dogImg(st.breed).src, breed: st.breed || 'pom' };
+    var built = REDUCE ? 600 : LEAD + n * DEMO_STEP + 700, done = built + (REDUCE ? 900 : 2800);
+    setTimeout(function () {   // 별자리가 켜지기 직전 첫 줄을 걷음
+      if (my !== seq) return;
+      var o = words.querySelector('.say:not(.out)'); if (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 800); }
+    }, REDUCE ? 0 : LEAD - 500);
+    setTimeout(function () { if (my === seq) words.appendChild(build({ main: ['그 모든 순간이 모여', '하나의 별자리가 되었어요'], low: true }, my)); }, built);
     timer = setTimeout(function () {
       if (my !== seq) return;
       var sw = words.querySelector('.say:not(.out)'); if (sw) sw.classList.add('out');
