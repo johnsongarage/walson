@@ -938,7 +938,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=58"></script>
+<script src="azit-room.js?v=59"></script>
 <script src="walk-gift.js?v=9"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -1050,7 +1050,7 @@
   var HD_NAMES = ['bag_dispenser', 'ball_yellow', 'basket_blue_carrot', 'board_postcard', 'cafe_cup', 'carrot_plush', 'cushion_cafe_beige', 'donut_cushion',
     'feeder_wood_2bowl', 'flag_stand', 'food_box', 'frame_dog', 'frame_gold', 'frame_jelly_pink', 'garland_R', 'grooming_basket', 'keyhook_rail',
     'lamp_stand', 'lamp_stand_on', 'leash_hook', 'neon_chihuahua', 'pee_pad', 'pet_stairs', 'picnic_mat', 'plant_pot', 'postcard_paw', 'raincoat_rack',
-    'rug_pattern', 'sofa_bed', 'stroller', 'toy_bone', 'treat_jar', 'trophy', 'frame_photo', 'frame_pal',
+    'rug_pattern', 'sofa_bed', 'stroller', 'toy_bone', 'treat_jar', 'trophy', 'frame_photo', 'frame_pal', 'nameplate',
     // 11/26 남은 소품을 한 장씩 다시 받은 그림(_dev/azit-remake.py — 받은 원본 sian-ref/azit-remake) — 글자 판은 글씨를 써 넣고 왼쪽 벽용 _L도
     'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_cafe_mint', 'feeder_blue_2bowl', 'water_bowl_blue', 'basket_wicker_carrot',
     'banner_flag_blue', 'plant_hanging', 'toy_rope_blue', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky_pink_1', 'toy_chicken',
@@ -1355,18 +1355,29 @@
     var ks = Object.keys(plateCache); if (ks.length > 8) delete plateCache[ks[0]];
     return (plateCache[name] = c);
   }
+  // 입주 선물 문패(12/04) — 판 가운데(그림 높이 52~92%)에 "○○네 집". 줄인 뒤 화면 픽셀에 바로 써서 또렷하게
+  function namedPlate(c, name) {
+    var g = c.getContext('2d'), W2 = c.width, H2 = c.height, maxW = W2 * 0.76, text = name ? name + '네 집' : '우리 집', px = Math.round(H2 * 0.3);
+    var fit = function (t, k) { g.font = '900 ' + k + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
+    while (px > 6 && !fit(text, px)) px--;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var y = H2 * 0.71;
+    g.fillStyle = 'rgba(255, 236, 190, .8)'; g.fillText(text, W2 / 2, y + Math.max(1, px * 0.08), maxW);
+    g.fillStyle = '#4a2c10'; g.fillText(text, W2 / 2, y, maxW);
+  }
   function hdBitmap(n, w, h, flip) {
-    var named = n === 'desk_boss' && plateName;
+    var named = (n === 'desk_boss' || n === 'nameplate') && plateName;
     var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (named) im = namedDesk(im, plateName);
+    if (named && n === 'desk_boss') im = namedDesk(im, plateName);
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var g = c.getContext('2d');
     if (flip) { g.translate(W2, 0); g.scale(-1, 1); }
     g.drawImage(GRID_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? pixelCopy(im, dw, dh) : smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
+    if (n === 'nameplate') namedPlate(c, plateName);
     if (/^(bubble_|panel_guestbook|stamp_regular|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
     else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
     return (bmpCache[key] = c);
@@ -1677,7 +1688,7 @@
   // 점 가운데 색만 집어 방 점 크기 그림으로 되돌린 뒤 점째(번짐 없이) 키운다 — 점 그림·도트 강아지와 같은 그리기
   // 12/01 저녁 — 24장이 매끈한 원본으로 돌아가(PIXEL_V v5) 점째 그리기를 그대로 두면 매끈한 그림이 4.5픽셀마다 한 점씩 뽑혀 깨졌다(가르시아 "폰에서 에셋 너무 깨져").
   // 점째 그리기는 원본이 정확히 방 점 × 4.5 격자인 그림(_dev/azit-asset.py로 넣은 도트 소품)만 — 넣을 때 이름을 여기에
-  var GRID_V = ['laundry_basket', 'vacuum', 'vacuum_on'];   // 12/02 개주부 소품 — 점 격자 그림이라 점째 또렷하게
+  var GRID_V = ['laundry_basket', 'vacuum', 'vacuum_on', 'nameplate'];   // 12/02 개주부 소품 — 점 격자 그림이라 점째 또렷하게
   var pixelGrid = typeof WeakMap === 'function' ? new WeakMap() : null;
   function pixelCopy(src, w, h) {
     var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, grid = pixelGrid && pixelGrid.get(src);
@@ -7158,10 +7169,12 @@
 
   // ── 첫 아지트 소개(12/04 가르시아 "실제로 일단 반영해봐" — 시안 first-tour-sian.html 2판) ──
   // first-star.html [방에 들어가기] → azit.html?tour=1. 차례: sky(내 별 → 별자리 예고) → house(썰렁한 내 방 → 산책 마스터의 방 10초 → 다시 내 방)
-  // → cer(입주식 — 개사장·개요리사가 문으로 들어와 셰프 카트, 덮개를 끌어 열면 개껌 · 6초 가만히 있으면 저절로) → throw(개껌 끌어 던지기)
-  // → end([지금 산책 나가기] / [다음 산책 때] — 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번 권함). 사용자 손짓은 덮개 끌기·개껌 던지기 둘뿐.
+  // → cer(입주식 — 개사장·개요리사가 문으로 들어와 셰프 카트, 덮개를 끌어 열면 우리 개 이름 초가 꽂힌 케이크 · 6초 가만히 있으면 저절로 →
+  //   촛불 톡(5초면 저절로) → 우리 개가 가서 냠 → 개사장이 집들이 선물 "○○네 집" 문패를 벽에 검)
+  // → end([지금 산책 나가기] / [다음 산책 때] — 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번 권함). 사용자 손짓은 덮개 끌기·촛불 끄기 둘뿐.
+  // 12/04 가르시아 "개벽다구만 나오니까 유저를 놀리는 기분" → 개껌 던지기(throw)를 빼고 케이크 + 문패(예전 throw 차례로 열면 end)
   // 어디까지 했는지 walson_tour_v1 { s } — 다시 열면 그 차례부터. [건너뛰기]도 개껌은 준다. 통계 track azit_tour { s: 차례, how: start|skip|done }
-  // 카트·개껌 그림은 받기 전까지 임시(카트 = CSS, 개껌 = 뼈다귀 그림 — azit-room.js chew spr). 받으면 여기 TOUR_ART만 바꾼다
+  // 카트·케이크 그림은 받기 전까지 임시(CSS), 문패도 임시 나무 판(azit-room.js nameplate spr). 받으면 여기 TOUR_ART·CSS만 바꾼다
   (function azitTour() {
     var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
     var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef') };
@@ -7196,8 +7209,17 @@
       '.tr-cart .tray{position:absolute;left:4px;top:26px;width:56px;height:7px;background:#c9d1da;border:2px solid #4a5560;border-radius:3px}' +
       '.tr-cart .leg{position:absolute;left:10px;top:33px;width:44px;height:14px;border-left:3px solid #4a5560;border-right:3px solid #4a5560}' +
       '.tr-cart .wh{position:absolute;top:46px;width:10px;height:10px;border-radius:50%;background:#2a2f36}' +
-      '.tr-cart .food{position:absolute;left:18px;top:16px;width:28px;height:10px;opacity:0;transition:opacity .3s;background:#e9d3a6;border:2px solid #8a6a3a;border-radius:6px}' +
+      '.tr-cart .food{position:absolute;left:14px;top:6px;width:36px;height:20px;opacity:0;transition:opacity .3s}' +
       '.tr-cart.open .food{opacity:1}' +
+      '.tr-cart .food .ck{position:absolute;left:0;bottom:0;width:36px;height:14px;background:#fff4f0;border:2px solid #8a5a4a;border-radius:4px 4px 3px 3px;box-shadow:inset 0 -4px 0 #f3b6c4}' +
+      '.tr-cart .food .ck:before{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:5px;background:#ff9fb6;border-radius:4px}' +
+      '.tr-cart .food .cd{position:absolute;left:16px;bottom:14px;width:4px;height:9px;background:repeating-linear-gradient(#7ec4ff 0 2px,#fff 2px 4px);border:1px solid #4a5560}' +
+      '.tr-cart .food .fl{position:absolute;left:14px;bottom:24px;width:8px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff7c2,#ffb52e 60%,rgba(255,120,0,.0) 75%);animation:trFl .5s ease-in-out infinite alternate;pointer-events:auto;cursor:pointer}' +
+      '.tr-cart .food .fl.out{display:none}' +
+      '@keyframes trFl{from{transform:scale(.9) rotate(-4deg)}to{transform:scale(1.1) rotate(4deg)}}' +
+      '.tr-cart.gone .food{opacity:0}' +
+      '.tr-flag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:900;color:#5a2a3a;background:#fff;border:1.5px solid #5a2a3a;border-radius:6px;padding:0 5px;white-space:nowrap;pointer-events:none}' +
+      '.tr-puff{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6c8;box-shadow:0 0 6px #ffe38a;pointer-events:none;transition:transform .9s ease-out,opacity .9s ease-out}' +
       '.tr-hand{position:absolute;font-size:30px;pointer-events:none;transform:translate(-30%,-10%);z-index:3}' +
       '.tr-slot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #ffe9a8;border-radius:50%;box-shadow:0 0 8px #ffe9a8;animation:trPulse 1.1s infinite;pointer-events:none}' +
       '@keyframes trPulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}' +
@@ -7220,7 +7242,12 @@
       layer = el2('div', 'tr-layer'); wrap.appendChild(layer);
     }
     function blockOn(on) { if (block) block.style.display = on ? '' : 'none'; }
-    function say(text, x, y, ms) { ensureLayer(); var b = el2('div', 'tr-say', text); layer.appendChild(b); place(b, x, y); setTimeout(function () { b.remove(); }, ms || 2000); return b; }
+    function say(text, x, y, ms) {
+      ensureLayer(); var b = el2('div', 'tr-say', text); layer.appendChild(b); place(b, x, y);
+      var lw = layer.clientWidth, bw = b.offsetWidth, cx = (x - OX) * K;   // 방 가장자리를 넘으면 안쪽으로
+      if (lw && bw) b.style.left = Math.max(bw / 2 + 4, Math.min(lw - bw / 2 - 4, cx)) + 'px';
+      setTimeout(function () { b.remove(); }, ms || 2000); return b;
+    }
     function caption(text, ms) { ensureLayer(); if (cap) cap.remove(); cap = el2('div', 'tr-cap2', text); layer.appendChild(cap); if (ms) at(ms, function () { if (cap) { cap.remove(); cap = null; } }); }
     function freeze(on) { host.rest = on ? 1e9 : 4; if (on) { host.ti = host.i; host.tj = host.j; } kick(); }
     function myName2() { return (WalsonStore.profile() || {}).name || myName || '우리 개'; }
@@ -7234,28 +7261,27 @@
       freeze(false); ui();
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
     }
-    function giveChew(x, y) {   // 입주 선물 — 개껌을 그 자리(방 그림 점) 바닥에
+    function giveGift() {   // 입주 선물 — "○○네 집" 문패(벽 자리는 소품 기본 자리)
       try { localStorage.setItem(AZ.TOUR_GIFT, '1'); } catch (e) { /* 못 저장하면 이번만 */ }
-      var hi = state.hidden.indexOf('chew'); if (hi >= 0) state.hidden.splice(hi, 1);
-      var q = clampFloor(unP(x, y)); state.pos.chew = { i: Math.round(q.i * 10) / 10, j: Math.round(q.j * 10) / 10 };
+      var hi = state.hidden.indexOf('nameplate'); if (hi >= 0) state.hidden.splice(hi, 1);
       prog = AZ.progress(); save(); refreshModel(); ui(); staticDirty = true; kick();
     }
     skipBtn = el2('button', 'tr-skip', '건너뛰기'); skipBtn.type = 'button';
     skipBtn.addEventListener('click', function () {
       var s = getS() || 'sky'; track(s, 'skip');
-      if (!AZ.met({ tour: 1 }, AZ.progress())) giveChew(P(50, 70).x, P(50, 70).y);   // 건너뛰어도 입주 선물은
+      if (!AZ.met({ tour: 1 }, AZ.progress()) || state.hidden.indexOf('nameplate') >= 0) giveGift();   // 건너뛰어도 입주 선물은
       setS('done'); if (view !== -1) goTo(-1); cleanup();
     });
     document.body.appendChild(skipBtn);
     track(s0, 'start');
-    if (['sky', 'house', 'cer'].indexOf(s0) >= 0 && state.hidden.indexOf('chew') < 0) { state.hidden.push('chew'); save(); refreshModel(); staticDirty = true; }   // 입주식 전엔 개껌을 방에서 치워 둠(초창기 강아지는 이미 가졌을 수 있어서)
+    if (['sky', 'house', 'cer'].indexOf(s0) >= 0 && state.hidden.indexOf('nameplate') < 0) { state.hidden.push('nameplate'); save(); refreshModel(); staticDirty = true; }   // 입주식 전엔 문패를 방에서 치워 둠(초창기 강아지는 이미 가졌을 수 있어서)
     setTimeout(function () { run(s0); }, 60);
     function run(s) {
       setS(s);
       if (s === 'sky') return sky();
       if (s === 'house') return house();
       if (s === 'cer') return ceremony();
-      if (s === 'throw') return throwStep();
+      if (s === 'throw') return endCard();   // 예전 개껌 던지기 차례에서 멈춘 사람
       if (s === 'end') return endCard();
     }
 
@@ -7349,17 +7375,19 @@
       if (view !== -1) goTo(-1);
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
       ensureLayer(); blockOn(true); freeze(true);
-      at(700, function () { sayFor(host, '…휑하다', 2); });
+      // 12/04 가르시아 "모델하우스 씬도 너무 빠르니까" — 휑한 방을 3.5초 보고, 마스터의 방은 불 꺼진 채 3초 → 불 켜고 7초 넘게(모두 약 18초)
+      at(900, function () { sayFor(host, '…휑하다', 2.4); });
       var pk = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === 'pink' && pk < 0) pk = i; });
-      if (pk < 0) { at(2600, function () { run('cer'); }); return; }
-      at(2600, function () { goTo(-2 - pk); freeze(true); caption('산책 마스터의 방'); });
-      at(5400, function () { guestLamp = true; staticDirty = true; kick(); });
-      at(7000, function () { caption('이런 방도 될 수 있어요'); });
-      at(12600, function () { guestLamp = false; if (cap) { cap.remove(); cap = null; } goTo(-1); freeze(true); track('house', 'done'); });
-      at(13400, function () { run('cer'); });
+      if (pk < 0) { at(3600, function () { run('cer'); }); return; }
+      at(4000, function () { goTo(-2 - pk); freeze(true); caption('산책 마스터의 방'); });
+      at(7400, function () { guestLamp = true; staticDirty = true; kick(); });
+      at(9600, function () { caption('산책할수록 이렇게 채워져요'); });
+      at(17800, function () { guestLamp = false; if (cap) { cap.remove(); cap = null; } goTo(-1); freeze(true); track('house', 'done'); });
+      at(19200, function () { run('cer'); });
     }
 
-    // ③ 입주식 — 문(PAW_PT 첫 점)으로 개사장·개요리사가 들어오고, 요리사는 셰프 카트를 민다. 덮개를 위로 끌면(6초 가만히 있으면 저절로) 개껌
+    // ③ 입주식 — 문(PAW_PT 첫 점)으로 개사장·개요리사가 들어오고, 요리사는 셰프 카트를 민다. 덮개를 위로 끌면(6초 가만히 있으면 저절로) 이름 초 케이크
+    //   → 촛불 톡(5초면 저절로) → 우리 개가 카트로 가서 냠 → 개사장이 "○○네 집" 문패를 벽에(여기! 말풍선) → 다 같이 나감
     function ceremony() {
       if (view !== -1) goTo(-1);
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
@@ -7378,7 +7406,7 @@
       at(600, function () { place(boss, bossAt.x, bossAt.y); });
       at(1300, function () {
         chef = npc(TOUR_ART.chef, '개요리사'); requestAnimationFrame(function () { chef.style.opacity = 1; });
-        cart = el2('div', 'tr-cart'); cart.innerHTML = '<div class="dome"></div><div class="food"></div><div class="tray"></div><div class="leg"></div><div class="wh" style="left:10px"></div><div class="wh" style="left:44px"></div>';
+        cart = el2('div', 'tr-cart'); cart.innerHTML = '<div class="dome"></div><div class="food"><div class="ck"></div><div class="cd"></div><div class="fl"></div></div><div class="tray"></div><div class="leg"></div><div class="wh" style="left:10px"></div><div class="wh" style="left:44px"></div>';
         cart._fit = function () { var sc = 44 * K / 64; cart.style.transform = 'translate(-50%,-100%) scale(' + sc + ')'; cart.style.transformOrigin = '50% 100%'; };
         cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, DOOR[0] + 10, DOOR[1] + 4);
         requestAnimationFrame(function () { cart.style.opacity = 1; });
@@ -7386,6 +7414,7 @@
       at(1500, function () { place(chef, chefAt.x, chefAt.y); place(cart, cartAt.x, cartAt.y); });
       at(2900, function () { say('입주를 환영합니다.', bossAt.x, bossAt.y - DOG_VIS - 2, 2300); });
       at(4400, function () { say('입주 기념 특선입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 2100); });
+      var nm = myName2();
       at(5400, function () {   // 덮개 끌기 — 6초 가만히 있으면 저절로
         var dome = cart.querySelector('.dome'), st = null, hand = el2('div', 'tr-hand', '👆'), iv = 0, ht = 0;
         layer.appendChild(hand);
@@ -7406,38 +7435,51 @@
         dome.addEventListener('pointerup', up); dome.addEventListener('pointercancel', up);
         at(6000, function () { openIt('auto'); });
         function openIt(how) {
-          if (opened) return; opened = true; handStop(); hand.remove();
+          if (opened) return; opened = true; handStop();
           dome.style.transition = 'transform .6s'; dome.style.transform = ''; cart.classList.add('open');
           try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
           track('cer', how);
-          at(800, function () { say('…특선입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 1800); });
-          at(1600, function () { sayFor(host, '!', 1); });
-          at(2700, function () { say('산책을 다녀오면 선물 상자가 도착합니다.', bossAt.x + 30, bossAt.y - DOG_VIS - 2, 3000); });
-          at(3600, function () {
-            giveChew(cartAt.x - 6, cartAt.y + 8);
-            cart.classList.remove('open'); cart.querySelector('.food').style.display = 'none';
-            place(cart, DOOR[0], DOOR[1]); place(chef, DOOR[0], DOOR[1]); cart.style.opacity = 0; chef.style.opacity = 0;
-          });
-          at(5000, function () { place(boss, DOOR[0], DOOR[1]); boss.style.opacity = 0; });
-          at(6300, function () { boss.remove(); chef.remove(); cart.remove(); track('cer', 'done'); run('throw'); });
+          // 이름 초 — 케이크 위 작은 깃발
+          var flag = el2('div', 'tr-flag', nm); layer.appendChild(flag); place(flag, cartAt.x, cartAt.y - 34);
+          at(700, function () { say('입주 축하 케이크입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 2000); });
+          at(1500, function () { sayFor(host, '!', 1); });
+          // 촛불 끄기 — 불꽃을 톡(5초 가만히 있으면 저절로)
+          var fl = cart.querySelector('.fl'), blown = false;
+          at(2000, function () { if (!blown) caption('촛불을 톡 눌러 꺼 봐요', 0); place(hand, cartAt.x, cartAt.y - 30); hand.hidden = false; hand.style.opacity = 1; layer.appendChild(hand); });
+          fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); blow('tap'); });
+          at(7000, function () { blow('auto'); });
+          function blow(how2) {
+            if (blown) return; blown = true; fl.classList.add('out'); hand.remove(); if (cap) { cap.remove(); cap = null; }
+            track('candle', how2);
+            try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
+            for (var pi = 0; pi < 10; pi++) (function (pi) {   // 별가루 톡
+              var pf = el2('div', 'tr-puff'); layer.appendChild(pf); place(pf, cartAt.x, cartAt.y - 30);
+              var a = pi / 10 * Math.PI * 2, d = 18 + (pi % 3) * 8;
+              requestAnimationFrame(function () { requestAnimationFrame(function () { pf.style.transform = 'translate(' + Math.cos(a) * d * K / 2 + 'px,' + (Math.sin(a) * d - 10) * K / 2 + 'px)'; pf.style.opacity = 0; }); });
+              setTimeout(function () { pf.remove(); }, 1000);
+            })(pi);
+            say('축하합니다!', bossAt.x, bossAt.y - DOG_VIS - 2, 1600);
+            // 우리 개가 카트 앞으로 가서 냠냠
+            at(1400, function () { var q = clampFloor(unP(cartAt.x + 6, cartAt.y + 16)); host.rest = 1e9; host.ti = q.i; host.tj = q.j; kick(); });
+            at(3200, function () { sayFor(host, '냠냠', 1.6); });
+            at(4400, function () { cart.classList.add('gone'); flag.remove(); sayFor(host, '♥', 1.2); });
+            // 집들이 선물 — 문패
+            at(5600, function () { say('그리고 이건 집들이 선물입니다.', bossAt.x, bossAt.y - DOG_VIS - 2, 2400); });
+            at(7000, function () {
+              giveGift();
+              flashSel = { id: 'nameplate', t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
+              try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
+            });
+            at(9400, function () { say('산책을 다녀오면 선물 상자가 도착합니다.', bossAt.x + 30, bossAt.y - DOG_VIS - 2, 3000); });
+            at(10400, function () {
+              cart.classList.remove('open');
+              place(cart, DOOR[0], DOOR[1]); place(chef, DOOR[0], DOOR[1]); cart.style.opacity = 0; chef.style.opacity = 0;
+            });
+            at(12000, function () { place(boss, DOOR[0], DOOR[1]); boss.style.opacity = 0; });
+            at(13300, function () { boss.remove(); chef.remove(); cart.remove(); track('cer', 'done'); run('end'); });
+          }
         }
       });
-    }
-
-    // ④ 개껌 던지기 — 놀기 화면 그대로(집어서 던지기 startHeld). 손가락 안내만, 던지고 물어 오면 끝 카드
-    function throwStep() {
-      if (view !== -1) goTo(-1);
-      if (!AZ.met({ tour: 1 }, AZ.progress()) || !cur || cur.items.indexOf('chew') < 0) giveChew(P(50, 70).x, P(50, 70).y);
-      ensureLayer(); blockOn(false); freeze(false); host.rest = 6;
-      var pq = (state.pos && state.pos.chew) || { i: 50, j: 70 }, cp = P(pq.i, pq.j), r = $('room').getBoundingClientRect();
-      var fx = Math.max(.05, Math.min(.95, (cp.x - OX) * K / Math.max(1, r.width))), fy = Math.max(.05, Math.min(.95, (cp.y - 6 - OY) * K / Math.max(1, r.height)));
-      if (window.WalsonHand) setTimeout(function () { WalsonHand.show($('room'), { key: 'tour-throw', kind: 'drag', at: [fx, fy], dx: 70, loops: 6 }); }, 400);
-      caption('개껌을 끌어 던져 봐요', 0);
-      var thrown = false;
-      window.__azitTourEv = function (ev, id) {
-        if (ev === 'throw' && !thrown) { thrown = true; if (cap) { cap.remove(); cap = null; } track('throw', 'done'); at(9000, function () { if (getS() === 'throw') run('end'); }); }   // 물어 오지 않고 버텨도 끝 카드는
-        if (ev === 'back' && thrown && getS() === 'throw') at(900, function () { run('end'); });
-      };
     }
 
     // ⑤ 끝 카드 — [지금 산책 나가기] go.html · [다음 산책 때] 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번(first-star에서 옮김)
