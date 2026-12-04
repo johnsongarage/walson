@@ -229,7 +229,7 @@
     { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { early: 1, walks: 3 } },
     // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
     { id: 'plaque_early', spr: 'frame_gold', face: 'R', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },
-    // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 집"을 앱이 써 넣음(azit.html namedPlate).
+    // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 아지트"(12/04 저녁, 처음엔 "네 집")를 앱이 써 넣음(azit.html namedPlate).
     // 그림은 받기 전까지 임시 나무 판(sian-ref/azit-asset/nameplate_temp.png → _dev/azit-asset.py --width 34 --kind wall)
     { id: 'nameplate', spr: 'nameplate', wall: 'R', u: 58, h: 40, name: '우리 집 문패', need: { tour: 1 } }
   ];
