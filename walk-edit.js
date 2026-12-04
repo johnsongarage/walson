@@ -169,7 +169,7 @@
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
       WalsonGift.tone = 'night';
       WalsonGift.beforeGo = function () { leave(); return true; };
-      if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 700);
+      if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 1800);   // 12/04 "너무 급하게" — 기록 판이 다 올라오고 잠깐 뒤에
     }
   }
   function photos() {

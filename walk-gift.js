@@ -18,7 +18,27 @@
     '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:auto}' +
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
     '.wg-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;perspective:900px}' +
-    '.wg-card{position:relative;aspect-ratio:3/4.2;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.4,.5,1)}' +
+    '.wg-card{position:relative;aspect-ratio:3/4.2;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.25,.85,.3,1.12)}' +
+    // 12/04 가르시아 "너무 급하게 나와 — 선물 창 뜨고 카드가 한 장씩 들어오게 · 뒤집기 너무 짧아 · 뒤집었을 때 연출 더" —
+    // 창은 천천히 떠오르고(wgin) 카드는 위에서 한 장씩 날아와 앉음(wgdeal) → 고르면 들썩(wglift) → 1.15초 뒤집기 → 빛줄기·반짝이·소품 톡(wgrays·wgspark·wgpopimg)
+    '.wg-back{animation:wgfade .35s ease both}.wg-box{animation:wgin .5s cubic-bezier(.2,1.25,.4,1) both}' +
+    '@keyframes wgfade{from{opacity:0}}@keyframes wgin{from{opacity:0;transform:translateY(24px) scale(.92)}}' +
+    '.wg-card.deal{animation:wgdeal .7s cubic-bezier(.2,1.2,.4,1) both;pointer-events:none}' +
+    '@keyframes wgdeal{0%{opacity:0;transform:translate(var(--dx,0),-150px) rotate(var(--rot,0deg)) scale(.55)}55%{opacity:1}100%{opacity:1;transform:none}}' +
+    '.wg-card.lift{animation:wglift .55s ease-in-out forwards;z-index:2}' +
+    '@keyframes wglift{0%{transform:none}35%{transform:translateY(-14px) scale(1.1) rotate(-4deg)}60%{transform:translateY(-14px) scale(1.1) rotate(4deg)}80%{transform:translateY(-14px) scale(1.1) rotate(-2deg)}100%{transform:translateY(-14px) scale(1.1)}}' +
+    '.wg-card.flip.pick{z-index:2}' +
+    '.wg-rays{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;opacity:0;border-radius:50%;' +
+    'background:repeating-conic-gradient(rgba(255,214,120,.55) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%)}' +
+    '.wg-rays.on{animation:wgrays 2.6s ease-out forwards}@keyframes wgrays{0%{opacity:0;transform:translate(-50%,-50%) rotate(0) scale(.4)}20%{opacity:1}100%{opacity:.45;transform:translate(-50%,-50%) rotate(70deg) scale(1)}}' +
+    '.wg-spark{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;pointer-events:none;z-index:3;background:#ffd76e;' +
+    'clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:wgspark 1.1s cubic-bezier(.15,.8,.3,1) forwards}' +
+    '@keyframes wgspark{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(1.2) rotate(160deg)}}' +
+    '.wg-card.shine .wg-front img{animation:wgpopimg .75s cubic-bezier(.2,1.6,.4,1) both}@keyframes wgpopimg{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}' +
+    '.wg-card.shine .wg-front::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,240,190,.95),rgba(255,240,190,0) 70%);animation:wgflash .7s ease-out forwards;pointer-events:none}' +
+    '@keyframes wgflash{0%{opacity:1}100%{opacity:0}}' +
+    '.wg-card.shine .nm{animation:wgnm .5s .35s ease both}@keyframes wgnm{from{opacity:0;transform:translateY(6px)}}' +
+    '.wg-btns:not([hidden]){animation:wgfade .4s ease both}' +
     '.wg-card.idle{animation:wgbob 2.4s ease-in-out infinite}.wg-card.idle:nth-child(2){animation-delay:.3s}.wg-card.idle:nth-child(3){animation-delay:.6s}' +
     '@keyframes wgbob{50%{transform:translateY(-5px)}}.wg-card.flip{transform:rotateY(180deg);animation:none}.wg-card.flip.pick{transform:rotateY(180deg) scale(1.06)}.wg-card.flip.other .wg-f{opacity:.55}' +
     '.wg-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:3px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}' +
@@ -56,7 +76,7 @@
     '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
     '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
     '.night .wg-btn{background:#ffe7a8;color:#2b2140;border:0;box-shadow:none;border-radius:14px}.night .wg-btn.soft{background:rgba(255,255,255,.06);color:#f1eeff;border:1px solid rgba(255,255,255,.16)}' +
-    '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle{animation:none}}';
+    '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle,.wg-card.deal,.wg-card.lift,.wg-box,.wg-back,.wg-rays.on,.wg-spark{animation:none!important}.wg-card.deal{opacity:1}.wg-spark{display:none}}';
   document.head.appendChild(css);
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
@@ -90,9 +110,14 @@
     function paintBar() { var have = total - AZ.giftLeft().length; cnt.textContent = have + ' / ' + total; fill.style.width = Math.round(have / total * 100) + '%'; }
     paintBar();
     var btns = el('div', 'wg-btns'); btns.hidden = true; box.appendChild(btns);
-    var picked = null;
+    var picked = null, RMO = false;
+    try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     hand.forEach(function (id, k) {
-      var it = AZ.byId(AZ.ITEMS, id), c = el('button', 'wg-card idle'); c.type = 'button';
+      var it = AZ.byId(AZ.ITEMS, id), c = el('button', 'wg-card deal'); c.type = 'button';
+      // 한 장씩 들어오기 — 가운데 위에서 자기 자리로(창이 다 뜬 뒤 0.55초부터 0.38초 간격)
+      c.style.setProperty('--dx', ((1 - k) * 105) + '%'); c.style.setProperty('--rot', ((1 - k) * 14) + 'deg');
+      c.style.animationDelay = (0.55 + k * 0.38) + 's';
+      c.addEventListener('animationend', function dealt(e) { if (e.animationName !== 'wgdeal') return; c.removeEventListener('animationend', dealt); c.classList.remove('deal'); if (!picked) c.classList.add('idle'); });
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
       c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
       var img = c.querySelector('img'); img.src = 'icons/azit-hd/' + it.spr + '.webp?v=1';
@@ -102,27 +127,33 @@
         if (picked) return;
         picked = id; AZ.giftPick(key, id);
         try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* 무시 */ }
-        Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('idle'); x.disabled = true; });
-        c.classList.add('flip', 'pick'); c.querySelector('.tg').textContent = '받았어요';
+        Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('idle', 'deal'); x.disabled = true; });
+        c.querySelector('.tg').textContent = '받았어요';
+        sub.textContent = '두근두근…';
+        var T = RMO ? 0 : 1;
+        // 들썩 → 뒤집기(1.15초) → 앞면이 보일 즈음 빛줄기·반짝이·소품 톡 → 나머지 두 장 → [닫기]
+        c.classList.add('lift');
+        setTimeout(function () { c.classList.remove('lift'); c.classList.add('flip', 'pick'); }, 550 * T);
+        setTimeout(function () {
+          c.classList.add('shine');
+          var rays = el('span', 'wg-rays on'); c.appendChild(rays);
+          if (!RMO) for (var i = 0; i < 14; i++) {
+            var sp = el('span', 'wg-spark'), a = i / 14 * Math.PI * 2 + Math.random() * 0.3, r = 70 + Math.random() * 60;
+            sp.style.setProperty('--sx', Math.round(Math.cos(a) * r) + 'px'); sp.style.setProperty('--sy', Math.round(Math.sin(a) * r) + 'px');
+            sp.style.animationDelay = (Math.random() * 0.15) + 's'; if (i % 3 === 0) sp.style.background = '#fff3c4';
+            c.appendChild(sp); (function (q) { setTimeout(function () { q.remove(); }, 1500); })(sp);
+          }
+          try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
+          sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
+        }, 1100 * T);
         setTimeout(function () {
           Array.prototype.forEach.call(cards.children, function (x) { if (x !== c) { x.classList.add('flip', 'other'); x.querySelector('.tg').textContent = '다음에 또'; x.setAttribute('aria-label', x.querySelector('.nm').textContent); } });
-        }, 600);
-        sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
+        }, 2300 * T);
         paintBar(); paintSlots();
+        // 12/04 가르시아 "하나 까면 닫기만 — 저장 필요 없잖아": 받은 소품은 이미 아지트 꾸미기에 들어가 있다
         btns.innerHTML = '';
-        // 12/03 가르시아 "아지트에 넣기라고 했을 때 아지트에 저장됐어요 라고만 안내 · 페이지 이동은 시키지 마": 받은 소품은 이미 아지트 꾸미기에 들어가 있다.
-        // 아지트 화면에서 연 창만 예전처럼 바로 방에 놓기(azit.html?place=)
-        var onAzit = /azit\.html$/.test(location.pathname);
-        var go = el(onAzit ? 'a' : 'button', 'wg-btn', onAzit ? '아지트에 놓기' : '아지트에 넣기');
-        if (onAzit) go.href = 'azit.html?place=' + encodeURIComponent(id);
-        else {
-          go.type = 'button';
-          go.addEventListener('click', function () { sub.textContent = '아지트에 저장됐어요'; go.textContent = '아지트에 저장됐어요 ✓'; go.disabled = true; });
-        }
-        btns.appendChild(go);
-        if (pending().length) { var more = el('button', 'wg-btn soft', '선물 하나 더 열기'); more.type = 'button'; more.addEventListener('click', function () { close(); open(); }); btns.appendChild(more); }
-        var cl = el('button', 'wg-btn soft', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
-        btns.hidden = false;
+        var cl = el('button', 'wg-btn', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
+        setTimeout(function () { btns.hidden = false; }, 2700 * T);
         if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift'); } catch (e) { /* 무시 */ }
       });
       cards.appendChild(c);
