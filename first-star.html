@@ -17,7 +17,7 @@
   처음 켜는 화면(2026-12-01 가르시아 "첫 사용자 탄생 시안 만든거 적용해줘 — 핑크 불빛 아니라 탄생은 흰색, 빛나는 별들은 노랑·흰색·푸른"):
   첫 별 시안(first-star-sian.html, 11/29)을 앱에 들인 것. index.html이 끝낸 산책도 이름도 없는 처음 온 사람을 여기로 보낸다.
   ① 밤하늘 → ② 별똥별 → ③ 이름 → ④ 견종(고르면 워킹패스 프로필에 이름·견종 저장 — 아지트 강아지는 견종 따라 dogAuto)
-  → ⑤ 우리 별 → ⑥ 아지트 [산책 나가기](go.html) · [방 먼저 둘러볼게요](azit.html). 건너뛰기 = 예전 첫 만남 카드(azit.html?first=1).
+  → ⑤ 우리 별 → ⑥ 아지트 [방에 들어가기](azit.html?tour=1 — 12/04 첫 아지트 소개). 건너뛰기 = 예전 첫 만남 카드(azit.html?first=1).
   색: 새 별·별똥별·고리·별가루·이름 = 흰빛(탄생), 바탕 별 = 노랑·흰·푸른, 지평선 = 푸른빛. 분홍 불빛 없음. 시안 조절판은 뺐다.
   문구: 별이 "되다"·"강아지별"·"하늘나라"는 쓰지 않고, 별이 "내려오다·생기다·뜨다" 쪽으로(실제 강아지는 이미 있는 아이라서).
 -->
@@ -391,23 +391,14 @@
     var bot = document.createElement('div'); bot.className = 'az-bottom';
     var line = document.createElement('p'); line.className = 'az-line az-in'; line.style.setProperty('--d', '.45s');
     line.appendChild(nmSpan(nm)); line.appendChild(document.createTextNode(ga(nm) + ' 리드줄을 물고 왔어요'));
-    // 별자리 약속 — 걸으러 나가기 바로 위(예전 ⑥ "함께 걸을 때마다 별이 하나씩 떠요 / 한 달이면 ○○ 얼굴 별자리")
-    var mech = document.createElement('p'); mech.className = 'az-mech az-in'; mech.style.setProperty('--d', '.6s');
-    mech.appendChild(document.createTextNode('✦ 산책 1번 = 별 1개 · 한 달이면 ')); mech.appendChild(nmSpan(nm)); mech.appendChild(document.createTextNode(' 얼굴 별자리'));
-    var walk = document.createElement('button'); walk.type = 'button'; walk.className = 'az-walk az-in'; walk.style.setProperty('--d', '.8s'); walk.textContent = '산책 나가기';
-    var later = document.createElement('button'); later.type = 'button'; later.className = 'az-later az-in'; later.style.setProperty('--d', '1s'); later.textContent = '방 먼저 둘러볼게요';
+    // 12/04 첫 아지트 소개 2판(가르시아 "실제로 일단 반영해봐" — 시안 first-tour-sian.html): 별자리 이야기·산책 나가기·홈 화면 권하기는
+    // 아지트 소개(azit.html?tour=1)가 이어서 한다 — 여기선 [방에 들어가기] 하나만(예전 [산책 나가기]·[방 먼저 둘러볼게요]·별자리 약속 한 줄·홈 화면 권하기는 뺌)
+    var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk az-in'; enter.style.setProperty('--d', '.6s'); enter.textContent = '방에 들어가기';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
-    walk.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('walk'); location.href = 'go.html'; });   // 위치는 산책 시작 화면에서 따로 묻는다
-    later.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = 'azit.html'; });
-    bot.appendChild(line); bot.appendChild(mech); bot.appendChild(walk); bot.appendChild(later); bot.appendChild(note);
+    enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = 'azit.html?tour=1'; });
+    bot.appendChild(line); bot.appendChild(enter); bot.appendChild(note);
     w.appendChild(title); w.appendChild(bp); w.appendChild(bot);
     words.appendChild(w);
-    // 홈 화면에 두기(12/02 가르시아 "최초에 유도" — install.js offer first): 방과 버튼이 다 나온 뒤 한 번. 이름·견종은 그 전에 저장해 둔다(아이폰은 이걸 복사해 옮김)
-    if (window.WalsonInstall) setTimeout(function () {
-      if (!w.isConnected) return;
-      try { saveDog(document.createElement('p')); } catch (e) { /* 저장 못 해도 권하기는 그대로 */ }
-      WalsonInstall.offer({ first: true });
-    }, REDUCE ? 1200 : 2600);
     return w;
   }
   function startAzit(my, instant) {

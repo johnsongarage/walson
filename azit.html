@@ -938,7 +938,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=56"></script>
+<script src="azit-room.js?v=57"></script>
 <script src="walk-gift.js?v=9"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -1827,6 +1827,7 @@
 
   // ── 내 기록 · 만난 친구 ──
   var profile = WalsonStore.profile() || {};
+  var TOUR_ON = /[?&]tour=1/.test(location.search) && !/[?&]house=edit/.test(location.search);   // 12/04 첫 아지트 소개(아래 azitTour) — 샘플 방 안내·첫 만남 카드 대신
   var myName = profile.name ? String(profile.name).slice(0, 12) : '';
   var hadAzit = false; try { hadAzit = !!localStorage.getItem(AZ.KEY); } catch (e) { /* 모름 */ }   // 열기 전에 저장된 아지트가 있었나(아래 save가 곧 만든다) — 처음 온 사람 샘플(11/29)
   var state = AZ.loadState(), prog = AZ.progress();
@@ -3710,7 +3711,7 @@
     $('sample-note').hidden = !o.show;
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
-    if (window.WalsonHand && !HE && $('firstcard').hidden) {
+    if (window.WalsonHand && !HE && $('firstcard').hidden && !TOUR_ON) {
       if (!o.me && o.open && o.items.length) WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
       else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
     }
@@ -4764,12 +4765,12 @@
   // (90도씩 돌아가는 모양으로 구르는 게 보임 — 점 그림이라 90도 단위만), 나머지는 포물선으로 날아가 내려앉는다(통통 없음).
   // 선반 위 공은 선반 앞 바닥으로 떨어진 뒤 구른다. 우리 개는 던지자마자(0.15초) 쫓아가 멈춘 자리에서 문다.
   // carry = 입에 물 때 크기(길쭉한 건 작게), grab = 물 때 한마디(닭 인형은 삑!)
-  var BALLS = ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'bone', 'rope', 'carrot', 'toy_chicken'];
+  var BALLS = ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'bone', 'rope', 'carrot', 'toy_chicken', 'chew'];   // chew = 입주 선물 개껌(12/04)
   var ROLL = ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky'];
-  var TOSS = { bone: { carry: 0.75 }, rope: { carry: 0.6 }, carrot: { carry: 0.6 }, toy_chicken: { carry: 0.6, grab: '삑!' } };
+  var TOSS = { bone: { carry: 0.75 }, chew: { carry: 0.75 }, rope: { carry: 0.6 }, carrot: { carry: 0.6 }, toy_chicken: { carry: 0.6, grab: '삑!' } };
   var TIRED_SEC = 90, DROP = 0.3;
   // 대사에 쓰는 장난감 이름(공 다섯은 '공') — 11/24 가르시아 "뼈랑 공을 번갈아 던졌는데 '공은 내 거'래": 뼈다귀를 던져도 '공'이라고 했다
-  var TOY_WORD = { bone: '뼈다귀', rope: '밧줄', carrot: '당근', toy_chicken: '삑삑이' };
+  var TOY_WORD = { chew: '개껌', bone: '뼈다귀', rope: '밧줄', carrot: '당근', toy_chicken: '삑삑이' };
   function toyTopic(id) {   // "○○은/는" — 마지막 글자 받침 따라
     var w = TOY_WORD[id] || '공', c = w.charCodeAt(w.length - 1);
     return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '은' : '는');
@@ -4832,6 +4833,7 @@
     var it = AZ.byId(AZ.ITEMS, id), d = fetcher(), now = nowSec();
     if (!it) return;
     if (fetchJob) dropFetch();
+    if (window.__azitTourEv) window.__azitTourEv('throw', id);   // 첫 아지트 소개(12/04)
     // 1분 반 안에 던진 횟수 — 바로 전과 다른 장난감이면 반 번(11/24 가르시아 "바꾼 장난감은 반 번으로 세 줘" — 새 장난감엔 다시 기운이 난다)
     throwLog = throwLog.filter(function (e) { return now - e.t < TIRED_SEC; });
     throwLog.push({ t: now, w: lastToss && lastToss !== id ? 0.5 : 1 }); lastToss = id;
@@ -4960,6 +4962,7 @@
       var q = clampFloor({ i: d.i + 2.5, j: d.j + 2.5 });   // 앞(보는 쪽)에 내려놓는다
       if (f.mood === 'carry') { setBallPos(f.id, q); saveIfMine(); sayFor(d, pick(['여기 둘게, 집사 커피!', '배달 왔어요 ☕', '조심조심… 도착!']), 2.4); d.rest = 8; fetchJob = null; staticDirty = true; return; }
       setBallPos(f.id, q); saveIfMine();
+      if (window.__azitTourEv) window.__azitTourEv('back', f.id);
       sayFor(d, f.mood === 'happy' ? pick(['또 던져!', '물어 왔다!', '한 번 더!']) : f.mood === 'tired' ? (f.n > 4 ? '마지막이야…' : '헥헥…') : '여기 숨겨야지', 2.4);
       d.rest = f.mood === 'happy' ? 7 : 12; fetchJob = null;
     }
@@ -6837,7 +6840,7 @@
   var askTries = 0;
   function askBand() {
     var b = $('askband'); if (!b) return;
-    var C = window.WalsonCloud, ok = !!(C && C.bandDue) && cur && cur.me && !HE && view === -1 && !editMode && $('vband').hidden;
+    var C = window.WalsonCloud, ok = !!(C && C.bandDue) && cur && cur.me && !HE && view === -1 && !editMode && $('vband').hidden && !TOUR_ON;
     b.hidden = !(ok && C.bandDue());
     if (!C && askTries++ < 12) setTimeout(askBand, 500);
   }
@@ -6967,6 +6970,7 @@
   (function () {
     var SEEN = 'walson_azit_seen';
     try {
+      if (TOUR_ON) { localStorage.setItem(SEEN, '1'); return; }
       if (localStorage.getItem(SEEN) || HE || location.hash || view !== -1) return;
       localStorage.setItem(SEEN, '1');
       if (hadAzit && !/[?&]first=/.test(location.search)) return;
@@ -7149,6 +7153,310 @@
     if (window.WalsonDogArt && WalsonDogArt.load()) $('fc-role').hidden = false;   // 사진으로 그린 우리 개가 있으면 역할 사진으로 가는 한 줄(산책 없이도)
     $('fc-skip2').addEventListener('click', close);
     setTimeout(function () { try { sayFor(host, '산책 가자!', 6); } catch (e) { /* 그림을 아직 못 읽었으면 말풍선은 건너뜀 */ } }, 900);
+    }
+  })();
+
+  // ── 첫 아지트 소개(12/04 가르시아 "실제로 일단 반영해봐" — 시안 first-tour-sian.html 2판) ──
+  // first-star.html [방에 들어가기] → azit.html?tour=1. 차례: sky(내 별 → 별자리 예고) → house(썰렁한 내 방 → 산책 마스터의 방 10초 → 다시 내 방)
+  // → cer(입주식 — 개사장·개요리사가 문으로 들어와 셰프 카트, 덮개를 끌어 열면 개껌 · 6초 가만히 있으면 저절로) → throw(개껌 끌어 던지기)
+  // → end([지금 산책 나가기] / [다음 산책 때] — 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번 권함). 사용자 손짓은 덮개 끌기·개껌 던지기 둘뿐.
+  // 어디까지 했는지 walson_tour_v1 { s } — 다시 열면 그 차례부터. [건너뛰기]도 개껌은 준다. 통계 track azit_tour { s: 차례, how: start|skip|done }
+  // 카트·개껌 그림은 받기 전까지 임시(카트 = CSS, 개껌 = 뼈다귀 그림 — azit-room.js chew spr). 받으면 여기 TOUR_ART만 바꾼다
+  (function azitTour() {
+    var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
+    var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef') };
+    function getS() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && STEPS.indexOf(o.s) >= 0 ? o.s : ''; } catch (e) { return ''; } }
+    function setS(s) { try { localStorage.setItem(KEY, JSON.stringify({ s: s, t: Date.now() })); } catch (e) { /* 저장 못 하면 처음부터 */ } }
+    function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
+    if (!TOUR_ON) return;
+    if (/[?&]again=1/.test(location.search)) setS('sky');
+    var s0 = getS() || 'sky';
+    if (s0 === 'done') { try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
+    var TM = [], layer = null, block = null, skipBtn = null, cap = null, alive = true;
+    function at(ms, f) { TM.push(setTimeout(function () { if (alive) f(); }, ms)); }
+    function clearAt() { TM.forEach(clearTimeout); TM = []; }
+    function el2(tag, cls, txt) { var d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; return d; }
+    var css = document.createElement('style');
+    css.textContent =
+      '.tr-sky{position:fixed;inset:0;z-index:4000;background:radial-gradient(120% 90% at 50% 100%,#1a2a66 0%,#0a0f33 45%,#04051a 100%);color:#fff;touch-action:none}' +
+      '.tr-sky canvas{position:absolute;inset:0;width:100%;height:100%}' +
+      '.tr-cap{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 64px);text-align:center;font-size:19px;font-weight:800;text-shadow:0 1px 8px #000;padding:0 24px;line-height:1.45;word-break:keep-all;transition:opacity .5s}' +
+      '.tr-chip{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 120px);font-size:14px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.16);color:#e6ecff}' +
+      '.tr-go{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 40px);transform:translateX(-50%);min-height:48px;padding:0 28px;border:0;border-radius:99px;background:#ffe9a8;color:#2b2410;font:inherit;font-size:17px;font-weight:900;cursor:pointer}' +
+      '.tr-skip{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:4100;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(20,20,30,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
+      '.tr-layer{position:absolute;inset:0;z-index:6;pointer-events:none;line-height:normal}' +
+      '.tr-block{position:absolute;inset:0;z-index:5;pointer-events:auto}' +
+      '.tr-npc{position:absolute;transform:translate(-50%,-100%);transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;image-rendering:pixelated;pointer-events:none}' +
+      '.tr-tag{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:1px 7px;white-space:nowrap}' +
+      '.tr-say{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:nowrap;border-radius:8px;pointer-events:none;z-index:2}' +
+      '.tr-cap2{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(20,20,30,.72);color:#fff;font-size:15px;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none}' +
+      '.tr-cart{position:absolute;width:64px;height:56px;transform-origin:50% 100%;transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;pointer-events:none}' +
+      '.tr-cart .dome{position:absolute;left:8px;top:0;width:48px;height:26px;border-radius:24px 24px 0 0;background:linear-gradient(#e8edf2,#9aa6b3);border:2px solid #4a5560;transition:transform .6s;transform-origin:left bottom;pointer-events:auto;touch-action:none;cursor:grab}' +
+      '.tr-cart.open .dome{transform:rotate(-38deg) translate(-4px,-8px)!important;pointer-events:none}' +
+      '.tr-cart .tray{position:absolute;left:4px;top:26px;width:56px;height:7px;background:#c9d1da;border:2px solid #4a5560;border-radius:3px}' +
+      '.tr-cart .leg{position:absolute;left:10px;top:33px;width:44px;height:14px;border-left:3px solid #4a5560;border-right:3px solid #4a5560}' +
+      '.tr-cart .wh{position:absolute;top:46px;width:10px;height:10px;border-radius:50%;background:#2a2f36}' +
+      '.tr-cart .food{position:absolute;left:18px;top:16px;width:28px;height:10px;opacity:0;transition:opacity .3s;background:#e9d3a6;border:2px solid #8a6a3a;border-radius:6px}' +
+      '.tr-cart.open .food{opacity:1}' +
+      '.tr-hand{position:absolute;font-size:30px;pointer-events:none;transform:translate(-30%,-10%);z-index:3}' +
+      '.tr-slot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #ffe9a8;border-radius:50%;box-shadow:0 0 8px #ffe9a8;animation:trPulse 1.1s infinite;pointer-events:none}' +
+      '@keyframes trPulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}' +
+      '.tr-end{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:4050;background:var(--panel);color:var(--ink);border:1px solid var(--panel-border);border-radius:16px;padding:14px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:420px;margin:0 auto}' +
+      '.tr-end p{margin:0 0 12px;font-size:16px;font-weight:800}' +
+      '.tr-end .row{display:flex;gap:8px;justify-content:center}' +
+      '.tr-end button{flex:1;min-height:46px;border-radius:12px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;border:1px solid var(--panel-border);background:var(--bg);color:var(--ink)}' +
+      '.tr-end button.main{background:var(--accent);color:var(--panel);border-color:var(--accent)}';
+    document.head.appendChild(css);
+
+    // 방 그림 점 → roomwrap 안 화면 자리
+    function rp(x, y) { return { x: (x - OX) * K, y: (y - OY) * K }; }
+    function place(n, x, y) { n._rx = x; n._ry = y; var q = rp(x, y); n.style.left = q.x + 'px'; n.style.top = q.y + 'px'; }
+    function replaceAll() { if (!layer) return; Array.prototype.forEach.call(layer.children, function (n) { if (n._rx != null) place(n, n._rx, n._ry); if (n._fit) n._fit(); }); }
+    window.addEventListener('resize', function () { setTimeout(replaceAll, 80); });
+    function ensureLayer() {
+      if (layer) return;
+      var wrap = $('roomwrap');
+      block = el2('div', 'tr-block'); wrap.appendChild(block);
+      layer = el2('div', 'tr-layer'); wrap.appendChild(layer);
+    }
+    function blockOn(on) { if (block) block.style.display = on ? '' : 'none'; }
+    function say(text, x, y, ms) { ensureLayer(); var b = el2('div', 'tr-say', text); layer.appendChild(b); place(b, x, y); setTimeout(function () { b.remove(); }, ms || 2000); return b; }
+    function caption(text, ms) { ensureLayer(); if (cap) cap.remove(); cap = el2('div', 'tr-cap2', text); layer.appendChild(cap); if (ms) at(ms, function () { if (cap) { cap.remove(); cap = null; } }); }
+    function freeze(on) { host.rest = on ? 1e9 : 4; if (on) { host.ti = host.i; host.tj = host.j; } kick(); }
+    function myName2() { return (WalsonStore.profile() || {}).name || myName || '우리 개'; }
+    function cleanup() {
+      alive = false; clearAt();
+      if (layer) layer.remove(); if (block) block.remove(); layer = block = null;
+      if (skipBtn) skipBtn.remove();
+      var sk = document.querySelector('.tr-sky'); if (sk) sk.remove();
+      var en = document.querySelector('.tr-end'); if (en) en.remove();
+      window.__azitTourEv = null; TOUR_ON = false;
+      freeze(false); ui();
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
+    }
+    function giveChew(x, y) {   // 입주 선물 — 개껌을 그 자리(방 그림 점) 바닥에
+      try { localStorage.setItem(AZ.TOUR_GIFT, '1'); } catch (e) { /* 못 저장하면 이번만 */ }
+      var hi = state.hidden.indexOf('chew'); if (hi >= 0) state.hidden.splice(hi, 1);
+      var q = clampFloor(unP(x, y)); state.pos.chew = { i: Math.round(q.i * 10) / 10, j: Math.round(q.j * 10) / 10 };
+      prog = AZ.progress(); save(); refreshModel(); ui(); staticDirty = true; kick();
+    }
+    skipBtn = el2('button', 'tr-skip', '건너뛰기'); skipBtn.type = 'button';
+    skipBtn.addEventListener('click', function () {
+      var s = getS() || 'sky'; track(s, 'skip');
+      if (!AZ.met({ tour: 1 }, AZ.progress())) giveChew(P(50, 70).x, P(50, 70).y);   // 건너뛰어도 입주 선물은
+      setS('done'); if (view !== -1) goTo(-1); cleanup();
+    });
+    document.body.appendChild(skipBtn);
+    track(s0, 'start');
+    setTimeout(function () { run(s0); }, 60);
+    function run(s) {
+      setS(s);
+      if (s === 'sky') return sky();
+      if (s === 'house') return house();
+      if (s === 'cer') return ceremony();
+      if (s === 'throw') return throwStep();
+      if (s === 'end') return endCard();
+    }
+
+    // ① 내 별 → 별자리 예고 — 흐린 별자리(우리 개 견종 모양) 첫 점에 내 별이 박히고, 3초쯤 "다 채우면 이렇게" 예시(선·사진 조각)를 보여 준 뒤 [방으로]
+    function sky() {
+      var box = el2('div', 'tr-sky'), cv = el2('canvas'), capEl = el2('div', 'tr-cap'), chip = el2('div', 'tr-chip', '다 채우면 이렇게 · 예시'), go = el2('button', 'tr-go', '방으로 들어가기');
+      go.type = 'button'; chip.hidden = true; go.hidden = true;
+      box.appendChild(cv); box.appendChild(capEl); box.appendChild(chip); box.appendChild(go); document.body.appendChild(box);
+      var g = cv.getContext('2d'), W2 = 0, H2 = 0, z = 1, zt = 1, t0 = performance.now(), said = {}, raf2 = 0, bg = [];
+      var NM = myName2(), dogId = state.dog || 'pom';
+      var pts = window.WalsonStars && WalsonStars.shapePoints ? WalsonStars.shapePoints(dogId) : [], ED = window.WalsonStars && WalsonStars.shapeEdges ? WalsonStars.shapeEdges(dogId) : [];
+      if (!pts.length) { box.remove(); return run('house'); }
+      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+      var MINE = 0, ORDER = pts.map(function (_, i) { return i; }).filter(function (i) { return i !== MINE; });
+      for (var b = 0; b < 70; b++) bg.push([Math.random(), Math.random() * .8, .4 + Math.random() * .9, Math.random() * 6]);
+      function resize() { var r = box.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); W2 = r.width; H2 = r.height; cv.width = W2 * d; cv.height = H2 * d; g.setTransform(d, 0, 0, d, 0, 0); }
+      resize(); window.addEventListener('resize', resize);
+      function tgt(i) {   // 별자리 칸 — 화면 위쪽 가운데
+        var bw = Math.min(W2 * .74, 340), bh = H2 * .42, s = Math.min(bw / Math.max(1, x1 - x0), bh / Math.max(1, y1 - y0));
+        var ox = (W2 - (x1 - x0) * s) / 2 - x0 * s, oy = H2 * .2 + (bh - (y1 - y0) * s) / 2 - y0 * s;
+        return [ox + pts[i].x * s, oy + pts[i].y * s];
+      }
+      function Pz(p) { var cx = W2 / 2, cy = H2 * .41; return [(p[0] - cx) * z + cx, (p[1] - cy) * z + cy]; }
+      function once(k, f) { if (!said[k]) { said[k] = 1; f(); } }
+      function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+      function star(p, r, a, white) {
+        g.globalAlpha = a;
+        var gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 5); gr.addColorStop(0, white ? 'rgba(255,255,255,.95)' : 'rgba(255,240,190,.95)'); gr.addColorStop(.25, white ? 'rgba(220,235,255,.45)' : 'rgba(255,225,150,.4)'); gr.addColorStop(1, 'rgba(255,225,150,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], r * 5, 0, 7); g.fill();
+        g.fillStyle = white ? '#fff' : '#fff8dc'; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.globalAlpha = 1;
+      }
+      var REDUCE2 = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function loop(now) {
+        if (!alive || !box.isConnected) return;
+        var e = (now - t0) / 1000;
+        if (e > 1.9) once('a', function () { capEl.textContent = NM + '의 별이 떴어요'; });
+        if (e > 3.4) once('b', function () { capEl.textContent = '산책할 때마다 하나씩 채워져요 · ' + (pts.length - 1) + '개 더'; });
+        if (e > 5.0) once('c', function () { capEl.textContent = ''; chip.hidden = false; });
+        if (e > 6.4 && !REDUCE2) zt = 2.5;
+        if (e > 9.0) zt = 1;
+        if (e > 9.8) once('d', function () { chip.hidden = true; });
+        if (e > 10.4) once('e', function () { capEl.textContent = '첫 별부터 시작이에요'; go.hidden = false; track('sky', 'done'); });
+        z += (zt - z) * .06;
+        draw(now, e);
+        raf2 = requestAnimationFrame(loop);
+      }
+      function draw(now, e) {
+        g.clearRect(0, 0, W2, H2);
+        bg.forEach(function (b) { g.globalAlpha = .3 + .3 * Math.sin(now / 900 + b[3]); g.fillStyle = '#cfe0ff'; g.fillRect(b[0] * W2, b[1] * H2, b[2], b[2]); });
+        g.globalAlpha = 1;
+        var fadeIn = ease(e / .6), pv = e < 5 ? 0 : (e < 9.2 ? 1 : 1 - ease((e - 9.2) / 1));
+        var pos = pts.map(function (_, i) { return Pz(tgt(i)); });
+        g.setLineDash([3, 5]); g.lineWidth = 1; g.strokeStyle = 'rgba(200,215,255,' + (.16 * fadeIn) + ')';
+        ED.forEach(function (d) { var a = pos[d[0]], b = pos[d[1]]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+        g.setLineDash([]);
+        if (pv > 0) {
+          var lp = ease((e - 5.5) / 1.3);
+          g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,233,168,' + (.55 * pv) + ')';
+          ED.forEach(function (d, j) { var f = Math.max(0, Math.min(1, lp * ED.length - j)); if (!f) return; var a = pos[d[0]], b = pos[d[1]]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); g.stroke(); });
+        }
+        var op = Math.max(0, Math.min(1, (z - 1.5) / 1)) * pv;
+        if (op > .02) pos.forEach(function (p, i) {
+          if (i === MINE) return;
+          for (var k = 0; k < 2 + (i % 2); k++) {
+            var ang = (k * 2.1 + i) * .9, rr = (14 + k * 6) * Math.min(z, 2.6) * .55, w = 22 * Math.min(z, 2.6) * .55, h = w * 1.25;
+            g.save(); g.globalAlpha = op * .85; g.translate(p[0] + Math.cos(ang) * rr, p[1] + Math.sin(ang) * rr); g.rotate(((k * 37 + i * 11) % 30 - 15) * Math.PI / 180);
+            var gr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gr.addColorStop(0, ['#f4c98a', '#a8d4a0', '#9db8ee', '#f0a8b8'][(i + k) % 4]); gr.addColorStop(1, '#2b3a66');
+            g.fillStyle = gr; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(-w / 2, -h / 2, w, h); g.restore();
+          }
+        });
+        pos.forEach(function (p, i) {
+          if (i === MINE) return; var oi = ORDER.indexOf(i), lit = pv * ease((e - 5 - oi * .1) / .3);
+          g.globalAlpha = .28 * fadeIn; g.fillStyle = '#cfe0ff'; g.beginPath(); g.arc(p[0], p[1], 1.6 * Math.min(z, 1.8), 0, 7); g.fill(); g.globalAlpha = 1;
+          if (lit > .02) star(p, 3.6 * Math.min(z, 1.8) * (1 + .2 * Math.sin(now / 500 + i)), lit, false);
+        });
+        var m = pos[MINE];
+        if (e > .6) {
+          var k2 = ease((e - .6) / 1.2), sx = W2 * .95, sy = -10, x = sx + (m[0] - sx) * k2, y = sy + (m[1] - sy) * k2;
+          if (k2 < 1) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (sx - m[0]) * .12, y + (sy - m[1]) * .12); g.stroke(); }
+          var pop = k2 >= 1 ? 1 + .6 * Math.max(0, 1 - (e - 1.8) / .5) : 1;
+          star([x, y], 4.6 * pop * Math.min(z, 1.8) * (1 + .15 * Math.sin(now / 400)), 1, true);
+        }
+      }
+      raf2 = requestAnimationFrame(loop);
+      go.addEventListener('click', function () { cancelAnimationFrame(raf2); window.removeEventListener('resize', resize); box.remove(); run('house'); });
+    }
+
+    // ② 썰렁한 내 방 → 산책 마스터의 방(10초, 보기만 — 조명이 저절로 켜짐) → 다시 내 방
+    function house() {
+      if (view !== -1) goTo(-1);
+      try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
+      ensureLayer(); blockOn(true); freeze(true);
+      at(700, function () { sayFor(host, '…휑하다', 2); });
+      var pk = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === 'pink' && pk < 0) pk = i; });
+      if (pk < 0) { at(2600, function () { run('cer'); }); return; }
+      at(2600, function () { goTo(-2 - pk); freeze(true); caption('산책 마스터의 방'); });
+      at(5400, function () { guestLamp = true; staticDirty = true; kick(); });
+      at(7000, function () { caption('이런 방도 될 수 있어요'); });
+      at(12600, function () { guestLamp = false; if (cap) { cap.remove(); cap = null; } goTo(-1); freeze(true); track('house', 'done'); });
+      at(13400, function () { run('cer'); });
+    }
+
+    // ③ 입주식 — 문(PAW_PT 첫 점)으로 개사장·개요리사가 들어오고, 요리사는 셰프 카트를 민다. 덮개를 위로 끌면(6초 가만히 있으면 저절로) 개껌
+    function ceremony() {
+      if (view !== -1) goTo(-1);
+      try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
+      ensureLayer(); blockOn(true); freeze(true);
+      host.flip = true; kick();
+      var DOOR = PAW_PT[0], NPC_H = DOG_VIS * K;
+      var bossAt = P(22, 66), chefAt = P(50, 78), cartAt = P(70, 82);
+      function npc(src, tag) {
+        var w = el2('div', 'tr-npc'); var im = el2('img'); im.src = src; im.alt = ''; im.style.height = NPC_H + 'px'; im.style.display = 'block';
+        w.appendChild(im); var t = el2('span', 'tr-tag', tag); t.style.top = NPC_H + 2 + 'px'; w.appendChild(t);
+        w._fit = function () { im.style.height = DOG_VIS * K + 'px'; t.style.top = DOG_VIS * K + 2 + 'px'; };
+        w.style.opacity = 0; layer.appendChild(w); place(w, DOOR[0], DOOR[1]); return w;
+      }
+      var boss, chef, cart, opened = false;
+      at(400, function () { boss = npc(TOUR_ART.boss, '개사장'); requestAnimationFrame(function () { boss.style.opacity = 1; }); });
+      at(600, function () { place(boss, bossAt.x, bossAt.y); });
+      at(1300, function () {
+        chef = npc(TOUR_ART.chef, '개요리사'); requestAnimationFrame(function () { chef.style.opacity = 1; });
+        cart = el2('div', 'tr-cart'); cart.innerHTML = '<div class="dome"></div><div class="food"></div><div class="tray"></div><div class="leg"></div><div class="wh" style="left:10px"></div><div class="wh" style="left:44px"></div>';
+        cart._fit = function () { var sc = 44 * K / 64; cart.style.transform = 'translate(-50%,-100%) scale(' + sc + ')'; cart.style.transformOrigin = '50% 100%'; };
+        cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, DOOR[0] + 10, DOOR[1] + 4);
+        requestAnimationFrame(function () { cart.style.opacity = 1; });
+      });
+      at(1500, function () { place(chef, chefAt.x, chefAt.y); place(cart, cartAt.x, cartAt.y); });
+      at(2900, function () { say('입주를 환영합니다.', bossAt.x, bossAt.y - DOG_VIS - 2, 2300); });
+      at(4400, function () { say('입주 기념 특선입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 2100); });
+      at(5400, function () {   // 덮개 끌기 — 6초 가만히 있으면 저절로
+        var dome = cart.querySelector('.dome'), st = null, hand = el2('div', 'tr-hand', '👆'), iv = 0, ht = 0;
+        layer.appendChild(hand);
+        function handGo() {
+          var y0 = cartAt.y - 44, t = 0; clearInterval(iv); hand.hidden = false;
+          iv = setInterval(function () { t = (t + .03) % 1.6; var k = Math.min(1, t / 1.1), e = k * k * (3 - 2 * k); place(hand, cartAt.x, y0 - 12 * e); hand.style.opacity = t > 1.3 ? 0 : 1; }, 30);
+        }
+        function handStop() { clearInterval(iv); hand.hidden = true; }
+        handGo();
+        dome.addEventListener('pointerdown', function (e) { if (opened) return; st = { x: e.clientX, y: e.clientY }; try { dome.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ } handStop(); e.preventDefault(); });
+        dome.addEventListener('pointermove', function (e) {
+          if (!st || opened) return;
+          var dy = Math.min(0, e.clientY - st.y), dx = e.clientX - st.x, sc = 44 * K / 64;
+          dome.style.transition = 'none'; dome.style.transform = 'translate(' + (dx * .4 / sc) + 'px,' + (dy / sc) + 'px)';
+          if (-dy > 30 || Math.abs(dx) > 42) openIt('drag');
+        });
+        function up() { if (opened || !st) return; st = null; dome.style.transition = 'transform .3s'; dome.style.transform = ''; handGo(); }
+        dome.addEventListener('pointerup', up); dome.addEventListener('pointercancel', up);
+        at(6000, function () { openIt('auto'); });
+        function openIt(how) {
+          if (opened) return; opened = true; handStop(); hand.remove();
+          dome.style.transition = 'transform .6s'; dome.style.transform = ''; cart.classList.add('open');
+          try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
+          track('cer', how);
+          at(800, function () { say('…특선입니다.', chefAt.x, chefAt.y - DOG_VIS - 2, 1800); });
+          at(1600, function () { sayFor(host, '!', 1); });
+          at(2700, function () { say('산책을 다녀오면 선물 상자가 도착합니다.', bossAt.x + 30, bossAt.y - DOG_VIS - 2, 3000); });
+          at(3600, function () {
+            giveChew(cartAt.x - 6, cartAt.y + 8);
+            cart.classList.remove('open'); cart.querySelector('.food').style.display = 'none';
+            place(cart, DOOR[0], DOOR[1]); place(chef, DOOR[0], DOOR[1]); cart.style.opacity = 0; chef.style.opacity = 0;
+          });
+          at(5000, function () { place(boss, DOOR[0], DOOR[1]); boss.style.opacity = 0; });
+          at(6300, function () { boss.remove(); chef.remove(); cart.remove(); track('cer', 'done'); run('throw'); });
+        }
+      });
+    }
+
+    // ④ 개껌 던지기 — 놀기 화면 그대로(집어서 던지기 startHeld). 손가락 안내만, 던지고 물어 오면 끝 카드
+    function throwStep() {
+      if (view !== -1) goTo(-1);
+      if (!AZ.met({ tour: 1 }, AZ.progress()) || !cur || cur.items.indexOf('chew') < 0) giveChew(P(50, 70).x, P(50, 70).y);
+      ensureLayer(); blockOn(false); freeze(false); host.rest = 6;
+      var pq = (state.pos && state.pos.chew) || { i: 50, j: 70 }, cp = P(pq.i, pq.j), r = $('room').getBoundingClientRect();
+      var fx = Math.max(.05, Math.min(.95, (cp.x - OX) * K / Math.max(1, r.width))), fy = Math.max(.05, Math.min(.95, (cp.y - 6 - OY) * K / Math.max(1, r.height)));
+      if (window.WalsonHand) setTimeout(function () { WalsonHand.show($('room'), { key: 'tour-throw', kind: 'drag', at: [fx, fy], dx: 70, loops: 6 }); }, 400);
+      caption('개껌을 끌어 던져 봐요', 0);
+      var thrown = false;
+      window.__azitTourEv = function (ev, id) {
+        if (ev === 'throw' && !thrown) { thrown = true; if (cap) { cap.remove(); cap = null; } track('throw', 'done'); at(9000, function () { if (getS() === 'throw') run('end'); }); }   // 물어 오지 않고 버텨도 끝 카드는
+        if (ev === 'back' && thrown && getS() === 'throw') at(900, function () { run('end'); });
+      };
+    }
+
+    // ⑤ 끝 카드 — [지금 산책 나가기] go.html · [다음 산책 때] 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번(first-star에서 옮김)
+    function endCard() {
+      window.__azitTourEv = null; blockOn(false); freeze(false); if (skipBtn) skipBtn.hidden = true;
+      if (document.querySelector('.tr-end')) return;
+      var c = el2('div', 'tr-end'), p = el2('p', '', myName2() + '의 첫 산책, 언제 갈까요?'), row = el2('div', 'row');
+      var now = el2('button', 'main', '지금 산책 나가기'), later = el2('button', '', '다음 산책 때');
+      now.type = later.type = 'button';
+      row.appendChild(now); row.appendChild(later); c.appendChild(p); c.appendChild(row); document.body.appendChild(c);
+      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); location.href = 'go.html'; });
+      later.addEventListener('click', function () {
+        track('end', 'later'); setS('done'); c.remove();
+        cleanup();
+        // 창밖 첫 별 자리 — 창(WIN_BOX) 가운데쯤에 깜빡이는 동그라미 잠깐
+        var wrap = $('roomwrap'), ring = el2('div', 'tr-slot'), q = rp(WIN_BOX[0] + WIN_BOX[2] * .45, WIN_BOX[1] + WIN_BOX[3] * .4);
+        ring.style.left = q.x + 'px'; ring.style.top = q.y + 'px'; ring.style.zIndex = 6; wrap.appendChild(ring);
+        setTimeout(function () { ring.remove(); }, 9000);
+        if (window.WalsonInstall) setTimeout(function () { try { WalsonInstall.offer({ first: true }); } catch (e) { /* 권하기 실패는 그냥 */ } }, 1800);
+      });
     }
   })();
 

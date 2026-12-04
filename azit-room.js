@@ -219,9 +219,14 @@
     //   (가르시아 "개주부부터" → job-props-sian.html 프롬프트로 받은 그림, _dev/azit-house-items.py) — 빨래 바구니(들어가 얼굴만 — azit.html RIDES)
     // · 청소기(옆에 가면 켜지고(vacuum_on) 우리 개는 화들짝). 개주부 역할을 입히면 생긴다
     { id: 'laundry_basket', spr: 'laundry_basket', i: 30, j: 70, name: '빨래 바구니', need: { roleHouse: 1 }, stash: true },
-    { id: 'vacuum', spr: 'vacuum', i: 62, j: 20, name: '청소기', need: { roleHouse: 1 }, stash: true }
+    { id: 'vacuum', spr: 'vacuum', i: 62, j: 20, name: '청소기', need: { roleHouse: 1 }, stash: true },
+    // 12/04 입주 선물 개껌(가르시아 "개껌으로 할까 — 원조 뼈다귀는 나중에 특별한 방법으로") — 첫 아지트 소개(azit-tour.js) 입주식에서 받는다.
+    // 그림은 받기 전까지 뼈다귀 그림을 빌려 씀(받으면 spr만 바꿈). 던질 수 있음(azit.html BALLS)
+    { id: 'chew', spr: 'toy_bone', shelf: true, i: 50, j: 70, name: '개껌', need: { tour: 1 } }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
+  var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(개껌)을 받았나 — 첫 아지트 소개 입주식에서 1
+  function tourGift() { try { return localStorage.getItem(TOUR_GIFT) ? 1 : 0; } catch (e) { return 0; } }
   function cupsMade() { try { var n = Number(localStorage.getItem(CUP_KEY)); return n > 0 ? Math.min(CUPS.length, Math.floor(n)) : 0; } catch (e) { return 0; } }
   // 저장한 선반 자리 번호가 있는 자리인지 — 붙박이 선반(SHELVES) 또는 옮기는 선반(slot0~)
   function slotOk(n) {
@@ -347,12 +352,13 @@
       roleCafe: roleNow() === 'boss' || roleNow() === 'barista' ? 1 : 0,  // 11/30 커피 머신 — 개사장님이나 개바리스타(가르시아 "커피 머신 바리스타에도 생기게")
       roleChef: roleNow() === 'chef' ? 1 : 0,                             // 11/30 주방 세트·김치 — 개요리사
       roleHouse: roleNow() === 'housewife' ? 1 : 0,                       // 12/02 빨래 바구니·청소기 — 개주부
-      cups: cupsMade()                                                    // 12/01 커피 머신에서 내린 잔(5까지)
+      cups: cupsMade(),                                                   // 12/01 커피 머신에서 내린 잔(5까지)
+      tour: tourGift()                                                    // 12/04 입주 선물(개껌)
     };
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -410,6 +416,7 @@
     else if (need.roleChef) how = '우리 개에게 요리사 역할을 입히면 생겨요';
     else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
+    else if (need.tour) how = '입주식 때 받는 선물이에요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -441,6 +448,7 @@
     if (need.roleChef) return ok ? '요리사' : '요리사 역할을 입히면';
     if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
+    if (need.tour) return ok ? '입주 선물' : '입주식 선물';
     return '처음부터';
   }
 
@@ -879,7 +887,7 @@
   }
 
   window.WalsonAzit = {
-    CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade,   // 12/01 커피잔
+    CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
