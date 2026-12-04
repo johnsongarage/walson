@@ -94,6 +94,30 @@ No text, letters, numbers or logos anywhere, no watermark. Square image, at leas
 ```
 
 ---
+
+## 셰프 카트 3판 — 받은 카트 그림 기준, 세 장 따로 (2026-12-04 가르시아 "요리사가 끌고 올 카트 프롬프트")
+
+받은 그림(`sian-ref/azit-asset/chef_cart_ref.webp` — 은색 2단 카트 + 케이크)을 붙여 같은 화풍으로 **세 장 따로** 받는다:
+① 빈 카트(윗판 비움) ② 은색 덮개만 ③ 케이크만 — 앱이 카트 위에 케이크를 얹고 그 위에 덮개를 씌웠다가, 덮개를 위로 끌면 덮개만 올라간다.
+같은 대화에서 ① → ② → ③ 차례로. 받은 그림은 기울기가 방(약 22°)보다 가파르니 각도 줄을 꼭 넣는다.
+
+① 빈 카트:
+```
+Use the attached image as the reference for style and for the cart's design. Redraw the SAME cart — same stainless-steel two-tier serving cart, same handles, same slatted lower shelf, same four caster wheels, same crisp high-resolution pixel-art style and colors.
+Changes: remove the cake and its stand completely — the top tray is EMPTY and clean. Make the cart slightly more compact and cute (a little chunkier, fits a tiny dog chef).
+Angle: isometric 3/4 view, front faces the lower left, side faces the lower right, edges rising at about 22 degrees (2 up for every 5 across) — flatter than the reference.
+Pure white background (#FFFFFF), including the gaps between the legs and shelves. No floor, no cast shadow, no food, no dog, no people, no text or logos, no watermark. Whole cart in frame with a margin. Square image, at least 1024 × 1024.
+```
+② 덮개만:
+```
+Now draw ONLY a round silver cloche dome (restaurant food cover) that fits on that cart's top tray — polished stainless steel matching the cart, a small round knob on top, a soft highlight. Same style, same angle, same scale as the cart. Nothing under it, no tray, no cart. Pure white background (#FFFFFF), no shadow, no text. Square image.
+```
+③ 케이크만:
+```
+Now draw ONLY the cake from the reference image — same layered dog cake with paw prints, frosting and cookies on its silver stand — but with NO candle and NO number on top (the candle is added later). Same style, same angle, same scale so it sits under the cloche. Pure white background (#FFFFFF), no shadow, no text. Square image.
+```
+
+---
 ## 기준 프롬프트 2판 — 왈슨 도트로 통일 (2026-12-01 저녁)
 
 가르시아 12/01 "매끈함과 도트가 뒤섞여" → "1번이야(도트 통일)" → "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응하도록".
