@@ -6,6 +6,7 @@
 // 올리는 것: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·답·특이 사항), 산책마다 발도장을 받은 장소(지도에 공개된 발도장 장소의 가운데 점 —
 //   backup.js 옮기기 주소와 같은 방식, 걸은 길·실제 좌표는 아님), 키링·꾸준함 등 앱 설정.
 // 올리지 않는 것: 걸은 길·실제 좌표·내 핀·가게 방문 도장·진행 중 산책, 사진, 운영자 토큰, 샘플·통계 대기열, 이 복구 코드.
+//   12/04부터: 지도 기록(걸은 길·자리·핀·가게 방문 도장)은 스위치 + 따로 동의했을 때만 맡긴다(아래 LOC_KEY). 진행 중 산책·사진은 여전히 빼고.
 //   발도장 장소: 2026-11-23 위치정보지원센터에 가르시아가 물어봄 — "폰에서 잠가 운영자가 못 푸는, 이름·연락처 없는 백업이면 신고 필요 없다".
 // 받는 곳: site-config.js cloudBackup { url, anonKey } — 비어 있으면 이 기능은 화면에 안 보이고 아무것도 보내지 않는다.
 // 서버 쪽: docs/supabase-backup.sql(함수 셋 — 넣기·꺼내기·지우기, 표는 직접 못 읽음).
@@ -18,7 +19,7 @@
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|petwalk_location_explained|petwalk_pins|petwalk_visits|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_loc_backup|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test)$/;
 
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function state() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
@@ -72,13 +73,41 @@
   }
 
   // ── 올릴 내용(위치·사진 빼고) ──
+  // ── 지도 기록(위치)도 맡기기(2026-12-04 가르시아 "핀 꽂으면 지도에 기록이 돼 · 산책 기능인 이상 지도 위에 뭔가를 남겨야 해 · 백업하면 날아가면 기능에 문제 · 진행해. 그리고 확장해") ──
+  // 걸은 길(route·stampRoute)·산책 중 남긴 자리(응가·소변·친구)·내가 꽂은 핀·가게 방문 도장을 서버 백업·카카오 기록에 같이 맡긴다.
+  // 위치정보라 ① site-config.js locBackup 스위치가 켜져 있고(위치기반서비스사업 신고 뒤에 켠다 — privacy.html 약속) ② 이 휴대폰에서
+  //   따로 동의했을 때만(LOC_KEY, 기본 꺼짐 · 다른 휴대폰으로 옮겨 가지 않음 — SKIP). 둘 중 하나라도 아니면 위치는 하나도 안 보낸다.
+  // 그 전엔 자리 좌표(poopMarks 등)가 의도와 달리 실려 갔다(12/03 자리 남기기 때 빼는 처리를 빠뜨림) — 12/04 고침.
+  var LOC_KEY = 'walson_loc_backup';   // { on: true, at }
+  var LOC_FIELDS = ['route', 'stampRoute', 'poopMarks', 'peeMarks', 'friendMarks'];
+  function locSwitch() {
+    var v = window.WALSON_CONFIG && WALSON_CONFIG.locBackup;
+    if (v === true) return true;
+    if (v !== 'admin') return false;
+    try { return !!localStorage.getItem('petwalk_admin_token'); } catch (e) { return false; }
+  }
+  function locOn() {
+    if (!locSwitch()) return false;
+    try { var v = JSON.parse(localStorage.getItem(LOC_KEY)); return !!(v && v.on); } catch (e) { return false; }
+  }
+  function setLoc(on) { try { if (on) localStorage.setItem(LOC_KEY, JSON.stringify({ on: true, at: new Date().toISOString() })); else localStorage.removeItem(LOC_KEY); } catch (e) { /* 이번만 */ } }
+
   function payload() {
-    var data = {};
+    var data = {}, loc = locOn();
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
       if (/^(petwalk_|walson_)/.test(k) && !SKIP.test(k)) data[k] = localStorage.getItem(k);
     }
-    if (data.petwalk_walks) {
+    if (!loc) { delete data.petwalk_pins; delete data.petwalk_visits; }
+    if (data.petwalk_walks && loc) {
+      // 위치까지 맡김 — 산책 기록은 사진 열쇠만 빼고 그대로(걸은 길·자리 포함)
+      try {
+        data.petwalk_walks = JSON.stringify((JSON.parse(data.petwalk_walks) || []).map(function (w) {
+          var o = {}; Object.keys(w || {}).forEach(function (f) { if (f !== 'photoKey' && f !== 'photoKeys') o[f] = w[f]; });
+          return o;
+        }));
+      } catch (e) { delete data.petwalk_walks; }
+    } else if (data.petwalk_walks) {
       // 발도장 장소를 알아야 하므로 장소 목록(reward-rules.js)이 없는 화면에서는 올리지 않는다(발도장 없는 백업으로 덮어쓰지 않게).
       // 11/24 전국판 — 발도장이 꺼져 있으면(STAMPS_ON false) 목록이 비어 있는 게 맞다: 그때는 받은 발도장 점 없이 올린다
       // (예전엔 빈 목록이면 "못 읽었어요"로 멈춰서 백업이 늘 실패했을 것)
@@ -86,7 +115,7 @@
       if (!places || (!places.length && RRb.STAMPS_ON !== false)) return null;
       try {
         data.petwalk_walks = JSON.stringify((JSON.parse(data.petwalk_walks) || []).map(function (w) {
-          var o = {}; Object.keys(w || {}).forEach(function (f) { if (f !== 'route' && f !== 'stampRoute' && f !== 'photoKey' && f !== 'photoKeys') o[f] = w[f]; });
+          var o = {}; Object.keys(w || {}).forEach(function (f) { if (LOC_FIELDS.indexOf(f) < 0 && f !== 'photoKey' && f !== 'photoKeys') o[f] = w[f]; });
           // 걸은 점 대신 '받은 발도장 장소의 가운데 점'만(되살리면 reward-rules.js가 같은 발도장으로 판정한다)
           var hit = [];
           (w && (w.stampRoute || w.route) || []).forEach(function (pt) {
@@ -148,6 +177,8 @@
     state: state,
     // 올릴 내용·요약 — 카카오로 기록 지키기(account.js)도 같은 것을 맡긴다(무엇을 빼는지는 여기 SKIP·payload 한 곳)
     payload: payload, summaryOf: summaryOf,
+    // 지도 기록(위치)도 맡기기 — locSwitch: 운영자 스위치(신고 뒤) · locOn: 이 휴대폰 동의까지 · setLoc: 동의 켜기·끄기(끄면 화면이 바로 다시 올려 서버에서 뺀다)
+    locSwitch: locSwitch, locOn: locOn, setLoc: setLoc,
     normCode: normCode,
     // 처음 켜기(동의 뒤) — 코드를 만들고 첫 백업. 실패하면 켜지 않는다
     enable: function () {

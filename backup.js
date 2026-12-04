@@ -5,10 +5,11 @@
 // 빼는 것: 운영자 토큰·스팟 편집 초안(운영자 기기 정보), 샘플 모드 자료(지어낸 기록), 통계 대기열.
 (function () {
   // walson_account·walson_account_pkce = 카카오 로그인 세션(12/01 account.js — 토큰이라 파일·주소에 넣지 않고, 불러오기도 건드리지 않음)
-  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_pkce|walson_invite)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
+  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_pkce|walson_invite|walson_loc_backup)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
   var ARRAY_MERGE = {   // 합치기 때 겹침을 가리는 기준
     // loggedAt(다녀왔어요)·endedAt(길 기록)이 있으면 넣어서, 같은 날 같은 분 수의 다른 산책이 하나로 합쳐지지 않게(2026-11-16)
-    petwalk_walks: function (w) { return [w.date, w.durationMin, w.distanceKm || 0, w.photoKey || '', w.loggedAt || w.endedAt || ''].join('|'); },
+    // 12/04 사진 열쇠는 시각이 없을 때만 — 서버 백업은 사진 열쇠를 빼고 맡겨서, 넣어 두면 되찾아 합칠 때 같은 산책이 둘이 됐다
+    petwalk_walks: function (w) { return [w.date, w.durationMin, w.distanceKm || 0, w.loggedAt || w.endedAt || w.photoKey || ''].join('|'); },
     petwalk_pins: function (p) { return p.id || [p.lat, p.lng, p.memo].join('|'); },
     petwalk_visits: function (v) { return v.s + '|' + v.d; },
     petwalk_dex: function (d) { return d.i; }   // 강아지 도감(dex.html) — 같은 강아지는 하나만
@@ -116,7 +117,16 @@
       var v = data[k];
       if (merge && ARRAY_MERGE[k]) {
         var mine = walksOf(localStorage.getItem(k)), theirs = walksOf(v), seen = {}, out = [];
-        mine.concat(theirs).forEach(function (x) { var id = ARRAY_MERGE[k](x || {}); if (!seen[id]) { seen[id] = 1; out.push(x); } });
+        // 같은 것이면 하나로 — 한쪽에만 있는 칸(예: 위치 없이 되찾은 산책에 나중 백업의 걸은 길·자리)은 채워 넣는다(12/04)
+        mine.concat(theirs).forEach(function (x) {
+          var id = ARRAY_MERGE[k](x || {});
+          if (seen[id] == null) { seen[id] = out.length; out.push(x); return; }
+          var a = out[seen[id]];
+          if (a && x && typeof a === 'object' && typeof x === 'object') Object.keys(x).forEach(function (f) {
+            var have = a[f];
+            if (have == null || (Array.isArray(have) && !have.length && Array.isArray(x[f]) && x[f].length)) a[f] = x[f];
+          });
+        });
         if (k === 'petwalk_walks') out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
         v = JSON.stringify(out);
       } else if (merge && k === 'petwalk_profile' && localStorage.getItem(k)) {
