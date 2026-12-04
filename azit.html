@@ -1962,7 +1962,18 @@
   // 꾸미기에서 아이를 누르면 그 아이가 골라지고 옮겨진다. 공 물어 오기·꼬리콥터·상황극·결재판·역할 옷은 대표 강아지만(옷은 집 두 벌 한도를 서버에 켠 뒤 — 출시 체크리스트).
   var kids = [], editKid = 'main', kidPng = {};
   var KID_SPOT = [[-16, 9], [14, 15]];
-  function kidsHere() { return view === -1 && !HE ? kids : []; }
+  function kidsHere() { return view === -1 && !HE && !PLAY ? kids : []; }   // 상황극 동안엔 없는 셈(누르기·돌아다니기·자리 — 12/04)
+  // 상황극 동안 같이 사는 아이들은 잠깐 자리를 비킨다(12/04 가르시아 "상황극 이벤트가 발생하면 관련 없는 기존에 있던 강아지들은 잠깐 사라지게") —
+  // 그 자리에서 흐려지고, 끝나면 같은 자리에 다시 나타난다
+  var kidFade = { to: 1, t0: 0 };
+  function kidAlpha() { var u = Math.min(1, (nowSec() - kidFade.t0) / 0.35); return kidFade.to ? u : 1 - u; }
+  function kidFading() { return nowSec() - kidFade.t0 < 0.4; }
+  function kidsAway(on) {
+    var to = on ? 0 : 1; if (kidFade.to === to) return;
+    if (!kids.length || view !== -1 || HE) { kidFade = { to: to, t0: -1e9 }; return; }
+    kidFade = { to: to, t0: nowSec() };
+    if (on) kids.forEach(function (k) { stopAct(k); if (reactDog === k) hideReact(); if (k.seat) unseat(k); });   // 앉아 있던 자리(사장님 책상 등)도 비워 줌
+  }
   function kidSt(id) {
     if (!state.kids) state.kids = {};
     return state.kids[id] || (state.kids[id] = { dog: null, acc: '', role: '', fl: 'tsun' });
@@ -2768,7 +2779,8 @@
     var hal = awayAlpha();   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
     $('bubble').classList.toggle('away', hal < 1);
     if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
-    kidsHere().forEach(function (k) { var kp = P(k.i, k.j); things.push({ dog: k, z: kp.y + 0.5, x: kp.x, y: kp.y, dogId: kidDogId(k), acc: kidAcc(k) }); });   // 같이 사는 아이(12/03)
+    var kal = view === -1 && !HE ? kidAlpha() : 0;   // 상황극 동안 비킴(12/04)
+    if (kal > 0) kids.forEach(function (k) { var kp = P(k.i, k.j); things.push({ dog: k, z: kp.y + 0.5, x: kp.x, y: kp.y, dogId: kidDogId(k), acc: kidAcc(k), alpha: kal }); });   // 같이 사는 아이(12/03)
     if (view !== -1) {   // 친구 방·모델하우스엔 우리 개가 손님으로
       var me = meModel(), gp = P(guest.i, guest.j);
       things.push({ dog: guest, z: guest.seat ? guest.seat.z : gp.y + 0.5, x: gp.x, y: gp.y, dogId: me.dog, acc: me.acc });
@@ -5508,6 +5520,7 @@
     var steps = def.steps;
     if (why === 'test' && id === 'feast') steps = [{ do: 'sit', at: 'desk' }].concat(steps);   // 시험 판 — 앉아서 일하던 중에 쏟아지게
     PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
+    kidsAway(true);
     playCount(id); playTrack('start'); playChip();
     playNext(); kick();
     return true;
@@ -5561,7 +5574,7 @@
   }
   function playRestore() { SV.jarDown = false; SV.bits = []; SV.eat = null; }
   function playFinish() {
-    var was = PLAY; PLAY = null;
+    var was = PLAY; PLAY = null; kidsAway(false);
     if (was) { playTrack('done', was); playChip(was); }
     host.rest = deskSeated() ? DESK_STAY : 6 + Math.random() * 4; lastTouch = Date.now();
     if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 5000);   // 시험 판은 다시
@@ -5569,7 +5582,7 @@
   }
   function playAbort() {   // 끼어들면 — 하던 걸 그만두고 소품·얼굴을 처음 상태로(부스러기는 남김)
     if (!PLAY) return;
-    playTrack('abort'); PLAY = null; playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
+    playTrack('abort'); PLAY = null; kidsAway(false); playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
     if (host.act && host.act.quiet) stopAct(host);
     lastTouch = Date.now(); kick();
   }
@@ -6332,7 +6345,7 @@
   function schedule() {
     if (raf || idle || document.hidden) return;
     if (copter || PLAY || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
-    if (kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
+    if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }
