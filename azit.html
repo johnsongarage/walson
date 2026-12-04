@@ -7284,7 +7284,7 @@
     css.textContent =
       '.tr-dark{position:absolute;inset:0;background:rgba(6,7,22,.86);transition:opacity 1s ease;pointer-events:none}' +
       '.tr-dark.on{opacity:1}.tr-dark.off{opacity:0}' +
-      '.tr-go{position:fixed;z-index:4100;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.3);min-height:48px;padding:0 28px;border:0;border-radius:99px;background:#ffe9a8;color:#2b2410;font:inherit;font-size:17px;font-weight:900;cursor:pointer}' +
+      '.tr-go{white-space:nowrap;position:fixed;z-index:4100;left:50%;bottom:calc(env(safe-area-inset-bottom) + 136px);transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.3);min-height:48px;padding:0 28px;border:0;border-radius:99px;background:#ffe9a8;color:#2b2410;font:inherit;font-size:17px;font-weight:900;cursor:pointer}' +
       '.tr-skip{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:4100;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(20,20,30,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
       '.tr-layer{position:absolute;inset:0;z-index:6;pointer-events:none;line-height:normal}' +
       '.tr-block{position:absolute;inset:0;z-index:5;pointer-events:auto}' +
@@ -7381,26 +7381,40 @@
       if (s === 'end') return endCard();
     }
 
-    // ① 산책 마스터의 방 — 첫 별 화면 [모델하우스 보러 가기]로 온다. 불 꺼진 방 → 딸깍 불이 켜지고 → [내 방으로](14초면 저절로) → 내 방
-    // 12/04 저녁 가르시아 "휑하네 라고 하지 말고 · 모델하우스로 넘어가지고 불이 꺼졌다가 켜지는 연출로 가고 돌아오게"
+    // ① 모델하우스 두 채 — 첫 별 화면 [다른 집은 어떻게 꾸몄을까?]로 온다(12/04 밤 가르시아 개선안 · "B로 — 분위기가 아예 다른 방 · 넘어갈 때 잠깐 어두워졌다 환해지게"):
+    //   불 꺼진 산책 마스터의 방 → 딸깍 "이렇게 꾸미는 것도 가능하고요" → 어두워졌다가 밤산책 라운지 딸깍 "물론 저렇게 꾸미는 것도 가능하답니다"
+    //   → [내 방으로 돌아가기] · 20초면 저절로(마지막 3초 "이제 ○○의 집도 꾸며볼까요?"). 소품은 나중에 와서 만져 보니 둘러보기만
     function house() {
-      var pk = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === 'pink' && pk < 0) pk = i; });
+      function roomOf(id) { var k = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === id && k < 0) k = i; }); return k; }
+      var pk = roomOf('pink'), nk = roomOf('night');
       if (pk < 0) { at(300, function () { run('cer'); }); return; }
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
       ensureLayer(); blockOn(true);
       var dark = darkEl || el2('div', 'tr-dark'); if (!dark.parentNode) layer.insertBefore(dark, layer.firstChild);
       guestLamp = false; goTo(-2 - pk); freeze(true);
       var back = null, gone = false;
+      function click() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 진동 없는 기기 */ } }
+      function quirk(t) { at(t, function () { if (!gone) sayFor(host, ['킁킁', '♪', '?', '왈!'][Math.floor(Math.random() * 4)], 1.4); }); }   // 그 집 강아지가 엉뚱하게 한마디
       at(1700, function () {   // 딸깍
-        guestLamp = true; staticDirty = true; kick(); dark.classList.add('off');
-        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 진동 없는 기기 */ }
-        caption('산책 마스터의 방');
+        guestLamp = true; staticDirty = true; kick(); dark.classList.add('off'); click();
+        caption('이렇게 꾸미는 것도 가능하고요');
       });
-      at(4600, function () { caption('산책할수록 이렇게 채워져요'); });
-      at(6600, function () {
-        back = el2('button', 'tr-go', '내 방으로'); back.type = 'button'; document.body.appendChild(back);
+      quirk(3600);
+      if (nk >= 0) {
+        at(6000, function () { if (gone) return; if (cap) { cap.remove(); cap = null; } dark.classList.remove('off'); });   // 잠깐 어두워졌다가
+        at(7000, function () { if (gone) return; guestLamp = false; goTo(-2 - nk); freeze(true); });
+        at(7900, function () {   // 두 번째 집 딸깍
+          if (gone) return; guestLamp = true; staticDirty = true; kick(); dark.classList.add('off'); click();
+          caption('물론 저렇게 꾸미는 것도 가능하답니다');
+        });
+        quirk(9800);
+      }
+      at(nk >= 0 ? 9200 : 4600, function () {
+        if (gone) return;
+        back = el2('button', 'tr-go', '내 방으로 돌아가기'); back.type = 'button'; document.body.appendChild(back);
         back.addEventListener('click', function () { home('tap'); });
       });
+      at(17000, function () { if (!gone) caption('이제 ' + myName2() + '의 집도 꾸며볼까요?'); });
       at(20000, function () { home('auto'); });
       function home(how) {
         if (gone || !alive) return; gone = true;

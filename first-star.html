@@ -100,6 +100,9 @@
     filter: drop-shadow(0 0 10px hsla(0, 0%, 100%, .55)) drop-shadow(0 0 26px hsla(48, 100%, 85%, .35));
     transition: opacity .8s ease, transform .8s cubic-bezier(.2, .8, .2, 1), left .75s cubic-bezier(.6, 0, .4, 1), top .75s cubic-bezier(.6, 0, .4, 1), filter .75s ease; }
   .cface.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .cface.tilt { animation: cTilt 1.1s ease-in-out; transform-origin: 50% 80%; }
+  @keyframes cTilt { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 55% { rotate: -9deg; } 75% { rotate: 5deg; } }
+  .dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
   .cface.go { opacity: 0; transform: translate(-50%, -50%) scale(.04); filter: brightness(6) drop-shadow(0 0 14px #fff);
     transition: opacity .75s ease-in, transform .75s cubic-bezier(.6, 0, .4, 1), left .75s cubic-bezier(.6, 0, .4, 1), top .75s cubic-bezier(.6, 0, .4, 1), filter .5s ease; }
   .say.c.tall { top: auto; }
@@ -169,6 +172,7 @@
     background: #ffe08a; color: #2a2140; font: inherit; font-size: 16px; font-weight: 800; text-shadow: none; box-shadow: 0 0 26px hsla(46, 100%, 70%, .4); }
   .az-row { display: flex; gap: 8px; align-items: center; justify-content: center; max-width: 340px; margin: 0 auto; }
   .az-row .az-walk { flex: 1; min-width: 0; max-width: none; margin: 0; }
+  .az-row.col { flex-direction: column; max-width: 300px; } .az-row.col .az-walk, .az-row.col .az-skip { width: 100%; flex: none; }
   .az-skip { flex: none; min-height: 50px; padding: 0 16px; border-radius: 999px; border: 1.5px solid hsla(0, 0%, 100%, .45); background: hsla(240, 30%, 12%, .5);
     color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .az-later { display: block; min-height: 44px; margin: 6px auto 0; padding: 10px 16px; border: 0; background: none; cursor: pointer;
@@ -267,13 +271,15 @@
   var SCENES = [
     { label: '① 밤하늘', kick: BRAND, main: ['오늘 밤,', '별 하나가 내려와요'], hold: 1900 },
     { label: '② 별똥별', star: 1, through: true },   // 글자 없이 별똥별만 — 박히면 바로 ③(화면 톡으로 못 넘김)
-    { label: '③ 이름', main: ['이 별은', '누구의 별일까요?'], star: 1, input: 'name' },
-    { label: '④ 견종', main: ['{name},', '어떤 강아지예요?'], tail: '고른 강아지 얼굴로 별자리가 그려져요', star: 1, input: 'breed' },
+    // 12/04 밤 가르시아 개선안 "이 별의 주인은 누구인가요? 하고 안내 글씨" · 이름을 넣으면 작은 별이 반짝 → "좋아요. 이제 어떤 모습인지 알려주세요"
+    { label: '③ 이름', main: ['이 별의 주인은', '누구인가요?'], tail: '우리 강아지 이름을 적어 주세요', star: 1, input: 'name' },
+    { label: '④ 견종', main: ['좋아요.', '이제 어떤 모습인지 알려주세요'], star: 1, input: 'breed' },
     { label: '⑤ 우리 별', main: ['{name}의 별이에요'], tail: '오늘은 우리가 처음 만난 날', star: 1, hold: 1800 },
     // 12/04 가르시아 "산책을 해서 별자리를 하나씩 밝히면서 선을 이어 주고 그 주변으로 사진들이 하나씩 박히면서 늘어 가는 연출이 중요해 —
     //   그리고 나서 강아지 얼굴 나오고 별이 돼서 방으로 날아와": 진짜 3D 하늘에서 우리 별(코) 둘레로 견종 얼굴 별자리가 한 점씩 켜지고(선이 이어지고)
     //   점마다 산책 사진이 박혀 쌓인다(예시 — 우리 개 도트를 산책 풍경에 그린 작은 사진) → 우리 개가 나타났다 코 별로 오므라들어 → ⑦에서 방으로
-    { label: '⑥ 별자리', main: ['걸을 때마다 별이 하나씩,', '{name} 얼굴이 그려져요'], star: 1, constel: true, low: true },
+    // 12/04 밤 개선안 — 내레이션 세 줄을 한 줄씩 바꿔 띄움(화면엔 늘 한 줄 — 길이는 그대로), 둘째·셋째 줄은 constel()이 NARR로
+    { label: '⑥ 별자리', main: ['이 별은 혼자 빛나는', '별이 아니에요'], star: 1, constel: true, low: true },
     { label: '⑦ 아지트', azit: true, star: 1, focus: 1, input: 'cta' }   // 하늘이 창밖 풍경이 되고(초점이 맞으며) 방이 드러남 — 글자는 startAzit이 만든다
   ];
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
@@ -313,7 +319,8 @@
       }
       st.name = v; st.typed = true;
       inp.blur();
-      if (my === seq) show(st.cur + 1);
+      F.pop = performance.now();   // 작은 별이 반짝(3D 새 별 번쩍 — 별자리 끝 번쩍과 같은 길)
+      if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 450);
     }
     inp.addEventListener('input', sync);
     // 한글 입력 중 Enter(글자 맞춤)는 넘기지 않는다 — 한 번 더 누르면 넘어감
@@ -327,7 +334,7 @@
     var f = document.createElement('div'), pickT = 0, n = 0;
     f.className = 'form breeds'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', '견종 고르기');
     function mark(bt) { Array.prototype.forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === bt)); x.classList.toggle('dim', !!bt && x !== bt); }); }
-    function next() { clearTimeout(pickT); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, 650); }
+    function next() { clearTimeout(pickT); dust(st.breed); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 650 : 1500); }
     function chip(label, cls, d) {
       var bt = document.createElement('button');
       bt.type = 'button'; bt.textContent = label; bt.setAttribute('aria-pressed', 'false'); if (cls) bt.className = cls;
@@ -365,7 +372,7 @@
         var v = val(); if (!v) { try { inp.focus({ preventScroll: true }); } catch (e2) { /* 무시 */ } return; }
         var AZ = window.WalsonAzitRoom, id = AZ && AZ.dogFromBreed ? AZ.dogFromBreed(v) : null;
         st.breed = id || ''; st.breedName = v;
-        inp.blur(); if (my === seq) show(st.cur + 1);
+        inp.blur(); dust(st.breed); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 1300);
       }
       inp.addEventListener('input', sync);
       inp.addEventListener('click', function (e2) { e2.stopPropagation(); });
@@ -375,6 +382,34 @@
       try { inp.focus({ preventScroll: true }); box.scrollIntoView({ block: 'end' }); } catch (e3) { /* 무시 */ }
     });
     return f;
+  }
+
+  // 견종을 고르면 별가루가 그 견종 실루엣을 잠깐(12/04 밤 개선안 — 반투명하게). 도트 그림의 칠해진 점마다 작은 흰 별빛
+  var dustCv = null, dustRaf = 0;
+  function dust(id) {
+    if (REDUCE) return;
+    var im = dogImg(id);
+    if (!im.complete || !im.naturalWidth) { im.addEventListener('load', function () { dust(id); }, { once: true }); return; }
+    if (!dustCv) { dustCv = document.createElement('canvas'); dustCv.className = 'dust'; stage.appendChild(dustCv); }
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    dustCv.width = Math.round(W * dpr); dustCv.height = Math.round(H * dpr);
+    var src = document.createElement('canvas'), sw = im.naturalWidth, sh = im.naturalHeight; src.width = sw; src.height = sh;
+    var sg = src.getContext('2d'); sg.drawImage(im, 0, 0); var px = sg.getImageData(0, 0, sw, sh).data;
+    var hh = Math.min(150, H * 0.2), k = hh / sh, cx = W / 2, top = H * 0.2 - hh / 2, step = Math.max(1, Math.round(sh / 34)), pts = [];
+    for (var y = 0; y < sh; y += step) for (var x = 0; x < sw; x += step) if (px[(y * sw + x) * 4 + 3] > 100) pts.push({ x: cx + (x - sw / 2) * k, y: top + y * k, r: Math.random(), a: Math.random() * 6.28 });
+    var g = dustCv.getContext('2d'), t0 = performance.now(), my = ++dustRaf;
+    (function fr(now) {
+      if (my !== dustRaf) return;
+      var t = (now - t0) / 1000, show = t < 0.5 ? t / 0.5 : t < 1.0 ? 1 : Math.max(0, 1 - (t - 1.0) / 0.6);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      pts.forEach(function (p) {
+        var come = Math.min(1, Math.max(0, (t - p.r * 0.3) / 0.45)), e = 1 - Math.pow(1 - come, 3), far = (1 - e) * 40;
+        var x = p.x + Math.cos(p.a) * far, y = p.y + Math.sin(p.a) * far - (t > 1 ? (t - 1) * 14 : 0);
+        var al = 0.45 * show * come * (0.7 + 0.3 * Math.sin(now / 160 + p.a * 3));   // 반투명
+        g.fillStyle = 'rgba(255,255,255,' + al.toFixed(3) + ')'; g.beginPath(); g.arc(x, y, 1.1 + p.r * 0.9, 0, 7); g.fill();
+      });
+      if (t < 1.7) requestAnimationFrame(fr); else g.clearRect(0, 0, W, H);
+    })(t0);
   }
 
   // 장면 하나의 글자 만들기 — 돌려주는 요소의 _dur = 다 나타나기까지(ms)
@@ -457,7 +492,8 @@
     var al = document.createElement('div'); al.className = 'az-alert'; al.style.setProperty('--d', '.35s'); al.setAttribute('role', 'status');
     var ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '🏠'; ic.setAttribute('aria-hidden', 'true');
     var tx = document.createElement('div'), b1 = document.createElement('b'), s1 = document.createElement('span');
-    b1.textContent = nm + '네 아지트가 생겼어요'; s1.textContent = '아직은 텅 빈 방이에요';   // 12/04 가르시아 "솔직히 얘기해 버려"
+    b1.textContent = nm + '네 아지트가 생겼어요'; s1.textContent = '그런데… 아직 아무것도 없네요?';   // 12/04 밤 개선안 — 잠깐 뒤에
+    s1.className = 'az-in'; s1.style.setProperty('--d', '1.9s');
     tx.appendChild(b1); tx.appendChild(s1); al.appendChild(ic); al.appendChild(tx);
     var bp = document.createElement('div'); bp.className = 'az-bubble-pos';
     bp.style.left = L.feet.x + 'px'; bp.style.top = (L.feet.y - L.dogH - 7) + 'px';
@@ -466,9 +502,10 @@
     var bot = document.createElement('div'); bot.className = 'az-bottom';
     // 별자리 이야기는 ⑥이, 모델하우스 → 입주식 → 산책 나가기·홈 화면 권하기는 아지트 소개(azit.html?tour=1)가 이어서 한다
     // 12/04 가르시아 "골방으로 와서 뭐지 싶어 — 솔직히 얘기해 버려 · 방을 꾸미면 어떻게 바뀔지 보러 가기를 선택지로 · 건너뛰기도 옆에"
-    var row = document.createElement('div'); row.className = 'az-row az-in'; row.style.setProperty('--d', '1.3s');
-    var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '꾸미면 어떻게 바뀔지 보기';
-    var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '건너뛰기';
+    // 12/04 밤 개선안 — 빈 방을 1~2초 보여 준 뒤 버튼(자기 공간을 알아볼 틈). 첫째 선택에 호기심
+    var row = document.createElement('div'); row.className = 'az-row az-in col'; row.style.setProperty('--d', '3.4s');
+    var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '다른 집은 어떻게 꾸몄을까?';
+    var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '일단 우리 집부터 들어가 볼래요';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'; });
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); location.href = REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'; });   // 모델하우스만 건너뛰고 입주식은
@@ -643,6 +680,15 @@
     var t0 = performance.now(), n = 14;   // 코(우리 별)를 뺀 점 14
     F.demo = { id: ++demoSeq, at: t0 + 900, step: REDUCE ? 0 : DEMO_STEP, dog: dogImg(st.breed).src, breed: st.breed || 'pom' };
     var done = REDUCE ? 1500 : 900 + n * DEMO_STEP + 1100;
+    // 내레이션 둘째·셋째 줄 — 앞 줄을 흐리며 바꿔 띄움(화면엔 늘 한 줄)
+    var NARR = [['함께 걸었던 길,', '함께 보았던 풍경'], ['그 모든 순간이 모여', '하나의 별자리가 되었어요']];
+    NARR.forEach(function (ln, k) {
+      setTimeout(function () {
+        if (my !== seq) return;
+        var o = words.querySelector('.say:not(.out)'); if (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 800); }
+        setTimeout(function () { if (my === seq) words.appendChild(build({ main: ln, low: true }, my)); }, 450);
+      }, REDUCE ? 0 : 2700 + k * 2700);
+    });
     timer = setTimeout(function () {
       if (my !== seq) return;
       var sw = words.querySelector('.say:not(.out)'); if (sw) sw.classList.add('out');
@@ -653,6 +699,7 @@
       f.style.left = r.cx + 'px'; f.style.top = r.cy + 'px';
       stage.appendChild(f);
       requestAnimationFrame(function () { requestAnimationFrame(function () { f.classList.add('on'); }); });
+      if (!REDUCE) setTimeout(function () { if (my === seq) f.classList.add('tilt'); }, 650);   // 고개를 갸웃하며 둘레를 살핌
       setTimeout(function () {   // 코 별 자리로 오므라들며 하얘진다
         if (my !== seq) return;
         var r2 = F.scr || r; f.style.left = r2.nx + 'px'; f.style.top = r2.ny + 'px'; f.classList.add('go');
@@ -1034,7 +1081,9 @@ function start(renderer) {
     const inAzit = !!F.aim;   // ⑦ 방이 드러나면 별자리는 걷는다(방 둘레로 선이 삐져나오지 않게 — 창에는 우리 별만)
     if (inAzit) demo.azF = Math.max(0, (demo.azF == null ? 1 : demo.azF) - dt / 0.7);
     const dd = demo.d, step = dd.step, el = t - dd.at, f = Math.max(0, demo.fade) * (inAzit ? demo.azF : 1);
-    const pop = (k) => { const s0 = (el - k * step) / 1000; return s0 < 0 ? -1 : s0; };
+    // 12/04 밤 가르시아 "점 하나 켜지고 다음 거 켜지면 선으로 이어지고 — 점점 빨라지게": 사이가 0.84배씩 줄어듦(다 켜지는 때는 예전과 같게)
+    const R = 0.84, s0n = demo.n * step * (1 - R) / (1 - Math.pow(R, demo.n)), tOf = (k) => s0n * (1 - Math.pow(R, k)) / (1 - R);
+    const pop = (k) => { const s0 = (el - tOf(k)) / 1000; return s0 < 0 ? -1 : s0; };
     const all = step ? (el - demo.n * step) / 1000 : (el >= 0 ? 9 : -1);   // 다 켜진 뒤 지난 초
     for (let k = 0; k < demo.n; k++) {
       const s0 = step ? pop(k) : (el >= 0 ? 9 : -1);
@@ -1054,7 +1103,7 @@ function start(renderer) {
       if (inAzit) P.fadeOut = Math.min(1, (P.fadeOut || 0) + dt / 0.5);
       const a = s0 < 0 ? 0 : Math.min(1, s0 / 0.25) * (1 - (P.fadeOut || 0)) * f;
       const sc = s0 < 0 ? 0 : 7.2 * (1 + 0.35 * Math.exp(-s0 / 0.12) * Math.cos(s0 * 22));   // 툭 박히며 살짝 출렁
-      P.spr.material.opacity = a * 0.95; P.spr.scale.set(sc, sc * 150 / 128, 1);
+      P.spr.material.opacity = a * 0.5; P.spr.scale.set(sc, sc * 150 / 128, 1);   // 반투명 — 색이 튀지 않게(12/04 밤)
     });
   }
   function demoScreen(cw, ch) {   // 별자리 가운데·코 별의 화면 자리(⑥ 끝에 우리 개를 띄우는 자리)
