@@ -47,6 +47,53 @@ Draw ONE object only: a single dog chew — a rolled rawhide chew stick with a k
 (각도는 카트와 같은 바닥 소품 문장. 흰 바탕·금지 목록도 그대로.)
 
 ---
+
+## 입주식 케이크 · 우리 집 문패 — 고화질 판 (2026-12-04 가르시아 "케이크·문패 에셋 프롬프트 고화질로")
+
+둘 다 입주식(`azit.html` `azitTour` 입주식)에 쓰는 그림. 지금은 케이크 = CSS 임시, 문패 = 임시 나무 판(`sian-ref/azit-asset/nameplate_temp.png`).
+고화질로 받아 소품 원본 규칙(`_dev/azit-hd-app.py` → `icons/azit-hd`, `azit.html` `HD_NAMES`)으로 넣는다 — 도트로 맞추려면 `_dev/azit-asset.py`.
+글자(우리 개 이름·"○○네 집")는 그림 AI에 쓰게 하지 않는다 — 빈 자리로 받고 앱이 써 넣는다(`namedPlate`). 붙이는 그림: `sian-ref/azit-style/style-ref.png`.
+
+**케이크 — ① 촛불 켠 판 → 같은 대화에서 ② 촛불 끈 판:**
+```
+Create a brand-new image from scratch on a blank white canvas. The attached image is a style reference only — do not edit, trace or blend it, and nothing from it may appear directly in the result.
+Style: a cozy, high-resolution pixel-art game asset in the same world as Image 1 — crisp dark-brown outlines, soft 2–3 step shading, warm slightly muted palette. Clean and sharp, no blur, no painterly or 3D-render look.
+Draw ONE object only: a small round celebration cake for a dog's housewarming, on a little white plate. Two layers: cream frosting with a soft drip edge, a ring of tiny strawberry halves and small bone-shaped cookies on top. ONE thin candle in the center with a small warm flame (LIT). Next to the candle, a tiny blank white paper flag on a toothpick — the flag is EMPTY, no letters.
+Seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right, edges following the room's floor lines at about 22 degrees (2 up for every 5 across).
+Pure white background (#FFFFFF). No table, no floor, no cast shadow, no dog, no people, no text, letters, numbers or logos, no watermark. Whole object in frame with a margin on every side. Square image, at least 1024 × 1024.
+```
+② 같은 대화에서: `Same cake, same angle and size, pixel-for-pixel the same — only the candle is BLOWN OUT: no flame, a thin wisp of grey smoke curling up from the wick.`
+
+**우리 집 문패 (오른쪽 벽에 거는 판, 앱 가로 약 34점):**
+```
+Create a brand-new image from scratch on a blank white canvas. The attached image is a style reference only — do not edit, trace or blend it, and nothing from it may appear directly in the result.
+Style: a cozy, high-resolution pixel-art game asset in the same world as Image 1 — crisp dark-brown outlines, soft 2–3 step shading, warm slightly muted palette. Clean and sharp, no blur, no painterly or 3D-render look.
+Draw ONE object only: a cute wooden house nameplate for a dog's home, hanging from a short twisted rope on a small brass nail. A wide rounded-rectangle board of warm honey wood with a darker carved border, a tiny roof shape on top, a small paw print in the left corner and a tiny bone in the right corner. The CENTER of the board is a wide, plain, light wood area left completely EMPTY — no letters — text is added later.
+Angle: hanging flat on the RIGHT wall of the room, seen from the room's front corner (the board's left side is slightly nearer the viewer; its top and bottom edges rise to the right at about 22 degrees).
+Pure white background (#FFFFFF). No wall, no cast shadow, no other objects, no text, letters, numbers or logos, no watermark. Whole object in frame with a margin on every side. Landscape image about 3:2, at least 1536 × 1024.
+```
+
+---
+
+## 강아지 아지트 이모티콘 (2026-12-04 가르시아 "강아지 아지트 이모티콘 만드는 에셋 프롬프트")
+
+용도: 카톡 이모티콘·짤·앱 안 말풍선용 표정 한 판(4×4 = 16컷). 붙이는 그림: 1. 그 견종 도트 강아지 한 장(`icons/dot-dogs/px/견종.png` — 크게 키운 것) 2. `sian-ref/azit-style/style-ref.png`.
+글자는 넣지 않는다(그림 AI 한글이 깨짐) — 문구는 받은 뒤 얹는다. 초록 바탕으로 받아 `_dev/dot-dog-green.py`처럼 바탕을 뺀다. 견종마다 새 대화.
+```
+Create a brand-new sticker sheet from scratch. The attached images are references only — do not edit or trace them.
+- Image 1 (character): this exact dog — same breed, coat colors, markings, ear shape and proportions. Keep it recognizably the same dog in every panel.
+- Image 2 (style): the cozy pixel-art world of the dog's room — crisp dark-brown outline, soft shading, warm slightly muted palette.
+Style: high-resolution cute pixel-art emoticon stickers, chunky clear pixels, a 1-pixel dark outline, big expressive eyes, slightly chibi (big head, small body). Clean and sharp, no blur, no painterly or 3D look.
+Layout: a 4 × 4 grid of 16 equal square panels, the dog centered in each with a margin, no borders or lines between panels. Flat solid green background (#00FF00) in every panel, nothing else in the background.
+Panels, left to right, top to bottom:
+1 waving hello with one paw  2 big happy smile, eyes closed  3 heart eyes with small floating hearts  4 crying with big tears
+5 angry puffed cheeks with a small steam puff  6 shocked, jaw dropped, fur standing up  7 sleeping curled up with a small "zz" bubble (no letters, just three tiny bubbles)  8 thumbs-up paw
+9 tilting head, confused, small question-mark-shaped curl of fur (not a letter)  10 bowing politely (thank you)  11 holding a leash in its mouth, eager for a walk  12 proud chest out with a tiny sparkle
+13 eating from a bowl, happy  14 lying flat on the floor, exhausted  15 peeking from the bottom edge, only eyes and ears showing  16 spinning tail like a propeller, flying slightly off the ground
+No text, letters, numbers or logos anywhere, no watermark. Square image, at least 2048 × 2048.
+```
+
+---
 ## 기준 프롬프트 2판 — 왈슨 도트로 통일 (2026-12-01 저녁)
 
 가르시아 12/01 "매끈함과 도트가 뒤섞여" → "1번이야(도트 통일)" → "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응하도록".
