@@ -7340,7 +7340,7 @@
       '.tr-block{position:absolute;inset:0;z-index:5;pointer-events:auto}' +
       '.tr-npc{position:absolute;transform:translate(-50%,-100%);transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;image-rendering:pixelated;pointer-events:none}' +
       '.tr-tag{position:absolute;left:50%;transform:translateX(-50%) scale(var(--iz,1));transform-origin:50% 0;font-size:12px;font-weight:900;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:1px 7px;white-space:nowrap}' +
-      '.tr-say{position:absolute;transform:translate(-50%,-100%) scale(var(--iz,1));transform-origin:50% 100%;background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:nowrap;border-radius:8px;pointer-events:none;z-index:2}' +
+      '.tr-say{position:absolute;transform:translate(-50%,-100%) scale(var(--iz,1));transform-origin:50% 100%;background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:pre;text-align:center;line-height:1.35;border-radius:8px;pointer-events:none;z-index:2}' +
       '.tr-cap3{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;width:max-content;max-width:calc(100% - 24px);text-align:center;background:rgba(20,20,30,.74);color:#fff;font-size:15px;font-weight:800;line-height:1.45;padding:8px 16px;border-radius:14px;pointer-events:none;word-break:keep-all;animation:trEndIn .4s ease-out}.tr-cap3 small{display:block;font-size:14px;font-weight:600;opacity:.9}' +   // 입주 안내 — 줌과 상관없이 방 칸 아래
       '.tr-cap2{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(20,20,30,.72);color:#fff;font-size:15px;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none}' +
       // 12/04 가르시아가 받아 온 그림(icons/tour — _dev/tour-art.py): 빈 카트 · 은색 덮개 · 케이크(촛불 켠 판/끈 판). 카트 칸은 64×77 단위(그림 640×769)
@@ -7354,7 +7354,7 @@
       '.tr-slam{animation:trSlam .4s ease-out}@keyframes trSlam{0%,100%{translate:0 0}20%{translate:-4px 1px}45%{translate:3px -1px}70%{translate:-2px 0}}' +
       '.tr-cart .dome{position:absolute;left:12px;top:-7px;width:40px;height:31px;transition:transform .7s cubic-bezier(.2,.7,.3,1),opacity .7s ease-in;pointer-events:none}' +
       '.tr-cart .dome img{left:0;top:0;width:40px;height:31px}' +
-      '.tr-cart.open .dome{transform:translate(14px,-110px) rotate(-40deg);opacity:0}' +
+      '.tr-cart.open .dome{transform:translateY(-34px);opacity:0;transition:transform 1.1s cubic-bezier(.3,.1,.3,1),opacity 1s ease-in .15s}' +
       // 촛불 끄기 누르는 곳 — 케이크 둘레 넉넉히(카트 칸 단위)
       '.tr-cart .fl{position:absolute;left:-10px;top:-40px;width:84px;height:124px;pointer-events:none;cursor:pointer}.tr-cart .fl.on{pointer-events:auto}' +
       '.tr-flag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:900;color:#5a2a3a;background:#fff;border:1.5px solid #5a2a3a;border-radius:6px;padding:0 5px;white-space:nowrap;pointer-events:none}' +
@@ -7512,10 +7512,7 @@
       host.flip = true; kick();
       var DOOR = PAW_PT[0], NPC_H = DOG_VIS * K;
       [TOUR_ART.cart, TOUR_ART.cloche, TOUR_ART.cakeLit, TOUR_ART.cakeOut].forEach(function (u) { var im = new Image(); im.src = u; });   // 미리 받아 두기(바꿔 끼울 때 깜빡이지 않게)
-      // 12/04 밤 가르시아 "콩트(연극)만 걷어내고 에셋은 시각적 환영 의식으로 — 대사 0줄, 5초" (2030이 캐릭터 연기·긴 상황극에 피로):
-      //   빈 방 → 카트가 쓱 들어오고 덮개가 뿅, 3단 케이크 → 안내 한 줄 + 케이크 톡(8초면 저절로) → 우리 개가 후~ 연기 → 벽에 문패 탁 + 반짝이·하트 → 끝 카드
-      //   개요리사만 잠깐 — 카트를 밀고 들어와 케이크를 내주고, 문패가 걸리면 "입주 축하해요!" 한 줄 뒤 카트와 같이 나감
-      //   (12/04 밤 가르시아 "억지 꽁트 말고 세계관을 잠깐" — 대사는 그 한 줄뿐, 개사장은 안 나옴)
+      // 12/04 밤 가르시아 "콩트(연극)만 걷어내고 에셋은 시각적 환영 의식으로" → 같은 날 "억지 꽁트 말고 세계관을 잠깐"(개요리사) → 아래 시안대로
       var cartAt = P(70, 82);
       var chef, chefAt = { x: cartAt.x - 24, y: cartAt.y - 1 };
       function npc(src, tag, gid) {
@@ -7550,42 +7547,50 @@
       var CAKE = { x: cartAt.x, y: cy(-4) };               // 케이크 가운데쯤
       var nm = myName2();
 
-      // ① 선물 도착 — 카트가 문에서 쓱 들어와 덜컹
-      at(400, function () {
+      // 12/04 밤 가르시아 시안 "이 시안으로 하되 너무 촉박하지 않게 · 오래 끌면 안 된다는 기준은 여기서 끊어 — 새로운 개가 등장했기 때문" (5초 기준 번복):
+      //   ① 카트와 개요리사가 방 안에 서서히(들어오는 길 없이 이미 대기) → 개요리사가 덮개를 살며시 들어 치움(날아가지 않음)
+      //   ② 위 안내 "○○의 아지트 입주를 축하해요!" → 개요리사 한 줄(케이크 설명 — 대사는 이것뿐), 그동안 우리 개가 케이크 앞으로 와서 킁킁
+      //   ③ 대사가 사라지면 안내 둘째 줄 + 👆 (7초면 저절로) → 선 자리 그대로 후~ → 연기 → 문패 탁 + ♥ → 개요리사와 카트가 같이 나감
+      var CHEF_LINE = '개껌에 수제 베이컨까지 층층이\n올려 만든 3단 특제 케이크입니다.';
+      var dogAt = clampFloor(unP(cartAt.x + 24, cartAt.y + 5));   // 케이크 바로 앞 오른쪽(뒤로 가면 카트에 가려져서)
+      at(300, function () {
         cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl" aria-label="촛불 끄기"></div>';
         cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
-        cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, DOOR[0] + 10, DOOR[1] + 4);
-        requestAnimationFrame(function () { cart.style.opacity = 1; });
-        chef = npc(TOUR_ART.chef, '개요리사', 'bordercollie_chef'); face(chef, 'o_walk');
-        requestAnimationFrame(function () { chef.style.opacity = 1; });
+        cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, cartAt.x, cartAt.y);
+        chef = npc(TOUR_ART.chef, '개요리사', 'bordercollie_chef'); place(chef, chefAt.x, chefAt.y);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { cart.style.opacity = 1; chef.style.opacity = 1; }); });
       });
-      at(600, function () { place(cart, cartAt.x, cartAt.y); });
-      at(750, function () { place(chef, chefAt.x, chefAt.y); });   // 카트 뒤에서 밀며
-      at(1700, function () { face(chef, ''); });
-      at(1450, function () { bump(cart, 'tr-bump', 600); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 무시 */ } });
-      // ② 덮개가 뿅 — 3단 케이크
-      at(2000, function () {
-        cart.classList.add('open'); track('cer', 'open'); face(chef, 'r_proud', 1.6);
-        puffs(cartAt.x, cy(4), 12, '', 20);
-        try { if (navigator.vibrate) navigator.vibrate([15, 30, 15]); } catch (e) { /* 무시 */ }
+      // ① 덮개를 살며시 들어 치움
+      at(1500, function () { face(chef, 'w1', 1.4); });
+      at(1800, function () {
+        cart.classList.add('open'); track('cer', 'open');
+        puffs(cartAt.x, cy(4), 10, '', 18);
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
       });
-      at(2500, function () { sayFor(host, '!', 1.2); });   // 우리 개 눈이 반짝
-      // ③ 안내 한 줄 + 케이크 톡(8초 가만히 있으면 저절로)
-      at(3000, function () {
+      // ② 축하 안내 → 개요리사 한 줄 · 우리 개가 걸어와 킁킁
+      var tip;
+      at(2600, function () { tip = el2('div', 'tr-cap3', nm + '의 아지트 입주를 축하해요!'); $('stage').appendChild(tip); });
+      at(3300, function () {
+        face(chef, 'r_proud', 3.8);
+        say(CHEF_LINE, chef._rx + 8, Math.min(chef._ry - DOG_VIS * (chef._h || 1) - 2, cy(-32)), 4000);   // 케이크 위로(케이크·우리 개를 가리지 않게)
+        host.rest = 1e9; host.ti = dogAt.i; host.tj = dogAt.j; kick();
+      });
+      at(7400, function () { sayFor(host, '킁킁', 1.4); });   // 개요리사 말이 끝난 뒤(말풍선이 겹치지 않게)
+      // ③ 안내 둘째 줄 + 케이크 톡(7초 가만히 있으면 저절로)
+      at(8900, function () {
         var fl = cart.querySelector('.fl'), blown = false, hand = el2('div', 'tr-hand', '👆'), ring = el2('div', 'tr-slot');
         layer.appendChild(ring); place(ring, FLAME.x, FLAME.y);
-        var tip = el2('div', 'tr-cap3', nm + '의 아지트 입주를 축하해요!'); tip.appendChild(el2('small', '', '케이크를 눌러 촛불을 꺼 주세요')); $('stage').appendChild(tip);
-        at(900, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
+        if (tip) { var sm = el2('small', '', '케이크를 톡 눌러 촛불을 꺼 주세요'); tip.appendChild(sm); }
+        at(700, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
         fl.classList.add('on');
         fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); go('tap'); });
-        at(8000, function () { go('auto'); });
-        // ④ 엔딩 — 후~ → 연기 → 문패 탁 + 반짝이·하트 → 끝 카드
+        at(7000, function () { go('auto'); });
         function go(how) {
-          if (blown) return; blown = true; fl.classList.remove('on'); ring.remove(); hand.remove(); tip.remove();
+          if (blown) return; blown = true; fl.classList.remove('on'); ring.remove(); hand.remove(); if (tip) tip.remove();
           track('candle', how);
-          var q = clampFloor(unP(cartAt.x + 30, cartAt.y + 2)); host.rest = 1e9; host.ti = q.i; host.tj = q.j; kick();   // 종종걸음으로 카트 오른쪽(뒤로 가면 카트에 가려져서)
-          at(1300, function () { sayFor(host, '후~', 1.1); });
-          at(1550, function () {
+          host.ti = host.i; host.tj = host.j; kick();   // 선 자리 그대로
+          at(200, function () { sayFor(host, '후~', 1.1); });
+          at(450, function () {
             var hp = P(host.i, host.j), n = 6;
             for (var k = 0; k < n; k++) (function (k) {   // 입김이 촛불로
               setTimeout(function () {
@@ -7597,23 +7602,23 @@
               }, k * 90);
             })(k);
           });
-          at(2200, function () {   // 불이 꺼지고 연기
-            cart.querySelector('.cake').src = TOUR_ART.cakeOut; face(chef, 'o_happy', 2.2);
+          at(1100, function () {   // 불이 꺼지고 연기
+            cart.querySelector('.cake').src = TOUR_ART.cakeOut;
             puffs(FLAME.x, FLAME.y, 8, 'rgba(220,220,220,.8)', 10);
+            face(chef, 'o_happy', 2.4);
             try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
           });
-          at(3300, function () {   // 문패 탁 + 반짝이
+          at(2000, function () {   // 문패 탁 + 반짝이
             giveGift();
             flashSel = { id: 'nameplate', t0: performance.now(), here: false }; kick(); setTimeout(kick, FLASH_MS + 50);
             puffs(PLATE_AT.x, PLATE_AT.y - 44, 10, '', 18);
             puffs(PLATE_AT.x, PLATE_AT.y - 44, 8, 'rgba(255,214,102,.95)', 30);
             puffs(PLATE_AT.x, PLATE_AT.y - 44, 8, 'rgba(140,214,190,.95)', 40);
-            try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* 무시 */ }
           });
-          at(3500, function () { say('입주 축하해요!', chef._rx, chef._ry - DOG_VIS * (chef._h || 1) - 2, 1700); });   // 개요리사 한 줄 — 대사는 이것뿐
-          at(3900, function () { sayFor(host, '♥', 1.6); });   // 우리 개 꼬리 흔들
-          at(5300, function () { face(chef, 'o_walk'); place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0; });   // 카트와 같이 조용히 나감
-          at(6100, function () { cart.remove(); chef.remove(); track('cer', 'done'); run('end'); });
+          at(2500, function () { sayFor(host, '♥', 1.8); });
+          at(3600, function () { face(chef, 'o_walk'); place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0; });   // 카트와 같이 조용히 나감
+          at(4500, function () { cart.remove(); chef.remove(); track('cer', 'done'); run('end'); });
         }
       });
     }
