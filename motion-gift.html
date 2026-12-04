@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산책 선물 연출</title>
+<meta name="robots" content="noindex">
+<!-- 연출 모음(motion-sian.html)에서 여는 산책 선물 카드 연출 재생판(12/04 가르시아 "상황에 맞게 돌려봐야 하니까").
+     진짜 walk-gift.js를 그대로 돌리되 받기·뽑기는 이 판 안에서만 흉내(아무것도 저장 안 함).
+     ?tone=day 면 아지트에서 여는 밝은 판, 없으면 산책 끝 남색 판. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  html, body { margin: 0; min-height: 100vh; font-family: Pretendard, sans-serif; }
+  body.night { background: radial-gradient(ellipse at 50% 20%, #1c2258, #0b0d2a 70%); }
+  body.day { background: var(--bg, #fff8dc); }
+  #again { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1; min-height: 44px; padding: 0 20px; border-radius: 999px;
+    border: 0; background: #fde58a; color: #23201a; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+</style>
+<script src="store.js?v=1"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
+<script src="reward-rules.js?v=19"></script>
+<script src="azit-room.js?v=60"></script>
+<script>
+  // 저장하지 않는 흉내 — 선물 한 번, 카드 셋은 열 때마다 다르게
+  (function () {
+    var AZ = window.WalsonAzit, left = 1;
+    AZ.giftPending = function () { return left ? ['motion'] : []; };
+    AZ.giftDeal = function () {
+      var pool = AZ.ITEMS.filter(AZ.isGiftItem).map(function (i) { return i.id; }), out = [];
+      while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      return out;
+    };
+    AZ.giftPick = function () { left = 0; };
+  })();
+</script>
+<script src="walk-gift.js?v=10"></script>
+</head>
+<body>
+<button type="button" id="again">▶ 다시 재생</button>
+<script>
+  var day = new URLSearchParams(location.search).get('tone') === 'day';
+  document.body.className = day ? 'day' : 'night';
+  WalsonGift.tone = day ? '' : 'night';
+  WalsonGift.onClose = function () {};
+  var againB = document.getElementById('again');
+  if (window.top !== window) againB.hidden = true; // 연출 모음 안에선 위 [▶ 처음부터]로
+  againB.onclick = function () { location.reload(); };
+  setTimeout(function () { WalsonGift.open(); }, 400);
+</script>
+</body>
+</html>
