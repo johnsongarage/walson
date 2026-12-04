@@ -1,5 +1,26 @@
 # 아지트 소품 프롬프트
 
+## 셰프 카트 (2026-12-04 — 첫 아지트 입주식에서 개요리사가 밀고 들어오는 카트, 가르시아가 에셋으로 따로 만들어 옴)
+
+용도: 입주식(`first-tour-sian.html`)에서 개요리사가 밀고 와 은색 덮개를 열면 뼈다귀가 나오고, 장면이 끝나면 사라진다. 방에 놓는 소품이 아니라 연출용 그림이라 칸 수·자리 규칙은 필요 없다.
+**두 장 필요:** ① 덮개 닫힌 카트 ② 덮개를 열고(뒤로 젖혀) 속이 **빈** 카트 — 뼈다귀는 앱이 따로 얹는다. 같은 대화에서 같은 그림으로 이어 받는다. 시안의 임시 CSS 카트는 이 그림이 오면 바꾼다.
+붙이는 그림: `sian-ref/azit-style/style-ref.png`(도트 소품 여덟). 받은 뒤 넣기: `python3 _dev/azit-asset.py 그림 이름 --width 44 --kind item`.
+
+**기본 판(2판, 왈슨 도트):**
+```
+Create a brand-new image from scratch on a blank white canvas. The attached image is a style reference only — do not edit, trace or blend it, and nothing from it may appear directly in the result.
+- Image 1 (style reference): match EXACTLY this chunky cozy pixel-art style — every pixel is a clear square block, a 1-block dark-brown outline around the object, simple 2–3 step block shading, warm slightly muted palette, no anti-aliasing, no smooth gradients, no painterly or vector look.
+Pixel grid: the object is about 44 × 46 big pixel blocks — the same block size as the items in Image 1. Keep small details readable at that size; drop details smaller than one block.
+Draw ONE object only: a small chef's serving cart (room-service trolley) for a tiny dog — a two-tier silver cart with four little wheels and a push handle at the back, and on the top tray a round silver cloche dome with a small knob, CLOSED. The lower shelf is EMPTY. Cozy, slightly comical, a cream chef-hat-white napkin hanging from the handle.
+Seen from above at an isometric 3/4 angle: its front faces the lower left and its side faces the lower right. Its edges follow the room's floor lines at about 22 degrees (2 up for every 5 across), flatter than a standard isometric view.
+Pure white background (#FFFFFF), including gaps inside the object (between the legs and the shelves). No floor, no wall, no cast shadow, no other objects, no food, no dog, no people, no text, letters or logos, no watermark. Keep the whole object in frame with a margin on every side. Square image.
+```
+**② 덮개 연 판**: 같은 대화에서 위 프롬프트의 "CLOSED" 자리를 아래로 바꾼다 —
+`the cloche dome is OPEN: tilted back on its hinge like a lid, with the top tray completely EMPTY and nothing inside.`
+
+**고화질 판(1판 문장, 도트 소품보다 매끈한 고해상도로 받고 싶을 때):** 위 프롬프트에서 화풍 문장만 `a cozy, high-resolution pixel-art game asset with crisp dark-brown outlines, soft shading and a warm, slightly muted palette`로 바꾸고 Pixel grid 줄은 빼고 `Proportions: about 1:1` 로. 단, 12/01 결정(아지트는 도트 하나)대로 앱에 넣을 땐 `azit-asset.py`가 도트로 맞춘다 — 고화질 그대로 쓰려면 소품 원본 규칙(`_dev/azit-hd-app.py`, `HD_NAMES`)으로 넣는다.
+
+---
 ## 기준 프롬프트 2판 — 왈슨 도트로 통일 (2026-12-01 저녁)
 
 가르시아 12/01 "매끈함과 도트가 뒤섞여" → "1번이야(도트 통일)" → "다음 에셋 만들 때 이 느낌을 낼 수 있게 통일 · 유연하게 대응하도록".
