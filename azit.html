@@ -346,6 +346,24 @@
   .stage.full { position: fixed; z-index: 1050; margin: 0; padding: 0; border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--line); }
   .stage.full::before { display: none; }
   .stage.full .fullbtn { display: flex; }
+  /* 12/04 가르시아 "두 번 누르면 줌인되는 거 해지 · 오른쪽 아래 전체 화면 버튼 아래 하나 — 누르면 캡처·+−": 두 번 누르기 화면 확대(브라우저)를 끄고(html manipulation),
+     방 화면(전체 보기 아님)은 오른쪽 아래 [⋯] 하나 → 왼쪽으로 펼침 [−][+][사진](짤). 전체 화면 버튼은 그 위 */
+  html { touch-action: manipulation; }
+  .stage:not(.full) .fullbtn { bottom: 48px; }
+  .stage:not(.full) .snapbtn { display: none; }
+  .stage.zoomed #room { touch-action: none; }
+  .vtbtn { display: flex; position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; font: 900 16px/1 Pretendard, -apple-system, sans-serif; }
+  .vtbtn[aria-expanded="true"] { background: var(--accent); color: var(--panel); }
+  .vtrow { display: none; position: absolute; right: 48px; bottom: 8px; z-index: 3; gap: 6px; }
+  .stage.vt-open:not(.full):not(.edit) .vtrow { display: flex; }
+  .stage.full .vtbtn, .stage.edit .vtbtn, .vtbtn[hidden] { display: none; }
+  .vtrow button { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--panel); color: var(--ink);
+    border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; font: 900 20px/1 Pretendard, -apple-system, sans-serif; }
+  .vtrow button:disabled { opacity: .4; cursor: default; }
+  .vtrow button[hidden] { display: none; }
+  .vtrow #vt-gif { font-size: 13px; }
+  .vtrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .stage.full #room { touch-action: none; }   /* 크게 볼 땐 화면이 안 내려가니 끌기가 바로 되게 */
   .stage.full.rot { transform-origin: 0 0; }
   body.azit-full { overflow: hidden; }
@@ -757,6 +775,8 @@
       <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
       <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button><button type="button" class="fulledit" id="fulledit">✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+      <button type="button" class="vtbtn" id="vtbtn" aria-expanded="false" aria-label="사진·크게 보기" title="사진·크게 보기">⋯</button>
+      <div class="vtrow" id="vtrow"><button type="button" id="vt-out" aria-label="작게" disabled>−</button><button type="button" id="vt-in" aria-label="크게">+</button><button type="button" id="vt-gif" aria-label="꼬리콥터 짤 만들기" hidden>짤</button><button type="button" id="vt-shot" aria-label="방 사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button></div>
       <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
       <button type="button" class="snapbtn" id="snapbtn" aria-label="방 사진 찍기" title="방 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button>
     </div>
@@ -2538,12 +2558,16 @@
       // (방 한 점 = CSS 1픽셀쯤)로 곱게 줄여 보인다 — 11/29 전처럼 넓게, 가장자리만 아주 살짝 부드러워짐(배율 3 아이폰은 그대로)
       if (z > z0 * 1.05) { kCss = avail / pref; vw = pref; }
       if (vw < VW_MIN - 0.5) { kCss = avail / pref; vw = pref; }   // 정수 배율로 그리면 문~커튼(VW_MIN)보다 좁아질 때도 줄여서 다 보이게(12/01)
+      if (zoom > 1) {   // 방 화면 +−(12/04) — 전체 보기와 같은 길: 칸 크기는 그대로, 보는 범위만 좁혀 크게
+        if (kCss) { kCss *= zoom; vw = vw / zoom; vh = 300 / zoom; }
+        else { var z3 = Math.min(14, Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }
+      }
     }
     if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     OY = 30 + Math.round((300 - VH) / 2);
-    if (full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < 299)) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < 299)) || (!full && zoom > 1)) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
       zc = zc || { x: XC, y: 180 };
       OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
       OY = Math.round(Math.max(30, Math.min(330 - VH, zc.y - VH / 2)));
@@ -5140,8 +5164,23 @@
     if (zoom <= 1.001) { zoom = 1; zc = null; }
     $('tools').hidden = true; tipFor = null;
     fit(); staticDirty = true; kick();
-    $('zin').disabled = zoom >= ZMAX; $('zout').disabled = zoom <= 1;
+    zoomSync();
   }
+  function zoomSync() {
+    $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= 1;
+    $('stage').classList.toggle('zoomed', zoom > 1);
+  }
+  // 방 화면 [⋯] — 펼치면 −·+·사진(짤). 닫으면 확대도 처음대로
+  function vtOpen(on) {
+    $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
+    $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
+    if (!on && zoom > 1) setZoom(1);
+  }
+  $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
+  $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: 180 }); });
+  $('vt-out').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom / 1.5, zc); });
+  $('vt-shot').addEventListener('click', function (e) { e.stopPropagation(); $('snapbtn').click(); });
+  $('vt-gif').addEventListener('click', function (e) { e.stopPropagation(); $('gifbtn').click(); });
   $('zin').addEventListener('click', function () { setZoom(zoom * 1.5, zc || { x: XC, y: 180 }); });
   $('zout').addEventListener('click', function () { setZoom(zoom / 1.5, zc); });
   canvas.addEventListener('wheel', function (e) {
@@ -5152,7 +5191,7 @@
   function mid() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return { clientX: (a[0].x + a[1].x) / 2, clientY: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; }
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
-    if (!full) return;
+    if (!full && zoom <= 1) return;   // 방 화면도 +로 키운 동안은 끌어 둘러보기·두 손가락(12/04)
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (Object.keys(pts).length === 2) {   // 두 손가락 — 확대(그 사이 점을 기준으로)
       var m = mid(); pz = { d0: m.d || 1, z0: zoom, c: at(m) };
@@ -6610,14 +6649,14 @@
   function setFull(on) {
     if (full === on) return;
     $('tools').hidden = true;   // 자리가 바뀌니 도구 줄은 닫는다
-    full = on;
+    full = on; zoom = 1; zc = null; vtOpen(false);
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; rotSync(); stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
       if (editMode) leaveEdit(); editFull = false; }   // 자리를 다시 잡은 뒤(fit) 문에서 돌아온다   // 판에서 본 새것은 점을 끈다(12/1)
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
-    fit(); measureBubble(); staticDirty = true; kick();
+    fit(); measureBubble(); staticDirty = true; kick(); zoomSync();
     if (signParts && signParts.length) setSign(signParts);
   }
   // 꾸미기 끝(방 화면으로 돌아갈 준비) — [다 했어요]·뒤로·전체 화면 끝. 자리(fit)는 부른 쪽에서
