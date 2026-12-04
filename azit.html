@@ -7227,6 +7227,7 @@
     function setS(s) { try { localStorage.setItem(KEY, JSON.stringify({ s: s, t: Date.now() })); } catch (e) { /* 저장 못 하면 처음부터 */ } }
     function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
     if (!TOUR_ON) return;
+    var SKIP_HOUSE = /[?&]skip=1/.test(location.search);   // 첫 별 화면 [건너뛰기] — 모델하우스만 건너뛰고 입주식부터
     if (/[?&]again=1/.test(location.search)) {
       setS('house');
       // 12/04 가르시아 "뒤로 가기 했더니 모델하우스·입주식이 또" — again은 한 번만 먹게 주소에서 뺀다(뒤로 와도 처음부터 다시 안 함)
@@ -7321,10 +7322,10 @@
       setS('done'); if (view !== -1) goTo(-1); cleanup();
     });
     document.body.appendChild(skipBtn);
-    // 12/04 가르시아 "꾸미면 어떻게 바뀔지 보러 가기 + 옆에 건너뛰기" — 첫 별 화면 [건너뛰기]는 ?tour=1&skip=1로 와서 소개를 통째로 건너뜀(문패는 줌)
-    if (/[?&]skip=1/.test(location.search)) {
-      try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
-      skipBtn.click(); return;
+    // 12/04 가르시아 "건너뛰기는 입주식은 하는 걸로" — 첫 별 화면 [건너뛰기](?tour=1&skip=1)는 모델하우스만 건너뛰고 입주식부터
+    if (SKIP_HOUSE) {
+      try { history.replaceState(null, '', location.pathname + '?tour=1'); } catch (e) { /* 그대로 */ }
+      if (s0 === 'house') s0 = 'cer';
     }
     track(s0, 'start');
     var darkEl = null;
