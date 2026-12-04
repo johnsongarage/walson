@@ -295,6 +295,7 @@
   function rect() { return room.getBoundingClientRect(); }
   function setPos(el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
   function roomReset() {
+    try { clearTM(); } catch (e) { /* 처음 부를 땐 아직 없음 */ }
     Array.prototype.forEach.call(room.querySelectorAll('.item, .say, .dim, .npc, .cart'), function (n) { n.remove(); });
     $('cuts').innerHTML = ''; var r = rect(); setPos(dog, r.width * .3, r.height * .68); dog.textContent = '🐶'; setPos(ball, r.width * .18, r.height * .82); ball.hidden = false; $('door').classList.remove('open');
     rhint.textContent = '뼈다귀를 집어서 끌었다 놓으면 던져져요 (처음 한 번만 손가락이 알려 줘요)'; showHand();
@@ -337,27 +338,44 @@
     var h = hand; h.hidden = false; clearInterval(showHand.iv); var t = 0; var tx = r.width * .78, ty = r.height * .78;
     showHand.iv = setInterval(function () { t += .04; setPos(h, tx, ty + Math.sin(t * 4) * 6); }, 30); room.addEventListener('pointerdown', function once() { h.hidden = true; clearInterval(showHand.iv); room.removeEventListener('pointerdown', once); });
   });
+  var TM = [];
+  function clearTM() { TM.forEach(clearTimeout); TM = []; }
   $('r3').addEventListener('click', function () {
-    roomReset(); ball.hidden = true; hand.hidden = true; clearInterval(showHand.iv); busy = true;
-    var r = rect(), W0 = r.width, H0 = r.height, door = $('door'), T = [];
-    function at(ms, f) { T.push(setTimeout(f, ms)); }
+    roomReset(); clearTM(); ball.hidden = true; hand.hidden = true; clearInterval(showHand.iv); busy = true;
+    var r = rect(), W0 = r.width, H0 = r.height, door = $('door'), opened = false;
+    function at(ms, f) { TM.push(setTimeout(f, ms)); }
     function mk(cls, html, x, y) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html; setPos(d, x, y); room.appendChild(d); return d; }
-    rhint.textContent = '입주식(약 15초): 사장·요리사가 문으로 들어와요';
-    var dx = W0 * .09, dy = H0 * .5;
+    function L(n) { return parseFloat(n.style.left); } function Tp(n) { return parseFloat(n.style.top); }
+    rhint.textContent = '입주식: 사장·요리사가 문으로 들어와요';
+    var dx = W0 * .09, dy = H0 * .5, boss, chef, cart;
     at(300, function () { door.classList.add('open'); });
-    var boss, chef, cart;
     at(900, function () { boss = mk('npc', '🐩<small>개사장</small>', dx, dy); });
     at(1000, function () { setPos(boss, W0 * .45, H0 * .62); });
     at(1600, function () { chef = mk('npc', '🐕<small>개요리사</small>', dx, dy); cart = mk('cart', '<div class="dome"></div><div class="bone">🦴</div><div class="tray"></div><div class="leg"></div><div class="wh" style="left:10px"></div><div class="wh" style="left:44px"></div>', dx + 6, dy + 10); });
     at(1700, function () { setPos(chef, W0 * .66, H0 * .7); setPos(cart, W0 * .8, H0 * .74); });
-    at(2900, function () { say('입주를 환영합니다.', parseFloat(boss.style.left), parseFloat(boss.style.top) - 34, 2200); });
-    at(4400, function () { say('입주 기념 특선입니다.', parseFloat(chef.style.left), parseFloat(chef.style.top) - 34, 2000); });
-    at(5600, function () { cart.classList.add('open'); });
-    at(6400, function () { say('…특선입니다.', parseFloat(chef.style.left), parseFloat(chef.style.top) - 34, 1800); });
-    at(8200, function () { say('산책할 때마다 가구가 하나씩 도착합니다.', parseFloat(boss.style.left), parseFloat(boss.style.top) - 34, 2800); });
-    at(9000, function () { setPos(cart, W0 * 1.2, H0 * .74); setPos(chef, W0 * 1.2, H0 * .7); cart.style.opacity = 0; ball.hidden = false; setPos(ball, W0 * .8, H0 * .74); });
-    at(10200, function () { setPos(boss, W0 * .09, H0 * .5); });
-    at(11400, function () { if (boss) boss.remove(); if (chef) chef.remove(); if (cart) cart.remove(); door.classList.remove('open'); busy = false; rhint.textContent = '뼈다귀를 집어 던져 보세요 (손가락이 한 번 알려 줘요)'; setPos(ball, W0 * .5, H0 * .8); showHand(); });
+    at(2900, function () { say('입주를 환영합니다.', L(boss), Tp(boss) - 34, 2200); });
+    at(4400, function () { say('입주 기념 특선입니다.', L(chef), Tp(chef) - 34, 2000); });
+    // 개봉은 유저가 — 덮개를 누른 채 위로 끌면 열린다(5.4초쯤 손가락이 알려 주고, 안 열면 계속 반복)
+    at(5400, function () {
+      var dome = cart.querySelector('.dome'); cart.style.pointerEvents = 'none'; dome.style.pointerEvents = 'auto'; dome.style.cursor = 'grab'; dome.style.touchAction = 'none';
+      rhint.textContent = '덮개를 누른 채 위로 끌어 열어 보세요';
+      var cx = L(cart), cy = Tp(cart) - 14, t = 0;
+      hand.hidden = false; clearInterval(showHand.iv);
+      showHand.iv = setInterval(function () { t = (t + .03) % 1.6; var k = Math.min(1, t / 1.1); setPos(hand, cx, cy - 34 * ease(k)); hand.style.opacity = t > 1.3 ? 0 : 1; }, 30);
+      var st = null;
+      dome.addEventListener('pointerdown', function (e) { if (opened) return; st = { y: e.clientY, x: e.clientX }; dome.setPointerCapture(e.pointerId); hand.hidden = true; clearInterval(showHand.iv); });
+      dome.addEventListener('pointermove', function (e) { if (!st || opened) return; var dy2 = Math.min(0, e.clientY - st.y), dx2 = e.clientX - st.x; dome.style.transition = 'none'; dome.style.transform = 'translate(' + (dx2 * .4) + 'px,' + dy2 + 'px)'; if (-dy2 > 34 || Math.abs(dx2) > 46) openIt(); });
+      dome.addEventListener('pointerup', function () { if (opened) return; st = null; dome.style.transition = 'transform .3s'; dome.style.transform = ''; hand.hidden = false; showHand.iv = setInterval(function () { t = (t + .03) % 1.6; var k = Math.min(1, t / 1.1); setPos(hand, cx, cy - 34 * ease(k)); hand.style.opacity = t > 1.3 ? 0 : 1; }, 30); });
+      function openIt() {
+        if (opened) return; opened = true; hand.hidden = true; clearInterval(showHand.iv); dome.style.transition = ''; dome.style.transform = ''; cart.classList.add('open');
+        rhint.textContent = '';
+        at(800, function () { say('…특선입니다.', L(chef), Tp(chef) - 34, 1800); });
+        at(2600, function () { say('산책할 때마다 가구가 하나씩 도착합니다.', L(boss), Tp(boss) - 34, 2800); });
+        at(3400, function () { setPos(cart, W0 * 1.2, H0 * .74); setPos(chef, W0 * 1.2, H0 * .7); cart.style.opacity = 0; ball.hidden = false; setPos(ball, W0 * .8, H0 * .74); });
+        at(4600, function () { setPos(boss, W0 * .09, H0 * .5); });
+        at(5800, function () { boss.remove(); chef.remove(); cart.remove(); door.classList.remove('open'); busy = false; rhint.textContent = '뼈다귀를 집어 던져 보세요 (손가락이 한 번 알려 줘요)'; setPos(ball, W0 * .5, H0 * .8); showHand(); });
+      }
+    });
   });
 })();
 </script>
