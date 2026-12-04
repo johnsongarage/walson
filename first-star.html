@@ -167,6 +167,10 @@
   .az-mech { margin: 0 0 18px; font-size: 13px; font-weight: 500; line-height: 1.5; color: hsla(48, 100%, 84%, .9); word-break: keep-all; }
   .az-walk { display: block; width: 100%; max-width: 280px; min-height: 50px; margin: 0 auto; border: 0; border-radius: 999px; cursor: pointer;
     background: #ffe08a; color: #2a2140; font: inherit; font-size: 16px; font-weight: 800; text-shadow: none; box-shadow: 0 0 26px hsla(46, 100%, 70%, .4); }
+  .az-row { display: flex; gap: 8px; align-items: center; justify-content: center; max-width: 340px; margin: 0 auto; }
+  .az-row .az-walk { flex: 1; min-width: 0; max-width: none; margin: 0; }
+  .az-skip { flex: none; min-height: 50px; padding: 0 16px; border-radius: 999px; border: 1.5px solid hsla(0, 0%, 100%, .45); background: hsla(240, 30%, 12%, .5);
+    color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .az-later { display: block; min-height: 44px; margin: 6px auto 0; padding: 10px 16px; border: 0; background: none; cursor: pointer;
     color: var(--soft); font: inherit; font-size: 14px; }
   .az-note { min-height: 18px; margin: 2px 0 0; font-size: 12px; color: var(--soft); word-break: keep-all; }
@@ -453,7 +457,7 @@
     var al = document.createElement('div'); al.className = 'az-alert'; al.style.setProperty('--d', '.35s'); al.setAttribute('role', 'status');
     var ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '🏠'; ic.setAttribute('aria-hidden', 'true');
     var tx = document.createElement('div'), b1 = document.createElement('b'), s1 = document.createElement('span');
-    b1.textContent = '아지트가 생성되었어요'; s1.textContent = nm + '네 산책 아지트';
+    b1.textContent = nm + '네 아지트가 생겼어요'; s1.textContent = '아직은 텅 빈 방이에요';   // 12/04 가르시아 "솔직히 얘기해 버려"
     tx.appendChild(b1); tx.appendChild(s1); al.appendChild(ic); al.appendChild(tx);
     var bp = document.createElement('div'); bp.className = 'az-bubble-pos';
     bp.style.left = L.feet.x + 'px'; bp.style.top = (L.feet.y - L.dogH - 7) + 'px';
@@ -461,10 +465,15 @@
     bp.appendChild(bb);
     var bot = document.createElement('div'); bot.className = 'az-bottom';
     // 별자리 이야기는 ⑥이, 모델하우스 → 입주식 → 산책 나가기·홈 화면 권하기는 아지트 소개(azit.html?tour=1)가 이어서 한다
-    var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk az-in'; enter.style.setProperty('--d', '1.3s'); enter.textContent = '모델하우스 보러 가기';
+    // 12/04 가르시아 "골방으로 와서 뭐지 싶어 — 솔직히 얘기해 버려 · 방을 꾸미면 어떻게 바뀔지 보러 가기를 선택지로 · 건너뛰기도 옆에"
+    var row = document.createElement('div'); row.className = 'az-row az-in'; row.style.setProperty('--d', '1.3s');
+    var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '꾸미면 어떻게 바뀔지 보기';
+    var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '건너뛰기';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); location.href = REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'; });
-    bot.appendChild(enter); bot.appendChild(note);
+    skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); location.href = REPLAY ? 'azit.html' : 'azit.html?tour=1&skip=1'; });
+    row.appendChild(enter); row.appendChild(skip);
+    bot.appendChild(row); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);
     words.appendChild(w);
     return w;
