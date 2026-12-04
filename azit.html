@@ -190,6 +190,10 @@
     background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
   .addbtn:active { transform: translate(2px, 2px); box-shadow: none; }
   .addbtn[hidden], .stage.full .addbtn { display: none; }
+  /* 전체 화면에서도 꾸미기(12/04 가르시아 "전체 화면 모드에서도 꾸미기 가능하게 버튼 달고 피씨처럼 오른쪽에 편집 UI") — 꾸미기를 열 수 있는 방(addbtn이 보이는 방)에서만 */
+  .fulledit { display: none; }
+  .stage.full:not(.edit) .addbtn:not([hidden]) ~ .fulledit { display: block; position: absolute; left: 8px; bottom: 8px; z-index: 3; height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-weight: 900; font-size: 15px;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 0 3px 8px rgba(var(--shadow-rgb), .22); cursor: pointer; }
   .editpanel .slot { padding: 6px 3px 5px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서, 소품을 방 아래에 목록으로, PC에서는 화면 오른쪽에") — 방은 눕히지 않고 위(PC는 왼쪽),
      소품 판은 남은 자리(fit()가 자리를 정함). 위 칸 = 방에 없는 것(누르면 놓고 놓을 곳 고르기) · 아래 칸 = 방에 있는 것(누르면 빼기) */
@@ -228,8 +232,8 @@
   .stk .ndot { top: 0; right: 0; }
   /* 방에 있는 것(12/1 한 판) — 바탕 한 장 + 오른쪽 위 ✓ */
   .stk.on { background: var(--accent-tint); border-radius: 12px; }
-  .stk .ck { position: absolute; top: 2px; right: 2px; z-index: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px var(--panel); }
-  .stk .ck svg { width: 12px; height: 12px; fill: none; stroke: var(--hl-ink, #fff); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .stk .ck { position: absolute; top: 0; right: 0; z-index: 1; width: 22px; height: 22px; border-radius: 50%; background: #1fa463; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(0, 0, 0, .35); }   /* 12/04 가르시아 "체크 동그라미 눈에 띄게 — 검정 갈색 조합 눈에 안 들어와" — 화면 색과 상관없이 초록 + 흰 테 */
+  .stk .ck svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   /* 같은 종류 한 칸 — 뒤에 한두 개가 겹쳐 보이는 더미 + ×n */
   .stk.group { margin-right: 12px; }
   .stk .pile { position: relative; display: inline-flex; align-items: flex-end; }
@@ -740,7 +744,7 @@
       <div class="edfab" id="edfab"><button type="button" class="fab" id="fab-undo" aria-label="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H9"/></svg></button><button type="button" class="fab" id="fab-redo" aria-label="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h3"/></svg></button></div>
       <button type="button" class="fab-done" id="fab-done">다 했어요</button>
       <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
-      <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button>
+      <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button><button type="button" class="fulledit" id="fulledit">✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
       <button type="button" class="snapbtn" id="snapbtn" aria-label="방 사진 찍기" title="방 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button>
@@ -748,7 +752,7 @@
     <!-- 아래 판(11/28 가르시아 "아지트는 항상 위에 있고 그 밑에서부터 스크롤, 버튼으로 누르고 끌어올리면 아지트를 가리는 화면") —
          방은 위에 그대로, 그 아래 것들은 이 판 안에서 스크롤. 손잡이를 누르거나 끌어 올리면 판이 방을 덮고, 내리면 다시 방 아래로 -->
     <div class="sheet" id="sheet">
-      <button type="button" class="sheet-grip" id="sheet-grip" aria-expanded="false" aria-controls="sheet-body"><i aria-hidden="true"></i><span id="sheet-grip-t">끌어 올려 크게 보기</span></button>
+      <button type="button" class="sheet-grip" id="sheet-grip" aria-expanded="false" aria-controls="sheet-body"><i aria-hidden="true"></i><span id="sheet-grip-t" hidden></span></button>
       <div class="sheet-body" id="sheet-body">
     <p class="fr-hint" id="fr-hint" hidden></p>
     <!-- 처음 온 사람 첫 만남(11/27 — index.html이 ?first=1로 보냄): ① 우리 개 이름·견종 → ② 방에 등장 + "산책 가자!" → [산책 나가기] -->
@@ -2418,20 +2422,22 @@
       // 전체 화면: 방 전체 폭(429점) × 보통 높이(300점)가 화면에 다 들어가게 키워 가운데에. 화면 점은 방 한 점에 6개까지만(큰 모니터에서 그리기가 무거워지지 않게 — 넘으면 조금 키워 보임)
       // 세로로 든 휴대폰(11/28)은 방을 90도 눕혀 긴 쪽(세로)에 방 폭을 맞춘다 — 그냥 키우면 세로 화면에선 오히려 작아져서
       var W0 = window.innerWidth, H0 = window.innerHeight, edge = 3;
-      rot = TOUCH && H0 > W0 && !editMode;
+      rot = TOUCH && H0 > W0 && (!editMode || editFull);   // 전체 화면에서 연 꾸미기(12/04)는 눕힌 채
       var fw = rot ? H0 : W0, fh = rot ? W0 : H0, pad = rot ? 16 : 40;
       var side = false, PW = 0, PH = 0, gap = 8;
       if (editMode) {   // 꾸미기 화면 — 넓은 화면(PC·가로)은 오른쪽에 소품 판(폭 PW), 좁은 화면은 방 아래(방은 화면 폭, 판은 나머지 — 적어도 PH). 자리는 아래 if (full)에서
-        side = W0 >= 760 && W0 > H0; PW = Math.min(360, Math.max(280, W0 * 0.28)); PH = Math.max(240, H0 * 0.4);
+        var LW = rot ? H0 : W0, LH = rot ? W0 : H0;   // 눕힌 꾸미기(12/04) — 긴 쪽을 가로로 보고 PC처럼 오른쪽 판
+        side = rot || (W0 >= 760 && W0 > H0); PW = Math.min(360, Math.max(rot ? 260 : 280, LW * (rot ? 0.36 : 0.28))); PH = Math.max(240, H0 * 0.4);
         epSideNow = side;   // 판이 오른쪽이면 안내 글을 그대로, 방 아래(휴대폰)면 quietEdit
-        if (side) { fw = W0 - PW - gap * 3; fh = H0; pad = 24; }
+        if (side) { fw = LW - PW - gap * 3; fh = LH; pad = rot ? 12 : 24; }
         else { fw = W0; fh = Math.round(H0 * 0.46); pad = 0; }   // 12/1 가르시아 "위아래 꽉 차게" — 방은 위쪽 46%를 테두리 없이
       }
       // 12/01 가르시아 "휴대폰 가로 모드로 열 때 더 꽉 차게" — 가로로 든 휴대폰 전체 화면도 꾸미기 화면처럼 테두리 없이 폭을 꽉(위아래는 조금 잘리고 빈 바닥을 끌어 둘러봄)
       bleed = !!(editMode ? !side : (TOUCH && (W0 > H0 || rot)));   // 세로로 든 휴대폰도 [전체 화면]이면 눕힌 가로 판 그대로(12/01 가르시아 "전체 화면을 누르면 가로로 바꾼 전체 화면 버전으로")
       // 같은 날 실제 폰(가로 2.2:1)에서 폭을 꽉 채우니 위 선반·액자와 아래 러그가 잘렸다("이렇게 되버리네") → 가로 휴대폰은 방 높이를 꽉(방 전체가 보이게), 남는 양옆은 방 바깥 바탕색으로 채운다(테두리·빈 틀 없이)
       var land = bleed && !editMode;
-      k0 = land ? fh / 300 : bleed ? Math.max(fw / RW, fh / 300) : Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));   // 꽉 채우기 — 세로에 맞추면 양옆이 잘리고(끌어 둘러봄)
+      k0 = land ? fh / 300 : bleed && editMode ? Math.min(fw / RW, fh / 300) : bleed ? Math.max(fw / RW, fh / 300) : Math.max(0.5, Math.min((fw - pad) / RW, (fh - pad) / 300));   // 꽉 채우기 — 세로에 맞추면 양옆이 잘리고(끌어 둘러봄)
+      // 휴대폰 꾸미기(bleed && editMode)는 방이 다 보이게 min(12/04 가르시아 "줌인돼서 너무 좁은데 줌아웃된 상태로")
       if (k0 * dpr > 6.5) { z = 6; kCss = k0; }   // 큰 모니터 — 6배로 그려 CSS로 키움(예전처럼)
       else {
         // 정수로 반올림해 키우면 위아래가 조금(7%까지) 잘릴 수 있다 — 더 잘리면 하나 내려 작게
@@ -2482,10 +2488,19 @@
       var stg = $('stage'), st = stg.style, cw = canvas.width * K / Z, ch = canvas.height * K / Z, bw = cw + edge * 2, bh = ch + edge * 2;
       if (editMode) {   // 꾸미기 화면 — 방 칸과 소품 판 자리
         var ep = $('editpanel').style, sl, stp;
+        if (side && rot) {   // 눕힌 꾸미기(12/04) — 눕힌 판(가로 LW × 세로 LH)에서 PC처럼 놓고 판째 90도 돌린다: 눕힌 판 (x, y) → 화면 (W0 − y, x)
+          var vsl = Math.max(gap, Math.round((fw - bw) / 2) + gap), vst = Math.max(gap, Math.round((LH - bh) / 2));
+          ep.left = '0px'; ep.top = '0px'; ep.right = ''; ep.bottom = ''; ep.width = PW + 'px'; ep.height = (LH - gap * 2) + 'px';
+          ep.transformOrigin = '0 0'; ep.transform = 'translateX(' + W0 + 'px) rotate(90deg) translate(' + (LW - PW - gap) + 'px,' + gap + 'px)';
+          stg.classList.add('rot'); st.left = (W0 - vst - bh) + 'px'; st.top = vsl + 'px'; st.transform = 'translateX(' + bh + 'px) rotate(90deg)';
+          stg.classList.remove('bleed'); $('editpanel').classList.remove('bottom'); $('editpanel').classList.add('rotp'); $('fullback').classList.remove('sky');
+        } else {
+        ep.transform = ''; ep.height = ''; $('editpanel').classList.remove('rotp');
         if (side) { sl = Math.max(gap, Math.round((fw - bw) / 2) + gap); stp = Math.max(gap, Math.round((H0 - bh) / 2)); ep.left = (W0 - PW - gap) + 'px'; ep.top = gap + 'px'; ep.width = PW + 'px'; ep.bottom = gap + 'px'; ep.right = ''; }
         else { sl = Math.max(0, Math.round((W0 - cw) / 2)); stp = 0; ep.left = '0px'; ep.right = '0px'; ep.width = ''; ep.top = Math.round(ch) + 'px'; ep.bottom = '0px'; }
         stg.classList.remove('rot'); st.left = sl + 'px'; st.top = stp + 'px'; st.transform = '';
         stg.classList.toggle('bleed', !side); $('editpanel').classList.toggle('bottom', !side); $('fullback').classList.toggle('sky', !side);
+        }
       } else {
       stg.classList.toggle('bleed', bleed);
       stg.classList.toggle('rot', rot);
@@ -2837,7 +2852,7 @@
     if (SV) drawPlayTop();   // 상황극 — Zzz·꽈당·먼지·느낌표
     // 집은 소품 강조(12/1 가르시아 "꾹 눌러 옮기거나 옮기기를 할 경우 에셋 테두리에 색을 입혀 강조") — 꾹 눌러 집은 동안·끄는 동안·[옮기기]로 고른 동안,
     // 소품 모양 그대로 포인트 색 테두리(예전엔 집었을 때만 네모 테두리)
-    var selId = (drag && drag.id && (drag.armed || drag.moved)) ? drag.id : moveSel ? moveSel.id : null;
+    var selId = (drag && drag.id && (drag.armed || drag.moved)) ? drag.id : moveSel ? moveSel.id : (editMode && tipFor && !$('tools').hidden) ? tipFor : null;   // 꾸미기 — 고른 소품(12/04)
     if (flashSel && performance.now() - flashSel.t0 > FLASH_MS) flashSel = null;
     var flashOn = flashSel && (!selId || selId === flashSel.id);
     if (flashOn) selId = flashSel.id;
@@ -3797,7 +3812,7 @@
   var tipTimer = 0, tapItem = null, tipFor = null;
   // 소품 보기 창(11/25) — 큰 그림 · 이름 · 한 줄 · 버튼([던지기] · [우리 개 보내기] · [이동하기]) · 오른쪽 위 X(11/26)
   var KIND_TXT = { play: '가지고 놀아요', eat: '냠냠·킁킁 맛봐요', rest: '올라가서 쉬어요', read: '글씨를 읽어요', look: '구경해요', walk: '산책 가자고 졸라요' };   // 반응 칸(11/25 가르시아 문구)
-  function hideCard() { $('itemcard').hidden = true; $('tools').hidden = true; tipFor = null; }
+  function hideCard() { var had = tipFor; $('itemcard').hidden = true; $('tools').hidden = true; tipFor = null; if (had && editMode) kick(); }
   // ── 꾸미기 화면(11/29 가르시아 "편집할 때 전체 화면에서 — 소품은 방 아래 목록, PC는 화면 오른쪽") ──
   // 방 오른쪽 아래 [✎ 꾸미기] → 방을 화면 가득(눕히지 않음) + 소품 판. 넣을 소품을 누르면 처음 자리에 놓고 바로 "옮길 곳을 눌러요",
   // 방에 있는 소품을 누르면 뺀다(받은 소품은 남음). [다 했어요]·Esc로 나온다. 모델하우스 편집 중이면 판 위에 [저장소에 저장]도
@@ -4171,13 +4186,13 @@
     if (view <= -2 && !HE) { location.href = 'azit.html?house=edit#room=' + (-2 - view); return; }
     openAdd();
   });
-  $('ep-done').addEventListener('click', function () { setFull(false); });
+  $('ep-done').addEventListener('click', endEdit);
   $('ep-undo').addEventListener('click', function () { histGo(true); });
   $('fab-undo').addEventListener('click', function () { histGo(true); });
   $('fab-redo').addEventListener('click', function () { histGo(false); });
-  $('fab-done').addEventListener('click', function () { setFull(false); });
+  $('fab-done').addEventListener('click', endEdit);
   // 휴대폰 뒤로 가기 = 꾸미기 닫기(12/1 — 아래 탭이 덮여 있으니 나가는 길을 하나 더)
-  window.addEventListener('popstate', function () { if (editMode && full) setFull(false); });
+  window.addEventListener('popstate', function () { if (editMode && full) endEdit(); });
   $('ep-redo').addEventListener('click', function () { histGo(false); });
   $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { $('he-bar').classList.add('open'); b.click(); } });   // 펼쳐서 저장 결과 줄이 보이게
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
@@ -4252,6 +4267,7 @@
     t.style.left = Math.round(Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx))) + 'px';
     t.style.top = Math.round(top) + 'px';
     tipFor = s.id;
+    if (editMode) kick();   // 고른 소품 테두리
   }
   // [바꾸기](11/29) — 같은 종류(azit-room.js VARIANTS) 중 받았고 방에 없는 다음 소품을 이 자리에. 선반·벽 자리는 갈 수 있는 소품일 때만 그대로
   function swapNext(it) {
@@ -4773,7 +4789,7 @@
   }
   function endAim() { aim = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
   // [이동하기](11/26) — 안내 "옮길 곳을 눌러요" → 방을 한 번 누르면 그 자리로(손가락을 밀면 화면 스크롤이라 그만두지 않고 다시 기다림)
-  var moveSel = null, dogSel = null;   // dogSel — 모델하우스 강아지 자리 고르는 중(11/29)
+  var moveSel = null, dogSel = null, editFull = false;   // editFull — 전체 화면 [✎ 꾸미기]로 연 꾸미기(12/04)   // dogSel — 모델하우스 강아지 자리 고르는 중(11/29)
   function canMove(s) { var it = s && AZ.byId(AZ.ITEMS, s.id); return view === -1 && !!it && !s.fixed && !it.corner && (!it.decal || !!it.move); }
   function startMove(s, added) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it) return;
@@ -4790,6 +4806,13 @@
     t.hidden = false;
     var th = t.offsetHeight; t.style.left = Math.round(VW * K / 2) + 'px'; t.style.top = (th + 6) + 'px';
     canvas.classList.add('aim');
+  }
+  function reselect(id) {   // 끌어 놓은 소품을 다시 고른 채로(테두리·도구 줄) — 다음 그리기 뒤 새 자리에서
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (!editMode || drag || moveSel) return;
+      var q = sprites.filter(function (x) { return x.id === id; })[0] || wallHits.filter(function (x) { return x.id === id; })[0];
+      if (q) { showTools(q); kick(); }
+    }); });
   }
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
   function downMoved(p) { return !downAt || Math.abs(p.x - downAt.x) + Math.abs(p.y - downAt.y) > 6; }   // 누른 채 밀었으면(스크롤) 옮기지 않음
@@ -5024,6 +5047,7 @@
   var winTap = false;   // 창가 별자리 — 창(WIN_BOX)을 누른 중
   function inWindow(p) { return p.x >= WIN_BOX[0] && p.x <= WIN_BOX[0] + WIN_BOX[2] && p.y >= WIN_BOX[1] && p.y <= WIN_BOX[1] + WIN_BOX[3]; }
   function endHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
+  function isSel(s) { return !!s && view === -1 && tipFor === s.id && !$('tools').hidden && canMove(s); }   // 꾸미기 — 도구 줄·테두리가 떠 있는 소품
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 안드로이드 꾹 누르기 메뉴 막기
   // ── 꾸미기 확대·둘러보기(11/29 가르시아 "확대도 진행해" — Cornerlet처럼) ── 두 손가락 벌리기 · 마우스 휠 · [+][−] 단추로 1~3배,
   // 확대 중엔 빈 바닥을 끌면 둘러보기(소품 위에서 시작하면 예전처럼 꾹 눌러 옮기기). 아래 누르기 처리보다 먼저(capture) 가로챈다
@@ -5065,7 +5089,7 @@
       e.stopImmediatePropagation(); return;
     }
     var ps = itemAt(at(e));   // 12/01 저녁 가르시아 "러그를 옮기려니 방이 좌우로 스크롤" — 꾸미기 중엔 러그·매트도 소품이라 끌기 몫(둘러보기는 빈 바닥에서만)
-    if ((zoom > 1 || VW < RW - 1 || VH < 299) && !aim && !moveSel && !dogSel && !ps && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
+    if ((zoom > 1 || VW < RW - 1 || VH < 299) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
   }, true);
   canvas.addEventListener('pointermove', function (e) {
     if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
@@ -5121,10 +5145,13 @@
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
       hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch', toy: playOnly() && canThrow(s.id) && !away };   // toy = 집어서 던질 수 있는 것(12/03)
-      var h = hold; h.timer = setTimeout(function () {
+      var h = hold;
+      // 12/04 가르시아 "편집 모드 들어가는 법 꾹 누르고 드래그 이거 막아줘 · 편집 모드 시 소품 위에서 드래그하면 화면이 드래그 · 클릭해서 선택 테두리 생기면 옮길 수 있게":
+      // 꾸미기 중 고른(테두리) 소품은 누르자마자 끌기, 안 고른 소품 위에서 끌면 화면이 움직이고 떼면 고르기. 놀기 화면은 꾹 눌러도 꾸미기로 안 넘어감
+      if (editMode && isSel(s)) { hold = null; h.wasSel = true; armDrag(h); drag.sel = true; if (!h.touch) e.preventDefault(); return; }
+      if (!editMode && !playOnly()) h.timer = setTimeout(function () {   // 모델하우스 구경 등 — 예전처럼 꾹 = 옮기기
         if (hold !== h) return;
         hold = null;
-        if (playOnly()) { h.toEdit = true; openAdd(); }   // 놀기 화면에서 꾹 = 꾸미기로 넘어가며 그 소품을 잡은 채(12/03) — 자리가 바뀌어도 방 점 기준이라 그대로 끈다
         armDrag(h);
       }, HOLD_MS);
       if (!h.touch) e.preventDefault();
@@ -5236,9 +5263,11 @@
     }
     if (hold && hold.s.walkTap && !editMode) endHold();   // 러그·매트(11/28) — 꾹 전에 뗌 = 바닥 톡(아래에서 강아지가 걸어감). ✎ 꾸미기 중엔 소품처럼 도구 줄(11/30 — [색]·[방향]에 닿게)
     if (hold) { var hs = hold.s, hp = hold.p; endHold(); downAt = null; tapOn(hs, hp); return; }   // 꾹 누르기 전에 뗌 = 톡(안내 → 한 번 더 = 놀러 가기)
+    if (drag && drag.sel && !drag.moved) { var ts0 = drag.s, tp0 = at(e); drag = null; downAt = null; showTools(ts0); tapOn(ts0, tp0); return; }
     if (drag) {
       if (drag.moved) {
         save();
+        if (drag.sel && editMode) reselect(drag.id);
         var dit = AZ.byId(AZ.ITEMS, drag.id), dp = state.pos[drag.id];
         if (dit && drag.ax != null && !(dp && dp.shelf != null)) { var why = shelfWhy(dit, drag.ax, drag.ay); if (why) dropTip(why, drag.ax, drag.ay); }
       }   // 꾹 눌러 집었다가 그대로 놓으면 아무것도 안 함
@@ -6405,7 +6434,7 @@
     sheetUp = !!up;
     sheetEl.style.top = (sheetUp ? 0 : sheetTop0) + 'px';
     gripEl.setAttribute('aria-expanded', String(sheetUp));
-    $('sheet-grip-t').textContent = sheetUp ? '내려서 방 보기' : '끌어 올려 크게 보기';
+    gripEl.setAttribute('aria-label', sheetUp ? '내려서 방 보기' : '끌어 올려 크게 보기');   // 글씨는 12/04 가르시아 "이 글씨 없애줘"로 뺌 — 손잡이 줄만
   }
   function layoutSheet() {
     if ($('stage').classList.contains('full')) return;
@@ -6514,16 +6543,27 @@
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; rotSync(); stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
-      if (editMode) { editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; stg.classList.remove('edit', 'bleed'); $('editpanel').classList.remove('bottom'); $('fullback').classList.remove('sky');
-        if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } $('editpanel').hidden = true; if (moveSel) endMove(); hideCard();
-        if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
-        var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
-        clearShown(); epGroup = ''; tocRows(); setTimeout(standEnd, 0); } }   // 자리를 다시 잡은 뒤(fit) 문에서 돌아온다   // 판에서 본 새것은 점을 끈다(12/1)
+      if (editMode) leaveEdit(); editFull = false; }   // 자리를 다시 잡은 뒤(fit) 문에서 돌아온다   // 판에서 본 새것은 점을 끈다(12/1)
     b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '전체 화면 끝내기' : '전체 화면으로 보기'); b.title = on ? '전체 화면 끝내기 (Esc)' : '전체 화면';
     $('fullico').setAttribute('d', on ? 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' : 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10');
     fit(); measureBubble(); staticDirty = true; kick();
     if (signParts && signParts.length) setSign(signParts);
   }
+  // 꾸미기 끝(방 화면으로 돌아갈 준비) — [다 했어요]·뒤로·전체 화면 끝. 자리(fit)는 부른 쪽에서
+  function leaveEdit() {
+    var stg = $('stage'), ep = $('editpanel');
+    editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; stg.classList.remove('edit', 'bleed'); ep.classList.remove('bottom', 'rotp'); ep.style.transform = ''; ep.style.height = ''; $('fullback').classList.remove('sky');
+    if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } ep.hidden = true; if (moveSel) endMove(); hideCard();
+    if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
+    var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
+    clearShown(); epGroup = ''; tocRows(); setTimeout(standEnd, 0);   // 자리를 다시 잡은 뒤(fit) 그 자리에서 다시 논다   // 판에서 본 새것은 점을 끈다(12/1)
+  }
+  function endEdit() {   // 전체 화면에서 연 꾸미기(12/04)는 전체 화면으로, 아니면 방 화면으로
+    if (!editMode) return;
+    if (editFull && full) { editFull = false; leaveEdit(); fit(); measureBubble(); staticDirty = true; kick(); }
+    else setFull(false);
+  }
+  $('fulledit').addEventListener('click', function (e) { e.stopPropagation(); editFull = true; openAdd(); });
   var fsHushT = 0;
   $('fullbtn').addEventListener('click', function () {
     if (!full) {
