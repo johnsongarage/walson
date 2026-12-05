@@ -7357,7 +7357,9 @@
       '.tr-block{position:absolute;inset:0;z-index:5;pointer-events:auto}' +
       '.tr-npc{position:absolute;transform:translate(-50%,-100%);transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;image-rendering:pixelated;pointer-events:none}' +
       '.tr-tag{position:absolute;left:50%;transform:translateX(-50%) scale(var(--iz,1));transform-origin:50% 0;font-size:12px;font-weight:900;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:1px 7px;white-space:nowrap}' +
-      '.tr-say{position:absolute;transform:translate(-50%,-100%) scale(var(--iz,1));transform-origin:50% 100%;background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:pre;text-align:center;line-height:1.35;border-radius:8px;pointer-events:none;z-index:2}' +
+      '.tr-say{position:absolute;transform:translate(-50%,-100%) scale(var(--iz,1));transform-origin:50% 100%;background:#fff;color:#222;border:2px solid #222;padding:4px 9px;font-size:14px;font-weight:800;white-space:pre-line;word-break:keep-all;width:max-content;max-width:min(68vw,250px);text-align:center;line-height:1.35;border-radius:8px;pointer-events:none;z-index:2}' +
+      '.tr-say.pop{animation:trSayIn .18s cubic-bezier(.3,1.5,.5,1) both}@keyframes trSayIn{from{scale:.85;opacity:.4}to{scale:1;opacity:1}}' +   // 12/05 말풍선 톡(한 문장씩)
+      '.tr-nod{animation:trNod .42s ease-in-out}@keyframes trNod{0%,100%{rotate:0deg}30%{rotate:-6deg}65%{rotate:4deg}}' +
       '.tr-cap3{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;width:max-content;max-width:calc(100% - 24px);text-align:center;background:rgba(20,20,30,.74);color:#fff;font-size:15px;font-weight:800;line-height:1.45;padding:8px 16px;border-radius:14px;pointer-events:none;word-break:keep-all;animation:trEndIn .4s ease-out}.tr-cap3 small{display:block;font-size:14px;font-weight:600;opacity:.9}' +   // 입주 안내 — 줌과 상관없이 방 칸 아래
       '.tr-cap2{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(20,20,30,.72);color:#fff;font-size:15px;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none}' +
       // 12/04 가르시아가 받아 온 그림(icons/tour — _dev/tour-art.py): 빈 카트 · 은색 덮개 · 케이크(촛불 켠 판/끈 판). 카트 칸은 64×77 단위(그림 640×769)
@@ -7511,17 +7513,14 @@
         dark.classList.remove('off');   // 불을 끄고 나간다
         at(900, function () {
           guestLamp = false; if (cap) { cap.remove(); cap = null; } goTo(-1); freeze(true); track('house', how);
+          run('cer'); if (layer) layer.appendChild(dark);   // 어두운 동안 개사장·개요리사·카트를 세워 두고 밝아지게(12/05 시안 "암전 중 오브젝트 세팅")
           dark.classList.add('off');
-          at(1300, function () { dark.remove(); run('cer'); });
+          at(1300, function () { dark.remove(); });
         });
       }
     }
 
-    // ③ 입주식 콩트(12/04 저녁 가르시아 "새 대본으로 · 줌인 얼굴도 센스껏") — 4컷:
-    //   1 문이 쾅, 개사장 검문(얼굴 줌인) · 카트 문턱에 덜컹 → 2 "방이 휑해서 셰프 불렀다" · 요리사 허세(줌인)
-    //   → 3 펑! 덮개가 날아가고 3단 케이크(숫자 1 초, 줌인) · 개사장 츤데레 → 4 케이크 톡(8초면 저절로) → 우리 개가 가서 후~ → 연기
-    //   → 개사장이 벽에 "○○네 아지트" 문패 → "월세는 산책으로 받겠다"(줌인) → 다 같이 나감. 표정은 직업 판 컷(face), 줌인은 방 판째(zoomTo)
-    //   예전 '사료 쪼가리' 대사·덮개 끌기·냠냠은 뺐다. 선물 상자 안내는 끝 카드 위 한 줄로
+    // ③ 입주식 — 지금 대본은 ceremony() 안 12/05 주석(개사장·개요리사, 한 문장씩 말풍선)
     function ceremony() {
       if (view !== -1) goTo(-1);
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
@@ -7564,75 +7563,76 @@
       var CAKE = { x: cartAt.x, y: cy(-4) };               // 케이크 가운데쯤
       var nm = myName2();
 
-      // 12/04 밤 가르시아 시안 "이 시안으로 하되 너무 촉박하지 않게 · 오래 끌면 안 된다는 기준은 여기서 끊어 — 새로운 개가 등장했기 때문" (5초 기준 번복)
-      // → 같은 날 밤 "대사를 좀 길게 · 웃을 수 있게 여유 · 왜 음식을 가져왔는지 · 입주 축하는 요리사 개가 · 갈 때 '나중에 또 만나' · 흐름이 너무 빠르지 않게":
-      //   ① 카트와 개요리사가 방 안에 서서히 → 덮개를 살며시 들어 치움
-      //   ② 개요리사 말 넷(축하 → 왜 케이크인지(이 동네는 이사 오면 이웃이 케이크를) → 케이크 자랑 → 우리 개가 킁킁·츄릅 하면 "촛불 먼저요!") — 말 사이 0.5~0.6초 쉼
-      //   ③ 위 안내 "케이크를 톡 눌러 촛불을 꺼 주세요" + 👆 (7초면 저절로) → 후~ → 연기 → 문패 탁 + ♥ → 개요리사 "이제 진짜 ○○님 집이네요! 맛있게 드세요~" → 카트와 같이 천천히 나감
+      // 12/05 가르시아 "문장 단위로 말풍선을 쪼개서 톡톡 갈아끼우게 · 위 연출 다듬어서 반영" — 개사장·개요리사 둘이 맞는 입주식:
+      //   ① 어두운 데서 방이 밝아지면 개사장·개요리사·카트(덮개 닫힘)가 이미 방 안에 → 개사장 빈방 둘러보기 → "놀라지 마세요." / "원래 모델하우스랑 실물은 좀 다른 법입니다."
+      //   ② 개요리사 덮개 열기 → "대신 케이크는 실물이 더 큽니다!"(우리 개가 케이크 앞으로) → "일단 촛불부터 끄시죠." 그대로 두고 케이크 톡 기다림(손짓, 10초면 저절로)
+      //   ③ 톡 → 불 꺼짐·연기 · 우리 개 폴짝 · 문패 탁 → 둘의 말 여덟(축하 → 빈방이 채워진다 → 요리사네 방 → 그럼요 → 놀러 오세요 → 문패 → 구경 올게요)
+      //   ④ 둘이 카트와 같이 걸어 나감 → 끝 카드
+      // 말풍선은 한 문장씩 — 같은 개가 이어 말하면 0.2초 닫았다 다시 톡(scale .85 → 1), 말하는 개가 바뀌면 0.3~0.4초 쉼.
+      // 말 길이는 시안 표(1~1.6초)보다 글자 수대로 조금 길게(sayLen — 50대 견주가 읽을 수 있게, 글자 줄이기 규칙의 글씨 크기 기준과 같은 생각)
       var dogAt = clampFloor(unP(cartAt.x + 24, cartAt.y + 5));   // 케이크 바로 앞 오른쪽(뒤로 가면 카트에 가려져서)
-      function chefSay(text, ms, cut) {   // 개요리사 말풍선 — 케이크 위(케이크·우리 개를 가리지 않게)
-        if (cut) face(chef, cut, ms / 1000);
-        say(text, chef._rx + 8, Math.min(chef._ry - DOG_VIS * (chef._h || 1) - 2, cy(-32)), ms);
+      var boss, bossAt = { x: chefAt.x - 22, y: chefAt.y + 3 };
+      function sayLen(text) { var n = text.replace(/\s/g, '').length; return Math.max(1100, Math.min(3400, 500 + n * 105)); }
+      function talk(w, text, ms, cut) {   // 그 개 머리 위 말풍선 한 장(톡 튀어나옴)
+        if (cut) face(w, cut, ms / 1000);
+        var y = w === chef ? Math.min(w._ry - DOG_VIS * (w._h || 1) - 2, cy(-32)) : w._ry - DOG_VIS * (w._h || 1) - 2;
+        var b = say(text, w._rx + (w === chef ? 8 : 0), y, ms); b.classList.add('pop'); return b;
       }
-      var nim = nm + (nm === '우리 개' ? '' : '님');
-      at(300, function () {
-        cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl" aria-label="촛불 끄기"></div>';
-        cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
-        cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, cartAt.x, cartAt.y);
-        chef = npc(TOUR_ART.chef, '', 'bordercollie_chef'); place(chef, chefAt.x, chefAt.y);
-        requestAnimationFrame(function () { requestAnimationFrame(function () { cart.style.opacity = 1; chef.style.opacity = 1; }); });
-      });
-      // ① 덮개를 살며시 들어 치움
-      at(2500, function () { face(chef, 'w1', 1.4); });   // 한 템포 쉬고 덮개(12/04 밤 가르시아 "뚜껑을 한 템포 늦게")
-      at(2800, function () {
+      function nudge(w) { bump(w, 'tr-nod', 420); }   // 고개 까딱(그림을 뒤집지 않는다 — 11/27 규칙)
+      // 말 차례를 한 줄씩 — [누가, 말, 표정 컷, 앞에 쉬는 ms, 그 전에 할 일]
+      function lines(t, list, done) {
+        list.forEach(function (L) {
+          t += L[3] || 0;
+          var len = sayLen(L[1]), w = L[0];
+          at(t, function () { if (L[4]) L[4](); talk(w(), L[1], len, L[2]); });
+          t += len;
+        });
+        if (done) at(t, done);
+        return t;
+      }
+      function B() { return boss; } function C() { return chef; }
+      // ① 어두운 데서 밝아질 때 둘은 이미 방 안에(시안 "암전 중 오브젝트 세팅")
+      cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl" aria-label="촛불 끄기"></div>';
+      cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
+      cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, cartAt.x, cartAt.y);
+      chef = npc(TOUR_ART.chef, '', 'bordercollie_chef'); place(chef, chefAt.x, chefAt.y);
+      boss = npc(TOUR_ART.boss, '', 'pom_boss'); place(boss, bossAt.x, bossAt.y);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { [cart, chef, boss].forEach(function (n) { n.style.opacity = 1; }); }); });
+      at(1100, function () { nudge(boss); });
+      at(1400, function () { nudge(boss); });
+      var t1 = lines(1600, [
+        [B, '놀라지 마세요.', 'r_oops'],
+        [B, '원래 모델하우스랑 실물은 좀 다른 법입니다.', 'r_proud', 200]
+      ]);
+      // ② 덮개 → 케이크 자랑 → 촛불 끄시죠(그대로 두고 기다림)
+      at(t1 + 300, function () { face(chef, 'w1', 1.2); });
+      at(t1 + 600, function () {
         cart.classList.add('open'); track('cer', 'open');
         puffs(cartAt.x, cy(4), 10, '', 18);
         try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* 무시 */ }
       });
-      // ② 개요리사 말 넷 — 우리 개는 셋째 말 동안 케이크 앞으로
-      var tip;
-      at(3700, function () { chefSay(nim + ',\n입주를 축하합니다!', 2800, 'r_proud'); });
-      at(7100, function () { chefSay('이 동네는 이사 오면\n이웃이 케이크를 구워 와요!', 3400, 'o_happy'); });
-      at(11000, function () {
-        chefSay('개껌에 수제 베이컨까지\n층층이 올린 3단 특제 케이크!', 3700, 'r_proud');
-        host.rest = 1e9; host.ti = dogAt.i; host.tj = dogAt.j; kick();
-      });
-      at(15100, function () { sayFor(host, '킁킁', 1.4); });
-      at(16700, function () { sayFor(host, '…츄릅', 1.2); });
-      at(18100, function () { chefSay('앗, 촛불 먼저요!\n입주 케이크는 불고 먹는 거예요.', 3600, 'r_oops'); });
-      // ③ 안내 + 케이크 톡(7초 가만히 있으면 저절로)
-      at(21900, function () {
-        tip = el2('div', 'tr-cap3', '케이크를 톡 눌러 촛불을 꺼 주세요'); $('stage').appendChild(tip);
+      var t2 = lines(t1 + 1300, [
+        [C, '대신 케이크는 실물이 더 큽니다!', 'r_proud', 0, function () { at(400, function () { host.rest = 1e9; host.ti = dogAt.i; host.tj = dogAt.j; kick(); }); }]
+      ]);
+      at(t2 + 100, function () { sayFor(host, '킁킁', 1.1); });   // 케이크 앞에 와서 한 번(기다리는 동안엔 개요리사 말풍선·손짓과 겹쳐서 안 함)
+      at(t2 + 1300, function () {
+        var wait = talk(chef, '일단 촛불부터 끄시죠.', 60000, 'o_happy');
         var fl = cart.querySelector('.fl'), blown = false, hand = el2('div', 'tr-hand', '👆'), ring = el2('div', 'tr-slot');
         layer.appendChild(ring); place(ring, FLAME.x, FLAME.y);
-        at(700, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
+        at(900, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
         fl.classList.add('on');
         fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); go('tap'); });
-        at(7000, function () { go('auto'); });
+        at(10000, function () { go('auto'); });
         function go(how) {
-          if (blown) return; blown = true; fl.classList.remove('on'); ring.remove(); hand.remove(); if (tip) tip.remove();
+          if (blown) return; blown = true; fl.classList.remove('on'); ring.remove(); hand.remove(); wait.remove();
           track('candle', how);
-          host.ti = host.i; host.tj = host.j; kick();   // 선 자리 그대로
-          at(200, function () { sayFor(host, '후~', 1.1); });
-          at(450, function () {
-            var hp = P(host.i, host.j), n = 6;
-            for (var k = 0; k < n; k++) (function (k) {   // 입김이 촛불로
-              setTimeout(function () {
-                var pf = el2('div', 'tr-puff'); pf.style.background = 'rgba(255,255,255,.85)'; pf.style.boxShadow = 'none';
-                layer.appendChild(pf); place(pf, hp.x - 8, hp.y - 26);
-                var dx = (FLAME.x - hp.x + 8) * K, dy = (FLAME.y - hp.y + 26) * K;
-                requestAnimationFrame(function () { requestAnimationFrame(function () { pf.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)'; pf.style.opacity = 0; }); });
-                setTimeout(function () { pf.remove(); }, 1000);
-              }, k * 90);
-            })(k);
-          });
-          at(1100, function () {   // 불이 꺼지고 연기
-            cart.querySelector('.cake').src = TOUR_ART.cakeOut;
-            puffs(FLAME.x, FLAME.y, 8, 'rgba(220,220,220,.8)', 10);
-            face(chef, 'o_happy', 2.4);
-            try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
-          });
-          at(2000, function () {   // 문패 탁 + 반짝이
+          // ③ 톡 → 불 꺼짐·연기 · 우리 개 폴짝 · 문패 탁(0.6초 안에)
+          cart.querySelector('.cake').src = TOUR_ART.cakeOut;
+          puffs(FLAME.x, FLAME.y, 8, 'rgba(220,220,220,.8)', 10);
+          host.ti = host.i; host.tj = host.j; host.act = { id: '', kind: 'jump', say: '', fx: null, on: false, seat: null, quiet: true, len: 0.9 }; kick();
+          try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
+          at(1100, function () { host.rest = 1e9; host.ti = host.i; host.tj = host.j; kick(); });   // 폴짝 뒤엔 다시 제자리(놀기 끝나면 돌아다니려 해서)
+          at(300, function () {   // 문패 쿵 + 반짝이
             giveGift();
             flashSel = { id: 'nameplate', t0: performance.now(), here: false }; kick(); setTimeout(kick, FLASH_MS + 50);
             puffs(PLATE_AT.x, PLATE_AT.y - 44, 10, '', 18);
@@ -7640,14 +7640,25 @@
             puffs(PLATE_AT.x, PLATE_AT.y - 44, 8, 'rgba(140,214,190,.95)', 40);
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* 무시 */ }
           });
-          at(2500, function () { sayFor(host, '♥', 1.8); });
-          at(3700, function () { chefSay('이제 진짜 ' + nim + ' 집이네요!\n맛있게 드세요~', 2600, 'o_happy'); });
-          at(6500, function () {   // 카트와 같이 천천히 나감(예전보다 1초 더 — 12/04 밤 가르시아 "사라지는 시간 1초 정도 늘려")
-            face(chef, 'o_walk'); var wk = 0, wkT = setInterval(function () { if (!alive || !chef.isConnected) return clearInterval(wkT); face(chef, ++wk % 2 ? 'o_walk2' : 'o_walk'); }, WALK_STEP * 1000);   // 두 장 번갈아(12/05)
-            [cart, chef].forEach(function (n) { n.style.transition = 'left 2.1s ease-in-out,top 2.1s ease-in-out,opacity 1.5s ease-in .6s'; });
-            place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0;
+          var t3 = lines(600, [
+            [B, '입주 축하드립니다!', 'r_proud'],
+            [B, '이제 산책 다녀오실 때마다 이 빈방이 하나씩 채워질 겁니다.', 'w1', 200],
+            [B, '요리사네 방도 그렇게 채웠지?', 'o_happy', 400, function () { nudge(boss); }],
+            [C, '그럼요!', 'o_happy', 300, function () { nudge(chef); }],
+            [C, '방 좀 채워지면 나중에 저희 방에도 놀러 오세요~', 'r_proud', 200],
+            [B, '문패 걸어뒀습니다.', 'r_proud', 300, function () { flashSel = { id: 'nameplate', t0: performance.now(), here: false }; kick(); setTimeout(kick, FLASH_MS + 50); }],
+            [B, '종종 구경 올게요!', 'o_happy', 200]
+          ]);
+          at(t3 + 200, function () { sayFor(host, '♥', 1.6); });
+          // ④ 카트와 같이 걸어 나감(2.1초 — 12/04 밤 가르시아 "사라지는 시간 1초 정도 늘려"), 걷기 두 장 번갈아
+          at(t3 + 300, function () {
+            var wk = 0;
+            [boss, chef].forEach(function (n) { face(n, 'o_walk'); });
+            var wkT = setInterval(function () { if (!alive || !chef.isConnected) return clearInterval(wkT); wk++; [boss, chef].forEach(function (n) { face(n, wk % 2 ? 'o_walk2' : 'o_walk'); }); }, WALK_STEP * 1000);
+            [cart, chef, boss].forEach(function (n) { n.style.transition = 'left 2.1s ease-in-out,top 2.1s ease-in-out,opacity 1.5s ease-in .6s'; });
+            place(cart, DOOR[0], DOOR[1]); cart.style.opacity = 0; place(chef, DOOR[0], DOOR[1]); chef.style.opacity = 0; place(boss, DOOR[0], DOOR[1]); boss.style.opacity = 0;
           });
-          at(8700, function () { cart.remove(); chef.remove(); track('cer', 'done'); run('end'); });
+          at(t3 + 2500, function () { cart.remove(); chef.remove(); boss.remove(); track('cer', 'done'); run('end'); });
         }
       });
     }
