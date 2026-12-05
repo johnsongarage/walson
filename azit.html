@@ -2834,7 +2834,8 @@
   }
   // 커피 머신 놀이(12/01 저녁 가르시아 "커피 머신 상호작용 시 커피가 주변에 나오게") — 내리는 동안 머신 앞에서 김 나는 잔 셋이 차례로 톡 튀어나와
   // 머신 발치 둘레에 앉았다가 끝날 즈음 흐려진다(그림만 — 잔 소품은 다 내리면 brewDone이 하나 놓는다). 집사 커피라 강아지가 마시는 모습은 없다
-  var COFFEE_POP = [[0.35, -0.55, 0.15], [0.85, -0.15, 0.32], [1.35, 0.35, 0.18]];   // [나오는 초, 머신 폭 대비 x(가운데 0), 머신 키 대비 앞으로 y]
+  // 12/05 가르시아 "커피를 만들면 세 잔씩 나왔는데 한 잔씩 나오게" — 실제로 생기는 잔도 한 잔이라 그림도 한 잔만
+  var COFFEE_POP = [[0.6, 0.3, 0.28]];   // [나오는 초, 머신 폭 대비 x(가운데 0), 머신 키 대비 앞으로 y]
   function drawCoffeePop() {
     var d = [host, guest].filter(function (q) { return q && q.act && q.act.brew && q.act.on; })[0];
     if (!d) return;
@@ -4539,6 +4540,7 @@
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   function tapOn(s, p) {
+    if (cupWaitTap(p)) return;   // 커피잔 둘 곳 고르는 중(12/05) — 누른 소품(선반·테이블) 자리로
     if (s.id === 'treat_jar' && playJarTap()) return;   // 개사장 — 집사(직원)가 간식 통을 건드리면 쏟아짐 → 간식 회식
     if (playOnTap(s.id)) return;   // 요리사 등 — 대본의 on 소품을 톡 하면 그 상황극
     if (PLAY) playAbort();
@@ -5004,6 +5006,42 @@
     sayFor(d, pick(['집사 커피 배달 간다!', '조심조심 물어야지', '커피잔 내가 옮길게!']), 1.6);
     kick();
   }
+  // 12/05 가르시아 "커피랑 상호작용을 하면 결국 어디로 옮길 수 있을지 정하게" — 잔을 물면 그 자리에 서서 "어디에 둘까?" 하고 기다린다.
+  // 다음 톡이 둘 곳: 빈 선반·테이블 자리 가까이면 그 위(placeItem 규칙 그대로), 바닥이면 그 바닥. 우리 개가 거기까지 물고 가서 내려놓는다.
+  // CUP_WAIT초 동안 안 고르면 예전처럼 두세 군데 돌다 알아서 둔다. 처음 한 번 손가락으로 바닥 톡 안내
+  var CUP_WAIT = 15;
+  function cupWait(f) {
+    var d = f.dog; d.ti = d.i; d.tj = d.j; d.fast = false;
+    f.wait = true;
+    sayFor(d, pick(['어디에 둘까?', '집사, 어디 놓을까?', '어디 둘지 골라 줘!']), 3);
+    if (window.WalsonHand && !WalsonHand.seen('azit-cup-dest')) {
+      var hq = P(40, 34);   // 바닥 가운데쯤(아래 단추에 안 걸리게)
+      WalsonHand.show(canvas, { key: 'azit-cup-dest', kind: 'tap', at: [(hq.x - OX) / VW, (hq.y - OY) / VH], delay: 600, loops: 3 });
+    }
+    clearTimeout(f.waitTimer);
+    f.waitTimer = setTimeout(function () {
+      if (fetchJob !== f || !f.wait) return;
+      f.wait = false; var c0 = carryTarget(); d.ti = c0.i; d.tj = c0.j; kick();
+    }, CUP_WAIT * 1000);
+  }
+  function cupWaitTap(p) {   // 둘 곳 기다리는 중의 톡(방 점) — 받았으면 true
+    var f = fetchJob; if (!f || !f.wait || !p) return false;
+    var it = AZ.byId(AZ.ITEMS, f.id); if (!it) return false;
+    var n = it.shelf ? nearShelf(it, p.x, p.y) : -1, to = null;
+    if (n >= 0 && SLOTS[n]) {   // 선반·테이블 — 그 앞 바닥까지 가서 올린다
+      var sl = SLOTS[n], u = Math.abs(sl.x - CORNER) / 2;
+      to = sl.floor ? clampFloor({ i: sl.fi + 3, j: sl.fj + 3 }) : clampFloor(sl.x >= CORNER ? { i: u, j: 4 } : { i: 4, j: u });
+    } else {
+      var q = unP(p.x, p.y); if (!onFloor(q)) return true;   // 벽 같은 데 — 계속 기다림
+      var c = clampFloor(q);
+      to = clampFloor({ i: c.i - 2.5, j: c.j - 2.5 });   // 둘 곳 바로 뒤(화면 안쪽)에 서서 내려놓는다 — 잔이 몸에 안 가리게
+    }
+    clearTimeout(f.waitTimer); f.wait = false; f.dest = { x: p.x, y: p.y };
+    if (window.WalsonHand && WalsonHand.hide) WalsonHand.hide();
+    var d = f.dog; d.ti = to.i; d.tj = to.j; d.fast = false;
+    sayFor(d, n >= 0 ? '저기 위에!' : '거기로 갈게!', 1.2);
+    kick(); return true;
+  }
   // 던진 것의 바닥 자리(x·y, 방 점)·뜬 높이(hgt)·구른 각도(rot — 90도 몇 번)
   function tossPos(f, t) {
     var k, e;
@@ -5066,7 +5104,7 @@
     if (f.phase === 'grab') {
       if (t < 0.3) return;
       d.hop = null; f.phase = 'carry';
-      if (f.mood === 'carry') { var c0 = carryTarget(); d.ti = c0.i; d.tj = c0.j; d.fast = false; return; }   // 커피잔 — 천천히 돌아다니기
+      if (f.mood === 'carry') { cupWait(f); return; }   // 커피잔 — 물고 서서 둘 곳을 기다린다(12/05)
       var to = f.mood === 'steal' ? clampFloor({ i: 8 + Math.random() * 22, j: 8 + Math.random() * 22 })   // 물고 안쪽 구석으로 도망
         : clampFloor(unP(OX + VW / 2, OY + VH - 34));                                                     // 화면 앞 가운데(던진 사람 쪽)로
       d.ti = to.i; d.tj = to.j; d.fast = f.mood === 'happy' || f.mood === 'steal';
@@ -5075,7 +5113,15 @@
     }
     if (f.phase === 'carry') {
       if (d.mode || !arrived(d)) return;
-      if (f.mood === 'carry' && f.legs > 0) { f.legs--; var c1 = carryTarget(); d.ti = c1.i; d.tj = c1.j; return; }   // 커피잔 — 한 군데 더
+      if (f.wait) return;   // 둘 곳 기다리는 중
+      if (f.dest) {   // 집사가 고른 곳에 도착 — 선반·테이블 빈자리면 그 위, 아니면 그 바닥
+        var dit = AZ.byId(AZ.ITEMS, f.id), dk = dit && cur && cur.me ? placeItem(dit, f.dest.x, f.dest.y) : null;
+        if (!dk) setBallPos(f.id, clampFloor(unP(f.dest.x, f.dest.y)));
+        var onSh = state.pos[f.id] && state.pos[f.id].shelf != null;
+        saveIfMine(); sayFor(d, onSh ? pick(['선반 위에 올려 뒀어!', '여기 딱이다 ☕', '조심조심… 올렸다!']) : pick(['여기 둘게, 집사 커피!', '배달 왔어요 ☕', '조심조심… 도착!']), 2.4);
+        d.rest = 8; fetchJob = null; staticDirty = true; kick(); return;
+      }
+      if (f.mood === 'carry' && f.legs > 0) { f.legs--; var c1 = carryTarget(); d.ti = c1.i; d.tj = c1.j; return; }   // 커피잔 — 한 군데 더(둘 곳을 안 골랐을 때)
       var q = clampFloor({ i: d.i + 2.5, j: d.j + 2.5 });   // 앞(보는 쪽)에 내려놓는다
       if (f.mood === 'carry') { setBallPos(f.id, q); saveIfMine(); sayFor(d, pick(['여기 둘게, 집사 커피!', '배달 왔어요 ☕', '조심조심… 도착!']), 2.4); d.rest = 8; fetchJob = null; staticDirty = true; return; }
       setBallPos(f.id, q); saveIfMine();
@@ -5094,6 +5140,7 @@
   }
   function dropFetch() {   // 중간에 그만둠(바닥을 눌러 다른 데로 보냄·다른 방으로) — 물고 있었으면 그 자리 앞에 내려놓는다
     var f = fetchJob; if (!f) return;
+    clearTimeout(f.waitTimer);
     if (f.phase === 'grab' || f.phase === 'carry') setBallPos(f.id, clampFloor({ i: f.dog.i + 2, j: f.dog.j + 2 }));
     f.dog.hop = null; fetchJob = null; saveIfMine();
   }
@@ -5432,6 +5479,7 @@
     }   // 내 방 소품을 끌지 않고 톡 누르면 안내(한 번 더 누르면 놀러 가기)
     if (tapItem) { tapItem = null; downAt = null; return; }
     var p = at(e); if (!downAt) return; downAt = null;
+    if (cupWaitTap(p)) return;   // 커피잔 둘 곳 고르는 중(12/05) — 벽에 건 선반 자리도 여기로 온다
     var q = unP(p.x, p.y);
     if (!onFloor(q)) return;                                            // 바닥 밖(벽)을 누르면 그대로
     $('tip').hidden = true; hideCard();
