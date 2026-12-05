@@ -337,8 +337,7 @@
       if (lsGet('walson_sky_wait_' + kind)) { var wb = back.querySelector('[data-a="wait"]'); wb.textContent = '기다리는 중 ✓'; wb.disabled = true; }
     }
     if (o.doors) {
-      o.doors.innerHTML = '<button type="button" class="nx-door others" data-door="others"><i aria-hidden="true"></i><span>Pawpiter<small>다른 강아지 별 · 준비 중</small></span></button>' +
-        '<button type="button" class="nx-door memory" data-door="memory"><i aria-hidden="true"></i><span>Iris<small>기억의 별 · 준비 중</small></span></button>';
+      o.doors.innerHTML = '<button type="button" class="nx-door others" data-door="others"><i aria-hidden="true"></i><span>Pawpiter<small>다른 강아지 별 · 준비 중</small></span></button>';   // Iris(기억의 별) 문은 12/05 피드백 '추모 앱 같다'로 뺌 — 창·이름 그림은 남겨 둠
       o.doors.addEventListener('click', function (e) { var b = e.target.closest('[data-door]'); if (b) openPlanet(b.getAttribute('data-door'), b); });
     }
     return {
