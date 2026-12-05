@@ -141,6 +141,13 @@
   .sample-note .sn-btns { display: flex; gap: 8px; }
   .sample-note .sn-btns .pbtn { flex: 1; }
   #azset-body { display: flex; flex-direction: column; gap: 12px; }
+  /* 관리자 모드 칸(12/05) */
+  .adm-box { border-top: 1px solid var(--line, rgba(0,0,0,.12)); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .adm-box b { font-size: 16px; }
+  .adm-row { display: flex; gap: 8px; }
+  .adm-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font-size: 16px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel); color: var(--ink); }
+  .adm-row button, .adm-off { min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 800; border: 2px solid var(--ink); border-radius: 10px; background: var(--accent); color: var(--on-accent, #fff); cursor: pointer; }
+  .adm-msg { font-size: 14px; color: var(--ink-soft); min-height: 1em; }
   .roomsel::after { content: '▾'; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 14px; color: var(--ink-soft); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* 아래 판(11/28) — 방은 위에, 그 아래는 판 안에서 스크롤. 손잡이로 끌어 올리면 방을 덮는다(top만 바뀜) */
@@ -737,7 +744,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=14"></script>
-<script src="cloud-backup.js?v=17" defer></script>
+<script src="cloud-backup.js?v=18" defer></script>
 <script src="account.js?v=3" defer></script>
 </head>
 <body>
@@ -977,7 +984,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="azit-room.js?v=63"></script>
+<script src="azit-room.js?v=64"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=3"></script>
@@ -6701,6 +6708,56 @@
     return false;
   }
   window.addEventListener('hashchange', fromHash);
+
+  // ── 아지트 관리자 모드(12/05 가르시아 "임시로 아지트 관리자 모드 — 기어 버튼에 관리자 활성화 칸, 비밀번호를 누르면 관리자 기능이 활성화되고 모든 에셋이 추가") ──
+  // 톱니 [아지트 설정] 판 맨 아래 칸. 비밀번호는 코드에 해시(ADMIN_HASH = SHA-256('walson-azit:' + 비밀번호))만 — 웹 앱이라 임시 잠금 수준.
+  // 켜면 이 휴대폰에서 모든 소품·머리 장식을 가진 것으로(azit-room.js adminOn) — 새로 생긴 것은 방에 쏟지 않고 다 넣어 둔다(꾸미기 판에서 놓기). 끄면 원래 받은 것만.
+  var ADMIN_HASH = '';
+  (function adminRow() {
+    var body = $('azset-body'); if (!body) return;
+    var box = document.createElement('div'); box.className = 'adm-box'; body.appendChild(box);
+    function hash(t) {
+      if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve('');
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode('walson-azit:' + t)).then(function (b) {
+        return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      });
+    }
+    function owned() { return AZ.unlockedItems(prog).concat(AZ.ACCS.filter(function (a) { return AZ.met(a.need, prog); }).map(function (a) { return a.id; })); }
+    function draw() {
+      box.innerHTML = '';
+      var t = document.createElement('b'); box.appendChild(t);
+      if (AZ.adminOn()) {
+        t.textContent = '관리자 모드 켜짐';
+        var off = document.createElement('button'); off.type = 'button'; off.className = 'adm-off'; off.textContent = '관리자 모드 끄기';
+        off.addEventListener('click', function () { try { localStorage.removeItem(AZ.ADMIN_KEY); } catch (e) { /* 그대로 */ } location.reload(); });
+        box.appendChild(off);
+        return;
+      }
+      t.textContent = '관리자 활성화';
+      var row = document.createElement('form'); row.className = 'adm-row';
+      var inp = document.createElement('input'); inp.type = 'password'; inp.autocomplete = 'off'; inp.placeholder = '비밀번호'; inp.setAttribute('aria-label', '관리자 비밀번호');
+      var go = document.createElement('button'); go.type = 'submit'; go.textContent = '켜기';
+      var msg = document.createElement('div'); msg.className = 'adm-msg'; msg.setAttribute('role', 'status');
+      row.appendChild(inp); row.appendChild(go); box.appendChild(row); box.appendChild(msg);
+      row.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pw = inp.value; if (!pw) return;
+        hash(pw).then(function (h) {
+          if (!h || !ADMIN_HASH || h !== ADMIN_HASH) { msg.textContent = '비밀번호가 맞지 않아요'; inp.select(); return; }
+          var before = owned();
+          try { localStorage.setItem(AZ.ADMIN_KEY, '1'); } catch (er) { msg.textContent = '이 휴대폰에 저장하지 못했어요'; return; }
+          // 새로 가진 것은 방에 쏟지 않고 넣어 둔다 · 본 것으로 적어 "새로 생겼어요" 알림이 쏟아지지 않게
+          owned().forEach(function (id) {
+            if (before.indexOf(id) >= 0) return;
+            if (AZ.byId(AZ.ITEMS, id) && state.hidden.indexOf(id) < 0) state.hidden.push(id);
+            if (state.seen && state.seen.indexOf(id) < 0) state.seen.push(id);
+          });
+          save(); location.reload();
+        });
+      });
+    }
+    draw();
+  })();
 
   // ── 처음 ── 새로 생긴 소품 알려 주기(처음 연 날은 그냥 보이기만)
   var gotNow = AZ.unlockedItems(prog).concat(AZ.ACCS.filter(function (a) { return AZ.met(a.need, prog); }).map(function (a) { return a.id; }));

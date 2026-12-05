@@ -419,7 +419,13 @@
     if (need.park) { o.long = Math.max(o.long || 0, 1); delete o.park; }
     return o;
   }
+  // 아지트 관리자 모드(12/05 가르시아 "임시로 아지트 관리자 모드 — 기어 버튼 관리자 활성화 칸, 비밀번호를 넣으면 모든 에셋이 추가") —
+  // 이 휴대폰에 ADMIN_KEY가 '1'이면 모든 소품·머리 장식을 가진 것으로 본다(조건·선물·역할 상관없이). 받은 목록(KEPT_KEY)엔 남기지 않아 끄면 원래대로.
+  // 켜고 끄기·비밀번호 확인은 azit.html(톱니 판). 샘플을 켠 동안은 꺼진 셈. 백업·옮기기 파일엔 안 실음(backup.js·cloud-backup.js SKIP)
+  var ADMIN_KEY = 'walson_azit_admin';
+  function adminOn() { try { return localStorage.getItem(ADMIN_KEY) === '1' && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); } catch (e) { return false; } }
   function met(need, p) {
+    if (adminOn()) return true;
     need = eff(need);
     for (var k = 0; k < NEED_KEYS.length; k++) { var key = NEED_KEYS[k]; if (need[key] && !((p[key] || 0) >= need[key])) return false; }
     return true;
@@ -854,6 +860,7 @@
   function isRoleItem(it) { return !!(it && it.need && (it.need.roleBoss || it.need.roleCafe || it.need.roleChef || it.need.roleHouse)); }
   function owns(it, p) {
     if (!it) return false;
+    if (adminOn()) return true;   // 관리자 모드(12/05) — 다 가진 것으로
     if (isRoleItem(it)) return met(it.need, p);
     if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
     return met(it.need, p) || keptItems().indexOf(it.id) >= 0;
@@ -883,7 +890,7 @@
     // 한 번 받은 소품은 남긴다 — 베타(조건 완화)가 끝나도, 보상표를 고쳐도 사라지지 않게. 샘플을 켠 동안은 남기지 않음
     var add = ids.filter(function (id) { return kept.indexOf(id) < 0 && !isRoleItem(byId(ITEMS, id)); });
     // 관리자 모델하우스 편집(azit.html?house=edit — 모든 소품을 연 가짜 진행도)에선 남기지 않는다
-    if (add.length && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn())) {
+    if (add.length && !adminOn() && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn())) {
       keptCache = kept.concat(add);
       try { if (WalsonStore.setJSON) WalsonStore.setJSON(KEPT_KEY, keptCache); else localStorage.setItem(KEPT_KEY, JSON.stringify(keptCache)); } catch (e) {}
     }
@@ -923,6 +930,7 @@
   }
 
   window.WalsonAzit = {
+    ADMIN_KEY: ADMIN_KEY, adminOn: adminOn,   // 12/05 관리자 모드
     CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
