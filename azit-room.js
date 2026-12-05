@@ -163,7 +163,7 @@
     // 걸이 화분은 모서리 왼쪽 천장에서(오른쪽은 오늘의 한 장 게시판 자리라) — 넝쿨이 위 선반 끝에 걸쳐 내려온다
     { id: 'hanging_plant', spr: 'plant_hanging', wall: 'L', u: 4, h: 124, name: '걸이 화분', need: { walks: 16 }, stash: true },
     { id: 'frame_dog', spr: 'frame_dog', face: 'R', wall: 'L', u: 10, h: 124, name: '강아지 초상화', need: { photos: 8 }, stash: true },
-    { id: 'frame_gold', spr: 'frame_gold', face: 'R', wall: 'L', u: 60, h: 96, name: '금색 액자', need: { level: 2 }, stash: true },
+    { id: 'frame_gold', spr: 'frame_gold', face: 'L', wall: 'L', u: 60, h: 96, name: '금색 액자', need: { level: 2 }, stash: true },
     { id: 'banner', spr: 'banner_flag_blue', face: 'R', wall: 'L', u: 56, h: 118, name: '파란 깃발 배너', need: { level: 3 }, stash: true },
     { id: 'cushion_yellow', spr: 'cushion_yellow', i: 26, j: 30, name: '노란 방석', need: { walks: 9 }, stash: true },
     { id: 'cushion_blue', spr: 'cushion_blue', i: 40, j: 86, name: '파란 줄무늬 방석', need: { walks: 14 }, stash: true },
@@ -228,7 +228,7 @@
     // 같은 날 가르시아 "개벽다구만 나오니까 유저를 놀리는 기분" → 입주 선물은 케이크(그 자리에서 먹음)·문패로 바꾸고 개껌은 원조 멍주민 몫만(이미 받은 사람은 남음)
     { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { early: 1, walks: 3 } },
     // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
-    { id: 'plaque_early', spr: 'frame_gold', face: 'R', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },
+    { id: 'plaque_early', spr: 'frame_gold', face: 'L', wall: 'L', u: 70, h: 110, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },
     // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 아지트"(12/04 저녁, 처음엔 "네 집")를 앱이 써 넣음(azit.html namedPlate).
     // 그림은 받기 전까지 임시 나무 판(sian-ref/azit-asset/nameplate_temp.png → _dev/azit-asset.py --width 34 --kind wall)
     // 12/04 밤 가르시아 "문패 다는 자리는 방문 위 · 벽 각도대로" — 왼쪽 벽 문 위(u 78.6 = 문 가운데), 그림은 왼쪽 벽 기울기(face 'L')
