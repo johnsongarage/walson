@@ -2929,19 +2929,24 @@
         else { var z3 = Math.min(14, Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }
       }
     }
+    // 줄여 보기(12/06 가르시아 "−로 지금보다 한 단계 더 멀리서 — 아지트가 확장되면 더 절실 · 줌아웃하면 소품이 깨져 보이는 문제"):
+    // 보는 범위만 넓히고, 캔버스는 기기 픽셀 그대로(CSS로 줄이지 않음 — 줄이면 소품이 한 번 더 뭉개진다). 소품은 이 배율(Z)로 원본에서 곱게 다시 줄여 그린다
+    fitMin = Math.min(1, vw / RW, vh / (RY1 - RY0));   // 1배에서 방이 다 들어가는 배율(넓힌 방이면 1보다 작다)
+    if (zoom < 1) { var Kz = (kCss || z / dpr) * zoom; z = Kz * dpr; kCss = 0; vw = vw / zoom; vh = vh / zoom; }
     if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     OY = RY0 + Math.round((RY1 - RY0 - VH) / 2);
-    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && zoom > 1)) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1))) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
       zc = zc || { x: XC, y: (RY0 + RY1) / 2 };
       OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
-      OY = Math.round(Math.max(RY0, Math.min(RY1 - VH, zc.y - VH / 2)));
+      OY = VH >= RY1 - RY0 ? Math.round(RY0 + (RY1 - RY0 - VH) / 2) : Math.round(Math.max(RY0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
       zc.x = OX + VW / 2; zc.y = OY + VH / 2;
     }
     canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
-    canvas.classList.toggle('crisp', !kCss);   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
+    canvas.classList.toggle('crisp', !kCss);
+    if ($('zout')) zoomSync();   // − 단추 — 1배에서도 한 단계 더 줄여 볼 수 있게(12/06)   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
     if (full) {
       var stg = $('stage'), st = stg.style, cw = canvas.width * K / Z, ch = canvas.height * K / Z, bw = cw + edge * 2, bh = ch + edge * 2;
       if (editMode) {   // 꾸미기 화면 — 방 칸과 소품 판 자리
@@ -5732,25 +5737,30 @@
     } else { st.width = ''; st.bottom = ''; st.top = ''; st.left = ''; st.transform = ''; }
   }
   window.addEventListener('resize', function () { if (!$('itemcard').hidden) cardRot(); });
-  var ZMAX = 3, pts = {}, pz = null, pan = null;
+  var ZMAX = 3, pts = {}, pz = null, pan = null, fitMin = 1;
+  // 가장 멀리: 한 단계(1/1.5) — 넓힌 방은 방이 다 들어가는 데까지(0.3배 아래로는 안 감)
+  function zoomMin() { return Math.max(0.3, Math.min(1 / 1.5, fitMin * 0.98)); }
   function setZoom(zm, center) {
-    zm = Math.max(1, Math.min(ZMAX, zm));
+    zm = Math.max(zoomMin(), Math.min(ZMAX, zm));
+    // 1배로 돌아오기(12/06 같은 날 "1배율로 돌아오는 것도 정해야"): 1배 언저리(±8%)는 1배에 붙는다 — +/− 단계가 1배를 건너뛰지 않고, 두 손가락도 1배에서 멈칫.
+    // 그 밖에 1배로 돌아오는 때: [⋯]를 닫을 때 · 전체 보기를 열고 닫을 때 · 꾸미기를 열고 닫을 때 · 화면을 다시 열 때(배율은 저장하지 않음)
+    if ((zoom > 1 && zm < 1) || (zoom < 1 && zm > 1) || Math.abs(zm - 1) < 0.08) zm = 1;
     if (Math.abs(zm - zoom) < 0.01) return;
     zoom = zm; if (center) zc = { x: center.x, y: center.y };
-    if (zoom <= 1.001) { zoom = 1; zc = null; }
+    if (zoom === 1 && !full) zc = null;
     $('tools').hidden = true; tipFor = null;
     fit(); staticDirty = true; kick();
     zoomSync();
   }
   function zoomSync() {
-    $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= 1;
+    $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= zoomMin() + 0.01;
     $('stage').classList.toggle('zoomed', zoom > 1);
   }
   // 방 화면 [⋯] — 펼치면 −·+·사진(짤). 닫으면 확대도 처음대로
   function vtOpen(on) {
     $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
     $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
-    if (!on && zoom > 1) setZoom(1);
+    if (!on && zoom !== 1) setZoom(1);
   }
   $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
   $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: (RY0 + RY1) / 2 }); });
@@ -5804,7 +5814,7 @@
   });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
-    if (!full && zoom <= 1) return;   // 방 화면도 +로 키운 동안은 끌어 둘러보기·두 손가락(12/04)
+    if (!full && zoom === 1 && !(VW < RW - 1)) return;   // 방 화면도 +로 키운 동안·방이 화면보다 넓을 때는 끌어 둘러보기·두 손가락(12/04, 12/06)
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (Object.keys(pts).length === 2) {   // 두 손가락 — 확대(그 사이 점을 기준으로)
       var m = mid(); pz = { d0: m.d || 1, z0: zoom, c: at(m) };
@@ -5812,7 +5822,7 @@
       e.stopImmediatePropagation(); return;
     }
     var ps = itemAt(at(e));   // 12/01 저녁 가르시아 "러그를 옮기려니 방이 좌우로 스크롤" — 꾸미기 중엔 러그·매트도 소품이라 끌기 몫(둘러보기는 빈 바닥에서만)
-    if ((zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
+    if ((zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps)) || (playOnly() && !canThrow(ps.id))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
   }, true);
   canvas.addEventListener('pointermove', function (e) {
     if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
@@ -5820,7 +5830,7 @@
     if (pan) {
       var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
       if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-      pan.moved = true; downAt = null; endHold();
+      pan.moved = true; downAt = null; endHold(); dogDown = null; tapItem = null;   // 놀기 화면 — 소품·강아지 위에서 끌어도 화면이 움직인다(12/06 가르시아 "편집 모드가 아닐 때 누른 상태에서 드래그하면 화면 이동")
       if (rot) { var t0 = dx; dx = dy; dy = -t0; }   // 눕힌 방 — 화면 아래로 끌면 방 오른쪽으로
       zc = { x: pan.c.x - dx / K, y: pan.c.y - dy / K }; fit(); staticDirty = true; kick();
       e.stopImmediatePropagation();
