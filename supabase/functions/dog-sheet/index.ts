@@ -63,21 +63,22 @@ const QUEUE_KINDS = ['char', 'motion'];
 // 보내는 건 종류와 기다리는 수뿐 — 사진·번호·이름은 싣지 않는다.
 const Q_LABEL: Record<string, string> = { char: '캐릭터', motion: '동작', boss: '사장 옷', chef: '요리사 옷', detective: '탐정 옷', chaebol: '재벌 옷', barista: '바리스타 옷', housewife: '주부 옷' };
 async function notify(kind: string) {
-  const url = Deno.env.get('NOTIFY_URL') || '';
-  if (!/^https:\/\//.test(url)) return;
+  const url = (Deno.env.get('NOTIFY_URL') || '').trim().replace(/^["']|["']$/g, '');
+  if (!/^https:\/\//.test(url)) { console.log('notify skip — NOTIFY_URL ' + (url ? 'https://로 시작하지 않음' : '없음')); return; }
   try {
     const n = ((await db('walson_outfit_q?state=neq.done&select=id')) || []).length;
     const text = `왈슨 신청: ${Q_LABEL[kind] || kind} · 기다리는 신청 ${n}개`;
     const discord = /discord(app)?\.com\/api\/webhooks\//.test(url);
     const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3000);
-    await fetch(url, discord
+    const res = await fetch(url, discord
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }), signal: ac.signal }
       : { method: 'POST', headers: { 'Title': 'WALSON', 'Tags': 'dog', 'Click': ORIGINS[0] + '/walson/outfit-queue.html' }, body: text, signal: ac.signal });
     clearTimeout(tm);
+    console.log('notify ' + res.status + ' ' + (discord ? 'discord' : new URL(url).host));   // 주제 이름은 남기지 않는다
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-05a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림)
+const VERSION = '2026-12-06a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -519,7 +520,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, qkinds: QUEUE_KINDS, keep: keepOn() ? KEEP_UNTIL : '' }); }
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, qkinds: QUEUE_KINDS, notify: /^https:\/\//.test((Deno.env.get('NOTIFY_URL') || '').trim().replace(/^["']|["']$/g, '')), keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
