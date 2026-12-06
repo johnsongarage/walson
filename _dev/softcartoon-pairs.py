@@ -41,3 +41,27 @@ for sid, (cells, pairs) in GROUPS.items():
             out = Image.new('RGBA', (ux1 - ux0, uy1 - uy0), (0, 0, 0, 0)); out.paste(ims[n], (at[n][0] - ux0, at[n][1] - uy0), ims[n])
             out.save(os.path.join(ROOT, 'icons', 'soft', sid, n + '.webp'), 'WEBP', quality=92)
             print(sid, n, ims[n].size, at[n], '->', out.size)
+
+# 12/06 가르시아 "전등 켜면 크기가 작아진다" — 켠 스탠드는 빛까지 그림이라 더 커서, 앱이 같은 자리에 맞춰 넣으면 몸통이 줄었다.
+# 받침(맨 아래 가운데)으로 맞춰 끈 그림 너비로 자르고(양옆 빛은 끝으로 갈수록 옅게), 위로 번진 빛만큼 끈 그림 위를 비운다 → 두 장 같은 크기.
+def base_of(im):
+    a = np.asarray(im.split()[3]) > 128
+    ys = np.nonzero(a.any(1))[0]; y1 = ys.max()
+    xs = np.nonzero(a[max(0, y1 - 12):y1 + 1].any(0))[0]
+    return (xs.min() + xs.max()) / 2, y1
+LAMPS = [('1c2', 'lamp_stand', 'lamp_stand_on')]
+for sid, off_n, on_n in LAMPS:
+    d = os.path.join(ROOT, 'icons', 'soft', sid)
+    off = Image.open(os.path.join(d, off_n + '.webp')).convert('RGBA'); on = Image.open(os.path.join(d, on_n + '.webp')).convert('RGBA')
+    if off.size == on.size: continue      # 이미 맞춤
+    (ox, oy), (nx, ny) = base_of(off), base_of(on)
+    top = max(0, int(ny - oy))            # 켠 그림이 위로 더 큰 만큼
+    W, H = off.width, off.height + top
+    o2 = Image.new('RGBA', (W, H), (0, 0, 0, 0)); o2.paste(off, (0, top), off)
+    n2 = Image.new('RGBA', (W, H), (0, 0, 0, 0)); n2.paste(on, (int(round(ox - nx)), int(round(top + oy - ny))), on)
+    a = np.asarray(n2).copy(); f = 14                      # 양옆 빛을 옅게
+    ramp = np.minimum(np.arange(W), np.arange(W)[::-1]).clip(0, f) / f
+    a[..., 3] = (a[..., 3] * ramp[None, :]).astype(np.uint8)
+    n2 = Image.fromarray(a, 'RGBA')
+    o2.save(os.path.join(d, off_n + '.webp'), 'WEBP', quality=92); n2.save(os.path.join(d, on_n + '.webp'), 'WEBP', quality=92)
+    print(sid, 'lamp', off.size, on.size, '->', (W, H))
