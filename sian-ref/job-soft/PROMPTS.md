@@ -1,0 +1,722 @@
+# 소프트 카툰 톤 직업 강아지 프롬프트 (2026-12-06 가르시아 "강아지들도 소프트카툰톤으로 · 기본 사진부터 → 그걸로 3x3 · 개사장·개요리사까지")
+
+기본 한 장은 옷 안 입은 맨 강아지·정면(12/06 "옷 안 입은 프롬프트로" — 옷은 ②에서 입힘, 맨 강아지 한 장을 개사장·개요리사가 같이 써도 됨; 12/06 가르시아 "정면이 맞지 않나?" — 캐릭터 기준·얼굴이 잘 보이고, 사진 강아지·타는 소품 얼굴 창과 같은 방향). 3×3은 앉기·신남만 정면, 걷기·일·반응은 오른쪽.
+순서: ① 기본 한 장(견종마다) → 마음에 들 때까지 다시 → ② 그 한 장을 첨부해 3×3.
+견종: 개사장 = 포메·말티푸, 개요리사 = 보더콜리·닥스 (지금 앱에 있는 넷 — `sian-ref/job/job_*.webp`).
+첨부: ①엔 지금 직업 판(`sian-ref/job/job_boss_pom.webp` 등)을 '이 개' 참고로, ②엔 ①에서 고른 기본 한 장.
+칸 차례는 지금 판과 같다(o_sit o_walk o_happy / w1 w2 w3 / r_proud r_oops r_tired) — `_dev/job-sheet-cuts.py`가 그대로 자른다.
+
+## ① 기본 한 장
+
+```
+Use the dog in the attached image only as a reference for WHO the dog is (breed, coat colors, markings, ear shape, face). Ignore its pixel-art style completely.
+
+Draw ONE new character illustration of this same dog: {BREED}, with NO clothes - no outfit, no collar, no accessories, just the dog and its natural coat.
+
+STYLE - soft cartoon: smooth clean vector-like shapes, NO pixels, NO pixel art. A soft rounded dark-brown outline (not black), medium thickness, even all around. Flat warm colors with one soft shade tone and one gentle highlight - no hard cel bands, no texture, no gradients that look like 3D. Chibi proportions: big rounded head (about 45% of the height), big glossy eyes with one small white highlight, small nose, tiny smile, short chunky legs with round paws. The fur is shown with a few soft tuft shapes on the outline (cheeks, chest, tail), not with many thin hair strokes. Simple enough to still read clearly when shown only 110 pixels tall on a phone - no tiny details, no thin lines.
+Mood: cute, warm, a little funny - like a character from a cozy room-decorating game.
+
+POSE: FRONT VIEW - sitting upright on the ground facing the viewer straight on, both eyes, both ears and both front paws visible, symmetrical, calm content face.
+Never draw a leash, harness or collar.
+
+One dog only, full body, centered, generous empty margin. No text, no frame, no ground line, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+| 칸 | {BREED} | {OUTFIT}(②에서) |
+|---|---|---|
+| 개사장 포메 | a Pomeranian | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
+| 개사장 말티푸 | a Maltipoo | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
+| 개요리사 보더콜리 | a Border Collie | a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat |
+| 개요리사 닥스 | a Dachshund | a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat |
+
+## ② 3×3 (①에서 고른 한 장 첨부)
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors. The reference has no clothes; in this sheet the dog wears the outfit below.
+
+Draw a sprite sheet of THIS SAME CHARACTER: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom.
+THE OUTFIT: in all nine cells the dog wears {OUTFIT} (the clothes fit a dog's body; the head, face and ears stay the real dog), exactly the same details in every cell. DIRECTION: cells 1 and 3 face the viewer straight on (front view, like the reference); every other cell faces RIGHT (side or three-quarter view, the head may turn a little toward the viewer); never mirror a cell. The character is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art.
+Props: only small hand-held things named below, held in the front paws or on the ground next to the dog - no furniture, no desk, no counter, no room.
+
+Row 1 - EVERYDAY:
+Cell 1 - SIT: front view, sitting upright, calm content face (the same pose as the reference).
+Cell 2 - WALK: walking to the right mid-stride, one front paw lifted, cheerful face.
+Cell 3 - HAPPY: front view, standing on all four legs, big happy open-mouth smile, ears perked.
+Row 2 - THE JOB:
+{WORK}
+Row 3 - REACTIONS (every face different and funny):
+{REACT}
+
+Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles.
+Before finishing, check every cell: same outfit in all nine, same dog and style as the reference, cells 1 and 3 face front and the rest face right. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog, the clothes or the props.
+Square image (1:1).
+```
+
+### 개사장 {WORK} · {REACT}
+```
+Cell 4 - reading a single sheet of paper held up in its front paws, one eyebrow raised, very serious.
+Cell 5 - stamping a sheet of paper on the ground with a big red rubber stamp, the stamp paw raised high for a strong hit.
+Cell 6 - holding an old-fashioned telephone receiver to its ear, chin up, talking importantly.
+```
+```
+Cell 7 - PROUD: chest out, one front paw raised high like a thumbs-up, a smug confident grin.
+Cell 8 - OOPS: sheets of paper flying up all around it, a panicked face with wide eyes.
+Cell 9 - TIRED: sitting and nodding off, eyes closed, head drooping forward, the tie loose.
+```
+
+### 개요리사 {WORK} · {REACT}
+```
+Cell 4 - stirring a small cooking pot on the ground with a long wooden spoon held in its front paws.
+Cell 5 - tossing a small frying pan held in its front paws, a few carrot slices flying in the air above the pan.
+Cell 6 - sniffing the white steam rising from the small pot (steam white and light gray, never green), eyes closed, blissful face.
+```
+```
+Cell 7 - PROUD: a chef kiss gesture: one front paw at its lips, eyes closed, delighted.
+Cell 8 - OOPS: covered in white flour from head to chest, a small cloud of flour around it, blinking in surprise.
+Cell 9 - TIRED: slumped sitting on the ground, the chef hat tipped over one eye, tongue out panting.
+```
+
+## ③ 기본 견종 3×3 (옷 없음 — ①에서 고른 한 장 + 걸음 안내 그림 `sian-ref/dog-sheet/pose-guide-3x3.png` 첨부)
+
+칸 차례는 앱 기본 3×3(`dog-sheet.js` '3x3')과 같다: sit1 · sit2(갸웃) · sleep / walk1 · walkmid · poop / happy · growl · belly.
+앉기만 정면(12/06 가르시아 "정면이 맞지 않나?"), 걷기·똥 자세·으르렁은 오른쪽.
+
+```
+Use the dog in the FIRST attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings. No clothes, no collar, no accessories in any cell.
+
+Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom. The dog is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art. Never mirror a cell.
+
+Row 1:
+Cell 1 - SIT: front view, sitting upright facing the viewer, calm content face (the same pose as the reference).
+Cell 2 - TILT: sitting, head tilted to one side, curious face, looking at the viewer.
+Cell 3 - SLEEP: lying curled up on the ground, eyes closed, peaceful.
+
+Row 2 - side view facing RIGHT. The SECOND attached image is only a POSE GUIDE for this row: three stick-figure dogs from left to right = walk frame A, walk middle frame, potty squat. Thick black lines are the near-side legs, thin gray lines the far-side legs; put the dog's legs there, but never copy the lines, circles or colors of the guide.
+Cell 4 - WALK FRAME A, legs open: the near front leg reaches forward and the far front leg is back under the belly; the near back leg stretches backward behind the hips and the far back leg is forward under the belly.
+Cell 5 - WALK MIDDLE FRAME, legs gathered: the near front leg and the far back leg stand straight under the body; the other two are lifted, bent and passing forward.
+Cells 4 and 5 alternate as the walk: head, face, ears, tail, body, size and position stay identical; only the legs change. Happy face, mouth open in a small smile.
+Cell 6 - POTTY: the squatting posture a dog uses to go potty, back rounded, rear end low, back legs tucked forward, tail raised, calm focused face. Do not draw any poop.
+
+Row 3:
+Cell 7 - HAPPY: standing, big smile with mouth open, tongue out, tail up, ears perked.
+Cell 8 - GROWL: standing, side view facing right, body braced and leaning forward, nose slightly wrinkled, upper lip lifted a little so only a tiny tip of teeth shows, frowning eyes - a small dog acting tough, still cute, never scary.
+Cell 9 - BELLY: lying on its side rolled slightly back so the belly shows, front paws bent up in the air, head upright and turned to look at the viewer with a happy face; the belly in a lighter shade of the coat.
+
+All four legs have the dog's own fur color; the far-side legs are only a slightly deeper shade of it. Legs as furry as the reference, with round paws.
+Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles, no hearts, no zzz.
+Before finishing, check every cell: same dog and style as the reference, no clothes, cell 1 faces front, row 2 faces right. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+## ④ 걷기 — 한 장면씩 (12/06 "걷는 걸 무조건 완성하고")
+
+11/28 한 장에 걷기 네 장면을 그리게 하면 뒷다리를 끝내 못 바꿨다(여덟 번). 그래서 **한 번에 한 장면**, 안내는 막대 대신 정답 샘플 강아지 그대로(`walk-guide-sian.html` [장면 넷 따로 내려받기] — 안내 그림 모양).
+새 대화 하나에서 장면 1 → 2 → 3 → 4 차례로, 매번 첨부 ① 우리 개 기본 한 장(정면이 아니라 ③의 걷기 칸이나 서 있는 옆모습이 있으면 그것) ② 그 장면 안내 그림.
+
+```
+The FIRST attached image is the character: draw THIS SAME DOG, same soft cartoon style, same outline, same colors, same proportions{, wearing OUTFIT}.
+The SECOND attached image is only a POSE GUIDE: a simple cartoon dog walking to the right. Dark legs are the near-side legs (closer to the viewer), light gray legs are the far-side legs. Copy ONLY the leg positions and the body height from it - each of the four legs goes exactly where the guide's leg is (forward or back, on the ground or lifted, bent or straight). Do not copy the guide dog's look, colors or shapes.
+Side view facing RIGHT, full body, one dog only, the same size as the character in the first image. Happy face, mouth open in a small smile.
+The far-side legs have the dog's own fur color, only a slightly deeper shade - never gray or black.
+No text, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green on the dog.
+Square image (1:1).
+```
+
+다음 장면부터는 같은 대화에서: `Now the same dog in the pose of this new guide. Keep everything identical to your last image - head, face, ears, tail, body, size and position - only the four legs move to match the guide.` + 새 안내 그림.
+받으면 네 장을 `walk-guide-sian.html` 옆에 놓고 돌려 본다(어색하면 그 장면만 다시).
+
+## ⑤ 걷기 4컷 — 가르시아가 받은 걷기 참고 그림(사냥개 옆모습 4장, 다리 파랑·빨강 칠) 한 장씩 (12/06)
+
+첨부 ① 우리 개 소프트 카툰 한 장 ② 그 컷 참고 그림. 같은 대화에서 1 → 4 차례로, 2컷부터는 앞 결과도 같이 첨부(크기·자리 맞춤).
+아래 프롬프트 본문은 4컷 모두 같고 `{POSE}` 줄만 다르다 — 채팅에 준 판이 전문.
+
+`{OUTFIT}` = 빈칸(맨 강아지) 또는 `, and the same outfit: 옷 글` .
+
+### FRAME 1 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 1 of 4 (shoulder up):
+One front leg stands straight and vertical under the shoulder, carrying the weight, so the shoulder is at its highest point. The other front leg is lifted and bent at the wrist, swinging forward. The near back leg stretches backward behind the hips, toes just pushing off the ground; the far back leg is under the belly. Back line slopes slightly down toward the tail.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 2 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 2 of 4 (pelvis up, chest dropped):
+The near back leg is planted straight under the hips, so the hips are at their highest point. The near front leg reaches far forward and touches down in front of the chest, so the chest dips a little lower. The far front leg is back under the body; the far back leg is lifted and swinging forward. Back line slopes slightly down toward the head.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 3 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 3 of 4 (passing pose, pelvis down):
+The passing pose: the legs gather under the body. A front leg and a back leg are lifted, bent and passing forward under the belly, while the other front leg and back leg stand on the ground under the body. The hips are a little lower than in frame 2 and the head lifts a little. The legs are close together, not spread.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 4 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 4 of 4 (contact, other side):
+The mirror of frame 2 on the other side: the far front leg reaches forward and touches down in front of the chest and the far back leg is planted under the hips; the near front leg is back under the body, and the near back leg is lifted and swinging forward. The shoulders are a little lower and the head follows forward.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+## ⑥ 소프트 카툰 묘사 규칙 (12/06 — 포메가 시바처럼 나옴 → 털이 너무 풍성 · 입 둘레 없음)
+
+견종을 알아보게 하는 건 윤곽과 색 바뀌는 자리 — 그림체 말보다 먼저 쓴다.
+차례: 1) 윤곽(원본 도트 외곽 그대로, 털 양도 원본만큼) 2) 얼굴(주둥이·입 둘레 따로) 3) 색 자리 4) 없는 무늬 금지 5) 그림체.
+털 뭉치는 원본 외곽에 있는 자리에만(볼·가슴·꼬리). 견종을 바꿀 땐 1)~3) 줄만 바꾼다.
+
+### 포메 기본 3판 (첨부: `icons/dot-dogs/pom.webp`)
+
+```
+Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Pomeranian as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
+
+1) SILHOUETTE AND FUR AMOUNT - match the outer shape of the reference, not a bigger one. Moderately fluffy, NOT a giant puffball: the body is only slightly wider than the head, and the outline stays close to the body. Fur tufts stick out only where the reference has them - a short ruff at the cheeks and chest, and the tail plume. Everywhere else the outline is smooth. Small ears, a little rounded at the tips. Short front legs clearly visible from the elbow down, with small round paws. Tail plume curled up beside the body on the right.
+2) FACE AND MUZZLE - the muzzle is its own shape: a short, round, slightly raised cream snout that pokes out a little from the face, outlined softly along its edge, with a small chin under the mouth. The nose sits at the top of this snout; a tiny mouth line sits inside it. A soft cream patch frames the muzzle and reaches up under the eyes, separate from the cream chest. Eyes wide apart, above the muzzle.
+3) COLORS - copy where the colors change on the reference: golden orange on the top of the head, the ears, the back, the legs and the outer cheeks; cream on the muzzle, under the eyes and on the chest; pale cream-gold mixed with orange on the tail; cream toes. Same strong light-to-dark contrast. Never salmon or pinkish orange. Add NO markings that are not in the reference - no eyebrow dots, no mask, no extra patches. It must read as a Pomeranian, not a Shiba Inu, fox or generic puppy.
+4) STYLE - smooth clean shapes, no pixels. Soft dark-brown outline, broken into a few small tufts only at the ruff and tail. Two or three tones per color area. Big glossy dark eyes with a white highlight, small dark nose, a gentle smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 포메 기본 4판 (3판 결과: 털·주둥이 해결, 눈썹 점·큰 귀·옅은 주황이 남아 시바 느낌) (첨부: `icons/dot-dogs/pom.webp`)
+
+```
+Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Pomeranian as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
+
+1) SILHOUETTE AND FUR AMOUNT - match the outer shape of the reference, not a bigger one. Moderately fluffy, NOT a giant puffball: the body is only slightly wider than the head, and the outline stays close to the body. Fur tufts stick out only where the reference has them - a short ruff at the cheeks and chest, and the tail plume. Everywhere else the outline is smooth. Small ears: short, low, wide-set triangles that barely rise above the head fur, partly hidden in it - never tall, never fox-like. Short front legs clearly visible from the elbow down, with small round paws. Tail plume curled up beside the body on the right.
+2) FACE AND MUZZLE - the muzzle is its own shape: a short, round, slightly raised cream snout that pokes out a little from the face, outlined softly along its edge, with a small chin under the mouth. The nose sits at the top of this snout; a tiny mouth line sits inside it. A soft cream patch frames the muzzle and reaches up under the eyes, separate from the cream chest. Eyes wide apart, above the muzzle.
+3) COLORS - copy where the colors change on the reference: golden orange on the top of the head, the ears, the back, the legs and the outer cheeks; cream on the muzzle, under the eyes and on the chest; pale cream-gold mixed with orange on the tail; cream toes. Same strong light-to-dark contrast. Never salmon or pinkish orange. Rich deep orange like the reference (#E88A3C), not light peach. The forehead and the area above the eyes are plain orange: NO light eyebrow spots, NO light marks above the eyes, no mask, no extra patches. It must read as a Pomeranian, not a Shiba Inu, fox or generic puppy.
+4) STYLE - smooth clean shapes, no pixels. Soft dark-brown outline, broken into a few small tufts only at the ruff and tail. Two or three tones per color area. Big glossy dark eyes with a white highlight, small dark nose, a gentle smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 골든리트리버 기본 — 1판 통과 (12/06) (첨부: `icons/dot-dogs/golden.webp`)
+
+```
+Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Golden Retriever as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
+
+1) SILHOUETTE AND FUR AMOUNT - match the outer shape of the reference, not a bigger or fluffier one. A tall, slim, upright sitting dog: the head is clearly separate from the body on a visible neck, and the body is taller than it is wide. Smooth, close-lying coat; the outline is smooth almost everywhere. Soft wavy feathering only where the reference has it: a light ruff on the front of the chest, the backs of the front legs, and the long tail. Long, straight front legs, visible from the chest down to the paws. The tail is long and feathered, lying on the floor beside the body on the left.
+2) FACE AND MUZZLE - a broad, friendly head with a gently rounded top. The ears are the key: soft floppy drop ears that hang down flat against the sides of the head, reaching below the jaw, NOT pointed and NOT standing up. The muzzle is its own shape: medium length, straight, wide and blunt, poking forward from the face with a soft outline along its edge and a little chin under it. The nose sits at the front end of the muzzle; a small mouth line sits inside it. Eyes kind and set apart, above the muzzle.
+3) COLORS - copy where the colors change on the reference: warm golden yellow on the head, back and sides; a deeper amber-gold on the ears; pale cream on the top of the face, around the muzzle, on the chest feathering and the front of the legs; mixed gold and cream on the tail feathering; cream paws. Warm and bright, never orange, red or brown. Add NO markings that are not in the reference - no eyebrow dots, no mask, no white blaze, no extra patches. It must read as a Golden Retriever, not a Labrador, a Shiba Inu or a generic puppy.
+4) STYLE - smooth clean shapes, no pixels. Soft dark-brown outline, broken into a few small wavy tufts only at the chest, leg feathering and tail. Two or three tones per color area. Big glossy dark eyes with a white highlight, dark nose, a gentle open smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 화이트 포메 기본 (12/06 "아예 오리지널 화이트 포메로") — 첨부: 포메 3판 결과 그림(털 양·주둥이가 맞은 것). 주황 무늬가 없으니 시바 느낌도 같이 사라진다.
+
+```
+Use the attached cartoon dog as the reference for the SHAPE only. Redraw this same Pomeranian as a pure WHITE Pomeranian in the same smooth soft-cartoon style. Keep exactly: the outline and fur amount, the short ruff at the cheeks and chest, the round muzzle shape that pokes out a little with a small chin, the tail plume curled up on the right, the short front legs and round paws, the pose and the size in the frame.
+
+CHANGES:
+- EARS: smaller than the reference - short, low, wide-set triangles that barely rise above the head fur, partly hidden in it. Never tall, never fox-like.
+- COLOR: the whole dog is white - head, ears, body, legs, tail, muzzle. Shade it softly with a warm light cream-grey (#EDE6DC) and a slightly deeper tone (#D9CFC2) under the chin, inside the ears, between the legs and where the tail overlaps the body, so the white shapes stay readable. The muzzle is a little brighter white than the face. Inside of the ears a faint warm pink.
+- NO orange, no cream patches, no eyebrow spots, no mask, no markings of any kind. It must read as a white Pomeranian, not a Samoyed, Spitz, Maltese or polar bear.
+
+STYLE - smooth clean shapes, no pixels. Soft dark-brown outline all around (needed so the white dog stays visible on a light room), broken into a few small tufts only at the ruff and tail. Big glossy black eyes with a white highlight, small black nose, a gentle smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 포메 기본 5판 (12/06) — 첨부 둘: ① 포메 3판 결과 그림(모양) ② `icons/dot-dogs/pom.webp`(색). 모양은 맞은 그림에서, 색은 원본 도트에서.
+
+```
+Two images are attached.
+FIRST image (cartoon dog): use it for the SHAPE and STYLE only - keep its outline and fur amount, the short ruff at the cheeks and chest, the round muzzle that pokes out a little with a small chin, the tail plume curled up on the right, the short front legs and round paws, the pose, the line style and the size in the frame.
+SECOND image (pixel-art dog): use it for the COLORS only - where each color is and how strong it is.
+
+Redraw this Pomeranian with these fixes:
+- EARS: smaller than in the first image - short, low, wide-set triangles that barely rise above the head fur, partly hidden in it. Never tall, never fox-like.
+- COLORS from the second image: rich deep orange (#E88A3C) on the top of the head, the ears, the back, the legs and the outer cheeks; cream (#FEE7C5) on the muzzle, under the eyes and on the chest; pale cream-gold mixed with orange on the tail; cream toes. Strong light-to-dark contrast. Not light peach, not salmon, not pinkish.
+- The forehead and the area above the eyes are plain orange: NO light eyebrow spots, NO light marks above the eyes, no mask, no extra patches.
+It must read as a Pomeranian, not a Shiba Inu, fox or generic puppy.
+
+STYLE - same as the first image: smooth clean shapes, no pixels, soft dark-brown outline broken into a few small tufts only at the ruff and tail, two or three tones per color area, big glossy dark eyes with a white highlight, small dark nose, a gentle smile. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 포메 기본 6판 (12/06 — 5판 귀가 접힘·눈썹 점 그대로·주둥이 사라짐 → 특징을 처음부터 다시)
+
+배운 것: ① 눈썹 점은 첨부한 3판 결과 그림에서 옮아 온 것 — 결과 그림을 모양 참고로 넣지 않는다. ② 'eyebrow·Shiba'처럼 하지 말 것을 이름으로 적으면 오히려 그린다 — 있어야 할 것만 적는다. ③ "귀를 낮게"는 접힌 귀가 된다 — 작고 곧게 선 귀로 적는다. ④ 볼까지 크림이면 시바 얼굴 — 포메 얼굴은 주황, 크림은 턱 아래 목털부터.
+포메를 포메로 보이게 하는 건 "동그란 털 고리(사자 갈기) 한가운데 작은 여우 얼굴".
+첨부: `icons/dot-dogs/pom.webp` 하나만(있으면 진짜 주황 포메 사진을 더해도 좋음).
+
+```
+Draw a cute orange Pomeranian as a smooth soft-cartoon illustration. The attached pixel-art dog shows which dog it is.
+
+THE KEY LOOK: a small, delicate fox-like face peeking out from the middle of a big round ring of fur, like a little lion's mane. The face is small compared with the fur ring around it.
+
+FACE: the face is one solid warm orange from the forehead down to the cheeks. A short, slightly pointed, narrow muzzle that clearly pokes forward, a lighter golden tan only on the muzzle tip and chin. A small black button nose at the tip. Dark round eyes set close to the muzzle. A small happy mouth.
+EARS: two small, pointed, upright triangle ears standing straight up at the top of the fur ring, close together, the tips poking just out of the fur. Ears are stiff and erect.
+FUR RING: thick fluffy fur all around the face - over the top of the head, both cheeks and under the chin - flowing down into a full chest ruff. The ring and ruff are orange on the outside fading to light cream at the chest. Fur-tuft edges all around the ring.
+BODY: small and compact, mostly hidden behind the chest ruff. Tiny front legs with small round cream paws just showing at the bottom.
+TAIL: a big plume of fur lying up over the back, fanning out behind the head on the right side, orange at the base fading to cream at the fluffy ends.
+COLORS: rich deep orange (#E88A3C) for the face, head, ears and outer fur; light cream (#FEE7C5) only on the chest ruff, the paws and the tail ends; golden tan on the muzzle tip.
+
+STYLE: smooth clean shapes, no pixels. Soft dark-brown outline with small fur tufts around the fur ring, chest ruff and tail. Two or three tones per color area. Glossy eyes with a white highlight. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 포메 기본 7판 (12/06 — 큰 도트 포메와 나란히 보니 소프트 카툰이 '흔한 귀여운 강아지 얼굴'로 바꿔 버린 것: 큰 갈색 눈·눈 위 연한 점·입 둘레 없음)
+
+도트 포메에 있는데 카툰에서 사라진 것: 작고 새까만 눈 · 눈 사이·눈 위는 **더 진한** 주황 · 코 아래 짙은 회갈색 입술·입 · 크림은 눈 아래 바깥 볼부터 주둥이를 둥글게 감쌈 · 여러 톤 섞인 털결 · 몸 둘레 전체 들쭉날쭉한 털끝.
+방법: 그림을 설명해 새로 그리게 하지 말고, 큰 도트 포메 한 장을 첨부해 "도트만 지우고 그대로 다시 그리기"(옮겨 그리기).
+
+```
+Redraw the attached pixel-art Pomeranian as a smooth soft-cartoon illustration. This is a TRACE, not a new design: keep the same dog, the same pose, the same proportions and every feature exactly where it is. Only the pixels go away - replace the square pixel edges with smooth shapes and soft lines.
+
+Keep these exactly as in the picture:
+- EYES: small, solid black, round, with one tiny white highlight. Same size and position as in the picture - do not enlarge them, no brown iris.
+- FOREHEAD and the area between and above the eyes: a DARKER orange than the rest of the head, just like the picture.
+- MUZZLE and MOUTH: the small short cream muzzle with the black nose, and under the nose the dark grey-brown lips and mouth line exactly as in the picture.
+- CREAM AREAS: cream starting below the eyes on the outer cheeks, wrapping around the muzzle, and running down the chest in a V to between the front legs. Everything else orange.
+- FUR: several tones of orange mixed in streaks like the picture, not one flat color. Jagged little fur tips all along the outline of the head, ears, cheeks, body and tail.
+- EARS, LEGS, PAWS, TAIL: same shape, size and colors as in the picture.
+
+STYLE: smooth clean shapes, no pixels, no squares. Dark-brown outline that follows the jagged fur tips. Soft shading, two or three tones per color area. Must still read clearly at only 110 pixels tall.
+
+FRONT VIEW, sitting, facing the viewer. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+#### 7판 결과 (12/06) — 거의 통과. 남은 둘만 고치는 다듬기 (첨부: 7판 결과 그림 + 큰 도트 포메)
+눈 위: 도트는 둘레보다 살짝 밝은 주황(#F8B97C)이 번지는 정도인데 카툰은 크림(#FEDAAF) 점으로 또렷해짐. 입: 도트는 코 밑이 짙은 회갈색(#43322D~#56453D)으로 채워져 있는데 카툰은 크림 위 선만.
+
+```
+Edit the FIRST image (cartoon dog). Change only the two things below and keep everything else exactly the same - same dog, pose, colors, outline, fur and size. The SECOND image (pixel-art dog) shows how these two areas should look.
+
+1) ABOVE THE EYES: paint over the two light cream spots above the eyes with orange. As in the second image, the orange above the eyes is only a little lighter than the forehead and blends into it softly with no edge and no outline.
+2) MOUTH: as in the second image, under the black nose there is a small filled area of dark grey-brown (#4A3832) - the lips and the slightly open mouth - wider and darker than a thin line, sitting inside the cream muzzle.
+
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+## ⑦ 진짜 사진 → 소프트 카툰 시험 (12/06, vidIQ 그림 도구 — 모델은 도구가 고른 GPT Image 2.6, 앱의 Gemini 아님)
+공개 사진(dog.ceo) 6장: 포메(흑백)·시츄·미니 슈나우저·믹스·웰시코기·토이푸들, 같은 프롬프트(사진 속 무늬·귀·주둥이·털결 그대로 옮기기 먼저, 그림체는 마지막).
+결과: 생김새는 잘 잡음(흑백 포메 얼굴 반반·믹스견 주둥이 점박이·코기 이마 흰 줄·푸들 곱슬) — 사진은 정보가 많아서 작은 도트 그림 참고 때보다 특징을 훨씬 잘 따라감.
+문제: 그림체가 소프트 카툰이 아니라 사진 같은 그림으로 감(사진을 주면 사진 쪽으로 끌림). → 다음: 그림체 견본(통과한 골든 기본) 한 장을 두 번째 첨부로 "이 그림체 그대로" — 사진 = 누구, 견본 = 어떻게. Gemini(Nano Banana)로 다시 돌려 앱과 같은 조건에서 확인.
+
+## ⑧ 사진 → 소프트 카툰 공통 프롬프트 (12/06 "견종별로 지정해야 하나?" → 아니오, 하나로)
+견종별 문장 X: 사진이 특징을 이미 담고 있음(⑦ 시험). 견종 글을 길게 쓰면 사진보다 견종 평균으로 끌려감(검은 포메 → 주황, 믹스견 → 아무 견종, 미용한 개 → 기본 털). 한국은 믹스·미용이 많다.
+견종은 한 줄 힌트로만 — 사진에 안 보이는 곳(뒤로 숨은 꼬리, 옆모습이라 안 보이는 반대쪽)만 채우게. 지금 서버 CHAR도 `(breed: …)` 한 줄 그대로.
+견종별 문장이 필요한 건 사진 없이 견종만 고른 기본 캐릭터(⑥ — 참고가 작은 도트 그림뿐이라).
+첨부 둘: ① 사용자 사진 ② 그림체 견본(통과한 골든 기본 — 서버에 고정 그림으로 둠).
+
+```
+Two images are attached.
+FIRST image: a photo of the owner's real dog. It decides WHO the dog is.
+SECOND image: a finished cartoon dog. It decides only HOW to draw - copy its style exactly, never its breed, colors or shape.
+
+Draw the dog from the FIRST image as one cute soft-cartoon game character in the exact style of the SECOND image. The owner must recognize their own dog at a glance.
+
+From the photo, keep exactly: the coat colors and where each color is (every patch, mask, spot and marking in the photo, and nothing that is not in it); the ear shape and whether the ears stand up or fold; the muzzle length and shape, nose color and lips; the eye color; the coat length and texture (curly, wiry, silky, fluffy, smooth) and the haircut; the body build and leg length; the tail shape.{BREED_HINT}
+Never draw a leash, lead or harness; if the photo has one, fill in the fur it covered. Keep any clothes the dog wears.
+
+From the style image, copy: the same simple rounded shapes, the same dark-brown outline thickness, the same flat two-or-three-tone coloring, the same big glossy eyes with a white highlight, the same head-to-body ratio and the same level of detail. Fur is shown with a few clean tufts along the outline only - no individual hairs, no painterly strokes, no realistic shading. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, calm content face, same size in the frame as the style image.
+One dog only, centered, generous margin. No people, no other animals, no text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+{BREED_HINT} = 사용자가 고른 견종이 있으면 ` If a part of the dog is hidden in the photo, fill it in like a typical ${breed}.` 없으면 빈칸.
+
+## ⑨ 앱 '우리 개 사진 → 캐릭터'(서버 dog-sheet `CHAR`)를 소프트 카툰으로 바꾼 판 (12/06)
+지금 서버 CHAR와 같은 틀 — 첨부 한 장(사진), 견종은 `(breed: …)` 한 줄, 자세(몸 오른쪽 3/4)·여백·초록 바탕 그대로. 바뀐 건 그림체 줄과 '털 표현·사진 같은 그림 금지'. 옷 입히기(OUTFIT)는 'same pixel style'을 'same soft-cartoon style'로 같이 바꿔야 한다.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE soft-cartoon game character of THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference. Copy every patch, mask, spot and marking in the photo, and add none that is not in it.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+Style: cute soft-cartoon illustration like a cozy mobile game character - simple rounded shapes, a soft dark-brown outline, flat colors with only two or three tones per color area, glossy eyes with a small white highlight, the head a little bigger than real. The coat texture is shown only by the shape of the outline and a few clean fur tufts: no individual hairs, no painterly brush strokes, no realistic shading, not a photo, no pixels. It must still read clearly when shown only 110 pixels tall.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+```
+
+### ⑨ 2판 (12/06 — 흰 포메 사진 1장 시험: 그림체·옷(조끼)·자세는 통과. 놓친 것: 표정(사진은 무표정·입 둘레 짙음 → 활짝 웃음), 코 색(분홍갈색 → 검정), 털 부피(동그란 털뭉치 → 매끈한 윤곽, 사모예드·고양이 느낌), 꼬리(큰 털 꼬리 → 작은 방울))
+원인: 'gentle happy look'이 개 표정을 덮음 · 'simple rounded shapes'가 털 부피를 깎음 · 코·입·꼬리를 따로 짚지 않음.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE soft-cartoon game character of THIS SAME DOG. Its owner must instantly recognize their own dog, so copy these from the photo exactly:
+- the face and its own expression: the mouth closed or open as in the photo, the dark lips or mouth area if the photo shows one, serious or smiling as in the photo - do not add a smile the dog does not have;
+- the nose color (pink, liver, brown or black, as in the photo);
+- the eye color, size and spacing;
+- the ear shape and whether the ears stand up or fold;
+- the coat colors, every patch, mask, spot and marking in the photo, and none that is not in it;
+- the fur volume and texture: if the dog is a fluffy ball, keep it a round fluffy ball with many small fur tufts all around the outline; if it is curly, wiry, silky or smooth, show that;
+- the tail: its size, fluffiness and how it is carried.
+Never draw a leash or lead; if the photo has one, leave it out and fill in the fur it covered. Keep any clothes or vest the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+Style: cute soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with only two or three tones per color area, glossy eyes with a small white highlight, the head a little bigger than real. Show the fur with clean tufts along the outline: no individual hairs, no painterly brush strokes, no realistic shading, not a photo, no pixels. It must still read clearly when shown only 110 pixels tall.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+```
+
+### ⑨ 3판 = 두 단계 (12/06 — 2판: 털뭉치는 살았는데 짙은 입을 회색 세모 주둥이로 키움·코 아직 검정·눈 작고 아이라인·귀 뾰족·씩 웃음)
+배운 것: "사진대로 옮겨라"는 일반 문장은 무엇이 이 개의 특징인지 모델이 고르지 못한다 — 짚어 준 것은 과장하고(짙은 입 → 큰 세모), 안 짚은 것은 견종 평균으로(코 검정·뾰족 귀).
+방법: 1단계에서 사진을 글로 읽어 '이 개만의 특징' 목록을 받고(Gemini 글 응답, 그림 안 그림), 2단계 그림 프롬프트에 {FEATURES}로 넣는다. 사람이 손으로 하던 비교를 앱이 자동으로.
+
+1단계 (첨부: 사진, 글로만 답):
+```
+Look at this photo of a dog. List the 6 to 9 features that make THIS dog look like itself and different from a typical dog of its breed - the things its owner would recognize it by. Use short concrete phrases. For each, say the size relative to the face and the exact color (for example "small rose-brown nose, not black"). Always cover: face shape, eyes (size, shape, spacing, color), nose color, mouth and lips (and any tooth showing), expression, ears (size, shape, standing or folded), fur volume and color areas, tail. Describe only shapes, sizes and colors - never moods like grumpy, sleepy or sad (a drawing model exaggerates mood words). Include clothes it wears. Do not mention the background, a leash, or the photo itself. Answer with the list only, one feature per line.
+```
+
+2단계 = ⑨ 2판 프롬프트의 첫 문단 뒤에 넣기:
+```
+THIS DOG'S OWN FEATURES - the most important part, draw every one of them, each at its real size and color, without enlarging or exaggerating any of them:
+{FEATURES}
+```
+
+예: 흰 포메 사진에서 손으로 뽑은 1단계 답(이 판대로 2단계를 시험) —
+```
+- round, flat teddy-bear face inside a big fluffy cream-white fur ball
+- big round dark-brown eyes set wide apart, outer corners slightly droopy, no dark eyeliner
+- small rose-brown (pinkish brown) nose, not black
+- only a tiny dark grey patch on the lips just under the nose, like a small mustache, with one tiny white lower tooth showing (slight underbite)
+- deadpan, serious, slightly grumpy expression, mouth closed, no smile
+- small rounded ears, half hidden in the fur, with cream tips
+- very fluffy chest and body, cream-white all over with a faint warm cream on the head
+- a big fluffy tail lying on the floor behind the dog on the right
+- wears a pink waffle-knit vest harness
+```
+
+### ⑨ 3판 결과 (12/06) — 사진을 거의 그대로 다시 낸 실사 그림. 닮음은 완벽, 그림체는 사라짐.
+배운 것: 사진 + "실제 크기·색 그대로"를 같이 주면 모델이 사진을 베낀다. → 2단계 그림엔 사진을 넣지 않는다. 닮음은 1단계 글 목록이, 그림체는 카툰 그림이 맡는다.
+앱 흐름안: ① 사진 → 특징 글(그림 없음) ② 특징 글 + 고정 그림체 견본(서버에 둔 카툰 한 장) → 캐릭터. 사진은 ②에 안 감.
+
+#### ⑨ 4판 시험 — 첨부: ⑨ 2판 결과(카툰, 그림체·몸·조끼가 맞은 것) 한 장만, 사진 없이
+```
+Edit the attached cartoon dog. It is a soft-cartoon game character and must stay one: keep exactly its drawing style, outline, flat colors, pose, body, fur-ball shape, pink vest, tail and size. This is a cartoon drawing, never a photo - no realistic fur, no photo shading.
+Change only the face and ears so they match this dog's real features:
+- the nose: small and rose-brown (pinkish brown), not black;
+- the eyes: big, round, dark brown, set wide apart, outer corners slightly droopy, no eyeliner;
+- the mouth: remove the big grey triangle. Only a tiny dark grey patch on the lips right under the nose, like a small mustache, with one tiny white lower tooth peeking out;
+- the expression: deadpan, serious, slightly grumpy, mouth closed, no smile;
+- the ears: small and rounded, half hidden in the fur, with cream tips - not pointed.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+#### ⑨ 4판 결과 (12/06) — 거의 다 옴: 분홍갈색 코·작고 둥근 귀·입 밑 짙은 점·무표정·털뭉치·조끼 OK. 넘친 것: 눈이 반쯤 감긴 졸린/심드렁 눈('droopy'+'grumpy'를 과장), 눈 위 연한 점이 또 생김.
+배운 것: 기분 낱말(grumpy·droopy·serious)은 과장된다 — 생김새(모양·크기·색)로만 적는다. 1단계 프롬프트에도 이 줄을 더함.
+
+#### 4판 결과 다듬기 (첨부: 4판 결과 한 장)
+```
+Edit the attached cartoon dog. Keep everything exactly the same - style, outline, colors, body, fur, vest, ears, nose, mouth and size - and change only the eyes and the area above them:
+- the eyes are fully open, big and perfectly round, dark brown with a glossy white highlight, the top edge of each eye a round curve with no eyelid line over it;
+- the fur above the eyes is the same plain cream-white as the rest of the face, with no lighter or darker marks.
+The mouth stays closed and neutral, a flat calm face. Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+#### 4판 다듬기 결과 (12/06) — 눈을 떴지만 흰자가 둘러 '놀란 눈'(사진은 흰자 없이 검은 눈동자뿐), 눈 위 연한 점은 그대로.
+배운 것: 'big, perfectly round'는 흰자 있는 왕눈이 된다 → 눈은 '흰자 없음·끝까지 짙은 색·중간 크기'로 적는다. 고치기 그림에서 무늬를 없앨 땐 "무늬 없음"보다 "그 자리를 둘레 색으로 칠해라"(자리 짚기)가 먹힌다.
+
+```
+Edit the attached cartoon dog. Keep everything exactly the same - style, outline, colors, body, fur, vest, ears, nose, mouth, face and size. Change only two things:
+1) EYES: make them medium-sized and slightly oval, solid very dark brown almost black from edge to edge, with NO white of the eye showing around them, and one small white highlight dot in each. Calm, plain look - neither surprised nor sleepy.
+2) Paint over the two small light oval spots above the eyes with the same cream-white as the forehead around them, so the forehead is one even color.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+#### 털결 (12/06 "털이 삐죽삐죽인데 사자같이 나와버림 — 포메 털 질감 하나도 안 살아")
+원인: 그림체 줄의 'clean fur tufts along the outline'을 모델이 둥근 구름 물결(스캘럽)로 그림 + 머리 둘레를 따로 테로 둘러 사자 갈기. 포메 털은 가늘고 뾰족한 털끝이 몸에서 사방으로 뻗는 솜털 덩어리이고, 머리 털이 가슴까지 끊김 없이 이어진다.
+앱용 털결 낱말표(1단계 특징 읽기·그림체 줄에 같이): 솜털·이중모(포메·스피츠) = 가늘고 뾰족한 털끝이 사방으로, 끝은 살짝 밝게 · 곱슬(푸들·비숑) = 작은 동그란 고리 · 뻣뻣(슈나우저·테리어) = 짧고 거친 들쭉날쭉 · 비단(시츄·요키·말티즈 긴 털) = 길게 흘러내리는 가닥 · 단모(비글·프렌치불독) = 매끈한 외곽선. 둥근 구름 물결은 쓰지 않는다.
+
+```
+Edit the attached cartoon dog. Keep the face, eyes, nose, mouth, ears, vest, pose, colors, cartoon style and size exactly the same. Change only how the fur is drawn, so it reads as a Pomeranian's coat:
+- Replace every round, bumpy, cloud-like scallop on the outline with many fine, thin, pointed wisps of fur - like a soft dandelion puff or cotton candy - standing straight out from the body in all directions, short near the face and longer on the cheeks, chest and tail.
+- The head fur flows down into the chest and body as ONE continuous puff - no separate ring or rim around the head, nothing like a lion's mane.
+- The outline gets thinner and breaks up at the wisp tips; the tips are a slightly lighter cream than the inside. Add a few thin soft strand lines inside the fur, following the direction it grows.
+- The tail is the same kind of fine, pointed, airy wisps, not a round ball.
+Still a clean cute cartoon - not a photo, no realistic hair rendering.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+#### 털결 고치기 결과 (12/06 "미친 거 아니냐고") — 둥근 덩어리는 그대로 두고 바늘 같은 가는 선만 꽂음(고슴도치·정전기). 실패.
+배운 것: ① 고치기 그림을 거듭하면 쌓여서 망가진다 — 털처럼 몸 전체에 걸친 건 고치기로 안 됨. ② 가는 선 털은 초록 바탕 지울 때 테두리가 끊기고 110px에선 안 보인다. 방에서 보이는 건 외곽선의 '중간 크기 뾰족한 털 뭉치' 모양. ③ 털 그리는 법은 글보다 그림 견본이 정확 — 포메 7판(주황 카툰)의 털이 맞았다.
+다음: 고치기 사슬을 버리고 새로 한 번에 — 그림체·털 견본(포메 7판) + 특징 글, 사진 없이. = 앱에서 돌릴 모양 그대로.
+
+```
+Draw a NEW soft-cartoon dog character. The attached cartoon Pomeranian is the STYLE reference: copy exactly its drawing style, outline, coloring, and above all HOW ITS FUR IS DRAWN - the same medium-sized pointed fur tufts around the outline, the same multi-tone fur, the same level of detail. Do not copy its colors, its face or its pose.
+
+The new dog is a white Pomeranian with these features - draw every one, each at its real size, without exaggerating:
+- cream-white all over, a faint warm cream on the head and ear tips
+- round flat face; head fur flows down into the chest as one continuous fluffy coat
+- medium-sized, slightly oval eyes, solid very dark brown almost black from edge to edge, no white of the eye showing, one small white highlight each
+- small rose-brown (pinkish brown) nose
+- a small dark grey patch on the lips just under the nose, one tiny white lower tooth showing
+- mouth closed, plain calm face, no smile
+- small rounded ears half hidden in the fur
+- forehead one even cream-white color
+- big fluffy tail behind on the right
+- wears a pink waffle-knit vest
+
+POSE: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+One dog only, centered, about 80% of the picture height, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+```
+
+#### 견본 + 특징 글, 사진 없이 한 번에 — 결과 (12/06) ✓ 방식 통과
+맞음: 소프트 카툰 그림체 · 포메 털(중간 크기 뾰족한 털 뭉치) · 흰 털 · 분홍갈색 코 · 흰자 없는 짙은 눈 · 눈 위 점 없음 · 입 밑 짙은 점 + 작은 이 · 웃지 않는 얼굴 · 분홍 조끼 · 큰 털 꼬리.
+아쉬움: 사진보다 털 부피가 적어 날씬함(사진은 머리·가슴이 한 덩어리 털공) · 귀가 크고 뾰족(사진은 작고 둥글게 묻힘) · 조끼가 몸 전체 스웨터로 · 비율 16:9로 나옴(1:1 지정 필요).
+→ 이 셋은 특징 글 한 줄씩으로 고칠 것. 앱 흐름 확정안: ① 사진 → 특징 글(Gemini 글 응답) ② 그림체 견본 + 특징 글 → 캐릭터(사진 안 보냄).
+남은 시험: ①을 실제 모델에 맡긴 글로도 되는지 · 털결이 다른 개(단모 비글·곱슬 푸들)에서 포메 견본이 털을 덧붙이지 않는지 — 붙이면 털결별 견본 2~3장(솜털·곱슬·단모).
+
+## ⑩ 타협안 — 한 번 부르기 프롬프트 (12/06 "타협을 봐서 프롬프트로") 
+서버 구조는 그대로(사진 한 장 → 그림 한 장), `CHAR` 글만 바꿈. 지금까지 배운 것을 한 프롬프트에: 특징을 먼저 속으로 읽게 하기 · 모양·크기·색으로만 · 흰자/눈썹 점/웃음 같은 버릇 막기 · 털결별 그리는 법 · 사진 베끼기 막기('옮겨 그리기 말고 다시 디자인'). 두 단계보다 덜 확실 — 같은 사진 + 털결 다른 사진 2~3장으로 시험.
+옷 입히기(OUTFIT)는 'same pixel style' → 'same soft-cartoon style'.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance.
+
+STEP 1 - look first (do not write anything): study the photo and pick out what makes THIS dog look like itself and different from a typical dog of its breed. Check each of these and note its shape, size and color:
+face shape · eyes (size, shape, spacing, color, whether any white of the eye shows) · nose color · mouth and lips (dark patches, a tooth showing) · ears (size, shape, standing or folded, how much they hide in the fur) · coat colors and every patch, mask or marking · fur volume and texture · body build and leg length · tail · clothes it wears.
+
+STEP 2 - draw: redesign the dog as a simple, cute cartoon that keeps every feature from step 1 at its real size and color.
+- Keep the dog's own face: its real expression, mouth closed or open as in the photo. Do not add a smile, do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does.
+- Add nothing that is not in the photo: no light spots above the eyes, no extra markings, no eyeliner.
+- Never draw a leash or lead; fill in the fur it covered. Keep any clothes or vest exactly as worn (a chest vest stays a chest vest).
+- Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts all around the outline, the head fur flowing into the chest as one continuous puff, never a separate mane ring; curly = small round curls; wiry = short rough jagged tufts; long silky = long smooth flowing locks; short coat = a clean smooth outline. Never draw a bumpy cloud-like scalloped outline, and never thin needle-like hairs.
+
+STYLE: a clean soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with two or three tones per color area, glossy eyes with one small white highlight, the head a little bigger than real. It is a drawing, NOT a photo: no realistic fur rendering, no individual hairs, no photographic shading, no pixels. It must still read clearly at only 110 pixels tall.
+
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+## ⑪ 긴 엄격판 — 한 번 부르기 (12/06 "프롬프트를 길게 뽑아서 엄격한 기준으로") — ✓ 흰 포메 사진 첫 시험 "나는 만족" (12/06)
+⑩을 부위별 규칙표로 늘림. 쓰는 원칙: 중요한 것을 앞에(모델은 앞쪽을 더 따름) · 하지 말 것은 이름 대신 '있어야 할 모습'으로(이름을 적으면 그림 — 눈썹 점·시바 교훈) · 기분 낱말 없이 모양·크기·색 · 마지막에 스스로 점검 목록.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Likeness to this one dog comes first, the cartoon style second, cuteness last. Follow every rule below strictly.
+
+PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
+1) the dog's own face (eyes, nose, mouth, expression)
+2) its coat colors and where each color is
+3) its outline: fur volume, ears, body build, tail
+4) clothes it wears
+5) the cartoon style
+
+STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS dog look like itself and different from a typical dog of its breed. For each part below, note its exact shape, size compared with the face, and color. Ignore the background, the lighting and anything the dog is not wearing.
+
+STEP 2 - DRAW, PART BY PART:
+FACE SHAPE: the same width, roundness and flatness as in the photo. A short muzzle stays short, a long one stays long.
+EYES: the same size, shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. One small white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
+AREA ABOVE THE EYES AND FOREHEAD: the same color as the fur around it, unless the photo clearly shows a marking there.
+NOSE: the same size and the exact color as in the photo - pink, rose-brown, liver, brown or black.
+MOUTH AND LIPS: closed or open exactly as in the photo. Keep dark lips, a dark patch under the nose or a tooth peeking out at their real small size. The expression is the dog's own resting face from the photo; the mouth line curves only as much as in the photo.
+EARS: the same size, shape and position: standing, folded, floppy or half hidden in fur, pointed or rounded tips, inner ear color as in the photo.
+COAT COLORS: copy every color area, patch, mask, saddle, spot and white blaze in the same place and the same size. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
+FUR VOLUME: the outline is as big and as puffy as the real coat. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek. A trimmed or shaved coat keeps its haircut.
+FUR TEXTURE - draw by the coat type in the photo:
+- fluffy double coat: medium-sized pointed fur tufts all around the outline, head fur flowing into the chest as one continuous puff;
+- curly coat: small round curls along the outline and a few inside;
+- wiry coat: short rough jagged tufts, beard and eyebrows only if the photo shows them;
+- long silky coat: long smooth flowing locks that fall downward;
+- short coat: a clean smooth outline with no tufts.
+The outline is never a row of round cloud bumps and never thin needle hairs.
+BODY AND LEGS: the same build and leg length - stocky, slim, long-backed or tall as in the photo. Paws the color of the photo's paws.
+TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor).
+CLOTHES: draw any clothes, vest or harness exactly as worn, the same color and the same coverage - a chest vest stays a chest vest, not a full sweater. Never draw a leash or lead; fill in the fur it covered. Add no collar, bow or accessory that is not in the photo.
+
+STYLE:
+- A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
+- Soft dark-brown outline of even width around the whole dog, slightly thinner at fur tufts.
+- Flat colors with two or three tones per color area; soft simple shading only. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
+- The head about 10 to 20 percent bigger than real, everything else true to the dog.
+- Few, clear shapes: it must still read clearly when shown only 110 pixels tall.
+
+POSE: sitting, full body, the body turned three-quarters to the right, the face toward the viewer. Both front paws on the ground. The tail visible.
+COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
+BACKGROUND: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green or any similar green on the dog or its clothes.
+Square image (1:1).
+
+FINAL CHECK before you finish - compare your drawing with the photo and fix anything that fails:
+- Would the owner say "that is my dog", not "that is a dog of that breed"?
+- Eyes: same size, color and openness as the photo; white of the eye only if the photo shows it?
+- Nose color, mouth and lips the same as the photo?
+- Forehead and above the eyes: only markings the photo has?
+- Ears, fur volume, tail and clothes the same as the photo?
+- Fur drawn by the coat type rule, with no cloud bumps and no needle hairs?
+- A clean cartoon, not a photo-like painting?
+```
+
+## ⑫ ⑪ 2판 (12/06 털결 다른 사진 셋 시험 뒤) — 치와와·비숑·믹스 강아지
+⑪ 결과에서 셋이 같이 빗나간 것만 고침(색·코·혀·이빨·하네스 색·목줄 빼기는 잘 됨):
+- **시선**: 셋 다 몸 따라 오른쪽을 봄 → 사진은 카메라를 봄. 시선 규칙 + 자세 줄 "얼굴은 보는 사람 쪽, 눈은 정면".
+- **눈 위 밝은 점**: 치와와·믹스에 또 생김 → 눈 위·이마를 '무엇이 있어야 하는지'로 더 좁힘(흰 줄무늬는 사진 자리·폭 그대로만).
+- **귀 각도**: 믹스의 옆으로 벌어진 반쯤 선 귀가 꼿꼿한 뾰족 귀로 → 귀는 견종 기본이 아니라 사진 각도 그대로.
+- **나이**: 새끼 강아지가 다 큰 개로 → 나이 규칙(새끼는 큰 머리·짧은 주둥이·굵은 발).
+- **미용 실루엣**: 비숑 동그란 공 머리가 늘어진 귀 털로 갈라짐 → 미용 모양 규칙.
+- **곱슬 털**: ⑪의 "구름 모양 테두리 금지"가 곱슬 규칙과 부딪혀 비숑이 뾰족 털로 → 금지를 곱슬 말고 다른 털에만.
+- **하네스 크기**: 가는 끈 하네스가 몸통 조끼로 → 끈은 끈 폭 그대로.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Likeness to this one dog comes first, the cartoon style second, cuteness last. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
+
+PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
+1) the dog's own face (eyes, gaze, nose, mouth, expression)
+2) its coat colors and where each color is
+3) its outline: age, haircut, fur volume, ears, body build, tail
+4) clothes it wears
+5) the cartoon style
+
+STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS dog look like itself and different from a typical dog of its breed. For each part below, note its exact shape, size compared with the face, angle and color. Ignore the background, the lighting and anything the dog is not wearing.
+
+STEP 2 - DRAW, PART BY PART:
+AGE: a puppy stays a puppy - a big head, a short round muzzle, large paws, short legs and a soft round body. An adult stays an adult.
+FACE SHAPE: the same width, roundness and flatness as in the photo. A short muzzle stays short, a long one stays long.
+EYES: the same size, shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. Keep a dark rim around the eyes if the photo has one. One small white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
+GAZE: the eyes look straight out at the viewer, the pupils centered in the eyes, exactly as a dog looking into the camera.
+AREA ABOVE THE EYES AND FOREHEAD: one even color, the same as the fur right next to it. The only lighter or darker area allowed here is a marking the photo clearly shows - a white stripe or blaze keeps the photo's exact position and width. Everything else above the eyes is plain fur color.
+NOSE: the same size and the exact color as in the photo - pink, rose-brown, liver, brown or black.
+MOUTH AND LIPS: closed or open exactly as in the photo. Keep dark lips, a dark patch under the nose, a tongue tip or teeth peeking out at their real small size and on the same side. A mouth that is even on both sides in the photo stays even on both sides. The expression is the dog's own resting face from the photo; the mouth line curves only as much as in the photo.
+EARS: copy each ear's real angle, not the breed's usual ear: fully upright, sticking out sideways, half up with folded tips, folded, floppy, or hidden in the fur. The same size and tip shape, inner ear color as in the photo. Ears hidden inside a rounded haircut stay hidden - the head and the ears are one shape.
+COAT COLORS: copy every color area, patch, mask, saddle, spot and white blaze in the same place and the same size. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
+HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay as slim as cut. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek.
+FUR TEXTURE - draw by the coat type in the photo:
+- fluffy double coat: medium-sized pointed fur tufts all around the outline, head fur flowing into the chest as one continuous puff;
+- curly or cotton coat (poodle, bichon, doodle): the outline is made of many small soft round curls, with a few curl marks inside; no pointed tufts;
+- wiry coat: short rough jagged tufts, beard and eyebrows only if the photo shows them;
+- long silky coat: long smooth flowing locks that fall downward;
+- short coat or puppy fuzz: a clean smooth outline, at most a few small soft tufts at the cheeks and chest.
+Only the curly coat has round bumps on its outline. No coat has thin needle hairs.
+BODY AND LEGS: the same build and leg length - stocky, slim, long-backed or tall as in the photo. Paws the color of the photo's paws.
+TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short simple tail in the body's color.
+CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, never a full body suit. Never draw a leash or lead; fill in the fur it covered. Add no collar, bow or accessory that is not in the photo.
+
+STYLE:
+- A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
+- Soft dark-brown outline of even width around the whole dog, slightly thinner at fur tufts.
+- Flat colors with two or three tones per color area; soft simple shading only. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
+- The head about 10 to 20 percent bigger than real, everything else true to the dog.
+- Few, clear shapes: it must still read clearly when shown only 110 pixels tall.
+
+POSE: sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
+COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
+BACKGROUND: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green or any similar green on the dog or its clothes.
+Square image (1:1).
+
+FINAL CHECK before you finish - compare your drawing with the photo and fix anything that fails:
+- Would the owner say "that is my dog", not "that is a dog of that breed"?
+- Same age look as the photo (puppy or adult)?
+- Eyes: same size, color and openness as the photo, looking straight at the viewer; white of the eye only if the photo shows it?
+- Above the eyes: plain fur color, except a marking the photo clearly has?
+- Nose color, mouth, teeth, tongue and lips the same as the photo?
+- Each ear at the same angle as in the photo?
+- Haircut silhouette, fur volume, tail and clothes (strap width, coverage) the same as the photo?
+- Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
+- A clean cartoon, not a photo-like painting?
+```
