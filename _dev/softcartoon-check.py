@@ -10,6 +10,9 @@
 import json, os
 import numpy as np
 from PIL import Image
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from softcartoon_clean import clean
 from scipy import ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +121,7 @@ for sid, fn, names in SHEETS:
         cell = rgb[r * H // 3 + 4:(r + 1) * H // 3 - 4, c * W // 3 + 4:(c + 1) * W // 3 - 4]
         im = cut_white(cell)
         if (sid, n) in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        im = clean(im, n, od)           # 12/06 흰 테·속 구멍·조명 빛 다듬기(_dev/softcartoon_clean.py)
         im.save(os.path.join(od, n + '.webp'), quality=90, method=6)
         s = dot_score(cell)
         cells.append({'name': n, 'dot': s, 'bad': s > DOT_MAX})

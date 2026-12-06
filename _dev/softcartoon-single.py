@@ -7,6 +7,9 @@
 import os
 import numpy as np
 from PIL import Image
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from softcartoon_clean import clean
 from scipy import ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,6 +68,7 @@ for fn, name, bg in ONE:
     rgb = np.asarray(Image.open(os.path.join(SRC, fn)).convert('RGB'))
     im = cut(rgb, bg.replace('-flip', ''))
     if bg.endswith('-flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    im = clean(im, name, OUT)       # 12/06 흰 테·속 구멍 다듬기(_dev/softcartoon_clean.py)
     im.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
     s = dot_score(np.asarray(im.convert('RGB')))
     print(name, im.size, s, '도트 남음' if s > 2.0 else '')
