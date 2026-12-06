@@ -423,3 +423,17 @@ Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
 {BREED_HINT} = 사용자가 고른 견종이 있으면 ` If a part of the dog is hidden in the photo, fill it in like a typical ${breed}.` 없으면 빈칸.
+
+## ⑨ 앱 '우리 개 사진 → 캐릭터'(서버 dog-sheet `CHAR`)를 소프트 카툰으로 바꾼 판 (12/06)
+지금 서버 CHAR와 같은 틀 — 첨부 한 장(사진), 견종은 `(breed: …)` 한 줄, 자세(몸 오른쪽 3/4)·여백·초록 바탕 그대로. 바뀐 건 그림체 줄과 '털 표현·사진 같은 그림 금지'. 옷 입히기(OUTFIT)는 'same pixel style'을 'same soft-cartoon style'로 같이 바꿔야 한다.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE soft-cartoon game character of THIS SAME DOG. Its owner must instantly recognize their own dog: keep the face, eyes, nose, ear shape, coat colors, markings, coat texture (curly, fluffy, long, wiry or smooth) and tail shape exactly like the reference. Copy every patch, mask, spot and marking in the photo, and add none that is not in it.
+Never draw a leash, lead or harness (a small collar is fine); if the photo has one, leave it out and fill in the fur it covered. Keep any clothes the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer with a gentle happy look.
+Style: cute soft-cartoon illustration like a cozy mobile game character - simple rounded shapes, a soft dark-brown outline, flat colors with only two or three tones per color area, glossy eyes with a small white highlight, the head a little bigger than real. The coat texture is shown only by the shape of the outline and a few clean fur tufts: no individual hairs, no painterly brush strokes, no realistic shading, not a photo, no pixels. It must still read clearly when shown only 110 pixels tall.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+```
