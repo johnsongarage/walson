@@ -47,10 +47,12 @@ SHEETS = [
     ('2m', 'sheet_2m.webp', ['frame_photo', 'frame_pal', 'sign_meetup', 'plant_pot', 'pee_pad']),
     ('2l', 'sheet_2l.webp', ['cart_bungeoppang', 'parasol_set', 'donut_cushion', 'shelf_ladder', 'rug_pattern']),
     ('3l', 'sheet_3l.webp', ['desk_boss', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef', 'house_roof', 'stroller', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup']),   # 12/06 역할 소품 큰 것
+    ('3s', 'sheet_3s.webp', ['coffee_cup', 'bubble_visited', 'plaque_early']),   # 12/06 작은 것 — 명패는 금색 액자(frame_gold) 대신 원조 멍주민 명패
+    ('3r', 'sheet_3r.webp', [None, None, None, None, None, None, None, 'stroller']),   # 12/06 다시 받기 — 위 두 줄은 예전 판을 다시 그려 와서 버림, 책상은 한 장으로 다시(softcartoon-single.py)
     ('3m', 'sheet_3m.webp', ['kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'laundry_basket', 'vacuum', 'vacuum_on', 'neon_chihuahua', 'sign_snack', 'board_refuse']),
 ]
 # 지금 그림과 벽 방향이 반대로 온 칸은 좌우로 뒤집어 넣는다(글씨 없는 것만)
-FLIP = {('2m', 'frame_pal')}
+FLIP = {('2m', 'frame_pal'), ('3s', 'plaque_early')}   # 3S 명패는 오른쪽 벽 기울기로 옴 — 빈 판이라 뒤집어 왼쪽 벽용(말풍선은 예전 그림과 같은 쪽)
 # 칸 사이에 격자선을 그어 온 판 — 이 판만 선을 지움(다른 판에 걸면 회색 소품이 한 줄로 잘림)
 GRID = {'2l'}
 
@@ -111,6 +113,7 @@ for sid, fn, names in SHEETS:
     od = os.path.join(OUT, sid); os.makedirs(od, exist_ok=True)
     cells = []
     for i, n in enumerate(names):
+        if not n: continue           # 안 쓰는 칸
         r, c = divmod(i, 3)
         cell = rgb[r * H // 3 + 4:(r + 1) * H // 3 - 4, c * W // 3 + 4:(c + 1) * W // 3 - 4]
         im = cut_white(cell)

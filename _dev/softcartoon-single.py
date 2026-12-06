@@ -15,7 +15,8 @@ OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
 # [원본, 이름, 바탕]
 ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸인 흰 자리(끈 안쪽)도 바탕
        ('new/tent.webp', 'tent', 'white'),
-       ('new/dog_pom_green.webp', 'dog_pom', 'green')]
+       ('new/dog_pom_green.webp', 'dog_pom', 'green'),
+       ('new/desk_boss.webp', 'desk_boss', 'white-flip')]   # 12/06 사장님 책상 — 의자가 왼쪽 뒤로 와서 뒤집어 예전처럼 오른쪽 뒤
 
 
 def dot_score(cell, k=6):           # softcartoon-check.py와 같은 셈(그 파일은 불러오면 판 전체를 다시 잘라서 따로 둠)
@@ -62,7 +63,8 @@ def cut(rgb, bg):
 os.makedirs(OUT, exist_ok=True)
 for fn, name, bg in ONE:
     rgb = np.asarray(Image.open(os.path.join(SRC, fn)).convert('RGB'))
-    im = cut(rgb, bg)
+    im = cut(rgb, bg.replace('-flip', ''))
+    if bg.endswith('-flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
     s = dot_score(np.asarray(im.convert('RGB')))
     print(name, im.size, s, '도트 남음' if s > 2.0 else '')
