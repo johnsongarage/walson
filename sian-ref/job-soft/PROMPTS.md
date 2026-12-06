@@ -465,7 +465,7 @@ Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no tex
 
 1단계 (첨부: 사진, 글로만 답):
 ```
-Look at this photo of a dog. List the 6 to 9 features that make THIS dog look like itself and different from a typical dog of its breed - the things its owner would recognize it by. Use short concrete phrases. For each, say the size relative to the face and the exact color (for example "small rose-brown nose, not black"). Always cover: face shape, eyes (size, shape, spacing, color), nose color, mouth and lips (and any tooth showing), expression, ears (size, shape, standing or folded), fur volume and color areas, tail. Include clothes it wears. Do not mention the background, a leash, or the photo itself. Answer with the list only, one feature per line.
+Look at this photo of a dog. List the 6 to 9 features that make THIS dog look like itself and different from a typical dog of its breed - the things its owner would recognize it by. Use short concrete phrases. For each, say the size relative to the face and the exact color (for example "small rose-brown nose, not black"). Always cover: face shape, eyes (size, shape, spacing, color), nose color, mouth and lips (and any tooth showing), expression, ears (size, shape, standing or folded), fur volume and color areas, tail. Describe only shapes, sizes and colors - never moods like grumpy, sleepy or sad (a drawing model exaggerates mood words). Include clothes it wears. Do not mention the background, a leash, or the photo itself. Answer with the list only, one feature per line.
 ```
 
 2단계 = ⑨ 2판 프롬프트의 첫 문단 뒤에 넣기:
@@ -501,4 +501,15 @@ Change only the face and ears so they match this dog's real features:
 - the expression: deadpan, serious, slightly grumpy, mouth closed, no smile;
 - the ears: small and rounded, half hidden in the fur, with cream tips - not pointed.
 Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
+
+#### ⑨ 4판 결과 (12/06) — 거의 다 옴: 분홍갈색 코·작고 둥근 귀·입 밑 짙은 점·무표정·털뭉치·조끼 OK. 넘친 것: 눈이 반쯤 감긴 졸린/심드렁 눈('droopy'+'grumpy'를 과장), 눈 위 연한 점이 또 생김.
+배운 것: 기분 낱말(grumpy·droopy·serious)은 과장된다 — 생김새(모양·크기·색)로만 적는다. 1단계 프롬프트에도 이 줄을 더함.
+
+#### 4판 결과 다듬기 (첨부: 4판 결과 한 장)
+```
+Edit the attached cartoon dog. Keep everything exactly the same - style, outline, colors, body, fur, vest, ears, nose, mouth and size - and change only the eyes and the area above them:
+- the eyes are fully open, big and perfectly round, dark brown with a glossy white highlight, the top edge of each eye a round curve with no eyelid line over it;
+- the fur above the eyes is the same plain cream-white as the rest of the face, with no lighter or darker marks.
+The mouth stays closed and neutral, a flat calm face. Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
 ```
