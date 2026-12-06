@@ -7,14 +7,19 @@
  *   샘플·운영자 표시, 이벤트별 작은 값(걸은 시간 구간, 새 발도장 개수 등). 위치·이름·사진은 오지 않는다.
  * 시트:
  *   log   — 받은 그대로 한 줄씩(원본)
- *   요약  — refreshDashboard()가 log로 계산(일별·유입별·재방문). 1시간마다 자동 실행되게 트리거를 건다.
+ *   요약  — refreshDashboard()가 log로 계산. 1시간마다 자동 실행되게 트리거를 건다.
+ *
+ * 2026-12-06 가르시아 "중요한 지표만" — 받는 이벤트를 일곱 가지로 줄였다(앱 track.js와 같은 이름):
+ *   open(기기당 하루 한 번, kind new·back) · start_done(이름·견종 받음, 기기당 한 번) · art(사진 그리기 r ok·full·fail·ask·motion)
+ *   walk_done(산책 마침 mode time·gps·after) · share(공유) · friend(친구 넣음) · store_visit(가게 QR)
+ * 요약에서 보는 것: 유입별 새 기기 → 시작 마침 → 사진 그리기 → 7일 안 첫 산책 → 7일 재방문, 그리고 기준 숫자 '이번 주 산책 1번 이상 기기'.
+ * 새로 시작할 땐 resetLog()를 한 번 실행(log·요약 시트를 비움).
  */
 
 var LOG_SHEET = 'log';
 var DASH_SHEET = '요약';
 var TZ = 'Asia/Seoul';
-var EVENTS = ['page_view', 'card_made', 'card_saved', 'walk_start', 'walk_complete', 'stamp_new',
-              'keyring_given', 'walk_type_done', 'share_click', 'store_visit', 'shop_list_open'];
+var EVENTS = ['open', 'start_done', 'art', 'walk_done', 'share', 'friend', 'store_visit'];
 var HEADER = ['받은 시각', '날짜', '기기', '이벤트', '화면', '유입', '첫 유입', '홈화면앱', '샘플', '운영자', '값', '테스트'];
 // 시뮬레이터(simulate.html)가 보낸 기록은 '테스트' 칸이 1 — 운영 요약에서 빼고 '요약(테스트)'에서만 센다.
 // 테스트 기록만 보낸 쪽 날짜(m.t)를 쓴다(지난 30일을 몇 초 만에 만들기 위해). 실제 기록은 늘 받은 시각.
@@ -107,9 +112,9 @@ function sheet_(name, header) {
 
 /**
  * 요약 시트 다시 계산 — 샘플 모드·운영자 기기 줄은 뺀다.
- *  1) 일별: 방문 기기, 새 기기, 다시 온 기기, 주민증 만든 수, 산책 시작/완료 기기, 길 기록 산책, 새 발도장, 키링
- *  2) 유입별(첫 유입 기준): 기기 수 → 주민증 → 산책 완료 → 7일 뒤에도 옴
- *  3) 재방문율: 첫 방문 뒤 1일·7일·14일·30일 안에 다른 날 다시 온 기기 비율(그만큼 시간이 지난 기기만)
+ *  1) 기준 숫자(주별): 산책한 기기 · 방문 · 새 기기 · 공유
+ *  2) 유입별(새 기기): 시작 마침 → 사진 그림 → 공유 → 7일 안 첫 산책 → 7일 재방문
+ *  3) 일별 · 4) 재방문율 · 5) 가게 방문(있을 때만)
  */
 function refreshDashboard() {
   // 자동(1시간)과 손으로 누른 실행이 겹치면 요약을 두 번 지웠다 쓰므로 한 번에 하나만.
@@ -124,14 +129,14 @@ function refreshDashboard_() {
   var all = allRows_();
   // 운영 요약: 샘플·운영자·테스트 빼고
   var b = buildSummary_(all.filter(function (r) { return !r[8] && !r[9] && !r[11]; }));
-  writeSheet_(DASH_SHEET, b.out, 10);
-  writeSheet_('월간 리포트', monthlyRows_(b), 9);
+  writeSheet_(DASH_SHEET, b.out, 11);
+  writeSheet_('월간 리포트', monthlyRows_(b), 8);
   // 테스트 요약: 시뮬레이터 기록만(있을 때만)
   var tests = all.filter(function (r) { return r[11]; });
   if (tests.length) {
     var t = buildSummary_(tests);
-    writeSheet_('요약(테스트)', t.out, 10);
-    writeSheet_('월간 리포트(테스트)', monthlyRows_(t), 9);
+    writeSheet_('요약(테스트)', t.out, 11);
+    writeSheet_('월간 리포트(테스트)', monthlyRows_(t), 8);
   }
 }
 function writeSheet_(name, out, width) {
@@ -143,145 +148,139 @@ function writeSheet_(name, out, width) {
 
 // rows(이미 거른 줄)로 요약 표(out)와 월간 재료를 만든다 — 운영·테스트가 같은 계산을 쓴다
 function buildSummary_(rows) {
-
-  var dev = {};            // 기기 → { first, days:{}, from, card, walk }
-  var shops = {};          // 가게(스팟 번호) → { dev:{기기:방문 날 수}, month:{기기:1}, first:{기기:1}, days:{} }
+  var dev = {};     // 기기 → { first, old, days, from, start, art, walk1 (처음 잰 산책 날), walked, share }
+  var day = {}, week = {}, months = {}, shops = {};
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
-  var SIZE_LABEL = { small: '소형', medium: '중형', large: '대형', unknown: '고르지 않음' };
-  var sizes = {};          // 주민증 만들 때 고른 크기 합계
-  var months = {};         // 'yyyy-MM' → 월간 리포트 재료
-  function M(date) {
-    var k = date.slice(0, 7);
-    return months[k] || (months[k] = { visit: {}, fresh: {}, card: 0, walks: 0, walkers: {}, shopDev: {}, size: {} });
-  }
-  var day = {};            // 날짜 → 집계
-  function D(d) {
-    return day[d] || (day[d] = { visit: {}, fresh: 0, back: {}, card: 0, wstart: {}, wdone: {}, gps: 0, stamp: 0, key: 0, shoplist: {} });
-  }
-  // 날짜 순(같은 날은 받은 순) — 시뮬레이터 기록은 받은 시각이 모두 '지금'이라 날짜로 줄 세워야 첫 방문일이 맞다
+  function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {} }); }
+  function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+  function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {} }); }
+  function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {} }); }
   function dkey(r) { return typeof r[1] === 'string' ? r[1] : Utilities.formatDate(new Date(r[1]), TZ, 'yyyy-MM-dd'); }
   rows.sort(function (a, b) { var x = dkey(a), y = dkey(b); return x < y ? -1 : x > y ? 1 : a[0] - b[0]; });
   rows.forEach(function (r) {
-    var date = typeof r[1] === 'string' ? r[1] : Utilities.formatDate(new Date(r[1]), TZ, 'yyyy-MM-dd');
-    var id = r[2], ev = r[3], extra = {};
-    try { extra = r[10] ? JSON.parse(r[10]) : {}; } catch (e) { extra = {}; }
+    var date = dkey(r), id = r[2], ev = r[3], x = {};
+    try { x = r[10] ? JSON.parse(r[10]) : {}; } catch (e) { x = {}; }
     var g = dev[id];
-    if (!g) { g = dev[id] = { first: date, days: {}, from: r[6] || r[5] || '(없음)', card: false, walk: false }; D(date).fresh++; }
-    if (!g.days[date] && date !== g.first) D(date).back[id] = 1;
-    g.days[date] = 1;
-    var d = D(date);
-    d.visit[id] = 1;
-    if (ev === 'card_made') {
-      d.card++; g.card = true;
-      var sz = SIZE_LABEL[extra.size] ? extra.size : 'unknown';
-      sizes[sz] = (sizes[sz] || 0) + 1;
-      M(date).card++; M(date).size[sz] = (M(date).size[sz] || 0) + 1;
+    if (!g) {
+      // log를 비우기 전부터 쓰던 기기(앱이 kind back으로 보냄)는 '새 기기'로 세지 않는다
+      g = dev[id] = { first: date, old: ev === 'open' && x.kind === 'back', days: {}, from: r[6] || r[5] || '(없음)', start: false, art: false, walk1: '', share: false };
+      if (!g.old) { D(date).fresh++; W(date).fresh++; M(date).fresh[id] = 1; }
     }
-    var mo = M(date);
-    mo.visit[id] = 1;
-    if (ev === 'walk_complete') { mo.walks++; mo.walkers[id] = 1; }
-    if (ev === 'store_visit' && extra.shop) { mo.shopDev[extra.shop + '|' + id] = 1; }
-    if (g.first.slice(0, 7) === date.slice(0, 7)) mo.fresh[id] = 1;
-    if (ev === 'walk_start') d.wstart[id] = 1;
-    if (ev === 'walk_complete') { d.wdone[id] = 1; g.walk = true; if (extra.mode === 'gps') d.gps++; }
-    if (ev === 'stamp_new') d.stamp += Number(extra.count || 1);
-    if (ev === 'keyring_given') d.key++;
-    if (ev === 'shop_list_open') d.shoplist[id] = 1;   // [동네] 동반 가게 목록을 연 기기
-    if (ev === 'store_visit' && extra.shop) {
-      var sp = shops[extra.shop] || (shops[extra.shop] = { dev: {}, month: {}, newcomer: {}, days: {} });
+    var d = D(date), w = W(date), mo = M(date);
+    if (!g.days[date] && date !== g.first) d.back[id] = 1;
+    g.days[date] = 1; d.visit[id] = 1; w.visit[id] = 1; mo.visit[id] = 1;
+    var measured = ev === 'walk_done' && (x.mode === 'time' || x.mode === 'gps');
+    if (ev === 'start_done') { d.start++; mo.start++; g.start = true; }
+    if (ev === 'art') { if (['ok', 'full', 'ask', 'motion'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
+    if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
+    if (ev === 'share') { d.share[id] = 1; w.share[id] = 1; g.share = true; }
+    if (ev === 'store_visit' && x.shop) {
+      mo.shopDev[x.shop + '|' + id] = 1;
+      var sp = shops[x.shop] || (shops[x.shop] = { dev: {}, month: {} });
       sp.dev[id] = (sp.dev[id] || 0) + 1;
-      sp.days[date] = 1;
       if (date.slice(0, 7) === thisMonth) sp.month[id] = 1;
-      if (String(g.from).indexOf('visit_') === 0) sp.newcomer[id] = 1;   // 이 가게 QR로 왈슨을 처음 알게 됨
     }
   });
-
-  var out = [['일별 (샘플·운영자 기기 제외)'],
-    ['날짜', '방문 기기', '새 기기', '다시 온 기기', '주민증 만듦', '산책 시작 기기', '산책 완료 기기', '길 기록 산책', '새 발도장', '키링', '가게 목록 본 기기']];
-  Object.keys(day).sort().reverse().forEach(function (k) {
-    var d = day[k];
-    out.push([k, Object.keys(d.visit).length, d.fresh, Object.keys(d.back).length, d.card,
-      Object.keys(d.wstart).length, Object.keys(d.wdone).length, d.gps, d.stamp, d.key, Object.keys(d.shoplist).length]);
-  });
-
-  // 유입별
+  var n = function (o) { return Object.keys(o).length; };
+  var pct = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; };
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
-  function cameBackWithin(g, n) {
-    return Object.keys(g.days).some(function (d) { var x = daysBetween(g.first, d); return x >= 1 && x <= n; });
-  }
-  var src = {};
-  Object.keys(dev).forEach(function (id) {
-    var g = dev[id], s = src[g.from] || (src[g.from] = { n: 0, card: 0, walk: 0, old7: 0, back7: 0 });
-    s.n++; if (g.card) s.card++; if (g.walk) s.walk++;
-    if (daysBetween(g.first, today) >= 7) { s.old7++; if (cameBackWithin(g, 7)) s.back7++; }
+  function backWithin(g, k) { return Object.keys(g.days).some(function (d) { var t = daysBetween(g.first, d); return t >= 1 && t <= k; }); }
+  var newIds = Object.keys(dev).filter(function (id) { return !dev[id].old; });
+
+  // 1) 기준 숫자 — 주별
+  var out = [['기준 숫자: 그 주에 산책을 1번 이상 잰 기기 (샘플·운영자 기기 제외, 주는 월요일부터)'],
+    ['주', '★ 산책한 기기', '방문 기기', '새 기기', '공유한 기기']];
+  Object.keys(week).sort().reverse().slice(0, 12).forEach(function (k) {
+    var w = week[k]; out.push([k, n(w.walk), n(w.visit), w.fresh, n(w.share)]);
   });
-  out.push([''], ['유입별 (처음 들어온 경로 기준)'], ['유입 코드', '기기', '주민증 만듦', '산책 완료', '7일 지난 기기', '그중 7일 안에 다시 옴', '7일 재방문율']);
+  if (!Object.keys(week).length) out.push(['아직 없음']);
+
+  // 2) 유입별 — 새 기기만
+  var src = {};
+  newIds.forEach(function (id) {
+    var g = dev[id], s = src[g.from] || (src[g.from] = { n: 0, start: 0, art: 0, old7: 0, walk7: 0, back7: 0, share: 0 });
+    s.n++; if (g.start) s.start++; if (g.art) s.art++; if (g.share) s.share++;
+    if (daysBetween(g.first, today) >= 7) {
+      s.old7++;
+      if (g.walk1 && daysBetween(g.first, g.walk1) <= 7) s.walk7++;
+      if (backWithin(g, 7)) s.back7++;
+    }
+  });
+  out.push([''], ['유입별 (새 기기, 처음 들어온 경로 기준 · 7일 숫자는 첫 방문 뒤 7일이 지난 기기만)'],
+    ['유입 코드', '새 기기', '시작 마침', '사진 그림 됨', '공유', '7일 지난 기기', '7일 안 첫 산책', '7일 재방문']);
   Object.keys(src).sort(function (a, b) { return src[b].n - src[a].n; }).forEach(function (k) {
     var s = src[k];
-    out.push([k, s.n, s.card, s.walk, s.old7, s.back7, s.old7 ? Math.round(s.back7 / s.old7 * 100) + '%' : '-']);
+    out.push([k, s.n, s.start + ' (' + pct(s.start, s.n) + ')', s.art + ' (' + pct(s.art, s.n) + ')', s.share + ' (' + pct(s.share, s.n) + ')',
+      s.old7, pct(s.walk7, s.old7), pct(s.back7, s.old7)]);
+  });
+  if (!newIds.length) out.push(['아직 없음']);
+
+  // 3) 일별
+  out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '산책한 기기', '공유한 기기']);
+  Object.keys(day).sort().reverse().slice(0, 60).forEach(function (k) {
+    var d = day[k];
+    out.push([k, n(d.visit), d.fresh, n(d.back), d.start, d.ok, d.full, d.ask, d.motion, n(d.walk), n(d.share)]);
   });
 
-  // 재방문율
-  out.push([''], ['재방문율 (첫 방문 뒤 N일 안에 다른 날 다시 온 기기, N일이 지난 기기만 셈)'], ['기간', '대상 기기', '다시 온 기기', '비율', '그중 주민증 만든 기기의 비율']);
-  [1, 7, 14, 30].forEach(function (n) {
-    var base = 0, back = 0, cbase = 0, cback = 0;
-    Object.keys(dev).forEach(function (id) {
-      var g = dev[id];
-      if (daysBetween(g.first, today) < n) return;
-      base++; var b = cameBackWithin(g, n); if (b) back++;
-      if (g.card) { cbase++; if (b) cback++; }
+  // 4) 재방문율 — 새 기기
+  out.push([''], ['재방문율 (새 기기 · 첫 방문 뒤 N일 안에 다른 날 다시 옴, N일이 지난 기기만)'], ['기간', '대상 기기', '다시 온 기기', '비율']);
+  [1, 7, 14, 30].forEach(function (k) {
+    var base = 0, back = 0;
+    newIds.forEach(function (id) { var g = dev[id]; if (daysBetween(g.first, today) < k) return; base++; if (backWithin(g, k)) back++; });
+    out.push([k + '일', base, back, pct(back, base)]);
+  });
+
+  // 5) 가게 방문 — 있을 때만
+  if (Object.keys(shops).length) {
+    out.push([''], ['가게 방문 (카운터 QR, 기기 기준)'], ['가게(스팟 번호)', '방문한 기기', '두 번 이상 온 기기', '이번 달 방문 기기']);
+    Object.keys(shops).forEach(function (k) {
+      var sp = shops[k], ids = Object.keys(sp.dev);
+      out.push([k, ids.length, ids.filter(function (i) { return sp.dev[i] >= 2; }).length, n(sp.month)]);
     });
-    out.push([n + '일', base, back, base ? Math.round(back / base * 100) + '%' : '-', cbase ? Math.round(cback / cbase * 100) + '%' : '-']);
-  });
-  // 가게 방문(체크인 QR) — 제휴 가게에 보여 줄 숫자
-  out.push([''], ['가게 방문 (카운터 체크인 QR, 기기 기준 · 같은 기기는 하루 한 번)'],
-    ['가게(스팟 번호)', '방문한 기기', '방문 횟수(기기×날)', '두 번 이상 온 기기', '이번 달 방문 기기', '이 QR로 왈슨을 처음 안 기기', '방문 있었던 날 수']);
-  Object.keys(shops).forEach(function (k) {
-    var sp = shops[k], ids = Object.keys(sp.dev);
-    out.push([k, ids.length, ids.reduce(function (s, i) { return s + sp.dev[i]; }, 0),
-      ids.filter(function (i) { return sp.dev[i] >= 2; }).length, Object.keys(sp.month).length,
-      Object.keys(sp.newcomer).length, Object.keys(sp.days).length]);
-  });
-  if (!Object.keys(shops).length) out.push(['아직 없음']);
-
-  // 강아지 크기(주민증 기준)
-  var sizeTotal = Object.keys(sizes).reduce(function (a, k) { return a + sizes[k]; }, 0);
-  out.push([''], ['강아지 크기 (주민증 만들 때 고른 것)'], ['크기', '주민증 수', '비율(고른 것 중)']);
-  var chosen = sizeTotal - (sizes.unknown || 0);
-  ['small', 'medium', 'large', 'unknown'].forEach(function (k) {
-    if (!sizes[k]) return;
-    out.push([SIZE_LABEL[k], sizes[k], k === 'unknown' ? '-' : (chosen ? Math.round(sizes[k] / chosen * 100) + '%' : '-')]);
-  });
-  if (!sizeTotal) out.push(['아직 없음']);
-
+  }
   out.push([''], ['마지막 계산: ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')]);
   return { out: out, months: months, dev: dev };
 }
 
 /**
- * 월간 리포트 시트 — 제휴 가게에 보여 줄 한 달 숫자(합계만, 기기 기준 추정). 최근 달이 위.
- * 다음 달 재방문: 그 달에 처음 온 기기 중 다음 달에도 온 비율.
+ * 월간 리포트 시트 — 한 달 합계(기기 기준 추정). 제휴 가게에 보여 줄 땐 이 합계만. 최근 달이 위.
  */
 function monthlyRows_(b) {
   var months = b.months;
   var keys = Object.keys(months).sort().reverse();
-  var out = [['월간 리포트 (샘플·운영자 기기 제외, 기기 기준 추정 — 제휴 가게에는 이 합계만)'],
-    ['달', '방문 기기', '새로 온 기기', '새 주민증', '산책한 기기', '산책 수', '가게 방문(기기·가게)', '다음 달에도 온 비율(새 기기)', '크기: 소/중/대']];
+  var out = [['월간 리포트 (샘플·운영자 기기 제외, 기기 기준 추정)'],
+    ['달', '방문 기기', '새 기기', '시작 마침', '산책한 기기', '잰 산책 수', '가게 방문(기기·가게)', '다음 달에도 온 비율(새 기기)']];
   keys.forEach(function (k) {
     var mo = months[k];
     var y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7));
     var next = (m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2));
-    var fresh = Object.keys(mo.fresh), back = 0;
-    var nextMo = months[next];
+    var fresh = Object.keys(mo.fresh), back = 0, nextMo = months[next];
     fresh.forEach(function (id) { if (nextMo && nextMo.visit[id]) back++; });
-    var ret = nextMo ? (fresh.length ? Math.round(back / fresh.length * 100) + '%' : '-') : '(다음 달 전)';
-    var sz = mo.size;
-    out.push([k, Object.keys(mo.visit).length, fresh.length, mo.card, Object.keys(mo.walkers).length, mo.walks,
-      Object.keys(mo.shopDev).length, ret, (sz.small || 0) + '/' + (sz.medium || 0) + '/' + (sz.large || 0)]);
+    out.push([k, Object.keys(mo.visit).length, fresh.length, mo.start, Object.keys(mo.walkers).length, mo.walks,
+      Object.keys(mo.shopDev).length, nextMo ? (fresh.length ? Math.round(back / fresh.length * 100) + '%' : '-') : '(다음 달 전)']);
   });
   if (!keys.length) out.push(['아직 없음']);
   return out;
+}
+
+/** 새로 시작: log와 요약 시트를 모두 비운다(12/06 가르시아 "log는 비우고 시작"). Apps Script 편집기에서 한 번 실행. */
+function resetLog() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var log = sheet_(LOG_SHEET, HEADER);
+    // 고정 줄(제목) 아래를 모두 지우면 시트가 거절한다 — 한 줄은 남기고 내용만 비움
+    var last = log.getLastRow();
+    if (last > 2) log.deleteRows(3, last - 2);
+    if (last > 1) log.getRange(2, 1, 1, log.getLastColumn()).clearContent();
+    log.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);
+    [DASH_SHEET, '월간 리포트', '요약(테스트)', '월간 리포트(테스트)'].forEach(function (nm) {
+      var sh = ss.getSheetByName(nm); if (sh) sh.clearContents();
+    });
+  } finally { lock.releaseLock(); }
+  refreshDashboard();
 }
 
 /** 시뮬레이터가 만든 테스트 기록만 지운다(실제 기록은 그대로). Apps Script 편집기에서 직접 실행. */
@@ -326,5 +325,6 @@ function deleteOldRows_() {
   var dates = log.getRange(2, 1, last - 1, 1).getValues();
   var n = 0;
   while (n < dates.length && new Date(dates[n][0]) < cutoff) n++;
-  if (n) log.deleteRows(2, n);
+  if (n && n === dates.length) { if (n > 1) log.deleteRows(3, n - 1); log.getRange(2, 1, 1, log.getLastColumn()).clearContent(); }   // 모두 지울 땐 한 줄은 남김(고정 줄 아래를 다 지우면 시트가 거절)
+  else if (n) log.deleteRows(2, n);
 }

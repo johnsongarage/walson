@@ -15,36 +15,48 @@
   var FIRST_FROM_KEY = 'walson_from_first';
   var LAST_FROM_KEY = 'walson_from_last';
 
-  // 이벤트별로 보낼 수 있는 값 — 여기에 없는 값은 버린다(실수로 위치 같은 걸 보내지 않게)
+  // 12/06 가르시아 "중요한 지표만" → "그렇게 진행해줘 log는 비우고 시작": 시트에 가는 것은 아래 일곱 가지뿐.
+  //   open       열었음 — 기기당 하루 한 번(화면마다 세지 않음). kind new = 이 휴대폰 처음 · back = 전에 쓴 적 있음
+  //   start_done 시작 마침 — 우리 개 이름·견종을 처음 받음(첫 별 화면·아지트 첫 만남·워킹패스 만들기 중 먼저), 기기당 한 번
+  //   art        사진 그리기 — r: ok(그려짐)·full(한도에 막힘)·fail(그 밖 실패)·ask(사진 맡김)·motion(움직임 신청)
+  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간
+  //   share      공유 — what(무엇을)·how(save 저장·share 보냄)
+  //   friend     친구 넣음 — first 1이면 처음 넣은 친구
+  //   store_visit 가게 카운터 QR(제휴 가게 월간 숫자 — 찍은 가게 번호만)
+  // 예전 이름으로 부르는 곳(page_view·walk_complete·card_saved·share_click·dex_add …)은 translate가 위 이름으로 바꾸고, 그 밖의 것은 버린다.
   var ALLOWED = {
-    page_view: [],
-    card_made: ['signal', 'size'],
-    card_saved: ['what', 'format', 'how'],   // how: save(저장)·share(공유) — 2026-11-16 저장과 공유를 나눔
-    walk_start: ['mode'],
-    walk_complete: ['mode', 'min_bucket', 'eligible'],
-    stamp_new: ['count'],
-    keyring_given: [],
-    walk_type_done: ['type'],
-    share_click: ['what', 'via', 'line'],  // via: 어느 화면에서 보냈는지(응가 캐릭터를 산책 끝 화면에서 만들면 walk_end, 2026-11-16)
-                                           // line: 응가 캐릭터 멘트 묶음 이름만(예: art/dog — 한마디/말풍선, 2026-11-17). 멘트 내용·직접 쓴 글은 안 보냄
-    store_visit: ['shop'],         // 가게 카운터 체크인 QR(visit.html) — 스팟 번호만, 하루 한 번
-    shop_list_open: [],            // [동네]에서 동반 가게 목록을 열었음(2026-11-16) — 지도가 실제로 쓰이는지 보려고, 값 없음
-    sky_door: ['door', 'act'],     // [밤하늘] 행성 문(2026-11-27 4단계 — 아직 준비 중인 곳) — door: others(다른 강아지 별)·memory(기억의 별),
-                                   // act: open(들어가 봄)·wait(기다릴게요). 어느 행성을 먼저 완성할지 보려고. 이름·위치는 안 보냄
-    hyodo: ['act', 'what', 'to'],       // 효도 카드(2026-11-30 hyodo.html — 5060 입구) — act: char(이 화면에서 우리 개를 그림)·draw(장면 그림), what: hyo_kimjang 같은 장면,
-                                        // to: mom·grandma(받는 사람 — 누가 쓰는지 보려고). 보내기·저장은 share_click·card_saved(what hyodo-장면)로. 이름·말은 안 보냄
-    azit_play: ['id', 'how', 'end'],   // [아지트] 상황극(12/03) — id 대본 이름(report = 산책 보고) · how walk·tap·auto·enter · end start·done·abort·shot(끝난 장면 사진)
-    azit_copter: ['how', 'end', 'dog'],   // [아지트] 꼬리콥터(12/01부터 보냈지만 여기 없어 버려지고 있었음 — 12/03 더함) — how enter·tap · end start·done·skip
-    azit_role: ['act', 'kind', 'fl'],   // [아지트] 우리 개 역할(2026-11-30) — act: wear(입힘)·flavor(성격 바꿈)·tap(그날 첫 누르기)·belly(5번째 벌러덩)·heart(진심 한마디)·sign_yes·sign_no(결재),
-                                        // kind: boss·none, fl: up·care·tsun. 대사 내용·이름은 안 보냄. 역할이 아지트에 머물게 하는지 보려고
-    first_star: ['act', 'scene', 'breed'],   // 처음 켜는 화면(2026-12-01 first-star.html) — act: open·named(이름·견종 받음)·walk·room·skip, scene: 몇 번째 장면에서,
-                                             // breed: 고른 견종 도트 id. 어디서 그만두는지 보려고. 이름은 안 보냄
-    dex_add: ['kind', 'first']     // 강아지 도감에 넣음(2026-11-23 개방명록) — kind: live(그 자리 화면 QR)·static(키링·카드 주소)·stale(지난 캡처),
-                                   // first: 처음 넣은 강아지면 1. 강아지 이름·번호·받은 한마디는 안 보냄. 첫 30마리 판 "서로 찍는가"를 세려고
+    open: ['kind'],
+    start_done: ['how'],
+    art: ['r'],
+    walk_done: ['mode', 'min_bucket'],
+    share: ['what', 'how'],
+    friend: ['first'],
+    store_visit: ['shop']
   };
+  var OPEN_DAY = 'walson_open_day', START_KEY = 'walson_start_sent', hadDevice = false;
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function translate(event, props) {
+    props = props || {};
+    if (event === 'page_view' || event === 'open') {
+      if (get(OPEN_DAY) === today()) return null;
+      return ['open', { kind: hadDevice || get(OPEN_DAY) ? 'back' : 'new' }, function () { set(OPEN_DAY, today()); }];
+    }
+    if (event === 'first_star' && props.act !== 'named') return null;
+    if (event === 'first_star' || event === 'card_made' || event === 'start_done') {
+      if (get(START_KEY)) return null;
+      return ['start_done', { how: event === 'card_made' ? 'card' : event === 'first_star' ? 'first_star' : (props.how || 'azit') }, function () { set(START_KEY, '1'); }];
+    }
+    if (event === 'walk_complete') return ['walk_done', props];
+    if (event === 'card_saved') return ['share', { what: props.what, how: props.how || 'save' }];
+    if (event === 'share_click') return ['share', { what: props.what, how: 'share' }];
+    if (event === 'azit_meme') return props.act === 'save' || props.act === 'share' ? ['share', { what: 'meme', how: props.act }] : null;
+    if (event === 'dex_add') return ['friend', { first: props.first }];
+    return ALLOWED[event] ? [event, props] : null;
+  }
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 못 해도 진행 */ } }
+  hadDevice = !!get(ID_KEY);   // 이 휴대폰에 예전 번호가 있으면 '전에 쓴 적 있음'(log를 비운 뒤에도 기존 사용자를 새 기기로 세지 않게)
 
   function deviceId() {
     var id = get(ID_KEY);
@@ -88,7 +100,11 @@
   function send(event, props) {
     var url = endpoint();
     // 카톡 창에서 바깥 브라우저로 넘기는 중이거나(inapp.js) 옮기기 주소로 막 열린 경우엔 보내지 않는다 — 한 사람이 두 기기로 세어지지 않게
-    if (!url || !ALLOWED[event] || isOff() || isLocal() || window.WALSON_TRACK_SKIP) return;
+    if (!url || isOff() || isLocal() || window.WALSON_TRACK_SKIP) return;
+    var tr = translate(event, props);
+    if (!tr) return;
+    event = tr[0]; props = tr[1];
+    if (tr[2]) tr[2]();   // 하루 한 번·한 번만 표시는 실제로 보낼 때만
     var extra = {};
     (ALLOWED[event] || []).forEach(function (k) {
       if (props && props[k] != null) extra[k] = String(props[k]).slice(0, 20);
