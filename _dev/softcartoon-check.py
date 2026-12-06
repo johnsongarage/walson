@@ -25,6 +25,18 @@ SHEETS = [
                             'frame_gold', 'cushion_yellow', 'pee_pad']),
     ('1c', 'sheet_1c.webp', ['lamp_stand', 'lamp_stand_on', 'cake_lit', 'cake_out', 'cart', 'cloche', 'rug_pattern',
                             'nameplate', 'acc_ribbon']),
+    ('2a', 'sheet_2a.webp', ['cushion_blue', 'cushion_pink', 'cushion_cafe_beige', 'cushion_cafe_mint', 'donut_cushion', 'sofa_bed',
+                            'picnic_mat', 'nosework_mat', 'shelf_ladder']),
+    ('2b', 'sheet_2b.webp', ['feeder_blue_2bowl', 'food_box', 'treat_jar', 'cafe_cup', 'ball_tennis', 'ball_watermelon',
+                            'ball_pastel', 'ball_spiky_pink_1', 'basket_blue_carrot']),
+    ('2c', 'sheet_2c.webp', ['basket_wicker_carrot', 'grooming_basket', 'pet_stairs', 'raincoat_rack', 'telescope', 'balloons',
+                            'flag_stand', 'cone_barricade', 'banner_flag_blue']),
+    ('2d', 'sheet_2d.webp', ['parasol_set', 'cart_bungeoppang', 'plant_daisy', 'plant_cherry_blossom', 'plant_hanging',
+                            'record_player', 'record_player_on', 'trophy', 'trophy_poop']),
+    ('2e', 'sheet_2e.webp', ['frame_photo', 'frame_dog', 'frame_pal', 'postcard_paw', 'board_postcard', 'bag_dispenser',
+                            'keyhook_rail', 'leash_hook', 'garland_R']),
+    ('2f', 'sheet_2f.webp', ['bubble_interior', 'panel_guestbook', 'bubble_poop', 'bubble_chihuahua', 'sign_meetup',
+                            'scroll_dogslife', 'stamp_regular', 'acc_cap', 'acc_crown']),
 ]
 
 
