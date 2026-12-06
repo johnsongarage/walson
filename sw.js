@@ -12,22 +12,17 @@
 // 미리 받아 두기: 화면이 {type:'warm', pages:[...]}를 보내면 그 화면들이 쓰는 번호 붙은 파일을 미리 받아 둔다
 // (산책 중엔 하늘·산책 끝, 탭 화면에선 다른 탭 — 처음 한 번 느린 것도 줄이려고).
 var CACHE = 'walson-static-1';
-var PAGES = 'walson-pages-2';   // 탭 화면 파일 — 번호가 없어 static과 따로(지울 때 헷갈리지 않게)
-// 12/06 아이폰 "버튼 터치가 안 먹힘 · 시간이 지나 다시 켜도" — 이름을 올려 예전에 둔 탭 화면(12/05에 고친 아지트 html 터치 막기가 남은 판 등)을
-// 새 서비스워커가 켜지는 즉시 버린다. 둔 화면을 꺼낼 땐 그 화면이 부르는 번호 붙은 파일이 이 휴대폰에 다 있을 때만(아래 complete) —
-// 예전 번호가 지워졌으면 서버는 번호를 무시하고 새 파일을 주므로 예전 화면 + 새 스크립트가 섞인다
-var FONT_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-
-// 2026-12-03 가르시아 "탭 이동이 느리게 느껴져" → C안: 탭 네 화면(아지트·산책·동네·워킹패스)의 화면 파일(HTML)도 이 휴대폰에 두고
-// 바로 보여 준 뒤 뒤에서 늘 새것을 받아 둔다 — 탭마다 GitHub까지 다녀오던 시간이 없어지고, 새 배포는 그다음 번 열 때 보인다.
-// 그래서 11/18의 '화면 이동은 서비스워커를 거치지 않게'(addRoutes) 길 안내는 뺐다. 다른 화면(HTML)은 예전처럼 브라우저가 받는다.
-var TAB_PAGES = /\/(index|azit|town|my-card)\.html$/;
+// 2026-12-03 C안(탭 네 화면 HTML도 휴대폰에 두고 먼저 보여 주기)은 12/06 가르시아 "4·5만 되돌려 보면서 하나씩"으로 뺐다 —
+// 아이폰 "버튼 터치가 안 먹힘 · 다시 켜도"와 시기가 겹쳐서. 화면(HTML)은 다시 서비스워커가 손대지 않는다(11/18처럼).
+// 켜져 있던 탭 화면 캐시(walson-pages-*)는 아래 activate가 지운다.
 self.addEventListener('install', function (event) {
   self.skipWaiting();
+  // 11/18 — 크롬(123+)은 화면 이동을 서비스워커를 거치지 않고 바로 받게(서비스워커가 깨어나길 기다리지 않음)
+  try { if (event.addRoutes) event.waitUntil(event.addRoutes({ condition: { requestMode: 'navigate' }, source: 'network' }).catch(function () {})); } catch (e) { /* 그대로 */ }
 });
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== PAGES; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -67,41 +62,10 @@ function stale(hit) {
   return Date.now() - at > FRESH_MS;
 }
 
-// 둔 화면이 부르는 번호 붙은 파일(같은 곳)이 캐시에 다 있는지 — 하나라도 없으면 false
-function complete(hit) {
-  return hit.clone().text().then(function (html) {
-    var urls = {}, re = /(?:src|href)=["']([^"']+[?&]v=[^"']*)["']|from\s+['"]([^'"]+[?&]v=[^'"]*)['"]/g, m;
-    while ((m = re.exec(html))) {
-      try { var u = new URL(m[1] || m[2], hit.url || self.location.href); if (u.origin === self.location.origin) urls[u.href] = 1; } catch (e) { /* 건너뜀 */ }
-    }
-    return caches.open(CACHE).then(function (cache) {
-      return Promise.all(Object.keys(urls).map(function (h) { return cache.match(h); }));
-    }).then(function (hits) { return hits.every(Boolean); });
-  }).catch(function () { return false; });
-}
-
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url; try { url = new URL(req.url); } catch (e) { return; }
-  // 탭 화면: 물음표 뒤 글자가 없을 때만(?sample=on·?first=1 같은 건 예전처럼) — 둔 게 있으면 바로, 늘 뒤에서 새것
-  if (req.mode === 'navigate' && url.origin === self.location.origin && !url.search && TAB_PAGES.test(url.pathname) && url.pathname.indexOf('/sample/') < 0) {
-    var key = new Request(url.origin + url.pathname);
-    event.respondWith(caches.open(PAGES).then(function (cache) {
-      var fresh = fetch(req).then(function (res) {
-        if (res && res.ok && !res.redirected) return cache.put(key, res.clone()).then(function () { return res; });
-        return res;
-      });
-      return cache.match(key).then(function (hit) {
-        if (!hit) return fresh;
-        return complete(hit).then(function (ok) {
-          if (ok) { event.waitUntil(fresh.catch(function () {})); return hit; }
-          return fresh.catch(function () { return hit; });   // 파일이 모자라면 새 화면 — 오프라인이면 그래도 둔 것
-        });
-      });
-    }));
-    return;
-  }
   if (!cacheable(url)) return;   // respondWith를 부르지 않는다 — 브라우저가 서비스워커가 없을 때와 똑같이 받는다
   event.respondWith(caches.open(CACHE).then(function (cache) {
     return cache.match(req).then(function (hit) {
