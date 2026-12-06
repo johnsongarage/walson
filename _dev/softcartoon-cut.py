@@ -11,7 +11,25 @@ NAMES = {
     'copter': ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'],   # dog-sheet.js copter
     '3x3': ['sit1', 'sit2', 'sleep', 'walk1', 'walkmid', 'poop', 'happy', 'growl', 'belly'],   # dog-sheet.js 3x3
 }
-SHEETS = [('bordercollie', 'copter', 'bordercollie_copter.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp')]
+# 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
+SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp')]
+
+
+def ground(out):
+    # 발밑 가로선: 아래쪽에서 불투명 칸이 가장 긴 줄 ± 4줄 — 발 바로 위 줄에 불투명한 열(발)만 남긴다
+    a = out[..., 3] > 128
+    H = a.shape[0]
+    rows = a.sum(1)
+    lo = int(H * 0.6)
+    y = lo + int(np.argmax(rows[lo:]))
+    ys = np.nonzero(a.any(1))[0]
+    if rows[y] < a.shape[1] * 0.25 or y < ys.max() - 12:
+        return out
+    feet = a[max(0, y - 10):max(1, y - 5)].any(0)
+    feet = ndi.binary_dilation(feet, iterations=3)
+    for yy in range(max(0, y - 4), min(H, y + 5)):
+        out[yy, ~feet, 3] = 0
+    return out
 
 
 def key(cell):
@@ -57,7 +75,7 @@ for dog, kind, fn in SHEETS:
     for i, name in enumerate(NAMES[kind]):
         r, c = divmod(i, 3)
         cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
-        im = trim(Image.fromarray(key(cell), 'RGBA'))
+        im = trim(Image.fromarray(ground(key(cell)), 'RGBA'))
         im.save(os.path.join(out, name + '.webp'), quality=90, method=6)
         info.setdefault(dog + '/' + kind, {})[name] = [im.width, im.height]
 print(json.dumps(info))
