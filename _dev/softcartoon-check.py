@@ -21,6 +21,10 @@ SHEETS = [
                             'toy_rope_blue', 'toy_chicken', 'plant_pot', 'plant_cactus']),
     ('c2', 'items_c2.webp', ['cushion_cafe_beige', 'feeder_wood_2bowl', 'pee_pad', 'basket_blue_carrot', 'rug_pattern',
                             'plant_pot', 'lamp_stand', 'shelf_wall', 'frame_jelly_pink']),
+    ('1b', 'sheet_1b.webp', ['shelf_wall', 'shelf_cloud', 'shelf_cubby', 'table_small', 'mirror_wall', 'frame_jelly_pink',
+                            'frame_gold', 'cushion_yellow', 'pee_pad']),
+    ('1c', 'sheet_1c.webp', ['lamp_stand', 'lamp_stand_on', 'cake_lit', 'cake_out', 'cart', 'cloche', 'rug_pattern',
+                            'nameplate', 'acc_ribbon']),
 ]
 
 
