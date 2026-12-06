@@ -136,3 +136,105 @@ Square image (1:1).
 
 첨부 ① 우리 개 소프트 카툰 한 장 ② 그 컷 참고 그림. 같은 대화에서 1 → 4 차례로, 2컷부터는 앞 결과도 같이 첨부(크기·자리 맞춤).
 아래 프롬프트 본문은 4컷 모두 같고 `{POSE}` 줄만 다르다 — 채팅에 준 판이 전문.
+
+`{OUTFIT}` = 빈칸(맨 강아지) 또는 `, and the same outfit: 옷 글` .
+
+### FRAME 1 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 1 of 4 (shoulder up):
+One front leg stands straight and vertical under the shoulder, carrying the weight, so the shoulder is at its highest point. The other front leg is lifted and bent at the wrist, swinging forward. The near back leg stretches backward behind the hips, toes just pushing off the ground; the far back leg is under the belly. Back line slopes slightly down toward the tail.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 2 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 2 of 4 (pelvis up, chest dropped):
+The near back leg is planted straight under the hips, so the hips are at their highest point. The near front leg reaches far forward and touches down in front of the chest, so the chest dips a little lower. The far front leg is back under the body; the far back leg is lifted and swinging forward. Back line slopes slightly down toward the head.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 3 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 3 of 4 (passing pose, pelvis down):
+The passing pose: the legs gather under the body. A front leg and a back leg are lifted, bent and passing forward under the belly, while the other front leg and back leg stand on the ground under the body. The hips are a little lower than in frame 2 and the head lifts a little. The legs are close together, not spread.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+### FRAME 4 of 4
+```
+ATTACHMENTS:
+- FIRST image = MY DOG. This is the only character. Draw THIS dog.
+- SECOND image = a walking-cycle reference sketch of a different, realistic long-legged dog. Some legs are painted blue, red, gray or black, and there are handwritten labels and lines. It is ONLY a timing/pose diagram.
+
+From the SECOND image take ONLY:
+- which legs are forward, back, under the body or lifted, and which paws touch the ground,
+- how each leg is bent (straight, bent at the wrist, bent at the hock),
+- whether the front or the back of the body is a little higher or lower, and the head angle.
+Scale that pose down to MY DOG's own short, chubby legs and round body. MY DOG keeps its own proportions - never make the legs longer, the body thinner or the chest deeper like the sketch.
+
+From the SECOND image NEVER take: the blue, red, gray or black leg colors, the line-art style, the dog's body shape, size, fur, ears, face, muzzle or tail, the labels, letters, numbers, arrows or guide lines.
+
+Keep from the FIRST image, exactly: the soft cartoon style (smooth shapes, no pixels), the outline color and thickness, the head size, face, eyes, ears, muzzle, coat colors and markings, fur texture and fluffiness on the body and legs, paw shape, tail shape{OUTFIT}. All four legs are MY DOG's own fur color; the far-side legs are only a slightly deeper shade of that same fur - never blue, red, gray or black.
+
+THIS FRAME - FRAME 4 of 4 (contact, other side):
+The mirror of frame 2 on the other side: the far front leg reaches forward and touches down in front of the chest and the far back leg is planted under the hips; the near front leg is back under the body, and the near back leg is lifted and swinging forward. The shoulders are a little lower and the head follows forward.
+
+Side view facing RIGHT, full body, one dog only, centered, feet on one ground level, generous empty margin. Happy face, mouth open in a small smile.
+No text, no labels, no arrows, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
