@@ -79,3 +79,37 @@ Cell 7 - PROUD: a chef kiss gesture: one front paw at its lips, eyes closed, del
 Cell 8 - OOPS: covered in white flour from head to chest, a small cloud of flour around it, blinking in surprise.
 Cell 9 - TIRED: slumped sitting on the ground, the chef hat tipped over one eye, tongue out panting.
 ```
+
+## ③ 기본 견종 3×3 (옷 없음 — ①에서 고른 한 장 + 걸음 안내 그림 `sian-ref/dog-sheet/pose-guide-3x3.png` 첨부)
+
+칸 차례는 앱 기본 3×3(`dog-sheet.js` '3x3')과 같다: sit1 · sit2(갸웃) · sleep / walk1 · walkmid · poop / happy · growl · belly.
+앉기만 정면(12/06 가르시아 "정면이 맞지 않나?"), 걷기·똥 자세·으르렁은 오른쪽.
+
+```
+Use the dog in the FIRST attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings. No clothes, no collar, no accessories in any cell.
+
+Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom. The dog is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art. Never mirror a cell.
+
+Row 1:
+Cell 1 - SIT: front view, sitting upright facing the viewer, calm content face (the same pose as the reference).
+Cell 2 - TILT: sitting, head tilted to one side, curious face, looking at the viewer.
+Cell 3 - SLEEP: lying curled up on the ground, eyes closed, peaceful.
+
+Row 2 - side view facing RIGHT. The SECOND attached image is only a POSE GUIDE for this row: three stick-figure dogs from left to right = walk frame A, walk middle frame, potty squat. Thick black lines are the near-side legs, thin gray lines the far-side legs; put the dog's legs there, but never copy the lines, circles or colors of the guide.
+Cell 4 - WALK FRAME A, legs open: the near front leg reaches forward and the far front leg is back under the belly; the near back leg stretches backward behind the hips and the far back leg is forward under the belly.
+Cell 5 - WALK MIDDLE FRAME, legs gathered: the near front leg and the far back leg stand straight under the body; the other two are lifted, bent and passing forward.
+Cells 4 and 5 alternate as the walk: head, face, ears, tail, body, size and position stay identical; only the legs change. Happy face, mouth open in a small smile.
+Cell 6 - POTTY: the squatting posture a dog uses to go potty, back rounded, rear end low, back legs tucked forward, tail raised, calm focused face. Do not draw any poop.
+
+Row 3:
+Cell 7 - HAPPY: standing, big smile with mouth open, tongue out, tail up, ears perked.
+Cell 8 - GROWL: standing, side view facing right, body braced and leaning forward, nose slightly wrinkled, upper lip lifted a little so only a tiny tip of teeth shows, frowning eyes - a small dog acting tough, still cute, never scary.
+Cell 9 - BELLY: lying on its side rolled slightly back so the belly shows, front paws bent up in the air, head upright and turned to look at the viewer with a happy face; the belly in a lighter shade of the coat.
+
+All four legs have the dog's own fur color; the far-side legs are only a slightly deeper shade of it. Legs as furry as the reference, with round paws.
+Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles, no hearts, no zzz.
+Before finishing, check every cell: same dog and style as the reference, no clothes, cell 1 faces front, row 2 faces right. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
