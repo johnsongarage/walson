@@ -1,0 +1,80 @@
+# 소프트 카툰 톤 직업 강아지 프롬프트 (2026-12-06 가르시아 "강아지들도 소프트카툰톤으로 · 기본 사진부터 → 그걸로 3x3 · 개사장·개요리사까지")
+
+순서: ① 기본 한 장(견종마다) → 마음에 들 때까지 다시 → ② 그 한 장을 첨부해 3×3.
+견종: 개사장 = 포메·말티푸, 개요리사 = 보더콜리·닥스 (지금 앱에 있는 넷 — `sian-ref/job/job_*.webp`).
+첨부: ①엔 지금 직업 판(`sian-ref/job/job_boss_pom.webp` 등)을 '이 개' 참고로, ②엔 ①에서 고른 기본 한 장.
+칸 차례는 지금 판과 같다(o_sit o_walk o_happy / w1 w2 w3 / r_proud r_oops r_tired) — `_dev/job-sheet-cuts.py`가 그대로 자른다.
+
+## ① 기본 한 장
+
+```
+Use the dog in the attached image only as a reference for WHO the dog is (breed, coat colors, markings, ear shape, face). Ignore its pixel-art style completely.
+
+Draw ONE new character illustration of this same dog: {BREED}, wearing {OUTFIT}.
+
+STYLE - soft cartoon: smooth clean vector-like shapes, NO pixels, NO pixel art. A soft rounded dark-brown outline (not black), medium thickness, even all around. Flat warm colors with one soft shade tone and one gentle highlight - no hard cel bands, no texture, no gradients that look like 3D. Chibi proportions: big rounded head (about 45% of the height), big glossy eyes with one small white highlight, small nose, tiny smile, short chunky legs with round paws. The fur is shown with a few soft tuft shapes on the outline (cheeks, chest, tail), not with many thin hair strokes. Simple enough to still read clearly when shown only 110 pixels tall on a phone - no tiny details, no thin lines.
+Mood: cute, warm, a little funny - like a character from a cozy room-decorating game.
+
+POSE: sitting upright on the ground, body facing RIGHT in three-quarter view, head turned a little toward the viewer so both eyes show, calm content face.
+The outfit fits a dog's body; the head, face and ears stay the real dog. Never draw a leash or harness.
+
+One dog only, full body, centered, generous empty margin. No text, no frame, no ground line, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog or the clothes.
+Square image (1:1).
+```
+
+| 칸 | {BREED} | {OUTFIT} |
+|---|---|---|
+| 개사장 포메 | a Pomeranian | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
+| 개사장 말티푸 | a Maltipoo | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
+| 개요리사 보더콜리 | a Border Collie | a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat |
+| 개요리사 닥스 | a Dachshund | a white double-breasted chef's jacket with two rows of buttons, a small red neckerchief and a tall white chef's hat |
+
+## ② 3×3 (①에서 고른 한 장 첨부)
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same outfit, same colors.
+
+Draw a sprite sheet of THIS SAME CHARACTER: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom.
+In all nine cells: the same outfit ({OUTFIT}), exactly the same details; the body faces RIGHT (side or three-quarter view), the head may turn a little toward the viewer; never mirror a cell. The character is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art.
+Props: only small hand-held things named below, held in the front paws or on the ground next to the dog - no furniture, no desk, no counter, no room.
+
+Row 1 - EVERYDAY:
+Cell 1 - SIT: sitting upright, calm content face (the same pose as the reference).
+Cell 2 - WALK: walking to the right mid-stride, one front paw lifted, cheerful face.
+Cell 3 - HAPPY: standing on all four legs, big happy open-mouth smile, ears perked.
+Row 2 - THE JOB:
+{WORK}
+Row 3 - REACTIONS (every face different and funny):
+{REACT}
+
+Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles.
+Before finishing, check every cell: same outfit, same style as the reference, body faces right. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog, the clothes or the props.
+Square image (1:1).
+```
+
+### 개사장 {WORK} · {REACT}
+```
+Cell 4 - reading a single sheet of paper held up in its front paws, one eyebrow raised, very serious.
+Cell 5 - stamping a sheet of paper on the ground with a big red rubber stamp, the stamp paw raised high for a strong hit.
+Cell 6 - holding an old-fashioned telephone receiver to its ear, chin up, talking importantly.
+```
+```
+Cell 7 - PROUD: chest out, one front paw raised high like a thumbs-up, a smug confident grin.
+Cell 8 - OOPS: sheets of paper flying up all around it, a panicked face with wide eyes.
+Cell 9 - TIRED: sitting and nodding off, eyes closed, head drooping forward, the tie loose.
+```
+
+### 개요리사 {WORK} · {REACT}
+```
+Cell 4 - stirring a small cooking pot on the ground with a long wooden spoon held in its front paws.
+Cell 5 - tossing a small frying pan held in its front paws, a few carrot slices flying in the air above the pan.
+Cell 6 - sniffing the white steam rising from the small pot (steam white and light gray, never green), eyes closed, blissful face.
+```
+```
+Cell 7 - PROUD: a chef kiss gesture: one front paw at its lips, eyes closed, delighted.
+Cell 8 - OOPS: covered in white flour from head to chest, a small cloud of flour around it, blinking in surprise.
+Cell 9 - TIRED: slumped sitting on the ground, the chef hat tipped over one eye, tongue out panting.
+```
