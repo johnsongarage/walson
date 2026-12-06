@@ -643,6 +643,10 @@
   /* 바닥 색·재질(11/30 Cornerlet 롤러) — 칩 넷 + 벽지 내 색과 같은 막대 판(.wall-mine) */
   .floors .slot { min-width: 60px; }
   /* 소품 색 바꾸기(11/30 Cornerlet 물방울) — 도구 줄 아래 색 칩 줄 */
+  .tools .isc { display: flex; align-items: center; gap: 6px; margin: 6px 2px 2px; font-size: 13px; font-weight: 800; }
+  .tools .isc input[type=range] { width: 130px; accent-color: var(--hl); touch-action: none; }
+  .tools .isc .iv { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .tools .isc button.iso { min-width: 0; width: auto; height: 28px; padding: 0 8px; flex-direction: row; font-size: 12.5px; }
   .tools .dyes { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 236px; margin: 6px auto 2px; }
   .tools .dyes button { width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); box-shadow: none; cursor: pointer; }
   .tools .dyes button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--hl); }
@@ -987,6 +991,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
+<script src="item-scale-data.js?v=1"></script>
 <script src="azit-room.js?v=64"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
@@ -1124,7 +1129,26 @@
   function hdV(n) { if (n === 'nameplate') return 9; if (n.replace(/~.*$/, '') === 'feeder_wood_2bowl') return 12;   // 12/05 밥그릇 기울기를 되돌림(원래 그림)
      return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 5 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
   function picV(n) { return n === 'feeder_wood_2bowl' ? 12 : n === 'desk_boss_win' ? 10 : n === 'nameplate' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
-  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; pics[n] = im; } }); }));
+  // 소품 크기 비율(12/06 가르시아 "아지트 소품의 비율을 관리자 모드로 들어가면 스크롤 바로 수치 조절") — 받은 점 그림(picRaw)을 배율만큼 점째 늘리거나 줄여 pics에 둔다.
+  // 방 자리·누르는 곳·원본 그림 크기가 모두 점 그림 크기를 따르니 이 한 곳만 바꾸면 된다. 값은 item-scale-data.js(모두에게) 위에 관리자 기기 초안(walson_item_scale)
+  // — 그림체마다 따로(soft·base). 타는 소품(RIDES — 얼굴 자리)·올리는 자리가 있는 선반(slots)은 자리 숫자가 그림 점에 묶여 있어 빼고, 가리개(_win)도 그대로
+  var picRaw = {}, ISC_MODE = SOFT ? 'soft' : 'base', ISC_KEY = 'walson_item_scale';
+  var iscDraft = (function () { try { return localStorage.getItem('walson_azit_admin') === '1' ? JSON.parse(localStorage.getItem(ISC_KEY) || 'null') : null; } catch (e) { return null; } })();
+  function iscFile() { var f = window.WALSON_ITEM_SCALE; return (f && f[ISC_MODE]) || {}; }
+  function iscBase(n) { return String(n).replace(/~.*$/, '').replace(/_L$/, '').replace(/_(on|open|cup)$/, ''); }
+  function iscOf(spr) {
+    var d = iscDraft && iscDraft[ISC_MODE], v = d && d[spr] != null ? d[spr] : iscFile()[spr];
+    v = +v; return v > 0 ? Math.max(0.3, Math.min(3, v)) : 1;
+  }
+  function scaledPic(n) {
+    var raw = picRaw[n]; if (!raw || /_win$/.test(n)) return raw || null;
+    var k = iscOf(iscBase(n)); if (k === 1) return raw;
+    var w = Math.max(1, Math.round(raw.width * k)), h = Math.max(1, Math.round(raw.height * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(raw, 0, 0, w, h);
+    c.__spr = n; return c;
+  }
+  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
   var HD_NAMES = ['bag_dispenser', 'ball_yellow', 'basket_blue_carrot', 'board_postcard', 'cafe_cup', 'carrot_plush', 'cushion_cafe_beige', 'donut_cushion',
@@ -4684,6 +4708,7 @@
     if (dyeable) row.appendChild(toolBtn('dye', '색', function () { showTools(s, !dyeOpen); }));   // 소품 색(11/30) — 아래에 색 칩 줄
     if (!s.fixed) row.appendChild(toolBtn('out', '빼기', function () { removeItem(it); }));   // 꾸미기 중이면 방 자리에서 [넣을 소품]으로 날아간다(12/1)
     row.appendChild(toolBtn('info', '정보', function () { showCard(s); }));
+    if (editMode && !HE && AZ.adminOn && AZ.adminOn() && iscCan(it)) t.appendChild(iscRow(it, s));   // 관리자 모드 — 크기 막대(12/06)
     if (dyeOpen && dyeable) {   // [원래] + 색 칩 아홉 — 누르면 방에 바로, 줄은 열어 둔 채(여러 색을 대 보게)
       var dr = el('div', 'dyes'), now = (state.dye && state.dye[it.id]) || '';
       [''].concat(AZ.DYES || []).forEach(function (k) {
@@ -4704,6 +4729,66 @@
     t.style.top = Math.round(top) + 'px';
     tipFor = s.id;
     if (editMode) kick();   // 고른 소품 테두리
+  }
+  // 소품 크기 막대(12/06, 관리자 모드 꾸미기) — 고른 소품 그림(같은 그림을 쓰는 소품·켠 그림·왼쪽 벽용도 같이)의 배율을 바꾸고 바로 다시 그린다
+  function iscCan(it) { return !!(it && !RIDES[it.id] && !it.slots && pic(it.spr)); }
+  function setItemScale(spr, v) {
+    var d = iscDraft || {}; if (!d[ISC_MODE]) d[ISC_MODE] = {};
+    v = Math.round(v * 100) / 100;
+    if (Math.abs(v - (+iscFile()[spr] || 1)) < 0.001) delete d[ISC_MODE][spr]; else d[ISC_MODE][spr] = v;
+    iscDraft = d; try { localStorage.setItem(ISC_KEY, JSON.stringify(d)); } catch (e) { /* 이 판에서만 */ }
+    Object.keys(pics).forEach(function (n) { if (/~/.test(n) && iscBase(n) === spr) delete pics[n]; });   // 색 바꾼 그림은 다시 만든다
+    Object.keys(picRaw).forEach(function (n) { if (iscBase(n) === spr) pics[n] = scaledPic(n); });
+    bmpCache = {}; shapeCache = {}; flipCache = {}; slotMemo = {};
+    staticDirty = true; kick();
+  }
+  function iscAll() {   // 저장할 값 — 파일 값 위에 초안
+    var out = {}, f = window.WALSON_ITEM_SCALE || {};
+    ['soft', 'base'].forEach(function (m) {
+      var o = {}, a = f[m] || {}, b = (iscDraft && iscDraft[m]) || {};
+      Object.keys(a).concat(Object.keys(b)).forEach(function (k) { var v = b[k] != null ? b[k] : a[k]; if (+v > 0 && Math.abs(v - 1) > 0.001) o[k] = +v; });
+      var so = {}; Object.keys(o).sort().forEach(function (k) { so[k] = o[k]; }); out[m] = so;
+    });
+    return out;
+  }
+  function iscFileText() {
+    return '// 왈슨 아지트 소품 크기 비율 — 관리자 모드 꾸미기에서 소품을 고르고 [크기] 막대로 맞춘 뒤 [모두에게 저장]하면 이 파일이 바뀐다(main 커밋), azit.html이 읽는다.\n' +
+      '// 2026-12-06 가르시아 "아지트 소품의 비율을 관리자 모드로 들어가면 스크롤 바로 수치 조절 할 수 있게".\n' +
+      '// soft: 소프트 카툰 시험(azit.html?soft=1) · base: 지금 그림 — 그림체마다 따로. { 소품 그림 이름(spr): 배율 } — 없는 소품은 1.\n' +
+      'window.WALSON_ITEM_SCALE = ' + JSON.stringify(iscAll(), null, 2) + ';\n';
+  }
+  function iscSave(btn) {
+    var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { tok = ''; }
+    var text = iscFileText();
+    if (!tok) {   // GitHub 토큰이 없는 기기 — 내용을 복사(받아서 저장소에 넣기)
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('크기 값을 복사했어요(item-scale-data.js)'); },
+        function () { prompt('복사해 두세요(item-scale-data.js 내용)', text); });
+      return;
+    }
+    var go = function () {
+      btn.disabled = true; toast('저장소에 올리는 중…');
+      SpotGitHub.putFile('item-scale-data.js', text, '[아지트] 소품 크기 비율 고침(관리자 모드)').then(function () {
+        window.WALSON_ITEM_SCALE = iscAll(); iscDraft = null; try { localStorage.removeItem(ISC_KEY); } catch (e) { /* 무시 */ }
+        toast('저장했어요. 몇 분 뒤 모두에게 보여요');
+      }, function (e) { toast('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
+    };
+    if (window.SpotGitHub && SpotGitHub.putFile) { go(); return; }
+    var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; sc.onload = go; sc.onerror = function () { toast('저장 도구를 못 불러왔어요'); }; document.head.appendChild(sc);
+  }
+  function iscRow(it, s) {
+    var box = el('div', 'isc'), k0 = iscOf(it.spr);
+    var lab = el('span', 'iv', k0.toFixed(2) + '×'), r = document.createElement('input');
+    r.type = 'range'; r.min = '0.5'; r.max = '2'; r.step = '0.05'; r.value = String(k0); r.setAttribute('aria-label', '소품 크기');
+    var stop = function (e) { e.stopPropagation(); };
+    ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'click'].forEach(function (ev) { r.addEventListener(ev, stop); });
+    r.addEventListener('input', function () { var v = +r.value; lab.textContent = v.toFixed(2) + '×'; setItemScale(it.spr, v); });
+    r.addEventListener('change', function () { setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 60); });   // 다 끌면 도구 줄을 새 크기 위로
+    var one = el('button', 'iso', '1×'); one.type = 'button';
+    one.addEventListener('click', function (e) { e.stopPropagation(); setItemScale(it.spr, 1); setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 60); });
+    var sv = el('button', 'iso', '저장'); sv.type = 'button'; sv.title = '모두에게 저장(GitHub 토큰이 없으면 값 복사)';
+    sv.addEventListener('click', function (e) { e.stopPropagation(); iscSave(sv); });
+    box.appendChild(el('span', 'il', '크기')); box.appendChild(r); box.appendChild(lab); box.appendChild(one); box.appendChild(sv);
+    return box;
   }
   // [바꾸기](11/29) — 같은 종류(azit-room.js VARIANTS) 중 받았고 방에 없는 다음 소품을 이 자리에. 선반·벽 자리는 갈 수 있는 소품일 때만 그대로
   function swapNext(it) {
