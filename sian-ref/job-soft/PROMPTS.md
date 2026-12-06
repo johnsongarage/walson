@@ -357,3 +357,27 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+### 포메 기본 7판 (12/06 — 큰 도트 포메와 나란히 보니 소프트 카툰이 '흔한 귀여운 강아지 얼굴'로 바꿔 버린 것: 큰 갈색 눈·눈 위 연한 점·입 둘레 없음)
+
+도트 포메에 있는데 카툰에서 사라진 것: 작고 새까만 눈 · 눈 사이·눈 위는 **더 진한** 주황 · 코 아래 짙은 회갈색 입술·입 · 크림은 눈 아래 바깥 볼부터 주둥이를 둥글게 감쌈 · 여러 톤 섞인 털결 · 몸 둘레 전체 들쭉날쭉한 털끝.
+방법: 그림을 설명해 새로 그리게 하지 말고, 큰 도트 포메 한 장을 첨부해 "도트만 지우고 그대로 다시 그리기"(옮겨 그리기).
+
+```
+Redraw the attached pixel-art Pomeranian as a smooth soft-cartoon illustration. This is a TRACE, not a new design: keep the same dog, the same pose, the same proportions and every feature exactly where it is. Only the pixels go away - replace the square pixel edges with smooth shapes and soft lines.
+
+Keep these exactly as in the picture:
+- EYES: small, solid black, round, with one tiny white highlight. Same size and position as in the picture - do not enlarge them, no brown iris.
+- FOREHEAD and the area between and above the eyes: a DARKER orange than the rest of the head, just like the picture.
+- MUZZLE and MOUTH: the small short cream muzzle with the black nose, and under the nose the dark grey-brown lips and mouth line exactly as in the picture.
+- CREAM AREAS: cream starting below the eyes on the outer cheeks, wrapping around the muzzle, and running down the chest in a V to between the front legs. Everything else orange.
+- FUR: several tones of orange mixed in streaks like the picture, not one flat color. Jagged little fur tips all along the outline of the head, ears, cheeks, body and tail.
+- EARS, LEGS, PAWS, TAIL: same shape, size and colors as in the picture.
+
+STYLE: smooth clean shapes, no pixels, no squares. Dark-brown outline that follows the jagged fur tips. Soft shading, two or three tones per color area. Must still read clearly at only 110 pixels tall.
+
+FRONT VIEW, sitting, facing the viewer. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
