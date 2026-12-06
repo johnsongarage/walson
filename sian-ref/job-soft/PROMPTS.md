@@ -561,3 +561,9 @@ POSE: sitting, full body, the body turned three-quarters to the right, the face 
 One dog only, centered, about 80% of the picture height, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 ```
+
+#### 견본 + 특징 글, 사진 없이 한 번에 — 결과 (12/06) ✓ 방식 통과
+맞음: 소프트 카툰 그림체 · 포메 털(중간 크기 뾰족한 털 뭉치) · 흰 털 · 분홍갈색 코 · 흰자 없는 짙은 눈 · 눈 위 점 없음 · 입 밑 짙은 점 + 작은 이 · 웃지 않는 얼굴 · 분홍 조끼 · 큰 털 꼬리.
+아쉬움: 사진보다 털 부피가 적어 날씬함(사진은 머리·가슴이 한 덩어리 털공) · 귀가 크고 뾰족(사진은 작고 둥글게 묻힘) · 조끼가 몸 전체 스웨터로 · 비율 16:9로 나옴(1:1 지정 필요).
+→ 이 셋은 특징 글 한 줄씩으로 고칠 것. 앱 흐름 확정안: ① 사진 → 특징 글(Gemini 글 응답) ② 그림체 견본 + 특징 글 → 캐릭터(사진 안 보냄).
+남은 시험: ①을 실제 모델에 맡긴 글로도 되는지 · 털결이 다른 개(단모 비글·곱슬 푸들)에서 포메 견본이 털을 덧붙이지 않는지 — 붙이면 털결별 견본 2~3장(솜털·곱슬·단모).
