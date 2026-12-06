@@ -1,0 +1,63 @@
+# 소프트 카툰 판(초록 바탕 3×3) → 컷마다 투명 바탕 webp (도트로 줄이지 않음 — 매끈한 그림 그대로)
+# 12/06 가르시아 "소프트카툰 전환테스트" — 시안 softcartoon-sian.html
+# 쓰는 법: python3 _dev/softcartoon-cut.py  (SHEETS에 한 줄 더하면 그 판도)
+import os, sys, json
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NAMES = {
+    'copter': ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'],   # dog-sheet.js copter
+    '3x3': ['sit1', 'sit2', 'sleep', 'walk1', 'walkmid', 'poop', 'happy', 'growl', 'belly'],   # dog-sheet.js 3x3
+}
+SHEETS = [('bordercollie', 'copter', 'bordercollie_copter.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp')]
+
+
+def key(cell):
+    f = cell.astype(np.float32)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    # 초록 우세 정도: g가 r·b 중 큰 것보다 얼마나 큰가
+    dom = g - np.maximum(r, b)
+    a = np.clip(1 - (dom - 25) / 55, 0, 1)          # 25 아래면 불투명, 80 넘으면 투명 — 털 끝은 반투명
+    # 바탕과 이어진 초록만 빼기(그림 속 초록은 남김)
+    green = dom > 25
+    lab, _ = ndi.label(green)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    bg = np.isin(lab, list(edge))
+    # 다리 사이처럼 갇힌 바탕도 — 강아지 그림엔 형광 초록이 없어서 진한 초록 덩어리는 다 바탕
+    bg |= ndi.binary_dilation(dom > 45, iterations=1)
+    bg = ndi.binary_dilation(bg, iterations=1)
+    a = np.where(bg, a, 1.0)
+    # 그림자(진한 초록 타원)도 바탕으로
+    # 초록 번짐 빼기: g를 max(r,b)로 눌러 둠(반투명 가장자리)
+    g2 = np.where(a < 1, np.minimum(g, np.maximum(r, b) + 8), g)
+    out = np.dstack([r, g2, b, a * 255]).clip(0, 255).astype(np.uint8)
+    # 가장 큰 덩어리와 가까운 것만(옆 칸 부스러기 빼기)
+    solid = a > 0.5
+    fl, k = ndi.label(ndi.binary_dilation(solid, iterations=6))
+    if k > 1:
+        sizes = ndi.sum(solid, fl, range(1, k + 1))
+        keep = fl == (1 + int(np.argmax(sizes)))
+        out[..., 3] = np.where(keep, out[..., 3], 0)
+    return out
+
+
+def trim(im, pad=4):
+    a = np.asarray(im)[..., 3]
+    ys, xs = np.nonzero(a > 8)
+    return im.crop((max(0, xs.min() - pad), max(0, ys.min() - pad), min(im.width, xs.max() + pad + 1), min(im.height, ys.max() + pad + 1)))
+
+
+info = {}
+for dog, kind, fn in SHEETS:
+    rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
+    H, W = rgb.shape[:2]
+    out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
+    for i, name in enumerate(NAMES[kind]):
+        r, c = divmod(i, 3)
+        cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
+        im = trim(Image.fromarray(key(cell), 'RGBA'))
+        im.save(os.path.join(out, name + '.webp'), quality=90, method=6)
+        info.setdefault(dog + '/' + kind, {})[name] = [im.width, im.height]
+print(json.dumps(info))

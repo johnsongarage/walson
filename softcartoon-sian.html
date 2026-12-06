@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소프트 카툰 전환 테스트 1판 — 보더콜리 · 새 기본 아지트 프롬프트</title>
+<script src="theme.js?v=18"></script>
+<style>
+  /* 12/06 가르시아 "소프트카툰 전환테스트 시작 — 시안으로 우선 올려주고, 보더콜리로 소프트 카툰 반영(꼬리콥터·3x3) ·
+     바로 작업하지 말고 소프트 카툰으로 새 기본 아지트를 생성 후 그 위에 · 아지트 화면을 지금보다 넓게 · 초반에 휑하지 않게 기본 것들은 들어 있는 버전 — 프롬프트로 줘".
+     앱에는 아무것도 넣지 않는다(azit.html 그대로). 컷은 _dev/softcartoon-cut.py → icons/soft/bordercollie/. 이 화면은 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', -apple-system, sans-serif; background: var(--bg, #f4ead3); color: var(--ink, #2c2018); font-size: 16px; line-height: 1.6; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 80px; }
+  h1 { font-size: 24px; font-weight: 900; margin: 0 0 6px; }
+  h2 { font-size: 19px; font-weight: 900; margin: 40px 0 10px; }
+  h3 { font-size: 16px; font-weight: 900; margin: 22px 0 6px; }
+  p, li { color: var(--ink-soft, #6b5a46); }
+  b { color: var(--ink, #2c2018); }
+  .card { background: var(--panel, #fffdf7); border: 1px solid var(--panel-border, #e3d3b4); border-radius: 14px; padding: 14px 16px; }
+  .warn { border-left: 5px solid var(--hl, #f2b52f); }
+
+  /* 방 미리 보기 */
+  .stage { position: relative; width: 100%; max-width: 640px; margin: 10px auto 0; aspect-ratio: 1930 / 1536; border-radius: 14px; overflow: hidden; background: #efe6d8; touch-action: manipulation; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .tag { position: absolute; left: 8px; top: 8px; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.85); color: #4a3a2a; padding: 2px 8px; border-radius: 8px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 0; }
+  .btns button { font: inherit; font-size: 15px; font-weight: 800; padding: 9px 14px; border-radius: 12px; border: 1.5px solid var(--line, #2c2018); background: var(--panel, #fffdf7); color: var(--ink, #2c2018); cursor: pointer; }
+  .btns button.on { background: var(--accent, #f2b52f); color: var(--accent-ink, #2c2018); }
+  .seg { display: flex; gap: 6px; justify-content: center; margin-top: 8px; font-size: 14px; }
+  .seg label { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft, #6b5a46); }
+
+  /* 컷 표 */
+  .cuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cut { background: repeating-conic-gradient(#e9e2d6 0 25%, #f6f1e8 0 50%) 0 0 / 16px 16px; border-radius: 10px; padding: 6px; text-align: center; }
+  .cut img { width: 100%; height: 120px; object-fit: contain; display: block; }
+  .cut span { display: block; font-size: 14px; font-weight: 800; color: #3b2e22; }
+  .cut small { display: block; font-size: 13px; color: #7a6a56; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .cut img { height: 90px; } }
+  .sheet img { width: 100%; border-radius: 10px; display: block; }
+
+  /* 프롬프트 */
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.55; background: #1f1b17; color: #f2ead8; padding: 14px; border-radius: 12px; margin: 6px 0 0; }
+  .copy { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--line, #2c2018); background: var(--panel, #fffdf7); color: var(--ink, #2c2018); cursor: pointer; float: right; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--panel, #fffdf7); border: 1px solid var(--panel-border, #e3d3b4); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--panel-border, #e3d3b4); vertical-align: top; }
+  th { background: var(--accent-tint, #fbe3a4); color: var(--ink, #2c2018); font-weight: 800; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>소프트 카툰 전환 테스트 1판 — 보더콜리</h1>
+  <p>받은 두 판(꼬리콥터 9컷 · 3×3 동작)을 잘라 지금 방 위에서 움직여 본다. <b>앱에는 아직 안 넣음</b> — 새 소프트 카툰 기본 아지트를 받은 뒤 그 위에 다시 올린다. 아래 <a href="#prompt">새 기본 아지트 프롬프트</a>.</p>
+
+  <h2>1. 방에서 움직여 보기</h2>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><span class="tag" id="bgtag">임시 바탕: 지금 크림 방</span></div>
+  <div class="btns" id="acts">
+    <button data-a="walk" class="on">걷기</button>
+    <button data-a="rest">쉬기(갸웃·배·졸기)</button>
+    <button data-a="happy">톡 — 웃기</button>
+    <button data-a="growl">당황·으르렁</button>
+    <button data-a="poop">응가</button>
+    <button data-a="copter">꼬리콥터</button>
+  </div>
+  <div class="seg">
+    <label><input type="radio" name="sz" value="44"> 지금 크기(44점)</label>
+    <label><input type="radio" name="sz" value="56" checked> 조금 크게(56점)</label>
+    <label><input type="radio" name="sz" value="dot"> 지금 도트 보더콜리와 나란히</label>
+  </div>
+  <p style="text-align:center;font-size:14px">걷기는 지금 앱과 같이 두 장(walk1 ↔ walkmid)을 0.16초마다. 꼬리콥터 프로펠러는 임시(꼬리 끝 어림) — 앱에 넣을 땐 꼬리콥터 블록이 그림.</p>
+
+  <h2>2. 자른 컷 — 앱 이름 그대로</h2>
+  <div class="two">
+    <div>
+      <h3>꼬리콥터 9컷 <small>(dog-sheet.js copter)</small></h3>
+      <div class="cuts" id="cutsA"></div>
+    </div>
+    <div>
+      <h3>3×3 동작 <small>(dog-sheet.js 3x3 · 움직이는 우리 개와 같은 칸)</small></h3>
+      <div class="cuts" id="cutsB"></div>
+    </div>
+  </div>
+  <details style="margin-top:12px"><summary>받은 원판 두 장</summary>
+    <div class="two sheet" style="margin-top:8px"><img src="sian-ref/softcartoon/bordercollie_copter.webp" alt="꼬리콥터 원판"><img src="sian-ref/softcartoon/bordercollie_3x3.webp" alt="3×3 원판"></div>
+  </details>
+
+  <h3>보면서 걸린 것</h3>
+  <div class="card warn">
+    <ul style="margin:0;padding-left:20px">
+      <li><b>두 판이 다른 개처럼 보임</b> — 꼬리콥터 판은 황갈색 눈썹·다리가 또렷한 삼색, 3×3 판은 흑백에 갈색이 옅음. 앱에서 꼬리콥터로 넘어가는 순간 털색이 바뀐다. 다시 받을 땐 3×3 판 앉은 컷(sit1)을 참고 그림으로 붙이고 "same dog, same markings"를 넣는다(아래 프롬프트 D).</li>
+      <li>선 굵기·색칠 단계는 두 판이 같음 — 화풍은 이대로 기준으로 삼아도 됨.</li>
+      <li>꼬리콥터 컷의 꼬리는 세운 그림이라 날개는 앱이 그리는 4판 방식(PROMPTS-4)과 맞음.</li>
+      <li>컷 하나가 300점 안팎 — 방 한 점 = 원본 4.5픽셀로 그리면 강아지 44점 = 약 200픽셀이라 지금 폰 화면엔 넉넉. 넓힌 방(아래)에서도 충분.</li>
+      <li>CLAUDE.md "아지트는 도트 하나"(12/01)와 다른 화풍이라 지금은 시안만. 앱에 넣을지는 새 방까지 보고 정함.</li>
+    </ul>
+  </div>
+
+  <h2 id="prompt">3. 새 기본 아지트 — 소프트 카툰 · 넓게 · 기본 살림 있는 방</h2>
+  <table>
+    <tr><th>무엇을</th><td>지금 방(크림, 429×341점 · 가로:세로 1.26)보다 <b>가로를 약 1.4배</b> 넓힌 16:10 방. 바닥 기울기는 지금과 같은 22°(5칸에 2칸) — 걷기·자리 셈(u·h)을 그대로 쓰려고.</td></tr>
+    <tr><th>받는 것</th><td><b>A</b> 살림 있는 완성 방(목표 그림) → 같은 대화에서 <b>B</b> 같은 방의 빈 껍데기(앱 바탕 — 벽·바닥·문·창·커튼만) → <b>C</b> 기본 소품 한 판(따로 옮길 수 있게) → <b>D</b> 보더콜리 털색 맞춘 꼬리콥터 다시 받기.</td></tr>
+    <tr><th>왜 A·B·C를 나누나</th><td>살림을 방 그림에 박아 버리면 옮기기·빼기·색 바꾸기가 안 됨. A는 "이렇게 보이면 된다"는 정답 그림, 앱엔 B 위에 C 소품을 지금처럼 얹는다.</td></tr>
+    <tr><th>기본 살림</th><td>방석 침대 · 밥그릇·물그릇 · 배변판 · 장난감 바구니(공) · 동그란 러그 · 벽 선반(작은 화분·빈 액자) · 구석 큰 화분 · 스탠드 조명. 가운데 바닥과 벽 일부는 <b>비워 둠</b>(강아지 길 · 산책 선물이 들어올 자리).</td></tr>
+    <tr><th>붙이는 그림</th><td>그림 1 = 3×3 판(<code>sian-ref/softcartoon/bordercollie_3x3.webp</code>) — 화풍 참고만. 그림 2 = 지금 방 <code>icons/azit-hd/room-1x.webp</code> — 각도·문·창 자리 참고만.</td></tr>
+  </table>
+
+  <div class="card warn" style="margin-top:12px">
+    <b>지금 정한 것과 부딪히는 것</b>
+    <ul style="margin:6px 0 0;padding-left:20px">
+      <li>첫 아지트 소개는 빈 방에서 "그런데… 아직 아무것도 없네요?" → 모델하우스 → 입주식 흐름이고, 12/04 결정("첫날 방이 차 있으면 채워 가는 재미가 줄어" — 원조 소품을 산책마다 하나씩)도 같은 이유. 기본 살림이 들어간 방으로 가면 그 대사·모델하우스 대비를 다시 써야 함.</li>
+      <li>제안: 기본 살림은 <b>쓸모 있는 것(밥·잠·배변·러그)</b>까지만 처음부터, 꾸밈 소품(액자·조명·화분)은 첫 산책들 선물로 돌리면 "휑하지 않음"과 "채워 가는 재미"를 둘 다 지킬 수 있음 — C 판은 다 받아 두고 어느 것을 처음에 줄지는 그때 정하면 됨.</li>
+    </ul>
+  </div>
+
+  <h3>A. 살림 있는 완성 방 (목표 그림)</h3>
+  <button class="copy" data-c="pA">복사</button>
+  <pre id="pA">Create a brand-new image from scratch. The attached images are references only — do not edit, trace or blend them, and nothing from them may appear directly in the result.
+- Image 1 (style reference): a sheet of dog drawings. Match EXACTLY its art style — soft cartoon illustration with clean, even-weight dark charcoal-brown outlines, flat cel colors with one soft shading step and gentle highlights, warm slightly muted palette, cozy picture-book / mobile-game look. Do NOT draw the dog.
+- Image 2 (layout reference): the current room. Use it only for the camera angle and where the door and window go.
+
+Draw ONE cozy isometric room — a small dog's home ("dog hideout") — like a dollhouse cut-away seen from the front corner at a 3/4 view: a left wall and a right wall meeting at the back corner, and a wide wooden floor. The back corner sits at the horizontal center of the image.
+Angle: floor edges and wall bottoms follow lines at about 22 degrees (2 up for every 5 across) — flatter than a standard isometric view, exactly like Image 2.
+The room is WIDE: the floor is about 1.4 times wider than in Image 2, both walls longer, same wall height.
+Walls: upper part cream wallpaper with a very faint tiny paw-print pattern; lower part white wainscot panels with a thin wooden rail. Show the wall and floor cut edges as a thin clean border, like a dollhouse cross-section.
+Left wall: a small arched wooden door near the left end. Right wall: a window with blue sky and green trees outside, cream curtains tied back.
+Floor: warm honey wood planks running along the left wall direction.
+
+Basic furniture — everything against the walls or at the edges, leaving the middle of the floor OPEN for the dog to walk and for more furniture later:
+1. a round plush dog bed cushion (beige with a soft rim), on the floor under the window
+2. a small wooden feeder stand with two bowls (kibble and water), near the left wall a little right of the door
+3. a pee pad (white square with a pale blue edge), in the front-left part of the floor
+4. a small woven basket holding a tennis ball and a rope toy, near the right wall
+5. a soft round rug in pale oat color, flat on the floor in the middle (low contrast, nothing on it)
+6. a wooden wall shelf on the right wall, left of the window, with a tiny potted plant and an empty little photo frame
+7. a tall potted plant on the floor in the back corner
+8. a simple floor lamp with a cream shade, near the right end of the right wall
+Leave the middle of the left wall and the right end of the left wall empty (space for frames later).
+Scale: the dog bed fits a medium dog; it is about one sixth of the floor's width.
+Lighting: soft daylight from the window, gentle contact shadows under objects only.
+Outside the room: a plain flat warm background (#EFE6D8), nothing else.
+No dog, no people, no characters, no text, letters, numbers or logos, no watermark. Not pixel art, not 3D render, not painterly, no grain, no blur.
+Landscape 16:10, at least 2400 × 1500.</pre>
+
+  <h3>B. 같은 방 빈 껍데기 (앱 바탕) — A와 같은 대화에서</h3>
+  <button class="copy" data-c="pB">복사</button>
+  <pre id="pB">Now the SAME room — same camera, same size, same position, pixel-for-pixel the same walls, door, window, curtains, wainscot and floor.
+Remove ALL furniture and objects: the dog bed, feeder and bowls, pee pad, basket and toys, rug, wall shelf and everything on it, both plants and the floor lamp, and their shadows.
+Fill the uncovered floor planks and wall naturally so nothing looks missing. Keep the background color outside the room exactly the same.
+No text, no logos, no watermark. Same 16:10 size.</pre>
+
+  <h3>C. 기본 소품 한 판 — A와 같은 대화에서</h3>
+  <button class="copy" data-c="pC">복사</button>
+  <pre id="pC">Now draw the furniture from that room as separate game assets, on ONE sheet: a 3 × 3 grid, one object per cell, each object fully inside its cell with a clear margin.
+Exactly the same style, colors, line weight and size relative to each other as in the room picture.
+Row 1: the round dog bed cushion · the wooden feeder with two bowls (kibble and water) · the pee pad
+Row 2: the woven basket with the tennis ball and rope toy · the round rug · the tall potted plant
+Row 3: the floor lamp · the wooden wall shelf with the tiny plant and empty photo frame · an empty wooden photo frame for the wall
+Floor objects: same isometric angle as the room — their front faces the lower left and their side faces the lower right, edges at about 22 degrees (2 up for every 5 across).
+Wall objects (shelf, frame): hanging flat on the RIGHT wall, seen from the room's front corner (left side slightly nearer the viewer, top and bottom edges rising to the right at about 22 degrees).
+Pure white background (#FFFFFF), including gaps inside objects. No floor, no wall, no cast shadow, no dog, no text, letters or logos, no grid lines, no watermark. Square image, at least 2048 × 2048.</pre>
+
+  <h3>D. 꼬리콥터 9컷 다시 받기 — 털색 맞추기</h3>
+  <button class="copy" data-c="pD">복사</button>
+  <pre id="pD">Image 1 is the dog we use everywhere (a 3 × 3 sheet of the same border collie). Redraw the attached tail-copter sheet (Image 2) as the SAME DOG as Image 1:
+same black-and-white coat, same small brown cheek and eyebrow markings — no extra tan on the legs or chest — same face, ears and line style.
+Keep Image 2's nine poses, their order and framing exactly: row 1 wag · tail spinning over the back · tail spinning low; row 2 crouch · jump · flying; row 3 flying (other legs) · flailing in surprise · flopped on the floor.
+Solid bright green background (#00FF00), no shadows on the ground, no text, no grid lines. Square image, 1024 × 1024 or larger.</pre>
+
+  <h3>받은 뒤</h3>
+  <ul>
+    <li>A·B·C를 이 대화에 올려 주면 이 시안에 바탕 바꿔 끼우기([지금 방]/[소프트 카툰 방])를 붙이고 같은 강아지를 다시 올려 본다.</li>
+    <li>컷 자르기: <code>python3 _dev/softcartoon-cut.py</code>(초록 바탕 판 — <code>SHEETS</code>에 한 줄). 매끈한 그림 그대로, 도트로 줄이지 않음.</li>
+  </ul>
+</main>
+
+<script>
+(function () {
+  var COPTER = ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
+  var M33 = ['sit1', 'sit2', 'sleep', 'walk1', 'walkmid', 'poop', 'happy', 'growl', 'belly'];
+  var KO = { wag: '살랑', spin1: '빙글(넘김)', spin2: '빙글(아래)', crouch: '웅크림', jump: '폴짝', fly1: '비행', fly2: '비행(반대 발)', flail: '허우적', land: '철퍼덕',
+    sit1: '앉기', sit2: '갸웃', sleep: '졸기', walk1: '걷기', walkmid: '걷기 중간', poop: '응가', happy: '웃기', growl: '으르렁', belly: '배 보이기' };
+  var V = '?v=1', BASE = 'icons/soft/bordercollie/';
+  function src(n) { return BASE + (COPTER.indexOf(n) >= 0 ? 'copter/' : '3x3/') + n + '.webp' + V; }
+  function fill(id, list) {
+    document.getElementById(id).innerHTML = list.map(function (n) {
+      return '<div class="cut"><img src="' + src(n) + '" alt="' + KO[n] + '" loading="lazy"><span>' + KO[n] + '</span><small>' + n + '</small></div>';
+    }).join('');
+  }
+  fill('cutsA', COPTER); fill('cutsB', M33);
+
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.onclick = function () {
+      var t = document.getElementById(b.dataset.c).textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '복사됨'; setTimeout(function () { b.textContent = '복사'; }, 1400); }, function () { alert('길게 눌러 직접 복사해 주세요'); });
+    };
+  });
+
+  // ── 방 미리 보기: 방 한 점 = 원본 4.5픽셀(azit.html HS)과 같은 셈
+  var RW = 1930 / 4.5, RH = 1536 / 4.5;
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), stage = document.getElementById('stage');
+  var img = {}, room = new Image(), dot = new Image();
+  room.src = 'icons/azit-hd/room.webp'; dot.src = 'icons/dot-dogs/px/bordercollie.png';
+  COPTER.concat(M33).forEach(function (n) { var i = new Image(); i.src = src(n); img[n] = i; });
+  var SIT_H = 276;   // 3x3 sit1 원본 높이(px) — 이 높이가 강아지 크기(점)
+  var size = 56, sideDot = false;
+  document.querySelectorAll('input[name=sz]').forEach(function (r) {
+    r.onchange = function () { if (r.value === 'dot') { sideDot = true; size = 44; } else { sideDot = false; size = +r.value; } };
+  });
+
+  // 바닥 위 길: 방 점 좌표(대충 바닥 가운데 띠)
+  var dog = { x: 190, y: 270, dir: 1, act: 'walk', t: 0, step: 0, seq: null };
+  var acts = document.getElementById('acts');
+  acts.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    acts.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    start(b.dataset.a);
+  };
+  function start(a) { dog.act = a; dog.t = 0; }
+
+  function pose(dt) {
+    dog.t += dt;
+    var t = dog.t, a = dog.act;
+    if (a === 'walk') {
+      dog.x += dog.dir * 22 * dt;
+      if (dog.x > 300) dog.dir = -1; if (dog.x < 110) dog.dir = 1;
+      dog.y = 262 + (dog.x - 200) * -0.12;
+      return { n: Math.floor(t / 0.16) % 2 ? 'walkmid' : 'walk1', lift: 0 };
+    }
+    if (a === 'rest') { var r = ['sit1', 'sit2', 'sit1', 'belly', 'sleep', 'sleep']; return { n: r[Math.floor(t / 1.4) % r.length], lift: 0 }; }
+    if (a === 'happy') { if (t > 2.2) start('rest'); return { n: 'happy', lift: Math.abs(Math.sin(t * 9)) * 3 * (t < 1 ? 1 : 0) }; }
+    if (a === 'growl') { if (t > 2.4) start('rest'); return { n: 'growl', lift: 0, shake: t < 0.5 ? Math.sin(t * 60) * 1.2 : 0 }; }
+    if (a === 'poop') { if (t > 2.6) start('rest'); return { n: 'poop', lift: 0 }; }
+    if (a === 'copter') {
+      // 살랑 → 빙글 → 웅크림 → 폴짝 → 비행(번갈아) → 허우적 → 철퍼덕 → 앉기
+      if (t < 0.6) return { n: 'wag', lift: 0 };
+      if (t < 1.5) return { n: Math.floor(t / 0.1) % 2 ? 'spin1' : 'spin2', lift: 0, rotor: 1 };
+      if (t < 1.8) return { n: 'crouch', lift: 0, rotor: 1 };
+      if (t < 2.1) return { n: 'jump', lift: (t - 1.8) / 0.3 * 18, rotor: 1 };
+      if (t < 4.6) { var k = t - 2.1; return { n: Math.floor(t / 0.12) % 2 ? 'fly1' : 'fly2', lift: 18 + Math.min(k, 1) * 26 + Math.sin(k * 4) * 4, dx: Math.sin(k * 1.3) * 30, rotor: 1 }; }
+      if (t < 5.2) { var f = (t - 4.6) / 0.6; return { n: 'flail', lift: 44 * (1 - f * f), dx: Math.sin(2.5 * 1.3) * 30 }; }
+      if (t < 6.6) return { n: 'land', lift: 0, dx: Math.sin(2.5 * 1.3) * 30 };
+      start('rest'); return { n: 'sit1', lift: 0 };
+    }
+    return { n: 'sit1', lift: 0 };
+  }
+
+  var last = 0, ang = 0;
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; ang += dt * 40;
+    var W = stage.clientWidth, H = stage.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var s = cv.width / RW;   // 화면 픽셀 / 방 점
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    if (room.complete && room.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(room, 0, 0, cv.width, cv.height); }
+    var p = pose(dt), im = img[p.n];
+    if (im && im.complete && im.naturalWidth) {
+      var k = size / SIT_H;                     // 방 점 / 원본 px
+      var w = im.naturalWidth * k, h = im.naturalHeight * k;
+      var x = dog.x + (p.dx || 0) + (p.shake || 0), y = dog.y - (p.lift || 0);
+      // 그림자
+      g.fillStyle = 'rgba(60,40,20,' + (0.22 - Math.min(0.15, (p.lift || 0) / 300)) + ')';
+      g.beginPath(); g.ellipse(x * s, dog.y * s, w * 0.36 * s * (1 - (p.lift || 0) / 160), 3.2 * s, 0, 0, Math.PI * 2); g.fill();
+      var flip = dog.dir < 0 && dog.act === 'walk';
+      g.save(); g.translate(x * s, y * s); if (flip) g.scale(-1, 1);
+      if (p.rotor) {   // 임시 프로펠러: 꼬리 끝 어림(그림 왼쪽 위)
+        var tx = -w * 0.42 * s, ty = -h * 0.92 * s;
+        g.save(); g.translate(tx, ty); g.rotate(ang);
+        for (var i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(7 * s, 0, 7 * s, 1.6 * s, 0, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+      }
+      g.drawImage(im, -w / 2 * s, -h * s, w * s, h * s);
+      g.restore();
+      if (sideDot && dot.complete && dot.naturalWidth) {
+        g.imageSmoothingEnabled = false;
+        var dh = 44, dw = dot.naturalWidth * dh / dot.naturalHeight;
+        g.drawImage(dot, (250 - dw / 2) * s, (300 - dh) * s, dw * s, dh * s);
+        g.imageSmoothingEnabled = true;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
