@@ -414,8 +414,7 @@
       again.textContent = st.cands.length ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
       var waitQ = pending().char;
       if (waitQ && !st.busy && !st.cands.length) {   // 맡겨 둔 사진이 있으면 — 언제까지인지(게이지는 실제 시각대로)
-        var hr = Math.max(1, Math.ceil((waitQ.due - Date.now()) / 3600e3));
-        st.err = st.err || ('사진을 맡겨 두었어요. 늦어도 ' + hr + '시간 안에 방에 와요.');
+        st.err = st.err || '사진을 맡겨 두었어요. 하루 안에 방에 와요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
       }
       msg.textContent = st.paused ? errText({ why: 'paused' }) : st.err;
       ask.hidden = !(st.full && st.photo && !st.busy && st.qOK);
