@@ -47,6 +47,12 @@
   .cmp { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
   .cmp .it .pic { height: 96px; gap: 6px; }
   .cmp .it img { max-height: 90px; max-width: 46%; }
+  .it.bad { border: 2px solid #b4402f; background: #fdf0ec; }
+  .tag.bad { background: #b4402f; color: #fff; }
+  .tag.ok { background: #dfeedd; color: #2f5b2a; }
+  .redo { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; border-top: 1px solid rgba(44,32,24,.15); padding: 8px 0; }
+  .redo:first-of-type { border-top: 0; }
+  .redo img { max-width: 96px; max-height: 90px; }
   .count { font-size: 14px; color: var(--ink-soft, #6b5a48); }
   .fgrid { display: grid; gap: 10px; }
   .fgrid label { display: grid; gap: 4px; font-size: 14px; font-weight: 800; }
@@ -99,6 +105,14 @@
     </ol>
   </div>
   <div id="sheets"></div>
+
+  <h2 id="check">받은 판 검사</h2>
+  <p>받은 판은 칸마다 잘라 지금 그림(왼쪽)과 나란히 놓고, 도트가 남았는지 저절로 재요. 도트가 남은 칸은 빨간 테두리예요 — 앱에 넣지 않고 아래 '새로 만들기'로 옮겨요.</p>
+  <div id="checks"></div>
+
+  <h2 id="redo">새로 만들기</h2>
+  <p>참고 판으로 화풍만 바꾸는 길에서 빼고, 표준 프롬프트로 처음부터 새로 받을 것이에요.</p>
+  <div class="box" id="redo-list"></div>
 
   <h2 id="std">새 소품 표준 프롬프트</h2>
   <p>앞으로 새 소품을 받을 땐 이 틀로 받아요. 아래 칸을 채우면 프롬프트가 만들어져요. 그림 AI엔 화풍 견본(C 판)을 같이 올려요.</p>
@@ -393,6 +407,46 @@
     setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
   };
   fv('std-sty').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/items_c.webp'; a.download = 'walson-soft-style.webp'; a.click(); };
+
+  // ── 받은 판 검사 + 새로 만들기 ──
+  // 검사 값은 _dev/softcartoon-check.py가 icons/soft/check.json에 적는다(도트 점수 > dotMax = 도트 남음).
+  // 눈으로 본 문제(번짐 등)는 아래 SEEN에 손으로 — [판, 이름, 까닭].
+  var SEEN = [['c2', 'pee_pad', '오른쪽 아래 안쪽 가장자리가 번졌어요 — 다음 판에서 다시 받거나 새로 만들어요']];
+  // 새로 만들 때 표준 프롬프트에 미리 채울 말 — [놓는 곳, 모양·색·재질]
+  var REDO_DESC = {
+    plant_pot: ['floor', '테라코타 화분에 넓적한 초록 잎이 위로 퍼진 작은 관엽식물, 흙이 살짝 보이게'],
+    pee_pad: ['flat', '모서리가 살짝 둥근 깔끔한 직사각형 패드, 흰 흡수면에 하늘색 테두리, 얇은 두께가 보이게']
+  };
+  var SHEET_NM = { '1a': '1-A 먹고 놀기', c2: 'C 판 다듬은 판' };
+  function nameOf(n) { for (var i = 0; i < A.length; i++) if (A[i][0] === n) return A[i][1]; return n; }
+  function seenOf(sid, n) { for (var i = 0; i < SEEN.length; i++) if (SEEN[i][0] === sid && SEEN[i][1] === n) return SEEN[i][2]; return ''; }
+  fetch('icons/soft/check.json' + V).then(function (r) { return r.json(); }).then(function (ck) {
+    var redo = [];
+    document.getElementById('checks').innerHTML = ck.sheets.map(function (sh) {
+      return '<h3 style="font-size:16px;margin:14px 0 6px">' + esc(SHEET_NM[sh.id] || sh.id) + ' <a style="font-size:14px;font-weight:600" href="' + sh.src + '" target="_blank">원본</a></h3><div class="cmp">' +
+        sh.cells.map(function (c) {
+          var seen = seenOf(sh.id, c.name), bad = c.bad || seen;
+          if (bad) redo.push({ sid: sh.id, name: c.name, why: c.bad ? '도트가 남았어요(점수 ' + c.dot + ')' : seen });
+          return '<div class="it' + (bad ? ' bad' : '') + '"><div class="pic"><img loading="lazy" src="' + src(c.name) + '" alt="지금">' +
+            '<img loading="lazy" src="icons/soft/' + sh.id + '/' + c.name + '.webp' + V + '" alt="받은 그림"></div>' +
+            '<div class="nm">' + esc(nameOf(c.name)) + '</div><div>' +
+            (c.bad ? '<span class="tag bad">도트 남음 ' + c.dot + '</span>' : seen ? '<span class="tag bad">다시 받기</span>' : '<span class="tag ok">통과 ' + c.dot + '</span>') + '</div></div>';
+        }).join('') + '</div>';
+    }).join('');
+    document.getElementById('redo-list').innerHTML = redo.length ? redo.map(function (r, i) {
+      return '<div class="redo"><img src="icons/soft/' + r.sid + '/' + r.name + '.webp' + V + '" alt=""><div><b>' + esc(nameOf(r.name)) + '</b> <span class="sub">' + esc(SHEET_NM[r.sid] || r.sid) + '</span>' +
+        '<div class="sub" style="font-size:14px">' + esc(r.why) + '</div>' +
+        '<div class="row"><button class="btn" data-redo="' + i + '">표준 프롬프트에 채우기</button></div></div></div>';
+    }).join('') : '<div class="sub">지금은 없어요.</div>';
+    [].forEach.call(document.querySelectorAll('[data-redo]'), function (b) {
+      b.onclick = function () {
+        var r = redo[+b.getAttribute('data-redo')], d = REDO_DESC[r.name] || ['floor', ''];
+        fv('f-name').value = nameOf(r.name); fv('f-place').value = d[0]; fv('f-desc').value = d[1];
+        ['pair', 'text', 'ride', 'slot', 'many'].forEach(function (k) { fv('f-' + k).checked = false; });
+        stdShow(); document.getElementById('std').scrollIntoView({ behavior: 'smooth' });
+      };
+    });
+  }, function () { document.getElementById('checks').innerHTML = '<div class="sub">검사 값을 못 읽었어요.</div>'; });
 
   // ── C 판 비교 ──
   var C = [['feeder_wood_2bowl', 'feeder', '밥그릇'], ['pee_pad', 'pad', '배변판'], ['rug_pattern', 'rug', '러그'], ['plant_pot', 'plant', '화분'],
