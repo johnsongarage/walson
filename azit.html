@@ -644,9 +644,13 @@
   .floors .slot { min-width: 60px; }
   /* 소품 색 바꾸기(11/30 Cornerlet 물방울) — 도구 줄 아래 색 칩 줄 */
   .tools .isc { display: flex; align-items: center; gap: 6px; margin: 6px 2px 2px; font-size: 13px; font-weight: 800; }
-  .tools .isc input[type=range] { width: 130px; accent-color: var(--hl); touch-action: none; }
+  .tools .isc .isr { position: relative; width: 120px; height: 30px; flex: none; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .tools .isc .isr::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--line); opacity: .35; }
+  .tools .isc .isf { position: absolute; left: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--hl); }
+  .tools .isc .ise { position: absolute; top: 15px; width: 0; height: 0; }
+  .tools .isc .isk { position: absolute; top: 5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--hl); border: 2px solid var(--line); box-sizing: border-box; }
   .tools .isc .iv { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
-  .tools .isc button.iso { min-width: 0; width: auto; height: 28px; padding: 0 8px; flex-direction: row; font-size: 12.5px; }
+  .tools .isc button.iso { min-width: 28px; width: auto; height: 28px; padding: 0 7px; flex-direction: row; font-size: 12.5px; }
   .tools .dyes { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 236px; margin: 6px auto 2px; }
   .tools .dyes button { width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); box-shadow: none; cursor: pointer; }
   .tools .dyes button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--hl); }
@@ -4739,7 +4743,7 @@
     iscDraft = d; try { localStorage.setItem(ISC_KEY, JSON.stringify(d)); } catch (e) { /* 이 판에서만 */ }
     Object.keys(pics).forEach(function (n) { if (/~/.test(n) && iscBase(n) === spr) delete pics[n]; });   // 색 바꾼 그림은 다시 만든다
     Object.keys(picRaw).forEach(function (n) { if (iscBase(n) === spr) pics[n] = scaledPic(n); });
-    bmpCache = {}; shapeCache = {}; flipCache = {}; slotMemo = {};
+    [bmpCache, shapeCache, flipCache, slotMemo].forEach(function (c) { Object.keys(c).forEach(function (k) { if (iscBase(k.split('|')[0]) === spr) delete c[k]; }); });   // 그 그림 것만(다 비우면 휴대폰에서 끌 때마다 모든 소품을 다시 줄여 멈칫했다)
     staticDirty = true; kick();
   }
   function iscAll() {   // 저장할 값 — 파일 값 위에 초안
@@ -4775,19 +4779,56 @@
     if (window.SpotGitHub && SpotGitHub.putFile) { go(); return; }
     var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; sc.onload = go; sc.onerror = function () { toast('저장 도구를 못 불러왔어요'); }; document.head.appendChild(sc);
   }
+  // 막대는 직접 만든 것(12/06 가르시아 "크기 막대가 있는데 조절 기능이 없어" — 휴대폰 기본 막대(input range)가 방 위 판·눕힌 전체 보기에서 손가락을 못 받았다):
+  // 손가락을 잡아 두고(setPointerCapture) 막대 양 끝 화면 자리를 재서 그 선 위로 비춰 값을 정한다 — 판째 90도 눕혀도 맞다. − + 단추로 0.05씩도
+  var ISC_MIN = 0.5, ISC_MAX = 2, ISC_STEP = 0.05;
   function iscRow(it, s) {
-    var box = el('div', 'isc'), k0 = iscOf(it.spr);
-    var lab = el('span', 'iv', k0.toFixed(2) + '×'), r = document.createElement('input');
-    r.type = 'range'; r.min = '0.5'; r.max = '2'; r.step = '0.05'; r.value = String(k0); r.setAttribute('aria-label', '소품 크기');
-    var stop = function (e) { e.stopPropagation(); };
-    ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'click'].forEach(function (ev) { r.addEventListener(ev, stop); });
-    r.addEventListener('input', function () { var v = +r.value; lab.textContent = v.toFixed(2) + '×'; setItemScale(it.spr, v); });
-    r.addEventListener('change', function () { setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 60); });   // 다 끌면 도구 줄을 새 크기 위로
-    var one = el('button', 'iso', '1×'); one.type = 'button';
-    one.addEventListener('click', function (e) { e.stopPropagation(); setItemScale(it.spr, 1); setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 60); });
-    var sv = el('button', 'iso', '저장'); sv.type = 'button'; sv.title = '모두에게 저장(GitHub 토큰이 없으면 값 복사)';
-    sv.addEventListener('click', function (e) { e.stopPropagation(); iscSave(sv); });
-    box.appendChild(el('span', 'il', '크기')); box.appendChild(r); box.appendChild(lab); box.appendChild(one); box.appendChild(sv);
+    var box = el('div', 'isc'), k = iscOf(it.spr), raf = 0;
+    var lab = el('span', 'iv', k.toFixed(2) + '×');
+    var tr = el('div', 'isr'), fill = el('i', 'isf'), knob = el('b', 'isk'), e0 = el('i', 'ise'), e1 = el('i', 'ise');
+    e0.style.left = '0'; e1.style.right = '0';
+    tr.appendChild(fill); tr.appendChild(e0); tr.appendChild(e1); tr.appendChild(knob);
+    tr.setAttribute('role', 'slider'); tr.setAttribute('aria-label', '소품 크기'); tr.setAttribute('aria-valuemin', ISC_MIN); tr.setAttribute('aria-valuemax', ISC_MAX); tr.tabIndex = 0;
+    function show() {
+      var f = (k - ISC_MIN) / (ISC_MAX - ISC_MIN) * 100;
+      fill.style.width = f + '%'; knob.style.left = f + '%'; lab.textContent = k.toFixed(2) + '×'; tr.setAttribute('aria-valuenow', k.toFixed(2));
+    }
+    function set(v) {
+      v = Math.max(ISC_MIN, Math.min(ISC_MAX, Math.round(v / ISC_STEP) * ISC_STEP)); v = Math.round(v * 100) / 100;
+      if (v === k) return; k = v; show();
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; setItemScale(it.spr, k); });
+    }
+    function settle() { setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 80); }   // 다 끌면 도구 줄을 새 크기 위로
+    function atPtr(e) {
+      var a = e0.getBoundingClientRect(), b = e1.getBoundingClientRect();
+      var ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      var t = Math.max(0, Math.min(1, ((e.clientX - ax) * dx + (e.clientY - ay) * dy) / L));
+      set(ISC_MIN + t * (ISC_MAX - ISC_MIN));
+    }
+    var on = false;
+    tr.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); on = true; try { tr.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } atPtr(e); });
+    tr.addEventListener('pointermove', function (e) { if (!on) return; e.preventDefault(); e.stopPropagation(); atPtr(e); });
+    var up = function (e) { if (!on) return; on = false; e.stopPropagation(); settle(); };
+    tr.addEventListener('pointerup', up); tr.addEventListener('pointercancel', up);
+    ['touchstart', 'touchmove', 'click', 'mousedown'].forEach(function (ev) { tr.addEventListener(ev, function (e) { e.stopPropagation(); if (ev === 'touchmove') e.preventDefault(); }, { passive: false }); });
+    tr.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { set(k + ISC_STEP); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { set(k - ISC_STEP); e.preventDefault(); }
+    });
+    function btn(txt, title, fn) {
+      var b = el('button', 'iso', txt); b.type = 'button'; if (title) { b.title = title; b.setAttribute('aria-label', title); }
+      b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+      return b;
+    }
+    box.appendChild(el('span', 'il', '크기'));
+    box.appendChild(btn('−', '작게', function () { set(k - ISC_STEP); settle(); }));
+    box.appendChild(tr);
+    box.appendChild(btn('+', '크게', function () { set(k + ISC_STEP); settle(); }));
+    box.appendChild(lab);
+    box.appendChild(btn('1×', '원래 크기', function () { set(1); settle(); }));
+    var sv = btn('저장', '모두에게 저장(GitHub 토큰이 없으면 값 복사)', function () { iscSave(sv); }); box.appendChild(sv);
+    show();
     return box;
   }
   // [바꾸기](11/29) — 같은 종류(azit-room.js VARIANTS) 중 받았고 방에 없는 다음 소품을 이 자리에. 선반·벽 자리는 갈 수 있는 소품일 때만 그대로
