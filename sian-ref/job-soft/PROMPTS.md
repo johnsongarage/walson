@@ -393,3 +393,8 @@ Edit the FIRST image (cartoon dog). Change only the two things below and keep ev
 
 Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
 ```
+
+## ⑦ 진짜 사진 → 소프트 카툰 시험 (12/06, vidIQ 그림 도구 — 모델은 도구가 고른 GPT Image 2.6, 앱의 Gemini 아님)
+공개 사진(dog.ceo) 6장: 포메(흑백)·시츄·미니 슈나우저·믹스·웰시코기·토이푸들, 같은 프롬프트(사진 속 무늬·귀·주둥이·털결 그대로 옮기기 먼저, 그림체는 마지막).
+결과: 생김새는 잘 잡음(흑백 포메 얼굴 반반·믹스견 주둥이 점박이·코기 이마 흰 줄·푸들 곱슬) — 사진은 정보가 많아서 작은 도트 그림 참고 때보다 특징을 훨씬 잘 따라감.
+문제: 그림체가 소프트 카툰이 아니라 사진 같은 그림으로 감(사진을 주면 사진 쪽으로 끌림). → 다음: 그림체 견본(통과한 골든 기본) 한 장을 두 번째 첨부로 "이 그림체 그대로" — 사진 = 누구, 견본 = 어떻게. Gemini(Nano Banana)로 다시 돌려 앱과 같은 조건에서 확인.
