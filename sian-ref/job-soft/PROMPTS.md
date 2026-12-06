@@ -513,3 +513,13 @@ Edit the attached cartoon dog. Keep everything exactly the same - style, outline
 - the fur above the eyes is the same plain cream-white as the rest of the face, with no lighter or darker marks.
 The mouth stays closed and neutral, a flat calm face. Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
 ```
+
+#### 4판 다듬기 결과 (12/06) — 눈을 떴지만 흰자가 둘러 '놀란 눈'(사진은 흰자 없이 검은 눈동자뿐), 눈 위 연한 점은 그대로.
+배운 것: 'big, perfectly round'는 흰자 있는 왕눈이 된다 → 눈은 '흰자 없음·끝까지 짙은 색·중간 크기'로 적는다. 고치기 그림에서 무늬를 없앨 땐 "무늬 없음"보다 "그 자리를 둘레 색으로 칠해라"(자리 짚기)가 먹힌다.
+
+```
+Edit the attached cartoon dog. Keep everything exactly the same - style, outline, colors, body, fur, vest, ears, nose, mouth, face and size. Change only two things:
+1) EYES: make them medium-sized and slightly oval, solid very dark brown almost black from edge to edge, with NO white of the eye showing around them, and one small white highlight dot in each. Calm, plain look - neither surprised nor sleepy.
+2) Paint over the two small light oval spots above the eyes with the same cream-white as the forehead around them, so the forehead is one even color.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
