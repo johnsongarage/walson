@@ -131,3 +131,8 @@ Square image (1:1).
 
 다음 장면부터는 같은 대화에서: `Now the same dog in the pose of this new guide. Keep everything identical to your last image - head, face, ears, tail, body, size and position - only the four legs move to match the guide.` + 새 안내 그림.
 받으면 네 장을 `walk-guide-sian.html` 옆에 놓고 돌려 본다(어색하면 그 장면만 다시).
+
+## ⑤ 걷기 4컷 — 가르시아가 받은 걷기 참고 그림(사냥개 옆모습 4장, 다리 파랑·빨강 칠) 한 장씩 (12/06)
+
+첨부 ① 우리 개 소프트 카툰 한 장 ② 그 컷 참고 그림. 같은 대화에서 1 → 4 차례로, 2컷부터는 앞 결과도 같이 첨부(크기·자리 맞춤).
+아래 프롬프트 본문은 4컷 모두 같고 `{POSE}` 줄만 다르다 — 채팅에 준 판이 전문.
