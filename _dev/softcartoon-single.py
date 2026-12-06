@@ -1,0 +1,68 @@
+# 한 장씩 받은 소프트 카툰 그림 자르기(흰 바탕 · 초록 바탕) + 도트 검사 — 판(3×3)은 softcartoon-check.py
+# 12/06 문패(정면 평평)·텐트(새 소품)·포메 시험 그림
+#
+#   python3 _dev/softcartoon-single.py
+#
+# 결과는 icons/soft/new/<이름>.webp(투명 바탕), 점수는 화면에 — DOT_MAX(2.0) 넘으면 도트 남음.
+import os
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'sian-ref', 'softcartoon')
+OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
+# [원본, 이름, 바탕]
+ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸인 흰 자리(끈 안쪽)도 바탕
+       ('new/tent.webp', 'tent', 'white'),
+       ('new/dog_pom_green.webp', 'dog_pom', 'green')]
+
+
+def dot_score(cell, k=6):           # softcartoon-check.py와 같은 셈(그 파일은 불러오면 판 전체를 다시 잘라서 따로 둠)
+    def runs(B, axis):
+        X = B if axis == 1 else B.T
+        out = np.zeros(X.shape, np.int32)
+        for y in range(X.shape[0]):
+            d = np.diff(np.concatenate([[0], X[y].astype(np.int8), [0]]))
+            for a, b in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]):
+                out[y, a:b] = b - a
+        return out if axis == 1 else out.T
+    dark = cell.astype(np.int16).max(2) < 120
+    B = dark & ~ndi.binary_erosion(dark)
+    cor = B & (runs(B, 1) >= k) & (runs(B, 0) >= k)
+    return round(1000 * ndi.label(cor, np.ones((3, 3)))[1] / max(1, int(B.sum())), 1)
+
+
+def cut(rgb, bg):
+    f = rgb.astype(np.int16)
+    if bg == 'green':     # 초록 화면 — 초록이 빨강·파랑보다 크게 앞서면 바탕
+        back = (f[..., 1] - np.maximum(f[..., 0], f[..., 2]) > 60)
+    else:
+        back = (f.min(2) > 236) & (f.max(2) - f.min(2) < 14)
+    lab, nb = ndi.label(back)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    if bg == 'white+':
+        sz = ndi.sum(back, lab, range(1, nb + 1))
+        edge |= set((1 + np.nonzero(sz > back.size * 0.003)[0]).tolist())
+    solid = ~np.isin(lab, list(edge))
+    fl, k = ndi.label(ndi.binary_dilation(solid, iterations=4))
+    if k > 1:             # 가장 큰 덩어리만 — 구석 반짝이 표시(워터마크) 같은 것 버림
+        sizes = ndi.sum(solid, fl, range(1, k + 1))
+        solid &= np.isin(fl, 1 + np.nonzero(sizes >= 0.02 * sizes.max())[0])
+    if bg == 'green':     # 가장자리 초록 번짐 빼기
+        sp = np.minimum(f[..., 1], np.maximum(f[..., 0], f[..., 2]) + 8)
+        rgb = rgb.copy(); rgb[..., 1] = np.where(solid, sp, rgb[..., 1]).astype(np.uint8)
+    al = ndi.gaussian_filter(solid.astype(np.float32), 0.7)
+    al = np.where(solid, np.maximum(al, 0.5), al * 0.6)
+    out = np.dstack([rgb, (al * 255).clip(0, 255).astype(np.uint8)])
+    ys, xs = np.nonzero(out[..., 3] > 10)
+    return Image.fromarray(out, 'RGBA').crop((xs.min() - 2, ys.min() - 2, xs.max() + 3, ys.max() + 3))
+
+
+os.makedirs(OUT, exist_ok=True)
+for fn, name, bg in ONE:
+    rgb = np.asarray(Image.open(os.path.join(SRC, fn)).convert('RGB'))
+    im = cut(rgb, bg)
+    im.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
+    s = dot_score(np.asarray(im.convert('RGB')))
+    print(name, im.size, s, '도트 남음' if s > 2.0 else '')

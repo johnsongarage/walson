@@ -52,6 +52,10 @@
 
   <div class="lab">소품</div>
   <div class="row pick" id="sets"></div>
+  <div class="lab">소품 크기(방 크기 대비)</div>
+  <div class="row pick" id="isz"></div>
+  <div class="lab">강아지</div>
+  <div class="row pick" id="dogs"></div>
   <div class="lab">벽지 색</div>
   <div class="row pick" id="wpc"></div>
   <div class="lab">벽지 무늬</div>
@@ -77,11 +81,12 @@
   <h2>이렇게 놓았어요</h2>
   <div class="box">
     <ul>
-      <li><b>크기</b>: 지금 앱 그림의 방 점 크기 그대로(칸 한 변 = 28점). 받은 카툰 그림은 크기를 따로 맞추지 않고 이 숫자로만 줄여요.</li>
+      <li><b>크기</b>: 지금 앱 그림의 방 점 크기(칸 한 변 = 28점)에 '소품 크기'를 곱해요 — 강아지·문패도 같이. 자리(칸)는 그대로라 작게 하면 방이 넓어 보여요(12/06 가르시아 "가구 조금만 들어가니까 꽉 차서 방이 좁아" — 처음은 '작게' 0.75).</li>
+      <li><b>문패</b>: 정면으로 받은 빈 문패를 문 위 벽에 벽 기울기대로 눌러 그리고, 이름 글씨도 같은 판 위에 써요.</li>
       <li><b>벽에 거는 것</b>: 받은 그림이 기울어진 벽 쪽에만 걸었어요(액자 둘·거울·벽 선반은 오른쪽 벽, 사진 액자·엽서는 왼쪽 벽).</li>
       <li><b>벽지</b>: 크림 벽 위에 색을 곱하고 무늬를 벽 기울기대로 얹어요 — 지금 앱 '내 색' 벽지와 같은 방법이라 그림을 새로 안 받아도 돼요. 윗단·걸레받이는 칠하지 않아요.</li>
       <li><b>커튼</b>: 크림 커튼 천에 색만 곱해요(봉·고리는 같이 물듦 — 앱에 넣을 땐 천 자리 지도를 따로 만들어요).</li>
-      <li><b>아직 안 한 것</b>: 선반·테이블 위 자리 숫자, 강아지가 타는 자리, 소품 색 바꾸기 지도는 앱에 넣을 때 다시 재요. 문패는 아직 새로 받는 중이라 빠졌어요.</li>
+      <li><b>아직 안 한 것</b>: 선반·테이블 위 자리 숫자, 강아지가 타는 자리, 소품 색 바꾸기 지도는 앱에 넣을 때 다시 재요.</li>
     </ul>
   </div>
 
@@ -129,7 +134,9 @@
   function load(u) { var im = new Image(); im.src = u; return im; }
   var KV = '?v=1';
   var WL = load('icons/soft/kit/wall_l.png' + KV), WR = load('icons/soft/kit/wall_r.png' + KV), FL = load('icons/soft/kit/floor.png' + KV);
-  var DOG = load('icons/soft/bordercollie/3x3/sit1.webp');
+  var DOGS = { bc: ['보더콜리', load('icons/soft/bordercollie/3x3/sit1.webp'), 34], pom: ['포메(새 그림)', load('icons/soft/new/dog_pom.webp?v=1'), 30] };
+  var DOG = DOGS.bc[1];
+  var PLATE = load('icons/soft/new/nameplate.webp?v=1');
   // 창·문·커튼 조각 — open.json: A(벽 쪽 기준점)·gx(기준 폭 점 수)·gh·ang(그림 속 기울기)
   var OPJ = {}, OP = {};
   fetch('icons/soft/kit/open.json' + KV).then(function (r) { return r.json(); }).then(function (j) { OPJ = j; draw(); }, function () {});
@@ -141,18 +148,18 @@
   }
   var KIT = { angle: 30, floorSide: [230, 194, 166], floorThick: .066, line: [152, 124, 111], wallL: { end: [238, 222, 207] }, wallR: { end: [236, 225, 214] } };
   fetch('icons/soft/kit/kit.json' + KV).then(function (r) { return r.json(); }).then(function (k) { KIT = k; draw(); }, function () {});
-  [WL, WR, FL, DOG].forEach(function (im) { im.onload = function () { draw(); }; });
+  [WL, WR, FL, DOGS.bc[1], DOGS.pom[1], PLATE].forEach(function (im) { im.onload = function () { draw(); }; });
   function rgb(a, k) { k = k || 1; return 'rgb(' + Math.round(a[0] * k) + ',' + Math.round(a[1] * k) + ',' + Math.round(a[2] * k) + ')'; }
 
   var E = 60;                                  // 칸 한 변(화면 점, 확대 1일 때)
   var BASE = 6, ADD = 4;
   var st = { ang: 26.57, wh: 3.6, grid: false, dog: true, wide: false, pick: 'small', cur: 'open', sky: 'night', door: 'closed',
-    set: 'full', wpc: 'cream', wpp: 'none', curc: 'cream' };
+    set: 'full', wpc: 'cream', wpp: 'none', curc: 'cream', isz: .75, dogk: 'bc', plate: '콩이' };
 
   // ── 카툰 소품 — [판/이름, 방 점 너비(지금 앱 점 그림), 놓는 곳, 자리] ──
   // 바닥: ['f', i, j] (i = 오른쪽 벽 따라, j = 왼쪽 벽 따라, 칸) · 바닥에 까는 것: ['flat', i, j] · 위에 올림: ['on', 받침 번호, 위로 점]
   // 벽: ['R'|'L', 벽 따라 칸, 높이 칸] — 받은 그림이 기울어진 쪽 벽에만
-  var PT = E / 28;                             // 방 한 점 = 칸 한 변의 1/28
+  var PT = E / 28;                             // 방 한 점 = 칸 한 변의 1/28 × 소품 크기(st.isz — draw()가 맞춤)
   var ITEMS = {
     base: [
       ['2l/rug_pattern', 150, 'flat', 3.2, 3.4],
@@ -174,20 +181,21 @@
       ['1b/table_small', 50, 'f', 2.25, 1.15],
       ['2s2/record_player_on', 24, 'on', 4, 25],
       ['c2/feeder_wood_2bowl', 40, 'f', 4.85, 1.0],
-      ['2s2/water_bowl_blue', 22, 'f', 4.25, 1.9],
+      ['2s2/water_bowl_blue', 22, 'f', 3.7, 1.45],
       ['2l/shelf_ladder', 34, 'f', 5.55, .55],
       ['2a/cushion_cafe_beige', 47, 'f', 3.9, 3.0],
       ['2l/donut_cushion', 41, 'f', 2.3, 5.4],
-      ['2b/basket_blue_carrot', 40, 'f', 5.35, 4.0],
+      ['2b/basket_blue_carrot', 40, 'f', 5.45, 4.35],
+      ['new/tent', 52, 'f', 5.1, 2.75],
       ['2m/pee_pad', 62, 'flat', 5.15, 5.4],
       ['2s2/ball_yellow', 15, 'f', 3.1, 4.6],
       ['2s2/toy_bone', 17, 'f', 3.9, 4.6],
       ['2s2/carrot_plush', 11, 'f', 2.8, 2.6],
       ['2m/frame_pal', 23, 'R', .45, 1.75],
       ['1b/shelf_wall', 62, 'R', 5.0, 2.55],
-      ['2s2/trophy', 20, 'on', 17, 13],
-      ['2s2/plant_daisy', 17, 'on', 17, 13, -18],
-      ['2e/garland_R', 58, 'R', 2.45, 1.95],
+      ['2s2/trophy', 20, 'on', 18, 13],
+      ['2s2/plant_daisy', 17, 'on', 18, 13, -18],
+      ['2e/garland_R', 58, 'R', 1.5, 2.05],
       ['2m/frame_photo', 24, 'L', .62, 2.15],
       ['2e/postcard_paw', 17, 'L', 5.5, 1.7]
     ],
@@ -287,6 +295,7 @@
     if (!W) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#efe6d8'; ctx.fillRect(0, 0, cv.width, cv.height);
     setT(1, 0, 0, 1, 0, 0);
+    PT = E / 28 * st.isz;
     var A = axes(), hh = st.wh * E, th = Math.max(5, KIT.floorThick * E * 2);
     var keys = Object.keys(room).map(function (k) { return k.split(',').map(Number); });
 
@@ -327,6 +336,7 @@
     w.R.forEach(function (p) { wallCell('R', p[0], p[1]); });
     w.L.forEach(function (p) { opening('L', p[0], p[1]); });
     w.R.forEach(function (p) { opening('R', p[0], p[1]); });
+    plateOnWall();
     // 벽 끝 단면(앞 끝) + 뒤 모서리
     var tw = E * .16;
     w.L.forEach(function (p) {
@@ -375,11 +385,30 @@
     order.sort(function (a, b) { return (a === 'dog' ? dogAt[0] + dogAt[1] : rank(a)) - (b === 'dog' ? dogAt[0] + dogAt[1] : rank(b)); });
     order.forEach(function (k) {
       if (k === 'dog') {
-        if (DOG.complete && DOG.naturalWidth) { var q = P(dogAt[0], dogAt[1]), dh = 34 * PT, dw = dh * DOG.naturalWidth / DOG.naturalHeight; ctx.drawImage(DOG, q[0] - dw / 2, q[1] - dh, dw, dh); }
+        DOG = DOGS[st.dogk][1];
+        if (DOG.complete && DOG.naturalWidth) { var q = P(dogAt[0], dogAt[1]), dh = DOGS[st.dogk][2] * PT, dw = dh * DOG.naturalWidth / DOG.naturalHeight; ctx.drawImage(DOG, q[0] - dw / 2, q[1] - dh, dw, dh); }
         return;
       }
       put(list[k], k);
     });
+  }
+  // 문패 — 받은 정면 그림을 문 위 벽면에 벽 기울기대로 눌러 그리고 글씨도 같은 판 위에(앱 azit-plate-tilt.py·namedPlate와 같은 생각)
+  function plateOnWall() {
+    if (!(PLATE.complete && PLATE.naturalWidth) || st.set === 'none') return;
+    var door = Object.keys(slot).filter(function (k) { return slot[k] === 'door'; })[0]; if (!door) return;
+    var side = door[0], ij = door.slice(2).split(',').map(Number);
+    if (!isWall(side, ij[0], ij[1])) return;
+    var ab = wallQuad(side, ij[0], ij[1]), a = ab[0], dx = ab[1][0] - a[0], dy = ab[1][1] - a[1];
+    var w = 44 * PT, h = w * PLATE.naturalHeight / PLATE.naturalWidth, u = E / 2 - w / 2;
+    ctx.save(); setT(dx / E, dy / E, 0, 1, a[0], a[1] - st.wh * E);
+    var top = st.wh * E - 2.1 * E - h;          // 문틀 위(바닥에서 2.1칸)에 판 아래가 오게
+    ctx.drawImage(PLATE, u, top, w, h);
+    var nm = (st.plate || '우리 개') + '네 아지트', fs = h * .2;
+    ctx.font = '800 ' + fs + 'px Pretendard, sans-serif';
+    while (ctx.measureText(nm).width > w * .74 && fs > 4) { fs *= .92; ctx.font = '800 ' + fs + 'px Pretendard, sans-serif'; }
+    ctx.fillStyle = '#7a4a2c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(nm, u + w / 2, top + h * .64);
+    ctx.restore();
   }
   function spanOf() { var mi = 0, mj = 0; Object.keys(room).forEach(function (k) { var p = k.split(',').map(Number); mi = Math.max(mi, p[0] + 1); mj = Math.max(mj, p[1] + 1); }); return mi + '×' + mj + '칸'; }
   function seg(a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
@@ -533,6 +562,8 @@
     });
   }
   btnRow('sets', [['full', '꾸민 방'], ['base', '첫날 살림'], ['none', '빈 방']], 'set');
+  btnRow('isz', [[1, '지금 앱 크기'], [.85, '조금 작게'], [.75, '작게'], [.62, '더 작게']], 'isz');
+  btnRow('dogs', [['bc', '보더콜리'], ['pom', '포메(새 그림)']], 'dogk');
   btnRow('wpc', Object.keys(WPC).map(function (k) { return [k, WPC[k][0]]; }), 'wpc');
   btnRow('wpp', Object.keys(WPP).map(function (k) { return [k, WPP[k]]; }), 'wpp');
   btnRow('curc', Object.keys(CURC).map(function (k) { return [k, CURC[k][0]]; }), 'curc');
