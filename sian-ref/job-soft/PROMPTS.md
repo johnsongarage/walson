@@ -381,3 +381,15 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+#### 7판 결과 (12/06) — 거의 통과. 남은 둘만 고치는 다듬기 (첨부: 7판 결과 그림 + 큰 도트 포메)
+눈 위: 도트는 둘레보다 살짝 밝은 주황(#F8B97C)이 번지는 정도인데 카툰은 크림(#FEDAAF) 점으로 또렷해짐. 입: 도트는 코 밑이 짙은 회갈색(#43322D~#56453D)으로 채워져 있는데 카툰은 크림 위 선만.
+
+```
+Edit the FIRST image (cartoon dog). Change only the two things below and keep everything else exactly the same - same dog, pose, colors, outline, fur and size. The SECOND image (pixel-art dog) shows how these two areas should look.
+
+1) ABOVE THE EYES: paint over the two light cream spots above the eyes with orange. As in the second image, the orange above the eyes is only a little lighter than the forehead and blends into it softly with no edge and no outline.
+2) MOUTH: as in the second image, under the black nose there is a small filled area of dark grey-brown (#4A3832) - the lips and the slightly open mouth - wider and darker than a thin line, sitting inside the cream muzzle.
+
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
