@@ -1,6 +1,6 @@
 // 우리 개 캐릭터(2026-11-30 가르시아 "그렇게 만들어" — 사진 한 장 → 우리 개 캐릭터). 전역 window.WalsonDogArt.
 // 왜: 아지트 방·역할 그림 같은 가상 콘텐츠는 전부 "이게 우리 애다"에 걸려 있는데, 방 강아지는 견종 그림이었다(말티즈면 다 같은 개).
-//     그림 공장(서버 함수 dog-sheet → Gemini)으로 우리 개 사진 한 장 → 우리 개 도트 캐릭터 한 장을 그려, 방 강아지와 역할 그림의 바탕으로 쓴다.
+//     그림 공장(서버 함수 dog-sheet → Gemini)으로 우리 개 사진 한 장 → 우리 개 캐릭터 한 장(12/06부터 소프트 카툰 — 그 전 판은 도트)을 그려, 방 강아지와 역할 그림의 바탕으로 쓴다.
 // 흐름: 사진 고르기 → 1024px로 줄여 다시 그린 JPEG(찍은 곳 같은 사진 정보는 따라가지 않음) → 서버 함수(layout 'char') → Gemini가 그린 그림
 //       → dog-sheet.js 'char'로 초록 바탕 빼고 자르기 → 큰 그림(긴 변 320px — 역할 그림 참고·미리 보기) + 방 그림(키 88점, 점 하나 = 한 픽셀).
 //       한 사진에 세 번까지(서버 한도 — 처음 + 다시 그리기 2번), 그린 것 중 제일 닮은 걸 고른다.
@@ -330,7 +330,7 @@
       '.dart-cands:empty{display:none}' +
       '.dart-cands button{flex:0 0 84px;height:84px;padding:4px;border:2px solid var(--panel-border);background:var(--bg);cursor:pointer}' +
       '.dart-cands button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--hl)}' +
-      '.dart-cands img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}' +
+      '.dart-cands img{width:100%;height:100%;object-fit:contain}' +
       '.dart-tip{margin:6px 0 0;font-size:14px;color:var(--ink-soft)}' +
       '.dart-again{margin-top:8px;padding:9px 12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
       '.dart-again:disabled{opacity:.45;cursor:default}' +
