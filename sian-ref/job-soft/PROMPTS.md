@@ -537,3 +537,27 @@ Edit the attached cartoon dog. Keep the face, eyes, nose, mouth, ears, vest, pos
 Still a clean cute cartoon - not a photo, no realistic hair rendering.
 Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
 ```
+
+#### 털결 고치기 결과 (12/06 "미친 거 아니냐고") — 둥근 덩어리는 그대로 두고 바늘 같은 가는 선만 꽂음(고슴도치·정전기). 실패.
+배운 것: ① 고치기 그림을 거듭하면 쌓여서 망가진다 — 털처럼 몸 전체에 걸친 건 고치기로 안 됨. ② 가는 선 털은 초록 바탕 지울 때 테두리가 끊기고 110px에선 안 보인다. 방에서 보이는 건 외곽선의 '중간 크기 뾰족한 털 뭉치' 모양. ③ 털 그리는 법은 글보다 그림 견본이 정확 — 포메 7판(주황 카툰)의 털이 맞았다.
+다음: 고치기 사슬을 버리고 새로 한 번에 — 그림체·털 견본(포메 7판) + 특징 글, 사진 없이. = 앱에서 돌릴 모양 그대로.
+
+```
+Draw a NEW soft-cartoon dog character. The attached cartoon Pomeranian is the STYLE reference: copy exactly its drawing style, outline, coloring, and above all HOW ITS FUR IS DRAWN - the same medium-sized pointed fur tufts around the outline, the same multi-tone fur, the same level of detail. Do not copy its colors, its face or its pose.
+
+The new dog is a white Pomeranian with these features - draw every one, each at its real size, without exaggerating:
+- cream-white all over, a faint warm cream on the head and ear tips
+- round flat face; head fur flows down into the chest as one continuous fluffy coat
+- medium-sized, slightly oval eyes, solid very dark brown almost black from edge to edge, no white of the eye showing, one small white highlight each
+- small rose-brown (pinkish brown) nose
+- a small dark grey patch on the lips just under the nose, one tiny white lower tooth showing
+- mouth closed, plain calm face, no smile
+- small rounded ears half hidden in the fur
+- forehead one even cream-white color
+- big fluffy tail behind on the right
+- wears a pink waffle-knit vest
+
+POSE: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+One dog only, centered, about 80% of the picture height, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+```
