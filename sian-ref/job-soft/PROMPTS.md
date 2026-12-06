@@ -458,3 +458,31 @@ One dog only, centered, about 80% of the picture height, with an empty margin ar
 No text, no frames, no ground, no shadow, no props, no effects.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 ```
+
+### ⑨ 3판 = 두 단계 (12/06 — 2판: 털뭉치는 살았는데 짙은 입을 회색 세모 주둥이로 키움·코 아직 검정·눈 작고 아이라인·귀 뾰족·씩 웃음)
+배운 것: "사진대로 옮겨라"는 일반 문장은 무엇이 이 개의 특징인지 모델이 고르지 못한다 — 짚어 준 것은 과장하고(짙은 입 → 큰 세모), 안 짚은 것은 견종 평균으로(코 검정·뾰족 귀).
+방법: 1단계에서 사진을 글로 읽어 '이 개만의 특징' 목록을 받고(Gemini 글 응답, 그림 안 그림), 2단계 그림 프롬프트에 {FEATURES}로 넣는다. 사람이 손으로 하던 비교를 앱이 자동으로.
+
+1단계 (첨부: 사진, 글로만 답):
+```
+Look at this photo of a dog. List the 6 to 9 features that make THIS dog look like itself and different from a typical dog of its breed - the things its owner would recognize it by. Use short concrete phrases. For each, say the size relative to the face and the exact color (for example "small rose-brown nose, not black"). Always cover: face shape, eyes (size, shape, spacing, color), nose color, mouth and lips (and any tooth showing), expression, ears (size, shape, standing or folded), fur volume and color areas, tail. Include clothes it wears. Do not mention the background, a leash, or the photo itself. Answer with the list only, one feature per line.
+```
+
+2단계 = ⑨ 2판 프롬프트의 첫 문단 뒤에 넣기:
+```
+THIS DOG'S OWN FEATURES - the most important part, draw every one of them, each at its real size and color, without enlarging or exaggerating any of them:
+{FEATURES}
+```
+
+예: 흰 포메 사진에서 손으로 뽑은 1단계 답(이 판대로 2단계를 시험) —
+```
+- round, flat teddy-bear face inside a big fluffy cream-white fur ball
+- big round dark-brown eyes set wide apart, outer corners slightly droopy, no dark eyeliner
+- small rose-brown (pinkish brown) nose, not black
+- only a tiny dark grey patch on the lips just under the nose, like a small mustache, with one tiny white lower tooth showing (slight underbite)
+- deadpan, serious, slightly grumpy expression, mouth closed, no smile
+- small rounded ears, half hidden in the fur, with cream tips
+- very fluffy chest and body, cream-white all over with a faint warm cream on the head
+- a big fluffy tail lying on the floor behind the dog on the right
+- wears a pink waffle-knit vest harness
+```
