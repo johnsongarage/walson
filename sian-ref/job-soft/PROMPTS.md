@@ -437,3 +437,24 @@ One dog only, centered, about 80% of the picture height, with an empty margin ar
 No text, no frames, no ground, no shadow, no props, no effects.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 ```
+
+### ⑨ 2판 (12/06 — 흰 포메 사진 1장 시험: 그림체·옷(조끼)·자세는 통과. 놓친 것: 표정(사진은 무표정·입 둘레 짙음 → 활짝 웃음), 코 색(분홍갈색 → 검정), 털 부피(동그란 털뭉치 → 매끈한 윤곽, 사모예드·고양이 느낌), 꼬리(큰 털 꼬리 → 작은 방울))
+원인: 'gentle happy look'이 개 표정을 덮음 · 'simple rounded shapes'가 털 부피를 깎음 · 코·입·꼬리를 따로 짚지 않음.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Draw ONE soft-cartoon game character of THIS SAME DOG. Its owner must instantly recognize their own dog, so copy these from the photo exactly:
+- the face and its own expression: the mouth closed or open as in the photo, the dark lips or mouth area if the photo shows one, serious or smiling as in the photo - do not add a smile the dog does not have;
+- the nose color (pink, liver, brown or black, as in the photo);
+- the eye color, size and spacing;
+- the ear shape and whether the ears stand up or fold;
+- the coat colors, every patch, mask, spot and marking in the photo, and none that is not in it;
+- the fur volume and texture: if the dog is a fluffy ball, keep it a round fluffy ball with many small fur tufts all around the outline; if it is curly, wiry, silky or smooth, show that;
+- the tail: its size, fluffiness and how it is carried.
+Never draw a leash or lead; if the photo has one, leave it out and fill in the fur it covered. Keep any clothes or vest the dog wears.
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+Style: cute soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with only two or three tones per color area, glossy eyes with a small white highlight, the head a little bigger than real. Show the fur with clean tufts along the outline: no individual hairs, no painterly brush strokes, no realistic shading, not a photo, no pixels. It must still read clearly when shown only 110 pixels tall.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+```
