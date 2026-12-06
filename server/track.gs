@@ -271,7 +271,10 @@ function resetLog() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var log = sheet_(LOG_SHEET, HEADER);
-    if (log.getLastRow() > 1) log.deleteRows(2, log.getLastRow() - 1);
+    // 고정 줄(제목) 아래를 모두 지우면 시트가 거절한다 — 한 줄은 남기고 내용만 비움
+    var last = log.getLastRow();
+    if (last > 2) log.deleteRows(3, last - 2);
+    if (last > 1) log.getRange(2, 1, 1, log.getLastColumn()).clearContent();
     log.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);
     [DASH_SHEET, '월간 리포트', '요약(테스트)', '월간 리포트(테스트)'].forEach(function (nm) {
       var sh = ss.getSheetByName(nm); if (sh) sh.clearContents();
@@ -322,5 +325,6 @@ function deleteOldRows_() {
   var dates = log.getRange(2, 1, last - 1, 1).getValues();
   var n = 0;
   while (n < dates.length && new Date(dates[n][0]) < cutoff) n++;
-  if (n) log.deleteRows(2, n);
+  if (n && n === dates.length) { if (n > 1) log.deleteRows(3, n - 1); log.getRange(2, 1, 1, log.getLastColumn()).clearContent(); }   // 모두 지울 땐 한 줄은 남김(고정 줄 아래를 다 지우면 시트가 거절)
+  else if (n) log.deleteRows(2, n);
 }
