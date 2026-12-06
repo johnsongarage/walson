@@ -291,8 +291,67 @@
   function path(pts) { ctx.beginPath(); pts.forEach(function (q, k) { k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
   var LINE = function () { return rgb(KIT.line); };
 
-  function draw() {
+  // 그리기는 한 프레임에 한 번(끌기·두 손가락 이동이 프레임보다 자주 와도) — 12/06 가르시아 "스크롤할 때 살짝 끊긴다"
+  var rafOn = false;
+  // 방은 한 장(CACHE)으로 구워 두고, 끌어 옮길 땐 그 한 장만 옮겨 붙인다 — 매번 방 전체를 칠하면 휴대폰에서 끊김.
+  // draw() = 무언가 바뀜(다시 굽기) · pan() = 보는 자리만 바뀜 · 두 손가락·휠 확대 중엔 구운 판을 늘려 보이고 멈추면 다시 굽기
+  var dirty = true, CACHE = null, zooming = 0;
+  function draw() { dirty = true; req(); }
+  function pan() { req(); }
+  function req() { if (!rafOn) { rafOn = true; requestAnimationFrame(function () { rafOn = false; drawNow(); }); } }
+  function zoomed() { clearTimeout(zooming); zooming = setTimeout(function () { zooming = 0; draw(); }, 160); req(); }
+  // 큰 원본(1500px대)을 매번 줄여 그리면 무거워서, 반씩 줄인 판을 미리 만들어 두고 필요한 크기보다 큰 것 중 가장 작은 판을 씀
+  var MIP = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function mipFor(im, px) {
+    if (!MIP || !(im.naturalWidth > 0)) return im;
+    var L = MIP.get(im); if (!L) { L = [im]; MIP.set(im, L); }
+    var k = 0;
+    while (true) {
+      var cur = L[k], cw = cur.naturalWidth || cur.width, ch = cur.naturalHeight || cur.height;
+      if (cw / 2 < px * 1.05 || cw < 48) return cur;
+      if (!L[k + 1]) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw / 2)); c.height = Math.max(1, Math.round(ch / 2));
+        var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, c.width, c.height); L[k + 1] = c; }
+      k++;
+    }
+  }
+  function drawPic(im, x, y, w, h, scale) { ctx.drawImage(mipFor(im, w * scale * cam.z * DPR), x, y, w, h); }
+  function drawNow() {
     if (!W) return;
+    var S = cam.z * DPR, vx0 = cam.x - W / 2 / cam.z, vy0 = cam.y - H / 2 / cam.z, vx1 = cam.x + W / 2 / cam.z, vy1 = cam.y + H / 2 / cam.z;
+    var C = CACHE;
+    if (C && (zooming || pinch) && !dirty) { blit(C); return; }                    // 확대 중 — 구운 판을 늘려서
+    // 다시 굽는 때 = 바뀜·배율 바뀜·보이는 방 부분이 구운 판 밖으로 나감(방 밖 빈 곳은 바탕색이라 상관없음)
+    var b = bounds(), nx0 = Math.max(vx0, b[0] - 20), ny0 = Math.max(vy0, b[1] - 20), nx1 = Math.min(vx1, b[2] + 20), ny1 = Math.min(vy1, b[3] + 20);
+    var out = nx0 < nx1 && ny0 < ny1 && C && (nx0 < C.x0 || ny0 < C.y0 || nx1 > C.x1 || ny1 > C.y1);
+    if (!C || dirty || C.S !== S || out) C = bake(S, vx0, vy0, vx1, vy1);
+    dirty = false; blit(C);
+    document.getElementById('read').textContent = (Math.round(st.ang * 10) / 10) + '° · 바닥 ' + spanOf() + ' · 확대 ' + cam.z.toFixed(2);
+  }
+  function blit(C) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#efe6d8'; ctx.fillRect(0, 0, cv.width, cv.height);
+    var k = cam.z * DPR / C.S, x = DPR * (cam.z * (C.x0 - cam.x) + W / 2), y = DPR * (cam.z * (C.y0 - cam.y) + H / 2);
+    if (k === 1) ctx.drawImage(C.cv, Math.round(x), Math.round(y));
+    else ctx.drawImage(C.cv, x, y, C.cv.width * k, C.cv.height * k);
+  }
+  // 굽는 넓이: 보이는 곳 둘레로 한 화면씩 더(방 밖은 자름), 한 변 4096 넘지 않게
+  function bake(S, vx0, vy0, vx1, vy1) {
+    var b = bounds(), vw = vx1 - vx0, vh = vy1 - vy0, m = 1;
+    var x0, y0, x1, y1;
+    for (;; m *= .6) {
+      x0 = Math.max(b[0] - 20, vx0 - vw * m); y0 = Math.max(b[1] - 20, vy0 - vh * m);
+      x1 = Math.min(b[2] + 20, vx1 + vw * m); y1 = Math.min(b[3] + 20, vy1 + vh * m);
+      if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1;
+      if (((x1 - x0) * S <= 4096 && (y1 - y0) * S <= 4096) || m < .05) break;
+    }
+    var C = CACHE && CACHE.cv ? CACHE : { cv: document.createElement('canvas') };
+    C.cv.width = Math.ceil((x1 - x0) * S); C.cv.height = Math.ceil((y1 - y0) * S);
+    C.S = S; C.x0 = x0; C.y0 = y0; C.x1 = x0 + C.cv.width / S; C.y1 = y0 + C.cv.height / S;
+    var keep = { ctx: ctx, W: W, H: H, x: cam.x, y: cam.y };
+    ctx = C.cv.getContext('2d'); W = C.cv.width / DPR; H = C.cv.height / DPR; cam.x = x0 + W / 2 / cam.z; cam.y = y0 + H / 2 / cam.z;
+    try { scene(); } finally { ctx = keep.ctx; W = keep.W; H = keep.H; cam.x = keep.x; cam.y = keep.y; }
+    return (CACHE = C);
+  }
+  function scene() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#efe6d8'; ctx.fillRect(0, 0, cv.width, cv.height);
     setT(1, 0, 0, 1, 0, 0);
     PT = E / 28 * st.isz;
@@ -355,7 +414,6 @@
 
     // ④ 소품·강아지 — 바닥에 까는 것 → 벽에 거는 것 → 바닥 것(뒤에서 앞으로, i+j 순)
     drawItems();
-    document.getElementById('read').textContent = (Math.round(st.ang * 10) / 10) + '° · 바닥 ' + spanOf() + ' · 확대 ' + cam.z.toFixed(2);
   }
   function itemBox(it, im) {                     // [x, y(아래 가운데), w, h]
     var w = it[1] * PT, h = w * im.naturalHeight / im.naturalWidth, q;
@@ -376,7 +434,7 @@
         b = [base[0] + (it[5] || 0) * PT, base[1] - it[4] * PT, w, h];
       } else b = itemBox(it, im);
       box[k] = b;
-      ctx.drawImage(im, b[0] - b[2] / 2, b[1] - b[3], b[2], b[3]);
+      drawPic(im, b[0] - b[2] / 2, b[1] - b[3], b[2], b[3], 1);
     }
     var order = list.map(function (it, k) { return k; });
     var rank = function (k) { var it = list[k]; return it[2] === 'flat' ? -100 : (it[2] === 'R' || it[2] === 'L') ? -50 + k * .01 : it[2] === 'on' ? rank(it[3]) + .001 : it[3] + it[4]; };
@@ -386,7 +444,7 @@
     order.forEach(function (k) {
       if (k === 'dog') {
         DOG = DOGS[st.dogk][1];
-        if (DOG.complete && DOG.naturalWidth) { var q = P(dogAt[0], dogAt[1]), dh = DOGS[st.dogk][2] * PT, dw = dh * DOG.naturalWidth / DOG.naturalHeight; ctx.drawImage(DOG, q[0] - dw / 2, q[1] - dh, dw, dh); }
+        if (DOG.complete && DOG.naturalWidth) { var q = P(dogAt[0], dogAt[1]), dh = DOGS[st.dogk][2] * PT, dw = dh * DOG.naturalWidth / DOG.naturalHeight; drawPic(DOG, q[0] - dw / 2, q[1] - dh, dw, dh, 1); }
         return;
       }
       put(list[k], k);
@@ -402,7 +460,7 @@
     var w = 44 * PT, h = w * PLATE.naturalHeight / PLATE.naturalWidth, u = E / 2 - w / 2;
     ctx.save(); setT(dx / E, dy / E, 0, 1, a[0], a[1] - st.wh * E);
     var top = st.wh * E - 2.1 * E - h;          // 문틀 위(바닥에서 2.1칸)에 판 아래가 오게
-    ctx.drawImage(PLATE, u, top, w, h);
+    drawPic(PLATE, u, top, w, h, Math.hypot(dx, dy) / E);
     var nm = (st.plate || '우리 개') + '네 아지트', fs = h * .2;
     ctx.font = '800 ' + fs + 'px Pretendard, sans-serif';
     while (ctx.measureText(nm).width > w * .74 && fs > 4) { fs *= .92; ctx.font = '800 ' + fs + 'px Pretendard, sans-serif'; }
@@ -460,6 +518,8 @@
       var r = 1; c._st = []; for (var q = 0; q < 26; q++) { r = (r * 9301 + 49297 + nm.length * 7) % 233280; var x = r / 233280; r = (r * 9301 + 49297) % 233280; c._st.push([x, r / 233280, .6 + (q % 3) * .5, q * 1.7]); }
     }
     var g = c.getContext('2d'), w = c.width, h = c.height, t = performance.now() / 1000;
+    if (c._mode === mode && (mode !== 'night' || t - c._t < .12)) return c;
+    c._mode = mode; c._t = t;
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
     var gr = g.createLinearGradient(0, 0, 0, h);
     if (mode === 'night') { gr.addColorStop(0, '#141a3d'); gr.addColorStop(1, '#2d3270'); }
@@ -529,15 +589,15 @@
   stage.addEventListener('pointermove', function (e) {
     if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = [e.clientX, e.clientY];
     var ids = Object.keys(ptrs);
-    if (pinch && ids.length === 2) { var p = ptrs[ids[0]], q = ptrs[ids[1]]; cam.z = clampZ(pinch.z * Math.hypot(p[0] - q[0], p[1] - q[1]) / pinch.d); draw(); return; }
-    if (drag) { var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true; cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; draw(); }
+    if (pinch && ids.length === 2) { var p = ptrs[ids[0]], q = ptrs[ids[1]]; cam.z = clampZ(pinch.z * Math.hypot(p[0] - q[0], p[1] - q[1]) / pinch.d); req(); return; }
+    if (drag) { var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true; cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; pan(); }
   });
   function up(e) {
     if (drag && !drag.moved && Object.keys(ptrs).length === 1) tapAt(e.clientX, e.clientY);
-    delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch = null; drag = null;
+    delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2 && pinch) { pinch = null; draw(); } drag = null;
   }
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-  stage.addEventListener('wheel', function (e) { e.preventDefault(); cam.z = clampZ(cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); draw(); }, { passive: false });
+  stage.addEventListener('wheel', function (e) { e.preventDefault(); cam.z = clampZ(cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); zoomed(); }, { passive: false });
   function clampZ(z) { return Math.max(.2, Math.min(4, z)); }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -571,7 +631,7 @@
   btnRow('opts', [['open', '커튼 열림'], ['closed', '커튼 닫힘'], ['none', '커튼 없음']], 'cur');
   btnRow('opts', [['night', '밤'], ['day', '낮']], 'sky');
   btnRow('opts', [['closed', '문 닫힘'], ['open', '문 열림']], 'door');
-  (function tick() { if (st.sky === 'night' && !document.hidden) draw(); setTimeout(tick, 120); })();   // 별 깜빡임
+  (function tick() { if (st.sky === 'night' && !document.hidden && !drag && !pinch) draw(); setTimeout(tick, 120); })();   // 별 깜빡임
   $('wh').oninput = function () { st.wh = +this.value; $('whv').textContent = st.wh.toFixed(1) + '칸'; fit(); draw(); };
   $('whv').textContent = st.wh.toFixed(1) + '칸';
   window.addEventListener('resize', function () { size(); fit(); draw(); });
