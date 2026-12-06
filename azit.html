@@ -3332,6 +3332,7 @@
       if (flashOn && flashSel.here && hs) drawHere(hs);
     }
     if (hereShown && !(flashSel && flashSel.here)) hideHere();
+    if (KIT && editMode && (kitDrag || tipFor)) drawKitSel();   // 고른 창·문(12/06)
     var di = drag && drag.moved && AZ.byId(AZ.ITEMS, drag.id);
     if (di && di.shelf) {   // 선반에 올릴 수 있는 소품을 끄는 동안 빈 선반 자리에 흰 줄(11/24)
       var bl = shelfBlocked(o);
@@ -5760,7 +5761,6 @@
   function vtOpen(on) {
     $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
     $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
-    if (!on && zoom !== 1) setZoom(1);
   }
   $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
   $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: (RY0 + RY1) / 2 }); });
@@ -5798,19 +5798,112 @@
       eb.appendChild(b);
     });
   }
+  // 창·문도 소품처럼(12/06 가르시아 "창문들도 다른 에셋처럼 편집할 수 있게") — 꾸미기에서 창·문을 누르면 테두리 + 도구 줄(옮기기·바꾸기·빼기),
+  // 고른 창·문은 끌어서 다른 벽 칸으로(놓은 칸에 있던 것과 자리를 바꿈), [옮기기]는 다음에 누른 벽 칸으로. 앞에 소품이 있으면 소품이 먼저
+  var kitMv = false, kitDrag = null;
+  function kitPrev(key) { var m = /^([LR]):(\d+),(\d+)$/.exec(key); return m[1] === 'L' ? 'L:0,' + (+m[3] - 1) : 'R:' + (+m[2] - 1) + ',0'; }
+  function kitNext(key) { var m = /^([LR]):(\d+),(\d+)$/.exec(key); return m[1] === 'L' ? 'L:0,' + (+m[3] + 1) : 'R:' + (+m[2] + 1) + ',0'; }
+  function kitOp(key) { var m = /^([LR]):(\d+),(\d+)$/.exec(key); return m && kitOpening(m[1], +m[2], +m[3]); }
+  function kitAnchorKey(key) {   // 그 칸을 차지한 창·문의 자리(큰 창 둘째 칸이면 첫 칸)
+    if (!key) return null; if (KIT.slot[key]) return key;
+    var pv = kitPrev(key), o = KIT.slot[pv] && kitOp(pv); return o && o.n === 2 ? pv : null;
+  }
+  function kitRec(key) {
+    var m = /^([LR]):(\d+),(\d+)$/.exec(key), op = kitOp(key); if (!op) return null;
+    var u0 = ((m[1] === 'R' ? +m[2] : +m[3]) + op.uA) * KIT.C, u1 = u0 + op.gw * KIT.C, h0 = op.vb * KIT.cell, h1 = op.top * KIT.cell;
+    return { side: m[1], op: op, pts: [W(m[1], u0, h0), W(m[1], u1, h0), W(m[1], u1, h1), W(m[1], u0, h1)] };
+  }
+  function kitCellPts(key) { var m = /^([LR]):(\d+),(\d+)$/.exec(key), ab = kitQuad(m[1], +m[2], +m[3]); return [ab[0], ab[1], { x: ab[1].x, y: ab[1].y - KIT.hh }, { x: ab[0].x, y: ab[0].y - KIT.hh }]; }
+  function inPoly(q, ps, pad) {
+    var xs = ps.map(function (a) { return a.x; }), ys = ps.map(function (a) { return a.y; });
+    if (q.x < Math.min.apply(0, xs) - pad || q.x > Math.max.apply(0, xs) + pad || q.y < Math.min.apply(0, ys) - pad || q.y > Math.max.apply(0, ys) + pad) return false;
+    var c = false; for (var m = 0, n = ps.length - 1; m < ps.length; n = m++) if (((ps[m].y > q.y) !== (ps[n].y > q.y)) && (q.x < (ps[n].x - ps[m].x) * (q.y - ps[m].y) / (ps[n].y - ps[m].y) + ps[m].x)) c = !c;
+    return c || pad > 0 && inPoly(q, ps, 0) || (pad > 0 && q.x >= Math.min.apply(0, xs) && q.x <= Math.max.apply(0, xs) && q.y >= Math.min.apply(0, ys) - pad && q.y <= Math.max.apply(0, ys) + pad && (function () {   // 기운 테두리 둘레 몇 점까지
+      var cx = xs.reduce(function (a, b) { return a + b; }) / 4, cy = ys.reduce(function (a, b) { return a + b; }) / 4, d = Math.hypot(q.x - cx, q.y - cy) || 1;
+      return inPoly({ x: q.x - (q.x - cx) / d * pad, y: q.y - (q.y - cy) / d * pad }, ps, 0);
+    })());
+  }
+  function kitOpenAt(q) { var hit = null; Object.keys(KIT.slot).forEach(function (k) { var r = kitRec(k); if (r && inPoly(q, r.pts, 3)) hit = k; }); return hit; }
+  function kitSelKey() { return editMode && tipFor && String(tipFor).indexOf('kit:') === 0 && !$('tools').hidden ? String(tipFor).slice(4) : null; }
+  function kitMoveTo(from, to) {
+    var a = kitAnchorKey(to); if (!to || a === from || to === from) return from;
+    var k = KIT.slot[from]; delete KIT.slot[from];
+    if (a) { var k2 = KIT.slot[a]; delete KIT.slot[a]; KIT.slot[from] = k2; }   // 놓은 칸에 있던 것은 원래 자리로(자리 바꾸기)
+    KIT.slot[to] = k;
+    if (k === 'big') { var nb = kitNext(to); if (nb !== from || !KIT.slot[from]) delete KIT.slot[nb]; else if (KIT.slot[from] === 'big') delete KIT.slot[from]; }
+    kitSave(false); return to;
+  }
+  function kitTools(key) {
+    var k = KIT.slot[key], r = kitRec(key); if (!k || !r) { hideCard(); return; }
+    $('tip').hidden = true; clearTimeout(tipTimer); $('itemcard').hidden = true;
+    var t = $('tools'); t.innerHTML = ''; t.appendChild(el('span', 'tn', kitMv ? '옮길 벽 칸을 눌러요' : r.op.n === 1 && k === 'big' ? KIT_KIND.small.nm : KIT_KIND[k].nm));
+    var row = el('div', 'tb'); t.appendChild(row);
+    row.appendChild(toolBtn('move', '옮기기', function () { kitMv = !kitMv; kitTools(key); }, kitMv));
+    row.appendChild(toolBtn('swap', '바꾸기', function () {
+      var ks = Object.keys(KIT_KIND), n = ks.indexOf(k), nb = kitNext(key), nx;
+      for (var s2 = 1; s2 <= ks.length; s2++) { nx = ks[(n + s2) % ks.length]; if (nx !== 'big' || (kitOp(key) && !KIT.slot[nb] && kitWallAt0(nb))) break; }   // 큰 창은 옆 칸이 빈 벽일 때만
+      KIT.slot[key] = nx; kitMv = false; kitSave(false); kitTools(key);
+    }));
+    row.appendChild(toolBtn('out', '빼기', function () { delete KIT.slot[key]; kitMv = false; kitSave(false); hideCard(); }));
+    t.hidden = false; t.classList.remove('below');
+    var xs = r.pts.map(function (a) { return a.x; }), ys = r.pts.map(function (a) { return a.y; });
+    var cw = VW * K, tw = t.offsetWidth, th = t.offsetHeight, x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+    var cx = ((x0 + x1) / 2 - OX) * K, top = (y0 - OY) * K - 6;
+    if (top - th < 4) { top = (y1 - OY) * K + 6; t.classList.add('below'); }
+    t.style.left = Math.round(Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx))) + 'px';
+    t.style.top = Math.round(top) + 'px';
+    tipFor = 'kit:' + key; kick();
+  }
+  function kitWallAt0(key) { var m = /^([LR]):(-?\d+),(-?\d+)$/.exec(key); return !!m && kitIsWall(m[1], +m[2], +m[3]); }
+  function drawKitSel() {   // 고른 창·문 테두리 · 끄는 동안 놓일 벽 칸
+    var key = kitSelKey(), col = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#a3466a';
+    var mt = ctx.getTransform ? ctx.getTransform() : null, lw = 2 * (window.devicePixelRatio || 1) / ((mt && mt.a) || Z);
+    function ring(ps, dash, a) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; if (dash) ctx.setLineDash([lw * 3, lw * 2]); ctx.beginPath(); ps.forEach(function (q, k) { if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+    var from = kitDrag ? kitDrag.from : key, r = from && kitRec(from);
+    if (r) ring(r.pts, false, kitDrag && kitDrag.moved ? 0.45 : 0.8 + 0.2 * Math.sin(performance.now() / 180));
+    if (kitDrag && kitDrag.moved && kitDrag.to && kitDrag.to !== from) ring(kitCellPts(kitDrag.to), true, 0.95);
+    if (key || kitDrag) kick();
+  }
   canvas.addEventListener('pointerdown', function (e) {
-    if (!KIT || !kitPick || !editMode) return;
-    var w = kitWallAt(at(e)); e.stopImmediatePropagation(); e.preventDefault(); kitTapId = e.pointerId;
-    if (!w) return;
-    var cur2 = KIT.slot[w];
-    if (kitPick === 'wall' || cur2 === kitPick) delete KIT.slot[w]; else KIT.slot[w] = kitPick;
-    if (kitPick === 'big' && KIT.slot[w] === 'big') {   // 큰 창은 두 칸 — 옆 칸에 있던 것은 비움
-      var m = /^([LR]):(\d+),(\d+)$/.exec(w), nb = m[1] === 'L' ? 'L:0,' + (+m[3] + 1) : 'R:' + (+m[2] + 1) + ',0'; delete KIT.slot[nb];
+    if (!KIT || !editMode || HE || view !== -1) return;
+    var q = at(e), w;
+    if (kitPick) {
+      w = kitWallAt(q); e.stopImmediatePropagation(); e.preventDefault(); kitTapId = e.pointerId;
+      if (!w) return;
+      var cur2 = KIT.slot[w];
+      if (kitPick === 'wall' || cur2 === kitPick) delete KIT.slot[w]; else KIT.slot[w] = kitPick;
+      if (kitPick === 'big' && KIT.slot[w] === 'big') delete KIT.slot[kitNext(w)];   // 큰 창은 두 칸 — 옆 칸에 있던 것은 비움
+      kitSave(false); return;
     }
-    kitSave(false);
+    var sel = kitSelKey();
+    if (sel && kitMv) {   // [옮기기] 다음 누른 벽 칸으로
+      w = kitWallAt(q); kitMv = false;
+      if (w) { e.stopImmediatePropagation(); e.preventDefault(); kitTapId = e.pointerId; kitTools(kitMoveTo(sel, w)); return; }
+      hideCard(); return;
+    }
+    if (Object.keys(pts).length) return;   // 두 손가락 확대 중
+    var hit = kitOpenAt(q); if (!hit) return;
+    if (hit !== sel && itemAt(q)) return;   // 앞에 놓인 소품이 먼저
+    e.stopImmediatePropagation(); e.preventDefault(); kitTapId = e.pointerId;
+    if (hit === sel) kitDrag = { from: hit, x: e.clientX, y: e.clientY, moved: false, to: null, id: e.pointerId };
+    else { kitMv = false; kitTools(hit); }
   }, true);
-  ['pointermove', 'pointerup', 'click'].forEach(function (t) {
-    canvas.addEventListener(t, function (e) { if (kitTapId != null && (e.pointerId === kitTapId || t === 'click')) { e.stopImmediatePropagation(); if (t !== 'pointermove') setTimeout(function () { kitTapId = null; }, 350); } }, true);
+  ['pointermove', 'pointerup', 'pointercancel', 'click'].forEach(function (t) {
+    canvas.addEventListener(t, function (e) {
+      if (kitTapId == null || !(e.pointerId === kitTapId || t === 'click')) return;
+      e.stopImmediatePropagation();
+      if (kitDrag && e.pointerId === kitDrag.id) {
+        if (t === 'pointermove') {
+          if (!kitDrag.moved && Math.abs(e.clientX - kitDrag.x) + Math.abs(e.clientY - kitDrag.y) < 6) return;
+          if (!kitDrag.moved) { kitDrag.moved = true; $('tools').hidden = true; }
+          kitDrag.to = kitWallAt(at(e)); kick(); return;
+        }
+        var d = kitDrag; kitDrag = null;
+        if (t === 'pointerup' && d.moved) kitTools(kitMoveTo(d.from, d.to));
+        else if (d.moved) kitTools(d.from);
+      }
+      if (t !== 'pointermove') setTimeout(function () { kitTapId = null; }, 350);
+    }, true);
   });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
@@ -5874,7 +5967,7 @@
     var kh = !toyFirst && roleHere() ? kidAt(at(e)) : null;   // 같이 사는 아이를 톡(12/03)
     if (kh) { dogDown = at(e); dogDown.kid = kh; downAt = null; drag = null; tapItem = null; endHold(); return; }   // 우리 개를 톡(역할 — 소품·바닥보다 먼저)
     var p = at(e), s = itemAt(p); downAt = p; drag = null; tapItem = null; endHold();   // 지난 끌기가 덜 끝났어도 새로 시작
-    winTap = !s && view === -1 && !!window.WalsonStars && inWindow(p);
+    winTap = !editMode && !s && view === -1 && !!window.WalsonStars && inWindow(p);
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
       hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch', toy: playOnly() && canThrow(s.id) && !away };   // toy = 집어서 던질 수 있는 것(12/03)
