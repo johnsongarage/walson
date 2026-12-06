@@ -96,6 +96,44 @@ def _glow(a, off):
     return out, glow
 
 
+# 12/06 가르시아 "하네스 파랑 파랑 파랑인데 색상 빨강 노랑으로" — 같은 파랑 셋을 조각(외곽선으로 나뉜 파란 덩어리)마다 묶음으로 나눠 색을 돌린다.
+# 묶음은 조각 가운데 자리(그림 크기 비율)에 가장 가까운 표의 점으로. 값: [(색상°, 채도 배율, [(x, y) …]), …] — 표에 없는 묶음(왼쪽 하네스)은 그대로 파랑
+RECOLOR = {'leash_hook': {
+    'size': (356, 541),
+    'groups': [(2, 1.7, [(156, 232), (201, 231), (153, 272), (234, 304), (175, 304), (196, 317), (223, 325), (203, 341), (224, 212), (222, 400)]),   # 가운데 하네스 + 뒤로 늘어진 줄 → 빨강
+               (46, 1.6, [(283, 280), (323, 263), (323, 353), (325, 428)])],                                                                          # 오른쪽 줄 → 노랑
+    'keep': [(116, 275), (68, 279), (40, 346), (155, 356), (81, 371), (117, 368), (122, 391)]}}                                                      # 왼쪽 하네스 — 파랑 그대로
+
+
+def _recolor(a, spec):
+    import colorsys
+    rgb = a[..., :3].astype(int); H, W = rgb.shape[:2]
+    sx, sy = W / spec['size'][0], H / spec['size'][1]
+    blue = (a[..., 3] > 0) & (rgb[..., 2] - rgb[..., 0] > 12) & (rgb[..., 2] >= rgb[..., 1])
+    core = blue & (rgb[..., 2] - rgb[..., 0] > 25)
+    lab, k = ndi.label(core)
+    if not k: return a
+    cm = ndi.center_of_mass(core, lab, range(1, k + 1))
+    pts = [(x * sx, y * sy, gi) for gi, g in enumerate(spec['groups']) for (x, y) in g[2]] + [(x * sx, y * sy, -1) for (x, y) in spec['keep']]
+    gid = np.full(k + 1, -1)
+    for i, (cy, cx) in enumerate(cm):
+        gid[i + 1] = min(pts, key=lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2)[2]
+    # 가장자리 옅은 파랑도 가장 가까운 덩어리 묶음으로
+    _, (iy, ix) = ndi.distance_transform_edt(lab == 0, return_indices=True)
+    g = np.where(blue, gid[lab[iy, ix]], -1)
+    out = a.copy(); f = rgb / 255.0
+    mx, mn = f.max(-1), f.min(-1); v = mx; s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    for gi, (hue, sat, _) in enumerate(spec['groups']):
+        m = g == gi
+        if not m.any(): continue
+        hh = np.full(m.sum(), hue / 360.0); ss = np.clip(s[m] * sat, 0, 1); vv = v[m]
+        i6 = np.floor(hh * 6).astype(int) % 6; fr = hh * 6 - np.floor(hh * 6)
+        p_, q_, t_ = vv * (1 - ss), vv * (1 - fr * ss), vv * (1 - (1 - fr) * ss)
+        R = np.choose(i6, [vv, q_, p_, p_, t_, vv]); G = np.choose(i6, [t_, vv, vv, q_, p_, p_]); B = np.choose(i6, [p_, p_, t_, vv, vv, q_])
+        out[..., :3][m] = (np.stack([R, G, B], -1) * 255).clip(0, 255).astype(np.uint8)
+    return out
+
+
 def clean(im, name, outdir=None):
     """자른 그림(RGBA PIL)을 받아 다듬은 그림을 돌려준다. 켠 조명(GLOW)은 outdir에 먼저 저장된 끈 그림을 쓴다."""
     a = np.asarray(im.convert('RGBA')).copy()
@@ -106,4 +144,5 @@ def clean(im, name, outdir=None):
         f = os.path.join(outdir, GLOW[name] + '.webp')
         if os.path.exists(f): a, skip = _glow(a, Image.open(f))
     a = _defringe(a, skip)
+    if name in RECOLOR: a = _recolor(a, RECOLOR[name])
     return Image.fromarray(a, 'RGBA')
