@@ -46,6 +46,8 @@ SHEETS = [
                               'ball_yellow', 'toy_bone', 'carrot_plush']),
     ('2m', 'sheet_2m.webp', ['frame_photo', 'frame_pal', 'sign_meetup', 'plant_pot', 'pee_pad']),
     ('2l', 'sheet_2l.webp', ['cart_bungeoppang', 'parasol_set', 'donut_cushion', 'shelf_ladder', 'rug_pattern']),
+    ('3l', 'sheet_3l.webp', ['desk_boss', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef', 'house_roof', 'stroller', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup']),   # 12/06 역할 소품 큰 것
+    ('3m', 'sheet_3m.webp', ['kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'laundry_basket', 'vacuum', 'vacuum_on', 'neon_chihuahua', 'sign_snack', 'board_refuse']),
 ]
 # 지금 그림과 벽 방향이 반대로 온 칸은 좌우로 뒤집어 넣는다(글씨 없는 것만)
 FLIP = {('2m', 'frame_pal')}
