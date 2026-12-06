@@ -59,7 +59,7 @@ const QUEUE_HOURS = 24;
 // 12/05 가르시아 "신청을 초기에 풀어주고 신청이 오면 내가 알림" — 옷 말고도 신청 줄에 넣는 것:
 //   char = 사진 → 우리 개 캐릭터(하루·한 달 한도에 막혔을 때) · motion = 우리 개 캐릭터 → 3×3 동작 판(걷기·웃기·졸기 …)
 const QUEUE_KINDS = ['char', 'motion'];
-// 운영자 알림 — 비밀 값 NOTIFY_URL(없으면 안 보냄). ntfy 주소(https://ntfy.sh/비밀주제)면 글 그대로, 디스코드 웹훅이면 { content }.
+// 운영자 알림 — 비밀 값 NOTIFY_URL(없으면 안 보냄) · ntfy.sh면 NOTIFY_TOKEN(계정 토큰)도. ntfy 주소(https://ntfy.sh/비밀주제)면 글 그대로, 디스코드 웹훅이면 { content }.
 // 보내는 건 종류와 기다리는 수뿐 — 사진·번호·이름은 싣지 않는다.
 const Q_LABEL: Record<string, string> = { char: '캐릭터', motion: '동작', boss: '사장 옷', chef: '요리사 옷', detective: '탐정 옷', chaebol: '재벌 옷', barista: '바리스타 옷', housewife: '주부 옷' };
 async function notify(kind: string) {
@@ -69,16 +69,18 @@ async function notify(kind: string) {
     const n = ((await db('walson_outfit_q?state=neq.done&select=id')) || []).length;
     const text = `왈슨 신청: ${Q_LABEL[kind] || kind} · 기다리는 신청 ${n}개`;
     const discord = /discord(app)?\.com\/api\/webhooks\//.test(url);
+    // ntfy.sh는 로그인 없는 요청을 IP마다 세는데 Supabase 함수는 남과 IP를 같이 써서 429가 난다 — 계정 토큰(비밀 값 NOTIFY_TOKEN, tk_…)이 있으면 계정으로 셈
+    const tok = (Deno.env.get('NOTIFY_TOKEN') || '').trim();
     const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3000);
     const res = await fetch(url, discord
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }), signal: ac.signal }
-      : { method: 'POST', headers: { 'Title': 'WALSON', 'Tags': 'dog', 'Click': ORIGINS[0] + '/walson/outfit-queue.html' }, body: text, signal: ac.signal });
+      : { method: 'POST', headers: { 'Title': 'WALSON', 'Tags': 'dog', 'Click': ORIGINS[0] + '/walson/outfit-queue.html', ...(tok ? { 'Authorization': 'Bearer ' + tok } : {}) }, body: text, signal: ac.signal });
     clearTimeout(tm);
     console.log('notify ' + res.status + ' ' + (discord ? 'discord' : new URL(url).host));   // 주제 이름은 남기지 않는다
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-06a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify)
+const VERSION = '2026-12-06b';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
