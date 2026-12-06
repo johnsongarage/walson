@@ -398,3 +398,28 @@ Keep the background flat pure chroma green (#00FF00). No text, no logo, no water
 공개 사진(dog.ceo) 6장: 포메(흑백)·시츄·미니 슈나우저·믹스·웰시코기·토이푸들, 같은 프롬프트(사진 속 무늬·귀·주둥이·털결 그대로 옮기기 먼저, 그림체는 마지막).
 결과: 생김새는 잘 잡음(흑백 포메 얼굴 반반·믹스견 주둥이 점박이·코기 이마 흰 줄·푸들 곱슬) — 사진은 정보가 많아서 작은 도트 그림 참고 때보다 특징을 훨씬 잘 따라감.
 문제: 그림체가 소프트 카툰이 아니라 사진 같은 그림으로 감(사진을 주면 사진 쪽으로 끌림). → 다음: 그림체 견본(통과한 골든 기본) 한 장을 두 번째 첨부로 "이 그림체 그대로" — 사진 = 누구, 견본 = 어떻게. Gemini(Nano Banana)로 다시 돌려 앱과 같은 조건에서 확인.
+
+## ⑧ 사진 → 소프트 카툰 공통 프롬프트 (12/06 "견종별로 지정해야 하나?" → 아니오, 하나로)
+견종별 문장 X: 사진이 특징을 이미 담고 있음(⑦ 시험). 견종 글을 길게 쓰면 사진보다 견종 평균으로 끌려감(검은 포메 → 주황, 믹스견 → 아무 견종, 미용한 개 → 기본 털). 한국은 믹스·미용이 많다.
+견종은 한 줄 힌트로만 — 사진에 안 보이는 곳(뒤로 숨은 꼬리, 옆모습이라 안 보이는 반대쪽)만 채우게. 지금 서버 CHAR도 `(breed: …)` 한 줄 그대로.
+견종별 문장이 필요한 건 사진 없이 견종만 고른 기본 캐릭터(⑥ — 참고가 작은 도트 그림뿐이라).
+첨부 둘: ① 사용자 사진 ② 그림체 견본(통과한 골든 기본 — 서버에 고정 그림으로 둠).
+
+```
+Two images are attached.
+FIRST image: a photo of the owner's real dog. It decides WHO the dog is.
+SECOND image: a finished cartoon dog. It decides only HOW to draw - copy its style exactly, never its breed, colors or shape.
+
+Draw the dog from the FIRST image as one cute soft-cartoon game character in the exact style of the SECOND image. The owner must recognize their own dog at a glance.
+
+From the photo, keep exactly: the coat colors and where each color is (every patch, mask, spot and marking in the photo, and nothing that is not in it); the ear shape and whether the ears stand up or fold; the muzzle length and shape, nose color and lips; the eye color; the coat length and texture (curly, wiry, silky, fluffy, smooth) and the haircut; the body build and leg length; the tail shape.{BREED_HINT}
+Never draw a leash, lead or harness; if the photo has one, fill in the fur it covered. Keep any clothes the dog wears.
+
+From the style image, copy: the same simple rounded shapes, the same dark-brown outline thickness, the same flat two-or-three-tone coloring, the same big glossy eyes with a white highlight, the same head-to-body ratio and the same level of detail. Fur is shown with a few clean tufts along the outline only - no individual hairs, no painterly strokes, no realistic shading. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, calm content face, same size in the frame as the style image.
+One dog only, centered, generous margin. No people, no other animals, no text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+{BREED_HINT} = 사용자가 고른 견종이 있으면 ` If a part of the dog is hidden in the photo, fill it in like a typical ${breed}.` 없으면 빈칸.
