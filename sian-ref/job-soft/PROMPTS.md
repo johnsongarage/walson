@@ -331,3 +331,29 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+### 포메 기본 6판 (12/06 — 5판 귀가 접힘·눈썹 점 그대로·주둥이 사라짐 → 특징을 처음부터 다시)
+
+배운 것: ① 눈썹 점은 첨부한 3판 결과 그림에서 옮아 온 것 — 결과 그림을 모양 참고로 넣지 않는다. ② 'eyebrow·Shiba'처럼 하지 말 것을 이름으로 적으면 오히려 그린다 — 있어야 할 것만 적는다. ③ "귀를 낮게"는 접힌 귀가 된다 — 작고 곧게 선 귀로 적는다. ④ 볼까지 크림이면 시바 얼굴 — 포메 얼굴은 주황, 크림은 턱 아래 목털부터.
+포메를 포메로 보이게 하는 건 "동그란 털 고리(사자 갈기) 한가운데 작은 여우 얼굴".
+첨부: `icons/dot-dogs/pom.webp` 하나만(있으면 진짜 주황 포메 사진을 더해도 좋음).
+
+```
+Draw a cute orange Pomeranian as a smooth soft-cartoon illustration. The attached pixel-art dog shows which dog it is.
+
+THE KEY LOOK: a small, delicate fox-like face peeking out from the middle of a big round ring of fur, like a little lion's mane. The face is small compared with the fur ring around it.
+
+FACE: the face is one solid warm orange from the forehead down to the cheeks. A short, slightly pointed, narrow muzzle that clearly pokes forward, a lighter golden tan only on the muzzle tip and chin. A small black button nose at the tip. Dark round eyes set close to the muzzle. A small happy mouth.
+EARS: two small, pointed, upright triangle ears standing straight up at the top of the fur ring, close together, the tips poking just out of the fur. Ears are stiff and erect.
+FUR RING: thick fluffy fur all around the face - over the top of the head, both cheeks and under the chin - flowing down into a full chest ruff. The ring and ruff are orange on the outside fading to light cream at the chest. Fur-tuft edges all around the ring.
+BODY: small and compact, mostly hidden behind the chest ruff. Tiny front legs with small round cream paws just showing at the bottom.
+TAIL: a big plume of fur lying up over the back, fanning out behind the head on the right side, orange at the base fading to cream at the fluffy ends.
+COLORS: rich deep orange (#E88A3C) for the face, head, ears and outer fur; light cream (#FEE7C5) only on the chest ruff, the paws and the tail ends; golden tan on the muzzle tip.
+
+STYLE: smooth clean shapes, no pixels. Soft dark-brown outline with small fur tufts around the fur ring, chest ruff and tail. Two or three tones per color area. Glossy eyes with a white highlight. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
