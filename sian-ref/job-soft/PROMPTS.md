@@ -292,3 +292,21 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+### 화이트 포메 기본 (12/06 "아예 오리지널 화이트 포메로") — 첨부: 포메 3판 결과 그림(털 양·주둥이가 맞은 것). 주황 무늬가 없으니 시바 느낌도 같이 사라진다.
+
+```
+Use the attached cartoon dog as the reference for the SHAPE only. Redraw this same Pomeranian as a pure WHITE Pomeranian in the same smooth soft-cartoon style. Keep exactly: the outline and fur amount, the short ruff at the cheeks and chest, the round muzzle shape that pokes out a little with a small chin, the tail plume curled up on the right, the short front legs and round paws, the pose and the size in the frame.
+
+CHANGES:
+- EARS: smaller than the reference - short, low, wide-set triangles that barely rise above the head fur, partly hidden in it. Never tall, never fox-like.
+- COLOR: the whole dog is white - head, ears, body, legs, tail, muzzle. Shade it softly with a warm light cream-grey (#EDE6DC) and a slightly deeper tone (#D9CFC2) under the chin, inside the ears, between the legs and where the tail overlaps the body, so the white shapes stay readable. The muzzle is a little brighter white than the face. Inside of the ears a faint warm pink.
+- NO orange, no cream patches, no eyebrow spots, no mask, no markings of any kind. It must read as a white Pomeranian, not a Samoyed, Spitz, Maltese or polar bear.
+
+STYLE - smooth clean shapes, no pixels. Soft dark-brown outline all around (needed so the white dog stays visible on a light room), broken into a few small tufts only at the ruff and tail. Big glossy black eyes with a white highlight, small black nose, a gentle smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
