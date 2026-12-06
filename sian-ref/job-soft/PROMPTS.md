@@ -260,3 +260,19 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+### 골든리트리버 기본 (첨부: `icons/dot-dogs/golden.webp`)
+
+```
+Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Golden Retriever as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
+
+1) SILHOUETTE AND FUR AMOUNT - match the outer shape of the reference, not a bigger or fluffier one. A tall, slim, upright sitting dog: the head is clearly separate from the body on a visible neck, and the body is taller than it is wide. Smooth, close-lying coat; the outline is smooth almost everywhere. Soft wavy feathering only where the reference has it: a light ruff on the front of the chest, the backs of the front legs, and the long tail. Long, straight front legs, visible from the chest down to the paws. The tail is long and feathered, lying on the floor beside the body on the left.
+2) FACE AND MUZZLE - a broad, friendly head with a gently rounded top. The ears are the key: soft floppy drop ears that hang down flat against the sides of the head, reaching below the jaw, NOT pointed and NOT standing up. The muzzle is its own shape: medium length, straight, wide and blunt, poking forward from the face with a soft outline along its edge and a little chin under it. The nose sits at the front end of the muzzle; a small mouth line sits inside it. Eyes kind and set apart, above the muzzle.
+3) COLORS - copy where the colors change on the reference: warm golden yellow on the head, back and sides; a deeper amber-gold on the ears; pale cream on the top of the face, around the muzzle, on the chest feathering and the front of the legs; mixed gold and cream on the tail feathering; cream paws. Warm and bright, never orange, red or brown. Add NO markings that are not in the reference - no eyebrow dots, no mask, no white blaze, no extra patches. It must read as a Golden Retriever, not a Labrador, a Shiba Inu or a generic puppy.
+4) STYLE - smooth clean shapes, no pixels. Soft dark-brown outline, broken into a few small wavy tufts only at the chest, leg feathering and tail. Two or three tones per color area. Big glossy dark eyes with a white highlight, dark nose, a gentle open smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
