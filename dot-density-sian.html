@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>도트 해상도 · 방 넓이 비교</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 도트 해상도 · 방 넓이 비교 시안(2026-12-06 가르시아 "사용자들의 리뷰를 보니 도트에 대한 반감 — 좀 더 고해상도의 도트, 지금보다 넓어진 방 배경" → "그렇게 해봐").
+     그림 AI 비용 없이 지금 그림으로만 만든 비교:
+     ① 소품 — 매끈한 원본(sian-ref/azit-hd/smooth-orig)을 같은 도트 규칙(azit-pixelize.py pixel_small)으로 점 크기만 바꿈(_dev/dot-density-items.py)
+     ② 강아지 — 점 그림을 Scale2x로 2·4배(_dev/dot-upscale.py → _dev/dot-density-dogs.py, 앱 dogBitmap과 같은 길)
+     ③ 방 넓이 — 실제 [아지트] 모델하우스를 휴대폰으로 찍은 것(_dev/dot-density-shots.js → dot-density-pack.py)
+     그림은 '기기 픽셀 그대로' 보이게 폭을 그림 폭 ÷ devicePixelRatio로 둔다 — 휴대폰에서 열면 앱에서 보는 크기와 같다.
+     주소로만 여는 시안 — 앱은 그대로, 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2b2320; background: #fffaf0;
+    padding: 14px 12px calc(40px + env(safe-area-inset-bottom, 0px)); font-size: 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 26px 0 4px; }
+  .lead, .note { font-size: 15px; line-height: 1.6; color: #5e524b; margin: 0 0 10px; word-break: keep-all; }
+  .box { background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; word-break: keep-all; }
+  .box b { color: #a3466a; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .row > span { font-size: 14px; color: #5e524b; min-width: 44px; }
+  .chip { font: inherit; font-size: 15px; font-weight: 800; padding: 8px 12px; border: 2px solid #2b2320; border-radius: 999px; background: #fff; color: #2b2320; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #f0b630; }
+  .strip { margin: 0 0 10px; }
+  .strip p { margin: 0 0 4px; font-size: 15px; font-weight: 900; }
+  .strip p small { font-weight: 600; color: #5e524b; font-size: 14px; }
+  .strip .pic { overflow-x: auto; background: #d9bf9a; border: 2px solid #2b2320; border-radius: 10px; }
+  .strip .pic.dark { background: #2a2433; }
+  .strip img { display: block; }
+  .shot img { display: block; width: 100%; height: auto; border: 2px solid #2b2320; border-radius: 10px; }
+  .shot p { margin: 6px 0 12px; font-size: 15px; font-weight: 800; }
+  .shot p small { display: block; font-weight: 600; color: #5e524b; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>도트 해상도 · 방 넓이 비교</h1>
+  <p class="lead">새 그림 없이 지금 그림으로만 만든 비교예요. 그림은 휴대폰에서 열면 앱에서 보는 크기 그대로예요.</p>
+
+  <div class="box">
+    <ul>
+      <li><b>소품</b>은 같은 원본을 점만 촘촘하게 하니 확실히 고와져요 — 점 2배가 '도트 느낌은 남고 거칠지 않은' 자리예요.</li>
+      <li><b>강아지</b>는 지금 그림을 다듬는 것(Scale2x)으로는 거의 안 바뀌어요. 휴대폰 기본 화면에선 강아지 점 하나가 이미 화면 픽셀 1~1.5개라서요. 고와 보이려면 그림체를 바꿔 새로 받아야 해요.</li>
+      <li><b>방</b>은 세로 휴대폰에선 양옆이 잘리고(429점 중 366점), 가로 전체 화면에선 양옆이 크게 비어요 — 넓은 방이 들어갈 자리가 이미 있어요.</li>
+    </ul>
+  </div>
+
+  <h2>① 소품 — 점 크기</h2>
+  <p class="note">같은 원본, 같은 도트 규칙(색 48개·바깥 테두리)으로 점 크기만 바꿨어요.</p>
+  <div class="row" id="iz"><span>화면</span></div>
+  <div id="items"></div>
+
+  <h2>② 강아지 — 지금 그림 다듬기</h2>
+  <p class="note">포메·푸들·비글·시바. 앱과 같은 길로 키웠어요(점째 키운 뒤 한 번 곱게).</p>
+  <div class="row" id="dz"><span>화면</span></div>
+  <div id="dogs"></div>
+
+  <h2>③ 방 넓이 — 지금 방을 휴대폰으로</h2>
+  <div class="row" id="rm"><span>방</span></div>
+  <div id="shots"></div>
+
+  <h2>그다음</h2>
+  <div class="box">
+    <ul>
+      <li>소품: 점 2배 규칙으로 바꾸기는 원본이 있는 것부터 비용 없이 돼요. 원본이 없는 점 그림 소품은 새로 받을 때 점 2배로.</li>
+      <li>강아지: 견종 하나(포메)만 점 2배 그림체로 새로 받아 ①과 나란히 놓고 정하기 — 30종을 다 받기 전에.</li>
+      <li>방: 바닥을 양옆으로 늘린 넓은 방 한 장을 받아, 예전 소품 자리가 그대로 맞는지 확인.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var DPR = window.devicePixelRatio || 1;
+  function pic(src, dark) {   // 기기 픽셀 그대로 — 그림 폭 ÷ DPR
+    var d = document.createElement('div'); d.className = 'pic' + (dark ? ' dark' : '');
+    var im = new Image(); im.alt = '';
+    im.onload = function () { im.style.width = (im.naturalWidth / DPR) + 'px'; };
+    im.src = src; d.appendChild(im); return d;
+  }
+  function strip(box, title, sub, src) {
+    var s = document.createElement('div'); s.className = 'strip';
+    var p = document.createElement('p'); p.innerHTML = title + ' <small>' + sub + '</small>';
+    s.appendChild(p); s.appendChild(pic(src)); box.appendChild(s);
+  }
+  function chips(boxId, list, cur, on) {
+    var box = document.getElementById(boxId), bs = [];
+    list.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = x[1];
+      b.addEventListener('click', function () { bs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); on(x[0]); });
+      b.setAttribute('aria-pressed', String(x[0] === cur)); bs.push(b); box.appendChild(b);
+    });
+    on(cur);
+  }
+  var D = 'sian-ref/dot-density/';
+  chips('iz', [['3', '휴대폰 기본'], ['5', '확대']], '3', function (z) {
+    var b = document.getElementById('items'); b.innerHTML = '';
+    strip(b, '지금 규칙', '점 하나 = 방 한 점', D + 'items/d1-z' + z + '.png');
+    strip(b, '점 2배', '점 하나 = 방 반 점', D + 'items/d2-z' + z + '.png');
+    strip(b, '점 3배', '', D + 'items/d3-z' + z + '.png');
+    strip(b, '매끈한 원본', '도트 규칙 없이', D + 'items/smooth-z' + z + '.png');
+  });
+  chips('dz', [['2', '방 전체'], ['3', '휴대폰 기본'], ['5', '확대'], ['8', '크게 확대·PC']], '3', function (z) {
+    var b = document.getElementById('dogs'); b.innerHTML = '';
+    strip(b, '지금', '받은 점 그림', D + 'dogs/now-z' + z + '.png');
+    strip(b, '점 2배', 'Scale2x 한 번', D + 'dogs/px2-z' + z + '.png');
+    strip(b, '점 4배', 'Scale2x 두 번', D + 'dogs/px4-z' + z + '.png');
+  });
+  var MODES = [['412', '세로 휴대폰 — 지금', '방 429점 중 366점이 보여요(양옆은 끌어 둘러봄)'],
+    ['560', '방 전체가 한눈에', '넓은 방이면 이 정도로 작아져요 — 그래서 점이 촘촘해야 해요'],
+    ['zoom', '[⋯] → [+] 두 번', '키우면 점이 굵게 보이기 시작해요'],
+    ['full', '가로 전체 화면', '양옆이 비어요 — 넓은 방이 들어갈 자리']];
+  chips('rm', [['1', '산책 마스터의 방'], ['2', '밤산책 라운지']], '1', function (r) {
+    var b = document.getElementById('shots'); b.innerHTML = '';
+    MODES.forEach(function (m) {
+      var s = document.createElement('div'); s.className = 'shot';
+      s.innerHTML = '<img alt="" src="' + D + 'shots/r' + r + '-now-' + m[0] + '.webp"><p>' + m[1] + '<small>' + m[2] + '</small></p>';
+      b.appendChild(s);
+    });
+  });
+})();
+</script>
+</body>
+</html>
