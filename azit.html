@@ -3123,16 +3123,21 @@
     var hs = sprites.filter(function (q) { return q.id === 'coffee_machine'; })[0], cup = pic('coffee_cup');
     if (!hs || !cup) return;
     var t = nowSec() - d.act.t0, len = ACT_LEN[d.act.kind] || 2.4, cx = hs.x + hs.w / 2, by = hs.y + hs.h, sx = hs.x + hs.w * 0.32, sy = hs.y + hs.h * 0.5;
-    ctx.save(); ctx.imageSmoothingEnabled = false;
+    var art = hdBitmap('coffee_cup', cup.width, cup.height, false);   // 12/06 가르시아 "커피 나오는 애니메이션 변경된 커피잔 에셋으로" — 방에 놓이는 잔과 같은 그림(소프트면 카툰 잔)
+    ctx.save(); ctx.imageSmoothingEnabled = !!art;
     COFFEE_POP.forEach(function (c, n) {
       var u = t - c[0]; if (u < 0) return;
       var k = Math.min(1, u / 0.45), ex = cx + c[1] * hs.w - cup.width / 2, ey = by + c[2] * hs.h - cup.height;
       var x = sx - cup.width / 2 + (ex - sx + cup.width / 2) * k, y = sy - cup.height + (ey - sy + cup.height) * k - Math.sin(k * Math.PI) * 14;
       ctx.globalAlpha = Math.max(0, Math.min(1, (len + 0.4 - t) / 0.5));
-      ctx.drawImage(cup, Math.round(x), Math.round(y));
-      if (k >= 1) {   // 김 두 줄기
+      if (art) ctx.drawImage(art, x, y, cup.width, cup.height); else ctx.drawImage(cup, Math.round(x), Math.round(y));
+      if (k >= 1) {   // 김 두 줄기 — 그림 잔이면 둥근 김(점 네모는 도트 잔에만)
         ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        for (var m = 0; m < 2; m++) { var ph = (u * 1.6 + m * 0.5 + n * 0.3) % 1; ctx.globalAlpha *= 1; ctx.fillRect(Math.round(x + 4 + m * 4 + Math.sin(ph * 6) * 1.5), Math.round(y - 2 - ph * 9), 2, 2); }
+        for (var m = 0; m < 2; m++) {
+          var ph = (u * 1.6 + m * 0.5 + n * 0.3) % 1, gx = x + cup.width * (0.36 + m * 0.2) + Math.sin(ph * 6) * 1.5, gy = y - 2 - ph * 9;
+          if (art) { var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - ph); ctx.beginPath(); ctx.arc(gx, gy, 1.1 + ph * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = a0; }
+          else ctx.fillRect(Math.round(x + 4 + m * 4 + Math.sin(ph * 6) * 1.5), Math.round(gy), 2, 2);
+        }
       }
     });
     ctx.restore();
