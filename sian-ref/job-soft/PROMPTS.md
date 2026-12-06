@@ -651,3 +651,72 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Fur drawn by the coat type rule, with no cloud bumps and no needle hairs?
 - A clean cartoon, not a photo-like painting?
 ```
+
+## ⑫ ⑪ 2판 (12/06 털결 다른 사진 셋 시험 뒤) — 치와와·비숑·믹스 강아지
+⑪ 결과에서 셋이 같이 빗나간 것만 고침(색·코·혀·이빨·하네스 색·목줄 빼기는 잘 됨):
+- **시선**: 셋 다 몸 따라 오른쪽을 봄 → 사진은 카메라를 봄. 시선 규칙 + 자세 줄 "얼굴은 보는 사람 쪽, 눈은 정면".
+- **눈 위 밝은 점**: 치와와·믹스에 또 생김 → 눈 위·이마를 '무엇이 있어야 하는지'로 더 좁힘(흰 줄무늬는 사진 자리·폭 그대로만).
+- **귀 각도**: 믹스의 옆으로 벌어진 반쯤 선 귀가 꼿꼿한 뾰족 귀로 → 귀는 견종 기본이 아니라 사진 각도 그대로.
+- **나이**: 새끼 강아지가 다 큰 개로 → 나이 규칙(새끼는 큰 머리·짧은 주둥이·굵은 발).
+- **미용 실루엣**: 비숑 동그란 공 머리가 늘어진 귀 털로 갈라짐 → 미용 모양 규칙.
+- **곱슬 털**: ⑪의 "구름 모양 테두리 금지"가 곱슬 규칙과 부딪혀 비숑이 뾰족 털로 → 금지를 곱슬 말고 다른 털에만.
+- **하네스 크기**: 가는 끈 하네스가 몸통 조끼로 → 끈은 끈 폭 그대로.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Likeness to this one dog comes first, the cartoon style second, cuteness last. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
+
+PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
+1) the dog's own face (eyes, gaze, nose, mouth, expression)
+2) its coat colors and where each color is
+3) its outline: age, haircut, fur volume, ears, body build, tail
+4) clothes it wears
+5) the cartoon style
+
+STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS dog look like itself and different from a typical dog of its breed. For each part below, note its exact shape, size compared with the face, angle and color. Ignore the background, the lighting and anything the dog is not wearing.
+
+STEP 2 - DRAW, PART BY PART:
+AGE: a puppy stays a puppy - a big head, a short round muzzle, large paws, short legs and a soft round body. An adult stays an adult.
+FACE SHAPE: the same width, roundness and flatness as in the photo. A short muzzle stays short, a long one stays long.
+EYES: the same size, shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. Keep a dark rim around the eyes if the photo has one. One small white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
+GAZE: the eyes look straight out at the viewer, the pupils centered in the eyes, exactly as a dog looking into the camera.
+AREA ABOVE THE EYES AND FOREHEAD: one even color, the same as the fur right next to it. The only lighter or darker area allowed here is a marking the photo clearly shows - a white stripe or blaze keeps the photo's exact position and width. Everything else above the eyes is plain fur color.
+NOSE: the same size and the exact color as in the photo - pink, rose-brown, liver, brown or black.
+MOUTH AND LIPS: closed or open exactly as in the photo. Keep dark lips, a dark patch under the nose, a tongue tip or teeth peeking out at their real small size and on the same side. A mouth that is even on both sides in the photo stays even on both sides. The expression is the dog's own resting face from the photo; the mouth line curves only as much as in the photo.
+EARS: copy each ear's real angle, not the breed's usual ear: fully upright, sticking out sideways, half up with folded tips, folded, floppy, or hidden in the fur. The same size and tip shape, inner ear color as in the photo. Ears hidden inside a rounded haircut stay hidden - the head and the ears are one shape.
+COAT COLORS: copy every color area, patch, mask, saddle, spot and white blaze in the same place and the same size. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
+HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay as slim as cut. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek.
+FUR TEXTURE - draw by the coat type in the photo:
+- fluffy double coat: medium-sized pointed fur tufts all around the outline, head fur flowing into the chest as one continuous puff;
+- curly or cotton coat (poodle, bichon, doodle): the outline is made of many small soft round curls, with a few curl marks inside; no pointed tufts;
+- wiry coat: short rough jagged tufts, beard and eyebrows only if the photo shows them;
+- long silky coat: long smooth flowing locks that fall downward;
+- short coat or puppy fuzz: a clean smooth outline, at most a few small soft tufts at the cheeks and chest.
+Only the curly coat has round bumps on its outline. No coat has thin needle hairs.
+BODY AND LEGS: the same build and leg length - stocky, slim, long-backed or tall as in the photo. Paws the color of the photo's paws.
+TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short simple tail in the body's color.
+CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, never a full body suit. Never draw a leash or lead; fill in the fur it covered. Add no collar, bow or accessory that is not in the photo.
+
+STYLE:
+- A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
+- Soft dark-brown outline of even width around the whole dog, slightly thinner at fur tufts.
+- Flat colors with two or three tones per color area; soft simple shading only. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
+- The head about 10 to 20 percent bigger than real, everything else true to the dog.
+- Few, clear shapes: it must still read clearly when shown only 110 pixels tall.
+
+POSE: sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
+COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
+BACKGROUND: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green or any similar green on the dog or its clothes.
+Square image (1:1).
+
+FINAL CHECK before you finish - compare your drawing with the photo and fix anything that fails:
+- Would the owner say "that is my dog", not "that is a dog of that breed"?
+- Same age look as the photo (puppy or adult)?
+- Eyes: same size, color and openness as the photo, looking straight at the viewer; white of the eye only if the photo shows it?
+- Above the eyes: plain fur color, except a marking the photo clearly has?
+- Nose color, mouth, teeth, tongue and lips the same as the photo?
+- Each ear at the same angle as in the photo?
+- Haircut silhouette, fur volume, tail and clothes (strap width, coverage) the same as the photo?
+- Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
+- A clean cartoon, not a photo-like painting?
+```
