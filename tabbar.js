@@ -70,7 +70,6 @@
     '.live-band u{text-decoration:underline;text-underline-offset:3px;}' +
     '@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(214,69,61,0.6);}100%{box-shadow:0 0 0 8px rgba(214,69,61,0);}}' +
     '@media (prefers-reduced-motion: reduce){.live-band i{animation:none;}}' +
-    '.tabbar-wrap{view-transition-name:walson-tabbar;}' +   /* 탭 사이 넘어갈 때 탭 막대는 제자리(12/03 A안) */
     '.tabbar{position:relative;display:flex;justify-content:center;' +
       'height:calc(58px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);' +
       'background:var(--panel,#fffaf3);border-top:1.5px solid var(--panel-border,#e6d6c1);}' +
@@ -157,34 +156,10 @@
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 
-  // 탭 미리 열기(12/03 가르시아 "탭 이동이 느리게 느껴져" → B안): 탭 막대에 손가락이 닿는 순간 그 탭 화면을 뒤에서 미리 열어 두고,
-  // 손을 떼면 바로 보여 준다(크롬 — Speculation Rules 'conservative'. 아이폰 사파리는 이 줄을 모른 척해서 예전 그대로).
-  // 미리 연 화면은 보일 때까지 통계·열던 탭을 미룬다(track.js·위 rememberTab). 샘플 주소·미리 받기 판에선 안 함
-  (function () {
-    if (window.__walsonWarm || location.pathname.indexOf('/sample/') >= 0) return;
-    if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
-    var urls = TABS.filter(function (t) { return t.key !== current; }).map(function (t) { return t.href; });
-    var sr = document.createElement('script');
-    sr.type = 'speculationrules';
-    sr.textContent = JSON.stringify({ prerender: [{ source: 'list', urls: urls, eagerness: 'conservative' }] });
-    document.head.appendChild(sr);
-  })();
-
-  // 빠른 탭 이동(12/02 가르시아 "탭 전환 반응이 느려") — 서비스워커(sw.js)가 번호 붙은 파일을 휴대폰에 두고 바로 쓴다.
-  // 화면이 다 뜨고 조금 쉰 뒤, 이번에 한 번만 다른 탭 화면이 쓰는 파일을 미리 받아 둔다(처음 여는 탭도 빨리)
-  // 아지트 미리 받기(12/03 — 숨은 칸으로 azit.html?warm=1을 열어 두기)는 12/06 가르시아 "4·5만 되돌려 보면서 하나씩"으로 뺐다 —
-  // 아이폰 터치 안 먹힘과 시기가 겹치고, 큰 아지트 화면을 하나 더 띄워 메모리를 써서. 다시 넣을 땐 git 기록에서.
-
+  // 탭 속도 개선(12/02 파일 미리 받기 · 12/03 손가락 닿으면 미리 열기·화면 전환)은 12/06 가르시아 "마저 롤백"으로 모두 뺐다 —
+  // 아이폰에서 빈 흰 화면·터치 안 먹힘이 이어져서. 다시 넣을 땐 git 기록(f375c38·bdddf90)에서 하나씩.
   if ('serviceWorker' in navigator && location.pathname.indexOf('/sample/') < 0) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* 설치 지원이 안 될 뿐 화면은 그대로 */ });
-    window.addEventListener('load', function () {
-      setTimeout(function () {
-        try { if (sessionStorage.getItem('walson_warm')) return; sessionStorage.setItem('walson_warm', '1'); } catch (e) { return; }
-        navigator.serviceWorker.ready.then(function (reg) {
-          if (reg.active) reg.active.postMessage({ type: 'warm', pages: TABS.map(function (t) { return t.href; }).concat('sky.html') });
-        }).catch(function () {});
-      }, 2500);
-    });
   }
 
   // 이 휴대폰 기록을 브라우저가 지우지 않게 부탁(12/04 가르시아 "한 줄 넣어 줘" — 사파리가 오래 안 연 사이트 저장소를 지우는 것 등).
