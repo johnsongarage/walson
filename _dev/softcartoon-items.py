@@ -49,3 +49,28 @@ for i, n in enumerate(ITEMS):
     im = cut_white(rgb[r * H // 3 + 4:(r + 1) * H // 3 - 4, c * W // 3 + 4:(c + 1) * W // 3 - 4])
     im.save(os.path.join(od, n + '.webp'), quality=90, method=6)
     print(n, im.size)
+
+
+# ③ 두 칸 이어 붙인 임시 방(12/06 가르시아 "각도에 맞게 방을 하나 더 이어 붙이는" — 시험판 [두 칸]).
+#    빈 방을 오른쪽 벽 방향(뒤 모서리 → 오른쪽 모서리 = (612, 275)px)으로 한 칸 밀어 바닥·오른쪽 벽만 덧그린다.
+#    진짜는 처음부터 긴 방 한 장으로 받는다 — 이건 느낌 보기용.
+def long_room():
+    from PIL import ImageDraw
+    base = Image.open(os.path.join(ROOT, 'icons', 'soft', 'room', 'room_empty.webp')).convert('RGB')
+    W, H = base.size
+    dx, dy = 612, 275
+    bg = tuple(int(v) for v in np.median(np.asarray(base)[5:40, 5:40].reshape(-1, 3), 0))
+    out = Image.new('RGB', (W + dx, H + dy), bg)
+    out.paste(base, (0, 0))
+    R, F = (1612, 748), (1000, 1030)
+    poly = [(R[0], R[1] - 420), (R[0] + dx, R[1] + dy - 420), (R[0] + dx + 110, R[1] + dy - 420), (R[0] + dx + 110, R[1] + dy + 80),
+            (F[0] + dx, F[1] + dy + 70), (F[0], F[1] + 70), F, R]
+    m = Image.new('L', out.size, 0); ImageDraw.Draw(m).polygon(poly, fill=255)
+    shifted = Image.new('RGB', out.size, bg); shifted.paste(base, (dx, dy))
+    out.paste(shifted, (0, 0), m)
+    out.save(os.path.join(ROOT, 'icons', 'soft', 'room', 'room_long.webp'), quality=88, method=6)
+    print('long', out.size)
+
+
+if __name__ == '__main__':
+    long_room()

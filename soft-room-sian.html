@@ -47,6 +47,11 @@
   </div>
   <div class="sl"><span>소품 크기</span><input type="range" id="si" min="40" max="120" value="60"><output id="so"></output></div>
   <div class="sl"><span>강아지 크기</span><input type="range" id="sd" min="40" max="130" value="65"><output id="sdo"></output></div>
+  <div class="row" id="wide">
+    <button data-w="one">한 칸</button>
+    <button data-w="long" class="on">두 칸 이어 붙임</button>
+    <button data-w="open" id="openbtn">옆 칸 열기</button>
+  </div>
   <div class="row" id="acts">
     <button data-a="walk">돌아다니기</button>
     <button data-a="happy">웃기</button>
@@ -57,6 +62,7 @@
   <h2>보는 법</h2>
   <div class="card">
     <ul style="margin:0;padding-left:20px">
+      <li><b>두 칸 이어 붙임</b>(12/06 가르시아 "각도에 맞게 방을 하나 더 이어 붙이는") = 오른쪽 벽(창문 쪽)으로 한 칸 더. 손가락을 <b>옆으로만</b> 밀어도 화면이 벽 방향(비스듬히)으로 따라감. 닫힌 칸은 어둡게 가리고 살짝만 엿보임 → [옆 칸 열기]면 우리 개도 건너감. 그림은 빈 방 두 장을 이어 붙인 임시판이라 가운데 이음매(벽 끝·바닥 선)가 보임 — 진짜는 긴 방 한 장으로 받는다.</li>
       <li><b>지금 비율</b> = 받은 살림 방(A)과 같은 크기(침대가 바닥 너비의 약 1/6, 강아지 키 바닥 너비의 10%) · 확대 없음.</li>
       <li><b>작게 + 당겨 보기</b> = 소품 0.6배 · 강아지 0.65배 → 바닥이 2배쯤 넓게 느껴짐. 대신 처음 화면은 우리 개 쪽으로 1.7배 당겨서 지금과 비슷한 크기로 보이고, [전체]나 두 손가락으로 방 전체.</li>
       <li>왼쪽 위 숫자 = 지금 화면에서 강아지 키(CSS px). 휴대폰에서 40px 아래면 표정이 안 읽히고 누르기 어렵다.</li>
@@ -67,10 +73,12 @@
 
 <script>
 (function () {
-  var V = '?v=1';
+  var V = '?v=2';
   function load(s) { var i = new Image(); i.src = s + V; return i; }
   var room = load('icons/soft/room/room_empty.webp'), roomA = load('icons/soft/room/room_a.webp');
-  var IW = 2000, IH = 1115;
+  var roomLong = load('icons/soft/room/room_long.webp');
+  var IW = 2612, IH = 1390, D = [612, 275];   // 두 칸 판 크기 · 한 칸 = 오른쪽 벽 방향 (612, 275)px
+  function uMax() { return st.long && st.open ? 2 : 1; }
   // 바닥 네 꼭짓점(받은 빈 방 그림 px) — 뒤 모서리 B · 오른쪽 R · 왼쪽 L. 바닥 점 P(u, v) = B + u(R−B) + v(L−B)
   var B = [1000, 473], R = [1612, 748], L = [388, 755], FW = R[0] - L[0], WH = 393;
   function P(u, v) { return [B[0] + u * (R[0] - B[0]) + v * (L[0] - B[0]), B[1] + u * (R[1] - B[1]) + v * (L[1] - B[1])]; }
@@ -100,7 +108,7 @@
   COPTER.forEach(function (n) { SPR[n] = { img: load('icons/soft/bordercollie/copter/' + n + '.webp'), k: 227 / 476 }; });   // 꼬리콥터 판은 그림이 두 배쯤 커서 선 키(wag 476)를 3×3 걷기(227)에 맞춤
   M33.forEach(function (n) { SPR[n] = { img: load('icons/soft/bordercollie/3x3/' + n + '.webp'), k: 1 }; });
 
-  var st = { item: .6, dog: .65, z: 1.7, follow: true, showA: false };
+  var st = { item: .6, dog: .65, z: 1.7, follow: true, showA: false, long: true, open: false };
   var DOG0 = 0.10;   // 크기 1일 때 강아지 선 키 = 바닥 너비의 10%
 
   // 카메라: 화면 가로에 그림 1340px(방 + 여백)이 들어가는 게 z = 1
@@ -109,14 +117,18 @@
   function base() { return stage.clientWidth / 1340; }
   function clampCam() {
     var s = base() * cam.z, hw = stage.clientWidth / s / 2, hh = stage.clientHeight / s / 2;
-    cam.x = Math.max(Math.min(hw, IW / 2), Math.min(IW - Math.min(hw, IW / 2), cam.x));
-    cam.y = Math.max(Math.min(hh, IH / 2), Math.min(IH - Math.min(hh, IH / 2), cam.y));
+    var W = st.long ? IW : 2000, H = st.long ? IH : 1115;
+    cam.x = Math.max(Math.min(hw, W / 2), Math.min(W - Math.min(hw, W / 2), cam.x));
+    cam.y = Math.max(Math.min(hh, H / 2), Math.min(H - Math.min(hh, H / 2), cam.y));
+    if (st.long && !st.open) {   // 닫힌 칸은 살짝 엿보기까지만 — 벽 방향 선을 따라 막음
+      var lim = 1612 + 160; if (cam.x > lim) { cam.y -= (cam.x - lim) * D[1] / D[0]; cam.x = lim; }
+    }
   }
   function toImg(cx, cy) { var s = base() * cam.z; return [cam.x + (cx - stage.clientWidth / 2) / s, cam.y + (cy - stage.clientHeight / 2) / s]; }
 
   // 강아지
   var dog = { u: .45, v: .45, tu: .45, tv: .45, dir: 1, act: 'walk', t: 0, rest: 0, moving: false, auto: true };
-  function pickTarget() { dog.tu = .12 + Math.random() * .76; dog.tv = .12 + Math.random() * .76; }
+  function pickTarget() { dog.tu = .12 + Math.random() * (uMax() - .24); dog.tv = .12 + Math.random() * .76; }
   function go(a) { dog.act = a; dog.t = 0; }
 
   var REST = ['sit1', 'sit2', 'sit1', 'belly', 'sleep'];
@@ -159,7 +171,7 @@
     if (!drag) return;
     var dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) > 7) { drag.moved = true; setFollow(false); }
-    if (drag.moved) { var s = base() * cam.z; cam.x = drag.cx - dx / s; cam.y = drag.cy - dy / s; clampCam(); }
+    if (drag.moved) { var s = base() * cam.z; cam.x = drag.cx - dx / s; cam.y = drag.cy - (st.long ? dx / s * D[1] / D[0] : 0) - dy / s; clampCam(); }   // 두 칸: 옆으로 밀면 벽 방향을 따라 비스듬히
   });
   function up(e) {
     if (drag && !drag.moved && !pinch) tap(e.offsetX, e.offsetY);
@@ -171,14 +183,14 @@
     var p = toImg(x, y);
     if (dogBox && p[0] > dogBox[0] && p[0] < dogBox[2] && p[1] > dogBox[1] && p[1] < dogBox[3]) { go('happy'); return; }
     var uv = toUV(p[0], p[1]);
-    if (uv[0] < 0 || uv[0] > 1 || uv[1] < 0 || uv[1] > 1 || dog.act === 'copter') return;
-    dog.tu = Math.max(.06, Math.min(.94, uv[0])); dog.tv = Math.max(.06, Math.min(.94, uv[1])); dog.rest = 0; go('walk');
+    if (uv[0] < 0 || uv[0] > uMax() || uv[1] < 0 || uv[1] > 1 || dog.act === 'copter') return;
+    dog.tu = Math.max(.06, Math.min(uMax() - .06, uv[0])); dog.tv = Math.max(.06, Math.min(.94, uv[1])); dog.rest = 0; go('walk');
   }
-  function setZoom(z) { cam.z = Math.max(.8, Math.min(3.2, z)); st.z = cam.z; clampCam(); }
+  function setZoom(z) { cam.z = Math.max(.5, Math.min(3.2, z)); st.z = cam.z; clampCam(); }
   function setFollow(on) { st.follow = on; document.getElementById('zdog').classList.toggle('on', on); }
   document.getElementById('zin').onclick = function () { setZoom(cam.z * 1.25); };
   document.getElementById('zout').onclick = function () { setZoom(cam.z / 1.25); };
-  document.getElementById('zfit').onclick = function () { setFollow(false); cam.x = 1000; cam.y = 600; setZoom(1); };
+  document.getElementById('zfit').onclick = function () { setFollow(false); var all = st.long && st.open; cam.x = all ? 1306 : 1000; cam.y = all ? 760 : 600; setZoom(all ? .55 : 1); };
   document.getElementById('zdog').onclick = function () { setFollow(!st.follow); if (st.follow && cam.z < 1.4) setZoom(1.7); };
 
   // 크기 막대·미리 정한 판
@@ -198,6 +210,12 @@
     if (a === 'walk') { dog.rest = 0; pickTarget(); go('walk'); return; }
     go(a);
   };
+  document.getElementById('wide').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return; var w = b.dataset.w;
+    if (w === 'open') { st.open = !st.open; b.textContent = st.open ? '옆 칸 닫기' : '옆 칸 열기'; b.classList.toggle('on', st.open); if (!st.open && dog.u > 1) { dog.u = dog.tu = .8; } }
+    else { st.long = w === 'long'; document.querySelectorAll('#wide [data-w=one], #wide [data-w=long]').forEach(function (x) { x.classList.toggle('on', x === b); }); document.getElementById('openbtn').hidden = !st.long; if (!st.long) { st.open = false; if (dog.u > 1) dog.u = dog.tu = .8; } }
+    clampCam();
+  };
   syncSl(); setFollow(true);
 
   // 그리기
@@ -213,8 +231,9 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#efe6d8'; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(s, 0, 0, s, cv.width / 2 - cam.x * s, cv.height / 2 - cam.y * s);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    if (st.showA) { if (ok(roomA)) g.drawImage(roomA, 0, 0, IW, IH); }
-    else if (ok(room)) g.drawImage(room, 0, 0, IW, IH);
+    if (st.showA) { if (ok(roomA)) g.drawImage(roomA, 0, 0, 2000, 1115); }
+    else if (st.long) { if (ok(roomLong)) g.drawImage(roomLong, 0, 0, IW, IH); }
+    else if (ok(room)) g.drawImage(room, 0, 0, 2000, 1115);
 
     // 그릴 것 모으기(바닥에 깔린 것 → 벽 → 서 있는 것은 아래쪽이 나중)
     var list = [];
@@ -242,6 +261,16 @@
       } });
     }
     list.sort(function (a, b) { return a.z - b.z; }).forEach(function (d) { d.f(); });
+    if (st.long && !st.open && !st.showA) {   // 닫힌 옆 칸: 바닥·오른쪽 벽을 어둡게 + 자물쇠 한 줄
+      var Rr = [1612, 748], Ff = [1000, 1030];
+      g.fillStyle = 'rgba(48,36,28,.62)'; g.beginPath();
+      [[Rr[0], Rr[1] - 420], [Rr[0] + D[0], Rr[1] + D[1] - 420], [Rr[0] + D[0] + 110, Rr[1] + D[1] - 420], [Rr[0] + D[0] + 110, Rr[1] + D[1] + 80],
+       [Ff[0] + D[0], Ff[1] + D[1] + 70], [Ff[0], Ff[1] + 70], Ff, Rr].forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fill();
+      var c = [Rr[0] + D[0] * .5 - 150, Rr[1] + D[1] * .5 + 150];
+      g.fillStyle = '#fff'; g.font = '800 46px Pretendard, sans-serif'; g.textAlign = 'center';
+      g.fillText('🔒 산책 10번이면 열려요', c[0], c[1]);
+    }
     readEl.textContent = '강아지 키 ' + Math.round(dogH * base() * cam.z) + 'px · ' + cam.z.toFixed(1) + '배';
     requestAnimationFrame(frame);
   }
