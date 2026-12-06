@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>강아지 걷기 정답 샘플</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 강아지 걷기 정답 샘플(2026-12-06 가르시아 "강아지 걷는 걸 무조건 완성하고 에셋 진행 · 유저가 3x3을 만들면 걷는 모션이 나오는데 어색하면 실망해서 앱을 끌 거야 ·
+     제대로 샘플을 만들어 가이드 · gif 움직임을 따서 시도했다 실패 — 보완").
+     코드로 그린 소프트 카툰 강아지가 진짜 개 걸음(네 발 차례 — 뒤·앞·뒤·앞, 같은 쪽 뒷발 다음 앞발)으로 걷는다 = 정답.
+     ① 몇 장으로 끊어 보여 주면 어떻게 보이는지(2장 = 지금 앱 · 4장 · 6장 · 끊김 없음) ② 앱 크기(44점)에서 ③ 그림 AI에 줄 안내 그림 내려받기(한 장면씩)·정답 GIF.
+     주소로만 여는 시안 — 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #2b2320; background: #fffaf0; padding: 14px 12px 40px; font-size: 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 24px 0 6px; }
+  p.note { font-size: 15px; line-height: 1.6; color: #5e524b; margin: 0 0 10px; word-break: keep-all; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .row > span { font-size: 14px; color: #5e524b; min-width: 44px; }
+  .chip { font: inherit; font-size: 15px; font-weight: 800; padding: 8px 12px; border: 2px solid #2b2320; border-radius: 999px; background: #fff; color: #2b2320; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #f0b630; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .cell { background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 8px; }
+  .cell b { display: block; font-size: 15px; margin: 0 0 4px; }
+  .cell small { display: block; font-size: 14px; color: #5e524b; margin-top: 4px; word-break: keep-all; }
+  canvas { display: block; width: 100%; height: auto; background: #f6ecd9; border-radius: 8px; }
+  .tiny canvas { background: #e9dcc6; }
+  .box { background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; word-break: keep-all; }
+  input[type=range] { width: 160px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>강아지 걷기 정답 샘플</h1>
+  <p class="note">코드로 그린 강아지가 진짜 개처럼 걸어요(같은 쪽 뒷발 → 앞발 차례). 이게 정답이고, 그림 AI가 그린 걷기 그림은 이걸 몇 장으로 끊은 것과 같아요.</p>
+
+  <div class="row"><span>빠르기</span><input id="spd" type="range" min="0.3" max="1.6" step="0.1" value="1"><span id="spdv">1.0초에 한 걸음</span></div>
+  <div class="row"><span>다리 색</span></div>
+  <div class="row" id="look"></div>
+
+  <h2>① 몇 장으로 끊으면</h2>
+  <div class="grid4" id="modes"></div>
+
+  <h2>② 앱 크기로(방 강아지 44점)</h2>
+  <p class="note">방에서 걸어가는 모습 — 휴대폰에서 열면 실제 크기예요.</p>
+  <div class="grid4 tiny" id="tiny"></div>
+
+  <h2>③ 한 장면씩 — 그림 AI 안내 그림</h2>
+  <p class="note">위 4장 끊기의 네 장면이에요. 진한 다리 = 가까운 쪽(보는 사람 쪽), 옅은 다리 = 먼 쪽.</p>
+  <div class="grid4" id="keys"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="chip" id="dl-sheet" type="button">안내 그림 2×2 내려받기</button>
+    <button class="chip" id="dl-one" type="button">장면 넷 따로 내려받기</button>
+    <button class="chip" id="dl-gif" type="button">정답 GIF 내려받기</button>
+  </div>
+
+  <h2>보고 정할 것</h2>
+  <div class="box"><ul>
+    <li><b>2장</b>(지금 앱 — 다리 벌림 ↔ 모음)은 다리만 깜빡여요. 4장부터 걷는 것처럼 보여요.</li>
+    <li>그림 AI는 한 장에 네 장면을 그리면 뒷다리를 못 바꿨어요(11/28 여덟 번). 그래서 <b>한 장면씩 따로</b> 그리게 하고, 안내는 막대 대신 이 강아지 모양 그대로 줘요.</li>
+    <li>그래도 흔들리면: 그림 AI에는 <b>서 있는 옆모습 한 장</b>만 받고 다리 움직임은 앱이 이 정답대로 돌리는 길(끊김 없음 줄)도 있어요 — 어떤 개든 어색할 일이 없어요.</li>
+  </ul></div>
+</div>
+<script src="gif-maker.js?v=1"></script>
+<script>
+(function () {
+  // ── 강아지(오른쪽 보기, 땅 y = 0, 위는 음수) ──
+  var C = { out: '#5b3b28', coat: '#f4d4a8', far: '#d9b07c', belly: '#fbe8cc', ear: '#e6b47c', nose: '#3a2418', cheek: '#f2a7a0' };
+  var LOOK = 'color';   // color = 샘플 개 · guide = 안내(몸 흰색 · 가까운 다리 진하게 · 먼 다리 옅게)
+  var SH = { x: 17, y: -27 }, HP = { x: -17, y: -27 }, UP = 14.5, LO = 14.5;
+  var STRIDE = 20, DUTY = 0.62;
+  // 다리: 차례(걸음 한 바퀴 0~1 중 발을 내딛는 때) — 옆 차례 걸음: 가까운 뒤 0 → 가까운 앞 .25 → 먼 뒤 .5 → 먼 앞 .75
+  var LEGS = [
+    { id: 'fh', front: false, near: false, off: 0.5 },
+    { id: 'ff', front: true, near: false, off: 0.75 },
+    { id: 'nh', front: false, near: true, off: 0.0 },
+    { id: 'nf', front: true, near: true, off: 0.25 }
+  ];
+  function foot(leg, t) {
+    var u = ((t - leg.off) % 1 + 1) % 1, base = leg.front ? SH.x + 2 : HP.x - 1, lift = leg.front ? 7 : 6, x, y;
+    if (u < DUTY) { x = base + STRIDE / 2 - STRIDE * (u / DUTY); y = 0; }
+    else { var s = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s); x = base - STRIDE / 2 + STRIDE * e; y = -lift * Math.sin(Math.PI * s); }
+    return { x: x, y: y, swing: u >= DUTY };
+  }
+  function ik(r, f, a, b, fwd) {
+    var dx = f.x - r.x, dy = f.y - r.y, d = Math.min(a + b - 0.01, Math.max(Math.abs(a - b) + 0.01, Math.hypot(dx, dy)));
+    var base = Math.atan2(dy, dx), al = Math.acos((a * a + d * d - b * b) / (2 * a * d));
+    var j1 = { x: r.x + a * Math.cos(base + al), y: r.y + a * Math.sin(base + al) }, j2 = { x: r.x + a * Math.cos(base - al), y: r.y + a * Math.sin(base - al) };
+    return fwd ? (j1.x > j2.x ? j1 : j2) : (j1.x < j2.x ? j1 : j2);
+  }
+  function limb(g, pts, fill, w) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = C.out; g.lineWidth = w + 3; g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); g.stroke();
+    g.strokeStyle = fill; g.lineWidth = w; g.stroke();
+    var p = pts[pts.length - 1]; g.fillStyle = fill; g.strokeStyle = C.out; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(p.x + 1.5, p.y - 2, 5, 3.4, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  function blob(g, x, y, rx, ry, fill, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke(); }
+  function dog(g, t) {
+    var guide = LOOK === 'guide';
+    var coat = guide ? '#ffffff' : C.coat, far = guide ? '#c9c9c9' : C.far, near = guide ? '#3a3a3a' : C.coat;
+    var bob = -1.2 * Math.cos(4 * Math.PI * t) - 1.2;   // 한 걸음에 두 번 오르내림
+    var tilt = 0.025 * Math.sin(4 * Math.PI * t + 0.6);
+    g.save(); g.translate(0, bob);
+    var lp = LEGS.map(function (L) { var f = foot(L, t); f.y -= bob; return { L: L, f: f }; });
+    lp.forEach(function (q) {   // 먼 다리 먼저
+      if (q.L.near) return;
+      var r = q.L.front ? SH : HP, j = ik(r, q.f, UP, LO, q.L.front);
+      limb(g, [r, j, q.f], far, 9);
+    });
+    g.save(); g.translate(0, -27); g.rotate(tilt); g.translate(0, 27);
+    // 꼬리(한 걸음에 한 번 흔들)
+    var wag = 0.35 * Math.sin(2 * Math.PI * t);
+    g.save(); g.translate(-27, -36); g.rotate(-0.9 + wag); blob(g, -6, -6, 9, 6, coat, 0.5); g.restore();
+    // 몸
+    blob(g, 0, -31, 27, 14, coat);
+    if (!guide) { g.beginPath(); g.ellipse(4, -22, 16, 5, 0, 0, Math.PI); g.fillStyle = C.belly; g.fill(); }
+    g.restore();
+    lp.forEach(function (q) {   // 가까운 다리
+      if (!q.L.near) return;
+      var r = q.L.front ? SH : HP, j = ik(r, q.f, UP, LO, q.L.front);
+      limb(g, [r, j, q.f], near, 10);
+    });
+    // 머리(몸보다 덜 흔들림)
+    g.save(); g.translate(0, 0.6 * Math.cos(4 * Math.PI * t));
+    blob(g, 30, -52, 17, 16, coat);
+    blob(g, 44, -46, 8, 6, coat);   // 주둥이
+    blob(g, 22, -64, 6, 9, guide ? '#ffffff' : C.ear, -0.5);   // 귀
+    if (!guide) {
+      g.fillStyle = C.nose; g.beginPath(); g.ellipse(51, -48, 2.6, 2.1, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2b1a12'; g.beginPath(); g.ellipse(36, -55, 2.6, 3.2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(36.8, -56.2, 0.9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = C.cheek; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(36, -46, 3.2, 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = C.out; g.lineWidth = 1.4; g.beginPath(); g.arc(45, -43, 2.6, 0.2, Math.PI - 0.4); g.stroke();
+    }
+    g.restore();
+    g.restore();
+  }
+  // 한 칸 그리기: 칸 크기 w×h, 강아지 키 hh(픽셀)
+  function frame(c, t, opt) {
+    var g = c.getContext('2d'), w = c.width, h = c.height, s = opt.hh / 72;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    if (opt.bg) { g.fillStyle = opt.bg; g.fillRect(0, 0, w, h); }
+    if (opt.ground) { g.strokeStyle = 'rgba(91,59,40,.25)'; g.lineWidth = Math.max(1, s); g.setLineDash([6 * s, 6 * s]); g.lineDashOffset = opt.scroll || 0; g.beginPath(); g.moveTo(0, opt.gy + 1); g.lineTo(w, opt.gy + 1); g.stroke(); g.setLineDash([]); }
+    g.translate(opt.x != null ? opt.x : w / 2 - 6 * s, opt.gy); g.scale(s, s);
+    dog(g, t);
+  }
+  // 끊기: n장 = 걸음 한 바퀴를 n칸으로(2장은 지금 앱처럼 벌림 ↔ 모음)
+  function snap(t, n) {
+    if (!n) return t;
+    if (n === 2) return (Math.floor(t * 4) % 2) ? 0.25 : 0.0;
+    return Math.floor(t * n) / n;
+  }
+  var MODES = [[2, '2장', '지금 앱 — 벌림 ↔ 모음 번갈아'], [4, '4장', '다리 네 차례가 다 보임'], [6, '6장', ''], [0, '끊김 없음', '앱이 다리를 직접 돌리면']];
+  var DPR = window.devicePixelRatio || 1, cyc = 1.0, t0 = performance.now(), views = [];
+  function mk(box, title, sub, cssW, cssH) {
+    var d = document.createElement('div'); d.className = 'cell';
+    d.innerHTML = '<b>' + title + '</b>';
+    var c = document.createElement('canvas'); c.width = Math.round(cssW * DPR); c.height = Math.round(cssH * DPR); c.style.maxWidth = cssW + 'px';
+    d.appendChild(c); if (sub) { var s = document.createElement('small'); s.textContent = sub; d.appendChild(s); }
+    document.getElementById(box).appendChild(d); return c;
+  }
+  MODES.forEach(function (m) {
+    var c = mk('modes', m[1], m[2], 260, 170);
+    views.push(function (t, sec) { frame(c, snap(t, m[0]), { hh: 120 * DPR, gy: 140 * DPR, ground: true, scroll: -sec * 38 * DPR * 1.6 / cyc, bg: '#f6ecd9' }); });
+    var k = mk('tiny', m[1], '', 260, 70);
+    views.push(function (t, sec) {   // 앱 크기 — 방 한 점 = CSS 1픽셀, 강아지 키 44점, 걸어서 가로지름
+      var W = k.width, x = ((sec * 30 * DPR) % (W + 120 * DPR)) - 60 * DPR;
+      frame(k, snap(t, m[0]), { hh: 44 * DPR, gy: 58 * DPR, x: x });
+    });
+  });
+  var KEY_T = [0, 0.25, 0.5, 0.75], KEY_NAME = ['1 · 가까운 뒷발 디딤', '2 · 가까운 앞발 디딤', '3 · 먼 뒷발 디딤', '4 · 먼 앞발 디딤'];
+  var keyCs = KEY_T.map(function (t, i) { return mk('keys', KEY_NAME[i], '', 200, 150); });
+  function drawKeys() { keyCs.forEach(function (c, i) { frame(c, KEY_T[i], { hh: 110 * DPR, gy: 132 * DPR, bg: '#ffffff' }); }); }
+  function loop(now) {
+    var sec = (now - t0) / 1000, t = (sec / cyc) % 1;
+    views.forEach(function (f) { f(t, sec); });
+    requestAnimationFrame(loop);
+  }
+  drawKeys(); requestAnimationFrame(loop);
+  document.getElementById('spd').addEventListener('input', function (e) { cyc = +e.target.value; document.getElementById('spdv').textContent = cyc.toFixed(1) + '초에 한 걸음'; });
+  [['color', '샘플 개'], ['guide', '안내 그림(가까운 다리 진하게)']].forEach(function (x) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = x[1]; b.setAttribute('aria-pressed', String(x[0] === LOOK));
+    b.addEventListener('click', function () { LOOK = x[0]; document.querySelectorAll('#look .chip').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); drawKeys(); });
+    document.getElementById('look').appendChild(b);
+  });
+  // ── 내려받기 ──
+  function save(c, name) { c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png'); }
+  function keyCanvas(t, S) { var c = document.createElement('canvas'); c.width = S; c.height = S; frame(c, t, { hh: S * 0.62, gy: S * 0.86, bg: '#ffffff' }); return c; }
+  document.getElementById('dl-sheet').addEventListener('click', function () {
+    // 2×2 — dog-sheet.js 'walk'와 같은 차례가 아니라 걸음 차례대로: 왼위 1 · 오위 2 · 왼아래 3 · 오아래 4
+    var S = 512, c = document.createElement('canvas'); c.width = S * 2; c.height = S * 2; var g = c.getContext('2d');
+    KEY_T.forEach(function (t, i) { g.drawImage(keyCanvas(t, S), (i % 2) * S, Math.floor(i / 2) * S); });
+    save(c, 'walk-guide-' + LOOK + '-2x2.png');
+  });
+  document.getElementById('dl-one').addEventListener('click', function () {
+    KEY_T.forEach(function (t, i) { setTimeout(function () { save(keyCanvas(t, 768), 'walk-guide-' + LOOK + '-' + (i + 1) + '.png'); }, i * 400); });
+  });
+  document.getElementById('dl-gif').addEventListener('click', function () {
+    var S = 360, n = 24, frames = [], c = document.createElement('canvas'); c.width = S; c.height = S;
+    for (var i = 0; i < n; i++) { frame(c, i / n, { hh: S * 0.6, gy: S * 0.84, bg: '#f6ecd9', ground: true, scroll: -i / n * 60 }); frames.push(c.getContext('2d').getImageData(0, 0, S, S)); }
+    var blob = WalsonGif.blob(WalsonGif.encode(frames, { delay: Math.max(2, Math.round(cyc * 100 / n)) }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'walk-answer.gif'; a.click();
+  });
+})();
+</script>
+</body>
+</html>

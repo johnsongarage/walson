@@ -113,3 +113,21 @@ Before finishing, check every cell: same dog and style as the reference, no clot
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog.
 Square image (1:1).
 ```
+
+## ④ 걷기 — 한 장면씩 (12/06 "걷는 걸 무조건 완성하고")
+
+11/28 한 장에 걷기 네 장면을 그리게 하면 뒷다리를 끝내 못 바꿨다(여덟 번). 그래서 **한 번에 한 장면**, 안내는 막대 대신 정답 샘플 강아지 그대로(`walk-guide-sian.html` [장면 넷 따로 내려받기] — 안내 그림 모양).
+새 대화 하나에서 장면 1 → 2 → 3 → 4 차례로, 매번 첨부 ① 우리 개 기본 한 장(정면이 아니라 ③의 걷기 칸이나 서 있는 옆모습이 있으면 그것) ② 그 장면 안내 그림.
+
+```
+The FIRST attached image is the character: draw THIS SAME DOG, same soft cartoon style, same outline, same colors, same proportions{, wearing OUTFIT}.
+The SECOND attached image is only a POSE GUIDE: a simple cartoon dog walking to the right. Dark legs are the near-side legs (closer to the viewer), light gray legs are the far-side legs. Copy ONLY the leg positions and the body height from it - each of the four legs goes exactly where the guide's leg is (forward or back, on the ground or lifted, bent or straight). Do not copy the guide dog's look, colors or shapes.
+Side view facing RIGHT, full body, one dog only, the same size as the character in the first image. Happy face, mouth open in a small smile.
+The far-side legs have the dog's own fur color, only a slightly deeper shade - never gray or black.
+No text, no frame, no ground line, no shadow, no motion lines.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green on the dog.
+Square image (1:1).
+```
+
+다음 장면부터는 같은 대화에서: `Now the same dog in the pose of this new guide. Keep everything identical to your last image - head, face, ears, tail, body, size and position - only the four legs move to match the guide.` + 새 안내 그림.
+받으면 네 장을 `walk-guide-sian.html` 옆에 놓고 돌려 본다(어색하면 그 장면만 다시).
