@@ -48,6 +48,11 @@
   .cmp .it .pic { height: 96px; gap: 6px; }
   .cmp .it img { max-height: 90px; max-width: 46%; }
   .count { font-size: 14px; color: var(--ink-soft, #6b5a48); }
+  .fgrid { display: grid; gap: 10px; }
+  .fgrid label { display: grid; gap: 4px; font-size: 14px; font-weight: 800; }
+  .fgrid input:not([type=checkbox]), .fgrid textarea, .fgrid select { font: inherit; font-size: 16px; font-weight: 500; padding: 8px 10px; border-radius: 10px; border: 1.5px solid rgba(44,32,24,.35); background: #fff; color: #2c2018; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .checks label { display: flex; gap: 6px; align-items: center; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -94,6 +99,29 @@
     </ol>
   </div>
   <div id="sheets"></div>
+
+  <h2 id="std">새 소품 표준 프롬프트</h2>
+  <p>앞으로 새 소품을 받을 땐 이 틀로 받아요. 아래 칸을 채우면 프롬프트가 만들어져요. 그림 AI엔 화풍 견본(C 판)을 같이 올려요.</p>
+  <div class="box" id="std-box">
+    <div class="fgrid">
+      <label>소품 이름<input id="f-name" placeholder="예: 강아지 텐트"></label>
+      <label>모양·색·재질<textarea id="f-desc" rows="2" placeholder="예: 삼각 지붕 천막, 크림색 천에 하늘색 줄무늬, 입구에 작은 깃발"></textarea></label>
+      <label>놓는 곳<select id="f-place">
+        <option value="floor">바닥</option><option value="wallL">왼쪽 벽</option><option value="wallR">오른쪽 벽</option><option value="shelf">선반·테이블 위(작은 것)</option><option value="flat">바닥에 까는 것(러그·매트)</option>
+      </select></label>
+      <label>크기(앉은 강아지 키를 1로)<input id="f-size" placeholder="예: 1.5"></label>
+      <div class="checks">
+        <label><input type="checkbox" id="f-pair"> 켜짐 짝(켠 그림도 같이)</label>
+        <label><input type="checkbox" id="f-text"> 글씨 판(빈 판으로)</label>
+        <label><input type="checkbox" id="f-ride"> 강아지가 들어가거나 타는 것</label>
+        <label><input type="checkbox" id="f-slot"> 위에 소품을 올리는 것</label>
+        <label><input type="checkbox" id="f-many"> 여러 개를 3×3 한 판으로</label>
+      </div>
+    </div>
+    <div class="row"><button class="btn" id="std-cp">프롬프트 복사</button><button class="btn" id="std-sty">화풍 견본 내려받기</button></div>
+    <pre id="std-out"></pre>
+    <div class="sub" style="font-size:14px">받은 그림을 주시면 바탕을 빼고 방 크기에 맞춰, 지금 방에 놓아 본 화면부터 보여 드려요.</div>
+  </div>
 
   <h2>모든 소품 — 갈래별</h2>
   <div class="filters" id="filters"></div>
@@ -327,6 +355,44 @@
       setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
     };
   });
+
+  // ── 새 소품 표준 프롬프트(12/06 가르시아 "앞으로 추가 에셋을 생성할 때 기본이 될 표준 프롬프트") ──
+  // 고정 줄(화풍·시점·바탕·금지)은 한 곳 STD, 칸마다 바뀌는 줄은 아래 조각. 규칙을 고치면 여기만.
+  var STD = {
+    head: '같이 올린 견본 그림과 같은 그림체로, 아늑한 강아지 방 게임에 쓸 소품을 그려 주세요.',
+    style: '그림체: 소프트 카툰. 따뜻한 짙은 갈색의 매끈하고 깔끔한 외곽선, 부드러운 그러데이션이 들어간 셀 음영, 살짝 둥글고 통통한 모양, 따뜻하고 아늑한 파스텔 색. 도트(픽셀 아트)·디더링·계단처럼 깨진 가장자리·사진 같은 질감은 안 돼요.',
+    view: '시점: 견본과 같은 아이소메트릭(위에서 비스듬히 내려다봄). 바닥 모서리 선이 수평에서 약 22도 기울어진 각도예요. 빛은 견본과 같은 방향에서 부드럽게.',
+    place: {
+      floor: '바닥에 세워 두는 소품이에요. 앞모서리가 아래로 오게, 왼쪽 면과 오른쪽 면이 다 보이게 그려 주세요.',
+      wallL: '방 왼쪽 벽에 붙이는 소품이에요. 벽면과 나란히, 오른쪽으로 갈수록 아래로 비스듬히(약 22도) 내려가는 각도로 그려 주세요. 벽에서 튀어나온 두께는 조금만.',
+      wallR: '방 오른쪽 벽에 붙이는 소품이에요. 벽면과 나란히, 왼쪽으로 갈수록 아래로 비스듬히(약 22도) 내려가는 각도로 그려 주세요. 벽에서 튀어나온 두께는 조금만.',
+      shelf: '선반이나 테이블 위에 올리는 작은 소품이에요. 바닥 소품과 같은 각도로, 밑면이 평평하게.',
+      flat: '바닥에 납작하게 까는 소품이에요. 바닥 마름모 모양 그대로 눕혀서(약 22도), 두께는 아주 얇게.'
+    },
+    pair: '같은 소품을 두 번 그려 주세요. 왼쪽은 끈(멈춘) 모습, 오른쪽은 켠(움직이는) 모습. 두 그림의 모양·크기·위치는 똑같이, 켜진 부분만 다르게. 켠 쪽 빛 번짐은 소품 둘레에만 살짝.',
+    text: '글씨가 들어갈 판이에요. 글씨는 쓰지 말고 빈 판으로 그려 주세요(글씨는 나중에 따로 넣어요).',
+    ride: '강아지가 들어가거나 타는 소품이에요. 강아지는 그리지 말고 빈 채로. 강아지 얼굴이 보일 입구·창·등판은 앞쪽을 향하게, 안쪽은 어둡지 않은 단색으로.',
+    slot: '위에 다른 소품을 올려요. 윗면은 평평하고 넓게, 윗면 위에는 아무것도 올리지 말고 비워 두세요.',
+    many: '여러 소품을 흰 바탕에 3×3 칸으로 한 판에 그려 주세요. 칸마다 하나씩 가운데에, 서로 겹치지 않게. 크기 비율은 서로 맞게.',
+    end: '바탕은 아무것도 없는 흰색(#FFFFFF). 소품 하나만(또는 위에서 말한 만큼만). 글씨·이름표·숫자·소품 밖 바닥 그림자·방·벽·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 소품은 화면의 70% 정도 크기로 가운데에.'
+  };
+  var fv = function (id) { return document.getElementById(id); };
+  function stdPrompt() {
+    var name = fv('f-name').value.trim() || '○○', desc = fv('f-desc').value.trim(), size = fv('f-size').value.trim();
+    var L = [STD.head, '', '소품: ' + name + (desc ? ' — ' + desc : ''), STD.place[fv('f-place').value]];
+    if (size) L.push('크기: 앉은 강아지 키를 1로 할 때 약 ' + size + '배 크기의 물건이에요.');
+    ['pair', 'text', 'ride', 'slot', 'many'].forEach(function (k) { if (fv('f-' + k).checked) L.push(STD[k]); });
+    L.push('', STD.style, STD.view, '', STD.end);
+    return L.join('\n');
+  }
+  function stdShow() { fv('std-out').textContent = stdPrompt(); }
+  fv('std-box').addEventListener('input', stdShow); fv('std-box').addEventListener('change', stdShow); stdShow();
+  fv('std-cp').onclick = function () {
+    var b = fv('std-cp'), t = stdPrompt();
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '복사했어요'; }, function () { b.textContent = '글을 길게 눌러 복사해요'; });
+    setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
+  };
+  fv('std-sty').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/items_c.webp'; a.download = 'walson-soft-style.webp'; a.click(); };
 
   // ── C 판 비교 ──
   var C = [['feeder_wood_2bowl', 'feeder', '밥그릇'], ['pee_pad', 'pad', '배변판'], ['rug_pattern', 'rug', '러그'], ['plant_pot', 'plant', '화분'],
