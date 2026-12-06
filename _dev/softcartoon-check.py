@@ -25,6 +25,8 @@ SHEETS = [
                             'frame_gold', 'cushion_yellow', 'pee_pad']),
     ('1c', 'sheet_1c.webp', ['lamp_stand', 'lamp_stand_on', 'cake_lit', 'cake_out', 'cart', 'cloche', 'rug_pattern',
                             'nameplate', 'acc_ribbon']),
+    ('1c2', 'sheet_1c2.webp', ['lamp_stand', 'lamp_stand_on', 'cake_lit', 'cake_out', 'cart', 'cloche', 'rug_pattern',
+                              'nameplate', 'acc_ribbon']),
     ('2a', 'sheet_2a.webp', ['cushion_blue', 'cushion_pink', 'cushion_cafe_beige', 'cushion_cafe_mint', 'donut_cushion', 'sofa_bed',
                             'picnic_mat', 'nosework_mat', 'shelf_ladder']),
     ('2b', 'sheet_2b.webp', ['feeder_blue_2bowl', 'food_box', 'treat_jar', 'cafe_cup', 'ball_tennis', 'ball_watermelon',
@@ -37,7 +39,31 @@ SHEETS = [
                             'keyhook_rail', 'leash_hook', 'garland_R']),
     ('2f', 'sheet_2f.webp', ['bubble_interior', 'panel_guestbook', 'bubble_poop', 'bubble_chihuahua', 'sign_meetup',
                             'scroll_dogslife', 'stamp_regular', 'acc_cap', 'acc_crown']),
+    # 같은 축척(크기 비슷한 것끼리) 판 — soft-items-plan.html #size
+    ('2s', 'sheet_2s.webp', ['ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky_pink_1', 'cafe_cup', 'treat_jar',
+                            'acc_ribbon', 'acc_cap', 'acc_crown']),
+    ('2s2', 'sheet_2s2.webp', ['plant_daisy', 'record_player', 'record_player_on', 'trophy', 'trophy_poop', 'water_bowl_blue',
+                              'ball_yellow', 'toy_bone', 'carrot_plush']),
+    ('2m', 'sheet_2m.webp', ['frame_photo', 'frame_pal', 'sign_meetup', 'plant_pot', 'pee_pad']),
+    ('2l', 'sheet_2l.webp', ['cart_bungeoppang', 'parasol_set', 'donut_cushion', 'shelf_ladder', 'rug_pattern']),
 ]
+# 지금 그림과 벽 방향이 반대로 온 칸은 좌우로 뒤집어 넣는다(글씨 없는 것만)
+FLIP = {('2m', 'frame_pal')}
+# 칸 사이에 격자선을 그어 온 판 — 이 판만 선을 지움(다른 판에 걸면 회색 소품이 한 줄로 잘림)
+GRID = {'2l'}
+
+
+def unline(rgb):
+    """칸 사이에 그어 온 짙은 격자선(2L)을 흰색으로 지움 — 한 줄의 55% 넘게 어두우면 선"""
+    rgb = rgb.copy()
+    dark = rgb.astype(np.int16).max(2) < 200
+    for axis in (0, 1):
+        frac = dark.mean(axis=1 - axis)
+        for i in np.nonzero(frac > 0.55)[0]:
+            sl = slice(max(0, i - 3), i + 4)
+            if axis == 0: rgb[sl, :] = 255
+            else: rgb[:, sl] = 255
+    return rgb
 
 
 def cut_white(cell):
@@ -47,9 +73,9 @@ def cut_white(cell):
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     solid = ~np.isin(lab, list(edge))
     fl, k = ndi.label(ndi.binary_dilation(solid, iterations=4))
-    if k > 1:
+    if k > 1:   # 부스러기만 버림 — 흰빛 받침(케이크 유리 받침)·가는 바퀴·단짝 액자 둘·음표는 따로 떨어져 있어도 남김
         sizes = ndi.sum(solid, fl, range(1, k + 1))
-        solid &= fl == (1 + int(np.argmax(sizes)))
+        solid &= np.isin(fl, 1 + np.nonzero(sizes >= 0.02 * sizes.max())[0])
     al = ndi.gaussian_filter(solid.astype(np.float32), 0.7)
     al = np.where(solid, np.maximum(al, 0.5), al * 0.6)
     out = np.dstack([cell, (al * 255).clip(0, 255).astype(np.uint8)])
@@ -78,13 +104,16 @@ def dot_score(cell, k=6):
 res = {'dotMax': DOT_MAX, 'sheets': []}
 for sid, fn, names in SHEETS:
     rgb = np.asarray(Image.open(os.path.join(SRC, fn)).convert('RGB'))
+    if sid in GRID: rgb = unline(rgb)
     H, W = rgb.shape[:2]
     od = os.path.join(OUT, sid); os.makedirs(od, exist_ok=True)
     cells = []
     for i, n in enumerate(names):
         r, c = divmod(i, 3)
         cell = rgb[r * H // 3 + 4:(r + 1) * H // 3 - 4, c * W // 3 + 4:(c + 1) * W // 3 - 4]
-        cut_white(cell).save(os.path.join(od, n + '.webp'), quality=90, method=6)
+        im = cut_white(cell)
+        if (sid, n) in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        im.save(os.path.join(od, n + '.webp'), quality=90, method=6)
         s = dot_score(cell)
         cells.append({'name': n, 'dot': s, 'bad': s > DOT_MAX})
         print(sid, n, s, '도트 남음' if s > DOT_MAX else '')

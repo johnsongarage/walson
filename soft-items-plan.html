@@ -175,7 +175,7 @@
 
 <script>
 (function () {
-  var HD = 'icons/azit-hd/', TOUR = 'icons/tour/', V = '?v=1';
+  var HD = 'icons/azit-hd/', TOUR = 'icons/tour/', V = '?v=2';
   // [그림, 이름, 갈래, 차수, 방법들, 얻는 법]
   //   방법: style 화풍만 · pair 켜짐 짝(짝 그림 이름은 뒤 칸) · text 글씨 판 · ride 타기 · slot 선반 자리 · dye 색 바꾸기
   var CATS = [
@@ -364,7 +364,7 @@
         '은색 반구 덮개(클로슈): 위에 동그란 손잡이, 아래 둥근 테두리',
         '정면에서 본 빈 나무 문패(이 칸만 정면 — 앱이 벽 각도로 기울여요): 가로로 긴 둥근 모서리 판, 위에 거는 끈, 모서리에 작은 분홍 장식, 글자 없이'],
       size: '카트가 가장 크고(칸 높이의 80%), 케이크는 카트 높이의 4분의 3, 스탠드 조명은 카트와 비슷한 키, 덮개는 케이크 너비만 하게, 문패는 카트 너비의 3분의 2',
-      note: '참고 판은 올리지 않아요 — 견본 두 장(C 판·1B 판)과 글만. 판 그림은 크기 맞춰 보기용이에요. 받을 때 2048로 받아 주세요(지난번 1024).' },
+      note: '이 판 대신 예전 1-C 프롬프트를 새 대화에서 다시 돌려 받았어요(12/06, 검사 1-C 다시) — 조명 짝·케이크 짝·카트·덮개는 씀. 남은 건 문패 하나 → 새로 만들기(표준 프롬프트). 참고 판은 올리지 않아요 — 견본 두 장(C 판·1B 판)과 글만.' },
     { id: '1D', title: '1-D 글씨 판(빈 판으로)', cells: ['bubble_visited', 'sign_snack', 'board_refuse'],
       extra: ['글씨가 쓰인 팻말·말풍선이에요. 글씨는 모두 지우고 빈 판으로 그려 주세요. 판·말풍선·종이의 테두리, 색, 모양은 그대로 두세요.'],
       note: '글씨는 지금 그림의 글씨를 새 판 위에 다시 써 넣어요. 다른 벽용 _L 판은 빈 판을 뒤집고 글씨만 다시 써요(글씨가 거울처럼 안 되게).' }
@@ -466,6 +466,12 @@
       ] }
   ];
   SHEETS3.forEach(function (sh) { if (!sh.note) sh.note = (sh.small ? '작게 보이는 것 — 디테일 줄이고 선 또렷하게. ' : '') + '같은 축척 참고 판.'; });
+  // 12/06 받음 — 넷 다 도트 0, 눈으로 봐도 바꿀 것이 먹힘(2-L은 칸 사이 격자선을 그어 와서 자를 때 지움, 2-M 아래 줄 흐린 잔상은 안 씀)
+  var GOT3 = { '2S': '받았어요(12/06) — 아홉 다 씀. 모자·왕관은 정면이지만 머리 장식이라 그대로.',
+    '2S2': '받았어요(12/06) — 아홉 다 씀.',
+    '2M': '받았어요(12/06) — 다섯 다 씀. 단짝 액자는 지금 그림과 벽 방향이 반대로 와서 뒤집어 넣음(자르기 FLIP).',
+    '2L': '받았어요(12/06) — 다섯 다 씀. 러그는 마름모가 아니라 둥근 크림 러그(뼈다귀·발바닥 무늬)로 옴 — 지금 러그(네모 157×65 점)와 모양이 달라 넣을 때 크기를 다시 맞춰요.' };
+  SHEETS3.forEach(function (sh) { if (GOT3[sh.id]) sh.note = GOT3[sh.id] + ' ' + sh.note; });
   function srcN(n) { return n.indexOf('N:') === 0 ? 'sian-ref/azit-asset/nameplate_flat_hd.webp' + V : src(n); }
   function load(u) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = u; }); }
   var CELL = 512, FIT = 400;
@@ -591,14 +597,19 @@
   ['lamp_stand', 'lamp_stand_on', 'cake_lit', 'cake_out', 'cart', 'cloche', 'rug_pattern', 'nameplate', 'acc_ribbon'].forEach(function (n) {
     SEEN.push(['1c', n, '판 전체가 도트째 왔어요 — \'1-C 세 번째\' 판(참고 판 없이 글로만)으로 받아요']);
   });
+  // 1C 다시(12/06, 예전 프롬프트를 새 대화에서) — 조명·케이크·카트·덮개는 카툰으로 옴. 문패·리본은 여전히 도트
+  [['1c2', 'nameplate', '또 도트(계단 테) — 문패 하나만 표준 프롬프트로 새로 받아요'], ['1c2', 'acc_ribbon', '테두리가 도트 — 2-S 리본을 써요'],
+    ['1c2', 'rug_pattern', '짙은 원색 킬림 무늬라 무드가 안 맞음 — 2-L 러그를 써요']].forEach(function (x) { SEEN.push(x); });
   // 새로 만들 때 표준 프롬프트에 미리 채울 말 — [놓는 곳, 모양·색·재질]
   var REDO_DESC = {
     plant_pot: ['floor', '테라코타 화분에 넓적한 초록 잎이 위로 퍼진 작은 관엽식물, 흙이 살짝 보이게'],
     pee_pad: ['flat', '모서리가 살짝 둥근 깔끔한 직사각형 패드, 흰 흡수면에 하늘색 테두리, 얇은 두께가 보이게'],
-    frame_gold: ['wallR', '부드러운 꿀색 금 액자, 테두리에 둥근 잎 장식 조금, 위에 거는 끈, 액자 안은 비워 둠']
+    frame_gold: ['wallR', '부드러운 꿀색 금 액자, 테두리에 둥근 잎 장식 조금, 위에 거는 끈, 액자 안은 비워 둠'],
+    nameplate: ['wallL', '빈 나무 문패를 이 칸만 정면에서 본 평평한 그림으로(앱이 벽 각도로 기울여요): 가로로 긴 둥근 모서리 밝은 나무 판, 위에 거는 끈, 모서리에 작은 분홍 장식, 글자 없이. 계단처럼 각진 테 말고 매끈한 곡선 테']
   };
   var SHEET_NM = { '1a': '1-A 먹고 놀기', c2: 'C 판 다듬은 판', '1b': '1-B 선반·벽·방석', '1c': '1-C 켜짐 짝·입주식·리본',
-    '2a': '2-A 방석 가족·쉬는 곳', '2b': '2-B 먹기·공', '2c': '2-C 바닥 살림', '2d': '2-D 가게·화분·켜짐 짝·트로피', '2e': '2-E 벽에 거는 것', '2f': '2-F 글씨 판·머리 장식' };
+    '2a': '2-A 방석 가족·쉬는 곳', '2b': '2-B 먹기·공', '2c': '2-C 바닥 살림', '2d': '2-D 가게·화분·켜짐 짝·트로피', '2e': '2-E 벽에 거는 것', '2f': '2-F 글씨 판·머리 장식',
+    '1c2': '1-C 다시(새 대화)', '2s': '2-S 작은 것', '2s2': '2-S2 작은 것', '2m': '2-M 중간', '2l': '2-L 큰 것' };
   var TOURN = { cake_lit: 1, cake_out: 1, cart: 1, cloche: 1 };     // 입주식 그림은 icons/tour
   function srcC(n) { return TOURN[n] ? src('T:' + n) : src(n); }
   function nameOf(n) { for (var i = 0; i < A.length; i++) if (A[i][0] === n || A[i][0] === 'T:' + n || A[i][6] === n || A[i][6] === 'T:' + n) return A[i][1] + (A[i][6] === n || A[i][6] === 'T:' + n ? '(켬·끔 짝)' : ''); return n; }
@@ -616,6 +627,12 @@
             (c.bad ? '<span class="tag bad">도트 남음 ' + c.dot + '</span>' : seen ? '<span class="tag bad">다시 받기</span>' : '<span class="tag ok">통과 ' + c.dot + '</span>') + '</div></div>';
         }).join('') + '</div>';
     }).join('');
+    // 다른 판에서 통과한 이름은 빼고(2-M 화분 등), 같은 이름은 마지막 판 하나만 — 남은 것만 새로 만들기
+    var okN = {}, last = {};
+    ck.sheets.forEach(function (sh) { sh.cells.forEach(function (c) { if (!c.bad && !seenOf(sh.id, c.name)) okN[c.name] = 1; }); });
+    okN.frame_gold = 1;                     // 2-E 1번 칸 금 액자로 대신
+    redo.forEach(function (r) { last[r.name] = r; });
+    redo = redo.filter(function (r) { return !okN[r.name] && last[r.name] === r; });
     document.getElementById('redo-list').innerHTML = redo.length ? redo.map(function (r, i) {
       return '<div class="redo"><img src="icons/soft/' + r.sid + '/' + r.name + '.webp' + V + '" alt=""><div><b>' + esc(nameOf(r.name)) + '</b> <span class="sub">' + esc(SHEET_NM[r.sid] || r.sid) + '</span>' +
         '<div class="sub" style="font-size:14px">' + esc(r.why) + '</div>' +
@@ -626,6 +643,7 @@
         var r = redo[+b.getAttribute('data-redo')], d = REDO_DESC[r.name] || ['floor', ''];
         fv('f-name').value = nameOf(r.name); fv('f-place').value = d[0]; fv('f-desc').value = d[1];
         ['pair', 'text', 'ride', 'slot', 'many'].forEach(function (k) { fv('f-' + k).checked = false; });
+        if (r.name === 'nameplate') fv('f-text').checked = true;
         stdShow(); document.getElementById('std').scrollIntoView({ behavior: 'smooth' });
       };
     });
