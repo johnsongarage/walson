@@ -9,7 +9,8 @@
 <style>
   /* 12/06 가르시아 "방부터 다시 · 이어 붙이기 좋게 · 문·창문 위치 커스텀" → 조각 세트(C안) "c안으로 햇어".
      받은 조각에서 벽 줄·바닥 무늬만 떼어(_dev/room-kit-cut.py → icons/soft/kit) 코드가 방을 짜 맞춘다.
-     문·창문은 아직 그림이 없어 점선 자리만. 이 화면은 아무것도 저장·전송하지 않는다. */
+     문·창문·커튼은 받은 판을 _dev/room-openings-cut.py로 잘라(icons/soft/kit/open + open.json) 벽 칸에 얹는다 —
+     유리 자리(받은 그림의 자홍색)엔 코드가 별 하늘·낮 하늘을 그린다. 이 화면은 아무것도 저장·전송하지 않는다. */
   * { box-sizing: border-box; }
   body { margin: 0; font-family: 'Pretendard', -apple-system, sans-serif; background: var(--bg, #f4ead3); color: var(--ink, #2c2018); font-size: 16px; line-height: 1.55; }
   main { max-width: 760px; margin: 0 auto; padding: 18px 14px 70px; }
@@ -31,18 +32,24 @@
   .sl output { text-align: right; font-weight: 800; color: var(--ink, #2c2018); }
   .box { background: var(--panel, #fffdf7); border: 1.5px solid var(--line, #2c2018); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
   .box ul { margin: 6px 0; padding-left: 20px; }
+  .row.pick button { font-size: 14px; padding: 7px 11px; }
+  .lab { text-align: center; font-size: 14px; font-weight: 800; margin: 12px 0 -4px; color: var(--ink-soft, #6b5a46); }
   .kit { width: 100%; border-radius: 10px; border: 1px solid rgba(44,32,24,.2); background: #fff; }
 </style>
 </head>
 <body>
 <main>
   <h1>방 조각 짜 맞추기 시험판</h1>
-  <p>받은 조각(C안)으로 코드가 방을 짜 맞춘 모습이에요. 벽을 누르면 그 칸이 <b>창 자리 → 문 자리 → 벽</b>으로 바뀌어요. 끌어서 둘러보고, 두 손가락이나 +−로 당겨 봐요.</p>
+  <p>받은 조각(C안)으로 코드가 방을 짜 맞춘 모습이에요. 아래에서 고른 것을 벽 칸을 눌러 넣어요(같은 걸 다시 누르면 벽으로). 끌어서 둘러보고, 두 손가락이나 +−로 당겨 봐요.</p>
 
   <div class="stage" id="stage"><canvas id="cv"></canvas><div class="read" id="read"></div>
     <div class="zoom"><button id="zin" aria-label="크게">+</button><button id="zout" aria-label="작게">−</button><button id="zfit" aria-label="방 전체" style="font-size:14px">전체</button></div>
   </div>
 
+  <div class="lab">벽을 누르면 넣을 것</div>
+  <div class="row pick" id="picks"></div>
+  <div class="lab">커튼 · 창밖 · 문</div>
+  <div class="row pick" id="opts"></div>
   <div class="row" id="angs"></div>
   <div class="row">
     <button id="addR">오른쪽 벽 쪽으로 넓히기</button>
@@ -62,7 +69,23 @@
       <li><b>벽</b>: 벽 조각은 길이 방향으로 모양이 같아서, 가운데 세로 한 줄(윗단·벽면·걸레받이)만 떼어 옆으로 늘어놓아요. 길이·각도가 바뀌어도 이음매가 없어요.</li>
       <li><b>바닥</b>: 바닥 조각 윗면을 정사각 무늬 한 장으로 펴서 칸마다 깔아요. 바닥 두께와 벽 끝 단면은 받은 그림의 색으로 코드가 그려요.</li>
       <li><b>넓히기</b>: 한 번에 네 칸씩 오른쪽 벽이나 왼쪽 벽 쪽으로 이어 붙여요. 뒤 벽만 따라 길어지고, 앞은 늘 열려 있어서 가리는 데가 없어요.</li>
-      <li><b>문·창문</b>: 벽 한 칸이 한 자리예요. 그림이 오면 점선 자리에 그대로 얹어요. 어느 칸이 문·창인지는 숫자 몇 개로 저장해요.</li>
+      <li><b>문·창문</b>: 벽 한 칸이 한 자리예요(큰 창은 두 칸). 어느 칸이 문·창인지는 숫자 몇 개로 저장해요.</li>
+      <li><b>유리</b>: 받은 그림의 자홍색 자리를 비워 두고, 코드가 그 자리에 별 하늘(밤)이나 파란 하늘(낮)을 그려요. 별은 천천히 깜빡여요.</li>
+      <li><b>커튼</b>: 창 크기에 맞춰 봉 길이로 늘이고 줄여요. 크림색 천이라 지금 앱처럼 색·무늬를 따로 입힐 수 있어요.</li>
+    </ul>
+  </div>
+
+  <h2>받은 창·문·커튼 판에서 본 것</h2>
+  <img class="kit" src="sian-ref/softcartoon/windows_plain.webp" alt="받은 창살 없는 창 판">
+  <img class="kit" src="sian-ref/softcartoon/doors_windows.webp" alt="받은 문·창 판" style="margin-top:8px">
+  <img class="kit" src="sian-ref/softcartoon/curtains.webp" alt="받은 커튼 판" style="margin-top:8px">
+  <div class="box">
+    <ul>
+      <li><b>각도</b>: 세 판 모두 26.6도가 아니라 약 30도로 그려 왔어요. 코드가 조각마다 기울기를 재서 방 각도에 맞게 살짝 눌러 그려요 — 지금 크기에선 티가 거의 안 나요.</li>
+      <li><b>창살 없는 창</b>: 작은 창·큰 창·긴 창은 그대로 써요. 아치 창은 창살을 그려 와서 장식 창으로 돌렸고, 작은 창 하나가 한 번 더 나와서 버렸어요.</li>
+      <li><b>문</b>: 닫힌 문 왼·오른 벽용을 씀. 뒤에 그려 온 흰 벽판은 지웠어요. 열린 문은 오른 벽용만 와서 왼 벽용은 뒤집었어요(빛 방향만 반대).</li>
+      <li><b>창살 창·둥근 창</b>: 큰 창살 창이 둘 다 왼 벽용, 둥근 창도 한쪽만 와서 반대쪽은 뒤집었어요.</li>
+      <li><b>커튼</b>: 판 순서가 프롬프트와 달라 벽 방향·크기를 그림에서 재서 나눴어요. 열린 커튼은 한 크기만 와서 작은 창엔 줄여 써요. 3번(두 벽 모서리용 같은 것)·9번 천 견본은 안 써요.</li>
     </ul>
   </div>
 
@@ -84,6 +107,15 @@
   var KV = '?v=1';
   var WL = load('icons/soft/kit/wall_l.png' + KV), WR = load('icons/soft/kit/wall_r.png' + KV), FL = load('icons/soft/kit/floor.png' + KV);
   var DOG = load('icons/soft/bordercollie/3x3/sit1.webp');
+  // 창·문·커튼 조각 — open.json: A(벽 쪽 기준점)·gx(기준 폭 점 수)·gh·ang(그림 속 기울기)
+  var OPJ = {}, OP = {};
+  fetch('icons/soft/kit/open.json' + KV).then(function (r) { return r.json(); }).then(function (j) { OPJ = j; draw(); }, function () {});
+  function piece(n) {
+    if (!OPJ[n]) return null;
+    if (!OP[n]) { OP[n] = { im: load('icons/soft/kit/open/' + n + '.webp' + KV), gl: OPJ[n].glass ? load('icons/soft/kit/open/' + n + '_glass.png' + KV) : null };
+      OP[n].im.onload = draw; if (OP[n].gl) OP[n].gl.onload = draw; }
+    var o = OP[n]; return o.im.complete && o.im.naturalWidth && (!o.gl || (o.gl.complete && o.gl.naturalWidth)) ? o : null;
+  }
   var KIT = { angle: 30, floorSide: [230, 194, 166], floorThick: .066, line: [152, 124, 111], wallL: { end: [238, 222, 207] }, wallR: { end: [236, 225, 214] } };
   fetch('icons/soft/kit/kit.json' + KV).then(function (r) { return r.json(); }).then(function (k) { KIT = k; draw(); }, function () {});
   [WL, WR, FL, DOG].forEach(function (im) { im.onload = function () { draw(); }; });
@@ -91,10 +123,21 @@
 
   var E = 60;                                  // 칸 한 변(화면 점, 확대 1일 때)
   var BASE = 6, ADD = 4;
-  var st = { ang: 26.57, wh: 3.6, grid: false, dog: true, wide: false };
+  var st = { ang: 26.57, wh: 3.6, grid: false, dog: true, wide: false, pick: 'small', cur: 'open', sky: 'night', door: 'closed' };
+  // 넣을 것: 유리 폭(칸)·유리 아래 높이(칸)·칸 수 / 문은 문틀 폭
+  var KIND = {
+    small: { nm: '작은 창', p: 'win_small', gw: .6, vb: 1.3, n: 1 },
+    tall:  { nm: '긴 창', p: 'win_tall', gw: .6, vb: .75, n: 1 },
+    big:   { nm: '큰 창(두 칸)', p: 'win_big', gw: 1.62, vb: 1.3, n: 2 },
+    arch:  { nm: '아치 창', p: 'win_arch', gw: .6, vb: 1.05, n: 1 },
+    round: { nm: '둥근 창', p: 'deco_round', gw: .66, vb: 1.4, n: 1 },
+    deco:  { nm: '창살 창', p: 'deco_small', gw: .66, vb: 1.2, n: 1 },
+    door:  { nm: '문', p: 'door', gw: 1.0, vb: 0, n: 1, door: 1 },
+    wall:  { nm: '벽' }
+  };
   var room;                                    // 칸 모음 'i,j'
   var slot = {};                               // 벽 칸 상태: 'L:i,j' / 'R:i,j' → 1 창 · 2 문
-  function reset() { room = {}; for (var i = 0; i < BASE; i++) for (var j = 0; j < BASE; j++) room[i + ',' + j] = 1; slot = { 'L:0,2': 1, 'R:3,0': 2 }; ext = { r: 0, l: 0 }; }
+  function reset() { room = {}; for (var i = 0; i < BASE; i++) for (var j = 0; j < BASE; j++) room[i + ',' + j] = 1; slot = { 'L:0,1': 'big', 'L:0,4': 'tall', 'R:1,0': 'small', 'R:3,0': 'door' }; ext = { r: 0, l: 0 }; }
   var ext;
   function has(i, j) { return !!room[i + ',' + j]; }
   function addRoom(dir) {
@@ -184,6 +227,8 @@
     var w = walls();
     w.L.forEach(function (p) { wallCell('L', p[0], p[1]); });
     w.R.forEach(function (p) { wallCell('R', p[0], p[1]); });
+    w.L.forEach(function (p) { opening('L', p[0], p[1]); });
+    w.R.forEach(function (p) { opening('R', p[0], p[1]); });
     // 벽 끝 단면(앞 끝) + 뒤 모서리
     var tw = E * .16;
     w.L.forEach(function (p) {
@@ -222,17 +267,72 @@
       ctx.save(); setT(dx / img.naturalWidth, dy / img.naturalWidth, 0, hh / img.naturalHeight, a[0], a[1] - hh);
       ctx.drawImage(img, 0, 0, img.naturalWidth + .6, img.naturalHeight); ctx.restore();
     } else { path([[a[0], a[1] - hh], [b[0], b[1] - hh], b, a]); ctx.fillStyle = '#f3ebe0'; ctx.fill(); }
-    var s = slot[side + ':' + i + ',' + j];
-    if (s) {
-      var u0 = .14, u1 = .86, v0 = s === 2 ? 0 : .34, v1 = s === 2 ? .72 : .74;   // 벽 아래에서 위로(0~1)
-      function W2(u, v) { return [a[0] + dx * u, a[1] + dy * u - hh * v]; }
-      path([W2(u0, v0), W2(u1, v0), W2(u1, v1), W2(u0, v1)]);
-      ctx.fillStyle = s === 2 ? 'rgba(255,236,210,.85)' : 'rgba(214,236,250,.85)'; ctx.fill();
-      ctx.setLineDash([6, 5]); ctx.strokeStyle = LINE(); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
-      var c = W2(.5, (v0 + v1) / 2);
-      ctx.fillStyle = LINE(); ctx.font = '800 ' + Math.round(E * .3) + 'px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(s === 2 ? '문' : '창', c[0], c[1]);
+  }
+  function isWall(side, i, j) { return side === 'L' ? (has(i, j) && !has(i - 1, j)) : (has(i, j) && !has(i, j - 1)); }
+
+  // 조각 한 장을 벽에: 그림의 벽 줄(기준점 A에서 ang 기울기)을 벽 칸 a→a+d(한 칸)에 맞춰 눌러 그린다.
+  // uA = 기준점이 놓일 벽 위치(칸, 뒤 모서리 쪽부터), vA = 높이(칸), units = gx가 벽에서 몇 칸인지
+  function placeT(nm, side, a, d, uA, vA, units) {
+    var J = OPJ[nm], th = J.ang * Math.PI / 180, cp = Math.cos(th);
+    var k = J.gx / (units * cp), kc = k * cp, m = side === 'L' ? -Math.tan(th) : Math.tan(th), sg = side === 'L' ? -1 : 1;
+    var A1 = d[0] * sg / kc, B1 = d[1] * sg / kc - E * m / k, D1 = E / k;
+    var wx = a[0] + d[0] * uA, wy = a[1] + d[1] * uA - E * vA;
+    setT(A1, B1, 0, D1, wx - A1 * J.A[0], wy - B1 * J.A[0] - D1 * J.A[1]);
+    return k;
+  }
+  // 유리 자리 — 조각 크기 판에 하늘을 그리고 유리 자리만 남김(그림마다 한 번, 별은 깜빡임만 다시)
+  var SKY = {};
+  function skyOf(nm, o, mode) {
+    var key = nm + ':' + mode, c = SKY[key];
+    if (!c) {
+      c = SKY[key] = document.createElement('canvas'); c.width = o.im.naturalWidth; c.height = o.im.naturalHeight;
+      var r = 1; c._st = []; for (var q = 0; q < 26; q++) { r = (r * 9301 + 49297 + nm.length * 7) % 233280; var x = r / 233280; r = (r * 9301 + 49297) % 233280; c._st.push([x, r / 233280, .6 + (q % 3) * .5, q * 1.7]); }
     }
+    var g = c.getContext('2d'), w = c.width, h = c.height, t = performance.now() / 1000;
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+    var gr = g.createLinearGradient(0, 0, 0, h);
+    if (mode === 'night') { gr.addColorStop(0, '#141a3d'); gr.addColorStop(1, '#2d3270'); }
+    else if (mode === 'day') { gr.addColorStop(0, '#7cc3f0'); gr.addColorStop(1, '#cfeaf8'); }
+    else { gr.addColorStop(0, '#f6d9a8'); gr.addColorStop(1, '#ffeec9'); }      // 열린 문 너머 복도
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    if (mode === 'night') c._st.forEach(function (s) {
+      var a = .55 + .45 * Math.sin(t * 1.6 + s[3]), rr = s[2] * w / 140;
+      g.fillStyle = 'rgba(255,244,200,' + a.toFixed(2) + ')'; g.beginPath(); g.arc(s[0] * w, s[1] * h, rr, 0, 7); g.fill();
+    });
+    if (mode === 'day') { g.fillStyle = 'rgba(255,255,255,.85)'; [[.3, .35], [.62, .6]].forEach(function (p) { g.beginPath(); g.ellipse(p[0] * w, p[1] * h, w * .14, h * .035, 0, 0, 7); g.ellipse(p[0] * w + w * .09, p[1] * h - h * .02, w * .09, h * .03, 0, 0, 7); g.fill(); }); }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(o.gl, 0, 0);
+    return c;
+  }
+  function opening(side, i, j) {
+    var s = slot[side + ':' + i + ',' + j], K = KIND[s];
+    if (!K || !K.p) return;
+    var n = K.n;
+    if (n === 2 && !(side === 'L' ? isWall('L', i, j + 1) : isWall('R', i + 1, j))) n = 1;     // 옆 칸이 없으면 작은 창으로
+    var ab = wallQuad(side, i, j), a = ab[0], d = [ab[1][0] - a[0], ab[1][1] - a[1]];
+    var nm = (K.door && st.door === 'open' ? 'door_open' : (n === 1 && s === 'big' ? 'win_small' : K.p)) + '_' + side;
+    var gw = n === 1 && s === 'big' ? KIND.small.gw : K.gw, vb = n === 1 && s === 'big' ? KIND.small.vb : K.vb;
+    if (nm.indexOf('door_open') === 0) gw = .74;
+    var o = piece(nm);
+    if (!o) { placeholder(side, a, d, K); return; }
+    var uA = n / 2 - gw / 2;
+    ctx.save();
+    var k = placeT(nm, side, a, d, uA, vb, gw);
+    if (o.gl) ctx.drawImage(skyOf(nm, o, K.door ? 'hall' : st.sky), 0, 0);
+    ctx.drawImage(o.im, 0, 0);
+    ctx.restore();
+    // 커튼 — 창 위에 봉, 창 폭 + 양옆
+    if (!K.door && s !== 'round' && st.cur !== 'none') {
+      var top = vb + OPJ[nm].gh / k, cw = gw + .62;
+      var cn = (st.cur === 'open' ? 'cur_open' : (n === 2 ? 'cur_closed_big' : 'cur_closed_small')) + '_' + side;
+      if (piece(cn)) { ctx.save(); placeT(cn, side, a, d, uA - .31, top + .34, cw); ctx.drawImage(OP[cn].im, 0, 0); ctx.restore(); }
+    }
+  }
+  function placeholder(side, a, d, K) {
+    var hh = st.wh * E, u0 = .14, u1 = .86, v0 = K.door ? 0 : .34, v1 = K.door ? .72 : .74;
+    function W2(u, v) { return [a[0] + d[0] * u, a[1] + d[1] * u - hh * v]; }
+    path([W2(u0, v0), W2(u1, v0), W2(u1, v1), W2(u0, v1)]);
+    ctx.fillStyle = K.door ? 'rgba(255,236,210,.85)' : 'rgba(214,236,250,.85)'; ctx.fill();
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = LINE(); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
   }
 
   // 누르기 — 벽 칸 고르기
@@ -242,7 +342,7 @@
     var pt = toWorld(cx, cy), w = walls(), hh = st.wh * E, hit = null;
     ['L', 'R'].forEach(function (sd) { w[sd].forEach(function (p) { var ab = wallQuad(sd, p[0], p[1]); if (inPoly(pt, [[ab[0][0], ab[0][1] - hh], [ab[1][0], ab[1][1] - hh], ab[1], ab[0]])) hit = sd + ':' + p[0] + ',' + p[1]; }); });
     if (!hit) return;
-    var s = ((slot[hit] || 0) + 1) % 3; if (s) slot[hit] = s; else delete slot[hit];
+    if (st.pick === 'wall' || slot[hit] === st.pick) delete slot[hit]; else slot[hit] = st.pick;
     draw();
   }
 
@@ -283,6 +383,18 @@
     b.onclick = function () { st.ang = a[0]; [].forEach.call($('angs').children, function (x) { x.className = ''; }); b.className = 'on'; fit(); draw(); };
     $('angs').appendChild(b);
   });
+  function btnRow(el, list, key) {
+    list.forEach(function (it) {
+      var b = document.createElement('button'); b.textContent = it[1]; if (st[key] === it[0]) b.className = 'on';
+      b.onclick = function () { st[key] = it[0]; [].forEach.call(b.parentNode.children, function (x) { if (x._k === key) x.className = ''; }); b.className = 'on'; draw(); };
+      b._k = key; $(el).appendChild(b);
+    });
+  }
+  btnRow('picks', Object.keys(KIND).map(function (k) { return [k, KIND[k].nm]; }), 'pick');
+  btnRow('opts', [['open', '커튼 열림'], ['closed', '커튼 닫힘'], ['none', '커튼 없음']], 'cur');
+  btnRow('opts', [['night', '밤'], ['day', '낮']], 'sky');
+  btnRow('opts', [['closed', '문 닫힘'], ['open', '문 열림']], 'door');
+  (function tick() { if (st.sky === 'night' && !document.hidden) draw(); setTimeout(tick, 120); })();   // 별 깜빡임
   $('wh').oninput = function () { st.wh = +this.value; $('whv').textContent = st.wh.toFixed(1) + '칸'; fit(); draw(); };
   $('whv').textContent = st.wh.toFixed(1) + '칸';
   window.addEventListener('resize', function () { size(); fit(); draw(); });
