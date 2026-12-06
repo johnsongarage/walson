@@ -523,3 +523,17 @@ Edit the attached cartoon dog. Keep everything exactly the same - style, outline
 2) Paint over the two small light oval spots above the eyes with the same cream-white as the forehead around them, so the forehead is one even color.
 Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
 ```
+
+#### 털결 (12/06 "털이 삐죽삐죽인데 사자같이 나와버림 — 포메 털 질감 하나도 안 살아")
+원인: 그림체 줄의 'clean fur tufts along the outline'을 모델이 둥근 구름 물결(스캘럽)로 그림 + 머리 둘레를 따로 테로 둘러 사자 갈기. 포메 털은 가늘고 뾰족한 털끝이 몸에서 사방으로 뻗는 솜털 덩어리이고, 머리 털이 가슴까지 끊김 없이 이어진다.
+앱용 털결 낱말표(1단계 특징 읽기·그림체 줄에 같이): 솜털·이중모(포메·스피츠) = 가늘고 뾰족한 털끝이 사방으로, 끝은 살짝 밝게 · 곱슬(푸들·비숑) = 작은 동그란 고리 · 뻣뻣(슈나우저·테리어) = 짧고 거친 들쭉날쭉 · 비단(시츄·요키·말티즈 긴 털) = 길게 흘러내리는 가닥 · 단모(비글·프렌치불독) = 매끈한 외곽선. 둥근 구름 물결은 쓰지 않는다.
+
+```
+Edit the attached cartoon dog. Keep the face, eyes, nose, mouth, ears, vest, pose, colors, cartoon style and size exactly the same. Change only how the fur is drawn, so it reads as a Pomeranian's coat:
+- Replace every round, bumpy, cloud-like scallop on the outline with many fine, thin, pointed wisps of fur - like a soft dandelion puff or cotton candy - standing straight out from the body in all directions, short near the face and longer on the cheeks, chest and tail.
+- The head fur flows down into the chest and body as ONE continuous puff - no separate ring or rim around the head, nothing like a lion's mane.
+- The outline gets thinner and breaks up at the wisp tips; the tips are a slightly lighter cream than the inside. Add a few thin soft strand lines inside the fur, following the direction it grows.
+- The tail is the same kind of fine, pointed, airy wisps, not a round ball.
+Still a clean cute cartoon - not a photo, no realistic hair rendering.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
