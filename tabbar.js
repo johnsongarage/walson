@@ -81,7 +81,11 @@
     // 지금 탭: 아이콘·글자를 함께 감싸는 모서리 둥근 네모를 버튼 색으로 채운다 — 색 테마(theme.js)를 따른다.
     // (2026-11-17 테마 ②는 아이콘 뒤 알약이었음 → 11/18 가르시아 "타원형인데 탭 전체를 모서리 둥근 사각형으로 채워 봐")
     '.tabbar a[aria-current="page"]::before{content:"";position:absolute;inset:5px 6px;border-radius:14px;background:var(--hl,#f2b52f);z-index:-1;}' +
-    '.tabbar a:active{transform:scale(0.96);}';
+    '.tabbar a:active{transform:scale(0.96);}' +
+    // 베타 표시(12/06 가르시아 "베타버전인걸 표시해주고") — 탭 막대 왼쪽 위 작은 알약, 누르기는 통과
+    '.tabbar-beta{position:absolute;top:-10px;left:10px;padding:1px 7px;border-radius:999px;pointer-events:none;' +
+      'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border:1.5px solid var(--panel-border,#e6d6c1);' +
+      'font:800 10px/1.4 Pretendard,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:.06em;}';
   style.textContent = common + softCss;
   document.head.appendChild(style);
 
@@ -111,6 +115,10 @@
     var nav = document.createElement('nav');
     nav.className = 'tabbar';
     nav.setAttribute('aria-label', '주요 화면');
+    var beta = document.createElement('span');
+    beta.className = 'tabbar-beta';
+    beta.textContent = 'BETA';
+    nav.appendChild(beta);
     TABS.forEach(function (t) {
       var a = document.createElement('a');
       a.href = t.href;
