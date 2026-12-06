@@ -643,6 +643,20 @@
   /* 바닥 색·재질(11/30 Cornerlet 롤러) — 칩 넷 + 벽지 내 색과 같은 막대 판(.wall-mine) */
   .floors .slot { min-width: 60px; }
   /* 소품 색 바꾸기(11/30 Cornerlet 물방울) — 도구 줄 아래 색 칩 줄 */
+  .isc-all { margin: 6px 0 4px; padding: 6px 8px; border: 1.5px dashed var(--line); border-radius: 10px; font-size: 13px; font-weight: 800; }
+  .isc-all[hidden] { display: none; }
+  .isc-all .ia-h { display: flex; align-items: center; gap: 8px; }
+  .isc-all .ia-h span { flex: 1; color: var(--ink-soft); font-weight: 700; }
+  .isc-all .isc, .tools .isc { display: flex; align-items: center; gap: 6px; margin: 6px 2px 2px; }
+  .isc-all .isc .il { min-width: 38px; }
+  .isc-all .isr, .tools .isc .isr { position: relative; width: 120px; height: 30px; flex: none; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .isc-all .isr { flex: 1; width: auto; min-width: 90px; }
+  .isc-all .isr::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--line); opacity: .35; }
+  .isc-all .isf { position: absolute; left: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--hl); }
+  .isc-all .ise { position: absolute; top: 15px; width: 0; height: 0; }
+  .isc-all .isk { position: absolute; top: 5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--hl); border: 2px solid var(--line); box-sizing: border-box; }
+  .isc-all .iv { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .isc-all button.iso { min-width: 28px; height: 28px; padding: 0 7px; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 9px; cursor: pointer; }
   .tools .isc { display: flex; align-items: center; gap: 6px; margin: 6px 2px 2px; font-size: 13px; font-weight: 800; }
   .tools .isc .isr { position: relative; width: 120px; height: 30px; flex: none; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
   .tools .isc .isr::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--line); opacity: .35; }
@@ -869,6 +883,7 @@
           <div class="ep-main" id="ep-main" role="tablist" aria-label="꾸미기 종류"></div>
           <div class="ep-sub" id="ep-sub" role="tablist" aria-label="고를 것"></div>
         </div>
+        <div class="isc-all" id="isc-all" hidden></div>
         <div class="ep-pane" id="pane-dog-dog" hidden>
           <div class="kidtabs" role="group" aria-label="꾸밀 강아지" hidden></div>
           <p class="ep-note" id="dog-note"></p>
@@ -1140,10 +1155,14 @@
   var iscDraft = (function () { try { return localStorage.getItem('walson_azit_admin') === '1' ? JSON.parse(localStorage.getItem(ISC_KEY) || 'null') : null; } catch (e) { return null; } })();
   function iscFile() { var f = window.WALSON_ITEM_SCALE; return (f && f[ISC_MODE]) || {}; }
   function iscBase(n) { return String(n).replace(/~.*$/, '').replace(/_L$/, '').replace(/_(on|open|cup)$/, ''); }
-  function iscOf(spr) {
-    var d = iscDraft && iscDraft[ISC_MODE], v = d && d[spr] != null ? d[spr] : iscFile()[spr];
+  function iscOne(key) {   // 저장된 값 하나(소품 그림 이름 · '*' = 모든 소품 · '@dog' = 강아지)
+    var d = iscDraft && iscDraft[ISC_MODE], v = d && d[key] != null ? d[key] : iscFile()[key];
     v = +v; return v > 0 ? Math.max(0.3, Math.min(3, v)) : 1;
   }
+  function iscOf(spr) { return iscOne(spr) * iscOne('*'); }   // 실제 배율 = 소품 하나 × 방 대비 전체(12/06 가르시아 "방 대비 전체적인 에셋의 크기 조절 — 시안에도 있잖아")
+  // 그림 점에 묶인 자리 숫자(방석 앉는 점·타는 소품 얼굴 자리·선반 올리는 자리)는 그 그림이 실제로 늘어난 만큼 같이 곱한다
+  function iscK(spr) { var a = pics[spr], b = picRaw[spr]; return a && b && b.width ? a.width / b.width : 1; }
+  var DOG_VIS0 = DOG_VIS; DOG_VIS = Math.round(DOG_VIS0 * iscOne('@dog') * 100) / 100;   // 방 대비 강아지 크기
   function scaledPic(n) {
     var raw = picRaw[n]; if (!raw || /_win$/.test(n)) return raw || null;
     var k = iscOf(iscBase(n)); if (k === 1) return raw;
@@ -2728,7 +2747,9 @@
         if (p.i == null) return;
         var q = P(p.i, p.j); x0 = Math.round(q.x - s.width / 2); y0 = Math.round(q.y - s.height + 1); flip = mirrorOf(o, it); z = q.y; fi = p.i; fj = p.j;
       }
-      it.slots.forEach(function (sl, k) {
+      var sk = iscK(it.spr);   // 크기 막대로 늘린 만큼(12/06)
+      it.slots.forEach(function (sl0, k) {
+        var sl = sl0.map(function (v) { return v * sk; });
         a[it.slot0 + k] = { x: x0 + (flip ? s.width - sl[0] : sl[0]), y: y0 + sl[1], w: sl[2], hmax: sl[3] || 0, owner: it.id, floor: !it.wall, z: z, fi: fi, fj: fj };
       });
     });
@@ -2908,19 +2929,24 @@
         else { var z3 = Math.min(14, Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }
       }
     }
+    // 줄여 보기(12/06 가르시아 "−로 지금보다 한 단계 더 멀리서 — 아지트가 확장되면 더 절실 · 줌아웃하면 소품이 깨져 보이는 문제"):
+    // 보는 범위만 넓히고, 캔버스는 기기 픽셀 그대로(CSS로 줄이지 않음 — 줄이면 소품이 한 번 더 뭉개진다). 소품은 이 배율(Z)로 원본에서 곱게 다시 줄여 그린다
+    fitMin = Math.min(1, vw / RW, vh / (RY1 - RY0));   // 1배에서 방이 다 들어가는 배율(넓힌 방이면 1보다 작다)
+    if (zoom < 1) { var Kz = (kCss || z / dpr) * zoom; z = Kz * dpr; kCss = 0; vw = vw / zoom; vh = vh / zoom; }
     if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     OY = RY0 + Math.round((RY1 - RY0 - VH) / 2);
-    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && zoom > 1)) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1))) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
       zc = zc || { x: XC, y: (RY0 + RY1) / 2 };
       OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
-      OY = Math.round(Math.max(RY0, Math.min(RY1 - VH, zc.y - VH / 2)));
+      OY = VH >= RY1 - RY0 ? Math.round(RY0 + (RY1 - RY0 - VH) / 2) : Math.round(Math.max(RY0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
       zc.x = OX + VW / 2; zc.y = OY + VH / 2;
     }
     canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
-    canvas.classList.toggle('crisp', !kCss);   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
+    canvas.classList.toggle('crisp', !kCss);
+    if ($('zout')) zoomSync();   // − 단추 — 1배에서도 한 단계 더 줄여 볼 수 있게(12/06)   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
     if (full) {
       var stg = $('stage'), st = stg.style, cw = canvas.width * K / Z, ch = canvas.height * K / Z, bw = cw + edge * 2, bh = ch + edge * 2;
       if (editMode) {   // 꾸미기 화면 — 방 칸과 소품 판 자리
@@ -3187,7 +3213,7 @@
     var gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
     gr.addColorStop(0, c(0.30)); gr.addColorStop(0.5, c(0.17)); gr.addColorStop(1, c(0));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    var sx = f.x, sy = f.y - 41, g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);   // 갓 둘레(조명 키 51점)
+    var sx = f.x, sy = f.y - 41 * iscK('lamp_stand'), g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);   // 갓 둘레(조명 키 51점)
     g2.addColorStop(0, c(0.34)); g2.addColorStop(0.4, c(0.18)); g2.addColorStop(1, c(0));
     ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -4498,6 +4524,7 @@
     return b;
   }
   function fillEdit() {
+    iscAllBox();   // 관리자 모드 — 방 대비 크기 막대(12/06)
     if (!editMode) return;
     epNav();
     $('ep-save').hidden = !HE;   // 모델하우스 편집 — 판 머리에도 [저장소에 저장](편집 막대는 접혀 있어서)
@@ -4735,15 +4762,24 @@
     if (editMode) kick();   // 고른 소품 테두리
   }
   // 소품 크기 막대(12/06, 관리자 모드 꾸미기) — 고른 소품 그림(같은 그림을 쓰는 소품·켠 그림·왼쪽 벽용도 같이)의 배율을 바꾸고 바로 다시 그린다
-  function iscCan(it) { return !!(it && !RIDES[it.id] && !it.slots && pic(it.spr)); }
-  function setItemScale(spr, v) {
+  function iscCan(it) { return !!(it && pic(it.spr)); }
+  // key = 소품 그림 이름 · '*' = 모든 소품(방 대비) · '@dog' = 강아지(방 대비)
+  function setItemScale(key, v) {
     var d = iscDraft || {}; if (!d[ISC_MODE]) d[ISC_MODE] = {};
     v = Math.round(v * 100) / 100;
-    if (Math.abs(v - (+iscFile()[spr] || 1)) < 0.001) delete d[ISC_MODE][spr]; else d[ISC_MODE][spr] = v;
+    if (Math.abs(v - (+iscFile()[key] || 1)) < 0.001) delete d[ISC_MODE][key]; else d[ISC_MODE][key] = v;
     iscDraft = d; try { localStorage.setItem(ISC_KEY, JSON.stringify(d)); } catch (e) { /* 이 판에서만 */ }
-    Object.keys(pics).forEach(function (n) { if (/~/.test(n) && iscBase(n) === spr) delete pics[n]; });   // 색 바꾼 그림은 다시 만든다
-    Object.keys(picRaw).forEach(function (n) { if (iscBase(n) === spr) pics[n] = scaledPic(n); });
-    [bmpCache, shapeCache, flipCache, slotMemo].forEach(function (c) { Object.keys(c).forEach(function (k) { if (iscBase(k.split('|')[0]) === spr) delete c[k]; }); });   // 그 그림 것만(다 비우면 휴대폰에서 끌 때마다 모든 소품을 다시 줄여 멈칫했다)
+    if (key === '@dog') {
+      DOG_VIS = Math.round(DOG_VIS0 * iscOne('@dog') * 100) / 100;
+      dogCache = {}; rideCache = {}; rideMasks = {};
+      staticDirty = true; kick(); return;
+    }
+    var hit = key === '*' ? function () { return true; } : function (n) { return iscBase(n) === key; };
+    Object.keys(pics).forEach(function (n) { if (/~/.test(n) && hit(n)) delete pics[n]; });   // 색 바꾼 그림은 다시 만든다
+    Object.keys(picRaw).forEach(function (n) { if (hit(n)) pics[n] = scaledPic(n); });
+    if (key === '*') { bmpCache = {}; shapeCache = {}; flipCache = {}; slotMemo = {}; }
+    else [bmpCache, shapeCache, flipCache, slotMemo].forEach(function (c) { Object.keys(c).forEach(function (k) { if (iscBase(k.split('|')[0]) === key) delete c[k]; }); });   // 그 그림 것만(다 비우면 휴대폰에서 끌 때마다 모든 소품을 다시 줄여 멈칫했다)
+    rideMasks = {}; SLOTS = slotsOf(cur);
     staticDirty = true; kick();
   }
   function iscAll() {   // 저장할 값 — 파일 값 위에 초안
@@ -4782,13 +4818,13 @@
   // 막대는 직접 만든 것(12/06 가르시아 "크기 막대가 있는데 조절 기능이 없어" — 휴대폰 기본 막대(input range)가 방 위 판·눕힌 전체 보기에서 손가락을 못 받았다):
   // 손가락을 잡아 두고(setPointerCapture) 막대 양 끝 화면 자리를 재서 그 선 위로 비춰 값을 정한다 — 판째 90도 눕혀도 맞다. − + 단추로 0.05씩도
   var ISC_MIN = 0.5, ISC_MAX = 2, ISC_STEP = 0.05;
-  function iscRow(it, s) {
-    var box = el('div', 'isc'), k = iscOf(it.spr), raf = 0;
+  function iscSlider(k0, onSet, onSettle) {   // 막대 + − + 단추 + 배율 글자 (onSet: 값, onSettle: 다 끈 뒤)
+    var box = el('div', 'isc'), k = k0, raf = 0;
     var lab = el('span', 'iv', k.toFixed(2) + '×');
     var tr = el('div', 'isr'), fill = el('i', 'isf'), knob = el('b', 'isk'), e0 = el('i', 'ise'), e1 = el('i', 'ise');
     e0.style.left = '0'; e1.style.right = '0';
     tr.appendChild(fill); tr.appendChild(e0); tr.appendChild(e1); tr.appendChild(knob);
-    tr.setAttribute('role', 'slider'); tr.setAttribute('aria-label', '소품 크기'); tr.setAttribute('aria-valuemin', ISC_MIN); tr.setAttribute('aria-valuemax', ISC_MAX); tr.tabIndex = 0;
+    tr.setAttribute('role', 'slider'); tr.setAttribute('aria-valuemin', ISC_MIN); tr.setAttribute('aria-valuemax', ISC_MAX); tr.tabIndex = 0;
     function show() {
       var f = (k - ISC_MIN) / (ISC_MAX - ISC_MIN) * 100;
       fill.style.width = f + '%'; knob.style.left = f + '%'; lab.textContent = k.toFixed(2) + '×'; tr.setAttribute('aria-valuenow', k.toFixed(2));
@@ -4796,9 +4832,9 @@
     function set(v) {
       v = Math.max(ISC_MIN, Math.min(ISC_MAX, Math.round(v / ISC_STEP) * ISC_STEP)); v = Math.round(v * 100) / 100;
       if (v === k) return; k = v; show();
-      if (!raf) raf = requestAnimationFrame(function () { raf = 0; setItemScale(it.spr, k); });
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; onSet(k); });
     }
-    function settle() { setTimeout(function () { var sp = spriteOf(it.id); if (sp) showTools(sp); }, 80); }   // 다 끌면 도구 줄을 새 크기 위로
+    function settle() { if (onSettle) setTimeout(onSettle, 80); }
     function atPtr(e) {
       var a = e0.getBoundingClientRect(), b = e1.getBoundingClientRect();
       var ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
@@ -4815,21 +4851,40 @@
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { set(k + ISC_STEP); e.preventDefault(); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { set(k - ISC_STEP); e.preventDefault(); }
     });
-    function btn(txt, title, fn) {
-      var b = el('button', 'iso', txt); b.type = 'button'; if (title) { b.title = title; b.setAttribute('aria-label', title); }
-      b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
-      return b;
-    }
-    box.appendChild(el('span', 'il', '크기'));
-    box.appendChild(btn('−', '작게', function () { set(k - ISC_STEP); settle(); }));
+    box.appendChild(iscBtn('−', '작게', function () { set(k - ISC_STEP); settle(); }));
     box.appendChild(tr);
-    box.appendChild(btn('+', '크게', function () { set(k + ISC_STEP); settle(); }));
+    box.appendChild(iscBtn('+', '크게', function () { set(k + ISC_STEP); settle(); }));
     box.appendChild(lab);
-    box.appendChild(btn('1×', '원래 크기', function () { set(1); settle(); }));
-    var sv = btn('저장', '모두에게 저장(GitHub 토큰이 없으면 값 복사)', function () { iscSave(sv); }); box.appendChild(sv);
+    box.appendChild(iscBtn('1×', '원래 크기', function () { set(1); settle(); }));
     show();
+    box.track = tr;
     return box;
+  }
+  function iscBtn(txt, title, fn) {
+    var b = el('button', 'iso', txt); b.type = 'button'; if (title) { b.title = title; b.setAttribute('aria-label', title); }
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+    return b;
+  }
+  function iscRow(it, s) {   // 고른 소품 하나(도구 줄 아래)
+    var box = iscSlider(iscOne(it.spr), function (v) { setItemScale(it.spr, v); }, function () { var sp = spriteOf(it.id); if (sp) showTools(sp); });
+    box.track.setAttribute('aria-label', '이 소품 크기');
+    box.insertBefore(el('span', 'il', '크기'), box.firstChild);
+    var sv = iscBtn('저장', '모두에게 저장(GitHub 토큰이 없으면 값 복사)', function () { iscSave(sv); }); box.appendChild(sv);
+    return box;
+  }
+  // 방 대비 전체 크기(12/06 — 시안 soft-room-sian.html "소품 크기·강아지 크기") — 관리자 모드 꾸미기 판 위 칸. 저장은 소품 하나와 같은 파일
+  function iscAllBox() {
+    var box = $('isc-all'); if (!box) return;
+    var on = AZ.adminOn && AZ.adminOn() && !HE;
+    box.hidden = !on; if (!on) return;
+    box.innerHTML = '';
+    var t = el('div', 'ia-h'); t.appendChild(el('b', null, '방 대비 크기')); t.appendChild(el('span', null, SOFT ? '소프트 그림' : '지금 그림'));
+    var sv = iscBtn('저장', '모두에게 저장(GitHub 토큰이 없으면 값 복사)', function () { iscSave(sv); }); t.appendChild(sv);
+    box.appendChild(t);
+    var a = iscSlider(iscOne('*'), function (v) { setItemScale('*', v); }); a.track.setAttribute('aria-label', '모든 소품 크기'); a.insertBefore(el('span', 'il', '소품'), a.firstChild);
+    var d = iscSlider(iscOne('@dog'), function (v) { setItemScale('@dog', v); }); d.track.setAttribute('aria-label', '강아지 크기'); d.insertBefore(el('span', 'il', '강아지'), d.firstChild);
+    box.appendChild(a); box.appendChild(d);
   }
   // [바꾸기](11/29) — 같은 종류(azit-room.js VARIANTS) 중 받았고 방에 없는 다음 소품을 이 자리에. 선반·벽 자리는 갈 수 있는 소품일 때만 그대로
   function swapNext(it) {
@@ -5093,7 +5148,9 @@
   function seatOf(it) {
     var st = SEATS[it.spr], rd = RIDES[it.spr], im = pic(it.spr), p = posOf(cur, it);
     if ((!st && !rd) || !im || it.decal || p.wall || p.shelf != null) return null;
-    var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : st, sy = y0 + sp[1];
+    var sk = iscK(it.spr), K2 = function (v) { return v * sk; };   // 크기 막대로 늘린 만큼(12/06)
+    if (rd && sk !== 1) rd = { cx: K2(rd.cx), crown: K2(rd.crown), chin: K2(rd.chin), fw: K2(rd.fw || 0), over: rd.over, rim: K2(rd.rim), roll: rd.roll, win: rd.win, seat: [K2(rd.seat[0]), K2(rd.seat[1])] };
+    var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : [K2(st[0]), K2(st[1])], sy = y0 + sp[1];
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
     return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
@@ -5680,25 +5737,30 @@
     } else { st.width = ''; st.bottom = ''; st.top = ''; st.left = ''; st.transform = ''; }
   }
   window.addEventListener('resize', function () { if (!$('itemcard').hidden) cardRot(); });
-  var ZMAX = 3, pts = {}, pz = null, pan = null;
+  var ZMAX = 3, pts = {}, pz = null, pan = null, fitMin = 1;
+  // 가장 멀리: 한 단계(1/1.5) — 넓힌 방은 방이 다 들어가는 데까지(0.3배 아래로는 안 감)
+  function zoomMin() { return Math.max(0.3, Math.min(1 / 1.5, fitMin * 0.98)); }
   function setZoom(zm, center) {
-    zm = Math.max(1, Math.min(ZMAX, zm));
+    zm = Math.max(zoomMin(), Math.min(ZMAX, zm));
+    // 1배로 돌아오기(12/06 같은 날 "1배율로 돌아오는 것도 정해야"): 1배 언저리(±8%)는 1배에 붙는다 — +/− 단계가 1배를 건너뛰지 않고, 두 손가락도 1배에서 멈칫.
+    // 그 밖에 1배로 돌아오는 때: [⋯]를 닫을 때 · 전체 보기를 열고 닫을 때 · 꾸미기를 열고 닫을 때 · 화면을 다시 열 때(배율은 저장하지 않음)
+    if ((zoom > 1 && zm < 1) || (zoom < 1 && zm > 1) || Math.abs(zm - 1) < 0.08) zm = 1;
     if (Math.abs(zm - zoom) < 0.01) return;
     zoom = zm; if (center) zc = { x: center.x, y: center.y };
-    if (zoom <= 1.001) { zoom = 1; zc = null; }
+    if (zoom === 1 && !full) zc = null;
     $('tools').hidden = true; tipFor = null;
     fit(); staticDirty = true; kick();
     zoomSync();
   }
   function zoomSync() {
-    $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= 1;
+    $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= zoomMin() + 0.01;
     $('stage').classList.toggle('zoomed', zoom > 1);
   }
   // 방 화면 [⋯] — 펼치면 −·+·사진(짤). 닫으면 확대도 처음대로
   function vtOpen(on) {
     $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
     $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
-    if (!on && zoom > 1) setZoom(1);
+    if (!on && zoom !== 1) setZoom(1);
   }
   $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
   $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: (RY0 + RY1) / 2 }); });
@@ -5752,7 +5814,7 @@
   });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
-    if (!full && zoom <= 1) return;   // 방 화면도 +로 키운 동안은 끌어 둘러보기·두 손가락(12/04)
+    if (!full && zoom === 1 && !(VW < RW - 1)) return;   // 방 화면도 +로 키운 동안·방이 화면보다 넓을 때는 끌어 둘러보기·두 손가락(12/04, 12/06)
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (Object.keys(pts).length === 2) {   // 두 손가락 — 확대(그 사이 점을 기준으로)
       var m = mid(); pz = { d0: m.d || 1, z0: zoom, c: at(m) };
@@ -5760,7 +5822,7 @@
       e.stopImmediatePropagation(); return;
     }
     var ps = itemAt(at(e));   // 12/01 저녁 가르시아 "러그를 옮기려니 방이 좌우로 스크롤" — 꾸미기 중엔 러그·매트도 소품이라 끌기 몫(둘러보기는 빈 바닥에서만)
-    if ((zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
+    if ((zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps)) || (playOnly() && !canThrow(ps.id))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
   }, true);
   canvas.addEventListener('pointermove', function (e) {
     if (pts[e.pointerId]) { pts[e.pointerId].x = e.clientX; pts[e.pointerId].y = e.clientY; }
@@ -5768,7 +5830,7 @@
     if (pan) {
       var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
       if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-      pan.moved = true; downAt = null; endHold();
+      pan.moved = true; downAt = null; endHold(); dogDown = null; tapItem = null;   // 놀기 화면 — 소품·강아지 위에서 끌어도 화면이 움직인다(12/06 가르시아 "편집 모드가 아닐 때 누른 상태에서 드래그하면 화면 이동")
       if (rot) { var t0 = dx; dx = dy; dy = -t0; }   // 눕힌 방 — 화면 아래로 끌면 방 오른쪽으로
       zc = { x: pan.c.x - dx / K, y: pan.c.y - dy / K }; fit(); staticDirty = true; kick();
       e.stopImmediatePropagation();
