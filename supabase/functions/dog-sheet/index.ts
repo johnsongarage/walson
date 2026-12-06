@@ -56,8 +56,28 @@
 
 const MODEL = 'gemini-nano-banana-2.1';
 const QUEUE_HOURS = 24;
+// 12/05 가르시아 "신청을 초기에 풀어주고 신청이 오면 내가 알림" — 옷 말고도 신청 줄에 넣는 것:
+//   char = 사진 → 우리 개 캐릭터(하루·한 달 한도에 막혔을 때) · motion = 우리 개 캐릭터 → 3×3 동작 판(걷기·웃기·졸기 …)
+const QUEUE_KINDS = ['char', 'motion'];
+// 운영자 알림 — 비밀 값 NOTIFY_URL(없으면 안 보냄). ntfy 주소(https://ntfy.sh/비밀주제)면 글 그대로, 디스코드 웹훅이면 { content }.
+// 보내는 건 종류와 기다리는 수뿐 — 사진·번호·이름은 싣지 않는다.
+const Q_LABEL: Record<string, string> = { char: '캐릭터', motion: '동작', boss: '사장 옷', chef: '요리사 옷', detective: '탐정 옷', chaebol: '재벌 옷', barista: '바리스타 옷', housewife: '주부 옷' };
+async function notify(kind: string) {
+  const url = Deno.env.get('NOTIFY_URL') || '';
+  if (!/^https:\/\//.test(url)) return;
+  try {
+    const n = ((await db('walson_outfit_q?state=neq.done&select=id')) || []).length;
+    const text = `왈슨 신청: ${Q_LABEL[kind] || kind} · 기다리는 신청 ${n}개`;
+    const discord = /discord(app)?\.com\/api\/webhooks\//.test(url);
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3000);
+    await fetch(url, discord
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }), signal: ac.signal }
+      : { method: 'POST', headers: { 'Title': 'WALSON', 'Tags': 'dog', 'Click': ORIGINS[0] + '/walson/outfit-queue.html' }, body: text, signal: ac.signal });
+    clearTimeout(tm);
+  } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
+}
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-03a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번)
+const VERSION = '2026-12-05a';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -344,19 +364,27 @@ const UUID = /^[0-9a-f-]{36}$/;
 function okImage(image: string, mime: string) {
   return /^image\/(png|jpeg|webp)$/.test(mime) && !!image && image.length <= MAX_B64 && /^[A-Za-z0-9+/=]+$/.test(image);
 }
-// 옷 그림 한 장을 API로 — 한도 표(walson_art_take)를 같이 쓴다. 됐으면 { image, mime }, 아니면 { why }
-async function drawOutfit(dev: string, kind: OutfitName, ref: string): Promise<{ image?: string; mime?: string; why?: string }> {
+// 신청 한 장을 API로 — 한도 표(walson_art_take)를 같이 쓴다. 됐으면 { image, mime }, 아니면 { why }
+// kind: 역할 옷(OUTFITS) · char(사진 → 우리 개 캐릭터, ref = 진짜 사진) · motion(캐릭터 → 3×3 동작 판, ref = 캐릭터 그림)
+async function drawQ(dev: string, kind: string, ref: string, refMime: string): Promise<{ image?: string; mime?: string; why?: string }> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return { why: 'gemini' };
+  const outfit = (Object.keys(OUTFITS) as OutfitName[]).find((k) => k === kind);
+  if (!outfit && QUEUE_KINDS.indexOf(kind) < 0) return { why: 'bad' };
   const t = String(await rpc('walson_art_take', { p_dog: ('q' + dev + '_' + kind).slice(0, 24), p_kind: 'photo', p_model: MODEL }));
   if (!t.startsWith('ok:')) return { why: t };
   const id = Number(t.slice(3));
   try {
+    const motion = kind === 'motion';
+    const g = motion ? await guideB64(LAYOUTS['3x3'].guide) : null;
+    const look: Look = { walk: 'smile', happy: 'smile', tilt: Math.random() < 0.5 ? 'left' : 'right' };
+    const text = outfit ? OUTFIT('', outfit) : motion ? LAYOUTS['3x3'].prompt('', look) : CHAR('');
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: OUTFIT('', kind) }, { inline_data: { mime_type: 'image/png', data: ref } }] }],
+        contents: [{ role: 'user', parts: [{ text }, { inline_data: { mime_type: /^image\/(png|jpeg|webp)$/.test(refMime) ? refMime : 'image/png', data: ref } },
+          ...(g ? [{ inline_data: { mime_type: 'image/png', data: g } }] : [])] }],
         generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1', imageSize: '1K' } },
       }),
     });
@@ -365,7 +393,7 @@ async function drawOutfit(dev: string, kind: OutfitName, ref: string): Promise<{
     await rpc('walson_art_done', { p_id: id, p_ok: !!pic });
     if (!pic) { console.log('queue draw', r.status); return { why: r.ok ? 'noimage' : 'gemini' }; }
     const got = { image: pic.data as string, mime: (pic.mimeType || pic.mime_type || 'image/png') as string };
-    await keep(dev, 'outfit', kind, got.image, got.mime);
+    await keep(dev, outfit ? 'outfit' : motion ? '3x3' : 'char', outfit || null, got.image, got.mime);
     return got;
   } catch (e) {
     console.log('queue fail', String(e).slice(0, 200));
@@ -378,8 +406,7 @@ async function drawRow(id: string): Promise<{ ok: boolean; why?: string }> {
   const got = await db(`walson_outfit_q?id=eq.${id}&state=eq.wait`, { method: 'PATCH', body: { state: 'drawing' }, prefer: 'return=representation' });
   const row = got?.[0];
   if (!row) return { ok: false, why: 'busy' };
-  const kind = (Object.keys(OUTFITS) as OutfitName[]).find((k) => k === row.kind);
-  const d = kind && row.ref ? await drawOutfit(row.dev, kind, row.ref) : { why: 'bad' };
+  const d = row.ref ? await drawQ(row.dev, String(row.kind), row.ref, String(row.mime || 'image/png')) : { why: 'bad' };
   if (!d.image) { await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'wait' } }); return { ok: false, why: d.why }; }
   await db(`walson_outfit_q?id=eq.${id}`, { method: 'PATCH', body: { state: 'done', by: 'api', result: d.image, mime: d.mime, ref: null, done_at: new Date().toISOString() } });
   return { ok: true };
@@ -388,16 +415,19 @@ async function queue(b: any): Promise<[unknown, number]> {
   const q = String(b.q);
   if (q === 'ask') {
     const dev = String(b.dev || ''), kind = String(b.suit || ''), image = String(b.image || ''), mime = String(b.mime || '');
-    if (!/^[a-z0-9]{1,12}$/.test(dev) || !(kind in OUTFITS) || !okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
+    const isOutfit = kind in OUTFITS;
+    if (!/^[a-z0-9]{1,12}$/.test(dev) || !(isOutfit || QUEUE_KINDS.indexOf(kind) >= 0) || !okImage(image, mime)) return [{ ok: false, why: 'bad' }, 400];
     await db(`walson_outfit_q?at=lt.${new Date(Date.now() - 7 * 864e5).toISOString()}`, { method: 'DELETE' });   // 7일 넘은 줄 정리
     await db(`walson_outfit_q?dev=eq.${dev}&kind=eq.${kind}&state=neq.done`, { method: 'DELETE' });             // 같은 역할은 새 신청으로
     const mine = await db(`walson_outfit_q?dev=eq.${dev}&state=neq.done&select=id`);
     if ((mine || []).length >= 4) return [{ ok: false, why: 'many' }, 429];
-    const blk = await outfitBlock(dev, kind);
+    const blk = isOutfit ? await outfitBlock(dev, kind) : '';   // 캐릭터·동작 신청은 옷 횟수와 따로(한 휴대폰에 종류마다 하나씩 기다림)
     if (blk) return [{ ok: false, why: blk, max: OUTFIT_MAX }, 429];
     const due = new Date(Date.now() + QUEUE_HOURS * 3600e3).toISOString();
-    const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, due }, prefer: 'return=representation' }))?.[0];
-    await outfitCount(dev, kind);
+    // mime = 참고 그림 형식(캐릭터 신청은 진짜 사진 JPEG) — 그리고 나면 결과 그림 형식으로 바뀐다
+    const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, mime, due }, prefer: 'return=representation' }))?.[0];
+    if (isOutfit) await outfitCount(dev, kind);
+    await notify(kind);
     return [{ ok: true, id: row.id, at: row.at, due: row.due }, 200];
   }
   if (q === 'check') {
@@ -433,7 +463,7 @@ async function queue(b: any): Promise<[unknown, number]> {
   const want = Deno.env.get('QUEUE_KEY') || '';
   if (!want || String(b.key || '') !== want) return [{ ok: false, why: 'key' }, 403];
   if (q === 'list') {
-    const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,at,due,state&order=due.asc&limit=30') || [];
+    const rows = await db('walson_outfit_q?state=neq.done&select=id,kind,ref,mime,at,due,state&order=due.asc&limit=30') || [];
     const done = await db('walson_outfit_q?state=eq.done&select=id,kind,at,by,done_at&order=done_at.desc&limit=10') || [];
     return [{ ok: true, rows, done }, 200];
   }
@@ -489,7 +519,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, keep: keepOn() ? KEEP_UNTIL : '' }); }
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, qkinds: QUEUE_KINDS, keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }

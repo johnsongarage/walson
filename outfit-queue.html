@@ -75,14 +75,16 @@
 <script src="store.js?v=2"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=14"></script>
-<script src="dog-sheet.js?v=3"></script>
-<script src="dog-art.js?v=8"></script>
+<script src="dog-sheet.js?v=4"></script>
+<script src="dog-art.js?v=10"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
   var CB = (window.WALSON_CONFIG || {}).cloudBackup || {};
   var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '';
   var KEY = 'walson_queue_key';
+  // 12/05 신청 줄에 캐릭터(사진 → 우리 개 한 장, 참고 = 진짜 사진)·동작(캐릭터 → 3×3 판)도 — 올릴 그림: 캐릭터는 앉은 한 장, 동작은 3×3 판(걷기 칸이 잘려야 보내짐)
+  function kindText(k) { return k === 'char' ? '캐릭터(사진 → 우리 개)' : k === 'motion' ? '동작 3×3 판' : (LABEL[k] || k) + ' 옷'; }
   var LABEL = { boss: '개사장님', detective: '개탐정', chaebol: '개재벌', chef: '개요리사', barista: '개바리스타', housewife: '개주부' };
   function $(id) { return document.getElementById(id); }
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
@@ -110,9 +112,9 @@
     });
   }
   function card(r) {
-    var c = el('div', 'card'), img = el('img', 'ref'); img.src = 'data:image/png;base64,' + r.ref; img.alt = '우리 개 캐릭터';
+    var c = el('div', 'card'), img = el('img', 'ref'); img.src = 'data:' + (/^image\//.test(r.mime || '') ? r.mime : 'image/png') + ';base64,' + r.ref; img.alt = r.kind === 'char' ? '우리 개 사진' : '우리 개 캐릭터';
     var body = el('div'), lf = left(r.due);
-    body.appendChild(el('div', 't', (LABEL[r.kind] || r.kind) + ' 옷' + (r.state === 'drawing' ? ' · API로 그리는 중' : '')));
+    body.appendChild(el('div', 't', kindText(r.kind) + (r.state === 'drawing' ? ' · API로 그리는 중' : '')));
     var m = el('div', 'm'); m.appendChild(document.createTextNode('신청 ' + when(r.at) + ' · ')); var sp = el('span', lf.late ? 'late' : '', lf.t); m.appendChild(sp); body.appendChild(m);
     var acts = el('div', 'acts'), msg = el('div', 'msg'), prev = el('div', 'prev'); prev.hidden = true;
     var dl = el('a', 'btn', '참고 그림 받기'); dl.href = img.src; dl.download = 'walson-' + r.kind + '-' + r.id.slice(0, 6) + '.png'; acts.appendChild(dl);
@@ -124,7 +126,10 @@
       var f = fi.files && fi.files[0]; if (!f) return;
       msg.textContent = '자르는 중…';
       shrink(f).then(function (s) {
-        return Promise.resolve().then(function () { return WalsonDogArt.fromImage(s.img); }).then(function (cand) {   // 앱이 받을 때와 같은 자르기 — 여기서 잘 잘려야 휴대폰에서도 된다
+        return Promise.resolve().then(function () {
+          if (r.kind !== 'motion') return WalsonDogArt.fromImage(s.img);
+          var m = WalsonDogArt.motionOf(s.img); return { px: m.cuts.walk1 };   // 동작 판은 걷기 컷으로 미리 보기
+        }).then(function (cand) {   // 앱이 받을 때와 같은 자르기 — 여기서 잘 잘려야 휴대폰에서도 된다
           prev.innerHTML = ''; prev.hidden = false;
           var a = el('img'); a.src = s.data; a.alt = '올릴 그림'; var bimg = el('img'); bimg.src = cand.px; bimg.alt = '방에 들어갈 모습';
           prev.appendChild(a); prev.appendChild(el('span', 'msg', '→')); prev.appendChild(bimg);
@@ -161,7 +166,7 @@
       $('sub').textContent = j.rows.length ? '기다리는 신청 ' + j.rows.length + '개 — 마감 빠른 순' : '기다리는 신청이 없어요.';
       var L = $('list'); L.innerHTML = ''; j.rows.forEach(function (r) { L.appendChild(card(r)); });
       var D = $('done'); D.innerHTML = ''; $('doneh').hidden = !j.done.length;
-      j.done.forEach(function (r) { D.appendChild(el('div', '', (LABEL[r.kind] || r.kind) + ' · ' + (r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
+      j.done.forEach(function (r) { D.appendChild(el('div', '', kindText(r.kind) + ' · ' + (r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
       if (!artLast) arts(false);
       if (!swNow) swLoad();
     }, function () { $('sub').textContent = '연결이 안 돼요.'; });

@@ -164,25 +164,8 @@
 
   // 빠른 탭 이동(12/02 가르시아 "탭 전환 반응이 느려") — 서비스워커(sw.js)가 번호 붙은 파일을 휴대폰에 두고 바로 쓴다.
   // 화면이 다 뜨고 조금 쉰 뒤, 이번에 한 번만 다른 탭 화면이 쓰는 파일을 미리 받아 둔다(처음 여는 탭도 빨리)
-  // 아지트 미리 받기(12/03 가르시아 "로딩 화면에서 아지트가 백그라운드에서 미리 로딩되게") — 이 세션 처음 연 탭 화면이 숨은 칸으로
-  // azit.html?warm=1을 열어 그림·스크립트를 받아 두고(sw.js가 휴대폰에 둠) 다 받으면 치운다. 시작 화면(splash)이 떠 있으면 그동안 바로,
-  // 없으면(홈 화면 앱) 화면이 다 뜬 뒤 조금 쉬었다가. 아지트 화면·미리 받기 판 자신·샘플·데이터 절약 모드에선 안 함
-  (function () {
-    if (current === 'azit' || window.__walsonWarm || location.pathname.indexOf('/sample/') >= 0) return;
-    if (navigator.connection && navigator.connection.saveData) return;
-    try { if (sessionStorage.getItem('walson_azit_warm')) return; sessionStorage.setItem('walson_azit_warm', '1'); } catch (e) { return; }
-    function go() {
-      var f = document.createElement('iframe');
-      f.src = 'azit.html?warm=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = '';
-      f.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:844px;border:0;opacity:0;pointer-events:none';
-      f.addEventListener('load', function () { setTimeout(function () { f.remove(); }, 4000); });   // 방 그림이 다 그려질 때까지 조금 더
-      setTimeout(function () { if (f.parentNode) f.remove(); }, 25000);
-      document.body.appendChild(f);
-    }
-    var splash = document.getElementById('splash');
-    if (splash && !document.documentElement.classList.contains('no-splash')) { if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
-    else window.addEventListener('load', function () { setTimeout(go, 1200); });
-  })();
+  // 아지트 미리 받기(12/03 — 숨은 칸으로 azit.html?warm=1을 열어 두기)는 12/06 가르시아 "4·5만 되돌려 보면서 하나씩"으로 뺐다 —
+  // 아이폰 터치 안 먹힘과 시기가 겹치고, 큰 아지트 화면을 하나 더 띄워 메모리를 써서. 다시 넣을 땐 git 기록에서.
 
   if ('serviceWorker' in navigator && location.pathname.indexOf('/sample/') < 0) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* 설치 지원이 안 될 뿐 화면은 그대로 */ });

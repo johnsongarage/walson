@@ -11,8 +11,8 @@
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <style>html.tr-pre::after{content:'';position:fixed;inset:0;z-index:99999;background:#06071a;pointer-events:none;transition:opacity 1.4s ease}html.tr-pre.tr-lift::after{opacity:0}</style>
 <script>(function(){if(!/[?&]fade=1/.test(location.search))return;var h=document.documentElement;h.classList.add('tr-pre');var done=false;window.__trLift=function(){if(done)return;done=true;h.classList.add('tr-lift');setTimeout(function(){h.classList.remove('tr-pre','tr-lift')},1500);try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])fade=1&?/,'$1').replace(/[?&]$/,''))}catch(e){}};setTimeout(window.__trLift,4000)})();</script>
-<!-- 탭 사이를 부드럽게(12/03 가르시아 "탭 이동이 느리게 느껴져" → A안): 빈 화면 대신 앞 화면이 짧게 스르르 바뀐다. 최신 크롬·사파리만, 동작 줄이기면 끔 -->
-<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: .16s; } }</style>
+<!-- 탭 사이를 부드럽게(12/03 가르시아 "탭 이동이 느리게 느껴져" → A안): 빈 화면 대신 앞 화면이 짧게 스르르 바뀐다. 최신 크롬만, 동작 줄이기면 끔. 아이폰(사파리)은 끔 — 12/06 "아이폰에서 버튼 터치가 안 먹힘 · 시간이 지나 다시 켜도" 의심 원인(사파리의 화면 사이 전환이 걸린 채 남으면 화면이 터치를 안 받음) -->
+<style>@media (prefers-reduced-motion: no-preference) { @supports not (-webkit-touch-callout: none) { @view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: .16s; } } }</style>
 <!-- 미리 받기 판(?warm=1 — 12/03 가르시아 "로딩 화면에서 아지트가 백그라운드에서 미리 로딩되게"): 다른 탭이 숨은 칸(iframe)으로 열어 그림·스크립트를 휴대폰에 받아 둔다(sw.js 캐시).
      이 판은 아무것도 남기지 않는다 — 저장(localStorage·sessionStorage)은 버리고, 바깥 서버·보내기(fetch·sendBeacon)는 막고, 같은 곳 GET만 -->
 <script>if (/[?&]warm=1(&|$)/.test(location.search)) { try {
@@ -987,8 +987,8 @@
 <script src="azit-room.js?v=64"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
-<script src="dog-sheet.js?v=3"></script>
-<script src="dog-art.js?v=8"></script>
+<script src="dog-sheet.js?v=4"></script>
+<script src="dog-art.js?v=10"></script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -1819,7 +1819,7 @@
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
-      loadImg('icons/dot-dogs/job/' + id + '/' + n + '.png?v=' + JOB_V).then(function (im) {
+      loadImg(JOB_SRC[id] ? JOB_SRC[id][n] : 'icons/dot-dogs/job/' + id + '/' + n + '.png?v=' + JOB_V).then(function (im) {
         if (!im || !im.naturalWidth) return;
         var key = id + '~' + n; dogSrc[key] = { im: im, px: true, h: JOB_CUTS[id][n] }; heads[key] = headOf(im); kick();
       });
@@ -1844,6 +1844,21 @@
     return null;
   }
   function jobSet(d, n, sec) { if (d && JOB_CUTS[d.gid]) { d.cut = { n: n, until: nowSec() + sec }; d.quiet = 0; } }
+  // ── 사진으로 그린 우리 개 동작(12/05 가르시아 "자기 개 동작 신청") — 신청 줄 'motion'으로 받은 3×3 판(dog-art.js walson_dog_motion)을
+  // 옷 입은 견종 컷과 같은 길로: 걷기 = walk1 ↔ walkmid · 웃기·뿌듯 = happy · 혼자 쉴 때 = 갸웃·배 보이기·졸기 · 당황 = 으르렁 · 지침 = 졸기
+  var JOB_SRC = {}, MOTION_MAP = { o_walk: 'walk1', o_walk2: 'walkmid', o_happy: 'happy', w1: 'sit2', w2: 'belly', w3: 'sleep', r_proud: 'happy', r_oops: 'growl', r_tired: 'sleep' }, motionAt = 0;
+  function motionSync() {
+    var m = window.WalsonDogArt && WalsonDogArt.motion ? WalsonDogArt.motion() : null;
+    if ((m ? m.at : 0) === motionAt) return;
+    motionAt = m ? m.at : 0;
+    delete JOB_CUTS[PHOTO_ID]; delete JOB_SRC[PHOTO_ID]; delete jobGot[PHOTO_ID];
+    Object.keys(MOTION_MAP).forEach(function (n) { delete dogSrc[PHOTO_ID + '~' + n]; });
+    Object.keys(dogCache).forEach(function (k) { if (k.indexOf(PHOTO_ID + '~') === 0) delete dogCache[k]; });
+    if (!m) return;
+    var h = {}, src = {};
+    Object.keys(MOTION_MAP).forEach(function (n) { var f = MOTION_MAP[n]; if (m.cuts[f]) { h[n] = m.h[f] || 1; src[n] = m.cuts[f]; } });
+    if (h.o_walk && h.o_walk2) { JOB_CUTS[PHOTO_ID] = h; JOB_SRC[PHOTO_ID] = src; }
+  }
   // ── 걷는 움직임(11/27 가르시아 "콩콩 거리는 거 너무 어색해" → 시안 azit-dog-motion-sian.html → "C로 넣고 배포") ──
   // C 말랑 걸음: 오르내림은 둥근 곡선(화면 픽셀 단위) · 걸음 박자 = 간 바닥 거리 ÷ 보폭(뛰면 박자도 빨라짐) · 견종별 걸음 ·
   // 발 닿을 때 좌우로 뒤뚱 · 닿을 때 살짝 납작·뜰 때 살짝 길쭉 · 천천히 출발·도착 전 줄이기 · 뛸 땐 가는 쪽으로 기울기 ·
@@ -2333,8 +2348,9 @@
   // 그림 공장(서버 함수 → Gemini)이 그린 도트 캐릭터를 워킹패스 사진 도트와 같은 자리(PHOTO_ID)에 — 방 그리기·머리 장식·개모차가 그대로 쓴다.
   // state.photoDog = { sig: 'art', png: 방 그림(키 88점), art: true }. 방 모습 QR엔 닮은 도트 강아지(state.dog), 서버 백업엔 빼고(cloud-backup.js).
   // 그림 서버가 준비돼야(ping에 'char') 보인다 — 아니면 예전처럼 워킹패스 사진 도트.
-  var artOK = false, artMaker = null;
-  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artOK = !!(r && r.char); if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
+  var artOK = false, artMaker = null, qKinds = [];
+  window.__walsonAzitLive = true;   // 맡겨 둔 캐릭터가 도착하면 dog-art.js가 저장소에 바로 쓰지 않고 이 화면이 방에 들인다(queueWatch)
+  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
   function applyArt(c, persist) {
     if (!c) return;
     pickSeq++;
@@ -2369,6 +2385,7 @@
     var who = artFor;
     artMaker = WalsonDogArt.maker(inner, {
       breed: function () { if (who === 'main') return artBreed(); var k = kidOf(who); return (k && k.prof && k.prof.breed) || ''; },
+      onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); queueWatch(); },
       onPick: function (c) {
         if (who === 'main') { applyArt(c, true); toast('사진으로 그린 우리 개가 방에 왔어요'); return; }
         var st = kidSt(who); st.png = c.px; st.art = true; save();   // 같이 사는 아이 — 이 휴대폰 방에만(역할 옷 바탕인 walson_dog_art는 대표 강아지 것)
@@ -3189,6 +3206,23 @@
     box.appendChild(ab);
     if (st.png && artOK) { var row = el('div', 'dogart-row'), re = el('button', '', '다시 그리기'); re.type = 'button'; re.addEventListener('click', openArt); row.appendChild(re); box.appendChild(row); }
   }
+  // 12/05 움직이는 우리 개 신청(신청 줄 'motion') — 사진으로 그린 캐릭터가 있을 때만, 그리는 동안은 언제까지인지
+  function motionRow(box) {
+    if (!window.WalsonDogArt || !WalsonDogArt.askMotion || qKinds.indexOf('motion') < 0 || HE) return;
+    var art = WalsonDogArt.load(); if (!art) return;
+    var q = WalsonDogArt.pending().motion, row = el('div', 'dogart-row');
+    if (q) row.appendChild(el('small', '', '움직임 그리는 중 · 하루 안에 와요'));   // 12/06 남은 시간 대신 '하루 안에'
+    else {
+      var b = el('button', '', WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기'); b.type = 'button';
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        WalsonDogArt.askMotion({ ref: art.png }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
+          function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); });
+      });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
   function photoButton() {
     var box = $('dog-photo'); box.innerHTML = '';
     // 11/30 사진으로 그린 우리 개 — 그림 서버가 준비됐거나 이미 그려 둔 캐릭터가 있으면 이쪽(워킹패스 사진 도트 대신)
@@ -3210,6 +3244,7 @@
         if (artOK) { var re = el('button', '', '다시 그리기'); re.type = 'button'; re.addEventListener('click', openArt); row.appendChild(re); }
         var rl = el('a', '', '역할 사진 만들기 ›'); rl.href = 'role-photo.html'; row.appendChild(rl);
         box.appendChild(row);
+        motionRow(box);
       }
       return;
     }
@@ -6502,9 +6537,14 @@
     clearTimeout(qTimer);
     if (!Object.keys(WalsonDogArt.pending()).length) return;
     WalsonDogArt.checkQueue().then(function (got) {
-      if (got.length) {
-        toast(got.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
-        outfitSync().then(function () { ui(); if (RL && got.indexOf(RL.kind()) >= 0) roleSay(RL.enter(), 4); });
+      var clothes = got.filter(function (x) { return x !== 'char' && x !== 'motion' && x.indexOf('bad:') !== 0; });
+      if (got.indexOf('char') >= 0) { var c = WalsonDogArt.takeArrived('char'); if (c) { applyArt(c, true); toast('맡겨 둔 사진으로 그린 우리 개가 방에 왔어요'); } }
+      if (got.indexOf('motion') >= 0) { motionSync(); kick(); dogPicker(); toast((myName || '우리 개') + ' 움직임이 도착했어요 — 이제 걷고 웃어요'); }
+      if (got.indexOf('bad:char') >= 0) toast('맡겨 둔 사진으로는 그림이 잘 안 나왔어요. 다른 사진으로 다시 맡겨 주세요.');
+      if (got.indexOf('bad:motion') >= 0) { dogPicker(); toast('움직임 그림이 잘 안 나왔어요. 다시 신청해 주세요.'); }
+      if (clothes.length) {
+        toast(clothes.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
+        outfitSync().then(function () { ui(); if (RL && clothes.indexOf(RL.kind()) >= 0) roleSay(RL.enter(), 4); });
       }
       outfitRow();
       if (Object.keys(WalsonDogArt.pending()).length) qTimer = setTimeout(queueWatch, 120000);
@@ -6512,7 +6552,7 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) queueWatch(); });
   if (RL && cur) { rolePicker(); signBtn(); }
-  photoReady.then(function () { return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
+  photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
   // ── 움직임 ── 움직일 때만 매 화면, 쉬는 동안은 천천히(배터리) · 다른 앱에 가 있으면 멈춤
   var raf = 0, idle = 0, last = 0;
@@ -7381,6 +7421,7 @@
         $('fc-art-wrap').hidden = false;
         WalsonDogArt.maker($('fc-art'), {
           breed: function () { return pick && pick[1] ? pick[0] : ''; },
+          onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
           onPick: function (c) {
             artCand = c; applyArt(c, false); seeRoom();
             setTimeout(function () { try { sayFor(host, '나 닮았어?', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 400);
@@ -7813,6 +7854,6 @@
     dogs: function () { return [host, guest].concat(kids).map(function (d) { var q = P(d.i, d.j); return { kid: d.kid || null, box: d.box, rest: d.rest, ti: d.ti, i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
-<script src="tabbar.js?v=18" data-tab="azit"></script>
+<script src="tabbar.js?v=19" data-tab="azit"></script>
 </body>
 </html>
