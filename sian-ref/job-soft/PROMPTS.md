@@ -567,3 +567,29 @@ Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 아쉬움: 사진보다 털 부피가 적어 날씬함(사진은 머리·가슴이 한 덩어리 털공) · 귀가 크고 뾰족(사진은 작고 둥글게 묻힘) · 조끼가 몸 전체 스웨터로 · 비율 16:9로 나옴(1:1 지정 필요).
 → 이 셋은 특징 글 한 줄씩으로 고칠 것. 앱 흐름 확정안: ① 사진 → 특징 글(Gemini 글 응답) ② 그림체 견본 + 특징 글 → 캐릭터(사진 안 보냄).
 남은 시험: ①을 실제 모델에 맡긴 글로도 되는지 · 털결이 다른 개(단모 비글·곱슬 푸들)에서 포메 견본이 털을 덧붙이지 않는지 — 붙이면 털결별 견본 2~3장(솜털·곱슬·단모).
+
+## ⑩ 타협안 — 한 번 부르기 프롬프트 (12/06 "타협을 봐서 프롬프트로") 
+서버 구조는 그대로(사진 한 장 → 그림 한 장), `CHAR` 글만 바꿈. 지금까지 배운 것을 한 프롬프트에: 특징을 먼저 속으로 읽게 하기 · 모양·크기·색으로만 · 흰자/눈썹 점/웃음 같은 버릇 막기 · 털결별 그리는 법 · 사진 베끼기 막기('옮겨 그리기 말고 다시 디자인'). 두 단계보다 덜 확실 — 같은 사진 + 털결 다른 사진 2~3장으로 시험.
+옷 입히기(OUTFIT)는 'same pixel style' → 'same soft-cartoon style'.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance.
+
+STEP 1 - look first (do not write anything): study the photo and pick out what makes THIS dog look like itself and different from a typical dog of its breed. Check each of these and note its shape, size and color:
+face shape · eyes (size, shape, spacing, color, whether any white of the eye shows) · nose color · mouth and lips (dark patches, a tooth showing) · ears (size, shape, standing or folded, how much they hide in the fur) · coat colors and every patch, mask or marking · fur volume and texture · body build and leg length · tail · clothes it wears.
+
+STEP 2 - draw: redesign the dog as a simple, cute cartoon that keeps every feature from step 1 at its real size and color.
+- Keep the dog's own face: its real expression, mouth closed or open as in the photo. Do not add a smile, do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does.
+- Add nothing that is not in the photo: no light spots above the eyes, no extra markings, no eyeliner.
+- Never draw a leash or lead; fill in the fur it covered. Keep any clothes or vest exactly as worn (a chest vest stays a chest vest).
+- Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts all around the outline, the head fur flowing into the chest as one continuous puff, never a separate mane ring; curly = small round curls; wiry = short rough jagged tufts; long silky = long smooth flowing locks; short coat = a clean smooth outline. Never draw a bumpy cloud-like scalloped outline, and never thin needle-like hairs.
+
+STYLE: a clean soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with two or three tones per color area, glossy eyes with one small white highlight, the head a little bigger than real. It is a drawing, NOT a photo: no realistic fur rendering, no individual hairs, no photographic shading, no pixels. It must still read clearly at only 110 pixels tall.
+
+Pose: sitting, full body, the body turned three-quarters to the right, the face toward the viewer.
+One dog only, centered, about 80% of the picture height, with an empty margin around it - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
