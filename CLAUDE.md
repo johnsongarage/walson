@@ -83,6 +83,8 @@ UI만 먼저 만들고 데이터는 로컬(localStorage)에 임시로 둔다.
 
 - 화면 바뀜 기록기(2026-12-03 가르시아 "함수 실행 시간 말고 화면 전환 명령이 언제 실행되는지 추적"): 주소에 `?trace=1`(이 탭 세션 동안 켜짐, `?trace=0` 끔) — `screen-trace.js`가 display·visibility·opacity·hidden·classList·className·innerHTML·textContent·넣기·빼기·화면 캔버스 그리기와 누름·떠남·새 화면 단계·멈춘 구간을 '누른 때부터 ms · 화면 반영까지 · 누가(함수 파일:줄)'로 남기고 왼쪽 아래 ⏱ 판에서 보기·복사. 꺼져 있으면 파일도 안 받는다(각 화면 `<head>` 첫 줄 로더 — 탭 네 화면·sky·walk·go·walk-end; 새 화면에서 재 보려면 그 한 줄을 붙인다).
 
+- 사용 통계(`track.js` → 운영자 구글 시트 `server/track.gs`, 설치·읽는 법 `docs/TRACKING.md`)는 핵심 일곱 가지만(2026-12-06 가르시아 "중요한 지표만" → "log는 비우고 시작"): `open`(기기당 하루 한 번 — 화면마다 세지 않음, 새 휴대폰인지) · `start_done`(이름·견종 처음 받음) · `art`(사진 그리기 됨·막힘·맡김·움직임 신청) · `walk_done` · `share` · `friend` · `store_visit`. 기준 숫자는 '그 주에 잰 산책을 1번 이상 한 기기', 요약은 유입별(새 기기) 시작 마침 → 그림 → 공유 → 7일 안 첫 산책 → 7일 재방문. 예전 이름으로 부르는 곳은 `translate`가 바꾸고 나머지는 버린다 — 새 지표를 더할 땐 `ALLOWED`·`translate`·서버 `EVENTS`·요약을 같이, 개인정보 안내 #stats '보내는 것'도.
+
 ## 텍스트 규칙
 
 - UI 문구, `prompt()`/`alert()`/`confirm()` 메시지, 주석은 한국어.
