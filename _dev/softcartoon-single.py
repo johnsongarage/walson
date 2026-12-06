@@ -19,7 +19,14 @@ OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
 ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸인 흰 자리(끈 안쪽)도 바탕
        ('new/tent.webp', 'tent', 'white'),
        ('new/dog_pom_green.webp', 'dog_pom', 'green'),
-       ('new/desk_boss.webp', 'desk_boss', 'white-flip')]   # 12/06 사장님 책상 — 의자가 왼쪽 뒤로 와서 뒤집어 예전처럼 오른쪽 뒤
+       ('new/desk_boss.webp', 'desk_boss', 'white-flip'),   # 12/06 사장님 책상 — 의자가 왼쪽 뒤로 와서 뒤집어 예전처럼 오른쪽 뒤
+       ('new/shelf_wall.webp', 'shelf_wall', 'white')]      # 12/06 나무 벽 선반 다시 받음(약 23°) — 아래 STRETCH로 세로를 늘려 2:1
+# 세로로 늘리기(12/06 가르시아 "늘려서 넣어줘") — 그림 AI가 각도 견본을 줘도 22~23°로 그려 와서, 판 모서리가 2:1(26.6°)이 되게 세로만 늘림.
+# 비스듬히 밀지 않아 받침 세로선은 수직 그대로, 대신 판 두께가 그만큼 두꺼워짐. 값 = tan 26.57° ÷ tan(잰 각도)
+STRETCH = {'shelf_wall': 1.166}
+# 앱의 점 그림 칸(azit.html SOFT_PIC) — 늘린 그림은 예전 점 그림(75×38)과 가로세로 비가 달라 같은 칸에 넣으면 도로 납작해진다.
+# 카툰 시험에선 이 크기로 줄인 그림을 점 그림 자리에 쓴다(방 자리·누르기·선반 올리는 자리도 이 칸 기준 — azit.html SOFT_SLOTS)
+PIC_W = {'shelf_wall': 75}
 
 
 def dot_score(cell, k=6):           # softcartoon-check.py와 같은 셈(그 파일은 불러오면 판 전체를 다시 잘라서 따로 둠)
@@ -64,11 +71,18 @@ def cut(rgb, bg):
 
 
 os.makedirs(OUT, exist_ok=True)
+ONLY = sys.argv[1:]          # python3 _dev/softcartoon-single.py shelf_wall — 그 그림만 다시
 for fn, name, bg in ONE:
-    rgb = np.asarray(Image.open(os.path.join(SRC, fn)).convert('RGB'))
+    if ONLY and name not in ONLY: continue
+    src = Image.open(os.path.join(SRC, fn)).convert('RGB')
+    if name in STRETCH: src = src.resize((src.width, round(src.height * STRETCH[name])), Image.LANCZOS)
+    rgb = np.asarray(src)
     im = cut(rgb, bg.replace('-flip', ''))
     if bg.endswith('-flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im, name, OUT)       # 12/06 흰 테·속 구멍 다듬기(_dev/softcartoon_clean.py)
     im.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
+    if name in PIC_W:
+        w = PIC_W[name]; pim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        pim.save(os.path.join(OUT, name + '_pic.png')); print(' 점 그림 칸', pim.size)
     s = dot_score(np.asarray(im.convert('RGB')))
     print(name, im.size, s, '도트 남음' if s > 2.0 else '')
