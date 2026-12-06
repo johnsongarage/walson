@@ -261,7 +261,23 @@ Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
 
-### 골든리트리버 기본 (첨부: `icons/dot-dogs/golden.webp`)
+### 포메 기본 4판 (3판 결과: 털·주둥이 해결, 눈썹 점·큰 귀·옅은 주황이 남아 시바 느낌) (첨부: `icons/dot-dogs/pom.webp`)
+
+```
+Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Pomeranian as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
+
+1) SILHOUETTE AND FUR AMOUNT - match the outer shape of the reference, not a bigger one. Moderately fluffy, NOT a giant puffball: the body is only slightly wider than the head, and the outline stays close to the body. Fur tufts stick out only where the reference has them - a short ruff at the cheeks and chest, and the tail plume. Everywhere else the outline is smooth. Small ears: short, low, wide-set triangles that barely rise above the head fur, partly hidden in it - never tall, never fox-like. Short front legs clearly visible from the elbow down, with small round paws. Tail plume curled up beside the body on the right.
+2) FACE AND MUZZLE - the muzzle is its own shape: a short, round, slightly raised cream snout that pokes out a little from the face, outlined softly along its edge, with a small chin under the mouth. The nose sits at the top of this snout; a tiny mouth line sits inside it. A soft cream patch frames the muzzle and reaches up under the eyes, separate from the cream chest. Eyes wide apart, above the muzzle.
+3) COLORS - copy where the colors change on the reference: golden orange on the top of the head, the ears, the back, the legs and the outer cheeks; cream on the muzzle, under the eyes and on the chest; pale cream-gold mixed with orange on the tail; cream toes. Same strong light-to-dark contrast. Never salmon or pinkish orange. Rich deep orange like the reference (#E88A3C), not light peach. The forehead and the area above the eyes are plain orange: NO light eyebrow spots, NO light marks above the eyes, no mask, no extra patches. It must read as a Pomeranian, not a Shiba Inu, fox or generic puppy.
+4) STYLE - smooth clean shapes, no pixels. Soft dark-brown outline, broken into a few small tufts only at the ruff and tail. Two or three tones per color area. Big glossy dark eyes with a white highlight, small dark nose, a gentle smile. Cute, cozy-game look. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
+
+### 골든리트리버 기본 — 1판 통과 (12/06) (첨부: `icons/dot-dogs/golden.webp`)
 
 ```
 Use the attached pixel-art dog as the reference for WHO this dog is. Redraw THIS EXACT Golden Retriever as a smooth soft-cartoon illustration. Priority order: 1) silhouette and fur amount, 2) face and muzzle, 3) colors, 4) style.
