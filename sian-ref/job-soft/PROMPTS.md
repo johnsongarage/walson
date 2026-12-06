@@ -310,3 +310,24 @@ One dog only, centered, generous margin. No text, no logo, no watermark, no shad
 Background: one flat pure chroma green (#00FF00). Never use green on the dog.
 Square image (1:1).
 ```
+
+### 포메 기본 5판 (12/06) — 첨부 둘: ① 포메 3판 결과 그림(모양) ② `icons/dot-dogs/pom.webp`(색). 모양은 맞은 그림에서, 색은 원본 도트에서.
+
+```
+Two images are attached.
+FIRST image (cartoon dog): use it for the SHAPE and STYLE only - keep its outline and fur amount, the short ruff at the cheeks and chest, the round muzzle that pokes out a little with a small chin, the tail plume curled up on the right, the short front legs and round paws, the pose, the line style and the size in the frame.
+SECOND image (pixel-art dog): use it for the COLORS only - where each color is and how strong it is.
+
+Redraw this Pomeranian with these fixes:
+- EARS: smaller than in the first image - short, low, wide-set triangles that barely rise above the head fur, partly hidden in it. Never tall, never fox-like.
+- COLORS from the second image: rich deep orange (#E88A3C) on the top of the head, the ears, the back, the legs and the outer cheeks; cream (#FEE7C5) on the muzzle, under the eyes and on the chest; pale cream-gold mixed with orange on the tail; cream toes. Strong light-to-dark contrast. Not light peach, not salmon, not pinkish.
+- The forehead and the area above the eyes are plain orange: NO light eyebrow spots, NO light marks above the eyes, no mask, no extra patches.
+It must read as a Pomeranian, not a Shiba Inu, fox or generic puppy.
+
+STYLE - same as the first image: smooth clean shapes, no pixels, soft dark-brown outline broken into a few small tufts only at the ruff and tail, two or three tones per color area, big glossy dark eyes with a white highlight, small dark nose, a gentle smile. Must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW, sitting upright facing the viewer, symmetrical, calm content face. No clothes, no collar.
+One dog only, centered, generous margin. No text, no logo, no watermark, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00). Never use green on the dog.
+Square image (1:1).
+```
