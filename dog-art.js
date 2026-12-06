@@ -213,8 +213,9 @@
       return p[kind];
     });
   }
+  function track(r) { try { if (window.WalsonTrack) WalsonTrack.send('art', { r: r }); } catch (e) { /* 통계 실패는 그냥 */ } }   // 12/06 사진 그리기 지표
   function askChar(o) { return askKind('char', o.b64, 'image/jpeg'); }
-  function askMotion(o) { return padRef(o.ref).then(function (b64) { return askKind('motion', b64, 'image/png'); }); }
+  function askMotion(o) { return padRef(o.ref).then(function (b64) { return askKind('motion', b64, 'image/png'); }).then(function (q) { track('motion'); return q; }); }
   // 동작 판 → 방 그림 컷(앉은 컷 키 88점에 맞춘 같은 배율). 이 휴대폰 walson_dog_motion { art: 캐릭터 at, cuts: {이름: 그림}, h: {이름: 앉은 컷 대비 높이} }
   var MOTION_KEY = 'walson_dog_motion', MOTION_NEED = ['sit1', 'walk1', 'walkmid', 'happy'];
   function motionOf(im) {
@@ -367,7 +368,7 @@
     ask.addEventListener('click', function () {
       if (!st.photo || st.asking) return;
       st.asking = true; render();
-      askChar({ b64: st.photo.b64 }).then(function (q) { st.asked = q; st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
+      askChar({ b64: st.photo.b64 }).then(function (q) { track('ask'); st.asked = q; st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) { st.err = errText(e); })
         .then(function () { st.asking = false; render(); });
     });
@@ -378,12 +379,12 @@
     function choose(i) { st.sel = i; render(); if (opt.onPick) opt.onPick(st.cands[i]); }
     function go() {
       if (st.busy || !st.photo || st.tries >= TRIES) return;
-      if (st.offDraw) { st.full = true; st.err = errText({ why: 'month' }); render(); return; }   // 바로 그리기를 꺼 둔 동안은 맡기기만
+      if (st.offDraw) { track('full'); st.full = true; st.err = errText({ why: 'month' }); render(); return; }   // 바로 그리기를 꺼 둔 동안은 맡기기만
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
       draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && st.tries === 0 })   // 원본은 그 사진의 첫 그림 때 한 번만
-        .then(function (c) { st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
-          function (e) { if (e && e.why === 'dog') st.tries = TRIES; st.full = !!(e && (e.why === 'day' || e.why === 'month')); st.err = errText(e); st.busy = false; })
+        .then(function (c) { track('ok'); st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
+          function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); if (e && e.why === 'dog') st.tries = TRIES; st.full = !!(e && (e.why === 'day' || e.why === 'month')); st.err = errText(e); st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
     }
     function tick() {
