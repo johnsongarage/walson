@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>방 조각 짜 맞추기 시험판</title>
+<meta name="robots" content="noindex">
+<script src="theme.js?v=18"></script>
+<style>
+  /* 12/06 가르시아 "방부터 다시 · 이어 붙이기 좋게 · 문·창문 위치 커스텀" → 조각 세트(C안) "c안으로 햇어".
+     받은 조각에서 벽 줄·바닥 무늬만 떼어(_dev/room-kit-cut.py → icons/soft/kit) 코드가 방을 짜 맞춘다.
+     문·창문은 아직 그림이 없어 점선 자리만. 이 화면은 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', -apple-system, sans-serif; background: var(--bg, #f4ead3); color: var(--ink, #2c2018); font-size: 16px; line-height: 1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 14px 70px; }
+  h1 { font-size: 21px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 900; margin: 26px 0 8px; }
+  p, li { color: var(--ink-soft, #6b5a46); }
+  b { color: var(--ink, #2c2018); }
+  .stage { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: .78; border-radius: 22px; overflow: hidden; background: #efe6d8; touch-action: none; user-select: none; -webkit-user-select: none; border: 6px solid #2c2018; }
+  .stage.wide { max-width: none; aspect-ratio: 1.6; border-width: 1.5px; border-radius: 14px; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .zoom { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom button { width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.9); color: #3b2e22; font: 800 20px/1 'Pretendard', sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.15); cursor: pointer; }
+  .read { position: absolute; left: 8px; top: 8px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.85); color: #4a3a2a; padding: 2px 8px; border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .row button { font: inherit; font-size: 15px; font-weight: 800; padding: 9px 14px; border-radius: 12px; border: 1.5px solid var(--line, #2c2018); background: var(--panel, #fffdf7); color: var(--ink, #2c2018); cursor: pointer; }
+  .row button.on { background: var(--accent, #f2b52f); color: var(--accent-ink, #2c2018); }
+  .sl { display: grid; grid-template-columns: 96px 1fr 52px; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; }
+  .sl input { width: 100%; }
+  .sl output { text-align: right; font-weight: 800; color: var(--ink, #2c2018); }
+  .box { background: var(--panel, #fffdf7); border: 1.5px solid var(--line, #2c2018); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .box ul { margin: 6px 0; padding-left: 20px; }
+  .kit { width: 100%; border-radius: 10px; border: 1px solid rgba(44,32,24,.2); background: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>방 조각 짜 맞추기 시험판</h1>
+  <p>받은 조각(C안)으로 코드가 방을 짜 맞춘 모습이에요. 벽을 누르면 그 칸이 <b>창 자리 → 문 자리 → 벽</b>으로 바뀌어요. 끌어서 둘러보고, 두 손가락이나 +−로 당겨 봐요.</p>
+
+  <div class="stage" id="stage"><canvas id="cv"></canvas><div class="read" id="read"></div>
+    <div class="zoom"><button id="zin" aria-label="크게">+</button><button id="zout" aria-label="작게">−</button><button id="zfit" aria-label="방 전체" style="font-size:14px">전체</button></div>
+  </div>
+
+  <div class="row" id="angs"></div>
+  <div class="row">
+    <button id="addR">오른쪽 벽 쪽으로 넓히기</button>
+    <button id="addL">왼쪽 벽 쪽으로 넓히기</button>
+    <button id="reset">처음 방</button>
+  </div>
+  <div class="row">
+    <button id="tgGrid">칸 선</button>
+    <button id="tgDog" class="on">강아지</button>
+    <button id="tgWide">PC 화면</button>
+  </div>
+  <div class="sl"><span>벽 높이</span><input type="range" id="wh" min="2" max="5" step=".1" value="3.6"><output id="whv"></output></div>
+
+  <h2>이렇게 짜 맞춰요</h2>
+  <div class="box">
+    <ul>
+      <li><b>벽</b>: 벽 조각은 길이 방향으로 모양이 같아서, 가운데 세로 한 줄(윗단·벽면·걸레받이)만 떼어 옆으로 늘어놓아요. 길이·각도가 바뀌어도 이음매가 없어요.</li>
+      <li><b>바닥</b>: 바닥 조각 윗면을 정사각 무늬 한 장으로 펴서 칸마다 깔아요. 바닥 두께와 벽 끝 단면은 받은 그림의 색으로 코드가 그려요.</li>
+      <li><b>넓히기</b>: 한 번에 네 칸씩 오른쪽 벽이나 왼쪽 벽 쪽으로 이어 붙여요. 뒤 벽만 따라 길어지고, 앞은 늘 열려 있어서 가리는 데가 없어요.</li>
+      <li><b>문·창문</b>: 벽 한 칸이 한 자리예요. 그림이 오면 점선 자리에 그대로 얹어요. 어느 칸이 문·창인지는 숫자 몇 개로 저장해요.</li>
+    </ul>
+  </div>
+
+  <h2>받은 조각에서 본 것</h2>
+  <img class="kit" src="sian-ref/softcartoon/room_kit_c.webp" alt="받은 방 조각 판">
+  <div class="box">
+    <ul>
+      <li><b>쓰는 것</b>: 1번 왼쪽 벽, 2번 오른쪽 벽(세로 한 줄씩), 4번 바닥(윗면 무늬). 3번 모서리는 두 벽이 만나면 저절로 생겨요.</li>
+      <li><b>안 쓰는 것</b>: 5·6번은 바닥 앞 단면 대신 턱(낮은 벽)으로 그려 왔어요. 7·8번 벽 끝, 9번 두 칸은 코드가 대신해요.</li>
+      <li><b>각도</b>: 받은 조각은 약 30도(바른 아이소메트릭)예요. 지금 방은 약 24도예요. 위 단추로 둘 다 볼 수 있어요 — 30도가 바닥이 더 높아 세로 폰을 더 채워요. 각도를 정하면 소품 프롬프트의 각도도 같이 바꿔요.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), stage = document.getElementById('stage');
+  function load(u) { var im = new Image(); im.src = u; return im; }
+  var KV = '?v=1';
+  var WL = load('icons/soft/kit/wall_l.png' + KV), WR = load('icons/soft/kit/wall_r.png' + KV), FL = load('icons/soft/kit/floor.png' + KV);
+  var DOG = load('icons/soft/bordercollie/3x3/sit1.webp');
+  var KIT = { angle: 30, floorSide: [230, 194, 166], floorThick: .066, line: [152, 124, 111], wallL: { end: [238, 222, 207] }, wallR: { end: [236, 225, 214] } };
+  fetch('icons/soft/kit/kit.json' + KV).then(function (r) { return r.json(); }).then(function (k) { KIT = k; draw(); }, function () {});
+  [WL, WR, FL, DOG].forEach(function (im) { im.onload = function () { draw(); }; });
+  function rgb(a, k) { k = k || 1; return 'rgb(' + Math.round(a[0] * k) + ',' + Math.round(a[1] * k) + ',' + Math.round(a[2] * k) + ')'; }
+
+  var E = 60;                                  // 칸 한 변(화면 점, 확대 1일 때)
+  var BASE = 6, ADD = 4;
+  var st = { ang: 30, wh: 3.6, grid: false, dog: true, wide: false };
+  var room;                                    // 칸 모음 'i,j'
+  var slot = {};                               // 벽 칸 상태: 'L:i,j' / 'R:i,j' → 1 창 · 2 문
+  function reset() { room = {}; for (var i = 0; i < BASE; i++) for (var j = 0; j < BASE; j++) room[i + ',' + j] = 1; slot = { 'L:0,2': 1, 'R:3,0': 2 }; ext = { r: 0, l: 0 }; }
+  var ext;
+  function has(i, j) { return !!room[i + ',' + j]; }
+  function addRoom(dir) {
+    if (dir === 'r') { var i0 = BASE + ext.r * ADD; for (var i = i0; i < i0 + ADD; i++) for (var j = 0; j < BASE; j++) room[i + ',' + j] = 1; ext.r++; }
+    else { var j0 = BASE + ext.l * ADD; for (var i = 0; i < BASE; i++) for (var j = j0; j < j0 + ADD; j++) room[i + ',' + j] = 1; ext.l++; }
+  }
+  reset();
+
+  // 바닥 점(i, j) → 화면. i = 오른쪽 벽 방향(오른쪽 아래), j = 왼쪽 벽 방향(왼쪽 아래)
+  function axes() { var a = st.ang * Math.PI / 180; return { c: Math.cos(a) * E, s: Math.sin(a) * E }; }
+  function P(i, j) { var A = axes(); return [(i - j) * A.c, (i + j) * A.s]; }
+
+  var cam = { x: 0, y: 0, z: 1 }, W = 0, H = 0, DPR = 1;
+  function bounds() {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, hh = st.wh * E;
+    Object.keys(room).forEach(function (k) {
+      var p = k.split(',').map(Number);
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { var q = P(p[0] + d[0], p[1] + d[1]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1] - hh); y1 = Math.max(y1, q[1] + E * .2); });
+    });
+    return [x0, y0, x1, y1];
+  }
+  function fit() {
+    var b = bounds(), m = 18;
+    cam.z = Math.min((W - m * 2) / (b[2] - b[0]), (H - m * 2) / (b[3] - b[1]));
+    cam.x = (b[0] + b[2]) / 2; cam.y = (b[1] + b[3]) / 2;
+  }
+  function size() {
+    var r = stage.getBoundingClientRect(); DPR = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  }
+
+  // 벽 칸 목록: 왼쪽 벽 = 칸 (i,j)의 i 쪽 변에 이웃이 없을 때(i, j→j+1), 오른쪽 벽 = j 쪽 변(i→i+1, j)
+  function walls() {
+    var L = [], R = [];
+    Object.keys(room).forEach(function (k) {
+      var p = k.split(',').map(Number), i = p[0], j = p[1];
+      if (!has(i - 1, j) && !anyBehind(i, j, 'L')) L.push([i, j]);
+      if (!has(i, j - 1) && !anyBehind(i, j, 'R')) R.push([i, j]);
+    });
+    return { L: L, R: R };
+  }
+  function anyBehind() { return false; }       // 지금 넓히는 길(뒤 벽을 따라서만)에선 가리는 벽이 없다
+
+  function setT(a, b, c, d, e, f) { ctx.setTransform(DPR * cam.z * a, DPR * cam.z * b, DPR * cam.z * c, DPR * cam.z * d, DPR * (cam.z * (e - cam.x) + W / 2), DPR * (cam.z * (f - cam.y) + H / 2)); }
+  function path(pts) { ctx.beginPath(); pts.forEach(function (q, k) { k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
+  var LINE = function () { return rgb(KIT.line); };
+
+  function draw() {
+    if (!W) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#efe6d8'; ctx.fillRect(0, 0, cv.width, cv.height);
+    setT(1, 0, 0, 1, 0, 0);
+    var A = axes(), hh = st.wh * E, th = Math.max(5, KIT.floorThick * E * 2);
+    var keys = Object.keys(room).map(function (k) { return k.split(',').map(Number); });
+
+    // ① 바닥 두께(앞 변)
+    keys.forEach(function (p) {
+      var i = p[0], j = p[1];
+      if (!has(i + 1, j)) { var a = P(i + 1, j), b = P(i + 1, j + 1); path([a, b, [b[0], b[1] + th], [a[0], a[1] + th]]); ctx.fillStyle = rgb(KIT.floorSide, .92); ctx.fill(); }
+      if (!has(i, j + 1)) { var a2 = P(i, j + 1), b2 = P(i + 1, j + 1); path([a2, b2, [b2[0], b2[1] + th], [a2[0], a2[1] + th]]); ctx.fillStyle = rgb(KIT.floorSide); ctx.fill(); }
+    });
+    // ② 바닥 윗면 — 무늬 한 장이 칸 2×2
+    ctx.save();
+    ctx.beginPath(); keys.forEach(function (p) { var a = P(p[0], p[1]), b = P(p[0] + 1, p[1]), c = P(p[0] + 1, p[1] + 1), d = P(p[0], p[1] + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); });
+    ctx.clip();
+    if (FL.complete && FL.naturalWidth) {
+      var n = FL.naturalWidth / 2;              // 무늬 한 장 = 칸 2개
+      ctx.save(); setT(A.c / n, A.s / n, -A.c / n, A.s / n, 0, 0);
+      var pat = ctx.createPattern(FL, 'repeat'); ctx.fillStyle = pat; ctx.fillRect(-n * 40, -n * 40, n * 80, n * 80); ctx.restore();
+    } else { ctx.fillStyle = '#f1d9b8'; ctx.fill(); }
+    ctx.restore();
+    // 바닥 바깥 선
+    ctx.lineWidth = 2.2 / 1; ctx.strokeStyle = LINE(); ctx.lineJoin = 'round';
+    keys.forEach(function (p) {
+      var i = p[0], j = p[1];
+      if (!has(i + 1, j)) { var a = P(i + 1, j), b = P(i + 1, j + 1); seg(a, b); seg([a[0], a[1] + th], [b[0], b[1] + th]); }
+      if (!has(i, j + 1)) { var a2 = P(i, j + 1), b2 = P(i + 1, j + 1); seg(a2, b2); seg([a2[0], a2[1] + th], [b2[0], b2[1] + th]); }
+      if (!has(i + 1, j) && !has(i, j + 1)) { var c = P(i + 1, j + 1); seg(c, [c[0], c[1] + th]); }
+      if (!has(i + 1, j) && !has(i + 1, j - 1) && !has(i, j - 1)) { var c2 = P(i + 1, j); seg(c2, [c2[0], c2[1] + th]); }
+      if (!has(i, j + 1) && !has(i - 1, j + 1) && !has(i - 1, j)) { var c3 = P(i, j + 1); seg(c3, [c3[0], c3[1] + th]); }
+    });
+    if (st.grid) {
+      ctx.strokeStyle = 'rgba(120,80,50,.28)'; ctx.lineWidth = 1;
+      keys.forEach(function (p) { var a = P(p[0], p[1]), b = P(p[0] + 1, p[1]), d = P(p[0], p[1] + 1); seg(a, b); seg(a, d); });
+    }
+
+    // ③ 벽 — 받은 세로 한 줄을 칸 길이만큼 늘여 기울임
+    var w = walls();
+    w.L.forEach(function (p) { wallCell('L', p[0], p[1]); });
+    w.R.forEach(function (p) { wallCell('R', p[0], p[1]); });
+    // 벽 끝 단면(앞 끝) + 뒤 모서리
+    var tw = E * .16;
+    w.L.forEach(function (p) {
+      if (has(p[0], p[1] + 1) && !has(p[0] - 1, p[1] + 1)) return;
+      var b = P(p[0], p[1] + 1);                // 왼쪽 벽 앞 끝
+      path([[b[0], b[1] - hh], b, [b[0] - A.c * tw / E, b[1] - A.s * tw / E], [b[0] - A.c * tw / E, b[1] - hh - A.s * tw / E]]);
+      ctx.fillStyle = rgb(KIT.wallL.end, .97); ctx.fill(); ctx.strokeStyle = LINE(); ctx.lineWidth = 2.2; ctx.stroke();
+    });
+    w.R.forEach(function (p) {
+      if (has(p[0] + 1, p[1]) && !has(p[0] + 1, p[1] - 1)) return;
+      var b = P(p[0] + 1, p[1]);
+      path([[b[0], b[1] - hh], b, [b[0] + A.c * tw / E, b[1] - A.s * tw / E], [b[0] + A.c * tw / E, b[1] - hh - A.s * tw / E]]);
+      ctx.fillStyle = rgb(KIT.wallR.end, .97); ctx.fill(); ctx.strokeStyle = LINE(); ctx.lineWidth = 2.2; ctx.stroke();
+    });
+    var o = P(0, 0); ctx.strokeStyle = LINE(); ctx.lineWidth = 1.6; seg([o[0], o[1] - hh], o);
+
+    // ④ 강아지(크기 참고)
+    if (st.dog && DOG.complete && DOG.naturalWidth) {
+      var q = P(BASE * .55, BASE * .5), dh = E * .9, dw = dh * DOG.naturalWidth / DOG.naturalHeight;
+      ctx.drawImage(DOG, q[0] - dw / 2, q[1] - dh, dw, dh);
+    }
+    document.getElementById('read').textContent = st.ang + '° · 바닥 ' + spanOf() + ' · 확대 ' + cam.z.toFixed(2);
+  }
+  function spanOf() { var mi = 0, mj = 0; Object.keys(room).forEach(function (k) { var p = k.split(',').map(Number); mi = Math.max(mi, p[0] + 1); mj = Math.max(mj, p[1] + 1); }); return mi + '×' + mj + '칸'; }
+  function seg(a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+
+  // 벽 한 칸: L = 칸 (i,j)의 i 변, j→j+1 / R = j 변, i→i+1
+  function wallQuad(side, i, j) {
+    var a = side === 'L' ? P(i, j) : P(i, j), b = side === 'L' ? P(i, j + 1) : P(i + 1, j);
+    return [a, b];
+  }
+  function wallCell(side, i, j) {
+    var ab = wallQuad(side, i, j), a = ab[0], b = ab[1], hh = st.wh * E, img = side === 'L' ? WL : WR;
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    if (img.complete && img.naturalWidth) {
+      ctx.save(); setT(dx / img.naturalWidth, dy / img.naturalWidth, 0, hh / img.naturalHeight, a[0], a[1] - hh);
+      ctx.drawImage(img, 0, 0, img.naturalWidth + .6, img.naturalHeight); ctx.restore();
+    } else { path([[a[0], a[1] - hh], [b[0], b[1] - hh], b, a]); ctx.fillStyle = '#f3ebe0'; ctx.fill(); }
+    var s = slot[side + ':' + i + ',' + j];
+    if (s) {
+      var u0 = .14, u1 = .86, v0 = s === 2 ? 0 : .34, v1 = s === 2 ? .72 : .74;   // 벽 아래에서 위로(0~1)
+      function W2(u, v) { return [a[0] + dx * u, a[1] + dy * u - hh * v]; }
+      path([W2(u0, v0), W2(u1, v0), W2(u1, v1), W2(u0, v1)]);
+      ctx.fillStyle = s === 2 ? 'rgba(255,236,210,.85)' : 'rgba(214,236,250,.85)'; ctx.fill();
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = LINE(); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      var c = W2(.5, (v0 + v1) / 2);
+      ctx.fillStyle = LINE(); ctx.font = '800 ' + Math.round(E * .3) + 'px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s === 2 ? '문' : '창', c[0], c[1]);
+    }
+  }
+
+  // 누르기 — 벽 칸 고르기
+  function toWorld(cx, cy) { var r = stage.getBoundingClientRect(); return [(cx - r.left - W / 2) / cam.z + cam.x, (cy - r.top - H / 2) / cam.z + cam.y]; }
+  function inPoly(pt, ps) { var c = false; for (var a = 0, b = ps.length - 1; a < ps.length; b = a++) { if (((ps[a][1] > pt[1]) !== (ps[b][1] > pt[1])) && (pt[0] < (ps[b][0] - ps[a][0]) * (pt[1] - ps[a][1]) / (ps[b][1] - ps[a][1]) + ps[a][0])) c = !c; } return c; }
+  function tapAt(cx, cy) {
+    var pt = toWorld(cx, cy), w = walls(), hh = st.wh * E, hit = null;
+    ['L', 'R'].forEach(function (sd) { w[sd].forEach(function (p) { var ab = wallQuad(sd, p[0], p[1]); if (inPoly(pt, [[ab[0][0], ab[0][1] - hh], [ab[1][0], ab[1][1] - hh], ab[1], ab[0]])) hit = sd + ':' + p[0] + ',' + p[1]; }); });
+    if (!hit) return;
+    var s = ((slot[hit] || 0) + 1) % 3; if (s) slot[hit] = s; else delete slot[hit];
+    draw();
+  }
+
+  // 끌기·두 손가락·휠
+  var ptrs = {}, drag = null, pinch = null;
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.tagName === 'BUTTON') return;
+    stage.setPointerCapture(e.pointerId); ptrs[e.pointerId] = [e.clientX, e.clientY];
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    else if (ids.length === 2) { var p = ptrs[ids[0]], q = ptrs[ids[1]]; pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]), z: cam.z }; drag = null; }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = [e.clientX, e.clientY];
+    var ids = Object.keys(ptrs);
+    if (pinch && ids.length === 2) { var p = ptrs[ids[0]], q = ptrs[ids[1]]; cam.z = clampZ(pinch.z * Math.hypot(p[0] - q[0], p[1] - q[1]) / pinch.d); draw(); return; }
+    if (drag) { var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true; cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; draw(); }
+  });
+  function up(e) {
+    if (drag && !drag.moved && Object.keys(ptrs).length === 1) tapAt(e.clientX, e.clientY);
+    delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch = null; drag = null;
+  }
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', function (e) { e.preventDefault(); cam.z = clampZ(cam.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); draw(); }, { passive: false });
+  function clampZ(z) { return Math.max(.2, Math.min(4, z)); }
+
+  var $ = function (id) { return document.getElementById(id); };
+  $('zin').onclick = function () { cam.z = clampZ(cam.z * 1.3); draw(); };
+  $('zout').onclick = function () { cam.z = clampZ(cam.z / 1.3); draw(); };
+  $('zfit').onclick = function () { fit(); draw(); };
+  $('addR').onclick = function () { if (ext.r < 3) { addRoom('r'); fit(); draw(); } };
+  $('addL').onclick = function () { if (ext.l < 3) { addRoom('l'); fit(); draw(); } };
+  $('reset').onclick = function () { reset(); fit(); draw(); };
+  function tg(id, k) { $(id).onclick = function () { st[k] = !st[k]; $(id).classList.toggle('on', st[k]); if (k === 'wide') { stage.classList.toggle('wide', st.wide); size(); fit(); } draw(); }; }
+  tg('tgGrid', 'grid'); tg('tgDog', 'dog'); tg('tgWide', 'wide');
+  [[24, '24° 지금 방'], [30, '30° 받은 그대로']].forEach(function (a) {
+    var b = document.createElement('button'); b.textContent = a[1]; if (a[0] === st.ang) b.className = 'on';
+    b.onclick = function () { st.ang = a[0]; [].forEach.call($('angs').children, function (x) { x.className = ''; }); b.className = 'on'; fit(); draw(); };
+    $('angs').appendChild(b);
+  });
+  $('wh').oninput = function () { st.wh = +this.value; $('whv').textContent = st.wh.toFixed(1) + '칸'; fit(); draw(); };
+  $('whv').textContent = st.wh.toFixed(1) + '칸';
+  window.addEventListener('resize', function () { size(); fit(); draw(); });
+  size(); fit(); draw();
+})();
+</script>
+</body>
+</html>
