@@ -1,6 +1,6 @@
 # 소프트 카툰 톤 직업 강아지 프롬프트 (2026-12-06 가르시아 "강아지들도 소프트카툰톤으로 · 기본 사진부터 → 그걸로 3x3 · 개사장·개요리사까지")
 
-기본 한 장은 정면(12/06 가르시아 "정면이 맞지 않나?" — 캐릭터 기준·얼굴이 잘 보이고, 사진 강아지·타는 소품 얼굴 창과 같은 방향). 3×3은 앉기·신남만 정면, 걷기·일·반응은 오른쪽.
+기본 한 장은 옷 안 입은 맨 강아지·정면(12/06 "옷 안 입은 프롬프트로" — 옷은 ②에서 입힘, 맨 강아지 한 장을 개사장·개요리사가 같이 써도 됨; 12/06 가르시아 "정면이 맞지 않나?" — 캐릭터 기준·얼굴이 잘 보이고, 사진 강아지·타는 소품 얼굴 창과 같은 방향). 3×3은 앉기·신남만 정면, 걷기·일·반응은 오른쪽.
 순서: ① 기본 한 장(견종마다) → 마음에 들 때까지 다시 → ② 그 한 장을 첨부해 3×3.
 견종: 개사장 = 포메·말티푸, 개요리사 = 보더콜리·닥스 (지금 앱에 있는 넷 — `sian-ref/job/job_*.webp`).
 첨부: ①엔 지금 직업 판(`sian-ref/job/job_boss_pom.webp` 등)을 '이 개' 참고로, ②엔 ①에서 고른 기본 한 장.
@@ -11,20 +11,20 @@
 ```
 Use the dog in the attached image only as a reference for WHO the dog is (breed, coat colors, markings, ear shape, face). Ignore its pixel-art style completely.
 
-Draw ONE new character illustration of this same dog: {BREED}, wearing {OUTFIT}.
+Draw ONE new character illustration of this same dog: {BREED}, with NO clothes - no outfit, no collar, no accessories, just the dog and its natural coat.
 
 STYLE - soft cartoon: smooth clean vector-like shapes, NO pixels, NO pixel art. A soft rounded dark-brown outline (not black), medium thickness, even all around. Flat warm colors with one soft shade tone and one gentle highlight - no hard cel bands, no texture, no gradients that look like 3D. Chibi proportions: big rounded head (about 45% of the height), big glossy eyes with one small white highlight, small nose, tiny smile, short chunky legs with round paws. The fur is shown with a few soft tuft shapes on the outline (cheeks, chest, tail), not with many thin hair strokes. Simple enough to still read clearly when shown only 110 pixels tall on a phone - no tiny details, no thin lines.
 Mood: cute, warm, a little funny - like a character from a cozy room-decorating game.
 
 POSE: FRONT VIEW - sitting upright on the ground facing the viewer straight on, both eyes, both ears and both front paws visible, symmetrical, calm content face.
-The outfit fits a dog's body; the head, face and ears stay the real dog. Never draw a leash or harness.
+Never draw a leash, harness or collar.
 
 One dog only, full body, centered, generous empty margin. No text, no frame, no ground line, no shadow, no sparkles.
-Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog or the clothes.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
 Square image (1:1).
 ```
 
-| 칸 | {BREED} | {OUTFIT} |
+| 칸 | {BREED} | {OUTFIT}(②에서) |
 |---|---|---|
 | 개사장 포메 | a Pomeranian | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
 | 개사장 말티푸 | a Maltipoo | a neat dark navy business suit jacket over a white shirt collar with a red necktie |
@@ -34,10 +34,10 @@ Square image (1:1).
 ## ② 3×3 (①에서 고른 한 장 첨부)
 
 ```
-Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same outfit, same colors.
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors. The reference has no clothes; in this sheet the dog wears the outfit below.
 
 Draw a sprite sheet of THIS SAME CHARACTER: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom.
-In all nine cells: the same outfit ({OUTFIT}), exactly the same details. DIRECTION: cells 1 and 3 face the viewer straight on (front view, like the reference); every other cell faces RIGHT (side or three-quarter view, the head may turn a little toward the viewer); never mirror a cell. The character is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art.
+THE OUTFIT: in all nine cells the dog wears {OUTFIT} (the clothes fit a dog's body; the head, face and ears stay the real dog), exactly the same details in every cell. DIRECTION: cells 1 and 3 face the viewer straight on (front view, like the reference); every other cell faces RIGHT (side or three-quarter view, the head may turn a little toward the viewer); never mirror a cell. The character is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art.
 Props: only small hand-held things named below, held in the front paws or on the ground next to the dog - no furniture, no desk, no counter, no room.
 
 Row 1 - EVERYDAY:
@@ -51,7 +51,7 @@ Row 3 - REACTIONS (every face different and funny):
 
 Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
 No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles.
-Before finishing, check every cell: same outfit, same style as the reference, cells 1 and 3 face front and the rest face right. Redraw any cell that fails.
+Before finishing, check every cell: same outfit in all nine, same dog and style as the reference, cells 1 and 3 face front and the rest face right. Redraw any cell that fails.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog, the clothes or the props.
 Square image (1:1).
 ```
