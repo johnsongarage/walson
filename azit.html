@@ -1582,8 +1582,17 @@
       }
       g.imageSmoothingEnabled = true; g.drawImage(b, x, y, w, h); return;
     }
+    var m2 = Z !== Math.round(Z) && g.getTransform ? g.getTransform() : null;
+    if (m2 && !m2.b && !m2.c && Math.abs(m2.a - Z) < 1e-6 && Math.abs(m2.d - Z) < 1e-6 && s.width && s.height) {   // 소수 배율(12/06) — 점째 늘리면 점 굵기가 들쭉날쭉
+      var W3 = Math.max(1, Math.round(w * Z)), H3 = Math.max(1, Math.round(h * Z)), dk = W3 + 'x' + H3 + '@' + Z, dm = dotMemo && dotMemo.get(s);
+      if (!dm || dm.k !== dk) { dm = { k: dk, c: dotsTo(s, W3, H3) }; if (dotMemo) dotMemo.set(s, dm); }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+      g.drawImage(dm.c, Math.round(m2.a * x + m2.e), Math.round(m2.d * y + m2.f));
+      g.restore(); return;
+    }
     g.imageSmoothingEnabled = false; g.drawImage(s, x, y, w, h);
   }
+  var dotMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
   // 사진 액자·단짝 액자(고해상도) — 속 칸(점 그림의 알파 1 칸, 세로줄마다 위·아래)에 사진·도트 강아지를 화면 픽셀로 비스듬히 끼우고,
   // 그 위에 속 칸이 투명한 원본 액자를 덮는다. 원본 액자를 아직 못 받았으면 null(점 그림 액자로)
   function hdFilled(o, it, side) {
@@ -1766,9 +1775,14 @@
       gg.putImageData(out, 0, 0);
       if (pixelGrid) pixelGrid.set(src, grid);
     }
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(grid, 0, 0, w, h);
-    return c;
+    return dotsTo(grid, w, h);
+  }
+  // 점 그림을 w×h로 — 정수 배면 점째, 아니면 정수 배로 점째 키운 뒤 한 번만 곱게(점 굵기가 들쭉날쭉하지 않게, 12/06 소수 배율)
+  function dotsTo(grid, w, h) {
+    var n = Math.max(1, Math.ceil(Math.max(w / grid.width, h / grid.height) - 1e-6));
+    var c = document.createElement('canvas'); c.width = grid.width * n; c.height = grid.height * n;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(grid, 0, 0, c.width, c.height);
+    return c.width === w && c.height === h ? c : smallCopy(c, w, h);
   }
   function smallCopy(src, w, h) {   // 곱게 줄이기 — 한 번에 많이 줄이면 거칠어져서 반씩 줄여 간다
     var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
@@ -2614,6 +2628,10 @@
       if (px / z < 300) z = Math.max(1, Math.floor(z0));
       if (z < z0 * 0.85) z = z0;   // 내리면 15% 넘게 작아질 때(배율 1.25·1.5 PC 등)는 예전처럼 소수 그대로
       vw = px / z;
+      // 12/06 가르시아 "원본이 맞는 것 같은데 문제는 핸드폰에서 일그러져 보인다": 아래 두 줄(kCss)은 캔버스를 정수 배율로 크게 그린 뒤
+      // 브라우저가 캔버스 통째로 0.87~0.98배 줄여 보였다(412·2.625 → 1146점을 1003픽셀에, 360·3·393·2.75도) — 모든 선이 한 번 더 뭉개지고 들쭉날쭉.
+      // 소품이 매끈한 원본이 된 뒤로(12/01 PIXEL_V v5) 정수 배율이 지킬 점이 없으니, 휴대폰은 기기 픽셀 그대로(소수 배율, 캔버스 1 = 화면 1) 그린다
+      if (TOUCH && (z > z0 * 1.05 || vw < VW_MIN - 0.5)) { z = px / pref; vw = pref; }
       // 12/1 가르시아 "모바일 아지트 첫 화면이 방이 좁아졌어": 배율 2.625 휴대폰(가로 412)은 3으로 올려 그리면 방 한 점이 14% 커져
       // 보이는 방 폭이 382 → 334점(문·창이 잘림). 올린 배율이 5% 넘게 크면 그 정수 배율로 그리고(점 굵기 고르게) 화면엔 예전 크기
       // (방 한 점 = CSS 1픽셀쯤)로 곱게 줄여 보인다 — 11/29 전처럼 넓게, 가장자리만 아주 살짝 부드러워짐(배율 3 아이폰은 그대로)
@@ -2686,7 +2704,7 @@
       return k === kind;
     });
   }
-  function toDots(g) { g.setTransform(Z, 0, 0, Z, -OX * Z, -OY * Z); }   // 아래 그리기는 모두 방 점 단위로
+  function toDots(g) { g.setTransform(Z, 0, 0, Z, Math.round(-OX * Z), Math.round(-OY * Z)); }   // 옮김은 화면 픽셀 정수로(12/06 — 배율이 소수여도 방 바탕·소품·강아지가 픽셀 칸에 딱)   // 아래 그리기는 모두 방 점 단위로
   // 창밖 비·눈 내리기(12/01 가르시아 "눈이나 비는 내리는 효과 있어야겠지?" → "응, 만들어 줘") — 창밖 판(비·눈)을 고르면 창유리 안에서만 내린다.
   // 그림은 배경만(밤 별처럼 내리는 건 앱이), 유리 자리 = 창밖 판의 보이는 곳(커튼이 덮은 곳은 판에서 빠져 있음) ∩ 유리 네 모서리(WIN_GLASS — 창턱 띠 빼기).
   // 비는 비스듬한 가는 줄이 빠르게, 눈은 작은 점이 흔들리며 천천히. 숫자는 창밖 판 픽셀(230×410) 단위. 동작 줄이기면 멈춘 한 장면
