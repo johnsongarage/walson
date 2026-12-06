@@ -1109,8 +1109,19 @@
     'desk_boss', 'coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'kitchen_chef', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'hood_chef',
     'sign_meetup', 'sign_meetup_L',
     'laundry_basket', 'vacuum', 'vacuum_on'];   // 12/02 개주부 소품(_dev/azit-house-items.py — 점 그림을 점째 4.5배, GRID_V)   // 11/30 3차 — 산책길 조우 팻말 원본(빈 판에 글씨, 왼쪽 벽 쪽까지)   // 11/30 역할 소품 — 개사장님 책상 · 커피 머신(내리는 중 그림까지, _dev/azit-role-items.py)
+  // 소프트 카툰 시험(12/06 가르시아 "지금 만들어진 에셋 확인도 하고 방 적용도 해볼 겸 싹 다 적용해보고 싶다") — 주소에 ?soft=1이면 이 휴대폰에서 켜짐(?soft=0 끔, walson_soft).
+  // 켜면 받은 카툰 소품(icons/soft/<판>/<이름>.webp — 판은 나중에 받은 것 먼저, 도트 남은 것 뺌)을 원본 자리에 그대로 끼운다: 크기·자리·누르기는 점 그림 기준 그대로.
+  // 글씨 판 일곱(말풍선·방명록·도장·족자·팻말)은 카툰이 빈 판이라, 액자 넷은 카툰 속 칸이 흰 판(사진이 가려짐·그림 없음)이라 아직 예전 그림. 방 바탕·벽지·바닥·커튼도 예전 그대로(조각 방은 다음 단계).
+  // 보더콜리는 카툰 3×3·꼬리콥터 9컷, 포메는 시험 그림 한 장. 소품 색 바꾸기는 그림 전체에서(물들일 자리 지도가 예전 그림 것이라)
+  var SOFT = (function () {
+    var m = /[?&]soft=([01])\b/.exec(location.search);
+    try { if (m) { if (m[1] === '1') localStorage.setItem('walson_soft', '1'); else localStorage.removeItem('walson_soft'); } return localStorage.getItem('walson_soft') === '1'; }
+    catch (e) { return !!m && m[1] === '1'; }
+  })();
+  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'2a','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'2l','shelf_wall':'1b','shelf_cubby':'1b','shelf_ladder':'2l','shelf_cloud':'1b','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'1b','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s'} : {}, SOFT_V = 1;
+  function hdSrc(n) { return SOFT_SRC[n] ? 'icons/soft/' + SOFT_SRC[n] + '/' + n + '.webp?v=' + SOFT_V : HDI + n + '.webp?v=' + hdV(n); }
   var hdPics = {}, HD_V = 1;
-  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(HDI + n + '.webp?v=' + hdV(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
+  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(hdSrc(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
@@ -1407,7 +1418,7 @@
   function namedPlate(c, name, flip) {
     var g = c.getContext('2d'), W2 = c.width, H2 = c.height, sh = PLATE_SL * W2, FH = H2 - sh;   // FH = 민 판의 원래(평평한) 높이
     if (flip) g.setTransform(1, PLATE_SL, 0, 1, 0, 0); else g.setTransform(1, -PLATE_SL, 0, 1, 0, sh);   // 왼쪽 벽: 오른쪽이 올라감 · 오른쪽 벽: 왼쪽이 올라감
-    var maxW = W2 * 0.74, top = FH * 0.55, bot = FH * 0.9, mid = (top + bot) / 2;
+    var maxW = W2 * 0.74, top = FH * (SOFT_SRC.nameplate ? 0.47 : 0.55), bot = FH * (SOFT_SRC.nameplate ? 0.81 : 0.9), mid = (top + bot) / 2;   // 카툰 문패는 판이 조금 위
     var one = name ? name + '네 아지트' : '우리 아지트', lines = [one], px = Math.round(FH * 0.27);
     var fit = function (t, k) { g.font = '900 ' + k + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
     var lim = Math.max(8, Math.round(FH * 0.19));   // 한 줄로 이보다 작아지면 두 줄로
@@ -1475,7 +1486,7 @@
   var DYE_MASK = ['feeder_wood_2bowl', 'water_bowl_blue', 'food_box', 'basket_wicker_carrot', 'grooming_basket', 'picnic_mat', 'raincoat_rack',
     'cone_barricade', 'sofa_bed', 'nosework_mat', 'balloons'], DYE_SET = ['balloons'], DYE_MASK_V = 4, dyeMasks = {};
   function dyeMask(n) {   // 지도 그림(지도 없는 그림이면 false, 받는 중이면 null — 받으면 다시 그린다)
-    if (DYE_MASK.indexOf(n) < 0) return false;
+    if (DYE_MASK.indexOf(n) < 0 || SOFT_SRC[n]) return false;
     if (dyeMasks[n] === undefined) {
       dyeMasks[n] = null;
       loadImg(HDI + 'dye/' + n + '.png?v=' + DYE_MASK_V).then(function (im) { dyeMasks[n] = im || false; staticDirty = true; kick(); });
@@ -1714,7 +1725,22 @@
       if (im && im.naturalWidth) { dogSrc[d.id] = { im: im, px: true }; return null; }
       return loadImg(AZ.dogSrc(d.id)).then(function (im2) { if (im2 && im2.naturalWidth) dogSrc[d.id] = { im: im2, px: false }; });
     });
-  })).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = headOf(dogSrc[d.id].im); }); });
+  })).then(function () { return softDogs(); }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = headOf(dogSrc[d.id].im); }); });
+  // 카툰 시험 강아지(?soft=1) — 보더콜리 = 3×3 판(앉기 sit1 바탕 · 걷기 walk1↔walkmid · 웃기 · 갸웃 sit2 · 배 · 졸기 · 으르렁, 컷 높이 ÷ sit1 높이) + 꼬리콥터 9컷,
+  // 포메 = 시험 그림 한 장. 카툰 그림은 점 그림이 아니라 곱게 줄인다(px false)
+  var SOFT_BC = 'icons/soft/bordercollie/', SOFT_CUT = { o_walk: 'walk1', o_walk2: 'walkmid', o_happy: 'happy', w1: 'sit2', w2: 'belly', w3: 'sleep', r_proud: 'happy', r_oops: 'growl', r_tired: 'sleep' };
+  function softDogs() {
+    if (!SOFT) return null;
+    return Promise.all([loadImg(SOFT_BC + '3x3/sit1.webp?v=' + SOFT_V), loadImg('icons/soft/new/dog_pom.webp?v=' + SOFT_V)]).then(function (a) {
+      if (a[1]) dogSrc.pom = { im: a[1], px: false };
+      if (!a[0]) return;
+      dogSrc.bordercollie = { im: a[0], px: false };
+      var hs = { walk1: 227, walkmid: 226, happy: 230, sit2: 292, belly: 176, sleep: 133, growl: 202 }, h = {}, src = {};
+      Object.keys(SOFT_CUT).forEach(function (n) { h[n] = hs[SOFT_CUT[n]] / 276; src[n] = SOFT_BC + '3x3/' + SOFT_CUT[n] + '.webp?v=' + SOFT_V; });
+      JOB_CUTS.bordercollie = h; JOB_SRC.bordercollie = src;
+      Object.keys(dogCache).forEach(function (k) { if (/^(bordercollie|pom)(@|~)/.test(k)) delete dogCache[k]; });
+    });
+  }
 
   // ── 머리 꼭대기 자리(11/24 가르시아 "머리 위 장식이 강아지 머리 위치를 못 찾는 문제" → "자동부터 고쳐 줘") ──
   // 전엔 장식을 그림 네모의 가운데 위에 얹어서, 머리가 한쪽에 있는 강아지(워킹패스 사진 도트·시바·포메)는 비켜 났고 걸어서 그림이
@@ -4501,7 +4527,7 @@
     // 11/26 고해상도 방 — 소품 원본(icons/azit-hd)이 있는 것도(사진·단짝 액자는 속을 채운 점 그림 그대로). 고화질판이 있는 15개는 같은 그림의
     // 더 큰 판이라 그쪽이 먼저. 왼쪽 벽에 건 글자 판은 왼쪽 벽용 원본(뒤집으면 거울 글씨)
     var hdN = (it.both && img === pic(it.spr + '_L') && hd(it.spr + '_L')) ? it.spr + '_L' : it.spr;
-    var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? HDI + hdN + '.webp?v=' + hdV(hdN) : null;
+    var hqSrc = HQ_ITEMS.indexOf(it.spr) >= 0 && !SOFT_SRC[it.spr] ? 'icons/azit-hq/' + it.spr + '.webp?v=1' : (hd(hdN) && !frameSrc(cur, it)) ? hdSrc(hdN) : null;
     if (hqSrc) {
       var flipped = !!((it.face || it.mirror) && img !== pic(it.spr) && img !== pic(it.spr + '_L')), hq = new Image();
       hq.onload = function () {
@@ -6114,6 +6140,7 @@
     'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];
   var COPTER_ART = { beagle: 1, bedlington: 1, bichon: 1, bordercollie: 1, cocker: 1, corgi: 1, frenchie: 1, golden: 1, greyhound: 1, maltese: 1,
     minpin: 1, poodle: 1, schnauzer: 1, sheltie: 1, shihtzu: 1, spitz: 1, yorkie: 1 };   // 그림 속에 원반이 있는 예전 판 — 4판으로 다시 받으면 여기서 뺀다
+  if (SOFT) delete COPTER_ART.bordercollie;   // 카툰 시험 보더콜리는 꼬리만 세운 판
   var COPTER_SHORT = { schnauzer: 1, frenchie: 1, corgi: 1, yorkie: 1 };   // 짧은 꼬리 — 낮고 짧게, 프로펠러 빨리
   var copter = null, copterSheets = {}, copterTaps = [], copterBusy = false;
   function copterGet() { try { var v = JSON.parse(localStorage.getItem(COPTER_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
@@ -6177,6 +6204,19 @@
       return Promise.resolve(copterSheets[id]);
     }
     if (copterSheets[id]) return Promise.resolve(copterSheets[id]);
+    if (SOFT && id === 'bordercollie') {   // 카툰 시험 — 9컷이 한 장씩(꼬리만 세운 판이라 프로펠러는 앱이)
+      var NM = ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
+      return Promise.all(NM.map(function (n) { return loadImg(SOFT_BC + 'copter/' + n + '.webp?v=' + SOFT_V); })).then(function (ims) {
+        var poses = {}, maxH = 0;
+        ims.forEach(function (im, k) {
+          if (!im) return;
+          var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+          poses[NM[k]] = { c: c, w: c.width, h: c.height, ax: c.width / 2, ay: c.height }; maxH = Math.max(maxH, c.height);
+        });
+        if (!poses.fly1 || !poses.wag) return Promise.reject();
+        var sh = { poses: poses, maxH: maxH }; copterTips(sh); return (copterSheets[id] = sh);
+      });
+    }
     return new Promise(function (ok, no) {
       var im = new Image();
       im.onload = function () {
@@ -7492,6 +7532,7 @@
     var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
     var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef'),
       cart: 'icons/tour/cart.webp?v=1', cloche: 'icons/tour/cloche.webp?v=1', cakeLit: 'icons/tour/cake_lit.webp?v=1', cakeOut: 'icons/tour/cake_out.webp?v=1' };
+    if (SOFT) ['cart', 'cloche', 'cakeLit', 'cakeOut'].forEach(function (k) { TOUR_ART[k] = 'icons/soft/1c2/' + k.replace('L', '_l').replace('O', '_o') + '.webp?v=' + SOFT_V; });   // 카툰 시험 — 1-C 다시 받은 판
     function getS() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && STEPS.indexOf(o.s) >= 0 ? o.s : ''; } catch (e) { return ''; } }
     function setS(s) { try { localStorage.setItem(KEY, JSON.stringify({ s: s, t: Date.now() })); } catch (e) { /* 저장 못 하면 처음부터 */ } }
     function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
@@ -7528,7 +7569,7 @@
       '.tr-cap2{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;word-break:keep-all;line-height:1.4;background:rgba(20,20,30,.72);color:#fff;font-size:15px;font-weight:800;padding:6px 14px;border-radius:16px;pointer-events:none;animation:trSayIn .2s cubic-bezier(.3,1.5,.5,1) both}' +
       // 12/04 가르시아가 받아 온 그림(icons/tour — _dev/tour-art.py): 빈 카트 · 은색 덮개 · 케이크(촛불 켠 판/끈 판). 카트 칸은 64×77 단위(그림 640×769)
       '.tr-cart{position:absolute;width:64px;height:77px;transform-origin:50% 100%;transition:left 1.1s ease-in-out,top 1.1s ease-in-out,opacity .5s;pointer-events:none}' +
-      '.tr-cart img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}' +
+      '.tr-cart img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none;object-fit:contain;object-position:50% 100%}' +
       '.tr-cart .cartimg{left:0;top:0;width:64px;height:77px}' +
       '.tr-cart .cake{left:17px;top:-27px;width:30px;height:49px;opacity:0;transition:opacity .35s}' +
       '.tr-cart.open .cake{opacity:1;animation:trPop .55s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}.tr-cart.gone .cake{opacity:0}' +
