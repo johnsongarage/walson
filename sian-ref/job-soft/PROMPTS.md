@@ -486,3 +486,19 @@ THIS DOG'S OWN FEATURES - the most important part, draw every one of them, each 
 - a big fluffy tail lying on the floor behind the dog on the right
 - wears a pink waffle-knit vest harness
 ```
+
+### ⑨ 3판 결과 (12/06) — 사진을 거의 그대로 다시 낸 실사 그림. 닮음은 완벽, 그림체는 사라짐.
+배운 것: 사진 + "실제 크기·색 그대로"를 같이 주면 모델이 사진을 베낀다. → 2단계 그림엔 사진을 넣지 않는다. 닮음은 1단계 글 목록이, 그림체는 카툰 그림이 맡는다.
+앱 흐름안: ① 사진 → 특징 글(그림 없음) ② 특징 글 + 고정 그림체 견본(서버에 둔 카툰 한 장) → 캐릭터. 사진은 ②에 안 감.
+
+#### ⑨ 4판 시험 — 첨부: ⑨ 2판 결과(카툰, 그림체·몸·조끼가 맞은 것) 한 장만, 사진 없이
+```
+Edit the attached cartoon dog. It is a soft-cartoon game character and must stay one: keep exactly its drawing style, outline, flat colors, pose, body, fur-ball shape, pink vest, tail and size. This is a cartoon drawing, never a photo - no realistic fur, no photo shading.
+Change only the face and ears so they match this dog's real features:
+- the nose: small and rose-brown (pinkish brown), not black;
+- the eyes: big, round, dark brown, set wide apart, outer corners slightly droopy, no eyeliner;
+- the mouth: remove the big grey triangle. Only a tiny dark grey patch on the lips right under the nose, like a small mustache, with one tiny white lower tooth peeking out;
+- the expression: deadpan, serious, slightly grumpy, mouth closed, no smile;
+- the ears: small and rounded, half hidden in the fur, with cream tips - not pointed.
+Keep the background flat pure chroma green (#00FF00). No text, no logo, no watermark, no sparkles.
+```
