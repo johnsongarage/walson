@@ -261,17 +261,14 @@
   //   베타 동안 받은 소품은 끝나도 그대로 남는다(azit-room.js keptItems).
   var WALK_REWARDS = {
     live:  { dayCap: 2, special: true, stars: true },
-    // 12/07 가르시아 "산책은 최소한의 기능으로 · 다녀왔어요만 해도 리워드 · 진짜 재는 사람은 강아지 기록을 열심히 남긴 자산" —
-    //   다녀와서 적은 산책도 잰 산책과 같이 받는다(11/27 '잰 산책은 더' 번복). 잰 산책이 더 갖는 건 걸은 길·시간 기록뿐
-    after: { dayCap: 2, special: true, stars: true },
+    after: { dayCap: 1, special: false, stars: false },   // 11/27 가르시아 "켜고 걸은 사람에게 이 정도 메리트는" — 별은 잰 산책만(이미 뜬 별은 walk-stars.js AFTER_KEEP로 남김)
     rescuePerMonth: 5,   // 별로 올리기(12/01 가르시아 "구제 5회") — 다녀와서 적은 산책 중 그날 사진이 있는 것을 한 달 이만큼 별로(walk-stars.js rescue, 표시 rescued)
     starsPerDay: 1,   // 별자리 뼈대는 걸은 날 하루 몫씩(walk-stars.js — 11/28 별은 산책 한 번마다 하나, 뼈대는 날짜로 8일 완성)
     needScale: 1,
     // 산책 선물(11/29 가르시아 "둘 다 진행해서 배포" — 시안 walk-gift-sian.html의 B안): 산책 횟수로만 생기던 소품(조건이 walks 하나뿐인 30개)은
     // 이제 잰 산책 한 번마다 카드 세 장 중 하나를 골라 받는다(하루 perDay번까지 · 다녀와서 적은 산책은 없음). from 전에 걸은 만큼은 예전처럼(이미 받은 것도 그대로).
     // 기본·특별 소품(등급·꾸준함·밤·긴·킁킁·사진·응가·가게·겨울 …)은 그대로 "한 것"으로. 끄면(on: false) 예전 산책 횟수 셈으로 돌아간다
-    //   after: 다녀와서 적은 산책도 선물을 받기 시작한 날(12/07 — 그 전에 적은 산책까지 한꺼번에 쏟지 않게)
-    gift: { on: true, from: '2026-11-29', perDay: 2, after: '2026-12-07' },
+    gift: { on: true, from: '2026-11-29', perDay: 2 },
     beta: {
       on: false, until: '', label: '베타 기간',
       live:  { dayCap: 3 },
@@ -293,7 +290,7 @@
       live:  { dayCap: pick('live', 'dayCap'), special: pick('live', 'special'), stars: pick('live', 'stars') },
       after: { dayCap: pick('after', 'dayCap'), special: pick('after', 'special'), stars: pick('after', 'stars') },
       starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES, rescuePerMonth: pick('rescuePerMonth'),
-      gift: { on: !!(WALK_REWARDS.gift && WALK_REWARDS.gift.on), from: (WALK_REWARDS.gift && WALK_REWARDS.gift.from) || '', perDay: (WALK_REWARDS.gift && WALK_REWARDS.gift.perDay) || 2, after: (WALK_REWARDS.gift && WALK_REWARDS.gift.after) || '' },
+      gift: { on: !!(WALK_REWARDS.gift && WALK_REWARDS.gift.on), from: (WALK_REWARDS.gift && WALK_REWARDS.gift.from) || '', perDay: (WALK_REWARDS.gift && WALK_REWARDS.gift.perDay) || 2 },
       betaOn: on, betaUntil: on ? (b.until || '') : '', betaLabel: b.label || '베타 기간'
     };
   }
