@@ -33,3 +33,31 @@ Square image (1:1), generous empty margin around and between the parts.
 - 다리: 몸에 비해 너무 길게(몸 키만큼) 옴 → 시안이 몸 키 × 0.55로 줄여 붙임(④ [다리 크기]). 발가락은 앞을 봄(오른쪽 아님) — 44점에선 티 안 남.
 - 오른쪽 아래 그림 AI 반짝이 표시가 있음 — 바탕 빼기에서 떨어져 나가 조각으로 안 잡힘.
 - 조립: 가장 큰 조각 = 몸, 다음 넷 = 왼쪽부터 다리, 다리는 모두 몸 뒤에(먼 다리 → 가까운 다리 → 몸). 다리 자리 x는 몸 상자 비율 `PL.xs`.
+
+
+## 긴 다리 판 (12/07 — 보더콜리·리트리버·푸들, 안내 그림 `parts_guide_long.png`)
+- 무릎이 굽어야 해서 다리마다 두 조각(위 = 허벅지·위팔, 아래 = 아랫다리~발) — 네 칸 × 두 줄, 몸까지 아홉 조각.
+- 위 조각은 위로 절반 더 그려 몸 뒤에 숨기고, 아래 조각 위 끝은 둥글고 조금 넓게(위 조각 아래로 들어감).
+- 짧은 판에서 배운 것 반영: 다리 길이는 몸통 키쯤(강아지 전체 키만큼 길게 그리지 않음) · 발은 옆에서 본 모양, 발가락 오른쪽.
+- 조립(무릎 굽히기)은 판을 받으면 만든다.
+
+```
+Use the dog in the FIRST attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+The SECOND attached image is a LAYOUT GUIDE only. Copy its arrangement and the size of each part, NOT its look - ignore its white and gray fills, stripes, dotted circles, dashed lines and green frame.
+
+Draw a PARTS SHEET of this same long-legged dog for a 2D cut-out walking animation with bending knees. Side view, the dog faces RIGHT.
+
+TOP: the BODY WITHOUT ANY LEGS - head, ears, neck, torso and tail, side view facing right, at the same height as if it were standing on its long legs. The underside is a closed, finished edge: one smooth complete outline along the chest and belly (a few short fur tufts are fine). No leg stumps, no holes, no cut marks.
+
+BELOW: each of the FOUR LEGS in TWO separate pieces, so the knee can bend. Four columns, from left to right: near hind leg, far hind leg, near front leg, far front leg. In each column the UPPER piece is on the middle row and the LOWER piece of the same leg is on the bottom row, right under it. No piece touches another piece or the body.
+- UPPER piece = the thigh (hind legs, wide and muscular) or the upper arm (front legs, slimmer). It is drawn LONGER at the top than it looks on the dog: continue the fur upward by about half of its length and close it with a soft rounded top - this top part will be hidden behind the body. Its bottom end at the knee is softly rounded.
+- LOWER piece = the lower leg down to the paw. Its top end at the knee is softly rounded and a little wider, because it will be tucked under the bottom of the upper piece. Hind lower pieces have the natural backward-angled hock shape; front lower pieces are straight.
+- The paw is seen from the SIDE, flat at the bottom, toes pointing RIGHT (not facing the viewer).
+- Same scale as the body: with upper and lower joined, the visible leg below the belly is about as long as the guide shows - for a long-legged dog roughly as tall as the torso. Never draw a leg as long as the whole dog.
+- The two far legs (2nd and 4th columns) have the same shapes as the near ones but are one shade darker, because they are on the far side.
+
+STYLE - soft cartoon, exactly like the reference: smooth clean vector-like shapes, NO pixels, NO pixel art, soft rounded dark-brown outline (not black) of even thickness, flat warm colors with one soft shade tone and one gentle highlight.
+Nothing else on the sheet: no text, no labels, no numbers, no arrows, no ground line, no shadow, no sparkles.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1), generous empty margin around and between the parts.
+```

@@ -51,7 +51,8 @@
   <div class="grid4 tiny" id="tiny"></div>
 
   <h2>③ 부품 판 받기 — 프롬프트 · 안내 그림</h2>
-  <p class="note">그림 AI에 우리 개 그림(첫째)과 이 안내 그림(둘째)을 같이 올리고 아래 프롬프트를 붙여 넣어요. 다리 없는 몸 하나 + 다리 넷을 따로 받아요.</p>
+  <p class="note">그림 AI에 우리 개 그림(첫째)과 이 안내 그림(둘째)을 같이 올리고 아래 프롬프트를 붙여 넣어요. 짧은 다리는 몸 + 다리 넷, 긴 다리는 몸 + 다리 넷을 무릎에서 둘로 나눈 여덟 조각이에요.</p>
+  <div class="row" id="gmode"></div>
   <div class="grid4" id="guide"></div>
   <div class="row" style="margin-top:10px">
     <button class="chip" id="dl-guide" type="button">안내 그림 내려받기</button>
@@ -264,7 +265,7 @@
 
   // ── ③ 부품 판 안내 그림(12/07 가르시아 "1번부터 해줘, 프롬프트랑 안내 그림") ──
   // 안내는 모양·자리만: 몸 흰색, 가까운 다리 진한 회색, 먼 다리 옅은 회색, 몸 뒤로 숨는 다리 윗부분은 줄무늬. 글자 없음(그림 AI가 따라 쓰지 않게).
-  var PROMPT = [
+  var PROMPT_SHORT = [
     'Use the dog in the FIRST attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.',
     'The SECOND attached image is a LAYOUT GUIDE only. Copy its arrangement and the size of each part, NOT its look - ignore its white and gray fills, stripes, dashed lines and green frame.',
     '',
@@ -274,7 +275,8 @@
     '',
     'BOTTOM ROW: the FOUR LEGS, each one separate, not touching each other or the body, in this order from left to right: near hind leg, far hind leg, near front leg, far front leg.',
     '- Each leg stands straight and vertical, the paw flat at the bottom with the toes pointing right.',
-    '- Same scale as the body: the legs must fit this body exactly when attached under it (look at the guide for their length).',
+    '- Same scale as the body: the legs must fit this body exactly when attached under it (look at the guide for their length). Each whole leg piece, including the hidden top, is only about as long as the torso is tall - never as long as the whole dog.',
+    '- Paws are seen from the SIDE with the toes pointing RIGHT, not facing the viewer.',
     '- Draw each leg LONGER at the top than it looks on the dog: continue the thigh or shoulder fur upward by about one third of the leg length and close it with a soft rounded top and a full outline. This top part will be hidden behind the body.',
     '- Hind legs have the thigh shape, front legs are straighter and slimmer.',
     '- The two far legs (2nd and 4th) have the same shape as the near ones but are one shade darker, because they are on the far side.',
@@ -284,6 +286,28 @@
     'Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.',
     'Square image (1:1), generous empty margin around and between the parts.'
   ].join('\n');
+  // 긴 다리(12/07 가르시아 "다리 긴 견종으로도") — 통째로 흔들면 막대처럼 보여서 다리마다 위·아래 두 조각(무릎에서 굽힘)
+  var PROMPT_LONG = [
+    'Use the dog in the FIRST attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.',
+    'The SECOND attached image is a LAYOUT GUIDE only. Copy its arrangement and the size of each part, NOT its look - ignore its white and gray fills, stripes, dotted circles, dashed lines and green frame.',
+    '',
+    'Draw a PARTS SHEET of this same long-legged dog for a 2D cut-out walking animation with bending knees. Side view, the dog faces RIGHT.',
+    '',
+    'TOP: the BODY WITHOUT ANY LEGS - head, ears, neck, torso and tail, side view facing right, at the same height as if it were standing on its long legs. The underside is a closed, finished edge: one smooth complete outline along the chest and belly (a few short fur tufts are fine). No leg stumps, no holes, no cut marks.',
+    '',
+    'BELOW: each of the FOUR LEGS in TWO separate pieces, so the knee can bend. Four columns, from left to right: near hind leg, far hind leg, near front leg, far front leg. In each column the UPPER piece is on the middle row and the LOWER piece of the same leg is on the bottom row, right under it. No piece touches another piece or the body.',
+    '- UPPER piece = the thigh (hind legs, wide and muscular) or the upper arm (front legs, slimmer). It is drawn LONGER at the top than it looks on the dog: continue the fur upward by about half of its length and close it with a soft rounded top - this top part will be hidden behind the body. Its bottom end at the knee is softly rounded.',
+    '- LOWER piece = the lower leg down to the paw. Its top end at the knee is softly rounded and a little wider, because it will be tucked under the bottom of the upper piece. Hind lower pieces have the natural backward-angled hock shape; front lower pieces are straight.',
+    '- The paw is seen from the SIDE, flat at the bottom, toes pointing RIGHT (not facing the viewer).',
+    '- Same scale as the body: with upper and lower joined, the visible leg below the belly is about as long as the guide shows - for a long-legged dog roughly as tall as the torso. Never draw a leg as long as the whole dog.',
+    '- The two far legs (2nd and 4th columns) have the same shapes as the near ones but are one shade darker, because they are on the far side.',
+    '',
+    'STYLE - soft cartoon, exactly like the reference: smooth clean vector-like shapes, NO pixels, NO pixel art, soft rounded dark-brown outline (not black) of even thickness, flat warm colors with one soft shade tone and one gentle highlight.',
+    'Nothing else on the sheet: no text, no labels, no numbers, no arrows, no ground line, no shadow, no sparkles.',
+    'Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.',
+    'Square image (1:1), generous empty margin around and between the parts.'
+  ].join('\n');
+  var GMODE = 'short', PROMPT = PROMPT_SHORT;
   document.getElementById('prompt').textContent = PROMPT;
   document.getElementById('cp-prompt').addEventListener('click', function (e) {
     var bt = e.currentTarget;
@@ -306,7 +330,8 @@
     legPath(g, x, front); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke();
     g.save(); g.setLineDash([2.5, 2.5]); g.strokeStyle = C.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - LEG_W / 2 - 4, -21); g.lineTo(x + LEG_W / 2 + 4, -21); g.stroke(); g.restore();
   }
-  function guideBody(g) {   // 다리 없는 몸(정답 강아지 모양) + 배 아랫단 털 술 + 다리가 숨을 자리 점선
+  function guideBody(g, extra) {   // extra = 긴 다리일 때 다리가 더 보이는 길이(몸을 그만큼 올려 그림)
+    extra = extra || 0;   // 다리 없는 몸(정답 강아지 모양) + 배 아랫단 털 술 + 다리가 숨을 자리 점선
     var wht = '#ffffff';
     g.save(); g.translate(-27, -36); g.rotate(-0.9); blob(g, -6, -6, 9, 6, wht, 0.5); g.restore();
     blob(g, 0, -31, 27, 14, wht);
@@ -316,12 +341,41 @@
     g.fillStyle = C.out; g.beginPath(); g.ellipse(36, -55, 2.4, 3, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(51, -48, 2.4, 2, 0, 0, 7); g.fill();
     g.save(); g.setLineDash([2.5, 2.5]); g.strokeStyle = 'rgba(91,59,40,.5)'; g.lineWidth = 1.1;   // 다리가 붙어 보일 자리(배 아래 보이는 부분만)와 땅
     [[HP.x - 3, false], [HP.x + 8, false], [SH.x - 1, true], [SH.x + 10, true]].forEach(function (q) {
-      var w = q[1] ? LEG_W : LEG_W + 2; g.beginPath(); g.moveTo(q[0] - w / 2, -17); g.lineTo(q[0] - w / 2, 0); g.lineTo(q[0] + w / 2 + 4, 0); g.moveTo(q[0] + w / 2, -17); g.lineTo(q[0] + w / 2, -4); g.stroke();
+      var w = q[1] ? LEG_W : LEG_W + 2; g.beginPath(); g.moveTo(q[0] - w / 2, -17); g.lineTo(q[0] - w / 2, extra); g.lineTo(q[0] + w / 2 + 4, extra); g.moveTo(q[0] + w / 2, -17); g.lineTo(q[0] + w / 2, extra - 4); g.stroke();
     });
-    g.beginPath(); g.moveTo(-42, 0.8); g.lineTo(58, 0.8); g.stroke();
+    g.beginPath(); g.moveTo(-42, extra + 0.8); g.lineTo(58, extra + 0.8); g.stroke();
     g.restore();
   }
+  // 긴 다리 안내(몸 단위 그대로, 몸을 LB만큼 올리고 다리는 위·아래 두 조각): 위 조각 = -53(숨는 끝) ~ -20(무릎), 아래 조각 = -24(무릎 밑으로 들어가는 둥근 끝) ~ 0(발)
+  var LB = -18, UP_T = -55, KNEE = -21, LO_T = -25;
+  function capsule(g, x, y0, y1, w0, w1) { g.beginPath(); g.moveTo(x - w0 / 2, y0 + w0 / 2); g.arc(x, y0 + w0 / 2, w0 / 2, Math.PI, 0); g.lineTo(x + w1 / 2, y1 - w1 / 2); g.arc(x, y1 - w1 / 2, w1 / 2, 0, Math.PI); g.closePath(); }
+  function longUpper(g, x, front, fill, dy) {
+    var w0 = front ? 11 : 15, w1 = front ? 9 : 10;
+    capsule(g, x, UP_T + dy, KNEE + dy, w0, w1); g.fillStyle = fill; g.fill();
+    g.save(); g.clip(); stripes(g, x - 12, UP_T + dy - 2, 24, (LB - 18) - UP_T + 2); g.restore();   // 몸 뒤로 숨는 윗부분
+    capsule(g, x, UP_T + dy, KNEE + dy, w0, w1); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke();
+    g.save(); g.setLineDash([2.5, 2.5]); g.strokeStyle = C.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 10, LB - 18 + dy); g.lineTo(x + 10, LB - 18 + dy); g.stroke(); g.restore();
+  }
+  function longLower(g, x, front, fill, dy) {
+    var w0 = 10, w1 = 7;
+    g.save(); if (!front) { g.translate(x, LO_T + dy + w0 / 2); g.rotate(0.14); g.translate(-x, -(LO_T + dy + w0 / 2)); }   // 뒷다리 아래 조각은 살짝 뒤로 기움(발목)
+    g.beginPath(); g.moveTo(x - w0 / 2, LO_T + dy + w0 / 2); g.arc(x, LO_T + dy + w0 / 2, w0 / 2, Math.PI, 0);
+    g.lineTo(x + w1 / 2, -4 + dy); g.quadraticCurveTo(x + w1 / 2 + 6, -4.5 + dy, x + w1 / 2 + 5.5, dy); g.lineTo(x - w1 / 2, dy); g.closePath();
+    g.fillStyle = fill; g.fill(); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke();
+    g.setLineDash([1.6, 1.8]); g.strokeStyle = C.out; g.lineWidth = 1.1; g.beginPath(); g.arc(x, LO_T + dy + w0 / 2, w0 / 2 + 1.5, 0, 7); g.stroke();   // 점선 동그라미 = 위 조각 밑으로 들어가는 무릎
+    g.restore();
+  }
+  function drawGuideLong(c) {   // 단위 190칸: 몸(땅 100) · 위 조각 줄(110~144) · 아래 조각 줄(152~177)
+    var g = c.getContext('2d'), S = c.width, u = S / 190;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#33dd33'; g.lineWidth = u * 1.2; g.strokeRect(u * 2, u * 2, S - u * 4, S - u * 4);
+    g.save(); g.translate(S * 0.47, u * 100); g.scale(u, u); g.translate(0, LB); guideBody(g, -LB); g.restore();
+    var near = '#5a5450', far = '#b9b3ae', cols = [[34, false, near], [74, false, far], [120, true, near], [160, true, far]];
+    g.save(); g.scale(u, u); cols.forEach(function (q) { longUpper(g, q[0], q[1], q[2], 110 - UP_T); }); g.restore();
+    g.save(); g.scale(u, u); cols.forEach(function (q) { longLower(g, q[0], q[1], q[2], 177); }); g.restore();
+  }
   function drawGuide(c) {
+    if (GMODE === 'long') return drawGuideLong(c);
     var g = c.getContext('2d'), S = c.width, u = S / 150;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
     g.strokeStyle = '#33dd33'; g.lineWidth = u * 1.2; g.strokeRect(u * 2, u * 2, S - u * 4, S - u * 4);   // 초록 틀 = 결과 바탕은 초록
@@ -331,13 +385,29 @@
     [[22, false, near], [55, false, far], [95, true, near], [128, true, far]].forEach(function (q) { legShape(g, q[0], q[1], q[2]); });
     g.restore();
   }
-  var gc = mk('guide', '안내 그림', '위: 다리 없는 몸(점선 = 다리가 붙어 보일 자리·땅) · 아래 왼→오: 가까운 뒷다리 · 먼 뒷다리 · 가까운 앞다리 · 먼 앞다리(줄무늬 = 몸 뒤로 숨는 윗부분)', 300, 300);
+  var GSUB = {
+    short: '위: 다리 없는 몸(점선 = 다리가 붙어 보일 자리·땅) · 아래 왼→오: 가까운 뒷다리 · 먼 뒷다리 · 가까운 앞다리 · 먼 앞다리(줄무늬 = 몸 뒤로 숨는 윗부분)',
+    long: '위: 다리 없는 몸 · 가운데 줄: 다리 위 조각(허벅지·위팔, 줄무늬 = 몸 뒤로 숨는 부분) · 아래 줄: 다리 아래 조각(점선 동그라미 = 위 조각 밑으로 들어가는 무릎) · 왼→오: 가까운 뒤 · 먼 뒤 · 가까운 앞 · 먼 앞'
+  };
+  var gc = mk('guide', '안내 그림', GSUB.short, 300, 300);
   drawGuide(gc);
+  (function () {
+    var box = document.getElementById('gmode');
+    [['short', '짧은 다리(포메·말티즈·비숑)'], ['long', '긴 다리(보더콜리·리트리버·푸들)']].forEach(function (m) {
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.textContent = m[1]; bt.setAttribute('aria-pressed', String(m[0] === GMODE));
+      bt.addEventListener('click', function () {
+        GMODE = m[0]; PROMPT = GMODE === 'long' ? PROMPT_LONG : PROMPT_SHORT; document.getElementById('prompt').textContent = PROMPT;
+        gc.parentNode.querySelector('small').textContent = GSUB[GMODE]; drawGuide(gc);
+        box.querySelectorAll('.chip').forEach(function (o) { o.setAttribute('aria-pressed', String(o === bt)); });
+      });
+      box.appendChild(bt);
+    });
+  })();
   document.getElementById('dl-guide').addEventListener('click', function () {
     var c = document.createElement('canvas'); c.width = c.height = 1024; drawGuide(c);
-    c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'walk-parts-guide.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png');
+    c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'walk-parts-guide-' + GMODE + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png');
   });
-  window.__walkGuide = function (S) { var c = document.createElement('canvas'); c.width = c.height = S; drawGuide(c); return c.toDataURL('image/png'); };
+  window.__walkGuide = function (S, mode) { if (mode) GMODE = mode; var c = document.createElement('canvas'); c.width = c.height = S; drawGuide(c); return c.toDataURL('image/png'); };
 
   // ── ④ 받은 부품 판 조립(12/07 가르시아 받은 판 "이건데") ──
   // 몸 상자 기준 비율: 다리 가운데 x(가까운 뒤·먼 뒤·가까운 앞·먼 앞), 다리 키(몸 키 대비 PL.leg), 땅(몸 위에서 몸 키 × PL.gnd), 축 = 다리 위에서 35%
