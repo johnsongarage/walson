@@ -27,3 +27,9 @@ Nothing else on the sheet: no text, no labels, no numbers, no arrows, no ground 
 Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
 Square image (1:1), generous empty margin around and between the parts.
 ```
+
+## 받은 판 1 (12/07, `parts_v1_src.webp`)
+- 몸: 다리 없이 잘 옴 — 엉덩이 허벅지 덩어리·가슴 아래 털뭉치를 몸에 같이 그림(오히려 다리 이음매를 덮어 좋음).
+- 다리: 몸에 비해 너무 길게(몸 키만큼) 옴 → 시안이 몸 키 × 0.55로 줄여 붙임(④ [다리 크기]). 발가락은 앞을 봄(오른쪽 아님) — 44점에선 티 안 남.
+- 오른쪽 아래 그림 AI 반짝이 표시가 있음 — 바탕 빼기에서 떨어져 나가 조각으로 안 잡힘.
+- 조립: 가장 큰 조각 = 몸, 다음 넷 = 왼쪽부터 다리, 다리는 모두 몸 뒤에(먼 다리 → 가까운 다리 → 몸). 다리 자리 x는 몸 상자 비율 `PL.xs`.
