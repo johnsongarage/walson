@@ -10,7 +10,8 @@ from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = [('floor_2', ['floor_boss', 'floor_chef', 'floor_cafe'], 'floor'),
           ('hats_1', ['hat_boss', 'hat_chef', 'hat_cafe'], 'hat'),
-          ('mouth_1', ['mouth_boss', 'mouth_chef', 'mouth_cafe'], 'mouth')]
+          ('mouth_1', ['mouth_boss', 'mouth_chef', 'mouth_cafe'], 'mouth'),
+          ('cafe_1', ['cafe_bow', 'cafe_tag', 'cafe_beret'], 'wear')]   # ⑲ 나비넥타이·빈 명찰·베레모
 out = os.path.join(ROOT, 'sian-ref', 'job-props')
 for src, names, kind in SHEETS:
     rgb = np.asarray(Image.open(os.path.join(out, 'src', src + '.webp')).convert('RGB')).astype(np.int16)
@@ -32,6 +33,12 @@ for src, names, kind in SHEETS:
     assert len(keep) == 3, (src, len(keep))
     for name, (_, li) in zip(names, keep):
         m = lab == li
+        if kind == 'wear':   # 명찰 핀처럼 따로 떨어진 작은 조각이 바로 위에 붙어 있으면 같이
+            ys, xs = np.where(m)
+            for j, sl in enumerate(objs):
+                if j + 1 == li or sl is None: continue
+                if sl[1].start >= xs.min() and sl[1].stop <= xs.max() and sl[0].stop >= ys.min() - 20 and sl[0].stop <= ys.min() + 40:
+                    m |= lab == j + 1
         if kind == 'hat':
             tan = m & (r > 200) & (g > 140) & (g < 200) & (b > 80) & (b < 150)
             line = m & (r < 140) & (r - b > 20)
