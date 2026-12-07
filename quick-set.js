@@ -143,6 +143,13 @@
         var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
         dpSeg.paint(dpNow);
         dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); box.appendChild(dpSec);
+        // 우리 개 목소리(12/07 — 산책 끝 우리 개가 말할 때 소리) — walk-voice.js walson_voice.sound. 이 휴대폰에만
+        var VK = 'walson_voice', vcSec = el('div', 'qs-sec'), vcRow = el('div', 'qs-row');
+        vcRow.appendChild(el('span', '', '우리 개 목소리'));
+        function vcGet() { try { var o = JSON.parse(localStorage.getItem(VK) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+        var vcSeg = seg('우리 개 목소리', [['on', '소리 켬'], ['off', '글자만']], function (v) { var o = vcGet(); o.sound = v; try { localStorage.setItem(VK, JSON.stringify(o)); } catch (e) { /* 이번만 */ } vcSeg.paint(v); });
+        vcSeg.paint(vcGet().sound === 'off' ? 'off' : 'on');
+        vcRow.appendChild(vcSeg); vcSec.appendChild(vcRow); box.appendChild(vcSec);
         // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
