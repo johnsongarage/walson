@@ -1819,9 +1819,88 @@
     g.globalCompositeOperation = 'destination-in'; g.drawImage(o.gl, 0, 0);
     return c;
   }
-  function kitBitmap(sky) {
+  // 조각 방 색(12/07 가르시아 "타일, 커튼, 벽지가 반영 안 되고 있어") — 크림 조각 위에 예전 방과 같은 값(state.wall·state.floor·state.curtain·curtainPat·벽지 테마)을 칠한다.
+  // 벽: 받은 벽 세로 줄의 밝기 × 고른 색(위 · 아래는 바닥에서 KIT_DOWN 높이까지 따로, 둘이 다르면 그 경계에 가는 줄) + 무늬를 벽 기울기대로.
+  // 바닥: 나무 = 마루 결 × 색, 타일·카펫 = 평평한 밝기 × 색 × 바닥 칸 방향 무늬(drawFloorPattern 그대로). 커튼: 천(밝고 색이 옅은 점)만 색·무늬, 봉·테두리는 그대로
+  var KIT_DOWN = 0.38;
+  function kitLookKey(L) { return L ? JSON.stringify([L.wall || 0, L.theme || 0, L.floor || 0, L.curtain || '', L.cpat || '']) : ''; }
+  function rgbBoost(rgb, k) { return 'rgb(' + rgb.map(function (v) { return Math.min(255, Math.round(v * k)); }).join(',') + ')'; }
+  function hexRgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function kitTintWalls(c, L) {   // c = 벽만 그린 판(방 그림 크기) — 같은 판에 색을 입혀 돌려줌
+    var up = L.wall ? { rgb: wallRgb(L.wall.up), pat: L.wall.up.pat } : null, dn = L.wall ? { rgb: wallRgb(L.wall.down), pat: L.wall.down.pat } : null;
+    if (!up && L.theme && ROOM[L.theme] && L.theme !== 'jelly') up = dn = { rgb: hexRgb(ROOM[L.theme].paper), pat: '' };
+    if (!up) return c;
+    var W2 = c.width, H2 = c.height, k = Z / HS;
+    function layer(p) {
+      var t = document.createElement('canvas'); t.width = W2; t.height = H2;
+      var g = t.getContext('2d'); g.drawImage(c, 0, 0);
+      g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, W2, H2);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = rgbBoost(p.rgb, 255 / 226); g.fillRect(0, 0, W2, H2);   // 크림 벽 평평한 곳(약 226 회색) → 고른 색
+      var tile = p.pat && p.pat !== 'none' ? patTile(p.pat) : null;
+      if (p.pat === 'paw' && !tile) wallMask('paw');
+      if (tile) {
+        var cx = CX * Z;
+        [[-1, SL, 0, cx], [1, SR, cx, W2 - cx]].forEach(function (sd) {
+          g.save(); g.beginPath(); g.rect(sd[2], 0, sd[3], H2); g.clip();
+          g.setTransform(sd[0] * k, sd[1] * k, 0, k, cx, 0);
+          var pt = g.createPattern(tile.c, 'repeat');
+          if (tile.scale !== 1 && pt.setTransform && window.DOMMatrix) pt.setTransform(new DOMMatrix([tile.scale, 0, 0, tile.scale, 0, 0]));
+          g.fillStyle = pt; g.fillRect(-W2 / k, -H2 / k, 3 * W2 / k, 3 * H2 / k); g.restore();
+        });
+      }
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over';
+      return t;
+    }
+    var out = layer(up), same = JSON.stringify(up) === JSON.stringify(dn);
+    if (!same) {
+      var lo = layer(dn), g = out.getContext('2d'), hd = KIT.hh * KIT_DOWN, w = kitWalls();
+      g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.beginPath();
+      [['L', w.L], ['R', w.R]].forEach(function (sw) {
+        sw[1].forEach(function (pp) { var ab = kitQuad(sw[0], pp[0], pp[1]), a = ab[0], b = ab[1]; g.moveTo(a.x, a.y + 2); g.lineTo(b.x, b.y + 2); g.lineTo(b.x, b.y - hd); g.lineTo(a.x, a.y - hd); g.closePath(); });
+      });
+      g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lo, 0, 0); g.restore();
+      // 위·아래 경계에 가는 나무 띠(몰딩)
+      g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.lineCap = 'butt';
+      var A = KP(0, 0), Bi = KP(KIT.ci, 0), Bj = KP(0, KIT.cj);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(Bj.x, Bj.y - hd - 0.6); g.lineTo(A.x, A.y - hd - 0.6); g.lineTo(Bi.x, Bi.y - hd - 0.6); g.stroke();
+      g.strokeStyle = 'rgba(' + KITJ.line.join(',') + ',.7)'; g.lineWidth = 0.6;
+      g.beginPath(); g.moveTo(Bj.x, Bj.y - hd + 0.5); g.lineTo(A.x, A.y - hd + 0.5); g.lineTo(Bi.x, Bi.y - hd + 0.5); g.stroke();
+      g.restore();
+    }
+    return out;
+  }
+  var KCUR = {};
+  function kitCurtain(nm, im, key, pat) {   // 커튼 조각에 색·무늬 — 천만(밝고 색이 옅은 점), 봉·테두리는 그대로
+    if (!key && !pat) return im;
+    var ck = nm + '|' + key + '|' + pat; if (KCUR[ck]) return KCUR[ck];
+    var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    var d; try { d = g.getImageData(0, 0, w, h); } catch (e) { return im; }
+    var m = document.createElement('canvas'); m.width = w; m.height = h;
+    var md = m.getContext('2d').createImageData(w, h), a = d.data;
+    for (var i = 0; i < a.length; i += 4) {
+      var mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]), sat = mx ? (mx - mn) / mx : 0;
+      var f = Math.max(0, Math.min(1, (mx - 150) / 40)) * Math.max(0, Math.min(1, (0.26 - sat) / 0.08));   // 천: 밝고 옅은 색 · 봉(분홍 나무)은 빠짐
+      md.data[i] = md.data[i + 1] = md.data[i + 2] = 0; md.data[i + 3] = Math.round(a[i + 3] * f);
+    }
+    m.getContext('2d').putImageData(md, 0, 0);
+    var t = document.createElement('canvas'); t.width = w; t.height = h;
+    var tg = t.getContext('2d'); tg.drawImage(im, 0, 0);
+    tg.globalCompositeOperation = 'saturation'; tg.fillStyle = '#808080'; tg.fillRect(0, 0, w, h);
+    tg.globalCompositeOperation = 'multiply'; tg.fillStyle = rgbBoost(hexRgb((CURTAIN[key] || CURTAIN['']).sw), 255 / 228); tg.fillRect(0, 0, w, h);
+    var tile = pat ? patTile(pat) : null;
+    if (tile) {
+      tg.save(); var sc = 2.2 * tile.scale; tg.setTransform(sc, 0, 0, sc, 0, 0);   // 조각 그림 픽셀은 방 그림보다 커서 무늬도 크게
+      tg.fillStyle = tg.createPattern(tile.c, 'repeat'); for (var n = 0; n < CUR_PAT_PASS; n++) tg.fillRect(0, 0, w / sc, h / sc); tg.restore();
+    }
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(m, 0, 0);
+    g.drawImage(t, 0, 0);
+    return (KCUR[ck] = c);
+  }
+  function kitBitmap(sky, L) {
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z);
-    var key = 'kit|' + Z + '|' + sky + '|' + JSON.stringify(KIT.slot);
+    var key = 'kit|' + Z + '|' + sky + '|' + JSON.stringify(KIT.slot) + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
     if (roomCache.key === key) return roomCache.c;
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var g = c.getContext('2d'), E = KIT.cell, hh = KIT.hh, ci = KIT.ci, cj = KIT.cj, th = Math.max(2, KITJ.floorThick * E * 2), lw = 2.2 * E / 60;
@@ -1834,25 +1913,42 @@
     kitSet(g, 1, 0, 0, 1, 0, 0);
     var A = KP(0, 0), Bi = KP(ci, 0), Bj = KP(0, cj), F = KP(ci, cj);
     // ① 바닥 두께(앞 두 변)
-    poly([Bi, F, dn(F), dn(Bi)]); g.fillStyle = rgb(KITJ.floorSide, 0.92); g.fill();
-    poly([Bj, F, dn(F), dn(Bj)]); g.fillStyle = rgb(KITJ.floorSide); g.fill();
-    // ② 바닥 윗면 — 무늬 한 장이 칸 2×2
-    var FL = KIM.floor;
-    if (FL) {
+    var fl = L && L.floor, fside = fl ? floorRgb(fl).map(function (v, q) { return v * KITJ.floorSide[q] / 255 * 1.08; }) : KITJ.floorSide;
+    poly([Bi, F, dn(F), dn(Bi)]); g.fillStyle = rgb(fside, 0.92); g.fill();
+    poly([Bj, F, dn(F), dn(Bj)]); g.fillStyle = rgb(fside); g.fill();
+    // ② 바닥 윗면 — 무늬 한 장이 칸 2×2 (고른 바닥이면 따로 한 판에 칠해 얹음)
+    var FL = KIM.floor, gf = g, fc = null;
+    if (fl) { fc = document.createElement('canvas'); fc.width = W2; fc.height = H2; gf = fc.getContext('2d'); }
+    if (FL && !(fl && fl.m !== 'wood')) {
       var n = FL.naturalWidth / 2;
-      g.save(); kitSet(g, 2 * KIT.C / n, KIT.C / n, -2 * KIT.C / n, KIT.C / n, A.x, A.y);
-      g.fillStyle = g.createPattern(FL, 'repeat'); g.fillRect(0, 0, ci * n, cj * n); g.restore();
-    } else { poly([A, Bi, F, Bj]); g.fillStyle = '#f1d9b8'; g.fill(); }
+      gf.save(); kitSet(gf, 2 * KIT.C / n, KIT.C / n, -2 * KIT.C / n, KIT.C / n, A.x, A.y);
+      gf.fillStyle = gf.createPattern(FL, 'repeat'); gf.fillRect(0, 0, ci * n, cj * n); gf.restore();
+    } else { gf.save(); kitSet(gf, 1, 0, 0, 1, 0, 0); gf.beginPath(); [A, Bi, F, Bj].forEach(function (q, k2) { if (k2) gf.lineTo(q.x, q.y); else gf.moveTo(q.x, q.y); }); gf.closePath(); gf.fillStyle = fl ? '#ececec' : '#f1d9b8'; gf.fill(); gf.restore(); }
+    if (fl) {
+      var mk = document.createElement('canvas'); mk.width = W2; mk.height = H2; mk.getContext('2d').drawImage(fc, 0, 0);
+      gf.save(); gf.setTransform(1, 0, 0, 1, 0, 0);
+      if (fl.m === 'wood') {   // 마루 결 — 색을 빼고 조금 밝혀서 × 고른 색
+        gf.globalCompositeOperation = 'saturation'; gf.fillStyle = '#808080'; gf.fillRect(0, 0, W2, H2);
+        gf.globalCompositeOperation = 'screen'; gf.fillStyle = 'rgb(90,90,90)'; gf.fillRect(0, 0, W2, H2);
+      }
+      gf.globalCompositeOperation = 'multiply'; gf.fillStyle = floorCss(fl); gf.fillRect(0, 0, W2, H2);
+      gf.restore();
+      if (fl.m !== 'wood') drawFloorPattern(gf, fl.m);
+      gf.save(); gf.setTransform(1, 0, 0, 1, 0, 0); gf.globalCompositeOperation = 'destination-in'; gf.drawImage(mk, 0, 0); gf.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fc, 0, 0); g.restore();
+    }
     g.lineWidth = lw; g.strokeStyle = rgb(KITJ.line); g.lineJoin = 'round';
     seg(Bi, F); seg(dn(Bi), dn(F)); seg(Bj, F); seg(dn(Bj), dn(F)); seg(F, dn(F)); seg(Bi, dn(Bi)); seg(Bj, dn(Bj));
     // ③ 벽 — 받은 세로 한 줄을 칸 길이만큼 늘여 기울임
-    var w = kitWalls();
+    var w = kitWalls(), g0 = g, wc = document.createElement('canvas'); wc.width = W2; wc.height = H2; g = wc.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     function wallCell(side, p) {
       var ab = kitQuad(side, p[0], p[1]), a = ab[0], b = ab[1], im = KIM[side === 'L' ? 'wall_l' : 'wall_r'];
       if (im) { g.save(); kitSet(g, (b.x - a.x) / im.naturalWidth, (b.y - a.y) / im.naturalWidth, 0, hh / im.naturalHeight, a.x, a.y - hh); g.drawImage(im, 0, 0, im.naturalWidth + 0.6, im.naturalHeight); g.restore(); }
-      else { poly([up(a), up(b), b, a]); g.fillStyle = '#f3ebe0'; g.fill(); }
+      else { kitSet(g, 1, 0, 0, 1, 0, 0); poly([up(a), up(b), b, a]); g.fillStyle = '#f3ebe0'; g.fill(); }
     }
     w.L.forEach(function (p) { wallCell('L', p); }); w.R.forEach(function (p) { wallCell('R', p); });
+    g = g0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L ? kitTintWalls(wc, L) : wc, 0, 0); g.restore();
     // ④ 창·문 조각 + 커튼
     var mode = sky === 'night' ? 'night' : sky === 'sunset' ? 'sunset' : sky === 'rain' ? 'rain' : sky === 'snow' ? 'snow' : 'day';
     ['L', 'R'].forEach(function (side) {
@@ -1865,7 +1961,7 @@
         g.drawImage(o.im, 0, 0); g.restore();
         if (!op.K.door && op.s !== 'round') {   // 커튼 — 창 위에 봉, 창 폭 + 양옆(열어 둔 커튼)
           var cn = 'cur_open_' + side, co = kitPiece(cn);
-          if (co) { g.save(); kitPlace(g, cn, side, a, d, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / k + 0.34, op.gw + 0.62); g.drawImage(co.im, 0, 0); g.restore(); }
+          if (co) { g.save(); kitPlace(g, cn, side, a, d, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / k + 0.34, op.gw + 0.62); g.drawImage(L ? kitCurtain(cn, co.im, L.curtain || '', L.cpat || '') : co.im, 0, 0); g.restore(); }
         }
       });
     });
@@ -1876,7 +1972,8 @@
       var e = { x: b.x + sx * 2 * KIT.C * tw, y: b.y - KIT.C * tw };
       poly([up(b), b, e, up(e)]); g.fillStyle = rgb(col, 0.97); g.fill(); g.strokeStyle = rgb(KITJ.line); g.lineWidth = lw; g.stroke();
     }
-    cap(Bj, -1, KITJ.wallL.end); cap(Bi, 1, KITJ.wallR.end);
+    var wup = L && L.wall ? wallRgb(L.wall.up) : L && L.theme && L.theme !== 'jelly' && ROOM[L.theme] ? hexRgb(ROOM[L.theme].paper) : null;   // 벽 앞 끝 단면도 벽 색으로
+    cap(Bj, -1, wup || KITJ.wallL.end); cap(Bi, 1, wup ? wup.map(function (v) { return v * 0.97; }) : KITJ.wallR.end);
     g.lineWidth = lw * 0.73; seg(up(A), A);
     roomCache = { key: key, c: c };
     return c;
@@ -1932,7 +2029,11 @@
     kitAnchors(); flipCache = {}; kitDirty();
   }
   function roomBitmap(name, sky, wall, curtain, floor, cpat) {
-    if (KIT) return kitBitmap(sky);   // 조각 방(12/06) — 벽지·바닥·커튼 색은 아직(받은 조각 색 그대로)
+    if (KIT) {   // 조각 방(12/06) — 색은 12/07부터 조각 위에 칠함(kitTintWalls·kitCurtain)
+      var th = null; for (var rk in ROOM) if (ROOM[rk].img === name) th = rk;
+      cpat = cpat && cpat !== 'none' ? cpat : '';
+      return kitBitmap(sky, { wall: wall || null, theme: th, floor: floor || null, curtain: curtain || '', cpat: cpat });
+    }
     var rp = roomPic(name); if (!rp) return null;
     cpat = cpat && cpat !== 'none' ? cpat : '';
     var wp = winPics[sky] || null, cp = curtainPic(curtain || (cpat ? 'cream' : ''));
