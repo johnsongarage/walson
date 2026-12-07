@@ -68,7 +68,7 @@
 <script src="site-config.js?v=14"></script>
 <script src="inapp.js?v=5"></script>
 <script src="track.js?v=15"></script>
-<script src="reward-rules.js?v=19"></script>
+<script src="reward-rules.js?v=20"></script>
 </head>
 <body>
 <div class="wrap">
@@ -77,7 +77,7 @@
     <h1>보상 받는 법</h1>
   </div>
   <p class="beta" id="beta" hidden></p>
-  <p class="lead">산책은 5분 넘게 걸으면 세요. <b>[산책 시작]을 눌러 잰 산책</b>은 다녀와서 적은 산책보다 조금 더 받아요.</p>
+  <p class="lead" id="lead">산책은 5분 넘게 걸으면 세요. <b>[산책 시작]으로 재도, "다녀왔어요"로 적어도</b> 받는 건 같아요.</p>
 
   <div class="kinds">
     <div class="kind live"><b>잰 산책</b><span>[산책 시작]과 [끝]을 눌러 잰 산책 — 위치를 켜고 길을 기록해도, 시간만 재도 같아요</span></div>
@@ -94,7 +94,7 @@
   <details class="why">
     <summary>왜 이렇게 나눴나요</summary>
     <ul>
-      <li>깜빡하고 못 잰 날도 빠지지 않게, 다녀와서 적은 산책도 등급·도장은 받아요.</li>
+      <li id="why-same">깜빡하고 못 잰 날도 빠지지 않게, 다녀와서 적은 산책도 등급·도장은 받아요.</li>
       <li id="why-gift">산책 선물은 [산책 시작]으로 잰 산책마다 와요. 아직 없는 소품 세 장 중 하나를 고르고, 사거나 돈으로 뽑지 않아요.</li>
       <li id="why-special">그 자리에서 잰 산책은 정말 나갔다는 표시라서, 특별 소품은 잰 산책으로만 생겨요.</li>
       <li id="why-stars">밤하늘 별도 [산책 시작]을 누르고 걸을 때만 떠요. 별은 그 산책의 시간과 시간대를 그대로 담아 떠요. 하루에 여러 번 걸어도 별자리는 하루치만 차요.</li>
@@ -121,7 +121,7 @@
     </ul>
   </section>
 
-  <p class="date">12월 2일 기준</p>
+  <p class="date">12월 7일 기준</p>
 </div>
 <script>
 (function () {
@@ -139,7 +139,7 @@
   html += row('steady', '꾸준함 도장', '한 주(월~일)에 3·5·7일', cell(true), cell(true));
   // 산책 선물(11/29 — WALK_REWARDS.gift): 산책 횟수로 생기던 소품은 잰 산책 한 번마다 카드 세 장 중 하나로
   var gf = c.gift || {};
-  if (gf.on) html += row('items', '산책 선물', '아지트 소품 — 카드 세 장 중 하나 골라요', cell(true, '산책 한 번마다 · 하루 ' + (gf.perDay || 2) + '번까지'), cell(false));
+  if (gf.on) html += row('items', '산책 선물', '아지트 소품 — 카드 세 장 중 하나 골라요', cell(true, '산책 한 번마다 · 하루 ' + (gf.perDay || 2) + '번까지'), cell(!!gf.after, '산책 한 번마다'));
   else html += row('items', '아지트 소품', '산책 횟수로 생기는 것' + scale, cell(true, '하루 ' + lc + '번까지'), cell(ac > 0, '하루 ' + ac + '번까지', !sameCap));
   html += row('special', '특별 소품', '밤 산책 · 40분 넘는 긴 산책 · 킁킁 · 사진 · 응가', cell(c.live.special), cell(c.after.special));
   html += row('winter', '겨울 소품', '12~2월에 한 산책', cell(true, '하루 ' + lc + '번까지'), cell(ac > 0, '하루 ' + ac + '번까지'));
@@ -154,7 +154,16 @@
   // 다녀와서 적은 산책도 특별 소품을 받는 동안(베타 등)은 "잰 산책으로만" 줄을 바꾼다
   if (c.after.special) document.getElementById('why-special').textContent = '평소엔 특별 소품이 잰 산책으로만 생기는데, 지금은 다녀와서 적은 산책도 받아요.';
   if (c.rescuePerMonth != null) document.getElementById('why-rescue').textContent = '깜빡하고 켜지 않았어도 그날 찍은 사진이 있으면 그날 기록에서 [별로 올리기]로 별을 받아요(한 달 ' + c.rescuePerMonth + '번까지).';
-  if (c.after.stars) document.getElementById('why-stars').textContent = '지금은 다녀와서 적은 산책도 밤하늘 별을 받아요.';
+  if (c.after.stars) document.getElementById('why-stars').textContent = '별은 그 산책의 시간과 시간대를 담아 떠요. 하루에 여러 번 걸어도 별자리는 하루치만 차요.';
+  // 12/07 — 다녀왔어요도 같이 받는 동안: 나눈 까닭 대신 '잰 산책은 기록이 남는다'만
+  var same = c.after.stars && c.after.special && !!(c.gift || {}).after;
+  if (same) {
+    document.querySelector('.why summary').textContent = '잰 산책과 다른 점';
+    document.getElementById('why-same').textContent = '[산책 시작]으로 잰 산책은 걸은 시간과 시간대가, 위치를 켰다면 걸은 길도 우리 개 기록으로 남아요. 받는 건 같아요.';
+    document.getElementById('why-gift').textContent = '산책 선물은 산책 한 번마다 와요. 아직 없는 소품 세 장 중 하나를 고르고, 사거나 돈으로 뽑지 않아요.';
+    document.getElementById('why-special').hidden = true;
+    document.getElementById('why-rescue').hidden = true;
+  }
   if (c.betaOn) {
     var b = document.getElementById('beta');
     var until = c.betaUntil ? ' ' + Number(c.betaUntil.slice(5, 7)) + '월 ' + Number(c.betaUntil.slice(8, 10)) + '일까지' : '';

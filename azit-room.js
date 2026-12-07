@@ -848,11 +848,11 @@
     return g && Array.isArray(g.got) && Array.isArray(g.used) ? g : { got: [], used: [] };
   }
   function giftSave(g) { try { if (WalsonStore.setJSON) WalsonStore.setJSON(GIFT_KEY, g); else localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch (e) { /* 못 저장하면 다음에 다시 */ } }
-  function walkKey(w) { return String(w.startedAt || '') + '|' + (w.date || '') + '|' + (w.durationMin || 0); }
-  function giftTokens() {   // 선물을 받을 수 있는 산책 — from부터의 잰 산책, 하루 perDay번까지
+  function walkKey(w) { return String(w.startedAt || w.loggedAt || '') + '|' + (w.date || '') + '|' + (w.durationMin || 0); }   // 다녀왔어요는 시작 시각이 없어 적은 시각으로(12/07)
+  function giftTokens() {   // 선물을 받을 수 있는 산책 — from부터의 잰 산책 + gift.after부터의 다녀와서 적은 산책(12/07), 하루 perDay번까지
     var c = giftCfg(), per = {}, out = [];
     if (!c.on) return out;
-    WalsonStore.walks().filter(function (w) { return isLive(w) && (Number(w.durationMin) || 0) >= 5; }).sort(function (a, b) { return String(a.startedAt || '').localeCompare(String(b.startedAt || '')); }).forEach(function (w) {
+    WalsonStore.walks().filter(function (w) { return w && (Number(w.durationMin) || 0) >= 5 && (isLive(w) || (w.logged === 'after' && c.after && (w.date || '') >= c.after)); }).sort(function (a, b) { return String(a.startedAt || a.loggedAt || '').localeCompare(String(b.startedAt || b.loggedAt || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
       per[d] = (per[d] || 0) + 1; if (per[d] <= (c.perDay || 2)) out.push(walkKey(w));
     });
