@@ -4,8 +4,7 @@
 window.WALSON_ITEM_SCALE = {
   "soft": {
     "*": 0.8,
-    "@dog": 0.9,
-    "neon_chihuahua": 2
+    "@dog": 0.9
   },
   "base": {}
 };
