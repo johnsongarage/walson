@@ -1405,10 +1405,10 @@
   // 12/07 가르시아 "액자나 가스레인지를 보면 방향을 바꾼 상태에서는 벽과 각도가 안 맞고 있어" — 받은 그림은 그려진 벽 기울기(그것도 조금씩 다름)로 오는데
   // 벽마다 기울기가 달라서(예전 방 오른쪽 0.398·왼쪽 0.4325, 조각 방 둘 다 0.5) 뒤집기만 하면 반대쪽 벽에서 어긋났다 →
   // 납작한 벽 소품은 세로로만 밀어(세로선은 수직 그대로) 거는 벽 기울기에 맞춘다. 값 = 받은 그림 아래 선 기울기(dy/dx, 그려진 벽 기준 — 잰 값)
-  // 선반(shelf_wall — 올리는 자리 숫자가 그림 기준)·입체 소품(봉투 걸이·예전 후드)은 빼고, 카툰 열쇠 걸이·후드·선반·네온은 이미 2:1(SOFT_FIX·STRETCH·neon-cocktail.py)
+  // 입체 소품(봉투 걸이·예전 후드)은 빼고(선반은 올리는 자리도 민 만큼 — slotsOf shearY), 카툰 열쇠 걸이·후드·선반·네온은 이미 2:1(SOFT_FIX·STRETCH·neon-cocktail.py)
   var WALL_ART = SOFT ? { frame_jelly_pink: 0.497, frame_photo: 0.487, frame_gold: 0.487, frame_dog: 0.396, frame_pal: 0.396, postcard_paw: 0.42, board_postcard: 0.505, mirror_wall: 0.53, banner_flag_blue: 0.529, nameplate: 0.444 }
     : { frame_jelly_pink: 0.497, frame_photo: 0.487, frame_gold: 0.487, frame_dog: 0.396, frame_pal: 0.396, postcard_paw: 0.42, board_postcard: 0.505, mirror_wall: 0.333, banner_flag_blue: 0.5, nameplate: 0.444,
-      keyhook_rail: 0.385, neon_chihuahua: 0.429, neon_chihuahua_off: 0.429 };
+      keyhook_rail: 0.385, neon_chihuahua: 0.429, neon_chihuahua_off: 0.429, shelf_wall: 0.394 };
   function wallK(it, side) {   // 세로 밀기 y' = y + k·x (0이면 그대로)
     var a = it && WALL_ART[it.spr]; if (a == null || !it.face || !side || it.both) return 0;
     var t = side === 'R' ? SR : SL;
@@ -2913,10 +2913,12 @@
     if (!o) return a;
     o.items.forEach(function (id) {
       var it = AZ.byId(AZ.ITEMS, id), s = it && it.slots && pic(it.spr); if (!s) return;
-      var p = posOf(o, it), x0, y0, flip, z = 0, fi = 0, fj = 0;
+      var p = posOf(o, it), x0, y0, flip, z = 0, fi = 0, fj = 0, shearY = null;
       if (it.wall) {
         if (!p.wall) return;
-        var w = W(p.wall, p.u, p.h); x0 = Math.round(w.x - s.width / 2); y0 = Math.round(w.y - s.height / 2); flip = hdFlip(it, p.wall);
+        var wk = wallK(it, p.wall), ws = wk ? oriented(it, p.wall) : s;   // 벽 기울기대로 민 선반(12/07) — 그린 그림 높이·세로줄마다 민 만큼 자리도
+        var w = W(p.wall, p.u, p.h); x0 = Math.round(w.x - ws.width / 2); y0 = Math.round(w.y - ws.height / 2); flip = hdFlip(it, p.wall);
+        if (wk) shearY = function (xs) { return Math.round((wk < 0 ? ws.height - s.height : 0) + wk * xs); };
       } else {
         if (p.i == null) return;
         var q = P(p.i, p.j); x0 = Math.round(q.x - s.width / 2); y0 = Math.round(q.y - s.height + 1); flip = mirrorOf(o, it); z = q.y; fi = p.i; fj = p.j;
@@ -2924,7 +2926,8 @@
       var sk = iscK(it.spr);   // 크기 막대로 늘린 만큼(12/06)
       it.slots.forEach(function (sl0, k) {
         var sl = sl0.map(function (v) { return v * sk; });
-        a[it.slot0 + k] = { x: x0 + (flip ? s.width - sl[0] : sl[0]), y: y0 + sl[1], w: sl[2], hmax: sl[3] || 0, owner: it.id, floor: !it.wall, z: z, fi: fi, fj: fj };
+        var xs = flip ? s.width - sl[0] : sl[0];
+        a[it.slot0 + k] = { x: x0 + xs, y: y0 + sl[1] + (shearY ? shearY(xs) : 0), w: sl[2], hmax: sl[3] || 0, owner: it.id, floor: !it.wall, z: z, fi: fi, fj: fj };
       });
     });
     return a;
