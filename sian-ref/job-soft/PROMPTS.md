@@ -919,3 +919,36 @@ Square image (1:1).
 * Keep the dog's own face shape, eyes, nose and mouth shape from the photo, but give it a gentle happy expression: the mouth slightly open in a soft smile, the corners of the mouth turned up, a small bit of tongue may show. Do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does.
 ```
 
+
+## ⑮ 표정 판 시험 (12/07 가르시아 "실험을 해보자") — 첨부: ⑬ 정면 한 장
+
+정면 앉은 같은 몸에 얼굴만 아홉 가지. 칸 그림을 통째로 갈아 끼워 표정 연기(상황극·짤)·모자 자리 고정(hq DECISIONS 12/07 '직업은 모자로'). 얼굴만 오려 붙이지 않는다(칸마다 몸이 조금씩 어긋남).
+칸 차례: base · happy · oops / proud · tilt · tired / bark · sulk · sleepy. 영어로 — 한글 칸 이름은 그림에 글씨로 옮겨 써짐(③ 4판 결과).
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+
+OUTPUT: ONE single square image only - an expression sheet with nine cells arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+THE BODY IS IDENTICAL IN ALL NINE CELLS: copy the reference pose exactly in every cell - sitting upright, front view, facing the viewer, both front paws side by side on the ground, the same body size, the same position in the cell, the same tail. Only the face and the head change from cell to cell (eyes, eyebrows, mouth, ears, a small head movement). It must look like the same drawing with only the face redrawn.
+
+Keep everything that makes this dog itself in every cell: the same eye color, nose color, ear shape, markings, fur volume and texture. Add nothing new.
+
+The nine expressions, left to right, top to bottom:
+Cell 1: the same face as the reference.
+Cell 2: very happy - eyes closed in happy arcs, mouth wide open in a big smile, tongue out, ears up.
+Cell 3: shocked and panicked - eyes wide open and round, small round open mouth, ears pressed back, body stiff.
+Cell 4: proud and smug - chin raised a little, eyes half closed, a confident closed-mouth grin.
+Cell 5: curious head tilt - the whole head rolled about 30 degrees toward the right side of the picture: the line through the two eyes is clearly slanted, the ear on the right side of the picture is clearly lower than the other, eyes wide open and attentive, mouth closed. The body does not tilt.
+Cell 6: tired and worn out - droopy half-closed eyes, ears drooping down to the sides, mouth slightly open, head hanging a little lower.
+Cell 7: barking - mouth wide open as if saying a loud "woof", eyes open and bright, ears forward.
+Cell 8: sulking - cheeks a little puffed, mouth pressed into a small pout, eyes looking away to the side, ears flattened.
+Cell 9: sleepy - eyes almost closed, a big yawn with the mouth open, ears relaxed.
+
+Every cell: one dog only, centered in its cell, clear empty space above the head (room for a hat added later) and an empty margin all around - nothing touching the cell edges. Keep the bottom-right corner of the whole picture empty.
+The picture must contain no writing of any kind: no words, no labels, no captions under the cells, no letters, no numbers. No grid lines, no frames, no ground line, no shadows, no props, no hat, no effects, no sweat drops, no sparkles, no hearts, no zzz, no sound marks, no motion lines.
+Before finishing, check: is the body exactly the same in all nine cells? Is cell 5 clearly tilted? Is there no writing anywhere? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
