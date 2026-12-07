@@ -8,6 +8,13 @@ from PIL import Image
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sian-ref', 'softcartoon', 'new')
 on = Image.open(os.path.join(D, 'kitchen_chef_on_ref.webp')).convert('RGB')
 off = Image.open(os.path.join(D, 'kitchen_chef_pair.webp')).convert('RGB').crop((0, 0, 1000, 989))
+# 12/07 가르시아 "가스레인지 위 주걱은 빼줘, 후드에도 달려 있거든" — 오른쪽 위 국자 걸이를 흰 바탕으로 지움(큰 냄비·손잡이 자리는 남김)
+oa = np.asarray(off).copy(); yy, xx = np.mgrid[:oa.shape[0], :oa.shape[1]]
+# 냄비 뚜껑 윗선 위쪽만(f) + 뚜껑에 닿는 첫 국자 오목한 데(타원) — 뚜껑 윤곽은 그대로
+f = np.where(xx < 656, 305 + 0.29 * (xx - 600), np.where(xx < 700, 321 + (xx - 656) * 0.9, 386))
+bowl = ((xx - 667) / 32.0) ** 2 + ((yy - 291) / 34.0) ** 2 <= 1
+oa[(xx >= 615) & (yy <= 386) & ((yy < f) | bowl)] = 255
+off = Image.fromarray(oa)
 off.save(os.path.join(D, 'kitchen_chef.webp'), quality=95)
 o = np.asarray(off).astype(float)
 
