@@ -18,7 +18,7 @@ import sys
 # 12/07 프렌치불독(가르시아가 다시 받음 — 선글라스 알이 어둡고 벽에 붙인 테이프 셋) · 치와와(처음 판 — 알이 비어 있음)
 VARIANTS = {
     'frenchie': dict(src='neon_frenchie_black.webp', erase=[(1800, 2000, 1800, 2000)], tape=[(585, 1004), (916, 1418), (1071, 611)],
-                     lens=[(818, 859), (1232, 859)], lens_rgb=(44, 18, 24)),
+                     lens=[(818, 859), (1232, 859)], lens_rgb=(44, 18, 24), pink_body=True),
     'chihuahua': dict(src='neon_cocktail_black.webp', erase=[(1800, 2000, 1800, 2000), (1370, 1530, 870, 935)], tape=[],
                       lens=[(int(775 * 1.035), int(870 * 1.035)), (int(1060 * 1.035), int(740 * 1.035))], lens_rgb=(46, 24, 36)),
 }
@@ -42,6 +42,28 @@ col = np.clip(rgb * (255 / np.maximum(mx, 1))[..., None], 0, 255)   # 관 색(�
 SAT = 1.9
 grey = col.mean(2, keepdims=True)
 col_on = np.clip(grey + (col - grey) * SAT, 0, 255)
+
+# 12/07 가르시아 "켜졌을 때 몸통 색을 일관된 핑크톤으로, 코 주변도 · 안경과 칵테일 컵은 그대로" —
+# 받은 그림은 몸통이 옅은 분홍·코와 입 둘레가 진한 분홍으로 달라서, 안경(빨강)·잔(초록)·체리(빨강)만 남기고 나머지 관을 한 분홍으로
+PINK = np.array(V.get('pink', (255, 108, 172)), np.float32)
+if V.get('pink_body'):
+    hsv = np.asarray(Image.open(SRC).convert('HSV')).astype(np.float32)
+    hue = hsv[..., 0] * 360 / 255; sat = hsv[..., 1] / 255
+    tubeish = al > 0.2
+    red = tubeish & ((hue >= 345) | (hue < 25)) & (sat > 0.45)
+    lab, n = ndi.label(ndi.binary_closing(red, iterations=2))
+    sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))
+    red = np.isin(lab, 1 + np.nonzero(sz > 1500)[0])          # 몸통 가장자리의 붉은 점은 빼고 안경·체리만
+    green = tubeish & (hue >= 90) & (hue < 200)
+    keep = ndi.binary_dilation(red | green, iterations=4)
+    body = (al > 0) & ~keep
+    # 관 가운데는 하얗게 — 관 폭 안에서 가장자리로부터 거리(관 굵기마다 그 자리 최대로 나눔)
+    d = ndi.distance_transform_edt(al > 0.5)
+    core = np.clip(d / np.maximum(ndi.maximum_filter(d, 31), 1), 0, 1) ** 2
+    pk = PINK + (255 - PINK) * (0.55 * core)[..., None]
+    col_on[body] = pk[body]
+    col[body] = PINK * 0.9                                   # 끈 그림 유리에 비치는 색도 같은 분홍으로
+    print('분홍으로 칠한 관', int(body.sum()), '안경·체리', int(red.sum()), '잔', int(green.sum()))
 
 # 선글라스 알 — 테 안쪽 구멍 중 두 알 자리(표시 좌표 ×1.035)를 품은 것
 tube = al > 0.5
