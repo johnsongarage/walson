@@ -12,7 +12,7 @@ OUT = os.path.join(ROOT, 'icons', 'soft', 'fix')
 FIX = {
     'hood_chef': ('3l', 0.39, 0.41),
     'keyhook_rail': ('2e', 0.403, None),
-    'neon_chihuahua': ('new', 0.4025, None),     # 12/07 강아지 네온 새로 받음(21°, 아래 자름 — _dev/neon-dog-trim.py)
+    # neon_chihuahua — 12/07 칵테일 네온(정면으로 받아 _dev/neon-cocktail.py가 오른쪽 벽용으로 밈)
     'shelf_cubby': ('1b', 0.371, 0.48),
     'table_small': ('1b', 0.398, 0.437),
     # cart_bungeoppang — 12/07 붕어빵 가판대 새로 받음(거의 2:1, icons/soft/new 그대로)

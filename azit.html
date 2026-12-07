@@ -1011,7 +1011,7 @@
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="item-scale-data.js?v=1"></script>
-<script src="azit-room.js?v=64"></script>
+<script src="azit-room.js?v=65"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1173,11 +1173,11 @@
   }
   // 카툰 시험에서 점 그림 칸을 바꾸는 소품(12/06 나무 벽 선반 — 2:1로 늘린 그림은 예전 점 그림 75×38과 비가 달라 같은 칸이면 도로 납작해짐):
   // _dev/softcartoon-single.py가 줄여 둔 그림(icons/soft/new/<이름>_pic.png)을 점 그림 자리에 — 선반 올리는 자리도 그 칸에서 잰 값으로
-  var SOFT_PIC = SOFT ? { shelf_wall: 'icons/soft/new/shelf_wall_pic.png', kitchen_chef: 'icons/soft/new/kitchen_chef_pic.png', kitchen_chef_on: 'icons/soft/new/kitchen_chef_on_pic.png', cart_bungeoppang: 'icons/soft/new/cart_bungeoppang_pic.png', neon_chihuahua: 'icons/soft/new/neon_chihuahua_pic.png' } : {};   // 12/07 주방 세트(92×80 → 92×95)
+  var SOFT_PIC = SOFT ? { shelf_wall: 'icons/soft/new/shelf_wall_pic.png', kitchen_chef: 'icons/soft/new/kitchen_chef_pic.png', kitchen_chef_on: 'icons/soft/new/kitchen_chef_on_pic.png', cart_bungeoppang: 'icons/soft/new/cart_bungeoppang_pic.png', neon_chihuahua: 'icons/soft/new/neon_chihuahua_pic.png', neon_chihuahua_off: 'icons/soft/new/neon_chihuahua_off_pic.png' } : {};   // 12/07 주방 세트(92×80 → 92×95) · 칵테일 네온 켠·끈(_dev/neon-cocktail.py)
   var SOFT_SLOTS = { shelf_wall: [[20, 11, 24], [38, 20, 24], [56, 29, 24]] };
   // 12/07 각도 앱에서 맞추기(가르시아 "앱 내부에서 조절해 보고 어색한 걸 내가 골라 볼게") — _dev/softcartoon-angle-fix.py가 세로만 늘리고(sy) 세로선은 그대로 둔 채 밀어(k) icons/soft/fix에.
   // [sy, k, off/W, 점 칸 폭, 높이, ry] — 칸 자리 y' = sy·ry·y + k·x + off·폭. 끄기: ?angfix=0 (전부) · 이 기기 walson_angfix_off(이름 목록, angle-fix-sian.html에서 고름)
-  var SOFT_FIX_DATA = {'hood_chef': [1.25, 0.0125, 0.0, 40, 64, 1.0388], 'keyhook_rail': [1.0, 0.097, 0.0, 30, 28, 0.9939], 'neon_chihuahua': [1.0, 0.0975, 0.0, 29, 46, 1.0692], 'shelf_cubby': [1.1751, 0.064, 0.0, 56, 61, 0.9972], 'table_small': [1.1976, 0.0234, 0.0, 50, 48, 1.0096]};
+  var SOFT_FIX_DATA = {'hood_chef': [1.25, 0.0125, 0.0, 40, 64, 1.0388], 'keyhook_rail': [1.0, 0.097, 0.0, 30, 28, 0.9939], 'shelf_cubby': [1.1751, 0.064, 0.0, 56, 61, 0.9972], 'table_small': [1.1976, 0.0234, 0.0, 50, 48, 1.0096]};
   var SOFT_FIX = {};
   if (SOFT && !/[?&]angfix=0/.test(location.search)) {
     var fixOff = []; try { fixOff = JSON.parse(localStorage.getItem('walson_angfix_off') || '[]') || []; } catch (e) {}
@@ -1188,7 +1188,8 @@
     });
   }   // 윗면 가운데 줄(2:1) — 예전 [[20,10],[38,16],[56,23]]
   if (SOFT) AZ.ITEMS.forEach(function (it) { if (it.slots && SOFT_SLOTS[it.spr]) it.slots = SOFT_SLOTS[it.spr].map(function (a) { return a.slice(); }); });
-  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(SOFT_PIC[n] ? SOFT_PIC[n] + '?v=3' : IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
+  if (SOFT) picNames.push('neon_chihuahua_off');
+  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(SOFT_PIC[n] ? SOFT_PIC[n] + '?v=4' : IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
   var HD_NAMES = ['bag_dispenser', 'ball_yellow', 'basket_blue_carrot', 'board_postcard', 'cafe_cup', 'carrot_plush', 'cushion_cafe_beige', 'donut_cushion',
@@ -1212,11 +1213,12 @@
   // 켜면 받은 카툰 소품(icons/soft/<판>/<이름>.webp — 판은 나중에 받은 것 먼저, 도트 남은 것 뺌)을 원본 자리에 그대로 끼운다: 크기·자리·누르기는 점 그림 기준 그대로.
   // 글씨 판 일곱(말풍선·방명록·도장·족자·팻말)은 카툰이 빈 판이라, 액자 넷은 카툰 속 칸이 흰 판(사진이 가려짐·그림 없음)이라 아직 예전 그림. 방 바탕·벽지·바닥·커튼도 예전 그대로(조각 방은 다음 단계).
   // 보더콜리는 카툰 3×3·꼬리콥터 9컷, 포메는 시험 그림 한 장. 소품 색 바꾸기는 그림 전체에서(물들일 자리 지도가 예전 그림 것이라)
-  // SOFT_V 7(12/07) — 강아지 네온·붕어빵 가판대 새로 받음 · 6(12/07) — 각도 맞춘 소품 여섯(icons/soft/fix) · 5(12/07) — 주방 세트 다시 받은 그림·켠 그림은 불꽃만 얹음 · 4(12/06) — 나무 벽 선반 다시 받은 그림(세로 1.17배로 2:1) · 3(12/06) — 켠 조명 같은 크기·하네스 빨강·노랑·구름 선반 2:1 · 2 누끼 다시: 흰 테·속 구멍·조명 빛(_dev/softcartoon_clean.py)
-  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'2a','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'2l','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'1b','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','coffee_cup':'3s'} : {}, SOFT_V = 7;   // 12/06 역할 소품 3L·3M 판 — 타는 소품 넷(책상·개모차·지붕 개집·빨래 바구니)은 얼굴 가리개(_win)를 새로 떠야 해서, 빈 팻말 둘은 글씨 코드가 없어서 아직 뺌
+  // SOFT_V 8(12/07) — 칵테일 네온 켠·끈 · 7(12/07) — 강아지 네온·붕어빵 가판대 새로 받음 · 6(12/07) — 각도 맞춘 소품 여섯(icons/soft/fix) · 5(12/07) — 주방 세트 다시 받은 그림·켠 그림은 불꽃만 얹음 · 4(12/06) — 나무 벽 선반 다시 받은 그림(세로 1.17배로 2:1) · 3(12/06) — 켠 조명 같은 크기·하네스 빨강·노랑·구름 선반 2:1 · 2 누끼 다시: 흰 테·속 구멍·조명 빛(_dev/softcartoon_clean.py)
+  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'2a','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'2l','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'1b','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s'} : {}, SOFT_V = 8;   // 12/06 역할 소품 3L·3M 판 — 타는 소품 넷(책상·개모차·지붕 개집·빨래 바구니)은 얼굴 가리개(_win)를 새로 떠야 해서, 빈 팻말 둘은 글씨 코드가 없어서 아직 뺌
   Object.keys(SOFT_FIX).forEach(function (n) { SOFT_SRC[n] = 'fix'; });
   function hdSrc(n) { return SOFT_SRC[n] ? 'icons/soft/' + SOFT_SRC[n] + '/' + n + '.webp?v=' + SOFT_V : HDI + n + '.webp?v=' + hdV(n); }
   var hdPics = {}, HD_V = 1;
+  if (SOFT) HD_NAMES.push('neon_chihuahua_off');
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(hdSrc(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
@@ -3128,13 +3130,13 @@
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: q.x, y: q.y }, img: s, decal: true, walkTap: !!it.tapWalk });
     });
     itemsOf(o, 'wall').forEach(function (it) {
-      var p = posOf(o, it), s = wallSprite(o, it, p.wall); if (!s) return;
+      var p = posOf(o, it), nOff = neonOff(it), s = nOff ? oriented({ spr: NEON_OFF, face: it.face }, p.wall) : wallSprite(o, it, p.wall); if (!s) return;
       var w = W(p.wall, p.u, p.h), x = Math.round(w.x - s.width / 2), y = Math.round(w.y - s.height / 2);
       var fb = hdFilled(o, it, p.wall);   // 사진 액자·단짝 액자(원본 액자 + 화면 픽셀 사진)
       if (fb) { if (!flyHide[it.id]) { g.imageSmoothingEnabled = true; g.drawImage(fb, x, y, s.width, s.height); } }
       else {   // 11/26 글자 판(both)을 그려진 벽과 다른 벽에 걸면 그 벽용 원본(_L) — 원본을 뒤집으면 글씨가 거울처럼 된다
         var bothL = it.both && it.face && it.face !== p.wall && hd(it.spr + '_L');
-        var wn = frameSrc(o, it) ? null : bothL ? it.spr + '_L' : hdName(it), wf = bothL ? false : hdFlip(it, p.wall);
+        var wn = frameSrc(o, it) ? null : bothL ? it.spr + '_L' : nOff ? NEON_OFF : hdName(it), wf = bothL ? false : hdFlip(it, p.wall);
         putId = it.id; putItem(g, s, x, y, wn, wf);
       }
       wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, img: fb ? s : shapeOf(s, wn && hd(wn) ? wn : null, wf), src: s, drawn: fb || null, hdn: !fb && wn && hd(wn) ? wn : null, hf: wf });
@@ -3244,6 +3246,22 @@
     g2.addColorStop(0, c(0.34)); g2.addColorStop(0.4, c(0.18)); g2.addColorStop(1, c(0));
     ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
+  }
+  // ── 네온사인(12/07 가르시아 "네온사인만 떼고 온오프 하면서 켜졌다 꺼지는 형태로") — 톡 = 켜고 끄기, 켤 땐 몇 번 깜빡이다 켜진다.
+  // 끈 그림(neon_chihuahua_off — 카툰 그림만 있음)이 있을 때만. 처음은 켜짐. 벽 소품이라 바뀔 때마다 고정 그림을 다시 그린다
+  var NEON_OFF = 'neon_chihuahua_off', guestNeonOff = false, neonFlick = null;
+  function neonOff(it) {
+    if (it.id !== 'neon_chihuahua' || !pic(NEON_OFF)) return false;
+    if (neonFlick != null) return neonFlick;
+    return view === -1 ? !!state.neonOff : guestNeonOff;
+  }
+  function toggleNeon() {
+    var off = !(view === -1 ? state.neonOff : guestNeonOff);
+    if (view === -1) { state.neonOff = off; save(); } else guestNeonOff = off;
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ }
+    var steps = off ? [[0, null]] : [[0, false], [70, true], [150, false], [260, true], [420, false], [520, null]];   // 켤 때만 지지직
+    if (RM) steps = [[0, null]];   // 움직임 줄이기 — 바로 켜짐
+    steps.forEach(function (st) { setTimeout(function () { neonFlick = st[1]; staticDirty = true; kick(); }, st[0]); });
   }
   function toggleLamp() {
     if (view === -1) { state.lampOn = !state.lampOn; save(); } else guestLamp = !guestLamp;
@@ -5076,12 +5094,14 @@
     if (playOnly()) {   // 놀기 화면(12/03 안권 "편집 모드랑 놀기 모드가 따로" → 가르시아 "그렇게 해줘") — 메뉴 없이 누르면 바로 논다
       hideCard();
       if (s.id === 'lamp') toggleLamp();
+      else if (s.id === 'neon_chihuahua' && pic(NEON_OFF)) toggleNeon();
       else if (canThrow(s.id)) throwTo(s.id, carryTarget());   // 공·장난감 — 아무 데나 던져 준다
       else if (canCarry(s.id)) startCarry(s.id);
       else goPlay(s);
       return;
     }
-    if (s.id === 'lamp' && !editMode) { toggleLamp(); return; }   // 조명은 톡 = 켜고 끄기(꾸미기 중엔 도구 줄)
+    if (s.id === 'lamp' && !editMode) { toggleLamp(); return; }
+    if (s.id === 'neon_chihuahua' && !editMode && pic(NEON_OFF)) { toggleNeon(); return; }   // 조명은 톡 = 켜고 끄기(꾸미기 중엔 도구 줄)
     if (editMode) { showTip(s); return; }   // 꾸미기 — 우리 개는 외출 중이라 늘 도구 줄(옮기기·방향·색·빼기·정보)
     if (tipFor === s.id && (!$('itemcard').hidden || !$('tools').hidden)) { hideCard(); if (canCarry(s.id)) startCarry(s.id); else goPlay(s); return; }   // 두 번 누르면 놀기
     showTip(s);
