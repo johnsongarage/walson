@@ -989,3 +989,39 @@ Before finishing, check: is the body exactly the same in all nine cells? Do the 
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 Square image (1:1).
 ```
+
+### ⑮ 2판 결과 (12/07, `sian-ref/expr/pom_2.webp`)
+당황·짖기·삐짐은 귀가 섬(나아짐). 지침·졸림은 여전히 귀가 처짐 — "tired"·"sleepy" 같은 기분 낱말을 보면 귀까지 바꿈. 갸웃은 오른쪽 귀 반쯤 접힘. 칸 사이 옅은 줄이 생김 · 제미나이 별 표시가 9칸 꼬리 위(오른쪽 아래 비우기가 안 지켜짐 — 개가 칸을 꽉 채워서).
+
+## ⑮ 3판 — 귀는 손대지 않음 · 표정은 눈·눈썹·코·입만 (12/07 가르시아 "최대한 귀를 유지 · 감정표현은 눈과 코와 입만 · 귀는 건드리지 말게") — 첨부: ⑬ 정면 한 장 · 지금 쓰는 판
+
+칸 설명에서 기분 낱말(tired·sleepy·shocked …)을 빼고 눈·눈썹·코·입 모양만 적음 — 기분 낱말이 귀를 바꾸는 핑계가 됨. 갸웃도 귀를 따로 적지 않고 "머리 전체를 그대로 돌림". 개를 칸의 70%로 줄여 오른쪽 아래 자리를 비움.
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+
+OUTPUT: ONE single square image only - a sheet with nine cells arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+THE WHOLE DOG IS COPIED UNCHANGED INTO ALL NINE CELLS: the same body, the same pose (sitting upright, front view, facing the viewer, both front paws side by side on the ground), the same size, the same position in the cell, the same tail, the same head outline and THE SAME EARS. It must look like the same drawing nine times, with only the inside of the face redrawn.
+
+ONLY THESE PARTS MAY CHANGE: the eyes, the eyebrows, the nose and the mouth. Nothing else changes.
+
+THE EARS ARE NEVER TOUCHED: in every cell the ears are a pixel-perfect copy of the ears in the attached image - the same shape, size, angle and position. Do not fold, bend, droop, flatten, lower, raise, turn or move the ears in any cell, whatever the face shows.
+
+The nine faces, left to right, top to bottom (describing only the eyes, eyebrows, nose and mouth):
+Cell 1: exactly the face of the attached image.
+Cell 2: eyes closed as two upward arcs, mouth wide open in a big smile with the tongue out.
+Cell 3: eyes wide open and perfectly round with small pupils, eyebrows raised high, mouth a small round "o".
+Cell 4: eyes half closed, eyebrows lowered, mouth closed in a confident one-sided grin.
+Cell 5: the whole head turned about 30 degrees toward the right side of the picture as one rigid piece, exactly as drawn in cell 1 but rotated - the line through the two eyes is clearly slanted. Eyes wide open, mouth closed. The body does not move.
+Cell 6: eyes half closed with heavy eyelids, eyebrows slanting down at the outer ends, mouth slightly open.
+Cell 7: eyes open and bright, mouth wide open in a big round shape.
+Cell 8: eyes looking to the side, eyebrows pulled together, mouth pressed into a small pout.
+Cell 9: eyes fully closed as two downward arcs, mouth wide open in a big yawn.
+
+Every cell: one dog only, centered in its cell, the dog no taller than about 70% of the cell, with clear empty space above the head (room for a hat added later) and an empty margin all around - nothing touching the cell edges. Leave the bottom-right corner of the whole picture empty green.
+The picture must contain no writing of any kind: no words, no labels, no captions, no letters, no numbers. No grid lines, no dividing lines between the cells, no frames, no ground line, no shadows, no props, no hat, no effects, no lines around the face, no sweat drops, no sparkles, no hearts, no zzz, no sound marks, no motion lines.
+Before finishing, check each cell against cell 1: are the ears exactly the same as in the attached image? Is the body exactly the same? Is cell 5 clearly tilted? Is there no writing and no line anywhere? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
