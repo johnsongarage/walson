@@ -9,8 +9,9 @@
   표정 갈아 끼우기 시안(2026-12-07 가르시아 "시안줘봐").
   표정 판(sian-ref/job-soft/PROMPTS.md ⑮ 1판 — 정면 앉은 같은 몸에 얼굴만 아홉)을 _dev/expr-sheet-cut.py로 잘라
   발 끝·몸 아래쪽 가운데를 맞춘 같은 크기 판 아홉 장(sian-ref/expr/pom/)으로 — 칸을 통째로 바꿔 끼운다(얼굴만 오려 붙이지 않음).
-  모자는 앱이 얹는다(hq DECISIONS 12/07 '직업은 모자로 · 모자가 연기한다'): 당황 = 튀어 올랐다 떨어짐 · 지침 = 삐뚤게 미끄러짐 ·
-  신남·뿌듯 = 통통 · 졸림 = 벗어 옆에 · 갸웃 = 머리 따라 기울기. 모자 그림은 임시(앱이 그린 단순 모양).
+  모자·손 소품은 앱이 얹는다(hq DECISIONS 12/07 '직업은 모자로 · 모자가 연기한다', '역할은 처음엔 모자만'): 당황 = 튀어 올랐다 떨어짐 · 지침 = 삐뚤게 미끄러짐 ·
+  신남·뿌듯 = 통통 · 졸림 = 벗어 옆에 · 갸웃 = 머리 따라 기울기. 그림은 받은 판(PROMPTS.md ⑯ 모자 · ⑰ 앞발 옆 · ⑱ 입에 물기)을 _dev/job-props-cut.py로 자른 것.
+  입에 물기는 입을 벌리는 표정(신남·당황·짖기·졸림)에서 툭 떨어짐.
   [겹쳐 보기] = 아홉 칸을 흐리게 겹쳐 몸이 맞는지 보기. 이 화면은 아무것도 보내지 않고 저장도 하지 않는다.
 -->
 <style>
@@ -30,7 +31,12 @@
   .over .ghost { display: block; }
   .shadow { position: absolute; left: 50%; bottom: 26px; width: 200px; height: 22px; transform: translateX(-50%); border-radius: 50%; background: rgba(90, 60, 40, .16); }
   .hat { position: absolute; width: 96px; height: 70px; transform-origin: 50% 100%; transition: left .25s, top .25s, transform .25s; }
-  .hat svg { width: 100%; height: 100%; display: block; }
+  .hat img, .prop img { width: 100%; height: auto; display: block; }
+  .hat { height: auto; }
+  .prop { position: absolute; transform-origin: var(--ox, 50%) var(--oy, 0%); transition: left .25s, top .25s, transform .25s; z-index: 2; }
+  .prop.drop { animation: drop .5s cubic-bezier(.5, 0, .9, .6) forwards; }
+  @keyframes drop { 0% { translate: 0 0; rotate: 0deg; } 100% { translate: var(--dx, 0px) var(--dy, 120px); rotate: var(--dr, -60deg); } }
+  .hat { z-index: 3; }
   .hat.pop { animation: pop .7s cubic-bezier(.3, .7, .4, 1); }
   @keyframes pop { 0% { translate: 0 0; } 30% { translate: 0 -46px; rotate: -10deg; } 60% { translate: 0 -46px; rotate: 8deg; } 85% { translate: 0 4px; } 100% { translate: 0 0; } }
   .hat.bounce { animation: bounce .55s ease-out; }
@@ -53,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>표정 갈아 끼우기</h1>
-  <p class="sub">표정 판 한 장(포메) · 칸 통째로 바꾸기 · 모자는 앱이 얹음</p>
+  <p class="sub">표정 판 한 장(포메) · 칸 통째로 바꾸기 · 모자·소품은 앱이 얹음 (받은 그림 ⑯⑰⑱)</p>
 
   <div class="stage" id="stage">
     <div class="cap" id="cap">기본</div>
@@ -61,14 +67,21 @@
     <div class="dogbox" id="dogbox">
       <img class="dog" id="dog" alt="">
       <div id="ghosts"></div>
+      <div class="prop" id="prop" hidden></div>
       <div class="hat" id="hat" hidden></div>
     </div>
   </div>
 
   <div class="row"><b>모자</b>
     <button class="chip on" data-hat="">없음</button>
-    <button class="chip" data-hat="chef">요리사</button>
     <button class="chip" data-hat="boss">사장</button>
+    <button class="chip" data-hat="chef">요리사</button>
+    <button class="chip" data-hat="cafe">카페</button>
+  </div>
+  <div class="row"><b>소품</b>
+    <button class="chip on" data-prop="">없음</button>
+    <button class="chip" data-prop="floor">앞발 옆</button>
+    <button class="chip" data-prop="mouth">입에 물기</button>
   </div>
   <div class="row"><b>보기</b>
     <button class="chip" id="auto">차례로 보기</button>
@@ -98,19 +111,24 @@
   var CELLS = [
     { id: 'base', name: '기본' },
     { id: 'happy', name: '신남', fx: 'bounce' },
-    { id: 'oops', name: '당황', fx: 'pop', hat: [222, 98] },
+    { id: 'oops', name: '당황', fx: 'pop', hat: [216, 112] },
     { id: 'proud', name: '뿌듯', fx: 'bounce' },
-    { id: 'tilt', name: '갸웃', hat: [238, 116], rot: 26 },
-    { id: 'tired', name: '지침', hat: [196, 112], rot: -16 },
+    { id: 'tilt', name: '갸웃', hat: [240, 126], rot: 26, mouth: [226, 272] },
+    { id: 'tired', name: '지침', hat: [200, 124], rot: -16 },
     { id: 'bark', name: '짖기' },
-    { id: 'sulk', name: '삐짐', hat: [216, 96] },
+    { id: 'sulk', name: '삐짐' },
     { id: 'sleepy', name: '졸림', off: true }
   ]
-  var HAT0 = [214, 100]
-  var HATS = {
-    chef: '<svg viewBox="0 0 96 70"><path d="M22 62 L22 40 C6 38 4 16 20 14 C24 2 44 0 50 10 C58 0 78 4 78 18 C94 20 90 40 74 40 L74 62 Z" fill="#fff" stroke="#4a3a30" stroke-width="3" stroke-linejoin="round"/><path d="M22 52 H74" stroke="#d9cfc6" stroke-width="3"/></svg>',
-    boss: '<svg viewBox="0 0 96 70"><ellipse cx="48" cy="60" rx="44" ry="8" fill="#2d2a2e" stroke="#151316" stroke-width="2.5"/><path d="M24 60 L28 22 C30 12 66 12 68 22 L72 60 Z" fill="#3a363c" stroke="#151316" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 48 H70 L71 56 H25 Z" fill="#a3466a"/></svg>'
-  }
+  var HAT0 = [214, 112]   // 모자 밑변 가운데(판 점) — 두 귀 사이 머리 위
+  var PROP = 'sian-ref/job-props/'
+  // 모자: 화면 너비(px) · 밑변을 머리에 얼마나 묻을지(px)
+  var HATS = { boss: { w: 128, sink: 6 }, chef: { w: 100, sink: 6 }, cafe: { w: 112, sink: 10 } }
+  // 앞발 옆: 화면 키(px) · 입에 물기: 화면 너비 · 무는 곳(그림 안 비율 x, y)
+  var FLOOR = { boss: 104, chef: 118, cafe: 96 }
+  var MOUTH = { boss: { w: 76, bite: [0.5, 0.06] }, chef: { w: 112, bite: [0.95, 0.08] }, cafe: { w: 68, bite: [0.49, 0.03] } }
+  var MOUTH0 = [214, 262]   // 입(판 점) — 갸웃은 따로
+  var OPEN = { happy: 1, oops: 1, bark: 1, sleepy: 1 }   // 입을 벌리는 표정 → 문 소품을 떨어뜨림
+  var propKind = ''
   var $ = function (id) { return document.getElementById(id) }
   var cur = 0, hatKind = '', autoT = 0, squash = true
 
@@ -126,16 +144,50 @@
   function placeHat (c) {
     var h = $('hat')
     if (!hatKind) { h.hidden = true; return }
+    var cfg = HATS[hatKind], img = h.firstChild
     h.hidden = false
     h.className = 'hat'
-    if (c.off) {   // 벗어 옆에(바닥, 강아지 왼쪽)
-      h.style.left = (-34) + 'px'; h.style.top = (H * K - 56) + 'px'; h.style.transform = 'rotate(-8deg)'
+    h.style.width = cfg.w + 'px'
+    var hh = img && img.naturalWidth ? cfg.w * img.naturalHeight / img.naturalWidth : cfg.w * 0.7
+    if (c.off) {   // 벗어 옆에(바닥, 강아지 오른쪽 앞 — 왼쪽은 소품 자리)
+      h.style.left = (BOX_W - cfg.w * 0.55) + 'px'; h.style.top = (H * K - hh - 2) + 'px'; h.style.transform = 'rotate(10deg)'
       return
     }
     var p = c.hat || HAT0
-    h.style.left = (p[0] * K - 48) + 'px'; h.style.top = (p[1] * K - 62) + 'px'
+    h.style.left = (p[0] * K - cfg.w / 2) + 'px'; h.style.top = (p[1] * K - hh + cfg.sink) + 'px'
     h.style.transform = 'rotate(' + (c.rot || 0) + 'deg)'
     if (c.fx) { void h.offsetWidth; h.classList.add(c.fx) }
+  }
+
+  function placeProp (c, changed) {
+    var el = $('prop')
+    if (!propKind || !hatKind) { el.hidden = true; return }
+    var img = el.firstChild
+    if (!img || !img.naturalWidth) { el.hidden = true; return }
+    var ar = img.naturalHeight / img.naturalWidth
+    el.hidden = false
+    el.className = 'prop'
+    el.style.transform = ''
+    if (propKind === 'floor') {   // 왼쪽 앞발 옆 바닥에 세워 두고 다리에 살짝 기댐
+      var hgt = FLOOR[hatKind], w = hgt / ar
+      el.style.width = w + 'px'
+      el.style.left = (70 * K - w * 0.62) + 'px'; el.style.top = (H * K - 12 * K - hgt) + 'px'
+      el.style.setProperty('--ox', '50%'); el.style.setProperty('--oy', '100%')
+      el.style.transform = 'rotate(6deg)'
+      return
+    }
+    var m = MOUTH[hatKind], mw = m.w, mp = c.mouth || MOUTH0
+    el.style.width = mw + 'px'
+    el.style.left = (mp[0] * K - m.bite[0] * mw) + 'px'; el.style.top = (mp[1] * K - m.bite[1] * mw * ar) + 'px'
+    el.style.setProperty('--ox', (m.bite[0] * 100) + '%'); el.style.setProperty('--oy', (m.bite[1] * 100) + '%')
+    if (OPEN[c.id]) {   // 입을 벌리면 툭 — 앞발 앞 바닥으로
+      var top = mp[1] * K - m.bite[1] * mw * ar
+      var pan = hatKind === 'chef'   // 프라이팬은 납작하게 눕혀 앞발 앞으로, 나머지는 옆으로 쓰러짐
+      el.style.setProperty('--dy', (H * K - 8 - mw * ar * (pan ? 0.9 : 0.55) - top) + 'px')
+      el.style.setProperty('--dx', (pan ? 12 : -46) + 'px')
+      el.style.setProperty('--dr', pan ? '-8deg' : '-80deg')
+      if (changed) { void el.offsetWidth; el.classList.add('drop') } else { el.classList.add('drop'); el.style.animationDuration = '0s' }
+    } else if (c.id === 'tilt') el.style.transform = 'rotate(14deg)'
   }
 
   function show (i) {
@@ -145,15 +197,28 @@
     $('cap').textContent = c.name
     Array.prototype.forEach.call($('grid').children, function (b, k) { b.classList.toggle('on', k === i) })
     if (squash) { var d = $('dogbox'); d.classList.remove('squash'); void d.offsetWidth; d.classList.add('squash') }
-    placeHat(c)
+    placeHat(c); placeProp(c, true)
   }
 
+  function loadInto (el, src, done) {
+    if (!src) { el.innerHTML = ''; done(); return }
+    var im = new Image(); im.onload = done; im.src = src; el.innerHTML = ''; el.appendChild(im)
+  }
+  function propSrc () { return propKind && hatKind ? PROP + propKind + '_' + hatKind + '.webp' : '' }
   document.querySelectorAll('[data-hat]').forEach(function (b) {
     b.onclick = function () {
       hatKind = b.getAttribute('data-hat')
       document.querySelectorAll('[data-hat]').forEach(function (x) { x.classList.toggle('on', x === b) })
-      $('hat').innerHTML = HATS[hatKind] || ''
-      placeHat(CELLS[cur])
+      loadInto($('hat'), hatKind ? PROP + 'hat_' + hatKind + '.webp' : '', function () { placeHat(CELLS[cur]) })
+      loadInto($('prop'), propSrc(), function () { placeProp(CELLS[cur], false) })
+    }
+  })
+  document.querySelectorAll('[data-prop]').forEach(function (b) {
+    b.onclick = function () {
+      propKind = b.getAttribute('data-prop')
+      document.querySelectorAll('[data-prop]').forEach(function (x) { x.classList.toggle('on', x === b) })
+      if (propKind && !hatKind) document.querySelector('[data-hat="boss"]').click()
+      else loadInto($('prop'), propSrc(), function () { placeProp(CELLS[cur], false) })
     }
   })
   function stopAuto () { clearInterval(autoT); autoT = 0; $('auto').classList.remove('on') }
