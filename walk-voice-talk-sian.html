@@ -87,6 +87,7 @@
         <div class="end">누르면 하늘로 ›</div>
         <div class="tapme"><button type="button">저장하기</button></div>
       </div>
+      <p class="note" id="vnote"></p>
       <p class="note">소리는 저장하기를 누른 뒤부터(휴대폰은 누른 뒤에만 소리를 낼 수 있음). 아이폰은 무음 모드면 안 들릴 수 있어요.</p>
     </div>
     <div>
@@ -141,7 +142,7 @@
     ['아침 실컷 45분', { feel: 'lots', poop: 1, wx: 'clear', min: 45, h: 8 }],
     ['새벽 한 시간', { feel: 'ok', poop: 0, wx: 'cloudy', min: 70, h: 6 }]
   ];
-  var w = { feel: '', poop: 1, wx: 'rain', min: 8, h: 23, c: '멍', you: '엄마', size: 's', dog: DOG[0][0], sound: true };
+  var w = { feel: '', poop: 1, wx: 'rain', min: 8, h: 23, c: '멍', you: '엄마', size: 's', dog: DOG[0][0], sound: true, mode: 'read' };
 
   function pick(l, i) { return l[Math.abs(w.h * 31 + w.min * 7 + i) % l.length]; }
   function say(s) {   // ~ → ", 멍" (말버릇 없음이면 지움), {you} → 호칭
@@ -171,14 +172,36 @@
     o.start(t); o2.start(t); o.stop(t + 0.08); o2.stop(t + 0.08);
   }
 
+  // 진짜 읽기(12/07 가르시아 "한글을 읽지는 못하나봐?") — 휴대폰에 들어 있는 한국어 읽기 목소리를 높고 빠르게(동물의숲 목소리도 말을 빠르고 높게 읽은 소리).
+  // 이 휴대폰 안 목소리만 고른다(localService) — 크롬 PC의 'Google 한국의'처럼 글을 서버로 보내는 목소리는 쓰지 않음
+  var SY = window.speechSynthesis, koVoice = null;
+  function findVoice() {
+    if (!SY) return null;
+    var vs = SY.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
+    return vs.filter(function (v) { return v.localService; })[0] || null;
+  }
+  if (SY) { koVoice = findVoice(); SY.onvoiceschanged = function () { koVoice = findVoice(); voiceNote(); }; }
+  var PITCH = { s: 2, m: 1.6, l: 1.15 }, RATE = { s: 1.55, m: 1.45, l: 1.3 };
+  function speak(s) {
+    if (!w.sound || w.mode !== 'read' || !SY || !koVoice) return false;
+    SY.cancel();
+    var u = new SpeechSynthesisUtterance(s.replace(/~/g, ''));
+    u.lang = 'ko-KR'; u.voice = koVoice; u.pitch = PITCH[w.size]; u.rate = RATE[w.size]; u.volume = 1;
+    SY.speak(u); return true;
+  }
+  function voiceNote() {
+    var el = document.getElementById('vnote'); if (!el) return;
+    el.textContent = !SY ? '이 브라우저는 읽기 목소리가 없어요 — 옹알이로 나와요.' : koVoice ? '읽는 목소리: ' + koVoice.name + ' (이 휴대폰 안 목소리)' : '이 기기엔 휴대폰 안 한국어 목소리가 없어요 — 옹알이로 나와요.';
+  }
+  var reading = false;
   var phone = document.getElementById('phone'), txt = document.getElementById('txt'), timer = null, queue = [], cur = '', pos = 0;
   function face() { return w.dog.slice(-1) === '/' ? w.dog + (lines().length > 1 ? 'r_proud' : 'o_happy') + '.png' : w.dog; }
   function typeNext() {
     if (pos >= cur.length) { phone.classList.remove('talking'); phone.classList.add('wait'); timer = null; return; }
     var ch = cur[pos++]; txt.textContent = cur.slice(0, pos);
     var nextIsEnd = /^[\s!?.~,]*$/.test(cur.slice(pos));
-    if (/[가-힣]/.test(ch)) blip(ch, nextIsEnd);
-    var pause = /[.!?]/.test(ch) ? 260 : ch === ',' ? 140 : ch === ' ' ? 30 : 48;
+    if (!reading && /[가-힣]/.test(ch)) blip(ch, nextIsEnd);
+    var pause = reading ? (/[.!?,]/.test(ch) ? 120 : ch === ' ' ? 20 : 62) : /[.!?]/.test(ch) ? 260 : ch === ',' ? 140 : ch === ' ' ? 30 : 48;
     timer = setTimeout(typeNext, pause);
   }
   function sayNext() {
@@ -186,17 +209,19 @@
     if (!queue.length) { phone.classList.remove('wait', 'talking'); phone.classList.add('done'); return; }
     cur = queue.shift(); pos = 0; txt.textContent = '';
     phone.classList.remove('wait'); phone.classList.add('talking');
+    reading = speak(cur);
     timer = setTimeout(typeNext, 120);
   }
   function start() {
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
+    try { if (SY) { SY.cancel(); SY.speak(new SpeechSynthesisUtterance(' ')); } } catch (e) { /* 아이폰은 누른 순간에 한 번 열어 둬야 뒤에 읽어 줌 */ }
     clearTimeout(timer); queue = lines();
     document.getElementById('dogimg').src = face();
     document.getElementById('nm').textContent = '초코';
     phone.className = 'phone go';
     setTimeout(function () { phone.classList.add('boxon'); sayNext(); }, 450);
   }
-  function reset() { clearTimeout(timer); phone.className = 'phone'; txt.textContent = ''; }
+  function reset() { clearTimeout(timer); if (SY) SY.cancel(); phone.className = 'phone'; txt.textContent = ''; }
   phone.addEventListener('click', function (e) {
     if (!phone.classList.contains('go')) return start();
     if (phone.classList.contains('done')) return reset();
@@ -219,6 +244,7 @@
   group('말버릇', 'c', CATCH);
   group('나를 부르는 말', 'you', YOU);
   group('목소리(크기)', 'size', SIZE);
+  group('목소리', 'mode', [['read', '진짜 읽기'], ['babble', '옹알이']]);
   group('소리', 'sound', [[true, '켜기'], [false, '끄기']]);
   group('그림', 'dog', DOG);
   group('걸은 시간', 'min', [6, 8, 25, 45, 70], function (m) { return m + '분'; });
@@ -240,7 +266,7 @@
       r[2].forEach(function (l) { var li = document.createElement('li'); li.textContent = say(l); tr.cells[1].firstChild.appendChild(li); }); });
     ACK.forEach(function (r) { var tr = t2.insertRow(); tr.innerHTML = '<td class="k"></td><td></td>'; tr.cells[0].textContent = r[0]; tr.cells[1].textContent = say(r[2]); });
   }
-  sync();
+  sync(); voiceNote();
 })();
 </script>
 </body>
