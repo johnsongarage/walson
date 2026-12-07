@@ -1075,3 +1075,27 @@ Keep the bottom-right corner of the picture empty.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
 Wide image (16:9).
 ```
+
+## ⑱ 직업 소품 — 입에 무는 판 (12/07 가르시아 "입에 무는 버전") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+⑰(앞발 옆 바닥)과 같은 셋을 입에 문 모양으로. 개 그림은 그대로 두고 앱이 소품을 입 위에 얹음 — 무는 곳(얇은 손잡이·가장자리)이 입을 가리고 소품 몸은 가슴 앞에 매달림. 입 벌린 표정(신남·짖기·졸림 하품)에선 앱이 소품을 툭 떨어뜨리는 연출로(입을 벌리면 떨어지는 게 자연스러움). 결재판·봉투는 가운데를 물고 아래로, 프라이팬은 손잡이 끝을 물고 팬이 옆으로.
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = boss clipboard, middle = chef frying pan, right = cafe paper bag.
+
+Each object is drawn exactly as it would look while being carried in the mouth of the dog in the attached image, with the dog facing the viewer - but draw ONLY the object, no dog. Seen from the front, at the dog's eye level.
+- Size: as if carried by that dog - the clipboard and the bag are about as wide as the dog's head, the frying pan about the same.
+- The bite spot (the part inside the dog's mouth) is a plain, thin part, about as wide as the dog's mouth, with nothing drawn on it: no teeth, no tooth marks, no drool.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss clipboard: a dark brown leather approval folder hanging straight down, carried by the middle of its top edge (that top-edge middle is the bite spot), a gold clip at the top, a white sheet with a few grey lines (lines only, no writing) and a small round red stamp mark, the front facing the viewer.
+Middle - chef frying pan: a black frying pan carried by the end of its handle (the handle end is the bite spot); the handle points straight out to the right side of the picture and the pan hangs at its end, tilted a little so the fried egg inside faces the viewer.
+Right - cafe paper bag: a small brown paper takeout bag with a twisted paper rope handle, hanging straight down, carried by the middle of the handle (the top of the handle is the bite spot), a cream coffee bean shape on the front (a shape only, no letters).
+
+No dog, no mouth, no teeth, no paws, no person. No text, no letters, no logos with letters, no numbers, no labels under the objects. No frames, no grid lines, no ground, no shadows, no sparkles, no steam, no motion lines, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
