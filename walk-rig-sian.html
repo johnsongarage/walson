@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>그림 강아지 걷기 비교</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 그림 강아지 걷기 비교(2026-12-07 가르시아 "이사이트의 앱으로 걷기구현이 이강아지로 가능하겟어?" → "지금 그림으로 먼저 비교 시안 만들어줘").
+     받은 옆모습 포메 한 장(sian-ref/walk-rig/pom_side.png — 초록 바탕을 뺀 것, 원본 pom_side_src.png)을 다리 넷·꼬리·몸으로 잘라
+     걷기 정답(walk-guide-sian.html — 가까운 뒤 → 가까운 앞 → 먼 뒤 → 먼 앞)대로 다리를 어깨·엉덩이에서 흔든다(무릎 없음 — 들 때 다리를 살짝 줄여 굽힌 것처럼).
+     코드 강아지(정답)와 나란히. 주소로만 여는 시안 — 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #2b2320; background: #fffaf0; padding: 14px 12px 40px; font-size: 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 24px 0 6px; }
+  p.note { font-size: 15px; line-height: 1.6; color: #5e524b; margin: 0 0 10px; word-break: keep-all; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .row > span { font-size: 14px; color: #5e524b; min-width: 44px; }
+  .chip { font: inherit; font-size: 15px; font-weight: 800; padding: 8px 12px; border: 2px solid #2b2320; border-radius: 999px; background: #fff; color: #2b2320; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #f0b630; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .cell { background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 8px; }
+  .cell b { display: block; font-size: 15px; margin: 0 0 4px; }
+  .cell small { display: block; font-size: 14px; color: #5e524b; margin-top: 4px; word-break: keep-all; }
+  canvas { display: block; width: 100%; height: auto; background: #f6ecd9; border-radius: 8px; }
+  .tiny canvas { background: #e9dcc6; }
+  .box { background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; word-break: keep-all; }
+  input[type=range] { width: 160px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>그림 강아지 걷기 비교</h1>
+  <p class="note">받은 포메 그림 한 장을 다리 넷·꼬리·몸으로 잘라, 정답 강아지와 같은 발 차례로 움직였어요. 지금 그림은 작은 판(152×138)이라 크게 보면 흐려요.</p>
+
+  <div class="row"><span>빠르기</span><input id="spd" type="range" min="0.3" max="1.6" step="0.1" value="0.8"><span id="spdv">0.8초에 한 걸음</span></div>
+  <div class="row"><span>보폭</span><input id="str" type="range" min="0.2" max="0.9" step="0.05" value="0.5"><span id="strv">0.50</span></div>
+  <div class="row" id="opts"></div>
+
+  <h2>① 크게</h2>
+  <div class="grid4" id="big"></div>
+
+  <h2>② 앱 크기로(방 강아지 44점)</h2>
+  <p class="note">방에서 걸어가는 모습 — 휴대폰에서 열면 실제 크기예요.</p>
+  <div class="grid4 tiny" id="tiny"></div>
+
+  <h2>보고 정할 것</h2>
+  <div class="box"><ul>
+    <li>무릎이 없어서 다리가 통째로 흔들려요. 다리가 짧고 털에 묻힌 개(포메·말티즈·비숑)는 괜찮고, 다리 긴 개(보더콜리·리트리버)는 막대처럼 보일 수 있어요.</li>
+    <li>다리를 잘라 낸 자리는 몸 아랫단이 가려요. [자른 자리 보기]로 어디를 잘랐는지 볼 수 있어요.</li>
+    <li>더 깔끔하게: 그림 AI에 '다리 없는 몸 + 다리 넷 따로' 부품 판을 받으면 잘린 털끝이 안 보여요. 큰 원본이면 지금 그림으로도 훨씬 또렷해요.</li>
+  </ul></div>
+</div>
+<script>
+(function () {
+  // ── 강아지(오른쪽 보기, 땅 y = 0, 위는 음수) ──
+  var C = { out: '#5b3b28', coat: '#f4d4a8', far: '#d9b07c', belly: '#fbe8cc', ear: '#e6b47c', nose: '#3a2418', cheek: '#f2a7a0' };
+  var LOOK = 'color';   // color = 샘플 개 · guide = 안내(몸 흰색 · 가까운 다리 진하게 · 먼 다리 옅게)
+  var SH = { x: 17, y: -27 }, HP = { x: -17, y: -27 }, UP = 14.5, LO = 14.5;
+  var STRIDE = 20, DUTY = 0.62;
+  // 다리: 차례(걸음 한 바퀴 0~1 중 발을 내딛는 때) — 옆 차례 걸음: 가까운 뒤 0 → 가까운 앞 .25 → 먼 뒤 .5 → 먼 앞 .75
+  var LEGS = [
+    { id: 'fh', front: false, near: false, off: 0.5 },
+    { id: 'ff', front: true, near: false, off: 0.75 },
+    { id: 'nh', front: false, near: true, off: 0.0 },
+    { id: 'nf', front: true, near: true, off: 0.25 }
+  ];
+  function foot(leg, t) {
+    var u = ((t - leg.off) % 1 + 1) % 1, base = leg.front ? SH.x + 2 : HP.x - 1, lift = leg.front ? 7 : 6, x, y;
+    if (u < DUTY) { x = base + STRIDE / 2 - STRIDE * (u / DUTY); y = 0; }
+    else { var s = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s); x = base - STRIDE / 2 + STRIDE * e; y = -lift * Math.sin(Math.PI * s); }
+    return { x: x, y: y, swing: u >= DUTY };
+  }
+  function ik(r, f, a, b, fwd) {
+    var dx = f.x - r.x, dy = f.y - r.y, d = Math.min(a + b - 0.01, Math.max(Math.abs(a - b) + 0.01, Math.hypot(dx, dy)));
+    var base = Math.atan2(dy, dx), al = Math.acos((a * a + d * d - b * b) / (2 * a * d));
+    var j1 = { x: r.x + a * Math.cos(base + al), y: r.y + a * Math.sin(base + al) }, j2 = { x: r.x + a * Math.cos(base - al), y: r.y + a * Math.sin(base - al) };
+    return fwd ? (j1.x > j2.x ? j1 : j2) : (j1.x < j2.x ? j1 : j2);
+  }
+  function limb(g, pts, fill, w) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = C.out; g.lineWidth = w + 3; g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); g.stroke();
+    g.strokeStyle = fill; g.lineWidth = w; g.stroke();
+    var p = pts[pts.length - 1]; g.fillStyle = fill; g.strokeStyle = C.out; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(p.x + 1.5, p.y - 2, 5, 3.4, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  function blob(g, x, y, rx, ry, fill, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke(); }
+  function dog(g, t) {
+    var guide = LOOK === 'guide';
+    var coat = guide ? '#ffffff' : C.coat, far = guide ? '#c9c9c9' : C.far, near = guide ? '#3a3a3a' : C.coat;
+    var bob = -1.2 * Math.cos(4 * Math.PI * t) - 1.2;   // 한 걸음에 두 번 오르내림
+    var tilt = 0.025 * Math.sin(4 * Math.PI * t + 0.6);
+    g.save(); g.translate(0, bob);
+    var lp = LEGS.map(function (L) { var f = foot(L, t); f.y -= bob; return { L: L, f: f }; });
+    lp.forEach(function (q) {   // 먼 다리 먼저
+      if (q.L.near) return;
+      var r = q.L.front ? SH : HP, j = ik(r, q.f, UP, LO, q.L.front);
+      limb(g, [r, j, q.f], far, 9);
+    });
+    g.save(); g.translate(0, -27); g.rotate(tilt); g.translate(0, 27);
+    // 꼬리(한 걸음에 한 번 흔들)
+    var wag = 0.35 * Math.sin(2 * Math.PI * t);
+    g.save(); g.translate(-27, -36); g.rotate(-0.9 + wag); blob(g, -6, -6, 9, 6, coat, 0.5); g.restore();
+    // 몸
+    blob(g, 0, -31, 27, 14, coat);
+    if (!guide) { g.beginPath(); g.ellipse(4, -22, 16, 5, 0, 0, Math.PI); g.fillStyle = C.belly; g.fill(); }
+    g.restore();
+    lp.forEach(function (q) {   // 가까운 다리
+      if (!q.L.near) return;
+      var r = q.L.front ? SH : HP, j = ik(r, q.f, UP, LO, q.L.front);
+      limb(g, [r, j, q.f], near, 10);
+    });
+    // 머리(몸보다 덜 흔들림)
+    g.save(); g.translate(0, 0.6 * Math.cos(4 * Math.PI * t));
+    blob(g, 30, -52, 17, 16, coat);
+    blob(g, 44, -46, 8, 6, coat);   // 주둥이
+    blob(g, 22, -64, 6, 9, guide ? '#ffffff' : C.ear, -0.5);   // 귀
+    if (!guide) {
+      g.fillStyle = C.nose; g.beginPath(); g.ellipse(51, -48, 2.6, 2.1, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2b1a12'; g.beginPath(); g.ellipse(36, -55, 2.6, 3.2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(36.8, -56.2, 0.9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = C.cheek; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(36, -46, 3.2, 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = C.out; g.lineWidth = 1.4; g.beginPath(); g.arc(45, -43, 2.6, 0.2, Math.PI - 0.4); g.stroke();
+    }
+    g.restore();
+    g.restore();
+  }
+
+  // ── 그림 강아지(받은 그림 한 장 → 몸·꼬리·다리 넷) — 그림 좌표(152×138, 땅 y 129) ──
+  var GROUND = 129, TOPY = 5;
+  var RIG = [   // x0~x1 = 잘라 낸 세로 띠(이웃 다리와 3점씩 겹쳐 — 엇갈릴 때 사이 털이 비지 않게) · p = 흔드는 축(엉덩이·어깨) · 다리 차례는 정답과 같은 off
+    { id: 'fh', near: false, front: false, off: 0.5, x0: 44, x1: 63, p: { x: 55, y: 97 } },
+    { id: 'ff', near: false, front: true, off: 0.75, x0: 104, x1: 122, p: { x: 113, y: 97 } },
+    { id: 'nh', near: true, front: false, off: 0.0, x0: 24, x1: 50, p: { x: 37, y: 95 } },
+    { id: 'nf', near: true, front: true, off: 0.25, x0: 86, x1: 110, p: { x: 97, y: 96 } }
+  ];
+  var CUT = 99, BODY_CUT = 105, FADE0 = 86;   // 다리 조각은 y 86부터(99까지 옅게) · 몸은 105 아래 다리 띠만 비움(99~105는 몸에도 남겨 다리가 엇갈릴 때 틈이 안 보이게)
+  var TAIL_P = { x: 42, y: 60 };
+  function isTail(x, y) { return (y < 57 && x < 50) || (x < 31 && y < 80); }
+  var P = null, SHOW_CUT = false;
+  var img = new Image();
+  img.onload = function () {
+    var W = img.width, H = img.height;
+    function cv() { var c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+    var src = cv(), sg = src.getContext('2d'); sg.drawImage(img, 0, 0);
+    var sd = sg.getImageData(0, 0, W, H).data;
+    function piece(keep) {   // keep(x, y) → 0~1 (그 점을 이 조각에 얼마나)
+      var c = cv(), g = c.getContext('2d'), d = g.createImageData(W, H);
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+        var i = (y * W + x) * 4, k = keep(x, y); if (!k) continue;
+        d.data[i] = sd[i]; d.data[i + 1] = sd[i + 1]; d.data[i + 2] = sd[i + 2]; d.data[i + 3] = sd[i + 3] * k;
+      }
+      g.putImageData(d, 0, 0); return c;
+    }
+    P = {
+      body: piece(function (x, y) {
+        if (isTail(x, y)) return 0;
+        for (var j = 0; j < RIG.length; j++) if (x >= RIG[j].x0 && x < RIG[j].x1 && y >= BODY_CUT) return 0;
+        return 1;
+      }),
+      tail: piece(function (x, y) { return isTail(x, y) ? 1 : 0; }),
+      tailBase: piece(function (x, y) { return isTail(x, y) && x >= 22 ? 1 : 0; }),   // 꼬리가 흔들려 몸과 벌어지는 틈 메우기(안 움직이는 밑자락)
+      legs: RIG.map(function (L) {
+        return piece(function (x, y) {
+          if (x < L.x0 || x >= L.x1 || y < FADE0) return 0;
+          return Math.min(1, (y - FADE0) / (CUT - FADE0));
+        });
+      })
+    };
+  };
+  img.src = 'sian-ref/walk-rig/pom_side.png';
+  var KSTR = 0.5;
+  function rig(g, t) {
+    if (!P) return;
+    var bob = -1.2 * Math.cos(4 * Math.PI * t) - 1.2, tilt = 0.02 * Math.sin(4 * Math.PI * t + 0.6);
+    g.save(); g.translate(-76, -GROUND + bob);   // 그림 가운데 아래 = 땅 점
+    function leg(j) {
+      var L = RIG[j], len = GROUND - L.p.y, S = KSTR * len;
+      var u = ((t - L.off) % 1 + 1) % 1, dx, lift = 0;
+      if (u < DUTY) dx = S / 2 - S * (u / DUTY);
+      else { var s = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s); dx = -S / 2 + S * e; lift = (L.front ? 0.24 : 0.2) * len * Math.sin(Math.PI * s); }
+      var th = -Math.asin(Math.max(-0.9, Math.min(0.9, dx / len)));
+      var sy = (len - lift) / len / Math.cos(th) - bob / len;   // 디딘 발은 땅에 붙게(흔들어 짧아진 만큼·몸 오르내림만큼 늘림), 든 발은 줄여 굽힌 것처럼
+      g.save(); g.translate(L.p.x, L.p.y); g.rotate(th); g.scale(1, sy); g.translate(-L.p.x, -L.p.y);
+      g.drawImage(P.legs[j], 0, 0); g.restore();
+    }
+    leg(0); leg(1);
+    g.save(); g.translate(76, 80); g.rotate(tilt); g.translate(-76, -80);
+    var wag = 0.12 * Math.sin(2 * Math.PI * t);
+    g.drawImage(P.tailBase, 0, 0);
+    g.save(); g.translate(TAIL_P.x, TAIL_P.y); g.rotate(wag); g.translate(-TAIL_P.x, -TAIL_P.y); g.drawImage(P.tail, 0, 0); g.restore();
+    g.drawImage(P.body, 0, 0);
+    g.restore();
+    leg(2); leg(3);
+    if (SHOW_CUT) {
+      g.lineWidth = 0.8; g.strokeStyle = 'rgba(220,40,90,.9)'; g.fillStyle = 'rgba(220,40,90,.9)';
+      RIG.forEach(function (L) { g.strokeRect(L.x0, FADE0, L.x1 - L.x0, GROUND + 2 - FADE0); g.beginPath(); g.arc(L.p.x, L.p.y, 1.6, 0, 7); g.fill(); });
+      g.beginPath(); g.moveTo(0, CUT); g.lineTo(152, CUT); g.setLineDash([2, 2]); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(TAIL_P.x, TAIL_P.y, 1.6, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  // 한 칸 그리기 — kind 'code'(정답 강아지, 키 72) · 'pic'(그림 강아지, 키 126)
+  function frame(c, t, kind, opt) {
+    var g = c.getContext('2d'), w = c.width, h = c.height, s = opt.hh / (kind === 'pic' ? 126 : 72);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    if (opt.ground) { g.strokeStyle = 'rgba(91,59,40,.25)'; g.lineWidth = Math.max(1, s); g.setLineDash([6 * DPR, 6 * DPR]); g.lineDashOffset = opt.scroll || 0; g.beginPath(); g.moveTo(0, opt.gy + 1); g.lineTo(w, opt.gy + 1); g.stroke(); g.setLineDash([]); }
+    g.translate(opt.x != null ? opt.x : w / 2, opt.gy); g.scale(s, s);
+    if (kind === 'pic') rig(g, t); else dog(g, t);
+  }
+  var DPR = window.devicePixelRatio || 1, cyc = 0.8, t0 = performance.now(), views = [];
+  function mk(box, title, sub, cssW, cssH) {
+    var d = document.createElement('div'); d.className = 'cell';
+    d.innerHTML = '<b>' + title + '</b>';
+    var c = document.createElement('canvas'); c.width = Math.round(cssW * DPR); c.height = Math.round(cssH * DPR); c.style.maxWidth = cssW + 'px';
+    d.appendChild(c); if (sub) { var s = document.createElement('small'); s.textContent = sub; d.appendChild(s); }
+    document.getElementById(box).appendChild(d); return c;
+  }
+  [['pic', '그림 강아지(포메)', '받은 그림 한 장을 잘라 움직임'], ['code', '정답 강아지', '코드로 그린 개 — 무릎까지']].forEach(function (m) {
+    var c = mk('big', m[1], m[2], 300, 220);
+    views.push(function (t, sec) { frame(c, t, m[0], { hh: (m[0] === 'pic' ? 170 : 130) * DPR, gy: 196 * DPR, ground: true, scroll: -sec * 38 * DPR * 1.6 / cyc }); });
+  });
+  var still = mk('big', '받은 그림 그대로', '움직이지 않음 — 비교용', 300, 220);
+  views.push(function () { var g = still.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, still.width, still.height); if (img.complete && img.naturalWidth) { var s = 170 * DPR / 126; g.drawImage(img, still.width / 2 - 76 * s, 196 * DPR - GROUND * s, 152 * s, 138 * s); } });
+  [['pic', '그림 강아지'], ['code', '정답 강아지']].forEach(function (m) {
+    var k = mk('tiny', m[1], '', 260, 70);
+    views.push(function (t, sec) {
+      var W = k.width, x = ((sec * 30 * DPR) % (W + 120 * DPR)) - 60 * DPR;
+      frame(k, t, m[0], { hh: 44 * DPR, gy: 58 * DPR, x: x });
+    });
+  });
+  function loop(now) {
+    var sec = (now - t0) / 1000, t = (sec / cyc) % 1;
+    views.forEach(function (f) { f(t, sec); });
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  document.getElementById('spd').addEventListener('input', function (e) { cyc = +e.target.value; document.getElementById('spdv').textContent = cyc.toFixed(1) + '초에 한 걸음'; });
+  document.getElementById('str').addEventListener('input', function (e) { KSTR = +e.target.value; document.getElementById('strv').textContent = KSTR.toFixed(2); });
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = '자른 자리 보기'; b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', function () { SHOW_CUT = !SHOW_CUT; b.setAttribute('aria-pressed', String(SHOW_CUT)); });
+  document.getElementById('opts').appendChild(b);
+})();
+</script>
+</body>
+</html>
