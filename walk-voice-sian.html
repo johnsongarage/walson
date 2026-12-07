@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>산책 끝 우리 개 한마디 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 산책 끝 우리 개 한마디 시안(2026-12-07 가르시아 "개는 사랑하지만 산책은 숙제일 수 있다는 가정 · 그들에게 의미를 주는 앱" → "그 방향 맞아 시안 만들어줘").
+     짤을 더 찍어 내지 않는다 — 우리 개 사진은 이미 많다. 캐릭터는 진짜 사진이 못 하는 일 하나만: 개가 말한다.
+     ① 통역 — 견주에겐 20분 숙제였던 산책이 개에겐 무엇이었는지(산책 끝 답·분·시각·하늘로, 묻는 것 더하지 않음)
+     ② 알아봐 주기 — 비·눈·늦은 밤·이른 아침·짧게라도 나간 날만. 매번 하면 값싸진다. 탓하는 말·재촉은 없다.
+     말은 아래 VOICE 표 한 곳에서 고르고, 같은 산책은 늘 같은 말(시각·분으로 고름). 주소로만 여는 시안 — 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg);
+    padding: 18px 14px calc(40px + env(safe-area-inset-bottom, 0px)); font-size: 16px; line-height: 1.55; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 900; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { margin: 0 0 18px; font-size: 15px; color: var(--ink-soft); word-break: keep-all; max-width: 680px; }
+  h2.part { font-size: 18px; font-weight: 900; margin: 30px 0 10px; }
+  .note { margin: 8px 2px 0; font-size: 14px; color: var(--ink-soft); word-break: keep-all; }
+  .grid { display: grid; grid-template-columns: 330px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .phone { margin: 0 auto; } }
+
+  /* 휴대폰 틀 — 산책 끝: 흐린 밤하늘 위 기록 판이 저장되어 내려가고 우리 개가 올라와 말한다 */
+  .phone { position: relative; width: 320px; height: 620px; border-radius: 34px; overflow: hidden; background: #0d1230;
+    border: 8px solid #1d1d22; box-shadow: 0 10px 30px rgba(0,0,0,.25); cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .sky { position: absolute; inset: 0; background:
+      radial-gradient(1.4px 1.4px at 22% 18%, #fff8, transparent), radial-gradient(1.2px 1.2px at 70% 12%, #fff9, transparent),
+      radial-gradient(1.6px 1.6px at 48% 30%, #ffe9a8, transparent), radial-gradient(1.2px 1.2px at 84% 34%, #fff7, transparent),
+      radial-gradient(1.2px 1.2px at 12% 42%, #fff6, transparent), radial-gradient(1.5px 1.5px at 60% 46%, #ffe9a8cc, transparent),
+      linear-gradient(#0b1030, #1a2150 60%, #2a2d5a); filter: blur(var(--sky-blur, 0px)); transition: filter .8s; }
+  .sheet { position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 22px; background: #1f2552; color: #eef0ff;
+    padding: 16px 16px 14px; transition: transform .5s cubic-bezier(.5,0,.8,.4), opacity .5s; }
+  .sheet h4 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+  .sheet .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sheet .chip { padding: 6px 11px; border-radius: 999px; font-size: 14px; font-weight: 700; background: #2c3366; color: #cfd3ff; }
+  .sheet .chip.on { background: #ffe9a8; color: #2a2440; }
+  .sheet .save { display: block; width: 100%; margin-top: 4px; padding: 12px; border: 0; border-radius: 14px; background: #ffe9a8; color: #2a2440; font: inherit; font-weight: 900; font-size: 16px; }
+  .phone.saved .sheet { transform: translateY(115%); opacity: 0; }
+  .phone.saved .sky { --sky-blur: 0px; }
+
+  .dog { position: absolute; left: 50%; bottom: 46px; width: 132px; height: 132px; transform: translate(-50%, 160px) scale(.6); opacity: 0;
+    transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .3s; image-rendering: pixelated; }
+  .dog img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  .phone.dogin .dog { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  .bub { position: absolute; left: 16px; right: 16px; padding: 12px 14px; border-radius: 16px; background: #fffaf0; color: #2a2440;
+    font-size: 16px; font-weight: 700; line-height: 1.45; word-break: keep-all; text-align: center; opacity: 0; transform: translateY(8px) scale(.92);
+    transition: opacity .25s, transform .3s cubic-bezier(.2,1.4,.4,1); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+  .bub.on { opacity: 1; transform: none; }
+  .bub.b1 { bottom: 196px; }
+  .bub.b2 { bottom: 196px; background: #ffe9a8; }
+  .bub::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: inherit; }
+  .bub.b1::after { border-top-color: #fffaf0; } .bub.b2::after { border-top-color: #ffe9a8; }
+  .bub .who { display: block; font-size: 13px; font-weight: 800; color: #8a7f9c; margin-bottom: 2px; }
+  .next { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 14px; color: #cfd3ff; opacity: 0; transition: opacity .4s; }
+  .phone.end .next { opacity: .85; }
+  .star { position: absolute; left: 50%; top: 22%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff3c4;
+    box-shadow: 0 0 18px 8px #ffe9a866; opacity: 0; transition: opacity .6s; }
+  .phone.end .star { opacity: 1; }
+
+  /* 고르는 칸 */
+  .ctl { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 14px 16px; }
+  .ctl .lab { font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 10px 0 6px; }
+  .ctl .lab:first-child { margin-top: 0; }
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opts button, .presets button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--bg); color: var(--ink);
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .opts button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .presets button { background: var(--panel); }
+  .why { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 14px; color: var(--ink-soft); word-break: keep-all; }
+  .why b { color: var(--ink); }
+  .replay { margin-top: 10px; padding: 9px 14px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-weight: 800; cursor: pointer; }
+
+  /* 규칙표 */
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 14px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--panel-border); word-break: keep-all; }
+  th { font-size: 14px; color: var(--ink-soft); font-weight: 800; background: var(--bg); }
+  td.k { width: 30%; font-weight: 800; }
+  td ul { margin: 0; padding-left: 18px; }
+  .plan li { margin-bottom: 6px; word-break: keep-all; }
+</style>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>산책 끝 — 우리 개 한마디</h1>
+  <p class="sub">산책이 숙제인 사람에게, 그 숙제가 개에게 무엇이었는지(통역)와 힘든 날 나가 준 걸 안다는 것(알아봐 주기)만 말한다. 짤을 더 만들지 않고, 묻는 것도 더하지 않는다.</p>
+
+  <div class="grid">
+    <div>
+      <div class="phone" id="phone" aria-label="산책 끝 화면 미리 보기 — 누르면 다음">
+        <div class="sky"></div>
+        <div class="star"></div>
+        <div class="sheet" id="sheet">
+          <h4>오늘 산책 어땠어요?</h4>
+          <div class="row" id="sh-feel"></div>
+          <h4>응가 치웠나요?</h4>
+          <div class="row" id="sh-poop"></div>
+          <h4>하늘은요?</h4>
+          <div class="row" id="sh-wx"></div>
+          <button class="save" type="button">저장하기</button>
+        </div>
+        <div class="bub b1" id="b1"></div>
+        <div class="bub b2" id="b2"></div>
+        <div class="dog"><img id="dogimg" alt="우리 개"></div>
+        <div class="next">누르면 하늘로 ›</div>
+      </div>
+      <button class="replay" type="button" id="replay">처음부터 다시</button>
+    </div>
+
+    <div>
+      <div class="presets" id="presets"></div>
+      <div class="ctl" id="ctl"></div>
+      <div class="why" id="why"></div>
+    </div>
+  </div>
+
+  <h2 class="part">고르는 규칙</h2>
+  <p class="note">위에서 아래로 먼저 맞는 줄 하나. 같은 산책은 늘 같은 말(시작 시각·분으로 고름). 역할을 입었으면 알아봐 주기 말만 그 역할 말투로.</p>
+  <h3 style="font-size:16px;margin:16px 0 8px">① 통역 — 개에게 이 산책은</h3>
+  <table id="t1"><tr><th>조건</th><th>말(하나를 고름)</th></tr></table>
+  <h3 style="font-size:16px;margin:18px 0 8px">② 알아봐 주기 — 힘든 날만</h3>
+  <table id="t2"><tr><th>조건</th><th>말</th></tr></table>
+  <p class="note">맞는 줄이 없으면 ②는 안 나온다(평범한 날엔 통역 한마디만).</p>
+
+  <h2 class="part">앱에 넣을 때</h2>
+  <ul class="plan">
+    <li><b>자리</b>: 산책 끝 기록 판 [저장하기] → 판이 내려가고 → 우리 개가 올라와 한마디(②가 있으면 이어서) → 하늘로. 약 3~4초, 화면을 누르면 바로 넘어감. 하늘에선 별·문장이 그대로.</li>
+    <li><b>묻는 것은 늘리지 않는다</b>: 재료는 지금 판의 답(어땠어요·응가·하늘)과 분·시작 시각뿐. 하나도 안 눌러도 시각·분으로 한마디가 나온다.</li>
+    <li><b>다녀와서 적은 산책·5분 미만도</b> 같은 길(별은 없어도 한마디는 있음 — 11/17 "짤은 인질로 잡지 않는다").</li>
+    <li><b>그림</b>: 새로 그리지 않는다. 사진으로 그린 우리 개 → 있으면 움직임 컷(웃기·뿌듯·지침), 없으면 그 한 장 / 견종 도트.</li>
+    <li><b>탓하지 않는다</b>: "다음엔 더"·"오늘은 짧았네" 같은 재촉·아쉬움은 넣지 않는다. 짧은 날도 나간 것만 알아본다.</li>
+    <li><b>재 볼 숫자</b>: 이 한마디를 넣고 7일 안 다시 산책하는 기기 비율(지금 통계 요약 그대로) — 말이 숙제를 덜 지겹게 했는지.</li>
+    <li><b>나중</b>: 말은 <code>star-memory.js</code> 옆 한 파일(VOICE 표)로, 역할 말투는 <code>azit-role.js</code> 역할마다 한 줄. [아지트] 산책 보고 상황극은 그대로(아지트에 들어온 사람에겐 이어지는 이야기).</li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // 말 표 — 위에서부터 먼저 맞는 줄. when(w)이 참이면 그 줄의 lines에서 하나.
+  var TRANSLATE = [
+    { k: '냄새 실컷(실컷 킁킁)', when: function (w) { return w.feel === 'lots'; },
+      lines: ['오늘 전봇대마다 동네 소식 다 읽었어.', '냄새 지도 오늘 새로 그렸어.', '옆 동네 개가 다녀간 것까지 알아냈어.'] },
+    { k: '비', when: function (w) { return w.wx === 'rain'; },
+      lines: ['비 냄새는 맑은 날이랑 완전 달라.', '젖은 풀 냄새 최고였어.'] },
+    { k: '눈', when: function (w) { return w.wx === 'snow'; },
+      lines: ['눈 밟는 소리, 매번 처음 듣는 것 같아.', '눈 속에 코 박는 거 제일 좋아.'] },
+    { k: '응가 두 번 이상', when: function (w) { return w.poop >= 2; },
+      lines: ['두 번이나 개운했어. 오늘 몸이 가벼워.', '밖에서 다 해결했어. 시원해.'] },
+    { k: '응가 한 번', when: function (w) { return w.poop === 1; },
+      lines: ['밖에서 시원하게 해결했어.', '오늘 볼일 완료. 개운해.'] },
+    { k: '40분 넘게', when: function (w) { return w.min >= 40; },
+      lines: ['다리가 기분 좋게 묵직해. 오늘 밤 푹 잘 거야.', '오늘 동네 끝까지 가 봤어.'] },
+    { k: '10분 안 / 아쉬워요', when: function (w) { return w.min < 10 || w.feel === 'short'; },
+      lines: ['짧아도 바깥 공기는 다 맡았어.', '문 밖에 나간 것만으로 오늘 큰일 했어.'] },
+    { k: '아침(5~10시)', when: function (w) { return w.h >= 5 && w.h < 10; },
+      lines: ['아침 바람에 잠이 다 깼어.', '아침 냄새는 새것 같아.'] },
+    { k: '저녁(17~21시)', when: function (w) { return w.h >= 17 && w.h < 22; },
+      lines: ['저녁 냄새가 하루 중 제일 진해.', '퇴근한 개들 소식 다 들었어.'] },
+    { k: '밤(22시~)', when: function (w) { return w.h >= 22 || w.h < 5; },
+      lines: ['밤길은 조용해서 소리가 잘 들려.', '밤에는 동네가 다 내 거 같아.'] },
+    { k: '그 밖(낮)', when: function () { return true; },
+      lines: ['햇빛 냄새 잔뜩 묻혀 왔어.', '오늘 바깥 소식 접수 완료.'] }
+  ];
+  var ACK = [
+    { k: '비·눈', when: function (w) { return w.wx === 'rain' || w.wx === 'snow'; },
+      lines: ['젖는 거 싫었을 텐데, 나가 줬네. 알고 있어.', '이 날씨에 나가 준 거, 고마워.'],
+      boss: '우천 산책 결재 완료. 자네 오늘 고생했네.', chef: '궂은 날 장 보러 나가 주셨군요. 고마워요.' },
+    { k: '늦은 밤(22시~)', when: function (w) { return w.h >= 22 || w.h < 5; },
+      lines: ['피곤한 밤에 나가 준 거 알아.', '다들 자는 시간인데, 고마워.'],
+      boss: '야근 산책 결재. 수고 많았네.', chef: '늦은 밤 출장 산책, 수고하셨어요.' },
+    { k: '이른 아침(5~7시)', when: function (w) { return w.h >= 5 && w.h < 7; },
+      lines: ['이렇게 일찍 일어나 준 거 알아.'],
+      boss: '새벽 출근 결재. 부지런하군.', chef: '새벽 시장 같은 산책이었어요. 고마워요.' },
+    { k: '한 시간 넘게', when: function (w) { return w.min >= 60; },
+      lines: ['한 시간 넘게 같이 걸어 줬어. 다리 괜찮아?'],
+      boss: '장시간 현장 시찰 결재. 자네 다리부터 챙기게.', chef: '오늘 코스 요리처럼 길었어요. 고생하셨어요.' },
+    { k: '10분 안', when: function (w) { return w.min < 10; },
+      lines: ['바빴을 텐데 짧게라도 나가 준 게 어디야.'],
+      boss: '짧아도 결재는 결재. 다녀온 걸로 됐네.', chef: '간단한 한 접시도 요리죠. 고마워요.' }
+  ];
+
+  var FEEL = [['', '안 고름'], ['lots', '실컷 킁킁'], ['ok', '적당히'], ['short', '아쉬워요']];
+  var POOP = [[-1, '안 고름'], [0, '안 했어요'], [1, '한 번'], [2, '두 번 이상']];
+  var WX = [['', '안 고름'], ['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
+  var MIN = [6, 15, 25, 45, 70];
+  var HOUR = [[6, '아침 6시'], [8, '아침 8시'], [13, '낮 1시'], [19, '저녁 7시'], [23, '밤 11시']];
+  var ROLE = [['', '역할 없음'], ['boss', '사장'], ['chef', '요리사']];
+  // 그림 — 새로 그리지 않음. 역할 옷 입은 견종 컷(표정별)으로 흉내, 역할 없으면 견종 도트 한 장
+  var ART = {
+    '': { base: 'icons/dot-dogs/beagle.webp' },
+    boss: { dir: 'icons/dot-dogs/job/maltipoo_boss/' },
+    chef: { dir: 'icons/dot-dogs/job/bordercollie_chef/' }
+  };
+  var PRESETS = [
+    ['비 오는 밤 10분', { feel: '', poop: 1, wx: 'rain', min: 6, h: 23 }],
+    ['평범한 저녁 25분', { feel: 'ok', poop: -1, wx: '', min: 25, h: 19 }],
+    ['아침 실컷 45분', { feel: 'lots', poop: 1, wx: 'clear', min: 45, h: 8 }],
+    ['아무것도 안 고름', { feel: '', poop: -1, wx: '', min: 15, h: 13 }],
+    ['새벽 한 시간', { feel: 'ok', poop: 2, wx: 'cloudy', min: 70, h: 6 }]
+  ];
+  var w = { feel: 'ok', poop: 1, wx: '', min: 25, h: 19, role: '' };
+
+  function pick(list, salt) { return list[Math.abs(w.h * 31 + w.min * 7 + salt) % list.length]; }
+  function voice() {
+    var t = null, a = null, i;
+    for (i = 0; i < TRANSLATE.length; i++) if (TRANSLATE[i].when(w)) { t = { row: TRANSLATE[i], line: pick(TRANSLATE[i].lines, i) }; break; }
+    for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { var r = ACK[i]; a = { row: r, line: (w.role && r[w.role]) || pick(r.lines, i + 9) }; break; }
+    return { t: t, a: a };
+  }
+  function face(v) {
+    var A = ART[w.role];
+    if (!A.dir) return A.base;
+    var c = v.a ? 'r_proud' : (w.feel === 'lots' || w.poop >= 1) ? 'o_happy' : (w.min >= 40 || w.h >= 22) ? 'r_tired' : 'o_sit';
+    return A.dir + c + '.png';
+  }
+
+  // 고르는 칸
+  var ctl = document.getElementById('ctl');
+  function group(label, key, list) {
+    var lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = label; ctl.appendChild(lab);
+    var box = document.createElement('div'); box.className = 'opts'; box.dataset.key = key; ctl.appendChild(box);
+    list.forEach(function (o) {
+      var val = Array.isArray(o) ? o[0] : o, txt = Array.isArray(o) ? o[1] : o + '분';
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.dataset.v = JSON.stringify(val);
+      b.onclick = function () { w[key] = val; sync(); play(); };
+      box.appendChild(b);
+    });
+  }
+  group('걸은 시간', 'min', MIN);
+  group('나간 시각', 'h', HOUR);
+  group('오늘 산책 어땠어요', 'feel', FEEL);
+  group('응가', 'poop', POOP);
+  group('하늘', 'wx', WX);
+  group('우리 개 역할', 'role', ROLE);
+  var pre = document.getElementById('presets');
+  PRESETS.forEach(function (p) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = p[0];
+    b.onclick = function () { for (var k in p[1]) w[k] = p[1][k]; sync(); play(); };
+    pre.appendChild(b);
+  });
+
+  // 휴대폰 속 기록 판(보이기만)
+  function chips(id, list, cur) {
+    var el = document.getElementById(id); el.innerHTML = '';
+    list.slice(1).forEach(function (o) { var s = document.createElement('span'); s.className = 'chip' + (o[0] === cur ? ' on' : ''); s.textContent = o[1]; el.appendChild(s); });
+  }
+  function sync() {
+    [].forEach.call(ctl.querySelectorAll('.opts'), function (box) {
+      [].forEach.call(box.children, function (b) { b.classList.toggle('on', JSON.stringify(w[box.dataset.key]) === b.dataset.v); });
+    });
+    chips('sh-feel', FEEL, w.feel); chips('sh-poop', POOP, w.poop); chips('sh-wx', WX, w.wx);
+    var v = voice();
+    document.getElementById('why').innerHTML = '통역: <b>' + v.t.row.k + '</b> 줄' + (v.a ? ' · 알아봐 주기: <b>' + v.a.row.k + '</b> 줄' : ' · 알아봐 주기: 없음(평범한 날)');
+  }
+
+  // 재생 — 저장 → 판 내려감 → 우리 개 → ① → ② → 하늘로
+  var phone = document.getElementById('phone'), b1 = document.getElementById('b1'), b2 = document.getElementById('b2'), timers = [];
+  function later(ms, f) { timers.push(setTimeout(f, ms)); }
+  function play() {
+    timers.forEach(clearTimeout); timers = [];
+    var v = voice(), name = '초코';
+    phone.className = 'phone'; b1.className = 'bub b1'; b2.className = 'bub b2';
+    document.getElementById('dogimg').src = face(v);
+    b1.innerHTML = '<span class="who">' + name + '</span>' + v.t.line;
+    b2.innerHTML = v.a ? '<span class="who">' + name + '</span>' + v.a.line : '';
+    later(700, function () { phone.classList.add('saved'); });
+    later(1150, function () { phone.classList.add('dogin'); });
+    later(1550, function () { b1.classList.add('on'); });
+    var t = 1550 + Math.max(1800, v.t.line.length * 70);
+    if (v.a) {
+      later(t, function () { b1.classList.remove('on'); });
+      later(t + 250, function () { b2.classList.add('on'); });
+      t += 250 + Math.max(1800, v.a.line.length * 70);
+    }
+    later(t, function () { phone.classList.add('end'); });
+  }
+  phone.addEventListener('click', function () {
+    // 누르면 바로 다음 — 시안에선 끝 장면으로 건너뜀
+    if (phone.classList.contains('end')) return play();
+    timers.forEach(clearTimeout); timers = [];
+    phone.classList.add('saved', 'dogin', 'end'); b1.classList.remove('on');
+    if (b2.textContent) b2.classList.add('on'); else b1.classList.add('on');
+  });
+  document.getElementById('replay').onclick = play;
+
+  // 규칙표
+  function table(id, rows, ack) {
+    var t = document.getElementById(id);
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr'), extra = ack ? '<li>사장: ' + r.boss + '</li><li>요리사: ' + r.chef + '</li>' : '';
+      tr.innerHTML = '<td class="k">' + r.k + '</td><td><ul>' + r.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + extra + '</ul></td>';
+      t.appendChild(tr);
+    });
+  }
+  table('t1', TRANSLATE, false); table('t2', ACK, true);
+
+  sync(); play();
+})();
+</script>
+</body>
+</html>
