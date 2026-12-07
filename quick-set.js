@@ -61,7 +61,6 @@
     '.qs-dl{display:block;width:100%;margin-top:6px;padding:9px 10px;border:1px dashed var(--ink-soft);border-radius:999px;background:transparent;color:var(--ink-soft);' +
       'font:inherit;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;box-sizing:border-box;}' +
     '.qs-dl[hidden]{display:none;}' +
-    '.qs-try{flex:none;white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid var(--panel-border);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;}' +
     '.qs-note{margin:5px 4px 0;font-size:11.5px;font-weight:700;color:var(--ink-soft);text-align:center;word-break:keep-all;}';
   var cssDone = false;
   function addCss() {
@@ -144,35 +143,6 @@
         var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
         dpSeg.paint(dpNow);
         dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); box.appendChild(dpSec);
-        // 우리 개 목소리(12/07 — 산책 끝 우리 개가 말할 때 소리) — walk-voice.js walson_voice.sound. 이 휴대폰에만
-        var VK = 'walson_voice', vcSec = el('div', 'qs-sec'), vcRow = el('div', 'qs-row');
-        vcRow.appendChild(el('span', '', '우리 개 목소리'));
-        function vcGet() { try { var o = JSON.parse(localStorage.getItem(VK) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
-        var vcSeg = seg('우리 개 목소리', [['on', '켬'], ['off', '끔']], function (v) { var o = vcGet(); o.sound = v; try { localStorage.setItem(VK, JSON.stringify(o)); } catch (e) { /* 이번만 */ } vcSeg.paint(v); });
-        vcSeg.paint(vcGet().sound === 'off' ? 'off' : 'on');
-        vcRow.appendChild(vcSeg); vcSec.appendChild(vcRow); box.appendChild(vcSec);
-        // [들어보기] — 누른 순간 한 줄 읽어 보고, 이 휴대폰에 어떤 한국어 목소리가 있는지 한 줄로(12/07 "여전히 말하는 목소리는 안 나와")
-        var vcTry = el('button', 'qs-try', '들어보기'); vcTry.type = 'button';
-        var vcNote = el('p', 'qs-note', ''); vcNote.style.textAlign = 'left'; vcNote.style.margin = '0'; vcNote.style.flex = '1';
-        vcTry.onclick = function () {
-          var SY = window.speechSynthesis;
-          if (!SY || !window.SpeechSynthesisUtterance) { vcNote.textContent = '이 브라우저는 읽기 목소리를 못 써요 — 글자마다 옹알이로 나와요.'; return; }
-          var all = []; try { all = SY.getVoices() || []; } catch (e) { all = []; }
-          var ko = all.filter(function (v) { return /^ko/i.test(v.lang); }), loc = ko.filter(function (v) { return v.localService; });
-          if (!all.length) { vcNote.textContent = vcTry._n ? '이 브라우저엔 읽기 목소리가 없어요 — 옹알이로 나와요.' : '목소리를 찾는 중이에요 — 한 번 더 눌러 주세요.'; vcTry._n = 1; return; }
-          if (!loc.length) {
-            vcNote.textContent = ko.length ? '한국어 목소리 ' + ko.length + '개가 모두 인터넷 목소리예요(' + ko.map(function (v) { return v.name; }).join(', ') + ') — 지금은 옹알이로 나와요.'
-              : '이 휴대폰에 한국어 읽기 목소리가 없어요(목소리 ' + all.length + '개) — 옹알이로 나와요.';
-            return;
-          }
-          if (SY.speaking || SY.pending) SY.cancel();
-          var u = new SpeechSynthesisUtterance('바깥 냄새 잔뜩 묻혀 왔어, 멍!');
-          u.voice = loc[0]; u.lang = loc[0].lang; u.pitch = 1.6; u.rate = 1.45; u.volume = 1;
-          u.onerror = function (e) { vcNote.textContent = '읽기가 막혔어요(' + (e && e.error || '알 수 없음') + ') — ' + loc[0].name; };
-          SY.speak(u);
-          vcNote.textContent = '읽는 목소리: ' + loc[0].name + ' — 소리가 안 들리면 무음 모드·볼륨을 확인해 주세요.';
-        };
-        var vcRow2 = el('div', 'qs-row'); vcRow2.appendChild(vcTry); vcRow2.appendChild(vcNote); vcSec.appendChild(vcRow2);
         // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };

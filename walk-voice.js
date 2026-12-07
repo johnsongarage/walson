@@ -43,16 +43,16 @@
       lines: ['바빴을 텐데 잠깐이라도 나가 줬잖아~. 그걸로 충분해!'],
       boss: '짧아도 결재는 결재. 다녀온 걸로 됐네.', chef: '간단한 한 접시도 요리죠. 고마워요.' }
   ];
-  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, sound: 'off'면 소리 없음 }. 처음엔 멍·너·소리 켬
+  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, 예전 sound 칸은 안 씀 }. 처음엔 멍·너
   var SET_KEY = 'walson_voice';
   function settings() {
     var o = null; try { o = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); } catch (e) { o = null; }
     o = o && typeof o === 'object' ? o : {};
-    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '너', sound: o.sound !== 'off' };
+    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '너' };
   }
   function setSettings(patch) {
     var o = settings(); for (var k in patch) o[k] = patch[k];
-    try { localStorage.setItem(SET_KEY, JSON.stringify({ c: o.c, you: o.you, sound: o.sound ? 'on' : 'off' })); } catch (e) { /* 이번만 */ }
+    try { localStorage.setItem(SET_KEY, JSON.stringify({ c: o.c, you: o.you })); } catch (e) { /* 이번만 */ }
   }
   function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}/g, set.you); }
 
@@ -132,62 +132,19 @@
     '@keyframes wv-blink{50%{opacity:.2}}' +
     '@media (prefers-reduced-motion: reduce){.wv-dog,.wv-box{transition:none}.wv.talking .wv-dog img,.wv.wait .wv-more{animation:none}}';
 
-  // 옹알이 — 음성 파일 없이 글자(한글 음절)마다 짧은 소리, 모음으로 높낮이, 크기로 목소리 높이
-  var VOWEL = [4, 3, 5, 4, 2, 3, 5, 4, -1, 0, 1, 2, 0, -2, -1, 0, 1, -2, -1, 1, 6];   // 중성 21개 → 반음
-  var BASE = { s: 620, m: 470, l: 340 }, PITCH = { s: 2, m: 1.6, l: 1.15 }, RATE = { s: 1.55, m: 1.45, l: 1.3 };
-  var ac = null;
-  function blip(ch, last, size) {
-    if (!ac) return;
-    var code = ch.charCodeAt(0) - 0xac00; if (code < 0 || code > 11171) return;
-    try {
-      var v = Math.floor((code % 588) / 28), f = BASE[size] * Math.pow(2, (VOWEL[v] + (last ? 3 : 0) + (Math.random() * 1.2 - .6)) / 12);
-      var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), o2 = ac.createOscillator(), g2 = ac.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
-      o2.type = 'square'; o2.frequency.setValueAtTime(f * 2, t); g2.gain.value = 0.012;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
-      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(ac.destination);
-      o.start(t); o2.start(t); o.stop(t + 0.08); o2.stop(t + 0.08);
-    } catch (e) { /* 소리 없이 */ }
-  }
-  // 진짜 읽기 — 이 휴대폰 안 한국어 목소리(localService)만, 높고 빠르게. 글을 서버로 보내는 목소리(크롬 PC 'Google 한국의' 등)는 쓰지 않는다. 없으면 옹알이
-  var SY = window.speechSynthesis || null;
-  function koVoice() {
-    if (!SY) return null;
-    try { return SY.getVoices().filter(function (v) { return /^ko/i.test(v.lang) && v.localService; })[0] || null; } catch (e) { return null; }
-  }
-  if (SY) { try { SY.getVoices(); } catch (e) { /* 목록 미리 부르기 */ } }
-  // 누른 순간(저장 버튼)에 불러 소리를 열어 둔다 — 아이폰은 손가락이 닿은 순간이 아니면 소리·읽기를 막음
-  function prime() {
-    if (!settings().sound) return;
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
-    // 읽기는 여기서 열지 않는다 — show()가 같은 누름 안에서 첫 줄을 바로 읽음(아이폰은 빈 글자로 열면 안 열리기도 해서)
-  }
-  // 읽기 — 읽고 있을 때만 멈춘 뒤 말함(사파리는 멈춤 바로 뒤 말하기를 삼키기도 함)
-  function utter(text, voice, size) {
-    if (SY.speaking || SY.pending) SY.cancel();
-    var u = new SpeechSynthesisUtterance(text.replace(/~/g, ''));
-    u.lang = voice.lang || 'ko-KR'; u.voice = voice; u.pitch = PITCH[size]; u.rate = RATE[size]; u.volume = 1;
-    SY.speak(u);
-  }
-  function sizeOf(z) { return z === 'large' ? 'l' : z === 'medium' ? 'm' : 's'; }
+  // 소리는 없다(12/07 가르시아 "보이스는 다 빼" — 읽기 목소리·옹알이·짖는 소리 모두). 글자만 한 자씩
 
   // 보이기 — 말을 한 줄씩(누르면 다 찍힘 → 다음 줄, 가만히 두면 2초 뒤 다음), 다 말하면 done(). 말할 게 없거나 그림이 없으면 바로 done()
   function show(walk, done) {
     var fin = false, timers = [], typer = null, root = document.createElement('div');
     function end() {
       if (fin) return; fin = true; timers.forEach(clearTimeout); clearTimeout(typer);
-      try { if (SY && reading) SY.cancel(); } catch (e) { /* 그냥 */ }
       if (root.parentNode) root.parentNode.removeChild(root); if (done) done();
     }
-    var reading = false;
     try {
       var sp = speaker(walk), v = linesOf(walk, sp.role === 'boss' || sp.role === 'chef' ? sp.role : ''), pic = sp.pic(v.face);
       if (!v.say || !pic) { if (done) done(); return; }
-      var set = settings(), size = sizeOf(sp.size), voice = set.sound ? koVoice() : null;
-      var spoke1 = false;   // 첫 줄은 누른 순간(이 함수가 불린 그 자리)에 바로 읽기 시작 — 아이폰은 손가락이 닿은 순간이 아니면 읽기를 막음
-      if (voice) { try { utter(v.say, voice, size); spoke1 = true; } catch (e) { spoke1 = false; } }
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (set.sound && !voice && !ac) prime();
       if (!document.getElementById('wv-css')) { var s = document.createElement('style'); s.id = 'wv-css'; s.textContent = CSS; document.head.appendChild(s); }
       root.className = 'wv'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'polite');
       root.innerHTML = '<div class="wv-dog"><img alt=""></div><div class="wv-box"><span class="wv-name"></span><span class="wv-txt"></span><span class="wv-more">▾</span></div>';
@@ -206,8 +163,7 @@
       function type() {
         if (pos >= cur.length) { typer = null; waitNext(); return; }
         var ch = cur[pos++]; txt.textContent = cur.slice(0, pos);
-        if (!reading && set.sound && /[가-힣]/.test(ch)) blip(ch, /^[\s!?.~,]*$/.test(cur.slice(pos)), size);
-        var pause = reading ? (/[.!?,]/.test(ch) ? 120 : ch === ' ' ? 20 : 62) : /[.!?]/.test(ch) ? 260 : ch === ',' ? 140 : ch === ' ' ? 30 : 48;
+        var pause = /[.!?]/.test(ch) ? 260 : ch === ',' ? 140 : ch === ' ' ? 30 : 48;
         typer = setTimeout(type, pause);
       }
       function next() {
@@ -215,9 +171,6 @@
         if (!queue.length) { end(); return; }
         cur = queue.shift(); pos = 0; txt.textContent = '';
         root.classList.remove('wait');
-        reading = false;
-        if (spoke1) { spoke1 = false; reading = true; }
-        else if (voice) { try { utter(cur, voice, size); reading = true; } catch (e) { reading = false; } }
         if (calm) { pos = cur.length; txt.textContent = cur; waitNext(); return; }
         root.classList.add('talking');
         typer = setTimeout(type, 120);
@@ -234,5 +187,5 @@
     } catch (e) { end(); }
   }
 
-  window.WalsonVoice = { show: show, lines: linesOf, prime: prime, koVoice: koVoice, settings: settings, setSettings: setSettings };
+  window.WalsonVoice = { show: show, lines: linesOf, settings: settings, setSettings: setSettings };
 })();
