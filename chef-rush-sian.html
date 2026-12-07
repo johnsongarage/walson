@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개요리사 러시 30초 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  개요리사 러시 시안(2026-12-07 가르시아 "개요리사 러시도 시안 잡아 줘").
+  주문 러시·배달 러시와 같은 틀(30초 · 한 손가락 · 콤보 → 피버 · 끝 = 짤). 카페 = 무엇을 누르나 · 배달 = 어느 줄로 · 요리 = 언제 누르나(타이밍).
+  화구 셋에 음식이 저절로 익는다 — 팬 둘레 바늘이 초록 칸(딱 좋음)에 들어왔을 때 그 화구(아래 단추나 팬)를 톡 = 완성.
+  가운데에서 누르면 "완벽!" · 이르면 "덜 익었어!"(콤보 끊김, 계속 익음) · 늦으면 연기 → 불(탐, 톡 해서 치움).
+  🥩 스테이크 · 🍳 계란 · 🍠 군고구마는 한 번, 🥞 팬케이크는 초록 칸에서 한 번 뒤집고 다시 한 번.
+  콤보 8 = 불쇼 5초(초록 칸 넓게 · 빨리 익음 · 점수 2배). 사건(개요리사 상황극에서): 7초 간 보기(완벽하게 만들면 가끔 한 입 — 집어 먹기) · 13초 불맛 주문(5초 동안 탄 게 정답) · 21초 단체 예약(화구 셋 한꺼번에, 빨라짐).
+  끝 = 결과 카드(PNG 1080×1350) + 가장 신난 순간 2.5초 GIF(gif-maker.js, 이 휴대폰 안에서만).
+  이 화면은 아무것도 보내지 않고 저장도 하지 않는다. 뼈·하루 판 수는 보여 주기만. 요리사는 조리복 닥스(직업 판 9컷).
+-->
+<style>
+  :root { --bg: #f3ece6; --panel: #fffaf6; --ink: #2b2522; --soft: #6b5f58; --line: #e2d5cb; --hl: #a3466a; --ok: #2f7d55; --no: #b0453b; --gold: #c99a2e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 40px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 2px 0 0; }
+  .sub { color: var(--soft); font-size: 14px; margin: 0 0 8px; }
+  .stage { position: relative; touch-action: manipulation; }
+  canvas#game { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #e9ddd2; border: 1px solid var(--line); touch-action: none; }
+  .btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; touch-action: manipulation; }
+  .btns button { font: inherit; border: 0; border-radius: 18px; padding: 10px 0 8px; background: var(--panel); box-shadow: 0 4px 0 var(--line); color: var(--ink); font-size: 14px; font-weight: 800; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .btns button span { font-size: 36px; line-height: 1.2; }
+  .btns button.ready { background: #e2f3e8; box-shadow: 0 4px 0 #a9d6b8; }
+  .btns button.burn { background: #f6d9d4; box-shadow: 0 4px 0 #e0aaa2; }
+  .btns button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+  .btns.fever button { background: #fff1c4; box-shadow: 0 4px 0 #e2c25c; }
+  .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(43, 37, 34, .55); border-radius: 16px; color: #fff; text-align: center; padding: 20px; }
+  .cover[hidden] { display: none; }
+  .cover b { font-size: 24px; font-weight: 900; }
+  .cover p { margin: 0; font-size: 15px; line-height: 1.6; }
+  .go { font: inherit; font-weight: 900; font-size: 18px; border: 0; border-radius: 999px; padding: 12px 30px; background: #ffe58a; color: var(--ink); cursor: pointer; }
+  .left { font-size: 14px; color: #efe6de; }
+  #result[hidden] { display: none; }
+  #result { margin-top: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .shot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shot figure { margin: 0; text-align: center; font-size: 14px; color: var(--soft); }
+  .shot img, .shot canvas { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; background: #fff; }
+  .gifwait { aspect-ratio: 360 / 420; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px dashed var(--line); font-size: 14px; color: var(--soft); }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .row button { flex: 1; font: inherit; font-weight: 800; border: 1px solid var(--line); border-radius: 999px; padding: 10px 12px; background: #fff; color: var(--ink); cursor: pointer; min-width: 120px; }
+  .row button.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .note { font-size: 14px; color: var(--soft); margin: 10px 0 0; }
+  .opts { margin-top: 18px; font-size: 14px; color: var(--soft); }
+  .opts summary { cursor: pointer; }
+  .opts ul { margin: 6px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>개요리사 러시 30초</h1>
+  <p class="sub">바늘이 초록 칸에 들어오면 그 화구를 톡!</p>
+
+  <div class="stage">
+    <canvas id="game" width="720" height="720" aria-label="개요리사 러시"></canvas>
+    <div class="cover" id="cover">
+      <b>주방에 주문이 밀려요!</b>
+      <p>🥩 🍳 🍠 🥞 바늘이 <b style="font-size:inherit;color:#9be0b4">초록 칸</b>에 오면 톡<br>🥞 팬케이크는 한 번 뒤집고 한 번 더</p>
+      <button class="go" id="go">불 켜기</button>
+      <div class="left" id="left"></div>
+    </div>
+  </div>
+  <div class="btns" id="btns">
+    <button data-b="0"><span>·</span>왼쪽</button>
+    <button data-b="1"><span>·</span>가운데</button>
+    <button data-b="2"><span>·</span>오른쪽</button>
+  </div>
+
+  <div id="result" hidden>
+    <div class="card">
+      <div class="shot">
+        <figure><canvas id="cardView"></canvas>결과 카드</figure>
+        <figure><div id="gifBox" class="gifwait">움직이는 짤 만드는 중…</div>가장 신난 2.5초</figure>
+      </div>
+      <div class="row">
+        <button class="main" id="saveGif" disabled>짤 저장</button>
+        <button id="savePng">카드 저장</button>
+      </div>
+      <div class="row"><button id="again">한 판 더</button></div>
+      <p class="note" id="bonesNote"></p>
+    </div>
+  </div>
+
+  <details class="opts">
+    <summary>시안 메모 · 시험 단추</summary>
+    <ul>
+      <li>화구 셋 · 바늘이 초록 칸에 오면 톡 — 가운데면 완벽, 이르면 덜 익음(콤보 끊김), 늦으면 연기 → 불(톡 해서 치움)</li>
+      <li>🥞 팬케이크는 초록 칸에서 뒤집기 → 다시 초록 칸에서 완성</li>
+      <li>콤보 8마다 불쇼 5초 — 초록 칸 넓게, 빨리 익음, 점수 2배</li>
+      <li>7초 간 보기(완벽하면 가끔 한 입) · 13초 불맛 주문(5초 동안 탄 게 정답) · 21초 단체 예약(한꺼번에, 빨라짐)</li>
+      <li>끝나면 결과 카드 + 불쇼(없으면 가장 긴 콤보) 순간 2.5초 GIF · 뼈·하루 세 판은 보여 주기만</li>
+    </ul>
+    <div class="row"><button id="auto">자동으로 한 판(시험)</button></div>
+  </details>
+</div>
+
+<script src="site-config.js?v=14"></script>
+<script src="gif-maker.js?v=1"></script>
+<script>
+(function () {
+  var BRAND = (window.WALSON_CONFIG && window.WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('game'), ctx = cv.getContext('2d');
+  var S = 360, K = cv.width / S;
+  // 음식: cook = 초록 칸까지 ms, win = 초록 칸 길이, smoke = 연기 동안(그 뒤 불), flip = 뒤집고 다시 익히는 판
+  var FOOD = [
+    { e: '🥩', n: '스테이크', cook: 1900, win: 850, smoke: 700 },
+    { e: '🍳', n: '계란', cook: 1400, win: 700, smoke: 600 },
+    { e: '🍠', n: '군고구마', cook: 2700, win: 1100, smoke: 800 },
+    { e: '🥞', n: '팬케이크', cook: 1300, win: 750, smoke: 650, flip: { cook: 1000, win: 700 } }
+  ];
+  var CHEF = 'icons/dot-dogs/job/dachs_chef/';
+  var LEN = 30000, FEVER_AT = 8, FEVER_MS = 5000;
+  var BX = [68, 180, 292], BY = 262, PR = 44;
+
+  var IM = {};
+  function im(src) { if (!IM[src]) { IM[src] = new Image(); IM[src].src = src; } return IM[src]; }
+  ['o_sit', 'o_happy', 'w1', 'w2', 'w3', 'r_oops', 'r_proud', 'r_tired'].forEach(function (c) { im(CHEF + c + '.png'); });
+
+  var plays = { left: 3 };
+  function leftText() { return '오늘 남은 판 ' + plays.left + '/3 · 산책하면 한 판 더'; }
+  $('left').textContent = leftText();
+
+  var G = null, raf = 0;
+  function newGame() {
+    return {
+      t0: 0, t: 0, last: 0, over: false, score: 0, combo: 0, maxCombo: 0, dishes: 0, perfect: 0, burnt: 0, early: 0, bite: 0, flips: 0, fireOk: 0,
+      fevers: 0, feverEnd: 0, burners: [null, null, null], reload: [250, 700, 1150], speedK: 1,
+      pops: [], plates: [], shake: 0, cut: '', cutUntil: 0, banner: null, tasteOn: false, forceBite: false, fireUntil: 0, groupDone: false,
+      ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: 0
+    };
+  }
+  function pop(x, y, txt, col, big) { G.pops.push({ x: x, y: y, txt: txt, col: col || '#2f7d55', t: G.t, big: big }); }
+  function setCut(c, ms) { G.cut = c; G.cutUntil = G.t + ms; }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+  function fever(g) { return g.t < g.feverEnd; }
+
+  function load(i) {
+    var g = G, r = Math.random(), f = r < .3 ? 0 : r < .55 ? 1 : r < .75 ? 2 : 3;
+    if (g.t < 2500) f = [0, 1, 2][i];   // 첫 판은 쉬운 셋
+    g.burners[i] = { f: f, side: 0, p: 0, state: 'cook', at: g.t };
+  }
+  // 지금 판의 초록 칸(ms) — 불쇼면 넓게
+  function zone(b, g) {
+    var F = FOOD[b.f], st = b.side ? F.flip : F, w = st.win * (fever(g) ? 2.2 : 1);
+    var start = st.cook - (fever(g) ? st.win * .6 : 0);
+    return { s: start, e: start + w, smoke: F.smoke, total: start + w + F.smoke };
+  }
+
+  function tapBurner(i, btn) {
+    var g = G; if (!g || g.over || !g.t0 || g.pre) return;
+    var b = g.burners[i], x = BX[i], y = BY - 64;
+    if (!b) return;
+    var z = zone(b, g), fireTime = g.t < g.fireUntil;
+    if (b.state === 'fire') {   // 불 치우기
+      if (fireTime) { serve(i, b, '불맛! 🔥', 25, true); g.fireOk++; return; }
+      g.burners[i] = null; g.reload[i] = g.t + 350; pop(x, y, '치웠다', '#6b5f58'); return;
+    }
+    if (b.p < z.s) {   // 이름
+      g.early++; g.combo = 0; setCut('r_tired', 350); pop(x, y, '덜 익었어!', '#b0453b'); buzz(30); return;
+    }
+    if (b.p <= z.e) {   // 초록 칸
+      var mid = (z.s + z.e) / 2, d = Math.abs(b.p - mid) / ((z.e - z.s) / 2);
+      var perfect = d < .45;
+      if (FOOD[b.f].flip && !b.side) {   // 팬케이크 뒤집기
+        b.side = 1; b.p = 0; b.flipAt = g.t; g.flips++; g.combo++; g.score += perfect ? 10 : 6;
+        pop(x, y, perfect ? '완벽한 뒤집기!' : '뒤집기', perfect ? '#c99a2e' : '#2f7d55'); setCut('w2', 380); buzz(10);
+        checkFever(); return;
+      }
+      serve(i, b, perfect ? '완벽!' : '좋아', perfect ? 30 : 18, false, perfect);
+      return;
+    }
+    // 연기(살짝 탐)
+    if (fireTime) { serve(i, b, '불맛! 🔥', 25, true); g.fireOk++; return; }
+    g.combo = 0; g.burnt++; setCut('r_oops', 450); g.shake = g.t; buzz(30);
+    serve(i, b, '살짝 탔어…', 5, false, false, true);
+  }
+  function serve(i, b, txt, base, fire, perfect, bad) {
+    var g = G, x = BX[i], y = BY - 64, pts = base * (fever(g) ? 2 : 1);
+    if (!bad) { g.combo++; g.dishes++; if (perfect) g.perfect++; }
+    else g.dishes++;
+    // 간 보기 — 완벽한 요리를 가끔 한 입
+    var bit = false;
+    if (perfect && g.tasteOn && (g.forceBite || Math.random() < .1)) { bit = true; g.forceBite = false; g.bite++; pts = Math.round(pts * .7); }
+    g.score += pts;
+    pop(x, y, txt + ' +' + pts, bad ? '#b0453b' : fire ? '#d0612e' : perfect ? '#c99a2e' : '#2f7d55', true);
+    if (bit) { pop(180, 118, '한 입만… 냠', '#a3466a', true); setCut('o_happy', 650); }
+    else if (!bad) setCut(perfect ? 'r_proud' : 'w1', 320);
+    g.plates.push({ e: FOOD[b.f].e, x: x, t: g.t, bite: bit, burnt: fire || bad });
+    g.burners[i] = null; g.reload[i] = g.t + (fever(g) ? 200 : 450 + Math.random() * 400);
+    if (!bad) buzz(perfect ? 14 : 8);
+    checkFever();
+  }
+  function checkFever() {
+    var g = G;
+    if (!fever(g) && g.combo > 0 && g.combo % FEVER_AT === 0) {
+      g.feverEnd = g.t + FEVER_MS; g.fevers++; buzz([20, 40, 20]);
+      g.banner = { txt: '불쇼 타임!', t: g.t, gold: true }; $('btns').classList.add('fever');
+      if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-10); g.bestKind = 'fever'; g.bestLeft = 22; }
+    }
+  }
+
+  // ── 그리기 ──
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function draw(c, g) {
+    c.save();
+    var fv = fever(g), sh = g.t - g.shake < 180 ? Math.sin(g.t / 12) * 4 : 0;
+    c.translate(sh, 0); c.textAlign = 'center'; c.textBaseline = 'middle';
+    // 벽 타일
+    c.fillStyle = fv ? '#ffe7b0' : g.t < g.fireUntil ? '#f6d2bf' : '#f1e8de'; c.fillRect(-10, 0, S + 20, 200);
+    c.strokeStyle = fv ? 'rgba(201,154,46,.25)' : 'rgba(0,0,0,.06)'; c.lineWidth = 1;
+    for (var ty = 30; ty < 200; ty += 22) { c.beginPath(); c.moveTo(0, ty); c.lineTo(S, ty); c.stroke(); }
+    for (var tx = 0; tx < S; tx += 22) { c.beginPath(); c.moveTo(tx, 30); c.lineTo(tx, 200); c.stroke(); }
+    // 위 선반(내놓는 곳)
+    c.fillStyle = '#c9b7a6'; c.fillRect(0, 118, S, 8);
+    // 요리사(가운데 뒤)
+    var cut = g.over ? g.cut : g.t < g.cutUntil ? g.cut : fv ? 'w2' : 'w1';
+    var ci = IM[CHEF + cut + '.png'];
+    if (ci && ci.complete && ci.naturalWidth) {
+      var h = 104, w = h * ci.naturalWidth / ci.naturalHeight, bob = fv ? Math.sin(g.t / 80) * 3 : 0;
+      c.save(); c.imageSmoothingEnabled = false; c.drawImage(ci, 180 - w / 2, 202 - h + bob, w, h); c.restore();
+    }
+    // 내놓은 접시(위로 날아가 선반에)
+    g.plates = g.plates.filter(function (p) { return g.t - p.t < 900; });
+    g.plates.forEach(function (p) {
+      var k = (g.t - p.t) / 900, px = p.x + (k < .5 ? 0 : 0), py = BY - 20 - Math.min(1, k * 2.2) * 150;
+      c.globalAlpha = k > .8 ? (1 - k) / .2 : 1;
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(px, py + 10, 22, 7, 0, 0, Math.PI * 2); c.fill();
+      c.font = '26px sans-serif'; c.fillText(p.burnt ? '🔥' : p.e, px, py - 2);
+      if (p.bite) { c.fillStyle = '#f1e8de'; c.beginPath(); c.arc(px + 11, py - 10, 7, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1;
+    });
+    // 조리대
+    c.fillStyle = '#6f6a66'; c.fillRect(-10, 200, S + 20, 160);
+    c.fillStyle = '#85807b'; c.fillRect(-10, 200, S + 20, 8);
+    c.fillStyle = '#5e5955'; c.fillRect(-10, 334, S + 20, 26);
+    for (var i = 0; i < 3; i++) drawBurner(c, g, i);
+    // 위 줄
+    c.fillStyle = '#4a3a33'; c.fillRect(-10, 0, S + 20, 26);
+    c.fillStyle = '#fff'; c.font = '900 14px Pretendard, sans-serif'; c.fillText('닥스네 주방 · 저녁 주문', 180, 13);
+    var left = Math.max(0, LEN - g.t);
+    c.fillStyle = 'rgba(255,250,246,.93)'; rr(c, 8, 32, 344, 34, 12); c.fill();
+    c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'left'; c.fillStyle = left < 5000 ? '#b0453b' : '#2b2522';
+    c.fillText('⏱ ' + Math.ceil(left / 1000), 18, 50);
+    c.textAlign = 'right'; c.fillStyle = '#2b2522'; c.fillText(g.score + '점', 342, 50); c.textAlign = 'center';
+    if (g.combo >= 2) { c.fillStyle = fv ? '#c99a2e' : '#a3466a'; c.font = '900 ' + (16 + Math.min(10, g.combo / 2)) + 'px Pretendard, sans-serif'; c.fillText(g.combo + ' 콤보', 180, 50); }
+    var fg = fv ? (g.feverEnd - g.t) / FEVER_MS : (g.combo % FEVER_AT) / FEVER_AT;
+    c.fillStyle = 'rgba(0,0,0,.1)'; rr(c, 8, 70, 344, 6, 3); c.fill();
+    c.fillStyle = fv ? '#c99a2e' : '#a3466a'; rr(c, 8, 70, 344 * fg, 6, 3); c.fill();
+    if (g.t < g.fireUntil) { c.fillStyle = '#d0612e'; rr(c, 120, 80, 120, 24, 12); c.fill(); c.fillStyle = '#fff'; c.font = '900 13px Pretendard, sans-serif'; c.fillText('🔥 불맛 주문 ' + Math.ceil((g.fireUntil - g.t) / 1000), 180, 92); }
+    // 떠오르는 글자
+    g.pops = g.pops.filter(function (p) { return g.t - p.t < 900; });
+    g.pops.forEach(function (p) {
+      var k = (g.t - p.t) / 900; c.globalAlpha = 1 - k; c.fillStyle = p.col; c.font = '900 ' + (p.big ? 17 : 15) + 'px Pretendard, sans-serif';
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeText(p.txt, p.x, p.y - k * 28); c.fillText(p.txt, p.x, p.y - k * 28);
+    });
+    c.globalAlpha = 1;
+    if (g.banner && g.t - g.banner.t < 1400) {
+      var bk = (g.t - g.banner.t) / 1400, sc = bk < .15 ? .6 + bk / .15 * .4 : 1;
+      c.save(); c.translate(180, 104); c.scale(sc, sc); c.globalAlpha = bk > .8 ? (1 - bk) / .2 : 1;
+      c.fillStyle = g.banner.gold ? '#c99a2e' : g.banner.fire ? '#d0612e' : '#a3466a'; rr(c, -130, -21, 260, 42, 21); c.fill();
+      c.fillStyle = '#fff'; c.font = '900 20px Pretendard, sans-serif'; c.fillText(g.banner.txt, 0, 1);
+      c.restore();
+    }
+    c.restore();
+  }
+  function drawBurner(c, g, i) {
+    var x = BX[i], y = BY, b = g.burners[i], fv = fever(g);
+    // 불꽃(화구)
+    c.fillStyle = '#3f3b38'; c.beginPath(); c.ellipse(x, y + 36, 48, 12, 0, 0, Math.PI * 2); c.fill();
+    var fl = b ? (fv ? 1.9 : 1) : .4;
+    for (var k = 0; k < 7; k++) {
+      var fx = x - 30 + k * 10, fh = (8 + Math.sin(g.t / 60 + k * 1.7) * 3) * fl;
+      c.fillStyle = fv ? '#ffb733' : '#4f8ff0'; c.beginPath(); c.moveTo(fx - 4, y + 34); c.quadraticCurveTo(fx, y + 34 - fh * 2, fx + 4, y + 34); c.fill();
+    }
+    // 팬
+    c.fillStyle = '#2f2d2c'; c.fillRect(x + PR - 6, y + 10, 26, 7);
+    c.fillStyle = '#3a3837'; c.beginPath(); c.arc(x, y + 8, PR - 6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4b4847'; c.beginPath(); c.arc(x, y + 8, PR - 12, 0, Math.PI * 2); c.fill();
+    if (!b) { return; }
+    var z = zone(b, g), F = FOOD[b.f];
+    // 바늘 고리(팬 둘레): 회색 → 초록 칸 → 빨강
+    var R = PR + 1, a0 = -Math.PI / 2, T = z.total;
+    c.lineWidth = 7; c.lineCap = 'butt';
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(x, y + 8, R, a0, a0 + Math.PI * 2 * z.s / T); c.stroke();
+    c.strokeStyle = '#3fbf72'; c.beginPath(); c.arc(x, y + 8, R, a0 + Math.PI * 2 * z.s / T, a0 + Math.PI * 2 * z.e / T); c.stroke();
+    c.strokeStyle = g.t < g.fireUntil ? '#ff8a3c' : '#d9534a'; c.beginPath(); c.arc(x, y + 8, R, a0 + Math.PI * 2 * z.e / T, a0 + Math.PI * 2); c.stroke();
+    // 바늘
+    var pa = a0 + Math.PI * 2 * Math.min(1, b.p / T);
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + Math.cos(pa) * (R - 8), y + 8 + Math.sin(pa) * (R - 8)); c.lineTo(x + Math.cos(pa) * (R + 8), y + 8 + Math.sin(pa) * (R + 8)); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x + Math.cos(pa) * (R + 8), y + 8 + Math.sin(pa) * (R + 8), 3.5, 0, Math.PI * 2); c.fill();
+    // 음식
+    var inZone = b.state === 'cook' && b.p >= z.s && b.p <= z.e, smoking = b.state === 'cook' && b.p > z.e;
+    var hop = b.flipAt && g.t - b.flipAt < 350 ? -Math.sin((g.t - b.flipAt) / 350 * Math.PI) * 30 : 0;
+    c.save(); c.translate(x, y + 6 + hop);
+    if (b.flipAt && g.t - b.flipAt < 350) c.scale(1, Math.cos((g.t - b.flipAt) / 350 * Math.PI * 2));
+    else if (inZone) c.scale(1.12 + Math.sin(g.t / 70) * .04, 1.12 + Math.sin(g.t / 70) * .04);
+    c.font = '34px sans-serif';
+    if (b.state === 'fire') { c.fillText('🔥', 0, -2); }
+    else {
+      c.fillText(F.e, 0, 0);
+      var burnK = smoking ? Math.min(1, (b.p - z.e) / z.smoke) : 0, rawK = b.p < z.s ? 1 - b.p / z.s : 0;
+      if (rawK > 0) { c.globalAlpha = rawK * .35; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); }
+      if (burnK > 0) { c.globalAlpha = burnK * .55; c.fillStyle = '#1d1714'; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1;
+    }
+    c.restore();
+    if (smoking || b.state === 'fire') {   // 연기
+      for (var s = 0; s < 3; s++) {
+        var sk = ((g.t / 700) + s / 3) % 1;
+        c.globalAlpha = (1 - sk) * .55; c.fillStyle = b.state === 'fire' ? '#555' : '#bbb';
+        c.beginPath(); c.arc(x - 10 + s * 10 + Math.sin(g.t / 200 + s) * 5, y - 20 - sk * 50, 7 + sk * 8, 0, Math.PI * 2); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+    // 아래 이름표
+    c.font = '800 12px Pretendard, sans-serif';
+    var lab = b.state === 'fire' ? (g.t < g.fireUntil ? '불맛! 톡' : '탔다! 톡 해서 치우기') : inZone ? (F.flip && !b.side ? '지금 뒤집기!' : '지금!') : smoking ? '타는 중!' : F.flip && !b.side ? F.n + ' · 뒤집기 전' : F.n;
+    c.fillStyle = inZone ? '#9be0b4' : smoking || b.state === 'fire' ? '#ffb3a6' : '#e8e2dc';
+    c.fillText(lab, x, y + 62);
+  }
+
+  // ── 짤 담기 ──
+  var cap = document.createElement('canvas'); cap.width = S; cap.height = S;
+  var cctx = cap.getContext('2d', { willReadFrequently: true });
+  function capture() {
+    var g = G; if (g.t - g.lastCap < 80) return; g.lastCap = g.t;
+    cctx.drawImage(cv, 0, 0, S, S);
+    var f = cctx.getImageData(0, 0, S, S);
+    g.ring.push(f); if (g.ring.length > 32) g.ring.shift();
+    if (g.bestLeft > 0) { g.best.push(f); g.bestLeft--; }
+  }
+
+  var BTN = document.querySelectorAll('#btns button');
+  function syncBtns(g) {
+    for (var i = 0; i < 3; i++) {
+      var b = g.burners[i], btn = BTN[i], lab, cls = '';
+      if (!b) lab = '<span>·</span>' + ['왼쪽', '가운데', '오른쪽'][i];
+      else {
+        var z = zone(b, g), F = FOOD[b.f];
+        lab = '<span>' + (b.state === 'fire' ? '🔥' : F.e) + '</span>' + (b.state === 'fire' ? '치우기' : F.flip && !b.side ? '뒤집기' : F.n);
+        if (b.state === 'cook' && b.p >= z.s && b.p <= z.e) cls = 'ready';
+        else if (b.state === 'fire' || b.p > z.e) cls = 'burn';
+      }
+      if (btn._lab !== lab) { btn.innerHTML = lab; btn._lab = lab; }
+      btn.classList.toggle('ready', cls === 'ready'); btn.classList.toggle('burn', cls === 'burn');
+    }
+  }
+
+  function tick(now) {
+    var g = G; if (!g) return;
+    if (!g.t0) { g.t0 = now; g.last = now; }
+    var dt = Math.min(50, now - g.last); g.last = now; g.t = now - g.t0;
+    var fv = fever(g);
+    if (!fv && g.feverEnd && !g.feverOff) { g.feverOff = true; $('btns').classList.remove('fever'); }
+    if (fv) g.feverOff = false;
+    // 사건
+    if (!g.tasteOn && g.t > 7000) { g.tasteOn = true; g.forceBite = true; g.banner = { txt: '간 좀 볼게요…', t: g.t }; }
+    if (!g.fireDone && g.t > 13000) { g.fireDone = true; g.fireUntil = g.t + 5000; g.banner = { txt: '불맛 주문 들어왔어요 🔥', t: g.t, fire: true }; buzz(30); }
+    if (!g.groupDone && g.t > 21000) { g.groupDone = true; g.speedK = 1.25; g.banner = { txt: '단체 예약 — 한꺼번에!', t: g.t }; for (var q = 0; q < 3; q++) if (!g.burners[q]) g.reload[q] = g.t; }
+    var sp = dt * g.speedK * (fv ? 1.5 : 1) * (1 + .25 * Math.min(1, g.t / LEN));
+    for (var i = 0; i < 3; i++) {
+      var b = g.burners[i];
+      if (!b) { if (g.t >= g.reload[i] && g.t < LEN - 700) load(i); continue; }
+      if (b.state === 'cook') {
+        b.p += sp;
+        var z = zone(b, g);
+        if (b.p > z.total) {   // 불남
+          b.state = 'fire'; b.fireAt = g.t;
+          if (g.t >= g.fireUntil) { g.burnt++; g.combo = 0; setCut('r_oops', 600); g.shake = g.t; buzz(50); pop(BX[i], BY - 64, '불났다!', '#b0453b', true); }
+        }
+      } else if (b.state === 'fire' && g.t - b.fireAt > 1800) { g.burners[i] = null; g.reload[i] = g.t + 300; }
+    }
+    g.maxCombo = Math.max(g.maxCombo, g.combo);
+    ctx.setTransform(K, 0, 0, K, 0, 0); draw(ctx, g); syncBtns(g);
+    capture();
+    if (g.t >= LEN) return finish();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (plays.left <= 0) return;
+    plays.left--; $('left').textContent = leftText();
+    $('cover').hidden = true; $('result').hidden = true;
+    G = newGame(); G.pre = true;
+    var n = 3;
+    (function count() {
+      ctx.setTransform(K, 0, 0, K, 0, 0); draw(ctx, G);
+      ctx.fillStyle = 'rgba(43,37,34,.45)'; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = '#fff'; ctx.font = '900 80px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n || '불 켜!', 180, 180);
+      if (n-- > 0) setTimeout(count, 600); else setTimeout(function () { G.pre = false; raf = requestAnimationFrame(tick); }, 350);
+    })();
+  }
+
+  // ── 끝 ──
+  function titleOf(g) {
+    if (g.bite >= 3) return ['간 보다 다 먹은 셰프', '한 입만이 ' + g.bite + '번'];
+    if (g.fireOk >= 3) return ['불맛 장인', '태운 게 아니라 불맛이다'];
+    if (g.burnt >= 5) return ['숯불 전문 셰프', '🔥 ' + g.burnt + '번 불냈다'];
+    if (g.fevers >= 2) return ['불쇼 셰프', '팬이 쉬지 않았다'];
+    if (g.perfect >= 15) return ['완벽주의 셰프', '완벽 ' + g.perfect + '접시'];
+    if (g.early >= 6) return ['성격 급한 셰프', '덜 익었는데 ' + g.early + '번 눌렀다'];
+    return ['견습 셰프', '내일은 더 맛있게'];
+  }
+  function reactOf(g) { return g.burnt >= 5 ? 'r_oops' : g.bite >= 2 ? 'o_happy' : g.score >= 400 || g.fevers ? 'r_proud' : 'r_tired'; }
+  function bonesOf(g) { return Math.min(10, Math.floor(g.score / 60)); }
+
+  function finish() {
+    var g = G; g.over = true; cancelAnimationFrame(raf); $('btns').classList.remove('fever');
+    if (!g.best || g.best.length < 12) { g.best = g.ring.slice(); g.bestKind = 'combo'; }
+    g.cut = reactOf(g); g.feverEnd = 0;
+    ctx.setTransform(K, 0, 0, K, 0, 0); draw(ctx, g);
+    var card = drawCard(g);
+    var view = $('cardView'); view.width = 540; view.height = 675; view.getContext('2d').drawImage(card, 0, 0, 540, 675);
+    G.card = card;
+    $('result').hidden = false; $('saveGif').disabled = true;
+    $('gifBox').className = 'gifwait'; $('gifBox').textContent = '움직이는 짤 만드는 중…';
+    $('bonesNote').textContent = '뼈 ' + bonesOf(g) + '개 받음(시안 — 저장 안 함) · ' + leftText();
+    $('cover').hidden = false; $('cover').querySelector('b').textContent = '주방 마감!';
+    $('cover').querySelector('p').innerHTML = g.score + '점 · ' + g.dishes + '접시 · 완벽 ' + g.perfect + ' · 최고 ' + g.maxCombo + ' 콤보';
+    $('go').textContent = plays.left > 0 ? '한 판 더' : '오늘은 끝 — 산책하면 한 판 더';
+    setTimeout(function () { $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+    setTimeout(function () { makeGif(g); }, 60);
+  }
+
+  function drawCard(g) {
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), t = titleOf(g);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#f3ece6'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#4a3a33'; x.fillRect(0, 0, W, 120);
+    x.fillStyle = '#fff'; x.font = '900 52px Pretendard, sans-serif'; x.fillText('닥스네 주방 30초', W / 2, 62);
+    var src = cv, sw = cv.width, sy = cv.height * .22, sh = cv.height * .62;
+    if (g.best && g.best.length) { var tmp = document.createElement('canvas'); tmp.width = S; tmp.height = S; tmp.getContext('2d').putImageData(g.best[Math.min(g.best.length - 1, 16)], 0, 0); src = tmp; sw = S; sy = S * .22; sh = S * .62; }
+    x.save(); rr(x, 90, 170, 900, 558, 40); x.clip(); x.drawImage(src, 0, sy, sw, sh, 90, 170, 900, 558); x.restore();
+    x.strokeStyle = '#e2d5cb'; x.lineWidth = 4; rr(x, 90, 170, 900, 558, 40); x.stroke();
+    x.fillStyle = '#a3466a'; x.font = '900 80px Pretendard, sans-serif'; x.fillText(t[0], W / 2, 810);
+    x.fillStyle = '#6b5f58'; x.font = '700 40px Pretendard, sans-serif'; x.fillText(t[1], W / 2, 880);
+    [[g.score, '점'], [g.dishes, '접시'], [g.perfect, '완벽'], [g.bite, '한 입만']].forEach(function (s, i) {
+      var cx = 180 + i * 240;
+      x.fillStyle = '#fffaf6'; rr(x, cx - 105, 940, 210, 170, 28); x.fill();
+      x.fillStyle = '#2b2522'; x.font = '900 68px Pretendard, sans-serif'; x.fillText(s[0], cx, 1005);
+      x.fillStyle = '#6b5f58'; x.font = '700 32px Pretendard, sans-serif'; x.fillText(s[1], cx, 1068);
+    });
+    x.fillStyle = '#2b2522'; x.font = '900 46px Pretendard, sans-serif'; x.fillText(BRAND.name, W / 2, 1210);
+    x.fillStyle = '#6b5f58'; x.font = '700 32px Pretendard, sans-serif'; x.fillText(BRAND.tagline, W / 2, 1262);
+    return c;
+  }
+
+  function makeGif(g) {
+    var fr = g.best, W = S, H = S + 60, comp = document.createElement('canvas'); comp.width = W; comp.height = H;
+    var x = comp.getContext('2d', { willReadFrequently: true }), out = [];
+    var line = g.bestKind === 'fever' ? '불쇼 타임!' : g.maxCombo + ' 콤보 요리 중';
+    fr.forEach(function (f) {
+      x.putImageData(f, 0, 0);
+      x.fillStyle = '#2b2522'; x.fillRect(0, S, W, 60);
+      x.fillStyle = '#ffe58a'; x.font = '900 17px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('닥스네 주방 · ' + line, W / 2, S + 19);
+      x.fillStyle = '#fff'; x.font = '800 12px Pretendard, sans-serif'; x.fillText(BRAND.name + ' · ' + BRAND.tagline, W / 2, S + 44);
+      out.push(x.getImageData(0, 0, W, H));
+    });
+    var dl = out.map(function () { return 8; }); dl[dl.length - 1] = 80;
+    var bytes = window.WalsonGif.encode(out, { delay: dl });
+    g.gifUrl = URL.createObjectURL(window.WalsonGif.blob(bytes)); g.gifKB = Math.round(bytes.length / 1024);
+    var img = new Image(); img.src = g.gifUrl; img.alt = '요리 러시 짤';
+    var box = $('gifBox'); box.className = ''; box.textContent = ''; box.appendChild(img);
+    $('saveGif').disabled = false;
+  }
+
+  function save(blob, name) {
+    var f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] }) && /Mobi|Android|iPhone/.test(navigator.userAgent)) { navigator.share({ files: [f] }).catch(function () {}); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  }
+  $('saveGif').onclick = function () { if (G && G.gifUrl) fetch(G.gifUrl).then(function (r) { return r.blob(); }).then(function (b) { save(b, 'walson-chef.gif'); }); };
+  $('savePng').onclick = function () { if (G && G.card) G.card.toBlob(function (b) { save(b, 'walson-chef.png'); }); };
+  $('again').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); if (plays.left > 0) start(); };
+  $('go').onclick = function () { if (plays.left <= 0) { plays.left = 1; $('left').textContent = '산책 다녀와서 한 판 더(시안)'; } start(); };
+
+  // 조작: 아래 단추 · 팬 톡(가까운 화구) · 1·2·3 키
+  [].forEach.call(BTN, function (b) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); tapBurner(+b.dataset.b, b); }); });
+  cv.addEventListener('pointerdown', function (e) {
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * S;
+    tapBurner(x < 124 ? 0 : x < 236 ? 1 : 2);
+  });
+  document.addEventListener('keydown', function (e) { var k = { '1': 0, '2': 1, '3': 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (k != null) tapBurner(k); });
+
+  // 시험: 자동으로 한 판(초록 칸 가운데쯤 누름, 가끔 이르거나 늦음)
+  $('auto').onclick = function () {
+    plays.left = 3; start();
+    var iv = setInterval(function () {
+      var g = G; if (!g || g.over) return clearInterval(iv); if (g.pre) return;
+      for (var i = 0; i < 3; i++) {
+        var b = g.burners[i]; if (!b) continue;
+        if (b.state === 'fire') { tapBurner(i); continue; }
+        var z = zone(b, g);
+        if (b.aim == null || b.aimSide !== b.side) { b.aimSide = b.side; var r = Math.random(); b.aim = r < .08 ? -.4 : r < .16 ? 1.3 : .3 + Math.random() * .4; }
+        if (b.p >= z.s + (z.e - z.s) * b.aim) { var a = b.aim; tapBurner(i); b.aim = .3 + Math.random() * .4; }
+      }
+    }, 40);
+  };
+
+  G = newGame(); ctx.setTransform(K, 0, 0, K, 0, 0); draw(ctx, G); G = null;
+  window.__rush = function () { return G; };
+})();
+</script>
+</body>
+</html>
