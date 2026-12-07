@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개사장 하루 — 결재 타이쿤 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  개사장 하루 시안(2026-12-07 가르시아 "개요리사·개카페·개배달은 가게형 · 개사장은 어떤 캐주얼 타이쿤?" → Claude 제안 '결재형(레인즈 참고)' → "개사장 하루 시안 만들어줘").
+  흐름: 아침 결재 3장(승인/반려) → 앱을 닫음(시간 빨리 감기) → 돌아오면 방이 달라져 있음 + 보고서 + 벌어 온 뼈 → 신문 1면 짤(PNG 저장).
+  이 화면은 아무것도 보내지 않고 저장도 하지 않는다(새로 고침 = 처음부터). 앱엔 안 들어감.
+  규칙(제안): 지표 셋(직원 기분·동네 소문·간식 창고, 0~100, 게임 오버 없음 — 20 아래면 위기 사건) · 방치 수익은 6시간까지만 쌓임 ·
+  산책한 날 = 현장 시찰(좋은 카드 한 장 + 수익 2배) · 성격(근엄개·걱정말개·츤데레개)에 따라 말과 신문 말투가 다름.
+-->
+<style>
+  :root { --bg: #f6efe3; --panel: #fffaf1; --ink: #2b2420; --soft: #6b5d52; --line: #e3d6c3; --hl: #a3466a; --ok: #2f7d55; --no: #b0453b; --gold: #c99a2e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 16px 14px 60px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 4px 0 2px; }
+  .sub { color: var(--soft); font-size: 14px; margin: 0 0 12px; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .opts label { font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; display: flex; gap: 6px; align-items: center; }
+  .opts select { font: inherit; border: 0; background: transparent; }
+  /* 지표 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .st { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; font-size: 14px; position: relative; }
+  .st b { display: block; font-size: 14px; }
+  .bar { height: 8px; background: #eadfcd; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: var(--gold); width: 50%; transition: width .9s ease; }
+  .st.low .bar i { background: var(--no); }
+  .st .dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--hl); opacity: 0; transition: opacity .2s; }
+  .st .dot.on { opacity: 1; }
+  .st .dot.big { width: 12px; height: 12px; top: 4px; right: 6px; }
+  .st .delta { position: absolute; right: 6px; top: -12px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; font-weight: 800; font-size: 14px; opacity: 0; transition: opacity .3s, transform .9s; }
+  .st .delta.show { opacity: 1; transform: translateY(-6px); }
+  .money { text-align: right; font-size: 14px; color: var(--soft); margin: -4px 0 8px; }
+  .money b { color: var(--ink); font-size: 16px; }
+  /* 사장실 */
+  .scene { position: relative; width: 100%; aspect-ratio: 1930 / 1536; border-radius: 14px; overflow: hidden; background: #efe4d2 url(icons/azit-hd/room.webp) center / cover no-repeat; border: 1px solid var(--line); }
+  .scene img { position: absolute; image-rendering: auto; }
+  .scene img.px { image-rendering: pixelated; }
+  .scene .add { opacity: 0; transform: translateY(-8px) scale(.9); transition: opacity .6s, transform .6s; }
+  .scene .add.on { opacity: 1; transform: none; }
+  .scene .papers { position: absolute; left: 31%; top: 50%; width: 9%; display: flex; flex-direction: column-reverse; gap: 1px; transition: opacity .4s; }
+  .scene .papers span { display: block; height: 4px; background: #fbf8f0; border: 1px solid #cdbfa8; border-radius: 1px; transform: skewX(-25deg); }
+  .bubble { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); max-width: 82%; background: #fffdf8; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; font-size: 15px; font-weight: 700; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.12); transition: opacity .25s; }
+  .bubble:empty { opacity: 0; }
+  .clock { position: absolute; inset: 0; background: rgba(28,24,40,.82); color: #f3ecff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .clock.on { opacity: 1; }
+  .clock b { font-size: 40px; font-variant-numeric: tabular-nums; }
+  /* 결재 카드 */
+  .card { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.05); touch-action: pan-y; transition: transform .25s, opacity .25s; }
+  .card .who { font-size: 14px; color: var(--soft); }
+  .card .doc { font-size: 18px; font-weight: 900; margin: 2px 0 6px; }
+  .card .doc small { display: block; font-size: 14px; font-weight: 600; color: var(--hl); }
+  .card .why { font-size: 15px; color: var(--ink); margin: 0 0 10px; }
+  .card .stamp { display: inline-block; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--soft); margin-bottom: 6px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { font: inherit; font-weight: 800; border-radius: 12px; border: 0; padding: 12px; cursor: pointer; }
+  .no { background: #f1dcd8; color: var(--no); }
+  .yes { background: #d8ecdf; color: var(--ok); }
+  .main { width: 100%; background: var(--ink); color: #fffaf1; margin-top: 12px; }
+  .ghost { background: transparent; border: 1px solid var(--line); color: var(--soft); width: 100%; margin-top: 8px; font-weight: 700; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hint { font-size: 14px; color: var(--soft); text-align: center; margin: 6px 0 0; }
+  /* 보고서 */
+  .report { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .report h2 { font-size: 17px; margin: 0 0 8px; }
+  .report li { margin: 0 0 6px; font-size: 15px; }
+  .report .ev { background: #fbeed6; border-radius: 10px; padding: 8px 10px; font-size: 15px; margin-top: 8px; }
+  .report .earn { font-size: 15px; margin-top: 8px; }
+  #news { width: 100%; border-radius: 10px; border: 1px solid var(--line); margin-top: 10px; display: block; }
+  /* 기획 메모 */
+  details { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+  summary { font-weight: 800; cursor: pointer; }
+  details li, details p { font-size: 14px; color: var(--soft); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>개사장 하루 <span style="font-size:14px;color:var(--soft);font-weight:700">결재 타이쿤 시안</span></h1>
+  <p class="sub">결재 세 장 → 앱 닫기 → 돌아오면 달라진 사장실 → 신문 1면</p>
+
+  <div class="opts">
+    <label>이름 <input id="o-name" value="콩이" maxlength="6" style="font:inherit;width:64px;border:0;background:transparent"></label>
+    <label>성격 <select id="o-fl"><option value="up">근엄개</option><option value="care">걱정말개</option><option value="tsun">츤데레개</option></select></label>
+    <label><input type="checkbox" id="o-walk"> 오늘 산책함(현장 시찰)</label>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="money">회사 금고 <b id="money">0</b>뼈</div>
+
+  <div class="scene" id="scene">
+    <img src="icons/azit-hd/desk_boss.webp" alt="" style="left:14%;top:40%;width:42%">
+    <img id="dog" class="px" src="icons/dot-dogs/job/pom_boss/o_sit.png" alt="" style="left:58%;top:47%;width:20%">
+    <!-- 결재 결과로 생기는 것들 — data-tag가 카드 결과의 room 값 -->
+    <img class="add" data-tag="treat" src="icons/azit-hd/treat_jar.webp" alt="" style="left:5%;top:52%;width:7%">
+    <img class="add" data-tag="cushion" src="icons/azit-hd/cushion_yellow.webp" alt="" style="left:66%;top:74%;width:22%">
+    <img class="add" data-tag="toy" src="icons/azit-hd/toy_chicken.webp" alt="" style="left:44%;top:84%;width:11%">
+    <img class="add" data-tag="trophy" src="icons/azit-hd/trophy.webp" alt="" style="left:80%;top:40%;width:9%">
+    <img class="add" data-tag="frame" src="icons/azit-hd/frame_gold.webp" alt="" style="left:24%;top:9%;width:9%">
+    <img class="add" data-tag="plant" src="icons/azit-hd/plant_pot.webp" alt="" style="left:88%;top:58%;width:9%">
+    <img class="add" data-tag="coffee" src="icons/azit-hd/coffee_machine.webp" alt="" style="left:3%;top:30%;width:11%">
+    <img class="add" data-tag="box" src="icons/azit-hd/food_box.webp" alt="" style="left:2%;top:72%;width:14%">
+    <div class="papers" id="papers"></div>
+    <div class="bubble" id="bubble"></div>
+    <div class="clock" id="clock"><span id="clock-t">앱을 닫았어요</span><b id="clock-n">0:00</b><span id="clock-s"></span></div>
+  </div>
+
+  <!-- 1) 결재 -->
+  <div id="step-sign">
+    <div class="card" id="card"></div>
+    <p class="hint" id="sign-hint">카드를 왼쪽(반려)·오른쪽(승인)으로 밀어도 돼요 · 점이 찍힌 지표가 움직여요</p>
+  </div>
+
+  <!-- 2) 앱 닫기 -->
+  <div id="step-away" hidden>
+    <p class="hint">결재 결과는 바로 안 나와요. 앱을 닫았다가 돌아오면 사장실이 달라져 있어요.</p>
+    <div class="row2" style="margin-top:8px">
+      <button class="main" style="margin:0" data-h="1">1시간 뒤 열기</button>
+      <button class="main" style="margin:0" data-h="9">9시간 뒤 열기</button>
+    </div>
+    <p class="hint">수익은 6시간까지만 쌓여요(하루 두세 번 열게)</p>
+  </div>
+
+  <!-- 3) 돌아옴 -->
+  <div id="step-back" hidden>
+    <div class="report">
+      <h2 id="rp-h">보고서</h2>
+      <ul id="rp-list" style="padding-left:18px;margin:0"></ul>
+      <div class="ev" id="rp-ev" hidden></div>
+      <div class="earn" id="rp-earn"></div>
+    </div>
+    <button class="main" id="btn-news">📰 오늘의 신문 1면 만들기</button>
+    <div id="news-box" hidden>
+      <canvas id="news" width="1080" height="1350"></canvas>
+      <div class="row2" style="margin-top:8px">
+        <button class="yes" id="btn-save">사진 저장</button>
+        <button class="no" id="btn-next" style="background:#ece3d4;color:var(--ink)">다음 날로</button>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>이 시안의 규칙 (제안)</summary>
+    <ul>
+      <li><b>참고</b>: 레인즈(Reigns) — 카드 한 장에 선택 둘, 결정마다 지표가 흔들림. 개사장 결재판을 그대로 키운 것.</li>
+      <li><b>하루 결재 3장</b>: 앱을 열면 책상에 와 있음. 승인/반려만.</li>
+      <li><b>지표 셋</b>: 😊 직원 기분 · ⭐ 동네 소문 · 🍖 간식 창고(0~100). 게임 오버 없음 — 20 아래로 떨어지면 위기 사건 하나.</li>
+      <li><b>방치</b>: 결과는 돌아왔을 때 보고서로. 방에 소품이 생기거나(승인 결과) 서류가 쌓임. 수익(뼈)은 시간당 (기분 + 소문)에 비례, 6시간까지만.</li>
+      <li><b>산책 = 현장 시찰</b>: 산책한 날은 좋은 카드 한 장이 섞이고 수익 2배. 다녀왔어요도 같게(12/07 논의 — 아직 결정 아님).</li>
+      <li><b>짤</b>: 하루 결재가 '개사장 경제신문' 1면 한 장. 성격마다 기사 말투가 다름.</li>
+      <li><b>나중</b>: 다른 가게(개요리사·개카페·개배달)를 거느리는 본사 — 같이 사는 아이에게 가게를 맡기면 결재가 그 가게 매출에 닿음. 뼈 쓰는 곳은 방 넓히기·굿즈 할인.</li>
+      <li><b>만들 것</b>: 한 달 안 질리려면 카드 60~100장(그림 없이 글). 이 시안은 12장.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var BRAND = { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };   // 앱에선 site-config.js brand
+  var STATS = [
+    { k: 'mood', n: '😊 직원 기분' },
+    { k: 'fame', n: '⭐ 동네 소문' },
+    { k: 'food', n: '🍖 간식 창고' }
+  ];
+  // 결재 카드 — yes/no: 지표 변화 · say(사장 한마디, 성격별) · rep(돌아와서 보고서 한 줄) · head(신문 제목) · room(방에 생기는 것)
+  //   who = 결재를 올린 직원(손님 개 NPC)
+  var CARDS = [
+    { id: 'treat', who: '경리 시츄', doc: '간식 예산 두 배 인상안', why: '직원 사기가 바닥입니다. 간식 예산을 두 배로 올리면 어떨까요?',
+      yes: { d: { mood: 18, food: -22 }, rep: '간식 예산이 두 배가 됐어요. 직원들 꼬리 속도 1.5배.', head: '{n} 사장, 간식 예산 2배 전격 승인', room: 'treat' },
+      no: { d: { mood: -14, food: 10 }, rep: '간식 예산 동결. 경리 시츄가 한숨을 쉬었어요.', head: '{n} 사장 "간식은 마음으로 먹는 것"… 예산 동결' } },
+    { id: 'cushion', who: '비서 말티즈', doc: '사장실 방석 확장 공사안', why: '사장님 낮잠 공간이 좁다는 민원(본인)이 들어왔습니다.',
+      yes: { d: { mood: -6, food: -8, fame: 6 }, rep: '사장실에 방석이 새로 깔렸어요. 사장님 낮잠 2시간 증가.', head: '{n} 사장실 방석 공사 완료… "업무 효율 위한 것"', room: 'cushion' },
+      no: { d: { mood: 8 }, rep: '방석 공사 반려. 사장님이 바닥에서 주무셨어요.', head: '{n} 사장, 방석 공사 셀프 반려… 직원들 감동' } },
+    { id: 'toy', who: '총무 비글', doc: '삑삑이 장난감 대량 구매안', why: '회의 중 집중력 향상용입니다. 절대 놀려는 게 아닙니다.',
+      yes: { d: { mood: 14, fame: -8, food: -6 }, rep: '삑삑이 30개 도착. 회의 시간 내내 삑삑 소리.', head: '{n} 회사, 회의 중 삑삑 소리… "집중력 향상 중"', room: 'toy' },
+      no: { d: { fame: 6, mood: -8 }, rep: '삑삑이 반려. 회의는 조용했지만 아무도 웃지 않았어요.', head: '{n} 사장, 삑삑이 반려… 회의실 정적' } },
+    { id: 'merge', who: '전략팀 푸들', doc: '옆 동네 고양이 카페 인수안', why: '고양이들이 매일 창밖에서 우리를 비웃습니다. 사 버리시죠.',
+      yes: { d: { fame: 20, mood: -10, food: -14 }, rep: '고양이 카페 인수 완료. 고양이들은 그대로 비웃는 중.', head: '[속보] {n} 사장, 고양이 카페 전격 인수', room: 'frame' },
+      no: { d: { mood: 6 }, rep: '인수 반려. 고양이들이 계속 비웃고 있어요.', head: '{n} 사장 "고양이와는 거래하지 않는다"' } },
+    { id: 'bath', who: '인사팀 진돗개', doc: '목욕 일정 무기한 연기안', why: '전 직원이 서명했습니다. 사장님 서명만 남았습니다.',
+      yes: { d: { mood: 16, fame: -14 }, rep: '목욕 무기한 연기. 사무실에 정체불명의 냄새.', head: '{n} 회사 목욕 무기한 연기… 동네 "냄새로 찾아간다"' },
+      no: { d: { fame: 10, mood: -12 }, rep: '목욕 강행. 직원들 털이 뽀송해졌지만 표정은 굳었어요.', head: '{n} 사장, 목욕 강행… 회사 전체 뽀송' } },
+    { id: 'box', who: '물류팀 웰시코기', doc: '택배 상자 사장실 귀속안', why: '오늘 온 큰 상자, 사장님 전용 숨숨집으로 쓰시죠.',
+      yes: { d: { mood: 6, fame: 4 }, rep: '택배 상자가 사장실로. 사장님이 상자에서 안 나와요.', head: '{n} 사장, 택배 상자에서 결재… "여기가 본사"', room: 'box' },
+      no: { d: { food: 8 }, rep: '상자는 재활용으로. 사장님이 창밖을 오래 봤어요.', head: '{n} 사장, 상자 포기… "더 큰 상자 기다린다"' } },
+    { id: 'coffee', who: '비서 말티즈', doc: '사내 커피 머신 도입안', why: '사장님 근엄함 유지에 커피 향이 필요하다는 의견입니다.',
+      yes: { d: { mood: 10, food: -10, fame: 6 }, rep: '커피 머신 설치. 사장님은 냄새만 맡고 근엄해졌어요.', head: '{n} 회사 커피 머신 도입… 사장 "향으로 결재한다"', room: 'coffee' },
+      no: { d: { food: 6, mood: -4 }, rep: '커피 머신 반려. 대신 물을 많이 마셨어요.', head: '{n} 사장 "물이 최고의 복지"' } },
+    { id: 'nap', who: '인사팀 진돗개', doc: '낮잠 시간 정규화안', why: '오후 2시~4시를 공식 낮잠 시간으로 정하자는 안입니다.',
+      yes: { d: { mood: 16, fame: -6 }, rep: '오후 낮잠 공식화. 2시에 회사 전체가 조용해져요.', head: '{n} 회사, 낮잠 정규직화… 오후 2시 전원 취침' },
+      no: { d: { fame: 8, mood: -10 }, rep: '낮잠 반려. 직원들이 서서 졸았어요.', head: '{n} 사장 "낮잠은 퇴근 후에"… 직원들 기립 수면' } },
+    { id: 'plant', who: '총무 비글', doc: '사무실 화분 들이기안', why: '공기가 좋아진답니다. 흙은 절대 파지 않겠습니다.',
+      yes: { d: { fame: 8, mood: 4 }, rep: '화분이 들어왔어요. 흙이 조금 파여 있습니다.', head: '{n} 회사 화분 도입… 첫날 흙 파임 사고', room: 'plant' },
+      no: { d: { food: 4 }, rep: '화분 반려. 비글이 서운해했어요.', head: '{n} 사장, 화분 반려 "파고 싶은 마음 잘 안다"' } },
+    { id: 'stealjar', who: '경리 시츄', doc: '간식 서랍 열쇠 사장 보관안', why: '…사실 이건 사장님이 직접 올리신 안입니다.',
+      yes: { d: { food: -18, mood: -8 }, rep: '간식 서랍 열쇠가 사장님께. 간식이 조금씩 사라지는 중.', head: '{n} 사장 간식 서랍 독점… "일괄 관리일 뿐"' },
+      no: { d: { mood: 10, food: 6 }, rep: '열쇠 반려. 사장님이 서랍 앞을 오래 지켰어요.', head: '{n} 사장 결재 스스로 반려… "청렴 경영"' } }
+  ];
+  // 산책한 날(현장 시찰)에만 섞이는 좋은 카드
+  var WALK_CARDS = [
+    { id: 'park', who: '현장 시찰 보고', doc: '공원 잔디밭 제휴안', why: '오늘 시찰 때 발견했습니다. 냄새 맡기 좋은 자리, 매일 쓰기로 하시죠.', walk: true,
+      yes: { d: { fame: 18, mood: 14 }, rep: '공원 잔디밭과 제휴. 직원들이 시찰을 기다려요.', head: '{n} 사장 현장 시찰 성과… 공원 잔디밭 제휴', room: 'trophy' },
+      no: { d: { food: 6 }, rep: '제휴 반려. 그래도 오늘 냄새는 좋았어요.', head: '{n} 사장 시찰만 하고 귀가… "냄새로 충분"' } },
+    { id: 'friend', who: '현장 시찰 보고', doc: '산책 친구 회사 업무 협약안', why: '시찰 중 만난 옆 회사 사장(진돗개)이 협약을 원합니다.', walk: true,
+      yes: { d: { fame: 16, mood: 10, food: 6 }, rep: '옆 회사와 협약. 간식을 나눠 받았어요.', head: '{n} 사장, 산책길 정상회담… 간식 교류 합의', room: 'trophy' },
+      no: { d: { mood: 4 }, rep: '협약 반려. 냄새만 맡고 헤어졌어요.', head: '{n} 사장, 산책길 회담 결렬… "냄새는 합격"' } }
+  ];
+  // 성격별 한마디 — 승인/반려 바로 뒤
+  var SAY = {
+    up: { yes: ['승인. 내 판단은 틀리지 않는다.', '좋다. 진행시켜.', '사장의 결단이다.'], no: ['반려. 다시 생각해 와.', '이번 분기는 안 된다.', '흠. 이건 아니다.'] },
+    care: { yes: ['그래, 해 보자. 무리는 하지 말고.', '좋아. 다들 고생했어.', '승인! 같이 잘해 보자.'], no: ['미안, 이번엔 아닌 것 같아.', '다음에 더 좋은 때 하자.', '괜찮아, 네 탓 아니야.'] },
+    tsun: { yes: ['…승인이다. 좋아서 하는 거 아니다.', '흥, 이번만이다.', '…해. 고마워하지 마.'], no: ['반려. …서운해하지 마.', '안 돼. …나중엔 될지도.', '흥, 반려다. 이유는 묻지 마.'] }
+  };
+  var ASK = { up: '결재 올라왔다. 도장 준비.', care: '서류 왔네. 같이 볼까?', tsun: '…결재다. 빨리 끝내자.' };
+  var BACK = { up: '사장 출근. 보고 올려라.', care: '왔어? 그동안 이런 일이 있었어.', tsun: '…늦었다. 보고서 읽어.' };
+  // 위기 사건(지표가 20 아래) · 대박 사건(지표가 85 위) · 평범한 사건
+  var EVENTS = {
+    mood_low: '직원들이 단체로 꼬리를 내리고 파업 낮잠에 들어갔어요. (내일 결재에 "복지 개선안" 등장)',
+    fame_low: '동네에 "저 회사 냄새난다"는 소문이 돌아요. (손님 수입 줄어듦)',
+    food_low: '간식 창고가 텅 비었어요. 사장님이 빈 통을 오래 핥았어요.',
+    mood_high: '직원들이 사장님께 감사패를 만들었어요. (사장님 근엄한 척 실패)',
+    fame_high: '동네 강아지들 사이에서 "취업하고 싶은 회사 1위"에 올랐어요.',
+    food_high: '간식 창고가 넘쳐서 회식이 저절로 열렸어요.',
+    calm: ['비서 말티즈가 서류를 물고 도망갔다가 돌아왔어요.', '택배 아저씨에게 전 직원이 짖었어요. 업무에는 지장 없음.', '사장님이 결재 도장을 깔고 앉아 낮잠을 잤어요.']
+  };
+
+  var S = { mood: 50, fame: 50, food: 50 }, money = 0, day = 1, deck = [], idx = 0, choices = [];
+  var fl = function () { return $('o-fl').value; };
+  var nm = function () { return ($('o-name').value || '콩이').trim(); };
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+  function drawStats(delta) {
+    $('stats').innerHTML = STATS.map(function (s) {
+      var v = S[s.k], d = delta && delta[s.k];
+      return '<div class="st' + (v < 20 ? ' low' : '') + '" data-k="' + s.k + '"><b>' + s.n + '</b><div class="bar"><i style="width:' + v + '%"></i></div>' +
+        '<span class="dot"></span>' + (d ? '<span class="delta" style="color:' + (d > 0 ? 'var(--ok)' : 'var(--no)') + '">' + (d > 0 ? '+' : '') + d + '</span>' : '') + '</div>';
+    }).join('');
+    if (delta) setTimeout(function () { document.querySelectorAll('.st .delta').forEach(function (e) { e.classList.add('show'); }); }, 30);
+    $('money').textContent = money.toLocaleString();
+  }
+  function dots(card) {   // 레인즈처럼 — 어느 지표가 움직이는지만(얼마나·어느 쪽인지는 안 알려 줌)
+    var ks = {};
+    ['yes', 'no'].forEach(function (a) { Object.keys(card[a].d).forEach(function (k) { ks[k] = Math.max(ks[k] || 0, Math.abs(card[a].d[k])); }); });
+    document.querySelectorAll('.st').forEach(function (e) { var k = e.getAttribute('data-k'), d = e.querySelector('.dot'); d.classList.toggle('on', !!ks[k]); d.classList.toggle('big', (ks[k] || 0) >= 15); });
+  }
+  function say(t) { $('bubble').textContent = t; }
+  function setDog(c) { $('dog').src = 'icons/dot-dogs/job/pom_boss/' + c + '.png'; }
+  function papers(n) { $('papers').innerHTML = new Array(n + 1).join('<span></span>'); }
+
+  function newDay() {
+    var pool = CARDS.filter(function (c) { return !choices.some(function (x) { return x.card.id === c.id; }); });
+    if (pool.length < 3) pool = CARDS.slice();
+    pool.sort(function () { return Math.random() - .5 });
+    deck = pool.slice(0, 3);
+    if ($('o-walk').checked) deck[1] = pick(WALK_CARDS);   // 시찰한 날 — 가운데 한 장을 좋은 카드로
+    idx = 0; choices = [];
+    papers(3); setDog('o_sit'); say(ASK[fl()]);
+    $('step-sign').hidden = false; $('step-away').hidden = true; $('step-back').hidden = true; $('news-box').hidden = true;
+    drawStats(); showCard();
+  }
+  function showCard() {
+    var c = deck[idx], el = $('card');
+    el.style.transform = ''; el.style.opacity = 1;
+    el.innerHTML = '<span class="stamp">결재 ' + (idx + 1) + ' / 3' + (c.walk ? ' · 🐾 현장 시찰' : '') + '</span>' +
+      '<div class="who">' + c.who + '가 올림</div><div class="doc">「' + c.doc + '」</div><p class="why">' + c.why + '</p>' +
+      '<div class="btns"><button class="no" data-a="no">반려</button><button class="yes" data-a="yes">승인</button></div>';
+    dots(c);
+  }
+  function decide(a) {
+    var c = deck[idx], el = $('card');
+    choices.push({ card: c, a: a });
+    el.style.transform = 'translateX(' + (a === 'yes' ? 60 : -60) + 'px) rotate(' + (a === 'yes' ? 6 : -6) + 'deg)'; el.style.opacity = 0;
+    say(pick(SAY[fl()][a])); setDog(a === 'yes' ? 'r_proud' : 'w2');
+    papers(2 - idx);
+    setTimeout(function () {
+      idx++;
+      if (idx < 3) { showCard(); setDog('o_sit'); }
+      else { $('step-sign').hidden = true; $('step-away').hidden = false; document.querySelectorAll('.st .dot').forEach(function (d) { d.classList.remove('on'); }); setDog('w1'); say(fl() === 'tsun' ? '…다 했으면 가 봐. 나머진 내가 한다.' : fl() === 'care' ? '수고했어. 나머진 맡겨.' : '결재 끝. 나머진 사장이 처리한다.'); }
+    }, 450);
+  }
+  // 카드 밀기(왼쪽 반려 · 오른쪽 승인)
+  (function swipe() {
+    var el = $('card'), x0 = null, dx = 0;
+    el.addEventListener('pointerdown', function (e) { if (e.target.tagName === 'BUTTON') return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+    el.addEventListener('pointermove', function (e) { if (x0 == null) return; dx = e.clientX - x0; el.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 20 + 'deg)'; });
+    function up() { if (x0 == null) return; x0 = null; el.style.transition = ''; if (Math.abs(dx) > 70) decide(dx > 0 ? 'yes' : 'no'); else el.style.transform = ''; }
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('click', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (a) decide(a); });
+  })();
+
+  function away(h) {
+    $('step-away').hidden = true;
+    var ck = $('clock'); ck.classList.add('on'); $('clock-t').textContent = '앱을 닫았어요'; $('clock-s').textContent = '';
+    var t = 0, steps = 30;
+    var iv = setInterval(function () {
+      t++; var m = Math.round(h * 60 * t / steps);
+      $('clock-n').textContent = Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2);
+      if (t === Math.floor(steps / 2)) $('clock-s').textContent = '사장실에서 무슨 일이…';
+      if (t >= steps) { clearInterval(iv); setTimeout(function () { ck.classList.remove('on'); comeBack(h); }, 400); }
+    }, 50);
+  }
+  function comeBack(h) {
+    // 지표 반영
+    var delta = { mood: 0, fame: 0, food: 0 };
+    choices.forEach(function (x) { var d = x.card[x.a].d; Object.keys(d).forEach(function (k) { delta[k] += d[k]; }); });
+    Object.keys(delta).forEach(function (k) { var nv = clamp(S[k] + delta[k]); delta[k] = nv - S[k]; S[k] = nv; });
+    // 방치 수익 — 6시간까지만, 시간당 (기분 + 소문) 반, 시찰이면 2배
+    var hrs = Math.min(h, 6), rate = Math.round((S.mood + S.fame) / 2), walk = $('o-walk').checked;
+    var earn = Math.round(hrs * rate * (walk ? 2 : 1));
+    money += earn;
+    // 방에 생기는 것
+    choices.forEach(function (x) { var r = x.card[x.a].room; if (r) { var im = document.querySelector('.scene .add[data-tag="' + r + '"]'); if (im) setTimeout(function () { im.classList.add('on'); }, 300); } });
+    papers(h >= 6 ? 5 : 1);   // 오래 비웠으면 새 서류가 쌓여 있음
+    // 사건 하나
+    var ev = '';
+    ['mood', 'fame', 'food'].forEach(function (k) { if (!ev && S[k] < 20) ev = EVENTS[k + '_low']; });
+    ['mood', 'fame', 'food'].forEach(function (k) { if (!ev && S[k] > 85) ev = EVENTS[k + '_high']; });
+    if (!ev) ev = pick(EVENTS.calm);
+    var crisis = ['mood', 'fame', 'food'].some(function (k) { return S[k] < 20; });
+    setDog(crisis ? 'r_oops' : h >= 6 ? 'r_tired' : 'o_happy');
+    say(BACK[fl()]);
+    $('rp-h').textContent = day + '일째 보고서 · ' + (h >= 6 ? '오래 비웠어요' : h + '시간 만에 왔어요');
+    $('rp-list').innerHTML = choices.map(function (x) { return '<li><b>' + (x.a === 'yes' ? '승인' : '반려') + '</b> 「' + x.card.doc + '」 — ' + x.card[x.a].rep + '</li>'; }).join('');
+    $('rp-ev').hidden = false; $('rp-ev').textContent = '📌 ' + ev;
+    $('rp-earn').innerHTML = '🦴 비운 동안 <b>' + earn.toLocaleString() + '뼈</b> 벌었어요' + (walk ? ' (현장 시찰 2배)' : '') + (h > 6 ? ' · 6시간 넘게 비워서 그 뒤는 안 쌓였어요' : '');
+    drawStats(delta);
+    $('step-back').hidden = false;
+    lastEvent = ev; lastEarn = earn;
+  }
+  var lastEvent = '', lastEarn = 0;
+
+  // ── 신문 1면(1080×1350) ──
+  var dogImg = new Image(); dogImg.src = 'icons/dot-dogs/job/pom_boss/r_proud.png';
+  var deskImg = new Image(); deskImg.src = 'icons/azit-hd/desk_boss.webp';
+  function wrapText(ctx, t, x, y, w, lh, maxLines) {
+    var line = '', lines = [];
+    t.split(' ').forEach(function (word) {
+      var test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > w && line) { lines.push(line); line = word; } else line = test;
+    });
+    if (line) lines.push(line);
+    lines.slice(0, maxLines || 9).forEach(function (l, i) { ctx.fillText(l, x, y + i * lh); });
+    return Math.min(lines.length, maxLines || 9) * lh;
+  }
+  function news() {
+    var cv = $('news'), c = cv.getContext('2d'), W = 1080, H = 1350, n = nm();
+    var F = 'Pretendard, sans-serif';
+    c.fillStyle = '#f4ecdc'; c.fillRect(0, 0, W, H);
+    // 제호
+    c.fillStyle = '#2b2420'; c.textAlign = 'center';
+    c.font = '900 92px ' + F; c.fillText('개사장 경제신문', W / 2, 130);
+    c.font = '600 30px ' + F; c.fillStyle = '#6b5d52';
+    var d = new Date();
+    c.fillText(d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 · 제' + day + '호 · 사장 ' + n, W / 2, 182);
+    c.fillStyle = '#2b2420'; c.fillRect(60, 208, W - 120, 6); c.fillRect(60, 222, W - 120, 2);
+    // 머리기사 — 가장 크게 움직인 결재
+    var best = choices.slice().sort(function (a, b) {
+      var s = function (x) { var dd = x.card[x.a].d; return Object.keys(dd).reduce(function (m, k) { return m + Math.abs(dd[k]); }, 0); };
+      return s(b) - s(a);
+    })[0];
+    var head = best.card[best.a].head.replace('{n}', n);
+    var tone = { up: '', care: ' (사장 측 "모두 고생했다")', tsun: ' (사장 측 "별거 아니다")' }[fl()];
+    c.textAlign = 'left'; c.fillStyle = '#2b2420'; c.font = '900 66px ' + F;
+    var y = 310; y += wrapText(c, head, 60, y, W - 120, 80, 3);
+    c.font = '600 32px ' + F; c.fillStyle = '#a3466a'; c.fillText('「' + best.card.doc + '」 ' + (best.a === 'yes' ? '승인' : '반려') + tone, 60, y + 10);
+    // 사진(사장실)
+    var py = y + 50, ph = 430;
+    c.fillStyle = '#e8dcc6'; c.fillRect(60, py, W - 120, ph);
+    c.imageSmoothingEnabled = true;
+    if (deskImg.complete) c.drawImage(deskImg, 150, py + 60, 420, 428 * 420 / 360 > ph - 70 ? ph - 70 : 428);
+    c.imageSmoothingEnabled = false;
+    if (dogImg.complete) { var dh = 330, dw = dogImg.width * dh / dogImg.height; c.drawImage(dogImg, 640, py + ph - dh - 30, dw, dh); }
+    c.imageSmoothingEnabled = true;
+    c.font = '500 24px ' + F; c.fillStyle = '#6b5d52'; c.fillText('▲ 결재를 마친 ' + n + ' 사장이 사장실에서 포즈를 취하고 있다.', 60, py + ph + 36);
+    // 단신 — 나머지 결재 + 사건
+    var ly = py + ph + 90;
+    c.fillStyle = '#2b2420'; c.fillRect(60, ly - 34, W - 120, 2);
+    c.font = '800 30px ' + F;
+    choices.filter(function (x) { return x !== best; }).forEach(function (x) {
+      c.fillStyle = '#2b2420'; c.fillText('■ ' + x.card[x.a].head.replace('{n}', n), 60, ly); ly += 48;
+    });
+    c.font = '600 28px ' + F; c.fillStyle = '#6b5d52';
+    ly += wrapText(c, '■ 사건 — ' + lastEvent.replace(/\s*\(.*\)$/, ''), 60, ly, W - 120, 40, 2) + 4;
+    c.fillText('■ 오늘 회사 수익 ' + lastEarn.toLocaleString() + '뼈 · 금고 ' + money.toLocaleString() + '뼈', 60, ly);
+    // 바닥 — 브랜드 두 줄
+    c.fillStyle = '#2b2420'; c.fillRect(0, H - 120, W, 120);
+    c.textAlign = 'center'; c.fillStyle = '#f4ecdc';
+    c.font = '900 40px ' + F; c.fillText(BRAND.name, W / 2, H - 66);
+    c.font = '500 26px ' + F; c.fillText(BRAND.tagline, W / 2, H - 28);
+    $('news-box').hidden = false;
+  }
+
+  $('step-away').addEventListener('click', function (e) { var h = e.target.getAttribute('data-h'); if (h) away(Number(h)); });
+  $('btn-news').addEventListener('click', function () { news(); setTimeout(function () { $('news-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); });
+  $('btn-save').addEventListener('click', function () { var a = document.createElement('a'); a.download = '개사장경제신문-' + day + '.png'; a.href = $('news').toDataURL('image/png'); a.click(); });
+  $('btn-next').addEventListener('click', function () { day++; newDay(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('o-walk').addEventListener('change', function () { if (!$('step-sign').hidden && idx === 0) newDay(); });   // 첫 결재 전이면 시찰 카드가 섞인 하루로 다시
+  $('o-fl').addEventListener('change', function () { if (!$('step-sign').hidden) say(ASK[fl()]); });
+  drawStats(); newDay();
+})();
+</script>
+</body>
+</html>
