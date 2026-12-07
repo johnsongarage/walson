@@ -1025,3 +1025,28 @@ Before finishing, check each cell against cell 1: are the ears exactly the same 
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 Square image (1:1).
 ```
+
+## ⑯ 직업 모자 셋 — 사장 · 요리사 · 카페 직원 (12/07 가르시아 "사장 요리사 카페직원 모자") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+hq DECISIONS 12/07 '역할은 처음엔 모자만'. 모자는 직업마다 한 번 그려 모든 개가 같이 씀 — 앱이 표정 판 머리 위에 얹고(크기는 머리 너비에 맞춰 키움) 당황 튐·지침 삐뚤·졸림 벗어 옆에·갸웃 기울기는 앱이 돌리고 옮김. 그래서 정면 한 방향 한 장씩, 아래 끝이 머리에 얹히는 모양으로. 한 판에 셋(그림 한 장 값).
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three hats side by side in one row, evenly spaced, each on its own: left = boss hat, middle = chef hat, right = cafe staff cap.
+
+All three hats:
+- Seen straight from the front, at the same eye level as the dog in the attached image, as if the hat is sitting on that dog's head and the dog faces the viewer. Not tilted, not turned.
+- Sized for that dog: the width of the brim or band is about two thirds of the width of the dog's head (between the ears), so each hat fits on top of the head between the ears.
+- The bottom edge is a soft, slightly downward curve, as if it rests on a round head. Nothing hangs below the bottom edge.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss hat: a black felt fedora with a short brim and a pinched crown, a deep pink band around it (#a3466a).
+Middle - chef hat: a tall white chef's toque, puffy pleated top, a plain white band at the bottom.
+Right - cafe staff cap: a warm brown baseball cap seen from the front, the visor facing the viewer and curving down a little, a small cream-colored coffee bean shape on the front panel (a shape only, no letters).
+
+No dog, no head, no hair, no ears, no person. No text, no letters, no logos with letters, no numbers, no labels under the hats. No frames, no grid lines, no ground, no shadows under the hats, no sparkles, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the hats.
+Wide image (16:9).
+```
