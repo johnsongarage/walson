@@ -4292,6 +4292,15 @@
     }
     return flipCache[key];
   }
+  // 벽 소품 방향 바꾸기(12/07 가르시아 "액자 방향 변경할 수 있도록") — 벽에서 벽으로 끌어 옮기기와 같은 길(placeItem)로 반대쪽 벽 같은 u·높이에.
+  // 글씨 있는 판(both — 뒤집으면 글씨가 거울)·모서리 가랜드는 빼고, 내 방·모델하우스 편집에서만
+  function canWallTurn(it) { return !!(it && it.wall && !it.both && !it.corner && cur && (cur.me || HE)); }
+  function wallTurn(it) {
+    var p = posOf(cur, it); if (!p || !p.wall) return;
+    var side = p.wall === 'R' ? 'L' : 'R', w = W(side, p.u, p.h);
+    if (!placeItem(it, w.x, w.y)) return;
+    save(); refreshModel(); kick();
+  }
   function setTurn(id, v) {
     if (!state.turn) state.turn = {};
     if (v) state.turn[id] = v; else delete state.turn[id];
@@ -4761,6 +4770,7 @@
       else setTurn(it.id, mirrorOf(cur, it) ? '' : 'M');
       refreshModel();
     }));
+    if (canWallTurn(it)) row.appendChild(toolBtn('turn', '방향', function () { wallTurn(it); }));   // 벽 소품 — 반대쪽 벽 같은 자리로(그림도 그 벽 방향으로 뒤집힘, 12/07)
     var alt = swapNext(it);
     if (alt) row.appendChild(toolBtn('swap', '바꾸기', function () { swapItem(it, alt); }));
     if (canMove(s)) row.appendChild(toolBtn('move', '옮기기', function () { hideCard(); startMove(s); }));
