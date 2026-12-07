@@ -3515,7 +3515,12 @@
         return;
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
+      // 12/07 가르시아 "소파랑 유모차도 맞춰줘" — 예전 방은 두 바닥 기울기가 달라(SR 0.398·SL 0.4325) 뒤집기만 하면 긴 쪽·짧은 쪽이 서로 바뀐 기울기로 남는다 →
+      // 뒤집은 소품은 발 자리를 축으로 세로로 SR − SL만큼 밀어 두 모서리를 다 맞춤(조각 방은 같아서 0)
+      var mk = t.mir && SR !== SL ? SR - SL : 0;
+      if (mk) { ctx.save(); ctx.transform(1, mk, 0, 1, 0, -mk * t.x); }
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
+      if (mk) ctx.restore();
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
@@ -5369,7 +5374,7 @@
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
     return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
-      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir } : null };
+      ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir, mk: mir && SR !== SL ? SR - SL : 0, ax: q.x } : null };
   }
   var rideCache = {}, rideMasks = {}, rideCans = {};
   function rideBitmap(id, w, h) {   // 개모차 안 강아지(곱게 줄인 것) — 크기는 강아지·화면 배율마다 하나
@@ -5481,6 +5486,7 @@
       g.globalCompositeOperation = 'destination-in'; g.imageSmoothingEnabled = false; g.drawImage(m.c, 0, 0);
       g.globalCompositeOperation = 'source-over';
       ctx.imageSmoothingEnabled = false;
+      if (r.mk) ctx.setTransform(1, r.mk, 0, 1, 0, -r.mk * (r.ax - OX) * Z);   // 뒤집은 개모차를 예전 방 바닥 기울기로 민 만큼 창 안 강아지도(12/07)
       ctx.drawImage(can, Math.round((mx - OX) * Z), Math.round((my - OY) * Z));
     }
     ctx.restore();
