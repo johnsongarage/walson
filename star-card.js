@@ -74,7 +74,7 @@
         text = WalsonMemory.sentence(w, { nth: Object.keys(days).length, monthStars: info.m.walks.map(function (x) { return x.walk; }), name: S().starName() }).text;
       }
     } catch (e) { text = ''; }
-    return { text: text || hm(Number(w.durationMin)) + '의 산책이 별 하나로 남았어요.', line: my && my.line || '' };
+    return { text: text || hm(Number(w.durationMin)) + '의 산책이 하늘에 별 하나를 띄웠어요.', line: my && my.line || '' };
   }
   function numsOf(w) {
     var bits = [hm(Number(w.durationMin))], km = Number(w.distanceKm);
