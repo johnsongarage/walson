@@ -889,3 +889,33 @@ Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no tex
 Square image (1:1).
 ```
 
+
+## ⑭ 갸웃 한 장 (12/07 가르시아 "갸웃을 견종별로 만들어봐 · 갸웃도 현실에서 엄청난 포인트") — 첨부: ⑬ 정면 한 장
+
+3×3 안에서는 두 번(③ 3판·4판) 다 고개가 거의 안 기울어 따로 한 장으로 받는다. Gemini는 "tilt"만 쓰면 무시하므로 눈 두 개를 잇는 선·귀 높이·정수리 위치로 기울기를 적는다. 견종은 첨부 그림만 바꾸면 된다(견종 이름 줄은 선택).
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings, same size in the picture.
+
+Draw this same dog in ONE pose: the classic curious dog HEAD TILT, front view.
+- The body stays exactly as in the reference: sitting upright, facing the viewer, both front paws on the ground.
+- Only the head turns: the whole head is rolled about 30 degrees toward the RIGHT side of the picture, like a dog hearing a strange sound.
+- Check the tilt by geometry: the line through the two eyes is clearly slanted (the eye on the right side of the picture is much lower than the other); the ear on the right side of the picture is clearly lower than the other ear; the top of the head has moved toward the right side of the picture; the nose is not straight above the chest center anymore.
+- If the head looks almost level, it is wrong - tilt it more. A small tilt is not enough.
+- Face: curious and attentive, eyes wide open looking at the viewer, mouth closed or slightly open, the ears perked up as much as this dog's ears can.
+Keep everything that makes this dog itself: the same eyes, nose color, ear shape, markings, fur volume and texture. Add nothing new.
+
+One dog only, centered, the same size as in the reference, clear empty space above the head and an empty margin all around - nothing touching the edges. Keep the bottom-right corner of the picture empty.
+The picture must contain no writing of any kind: no words, no labels, no captions, no letters, no numbers. No frames, no ground, no shadow, no props, no hat, no effects, no sparkles, no question marks, no motion lines.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+## ⑬ 웃는 판 (같은 날 "첫번째 강아지를 웃는 상으로") — ⑬ POSE 아래 표정 줄만 바꿔 끼움
+
+⑬ STEP 2 첫 줄("Keep the dog's own face … Do not add a smile …")을 아래로 바꾼다. 닮음이 먼저라 눈·코·입 모양은 사진 그대로 두고 입꼬리만 올린다.
+
+```
+* Keep the dog's own face shape, eyes, nose and mouth shape from the photo, but give it a gentle happy expression: the mouth slightly open in a soft smile, the corners of the mouth turned up, a small bit of tongue may show. Do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does.
+```
+
