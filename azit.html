@@ -1924,6 +1924,44 @@
     return out;
   }
   var KCUR = {};
+  // 커튼 천 자리(0~1) — 12/07 가르시아 "테마를 바꿀 때마다 주변에 깨지는 게 보이고 봉 위쪽은 이렇게": '밝고 옅은 점'만으로 고르면
+  // 나무 봉의 반짝이는 자리와 테두리 바깥 반투명 가장자리까지 칠해져 봉에 얼룩·둘레에 색 부스러기가 생겼다 →
+  // 다 불투명한 천 점끼리 이은 덩어리 중 큰 것만(가장 큰 덩어리의 2% 넘는 것) 남기고, 틈 2점은 메움
+  function kitClothMask(a, w, h) {
+    var n = w * h, f = new Float32Array(n), core = new Uint8Array(n), k, x, y;
+    for (k = 0; k < n; k++) {
+      var i = k * 4, mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]), sat = mx ? (mx - mn) / mx : 0;
+      f[k] = Math.max(0, Math.min(1, (mx - 150) / 40)) * Math.max(0, Math.min(1, (0.26 - sat) / 0.08));   // 천: 밝고 옅은 색 · 봉(분홍 나무)은 빠짐
+      core[k] = f[k] > 0.3 && a[i + 3] >= 250 ? 1 : 0;
+    }
+    var lab = new Int32Array(n), sizes = [0], st = new Int32Array(n), best = 0;
+    for (k = 0; k < n; k++) {
+      if (!core[k] || lab[k]) continue;
+      var id = sizes.length, top = 0, cnt = 0; st[top++] = k; lab[k] = id;
+      while (top) {
+        var p = st[--top], px = p % w; cnt++;
+        if (px > 0 && core[p - 1] && !lab[p - 1]) { lab[p - 1] = id; st[top++] = p - 1; }
+        if (px < w - 1 && core[p + 1] && !lab[p + 1]) { lab[p + 1] = id; st[top++] = p + 1; }
+        if (p >= w && core[p - w] && !lab[p - w]) { lab[p - w] = id; st[top++] = p - w; }
+        if (p < n - w && core[p + w] && !lab[p + w]) { lab[p + w] = id; st[top++] = p + w; }
+      }
+      sizes.push(cnt); if (cnt > best) best = cnt;
+    }
+    var keep = new Uint8Array(n);
+    for (k = 0; k < n; k++) keep[k] = lab[k] && sizes[lab[k]] >= best * 0.02 ? 1 : 0;
+    function step(src, grow) {   // 십자 모양으로 한 점 넓히기(grow) · 줄이기
+      var o = new Uint8Array(n);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var q = y * w + x, l = x > 0 ? src[q - 1] : 0, r = x < w - 1 ? src[q + 1] : 0, u = y > 0 ? src[q - w] : 0, d = y < h - 1 ? src[q + w] : 0;
+        o[q] = grow ? (src[q] | l | r | u | d) : (src[q] & l & r & u & d);
+      }
+      return o;
+    }
+    keep = step(step(step(step(keep, 1), 1), 0), 0);   // 닫기 2점
+    var out = new Float32Array(n);
+    for (k = 0; k < n; k++) out[k] = keep[k] && a[k * 4 + 3] >= 250 ? f[k] : 0;
+    return out;
+  }
   function kitCurtain(nm, im, key, pat) {   // 커튼 조각에 색·무늬 — 천만(밝고 색이 옅은 점), 봉·테두리는 그대로
     if (!key && !pat) return im;
     var ck = nm + '|' + key + '|' + pat; if (KCUR[ck]) return KCUR[ck];
@@ -1932,11 +1970,8 @@
     var d; try { d = g.getImageData(0, 0, w, h); } catch (e) { return im; }
     var m = document.createElement('canvas'); m.width = w; m.height = h;
     var md = m.getContext('2d').createImageData(w, h), a = d.data;
-    for (var i = 0; i < a.length; i += 4) {
-      var mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]), sat = mx ? (mx - mn) / mx : 0;
-      var f = Math.max(0, Math.min(1, (mx - 150) / 40)) * Math.max(0, Math.min(1, (0.26 - sat) / 0.08));   // 천: 밝고 옅은 색 · 봉(분홍 나무)은 빠짐
-      md.data[i] = md.data[i + 1] = md.data[i + 2] = 0; md.data[i + 3] = Math.round(a[i + 3] * f);
-    }
+    var cloth = kitClothMask(a, w, h);
+    for (var i = 0; i < a.length; i += 4) { md.data[i] = md.data[i + 1] = md.data[i + 2] = 0; md.data[i + 3] = Math.round(255 * cloth[i >> 2]); }
     m.getContext('2d').putImageData(md, 0, 0);
     var t = document.createElement('canvas'); t.width = w; t.height = h;
     var tg = t.getContext('2d'); tg.drawImage(im, 0, 0);
