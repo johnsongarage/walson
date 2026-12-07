@@ -123,6 +123,8 @@ Square image (1:1).
 ```
 Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings. No clothes, no collar, no accessories in any cell.
 
+OUTPUT: ONE single square image only - a sprite sheet with all nine poses arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
 Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom. The dog is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art. Never mirror a cell.
 
 Row 1:
@@ -145,7 +147,7 @@ Every cell: one dog only, a generous empty margin, nothing touching the cell edg
 No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles, no hearts, no zzz.
 Before finishing, check every cell: same dog and style as the reference, no clothes, cell 1 faces front, row 2 faces right. Redraw any cell that fails.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog.
-Square image (1:1).
+One square image (1:1) containing the whole 3 x 3 sheet.
 ```
 
 ## ④ 걷기 — 한 장면씩 (12/06 "걷는 걸 무조건 완성하고")
