@@ -160,7 +160,14 @@
   function prime() {
     if (!settings().sound) return;
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
-    try { if (SY && koVoice()) { SY.cancel(); SY.speak(new SpeechSynthesisUtterance(' ')); } } catch (e) { /* 읽기 없이 */ }
+    // 읽기는 여기서 열지 않는다 — show()가 같은 누름 안에서 첫 줄을 바로 읽음(아이폰은 빈 글자로 열면 안 열리기도 해서)
+  }
+  // 읽기 — 읽고 있을 때만 멈춘 뒤 말함(사파리는 멈춤 바로 뒤 말하기를 삼키기도 함)
+  function utter(text, voice, size) {
+    if (SY.speaking || SY.pending) SY.cancel();
+    var u = new SpeechSynthesisUtterance(text.replace(/~/g, ''));
+    u.lang = voice.lang || 'ko-KR'; u.voice = voice; u.pitch = PITCH[size]; u.rate = RATE[size]; u.volume = 1;
+    SY.speak(u);
   }
   function sizeOf(z) { return z === 'large' ? 'l' : z === 'medium' ? 'm' : 's'; }
 
@@ -177,6 +184,8 @@
       var sp = speaker(walk), v = linesOf(walk, sp.role === 'boss' || sp.role === 'chef' ? sp.role : ''), pic = sp.pic(v.face);
       if (!v.say || !pic) { if (done) done(); return; }
       var set = settings(), size = sizeOf(sp.size), voice = set.sound ? koVoice() : null;
+      var spoke1 = false;   // 첫 줄은 누른 순간(이 함수가 불린 그 자리)에 바로 읽기 시작 — 아이폰은 손가락이 닿은 순간이 아니면 읽기를 막음
+      if (voice) { try { utter(v.say, voice, size); spoke1 = true; } catch (e) { spoke1 = false; } }
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (set.sound && !voice && !ac) prime();
       if (!document.getElementById('wv-css')) { var s = document.createElement('style'); s.id = 'wv-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -207,9 +216,8 @@
         cur = queue.shift(); pos = 0; txt.textContent = '';
         root.classList.remove('wait');
         reading = false;
-        if (voice) {
-          try { SY.cancel(); var u = new SpeechSynthesisUtterance(cur); u.lang = 'ko-KR'; u.voice = voice; u.pitch = PITCH[size]; u.rate = RATE[size]; SY.speak(u); reading = true; } catch (e) { reading = false; }
-        }
+        if (spoke1) { spoke1 = false; reading = true; }
+        else if (voice) { try { utter(cur, voice, size); reading = true; } catch (e) { reading = false; } }
         if (calm) { pos = cur.length; txt.textContent = cur; waitNext(); return; }
         root.classList.add('talking');
         typer = setTimeout(type, 120);
@@ -226,5 +234,5 @@
     } catch (e) { end(); }
   }
 
-  window.WalsonVoice = { show: show, lines: linesOf, prime: prime, settings: settings, setSettings: setSettings };
+  window.WalsonVoice = { show: show, lines: linesOf, prime: prime, koVoice: koVoice, settings: settings, setSettings: setSettings };
 })();
