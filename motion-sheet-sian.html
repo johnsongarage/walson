@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동작 판 새 칸 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  동작 판 새 칸 시안(2026-12-07 가르시아 "시안잡아줘" — 표정 판과 겹치는 칸을 빼고 짠 ③ 새 구성: 옆 앉기 빼고 응가, 7칸 = 뒷발로 서서 조르기).
+  칸은 _dev/motion-sheet-cut.py가 받은 판 세 장(시츄·요키·이탈리안 그레이하운드)을 잘라 sian-ref/motion/<개>/ 에, 검사는 check.json.
+  서기 칸 키를 같은 점(300)으로 맞춰 잘랐으니 세 견종이 같은 축척 — 방에 넣을 땐 앱이 머리 크기로 다시 맞춤(제안).
+  응가 칸의 똥은 그림에 없고 이 화면이 얹음(앱도 그렇게 — 기존 응가 캐릭터로 바꿀 자리). 아무것도 보내지 않고 저장하지 않는다.
+-->
+<style>
+  :root { --bg: #f3ece6; --panel: #fffaf6; --ink: #2b2522; --soft: #6b5f58; --line: #e2d5cb; --ok: #2f7d4f; --bad: #a3466a; --hl: #f2c94c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 12px 12px 40px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 2px 0 0; }
+  h2 { font-size: 16px; font-weight: 900; margin: 18px 0 6px; }
+  .sub { color: var(--soft); font-size: 14px; margin: 0 0 10px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .chips button { font: inherit; font-size: 14px; font-weight: 800; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+  .chips button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  #stage { position: relative; height: 300px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(#f7eadc 0 62%, #d9b48c 62% 100%); }
+  #stage::after { content: ''; position: absolute; left: 0; right: 0; top: 62%; height: 3px; background: #c49a70; }
+  #dog { position: absolute; z-index: 1; left: 50%; bottom: 34px; transform-origin: 50% 100%; }
+  #dog img { display: block; width: 100%; }
+  #poo { position: absolute; z-index: 2; width: 34px; bottom: 30px; display: none; }
+  .cap { position: absolute; left: 10px; top: 8px; font-size: 14px; font-weight: 800; background: rgba(255,250,246,.85); border-radius: 8px; padding: 2px 8px; }
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 0; }
+  #grid button { font: inherit; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 4px 2px 2px; cursor: pointer; color: var(--ink); }
+  #grid button.on { outline: 3px solid var(--hl); }
+  #grid img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+  #grid span { font-size: 14px; font-weight: 700; }
+  #grid small { display: block; font-size: 12px; color: var(--soft); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 0; font-size: 14px; }
+  .row label { display: flex; align-items: center; gap: 4px; }
+  .row button { font: inherit; font-size: 14px; font-weight: 800; border: 0; border-radius: 10px; padding: 7px 12px; background: var(--ink); color: var(--panel); cursor: pointer; }
+  #tall { position: relative; height: 170px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; align-items: flex-end; justify-content: space-around; padding: 0 6px 22px; overflow: hidden; }
+  #tall .pair { display: flex; align-items: flex-end; gap: 0; position: relative; }
+  #tall img { display: block; }
+  #tall .nm { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--soft); white-space: nowrap; }
+  #tall .cap15 { position: absolute; left: -4px; right: -4px; border-top: 2px dashed var(--bad); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 0 0 10px; }
+  .top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .badge { font-size: 14px; font-weight: 800; color: #fff; border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+  .badge.ok { background: var(--ok); } .badge.bad { background: var(--bad); }
+  .human { font-size: 14px; color: var(--soft); margin: 2px 0 6px; }
+  .card img { width: 100%; border-radius: 8px; display: block; }
+  ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+  li { padding: 2px 0; }
+  li::before { content: '✓ '; color: var(--ok); font-weight: 900; }
+  li.no::before { content: '✕ '; color: var(--bad); }
+  li.no { color: var(--bad); font-weight: 700; }
+  li.ref::before { content: '· '; color: var(--soft); }
+  li.ref { color: var(--soft); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  td, th { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 800; background: #f6ede5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>동작 판 새 칸</h1>
+  <p class="sub">옆 앉기 빼고 응가 · 7칸은 뒷발로 서서 조르기 · 받은 판 세 장</p>
+  <div class="chips" id="dogs">
+    <button data-dog="shih" class="on">시츄</button><button data-dog="yorkie">요크셔테리어</button><button data-dog="ig">이탈리안 그레이하운드</button>
+  </div>
+  <div id="stage"><div class="cap" id="cap"></div><img id="poo" alt="응가"><div id="dog"><img alt="" id="dogimg"></div></div>
+  <div class="row">
+    <label><input type="checkbox" id="flip"> 왼쪽 보기(뒤집기)</label>
+    <button id="cycle">쉴 때 차례 돌려 보기</button>
+  </div>
+  <div id="grid"></div>
+
+  <h2>칸 → 앱에서 쓰는 곳</h2>
+  <table>
+    <tr><th>칸</th><th>쓰는 때(제안)</th></tr>
+    <tr><td>잠 · 엎드리기</td><td>45초 넘게 가만히(지금 '지침' 자리) → 엎드리기 → 더 오래면 잠</td></tr>
+    <tr><td>놀자</td><td>공·장난감 던지기 전 · 톡 했을 때</td></tr>
+    <tr><td>서기 · 킁킁</td><td>걷다 멈춤 · 소품 앞에서 킁킁</td></tr>
+    <tr><td>응가</td><td>산책 보고·상황극 — 똥은 앱이 엉덩이 아래에</td></tr>
+    <tr><td>조르기</td><td>간식 통·커피 머신 앞 · 짤(결재판을 앞발에)</td></tr>
+    <tr><td>으르렁 · 배</td><td>청소기(지금 '당황' 자리 일부) · 쓰다듬기</td></tr>
+    <tr><td colspan="2" style="color:var(--soft)">웃기·당황·뿌듯은 표정 판에서 — 동작 판에서 뺌</td></tr>
+  </table>
+
+  <h2>조르기 키 — 서기 칸과 같은 축척</h2>
+  <div id="tall"></div>
+  <p class="sub" style="margin-top:6px">빨간 점선 = 서기 키의 1.5배(앱 상한 제안). 세 장 다 1.2배 안팎이라 안 걸림.</p>
+
+  <h2>자동 검사</h2>
+  <div id="list"></div>
+</div>
+<script>
+var NAMES = ['sleep', 'lie', 'bow', 'stand', 'sniff', 'poop', 'beg', 'growl', 'belly']
+var KO = { sleep: '잠', lie: '엎드리기', bow: '놀자', stand: '서기', sniff: '킁킁', poop: '응가', beg: '조르기', growl: '으르렁', belly: '배 보이기' }
+var VIEW = { sleep: '', lie: '정면', bow: '옆', stand: '옆', sniff: '옆', poop: '옆', beg: '정면', growl: '옆', belly: '' }
+var K = 0.62   // 판 점 → 화면 픽셀
+var POO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 34"><g stroke="#4a2c1a" stroke-width="2"><ellipse cx="20" cy="28" rx="17" ry="5.5" fill="#8a5a36"/><ellipse cx="20" cy="20" rx="12" ry="5" fill="#9b6a43"/><path d="M12 15 q8-12 11-13 q-1 6 5 8 q-8 5-16 5z" fill="#a8774d"/></g><circle cx="16" cy="20" r="1.6" fill="#2b1a10"/><circle cx="24" cy="20" r="1.6" fill="#2b1a10"/></svg>')
+var data, pos = {}, dog = 'shih', cell = 'stand', timer = null
+
+function src(d, n) { return 'sian-ref/motion/' + d + '/' + n + '.webp' }
+function show(n) {
+  cell = n
+  var p = pos[dog], c = p.cells[n], flip = document.getElementById('flip').checked
+  var box = document.getElementById('dog'), img = document.getElementById('dogimg')
+  img.src = src(dog, n)
+  box.style.width = p.w * K + 'px'
+  box.style.marginLeft = -p.ax * K + 'px'
+  box.style.bottom = (34 - (p.h - p.ay) * K) + 'px'
+  box.style.transform = flip ? 'scaleX(-1)' : ''
+  box.style.transformOrigin = (p.ax * K) + 'px 100%'
+  var poo = document.getElementById('poo')
+  poo.style.display = n === 'poop' ? 'block' : 'none'
+  if (n === 'poop') {
+    var stage = document.getElementById('stage').clientWidth
+    var rear = c.l * 0.72 * K   // 엉덩이 = 몸 왼쪽 끝에서 조금 안
+    poo.style.left = (stage / 2 + (flip ? -rear : rear) - 17) + 'px'
+  }
+  document.getElementById('cap').textContent = KO[n] + (VIEW[n] ? ' · ' + VIEW[n] : '')
+  document.querySelectorAll('#grid button').forEach(function (b) { b.classList.toggle('on', b.dataset.n === n) })
+}
+document.getElementById('poo').src = POO
+function grid() {
+  var g = document.getElementById('grid'); g.innerHTML = ''
+  NAMES.forEach(function (n) {
+    var b = document.createElement('button'); b.dataset.n = n
+    b.innerHTML = '<img alt=""><span></span><small></small>'
+    b.querySelector('img').src = src(dog, n)
+    b.querySelector('span').textContent = KO[n]
+    b.querySelector('small').textContent = VIEW[n] || ' '
+    b.onclick = function () { stop(); show(n) }
+    g.appendChild(b)
+  })
+}
+function setDog(d) {
+  dog = d; stop()
+  document.querySelectorAll('#dogs button').forEach(function (b) { b.classList.toggle('on', b.dataset.dog === d) })
+  grid(); show(cell)
+}
+// 쉴 때 차례(제안): 서기 → 킁킁 → 서기 → 놀자 → 서기 → 엎드리기 → 잠 → 배 → 엎드리기 → 서기 → 조르기 → 응가 → 서기
+var CYCLE = ['stand', 'sniff', 'stand', 'bow', 'stand', 'lie', 'sleep', 'belly', 'lie', 'stand', 'beg', 'poop', 'growl', 'stand']
+function stop() { if (timer) { clearInterval(timer); timer = null; document.getElementById('cycle').textContent = '쉴 때 차례 돌려 보기' } }
+document.getElementById('cycle').onclick = function () {
+  if (timer) return stop()
+  var i = 0; show(CYCLE[i])
+  timer = setInterval(function () { i = (i + 1) % CYCLE.length; show(CYCLE[i]) }, 1100)
+  this.textContent = '멈추기'
+}
+document.getElementById('flip').onchange = function () { show(cell) }
+document.querySelectorAll('#dogs button').forEach(function (b) { b.onclick = function () { setDog(b.dataset.dog) } })
+
+function tall() {
+  var box = document.getElementById('tall'), S = 0.21
+  data.sheets.forEach(function (s) {
+    var p = pos[s.id], pair = document.createElement('div'); pair.className = 'pair'
+    ;['stand', 'beg'].forEach(function (n) {
+      var c = p.cells[n], im = new Image(); im.alt = KO[n]
+      im.src = src(s.id, n)
+      // 그림 판에서 몸만 보이게: 판 전체를 줄여 놓고 몸 너비만큼 잘라 보임
+      var wrap = document.createElement('div')
+      wrap.style.cssText = 'overflow:hidden;position:relative;width:' + ((c.r - c.l) * S + 4) + 'px;height:' + (p.ay * S) + 'px'
+      im.style.cssText = 'position:absolute;width:' + p.w * S + 'px;left:' + (-(p.ax + c.l) * S + 2) + 'px;top:0'
+      wrap.appendChild(im); pair.appendChild(wrap)
+    })
+    var line = document.createElement('div'); line.className = 'cap15'; line.style.bottom = (300 * 1.5 * S) + 'px'
+    var nm = document.createElement('div'); nm.className = 'nm'
+    nm.textContent = s.name.replace('이탈리안 ', '') + ' · ' + (s.cells.beg.h / s.cells.stand.h).toFixed(2) + '배'
+    pair.appendChild(line); pair.appendChild(nm)
+    box.appendChild(pair)
+  })
+}
+function list() {
+  var box = document.getElementById('list')
+  data.sheets.forEach(function (s) {
+    var el = document.createElement('div'); el.className = 'card'
+    el.innerHTML = '<div class="top"><b></b><span class="badge ' + (s.ok ? 'ok' : 'bad') + '">' + (s.ok ? '기계: 통과' : '기계: 다시 그리기') + '</span></div><div class="human"></div><img loading="lazy" alt="동작 판"><ul></ul>'
+    el.querySelector('b').textContent = s.name
+    el.querySelector('.human').textContent = '사람: ' + s.human
+    el.querySelector('img').src = s.src
+    var ul = el.querySelector('ul')
+    s.checks.forEach(function (c) { var li = document.createElement('li'); li.textContent = c.txt; li.className = c.k === 'coat' ? 'ref' : (c.ok ? '' : 'no'); ul.appendChild(li) })
+    box.appendChild(el)
+  })
+}
+fetch('sian-ref/motion/check.json').then(function (r) { return r.json() }).then(function (d) {
+  data = d
+  d.sheets.forEach(function (s) { pos[s.id] = { w: 0 } })
+  return Promise.all(d.sheets.map(function (s) {
+    return fetch('sian-ref/motion/' + s.id + '/pos.json').then(function (r) { return r.json() }).then(function (p) { pos[s.id] = p })
+  }))
+}).then(function () { grid(); show('stand'); tall(); list() })
+</script>
+</body>
+</html>
