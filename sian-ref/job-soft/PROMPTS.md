@@ -989,3 +989,138 @@ Before finishing, check: is the body exactly the same in all nine cells? Do the 
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
 Square image (1:1).
 ```
+
+### ⑮ 2판 결과 (12/07, `sian-ref/expr/pom_2.webp`)
+당황·짖기·삐짐은 귀가 섬(나아짐). 지침·졸림은 여전히 귀가 처짐 — "tired"·"sleepy" 같은 기분 낱말을 보면 귀까지 바꿈. 갸웃은 오른쪽 귀 반쯤 접힘. 칸 사이 옅은 줄이 생김 · 제미나이 별 표시가 9칸 꼬리 위(오른쪽 아래 비우기가 안 지켜짐 — 개가 칸을 꽉 채워서).
+
+## ⑮ 3판 — 귀는 손대지 않음 · 표정은 눈·눈썹·코·입만 (12/07 가르시아 "최대한 귀를 유지 · 감정표현은 눈과 코와 입만 · 귀는 건드리지 말게") — 첨부: ⑬ 정면 한 장 · 지금 쓰는 판
+
+칸 설명에서 기분 낱말(tired·sleepy·shocked …)을 빼고 눈·눈썹·코·입 모양만 적음 — 기분 낱말이 귀를 바꾸는 핑계가 됨. 갸웃도 귀를 따로 적지 않고 "머리 전체를 그대로 돌림". 개를 칸의 70%로 줄여 오른쪽 아래 자리를 비움.
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+
+OUTPUT: ONE single square image only - a sheet with nine cells arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+THE WHOLE DOG IS COPIED UNCHANGED INTO ALL NINE CELLS: the same body, the same pose (sitting upright, front view, facing the viewer, both front paws side by side on the ground), the same size, the same position in the cell, the same tail, the same head outline and THE SAME EARS. It must look like the same drawing nine times, with only the inside of the face redrawn.
+
+ONLY THESE PARTS MAY CHANGE: the eyes, the eyebrows, the nose and the mouth. Nothing else changes.
+
+THE EARS ARE NEVER TOUCHED: in every cell the ears are a pixel-perfect copy of the ears in the attached image - the same shape, size, angle and position. Do not fold, bend, droop, flatten, lower, raise, turn or move the ears in any cell, whatever the face shows.
+
+The nine faces, left to right, top to bottom (describing only the eyes, eyebrows, nose and mouth):
+Cell 1: exactly the face of the attached image.
+Cell 2: eyes closed as two upward arcs, mouth wide open in a big smile with the tongue out.
+Cell 3: eyes wide open and perfectly round with small pupils, eyebrows raised high, mouth a small round "o".
+Cell 4: eyes half closed, eyebrows lowered, mouth closed in a confident one-sided grin.
+Cell 5: the whole head turned about 30 degrees toward the right side of the picture as one rigid piece, exactly as drawn in cell 1 but rotated - the line through the two eyes is clearly slanted. Eyes wide open, mouth closed. The body does not move.
+Cell 6: eyes half closed with heavy eyelids, eyebrows slanting down at the outer ends, mouth slightly open.
+Cell 7: eyes open and bright, mouth wide open in a big round shape.
+Cell 8: eyes looking to the side, eyebrows pulled together, mouth pressed into a small pout.
+Cell 9: eyes fully closed as two downward arcs, mouth wide open in a big yawn.
+
+Every cell: one dog only, centered in its cell, the dog no taller than about 70% of the cell, with clear empty space above the head (room for a hat added later) and an empty margin all around - nothing touching the cell edges. Leave the bottom-right corner of the whole picture empty green.
+The picture must contain no writing of any kind: no words, no labels, no captions, no letters, no numbers. No grid lines, no dividing lines between the cells, no frames, no ground line, no shadows, no props, no hat, no effects, no lines around the face, no sweat drops, no sparkles, no hearts, no zzz, no sound marks, no motion lines.
+Before finishing, check each cell against cell 1: are the ears exactly the same as in the attached image? Is the body exactly the same? Is cell 5 clearly tilted? Is there no writing and no line anywhere? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+## ⑯ 직업 모자 셋 — 사장 · 요리사 · 카페 직원 (12/07 가르시아 "사장 요리사 카페직원 모자") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+hq DECISIONS 12/07 '역할은 처음엔 모자만'. 모자는 직업마다 한 번 그려 모든 개가 같이 씀 — 앱이 표정 판 머리 위에 얹고(크기는 머리 너비에 맞춰 키움) 당황 튐·지침 삐뚤·졸림 벗어 옆에·갸웃 기울기는 앱이 돌리고 옮김. 그래서 정면 한 방향 한 장씩, 아래 끝이 머리에 얹히는 모양으로. 한 판에 셋(그림 한 장 값).
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three hats side by side in one row, evenly spaced, each on its own: left = boss hat, middle = chef hat, right = cafe staff cap.
+
+All three hats:
+- Seen straight from the front, at the same eye level as the dog in the attached image, as if the hat is sitting on that dog's head and the dog faces the viewer. Not tilted, not turned.
+- Sized for that dog: the width of the brim or band is about two thirds of the width of the dog's head (between the ears), so each hat fits on top of the head between the ears.
+- The bottom edge is a soft, slightly downward curve, as if it rests on a round head. Nothing hangs below the bottom edge.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss hat: a black felt fedora with a short brim and a pinched crown, a deep pink band around it (#a3466a).
+Middle - chef hat: a tall white chef's toque, puffy pleated top, a plain white band at the bottom.
+Right - cafe staff cap: a warm brown baseball cap seen from the front, the visor facing the viewer and curving down a little, a small cream-colored coffee bean shape on the front panel (a shape only, no letters).
+
+No dog, no head, no hair, no ears, no person. No text, no letters, no logos with letters, no numbers, no labels under the hats. No frames, no grid lines, no ground, no shadows under the hats, no sparkles, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the hats.
+Wide image (16:9).
+```
+
+## ⑰ 직업 손 소품 셋 — 사장 결재판 · 요리사 프라이팬 · 카페 직원 테이크아웃 컵 (12/07 가르시아 "손 소품도 프롬프트") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+모자(⑯)와 같이 직업마다 한 번 그려 모든 개가 같이 씀. 개 그림(표정 판)은 앞발이 바닥에 나란히 있어 소품을 쥐는 모양을 앱이 만들 수 없다 → 소품은 개 오른쪽 앞발 옆 바닥에 세워 두고 앞발에 살짝 기대는 자리(앱이 얹음, 뒤집으면 왼쪽). 그래서 소품은 바닥에 서는 모양 · 정면 · 크기는 앉은 개 앞다리 높이쯤.
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = boss clipboard, middle = chef frying pan, right = cafe takeout cup.
+
+All three objects:
+- Seen from the front, at the same eye level as the dog in the attached image, standing upright on the floor as if placed right next to that dog's front paw.
+- Sized for that dog: each object is about as tall as the dog's front leg, from the paw to the chest. Not bigger.
+- The bottom of each object is flat and level, so it can stand on the floor.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss clipboard: a dark brown leather approval folder standing upright, a gold clip at the top, a white sheet with a few grey lines (lines only, no writing) and a small round red stamp mark.
+Middle - chef frying pan: a black frying pan standing on its rim with the handle pointing straight up, a fried egg inside facing the viewer.
+Right - cafe takeout cup: a white takeout coffee cup with a brown lid and a cream paper sleeve with a small brown coffee bean shape (a shape only, no letters), No steam.
+
+No dog, no paws, no hands, no person. No text, no letters, no logos with letters, no numbers, no labels under the objects. No frames, no grid lines, no ground line, no shadows, no sparkles, no steam, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
+
+## ⑱ 직업 소품 — 입에 무는 판 (12/07 가르시아 "입에 무는 버전") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+⑰(앞발 옆 바닥)과 같은 셋을 입에 문 모양으로. 개 그림은 그대로 두고 앱이 소품을 입 위에 얹음 — 무는 곳(얇은 손잡이·가장자리)이 입을 가리고 소품 몸은 가슴 앞에 매달림. 입 벌린 표정(신남·짖기·졸림 하품)에선 앱이 소품을 툭 떨어뜨리는 연출로(입을 벌리면 떨어지는 게 자연스러움). 결재판·봉투는 가운데를 물고 아래로, 프라이팬은 손잡이 끝을 물고 팬이 옆으로.
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = boss clipboard, middle = chef frying pan, right = cafe paper bag.
+
+Each object is drawn exactly as it would look while being carried in the mouth of the dog in the attached image, with the dog facing the viewer - but draw ONLY the object, no dog. Seen from the front, at the dog's eye level.
+- Size: as if carried by that dog - the clipboard and the bag are about as wide as the dog's head, the frying pan about the same.
+- The bite spot (the part inside the dog's mouth) is a plain, thin part, about as wide as the dog's mouth, with nothing drawn on it: no teeth, no tooth marks, no drool.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss clipboard: a dark brown leather approval folder hanging straight down, carried by the middle of its top edge (that top-edge middle is the bite spot), a gold clip at the top, a white sheet with a few grey lines (lines only, no writing) and a small round red stamp mark, the front facing the viewer.
+Middle - chef frying pan: a black frying pan carried by the end of its handle (the handle end is the bite spot); the handle points straight out to the right side of the picture and the pan hangs at its end, tilted a little so the fried egg inside faces the viewer.
+Right - cafe paper bag: a small brown paper takeout bag with a twisted paper rope handle, hanging straight down, carried by the middle of the handle (the top of the handle is the bite spot), a cream coffee bean shape on the front (a shape only, no letters).
+
+No dog, no mouth, no teeth, no paws, no person. No text, no letters, no logos with letters, no numbers, no labels under the objects. No frames, no grid lines, no ground, no shadows, no sparkles, no steam, no motion lines, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
+
+## ⑲ 카페 직원 — 나비넥타이 · 명찰(빈 판) · 베레모 (12/07 가르시아 "커피집 모자는 머리에 얹어 놓은 느낌 · 나비넥타이랑 명찰, 베레모도") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+야구 모자는 머리를 감싸 쓰는 모자라 정면 한 장을 얹으면 뚜껑처럼 보임 → 목(나비넥타이)·가슴(명찰)으로 직업을 보여 주거나, 위에 얹는 모자(베레모). 모두 점 하나에 붙이는 작은 그림이라 견종마다 붙일 자리만 한 번 재면 됨. 명찰은 빈 판으로 받아 이름은 앱이 씀(글자 판 규칙과 같게 — 그림 AI 글씨는 깨짐).
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = bow tie, middle = name tag, right = beret.
+
+All three objects:
+- Seen straight from the front, at the same eye level as the dog in the attached image, as if worn by that dog facing the viewer. Not tilted, not turned (except the beret, see below).
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - bow tie: a warm brown bow tie with a slightly darker knot in the middle, as worn just under the chin of that dog. Its width is about one third of the width of the dog's head. Flat and symmetrical, no collar, no strap, no ribbon around the neck.
+
+Middle - name tag: a small rounded rectangle name badge, cream white with a brown border, as pinned on that dog's chest. Its width is about half the width of the dog's head, about twice as wide as it is tall. On the left end, a small brown coffee bean shape. The rest of the badge is completely EMPTY and plain - leave it blank for a name to be added later. A tiny gold pin clip showing at the top edge.
+
+Right - beret: a soft brown felt beret with a tiny stem on top, as worn on top of that dog's head between the ears, leaning a little to the right side of the picture. Its width is about two thirds of the width of the dog's head. The bottom edge is a soft, slightly downward curve, as if it rests on a round head. Nothing hangs below the bottom edge.
+
+No dog, no head, no ears, no hair, no neck, no person. No text, no letters, no numbers, no logos with letters, no writing on the name tag, no labels under the objects. No frames, no grid lines, no ground, no shadows, no sparkles, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
