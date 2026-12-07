@@ -100,5 +100,9 @@ for fn, name, bg in ONE:
     if name in PIC_W:
         w = PIC_W[name]; pim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
         pim.save(os.path.join(OUT, name + '_pic.png')); print(' 점 그림 칸', pim.size)
+    if name == 'mirror_wall':      # 12/07 가르시아 "거울에 반사되는게 없게" — 유리 속 비친 방을 맨 유리로(점 그림도 다시)
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('mirror_plain', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mirror-plain.py'))
+        mp = importlib.util.module_from_spec(sp); sp.loader.exec_module(mp); mp.run(); im = Image.open(os.path.join(OUT, name + '.webp'))
     s = dot_score(np.asarray(im.convert('RGB')))
     print(name, im.size, s, '도트 남음' if s > 2.0 else '')
