@@ -1,5 +1,6 @@
 # 표정 판 3×3(초록 바탕, PROMPTS.md ⑮) → 칸 아홉 장, 몸 자리를 맞춰 같은 크기 판에 (12/07 가르시아 "시안줘봐")
 #   python3 _dev/expr-sheet-cut.py sian-ref/expr/pom_1.webp pom   → sian-ref/expr/pom/<칸>.webp + pos.json
+#   python3 _dev/expr-sheet-cut.py sian-ref/expr/yorkie_4.webp yorkie 1.95   ← 셋째 = 키우기 배율(작게 온 판을 포메 판과 비슷한 크기로)
 # 칸 차례: base happy oops / proud tilt tired / bark sulk sleepy
 # 칸 경계는 초록 줄(세로·가로로 개가 없는 곳)에서 찾고, 칸마다 가장 큰 덩어리만(제미나이 별 표시·떨어진 반짝이 버림).
 # 맞추기: 발 끝(맨 아래)과 몸 아래쪽(아래 35%) 가운데를 모든 칸에서 같은 점에 — 칸 통째로 갈아 끼워도 몸이 안 튐.
@@ -11,7 +12,10 @@ from scipy import ndimage as ndi
 NAMES = ['base', 'happy', 'oops', 'proud', 'tilt', 'tired', 'bark', 'sulk', 'sleepy']
 src, name = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-rgb = np.asarray(Image.open(os.path.join(ROOT, src)).convert('RGB')).astype(np.int16)
+im = Image.open(os.path.join(ROOT, src)).convert('RGB')
+if len(sys.argv) > 3:
+    f = float(sys.argv[3]); im = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+rgb = np.asarray(im).astype(np.int16)
 H, W = rgb.shape[:2]
 r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
 green = (g_ - np.maximum(r_, b_)) > 60
