@@ -3337,7 +3337,7 @@
       var s = pic(it.spr); if (!s) return;
       var x = Math.round(GARLAND_AT.x - s.width / 2), y = Math.round(GARLAND_AT.y - s.height / 2);
       putId = it.id; putItem(g, s, x, y, hdName(it), false);
-      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: s, hdn: hdOf(hdName(it)) });
+      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, fixed: true, img: shapeOf(s, hdOf(hdName(it))), src: s, hdn: hdOf(hdName(it)) });   // 12/07 누르는 곳도 그려진 원본 모양으로
     });
     itemsOf(o, 'shelf').forEach(function (it) {   // 선반 위 작은 소품(11/24) — 가랜드보다 앞에(선반은 벽에서 튀어나와 있다)
       var sl = SLOTS[shelfAt[it.id]]; if (!sl || sl.floor) return;   // 바닥 선반 위는 render에서(앞뒤 순서 안)
@@ -3551,7 +3551,7 @@
       }
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
-      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir });
+      sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir });
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
@@ -8688,7 +8688,17 @@
   // 톱니 설정 판은 11/28 가르시아 "톱니는 여기선 제거"로 뺐다 — 아지트 안내 둘은 개인정보 안내(privacy.html #azit·#friends)에
 
   // 시험용 — 지금 보는 방·그리는 배율
-  window.__azit = { flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  // 12/07 가르시아 "에셋들의 테두리 영역을 다시 점검 · 각도 틀었을 때도" — 시험용: 그려진 그림(테두리 바탕)과 누르는 곳 모양이 얼마나 겹치나
+  function shapeCheck(id) {
+    var hs = sprites.filter(function (q) { return q.id === id; })[0] || wallHits.filter(function (q) { return q.id === id; })[0];
+    if (!hs || !hs.img) return null;
+    var base = selBase(hs), W2 = base.width, H2 = base.height;
+    function alpha(im, w, h) { var c = document.createElement('canvas'); c.width = W2; c.height = H2; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, W2, H2); var d = g.getImageData(0, 0, W2, H2).data, m = new Uint8Array(W2 * H2); for (var k = 0; k < m.length; k++) m[k] = d[k * 4 + 3] >= 70 ? 1 : 0; return m; }
+    var a = alpha(base), b = alpha(hs.img), both = 0, any = 0;
+    for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
+    return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
+  }
+  window.__azit = { shapeCheck: shapeCheck, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
