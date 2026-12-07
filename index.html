@@ -1210,8 +1210,16 @@
         return;
       }
       if (window.WalsonTrack) WalsonTrack.send('walk_complete', { mode: 'after', min_bucket: WalsonTrack.minBucket(m), eligible: 0 });
+      close();   // 12/07 가르시아 "기록을 적고 뒤로 돌아오면 '오늘 얼마나 걸었어요?' 창이 남아" — 떠나기 전에 닫아 둔다
       location.href = 'walk-end.html';
     });
+  });
+  // 휴대폰 뒤로 가기로 돌아온 화면(bfcache)은 떠날 때 모습 그대로 — 창은 닫고, 그새 기록이 늘었으면 오늘 칸을 새로 그린다
+  var walkCount = WalsonStore.walks().length;
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    close(); saveBtn.disabled = false;
+    if (WalsonStore.walks().length !== walkCount) location.reload();
   });
 })();
 </script>

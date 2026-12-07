@@ -218,6 +218,7 @@
         return false;
       }
       if (window.WalsonTrack) WalsonTrack.send('walk_complete', { mode: 'after', min_bucket: WalsonTrack.minBucket(m), eligible: 0 });
+      close();   // 12/07 — 뒤로 가기로 돌아왔을 때 창이 남아 있지 않게
       location.href = 'walk-end.html';
       return true;
     });
@@ -229,6 +230,9 @@
     showChoices();
     sheet.hidden = false;
   });
+
+  // 휴대폰 뒤로 가기로 돌아온 화면(bfcache)은 떠날 때 모습 그대로라 창이 열려 있을 수 있다(12/07)
+  window.addEventListener('pageshow', function (e) { if (e.persisted) close(); });
 
   function mount() {
     document.body.appendChild(fab);
