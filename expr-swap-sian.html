@@ -24,7 +24,7 @@
   .sub { color: var(--soft); font-size: 14px; margin: 0 0 10px; }
   .stage { position: relative; height: 400px; border-radius: 16px; overflow: hidden; touch-action: manipulation;
     background: linear-gradient(#f7efe4 0 64%, #e8d3b8 64% 100%); border: 1px solid var(--line); }
-  .dogbox { position: absolute; left: 50%; bottom: 34px; width: 258px; height: 300px; transform: translateX(-50%); transform-origin: 50% 98%; }
+  .dogbox { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); transform-origin: 50% 98%; }
   .dogbox.squash { animation: squash .18s ease-out; }
   @keyframes squash { 0% { transform: translateX(-50%) scale(1, 1); } 40% { transform: translateX(-50%) scale(1.04, .95); } 100% { transform: translateX(-50%) scale(1, 1); } }
   .dogbox img.dog { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -49,7 +49,7 @@
   .cap { position: absolute; left: 12px; top: 10px; font-weight: 800; font-size: 15px; background: rgba(255, 250, 246, .85); padding: 2px 10px; border-radius: 99px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
   .grid button { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 4px 4px 6px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
-  .grid button img { width: 100%; aspect-ratio: 258 / 300; display: block; }
+  .grid button img { width: 100%; aspect-ratio: 258 / 300; object-fit: contain; display: block; }
   .grid button.on { border-color: var(--hl); box-shadow: 0 0 0 2px var(--hl) inset; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
   .row b { font-size: 14px; color: var(--soft); margin-right: 2px; }
@@ -79,6 +79,10 @@
     </div>
   </div>
 
+  <div class="row"><b>강아지</b>
+    <button class="chip on" data-dog="pom">포메 (⑮ 1판)</button>
+    <button class="chip" data-dog="yorkie">요키 (⑮ 4판)</button>
+  </div>
   <div class="row"><b>모자</b>
     <button class="chip on" data-hat="">없음</button>
     <button class="chip" data-hat="boss">사장</button>
@@ -120,13 +124,24 @@
       <li>제미나이 별 표시는 오른쪽 아래 빈자리 → 자를 때 버림</li>
     </ul>
     <img src="sian-ref/expr/pom_1.webp" alt="받은 표정 판">
+    <ul>
+      <li>요키 4판(사람 얼굴 막기 · 입 모양 셋 따로): 당황·짖기·하품 구분됨, 사람 얼굴 거의 사라짐</li>
+      <li>남은 것: 갸웃은 귀가 옆으로 누움(문장으로 못 고침 → ⑭ 따로 받기 추천) · 삐짐은 아직 사람 같고 볼터치 · 위 줄이 조금 크게 그려져 바꿀 때 머리가 살짝 커졌다 작아짐 · 하품 칸 몸에 제미나이 별 표시(앱 API엔 없음)</li>
+    </ul>
+    <img src="sian-ref/expr/yorkie_4.webp" alt="받은 요키 표정 판">
   </details>
 </div>
 <script>
 (function () {
-  var DIR = 'sian-ref/expr/pom/'
-  var W = 517, H = 600, BOX_W = 258   // 잘린 판 크기(_dev/expr-sheet-cut.py) · 화면 크기
-  var K = BOX_W / W
+  // 견종마다(12/07 요키 ⑮ 4판): 잘린 판 크기(_dev/expr-sheet-cut.py) · 모자·입·넥타이·명찰 자리(판 점) · 앞발 옆 소품 x · 칸마다 다른 자리
+  var DOGS = {
+    pom: { w: 517, h: 600, hat0: [214, 112], mouth0: [214, 262], bow: [214, 302], tag: [178, 382], paw: 70,
+      cells: { oops: { hat: [216, 112] }, tilt: { hat: [240, 126], rot: 26, mouth: [226, 272], bow: [220, 304, 8] }, tired: { hat: [200, 124], rot: -16 } } },
+    yorkie: { w: 410, h: 596, hat0: [175, 98], mouth0: [172, 284], bow: [172, 346], tag: [125, 420], paw: 30,
+      cells: { tilt: { hat: [192, 122], rot: 24, mouth: [162, 300], bow: [176, 344, 8] }, proud: { hat: [175, 100] }, tired: { hat: [166, 108], rot: -16 },
+        bark: { hat: [175, 100] }, sulk: { hat: [175, 100] } } }
+  }
+  var dogKey = 'pom', DIR, W, H, K = 258 / 517, BOX_W, HAT0, MOUTH0, PAW, OV
   // 모자 연출(hq DECISIONS 12/07): hat = 모자 자리(판 점, 머리 꼭대기 가운데) · rot = 기울기 · fx = 움직임 · off = 벗어 옆에
   var CELLS = [
     { id: 'base', name: '기본' },
@@ -139,30 +154,36 @@
     { id: 'sulk', name: '삐짐' },
     { id: 'sleepy', name: '졸림', off: true }
   ]
-  var HAT0 = [214, 112]   // 모자 밑변 가운데(판 점) — 두 귀 사이 머리 위
   var PROP = 'sian-ref/job-props/'
   // 모자: 화면 너비(px) · 밑변을 머리에 얼마나 묻을지(px)
   var HATS = { boss: { w: 128, sink: 6 }, chef: { w: 100, sink: 6 }, cafe: { w: 112, sink: 10 }, beret: { w: 122, sink: 14, src: 'cafe_beret', role: 'cafe' } }
   // 목·가슴(판 점): 나비넥타이 가운데(턱 밑) · 명찰 가운데(가슴 왼쪽 — 그림 오른쪽은 꼬리) · 화면 너비
   var BOW = { at: [214, 302], w: 54 }, TAG = { at: [178, 382], w: 70 }
+  function cellOf (i) { var c = {}, o = OV[CELLS[i].id] || {}, k; for (k in CELLS[i]) c[k] = CELLS[i][k]; for (k in o) c[k] = o[k]; return c }
+  function setDog (key) {
+    var d = DOGS[key]; dogKey = key
+    DIR = 'sian-ref/expr/' + key + '/'; W = d.w; H = d.h; BOX_W = W * K
+    HAT0 = d.hat0; MOUTH0 = d.mouth0; BOW.at = d.bow; TAG.at = d.tag; PAW = d.paw; OV = d.cells
+    var box = $('dogbox'); box.style.width = BOX_W + 'px'; box.style.height = H * K + 'px'
+    $('ghosts').innerHTML = ''; $('grid').innerHTML = ''
+    CELLS.forEach(function (c) {
+      var g = new Image(); g.src = DIR + c.id + '.webp'; g.className = 'ghost'; $('ghosts').appendChild(g)
+      var b = document.createElement('button')
+      b.innerHTML = '<img src="' + DIR + c.id + '.webp" alt="">' + c.name
+      b.onclick = function () { stopAuto(); show(CELLS.indexOf(c)) }
+      $('grid').appendChild(b)
+    })
+    document.querySelectorAll('[data-dog]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-dog') === key) })
+  }
   var wear = ''
   // 앞발 옆: 화면 키(px) · 입에 물기: 화면 너비 · 무는 곳(그림 안 비율 x, y)
   var FLOOR = { boss: 104, chef: 118, cafe: 96 }
   var MOUTH = { boss: { w: 76, bite: [0.5, 0.06] }, chef: { w: 112, bite: [0.95, 0.08] }, cafe: { w: 68, bite: [0.49, 0.03] } }
-  var MOUTH0 = [214, 262]   // 입(판 점) — 갸웃은 따로
   var OPEN = { happy: 1, oops: 1, bark: 1, sleepy: 1 }   // 입을 벌리는 표정 → 문 소품을 떨어뜨림
   var propKind = ''
   var $ = function (id) { return document.getElementById(id) }
   var cur = 0, hatKind = '', autoT = 0, squash = true
 
-  // 미리 받기 + 겹쳐 보기 판
-  CELLS.forEach(function (c) {
-    var g = new Image(); g.src = DIR + c.id + '.webp'; g.className = 'ghost'; $('ghosts').appendChild(g)
-    var b = document.createElement('button')
-    b.innerHTML = '<img src="' + DIR + c.id + '.webp" alt="">' + c.name
-    b.onclick = function () { stopAuto(); show(CELLS.indexOf(c)) }
-    $('grid').appendChild(b)
-  })
 
   function placeHat (c) {
     var h = $('hat')
@@ -207,7 +228,7 @@
     if (propKind === 'floor') {   // 왼쪽 앞발 옆 바닥에 세워 두고 다리에 살짝 기댐
       var hgt = FLOOR[role()], w = hgt / ar
       el.style.width = w + 'px'
-      el.style.left = (70 * K - w * 0.62) + 'px'; el.style.top = (H * K - 12 * K - hgt) + 'px'
+      el.style.left = (PAW * K - w * 0.62) + 'px'; el.style.top = (H * K - 12 * K - hgt) + 'px'
       el.style.setProperty('--ox', '50%'); el.style.setProperty('--oy', '100%')
       el.style.transform = 'rotate(6deg)'
       return
@@ -228,7 +249,7 @@
 
   function show (i) {
     cur = i
-    var c = CELLS[i]
+    var c = cellOf(i)
     $('dog').src = DIR + c.id + '.webp'
     $('cap').textContent = c.name
     Array.prototype.forEach.call($('grid').children, function (b, k) { b.classList.toggle('on', k === i) })
@@ -246,8 +267,8 @@
     b.onclick = function () {
       hatKind = b.getAttribute('data-hat')
       document.querySelectorAll('[data-hat]').forEach(function (x) { x.classList.toggle('on', x === b) })
-      loadInto($('hat'), hatSrc(), function () { placeHat(CELLS[cur]) })
-      loadInto($('prop'), propSrc(), function () { placeProp(CELLS[cur], false) })
+      loadInto($('hat'), hatSrc(), function () { placeHat(cellOf(cur)) })
+      loadInto($('prop'), propSrc(), function () { placeProp(cellOf(cur), false) })
     }
   })
   document.querySelectorAll('[data-prop]').forEach(function (b) {
@@ -255,13 +276,13 @@
       propKind = b.getAttribute('data-prop')
       document.querySelectorAll('[data-prop]').forEach(function (x) { x.classList.toggle('on', x === b) })
       if (propKind && !hatKind) document.querySelector('[data-hat="boss"]').click()
-      else loadInto($('prop'), propSrc(), function () { placeProp(CELLS[cur], false) })
+      else loadInto($('prop'), propSrc(), function () { placeProp(cellOf(cur), false) })
     }
   })
   function setWear (v) {
     wear = v
     document.querySelectorAll('[data-wear]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-wear') === v) })
-    placeWear(CELLS[cur])
+    placeWear(cellOf(cur))
   }
   document.querySelectorAll('[data-wear]').forEach(function (b) { b.onclick = function () { setWear(b.getAttribute('data-wear')) } })
   document.querySelectorAll('[data-set]').forEach(function (b) {
@@ -281,6 +302,8 @@
   $('overBtn').onclick = function () { $('overBtn').classList.toggle('on', $('dogbox').classList.toggle('over')) }
   $('squashBtn').onclick = function () { squash = !squash; $('squashBtn').classList.toggle('on', squash) }
   $('stage').onclick = function () { stopAuto(); show((cur + 1) % CELLS.length) }
+  document.querySelectorAll('[data-dog]').forEach(function (b) { b.onclick = function () { setDog(b.getAttribute('data-dog')); show(cur) } })
+  setDog('pom')
   show(0)
 })()
 </script>
