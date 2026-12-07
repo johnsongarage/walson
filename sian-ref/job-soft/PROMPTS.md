@@ -1050,3 +1050,28 @@ Keep the bottom-right corner of the picture empty.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the hats.
 Wide image (16:9).
 ```
+
+## ⑰ 직업 손 소품 셋 — 사장 결재판 · 요리사 프라이팬 · 카페 직원 테이크아웃 컵 (12/07 가르시아 "손 소품도 프롬프트") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+모자(⑯)와 같이 직업마다 한 번 그려 모든 개가 같이 씀. 개 그림(표정 판)은 앞발이 바닥에 나란히 있어 소품을 쥐는 모양을 앱이 만들 수 없다 → 소품은 개 오른쪽 앞발 옆 바닥에 세워 두고 앞발에 살짝 기대는 자리(앱이 얹음, 뒤집으면 왼쪽). 그래서 소품은 바닥에 서는 모양 · 정면 · 크기는 앉은 개 앞다리 높이쯤.
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = boss clipboard, middle = chef frying pan, right = cafe takeout cup.
+
+All three objects:
+- Seen from the front, at the same eye level as the dog in the attached image, standing upright on the floor as if placed right next to that dog's front paw.
+- Sized for that dog: each object is about as tall as the dog's front leg, from the paw to the chest. Not bigger.
+- The bottom of each object is flat and level, so it can stand on the floor.
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - boss clipboard: a dark brown leather approval folder standing upright, a gold clip at the top, a white sheet with a few grey lines (lines only, no writing) and a small round red stamp mark.
+Middle - chef frying pan: a black frying pan standing on its rim with the handle pointing straight up, a fried egg inside facing the viewer.
+Right - cafe takeout cup: a white takeout coffee cup with a brown lid and a cream paper sleeve with a small brown coffee bean shape (a shape only, no letters), No steam.
+
+No dog, no paws, no hands, no person. No text, no letters, no logos with letters, no numbers, no labels under the objects. No frames, no grid lines, no ground line, no shadows, no sparkles, no steam, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
