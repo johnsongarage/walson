@@ -32,6 +32,16 @@ def load(p):
     return rgb, ~green
 
 
+def drop_mark(fg, frac=.9):
+    # 오른쪽 아래 ✦ 표시만 지움 — 구석 안에 통째로 들어 있는 떨어진 덩어리만(개 몸이 구석에 걸려도 남게, 12/07 시츄 배 칸 잘림)
+    H, W = fg.shape
+    lab, n = ndi.label(fg, structure=np.ones((3, 3)))
+    for i, sl in enumerate(ndi.find_objects(lab)):
+        if sl and sl[0].start >= H * frac and sl[1].start >= W * frac:
+            fg[sl][lab[sl] == i + 1] = False
+    return fg
+
+
 def biggest(m):
     lab, n = ndi.label(m, structure=np.ones((3, 3)))
     if not n: return m
@@ -78,7 +88,7 @@ out = []
 for src, base, name, human in SHEETS:
     rgb, fg = load(src)
     H, W = fg.shape
-    fg[int(H * .9):, int(W * .9):] = False
+    drop_mark(fg)
     xs_, ys_ = splits(fg.sum(0), 3, W), splits(fg.sum(1), 3, H)
     r = dict(src=src, base=base, name=name, human=human, checks=[])
     if not xs_ or not ys_:
@@ -98,7 +108,7 @@ for src, base, name, human in SHEETS:
     r['cells'] = cells
     if base:
         brgb, bfg = load(base)
-        bfg[int(bfg.shape[0] * .85):, int(bfg.shape[1] * .85):] = False
+        drop_mark(bfg, .85)
         b = measure(brgb, biggest(bfg))
         sat = float(np.median([c['sat'] for c in cells]) / b['sat'])
         tone = float(np.median([c['tone'] for c in cells]) / b['tone'])

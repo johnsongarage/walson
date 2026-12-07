@@ -31,6 +31,16 @@ def fgmask(im):
     return rgb, ~((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])) > 60)
 
 
+def drop_mark(fg, frac=.9):
+    # 오른쪽 아래 ✦ 표시만 지움 — 구석 안에 통째로 들어 있는 떨어진 덩어리만(개 몸이 구석에 걸려도 남게, 12/07 시츄 배 칸 잘림)
+    H, W = fg.shape
+    lab, n = ndi.label(fg, structure=np.ones((3, 3)))
+    for i, sl in enumerate(ndi.find_objects(lab)):
+        if sl and sl[0].start >= H * frac and sl[1].start >= W * frac:
+            fg[sl][lab[sl] == i + 1] = False
+    return fg
+
+
 def biggest(m):
     lab, n = ndi.label(m, structure=np.ones((3, 3)))
     if not n: return m
@@ -64,7 +74,7 @@ def cut(src):
     im = Image.open(os.path.join(ROOT, src)).convert('RGB')
     rgb, fg = fgmask(im)
     H, W = fg.shape
-    fg[int(H * .9):, int(W * .9):] = False   # ✦ 표시
+    drop_mark(fg)   # ✦ 표시
     xs_, ys_ = splits(fg.sum(0), 3, W), splits(fg.sum(1), 3, H)
     if not xs_ or not ys_: return None
     green = ~fg
@@ -118,7 +128,7 @@ for src, base, dog_id, name, human in SHEETS:
     # 화풍: 기본 한 장과 견줌(칸 가운데 값)
     bim = Image.open(os.path.join(ROOT, base))
     brgb, bfg = fgmask(bim)
-    if bim.mode != 'RGBA': bfg[int(bfg.shape[0] * .85):, int(bfg.shape[1] * .85):] = False
+    if bim.mode != 'RGBA': drop_mark(bfg, .85)
     bd = biggest(bfg); bs, bt, bc = style(brgb, bd & ndi.binary_erosion(bd))
     sat = float(np.median([c['sat'] for c in cells]) / bs)
     tone = float(np.median([c['tone'] for c in cells]) / bt)
