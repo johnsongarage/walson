@@ -1,3 +1,4 @@
+# 12/07 가르시아 (python3 _dev/neon-cocktail.py [frenchie|chihuahua] — 지금 앱은 frenchie)
 # 12/07 가르시아 "강아지 네온사인만 떼고 온오프 하면서 켜졌다 꺼지는 형태로" → "선글라스 낀 강아지가 칵테일 한잔 권하는 느낌" —
 # 검정 바탕으로 받은 네온(sian-ref/softcartoon/new/neon_cocktail_black.webp, 정면)을 오려 켠 그림·끈 그림 두 장을 같은 칸으로 만든다.
 #  · 유리관만: 밝기(가장 큰 채널) 140~190을 투명 → 불투명으로(바깥 번짐·투명 클립·잔 옆 갈고리 선·그림 AI 별 표시는 빠짐)
@@ -10,16 +11,29 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'sian-ref', 'softcartoon', 'new', 'neon_cocktail_black.webp')
 OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
 PIC_W = 34                      # 방 점 폭(예전 네온 32 — 기울이면 조금 넓어짐)
+import sys
+# 받은 판마다 — 지울 곳(y0, y1, x0, x1), 알 자리(원본 좌표), 알 색
+# 12/07 프렌치불독(가르시아가 다시 받음 — 선글라스 알이 어둡고 벽에 붙인 테이프 셋) · 치와와(처음 판 — 알이 비어 있음)
+VARIANTS = {
+    'frenchie': dict(src='neon_frenchie_black.webp', erase=[(1800, 2000, 1800, 2000)], tape=[(585, 1004), (916, 1418), (1071, 611)],
+                     lens=[(818, 859), (1232, 859)], lens_rgb=(44, 18, 24)),
+    'chihuahua': dict(src='neon_cocktail_black.webp', erase=[(1800, 2000, 1800, 2000), (1370, 1530, 870, 935)], tape=[],
+                      lens=[(int(775 * 1.035), int(870 * 1.035)), (int(1060 * 1.035), int(740 * 1.035))], lens_rgb=(46, 24, 36)),
+}
+V = VARIANTS[sys.argv[1] if len(sys.argv) > 1 else 'frenchie']
+SRC = os.path.join(ROOT, 'sian-ref', 'softcartoon', 'new', V['src'])
 
 rgb = np.asarray(Image.open(SRC).convert('RGB')).astype(np.float32)
 H, W = rgb.shape[:2]
 mx = rgb.max(2)
 al = np.clip((mx - 140) / 50, 0, 1)
-al[1800:, 1800:] = 0                                    # 별 표시
-al[1370:1530, 870:935] = 0                              # 잔 옆 갈고리 선(무엇인지 안 읽혀서)
+for y0, y1, x0, x1 in V['erase']: al[y0:y1, x0:x1] = 0   # 별 표시 · (치와와) 잔 옆 갈고리 선
+for ty, tx in V['tape']:                                # 벽에 붙인 투명 테이프 — 회색(색이 거의 없는) 점만 지움
+    blk = rgb[ty - 50:ty + 50, tx - 50:tx + 50]
+    grey = (blk.max(2) - blk.min(2)) < 40
+    al[ty - 50:ty + 50, tx - 50:tx + 50][grey] = 0
 lab, n = ndi.label(al > 0.3)                            # 부스러기 빼기
 sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))
 al[~np.isin(lab, 1 + np.nonzero(sz > 300)[0])] = 0
@@ -33,12 +47,12 @@ col_on = np.clip(grey + (col - grey) * SAT, 0, 255)
 tube = al > 0.5
 holes, hn = ndi.label(~tube)
 lens = np.zeros_like(tube)
-for cx, cy in ((775, 870), (1060, 740)):
-    k = holes[int(cy * 1.035), int(cx * 1.035)]
+for cx, cy in V['lens']:
+    k = holes[cy, cx]
     if k: lens |= holes == k
 lens = ndi.binary_dilation(lens, iterations=3) & ~ndi.binary_erosion(tube, iterations=1)
 print('알 넓이', int(lens.sum()))
-LENS = np.array([46, 24, 36], np.float32)
+LENS = np.array(V['lens_rgb'], np.float32)
 
 def comp(tube_rgb, glow):
     out = np.zeros((H, W, 4), np.float32)

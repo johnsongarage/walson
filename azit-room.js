@@ -203,7 +203,8 @@
       slot0: 10, slots: [[18, 9, 24], [37, 17, 24], [19, 32, 16, 15], [30, 36, 16, 15]] },   // 윗면 둘 · 아래 칸 둘(칸 높이 15점)
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
       slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
-    { id: 'shelf_cloud', spr: 'shelf_cloud', face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
+    // 12/07 가르시아 "구름선반은 에셋에서 제거해 줘" — gone: 아무도 갖지 않음(관리자도)·선물·목록·친구 방에서 빠짐. 줄은 남겨 둠(친구에게 가는 방 글자가 목록 순서 번호라)
+    { id: 'shelf_cloud', spr: 'shelf_cloud', gone: true, face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
       slot0: 30, slots: [[12, 17, 16], [26, 24, 16]] },
     { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)
     { id: 'telescope', spr: 'telescope', i: 64, j: 8, name: '망원경', need: { night: 3 }, stash: true },   // 창(오른쪽 벽) 아래에서 창 쪽을 본다
@@ -603,7 +604,7 @@
   // 12/02 가르시아 "모델하우스를 편집하면 벽 나무 선반 둘이 자동 생성되는 버그" — 편집 화면(azit.html HE)은 적힌 소품만 보이는데 구경 화면만 기본 선반(base)을 덧붙여
   // 둘이 달랐다(선반을 빼고 저장해도 구경 화면엔 다시 생김). showrooms-data.js에서 읽은 방은 적힌 그대로 — 기본 선반에 소품을 올려 둔 방은 그 선반을 파일에 적어 둠(같은 날).
   // 파일이 없을 때 쓰는 안의 기본 배치만 예전처럼 기본 선반을 덧붙인다
-  SHOWROOMS.forEach(function (s) { var ids = ITEMS.filter(function (it) { return s.pos[it.id]; }).map(function (it) { return it.id; }); s.items = SHOWROOMS_FILE ? ids : withBase(ids); });
+  SHOWROOMS.forEach(function (s) { var ids = ITEMS.filter(function (it) { return s.pos[it.id] && !it.gone; }).map(function (it) { return it.id; }); s.items = SHOWROOMS_FILE ? ids : withBase(ids); });
   function copyPosOf(pos) { var o = {}; Object.keys(pos).forEach(function (k) { var p = pos[k], c = {}; for (var f in p) c[f] = p[f]; o[k] = c; }); return o; }
   // 샘플 모드의 내 방(공원 시연·처음 온 사람) — 샘플 강아지 왈슨이 지금 가진 소품을 1번 방과 같은 손 배치로. 벽지는 모델하우스와 다르게 라일락.
   // 1번 방에 없는 소품은 빼 둔 걸로(샘플 방이 흐트러지지 않게 — [내 소품]에서 넣을 수 있다).
@@ -841,7 +842,7 @@
   var GIFT_KEY = 'petwalk_gift_v1';
   function giftCfg() { var RR = window.RewardRules, c = null; try { c = RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { c = null; } return (c && c.gift) || { on: false }; }
   function giftMode() { return !!giftCfg().on && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); }
-  function isGiftItem(it) { var n = it && it.need, ks = n ? Object.keys(n) : []; return ks.length === 1 && ks[0] === 'walks' && n.walks > 0; }
+  function isGiftItem(it) { if (it && it.gone) return false; var n = it && it.need, ks = n ? Object.keys(n) : []; return ks.length === 1 && ks[0] === 'walks' && n.walks > 0; }
   function giftState() {
     var g = null; try { g = WalsonStore.getJSON ? WalsonStore.getJSON(GIFT_KEY) : JSON.parse(localStorage.getItem(GIFT_KEY) || 'null'); } catch (e) { g = null; }
     return g && Array.isArray(g.got) && Array.isArray(g.used) ? g : { got: [], used: [] };
@@ -861,7 +862,7 @@
   // 역할을 벗으면 방에서 빠지고(자리는 방 저장에 남음), 다시 입히면 그 자리로
   function isRoleItem(it) { return !!(it && it.need && (it.need.roleBoss || it.need.roleCafe || it.need.roleChef || it.need.roleHouse)); }
   function owns(it, p) {
-    if (!it) return false;
+    if (!it || it.gone) return false;
     if (adminOn()) return true;   // 관리자 모드(12/05) — 다 가진 것으로
     if (isRoleItem(it)) return met(it.need, p);
     if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
@@ -927,7 +928,7 @@
     var a = ACCS[parseInt(m[3], 36) - 1], w = [m[5], m[6], m[7]].map(function (x) { return x ? parseInt(x, 16) >>> 0 : 0; });
     return {
       dog: d ? d.id : null, theme: th, acc: a ? a.id : '', level: Math.min(3, parseInt(m[4], 10)),
-      items: withBase(ITEMS.filter(function (it, i) { return i < 96 && (w[i >> 5] >>> (i & 31)) & 1; }).map(function (it) { return it.id; }))
+      items: withBase(ITEMS.filter(function (it, i) { return i < 96 && !it.gone && (w[i >> 5] >>> (i & 31)) & 1; }).map(function (it) { return it.id; }))
     };
   }
 
