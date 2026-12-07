@@ -1124,3 +1124,203 @@ Keep the bottom-right corner of the picture empty.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
 Wide image (16:9).
 ```
+
+### ⑲ 결과 (12/07, `sian-ref/job-props/src/cafe_1.webp` → `cafe_bow`·`cafe_tag`·`cafe_beret`)
+나비넥타이·빈 명찰(왼쪽 원두·위 핀)·베레모 셋 다 주문대로, 명찰 아래 바닥 얼룩만(자를 때 빠짐). 표정 시안 [카페 비교]에 얹어 봄: 야구 모자는 여전히 뚜껑 같음 · 베레모는 귀 사이에 자연스러움 · 넥타이+명찰은 모자 없이도 직원처럼 읽힘(포메는 가슴 털 위에 떠 보일 수 있음). 카페를 목·가슴 소품으로 갈지는 '역할은 처음엔 모자만'과 부딪혀 아직 안 정함.
+
+## ⑬ 웃는 판 전체 (12/07 가르시아 "웃는 단독 강아지 만드는 프롬프트") — 첨부: 사진(또는 견종 그림)
+
+⑬에서 STEP 2 첫 줄을 웃는 줄로 바꾸고, 웃음 때문에 귀가 바뀌지 않게 한 줄 · 오른쪽 아래 비우기(제미나이 별 표시 자리)를 더함. 견종 자리는 그림에 맞게 바꾸거나 괄호째 지움.
+웃는 판을 표정 판(⑮) 첨부로 쓰면 1칸("첨부 그림과 같은 얼굴")도 웃는 얼굴이 됨.
+
+```
+Use the dog in the FIRST attached image as the only character reference (breed: Pomeranian).
+Make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance.
+
+STEP 1 - look first (do not write anything): study the photo and pick out what makes THIS dog look like itself and different from a typical dog of its breed. Check each of these and note its shape, size and color:
+face shape · eyes (size, shape, spacing, color, whether any white of the eye shows) · nose color · mouth and lips (dark patches, a tooth showing) · ears (size, shape, standing or folded, how much they hide in the fur) · coat colors and every patch, mask or marking · fur volume and texture · body build and leg length · tail · clothes it wears.
+
+STEP 2 - draw: redesign the dog as a simple, cute cartoon that keeps every feature from step 1 at its real size and color.
+
+* Keep the dog's own face shape, eyes, nose and mouth shape from the photo, but give it a gentle happy expression: the mouth slightly open in a soft smile, the corners of the mouth turned up, a small bit of tongue may show. Do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does. Do not change the ears for the smile: they keep exactly the shape and carriage they have in the photo.
+* Add nothing that is not in the photo: no light spots above the eyes, no extra markings, no eyeliner.
+* Never draw a leash or lead; fill in the fur it covered. Keep any clothes or vest exactly as worn (a chest vest stays a chest vest). Never draw a hat.
+* Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts all around the outline, the head fur flowing into the chest as one continuous puff, never a separate mane ring; curly = small round curls; wiry = short rough jagged tufts; long silky = long smooth flowing locks; short coat = a clean smooth outline. Never draw a bumpy cloud-like scalloped outline, and never thin needle-like hairs.
+
+STYLE: a clean soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with two or three tones per color area, glossy eyes with one small white highlight, the head a little bigger than real. It is a drawing, NOT a photo: no realistic fur rendering, no individual hairs, no photographic shading, no pixels. It must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW. Sitting upright, full body, the body and the head both facing the viewer straight on - not turned to the side. Both eyes, both ears, the whole muzzle and both front paws are visible, the front paws side by side on the ground. The face is level (not tilted), looking straight at the viewer. Markings that are only on one side of the face or body stay on that same side. The tail shows beside the body or curled over the back as the dog really carries it.
+One dog only, centered, about 75% of the picture height. Leave clear empty space above the head, about half the head's height (room for a hat added later), and an empty margin all around - nothing touching the edges. Keep the bottom-right corner of the picture empty.
+No text, no frames, no ground, no shadow, no props, no hat, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+### ⑬ 웃는 판 결과 — 다리 긴 개 (12/07, 이탈리안 그레이하운드 도트 그림 첨부)
+닮음은 좋음(장미 귀·회색·가슴 흰 줄·흰 발). 걸린 것: 꼬리 빠짐(정면이라 몸 뒤로 숨김) · 눈 위 밝은 점 · **머리가 너무 작음**(그림 90%가 목·다리 — 방 110픽셀이면 머리 20픽셀, 표정·모자가 안 보임) · 색이 거의 한 톤 · 키 75% 넘게 꽉 참.
+
+## ⑬ 2판 — 다리 긴 개 규칙 (12/07 가르시아 "다리 긴 개 규칙 넣은 프롬프트") — 첨부: 사진(또는 견종 그림)
+
+웃는 판 + 게임 캐릭터 비율(앉은 키 머리 3.5개까지, 다리 긴 개는 목·다리 줄이고 머리 키움, 짧은 개는 건드리지 않음) · 꼬리 꼭 보이게 · 눈 위 점 금지 더 세게 · 음영 두세 톤 자리 · 키 75% 넘지 않게.
+결과: 꼬리·눈 위 점·음영은 고쳐졌으나 비율은 그대로(머리 4.4개), 이마 흰 줄이 새로 생김 → 3판.
+
+## ⑬ 3판 — 무늬는 있는 곳에만 · 머리 3개 (12/07 가르시아 "2,3 프롬프트 개선해줘") — 첨부: 사진(또는 견종 그림) · 지금 쓰는 판
+
+```
+Use the dog in the FIRST attached image as the only character reference (breed: Italian Greyhound).
+Make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance.
+
+STEP 1 - look first (do not write anything): study the image and pick out what makes THIS dog look like itself and different from a typical dog of its breed. Check each of these and note its shape, size and color:
+face shape · eyes (size, shape, spacing, color, whether any white of the eye shows) · nose color · mouth and lips · ears (size, shape, standing or folded) · coat colors and EXACTLY where every patch, blaze or marking is - and where there is none · fur volume and texture · body build and leg length · tail (length, shape, how it is carried) · clothes it wears.
+
+STEP 2 - draw: redesign the dog as a simple, cute cartoon that keeps every feature from step 1 at its real color and in the same place.
+
+* Keep the dog's own face shape, eyes, nose and mouth shape, but give it a gentle happy expression: the mouth slightly open in a soft smile, the corners of the mouth turned up, a small bit of tongue may show. Do not make the eyes bigger, rounder or more sleepy than in the reference, and do not show white around the eyes unless the reference does.
+* MARKINGS ONLY WHERE THE REFERENCE HAS THEM. If the face in the reference is one solid color, the cartoon face is that same solid color: no white stripe or blaze down the forehead or the nose, no light muzzle, no light spots or patches above the eyes - unless the reference clearly shows them. A white chest stays exactly the shape and size it is in the reference. White paws stay white paws.
+* No eyelashes, no eyeliner, no strokes at the corners of the eyes. The eyes are simple round dark eyes with one small white highlight.
+* Never draw a leash or lead. Keep any clothes exactly as worn. Never draw a hat.
+* Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts around the outline; curly = small round curls; wiry = short rough tufts; long silky = long smooth locks; short coat = a clean smooth outline with no fur tufts anywhere, not even on top of the head. Never a bumpy cloud-like outline, never thin needle-like hairs.
+
+GAME-CHARACTER PROPORTIONS (for every dog):
+* The head is clearly bigger than real. When the dog sits upright, its whole height from the top of the head to the paws (ears not counted) is at most 3 head-heights. Measure it before finishing: if the dog is taller than 3 head-heights, make the head bigger and the neck and legs shorter until it fits.
+* If the real dog has a long neck and long legs (greyhounds, whippets, Italian greyhounds, borzois, salukis, dobermans, great danes and similar), keep it slender and keep a long-legged look, but the neck is short - the head sits close above the shoulders - and the front legs are only about as long as the head is high. Like a cute game character, not a realistic tall dog.
+* If the real dog is already short and compact, do not stretch it - just keep the head a little bigger than real.
+* The face must be big enough that the eyes and the mouth read clearly when the whole dog is only 110 pixels tall.
+
+TAIL: the tail must be visible. In this front view, draw it coming out from behind one hip and resting on the floor beside a back paw, or curled up beside the body or over the back so it shows beside the body, with its real length and shape. Never hide the tail completely behind the body.
+
+STYLE: a clean soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline of medium thickness, flat colors with two or three tones per color area (a lighter tone on top, a darker tone in the shadow areas: under the head, between the legs, the far side of the body), glossy eyes with one small white highlight. It is a drawing, NOT a photo: no realistic fur, no individual hairs, no photographic shading, no pixels.
+
+POSE: FRONT VIEW. Sitting upright, full body, the body and the head both facing the viewer straight on. Both eyes, both ears, the whole muzzle and both front paws are visible, the front paws side by side on the ground. The face is level, looking straight at the viewer. Markings that are only on one side stay on that same side.
+One dog only, centered, about 70% of the picture height - not more. Leave clear empty space above the head, about half the head's height (room for a hat added later), and an empty margin all around - nothing touching the edges. Keep the bottom-right corner of the picture empty.
+No text, no frames, no ground, no shadow, no props, no hat, no effects.
+Before finishing, check: is the dog at most 3 head-heights tall? Is every marking where the reference has it, and nowhere else? Is the tail visible? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+### ⑬ 3판 결과 (12/07, `sian-ref/expr/check/ig_base_3.webp`)
+무늬는 해결(이마 줄·눈 위 점·속눈썹 없음, 꼬리 나옴). **비율은 하나도 안 바뀜**(머리 약 4개, 그림 90%) — 글(머리 몇 개·재 보기)로는 '닮게 그리기'를 못 이김.
+제안(Claude, 정하지 않음): 비율은 프롬프트 대신 앱이 키 대신 **머리 크기로 맞추기** — 다리 긴 개는 키가 커지고(상한 1.5배쯤) 얼굴·표정·모자 크기는 모든 개가 같음. 꼭 짧게 하려면 글 대신 비율 견본 그림을 같이 첨부(각도 견본 2:1 격자처럼).
+시츄 기본(`check/shih_base.webp`, ⑬ 2·3판 계열)은 한 번에 통과 — 털 많은 작은 개는 잘 됨.
+
+## ⑮ 4판 — 사람 얼굴 막기 · 입 모양 셋 따로 (12/07 요키 3판 결과 "다른 견종하니 표정 보완이 필요") — 첨부: ⑬ 정면 한 장
+
+3판 요키 결과: 귀 규칙은 통함(아홉 칸 귀 그대로). 걸린 것: 뿌듯·지침·삐짐이 사람 얼굴(이 보이는 비웃음·눈꺼풀·입술·흰자 째려보기 — 부위만 적으니 사람 부위로 그림) · 당황·짖기·하품 입이 모두 'o' · 털 많은 개는 눈이 작은 점 · 갸웃 30도에 귀가 옆으로 누움 · 별 표시가 9칸 몸 위.
+4판: "개 만화 얼굴, 사람 부위 없음"(눈썹 = 눈 위 털 뭉치, 입 = 주둥이) · 입 벌리는 셋 모양 따로(작은 o · 아래턱 내린 네모 + 혀 · 세로로 긴 하품 + 말린 혀) · 뿌듯·삐짐·지침은 스티커처럼 읽히는 모양 · 갸웃 20도 귀째 한 덩어리 · 개 65%.
+결과: 요키(`sian-ref/expr/yorkie_4.webp`) 일곱 칸 통과 — 사람 얼굴 거의 사라짐, 입 셋 구분. 남은 것: 갸웃 귀 여전히 누움 · 삐짐 반쯤 사람(볼터치) · 위 줄이 조금 크게 · 칸마다 작은 반짝이. 시츄(`check/shih_4.webp`) 통과 — 갸웃 처음으로 자연스러움(늘어진 귀). 이탈리안 그레이하운드(`check/ig_4.webp`) 실패 — 기본 한 장 머리가 작으니 2칸부터 머리를 키워 그려 칸마다 비율이 다름 · 단모인데 정수리 털.
+제안(Claude): 갸웃은 표정 판에서 빼고 ⑭로 따로 받기(선 귀는 문장으로 못 고침), 빈 5칸엔 혀 날름·윙크 등.
+
+## ⑮ 5판 — 비율 잠금 · 새 털·무늬 금지 · 삐짐 단순 (12/07 가르시아 "2,3 프롬프트 개선해줘") — 첨부: ⑬ 정면 한 장 · 지금 쓰는 판
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+
+OUTPUT: ONE single square image only - a sheet with nine cells arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+THE WHOLE DOG IS COPIED UNCHANGED INTO ALL NINE CELLS: the same body, the same pose (sitting upright, front view, facing the viewer, both front paws side by side on the ground), the same size, the same position in the cell, the same tail, the same head outline and THE SAME EARS. It must look like the same drawing nine times, with only the inside of the face redrawn.
+
+THE PROPORTIONS ARE LOCKED: in every cell the head is exactly the same size as in the attached image, the neck exactly the same length, the legs exactly the same length, the body exactly the same width. Do not make the head bigger or smaller in any cell, do not shorten or lengthen the neck or legs, do not "improve" the proportions. Cell 1 and cell 9 must have the same head size.
+
+ONLY THESE PARTS MAY CHANGE: the eyes, the fur just above the eyes, and the mouth. Nothing else changes.
+
+THE EARS ARE NEVER TOUCHED: in every cell the ears are an exact copy of the ears in the attached image - the same shape, size, angle and position. Do not fold, bend, droop, flatten, lower, raise, turn or move the ears in any cell.
+
+NOTHING NEW APPEARS: no new fur tufts on top of the head, no new stripes, blazes, spots or patches, no blush on the cheeks. The coat and markings are exactly those of the attached image in every cell. A short-coated dog stays smooth everywhere.
+
+THESE ARE CARTOON DOG FACES, NOT HUMAN FACES: like the expressions of a cute mobile-game dog sticker. Never draw human eyebrows, human eyelids, human lips, human teeth or a human smirk. The "eyebrows" are only small soft tufts of fur above the eyes, in the coat color. The mouth is the dog's own muzzle mouth: a simple dark line or a simple open shape with a pink tongue, no lips. Keep every face simple, bold and readable at 110 pixels tall. If the eyes are small or half hidden in fur, still draw them clearly visible in every cell.
+
+The nine faces, left to right, top to bottom:
+Cell 1: exactly the face of the attached image.
+Cell 2: eyes closed as two upward arcs (like ^ ^), mouth wide open in a big smile with the pink tongue out.
+Cell 3: eyes opened into two big round circles with small pupils, the fur tufts above the eyes raised high, mouth a SMALL round "o" - small, much smaller than in cells 7 and 9.
+Cell 4: eyes closed as two gentle upward arcs, nose pointing a little up, mouth closed in a small, simple upward curve - a pleased, cute look, no teeth showing.
+Cell 5: the whole head, ears included, turned about 20 degrees toward the right side of the picture as ONE rigid piece, exactly as drawn in cell 1 but rotated - the ears keep their shape and stay attached to the head exactly as in cell 1, the line through the two eyes is slanted. Eyes wide open and round, mouth closed. The body does not move.
+Cell 6: eyes drawn as two flat horizontal lines (half closed), mouth slightly open as a small soft oval, a tiny bit of tongue at the corner.
+Cell 7: barking - the lower jaw dropped far down so the mouth is a big wide-open rounded square, the pink tongue and the inside of the mouth clearly visible, eyes open and bright.
+Cell 8: both eyes round and dark, looking far to the side (the dark eyes simply shifted to one side, no white of the eye, no eyelids), mouth a tiny downward curve like a small upside-down "u". No frown lines, no puffed cheeks.
+Cell 9: yawning - eyes squeezed shut as two downward arcs, the mouth stretched open very TALL (taller than wide), the tongue curled up inside.
+
+Every cell: one dog only, centered in its cell, the dog no taller than about 65% of the cell, with clear empty space above the head (room for a hat added later) and an empty margin all around - nothing touching the cell edges. Leave the bottom-right corner of the whole picture empty green.
+The picture must contain no writing of any kind: no words, no labels, no captions, no letters, no numbers. No grid lines, no dividing lines between the cells, no frames, no ground line, no shadows, no props, no hat, no effects, no lines around the face, no sweat drops, no sparkles, no hearts, no zzz, no sound marks, no motion lines.
+Before finishing, check each cell against cell 1: is the head exactly the same size? Are the neck and legs the same length? Are the ears exactly the same? Is there any new fur tuft or marking? Does any face look human? Are the open mouths of cells 3, 7 and 9 clearly different shapes? Is there no writing and no line anywhere? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
+### ⑮ 5판 결과 (12/07)
+- 이탈리안 그레이하운드(`check/ig_5.webp`): 통과 — 아홉 칸 머리·목·다리 같음, 새 털·무늬 없음, 삐짐이 처음으로 개 얼굴(흘김 + 작은 ∩ 입). 갸웃은 접힌 귀 하나 뒤집힘.
+- 시츄: **같은 프롬프트로 3번 중 1번 통과**(가르시아 "시츄는 3번 시도해야 제일 좋은 판" · "바꾸지 않았어"). 1번째(`check/shih_5a.webp`)는 화풍을 잃음 — 털 뭉치·음영이 사라진 옅은 선 스티커. 3번째(`check/shih_5c.webp`) 통과(갸웃은 기울이기 대신 고개를 돌림).
+- 원인은 확실하지 않음: 처음엔 "NOTHING NEW … stays smooth"·"sticker"·"simple" 문장 탓으로 봤으나 같은 문장으로 통과 판도 나와 **문장보다 들쭉날쭉함**일 수 있음.
+
+## ⑮ 6판 후보 — 화풍 고정 (12/07, 아직 시험 전) — 5판에서 문단 둘만 바꿈
+
+시험 방법: 시츄로 3번 돌려 좋은 판이 몇 번인지 셈(5판은 3번 중 1번). 이탈리안 그레이하운드는 정수리 털이 다시 안 생기는지.
+
+`NOTHING NEW APPEARS` 문단을 이걸로:
+```
+THE COAT IS COPIED EXACTLY, NOTHING ADDED, NOTHING REMOVED: the fur in every cell is exactly the fur of the attached image - the same fur tufts along the outline (a fluffy dog keeps every fluffy tuft, a short-coated dog stays smooth), the same markings in the same places, the same colors. Do not add new tufts, stripes, spots or blush, and do not remove or smooth away any tuft or marking.
+```
+그 바로 아래에 더함:
+```
+THE DRAWING STYLE IS LOCKED: every cell is drawn in exactly the same style as the attached image - the same outline thickness, the same two or three shading tones per color area (light on top, darker in the shadows), the same color strength (do not make the colors paler or flatter), the same amount of fur detail. It must not become a simpler, flatter sticker or icon style.
+```
+`THESE ARE CARTOON DOG FACES` 첫 문장 → `THESE ARE CARTOON DOG FACES, NOT HUMAN FACES: expressive faces of a cute mobile-game dog character, drawn in the attached image's style.` · `Keep every face simple, bold and readable at 110 pixels tall.` → `Every face must read clearly at 110 pixels tall.`
+
+## ③ 5판 후보 — 동작 판 영어판 (12/07 가르시아 "표정 프롬프트, 동작 프롬프트 줘봐", 아직 결과 전) — 첨부: ⑬ 정면 한 장
+
+③ 4판(한글 — 칸 이름을 그림에 글씨로 써 옴)을 같은 아홉 칸·같은 차례로 영어로 옮김(앱 `JOB_CUTS` 그대로) + 표정 판에서 배운 것: 귀는 첨부 그대로 · 기분 낱말 대신 눈·입 모양 · 개 70% · 오른쪽 아래 비우기.
+칸 차례: oops(정면) · tilt · sleep / stand(옆) · sniff(옆) · proud(정면) / happy(정면 서서) · growl(옆) · belly.
+
+```
+Use the dog in the attached image as the ONLY character reference. Make a sprite sheet of THIS SAME DOG. Its owner must recognize their own dog at a glance in every cell.
+
+OUTPUT: ONE single square image only - nine poses arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+STEP 1 - look first (do not write anything): study the attached image and note what makes this dog itself: face shape · eyes (size, shape, spacing, color, whether any white shows) · nose color · mouth and lips · ears (size, shape, standing or folded) · coat colors and every patch, mask or marking · fur volume and texture · body build and leg length · tail · clothes it wears.
+
+STEP 2 - draw: in all nine cells keep every feature from step 1 at the same size, color and place.
+* Eye size, shape and color, nose color, markings: identical in all nine cells. Only the pose and the eyes and mouth change.
+* THE EARS ARE PART OF THE DOG, NOT PART OF THE POSE: in every cell the ears keep exactly the shape, size and carriage of the attached image - ears that stand up stay standing up, ears that hang stay hanging. Never fold, droop or flatten an ear that stands up. In the side-view cells, draw the same ears seen from the side.
+* Add nothing that is not in the attached image: no light spots above the eyes, no new markings, no eyeliner, no eyelashes.
+* Never draw a leash. Clothes or a vest stay exactly as worn in all nine cells; if there are none, no clothes, collar or accessories. Never draw a hat.
+* Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts around the outline, the head fur flowing into the chest as one puff; curly = small round curls; wiry = short rough tufts; long silky = long smooth locks; short coat = a clean smooth outline. Never a bumpy cloud-like outline, never thin needle-like hairs.
+* The side-view cells have the same fur volume and texture as the front-view cells. A fluffy dog must not become a slim short-coated dog from the side.
+
+STYLE: exactly the same soft cartoon as the attached image - the same soft dark-brown outline, flat colors with two or three tones per color area, glossy eyes with one small white highlight, the head a little bigger than real. A drawing, not a photo: no realistic fur, no individual hairs, no photographic shading, no pixels. Each cell must read clearly at only 110 pixels tall.
+
+The nine cells, left to right, top to bottom:
+Row 1
+Cell 1 (front view): sitting, facing the viewer. Eyes wide open and perfectly round with small pupils, eyebrows raised high, mouth a small round "o", the body pulled back a tiny bit.
+Cell 2 (front view): sitting, facing the viewer, the whole head turned about 30 degrees toward the right side of the picture as one rigid piece - the line through the two eyes is clearly slanted, so this cell clearly differs from the others. Eyes wide open, mouth closed.
+Cell 3: lying curled up in a round ball on the floor, eyes closed as two downward arcs, chin resting on the paws.
+Row 2
+Cell 4 (side view, facing right - the most important cell, draw it carefully): standing still on all four paws, legs straight under the body, not walking or running. Head up, looking ahead, the dog's own face, the tail carried as this dog really carries it.
+Cell 5 (side view, facing right): standing on all four paws, the nose lowered close to the floor, sniffing, eyes looking down at the floor.
+Cell 6 (front view): sitting, facing the viewer, chest pushed out, chin raised a little, eyes half closed, mouth closed in a confident grin, tail up.
+Row 3
+Cell 7 (front view): standing on all four paws facing the viewer, eyes closed as two upward arcs, mouth wide open in a big smile with the tongue out, tail up.
+Cell 8 (side view, facing right): body leaning forward, the nose with a small wrinkle, the upper lip lifted only a little so just the tips of the teeth show, eyes narrowed - a small dog acting tough, still cute and not scary.
+Cell 9: lying on its side, rolled a little onto its back so the belly shows, front paws bent in the air, head up looking at the viewer, eyes closed as two upward arcs, mouth open in a smile. The belly a little lighter than the coat.
+
+Legs: all four legs in this dog's coat color, the far legs a little darker in the same color. Legs as furry as in the attached image, round paws. Real dog anatomy - front legs bend at the wrist, back legs bend backward at the hock.
+
+Every cell: one dog only, the same size in all cells, centered in its cell, no taller than about 70% of the cell. Clear empty space above the head, about half the head's height (room for a hat added later), and an empty margin all around - nothing touching the cell edges. Never mirror any cell. Leave the bottom-right corner of the whole picture empty green.
+The picture must contain no writing of any kind: no words, no labels, no captions, no letters, no numbers. No grid lines, no dividing lines between the cells, no frames, no ground line, no shadows, no props, no hat, no motion lines, no sparkles, no hearts, no sweat drops, no exclamation marks, no zzz.
+
+Before finishing, check every cell against the attached image and redraw any cell that fails:
+* Would the owner say "my dog", not just "a dog of that breed"?
+* Are eye color, nose color, ears and markings the same in all nine cells?
+* Do the side-view cells have the same fur volume and texture?
+* Are cells 1, 6 and 7 front view, and cells 4, 5 and 8 facing right? Is cell 2 clearly tilted?
+* Is there empty space above every head? Is there no writing and no line anywhere?
+
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use green, mint or teal on the dog or its clothes.
+Square image (1:1).
+```
+
+## 표정 판 자동 검사 (12/07 가르시아 "시안잡아줘") — `_dev/expr-sheet-check.py` → `sian-ref/expr/check/check.json`, 시안 `expr-check-sian.html`
+
+재는 것: 아홉 칸으로 나뉘는가 · 키·몸 아래 너비·머리 너비 차이 10% 안(갸웃 칸은 키·머리에서 뺌) · 기본 한 장 대비 색 진하기 80% 이상·음영 폭(털 밝기 표준편차) 88% 이상.
+오늘 판 여덟 장 중 일곱 장이 사람 판정과 같음: 시츄 5판 1번째(음영 폭 74%)·이탈리안 그레이하운드 4판(머리 너비 28%)·포메 1판(머리 너비 20%)을 다시 그리기로 잡음. 놓친 것: 포메 2판(귀 하나 바뀜 — 숫자 차이가 작음).
+못 재는 것: 표정이 맞는가 · 귀 · 사람 얼굴 · 글씨. 재 보고 뺀 것: 윤곽 울퉁불퉁함(털 뭉치) — 칸 크기에 따라 흔들림. 기준 숫자는 판 여덟 장에 맞춘 것이라 견종·판이 쌓이면 다시 맞춘다.
