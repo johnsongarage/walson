@@ -952,3 +952,40 @@ Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no tex
 Square image (1:1).
 ```
 
+
+### ⑮ 1판 결과 (12/07, `sian-ref/expr/pom_1.webp`)
+몸은 아홉 칸이 같음(같은 줄 발 끝 높이 같음 · 몸 너비 같음 — `_dev/expr-sheet-cut.py`로 잘라 겹치면 다리가 한 장처럼). 갸웃 처음으로 성공. 글씨 없음, 제미나이 별 표시는 오른쪽 아래 빈자리.
+문제: 당황·지침·삐짐·졸림 넷이 쫑긋 귀 → 늘어진 귀로 바뀜(칸 설명의 "ears pressed back / drooping"을 귀 모양을 바꾸라는 말로 읽음) → 다른 개처럼 보임. 당황 볼 옆 놀람 선 조금. 갈아 끼우기 시안 `expr-swap-sian.html`.
+
+## ⑮ 2판 — 귀 규칙 (12/07 가르시아 "귀 규칙 고친 프롬프트") — 첨부: ⑬ 정면 한 장 · 지금 쓰는 판
+
+1판과 같고 귀만: 칸 설명에서 귀 말을 모두 빼고, 귀는 모든 칸에서 첨부 그림과 같은 모양·같은 세움(선 귀는 서 있고, 늘어진 귀는 늘어진 채)으로 따로 한 덩어리 규칙. 기분은 귀를 살짝 벌리거나 모으는 것까지만. 견종마다 귀가 다르니 "upright"라고 쓰지 않고 "첨부 그림 그대로"로.
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
+
+OUTPUT: ONE single square image only - an expression sheet with nine cells arranged in a 3 x 3 grid inside that one picture. Never make nine separate images.
+
+THE BODY IS IDENTICAL IN ALL NINE CELLS: copy the reference pose exactly in every cell - sitting upright, front view, facing the viewer, both front paws side by side on the ground, the same body size, the same position in the cell, the same tail. Only the face changes from cell to cell (eyes, eyebrows, mouth, and in cell 5 the angle of the head). It must look like the same drawing with only the face redrawn.
+
+EARS ARE PART OF THE DOG, NOT PART OF THE EXPRESSION: in all nine cells the ears keep exactly the same shape, size, length and carriage as in the attached image - ears that stand up in the reference stay standing up, ears that hang down in the reference stay hanging down. Never fold, flop, droop or flatten an ear that stands up, and never lift an ear that hangs down. To show a mood, the ears may only lean a little outward or a little inward, keeping their shape. The outline of the head with its ears must stay the same in every cell, so that every cell is clearly the same dog.
+
+Keep everything that makes this dog itself in every cell: the same eye color, nose color, markings, fur volume and texture. Add nothing new.
+
+The nine expressions, left to right, top to bottom:
+Cell 1: the same face as the reference.
+Cell 2: very happy - eyes closed in happy arcs, mouth wide open in a big smile, tongue out.
+Cell 3: shocked and panicked - eyes wide open and round, small round open mouth.
+Cell 4: proud and smug - chin raised a little, eyes half closed, a confident closed-mouth grin.
+Cell 5: curious head tilt - the whole head, with both ears, rolled about 30 degrees toward the right side of the picture as one rigid piece: the line through the two eyes is clearly slanted, the ear on the right side of the picture sits lower than the other but keeps its shape, eyes wide open and attentive, mouth closed. The body does not tilt.
+Cell 6: tired and worn out - droopy half-closed eyes, mouth slightly open, head hanging a little lower.
+Cell 7: barking - mouth wide open as if saying a loud "woof", eyes open and bright.
+Cell 8: sulking - cheeks a little puffed, mouth pressed into a small pout, eyes looking away to the side.
+Cell 9: sleepy - eyes almost closed, a big yawn with the mouth open.
+
+Every cell: one dog only, centered in its cell, clear empty space above the head (room for a hat added later) and an empty margin all around - nothing touching the cell edges. Keep the bottom-right corner of the whole picture empty.
+The picture must contain no writing of any kind: no words, no labels, no captions under the cells, no letters, no numbers. No grid lines, no frames, no ground line, no shadows, no props, no hat, no effects, no lines around the face, no sweat drops, no sparkles, no hearts, no zzz, no sound marks, no motion lines.
+Before finishing, check: is the body exactly the same in all nine cells? Do the ears have the same shape as the attached image in all nine cells? Is cell 5 clearly tilted? Is there no writing anywhere? Redraw anything that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```

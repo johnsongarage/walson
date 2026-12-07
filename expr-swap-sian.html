@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>표정 갈아 끼우기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  표정 갈아 끼우기 시안(2026-12-07 가르시아 "시안줘봐").
+  표정 판(sian-ref/job-soft/PROMPTS.md ⑮ 1판 — 정면 앉은 같은 몸에 얼굴만 아홉)을 _dev/expr-sheet-cut.py로 잘라
+  발 끝·몸 아래쪽 가운데를 맞춘 같은 크기 판 아홉 장(sian-ref/expr/pom/)으로 — 칸을 통째로 바꿔 끼운다(얼굴만 오려 붙이지 않음).
+  모자는 앱이 얹는다(hq DECISIONS 12/07 '직업은 모자로 · 모자가 연기한다'): 당황 = 튀어 올랐다 떨어짐 · 지침 = 삐뚤게 미끄러짐 ·
+  신남·뿌듯 = 통통 · 졸림 = 벗어 옆에 · 갸웃 = 머리 따라 기울기. 모자 그림은 임시(앱이 그린 단순 모양).
+  [겹쳐 보기] = 아홉 칸을 흐리게 겹쳐 몸이 맞는지 보기. 이 화면은 아무것도 보내지 않고 저장도 하지 않는다.
+-->
+<style>
+  :root { --bg: #f3ece6; --panel: #fffaf6; --ink: #2b2522; --soft: #6b5f58; --line: #e2d5cb; --hl: #a3466a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 40px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 2px 0 0; }
+  .sub { color: var(--soft); font-size: 14px; margin: 0 0 10px; }
+  .stage { position: relative; height: 400px; border-radius: 16px; overflow: hidden; touch-action: manipulation;
+    background: linear-gradient(#f7efe4 0 64%, #e8d3b8 64% 100%); border: 1px solid var(--line); }
+  .dogbox { position: absolute; left: 50%; bottom: 34px; width: 258px; height: 300px; transform: translateX(-50%); transform-origin: 50% 98%; }
+  .dogbox.squash { animation: squash .18s ease-out; }
+  @keyframes squash { 0% { transform: translateX(-50%) scale(1, 1); } 40% { transform: translateX(-50%) scale(1.04, .95); } 100% { transform: translateX(-50%) scale(1, 1); } }
+  .dogbox img.dog { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ghost { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; display: none; }
+  .over .ghost { display: block; }
+  .shadow { position: absolute; left: 50%; bottom: 26px; width: 200px; height: 22px; transform: translateX(-50%); border-radius: 50%; background: rgba(90, 60, 40, .16); }
+  .hat { position: absolute; width: 96px; height: 70px; transform-origin: 50% 100%; transition: left .25s, top .25s, transform .25s; }
+  .hat svg { width: 100%; height: 100%; display: block; }
+  .hat.pop { animation: pop .7s cubic-bezier(.3, .7, .4, 1); }
+  @keyframes pop { 0% { translate: 0 0; } 30% { translate: 0 -46px; rotate: -10deg; } 60% { translate: 0 -46px; rotate: 8deg; } 85% { translate: 0 4px; } 100% { translate: 0 0; } }
+  .hat.bounce { animation: bounce .55s ease-out; }
+  @keyframes bounce { 0%, 100% { translate: 0 0; } 35% { translate: 0 -14px; } 65% { translate: 0 2px; } }
+  .cap { position: absolute; left: 12px; top: 10px; font-weight: 800; font-size: 15px; background: rgba(255, 250, 246, .85); padding: 2px 10px; border-radius: 99px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .grid button { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 4px 4px 6px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .grid button img { width: 100%; aspect-ratio: 258 / 300; display: block; }
+  .grid button.on { border-color: var(--hl); box-shadow: 0 0 0 2px var(--hl) inset; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+  .row b { font-size: 14px; color: var(--soft); margin-right: 2px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  details { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  summary { font-weight: 800; cursor: pointer; }
+  details img { width: 100%; border-radius: 8px; margin-top: 8px; }
+  ul { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>표정 갈아 끼우기</h1>
+  <p class="sub">표정 판 한 장(포메) · 칸 통째로 바꾸기 · 모자는 앱이 얹음</p>
+
+  <div class="stage" id="stage">
+    <div class="cap" id="cap">기본</div>
+    <div class="shadow"></div>
+    <div class="dogbox" id="dogbox">
+      <img class="dog" id="dog" alt="">
+      <div id="ghosts"></div>
+      <div class="hat" id="hat" hidden></div>
+    </div>
+  </div>
+
+  <div class="row"><b>모자</b>
+    <button class="chip on" data-hat="">없음</button>
+    <button class="chip" data-hat="chef">요리사</button>
+    <button class="chip" data-hat="boss">사장</button>
+  </div>
+  <div class="row"><b>보기</b>
+    <button class="chip" id="auto">차례로 보기</button>
+    <button class="chip" id="overBtn">겹쳐 보기</button>
+    <button class="chip on" id="squashBtn">바꿀 때 톡</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <details>
+    <summary>받은 판 · 1판에서 본 것</summary>
+    <ul>
+      <li>몸: 아홉 칸 발 끝·몸 너비가 같음 → [겹쳐 보기]에서 다리가 한 장처럼 겹침</li>
+      <li>갸웃(5칸) 처음으로 제대로 기울어짐</li>
+      <li>당황·지침·삐짐·졸림은 귀가 늘어진 귀로 바뀜 → 2판에서 귀 규칙 고침</li>
+      <li>제미나이 별 표시는 오른쪽 아래 빈자리 → 자를 때 버림</li>
+    </ul>
+    <img src="sian-ref/expr/pom_1.webp" alt="받은 표정 판">
+  </details>
+</div>
+<script>
+(function () {
+  var DIR = 'sian-ref/expr/pom/'
+  var W = 517, H = 600, BOX_W = 258   // 잘린 판 크기(_dev/expr-sheet-cut.py) · 화면 크기
+  var K = BOX_W / W
+  // 모자 연출(hq DECISIONS 12/07): hat = 모자 자리(판 점, 머리 꼭대기 가운데) · rot = 기울기 · fx = 움직임 · off = 벗어 옆에
+  var CELLS = [
+    { id: 'base', name: '기본' },
+    { id: 'happy', name: '신남', fx: 'bounce' },
+    { id: 'oops', name: '당황', fx: 'pop', hat: [222, 98] },
+    { id: 'proud', name: '뿌듯', fx: 'bounce' },
+    { id: 'tilt', name: '갸웃', hat: [238, 116], rot: 26 },
+    { id: 'tired', name: '지침', hat: [196, 112], rot: -16 },
+    { id: 'bark', name: '짖기' },
+    { id: 'sulk', name: '삐짐', hat: [216, 96] },
+    { id: 'sleepy', name: '졸림', off: true }
+  ]
+  var HAT0 = [214, 100]
+  var HATS = {
+    chef: '<svg viewBox="0 0 96 70"><path d="M22 62 L22 40 C6 38 4 16 20 14 C24 2 44 0 50 10 C58 0 78 4 78 18 C94 20 90 40 74 40 L74 62 Z" fill="#fff" stroke="#4a3a30" stroke-width="3" stroke-linejoin="round"/><path d="M22 52 H74" stroke="#d9cfc6" stroke-width="3"/></svg>',
+    boss: '<svg viewBox="0 0 96 70"><ellipse cx="48" cy="60" rx="44" ry="8" fill="#2d2a2e" stroke="#151316" stroke-width="2.5"/><path d="M24 60 L28 22 C30 12 66 12 68 22 L72 60 Z" fill="#3a363c" stroke="#151316" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 48 H70 L71 56 H25 Z" fill="#a3466a"/></svg>'
+  }
+  var $ = function (id) { return document.getElementById(id) }
+  var cur = 0, hatKind = '', autoT = 0, squash = true
+
+  // 미리 받기 + 겹쳐 보기 판
+  CELLS.forEach(function (c) {
+    var g = new Image(); g.src = DIR + c.id + '.webp'; g.className = 'ghost'; $('ghosts').appendChild(g)
+    var b = document.createElement('button')
+    b.innerHTML = '<img src="' + DIR + c.id + '.webp" alt="">' + c.name
+    b.onclick = function () { stopAuto(); show(CELLS.indexOf(c)) }
+    $('grid').appendChild(b)
+  })
+
+  function placeHat (c) {
+    var h = $('hat')
+    if (!hatKind) { h.hidden = true; return }
+    h.hidden = false
+    h.className = 'hat'
+    if (c.off) {   // 벗어 옆에(바닥, 강아지 왼쪽)
+      h.style.left = (-34) + 'px'; h.style.top = (H * K - 56) + 'px'; h.style.transform = 'rotate(-8deg)'
+      return
+    }
+    var p = c.hat || HAT0
+    h.style.left = (p[0] * K - 48) + 'px'; h.style.top = (p[1] * K - 62) + 'px'
+    h.style.transform = 'rotate(' + (c.rot || 0) + 'deg)'
+    if (c.fx) { void h.offsetWidth; h.classList.add(c.fx) }
+  }
+
+  function show (i) {
+    cur = i
+    var c = CELLS[i]
+    $('dog').src = DIR + c.id + '.webp'
+    $('cap').textContent = c.name
+    Array.prototype.forEach.call($('grid').children, function (b, k) { b.classList.toggle('on', k === i) })
+    if (squash) { var d = $('dogbox'); d.classList.remove('squash'); void d.offsetWidth; d.classList.add('squash') }
+    placeHat(c)
+  }
+
+  document.querySelectorAll('[data-hat]').forEach(function (b) {
+    b.onclick = function () {
+      hatKind = b.getAttribute('data-hat')
+      document.querySelectorAll('[data-hat]').forEach(function (x) { x.classList.toggle('on', x === b) })
+      $('hat').innerHTML = HATS[hatKind] || ''
+      placeHat(CELLS[cur])
+    }
+  })
+  function stopAuto () { clearInterval(autoT); autoT = 0; $('auto').classList.remove('on') }
+  $('auto').onclick = function () {
+    if (autoT) return stopAuto()
+    $('auto').classList.add('on')
+    autoT = setInterval(function () { show((cur + 1) % CELLS.length) }, 1300)
+  }
+  $('overBtn').onclick = function () { $('overBtn').classList.toggle('on', $('dogbox').classList.toggle('over')) }
+  $('squashBtn').onclick = function () { squash = !squash; $('squashBtn').classList.toggle('on', squash) }
+  $('stage').onclick = function () { stopAuto(); show((cur + 1) % CELLS.length) }
+  show(0)
+})()
+</script>
+</body>
+</html>
