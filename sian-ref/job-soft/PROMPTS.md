@@ -80,7 +80,7 @@ Cell 8 - OOPS: covered in white flour from head to chest, a small cloud of flour
 Cell 9 - TIRED: slumped sitting on the ground, the chef hat tipped over one eye, tongue out panting.
 ```
 
-## ③ 기본 견종 3×3 (옷 없음 — ①에서 고른 한 장 + 걸음 안내 그림 `sian-ref/dog-sheet/pose-guide-3x3.png` 첨부)
+## ③ 기본 견종 3×3 — 1판(예전, 걷기 두 칸 · 12/07 ③ 2판 콩콩이로 바꿈) (옷 없음 — ①에서 고른 한 장 + 걸음 안내 그림 `sian-ref/dog-sheet/pose-guide-3x3.png` 첨부)
 
 칸 차례는 앱 기본 3×3(`dog-sheet.js` '3x3')과 같다: sit1 · sit2(갸웃) · sleep / walk1 · walkmid · poop / happy · growl · belly.
 앉기만 정면(12/06 가르시아 "정면이 맞지 않나?"), 걷기·똥 자세·으르렁은 오른쪽.
@@ -107,6 +107,40 @@ Cell 8 - GROWL: standing, side view facing right, body braced and leaning forwar
 Cell 9 - BELLY: lying on its side rolled slightly back so the belly shows, front paws bent up in the air, head upright and turned to look at the viewer with a happy face; the belly in a lighter shade of the coat.
 
 All four legs have the dog's own fur color; the far-side legs are only a slightly deeper shade of it. Legs as furry as the reference, with round paws.
+Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
+No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles, no hearts, no zzz.
+Before finishing, check every cell: same dog and style as the reference, no clothes, cell 1 faces front, row 2 faces right. Redraw any cell that fails.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient. Never use green, mint or teal on the dog.
+Square image (1:1).
+```
+
+## ③ 2판 — 콩콩이 3×3 (12/07 가르시아 "걷는건 콩콩이로 타협" → "정하자") ← 지금 쓰는 판
+
+걷기는 다리 움직임 그림 없이 옆모습 서기 한 장 + 앱이 콩콩 튀게(왼쪽은 좌우 뒤집기). 걷기 두 칸(A·중간)과 걸음 안내 그림은 뺐다 — 다리는 AI가 가장 자주 틀려서(뒷다리 B를 끝내 못 그림).
+첨부는 한 장뿐: 사용자 = 사진으로 그린 우리 개 캐릭터(서버 `CHAR` 결과) · 견종 = ①에서 고른 기본 한 장.
+칸 차례: sit1 · tilt · sleep / stand(옆, 걷기용) · sniff · poop / happy · growl · belly. (앱 자르기·`MOTION_MAP`은 아직 예전 차례 — 이 판을 서버·앱에 넣을 때 같이 고친다.)
+
+```
+Use the dog in the attached image as the ONLY character reference - same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings. No clothes, no collar, no accessories in any cell.
+
+Draw a sprite sheet of THIS SAME DOG: 3 columns x 3 rows, nine equal cells, read left to right, top to bottom. The dog is the same size in every cell. Keep the soft cartoon style of the reference - no pixels, no pixel art. Never mirror a cell.
+
+Row 1:
+Cell 1 - SIT: front view, sitting upright facing the viewer, calm content face (the same pose as the reference).
+Cell 2 - TILT: sitting, head tilted to one side, curious face, looking at the viewer.
+Cell 3 - SLEEP: lying curled up on the ground, eyes closed, peaceful.
+
+Row 2 - side view facing RIGHT:
+Cell 4 - STAND: standing still on all four legs, side view facing right, all four paws flat on the ground in a relaxed natural stance (legs straight under the body, not walking, not running), head up looking ahead, happy face with the mouth open in a small smile, tail up. This is the main pose; draw it carefully and cleanly.
+Cell 5 - SNIFF: standing on all four legs, side view facing right, nose down close to the ground sniffing, tail up, focused face.
+Cell 6 - POTTY: the squatting posture a dog uses to go potty, back rounded, rear end low, back legs tucked forward under the body, front legs straight, tail raised, calm focused face. Do not draw any poop.
+
+Row 3:
+Cell 7 - HAPPY: standing, big smile with mouth open, tongue out, tail up, ears perked.
+Cell 8 - GROWL: standing, side view facing right, body braced and leaning forward, nose slightly wrinkled, upper lip lifted a little so only a tiny tip of teeth shows, frowning eyes - a small dog acting tough, still cute, never scary.
+Cell 9 - BELLY: lying on its side rolled slightly back so the belly shows, front paws bent up in the air, head upright and turned to look at the viewer with a happy face; the belly in a lighter shade of the coat.
+
+All four legs have the dog's own fur color; the far-side legs are only a slightly deeper shade of it. Legs as furry as the reference, with round paws. Real dog anatomy: front legs bend at the wrist, back legs bend at the hock which points backward.
 Every cell: one dog only, a generous empty margin, nothing touching the cell edges.
 No grid lines, no text, no letters, no numbers, no sound-effect words, no frames, no ground line, no shadows, no motion lines, no sparkles, no hearts, no zzz.
 Before finishing, check every cell: same dog and style as the reference, no clothes, cell 1 faces front, row 2 faces right. Redraw any cell that fails.
