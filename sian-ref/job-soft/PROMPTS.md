@@ -1099,3 +1099,28 @@ Keep the bottom-right corner of the picture empty.
 Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
 Wide image (16:9).
 ```
+
+## ⑲ 카페 직원 — 나비넥타이 · 명찰(빈 판) · 베레모 (12/07 가르시아 "커피집 모자는 머리에 얹어 놓은 느낌 · 나비넥타이랑 명찰, 베레모도") — 첨부: ⑬ 정면 한 장(그림체·크기 견본)
+
+야구 모자는 머리를 감싸 쓰는 모자라 정면 한 장을 얹으면 뚜껑처럼 보임 → 목(나비넥타이)·가슴(명찰)으로 직업을 보여 주거나, 위에 얹는 모자(베레모). 모두 점 하나에 붙이는 작은 그림이라 견종마다 붙일 자리만 한 번 재면 됨. 명찰은 빈 판으로 받아 이름은 앱이 씀(글자 판 규칙과 같게 — 그림 AI 글씨는 깨짐).
+
+```
+Use the attached image ONLY as a reference for the drawing style and the size: the same soft cartoon style, the same dark brown outline color and thickness, the same soft flat colors with gentle shading. Do not draw the dog.
+
+OUTPUT: ONE single image with three objects side by side in one row, evenly spaced, each on its own: left = bow tie, middle = name tag, right = beret.
+
+All three objects:
+- Seen straight from the front, at the same eye level as the dog in the attached image, as if worn by that dog facing the viewer. Not tilted, not turned (except the beret, see below).
+- Simple and bold, readable when small. Solid shapes, no tiny details.
+
+Left - bow tie: a warm brown bow tie with a slightly darker knot in the middle, as worn just under the chin of that dog. Its width is about one third of the width of the dog's head. Flat and symmetrical, no collar, no strap, no ribbon around the neck.
+
+Middle - name tag: a small rounded rectangle name badge, cream white with a brown border, as pinned on that dog's chest. Its width is about half the width of the dog's head, about twice as wide as it is tall. On the left end, a small brown coffee bean shape. The rest of the badge is completely EMPTY and plain - leave it blank for a name to be added later. A tiny gold pin clip showing at the top edge.
+
+Right - beret: a soft brown felt beret with a tiny stem on top, as worn on top of that dog's head between the ears, leaning a little to the right side of the picture. Its width is about two thirds of the width of the dog's head. The bottom edge is a soft, slightly downward curve, as if it rests on a round head. Nothing hangs below the bottom edge.
+
+No dog, no head, no ears, no hair, no neck, no person. No text, no letters, no numbers, no logos with letters, no writing on the name tag, no labels under the objects. No frames, no grid lines, no ground, no shadows, no sparkles, no effects.
+Keep the bottom-right corner of the picture empty.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the objects.
+Wide image (16:9).
+```
