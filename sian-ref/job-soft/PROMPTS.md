@@ -860,3 +860,32 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
 - A clean cartoon, not a photo-like painting?
 ```
+
+## ⑬ 한 장짜리 정면판 (12/07 가르시아 "한장짜리 정면 프롬프트도 고쳐줘") ← 사진 → 캐릭터 한 장, 지금 쓰는 판
+
+가르시아가 쓰던 짧은 단독 캐릭터 프롬프트에서 자세만 바꿈: 몸 3/4 → 정면(두 눈·두 귀·두 앞발·무늬가 다 보이게 — 얼굴 창·얼굴 칩·짤 큰 컷과 같은 방향), 머리 위 모자 자리(hq DECISIONS 12/07 '직업은 모자로'), 키 80% → 75%.
+서버 `CHAR`(⑫ 2판, 3/4 자세)는 아직 그대로 — 서버에 넣을 때 같이 고친다.
+
+```
+Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
+Make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance.
+
+STEP 1 - look first (do not write anything): study the photo and pick out what makes THIS dog look like itself and different from a typical dog of its breed. Check each of these and note its shape, size and color:
+face shape · eyes (size, shape, spacing, color, whether any white of the eye shows) · nose color · mouth and lips (dark patches, a tooth showing) · ears (size, shape, standing or folded, how much they hide in the fur) · coat colors and every patch, mask or marking · fur volume and texture · body build and leg length · tail · clothes it wears.
+
+STEP 2 - draw: redesign the dog as a simple, cute cartoon that keeps every feature from step 1 at its real size and color.
+
+* Keep the dog's own face: its real expression, mouth closed or open as in the photo. Do not add a smile, do not make the eyes bigger, rounder or more sleepy than in the photo, and do not show white around the eyes unless the photo does.
+* Add nothing that is not in the photo: no light spots above the eyes, no extra markings, no eyeliner.
+* Never draw a leash or lead; fill in the fur it covered. Keep any clothes or vest exactly as worn (a chest vest stays a chest vest). Never draw a hat.
+* Draw the fur by its texture: a fluffy double coat = medium-sized pointed fur tufts all around the outline, the head fur flowing into the chest as one continuous puff, never a separate mane ring; curly = small round curls; wiry = short rough jagged tufts; long silky = long smooth flowing locks; short coat = a clean smooth outline. Never draw a bumpy cloud-like scalloped outline, and never thin needle-like hairs.
+
+STYLE: a clean soft-cartoon illustration like a cozy mobile game character - a soft dark-brown outline, flat colors with two or three tones per color area, glossy eyes with one small white highlight, the head a little bigger than real. It is a drawing, NOT a photo: no realistic fur rendering, no individual hairs, no photographic shading, no pixels. It must still read clearly at only 110 pixels tall.
+
+POSE: FRONT VIEW. Sitting upright, full body, the body and the head both facing the viewer straight on - not turned to the side. Both eyes, both ears, the whole muzzle and both front paws are visible, the front paws side by side on the ground. The face is level (not tilted), looking straight at the viewer. Markings that are only on one side of the face or body stay on that same side. The tail shows beside the body or curled over the back as the dog really carries it.
+One dog only, centered, about 75% of the picture height. Leave clear empty space above the head, about half the head's height (room for a hat added later), and an empty margin all around - nothing touching the edges.
+No text, no frames, no ground, no shadow, no props, no hat, no effects.
+Background: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green on the dog.
+Square image (1:1).
+```
+
