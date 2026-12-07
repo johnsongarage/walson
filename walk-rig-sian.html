@@ -50,11 +50,20 @@
   <p class="note">방에서 걸어가는 모습 — 휴대폰에서 열면 실제 크기예요.</p>
   <div class="grid4 tiny" id="tiny"></div>
 
+  <h2>③ 부품 판 받기 — 프롬프트 · 안내 그림</h2>
+  <p class="note">그림 AI에 우리 개 그림(첫째)과 이 안내 그림(둘째)을 같이 올리고 아래 프롬프트를 붙여 넣어요. 다리 없는 몸 하나 + 다리 넷을 따로 받아요.</p>
+  <div class="grid4" id="guide"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="chip" id="dl-guide" type="button">안내 그림 내려받기</button>
+    <button class="chip" id="cp-prompt" type="button">프롬프트 복사</button>
+  </div>
+  <pre id="prompt" class="box" style="white-space:pre-wrap;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,monospace"></pre>
+
   <h2>보고 정할 것</h2>
   <div class="box"><ul>
     <li>무릎이 없어서 다리가 통째로 흔들려요. 다리가 짧고 털에 묻힌 개(포메·말티즈·비숑)는 괜찮고, 다리 긴 개(보더콜리·리트리버)는 막대처럼 보일 수 있어요.</li>
     <li>다리를 잘라 낸 자리는 몸 아랫단이 가려요. [자른 자리 보기]로 어디를 잘랐는지 볼 수 있어요.</li>
-    <li>더 깔끔하게: 그림 AI에 '다리 없는 몸 + 다리 넷 따로' 부품 판을 받으면 잘린 털끝이 안 보여요. 큰 원본이면 지금 그림으로도 훨씬 또렷해요.</li>
+    <li>더 깔끔하게: ③ 부품 판(다리 없는 몸 + 다리 넷 따로, 다리 윗부분은 몸 뒤에 숨을 만큼 길게)을 받으면 자르기·다듬기가 필요 없어요. 받으면 이 화면에서 조립해 걸려 보는 칸을 더해요.</li>
   </ul></div>
 </div>
 <script>
@@ -244,6 +253,83 @@
   requestAnimationFrame(loop);
   document.getElementById('spd').addEventListener('input', function (e) { cyc = +e.target.value; document.getElementById('spdv').textContent = cyc.toFixed(1) + '초에 한 걸음'; });
   document.getElementById('str').addEventListener('input', function (e) { KSTR = +e.target.value; document.getElementById('strv').textContent = KSTR.toFixed(2); });
+
+  // ── ③ 부품 판 안내 그림(12/07 가르시아 "1번부터 해줘, 프롬프트랑 안내 그림") ──
+  // 안내는 모양·자리만: 몸 흰색, 가까운 다리 진한 회색, 먼 다리 옅은 회색, 몸 뒤로 숨는 다리 윗부분은 줄무늬. 글자 없음(그림 AI가 따라 쓰지 않게).
+  var PROMPT = [
+    'Use the dog in the FIRST attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.',
+    'The SECOND attached image is a LAYOUT GUIDE only. Copy its arrangement and the size of each part, NOT its look - ignore its white and gray fills, stripes, dashed lines and green frame.',
+    '',
+    'Draw a PARTS SHEET of this same dog for a 2D cut-out walking animation. Side view, the dog faces RIGHT.',
+    '',
+    'TOP: the BODY WITHOUT ANY LEGS - head, ears, torso and tail, side view facing right, at the same height as if it were standing on its legs. The underside is a closed, finished soft fur hem: one smooth complete outline along the chest and belly, with a few short fluffy tufts hanging a little below the belly line. No leg stumps, no holes, no cut marks.',
+    '',
+    'BOTTOM ROW: the FOUR LEGS, each one separate, not touching each other or the body, in this order from left to right: near hind leg, far hind leg, near front leg, far front leg.',
+    '- Each leg stands straight and vertical, the paw flat at the bottom with the toes pointing right.',
+    '- Same scale as the body: the legs must fit this body exactly when attached under it (look at the guide for their length).',
+    '- Draw each leg LONGER at the top than it looks on the dog: continue the thigh or shoulder fur upward by about one third of the leg length and close it with a soft rounded top and a full outline. This top part will be hidden behind the body.',
+    '- Hind legs have the thigh shape, front legs are straighter and slimmer.',
+    '- The two far legs (2nd and 4th) have the same shape as the near ones but are one shade darker, because they are on the far side.',
+    '',
+    'STYLE - soft cartoon, exactly like the reference: smooth clean vector-like shapes, NO pixels, NO pixel art, soft rounded dark-brown outline (not black) of even thickness, flat warm colors with one soft shade tone and one gentle highlight.',
+    'Nothing else on the sheet: no text, no labels, no numbers, no arrows, no ground line, no shadow, no sparkles.',
+    'Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.',
+    'Square image (1:1), generous empty margin around and between the parts.'
+  ].join('\n');
+  document.getElementById('prompt').textContent = PROMPT;
+  document.getElementById('cp-prompt').addEventListener('click', function (e) {
+    var bt = e.currentTarget;
+    (navigator.clipboard ? navigator.clipboard.writeText(PROMPT) : Promise.reject()).then(function () { bt.textContent = '복사했어요'; }, function () { bt.textContent = '아래 글을 길게 눌러 복사'; });
+    setTimeout(function () { bt.textContent = '프롬프트 복사'; }, 2000);
+  });
+  // 안내 그림: 정답 강아지와 같은 몸 단위(키 72, 땅 0)를 그대로 — 위는 다리 없는 몸, 아래는 다리 넷(왼→오: 가까운 뒤 · 먼 뒤 · 가까운 앞 · 먼 앞)
+  var LEG_TOP = -38, LEG_BOT = 0, LEG_W = 11;   // 다리 조각 길이: 몸 안으로 숨는 윗부분(-38 ~ -21)까지
+  function stripes(g, x0, y0, w, h) { g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.2; for (var k = -h; k < w + h; k += 4) { g.beginPath(); g.moveTo(x0 + k, y0); g.lineTo(x0 + k + h, y0 + h); g.stroke(); } g.restore(); }
+  function legPath(g, x, front) {   // x = 다리 가운데, 위(LEG_TOP, 둥근 끝)부터 발(0)까지 — 뒷다리는 위가 넓은 허벅지
+    var tw = front ? LEG_W : LEG_W + 4, bw = front ? LEG_W : LEG_W - 1, r = tw / 2, top = LEG_TOP;
+    g.beginPath();
+    g.moveTo(x - tw / 2, top + r); g.arc(x, top + r, r, Math.PI, 0);
+    g.lineTo(x + bw / 2, -4); g.quadraticCurveTo(x + bw / 2 + 6, -4.5, x + bw / 2 + 5.5, 0);
+    g.lineTo(x - bw / 2, 0); g.closePath();
+  }
+  function legShape(g, x, front, fill) {
+    legPath(g, x, front); g.fillStyle = fill; g.fill();
+    g.save(); g.clip(); stripes(g, x - LEG_W, LEG_TOP - 2, LEG_W * 2, -21 - LEG_TOP + 2); g.restore();   // 몸 뒤로 숨는 윗부분 = 줄무늬
+    legPath(g, x, front); g.strokeStyle = C.out; g.lineWidth = 1.8; g.stroke();
+    g.save(); g.setLineDash([2.5, 2.5]); g.strokeStyle = C.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - LEG_W / 2 - 4, -21); g.lineTo(x + LEG_W / 2 + 4, -21); g.stroke(); g.restore();
+  }
+  function guideBody(g) {   // 다리 없는 몸(정답 강아지 모양) + 배 아랫단 털 술 + 다리가 숨을 자리 점선
+    var wht = '#ffffff';
+    g.save(); g.translate(-27, -36); g.rotate(-0.9); blob(g, -6, -6, 9, 6, wht, 0.5); g.restore();
+    blob(g, 0, -31, 27, 14, wht);
+    g.fillStyle = wht; g.strokeStyle = C.out; g.lineWidth = 1.6;
+    [-12, -3, 6, 14].forEach(function (x) { g.beginPath(); g.moveTo(x - 4, -18.5); g.quadraticCurveTo(x, -13, x + 4, -18.5); g.fill(); g.stroke(); });
+    blob(g, 30, -52, 17, 16, wht); blob(g, 44, -46, 8, 6, wht); blob(g, 22, -64, 6, 9, wht, -0.5);
+    g.fillStyle = C.out; g.beginPath(); g.ellipse(36, -55, 2.4, 3, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(51, -48, 2.4, 2, 0, 0, 7); g.fill();
+    g.save(); g.setLineDash([2.5, 2.5]); g.strokeStyle = 'rgba(91,59,40,.5)'; g.lineWidth = 1.1;   // 다리가 붙어 보일 자리(배 아래 보이는 부분만)와 땅
+    [[HP.x - 3, false], [HP.x + 8, false], [SH.x - 1, true], [SH.x + 10, true]].forEach(function (q) {
+      var w = q[1] ? LEG_W : LEG_W + 2; g.beginPath(); g.moveTo(q[0] - w / 2, -17); g.lineTo(q[0] - w / 2, 0); g.lineTo(q[0] + w / 2 + 4, 0); g.moveTo(q[0] + w / 2, -17); g.lineTo(q[0] + w / 2, -4); g.stroke();
+    });
+    g.beginPath(); g.moveTo(-42, 0.8); g.lineTo(58, 0.8); g.stroke();
+    g.restore();
+  }
+  function drawGuide(c) {
+    var g = c.getContext('2d'), S = c.width, u = S / 150;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#33dd33'; g.lineWidth = u * 1.2; g.strokeRect(u * 2, u * 2, S - u * 4, S - u * 4);   // 초록 틀 = 결과 바탕은 초록
+    g.save(); g.translate(S * 0.47, S * 0.5); g.scale(u, u); guideBody(g); g.restore();
+    var near = '#5a5450', far = '#b9b3ae';
+    g.save(); g.translate(0, S * 0.9); g.scale(u, u);
+    [[22, false, near], [55, false, far], [95, true, near], [128, true, far]].forEach(function (q) { legShape(g, q[0], q[1], q[2]); });
+    g.restore();
+  }
+  var gc = mk('guide', '안내 그림', '위: 다리 없는 몸(점선 = 다리가 붙어 보일 자리·땅) · 아래 왼→오: 가까운 뒷다리 · 먼 뒷다리 · 가까운 앞다리 · 먼 앞다리(줄무늬 = 몸 뒤로 숨는 윗부분)', 300, 300);
+  drawGuide(gc);
+  document.getElementById('dl-guide').addEventListener('click', function () {
+    var c = document.createElement('canvas'); c.width = c.height = 1024; drawGuide(c);
+    c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'walk-parts-guide.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png');
+  });
+  window.__walkGuide = function (S) { var c = document.createElement('canvas'); c.width = c.height = S; drawGuide(c); return c.toDataURL('image/png'); };
   var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = '자른 자리 보기'; b.setAttribute('aria-pressed', 'false');
   b.addEventListener('click', function () { SHOW_CUT = !SHOW_CUT; b.setAttribute('aria-pressed', String(SHOW_CUT)); });
   document.getElementById('opts').appendChild(b);
