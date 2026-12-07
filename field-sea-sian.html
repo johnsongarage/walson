@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>밤하늘 대신 초원 · 바다</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 밤하늘 대신 초원·바다 시안(2026-12-07 가르시아 "밤하늘을 하지말고 넓은 초원, 넓은 바다 지평선으로 시안 올려줘봐 —
+     밤하늘이 노령견주들이 별이 되는 걸 보고 이별을 느끼는 슬픈 감정이 든다고 해서 밝은 느낌으로 기획을 변경").
+     산책 한 번 = 별 하나 → 초원은 꽃 한 송이, 바다는 돛단배 하나. 걸은 날 단계(8·15·25일)도 밝은 것으로 바꿔 본다.
+     주소로만 여는 시안 — 예시 산책은 지어낸 것이고, 아무것도 저장·전송하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #2b2320; background: #fffaf0; padding: 14px 12px 40px; font-size: 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 26px 0 8px; }
+  p.note { font-size: 15px; line-height: 1.6; color: #5e524b; margin: 0 0 10px; word-break: keep-all; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .row > span { font-size: 14px; color: #5e524b; min-width: 52px; }
+  .chip { font: inherit; font-size: 15px; font-weight: 800; padding: 8px 14px; border: 2px solid #2b2320; border-radius: 999px; background: #fff; color: #2b2320; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #f0b630; }
+  .stage { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { position: relative; width: 100%; max-width: 380px; border: 3px solid #2b2320; border-radius: 26px; overflow: hidden; background: #cfe9ff; flex: none; }
+  .phone canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: pointer; }
+  .hud { position: absolute; left: 0; right: 0; top: 0; padding: 14px 16px 0; pointer-events: none; }
+  .hud b { display: block; font-size: 20px; font-weight: 900; color: #2b2320; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+  .hud small { display: block; font-size: 14px; font-weight: 700; color: #3d4a57; margin-top: 2px; }
+  .badge { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.85); font-size: 14px; font-weight: 800; color: #2b2320; opacity: 0; transition: opacity .4s; }
+  .badge.on { opacity: 1; }
+  .card { position: absolute; left: 12px; right: 12px; bottom: 12px; background: #fffdf7; border: 2px solid #2b2320; border-radius: 18px; padding: 14px; transform: translateY(130%); transition: transform .35s ease; }
+  .card.on { transform: none; }
+  .card .t { font-size: 14px; font-weight: 800; color: #6a5d55; }
+  .card .s { font-size: 18px; font-weight: 800; line-height: 1.5; margin: 6px 0 10px; word-break: keep-all; }
+  .card .ph { display: flex; gap: 6px; }
+  .card .ph i { display: block; height: 64px; flex: 1; border-radius: 10px; }
+  .card .n { font-size: 14px; color: #6a5d55; margin-top: 8px; }
+  .card button { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; border: 0; background: none; font-size: 22px; cursor: pointer; color: #2b2320; }
+  .side { flex: 1; min-width: 260px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; background: #fff; }
+  th, td { border: 2px solid #2b2320; padding: 7px 8px; text-align: left; vertical-align: top; word-break: keep-all; line-height: 1.45; }
+  th { background: #fdeec2; font-weight: 900; }
+  td.cur { color: #6a5d55; }
+  input[type=range] { width: 200px; accent-color: #f0b630; }
+  ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.65; color: #3d342f; }
+  li { word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>밤하늘 대신 초원 · 바다 — 밝은 산책 기록 시안</h1>
+  <p class="note">밤하늘의 별이 '먼저 간 아이'처럼 읽힌다는 이야기(노령견 견주)를 듣고, 같은 규칙을 밝은 풍경으로 옮겨 봤어요. 산책 한 번 = 초원엔 꽃 한 송이, 바다엔 돛단배 하나. 꽃·배를 누르면 그날 기록이 떠요. 예시 산책은 지어낸 것이에요.</p>
+
+  <div class="row"><span>풍경</span>
+    <button class="chip" data-mode="meadow" aria-pressed="true">넓은 초원</button>
+    <button class="chip" data-mode="sea" aria-pressed="false">넓은 바다</button>
+  </div>
+  <div class="row"><span>지금</span>
+    <button class="chip" data-tod="morning" aria-pressed="false">아침</button>
+    <button class="chip" data-tod="noon" aria-pressed="true">낮</button>
+    <button class="chip" data-tod="evening" aria-pressed="false">노을</button>
+  </div>
+  <div class="row"><span>걸은 날</span>
+    <input type="range" id="days" min="0" max="31" value="12"><b id="daysv" style="font-size:15px">12일</b>
+  </div>
+
+  <div class="stage">
+    <div class="phone" id="phone">
+      <canvas id="cv" width="760" height="1240" aria-label="이 달 산책 풍경"></canvas>
+      <div class="hud"><b id="title">12월 기록</b><small id="sub"></small><span class="badge" id="badge"></span></div>
+      <div class="card" id="card" role="dialog" aria-label="그날 기록">
+        <button type="button" id="cardx" aria-label="닫기">×</button>
+        <div class="t" id="ct"></div>
+        <div class="s" id="cs"></div>
+        <div class="ph" id="cp"></div>
+        <div class="n" id="cn"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <h2 style="margin-top:0">무엇이 무엇으로</h2>
+      <table>
+        <tr><th>지금 (밤하늘)</th><th>초원</th><th>바다</th></tr>
+        <tr><td class="cur">산책 한 번 = 별</td><td>꽃 한 송이</td><td>돛단배 하나</td></tr>
+        <tr><td class="cur">별 색 = 시간대</td><td>꽃 색 (아침 해바라기 · 낮 데이지 · 저녁 코스모스 · 밤 수레국화)</td><td>돛 색 (같은 네 가지)</td></tr>
+        <tr><td class="cur">별 크기 = 걸은 분</td><td>꽃 크기</td><td>배 크기</td></tr>
+        <tr><td class="cur">별 없는 산책 (흐린 점)</td><td>클로버</td><td>모래 위 조개껍데기</td></tr>
+        <tr><td class="cur">8일 별자리 완성</td><td>꽃길이 이어짐</td><td>등대에 불이 켜짐</td></tr>
+        <tr><td class="cur">15일 보름</td><td>언덕에 나무 한 그루</td><td>고래가 물을 뿜음</td></tr>
+        <tr><td class="cur">25일 은하수</td><td>무지개</td><td>무지개</td></tr>
+        <tr><td class="cur">하루도 안 빠지면 보름달</td><td>나비 떼</td><td>갈매기 떼</td></tr>
+        <tr><td class="cur">공유 사진 "12월의 N번째 별"</td><td>"12월의 N번째 꽃"</td><td>"12월의 N번째 배"</td></tr>
+      </table>
+
+      <h2>고를 때 볼 것</h2>
+      <ul>
+        <li><b>초원</b>: 산책 = 길이라 바로 읽혀요. 꽃이 쌓일수록 '가꿨다'는 느낌. 아지트 창밖·첫 화면과도 잘 붙어요.</li>
+        <li><b>바다</b>: 지평선이 넓고 시원해요. 대신 배가 '떠나간다'로 읽힐 수 있어, 배는 늘 이쪽으로 다가오게 그렸어요(새 산책일수록 가까이).</li>
+        <li>두 풍경 모두 해가 지지 않게 — '지금'을 노을로 골라도 밤으로 넘어가지 않아요.</li>
+      </ul>
+
+      <h2>정하면 바뀌는 곳</h2>
+      <ul>
+        <li>이름: 핵심 이름 다섯 중 '별'이 바뀌어요 (꽃 또는 배). 화면 말·보상 받는 법·공유 사진 글자.</li>
+        <li>화면: 3D 하늘(<code>sky.html</code>) · 첫 별 화면 · [산책] 탭 이달 뱃지 · 아지트 창밖 · 산책 끝 · 공유 사진.</li>
+        <li>규칙(산책 5분 넘으면 하나 · 걸은 날 단계)은 그대로 두고 그림만 바꿔요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var st = { mode: 'meadow', tod: 'noon', days: 12, pick: -1 };
+
+  // ── 예시 산책(지어낸 것) — 날짜·시간대·분·한 문장 ──
+  var TODS = ['morning', 'noon', 'evening', 'night'];
+  var SENT = [
+    '골목 끝 은행나무 아래에서 한참 킁킁했어요.', '오늘은 새 친구를 만나 꼬리가 바빴어요.', '바람이 차서 짧게, 대신 신나게.',
+    '공원 한 바퀴, 응가도 깔끔하게 치웠어요.', '해 질 녘 하늘이 예뻐서 천천히 걸었어요.', '처음 가 본 길에서 냄새 탐험.',
+    '비 갠 뒤라 웅덩이마다 들렀어요.', '아침 햇살 받으며 가볍게 한 바퀴.', '벤치에서 잠깐 쉬고 돌아왔어요.'
+  ];
+  var PHOTO = ['#f6c86b', '#9fd3a8', '#f3a98a', '#a9c8ef', '#e7d3a7', '#c9b4e6'];
+  function seed(n) { var x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); }
+  var ALL = [];
+  (function () {
+    var day = 1, k = 0;
+    while (day <= 31) {
+      var m = Math.round(8 + seed(k) * 47);
+      ALL.push({ day: day, tod: TODS[Math.floor(seed(k + 3) * 3.6) % 4], min: m, faint: seed(k + 7) < 0.12, s: SENT[k % SENT.length], ph: 1 + Math.floor(seed(k + 9) * 3), dist: (m * 0.06).toFixed(1) });
+      if (seed(k + 11) < 0.25) ALL.push({ day: day, tod: 'evening', min: Math.round(10 + seed(k + 13) * 20), faint: false, s: SENT[(k + 4) % SENT.length], ph: 1, dist: '0.9' });
+      day += 1; k += 1;
+    }
+  })();
+  function walks() { return ALL.filter(function (w) { return w.day <= st.days; }); }
+
+  // ── 하늘 색(밝은 셋만 — 밤으로 넘어가지 않음) ──
+  var SKY = {
+    morning: ['#ffd9b8', '#cfe6ff', '#9fcbff'], noon: ['#e9f6ff', '#a9d8ff', '#6fb7f5'], evening: ['#ffd1a1', '#ffb59a', '#c9a8e8']
+  };
+  var SUN = { morning: [0.22, 0.38, '#fff2c2'], noon: [0.78, 0.13, '#fff7d6'], evening: [0.7, 0.36, '#ffd07a'] };
+  var FLOWER = { morning: ['#f7c52e', '#8a5a1c'], noon: ['#ffffff', '#f2b632'], evening: ['#ff8f6b', '#ffd35c'], night: ['#7d8ff0', '#fff1a8'] };
+
+  function skyDraw(hz) {
+    var c = SKY[st.tod], gr = g.createLinearGradient(0, 0, 0, hz);
+    gr.addColorStop(0, c[2]); gr.addColorStop(0.65, c[1]); gr.addColorStop(1, c[0]);
+    g.fillStyle = gr; g.fillRect(0, 0, W, hz + 2);
+    var s = SUN[st.tod], sx = s[0] * W, sy = s[1] * H;
+    var rg = g.createRadialGradient(sx, sy, 10, sx, sy, 170);
+    rg.addColorStop(0, 'rgba(255,250,220,.95)'); rg.addColorStop(0.3, 'rgba(255,240,190,.45)'); rg.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(sx, sy, 170, 0, 7); g.fill();
+    g.fillStyle = s[2]; g.beginPath(); g.arc(sx, sy, 46, 0, 7); g.fill();
+  }
+  function cloud(x, y, k) {
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    [[0, 0, 34], [34, -14, 42], [76, 0, 34], [38, 10, 36]].forEach(function (p) { g.beginPath(); g.arc(x + p[0] * k, y + p[1] * k, p[2] * k, 0, 7); g.fill(); });
+  }
+  function clouds(t, hz) {
+    for (var i = 0; i < 4; i++) {
+      var x = ((i * 260 + t * (8 + i * 3)) % (W + 300)) - 150, y = 150 + i * 70 + (i % 2) * 30;
+      if (y < hz - 40) cloud(x, y, 0.8 + (i % 3) * 0.25);
+    }
+  }
+  function rainbow(cx, cy, r) {
+    var cols = ['#ff8a8a', '#ffb86b', '#ffe27a', '#9fe0a0', '#8ec5ff', '#b9a2f0'];
+    g.save(); g.globalAlpha = 0.55; g.lineWidth = 14;
+    cols.forEach(function (c, i) { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, r - i * 14, Math.PI, 0); g.stroke(); });
+    g.restore();
+  }
+  function bird(x, y, k, t) {
+    var f = Math.sin(t * 6 + x) * 6 * k;
+    g.strokeStyle = '#4b4a55'; g.lineWidth = 3 * k; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - 14 * k, y - f); g.quadraticCurveTo(x - 6 * k, y - 8 * k, x, y); g.quadraticCurveTo(x + 6 * k, y - 8 * k, x + 14 * k, y - f); g.stroke();
+  }
+  function butterfly(x, y, k, t, col) {
+    var f = 0.4 + 0.6 * Math.abs(Math.sin(t * 9 + x));
+    g.fillStyle = col;
+    g.beginPath(); g.ellipse(x - 7 * k * f, y, 8 * k * f, 6 * k, -0.3, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(x + 7 * k * f, y, 8 * k * f, 6 * k, 0.3, 0, 7); g.fill();
+    g.fillStyle = '#4b3a33'; g.fillRect(x - 1.5 * k, y - 6 * k, 3 * k, 12 * k);
+  }
+
+  // 단순한 카툰 강아지(시안용 — 진짜 앱은 우리 개 그림)
+  function dog(x, y, k, dir, t) {
+    var step = still ? 0 : Math.sin(t * 9), bob = Math.abs(step) * 2 * k;
+    g.save(); g.translate(x, y - bob); g.scale(dir * k, k);
+    g.strokeStyle = '#5a3d2b'; g.lineWidth = 3; g.lineJoin = 'round';
+    g.fillStyle = '#f2c98f';
+    [[-16, 1], [14, -1]].forEach(function (l, i) { var s = (i ? step : -step) * 5; g.beginPath(); g.roundRect(l[0] + s, 8, 8, 18, 4); g.fill(); g.stroke(); });
+    g.beginPath(); g.ellipse(0, 4, 26, 15, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(-38, -16 + step * 3, -30, -22); g.stroke();
+    g.beginPath(); g.arc(24, -12, 15, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#c98b52'; g.beginPath(); g.ellipse(18, -24, 6, 10, -0.4, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff2dc'; g.beginPath(); g.ellipse(33, -8, 8, 6, 0, 0, 7); g.fill();
+    g.fillStyle = '#2b2320'; g.beginPath(); g.arc(37, -10, 3.2, 0, 7); g.fill();
+    g.beginPath(); g.arc(27, -15, 2.6, 0, 7); g.fill();
+    g.restore();
+  }
+
+  var HIT = [];
+
+  // ── 초원 ──
+  function trailAt(t) {   // t 0 = 지평선 쪽 끝, 1 = 화면 앞
+    var hz = H * 0.44;
+    var y = hz + 8 + Math.pow(t, 1.6) * (H - hz - 8);
+    var x = W * 0.5 + Math.sin(t * 5.2 + 0.6) * (40 + t * 170);
+    return { x: x, y: y, w: 6 + t * 150, k: 0.25 + t * 1.05 };
+  }
+  function meadow(t) {
+    var hz = H * 0.44, ws = walks(), days = st.days;
+    skyDraw(hz); clouds(t, hz);
+    if (days >= 25) rainbow(W * 0.42, hz + 30, 300);
+    var hills = [['#bfe3a4', 0.0, 30], ['#a6d98a', 0.6, 46], ['#8fcd74', 1.4, 64]];
+    hills.forEach(function (h, i) {
+      g.fillStyle = h[0]; g.beginPath(); g.moveTo(0, H);
+      for (var x = 0; x <= W; x += 20) g.lineTo(x, hz - h[2] + i * 26 + Math.sin(x / 140 + h[1]) * 22);
+      g.lineTo(W, H); g.fill();
+    });
+    var gr = g.createLinearGradient(0, hz + 40, 0, H); gr.addColorStop(0, '#9dd67f'); gr.addColorStop(1, '#6fbd5b');
+    g.fillStyle = gr; g.fillRect(0, hz + 52, W, H);
+    if (days >= 15) {   // 언덕 나무
+      var tx = W * 0.8, ty = hz + 4;
+      g.fillStyle = '#8a5a35'; g.fillRect(tx - 7, ty - 60, 14, 62);
+      g.fillStyle = '#5fae4e'; [[0, -86, 44], [-30, -64, 32], [30, -64, 32]].forEach(function (p) { g.beginPath(); g.arc(tx + p[0], ty + p[1], p[2], 0, 7); g.fill(); });
+    }
+    // 길
+    g.fillStyle = '#f1dfb3';
+    g.beginPath();
+    var L = [], R = [];
+    for (var i = 0; i <= 40; i++) { var p = trailAt(i / 40); L.push([p.x - p.w / 2, p.y]); R.push([p.x + p.w / 2, p.y]); }
+    g.moveTo(L[0][0], L[0][1]); L.forEach(function (q) { g.lineTo(q[0], q[1]); });
+    R.reverse().forEach(function (q) { g.lineTo(q[0], q[1]); }); g.fill();
+    // 꽃 — 오래된 산책은 지평선 쪽, 새 산책일수록 앞으로
+    var n = ws.length, full = days >= 8;
+    HIT = [];
+    ws.forEach(function (w, i) {
+      var tt = n < 2 ? 0.75 : 0.06 + 0.86 * (i / (n - 1));
+      var p = trailAt(tt), side = i % 2 ? 1 : -1;
+      var off = p.w / 2 + (full ? 10 : 24 + seed(i) * 40) * p.k;
+      var x = p.x + side * off, y = p.y + (seed(i + 2) - 0.5) * 16 * p.k;
+      var sway = still ? 0 : Math.sin(t * 1.6 + i) * 3 * p.k;
+      if (w.faint) clover(x, y, p.k);
+      else flower(x + sway, y, p.k * (0.7 + w.min / 70), FLOWER[w.tod], i === st.pick);
+      HIT.push({ x: x, y: y - 30 * p.k, r: Math.max(26, 40 * p.k), i: i });
+    });
+    if (days >= 31) for (var b = 0; b < 5; b++) butterfly(W * (0.15 + b * 0.17) + Math.sin(t + b) * 30, H * 0.56 + Math.cos(t * 1.3 + b) * 40, 1.4, t, ['#ffd35c', '#ff9fb0', '#9fd3ff'][b % 3]);
+    // 우리 개 — 길 앞쪽을 오가며
+    var ph = still ? 0.82 : 0.78 + Math.sin(t * 0.25) * 0.1, dp = trailAt(ph), dp2 = trailAt(ph + 0.01);
+    dog(dp.x, dp.y - 6, dp.k * 1.25, Math.cos(t * 0.25) >= 0 ? (dp2.x > dp.x ? 1 : -1) : (dp2.x > dp.x ? -1 : 1), t);
+  }
+  function flower(x, y, k, c, sel) {
+    g.strokeStyle = '#4f9a42'; g.lineWidth = 4 * k; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4 * k, y - 18 * k, x, y - 34 * k); g.stroke();
+    g.fillStyle = '#5fae4e'; g.beginPath(); g.ellipse(x + 8 * k, y - 14 * k, 8 * k, 4 * k, -0.5, 0, 7); g.fill();
+    var cx = x, cy = y - 40 * k;
+    if (sel) { g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(cx, cy, 30 * k, 0, 7); g.fill(); }
+    g.fillStyle = c[0]; g.strokeStyle = 'rgba(90,61,43,.55)'; g.lineWidth = 1.6 * k;
+    for (var a = 0; a < 6; a++) { var r = a / 6 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(r) * 11 * k, cy + Math.sin(r) * 11 * k, 9 * k, 6 * k, r, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = c[1]; g.beginPath(); g.arc(cx, cy, 7 * k, 0, 7); g.fill();
+  }
+  function clover(x, y, k) {
+    g.fillStyle = '#3f9a45';
+    for (var a = 0; a < 3; a++) { var r = -Math.PI / 2 + a * 2.09; g.beginPath(); g.arc(x + Math.cos(r) * 6 * k, y - 8 * k + Math.sin(r) * 6 * k, 6 * k, 0, 7); g.fill(); }
+  }
+
+  // ── 바다 ──
+  function sea(t) {
+    var hz = H * 0.42, shore = H * 0.76, ws = walks(), days = st.days;
+    skyDraw(hz); clouds(t, hz);
+    if (days >= 25) rainbow(W * 0.55, hz + 10, 280);
+    var gr = g.createLinearGradient(0, hz, 0, shore); gr.addColorStop(0, '#8fd0f0'); gr.addColorStop(1, '#3fa3d6');
+    g.fillStyle = gr; g.fillRect(0, hz, W, shore - hz + 30);
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2;
+    for (var r = 0; r < 12; r++) {
+      var yy = hz + 10 + Math.pow(r / 12, 1.5) * (shore - hz - 10), amp = 2 + r * 0.8, ph = still ? 0 : t * (0.8 + r * 0.05);
+      g.beginPath(); for (var x = 0; x <= W; x += 16) g.lineTo(x, yy + Math.sin(x / (30 + r * 6) + ph + r) * amp); g.stroke();
+    }
+    // 등대(곶)
+    var lx = W * 0.86, ly = hz + 26;
+    g.fillStyle = '#9fbf7a'; g.beginPath(); g.moveTo(W * 0.72, hz + 34); g.quadraticCurveTo(W * 0.86, hz - 4, W + 10, hz + 8); g.lineTo(W + 10, hz + 40); g.fill();
+    g.fillStyle = '#fff'; g.fillRect(lx - 10, ly - 70, 20, 64);
+    g.fillStyle = '#ef7d6b'; g.fillRect(lx - 10, ly - 50, 20, 12); g.fillRect(lx - 10, ly - 26, 20, 12);
+    g.fillStyle = '#5a6672'; g.beginPath(); g.moveTo(lx - 14, ly - 70); g.lineTo(lx, ly - 86); g.lineTo(lx + 14, ly - 70); g.fill();
+    if (days >= 8) {
+      var on = still ? 1 : 0.6 + 0.4 * Math.sin(t * 3);
+      g.fillStyle = 'rgba(255,230,120,' + (0.55 * on) + ')'; g.beginPath(); g.moveTo(lx, ly - 76); g.lineTo(lx - 120, ly - 96); g.lineTo(lx - 120, ly - 58); g.fill();
+      g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(lx, ly - 76, 6, 0, 7); g.fill();
+    }
+    if (days >= 15) whale(W * 0.22, hz + 52, t);
+    // 모래
+    var sg = g.createLinearGradient(0, shore, 0, H); sg.addColorStop(0, '#f6e3b8'); sg.addColorStop(1, '#efd29a');
+    g.fillStyle = sg; g.beginPath(); g.moveTo(0, H);
+    var wv = still ? 0 : Math.sin(t * 0.9) * 10;
+    for (var x2 = 0; x2 <= W; x2 += 16) g.lineTo(x2, shore + 14 + Math.sin(x2 / 90 + t * 0.4) * 8 + wv);
+    g.lineTo(W, H); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5; g.beginPath();
+    for (var x3 = 0; x3 <= W; x3 += 16) g.lineTo(x3, shore + 12 + Math.sin(x3 / 90 + t * 0.4) * 8 + wv);
+    g.stroke();
+    // 배 — 새 산책일수록 가까이(이쪽으로 다가옴), 별 없는 산책은 모래 위 조개
+    HIT = [];
+    var boats = [], shells = [];
+    ws.forEach(function (w, i) { (w.faint ? shells : boats).push({ w: w, i: i }); });
+    var n = boats.length;
+    boats.forEach(function (b, j) {
+      var tt = n < 2 ? 0.8 : j / (n - 1);
+      var y = hz + 14 + Math.pow(tt, 1.4) * (shore - hz - 50), k = 0.3 + tt * 0.95;
+      var x = W * (0.08 + 0.84 * seed(b.i * 3 + 1));
+      var bob = still ? 0 : Math.sin(t * 1.5 + b.i) * 3 * k;
+      boat(x, y + bob, k * (0.75 + b.w.min / 80), FLOWER[b.w.tod][0], b.i === st.pick);
+      HIT.push({ x: x, y: y - 30 * k, r: Math.max(26, 44 * k), i: b.i });
+    });
+    shells.forEach(function (s, j) {
+      var x = W * (0.12 + 0.76 * seed(s.i * 5 + 2)), y = shore + 70 + seed(s.i + 4) * (H - shore - 100);
+      shell(x, y); HIT.push({ x: x, y: y, r: 28, i: s.i });
+    });
+    if (days >= 31) for (var b2 = 0; b2 < 5; b2++) bird(W * (0.2 + b2 * 0.12) + Math.sin(t * 0.5 + b2) * 40, H * 0.2 + b2 * 14, 1.3, t);
+    var dx = still ? W * 0.5 : W * (0.5 + Math.sin(t * 0.22) * 0.32);
+    dog(dx, H - 70, 1.5, Math.cos(t * 0.22) >= 0 ? 1 : -1, t);
+  }
+  function boat(x, y, k, sail, sel) {
+    if (sel) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x, y - 30 * k, 40 * k, 0, 7); g.fill(); }
+    g.strokeStyle = '#5a3d2b'; g.lineWidth = 2.4 * k; g.lineJoin = 'round';
+    g.fillStyle = '#b97a4a'; g.beginPath(); g.moveTo(x - 30 * k, y - 8 * k); g.lineTo(x + 30 * k, y - 8 * k); g.lineTo(x + 20 * k, y + 6 * k); g.lineTo(x - 20 * k, y + 6 * k); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x, y - 8 * k); g.lineTo(x, y - 60 * k); g.stroke();
+    g.fillStyle = sail; g.beginPath(); g.moveTo(x + 2 * k, y - 58 * k); g.lineTo(x + 2 * k, y - 14 * k); g.lineTo(x + 30 * k, y - 14 * k); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#fffdf6'; g.beginPath(); g.moveTo(x - 2 * k, y - 50 * k); g.lineTo(x - 2 * k, y - 14 * k); g.lineTo(x - 22 * k, y - 14 * k); g.closePath(); g.fill(); g.stroke();
+  }
+  function shell(x, y) {
+    g.fillStyle = '#ffe6d6'; g.strokeStyle = '#d9a48a'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, y + 8); g.arc(x, y + 8, 14, Math.PI * 1.1, Math.PI * 1.9); g.closePath(); g.fill(); g.stroke();
+    for (var a = 0; a < 4; a++) { g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x - 10 + a * 6.6, y - 4); g.stroke(); }
+  }
+  function whale(x, y, t) {
+    var sp = still ? 1 : Math.max(0, Math.sin(t * 0.7));
+    g.fillStyle = '#5f86b8'; g.beginPath(); g.ellipse(x, y, 40, 12, 0, Math.PI, 0); g.fill();
+    g.beginPath(); g.moveTo(x - 38, y - 2); g.lineTo(x - 56, y - 16); g.lineTo(x - 50, y + 2); g.fill();
+    if (sp > 0.2) {
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3;
+      for (var a = -1; a <= 1; a++) { g.beginPath(); g.moveTo(x + 14, y - 12); g.quadraticCurveTo(x + 14 + a * 10, y - 12 - 30 * sp, x + 14 + a * 18, y - 14 - 22 * sp); g.stroke(); }
+    }
+  }
+
+  // ── 그리기 · 글자 ──
+  var MSG = { meadow: [[31, '나비 떼가 날아왔어요'], [25, '무지개가 떴어요'], [15, '언덕에 나무가 자랐어요'], [8, '꽃길이 이어졌어요']],
+              sea: [[31, '갈매기 떼가 날아왔어요'], [25, '무지개가 떴어요'], [15, '고래가 놀러 왔어요'], [8, '등대에 불이 켜졌어요']] };
+  function hud() {
+    var ws = walks(), n = ws.filter(function (w) { return !w.faint; }).length;
+    document.getElementById('sub').textContent = st.days + '일 걸었어요 · ' + (st.mode === 'meadow' ? '꽃 ' : '배 ') + n + (st.mode === 'meadow' ? '송이' : '척');
+    var m = MSG[st.mode].filter(function (q) { return st.days >= q[0]; })[0], b = document.getElementById('badge');
+    b.textContent = m ? m[1] : ''; b.classList.toggle('on', !!m);
+    document.getElementById('daysv').textContent = st.days + '일';
+  }
+  var t0 = performance.now();
+  function frame(now) {
+    var t = (now - t0) / 1000;
+    g.clearRect(0, 0, W, H);
+    (st.mode === 'meadow' ? meadow : sea)(t);
+    if (!still) requestAnimationFrame(frame);
+  }
+  function redraw() { hud(); if (still) frame(performance.now()); }
+
+  // ── 누르면 그날 기록 ──
+  var TODK = { morning: '아침', noon: '낮', evening: '저녁', night: '밤' };
+  cv.addEventListener('click', function (e) {
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    var best = null, bd = 1e9;
+    HIT.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h; } });
+    if (!best) { closeCard(); return; }
+    var w = walks()[best.i]; st.pick = best.i;
+    document.getElementById('ct').textContent = '12월 ' + w.day + '일 ' + TODK[w.tod] + (w.faint ? ' · 다녀와서 적음' : '');
+    document.getElementById('cs').textContent = w.s;
+    var ph = document.getElementById('cp'); ph.innerHTML = '';
+    for (var i = 0; i < w.ph; i++) { var el = document.createElement('i'); el.style.background = PHOTO[(best.i + i) % PHOTO.length]; ph.appendChild(el); }
+    document.getElementById('cn').textContent = w.min + '분 · ' + w.dist + 'km';
+    document.getElementById('card').classList.add('on'); redraw();
+  });
+  function closeCard() { st.pick = -1; document.getElementById('card').classList.remove('on'); redraw(); }
+  document.getElementById('cardx').addEventListener('click', function (e) { e.stopPropagation(); closeCard(); });
+
+  document.querySelectorAll('[data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.mode = b.dataset.mode; closeCard();
+      document.querySelectorAll('[data-mode]').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
+      document.getElementById('phone').style.background = st.mode === 'sea' ? '#bfe4ff' : '#cfe9ff';
+      redraw();
+    });
+  });
+  document.querySelectorAll('[data-tod]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.tod = b.dataset.tod;
+      document.querySelectorAll('[data-tod]').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
+      redraw();
+    });
+  });
+  document.getElementById('days').addEventListener('input', function (e) { st.days = +e.target.value; closeCard(); });
+  hud();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
