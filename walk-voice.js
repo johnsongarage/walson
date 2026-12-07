@@ -1,0 +1,154 @@
+// 산책 끝 우리 개 한마디(2026-12-07 가르시아 "개는 사랑하지만 산책은 숙제일 수 있다 · 의미를 주는 앱" → 시안 walk-voice-sian.html → "이대로 앱에 넣고 배포해줘").
+// 전역 window.WalsonVoice. 산책 끝 기록 판 [저장하기] 뒤, 하늘로 가기 전에 우리 개가 올라와 한마디:
+//   ① 통역 — 견주에겐 숙제였던 산책이 개에게 무엇이었는지(산책 끝 답·분·시작 시각·하늘 — 묻는 것을 더하지 않음, 하나도 안 골라도 나옴)
+//   ② 알아봐 주기 — 비·눈·늦은 밤·이른 아침·한 시간 넘게·10분 안 날만(매번 하면 값싸진다). 역할을 입었으면 그 역할 말투.
+// 탓하는 말·재촉("다음엔 더")은 넣지 않는다. 같은 산책은 늘 같은 말(시작 시각·분으로 고름). 그림은 새로 그리지 않는다 —
+// 우리 개 움직임 컷(웃기·졸기) → 역할 옷 → 사진으로 그린 캐릭터 → 옷 입은 견종 컷 → 견종 도트. 아무것도 저장·전송하지 않는다.
+// 말을 고치면 시안 walk-voice-sian.html 표도 같이(시안은 이 파일을 읽지 않고 같은 표를 따로 갖고 있다).
+(function () {
+  'use strict';
+  if (window.WalsonVoice) return;
+
+  // 위에서부터 먼저 맞는 줄 하나(w = { min, h(시작 시각, 모르면 null), feel: lots|ok|short|'', poop: 숫자|-1, wx })
+  function night(w) { return w.h != null && (w.h >= 22 || w.h < 5); }
+  var TRANSLATE = [
+    { k: 'lots', when: function (w) { return w.feel === 'lots'; },
+      lines: ['오늘 전봇대마다 동네 소식 다 읽었어.', '냄새 지도 오늘 새로 그렸어.', '옆 동네 개가 다녀간 것까지 알아냈어.'] },
+    { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 냄새는 맑은 날이랑 완전 달라.', '젖은 풀 냄새 최고였어.'] },
+    { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['눈 밟는 소리, 매번 처음 듣는 것 같아.', '눈 속에 코 박는 거 제일 좋아.'] },
+    { k: 'poop2', when: function (w) { return w.poop >= 2; }, lines: ['두 번이나 개운했어. 오늘 몸이 가벼워.', '밖에서 다 해결했어. 시원해.'] },
+    { k: 'poop1', when: function (w) { return w.poop === 1; }, lines: ['밖에서 시원하게 해결했어.', '오늘 볼일 완료. 개운해.'] },
+    { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['다리가 기분 좋게 묵직해. 오늘 밤 푹 잘 거야.', '오늘 동네 끝까지 가 봤어.'] },
+    { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 바깥 공기는 다 맡았어.', '문 밖에 나간 것만으로 오늘 큰일 했어.'] },
+    { k: 'morning', when: function (w) { return w.h != null && w.h >= 5 && w.h < 10; }, lines: ['아침 바람에 잠이 다 깼어.', '아침 냄새는 새것 같아.'] },
+    { k: 'evening', when: function (w) { return w.h != null && w.h >= 17 && w.h < 22; }, lines: ['저녁 냄새가 하루 중 제일 진해.', '퇴근한 개들 소식 다 들었어.'] },
+    { k: 'night', when: night, lines: ['밤길은 조용해서 소리가 잘 들려.', '밤에는 동네가 다 내 거 같아.'] },
+    { k: 'day', when: function (w) { return w.h != null; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어.', '오늘 바깥 소식 접수 완료.'] },
+    { k: 'any', when: function () { return true; }, lines: ['오늘 바깥 소식 접수 완료.', '바깥 냄새 잔뜩 묻혀 왔어.'] }   // 시각 모르는 산책(다녀와서 적음)
+  ];
+  var ACK = [
+    { k: 'wet', when: function (w) { return w.wx === 'rain' || w.wx === 'snow'; },
+      lines: ['젖는 거 싫었을 텐데, 나가 줬네. 알고 있어.', '이 날씨에 나가 준 거, 고마워.'],
+      boss: '우천 산책 결재 완료. 자네 오늘 고생했네.', chef: '궂은 날 장 보러 나가 주셨군요. 고마워요.' },
+    { k: 'late', when: night,
+      lines: ['피곤한 밤에 나가 준 거 알아.', '다들 자는 시간인데, 고마워.'],
+      boss: '야근 산책 결재. 수고 많았네.', chef: '늦은 밤 출장 산책, 수고하셨어요.' },
+    { k: 'early', when: function (w) { return w.h != null && w.h >= 5 && w.h < 7; },
+      lines: ['이렇게 일찍 일어나 준 거 알아.'],
+      boss: '새벽 출근 결재. 부지런하군.', chef: '새벽 시장 같은 산책이었어요. 고마워요.' },
+    { k: 'hour', when: function (w) { return w.min >= 60; },
+      lines: ['한 시간 넘게 같이 걸어 줬어. 다리 괜찮아?'],
+      boss: '장시간 현장 시찰 결재. 자네 다리부터 챙기게.', chef: '오늘 코스 요리처럼 길었어요. 고생하셨어요.' },
+    { k: 'brief', when: function (w) { return w.min < 10; },
+      lines: ['바빴을 텐데 짧게라도 나가 준 게 어디야.'],
+      boss: '짧아도 결재는 결재. 다녀온 걸로 됐네.', chef: '간단한 한 접시도 요리죠. 고마워요.' }
+  ];
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
+
+  // 산책 기록 → 말 재료
+  function factsOf(walk) {
+    var min = Math.max(0, Math.round(Number(walk.durationMin) || 0)), h = null;
+    var t = walk.startedAt ? new Date(walk.startedAt) : walk.endedAt ? new Date(new Date(walk.endedAt).getTime() - min * 6e4) : null;
+    if (t && !isNaN(t.getTime()) && walk.logged !== 'after') h = t.getHours();
+    var sn = Number(walk.sniff) || 0;
+    var feel = walk.feel === 'short' ? 'short' : walk.feel === 'enough' ? (sn >= 4 ? 'lots' : 'ok') : '';
+    var poop = walk.poop == null || walk.poop === '' ? -1 : Number(walk.poop);
+    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0 };
+  }
+  function pick(list, w, i) { return list[Math.abs((w.h || 0) * 31 + w.min * 7 + w.salt + i) % list.length]; }
+  function linesOf(walk, role) {
+    var w = factsOf(walk), t = null, a = null, i;
+    for (i = 0; i < TRANSLATE.length; i++) if (TRANSLATE[i].when(w)) { t = pick(TRANSLATE[i].lines, w, i); break; }
+    for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { a = (role && ACK[i][role]) || pick(ACK[i].lines, w, i + 9); break; }
+    return { say: t, ack: a, face: a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit' };
+  }
+
+  // 누가 말하나 — 이 산책에 대표 강아지가 갔으면 대표, 아니면 같이 간 첫 아이(12/03 여러 마리)
+  var JOB = ['pom_boss', 'maltipoo_boss', 'bordercollie_chef', 'dachs_chef', 'beagle_house', 'bichon_house', 'frenchie_rider'];
+  var JOB_FACE = { happy: 'o_happy', proud: 'r_proud', tired: 'r_tired', sit: 'o_sit' };
+  var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1' };
+  function speaker(walk) {
+    var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
+    var AZ = window.WalsonAzit, st = null;
+    try { st = AZ && AZ.loadState ? AZ.loadState() : null; } catch (e) { st = null; }
+    var dogs = Array.isArray(walk.dogs) && walk.dogs.length ? walk.dogs : ['main'];
+    if (dogs.indexOf('main') < 0) {
+      var id = dogs[0], o = (Array.isArray(p.others) ? p.others : []).filter(function (x) { return x && x.id === id; })[0];
+      var kid = st && st.kids ? st.kids[id] : null;
+      return { name: (o && o.name) || '', role: '', pic: function () {
+        if (kid && kid.png) return { src: kid.png, px: !kid.art };
+        if (kid && kid.dog && AZ) return { src: AZ.dogSrc(kid.dog), px: true };
+        return null;
+      } };
+    }
+    var role = '';
+    try { role = window.WalsonAzitRole ? WalsonAzitRole.kind() : ((json('walson_azit_role') || {}).kind || ''); } catch (e) { role = ''; }
+    return { name: p.name || '', role: role, pic: function (face) {
+      if (st && st.dogPhoto && st.photoDog) {
+        var art = json('walson_dog_art'), m = json('walson_dog_motion');
+        if (art && m && m.cuts && m.art === art.at && m.cuts[MOTION_FACE[face]]) return { src: m.cuts[MOTION_FACE[face]], px: false };
+        var of = json('walson_dog_outfit'), o = role && of && of[role];
+        if (o && o.px && !o.off) return { src: o.px, px: false };
+        return { src: st.photoDog.png, px: !st.photoDog.art };
+      }
+      var d = AZ && AZ.myDog ? AZ.myDog(st) : st && st.dog;
+      if (!d || !AZ) return null;
+      if (JOB.indexOf(d) >= 0) return { src: 'icons/dot-dogs/job/' + d + '/' + JOB_FACE[face] + '.png', px: true };
+      return { src: AZ.dogSrc(d), px: true };
+    } };
+  }
+
+  var CSS = '.wv{position:fixed;inset:0;z-index:2000;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}' +
+    '.wv-dog{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:150px;height:150px;transform:translate(-50%,170px) scale(.6);opacity:0;transition:transform .55s cubic-bezier(.2,1.4,.4,1),opacity .3s}' +
+    '.wv-dog img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}' +
+    '.wv-dog img.px{image-rendering:pixelated}' +
+    '.wv.in .wv-dog{transform:translate(-50%,0) scale(1);opacity:1}' +
+    '.wv-bub{position:absolute;left:50%;width:min(86vw,340px);bottom:calc(232px + env(safe-area-inset-bottom,0px));padding:13px 16px;border-radius:18px;background:#fffaf0;color:#2a2440;' +
+    'font:700 17px/1.45 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;text-align:center;opacity:0;transform:translate(-50%,8px) scale(.92);' +
+    'transition:opacity .25s,transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 18px rgba(0,0,0,.3)}' +
+    '.wv-bub.on{opacity:1;transform:translate(-50%,0)}' +
+    '.wv-bub.ack{background:#ffe9a8}' +
+    '.wv-bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fffaf0}' +
+    '.wv-bub.ack::after{border-top-color:#ffe9a8}' +
+    '.wv-bub b{display:block;font-size:14px;font-weight:800;color:#8a7f9c;margin-bottom:2px}' +
+    '@media (prefers-reduced-motion: reduce){.wv-dog,.wv-bub{transition:none}}';
+
+  // 보이기 — 다 말하면(또는 화면을 누르면) done(). 말할 게 없거나 그림이 없으면 바로 done()
+  function show(walk, done) {
+    var fin = false;
+    function end() { if (fin) return; fin = true; timers.forEach(clearTimeout); if (root.parentNode) root.parentNode.removeChild(root); if (done) done(); }
+    var timers = [], root = document.createElement('div');
+    try {
+      var sp = speaker(walk), v = linesOf(walk, sp.role === 'boss' || sp.role === 'chef' ? sp.role : ''), pic = sp.pic(v.face);
+      if (!v.say || !pic) { if (done) done(); return; }
+      if (!document.getElementById('wv-css')) { var s = document.createElement('style'); s.id = 'wv-css'; s.textContent = CSS; document.head.appendChild(s); }
+      root.className = 'wv'; root.setAttribute('role', 'status');
+      var who = sp.name ? '<b></b>' : '';
+      root.innerHTML = '<div class="wv-bub">' + who + '<span></span></div><div class="wv-bub ack">' + who + '<span></span></div><div class="wv-dog"><img alt=""></div>';
+      var b1 = root.children[0], b2 = root.children[1], img = root.querySelector('img');
+      [b1, b2].forEach(function (b) { if (sp.name) b.querySelector('b').textContent = sp.name; });
+      b1.querySelector('span').textContent = v.say;
+      if (v.ack) b2.querySelector('span').textContent = v.ack;
+      if (pic.px) img.className = 'px';
+      img.onerror = function () { end(); };
+      img.src = pic.src;
+      img.alt = sp.name || '우리 개';
+      root.addEventListener('click', end);
+      document.body.appendChild(root);
+      var later = function (ms, f) { timers.push(setTimeout(f, ms)); };
+      later(60, function () { root.classList.add('in'); });
+      later(480, function () { b1.classList.add('on'); });
+      var t = 480 + Math.max(1900, v.say.length * 75);
+      if (v.ack) {
+        later(t, function () { b1.classList.remove('on'); });
+        later(t + 250, function () { b2.classList.add('on'); });
+        t += 250 + Math.max(1900, v.ack.length * 75);
+      }
+      later(t, end);
+    } catch (e) { end(); }
+  }
+
+  window.WalsonVoice = { show: show, lines: linesOf };
+})();
