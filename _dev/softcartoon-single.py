@@ -21,7 +21,7 @@ ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸
        ('new/dog_pom_green.webp', 'dog_pom', 'green'),
        ('new/desk_boss.webp', 'desk_boss', 'white-flip'),   # 12/06 사장님 책상 — 의자가 왼쪽 뒤로 와서 뒤집어 예전처럼 오른쪽 뒤
        ('new/shelf_wall.webp', 'shelf_wall', 'white'),
-       ('new/kitchen_chef.webp', 'kitchen_chef', 'white'),       # 12/07 주방 세트 다시 받음(긴 쪽 24° · 옆 28° — 그대로) · 켠 그림은 _dev/kitchen-on-comp.py
+       ('new/kitchen_chef.webp', 'kitchen_chef', 'white'),       # 12/07 주방 세트 다시 받음(긴 쪽 24° · 옆 28° — 아래 SHEAR로 2:1) · 켠 그림은 _dev/kitchen-on-comp.py
        ('new/kitchen_chef_on.webp', 'kitchen_chef_on', 'white'),
        # neon_chihuahua — 12/07 칵테일 네온은 _dev/neon-cocktail.py가 만듦(켠·끈 두 장, 여기서 다시 자르면 덮어씀)
        ('new/stall_bungeoppang.webp', 'cart_bungeoppang', 'white'),
@@ -30,6 +30,9 @@ ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸
 # 세로로 늘리기(12/06 가르시아 "늘려서 넣어줘") — 그림 AI가 각도 견본을 줘도 22~23°로 그려 와서, 판 모서리가 2:1(26.6°)이 되게 세로만 늘림.
 # 비스듬히 밀지 않아 받침 세로선은 수직 그대로, 대신 판 두께가 그만큼 두꺼워짐. 값 = tan 26.57° ÷ tan(잰 각도)
 STRETCH = {'shelf_wall': 1.166}
+# 세로로 밀기(12/07 가르시아 "가스레인지 방향을 바꾸면 벽과 각도가 안 맞아") — y' = y + k·x. 주방 세트는 긴 쪽 약 24.4°·옆 약 29° → k 0.05로 둘 다 2:1.
+# 켠 그림도 같은 값이어야 켜고 끌 때 안 들썩인다
+SHEAR = {'kitchen_chef': 0.05, 'kitchen_chef_on': 0.05}
 # 앱의 점 그림 칸(azit.html SOFT_PIC) — 늘린 그림은 예전 점 그림(75×38)과 가로세로 비가 달라 같은 칸에 넣으면 도로 납작해진다.
 # 카툰 시험에선 이 크기로 줄인 그림을 점 그림 자리에 쓴다(방 자리·누르기·선반 올리는 자리도 이 칸 기준 — azit.html SOFT_SLOTS)
 PIC_W = {'mirror_wall': 22, 'shelf_ladder': 34, 'cart_bungeoppang': 68, 'shelf_wall': 75, 'kitchen_chef': 92, 'kitchen_chef_on': 92}
@@ -84,6 +87,9 @@ for fn, name, bg in ONE:
     if ONLY and name not in ONLY: continue
     src = Image.open(os.path.join(SRC, fn)).convert('RGB')
     if name in STRETCH: src = src.resize((src.width, round(src.height * STRETCH[name])), Image.LANCZOS)
+    if name in SHEAR:
+        k = SHEAR[name]; ex = int(np.ceil(abs(k) * src.width))
+        src = src.transform((src.width, src.height + ex), Image.AFFINE, (1, 0, 0, -k, 1, -(ex if k < 0 else 0)), Image.BICUBIC, fillcolor=(255, 255, 255))
     rgb = np.asarray(src)
     im = cut(rgb, bg.replace('-flip', ''))
     if bg.endswith('-flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
