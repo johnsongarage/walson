@@ -82,6 +82,8 @@
   var JOB = ['pom_boss', 'maltipoo_boss', 'bordercollie_chef', 'dachs_chef', 'beagle_house', 'bichon_house', 'frenchie_rider'];
   var JOB_FACE = { happy: 'o_happy', proud: 'r_proud', tired: 'r_tired', sit: 'o_sit' };
   var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1' };
+  // 새 동작 판(③ 6판 — 잠·엎드리기·놀자 / 서기·킁킁·응가 / 조르기·으르렁·배): 자리 이름이 달라 sit1 = 잠 · happy = 조르기. 앉은 얼굴은 캐릭터 그림 그대로(12/08)
+  var MOTION_FACE_NEW = { happy: 'happy', proud: 'happy', tired: 'sit1', sit: '' };
   function speaker(walk) {
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
     var AZ = window.WalsonAzit, st = null;
@@ -101,7 +103,8 @@
     return { name: p.name || '', role: role, size: p.size, pic: function (face) {
       if (st && st.dogPhoto && st.photoDog) {
         var art = json('walson_dog_art'), m = json('walson_dog_motion');
-        if (art && m && m.cuts && m.art === art.at && m.cuts[MOTION_FACE[face]]) return { src: m.cuts[MOTION_FACE[face]], px: false };
+        var mf = m && m.h && (m.h.walk1 || 1) > 1.3 ? MOTION_FACE_NEW[face] : MOTION_FACE[face];   // azit.html motionSync와 같은 가림
+        if (art && m && m.cuts && m.art === art.at && mf && m.cuts[mf]) return { src: m.cuts[mf], px: false };
         var of = json('walson_dog_outfit'), o = role && of && of[role];
         if (o && o.px && !o.off) return { src: o.px, px: false };
         return { src: st.photoDog.png, px: !st.photoDog.art };
