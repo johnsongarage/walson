@@ -1,6 +1,6 @@
 # 우리 개 변환 시뮬레이션 — 서버 프롬프트 그대로 (12/08)
 
-가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C16 — C15에서 눈만 실제보다 30%(20%에서 약 10% 더) · C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-08h · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
+가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C17 — C16 + 흰 스티커 테두리 금지 · C16 — C15에서 눈만 실제보다 30%(20%에서 약 10% 더) · C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-08i · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
 
 ## 서버와 똑같이 돌리는 법
 - 모델: Gemini 이미지 모델(서버 `gemini-nano-banana-2.1`, 나노바나나). Gemini 앱보다 **AI Studio**가 서버와 가까움(앱은 자기 말을 덧붙일 수 있음).
@@ -85,7 +85,7 @@ NO ADDED TEXT: draw no letters, numbers, logos or names that are not on the dog'
 
 STYLE:
 - A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
-- A thick, rounded dark-brown outline, the same width all around, like a sticker character.
+- A thick, rounded dark-brown outline, the same width all around. The dark outline is the outermost edge and touches the green background directly - NO white border, white rim or sticker outline around the dog.
 - Soft cartoon shading for a round, solid look: each color area has its base color plus ONE darker shade tone, blended softly (a smooth gradient, not a hard cut) on the underside of the head, under the chin, the belly side, the back of the legs and where the body turns away from the light; a slightly lighter tone on the top of the head and the upper back. White fur gets a soft cool-grey or cream shade the same way, so a white dog does not look flat. The shading follows big shapes only - never individual hairs, never painterly brush strokes, never photographic fur, no pixels. At 110 pixels tall it must still read as a few clear rounded shapes.
 - PROPORTIONS (chibi): the head (with ears and head fur) is about 45 to 50 percent of the sitting dog's total height - for EVERY dog, big or small, adult or puppy. A German shepherd, retriever or husky gets the same big head and short legs as a small dog; never draw a big dog with realistic proportions (the app shows big dogs bigger on screen by itself). The muzzle keeps its real length compared with the head.
 - Very few, big shapes; no inner lines except markings, eyes, nose, mouth and the clothes details: it must still read clearly when shown only 110 pixels tall - so clothes details are a few bold simple lines and color bands, never fine texture.
@@ -107,6 +107,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
 - Shiba-type plush coat: cheeks are one smooth rounded bulge on each side, no fur tufts poking out of the cheek outline?
 - A clean cartoon, not a photo-like painting?
+- No white border or sticker rim around the dog - the dark outline sits right on the green?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline?
 - Soft gradient shading gives the head and body a round 3D volume - not flat, not photographic?
 - Both eyes exactly the same color (the best-lit eye's color)? Head 45-50% of height even for a big dog? Both eyes and the nose facing the viewer? A shaved body still a short round bean, not thin or cat-like? An adult still looks adult?
