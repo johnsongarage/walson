@@ -546,6 +546,7 @@
   WalkScreen.twoTap($('walk-btn'), '끝내기', function () { E.stop(); });
 
   // ── 지도 보기(시안 ⑫) — 처음 열 때 만든다 ──
+  var meFitted = false;
   var map = null, routeLayer = null, markLayer = null, pinLayer = null, mapOpen = false;
   var basicTiles = null, pixelTiles = null, pixelRoute = null, pixelLabels = null, mapStyle = 'basic';
   function initMap() {
@@ -555,7 +556,7 @@
       // map-vector.js는 addTo 뒤에 WalsonVectorLayer를 적어서, 붙는 순간엔 벡터 층인지 모양(getMaplibreMap)으로 본다
       if (!e.layer || !e.layer.getMaplibreMap || basicTiles === e.layer) return;
       basicTiles = e.layer;
-      if (mapStyle === 'pixel') map.removeLayer(e.layer);
+      if (mapStyle === 'pixel') baseShow(false);
       baseArrived(e.layer, true);
     });
     if (window.WalsonVectorTiles) WalsonVectorTiles(map, function (m) { basicTiles = WalsonMapTiles(m); if (mapStyle === 'pixel') m.removeLayer(basicTiles); baseArrived(basicTiles, false); });
@@ -568,10 +569,25 @@
       pixelLabels = PixelMap.createLabels(map);   // 도트 지도 위 길·하천·공원 이름 — 설정 판의 길·장소 이름, 기본은 꺼짐
       setMapStyle(PixelMap.getStyle());
     }
+    placeLayer = L.layerGroup().addTo(map);
+    addPlaces();
     routeLayer = L.layerGroup().addTo(map);
     markLayer = L.layerGroup().addTo(map);
     pinLayer = L.layerGroup().addTo(map);
     WalsonStore.pins().forEach(function (p) { addPinMarker(p.id, p.lat, p.lng, p.memo); });
+  }
+  // 동반 가게·병원 핀(12/08 가르시아 "동반 가게, 병원 핀도 꽂아줘") — [동네]와 같은 핀·팝업(infra-pins.js). 목록·판은 넣지 않는다
+  var placeLayer = null;
+  function addPlaces() {
+    if (!window.InfraPins) return;
+    InfraPins.all().forEach(function (pin) {
+      var shop = InfraPins.category('spot') && InfraPins.isCompanionShop(pin);
+      var vet = pin.cat === 'vet' && InfraPins.category('vet');
+      if (!shop && !vet) return;
+      var m = InfraPins.markerFor(pin, shop ? { as: 'shop' } : null);
+      L.marker([pin.lat, pin.lng], { icon: L.divIcon(m.icon), title: pin.name || '', zIndexOffset: shop ? 300 : 100 })
+        .bindPopup(InfraPins.popupEl(pin, null), InfraPins.POPUP_OPTS).addTo(placeLayer);
+    });
   }
   // 걸은 길: 걷는 구간은 실선, 화면이 꺼져 있던 동안(GAP_MS 넘게 끊김)은 점선으로
   function drawMap(fit) {
@@ -642,6 +658,7 @@
     var first = !map;
     if (!map) initMap(); else map.invalidateSize();
     drawMap(true);
+    if (E.state().lastFix) meFitted = true;
     if (first) mapLoading();
   }
   // 지도 그림을 받는 동안 투명창(12/08) — 처음 열 때만. 지도 그림이 다 오면 사라지고, 누르면 바로 닫힘
@@ -674,10 +691,22 @@
     };
     if (loadingHide) baseReady();
   }
+  // 기본 지도 보이기·숨기기 — 벡터 지도는 빼지 않고 가리기만 한다(12/08 가르시아 "도트, 도트 아님으로 바꿀 때 문제":
+  // 빼고 다시 붙이면 지도 엔진(WebGL)을 통째로 새로 만들어서, 휴대폰은 몇 번 바꾸면 그림판이 모자라 빈 지도가 된다). 그림 지도는 예전처럼 빼고 붙임
+  function baseShow(on) {
+    if (!basicTiles) return;
+    if (basicTiles.getMaplibreMap) {
+      var c = basicTiles.getContainer && basicTiles.getContainer();
+      if (c) c.style.display = on ? '' : 'none';
+      if (on) { var ml = basicTiles.getMaplibreMap(); if (ml) ml.resize(); if (basicTiles._update) basicTiles._update(); }
+      return;
+    }
+    if (on) basicTiles.addTo(map); else map.removeLayer(basicTiles);
+  }
   function setMapStyle(v) {
     mapStyle = v === 'pixel' ? 'pixel' : 'basic';
-    if (mapStyle === 'pixel') { if (basicTiles) map.removeLayer(basicTiles); pixelTiles.addTo(map); }
-    else { map.removeLayer(pixelTiles); if (basicTiles) basicTiles.addTo(map); }
+    if (mapStyle === 'pixel') { baseShow(false); pixelTiles.addTo(map); }
+    else { map.removeLayer(pixelTiles); baseShow(true); }
     document.body.classList.toggle('map-pixel', mapStyle === 'pixel');
     pixelRoute.setEnabled(mapStyle === 'pixel');
     // 길·장소 이름은 도트 지도에서만(그림 지도엔 이름이 원래 있다)
@@ -897,7 +926,9 @@
     onFix: function (s, mapToo) {
       paintMission();
       watchAccuracy(s);
-      if (mapToo && mapOpen) drawMap(false);
+      // 지도를 연 뒤 처음 내 위치가 들어오면 거기로 당겨 보기(12/08 가르시아 "내 위치로 줌인이 되어야")
+      if (mapOpen && !meFitted && s.lastFix) { meFitted = true; drawMap(true); }
+      else if (mapToo && mapOpen) drawMap(false);
     },
     // 바로 판정한 발도장 — 받음·도착 모두 화면 가운데 카드(mission-alert.js)와 진동. 도착했지만 5분·200m 전이면 "도착" 카드만(기준을 넘는 순간 받는다)
     onStamp: function (pl, kind) {
