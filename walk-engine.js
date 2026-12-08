@@ -98,6 +98,26 @@
     }
     return { walkKm: walkKm, fastKm: fastKm, walkingPoints: walkingPoints };
   }
+  // 저장할 길(12/08 — 산책 작은 지도): 끊긴 곳(GAP_MS)에서 조각으로 나눠 조각마다 줄이고(모두 합쳐 60점쯤) 이어 붙인 뒤,
+  // 둘째 조각부터 시작 번호를 routeBreaks에 — 지도가 끊긴 사이를 잇지 않게. 점이 하나뿐인 조각은 선이 안 되니 뺀다.
+  // routeBreaks는 좌표가 아니라 번호라 위치 맡기기(cloud-backup.js LOC_FIELDS)와 상관없다. 예전 기록엔 없음(한 줄로 그림)
+  function routeParts(w, coords) {
+    var parts = [], cur = [];
+    for (var i = 0; i < routeSamples.length; i++) {
+      if (i && routeSamples[i].t - seenT(routeSamples[i - 1]) > GAP_MS) { parts.push(cur); cur = []; }
+      cur.push(routeSamples[i].c);
+    }
+    parts.push(cur);
+    if (routeSamples.length !== coords.length) parts = [coords];   // 혹시 어긋나면 예전처럼 한 줄
+    parts = parts.filter(function (p) { return p.length > 1; });
+    var total = parts.reduce(function (n, p) { return n + p.length; }, 0), out = [], breaks = [];
+    parts.forEach(function (p, k) {
+      if (k) breaks.push(out.length);
+      out = out.concat(simplifyRoute(p, Math.max(2, Math.round(60 * p.length / total))));
+    });
+    w.route = out;
+    if (breaks.length) w.routeBreaks = breaks;
+  }
   // [기록] 썸네일용으로 듬성듬성 줄인다(최대 60개 점)
   function simplifyRoute(coords, maxPoints) {
     if (coords.length <= maxPoints) return coords.slice();
@@ -393,13 +413,14 @@
     var ended = endMs ? new Date(endMs) : new Date();
     walks.push({
       date: dateKey(ended), distanceKm: distanceKm, durationMin: durationMin,
-      route: simplifyRoute(route, 60),
+      route: [],
       stampRoute: stampRoute.length ? simplifyRoute(stampRoute, 60) : [],
       rewardEligible: rewardEligible,
       gapMin: gapMin || 0,
       endedAt: ended.getTime(),  // 서버 가정 시험판(mock-server.js)이 시간대만 뽑아 쓴다. 이 폰 안에만 있다
       startedAt: walkStartTime   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
+    routeParts(walks[walks.length - 1], route);
     addPoop(walks[walks.length - 1]);
     if (autoEndNext) walks[walks.length - 1].autoEnded = true;   // 깜빡해서 저절로 끝난 산책 — 끝 화면이 "○시 ○분에 끝난 걸로 저장했어요"
     if (isDemo()) walks[walks.length - 1].demo = true;   // 시연 모드 산책 — 키링(실제 보상)과 통계에서 뺀다

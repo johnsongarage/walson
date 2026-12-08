@@ -388,6 +388,7 @@
 <script src="star-card.js?v=9"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="walk-edit.js?v=8"></script>
+<script src="walk-map.js?v=1"></script>
 <script src="day-sky.js?v=4"></script>
 <script src="night-extras.js?v=20"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -982,7 +983,7 @@ $('ftrack').addEventListener('click', (e) => {
 });
 // ── 기록 요약 판(12/01 가르시아 "기록 보기 누르면 이 화면에서 요약된 거 보게 · 공유는 별자리로") ──
 // 예전엔 [기록 보기 ›]가 walk-history.html 그날 창(영수증)으로 넘어갔다. 이제 이 화면에서 아래 판으로: 겹친 사진 · 한 문장 · 숫자 · [공유 사진 만들기]
-var sumOf = null, sumPics = [];
+var sumOf = null, sumPics = [], sumMapOff = null;
 const FEEL = { enough: '충분했어요', short: '조금 아쉬워요' };
 function openSum() {
   const s = sumOf; if (!s) return;
@@ -997,9 +998,12 @@ function openSum() {
     '<div class="ph" id="fsum-ph" hidden></div>' +
     (say ? '<p class="say">' + esc(say.textContent) + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '') + '</p>' : '') +
     '<dl>' + rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
+    '<div id="fsum-map"></div>' +   // 이 산책 작은 지도(12/08 — 켜 둔 동안 걸은 길 조각 · 응가·소변·친구 자리, walk-map.js)
     (C ? '<button type="button" class="go" id="fsum-go">공유 사진 만들기</button>' : '') +
     '<p class="alls"><button type="button" class="all" id="fsum-ed">기록 고치기</button></p>';   // 12/02 고치기는 이 화면 위 남색 판(walk-edit.js)
   el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  if (sumMapOff) sumMapOff();
+  sumMapOff = window.WalsonWalkMap ? WalsonWalkMap.mount($('fsum-map'), w) : null;
   // 이 산책 사진 — 겹쳐 두고 누르면 펼침
   if (C) C.photosOf(w).then((list) => {
     if (el.hidden || sumOf !== s) { C.free(list); return; }
@@ -1012,7 +1016,7 @@ function openSum() {
 function closeSum() {
   const el = $('fsum'); if (el.hidden) return;
   el.classList.remove('on');
-  setTimeout(() => { if (el.classList.contains('on')) return; el.hidden = true; $('fsum-sh').innerHTML = ''; if (window.WalsonStarCard) WalsonStarCard.free(sumPics); sumPics = []; }, REDUCE ? 0 : 320);
+  setTimeout(() => { if (el.classList.contains('on')) return; el.hidden = true; if (sumMapOff) { sumMapOff(); sumMapOff = null; } $('fsum-sh').innerHTML = ''; if (window.WalsonStarCard) WalsonStarCard.free(sumPics); sumPics = []; }, REDUCE ? 0 : 320);
 }
 $('fbot').addEventListener('click', (e) => { if (e.target.closest('#frl')) openSum(); });
 $('fsum').addEventListener('click', (e) => {
