@@ -61,3 +61,7 @@ the puppy seen from behind, walking away from the camera on the grass, head turn
 
 ## 받은 그림 기록
 - 12/08 1번(휴대폰까지 그린 판) — 톤은 좋음, 휴대폰이 판마다 바뀔까 봐 화면 속만 받기로 바꿈. 화면 속 판으로 다시.
+- 12/08 화면 속 판 아홉 장 받음 → 여덟 칸에 넣음(원본 `src/`, `python3 _dev/photo-guide-cut.py` — ✦ 지우기·3:4 자르기).
+  - 1 big: 비스듬히 앉은 판 두 장 중 하나를 더 꽉 차게 잘라 씀(눈높이 칸과 크기가 같아서).
+  - 3 whole: 처음엔 앉은 그림만 와서 다시 받음 — 장면에 `standing, not sitting` 넣으면 좋음.
+  - 7 dark: 첫 판은 배경이 실사 + 리드줄 + 정사각. 둘째 판(카툰 배경 추가 문장)은 너무 또렷해서 스크립트가 어둡게·잔상·번짐·잡티를 얹음.
