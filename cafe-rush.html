@@ -31,6 +31,7 @@
   .btns button span { font-size: 40px; line-height: 1.15; }
   .btns button:active, .btns button.hit { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
   .btns button.bad { background: #f6d9d4; }
+  .btns button[hidden] { display: none; }
   .btns.fever button { background: #fff1c4; box-shadow: 0 4px 0 #e2c25c; }
   .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(45, 38, 32, .55); border-radius: 16px; color: #fff; text-align: center; padding: 20px; }
   .cover[hidden] { display: none; }
@@ -55,7 +56,7 @@
   .lvrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 300px; }
   .lvrow button { font: inherit; font-weight: 800; font-size: 14px; min-width: 36px; height: 32px; border-radius: 16px; border: 2px solid rgba(255,255,255,.5); background: transparent; color: #fff; cursor: pointer; }
   .lvrow button.on { background: #fff; color: var(--ink); border-color: #fff; }
-  .goal { font-size: 14px; color: #f1e6d8; }
+  .goal { font-size: 14px; color: #f1e6d8; white-space: pre-line; }
   .up { font-size: 18px; font-weight: 900; color: #ffe58a; }
   .opts { margin-top: 18px; font-size: 14px; color: var(--soft); }
   .opts summary { cursor: pointer; }
@@ -82,6 +83,7 @@
     <button data-m="0"><span>🥧</span>개파이</button>
     <button data-m="1"><span>☕</span>멍푸치노</button>
     <button data-m="2"><span>🍠</span>고구마 라떼</button>
+    <button data-m="3" aria-label="아이스 아메리카노" hidden><span>🥤</span>아아</button>
   </div>
 
   <div id="result" hidden>
@@ -113,7 +115,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('game'), ctx = cv.getContext('2d');
   var S = 360, K = cv.width / S;   // 그리기는 360 단위, 캔버스는 2배
-  var MENU = [{ e: '🥧', n: '개파이' }, { e: '☕', n: '멍푸치노' }, { e: '🍠', n: '고구마 라떼' }];
+  var MENU = [{ e: '🥧', n: '개파이' }, { e: '☕', n: '멍푸치노' }, { e: '🍠', n: '고구마 라떼' }, { e: '🥤', n: '아이스 아메리카노' }];
+  function menuN(lv) { return lv >= 4 ? 4 : 3; }   // 아이스 아메리카노('아아')는 4단계부터(12/08 — azit.html 가게 모드 SH_MENU_LV4와 같게)
+  function btnsLv(lv) { var b = document.querySelector('#btns button[data-m="3"]'); if (b) b.hidden = lv < 4; $('btns').style.gridTemplateColumns = 'repeat(' + menuN(lv) + ', 1fr)'; }
   var BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz'];
   var CHEF = 'icons/dot-dogs/job/bordercollie_chef/';
   var LEN = 30000, FEVER_AT = 10, FEVER_MS = 5000;
@@ -159,7 +163,8 @@
       var b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.className = n === SAVE.pick ? 'on' : '';
       b.setAttribute('aria-label', n + '단계'); b.onclick = function () { SAVE.pick = n; store(); lvUI(); }; row.appendChild(b);
     })(i);
-    $('goal').textContent = SAVE.pick + '단계 · ' + goalOf(SAVE.pick) + '잔 이상, 놓친 손님 ' + LOST_OK + '마리까지' + (SAVE.best[SAVE.pick] ? ' · 최고 ' + SAVE.best[SAVE.pick] + '점' : '');
+    btnsLv(SAVE.pick);
+    $('goal').textContent = SAVE.pick + '단계 · ' + goalOf(SAVE.pick) + '잔 이상, 놓친 손님 ' + LOST_OK + '마리까지' + (SAVE.best[SAVE.pick] ? ' · 최고 ' + SAVE.best[SAVE.pick] + '점' : '') + (SAVE.pick === 4 ? '\n아이스 아메리카노 추가' : '');
   }
   lvUI();
 
@@ -170,7 +175,7 @@
       t0: 0, t: 0, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
       fever: 0, feverEnd: 0, fevers: 0, slots: [null, null, null], nextSpawn: [300 / speed(lv), 700 / speed(lv), 1100 / speed(lv)],
       pops: [], shake: 0, cut: 'o_sit', cutUntil: 0, regDone: false, groupDone: false, groupUntil: 0, banner: null,
-      ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: 0, served_menu: [0, 0, 0]
+      ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: 0, served_menu: [0, 0, 0, 0]
     };
   }
   function patience(t) { return (5000 - 1500 * Math.min(1, t / LEN)) / G.sp; }
@@ -179,7 +184,7 @@
     if (kind === 'reg') c = { b: 'dachs', want: [1, 1, 1], reg: true, born: g.t, pat: 1e9, max: 1e9 };
     else {
       var n = kind === 'group' ? 2 : (g.lv >= 3 && g.t > 20000 && Math.random() < .3 ? 2 : 1), w = [];
-      for (var k = 0; k < n; k++) w.push(Math.floor(Math.random() * 3));
+      for (var k = 0; k < n; k++) w.push(Math.floor(Math.random() * menuN(g.lv)));
       var p = patience(g.t) + (n - 1) * 1600 / g.sp;
       c = { b: BREEDS[Math.floor(Math.random() * BREEDS.length)], want: w, born: g.t, pat: p, max: p, group: kind === 'group' };
     }
@@ -378,7 +383,7 @@
 
   function start() {
     $('cover').hidden = true; $('up').hidden = true; $('result').hidden = true;
-    G = newGame(); G.t0 = 0;
+    G = newGame(); G.t0 = 0; btnsLv(G.lv);
     var n = 3, cov = $('cover');
     // 3·2·1
     G.pre = true;
@@ -493,7 +498,7 @@
   [].forEach.call(document.querySelectorAll('#btns button'), function (b) {
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); serve(+b.dataset.m, b); });
   });
-  document.addEventListener('keydown', function (e) { var k = { '1': 0, '2': 1, '3': 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (k != null) serve(k, document.querySelectorAll('#btns button')[k]); });
+  document.addEventListener('keydown', function (e) { var k = { '1': 0, '2': 1, '3': 2, '4': 3, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, ArrowUp: 3 }[e.key]; if (k != null && !(k === 3 && G && G.lv < 4)) serve(k, document.querySelectorAll('#btns button')[k]); });
 
   // 시험: ?auto=간격ms 이면 자동으로 한 판(가끔 틀림) — 단계 맞추기용
   var am = /[?&]auto=(\d+)/.exec(location.search);
@@ -504,7 +509,7 @@
       if (G.pre) return;
       var ws = G.slots.filter(function (s) { return s && !s.gone && s.want.length; });
       if (!ws.length) return;
-      var m = Math.random() < .08 ? Math.floor(Math.random() * 3) : ws[0].want[0];
+      var m = Math.random() < .08 ? Math.floor(Math.random() * menuN(G.lv)) : ws[0].want[0];
       serve(m, document.querySelectorAll('#btns button')[m]);
     }, +am[1]);
   }, 300);

@@ -1019,6 +1019,7 @@
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="item-scale-data.js?v=1"></script>
+<script src="shop-data.js?v=1"></script>
 <script src="azit-room.js?v=66"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
@@ -3599,6 +3600,7 @@
     things.sort(function (a, b) { return a.z - b.z || a.x - b.x; });   // 뒤에서 앞으로
     if (SV) drawPlayFloor();   // 상황극 — 쏟은 간식 조각·부스러기(바닥에 납작, 소품·강아지보다 먼저)
     things.forEach(function (t) {
+      if (t.draw) { t.draw(); return; }   // 멍카페 가구(12/08)
       if (t.ball) {   // 던진 공·장난감(바닥) — 구르는 공은 90도씩 돌려 그린다
         if (!t.spr) return;
         var bw = t.spr.width, bh = t.spr.height, bx0 = Math.round(t.x - bw / 2), by0 = Math.round(t.y - bh + 1);
@@ -8285,18 +8287,40 @@
   // 받으면 💛 · 지치면 💢 하고 문으로 나간다. 들어오면 [영업 시작] → 인트로(처음 한 번은 4.6초 '주문 폭주!'·'피크타임!', 그 뒤로는 1.6초, 누르면 건너뜀) → 30초.
   // 규칙(단계·목표·피버·단골·단체·점수·칭호)과 저장 칸(walson_cafe_rush)은 cafe-rush.html과 같다(intro = 긴 인트로를 봤는지만 더함).
   // 산책과 묶지 않음(판 수 제한·입장료·보상 없음). 다음: 카툰 가게 에셋(카운터·메뉴판·진열장·벽·바닥·바리스타 옷) → 요리사·배달 러시도 같은 틀로.
-  var SH_MENU = [{ e: '🥧', n: '개파이' }, { e: '☕', n: '멍푸치노' }, { e: '🍠', n: '고구마 라떼' }];
+  // 주문 그림(12/08 가르시아 — 받은 카툰 그림 icons/soft/shop, _dev/shop-art-cut.py; 못 읽으면 이모지) · 아이스 아메리카노('아아')는 4단계부터(SH_MENU_LV4)
+  var SH_MENU = [{ e: '🥧', n: '개파이', img: 'pie' }, { e: '☕', n: '멍푸치노', img: 'puccino' }, { e: '🍠', n: '고구마 라떼', img: 'latte' }, { e: '🥤', n: '아이스 아메리카노', s: '아아', img: 'americano' }];
+  var SH_MENU_LV4 = 4, SH_PIC = {};
+  function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
+  if (SHOP) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'register', 'callbell'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
+  function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
+    var im = SH_PIC[n]; if (!im) return false;
+    var k = sz / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
+    var sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(im, x - w / 2, y - h / 2, w, h); c.imageSmoothingEnabled = sm; return true;
+  }
+  function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
   var SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문
-  var SH_AT = { bar: [240, 209], slot: [[164, 275], [240, 286], [316, 275]], head: [128, 264], tail: [72, 238], door: [60, 232] };
+  // 12/08 카운터를 놓으며 사장·손님 세 자리는 바닥 칸(i, j)으로 — 사장은 카운터 뒤, 손님은 카운터 앞 한 줄(SH_IJ), 나머지는 예전 화면 점
+  var SH_AT = { head: [128, 264], tail: [72, 238], door: [60, 232] };
+  var SH_IJ = { bar: [27, 23], slot: [[44, 63], [62, 63], [80, 63]] };
+  // 가게 가구(12/08 가르시아 "다 배치해줘" — 받은 카툰 그림, _dev/shop-art-cut.py). 그림의 앞 아래 모서리(ax, ay)를 바닥 칸 (i, j)에, 가로 w 방 점.
+  //   tr = [c, d]: 받은 그림 기울기(2:1)를 이 방 기울기(SR·SL)로 — 세로 y' = c·x + d·y. 카운터 위 소품(top)은 카운터 윗면 높이(TOPH)에.
+  //   카운터는 사장(뒤)과 손님(앞) 사이 순서(z)로 그린다.
+  var SH_FURN = [
+    { n: 'counter', i: 20, j: 44, ax: 14, ay: 163, w: 151, tr: [-0.068, 0.95], z: 'mid' },
+    { n: 'rope', i: 3, j: 71, ax: 25, ay: 128, w: 60, tr: [-0.06, 1] },
+    { n: 'beans', i: 92, j: 42, ax: 90, ay: 180, w: 26, tr: [0, 1] }
+  ];
+  var SH_TOP = [{ n: 'register', i: 27, j: 41, w: 20 }, { n: 'callbell', i: 52, j: 42, w: 9 }], SH_TOPH = 21;
   var SH_ROOM = { id: 'shop_cafe', shop: true, name: '멍카페', owner: '', dog: '', theme: 'jelly', acc: '', level: 0, line: '',
     dogs: { host: [33, 22], guest: [60, 30] }, pose: { seat: '', flip: false }, turn: {},
     pos: { coffee_machine: { i: 10.8, j: 27.6 }, kitchen_chef: { i: 40, j: 12 }, hood_chef: { wall: 'R', u: 41, h: 57 },
       table_small: { i: 90, j: 16 }, treat_jar: { shelf: 40 }, cafe_cup: { shelf: 41 }, coffee_cup: { shelf: 42 },
-      sign_snack: { i: 4, j: 40 }, plant: { i: 95, j: 4 }, stamp_regular: { wall: 'R', u: 22, h: 96 },
+      sign_snack: { i: 4, j: 40 }, plant: { i: 95, j: 4 },
       neon_chihuahua: { wall: 'L', u: 12, h: 98 }, hanging_plant: { wall: 'L', u: 40, h: 120 }, garland: { corner: 1 }, nameplate: { wall: 'L', u: 78.6, h: 92 } } };
   SH_ROOM.items = Object.keys(SH_ROOM.pos);
   var SH_SAVE = SHOP ? (function () {
@@ -8319,8 +8343,9 @@
   function shNew(kind) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩)
     var g = SHOP.g, b = kind === 'reg' ? 'dachs' : kind === 'group' && SHOP.gb ? SHOP.gb : shBreed();
     var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
-    for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : Math.floor(Math.random() * 3));
+    for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     var dz = AZ.byId(AZ.DOGS, b), d0 = SHOP.pt.door;
+    SHOP.ring = nowSec();   // 문 위 종이 딸랑
     var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz && dz.sizes] || 1,
       want: w, reg: kind === 'reg', group: kind === 'group', st: 'q', s: -1, al: 0, ent: false, born: -1, pat: 1e9, max: 1e9,
       oi: Math.random() * 2 - 1, oj: Math.random() * 2 - 1, pop: 0, happy: null, outT: 0, gone: false };
@@ -8373,8 +8398,171 @@
       return true;
     });
   }
-  function shopThings(things) {   // render — 손님도 앞뒤 순서대로
+  // ── 가게 배치 편집(12/08 가르시아 "관리자 모드인 내가 에셋 위치 변경하고 저장할 수 있게") ──
+  // 아지트 관리자 모드(AZ.adminOn)일 때만 가게 위 [배치] 단추 → 영업 전 화면에서 가구·벽 그림·사장/손님 자리를 끌어 옮기고 − +로 크기.
+  // 값은 shop-data.js(window.WALSON_SHOP — 모두에게) 위에 이 기기 초안(walson_shop_draft). [저장] = GitHub 토큰(petwalk_admin_token)이 있으면 main 커밋, 없으면 내용 복사.
+  var SH_DRAFT_KEY = 'walson_shop_draft';
+  var SH_NAMES = { 'f:counter': '바 카운터', 'f:rope': '줄 서기 줄', 'f:beans': '원두 자루', 't:register': '계산대', 't:callbell': '호출 벨', board: '메뉴판', bell: '문 위 종', bar: '사장 자리', s0: '손님 자리 1', s1: '손님 자리 2', s2: '손님 자리 3' };
+  function shData() {   // 지금 배치 → 저장 값
+    var d = { furn: {}, top: {}, board: { u: SH_BOARD.u, h: SH_BOARD.h, w: SH_BOARD.w }, bell: { u: SH_BELL.u, h: SH_BELL.h, sz: SH_BELL.sz }, bar: SH_IJ.bar.slice(), slot: SH_IJ.slot.map(function (a) { return a.slice(); }) };
+    SH_FURN.forEach(function (f) { d.furn[f.n] = { i: f.i, j: f.j, w: f.w }; });
+    SH_TOP.forEach(function (o) { d.top[o.n] = { i: o.i, j: o.j, w: o.w }; });
+    return d;
+  }
+  function shUse(d) {   // 저장 값 → 배치(없는 칸은 그대로)
+    if (!d || typeof d !== 'object') return;
+    function num(v) { return typeof v === 'number' && isFinite(v); }
+    function put(o, v, keys) { if (v) keys.forEach(function (k) { if (num(v[k])) o[k] = v[k]; }); }
+    SH_FURN.forEach(function (f) { put(f, d.furn && d.furn[f.n], ['i', 'j', 'w']); });
+    SH_TOP.forEach(function (o) { put(o, d.top && d.top[o.n], ['i', 'j', 'w']); });
+    put(SH_BOARD, d.board, ['u', 'h', 'w']); put(SH_BELL, d.bell, ['u', 'h', 'sz']);
+    if (d.bar && num(d.bar[0]) && num(d.bar[1])) SH_IJ.bar = [d.bar[0], d.bar[1]];
+    if (Array.isArray(d.slot) && d.slot.length === 3 && d.slot.every(function (a) { return a && num(a[0]) && num(a[1]); })) SH_IJ.slot = d.slot.map(function (a) { return [a[0], a[1]]; });
+  }
+  var SH_BASE = null;   // 코드 기본값([기본값])
+  function shLoadData() {
+    SH_BASE = shData();
+    shUse(window.WALSON_SHOP);
+    if (shAdmin()) { try { shUse(JSON.parse(localStorage.getItem(SH_DRAFT_KEY) || 'null')); } catch (e) { /* 초안 없음 */ } }
+  }
+  function shAdmin() { return !!(AZ.adminOn && AZ.adminOn()); }
+  function shHit(k, pts) {
+    if (!SHOP.hits) SHOP.hits = {};
+    var xs = pts.map(function (c) { return c[0]; }), ys = pts.map(function (c) { return c[1]; });
+    SHOP.hits[k] = { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
+  }
+  function shSpots() {   // 사장·손님 자리 표시(편집 중만) — 동그라미 + 이름
+    var a = [['bar', SH_IJ.bar, '사장']].concat(SH_IJ.slot.map(function (q, k) { return ['s' + k, q, String(k + 1)]; }));
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 7px Pretendard, sans-serif';
+    a.forEach(function (m) {
+      var p = P(m[1][0], m[1][1]), on = SHOP.ed && SHOP.ed.sel === m[0];
+      ctx.fillStyle = on ? 'rgba(219,141,165,.9)' : 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#2d2620'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2d2620'; ctx.fillText(m[2], p.x, p.y + 0.5);
+      shHit(m[0], [[p.x - 10, p.y - 6], [p.x + 10, p.y + 6]]);
+    });
+    var hb = SHOP.ed && SHOP.ed.sel && SHOP.hits && SHOP.hits[SHOP.ed.sel];
+    if (hb) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#db8da5'; ctx.lineWidth = 1.5; ctx.strokeRect(hb.x0 - 1, hb.y0 - 1, hb.x1 - hb.x0 + 2, hb.y1 - hb.y0 + 2); }
+    ctx.restore();
+  }
+  function shEdAt(q) {   // 누른 곳의 편집 대상 — 자리 표시 → 작은 것 → 큰 것 차례
+    var H = SHOP.hits || {}, order = ['bar', 's0', 's1', 's2', 't:callbell', 't:register', 'bell', 'board', 'f:beans', 'f:rope', 'f:counter'];
+    for (var k = 0; k < order.length; k++) { var b = H[order[k]]; if (b && q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) return order[k]; }
+    return null;
+  }
+  function shEdAnchor(k) {   // 대상의 기준점(화면 점)
+    if (k === 'board') return W('R', SH_BOARD.u, SH_BOARD.h);
+    if (k === 'bell') return W('L', SH_BELL.u, SH_BELL.h);
+    var o = shEdObj(k); return P(o.i, o.j);
+  }
+  function shEdObj(k) {   // 대상의 값 칸({i, j}처럼 읽고 쓰는 것)
+    if (k.indexOf('f:') === 0) return SH_FURN.filter(function (f) { return 'f:' + f.n === k; })[0];
+    if (k.indexOf('t:') === 0) return SH_TOP.filter(function (o) { return 't:' + o.n === k; })[0];
+    var a = k === 'bar' ? SH_IJ.bar : SH_IJ.slot[+k.slice(1)];
+    return { get i() { return a[0]; }, set i(v) { a[0] = v; }, get j() { return a[1]; }, set j(v) { a[1] = v; } };
+  }
+  function shEdMove(k, x, y) {
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    if (k === 'board') { var u = Math.max(2, Math.min(95, (x - CX) / 2)); SH_BOARD.u = r1(u); SH_BOARD.h = r1(Math.max(40, Math.min(150, wallH('R', u, y)))); }
+    else if (k === 'bell') { var u2 = Math.max(2, Math.min(95, (CX - x) / 2)); SH_BELL.u = r1(u2); SH_BELL.h = r1(Math.max(30, Math.min(150, wallH('L', u2, y)))); }
+    else { var q = unP(x, y), o = shEdObj(k); o.i = r1(Math.max(0, Math.min(101, q.i))); o.j = r1(Math.max(0, Math.min(95, q.j))); }
+    shEdSync();
+  }
+  function shEdSize(k, f) {
+    var o = k === 'board' ? SH_BOARD : k === 'bell' ? SH_BELL : shEdObj(k), key = k === 'bell' ? 'sz' : 'w';
+    if (!o || !(key in o)) return;
+    o[key] = Math.round(Math.max(4, Math.min(400, o[key] * f)) * 10) / 10; shEdSync();
+  }
+  function shEdSync() {   // 사장 자리·순서 다시 + 초안 저장
+    SH_ROOM.dogs.host = SH_IJ.bar.slice(); host.i = host.ti = SH_IJ.bar[0]; host.j = host.tj = SH_IJ.bar[1];
+    SHOP.pt.slot = SH_IJ.slot.map(function (a) { return { i: a[0], j: a[1] }; });
+    SHOP.barX = P(SH_IJ.bar[0], SH_IJ.bar[1]).x;
+    SHOP.zMid = (P(SH_IJ.bar[0], SH_IJ.bar[1]).y + Math.min.apply(null, SH_IJ.slot.map(function (a) { return P(a[0], a[1]).y; }))) / 2;
+    try { localStorage.setItem(SH_DRAFT_KEY, JSON.stringify(shData())); } catch (e) { /* 이번만 */ }
+    shEdLabel(); kick();
+  }
+  function shEdLabel() {
+    var n = $('she-n'); if (!n) return;
+    var k = SHOP.ed && SHOP.ed.sel; n.textContent = k ? SH_NAMES[k] : '옮길 것을 누르세요';
+    var sz = !!(k && !/^(bar|s\d)$/.test(k)); $('she-m').disabled = $('she-p').disabled = !sz;
+  }
+  function shFileText() {
+    return '// 왈슨 멍카페 가게 배치 — 관리자 모드 [배치]에서 옮기고 [저장]하면 이 파일이 바뀐다(main 커밋), azit.html?shop=cafe가 읽는다.\n' +
+      '// 2026-12-08 가르시아 "관리자 모드인 내가 에셋 위치 변경하고 저장할 수 있게". furn·top: 바닥 칸 i·j + 가로 w(방 점) · board·bell: 벽 u·h + 크기 · bar·slot: 사장·손님 자리 칸.\n' +
+      'window.WALSON_SHOP = ' + JSON.stringify(shData(), null, 2) + ';\n';
+  }
+  function shEdSave(btn) {
+    var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { tok = ''; }
+    var text = shFileText();
+    if (!tok) {
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('배치 값을 복사했어요(shop-data.js)'); },
+        function () { prompt('복사해 두세요(shop-data.js 내용)', text); });
+      return;
+    }
+    var go = function () {
+      btn.disabled = true; toast('저장소에 올리는 중…');
+      SpotGitHub.putFile('shop-data.js', text, '[멍카페] 가게 배치 고침(관리자 모드)').then(function () {
+        window.WALSON_SHOP = shData(); try { localStorage.removeItem(SH_DRAFT_KEY); } catch (e) { /* 무시 */ }
+        toast('저장했어요. 몇 분 뒤 모두에게 보여요');
+      }, function (e) { toast('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
+    };
+    if (window.SpotGitHub && SpotGitHub.putFile) { go(); return; }
+    var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; sc.onload = go; sc.onerror = function () { toast('저장 도구를 못 불러왔어요'); }; document.head.appendChild(sc);
+  }
+  function shEdOpen(on) {
+    if (on && (SHOP.intro || (SHOP.g && SHOP.g.on))) return;   // 영업 중엔 못 엶
+    SHOP.ed = on ? { sel: null, drag: null } : null;
+    document.body.classList.toggle('shop-ed', !!on);
+    $('shopx').hidden = on; $('she').hidden = !on; $('sh-btns').hidden = on; $('sh-edit').textContent = on ? '다 했어요' : '배치';
+    if (on) { $('shopres').hidden = true; shEdLabel(); } else shCover(null);
+    kick();
+  }
+  function shEdUI(shell, bar) {
+    if (!shAdmin()) return;
+    var eb = el('button', 'shop-edit', '배치'); eb.type = 'button'; eb.id = 'sh-edit'; bar.appendChild(eb);
+    eb.addEventListener('click', function () { shEdOpen(!SHOP.ed); });
+    var pn = el('div', 'she'); pn.id = 'she'; pn.hidden = true;
+    var nm = el('b', 'she-n', ''); nm.id = 'she-n'; pn.appendChild(nm);
+    var row = el('div', 'she-row');
+    [['she-m', '−', function () { shEdSize(SHOP.ed.sel, 1 / 1.05); }], ['she-p', '+', function () { shEdSize(SHOP.ed.sel, 1.05); }],
+      ['she-r', '기본값', function () { if (confirm('가게 배치를 코드 기본값으로 되돌릴까요? (저장 전까지는 이 기기에만)')) { shUse(SH_BASE); shEdSync(); } }],
+      ['she-s', '저장', function () { shEdSave(this); }]].forEach(function (a) {
+      var b = el('button', '', a[1]); b.type = 'button'; b.id = a[0]; b.addEventListener('click', a[2]); row.appendChild(b);
+    });
+    pn.appendChild(row);
+    shell.insertBefore(pn, $('sh-btns'));
+    canvas.addEventListener('pointerdown', function (e) {
+      if (!SHOP.ed) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      var q = at(e), k = shEdAt(q);
+      SHOP.ed.sel = k; shEdLabel();
+      if (k) { var a = shEdAnchor(k); SHOP.ed.drag = { id: e.pointerId, dx: a.x - q.x, dy: a.y - q.y }; try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ } }
+      kick();
+    }, true);
+    canvas.addEventListener('pointermove', function (e) {
+      var d = SHOP.ed && SHOP.ed.drag; if (!d || d.id !== e.pointerId) return;
+      e.stopImmediatePropagation(); var q = at(e); shEdMove(SHOP.ed.sel, q.x + d.dx, q.y + d.dy);
+    }, true);
+    function up(e) { if (SHOP.ed && SHOP.ed.drag) { e.stopImmediatePropagation(); SHOP.ed.drag = null; } }
+    canvas.addEventListener('pointerup', up, true); canvas.addEventListener('pointercancel', up, true);
+  }
+  function shFurnDraw(f) {
+    var im = SH_PIC[f.n]; if (!im) return;
+    var p = P(f.i, f.j), s = f.w / im.width;
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.translate(p.x, p.y); ctx.transform(s, s * f.tr[0], 0, s * f.tr[1], 0, 0); ctx.drawImage(im, -f.ax, -f.ay); ctx.restore();
+    shHit('f:' + f.n, [[-f.ax, -f.ay], [im.width - f.ax, -f.ay], [-f.ax, im.height - f.ay], [im.width - f.ax, im.height - f.ay]].map(function (c) { return [p.x + s * c[0], p.y + s * (f.tr[0] * c[0] + f.tr[1] * c[1])]; }));
+    if (f.n === 'counter') SH_TOP.forEach(function (o) {   // 카운터 위 — 계산대·호출 벨(발 = 그림 아래 가운데)
+      var m = SH_PIC[o.n]; if (!m) return;
+      var q = P(o.i, o.j), h = o.w * m.height / m.width;
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(m, q.x - o.w / 2, q.y - SH_TOPH - h + 1, o.w, h); ctx.restore();
+      shHit('t:' + o.n, [[q.x - o.w / 2, q.y - SH_TOPH - h + 1], [q.x + o.w / 2, q.y - SH_TOPH + 1]]);
+    });
+  }
+  function shopThings(things) {   // render — 손님도 앞뒤 순서대로 · 가게 가구(12/08)
     if (!SHOP.pt) return;
+    SH_FURN.forEach(function (f) { var p = P(f.i, f.j); things.push({ draw: function () { shFurnDraw(f); }, z: f.z === 'mid' ? SHOP.zMid : p.y, x: p.x }); });
     SHOP.dogs.forEach(function (c) {
       if (c.al <= 0) return;
       var p = P(c.i, c.j);
@@ -8504,7 +8692,7 @@
     if (c.reg) { pts = 5; g.refill++; }
     g.score += pts;
     var hh = shHeadOf(host);
-    SHOP.flies.push({ e: SH_MENU[item].e, x0: hh.x, y0: hh.y + 10, c: c, t: nowSec() });   // 사장 손에서 손님 머리로 톡
+    SHOP.flies.push({ e: SH_MENU[item].e, img: SH_MENU[item].img, x0: hh.x, y0: hh.y + 10, c: c, t: nowSec() });   // 사장 손에서 손님 머리로 톡
     if (item === 0 && (quick || fever) && Math.random() < 0.22) { g.hair++; shPop(c, '털 발견!', '#7a4b2c', true, 12); }
     shPop(c, '+' + pts, fever ? '#c99a2e' : '#2f7d55');
     if (!copter) {   // 손놀림 — 손님 쪽을 보고 일 컷(옷 입은 견종) 또는 폴짝
@@ -8572,11 +8760,44 @@
     var hb = SH_ROOM.dogs.host;
     unseat(host); stopAct(host); host.i = host.ti = hb[0]; host.j = host.tj = hb[1]; host.flip = false; host.hop = null; host.wag = null; host.cut = null; host.idle = null; host.quiet = 0;
     SHOP.intro = { t: 0, n: 0, long: !SH_SAVE.intro };
-    $('shopx').hidden = true; $('shopres').hidden = true; $('sh-lv').textContent = lv + '단계';
+    $('shopx').hidden = true; $('shopres').hidden = true; $('sh-lv').textContent = lv + '단계'; shBtnsLv(lv);
     shFeverUI(false);
     SHOP.live = true; kick();
   }
 
+  // 문 위 종(12/08 가르시아 "벨은 활용을 해줘") — 왼쪽 벽 문틀 위(SH_BELL), 손님이 문으로 들어올 때마다 아래쪽이 흔들림(위 막대는 그대로 — 세로로 기울이기)
+  var SH_BELL = { u: 68, h: 90, sz: 24 };
+  function shBell(t) {
+    var im = SH_PIC.bell; if (!im) return;
+    var p = W('L', SH_BELL.u, SH_BELL.h), k = SH_BELL.sz / im.height, w = im.width * k, h = SH_BELL.sz;
+    var a = SHOP.ring != null && !REDUCE ? t - SHOP.ring : 9, sw = a < 1.6 ? 0.22 * Math.exp(-a * 2.4) * Math.sin(a * 16) : 0;
+    ctx.save(); ctx.translate(p.x, p.y - h / 2); ctx.transform(1, 0, sw, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
+    shHit('bell', [[p.x - w / 2, p.y - h / 2], [p.x + w / 2, p.y + h / 2]]);
+  }
+  // 메뉴판(12/08 가르시아 "줄 지우고 뒤집어서 써") — 받은 칠판의 가짜 글씨를 지우고 뒤집은 그림(_dev/shop-art-cut.py)을 오른쪽 벽에.
+  //   그림 기울기(art)를 벽 기울기 SR로 세로로 밀어 걸고, 글씨는 앱이 칠판 안(in — 그림 점 왼위·오른위·오른아래·왼아래)에 칠판 기울기대로 — 아아는 4단계부터
+  var SH_BOARD = { u: 7, h: 136, w: 62, art: 55 / 121, in: [[17, 21], [138, 76], [138, 172], [17, 116]] };
+  function shBoard() {
+    var im = SH_PIC.menu; if (!im) return;
+    var B = SH_BOARD, s = B.w / im.width, p = W('R', B.u, B.h), g = SHOP.g, n = shMenuN(g ? g.lv : SH_SAVE.pick);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, SR - B.art, 0, 1, 0, 0); ctx.scale(s, s);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0);
+    var kb = SR - B.art; shHit('board', [[p.x, p.y], [p.x + B.w, p.y + kb * B.w], [p.x, p.y + s * im.height], [p.x + B.w, p.y + kb * B.w + s * im.height]]);
+    var iw = B.in[1][0] - B.in[0][0], ih = B.in[3][1] - B.in[0][1], rh = ih / (n + 1.2), fs = rh * 0.6;
+    ctx.translate(B.in[0][0], B.in[0][1]); ctx.transform(1, B.art, 0, 1, 0, 0);
+    ctx.fillStyle = '#f3efe2'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.font = '900 ' + (fs * 1.05).toFixed(1) + 'px Pretendard, sans-serif'; ctx.fillText('MENU', iw / 2, rh * 0.75);
+    ctx.textAlign = 'left'; ctx.font = '800 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+    for (var k = 0; k < n; k++) {
+      var y = rh * (1.6 + k), m = SH_MENU[k];
+      shIcon(ctx, m.img, 8 + rh * 0.45, y, rh * 0.9);
+      var room = iw - 14 - rh, tw = ctx.measureText(m.n).width;   // 긴 이름은 칠판 안에 들어가게 줄임
+      if (tw > room) { ctx.save(); ctx.translate(10 + rh, y); ctx.scale(room / tw, room / tw); ctx.fillText(m.n, 0, 0); ctx.restore(); } else ctx.fillText(m.n, 10 + rh, y);
+    }
+    ctx.restore();
+  }
   // ── 방 위 그림(render 끝 — 손님 말풍선·나르는 음료·점수·띠 글자) ──
   function shopTop() {
     if (!SHOP.pt) return;
@@ -8593,6 +8814,8 @@
       }
       ctx.globalAlpha = 1;
     }
+    shBoard(); shBell(t);
+    if (SHOP.ed) shSpots();
     SHOP.dogs.slice().sort(function (a, b) { return P(a.i, a.j).y - P(b.i, b.j).y; }).forEach(function (c) {
       if (c.al <= 0 || !c.box) return;
       var hx = c.box.x + c.box.w / 2, hy = c.box.y;
@@ -8621,7 +8844,7 @@
         var sz = n ? es2 : es;
         if (n) ex += (n === 1 ? es / 2 : es2 / 2) + gap + es2 / 2;
         ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1);
-        ctx.font = sz + 'px ' + SH_EMOJI; ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5);
+        if (!shIcon(ctx, SH_MENU[w].img, ex, y0 + pad + es / 2, sz + 2)) { ctx.font = sz + 'px ' + SH_EMOJI; ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5); }
       });
       if (barH) {   // 남은 기다림 — 말풍선 안 아래 줄
         ctx.globalAlpha = 1;
@@ -8631,7 +8854,8 @@
       }
       ctx.restore();
       if (c.reg) {   // 단골 — 노트북
-        ctx.globalAlpha = c.al; ctx.font = '10px ' + SH_EMOJI; ctx.fillText('💻', c.box.x + c.box.w + 2, c.box.y + c.box.h * 0.62);
+        ctx.globalAlpha = c.al;
+        if (!shIcon(ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13)) { ctx.font = '10px ' + SH_EMOJI; ctx.fillText('💻', c.box.x + c.box.w + 2, c.box.y + c.box.h * 0.62); }
         ctx.fillStyle = '#6e6054'; ctx.font = '800 8px Pretendard, sans-serif'; ctx.fillText('리필', hx, by + 6);
         ctx.globalAlpha = 1;
       }
@@ -8639,7 +8863,7 @@
     SHOP.flies = SHOP.flies.filter(function (f) {   // 나르는 음료
       var k = (t - f.t) / 0.28; if (k >= 1) return false;
       var hc = shHeadOf(f.c), x = f.x0 + (hc.x - f.x0) * k, y = f.y0 + (hc.y - 8 - f.y0) * k - Math.sin(Math.PI * k) * 18;
-      ctx.font = '12px ' + SH_EMOJI; ctx.fillText(f.e, x, y);
+      if (!shIcon(ctx, f.img, x, y, 14)) { ctx.font = '12px ' + SH_EMOJI; ctx.fillText(f.e, x, y); }
       return true;
     });
     SHOP.pops = SHOP.pops.filter(function (p) {   // 떠오르는 글자
@@ -8707,12 +8931,20 @@
       b.addEventListener('click', function () { SH_SAVE.pick = n; shStore(); shLvRow(); });
       row.appendChild(b);
     })(i);
-    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '');
+    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
+    shBtnsLv(SH_SAVE.pick);
+    if ($('sx-p').dataset.ic) shCoverIcons();
+  }
+  function shCoverIcons() {   // 처음 카드 — 고른 단계의 메뉴 그림 + 한 줄(12/08 가르시아 "그림으로 바꿔줘")
+    var sp = $('sx-p'), row = el('span', 'sx-ic'); sp.textContent = '';
+    for (var k = 0; k < shMenuN(SH_SAVE.pick); k++) { var im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + SH_MENU[k].img + '.webp'; row.appendChild(im); }
+    sp.appendChild(row); sp.appendChild(document.createTextNode('손님 머리 위 주문과 같은 단추를 누르세요'));
   }
   function shCover(g) {   // g 없음 = 처음 · 있음 = 영업 끝
     $('sx-t').textContent = g ? '영업 끝!' : '피크타임이 다가와요!';
-    $('sx-p').textContent = g ? g.score + '점 · ' + g.served + '잔 · 놓친 손님 ' + g.lost + '마리' : '🥧 ☕ 🍠 손님 머리 위 주문과 같은 단추를 누르세요';
+    var sp = $('sx-p'); sp.dataset.ic = g ? '' : '1';
+    if (g) sp.textContent = g.score + '점 · ' + g.served + '잔 · 놓친 손님 ' + g.lost + '마리'; else shCoverIcons();
     var up = $('sx-up'); up.hidden = !(g && g.clear); up.textContent = g && g.up ? '🎉 ' + SH_SAVE.lv + '단계가 열렸어요' : g && g.clear ? '통과!' : '';
     $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
@@ -8783,9 +9015,19 @@
       'body.shop .stage > :not(.roomwrap):not(.shopx) { display: none !important; }',
       'body.shop .roomwrap > :not(#room):not(#react) { display: none !important; }',
       'body.shop #room { pointer-events: none; cursor: default; }',
+      'body.shop.shop-ed #room { pointer-events: auto; touch-action: none; cursor: move; }',   // 배치 편집(관리자) 중만 방을 누름
       '@keyframes shk { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }',
       'body.shop .roomwrap.shk { animation: shk .3s linear; }',
       '.shopbar { display: flex; align-items: center; gap: 8px; }',
+      '.shop-edit { flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); font: 800 14px Pretendard, sans-serif; }',
+      '.she { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 3px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); }',
+      '.she[hidden] { display: none; }',
+      '.she-n { font-size: 16px; }',
+      '.she-row { display: flex; gap: 6px; }',
+      '.she-row button { flex: 1; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 16px Pretendard, sans-serif; }',
+      '.she-row button:disabled { opacity: .4; }',
+      '#she-s { background: var(--hl); color: var(--hl-ink); }',
+      '.shopbtns[hidden] { display: none; }',
       '.shop-back { font-size: 14px; font-weight: 800; color: var(--ink-soft); text-decoration: none; padding: 6px 2px; min-width: 60px; }',
       '.shop-t { flex: 1; text-align: center; font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
       '.shop-lv { min-width: 60px; text-align: right; font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
@@ -8800,7 +9042,7 @@
       '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
-      '.sx-goal { font-size: 14px; color: var(--ink-soft); }',
+      '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
       '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
       '.sx-lv:empty { display: none; }',
@@ -8810,7 +9052,12 @@
       '.sx-go:disabled { opacity: .6; }',
       '.shopbtns { display: flex; gap: 8px; }',
       '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
-      '.shopbtns .e { font-size: 38px; line-height: 1; }',
+      '.shopbtns .e { font-size: 38px; line-height: 1; height: 44px; display: flex; align-items: center; }',
+      '.sx-ic { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }',
+      '.sx-ic img { width: 36px; height: 36px; object-fit: contain; }',
+      '.shopbtns .e img { height: 44px; width: 48px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }',
+      '.shopbtns button[hidden] { display: none; }',
+      '.shopbtns .n.long { font-size: min(13px, 3.4vw); letter-spacing: -0.4px; }',   // 고구마 라떼 — 메뉴 넷일 때도 한 줄(12/08 가르시아 "글씨체 줄여서 한줄로")
       '.shopbtns button.hit { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }',
       '.shopbtns button.bad { background: #f6d9d4; color: #2d2620; }',
       '.shopbtns.fever button { background: #fff1c4; color: #2d2620; border-color: #e2c25c; box-shadow: 0 4px 0 #e2c25c; }',
@@ -8826,9 +9073,12 @@
     ].join('\n');
     document.head.appendChild(st);
     // 자리 — 방 그림 점 → 바닥 칸
+    shLoadData();   // shop-data.js + 관리자 초안
     function pt(a) { return unP(a[0], a[1]); }
-    SHOP.pt = { door: pt(SH_AT.door), head: pt(SH_AT.head), tail: pt(SH_AT.tail), slot: SH_AT.slot.map(pt) };
-    var bp = pt(SH_AT.bar); SH_ROOM.dogs.host = [Math.round(bp.i * 10) / 10, Math.round(bp.j * 10) / 10]; SHOP.barX = SH_AT.bar[0];
+    function ij(a) { return { i: a[0], j: a[1] }; }
+    SHOP.pt = { door: pt(SH_AT.door), head: pt(SH_AT.head), tail: pt(SH_AT.tail), slot: SH_IJ.slot.map(ij) };
+    SH_ROOM.dogs.host = SH_IJ.bar.slice(); SHOP.barX = P(SH_IJ.bar[0], SH_IJ.bar[1]).x;
+    SHOP.zMid = (P(SH_IJ.bar[0], SH_IJ.bar[1]).y + Math.min.apply(null, SH_IJ.slot.map(function (a) { return P(a[0], a[1]).y; }))) / 2;
     SHOP.pops = []; SHOP.flies = []; SHOP.g = null; SHOP.intro = null;
     // 화면
     var stage = $('stage'), shell = stage.parentNode;
@@ -8838,6 +9088,7 @@
     [['sh-time', '⏱ 30'], ['sh-combo', ''], ['sh-score', '0점']].forEach(function (a) { var s = el('span', a[0], a[1]); s.id = a[0]; hud.appendChild(s); });
     var gauge = el('div', 'shopgauge'); gauge.id = 'sh-gauge'; var fill = el('i'); fill.id = 'sh-fill'; gauge.appendChild(fill);
     shell.insertBefore(bar, stage); shell.insertBefore(hud, stage); shell.insertBefore(gauge, stage);
+    SHOP.edUI = function () { shEdUI(shell, bar); };
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card');
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
@@ -8846,7 +9097,8 @@
     var btns = el('div', 'shopbtns'); btns.id = 'sh-btns'; btns.setAttribute('role', 'group'); btns.setAttribute('aria-label', '주문 단추');
     SH_MENU.forEach(function (m, k) {
       var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', m.n);
-      b.appendChild(el('span', 'e', m.e)); b.appendChild(el('span', 'n', m.n));
+      var e = el('span', 'e'), im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + m.img + '.webp'; im.onerror = function () { e.textContent = m.e; }; e.appendChild(im);
+      b.appendChild(e); b.appendChild(el('span', (m.s || m.n).length > 4 ? 'n long' : 'n', m.s || m.n));
       b.addEventListener('pointerdown', function (e) { e.preventDefault(); shopServe(k, b); });
       b.addEventListener('click', function (e) { if (e.detail === 0) shopServe(k, b); });   // 키보드(Enter·Space)로 누른 것만 — 손가락은 pointerdown이 이미 받음
       btns.appendChild(b);
@@ -8858,14 +9110,15 @@
     sg.type = sp.type = 'button'; sg.id = 'sr-gifsave'; sp.id = 'sr-png'; row.appendChild(sg); row.appendChild(sp); res.appendChild(row);
     var again = el('button', 'sr-again', '한 판 더'); again.type = 'button'; again.id = 'sr-again'; res.appendChild(again);
     var after = $('sheet'); shell.insertBefore(btns, after); shell.insertBefore(res, after);
+    SHOP.edUI();
     sg.addEventListener('click', function () { var g = SHOP.g; if (g && g.gifBlob) WalsonSave.blob(g.gifBlob, 'walson-cafe.gif'); });
     sp.addEventListener('click', function () { var g = SHOP.g; if (g && g.card) WalsonSave.save(g.card, 'walson-cafe.png'); });
     again.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); shStart(); });
     go.addEventListener('click', shStart);
     stage.addEventListener('pointerdown', function () { if (SHOP.intro) shSkip(); });   // 인트로 — 방을 누르면 건너뜀
     document.addEventListener('keydown', function (e) {
-      var k = { '1': 0, '2': 1, '3': 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key];
-      if (k != null) { e.preventDefault(); shopServe(k, btns.children[k]); }
+      var k = { '1': 0, '2': 1, '3': 2, '4': 3, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, ArrowUp: 3 }[e.key];
+      if (k != null && !btns.children[k].hidden) { e.preventDefault(); shopServe(k, btns.children[k]); }
     });
     // 가게 방으로
     AZ.SHOWROOMS.push(SH_ROOM);
@@ -8888,11 +9141,12 @@
         if (!g.on) return;
         var ws = SHOP.slot.filter(function (c) { return c && c.st === 'slot' && c.born >= 0 && c.want.length; });
         if (!ws.length) return;
-        var m = Math.random() < 0.08 ? Math.floor(Math.random() * 3) : ws[0].want[0];
+        var m = Math.random() < 0.08 ? Math.floor(Math.random() * shMenuN(g.lv)) : ws[0].want[0];
         shopServe(m, btns.children[m]);
       }, +am[1]);
     });
     window.__shop = function () { return SHOP; };
+    window.__shopView = function () { return { OX: OX, OY: OY, VW: VW, VH: VH }; };   // 시험용 — 방 점 ↔ 화면
   }
   fit(); refreshModel();
   if (!fromHash()) ui();
