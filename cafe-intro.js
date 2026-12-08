@@ -1,0 +1,150 @@
+/* 멍카페 시작 연출(12/08 가르시아 "게임 시작할 때 우리 강아지가 인트로로 5초 정도 → 매장 전환"):
+   아지트 화면 위 작은 네모 창 안에 바리스타가 된 우리 개(나비넥타이·명찰) 얼굴을 당겨 보이고,
+   피크타임을 혼자 쳐내는 한두 마디 → 몸 전체로 줌아웃 → 창이 닫히며 3·2·1 → 게임 시작.
+   azit.html은 WalsonCafeIntro.play({ img, px, head, name, stage })만 부른다 — 끝나면 Promise가 풀림.
+   창·말·카운트다운은 이 파일 한 곳. 누르면 바로 3·2·1로. 동작 줄이기면 당기기·흔들림 없이 차례만. */
+(function () {
+  var V = '1';
+  var BOW = 'icons/soft/shop/bow.webp?v=' + V, TAG = 'icons/soft/shop/tag.webp?v=' + V;
+  var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // 피크타임 혼잣말 — 한 판에 세 줄(첫 줄 → 바쁜 줄 → 마무리), 판마다 다르게
+  var OPEN = ['어서 오세요, 멍카페예요!', '오늘도 문 열었습니다~', '앞치마 매고… 준비 끝!'];
+  var BUSY = ['직원? 나 혼자예요. 사장도 나, 알바도 나.', '라떼 셋, 푸치노 둘… 꼬리가 모자라!', '주문은 짖지 말고 줄 서서요~', '발이 네 개라 다행이야, 진짜로.'];
+  var LAST = ['피크타임, 덤벼라!', '자, 한 잔씩 갑니다!', '꼬리 돌리면서 버텨 볼게요!'];
+  var SAY_MS = 1500;
+
+  function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function pick(a, k) { return a[k % a.length]; }
+  function css() {
+    if (document.getElementById('cafeintro-css')) return;
+    var s = document.createElement('style'); s.id = 'cafeintro-css';
+    s.textContent = [
+      '.ci-bg { position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center; background: rgba(20, 16, 12, .42); transition: background .5s; touch-action: manipulation; }',
+      '.ci-bg.out { background: rgba(20, 16, 12, 0); }',
+      '.ci-win { position: relative; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #f6e9d6; border: 4px solid #fff7ea; box-shadow: 0 14px 40px rgba(0,0,0,.35); transform: scale(.6); opacity: 0; transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; }',
+      '.ci-win.on { transform: scale(1); opacity: 1; }',
+      '.ci-win.off { transform: scale(.35) translateY(30%); opacity: 0; transition: transform .45s ease-in, opacity .4s ease-in; }',
+      '.ci-win canvas { display: block; width: 100%; height: 100%; }',
+      '.ci-tagline { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: rgba(255,247,234,.92); white-space: nowrap; text-align: center; font: 900 14px/1 Pretendard, system-ui, sans-serif; color: #7a4a2a; letter-spacing: .04em; }',
+      '.ci-say { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #3a2a1e; font: 800 16px/1.35 Pretendard, system-ui, sans-serif; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.18); transform: scale(.85); opacity: 0; transition: transform .18s, opacity .18s; }',
+      '.ci-say.on { transform: scale(1); opacity: 1; }',
+      '.ci-say::after { content: ""; position: absolute; left: 50%; top: -9px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }',
+      '.ci-num { position: absolute; left: 50%; top: 50%; font: 900 96px/1 Pretendard, system-ui, sans-serif; color: #fff; text-shadow: 0 4px 0 #7a4a2a, 0 8px 24px rgba(0,0,0,.4); transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none; }',
+      '.ci-num.on { animation: ci-pop .9s ease-out forwards; }',
+      '@keyframes ci-pop { 0% { transform: translate(-50%,-50%) scale(1.8); opacity: 0; } 18% { transform: translate(-50%,-50%) scale(1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%,-50%) scale(.8); opacity: 0; } }',
+      '@media (prefers-reduced-motion: reduce) { .ci-win, .ci-win.on, .ci-win.off { transition: opacity .3s; transform: none; } .ci-num.on { animation: ci-fade .9s forwards; } @keyframes ci-fade { 0%, 80% { opacity: 1; transform: translate(-50%,-50%); } 100% { opacity: 0; transform: translate(-50%,-50%); } } }'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  // 우리 개 + 나비넥타이 + 명찰 한 장(원래 크기 그림 좌표) — 머리(head: hx·hy·hw 비율) 아래 턱 자리에
+  function dressed(o, bow, tag) {
+    var im = o.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    var hd = o.head || { hx: 0.5, hy: 0.04, hw: 0.7 };
+    var hx = hd.hx * w, hw = hd.hw * w;
+    var chin = hd.hy * h + Math.min(h * 0.55, hw * 0.92);   // 치비 그림 — 머리 키 ≈ 머리 너비
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = !o.px; g.drawImage(im, 0, 0, w, h);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    var tw = 0, th = 0, tx = 0, ty = 0;
+    if (tag) {   // 명찰 — 가슴 왼쪽(보는 쪽)
+      tw = hw * 0.62; th = tw * tag.height / tag.width; tx = hx - hw * 0.46; ty = chin + hw * 0.1;
+      if (ty + th > h * 0.97) ty = h * 0.97 - th;
+      g.drawImage(tag, tx, ty, tw, th);
+      var nm = String(o.name || '').slice(0, 6);
+      if (nm) {   // 이름 칸 — 왼쪽 34%(집게)·오른쪽 6%·위 22%·아래 8%를 뺀 자리
+        var bx = tx + tw * 0.34, bw = tw * 0.6, by = ty + th * 0.22, bh = th * 0.7;
+        var fs = Math.min(bh * 0.62, bw / Math.max(2, nm.length) * 1.05);
+        g.fillStyle = '#5a3a2a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 ' + fs + 'px Pretendard, system-ui, sans-serif';
+        g.fillText(nm, bx + bw / 2, by + bh / 2, bw);
+      }
+    }
+    if (bow) {   // 나비넥타이 — 턱 바로 아래 가운데
+      var bw2 = hw * 0.5, bh2 = bw2 * bow.height / bow.width;
+      g.drawImage(bow, hx - bw2 / 2, chin - bh2 * 0.35, bw2, bh2);
+    }
+    return { c: c, w: w, h: h, fx: hx, fy: (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
+  }
+
+  function play(o) {
+    o = o || {};
+    if (!o.img || !(o.img.naturalWidth || o.img.width)) return countOnly(o);
+    css();
+    return Promise.all([load(BOW), load(TAG)]).then(function (a) {
+      var D = dressed(o, a[0], a[1]);
+      return new Promise(function (done) {
+        var bg = document.createElement('div'); bg.className = 'ci-bg';
+        bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '멍카페 영업 준비');
+        var win = document.createElement('div'); win.className = 'ci-win';
+        var cv = document.createElement('canvas'), S = 2 * Math.min(window.devicePixelRatio || 1, 2);
+        var line = document.createElement('div'); line.className = 'ci-tagline'; line.textContent = '바리스타 ' + (o.name || '우리 개');
+        var say = document.createElement('div'); say.className = 'ci-say'; say.setAttribute('aria-live', 'polite');
+        var num = document.createElement('div'); num.className = 'ci-num';
+        win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
+        document.body.appendChild(bg);
+        var size = win.getBoundingClientRect().width || 280; cv.width = cv.height = Math.round(size * S);
+        var g = cv.getContext('2d');
+        var k = Math.floor(Date.now() / 60000), lines = [pick(OPEN, k), pick(BUSY, k + 1), pick(LAST, k + 2)];
+        var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
+        var TALK = lines.length * SAY_MS + 300, ZOOM = 900;
+        function at(ms, f) { timers.push(setTimeout(f, ms)); }
+        function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+        function draw(now) {
+          var t = now - t0, W = cv.width;
+          // 카메라 — 얼굴 당김(2.2배 남짓) → 끝에 몸 전체로
+          var zIn = W / D.fs, zOut = W * 0.9 / Math.max(D.w, D.h);
+          var z = phase === 'talk' ? zIn : zIn + (zOut - zIn) * ease((now - outAt) / ZOOM);
+          var cx = phase === 'talk' ? D.fx : D.fx + (D.w / 2 - D.fx) * ease((now - outAt) / ZOOM);
+          var cy = phase === 'talk' ? D.fy : D.fy + (D.h / 2 - D.fy) * ease((now - outAt) / ZOOM);
+          var bob = REDUCE || phase !== 'talk' ? 0 : Math.sin(t / 110) * W * 0.008, rot = REDUCE || phase !== 'talk' ? 0 : Math.sin(t / 170) * 0.025;
+          g.fillStyle = '#f6e9d6'; g.fillRect(0, 0, W, W);
+          g.fillStyle = '#efdcc2'; for (var s = 0; s < 6; s++) g.fillRect(0, W * (0.62 + s * 0.08), W, W * 0.04);   // 바닥 줄
+          g.save(); g.translate(W / 2, W * (phase === 'talk' ? 0.4 : 0.4 + 0.07 * ease((now - outAt) / ZOOM)) + bob); g.rotate(rot); g.scale(z, z); g.translate(-cx, -cy);
+          g.imageSmoothingEnabled = !o.px; g.drawImage(D.c, 0, 0);
+          g.restore();
+          if (phase !== 'gone') raf = requestAnimationFrame(draw);
+        }
+        function speak(i) {
+          say.classList.remove('on');
+          at(REDUCE ? 0 : 90, function () { say.textContent = lines[i]; say.classList.add('on'); });
+        }
+        function zoomOut() {
+          if (phase !== 'talk') return; phase = 'zoom'; outAt = performance.now();
+          say.classList.remove('on'); line.textContent = '피크타임 준비 완료!';
+          at(ZOOM + 250, count);
+        }
+        function count() {
+          if (phase === 'count' || phase === 'gone') return; phase = 'count';
+          timers.forEach(clearTimeout); timers = [];
+          win.classList.remove('on'); win.classList.add('off'); bg.classList.add('out');
+          [3, 2, 1].forEach(function (n, i) {
+            at(250 + i * 800, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
+          });
+          at(250 + 3 * 800 - 150, finish);
+        }
+        function finish() {
+          phase = 'gone'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+          if (bg.parentNode) bg.parentNode.removeChild(bg);
+          done();
+        }
+        bg.addEventListener('pointerdown', function (e) { e.preventDefault(); if (phase === 'talk' || phase === 'zoom') count(); });
+        raf = requestAnimationFrame(draw);
+        requestAnimationFrame(function () { win.classList.add('on'); });
+        lines.forEach(function (_, i) { at(350 + i * SAY_MS, function () { speak(i); }); });
+        at(350 + TALK, zoomOut);
+      });
+    });
+  }
+  // 그림이 없으면 3·2·1만
+  function countOnly() {
+    css();
+    return new Promise(function (done) {
+      var bg = document.createElement('div'); bg.className = 'ci-bg out';
+      var num = document.createElement('div'); num.className = 'ci-num'; bg.appendChild(num); document.body.appendChild(bg);
+      [3, 2, 1].forEach(function (n, i) { setTimeout(function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); }, i * 800); });
+      setTimeout(function () { bg.remove(); done(); }, 3 * 800 - 150);
+    });
+  }
+  window.WalsonCafeIntro = { play: play };
+})();
