@@ -22,6 +22,8 @@
     { good: false, pic: 'dark', t: '어두운 밤 · 흔들림' },
     { good: false, pic: 'back', t: '뒤돌아본 · 옆모습만' }
   ];
+  //   받는 그림은 휴대폰 화면 속 장면만(세로 3:4) — 휴대폰 틀·모서리 표시·셔터는 앱이 얹는다(12/08 가르시아 "1로 갈거야":
+  //   그림 AI에 휴대폰까지 그리게 하면 여덟 장마다 기종이 조금씩 바뀜). 프롬프트는 sian-ref/photo-guide/PROMPTS.md
   var IMG = {};   // 예: { big: 1 } — 받은 그림이 있는 칸
   // 옷은 그대로 그려요(입힌 채면 옷 입은 그림) — 칸 대신 맨 아래 한 줄
   var FOOT = '옷을 입고 찍으면 옷도 같이 그려요 · 리드줄은 빼고 그려요';
@@ -98,7 +100,14 @@
       '.pg-c figcaption{padding:6px 8px 8px;font-size:14px;font-weight:700;line-height:1.35;word-break:keep-all}' +
       '.pg-c.no{position:relative}.pg-c.no::after{content:"";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#c4564a url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 22%27%3E%3Cpath d=%27M7 7l8 8M15 7l-8 8%27 stroke=%27white%27 stroke-width=%272.6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") center/100% no-repeat}' +
       '.pg-foot{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft,#6f6168);word-break:keep-all}' +
-      '.pg-c img{display:block;width:100%;aspect-ratio:6/5;object-fit:cover}' +
+      // 휴대폰 틀(앱이 그림) — 칸은 6:5 크림 바탕, 가운데 세로 휴대폰, 화면은 3:4
+      '.pg-ph{display:flex;align-items:center;justify-content:center;aspect-ratio:6/5;background:#fbf1df}' +
+      '.pg-ph-b{position:relative;height:78%;padding:6% 4% 9%;background:#fff;border:2.5px solid #5b4636;border-radius:16px}' +
+      '.pg-ph-b::before{content:"";position:absolute;top:2.6%;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#5b4636}' +
+      '.pg-scr{position:relative;height:100%;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:#dfeefa}' +
+      '.pg-scr img{display:block;width:100%;height:100%;object-fit:cover}' +
+      '.pg-scr svg{position:absolute;inset:0;width:100%;height:100%}' +
+      '.pg-mini .pg-ph-b{border-width:1.5px;border-radius:8px}.pg-mini .pg-ph-b::before{width:3px;height:3px;margin-left:-1.5px}' +
       '.pg-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;-webkit-overflow-scrolling:touch}' +
       '.pg-slides::-webkit-scrollbar{display:none}' +
       '.pg-s{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 16px;box-sizing:border-box}' +
@@ -118,8 +127,13 @@
       '.pg-go{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:12px;background:var(--accent,#a3466a);color:var(--bg,#fff);font:inherit;font-size:17px;font-weight:900;cursor:pointer}';
     document.head.appendChild(s);
   }
+  // 화면 위에 얹는 것: 네 모서리 흰 꺾쇠 + 아래 셔터
+  var SCR_TOP = '<svg viewBox="0 0 30 40" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round">' +
+    '<path d="M3 7V3h4M23 3h4v4M3 29v4h4M27 29v4h-4"/>' +
+    '<circle cx="15" cy="36" r="2.4" fill="#fff" stroke="#5b4636" stroke-opacity=".35" stroke-width=".6"/></svg>';
   function pic(t) {
-    return IMG[t.pic] ? '<img src="icons/photo-guide/' + t.pic + '.webp" alt="" loading="lazy">' : PICS[t.pic]();
+    if (!IMG[t.pic]) return PICS[t.pic]();
+    return '<div class="pg-ph"><div class="pg-ph-b"><div class="pg-scr"><img src="icons/photo-guide/' + t.pic + '.webp" alt="" loading="lazy">' + SCR_TOP + '</div></div></div>';
   }
   function card(t) {
     return '<figure class="pg-c ' + (t.good ? 'ok' : 'no') + '">' + pic(t) + '<figcaption>' + t.t + '</figcaption></figure>';
