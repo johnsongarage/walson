@@ -8780,10 +8780,17 @@
     $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.pick === SH_MENU_LV4 ? ' · 새 메뉴 아아' : '') + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '');
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
+    if ($('sx-p').dataset.ic) shCoverIcons();
+  }
+  function shCoverIcons() {   // 처음 카드 — 고른 단계의 메뉴 그림 + 한 줄(12/08 가르시아 "그림으로 바꿔줘")
+    var sp = $('sx-p'), row = el('span', 'sx-ic'); sp.textContent = '';
+    for (var k = 0; k < shMenuN(SH_SAVE.pick); k++) { var im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + SH_MENU[k].img + '.webp'; row.appendChild(im); }
+    sp.appendChild(row); sp.appendChild(document.createTextNode('손님 머리 위 주문과 같은 단추를 누르세요'));
   }
   function shCover(g) {   // g 없음 = 처음 · 있음 = 영업 끝
     $('sx-t').textContent = g ? '영업 끝!' : '피크타임이 다가와요!';
-    $('sx-p').textContent = g ? g.score + '점 · ' + g.served + '잔 · 놓친 손님 ' + g.lost + '마리' : '🥧 ☕ 🍠 손님 머리 위 주문과 같은 단추를 누르세요';
+    var sp = $('sx-p'); sp.dataset.ic = g ? '' : '1';
+    if (g) sp.textContent = g.score + '점 · ' + g.served + '잔 · 놓친 손님 ' + g.lost + '마리'; else shCoverIcons();
     var up = $('sx-up'); up.hidden = !(g && g.clear); up.textContent = g && g.up ? '🎉 ' + SH_SAVE.lv + '단계가 열렸어요' : g && g.clear ? '통과!' : '';
     $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
@@ -8882,6 +8889,8 @@
       '.shopbtns { display: flex; gap: 8px; }',
       '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
       '.shopbtns .e { font-size: 38px; line-height: 1; height: 44px; display: flex; align-items: center; }',
+      '.sx-ic { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }',
+      '.sx-ic img { width: 36px; height: 36px; object-fit: contain; }',
       '.shopbtns .e img { height: 44px; width: 48px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }',
       '.shopbtns button[hidden] { display: none; }',
       '.shopbtns .n.long { font-size: min(13px, 3.4vw); letter-spacing: -0.4px; }',   // 고구마 라떼 — 메뉴 넷일 때도 한 줄(12/08 가르시아 "글씨체 줄여서 한줄로")
