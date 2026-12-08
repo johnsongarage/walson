@@ -1025,11 +1025,11 @@
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=16"></script>
+<script src="dog-art.js?v=17"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
-<script src="cafe-intro.js?v=2"></script>
+<script src="cafe-intro.js?v=3"></script>
 <script src="cafe-sound.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -9272,15 +9272,31 @@
     sp.addEventListener('click', function () { var g = SHOP.g; if (g && g.card) WalsonSave.save(g.card, 'walson-cafe.png'); });
     again.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); shStart(); });
     go.addEventListener('click', shGo);
+    // 인트로용 큰 그림 — 방 그림(견종 도트 60~120점·사진 캐릭터 88점)은 당기면 깨져서 원본을 미리 받아 둠(12/08 가르시아 "줌잉하니까 화질 깨짐")
+    var hiPic = {};
+    function shHiSrc(id) {
+      var ds = dogSrc[id];
+      if (ds && !ds.px) return null;   // 카툰 견종 — 이미 큰 그림
+      if (id === PHOTO_ID) { var a = window.WalsonDogArt && WalsonDogArt.load(); return a && a.png; }
+      if (id === OUTFIT_ID) { var o = window.WalsonDogArt && RL && WalsonDogArt.outfits()[RL.kind()]; return o && o.hi; }
+      return AZ.DOGS.some(function (d) { return d.id === id; }) ? AZ.dogSrc(id) : null;
+    }
+    function shHiLoad() {
+      var id = myDogId(), src = shHiSrc(id);
+      if (!src || (hiPic[id] && hiPic[id].src === src)) return;
+      var k = { src: src, im: null }; hiPic[id] = k;
+      loadImg(src).then(function (im) { if (im && im.naturalWidth) k.im = im; });
+    }
+    Promise.all([dogsReady, photoReady]).then(function () { setTimeout(shHiLoad, 300); });
     // 영업 시작 — 작은 창에서 바리스타 우리 개 인트로 → 3·2·1 → 바로 게임(cafe-intro.js, 12/08 가르시아)
     function shGo() {
       if (SHOP.busy || SHOP.intro || (SHOP.g && SHOP.g.on)) return;
-      var CI = window.WalsonCafeIntro, id = myDogId(), ds = dogSrc[id];
+      var CI = window.WalsonCafeIntro, id = myDogId(), ds = dogSrc[id], hp = hiPic[id], hi = hp && hp.src === shHiSrc(id) && hp.im;
       if (!CI) return shStart();
       SHOP.busy = true; $('shopx').hidden = true; shSnd('start');   // 누른 순간에 소리를 엶(아이폰)
       // 3·2·1이 끝나면 손님이 문으로 우르르 들어옴(12/08 가르시아 "321 끝나면 손님이 들어오는 걸로") — 짧은 방 인트로(긴 '딸랑~ 오픈'은 우리 개 창이 대신)
       function open() { SHOP.busy = false; SH_SAVE.intro = 1; shStart(); }
-      CI.play({ img: ds && ds.im, px: ds && ds.px, head: heads[id], name: myName }).then(open, open);
+      CI.play({ img: hi || (ds && ds.im), px: hi ? false : ds && ds.px, head: heads[id], name: myName }).then(open, open);
     }
     stage.addEventListener('pointerdown', function () { if (SHOP.intro) shSkip(); });   // 인트로 — 방을 누르면 건너뜀
     document.addEventListener('keydown', function (e) {

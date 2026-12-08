@@ -38,13 +38,13 @@
   }
 
   // 우리 개 + 나비넥타이 + 명찰 한 장(원래 크기 그림 좌표) — 머리(head: hx·hy·hw 비율) 아래 턱 자리에
-  function dressed(o, bow, tag) {
+  function dressed(o, bow, tag, U) {
     var im = o.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     var hd = o.head || { hx: 0.5, hy: 0.04, hw: 0.7 };
     var hx = hd.hx * w, hw = hd.hw * w;
     var chin = hd.hy * h + Math.min(h * 0.55, hw * 0.92);   // 치비 그림 — 머리 키 ≈ 머리 너비
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var g = c.getContext('2d'); g.imageSmoothingEnabled = !o.px; g.drawImage(im, 0, 0, w, h);
+    var c = document.createElement('canvas'); c.width = Math.round(w * U); c.height = Math.round(h * U);
+    var g = c.getContext('2d'); g.scale(U, U); g.imageSmoothingEnabled = !o.px; g.drawImage(im, 0, 0, w, h);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var tw = 0, th = 0, tx = 0, ty = 0;
     if (tag) {   // 명찰 — 가슴 왼쪽(보는 쪽)
@@ -64,7 +64,7 @@
       var bw2 = hw * 0.5, bh2 = bw2 * bow.height / bow.width;
       g.drawImage(bow, hx - bw2 / 2, chin - bh2 * 0.35, bw2, bh2);
     }
-    return { c: c, w: w, h: h, fx: hx, fy: (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
+    return { c: c, U: U, w: w, h: h, fx: hx, fy: (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
   }
 
   function play(o) {
@@ -72,18 +72,26 @@
     if (!o.img || !(o.img.naturalWidth || o.img.width)) return countOnly(o);
     css();
     return Promise.all([load(BOW), load(TAG)]).then(function (a) {
-      var D = dressed(o, a[0], a[1]);
+      var bow = a[0], tag = a[1];
       return new Promise(function (done) {
         var bg = document.createElement('div'); bg.className = 'ci-bg';
         bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '멍카페 영업 준비');
         var win = document.createElement('div'); win.className = 'ci-win';
-        var cv = document.createElement('canvas'), S = 2 * Math.min(window.devicePixelRatio || 1, 2);
+        var cv = document.createElement('canvas'), S = Math.min(window.devicePixelRatio || 1, 3);
         var line = document.createElement('div'); line.className = 'ci-tagline'; line.textContent = '바리스타 ' + (o.name || '우리 개');
         var say = document.createElement('div'); say.className = 'ci-say'; say.setAttribute('aria-live', 'polite');
         var num = document.createElement('div'); num.className = 'ci-num';
         win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
         document.body.appendChild(bg);
-        var size = win.getBoundingClientRect().width || 280; cv.width = cv.height = Math.round(size * S);
+        var size = win.getBoundingClientRect().width || 280, W0 = cv.width = cv.height = Math.round(size * S);
+        // 줌은 원본 그림이 버티는 만큼만(12/08 가르시아 "줌잉하니까 화질 깨짐 — 막을 수 없으면 줌인 보류"):
+        // 원본 한 점이 화면에서 CAP(CSS 1.3픽셀)보다 커지지 않게. 그만큼 당겨도 몸 전체보다 1.25배가 안 되면 줌 없이 몸 전체로 대사만
+        var iw = o.img.naturalWidth || o.img.width, ih = o.img.naturalHeight || o.img.height;
+        var D0 = dressed(o, null, null, 1), CAP = 1.3 * S, zOutS = W0 * 0.9 / Math.max(iw, ih);
+        var zInS = Math.min(W0 / D0.fs, CAP), zoomOn = zInS >= zOutS * 1.25;
+        if (!zoomOn) zInS = zOutS;
+        var U = Math.max(1, Math.min(Math.ceil(zInS), Math.floor(Math.sqrt(4e6 / (iw * ih)))));   // 명찰·글씨를 또렷하게 — 판은 400만 점까지
+        var D = dressed(o, bow, tag, U);
         var g = cv.getContext('2d');
         var k = Math.floor(Date.now() / 60000), lines = [pick(OPEN, k), pick(BUSY, k + 1), pick(LAST, k + 2)];
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
@@ -93,15 +101,14 @@
         function draw(now) {
           var t = now - t0, W = cv.width;
           // 카메라 — 얼굴 당김(2.2배 남짓) → 끝에 몸 전체로
-          var zIn = W / D.fs, zOut = W * 0.9 / Math.max(D.w, D.h);
-          var z = phase === 'talk' ? zIn : zIn + (zOut - zIn) * ease((now - outAt) / ZOOM);
-          var cx = phase === 'talk' ? D.fx : D.fx + (D.w / 2 - D.fx) * ease((now - outAt) / ZOOM);
-          var cy = phase === 'talk' ? D.fy : D.fy + (D.h / 2 - D.fy) * ease((now - outAt) / ZOOM);
+          var zIn = zInS, zOut = zOutS, e = phase === 'talk' ? 0 : ease((now - outAt) / ZOOM);
+          var fx = zoomOn ? D.fx : D.w / 2, fy = zoomOn ? D.fy : D.h / 2;
+          var z = zIn + (zOut - zIn) * e, cx = fx + (D.w / 2 - fx) * e, cy = fy + (D.h / 2 - fy) * e;
           var bob = REDUCE || phase !== 'talk' ? 0 : Math.sin(t / 110) * W * 0.008, rot = REDUCE || phase !== 'talk' ? 0 : Math.sin(t / 170) * 0.025;
           g.fillStyle = '#f6e9d6'; g.fillRect(0, 0, W, W);
           g.fillStyle = '#efdcc2'; for (var s = 0; s < 6; s++) g.fillRect(0, W * (0.62 + s * 0.08), W, W * 0.04);   // 바닥 줄
-          g.save(); g.translate(W / 2, W * (phase === 'talk' ? 0.4 : 0.4 + 0.07 * ease((now - outAt) / ZOOM)) + bob); g.rotate(rot); g.scale(z, z); g.translate(-cx, -cy);
-          g.imageSmoothingEnabled = !o.px; g.drawImage(D.c, 0, 0);
+          g.save(); g.translate(W / 2, W * (zoomOn ? 0.44 + 0.03 * e : 0.47) + bob); g.rotate(rot); g.scale(z, z); g.translate(-cx, -cy);
+          g.imageSmoothingEnabled = !o.px; g.drawImage(D.c, 0, 0, D.w, D.h);
           g.restore();
           if (phase !== 'gone') raf = requestAnimationFrame(draw);
         }
