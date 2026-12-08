@@ -81,7 +81,7 @@ async function notify(kind: string) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-08f';   // 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-08g';   // 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -276,6 +276,7 @@ HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircu
 FUR TEXTURE - simple, by the coat type in the photo, and only on the outline (no fur lines inside the body):
 - fluffy double coat: the outline follows the fur shape the photo shows - straight fluffy fur sticks out as a few soft POINTED tufts (like a soft star or flame edge), never round cloud bumps. Round scalloped curls only when the photo clearly shows curly fur;
 - curly or cotton coat (poodle, bichon, doodle): the outline is a chain of soft round curls; no pointed tufts;
+- short dense plush double coat (Shiba Inu, Jindo, Akita): NOT the pointed tufts above. The puffy cheeks are drawn as volume only - on each side of the face, below the ears, one smooth rounded curve bulging outward; the cheek, neck and chest outline stays a clean smooth line, never tufts, spikes or zigzags of fur poking out;
 - wiry coat: a few short jagged bumps; beard and eyebrows only if the photo shows them, as one simple shape each;
 - long silky coat: two or three big smooth locks falling downward;
 - short coat or puppy fuzz: a clean smooth outline.
@@ -308,6 +309,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Haircut silhouette, fur volume and tail the same as the photo?
 - Clothes: the same garment type, coverage, colors, knit ribs or quilting, trims, tag and simplified pattern - recognizably the same piece of clothing, not a plain shirt?
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
+- Shiba-type plush coat: cheeks are one smooth rounded bulge on each side, no fur tufts poking out of the cheek outline?
 - A clean cartoon, not a photo-like painting?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline?
 - Soft gradient shading gives the head and body a round 3D volume - not flat, not photographic?
