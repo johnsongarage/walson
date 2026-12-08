@@ -81,7 +81,7 @@ async function notify(kind: string) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-06d';   // 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-08a';   // 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -373,7 +373,9 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 
 
 // ── 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 표 walson_switch(docs/supabase-art-switch.sql), 줄이 없으면 켜짐 ──
-const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet'] as const;
+// hand(12/08 가르시아 "맡겨두기는 한 사람당 한 번 · 운영자 손으로 받는 상한은 다 열어놔 · 닫아버리면 API가 하는 걸로"):
+//   맡긴 사진(char 신청)을 운영자가 손으로 받는지 — 끄면 마감을 기다리지 않고 휴대폰이 도착을 물을 때 API가 바로 그린다(기다리던 것도)
+const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet', 'hand'] as const;
 let swCache: { at: number; m: Record<string, boolean> } | null = null;
 async function switches(fresh = false): Promise<Record<string, boolean>> {
   if (!fresh && swCache && Date.now() - swCache.at < 20_000) return swCache.m;
@@ -482,18 +484,20 @@ async function queue(b: any): Promise<[unknown, number]> {
     // mime = 참고 그림 형식(캐릭터 신청은 진짜 사진 JPEG) — 그리고 나면 결과 그림 형식으로 바뀐다
     const row = (await db('walson_outfit_q?select=id,at,due', { method: 'POST', body: { dev, kind, ref: image, mime, due }, prefer: 'return=representation' }))?.[0];
     if (isOutfit) await outfitCount(dev, kind);
-    await notify(kind);
+    if (!(kind === 'char' && !isOn(await switches(), 'hand'))) await notify(kind);   // 손 받기를 닫았으면 알리지 않음(API가 그림)
     return [{ ok: true, id: row.id, at: row.at, due: row.due }, 200];
   }
   if (q === 'check') {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => UUID.test(x)).slice(0, 8);
     if (!ids.length) return [{ ok: true, items: [] }, 200];
-    const rows = await db(`walson_outfit_q?id=in.(${ids.join(',')})&select=id,state,due`) || [];
+    const rows = await db(`walson_outfit_q?id=in.(${ids.join(',')})&select=id,kind,state,due`) || [];
+    const sw = await switches();
     const items = [];
     for (const id of ids) {
       let r = rows.find((x: any) => x.id === id);
       if (!r) { items.push({ id, state: 'none' }); continue; }
-      if (r.state === 'wait' && Date.parse(r.due) <= Date.now() && isOn(await switches(), 'autoapi')) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
+      const handOff = r.kind === 'char' && !isOn(sw, 'hand');   // 운영자 손 받기를 닫았으면 맡긴 사진은 API가 바로
+      if (r.state === 'wait' && (handOff || (Date.parse(r.due) <= Date.now() && isOn(sw, 'autoapi')))) { await drawRow(id); r = (await db(`walson_outfit_q?id=eq.${id}&select=id,state,due`))?.[0] || r; }   // 마감 넘김 → 그 자리에서 API로
       if (r.state === 'done') {
         const full = (await db(`walson_outfit_q?id=eq.${id}&select=result,mime`))?.[0];
         items.push({ id, state: 'done', due: r.due, image: full?.result, mime: full?.mime || 'image/png' });

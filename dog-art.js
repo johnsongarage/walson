@@ -256,7 +256,7 @@
         return chain.then(function () { return loadImg('data:' + (it.mime || 'image/png') + ';base64,' + it.image); }).then(function (im) {
           if (k === 'motion') { saveMotion(motionOf(im)); done(); got.push(k); return; }
           var cand = fromImage(im);
-          if (k === 'char') { save(cand); arrived.char = cand; if (!window.__walsonAzitLive) toAzit(cand); }
+          if (k === 'char') { gotAdd(cand, true); save(cand); arrived.char = cand; if (!window.__walsonAzitLive) toAzit(cand); }   // 맡긴 사진 그림도 받은 그림 목록에(세 번엔 안 셈)
           else saveOutfit(k, cand);
           done(); got.push(k);
         }, function () {
@@ -330,10 +330,12 @@
       '.dart-busy small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}' +
       '.dart-cands{display:flex;gap:8px;margin-top:10px}' +
       '.dart-cands:empty{display:none}' +
-      '.dart-cands button{flex:0 0 84px;height:84px;padding:4px;border:2px solid var(--panel-border);background:var(--bg);cursor:pointer}' +
+      '.dart-cands{flex-wrap:wrap}.dart-cands button{position:relative;flex:0 0 84px;height:84px;padding:4px;border:2px solid var(--panel-border);background:var(--bg);cursor:pointer}' +
       '.dart-cands button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--hl)}' +
       '.dart-cands img{width:100%;height:100%;object-fit:contain}' +
-      '.dart-tip{margin:6px 0 0;font-size:14px;color:var(--ink-soft)}' +
+      '.dart-tip{margin:6px 0 0;font-size:14px;color:var(--ink-soft)}.dart-tip[hidden]{display:none}.dart-head{margin-top:10px;font-weight:800}.dart-head:empty{display:none}' +
+      '.dart-askb{position:absolute;left:-4px;top:-6px;padding:1px 5px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:800}' +
+      '.dart-pick[hidden],.dart-again[hidden]{display:none}' +
       '.dart-again{margin-top:8px;padding:9px 12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:800;cursor:pointer}' +
       '.dart-again:disabled{opacity:.45;cursor:default}' +
       '.dart-msg{margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:var(--accent);word-break:keep-all}' +
@@ -342,13 +344,33 @@
   }
   function guideLoad() {   // photo-guide.js를 따로 붙이지 않은 화면도 쓰게
     if (window.WalsonPhotoGuide || document.querySelector('script[data-pg]')) return;
-    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=4'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=5'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  // ── 받은 그림 · 세 번 · 맡겨 두기 한 번(12/08 가르시아 — 흐름 시험 시안 dog-art-flow-sian.html을 앱으로) ──
+  //   받은 그림: 사진을 바꿔도 이 휴대폰 목록에 남아 다시 고를 수 있다(walson_dog_art_got, 최근 GOT_MAX장 — 서버 백업엔 빼고)
+  //   세 번: 다른 사진으로 바꿔 그려도 이 휴대폰에서 모두 TRIES번(된 것만 셈 — 실패는 안 셈, walson_art_tries)
+  //   맡겨 두기: 세 번을 다 쓰면 한 사람당 한 번(walson_art_asked) — 운영자가 손으로(하루 상한 없음), 운영자가 손 받기를 닫으면 API가 바로(서버 스위치 hand)
+  //   맡겨서 받은 그림은 세 번에 세지 않는다. 산책으로 기회 충전은 나중에. 아지트 관리자 모드(walson_azit_admin)는 횟수 없음
+  var GOT_KEY = 'walson_dog_art_got', TRY_KEY = 'walson_art_tries', ASKED_KEY = 'walson_art_asked', GOT_MAX = 6;
+  function gotList() { try { var a = JSON.parse(get(GOT_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (c) { return c && c.hi && c.px; }) : []; } catch (e) { return []; } }
+  function gotAdd(c, ask) {
+    var a = gotList().filter(function (x) { return x.at !== c.at; });
+    a.push({ hi: c.hi, px: c.px, at: c.at || Date.now(), ask: ask ? 1 : 0 });
+    var cur = load(), keepAt = cur && cur.at;
+    while (a.length > GOT_MAX) { var i = 0; while (i < a.length - 1 && a[i].at === keepAt) i++; a.splice(i, 1); }   // 오래된 것부터(지금 방에 있는 그림은 남김)
+    while (a.length && !set(GOT_KEY, JSON.stringify(a))) a.shift();   // 저장소가 차면 더 덜어 냄
+  }
+  function admin() { return get('walson_azit_admin') === '1'; }
+  function triesUsed() { return Math.max(0, +(get(TRY_KEY) || 0) || 0); }
+  function triesLeft() { return admin() ? 99 : Math.max(0, TRIES - triesUsed()); }
+  function asked() { return get(ASKED_KEY) === '1'; }
+
   function maker(box, opt) {
     opt = opt || {}; css();
     box.innerHTML = '';
-    var st = { photo: null, cands: [], sel: -1, busy: false, t0: 0, err: '', tries: 0 }, timer = 0;
+    var st = { photo: null, cands: gotList(), sel: -1, busy: false, t0: 0, err: '', asking: false, pickAsk: false }, timer = 0;
+    var now = load(); if (now) st.cands.forEach(function (c, i) { if (c.at === now.at) st.sel = i; });
     var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
     var pick = el('button', 'dart-pick'); pick.type = 'button';
     // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
@@ -358,47 +380,68 @@
     var gl = el('button', 'dart-guide', '잘 그려지는 사진 ›'); gl.type = 'button'; note.appendChild(gl);
     note.appendChild(document.createTextNode(' · 그림은 구글 Gemini가 그려요. '));
     var nl = el('a', '', '자세히'); nl.href = 'privacy.html#art'; note.appendChild(nl);
-    var busy = el('p', 'dart-busy'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
+    var busy = el('p', 'dart-busy'), head = el('p', 'dart-tip dart-head'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
     var again = el('button', 'dart-again'); again.type = 'button';
     var msg = el('p', 'dart-msg');
-    var ask = el('button', 'dart-again dart-ask'); ask.type = 'button'; ask.hidden = true;   // 12/05 한도에 막히면 [사진 맡겨 두기] — 신청 줄(char)
+    var ask = el('button', 'dart-again dart-ask'); ask.type = 'button'; ask.hidden = true;
+    var askNote = el('p', 'dart-tip', '운영자가 직접 보고 하루 안에 그려 드려요 · 한 번'); askNote.hidden = true;
     var root = el('div', 'dart');
-    [file, pick, note, busy, list, tip, again, msg, ask].forEach(function (n) { root.appendChild(n); });
+    [file, pick, note, busy, head, list, tip, again, msg, ask, askNote].forEach(function (n) { root.appendChild(n); });
     box.appendChild(root);
-    // 12/08 사진 찍는 법 — 이 휴대폰 첫 [사진 고르기] 때 한 번 먼저(photo-guide.js, 판 아래 [사진 고르기]로 이어서), 그 뒤엔 아래 한 줄 링크로
+    // [우리 개 사진 고르기] → 늘 사진 찍는 법 먼저(12/08 흐름 시안), 판 아래 [사진 고르기]로 사진첩 · 휴대폰 뒤로 가기로 판 닫힘
+    function guideThenFile() {
+      if (window.WalsonPhotoGuide) WalsonPhotoGuide.open({ back: true, onPick: function () { file.click(); } });
+      else file.click();
+    }
     pick.addEventListener('click', function () {
-      if (st.busy) return;
-      if (!st.photo && window.WalsonPhotoGuide && !WalsonPhotoGuide.seen()) { WalsonPhotoGuide.open({ onPick: function () { file.click(); } }); return; }
-      file.click();
+      if (st.busy || st.asking) return;
+      st.pickAsk = false;
+      guideThenFile();
     });
-    gl.addEventListener('click', function () { if (window.WalsonPhotoGuide) WalsonPhotoGuide.open(); });
+    gl.addEventListener('click', function () { if (window.WalsonPhotoGuide) WalsonPhotoGuide.open({ back: true }); });
     file.addEventListener('change', function () {
       var f = file.files && file.files[0]; file.value = '';
       if (!f) return;
-      photo(f).then(function (p) { st.photo = p; st.cands = []; st.sel = -1; st.tries = 0; st.err = ''; go(); },
-        function (e) { st.err = errText(e); render(); });
+      photo(f).then(function (p) {
+        st.photo = p; st.err = '';
+        if (st.pickAsk) { st.pickAsk = false; askGo(); return; }
+        go();
+      }, function (e) { st.err = errText(e); render(); });
     });
     again.addEventListener('click', go);
+    // 맡겨 두기 — 한도에 막혀 고른 사진이 있으면 그 사진, 세 번을 다 써서 맡기면 사진 찍는 법 → 새로 고른 사진
     ask.addEventListener('click', function () {
+      if (st.asking || st.busy) return;
+      if (st.full && st.photo) { askGo(); return; }
+      st.pickAsk = true; guideThenFile();
+    });
+    function askGo() {
       if (!st.photo || st.asking) return;
       st.asking = true; render();
-      askChar({ b64: st.photo.b64 }).then(function (q) { track('ask'); st.asked = q; st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
+      askChar({ b64: st.photo.b64 }).then(function (q) { track('ask'); set(ASKED_KEY, '1'); st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) { st.err = errText(e); })
         .then(function () { st.asking = false; render(); });
-    });
+    }
     list.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-i]'); if (!b) return;
       choose(+b.dataset.i);
     });
     function choose(i) { st.sel = i; render(); if (opt.onPick) opt.onPick(st.cands[i]); }
     function go() {
-      if (st.busy || !st.photo || st.tries >= TRIES) return;
+      if (st.busy || !st.photo) return;
+      if (triesLeft() <= 0) { st.err = ''; render(); return; }
       if (st.offDraw) { track('full'); st.full = true; st.err = errText({ why: 'month' }); render(); return; }   // 바로 그리기를 꺼 둔 동안은 맡기기만
+      var first = !st.photo.drawn;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && st.tries === 0 })   // 원본은 그 사진의 첫 그림 때 한 번만
-        .then(function (c) { track('ok'); st.tries++; st.cands.push(c); st.busy = false; choose(st.cands.length - 1); },
-          function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); if (e && e.why === 'dog') st.tries = TRIES; st.full = !!(e && (e.why === 'day' || e.why === 'month')); st.err = errText(e); st.busy = false; })
+      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+        .then(function (c) {
+          track('ok'); st.photo.drawn = true;
+          if (!admin()) set(TRY_KEY, String(triesUsed() + 1));
+          gotAdd(c, false); st.cands = gotList(); st.busy = false;
+          var i = st.cands.length - 1; st.cands.forEach(function (x, k) { if (x.at === c.at) i = k; });
+          choose(i);
+        }, function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); st.full = !!(e && (e.why === 'day' || e.why === 'month')); st.err = errText(e); st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
     }
     function tick() {
@@ -406,38 +449,40 @@
       if (!st.busy && timer) { clearInterval(timer); timer = 0; }
     }
     function render() {
+      var left = triesLeft(), waitQ = pending().char, canAsk = st.qOK && !asked() && !waitQ;
       pick.innerHTML = '';
       if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
-      tx.appendChild(el('small', '', st.photo ? '사진을 바꾸면 처음부터 다시 그려요' : '혼자 크게, 몸 전체가 나온 사진'));
+      tx.appendChild(el('small', '', left <= 0 ? '세 번 다 그렸어요' : '그림은 모두 ' + TRIES + '번 · ' + left + '번 남음'));
+      if (admin()) tx.lastChild.textContent = '관리자 — 횟수 없음';
       pick.appendChild(tx);
-      pick.disabled = st.busy;
+      pick.hidden = left <= 0 && !st.busy;
+      pick.disabled = st.busy || st.asking;
       busy.hidden = !st.busy;
       busy.innerHTML = '';
       if (st.busy) { busy.appendChild(document.createTextNode('우리 개를 그리는 중… ' + Math.floor((Date.now() - st.t0) / 1000) + '초')); busy.appendChild(el('small', '', '보통 20~40초 걸려요')); }
       list.innerHTML = '';
       st.cands.forEach(function (c, i) {
         var b = el('button'); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', String(st.sel === i));
-        b.setAttribute('aria-label', (i + 1) + '번째 그림');
+        b.setAttribute('aria-label', (i + 1) + '번째 받은 그림' + (c.ask ? '(맡긴 사진)' : ''));
         var im = el('img'); im.src = c.hi; im.alt = ''; b.appendChild(im);
+        if (c.ask) b.appendChild(el('span', 'dart-askb', '맡김'));
         list.appendChild(b);
       });
+      head.textContent = st.cands.length ? '받은 그림' : '';
       tip.hidden = st.cands.length < 2;
-      var left = TRIES - st.tries;
-      again.hidden = !st.photo || st.busy || left <= 0 || (!st.cands.length && !st.err);
+      again.hidden = !st.photo || st.busy || left <= 0 || (!st.photo.drawn && !st.err) || st.full;
       again.disabled = st.busy;
-      again.textContent = st.cands.length ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
-      var waitQ = pending().char;
-      if (waitQ && !st.busy && !st.cands.length) {   // 맡겨 둔 사진이 있으면 — 언제까지인지(게이지는 실제 시각대로)
-        st.err = st.err || '사진을 맡겨 두었어요. 하루 안에 방에 와요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
-      }
-      msg.textContent = st.paused ? errText({ why: 'paused' }) : st.err;
-      ask.hidden = !(st.full && st.photo && !st.busy && st.qOK);
-      ask.disabled = !!st.asking;
-      ask.textContent = st.asking ? '맡기는 중…' : '사진 맡겨 두기';
-      if (st.full && !ask.hidden) again.hidden = true;
+      again.textContent = st.photo && st.photo.drawn ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
+      var m = st.paused ? errText({ why: 'paused' }) : st.err;
+      if (!m && waitQ && !st.busy) m = '사진을 맡겨 두었어요. 하루 안에 방에 와요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
+      if (!m && left <= 0 && !st.busy && !canAsk) m = st.cands.length ? '세 번 다 그렸어요. 받은 그림 중에서 골라 주세요.' : '세 번 다 그렸어요.';
+      msg.textContent = m;
+      var showAsk = canAsk && !st.busy && !st.paused && (st.full ? !!st.photo : left <= 0);
+      ask.hidden = !showAsk; askNote.hidden = !showAsk;
+      ask.disabled = st.asking;
+      ask.textContent = st.asking ? '맡기는 중…' : st.full ? '사진 맡겨 두기' : '마음에 드는 게 없어요 — 사진 맡겨 두기';
       if (st.paused) { pick.disabled = true; again.hidden = true; }
-      if (st.full && !st.photo) again.hidden = true;
     }
     render();
     ping().then(function (r) {
@@ -452,7 +497,7 @@
   }
 
   window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
-    fromImage: fromImage, furOf: furOf, TRIES: TRIES, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
+    fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
     askChar: askChar, askMotion: askMotion, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived };
