@@ -3,8 +3,8 @@
 window.WALSON_SHOP = {
   "furn": {
     "counter": {
-      "i": 20,
-      "j": 44,
+      "i": 18.7,
+      "j": 44.9,
       "w": 151
     },
     "rope": {
@@ -13,17 +13,12 @@ window.WALSON_SHOP = {
       "w": 60
     },
     "beans": {
-      "i": 92.6,
-      "j": 42.5,
+      "i": 88.6,
+      "j": 43.1,
       "w": 26
     }
   },
   "top": {
-    "register": {
-      "i": 27,
-      "j": 41,
-      "w": 20
-    },
     "callbell": {
       "i": 52,
       "j": 42,
@@ -57,5 +52,80 @@ window.WALSON_SHOP = {
       80,
       63
     ]
-  ]
+  ],
+  "at": {
+    "head": [
+      128,
+      264
+    ],
+    "tail": [
+      72,
+      238
+    ],
+    "door": [
+      60,
+      232
+    ]
+  },
+  "room": {
+    "pos": {
+      "plant": {
+        "i": 7.9,
+        "j": 40.6
+      },
+      "shelf": {
+        "wall": "L",
+        "u": 47,
+        "h": 66
+      },
+      "garland": {
+        "corner": 1
+      },
+      "cafe_cup": {
+        "shelf": 41
+      },
+      "treat_jar": {
+        "shelf": 40
+      },
+      "neon_chihuahua": {
+        "wall": "L",
+        "u": 23.1,
+        "h": 50.1
+      },
+      "hanging_plant": {
+        "wall": "L",
+        "u": 4,
+        "h": 113.5
+      },
+      "frame_dog": {
+        "wall": "L",
+        "u": 34.7,
+        "h": 91.9
+      },
+      "coffee_machine": {
+        "i": 18.2,
+        "j": 18.4
+      },
+      "kitchen_chef": {
+        "i": 40,
+        "j": 12
+      },
+      "hood_chef": {
+        "wall": "R",
+        "u": 41,
+        "h": 57
+      },
+      "table_small": {
+        "i": 88.2,
+        "j": 22.8
+      },
+      "coffee_cup": {
+        "shelf": 42
+      }
+    },
+    "theme": "night",
+    "turn": {
+      "sign_snack": "L"
+    }
+  }
 };
