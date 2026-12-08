@@ -17,12 +17,28 @@ JOBS = [('pie', 'shop_small.webp', (0, 0, C, C), False),
         ('latte', 'shop_small.webp', (2 * C, 0, 2000, C), False),
         ('laptop', 'shop_small.webp', (0, 2 * C, C, 2000), False),
         ('americano', 'americano.webp', (0, 0, 2000, 2000), False),
-        ('bell', 'cups_bell_2.webp', (1000, 300, 2000, 1500), True)]
+        ('bell', 'cups_bell_2.webp', (1000, 300, 2000, 1500), True),
+        ('menu', 'shop_mid.webp', (100, 70, 630, 680), True)]
+# 메뉴판(12/08 가르시아 "줄 지우고 뒤집어서 써") — 칠판 안 그림·가짜 글씨 줄·네모를 지우고(칠판 초록 둘레 색으로 메움) 오른쪽 벽용으로 뒤집음.
+#   글씨는 앱이(azit.html SH_BOARD — 여기서 찍는 칠판 네 모서리를 그대로 옮겨 적음)
 MAXD = 192
 os.makedirs(OUT, exist_ok=True)
 for name, src, box, flip in JOBS:
     im = Image.open(os.path.join(SRC, src)).convert('RGB').crop(tuple(int(round(v)) for v in box))
     a = np.asarray(im).astype(np.int16)
+    if name == 'menu':
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        green = (g - r > 12) & (g - b > -4) & (g < 170)
+        l3, k3 = ndi.label(green); sz3 = ndi.sum(np.ones_like(l3), l3, np.arange(1, k3 + 1))
+        green = l3 == int(np.argmax(sz3)) + 1
+        board = ndi.binary_fill_holes(green)
+        board = ndi.binary_erosion(board, iterations=3)   # 테두리 그늘 선은 남김
+        fill = np.zeros(a.shape, float); wsum = ndi.gaussian_filter(green.astype(float), 14)
+        for ch in range(3): fill[..., ch] = ndi.gaussian_filter(a[..., ch] * green, 14) / np.maximum(wsum, 1e-3)
+        hole = board & ~ndi.binary_erosion(green, iterations=1) | (board & ~green)
+        hole = ndi.binary_dilation(hole, iterations=3) & board
+        a = a.copy(); a[hole] = np.clip(fill[hole], 0, 255).astype(np.int16)
+        im = Image.fromarray(a.astype(np.uint8))
     white = a.min(2) > 232
     lab, n = ndi.label(white)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
@@ -47,3 +63,10 @@ for name, src, box, flip in JOBS:
     out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
     out.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
     print(name, out.size)
+    if name == 'menu':   # 칠판 네 모서리(뒤집고 줄인 그림 점) — 왼위·오른위·오른아래·왼아래
+        bm = Image.fromarray((board[y0:y1, x0:x1] * 255).astype(np.uint8))
+        if flip: bm = bm.transpose(Image.FLIP_LEFT_RIGHT)
+        bm = np.asarray(bm.resize(out.size, Image.NEAREST)) > 127
+        xs2 = np.where(bm.any(0))[0]; xl, xr = xs2.min() + 1, xs2.max() - 1
+        cl, cr = np.where(bm[:, xl])[0], np.where(bm[:, xr])[0]
+        print('  board', [[int(xl), int(cl.min())], [int(xr), int(cr.min())], [int(xr), int(cr.max())], [int(xl), int(cl.max())]])

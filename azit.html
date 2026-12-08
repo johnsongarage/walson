@@ -8289,7 +8289,7 @@
   var SH_MENU = [{ e: '🥧', n: '개파이', img: 'pie' }, { e: '☕', n: '멍푸치노', img: 'puccino' }, { e: '🍠', n: '고구마 라떼', img: 'latte' }, { e: '🥤', n: '아이스 아메리카노', s: '아아', img: 'americano' }];
   var SH_MENU_LV4 = 4, SH_PIC = {};
   function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
-  if (SHOP) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
+  if (SHOP) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
   function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
     var im = SH_PIC[n]; if (!im) return false;
     var k = sz / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
@@ -8307,7 +8307,7 @@
     dogs: { host: [33, 22], guest: [60, 30] }, pose: { seat: '', flip: false }, turn: {},
     pos: { coffee_machine: { i: 10.8, j: 27.6 }, kitchen_chef: { i: 40, j: 12 }, hood_chef: { wall: 'R', u: 41, h: 57 },
       table_small: { i: 90, j: 16 }, treat_jar: { shelf: 40 }, cafe_cup: { shelf: 41 }, coffee_cup: { shelf: 42 },
-      sign_snack: { i: 4, j: 40 }, plant: { i: 95, j: 4 }, stamp_regular: { wall: 'R', u: 22, h: 96 },
+      sign_snack: { i: 4, j: 40 }, plant: { i: 95, j: 4 },
       neon_chihuahua: { wall: 'L', u: 12, h: 98 }, hanging_plant: { wall: 'L', u: 40, h: 120 }, garland: { corner: 1 }, nameplate: { wall: 'L', u: 78.6, h: 92 } } };
   SH_ROOM.items = Object.keys(SH_ROOM.pos);
   var SH_SAVE = SHOP ? (function () {
@@ -8599,6 +8599,27 @@
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
   }
+  // 메뉴판(12/08 가르시아 "줄 지우고 뒤집어서 써") — 받은 칠판의 가짜 글씨를 지우고 뒤집은 그림(_dev/shop-art-cut.py)을 오른쪽 벽에.
+  //   그림 기울기(art)를 벽 기울기 SR로 세로로 밀어 걸고, 글씨는 앱이 칠판 안(in — 그림 점 왼위·오른위·오른아래·왼아래)에 칠판 기울기대로 — 아아는 4단계부터
+  var SH_BOARD = { u: 7, h: 136, w: 62, art: 55 / 121, in: [[17, 21], [138, 76], [138, 172], [17, 116]] };
+  function shBoard() {
+    var im = SH_PIC.menu; if (!im) return;
+    var B = SH_BOARD, s = B.w / im.width, p = W('R', B.u, B.h), g = SHOP.g, n = shMenuN(g ? g.lv : SH_SAVE.pick);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, SR - B.art, 0, 1, 0, 0); ctx.scale(s, s);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0);
+    var iw = B.in[1][0] - B.in[0][0], ih = B.in[3][1] - B.in[0][1], rh = ih / (n + 1.2), fs = rh * 0.6;
+    ctx.translate(B.in[0][0], B.in[0][1]); ctx.transform(1, B.art, 0, 1, 0, 0);
+    ctx.fillStyle = '#f3efe2'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.font = '900 ' + (fs * 1.05).toFixed(1) + 'px Pretendard, sans-serif'; ctx.fillText('MENU', iw / 2, rh * 0.75);
+    ctx.textAlign = 'left'; ctx.font = '800 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+    for (var k = 0; k < n; k++) {
+      var y = rh * (1.6 + k), m = SH_MENU[k];
+      shIcon(ctx, m.img, 8 + rh * 0.45, y, rh * 0.9);
+      var room = iw - 14 - rh, tw = ctx.measureText(m.n).width;   // 긴 이름은 칠판 안에 들어가게 줄임
+      if (tw > room) { ctx.save(); ctx.translate(10 + rh, y); ctx.scale(room / tw, room / tw); ctx.fillText(m.n, 0, 0); ctx.restore(); } else ctx.fillText(m.n, 10 + rh, y);
+    }
+    ctx.restore();
+  }
   // ── 방 위 그림(render 끝 — 손님 말풍선·나르는 음료·점수·띠 글자) ──
   function shopTop() {
     if (!SHOP.pt) return;
@@ -8615,7 +8636,7 @@
       }
       ctx.globalAlpha = 1;
     }
-    shBell(t);
+    shBoard(); shBell(t);
     SHOP.dogs.slice().sort(function (a, b) { return P(a.i, a.j).y - P(b.i, b.j).y; }).forEach(function (c) {
       if (c.al <= 0 || !c.box) return;
       var hx = c.box.x + c.box.w / 2, hy = c.box.y;
