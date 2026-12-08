@@ -40,17 +40,20 @@
   var WALK_RULES = {
     maxAccuracyM: 50,      // 이보다 부정확한 GPS 점은 버림(튀는 점 때문에 거리가 부풀려지는 것 방지)
     maxWalkSpeedKmh: 15,   // 이보다 빠른 구간(차/자전거)은 산책 거리·발도장에서 뺌
-    minRewardMinutes: 5,   // 이보다 짧은 산책은 기록만 남고 보상 횟수엔 안 들어감
-    minRewardKm: 0.2
+    minRewardMinutes: 5    // 이보다 짧은 산책은 기록만 남고 보상 횟수엔 안 들어감 — 거리(예전 200m)는 안 본다(12/08 가르시아 "2번으로 가자": 시간이 뼈대)
   };
   // 화면 꺼짐(2026-09-26) · 주머니 산책(2026-11-16): 모바일 브라우저는 화면이 꺼지거나 다른 앱으로 가면 위치를 못 받는다.
-  // 끊긴 구간은 앞뒤 점을 직선으로 잇고, 걷는 속도면 거리·바로 판정에 넣는다(산책 끝 판정 analyzeWalk와 같은 기준).
+  // 끊긴 구간은 거리에 넣지 않고 지도에도 잇지 않는다(12/08 가르시아 "2번으로 가자" — 시간이 뼈대, 길은 화면을 켜 둔 동안만 덤으로.
+  // 예전 11/16 주머니 산책은 앞뒤 점을 직선으로 이어 걷는 속도면 거리에 넣었다).
   // 2026-11-16 가르시아 실사용 캡처: 30~50초 꺼졌던 곳이 실선 직선으로 나와 걸은 길처럼 보였다 → 30초로 낮춤
   var GAP_MS = 30 * 1000;
   // GPS 흔들림 거르기(2026-11-16 같은 캡처 — 건물 앞 작은 삼각형·갈고리 모양):
   //  ① 제자리 흔들림: 마지막으로 남긴 점에서 몇 m도 안 움직인 점은 길에 넣지 않는다(그 점의 '마지막으로 본 시각' s만 늘린다 — 서 있던 동안을 끊김으로 착각하지 않게)
   //  ② 튀었다 돌아온 점: A→B→C에서 B만 혼자 멀리 튀고 C가 A 근처로 돌아왔는데, 짧은 시간에 걷기로는 어려운 거리면 B를 지운다
   var JITTER = { minStepM: 5, maxStepM: 15, accFactor: 0.8, spikeMinM: 8, spikeMaxMs: 12000, spikeBackRatio: 0.35 };
+  //  ③ 다시 켰을 때 처음 튀는 위치(12/08): 시작·끊김 뒤 첫 위치는 바로 길에 넣지 않고 붙잡아 뒀다가, 다음 위치가 SETTLE_M 안에서
+  //     SETTLE_MS 안에 또 잡히면 그때부터 길에 넣는다(먼 데로 튀었으면 새 위치를 다시 붙잡음). 핀·응가 자리는 이 거르기와 상관없이 바로 쓴다
+  var SETTLE_M = 25, SETTLE_MS = GAP_MS;
   function seenT(p) { return p.s || p.t; }   // 그 자리에서 위치를 마지막으로 받은 시각(제자리 흔들림을 건너뛴 동안 늘어난다)
   // 앱이 아예 닫혀도(아이폰이 숨겨 둔 앱을 정리) 이어지게 진행 중인 산책을 이 휴대폰에만 저장한다. 시연 모드 산책은 저장 안 함.
   // 저장 모양(store.js activeRoute): { v:1, startedAt, samples:[[lat,lng,ms]], liveKm, visited, gapMs, savedAt }
@@ -87,6 +90,7 @@
     var walkKm = 0, fastKm = 0, walkingPoints = [];
     for (var i = 1; i < samples.length; i++) {
       var a = samples[i - 1], b = samples[i];
+      if (b.t - seenT(a) > GAP_MS) continue;   // 끊긴 구간(화면이 꺼졌거나 다른 앱)은 거리에 안 넣는다(12/08)
       var km = haversineKm(a.c, b.c), hours = (b.t - a.t) / 3600000;
       if (hours <= 0) continue;
       if (km / hours > WALK_RULES.maxWalkSpeedKmh) fastKm += km;
@@ -121,6 +125,7 @@
   var friendMarks = []; // 친구 만난 자리(12/03 가르시아 "1,2,3,4 진행" — 고르기 판 [친구]) — 같은 모양, 이 휴대폰 안에만
   var walkNotes = [];   // 산책 중 남긴 한 줄(12/03 같은 때 — 고르기 판 [한 줄]) — [{ t, text }] 자리는 안 남김. 그날 별의 '내 한 줄'로(star-memory.js)
   var routeSavedAt = 0;
+  var settleHold = null;   // ③ 시작·끊김 뒤 붙잡아 둔 첫 위치 { c, t }
   var locationExplained = false;
 
   // ── 화면에 알리기(init으로 받은 것) ──
@@ -229,6 +234,15 @@
     var t = pos.timestamp || Date.now();
     var last = routeSamples[routeSamples.length - 1];
     if (last && t <= seenT(last)) { notifyFix(false); return; }   // 이미 받은 시각의 위치(브라우저가 기억해 둔 것)는 길에 넣지 않는다(화면은 미션 카드만)
+    // ③ 시작·끊김 뒤 첫 위치는 붙잡아 두고, 가까이에서 한 번 더 잡히면 그때 길에 넣는다(12/08)
+    if (!last || t - seenT(last) > GAP_MS) {
+      var hold = settleHold;
+      if (!hold || t - hold.t > SETTLE_MS || t <= hold.t || haversineKm(hold.c, coord) * 1000 > SETTLE_M) {
+        settleHold = { c: coord, t: t };
+        notifyFix(true); return;
+      }
+    }
+    settleHold = null;
     // ① 제자리 흔들림 — 끊김(GAP_MS) 뒤가 아니고, 마지막 점에서 정확도만큼도 안 움직였으면 길에 안 넣고 시각만 늘린다
     if (last && t - seenT(last) <= GAP_MS) {
       var stepM = Math.min(JITTER.maxStepM, Math.max(JITTER.minStepM, (pos.coords.accuracy || 0) * JITTER.accFactor));
@@ -244,16 +258,11 @@
       if (gap > GAP_MS) {
         walkGapMs += gap;
         var gapMin = Math.max(1, Math.round(gap / 60000));
-        emit('onNotice', fast
-          ? '다시 이어서 기록해요 · 그 사이 ' + gapMin + '분은 걷는 속도보다 빨라서 거리에서 뺐어요.'
-          : '다시 이어서 기록해요 · 그 사이 ' + gapMin + '분(' + kmText(segKm) + ')은 직선으로 셌어요.', fast ? 'warn' : 'info');
+        emit('onNotice', '다시 이어서 그려요 · 그 사이 ' + gapMin + '분도 산책 시간엔 들어가요.', 'info');
       }
-      // 산책 중 바로 판정 — 차·자전거 속도 구간만 뺀다. 끊긴 구간도 걷는 속도면 직선으로 넣는다(주머니 산책)
-      if (!fast) {
-        liveKm += segKm;
-        var eligibleNow = (nowMs() - walkStartTime) / 60000 >= WALK_RULES.minRewardMinutes && liveKm >= WALK_RULES.minRewardKm;
-        checkLiveStamp(coord, eligibleNow);
-      }
+      // 산책 중 바로 판정 — 차·자전거 속도 구간과 끊긴 구간은 거리에서 뺀다(12/08 — 끊긴 구간을 직선으로 세지 않음)
+      if (!fast && gap <= GAP_MS) liveKm += segKm;
+      if (!fast) checkLiveStamp(coord, (nowMs() - walkStartTime) / 60000 >= WALK_RULES.minRewardMinutes);
     }
     notifyFix(true);
     saveActiveRoute(false);
@@ -469,7 +478,7 @@
         durationMin = movedMin;
       }
     }
-    var rewardEligible = durationMin >= WALK_RULES.minRewardMinutes && distanceKm >= WALK_RULES.minRewardKm;
+    var rewardEligible = durationMin >= WALK_RULES.minRewardMinutes;   // 시간만(12/08 — 화면을 끄고 걸으면 거리가 짧게 나와서)
     if (!saveWalkRecord(distanceKm, durationMin, routeCoords, analysis.walkingPoints, rewardEligible, Math.round(walkGapMs / 60000), opts.endMs)) { saveFailed(opts); return; }
     // 통계: 걸은 시간은 구간만, 발도장은 새로 찍힌 개수만(어느 장소인지는 보내지 않는다)
     if (window.WalsonTrack && !isDemo()) {
@@ -497,7 +506,7 @@
   function startWalk() {
     if (!navigator.geolocation) { alert('이 브라우저에서는 위치 정보를 사용할 수 없어요.'); leaving = true; location.replace('go.html'); return; }
     if (!isDemo()) window.WalsonTrack && WalsonTrack.send('walk_start', { mode: 'gps' });
-    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = []; friendMarks = []; walkNotes = [];
+    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = []; friendMarks = []; walkNotes = []; settleHold = null;
     walkStartTime = nowMs();
     enterWalking('start');   // 화면: 화면 켜 두기·출발 시각·시계·주머니 안내
     notifyFix(false);        // 화면: 미션 카드
@@ -549,7 +558,7 @@
     enterWalking('resume');   // 화면: 화면 켜 두기·출발 시각·시계
     freshFix();
     notifyFix(false);         // 화면: 미션 카드
-    emit('onNotice', '산책을 이어서 기록해요. 닫혀 있던 동안은 직선으로 이어져요.', 'info');
+    emit('onNotice', '산책을 이어서 기록해요. 닫혀 있던 동안도 시간엔 들어가요.', 'info');
     saveActiveRoute(true);
   }
 

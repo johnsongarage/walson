@@ -213,7 +213,7 @@
   }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="site-config.js?v=14"></script>
@@ -351,8 +351,8 @@
 <script src="azit-room.js?v=66"></script>
 <script src="walk-gift.js?v=10"></script>
 <script>if (window.WalsonGift) WalsonGift.mount(document.getElementById('gift-slot'));</script>
-<script src="walk-stars.js?v=32"></script>
-<script src="star-memory.js?v=8"></script>
+<script src="walk-stars.js?v=33"></script>
+<script src="star-memory.js?v=9"></script>
 <script src="walk-edit.js?v=8"></script>
 <script src="walk-voice.js?v=5"></script>
 <script src="steady-stamp.js?v=7"></script>
@@ -400,7 +400,8 @@
   document.getElementById('sum-min').textContent = walk.durationMin || 0;
   // 분 · km · 출발 시각(시안 ⑭) — 출발 시각은 2026-11-16부터 기록에 남긴다(그 전 기록은 없음)
   var rest = [];
-  if (walk.distanceKm) rest.push(walk.distanceKm.toFixed(1) + 'km');
+  var shownKm = WalsonStore.kmShown(walk);   // 길이 충분히 이어졌을 때만(12/08)
+  if (shownKm) rest.push(shownKm.toFixed(1) + 'km');
   if (typeof walk.startedAt === 'number') {
     var st = new Date(walk.startedAt);
     rest.push(st.getHours() + '시 ' + (st.getMinutes() < 10 ? '0' : '') + st.getMinutes() + '분 출발');
@@ -411,7 +412,7 @@
   var todayMin = 0, todayCount = 0;
   walks.forEach(function (w) { if (w.date === walk.date) { todayMin += w.durationMin || 0; todayCount += 1; } });
   var subLines = [];
-  if (!timeOnly && walk.gapMin > 0) subLines.push({ t: '화면이 꺼져 있던 ' + walk.gapMin + '분은 직선으로 이어서 셌어요', href: 'location-guide.html#off', link: '기준 ›' });
+  if (!timeOnly && walk.gapMin > 0) subLines.push({ t: '화면이 꺼져 있던 ' + walk.gapMin + '분은 시간만 셌어요', href: 'location-guide.html#off', link: '기준 ›' });
   if (walk.autoEnded && walk.endedAt) {   // 끝내기를 깜빡해서 저절로 끝난 산책(12/03 walk-engine.js autoEnd)
     var ea = new Date(walk.endedAt);
     subLines.push({ t: ea.getHours() + '시 ' + (ea.getMinutes() < 10 ? '0' : '') + ea.getMinutes() + '분에 끝난 걸로 저장했어요', href: 'location-guide.html#forgot', link: '기준 ›' });
@@ -549,11 +550,9 @@
       return;
     }
     if (walk.rewardEligible === false) {
-      // 짧은 길 기록 산책 — 5분은 넘었지만 200m가 안 됐으면 주민증만 자라고 발도장은 없다
-      if (counted) { cardRows(); if (R.STAMPS_ON) note('200m 미만이라 발도장 없음', 'got-hint'); }
+      // 짧은 산책 — 12/08부터 시간(5분)만 본다(예전 200m 조건은 뺐다 · 화면을 켜 두라고 재촉하지 않음). counted는 예전 기록(5분 넘고 200m 미만)
+      if (counted) cardRows();
       else note('5분 미만이라 ' + (R.STAMPS_ON ? '발도장·' : '') + '워킹패스 성장 제외', 'got-hint');
-      // 화면이 꺼져 있던(다른 앱) 동안 길이 끊겨 거리가 모자랐을 수 있다 — 앱을 켜 두거나 여기 찍기(11/17)
-      if (walk.gapMin > 0) note('화면이 꺼진 동안은 길이 끊겨요 · 앱을 켜 두고 걸어요', 'got-hint');
     } else {
       var all = R.missions ? R.missions(now) : [];
       var doneBefore = R.missions ? R.missions(before).filter(function (m) { return m.done; }).length : 0;

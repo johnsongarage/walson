@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="왈슨">
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -237,7 +237,7 @@
 <script src="mission-alert.js?v=2"></script>
 <script src="walk-screen.js?v=6"></script>
 <script src="end-fx.js?v=1"></script>
-<script src="walk-engine.js?v=12"></script>
+<script src="walk-engine.js?v=13"></script>
 </head>
 <body>
 
@@ -266,9 +266,9 @@
   </header>
   <!-- 끄지 말고 걷기 안내(12/03 가르시아 "꺼도 되나 보다 하고 전원을 끄는 게 문제 · 안내 글씨가 많아지는 걸 경계" → "이대로"):
        처음 3번 산책은 10초 보였다가 아이콘만, 그다음부터는 처음부터 아이콘만(전원 버튼에 빗금). 누르면 언제든 한 줄이 다시 펼쳐짐 -->
-  <p class="ws-tip" id="pocket-tip" role="button" tabindex="0" aria-label="끄거나 다른 앱 가면 길 기록이 잠깐 끊겨요">
+  <p class="ws-tip" id="pocket-tip" role="button" tabindex="0" aria-label="꺼도 시간은 재요 · 길은 켜 둔 동안만 그려요">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/><path d="M4 20L20 4" stroke-width="2.2"/></svg>
-    <span id="pocket-tip-text">끄거나 다른 앱 가면 길 기록이 잠깐 끊겨요</span>
+    <span id="pocket-tip-text">꺼도 시간은 재요 · 길은 켜 둔 동안만 그려요</span>
   </p>
   <main class="ws-clock-area">
     <span class="ws-who" id="who">산책 중</span>
@@ -535,7 +535,7 @@
   // 끊겼다 돌아왔을 때 한 마디(12/03) — 그 산책에서 처음 한 번, 이 휴대폰에서 두 번까지만
   var GAP_TIP_KEY = 'walson_gap_tip_n', GAP_TIP_MAX = 2, gapTipped = false;
   function gapTail(text) {
-    if (gapTipped || !/^다시 이어서 기록해요 · 그 사이 .*직선으로 셌어요.$/.test(text)) return text;
+    if (gapTipped || !/^다시 이어서 그려요 · 그 사이 /.test(text)) return text;
     var n = 0; try { n = +localStorage.getItem(GAP_TIP_KEY) || 0; } catch (e) { return text; }
     if (n >= GAP_TIP_MAX) return text;
     gapTipped = true;
@@ -599,7 +599,7 @@
         .bindPopup(InfraPins.popupEl(pin, null), InfraPins.POPUP_OPTS).addTo(placeLayer);
     });
   }
-  // 걸은 길: 걷는 구간은 실선, 화면이 꺼져 있던 동안(GAP_MS 넘게 끊김)은 점선으로
+  // 걸은 길: 화면을 켜 둔 동안 걸은 구간만 실선 — 꺼져 있던 동안(GAP_MS 넘게 끊김)은 잇지 않는다(12/08 가르시아 "2번으로 가자" — 예전 점선 직선은 안 간 길처럼 보임)
   function drawMap(fit) {
     var s = E.state(), routeSamples = s.routeSamples, routeCoords = s.routeCoords, lastFix = s.lastFix;
     routeLayer.clearLayers();
@@ -610,7 +610,6 @@
       var a = routeSamples[i - 1], b = routeSamples[i];
       if (b.t - E.seenT(a) > E.GAP_MS) {
         if (run.length > 1) lines.push({ latlngs: run, dashed: false });
-        lines.push({ latlngs: [a.c, b.c], dashed: true });
         run = [b.c];
       } else {
         if (!run.length) run.push(a.c);

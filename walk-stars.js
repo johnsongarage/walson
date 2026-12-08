@@ -136,7 +136,7 @@
     var cfg = rewardCfg(), byDay = {}, keys = [], list = [];
     walks.forEach(function (w) {
       if (!w || typeof w.date !== 'string' || w.date.slice(0, 7) !== ym || !starWalk(w, cfg)) return;
-      var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: Number(w.distanceKm) || 0, n: 1, h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
+      var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: (window.WalsonStore && WalsonStore.kmShown ? WalsonStore.kmShown(w) : 0), n: 1, h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
       list.push(one);
       if (!byDay[w.date]) { byDay[w.date] = []; keys.push(w.date); }
       byDay[w.date].push(one);
