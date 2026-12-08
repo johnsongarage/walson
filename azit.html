@@ -2985,7 +2985,7 @@
 
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
   // 멍카페 가게(12/08 — 아래 '멍카페 가게 모드' 블록): azit.html?shop=cafe면 가게 방을 모델하우스 맨 뒤에 붙여 그 방으로(내 방은 그대로)
-  var SHOP = /[?&]shop=cafe\b/.test(location.search) && !HE ? { v: 0, live: false, dogs: [], slot: [null, null, null], line: [] } : null;
+  var SHOP = /[?&]shop=cafe\b/.test(location.search) && !HE ? { v: 0, live: false, dogs: [], slot: [null, null, null], line: [], banQ: [] } : null;
   function meModel() {
     return { me: true, name: myName || '우리 개', dog: (PLAY_DOG && AZ.byId(AZ.DOGS, PLAY_DOG) ? PLAY_DOG : myDogId()), theme: state.theme, acc: AZ.accOn(state, prog),
       level: prog.level, rank: prog.rank, items: playItems(AZ.placedItems(state, prog)), open: true };   // playItems — ?play= 시험 판에서만 책상·간식 통을 잠깐(저장 안 함)
@@ -8286,7 +8286,7 @@
   // 규칙(단계·목표·피버·단골·단체·점수·칭호)과 저장 칸(walson_cafe_rush)은 cafe-rush.html과 같다(intro = 긴 인트로를 봤는지만 더함).
   // 산책과 묶지 않음(판 수 제한·입장료·보상 없음). 다음: 카툰 가게 에셋(카운터·메뉴판·진열장·벽·바닥·바리스타 옷) → 요리사·배달 러시도 같은 틀로.
   var SH_MENU = [{ e: '🥧', n: '개파이' }, { e: '☕', n: '멍푸치노' }, { e: '🍠', n: '고구마 라떼' }];
-  var SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6;
+  var SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -8395,11 +8395,18 @@
       else host.hop = Math.round(Math.abs(Math.sin(Math.PI * a / (hp.per || hp.sec))) * hp.h);
     }
     if (copter && copter.how === 'shop' && SHOP.cpSkip) { SHOP.cpSkip = false; copter.t0 = nowSec() - copter.P.M.crouch.t0; }   // 피버 — 바로 웅크렸다 날기
+    if (SHOP.banQ.length && (!SHOP.ban || nowSec() - SHOP.ban.t >= 1.3)) { var nb = SHOP.banQ.shift(); SHOP.ban = { txt: nb.txt, gold: nb.gold, t: nowSec() }; }   // 밀린 띠
     var g = SHOP.g;
-    SHOP.live = !!(SHOP.intro || (g && g.on) || SHOP.dogs.length || SHOP.pops.length || SHOP.flies.length || SHOP.hop || (SHOP.ban && nowSec() - SHOP.ban.t < 1.5));
+    SHOP.live = !!(SHOP.intro || (g && g.on) || SHOP.dogs.length || SHOP.pops.length || SHOP.flies.length || SHOP.hop || SHOP.banQ.length || (SHOP.ban && nowSec() - SHOP.ban.t < 1.5));
     shHud();
   }
-  function shBanner(txt, gold) { SHOP.ban = { txt: txt, gold: !!gold, t: nowSec() }; }
+  // 띠는 하나씩(12/08 — 단골 띠가 피버 띠를 덮었다): 앞 띠를 아직 읽는 중이면 끝난 뒤에. 금색(피크타임·피버)은 바로 — 막 뜬 띠는 그 뒤로 미룸. now = 건너뛰기처럼 곧바로
+  function shBanner(txt, gold, now) {
+    var cur = SHOP.ban, age = cur ? nowSec() - cur.t : 9, b = { txt: txt, gold: !!gold, t: nowSec() };
+    if (now || age >= 0.9) { SHOP.ban = b; return; }
+    if (b.gold && !cur.gold) { SHOP.ban = b; if (age < 0.6) SHOP.banQ.unshift({ txt: cur.txt, gold: cur.gold }); return; }
+    SHOP.banQ.push({ txt: txt, gold: !!gold });
+  }
   function shShake() { var w = $('roomwrap'); w.classList.remove('shk'); void w.offsetWidth; w.classList.add('shk'); setTimeout(function () { w.classList.remove('shk'); }, 320); }
   function shHeadOf(d) { var b = d.box; return b ? { x: b.x + b.w / 2, y: b.y } : (function () { var p = P(d.i, d.j); return { x: p.x, y: p.y - DOG_VIS * (d.sk || 1) }; })(); }
   function shPop(d, txt, col, big, dy) { var h = shHeadOf(d); SHOP.pops.push({ x: h.x, y: h.y - 6 - (dy || 0), txt: txt, col: col, big: !!big, t: nowSec() }); }
@@ -8430,7 +8437,7 @@
       c.i = c.ti; c.j = c.tj; c.ent = true; c.al = 1; c.v = 0; c.amp = 0;
       if (c.st === 'go') shArrive(c);
     });
-    if (!it.s2) shBanner('피크타임!', true);
+    if (!it.s2) { SHOP.banQ = []; shBanner('피크타임!', true, true); }
     shBegin();
   }
   function shBegin() {
@@ -8556,7 +8563,7 @@
   function shStart() {
     if (SHOP.intro || (SHOP.g && SHOP.g.on)) return;
     refreshModel();   // 그사이 받은 옷·사진 그림이 있으면
-    SHOP.dogs = []; SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.pops = []; SHOP.flies = []; SHOP.ban = null; SHOP.hop = null; SHOP.cpSkip = false;
+    SHOP.dogs = []; SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.pops = []; SHOP.flies = []; SHOP.ban = null; SHOP.banQ = []; SHOP.hop = null; SHOP.cpSkip = false;
     hideReact();
     var lv = SH_SAVE.pick, sp = shSpeed(lv);
     SHOP.g = { lv: lv, sp: sp, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
@@ -8644,9 +8651,9 @@
     });
     ctx.globalAlpha = 1;
     var bn = SHOP.ban;
-    if (bn && t - bn.t < 1.3) {   // 띠 글자
+    if (bn && t - bn.t < 1.3) {   // 띠 글자 — 화면 위쪽(12/08 가르시아 "띠 위로 옮기고": 가운데쯤이면 피버 때 날아오르는 우리 개를 가렸다)
       var bk = (t - bn.t) / 1.3, bs = bk < 0.12 ? 0.6 + 0.4 * (bk / 0.12) : 1;
-      ctx.save(); ctx.translate(OX + VW / 2, OY + VH * 0.36); ctx.scale(bs, bs); ctx.globalAlpha = bk > 0.8 ? (1 - bk) / 0.2 : 1;
+      ctx.save(); ctx.translate(OX + VW / 2, OY + VH * SH_BAN_Y); ctx.scale(bs, bs); ctx.globalAlpha = bk > 0.8 ? (1 - bk) / 0.2 : 1;
       ctx.font = '900 16px Pretendard, sans-serif';
       var tw = ctx.measureText(bn.txt).width + 28;
       ctx.fillStyle = bn.gold ? '#c99a2e' : '#a3466a'; shRR(ctx, -tw / 2, -14, tw, 28, 14); ctx.fill();
