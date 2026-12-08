@@ -554,11 +554,13 @@
     // 바탕은 [동네]와 같은 벡터 지도(12/08) — 늦게 도착하니 붙는 순간 잡아 둔다. 못 받으면 원래 그림 지도(site-config.js mapTiles)
     map.on('layeradd', function (e) {
       // map-vector.js는 addTo 뒤에 WalsonVectorLayer를 적어서, 붙는 순간엔 벡터 층인지 모양(getMaplibreMap)으로 본다
-      if (!e.layer || !e.layer.getMaplibreMap || basicTiles === e.layer) return;
+      // 도트 위 이름표 층(pixel-map.js createLabels, 판 pixelLabels)도 같은 엔진이라 바탕 판(tilePane)인 것만
+      if (!e.layer || !e.layer.getMaplibreMap || basicTiles === e.layer || (e.layer.options && e.layer.options.pane !== 'tilePane')) return;
       basicTiles = e.layer;
       baseArrived(e.layer, true);
+      if (mapStyle === 'pixel') map.removeLayer(e.layer);   // 그사이 도트로 바꿨으면 도착하는 대로 뺀다([동네]와 같게)
     });
-    if (window.WalsonVectorTiles) WalsonVectorTiles(map, function (m) { basicTiles = WalsonMapTiles(m); baseArrived(basicTiles, false); });
+    if (window.WalsonVectorTiles) WalsonVectorTiles(map, function (m) { basicTiles = WalsonMapTiles(m); baseArrived(basicTiles, false); if (mapStyle === 'pixel') m.removeLayer(basicTiles); });
     else { basicTiles = WalsonMapTiles(map); baseArrived(basicTiles, false); }
     // 도트 지도(2026-11-22): 기본은 위 그림 지도, 설정 판의 지도 모양으로 바꾸고 고른 것은 이 휴대폰에 기억한다([동네]와 같이 씀).
     // 도트 칸 색은 OpenStreetMap 그림 색을 기준으로 나누므로 pixel-map.js는 OSM 타일을 직접 받는다.
@@ -692,10 +694,16 @@
   }
   function setMapStyle(v) {
     mapStyle = v === 'pixel' ? 'pixel' : 'basic';
-    // 기본 지도는 도트 아래에 늘 깔아 둔다(12/08 가르시아 "도트·지도 오고 가면 하얀 화면" — 도트 칸은 OSM 그림을 받아 만들어서
-    // 휴대폰에서 못 받으면 빈칸: 가려 두면 하얗고, 깔아 두면 그 자리에 기본 지도가 비친다)
-    if (mapStyle === 'pixel') pixelTiles.addTo(map);
-    else map.removeLayer(pixelTiles);
+    // [동네](town.html)와 같게 바탕을 빼고 붙인다(12/08 가르시아 "아직도 하얀 화면 — 동네 탭엔 문제없잖아"):
+    // 벡터 지도를 가리거나 도트 아래에 깔아 두면 휴대폰이 지도 그림판 + 도트 칸 그림을 한꺼번에 들고 있어 그림 메모리가 모자라 하얘진다.
+    // 빼면 벡터 지도 엔진이 통째로 정리되고, 다시 붙일 때 새로 만든다(색은 repaint가 options.style에 남겨 둔 것)
+    if (mapStyle === 'pixel') {
+      if (basicTiles && map.hasLayer(basicTiles)) map.removeLayer(basicTiles);
+      pixelTiles.addTo(map);
+    } else {
+      if (map.hasLayer(pixelTiles)) map.removeLayer(pixelTiles);
+      if (basicTiles && !map.hasLayer(basicTiles)) basicTiles.addTo(map);
+    }
     document.body.classList.toggle('map-pixel', mapStyle === 'pixel');
     pixelRoute.setEnabled(mapStyle === 'pixel');
     // 길·장소 이름은 도트 지도에서만(그림 지도엔 이름이 원래 있다)
