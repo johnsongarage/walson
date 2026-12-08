@@ -362,7 +362,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 
 ## C5안 — C4 다섯 장 보고 (12/08)
 
-C4 결과: 검은 포메 아기 ○(손 빼고 둥글게, 검은데도 눈코 읽힘) · 털 민 포메 ○(짧은 콩 몸·짧은 꼬리 — C3의 고양이 몸 고쳐짐) · 블루힐러 △(얼룩이 큰 무리로 줄었지만 고개를 옆으로 돌림) · 허스키 △(어른 얼굴은 살았는데 **두 눈 다 파란데 그림자 진 눈을 갈색으로** — 가르시아 "눈 색이 다른 게 아니라 그림자") · 셰퍼드 △(다 큰 개답지만 치비 비율이 아님 — 머리가 키의 30%쯤, 작은 개들과 그림체가 갈림). C5 = C4에서 짝눈 줄을 '그림자는 색이 아님, 밝은 쪽 눈 색으로'로 바꾸고 · 머리 45~50%는 큰 개도 똑같이(큰 건 앱이 키로) · 옆모습 금지.
+C4 결과: 검은 포메 아기 ○(손 빼고 둥글게, 검은데도 눈코 읽힘) · 털 민 포메 ○(짧은 콩 몸·짧은 꼬리 — C3의 고양이 몸 고쳐짐) · 블루힐러 △(얼룩이 큰 무리로 줄었지만 고개를 옆으로 돌림) · 허스키 △(어른 얼굴은 살았는데 **두 눈 다 파란데 그림자 진 눈을 갈색으로** — 가르시아 "눈 색이 다른 게 아니라 그림자") · 셰퍼드 △(다 큰 개답지만 치비 비율이 아님 — 머리가 키의 30%쯤, 작은 개들과 그림체가 갈림). C5 = C4에서 짝눈 줄을 '그림자는 색이 아님, 밝은 쪽 눈 색으로'로 바꾸고 · 머리 45~50%는 큰 개도 똑같이(큰 건 앱이 키로) · 옆모습 금지 · (같은 날) 북실한 털 줄을 '사진 털 모양 그대로, 곧은 털은 끝이 살짝 뾰족한 뭉치 — 둥근 구름은 사진에 곱슬이 보일 때만'으로(포메가 비숑 같은 구름으로 나와서; 미용 규칙은 넣지 않음 — 가르시아 "그 개의 특색을 따라가게").
 
 시험: 허스키 · 셰퍼드 · 블루힐러(셋 다 같은 사진) — 나머지는 C4로 충분.
 
@@ -392,7 +392,7 @@ EARS: copy each ear's real angle, not the breed's usual ear: fully upright, stic
 COAT COLORS: copy every color area, patch, mask, saddle and white blaze in the same place and the same size. Speckled, ticked, roan, merle or spotted coats: group the small spots into a few big soft patches (at most about eight on the whole dog) in the same colors and roughly the same places - never dozens of tiny dots. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
 HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay slimmer than the head. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek. Keep the silhouette type, drawn with a few big smooth curves.
 FUR TEXTURE - simple, by the coat type in the photo, and only on the outline (no fur lines inside the body):
-- fluffy double coat: a few big soft round-pointed bumps around the head and chest;
+- fluffy double coat: the outline follows the fur shape the photo shows - straight fluffy fur sticks out as a few soft POINTED tufts (like a soft star or flame edge), never round cloud bumps. Round scalloped curls only when the photo clearly shows curly fur;
 - curly or cotton coat (poodle, bichon, doodle): the outline is a chain of soft round curls; no pointed tufts;
 - wiry coat: a few short jagged bumps; beard and eyebrows only if the photo shows them, as one simple shape each;
 - long silky coat: two or three big smooth locks falling downward;
