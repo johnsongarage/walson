@@ -3,18 +3,18 @@
 window.WALSON_SHOP = {
   "furn": {
     "counter": {
-      "i": 18.7,
-      "j": 44.9,
+      "i": 19,
+      "j": 42.3,
       "w": 151
     },
     "rope": {
-      "i": 6.8,
-      "j": 64.4,
+      "i": 7.9,
+      "j": 64,
       "w": 60
     },
     "beans": {
-      "i": 88.6,
-      "j": 43.1,
+      "i": 92.6,
+      "j": 42.5,
       "w": 26
     }
   },
@@ -23,6 +23,11 @@ window.WALSON_SHOP = {
       "i": 52,
       "j": 42,
       "w": 9
+    },
+    "coffee": {
+      "i": 34,
+      "j": 40,
+      "w": 24
     }
   },
   "board": {
@@ -63,23 +68,22 @@ window.WALSON_SHOP = {
       238
     ],
     "door": [
-      60,
-      232
+      101.7,
+      204.4
     ]
   },
   "room": {
     "pos": {
       "plant": {
-        "i": 7.9,
-        "j": 40.6
-      },
-      "shelf": {
-        "wall": "L",
-        "u": 47,
-        "h": 66
+        "i": 11.9,
+        "j": 39.6
       },
       "garland": {
         "corner": 1
+      },
+      "sign_snack": {
+        "i": 3,
+        "j": 47.2
       },
       "cafe_cup": {
         "shelf": 41
@@ -89,39 +93,55 @@ window.WALSON_SHOP = {
       },
       "neon_chihuahua": {
         "wall": "L",
-        "u": 23.1,
-        "h": 50.1
+        "u": 16.6,
+        "h": 74.2
+      },
+      "daisy": {
+        "i": 3.4,
+        "j": 40.8
+      },
+      "cactus": {
+        "i": 82.7,
+        "j": 42.4
       },
       "hanging_plant": {
         "wall": "L",
-        "u": 4,
-        "h": 113.5
-      },
-      "frame_dog": {
-        "wall": "L",
-        "u": 34.7,
-        "h": 91.9
+        "u": 38.3,
+        "h": 112.3
       },
       "kitchen_chef": {
-        "i": 40,
-        "j": 12
+        "i": 44.9,
+        "j": 12.7
       },
       "hood_chef": {
         "wall": "R",
         "u": 41,
         "h": 57
       },
+      "record_player": {
+        "i": 92,
+        "j": 30
+      },
       "table_small": {
-        "i": 88.2,
-        "j": 22.8
+        "i": 88.3,
+        "j": 16.9
       },
       "coffee_cup": {
         "shelf": 42
       }
     },
-    "theme": "night",
+    "theme": "jelly",
     "turn": {
       "sign_snack": "L"
+    },
+    "floor": {
+      "m": "carpet",
+      "h": 89,
+      "t": 0.3
+    },
+    "kit": {
+      "L:0,3": "door",
+      "R:2,0": "big"
     }
   }
 };
