@@ -2330,14 +2330,26 @@
     var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
     return c;
   }
-  function dogBitmap(id, x2) {   // x2 = 두 배 크기(기울이거나 찌그러뜨려 그릴 때 — 큰 그림에서 줄여 그려야 덜 뭉개진다)
-    var key = id + '@' + Z + (x2 ? 'x2' : '');
+  // 견종 크기별 방 키(12/08 가르시아 "대형견은 얼굴이 커지면 작아 보일 수도" → "둘 다 진행해줘"): 그림은 귀엽게(머리 크게) 그리고
+  // 큰 개인 건 방에서 그리는 키로 — 내 방에서만, 프로필 크기(대표 profile.size · 같이 사는 아이 others[].size). 친구 방·모델하우스는 1배.
+  // 시험: azit.html?dogk=1.25 (대표 강아지만)
+  var SIZE_K = { small: 0.9, medium: 1, large: 1.25 };
+  var DOGK_TRY = parseFloat((location.search.match(/[?&]dogk=([\d.]+)/) || [])[1]) || 0;
+  function sizeK(d) {
+    if (!d || view !== -1 || HE) return 1;
+    if (d === host && DOGK_TRY) return Math.max(0.5, Math.min(2, DOGK_TRY));
+    var z = d === host ? profile.size : d.kid && d.prof ? d.prof.size : '';
+    return SIZE_K[z] || 1;
+  }
+  function dogBitmap(id, x2, k) {   // x2 = 두 배 크기(기울이거나 찌그러뜨려 그릴 때 — 큰 그림에서 줄여 그려야 덜 뭉개진다) · k = 견종 크기 배율(sizeK)
+    k = k || 1;
+    var key = id + '@' + Z + (x2 ? 'x2' : '') + (k !== 1 ? '*' + k : '');
     if (key in dogCache) return dogCache[key];
     var s = dogSrc[id];
     if (!s) return null;
-    var im = s.im, vis = DOG_VIS * (s.h || 1);   // s.h = 옷 입은 견종 컷 높이 ÷ 앉은 컷 높이(JOB_CUTS)
+    var im = s.im, vis = DOG_VIS * k * (s.h || 1);   // s.h = 옷 입은 견종 컷 높이 ÷ 앉은 컷 높이(JOB_CUTS)
     // 워킹패스 사진 도트가 옆으로 길면(누운 사진) 너무 넓어지지 않게 — 폭을 키의 1.4배까지로
-    if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * 1.4 * im.naturalHeight / im.naturalWidth;
+    if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * k * 1.4 * im.naturalHeight / im.naturalWidth;
     var hh = Math.round(vis * Z * (x2 ? 2 : 1)), wd = Math.round(im.naturalWidth * hh / im.naturalHeight), c;
     if (s.px && hh >= im.naturalHeight) {
       // 11/29 점 하나가 화면 픽셀 정수 배가 아니면(예: 122점 → 132픽셀) 그냥 점째 키우면 어떤 점은 1줄·어떤 점은 2줄로 들쭉날쭉 —
@@ -2481,8 +2493,8 @@
   function drawDog(d, dogId, px, py) {
     d.headX = null; d.gid = dogId; d.cutId = null;
     if (copter && d === host && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
-    var cn = jobCut(d, dogId, nowSec()), b = cn && dogBitmap(dogId + '~' + cn);
-    if (b) { d.cutId = dogId + '~' + cn; dogId = d.cutId; } else b = dogBitmap(dogId);
+    var sk = sizeK(d), cn = jobCut(d, dogId, nowSec()), b = cn && dogBitmap(dogId + '~' + cn, false, sk);
+    if (b) { d.cutId = dogId + '~' + cn; dogId = d.cutId; } else b = dogBitmap(dogId, false, sk);
     if (!b) { d.box = null; return py - DOG_VIS; }
     var w = b.width / Z, h = b.height / Z;
     var sink = d.sink || 0;   // 방석에 앉은 만큼 내려앉음(11/24) — 앉는 점 아래로 내려간 다리는 방석 앞에 가려진다
@@ -2507,7 +2519,7 @@
       var fy = py + 1 - p.lift;
       ctx.save(); d.tf = { flip: d.flip }; d.flip = vis;   // render가 머리 장식·문 공까지 그린 뒤 되돌린다
       ctx.translate(px, fy); ctx.rotate(p.rot); ctx.scale(p.sx * Math.max(0.02, Math.abs(p.fx)), p.sy); ctx.translate(-px, -fy);
-      x2 = px - w / 2; top2 = fy - h; img = dogBitmap(dogId, true) || b;
+      x2 = px - w / 2; top2 = fy - h; img = dogBitmap(dogId, true, sk) || b;
     }
     ctx.save();
     ctx.imageSmoothingEnabled = !plain; if (!plain) ctx.imageSmoothingQuality = 'high';
@@ -5504,7 +5516,7 @@
     return { x: r.x0 + r.cx - fx * w, top: r.y0 + r.chin - f[2] * h, w: w, h: h, ax: fx, ay: f[1] };
   }
   function floorPose(d, dogId, px, py) {   // 바닥 (px, py)에 선 보통 강아지(drawDog와 같은 크기·자리)
-    var b = dogBitmap(dogId); if (!b) return null;
+    var b = dogBitmap(dogId, false, sizeK(d)); if (!b) return null;
     var w = b.width / Z, h = b.height / Z, hdd = heads[dogId];
     return { x: px - w / 2, top: py - h + 1, w: w, h: h, ax: hdd ? (d.flip ? 1 - hdd.hx : hdd.hx) : 0.5, ay: hdd ? hdd.hy : 0 };
   }
@@ -7192,12 +7204,13 @@
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
   function drawCopter(d, dogId, px, py) {
-    var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = DOG_VIS / 92;   // u = 시안 화면 점 하나의 방 점
+    var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
+    var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = V / 92;   // u = 시안 화면 점 하나의 방 점
     var x = px + s.dx * u, lift = s.lift * u, foot = py - lift;
     var kk = Math.min(1, s.lift / Math.max(1, P.alt));
-    shadowOn(ctx, x, py + 1, DOG_VIS * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
+    shadowOn(ctx, x, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
     if (s.cut === 'see' || s.cut === 'idle') {   // 주인 봄·끝 = 평소 그림(기본 그림)
-      var b = dogBitmap(dogId); if (!b) return py - DOG_VIS;
+      var b = dogBitmap(dogId, false, sk); if (!b) return py - V;
       var bw = b.width / Z, bh = b.height / Z, bx = Math.round((x - bw / 2) * Z) / Z, by = Math.round((foot - bh + 1) * Z) / Z;
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(b, bx, by, bw, bh); ctx.restore();
       d.box = { x: bx, y: by, w: bw, h: bh };
@@ -7208,7 +7221,7 @@
       return by;
     }
     var p = sh.poses[s.cut] || sh.poses[{ spin1: 'wag', spin2: 'spin1', flail: 'fly1', fly2: 'fly1', land: 'wag', crouch: 'wag', jump: 'fly1' }[s.cut]] || sh.poses.wag;
-    var base = sh.poses.wag || sh.poses.fly1, sc = DOG_VIS * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
+    var base = sh.poses.wag || sh.poses.fly1, sc = V * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
     var air = s.seg === 'fly' || s.seg === 'down' || s.seg === 'jump', ax = p.nax != null ? p.nax * sc : w / 2, top0 = air ? -h / 2 : -h;
     ctx.save();
     if (air) ctx.translate(x, foot - h * s.sy / 2); else ctx.translate(x, foot);
@@ -8326,7 +8339,7 @@
     run();
     function run() {
     var card = $('firstcard'), named = !!(profile && profile.name);
-    var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['그 밖·잘 몰라요', '']];
+    var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['믹스', '', 1], ['그 밖·잘 몰라요', '']];   // 12/08 믹스 — 도트는 기본, 프로필 견종엔 '믹스'(first-star.html과 같게)
     var pick = null, artCand = null;
     card.hidden = false;
     function close() { card.hidden = true; history.replaceState(null, '', location.pathname); }
@@ -8341,7 +8354,7 @@
         if (!r || !r.char) return;
         $('fc-art-wrap').hidden = false;
         WalsonDogArt.maker($('fc-art'), {
-          breed: function () { return pick && pick[1] ? pick[0] : ''; },
+          breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
           onPick: function (c) {
             artCand = c; applyArt(c, false); seeRoom();
@@ -8367,7 +8380,7 @@
         if (!name) { $('fc-input').focus(); toast('우리 개 이름을 적어 주세요'); return; }
         var p = WalsonStore.profile() || {};
         p.name = name;
-        if (pick && pick[1] && !p.breed) p.breed = pick[0];
+        if (pick && (pick[1] || pick[2]) && !p.breed) p.breed = pick[0];
         if (!WalsonStore.saveProfile(p)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return; }
         if (pick && pick[1]) { state.dog = pick[1]; state.dogAuto = true; save(); }   // 견종을 적었으니 앞으로도 견종 따라(dogAuto)
         if (artCand) { state.photoDog = { sig: 'art', png: artCand.px, art: true }; state.dogPhoto = true; save(); WalsonDogArt.save(artCand); }   // 고른 캐릭터
