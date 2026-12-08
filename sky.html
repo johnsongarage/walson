@@ -372,7 +372,7 @@
   <button type="button" class="send-x" id="send-x">닫기</button>
 </div></div>
 
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="site-config.js?v=14"></script>
 <script src="track.js?v=15"></script>
 <script src="device.js?v=1"></script>
@@ -383,11 +383,12 @@
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=66"></script>
-<script src="walk-stars.js?v=32"></script>
-<script src="star-memory.js?v=8"></script>
-<script src="star-card.js?v=8"></script>
+<script src="walk-stars.js?v=33"></script>
+<script src="star-memory.js?v=9"></script>
+<script src="star-card.js?v=9"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="walk-edit.js?v=8"></script>
+<script src="walk-map.js?v=2"></script>
 <script src="day-sky.js?v=4"></script>
 <script src="night-extras.js?v=20"></script>
 <script src="hint-hand.js?v=1"></script>
@@ -596,7 +597,7 @@ function paintDock() {
   $('list-n').textContent = rows.length ? rows.length + '번' : '';
   $('list').innerHTML = rows.length ? rows.map((r) => {
     const w = r.w, t = r.star ? S.todOf(r.star.h).name : '', col = TOD_CSS[t] || '#fff', min = Number(w.durationMin) || 0;   // 점 색 = 그 별의 시간대(밤하늘 별 목록과 같게)
-    const km = Number(w.distanceKm) >= 0.05 && w.mode !== 'time' ? ' · ' + (Math.round(w.distanceKm * 10) / 10) + 'km' : '';
+    const km = WalsonStore.kmShown(w) ? ' · ' + (Math.round(WalsonStore.kmShown(w) * 10) / 10) + 'km' : '';   // 길이 이어졌을 때만(12/08)
     return '<li><button type="button" data-date="' + w.date + '" data-star="' + (r.star ? 1 : 0) + '" data-min="' + min + '" data-wid="' + esc(wid(w)) + '">' +
       '<span class="dot' + (r.star ? '' : ' none') + '" style="color:' + col + ';background:' + col + '"></span>' +
       '<span class="d">' + Number(w.date.slice(8, 10)) + '일 (' + DOW[new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10)).getDay()] + ')</span>' +
@@ -605,8 +606,8 @@ function paintDock() {
       '<span class="go">›</span></button></li>';
   }).join('') : '<li class="empty">이 달엔 아직 산책이 없어요.</li>';
   // 이 달 숫자(밤하늘 "이번 달 숫자"와 같은 셈 — 11/29 [기록] 리포트에서 옮겨 온 연속·하루 평균 포함)
-  let totMin = 0, totKm = 0, best = null;
-  all.forEach((w) => { totMin += Number(w.durationMin) || 0; totKm += w.mode === 'time' ? 0 : Number(w.distanceKm) || 0; });
+  let totMin = 0, best = null;
+  all.forEach((w) => { totMin += Number(w.durationMin) || 0; });
   m.walks.forEach((s) => { if (!best || s.min > best.min) best = s; });
   const days = {}; all.forEach((w) => { days[w.date] = (days[w.date] || 0) + (Number(w.durationMin) || 0); });
   const keys = Object.keys(days).sort(); let streak = 0, run = 0, last = null;
@@ -618,9 +619,8 @@ function paintDock() {
   const pkeys = Object.keys(pdays), prevAvg = pkeys.length ? Math.round(pkeys.reduce((a, d) => a + pdays[d], 0) / pkeys.length) : 0;
   $('nums-sum').textContent = all.length ? '산책 ' + all.length + '번 · ' + hm(totMin) : '';
   $('nums').innerHTML = !all.length ? '<div class="num wide"><small>이 달엔 산책 기록이 없어요.</small></div>' :
-    '<div class="num"><b>' + m.days + '일 · 별 ' + m.walks.length + '개</b><small>켜고 걸은 날 · 뜬 별</small></div>' +
+    '<div class="num wide"><b>' + m.days + '일 · 별 ' + m.walks.length + '개</b><small>켜고 걸은 날 · 뜬 별</small></div>' +
     '<div class="num"><b>' + hm(totMin) + '</b><small>함께 걸은 시간</small></div>' +
-    '<div class="num"><b>' + (totKm >= 0.05 ? (Math.round(totKm * 10) / 10) + 'km' : '—') + '</b><small>걸은 거리</small></div>' +
     '<div class="num"><b>' + streak + '일</b><small>가장 긴 연속</small></div>' +
     '<div class="num"><b>' + hm(avg) + '</b><small>걸은 날 하루 평균' + (prevAvg ? ' · 지난달 ' + hm(prevAvg) : '') + '</small></div>' +
     // 가장 오래 걸은 날 — 누르면 산책 목록처럼 그 별로(밤하늘 화면에선 그날의 별 카드)
@@ -628,9 +628,9 @@ function paintDock() {
   // 지금까지(예전 [기록] "모두 합쳐" — 11/30 한 줄로)
   const everything = WalsonStore.walks() || [];
   if (everything.length) {
-    const allDays = {}; let km = 0, first = null;
-    everything.forEach((w) => { if (!w || !w.date) return; allDays[w.date] = 1; km += w.mode === 'time' ? 0 : Number(w.distanceKm) || 0; if (!first || w.date < first) first = w.date; });
-    $('sofar').textContent = '지금까지 ' + everything.length + '번 · ' + Object.keys(allDays).length + '일' + (km >= 0.05 ? ' · ' + (Math.round(km * 10) / 10) + 'km' : '') + (first ? ' · ' + Number(first.slice(5, 7)) + '월 ' + Number(first.slice(8, 10)) + '일부터' : '');
+    const allDays = {}; let first = null;   // 거리 합계는 뺐다(12/08 — 화면을 끄고 걸은 산책은 거리가 짧게 잡혀 합이 늘 모자람)
+    everything.forEach((w) => { if (!w || !w.date) return; allDays[w.date] = 1; if (!first || w.date < first) first = w.date; });
+    $('sofar').textContent = '지금까지 ' + everything.length + '번 · ' + Object.keys(allDays).length + '일' + (first ? ' · ' + Number(first.slice(5, 7)) + '월 ' + Number(first.slice(8, 10)) + '일부터' : '');
   } else $('sofar').textContent = '';
 }
 // 판 세 자리(11/30 가르시아 "저 바를 아예 내려버리는 기능도 있어야 돼 — 전체적으로 하늘을 감상하는 기능"):
@@ -810,7 +810,7 @@ function paintRecord(i, s, o) {
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
   $('fsay').innerHTML = (o.fresh ? '<span class="tag">' + esc(o.fresh) + '</span>' : '') + '<b>' + esc(sayOf(i, s, my)) + '</b>' + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '');
   const bits = [hm(s.min)];
-  const km = Number(w.distanceKm); if (w.mode !== 'time' && km >= 0.05) bits.push((Math.round(km * 10) / 10) + 'km');
+  const km = WalsonStore.kmShown(w); if (km) bits.push((Math.round(km * 10) / 10) + 'km');
   if (Number(w.sniff) > 0) bits.push('킁킁 ' + Math.min(5, Number(w.sniff)) + '/5');
   if (Number(w.poop) > 0) bits.push('응가 ' + Number(w.poop));
   $('fbot').innerHTML = '<p class="fnums">' + esc(bits.map((x) => x.replace(/ /g, ' ')).join(' · ')) + '</p>' +   // "응가 1"처럼 한 칸은 안 끊기게
@@ -983,14 +983,14 @@ $('ftrack').addEventListener('click', (e) => {
 });
 // ── 기록 요약 판(12/01 가르시아 "기록 보기 누르면 이 화면에서 요약된 거 보게 · 공유는 별자리로") ──
 // 예전엔 [기록 보기 ›]가 walk-history.html 그날 창(영수증)으로 넘어갔다. 이제 이 화면에서 아래 판으로: 겹친 사진 · 한 문장 · 숫자 · [공유 사진 만들기]
-var sumOf = null, sumPics = [];
+var sumOf = null, sumPics = [], sumMapOff = null;
 const FEEL = { enough: '충분했어요', short: '조금 아쉬워요' };
 function openSum() {
   const s = sumOf; if (!s) return;
   const w = s.walk || {}, C = window.WalsonStarCard, el = $('fsum'), sh = $('fsum-sh');
   const my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null, say = $('fsay').querySelector('b');
   const rows = [['걸은 시간', hm(s.min)]];
-  const km = Number(w.distanceKm); if (w.mode !== 'time' && !w.noRoute && km >= 0.05) rows.push(['거리', (Math.round(km * 10) / 10) + 'km']);
+  const km = WalsonStore.kmShown(w); if (km) rows.push(['거리', (Math.round(km * 10) / 10) + 'km']);
   if (Number(w.sniff) > 0) rows.push(['킁킁', Math.min(5, Number(w.sniff)) + '/5']);
   if (w.poop != null && w.poop !== '') rows.push(['응가', Number(w.poop) > 0 ? Number(w.poop) + '번 치움' : '안 쌌어요']);
   if (FEEL[w.feel]) rows.push(['충분했나요', FEEL[w.feel]]);
@@ -998,9 +998,12 @@ function openSum() {
     '<div class="ph" id="fsum-ph" hidden></div>' +
     (say ? '<p class="say">' + esc(say.textContent) + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '') + '</p>' : '') +
     '<dl>' + rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
+    '<div id="fsum-map"></div>' +   // 이 산책 작은 지도(12/08 — 켜 둔 동안 걸은 길 조각 · 응가·소변·친구 자리, walk-map.js)
     (C ? '<button type="button" class="go" id="fsum-go">공유 사진 만들기</button>' : '') +
     '<p class="alls"><button type="button" class="all" id="fsum-ed">기록 고치기</button></p>';   // 12/02 고치기는 이 화면 위 남색 판(walk-edit.js)
   el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  if (sumMapOff) sumMapOff();
+  sumMapOff = window.WalsonWalkMap ? WalsonWalkMap.mount($('fsum-map'), w) : null;
   // 이 산책 사진 — 겹쳐 두고 누르면 펼침
   if (C) C.photosOf(w).then((list) => {
     if (el.hidden || sumOf !== s) { C.free(list); return; }
@@ -1013,7 +1016,7 @@ function openSum() {
 function closeSum() {
   const el = $('fsum'); if (el.hidden) return;
   el.classList.remove('on');
-  setTimeout(() => { if (el.classList.contains('on')) return; el.hidden = true; $('fsum-sh').innerHTML = ''; if (window.WalsonStarCard) WalsonStarCard.free(sumPics); sumPics = []; }, REDUCE ? 0 : 320);
+  setTimeout(() => { if (el.classList.contains('on')) return; el.hidden = true; if (sumMapOff) { sumMapOff(); sumMapOff = null; } $('fsum-sh').innerHTML = ''; if (window.WalsonStarCard) WalsonStarCard.free(sumPics); sumPics = []; }, REDUCE ? 0 : 320);
 }
 $('fbot').addEventListener('click', (e) => { if (e.target.closest('#frl')) openSum(); });
 $('fsum').addEventListener('click', (e) => {

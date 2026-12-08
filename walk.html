@@ -13,14 +13,19 @@
 <meta name="apple-mobile-web-app-title" content="왈슨">
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+<!-- 12/08 가르시아 "산책 지도도 [동네] 지도로" — 바탕을 [동네]와 같은 벡터 지도(map-vector.js)로. 못 받으면 원래 그림 지도 -->
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=4.7.1">
+<script src="vendor/maplibre/maplibre-gl.js?v=4.7.1"></script>
+<script src="vendor/maplibre/leaflet-maplibre-gl.js?v=0.1.4"></script>
+<script src="map-vector.js?v=6"></script>
 <script src="pixel-map.js?v=2"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
-<script src="infra-pins.js?v=29"></script>
+<script src="infra-pins.js?v=30"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="demo-geo.js?v=6"></script>
@@ -31,7 +36,7 @@
 <style>
   /* 산책 중 화면 — 위치를 쓰는 산책(2026-11-16 2단계, 가르시아 "시안대로 2단계 바로 진행해줘", 시안 캔버스 ⑪·⑫).
      예전엔 지도가 바탕인 화면이었다. 이제 11/13 C안대로 큰 시간이 주인공이고, 위치를 쓰면 미션 카드·알림 띠가 더해진다.
-     지도는 기본으로 숨기고 [지도 보기]를 누를 때 처음 만든다(그때만 지도 그림을 받음) — 펼치면 내 위치와 미션 장소가 같이 보이게.
+     12/08부터 길 기록 산책은 지도부터 보인다(바탕은 [동네]와 같은 벡터 지도) — [시간 보기]로 큰 시간 화면, 펼치면 내 위치와 미션 장소가 같이 보이게.
      시설 핀·추천 루트·발자국은 뺐다(시설은 [동네]에서). 산책 전 화면은 없다 — 시작은 산책 나가기(go.html)에서 한다. */
   :root {
     --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
@@ -51,6 +56,8 @@
   .leaflet-tile-pane { filter: saturate(55%) hue-rotate(220deg) brightness(112%) contrast(92%); }
   /* 도트 지도(2026-11-22, pixel-map.js) — 기본은 위 그림 지도, 위 톱니(설정 판)의 지도 모양에서 바꾼다. 라벤더 필터를 끄고 칸이 뭉개지지 않게 */
   body.map-pixel .leaflet-tile-pane { filter: none !important; image-rendering: pixelated; }   /* !important: 블랙 화면의 지도 뒤집기(theme-black.css)보다 앞서게 */
+  /* 벡터 지도(map-vector.js)일 땐 색을 지도 쪽에서 정하니 그림 필터를 끈다 — town.html과 같게 */
+  html.walson-vector-map .leaflet-tile-pane { filter: none !important; }
   .map-top-right { display: flex; align-items: center; gap: 8px; }
   /* 지도 위 설정(2026-11-23 가르시아 "산책 지도에도 달아줘" + "모아줘"): 위쪽 띠 톱니 → 설정 판(quick-set.js — [동네] 지도와 같이 씀)에서
      화면 색·지도 모양([기본]/[도트])·길·장소 이름. 예전 [도트]·[이름] 버튼은 판으로 옮김. 열린 동안 톱니에 고리 */
@@ -63,7 +70,17 @@
     box-shadow: 0 -6px 20px rgba(var(--shadow-rgb), 0.14); }
   .map-sheet b { font-size: 17px; font-weight: 800; }
   .map-sheet p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
-  .map-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .map-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  #map-end { border: 0; background: var(--ink); color: var(--panel); }
+  #map-end.is-armed { background: var(--accent); color: #fff; font-size: 14px; }
+  /* 12/08 가르시아 "지도 화면이 로딩되는 동안 투명창 — 베타라 비어 있고 채워질 예정 · 기록만 해도 문제없다" — 지도 그림이 다 오면 사라짐, 누르면 닫힘 */
+  .map-loading { position: absolute; z-index: 450; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(300px, calc(100% - 48px));
+    padding: 18px 20px; border-radius: 18px; background: rgba(255, 250, 243, 0.82); background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--ink); text-align: center;
+    font-size: 15px; line-height: 1.55; word-break: keep-all; box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.18);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: opacity .5s; cursor: pointer; }
+  .map-loading b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .map-loading.out { opacity: 0; pointer-events: none; }
+  .map-loading[hidden] { display: none; }
   .map-actions button { height: 52px; border-radius: 16px; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 8px; }
   #pin-btn { border: 1.5px solid #c9b59d; background: var(--panel); color: var(--ink); }
@@ -145,6 +162,15 @@
   .ws-screen { padding-bottom: 0; }
   .ws-bottom { gap: 14px; padding-bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 22px)); }
   @media (max-height: 640px) { .ws-bottom { padding-bottom: max(40px, calc(env(safe-area-inset-bottom, 0px) + 14px)); } }
+  /* 한 화면에 딱(12/08 가르시아 "핀 꽂기와 닫기 위로 — 화면에 스크롤이 생기고 있어, 폰마다 높이가 다를 텐데"): 화면 높이를 보이는 높이(dvh)로 묶고
+     넘치는 만큼은 가운데 시간 칸이 줄어든다 — 큰 시간 글씨도 높이에 맞춰(낮은 휴대폰은 작게). 아래 조작 여백도 높이에 비례해 조금 더 위로 */
+  html, body { height: 100%; }
+  .ws-screen { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .ws-screen > * { flex-shrink: 0; }
+  .ws-screen > .ws-clock-area { flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .ws-clock span { font-size: clamp(56px, 13dvh, 104px); }
+  .ws-bottom { padding-bottom: max(clamp(36px, 8.5dvh, 72px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
+  @media (max-height: 560px) { .ws-clock-area .ws-who, .ws-clock-area .ws-star { display: none; } .ws-bottom { gap: 10px; } }
   /* 끌어서 핀 꽂기(같은 날 "핀을 왼쪽에 두고 절반 이상 넘어가면") — 손잡이가 왼쪽 끝에서 시작, 줄의 절반을 넘겨 놓으면 꽂힌다 */
   .ws-pinbox { position: relative; }
   .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--nt-line, #3a3a40); background: var(--nt-card, #1b1b1f);
@@ -211,7 +237,8 @@
 <script src="mission-alert.js?v=2"></script>
 <script src="walk-screen.js?v=6"></script>
 <script src="end-fx.js?v=1"></script>
-<script src="walk-engine.js?v=11"></script>
+<script src="walk-return.js?v=1"></script>
+<script src="walk-engine.js?v=15"></script>
 </head>
 <body>
 
@@ -240,9 +267,9 @@
   </header>
   <!-- 끄지 말고 걷기 안내(12/03 가르시아 "꺼도 되나 보다 하고 전원을 끄는 게 문제 · 안내 글씨가 많아지는 걸 경계" → "이대로"):
        처음 3번 산책은 10초 보였다가 아이콘만, 그다음부터는 처음부터 아이콘만(전원 버튼에 빗금). 누르면 언제든 한 줄이 다시 펼쳐짐 -->
-  <p class="ws-tip" id="pocket-tip" role="button" tabindex="0" aria-label="끄거나 다른 앱 가면 길 기록이 잠깐 끊겨요">
+  <p class="ws-tip" id="pocket-tip" role="button" tabindex="0" aria-label="꺼도 시간은 재요 · 길은 켜 둔 동안만 그려요">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/><path d="M4 20L20 4" stroke-width="2.2"/></svg>
-    <span id="pocket-tip-text">끄거나 다른 앱 가면 길 기록이 잠깐 끊겨요</span>
+    <span id="pocket-tip-text">꺼도 시간은 재요 · 길은 켜 둔 동안만 그려요</span>
   </p>
   <main class="ws-clock-area">
     <span class="ws-who" id="who">산책 중</span>
@@ -305,6 +332,11 @@
 <!-- 지도 보기(펼침, 시안 ⑫) — 처음 열 때 지도를 만든다 -->
 <div class="map-view" id="map-view" hidden>
   <div id="map"></div>
+  <div class="map-loading" id="map-loading" role="status" hidden>
+    <b>지도는 아직 베타예요</b>
+    화면이 비어 보여도 곧 채워질 예정이에요.<br>
+    지도 없이 기록만 해도 걸은 길은 그대로 남아요.
+  </div>
   <div class="map-top">
     <div class="ws-chip is-dark"><span class="ws-dot" aria-hidden="true"></span><span id="map-chip-text">0분 · 길 기록 중</span></div>
     <div class="map-top-right">
@@ -324,7 +356,8 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
         <span>핀 꽂기</span>
       </button>
-      <button type="button" id="map-close">지도 닫기</button>
+      <button type="button" id="map-close">시간 보기</button>
+      <button type="button" id="map-end"><span class="ws-end-label">끝내기</span></button>
     </div>
   </section>
 </div>
@@ -503,7 +536,7 @@
   // 끊겼다 돌아왔을 때 한 마디(12/03) — 그 산책에서 처음 한 번, 이 휴대폰에서 두 번까지만
   var GAP_TIP_KEY = 'walson_gap_tip_n', GAP_TIP_MAX = 2, gapTipped = false;
   function gapTail(text) {
-    if (gapTipped || !/^다시 이어서 기록해요 · 그 사이 .*직선으로 셌어요.$/.test(text)) return text;
+    if (gapTipped || !/^다시 이어서 그려요 · 그 사이 /.test(text)) return text;
     var n = 0; try { n = +localStorage.getItem(GAP_TIP_KEY) || 0; } catch (e) { return text; }
     if (n >= GAP_TIP_MAX) return text;
     gapTipped = true;
@@ -523,25 +556,51 @@
   WalkScreen.twoTap($('walk-btn'), '끝내기', function () { E.stop(); });
 
   // ── 지도 보기(시안 ⑫) — 처음 열 때 만든다 ──
+  var meFitted = false;
   var map = null, routeLayer = null, markLayer = null, pinLayer = null, mapOpen = false;
   var basicTiles = null, pixelTiles = null, pixelRoute = null, pixelLabels = null, mapStyle = 'basic';
   function initMap() {
     map = L.map('map', { zoomControl: false }).setView(START.center, START.zoom, { animate: false });
-    basicTiles = WalsonMapTiles(map);   // 지도 그림 주소는 site-config.js mapTiles 한곳에서 정한다
+    // 바탕은 [동네]와 같은 벡터 지도(12/08) — 늦게 도착하니 붙는 순간 잡아 둔다. 못 받으면 원래 그림 지도(site-config.js mapTiles)
+    map.on('layeradd', function (e) {
+      // map-vector.js는 addTo 뒤에 WalsonVectorLayer를 적어서, 붙는 순간엔 벡터 층인지 모양(getMaplibreMap)으로 본다
+      // 도트 위 이름표 층(pixel-map.js createLabels, 판 pixelLabels)도 같은 엔진이라 바탕 판(tilePane)인 것만
+      if (!e.layer || !e.layer.getMaplibreMap || basicTiles === e.layer || (e.layer.options && e.layer.options.pane !== 'tilePane')) return;
+      basicTiles = e.layer;
+      baseArrived(e.layer, true);
+      if (mapStyle === 'pixel') map.removeLayer(e.layer);   // 그사이 도트로 바꿨으면 도착하는 대로 뺀다([동네]와 같게)
+    });
+    if (window.WalsonVectorTiles) WalsonVectorTiles(map, function (m) { basicTiles = WalsonMapTiles(m); baseArrived(basicTiles, false); if (mapStyle === 'pixel') m.removeLayer(basicTiles); });
+    else { basicTiles = WalsonMapTiles(map); baseArrived(basicTiles, false); }
     // 도트 지도(2026-11-22): 기본은 위 그림 지도, 설정 판의 지도 모양으로 바꾸고 고른 것은 이 휴대폰에 기억한다([동네]와 같이 씀).
     // 도트 칸 색은 OpenStreetMap 그림 색을 기준으로 나누므로 pixel-map.js는 OSM 타일을 직접 받는다.
     if (window.PixelMap) {
-      pixelTiles = PixelMap.createLayer({ pixelSize: 4 });
+      pixelTiles = PixelMap.createLayer({ pixelSize: 4, zIndex: 10 });
       pixelRoute = PixelMap.createRoute(map, { color: '#b8563a' });
       pixelLabels = PixelMap.createLabels(map);   // 도트 지도 위 길·하천·공원 이름 — 설정 판의 길·장소 이름, 기본은 꺼짐
       setMapStyle(PixelMap.getStyle());
     }
+    placeLayer = L.layerGroup().addTo(map);
+    addPlaces();
     routeLayer = L.layerGroup().addTo(map);
     markLayer = L.layerGroup().addTo(map);
     pinLayer = L.layerGroup().addTo(map);
     WalsonStore.pins().forEach(function (p) { addPinMarker(p.id, p.lat, p.lng, p.memo); });
   }
-  // 걸은 길: 걷는 구간은 실선, 화면이 꺼져 있던 동안(GAP_MS 넘게 끊김)은 점선으로
+  // 동반 가게·병원 핀(12/08 가르시아 "동반 가게, 병원 핀도 꽂아줘") — [동네]와 같은 핀·팝업(infra-pins.js). 목록·판은 넣지 않는다
+  var placeLayer = null;
+  function addPlaces() {
+    if (!window.InfraPins) return;
+    InfraPins.all().forEach(function (pin) {
+      var shop = InfraPins.category('spot') && InfraPins.isCompanionShop(pin);
+      var vet = pin.cat === 'vet' && InfraPins.category('vet');
+      if (!shop && !vet) return;
+      var m = InfraPins.markerFor(pin, shop ? { as: 'shop' } : null);
+      L.marker([pin.lat, pin.lng], { icon: L.divIcon(m.icon), title: pin.name || '', zIndexOffset: shop ? 300 : 100 })
+        .bindPopup(InfraPins.popupEl(pin, null), InfraPins.POPUP_OPTS).addTo(placeLayer);
+    });
+  }
+  // 걸은 길: 화면을 켜 둔 동안 걸은 구간만 실선 — 꺼져 있던 동안(GAP_MS 넘게 끊김)은 잇지 않는다(12/08 가르시아 "2번으로 가자" — 예전 점선 직선은 안 간 길처럼 보임)
   function drawMap(fit) {
     var s = E.state(), routeSamples = s.routeSamples, routeCoords = s.routeCoords, lastFix = s.lastFix;
     routeLayer.clearLayers();
@@ -552,7 +611,6 @@
       var a = routeSamples[i - 1], b = routeSamples[i];
       if (b.t - E.seenT(a) > E.GAP_MS) {
         if (run.length > 1) lines.push({ latlngs: run, dashed: false });
-        lines.push({ latlngs: [a.c, b.c], dashed: true });
         run = [b.c];
       } else {
         if (!run.length) run.push(a.c);
@@ -564,15 +622,17 @@
     if (mapStyle === 'pixel' && pixelRoute) pixelRoute.setLines(lines);
     else lines.forEach(function (l) { L.polyline(l.latlngs, l.dashed ? dashed : solid).addTo(routeLayer); });
     if (routeCoords.length) L.marker(routeCoords[0], { icon: L.divIcon({ className: 'wm-start', iconSize: [14, 14], iconAnchor: [7, 7] }), interactive: false }).addTo(markLayer);
+    // 자리마다 시작부터 몇 분째인지(12/08 "3번")
+    function markMin(p) { var st = s.startedAt; return p && p.t && st && p.t >= st ? ' · ' + Math.round((p.t - st) / 60000) + '분' : ''; }
     // 응가 찍은 자리(이 휴대폰 안에만)
     (s.poopMarks || []).forEach(function (p) {
-      L.circleMarker(p.c, { radius: 7, color: '#fff', weight: 2, fillColor: '#8a5a2b', fillOpacity: 1 }).bindTooltip('응가').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 7, color: '#fff', weight: 2, fillColor: '#8a5a2b', fillOpacity: 1 }).bindTooltip('응가' + markMin(p)).addTo(markLayer);
     });
     (s.friendMarks || []).forEach(function (p) {   // 친구 만난 자리(12/03)
-      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#5d9bd5', fillOpacity: 1 }).bindTooltip('친구').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#5d9bd5', fillOpacity: 1 }).bindTooltip('친구' + markMin(p)).addTo(markLayer);
     });
     (s.peeMarks || []).forEach(function (p) {   // 소변 자리(12/03)
-      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#e8b923', fillOpacity: 1 }).bindTooltip('소변').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#e8b923', fillOpacity: 1 }).bindTooltip('소변' + markMin(p)).addTo(markLayer);
     });
     var M = E.missionNow(), now = M && M.now;
     if (now) {
@@ -607,13 +667,54 @@
     document.body.classList.add('map-open');
     nightScreen(false);
     mapOpen = true;
+    var first = !map;
     if (!map) initMap(); else map.invalidateSize();
     drawMap(true);
+    if (E.state().lastFix) meFitted = true;
+    if (first) mapLoading();
+  }
+  // 지도 그림을 받는 동안 투명창(12/08) — 처음 열 때만. 지도 그림이 다 오면 사라지고, 누르면 바로 닫힘
+  function mapLoading() {
+    var box = $('map-loading'), shown = Date.now(), done = false;
+    box.hidden = false; box.classList.remove('out');
+    function hide() {
+      if (done) return; done = true;
+      setTimeout(function () { box.classList.add('out'); setTimeout(function () { box.hidden = true; }, 600); }, Math.max(0, 3000 - (Date.now() - shown)));
+    }
+    box.addEventListener('click', function () { done = false; shown = 0; hide(); });
+    loadingHide = hide;
+    // 지도 그림을 하나도 못 받았으면(빈 지도) 창을 그대로 둔다 — 그때가 이 안내가 필요한 때
+    watchRaster(pixelTiles);
+    if (baseReady) baseReady();
+  }
+  var loadingHide = null, baseReady = null;
+  function watchRaster(l) {
+    if (!l || !l.on) return;
+    var ok = 0;
+    l.on('tileload', function () { ok++; });
+    l.on('load', function () { if (ok && loadingHide) loadingHide(); });
+  }
+  // 바탕이 도착함 — 벡터면 처음 다 그린 때(idle), 그림 지도면 조각을 하나라도 받고 다 온 때 안내 창을 닫는다
+  function baseArrived(layer, vector) {
+    baseReady = function () {
+      if (!vector) { watchRaster(layer); return; }
+      var ml = layer.getMaplibreMap && layer.getMaplibreMap();
+      if (ml && ml.once) ml.once('idle', function () { if (loadingHide) loadingHide(); });
+    };
+    if (loadingHide) baseReady();
   }
   function setMapStyle(v) {
     mapStyle = v === 'pixel' ? 'pixel' : 'basic';
-    if (mapStyle === 'pixel') { map.removeLayer(basicTiles); pixelTiles.addTo(map); }
-    else { map.removeLayer(pixelTiles); basicTiles.addTo(map); }
+    // [동네](town.html)와 같게 바탕을 빼고 붙인다(12/08 가르시아 "아직도 하얀 화면 — 동네 탭엔 문제없잖아"):
+    // 벡터 지도를 가리거나 도트 아래에 깔아 두면 휴대폰이 지도 그림판 + 도트 칸 그림을 한꺼번에 들고 있어 그림 메모리가 모자라 하얘진다.
+    // 빼면 벡터 지도 엔진이 통째로 정리되고, 다시 붙일 때 새로 만든다(색은 repaint가 options.style에 남겨 둔 것)
+    if (mapStyle === 'pixel') {
+      if (basicTiles && map.hasLayer(basicTiles)) map.removeLayer(basicTiles);
+      pixelTiles.addTo(map);
+    } else {
+      if (map.hasLayer(pixelTiles)) map.removeLayer(pixelTiles);
+      if (basicTiles && !map.hasLayer(basicTiles)) basicTiles.addTo(map);
+    }
     document.body.classList.toggle('map-pixel', mapStyle === 'pixel');
     pixelRoute.setEnabled(mapStyle === 'pixel');
     // 길·장소 이름은 도트 지도에서만(그림 지도엔 이름이 원래 있다)
@@ -628,8 +729,14 @@
   }
   // ── 지도 위 설정(2026-11-23 "산책 지도에도 달아줘" + "모아줘") — 톱니 → 설정 판(quick-set.js, [동네] 지도와 같이 씀):
   // 화면 색(프로필 "화면 색"과 같은 설정 — 이 화면은 그림 지도라 색 변수·theme-black.css로 바로 바뀜) · 지도 모양 · 길·장소 이름
+  var mapNight = document.documentElement.getAttribute('data-palette') === 'black';   // 지금 벡터 지도가 밤 색인지(town.html과 같게)
   var quickSet = window.WalsonQuickSet ? WalsonQuickSet.attach($('map-set-btn'), {
     side: 'below',
+    onPalette: function () {
+      var night = document.documentElement.getAttribute('data-palette') === 'black';
+      if (night !== mapNight && window.WalsonVectorTiles && WalsonVectorTiles.repaint) WalsonVectorTiles.repaint();
+      mapNight = night;
+    },
     map: window.PixelMap ? {
       get: function () { return mapStyle; },
       set: function (v) { if (!map) return; setMapStyle(v); PixelMap.setStyle(mapStyle); drawMap(false); },
@@ -641,6 +748,8 @@
   $('map-btn').addEventListener('click', openMap);
   $('map-close').addEventListener('click', closeMap);
   $('map-close-x').addEventListener('click', closeMap);
+  // 지도 화면에서도 끝내기(12/08 — 길 기록 산책은 지도가 먼저 보여서). 두 번 누르기는 시간 화면과 같게
+  WalkScreen.twoTap($('map-end'), '끝내기', function () { E.stop(); });
 
   // 핀 꽂기 — 지금 위치에 메모 핀(이 휴대폰에만 저장). 팝업의 "이 핀 삭제"로 지운다
   function addPinMarker(id, lat, lng, memo) {
@@ -713,8 +822,12 @@
       if (busy || !E.state().walking) { back(); return; }
       busy = true; sw.classList.add('is-busy');
       WalsonDevice.vibrate(40, { onlyAfterTap: true });
-      // 자리는 민 그 순간에 읽기 시작 — 고르는 동안 받아 둔다
-      fix = E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: E.now() }; });
+      // 자리: 산책 중엔 위치를 늘 받고 있으니(watchPosition) 30초 안에 받은 정확한 자리가 있으면 그걸 바로 쓴다(12/08 가르시아 "핀 꽂기가 너무 오래 걸려" —
+      // 예전엔 새 위치를 처음부터 다시 읽느라 최대 12초). 오래됐거나 흐리면 예전처럼 민 순간부터 새로 읽고, 고르는 동안 받아 둔다
+      var s0 = E.state(), t0 = E.now();
+      var fresh = s0.lastFix && s0.lastFixAt && Date.now() - s0.lastFixAt < 30000 && !(s0.lastAcc > E.RULES.maxAccuracyM);
+      fix = fresh ? Promise.resolve({ r: { ok: true, weak: false }, at: s0.lastFix.slice(), t: t0 })
+        : E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: t0 }; });
       pick.hidden = false;
       back();
     }
@@ -825,7 +938,9 @@
     onFix: function (s, mapToo) {
       paintMission();
       watchAccuracy(s);
-      if (mapToo && mapOpen) drawMap(false);
+      // 지도를 연 뒤 처음 내 위치가 들어오면 거기로 당겨 보기(12/08 가르시아 "내 위치로 줌인이 되어야")
+      if (mapOpen && !meFitted && s.lastFix) { meFitted = true; drawMap(true); }
+      else if (mapToo && mapOpen) drawMap(false);
     },
     // 바로 판정한 발도장 — 받음·도착 모두 화면 가운데 카드(mission-alert.js)와 진동. 도착했지만 5분·200m 전이면 "도착" 카드만(기준을 넘는 순간 받는다)
     onStamp: function (pl, kind) {
@@ -843,13 +958,16 @@
         box.hidden = false; restAsking = true;
         keepAwake.release();   // 깜빡한 거면 화면이 밤새 켜져 있지 않게
         WalsonDevice.vibrate([80], { onlyAfterTap: true });
-      } else { box.hidden = true; restAsking = false; keepAwake.request(); }
+      } else if (what === 'away') { box.hidden = true; restAsking = false; }   // 오래 닫혀 있다 열림 — walk-return.js 판이 대신 묻는다
+      else { box.hidden = true; restAsking = false; keepAwake.request(); }
     }
   });
   // 앱이 닫혔다 다시 열렸으면 이어 하기 → 산책 나가기·[동네]에서 ?start=1로 왔으면 바로 시작 → 그래도 산책 중이 아니면 산책 나가기로
   E.resume();
   E.autoStart();
   E.exitIfIdle();
+  // 12/08 가르시아 "지도에 길을 기록하는 산책은 잠금(시간) 화면이 아니라 지도가 보이게" — 산책 중이면 지도부터. [시간 보기]로 예전 화면
+  if (E.state().walking) openMap();
 
   // "홈 화면에 추가"(PWA) 조건 때문에 서비스워커를 둔다(캐싱은 안 함)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* 무시 */ });

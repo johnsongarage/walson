@@ -130,6 +130,8 @@
   var SYSTEM_LAYERS = [
     { key: 'stamp', label: '우리 개 다녀간 곳', color: '#b8563a', system: true },
     { key: 'mine', label: '내 핀', color: '#b8563a', system: true },
+    // 남긴 자리(12/08 가르시아 "2번 진행" — 산책 지도 '시간이 뼈대'의 다음): 지난 30일 산책 중 남긴 응가·소변·친구 자리(산책 기록 poopMarks 등). 이 휴대폰에만
+    { key: 'marks', label: '남긴 자리', color: '#8a5a2b', system: true },
     { key: 'deco', label: '그림 강아지', color: '#e9c46a', system: true },
     // 수호견 가게(2026-11-17): 동반 가게와 같은 레벨. 가게 중 수호견이 있는 곳 — 핀은 강아지 동그라미
     { key: 'guard', label: '지킴이 가게', color: '#d08a2e', system: true, fromShops: true },
@@ -144,7 +146,7 @@
   var ETC_GROUP_ID = 'etc';
   var DEFAULT_GROUPS = [
     { id: 'go', label: '갈 곳', layers: [{ key: 'spot', zoom: 'far' }, { key: 'guard', zoom: 'far' }, { key: 'cheer', zoom: 'mid' }, { key: 'park', zoom: 'far' }] },
-    { id: 'dog', label: '우리 개', layers: [{ key: 'stamp', zoom: 'far' }, { key: 'mine', zoom: 'far' }] },
+    { id: 'dog', label: '우리 개', layers: [{ key: 'stamp', zoom: 'far' }, { key: 'mine', zoom: 'far' }, { key: 'marks', zoom: 'far' }] },
     { id: 'safe', label: '안전', layers: [{ key: 'caution', zoom: 'far' }, { key: 'vet', zoom: 'mid' }] },
     { id: 'handy', label: '편의', layers: [{ key: 'bag', zoom: 'mid' }, { key: 'water', zoom: 'mid' }, { key: 'toilet', zoom: 'mid' }] },
     { id: 'deco', label: '꾸밈', layers: [{ key: 'deco', zoom: 'mid' }] }
@@ -191,6 +193,15 @@
           }
           return false;
         });
+      });
+    }
+    // 남긴 자리(12/08)도 저장된 설정에 없으면 내 핀 바로 뒤에 넓게 봐도 보이게 — '기타'로 밀리지 않게
+    if (!seen.marks) {
+      out.some(function (g) {
+        for (var i = 0; i < g.layers.length; i++) {
+          if (g.layers[i].key === 'mine') { g.layers.splice(i + 1, 0, { key: 'marks', zoom: 'far' }); seen.marks = true; return true; }
+        }
+        return false;
       });
     }
     var missing = CATEGORIES.concat(SYSTEM_LAYERS).filter(function (c) { return !seen[c.key]; });

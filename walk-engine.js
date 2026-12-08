@@ -40,17 +40,20 @@
   var WALK_RULES = {
     maxAccuracyM: 50,      // 이보다 부정확한 GPS 점은 버림(튀는 점 때문에 거리가 부풀려지는 것 방지)
     maxWalkSpeedKmh: 15,   // 이보다 빠른 구간(차/자전거)은 산책 거리·발도장에서 뺌
-    minRewardMinutes: 5,   // 이보다 짧은 산책은 기록만 남고 보상 횟수엔 안 들어감
-    minRewardKm: 0.2
+    minRewardMinutes: 5    // 이보다 짧은 산책은 기록만 남고 보상 횟수엔 안 들어감 — 거리(예전 200m)는 안 본다(12/08 가르시아 "2번으로 가자": 시간이 뼈대)
   };
   // 화면 꺼짐(2026-09-26) · 주머니 산책(2026-11-16): 모바일 브라우저는 화면이 꺼지거나 다른 앱으로 가면 위치를 못 받는다.
-  // 끊긴 구간은 앞뒤 점을 직선으로 잇고, 걷는 속도면 거리·바로 판정에 넣는다(산책 끝 판정 analyzeWalk와 같은 기준).
+  // 끊긴 구간은 거리에 넣지 않고 지도에도 잇지 않는다(12/08 가르시아 "2번으로 가자" — 시간이 뼈대, 길은 화면을 켜 둔 동안만 덤으로.
+  // 예전 11/16 주머니 산책은 앞뒤 점을 직선으로 이어 걷는 속도면 거리에 넣었다).
   // 2026-11-16 가르시아 실사용 캡처: 30~50초 꺼졌던 곳이 실선 직선으로 나와 걸은 길처럼 보였다 → 30초로 낮춤
   var GAP_MS = 30 * 1000;
   // GPS 흔들림 거르기(2026-11-16 같은 캡처 — 건물 앞 작은 삼각형·갈고리 모양):
   //  ① 제자리 흔들림: 마지막으로 남긴 점에서 몇 m도 안 움직인 점은 길에 넣지 않는다(그 점의 '마지막으로 본 시각' s만 늘린다 — 서 있던 동안을 끊김으로 착각하지 않게)
   //  ② 튀었다 돌아온 점: A→B→C에서 B만 혼자 멀리 튀고 C가 A 근처로 돌아왔는데, 짧은 시간에 걷기로는 어려운 거리면 B를 지운다
   var JITTER = { minStepM: 5, maxStepM: 15, accFactor: 0.8, spikeMinM: 8, spikeMaxMs: 12000, spikeBackRatio: 0.35 };
+  //  ③ 다시 켰을 때 처음 튀는 위치(12/08): 시작·끊김 뒤 첫 위치는 바로 길에 넣지 않고 붙잡아 뒀다가, 다음 위치가 SETTLE_M 안에서
+  //     SETTLE_MS 안에 또 잡히면 그때부터 길에 넣는다(먼 데로 튀었으면 새 위치를 다시 붙잡음). 핀·응가 자리는 이 거르기와 상관없이 바로 쓴다
+  var SETTLE_M = 25, SETTLE_MS = GAP_MS;
   function seenT(p) { return p.s || p.t; }   // 그 자리에서 위치를 마지막으로 받은 시각(제자리 흔들림을 건너뛴 동안 늘어난다)
   // 앱이 아예 닫혀도(아이폰이 숨겨 둔 앱을 정리) 이어지게 진행 중인 산책을 이 휴대폰에만 저장한다. 시연 모드 산책은 저장 안 함.
   // 저장 모양(store.js activeRoute): { v:1, startedAt, samples:[[lat,lng,ms]], liveKm, visited, gapMs, savedAt }
@@ -87,12 +90,33 @@
     var walkKm = 0, fastKm = 0, walkingPoints = [];
     for (var i = 1; i < samples.length; i++) {
       var a = samples[i - 1], b = samples[i];
+      if (b.t - seenT(a) > GAP_MS) continue;   // 끊긴 구간(화면이 꺼졌거나 다른 앱)은 거리에 안 넣는다(12/08)
       var km = haversineKm(a.c, b.c), hours = (b.t - a.t) / 3600000;
       if (hours <= 0) continue;
       if (km / hours > WALK_RULES.maxWalkSpeedKmh) fastKm += km;
       else { walkKm += km; walkingPoints.push(a.c, b.c); }
     }
     return { walkKm: walkKm, fastKm: fastKm, walkingPoints: walkingPoints };
+  }
+  // 저장할 길(12/08 — 산책 작은 지도): 끊긴 곳(GAP_MS)에서 조각으로 나눠 조각마다 줄이고(모두 합쳐 60점쯤) 이어 붙인 뒤,
+  // 둘째 조각부터 시작 번호를 routeBreaks에 — 지도가 끊긴 사이를 잇지 않게. 점이 하나뿐인 조각은 선이 안 되니 뺀다.
+  // routeBreaks는 좌표가 아니라 번호라 위치 맡기기(cloud-backup.js LOC_FIELDS)와 상관없다. 예전 기록엔 없음(한 줄로 그림)
+  function routeParts(w, coords) {
+    var parts = [], cur = [];
+    for (var i = 0; i < routeSamples.length; i++) {
+      if (i && routeSamples[i].t - seenT(routeSamples[i - 1]) > GAP_MS) { parts.push(cur); cur = []; }
+      cur.push(routeSamples[i].c);
+    }
+    parts.push(cur);
+    if (routeSamples.length !== coords.length) parts = [coords];   // 혹시 어긋나면 예전처럼 한 줄
+    parts = parts.filter(function (p) { return p.length > 1; });
+    var total = parts.reduce(function (n, p) { return n + p.length; }, 0), out = [], breaks = [];
+    parts.forEach(function (p, k) {
+      if (k) breaks.push(out.length);
+      out = out.concat(simplifyRoute(p, Math.max(2, Math.round(60 * p.length / total))));
+    });
+    w.route = out;
+    if (breaks.length) w.routeBreaks = breaks;
   }
   // [기록] 썸네일용으로 듬성듬성 줄인다(최대 60개 점)
   function simplifyRoute(coords, maxPoints) {
@@ -115,12 +139,13 @@
 
   // ── 상태 ──
   var walking = false, leaving = false, walkStartTime = null, watchId = null;
-  var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null;
+  var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null, lastFixAt = 0;
   var poopMarks = [];   // 응가 찍기(2026-11-17) — [{ c:[lat,lng], t }] 이 휴대폰 안에만
   var peeMarks = [];    // 소변 자리(2026-12-03 가르시아 "좌우로 끌어 핀 → 응가·소변·그냥") — 응가와 같은 모양, 이 휴대폰 안에만
   var friendMarks = []; // 친구 만난 자리(12/03 가르시아 "1,2,3,4 진행" — 고르기 판 [친구]) — 같은 모양, 이 휴대폰 안에만
   var walkNotes = [];   // 산책 중 남긴 한 줄(12/03 같은 때 — 고르기 판 [한 줄]) — [{ t, text }] 자리는 안 남김. 그날 별의 '내 한 줄'로(star-memory.js)
   var routeSavedAt = 0;
+  var settleHold = null;   // ③ 시작·끊김 뒤 붙잡아 둔 첫 위치 { c, t }
   var locationExplained = false;
 
   // ── 화면에 알리기(init으로 받은 것) ──
@@ -130,7 +155,7 @@
   function state() {
     return {
       walking: walking, leaving: leaving, startedAt: walkStartTime,
-      routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc,
+      routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc, lastFixAt: lastFixAt,
       liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks, peeMarks: peeMarks, friendMarks: friendMarks, notes: walkNotes
     };
   }
@@ -180,7 +205,7 @@
 
   // ── 진행 중인 산책 저장(이어 하기) ──
   function saveActiveRoute(now) {
-    if (!walking || leaving || isDemo()) return;   // 끝내거나 버리고 떠나는 중이면 다시 저장하지 않는다
+    if (!walking || leaving || isDemo() || returnAsking) return;   // 끝내거나 버리고 떠나는 중이면 다시 저장하지 않는다(다시 열어 묻는 동안도 — 그대로 닫혀도 다음에 또 묻게)
     var t = Date.now();
     if (!now && t - routeSavedAt < 10000) return;   // 위치를 받을 때마다 쓰지 않고 10초에 한 번(숨겨질 때는 바로)
     routeSavedAt = t;
@@ -222,12 +247,22 @@
   function onWalkFix(pos) {
     if (!walking) return;
     var coord = [pos.coords.latitude, pos.coords.longitude];
-    lastFix = coord;   // 정확도가 낮은 점도 지금 위치·미션 거리에는 쓰되, 길(선)에는 넣지 않는다
+    lastFix = coord; lastFixAt = Date.now();   // lastFixAt: 이 휴대폰 시계로 받은 때(핀 꽂기가 새로 기다릴지 보려고, 12/08)
+    // 정확도가 낮은 점도 지금 위치·미션 거리에는 쓰되, 길(선)에는 넣지 않는다
     lastAcc = pos.coords.accuracy;   // 화면이 '대략적인 위치'(오차 1km 넘음)를 알아보고 켜는 법을 알려 주려고(2026-11-18)
     if (pos.coords.accuracy > WALK_RULES.maxAccuracyM) { notifyFix(true); return; }
     var t = pos.timestamp || Date.now();
     var last = routeSamples[routeSamples.length - 1];
     if (last && t <= seenT(last)) { notifyFix(false); return; }   // 이미 받은 시각의 위치(브라우저가 기억해 둔 것)는 길에 넣지 않는다(화면은 미션 카드만)
+    // ③ 시작·끊김 뒤 첫 위치는 붙잡아 두고, 가까이에서 한 번 더 잡히면 그때 길에 넣는다(12/08)
+    if (!last || t - seenT(last) > GAP_MS) {
+      var hold = settleHold;
+      if (!hold || t - hold.t > SETTLE_MS || t <= hold.t || haversineKm(hold.c, coord) * 1000 > SETTLE_M) {
+        settleHold = { c: coord, t: t };
+        notifyFix(true); return;
+      }
+    }
+    settleHold = null;
     // ① 제자리 흔들림 — 끊김(GAP_MS) 뒤가 아니고, 마지막 점에서 정확도만큼도 안 움직였으면 길에 안 넣고 시각만 늘린다
     if (last && t - seenT(last) <= GAP_MS) {
       var stepM = Math.min(JITTER.maxStepM, Math.max(JITTER.minStepM, (pos.coords.accuracy || 0) * JITTER.accFactor));
@@ -243,16 +278,11 @@
       if (gap > GAP_MS) {
         walkGapMs += gap;
         var gapMin = Math.max(1, Math.round(gap / 60000));
-        emit('onNotice', fast
-          ? '다시 이어서 기록해요 · 그 사이 ' + gapMin + '분은 걷는 속도보다 빨라서 거리에서 뺐어요.'
-          : '다시 이어서 기록해요 · 그 사이 ' + gapMin + '분(' + kmText(segKm) + ')은 직선으로 셌어요.', fast ? 'warn' : 'info');
+        emit('onNotice', '다시 이어서 그려요 · 그 사이 ' + gapMin + '분도 산책 시간엔 들어가요.', 'info');
       }
-      // 산책 중 바로 판정 — 차·자전거 속도 구간만 뺀다. 끊긴 구간도 걷는 속도면 직선으로 넣는다(주머니 산책)
-      if (!fast) {
-        liveKm += segKm;
-        var eligibleNow = (nowMs() - walkStartTime) / 60000 >= WALK_RULES.minRewardMinutes && liveKm >= WALK_RULES.minRewardKm;
-        checkLiveStamp(coord, eligibleNow);
-      }
+      // 산책 중 바로 판정 — 차·자전거 속도 구간과 끊긴 구간은 거리에서 뺀다(12/08 — 끊긴 구간을 직선으로 세지 않음)
+      if (!fast && gap <= GAP_MS) liveKm += segKm;
+      if (!fast) checkLiveStamp(coord, (nowMs() - walkStartTime) / 60000 >= WALK_RULES.minRewardMinutes);
     }
     notifyFix(true);
     saveActiveRoute(false);
@@ -341,7 +371,7 @@
     return walkStartTime;
   }
   function checkRest() {
-    if (!walking || leaving || document.visibilityState !== 'visible') return;
+    if (!walking || leaving || returnAsking || document.visibilityState !== 'visible') return;
     var now = nowMs(), at = restStartNow();
     if (restAt !== null && at > restAt) {   // 다시 움직였다
       var wasAsked = !!restAskedAt;
@@ -363,15 +393,62 @@
   // 묻는 판의 [○시 ○분에 끝내기]
   function endAtRest() { if (walking) stopWalk({ endMs: restAt || restStartNow() }); }
 
+  // ── 오래 닫혀 있다 다시 열었을 때 묻기(12/08 가르시아 "산책 하기 누르고 앱 끄고 나가서 1시간 뒤에 돌아오면 기록이 안 된다" → "그렇게 고치고 배포해") ──
+  // 예전(12/03)엔 묻지 않고 마지막 위치 때 끝난 걸로 저장했다 — 화면을 끄고 걸은 사람은 몇 분짜리 산책이 되거나 지워졌다.
+  // 닫혀 있던 동안은 아무것도 모르니 정하지 않고 묻는다(walk-return.js — 시간만 재기 go.html과 같은 판)
+  var returnAsking = false, hiddenAt = 0;
+  // fresh: 이어 하기로 들어와 아직 위치를 안 받는 중(계속 걸으면 그때 받기 시작)
+  function askReturn(awayAt, fresh) {
+    if (!window.WalsonWalkReturn) {   // 판 파일을 못 받았으면 예전처럼 그때 끝난 걸로
+      var rs = restStartNow(); walking = true; autoEnd(awayAt - rs >= REST_ASK_MS ? rs : awayAt); return;
+    }
+    returnAsking = true;
+    walking = true;
+    emit('onRest', 'away', awayAt);   // 화면: 쉬는 중 판이 떠 있으면 닫기
+    WalsonWalkReturn.ask({
+      startedAt: walkStartTime, awayAt: awayAt,
+      onKeep: function () {
+        returnAsking = false;
+        if (fresh) { enterWalking('resume'); notifyFix(false); }
+        restKeep();
+        freshFix();
+        emit('onNotice', '산책을 이어서 기록해요. 닫혀 있던 동안도 시간엔 들어가요.', 'info');
+        saveActiveRoute(true);
+      },
+      onEnd: function (min) {
+        returnAsking = false;
+        var endMs = walkStartTime + Math.max(1, min) * 60000;
+        trimAfter(endMs);
+        stopWalk({ endMs: endMs });
+      },
+      onDrop: function () {
+        returnAsking = false;
+        discard();
+        clearActiveRoute();
+        location.replace('index.html');
+      }
+    });
+  }
+  // 끝난 시각 뒤에 받은 위치·남긴 자리는 빼고 저장한다
+  function trimAfter(endMs) {
+    function keep(p) { return p.t <= endMs; }
+    routeSamples = routeSamples.filter(keep);
+    routeCoords = routeSamples.map(function (p) { return p.c; });
+    poopMarks = poopMarks.filter(keep); peeMarks = peeMarks.filter(keep); friendMarks = friendMarks.filter(keep);
+    walkNotes = walkNotes.filter(function (n) { return !n.t || n.t <= endMs; });
+  }
+
   // 화면이 숨겨지고 다시 보일 때(엔진 쪽 — 화면 켜 두기·시계는 walk.html이 따로 맞춘다)
   function onVisibilityChange() {
     if (!walking) return;
     if (document.visibilityState === 'visible') {
-      // 오래 꺼져 있다 돌아옴(12/03) — 마지막 소식이 ROUTE_STALE_MS 넘었으면 그때 끝난 걸로(그 전에 멈춰 있었으면 멈춘 시각)
-      var lastSeen = routeSamples.length ? seenT(routeSamples[routeSamples.length - 1]) : walkStartTime;
-      if (!isDemo() && Date.now() - lastSeen > ROUTE_STALE_MS) { var rs = restStartNow(); autoEnd(lastSeen - rs >= REST_ASK_MS ? rs : lastSeen); return; }
+      if (returnAsking) return;
+      // 오래 꺼져 있다 돌아옴 — 마지막 소식(위치·숨겨진 때)이 ROUTE_STALE_MS 넘었으면 묻는다(12/08, 예전 12/03엔 그때 끝난 걸로)
+      var lastSeen = Math.max(routeSamples.length ? seenT(routeSamples[routeSamples.length - 1]) : walkStartTime, hiddenAt || 0);
+      if (!isDemo() && Date.now() - lastSeen > ROUTE_STALE_MS) { askReturn(lastSeen, false); return; }
       freshFix();   // 주머니에서 꺼내 열었을 때 — 기다리지 않고 지금 위치를 바로 읽어 발도장을 판정한다
     } else {
+      hiddenAt = Date.now();
       saveActiveRoute(true);   // 숨겨지는 순간 저장 — 이대로 앱이 닫혀도 다시 열면 이어진다
     }
   }
@@ -383,13 +460,14 @@
     var ended = endMs ? new Date(endMs) : new Date();
     walks.push({
       date: dateKey(ended), distanceKm: distanceKm, durationMin: durationMin,
-      route: simplifyRoute(route, 60),
+      route: [],
       stampRoute: stampRoute.length ? simplifyRoute(stampRoute, 60) : [],
       rewardEligible: rewardEligible,
       gapMin: gapMin || 0,
       endedAt: ended.getTime(),  // 서버 가정 시험판(mock-server.js)이 시간대만 뽑아 쓴다. 이 폰 안에만 있다
       startedAt: walkStartTime   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
+    routeParts(walks[walks.length - 1], route);
     addPoop(walks[walks.length - 1]);
     if (autoEndNext) walks[walks.length - 1].autoEnded = true;   // 깜빡해서 저절로 끝난 산책 — 끝 화면이 "○시 ○분에 끝난 걸로 저장했어요"
     if (isDemo()) walks[walks.length - 1].demo = true;   // 시연 모드 산책 — 키링(실제 보상)과 통계에서 뺀다
@@ -468,7 +546,7 @@
         durationMin = movedMin;
       }
     }
-    var rewardEligible = durationMin >= WALK_RULES.minRewardMinutes && distanceKm >= WALK_RULES.minRewardKm;
+    var rewardEligible = durationMin >= WALK_RULES.minRewardMinutes;   // 시간만(12/08 — 화면을 끄고 걸으면 거리가 짧게 나와서)
     if (!saveWalkRecord(distanceKm, durationMin, routeCoords, analysis.walkingPoints, rewardEligible, Math.round(walkGapMs / 60000), opts.endMs)) { saveFailed(opts); return; }
     // 통계: 걸은 시간은 구간만, 발도장은 새로 찍힌 개수만(어느 장소인지는 보내지 않는다)
     if (window.WalsonTrack && !isDemo()) {
@@ -496,7 +574,7 @@
   function startWalk() {
     if (!navigator.geolocation) { alert('이 브라우저에서는 위치 정보를 사용할 수 없어요.'); leaving = true; location.replace('go.html'); return; }
     if (!isDemo()) window.WalsonTrack && WalsonTrack.send('walk_start', { mode: 'gps' });
-    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = []; friendMarks = []; walkNotes = [];
+    routeCoords = []; routeSamples = []; liveVisited = {}; liveKm = 0; walkGapMs = 0; poopMarks = []; peeMarks = []; friendMarks = []; walkNotes = []; settleHold = null;
     walkStartTime = nowMs();
     enterWalking('start');   // 화면: 화면 켜 두기·출발 시각·시계·주머니 안내
     notifyFix(false);        // 화면: 미션 카드
@@ -536,19 +614,13 @@
     }).map(function (p) { return { c: [p[0], p[1]], t: p[2] }; });
     walkNotes = (Array.isArray(a.notes) ? a.notes : []).filter(function (n) { return n && typeof n.text === 'string' && n.text; });
     walkStartTime = a.startedAt;
-    // 마지막 위치 뒤로 오래 지났으면(끝내기를 잊은 산책) 이어 하지 않고, 그때 끝난 걸로 저장할지 묻는다
-    if (Date.now() - Math.max(lastT, a.savedAt || 0) > ROUTE_STALE_MS) {
-      // 12/03 "이대로" — 묻지 않고 그때 끝난 걸로 저장(예전엔 [취소]가 기록을 통째로 지웠다). 멈춰 있었으면 멈춘 시각
-      if (routeSamples.length < 2 && lastT - walkStartTime < 60000) { clearActiveRoute(); return; }
-      var rs = restStartNow();
-      walking = true;
-      autoEnd(lastT - rs >= REST_ASK_MS ? rs : lastT);
-      return;
-    }
+    // 마지막 소식(위치·저장한 때) 뒤로 오래 지났으면 — 앱을 끄고 걸었는지 끝내기를 잊었는지 모르니 묻는다(12/08 — 예전 12/03엔 묻지 않고 그때 끝난 걸로, 1분 안이면 지움)
+    var awayAt = Math.max(lastT, a.savedAt || 0);
+    if (Date.now() - awayAt > ROUTE_STALE_MS) { askReturn(awayAt, true); return; }
     enterWalking('resume');   // 화면: 화면 켜 두기·출발 시각·시계
     freshFix();
     notifyFix(false);         // 화면: 미션 카드
-    emit('onNotice', '산책을 이어서 기록해요. 닫혀 있던 동안은 직선으로 이어져요.', 'info');
+    emit('onNotice', '산책을 이어서 기록해요. 닫혀 있던 동안도 시간엔 들어가요.', 'info');
     saveActiveRoute(true);
   }
 

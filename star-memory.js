@@ -38,9 +38,9 @@
       var t = w.startedAt ? new Date(w.startedAt) : w.endedAt ? new Date(new Date(w.endedAt).getTime() - min * 6e4) : null;
       if (t && !isNaN(t)) start = t.getHours() * 60 + t.getMinutes();
     }
-    var km = Number(w.distanceKm) || 0;
+    var km = (window.WalsonStore && WalsonStore.kmShown ? WalsonStore.kmShown(w) : 0);   // 길이 이어졌을 때만(12/08)
     return { w: w, date: w.date, min: min, start: start, tod: start == null ? null : todName(start / 60 | 0),
-      km: km > 0.05 && !w.noRoute ? km : null, after: w.logged === 'after' };
+      km: km || null, after: w.logged === 'after' };
   }
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= 5; }
 
@@ -300,7 +300,7 @@
         ['날짜', (d.getMonth() + 1) + '/' + d.getDate() + ' ' + WD[d.getDay()]],
         ['시간대', r.tod, '시각 모름'],
         ['걸은 시간', r.min + '분'],
-        ['거리', r.km ? r.km.toFixed(1) + 'km' : null, r.after ? '적은 산책' : '위치 안 씀'],
+        ['거리', r.km ? r.km.toFixed(1) + 'km' : null, r.after ? '적은 산책' : '길 조각남'],
         ['시작', r.start != null ? hmText(r.start) : null, '모름'],
         ['산책', r.after ? '다녀와서 적음' : '잰 산책']
       ].map(function (c) { return '<div><small>' + c[0] + '</small>' + (c[1] != null ? '<b>' + esc(c[1]) + '</b>' : '<b class="dim">' + c[2] + '</b>') + '</div>'; }).join('') + '</div>' +

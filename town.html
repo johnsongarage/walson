@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -43,7 +43,7 @@
 <script src="pixel-map.js?v=2"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
-<script src="infra-pins.js?v=29"></script>
+<script src="infra-pins.js?v=30"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="map-deco.js?v=2"></script>
@@ -875,6 +875,34 @@
     viewItems.push({ kind: 'mine', key: 'mine', memo: p.memo || '', marker: mm });
   });
 
+  // 남긴 자리(12/08 가르시아 "2번 진행"): 지난 30일 산책 중 화면을 켜고 남긴 응가·소변·친구 자리 — 누른 그 자리라 정확하다.
+  // 산책 기록(이 휴대폰)에서 읽기만 하고 보내지 않는다. 일주일 넘은 것은 흐리게. 누르면 무엇·언제
+  var MARK_KINDS = [['poopMarks', '응가', '#8a5a2b'], ['peeMarks', '소변', '#e3c048'], ['friendMarks', '친구', '#5d9bd5']];
+  var MARK_DAYS = 30;
+  (function () {
+    var now = Date.now(), from = now - MARK_DAYS * 864e5;
+    (WalsonStore.walks() || []).forEach(function (w) {
+      if (!w || w.demo) return;
+      MARK_KINDS.forEach(function (k) {
+        (Array.isArray(w[k[0]]) ? w[k[0]] : []).forEach(function (p) {
+          if (!Array.isArray(p) || !isFinite(p[0]) || !isFinite(p[1])) return;
+          var t = Number(p[2]) || w.endedAt || 0;
+          if (!t || t < from) return;
+          var d = new Date(t), h = d.getHours();
+          var when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+          var wrap = document.createElement('div');
+          wrap.className = 'popup';
+          var st = Number(w.startedAt), mins = st && Number(p[2]) >= st ? ' · 산책 ' + Math.round((p[2] - st) / 60000) + '분째' : '';   // 12/08 "3번"
+          var b = document.createElement('div'); b.textContent = k[1] + ' · ' + when + mins;
+          var src = document.createElement('div'); src.className = 'popup-source'; src.textContent = '산책 중 남긴 자리 · 이 휴대폰에만 있어요';
+          wrap.appendChild(b); wrap.appendChild(src);
+          var old = now - t > 7 * 864e5;
+          addTo('marks', L.circleMarker([p[0], p[1]], { radius: 7, color: '#fff', weight: 2, fillColor: k[2], fillOpacity: old ? 0.45 : 1, opacity: old ? 0.6 : 1 }).bindPopup(wrap, PAD_OPTS));
+        });
+      });
+    });
+  })();
+
   function sync() {
     var zoom = map.getZoom();
     Object.keys(layers).forEach(function (key) {
@@ -903,7 +931,7 @@
   // 스팟 편집의 묶음 순서·확대 단계는 그대로 따르고, 펼친 줄에 모든 레이어가 그 순서로 나온다.
   var allLayers = [];
   lay.groups.forEach(function (g) {
-    g.layers.forEach(function (l) { if (counts[l.key] && allLayers.indexOf(l) < 0) allLayers.push(l); });
+    g.layers.forEach(function (l) { if (counts[l.key] && allLayers.indexOf(l) < 0 && l.key !== 'marks') allLayers.push(l); });
   });
   var groups = allLayers.length ? [{ id: 'all', label: '갈 곳', layers: allLayers }] : [];
   var openGroup = null;   // 펼친 묶음 id
@@ -979,6 +1007,8 @@
     });
     chipsEl.appendChild(chip);
   });
+  // 남긴 자리는 '갈 곳'에 넣지 않고 위 줄에 따로 한 칩(12/08 — 우리 개 기록이라 바로 켜고 끄게)
+  if (counts.marks && lay.byKey.marks) chipsEl.appendChild(layerChip(lay.byKey.marks));
   function refreshChips() {
     painters = painters.filter(function (paint) { return paint(); });   // 화면에서 빠진 칩은 정리
   }

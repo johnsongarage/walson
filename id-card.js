@@ -402,7 +402,7 @@
     ctx.font = font(800, 64);
     ctx.fillText('산책 경력', 96, 158);
     // 11/18: 횟수는 어떻게 기록했든 5분 이상 산책(11/17부터 주민증 성장 기준) — 예전 '길 기록 산책'이라 적혀 있던 걸 고침
-    var sub = (profile.name ? profile.name + ' · ' : '') + '산책 ' + n + '회 · ' + km.toFixed(1) + 'km';
+    var sub = (profile.name ? profile.name + ' · ' : '') + '산책 ' + n + '회';   // 거리 합계는 뺐다(12/08)
     ctx.fillStyle = SOFT;
     ctx.font = font(600, fitText(ctx, sub, 1000, 34, 600));
     ctx.fillText(sub, 100, 214);
@@ -661,7 +661,7 @@
   }
   function statLine(st) {
     if (!st) return '';
-    return (st.rank ? st.rank.name + ' · ' : '') + '산책 ' + st.walks + '회 · ' + (st.km || 0).toFixed(1) + 'km';
+    return (st.rank ? st.rank.name + ' · ' : '') + '산책 ' + st.walks + '회';
   }
   function composeExport(cardCanvas, profile, format, x) {
     if (format !== 'square' && format !== 'story') return cardCanvas;
@@ -727,9 +727,9 @@
     if (x.photo && !x.back) out._photoBox = { x: 60 + PHOTO_BOX.x * k, y: cy + PHOTO_BOX.y * k, w: PHOTO_BOX.w * k, h: PHOTO_BOX.h * k };
     var y = cy + 600 + 70;
     if (st) {
-      // 숫자 칸 셋: 산책 · 거리 · 등급
-      var boxes = [['산책', st.walks + '회'], ['거리', (st.km || 0).toFixed(1) + 'km'], ['등급', st.rank ? st.rank.short || st.rank.name : '-']];
-      var bw = 300, gap = 30, bh = 190;
+      // 숫자 칸 둘: 산책 · 등급(거리 합계는 12/08 뺐다 — 화면을 끄고 걸으면 거리가 짧게 잡힘)
+      var boxes = [['산책', st.walks + '회'], ['등급', st.rank ? st.rank.short || st.rank.name : '-']];
+      var gap = 30, bw = (960 - gap * (boxes.length - 1)) / boxes.length, bh = 190;
       boxes.forEach(function (b, i) {
         var bx = 60 + i * (bw + gap);
         roundRect(ctx, bx, y, bw, bh, 32); ctx.fillStyle = EX_PANEL; ctx.fill();
