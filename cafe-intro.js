@@ -119,12 +119,12 @@
           timers.forEach(clearTimeout); timers = [];
           win.classList.remove('on'); win.classList.add('off'); bg.classList.add('out');
           [3, 2, 1].forEach(function (n, i) {
-            at(250 + i * 800, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
+            at(250 + i * 800, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
           });
           at(250 + 3 * 800 - 150, finish);
         }
         function finish() {
-          phase = 'gone'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+          snd('go'); phase = 'gone'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
           if (bg.parentNode) bg.parentNode.removeChild(bg);
           done();
         }
@@ -137,13 +137,14 @@
     });
   }
   // 그림이 없으면 3·2·1만
+  function snd(k, n) { var S = window.WalsonCafeSound; if (S) try { S[k](n); } catch (e) {} }   // 3·2·1 '틱'·'땡' — cafe-sound.js
   function countOnly() {
     css();
     return new Promise(function (done) {
       var bg = document.createElement('div'); bg.className = 'ci-bg out';
       var num = document.createElement('div'); num.className = 'ci-num'; bg.appendChild(num); document.body.appendChild(bg);
-      [3, 2, 1].forEach(function (n, i) { setTimeout(function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); }, i * 800); });
-      setTimeout(function () { bg.remove(); done(); }, 3 * 800 - 150);
+      [3, 2, 1].forEach(function (n, i) { setTimeout(function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); }, i * 800); });
+      setTimeout(function () { snd('go'); bg.remove(); done(); }, 3 * 800 - 150);
     });
   }
   window.WalsonCafeIntro = { play: play };

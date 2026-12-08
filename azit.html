@@ -1029,7 +1029,8 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
-<script src="cafe-intro.js?v=1"></script>
+<script src="cafe-intro.js?v=2"></script>
+<script src="cafe-sound.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -8691,11 +8692,11 @@
       it.s1 = 1; shBanner('주문 폭주!'); shShake(); shBuzz([30, 40, 30]);
       var nw = nowSec(); SHOP.dogs.forEach(function (c) { c.pop = nw; });
     }
-    if (!it.s2 && t >= (L ? 3.4 : 0.45)) { it.s2 = 1; shBanner('피크타임!', true); }
+    if (!it.s2 && t >= (L ? 3.4 : 0.45)) { it.s2 = 1; shBanner('피크타임!', true); shSnd('peak'); }
     if (t >= (L ? 4.6 : 1.6)) shBegin();
   }
   function shSkip() {   // 인트로 건너뛰기 — 남은 손님을 다 들이고 제자리로
-    var it = SHOP.intro; if (!it) return;
+    var it = SHOP.intro; if (!it) return; shSnd('peak');
     while (it.n < SH_IN) shIntroGuest(it.n++, it.long);
     SHOP.dogs.forEach(function (c) {
       if (c.st === 'out') return;
@@ -8807,7 +8808,7 @@
     return ['신입 사장', '내일은 더 빨라질 거야'];
   }
   function shFinish() {
-    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); $('sh-quit').hidden = true;
+    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); $('sh-quit').hidden = true; shSnd('end');
     var blk = $('sh-block'); blk.hidden = false; setTimeout(function () { blk.hidden = true; }, 2000);   // 12/08 가르시아 "시간이 오버되면 터치 2초 막아줘" — 누르던 손가락이 결과 화면을 건드리지 않게
     SHOP.line.slice().forEach(function (c) { shLeave(c, null); });
     SHOP.slot.forEach(function (c) { if (c) shLeave(c, null); });
@@ -8829,14 +8830,16 @@
   function shQuit() {   // 그만두기 — 점수·단계는 남기지 않고 처음 카드로
     var g = SHOP.g; if (!SHOP.intro && !(g && g.on)) return;
     if (g) { g.on = false; g.quit = true; }
-    SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true;
+    SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
     SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null;
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
   }
+  function shSnd(k) { var S = window.WalsonCafeSound; if (S) try { S[k](); } catch (e) {} }   // 멍카페 소리 — cafe-sound.js(12/08 가르시아 "잔잔한 음악 → 피크타임 웅성웅성 · 끝·카운트 효과")
   function shStart() {
     if (SHOP.intro || (SHOP.g && SHOP.g.on)) return;
+    shSnd('start');
     refreshModel();   // 그사이 받은 옷·사진 그림이 있으면
     SHOP.dogs = []; SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.pops = []; SHOP.flies = []; SHOP.ban = null; SHOP.banQ = []; SHOP.hop = null; SHOP.cpSkip = false;
     hideReact();
@@ -9105,10 +9108,12 @@
       'body.shop.shop-ed #room { pointer-events: auto; touch-action: none; cursor: move; }',   // 배치 편집(관리자) 중만 방을 누름
       '@keyframes shk { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }',
       'body.shop .roomwrap.shk { animation: shk .3s linear; }',
-      '.shopbar { display: flex; align-items: center; gap: 8px; }',
+      '.shopbar { display: flex; align-items: center; gap: 6px; }',
       'a.shop-edit { display: inline-flex; align-items: center; text-decoration: none; }',
       '.shop-quit { flex: none; margin-left: auto; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; }',
       '.shop-quit[hidden] { display: none; }',
+      '.shop-snd { flex: none; margin-left: 6px; width: 36px; height: 32px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); font-size: 16px; line-height: 1; padding: 0; }',
+      '.shop-quit[hidden] + .shop-snd { margin-left: auto; }',
       '.shop-quit.sure { background: #f6d9d4; color: #2d2620; }',
       '.shblock { position: fixed; inset: 0; z-index: 2000; background: transparent; touch-action: none; }',
       '.shblock[hidden] { display: none; }',
@@ -9124,7 +9129,7 @@
       '.shopbtns[hidden] { display: none; }',
       '.shop-back { font-size: 14px; font-weight: 800; color: var(--ink-soft); text-decoration: none; padding: 6px 2px; min-width: 60px; }',
       '.shop-t { flex: 1; text-align: center; font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-      '.shop-lv { min-width: 60px; text-align: right; font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
+      '.shop-lv { min-width: 0; text-align: right; font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
       '.shophud { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 18px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }',
       '.shophud .low { color: var(--hl); }',
       '.sh-combo { color: var(--hl); }',
@@ -9179,6 +9184,7 @@
     var bar = el('div', 'shopbar'), back = el('a', 'shop-back', '‹ 아지트'); back.href = 'azit.html';
     bar.appendChild(back); bar.appendChild(el('b', 'shop-t', shName())); var lvb = el('span', 'shop-lv', ''); lvb.id = 'sh-lv'; bar.appendChild(lvb);
     var qb = el('button', 'shop-quit', '그만두기'); qb.type = 'button'; qb.id = 'sh-quit'; qb.hidden = true; bar.appendChild(qb);   // 12/08 가르시아 "게임 그만두기 버튼"
+    if (window.WalsonCafeSound) bar.appendChild(WalsonCafeSound.button());   // 소리 끄기 — 이 휴대폰에 기억
     qb.addEventListener('click', function () {   // 두 번 눌러야 — 주문 단추 누르다 잘못 닿아도 판이 안 끝나게
       if (!qb.classList.contains('sure')) { qb.classList.add('sure'); qb.textContent = '한 번 더 누르면 그만'; clearTimeout(qb.t); qb.t = setTimeout(function () { qb.classList.remove('sure'); qb.textContent = '그만두기'; }, 2500); return; }
       clearTimeout(qb.t); qb.classList.remove('sure'); qb.textContent = '그만두기'; shQuit();
@@ -9221,7 +9227,7 @@
       if (SHOP.busy || SHOP.intro || (SHOP.g && SHOP.g.on)) return;
       var CI = window.WalsonCafeIntro, id = myDogId(), ds = dogSrc[id];
       if (!CI) return shStart();
-      SHOP.busy = true; $('shopx').hidden = true;
+      SHOP.busy = true; $('shopx').hidden = true; shSnd('start');   // 누른 순간에 소리를 엶(아이폰)
       // 3·2·1이 끝나면 손님이 문으로 우르르 들어옴(12/08 가르시아 "321 끝나면 손님이 들어오는 걸로") — 짧은 방 인트로(긴 '딸랑~ 오픈'은 우리 개 창이 대신)
       function open() { SHOP.busy = false; SH_SAVE.intro = 1; shStart(); }
       CI.play({ img: ds && ds.im, px: ds && ds.px, head: heads[id], name: myName }).then(open, open);
