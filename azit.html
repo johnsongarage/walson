@@ -8317,7 +8317,7 @@
     run();
     function run() {
     var card = $('firstcard'), named = !!(profile && profile.name);
-    var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['그 밖·잘 몰라요', '']];
+    var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['믹스', '', 1], ['그 밖·잘 몰라요', '']];   // 12/08 믹스 — 도트는 기본, 프로필 견종엔 '믹스'(first-star.html과 같게)
     var pick = null, artCand = null;
     card.hidden = false;
     function close() { card.hidden = true; history.replaceState(null, '', location.pathname); }
@@ -8332,7 +8332,7 @@
         if (!r || !r.char) return;
         $('fc-art-wrap').hidden = false;
         WalsonDogArt.maker($('fc-art'), {
-          breed: function () { return pick && pick[1] ? pick[0] : ''; },
+          breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
           onPick: function (c) {
             artCand = c; applyArt(c, false); seeRoom();
@@ -8358,7 +8358,7 @@
         if (!name) { $('fc-input').focus(); toast('우리 개 이름을 적어 주세요'); return; }
         var p = WalsonStore.profile() || {};
         p.name = name;
-        if (pick && pick[1] && !p.breed) p.breed = pick[0];
+        if (pick && (pick[1] || pick[2]) && !p.breed) p.breed = pick[0];
         if (!WalsonStore.saveProfile(p)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return; }
         if (pick && pick[1]) { state.dog = pick[1]; state.dogAuto = true; save(); }   // 견종을 적었으니 앞으로도 견종 따라(dogAuto)
         if (artCand) { state.photoDog = { sig: 'art', png: artCand.px, art: true }; state.dogPhoto = true; save(); WalsonDogArt.save(artCand); }   // 고른 캐릭터
