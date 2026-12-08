@@ -342,7 +342,7 @@
   }
   function guideLoad() {   // photo-guide.js를 따로 붙이지 않은 화면도 쓰게
     if (window.WalsonPhotoGuide || document.querySelector('script[data-pg]')) return;
-    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=1'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=4'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function maker(box, opt) {
