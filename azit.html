@@ -1019,6 +1019,7 @@
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="item-scale-data.js?v=1"></script>
+<script src="shop-data.js?v=1"></script>
 <script src="azit-room.js?v=66"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
@@ -8397,16 +8398,166 @@
       return true;
     });
   }
+  // ── 가게 배치 편집(12/08 가르시아 "관리자 모드인 내가 에셋 위치 변경하고 저장할 수 있게") ──
+  // 아지트 관리자 모드(AZ.adminOn)일 때만 가게 위 [배치] 단추 → 영업 전 화면에서 가구·벽 그림·사장/손님 자리를 끌어 옮기고 − +로 크기.
+  // 값은 shop-data.js(window.WALSON_SHOP — 모두에게) 위에 이 기기 초안(walson_shop_draft). [저장] = GitHub 토큰(petwalk_admin_token)이 있으면 main 커밋, 없으면 내용 복사.
+  var SH_DRAFT_KEY = 'walson_shop_draft';
+  var SH_NAMES = { 'f:counter': '바 카운터', 'f:rope': '줄 서기 줄', 'f:beans': '원두 자루', 't:register': '계산대', 't:callbell': '호출 벨', board: '메뉴판', bell: '문 위 종', bar: '사장 자리', s0: '손님 자리 1', s1: '손님 자리 2', s2: '손님 자리 3' };
+  function shData() {   // 지금 배치 → 저장 값
+    var d = { furn: {}, top: {}, board: { u: SH_BOARD.u, h: SH_BOARD.h, w: SH_BOARD.w }, bell: { u: SH_BELL.u, h: SH_BELL.h, sz: SH_BELL.sz }, bar: SH_IJ.bar.slice(), slot: SH_IJ.slot.map(function (a) { return a.slice(); }) };
+    SH_FURN.forEach(function (f) { d.furn[f.n] = { i: f.i, j: f.j, w: f.w }; });
+    SH_TOP.forEach(function (o) { d.top[o.n] = { i: o.i, j: o.j, w: o.w }; });
+    return d;
+  }
+  function shUse(d) {   // 저장 값 → 배치(없는 칸은 그대로)
+    if (!d || typeof d !== 'object') return;
+    function num(v) { return typeof v === 'number' && isFinite(v); }
+    function put(o, v, keys) { if (v) keys.forEach(function (k) { if (num(v[k])) o[k] = v[k]; }); }
+    SH_FURN.forEach(function (f) { put(f, d.furn && d.furn[f.n], ['i', 'j', 'w']); });
+    SH_TOP.forEach(function (o) { put(o, d.top && d.top[o.n], ['i', 'j', 'w']); });
+    put(SH_BOARD, d.board, ['u', 'h', 'w']); put(SH_BELL, d.bell, ['u', 'h', 'sz']);
+    if (d.bar && num(d.bar[0]) && num(d.bar[1])) SH_IJ.bar = [d.bar[0], d.bar[1]];
+    if (Array.isArray(d.slot) && d.slot.length === 3 && d.slot.every(function (a) { return a && num(a[0]) && num(a[1]); })) SH_IJ.slot = d.slot.map(function (a) { return [a[0], a[1]]; });
+  }
+  var SH_BASE = null;   // 코드 기본값([기본값])
+  function shLoadData() {
+    SH_BASE = shData();
+    shUse(window.WALSON_SHOP);
+    if (shAdmin()) { try { shUse(JSON.parse(localStorage.getItem(SH_DRAFT_KEY) || 'null')); } catch (e) { /* 초안 없음 */ } }
+  }
+  function shAdmin() { return !!(AZ.adminOn && AZ.adminOn()); }
+  function shHit(k, pts) {
+    if (!SHOP.hits) SHOP.hits = {};
+    var xs = pts.map(function (c) { return c[0]; }), ys = pts.map(function (c) { return c[1]; });
+    SHOP.hits[k] = { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
+  }
+  function shSpots() {   // 사장·손님 자리 표시(편집 중만) — 동그라미 + 이름
+    var a = [['bar', SH_IJ.bar, '사장']].concat(SH_IJ.slot.map(function (q, k) { return ['s' + k, q, String(k + 1)]; }));
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 7px Pretendard, sans-serif';
+    a.forEach(function (m) {
+      var p = P(m[1][0], m[1][1]), on = SHOP.ed && SHOP.ed.sel === m[0];
+      ctx.fillStyle = on ? 'rgba(219,141,165,.9)' : 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#2d2620'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 9, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2d2620'; ctx.fillText(m[2], p.x, p.y + 0.5);
+      shHit(m[0], [[p.x - 10, p.y - 6], [p.x + 10, p.y + 6]]);
+    });
+    var hb = SHOP.ed && SHOP.ed.sel && SHOP.hits && SHOP.hits[SHOP.ed.sel];
+    if (hb) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#db8da5'; ctx.lineWidth = 1.5; ctx.strokeRect(hb.x0 - 1, hb.y0 - 1, hb.x1 - hb.x0 + 2, hb.y1 - hb.y0 + 2); }
+    ctx.restore();
+  }
+  function shEdAt(q) {   // 누른 곳의 편집 대상 — 자리 표시 → 작은 것 → 큰 것 차례
+    var H = SHOP.hits || {}, order = ['bar', 's0', 's1', 's2', 't:callbell', 't:register', 'bell', 'board', 'f:beans', 'f:rope', 'f:counter'];
+    for (var k = 0; k < order.length; k++) { var b = H[order[k]]; if (b && q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) return order[k]; }
+    return null;
+  }
+  function shEdAnchor(k) {   // 대상의 기준점(화면 점)
+    if (k === 'board') return W('R', SH_BOARD.u, SH_BOARD.h);
+    if (k === 'bell') return W('L', SH_BELL.u, SH_BELL.h);
+    var o = shEdObj(k); return P(o.i, o.j);
+  }
+  function shEdObj(k) {   // 대상의 값 칸({i, j}처럼 읽고 쓰는 것)
+    if (k.indexOf('f:') === 0) return SH_FURN.filter(function (f) { return 'f:' + f.n === k; })[0];
+    if (k.indexOf('t:') === 0) return SH_TOP.filter(function (o) { return 't:' + o.n === k; })[0];
+    var a = k === 'bar' ? SH_IJ.bar : SH_IJ.slot[+k.slice(1)];
+    return { get i() { return a[0]; }, set i(v) { a[0] = v; }, get j() { return a[1]; }, set j(v) { a[1] = v; } };
+  }
+  function shEdMove(k, x, y) {
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    if (k === 'board') { var u = Math.max(2, Math.min(95, (x - CX) / 2)); SH_BOARD.u = r1(u); SH_BOARD.h = r1(Math.max(40, Math.min(150, wallH('R', u, y)))); }
+    else if (k === 'bell') { var u2 = Math.max(2, Math.min(95, (CX - x) / 2)); SH_BELL.u = r1(u2); SH_BELL.h = r1(Math.max(30, Math.min(150, wallH('L', u2, y)))); }
+    else { var q = unP(x, y), o = shEdObj(k); o.i = r1(Math.max(0, Math.min(101, q.i))); o.j = r1(Math.max(0, Math.min(95, q.j))); }
+    shEdSync();
+  }
+  function shEdSize(k, f) {
+    var o = k === 'board' ? SH_BOARD : k === 'bell' ? SH_BELL : shEdObj(k), key = k === 'bell' ? 'sz' : 'w';
+    if (!o || !(key in o)) return;
+    o[key] = Math.round(Math.max(4, Math.min(400, o[key] * f)) * 10) / 10; shEdSync();
+  }
+  function shEdSync() {   // 사장 자리·순서 다시 + 초안 저장
+    SH_ROOM.dogs.host = SH_IJ.bar.slice(); host.i = host.ti = SH_IJ.bar[0]; host.j = host.tj = SH_IJ.bar[1];
+    SHOP.pt.slot = SH_IJ.slot.map(function (a) { return { i: a[0], j: a[1] }; });
+    SHOP.barX = P(SH_IJ.bar[0], SH_IJ.bar[1]).x;
+    SHOP.zMid = (P(SH_IJ.bar[0], SH_IJ.bar[1]).y + Math.min.apply(null, SH_IJ.slot.map(function (a) { return P(a[0], a[1]).y; }))) / 2;
+    try { localStorage.setItem(SH_DRAFT_KEY, JSON.stringify(shData())); } catch (e) { /* 이번만 */ }
+    shEdLabel(); kick();
+  }
+  function shEdLabel() {
+    var n = $('she-n'); if (!n) return;
+    var k = SHOP.ed && SHOP.ed.sel; n.textContent = k ? SH_NAMES[k] : '옮길 것을 누르세요';
+    var sz = !!(k && !/^(bar|s\d)$/.test(k)); $('she-m').disabled = $('she-p').disabled = !sz;
+  }
+  function shFileText() {
+    return '// 왈슨 멍카페 가게 배치 — 관리자 모드 [배치]에서 옮기고 [저장]하면 이 파일이 바뀐다(main 커밋), azit.html?shop=cafe가 읽는다.\n' +
+      '// 2026-12-08 가르시아 "관리자 모드인 내가 에셋 위치 변경하고 저장할 수 있게". furn·top: 바닥 칸 i·j + 가로 w(방 점) · board·bell: 벽 u·h + 크기 · bar·slot: 사장·손님 자리 칸.\n' +
+      'window.WALSON_SHOP = ' + JSON.stringify(shData(), null, 2) + ';\n';
+  }
+  function shEdSave(btn) {
+    var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { tok = ''; }
+    var text = shFileText();
+    if (!tok) {
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('배치 값을 복사했어요(shop-data.js)'); },
+        function () { prompt('복사해 두세요(shop-data.js 내용)', text); });
+      return;
+    }
+    var go = function () {
+      btn.disabled = true; toast('저장소에 올리는 중…');
+      SpotGitHub.putFile('shop-data.js', text, '[멍카페] 가게 배치 고침(관리자 모드)').then(function () {
+        window.WALSON_SHOP = shData(); try { localStorage.removeItem(SH_DRAFT_KEY); } catch (e) { /* 무시 */ }
+        toast('저장했어요. 몇 분 뒤 모두에게 보여요');
+      }, function (e) { toast('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
+    };
+    if (window.SpotGitHub && SpotGitHub.putFile) { go(); return; }
+    var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; sc.onload = go; sc.onerror = function () { toast('저장 도구를 못 불러왔어요'); }; document.head.appendChild(sc);
+  }
+  function shEdOpen(on) {
+    if (on && (SHOP.intro || (SHOP.g && SHOP.g.on))) return;   // 영업 중엔 못 엶
+    SHOP.ed = on ? { sel: null, drag: null } : null;
+    document.body.classList.toggle('shop-ed', !!on);
+    $('shopx').hidden = on; $('she').hidden = !on; $('sh-btns').hidden = on; $('sh-edit').textContent = on ? '다 했어요' : '배치';
+    if (on) { $('shopres').hidden = true; shEdLabel(); } else shCover(null);
+    kick();
+  }
+  function shEdUI(shell, bar) {
+    if (!shAdmin()) return;
+    var eb = el('button', 'shop-edit', '배치'); eb.type = 'button'; eb.id = 'sh-edit'; bar.appendChild(eb);
+    eb.addEventListener('click', function () { shEdOpen(!SHOP.ed); });
+    var pn = el('div', 'she'); pn.id = 'she'; pn.hidden = true;
+    var nm = el('b', 'she-n', ''); nm.id = 'she-n'; pn.appendChild(nm);
+    var row = el('div', 'she-row');
+    [['she-m', '−', function () { shEdSize(SHOP.ed.sel, 1 / 1.05); }], ['she-p', '+', function () { shEdSize(SHOP.ed.sel, 1.05); }],
+      ['she-r', '기본값', function () { if (confirm('가게 배치를 코드 기본값으로 되돌릴까요? (저장 전까지는 이 기기에만)')) { shUse(SH_BASE); shEdSync(); } }],
+      ['she-s', '저장', function () { shEdSave(this); }]].forEach(function (a) {
+      var b = el('button', '', a[1]); b.type = 'button'; b.id = a[0]; b.addEventListener('click', a[2]); row.appendChild(b);
+    });
+    pn.appendChild(row);
+    shell.insertBefore(pn, $('sh-btns'));
+    canvas.addEventListener('pointerdown', function (e) {
+      if (!SHOP.ed) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      var q = at(e), k = shEdAt(q);
+      SHOP.ed.sel = k; shEdLabel();
+      if (k) { var a = shEdAnchor(k); SHOP.ed.drag = { id: e.pointerId, dx: a.x - q.x, dy: a.y - q.y }; try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ } }
+      kick();
+    }, true);
+    canvas.addEventListener('pointermove', function (e) {
+      var d = SHOP.ed && SHOP.ed.drag; if (!d || d.id !== e.pointerId) return;
+      e.stopImmediatePropagation(); var q = at(e); shEdMove(SHOP.ed.sel, q.x + d.dx, q.y + d.dy);
+    }, true);
+    function up(e) { if (SHOP.ed && SHOP.ed.drag) { e.stopImmediatePropagation(); SHOP.ed.drag = null; } }
+    canvas.addEventListener('pointerup', up, true); canvas.addEventListener('pointercancel', up, true);
+  }
   function shFurnDraw(f) {
     var im = SH_PIC[f.n]; if (!im) return;
     var p = P(f.i, f.j), s = f.w / im.width;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.translate(p.x, p.y); ctx.transform(s, s * f.tr[0], 0, s * f.tr[1], 0, 0); ctx.drawImage(im, -f.ax, -f.ay); ctx.restore();
+    shHit('f:' + f.n, [[-f.ax, -f.ay], [im.width - f.ax, -f.ay], [-f.ax, im.height - f.ay], [im.width - f.ax, im.height - f.ay]].map(function (c) { return [p.x + s * c[0], p.y + s * (f.tr[0] * c[0] + f.tr[1] * c[1])]; }));
     if (f.n === 'counter') SH_TOP.forEach(function (o) {   // 카운터 위 — 계산대·호출 벨(발 = 그림 아래 가운데)
       var m = SH_PIC[o.n]; if (!m) return;
       var q = P(o.i, o.j), h = o.w * m.height / m.width;
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(m, q.x - o.w / 2, q.y - SH_TOPH - h + 1, o.w, h); ctx.restore();
+      shHit('t:' + o.n, [[q.x - o.w / 2, q.y - SH_TOPH - h + 1], [q.x + o.w / 2, q.y - SH_TOPH + 1]]);
     });
   }
   function shopThings(things) {   // render — 손님도 앞뒤 순서대로 · 가게 가구(12/08)
@@ -8623,6 +8774,7 @@
     ctx.save(); ctx.translate(p.x, p.y - h / 2); ctx.transform(1, 0, sw, 1, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
+    shHit('bell', [[p.x - w / 2, p.y - h / 2], [p.x + w / 2, p.y + h / 2]]);
   }
   // 메뉴판(12/08 가르시아 "줄 지우고 뒤집어서 써") — 받은 칠판의 가짜 글씨를 지우고 뒤집은 그림(_dev/shop-art-cut.py)을 오른쪽 벽에.
   //   그림 기울기(art)를 벽 기울기 SR로 세로로 밀어 걸고, 글씨는 앱이 칠판 안(in — 그림 점 왼위·오른위·오른아래·왼아래)에 칠판 기울기대로 — 아아는 4단계부터
@@ -8632,6 +8784,7 @@
     var B = SH_BOARD, s = B.w / im.width, p = W('R', B.u, B.h), g = SHOP.g, n = shMenuN(g ? g.lv : SH_SAVE.pick);
     ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, SR - B.art, 0, 1, 0, 0); ctx.scale(s, s);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0);
+    var kb = SR - B.art; shHit('board', [[p.x, p.y], [p.x + B.w, p.y + kb * B.w], [p.x, p.y + s * im.height], [p.x + B.w, p.y + kb * B.w + s * im.height]]);
     var iw = B.in[1][0] - B.in[0][0], ih = B.in[3][1] - B.in[0][1], rh = ih / (n + 1.2), fs = rh * 0.6;
     ctx.translate(B.in[0][0], B.in[0][1]); ctx.transform(1, B.art, 0, 1, 0, 0);
     ctx.fillStyle = '#f3efe2'; ctx.textBaseline = 'middle';
@@ -8662,6 +8815,7 @@
       ctx.globalAlpha = 1;
     }
     shBoard(); shBell(t);
+    if (SHOP.ed) shSpots();
     SHOP.dogs.slice().sort(function (a, b) { return P(a.i, a.j).y - P(b.i, b.j).y; }).forEach(function (c) {
       if (c.al <= 0 || !c.box) return;
       var hx = c.box.x + c.box.w / 2, hy = c.box.y;
@@ -8777,7 +8931,7 @@
       b.addEventListener('click', function () { SH_SAVE.pick = n; shStore(); shLvRow(); });
       row.appendChild(b);
     })(i);
-    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.pick === SH_MENU_LV4 ? ' · 새 메뉴 아아' : '') + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '');
+    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -8861,9 +9015,19 @@
       'body.shop .stage > :not(.roomwrap):not(.shopx) { display: none !important; }',
       'body.shop .roomwrap > :not(#room):not(#react) { display: none !important; }',
       'body.shop #room { pointer-events: none; cursor: default; }',
+      'body.shop.shop-ed #room { pointer-events: auto; touch-action: none; cursor: move; }',   // 배치 편집(관리자) 중만 방을 누름
       '@keyframes shk { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }',
       'body.shop .roomwrap.shk { animation: shk .3s linear; }',
       '.shopbar { display: flex; align-items: center; gap: 8px; }',
+      '.shop-edit { flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); font: 800 14px Pretendard, sans-serif; }',
+      '.she { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 3px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); }',
+      '.she[hidden] { display: none; }',
+      '.she-n { font-size: 16px; }',
+      '.she-row { display: flex; gap: 6px; }',
+      '.she-row button { flex: 1; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 16px Pretendard, sans-serif; }',
+      '.she-row button:disabled { opacity: .4; }',
+      '#she-s { background: var(--hl); color: var(--hl-ink); }',
+      '.shopbtns[hidden] { display: none; }',
       '.shop-back { font-size: 14px; font-weight: 800; color: var(--ink-soft); text-decoration: none; padding: 6px 2px; min-width: 60px; }',
       '.shop-t { flex: 1; text-align: center; font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
       '.shop-lv { min-width: 60px; text-align: right; font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
@@ -8878,7 +9042,7 @@
       '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
-      '.sx-goal { font-size: 14px; color: var(--ink-soft); }',
+      '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
       '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
       '.sx-lv:empty { display: none; }',
@@ -8909,6 +9073,7 @@
     ].join('\n');
     document.head.appendChild(st);
     // 자리 — 방 그림 점 → 바닥 칸
+    shLoadData();   // shop-data.js + 관리자 초안
     function pt(a) { return unP(a[0], a[1]); }
     function ij(a) { return { i: a[0], j: a[1] }; }
     SHOP.pt = { door: pt(SH_AT.door), head: pt(SH_AT.head), tail: pt(SH_AT.tail), slot: SH_IJ.slot.map(ij) };
@@ -8923,6 +9088,7 @@
     [['sh-time', '⏱ 30'], ['sh-combo', ''], ['sh-score', '0점']].forEach(function (a) { var s = el('span', a[0], a[1]); s.id = a[0]; hud.appendChild(s); });
     var gauge = el('div', 'shopgauge'); gauge.id = 'sh-gauge'; var fill = el('i'); fill.id = 'sh-fill'; gauge.appendChild(fill);
     shell.insertBefore(bar, stage); shell.insertBefore(hud, stage); shell.insertBefore(gauge, stage);
+    SHOP.edUI = function () { shEdUI(shell, bar); };
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card');
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
@@ -8944,6 +9110,7 @@
     sg.type = sp.type = 'button'; sg.id = 'sr-gifsave'; sp.id = 'sr-png'; row.appendChild(sg); row.appendChild(sp); res.appendChild(row);
     var again = el('button', 'sr-again', '한 판 더'); again.type = 'button'; again.id = 'sr-again'; res.appendChild(again);
     var after = $('sheet'); shell.insertBefore(btns, after); shell.insertBefore(res, after);
+    SHOP.edUI();
     sg.addEventListener('click', function () { var g = SHOP.g; if (g && g.gifBlob) WalsonSave.blob(g.gifBlob, 'walson-cafe.gif'); });
     sp.addEventListener('click', function () { var g = SHOP.g; if (g && g.card) WalsonSave.save(g.card, 'walson-cafe.png'); });
     again.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); shStart(); });
@@ -8979,6 +9146,7 @@
       }, +am[1]);
     });
     window.__shop = function () { return SHOP; };
+    window.__shopView = function () { return { OX: OX, OY: OY, VW: VW, VH: VH }; };   // 시험용 — 방 점 ↔ 화면
   }
   fit(); refreshModel();
   if (!fromHash()) ui();
