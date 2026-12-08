@@ -18,7 +18,13 @@ JOBS = [('pie', 'shop_small.webp', (0, 0, C, C), False),
         ('laptop', 'shop_small.webp', (0, 2 * C, C, 2000), False),
         ('americano', 'americano.webp', (0, 0, 2000, 2000), False),
         ('bell', 'cups_bell_2.webp', (1000, 300, 2000, 1500), True),
-        ('menu', 'shop_mid.webp', (100, 70, 630, 680), True)]
+        ('menu', 'shop_mid.webp', (100, 70, 630, 680), True),
+        ('rope', 'shop_mid.webp', (720, 80, 1260, 680), True),    # 줄 서기 줄 — 뒤집어 i 방향(줄 선 손님과 나란히)
+        ('beans', 'shop_mid.webp', (1400, 150, 1900, 620), False),
+        ('register', 'shop_small.webp', (0, C, C, 2 * C), False),
+        ('callbell', 'shop_small.webp', (C, C, 2 * C, 2 * C), False),
+        ('counter', 'shop_counter.webp', (0, 0, 2000, 2000), False)]
+BIG = {'counter': 640}   # 카운터는 방에서 크게 보여 긴 쪽을 더 크게
 # 메뉴판(12/08 가르시아 "줄 지우고 뒤집어서 써") — 칠판 안 그림·가짜 글씨 줄·네모를 지우고(칠판 초록 둘레 색으로 메움) 오른쪽 벽용으로 뒤집음.
 #   글씨는 앱이(azit.html SH_BOARD — 여기서 찍는 칠판 네 모서리를 그대로 옮겨 적음)
 MAXD = 192
@@ -59,7 +65,7 @@ for name, src, box, flip in JOBS:
     y0, y1, x0, x1 = max(0, ys.min() - pad), min(fg.shape[0], ys.max() + pad + 1), max(0, xs.min() - pad), min(fg.shape[1], xs.max() + pad + 1)
     out = Image.fromarray(rgba[y0:y1, x0:x1], 'RGBA')
     if flip: out = out.transpose(Image.FLIP_LEFT_RIGHT)
-    k = MAXD / max(out.size)
+    k = BIG.get(name, MAXD) / max(out.size)
     out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
     out.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
     print(name, out.size)
