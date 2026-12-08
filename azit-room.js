@@ -748,6 +748,7 @@
     };
   }
   function saveState(st) {
+    if (window.__walsonNoSave) return true;   // 12/08 시안이 여는 azit.html?arttry=1 — 둘러보기만, 이 휴대폰 방에 쓰지 않음
     var o = { dog: st.dog, dogAuto: !!st.dogAuto, theme: st.theme, acc: st.acc, hidden: st.hidden, pos: st.pos, posV: POS_V, seen: st.seen || [], mood: st.mood, moodDay: st.moodDay };
     if (st.lampOn) o.lampOn = true;
     if (st.neonOff) o.neonOff = true;

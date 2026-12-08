@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 개 변환 결과 화면 — 시안</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 우리 개 변환 결과 화면 시안(2026-12-08 가르시아 "강아지 사진화면 변환후 나온 화면을 시안에 달아줘 — 그 화면 편집할 내용 있어"
+     · "강아지 사진 20장 구했어, 변환해서 넘겨줄게").
+     ① 사진 고르기 판 = 앱 그대로(dog-art.js maker — [아지트] 꾸미기 [강아지]·첫 만남이 같이 씀). 서버만 가짜: 그림 공장 부르면 아래에 올린 변환 그림을 돌려줌.
+        상태 단추로 처음 · 그리는 중 · 그림 1장 · 3장 · 줄 참 · 못 찾음을 바로 봄.
+     ② 방에 온 모습 = 진짜 [아지트](azit.html?arttry=1) — 고른 그림을 방 강아지로 잠깐, 이 휴대폰 방엔 저장 안 함.
+     ③ 사진 찍는 법 = photo-guide.js(앱과 같은 것 — 처음 [사진 고르기] 때 한 번 먼저 뜸).
+     Gemini로 직접 변환한 그림(sian-ref/char-test/PROMPT.md)을 여러 장 올리면 아래 줄에서 하나씩 골라 두 화면에 넣어 봄. 아무것도 보내지 않는다. */
+  :root { --bg: #fffdfd; --panel: #ffffff; --panel-border: #f3d6e3; --ink: #2a2026; --ink-soft: #6f6168; --accent: #a3466a; --accent-tint: #f7e6ec; --hl: #db8da5; --line: #2a2026; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 16px 16px 6px; }
+  h1 { margin: 0 0 4px; font-size: 20px; font-weight: 900; }
+  header p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--panel-border); }
+  .btn { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .btn.main { background: var(--ink); color: var(--bg); }
+  .res { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 10px; }
+  .res button { flex: none; width: 76px; padding: 3px; border: 2px solid var(--panel-border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; font-size: 11px; color: var(--ink-soft); }
+  .res button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--hl); }
+  .res img { display: block; width: 100%; height: 66px; object-fit: contain; }
+  .res .bad { color: #c4564a; font-weight: 800; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 18px; padding: 12px 16px 40px; align-items: flex-start; }
+  section { flex: 0 1 400px; min-width: 300px; }
+  h2 { margin: 0 0 6px; font-size: 16px; font-weight: 900; }
+  .states { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .states button { min-height: 34px; padding: 0 11px; border-radius: 999px; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .states button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+  .phone { width: 375px; max-width: 100%; border: 10px solid #222; border-radius: 30px; overflow: hidden; background: var(--bg); }
+  .phone .pad { padding: 16px; min-height: 420px; }
+  .phone .pad h3 { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
+  .phone iframe { display: block; width: 100%; height: 720px; border: 0; }
+  .say { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); min-height: 20px; }
+  .guide { width: 375px; max-width: 100%; border: 1.5px solid var(--panel-border); border-radius: 18px; padding: 14px; background: var(--bg); }
+  .note { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin: 6px 0 0; word-break: keep-all; }
+  .note code { font-size: 12px; }
+</style>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
+<script src="site-config.js?v=14"></script>
+<script>
+  // 가짜 그림 공장 — dog-art.js가 부르는 서버 함수(dog-sheet)만 가로챔. 다른 요청은 그대로
+  (function () {
+    try { sessionStorage.removeItem('walson_art_ping'); } catch (e) { /* 그대로 */ }
+    var real = window.fetch.bind(window);
+    window.__mock = { mode: 'ok', delay: 900, next: function () { return null; } };
+    window.fetch = function (url, o) {
+      if (String(url).indexOf('/functions/v1/dog-sheet') < 0) return real(url, o);
+      var b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) { /* 빈 몸 */ }
+      var M = window.__mock, out;
+      if (b.ping) out = { ok: true, v: 1, layouts: ['char', 'outfit'], qkinds: ['char', 'motion'], scenes: [] };
+      else if (b.q === 'ask') out = { ok: true, id: 'sian', at: new Date().toISOString(), due: new Date(Date.now() + 864e5).toISOString() };
+      else if (b.q) out = { ok: true, items: [] };
+      else if (M.mode === 'full') out = { ok: false, why: 'day' };
+      else if (M.mode === 'noimage') out = { ok: false, why: 'noimage' };
+      else { var r = M.next(); out = r ? { ok: true, layout: 'char', mime: r.mime, image: r.b64 } : { ok: false, why: 'noimage' }; }
+      var wait = b.ping || b.q ? 50 : M.delay;
+      return new Promise(function (ok) {
+        if (wait < 0) return;   // 그리는 중 그대로 멈춤
+        setTimeout(function () { ok(new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json' } })); }, wait);
+      });
+    };
+  })();
+</script>
+<script src="dog-sheet.js?v=4"></script>
+<script src="dog-art.js?v=12"></script>
+<script src="photo-guide.js?v=1"></script>
+</head>
+<body>
+<header>
+  <h1>우리 개 변환 결과 화면</h1>
+  <p>Gemini로 변환한 그림을 올리면 앱 화면 그대로 넣어 봐요. 서버는 부르지 않고, 이 휴대폰 방에도 저장하지 않아요.</p>
+</header>
+<div class="bar">
+  <button type="button" class="btn main" id="up-res">변환 그림 올리기</button>
+  <button type="button" class="btn" id="up-photo">원래 사진 올리기</button>
+  <input type="file" id="f-res" accept="image/*" multiple hidden>
+  <input type="file" id="f-photo" accept="image/*" hidden>
+  <span class="say" id="cnt"></span>
+</div>
+<div class="res" id="res" aria-label="올린 변환 그림"></div>
+
+<div class="wrap">
+  <section>
+    <h2>① 사진 고르기 판</h2>
+    <div class="states" id="states" role="group" aria-label="상태"></div>
+    <div class="phone"><div class="pad"><h3>우리 개 사진으로</h3><div id="maker"></div><p class="say" id="picked"></p></div></div>
+    <p class="note">[아지트] 꾸미기 [강아지] · 첫 만남 카드가 같이 쓰는 판(<code>dog-art.js</code> maker). 상태를 바꾸면 판을 새로 만들어요.</p>
+  </section>
+  <section>
+    <h2>② 방에 온 모습</h2>
+    <div class="states"><button type="button" id="room-reload" aria-pressed="false">다시 열기</button><button type="button" id="room-soft" aria-pressed="false">카툰 방(?soft=1)</button></div>
+    <div class="phone"><iframe id="room" title="아지트 — 변환 그림 넣어 보기"></iframe></div>
+    <p class="note">진짜 [아지트] <code>azit.html?arttry=1</code> — 고른 그림을 방 강아지로 잠깐(저장 안 함). 방 키 44점으로 그려요.</p>
+  </section>
+  <section>
+    <h2>③ 사진 찍는 법</h2>
+    <div class="states"><button type="button" id="guide-open" aria-pressed="false">앱처럼 띄우기</button><button type="button" id="guide-reset" aria-pressed="false">'처음' 표시 지우기</button></div>
+    <div class="guide" id="guide"></div>
+    <p class="note">이 휴대폰 처음 [사진 고르기]를 누르면 한 번 먼저 뜨고(아래 [사진 고르기]로 이어서), 그 뒤엔 판의 '잘 그려지는 사진 ›'로. 칸은 <code>photo-guide.js</code> TIPS.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var RES = [], sel = 0, photoBlob = null, state = '1', soft = false;
+
+  // ── 변환 그림 ──
+  function readUrl(f) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.readAsDataURL(f); }); }
+  function addRes(name, url) {
+    var b64 = url.slice(url.indexOf(',') + 1), mime = (url.match(/^data:([^;]+)/) || [])[1] || 'image/png';
+    var item = { name: name, url: url, b64: b64, mime: mime, cand: null, bad: false };
+    RES.push(item);
+    var im = new Image();
+    im.onload = function () { try { item.cand = WalsonDogArt.fromImage(im); } catch (e) { item.bad = true; } drawRes(); if (RES.indexOf(item) === sel) roomGo(); };
+    im.src = url;
+    return item;
+  }
+  function drawRes() {
+    var box = $('res'); box.innerHTML = '';
+    RES.forEach(function (r, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === sel));
+      b.innerHTML = '<img alt="" src="' + (r.cand ? r.cand.hi : r.url) + '">' + (r.bad ? '<span class="bad">못 자름</span>' : (i + 1) + '. ' + r.name.replace(/\.[a-z]+$/i, '').slice(0, 9));
+      b.title = r.name;
+      b.addEventListener('click', function () { sel = i; drawRes(); roomGo(); run(); });
+      box.appendChild(b);
+    });
+    $('cnt').textContent = RES.length > 1 ? RES.length + '장' : '';
+  }
+  var drawN = 0;
+  window.__mock.next = function () { if (!RES.length) return null; var r = RES[(sel + drawN++) % RES.length]; return { b64: r.b64, mime: r.mime }; };
+
+  $('up-res').addEventListener('click', function () { $('f-res').click(); });
+  $('f-res').addEventListener('change', function () {
+    var fs = Array.prototype.slice.call(this.files || []); this.value = '';
+    if (!fs.length) return;
+    if (RES.length === 1 && RES[0].sample) RES = [];   // 견본은 첫 올림 때 뺌
+    var first = RES.length;
+    Promise.all(fs.map(function (f) { return readUrl(f).then(function (u) { addRes(f.name, u); }); })).then(function () { sel = first; drawRes(); run(); });
+  });
+  $('up-photo').addEventListener('click', function () { $('f-photo').click(); });
+  $('f-photo').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) { photoBlob = f; run(); } });
+
+  // ── ① 사진 고르기 판 ──
+  var STATES = [['0', '처음'], ['busy', '그리는 중'], ['1', '그림 1장'], ['3', '3장 다 그림'], ['full', '줄 참'], ['noimage', '못 찾음']];
+  STATES.forEach(function (s) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = s[1]; b.dataset.s = s[0];
+    b.addEventListener('click', function () { state = s[0]; run(); });
+    $('states').appendChild(b);
+  });
+  function photoFile() {
+    if (photoBlob) return Promise.resolve(photoBlob);
+    return fetch('icons/sample-walson.jpg').then(function (r) { return r.blob(); }).then(function (b) { return new File([b], 'photo.jpg', { type: 'image/jpeg' }); });
+  }
+  function clearQueue() {   // 가짜 [사진 맡겨 두기]가 이 휴대폰 신청 줄에 남지 않게
+    try { var q = JSON.parse(localStorage.getItem('walson_outfit_q') || 'null'); if (q && q.char && q.char.id === 'sian') { delete q.char; localStorage.setItem('walson_outfit_q', JSON.stringify(q)); } } catch (e) { /* 그대로 */ }
+  }
+  var runN = 0;
+  function run() {
+    Array.prototype.forEach.call($('states').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === state)); });
+    var my = ++runN; drawN = 0;
+    var M = window.__mock;
+    M.mode = state === 'full' || state === 'noimage' ? state : 'ok';
+    M.delay = state === 'busy' ? -1 : 700;
+    $('picked').textContent = '';
+    var mk = WalsonDogArt.maker($('maker'), {
+      breed: function () { return ''; },
+      onAsk: function () { clearQueue(); $('picked').textContent = '→ 맡겨 두었다는 알림(앱: "사진을 맡겨 두었어요 — 그리면 방으로 데려올게요")'; },
+      onPick: function (c) { $('picked').textContent = '→ 방에 들어감(앱: "사진으로 그린 우리 개가 방에 왔어요")'; roomGo(c); }
+    });
+    if (state === '0') return;
+    var root = $('maker'), input = root.querySelector('input[type=file]');
+    photoFile().then(function (f) {
+      if (my !== runN) return;
+      var dt = new DataTransfer(); dt.items.add(f); input.files = dt.files;
+      input.dispatchEvent(new Event('change'));
+      if (state !== '3') return;
+      var left = 2;
+      (function again() {   // 다 그리면 [다시 그리기] 두 번 더
+        if (my !== runN || !left) return;
+        var b = root.querySelector('.dart-again:not(.dart-ask)');
+        if (b && !b.hidden && !mk.busy()) { left--; b.click(); }
+        setTimeout(again, 300);
+      })();
+    });
+  }
+
+  // ── ② 방 ──
+  function roomGo(c) {
+    var r = c || (RES[sel] && RES[sel].cand);
+    try { if (r) sessionStorage.setItem('walson_art_try', JSON.stringify({ hi: r.hi, px: r.px, at: Date.now() })); } catch (e) { /* 너무 크면 그대로 */ }
+    $('room').src = 'azit.html?arttry=1' + (soft ? '&soft=1' : '') + '&t=' + Date.now();
+  }
+  $('room-reload').addEventListener('click', function () { roomGo(); });
+  $('room-soft').addEventListener('click', function () { soft = !soft; this.setAttribute('aria-pressed', String(soft)); roomGo(); });
+
+  // ── ③ 사진 찍는 법 ──
+  WalsonPhotoGuide.css();
+  $('guide').className = 'guide pg'; $('guide').innerHTML = '<h2 style="margin:0 0 6px">잘 그려지는 사진</h2>' + WalsonPhotoGuide.html();
+  $('guide').style.borderRadius = '18px';
+  $('guide-open').addEventListener('click', function () { WalsonPhotoGuide.open({ onPick: function () { /* 시안 — 고르기 없음 */ } }); });
+  $('guide-reset').addEventListener('click', function () { try { localStorage.removeItem('walson_photo_guide'); } catch (e) { /* 그대로 */ } this.textContent = '지웠어요 — 판에서 [사진 고르기] 눌러 보기'; state = '0'; run(); });
+
+  // 견본 한 장(예전 코기 변환 그림)으로 시작
+  fetch('sian-ref/dog-art/a_char_corgi.jpg').then(function (r) { return r.blob(); }).then(readUrl).then(function (u) {
+    if (RES.length) return;
+    var it = addRes('견본 코기', u); it.sample = true; sel = 0; drawRes(); run();
+  });
+})();
+</script>
+</body>
+</html>

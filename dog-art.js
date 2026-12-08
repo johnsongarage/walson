@@ -325,6 +325,7 @@
       '.dart-pick img{width:52px;height:52px;object-fit:cover;flex:none;border:2px solid var(--ink)}' +
       '.dart-pick small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft);margin-top:2px}' +
       '.dart-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);word-break:keep-all}' +
+      '.dart-guide{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
       '.dart-busy{margin:10px 0 0;font-size:16px;font-weight:800;color:var(--ink)}' +
       '.dart-busy small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}' +
       '.dart-cands{display:flex;gap:8px;margin-top:10px}' +
@@ -339,6 +340,10 @@
       '.dart-msg:empty{display:none}';
     document.head.appendChild(s);
   }
+  function guideLoad() {   // photo-guide.js를 따로 붙이지 않은 화면도 쓰게
+    if (window.WalsonPhotoGuide || document.querySelector('script[data-pg]')) return;
+    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=1'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
+  }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function maker(box, opt) {
     opt = opt || {}; css();
@@ -348,7 +353,10 @@
     var pick = el('button', 'dart-pick'); pick.type = 'button';
     // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
     //   이 화면엔 안내를 더하지 않고 기본으로 보관, 끄기·설명은 개인정보 안내(privacy.html #art)의 [사진 보관] 한 곳에서(walson_keep_photo '0'이면 안 보냄)
-    var note = el('p', 'dart-note', '그림은 구글 Gemini가 그려요. ');
+    guideLoad();
+    var note = el('p', 'dart-note');
+    var gl = el('button', 'dart-guide', '잘 그려지는 사진 ›'); gl.type = 'button'; note.appendChild(gl);
+    note.appendChild(document.createTextNode(' · 그림은 구글 Gemini가 그려요. '));
     var nl = el('a', '', '자세히'); nl.href = 'privacy.html#art'; note.appendChild(nl);
     var busy = el('p', 'dart-busy'), list = el('div', 'dart-cands'), tip = el('p', 'dart-tip', '제일 닮은 그림을 골라 주세요');
     var again = el('button', 'dart-again'); again.type = 'button';
@@ -357,7 +365,13 @@
     var root = el('div', 'dart');
     [file, pick, note, busy, list, tip, again, msg, ask].forEach(function (n) { root.appendChild(n); });
     box.appendChild(root);
-    pick.addEventListener('click', function () { if (!st.busy) file.click(); });
+    // 12/08 사진 찍는 법 — 이 휴대폰 첫 [사진 고르기] 때 한 번 먼저(photo-guide.js, 판 아래 [사진 고르기]로 이어서), 그 뒤엔 아래 한 줄 링크로
+    pick.addEventListener('click', function () {
+      if (st.busy) return;
+      if (!st.photo && window.WalsonPhotoGuide && !WalsonPhotoGuide.seen()) { WalsonPhotoGuide.open({ onPick: function () { file.click(); } }); return; }
+      file.click();
+    });
+    gl.addEventListener('click', function () { if (window.WalsonPhotoGuide) WalsonPhotoGuide.open(); });
     file.addEventListener('change', function () {
       var f = file.files && file.files[0]; file.value = '';
       if (!f) return;
@@ -395,7 +409,7 @@
       pick.innerHTML = '';
       if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
-      tx.appendChild(el('small', '', st.photo ? '사진을 바꾸면 처음부터 다시 그려요' : '얼굴이 잘 보이게, 몸 전체가 나오면 더 좋아요'));
+      tx.appendChild(el('small', '', st.photo ? '사진을 바꾸면 처음부터 다시 그려요' : '혼자 크게, 몸 전체가 나온 사진'));
       pick.appendChild(tx);
       pick.disabled = st.busy;
       busy.hidden = !st.busy;
