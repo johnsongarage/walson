@@ -7195,12 +7195,13 @@
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
   function drawCopter(d, dogId, px, py) {
-    var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = DOG_VIS / 92;   // u = 시안 화면 점 하나의 방 점
+    var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
+    var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = V / 92;   // u = 시안 화면 점 하나의 방 점
     var x = px + s.dx * u, lift = s.lift * u, foot = py - lift;
     var kk = Math.min(1, s.lift / Math.max(1, P.alt));
-    shadowOn(ctx, x, py + 1, DOG_VIS * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
+    shadowOn(ctx, x, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
     if (s.cut === 'see' || s.cut === 'idle') {   // 주인 봄·끝 = 평소 그림(기본 그림)
-      var b = dogBitmap(dogId); if (!b) return py - DOG_VIS;
+      var b = dogBitmap(dogId, false, sk); if (!b) return py - V;
       var bw = b.width / Z, bh = b.height / Z, bx = Math.round((x - bw / 2) * Z) / Z, by = Math.round((foot - bh + 1) * Z) / Z;
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(b, bx, by, bw, bh); ctx.restore();
       d.box = { x: bx, y: by, w: bw, h: bh };
@@ -7211,7 +7212,7 @@
       return by;
     }
     var p = sh.poses[s.cut] || sh.poses[{ spin1: 'wag', spin2: 'spin1', flail: 'fly1', fly2: 'fly1', land: 'wag', crouch: 'wag', jump: 'fly1' }[s.cut]] || sh.poses.wag;
-    var base = sh.poses.wag || sh.poses.fly1, sc = DOG_VIS * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
+    var base = sh.poses.wag || sh.poses.fly1, sc = V * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
     var air = s.seg === 'fly' || s.seg === 'down' || s.seg === 'jump', ax = p.nax != null ? p.nax * sc : w / 2, top0 = air ? -h / 2 : -h;
     ctx.save();
     if (air) ctx.translate(x, foot - h * s.sy / 2); else ctx.translate(x, foot);
