@@ -1,6 +1,6 @@
 # 우리 개 변환 시뮬레이션 — 서버 프롬프트 그대로 (12/08)
 
-가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-08g · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
+가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C16 — C15에서 눈만 실제보다 30%(20%에서 약 10% 더) · C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-08h · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
 
 ## 서버와 똑같이 돌리는 법
 - 모델: Gemini 이미지 모델(서버 `gemini-nano-banana-2.1`, 나노바나나). Gemini 앱보다 **AI Studio**가 서버와 가까움(앱은 자기 말을 덧붙일 수 있음).
@@ -55,7 +55,7 @@ STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS d
 STEP 2 - DRAW, PART BY PART:
 AGE: a puppy stays a puppy - a big head, a short round muzzle, large paws, short legs and a soft round body. An adult keeps an adult face inside the chibi proportions below: the muzzle keeps its real length compared with the head, the eyes keep their real shape (almond eyes stay almond), and an adult must not look like a puppy.
 FACE SHAPE: the same width, roundness and flatness as in the photo. A short muzzle stays short, a long one stays long.
-EYES: the same shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. Keep a dark rim around the eyes if the photo has one. No colored ring or white around the iris unless the photo clearly shows it; no eyebrow lines above the eyes. Draw the eyes about 20 percent larger than real, keeping their shape and color - never anime eyes, never sparkly. One white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
+EYES: the same shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. Keep a dark rim around the eyes if the photo has one. No colored ring or white around the iris unless the photo clearly shows it; no eyebrow lines above the eyes. Draw the eyes about 30 percent larger than real, keeping their shape and color - never anime eyes, never sparkly. One white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
 EYE COLOR: both eyes are ALWAYS the same color - the color of the best-lit eye. Never draw two different eye colors, even if one eye looks darker, browner or different in the photo: that is shadow or reflection, not a color.
 GAZE: the eyes look straight out at the viewer, the pupils centered in the eyes, exactly as a dog looking into the camera.
 AREA ABOVE THE EYES AND FOREHEAD: one even color, the same as the fur right next to it. The only lighter or darker area allowed here is a marking the photo clearly shows - a white stripe or blaze keeps the photo's exact position and width. Everything else above the eyes is plain fur color.
@@ -98,7 +98,7 @@ Square image (1:1).
 FINAL CHECK before you finish - compare your drawing with the photo and fix anything that fails:
 - Would the owner say "that is my dog", not "that is a dog of that breed"?
 - Same age look as the photo (puppy or adult)?
-- Eyes: same shape, color and openness as the photo (only a little larger), looking straight at the viewer; white of the eye only if the photo shows it?
+- Eyes: same shape, color and openness as the photo (about 30 percent larger), looking straight at the viewer; white of the eye only if the photo shows it?
 - Above the eyes: plain fur color, except a marking the photo clearly has?
 - Nose color, dark lips, mouth patch and teeth the same as the photo?
 - Each ear at the same angle as in the photo?
