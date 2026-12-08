@@ -93,10 +93,18 @@
      1분마다 몇 픽셀씩 옮겨 번인을 막는다. 화면 색 설정과 상관없이 늘 이 색 — 지도 보기는 예전 그대로 */
   /* 같은 날 "대기 화면 모든 글씨·지도 보기·끝내기도 같은 톤의 색" — 글씨는 한 색(#cfcfd4, 바탕과 약 11:1), 크기로만 나눈다 */
   body.ws-night { --nt-bg: #111113; --nt-ink: #cfcfd4; --nt-soft: #cfcfd4; --nt-line: #3a3a40; --nt-card: #1b1b1f; --nt-hl: #e3c48e; }
-  html, body.ws-night { background: #111113; }
+  html:has(body.ws-night), body.ws-night { background: #111113; }
+  /* 밤 화면을 안 고른 사람(12/08 기본) — 핀 줄·고르기 판·멈춤 판이 화면 색(theme.js)을 따르게 */
+  body:not(.ws-night) { --nt-bg: var(--bg); --nt-ink: var(--ink); --nt-soft: var(--ink-soft); --nt-line: var(--line); --nt-card: var(--panel); --nt-hl: var(--accent); }
+  body:not(.ws-night) .ws-swipe .sw-fill { background: var(--accent-tint, rgba(0,0,0,.06)); }
+  body:not(.ws-night) .ws-swipe .sw-knob, body:not(.ws-night) .ws-pick .pk-note button, body:not(.ws-night) .ws-rest #rest-keep { color: var(--bg); }
+  body:not(.ws-night) .ws-pick .pk-note input, body:not(.ws-night) .ws-pick .pk-row button { background: var(--bg); }
+  body:not(.ws-night) .ws-pick .pk-row button:active { background: var(--accent-tint, var(--panel)); }
   body.ws-night { color: var(--nt-ink); }
   body.ws-night .ws-screen { background: var(--nt-bg); }
   body.ws-night .ws-screen > * { transition: transform 2.5s ease; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+  /* 번인 막기 transform이 줄마다 쌓임 맥락을 만들어 메뉴가 아래 안내 줄 밑에 깔리던 것(12/08) — 위 줄을 위로 */
+  .ws-top { position: relative; z-index: 5; }
   body.ws-night .ws-chip { background: transparent; border-color: var(--nt-line); color: var(--nt-soft); font-size: 13px; padding: 6px 11px; }
   body.ws-night .ws-chip .ws-dot { background: var(--nt-hl); }
   body.ws-night .ws-icon-btn { background: transparent; border-color: var(--nt-line); color: var(--nt-ink); }
@@ -130,13 +138,13 @@
   /* 아래 조작 배치: 지도 보기 · 끝내기는 반쪽 둘 한 줄. 12/04 가르시아 "지도 보기·끝내기를 아래로, 핀 꽂기를 위로"로 핀 줄이 위, 지도 보기·끝내기가 맨 아래(12/03 평가안은 핀 줄이 맨 아래였음) */
   .ws-act-row { display: flex; gap: 10px; }
   .ws-act-row > button { flex: 1 1 0; min-width: 0; margin: 0; align-self: stretch; }
-  html body.ws-night .ws-act-row .ws-map-btn, html body.ws-night .ws-act-row .ws-end { height: 48px; min-height: 48px; font-size: 15px; justify-content: center; padding: 0 10px; }
-  html body.ws-night .ws-act-row .ws-end.is-armed { font-size: 14px; white-space: nowrap; }
+  html body .ws-act-row .ws-map-btn, html body .ws-act-row .ws-end { height: 48px; min-height: 48px; font-size: 15px; justify-content: center; padding: 0 10px; }
+  html body .ws-act-row .ws-end.is-armed { font-size: 14px; white-space: nowrap; }
   /* 아래 조작을 살짝 위로(12/03 가르시아 휴대폰 화면 "핀 줄이 아래에 잘려 — 살짝 위로 올려서"): 안드로이드 크롬이 화면 끝까지 그리면서
      아래 버튼 줄(뒤로·홈) 밑으로 핀 줄이 들어가고 그 높이를 env()로 알려 주지 않는 기기가 있어, 아래 여백을 넉넉히 고정(아이폰은 홈 막대 + 22) */
-  body.ws-night .ws-screen { padding-bottom: 0; }
-  body.ws-night .ws-bottom { gap: 14px; padding-bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 22px)); }
-  @media (max-height: 640px) { body.ws-night .ws-bottom { padding-bottom: max(40px, calc(env(safe-area-inset-bottom, 0px) + 14px)); } }
+  .ws-screen { padding-bottom: 0; }
+  .ws-bottom { gap: 14px; padding-bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 22px)); }
+  @media (max-height: 640px) { .ws-bottom { padding-bottom: max(40px, calc(env(safe-area-inset-bottom, 0px) + 14px)); } }
   /* 끌어서 핀 꽂기(같은 날 "핀을 왼쪽에 두고 절반 이상 넘어가면") — 손잡이가 왼쪽 끝에서 시작, 줄의 절반을 넘겨 놓으면 꽂힌다 */
   .ws-pinbox { position: relative; }
   .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--nt-line, #3a3a40); background: var(--nt-card, #1b1b1f);
@@ -194,7 +202,7 @@
 </style>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
 <script src="theme-pick.js?v=2"></script>
-<script src="quick-set.js?v=13"></script>
+<script src="quick-set.js?v=14"></script>
 <script src="site-config.js?v=14"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
@@ -205,7 +213,7 @@
 <script src="end-fx.js?v=1"></script>
 <script src="walk-engine.js?v=11"></script>
 </head>
-<body class="ws-night">
+<body>
 
 <div class="ws-screen" id="screen">
   <header class="ws-top">
@@ -219,6 +227,11 @@
         <button type="button" id="qr-scan-link" hidden>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/></svg>
           <span>QR 찍기 · 친구·가게</span>
+        </button>
+        <!-- 밤 화면 켜고 끄기(12/08 가르시아 "검정 어두운 톤 산책 모드를 선택 옵션으로") — 기본은 화면 색 그대로 -->
+        <button type="button" id="night-toggle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+          <span id="night-toggle-text">밤 화면으로</span>
         </button>
         <!-- 시연 모드(가짜 위치) 켜기는 11/23 밤 [오늘]·[기록] 톱니 판 '시연용'으로 옮겼다(가르시아 "시연 모드도 옮겨", quick-set.js).
              켜져 있으면 demo-geo.js 배지(배속·경로·끄기)가 이 화면에 그대로 뜬다 -->
@@ -624,7 +637,7 @@
       setLabels: function (on) { if (!map) return null; PixelMap.setLabels(on); return setLabels(on); }
     } : null
   }) : null;
-  function closeMap() { $('map-view').hidden = true; document.body.classList.remove('map-open'); nightScreen(true); mapOpen = false; if (quickSet) quickSet.close(); }
+  function closeMap() { $('map-view').hidden = true; document.body.classList.remove('map-open'); nightScreen(nightPref()); mapOpen = false; if (quickSet) quickSet.close(); }
   $('map-btn').addEventListener('click', openMap);
   $('map-close').addEventListener('click', closeMap);
   $('map-close-x').addEventListener('click', closeMap);
@@ -750,6 +763,9 @@
     sc.style.setProperty('--dx', Math.round(Math.random() * 8 - 4) + 'px');
     sc.style.setProperty('--dy', Math.round(Math.random() * 8 - 4) + 'px');
   }, 60000);
+  // 밤 화면은 고르는 사람만(12/08 가르시아 "검정 어두운 톤 산책 모드를 선택 옵션으로 내리고") — 기본은 화면 색(theme.js) 그대로.
+  // 이 휴대폰 walson_walk_night '1'이면 켬. 산책 중 메뉴 [밤 화면으로]·톱니 판(quick-set.js)에서 바꾼다
+  function nightPref() { try { return localStorage.getItem('walson_walk_night') === '1'; } catch (e) { return false; } }
   // 밤 화면은 산책 화면에서만(12/03 가르시아 "지도 보기 화면으로 들어갔을 때는 테마의 글씨색을 유지") — 지도를 열면 ws-night를 떼고
   // 휴대폰 위쪽 띠도 테마 색으로, 닫으면 다시 검게
   var themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -760,7 +776,16 @@
     if (on) { themeBar = themeMeta.getAttribute('content') || themeBar; themeMeta.setAttribute('content', '#000000'); }
     else themeMeta.setAttribute('content', themeBar);
   }
-  nightScreen(true);
+  nightScreen(nightPref());
+  function paintNightBtn() { $('night-toggle-text').textContent = nightPref() ? '밝은 화면으로' : '밤 화면으로'; }
+  paintNightBtn();
+  $('night-toggle').addEventListener('click', function () {
+    var on = !nightPref();
+    try { localStorage.setItem('walson_walk_night', on ? '1' : '0'); } catch (e) { /* 이번만 */ }
+    if (!mapOpen) nightScreen(on);
+    paintNightBtn();
+    menuCtl && menuCtl.close && menuCtl.close();
+  });
 
   $('pin-btn').addEventListener('click', function () {
     var s = E.state();

@@ -143,6 +143,13 @@
         var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
         dpSeg.paint(dpNow);
         dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); box.appendChild(dpSec);
+        // 산책 중 화면(12/08 가르시아 "검정 어두운 톤 산책 모드를 선택 옵션으로") — 기본은 화면 색, 밤 화면은 고른 사람만(walk.html walson_walk_night)
+        var WN = 'walson_walk_night', wnRow = el('div', 'qs-row');
+        wnRow.appendChild(el('span', '', '산책 중 화면'));
+        var wnSeg = seg('산책 중 화면', [['0', '화면 색'], ['1', '밤 화면']], function (v) { try { localStorage.setItem(WN, v); } catch (e) { /* 이번만 */ } wnSeg.paint(v); });
+        var wnNow = '0'; try { wnNow = localStorage.getItem(WN) === '1' ? '1' : '0'; } catch (e) { wnNow = '0'; }
+        wnSeg.paint(wnNow);
+        wnRow.appendChild(wnSeg); dpSec.appendChild(wnRow);
         // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
