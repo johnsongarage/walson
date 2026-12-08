@@ -180,6 +180,16 @@
   </div>
   <div id="sheets5"></div>
 
+  <h2 id="shop">멍카페 가게 — 세 판(12/08)</h2>
+  <p>가게 모드(<a href="azit.html?shop=cafe">azit.html?shop=cafe</a>)를 카툰 2:1로 바꿀 때 새로 받을 그림이에요. 지금 그림이 없는 새 소품이라 참고 판 없이 표준 프롬프트 틀로 — 판마다 새 대화에서 화풍 견본 + 각도 견본을 같이 올려요.</p>
+  <div class="box"><ul style="margin:0;padding-left:20px">
+    <li><b>받을 것</b>: ① 바 카운터(큰 것이라 혼자 · 오른쪽 끝 한 칸은 유리 진열장) ② 중간(메뉴판·줄 서기 줄·원두 자루) ③ 작은 것(주문 셋 개파이·멍푸치노·고구마 라떼 · 계산대 · 호출 벨 · 컵 탑 · 단골 노트북 · 문 위 종).</li>
+    <li><b>벽·바닥은 안 받아요</b>: 조각 방(<code>KIT</code>)이 벽 위·아래 색·무늬와 바닥 타일을 코드로 칠해요(12/07) — 가게는 값만 정해요(예: 위 연민트 · 아래 크림 줄무늬 · 커피색 타일). 벽은 받은 조각의 세로 한 줄을 늘어놓는 거라 세로 줄눈이 있는 타일·벽돌은 받아도 안 살아요.</li>
+    <li><b>바리스타 옷도 안 받아요</b>: 카운터가 가슴 아래를 가려요 — 12/07에 받아 둔 카페 모자·베레모·나비넥타이·명찰(<code>sian-ref/job-props</code>, <a href="expr-swap-sian.html">표정 시안</a> [카페 비교])을 얹어요.</li>
+    <li><b>받으면 앱에서</b>: 조각 방 위에 가게 방 다시 짜기(카운터 뒤 우리 개 · 앞에 손님 세 자리) · 메뉴판 글씨는 앱이(문패 <code>namedPlate</code> 길) · 주문 셋 그림은 손님 말풍선·건네는 그림의 이모지 자리에(휴대폰마다 다르게 보이던 것).</li>
+  </ul></div>
+  <div id="shop-boards"></div>
+
   <h2 id="check">받은 판 검사</h2>
   <p>받은 판은 칸마다 잘라 지금 그림(왼쪽)과 나란히 놓고, 도트가 남았는지 저절로 재요. 도트가 남은 칸은 빨간 테두리예요 — 앱에 넣지 않고 아래 '새로 만들기'로 옮겨요.</p>
   <div id="checks"></div>
@@ -686,7 +696,9 @@
     ride: '강아지가 들어가거나 타는 소품이에요. 강아지는 그리지 말고 빈 채로. 강아지 얼굴이 보일 입구·창·등판은 앞쪽을 향하게, 안쪽은 어둡지 않은 단색으로.',
     slot: '위에 다른 소품을 올려요. 윗면은 평평하고 넓게, 윗면 위에는 아무것도 올리지 말고 비워 두세요.',
     many: '여러 소품을 흰 바탕에 3×3 칸으로 한 판에 그려 주세요. 칸마다 하나씩 가운데에, 서로 겹치지 않게. 9칸 모두 같은 축척 — 가장 큰 소품이 칸을 채우고 나머지는 실제 크기 비율대로(작은 소품을 칸에 꽉 차게 키우지 않기), 외곽선 굵기는 모두 같게. 크기가 비슷한 것끼리 한 판에.',
-    end: '바탕은 아무것도 없는 흰색(#FFFFFF). 소품 하나만(또는 위에서 말한 만큼만). 글씨·이름표·숫자·소품 밖 바닥 그림자·방·벽·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 소품은 화면의 70% 정도 크기로 가운데에.'
+    end: '바탕은 아무것도 없는 흰색(#FFFFFF). 소품 하나만(또는 위에서 말한 만큼만). 글씨·이름표·숫자·소품 밖 바닥 그림자·방·벽·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 소품은 화면의 70% 정도 크기로 가운데에.',
+    // 3×3 한 판(many)은 끝 줄의 '소품 하나·70% 가운데' 대신(12/08 가게 판)
+    endMany: '바탕은 아무것도 없는 흰색(#FFFFFF). 위에서 말한 소품만. 글씨·이름표·숫자·칸 번호·칸 테두리 선·소품 밖 바닥 그림자·방·벽·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 3×3 칸은 눈에 안 보이는 칸이에요(선을 긋지 않음).'
   };
   var fv = function (id) { return document.getElementById(id); };
   function stdPrompt() {
@@ -704,7 +716,7 @@
     (o.extra || []).forEach(function (x) { L.push(x); });
     L.push('', STD.style, place === 'front' ? STD.viewFront : STD.view);
     if (place !== 'front') L.push(STD.angle);
-    L.push('', STD.end);
+    L.push('', o.flags && o.flags.many ? STD.endMany : STD.end);
     return L.join('\n');
   }
   function stdShow() { fv('std-out').textContent = stdPrompt(); }
@@ -740,6 +752,93 @@
     };
   });
   fv('std-sty').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/items_c.webp'; a.download = 'walson-soft-style.webp'; a.click(); };
+
+  // ── 멍카페 가게 세 판(12/08 가르시아 "2단계 가게 그림 프롬프트 만들어줘") ──
+  // 새 소품이라 지금 그림(참고 판)이 없음 → 고정 줄(화풍·시점·각도·바탕)은 STD 그대로, 칸마다 이름·모양·놓는 곳·크기만.
+  // 크기는 앉은 강아지 키 1(= 바닥 한 칸 변, KIT 19점 칸). 카운터는 뒤에 선 우리 개가 가슴부터 보이게 높이 0.5 · 깊이 0.7.
+  var SHOP_COUNTER = { name: '카페 바 카운터', size: '3', place: 'floor', flags: { slot: 1 },
+    desc: '가로로 긴 낮은 카운터. 윗판은 매끈한 크림색, 손님 쪽 긴 앞면은 따뜻한 꿀색 나무 세로 판, 맨 아래는 짙은 갈색 걸레받이. 오른쪽 끝 한 칸은 유리 진열장 — 앞·옆이 유리, 안에 두 단으로 동그란 파이·쿠키·머핀 몇 개(작고 단순하게), 위에 둥근 유리 덮개',
+    extra: [
+      '크기 자세히(앉은 강아지 키 1): 길이 3 · 깊이 0.7 · 높이 0.5 — 강아지가 카운터 뒤에 서면 가슴부터 위가 카운터 위로 보이는 높이예요. 진열장은 그중 오른쪽 끝 길이 1, 몸통 높이는 카운터와 같고 유리 덮개가 0.3쯤 더 솟아요.',
+      '놓는 방향: 긴 쪽이 오른쪽 아래로 2:1 기울기로 내려가요(왼쪽 끝이 높고 오른쪽 끝이 낮게). 각도 견본의 상자로 치면 왼쪽 면을 오른쪽 아래로 길게 늘인 모양 — 보이는 면은 왼쪽 아래를 보는 긴 앞면(손님 쪽)과 오른쪽 끝의 짧은 옆면이에요. 바리스타가 서는 뒤쪽 면은 안 보여요.',
+      '세 번째로 올린 부피 견본(회색 선 상자)과 길이·깊이·높이 비율을 똑같이 — 회색 선 자체는 그리지 마세요.',
+      '계산대·컵·벨은 따로 받아서 앱이 올려요.'
+    ] };
+  // 칸: [이름, 모양·색·재질, 놓는 곳(STD.place 키), 크기, 덧붙일 말]
+  var SHOP_BOARDS = [
+    { title: '가게 ② 중간 — 메뉴판·줄 서기 줄·원두 자루', place: 'floor',
+      note: '새 대화에서 화풍 견본 · 각도 견본 두 장을 같이 올려요. 메뉴판 글씨는 앱이 써요.',
+      cells: [
+        ['메뉴판', '짙은 초록 칠판에 꿀색 나무 테, 가로가 조금 긴 네모. 왼쪽에 하얀 분필 그림 셋이 위에서 아래로 — 동그란 파이, 김이 나는 커피잔, 반 자른 군고구마. 그림마다 오른쪽은 메뉴 이름이 들어갈 빈칸', 'wallR', '1.2', STD.text],
+        ['줄 서기 줄', '꿀색 금속 기둥 둘(둥근 받침 · 위에 동그란 머리), 사이에 버건디 벨벳 줄이 부드럽게 늘어짐. 두 기둥은 오른쪽 아래 2:1 방향으로 한 칸 떨어져 섬', 'floor', '0.8(기둥 키) · 길이 1.2', ''],
+        ['원두 자루', '삼베 자루에 커피콩이 가득, 입구를 접어 열어 콩이 위로 보이고 몇 알은 자루 앞 바닥에. 자루 앞에 커피콩 모양 도장(글씨 없음)', 'floor', '0.7', '']
+      ] },
+    { title: '가게 ③ 작은 것 — 주문 셋·계산대·벨·컵 탑·노트북·문 위 종', place: 'shelf', small: 1,
+      note: '새 대화에서 화풍 견본 · 각도 견본 두 장을 같이 올려요. 1~3번(주문 셋)은 손님 말풍선의 이모지 자리에도 써요.',
+      cells: [
+        ['개파이', '작은 동그란 파이 한 판, 노릇한 결 위에 발바닥 모양 구멍(가운데 큰 원 하나 + 작은 원 넷), 크림색 접시 위', 'shelf', '0.3', ''],
+        ['멍푸치노', '크림색 커피잔과 받침, 위 거품에 갈색 발바닥 라테아트', 'shelf', '0.3', ''],
+        ['고구마 라떼', '손잡이 달린 투명 유리잔에 노란빛 라떼와 하얀 거품, 잔 옆에 반 자른 군고구마 하나(보라 껍질 · 노란 속)', 'shelf', '0.35', ''],
+        ['계산대', '작은 레트로 금전등록기, 크림색 몸통, 연민트 단추 몇 개와 큰 발바닥 단추 하나, 앞에 작은 서랍, 위에 빈 숫자 창(숫자 없음)', 'shelf', '0.45', ''],
+        ['호출 벨', '카운터에 놓는 동그란 은빛 종(위를 누르는 딩동 벨), 꿀색 나무 받침', 'shelf', '0.15', ''],
+        ['테이크아웃 컵 탑', '크림색 종이컵 다섯 개를 거꾸로 포개 쌓은 탑, 컵마다 가운데 연갈색 띠(글씨·로고 없음)', 'shelf', '0.35', ''],
+        ['단골 노트북', '뚜껑을 연 작은 크림색 노트북, 화면은 연하늘 빈 화면(글씨 없음)이 왼쪽 앞을 보게', 'shelf', '0.3', ''],
+        ['문 위 종', '꿀색 금속 작은 종 셋이 짧은 끈으로 나무 고리 받침에 매달림', 'wallL', '0.3', '종은 똑바로 아래로 늘어지게(세로는 수직).']
+      ],
+      extra: ['1~3번은 손님 머리 위 주문 말풍선에도 그대로 나오는 그림이에요 — 셋이 한눈에 다르게 보이게(개파이 = 동그랗고 납작, 멍푸치노 = 낮은 잔, 고구마 라떼 = 키 큰 유리잔 + 고구마).'] }
+  ];
+  function shopBoard(b) {
+    var L = [STD.head, '', STD.many, '칸마다 따로 적지 않은 것은 ' + STD.place[b.place], ''];
+    b.cells.forEach(function (c, i) { L.push((i + 1) + '번 칸: ' + c[0] + ' — ' + c[1] + '. 크기 ' + c[3] + '.' + (c[2] !== b.place ? ' ' + STD.place[c[2]] : '') + (c[4] ? ' ' + c[4] : '')); });
+    if (b.cells.length < 9) L.push((b.cells.length + 1) + (b.cells.length === 8 ? '번 칸은' : '번 칸부터는') + ' 흰색 그대로 비워 두세요.');
+    L.push('', '크기: 칸마다 적은 숫자는 앉은 강아지 키를 1로 한 배율이에요.');
+    if (b.small) L.push(SMALL);
+    (b.extra || []).forEach(function (x) { L.push(x); });
+    L.push('', STD.style, STD.view, STD.angle, '', STD.endMany);
+    return L.join('\n');
+  }
+  // 부피 견본 — 카운터 상자(길이 3 · 깊이 0.7 · 높이 0.5, 오른쪽 끝 한 칸 진열장 + 유리 덮개 0.3)를 2:1 회색 선으로
+  function shopVolume(cv) {
+    var S = 1024, Ln = 3, D = 0.7, Zc = 0.5, G = 0.3, a = 1, H = Math.sqrt(5);   // 바닥 한 칸 변 = a√5 = 앉은 강아지 키
+    function P(i, j, z) { return [2 * a * (i - j), a * (i + j) - H * a * z]; }
+    var box = [[0, 0, 0], [Ln, 0, 0], [0, D, 0], [Ln, D, 0], [0, 0, Zc], [Ln, D, Zc], [Ln - 1, 0, Zc + G], [Ln, D, Zc + G], [0, D, Zc]].map(function (p) { return P(p[0], p[1], p[2]); });
+    var x0 = Math.min.apply(null, box.map(function (q) { return q[0]; })), x1 = Math.max.apply(null, box.map(function (q) { return q[0]; }));
+    var y0 = Math.min.apply(null, box.map(function (q) { return q[1]; })), y1 = Math.max.apply(null, box.map(function (q) { return q[1]; }));
+    var k = S * 0.72 / Math.max(x1 - x0, y1 - y0), ox = (S - (x1 - x0) * k) / 2 - x0 * k, oy = (S - (y1 - y0) * k) / 2 - y0 * k;
+    cv.width = cv.height = S;
+    var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#9a9a9a'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round';
+    function face(pts) {   // 흰 면 + 회색 테 — 뒤에서 앞으로 그려 가려진 선은 저절로 덮임
+      g.beginPath();
+      pts.forEach(function (p, n) { var q = P(p[0], p[1], p[2]); n ? g.lineTo(ox + q[0] * k, oy + q[1] * k) : g.moveTo(ox + q[0] * k, oy + q[1] * k); });
+      if (pts.length > 2) { g.closePath(); g.fill(); } g.stroke();
+    }
+    face([[0, D, 0], [Ln, D, 0], [Ln, D, Zc], [0, D, Zc]]);            // 긴 앞면(왼쪽 아래를 봄 — 손님 쪽)
+    face([[Ln, D, 0], [Ln, 0, 0], [Ln, 0, Zc], [Ln, D, Zc]]);           // 오른쪽 끝 옆면
+    face([[0, 0, Zc], [Ln, 0, Zc], [Ln, D, Zc], [0, D, Zc]]);           // 윗면
+    face([[Ln - 1, D, 0], [Ln - 1, D, Zc]]);                             // 진열장 칸 나눔
+    face([[Ln - 1, D, Zc], [Ln, D, Zc], [Ln, D, Zc + G], [Ln - 1, D, Zc + G]]);   // 유리 덮개 앞
+    face([[Ln, D, Zc], [Ln, 0, Zc], [Ln, 0, Zc + G], [Ln, D, Zc + G]]);           // 유리 덮개 옆
+    face([[Ln - 1, 0, Zc + G], [Ln, 0, Zc + G], [Ln, D, Zc + G], [Ln - 1, D, Zc + G]]);   // 유리 덮개 위
+  }
+  function shopBox(title, note, prompt, vol) {
+    var d = document.createElement('div'); d.className = 'box';
+    var body = '<div class="sub" style="font-size:14px">' + esc(note) + '</div>' +
+      '<div class="row"><button class="btn" data-a="sty">화풍 견본 내려받기</button><button class="btn" data-a="ang">각도 견본 내려받기</button>' +
+      (vol ? '<button class="btn" data-a="vol">부피 견본 내려받기</button>' : '') + '<button class="btn" data-a="cp">프롬프트 복사</button></div><pre>' + esc(prompt) + '</pre>';
+    d.innerHTML = '<h3 style="margin-top:0">' + esc(title) + '</h3>' + (vol ? '<div class="sheet"><div><canvas></canvas></div><div>' + body + '</div></div>' : body);
+    fv('shop-boards').appendChild(d);
+    var cv = d.querySelector('canvas');
+    if (cv) { shopVolume(cv); d.querySelector('[data-a=vol]').onclick = function () { save(cv, 'walson-shop-counter-volume.png'); }; }
+    d.querySelector('[data-a=sty]').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/items_c.webp'; a.download = 'walson-soft-style.webp'; a.click(); };
+    d.querySelector('[data-a=ang]').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/angle_2to1.png'; a.download = 'walson-angle-2to1.png'; a.click(); };
+    d.querySelector('[data-a=cp]').onclick = function (e) {
+      var b = e.target; (navigator.clipboard ? navigator.clipboard.writeText(prompt) : Promise.reject()).then(function () { b.textContent = '복사했어요'; }, function () { b.textContent = '글을 길게 눌러 복사해요'; });
+      setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
+    };
+  }
+  shopBox('가게 ① 바 카운터 — 큰 것, 혼자 한 장', '앉은 강아지 키의 1.5배 넘는 큰 것이라 혼자 한 대화에서 받아요. 화풍 견본 · 각도 견본 · 부피 견본(왼쪽 그림) 세 장을 같이 올려요.', stdBuild(SHOP_COUNTER), true);
+  SHOP_BOARDS.forEach(function (b) { shopBox(b.title, b.note, shopBoard(b)); });
 
   // ── 받은 판 검사 + 새로 만들기 ──
   // 검사 값은 _dev/softcartoon-check.py가 icons/soft/check.json에 적는다(도트 점수 > dotMax = 도트 남음).
