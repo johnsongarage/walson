@@ -135,6 +135,7 @@
   .gothd:empty { display: none; }
   .cands { flex-wrap: wrap; justify-content: flex-start; }
   .cands button { position: relative; }
+  .cands .askb { position: absolute; left: -4px; top: -6px; padding: 1px 5px; border-radius: 6px; background: #2a2026; color: #fff; font-size: 11px; font-weight: 800; }
   .cands button .pp { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 6px; border: 2px solid #fff; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   @keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
@@ -173,7 +174,7 @@
   var RESULTS = [['ok', '그림 옴'], ['noimage', '개를 못 찾음'], ['full', '줄이 참'], ['gemini', '그리다 실패']];
   function cfg() {
     var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { /* 기본 */ }
-    return { sec: c.sec > 0 ? c.sec : 10, result: c.result || 'ok', sample: c.sample || 'shih', up: c.up || null };
+    return { sec: c.sec > 0 ? c.sec : 10, result: c.result || 'ok', sample: c.sample || 'shih', up: c.up || null, manual: c.manual !== false };
   }
   function setCfg(p) { var c = cfg(); for (var k in p) c[k] = p[k]; try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) { if (p.up) { delete c.up; localStorage.setItem(CFG_KEY, JSON.stringify(c)); } } }
 
@@ -192,6 +193,9 @@
         '<div class="box"><h2>도착하는 결과</h2><div class="row" id="results"></div>' +
           '<div class="smp" id="smp"></div><div class="row" style="margin-top:6px"><button class="chip do" id="up">변환 그림 올리기</button><input type="file" id="upf" accept="image/*" hidden></div>' +
           '<p class="note">"그림 옴"일 때 돌려줄 그림 — [다시 그리기]를 누르면 다음 견본으로 돌아가며 와요.</p></div>' +
+        '<div class="box"><h2>맡긴 사진(운영자)</h2><div class="row" id="manual"></div>' +
+          '<div class="row" style="margin-top:6px"><button class="chip do" id="deliver" disabled>운영자가 그림 올림</button><span class="note" id="askst" style="margin:0"></span></div>' +
+          '<p class="note">세 번을 다 쓰면 한 번 맡길 수 있어요. 열림 = 운영자가 손으로 그려 올릴 때까지 기다림 · 닫힘 = API가 바로 그림(위 초 뒤 도착). 기다리는 중에 닫으면 그 사진도 API로.</p></div>' +
         '<div class="box"><h2>흐름</h2><ol class="steps" id="steps"></ol></div>' +
         '<div class="box"><h2>일어난 일</h2><p class="sent" id="sent"></p><ul class="log" id="log"></ul>' +
           '<div class="row" style="margin-top:8px"><button class="chip do" id="restart">처음부터</button><button class="chip do" id="gotreset">받은 그림·횟수 지우기</button></div></div>' +
@@ -226,7 +230,21 @@
       var r = new FileReader(); r.onload = function () { setCfg({ up: r.result, sample: 'up' }); paint(); }; r.readAsDataURL(f);
     });
     $('restart').addEventListener('click', load);
-    $('gotreset').addEventListener('click', function () { try { localStorage.removeItem('walson_flow_sian_got'); } catch (e) { /* 그대로 */ } load(); });
+    $('gotreset').addEventListener('click', function () { try { localStorage.removeItem('walson_flow_sian_got'); localStorage.removeItem('walson_flow_sian_ask'); } catch (e) { /* 그대로 */ } load(); });
+    function phoneWin() { try { return ph.contentWindow; } catch (e) { return null; } }
+    function manualPaint() {
+      var c = cfg(); $('manual').innerHTML = '';
+      [[true, '운영자 손으로 받기: 열림'], [false, '닫힘 — API가 바로']].forEach(function (o) {
+        var b = document.createElement('button'); b.className = 'chip'; b.textContent = o[1]; b.setAttribute('aria-pressed', String(c.manual === o[0]));
+        b.addEventListener('click', function () {
+          setCfg({ manual: o[0] }); manualPaint();
+          var w = phoneWin(); if (!o[0] && w && w.__askApi) w.__askApi();   // 닫으면 기다리던 맡긴 사진도 API로
+        });
+        $('manual').appendChild(b);
+      });
+    }
+    $('deliver').addEventListener('click', function () { var w = phoneWin(); if (w && w.__askDeliver) w.__askDeliver('운영자'); });
+    manualPaint();
 
     var STEPS = [
       ['in', '<b>편집에서 누름</b> — [아지트] 꾸미기 [강아지]의 "우리 개 사진으로" 칸 → 사진 화면이 열림'],
@@ -236,6 +254,7 @@
       ['wait', '<b>기다림</b> — 그리는 중 N초 · 뒤로 가도 계속 그림, 오면 알림'],
       ['result', '<b>결과</b> — 그림이 톡 / 못 찾음 · 줄 참 · 실패면 안내'],
       ['again', '<b>받은 그림에서 고르기</b> — 다시 그리기·사진 바꾸기를 해도 받은 그림은 목록에 남음 · 사진을 바꿔도 모두 합쳐 세 번(실패는 안 셈)'],
+      ['ask', '<b>세 번 다 쓰면 맡겨 두기(한 번)</b> — 운영자가 손으로(하루 안에) · 운영자가 닫아 두면 API가 바로'],
       ['room', '<b>방에 옴</b> — 우리 개 자리에 고른 그림(저장 안 함)'],
       ['back', '<b>뒤로 가기</b> — 사진 화면만 닫히고 편집으로']
     ];
@@ -251,7 +270,8 @@
         $('log').appendChild(li); $('log').scrollTop = 1e6;
       },
       sent: function (n) { $('sent').innerHTML = '서버로 보낸 것: <b>' + (n ? n + '번 막음' : '없음') + '</b>'; },
-      reset: function () { reached = {}; steps('in'); }
+      reset: function () { reached = {}; steps('in'); },
+      ask: function (t, wait) { $('askst').textContent = t; $('deliver').disabled = !wait; }
     };
     paint(); steps('in'); window.__flow.sent(0); load();
   }
@@ -298,6 +318,13 @@
         '<button class="sub pickb" id="r-other">다른 사진으로 그리기</button>' +
         '<button class="fake fakeb" id="r-fake">시험: 견본 사진으로 해 보기</button>' +
         '<p class="meta" id="r-left"></p>' +
+        '<button class="sub" id="r-ask" hidden>마음에 드는 게 없어요 — 사진 맡겨 두기</button>' +
+        '<p class="meta" id="r-askn" hidden>운영자가 직접 보고 하루 안에 그려 드려요 · 한 번</p>' +
+      '</section>' +
+      // 맡겨 두었어요
+      '<section class="scr" id="s-ask" hidden>' +
+        '<div class="hero"><div class="pair"><span><img id="a-photo" alt=""></span></div><h2 id="a-title">사진을 맡겨 두었어요</h2><p id="a-msg"></p></div>' +
+        '<button class="big" id="a-got">받은 그림 보기</button>' +
       '</section>' +
       // 안 됐을 때
       '<section class="scr" id="s-err" hidden>' +
@@ -315,7 +342,13 @@
     // 12/08 가르시아 "다른 사진으로 바꿔 그리더라도 총 3번으로 제한하자": 사진마다 세 번 → 이 휴대폰 모두 합쳐 세 번(그려진 것만 셈, 실패는 안 셈).
     //   다 쓰면 새로 그리기는 막고 받은 그림에서만 고름. 이 시험에선 받은 그림 수 = 쓴 횟수(시험 판 [받은 그림·횟수 지우기]로 처음부터)
     var TRIES = 3;
-    function left() { return Math.max(0, TRIES - st.got.length); }
+    function left() { return Math.max(0, TRIES - st.got.filter(function (g) { return !g.ask; }).length); }
+    // 12/08 가르시아 "맡겨 두기는 한 사람당 기본 한 번 · 운영자 손으로 받는 상한은 다 열어 둬(내가 그리고 컨트롤) · 화면에서 닫으면 API가 · 산책 충전은 나중에":
+    //   세 번을 다 쓰면 [사진 맡겨 두기] 한 번 — 운영자 손(열림)이면 하루 안에, 운영자가 닫아 두면 API가 바로. 맡겨서 받은 그림(ask)은 세 번에 안 셈.
+    var ASK_KEY = 'walson_flow_sian_ask';
+    function askGet() { try { return JSON.parse(localStorage.getItem(ASK_KEY) || 'null'); } catch (e) { return null; } }
+    function askSet(a) { try { localStorage.setItem(ASK_KEY, JSON.stringify(a)); } catch (e) { /* 그대로 */ } askLab(); }
+    function askLab() { var a = askGet(); F.ask && F.ask(!a ? '아직 안 맡김' : a.state === 'wait' ? '맡긴 사진 기다리는 중(운영자 손)' : a.state === 'api' ? 'API가 그리는 중' : '맡긴 사진 도착함', !!a && a.state === 'wait'); }
     // got: 받은 그림 [{hi, px, thumb, pid}] — 사진을 바꿔도 남음
     var st = { photo: null, pid: '', tries: {}, got: loadGot(), sel: -1, busy: false, t0: 0, nextSample: 0, why: '', view: 's-in', chosen: null };
     var timer = 0;
@@ -334,6 +367,8 @@
     }
     room(null);
     function card() {
+      var A = askGet();
+      if (A && A.state !== 'done' && !st.busy) { $('c-sub').textContent = '맡긴 사진 — 하루 안에 와요'; return; }
       if (st.busy) { $('c-sub').textContent = '그리는 중… ' + Math.floor((Date.now() - st.t0) / 1000) + '초'; return; }
       $('c-th').innerHTML = st.chosen ? '<img alt="" src="' + st.chosen.hi + '">' : '📷';
       $('c-sub').textContent = st.got.length ? '받은 그림 ' + st.got.length + '장 · ' + (left() ? '새로 그리기 ' + left() + '번 남음' : '받은 그림에서 고르기') : '사진을 보고 우리 개를 그려 드려요';
@@ -362,8 +397,9 @@
     $('back').addEventListener('click', function () { history.back(); });
 
     // [우리 개 사진 고르기] → 늘 사진 찍는 법 먼저 → 판 아래 [사진 고르기]로 사진첩
-    function pickPhoto() {
-      if (!left()) { F.log('세 번 다 그림 — 새로 그리기 막음'); result(false); return; }
+    function pickPhoto(ask) {
+      if (ask !== true) asking = false;
+      if (!left() && !asking) { F.log('세 번 다 그림 — 새로 그리기 막음'); result(false); return; }
       F.step('guide'); F.log('사진 찍는 법 판');
       history.pushState({ da: 2 }, '');
       var picked = false; byBack = false;
@@ -398,6 +434,7 @@
     function usePhoto(f, why) {
       WalsonDogArt.photo(f).then(function (p) {
         return thumbOf(p.url).then(function (t) {
+          if (asking) { asking = false; askStart(p, t); return; }
           st.photo = p; st.photo.thumb = t; st.pid = p.sig + '-' + Date.now().toString(36);
           F.log(why + ' — 줄여서 ' + Math.round(p.b64.length * 3 / 4 / 1024) + 'KB(보낼 크기)' + (st.got.length ? ' · 받은 그림 ' + st.got.length + '장은 그대로' : ''));
           draw();
@@ -406,8 +443,9 @@
     }
 
     function show(id) {
+      if (id === 's-ask') { var a = askGet(); $('a-photo').src = (a && a.thumb) || ''; }
       if (id === 's-in') $('in-left').textContent = '세 번까지 그려 드려요 · 사진을 바꿔도 같이 세요';
-      st.view = id; ['s-in', 's-wait', 's-res', 's-err'].forEach(function (s) { $(s).hidden = s !== id; }); $('sheet').scrollTop = 0; }
+      st.view = id; ['s-in', 's-wait', 's-res', 's-err', 's-ask'].forEach(function (s) { $(s).hidden = s !== id; }); $('sheet').scrollTop = 0; }
     function toast(img, msg, go) {
       $('t-img').src = img || ''; $('t-img').hidden = !img; $('t-msg').textContent = msg;
       $('t-go').hidden = !go; $('toast').hidden = false;
@@ -440,6 +478,35 @@
       return list[(i0 + st.nextSample++) % list.length].src;
     }
     var away = function () { return $('sheet').hidden; };
+    function askStart(p, t) {
+      var c = cfg();
+      askSet({ at: Date.now(), thumb: t, state: c.manual ? 'wait' : 'api' });
+      F.log('맡김 — ' + (c.manual ? '운영자 줄에(하루 안에, 운영자에게 알림)' : '운영자가 닫아 둠 → API가 바로 · ' + c.sec + '초 뒤 도착 가정'));
+      $('a-msg').textContent = '하루 안에 그려서 방에 넣어 드려요. 오면 알려 드릴게요.';
+      show('s-ask'); card();
+      if (!c.manual) askApi();
+    }
+    function askApi() {
+      var a = askGet(); if (!a || a.state === 'done') return;
+      if (a.state === 'wait') { a.state = 'api'; askSet(a); F.log('운영자가 손 받기를 닫음 → 맡긴 사진 API로'); }
+      setTimeout(function () { askDeliver('API'); }, cfg().sec * 1000);
+    }
+    function askDeliver(by) {
+      var a = askGet(); if (!a || a.state === 'done') return;
+      var im = new Image();
+      im.onload = function () {
+        var cand; try { cand = WalsonDogArt.fromImage(im); } catch (e) { F.log('맡긴 그림을 못 자름'); return; }
+        a.state = 'done'; askSet(a);
+        st.got.push({ hi: cand.hi, px: cand.px, thumb: a.thumb, pid: 'ask', ask: 1 }); saveGot();
+        st.sel = st.got.length - 1; card();
+        F.log('맡긴 사진 도착(' + by + ') — 받은 그림에 더함(세 번에 안 셈)');
+        toast(cand.hi, '맡긴 사진으로 그린 우리 개가 왔어요', function () { openSheet('s-res'); result(true); });
+      };
+      im.src = sampleSrc(cfg());
+    }
+    window.__askDeliver = askDeliver; window.__askApi = askApi;
+    askLab();
+    (function () { var a = askGet(); if (a && a.state === 'api') askApi(); })();
     function arrive(c) {
       $('w-bar').style.width = '100%';
       if (c.result !== 'ok') {
@@ -484,7 +551,7 @@
       if (st.got.length > 1) st.got.slice().reverse().forEach(function (k, ri) {
         var i = st.got.length - 1 - ri;
         var b = document.createElement('button'); b.setAttribute('aria-pressed', String(i === st.sel)); b.setAttribute('aria-label', (i + 1) + '번째 그림');
-        b.innerHTML = '<img alt="" src="' + k.hi + '">' + (k.thumb ? '<img class="pp" alt="" src="' + k.thumb + '">' : '');
+        b.innerHTML = '<img alt="" src="' + k.hi + '">' + (k.thumb ? '<img class="pp" alt="" src="' + k.thumb + '">' : '') + (k.ask ? '<span class="askb">맡김</span>' : '');
         b.addEventListener('click', function () { st.sel = i; F.log((i + 1) + '번째 받은 그림 고름'); result(false); });
         $('cands').appendChild(b);
       });
@@ -492,8 +559,13 @@
       $('r-again').hidden = !n || !st.photo || g.pid !== st.pid;
       $('r-again').textContent = '안 닮았어요 — 이 사진으로 다시';
       $('r-other').hidden = $('r-fake').hidden = !n;
-      $('r-left').textContent = n ? '새로 그리기 ' + n + '번 남음 · 사진을 바꿔도 같이 세요' : '그림은 세 번까지 그려 드려요 — 받은 그림에서 골라 주세요';
+ var A = askGet();
+      $('r-ask').hidden = $('r-askn').hidden = !!n || !!A;
+      $('r-left').textContent = A && A.state !== 'done' ? '맡긴 사진은 하루 안에 와요 — 오면 알려 드릴게요' : n ? '새로 그리기 ' + n + '번 남음 · 사진을 바꿔도 같이 세요' : '그림은 세 번까지 그려 드려요 — 받은 그림에서 골라 주세요';
     }
+    var asking = false;
+    $('r-ask').addEventListener('click', function () { F.step('ask'); F.log('[사진 맡겨 두기]'); asking = true; pickPhoto(true); });
+    $('a-got').addEventListener('click', function () { F.log('[받은 그림 보기]'); result(false); });
     $('r-again').addEventListener('click', function () { F.step('again'); F.log('[이 사진으로 다시]'); draw(); });
     $('r-ok').addEventListener('click', function () {
       var g = st.got[st.sel]; st.chosen = g;
