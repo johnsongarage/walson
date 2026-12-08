@@ -162,6 +162,15 @@
   .ws-screen { padding-bottom: 0; }
   .ws-bottom { gap: 14px; padding-bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 22px)); }
   @media (max-height: 640px) { .ws-bottom { padding-bottom: max(40px, calc(env(safe-area-inset-bottom, 0px) + 14px)); } }
+  /* 한 화면에 딱(12/08 가르시아 "핀 꽂기와 닫기 위로 — 화면에 스크롤이 생기고 있어, 폰마다 높이가 다를 텐데"): 화면 높이를 보이는 높이(dvh)로 묶고
+     넘치는 만큼은 가운데 시간 칸이 줄어든다 — 큰 시간 글씨도 높이에 맞춰(낮은 휴대폰은 작게). 아래 조작 여백도 높이에 비례해 조금 더 위로 */
+  html, body { height: 100%; }
+  .ws-screen { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .ws-screen > * { flex-shrink: 0; }
+  .ws-screen > .ws-clock-area { flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .ws-clock span { font-size: clamp(56px, 13dvh, 104px); }
+  .ws-bottom { padding-bottom: max(clamp(36px, 8.5dvh, 72px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
+  @media (max-height: 560px) { .ws-clock-area .ws-who, .ws-clock-area .ws-star { display: none; } .ws-bottom { gap: 10px; } }
   /* 끌어서 핀 꽂기(같은 날 "핀을 왼쪽에 두고 절반 이상 넘어가면") — 손잡이가 왼쪽 끝에서 시작, 줄의 절반을 넘겨 놓으면 꽂힌다 */
   .ws-pinbox { position: relative; }
   .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--nt-line, #3a3a40); background: var(--nt-card, #1b1b1f);
@@ -228,7 +237,7 @@
 <script src="mission-alert.js?v=2"></script>
 <script src="walk-screen.js?v=6"></script>
 <script src="end-fx.js?v=1"></script>
-<script src="walk-engine.js?v=11"></script>
+<script src="walk-engine.js?v=12"></script>
 </head>
 <body>
 
@@ -811,8 +820,12 @@
       if (busy || !E.state().walking) { back(); return; }
       busy = true; sw.classList.add('is-busy');
       WalsonDevice.vibrate(40, { onlyAfterTap: true });
-      // 자리는 민 그 순간에 읽기 시작 — 고르는 동안 받아 둔다
-      fix = E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: E.now() }; });
+      // 자리: 산책 중엔 위치를 늘 받고 있으니(watchPosition) 30초 안에 받은 정확한 자리가 있으면 그걸 바로 쓴다(12/08 가르시아 "핀 꽂기가 너무 오래 걸려" —
+      // 예전엔 새 위치를 처음부터 다시 읽느라 최대 12초). 오래됐거나 흐리면 예전처럼 민 순간부터 새로 읽고, 고르는 동안 받아 둔다
+      var s0 = E.state(), t0 = E.now();
+      var fresh = s0.lastFix && s0.lastFixAt && Date.now() - s0.lastFixAt < 30000 && !(s0.lastAcc > E.RULES.maxAccuracyM);
+      fix = fresh ? Promise.resolve({ r: { ok: true, weak: false }, at: s0.lastFix.slice(), t: t0 })
+        : E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: t0 }; });
       pick.hidden = false;
       back();
     }

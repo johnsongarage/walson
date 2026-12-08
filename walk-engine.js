@@ -115,7 +115,7 @@
 
   // ── 상태 ──
   var walking = false, leaving = false, walkStartTime = null, watchId = null;
-  var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null;
+  var routeCoords = [], routeSamples = [], liveKm = 0, liveVisited = {}, walkGapMs = 0, lastFix = null, lastAcc = null, lastFixAt = 0;
   var poopMarks = [];   // 응가 찍기(2026-11-17) — [{ c:[lat,lng], t }] 이 휴대폰 안에만
   var peeMarks = [];    // 소변 자리(2026-12-03 가르시아 "좌우로 끌어 핀 → 응가·소변·그냥") — 응가와 같은 모양, 이 휴대폰 안에만
   var friendMarks = []; // 친구 만난 자리(12/03 가르시아 "1,2,3,4 진행" — 고르기 판 [친구]) — 같은 모양, 이 휴대폰 안에만
@@ -130,7 +130,7 @@
   function state() {
     return {
       walking: walking, leaving: leaving, startedAt: walkStartTime,
-      routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc,
+      routeSamples: routeSamples, routeCoords: routeCoords, lastFix: lastFix, lastAcc: lastAcc, lastFixAt: lastFixAt,
       liveKm: liveKm, liveVisited: liveVisited, gapMs: walkGapMs, poopMarks: poopMarks, peeMarks: peeMarks, friendMarks: friendMarks, notes: walkNotes
     };
   }
@@ -222,7 +222,8 @@
   function onWalkFix(pos) {
     if (!walking) return;
     var coord = [pos.coords.latitude, pos.coords.longitude];
-    lastFix = coord;   // 정확도가 낮은 점도 지금 위치·미션 거리에는 쓰되, 길(선)에는 넣지 않는다
+    lastFix = coord; lastFixAt = Date.now();   // lastFixAt: 이 휴대폰 시계로 받은 때(핀 꽂기가 새로 기다릴지 보려고, 12/08)
+    // 정확도가 낮은 점도 지금 위치·미션 거리에는 쓰되, 길(선)에는 넣지 않는다
     lastAcc = pos.coords.accuracy;   // 화면이 '대략적인 위치'(오차 1km 넘음)를 알아보고 켜는 법을 알려 주려고(2026-11-18)
     if (pos.coords.accuracy > WALK_RULES.maxAccuracyM) { notifyFix(true); return; }
     var t = pos.timestamp || Date.now();
