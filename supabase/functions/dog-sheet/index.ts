@@ -81,7 +81,7 @@ async function notify(kind: string) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-08a';   // 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-08e';   // 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -245,14 +245,15 @@ const SCENES = {
 } as const;
 type SuitName = keyof typeof SCENES;
 
-// 12/06 가르시아 "마지막에 쓴 프롬프트로 이제 갈거니까 반영해줘" — 도트 대신 소프트 카툰, 부위별 엄격 규칙(sian-ref/job-soft/PROMPTS.md ⑫ 2판 그대로).
-//   빗나간 그림은 보관 그림(운영자 화면 "최근 그린 그림")에서 유형별로 모아 부위 규칙만 고친다. 옷(OUTFIT)은 CLOTHES 줄과 "No text, no frames," 자리를 바꿔 끼우니 둘은 지우지 않는다.
-const CHAR_CLOTHES = "CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, never a full body suit. Never draw a leash or lead; fill in the fur it covered. Add no collar, bow or accessory that is not in the photo.";
+// 12/06 가르시아 "마지막에 쓴 프롬프트로 이제 갈거니까 반영해줘" — 도트 대신 소프트 카툰, 부위별 엄격 규칙.
+// 12/08 가르시아 "그렇게 진행해줘" — C8(C6 + 옷 줄: 짜임·테두리·태그·무늬 사진대로 · 옷에 실제 있는 브랜드 무늬·로고도 그대로, 없는 글자만 금지 — 그 그림은 왈슨 공식 홍보에 다시 쓰지 않음, hq DECISIONS 12/08). 그 전 C6(sian-ref/char-test/PROMPT-BC.md C6안): 치비(머리 45~50% · 콩 몸 · 털은 테두리만 · 한 톤) · 늘 작은 웃음 + 혀 끝 · 두 눈 같은 색 · 로고 금지 · 머리 장식 유지.
+//   빗나간 그림은 보관 그림(운영자 화면 "최근 그린 그림")에서 유형별로 모아 부위 규칙만 고친다. 옷(OUTFIT)은 CHAR_CLOTHES 줄과 "No text, no frames," 자리를 바꿔 끼우니 둘은 지우지 않는다.
+const CHAR_CLOTHES = "CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, a sweater that covers the legs still covers the legs, never a full body suit that the photo does not show. Keep the garment's own look so the owner recognizes THIS piece of clothing, never a plain generic shirt:\n- the same garment type (knit sweater, hoodie, padded vest, raincoat, harness, dress, T-shirt);\n- its fabric: a ribbed or cable knit keeps its ribs as a few evenly spaced simple lines along the knit direction (about four to eight lines on the body), a padded vest keeps its puffy quilted sections, a hoodie keeps its hood;\n- every trim and band in its real color and place: neckband, cuffs, hem, edge piping, zipper, buttons;\n- a tag, charm, ring or name plate on the collar or harness, at its real small size;\n- a printed pattern (stripes, checks, dots, hearts, or a brand monogram or logo print) in the same colors and the same layout, made bigger and simpler so it still reads: a few clear stripes, big dots or a clear repeat of the same motif, never a busy tiny print. A brand monogram, logo patch or emblem the clothes really have is drawn as seen, simplified - it is part of what makes this garment recognizable. Never draw a leash or lead; fill in the fur it covered. Hair bows, clips, ribbons and hats the photo shows are drawn in the same color, size and place. Add no collar, bow or accessory that is not in the photo.";
 const CHAR = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
-TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Likeness to this one dog comes first, the cartoon style second, cuteness last. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
+TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Make it a cute chibi character, but likeness to this one dog still comes first: the face, coat colors, markings, ears and haircut are copied exactly; only the body proportions and the fur detail become chibi. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
 
 PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
-1) the dog's own face (eyes, gaze, nose, mouth, expression)
+1) the dog's own face (eyes, gaze, nose, lips and teeth)
 2) its coat colors and where each color is
 3) its outline: age, haircut, fur volume, ears, body build, tail
 4) clothes it wears
@@ -261,35 +262,38 @@ PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
 STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS dog look like itself and different from a typical dog of its breed. For each part below, note its exact shape, size compared with the face, angle and color. Ignore the background, the lighting and anything the dog is not wearing.
 
 STEP 2 - DRAW, PART BY PART:
-AGE: a puppy stays a puppy - a big head, a short round muzzle, large paws, short legs and a soft round body. An adult stays an adult.
+AGE: a puppy stays a puppy - a big head, a short round muzzle, large paws, short legs and a soft round body. An adult keeps an adult face inside the chibi proportions below: the muzzle keeps its real length compared with the head, the eyes keep their real shape (almond eyes stay almond), and an adult must not look like a puppy.
 FACE SHAPE: the same width, roundness and flatness as in the photo. A short muzzle stays short, a long one stays long.
-EYES: the same size, shape, spacing and color as in the photo. If no white of the eye shows in the photo, the eyes are solid dark color from edge to edge. The eyelids are open exactly as much as in the photo. Keep a dark rim around the eyes if the photo has one. One small white highlight dot per eye. The eye outline is simple - no lashes, no eyeliner.
+EYES: the same shape, spacing and openness as in the photo. Keep a dark rim around the eyes if the photo has one. No white around the iris unless the photo clearly shows it; no eyebrow lines above the eyes. Draw the eyes about 25 percent larger than real, in simple flat cartoon style, every eye built the same way: (1) a thick dark-brown outline around the eye, the same color as the body outline; (2) inside it the iris as one flat MEDIUM tone of the dog's eye color - a warm mid brown for brown eyes, amber or blue as the photo shows - clearly lighter than the outline. Even when the real eyes look almost black, draw the iris a step or two lighter so the pupil can be seen; never a near-black iris; (3) a round dark pupil in the middle, about half the iris width, clearly darker than the iris; (4) one small round white highlight dot at the upper left of the pupil. Flat colors only inside the eye - no glossy reflections, no gradient, no iris texture, no second highlight. Never anime eyes, never big shiny puppy eyes, never solid black eyes, never tiny dot eyes. No lashes, no eyeliner.
+EYE COLOR: both eyes are ALWAYS the same color - the color of the best-lit eye. Never draw two different eye colors, even if one eye looks darker, browner or different in the photo: that is shadow or reflection, not a color.
 GAZE: the eyes look straight out at the viewer, the pupils centered in the eyes, exactly as a dog looking into the camera.
 AREA ABOVE THE EYES AND FOREHEAD: one even color, the same as the fur right next to it. The only lighter or darker area allowed here is a marking the photo clearly shows - a white stripe or blaze keeps the photo's exact position and width. Everything else above the eyes is plain fur color.
 NOSE: the same size and the exact color as in the photo - pink, rose-brown, liver, brown or black.
-MOUTH AND LIPS: closed or open exactly as in the photo. Keep dark lips, a dark patch under the nose, a tongue tip or teeth peeking out at their real small size and on the same side. A mouth that is even on both sides in the photo stays even on both sides. The expression is the dog's own resting face from the photo; the mouth line curves only as much as in the photo.
+MOUTH AND EXPRESSION: every dog gets the same happy face - the mouth gently open in a small soft smile with a little pink tongue tip showing, whatever the expression in the photo. Keep this dog's own mouth features on top of the smile: dark lips, a dark patch under the nose, teeth that stick out (underbite) at their real small size and on the same side. The smile is small and even on both sides - never a wide grin, never a laughing open jaw, never a long tongue hanging out. The eyes stay open and calm - no squinting, no closed happy eyes.
 EARS: copy each ear's real angle, not the breed's usual ear: fully upright, sticking out sideways, half up with folded tips, folded, floppy, or hidden in the fur. The same size and tip shape, inner ear color as in the photo. Ears hidden inside a rounded haircut stay hidden - the head and the ears are one shape.
-COAT COLORS: copy every color area, patch, mask, saddle, spot and white blaze in the same place and the same size. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
-HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay as slim as cut. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek.
-FUR TEXTURE - draw by the coat type in the photo:
-- fluffy double coat: medium-sized pointed fur tufts all around the outline, head fur flowing into the chest as one continuous puff;
-- curly or cotton coat (poodle, bichon, doodle): the outline is made of many small soft round curls, with a few curl marks inside; no pointed tufts;
-- wiry coat: short rough jagged tufts, beard and eyebrows only if the photo shows them;
-- long silky coat: long smooth flowing locks that fall downward;
-- short coat or puppy fuzz: a clean smooth outline, at most a few small soft tufts at the cheeks and chest.
-Only the curly coat has round bumps on its outline. No coat has thin needle hairs.
-BODY AND LEGS: the same build and leg length - stocky, slim, long-backed or tall as in the photo. Paws the color of the photo's paws.
-TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short simple tail in the body's color.
+COAT COLORS: copy every color area, patch, mask, saddle and white blaze in the same place and the same size. Speckled, ticked, roan, merle or spotted coats: group the small spots into a few big soft patches (at most about eight on the whole dog) in the same colors and roughly the same places - never dozens of tiny dots. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
+HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay slimmer than the head. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek. Keep the silhouette type, drawn with a few big smooth curves.
+FUR TEXTURE - simple, by the coat type in the photo, and only on the outline (no fur lines inside the body):
+- fluffy double coat: the outline follows the fur shape the photo shows - straight fluffy fur sticks out as a few soft POINTED tufts (like a soft star or flame edge), never round cloud bumps. Round scalloped curls only when the photo clearly shows curly fur;
+- curly or cotton coat (poodle, bichon, doodle): the outline is a chain of soft round curls; no pointed tufts;
+- wiry coat: a few short jagged bumps; beard and eyebrows only if the photo shows them, as one simple shape each;
+- long silky coat: two or three big smooth locks falling downward;
+- short coat or puppy fuzz: a clean smooth outline.
+Only the curly coat has round curls on its outline. No coat has thin needle hairs, and no whiskers.
+INSIDE THE BODY: the chest, belly, legs and back are smooth filled shapes - NO fur strokes, NO tuft lines, NO hair texture inside the outline. The only lines inside are color-area borders, eyes, nose, mouth, the line between a leg and the body, and the clothes details from the CLOTHES rule (knit ribs, quilting, seams, trims) - those are fabric, not fur, and they stay.
+BODY AND LEGS: a small round bean-shaped body with short stubby legs and round paws. The front legs are about one third of the head's height. Big dogs (shepherds, retrievers, huskies, big mixes): the legs stay short but THICK, the paws BIG, the chest broad - a sturdy chibi, not a puppy. A shaved or closely trimmed body is still drawn as the same short round bean in the skin or short-fur color - never thin, long-necked, long-legged or cat-like; the neck stays short and hidden under the head. Keep the build type only as a hint: a long-backed dog has a slightly longer bean, a tall slim dog a slightly taller one. Paws the color of the photo's paws.
+TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short fluffy stub tail in the body's color - never a long thin tail.
 ${CHAR_CLOTHES}
+NO ADDED TEXT: draw no letters, numbers, logos or names that are not on the dog's own clothes in the photo.
 
 STYLE:
 - A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
-- Soft dark-brown outline of even width around the whole dog, slightly thinner at fur tufts.
-- Flat colors with two or three tones per color area; soft simple shading only. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
-- The head about 10 to 20 percent bigger than real, everything else true to the dog.
-- Few, clear shapes: it must still read clearly when shown only 110 pixels tall.
+- A thick, rounded dark-brown outline, the same width all around, like a sticker character.
+- Soft cartoon shading for a round, solid look: each color area has its base color plus ONE darker shade tone, blended softly (a smooth gradient, not a hard cut) on the underside of the head, under the chin, the belly side, the back of the legs and where the body turns away from the light; a slightly lighter tone on the top of the head and the upper back. White fur gets a soft cool-grey or cream shade the same way, so a white dog does not look flat. The shading follows big shapes only - never individual hairs, never painterly brush strokes, never photographic fur, no pixels. At 110 pixels tall it must still read as a few clear rounded shapes.
+- PROPORTIONS (chibi): the head (with ears and head fur) is about 45 to 50 percent of the sitting dog's total height - for EVERY dog, big or small, adult or puppy. A German shepherd, retriever or husky gets the same big head and short legs as a small dog; never draw a big dog with realistic proportions (the app shows big dogs bigger on screen by itself). The muzzle keeps its real length compared with the head.
+- Very few, big shapes; no inner lines except markings, eyes, nose, mouth and the clothes details: it must still read clearly when shown only 110 pixels tall - so clothes details are a few bold simple lines and color bands, never fine texture.
 
-POSE: sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
+POSE: never in side profile; sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer, not tilted and not turned away, so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
 COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
 BACKGROUND: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use that green or any similar green on the dog or its clothes.
 Square image (1:1).
@@ -297,13 +301,20 @@ Square image (1:1).
 FINAL CHECK before you finish - compare your drawing with the photo and fix anything that fails:
 - Would the owner say "that is my dog", not "that is a dog of that breed"?
 - Same age look as the photo (puppy or adult)?
-- Eyes: same size, color and openness as the photo, looking straight at the viewer; white of the eye only if the photo shows it?
+- Eyes: same shape and openness as the photo, about 25 percent larger, looking straight at the viewer; thick dark outline, a flat MEDIUM-brown (or amber, blue) iris clearly lighter than the outline, a darker round pupil, one small white dot - not near-black, not glossy?
 - Above the eyes: plain fur color, except a marking the photo clearly has?
-- Nose color, mouth, teeth, tongue and lips the same as the photo?
+- Nose color, dark lips, mouth patch and teeth the same as the photo?
 - Each ear at the same angle as in the photo?
-- Haircut silhouette, fur volume, tail and clothes (strap width, coverage) the same as the photo?
+- Haircut silhouette, fur volume and tail the same as the photo?
+- Clothes: the same garment type, coverage, colors, knit ribs or quilting, trims, tag and simplified pattern - recognizably the same piece of clothing, not a plain shirt?
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
 - A clean cartoon, not a photo-like painting?
+- Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline?
+- Soft gradient shading gives the head and body a round 3D volume - not flat, not photographic?
+- Both eyes exactly the same color (the best-lit eye's color)? Head 45-50% of height even for a big dog? Both eyes and the nose facing the viewer? A shaved body still a short round bean, not thin or cat-like? An adult still looks adult?
+- A small soft smile with a little tongue tip, the dog's own lips and teeth kept? Hair bows and clips from the photo kept? No letters or logos that are not on the dog's own clothes?
+- Inside the body: NO fur strokes at all? Spots grouped into a few big patches? No whiskers?
+- Still clearly THIS dog after the chibi change (same face, markings, ears, haircut), not a generic chibi dog?
 `;
 // 역할 옷(위 설명) — 옷·모자는 누구나 아는 흔한 모양만, 글자·로고 없이. 앱 azit-role.js ROLES와 이름을 맞춘다(없는 역할 옷은 미리 만들어 둔 것)
 const OUTFITS = {
