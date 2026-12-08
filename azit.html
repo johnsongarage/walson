@@ -4795,7 +4795,7 @@
   function openAdd() {
     hideCard(); if (aim) endAim(); if (moveSel) endMove();
     if (!editMode) { histStart(); try { if (!(history.state && history.state.azEdit)) history.pushState({ azEdit: 1 }, ''); } catch (e) { /* 그대로 */ } }
-    editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
+    if (CAM) camOut(); editMode = true; $('stage').classList.add('edit'); $('editpanel').hidden = false;
     if (editKid !== ctlId && (ctlId === 'main' || kidOf(ctlId))) { editKid = ctlId; kidTabs(); dogPicker(); rolePicker(); tray(); }   // 움직이던 강아지부터 꾸미기(12/04)
     dogFaces();
     standGo();   // 우리 개는 방에 서서 구경(12/03 저녁 — 예전엔 밖으로 나갔다)
@@ -5965,6 +5965,7 @@
   // 가장 멀리: 한 단계(1/1.5) — 넓힌 방은 방이 다 들어가는 데까지(0.3배 아래로는 안 감)
   function zoomMin() { return Math.max(0.3, Math.min(1 / 1.5, fitMin * 0.98)); }
   function setZoom(zm, center) {
+    CAM = null;   // 손으로 키우거나 줄이면 장면 줌은 거기서 끝(돌려놓지 않음)
     zm = Math.max(zoomMin(), Math.min(ZMAX, zm));
     // 1배로 돌아오기(12/06 같은 날 "1배율로 돌아오는 것도 정해야"): 1배 언저리(±8%)는 1배에 붙는다 — +/− 단계가 1배를 건너뛰지 않고, 두 손가락도 1배에서 멈칫.
     // 그 밖에 1배로 돌아오는 때: [⋯]를 닫을 때 · 전체 보기를 열고 닫을 때 · 꾸미기를 열고 닫을 때 · 화면을 다시 열 때(배율은 저장하지 않음)
@@ -5975,6 +5976,46 @@
     $('tools').hidden = true; tipFor = null;
     fit(); staticDirty = true; kick();
     zoomSync();
+  }
+  // 장면 줌(12/08 가르시아 "아지트 내에서 꼬리콥터, 상황극 발생시 해당 강아지 쪽으로 잠깐 줌인"): 시작하면 우리 개 쪽으로 1.6배 스르륵,
+  // 움직이면 화면 가운데에서 많이 벗어날 때만 따라가고(camTick), 끝나면 원래 배율·자리로 스르륵(camOut). 손으로 확대·끌기·전체 보기·꾸미기를 하면 거기서 끝.
+  // 꼬리콥터 = 나는 동안 내내 · 상황극 = 처음 CAM_PLAY초(끝나거나 그만두면 그때). 동작 줄이기·꾸미기·친구 방엔 안 함
+  var CAM = null, CAM_PLAY = 6;
+  function camPt() { var p = P(host.i, host.j); return { x: p.x, y: p.y - (copter ? 40 : 18) }; }
+  function camZoom(zm, c) {   // 배율·가운데를 바꾸고 예전 화면에서 새 화면으로 0.45초 미끄러지게(캔버스는 한 번만 새로 그림)
+    var K0 = K, OX0 = OX, OY0 = OY, L0 = canvas.offsetLeft, T0 = canvas.offsetTop;
+    zoom = zm; zc = c ? { x: c.x, y: c.y } : null;
+    $('tools').hidden = true; tipFor = null;
+    fit(); staticDirty = true; zoomSync();
+    try {
+      if (canvas.animate) {
+        var sc = K0 / K, tx = L0 - canvas.offsetLeft + (OX - OX0) * K0, ty = T0 - canvas.offsetTop + (OY - OY0) * K0;
+        canvas.animate([{ transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }],
+          { duration: 450, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      }
+    } catch (e) { /* 미끄러짐 없이 바로 */ }
+    kick();
+  }
+  function camIn(why, sec) {
+    if (RM || editMode || view !== -1 || pan || pz || (CAM && CAM.why === why)) return;
+    var keep = CAM ? { z0: CAM.z0, c0: CAM.c0 } : { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
+    CAM = { why: why, z0: keep.z0, c0: keep.c0, until: sec ? nowSec() + sec : 0, glide: false };
+    camZoom(Math.min(ZMAX, Math.max(zoom, 1.6)), camPt());
+  }
+  function camOut(why) {
+    if (!CAM || (why && CAM.why !== why)) return;
+    var c = CAM; CAM = null;
+    camZoom(c.z0, c.c0);
+  }
+  function camTick(dt) {
+    if (!CAM || !zc) return;
+    if (CAM.until && nowSec() > CAM.until) { camOut(); return; }
+    var p = camPt(), dx = p.x - zc.x, dy = p.y - zc.y;
+    if (!CAM.glide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) CAM.glide = true;
+    if (!CAM.glide) return;
+    var k = 1 - Math.exp(-(dt || 0.016) / 0.35), x0 = zc.x, y0 = zc.y;
+    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
+    if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) CAM.glide = false;   // 다 왔거나 방 끝이라 더 못 감
   }
   function zoomSync() {
     $('zin').disabled = $('vt-in').disabled = zoom >= ZMAX; $('zout').disabled = $('vt-out').disabled = zoom <= zoomMin() + 0.01;
@@ -6148,7 +6189,7 @@
       if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
       pan.moved = true; downAt = null; endHold(); dogDown = null; tapItem = null;   // 놀기 화면 — 소품·강아지 위에서 끌어도 화면이 움직인다(12/06 가르시아 "편집 모드가 아닐 때 누른 상태에서 드래그하면 화면 이동")
       if (rot) { var t0 = dx; dx = dy; dy = -t0; }   // 눕힌 방 — 화면 아래로 끌면 방 오른쪽으로
-      zc = { x: pan.c.x - dx / K, y: pan.c.y - dy / K }; fit(); staticDirty = true; kick();
+      CAM = null; zc = { x: pan.c.x - dx / K, y: pan.c.y - dy / K }; fit(); staticDirty = true; kick();
       e.stopImmediatePropagation();
     }
   }, true);
@@ -6604,6 +6645,7 @@
     PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
     kidsAway(true);
     playCount(id); playTrack('start'); playChip();
+    camIn('play', CAM_PLAY);
     playNext(); kick();
     return true;
   }
@@ -6656,7 +6698,7 @@
   }
   function playRestore() { SV.jarDown = false; SV.bits = []; SV.eat = null; }
   function playFinish() {
-    var was = PLAY; PLAY = null; kidsAway(false);
+    var was = PLAY; PLAY = null; kidsAway(false); camOut('play');
     if (was) { playTrack('done', was); playChip(was); jobSet(host, 'r_proud', 2.2); }   // 옷 입은 견종 — 끝나면 뿌듯(12/04)
     host.rest = deskSeated() ? DESK_STAY : 6 + Math.random() * 4; lastTouch = Date.now();
     if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 5000);   // 시험 판은 다시
@@ -6664,7 +6706,7 @@
   }
   function playAbort() {   // 끼어들면 — 하던 걸 그만두고 소품·얼굴을 처음 상태로(부스러기는 남김)
     if (!PLAY) return;
-    playTrack('abort'); PLAY = null; kidsAway(false); playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
+    playTrack('abort'); PLAY = null; kidsAway(false); camOut('play'); playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
     if (host.act && host.act.quiet) stopAct(host);
     lastTouch = Date.now(); kick();
   }
@@ -7155,6 +7197,7 @@
       copter = { id: id, sh: sh, P: copterPlan(id), t0: nowSec(), how: how };
       if (how === 'enter') { var v = copterGet(), day = copterToday(); if (v.day !== day) { v.day = day; v.n = 0; } v.n = (v.n || 0) + 1; copterPut(v); }
       copterTrack(how, 'start');
+      camIn('copter');
       kick();
     }, function () { copterBusy = false; });
     return true;
@@ -7162,7 +7205,7 @@
   function copterTick() {   // step에서 — 나는 동안 제자리, 끝나면 평소로
     if (!copter) return;
     host.ti = host.i; host.tj = host.j; host.amp = 0; host.idle = null;
-    if (nowSec() - copter.t0 > copter.P.T + 0.3) { copterTrack(copter.how, copter.skip ? 'skip' : 'done'); copter = null; staticDirty = true; }
+    if (nowSec() - copter.t0 > copter.P.T + 0.3) { copterTrack(copter.how, copter.skip ? 'skip' : 'done'); copter = null; staticDirty = true; camOut('copter'); }
   }
   function copterSkip() {   // 나는 중에 누르면 바로 철퍼덕
     if (!copter) return;
@@ -7389,6 +7432,7 @@
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
     copterTick();
     playTick();   // 상황극(12/02)
+    camTick(dt);   // 장면 줌(12/08) — 우리 개를 따라감
     awayTick(nowSec());   // 꾸미기 동안 외출·돌아와 자랑(12/03)
     [host, guest].concat(kidsHere()).forEach(function (d) {
       if (copter && d === host) return;   // 꼬리콥터 동안 제자리
@@ -7661,7 +7705,7 @@
   function setFull(on) {
     if (full === on) return;
     $('tools').hidden = true;   // 자리가 바뀌니 도구 줄은 닫는다
-    full = on; zoom = 1; zc = null; vtOpen(false);
+    full = on; zoom = 1; zc = null; CAM = null; vtOpen(false);
     var stg = $('stage'), b = $('fullbtn');
     stg.classList.toggle('full', on); $('fullback').hidden = !on; document.body.classList.toggle('azit-full', on);
     if (!on) { stg.style.left = ''; stg.style.top = ''; stg.style.transform = ''; stg.classList.remove('rot'); rot = false; rotSync(); stg.classList.remove('fs-hush'); stg.classList.remove('bleed'); bleed = false; zc = null; zoom = 1; cardRot();
@@ -7674,7 +7718,7 @@
   // 꾸미기 끝(방 화면으로 돌아갈 준비) — [다 했어요]·뒤로·전체 화면 끝. 자리(fit)는 부른 쪽에서
   function leaveEdit() {
     var stg = $('stage'), ep = $('editpanel');
-    editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; stg.classList.remove('edit', 'bleed'); ep.classList.remove('bottom', 'rotp'); ep.style.transform = ''; ep.style.height = ''; $('fullback').classList.remove('sky');
+    editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; CAM = null; stg.classList.remove('edit', 'bleed'); ep.classList.remove('bottom', 'rotp'); ep.style.transform = ''; ep.style.height = ''; $('fullback').classList.remove('sky');
     if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } ep.hidden = true; if (moveSel) endMove(); hideCard();
     if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
     var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
