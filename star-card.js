@@ -77,8 +77,8 @@
     return { text: text || hm(Number(w.durationMin)) + '의 산책이 하늘에 별 하나를 띄웠어요.', line: my && my.line || '' };
   }
   function numsOf(w) {
-    var bits = [hm(Number(w.durationMin))], km = Number(w.distanceKm);
-    if (w.mode !== 'time' && !w.noRoute && km >= 0.05) bits.push((Math.round(km * 10) / 10) + 'km');
+    var bits = [hm(Number(w.durationMin))], km = (window.WalsonStore && WalsonStore.kmShown ? WalsonStore.kmShown(w) : 0);   // 길이 이어졌을 때만(12/08)
+    if (km) bits.push((Math.round(km * 10) / 10) + 'km');
     if (Number(w.sniff) > 0) bits.push('킁킁 ' + Math.min(5, Number(w.sniff)) + '/5');
     if (Number(w.poop) > 0) bits.push('응가 ' + Number(w.poop));
     return bits;
@@ -229,15 +229,14 @@
   //   한 줄 + 흐린 숫자(걸은 날·산책·시간·거리 / 가장 오래 걸은 날·가장 긴 연속) + WALSON 두 줄. 위치·경로·장소 이름은 넣지 않는다
   function monthFacts(ym) {
     var list = (WalsonStore.walks() || []).filter(function (w) { return w && typeof w.date === 'string' && w.date.slice(0, 7) === ym; });
-    var days = {}, min = 0, km = 0, longest = null;
+    var days = {}, min = 0, longest = null;   // 거리 합계는 뺐다(12/08)
     list.forEach(function (w) {
       days[w.date] = 1; min += Number(w.durationMin) || 0;
-      if (w.mode !== 'time' && !w.noRoute) km += Number(w.distanceKm) || 0;
       if (!longest || (Number(w.durationMin) || 0) > (Number(longest.durationMin) || 0)) longest = w;
     });
     var y = +ym.slice(0, 4), m = +ym.slice(5, 7), dim = new Date(y, m, 0).getDate(), run = 0, best = 0;
     for (var d = 1; d <= dim; d++) { if (days[ym + '-' + (d < 10 ? '0' : '') + d]) { run++; best = Math.max(best, run); } else run = 0; }
-    return { list: list, days: Object.keys(days).length, walks: list.length, min: Math.round(min), km: km, longest: longest, streak: best };
+    return { list: list, days: Object.keys(days).length, walks: list.length, min: Math.round(min), longest: longest, streak: best };
   }
   function monthPhotos(list) {
     var p = P(); if (!p) return Promise.resolve([]);
@@ -290,7 +289,6 @@
       g.fillStyle = '#f4f1ff'; g.font = "800 50px " + SERIF; wrap(g, line, 900, 2).forEach(function (t, i) { g.fillText(t, W / 2, ty + i * 70); });
       g.shadowBlur = 0; g.shadowColor = 'transparent';
       var n1 = ['걸은 날 ' + f.days + '일', '산책 ' + f.walks + '번', hm(f.min)];
-      if (f.km >= 0.1) n1.push((Math.round(f.km * 10) / 10) + 'km');
       var n2 = [];
       if (f.longest) { var ld = new Date(f.longest.date + 'T12:00:00'); n2.push('가장 오래 걸은 날 ' + (ld.getMonth() + 1) + '/' + ld.getDate() + ' ' + hm(Number(f.longest.durationMin))); }
       if (f.streak >= 2) n2.push('연속 ' + f.streak + '일');

@@ -71,6 +71,16 @@
   function setFlag(key, on) { if (on) return set(key, '1'); remove(key); return true; }
 
   // 산책 하나를 가리키는 열쇠(같은 산책을 다른 화면에서 찾을 때) — 끝난 시각 → 적은 시각 → 시작 시각 → 날짜
+  // 거리를 보여 줘도 되는 산책이면 km, 아니면 0(12/08 가르시아 "2번으로 가자" — 시간이 뼈대, 거리는 덤):
+  //  위치로 잰 산책이고(시간만 재기·다녀와서 적음·길 없음 빼고) 끊긴 시간(gapMin)이 산책 시간의 ROUTE_GAP_MAX 아래일 때만.
+  //  화면을 끄고 걸은 산책은 길이 조각나 거리가 실제보다 짧으니 숨긴다. 거리 합계(누적·한 달)는 화면에서 뺐다
+  var ROUTE_GAP_MAX = 0.2;
+  function kmShown(w) {
+    if (!w || w.mode === 'time' || w.noRoute || w.logged === 'after') return 0;
+    var km = Number(w.distanceKm) || 0, min = Number(w.durationMin) || 0;
+    if (km < 0.05 || !min || (Number(w.gapMin) || 0) > ROUTE_GAP_MAX * min) return 0;
+    return km;
+  }
   function walkId(w) { return w ? String(w.endedAt || w.loggedAt || w.startedAt || w.date || '') : ''; }
 
   window.WalsonStore = {
@@ -81,6 +91,7 @@
     walks: function () { return list(K.walks); },
     saveWalks: function (arr) { return setJSON(K.walks, arr); },
     walkId: walkId,
+    kmShown: kmShown, ROUTE_GAP_MAX: ROUTE_GAP_MAX,
     lastWalk: function () { return object(K.lastWalk); },
     saveLastWalk: function (o) { return setJSON(K.lastWalk, o); },
     // 진행 중 산책
