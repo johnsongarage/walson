@@ -3,7 +3,7 @@
    azit.html이 부르는 것: start()(영업 시작 누를 때 — 아이폰은 누른 순간에만 소리가 열림) · tick(n)·go()(3·2·1, cafe-intro.js) ·
    peak()(피크타임 띠) · end()(30초 끝) · stop()(그만두기) · button()(소리 끄기 단추, 이 휴대폰 walson_cafe_mute). */
 (function () {
-  var KEY = 'walson_cafe_mute', PLAY_SOUND = false;   // 플레이 중 음악·웅성거림 — 되살리려면 true(go·peak)
+  var KEY = 'walson_cafe_mute', CROWD = false;   // 피크타임 웅성거림 — 12/08 가르시아 "웅성거리는 소리"를 빼 달라 해서 꺼 둠, 되살리려면 true
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, musicBus = null, crowdBus = null, fxBus = null;
   var muted = false; try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
@@ -110,13 +110,12 @@
     calm: function () { if (!ctx) return; var t = ctx.currentTime; crowdOn = false; ramp(crowdBus.gain, 0, t, 0.6); ramp(musicBus.gain, 0.55, t, 0.8); },
     tick: function (n) { if (!ctx) return; var t = ctx.currentTime; blip(n === 1 ? 990 : 880, t, 0.16, 0.5); blip(n === 1 ? 1980 : 1760, t, 0.06, 0.12, 'triangle'); },
     arm: function () { if (init() && ctx.state === 'suspended') ctx.resume(); },   // 소리만 열어 둠(한 판 더 — 음악 없이 끝 효과만)
-    go: function () {   // 시작 '땡' — 플레이 중엔 조용히(12/08 가르시아 "플레이 중간에 나는 소리는 없애줘"): 인트로 음악은 여기서 잦아듦
+    go: function () {   // 시작 '땡'
       if (!ctx) return; var t = ctx.currentTime;
-      if (playing && !PLAY_SOUND) { gen++; ramp(musicBus.gain, 0, t, 0.6); halt(900); }
       [1318.5, 1975.5].forEach(function (f) { blip(f, t, 0.9, 0.35); blip(f * 2.01, t, 0.35, 0.06, 'triangle'); });
     },
-    peak: function () {   // 피크타임 웅성웅성 — 지금은 안 씀(플레이 중 조용히, 12/08 가르시아)
-      if (!PLAY_SOUND || !ctx || !playing || crowdOn) return; var t = ctx.currentTime;
+    peak: function () {   // 피크타임 웅성웅성 — 지금은 꺼 둠(CROWD)
+      if (!CROWD || !ctx || !playing || crowdOn) return; var t = ctx.currentTime;
       crowdOn = true; yipT = t + 0.4; if (!crowdNodes) crowdStart(t);
       ramp(crowdBus.gain, 0.85, t, 1.4); ramp(musicBus.gain, 0.4, t, 1.4);
     },
