@@ -237,7 +237,8 @@
 <script src="mission-alert.js?v=2"></script>
 <script src="walk-screen.js?v=6"></script>
 <script src="end-fx.js?v=1"></script>
-<script src="walk-engine.js?v=14"></script>
+<script src="walk-return.js?v=1"></script>
+<script src="walk-engine.js?v=15"></script>
 </head>
 <body>
 
@@ -621,15 +622,17 @@
     if (mapStyle === 'pixel' && pixelRoute) pixelRoute.setLines(lines);
     else lines.forEach(function (l) { L.polyline(l.latlngs, l.dashed ? dashed : solid).addTo(routeLayer); });
     if (routeCoords.length) L.marker(routeCoords[0], { icon: L.divIcon({ className: 'wm-start', iconSize: [14, 14], iconAnchor: [7, 7] }), interactive: false }).addTo(markLayer);
+    // 자리마다 시작부터 몇 분째인지(12/08 "3번")
+    function markMin(p) { var st = s.startedAt; return p && p.t && st && p.t >= st ? ' · ' + Math.round((p.t - st) / 60000) + '분' : ''; }
     // 응가 찍은 자리(이 휴대폰 안에만)
     (s.poopMarks || []).forEach(function (p) {
-      L.circleMarker(p.c, { radius: 7, color: '#fff', weight: 2, fillColor: '#8a5a2b', fillOpacity: 1 }).bindTooltip('응가').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 7, color: '#fff', weight: 2, fillColor: '#8a5a2b', fillOpacity: 1 }).bindTooltip('응가' + markMin(p)).addTo(markLayer);
     });
     (s.friendMarks || []).forEach(function (p) {   // 친구 만난 자리(12/03)
-      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#5d9bd5', fillOpacity: 1 }).bindTooltip('친구').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#5d9bd5', fillOpacity: 1 }).bindTooltip('친구' + markMin(p)).addTo(markLayer);
     });
     (s.peeMarks || []).forEach(function (p) {   // 소변 자리(12/03)
-      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#e8b923', fillOpacity: 1 }).bindTooltip('소변').addTo(markLayer);
+      L.circleMarker(p.c, { radius: 6, color: '#fff', weight: 2, fillColor: '#e8b923', fillOpacity: 1 }).bindTooltip('소변' + markMin(p)).addTo(markLayer);
     });
     var M = E.missionNow(), now = M && M.now;
     if (now) {
@@ -955,7 +958,8 @@
         box.hidden = false; restAsking = true;
         keepAwake.release();   // 깜빡한 거면 화면이 밤새 켜져 있지 않게
         WalsonDevice.vibrate([80], { onlyAfterTap: true });
-      } else { box.hidden = true; restAsking = false; keepAwake.request(); }
+      } else if (what === 'away') { box.hidden = true; restAsking = false; }   // 오래 닫혀 있다 열림 — walk-return.js 판이 대신 묻는다
+      else { box.hidden = true; restAsking = false; keepAwake.request(); }
     }
   });
   // 앱이 닫혔다 다시 열렸으면 이어 하기 → 산책 나가기·[동네]에서 ?start=1로 왔으면 바로 시작 → 그래도 산책 중이 아니면 산책 나가기로

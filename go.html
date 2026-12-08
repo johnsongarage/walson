@@ -117,6 +117,7 @@
 <script src="track.js?v=15"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="end-fx.js?v=1"></script>
+<script src="walk-return.js?v=1"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
@@ -247,7 +248,30 @@
   }
 
   function elapsedMin() { return Math.max(0, Math.floor((Date.now() - active.startedAt) / 60000)); }
-  function tick() { document.getElementById('clock').textContent = elapsedMin(); }
+  function tick() { document.getElementById('clock').textContent = elapsedMin(); markSeen(false); }
+  // 오래 닫혀 있다 다시 열면 묻기(12/08 가르시아 — 길 기록 walk.html과 같은 규칙·같은 판 walk-return.js).
+  // 시간만 재기는 위치가 없어 '같은 자리'를 모르니, 이 화면을 마지막으로 본 때(seenAt)에서 1시간 넘게 지났으면 묻는다
+  var seenSavedAt = 0, returnAsking = false;
+  function markSeen(now) {
+    if (!active || returnAsking || document.hidden || !WalsonStore.activeWalk()) return;
+    var t = Date.now();
+    if (!now && t - seenSavedAt < 60000) return;
+    seenSavedAt = t; active.seenAt = t;
+    WalsonStore.saveActiveWalk(active);
+  }
+  function askReturnIfAway() {
+    if (!active || returnAsking || !window.WalsonWalkReturn) return false;
+    var seen = active.seenAt || active.startedAt;
+    if (Date.now() - seen <= WalsonWalkReturn.AWAY_MS) return false;
+    returnAsking = true;
+    WalsonWalkReturn.ask({
+      startedAt: active.startedAt, awayAt: seen,
+      onKeep: function () { returnAsking = false; markSeen(true); tick(); },
+      onEnd: function (min) { returnAsking = false; finish(min); },
+      onDrop: function () { returnAsking = false; WalsonStore.clearActiveWalk(); location.replace('index.html'); }
+    });
+    return true;
+  }
 
   function enterWalking() {
     var profile = WalsonStore.profile() || {};
@@ -260,7 +284,14 @@
     show('walking');
   }
   // 다른 앱에 갔다 돌아오면 바로 시간을 다시 맞춘다(꺼져 있는 동안 타이머는 멈춰 있으므로)
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && active) tick(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!active) return;
+    if (document.hidden) { saveHidden(); return; }
+    askReturnIfAway(); tick();
+  });
+  // 숨겨지거나 떠날 때 본 때를 남긴다 — 끝내거나 지운 뒤(저장된 산책이 없으면)엔 다시 쓰지 않는다
+  function saveHidden() { if (active && !returnAsking && WalsonStore.activeWalk()) { active.seenAt = Date.now(); WalsonStore.saveActiveWalk(active); } }
+  window.addEventListener('pagehide', saveHidden);
 
   // 샘플을 보는 중이면 먼저 끄게 한다 — 샘플을 켠 채 한 산책은 샘플을 끌 때 같이 지워지므로(2026-11-15)
   function guardSample() {
@@ -381,7 +412,7 @@
     }
   }
 
-  if (active && active.startedAt) enterWalking();
+  if (active && active.startedAt) { askReturnIfAway(); enterWalking(); }
   else { active = null; if (locPref()) { paintStart(); show('start'); } else show('ask'); }
 })();
 </script>
