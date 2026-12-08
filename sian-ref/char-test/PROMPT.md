@@ -1,6 +1,6 @@
 # 우리 개 변환 시뮬레이션 — 서버 프롬프트 그대로 (12/08)
 
-가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C6 — 치비·늘 웃는 얼굴, 서버 VERSION 2026-12-08b · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
+가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/08 C8 — C6 치비·늘 웃는 얼굴 + 옷 짜임·무늬·브랜드 무늬까지 사진대로, 서버 VERSION 2026-12-08c · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
 
 ## 서버와 똑같이 돌리는 법
 - 모델: Gemini 이미지 모델(서버 `gemini-nano-banana-2.1`, 나노바나나). Gemini 앱보다 **AI Studio**가 서버와 가까움(앱은 자기 말을 덧붙일 수 있음).
@@ -71,18 +71,23 @@ FUR TEXTURE - simple, by the coat type in the photo, and only on the outline (no
 - long silky coat: two or three big smooth locks falling downward;
 - short coat or puppy fuzz: a clean smooth outline.
 Only the curly coat has round curls on its outline. No coat has thin needle hairs, and no whiskers.
-INSIDE THE BODY: the chest, belly, legs and back are smooth filled shapes - NO fur strokes, NO tuft lines, NO hair texture inside the outline. The only lines inside are color-area borders, eyes, nose, mouth and the line between a leg and the body.
+INSIDE THE BODY: the chest, belly, legs and back are smooth filled shapes - NO fur strokes, NO tuft lines, NO hair texture inside the outline. The only lines inside are color-area borders, eyes, nose, mouth, the line between a leg and the body, and the clothes details from the CLOTHES rule (knit ribs, quilting, seams, trims) - those are fabric, not fur, and they stay.
 BODY AND LEGS: a small round bean-shaped body with short stubby legs and round paws. The front legs are about one third of the head's height. Big dogs (shepherds, retrievers, huskies, big mixes): the legs stay short but THICK, the paws BIG, the chest broad - a sturdy chibi, not a puppy. A shaved or closely trimmed body is still drawn as the same short round bean in the skin or short-fur color - never thin, long-necked, long-legged or cat-like; the neck stays short and hidden under the head. Keep the build type only as a hint: a long-backed dog has a slightly longer bean, a tall slim dog a slightly taller one. Paws the color of the photo's paws.
 TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short fluffy stub tail in the body's color - never a long thin tail.
-CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, never a full body suit. Never draw a leash or lead; fill in the fur it covered. Hair bows, clips, ribbons and hats the photo shows are drawn in the same color, size and place. Add no collar, bow or accessory that is not in the photo.
-NO LOGOS: draw no logos, letters, numbers, brand names or brand monogram patterns anywhere. If the clothes have a logo or a monogram print, draw the same garment with a simple plain pattern (small dots, checks or plain fabric) in the same colors.
+CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, a sweater that covers the legs still covers the legs, never a full body suit that the photo does not show. Keep the garment's own look so the owner recognizes THIS piece of clothing, never a plain generic shirt:
+- the same garment type (knit sweater, hoodie, padded vest, raincoat, harness, dress, T-shirt);
+- its fabric: a ribbed or cable knit keeps its ribs as a few evenly spaced simple lines along the knit direction (about four to eight lines on the body), a padded vest keeps its puffy quilted sections, a hoodie keeps its hood;
+- every trim and band in its real color and place: neckband, cuffs, hem, edge piping, zipper, buttons;
+- a tag, charm, ring or name plate on the collar or harness, at its real small size;
+- a printed pattern (stripes, checks, dots, hearts, or a brand monogram or logo print) in the same colors and the same layout, made bigger and simpler so it still reads: a few clear stripes, big dots or a clear repeat of the same motif, never a busy tiny print. A brand monogram, logo patch or emblem the clothes really have is drawn as seen, simplified - it is part of what makes this garment recognizable. Never draw a leash or lead; fill in the fur it covered. Hair bows, clips, ribbons and hats the photo shows are drawn in the same color, size and place. Add no collar, bow or accessory that is not in the photo.
+NO ADDED TEXT: draw no letters, numbers, logos or names that are not on the dog's own clothes in the photo.
 
 STYLE:
 - A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
 - A thick, rounded dark-brown outline, the same width all around, like a sticker character.
 - Flat colors, one tone per color area plus ONE soft shade only under the chin; no other shading anywhere. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
 - PROPORTIONS (chibi): the head (with ears and head fur) is about 45 to 50 percent of the sitting dog's total height - for EVERY dog, big or small, adult or puppy. A German shepherd, retriever or husky gets the same big head and short legs as a small dog; never draw a big dog with realistic proportions (the app shows big dogs bigger on screen by itself). The muzzle keeps its real length compared with the head.
-- Very few, big shapes; no inner lines except markings, eyes, nose and mouth: it must still read clearly when shown only 110 pixels tall.
+- Very few, big shapes; no inner lines except markings, eyes, nose, mouth and the clothes details: it must still read clearly when shown only 110 pixels tall - so clothes details are a few bold simple lines and color bands, never fine texture.
 
 POSE: never in side profile; sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer, not tilted and not turned away, so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
 COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
@@ -96,7 +101,8 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Above the eyes: plain fur color, except a marking the photo clearly has?
 - Nose color, dark lips, mouth patch and teeth the same as the photo?
 - Each ear at the same angle as in the photo?
-- Haircut silhouette, fur volume, tail and clothes (strap width, coverage) the same as the photo?
+- Haircut silhouette, fur volume and tail the same as the photo?
+- Clothes: the same garment type, coverage, colors, knit ribs or quilting, trims, tag and simplified pattern - recognizably the same piece of clothing, not a plain shirt?
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
 - A clean cartoon, not a photo-like painting?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline, one tone per color?

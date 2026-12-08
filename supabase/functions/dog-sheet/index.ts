@@ -81,7 +81,7 @@ async function notify(kind: string) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-08b';   // 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-08c';   // 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -246,9 +246,9 @@ const SCENES = {
 type SuitName = keyof typeof SCENES;
 
 // 12/06 가르시아 "마지막에 쓴 프롬프트로 이제 갈거니까 반영해줘" — 도트 대신 소프트 카툰, 부위별 엄격 규칙.
-// 12/08 가르시아 "서버에 넣어" — C6(sian-ref/char-test/PROMPT-BC.md C6안): 치비(머리 45~50% · 콩 몸 · 털은 테두리만 · 한 톤) · 늘 작은 웃음 + 혀 끝 · 두 눈 같은 색 · 로고 금지 · 머리 장식 유지.
+// 12/08 가르시아 "그렇게 진행해줘" — C8(C6 + 옷 줄: 짜임·테두리·태그·무늬 사진대로 · 옷에 실제 있는 브랜드 무늬·로고도 그대로, 없는 글자만 금지 — 그 그림은 왈슨 공식 홍보에 다시 쓰지 않음, hq DECISIONS 12/08). 그 전 C6(sian-ref/char-test/PROMPT-BC.md C6안): 치비(머리 45~50% · 콩 몸 · 털은 테두리만 · 한 톤) · 늘 작은 웃음 + 혀 끝 · 두 눈 같은 색 · 로고 금지 · 머리 장식 유지.
 //   빗나간 그림은 보관 그림(운영자 화면 "최근 그린 그림")에서 유형별로 모아 부위 규칙만 고친다. 옷(OUTFIT)은 CHAR_CLOTHES 줄과 "No text, no frames," 자리를 바꿔 끼우니 둘은 지우지 않는다.
-const CHAR_CLOTHES = "CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, never a full body suit. Never draw a leash or lead; fill in the fur it covered. Hair bows, clips, ribbons and hats the photo shows are drawn in the same color, size and place. Add no collar, bow or accessory that is not in the photo.";
+const CHAR_CLOTHES = "CLOTHES: draw any clothes, vest or harness exactly as worn, the same color, the same width and the same coverage - thin harness straps stay thin straps, a chest vest stays a chest vest, a sweater that covers the legs still covers the legs, never a full body suit that the photo does not show. Keep the garment's own look so the owner recognizes THIS piece of clothing, never a plain generic shirt:\n- the same garment type (knit sweater, hoodie, padded vest, raincoat, harness, dress, T-shirt);\n- its fabric: a ribbed or cable knit keeps its ribs as a few evenly spaced simple lines along the knit direction (about four to eight lines on the body), a padded vest keeps its puffy quilted sections, a hoodie keeps its hood;\n- every trim and band in its real color and place: neckband, cuffs, hem, edge piping, zipper, buttons;\n- a tag, charm, ring or name plate on the collar or harness, at its real small size;\n- a printed pattern (stripes, checks, dots, hearts, or a brand monogram or logo print) in the same colors and the same layout, made bigger and simpler so it still reads: a few clear stripes, big dots or a clear repeat of the same motif, never a busy tiny print. A brand monogram, logo patch or emblem the clothes really have is drawn as seen, simplified - it is part of what makes this garment recognizable. Never draw a leash or lead; fill in the fur it covered. Hair bows, clips, ribbons and hats the photo shows are drawn in the same color, size and place. Add no collar, bow or accessory that is not in the photo.";
 const CHAR = (breed: string) => `Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
 TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Make it a cute chibi character, but likeness to this one dog still comes first: the face, coat colors, markings, ears and haircut are copied exactly; only the body proportions and the fur detail become chibi. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
 
@@ -280,18 +280,18 @@ FUR TEXTURE - simple, by the coat type in the photo, and only on the outline (no
 - long silky coat: two or three big smooth locks falling downward;
 - short coat or puppy fuzz: a clean smooth outline.
 Only the curly coat has round curls on its outline. No coat has thin needle hairs, and no whiskers.
-INSIDE THE BODY: the chest, belly, legs and back are smooth filled shapes - NO fur strokes, NO tuft lines, NO hair texture inside the outline. The only lines inside are color-area borders, eyes, nose, mouth and the line between a leg and the body.
+INSIDE THE BODY: the chest, belly, legs and back are smooth filled shapes - NO fur strokes, NO tuft lines, NO hair texture inside the outline. The only lines inside are color-area borders, eyes, nose, mouth, the line between a leg and the body, and the clothes details from the CLOTHES rule (knit ribs, quilting, seams, trims) - those are fabric, not fur, and they stay.
 BODY AND LEGS: a small round bean-shaped body with short stubby legs and round paws. The front legs are about one third of the head's height. Big dogs (shepherds, retrievers, huskies, big mixes): the legs stay short but THICK, the paws BIG, the chest broad - a sturdy chibi, not a puppy. A shaved or closely trimmed body is still drawn as the same short round bean in the skin or short-fur color - never thin, long-necked, long-legged or cat-like; the neck stays short and hidden under the head. Keep the build type only as a hint: a long-backed dog has a slightly longer bean, a tall slim dog a slightly taller one. Paws the color of the photo's paws.
 TAIL: the same length, fluffiness and curl, carried the same way (up over the back, curled, down, or lying on the floor). If the photo does not show the tail, draw a short fluffy stub tail in the body's color - never a long thin tail.
 ${CHAR_CLOTHES}
-NO LOGOS: draw no logos, letters, numbers, brand names or brand monogram patterns anywhere. If the clothes have a logo or a monogram print, draw the same garment with a simple plain pattern (small dots, checks or plain fabric) in the same colors.
+NO ADDED TEXT: draw no letters, numbers, logos or names that are not on the dog's own clothes in the photo.
 
 STYLE:
 - A clean soft-cartoon illustration, like a cozy mobile game character. A drawing, never a photo.
 - A thick, rounded dark-brown outline, the same width all around, like a sticker character.
 - Flat colors, one tone per color area plus ONE soft shade only under the chin; no other shading anywhere. No individual hairs, no painterly brush strokes, no photographic fur, no gradients like a photo, no pixels.
 - PROPORTIONS (chibi): the head (with ears and head fur) is about 45 to 50 percent of the sitting dog's total height - for EVERY dog, big or small, adult or puppy. A German shepherd, retriever or husky gets the same big head and short legs as a small dog; never draw a big dog with realistic proportions (the app shows big dogs bigger on screen by itself). The muzzle keeps its real length compared with the head.
-- Very few, big shapes; no inner lines except markings, eyes, nose and mouth: it must still read clearly when shown only 110 pixels tall.
+- Very few, big shapes; no inner lines except markings, eyes, nose, mouth and the clothes details: it must still read clearly when shown only 110 pixels tall - so clothes details are a few bold simple lines and color bands, never fine texture.
 
 POSE: never in side profile; sitting, full body, the body turned three-quarters to the right, the head turned to face the viewer, not tilted and not turned away, so both eyes and the whole mouth show, the eyes looking straight at the viewer. Both front paws on the ground. The tail visible.
 COMPOSITION: one dog only, centered, about 80% of the picture height, an empty margin all around - nothing touching the edges. No text, no frames, no ground line, no shadow, no props, no effects, no sparkles.
@@ -305,7 +305,8 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Above the eyes: plain fur color, except a marking the photo clearly has?
 - Nose color, dark lips, mouth patch and teeth the same as the photo?
 - Each ear at the same angle as in the photo?
-- Haircut silhouette, fur volume, tail and clothes (strap width, coverage) the same as the photo?
+- Haircut silhouette, fur volume and tail the same as the photo?
+- Clothes: the same garment type, coverage, colors, knit ribs or quilting, trims, tag and simplified pattern - recognizably the same piece of clothing, not a plain shirt?
 - Fur drawn by the coat type rule: round curls only for a curly coat, no needle hairs?
 - A clean cartoon, not a photo-like painting?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline, one tone per color?
