@@ -10,6 +10,8 @@
   var KEY = 'walson_photo_guide';
 
   // 칸: good = 이렇게 · bad = 이건 피해요. pic = 아래 그림 이름, t = 한 줄
+  //   그림은 이모티콘 그림 여덟 장으로 바꾸는 중(12/08 가르시아 "샘플 이미지니까 다듬은 형태 — 이모티콘 형태 8컷 프롬프트로") —
+  //   받은 그림을 icons/photo-guide/<pic>.webp로 넣고 IMG에 이름을 적으면 그 칸만 그림으로, 없는 칸은 아래 SVG 그대로
   var TIPS = [
     { good: true, pic: 'big', t: '혼자, 화면 가득' },
     { good: true, pic: 'eye', t: '눈높이에서, 카메라 보는 얼굴' },
@@ -20,6 +22,7 @@
     { good: false, pic: 'dark', t: '어두운 밤 · 흔들림' },
     { good: false, pic: 'back', t: '뒤돌아본 · 옆모습만' }
   ];
+  var IMG = {};   // 예: { big: 1 } — 받은 그림이 있는 칸
   // 옷은 그대로 그려요(입힌 채면 옷 입은 그림) — 칸 대신 맨 아래 한 줄
   var FOOT = '옷을 입고 찍으면 옷도 같이 그려요 · 리드줄은 빼고 그려요';
 
@@ -95,11 +98,31 @@
       '.pg-c figcaption{padding:6px 8px 8px;font-size:14px;font-weight:700;line-height:1.35;word-break:keep-all}' +
       '.pg-c.no{position:relative}.pg-c.no::after{content:"";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#c4564a url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 22%27%3E%3Cpath d=%27M7 7l8 8M15 7l-8 8%27 stroke=%27white%27 stroke-width=%272.6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") center/100% no-repeat}' +
       '.pg-foot{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft,#6f6168);word-break:keep-all}' +
+      '.pg-c img{display:block;width:100%;aspect-ratio:6/5;object-fit:cover}' +
+      '.pg-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;-webkit-overflow-scrolling:touch}' +
+      '.pg-slides::-webkit-scrollbar{display:none}' +
+      '.pg-s{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 16px;box-sizing:border-box}' +
+      '.pg-s h3{margin-top:0}' +
+      '.pg-last{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:100%;gap:6px}' +
+      '.pg-last .pg-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;margin:4px 0 6px}' +
+      '.pg-last .pg-mini>*{border-radius:8px;overflow:hidden;border:1.5px solid #3c8c5a}' +
+      '.pg-last .pg-mini svg,.pg-last .pg-mini img{display:block;width:100%;height:auto}' +
+      '.pg-last b{font-size:18px;font-weight:900}' +
+      '.pg-bar{display:flex;align-items:center;gap:10px;margin-top:12px}' +
+      '.pg-dots{display:flex;gap:6px;flex:1}' +
+      '.pg-dots i{width:8px;height:8px;border-radius:50%;background:var(--ink-soft,#6f6168);opacity:.3}' +
+      '.pg-dots i.on{opacity:1;width:20px;border-radius:4px;background:var(--ink,#2a2026)}' +
+      '.pg-next{min-height:46px;padding:0 18px;border:2px solid var(--ink,#2a2026);border-radius:12px;background:var(--panel,#fff);color:var(--ink,#2a2026);font:inherit;font-size:16px;font-weight:900;cursor:pointer}' +
+      '.pg-bar .pg-go{flex:1;margin-top:0}' +
+      '.pg-bar [hidden]{display:none}' +
       '.pg-go{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:12px;background:var(--accent,#a3466a);color:var(--bg,#fff);font:inherit;font-size:17px;font-weight:900;cursor:pointer}';
     document.head.appendChild(s);
   }
+  function pic(t) {
+    return IMG[t.pic] ? '<img src="icons/photo-guide/' + t.pic + '.webp" alt="" loading="lazy">' : PICS[t.pic]();
+  }
   function card(t) {
-    return '<figure class="pg-c ' + (t.good ? 'ok' : 'no') + '">' + PICS[t.pic]() + '<figcaption>' + t.t + '</figcaption></figure>';
+    return '<figure class="pg-c ' + (t.good ? 'ok' : 'no') + '">' + pic(t) + '<figcaption>' + t.t + '</figcaption></figure>';
   }
   // 판 안 내용만(시안에서 그대로 늘어놓기)
   function html() {
@@ -107,20 +130,52 @@
       '<h3 class="no"><i>!</i>이건 피해요</h3><div class="pg-grid">' + TIPS.filter(function (t) { return !t.good; }).map(card).join('') + '</div>' +
       '<p class="pg-foot">' + FOOT + '</p>';
   }
+  // 판(12/08 가르시아 "잘 찍은 것 4컷 한번에 보여준 후 옆으로 스크롤해서 넘기게 — 잘한 것 못한 것 그다음 찍으러 가기"):
+  //   ① 이렇게 넷 ② 이건 피해요 넷 ③ 찍으러 가기(이렇게 넷을 작게 한 줄 + 옷·리드줄 한 줄 + 단추). 손가락으로 옆으로 넘기거나 [다음 ›].
+  function slides(o) {
+    var good = TIPS.filter(function (t) { return t.good; }), bad = TIPS.filter(function (t) { return !t.good; });
+    return '<div class="pg-slides">' +
+      '<section class="pg-s"><h3 class="ok"><i>✓</i>이렇게 찍어요</h3><div class="pg-grid">' + good.map(card).join('') + '</div></section>' +
+      '<section class="pg-s"><h3 class="no"><i>!</i>이건 피해요</h3><div class="pg-grid">' + bad.map(card).join('') + '</div></section>' +
+      '<section class="pg-s"><div class="pg-last"><b>' + (o.onPick ? '이제 찍으러 가요' : '이렇게만 찍으면 돼요') + '</b>' +
+        '<div class="pg-mini">' + good.map(function (t) { return '<div>' + pic(t) + '</div>'; }).join('') + '</div>' +
+        '<p class="pg-foot">' + FOOT + '</p></div></section>' +
+      '</div>';
+  }
   function open(o) {
     o = o || {}; css(); markSeen();
+    var N = 3, at = 0;
     var bg = document.createElement('div'); bg.className = 'pg-bg';
     bg.innerHTML = '<div class="pg" role="dialog" aria-modal="true" aria-label="잘 그려지는 사진"><button type="button" class="pg-x" aria-label="닫기">×</button>' +
-      '<h2>잘 그려지는 사진</h2>' + html() + (o.onPick ? '<button type="button" class="pg-go">사진 고르기</button>' : '') + '</div>';
-    function close() { if (bg.parentNode) bg.parentNode.removeChild(bg); document.removeEventListener('keydown', esc); }
-    function esc(e) { if (e.key === 'Escape') close(); }
+      '<h2>잘 그려지는 사진</h2>' + slides(o) +
+      '<div class="pg-bar"><div class="pg-dots"><i></i><i></i><i></i></div><button type="button" class="pg-next">다음 ›</button>' +
+      '<button type="button" class="pg-go" hidden>' + (o.onPick ? '사진 고르기' : '알겠어요') + '</button></div></div>';
+    var box = bg.querySelector('.pg-slides'), next = bg.querySelector('.pg-next'), go = bg.querySelector('.pg-go');
+    var dots = bg.querySelectorAll('.pg-dots i');
+    function paint() {
+      for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === at);
+      next.hidden = at >= N - 1; go.hidden = at < N - 1;
+    }
+    box.addEventListener('scroll', function () {
+      var i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+      if (i !== at) { at = Math.max(0, Math.min(N - 1, i)); paint(); }
+    }, { passive: true });
+    function to(i) { box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' }); }
+    function close() { if (bg.parentNode) bg.parentNode.removeChild(bg); document.removeEventListener('keydown', key); }
+    function key(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') to(Math.min(N - 1, at + 1));
+      else if (e.key === 'ArrowLeft') to(Math.max(0, at - 1));
+    }
     bg.addEventListener('click', function (e) {
       if (e.target === bg || e.target.closest('.pg-x')) { close(); return; }
-      if (e.target.closest('.pg-go')) { close(); o.onPick(); }
+      if (e.target.closest('.pg-next')) { to(at + 1); return; }
+      if (e.target.closest('.pg-go')) { close(); if (o.onPick) o.onPick(); }
     });
-    document.addEventListener('keydown', esc);
+    document.addEventListener('keydown', key);
     document.body.appendChild(bg);
+    paint();
     return close;
   }
-  window.WalsonPhotoGuide = { open: open, html: html, css: css, seen: seen, markSeen: markSeen, TIPS: TIPS, FOOT: FOOT };
+  window.WalsonPhotoGuide = { open: open, html: html, css: css, seen: seen, markSeen: markSeen, TIPS: TIPS, FOOT: FOOT, IMG: IMG };
 })();
