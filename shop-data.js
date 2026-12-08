@@ -102,10 +102,6 @@ window.WALSON_SHOP = {
         "u": 34.7,
         "h": 91.9
       },
-      "coffee_machine": {
-        "i": 18.2,
-        "j": 18.4
-      },
       "kitchen_chef": {
         "i": 40,
         "j": 12
