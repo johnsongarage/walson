@@ -107,7 +107,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - A clean cartoon, not a photo-like painting?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline, one tone per color?
 - Both eyes exactly the same color (the best-lit eye's color)? Head 45-50% of height even for a big dog? Both eyes and the nose facing the viewer? A shaved body still a short round bean, not thin or cat-like? An adult still looks adult?
-- A small soft smile with a little tongue tip, the dog's own lips and teeth kept? Hair bows and clips from the photo kept? No logos, letters or brand patterns?
+- A small soft smile with a little tongue tip, the dog's own lips and teeth kept? Hair bows and clips from the photo kept? No letters or logos that are not on the dog's own clothes?
 - Inside the body: NO fur strokes at all? Spots grouped into a few big patches? No whiskers?
 - Still clearly THIS dog after the chibi change (same face, markings, ears, haircut), not a generic chibi dog?
 ```
