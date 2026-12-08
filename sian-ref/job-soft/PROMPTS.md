@@ -794,7 +794,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 
 ## ⑫ ⑪ 2판 (12/06 털결 다른 사진 셋 시험 뒤) — 치와와·비숑·믹스 강아지
 
-> 12/08 가르시아 "서버에 넣어" — 서버 `CHAR`는 이 판에서 C6 → C8로 바뀜(`sian-ref/char-test/PROMPT-BC.md`). 아래는 지난 판.
+> 12/08 가르시아 "서버에 넣어" — 서버 `CHAR`는 이 판에서 C6 → C8 → C13으로 바뀜(`sian-ref/char-test/PROMPT-BC.md`). 아래는 지난 판.
 ⑪ 결과에서 셋이 같이 빗나간 것만 고침(색·코·혀·이빨·하네스 색·목줄 빼기는 잘 됨):
 - **시선**: 셋 다 몸 따라 오른쪽을 봄 → 사진은 카메라를 봄. 시선 규칙 + 자세 줄 "얼굴은 보는 사람 쪽, 눈은 정면".
 - **눈 위 밝은 점**: 치와와·믹스에 또 생김 → 눈 위·이마를 '무엇이 있어야 하는지'로 더 좁힘(흰 줄무늬는 사진 자리·폭 그대로만).
@@ -866,7 +866,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 ## ⑬ 한 장짜리 정면판 (12/07 가르시아 "한장짜리 정면 프롬프트도 고쳐줘") ← 사진 → 캐릭터 한 장, 지금 쓰는 판
 
 가르시아가 쓰던 짧은 단독 캐릭터 프롬프트에서 자세만 바꿈: 몸 3/4 → 정면(두 눈·두 귀·두 앞발·무늬가 다 보이게 — 얼굴 창·얼굴 칩·짤 큰 컷과 같은 방향), 머리 위 모자 자리(hq DECISIONS 12/07 '직업은 모자로'), 키 80% → 75%.
-서버 `CHAR`는 12/08부터 C8(C6 치비·늘 웃는 얼굴 + 옷을 사진대로 — 원문 `sian-ref/char-test/PROMPT-BC.md` C8, 펼친 판 `sian-ref/char-test/PROMPT.md`, 서버 VERSION 2026-12-08c). 이 ⑬·⑫는 지난 판 기록.
+서버 `CHAR`는 12/08부터 C13(C8 옷 규칙 + 프렌치불독 눈 + 부드러운 음영 — 원문 `sian-ref/char-test/PROMPT-BC.md` C13, 펼친 판 `sian-ref/char-test/PROMPT.md`, 서버 VERSION 2026-12-08e). 이 ⑬·⑫는 지난 판 기록.
 
 ```
 Use the dog in the FIRST attached image as the only character reference${breed ? ` (breed: ${breed})` : ''}.
