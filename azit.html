@@ -764,7 +764,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=15"></script>
-<script src="cloud-backup.js?v=18" defer></script>
+<script src="cloud-backup.js?v=19" defer></script>
 <script src="account.js?v=3" defer></script>
 </head>
 <body>
@@ -1015,7 +1015,7 @@
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=15"></script>
+<script src="dog-art.js?v=16"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
@@ -5013,7 +5013,7 @@
   $('fab-redo').addEventListener('click', function () { histGo(false); });
   $('fab-done').addEventListener('click', endEdit);
   // 휴대폰 뒤로 가기 = 꾸미기 닫기(12/1 — 아래 탭이 덮여 있으니 나가는 길을 하나 더)
-  window.addEventListener('popstate', function () { if (editMode && full) endEdit(); });
+  window.addEventListener('popstate', function () { if (editMode && full && !(history.state && history.state.azEdit)) endEdit(); });   // 사진 찍는 법 판(state.pg)을 닫고 꾸미기 칸으로 돌아온 건 그대로
   $('ep-redo').addEventListener('click', function () { histGo(false); });
   $('ep-save').addEventListener('click', function () { var b = $('he-save'); if (b) { $('he-bar').classList.add('open'); b.click(); } });   // 펼쳐서 저장 결과 줄이 보이게
   $('ic-close').addEventListener('click', hideCard);   // 11/26 닫기 = 창 오른쪽 위 X
@@ -7730,6 +7730,35 @@
       });
     }
     draw();
+    // 12/08 가르시아 "운영자용 초기화 버튼" — 사진 그리기 흐름(세 번·맡겨 두기·사진 찍는 법)을 처음부터 다시 시험하려고.
+    // 관리자 모드가 켜졌거나 운영자 토큰(petwalk_admin_token)이 있는 휴대폰에만 보인다. 이 휴대폰 값만 지우고 서버 줄은 그대로.
+    (function artReset() {
+      var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { /* 그대로 */ }
+      if (!AZ.adminOn() && !tok) return;
+      var r = document.createElement('div'); r.className = 'adm-box';
+      var t = document.createElement('b'); t.textContent = '운영자 — 사진 그리기 초기화'; r.appendChild(t);
+      var msg = document.createElement('div'); msg.className = 'adm-msg'; msg.setAttribute('role', 'status');
+      function btn(label, keys, ask) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-off'; b.textContent = label;
+        b.addEventListener('click', function () {
+          if (!confirm(ask)) return;
+          try {
+            keys.forEach(function (k) { localStorage.removeItem(k); });
+            // 기다리던 사진 맡김(kind char)도 이 휴대폰에서만 지움
+            var q = JSON.parse(localStorage.getItem('walson_outfit_q') || 'null');
+            if (q && typeof q === 'object' && q.char) { delete q.char; localStorage.setItem('walson_outfit_q', JSON.stringify(q)); }
+            msg.textContent = '초기화했어요 — 그리기 세 번·맡겨 두기가 처음처럼';
+          } catch (e) { msg.textContent = '지우지 못했어요'; }
+        });
+        r.appendChild(b);
+      }
+      btn('그리기 횟수·맡겨 두기 초기화', ['walson_art_tries', 'walson_art_asked', 'walson_photo_guide'],
+        '이 휴대폰의 그리기 횟수(세 번)·맡겨 두기·사진 찍는 법 본 기록을 지울까요? 받은 그림은 남아요.');
+      btn('받은 그림 목록까지 모두 비우기', ['walson_art_tries', 'walson_art_asked', 'walson_photo_guide', 'walson_dog_art_got'],
+        '받은 그림 목록까지 비울까요? 지금 방 강아지 그림은 그대로예요.');
+      if (AZ.adminOn()) { var n = document.createElement('div'); n.className = 'adm-msg'; n.textContent = '관리자 모드에선 횟수가 안 줄어요 — 끄고 시험하세요'; r.appendChild(n); }
+      r.appendChild(msg); body.appendChild(r);
+    })();
   })();
 
   // ── 처음 ── 새로 생긴 소품 알려 주기(처음 연 날은 그냥 보이기만)

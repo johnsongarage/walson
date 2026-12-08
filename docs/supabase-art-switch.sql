@@ -9,9 +9,10 @@
 --   hyodo   효도 카드(hyodo.html)
 --   suit    수트 짤 현장 시험(suit-sian.html)
 --   sheet   동작 그림 3×3 등(지금 앱 화면에선 안 씀 — 시험용)
+--   hand    맡긴 사진(캐릭터 신청)을 운영자가 손으로 받기 — 끄면 API가 바로 그림(12/08)
 
 create table if not exists public.walson_switch (
-  k   text primary key check (k in ('all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet')),
+  k   text primary key check (k in ('all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet', 'hand')),
   on_ boolean not null default true,
   at  timestamptz not null default now()
 );
@@ -20,3 +21,7 @@ revoke all on public.walson_switch from anon, authenticated;
 
 -- 처음엔 앱 화면에서 안 쓰는 시험용 둘만 꺼 둔다(가르시아가 운영자 화면에서 바꿈)
 insert into public.walson_switch (k, on_) values ('sheet', false), ('suit', false) on conflict (k) do nothing;
+
+-- 12/08 hand 칸 더하기 — 이미 표를 만든 곳은 아래만 다시 [Run]
+alter table public.walson_switch drop constraint if exists walson_switch_k_check;
+alter table public.walson_switch add constraint walson_switch_k_check check (k in ('all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet', 'hand'));

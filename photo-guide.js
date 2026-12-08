@@ -2,7 +2,7 @@
 // 전역 window.WalsonPhotoGuide. 그림 공장(dog-art.js → 서버 CHAR 프롬프트)이 잘 그리는 사진과 못 그리는 사진을 그림 칸 여덟 장으로 —
 // 글은 칸마다 한 줄(글자 줄이기 규칙). 기준은 sian-ref/char-test/PROMPT.md 사진 20장 유형표: 시험 결과(×가 몰린 유형)가 나오면 여기 칸을 고친다.
 //
-// WalsonPhotoGuide.open({ onPick })  — 판을 띄움. onPick이 있으면 아래 [사진 고르기] 단추(누르면 닫고 onPick)
+// WalsonPhotoGuide.open({ onPick, back })  — 판을 띄움. onPick이 있으면 아래 [사진 고르기] 단추(누르면 닫고 onPick), back이면 휴대폰 뒤로 가기로 닫힘
 // WalsonPhotoGuide.seen() / markSeen() — 이 휴대폰에서 본 적 있는지(walson_photo_guide). dog-art.js가 처음 [사진 고르기] 때 한 번 먼저 띄운다.
 // WalsonPhotoGuide.TIPS — 칸 목록(시안 dog-art-result-sian.html이 같이 읽음)
 (function () {
@@ -175,7 +175,17 @@
       if (i !== at) { at = Math.max(0, Math.min(N - 1, i)); paint(); }
     }, { passive: true });
     function to(i) { box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' }); }
-    function close() { if (bg.parentNode) bg.parentNode.removeChild(bg); document.removeEventListener('keydown', key); }
+    // o.back(12/08 — 앱 흐름): 휴대폰 뒤로 가기로 판을 닫게 history 한 칸(그 화면의 뒤로 가기 처리는 state.pg를 보고 건너뜀)
+    var hist = false;
+    if (o.back) try { history.pushState({ pg: 1 }, ''); hist = true; } catch (e) { hist = false; }
+    function onPop() { if (bg.parentNode) { hist = false; close(); } }
+    if (hist) window.addEventListener('popstate', onPop);
+    function close() {
+      if (bg.parentNode) bg.parentNode.removeChild(bg);
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('popstate', onPop);
+      if (hist) { hist = false; try { if (history.state && history.state.pg) history.back(); } catch (e) { /* 그대로 */ } }
+    }
     function key(e) {
       if (e.key === 'Escape') close();
       else if (e.key === 'ArrowRight') to(Math.min(N - 1, at + 1));
