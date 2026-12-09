@@ -9522,6 +9522,8 @@
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
       '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }',
+      '.sx-goal[hidden] { display: none; }',
+      '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
       '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
       '.sx-lv:empty { display: none; }',
@@ -9615,6 +9617,10 @@
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card'); card.id = 'sx-card';
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
+    // 목표·별 조건 줄은 [더보기] 뒤에 접어 둠(12/09 가르시아 "더보기를 만들고 저걸 가려줘") — 이 화면에서 펼치면 그 판 동안 펼친 채
+    var gm = el('button', 'sx-gm', '더보기'); gm.type = 'button'; gm.id = 'sx-gm'; gm.setAttribute('aria-expanded', 'false'); gm.setAttribute('aria-controls', 'sx-goal');
+    var gl = card.querySelector('.sx-goal'); gl.hidden = true; card.insertBefore(gm, gl);
+    gm.addEventListener('click', function () { var o = gl.hidden; gl.hidden = !o; gm.setAttribute('aria-expanded', String(o)); gm.textContent = o ? '접기' : '더보기'; });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
