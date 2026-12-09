@@ -19,7 +19,8 @@ NAMES = {
 SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
           ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'),
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
-          ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
+          ('bichon', 'pose9', 'bichon_pose9.webp'), ('bichon', 'copter', 'bichon_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
