@@ -577,6 +577,14 @@
   .toc-sol .ho { fill: color-mix(in srgb, var(--line) 5%, var(--panel)); }
   .toc-row:has(.toc-sol) { gap: 10px; padding-top: 2px; padding-bottom: 2px; }
   .toc-row:has(.toc-sol) .toc-tx b { font-size: 16px; }
+  /* 12/09 가르시아 "아지트를 더 크게 · 아래 버튼이 너무 커 · 천장이 잘려" → 한 줄 네 칸(아이콘 위 · 이름 아래), 남는 높이는 모두 방(fit TALL) */
+  .toc { grid-template-columns: repeat(4, 1fr); grid-template-rows: auto; gap: 6px; flex: none; min-height: 0; }
+  .toc-row, .toc-row:has(.toc-sol) { flex-direction: column; gap: 3px; min-height: 58px; padding: 6px 2px; }
+  .toc-pic:has(.toc-sol) { height: 26px; }
+  .toc-sol { width: 26px; height: 26px; }
+  .toc-row:has(.toc-sol) .toc-tx b { font-size: 14px; white-space: nowrap; }
+  .toc-row.new::after { top: 4px; right: 4px; }
+  .sheet-body:has(> .toc:not([hidden])) { padding-bottom: 8px; }
   .toc-pic.sw i { width: 8px; height: 18px; border: 1.5px solid var(--line); border-radius: 2px; }
   .toc-tx b { font-size: 15px; font-weight: 800; }
   .ep-count { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
@@ -3237,6 +3245,7 @@
   // K = 방 한 점의 CSS 크기, Z = 방 한 점의 화면 픽셀 수(정수가 아닐 수 있음 — 원본 그림은 곱게, 점 그림은 점째)
   // 12/01 가르시아 "휴대폰에서 왼쪽 끝이 잘리는데 안 잘리게" → "1번으로": 문 왼쪽 끝(37점)부터 커튼 오른쪽 끝(400점)까지 363점은 늘 보이게 —
   // 가운데를 그 둘의 가운데(219)로, 칸이 좁으면 방을 그만큼 줄여 보인다(390폭 휴대폰은 5% 남짓 작아지고 가장자리가 아주 살짝 부드러워짐). 예전: XC 236 · VW_MIN 340(문 절반이 잘림)
+  var TALL_Y0 = 0, SHEET_MIN = 106;   // 12/09 방 칸을 늘릴 때 보이는 방 꼭대기(방 점)·아래 판 한 줄 높이(px)
   var K = 1, Z = 3, VW = 366, VH = RVH, OX = 36, OY = RY0, XC = KIT ? CX + (KIT.FI - KIT.FJ) : 219, VW_MIN = 366;
   // 아지트 설정 판(11/29) — 방명록 · 친구 칸 안내 · 내 카드·QR · 친구 방 켜기를 판 안으로 옮긴다(화면엔 방과 방 꾸미기만)
   (function () {
@@ -3291,7 +3300,7 @@
   // 이제 Z를 정수로 고르고 보는 칸(VW·VH 방 점)을 그만큼 넓히거나 좁히며, 캔버스 CSS 크기는 늘 캔버스 픽셀 ÷ 화면 배율(1:1).
   // 방이 칸보다 좁아지면(PC 등) 양옆은 방 바깥 바탕색, 넓어지면 양옆을 조금 더 자른다(보통 칸 300점까지 — 그보다 좁아지면 Z를 하나 내림).
   function fit() {
-    var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0;
+    var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0, tall = false;
     if (full) {
       // 전체 화면: 방 전체 폭(429점) × 보통 높이(300점)가 화면에 다 들어가게 키워 가운데에. 화면 점은 방 한 점에 6개까지만(큰 모니터에서 그리기가 무거워지지 않게 — 넘으면 조금 키워 보임)
       // 세로로 든 휴대폰(11/28)은 방을 90도 눕혀 긴 쪽(세로)에 방 폭을 맞춘다 — 그냥 키우면 세로 화면에선 오히려 작아져서
@@ -3348,8 +3357,20 @@
       // (방 한 점 = CSS 1픽셀쯤)로 곱게 줄여 보인다 — 11/29 전처럼 넓게, 가장자리만 아주 살짝 부드러워짐(배율 3 아이폰은 그대로)
       if (z > z0 * 1.05) { kCss = avail / pref; vw = pref; }
       if (vw < VW_MIN - 0.5) { kCss = avail / pref; vw = pref; }   // 정수 배율로 그리면 문~커튼(VW_MIN)보다 좁아질 때도 줄여서 다 보이게(12/01)
+      // 12/09 가르시아 "천장이 잘려 — 최소한 다 보일 때까지 · 폰마다 높이가 다르니 고정" — 내 방(아래 판이 한 줄 네 칸)은 화면은 고정하고
+      // 탭 위 남는 높이를 모두 방 칸에: 방 전체 높이(TALL_Y0~RY1)가 폭 맞춤으로 안 들어가면 높이에 맞춰 줄이고(양옆은 바탕색), 남으면 방을 가운데에
+      tall = !SHOP && !HE && !$('mine-box').hidden;
+      if (tall) {
+        var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
+        var hA = Math.floor(window.innerHeight - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
+          - $('stage').offsetTop - 22 - SHEET_MIN;
+        var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr;
+        if (hA < 160) tall = false;
+        else if (needH * Kc > hA) { var Kh = hA / needH; z = Kh * dpr; kCss = 0; vw = avail / Kh; vh = needH; }
+        else vh = hA / Kc;
+      }
       if (zoom > 1) {   // 방 화면 +−(12/04) — 전체 보기와 같은 길: 칸 크기는 그대로, 보는 범위만 좁혀 크게
-        if (kCss) { kCss *= zoom; vw = vw / zoom; vh = RVH / zoom; }
+        if (kCss) { kCss *= zoom; vw = vw / zoom; vh = vh / zoom; }
         else { var z3 = Math.min(14, Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }
       }
     }
@@ -3360,11 +3381,12 @@
     if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
-    OY = RY0 + Math.round((RY1 - RY0 - VH) / 2);
+    var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
+    OY = vy0 + Math.round((RY1 - vy0 - VH) / 2);
     if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1))) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
-      zc = zc || { x: XC, y: (RY0 + RY1) / 2 };
+      zc = zc || { x: XC, y: (vy0 + RY1) / 2 };
       OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
-      OY = VH >= RY1 - RY0 ? Math.round(RY0 + (RY1 - RY0 - VH) / 2) : Math.round(Math.max(RY0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
+      OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
       zc.x = OX + VW / 2; zc.y = OY + VH / 2;
     }
     canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
@@ -4660,7 +4682,7 @@
     }
     var nx = nextOpen();
     $('visit').textContent = view >= 0 && nx < 0 ? '내 아지트로 ◀' : '마실 가기 ▶';
-    $('mine-box').hidden = !o.me;
+    if ($('mine-box').hidden !== !o.me) { $('mine-box').hidden = !o.me; setTimeout(function () { fit(); staticDirty = true; kick(); }, 0); }
     $('sample-note').hidden = true;   // 12/09 — 안내 상자 대신 방 왼쪽 아래 [내 방 보러 가기](#minebtn), 아래 판은 바로 방 목록
     $('minebtn').hidden = !o.show || !!o.shop || !!HE || (TOUR_ON && !window.__tourStayed) || /[?&](meme|play)=/.test(location.search);   // 첫 소개는 남아서 구경할 때부터(아래 stay)
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
