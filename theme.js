@@ -230,6 +230,15 @@
   // 모노 — 미니멀(12/09). 화면마다 박힌 것은 theme-mono.css, 모든 화면 공통은 여기(theme.js 규칙 뒤라 같은 세기면 이쪽이 이김).
   // 글꼴은 화면마다 정한 것(도트·Black Han Sans·하늘 함렛 …)까지 한꺼번에 — 캔버스에 그리는 글씨는 CSS가 아니라 그대로.
   // MM — theme-mono.css의 화면별 규칙([data-page])보다 세게(주 버튼은 화면마다 박힌 그라데이션·그림자를 꼭 이겨야 해서)
+  var MBTN = ['.btn-main', '.btn-primary', '.btn-save', '.report-btn', '.ws-end',
+    '.opts button[aria-pressed="true"]', '.format button[aria-pressed="true"]', '.theme-opt[aria-pressed="true"]',
+    '.side-toggle button.active', '.qs-seg button[aria-pressed="true"]', '.tabbar a[aria-current="page"]::before',
+    '.chips button[aria-pressed="true"]', '.big', '.row button.go', '.pmode button[aria-pressed="true"]', '.fl button[aria-pressed="true"]',
+    '.chip[aria-pressed="true"]', '.btn.main', '.acts button[aria-pressed="true"]', '.to button[aria-pressed="true"]',
+    '.dk-btn', '.kre-done', '.item a.go', '.wf-fab', '.wf-choice.is-main', '.wf-opts button[aria-pressed="true"]', '.wf-save',
+    '.dk-two .dk-save', '.dk-nav button.go', '.pbtn.main', '.playchip.shot', '.editpanel .ep-main button[aria-selected="true"]',
+    '.tools button.main', '.itemcard .ic-turn .pbtn[aria-pressed="true"]', '.wm-pats button[aria-pressed="true"]',
+    '.fc-breeds button[aria-pressed="true"]', '.shop-edit', '#she-s', '.sx-lv button.on', '.sx-go', '.sr-again'];
   var M = 'html[data-palette="mono"]', MM = 'html[data-palette="mono"][data-palette][data-page]', MF = MONO_FONT + ' !important';
   var CTL = 'button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"],' + M + ' summary,' + M + ' select,' + M + ' textarea,' +
     M + ' input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color])';
@@ -240,10 +249,16 @@
     M + ' b,' + M + ' strong,' + M + ' th,' + M + ' dt{font-weight:500 !important;}' +
     M + ' ' + CTL + '{border-radius:6px !important;}' +
     M + ' button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"]{font-weight:500 !important;}' +
-    // 주 버튼 — 먹색 면 · 얇은 선 · 그림자 없음 · 눌리면 살짝 옅게
-    MM + ' .btn-main,' + MM + ' .btn-primary,' + MM + ' .btn-save,' + MM + ' .report-btn,' + MM + ' .ws-end' +
-      '{background:var(--hl) !important;color:var(--hl-ink) !important;border:1px solid var(--line) !important;box-shadow:none !important;' +
+    // 주 버튼·고른 버튼 — 먹색 면 대신 바탕색 면 · 먹색 글씨 · 조금 굵은 먹색 테(12/09 가르시아 "검은바탕에 흰글씨인데 반대로 하고 테두리만 살짝 굵게").
+    // 막대·점·게이지 같은 표시는 그대로 먹색(--hl). 새로 var(--hl)로 채운 버튼을 만들면 MBTN에 한 줄
+    MM + ' ' + MBTN.join(',' + MM + ' ') +
+      '{background:var(--panel) !important;background-image:none !important;color:var(--ink) !important;border:2px solid var(--line) !important;box-shadow:none !important;' +
       'border-radius:6px !important;font-weight:500 !important;text-shadow:none !important;}' +
+    MM + ' .theme-opt[aria-pressed="true"] .desc{color:var(--ink-soft) !important;opacity:1;}' +
+    // 켜기·끄기 묶음(설정 판 낮처럼/밤하늘에, 카드 앞면/뒷면 …) — 바깥 칸도 버튼과 같은 6px
+    MM + ' .qs-seg,' + MM + ' .side-toggle{border-radius:6px !important;}' +
+    MM + ' .qs-seg button,' + MM + ' .side-toggle button{border-radius:4px !important;}' +
+    MM + ' .wst-empty{background:var(--accent-tint) !important;}' +
     M + ' .btn-main:active,' + M + ' .btn-primary:active,' + M + ' .btn-save:active,' + M + ' .report-btn:active' +
       '{transform:none !important;box-shadow:none !important;opacity:.82;}' +
     // 카드 — 1px 선 · 모서리 6px
@@ -254,13 +269,13 @@
     // 탭 막대(tabbar.js가 넣는 스타일) — 지금 탭 칸도 각지게, 글씨는 Medium까지
     M + ' .tabbar a{font-weight:400 !important;}' + M + ' .tabbar a[aria-current="page"]{font-weight:500 !important;}' +
     M + ' .tabbar a[aria-current="page"]::before{border-radius:6px !important;}' +
+    M + ' .tabbar a[aria-current="page"]{color:var(--ink) !important;}' +
     // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
-    MM + ' .side-toggle button.active,' + MM + ' .today-goal.is-done,' +
-      M + '[data-page="role-photo"] .pmode button[aria-pressed="true"],' + M + '[data-page="role-photo"] .fl button[aria-pressed="true"],' +
+    MM + ' .today-goal.is-done,' +
       M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
     M + ' .sample-band a{color:var(--hl-ink) !important;}' +
-    // 끝내기 한 번 누름(두 번 눌러 끝내기) — 먹색 버튼이 흰 칸으로 뒤집힘
-    MM + ' .ws-end.is-armed{background:var(--panel) !important;color:var(--ink) !important;}' +
+    // 끝내기 한 번 누름(두 번 눌러 끝내기) — 흰 버튼이 먹색 칸으로 뒤집힘
+    MM + ' .ws-end.is-armed{background:var(--line) !important;color:var(--hl-ink) !important;}' +
     // 고른 것·지금 탭 — 먹색 면에 흰 글씨
     M + ' .opts button[aria-pressed="true"],' + M + ' .format button[aria-pressed="true"],' + M + ' .theme-opt[aria-pressed="true"]{border-color:var(--line) !important;box-shadow:none !important;}' +
     M + ' .week .day.is-today .bar,' + M + ' .bar>i{box-shadow:none !important;}' +
