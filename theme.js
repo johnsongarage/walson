@@ -156,6 +156,24 @@
     var p = PALETTES.custom, C = 'html[data-palette][data-custom]';
     return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
+  // 모노 포인트 색(12/09 가르시아 "모노톤 디자인에서 색상만 골라서 — 색상 게이지"): 바탕·글씨는 모노 그대로, 포인트(버튼 테·지금 탭·막대·링크)만 고른 색.
+  // 값은 색상 각도 0~360(이 휴대폰 walson_mono_tint, 없으면 먹색). 색은 흰 카드 위 4.5:1이 되게 밝기만 낮춘 것(노랑은 올리브빛으로)
+  var TKEY = 'walson_mono_tint';
+  function monoColor(h) { return readable(fromHsl(((h % 360) + 360) % 360, 0.62, 0.46), '#ffffff', 4.5); }
+  function loadTint() {
+    var v = null; try { v = localStorage.getItem(TKEY); } catch (e) { v = null; }
+    v = v == null || v === '' ? null : Number(v);
+    return v != null && isFinite(v) && v >= 0 && v <= 360 ? v : null;
+  }
+  var tint = loadTint();
+  function tintCss() {
+    if (tint == null) return '';
+    var c = monoColor(tint), m = PALETTES.mono;
+    return 'html[data-palette="mono"][data-mono-tint]{--accent:' + c + ';--accent-ink:' + c + ';--hl:' + c + ';--line:' + c +
+      ';--accent-tint:' + mix(m.bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';}';
+  }
+  function applyTint() { if (tint == null) root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
+  applyTint();
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
@@ -290,6 +308,10 @@
   cst.id = 'walson-theme-custom';
   cst.textContent = customCss();
   document.head.appendChild(cst);
+  var tst = document.createElement('style');   // 모노 포인트 색(게이지를 움직일 때마다 이것만 다시 씀)
+  tst.id = 'walson-theme-mono-tint';
+  tst.textContent = tintCss();
+  document.head.appendChild(tst);
 
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
@@ -347,6 +369,15 @@
       this.setPalette('custom');
     },
     hasCustom: function () { return !!loadCustom(); },
+    // 모노 포인트 색 — h = 색상 각도(0~360), null = 먹색. save false면 화면에만(게이지를 끄는 동안)
+    monoTint: function () { return tint; },
+    monoColor: function (h) { return h == null ? PALETTES.mono.hl : monoColor(h); },
+    setMonoTint: function (h, save) {
+      tint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
+      if (save !== false) { try { if (tint == null) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, String(tint)); } catch (e) { /* 지금 화면엔 반영 */ } }
+      tst.textContent = tintCss();
+      applyTint();
+    },
     choices: CHOICES,
     isDark: isDark,
     contrast: contrast

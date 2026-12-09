@@ -46,7 +46,17 @@
     '.tp-small .tp-edit{margin-top:6px;padding:6px 6px 2px;}' +
     '.tp-small .tp-rl{font-size:12px;margin-bottom:4px;}' +
     '.tp-small .tp-sws{gap:6px;}' +
-    '.tp-small .tp-sw{width:24px;height:24px;}';
+    '.tp-small .tp-sw{width:24px;height:24px;}' +
+    // 모노 포인트 색 게이지(12/09)
+    '.tp-tint{display:flex;align-items:center;gap:8px;}' +
+    '.tp-hue{flex:1;min-width:0;height:28px;margin:0;-webkit-appearance:none;appearance:none;border-radius:6px;border:1px solid var(--panel-border);cursor:pointer;}' +
+    '.tp-hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25);}' +
+    '.tp-hue::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);}' +
+    '.tp-hue.off::-webkit-slider-thumb{opacity:.45;}' +
+    '.tp-ink{flex:none;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--panel-border);background:var(--panel);color:var(--ink);cursor:pointer;}' +
+    '.tp-ink[aria-pressed="true"]{border:2px solid #151515;}' +
+    '.tp-small .tp-hue{height:22px;}' +
+    '.tp-small .tp-ink{font-size:12px;padding:3px 8px;}';
   var cssDone = false, uid = 0;
   function addCss() {
     if (cssDone) return; cssDone = true;
@@ -86,6 +96,7 @@
       function paintOpt(b) {
         var k = b.getAttribute('data-pal'), p = T.palettes[k], on = k === T.palette;
         b.innerHTML = '';
+        if (k === 'mono' && T.monoTint && T.monoTint() != null) p = { bg: p.bg, hl: T.monoColor(T.monoTint()), ink: p.ink, label: p.label, desc: p.desc };
         b.appendChild(chip(p)); b.appendChild(el('span', 'tp-nm', p.label));
         if (opt.big) b.appendChild(el('span', 'tp-desc', p.desc));
         b.title = p.label + ' — ' + p.desc;
@@ -93,7 +104,31 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         if (k === 'custom') { b.setAttribute('aria-controls', ed.id); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
       }
+      // 모노 — 포인트 색 게이지 한 줄 + [먹색]
+      function hueTrack() {
+        var st = [];
+        for (var h = 0; h <= 360; h += 30) st.push(T.monoColor(h) + ' ' + (h / 3.6).toFixed(1) + '%');
+        return 'linear-gradient(90deg,' + st.join(',') + ')';
+      }
+      function paintMono() {
+        ed.innerHTML = '';
+        var row = el('div', 'tp-row'), lab = el('span', 'tp-rl', '포인트 색');
+        lab.id = ed.id + '-tint'; row.appendChild(lab);
+        var line = el('div', 'tp-tint'), cur = T.monoTint();
+        var r = el('input', 'tp-hue' + (cur == null ? ' off' : '')); r.type = 'range'; r.min = 0; r.max = 360; r.step = 1;
+        r.value = cur == null ? 200 : cur; r.style.background = hueTrack();
+        r.setAttribute('aria-labelledby', lab.id);
+        var ink = el('button', 'tp-ink', '먹색'); ink.type = 'button'; ink.setAttribute('aria-pressed', cur == null ? 'true' : 'false');
+        r.addEventListener('input', function () { T.setMonoTint(+r.value, false); r.classList.remove('off'); ink.setAttribute('aria-pressed', 'false'); paintChip(); });
+        r.addEventListener('change', function () { T.setMonoTint(+r.value); done.textContent = '✓ 포인트 색을 바꿨어요 · 저장됐어요'; paintChip(); });
+        ink.addEventListener('click', function () { T.setMonoTint(null); r.classList.add('off'); ink.setAttribute('aria-pressed', 'true'); done.textContent = '✓ 먹색으로 돌렸어요'; paintChip(); });
+        line.appendChild(r); line.appendChild(ink); row.appendChild(line); ed.appendChild(row);
+      }
+      function paintChip() {
+        var b = grid.querySelector('[data-pal="mono"]'); if (b) paintOpt(b);
+      }
       function paintEdit() {
+        if (T.palette === 'mono' && T.setMonoTint) { ed.hidden = false; if (!ed.querySelector('.tp-hue')) paintMono(); return; }
         var on = T.palette === 'custom';
         ed.hidden = !on;
         if (!on) return;
