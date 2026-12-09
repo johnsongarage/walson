@@ -9,7 +9,7 @@ from PIL import Image
 fn, cx, cy, R = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
 P = 0.67                      # 갈래가 가는 정도(대각 쪽은 R의 약 35%)
 im = np.asarray(Image.open(fn).convert('RGB')).astype(np.float32)
-n = int(R) + 4
+n = int(R * 1.6) + 4
 sub = im[cy - n:cy + n + 1, cx - n:cx + n + 1]
 ys, xs = np.mgrid[-n:n + 1, -n:n + 1].astype(np.float32)
 f = (np.abs(xs) ** P + np.abs(ys) ** P) ** (1 / P) / R          # 1 = 별 가장자리
@@ -20,5 +20,8 @@ print('별 흰색 비율', round(float(A), 3))
 a = (A * inside)[..., None]
 out = (sub - 255 * a) / (1 - a)
 sub2 = np.where(gr[..., None] & (inside[..., None] > 0), [0, 255, 0], out)
+# 별 둘레에 남는 옅은 테두리 선: 바탕 쪽(초록이 확 높은 점)은 바탕 초록으로 (12/09 시바·코기·골든)
+edge = (f < 1.6)[..., None] & ((sub2[..., 1] > 200) & (sub2[..., 1] - np.maximum(sub2[..., 0], sub2[..., 2]) > 60))[..., None]
+sub2 = np.where(edge, [0, 255, 0], sub2)
 im[cy - n:cy + n + 1, cx - n:cx + n + 1] = sub2
 Image.fromarray(im.clip(0, 255).astype(np.uint8)).save(fn, quality=92, method=6)

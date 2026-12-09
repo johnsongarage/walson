@@ -128,6 +128,13 @@ Square image (1:1).
 말티즈(`maltese_copter.webp`·`maltese_pose9.webp`) 통과 — 흰 털도 초록 번짐 없이 잘림. 몸 자세 판 배·잠 칸이 칸 경계를 넘어 그려 와서 자르기를 옆 칸으로 7% 넓힘(`_dev/softcartoon-cut.py`, 보더콜리 판 빼고).
 비숑(`bichon_copter.webp`·`bichon_pose9.webp`) 통과 — 3:4 세로 판으로 왔지만 칸은 같게 잘림, 꼬리 4~8칸 곧게, 곱슬 솜뭉치 머리 유지.
 치와와(`chihuahua_copter.webp`·`chihuahua_pose9.webp`) 통과 — ⑬·몸 자세는 반쯤 접힌 귀, 꼬리콥터 1~8칸은 선 귀(맨 아래 블록 줄을 따름)지만 가르시아 "반가워서 귀가 올라간 거" → 그대로. 9칸 귀 위 반짝이는 `_dev/sparkle-fix.py`로 지움.
+시바(`shiba_base.webp`·`shiba_copter.webp`) 꼬리콥터 통과 — 몸 자세 판은 아직. 1~9칸 말린 꼬리가 4~8칸에선 위로 서 있음(끝만 살짝 휨 — 시바 꼬리라 그대로).
+코기(`corgi_base.webp`·`corgi_pose9.webp`·`corgi_copter.webp`) 통과 — 꼬리 있는 코기로 그려 옴(꼬리콥터엔 이쪽이 맞음).
+골든(`golden_base.webp`·`golden_pose9.webp`·`golden_copter.webp`) — 1판은 머리를 키우자 새끼(짧은 주둥이·옅은 크림·장식 털 없음)라 버림. ⑬에 아래 ADULT 줄을 더해 다시 받아 통과(긴 주둥이·진한 금색·귀·가슴·다리 뒤·꼬리 장식 털). 큰 개(진돗개·래브라도 등)는 ⑬부터 이 줄을 넣는다(덩치는 앱 `SIZE_K` 1.25배가 맡음):
+```
+This is an ADULT dog, not a puppy: keep the head big and cute, but give it the adult golden's longer, straight muzzle (clearly longer than a puppy's), a rich warm golden color (deeper gold on the ears and back, not pale cream), and long feathered fur hanging from the ears, the chest, the backs of the legs and the tail.
+```
+골든 꼬리콥터 8칸(당황)은 귀가 뻗쳐 잠깐 다른 개처럼 보임 — 한 칸이라 그대로. 시바·코기·골든 9칸 반짝이는 셋 다 같은 자리라 `_dev/sparkle-fix.py 판 1657 1657 62`(바탕 쪽 옅은 테두리 선도 이제 지움).
 같은 포메 샘플: 기본 `pom_base.webp` · 감정 `pom_face9.webp`(졸림·삐짐 눈꺼풀이 조금 사람 같음, 쓸 만함) · 꼬리콥터 1번째 `pom_copter_v1_bad.webp` 실패(4~8칸이 땅을 달림, 꼬리는 등에 말린 채 — 고침 줄로 다시 받는 중).
 
 ## ③ 4판 — 콩콩이 3×3, 한글 · 정면 표정 얼굴 (12/07 가르시아 "정하자 프롬프트 고쳐줘") — 12/09 ③ 6판으로 바뀜

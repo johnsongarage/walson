@@ -1,6 +1,6 @@
 # 소프트 카툰 판(초록 바탕 3×3) → 컷마다 투명 바탕 webp (도트로 줄이지 않음 — 매끈한 그림 그대로)
 # 12/06 가르시아 "소프트카툰 전환테스트" — 시안 softcartoon-sian.html
-# 쓰는 법: python3 _dev/softcartoon-cut.py  (SHEETS에 한 줄 더하면 그 판도)
+# 쓰는 법: python3 _dev/softcartoon-cut.py [견종 …]  (SHEETS에 한 줄 더하면 그 판도, 견종을 주면 그 견종만)
 import os, sys, json
 import numpy as np
 from PIL import Image
@@ -21,7 +21,10 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
           ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
           ('bichon', 'pose9', 'bichon_pose9.webp'), ('bichon', 'copter', 'bichon_copter.webp'),
-          ('chihuahua', 'pose9', 'chihuahua_pose9.webp'), ('chihuahua', 'copter', 'chihuahua_copter.webp')]   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('chihuahua', 'pose9', 'chihuahua_pose9.webp'), ('chihuahua', 'copter', 'chihuahua_copter.webp'),
+          ('shiba', 'copter', 'shiba_copter.webp'),
+          ('corgi', 'pose9', 'corgi_pose9.webp'), ('corgi', 'copter', 'corgi_copter.webp'),
+          ('golden', 'pose9', 'golden_pose9.webp'), ('golden', 'copter', 'golden_copter.webp')]   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
@@ -88,6 +91,7 @@ def unmark(rgb):
 
 info = {}
 for dog, kind, fn in SHEETS:
+    if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue   # 견종 이름을 주면 그 견종만
     rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
     if dog != 'bordercollie': rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
     H, W = rgb.shape[:2]
