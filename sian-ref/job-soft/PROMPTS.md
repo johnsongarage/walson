@@ -142,7 +142,7 @@ This is an ADULT dog, not a puppy: keep the head big and cute, but give it the a
 Match the drawing style of the attached style sample exactly: the same thin, slightly broken brown outline that follows the fur (not one thick uniform outline), the same soft gradient shading, and the same small fur-strand strokes inside the shapes. Only the breed is different.
 Do not make it a flat sticker or a vector icon: no thick dark outline, no flat 2-3 tone fills.
 ```
-다시 받음(12/09): 슈나우저·프렌치불독·푸들 세 견종 기본·몸 자세·꼬리콥터 — 셋 다 붓 그림으로 맞음. 프렌치불독은 짧은 털이라 결이 적고 ⑬은 아직 조금 매끈함, 꼬리콥터 꼬리는 가늘고 길게 꼬임(그대로). 푸들은 붓 그림이 되며 덜 푸들 같아짐(느슨한 물결 털, 몸 자세·꼬리콥터 꼬리가 깃털 — ⑬만 방울 꼬리), 몸 자세 판은 1024px로 옴. 푸들 꼬리콥터 반짝이는 귀 위라 `1669 1665 66`. 남은 것: 허스키·치와와(비글은 고를 때).
+다시 받음(12/09): 슈나우저·프렌치불독·푸들 세 견종 기본·몸 자세·꼬리콥터 — 셋 다 붓 그림으로 맞음. 프렌치불독은 짧은 털이라 결이 적고 ⑬은 아직 조금 매끈함, 꼬리콥터 꼬리는 가늘고 길게 꼬임(그대로). 푸들은 붓 그림이 되며 덜 푸들 같아짐(느슨한 물결 털, 몸 자세·꼬리콥터 꼬리가 깃털 — ⑬만 방울 꼬리), 몸 자세 판은 1024px로 옴. 푸들 꼬리콥터 반짝이는 귀 위라 `1669 1665 66`. 치와와·허스키 기본·몸 자세·꼬리콥터도 다시 받아 붓 그림으로 맞음(12/09) — 치와와 판은 1500×2000 세로(칸은 같게 잘림), 반짝이 자리가 달라 기본 `1250 1751 56`·꼬리콥터 착지 칸(몸 위 옅은 별)은 `SPARKLE_A=0.14 … 1248 1751 48`(바탕에서 잰 값이 틀릴 때 손으로 — `_dev/sparkle-fix.py`, 아주 옅게 남지만 방 크기에선 안 보임). 허스키 기본은 바탕 위 별이라 둘레 바탕색으로 채움. 남은 것: 비글(고를 때).
 같은 포메 샘플: 기본 `pom_base.webp` · 감정 `pom_face9.webp`(졸림·삐짐 눈꺼풀이 조금 사람 같음, 쓸 만함) · 꼬리콥터 1번째 `pom_copter_v1_bad.webp` 실패(4~8칸이 땅을 달림, 꼬리는 등에 말린 채 — 고침 줄로 다시 받는 중).
 
 ## ③ 4판 — 콩콩이 3×3, 한글 · 정면 표정 얼굴 (12/07 가르시아 "정하자 프롬프트 고쳐줘") — 12/09 ③ 6판으로 바뀜

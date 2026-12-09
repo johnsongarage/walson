@@ -16,7 +16,9 @@ f = (np.abs(xs) ** P + np.abs(ys) ** P) ** (1 / P) / R          # 1 = 별 가장
 inside = np.clip((float(sys.argv[5]) if len(sys.argv) > 5 else 1.1) - f, 0, None) / 0.12; inside = np.clip(inside, 0, 1)                         # 가장자리 부드럽게
 gr = (sub[..., 1] > 235) & (sub[..., 1] - np.maximum(sub[..., 0], sub[..., 2]) > 120)
 smp = ((sub[..., 0] + sub[..., 2]) / 2)[gr & (inside > .99)]
-A = np.median(smp) / 255 if smp.size > 30 else 0.30   # 별이 통째로 강아지 위면 바탕에서 못 잼 — 지금까지 잰 값(0.30~0.32)으로 (12/09 푸들·닥스 배)
+A = np.median(smp) / 255 if smp.size > 30 else 0.30
+import os
+if os.environ.get('SPARKLE_A'): A = float(os.environ['SPARKLE_A'])   # 바탕에서 잰 값이 틀릴 때 손으로 (12/09 치와와 꼬리콥터 착지 칸 — 옅은 별)   # 별이 통째로 강아지 위면 바탕에서 못 잼 — 지금까지 잰 값(0.30~0.32)으로 (12/09 푸들·닥스 배)
 print('별 흰색 비율', round(float(A), 3))
 a = (A * inside)[..., None]
 out = (sub - 255 * a) / (1 - a)
