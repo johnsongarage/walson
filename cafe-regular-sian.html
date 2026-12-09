@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍카페 단골 모드 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  멍카페 단골 모드 시안(12/09 가르시아 "아예 다른 모드로 가야하나? 단골의 메뉴맞추기?" → "응 단골 모드 시안 만들어줘").
+  러시(cafe-rush.html — 빠르게, 손님 얼굴은 안 봄)와 정반대: 한 마리씩 천천히 들어와 "늘 먹던 걸로!"만 말한다 — 그 개가 뭘 먹는지 기억해서 내준다.
+    처음 온 개는 메뉴를 직접 말해 준다(다음부터 기억) · 맞히면 꼬리 흔들·하트, 틀리면 삐짐 + "저는 ○○인데…"로 알려 줌 · 기다림 막대는 느슨하게(12초, 끄기 있음).
+    하루 = 손님 8번. 처음 사흘은 새 단골이 하루 둘씩 늘고(기억할 게 한꺼번에 쏟아지지 않게), 그 뒤는 아는 단골만 섞어 옴.
+  확인할 것: 기억하는 재미가 진짜 있는지 — 재미가 없으면 친구 개 연결(산책에서 만난 친구가 단골, 단골 메뉴는 그 개 주인이 정함)까지 갈 필요가 없다.
+    그래서 [산책 친구 흉내]를 켜면 단골 하나가 '산책 친구' 표시를 달고 온다(가짜 — 주인이 정한 메뉴라는 가정).
+  이 휴대폰 walson_cafe_regular_sian { day, known: { id: { met, ok, ng } }, friend, calm } — 시안만, 서버에 안 보냄.
+-->
+<style>
+  :root { --bg: #f4ede4; --panel: #fffaf3; --ink: #2d2620; --soft: #6e6054; --line: #e4d6c4; --ok: #2f7d55; --no: #b0453b; --gold: #c99a2e; --wood: #b98a5e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 40px; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .back { font-weight: 800; font-size: 15px; color: var(--soft); text-decoration: none; padding: 4px 2px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 2px 0 0; }
+  .sub { color: var(--soft); font-size: 14px; margin: 0 0 8px; }
+  .hud { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; color: var(--soft); margin-bottom: 6px; }
+  /* 가게 */
+  .shop { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(#f7eedf 0 58%, #d9b98f 58% 100%); touch-action: manipulation; }
+  .door { position: absolute; left: 6%; top: 18%; width: 20%; height: 42%; border-radius: 40px 40px 0 0; background: #8a5a36; box-shadow: inset 0 0 0 6px #6d4426; }
+  .door::after { content: ''; position: absolute; right: 14%; top: 52%; width: 8px; height: 8px; border-radius: 50%; background: #e7c36a; }
+  .door.open { background: #3b2a1e; }
+  .sign { position: absolute; right: 6%; top: 46%; background: var(--panel); border: 2px solid var(--wood); border-radius: 10px; padding: 4px 10px; font-weight: 900; font-size: 14px; }
+  .counter { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #a8774c; border-top: 8px solid #c79a6c; }
+  .dog { position: absolute; left: 50%; bottom: 20%; height: 34%; transform: translateX(-50%); transition: left .9s ease, opacity .5s; image-rendering: auto; }
+  .dog img { height: 100%; display: block; }
+  .dog.in { left: 50%; }
+  .dog.out { left: 115%; opacity: 0; }
+  .dog.start { left: 16%; opacity: 0; transition: none; }
+  .dog.wag img { animation: wag .18s ease-in-out 6 alternate; transform-origin: 50% 100%; }
+  .dog.sulk img { animation: sulk .5s ease-in-out 2; transform-origin: 50% 100%; }
+  @keyframes wag { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes sulk { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .tag { position: absolute; left: 50%; bottom: 102%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; font-weight: 900; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+  .tag i { font-style: normal; font-size: 12px; font-weight: 800; color: #fff; background: var(--ok); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+  .bubble { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); max-width: 82%; text-align: center; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 14px; font-weight: 800; font-size: 17px; line-height: 1.4; opacity: 0; transition: opacity .25s; }
+  .bubble.on { opacity: 1; }
+  .bubble small { display: block; font-size: 14px; font-weight: 700; color: var(--soft); }
+  .bubble.ok { border-color: var(--ok); }
+  .bubble.no { border-color: var(--no); }
+  .fx { position: absolute; left: 50%; bottom: 52%; font-size: 30px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+  .fx.go { animation: up 1s ease-out; }
+  @keyframes up { 0% { opacity: 1; transform: translate(-50%, 0) scale(.8); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1.2); } }
+  .wait { position: absolute; left: 12%; right: 12%; bottom: 6%; height: 8px; border-radius: 4px; background: rgba(0,0,0,.18); overflow: hidden; }
+  .wait b { display: block; height: 100%; width: 100%; background: #ffe58a; transform-origin: left; }
+  .wait[hidden] { display: none; }
+  /* 메뉴 */
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .menu button { font: inherit; border: 0; border-radius: 16px; padding: 8px 0 6px; background: var(--panel); box-shadow: 0 4px 0 var(--line); color: var(--ink); font-size: 14px; font-weight: 800; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .menu button span { font-size: 34px; line-height: 1.2; }
+  .menu button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+  .menu button:disabled { opacity: .45; }
+  /* 덮개·결과 */
+  .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(45,38,32,.6); color: #fff; text-align: center; padding: 18px; }
+  .cover[hidden] { display: none; }
+  .cover b { font-size: 22px; font-weight: 900; }
+  .cover p { margin: 0; font-size: 15px; line-height: 1.6; }
+  .go { font: inherit; font-weight: 900; font-size: 18px; border: 0; border-radius: 999px; padding: 12px 30px; background: #ffe58a; color: var(--ink); cursor: pointer; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 14px; }
+  .card h2 { font-size: 17px; margin: 0 0 8px; }
+  .book { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .book div { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; background: #fff; font-size: 14px; }
+  .book img { height: 40px; }
+  .book b { display: block; font-size: 15px; }
+  .book .unk { color: var(--soft); }
+  .opts { margin-top: 14px; font-size: 14px; color: var(--soft); display: flex; flex-direction: column; gap: 6px; }
+  .opts label { display: flex; gap: 8px; align-items: center; }
+  .opts button { font: inherit; font-size: 14px; align-self: flex-start; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; color: var(--soft); cursor: pointer; }
+  .note { font-size: 14px; color: var(--soft); margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="sian.html">‹ 시안</a><h1>멍카페 · 단골 모드</h1></div>
+  <p class="sub">"늘 먹던 걸로!" — 그 개가 뭘 먹는지 기억해서 내주세요</p>
+  <div class="hud"><span id="day">1일째</span><span id="count">손님 0/8</span><span id="score">기억 0</span></div>
+
+  <div class="shop" id="shop">
+    <div class="door" id="door"></div>
+    <div class="sign">☕ 멍카페</div>
+    <div class="counter"></div>
+    <div class="bubble" id="bubble"></div>
+    <div class="dog start" id="dog"><div class="tag" id="tag"></div><img id="dogImg" alt=""></div>
+    <div class="fx" id="fx"></div>
+    <div class="wait" id="wait" hidden><b id="waitBar"></b></div>
+    <div class="cover" id="cover">
+      <b id="cvT">오늘도 단골들이 와요</b>
+      <p id="cvP">처음 온 손님은 메뉴를 말해 줘요.<br>다음부턴 "늘 먹던 걸로!"만 — 기억해 두세요</p>
+      <button class="go" id="go">문 열기</button>
+    </div>
+  </div>
+  <div class="menu" id="menu"></div>
+
+  <div class="card" id="result" hidden>
+    <h2 id="resT"></h2>
+    <p class="note" id="resP" style="margin:0 0 10px"></p>
+    <div class="book" id="resBook"></div>
+  </div>
+
+  <div class="card">
+    <h2>단골 수첩</h2>
+    <div class="book" id="book"></div>
+    <p class="note">영업 중엔 수첩을 볼 수 없어요(시안 — 기억 게임이라).</p>
+  </div>
+
+  <div class="opts">
+    <label><input type="checkbox" id="calm"> 기다림 막대 끄기(느긋하게)</label>
+    <label><input type="checkbox" id="friend"> 산책 친구 흉내 — '망고'가 산책 친구로 와요(주인이 정한 메뉴라는 가정)</label>
+    <button id="reset">처음부터(기억 지우기)</button>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MENU = [{ e: '🥧', n: '개파이' }, { e: '☕', n: '멍푸치노' }, { e: '🍠', n: '고구마 라떼' }, { e: '🥤', n: '아아' }, { e: '🍰', n: '딸기 케이크' }, { e: '🍪', n: '뼈다귀 쿠키' }];
+  // 단골 — 메뉴는 개마다 하나(같은 메뉴 둘씩은 일부러 — 견종 말고 이름·얼굴로 기억하게)
+  var REGS = [
+    { id: 'choco', name: '초코', b: 'poodle', m: 1, line: '푸들 초코예요' },
+    { id: 'kong', name: '콩이', b: 'maltese', m: 4, line: '말티즈 콩이예요' },
+    { id: 'bori', name: '보리', b: 'shiba', m: 2, line: '시바 보리야' },
+    { id: 'dubu', name: '두부', b: 'bichon', m: 5, line: '비숑 두부예요' },
+    { id: 'hodu', name: '호두', b: 'corgi', m: 0, line: '코기 호두!' },
+    { id: 'gamja', name: '감자', b: 'beagle', m: 3, line: '비글 감자다멍' },
+    { id: 'tori', name: '토리', b: 'pom', m: 4, line: '포메 토리예요' },
+    { id: 'nuri', name: '누리', b: 'jindo', m: 2, line: '진돗개 누리' }
+  ];
+  var FRIEND = { id: 'mango', name: '망고', b: 'frenchie', m: 5, line: '산책에서 만났지? 망고야', friend: true };
+  var KEY = 'walson_cafe_regular_sian', PER_DAY = 8, WAIT_MS = 12000;
+  var S = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+  S.day = S.day || 1; S.known = S.known || {};
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 시안 */ } }
+  function all() { return S.friend ? REGS.concat([FRIEND]) : REGS; }
+  function byId(id) { return all().filter(function (r) { return r.id === id; })[0]; }
+  function img(b) { return 'icons/dot-dogs/' + b + '.webp'; }
+
+  // 메뉴 단추
+  MENU.forEach(function (m, k) {
+    var b = document.createElement('button'); b.innerHTML = '<span>' + m.e + '</span>' + m.n; b.disabled = true;
+    b.addEventListener('click', function () { serve(k); });
+    $('menu').appendChild(b);
+  });
+  function menuOn(on) { Array.prototype.forEach.call($('menu').children, function (b) { b.disabled = !on; }); }
+
+  // 오늘 손님 차례: 처음 사흘은 새 단골이 하루 둘씩(망고는 켜면 다음 날 새로), 나머지 자리는 아는 단골을 고르게
+  function plan() {
+    var known = all().filter(function (r) { return S.known[r.id]; }), fresh = all().filter(function (r) { return !S.known[r.id]; });
+    var nNew = Math.min(fresh.length, known.length ? 2 : 3), q = fresh.slice(0, nNew);
+    var pool = known.concat(q), out = [];
+    while (out.length < PER_DAY) {
+      var c = pool.slice().sort(function () { return Math.random() - 0.5; });
+      c.forEach(function (r) { if (out.length < PER_DAY && out[out.length - 1] !== r) out.push(r); });
+    }
+    // 새 손님은 처음 왔을 때 메뉴를 들어야 하니 하루 앞쪽에 한 번 오게
+    q.forEach(function (r, k) { var i = out.indexOf(r); if (i > 1 + k * 2) { out.splice(i, 1); out.splice(k * 2, 0, r); } });
+    return out;
+  }
+
+  var G = null, waitT = 0, raf = 0;
+  function start() {
+    G = { q: plan(), k: -1, ok: 0, ng: 0, miss: 0, seen: {}, firstOk: {} };
+    $('cover').hidden = true; $('result').hidden = true;
+    next();
+  }
+  function hud() {
+    $('day').textContent = S.day + '일째';
+    $('count').textContent = '손님 ' + Math.max(0, G ? G.k + 1 : 0) + '/' + PER_DAY;
+    $('score').textContent = '기억 ' + (G ? G.ok : 0);
+  }
+  function say(html, cls) { var b = $('bubble'); b.className = 'bubble on' + (cls ? ' ' + cls : ''); b.innerHTML = html; }
+  function fx(t) { var f = $('fx'); f.textContent = t; f.className = 'fx'; void f.offsetWidth; f.className = 'fx go'; }
+  function next() {
+    G.k++; hud();
+    if (G.k >= PER_DAY) return endDay();
+    var r = G.q[G.k], d = $('dog'), first = !S.known[r.id];
+    G.cur = { r: r, first: first, t0: 0 };
+    $('bubble').className = 'bubble';
+    d.className = 'dog start'; $('dogImg').src = img(r.b);
+    $('tag').innerHTML = (first ? '처음 온 손님' : r.name) + (r.friend && !first ? '<i>산책 친구</i>' : '');
+    $('door').classList.add('open');
+    setTimeout(function () {
+      d.className = 'dog in';
+      setTimeout(function () {
+        $('door').classList.remove('open');
+        if (first) say(r.line + '!<br>' + MENU[r.m].e + ' ' + MENU[r.m].n + ' 주세요<small>처음이라 말해 줄게요 — 다음엔 기억해 줘요</small>');
+        else say('늘 먹던 걸로!' + (r.friend ? '<small>산책 친구 망고 — 주인이 정해 둔 메뉴</small>' : ''));
+        menuOn(true); G.cur.t0 = performance.now();
+        if (!S.calm) { $('wait').hidden = false; tick(); }
+      }, 900);
+    }, 250);
+  }
+  function tick() {
+    cancelAnimationFrame(raf);
+    if (!G || !G.cur || !G.cur.t0) return;
+    var k = 1 - (performance.now() - G.cur.t0) / WAIT_MS;
+    $('waitBar').style.transform = 'scaleX(' + Math.max(0, k) + ')';
+    if (k <= 0) { serve(-1); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function serve(m) {
+    if (!G || !G.cur || !G.cur.t0) return;
+    var c = G.cur, r = c.r, kn = S.known[r.id] || (S.known[r.id] = { met: 0, ok: 0, ng: 0 }), d = $('dog');
+    c.t0 = 0; menuOn(false); $('wait').hidden = true; cancelAnimationFrame(raf);
+    kn.met++;
+    var right = m === r.m;
+    if (c.first) {   // 처음 온 날은 들은 대로 내주는 것 — 기억 점수엔 안 셈
+      if (right) { say('고마워요! 또 올게요 🐾', 'ok'); fx('💛'); d.classList.add('wag'); }
+      else { say('어… 저는 ' + MENU[r.m].e + ' ' + MENU[r.m].n + '라고 했는데…', 'no'); d.classList.add('sulk'); }
+    } else if (right) {
+      G.ok++; kn.ok++;
+      say(['역시 기억하시네요!', '이거지! 꼬리 붕붕', '사장님 최고멍'][G.ok % 3] + ' ' + MENU[r.m].e, 'ok'); fx('💛'); d.classList.add('wag');
+    } else {
+      G.ng++; kn.ng++;
+      if (m < 0) say('… 저 ' + MENU[r.m].e + ' ' + MENU[r.m].n + ' 기다렸는데<small>' + r.name + '는 ' + MENU[r.m].n + '</small>', 'no');
+      else say('흥, 저는 늘 ' + MENU[r.m].e + ' ' + MENU[r.m].n + '인데…<small>' + r.name + '는 ' + MENU[r.m].n + ' — 기억해 둬요</small>', 'no');
+      fx('💢'); d.classList.add('sulk');
+    }
+    save(); hud(); book();
+    setTimeout(function () { d.className = 'dog out'; $('bubble').className = 'bubble'; setTimeout(next, 700); }, right ? 1300 : 2200);
+  }
+  function endDay() {
+    var asked = G.ok + G.ng;
+    S.day++; save();
+    $('resT').textContent = (S.day - 1) + '일째 영업 끝';
+    $('resP').textContent = asked ? '"늘 먹던 걸로!" ' + asked + '번 중 ' + G.ok + '번 기억했어요' : '오늘은 새 손님들과 인사했어요 — 내일부터 기억 시험!';
+    $('resBook').innerHTML = '';
+    G.q.filter(function (r, i, a) { return a.indexOf(r) === i; }).forEach(function (r) { $('resBook').appendChild(row(r, true)); });
+    $('result').hidden = false;
+    $('cvT').textContent = S.day + '일째도 단골들이 와요'; $('cvP').innerHTML = '오늘 온 단골 메뉴는 아래 수첩에.<br>문을 열면 수첩은 닫혀요';
+    $('go').textContent = '다음 날 문 열기'; $('cover').hidden = false;
+    G = null; hud();
+  }
+  function row(r, show) {
+    var kn = S.known[r.id], div = document.createElement('div');
+    var menu = kn || show ? MENU[r.m].e + ' ' + MENU[r.m].n : '아직 몰라요';
+    var st = kn && (kn.ok + kn.ng) ? ' · ' + kn.ok + '/' + (kn.ok + kn.ng) : '';
+    div.innerHTML = '<img src="' + img(r.b) + '" alt=""><span><b>' + (kn ? r.name : '?') + (r.friend ? ' 🐾' : '') + '</b><span class="' + (kn ? '' : 'unk') + '">' + menu + st + '</span></span>';
+    return div;
+  }
+  function book() {
+    var bx = $('book'); bx.innerHTML = '';
+    var list = all().filter(function (r) { return S.known[r.id]; });
+    if (!list.length) { bx.innerHTML = '<span class="note" style="margin:0">아직 만난 단골이 없어요</span>'; return; }
+    list.forEach(function (r) { var d = row(r); if (G) d.querySelector('span span').textContent = '영업 중엔 비밀'; bx.appendChild(d); });
+  }
+
+  $('go').addEventListener('click', function () { start(); book(); });
+  $('calm').checked = !!S.calm; $('friend').checked = !!S.friend;
+  $('calm').addEventListener('change', function () { S.calm = this.checked; save(); });
+  $('friend').addEventListener('change', function () { S.friend = this.checked; save(); book(); });
+  $('reset').addEventListener('click', function () {
+    if (!confirm('만난 단골과 날짜를 지울까요?')) return;
+    S = { day: 1, known: {}, calm: S.calm, friend: S.friend }; save(); location.reload();
+  });
+  hud(); book();
+  if (S.day > 1) { $('cvT').textContent = S.day + '일째도 단골들이 와요'; $('go').textContent = '문 열기'; }
+})();
+</script>
+</body>
+</html>
