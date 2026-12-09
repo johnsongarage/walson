@@ -90,7 +90,7 @@
         var win = document.createElement('div'); win.className = 'ci-win';
         var cv = document.createElement('canvas'), S = Math.min(window.devicePixelRatio || 1, 3);
         var line = document.createElement('div'); line.className = 'ci-tagline'; line.textContent = '바리스타 ' + (o.name || '우리 개');
-        var say = document.createElement('div'); say.className = 'ci-say'; say.setAttribute('role', 'status');   // 타자 중엔 aria-label(다 쓴 문장)만 읽힘
+        var say = document.createElement('div'); say.className = 'ci-say';   // 타자 중 글자마다 읽히지 않게 알림 칸(aria-live)은 두지 않음 — 다 쓴 문장은 aria-label
         var num = document.createElement('div'); num.className = 'ci-num';
         win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
         document.body.appendChild(bg);
