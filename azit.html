@@ -2425,8 +2425,9 @@
     if (!d || (view !== -1 && !(SHOP && d === host)) || HE) return 1;   // 멍카페 사장(우리 개)은 내 방과 같은 키
     if (d === host && DOGK_TRY) return Math.max(0.5, Math.min(2, DOGK_TRY));
     var z = d === host ? profile.size : d.kid && d.prof ? d.prof.size : '';
-    return SIZE_K[z] || 1;
+    return (SIZE_K[z] || 1) * (SHOP && d === host ? SH_HOST_K : 1);
   }
+  var SH_HOST_K = 1.35;   // 멍카페 사장(우리 개)은 더 크게 — 12/09 가르시아 "주인공 에셋 크기를 좀더 키워줘 작아서 안보이지 않게"
   function dogBitmap(id, x2, k) {   // x2 = 두 배 크기(기울이거나 찌그러뜨려 그릴 때 — 큰 그림에서 줄여 그려야 덜 뭉개진다) · k = 견종 크기 배율(sizeK)
     k = k || 1;
     var key = id + '@' + Z + (x2 ? 'x2' : '') + (k !== 1 ? '*' + k : '');
@@ -3677,6 +3678,7 @@
     var hp = P(host.i, host.j), hz = host.seat ? host.seat.z : hp.y + 0.5;   // 방석 위면 방석 바로 다음(11/24)
     // 꼬리콥터로 떠 있는 동안(폴짝·날기·내려오기)은 맨 앞에 — 바닥 자리 순서대로 그리면 앞쪽 소품이 나는 강아지를 가렸다(12/02 가르시아 "짤 저장할 때 강아지가 에셋 뒤로 넘어가")
     if (copter && copter.id === o.dog && copter.P) { var cs = copterState(copter.P, nowSec() - copter.t0); if (cs.lift > 0.5 || cs.seg === 'fly' || cs.seg === 'down' || cs.seg === 'jump') hz = 1e6; }
+    if (SHOP && SHOP.zMid && hz < 1e6) hz = SHOP.zMid - 0.01;   // 멍카페 사장은 카운터 바로 뒤 — 뒤쪽 주방(싱크대)보다 앞에(12/09 가르시아 "싱크대보다 주인공 에셋이 위로")
     var hal = awayAlpha();   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
     $('bubble').classList.toggle('away', hal < 1);
     if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
@@ -9328,6 +9330,18 @@
   }
   function shStarN(lv) { var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
   function shStarRule(lv) { return ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
+  function shStarCar(lv) {   // 별 조건 세 장 — 한 장씩 보이고 옆으로 밀어 넘김(아래 점 셋)
+    var box = $('sx-car'); if (!box) return; box.innerHTML = '';
+    var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0, tr = el('div', 'sxc-tr'), dots = el('div', 'sxc-dots');
+    shStarRule(lv).forEach(function (r, k) {
+      var got = !!(m >> k & 1), sl = el('div', 'sxc-s' + (got ? ' sxc-got' : ''));
+      sl.appendChild(el('b', null, '★'.repeat(k + 1))); sl.appendChild(el('span', null, r + (got ? ' ✓' : '')));
+      tr.appendChild(sl); dots.appendChild(el('i', k ? '' : 'on'));
+    });
+    tr.addEventListener('scroll', function () { var n = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); Array.prototype.forEach.call(dots.children, function (d, k) { d.className = k === n ? 'on' : ''; }); }, { passive: true });
+    Array.prototype.forEach.call(dots.children, function (d, k) { d.addEventListener('click', function () { tr.scrollTo({ left: k * tr.clientWidth, behavior: 'smooth' }); }); });
+    box.appendChild(tr); box.appendChild(dots);
+  }
   function shLvRow() {
     var row = $('sx-lv'); row.innerHTML = '';
     if (SH_SAVE.lv > 1) for (var i = 1; i <= SH_SAVE.lv; i++) (function (n) {
@@ -9337,7 +9351,12 @@
       row.appendChild(b);
     })(i);
     var df = shDiff(SH_SAVE.pick);
-    $('sx-goal').textContent = (SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '') + '\n' + shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · ');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    // 12/09 가르시아 "보기 쉽게 줄바꿈해서 구분지어줘 · 스테이지 별표는 그림 하나만 보여주고 좌우 스크롤로 다른 것들 — 3개까지": 단계 · 목표 · 최고 점수를 줄마다, 별 조건은 한 장씩 넘기는 칸(shStarCar)
+    var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계', df.goal + '잔 이상 · 놓친 손님 ' + SH_LOST_OK + '마리까지'];
+    if (SH_SAVE.best[SH_SAVE.pick]) gl.push('최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점');
+    if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    $('sx-goal').textContent = gl.join('\n');
+    shStarCar(SH_SAVE.pick);
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -9518,7 +9537,16 @@
       '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
-      '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }',
+      '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; line-height: 1.55; }',
+      '.sx-car { width: 100%; max-width: 240px; margin: 2px auto 0; }',
+      '.sxc-tr { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }',
+      '.sxc-tr::-webkit-scrollbar { display: none; }',
+      '.sxc-s { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 14px; color: var(--ink-soft); }',
+      '.sxc-s b { font-size: 22px; letter-spacing: 2px; color: #c9c2b4; line-height: 1.1; }',
+      '.sxc-s.sxc-got b { color: #f0b429; }',
+      '.sxc-dots { display: flex; justify-content: center; gap: 6px; padding-top: 2px; }',
+      '.sxc-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); opacity: .3; cursor: pointer; }',
+      '.sxc-dots i.on { opacity: .9; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
       '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
       '.sx-lv:empty { display: none; }',
@@ -9611,7 +9639,7 @@
     SHOP.edUI = function () { shEdUI(shell, bar); };
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card'); card.id = 'sx-card';
-    [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
+    [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal'], ['div', 'sx-car']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
