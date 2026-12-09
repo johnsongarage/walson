@@ -121,6 +121,13 @@
   var DEFAULT = 'yellow';   // 12/01 가르시아 "이 색상을 기본 테마로 — 핑크는 놔두고": 처음 온 사람·고른 적 없는 사람은 왈슨 노랑(젤리 화이트·딸기우유는 고르는 칸에 그대로)
   var key = DEFAULT;
   try { var saved = localStorage.getItem(KEY); if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
+  // 시안 비교(12/09 가르시아 "모노 모양에 왈슨 색을 입혀 기본으로 — 시안으로 비교해줘"): 주소 ?pal=이름이면 이 창(틀)만 그 색 — 저장하지 않음.
+  // 틀 안에서 다른 화면으로 넘어가도 이어지게 window.name에 적음. 'wmono' = 왈슨 모노 안(모노 모양 + 크림 바탕 · 노랑 면 · 진갈색 글씨 · 굵기 600)
+  var TRY = null;
+  try {
+    var tq = /[?&]pal=([a-z]+)/.exec(location.search) || /^walson-pal:([a-z]+)$/.exec(window.name || '');
+    if (tq && (PALETTES[tq[1]] || tq[1] === 'wmono')) { TRY = tq[1]; window.name = 'walson-pal:' + TRY; key = TRY === 'wmono' ? 'mono' : TRY; }
+  } catch (e) { /* 그냥 고른 색 */ }
 
   var root = document.documentElement;
   root.setAttribute('data-theme', 'soft');      // 예전 표시(다른 코드가 읽음)
@@ -168,6 +175,7 @@
     return v != null && isFinite(v) && v >= 0 && v <= 360 ? v : null;
   }
   var tint = loadHue(TKEY), bgTint = loadHue(BKEY);
+  if (TRY) tint = bgTint = null;   // 시안 비교 틀은 이 휴대폰 게이지 값과 상관없이
   function monoBg() { return bgTint == null ? PALETTES.mono.bg : monoBgColor(bgTint); }
   function tintCss() {
     if (tint == null && bgTint == null) return '';
@@ -306,6 +314,23 @@
     M + ' .week .day.is-today .bar,' + M + ' .bar>i{box-shadow:none !important;}' +
     // 지도 그림(타일·벡터)은 회색으로 — 핀·내 위치 점은 그대로 보이게 바탕 판만
     M + ' .leaflet-tile-pane,' + M + ' .maplibregl-canvas,' + M + ' .leaflet-layer canvas{filter:grayscale(1) contrast(1.02);}';
+
+  // 왈슨 모노 안(시안 비교 ?pal=wmono만) — 모노 모양 그대로, 색은 왈슨 노랑 세트: 크림 바탕 · 노랑은 면(주 버튼·고른 것·지금 탭) · 글씨·테는 진갈색 · 제목·버튼 굵기 600
+  if (TRY === 'wmono') {
+    root.setAttribute('data-wm', '1');
+    var W = 'html[data-palette="mono"][data-wm]', WW = 'html[data-palette="mono"][data-palette][data-page][data-wm]';
+    css +=
+      W + '{--bg:#f6eedb;--panel:#fffdf8;--panel-border:#e7dbc3;--ink:#2c2018;--ink-soft:#6b5a46;--accent:#8a4a1c;--accent-ink:#8a4a1c;--accent-tint:#fbe7b0;' +
+        '--hl:#f2b52f;--hl-ink:#2c2018;--line:#2c2018;--shadow-rgb:60, 40, 20;--hl-rgb:242, 181, 47;}' +
+      WW + ' ' + MBTN.join(',' + WW + ' ') + '{background:var(--hl) !important;color:var(--hl-ink) !important;border:1.5px solid var(--line) !important;font-weight:600 !important;}' +
+      WW + ' .tabbar a[aria-current="page"]::before{background:var(--hl) !important;border:1.5px solid var(--line) !important;}' +
+      W + ' .tabbar a[aria-current="page"] svg{color:var(--ink) !important;}' + W + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--hl) !important;}' +
+      W + ' .tabbar a[aria-current="page"]{font-weight:600 !important;}' +
+      W + ' h1,' + W + ' h2,' + W + ' h3,' + W + ' h4,' + W + ' .panel>h2,' + W + ' .q>h2,' + W + ' .card>h2,' + W + ' .who-name,' + W + ' b,' + W + ' strong,' + W + ' th,' + W + ' dt{font-weight:600 !important;}' +
+      W + ' button,' + W + ' [role="button"],' + W + ' .btn,' + W + ' [class*="btn"]{font-weight:600 !important;}' +
+      WW + ' #rooms .room-chip[aria-pressed="true"]{background:var(--hl) !important;box-shadow:inset 0 0 0 1.5px var(--line), 0 1px 1px rgba(60, 40, 20, .18) !important;}' +
+      W + ' .bar>i,' + W + ' .week .day.is-today .bar{background:var(--hl) !important;}';
+  }
 
   var st = document.createElement('style');
   st.id = 'walson-theme';
