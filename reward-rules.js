@@ -56,6 +56,8 @@
     ? fromData(window.PETWALK_STAMP_PLACES) : DEFAULT_PLACES;
   var PLACES = STAMPS_ON ? LOCAL_PLACES : [];
 
+  // 12/09 가르시아 "키링은 기본으로 유료 · 키링 제작 조건으로 설레임 — 활동 보상" (hq DECISIONS 12/09, 11/15 나눔 번복): 산책 조건을 채우면
+  // 키링을 만들 수 있게 열리고(유료), 키링 사진은 사진으로 그린 우리 개 그림(walson_dog_art). 당장은 아님 — 그때 아래 나눔 조건·화면을 바꾼다.
   // 키링 나눔(2026-11-15, keyring.html). 조건·수량·받는 날은 가르시아가 정한다(hq 남은 일) — 정하기 전에는
   // open: false로 두어 앱 어디에도 약속하지 않는다(카드 탭의 "키링 받기" 링크도 숨김). 운영자는 keyring.html?preview=1로 미리 본다.
   // minWalks는 제안값. 키링은 돈 드는 보상이라 실시간 산책 수(liveWalks — [시작]·[끝]을 눌러 잰 5분 이상, 길 기록·시간만 재기)로 센다.
