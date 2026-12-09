@@ -5,13 +5,24 @@
    개 소리(12/09 가르시아 "주문할 때 마구 짖는 소리 · 실패하면 낑낑 · 너무 정신 사나우면 내가 누를 때 팝 소리만, 이것도 대기"):
    받은 소리(Pixabay — 출처 표시 없이 써도 됨)를 잘라 둔 sounds/cafe/*.mp3 — order()(손님 주문이 뜰 때 · 한 번에 몰리면 다같이 왈왈) ·
    fail()(틀리게 냄·지쳐 나간 손님 — 낑낑) · pop()(내가 메뉴 단추를 누를 때). SFX = 'bark'면 짖기·낑낑만, 'pop'이면 팝만
-   (이 휴대폰만 바꿔 보기: localStorage walson_cafe_sfx = 'pop' 또는 콘솔 WalsonCafeSound.mode('pop')). */
+   (이 휴대폰만 바꿔 보기: localStorage walson_cafe_sfx = 'pop' 또는 콘솔 WalsonCafeSound.mode('pop')).
+   게임 음악(12/09 가르시아 "박자 빠른 게 마음에 들어 · 약간 낮게 깔고 개 짖는 소리와 끄응 하는 소리가 잘 들리게"):
+   받은 곡 Bouncy Again(goldensoundlabs, Pixabay) → sounds/cafe/bgm.mp3, 박자 135에 맞춰 12마디를 이어 돎(BGM_LOOP).
+   음악은 낮게(BGM_VOL) 깔고 짖기·낑낑이 날 땐 잠깐 더 줄였다 돌아옴(duck). 곡을 못 받으면 예전 재즈 화음. */
 (function () {
   var KEY = 'walson_cafe_mute', CROWD = false;
   var SFX = 'bark';   // 'bark' — 주문 짖기·실패 낑낑 · 'pop' — 누를 때 팝만(대기 중인 다른 방식)
   try { var sx = localStorage.getItem('walson_cafe_sfx'); if (sx === 'pop' || sx === 'bark') SFX = sx; } catch (e) {}
   var CLIPS = { bark: ['bark1', 'bark2', 'bark3', 'bark4', 'bark5', 'bark6'], pack: ['pack1', 'pack2'], whine: ['whine1', 'whine2'], pop: ['pop'] };
-  var buf = {}, loaded = false, sfxBus = null, lastBark = 0, lastPack = 0, lastWhine = 0, orders = [];   // 피크타임 웅성거림 — 12/08 가르시아 "웅성거리는 소리"를 빼 달라 해서 꺼 둠, 되살리려면 true
+  var BGM_VOL = 0.3, SYN_VOL = 0.55, BGM_LOOP = [0.045, 0.045 + 48 * 60 / 135.11];   // 곡 음량 · 화음 음량 · 이어 도는 구간(초)
+  var SHOPPAGE = /[?&]shop=cafe\b/.test(location.search), raw = {}, bgmBuf = null, bgmState = 'none', fileSrc = null, duckG = null, lastType = 0;
+  if (SHOPPAGE && window.fetch) {   // 가게 화면이면 미리 받아 둠(영업 시작을 누르면 바로 풀어 씀) — 다른 아지트 화면은 안 받음
+    ['bgm'].concat(CLIPS.bark, CLIPS.pack, CLIPS.whine, CLIPS.pop).forEach(function (n) {
+      raw[n] = fetch('sounds/cafe/' + n + '.mp3?v=1').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    });
+    bgmState = 'loading';
+  }
+  var buf = {}, loaded = false, sfxBus = null, lastBark = -9, lastPack = -9, lastWhine = -9, orders = [];   // 피크타임 웅성거림 — 12/08 가르시아 "웅성거리는 소리"를 빼 달라 해서 꺼 둠, 되살리려면 true
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, musicBus = null, crowdBus = null, fxBus = null;
   var muted = false; try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
@@ -26,7 +37,8 @@
     if (ctx || !AC) return !!ctx;
     try { ctx = new AC(); } catch (e) { return false; }
     master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
-    musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+    duckG = ctx.createGain(); duckG.gain.value = 1; duckG.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(duckG);
     crowdBus = ctx.createGain(); crowdBus.gain.value = 0; crowdBus.connect(master);
     fxBus = ctx.createGain(); fxBus.gain.value = 0.5; fxBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
@@ -70,7 +82,9 @@
   }
   function loop() {
     if (!playing) return;
-    while (nextBar < ctx.currentTime + 0.6) { scheduleBar(nextBar, barIdx++); nextBar += BAR; }
+    if (bgmState === 'loading') { timer = setTimeout(loop, 100); return; }   // 곡을 받는 중 — 기다림
+    if (bgmBuf && !fileSrc) startFile();
+    if (!fileSrc) while (nextBar < ctx.currentTime + 0.6) { scheduleBar(nextBar, barIdx++); nextBar += BAR; }
     if (crowdOn && ctx.currentTime > yipT) { yip(ctx.currentTime + Math.random() * 0.2); yipT = ctx.currentTime + 0.35 + Math.random() * 1.1; }
     timer = setTimeout(loop, 150);
   }
@@ -108,23 +122,37 @@
   }
 
   // ── 개 소리 — 받은 소리 조각(sounds/cafe) ──
+  function decode(n, ok, bad) {
+    var p = raw[n] || fetch('sounds/cafe/' + n + '.mp3?v=1').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    p.then(function (ab) {
+      var pr = ctx.decodeAudioData(ab, ok, bad);   // 예전 사파리는 되부르기만
+      if (pr && pr.catch) pr.catch(function () {});
+    }).catch(bad);
+  }
   function loadClips() {
     if (loaded) return; loaded = true;
     Object.keys(CLIPS).forEach(function (k) {
-      CLIPS[k].forEach(function (n) {
-        fetch('sounds/cafe/' + n + '.mp3?v=1').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-          var ok = function (b) { (buf[k] = buf[k] || []).push(b); };
-          var pr = ctx.decodeAudioData(ab, ok, function () {});   // 예전 사파리는 되부르기만
-          if (pr && pr.catch) pr.catch(function () {});
-        }).catch(function () {});
-      });
+      CLIPS[k].forEach(function (n) { decode(n, function (b) { (buf[k] = buf[k] || []).push(b); }, function () {}); });
     });
+    if (SHOPPAGE) decode('bgm', function (b) { bgmBuf = b; bgmState = 'ok'; }, function () { bgmState = 'none'; });
+  }
+  function musicVol() { return bgmBuf ? BGM_VOL : SYN_VOL; }
+  function startFile() {   // 받은 곡 — 12마디를 이어 돎
+    var t = ctx.currentTime + 0.02, s = ctx.createBufferSource();
+    s.buffer = bgmBuf; s.loop = true; s.loopStart = BGM_LOOP[0]; s.loopEnd = Math.min(BGM_LOOP[1], bgmBuf.duration);
+    s.connect(musicBus); s.start(t, BGM_LOOP[0]); fileSrc = s;
+    musicBus.gain.cancelScheduledValues(t); musicBus.gain.setValueAtTime(musicBus.gain.value, t); musicBus.gain.linearRampToValueAtTime(BGM_VOL, t + 0.6);
+  }
+  function duck(t, dur) {   // 짖기·낑낑 동안 음악을 잠깐 더 낮춤
+    var p = duckG.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
+    p.linearRampToValueAtTime(0.35, t + 0.04); p.setValueAtTime(0.35, t + dur); p.linearRampToValueAtTime(1, t + dur + 0.35);
   }
   function clip(k, t, rate, vol) {
     var l = buf[k]; if (!ctx || !l || !l.length) return 0;
     var b = l[Math.floor(Math.random() * l.length)], s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol;
     s.connect(g); g.connect(sfxBus); s.start(t);
+    if (k !== 'pop') duck(t, b.duration / rate);
     return b.duration / rate;
   }
   function live() { if (!ctx) return false; if (ctx.state === 'suspended') ctx.resume(); return true; }
@@ -136,10 +164,14 @@
       gen++;
       if (playing) { S.calm(); return; }
       playing = true; var t = ctx.currentTime + 0.05;
-      nextBar = t; barIdx = 0; musicBus.gain.cancelScheduledValues(t); musicBus.gain.setValueAtTime(0, t); musicBus.gain.linearRampToValueAtTime(0.55, t + 1.5);
+      nextBar = t; barIdx = 0; musicBus.gain.cancelScheduledValues(t); musicBus.gain.setValueAtTime(0, t); if (!bgmBuf && bgmState !== 'loading') musicBus.gain.linearRampToValueAtTime(SYN_VOL, t + 1.5);
       loop();
     },
-    calm: function () { if (!ctx) return; var t = ctx.currentTime; crowdOn = false; ramp(crowdBus.gain, 0, t, 0.6); ramp(musicBus.gain, 0.55, t, 0.8); },
+    calm: function () { if (!ctx) return; var t = ctx.currentTime; crowdOn = false; ramp(crowdBus.gain, 0, t, 0.6); ramp(musicBus.gain, musicVol(), t, 0.8); },
+    type: function () {   // 인트로 글자 타자 — 아주 작은 '톡'
+      if (!ctx || ctx.currentTime - lastType < 0.035) return; var t = ctx.currentTime; lastType = t;
+      blip(1700 + Math.random() * 500, t, 0.03, 0.07, 'triangle');
+    },
     tick: function (n) { if (!ctx) return; var t = ctx.currentTime; blip(n === 1 ? 990 : 880, t, 0.16, 0.5); blip(n === 1 ? 1980 : 1760, t, 0.06, 0.12, 'triangle'); },
     arm: function () { if (init() && ctx.state === 'suspended') ctx.resume(); },   // 소리만 열어 둠(한 판 더 — 음악 없이 끝 효과만)
     go: function () {   // 시작 '땡'
@@ -149,7 +181,7 @@
     peak: function () {   // 피크타임 웅성웅성 — 지금은 꺼 둠(CROWD)
       if (!CROWD || !ctx || !playing || crowdOn) return; var t = ctx.currentTime;
       crowdOn = true; yipT = t + 0.4; if (!crowdNodes) crowdStart(t);
-      ramp(crowdBus.gain, 0.85, t, 1.4); ramp(musicBus.gain, 0.4, t, 1.4);
+      ramp(crowdBus.gain, 0.85, t, 1.4); ramp(musicBus.gain, musicVol() * 0.73, t, 1.4);
     },
     end: function () {   // 30초 끝 — 호루라기 '삐익' + 반짝 오름 화음, 웅성거림·음악이 잦아듦
       if (!ctx) return; var t = ctx.currentTime;
@@ -185,6 +217,7 @@
     setTimeout(function () {
       if (g !== gen) return;
       playing = false; clearTimeout(timer);
+      if (fileSrc) { try { fileSrc.stop(); } catch (e) {} fileSrc = null; }
       if (crowdNodes) { crowdNodes.forEach(function (n) { try { n.stop(); } catch (e) {} }); crowdNodes = null; }
     }, ms);
   }

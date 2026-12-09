@@ -15,7 +15,8 @@
     ['여, 연습한 대로만 하면 프로 바리스타야! 오늘 매출 최고 기록 찍어 볼게!', '히잉, 다들 나만 쳐다보는 것 같아... 실수해서 간식 깎이면 어떡하지?'],   // 소심한 노력파
     ['에헴, 바리스타는 원래 여유가 생명이지. 급할 거 하나도 없어, 천천히 와.', '헉, 숨이 턱까지 차오른다! 15초만 버티면 진짜 간식 주는 거 맞지?!']   // 여유만만 베짱이
   ];
-  var SAY_MS = 2700;   // 두 문장짜리라 한 마디에 2.7초
+  var SPD = 1.5;   // 12/09 가르시아 "인트로가 너무 기니까 지금보다 1.5배 빠르게" — 모든 시간을 이것으로 나눔
+  var SAY_MS = 2700 / SPD, CNT = 800 / SPD;   // 한 마디 · 3·2·1 한 칸
 
   function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
   function css() {
@@ -33,7 +34,7 @@
       '.ci-say.on { transform: scale(1); opacity: 1; }',
       '.ci-say::after { content: ""; position: absolute; left: 50%; top: -9px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }',
       '.ci-num { position: absolute; left: 50%; top: 50%; font: 900 96px/1 Pretendard, system-ui, sans-serif; color: #fff; text-shadow: 0 4px 0 #7a4a2a, 0 8px 24px rgba(0,0,0,.4); transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none; }',
-      '.ci-num.on { animation: ci-pop .9s ease-out forwards; }',
+      '.ci-num.on { animation: ci-pop .6s ease-out forwards; }',
       '@keyframes ci-pop { 0% { transform: translate(-50%,-50%) scale(1.8); opacity: 0; } 18% { transform: translate(-50%,-50%) scale(1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%,-50%) scale(.8); opacity: 0; } }',
       '@media (prefers-reduced-motion: reduce) { .ci-win, .ci-win.on, .ci-win.off { transition: opacity .3s; transform: none; } .ci-num.on { animation: ci-fade .9s forwards; } @keyframes ci-fade { 0%, 80% { opacity: 1; transform: translate(-50%,-50%); } 100% { opacity: 0; transform: translate(-50%,-50%); } } }'
     ].join('\n');
@@ -89,7 +90,7 @@
         var win = document.createElement('div'); win.className = 'ci-win';
         var cv = document.createElement('canvas'), S = Math.min(window.devicePixelRatio || 1, 3);
         var line = document.createElement('div'); line.className = 'ci-tagline'; line.textContent = '바리스타 ' + (o.name || '우리 개');
-        var say = document.createElement('div'); say.className = 'ci-say'; say.setAttribute('aria-live', 'polite');
+        var say = document.createElement('div'); say.className = 'ci-say'; say.setAttribute('role', 'status');   // 타자 중엔 aria-label(다 쓴 문장)만 읽힘
         var num = document.createElement('div'); num.className = 'ci-num';
         win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
         document.body.appendChild(bg);
@@ -105,7 +106,7 @@
         var g = cv.getContext('2d');
         var lines = TALKS[Math.floor(Math.random() * TALKS.length)].slice();
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
-        var TALK = lines.length * SAY_MS + 300, ZOOM = 900;
+        var TALK = lines.length * SAY_MS + 200, ZOOM = 600;
         function at(ms, f) { timers.push(setTimeout(f, ms)); }
         function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
         function draw(now) {
@@ -122,23 +123,32 @@
           g.restore();
           if (phase !== 'gone') raf = requestAnimationFrame(draw);
         }
-        function speak(i) {
+        function speak(i) {   // 타자 치듯 한 글자씩(12/09 가르시아 "인트로 글씨를 타자치는 효과로") — 남은 글자는 숨겨 둬 말풍선 크기는 처음부터 그대로
           say.classList.remove('on');
-          at(REDUCE ? 0 : 90, function () { say.textContent = lines[i]; say.classList.add('on'); });
+          at(REDUCE ? 0 : 60, function () { say.classList.add('on'); typeIn(say, lines[i], SAY_MS * 0.55); });
+        }
+        function typeIn(el, txt, ms) {
+          var ch = Array.from(txt), n = 0, step = Math.max(18, Math.min(55, ms / Math.max(1, ch.length)));
+          function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+          function show() { el.innerHTML = esc(ch.slice(0, n).join('')) + '<span style="visibility:hidden">' + esc(ch.slice(n).join('')) + '</span>'; }
+          el.setAttribute('aria-label', txt);
+          if (REDUCE) { n = ch.length; show(); return; }
+          show();
+          (function next() { if (n >= ch.length) return; n++; show(); if (ch[n - 1] !== ' ') snd('type'); at(step, next); })();
         }
         function zoomOut() {
           if (phase !== 'talk') return; phase = 'zoom'; outAt = performance.now();
           say.classList.remove('on'); line.textContent = '피크타임 준비 완료!';
-          at(ZOOM + 250, count);
+          at(ZOOM + 170, count);
         }
         function count() {
           if (phase === 'count' || phase === 'gone') return; phase = 'count';
           timers.forEach(clearTimeout); timers = [];
           win.classList.remove('on'); win.classList.add('off'); bg.classList.add('out');
           [3, 2, 1].forEach(function (n, i) {
-            at(250 + i * 800, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
+            at(170 + i * CNT, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
           });
-          at(250 + 3 * 800 - 150, finish);
+          at(170 + 3 * CNT - 100, finish);
         }
         function finish() {
           snd('go'); phase = 'gone'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
@@ -148,8 +158,8 @@
         bg.addEventListener('pointerdown', function (e) { e.preventDefault(); if (phase === 'talk' || phase === 'zoom') count(); });
         raf = requestAnimationFrame(draw);
         requestAnimationFrame(function () { win.classList.add('on'); });
-        lines.forEach(function (_, i) { at(350 + i * SAY_MS, function () { speak(i); }); });
-        at(350 + TALK, zoomOut);
+        lines.forEach(function (_, i) { at(230 + i * SAY_MS, function () { speak(i); }); });
+        at(230 + TALK, zoomOut);
       });
     });
   }
@@ -160,8 +170,8 @@
     return new Promise(function (done) {
       var bg = document.createElement('div'); bg.className = 'ci-bg out';
       var num = document.createElement('div'); num.className = 'ci-num'; bg.appendChild(num); document.body.appendChild(bg);
-      [3, 2, 1].forEach(function (n, i) { setTimeout(function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); }, i * 800); });
-      setTimeout(function () { snd('go'); bg.remove(); done(); }, 3 * 800 - 150);
+      [3, 2, 1].forEach(function (n, i) { setTimeout(function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); }, i * CNT); });
+      setTimeout(function () { snd('go'); bg.remove(); done(); }, 3 * CNT - 100);
     });
   }
   window.WalsonCafeIntro = { play: play };
