@@ -384,8 +384,8 @@
 <script src="showrooms-data.js?v=2"></script>
 <script src="azit-room.js?v=66"></script>
 <script src="walk-stars.js?v=33"></script>
-<script src="star-memory.js?v=9"></script>
-<script src="star-card.js?v=9"></script>
+<script src="star-memory.js?v=10"></script>
+<script src="star-card.js?v=10"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="walk-edit.js?v=8"></script>
 <script src="walk-map.js?v=2"></script>
@@ -813,6 +813,8 @@ function paintRecord(i, s, o) {
   const km = WalsonStore.kmShown(w); if (km) bits.push((Math.round(km * 10) / 10) + 'km');
   if (Number(w.sniff) > 0) bits.push('킁킁 ' + Math.min(5, Number(w.sniff)) + '/5');
   if (Number(w.poop) > 0) bits.push('응가 ' + Number(w.poop));
+  if (Number(w.newRoadM) > 0) bits.push('새 길 ' + roadM(w.newRoadM));   // 켜고 걸으면 더(12/09, walk-merit.js)
+  if (Array.isArray(w.parks) && w.parks[0]) bits.push(w.parks[0].n || '공원');
   $('fbot').innerHTML = '<p class="fnums">' + esc(bits.map((x) => x.replace(/ /g, ' ')).join(' · ')) + '</p>' +   // "응가 1"처럼 한 칸은 안 끊기게
     '<button type="button" class="frl" id="frl">기록 보기 ›</button>';
   sumOf = s;
@@ -984,6 +986,7 @@ $('ftrack').addEventListener('click', (e) => {
 // ── 기록 요약 판(12/01 가르시아 "기록 보기 누르면 이 화면에서 요약된 거 보게 · 공유는 별자리로") ──
 // 예전엔 [기록 보기 ›]가 walk-history.html 그날 창(영수증)으로 넘어갔다. 이제 이 화면에서 아래 판으로: 겹친 사진 · 한 문장 · 숫자 · [공유 사진 만들기]
 var sumOf = null, sumPics = [], sumMapOff = null;
+function roadM(m) { m = Number(m) || 0; return m >= 1000 ? (Math.round(m / 100) / 10) + 'km' : m + 'm'; }
 const FEEL = { enough: '충분했어요', short: '조금 아쉬워요' };
 function openSum() {
   const s = sumOf; if (!s) return;
@@ -994,6 +997,8 @@ function openSum() {
   if (Number(w.sniff) > 0) rows.push(['킁킁', Math.min(5, Number(w.sniff)) + '/5']);
   if (w.poop != null && w.poop !== '') rows.push(['응가', Number(w.poop) > 0 ? Number(w.poop) + '번 치움' : '안 쌌어요']);
   if (FEEL[w.feel]) rows.push(['충분했나요', FEEL[w.feel]]);
+  if (Number(w.newRoadM) > 0) rows.push(['새 길', roadM(w.newRoadM)]);   // 12/09 walk-merit.js
+  (Array.isArray(w.parks) ? w.parks : []).forEach((p) => rows.push(['공원', (p.n || '공원') + ' ' + p.min + '분']));
   sh.innerHTML = '<span class="gr" aria-hidden="true"></span><h3>' + esc(dayText(s.date)) + '</h3><p class="sub">' + esc($('t2').textContent) + '</p>' +
     '<div class="ph" id="fsum-ph" hidden></div>' +
     (say ? '<p class="say">' + esc(say.textContent) + (my && my.line ? '<q>' + esc(my.line) + '</q>' : '') + '</p>' : '') +
@@ -1380,6 +1385,19 @@ function start3d(renderer) {
         ? { p, size: 6 + 5 * S.starSize(it.min), col: S.todOf(it.h).c.map((v) => v / 255), bright: 0.95, phase: rr() * 6.3 }
         : { p, size: 6 + rr() * 3, col: [1, 0.94, 0.8], bright: 0.9, phase: rr() * 6.3 });
     }
+    // 새 길 별가루(12/09 walk-merit.js) — 처음 걸어 본 길이 있던 산책 별 둘레에 옅은 금빛 점 넷
+    const dusted = new Set();   // 그날 첫 산책은 뼈대 점 둘쯤을 켜서 — 산책 하나에 한 번만
+    const dustAround = (c, w) => {
+      if (!w || !(Number(w.newRoadM) > 0) || dusted.has(w)) return;
+      dusted.add(w);
+      const dr = S.rng(Math.round(Number(w.newRoadM)) + (Number(w.startedAt) || 0) % 9973);
+      for (let q = 0; q < 4; q++) {
+        const a = q * 1.57 + dr() * 1.2, d = 1.3 + dr() * 0.9;
+        list.push({ p: new THREE.Vector3(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 0), size: 2.4 + dr() * 1.6, col: [1, 0.9, 0.62], bright: 0.85, phase: dr() * 6.3 });
+      }
+    };
+    pts.forEach((s, k) => { if (k < n && md.stars[k] && !sleeping) dustAround(at(s), md.stars[k].walk); });
+    if (!sleeping) O.forEach((p, k) => { const it = ovs && ovs[k]; if (p && it) dustAround(p, it.walk); });
     if (list.length) g.add(pointsOf(list));
     const lp = [];
     edges.forEach(([a, b]) => { if (Math.max(a, b) < n) lp.push(at(pts[a]), at(pts[b])); });
