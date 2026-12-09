@@ -9386,6 +9386,7 @@
     $('sx-card').classList.toggle('end', !!g); $('shopx').classList.toggle('pop', !!g);   // 끝 판은 화면 가운데 창(방 칸보다 길어서)
     $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
+    $('sx-x').hidden = !g;
     $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     $('shopx').hidden = false;
   }
@@ -9489,6 +9490,10 @@
       '.sh-fv[hidden] { display: none; }',
       '.sx-res { align-self: center; margin-top: 2px; padding: 6px 10px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-res[hidden] { display: none; }',
+      '.sx-card { position: relative; }',
+      '.sx-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); }',
+      '.sx-x[hidden] { display: none; }',
+      '.sx-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }',
       '@keyframes shfv { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }',
       '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
@@ -9593,6 +9598,9 @@
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
+    var cx = el('button', 'sx-x'); cx.type = 'button'; cx.id = 'sx-x'; cx.hidden = true; cx.setAttribute('aria-label', '닫기');   // 영업 종료 창 닫기(12/09 가르시아 "종료하면 화면닫기 버튼도") — 처음 판(영업 시작)으로
+    cx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; card.insertBefore(cx, card.firstChild);
+    cx.addEventListener('click', function () { shCover(null); });
     cov.appendChild(card); stage.appendChild(cov);
     var fv = el('button', 'sh-fv', '피버! 눌러서 쉬기'); fv.type = 'button'; fv.id = 'sh-fv'; fv.hidden = true; stage.appendChild(fv);
     fv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); shFeverGo(); });
