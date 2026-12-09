@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[동네] 탭 다시 짜기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/09 가르시아 "동네 탭 구성도 평가해봐" → "제안하는 구성대로 시안 만들어봐".
+     제안: ① 처음 열 때 이 휴대폰의 마지막 산책 시작점 둘레(이 휴대폰에서만 읽음) — 기록이 없으면 [내 위치에서 보기] 하나
+     ② 위 칩은 펼친 한 줄 [남긴 자리]·[공원]·[병원]·[화장실] — '갈 곳 3/5' 접는 칸·그림 강아지 칩 없앰(그림 강아지는 톱니 판)
+     ③ 아래 판 = 이 달 산책 한 줄(들른 공원·남긴 자리) + 빨간 [급할 때] — [지금 화면]·[QR 찍기] 칩·규칙 설명 문장 뺌
+     ④ 오른쪽은 톱니·내 위치·[산책]만(+− 뺌 — 두 손가락 확대).
+     지도는 그림(가짜 길·가짜 자리) — 실제 동네 좌표 없음. 저장소·서버·위치 안 씀. */
+  :root {
+    --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
+    --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; --hl: #f0b72f; --hl-ink: #3a2c14;
+    --sos: #c9483b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: #ddd2c4; }
+  .sx { position: sticky; top: 0; z-index: 50; background: #2a2420; color: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sx b { font-size: 14px; margin-right: 4px; }
+  .sx button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; }
+  .note { max-width: 420px; margin: 12px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .note ol { margin: 6px 0 0; padding-left: 20px; }
+
+  .phone { position: relative; width: 390px; max-width: 100%; height: 760px; margin: 14px auto 40px; overflow: hidden; border-radius: 28px; background: #efe6d8; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+  .map svg.base { position: absolute; left: -200px; top: -200px; width: 790px; height: 1160px; }
+  .layer { position: absolute; left: -200px; top: -200px; width: 790px; height: 1160px; pointer-events: none; }
+  .layer > * { pointer-events: auto; }
+
+  /* 지도 위 표시 */
+  .pt { position: absolute; transform: translate(-50%, -50%); border: 0; padding: 0; cursor: pointer; background: none; }
+  .mk { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .mk.old { opacity: .45; }
+  .pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,.25); color: #fff; }
+  .pin svg { width: 17px; height: 17px; }
+  .pin.park { background: #5f9a5a; } .pin.park.went { box-shadow: 0 0 0 3px #f0b72f, 0 2px 5px rgba(0,0,0,.25); }
+  .pin.vet { background: #d0697e; } .pin.wc { background: #8a7fb5; }
+  .plabel { position: absolute; transform: translate(-50%, 0); margin-top: 18px; font-size: 12px; font-weight: 800; color: #3b5a37; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(59,130,246,.18); }
+  .pop { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 22px)); background: var(--panel); border-radius: 12px; padding: 9px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; }
+  .pop small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+
+  /* 위 칩 한 줄 */
+  .chips { position: absolute; left: 0; right: 58px; top: 14px; z-index: 10; display: flex; gap: 6px; overflow-x: auto; padding: 0 0 4px 14px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.1); cursor: pointer; }
+  .chip i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+  .chip span { font-weight: 500; color: var(--ink-soft); }
+  .chip[aria-pressed="false"] { background: rgba(255,250,243,.75); color: var(--ink-soft); }
+  .chip[aria-pressed="false"] i { opacity: .3; }
+  .chip.mine[aria-pressed="true"] { background: var(--hl); border-color: var(--hl); color: var(--hl-ink); }
+  .chip.mine[aria-pressed="true"] span { color: var(--hl-ink); }
+
+  .rbtn { position: absolute; right: 12px; z-index: 10; width: 42px; height: 42px; border-radius: 12px; border: 0; background: var(--panel); color: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.14); cursor: pointer; font: inherit; font-size: 22px; }
+  .rbtn svg { width: 22px; height: 22px; }
+  .walkbtn { position: absolute; right: 14px; z-index: 10; width: 66px; height: 66px; border-radius: 50%; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 4px 12px rgba(0,0,0,.22); cursor: pointer; }
+  .walkbtn svg { width: 22px; height: 22px; }
+
+  /* 기록 없을 때 가운데 */
+  .empty { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 9; background: var(--panel); border-radius: 18px; padding: 18px 20px; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.15); width: 270px; }
+  .empty p { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+  .empty button { width: 100%; height: 48px; border-radius: 14px; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+  .empty button svg { width: 20px; height: 20px; }
+
+  /* 아래 판 */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 12; background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.1); transition: max-height .3s; max-height: 96px; overflow: hidden; }
+  .sheet.open { max-height: 470px; }
+  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: #d8c8b4; margin: 8px auto 4px; }
+  .sline { display: flex; align-items: center; gap: 8px; padding: 6px 14px 14px; }
+  .sum { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+  .sum b { display: block; font-size: 16px; font-weight: 800; }
+  .sum small { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
+  .sos { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--sos); color: #fff; font: inherit; font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .sos svg { width: 17px; height: 17px; }
+  .sos[aria-pressed="true"] { box-shadow: 0 0 0 3px #f3c5bf; }
+  .sheet:not(.open) .list { visibility: hidden; }
+  .list { list-style: none; margin: 0; padding: 0 14px 14px; max-height: 360px; overflow-y: auto; }
+  .list h4 { margin: 10px 0 6px; font-size: 14px; color: var(--ink-soft); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--panel-border); }
+  .row .ic { width: 30px; height: 30px; flex: none; }
+  .row .tx { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+  .row .tx small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+  .row .go { flex: none; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .row .go.call { background: var(--sos); border-color: var(--sos); color: #fff; }
+
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 14; height: 64px; background: var(--panel); border-top: 1px solid var(--panel-border); display: flex; }
+  .tabbar div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); gap: 2px; }
+  .tabbar div.on { color: var(--hl-ink); }
+  .tabbar div.on b { background: var(--hl); border-radius: 12px; padding: 4px 16px; }
+  .tabbar b { font-weight: 700; }
+
+  /* 지금 모습(비교) */
+  .old .chips, .old .sheet .sline, .old .list { display: none; }
+  .oldui { display: none; }
+  .old .oldui { display: block; }
+  .ochip { position: absolute; left: 14px; top: 14px; z-index: 10; height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .ochip i { width: 18px; height: 18px; border-radius: 50%; background: #5f9a5a; }
+  .osheet { padding: 4px 14px 12px; }
+  .osheet .t { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .osheet .t span { color: var(--accent); font-size: 14px; }
+  .osheet .cs { display: flex; gap: 6px; }
+  .osheet .cs em { font-style: normal; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--panel-border); display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; }
+  .osheet .cs em.r { color: var(--sos); border-color: #f0c3bd; }
+  .ozoom { position: absolute; right: 12px; z-index: 10; width: 42px; height: 42px; border-radius: 12px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
+</style>
+</head>
+<body>
+<div class="sx" role="group" aria-label="시안 보기">
+  <b>[동네] 탭</b>
+  <button type="button" data-v="new" aria-pressed="true">제안</button>
+  <button type="button" data-v="old" aria-pressed="false">지금</button>
+  <span style="width:8px"></span>
+  <button type="button" data-d="has" aria-pressed="true">기록 있음</button>
+  <button type="button" data-d="none" aria-pressed="false">처음</button>
+  <a href="sian.html">시안 모음 ›</a>
+</div>
+<div class="note">
+  지도는 가짜 그림이에요(실제 동네·좌표 아님). 끌어서 둘러보고, 칩·표시·아래 판·[급할 때]를 눌러 보세요.
+  <ol>
+    <li>처음 열 때 이 휴대폰의 <b>마지막 산책 시작점</b> 둘레로 — 이 휴대폰 기록만 읽고 어디로도 안 보냄. 기록이 없으면 가운데 [내 위치에서 보기] 하나</li>
+    <li>위 칩은 펼친 한 줄 — 남긴 자리 · 공원 · 병원 · 화장실. '갈 곳 3/5' 접는 칸·그림 강아지 칩은 뺌(그림 강아지는 톱니 판)</li>
+    <li>아래 판 = 이 달 산책 한 줄(들른 공원·남긴 자리) + 빨간 [급할 때]. [지금 화면]·[QR 찍기] 칩·설명 문장은 뺌</li>
+    <li>오른쪽은 톱니 · 내 위치 · [산책]만(+− 뺌)</li>
+  </ol>
+</div>
+
+<div class="phone" id="phone">
+  <div class="map" id="map">
+    <svg class="base" viewBox="0 0 790 1160" aria-hidden="true">
+      <rect width="790" height="1160" fill="#efe6d8"/>
+      <path d="M-20 880 C 160 820, 300 900, 460 840 S 720 760, 820 800 L 820 960 C 700 930, 520 1000, 380 990 S 90 960, -20 1010 Z" fill="#bcd6e6"/>
+      <path d="M150 300 h170 v120 h-170 z" fill="#cfe2c2" rx="18"/>
+      <ellipse cx="560" cy="520" rx="120" ry="80" fill="#cfe2c2"/>
+      <path d="M260 640 h120 v90 h-120 z" fill="#cfe2c2"/>
+      <path d="M520 220 h100 v80 h-100 z" fill="#cfe2c2"/>
+      <g stroke="#fffaf3" stroke-linecap="round" fill="none">
+        <path d="M-20 460 C 200 470, 420 430, 820 450" stroke-width="16"/>
+        <path d="M400 -20 C 390 300, 430 600, 400 1180" stroke-width="16"/>
+        <path d="M-20 200 L 820 230" stroke-width="9"/>
+        <path d="M-20 620 L 820 600" stroke-width="9"/>
+        <path d="M180 -20 L 220 1180" stroke-width="9"/>
+        <path d="M640 -20 L 600 1180" stroke-width="9"/>
+        <path d="M-20 760 L 820 740" stroke-width="7"/>
+        <path d="M280 120 L 520 360" stroke-width="6"/>
+      </g>
+      <g fill="#e4d8c6">
+        <rect x="240" y="480" width="60" height="44" rx="4"/><rect x="460" y="300" width="70" height="50" rx="4"/>
+        <rect x="440" y="650" width="80" height="60" rx="4"/><rect x="90" y="520" width="56" height="70" rx="4"/>
+        <rect x="660" y="640" width="70" height="56" rx="4"/><rect x="240" y="250" width="40" height="30" rx="4"/>
+      </g>
+    </svg>
+    <div class="layer" id="layer"></div>
+  </div>
+
+  <!-- 제안 -->
+  <div class="chips" id="chips" role="group" aria-label="지도에 보일 것"></div>
+  <button type="button" class="rbtn" style="top:12px" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button type="button" class="rbtn" id="locbtn" style="top:62px" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <div class="oldui">
+    <div class="ochip"><i></i>갈 곳 3/5 ▼</div>
+    <div class="ozoom" style="top:112px">+</div><div class="ozoom" style="top:162px">−</div>
+  </div>
+  <button type="button" class="walkbtn" id="walkbtn" aria-label="산책 나가기"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="18" cy="10" r="2"/></svg>산책</button>
+
+  <div class="empty" id="empty" hidden>
+    <p>어디서 걸어요?</p>
+    <button type="button" id="empty-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>내 위치에서 보기</button>
+  </div>
+
+  <section class="sheet" id="sheet">
+    <span class="grab" id="grab"></span>
+    <div class="sline">
+      <button type="button" class="sum" id="sum"></button>
+      <button type="button" class="sos" id="sos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>급할 때</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="oldui osheet">
+      <div class="t">이 화면엔 켠 곳이 없어요 <span>목록 ▲</span></div>
+      <div class="cs"><em>지금 화면</em><em class="r">급할 때</em><em>QR 찍기</em></div>
+    </div>
+  </section>
+
+  <div class="tabbar" aria-hidden="true"><div><b>산책</b></div><div><b>아지트</b></div><div class="on"><b>동네</b></div><div><b>워킹패스</b></div></div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // 가짜 자리(지도 그림 좌표)
+  var PARKS = [
+    { n: '은행나무 공원', x: 235, y: 360, went: 3 },
+    { n: '물가 공원', x: 560, y: 520, went: 1 },
+    { n: '작은 쉼터', x: 320, y: 685, went: 0 },
+    { n: '언덕 놀이터', x: 570, y: 260, went: 0 }
+  ];
+  var VETS = [ { n: '튼튼 동물병원', x: 490, y: 325, d: '650m', hrs: '밤 10시까지' }, { n: '24시 동물 메디컬', x: 690, y: 668, d: '1.4km', hrs: '24시간' } ];
+  var WCS = [ { n: '공원 화장실', x: 200, y: 420 }, { n: '물가 화장실', x: 470, y: 590 }, { n: '역 앞 화장실', x: 118, y: 555 } ];
+  var MARKS = [
+    { k: '응가', c: '#8a5a2b', x: 260, y: 395, day: '어제', min: 12 }, { k: '소변', c: '#e3c048', x: 300, y: 450, day: '어제', min: 6 },
+    { k: '친구', c: '#5d9bd5', x: 395, y: 500, day: '3일 전', min: 20 }, { k: '소변', c: '#e3c048', x: 520, y: 470, day: '3일 전', min: 15 },
+    { k: '응가', c: '#8a5a2b', x: 590, y: 545, day: '5일 전', min: 22 }, { k: '소변', c: '#e3c048', x: 408, y: 610, day: '9일 전', min: 9, old: 1 },
+    { k: '친구', c: '#5d9bd5', x: 230, y: 330, day: '12일 전', min: 18, old: 1 }
+  ];
+  var ON = { mark: true, park: true, vet: true, wc: false };
+  var DATA = 'has', VIEW = 'new', SOS = false;
+  var pan = { x: -15, y: 30 };
+
+  var IC = {
+    park: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 6 11h3l-4 6h6v5h2v-5h6l-4-6h3z"/></svg>',
+    vet: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>',
+    wc: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 8h4v6H9v7H7v-7H6zM14 8h4l2 7h-2v6h-4v-6h-2z"/></svg>'
+  };
+
+  function chips() {
+    var has = DATA === 'has';
+    var defs = [
+      has ? { k: 'mark', t: '남긴 자리', n: MARKS.length, c: '#8a5a2b', mine: 1 } : null,
+      { k: 'park', t: '공원', n: PARKS.length, c: '#5f9a5a' },
+      { k: 'vet', t: '병원', n: VETS.length, c: '#d0697e' },
+      { k: 'wc', t: '화장실', n: WCS.length, c: '#8a7fb5' }
+    ].filter(Boolean);
+    $('chips').innerHTML = defs.map(function (d) {
+      return '<button type="button" class="chip' + (d.mine ? ' mine' : '') + '" data-k="' + d.k + '" aria-pressed="' + !!ON[d.k] + '"><i style="background:' + d.c + '"></i>' + d.t + ' <span>' + d.n + '</span></button>';
+    }).join('');
+  }
+  function draw() {
+    var has = DATA === 'has', h = '';
+    if (VIEW === 'old' || ON.park) PARKS.forEach(function (p, i) {
+      h += '<button type="button" class="pt pin park' + (has && p.went && VIEW === 'new' ? ' went' : '') + '" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="park:' + i + '">' + IC.park + '</button>';
+      h += '<div class="plabel" style="left:' + p.x + 'px;top:' + p.y + 'px">' + p.n + '</div>';
+    });
+    if (VIEW === 'old' || ON.vet || SOS) VETS.forEach(function (p, i) { h += '<button type="button" class="pt pin vet" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="vet:' + i + '">' + IC.vet + '</button>'; });
+    if (VIEW === 'old' || ON.wc) WCS.forEach(function (p, i) { h += '<button type="button" class="pt pin wc" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="wc:' + i + '">' + IC.wc + '</button>'; });
+    if (has && ON.mark && VIEW === 'new') MARKS.forEach(function (m, i) { h += '<button type="button" class="pt mk' + (m.old ? ' old' : '') + '" style="left:' + m.x + 'px;top:' + m.y + 'px;background:' + m.c + '" data-pop="mark:' + i + '"></button>'; });
+    if (VIEW === 'new' && (has || meShown)) h += '<div class="pt me" style="left:' + (has ? 420 : 400) + 'px;top:' + (has ? 470 : 520) + 'px"></div>';
+    $('layer').innerHTML = h;
+    place();
+  }
+  var meShown = false;
+  function place() {
+    var t = 'translate(' + pan.x + 'px,' + pan.y + 'px)';
+    $('layer').style.transform = t; document.querySelector('.base').style.transform = t;
+  }
+  function sheet() {
+    var has = DATA === 'has', went = PARKS.filter(function (p) { return p.went; });
+    if (SOS) {
+      $('sum').innerHTML = '<b>가까운 동물병원</b><small>지금 여는 곳부터</small>';
+      $('list').innerHTML = VETS.map(function (v) {
+        return '<li class="row"><span class="ic pin vet" style="position:static;transform:none">' + IC.vet + '</span><span class="tx">' + v.n + '<small>' + v.d + ' · ' + v.hrs + '</small></span><a class="go call" href="#" onclick="return false">전화</a></li>';
+      }).join('');
+      $('sheet').classList.add('open'); return;
+    }
+    if (has) {
+      $('sum').innerHTML = '<b>12월 들른 공원 ' + went.length + '곳 · 남긴 자리 ' + MARKS.length + '</b><small>누르면 목록 ›</small>';
+      $('list').innerHTML = '<h4>들른 공원</h4>' + went.map(function (p) {
+        return '<li class="row"><span class="ic pin park went" style="position:static;transform:none">' + IC.park + '</span><span class="tx">' + p.n + '<small>이번 달 ' + p.went + '번</small></span><button type="button" class="go" data-fly="' + p.x + ',' + p.y + '">지도</button></li>';
+      }).join('') + '<h4>남긴 자리</h4>' + MARKS.slice(0, 4).map(function (m) {
+        return '<li class="row"><span class="ic" style="display:flex;align-items:center;justify-content:center"><i class="mk" style="display:block;background:' + m.c + '"></i></span><span class="tx">' + m.k + '<small>' + m.day + ' · 산책 ' + m.min + '분째</small></span><button type="button" class="go" data-fly="' + m.x + ',' + m.y + '">지도</button></li>';
+      }).join('');
+    } else {
+      $('sum').innerHTML = '<b>아직 걸은 기록이 없어요</b><small>산책하면 남긴 자리가 여기 쌓여요</small>';
+      $('list').innerHTML = '';
+    }
+  }
+  function render() {
+    $('phone').classList.toggle('old', VIEW === 'old');
+    $('empty').hidden = !(VIEW === 'new' && DATA === 'none' && !meShown);
+    $('sos').setAttribute('aria-pressed', SOS);
+    if (VIEW === 'old') { $('sheet').classList.remove('open'); }
+    chips(); draw(); sheet();
+    $('walkbtn').style.bottom = (VIEW === 'old' ? 64 + 96 + 14 : 64 + 96 + 14) + 'px';
+  }
+
+  // 위 바
+  document.querySelectorAll('.sx button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.v) { VIEW = b.dataset.v; document.querySelectorAll('.sx [data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+      if (b.dataset.d) { DATA = b.dataset.d; meShown = false; SOS = false; pan = DATA === 'has' ? { x: -15, y: 30 } : { x: -10, y: -40 }; document.querySelectorAll('.sx [data-d]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+      $('sheet').classList.remove('open'); render();
+    });
+  });
+  $('chips').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; ON[c.dataset.k] = !ON[c.dataset.k]; render(); });
+  $('sum').addEventListener('click', function () { if (DATA === 'none') return; $('sheet').classList.toggle('open'); });
+  $('grab').addEventListener('click', function () { $('sheet').classList.toggle('open'); });
+  $('sos').addEventListener('click', function () { SOS = !SOS; if (!SOS) $('sheet').classList.remove('open'); render(); });
+  $('empty-loc').addEventListener('click', function () { meShown = true; render(); });
+  $('locbtn').addEventListener('click', function () { meShown = true; pan = DATA === 'has' ? { x: -15, y: 30 } : { x: -10, y: -40 }; render(); });
+  $('list').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-fly]'); if (!g) return;
+    var p = g.dataset.fly.split(',').map(Number); pan = { x: 195 - p[0] + 200, y: 300 - p[1] + 200 };
+    $('sheet').classList.remove('open'); place();
+  });
+  // 표시 누르기 → 작은 말
+  var popEl = null;
+  $('layer').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pop]'); if (!b) return; e.stopPropagation();
+    var s = b.dataset.pop.split(':'), i = +s[1], t = '';
+    if (s[0] === 'park') { var p = PARKS[i]; t = p.n + '<small>' + (DATA === 'has' && p.went ? '이번 달 ' + p.went + '번 들렀어요' : '공원') + '</small>'; }
+    if (s[0] === 'vet') { var v = VETS[i]; t = v.n + '<small>' + v.d + ' · ' + v.hrs + '</small>'; }
+    if (s[0] === 'wc') t = WCS[i].n + '<small>화장실</small>';
+    if (s[0] === 'mark') { var m = MARKS[i]; t = m.k + '<small>' + m.day + ' · 산책 ' + m.min + '분째</small>'; }
+    if (popEl) popEl.remove();
+    popEl = document.createElement('div'); popEl.className = 'pop'; popEl.innerHTML = t;
+    popEl.style.left = b.style.left; popEl.style.top = b.style.top; $('layer').appendChild(popEl);
+  });
+  // 끌어 둘러보기
+  var drag = null;
+  $('map').addEventListener('pointerdown', function (e) { if (e.target.closest('[data-pop]')) return; drag = { x: e.clientX, y: e.clientY, p: { x: pan.x, y: pan.y }, moved: false }; });
+  window.addEventListener('pointermove', function (e) {
+    if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    pan = { x: Math.max(-400, Math.min(200, drag.p.x + dx)), y: Math.max(-560, Math.min(200, drag.p.y + dy)) }; place();
+  });
+  window.addEventListener('pointerup', function () { if (drag && !drag.moved && popEl) { popEl.remove(); popEl = null; } drag = null; });
+  render();
+})();
+</script>
+</body>
+</html>
