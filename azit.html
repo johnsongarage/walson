@@ -1029,7 +1029,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
-<script src="cafe-intro.js?v=4"></script>
+<script src="cafe-intro.js?v=5"></script>
 <script src="cafe-sound.js?v=3"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -3650,8 +3650,15 @@
         else {
           top = drawDog(t.dog, t.dogId, t.x, t.y);
           ctx.imageSmoothingEnabled = false;
-          var a = t.acc && !(copter && t.dog === host) && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
-          if (a) {   // 머리 꼭대기에(11/24) — 원본이 있으면 곱게(11/26)
+          var brt = SHOP && t.dog === host && !(copter && t.dog === host) && SH_PIC.beret;   // 멍카페 바리스타 — 머리 장식 대신 베레모(12/09 가르시아 "바리스타 모자 베레모로")
+          var a = !brt && t.acc && !(copter && t.dog === host) && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
+          if (brt) {
+            var bhp = headPoint(t.dog, t.dogId, t.x, top), bhd = heads[t.dog.cutId || t.dogId], bb = t.dog.box;
+            var rw = Math.max(10, (bhd && bb ? bhd.hw * bb.w : 18) * 0.92), rh = rw * brt.height / brt.width, fl = t.dog.flip ? -1 : 1;
+            ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.translate(bhp.x + fl * rw * 0.05, bhp.y + rh * 0.5); ctx.rotate(fl * 0.12); ctx.scale(fl, 1);
+            ctx.drawImage(brt, -rw / 2, -rh, rw, rh); ctx.restore();
+          } else if (a) {   // 머리 꼭대기에(11/24) — 원본이 있으면 곱게(11/26)
             var head = headPoint(t.dog, t.dogId, t.x, top);
             if (ahd) { ctx.imageSmoothingEnabled = true; ctx.drawImage(ahd.b, Math.round(head.x - ahd.w / 2), Math.round(head.y) + 4 - ahd.h, ahd.w, ahd.h); }
             else ctx.drawImage(a, Math.round(head.x - a.width / 2), Math.round(head.y) + 4 - a.height);
@@ -8371,7 +8378,7 @@
   var SH_MENU = [{ e: '🥧', n: '개파이', img: 'pie' }, { e: '☕', n: '멍푸치노', img: 'puccino' }, { e: '🍠', n: '고구마 라떼', img: 'latte' }, { e: '🥤', n: '아이스 아메리카노', s: '아아', img: 'americano' }];
   var SH_MENU_LV4 = 4, SH_PIC = {};
   function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
-  if (SHOP || (HE && HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
+  if (SHOP || (HE && HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell', 'beret'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
   function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
     var im = SH_PIC[n]; if (!im) return false;
     var k = sz / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;

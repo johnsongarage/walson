@@ -5,7 +5,7 @@
    창·말·카운트다운은 이 파일 한 곳. 누르면 바로 3·2·1로. 동작 줄이기면 당기기·흔들림 없이 차례만. */
 (function () {
   var V = '1';
-  var BOW = 'icons/soft/shop/bow.webp?v=' + V, TAG = 'icons/soft/shop/tag.webp?v=' + V;
+  var BOW = 'icons/soft/shop/bow.webp?v=' + V, TAG = 'icons/soft/shop/tag.webp?v=' + V, BERET = 'icons/soft/shop/beret.webp?v=' + V;   // 베레모(12/09 가르시아 "바리스타 모자 베레모로")
   var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 피크타임 혼잣말 — 한 판에 두 마디(큰소리 → 허둥지둥), 성격 다섯 중 아무거나(12/09 가르시아 "2문장으로 · 견종별로 하지 말고 랜덤")
   var TALKS = [
@@ -41,13 +41,16 @@
   }
 
   // 우리 개 + 나비넥타이 + 명찰 한 장(원래 크기 그림 좌표) — 머리(head: hx·hy·hw 비율) 아래 턱 자리에
-  function dressed(o, bow, tag, U) {
+  function dressed(o, bow, tag, U, beret) {
     var im = o.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     var hd = o.head || { hx: 0.5, hy: 0.04, hw: 0.7 };
     var hx = hd.hx * w, hw = hd.hw * w;
     var chin = hd.hy * h + Math.min(h * 0.55, hw * 0.92);   // 치비 그림 — 머리 키 ≈ 머리 너비
-    var c = document.createElement('canvas'); c.width = Math.round(w * U); c.height = Math.round(h * U);
-    var g = c.getContext('2d'); g.scale(U, U); g.imageSmoothingEnabled = !o.px; g.drawImage(im, 0, 0, w, h);
+    // 베레모 — 머리 꼭대기에 살짝 눌러 쓰고 오른쪽으로 기울임(위로 넘치면 판을 위로 늘림)
+    var rw = beret ? hw * 0.92 : 0, rh = beret ? rw * beret.height / beret.width : 0, rx = hx + hw * 0.05, rb = hd.hy * h + rh * 0.5;
+    var pad = beret ? Math.max(0, Math.ceil(rh * 1.15 - rb)) : 0;
+    var c = document.createElement('canvas'); c.width = Math.round(w * U); c.height = Math.round((h + pad) * U);
+    var g = c.getContext('2d'); g.scale(U, U); g.translate(0, pad); g.imageSmoothingEnabled = !o.px; g.drawImage(im, 0, 0, w, h);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var tw = 0, th = 0, tx = 0, ty = 0;
     if (tag) {   // 명찰 — 가슴 왼쪽(보는 쪽)
@@ -67,15 +70,19 @@
       var bw2 = hw * 0.5, bh2 = bw2 * bow.height / bow.width;
       g.drawImage(bow, hx - bw2 / 2, chin - bh2 * 0.35, bw2, bh2);
     }
-    return { c: c, U: U, w: w, h: h, fx: hx, fy: (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
+    if (beret) {
+      g.save(); g.translate(rx, rb); g.rotate(0.12);
+      g.drawImage(beret, -rw / 2, -rh, rw, rh); g.restore();
+    }
+    return { c: c, U: U, w: w, h: h + pad, fx: hx, fy: pad + (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
   }
 
   function play(o) {
     o = o || {};
     if (!o.img || !(o.img.naturalWidth || o.img.width)) return countOnly(o);
     css();
-    return Promise.all([load(BOW), load(TAG)]).then(function (a) {
-      var bow = a[0], tag = a[1];
+    return Promise.all([load(BOW), load(TAG), load(BERET)]).then(function (a) {
+      var bow = a[0], tag = a[1], beret = a[2];
       return new Promise(function (done) {
         var bg = document.createElement('div'); bg.className = 'ci-bg';
         bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '멍카페 영업 준비');
@@ -90,11 +97,11 @@
         // 줌은 원본 그림이 버티는 만큼만(12/08 가르시아 "줌잉하니까 화질 깨짐 — 막을 수 없으면 줌인 보류"):
         // 원본 한 점이 화면에서 CAP(CSS 1.3픽셀)보다 커지지 않게. 그만큼 당겨도 몸 전체보다 1.25배가 안 되면 줌 없이 몸 전체로 대사만
         var iw = o.img.naturalWidth || o.img.width, ih = o.img.naturalHeight || o.img.height;
-        var D0 = dressed(o, null, null, 1), CAP = 1.3 * S, zOutS = W0 * 0.9 / Math.max(iw, ih);
+        var D0 = dressed(o, null, null, 1, beret), CAP = 1.3 * S, zOutS = W0 * 0.9 / Math.max(D0.w, D0.h);   // 베레모만큼 위로 늘어난 판
         var zInS = Math.min(W0 / D0.fs, CAP), zoomOn = zInS >= zOutS * 1.25;
         if (!zoomOn) zInS = zOutS;
         var U = Math.max(1, Math.min(Math.ceil(zInS), Math.floor(Math.sqrt(4e6 / (iw * ih)))));   // 명찰·글씨를 또렷하게 — 판은 400만 점까지
-        var D = dressed(o, bow, tag, U);
+        var D = dressed(o, bow, tag, U, beret);
         var g = cv.getContext('2d');
         var lines = TALKS[Math.floor(Math.random() * TALKS.length)].slice();
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
