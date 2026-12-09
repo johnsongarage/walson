@@ -8413,6 +8413,14 @@
   function shStore() { try { localStorage.setItem(SH_KEY, JSON.stringify(SH_SAVE)); } catch (e) { /* 이번 판만 */ } }
   function shSpeed(lv) { return 0.7 * (1 + 0.07 * (lv - 1)); }   // 1단계는 시안보다 30% 느리게, 단계마다 7%씩
   function shGoal(lv) { return 14 + 2 * (lv - 1); }
+  // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — cafe-rush.html diffOf와 같은 규칙.
+  //   느긋함 ease 0~3 — 한 칸에 12% 느리게·목표 −2잔·피버 콤보 −1(5까지). 처음 온 사람은 2칸에서 시작(1단계 10잔·콤보 5에 피버),
+  //   깨면 한 칸 내리고 못 깨면 한 칸 올림. 피버 콤보 기본은 1단계 6 · 2단계 8 · 그 위 10. 판 중에도 손님을 놓칠 때마다 7%씩 느려짐(처음 속도의 75%까지).
+  function shDiff(lv) {
+    var e = SH_SAVE.ease == null ? 2 : SH_SAVE.ease | 0;   // 처음 온 사람은 2칸 느긋하게 시작 — 깰 때마다 한 칸씩 본래 속도로
+    return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
+      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 10) - e) };
+  }
   function shBuzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } }
   function shName() { return myName ? myName + '네 멍카페' : '멍카페'; }
   function shRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -8761,7 +8769,7 @@
       if (!c || c.st !== 'slot' || c.born < 0) continue;
       if (fever) c.born = Math.max(c.born, g.t - c.pat * 0.5);   // 피버 동안은 안 지침
       else if (!c.reg && g.t - c.born > c.pat) {   // 지쳐서 나감
-        g.lost++; g.combo = 0; g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
+        g.lost++; g.combo = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
         shLeave(c, false);
       }
     }
@@ -8816,7 +8824,7 @@
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '💻 …리필 감사', '#6e6054', false, 16); }
     if (!c.want.length) { g.nextSpawn[pk] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; shLeave(c, true); }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); c.pop = nowSec(); }
-    if (!fever && g.combo > 0 && g.combo % SH_FEVER_AT === 0) shFever();
+    if (!fever && g.combo > 0 && g.combo % g.feverAt === 0) shFever();
   }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g; g.feverEnd = g.t + SH_FEVER_MS; g.feverLen = SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
@@ -8852,9 +8860,10 @@
     else if (mood === 'r_proud') SHOP.hop = { t0: nowSec(), sec: 1.2, h: 6, per: 0.3 };
     else host.wag = { t0: nowSec(), sec: 0.8 };
     sayFor(host, mood === 'r_proud' ? pick(['오늘 장사 대박!', '완판이다!']) : mood === 'r_oops' ? '손님들이 화났어…' : '휴… 영업 끝!', 2.4);
-    var clear = g.served >= shGoal(g.lv) && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
+    var clear = g.served >= g.goal && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
     if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
     if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
+    var e0 = SH_SAVE.ease == null ? 2 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(0, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
     shStore();
     g.clear = clear; g.up = up;
     setTimeout(function () { if (SHOP.g === g) shCover(g); }, 1300);
@@ -8876,8 +8885,8 @@
     refreshModel();   // 그사이 받은 옷·사진 그림이 있으면
     SHOP.dogs = []; SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.pops = []; SHOP.flies = []; SHOP.ban = null; SHOP.banQ = []; SHOP.hop = null; SHOP.cpSkip = false;
     hideReact();
-    var lv = SH_SAVE.pick, sp = shSpeed(lv);
-    SHOP.g = { lv: lv, sp: sp, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
+    var lv = SH_SAVE.pick, df = shDiff(lv), sp = df.sp;
+    SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
       feverEnd: 0, fevers: 0, feverOff: true, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
@@ -9081,7 +9090,7 @@
   function shHud() {
     var g = SHOP.g, tEl = $('sh-time'); if (!tEl) return;
     var fever = !!(g && g.on && g.t < g.feverEnd), left = g ? Math.max(0, SH_LEN - g.t) : SH_LEN;
-    var fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : (g.combo % SH_FEVER_AT) / SH_FEVER_AT;
+    var fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : (g.combo % g.feverAt) / g.feverAt;
     var key = Math.ceil(left / 1000) + '|' + (g ? g.score + '|' + g.combo : '') + '|' + Math.round(fg * 50) + '|' + fever;
     if (key === shHudLast) return; shHudLast = key;
     tEl.textContent = '⏱ ' + Math.ceil(left / 1000); tEl.classList.toggle('low', !!g && g.on && left < 5000);
@@ -9096,7 +9105,8 @@
       b.addEventListener('click', function () { SH_SAVE.pick = n; shStore(); shLvRow(); });
       row.appendChild(b);
     })(i);
-    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + shGoal(SH_SAVE.pick) + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    var df = shDiff(SH_SAVE.pick);
+    $('sx-goal').textContent = SH_SAVE.pick + '단계 · ' + df.goal + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
