@@ -322,7 +322,7 @@
 
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
-    [['theme-mono.css?v=2', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']].forEach(function (f) {
+    [['theme-mono.css?v=3', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']].forEach(function (f) {
       if (document.getElementById(f[1])) return;
       if (document.readyState === 'loading' && document.currentScript) {
         document.write('<link rel="stylesheet" id="' + f[1] + '" href="' + f[0] + '">');
