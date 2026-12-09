@@ -8468,7 +8468,12 @@
   function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
   var SH_FEVER_MAX = 2, SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
-  var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
+  var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
+  // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
+  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
+  if (SHOP) Object.keys(SH_EXTRA).forEach(function (id) {
+    loadImg(softBaseSrc(id)).then(function (im) { if (im && im.naturalWidth) { dogSrc[id] = { im: im, px: false }; heads[id] = headOf(im); } });
+  });   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문
   // 12/08 카운터를 놓으며 사장·손님 세 자리는 바닥 칸(i, j)으로 — 사장은 카운터 뒤, 손님은 카운터 앞 한 줄(SH_IJ), 나머지는 예전 화면 점
@@ -8535,14 +8540,22 @@
   // ── 손님 ── st: q 줄(또는 줄로 가는 중) · go 자리로 가는 중 · slot 자리에서 주문 · out 나가는 중
   function shPool() {   // 손님 견종 — 카툰 그림이 있는 견종만(12/09 가르시아 "강아지들에 소프트 카툰 적용", 도트 견종은 안 옴)
     if (!SOFT) return SH_BREEDS;
-    var all = SH_BREEDS.concat(Object.keys(SOFT_PH), SOFT_ONE), seen = {};
-    var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(SOFT_PH[b] || SOFT_ONE.indexOf(b) >= 0); });
+    var all = SH_BREEDS.concat(Object.keys(SOFT_PH), SOFT_ONE, Object.keys(SH_EXTRA)), seen = {};
+    var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(SOFT_PH[b] || SOFT_ONE.indexOf(b) >= 0 || SH_EXTRA[b]); });
     return ok.length ? ok : SH_BREEDS;
   }
   function shBreed() {
+    // 골고루(12/09) — 견종을 한 바퀴 섞은 주머니에서 하나씩 꺼냄: 모든 견종이 한 번씩 나오기 전엔 같은 견종이 다시 안 옴(방금 온 견종은 다음 바퀴 첫머리에도 안 옴)
     var P0 = shPool(), ok = P0.filter(function (b) { return dogSrc[b] && b !== (cur && cur.dog); });
     if (!ok.length) ok = P0.filter(function (b) { return dogSrc[b]; });
-    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : 'poodle';
+    if (!ok.length) return 'poodle';
+    var bag = SHOP.bag = (SHOP.bag || []).filter(function (b) { return ok.indexOf(b) >= 0; });
+    if (!bag.length) {
+      bag = SHOP.bag = ok.slice();
+      for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      if (bag.length > 1 && bag[bag.length - 1] === SHOP.lastB) { t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
+    }
+    return (SHOP.lastB = bag.pop());
   }
   // 특별 손님(12/09 가르시아 "2·3·4단계 손님이랑 별 3개") — 그 단계부터 한 판에 한 번(위 단계에선 모두). 표시는 앱이 그림(이름표) — 새 그림 없음
   //   fluff 솜뭉치 단체(비숑 셋 · 같은 주문 하나 — 한 번 누르면 셋 다) · fickle 변덕쟁이(허스키 · 기다리다 주문을 한 번 바꿈) · picky 까칠이(치와와 · 잘 안 기다리고 틀리게 누르면 바로 💢)
@@ -8568,7 +8581,7 @@
     for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     var dz = AZ.byId(AZ.DOGS, b), d0 = SHOP.pt.door;
     SHOP.ring = nowSec();   // 문 위 종이 딸랑
-    var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz && dz.sizes] || 1,
+    var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz ? dz.sizes : SH_EXTRA[b]] || 1,
       want: w, reg: kind === 'reg', group: kind === 'group', sp: spd ? kind : '', st: 'q', s: -1, al: 0, ent: false, born: -1, pat: 1e9, max: 1e9,
       oi: Math.random() * 2 - 1, oj: Math.random() * 2 - 1, pop: 0, happy: null, outT: 0, gone: false };
     SHOP.dogs.push(c);
