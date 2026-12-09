@@ -240,7 +240,7 @@
     { id: 'nameplate', spr: 'nameplate', face: 'L', wall: 'L', u: 78.6, h: 92, name: '우리 아지트 문패', need: { tour: 1 } },
     // 12/09 공원 소품(켜고 걸으면 더 2단계 — 가르시아 "2단계 공원 소품 프롬프트" → 받은 그림, _dev/park-items.py) — 서로 다른 공원 1·3·5곳(walk-merit.js parks).
     // 96번째부터라 친구에게 가는 방 모습 글자(snapshot)엔 안 실림(내 방에서만). 가로등은 톡 = 켜고 끄기(azit.html parkLampOn), 벤치엔 우리 개가 앉음(SEATS)
-    { id: 'park_bench', spr: 'park_bench', i: 66, j: 60, name: '공원 벤치', need: { parks: 1 }, stash: true },
+    { id: 'park_bench', spr: 'park_bench', i: 66, j: 60, mirror: true, name: '공원 벤치', need: { parks: 1 }, stash: true },
     { id: 'park_lamp', spr: 'park_lamp', i: 88, j: 34, name: '공원 가로등', need: { parks: 3 }, stash: true },
     { id: 'park_tree', spr: 'park_tree', i: 12, j: 86, name: '공원 나무', need: { parks: 5 }, stash: true }
   ];
