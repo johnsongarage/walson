@@ -17,7 +17,8 @@ NAMES = {
 }
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
 SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
-          ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'),
+          ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
