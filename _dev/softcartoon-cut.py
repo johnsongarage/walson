@@ -27,7 +27,11 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('golden', 'pose9', 'golden_pose9.webp'), ('golden', 'copter', 'golden_copter.webp'),
           ('jindo', 'pose9', 'jindo_pose9.webp'), ('jindo', 'copter', 'jindo_copter.webp'),
           ('frenchie', 'pose9', 'frenchie_pose9.webp'), ('frenchie', 'copter', 'frenchie_copter.webp'),
-          ('husky', 'pose9', 'husky_pose9.webp'), ('husky', 'copter', 'husky_copter.webp')]   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('husky', 'pose9', 'husky_pose9.webp'), ('husky', 'copter', 'husky_copter.webp'),
+          ('shiba', 'pose9', 'shiba_pose9.webp'),
+          ('poodle', 'pose9', 'poodle_pose9.webp'), ('poodle', 'copter', 'poodle_copter.webp'),
+          ('schnauzer', 'pose9', 'schnauzer_pose9.webp'), ('schnauzer', 'copter', 'schnauzer_copter.webp'),
+          ('dachs', 'pose9', 'dachshund_pose9.webp'), ('dachs', 'copter', 'dachshund_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
