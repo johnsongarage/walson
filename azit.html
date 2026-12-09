@@ -552,23 +552,20 @@
   .undo-row .more { margin: 0; flex: none; }
 
   /* 방 꾸미기 목차(12/1) — 세 줄, 누르면 꾸미기 판이 그 탭으로(예전엔 고르는 칸이 다 여기 — 접는 칸 하나) */
-  .toc { display: flex; flex-direction: column; gap: 6px; }
+  /* 12/09 가르시아 "같은 레벨이 아니야, 스크롤을 없애줘" → A안: 꾸미기 입구 셋을 같은 크기 타일 한 줄로(아이콘 + 이름만).
+     설명 글은 뺌 — 모은 소품 수는 꾸미기 [소품] 위(#ep-count), 새 소품은 타일 모서리 점, 화면 표시는 방 [⋯] 메뉴로 */
+  .toc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .toc[hidden] { display: none; }
-  .toc-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--panel);
-    border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); padding: 8px 10px; text-align: left; cursor: pointer; }
+  .toc-row { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px;
+    box-sizing: border-box; font: inherit; color: var(--ink); background: var(--panel); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    padding: 8px 4px; cursor: pointer; }
   .toc-row:active { transform: translate(2px, 2px); box-shadow: none; }
-  .toc-pic { flex: none; width: 56px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 2px; }
-  /* 아이콘 자리(12/1 가르시아 "그래픽이 깨지니까 지금은 빼고 아이콘이 들어갈 공간으로") — 아이콘을 받으면 이 칸 가운데에 */
-  .toc-pic.slot-empty::before { content: ''; width: 40px; height: 40px; box-sizing: border-box; border: 2px dashed var(--line-soft, var(--ink-soft)); border-radius: 8px; opacity: .5; }
-  .toc-ic { width: 30px; height: 30px; fill: none; color: var(--ink); stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }   /* 임시 아이콘(12/01) */
-  .toc-pic canvas, .toc-pic img { display: block; max-height: 40px; max-width: 100%; width: auto; image-rendering: pixelated; }
-  .toc-pic.sw { align-items: center; }
-  .toc-pic.sw i { width: 9px; height: 20px; border: 1.5px solid var(--line); border-radius: 2px; }   /* 12/01 "새로 생긴 아이콘 맞게 스킨도 살짝 작게" — 30px 아이콘 칸에 맞춤 */
-  .toc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .toc-tx b { font-size: 16px; font-weight: 900; }
-  .toc-tx small { font-size: 14px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .toc-tx small.new { color: var(--accent); font-weight: 800; }
-  .toc-go { flex: none; font-size: 22px; font-weight: 900; color: var(--ink-soft); line-height: 1; }
+  .toc-row.new::after { content: ''; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--new-dot, #d6453d); border: 2px solid var(--panel); }
+  .toc-pic { flex: none; height: 26px; display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .toc-ic { width: 26px; height: 26px; fill: none; color: var(--ink); stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .toc-pic.sw i { width: 8px; height: 18px; border: 1.5px solid var(--line); border-radius: 2px; }
+  .toc-tx b { font-size: 14px; font-weight: 800; }
+  .ep-count { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
   .box { border: 3px solid var(--line); padding: 10px; background: var(--panel); color: var(--ink); }
   .box[hidden] { display: none; }
   .box-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; font-size: 14px; margin: 12px 0 8px; }
@@ -769,7 +766,7 @@
   .toast.in-room { position: absolute; top: 10px; bottom: auto; z-index: 6; max-width: calc(100% - 120px); pointer-events: none; }
 </style>
 <script src="store.js?v=3"></script>
-<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=25"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=26"></script>
 <script src="site-config.js?v=14"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
@@ -834,7 +831,7 @@
       <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button><button type="button" class="fulledit" id="fulledit">✎ 꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       <button type="button" class="vtbtn" id="vtbtn" aria-expanded="false" aria-label="사진·크게 보기" title="사진·크게 보기">⋯</button>
-      <div class="vtrow" id="vtrow"><button type="button" id="vt-out" aria-label="작게" disabled>−</button><button type="button" id="vt-in" aria-label="크게">+</button><button type="button" id="vt-gif" aria-label="꼬리콥터 짤 만들기" hidden>짤</button><button type="button" id="vt-shot" aria-label="방 사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button></div>
+      <div class="vtrow" id="vtrow"><button type="button" id="vt-out" aria-label="작게" disabled>−</button><button type="button" id="vt-in" aria-label="크게">+</button><button type="button" id="vt-gif" aria-label="꼬리콥터 짤 만들기" hidden>짤</button><button type="button" id="vt-show" aria-label="화면 표시" title="화면 표시" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" id="vt-shot" aria-label="방 사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button></div>
       <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
       <button type="button" class="snapbtn" id="snapbtn" aria-label="방 사진 찍기" title="방 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg></button>
     </div>
@@ -917,6 +914,7 @@
         </div>
         <div class="ep-pane" id="pane-item-item" hidden>
           <div class="ep-tabs" id="ep-tabs" role="tablist" aria-label="소품 종류" hidden></div>
+          <p class="ep-count" id="ep-count"></p>
           <p class="ep-note">누르면 넣어요 · ✓ 다시 누르면 빼요</p>
           <div class="ep-grid" id="ep-off"></div>
           <p class="ep-empty" id="ep-off-empty" hidden></p>
@@ -993,10 +991,9 @@
     <!-- 방 꾸미기 목차(12/1 — 예전엔 고르는 칸이 다 여기 쌓여 소품을 다 받으면 휴대폰 화면 5장 반이었다).
          세 줄(꾸미기 판의 큰 탭과 같은 이름) — 누르면 꾸미기 판이 그 탭으로 열린다 -->
     <div class="toc" id="mine-box" role="group" aria-label="방 꾸미기">
-      <button type="button" class="toc-row" data-tab="dog"><span class="toc-pic" id="toc-dog-pic" aria-hidden="true"><svg class="toc-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8.5 5.5 6c-1 2.5-1 6 .8 8.6"/><path d="M23 8.5 26.5 6c1 2.5 1 6-.8 8.6"/><path d="M8 13c0-3.6 3.6-5.6 8-5.6s8 2 8 5.6v4.6c0 4.4-3.6 7.4-8 7.4s-8-3-8-7.4z"/><circle cx="12.6" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="19.4" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><path d="M14.4 19.2h3.2L16 21z" fill="currentColor"/><path d="M16 21v1.4"/></svg></span><span class="toc-tx"><b>강아지</b><small id="toc-dog"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
-      <button type="button" class="toc-row" data-tab="item"><span class="toc-pic" id="toc-item-pic" aria-hidden="true"><svg class="toc-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 15v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4"/><path d="M5 15a2 2 0 0 1 4 0v3h14v-3a2 2 0 0 1 4 0v7H5z"/><path d="M8 22v3M24 22v3"/></svg></span><span class="toc-tx"><b>소품</b><small id="toc-item"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
-      <button type="button" class="toc-row" data-tab="skin"><span class="toc-pic sw" id="toc-skin-pic"></span><span class="toc-tx"><b>스킨</b><small id="toc-skin"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
-      <button type="button" class="toc-row" id="toc-show-btn" aria-haspopup="dialog"><span class="toc-pic" aria-hidden="true"><svg class="toc-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 16S8 8.5 16 8.5 28.5 16 28.5 16 24 23.5 16 23.5 3.5 16 3.5 16z"/><circle cx="16" cy="16" r="4"/></svg></span><span class="toc-tx"><b>화면 표시</b><small id="toc-show"></small></span><span class="toc-go" aria-hidden="true">›</span></button>
+      <button type="button" class="toc-row" data-tab="dog"><span class="toc-pic" id="toc-dog-pic" aria-hidden="true"><svg class="toc-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8.5 5.5 6c-1 2.5-1 6 .8 8.6"/><path d="M23 8.5 26.5 6c1 2.5 1 6-.8 8.6"/><path d="M8 13c0-3.6 3.6-5.6 8-5.6s8 2 8 5.6v4.6c0 4.4-3.6 7.4-8 7.4s-8-3-8-7.4z"/><circle cx="12.6" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="19.4" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><path d="M14.4 19.2h3.2L16 21z" fill="currentColor"/><path d="M16 21v1.4"/></svg></span><span class="toc-tx"><b>강아지</b></span></button>
+      <button type="button" class="toc-row" data-tab="item" id="toc-item-btn"><span class="toc-pic" id="toc-item-pic" aria-hidden="true"><svg class="toc-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 15v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4"/><path d="M5 15a2 2 0 0 1 4 0v3h14v-3a2 2 0 0 1 4 0v7H5z"/><path d="M8 22v3M24 22v3"/></svg></span><span class="toc-tx"><b>소품</b></span></button>
+      <button type="button" class="toc-row" data-tab="skin"><span class="toc-pic sw" id="toc-skin-pic"></span><span class="toc-tx"><b>스킨</b></span></button>
     </div>
 
     <div class="acts" id="acts"></div>
@@ -3227,7 +3224,7 @@
   var SHOW_KEY = 'walson_azit_show', SHOW_ITEMS = [['sign', '산책 등급'], ['mood', '오늘의 기분']];
   function showPrefs() { var o = {}; try { o = JSON.parse(localStorage.getItem(SHOW_KEY) || '{}') || {}; } catch (e) { o = {}; } SHOW_ITEMS.forEach(function (t) { if (typeof o[t[0]] !== 'boolean') o[t[0]] = true; }); return o; }
   function showRow() {
-    var n = $('toc-show'); if (!n) return;
+    var n = $('toc-show'); if (!n) return;   // 12/09 A안부터 줄이 없음 — 남겨 둠
     var o = showPrefs(), on = SHOW_ITEMS.filter(function (t) { return o[t[0]]; }).length;
     n.textContent = on === SHOW_ITEMS.length ? '모두 켜짐' : on ? '켜짐 ' + on + ' · 꺼짐 ' + (SHOW_ITEMS.length - on) : '모두 꺼짐';
   }
@@ -3247,8 +3244,8 @@
         li.appendChild(tx); li.appendChild(b); list.appendChild(li);
       });
     }
-    function close() { pane.hidden = true; document.body.style.overflow = ''; $('toc-show-btn').focus(); }
-    $('toc-show-btn').addEventListener('click', function () { fill(); pane.hidden = false; document.body.style.overflow = 'hidden'; });
+    function close() { pane.hidden = true; document.body.style.overflow = ''; $('vt-show').focus(); }
+    $('vt-show').addEventListener('click', function (e) { e.stopPropagation(); fill(); pane.hidden = false; document.body.style.overflow = 'hidden'; });
     $('showset-close').addEventListener('click', close);
     pane.addEventListener('click', function (e) { if (e.target === pane) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pane.hidden) close(); });
@@ -4117,20 +4114,19 @@
     var dp = $('toc-dog-pic'); if (!dp) return;
     // 12/01 가르시아 "강아지도 아이콘으로" — 우리 개 그림 대신 선 그림(소품·화면 표시와 같게, 임시)
     var dn = AZ.byId(AZ.DOGS, state.dog), rk = RL && RL.kind ? RL.kind() : '';
-    $('toc-dog').textContent = (usingPhoto() ? '사진으로 그린 우리 개' : dn ? dn.breed : '도트 강아지') + (rk && RL.ROLES[rk] ? ' · ' + RL.ROLES[rk].label : '');
+    if ($('toc-dog')) $('toc-dog').textContent = (usingPhoto() ? '사진으로 그린 우리 개' : dn ? dn.breed : '도트 강아지') + (rk && RL.ROLES[rk] ? ' · ' + RL.ROLES[rk].label : '');
     var nw = newOwned(), nn = nw.items.length + nw.accs.length, ip = $('toc-item-pic'), is = $('toc-item');
     var got = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
     var inRoom = got.filter(function (it) { return state.hidden.indexOf(it.id) < 0; }).length;
     // 12/01 가르시아 "임시로 소품, 화면 표시에 아이콘 좀 달아줘" — 받은 아이콘이 오기 전까지 선 그림(소파·눈)을 그대로 둠
     void ip;   // 아이콘 자리만(12/1 — 소품 그림 둘을 겹쳐 얹으면 깨져 보여서 뺌, 아이콘을 받으면 여기 가운데에)
-    is.textContent = nn ? '새로 생겼어요 ' + nn : '설치 중 ' + inRoom + ' · 수집 완료(' + got.length + '/' + AZ.ITEMS.length + ')';
+    $('ep-count').textContent = '모은 소품 ' + got.length + '/' + AZ.ITEMS.length + ' · 방에 ' + inRoom;   // 12/09 A안 — 아래 판 설명 글에서 옮김
+    $('toc-item-btn').classList.toggle('new', !!nn); $('toc-item-btn').setAttribute('aria-label', nn ? '소품 — 새로 생겼어요 ' + nn : '소품');
     showRow();
-    is.classList.toggle('new', !!nn);
     var sp = $('toc-skin-pic'); sp.innerHTML = '';
     [state.wall ? wallCss(state.wall.up) : ROOM[state.theme].paper, state.floor ? floorCss(state.floor) : '#c8945c', (CURTAIN[state.curtain || ''] || CURTAIN['']).sw].forEach(function (c) {
       var i = el('i'); i.style.background = c; sp.appendChild(i);   // 견본(그림 색)
     });
-    $('toc-skin').textContent = '벽지 · 바닥 · 커튼';
   }
   // 커튼 고르기(11/30) — 12/1부터 꾸미기 판 [스킨]→[커튼] 한 곳(예전엔 [방 꾸미기] 칸과 꾸미기 판 두 곳)
   function fillCurtains(box) {
@@ -6281,6 +6277,7 @@
   function vtOpen(on) {
     $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
     $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
+    $('vt-show').hidden = $('mine-box').hidden;   // 화면 표시(12/09 A안 — 아래 판에서 옮김)는 내 방에서만
   }
   $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
   $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: (RY0 + RY1) / 2 }); });
