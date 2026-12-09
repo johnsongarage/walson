@@ -8460,7 +8460,7 @@
   function shSvg(c, n, x, y, sz) { var I = window.WalsonCafeIcons; return !!I && I.draw(c, n, x, y, sz); }   // 멍카페 SVG 아이콘(cafe-icons.js — 12/09 가르시아 "이모지 말고 svg로, 카페 톤")
   function shSvgH(n, px) { var I = window.WalsonCafeIcons; return I ? I.html(n, px) : ''; }
   function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
-  var SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
+  var SH_FEVER_MAX = 2, SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -8520,7 +8520,7 @@
   function shDiff(lv) {
     var e = SH_SAVE.ease == null ? -1 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 한 칸 빡빡하게 — 못 깰 때마다 한 칸씩 느긋하게
     return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
-      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 10) - e) };
+      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 위 단계일수록 게이지가 늦게 참(12/09 가르시아 "한 판에 피버 한두 번 · 고난이도는 늦게") — 3단계 11 · 5단계 13 · 10단계 18, 한 판 두 번까지
   }
   function shBuzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } }
   function shName() { return myName ? myName + '네 멍카페' : '멍카페'; }
@@ -9009,7 +9009,7 @@
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '…리필 감사', '#6e6054', false, 16); }
     if (!c.want.length) { g.nextSpawn[pk] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; shLeave(c, true); }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); c.pop = nowSec(); }
-    if (!fever && !auto && !g.ready && ++g.charge >= g.feverAt) shFeverReady();
+    if (!fever && !auto && !g.ready && g.fevers < SH_FEVER_MAX && ++g.charge >= g.feverAt) shFeverReady();
     if (c.sp === 'fluff') for (var fi = 0; fi < 3; fi++) {   // 솜뭉치 — 같은 주문인 자리의 솜뭉치도 같이 받음(점수는 반)
       var fc = SHOP.slot[fi]; if (!fc || fc === c || fc.sp !== 'fluff' || fc.st !== 'slot' || fc.born < 0 || fc.want[0] !== item) continue;
       fc.want.shift(); g.served++; g.score += Math.round(pts / 2);
@@ -9159,10 +9159,17 @@
     SHOP.pt.slot.forEach(function (sp, k) { var oc = SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : P(sp.i, sp.j).y - DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (host && host.box) rowB = Math.min(rowB, host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
     var cpE = copter ? nowSec() - copter.t0 : -1, bFa = copter && cpE >= copter.P.M.jump.t0 && cpE < copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
-    var bkT = fever ? 0.5 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 작게, 끝나면 다시 크게 — 스르륵(12/08 가르시아 "애니메이션으로 크고 작게")
+    var bkT = fever ? 0.18 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
     if (SHOP.bk == null) SHOP.bk = 1;
     SHOP.bk += (bkT - SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - SHOP.bk) < 0.004) SHOP.bk = bkT;
     var bkS = SHOP.bk;
+    // 누르면 받을 손님(12/09 가르시아 "3번으로") — 같은 메뉴를 기다리는 자리 손님이 둘 이상이면, 그 메뉴를 누를 때 받을 손님(가장 급한 손님 — shopServe와 같은 셈) 말풍선에 초록 굵은 테 + '먼저'
+    var nextOf = {}, cntOf = {};
+    if (g && g.on && !fever) SHOP.slot.forEach(function (c0) {
+      if (!c0 || c0.st !== 'slot' || c0.born < 0 || !c0.want.length) return;
+      var w0 = c0.want[0], r0 = c0.pat - (g.t - c0.born); cntOf[w0] = (cntOf[w0] || 0) + 1;
+      if (!nextOf[w0] || r0 < nextOf[w0].r) nextOf[w0] = { c: c0, r: r0 };
+    });
     SHOP.dogs.slice().sort(function (a, b) { return P(a.i, a.j).y - P(b.i, b.j).y; }).forEach(function (c) {
       if (c.al <= 0 || !c.box) return;
       var hx = c.box.x + c.box.w / 2, hy = c.box.y;
@@ -9182,13 +9189,14 @@
       var urgent = on && !c.reg && !fever && c.pat - (g.t - c.born) < 1500;
       var cx = hx + (urgent ? Math.sin(t * 40) * 0.7 : 0), by = hy - 3 + Math.sin(t * 3 + c.phase) * 0.8;   // by = 꼬리 끝
       ctx.save();
-      ctx.globalAlpha = c.al * (act ? 1 : 0.62) * bFa;
+      ctx.globalAlpha = c.al * (act ? 1 : 0.62) * bFa * bkS;
       var x0, y0, tx = 0, ty = 0;
       if (act) {   // 넓은 칸 — 칸 가운데를 기준으로 커지고, 꼬리는 손님 머리(tx, ty)로
         var mx = OX + colM + c.s * (colW + colG) + colW / 2 + (urgent ? Math.sin(t * 40) * 0.9 : 0), my = Math.max(rowB, OY + 6 + bh) + Math.sin(t * 3 + c.phase) * 0.6;
-        sc *= bkS; var my2 = my + (1 - bkS) * bh * 0.6; my = Math.min(my2, hy - 4); ctx.translate(mx, my); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -bh; tx = (hx - mx) / sc; ty = (hy - 2 - my) / sc;
-      } else { sc *= bkS; ctx.translate(cx, by); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -5 - bh; }
-      ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = urgent ? '#b0453b' : '#2d2620'; ctx.lineWidth = act ? 1.4 : 0.8;
+        my = Math.min(my, hy - 4); ctx.translate(mx, my); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -bh; tx = (hx - mx) / sc; ty = (hy - 2 - my) / sc;
+      } else { ctx.translate(cx, by); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -5 - bh; }
+      var first = act && cntOf[c.want[0]] > 1 && nextOf[c.want[0]].c === c;
+      ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = first ? '#2f7d55' : urgent ? '#b0453b' : '#2d2620'; ctx.lineWidth = first ? 3 : act ? 1.4 : 0.8;
       if (act) {   // 꼬리(테두리 먼저 — 말풍선 몸이 그 위를 덮음)
         var bx = Math.max(x0 + 8, Math.min(x0 + bw - 8, tx * 0.5)), tw = Math.min(7, bw / 6);
         ctx.beginPath(); ctx.moveTo(bx - tw, y0 + bh - 1); ctx.lineTo(tx, Math.max(ty, y0 + bh + 3)); ctx.lineTo(bx + tw, y0 + bh - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -9202,11 +9210,16 @@
       c.want.forEach(function (w, n) {
         var sz = n ? es2 : es;
         if (n) ex += (n === 1 ? es / 2 : es2 / 2) + gap + es2 / 2;
-        ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1) * bFa;
+        ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1) * bFa * bkS;
         if (!shIcon(ctx, SH_MENU[w].img, ex, y0 + pad + es / 2, sz + 2)) { ctx.font = sz + 'px ' + SH_EMOJI; ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5); }
       });
+      if (first) {   // '먼저' 꼬리표 — 말풍선 왼쪽 위
+        ctx.globalAlpha = c.al * bFa; ctx.font = '900 9px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var fw2 = ctx.measureText('먼저').width + 8; ctx.fillStyle = '#2f7d55'; shRR(ctx, x0 - 2, y0 - 7, fw2, 12, 6); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText('먼저', x0 - 2 + fw2 / 2, y0 - 0.7);
+      }
       if (barH) {   // 남은 기다림 — 말풍선 안 아래 줄
-        ctx.globalAlpha = bFa;
+        ctx.globalAlpha = bFa * bkS;
         var bry = y0 + pad + es + 1.2, bH = act ? barH - 1.5 : 2, bI = act ? sp : 3;
         ctx.fillStyle = '#eadfce'; ctx.fillRect(x0 + bI, bry, bw - 2 * bI, bH);
         ctx.fillStyle = ratio > 0.6 ? '#2f7d55' : ratio > 0.3 ? '#c99a2e' : '#b0453b'; ctx.fillRect(x0 + bI, bry, (bw - 2 * bI) * ratio, bH);
