@@ -825,7 +825,7 @@
 <script src="track.js?v=15"></script>
 <script src="cloud-backup.js?v=20" defer></script>
 <script src="account.js?v=3" defer></script>
-<script src="cafe-icons.js?v=1"></script>
+<script src="cafe-icons.js?v=2"></script>
 </head>
 <body>
 <div id="splash" role="img" aria-label="왈슨, 우리 동네 강아지 산책 앱. 제작 johnsongarage">
@@ -1083,8 +1083,9 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script src="cafe-intro.js?v=7"></script>
+<script src="cafe-intro.js?v=8"></script>
 <script src="cafe-sound.js?v=7"></script>
+<script src="cafe-regular.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -8594,7 +8595,7 @@
   }
   function shSvg(c, n, x, y, sz) { var I = window.WalsonCafeIcons; return !!I && I.draw(c, n, x, y, sz); }   // 멍카페 SVG 아이콘(cafe-icons.js — 12/09 가르시아 "이모지 말고 svg로, 카페 톤")
   function shSvgH(n, px) { var I = window.WalsonCafeIcons; return I ? I.html(n, px) : ''; }
-  function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
+  function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = shMenus(lv) < 4; }
   var SH_FEVER_MAX = 2, SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
@@ -8652,6 +8653,10 @@
     o.lv = Math.min(SH_MAX, Math.max(1, o.lv | 0)); o.pick = Math.min(o.lv, Math.max(1, o.pick | 0 || o.lv)); o.best = o.best || {}; return o;
   })() : null;
   function shStore() { try { localStorage.setItem(SH_KEY, JSON.stringify(SH_SAVE)); } catch (e) { /* 이번 판만 */ } }
+  // 게임 모드 둘(12/09 가르시아 "멍카페 게임 모드를 두 가지로 만들어서 선택하게") — 러시(rush) · 단골(reg, 표·셈은 cafe-regular.js). 고른 모드는 SH_SAVE.mode
+  var RG = window.WalsonCafeRegular || null, RGS = SHOP && RG ? RG.load() : null;   // 단골 모드 저장(walson_cafe_regular)
+  function shMode() { return RG && SH_SAVE && SH_SAVE.mode === 'reg' ? 'reg' : 'rush'; }
+  function shMenus(lv) { return shMode() === 'reg' ? RG.stage(lv, 0).menu : shMenuN(lv); }   // 그 단계 메뉴 수(고른 모드)
   function shSpeed(lv) { return 0.7 * (1 + 0.07 * (lv - 1)); }   // 1단계는 시안보다 30% 느리게, 단계마다 7%씩
   function shGoal(lv) { return 14 + 2 * (lv - 1); }
   // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — cafe-rush.html diffOf와 같은 규칙.
@@ -8704,8 +8709,8 @@
     for (var q = 0; q < 3; q++) if (!SHOP.slot[q]) g.nextSpawn[q] = Math.min(g.nextSpawn[q], g.t + q * 120);
     shBanner(d.name + ' 왔어요!', true); shBuzz(25);
   }
-  function shNew(kind) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩) · SH_SP 특별 손님
-    var g = SHOP.g, spd = SH_SP[kind], b = kind === 'reg' ? 'dachs' : spd ? (dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && SHOP.gb ? SHOP.gb : shBreed();
+  function shNew(kind, bOver) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩) · SH_SP 특별 손님 · bOver: 견종을 정해서(단골 모드)
+    var g = SHOP.g, spd = SH_SP[kind], b = bOver || (kind === 'reg' ? 'dachs' : spd ? (dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && SHOP.gb ? SHOP.gb : shBreed());
     var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : spd ? 1 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
     for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     var dz = AZ.byId(AZ.DOGS, b), d0 = SHOP.pt.door;
@@ -8733,6 +8738,7 @@
   function shPatience(t) { return (5000 - 1500 * Math.min(1, t / SH_LEN)) / SHOP.g.sp; }
   function shActivate(c) {   // 자리에 와서 게임이 돌고 있으면 — 기다림 시작
     var g = SHOP.g; c.born = g.t;
+    if (c.rgk) { rgActivate(c); return; }   // 단골 모드 손님
     c.pat = c.max = c.reg ? 1e9 : (shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp) * (c.sp === 'picky' ? 0.6 : 1);
     shSnd('order');   // 주문이 뜨면 왕!(몰리면 다같이 — cafe-sound.js)
   }
@@ -9080,6 +9086,7 @@
     var fever = g.t < g.feverEnd;
     if (!fever && g.feverEnd && !g.feverOff) { g.feverOff = true; shFeverUI(false); }
     if (fever && g.t >= g.autoAt) { g.autoAt = g.t + 280 + Math.random() * 420; shopServe(-1, null, true); }   // 피버 — 주문이 저절로(우리 개가 꼬리로)
+    if (g.mode === 'reg') { rgTick(); return; }   // 단골 모드 — 손님 차례·끝은 따로
     if (!g.regDone && g.t > 6000) {   // 단골 닥스 — 노트북 들고 리필만
       var e = SHOP.slot.indexOf(null);
       if (e >= 0) { g.regDone = true; shDispatch(shNew('reg'), e); shBanner('단골 닥스 왔어요'); }
@@ -9120,6 +9127,7 @@
     if (!SHOP || !SHOP.g) return;
     if (SHOP.intro) { shSkip(); return; }
     var g = SHOP.g; if (!g.on) return;
+    if (g.mode === 'reg') return rgServe(m, btn, auto);   // 단골 모드 — 차례 손님에게
     var fever = g.t < g.feverEnd, pk = -1, best = 1e12;
     if (fever && !auto) return;   // 피버는 꼬리콥터 구경 시간 — 단추는 쉬고 주문은 저절로(shGameTick, 12/08 가르시아 "피버타임에는 랜덤으로 주문 클리어")
     var ok = [];
@@ -9171,7 +9179,7 @@
   // 피버는 모아 두었다가 내가 누를 때(12/09 가르시아 "피버를 누르면 쉬게 — 강제로 피버가 들어가니까 너무 루즈해") — 콤보가 차면 [피버] 단추가 뜨고, 누르는 순간 꼬리콥터·저절로 내기.
   //   틀리거나 놓치면 모으던 것만 처음부터(뜬 단추는 그대로), 판이 끝나면 안 쓴 피버는 사라짐
   function shFeverReady() {
-    var g = SHOP.g; g.ready = true; g.charge = 0; shBuzz([15, 30, 15]); shBanner('피버 준비!', true);
+    var g = SHOP.g; g.ready = true; g.charge = 0; shBuzz([15, 30, 15]); shBanner(g.mode === 'reg' ? '파티 준비!' : '피버 준비!', true);
     var b = $('sh-fv'); if (b) b.hidden = false;
   }
   function shFeverGo() {
@@ -9180,7 +9188,7 @@
   }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g; g.feverEnd = g.t + SH_FEVER_MS; g.feverLen = SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
-    shBanner('피버! 꼬리콥터!', true); shFeverUI(true);
+    shBanner(g.mode === 'reg' ? '단골 파티! 꼬리콥터!' : '피버! 꼬리콥터!', true); shFeverUI(true);
     if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-6); g.bestKind = 'fever'; g.bestLeft = 110; g.bestT0 = g.t; g.cpSeen = false; }   // 짤은 꼬리콥터가 내려앉을 때까지(12/08 가르시아 "짤 길이가 꼬리콥터 끝나고 내려오면 끝나게") — 길어도 11초
     SHOP.hop = null; host.hop = null;
     function hopInstead() { SHOP.hop = { t0: nowSec(), sec: Math.max(0.5, (g.feverEnd - g.t) / 1000), h: 7, per: 0.36 }; jobSet(host, 'o_happy', SHOP.hop.sec); }
@@ -9207,19 +9215,23 @@
     SHOP.slot.forEach(function (c) { if (c) shLeave(c, null); });
     SHOP.line = [];
     if (!g.best || g.best.length < 12) { g.best = g.ring.slice(); g.bestKind = 'combo'; }
-    var mood = g.lost >= 6 || g.miss >= 8 ? 'r_oops' : g.score >= 300 || g.fevers ? 'r_proud' : 'r_tired';
+    var reg = g.mode === 'reg';
+    var mood = reg ? (g.lost >= 3 || g.wrong >= 4 ? 'r_oops' : g.happy >= g.goal ? 'r_proud' : 'r_tired') : g.lost >= 6 || g.miss >= 8 ? 'r_oops' : g.score >= 300 || g.fevers ? 'r_proud' : 'r_tired';
     if (JOB_CUTS[host.gid]) jobSet(host, mood, 3);
     else if (mood === 'r_proud') SHOP.hop = { t0: nowSec(), sec: 1.2, h: 6, per: 0.3 };
     else host.wag = { t0: nowSec(), sec: 0.8 };
-    sayFor(host, mood === 'r_proud' ? pick(['오늘 장사 대박!', '완판이다!']) : mood === 'r_oops' ? '손님들이 화났어…' : '휴… 영업 종료!', 2.4);
-    var clear = g.served >= g.goal && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
-    if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
-    if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
-    g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
-    var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
-    var e0 = SH_SAVE.ease == null ? -1 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
-    shStore();
-    g.clear = clear; g.up = up;
+    sayFor(host, mood === 'r_proud' ? pick(reg ? ['단골들 다 만족!', '늘 먹던 걸로, 완벽!'] : ['오늘 장사 대박!', '완판이다!']) : mood === 'r_oops' ? (reg ? '단골들이 삐졌어…' : '손님들이 화났어…') : '휴… 영업 종료!', 2.4);
+    if (reg) { rgFinishSave(g); rgBk(); }   // 단골 모드 — 별·단계·친해짐은 따로 저장
+    else {
+      var clear = g.served >= g.goal && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
+      if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
+      if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
+      g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
+      var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
+      var e0 = SH_SAVE.ease == null ? -1 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
+      shStore();
+      g.clear = clear; g.up = up;
+    }
     setTimeout(function () { if (SHOP.g === g) shCover(g); }, 1300);
     setTimeout(function () { if (SHOP.g === g) shResult(g); }, 1500);
   }
@@ -9228,7 +9240,7 @@
     if (g) { g.on = false; g.quit = true; }
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
-    SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null;
+    SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null; rgBk();
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
   }
@@ -9239,17 +9251,405 @@
     refreshModel();   // 그사이 받은 옷·사진 그림이 있으면
     SHOP.dogs = []; SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.pops = []; SHOP.flies = []; SHOP.ban = null; SHOP.banQ = []; SHOP.hop = null; SHOP.cpSkip = false;
     hideReact();
-    var lv = SH_SAVE.pick, df = shDiff(lv), sp = df.sp;
+    var reg = shMode() === 'reg', lv = reg ? RGS.pick : SH_SAVE.pick, df = reg ? { sp: 1, goal: 0, feverAt: 0 } : shDiff(lv), sp = df.sp;
     SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
       feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0, sps: shSpOf(lv), spDone: {}, spTotal: 0, spServed: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
     unseat(host); stopAct(host); host.i = host.ti = hb[0]; host.j = host.tj = hb[1]; host.flip = false; host.hop = null; host.wag = null; host.cut = null; host.idle = null; host.quiet = 0;
-    SHOP.intro = { t: 0, n: 0, long: !SH_SAVE.intro };
-    var ng = shNewGuest(lv); if (ng) { SH_SAVE.met = SH_SAVE.met || {}; SH_SAVE.met[ng] = 1; shStore(); }
+    $('sh-fv').textContent = reg ? '단골 파티! 눌러서 쉬기' : '피버! 눌러서 쉬기';
+    if (reg) rgStart(SHOP.g);   // 단골 모드 — 방 인트로('주문 폭주') 없이 바로 문을 엶
+    else {
+      SHOP.intro = { t: 0, n: 0, long: !SH_SAVE.intro };
+      var ng = shNewGuest(lv); if (ng) { SH_SAVE.met = SH_SAVE.met || {}; SH_SAVE.met[ng] = 1; shStore(); }
+    }
     $('shopx').hidden = true; $('shopres').hidden = true; $('sh-lv').textContent = lv + '단계'; shBtnsLv(lv); $('sh-quit').hidden = false;
-    shFeverUI(false);
+    shFeverUI(false); rgBk();
     SHOP.live = true; kick();
+  }
+
+  // ── 단골 모드(12/09 가르시아 "멍카페 게임 모드를 두 가지로 · 단골 모드를 좀 더 고도화 · 러시 모드를 참고해서 디자인과 UI를 비슷하게 · 난이도 구성도 새로 · 재미 요소를 단계별로") ──
+  //   표·셈은 cafe-regular.js(RG). 30초 시계 대신 그날 손님 차례(plan)대로 문 → 줄 → 자리. 처음 온 날은 그림으로 주문, 다시 오면 "늘 먹던 걸로!"(글자) —
+  //   기다리면 힌트("거품 폭신한 거…") · [수첩](한 판 몇 번 — 지금 자리 손님 그림이 2.6초). 단추는 '차례'(자리에서 먼저 기다린 손님)에게(초록 테 + 차례).
+  //   틀리면 삐져서 그림을 보여 주고 조금 더 기다림(그 손님은 만족 안 함). 점수 — 기억 20+ · 처음·바꿈 10+ · 힌트·수첩 8 · 삐진 뒤 3 · 단골 파티(기억 콤보 → 꼬리콥터) 20.
+  //   통과 = 만족한 손님 ≥ 목표 · 놓친 손님 ≤ 2. 판 끝에 그날 두 번 넘게 맞히고 안 틀린 단골과 ♥ 하나(단골 수첩, 다섯이면 찐단골)
+  function rgStart(g) {
+    var st = RG.stage(g.lv, RGS.ease), regs = RG.regs(g.lv), ids = regs.map(function (r) { return r.id; });
+    g.mode = 'reg'; g.st = st; g.goal = st.goal; g.feverAt = st.fever; g.plan = RG.plan(st); g.pi = 0; g.day = {};
+    g.slots = st.conc >= 3 ? [0, 1, 2] : st.conc === 2 ? [0, 2] : [1];   // 한 마리씩이면 가운데, 둘이면 양 끝(가운데는 8단계 노트북 닥스 자리)
+    g.happy = 0; g.wrong = 0; g.memOk = 0; g.hintOk = 0; g.toldOk = 0; g.peeks = 0; g.peekLeft = st.peek; g.peekUntil = -1; g.mcombo = 0; g.maxMem = 0;
+    g.chgN = 0; g.chgOk = 0; g.frN = 0; g.frOk = 0; g.grpN = 0; g.grpOk = 0; g.twinN = 0; g.twinBad = 0; g.lapN = 0; g.lapMem = 0; g.gained = []; g.endAt = 0;
+    g.twins = {};   // 닮은꼴(미용한 쌍둥이)이 같이 오는 날 — 둘 다
+    regs.forEach(function (r) { if (r.twin && ids.indexOf(r.twin) >= 0) { g.twins[r.id] = 1; g.twins[r.twin] = 1; } });
+    g.nextLine = 0; g.nextSpawn = [0, 0, 0];
+    RGS.seen[g.lv] = 1; RG.store(RGS);
+    SHOP.intro = null; g.on = true; host.quiet = 0;
+    shBanner(g.lv === 1 ? '단골 영업 시작!' : st.news.t + '!', true);
+    sayFor(host, '어서 오세요~', 1.6);
+  }
+  function rgPresent(id) { return SHOP.dogs.some(function (c) { return c.rg && c.rg.id === id && c.st !== 'out'; }); }
+  function rgTurn() {   // 단추를 누르면 받을 손님 — 자리에서 먼저 기다린 손님
+    var g = SHOP.g, best = null; if (!g || !g.on) return null;
+    SHOP.slot.forEach(function (c) { if (c && c.st === 'slot' && c.born >= 0 && c.want.length && (!best || c.born < best.born)) best = c; });
+    return best;
+  }
+  function rgLeft(g) {   // 남은 손님 — 아직 안 온 차례(친구 포함) + 가게 안(노트북 닥스 빼고)
+    var n = 0;
+    for (var k = g.pi; k < g.plan.length; k++) n += g.plan[k].fr ? 2 : 1;
+    SHOP.dogs.forEach(function (c) { if (c.rgk && !c.lap && c.st !== 'out') n++; });
+    return n;
+  }
+  function rgNew(r, k, m) {   // 단골 한 마리(이름표) — 그림이 없으면 같은 견종 기본 그림, 그것도 없으면 아무 손님 그림(이름표로 알아봄)
+    var b0 = r.b.split('_')[0], c = shNew('', dogSrc[r.b] ? r.b : dogSrc[b0] ? b0 : null);
+    c.want = [m]; c.m = m; c.rgk = k; c.rg = r; c.nm = r.nm; c.col = r.col; c.show = k === 'first' || k === 'change';
+    return c;
+  }
+  function rgVisit(v) {   // 차례 하나 → 손님(그날 기록 g.day — 메뉴 m · 온 횟수 n · 맞힘 ok · 틀림 bad · 놓침 lost · 기억 mem)
+    var g = SHOP.g, r = RG.byId(v.id), d = g.day[r.id], k = v.k;
+    if (!d) d = g.day[r.id] = { m: r.m, n: 0, ok: 0, bad: 0, lost: 0, mem: 0 };
+    if (!d.n) k = 'first'; else if (k === 'first') k = 'back';
+    if (k === 'change') { var M = g.st.menu; d.m = (d.m + 1 + Math.floor(Math.random() * (M - 1))) % M; d.chg = 1; }   // 입맛 변덕 — 오늘은 다른 메뉴(다음 방문이 시험)
+    d.n++;
+    var c = rgNew(r, k, d.m);
+    if (k === 'back') {
+      c.tst = true;   // 기억 시험
+      if (d.chg === 1) { d.chg = 2; c.test = true; }
+      if (g.twins[r.id]) c.twin = true;
+      if (v.grp) c.grp = true;
+    }
+    return c;
+  }
+  function rgFriend(c) {   // 친구 데려오기 — 단골 아닌 견종, 주문은 그 단골과 같은 걸로
+    var used = {}; RG.faces(SHOP.g.lv).forEach(function (r) { used[r.b] = 1; });
+    var pool = ['golden', 'bichon', 'schnauzer', 'husky', 'spitz', 'chihuahua', 'bedlington', 'cocker', 'vizsla', 'cattledog', 'bulldog'].filter(function (b) { return dogSrc[b] && !used[b]; });
+    var f = shNew('', pool.length ? pick(pool) : null);
+    f.want = [c.m]; f.m = c.m; f.rgk = 'friend'; f.rg = null; f.nm = c.nm + ' 친구'; f.col = '#8a7f72'; f.refNm = c.nm; f.fr = true; f.tst = true;
+    return f;
+  }
+  function rgSpawn() {   // 다음 차례 손님이 문으로 들어와 줄을 섬
+    var g = SHOP.g, v = g.plan[g.pi]; if (!v) return;
+    if (v.grp) { rgGroup(); return; }
+    if (rgPresent(v.id)) {   // 그 단골이 아직 가게에 있으면 — 가까운 뒤 차례와 바꿈(인사 안 한 단골의 '다시 오기'는 못 당김)
+      for (var q = g.pi + 1; q < Math.min(g.plan.length, g.pi + 7); q++) {
+        var w = g.plan[q]; if (w.grp || rgPresent(w.id) || (w.k !== 'first' && !g.day[w.id])) continue;
+        g.plan[q] = v; g.plan[g.pi] = w; v = w; break;
+      }
+      if (rgPresent(v.id)) { g.nextLine = g.t + 400; return; }   // 바꿀 차례가 없으면 그 단골이 나갈 때까지
+    }
+    g.pi++;
+    var c = rgVisit(v); SHOP.line.push(c);
+    if (v.fr) SHOP.line.push(rgFriend(c));
+    shLine();
+    g.nextLine = g.t + 600 + Math.random() * 500;
+  }
+  function rgGroup() {   // 산책 모임 — 단골 셋이 한꺼번에 줄 맨 앞으로(가게에 있는 단골이면 다른 아는 단골로)
+    var g = SHOP.g, arr = [], used = {};
+    while (g.pi < g.plan.length && g.plan[g.pi].grp) {
+      var v = g.plan[g.pi++], id = v.id;
+      if (rgPresent(id) || used[id]) {
+        var alt = RG.regs(g.lv).filter(function (r) { return g.day[r.id] && !rgPresent(r.id) && !used[r.id]; });
+        if (!alt.length) continue;
+        id = pick(alt).id;
+      }
+      used[id] = 1; arr.push(rgVisit({ id: id, k: 'back', grp: 1 }));
+    }
+    if (!arr.length) return;
+    SHOP.line = arr.concat(SHOP.line); shLine();
+    shBanner('산책 모임 왔어요!', true); shBuzz(30); sayFor(host, '단골 셋이 한꺼번에!', 1.4);
+    g.slots.forEach(function (s) { if (!SHOP.slot[s]) g.nextSpawn[s] = Math.min(g.nextSpawn[s], g.t + s * 120); });
+    g.nextLine = g.t + 2200;
+  }
+  function rgLapCome() {   // 노트북 닥스(8단계) — 가운데 자리에서 리필만 세 번, 안 지침(차례는 지킴)
+    var g = SHOP.g, r = RG.LAP, d = g.day[r.id] = g.day[r.id] || { m: r.m, n: 0, ok: 0, bad: 0, lost: 0, mem: 0 };
+    d.n++;
+    var c = rgNew(r, 'first', r.m); c.lap = true; c.refill = r.lap;
+    shDispatch(c, 1); shBanner('노트북 단골 닥스 왔어요');
+  }
+  function rgActivate(c) {   // 자리에 와서 주문 — 기다림 시작
+    var g = SHOP.g, st = g.st;
+    c.pat = c.max = c.lap ? 1e9 : st.pat * (c.show ? 0.9 : 1);
+    c.hintAt = c.lap ? 3500 : st.pat * st.hint; c.hinted = false;
+    if (c.rgk === 'first' && c.rg) shPop(c, c.rg.hi, c.col, true, 14);
+    else if (c.rgk === 'change') shPop(c, '오늘은 이거로!', '#a3466a', true, 14);
+    shSnd('order');
+  }
+  function rgTick() {
+    var g = SHOP.g, st = g.st, fever = g.t < g.feverEnd;
+    if (st.lap && !g.lapDone && g.t > 5000 && !SHOP.slot[1]) { g.lapDone = true; rgLapCome(); }
+    for (var i = 0; i < 3; i++) {
+      var c = SHOP.slot[i];
+      if (!c || c.st !== 'slot' || c.born < 0) continue;
+      if (c.lap && !c.want.length) {   // 리필 — 잠깐 노트북 하다 또
+        if (c.nextAt && g.t >= c.nextAt) {
+          c.nextAt = 0; c.want = [c.m]; c.born = g.t; c.show = false; c.sulk = false; c.peeked = false; c.cnt = false; c.tst = true; c.hinted = false; c.pop = nowSec();
+          shPop(c, '리필이요~', c.col, true, 14); shSnd('order');
+        }
+        continue;
+      }
+      if (!c.want.length) continue;
+      if (fever) c.pat = Math.max(c.pat, g.t - c.born + c.max * 0.5);   // 단골 파티 동안은 안 지침(먼저 온 차례는 그대로)
+      else if (!c.lap && g.t - c.born > c.pat) { rgLose(c, i); continue; }
+      if (!c.hinted && !c.show && g.t - c.born >= c.hintAt) { c.hinted = true; c.pop = nowSec(); }   // 힌트가 뜸 — 말풍선이 톡
+    }
+    if (g.peekUntil >= 0 && g.t >= g.peekUntil) { g.peekUntil = -1; rgBk(); }
+    if (g.pi < g.plan.length && SHOP.line.length < 2 && g.t >= g.nextLine) rgSpawn();
+    g.slots.forEach(function (s) { if (!SHOP.slot[s] && SHOP.line.length && g.t >= g.nextSpawn[s]) shDispatch(SHOP.line[0], s); });
+    if (g.pi >= g.plan.length && !SHOP.dogs.some(function (c0) { return c0.rgk && !c0.lap && c0.st !== 'out'; })) {   // 오늘 손님 끝 — 마지막 하트가 보이게 잠깐 뒤
+      if (!g.endAt) g.endAt = g.t + 700;
+      else if (g.t >= g.endAt) {
+        SHOP.dogs.forEach(function (c0) { if (c0.lap && c0.st !== 'out') shPop(c0, '잘 쉬다 가요~', c0.col, true, 14); });
+        shFinish();
+      }
+    }
+    else if (g.t > 240000) shFinish();   // 혹시 멈추면
+  }
+  function rgServe(m, btn, auto) {
+    var g = SHOP.g, fever = g.t < g.feverEnd, c;
+    if (fever && !auto) return;   // 단골 파티는 꼬리콥터 구경 시간 — 단추는 쉬고 주문은 저절로
+    if (auto) {
+      var ws = SHOP.slot.filter(function (c0) { return c0 && c0.st === 'slot' && c0.born >= 0 && c0.want.length; });
+      if (!ws.length) return;
+      c = pick(ws); m = c.want[0];
+    } else { c = rgTurn(); shSnd('pop'); }
+    if (!c) return;
+    var pk = c.s, d = c.rg && g.day[c.rg.id];
+    if (!auto && c.want[0] !== m) {   // 틀림 — 삐져서 주문을 보여 주고 조금 더 기다림
+      g.wrong++; g.combo = 0; g.mcombo = 0; if (!g.ready) g.charge = 0;
+      if (d) d.bad++;
+      if (c.twin) g.twinBad++;
+      rgCount(c, 'bad');
+      if (!c.sulk) { c.sulk = true; c.pat += 3200; }
+      c.pop = nowSec();
+      shPop(c, c.fr ? '이거 아닌데…' : c.lap ? '그거 말고요…' : c.show ? '이거 시켰는데!' : '흥! 저는 늘 이거!', '#b0453b', true, 14);
+      shBuzz(40); shSnd('fail'); shShake();
+      if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
+      if (JOB_CUTS[host.gid]) jobSet(host, 'r_oops', 0.45); else host.wag = { t0: nowSec(), sec: 0.45 };
+      return;
+    }
+    var el0 = g.t - c.born, rest = (c.lap ? g.st.pat : c.pat) - el0;   // 노트북 닥스는 지치지 않으니(1e9) 점수는 보통 기다림으로
+    var kind = auto ? 'auto' : c.sulk ? 'sulk' : c.show ? 'told' : c.peeked ? 'peek' : el0 >= c.hintAt ? 'hint' : 'mem';
+    var pts = kind === 'auto' ? 20 : kind === 'sulk' ? 3 : kind === 'told' ? 10 + Math.max(0, Math.round(rest / 1000)) : kind === 'mem' ? 20 + Math.max(0, Math.round(rest / 500)) : 8;
+    c.want.shift(); g.served++; g.score += pts;
+    if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }
+    if (kind === 'mem') { g.memOk++; g.mcombo++; g.maxMem = Math.max(g.maxMem, g.mcombo); }
+    else if (kind === 'hint' || kind === 'peek') { g.hintOk++; g.mcombo = 0; if (!g.ready) g.charge = 0; }   // 기억 콤보는 끊김(처음·바꿈 주문은 그대로)
+    else if (kind === 'told') g.toldOk++;
+    if (d && kind !== 'sulk') { d.ok++; if (kind === 'mem') d.mem++; }
+    if (kind !== 'auto') rgCount(c, kind);
+    var hh = shHeadOf(host);
+    SHOP.flies.push({ e: SH_MENU[m].e, img: SH_MENU[m].img, x0: hh.x, y0: hh.y + 10, c: c, t: nowSec() });   // 사장 손에서 손님 머리로 톡
+    if (kind === 'mem') shPop(c, '기억! +' + pts, '#c99a2e', true);
+    else shPop(c, '+' + pts, kind === 'auto' ? '#c99a2e' : kind === 'sulk' ? '#8a7f72' : '#2f7d55');
+    if (!copter) {   // 손놀림 — 러시와 같게
+      host.flip = P(c.i, c.j).x < P(host.i, host.j).x - 4;
+      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
+      else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
+    }
+    shBuzz(8);
+    if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 90); }
+    if (auto) { var bb = $('sh-btns'), bk = bb && bb.children[m]; if (bk) { bk.classList.add('hit'); setTimeout(function () { bk.classList.remove('hit'); }, 90); } }
+    if (c.lap) {   // 노트북 닥스 — 리필 세 번이면 감
+      if (--c.refill > 0) { c.nextAt = g.t + 2600 + Math.random() * 1600; c.pat = 1e9; c.sulk = false; shPop(c, '…고마워요', c.col, false, 26); }
+      else if (kind === 'sulk') shLeave(c, null);
+      else { g.happy++; shPop(c, '잘 쉬다 가요~', c.col, true, 26); shLeave(c, true); }
+    } else {
+      g.nextSpawn[pk] = g.t + (fever ? 160 : 500 + Math.random() * 400);
+      if (kind === 'sulk') { shPop(c, '받긴 받을게…', '#8a7f72', false, 26); shLeave(c, null); }
+      else { g.happy++; shLeave(c, true); }
+    }
+    if (kind === 'mem' && !fever && !g.ready && g.feverAt && g.fevers < 1 && ++g.charge >= g.feverAt) shFeverReady();   // 기억으로 내리 맞히면 단골 파티(한 판 한 번)
+  }
+  function rgCount(c, kind) {   // 별 조건 셈 — 기억 시험(다시 온 단골·친구·리필) 한 번에 한 번, 기억으로 맞혔을 때만 '맞힘'
+    if (c.cnt || !c.tst) return; c.cnt = true;
+    var g = SHOP.g, ok = kind === 'mem';
+    if (c.test) { g.chgN++; if (ok) g.chgOk++; }
+    if (c.fr) { g.frN++; if (ok) g.frOk++; }
+    if (c.grp) { g.grpN++; if (ok) g.grpOk++; }
+    if (c.twin) g.twinN++;
+    if (c.lap) { g.lapN++; if (ok) g.lapMem++; }
+  }
+  function rgLose(c, i) {   // 지쳐서 감
+    var g = SHOP.g, d = c.rg && g.day[c.rg.id];
+    if (d) d.lost++;
+    rgCount(c, 'lost'); g.mcombo = 0;
+    shLose(c, i);
+    var L = g.lostDogs; if (L && L.length) L[L.length - 1].nm = c.nm;
+  }
+  function rgPeek() {   // 수첩 — 지금 자리 손님 주문이 2.6초 보임(한 판 몇 번, 그 손님은 힌트로 낸 셈)
+    var g = SHOP.g; if (!g || g.mode !== 'reg' || !g.on || g.peekLeft <= 0 || g.t < g.peekUntil || g.t < g.feverEnd) return;
+    var any = false;
+    SHOP.slot.forEach(function (c) { if (c && c.st === 'slot' && c.born >= 0 && c.want.length && !c.show && !c.sulk) { c.peeked = true; c.pop = nowSec(); any = true; } });
+    if (!any) { shPop(host, '지금은 다 보여요', '#8a7f72'); return; }
+    g.peekLeft--; g.peeks++; g.peekUntil = g.t + 2600; shSnd('tick'); shBuzz(10); rgBk();
+  }
+  function rgBk() {   // 위 [수첩 n] 단추 — 단골 판 중에만
+    var b = $('sh-bk'); if (!b) return;
+    var g = SHOP.g, on = !!(g && g.mode === 'reg' && g.on);
+    b.hidden = !on; if (!on) return;
+    b.innerHTML = shSvgH('book', 16) + ' 수첩 ' + g.peekLeft;
+    b.disabled = g.peekLeft <= 0 && g.t >= g.peekUntil;
+    b.classList.toggle('on', g.t < g.peekUntil);
+    b.setAttribute('aria-label', '수첩 보기 — ' + g.peekLeft + '번 남음');
+  }
+  function rgFinishSave(g) {   // 판 끝 — 통과·별·단계·느긋함·단골 ♥(이 휴대폰 walson_cafe_regular)
+    var st = g.st, clear = g.happy >= g.goal && g.lost <= st.lostOk, up = clear && g.lv === RGS.lv && RGS.lv < RG.MAX;
+    if (!RGS.best[g.lv] || g.score > RGS.best[g.lv]) RGS.best[g.lv] = g.score;
+    if (up) { RGS.lv++; RGS.pick = RGS.lv; } else if (clear && g.lv < RGS.lv) RGS.pick = g.lv + 1;
+    g.stars = clear ? [true, g.wrong === 0 && g.lost === 0, RG.star3(g.lv, g)] : [false, false, false];
+    var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); RGS.stars[g.lv] = (RGS.stars[g.lv] | 0) | sm;
+    RGS.plays = (RGS.plays | 0) + 1; RGS.ease = clear ? Math.max(-1, (RGS.ease | 0) - 1) : Math.min(3, (RGS.ease | 0) + 1);   // 못 깨면 다음 판은 느긋하게
+    g.gained = [];
+    Object.keys(g.day).forEach(function (id) {
+      var d = g.day[id], b = RGS.book[id] = RGS.book[id] || { met: 0, ok: 0, h: 0 };
+      b.met = 1; b.ok = (b.ok | 0) + d.ok;
+      if (d.ok >= 2 && !d.bad && !d.lost && (b.h | 0) < 5) { b.h = (b.h | 0) + 1; g.gained.push(id); }
+    });
+    RG.store(RGS);
+    g.clear = clear; g.up = up;
+  }
+  // 단골 말풍선 — 자리 손님은 러시와 같은 넓은 칸(보이는 방을 셋으로). 그림(처음·바꿈·삐짐·수첩·단골 파티) 또는 글자("늘 먹던 걸로!" → 힌트)
+  var RG_LB = { first: ['처음', '#c99a2e'], change: ['바꿈', '#a3466a'], sulk: ['흥!', '#b0453b'], peek: ['수첩', '#2f6f9a'], hint: ['힌트', '#8a7f72'] };
+  function rgPill(x, y, txt, col, right) {   // 말풍선 모서리 꼬리표(왼쪽 위 · right면 오른쪽 위에서 안쪽으로)
+    ctx.font = '900 9px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var w = ctx.measureText(txt).width + 8, x0 = right ? x - w : x;
+    ctx.fillStyle = col; shRR(ctx, x0, y, w, 12, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, x0 + w / 2, y + 6.3);
+  }
+  function rgWrap(txt, maxW) {   // 두 줄까지 — 띄어쓰기에서 두 줄 길이가 비슷하게
+    if (ctx.measureText(txt).width <= maxW) return [txt];
+    var ws = txt.split(' '), best = null; if (ws.length < 2) return [txt];
+    for (var k = 1; k < ws.length; k++) {
+      var a = ws.slice(0, k).join(' '), b = ws.slice(k).join(' '), w = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+      if (!best || w < best.w) best = { l: [a, b], w: w };
+    }
+    return best.l;
+  }
+  function rgBubble(c, B) {
+    var g = SHOP.g, t = B.t, hx = c.box.x + c.box.w / 2, hy = c.box.y;
+    ctx.save(); ctx.globalAlpha = c.al;   // 이름표 — 발밑(줄에서도). 닮은꼴은 이름이 열쇠
+    ctx.font = '900 9.5px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var tw2 = ctx.measureText(c.nm).width + 9, ty2 = c.box.y + c.box.h + 6;
+    ctx.fillStyle = c.col; shRR(ctx, hx - tw2 / 2, ty2 - 6.5, tw2, 13, 6.5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(c.nm, hx, ty2 + 0.4);
+    if (c.lap && !shIcon(ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13)) shSvg(ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13);
+    ctx.restore();
+    if (!(c.st === 'slot' && c.s >= 0 && c.want.length)) return;
+    var on = c.born >= 0 && g && g.on, el0 = on ? g.t - c.born : 0;
+    var peek = on && c.peeked && g.t < g.peekUntil, hint = on && !c.show && el0 >= c.hintAt;
+    var icon = !on || c.show || c.sulk || peek || B.fever;
+    var lb = c.sulk ? 'sulk' : peek ? 'peek' : c.show ? (c.rgk === 'change' ? 'change' : 'first') : hint && !icon ? 'hint' : '';
+    var colW = B.colW, pad = Math.max(4, colW * 0.06), es = Math.min(colW * 0.5, 46), fs = 0, lines = null, lw = 0;
+    if (!icon) {
+      var txt = hint ? RG.HINT[c.want[0]] : c.lap ? '리필이요~' : c.fr ? RG.josa(c.refNm, '이랑', '랑') + ' 같은 걸로!' : '늘 먹던 걸로!';
+      fs = Math.max(12, Math.min(16, colW * 0.14)); ctx.font = '900 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+      lines = rgWrap(txt, colW - 2 * pad);
+      lw = Math.max.apply(null, lines.map(function (s) { return ctx.measureText(s).width; }));
+      if (lw > colW - 2 * pad) { fs *= (colW - 2 * pad) / lw; lw = colW - 2 * pad; }
+    }
+    var barH = on && !c.lap ? Math.max(3.5, colW * 0.045) : 0, sp = icon ? Math.max(4, es * 0.16) : pad;
+    var cw = icon ? es : lw, ch = icon ? es : lines.length * fs * 1.2;
+    var bw = Math.min(colW, sp * 2 + cw), bh = ch + pad * 2 + barH, pk = t - c.pop, sc = pk < 0.16 ? 0.6 + 0.4 * ease(pk / 0.16) : 1;
+    var urgent = on && !c.lap && !B.fever && c.pat - el0 < 1500, turn = B.nAct > 1 && B.turn === c && !B.fever;
+    var mx = B.colX + B.colM + c.s * (colW + B.colG) + colW / 2 + (urgent ? Math.sin(t * 40) * 0.9 : 0), my = Math.max(B.rowB, OY + 6 + bh) + Math.sin(t * 3 + c.phase) * 0.6;
+    my = Math.min(my, hy - 4);
+    ctx.save(); ctx.globalAlpha = c.al * B.bFa * B.bkS; ctx.translate(mx, my); ctx.scale(sc, sc);
+    var x0 = -bw / 2, y0 = -bh, tx = (hx - mx) / sc, ty = (hy - 2 - my) / sc;
+    ctx.fillStyle = hint && !icon ? '#fbf3e1' : '#fffdf8'; ctx.strokeStyle = turn ? '#2f7d55' : urgent ? '#b0453b' : '#2d2620'; ctx.lineWidth = turn ? 3 : 1.4;
+    var bx = Math.max(x0 + 8, Math.min(x0 + bw - 8, tx * 0.5)), tw = Math.min(7, bw / 6);   // 꼬리(테두리 먼저 — 말풍선 몸이 그 위를 덮음)
+    ctx.beginPath(); ctx.moveTo(bx - tw, y0 + bh - 1); ctx.lineTo(tx, Math.max(ty, y0 + bh + 3)); ctx.lineTo(bx + tw, y0 + bh - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    shRR(ctx, x0, y0, bw, bh, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx - tw + 1.2, y0 + bh - 1); ctx.lineTo(bx + tw - 1.2, y0 + bh - 1); ctx.lineTo(bx, y0 + bh + 2); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (icon) { var w0 = c.want[0]; if (!shIcon(ctx, SH_MENU[w0].img, 0, y0 + pad + es / 2, es + 2)) { ctx.font = es + 'px ' + SH_EMOJI; ctx.fillText(SH_MENU[w0].e, 0, y0 + pad + es / 2 + 0.5); } }
+    else {
+      ctx.fillStyle = hint ? '#7a5a2c' : '#2d2620'; ctx.font = '900 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+      lines.forEach(function (s, k) { ctx.fillText(s, 0, y0 + pad + fs * 1.2 * (k + 0.5) + 0.5); });
+    }
+    if (barH) {   // 남은 기다림
+      var ratio = Math.max(0, Math.min(1, (c.pat - el0) / c.max)), bry = y0 + pad + ch + 1.2, bH = barH - 1.5;
+      ctx.fillStyle = '#eadfce'; ctx.fillRect(x0 + sp, bry, bw - 2 * sp, bH);
+      ctx.fillStyle = ratio > 0.6 ? '#2f7d55' : ratio > 0.3 ? '#c99a2e' : '#b0453b'; ctx.fillRect(x0 + sp, bry, (bw - 2 * sp) * ratio, bH);
+    }
+    ctx.globalAlpha = c.al * B.bFa;
+    if (lb) rgPill(x0 - 2, y0 - 7, RG_LB[lb][0], RG_LB[lb][1]);
+    if (turn) rgPill(x0 + bw + 2, y0 - 7, '차례', '#2f7d55', true);
+    ctx.restore();
+  }
+  function rgFaceEl(r, sz, h) {   // 단골 얼굴 + 이름(색 띠) + ♥
+    var f = el('span', 'rg-f'); f.appendChild(shFace(r.b, sz));
+    var nm = el('small', null, r.nm); nm.style.background = r.col; f.appendChild(nm);
+    if (h) f.appendChild(el('i', 'rg-h', '♥' + (h > 1 ? h : '')));
+    f.title = r.nm + ' · ' + r.bn; return f;
+  }
+  function rgCoverBody() {   // 처음 카드 — 그 단계 단골 얼굴 · 한 줄 · 새로 생긴 일(처음 한 번) · [단골 수첩]
+    var sp = $('sx-p'), lv = RGS.pick, st = RG.STAGES[lv - 1]; sp.textContent = '';
+    var fr = el('span', 'rg-faces'), F = RG.faces(lv);
+    F.forEach(function (r) { var bk = RGS.book[r.id]; fr.appendChild(rgFaceEl(r, F.length > 6 ? 28 : 32, bk && bk.h | 0)); });
+    var bkb = el('button', 'rg-bk'); bkb.type = 'button'; bkb.innerHTML = shSvgH('book', 18) + '<small>수첩</small>'; bkb.setAttribute('aria-label', '단골 수첩 보기'); bkb.addEventListener('click', rgBook); fr.appendChild(bkb);
+    sp.appendChild(fr);
+    var nw0 = !RGS.seen[lv] && st.news;
+    if (!nw0) sp.appendChild(document.createTextNode('처음엔 메뉴를 그림으로 말해 줘요 — 다시 오면 "늘 먹던 걸로!"'));
+    if (nw0) {
+      var nw = st.news, nb = el('div', 'sx-new'), nf = el('span', 'sx-nf');
+      if (nw.b) nf.appendChild(shFace(nw.b, 48)); else nf.innerHTML = shSvgH(nw.ic || 'party', 44);
+      var nt = el('span', 'sx-nt'); nt.appendChild(el('small', null, lv === 1 ? '단골 모드' : '새로 생긴 일!')); nt.appendChild(el('b', null, nw.t)); nt.appendChild(el('span', null, nw.d));
+      nb.style.borderColor = '#c99a2e'; nb.appendChild(nf); nb.appendChild(nt); sp.appendChild(nb);
+    }
+  }
+  function rgGoalText() {   // [더보기] 속 — 그 단계 목표·별 조건
+    var lv = RGS.pick, st = RG.stage(lv, RGS.ease);
+    return [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + lv + '단계 · 손님 ' + st.visits + '마리 · 만족 ' + st.goal + '마리 이상 · 놓친 손님 ' + st.lostOk + '마리까지' + (RGS.best[lv] ? ' · 최고 ' + RGS.best[lv] + '점' : ''),
+      '단골 ' + st.n + '마리 · 메뉴 ' + st.menu + '개 · 수첩 ' + st.peek + '번' + (st.fever ? ' · 기억 ' + st.fever + '연속이면 단골 파티' : ''),
+      RG.starRules(lv).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · ')].join('\n');
+  }
+  function rgEndBody(g) {   // 영업 종료 판 — 러시와 같은 모양(통과 · 별 · 목표 두 줄) + 오늘 온 단골 얼굴(♥ 얻음 금색 · 틀림·놓침 빨강)
+    var box = el('div', 'sx-end'), st = g.st;
+    var vd = el('div', 'sx-vd ' + (g.clear ? 'ok' : 'no')); vd.innerHTML = g.clear ? '통과! ' + shSvgH('party', 20) : '아쉬워요! 다음 판은 조금 느긋하게 할게요'; box.appendChild(vd);
+    var sb = el('div', 'sx-stars'), rl = RG.starRules(g.lv);
+    (g.stars || []).forEach(function (on, k) { var it = el('span', on ? 'on' : ''); it.appendChild(el('b', null, '★')); it.appendChild(el('small', null, rl[k])); sb.appendChild(it); });
+    sb.setAttribute('aria-label', '별 ' + (g.stars || []).filter(Boolean).length + '개'); box.appendChild(sb);
+    box.appendChild(el('div', 'sx-gh', '단골 ' + g.lv + '단계 목표'));
+    shEndRow(box, g.happy >= g.goal, 'heart', '만족한 손님', g.happy, g.goal, '마리 이상', g.happy / g.goal);
+    shEndRow(box, g.lost <= st.lostOk, 'angry', '놓친 손님', g.lost, st.lostOk, '마리까지', g.lost / Math.max(1, st.lostOk + 1));
+    var fs = el('div', 'sx-faces rg-day');
+    Object.keys(g.day).forEach(function (id) {
+      var r = RG.byId(id), d = g.day[id], bk = RGS.book[id]; if (!r) return;
+      var f = rgFaceEl(r, 36, bk && bk.h | 0), got = (g.gained || []).indexOf(id) >= 0;
+      if (got) f.classList.add('got'); else if (d.bad || d.lost) f.classList.add('bad');
+      f.title = r.nm + (got ? ' — 더 친해졌어요 ♥' : d.bad || d.lost ? ' — 오늘은 삐졌어요' : '');
+      fs.appendChild(f);
+    });
+    box.appendChild(fs);
+    box.appendChild(el('div', 'sx-sm', '기억 ' + g.memOk + ' · 힌트 ' + g.hintOk + ' · 수첩 ' + g.peeks + ' · ' + g.score + '점'));
+    return box;
+  }
+  function rgBook() {   // 단골 수첩 — 만난 단골의 메뉴·♥(다섯이면 찐단골), 못 만난 단골은 ??? · 처음 오는 단계
+    var old = $('shbook'); if (old) old.remove();
+    var ov = el('div', 'rgbook'); ov.id = 'shbook'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '단골 수첩');
+    var pn = el('div', 'rgb-p'), x = el('button', 'sx-x rgb-x'); x.type = 'button'; x.setAttribute('aria-label', '닫기');
+    x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    pn.appendChild(x); pn.appendChild(el('b', 'rgb-t', '단골 수첩'));
+    pn.appendChild(el('p', 'rgb-s', '그날 두 번 넘게 맞히고 안 틀리면 ♥ 하나 — 다섯이면 찐단골'));
+    var ls = el('div', 'rgb-l');
+    RG.ROSTER.concat([RG.LAP]).forEach(function (r) {
+      var bk = RGS.book[r.id], met = !!(bk && bk.met), h = met ? bk.h | 0 : 0, row = el('div', 'rgb-r' + (met ? '' : ' no'));
+      row.appendChild(shFace(r.b, 40));
+      var nm = el('span', 'rgb-n'), nb = el('b', null, met ? r.nm : '???');
+      if (h >= 5) nb.appendChild(el('i', 'rgb-best', '찐단골'));
+      nm.appendChild(nb);
+      var first = 1; for (var k = 0; k < RG.STAGES.length; k++) { if (r.lap ? RG.STAGES[k].lap : RG.STAGES[k].n > RG.ROSTER.indexOf(r)) { first = k + 1; break; } }
+      nm.appendChild(el('small', null, met ? r.bn : first + '단계에서 만나요'));
+      if (met) nm.appendChild(el('span', 'rgb-h', '♥♥♥♥♥'.slice(0, h) + '♡♡♡♡♡'.slice(h)));
+      row.appendChild(nm);
+      var mm = el('span', 'rgb-m');
+      if (met) { var im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + SH_MENU[r.m].img + '.webp'; mm.appendChild(im); mm.appendChild(el('small', null, SH_MENU[r.m].s || SH_MENU[r.m].n)); }
+      else mm.appendChild(el('span', 'rgb-q', '?'));
+      row.appendChild(mm); ls.appendChild(row);
+    });
+    pn.appendChild(ls); ov.appendChild(pn); document.body.appendChild(ov);
+    function close() { ov.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    x.addEventListener('click', close); ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    document.addEventListener('keydown', esc); x.focus();
   }
 
   // 문 위 종(12/08 가르시아 "벨은 활용을 해줘") — 왼쪽 벽 문틀 위(SH_BELL), 손님이 문으로 들어올 때마다 아래쪽이 흔들림(위 막대는 그대로 — 세로로 기울이기)
@@ -9268,7 +9668,7 @@
   var SH_BOARD = { u: 7, h: 136, w: 62, art: 55 / 121, in: [[17, 21], [138, 76], [138, 172], [17, 116]] };
   function shBoard() {
     var im = SH_PIC.menu; if (!im) return;
-    var B = SH_BOARD, s = B.w / im.width, p = W('R', B.u, B.h), g = SHOP && SHOP.g, n = shMenuN(g ? g.lv : SH_SAVE ? SH_SAVE.pick : SH_MENU_LV4);
+    var B = SH_BOARD, s = B.w / im.width, p = W('R', B.u, B.h), g = SHOP && SHOP.g, n = g && g.mode === 'reg' ? g.st.menu : g ? shMenuN(g.lv) : SH_SAVE ? shMenus(shMode() === 'reg' ? RGS.pick : SH_SAVE.pick) : SH_MENU_LV4;   // 단골 모드는 그 단계 메뉴 수
     ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, SR - B.art, 0, 1, 0, 0); ctx.scale(s, s);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0);
     var kb = SR - B.art; shHit('board', [[p.x, p.y], [p.x + B.w, p.y + kb * B.w], [p.x, p.y + s * im.height], [p.x + B.w, p.y + kb * B.w + s * im.height]]);
@@ -9313,9 +9713,10 @@
     if (SHOP.bk == null) SHOP.bk = 1;
     SHOP.bk += (bkT - SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - SHOP.bk) < 0.004) SHOP.bk = bkT;
     var bkS = SHOP.bk;
+    var B = g && g.mode === 'reg' ? { t: t, fever: fever, colX: colX, colM: colM, colG: colG, colW: colW, rowB: rowB, bFa: bFa, bkS: bkS, turn: rgTurn(), nAct: SHOP.slot.filter(function (c0) { return c0 && c0.st === 'slot' && c0.born >= 0 && c0.want.length; }).length } : null;   // 단골 모드 말풍선(rgBubble)
     // 누르면 받을 손님(12/09 가르시아 "3번으로") — 같은 메뉴를 기다리는 자리 손님이 둘 이상이면, 그 메뉴를 누를 때 받을 손님(가장 급한 손님 — shopServe와 같은 셈) 말풍선에 초록 굵은 테 + '먼저'
     var nextOf = {}, cntOf = {};
-    if (g && g.on && !fever) SHOP.slot.forEach(function (c0) {
+    if (g && g.on && !fever && !B) SHOP.slot.forEach(function (c0) {
       if (!c0 || c0.st !== 'slot' || c0.born < 0 || !c0.want.length) return;
       var w0 = c0.want[0], r0 = c0.pat - (g.t - c0.born); cntOf[w0] = (cntOf[w0] || 0) + 1;
       if (!nextOf[w0] || r0 < nextOf[w0].r) nextOf[w0] = { c: c0, r: r0 };
@@ -9329,6 +9730,7 @@
         if (!shSvg(ctx, c.happy ? 'heart' : 'angry', hx, hy - 10 - a * 6, 14)) { ctx.font = '12px ' + SH_EMOJI; ctx.fillText(c.happy ? '💛' : '💢', hx, hy - 6 - a * 6); }
         ctx.globalAlpha = 1; return;
       }
+      if (c.rgk) { if (B) rgBubble(c, B); return; }   // 단골 모드 손님 — 이름표·글자 말풍선
       if (!c.want.length) return;
       var act = c.st === 'slot' && c.s >= 0, big = act, bf = K < 1.7 ? 1.3 : 1, es = 10 * bf, es2 = 8 * bf, pad = 2.5 * bf, gap = 1.5;   // 줄 선 손님 — 작게
       if (act) { pad = Math.max(4, colW * 0.06); gap = colW * 0.03; es = c.want.length > 1 ? (colW - 2 * pad - (c.want.length - 1) * gap) / (1 + 0.62 * (c.want.length - 1)) : Math.min(colW * 0.5, 46); es2 = c.want.length > 1 ? es * 0.62 : es; }
@@ -9445,9 +9847,10 @@
     x.drawImage(canvas, 0, TB, w, h - TB);
     x.fillStyle = '#fffaf3'; x.fillRect(0, 0, w, TB); x.fillStyle = '#e4d6c4'; x.fillRect(0, TB - 1, w, 1);
     x.font = '900 16px Pretendard, sans-serif'; x.textBaseline = 'middle';
-    x.textAlign = 'left'; x.fillStyle = left < 5000 ? '#b0453b' : '#2d2620'; var tw = shSvg(x, 'timer', 21, TB / 2, 18) ? 32 : 12; x.fillText((tw > 12 ? '' : '⏱ ') + Math.ceil(left / 1000), tw, TB / 2 + 1);
+    var reg = g.mode === 'reg';   // 단골 모드 — 시계 대신 남은 손님
+    x.textAlign = 'left'; x.fillStyle = !reg && left < 5000 ? '#b0453b' : '#2d2620'; var tw = shSvg(x, reg ? 'paw' : 'timer', 21, TB / 2, 18) ? 32 : 12; x.fillText(reg ? String(rgLeft(g)) : (tw > 12 ? '' : '⏱ ') + Math.ceil(left / 1000), tw, TB / 2 + 1);
     x.textAlign = 'right'; x.fillStyle = '#2d2620'; x.fillText(g.score + '점', w - 12, TB / 2 + 1);
-    if (g.combo >= 2 || fever) { x.textAlign = 'center'; x.fillStyle = fever ? '#c99a2e' : '#a3466a'; x.fillText(fever ? '피버! ' + g.combo + ' 콤보' : g.combo + ' 콤보', w / 2, TB / 2 + 1); }
+    if (reg ? fever || g.mcombo >= 2 : g.combo >= 2 || fever) { x.textAlign = 'center'; x.fillStyle = fever ? '#c99a2e' : '#a3466a'; x.fillText(reg ? (fever ? '단골 파티!' : '기억 ' + g.mcombo + '연속') : fever ? '피버! ' + g.combo + ' 콤보' : g.combo + ' 콤보', w / 2, TB / 2 + 1); }
     var f = x.getImageData(0, 0, w, h);
     g.ring.push(f); if (g.ring.length > 32) g.ring.shift();
     if (g.bestLeft > 0 && g.best) {
@@ -9463,35 +9866,41 @@
   var shHudLast = '';
   function shHud() {
     var g = SHOP.g, tEl = $('sh-time'); if (!tEl) return;
-    var fever = !!(g && g.on && g.t < g.feverEnd), left = g ? Math.max(0, SH_LEN - g.t) : SH_LEN;
-    var fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : g.ready ? 1 : (g.charge || 0) / g.feverAt;
-    var key = Math.ceil(left / 1000) + '|' + (g ? g.score + '|' + g.combo : '') + '|' + Math.round(fg * 50) + '|' + fever;
+    var reg = g ? g.mode === 'reg' : shMode() === 'reg', rst = reg && !g ? RG.stage(RGS.pick, RGS.ease) : null;   // 단골 모드 — 시계 대신 남은 손님, 콤보 대신 기억 연속
+    var fever = !!(g && g.on && g.t < g.feverEnd), left = reg ? (g ? rgLeft(g) : rst.visits) : g ? Math.max(0, SH_LEN - g.t) : SH_LEN;
+    var fA = g ? g.feverAt : reg ? rst.fever : 1, fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : g.ready ? 1 : fA ? (g.charge || 0) / fA : 0;
+    var key = (reg ? 'r' + left + '|' + fA : Math.ceil(left / 1000)) + '|' + (g ? g.score + '|' + (reg ? g.mcombo : g.combo) : '') + '|' + Math.round(fg * 50) + '|' + fever;
     if (key === shHudLast) return; shHudLast = key;
-    tEl.innerHTML = shSvgH('timer', 16) + ' ' + Math.ceil(left / 1000); tEl.classList.toggle('low', !!g && g.on && left < 5000);
-    $('sh-combo').textContent = g && g.combo >= 2 ? g.combo + ' 콤보' : '';
+    if (reg) { tEl.innerHTML = shSvgH('paw', 16) + ' ' + left; tEl.classList.remove('low'); tEl.setAttribute('aria-label', '남은 손님 ' + left + '마리'); }
+    else { tEl.innerHTML = shSvgH('timer', 16) + ' ' + Math.ceil(left / 1000); tEl.classList.toggle('low', !!g && g.on && left < 5000); tEl.removeAttribute('aria-label'); }
+    var ga = $('sh-gauge'); if (ga) ga.style.visibility = reg && !fA ? 'hidden' : '';   // 단골 파티가 없는 단계는 게이지를 숨김
+    $('sh-combo').textContent = reg ? (g && g.mcombo >= 2 ? '기억 ' + g.mcombo + '연속' : '') : g && g.combo >= 2 ? g.combo + ' 콤보' : '';
     $('sh-score').textContent = (g ? g.score : 0) + '점';
     $('sh-fill').style.width = Math.round(fg * 100) + '%';
   }
-  function shStarN(lv) { var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
-  function shStarRule(lv) { return ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
+  function shStarN(lv) { var S = shMode() === 'reg' ? RGS : SH_SAVE, m = S.stars && S.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
+  function shStarRule(lv) { return shMode() === 'reg' ? RG.starRules(lv) : ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
   function shLvRow() {
-    var row = $('sx-lv'); row.innerHTML = '';
-    if (SH_SAVE.lv > 1) for (var i = 1; i <= SH_SAVE.lv; i++) (function (n) {
-      var b = el('button', n === SH_SAVE.pick ? 'on' : '', String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (sn ? ' · 별 ' + sn + '개' : ''));
+    var row = $('sx-lv'), reg = shMode() === 'reg', S = reg ? RGS : SH_SAVE; row.innerHTML = '';   // 단골 모드는 단계·별을 따로(RGS)
+    if (S.lv > 1) for (var i = 1; i <= S.lv; i++) (function (n) {
+      var b = el('button', n === S.pick ? 'on' : '', String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (sn ? ' · 별 ' + sn + '개' : ''));
       var ss = el('small', null, '★★★'.slice(0, sn) + '☆☆☆'.slice(sn)); if (!sn) ss.classList.add('no'); b.appendChild(ss);
-      b.addEventListener('click', function () { SH_SAVE.pick = n; shStore(); shLvRow(); });
+      b.addEventListener('click', function () { S.pick = n; if (reg) RG.store(RGS); else shStore(); shLvRow(); shHud(); });
       row.appendChild(b);
     })(i);
-    var df = shDiff(SH_SAVE.pick);
-    // 12/09 둘째 가르시아 "옆으로 넘기는 건 단계 버튼 얘기였어 — 별은 돌려주고, 단계 설명 글씨는 줄여 · 폰에서 잘림": 단계 버튼은 한 줄 가로 스크롤, 별 조건은 다시 한 줄 글로
-    var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 · 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '')];
-    if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
-    gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
-    $('sx-goal').textContent = gl.join('\n');
+    if (reg) $('sx-goal').textContent = rgGoalText();
+    else {
+      var df = shDiff(SH_SAVE.pick);
+      // 12/09 둘째 가르시아 "옆으로 넘기는 건 단계 버튼 얘기였어 — 별은 돌려주고, 단계 설명 글씨는 줄여 · 폰에서 잘림": 단계 버튼은 한 줄 가로 스크롤, 별 조건은 다시 한 줄 글로
+      var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 · 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '')];
+      if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+      gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
+      $('sx-goal').textContent = gl.join('\n');
+    }
     var onB = row.querySelector('button.on'); requestAnimationFrame(function () { if (onB) { if (SHOP.lvShow) SHOP.lvShow([].indexOf.call(row.children, onB)); else row.scrollLeft = Math.max(0, onB.offsetLeft - row.offsetLeft - (row.clientWidth - onB.offsetWidth) / 2); } if (SHOP.lvArrows) SHOP.lvArrows(); });
-    $('sh-lv').textContent = SH_SAVE.pick + '단계';
-    shBtnsLv(SH_SAVE.pick);
-    if ($('sx-p').dataset.ic) shCoverIcons();
+    $('sh-lv').textContent = (reg ? '단골 ' : '') + S.pick + '단계';
+    shBtnsLv(S.pick);
+    if ($('sx-p').dataset.ic) { if (reg) rgCoverBody(); else shCoverIcons(); }
   }
   function shCoverIcons() {   // 처음 카드 — 고른 단계의 메뉴 그림 + 한 줄(12/08 가르시아 "그림으로 바꿔줘")
     var sp = $('sx-p'), row = el('span', 'sx-ic'); sp.textContent = '';
@@ -9514,6 +9923,15 @@
     x.drawImage(src, Math.max(0, Math.min(w0 - side, cx - side / 2)), Math.max(0, Math.min(h0 - side, cy - side / 2)), side, side, 0, 0, c.width, c.height);
     return c;
   }
+  function shEndRow(box, ok, ic, lb, n, of, unit, frac) {   // 영업 종료 판 목표 한 줄(✓·✗ + 막대) — 러시·단골이 같이 씀
+    var r = el('div', 'sx-row ' + (ok ? 'ok' : 'no'));
+    var ck = el('span', 'sx-ck'); ck.innerHTML = ok ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+    ck.setAttribute('aria-label', ok ? '달성' : '못 함'); r.appendChild(ck);
+    var lbe = el('span', 'sx-lb'); lbe.innerHTML = shSvgH(ic, 17) + ' ' + lb; r.appendChild(lbe);
+    var v = el('span', 'sx-v'); v.appendChild(el('b', null, String(n))); v.appendChild(el('small', null, ' / ' + of + unit)); r.appendChild(v);
+    var br = el('i', 'sx-bar'), f = el('i', null); f.style.width = Math.max(0, Math.min(1, frac)) * 100 + '%'; br.appendChild(f); r.appendChild(br);
+    box.appendChild(r);
+  }
   function shEndBody(g) {   // 영업 종료 판 — 단계 목표 두 줄(✓·✗ + 막대) · 놓친 손님 얼굴(12/09 가르시아 "지표를 문장으로만 알려 주니 모르겠어")
     var box = el('div', 'sx-end');
     var vd = el('div', 'sx-vd ' + (g.clear ? 'ok' : 'no')); vd.innerHTML = g.clear ? '통과! ' + shSvgH('party', 20) : '아쉬워요! 다음 판은 조금 느긋하게 할게요'; box.appendChild(vd);
@@ -9521,15 +9939,7 @@
     (g.stars || []).forEach(function (on, k) { var it = el('span', on ? 'on' : ''); it.appendChild(el('b', null, '★')); it.appendChild(el('small', null, rl[k])); st.appendChild(it); });
     st.setAttribute('aria-label', '별 ' + (g.stars || []).filter(Boolean).length + '개'); box.appendChild(st);
     box.appendChild(el('div', 'sx-gh', g.lv + '단계 목표'));
-    function row(ok, ic, lb, n, of, unit, frac) {
-      var r = el('div', 'sx-row ' + (ok ? 'ok' : 'no'));
-      var ck = el('span', 'sx-ck'); ck.innerHTML = ok ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
-      ck.setAttribute('aria-label', ok ? '달성' : '못 함'); r.appendChild(ck);
-      var lbe = el('span', 'sx-lb'); lbe.innerHTML = shSvgH(ic, 17) + ' ' + lb; r.appendChild(lbe);
-      var v = el('span', 'sx-v'); v.appendChild(el('b', null, String(n))); v.appendChild(el('small', null, ' / ' + of + unit)); r.appendChild(v);
-      var br = el('i', 'sx-bar'), f = el('i', null); f.style.width = Math.max(0, Math.min(1, frac)) * 100 + '%'; br.appendChild(f); r.appendChild(br);
-      box.appendChild(r);
-    }
+    function row(ok, ic, lb, n, of, unit, frac) { shEndRow(box, ok, ic, lb, n, of, unit, frac); }
     row(g.served >= g.goal, 'cup', '내린 잔', g.served, g.goal, '잔 이상', g.served / g.goal);
     row(g.lost <= SH_LOST_OK, 'angry', '놓친 손님', g.lost, SH_LOST_OK, '마리까지', g.lost / Math.max(1, SH_LOST_OK + 1));
     var L = g.lostDogs || [], fs = el('div', 'sx-faces');
@@ -9547,12 +9957,14 @@
     return box;
   }
   function shCover(g) {   // g 없음 = 처음 · 있음 = 영업 끝
-    $('sx-t').textContent = g ? '영업 종료' : '피크타임이 다가와요!';
+    var reg = g ? g.mode === 'reg' : shMode() === 'reg', S = reg ? RGS : SH_SAVE;   // 단골 모드(12/09)
+    $('sx-t').textContent = g ? '영업 종료' : reg ? '단골들이 올 시간이에요!' : '피크타임이 다가와요!';
     var sp = $('sx-p'); sp.dataset.ic = g ? '' : '1';
-    if (g) { sp.textContent = ''; sp.appendChild(shEndBody(g)); } else shCoverIcons();
-    var up = $('sx-up'); up.hidden = !(g && g.up); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + SH_SAVE.lv + '단계가 열렸어요' : '';
+    if (g) { sp.textContent = ''; sp.appendChild(reg ? rgEndBody(g) : shEndBody(g)); } else if (reg) rgCoverBody(); else shCoverIcons();
+    var up = $('sx-up'); up.hidden = !(g && g.up); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : '';
     $('sx-card').classList.toggle('end', !!g); $('shopx').classList.toggle('pop', !!g);   // 끝 판은 화면 가운데 창(방 칸보다 길어서)
-    $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
+    var md = $('sx-mode'); if (md) [].forEach.call(md.children, function (b) { var on = b.dataset.m === (reg ? 'reg' : 'rush'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    $('sx-go').textContent = g ? (g.clear ? S.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
     $('sx-x').hidden = !g;
     $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
@@ -9560,11 +9972,11 @@
   }
   function shCard(g) {   // 결과 카드 1080×1350 — cafe-rush.html과 같은 판(그림은 피버·콤보 순간의 가게)
     var W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2;
-    var x = c.getContext('2d'), tt = shTitle(g), BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+    var reg = g.mode === 'reg', x = c.getContext('2d'), tt = reg ? RG.title(g) : shTitle(g), BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
     x.fillStyle = '#f4ede4'; x.fillRect(0, 0, W2, H2);
     x.fillStyle = '#7a4b2c'; x.fillRect(0, 0, W2, 120);
     x.fillStyle = '#fff'; x.font = '900 52px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(shName() + ' · ' + g.lv + '단계', W2 / 2, 62);
+    x.fillText(shName() + ' · ' + (reg ? '단골 ' : '') + g.lv + '단계', W2 / 2, 62);
     var src = g.shot || canvas, sw = src.width, sh = Math.min(src.height, sw * 558 / 900), sw2 = sh * 900 / 558, sx = Math.max(0, (sw - sw2) / 2);
     var sy = Math.max(0, Math.min(src.height - sh, src.height * 0.66 - sh / 2));
     x.save(); shRR(x, 90, 170, 900, 558, 40); x.clip(); x.fillStyle = '#efe4d4'; x.fillRect(90, 170, 900, 558);
@@ -9572,7 +9984,7 @@
     x.strokeStyle = '#e4d6c4'; x.lineWidth = 4; shRR(x, 90, 170, 900, 558, 40); x.stroke();
     x.fillStyle = '#a3466a'; x.font = '900 80px Pretendard, sans-serif'; x.fillText(tt[0], W2 / 2, 810);
     x.fillStyle = '#6e6054'; x.font = '700 40px Pretendard, sans-serif'; x.fillText(tt[1], W2 / 2, 880);
-    [[g.score, '점'], [g.served, '잔'], [g.maxCombo, '최고 콤보'], [g.hair, '털 파이']].forEach(function (s, i) {
+    (reg ? [[g.score, '점'], [g.memOk, '기억'], [g.happy, '만족'], [(g.gained || []).length, '친해짐']] : [[g.score, '점'], [g.served, '잔'], [g.maxCombo, '최고 콤보'], [g.hair, '털 파이']]).forEach(function (s, i) {
       var cx = 180 + i * 240;
       x.fillStyle = '#fffaf3'; shRR(x, cx - 105, 940, 210, 170, 28); x.fill();
       x.fillStyle = '#2d2620'; x.font = '900 68px Pretendard, sans-serif'; x.fillText(s[0], cx, 1005);
@@ -9589,12 +10001,12 @@
     var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
     var W2 = b0.width, S0 = b0.height, H2 = S0 + 60, comp = document.createElement('canvas'); comp.width = W2; comp.height = H2;
     var x = comp.getContext('2d', { willReadFrequently: true }), out = [];
-    var line = g.bestKind === 'fever' ? '피버! 꼬리콥터 출동' : g.maxCombo + ' 콤보 달리는 중';
+    var reg = g.mode === 'reg', line = reg ? (g.bestKind === 'fever' ? '단골 파티! 꼬리콥터 출동' : '기억 ' + (g.maxMem || 0) + '연속') : g.bestKind === 'fever' ? '피버! 꼬리콥터 출동' : g.maxCombo + ' 콤보 달리는 중';
     fr.forEach(function (f) {
       x.putImageData(f, 0, 0);
       x.fillStyle = '#2d2620'; x.fillRect(0, S0, W2, 60);
       x.fillStyle = '#ffe58a'; x.font = '900 17px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(shName() + ' ' + g.lv + '단계 · ' + line, W2 / 2, S0 + 19);
+      x.fillText(shName() + ' ' + (reg ? '단골 ' : '') + g.lv + '단계 · ' + line, W2 / 2, S0 + 19);
       x.fillStyle = '#fff'; x.font = '800 12px Pretendard, sans-serif'; x.fillText(BR.name + ' · ' + BR.tagline, W2 / 2, S0 + 44);
       out.push(x.getImageData(0, 0, W2, H2));
     });
@@ -9768,6 +10180,43 @@
       'body.shop.land .sx-end > * { grid-column: 2; }',
       'body.shop.land .sx-end > .sx-vd { grid-column: 1; grid-row: 1 / span 2; }',
       'body.shop.land .sx-end > .sx-stars { grid-column: 1; grid-row: 3 / span 4; }',
+      // 단골 모드(12/09) — 모드 탭 · 단골 얼굴 · [수첩] 단추 · 단골 수첩 창(러시와 같은 카드·색)
+      '.sx-mode { display: flex; align-self: center; gap: 2px; padding: 3px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); }',
+      '.sx-mode button { flex: 1 1 0; min-width: 88px; height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; }',
+      '.sx-mode button.on { background: var(--hl); color: var(--hl-ink); box-shadow: 0 2px 0 var(--line); }',
+      '.sx-card.end .sx-mode { display: none; }',
+      '.shopx:not(.pop) .sx-card:not(.end) > .sx-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 3px 0 var(--line), 0 -12px 14px -4px var(--panel); }',   // 카드가 방 칸보다 길어도 [영업 시작]은 늘 보이게(아래에 붙음)
+      '.rg-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; margin-bottom: 4px; }',
+      '.rg-f { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; }',
+      '.rg-f canvas { display: block; border-radius: 50%; background: #efe4d4; box-sizing: border-box; }',
+      '.rg-f small { max-width: 56px; padding: 0 5px; border-radius: 7px; color: #fff; font-size: 11px; font-weight: 900; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.rg-h { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #fff; color: #d0584a; font: 900 10px/15px Pretendard, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 1.5px #d0584a; }',
+      '.rg-day { padding-left: 0; justify-content: center; gap: 8px 6px; }',
+      '.rg-day .rg-f canvas { border: 2px solid var(--line); }', '.rg-day .rg-f.got canvas { border-color: #e2b13c; box-shadow: 0 0 0 2px #fff1c4; }', '.rg-day .rg-f.bad canvas { border-color: #c94a4a; }',
+      '.rg-bk { align-self: flex-start; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 46px; padding: 0; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 800 11px Pretendard, sans-serif; }',
+      '.rg-bk small { font-size: 11px; font-weight: 900; line-height: 1; }',
+      '.shophud { gap: 6px; }',
+      '.sh-bk { flex: none; height: 30px; margin-right: auto; padding: 0 10px 0 7px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; }',
+      '.sh-bk[hidden] { display: none; }', '.sh-bk:disabled { opacity: .45; }', '.sh-bk.on { background: #dcebf5; border-color: #2f6f9a; color: #1d4a68; }',
+      '.rgbook { position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(var(--shadow-rgb), .45); }',
+      '.rgb-p { position: relative; width: min(360px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 16px; background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 16px; box-shadow: 4px 4px 0 var(--line); }',
+      '.rgb-t { font-size: 20px; font-weight: 900; text-align: center; }',
+      '.rgb-s { margin: 0 28px; font-size: 13px; color: var(--ink-soft); text-align: center; word-break: keep-all; }',
+      '.rgb-l { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }',
+      '.rgb-r { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); }',
+      '.rgb-r canvas { display: block; border-radius: 50%; background: #efe4d4; }',
+      '.rgb-r.no canvas { filter: grayscale(1); opacity: .45; }',
+      '.rgb-n { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }',
+      '.rgb-n b { font-size: 16px; } .rgb-n small { font-size: 12px; color: var(--ink-soft); font-weight: 700; }',
+      '.rgb-h { font-size: 13px; color: #d0584a; letter-spacing: 1px; }',
+      '.rgb-best { display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 7px; background: #c99a2e; color: #fff; font-size: 11px; font-style: normal; font-weight: 900; line-height: 16px; vertical-align: 2px; }',
+      '.rgb-m { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; color: var(--ink-soft); }',
+      '.rgb-m img { width: 34px; height: 34px; object-fit: contain; }',
+      '.rgb-q { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--shadow-rgb), .08); color: var(--ink-soft); font: 900 18px Pretendard, sans-serif; }',
+      '.rgb-x { top: 8px; right: 8px; }',
+      'body.shop.land .sx-card:not(.end) > .sx-mode { grid-column: 2; grid-row: 1; align-self: stretch; } body.shop.land .sx-mode button { min-width: 0; padding: 0 4px; gap: 3px; white-space: nowrap; font-size: 14px; }',
+      '.sx-t { word-break: keep-all; }',
+      'body.shop.land .rgb-p { width: min(660px, 100%); }', 'body.shop.land .rgb-l { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
       '.shopres[hidden] { display: none; }',
       '.shopres canvas { width: 100%; max-width: 360px; height: auto; border-radius: 12px; border: 2px solid var(--line); }',
       '.sr-gif { width: 100%; max-width: 360px; min-height: 60px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink-soft); }',
@@ -9778,6 +10227,7 @@
       '.sr-again { flex: none; width: 100%; max-width: 360px; background: var(--hl); color: var(--hl-ink); }'
     ].join('\n');
     document.head.appendChild(st);
+    var mq = /[?&]mode=(reg|rush)\b/.exec(location.search); if (mq && RG) { SH_SAVE.mode = mq[1]; shStore(); }   // ?mode=reg — 단골 모드로 열기
     // 자리 — 방 그림 점 → 바닥 칸
     shLoadData();   // shop-data.js + 관리자 초안
     function pt(a) { return unP(a[0], a[1]); }
@@ -9800,12 +10250,29 @@
     ['pointerdown', 'touchstart', 'click'].forEach(function (ev) { blk.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
     var hud = el('div', 'shophud');
     [['sh-time', '30'], ['sh-combo', ''], ['sh-score', '0점']].forEach(function (a) { var s = el('span', a[0], a[1]); s.id = a[0]; hud.appendChild(s); });
+    var bkb = el('button', 'sh-bk'); bkb.type = 'button'; bkb.id = 'sh-bk'; bkb.hidden = true; hud.insertBefore(bkb, hud.children[1]);   // 단골 모드 [수첩 n] — 지금 자리 손님 주문을 잠깐
+    bkb.addEventListener('pointerdown', function (e) { e.preventDefault(); rgPeek(); });
+    bkb.addEventListener('click', function (e) { if (e.detail === 0) rgPeek(); });
     var gauge = el('div', 'shopgauge'); gauge.id = 'sh-gauge'; var fill = el('i'); fill.id = 'sh-fill'; gauge.appendChild(fill);
     shell.insertBefore(bar, stage); shell.insertBefore(hud, stage); shell.insertBefore(gauge, stage);
     SHOP.edUI = function () { shEdUI(shell, bar); };
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card'); card.id = 'sx-card';
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
+    if (RG) (function () {   // 게임 모드 탭 — [러시] [단골](12/09 가르시아 "게임 모드를 두 가지로 만들어서 선택하게"), 고른 것은 이 휴대폰에 기억(SH_SAVE.mode)
+      var md = el('div', 'sx-mode'); md.id = 'sx-mode'; md.setAttribute('role', 'tablist'); md.setAttribute('aria-label', '게임 모드');
+      [['rush', 'timer', '러시'], ['reg', 'book', '단골']].forEach(function (a) {
+        var b = el('button'); b.type = 'button'; b.dataset.m = a[0]; b.setAttribute('role', 'tab'); b.innerHTML = shSvgH(a[1], 18) + '<span>' + a[2] + '</span>';
+        b.addEventListener('click', function () {
+          if (SHOP.busy || SHOP.intro || (SHOP.g && SHOP.g.on) || shMode() === a[0]) return;
+          SH_SAVE.mode = a[0]; shStore();
+          SHOP.g = null; $('shopres').hidden = true; shHudLast = '';   // 지난 판 결과는 접음
+          shCover(null); shHud(); kick();
+        });
+        md.appendChild(b);
+      });
+      card.insertBefore(md, card.querySelector('#sx-t'));
+    })();
     (function () {   // 단계 버튼 줄 양옆 ‹ › — 가려진 단계로 밀어 줌(12/09 가르시아 "스크롤할 때 버튼 달아줘 가려진 거 좌우로 이동")
       var lv = card.querySelector('#sx-lv'), wr = el('div', 'sx-lvw'); wr.id = 'sx-lvw'; card.insertBefore(wr, lv);
       var pv = el('button', 'sx-ar'), nx = el('button', 'sx-ar');
@@ -9898,10 +10365,11 @@
       SHOP.busy = true; $('shopx').hidden = true; shSnd('start');   // 누른 순간에 소리를 엶(아이폰)
       // 3·2·1이 끝나면 손님이 문으로 우르르 들어옴(12/08 가르시아 "321 끝나면 손님이 들어오는 걸로") — 짧은 방 인트로(긴 '딸랑~ 오픈'은 우리 개 창이 대신)
       function open() { SHOP.busy = false; SH_SAVE.intro = 1; shStart(); }
-      CI.play({ img: hi || (ds && ds.im), px: hi ? false : ds && ds.px, head: heads[id], name: myName }).then(open, open);
+      CI.play({ img: hi || (ds && ds.im), px: hi ? false : ds && ds.px, head: heads[id], name: myName, lines: shMode() === 'reg' ? RG.talk() : null }).then(open, open);
     }
     stage.addEventListener('pointerdown', function () { if (SHOP.intro) shSkip(); });   // 인트로 — 방을 누르면 건너뜀
     document.addEventListener('keydown', function (e) {
+      if ((e.key === 'b' || e.key === 'B') && SHOP.g && SHOP.g.mode === 'reg') { e.preventDefault(); rgPeek(); return; }   // 단골 모드 수첩
       var k = { '1': 0, '2': 1, '3': 2, '4': 3, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, ArrowUp: 3 }[e.key];
       if (k != null && !btns.children[k].hidden) { e.preventDefault(); shopServe(k, btns.children[k]); }
     });
@@ -9924,6 +10392,7 @@
         var g = SHOP.g; if (!g) return;
         if (g.over) { clearInterval(iv); return; }
         if (!g.on) return;
+        if (g.mode === 'reg') { var tc = rgTurn(); if (!tc) return; var mr = Math.random() < 0.08 ? Math.floor(Math.random() * g.st.menu) : tc.want[0]; shopServe(mr, btns.children[mr]); return; }
         var ws = SHOP.slot.filter(function (c) { return c && c.st === 'slot' && c.born >= 0 && c.want.length; });
         if (!ws.length) return;
         var m = Math.random() < 0.08 ? Math.floor(Math.random() * shMenuN(g.lv)) : ws[0].want[0];

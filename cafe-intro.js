@@ -1,7 +1,7 @@
 /* 멍카페 시작 연출(12/08 가르시아 "게임 시작할 때 우리 강아지가 인트로로 5초 정도 → 매장 전환"):
    아지트 화면 위 작은 네모 창 안에 바리스타가 된 우리 개(나비넥타이·명찰) 얼굴을 당겨 보이고,
    피크타임을 혼자 쳐내는 한두 마디 → 몸 전체로 줌아웃 → 창이 닫히며 3·2·1 → 게임 시작.
-   azit.html은 WalsonCafeIntro.play({ img, px, head, name, stage })만 부른다 — 끝나면 Promise가 풀림.
+   azit.html은 WalsonCafeIntro.play({ img, px, head, name, stage, lines })만(lines — 혼잣말 두 마디, 없으면 TALKS에서) 부른다 — 끝나면 Promise가 풀림.
    창·말·카운트다운은 이 파일 한 곳. 누르면 바로 3·2·1로. 동작 줄이기면 당기기·흔들림 없이 차례만. */
 (function () {
   var V = '1';
@@ -104,7 +104,7 @@
         var U = Math.max(1, Math.min(Math.ceil(zInS), Math.floor(Math.sqrt(4e6 / (iw * ih)))));   // 명찰·글씨를 또렷하게 — 판은 400만 점까지
         var D = dressed(o, bow, tag, U, beret);
         var g = cv.getContext('2d');
-        var lines = TALKS[Math.floor(Math.random() * TALKS.length)].slice();
+        var lines = (o.lines && o.lines.length ? o.lines : TALKS[Math.floor(Math.random() * TALKS.length)]).slice();   // o.lines — 단골 모드 혼잣말(cafe-regular.js)
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
         var TALK = lines.length * SAY_MS + 200, ZOOM = 600;
         function at(ms, f) { timers.push(setTimeout(f, ms)); }

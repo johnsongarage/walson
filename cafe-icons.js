@@ -34,7 +34,11 @@
     timer: '<circle cx="12" cy="13.6" r="7" fill="' + CR + '" ' + L + '/>' +
       '<path d="M12 13.6V9.8M12 13.6l2.6 1.6M10 3.6h4M12 3.6v3M18 7.2l1.2-1.2" fill="none" ' + L + '/>',
     laptop: '<rect x="5" y="5.6" width="14" height="9.4" rx="1.5" fill="' + CR + '" ' + L + '/>' +
-      '<path d="M3 18.6h18l-1.6-3.6H4.6z" fill="' + CA + '" ' + L + '/>'
+      '<path d="M3 18.6h18l-1.6-3.6H4.6z" fill="' + CA + '" ' + L + '/>',
+    book: '<path d="M5.6 4.2h11.6a1.4 1.4 0 0 1 1.4 1.4v14.2H7.2a1.6 1.6 0 0 1-1.6-1.6z" fill="' + CR + '" ' + L + '/>' +   // 단골 수첩(12/09) — 공책 + 빨간 끈
+      '<path d="M5.6 18.2a1.6 1.6 0 0 1 1.6-1.6h11.4M8.6 4.2v12.4" fill="none" ' + L + '/>' +
+      '<path d="M11 8.6h4.6M11 11.4h3.4" stroke="' + CA + '" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M14.6 4.2v6l1.3-1.1 1.3 1.1v-6" fill="' + RD + '" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/>'
   };
   function svg(n) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
   var imgs = {};
