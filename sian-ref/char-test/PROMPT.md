@@ -1,6 +1,6 @@
 # 우리 개 변환 시뮬레이션 — 서버 프롬프트 그대로 (12/08)
 
-가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/09 C18 — C17 + 주둥이 길이(눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴 줄이지 않음) · 12/08 C17 — C16 + 흰 스티커 테두리 금지 · C16 — C15에서 눈만 실제보다 30%(20%에서 약 10% 더) · C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-09a · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
+가르시아가 Gemini에서 직접 돌려 보는 판. 아래 "프롬프트"는 서버 `supabase/functions/dog-sheet/index.ts` `CHAR`를 견종 힌트 없이 그대로 펼친 것(12/09 C19 — C18 + 표정은 사진대로(근엄한 개는 근엄하게, 웃음은 작은 미소까지 · 기본 에셋은 맨 아래 웃는 줄로) · C18 — C17 + 주둥이 길이(눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴 줄이지 않음) · 12/08 C17 — C16 + 흰 스티커 테두리 금지 · C16 — C15에서 눈만 실제보다 30%(20%에서 약 10% 더) · C15 — C14 + 시바·진도·아키타 볼은 곡선 볼륨만(털 삐침 없음) · C14 — C13에서 눈만 C6으로 되돌림(사진 색·모양 그대로, 흰자 없으면 꽉 찬 진한 눈, 20%, 흰 점 하나) + C8 옷 + 부드러운 그라데이션 음영, 서버 VERSION 2026-12-09b · 고친 과정은 `PROMPT-BC.md`). 서버를 고치면 이 파일도 다시 뽑는다.
 
 ## 서버와 똑같이 돌리는 법
 - 모델: Gemini 이미지 모델(서버 `gemini-nano-banana-2.1`, 나노바나나). Gemini 앱보다 **AI Studio**가 서버와 가까움(앱은 자기 말을 덧붙일 수 있음).
@@ -44,7 +44,7 @@ Use the dog in the FIRST attached image as the only character reference.
 TASK: make ONE soft-cartoon game character of THIS SAME DOG. Its owner must recognize their own dog at a glance. Make it a cute chibi character, but likeness to this one dog still comes first: the face, coat colors, markings, ears and haircut are copied exactly; only the body proportions and the fur detail become chibi. Follow every rule below strictly. Copy THIS dog, not the typical look of its breed: where this dog differs from its breed, follow the photo.
 
 PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
-1) the dog's own face (eyes, gaze, nose, lips and teeth)
+1) the dog's own face (eyes, gaze, nose, lips and teeth, and its own expression)
 2) its coat colors and where each color is
 3) its outline: age, haircut, fur volume, ears, body build, tail
 4) clothes it wears
@@ -60,7 +60,7 @@ EYE COLOR: both eyes are ALWAYS the same color - the color of the best-lit eye. 
 GAZE: the eyes look straight out at the viewer, the pupils centered in the eyes, exactly as a dog looking into the camera.
 AREA ABOVE THE EYES AND FOREHEAD: one even color, the same as the fur right next to it. The only lighter or darker area allowed here is a marking the photo clearly shows - a white stripe or blaze keeps the photo's exact position and width. Everything else above the eyes is plain fur color.
 NOSE: the same size and the exact color as in the photo - pink, rose-brown, liver, brown or black.
-MOUTH AND EXPRESSION: every dog gets the same happy face - the mouth gently open in a small soft smile with a little pink tongue tip showing, whatever the expression in the photo. Keep this dog's own mouth features on top of the smile: dark lips, a dark patch under the nose, teeth that stick out (underbite) at their real small size and on the same side. The smile is small and even on both sides - never a wide grin, never a laughing open jaw, never a long tongue hanging out. The eyes stay open and calm - no squinting, no closed happy eyes.
+MOUTH AND EXPRESSION: keep THIS dog's own resting expression from the photo - its character shows in its face, so do not give every dog the same smiling face. A dog with a closed mouth and a serious, dignified or grumpy-looking face keeps the mouth closed and that calm, serious look. A dog panting or smiling in the photo gets at most a small soft smile with a little pink tongue tip. The cuteness comes from the chibi proportions, not from a forced smile. Keep this dog's own mouth features: dark lips, a dark patch under the nose, teeth that stick out (underbite) at their real small size and on the same side. Limits: never a wide grin, never a laughing open jaw, never a long tongue hanging out; never angry, growling, snarling, frowning or scary - a serious dog looks dignified and calm, never mean. The eyes stay open as in the photo - no squinting, no closed happy eyes.
 EARS: copy each ear's real angle, not the breed's usual ear: fully upright, sticking out sideways, half up with folded tips, folded, floppy, or hidden in the fur. The same size and tip shape, inner ear color as in the photo. Ears hidden inside a rounded haircut stay hidden - the head and the ears are one shape.
 COAT COLORS: copy every color area, patch, mask, saddle and white blaze in the same place and the same size. Speckled, ticked, roan, merle or spotted coats: group the small spots into a few big soft patches (at most about eight on the whole dog) in the same colors and roughly the same places - never dozens of tiny dots. Use the real color of each area; a white dog stays white, a cream dog cream, a black dog black. Add no marking that is not in the photo.
 HAIRCUT AND FUR VOLUME: the outline follows the dog's real silhouette and haircut. A round pom-pom head stays one big round ball wider than the neck; a trimmed body or trimmed legs stay slimmer than the head. A fluffy dog stays a round fluffy shape; a sleek dog stays sleek. Keep the silhouette type, drawn with a few big smooth curves.
@@ -111,8 +111,24 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline?
 - Soft gradient shading gives the head and body a round 3D volume - not flat, not photographic?
 - Both eyes exactly the same color (the best-lit eye's color)? Head 45-50% of height even for a big dog? Both eyes and the nose facing the viewer? A shaved body still a short round bean, not thin or cat-like? An adult still looks adult?
-- A small soft smile with a little tongue tip, the dog's own lips and teeth kept? Hair bows and clips from the photo kept? No letters or logos that are not on the dog's own clothes?
+- The dog's own resting expression kept (a serious dog stays serious and calm with the mouth closed, a smiling dog at most a small smile), never angry or scary? The dog's own lips and teeth kept? Hair bows and clips from the photo kept? No letters or logos that are not on the dog's own clothes?
 - Inside the body: NO fur strokes at all? Spots grouped into a few big patches? No whiskers?
 - Still clearly THIS dog after the chibi change (same face, markings, ears, haircut), not a generic chibi dog?
 - Muzzle length: eyes-to-nose compared with eyes-to-top-of-head the same as the photo? A long-muzzled dog still has a long face, not shortened into a puppy face?
+```
+
+## 기본 에셋(견종 기본 그림)을 받을 땐 — 웃는 얼굴로
+
+12/09 가르시아 "그게 맞다고 생각한다 · 기본 에셋들을 생성할 땐 그래도 웃는 게 맞겠지?": 사용자 사진 캐릭터는 표정을 사진대로(C19), 누구 것도 아닌 견종 기본 그림·예시 강아지는 모두 같은 작은 웃음으로 맞춘다(세트로 늘어놓았을 때 표정이 고르고 첫인상이 다정하게). 위 프롬프트에서 아래 두 줄만 바꿔 넣는다.
+
+`MOUTH AND EXPRESSION:` 줄을 이것으로:
+
+```
+MOUTH AND EXPRESSION: every dog gets the same happy face - the mouth ge
+```
+
+마지막 확인의 표정 줄을 이것으로:
+
+```
+- A small soft smile with a little tongue tip, the dog's own lips and teeth kept?
 ```
