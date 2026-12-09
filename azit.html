@@ -3327,6 +3327,7 @@
   // 이제 Z를 정수로 고르고 보는 칸(VW·VH 방 점)을 그만큼 넓히거나 좁히며, 캔버스 CSS 크기는 늘 캔버스 픽셀 ÷ 화면 배율(1:1).
   // 방이 칸보다 좁아지면(PC 등) 양옆은 방 바깥 바탕색, 넓어지면 양옆을 조금 더 자른다(보통 칸 300점까지 — 그보다 좁아지면 Z를 하나 내림).
   function fit() {
+    if (SHOP) document.body.classList.toggle('land', TOUCH && window.innerWidth > window.innerHeight && window.innerHeight <= 600 && window.innerWidth >= 560);   // 멍카페 가로 화면(12/09)
     var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0, tall = false;
     if (full) {
       // 전체 화면: 방 전체 폭(429점) × 보통 높이(300점)가 화면에 다 들어가게 키워 가운데에. 화면 점은 방 한 점에 6개까지만(큰 모니터에서 그리기가 무거워지지 않게 — 넘으면 조금 키워 보임)
@@ -3395,6 +3396,10 @@
         if (hA < 160) tall = false;
         else if (needH * Kc > hA) { var Kh = hA / needH; z = Kh * dpr; kCss = 0; vw = avail / Kh; vh = needH; }
         else vh = hA / Kc;
+      }
+      if (SHOP && document.body.classList.contains('land')) {   // 멍카페 가로(12/09) — 방 높이 전체가 화면 높이에 들어가게 줄이고 남는 폭은 양옆 바탕색
+        var hL = window.innerHeight - (document.querySelector('.shell').getBoundingClientRect().top + window.scrollY) - 36, KcL = kCss || z / dpr;
+        if (hL > 120 && RVH * KcL > hL) { var KhL = hL / RVH; z = KhL * dpr; kCss = 0; vw = avail / KhL; vh = RVH; }
       }
       if (zoom > 1) {   // 방 화면 +−(12/04) — 전체 보기와 같은 길: 칸 크기는 그대로, 보는 범위만 좁혀 크게
         if (kCss) { kCss *= zoom; vw = vw / zoom; vh = vh / zoom; }
@@ -9274,7 +9279,7 @@
     if (SHOP.ed) shSpots();
     // 자리 손님 주문 말풍선은 보이는 방 너비를 셋으로 나눠 넓게(12/08 가르시아 "이모티콘 더 크게 · 말풍선이 가로로 거의 꽉 차게 ·
     //   손님이 오른쪽에 몰려 있어도 말풍선을 넓게 펴서") — 자리 차례(왼쪽 → 오른쪽)대로 한 칸씩, 꼬리는 그 손님 머리로. 줄 선 손님은 예전처럼 작게
-    var colM = 4, colG = 4, colW = (VW - 2 * colM - 2 * colG) / 3, rowB = 1e9;
+    var colX = Math.max(OX, 0), colM = 4, colG = 4, colW = (Math.min(OX + VW, RW) - colX - 2 * colM - 2 * colG) / 3, rowB = 1e9;   // 칸이 방보다 넓으면(가로 화면 12/09) 방 폭 안에서만 셋으로
     SHOP.pt.slot.forEach(function (sp, k) { var oc = SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : P(sp.i, sp.j).y - DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (host && host.box) rowB = Math.min(rowB, host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
     var cpE = copter ? nowSec() - copter.t0 : -1, bFa = copter && cpE >= copter.P.M.jump.t0 && cpE < copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
@@ -9311,7 +9316,7 @@
       ctx.globalAlpha = c.al * (act ? 1 : 0.62) * bFa * bkS;
       var x0, y0, tx = 0, ty = 0;
       if (act) {   // 넓은 칸 — 칸 가운데를 기준으로 커지고, 꼬리는 손님 머리(tx, ty)로
-        var mx = OX + colM + c.s * (colW + colG) + colW / 2 + (urgent ? Math.sin(t * 40) * 0.9 : 0), my = Math.max(rowB, OY + 6 + bh) + Math.sin(t * 3 + c.phase) * 0.6;
+        var mx = colX + colM + c.s * (colW + colG) + colW / 2 + (urgent ? Math.sin(t * 40) * 0.9 : 0), my = Math.max(rowB, OY + 6 + bh) + Math.sin(t * 3 + c.phase) * 0.6;
         my = Math.min(my, hy - 4); ctx.translate(mx, my); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -bh; tx = (hx - mx) / sc; ty = (hy - 2 - my) / sc;
       } else { ctx.translate(cx, by); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -5 - bh; }
       var first = act && cntOf[c.want[0]] > 1 && nextOf[c.want[0]].c === c;
@@ -9703,6 +9708,23 @@
       '.shopbtns button.bad { background: #f6d9d4; color: #2d2620; }',
       '.shopbtns.fever button { background: #fff1c4; color: #2d2620; border-color: #e2c25c; box-shadow: 0 4px 0 #e2c25c; }',
       '.shopres { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 4px; }',
+      // 가로 화면(12/09 가르시아 "멍카페를 가로 버전으로" → "1번 2번부터") — 휴대폰을 눕히면 body.land: 왼쪽 방(화면 높이에 맞춤 — fit), 오른쪽 막대·시간·메뉴 단추 세로
+      'body.shop.land { padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); }',
+      'body.shop.land .wrap { max-width: none; }', 'html body.shop.land { padding-bottom: 0 !important; }',
+      'body.shop.land .shell { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 30vw, 300px); grid-template-rows: auto auto auto 1fr; column-gap: 10px; row-gap: 6px; padding: 6px 8px; box-shadow: none; align-items: start; }',
+      'body.shop.land .shell > * { grid-column: 2; min-width: 0; }',
+      'body.shop.land .stage { grid-column: 1; grid-row: 1 / span 4; margin: 0; border: 3px solid var(--line); align-self: center; }',
+      'body.shop.land .shopres, body.shop.land .she { grid-column: 1 / -1; }',
+      'body.shop.land .shopbar { flex-wrap: wrap; row-gap: 4px; }',
+      'body.shop.land .shop-t { display: none; }',
+      'body.shop.land .shop-back { min-width: 0; }',
+      'body.shop.land .shop-lv { flex: 0 0 auto; margin-right: auto; white-space: nowrap; }',
+      'body.shop.land .shopbar { gap: 4px; } body.shop.land .shop-quit { padding: 0 8px; font-size: 13px; } body.shop.land .shop-snd { margin-left: 4px; }',
+      'body.shop.land .shophud { font-size: 16px; }',
+      'body.shop.land .shopbtns { flex-direction: column; align-self: stretch; }',
+      'body.shop.land .shopbtns button { flex: 1 1 0; height: auto; min-height: 44px; max-height: 84px; flex-direction: row; gap: 8px; justify-content: flex-start; padding: 0 10px; font-size: 16px; }',
+      'body.shop.land .shopbtns .e, body.shop.land .shopbtns .e img { height: 40px; width: 46px; }',
+      'body.shop.land .shopbtns .n.long { font-size: 15px; }',
       '.shopres[hidden] { display: none; }',
       '.shopres canvas { width: 100%; max-width: 360px; height: auto; border-radius: 12px; border: 2px solid var(--line); }',
       '.sr-gif { width: 100%; max-width: 360px; min-height: 60px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink-soft); }',
