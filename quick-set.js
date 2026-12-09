@@ -163,7 +163,7 @@
         }
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
-        link('walk-type.html', '산책 유형 테스트');
+        if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)
         // 처음 화면 다시 보기(12/04 가르시아 "인트로 이름 적고 하는 연출까지 다시 재연") — 첫 별 화면(이름·견종·별자리) → 방 → 모델하우스 → 입주식.
         // replay=1: 적는 이름·견종은 저장하지 않는다(프로필 그대로)
         link('first-star.html?again=1&replay=1', '처음 화면 다시 보기');

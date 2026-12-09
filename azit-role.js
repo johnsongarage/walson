@@ -537,7 +537,10 @@
   };
 
   // 출시판에 보이는 역할(site-config.js roles.open — 없으면 모두). 지금 입고 있는 역할은 닫혀도 그대로 둔다(고르는 칸에서만 숨김)
-  function isOpen(k) { var o = window.WALSON_CONFIG && WALSON_CONFIG.roles && WALSON_CONFIG.roles.open; return !Array.isArray(o) || o.indexOf(k) >= 0; }
+  // 12/09 가르시아 "나머지는 서랍" — 역할은 서랍(drawer.html). 서랍 보기(WalsonDrawer)가 아니면 역할 없는 강아지로 읽고 고르는 칸도 비운다.
+  // 저장된 역할(st.kind)은 지우지 않는다 — 서랍 보기에선 그대로, 저장할 땐 원래 값으로 다시 씀
+  var ROLE_SHUT = !(window.WalsonDrawer && WalsonDrawer.on());
+  function isOpen(k) { if (ROLE_SHUT) return false; var o = window.WALSON_CONFIG && WALSON_CONFIG.roles && WALSON_CONFIG.roles.open; return !Array.isArray(o) || o.indexOf(k) >= 0; }
 
   function load() {
     var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
@@ -546,8 +549,9 @@
     if (!FLAVORS.some(function (f) { return f[0] === s.fl; })) s.fl = 'tsun';
     return s;
   }
-  var st = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 저장 못 해도 이번엔 그대로 */ } }
+  var st = load(), keptKind = st.kind;
+  if (ROLE_SHUT) st.kind = '';
+  function save() { var o = ROLE_SHUT ? Object.assign({}, st, { kind: keptKind }) : st; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 저장 못 해도 이번엔 그대로 */ } }
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
