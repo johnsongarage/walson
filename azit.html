@@ -9134,6 +9134,7 @@
     var up = $('sx-up'); up.hidden = !(g && g.clear); up.textContent = g && g.up ? '🎉 ' + SH_SAVE.lv + '단계가 열렸어요' : g && g.clear ? '통과!' : '';
     $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
+    $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     $('shopx').hidden = false;
   }
   function shCard(g) {   // 결과 카드 1080×1350 — cafe-rush.html과 같은 판(그림은 피버·콤보 순간의 가게)
@@ -9188,7 +9189,6 @@
     var v = $('sr-card'); v.getContext('2d').drawImage(card, 0, 0, v.width, v.height);
     var box = $('sr-gif'); box.className = 'sr-gif wait'; box.textContent = '움직이는 짤 만드는 중…'; $('sr-gifsave').disabled = true;
     $('shopres').hidden = false;
-    setTimeout(function () { if (SHOP.g === g) $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 600);   // 터치 막는 2초가 끝날 때 내려감
     setTimeout(function () { shGif(g); }, 60);
   }
   function shopInit() {
@@ -9234,6 +9234,8 @@
       '.shopgauge.fever i { background: #c99a2e; }',
       '.sh-fv { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; height: 54px; padding: 0 22px; border-radius: 27px; border: 3px solid #c99a2e; background: #fff1c4; color: #2d2620; font: 900 18px Pretendard, sans-serif; white-space: nowrap; box-shadow: 0 4px 0 #c99a2e; touch-action: manipulation; animation: shfv .7s ease-in-out infinite alternate; }',
       '.sh-fv[hidden] { display: none; }',
+      '.sx-res { align-self: center; margin-top: 2px; padding: 6px 10px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
+      '.sx-res[hidden] { display: none; }',
       '@keyframes shfv { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }',
       '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
@@ -9300,6 +9302,8 @@
     var card = el('div', 'sx-card');
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
+    var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
+    rs.addEventListener('click', function () { $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     cov.appendChild(card); stage.appendChild(cov);
     var fv = el('button', 'sh-fv', '🚁 피버! 눌러서 쉬기'); fv.type = 'button'; fv.id = 'sh-fv'; fv.hidden = true; stage.appendChild(fv);
     fv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); shFeverGo(); });
