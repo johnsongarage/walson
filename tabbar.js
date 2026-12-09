@@ -82,6 +82,8 @@
     // (2026-11-17 테마 ②는 아이콘 뒤 알약이었음 → 11/18 가르시아 "타원형인데 탭 전체를 모서리 둥근 사각형으로 채워 봐")
     '.tabbar a[aria-current="page"]::before{content:"";position:absolute;inset:5px 6px;border-radius:14px;background:var(--hl,#f2b52f);z-index:-1;}' +
     '.tabbar a:active{transform:scale(0.96);}' +
+    // 12/09 가르시아 "아이콘이 위랑 붙어 있어 — 아이콘이랑 글씨를 붙여" — 글씨 줄 높이를 글자 크기로(위아래 빈 줄이 칸을 밀어 올렸음), 아이콘과 2px
+    '.tabbar a{gap:2px;}.tabbar a svg{display:block;flex:none;}.tabbar a span{display:block;font-size:12px;line-height:1.15;}' +
     // 아이콘(12/09 가르시아 "선택한 것만 꽉 채우기"): 안 고른 탭은 선만, 고른 탭은 안쪽까지 한 색으로 꽉 채우고
     // 문·핀 동그라미·카드 속 사람만 칸 바탕색으로 뚫음 — 색 둘. 그림 색은 글자 색(지금 탭 칸이 포인트 색이면 진한 글씨색)
     '.tabbar .tb-fill{display:none;}' +
