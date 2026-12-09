@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[산책] 탭 다시 짜기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/09 가르시아 "산책탭의 구성에 대해서 평가해봐" → "제안하는 구성대로 시안만들어서 우선 보자".
+     제안: ① 오늘을 맨 위로(12/01 '맨 위는 그달 기록' 번복 후보) ② 걷기 전 큰 칸 = 우리 개 얼굴, 다녀온 뒤 = 오늘 별 사진(작은 얼굴·검은 빈 상자 없앰)
+     ③ 이번 주는 요일 7칸 한 줄로 오늘 칸에 — "3일째" 글줄·노란 띠·요약의 7칸은 뺌 ④ 12월 기록 = 남색 머리 + 달력은 접어 둠, '보름' 말 뺌
+     ⑤ 900 굵기는 오늘 큰 줄 하나, 칸 제목은 16px 진한 글씨 ⑥ 별 문장은 자르지 않음. 데이터는 가짜(시안 안에서만) — 저장소·서버 안 씀. */
+  :root {
+    --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
+    --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; --accent-tint: #f3ddd2;
+    --shadow-rgb: 74, 63, 53; --soft: #ede6e8; --soft-2: #e2d9db;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 0 0 40px; }
+
+  /* 시안 조작 막대(앱엔 없음) */
+  .sx { position: sticky; top: 0; z-index: 10; background: #2a2420; color: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sx b { font-size: 14px; margin-right: 4px; }
+  .sx button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; }
+  .note { max-width: 420px; margin: 12px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .note ol { margin: 6px 0 0; padding-left: 20px; }
+
+  .wrap { max-width: 420px; margin: 0 auto; padding: 18px 16px 0; }
+  .head { display: flex; align-items: center; margin: 0 2px 14px; }
+  .head h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .gear { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+  .gear svg { width: 25px; height: 25px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 20px; padding: 16px; box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.08); margin-bottom: 12px; }
+  .panel > h2 { margin: 0 0 12px; font-size: 16px; font-weight: 800; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+  .panel > h2 small { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+
+  /* ① 오늘 */
+  .td { display: flex; gap: 14px; align-items: center; }
+  .td-pic { flex: none; width: 104px; height: 128px; border-radius: 14px; overflow: hidden; position: relative; background: var(--soft); }
+  .td-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .td-pic.face { border-radius: 52px; height: 104px; box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--hl, #f0b72f); }
+  .td-pic.face img.logo { width: 200%; height: auto; max-width: none; position: absolute; left: -34%; top: -4%; object-fit: initial; }
+  .td-pic .cam { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid var(--panel); }
+  .td-pic .cam svg { width: 13px; height: 13px; }
+  .td-pic .scene { position: absolute; inset: 0; background: linear-gradient(180deg, #bfe0f5 0%, #e8f4fb 55%, #9fcf7f 56%, #7dbb62 100%); }
+  .td-pic img.on-scene { position: absolute; left: 8%; bottom: 4%; width: 84%; height: auto; object-fit: contain; }
+  .td-pic.face img { object-fit: contain; background: var(--soft); padding: 6px; }
+  .td-pic .star { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(11, 16, 41, .72); color: #ffd38a; font-size: 12px; font-weight: 700; }
+  .td-tx { flex: 1; min-width: 0; }
+  .td-tx .big { display: block; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; }
+  .td-tx .say { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; font-weight: 500; }
+  .td-tx .reg { display: inline-block; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--accent); text-decoration: underline; }
+
+  .wk { display: flex; justify-content: space-between; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--panel-border); }
+  .wk span { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .wk i { width: 32px; height: 32px; border-radius: 50%; border: 2px dashed var(--panel-border); display: flex; align-items: center; justify-content: center; }
+  .wk i svg { width: 15px; height: 15px; }
+  .wk .on i { border: none; background: var(--hl, #f0b72f); color: var(--hl-ink, #2a2420); }
+  .wk .today i { border: 2px solid var(--line, var(--ink)); }
+  .wk .on.today i { border: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line, var(--ink)); }
+  .wk .today { color: var(--ink); font-weight: 800; }
+  .wk-cap { margin: 8px 0 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+  .wk-cap b { color: var(--ink); font-weight: 700; }
+
+  .btn-main { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; border: none; border-radius: 999px; padding: 14px 8px; margin-top: 16px;
+    background: var(--hl, #f0b72f); color: var(--hl-ink, #2a2420); font: inherit; font-weight: 800; font-size: 18px; box-shadow: inset 0 0 0 2px var(--line, #2a2420), 0 4px 0 var(--line, #2a2420); }
+  .btn-sub { display: block; margin: 14px auto 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink-soft); text-decoration: underline; }
+
+  /* ② 12월 기록 — 남색 머리 하나 + 달력은 접어 둠 */
+  .mo { padding: 0; overflow: hidden; }
+  .mo-head { display: flex; align-items: center; gap: 14px; padding: 14px; background: #121a3d linear-gradient(135deg, #0b1029, #1b1548); color: #eef1fb; text-decoration: none; }
+  .mo-head svg.cn { flex: none; width: 84px; height: 84px; border-radius: 12px; background: #0b0a24; }
+  .mo-tx { flex: 1; min-width: 0; }
+  .mo-tx b { display: block; font-size: 18px; font-weight: 800; color: #fff; }
+  .mo-tx small { display: block; margin-top: 4px; font-size: 15px; font-weight: 600; color: #c3cbe2; }
+  .mo-tx .goal { color: #ffd38a; font-size: 14px; }
+  .mo-go { flex: none; font-size: 24px; color: #ffd38a; }
+  .mo-body { padding: 4px 16px 14px; }
+  .mo-body details > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 0; font-size: 16px; font-weight: 700; }
+  .mo-body details > summary::-webkit-details-marker { display: none; }
+  .mo-body details > summary::after { content: ''; width: 9px; height: 9px; border-right: 2.5px solid var(--ink-soft); border-bottom: 2.5px solid var(--ink-soft); transform: rotate(45deg); margin: -4px 4px 0 0; }
+  .mo-body details[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; text-align: center; font-size: 15px; }
+  .cal .h { font-size: 13px; color: var(--ink-soft); font-weight: 600; padding-bottom: 4px; }
+  .cal span { height: 38px; display: flex; align-items: center; justify-content: center; }
+  .cal .w i { width: 34px; height: 34px; border-radius: 50%; background: var(--hl, #f0b72f); color: var(--hl-ink, #2a2420); display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; }
+  .cal .t i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line, var(--ink)); display: flex; align-items: center; justify-content: center; font-style: normal; }
+  .cal .fu { color: #b9aea2; }
+  .mo-card { display: block; text-align: right; padding-top: 6px; font-size: 15px; font-weight: 700; color: var(--accent); text-decoration: none; }
+
+  .fake-tab { position: sticky; bottom: 0; max-width: 420px; margin: 20px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-top: 1px solid var(--panel-border); font-size: 13px; text-align: center; padding: 10px 0 12px; color: var(--ink-soft); }
+  .fake-tab b { color: var(--ink); }
+</style>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=27"></script>
+</head>
+<body>
+
+<div class="sx">
+  <b>상태</b>
+  <button type="button" data-s="before" aria-pressed="true">걷기 전</button>
+  <button type="button" data-s="after" aria-pressed="false">다녀온 뒤</button>
+  <button type="button" data-s="new" aria-pressed="false">처음 온 사람</button>
+  <a href="index.html?sample=on">지금 화면 ›</a>
+</div>
+<div class="note">
+  12/09 평가 제안대로 짠 [산책] 탭 — 가짜 데이터, 저장 안 함. 바뀐 것:
+  <ol>
+    <li>오늘이 맨 위, 12월 기록은 그 아래</li>
+    <li>걷기 전 큰 칸은 우리 개 얼굴, 다녀온 뒤엔 오늘 별 사진 — 작은 얼굴·빈 검은 상자 없음</li>
+    <li>이번 주는 요일 7칸 한 줄만 (글줄·노란 띠·요약 칸 뺌)</li>
+    <li>달력은 12월 기록 안에 접어 둠, '보름' 말 뺌</li>
+    <li>가장 굵은 글씨는 오늘 큰 줄 하나, 별 문장은 자르지 않음</li>
+  </ol>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1>산책</h1>
+    <span class="gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+  </div>
+
+  <section class="panel" id="today">
+    <h2>오늘 <small id="date"></small></h2>
+    <div class="td">
+      <div class="td-pic" id="pic"></div>
+      <div class="td-tx"><b class="big" id="big"></b><p class="say" id="say" hidden></p><a class="reg" id="reg" href="#" hidden>우리 강아지 등록하기 ›</a></div>
+    </div>
+    <div class="wk" id="wk"></div>
+    <p class="wk-cap" id="wkcap"></p>
+    <a class="btn-main" id="go" href="#">산책 나가기</a>
+    <a class="btn-sub" href="#">다녀왔어요 · 몇 분만 적기</a>
+  </section>
+
+  <section class="panel mo">
+    <a class="mo-head" href="#">
+      <svg class="cn" id="cn" viewBox="0 0 84 84"></svg>
+      <span class="mo-tx"><b>12월 기록</b><small id="mo-sub"></small><small class="goal" id="mo-goal"></small></span>
+      <span class="mo-go">›</span>
+    </a>
+    <div class="mo-body">
+      <details><summary>달력</summary><div class="cal" id="cal"></div></details>
+      <a class="mo-card" href="#">한 달 카드 만들기 ›</a>
+    </div>
+  </section>
+</div>
+<div class="fake-tab"><b>산책</b><span>아지트</span><span>동네</span><span>워킹패스</span></div>
+
+<script>
+(function () {
+  var PAW = '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+  var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+  var S = {
+    before: { name: '콩이', photo: 'icons/soft/dex/maltese.webp', walked: 0, week: [1, 0, 0, 0, 0, 0, 0], days: [1, 2, 3, 5, 6, 8], stars: 8, walkDays: 7, left: 1 },
+    after:  { name: '콩이', photo: 'icons/soft/dex/maltese.webp', walked: 34, week: [1, 1, 0, 0, 0, 0, 0], days: [1, 2, 3, 5, 6, 8, 9], stars: 9, walkDays: 8, left: 0,
+              line: '별자리를 완성한 날, 냄새를 실컷 맡고 응가도 치운 34분이었어요.' },
+    'new':  { name: '', photo: '', walked: 0, week: [0, 0, 0, 0, 0, 0, 0], days: [], stars: 0, walkDays: 0, left: 8 }
+  };
+  var TODAY = 9, TODAY_W = 1;   // 12월 9일 화요일(월요일 시작 칸 0=월 → 1=화)
+  function waitLine(n) {
+    if (!n) return '우리 아이가 산책을 기다리고 있어요';
+    var c = n.charCodeAt(n.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+    return n + (b ? '이가' : '가') + ' 산책을 기다리고 있어요';
+  }
+  function paint(k) {
+    var s = S[k], $ = function (id) { return document.getElementById(id); };
+    $('date').textContent = '12월 9일 화요일';
+    var pic = $('pic');
+    if (s.walked) {   // 다녀온 뒤 — 오늘 별 사진
+      pic.className = 'td-pic';
+      pic.innerHTML = '<span class="scene"></span><img class="on-scene" src="' + s.photo + '" alt=""><span class="star">오늘 별 ✦</span>';
+      $('big').textContent = s.walked + '분 걸었어요';
+      $('say').textContent = s.line; $('say').hidden = false;
+      $('go').textContent = '한 번 더 나가기';
+    } else {          // 걷기 전 — 우리 개 얼굴
+      pic.className = 'td-pic face';
+      pic.innerHTML = s.photo ? '<img src="' + s.photo + '" alt="">' : '<img class="logo" src="icons/walson-logo.webp?v=2" alt=""><span class="cam">' + CAM + '</span>';
+      $('big').textContent = waitLine(s.name);
+      $('say').hidden = true;
+      $('go').textContent = '산책 나가기';
+    }
+    $('reg').hidden = !!s.name;
+    var D = ['월', '화', '수', '목', '금', '토', '일'];
+    $('wk').innerHTML = D.map(function (d, i) {
+      var cls = (s.week[i] ? 'on' : '') + (i === TODAY_W ? ' today' : '');
+      return '<span class="' + cls + '"><i>' + (s.week[i] ? PAW : '') + '</i>' + (i === TODAY_W ? '오늘' : d) + '</span>';
+    }).join('');
+    var n = s.week.filter(Boolean).length;
+    $('wkcap').innerHTML = n ? '이번 주 <b>' + n + '일</b> 걸었어요' : '이번 주 첫 산책을 기다려요';
+    $('mo-sub').textContent = s.stars ? '별 ' + s.stars + '개 · ' + s.walkDays + '일' : '아직 별이 없어요';
+    $('mo-goal').textContent = s.left ? '별자리 완성까지 ' + s.left + '일' : '별자리를 완성했어요 ✦';
+    // 달력(12월 1일 = 화요일, 일요일 시작)
+    var h = ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<span class="h">' + d + '</span>'; }).join('') + '<span></span><span></span>';
+    for (var d = 1; d <= 31; d++) {
+      var c = d > TODAY ? 'fu' : s.days.indexOf(d) >= 0 || (d === TODAY && s.walked) ? 'w' : d === TODAY ? 't' : '';
+      h += '<span class="' + c + '">' + (c === 'w' || c === 't' ? '<i>' + d + '</i>' : d) + '</span>';
+    }
+    $('cal').innerHTML = h;
+    // 이 달 별자리(그림 자리 — 앱에선 돌아가는 3D 뱃지 그대로)
+    var P = [[20, 26], [30, 18], [44, 22], [56, 16], [64, 28], [56, 40], [42, 46], [30, 40], [24, 56], [40, 62], [58, 60], [66, 50], [48, 32], [36, 30], [50, 70]];
+    var on = Math.min(P.length, s.walkDays * 2), svg = '';
+    for (var i = 1; i < on; i++) svg += '<line x1="' + P[i - 1][0] + '" y1="' + P[i - 1][1] + '" x2="' + P[i][0] + '" y2="' + P[i][1] + '" stroke="#ffd38a" stroke-opacity=".45" stroke-width="1"/>';
+    P.forEach(function (p, i) { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i < on ? 2.2 : 1.2) + '" fill="' + (i < on ? '#ffe7a8' : '#5d6690') + '"/>'; });
+    $('cn').innerHTML = svg;
+    document.querySelectorAll('.sx button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-s') === k)); });
+  }
+  document.querySelectorAll('.sx button').forEach(function (b) { b.addEventListener('click', function () { paint(b.getAttribute('data-s')); }); });
+  paint(/[?&]s=(after|new)/.test(location.search) ? RegExp.$1 : 'before');
+})();
+</script>
+</body>
+</html>
