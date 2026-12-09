@@ -591,19 +591,30 @@
   #mine-box .toc-pic:has(.toc-sol) { margin-bottom: -2px; }
   /* 12/09 가르시아 "다른 테마에도 이 입체감" — 모노에 먼저 넣은 입체 칸을 모든 테마에: 위는 밝게·아래 옅은 그늘, 윗변 빛·아래 두께·부드러운 그림자, 누르면 쑥 들어감.
      빛·그늘 세기는 변수로(어두운 테마는 아래에서 낮춤). 모노는 theme-mono.css 손으로 고친 것이 따로 덮음 */
-  #mine-box { --toc-hi: rgba(255,255,255,.95); --toc-top: color-mix(in srgb, var(--toc-hi) 60%, var(--panel)); --toc-sh: var(--line); }
-  html[data-palette="black"] #mine-box { --toc-hi: color-mix(in srgb, var(--ink) 14%, transparent); --toc-top: color-mix(in srgb, var(--ink) 9%, var(--panel)); --toc-sh: var(--bg); }
-  #mine-box .toc-row {
+  #mine-box, #rooms { --toc-hi: rgba(255,255,255,.95); --toc-top: color-mix(in srgb, var(--toc-hi) 60%, var(--panel)); --toc-sh: var(--line); }
+  html[data-palette="black"] #mine-box, html[data-palette="black"] #rooms { --toc-hi: color-mix(in srgb, var(--ink) 14%, transparent); --toc-top: color-mix(in srgb, var(--ink) 9%, var(--panel)); --toc-sh: var(--bg); }
+  #mine-box .toc-row, #rooms .room-chip {
     background: linear-gradient(180deg, var(--toc-top) 0%, var(--panel) 50%, color-mix(in srgb, var(--toc-sh) 8%, var(--panel)) 100%);
     border: 1px solid color-mix(in srgb, var(--line) 45%, var(--panel));
     border-bottom-color: color-mix(in srgb, var(--line) 70%, var(--panel));
     box-shadow: inset 0 1px 0 var(--toc-hi), inset 0 -3px 0 color-mix(in srgb, var(--toc-sh) 9%, transparent),
       0 1px 1px color-mix(in srgb, var(--toc-sh) 18%, transparent), 0 4px 8px -3px color-mix(in srgb, var(--toc-sh) 32%, transparent);
     border-radius: 6px; transition: transform .08s ease, box-shadow .08s ease, background .08s ease; }
-  #mine-box .toc-row:active { transform: translateY(1px); background: color-mix(in srgb, var(--toc-sh) 8%, var(--panel));
+  #mine-box .toc-row:active, #rooms .room-chip:active { transform: translateY(1px); background: color-mix(in srgb, var(--toc-sh) 8%, var(--panel));
     box-shadow: inset 0 2px 4px color-mix(in srgb, var(--toc-sh) 22%, transparent); }
-  #mine-box .toc-sol { filter: drop-shadow(0 1px 0 var(--toc-hi)); }
+  #mine-box .toc-sol, #rooms .toc-sol { filter: drop-shadow(0 1px 0 var(--toc-hi)); }
   .sheet-body:has(> .toc:not([hidden])) { padding-bottom: 8px; }
+  /* 12/09 가르시아 "모델하우스탭도 아지트랑 같이 — 버튼 구성도 같게, 한 줄, 좌우 스크롤": 방 고르기를 아래 네 칸과 같은 입체 타일(아이콘 + 이름)로 한 줄, 넘치면 옆으로 밀기 */
+  .sheet-body:has(> .show-bar:not([hidden])) { padding-bottom: 8px; }
+  .show-bar .rooms { flex-wrap: nowrap; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin: -6px -12px -10px; padding: 6px 12px 10px; scroll-padding: 0 12px; }
+  .show-bar .rooms::-webkit-scrollbar { display: none; }
+  .show-bar .room-chip { flex: none; min-width: calc((100% - 42px) / 4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    min-height: 58px; padding: 6px 10px; scroll-snap-align: start; white-space: nowrap; line-height: 1.1; color: var(--ink); }
+  .show-bar .room-chip .toc-pic { height: 26px; margin-bottom: -2px; }
+  .show-bar .room-chip .toc-sol { width: 26px; height: 26px; }
+  .show-bar .room-chip b { font-size: 14px; font-weight: 800; }
+  #rooms .room-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--hl), 0 1px 1px color-mix(in srgb, var(--toc-sh) 18%, transparent); background: var(--accent-tint); }
   .toc-pic.sw i { width: 8px; height: 18px; border: 1.5px solid var(--line); border-radius: 2px; }
   .toc-tx b { font-size: 15px; font-weight: 800; }
   .ep-count { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
@@ -3386,7 +3397,7 @@
       if (vw < VW_MIN - 0.5) { kCss = avail / pref; vw = pref; }   // 정수 배율로 그리면 문~커튼(VW_MIN)보다 좁아질 때도 줄여서 다 보이게(12/01)
       // 12/09 가르시아 "천장이 잘려 — 최소한 다 보일 때까지 · 폰마다 높이가 다르니 고정" — 내 방(아래 판이 한 줄 네 칸)은 화면은 고정하고
       // 탭 위 남는 높이를 모두 방 칸에: 방 전체 높이(TALL_Y0~RY1)가 폭 맞춤으로 안 들어가면 높이에 맞춰 줄이고(양옆은 바탕색), 남으면 방을 가운데에
-      tall = !SHOP && !HE && !$('mine-box').hidden;
+      tall = !SHOP && !HE && (!$('mine-box').hidden || !$('show-bar').hidden);
       if (tall) {
         var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
         var hA = Math.floor(window.innerHeight - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
@@ -4356,16 +4367,21 @@
   // 모델하우스 아래 — 세 채 고르기 + [이 방처럼 놓기](11/23 2단계)
   function showBar() {
     var o = cur, bar = $('show-bar');
+    if (bar.hidden !== !o.show) setTimeout(function () { fit(); staticDirty = true; kick(); }, 0);   // 방 칸 높이 다시(모델하우스도 키운 방)
     bar.hidden = !o.show;
     if (!o.show) return;
     var rooms = $('rooms'); rooms.innerHTML = '';
     AZ.SHOWROOMS.forEach(function (s, k) {
       // 한 글자 낱말은 다음 낱말과 붙여 둔다("꽉 찬"이 "꽉 / 찬"으로 갈리지 않게 — 11/24)
-      var b = el('button', 'room-chip', (k + 1) + ' ' + s.name.replace(/(^|\s)(\S)\s/g, '$1$2\u00a0')); b.type = 'button';
+      var b = el('button', 'room-chip'); b.type = 'button';
+      b.innerHTML = '<span class="toc-pic" aria-hidden="true"><svg class="toc-sol" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 15.5 16 4.5l13.5 11-1.7 2-2-1.6V27H20v-6.5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2V27H6.2V15.9l-2 1.6z"/></svg></span>';
+      b.appendChild(el('b', null, s.name)); b.setAttribute('aria-label', (k + 1) + ' ' + s.name);
       b.setAttribute('aria-pressed', view === -2 - k ? 'true' : 'false');
       b.addEventListener('click', function () { goTo(-2 - k); });
       rooms.appendChild(b);
     });
+    var on = rooms.querySelector('[aria-pressed="true"]');   // 고른 방이 보이게 옆으로
+    if (on) rooms.scrollLeft = Math.max(0, on.offsetLeft - rooms.offsetLeft - (rooms.clientWidth - on.offsetWidth) / 2);
     var have = o.items.filter(function (id) { var it = AZ.byId(AZ.ITEMS, id); return it && AZ.hasItem(it, prog); }).length;
     $('copy-note').textContent = '내 방이 이 방처럼 바뀌어요. 가진 소품 ' + have + '개가 옮겨지고, [되돌리기]로 돌아갈 수 있어요.';   // 11/29 글자 줄이기(102자 → 한 줄)
   }
