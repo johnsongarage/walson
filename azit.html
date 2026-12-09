@@ -1033,7 +1033,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
 <script src="cafe-intro.js?v=6"></script>
-<script src="cafe-sound.js?v=6"></script>
+<script src="cafe-sound.js?v=7"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -8527,9 +8527,15 @@
   function shRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
   // ── 손님 ── st: q 줄(또는 줄로 가는 중) · go 자리로 가는 중 · slot 자리에서 주문 · out 나가는 중
+  function shPool() {   // 손님 견종 — 카툰 그림이 있는 견종만(12/09 가르시아 "강아지들에 소프트 카툰 적용", 도트 견종은 안 옴)
+    if (!SOFT) return SH_BREEDS;
+    var all = SH_BREEDS.concat(Object.keys(SOFT_PH), SOFT_ONE), seen = {};
+    var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(SOFT_PH[b] || SOFT_ONE.indexOf(b) >= 0); });
+    return ok.length ? ok : SH_BREEDS;
+  }
   function shBreed() {
-    var ok = SH_BREEDS.filter(function (b) { return dogSrc[b] && b !== (cur && cur.dog); });
-    if (!ok.length) ok = SH_BREEDS.filter(function (b) { return dogSrc[b]; });
+    var P0 = shPool(), ok = P0.filter(function (b) { return dogSrc[b] && b !== (cur && cur.dog); });
+    if (!ok.length) ok = P0.filter(function (b) { return dogSrc[b]; });
     return ok.length ? ok[Math.floor(Math.random() * ok.length)] : 'poodle';
   }
   function shNew(kind) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩)
@@ -9399,7 +9405,8 @@
       'a.shop-edit { display: inline-flex; align-items: center; text-decoration: none; }',
       '.shop-quit { flex: none; margin-left: auto; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; }',
       '.shop-quit[hidden] { display: none; }',
-      '.shop-snd { flex: none; margin-left: 6px; width: 36px; height: 32px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); font-size: 16px; line-height: 1; padding: 0; }',
+      '.shop-snd { flex: none; margin-left: 6px; height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px Pretendard, sans-serif; line-height: 1; white-space: nowrap; }',
+      '.shop-snd[aria-pressed="true"] { color: var(--ink-soft); background: var(--bg); }',   // 소리 끔 — 흐리게(12/09 가르시아 "사운드 on/off")
       '.shop-quit[hidden] + .shop-snd { margin-left: auto; }',
       '.shop-quit.sure { background: #f6d9d4; color: #2d2620; }',
       '.shblock { position: fixed; inset: 0; z-index: 2000; background: transparent; touch-action: none; }',

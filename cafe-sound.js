@@ -224,7 +224,11 @@
   S.button = function () {   // 소리 끄기 단추
       if (btn) return btn;
       btn = document.createElement('button'); btn.type = 'button'; btn.className = 'shop-snd';
-      function show() { var I = window.WalsonCafeIcons; if (I) btn.innerHTML = I.html(muted ? 'mute' : 'sound', 20); else btn.textContent = muted ? '🔇' : '🔊'; btn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기'); btn.setAttribute('aria-pressed', muted ? 'true' : 'false'); }
+      function show() {   // 아이콘 + 켬·끔 글자(12/09 가르시아 "위에 사운드 on/off" — 아이콘만으론 단추인지 몰라서)
+        var I = window.WalsonCafeIcons;
+        btn.innerHTML = (I ? I.html(muted ? 'mute' : 'sound', 18) : (muted ? '🔇' : '🔊')) + '<span>' + (muted ? '끔' : '켬') + '</span>';
+        btn.setAttribute('aria-label', muted ? '소리 꺼짐 — 누르면 켜기' : '소리 켜짐 — 누르면 끄기'); btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      }
       btn.addEventListener('click', function () {
         muted = !muted; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) {}
         if (master) ramp(master.gain, muted ? 0 : 1, ctx.currentTime, 0.15);
