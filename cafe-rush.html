@@ -103,7 +103,7 @@
 </div>
 
 <script src="store.js?v=3"></script>
-<script src="site-config.js?v=14"></script>
+<script src="site-config.js?v=15"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=2"></script>
@@ -158,7 +158,7 @@
   function diffOf(lv) {
     var e = SAVE.ease == null ? -1 : Math.max(-1, Math.min(3, SAVE.ease | 0));   // 처음 온 사람은 한 칸 빡빡하게 — 못 깰 때마다 한 칸씩 느긋하게
     return { sp: speed(lv) * Math.pow(0.88, e), goal: Math.max(8, goalOf(lv) - 2 * e),
-      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 10) - e) };
+      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 가게 모드 shDiff와 같게(12/09)
   }
   var LOST_OK = 3;
   var SAVE = (function () { var o = js(KEY) || {}; o.lv = Math.min(MAX_LV, Math.max(1, o.lv | 0)); o.pick = Math.min(o.lv, Math.max(1, o.pick | 0 || o.lv)); o.best = o.best || {}; return o; })();
@@ -227,7 +227,7 @@
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) pop(SLOT_X[pick], SLOT_Y - 92, '💻 …리필 감사', '#6e6054'); }
     if (!c.want.length) { c.gone = g.t; c.happy = true; g.nextSpawn[pick] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); }
-    if (!fever && g.combo > 0 && g.combo % g.feverAt === 0) startFever();
+    if (!fever && g.fevers < 2 && g.combo > 0 && g.combo % g.feverAt === 0) startFever();   // 한 판 두 번까지(12/09)
   }
   function startFever() {
     var g = G; g.feverEnd = g.t + FEVER_MS; g.fevers++; buzz([20, 40, 20]);

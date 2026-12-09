@@ -41,8 +41,8 @@ window.WALSON_SHOP = {
     "sz": 24
   },
   "bar": [
-    27,
-    23
+    33,
+    20
   ],
   "slot": [
     [

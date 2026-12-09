@@ -386,10 +386,10 @@
   @media (prefers-reduced-motion: reduce) { .deco-dog { animation: none; } }
   .stamp.is-done { border: 2px solid var(--accent); color: #fff; background: var(--accent); }
 </style>
-<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=18"></script>
-<script src="theme-pick.js?v=2"></script>
-<script src="quick-set.js?v=15"></script>
-<script src="site-config.js?v=14"></script>
+<link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=27"></script>
+<script src="theme-pick.js?v=4"></script>
+<script src="quick-set.js?v=16"></script>
+<script src="site-config.js?v=15"></script>
 <script src="cloud-backup.js?v=20" defer></script>
 <script src="account.js?v=3" defer></script>
 <script src="inapp.js?v=5"></script>
@@ -415,7 +415,7 @@
   <div class="chips" id="chips" role="group" aria-label="지도에 보일 묶음"></div>
   <div class="chips" id="sub-chips" role="group" aria-label="이 묶음에서 보일 것" hidden></div>
   <!-- 이 지역 탐색(11/24) — 지도를 동네 크기로 다른 곳에 옮겼을 때만. 누르면 그 지역 것을 지도 가운데 기준으로(내 위치는 안 씀) -->
-  <button type="button" class="explore-btn" id="explore-btn" hidden></button>
+  <button type="button" class="explore-btn" id="explore-btn" hidden data-drawer="town-shops"></button>
   <!-- "핀이 없다고 안전한 건 아니에요 · 바닥은 직접 확인" 상시 문구는 12/04 가르시아 "이 문구 빼 줘"로 뺌 -->
   <p class="caveat acc-note" id="acc-note" hidden></p>
   <!-- 스팟 편집 버튼 — 운영자 기기(편집 페이지에 GitHub 토큰을 넣은 브라우저)에서만 보인다 -->
@@ -448,8 +448,8 @@
       <button type="button" class="ls-mode" id="view-link" aria-pressed="false">지금 화면</button>
       <button type="button" class="ls-mode is-mission" id="mission-link" aria-pressed="false" hidden></button>
       <button type="button" class="ls-mode is-sos" id="sos-link" aria-pressed="false" hidden>급할 때</button>
-      <button type="button" class="ls-mode" id="shop-link" aria-pressed="false" hidden>동반 가게</button>
-      <button type="button" class="ls-mode" id="guard-link" aria-pressed="false" hidden>지킴이</button>
+      <button type="button" class="ls-mode" id="shop-link" aria-pressed="false" hidden data-drawer="town-shops">동반 가게</button>
+      <button type="button" class="ls-mode" id="guard-link" aria-pressed="false" hidden data-drawer="town-shops">지킴이</button>
       <button type="button" class="ls-mode is-act" id="qr-link" hidden>QR 찍기</button>
     </div>
     <p class="area-note" id="area-note" hidden></p>
@@ -461,7 +461,7 @@
   </div>
 </section>
 
-<script src="tabbar.js?v=22" data-tab="town"></script>
+<script src="tabbar.js?v=28" data-tab="town"></script>
 <script>
 (function () {
   // 처음 보이는 곳 = 서울(11/25 가르시아 "지도가 너무 줌아웃된 상태로 나와, 일단 서울 줌인하고" — 11/24 전국판 땐 남한 전체 네모,
@@ -599,7 +599,9 @@
     return a;
   }
   // 동반 가게 목록 = 같이 갈 수 있는 곳(동반 됨·확인 전)만. 동반이 안 되는 수호견 가게는 빠진다(2026-11-17 가르시아 "같은 레벨")
-  var shops = InfraPins.category('spot') ? InfraPins.all().filter(function (p) { return InfraPins.isCompanionShop(p); }) : [];
+  // 12/09 가르시아 "나머지는 서랍" — 동반 가게·지킴이·이 지역 탐색은 서랍(drawer.html). [동네]엔 남긴 자리·급할 때만, 서랍 보기에서만 예전대로
+  var DRAWER = !!(window.WalsonDrawer && WalsonDrawer.on());
+  var shops = DRAWER && InfraPins.category('spot') ? InfraPins.all().filter(function (p) { return InfraPins.isCompanionShop(p); }) : [];
   var shopUi = {};      // 가게 id → { pin, walkEl, regEl } — 칸을 끈 것은 null
   var shopPins = {};    // 지도에 올린 가게 id → pin(마커 Lv 배지를 다시 그릴 때)
   // 목록 시트 '지금 화면'에 올릴 것 — 지도에 올린 마커마다 { kind, key(레이어), marker, ... }. 그림 강아지는 누를 수 없어서 뺀다
@@ -733,7 +735,7 @@
 
   // 수호견 — 있을 때만 목록 시트에 '수호견 N' 버튼(얼굴 카드 2열). 시트 안이라 예시 화면에서도 예시가 사라지지 않는다.
   // 지역별로 모아 보기(guardians.html)는 그 카드 아래 링크로(예시 화면에선 넘어가면 예시가 사라져서 빼 둔다)
-  var guardPins = InfraPins.all().filter(function (p) { return p.cat === 'spot' && InfraPins.hasGuardian(p); });
+  var guardPins = !DRAWER ? [] : InfraPins.all().filter(function (p) { return p.cat === 'spot' && InfraPins.hasGuardian(p); });
   var guardLink = document.getElementById('guard-link');   // 보일지·몇 마리인지는 근처 것만(아래 paintAreaBtns — 11/24 전국판)
 
   // ── 동네 스타: 사진이 있는 동반 스팟을 지도 아래에 줄 세운다 ──

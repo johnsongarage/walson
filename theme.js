@@ -17,6 +17,10 @@
 // 같은 날 가르시아 "테마 설정에서 대표 테마 색상 3가지 … 화이트 핑크 검은 글씨 … 묶어서 3가지 색 정보를 보여 주고 3가지 색을 고를 수 있게":
 // 색 세트마다 바탕 · 포인트 · 글씨 세 가지(desc도 그 순서), 그리고 [내 색] — 세 가지를 고르면 나머지(카드·테두리·흐린 글씨·포인트 글씨·옅은 칸·선)는
 // derive()가 만든다. 고를 수 있는 색은 CHOICES 한 곳, 고르는 칸은 theme-pick.js(설정 판·프로필이 같이 씀).
+// 2026-12-09 가르시아 "앱 전체를 모노 톤으로 — 테마로 하나 추가 · 미니멀리즘 · 버튼 r값 줄이고 · 두꺼운 글꼴 말고 · 모든 페이지 싹다": 모노(mono) —
+// 흰 바탕 · 먹색 버튼 · 먹색 글씨, 치와와 무늬 없음, 모서리 4~6px, 떨어진 그림자 없음, 글꼴 IBM Plex Sans KR(얇은 굵기만 — 본문 400 · 제목 600까지).
+// 화면마다 박힌 색·모서리·굵기는 theme-mono.css(_dev/theme-mono.py로 만듦 — 크니까 모노일 때만 받음), 모든 화면 공통은 아래 M 블록.
+// 지도 그림은 회색으로, 사진·캔버스에 그리는 그림(카드·별·방)은 그대로.
 (function () {
   var KEY = 'walson_palette';
   try { localStorage.removeItem('walson_theme'); } catch (e) { /* 예전 테마 값(11/15) — 저장소를 못 써도 상관없음 */ }
@@ -39,7 +43,11 @@
       accent: '#1d5fb5', accentTint: '#d3e5fa', hl: '#6db3f8', hlInk: '#0d1f36', line: '#13233a', shadowRgb: '19, 35, 58' },
     pink: { label: '딸기우유', desc: '연분홍 · 딸기 분홍 · 자두색',
       bg: '#f8e9ec', panel: '#fffbfc', panelBorder: '#ecd2d8', ink: '#2e1c22', inkSoft: '#75585f',
-      accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' }
+      accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' },
+    // 모노(12/09) — 흐린 글씨 #666은 흰 카드 위 5.7:1, 바탕 위 5.3:1 · 버튼 글씨 흰색은 먹색 위 18:1
+    mono: { label: '모노', desc: '연회색 · 먹색 · 먹색', flat: true,
+      bg: '#f5f5f4', panel: '#ffffff', panelBorder: '#e3e3e1', ink: '#151515', inkSoft: '#666666',
+      accent: '#151515', accentTint: '#ececeb', hl: '#151515', hlInk: '#ffffff', line: '#151515', shadowRgb: '0, 0, 0' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
@@ -148,13 +156,39 @@
     var p = PALETTES.custom, C = 'html[data-palette][data-custom]';
     return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
+  // 모노 포인트 색(12/09 가르시아 "모노톤 디자인에서 색상만 골라서 — 색상 게이지"): 바탕·글씨는 모노 그대로, 포인트(버튼 테·지금 탭·막대·링크)만 고른 색.
+  // 값은 색상 각도 0~360(이 휴대폰 walson_mono_tint, 없으면 먹색). 색은 흰 카드 위 4.5:1이 되게 밝기만 낮춘 것(노랑은 올리브빛으로)
+  var TKEY = 'walson_mono_tint', BKEY = 'walson_mono_bg';
+  function monoColor(h) { return readable(fromHsl(((h % 360) + 360) % 360, 0.62, 0.46), '#ffffff', 4.5); }
+  // 바탕색(12/09 가르시아 "바탕색도 게이지로") — 옅은 파스텔만(글씨·흐린 글씨가 그대로 읽히게), 카드는 그보다 더 흰 쪽
+  function monoBgColor(h) { return fromHsl(((h % 360) + 360) % 360, 0.42, 0.93); }
+  function loadHue(k) {
+    var v = null; try { v = localStorage.getItem(k); } catch (e) { v = null; }
+    v = v == null || v === '' ? null : Number(v);
+    return v != null && isFinite(v) && v >= 0 && v <= 360 ? v : null;
+  }
+  var tint = loadHue(TKEY), bgTint = loadHue(BKEY);
+  function monoBg() { return bgTint == null ? PALETTES.mono.bg : monoBgColor(bgTint); }
+  function tintCss() {
+    if (tint == null && bgTint == null) return '';
+    var m = PALETTES.mono, c = tint == null ? m.hl : monoColor(tint), bg = monoBg(), v = '';
+    if (bgTint != null) v += '--bg:' + bg + ';--panel:' + mix(bg, '#ffffff', 0.65) + ';--panel-border:' + mix(bg, '#151515', 0.1) +
+      ';--accent-tint:' + mix(bg, c, tint == null ? 0.06 : 0.13) + ';';
+    if (tint != null) v += '--accent:' + c + ';--accent-ink:' + c + ';--hl:' + c + ';--line:' + c +
+      (bgTint == null ? ';--accent-tint:' + mix(bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) : '') + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';';
+    return 'html[data-palette="mono"][data-mono-tint]{' + v + '}';
+  }
+  function applyTint() { if (tint == null && bgTint == null) root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
+  applyTint();
   var H = 'html[data-palette]';
+  var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
   var BIG = "'Black Han Sans', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
     if (PALETTES[k].custom) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀)
     css += 'html[data-palette="' + k + '"]{' + vars(PALETTES[k]) + '}';
-    css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
+    if (!PALETTES[k].flat) css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
   });
   css +=
     H + ' body{background-color:var(--bg);}' +
@@ -217,6 +251,62 @@
       '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(var(--hl-rgb), 0.3) !important;}' +
     B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(var(--hl-rgb), 0.4);}';
 
+  // 모노 — 미니멀(12/09). 화면마다 박힌 것은 theme-mono.css, 모든 화면 공통은 여기(theme.js 규칙 뒤라 같은 세기면 이쪽이 이김).
+  // 글꼴은 화면마다 정한 것(도트·Black Han Sans·하늘 함렛 …)까지 한꺼번에 — 캔버스에 그리는 글씨는 CSS가 아니라 그대로.
+  // MM — theme-mono.css의 화면별 규칙([data-page])보다 세게(주 버튼은 화면마다 박힌 그라데이션·그림자를 꼭 이겨야 해서)
+  var MBTN = ['.btn-main', '.btn-primary', '.btn-save', '.report-btn', '.ws-end',
+    '.opts button[aria-pressed="true"]', '.format button[aria-pressed="true"]', '.theme-opt[aria-pressed="true"]',
+    '.side-toggle button.active', '.qs-seg button[aria-pressed="true"]', '.tabbar a[aria-current="page"]::before',
+    '.chips button[aria-pressed="true"]', '.big', '.row button.go', '.pmode button[aria-pressed="true"]', '.fl button[aria-pressed="true"]',
+    '.chip[aria-pressed="true"]', '.btn.main', '.acts button[aria-pressed="true"]', '.to button[aria-pressed="true"]',
+    '.dk-btn', '.kre-done', '.item a.go', '.wf-fab', '.wf-choice.is-main', '.wf-opts button[aria-pressed="true"]', '.wf-save',
+    '.dk-two .dk-save', '.dk-nav button.go', '.pbtn.main', '.playchip.shot', '.editpanel .ep-main button[aria-selected="true"]',
+    '.tools button.main', '.itemcard .ic-turn .pbtn[aria-pressed="true"]', '.wm-pats button[aria-pressed="true"]',
+    '.fc-breeds button[aria-pressed="true"]', '.shop-edit', '#she-s', '.sx-lv button.on', '.sx-go', '.sr-again'];
+  var M = 'html[data-palette="mono"]', MM = 'html[data-palette="mono"][data-palette][data-page]', MF = MONO_FONT + ' !important';
+  var CTL = 'button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"],' + M + ' summary,' + M + ' select,' + M + ' textarea,' +
+    M + ' input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color])';
+  css +=
+    M + ',' + M + ' body,' + M + ' body *:not(svg):not(svg *){font-family:' + MF + ';}' +
+    M + ' body{-webkit-font-smoothing:antialiased;letter-spacing:-0.005em;}' +
+    M + ' h1,' + M + ' h2,' + M + ' h3,' + M + ' h4,' + M + ' .panel>h2,' + M + ' .q>h2,' + M + ' .card>h2,' + M + ' .who-name{font-weight:500 !important;letter-spacing:-0.01em !important;}' +
+    M + ' b,' + M + ' strong,' + M + ' th,' + M + ' dt{font-weight:500 !important;}' +
+    M + ' ' + CTL + '{border-radius:6px !important;}' +
+    M + ' button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"]{font-weight:500 !important;}' +
+    // 주 버튼·고른 버튼 — 먹색 면 대신 바탕색 면 · 먹색 글씨 · 조금 굵은 먹색 테(12/09 가르시아 "검은바탕에 흰글씨인데 반대로 하고 테두리만 살짝 굵게").
+    // 막대·점·게이지 같은 표시는 그대로 먹색(--hl). 새로 var(--hl)로 채운 버튼을 만들면 MBTN에 한 줄
+    MM + ' ' + MBTN.join(',' + MM + ' ') +
+      '{background:var(--panel) !important;background-image:none !important;color:var(--ink) !important;border:2px solid var(--line) !important;box-shadow:none !important;' +
+      'border-radius:6px !important;font-weight:500 !important;text-shadow:none !important;}' +
+    MM + ' .theme-opt[aria-pressed="true"] .desc{color:var(--ink-soft) !important;opacity:1;}' +
+    // 켜기·끄기 묶음(설정 판 낮처럼/밤하늘에, 카드 앞면/뒷면 …) — 바깥 칸도 버튼과 같은 6px
+    MM + ' .qs-seg,' + MM + ' .side-toggle{border-radius:6px !important;}' +
+    MM + ' .qs-seg button,' + MM + ' .side-toggle button{border-radius:4px !important;}' +
+    MM + ' .wst-empty{background:var(--accent-tint) !important;}' +
+    M + ' .btn-main:active,' + M + ' .btn-primary:active,' + M + ' .btn-save:active,' + M + ' .report-btn:active' +
+      '{transform:none !important;box-shadow:none !important;opacity:.82;}' +
+    // 카드 — 1px 선 · 모서리 6px
+    M + ' .panel,' + M + ' .card,' + M + ' .q,' + M + ' .got,' + M + ' .poop-cal,' + M + ' .mode{border-width:1px !important;border-radius:6px !important;}' +
+    // 큰 숫자·시계 — 두꺼운 Black Han Sans 대신 얇은 굵기
+    M + ' .today-num,' + M + ' .ws-clock span,' + M + ' .today-num small,' + M + ' .ws-clock small{font-family:' + MF + ';font-weight:300 !important;letter-spacing:-0.02em !important;}' +
+    M + ' h1{font-weight:500 !important;}' +
+    // 탭 막대(tabbar.js가 넣는 스타일) — 지금 탭 칸도 각지게, 글씨는 Medium까지
+    M + ' .tabbar a{font-weight:400 !important;}' + M + ' .tabbar a[aria-current="page"]{font-weight:500 !important;}' +
+    M + ' .tabbar a[aria-current="page"]::before{border-radius:6px !important;}' +
+    M + ' .tabbar a[aria-current="page"]{color:var(--ink) !important;}' +
+    M + ' .tabbar a[aria-current="page"] svg{color:var(--hl) !important;}' + M + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--panel) !important;}' +   // 12/09 고른 탭 그림은 포인트 색으로 꽉(모노는 칸 바탕이 판 색), 뚫는 곳은 판 색
+    // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
+    MM + ' .today-goal.is-done,' +
+      M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
+    M + ' .sample-band a{color:var(--hl-ink) !important;}' +
+    // 끝내기 한 번 누름(두 번 눌러 끝내기) — 흰 버튼이 먹색 칸으로 뒤집힘
+    MM + ' .ws-end.is-armed{background:var(--line) !important;color:var(--hl-ink) !important;}' +
+    // 고른 것·지금 탭 — 먹색 면에 흰 글씨
+    M + ' .opts button[aria-pressed="true"],' + M + ' .format button[aria-pressed="true"],' + M + ' .theme-opt[aria-pressed="true"]{border-color:var(--line) !important;box-shadow:none !important;}' +
+    M + ' .week .day.is-today .bar,' + M + ' .bar>i{box-shadow:none !important;}' +
+    // 지도 그림(타일·벡터)은 회색으로 — 핀·내 위치 점은 그대로 보이게 바탕 판만
+    M + ' .leaflet-tile-pane,' + M + ' .maplibregl-canvas,' + M + ' .leaflet-layer canvas{filter:grayscale(1) contrast(1.02);}';
+
   var st = document.createElement('style');
   st.id = 'walson-theme';
   st.textContent = css;
@@ -225,6 +315,25 @@
   cst.id = 'walson-theme-custom';
   cst.textContent = customCss();
   document.head.appendChild(cst);
+  var tst = document.createElement('style');   // 모노 포인트 색(게이지를 움직일 때마다 이것만 다시 씀)
+  tst.id = 'walson-theme-mono-tint';
+  tst.textContent = tintCss();
+  document.head.appendChild(tst);
+
+  // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
+  function monoFiles() {
+    [['theme-mono.css?v=4', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']].forEach(function (f) {
+      if (document.getElementById(f[1])) return;
+      if (document.readyState === 'loading' && document.currentScript) {
+        document.write('<link rel="stylesheet" id="' + f[1] + '" href="' + f[0] + '">');
+      } else {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet'; l.id = f[1]; l.href = f[0];
+        document.head.appendChild(l);
+      }
+    });
+  }
+  if (key === 'mono') monoFiles();
 
   // 제목·숫자 글꼴(Black Han Sans) — 화면에 없으면 붙인다
   if (!document.querySelector('link[href*="Black+Han+Sans"]')) {
@@ -236,7 +345,7 @@
 
   function paintMeta(k) {
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
+    if (m) m.setAttribute('content', k === 'mono' ? monoBg() : PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
   }
   paintMeta(key);
 
@@ -251,6 +360,7 @@
     setPalette: function (k) {
       if (!PALETTES[k]) return;
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
+      if (k === 'mono') monoFiles();
       apply(k);
       paintMeta(k);
       this.palette = k;
@@ -266,6 +376,25 @@
       this.setPalette('custom');
     },
     hasCustom: function () { return !!loadCustom(); },
+    // 모노 포인트 색 — h = 색상 각도(0~360), null = 먹색. save false면 화면에만(게이지를 끄는 동안)
+    monoTint: function () { return tint; },
+    monoColor: function (h) { return h == null ? PALETTES.mono.hl : monoColor(h); },
+    setMonoTint: function (h, save) {
+      tint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
+      if (save !== false) { try { if (tint == null) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, String(tint)); } catch (e) { /* 지금 화면엔 반영 */ } }
+      tst.textContent = tintCss();
+      applyTint();
+    },
+    // 모노 바탕색 — h = 색상 각도, null = 원래 연회색
+    monoBg: function () { return bgTint; },
+    monoBgColor: function (h) { return h == null ? PALETTES.mono.bg : monoBgColor(h); },
+    setMonoBg: function (h, save) {
+      bgTint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
+      if (save !== false) { try { if (bgTint == null) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY, String(bgTint)); } catch (e) { /* 지금 화면엔 반영 */ } }
+      tst.textContent = tintCss();
+      applyTint();
+      if (this.palette === 'mono') paintMeta('mono');
+    },
     choices: CHOICES,
     isDark: isDark,
     contrast: contrast

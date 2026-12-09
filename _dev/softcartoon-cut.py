@@ -17,7 +17,7 @@ NAMES = {
 }
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
 SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
-          ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'),
+          ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'), ('pom', 'copter', 'pom_copter.webp'),   # 12/09 포메 꼬리콥터 다시 받음
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
           ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
           ('bichon', 'pose9', 'bichon_pose9.webp'), ('bichon', 'copter', 'bichon_copter.webp'),
@@ -33,7 +33,7 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('schnauzer', 'pose9', 'schnauzer_pose9.webp'), ('schnauzer', 'copter', 'schnauzer_copter.webp'),
           ('dachs', 'pose9', 'dachshund_pose9.webp'), ('dachs', 'copter', 'dachshund_copter.webp'),
           ('spitz', 'pose9', 'spitz_pose9.webp'), ('spitz', 'copter', 'spitz_copter.webp'),
-          ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
 
 
 def ground(out):
