@@ -10,9 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAMES = {
     'copter': ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'],   # dog-sheet.js copter
     '3x3': ['sit1', 'sit2', 'sleep', 'walk1', 'walkmid', 'poop', 'happy', 'growl', 'belly'],   # dog-sheet.js 3x3
+    # 12/09 가르시아 "3x3을 이걸로" — 몸 자세만(얼굴은 감정 판): 잠 · 엎드림 · 놀자 / 서기 · 킁킁 · 응가 / 두 발 서기 · 으르렁 · 배 (PROMPTS.md ③ 6판)
+    'pose9': ['sleep', 'lie', 'bow', 'stand', 'sniff', 'poop', 'beg', 'growl', 'belly'],
+    # 12/09 감정 판(⑮ 5판+그림체 고정): 기본 · 웃음 · 놀람 / 뿌듯 · 갸웃 · 졸림 / 짖기 · 삐짐 · 하품 — 정면 앉은 몸 그대로 얼굴만
+    'face9': ['base', 'smile', 'oops', 'proud', 'tilt', 'sleepy', 'bark', 'sulk', 'yawn'],
 }
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
-SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp')]
+SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
+          ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
@@ -67,9 +72,20 @@ def trim(im, pad=4):
     return im.crop((max(0, xs.min() - pad), max(0, ys.min() - pad), min(im.width, xs.max() + pad + 1), min(im.height, ys.max() + pad + 1)))
 
 
+def unmark(rgb):
+    # 그림 AI 표시(오른쪽 아래 옅은 초록 반짝이) 지우기 — 그 구석에서 초록 기운이 있는 점만 바탕 초록으로(강아지 털·선엔 초록 기운이 없음)
+    rgb = rgb.copy(); H, W = rgb.shape[:2]
+    c = rgb[int(H * .86):, int(W * .86):].astype(np.int16)
+    m = c[..., 1] > np.maximum(c[..., 0], c[..., 2]) + 6
+    c[m] = (0, 255, 0)
+    rgb[int(H * .86):, int(W * .86):] = c.astype(np.uint8)
+    return rgb
+
+
 info = {}
 for dog, kind, fn in SHEETS:
     rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
+    if dog != 'bordercollie': rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
     H, W = rgb.shape[:2]
     out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
     for i, name in enumerate(NAMES[kind]):
