@@ -25,9 +25,9 @@ window.WALSON_SHOP = {
       "w": 9
     },
     "coffee": {
-      "i": 34,
-      "j": 40,
-      "w": 24
+      "i": 22.6,
+      "j": 19.9,
+      "w": 50.2
     }
   },
   "board": {
@@ -73,28 +73,44 @@ window.WALSON_SHOP = {
     ]
   },
   "room": {
+    "scale": {
+      "record_player": 2,
+      "table_small": 1.6,
+      "scroll_dogslife": 1.55,
+      "neon_chihuahua": 1.5
+    },
     "pos": {
+      "card0": {
+        "wall": "R",
+        "u": 68.7,
+        "h": 49.7
+      },
+      "card1": {
+        "wall": "R",
+        "u": 79.5,
+        "h": 79
+      },
       "plant": {
         "i": 11.9,
         "j": 39.6
       },
+      "shelf": {
+        "wall": "L",
+        "u": 46,
+        "h": 45.5
+      },
       "garland": {
         "corner": 1
       },
-      "sign_snack": {
-        "i": 3,
-        "j": 47.2
-      },
-      "cafe_cup": {
-        "shelf": 41
-      },
-      "treat_jar": {
-        "shelf": 40
+      "palframe": {
+        "wall": "R",
+        "u": 69.3,
+        "h": 78.3
       },
       "neon_chihuahua": {
         "wall": "L",
-        "u": 16.6,
-        "h": 74.2
+        "u": 18,
+        "h": 69.5
       },
       "daisy": {
         "i": 3.4,
@@ -106,8 +122,13 @@ window.WALSON_SHOP = {
       },
       "hanging_plant": {
         "wall": "L",
-        "u": 38.3,
-        "h": 112.3
+        "u": 51.5,
+        "h": 115
+      },
+      "frame_dog": {
+        "wall": "R",
+        "u": 78.7,
+        "h": 53.2
       },
       "kitchen_chef": {
         "i": 44.9,
@@ -115,22 +136,15 @@ window.WALSON_SHOP = {
       },
       "hood_chef": {
         "wall": "R",
-        "u": 41,
-        "h": 57
+        "u": 43.8,
+        "h": 57.3
       },
       "record_player": {
-        "i": 92,
-        "j": 30
-      },
-      "table_small": {
-        "i": 88.3,
-        "j": 16.9
-      },
-      "coffee_cup": {
-        "shelf": 42
+        "i": 89.6,
+        "j": 12.9
       }
     },
-    "theme": "jelly",
+    "theme": "night",
     "turn": {
       "sign_snack": "L"
     },
@@ -140,8 +154,7 @@ window.WALSON_SHOP = {
       "t": 0.3
     },
     "kit": {
-      "L:0,3": "door",
-      "R:2,0": "big"
+      "L:0,3": "door"
     }
   }
 };
