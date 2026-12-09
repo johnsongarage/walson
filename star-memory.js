@@ -126,6 +126,17 @@
     var mile = S && nth ? (nth === S.MILKY ? ['은하수가 흐른 날', '은하수가 흐르기 시작한 별이에요.'] : nth === S.BORUM ? ['보름을 채운 날', '보름을 채운 별이에요.']
       : nth === S.DAYS ? [nm + eul(nm) + ' 완성한 날', nm + eul(nm) + ' 완성한 별이에요.'] : null) : null;
     if (mile) out.push({ k: 'mile', score: 7, lead: mile[0], second: mile[1], why: '이번 달 걸은 날 ' + nth + '일째' });
+    // 켜고 걸으면 더(12/09, walk-merit.js가 산책 끝에 판정) — 공원은 처음 들른 곳이면 앞에, 늘 가는 곳이면 뒤로.
+    // 공유 사진(ctx.share — star-card.js)엔 공원 이름을 넣지 않는다(자주 가는 곳은 사는 곳을 알려 줘서 — 가르시아 12/09 "그대로")
+    var pk = Array.isArray(r.w.parks) && r.w.parks[0];
+    if (pk && pk.min > 0) {
+      var pn = !ctx.share && pk.n ? pk.n : '', firstPark = pn && !prev.some(function (o) { return (o.w.parks || []).some(function (q) { return q.n === pk.n; }); });
+      out.push({ k: 'park', score: firstPark ? 7.5 : 4, lead: (pn ? pn + '에' : '공원에') + ' 들른 길', second: (pn ? pn : '공원') + '에서 ' + pk.min + '분쯤 걸었어요.',
+        why: '공원 안에서 약 ' + pk.min + '분(걸은 길과 지도의 공원으로 휴대폰이 계산)' + (firstPark ? ' · 처음 들른 공원' : '') });
+    }
+    var nr = Number(r.w.newRoadM) || 0;
+    if (nr > 0) out.push({ k: 'newRoad', score: 7, lead: '처음 걸어 본 길로 나선 날', second: '처음 걸어 본 길이 ' + (nr >= 1000 ? (Math.round(nr / 100) / 10) + 'km' : nr + 'm') + '쯤 있었어요.',
+      why: '지난 산책들에 없던 길 ' + nr + 'm(이 휴대폰 기록으로 계산)' });
     out.sort(function (a, b) { return b.score - a.score; });
     return out;
   }
@@ -403,6 +414,6 @@
     if (cur.edit || cur.line) { cur.at = Date.now(); all[id] = cur; } else delete all[id];
     save(all);
   }
-  window.WalsonMemory = { setLine: setLine, open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리' }); },
+  window.WalsonMemory = { setLine: setLine, open: open, has: has, mine: mine, sentence: function (w, o) { o = o || {}; var all = walks(); return sentence(read(w), { all: all, at: atOf(all, w), monthStars: o.monthStars || [], nth: o.nth || 0, name: o.name || '우리 개 별자리', share: !!o.share }); },
     sunsetMin: sunsetMin, moonAge: moonAge, moonName: moonName, termOf: termOf };
 })();

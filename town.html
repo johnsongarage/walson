@@ -390,7 +390,7 @@
 <script src="theme-pick.js?v=4"></script>
 <script src="quick-set.js?v=16"></script>
 <script src="site-config.js?v=15"></script>
-<script src="cloud-backup.js?v=19" defer></script>
+<script src="cloud-backup.js?v=20" defer></script>
 <script src="account.js?v=3" defer></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
@@ -902,6 +902,27 @@
           addTo('marks', L.circleMarker([p[0], p[1]], { radius: 7, color: '#fff', weight: 2, fillColor: k[2], fillOpacity: old ? 0.45 : 1, opacity: old ? 0.6 : 1 }).bindPopup(wrap, PAD_OPTS));
         });
       });
+    });
+    // 들른 공원(12/09 walk-merit.js — 산책 끝에 휴대폰이 판정): 공원마다 마지막에 들른 산책 하나, 30일 안 · 같은 남긴 자리 층
+    var parkLast = {};
+    (WalsonStore.walks() || []).forEach(function (w) {
+      if (!w || w.demo || !Array.isArray(w.parks)) return;
+      var t = Number(w.endedAt) || 0;
+      if (!t || t < from) return;
+      w.parks.forEach(function (pk) {
+        if (!pk || !Array.isArray(pk.at) || !isFinite(pk.at[0]) || !isFinite(pk.at[1])) return;
+        var id = pk.n || (pk.at[0].toFixed(3) + ',' + pk.at[1].toFixed(3)), was = parkLast[id];
+        parkLast[id] = { pk: pk, t: t, n: (was ? was.n : 0) + 1 };
+      });
+    });
+    Object.keys(parkLast).forEach(function (id) {
+      var o = parkLast[id], d = new Date(o.t);
+      var wrap = document.createElement('div'); wrap.className = 'popup';
+      var b = document.createElement('div'); b.textContent = (o.pk.n || '공원') + ' · ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + o.pk.min + '분' + (o.n > 1 ? ' · 30일 동안 ' + o.n + '번' : '');
+      var src = document.createElement('div'); src.className = 'popup-source'; src.textContent = '산책 중 들른 공원 · 이 휴대폰에만 있어요';
+      wrap.appendChild(b); wrap.appendChild(src);
+      var old = now - o.t > 7 * 864e5;
+      addTo('marks', L.circleMarker([o.pk.at[0], o.pk.at[1]], { radius: 9, color: '#fff', weight: 2, fillColor: '#5aa36a', fillOpacity: old ? 0.45 : 0.95, opacity: old ? 0.6 : 1 }).bindPopup(wrap, PAD_OPTS));
     });
   })();
 
