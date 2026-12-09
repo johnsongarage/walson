@@ -158,21 +158,27 @@
   }
   // 모노 포인트 색(12/09 가르시아 "모노톤 디자인에서 색상만 골라서 — 색상 게이지"): 바탕·글씨는 모노 그대로, 포인트(버튼 테·지금 탭·막대·링크)만 고른 색.
   // 값은 색상 각도 0~360(이 휴대폰 walson_mono_tint, 없으면 먹색). 색은 흰 카드 위 4.5:1이 되게 밝기만 낮춘 것(노랑은 올리브빛으로)
-  var TKEY = 'walson_mono_tint';
+  var TKEY = 'walson_mono_tint', BKEY = 'walson_mono_bg';
   function monoColor(h) { return readable(fromHsl(((h % 360) + 360) % 360, 0.62, 0.46), '#ffffff', 4.5); }
-  function loadTint() {
-    var v = null; try { v = localStorage.getItem(TKEY); } catch (e) { v = null; }
+  // 바탕색(12/09 가르시아 "바탕색도 게이지로") — 옅은 파스텔만(글씨·흐린 글씨가 그대로 읽히게), 카드는 그보다 더 흰 쪽
+  function monoBgColor(h) { return fromHsl(((h % 360) + 360) % 360, 0.42, 0.93); }
+  function loadHue(k) {
+    var v = null; try { v = localStorage.getItem(k); } catch (e) { v = null; }
     v = v == null || v === '' ? null : Number(v);
     return v != null && isFinite(v) && v >= 0 && v <= 360 ? v : null;
   }
-  var tint = loadTint();
+  var tint = loadHue(TKEY), bgTint = loadHue(BKEY);
+  function monoBg() { return bgTint == null ? PALETTES.mono.bg : monoBgColor(bgTint); }
   function tintCss() {
-    if (tint == null) return '';
-    var c = monoColor(tint), m = PALETTES.mono;
-    return 'html[data-palette="mono"][data-mono-tint]{--accent:' + c + ';--accent-ink:' + c + ';--hl:' + c + ';--line:' + c +
-      ';--accent-tint:' + mix(m.bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';}';
+    if (tint == null && bgTint == null) return '';
+    var m = PALETTES.mono, c = tint == null ? m.hl : monoColor(tint), bg = monoBg(), v = '';
+    if (bgTint != null) v += '--bg:' + bg + ';--panel:' + mix(bg, '#ffffff', 0.65) + ';--panel-border:' + mix(bg, '#151515', 0.1) +
+      ';--accent-tint:' + mix(bg, c, tint == null ? 0.06 : 0.13) + ';';
+    if (tint != null) v += '--accent:' + c + ';--accent-ink:' + c + ';--hl:' + c + ';--line:' + c +
+      (bgTint == null ? ';--accent-tint:' + mix(bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) : '') + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';';
+    return 'html[data-palette="mono"][data-mono-tint]{' + v + '}';
   }
-  function applyTint() { if (tint == null) root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
+  function applyTint() { if (tint == null && bgTint == null) root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
   applyTint();
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
@@ -338,7 +344,7 @@
 
   function paintMeta(k) {
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
+    if (m) m.setAttribute('content', k === 'mono' ? monoBg() : PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
   }
   paintMeta(key);
 
@@ -377,6 +383,16 @@
       if (save !== false) { try { if (tint == null) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, String(tint)); } catch (e) { /* 지금 화면엔 반영 */ } }
       tst.textContent = tintCss();
       applyTint();
+    },
+    // 모노 바탕색 — h = 색상 각도, null = 원래 연회색
+    monoBg: function () { return bgTint; },
+    monoBgColor: function (h) { return h == null ? PALETTES.mono.bg : monoBgColor(h); },
+    setMonoBg: function (h, save) {
+      bgTint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
+      if (save !== false) { try { if (bgTint == null) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY, String(bgTint)); } catch (e) { /* 지금 화면엔 반영 */ } }
+      tst.textContent = tintCss();
+      applyTint();
+      if (this.palette === 'mono') paintMeta('mono');
     },
     choices: CHOICES,
     isDark: isDark,

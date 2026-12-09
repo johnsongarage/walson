@@ -96,7 +96,7 @@
       function paintOpt(b) {
         var k = b.getAttribute('data-pal'), p = T.palettes[k], on = k === T.palette;
         b.innerHTML = '';
-        if (k === 'mono' && T.monoTint && T.monoTint() != null) p = { bg: p.bg, hl: T.monoColor(T.monoTint()), ink: p.ink, label: p.label, desc: p.desc };
+        if (k === 'mono' && T.monoTint) p = { bg: T.monoBgColor ? T.monoBgColor(T.monoBg()) : p.bg, hl: T.monoColor(T.monoTint()), ink: p.ink, label: p.label, desc: p.desc };
         b.appendChild(chip(p)); b.appendChild(el('span', 'tp-nm', p.label));
         if (opt.big) b.appendChild(el('span', 'tp-desc', p.desc));
         b.title = p.label + ' — ' + p.desc;
@@ -105,24 +105,29 @@
         if (k === 'custom') { b.setAttribute('aria-controls', ed.id); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
       }
       // 모노 — 포인트 색 게이지 한 줄 + [먹색]
-      function hueTrack() {
+      function hueTrack(fn) {
         var st = [];
-        for (var h = 0; h <= 360; h += 30) st.push(T.monoColor(h) + ' ' + (h / 3.6).toFixed(1) + '%');
+        for (var h = 0; h <= 360; h += 30) st.push(fn(h) + ' ' + (h / 3.6).toFixed(1) + '%');
         return 'linear-gradient(90deg,' + st.join(',') + ')';
+      }
+      // 게이지 한 줄 — [이름, 지금 값, 색 만들기, 바꾸기, 되돌리기 글자, 바꿨어요 글]
+      function gauge(name, cur, fn, set, resetName, said) {
+        var row = el('div', 'tp-row'), lab = el('span', 'tp-rl', name);
+        lab.id = ed.id + '-' + name.replace(/\s/g, ''); row.appendChild(lab);
+        var line = el('div', 'tp-tint');
+        var r = el('input', 'tp-hue' + (cur == null ? ' off' : '')); r.type = 'range'; r.min = 0; r.max = 360; r.step = 1;
+        r.value = cur == null ? 200 : cur; r.style.background = hueTrack(fn);
+        r.setAttribute('aria-labelledby', lab.id);
+        var ink = el('button', 'tp-ink', resetName); ink.type = 'button'; ink.setAttribute('aria-pressed', cur == null ? 'true' : 'false');
+        r.addEventListener('input', function () { set(+r.value, false); r.classList.remove('off'); ink.setAttribute('aria-pressed', 'false'); paintChip(); });
+        r.addEventListener('change', function () { set(+r.value); done.textContent = '✓ ' + said + ' 바꿨어요 · 저장됐어요'; paintChip(); });
+        ink.addEventListener('click', function () { set(null); r.classList.add('off'); ink.setAttribute('aria-pressed', 'true'); done.textContent = '✓ ' + resetName + ro(resetName) + ' 돌렸어요'; paintChip(); });
+        line.appendChild(r); line.appendChild(ink); row.appendChild(line); ed.appendChild(row);
       }
       function paintMono() {
         ed.innerHTML = '';
-        var row = el('div', 'tp-row'), lab = el('span', 'tp-rl', '포인트 색');
-        lab.id = ed.id + '-tint'; row.appendChild(lab);
-        var line = el('div', 'tp-tint'), cur = T.monoTint();
-        var r = el('input', 'tp-hue' + (cur == null ? ' off' : '')); r.type = 'range'; r.min = 0; r.max = 360; r.step = 1;
-        r.value = cur == null ? 200 : cur; r.style.background = hueTrack();
-        r.setAttribute('aria-labelledby', lab.id);
-        var ink = el('button', 'tp-ink', '먹색'); ink.type = 'button'; ink.setAttribute('aria-pressed', cur == null ? 'true' : 'false');
-        r.addEventListener('input', function () { T.setMonoTint(+r.value, false); r.classList.remove('off'); ink.setAttribute('aria-pressed', 'false'); paintChip(); });
-        r.addEventListener('change', function () { T.setMonoTint(+r.value); done.textContent = '✓ 포인트 색을 바꿨어요 · 저장됐어요'; paintChip(); });
-        ink.addEventListener('click', function () { T.setMonoTint(null); r.classList.add('off'); ink.setAttribute('aria-pressed', 'true'); done.textContent = '✓ 먹색으로 돌렸어요'; paintChip(); });
-        line.appendChild(r); line.appendChild(ink); row.appendChild(line); ed.appendChild(row);
+        if (T.setMonoBg) gauge('바탕색', T.monoBg(), T.monoBgColor, function (h, sv) { T.setMonoBg(h, sv); }, '회색', '바탕색을');
+        gauge('포인트 색', T.monoTint(), T.monoColor, function (h, sv) { T.setMonoTint(h, sv); }, '먹색', '포인트 색을');
       }
       function paintChip() {
         var b = grid.querySelector('[data-pal="mono"]'); if (b) paintOpt(b);
