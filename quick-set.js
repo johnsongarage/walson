@@ -153,7 +153,7 @@
         // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
-        link('profile.html', '강아지 정보 · 프로필');
+        link('my-card.html#dog-edit', '우리 개 정보');   // 12/09 프로필 고치기는 [워킹패스] 아래로
         link('profile.html#backup', '기록 옮기기');
         var inst = link('#', '홈 화면에 추가'); inst.hidden = true;
         var I = window.WalsonInstall;
