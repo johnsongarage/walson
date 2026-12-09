@@ -20,7 +20,8 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'),
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
           ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
-          ('bichon', 'pose9', 'bichon_pose9.webp'), ('bichon', 'copter', 'bichon_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('bichon', 'pose9', 'bichon_pose9.webp'), ('bichon', 'copter', 'bichon_copter.webp'),
+          ('chihuahua', 'pose9', 'chihuahua_pose9.webp'), ('chihuahua', 'copter', 'chihuahua_copter.webp')]   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
