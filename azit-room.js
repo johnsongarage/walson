@@ -286,7 +286,8 @@
     ['sign_snack', 'board_refuse']                                                                 // 팻말
   ];
   function variantGroup(id) { for (var g = 0; g < VARIANTS.length; g++) if (VARIANTS[g].indexOf(id) >= 0) return VARIANTS[g]; return null; }
-  var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'cafe_cup', 'cart_bungeoppang', 'sign_meetup', 'flag'];
+  // 12/09 가르시아 "방향 바꾸기가 없는 에셋 추가": 깃발·카페 컵(카툰은 글씨 없음 — 예전 도트 컵은 azit.html이 막음)·붕어빵 포장마차(카툰은 글씨 판을 바로 읽히게 옮긴 뒤집은 원본 — azit.html MIRROR_ART)를 풂
+  var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'sign_meetup'];
   ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).

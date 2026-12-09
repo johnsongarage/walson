@@ -1037,7 +1037,7 @@
 <script src="ride-data.js?v=1"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=66"></script>
+<script src="azit-room.js?v=67"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1272,6 +1272,11 @@
   function hdSrc(n) { return SOFT_SRC[n] ? 'icons/soft/' + SOFT_SRC[n] + '/' + n + '.webp?v=' + SOFT_V : HDI + n + '.webp?v=' + hdV(n); }
   var hdPics = {}, HD_V = 1;
   if (SOFT) HD_NAMES.push('neon_chihuahua_off');
+  // 글씨 있는 바닥 소품의 '뒤집은 원본'(이름_M — _dev/softcartoon-mirror.py, 12/09 가르시아 "방향 바꾸기가 없는 에셋 추가 · 각도 주의"):
+  // 그림은 뒤집고 글씨 판만 원래 그림에서 뒤집힌 판 자리·기울기로 옮겨 얹은 것 — [방향]으로 뒤집으면 거울 글씨 대신 이 그림
+  var MIRROR_ART = SOFT ? ['cart_bungeoppang'] : [];
+  MIRROR_ART.forEach(function (n) { SOFT_SRC[n + '_M'] = SOFT_SRC[n]; HD_NAMES.push(n + '_M'); });
+  if (!SOFT) { var cupIt = AZ.byId(AZ.ITEMS, 'cafe_cup'); if (cupIt) cupIt.mirror = false; }   // 예전 도트 컵은 '동네카페' 글씨라 뒤집지 않음
   var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(hdSrc(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
   hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
   function hd(n) { return hdPics[n] || null; }
@@ -1702,7 +1707,8 @@
     var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }   // 뒤집기는 namedDesk가 함(글씨는 바로)
+    if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }
+    else if (flip && MIRROR_ART.indexOf(n) >= 0 && hd(n + '_M')) { im = hd(n + '_M'); flip = false; }   // 글씨 판은 바로 읽히는 뒤집은 원본   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
@@ -4744,7 +4750,7 @@
   }
   // 벽 소품 방향 바꾸기(12/07 가르시아 "액자 방향 변경할 수 있도록") — 벽에서 벽으로 끌어 옮기기와 같은 길(placeItem)로 반대쪽 벽 같은 u·높이에.
   // 글씨 있는 판(both — 뒤집으면 글씨가 거울)·모서리 가랜드는 빼고, 내 방·모델하우스 편집에서만
-  function canWallTurn(it) { return !!(it && it.wall && !it.both && !it.corner && cur && (cur.me || HE)); }
+  function canWallTurn(it) { return !!(it && it.wall && (!it.both || pic(it.spr + '_L')) && !it.corner && cur && (cur.me || HE)); }   // 글씨 판(both)도 다른 벽용 원본(_L)이 있으면(12/09)
   function wallTurn(it) {
     var p = posOf(cur, it); if (!p || !p.wall) return;
     var side = p.wall === 'R' ? 'L' : 'R', w = W(side, p.u, p.h);
@@ -5466,6 +5472,10 @@
         refreshModel();
       });
       bx.appendChild(tb);
+    } else if (view === -1 && canWallTurn(it)) {   // 벽 소품 — 반대쪽 벽 같은 자리로(12/09 — 정보 카드에도)
+      var wt = el('button', 'pbtn', '방향 바꾸기'); wt.type = 'button';
+      wt.addEventListener('click', function () { wallTurn(it); });
+      bx.appendChild(wt);
     }
     if (canMove(s)) {   // 11/26 가르시아 "아이템창에 이동하기 버튼 추가해 줘" — 꾹 누르기를 몰라도 옮길 수 있게
       var mv = el('button', 'pbtn', '이동하기'); mv.type = 'button';
