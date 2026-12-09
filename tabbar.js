@@ -156,6 +156,11 @@
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 
+  // 새 기능 알림 띠(12/08 — whatsnew.js, 위에 5초 · 누르면 news.html)
+  var wn = document.createElement('script');
+  wn.src = 'whatsnew.js?v=1';
+  document.head.appendChild(wn);
+
   // 탭 속도 개선(12/02 파일 미리 받기 · 12/03 손가락 닿으면 미리 열기·화면 전환)은 12/06 가르시아 "마저 롤백"으로 모두 뺐다 —
   // 아이폰에서 빈 흰 화면·터치 안 먹힘이 이어져서. 다시 넣을 땐 git 기록(f375c38·bdddf90)에서 하나씩.
   if ('serviceWorker' in navigator && location.pathname.indexOf('/sample/') < 0) {

@@ -159,7 +159,9 @@
   function outfits() { try { var o = JSON.parse(get(OUT_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function saveOutfit(kind, cand) {
     var o = outfits();
-    if (cand) o[kind] = { px: cand.px, at: cand.at || Date.now(), n: ((o[kind] && o[kind].n) || 0) + 1, off: false }; else delete o[kind];
+    if (cand) o[kind] = { px: cand.px, hi: cand.hi, at: cand.at || Date.now(), n: ((o[kind] && o[kind].n) || 0) + 1, off: false }; else delete o[kind];
+    if (set(OUT_KEY, JSON.stringify(o))) return true;
+    if (cand) delete o[kind].hi;   // 큰 그림(멍카페 인트로용)은 자리가 모자라면 빼고 — 방 그림만이라도 남게
     return set(OUT_KEY, JSON.stringify(o));
   }
   function outfitOn(kind, on) { var o = outfits(); if (!o[kind]) return; o[kind].off = !on; set(OUT_KEY, JSON.stringify(o)); }
