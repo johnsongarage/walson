@@ -97,7 +97,7 @@
   var LOC_KEY = 'walson_loc_backup';     // { on: true, at }
   var LOC_KEYSTORE = 'walson_loc_key';   // { s: 소금 b64, k: 열쇠 b64 } — 비밀번호에서 뽑은 것
   var LOC_PENDING = 'walson_loc_pending';  // 서버에서 받아 왔지만 아직 못 푼 잠긴 지도 기록(그대로 다시 보낸다)
-  var LOC_FIELDS = ['route', 'stampRoute', 'poopMarks', 'peeMarks', 'friendMarks'];
+  var LOC_FIELDS = ['route', 'stampRoute', 'poopMarks', 'peeMarks', 'friendMarks', 'parks'];   // parks: 들른 공원 이름·자리(12/09 walk-merit.js)
   var LOC_ITER = 310000;
   function locSwitch() {
     var v = window.WALSON_CONFIG && WALSON_CONFIG.locBackup;
