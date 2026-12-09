@@ -2560,6 +2560,11 @@
     }
     return p;
   }
+  // 12/09 가르시아 "강아지들이 갑자기 배뒤집는건 막아줘" — 쉴 때 고르는 일 컷에서 배 뒤집기 그림(…/belly)은 뺀다(카툰 견종·보더콜리·움직이는 우리 개)
+  function workCuts(gid) {
+    var src = JOB_SRC[gid] || {}, a = JOB_WORK.filter(function (n) { return !/belly/.test(String(src[n] || '')); });
+    return a.length ? a : ['w1'];
+  }
   function idleStep(d, t, dt) {   // 쉴 때 가끔 갸웃·두리번(내 방·친구 방 모두)
     d.still = (d.still || 0) + dt; d.quiet = (d.quiet || 0) + dt;
     if (d.idle) {
@@ -2567,7 +2572,7 @@
       if (a > IDLE_LEN[d.idle.kind]) { d.idle = null; d.still = 0; d.idleNext = 2.5 + Math.random() * 3.5; }
     } else if (d.still > (d.idleNext || 3)) {
       if (JOB_CUTS[d.gid] && d.quiet < 40 && Math.random() < 0.55 && !(d.cut && t < d.cut.until + 4)) {   // 옷 입은 견종 — 갸웃 대신 가끔 일하는 컷(12/04)
-        d.cut = { n: JOB_WORK[Math.floor(Math.random() * 3)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
+        var wk = workCuts(d.gid); d.cut = { n: wk[Math.floor(Math.random() * wk.length)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
       }
       d.idle = { kind: 'tilt', t0: t, side: d.flip ? -1 : 1 };
     }
@@ -8967,7 +8972,7 @@
     shPop(c, '+' + pts, fever ? '#c99a2e' : '#2f7d55');
     if (!copter) {   // 손놀림 — 손님 쪽을 보고 일 컷(옷 입은 견종) 또는 폴짝
       host.flip = P(c.i, c.j).x < P(host.i, host.j).x - 4;
-      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : JOB_WORK[g.served % 3], 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
+      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
       else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
     }
     shBuzz(8);
