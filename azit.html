@@ -1583,12 +1583,18 @@
   var plateName = '', plateCache = {};
   // [앞면 위 가장자리 ux·uy, 왼쪽 가장자리 vx·vy, 가운데 x·y](원본 픽셀) — 카툰 책상(12/09, 1316×1132)은 판 앞면 왼위 642,470 · 오른위 892,607 · 왼아래 610,560
   var DESK_PLATE = [92.5, 43.7, -5, 21.3, 130.6, 146], DESK_PLATE_SOFT = [250, 137.5, -32.5, 90, 751, 584];
-  function namedDesk(im, name) {
-    if (plateCache[name]) return plateCache[name];
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  // flip(12/09 가르시아 "책상 방향 바꿨을 때 이름 방향") — 그림만 뒤집고 글씨는 뒤집힌 판 기울기대로 바로 씀(거울 글씨 X). 돌려준 그림은 이미 뒤집힌 것
+  function namedDesk(im, name, flip) {
+    var ck = name + (flip ? '|f' : '');
+    if (plateCache[ck]) return plateCache[ck];
+    var c = document.createElement('canvas'), W0 = c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d');
+    if (flip) { g.translate(W0, 0); g.scale(-1, 1); }
+    g.drawImage(im, 0, 0);
     var P = SOFT_SRC.desk_boss ? DESK_PLATE_SOFT : DESK_PLATE, ux = P[0], uy = P[1], ul = Math.hypot(ux, uy), vx = P[2], vy = P[3], vl = Math.hypot(vx, vy), ks = vl / 21.9;
-    g.setTransform(ux / ul * ks, uy / ul * ks, vx / vl * ks, vy / vl * ks, P[4], P[5]); ul /= ks;
+    if (flip) g.setTransform(ux / ul * ks, -uy / ul * ks, -vx / vl * ks, vy / vl * ks, W0 - P[4], P[5]);
+    else g.setTransform(ux / ul * ks, uy / ul * ks, vx / vl * ks, vy / vl * ks, P[4], P[5]);
+    ul /= ks;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     var maxW = ul * 0.84, fit = function (t, px) { g.font = '900 ' + px + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
     var text = '사장 ' + name, px = 15;
@@ -1598,7 +1604,7 @@
     g.fillStyle = '#4a2c10'; g.fillText(text, 0, 0, maxW);
     c.naturalWidth = c.width; c.naturalHeight = c.height;
     var ks = Object.keys(plateCache); if (ks.length > 8) delete plateCache[ks[0]];
-    return (plateCache[name] = c);
+    return (plateCache[ck] = c);
   }
   // 입주 선물 문패(12/04) — 판(그림 높이 52~92% — 평평한 원본 기준)에 "○○네 아지트"(12/04 저녁 새 입주식 대본, 처음엔 "○○네 집").
   // 12/04 밤 가르시아 "방 벽 각도대로 기울게": 그림은 왼쪽 벽 기울기로 민 판(_dev/azit-plate-tilt.py, 오른쪽 벽엔 뒤집혀 걸림) — 글씨도 같은 기울기로.
@@ -1681,7 +1687,7 @@
     var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (named && n === 'desk_boss') im = namedDesk(im, plateName);
+    if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
