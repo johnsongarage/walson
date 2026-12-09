@@ -153,8 +153,9 @@
     var el = $('we-links'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
     var a = ed.a, t = ed.w.endedAt || ed.w.loggedAt || ed.w.startedAt || ed.w.date || '';
     function row(text, url) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', function () { go(url); }); el.appendChild(b); }
-    if (a.poop === '1' || a.poop === '2') row(ed.w.poopToon ? '응가 캐릭터 다시 만들기' : '응가 캐릭터로 가족에게 보내기', 'poop-toon.html?walk=' + encodeURIComponent(String(t)));
-    if (a.poop !== undefined) row('남의 응가도 치웠다면', 'poop-toon.html?mode=catch&walk=' + encodeURIComponent(String(t)));
+    var drw = !!(window.WalsonDrawer && WalsonDrawer.on());   // 12/09 응가 캐릭터는 서랍(drawer.html) — 서랍 보기에서만
+    if (drw && (a.poop === '1' || a.poop === '2')) row(ed.w.poopToon ? '응가 캐릭터 다시 만들기' : '응가 캐릭터로 가족에게 보내기', 'poop-toon.html?walk=' + encodeURIComponent(String(t)));
+    if (drw && a.poop !== undefined) row('남의 응가도 치웠다면', 'poop-toon.html?mode=catch&walk=' + encodeURIComponent(String(t)));
     var pend = 0; try { pend = WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { /* 없음 */ }
     if (pend) row('받아 둔 친구 카드 ' + pend + '장 · 넣을지 고르기', 'dex.html?pending=1');
   }

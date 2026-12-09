@@ -44,32 +44,31 @@
         if (TAB_URL[lt]) { document.documentElement.classList.add('no-splash'); location.replace(TAB_URL[lt]); return; }
       }
     } catch (e4) { /* 모르면 아래 원래대로 */ }
+    // 11/27 가르시아 "유입 경로에 따라 첫 화면을 다르게": 처음 온 사람(끝낸 산책이 없음 — 첫 산책을 끝내면 '처음'이 끝남)은
+    // [아지트] 첫 만남(우리 개 이름·견종 → 방에 등장 → "산책 가자!" → [산책 나가기]). 지도가 비어 보이는 전국판에서 첫인상을 '우리 개'로.
+    // 공원·가게 홍보로 들어온 사람(?from=park·partner — 그 장소 정보를 기대함)·산책 중·샘플은 [동네].
+    // 12/09 가르시아 "탭은 산책 맨 앞": 한 번이라도 산책한 사람은 여기 [산책] 그대로(12/03 '[아지트]부터'를 번복) — 시작 화면(로고)도 여기서.
+    var q = location.search, first = false, toTown = /[?&]from=(park|partner)\b/.test(q);
+    try {
+      var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
+      first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
+      if (ls.getItem('petwalk_sample_mode') === '1' || ls.getItem('petwalk_active_walk') || ls.getItem('petwalk_active_route')) toTown = true;
+    } catch (e2) { first = false; }
+    // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
+    var named = false;
+    try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
+    var go = first && !/[?&]from=(park|partner)\b/.test(q) ? (named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : '')
+      : toTown ? 'town.html' + q : '';
+    if (!go) return;   // [산책] 그대로
+    // 넘어가는 동안 이 화면은 그리지 않는다(11/18) — 바탕은 앱 아이콘과 같은 크림(manifest background_color)
     var de = document.documentElement;
     de.classList.add('no-splash');
     de.style.background = '#fff6e2';
     var hide = document.createElement('style');
     hide.textContent = 'body{visibility:hidden!important}';
     document.head.appendChild(hide);
-    // 11/27 가르시아 "유입 경로에 따라 첫 화면을 다르게"(탭 순서는 그대로): 처음 온 사람(끝낸 산책이 없음 — 첫 산책을 끝내면 '처음'이 끝남)은
-    // [아지트] 첫 만남(우리 개 이름·견종 → 방에 등장 → "산책 가자!" → [산책 나가기]). 지도가 비어 보이는 전국판에서 첫인상을 '우리 개'로.
-    // 공원·가게 홍보로 들어온 사람(?from=park·partner — 그 장소 정보를 기대함), 한 번이라도 산책한 사람, 산책 중인 사람, 샘플은 예전처럼 [동네].
-    var q = location.search, first = false;
-    try {
-      var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
-      first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
-    } catch (e2) { first = false; }
-    // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
-    var named = false;
-    try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
-    if (first && !/[?&]from=(park|partner)\b/.test(q)) location.replace((named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : ''));
-    // 12/03 가르시아 "그렇게 해줘"(아지트 첫 번째 탭): 한 번이라도 산책한 사람도 브라우저로 열면 [아지트]부터.
-    // 공원·가게 홍보로 온 사람(?from=park·partner — 그 장소를 보러 옴)·산책 중·샘플은 예전처럼 [동네]
-    else {
-      var toTown = /[?&]from=(park|partner)\b/.test(q);
-      try { var ls2 = window.localStorage; if (ls2.getItem('petwalk_sample_mode') === '1' || ls2.getItem('petwalk_active_walk') || ls2.getItem('petwalk_active_route')) toTown = true; } catch (e5) { toTown = true; }
-      try { sessionStorage.setItem('walson_splash_go', '1'); } catch (e6) { /* 로고 없이 넘어갈 뿐 */ }   // 12/05 — 로고(시작 화면)는 넘겨받은 화면이
-      location.replace((toTown ? 'town.html' : 'azit.html') + q);
-    }
+    if (go.indexOf('town.html') === 0) { try { sessionStorage.setItem('walson_splash_go', '1'); } catch (e6) { /* 로고 없이 넘어갈 뿐 */ } }   // 12/05 — 로고는 넘겨받은 화면이
+    location.replace(go);
   } catch (e) { /* 모르면 [오늘] 그대로 */ }
 })();
 </script>
@@ -376,13 +375,13 @@
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <script src="store.js?v=3"></script>
 <link rel="stylesheet" href="theme-black.css?v=6"><script src="theme.js?v=27"></script>
-<script src="site-config.js?v=14"></script>
+<script src="site-config.js?v=15"></script>
 <script src="cloud-backup.js?v=19" defer></script>
 <script src="account.js?v=3" defer></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="theme-pick.js?v=4"></script>
-<script src="quick-set.js?v=15"></script>
+<script src="quick-set.js?v=16"></script>
 <script src="track.js?v=15"></script>
 </head>
 <body>
@@ -477,14 +476,14 @@
   <!-- ⑦ 접는 칸 셋(11/30 가르시아 "그거는 일단 산책 탭에 달아" — [기록]에서 옮김) — 제목 줄만, 펼친 건 칸마다 이 휴대폰에 기억 -->
   <section class="panel folds" id="folds" hidden>
     <!-- 꾸준함 도장판(2026-11-15): 최근 8주. 시간만 잰 산책도 센다(5분 이상) -->
-    <details class="fold" data-fold="steady" id="steady-wrap">
+    <details class="fold" data-fold="steady" id="steady-wrap" data-drawer="today-folds">
       <summary><b>꾸준함 도장판</b></summary>
       <div class="fold-body">
         <div id="steady-board"></div>
         <p class="sub"><span id="steady-count"></span><a href="rewards.html#steady">보상 받는 법 ›</a></p>
       </div>
     </details>
-    <details class="fold" data-fold="week">
+    <details class="fold" data-fold="week" data-drawer="today-folds">
       <summary><b>최근 7일</b></summary>
       <div class="fold-body">
         <div class="week" id="week"></div>
@@ -492,7 +491,7 @@
       </div>
     </details>
     <!-- 지금까지(예전 "모두 합쳐" — 11/30 가르시아 "다른말이 좋아보여") -->
-    <details class="fold" data-fold="totals">
+    <details class="fold" data-fold="totals" data-drawer="today-folds">
       <summary><b>지금까지</b></summary>
       <div class="fold-body"><div class="totals" id="totals"></div></div>
     </details>
@@ -578,7 +577,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=26" data-tab="today"></script>
+<script src="tabbar.js?v=27" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {

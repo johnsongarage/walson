@@ -327,7 +327,7 @@
   <div class="tt"><p class="t1"><span id="t1">하늘</span></p><p class="t2" id="t2"></p></div>
   <div class="seg" role="group" aria-label="하늘 보기" hidden><button type="button" id="v3d" aria-pressed="true">3D</button><button type="button" id="v2d" aria-pressed="false">2D</button></div>
 </header>
-<nav class="side" id="side" aria-label="행성 — 준비 중">
+<nav class="side" id="side" aria-label="행성 — 준비 중" data-drawer="sky-planet">   <!-- 12/09 Pawpiter(준비 중이라 열리지 않는 문)는 서랍 — drawer.html -->
   <button type="button" class="fold" id="side-fold" aria-expanded="true" aria-label="행성 접기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5 15.25 12l-6.5 6.5"/></svg></button>
   <button type="button" class="door others" data-door="others" aria-label="Pawpiter — 다른 강아지 별, 준비 중"><canvas aria-hidden="true"></canvas><span>Pawpiter</span></button>
   <!-- Iris(기억의 별) 문은 12/05 피드백 "추모 앱처럼 느껴진다"로 출시판에서 뺌 — 그림·창(night-extras.js openPlanet memory)은 남겨 둠 -->
@@ -373,7 +373,7 @@
 </div></div>
 
 <script src="store.js?v=3"></script>
-<script src="site-config.js?v=14"></script>
+<script src="site-config.js?v=15"></script>
 <script src="track.js?v=15"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -387,7 +387,7 @@
 <script src="star-memory.js?v=9"></script>
 <script src="star-card.js?v=9"></script>
 <script src="walk-gift.js?v=10"></script>
-<script src="walk-edit.js?v=8"></script>
+<script src="walk-edit.js?v=9"></script>
 <script src="walk-map.js?v=2"></script>
 <script src="day-sky.js?v=4"></script>
 <script src="night-extras.js?v=20"></script>
@@ -1664,7 +1664,8 @@ function start3d(renderer) {
   // UFO는 7초쯤 완만한 물결로 지나가고, 로켓은 자리를 따라 그리지 않고 제 방향·속도를 가진 채 천천히 돌아서며(한 번에 꺾는 각도 한도) 다가가
   // UFO 둘레를 한두 번 휘돌다(CHASE_MS) 제 순찰 길로 크게 돌아 합류한다. UFO는 끝나면 위로 휙 사라진다.
   // UFO를 누르면 바로 휙 도망(술래 실패). 말풍선은 없다(11/28 "대사 제거" 그대로). 크기·켜기는 night-extras.js ON3D. 별 하나를 보는 동안엔 숨김.
-  const NX = window.WalsonNightExtras, X3 = (NX && NX.ON3D) || { patrol: false, alien: false, size: 1 }, dg = THREE.MathUtils.degToRad;
+  const NX = window.WalsonNightExtras, X3 = Object.assign({}, (NX && NX.ON3D) || { patrol: false, alien: false, size: 1 }), dg = THREE.MathUtils.degToRad;
+  if (!(window.WalsonDrawer && WalsonDrawer.on())) { X3.patrol = false; X3.alien = false; }   // 12/09 로켓맨·UFO 술래잡기는 서랍(drawer.html) — 서랍 보기에서만
   const PR_R = 150, patrol = { sprite: null, tex: null, texL: null, aspect: NX ? NX.ROCKET.aspect : 1.4, W: 22 * X3.size, faceL: false };
   if (NX && X3.patrol) {
     Promise.all([NX.loadImg(NX.ART.rocket), NX.loadImg('icons/dot-dogs/' + D.dog + '.webp?v=1')]).then(([rocket, dogIm]) => {

@@ -86,3 +86,33 @@ window.WalsonBizInfo = function (el, long) {
   }
   el.hidden = false;
 };
+// 서랍(2026-12-09 가르시아 "잡탕이 된 것 같아" → "나머지는 서랍 · 서랍 페이지를 따로 — 빼놓은 화면들은 분명히 까먹거든"):
+// 산책·산책의 기억과 묶이지 않은 기능은 지우지 않고 화면에서만 내린다. 목록·들어가는 길은 drawer.html 한 곳.
+// 서랍 페이지에서 ?drawer=1로 들어오면 이 탭(세션) 동안 서랍 기능이 다시 보이고, 왼쪽 아래 '서랍 보기 중' 알약 [끄기](?drawer=0)로 끈다.
+// 화면에서 내리는 법: 요소에 data-drawer="이름"을 붙이면 서랍 보기가 아닐 때 숨는다(아래 한 줄 CSS) · 코드에선 WalsonDrawer.on()으로 가른다.
+// 서랍에 넣거나 꺼낼 땐 drawer.html ITEMS도 같이 고친다.
+window.WalsonDrawer = (function () {
+  var on = false;
+  try {
+    var q = location.search;
+    if (/[?&]drawer=1\b/.test(q)) sessionStorage.setItem('walson_drawer', '1');
+    if (/[?&]drawer=0\b/.test(q)) sessionStorage.removeItem('walson_drawer');
+    on = sessionStorage.getItem('walson_drawer') === '1';
+  } catch (e) { on = false; }
+  var de = document.documentElement;
+  if (on) de.classList.add('walson-drawer');
+  var css = document.createElement('style');
+  css.textContent = 'html:not(.walson-drawer) [data-drawer]{display:none!important}' +
+    '.drawer-pill{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:99999;display:flex;gap:6px;align-items:center;padding:5px 6px 5px 11px;border-radius:999px;background:#2b2b2f;color:#fff;font:700 13px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
+    '.drawer-pill a{color:#2b2b2f;background:#ffd84d;border-radius:999px;padding:5px 9px;text-decoration:none}';
+  (document.head || de).appendChild(css);
+  function pill() {
+    if (!on || !document.body || document.querySelector('.drawer-pill')) return;
+    var d = document.createElement('div');
+    d.className = 'drawer-pill';
+    d.innerHTML = '서랍 보기 중 <a href="drawer.html">목록</a><a href="' + location.pathname.replace(/^.*\//, '') + '?drawer=0">끄기</a>';
+    document.body.appendChild(d);
+  }
+  if (on) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill(); }
+  return { on: function () { return on; } };
+})();

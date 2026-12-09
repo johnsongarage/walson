@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>서랍 — 빼 둔 기능</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 서랍(2026-12-09 가르시아 "서랍 페이지를 따로 만들고 그걸 리스트로 보고 들어가서 확인할 수 있게 — 빼 놓는 화면들은 분명히 까먹거든").
+     앱을 산책 중심으로 좁히며 숨긴 기능을 한곳에 모은다. 코드·사용자 저장 값은 지우지 않았다 — 화면에서만 숨김.
+     숨기는 법: 요소에 data-drawer="이름" 또는 코드에서 WalsonDrawer.on()(site-config.js). 주소에 ?drawer=1을 붙여 열면
+     그 탭(세션) 동안 서랍 보기가 켜져 예전처럼 보이고, 왼쪽 아래 알약 [끄기]로 끈다.
+     새로 서랍에 넣으면 아래 ITEMS 맨 위에 한 줄. 다시 앱에 꺼내면 그 줄에 back(날짜)을 적고 숨김 조건을 지운다.
+     앱 메뉴엔 없다(시안 모음 위 단추로만). */
+  :root { --bg: #fffdfd; --panel: #ffffff; --panel-border: #f3d6e3; --ink: #2a2026; --ink-soft: #6f6168; --accent: #a3466a; --accent-tint: #f7e6ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px 14px 80px; }
+  .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 21px; font-weight: 900; }
+  .top a { font-size: 14px; color: var(--ink-soft); }
+  .lead { margin: 8px 0 12px; font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+  .state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--accent-tint); margin-bottom: 12px; font-size: 14px; font-weight: 700; }
+  .state span { flex: 1 1 200px; }
+  .btn { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  details.grp { margin: 0 0 12px; border: 1.5px solid var(--panel-border); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  details.grp > summary { list-style: none; padding: 12px 14px; font-size: 16px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary::after { content: '▾'; margin-left: auto; color: var(--ink-soft); }
+  details.grp:not([open]) > summary::after { transform: rotate(-90deg); }
+  .n { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+  .it { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-top: 1px solid var(--panel-border); }
+  .it .tx { flex: 1 1 auto; min-width: 0; }
+  .it b { display: block; font-size: 15px; }
+  .it .was { font-size: 14px; color: var(--ink-soft); margin-top: 2px; line-height: 1.45; }
+  .it .d { font-size: 13px; color: var(--ink-soft); }
+  .it .back { font-size: 13px; font-weight: 800; color: var(--accent); }
+  .it .go { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+  .it .go a { min-height: 34px; padding: 0 11px; border-radius: 9px; border: 2px solid var(--ink); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .it .go a.soft { border-color: var(--panel-border); color: var(--ink-soft); }
+  .it.is-back { opacity: .55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>서랍</h1><a href="sian.html">‹ 시안 모음</a><a href="open-todo.html">오픈 전 할 일 ›</a></div>
+  <p class="lead">산책 중심으로 좁히며 앱에서 숨긴 기능이에요(12/09). 코드와 저장 값은 그대로라 [열어 보기]로 예전 모습을 볼 수 있어요.</p>
+  <div class="state" id="state"></div>
+  <div id="list"></div>
+</div>
+<script src="site-config.js?v=15"></script>
+<script>
+(function () {
+  // where = 원래 있던 자리 · open = 들어가 볼 주소(서랍 보기 켜는 ?drawer=1은 아래가 붙임) · more = 덧붙은 주소 [이름, 주소]
+  // back = 다시 앱에 꺼낸 날(있으면 흐리게)
+  var ITEMS = [
+    { g: '산책', date: '12/09', name: '접는 칸 셋 — 꾸준함 도장판 · 최근 7일 · 지금까지', where: '[산책] 탭 맨 아래', open: 'index.html' },
+    { g: '산책', date: '12/09', name: '로켓맨·UFO 술래잡기', where: '3D 하늘(sky.html) 별자리 위', open: 'sky.html' },
+    { g: '산책', date: '12/09', name: '행성 문 Pawpiter(다른 강아지 별)', where: '3D 하늘 오른쪽 행성 줄', open: 'sky.html' },
+    { g: '산책', date: '12/09', name: '응가 캐릭터 만들기(poop-toon)', where: '산책 끝 기록 판 맨 아래', open: 'poop-toon.html' },
+    { g: '산책', date: '12/09', name: '산책 지도의 동반 가게 핀', where: '산책 중 지도(walk.html) — 병원 핀은 그대로', open: 'walk.html' },
+
+    { g: '아지트', date: '12/09', name: '역할(사장·요리사·탐정·재벌·바리스타·주부)과 성격 말투', where: '꾸미기 [강아지] [역할] · 방 결재판·혼잣말 · 산책 끝 우리 개 한마디의 역할 말투 — 저장된 역할은 그대로(서랍 보기에서 다시 보임)', open: 'azit.html' },
+    { g: '아지트', date: '12/09', name: '상황극 — 개사장 셋', where: '방에서 저절로·소품 톡 (산책 보고는 남김)', open: 'azit.html?play=nap', more: [['회식', 'azit.html?play=feast'], ['횡령', 'azit.html?play=steal']] },
+    { g: '아지트', date: '12/09', name: '상황극 — 개요리사 셋', where: '방에서 저절로·소품 톡', open: 'azit.html?play=taste', more: [['불맛', 'azit.html?play=fire'], ['김치', 'azit.html?play=kimchi']] },
+    { g: '아지트', date: '12/09', name: '역할 옷(그림 공장 outfit)', where: '꾸미기 [강아지] [역할] 아래 옷 그리기·신청', open: 'azit.html' },
+    { g: '아지트', date: '12/09', name: '옷 입은 견종 일곱(정장 포메·말티푸 등)', where: '꾸미기 [강아지] 견종 칸 — 지금 고른 개는 그대로 보임', open: 'azit.html' },
+    { g: '아지트', date: '12/09', name: '역할 사진(role-photo) · 효도 카드(hyodo)', where: '꾸미기 역할 칸 링크', open: 'role-photo.html', more: [['효도 카드', 'hyodo.html']] },
+    { g: '아지트', date: '12/09', name: '멍카페(가게 모드)', where: '내 방 왼쪽 아래 [☕ 멍카페]', open: 'azit.html?shop=cafe', more: [['예전 판 cafe-rush', 'cafe-rush.html']] },
+    { g: '아지트', date: '12/09', name: '꼬리콥터 짤 생성기', where: '시안에서만 열던 것 — 그대로', open: 'azit.html?meme=1', more: [['짤 시안', 'copter-meme-sian.html']] },
+    { g: '아지트', date: '12/09', name: '친구 방 놀러 가기 · 기념사진 · 방명록', where: '방 고르기 친구 줄 · 방 위 다녀감 띠 · 문 발자국 · 방명록 접는 칸', open: 'azit.html' },
+
+    { g: '동네', date: '12/09', name: '동반 가게 목록·핀 · [이 지역 탐색]', where: '[동네] 목록 판 · 지도 — 남긴 자리·급할 때는 그대로', open: 'town.html' },
+    { g: '동네', date: '12/09', name: '지킴이(수호견 가게)', where: '[동네] 목록 판 [지킴이]', open: 'town.html', more: [['지킴이 모아 보기', 'guardians.html']] },
+    { g: '동네', date: '12/09', name: '가게 방문 도장(visit)', where: '[동네] QR 찍기로 가게 QR을 찍을 때 — 친구 QR은 그대로', open: 'visit.html' },
+    { g: '동네', date: '12/09', name: '사장님용 동반 준비 도우미(pet-ready)', where: '사장님 안내 키트(visit-kit)·스팟 편집에서만 — 앱 메뉴엔 원래 없음', open: 'pet-ready.html' },
+
+    { g: '워킹패스', date: '12/09', name: '키링 받기 · 키링 카드', where: '[워킹패스] 버튼(이미 닫혀 있던 것)', open: 'keyring.html', more: [['워킹패스 트레이싱', 'pass-trace.html'], ['키링 카드 시안', 'my-card.html?keyring=1']] },
+    { g: '워킹패스', date: '12/09', name: '강아지 도감(스친 강아지, 서버 가정)', where: '[워킹패스] 버튼(이미 닫혀 있던 것)', open: 'friends.html' },
+    { g: '워킹패스', date: '12/09', name: '산책 유형 테스트', where: '톱니 설정 판 링크', open: 'walk-type.html' }
+  ];
+
+  function withDrawer(u) {
+    var i = u.indexOf('#'), h = i < 0 ? '' : u.slice(i); if (i >= 0) u = u.slice(0, i);
+    return u + (u.indexOf('?') < 0 ? '?' : '&') + 'drawer=1' + h;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // 서랍 보기 상태
+  var st = document.getElementById('state'), on = !!(window.WalsonDrawer && WalsonDrawer.on());
+  st.appendChild(el('span', '', on ? '서랍 보기 켜짐 — 이 탭에서 숨긴 기능이 다 보여요.' : '서랍 보기 꺼짐 — 아래 [열어 보기]를 누르면 그 탭에서 켜져요.'));
+  if (on) {
+    var off = el('a', 'btn', '끄기'); off.href = 'drawer.html?drawer=0'; st.appendChild(off);
+  }
+
+  var list = document.getElementById('list'), groups = {};
+  ITEMS.forEach(function (it) {
+    var g = groups[it.g];
+    if (!g) {
+      g = groups[it.g] = el('details', 'grp'); g.open = true;
+      var sm = el('summary'); sm.appendChild(document.createTextNode(it.g + ' ')); g._n = el('span', 'n'); g._c = 0; sm.appendChild(g._n);
+      g.appendChild(sm); list.appendChild(g);
+    }
+    g._c++; g._n.textContent = g._c + '개';
+    var row = el('div', 'it' + (it.back ? ' is-back' : ''));
+    var tx = el('div', 'tx');
+    tx.appendChild(el('b', '', it.name));
+    tx.appendChild(el('div', 'was', '있던 자리: ' + it.where));
+    tx.appendChild(el('div', 'd', it.date + ' 서랍에'));
+    if (it.back) tx.appendChild(el('div', 'back', it.back + ' 앱으로 다시 꺼냄'));
+    row.appendChild(tx);
+    var go = el('div', 'go');
+    var a = el('a', '', '열어 보기'); a.href = withDrawer(it.open); go.appendChild(a);
+    (it.more || []).forEach(function (m) { var b = el('a', 'soft', m[0]); b.href = withDrawer(m[1]); go.appendChild(b); });
+    row.appendChild(go);
+    g.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>

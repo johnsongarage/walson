@@ -100,6 +100,7 @@
     }
     var role = '';
     try { role = window.WalsonAzitRole ? WalsonAzitRole.kind() : ((json('walson_azit_role') || {}).kind || ''); } catch (e) { role = ''; }
+    if (!(window.WalsonDrawer && WalsonDrawer.on())) role = '';   // 12/09 역할은 서랍 — 서랍 보기가 아니면 그냥 우리 개 말투·그림
     return { name: p.name || '', role: role, size: p.size, pic: function (face) {
       if (st && st.dogPhoto && st.photoDog) {
         var art = json('walson_dog_art'), m = json('walson_dog_motion');
