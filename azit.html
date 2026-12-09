@@ -2428,8 +2428,9 @@
     if (!d || (view !== -1 && !(SHOP && d === host)) || HE) return 1;   // 멍카페 사장(우리 개)은 내 방과 같은 키
     if (d === host && DOGK_TRY) return Math.max(0.5, Math.min(2, DOGK_TRY));
     var z = d === host ? profile.size : d.kid && d.prof ? d.prof.size : '';
-    return SIZE_K[z] || 1;
+    return (SIZE_K[z] || 1) * (SHOP && d === host ? SH_HOST_K : 1);
   }
+  var SH_HOST_K = 1.35;   // 멍카페 사장(우리 개)은 더 크게 — 12/09 가르시아 "주인공 에셋 크기를 좀더 키워줘 작아서 안보이지 않게"
   function dogBitmap(id, x2, k) {   // x2 = 두 배 크기(기울이거나 찌그러뜨려 그릴 때 — 큰 그림에서 줄여 그려야 덜 뭉개진다) · k = 견종 크기 배율(sizeK)
     k = k || 1;
     var key = id + '@' + Z + (x2 ? 'x2' : '') + (k !== 1 ? '*' + k : '');
@@ -3675,6 +3676,7 @@
     var hp = P(host.i, host.j), hz = host.seat ? host.seat.z : hp.y + 0.5;   // 방석 위면 방석 바로 다음(11/24)
     // 꼬리콥터로 떠 있는 동안(폴짝·날기·내려오기)은 맨 앞에 — 바닥 자리 순서대로 그리면 앞쪽 소품이 나는 강아지를 가렸다(12/02 가르시아 "짤 저장할 때 강아지가 에셋 뒤로 넘어가")
     if (copter && copter.id === o.dog && copter.P) { var cs = copterState(copter.P, nowSec() - copter.t0); if (cs.lift > 0.5 || cs.seg === 'fly' || cs.seg === 'down' || cs.seg === 'jump') hz = 1e6; }
+    if (SHOP && SHOP.zMid && hz < 1e6) hz = SHOP.zMid - 0.01;   // 멍카페 사장은 카운터 바로 뒤 — 뒤쪽 주방(싱크대)보다 앞에(12/09 가르시아 "싱크대보다 주인공 에셋이 위로")
     var hal = awayAlpha();   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
     $('bubble').classList.toggle('away', hal < 1);
     if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
