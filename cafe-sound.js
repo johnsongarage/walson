@@ -1,9 +1,17 @@
 /* 멍카페 소리(12/08 가르시아 "카페 잔잔한 음악 → 피크타임이면 개들이 웅성웅성 · 끝 효과 · 시작 카운트 효과" → "1번으로 만들어줘"):
    소리 파일 없이 이 휴대폰에서 바로 만든다(Web Audio) — 음악은 잔잔한 재즈 화음 넷을 돌리고, 웅성거림은 걸러 낸 잡음 + 개 소리 조각.
    azit.html이 부르는 것: start()(영업 시작 누를 때 — 아이폰은 누른 순간에만 소리가 열림) · tick(n)·go()(3·2·1, cafe-intro.js) ·
-   peak()(피크타임 띠) · end()(30초 끝) · stop()(그만두기) · button()(소리 끄기 단추, 이 휴대폰 walson_cafe_mute). */
+   peak()(피크타임 띠) · end()(30초 끝) · stop()(그만두기) · button()(소리 끄기 단추, 이 휴대폰 walson_cafe_mute).
+   개 소리(12/09 가르시아 "주문할 때 마구 짖는 소리 · 실패하면 낑낑 · 너무 정신 사나우면 내가 누를 때 팝 소리만, 이것도 대기"):
+   받은 소리(Pixabay — 출처 표시 없이 써도 됨)를 잘라 둔 sounds/cafe/*.mp3 — order()(손님 주문이 뜰 때 · 한 번에 몰리면 다같이 왈왈) ·
+   fail()(틀리게 냄·지쳐 나간 손님 — 낑낑) · pop()(내가 메뉴 단추를 누를 때). SFX = 'bark'면 짖기·낑낑만, 'pop'이면 팝만
+   (이 휴대폰만 바꿔 보기: localStorage walson_cafe_sfx = 'pop' 또는 콘솔 WalsonCafeSound.mode('pop')). */
 (function () {
-  var KEY = 'walson_cafe_mute', CROWD = false;   // 피크타임 웅성거림 — 12/08 가르시아 "웅성거리는 소리"를 빼 달라 해서 꺼 둠, 되살리려면 true
+  var KEY = 'walson_cafe_mute', CROWD = false;
+  var SFX = 'bark';   // 'bark' — 주문 짖기·실패 낑낑 · 'pop' — 누를 때 팝만(대기 중인 다른 방식)
+  try { var sx = localStorage.getItem('walson_cafe_sfx'); if (sx === 'pop' || sx === 'bark') SFX = sx; } catch (e) {}
+  var CLIPS = { bark: ['bark1', 'bark2', 'bark3', 'bark4', 'bark5', 'bark6'], pack: ['pack1', 'pack2'], whine: ['whine1', 'whine2'], pop: ['pop'] };
+  var buf = {}, loaded = false, sfxBus = null, lastBark = 0, lastPack = 0, lastWhine = 0, orders = [];   // 피크타임 웅성거림 — 12/08 가르시아 "웅성거리는 소리"를 빼 달라 해서 꺼 둠, 되살리려면 true
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, musicBus = null, crowdBus = null, fxBus = null;
   var muted = false; try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
@@ -21,6 +29,8 @@
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
     crowdBus = ctx.createGain(); crowdBus.gain.value = 0; crowdBus.connect(master);
     fxBus = ctx.createGain(); fxBus.gain.value = 0.5; fxBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    loadClips();
     document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (playing) ctx.resume(); });
     return true;
   }
@@ -97,6 +107,28 @@
     o.start(t); o.stop(t + len + 0.05);
   }
 
+  // ── 개 소리 — 받은 소리 조각(sounds/cafe) ──
+  function loadClips() {
+    if (loaded) return; loaded = true;
+    Object.keys(CLIPS).forEach(function (k) {
+      CLIPS[k].forEach(function (n) {
+        fetch('sounds/cafe/' + n + '.mp3?v=1').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+          var ok = function (b) { (buf[k] = buf[k] || []).push(b); };
+          var pr = ctx.decodeAudioData(ab, ok, function () {});   // 예전 사파리는 되부르기만
+          if (pr && pr.catch) pr.catch(function () {});
+        }).catch(function () {});
+      });
+    });
+  }
+  function clip(k, t, rate, vol) {
+    var l = buf[k]; if (!ctx || !l || !l.length) return 0;
+    var b = l[Math.floor(Math.random() * l.length)], s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol;
+    s.connect(g); g.connect(sfxBus); s.start(t);
+    return b.duration / rate;
+  }
+  function live() { if (!ctx) return false; if (ctx.state === 'suspended') ctx.resume(); return true; }
+
   var S = {
     start: function () {   // 영업 시작 — 잔잔한 음악이 스며듦
       if (!init()) return;
@@ -126,6 +158,25 @@
       crowdOn = false; ramp(crowdBus.gain, 0, t + 0.3, 1.6); ramp(musicBus.gain, 0, t + 0.6, 2.4);
       halt(3200);
     },
+    order: function () {   // 손님 주문이 뜸 — 한 마리 '왕!', 1.2초 안에 셋 넘게 몰리면 다같이 왈왈
+      if (SFX !== 'bark' || !live()) return; var t = ctx.currentTime;
+      orders = orders.filter(function (x) { return t - x < 1.2; }); orders.push(t);
+      if ((orders.length >= 3 || Math.random() < 0.12) && t - lastPack > 2.2 && buf.pack) { lastPack = t; lastBark = t; clip('pack', t, 0.95 + Math.random() * 0.1, 0.8); return; }
+      if (t - lastBark < 0.14) return;   // 겹쳐 뭉개지지 않게
+      lastBark = t;
+      clip('bark', t, 0.88 + Math.random() * 0.3, 0.7 + Math.random() * 0.3);
+      if (Math.random() < 0.3) clip('bark', t + 0.18 + Math.random() * 0.12, 0.9 + Math.random() * 0.35, 0.45);   // 가끔 옆 손님이 따라 짖음
+    },
+    fail: function () {   // 틀림·놓친 손님 — 낑낑
+      if (SFX !== 'bark' || !live()) return; var t = ctx.currentTime;
+      if (t - lastWhine < 0.7) return; lastWhine = t;
+      clip('whine', t, 0.95 + Math.random() * 0.12, 0.9);
+    },
+    pop: function () {   // 내가 메뉴 단추를 누름 — 팝(SFX 'pop'일 때만)
+      if (SFX !== 'pop' || !live()) return;
+      clip('pop', ctx.currentTime, 0.9 + Math.random() * 0.25, 0.9);
+    },
+    mode: function (m) { if (m === 'pop' || m === 'bark') { SFX = m; try { localStorage.setItem('walson_cafe_sfx', m); } catch (e) {} } return SFX; },
     stop: function () { if (!ctx) return; var t = ctx.currentTime; crowdOn = false; ramp(crowdBus.gain, 0, t, 0.5); ramp(musicBus.gain, 0, t, 0.8); halt(1000); },
     button: null
   };

@@ -1033,7 +1033,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=10"></script>
 <script src="cafe-intro.js?v=5"></script>
-<script src="cafe-sound.js?v=4"></script>
+<script src="cafe-sound.js?v=5"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -8512,6 +8512,7 @@
   function shActivate(c) {   // 자리에 와서 게임이 돌고 있으면 — 기다림 시작
     var g = SHOP.g; c.born = g.t;
     c.pat = c.max = c.reg ? 1e9 : shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp;
+    shSnd('order');   // 주문이 뜨면 왕!(몰리면 다같이 — cafe-sound.js)
   }
   function shArrive(c) {
     c.st = 'slot'; c.fast = false; c.pop = nowSec();
@@ -8870,7 +8871,7 @@
       if (fever) c.born = Math.max(c.born, g.t - c.pat * 0.5);   // 피버 동안은 안 지침
       else if (!c.reg && g.t - c.born > c.pat) {   // 지쳐서 나감
         g.lost++; (g.lostDogs = g.lostDogs || []).push({ b: c.b, want: c.want.slice() }); g.combo = 0; if (!g.ready) g.charge = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
-        shLeave(c, false);
+        shLeave(c, false); shSnd('fail');
       }
     }
     if (g.t < SH_LEN - 2000 && SHOP.line.length < 3 && g.t >= g.nextLine) {   // 문으로 계속 들어와 줄을 선다
@@ -8898,8 +8899,9 @@
       if (rest < best) { best = rest; pk = i; }
     }
     if (auto) { if (!ok.length) return; pk = ok[Math.floor(Math.random() * ok.length)]; }   // 저절로 — 아무 손님이나
+    else shSnd('pop');   // 내가 누름 — 팝(팝 방식일 때만)
     if (pk < 0) {   // 틀림
-      g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shShake(); shPop(host, '앗!', '#b0453b');
+      g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shSnd('fail'); shShake(); shPop(host, '앗!', '#b0453b');
       if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
       if (JOB_CUTS[host.gid]) jobSet(host, 'r_oops', 0.45); else host.wag = { t0: nowSec(), sec: 0.45 };
       return;
