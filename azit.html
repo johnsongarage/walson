@@ -1596,12 +1596,18 @@
   var plateName = '', plateCache = {};
   // [앞면 위 가장자리 ux·uy, 왼쪽 가장자리 vx·vy, 가운데 x·y](원본 픽셀) — 카툰 책상(12/09, 1316×1132)은 판 앞면 왼위 642,470 · 오른위 892,607 · 왼아래 610,560
   var DESK_PLATE = [92.5, 43.7, -5, 21.3, 130.6, 146], DESK_PLATE_SOFT = [250, 137.5, -32.5, 90, 751, 584];
-  function namedDesk(im, name) {
-    if (plateCache[name]) return plateCache[name];
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  // flip(12/09 가르시아 "책상 방향 바꿨을 때 이름 방향") — 그림만 뒤집고 글씨는 뒤집힌 판 기울기대로 바로 씀(거울 글씨 X). 돌려준 그림은 이미 뒤집힌 것
+  function namedDesk(im, name, flip) {
+    var ck = name + (flip ? '|f' : '');
+    if (plateCache[ck]) return plateCache[ck];
+    var c = document.createElement('canvas'), W0 = c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d');
+    if (flip) { g.translate(W0, 0); g.scale(-1, 1); }
+    g.drawImage(im, 0, 0);
     var P = SOFT_SRC.desk_boss ? DESK_PLATE_SOFT : DESK_PLATE, ux = P[0], uy = P[1], ul = Math.hypot(ux, uy), vx = P[2], vy = P[3], vl = Math.hypot(vx, vy), ks = vl / 21.9;
-    g.setTransform(ux / ul * ks, uy / ul * ks, vx / vl * ks, vy / vl * ks, P[4], P[5]); ul /= ks;
+    if (flip) g.setTransform(ux / ul * ks, -uy / ul * ks, -vx / vl * ks, vy / vl * ks, W0 - P[4], P[5]);
+    else g.setTransform(ux / ul * ks, uy / ul * ks, vx / vl * ks, vy / vl * ks, P[4], P[5]);
+    ul /= ks;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     var maxW = ul * 0.84, fit = function (t, px) { g.font = '900 ' + px + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
     var text = '사장 ' + name, px = 15;
@@ -1611,7 +1617,7 @@
     g.fillStyle = '#4a2c10'; g.fillText(text, 0, 0, maxW);
     c.naturalWidth = c.width; c.naturalHeight = c.height;
     var ks = Object.keys(plateCache); if (ks.length > 8) delete plateCache[ks[0]];
-    return (plateCache[name] = c);
+    return (plateCache[ck] = c);
   }
   // 입주 선물 문패(12/04) — 판(그림 높이 52~92% — 평평한 원본 기준)에 "○○네 아지트"(12/04 저녁 새 입주식 대본, 처음엔 "○○네 집").
   // 12/04 밤 가르시아 "방 벽 각도대로 기울게": 그림은 왼쪽 벽 기울기로 민 판(_dev/azit-plate-tilt.py, 오른쪽 벽엔 뒤집혀 걸림) — 글씨도 같은 기울기로.
@@ -1694,7 +1700,7 @@
     var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (named && n === 'desk_boss') im = namedDesk(im, plateName);
+    if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
@@ -2441,8 +2447,9 @@
     if (!d || (view !== -1 && !(SHOP && d === host)) || HE) return 1;   // 멍카페 사장(우리 개)은 내 방과 같은 키
     if (d === host && DOGK_TRY) return Math.max(0.5, Math.min(2, DOGK_TRY));
     var z = d === host ? profile.size : d.kid && d.prof ? d.prof.size : '';
-    return SIZE_K[z] || 1;
+    return (SIZE_K[z] || 1) * (SHOP && d === host ? SH_HOST_K : 1);
   }
+  var SH_HOST_K = 1.35;   // 멍카페 사장(우리 개)은 더 크게 — 12/09 가르시아 "주인공 에셋 크기를 좀더 키워줘 작아서 안보이지 않게"
   function dogBitmap(id, x2, k) {   // x2 = 두 배 크기(기울이거나 찌그러뜨려 그릴 때 — 큰 그림에서 줄여 그려야 덜 뭉개진다) · k = 견종 크기 배율(sizeK)
     k = k || 1;
     var key = id + '@' + Z + (x2 ? 'x2' : '') + (k !== 1 ? '*' + k : '');
@@ -3693,6 +3700,7 @@
     var hp = P(host.i, host.j), hz = host.seat ? host.seat.z : hp.y + 0.5;   // 방석 위면 방석 바로 다음(11/24)
     // 꼬리콥터로 떠 있는 동안(폴짝·날기·내려오기)은 맨 앞에 — 바닥 자리 순서대로 그리면 앞쪽 소품이 나는 강아지를 가렸다(12/02 가르시아 "짤 저장할 때 강아지가 에셋 뒤로 넘어가")
     if (copter && copter.id === o.dog && copter.P) { var cs = copterState(copter.P, nowSec() - copter.t0); if (cs.lift > 0.5 || cs.seg === 'fly' || cs.seg === 'down' || cs.seg === 'jump') hz = 1e6; }
+    if (SHOP && SHOP.zMid && hz < 1e6) hz = SHOP.zMid - 0.01;   // 멍카페 사장은 카운터 바로 뒤 — 뒤쪽 주방(싱크대)보다 앞에(12/09 가르시아 "싱크대보다 주인공 에셋이 위로")
     var hal = awayAlpha();   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
     $('bubble').classList.toggle('away', hal < 1);
     if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
@@ -8486,7 +8494,12 @@
   function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
   var SH_FEVER_MAX = 2, SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
-  var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
+  var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
+  // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
+  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
+  if (SHOP) Object.keys(SH_EXTRA).forEach(function (id) {
+    loadImg(softBaseSrc(id)).then(function (im) { if (im && im.naturalWidth) { dogSrc[id] = { im: im, px: false }; heads[id] = headOf(im); } });
+  });   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문
   // 12/08 카운터를 놓으며 사장·손님 세 자리는 바닥 칸(i, j)으로 — 사장은 카운터 뒤, 손님은 카운터 앞 한 줄(SH_IJ), 나머지는 예전 화면 점
@@ -8553,14 +8566,22 @@
   // ── 손님 ── st: q 줄(또는 줄로 가는 중) · go 자리로 가는 중 · slot 자리에서 주문 · out 나가는 중
   function shPool() {   // 손님 견종 — 카툰 그림이 있는 견종만(12/09 가르시아 "강아지들에 소프트 카툰 적용", 도트 견종은 안 옴)
     if (!SOFT) return SH_BREEDS;
-    var all = SH_BREEDS.concat(Object.keys(SOFT_PH), SOFT_ONE), seen = {};
-    var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(SOFT_PH[b] || SOFT_ONE.indexOf(b) >= 0); });
+    var all = SH_BREEDS.concat(Object.keys(SOFT_PH), SOFT_ONE, Object.keys(SH_EXTRA)), seen = {};
+    var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(SOFT_PH[b] || SOFT_ONE.indexOf(b) >= 0 || SH_EXTRA[b]); });
     return ok.length ? ok : SH_BREEDS;
   }
   function shBreed() {
+    // 골고루(12/09) — 견종을 한 바퀴 섞은 주머니에서 하나씩 꺼냄: 모든 견종이 한 번씩 나오기 전엔 같은 견종이 다시 안 옴(방금 온 견종은 다음 바퀴 첫머리에도 안 옴)
     var P0 = shPool(), ok = P0.filter(function (b) { return dogSrc[b] && b !== (cur && cur.dog); });
     if (!ok.length) ok = P0.filter(function (b) { return dogSrc[b]; });
-    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : 'poodle';
+    if (!ok.length) return 'poodle';
+    var bag = SHOP.bag = (SHOP.bag || []).filter(function (b) { return ok.indexOf(b) >= 0; });
+    if (!bag.length) {
+      bag = SHOP.bag = ok.slice();
+      for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      if (bag.length > 1 && bag[bag.length - 1] === SHOP.lastB) { t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
+    }
+    return (SHOP.lastB = bag.pop());
   }
   // 특별 손님(12/09 가르시아 "2·3·4단계 손님이랑 별 3개") — 그 단계부터 한 판에 한 번(위 단계에선 모두). 표시는 앱이 그림(이름표) — 새 그림 없음
   //   fluff 솜뭉치 단체(비숑 셋 · 같은 주문 하나 — 한 번 누르면 셋 다) · fickle 변덕쟁이(허스키 · 기다리다 주문을 한 번 바꿈) · picky 까칠이(치와와 · 잘 안 기다리고 틀리게 누르면 바로 💢)
@@ -8586,7 +8607,7 @@
     for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     var dz = AZ.byId(AZ.DOGS, b), d0 = SHOP.pt.door;
     SHOP.ring = nowSec();   // 문 위 종이 딸랑
-    var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz && dz.sizes] || 1,
+    var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz ? dz.sizes : SH_EXTRA[b]] || 1,
       want: w, reg: kind === 'reg', group: kind === 'group', sp: spd ? kind : '', st: 'q', s: -1, al: 0, ent: false, born: -1, pat: 1e9, max: 1e9,
       oi: Math.random() * 2 - 1, oj: Math.random() * 2 - 1, pop: 0, happy: null, outT: 0, gone: false };
     SHOP.dogs.push(c);
@@ -9357,7 +9378,12 @@
       row.appendChild(b);
     })(i);
     var df = shDiff(SH_SAVE.pick);
-    $('sx-goal').textContent = (SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '') + '\n' + shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · ');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    // 12/09 둘째 가르시아 "옆으로 넘기는 건 단계 버튼 얘기였어 — 별은 돌려주고, 단계 설명 글씨는 줄여 · 폰에서 잘림": 단계 버튼은 한 줄 가로 스크롤, 별 조건은 다시 한 줄 글로
+    var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 · 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '')];
+    if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
+    $('sx-goal').textContent = gl.join('\n');
+    var onB = row.querySelector('button.on'); requestAnimationFrame(function () { if (onB) { if (SHOP.lvShow) SHOP.lvShow([].indexOf.call(row.children, onB)); else row.scrollLeft = Math.max(0, onB.offsetLeft - row.offsetLeft - (row.clientWidth - onB.offsetWidth) / 2); } if (SHOP.lvArrows) SHOP.lvArrows(); });
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -9535,13 +9561,19 @@
       '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
       '.shopx[hidden] { display: none; }',
-      '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
+      '.sx-card { max-width: 320px; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
-      '.sx-goal { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }',
+      '.sx-goal { font-size: 12px; color: var(--ink-soft); white-space: pre-line; line-height: 1.5; }',
+      '.sx-goal[hidden] { display: none; }',
+      '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
-      '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
+      '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 2px; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: start; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
       '.sx-lv:empty { display: none; }',
+      '.sx-lvw { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; }', '.sx-lvw .sx-lv { flex: 1 1 auto; }',
+      '.sx-ar { display: none; flex: 0 0 26px; width: 26px; height: 36px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }',
+      '.sx-lvw.over .sx-ar { display: block; }', '.sx-ar:disabled { opacity: .2; cursor: default; }',
+      '.sx-ar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }',
       '.sx-lv button { min-width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 15px Pretendard, sans-serif; }',
       '.sx-lv button.on { background: var(--hl); color: var(--hl-ink); }',
       '.sx-go { height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); box-shadow: 0 3px 0 var(--line); font: 900 18px Pretendard, sans-serif; }',
@@ -9551,6 +9583,9 @@
       '.shopbtns .e { font-size: 38px; line-height: 1; height: 44px; display: flex; align-items: center; }',
       '.shopx.pop { position: fixed; z-index: 1300; overflow-y: auto; background: rgba(var(--shadow-rgb), .45); }',
       '.sx-ck svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }',
+      '.shopx:not(.pop) { overflow-y: auto; align-items: safe center; }',   // 12/09 작은 휴대폰 — 카드가 방 칸보다 길면 잘리지 않고 스크롤
+      '.sx-card:not(.end) { gap: 6px; padding: 12px 14px; }', '.sx-card:not(.end) .sx-p { font-size: 14px; }', '.sx-card:not(.end) .sx-go { height: 44px; flex: 0 0 auto; }',
+      '@media (max-width: 380px) { .sx-card:not(.end) .sx-t { display: none; } .sx-card:not(.end) .sx-ic img { width: 28px; height: 28px; } .sx-card:not(.end) .sx-p { font-size: 13px; } .sx-card:not(.end) .sx-lv button { height: 38px; } }',
       '.sx-card.end { width: min(330px, 100%); gap: 6px; padding: 12px 14px; margin: auto 0; }',
       '.sx-end { display: flex; flex-direction: column; gap: 6px; text-align: left; }',
       '.sx-vd { text-align: center; font-size: 17px; font-weight: 900; padding: 6px 8px; border-radius: 10px; }',
@@ -9632,6 +9667,43 @@
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card'); card.id = 'sx-card';
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
+    (function () {   // 단계 버튼 줄 양옆 ‹ › — 가려진 단계로 밀어 줌(12/09 가르시아 "스크롤할 때 버튼 달아줘 가려진 거 좌우로 이동")
+      var lv = card.querySelector('#sx-lv'), wr = el('div', 'sx-lvw'); wr.id = 'sx-lvw'; card.insertBefore(wr, lv);
+      var pv = el('button', 'sx-ar'), nx = el('button', 'sx-ar');
+      [[pv, -1, 'M10 3L5 8l5 5', '이전 단계'], [nx, 1, 'M6 3l5 5-5 5', '다음 단계']].forEach(function (a) {
+        a[0].type = 'button'; a[0].setAttribute('aria-label', a[3]); a[0].innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + a[2] + '"/></svg>';
+        a[0].addEventListener('click', function () { var st = lvStep(); lv.scrollBy({ left: a[1] * (st.n ? st.n * st.w : Math.max(60, lv.clientWidth * 0.7)), behavior: 'smooth' }); });
+      });
+      wr.appendChild(pv); wr.appendChild(lv); wr.appendChild(nx);
+      // 넘칠 땐 줄 너비를 버튼 n개에 딱 맞춰 화살표 옆에서 버튼이 잘리지 않게(12/09 가르시아 "화살표 버튼 옆에 버튼이 짤리지 않게 딱 잘라줘") — 넘길 때도 n개씩, 버튼 칸에 붙음
+      function lvStep() {
+        var b0 = lv.children[0]; if (!b0) return { n: 0, w: 0 };
+        var w = b0.offsetWidth + 6, avail = wr.clientWidth - 2 * 26 - 4 - 4;   // 화살표 둘·틈·줄 안쪽 여백
+        return { n: Math.max(1, Math.floor((avail + 6) / w)), w: w };
+      }
+      function lvFit() {
+        lv.style.width = ''; lv.style.flex = '';
+        var st = lvStep(), N = lv.children.length;
+        if (!st.n || N * st.w - 6 + 4 <= wr.clientWidth) return st;   // 다 들어가면 그대로
+        lv.style.flex = '0 0 auto'; lv.style.width = (st.n * st.w - 6 + 4) + 'px';
+        return st;
+      }
+      SHOP.lvShow = function (k) {   // k번째(0부터) 단추가 보이게 — 버튼 칸에 맞춰
+        var st = lvFit(), N = lv.children.length; if (!st.n || N <= st.n) { lv.scrollLeft = 0; return; }
+        lv.scrollLeft = Math.max(0, Math.min(N - st.n, k - Math.floor(st.n / 2))) * st.w;
+      };
+      SHOP.lvArrows = function () {
+        var max = lv.scrollWidth - lv.clientWidth, over = max > 2 && lv.children.length > 0;
+        wr.classList.toggle('over', over);
+        pv.disabled = !over || lv.scrollLeft <= 2; nx.disabled = !over || lv.scrollLeft >= max - 2;
+      };
+      lv.addEventListener('scroll', SHOP.lvArrows, { passive: true });
+      addEventListener('resize', function () { var on = lv.querySelector('button.on'); SHOP.lvShow(on ? [].indexOf.call(lv.children, on) : 0); SHOP.lvArrows(); });
+    })();
+    // 목표·별 조건 줄은 [더보기] 뒤에 접어 둠(12/09 가르시아 "더보기를 만들고 저걸 가려줘") — 이 화면에서 펼치면 그 판 동안 펼친 채
+    var gm = el('button', 'sx-gm', '더보기'); gm.type = 'button'; gm.id = 'sx-gm'; gm.setAttribute('aria-expanded', 'false'); gm.setAttribute('aria-controls', 'sx-goal');
+    var gl = card.querySelector('.sx-goal'); gl.hidden = true; card.insertBefore(gm, gl);
+    gm.addEventListener('click', function () { var o = gl.hidden; gl.hidden = !o; gm.setAttribute('aria-expanded', String(o)); gm.textContent = o ? '접기' : '더보기'; });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
