@@ -5,6 +5,16 @@
 window.WALSON_TODO = {
   "items": [
     {
+      "id": "default-wmono",
+      "title": "기본 테마를 왈슨 모노로 — 아지트 개편 반영 뒤",
+      "state": "hold",
+      "who": "Claude",
+      "desc": "정함: 모노 모양(얇은 테·작은 모서리·그림자 없음) + 왈슨 색(크림 바탕 #f6eedb · 노랑 면 #f2b52f · 진갈색 글씨 #2c2018 · 굵기 600) — 견본 theme-warm-sian.html 가운데 칸. 아지트 카툰 개편(azit-soft)이 앱에 반영된 뒤 시작: ① theme.js에 정식 세트로(지금 ?pal=wmono 시험 줄을 옮김) ② 모노가 회색으로 바꾼 칸(theme-mono.css)을 크림·갈색으로 ③ 모든 화면 확인 ④ DEFAULT를 바꿈(고른 적 없는 사람만 — 노랑·모노 등은 고르는 칸에 그대로).",
+      "log": [
+        { "d": "2026-12-09", "by": "가르시아", "t": "기본 테마 비교 시안을 보고 '정하고 진행 — 아지트 개편이 반영되고 나면 진행하는 걸로 예약'", "s": "hold" }
+      ]
+    },
+    {
       "id": "breed-mix",
       "title": "처음 고르는 견종에 믹스",
       "state": "done",
