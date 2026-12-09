@@ -2312,7 +2312,7 @@
   // SOFT_PH = 컷 높이(점) [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠] — 컷을 다시 자르면 고친다. 포메는 꼬리콥터 판이 아직 없어 꼬리콥터만 안 남
   var SOFT_PH = { beagle: [415,437,415,393,365,388,238], bedlington: [449,435,399,316,318,389,238], bichon: [422,475,370,430,351,385,251], chihuahua: [486,523,396,463,398,450,255], corgi: [503,566,472,498,315,475,291], dachs: [433,547,438,448,301,411,245], frenchie: [566,620,459,555,365,556,364], golden: [507,545,493,475,370,471,261], husky: [538,565,474,490,348,478,319], jindo: [552,576,487,490,496,476,301], maltese: [560,599,530,388,512,532,365], pom: [531,545,487,514,488,478,347], poodle: [260,285,232,237,221,228,150], schnauzer: [538,569,462,474,456,478,314], shiba: [525,555,450,508,444,470,316], spitz: [534,555,480,529,475,484,310] };
   var SOFT_PN = ['stand', 'beg', 'bow', 'belly', 'sniff', 'growl', 'sleep'], SOFT_PCUT = { o_walk: 'stand', o_walk2: 'stand', o_happy: 'beg', w1: 'bow', w2: 'belly', w3: 'sniff', r_proud: 'beg', r_oops: 'growl', r_tired: 'sleep' };
-  var SOFT_COP = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'corgi', 'dachs', 'frenchie', 'golden', 'husky', 'jindo', 'maltese', 'poodle', 'schnauzer', 'shiba', 'spitz'];
+  var SOFT_COP = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'corgi', 'dachs', 'frenchie', 'golden', 'husky', 'jindo', 'maltese', 'pom', 'poodle', 'schnauzer', 'shiba', 'spitz'];
   function softPose(id) { return SOFT && !!SOFT_PH[id]; }
   function softBaseSrc(id) { return 'icons/soft/dex/' + id + '.webp?v=' + SOFT_V; }
   function softDogs() {
@@ -2557,6 +2557,11 @@
     }
     return p;
   }
+  // 12/09 가르시아 "강아지들이 갑자기 배뒤집는건 막아줘" — 쉴 때 고르는 일 컷에서 배 뒤집기 그림(…/belly)은 뺀다(카툰 견종·보더콜리·움직이는 우리 개)
+  function workCuts(gid) {
+    var src = JOB_SRC[gid] || {}, a = JOB_WORK.filter(function (n) { return !/belly/.test(String(src[n] || '')); });
+    return a.length ? a : ['w1'];
+  }
   function idleStep(d, t, dt) {   // 쉴 때 가끔 갸웃·두리번(내 방·친구 방 모두)
     d.still = (d.still || 0) + dt; d.quiet = (d.quiet || 0) + dt;
     if (d.idle) {
@@ -2564,7 +2569,7 @@
       if (a > IDLE_LEN[d.idle.kind]) { d.idle = null; d.still = 0; d.idleNext = 2.5 + Math.random() * 3.5; }
     } else if (d.still > (d.idleNext || 3)) {
       if (JOB_CUTS[d.gid] && d.quiet < 40 && Math.random() < 0.55 && !(d.cut && t < d.cut.until + 4)) {   // 옷 입은 견종 — 갸웃 대신 가끔 일하는 컷(12/04)
-        d.cut = { n: JOB_WORK[Math.floor(Math.random() * 3)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
+        var wk = workCuts(d.gid); d.cut = { n: wk[Math.floor(Math.random() * wk.length)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
       }
       d.idle = { kind: 'tilt', t0: t, side: d.flip ? -1 : 1 };
     }
@@ -7214,8 +7219,10 @@
   // 12/01 가르시아 "사진 강아지도 꼬리콥터 나오게" — 사진으로 그린 우리 개(옷 입은 그림도)는 9컷이 없어 그 한 장으로 난다:
   // 움직임(빙글·웅크림·폴짝·날기·철퍼덕)과 꼬리 끝 프로펠러·도는 선·먼지는 견종과 같은 길, 그림만 한 장(photoSheet). 9컷을 받으면 견종처럼 바꿔 끼우면 된다
   // 12/03 가르시아 "꼬리콥터가 제대로 안 되는 경우" — 옷 입은 견종(pom_boss 등 12/02)은 9컷이 없어 아예 안 날았다 → 사진 강아지처럼 그 한 장으로(니트만 빼고)
-  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
-  function copterOk(id) { if (!softMoves(id)) return false; if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (softPose(id)) return false; return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  // 카툰 방(기본)에서 꼬리콥터 9컷이 없는 개(포메·도트 견종·움직임 없는 사진 캐릭터·역할 옷)는 지금 그림 한 장으로 난다(12/09 — softMoves로 막혀 안 날던 것)
+  function softOne(id) { return SOFT && SOFT_COP.indexOf(id) < 0 && id !== 'knit' && !!dogSrc[id]; }
+  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || softOne(id) || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
+  function copterOk(id) { if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
   function copterSeatOk() { return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
   function photoSheet(id) {
     var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
@@ -8457,14 +8464,14 @@
   function shSvg(c, n, x, y, sz) { var I = window.WalsonCafeIcons; return !!I && I.draw(c, n, x, y, sz); }   // 멍카페 SVG 아이콘(cafe-icons.js — 12/09 가르시아 "이모지 말고 svg로, 카페 톤")
   function shSvgH(n, px) { var I = window.WalsonCafeIcons; return I ? I.html(n, px) : ''; }
   function shBtnsLv(lv) { var b = $('sh-btns'); if (b && b.children[3]) b.children[3].hidden = lv < SH_MENU_LV4; }
-  var SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
+  var SH_FEVER_MAX = 2, SH_LEN = 30000, SH_FEVER_AT = 10, SH_FEVER_MS = 5000, SH_LOST_OK = 3, SH_MAX = 10, SH_KEY = 'walson_cafe_rush', SH_LINE = 6, SH_IN = 6, SH_BAN_Y = 0.1;   // SH_BAN_Y: 띠 가운데 높이(보이는 방 높이 비율)
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long'];
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문
   // 12/08 카운터를 놓으며 사장·손님 세 자리는 바닥 칸(i, j)으로 — 사장은 카운터 뒤, 손님은 카운터 앞 한 줄(SH_IJ), 나머지는 예전 화면 점
   var SH_AT = { head: [128, 264], tail: [72, 238], door: [60, 232] };
-  var SH_IJ = { bar: [27, 23], slot: [[44, 63], [62, 63], [80, 63]] };
+  var SH_IJ = { bar: [33, 20], slot: [[44, 63], [62, 63], [80, 63]] };
   // 가게 가구(12/08 가르시아 "다 배치해줘" — 받은 카툰 그림, _dev/shop-art-cut.py). 그림의 앞 아래 모서리(ax, ay)를 바닥 칸 (i, j)에, 가로 w 방 점.
   //   tr = [c, d]: 받은 그림 기울기(2:1)를 이 방 기울기(SR·SL)로 — 세로 y' = c·x + d·y. 카운터 위 소품(top)은 카운터 윗면 높이(TOPH)에.
   //   카운터는 사장(뒤)과 손님(앞) 사이 순서(z)로 그린다.
@@ -8517,7 +8524,7 @@
   function shDiff(lv) {
     var e = SH_SAVE.ease == null ? -1 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 한 칸 빡빡하게 — 못 깰 때마다 한 칸씩 느긋하게
     return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
-      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 10) - e) };
+      feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 위 단계일수록 게이지가 늦게 참(12/09 가르시아 "한 판에 피버 한두 번 · 고난이도는 늦게") — 3단계 11 · 5단계 13 · 10단계 18, 한 판 두 번까지
   }
   function shBuzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } }
   function shName() { return myName ? myName + '네 멍카페' : '멍카페'; }
@@ -8535,14 +8542,32 @@
     if (!ok.length) ok = P0.filter(function (b) { return dogSrc[b]; });
     return ok.length ? ok[Math.floor(Math.random() * ok.length)] : 'poodle';
   }
-  function shNew(kind) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩)
-    var g = SHOP.g, b = kind === 'reg' ? 'dachs' : kind === 'group' && SHOP.gb ? SHOP.gb : shBreed();
-    var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
-    for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
+  // 특별 손님(12/09 가르시아 "2·3·4단계 손님이랑 별 3개") — 그 단계부터 한 판에 한 번(위 단계에선 모두). 표시는 앱이 그림(이름표) — 새 그림 없음
+  //   fluff 솜뭉치 단체(비숑 셋 · 같은 주문 하나 — 한 번 누르면 셋 다) · fickle 변덕쟁이(허스키 · 기다리다 주문을 한 번 바꿈) · picky 까칠이(치와와 · 잘 안 기다리고 틀리게 누르면 바로 💢)
+  var SH_SP = {
+    fluff: { lv: 2, b: 'bichon', n: 3, at: 9000, tag: '솜뭉치', col: '#8a6fb0', name: '솜뭉치 단체', line: '셋이 같은 걸 시켜요 — 한 번 누르면 셋 다 받아요' },
+    fickle: { lv: 3, b: 'husky', n: 1, at: 11500, tag: '변덕', col: '#2f6f9a', name: '변덕쟁이 허스키', line: '기다리다 주문을 바꿔요 — 말풍선을 다시 봐요' },
+    picky: { lv: 4, b: 'chihuahua', n: 1, at: 19000, tag: '까칠', col: '#b0453b', name: '까칠이 치와와', line: '오래 안 기다리고, 한 번만 틀려도 화내고 가요' }
+  };
+  function shSpOf(lv) { return Object.keys(SH_SP).filter(function (k) { return lv >= SH_SP[k].lv; }); }
+  function shNewGuest(lv) { var k = Object.keys(SH_SP).filter(function (q) { return SH_SP[q].lv === lv; })[0]; return k && !(SH_SAVE.met && SH_SAVE.met[k]) ? k : null; }
+  function shSpecial(k) {   // 줄 맨 앞으로
+    var g = SHOP.g, d = SH_SP[k], arr = [];
+    SHOP.fw = Math.floor(Math.random() * shMenuN(g.lv));
+    for (var n = 0; n < d.n; n++) arr.push(shNew(k));
+    g.spTotal += arr.length;
+    SHOP.line = arr.concat(SHOP.line); shLine();
+    for (var q = 0; q < 3; q++) if (!SHOP.slot[q]) g.nextSpawn[q] = Math.min(g.nextSpawn[q], g.t + q * 120);
+    shBanner(d.name + ' 왔어요!', true); shBuzz(25);
+  }
+  function shNew(kind) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩) · SH_SP 특별 손님
+    var g = SHOP.g, spd = SH_SP[kind], b = kind === 'reg' ? 'dachs' : spd ? (dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && SHOP.gb ? SHOP.gb : shBreed();
+    var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : spd ? 1 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
+    for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     var dz = AZ.byId(AZ.DOGS, b), d0 = SHOP.pt.door;
     SHOP.ring = nowSec();   // 문 위 종이 딸랑
     var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz && dz.sizes] || 1,
-      want: w, reg: kind === 'reg', group: kind === 'group', st: 'q', s: -1, al: 0, ent: false, born: -1, pat: 1e9, max: 1e9,
+      want: w, reg: kind === 'reg', group: kind === 'group', sp: spd ? kind : '', st: 'q', s: -1, al: 0, ent: false, born: -1, pat: 1e9, max: 1e9,
       oi: Math.random() * 2 - 1, oj: Math.random() * 2 - 1, pop: 0, happy: null, outT: 0, gone: false };
     SHOP.dogs.push(c);
     return c;
@@ -8564,7 +8589,7 @@
   function shPatience(t) { return (5000 - 1500 * Math.min(1, t / SH_LEN)) / SHOP.g.sp; }
   function shActivate(c) {   // 자리에 와서 게임이 돌고 있으면 — 기다림 시작
     var g = SHOP.g; c.born = g.t;
-    c.pat = c.max = c.reg ? 1e9 : shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp;
+    c.pat = c.max = c.reg ? 1e9 : (shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp) * (c.sp === 'picky' ? 0.6 : 1);
     shSnd('order');   // 주문이 뜨면 왕!(몰리면 다같이 — cafe-sound.js)
   }
   function shArrive(c) {
@@ -8575,6 +8600,7 @@
   function shLeave(c, happy) {   // happy — true 💛 · false 💢 · null(영업 끝) 그냥
     if (c.s >= 0 && SHOP.slot[c.s] === c) SHOP.slot[c.s] = null;
     var k = SHOP.line.indexOf(c); if (k >= 0) { SHOP.line.splice(k, 1); shLine(); }
+    if (happy && c.sp && SHOP.g && SHOP.g.on) SHOP.g.spServed++;
     c.st = 'out'; c.s = -1; c.happy = happy; c.outT = nowSec();
     var d0 = SHOP.pt.door; c.ti = d0.i; c.tj = d0.j; c.vmax = happy === false ? 34 : 28; c.fast = happy === false;
     if (!c.ent || c.al <= 0) c.gone = true;
@@ -8922,11 +8948,13 @@
       var c = SHOP.slot[i];
       if (!c || c.st !== 'slot' || c.born < 0) continue;
       if (fever) c.born = Math.max(c.born, g.t - c.pat * 0.5);   // 피버 동안은 안 지침
-      else if (!c.reg && g.t - c.born > c.pat) {   // 지쳐서 나감
-        g.lost++; (g.lostDogs = g.lostDogs || []).push({ b: c.b, want: c.want.slice() }); g.combo = 0; if (!g.ready) g.charge = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
-        shLeave(c, false); shSnd('fail');
+      else if (!c.reg && g.t - c.born > c.pat) shLose(c, i);   // 지쳐서 나감
+      else if (c.sp === 'fickle' && !c.switched && g.t - c.born > c.pat * 0.45 && shMenuN(g.lv) > 1) {   // 변덕 — 한 번 주문을 바꿈
+        var nw = (c.want[0] + 1 + Math.floor(Math.random() * (shMenuN(g.lv) - 1))) % shMenuN(g.lv);
+        c.switched = true; c.want[0] = nw; c.pop = nowSec(); c.pat += 1200 / g.sp; shPop(c, '역시 이거!', SH_SP.fickle.col, true, 14); shSnd('order');
       }
     }
+    g.sps.forEach(function (k) { if (!g.spDone[k] && g.t > SH_SP[k].at) { g.spDone[k] = true; shSpecial(k); } });
     if (g.t < SH_LEN - 2000 && SHOP.line.length < 3 && g.t >= g.nextLine) {   // 문으로 계속 들어와 줄을 선다
       g.nextLine = g.t + 380 / g.sp; SHOP.line.push(shNew(g.t < g.groupUntil ? 'group' : '')); shLine();
     }
@@ -8936,6 +8964,11 @@
       if (g.t + dd / 46 * 1000 + 150 + (nx.al < 1 ? 400 : 0) >= g.nextSpawn[s]) shDispatch(nx, s);
     }
     if (g.t >= SH_LEN) shFinish();
+  }
+  function shLose(c, i) {   // 손님을 놓침 — 지쳐서 · 까칠이 화남
+    var g = SHOP.g;
+    g.lost++; (g.lostDogs = g.lostDogs || []).push({ b: c.b, want: c.want.slice() }); g.combo = 0; if (!g.ready) g.charge = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
+    shLeave(c, false); shSnd('fail');
   }
   function shopServe(m, btn, auto) {
     if (!SHOP || !SHOP.g) return;
@@ -8957,6 +8990,7 @@
       g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shSnd('fail'); shShake(); shPop(host, '앗!', '#b0453b');
       if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
       if (JOB_CUTS[host.gid]) jobSet(host, 'r_oops', 0.45); else host.wag = { t0: nowSec(), sec: 0.45 };
+      for (var pi = 0; pi < 3; pi++) { var pc = SHOP.slot[pi]; if (pc && pc.sp === 'picky' && pc.st === 'slot' && pc.born >= 0) { shPop(pc, '흥!', SH_SP.picky.col, true, 14); shLose(pc, pi); } }   // 까칠이 — 틀리면 바로 나감
       return;
     }
     var c = SHOP.slot[pk], item = fever ? c.want[0] : m, quick = g.t - c.born < 900;
@@ -8970,7 +9004,7 @@
     shPop(c, '+' + pts, fever ? '#c99a2e' : '#2f7d55');
     if (!copter) {   // 손놀림 — 손님 쪽을 보고 일 컷(옷 입은 견종) 또는 폴짝
       host.flip = P(c.i, c.j).x < P(host.i, host.j).x - 4;
-      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : JOB_WORK[g.served % 3], 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
+      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
       else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
     }
     shBuzz(8);
@@ -8979,7 +9013,14 @@
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '…리필 감사', '#6e6054', false, 16); }
     if (!c.want.length) { g.nextSpawn[pk] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; shLeave(c, true); }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); c.pop = nowSec(); }
-    if (!fever && !auto && !g.ready && ++g.charge >= g.feverAt) shFeverReady();
+    if (!fever && !auto && !g.ready && g.fevers < SH_FEVER_MAX && ++g.charge >= g.feverAt) shFeverReady();
+    if (c.sp === 'fluff') for (var fi = 0; fi < 3; fi++) {   // 솜뭉치 — 같은 주문인 자리의 솜뭉치도 같이 받음(점수는 반)
+      var fc = SHOP.slot[fi]; if (!fc || fc === c || fc.sp !== 'fluff' || fc.st !== 'slot' || fc.born < 0 || fc.want[0] !== item) continue;
+      fc.want.shift(); g.served++; g.score += Math.round(pts / 2);
+      SHOP.flies.push({ e: SH_MENU[item].e, img: SH_MENU[item].img, x0: hh.x, y0: hh.y + 10, c: fc, t: nowSec() });
+      shPop(fc, '+' + Math.round(pts / 2), '#2f7d55');
+      if (!fc.want.length) { g.nextSpawn[fi] = g.t + 350 / g.sp; shLeave(fc, true); }
+    }
   }
   // 피버는 모아 두었다가 내가 누를 때(12/09 가르시아 "피버를 누르면 쉬게 — 강제로 피버가 들어가니까 너무 루즈해") — 콤보가 차면 [피버] 단추가 뜨고, 누르는 순간 꼬리콥터·저절로 내기.
   //   틀리거나 놓치면 모으던 것만 처음부터(뜬 단추는 그대로), 판이 끝나면 안 쓴 피버는 사라짐
@@ -9028,6 +9069,8 @@
     var clear = g.served >= g.goal && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
     if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
     if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
+    g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
+    var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
     var e0 = SH_SAVE.ease == null ? -1 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
     shStore();
     g.clear = clear; g.up = up;
@@ -9052,11 +9095,12 @@
     hideReact();
     var lv = SH_SAVE.pick, df = shDiff(lv), sp = df.sp;
     SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
-      feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0,
+      feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0, sps: shSpOf(lv), spDone: {}, spTotal: 0, spServed: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
     unseat(host); stopAct(host); host.i = host.ti = hb[0]; host.j = host.tj = hb[1]; host.flip = false; host.hop = null; host.wag = null; host.cut = null; host.idle = null; host.quiet = 0;
     SHOP.intro = { t: 0, n: 0, long: !SH_SAVE.intro };
+    var ng = shNewGuest(lv); if (ng) { SH_SAVE.met = SH_SAVE.met || {}; SH_SAVE.met[ng] = 1; shStore(); }
     $('shopx').hidden = true; $('shopres').hidden = true; $('sh-lv').textContent = lv + '단계'; shBtnsLv(lv); $('sh-quit').hidden = false;
     shFeverUI(false);
     SHOP.live = true; kick();
@@ -9119,10 +9163,17 @@
     SHOP.pt.slot.forEach(function (sp, k) { var oc = SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : P(sp.i, sp.j).y - DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (host && host.box) rowB = Math.min(rowB, host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
     var cpE = copter ? nowSec() - copter.t0 : -1, bFa = copter && cpE >= copter.P.M.jump.t0 && cpE < copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
-    var bkT = fever ? 0.5 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 작게, 끝나면 다시 크게 — 스르륵(12/08 가르시아 "애니메이션으로 크고 작게")
+    var bkT = fever ? 0.18 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
     if (SHOP.bk == null) SHOP.bk = 1;
     SHOP.bk += (bkT - SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - SHOP.bk) < 0.004) SHOP.bk = bkT;
     var bkS = SHOP.bk;
+    // 누르면 받을 손님(12/09 가르시아 "3번으로") — 같은 메뉴를 기다리는 자리 손님이 둘 이상이면, 그 메뉴를 누를 때 받을 손님(가장 급한 손님 — shopServe와 같은 셈) 말풍선에 초록 굵은 테 + '먼저'
+    var nextOf = {}, cntOf = {};
+    if (g && g.on && !fever) SHOP.slot.forEach(function (c0) {
+      if (!c0 || c0.st !== 'slot' || c0.born < 0 || !c0.want.length) return;
+      var w0 = c0.want[0], r0 = c0.pat - (g.t - c0.born); cntOf[w0] = (cntOf[w0] || 0) + 1;
+      if (!nextOf[w0] || r0 < nextOf[w0].r) nextOf[w0] = { c: c0, r: r0 };
+    });
     SHOP.dogs.slice().sort(function (a, b) { return P(a.i, a.j).y - P(b.i, b.j).y; }).forEach(function (c) {
       if (c.al <= 0 || !c.box) return;
       var hx = c.box.x + c.box.w / 2, hy = c.box.y;
@@ -9142,13 +9193,14 @@
       var urgent = on && !c.reg && !fever && c.pat - (g.t - c.born) < 1500;
       var cx = hx + (urgent ? Math.sin(t * 40) * 0.7 : 0), by = hy - 3 + Math.sin(t * 3 + c.phase) * 0.8;   // by = 꼬리 끝
       ctx.save();
-      ctx.globalAlpha = c.al * (act ? 1 : 0.62) * bFa;
+      ctx.globalAlpha = c.al * (act ? 1 : 0.62) * bFa * bkS;
       var x0, y0, tx = 0, ty = 0;
       if (act) {   // 넓은 칸 — 칸 가운데를 기준으로 커지고, 꼬리는 손님 머리(tx, ty)로
         var mx = OX + colM + c.s * (colW + colG) + colW / 2 + (urgent ? Math.sin(t * 40) * 0.9 : 0), my = Math.max(rowB, OY + 6 + bh) + Math.sin(t * 3 + c.phase) * 0.6;
-        sc *= bkS; var my2 = my + (1 - bkS) * bh * 0.6; my = Math.min(my2, hy - 4); ctx.translate(mx, my); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -bh; tx = (hx - mx) / sc; ty = (hy - 2 - my) / sc;
-      } else { sc *= bkS; ctx.translate(cx, by); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -5 - bh; }
-      ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = urgent ? '#b0453b' : '#2d2620'; ctx.lineWidth = act ? 1.4 : 0.8;
+        my = Math.min(my, hy - 4); ctx.translate(mx, my); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -bh; tx = (hx - mx) / sc; ty = (hy - 2 - my) / sc;
+      } else { ctx.translate(cx, by); ctx.scale(sc, sc); x0 = -bw / 2; y0 = -5 - bh; }
+      var first = act && cntOf[c.want[0]] > 1 && nextOf[c.want[0]].c === c;
+      ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = first ? '#2f7d55' : urgent ? '#b0453b' : '#2d2620'; ctx.lineWidth = first ? 3 : act ? 1.4 : 0.8;
       if (act) {   // 꼬리(테두리 먼저 — 말풍선 몸이 그 위를 덮음)
         var bx = Math.max(x0 + 8, Math.min(x0 + bw - 8, tx * 0.5)), tw = Math.min(7, bw / 6);
         ctx.beginPath(); ctx.moveTo(bx - tw, y0 + bh - 1); ctx.lineTo(tx, Math.max(ty, y0 + bh + 3)); ctx.lineTo(bx + tw, y0 + bh - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -9162,16 +9214,26 @@
       c.want.forEach(function (w, n) {
         var sz = n ? es2 : es;
         if (n) ex += (n === 1 ? es / 2 : es2 / 2) + gap + es2 / 2;
-        ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1) * bFa;
+        ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1) * bFa * bkS;
         if (!shIcon(ctx, SH_MENU[w].img, ex, y0 + pad + es / 2, sz + 2)) { ctx.font = sz + 'px ' + SH_EMOJI; ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5); }
       });
+      if (first) {   // '먼저' 꼬리표 — 말풍선 왼쪽 위
+        ctx.globalAlpha = c.al * bFa; ctx.font = '900 9px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var fw2 = ctx.measureText('먼저').width + 8; ctx.fillStyle = '#2f7d55'; shRR(ctx, x0 - 2, y0 - 7, fw2, 12, 6); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText('먼저', x0 - 2 + fw2 / 2, y0 - 0.7);
+      }
       if (barH) {   // 남은 기다림 — 말풍선 안 아래 줄
-        ctx.globalAlpha = bFa;
+        ctx.globalAlpha = bFa * bkS;
         var bry = y0 + pad + es + 1.2, bH = act ? barH - 1.5 : 2, bI = act ? sp : 3;
         ctx.fillStyle = '#eadfce'; ctx.fillRect(x0 + bI, bry, bw - 2 * bI, bH);
         ctx.fillStyle = ratio > 0.6 ? '#2f7d55' : ratio > 0.3 ? '#c99a2e' : '#b0453b'; ctx.fillRect(x0 + bI, bry, (bw - 2 * bI) * ratio, bH);
       }
       ctx.restore();
+      if (c.sp) {   // 특별 손님 이름표(줄에서도)
+        var sd = SH_SP[c.sp]; ctx.save(); ctx.globalAlpha = c.al; ctx.font = '900 8px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var tw2 = ctx.measureText(sd.tag).width + 8, ty2 = c.box.y + c.box.h + 5;
+        ctx.fillStyle = sd.col; shRR(ctx, hx - tw2 / 2, ty2 - 5.5, tw2, 11, 5.5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(sd.tag, hx, ty2 + 0.3); ctx.restore();
+      }
       if (c.reg) {   // 단골 — 노트북
         ctx.globalAlpha = c.al;
         if (!shIcon(ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13) && !shSvg(ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13)) { ctx.font = '10px ' + SH_EMOJI; ctx.fillText('💻', c.box.x + c.box.w + 2, c.box.y + c.box.h * 0.62); }
@@ -9264,15 +9326,18 @@
     $('sh-score').textContent = (g ? g.score : 0) + '점';
     $('sh-fill').style.width = Math.round(fg * 100) + '%';
   }
+  function shStarN(lv) { var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
+  function shStarRule(lv) { return ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
   function shLvRow() {
     var row = $('sx-lv'); row.innerHTML = '';
     if (SH_SAVE.lv > 1) for (var i = 1; i <= SH_SAVE.lv; i++) (function (n) {
-      var b = el('button', n === SH_SAVE.pick ? 'on' : '', String(n)); b.type = 'button'; b.setAttribute('aria-label', n + '단계');
+      var b = el('button', n === SH_SAVE.pick ? 'on' : '', String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (sn ? ' · 별 ' + sn + '개' : ''));
+      var ss = el('small', null, '★★★'.slice(0, sn) + '☆☆☆'.slice(sn)); if (!sn) ss.classList.add('no'); b.appendChild(ss);
       b.addEventListener('click', function () { SH_SAVE.pick = n; shStore(); shLvRow(); });
       row.appendChild(b);
     })(i);
     var df = shDiff(SH_SAVE.pick);
-    $('sx-goal').textContent = (SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    $('sx-goal').textContent = (SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 이상, 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '') + (SH_SAVE.pick === SH_MENU_LV4 ? '\n아이스 아메리카노 추가' : '') + '\n' + shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · ');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -9281,10 +9346,17 @@
     var sp = $('sx-p'), row = el('span', 'sx-ic'); sp.textContent = '';
     for (var k = 0; k < shMenuN(SH_SAVE.pick); k++) { var im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + SH_MENU[k].img + '.webp'; row.appendChild(im); }
     sp.appendChild(row); sp.appendChild(document.createTextNode('손님 머리 위 주문과 같은 단추를 누르세요'));
+    var ng = shNewGuest(SH_SAVE.pick);
+    if (ng) {   // 그 단계에 처음 오는 손님 — 영업 시작 전 소개(한 번)
+      var d = SH_SP[ng], nb = el('div', 'sx-new'), nf = el('span', 'sx-nf'); nf.appendChild(shFace(d.b, 52));
+      var nt = el('span', 'sx-nt'); nt.appendChild(el('small', null, '오늘 처음 오는 손님!')); nt.appendChild(el('b', null, d.name)); nt.appendChild(el('span', null, d.line));
+      nb.style.borderColor = d.col; nb.appendChild(nf); nb.appendChild(nt); sp.appendChild(nb);
+    }
   }
   function shFace(b, sz) {   // 손님 얼굴 동그라미(견종 그림 머리 쪽을 잘라) — 놓친 손님(12/09)
     var c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(sz * k); c.style.width = c.style.height = sz + 'px';
-    var src = dogSrc[b] && dogSrc[b].im, hd = heads[b]; if (!src) return c;
+    var src = dogSrc[b] && dogSrc[b].im, hd = heads[b];
+    if (!src) { var tries = 0, iv = setInterval(function () { if (++tries > 40 || !c.isConnected && tries > 2) { clearInterval(iv); return; } if (dogSrc[b]) { clearInterval(iv); var c2 = shFace(b, sz); c.getContext('2d').drawImage(c2, 0, 0); } }, 250); return c; }   // 그림을 아직 읽는 중이면 다 읽은 뒤 그림
     var w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height, x = c.getContext('2d');
     var side = Math.min(w0, h0, (hd ? hd.hw : 0.7) * w0 * 1.15), cx = (hd ? hd.hx : 0.5) * w0, cy = (hd ? hd.hy : 0.05) * h0 + side * 0.46;
     x.imageSmoothingEnabled = !dogSrc[b].px;
@@ -9294,6 +9366,9 @@
   function shEndBody(g) {   // 영업 종료 판 — 단계 목표 두 줄(✓·✗ + 막대) · 놓친 손님 얼굴(12/09 가르시아 "지표를 문장으로만 알려 주니 모르겠어")
     var box = el('div', 'sx-end');
     var vd = el('div', 'sx-vd ' + (g.clear ? 'ok' : 'no')); vd.innerHTML = g.clear ? '통과! ' + shSvgH('party', 20) : '아쉬워요! 다음 판은 조금 느긋하게 할게요'; box.appendChild(vd);
+    var st = el('div', 'sx-stars'), rl = shStarRule(g.lv);
+    (g.stars || []).forEach(function (on, k) { var it = el('span', on ? 'on' : ''); it.appendChild(el('b', null, '★')); it.appendChild(el('small', null, rl[k])); st.appendChild(it); });
+    st.setAttribute('aria-label', '별 ' + (g.stars || []).filter(Boolean).length + '개'); box.appendChild(st);
     box.appendChild(el('div', 'sx-gh', g.lv + '단계 목표'));
     function row(ok, ic, lb, n, of, unit, frac) {
       var r = el('div', 'sx-row ' + (ok ? 'ok' : 'no'));
@@ -9328,6 +9403,7 @@
     $('sx-card').classList.toggle('end', !!g); $('shopx').classList.toggle('pop', !!g);   // 끝 판은 화면 가운데 창(방 칸보다 길어서)
     $('sx-go').textContent = g ? (g.clear ? SH_SAVE.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
+    $('sx-x').hidden = !g;
     $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     $('shopx').hidden = false;
   }
@@ -9431,6 +9507,10 @@
       '.sh-fv[hidden] { display: none; }',
       '.sx-res { align-self: center; margin-top: 2px; padding: 6px 10px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-res[hidden] { display: none; }',
+      '.sx-card { position: relative; }',
+      '.sx-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); }',
+      '.sx-x[hidden] { display: none; }',
+      '.sx-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }',
       '@keyframes shfv { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }',
       '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
@@ -9472,6 +9552,20 @@
       '.sx-none, .sx-more { font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
       '.sx-sm { text-align: center; font-size: 14px; color: var(--ink-soft); font-weight: 700; }',
       '.sx-ic { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }',
+      '.sx-lv button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; line-height: 1.05; }',
+      '.sx-lv button small { font-size: 10px; color: #c99a2e; letter-spacing: -1px; }',
+      '.sx-lv button small.no { opacity: .45; }',
+      '.sx-new { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border: 2px solid; border-radius: 12px; background: var(--bg); text-align: left; }',
+      '.sx-nf canvas { display: block; border-radius: 50%; background: #efe4d4; }',
+      '.sx-nt { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }',
+      '.sx-nt small { font-size: 12px; font-weight: 900; color: #c99a2e; }',
+      '.sx-nt b { font-size: 16px; }',
+      '.sx-stars { display: flex; justify-content: center; gap: 10px; }',
+      '.sx-stars span { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--ink-soft); opacity: .45; }',
+      '.sx-stars span.on { opacity: 1; color: var(--ink); }',
+      '.sx-stars b { font-size: 26px; line-height: 1.1; color: #c8bfb3; }',
+      '.sx-stars span.on b { color: #e2b13c; }',
+      '.sx-stars small { font-size: 12px; font-weight: 800; }',
       '.sx-ic img { width: 36px; height: 36px; object-fit: contain; }',
       '.shopbtns .e img { height: 44px; width: 48px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }',
       '.shopbtns button[hidden] { display: none; }',
@@ -9521,6 +9615,9 @@
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
+    var cx = el('button', 'sx-x'); cx.type = 'button'; cx.id = 'sx-x'; cx.hidden = true; cx.setAttribute('aria-label', '닫기');   // 영업 종료 창 닫기(12/09 가르시아 "종료하면 화면닫기 버튼도") — 처음 판(영업 시작)으로
+    cx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; card.insertBefore(cx, card.firstChild);
+    cx.addEventListener('click', function () { shCover(null); });
     cov.appendChild(card); stage.appendChild(cov);
     var fv = el('button', 'sh-fv', '피버! 눌러서 쉬기'); fv.type = 'button'; fv.id = 'sh-fv'; fv.hidden = true; stage.appendChild(fv);
     fv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); shFeverGo(); });
