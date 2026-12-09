@@ -19,6 +19,14 @@ OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
 ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸인 흰 자리(끈 안쪽)도 바탕
        ('new/tent.webp', 'tent', 'white'),
        ('new/dog_pom_green.webp', 'dog_pom', 'green'),
+       ('new/breeds/dog_husky_green.webp', 'dog_husky', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_poodle_green.webp', 'dog_poodle', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_chihuahua_green.webp', 'dog_chihuahua', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_bedlington_green.webp', 'dog_bedlington', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_schnauzer_green.webp', 'dog_schnauzer', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_bichon_green.webp', 'dog_bichon', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_dachs_green.webp', 'dog_dachs', 'green'),   # 12/08 카툰 견종(도트 대체)
+       ('new/breeds/dog_cocker_green.webp', 'dog_cocker', 'green'),   # 12/08 카툰 견종(도트 대체)
        ('new/desk_boss.webp', 'desk_boss', 'white-flip'),   # 12/06 사장님 책상 — 의자가 왼쪽 뒤로 와서 뒤집어 예전처럼 오른쪽 뒤
        ('new/shelf_wall.webp', 'shelf_wall', 'white'),
        ('new/kitchen_chef.webp', 'kitchen_chef', 'white'),       # 12/07 주방 세트 다시 받음(긴 쪽 24° · 옆 28° — 아래 SHEAR로 2:1) · 켠 그림은 _dev/kitchen-on-comp.py

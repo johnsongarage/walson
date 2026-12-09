@@ -50,7 +50,10 @@
     { id: 'dachs_chef',        breed: '닥스훈트 · 요리사', fur: '', sizes: '' },
     { id: 'beagle_house',      breed: '비글 · 주부',       fur: '', sizes: '' },
     { id: 'bichon_house',      breed: '비숑 · 주부',       fur: '', sizes: '' },
-    { id: 'frenchie_rider',    breed: '프렌치불독 · 라이더', fur: '', sizes: '' }
+    { id: 'frenchie_rider',    breed: '프렌치불독 · 라이더', fur: '', sizes: '' },
+    // 12/08 가르시아 "오늘 생성한 강아지들을 새 아지트에 — 도트 견종 대체" — 허스키는 도트가 없어 카툰 그림(icons/soft/new/dog_husky.webp)만.
+    // 예전 아지트(카툰 시험이 아닌 방)에선 진돗개 도트로 대신 그린다(azit.html dogsReady)
+    { id: 'husky',             breed: '허스키',            fur: '#5a5a60', sizes: 'ml' }
   ];
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [
@@ -62,7 +65,7 @@
     [/골든|golden|리트리버|retriever|래브라도|labrador/i, 'golden'],
     [/(장모|롱코트|long).*(치와와|chihuahua)|(치와와|chihuahua).*(장모|롱코트|long)/i, 'chihuahua_long'],
     [/말티|maltese/i, 'maltese'], [/치와와|chihuahua/i, 'chihuahua'], [/닥스|dachs/i, 'dachs'],
-    [/진돗|진도|jindo/i, 'jindo'], [/시바|shiba/i, 'shiba']
+    [/진돗|진도|jindo/i, 'jindo'], [/시바|shiba/i, 'shiba'], [/허스키|husky|말라뮤트|malamute/i, 'husky']
   ];
   var THEMES = ['jelly', 'lilac', 'night', 'pink'];      // 벽지(그림 색은 azit.html). 방 모습에는 첫 글자 j·l·n·p — pink = 옛 분홍 방(11/24 기본이 크림으로 바뀌며 네 번째로 남김)
 
