@@ -9343,18 +9343,6 @@
   }
   function shStarN(lv) { var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
   function shStarRule(lv) { return ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
-  function shStarCar(lv) {   // 별 조건 세 장 — 한 장씩 보이고 옆으로 밀어 넘김(아래 점 셋)
-    var box = $('sx-car'); if (!box) return; box.innerHTML = '';
-    var m = SH_SAVE.stars && SH_SAVE.stars[lv] | 0, tr = el('div', 'sxc-tr'), dots = el('div', 'sxc-dots');
-    shStarRule(lv).forEach(function (r, k) {
-      var got = !!(m >> k & 1), sl = el('div', 'sxc-s' + (got ? ' sxc-got' : ''));
-      sl.appendChild(el('b', null, '★'.repeat(k + 1))); sl.appendChild(el('span', null, r + (got ? ' ✓' : '')));
-      tr.appendChild(sl); dots.appendChild(el('i', k ? '' : 'on'));
-    });
-    tr.addEventListener('scroll', function () { var n = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); Array.prototype.forEach.call(dots.children, function (d, k) { d.className = k === n ? 'on' : ''; }); }, { passive: true });
-    Array.prototype.forEach.call(dots.children, function (d, k) { d.addEventListener('click', function () { tr.scrollTo({ left: k * tr.clientWidth, behavior: 'smooth' }); }); });
-    box.appendChild(tr); box.appendChild(dots);
-  }
   function shLvRow() {
     var row = $('sx-lv'); row.innerHTML = '';
     if (SH_SAVE.lv > 1) for (var i = 1; i <= SH_SAVE.lv; i++) (function (n) {
@@ -9364,12 +9352,12 @@
       row.appendChild(b);
     })(i);
     var df = shDiff(SH_SAVE.pick);
-    // 12/09 가르시아 "보기 쉽게 줄바꿈해서 구분지어줘 · 스테이지 별표는 그림 하나만 보여주고 좌우 스크롤로 다른 것들 — 3개까지": 단계 · 목표 · 최고 점수를 줄마다, 별 조건은 한 장씩 넘기는 칸(shStarCar)
-    var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계', df.goal + '잔 이상 · 놓친 손님 ' + SH_LOST_OK + '마리까지'];
-    if (SH_SAVE.best[SH_SAVE.pick]) gl.push('최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점');
+    // 12/09 둘째 가르시아 "옆으로 넘기는 건 단계 버튼 얘기였어 — 별은 돌려주고, 단계 설명 글씨는 줄여 · 폰에서 잘림": 단계 버튼은 한 줄 가로 스크롤, 별 조건은 다시 한 줄 글로
+    var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 · 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '')];
     if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+    gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
     $('sx-goal').textContent = gl.join('\n');
-    shStarCar(SH_SAVE.pick);
+    var onB = row.querySelector('button.on'); if (onB) requestAnimationFrame(function () { row.scrollLeft = Math.max(0, onB.offsetLeft - (row.clientWidth - onB.offsetWidth) / 2); });
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -9547,21 +9535,12 @@
       '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
       '.shopx[hidden] { display: none; }',
-      '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
+      '.sx-card { max-width: 320px; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
-      '.sx-goal { font-size: 13px; color: var(--ink-soft); white-space: pre-line; line-height: 1.5; }',
-      '.sx-car { width: 100%; max-width: 240px; margin: 2px auto 0; }',
-      '.sxc-tr { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }',
-      '.sxc-tr::-webkit-scrollbar { display: none; }',
-      '.sxc-s { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; font-size: 13px; color: var(--ink-soft); }',
-      '.sxc-s b { font-size: 18px; letter-spacing: 2px; color: #c9c2b4; line-height: 1.1; }',
-      '.sxc-s.sxc-got b { color: #f0b429; }',
-      '.sxc-dots { display: flex; justify-content: center; gap: 6px; padding-top: 2px; }',
-      '.sxc-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); opacity: .3; cursor: pointer; }',
-      '.sxc-dots i.on { opacity: .9; }',
+      '.sx-goal { font-size: 12px; color: var(--ink-soft); white-space: pre-line; line-height: 1.5; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
-      '.sx-lv { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }',
+      '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x proximity; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: center; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
       '.sx-lv:empty { display: none; }',
       '.sx-lv button { min-width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 15px Pretendard, sans-serif; }',
       '.sx-lv button.on { background: var(--hl); color: var(--hl-ink); }',
@@ -9572,6 +9551,9 @@
       '.shopbtns .e { font-size: 38px; line-height: 1; height: 44px; display: flex; align-items: center; }',
       '.shopx.pop { position: fixed; z-index: 1300; overflow-y: auto; background: rgba(var(--shadow-rgb), .45); }',
       '.sx-ck svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }',
+      '.shopx:not(.pop) { overflow-y: auto; align-items: safe center; }',   // 12/09 작은 휴대폰 — 카드가 방 칸보다 길면 잘리지 않고 스크롤
+      '.sx-card:not(.end) { gap: 6px; padding: 12px 14px; }', '.sx-card:not(.end) .sx-p { font-size: 14px; }', '.sx-card:not(.end) .sx-go { height: 44px; flex: 0 0 auto; }',
+      '@media (max-width: 380px) { .sx-card:not(.end) .sx-t { display: none; } .sx-card:not(.end) .sx-ic img { width: 28px; height: 28px; } .sx-card:not(.end) .sx-p { font-size: 13px; } .sx-card:not(.end) .sx-lv button { height: 38px; } }',
       '.sx-card.end { width: min(330px, 100%); gap: 6px; padding: 12px 14px; margin: auto 0; }',
       '.sx-end { display: flex; flex-direction: column; gap: 6px; text-align: left; }',
       '.sx-vd { text-align: center; font-size: 17px; font-weight: 900; padding: 6px 8px; border-radius: 10px; }',
@@ -9652,7 +9634,7 @@
     SHOP.edUI = function () { shEdUI(shell, bar); };
     var cov = el('div', 'shopx'); cov.id = 'shopx';
     var card = el('div', 'sx-card'); card.id = 'sx-card';
-    [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal'], ['div', 'sx-car']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
+    [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
