@@ -278,6 +278,11 @@
   .giftbtn:not([hidden]) ~ .cafebtn, .signbtn:not([hidden]) ~ .cafebtn { bottom: 48px; }
   .giftbtn:not([hidden]) ~ .signbtn:not([hidden]) ~ .cafebtn { bottom: 88px; }
   .cafebtn[hidden], .stage.full .cafebtn, .stage.edit .cafebtn { display: none; }
+  /* 모델하우스에서 내 방으로(12/09 가르시아 "샘플 방이에요·내 방 보기·꾸미기를 알릴 필요 없어 — 바로 목록, 아지트 왼쪽 아래에 내 방 보러 가기") — 아래 판 안내 상자 대신 */
+  .minebtn { position: absolute; left: 8px; bottom: 8px; z-index: 3; height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); border-radius: 8px; }
+  .minebtn:active { transform: translate(2px, 2px); box-shadow: none; }
+  .minebtn[hidden], .stage.full .minebtn, .stage.edit .minebtn { display: none; }
   /* 상황극 칩(12/03) — 방 위 가운데 작게 */
   /* 12/08 가르시아 "막대바가 대사를 가려 — 위로 올리고 드래그로 옮길 수 있게": 맨 위(6px), 끌면 그 자리(walson_playchip_at — 방 칸 비율) */
   .playchip { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 4; touch-action: none; display: flex; align-items: center; gap: 8px; max-width: 80%;
@@ -824,6 +829,7 @@
       <div class="dogfaces" id="dogfaces" role="group" aria-label="움직일 강아지" hidden></div>
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
       <button type="button" class="signbtn" id="signbtn" hidden></button>
+      <button type="button" class="minebtn" id="minebtn" hidden>‹ 내 방 보러 가기</button>
       <a class="cafebtn" id="cafebtn" href="azit.html?shop=cafe" hidden>☕ 멍카페</a><script>(function () { var b = document.getElementById('cafebtn'), I = window.WalsonCafeIcons; if (b && I) b.innerHTML = I.html('cup', 20) + '&nbsp;멍카페'; })();</script>
       <!-- 휴대폰 꾸미기(12/1 "위아래 꽉 차게") — 판 머리줄 대신 방 위에 둥근 버튼: 왼쪽 아래 되돌리기·다시 하기, 오른쪽 위 [다 했어요] -->
       <div class="edfab" id="edfab"><button type="button" class="fab" id="fab-undo" aria-label="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H9"/></svg></button><button type="button" class="fab" id="fab-redo" aria-label="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h3"/></svg></button></div>
@@ -4635,7 +4641,8 @@
     var nx = nextOpen();
     $('visit').textContent = view >= 0 && nx < 0 ? '내 아지트로 ◀' : '마실 가기 ▶';
     $('mine-box').hidden = !o.me;
-    $('sample-note').hidden = !o.show;
+    $('sample-note').hidden = true;   // 12/09 — 안내 상자 대신 방 왼쪽 아래 [내 방 보러 가기](#minebtn), 아래 판은 바로 방 목록
+    $('minebtn').hidden = !o.show || !!o.shop || !!HE || (TOUR_ON && !window.__tourStayed) || /[?&](meme|play)=/.test(location.search);   // 첫 소개는 남아서 구경할 때부터(아래 stay)
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
     if (window.WalsonHand && !HE && $('firstcard').hidden && !TOUR_ON) {
@@ -9747,6 +9754,7 @@
     if (deco) setTimeout(function () { openEdit('item'); }, 60);   // 12/1 — 고르는 칸은 꾸미기 판 한 곳(예전엔 아래 [방 꾸미기]를 펼쳐 그리로 내려감)
   }
   $('sn-mine').addEventListener('click', function () { toMine(false); });
+  $('minebtn').addEventListener('click', function () { toMine(false); window.scrollTo({ top: 0 }); });
   $('sn-deco').addEventListener('click', function () { toMine(true); });
   fcSync();   // 친구 방·방명록을 켰으면 열 때마다 한 번 맞추기(서로 넣은 친구의 지금 방 · 새 방명록)
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
@@ -10118,7 +10126,7 @@
         back = el2('button', 'tr-go in-room', '내 방으로 가기'); back.type = 'button'; $('stage').appendChild(back);
         back.addEventListener('click', function (e) { e.stopPropagation(); home('tap'); });
       });
-      // 남아서 다른 걸 하면(방·판·다른 모델하우스를 누르거나 굴림) 안내를 접고 마음껏 구경 — 아래 판 [내 방 보기]로 내 방에 오면 입주식
+      // 남아서 다른 걸 하면(방·판·다른 모델하우스를 누르거나 굴림) 안내를 접고 마음껏 구경 — 방 왼쪽 아래 [내 방 보러 가기]로 내 방에 오면 입주식(12/09 — 예전엔 아래 판 [내 방 보기])
       // (12/04 밤 가르시아 "그 밑에 어차피 내 방 가기가 보이거든 — 남아서 다른 거 하면 그 버튼을 사라지게")
       var stayed = false, armT = Date.now() + 1200;
       function stay(e) {
@@ -10129,6 +10137,7 @@
         if (back) back.remove(); if (cap) { cap.remove(); cap = null; }
         guestLamp = true; staticDirty = true; dark.classList.add('off'); setTimeout(function () { dark.remove(); }, 1000);
         blockOn(false); freeze(false); kick(); track('house', 'stay'); setS('cer');
+        window.__tourStayed = true; $('minebtn').hidden = false;   // 12/09 — 예전 아래 판 [내 방 보기] 대신 방 왼쪽 아래 버튼으로 내 방(→ 입주식)
         var iv = setInterval(function () {
           if (!alive) { clearInterval(iv); return; }
           if (view === -1) { clearInterval(iv); freeze(true); at(500, function () { run('cer'); }); }
