@@ -135,6 +135,7 @@ Square image (1:1).
 This is an ADULT dog, not a puppy: keep the head big and cute, but give it the adult golden's longer, straight muzzle (clearly longer than a puppy's), a rich warm golden color (deeper gold on the ears and back, not pale cream), and long feathered fur hanging from the ears, the chest, the backs of the legs and the tail.
 ```
 골든 꼬리콥터 8칸(당황)은 귀가 뻗쳐 잠깐 다른 개처럼 보임 — 한 칸이라 그대로. 시바·코기·골든 9칸 반짝이는 셋 다 같은 자리라 `_dev/sparkle-fix.py 판 1657 1657 62`(바탕 쪽 옅은 테두리 선도 이제 지움).
+진돗개(`jindo_*`)·프렌치불독(`frenchie_*`)·허스키(`husky_*`) 기본·몸 자세·꼬리콥터 통과(12/09). 프렌치불독은 몸 자세에선 짧은 꼬리, 꼬리콥터에선 가늘고 긴 꼬리로 그려 옴 — 프로펠러가 꼬리 끝에 붙으니 그대로. 프렌치불독 ⑬은 털 선 없는 납작한 그림이라 다른 견종보다 조금 매끈함(조각 그림엔 털 선이 있어 넘어감). 9칸 반짝이는 셋 다 같은 자리(1657 1657 62).
 같은 포메 샘플: 기본 `pom_base.webp` · 감정 `pom_face9.webp`(졸림·삐짐 눈꺼풀이 조금 사람 같음, 쓸 만함) · 꼬리콥터 1번째 `pom_copter_v1_bad.webp` 실패(4~8칸이 땅을 달림, 꼬리는 등에 말린 채 — 고침 줄로 다시 받는 중).
 
 ## ③ 4판 — 콩콩이 3×3, 한글 · 정면 표정 얼굴 (12/07 가르시아 "정하자 프롬프트 고쳐줘") — 12/09 ③ 6판으로 바뀜

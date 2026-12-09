@@ -24,7 +24,10 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('chihuahua', 'pose9', 'chihuahua_pose9.webp'), ('chihuahua', 'copter', 'chihuahua_copter.webp'),
           ('shiba', 'copter', 'shiba_copter.webp'),
           ('corgi', 'pose9', 'corgi_pose9.webp'), ('corgi', 'copter', 'corgi_copter.webp'),
-          ('golden', 'pose9', 'golden_pose9.webp'), ('golden', 'copter', 'golden_copter.webp')]   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('golden', 'pose9', 'golden_pose9.webp'), ('golden', 'copter', 'golden_copter.webp'),
+          ('jindo', 'pose9', 'jindo_pose9.webp'), ('jindo', 'copter', 'jindo_copter.webp'),
+          ('frenchie', 'pose9', 'frenchie_pose9.webp'), ('frenchie', 'copter', 'frenchie_copter.webp'),
+          ('husky', 'pose9', 'husky_pose9.webp'), ('husky', 'copter', 'husky_copter.webp')]   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
