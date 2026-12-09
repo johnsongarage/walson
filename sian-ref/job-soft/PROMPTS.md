@@ -137,6 +137,12 @@ This is an ADULT dog, not a puppy: keep the head big and cute, but give it the a
 골든 꼬리콥터 8칸(당황)은 귀가 뻗쳐 잠깐 다른 개처럼 보임 — 한 칸이라 그대로. 시바·코기·골든 9칸 반짝이는 셋 다 같은 자리라 `_dev/sparkle-fix.py 판 1657 1657 62`(바탕 쪽 옅은 테두리 선도 이제 지움).
 진돗개(`jindo_*`)·프렌치불독(`frenchie_*`)·허스키(`husky_*`) 기본·몸 자세·꼬리콥터 통과(12/09). 프렌치불독은 몸 자세에선 짧은 꼬리, 꼬리콥터에선 가늘고 긴 꼬리로 그려 옴 — 프로펠러가 꼬리 끝에 붙으니 그대로. 프렌치불독 ⑬은 털 선 없는 납작한 그림이라 다른 견종보다 조금 매끈함(조각 그림엔 털 선이 있어 넘어감). 9칸 반짝이는 셋 다 같은 자리(1657 1657 62).
 시바 몸 자세(`shiba_pose9.webp`)·푸들(`poodle_*`)·슈나우저(`schnauzer_*`)·닥스훈트(`dachshund_*` → 앱 이름 `dachs`, 견종 도트와 같게) 통과(12/09). 푸들·슈나우저 ⑬은 프렌치불독처럼 납작한 그림(조각 판엔 결이 있음). 반짝이가 통째로 강아지 위에 찍힌 판(푸들 꼬리콥터·몸 자세, 닥스 몸 자세 배)은 바탕에서 흰색 비율을 못 재서 0.30으로 두고, 자리도 조금 달라 `1667 1667 66` — 1657로 하면 한쪽에 주황 줄이 남음. 옅은 가는 선은 방 크기에선 안 보임.
+그림체 맞추기(12/09 가르시아 "푸들하고 닥스하고 보니까 털 질감 차이가 많이나네"): ⑬을 견종마다 새 대화에서 견본 없이 받아 두 갈래로 갈림 — A 붓 그림(가늘고 끊기는 갈색 선이 털을 따라감·부드러운 그라데이션·털 결 선: 보더콜리·포메·말티즈·비숑·시바·코기·골든·진돗개·닥스)이 기준, B 스티커(굵고 고른 선·납작한 2~3톤: 푸들·슈나우저·프렌치불독·허스키·치와와, 비글은 중간)는 통과된 A ⑬(골든 또는 시바)을 화풍 견본으로 같이 올리고 아래 두 줄을 더해 다시 받는다. 몸 자세·꼬리콥터도 다시 받은 ⑬을 첨부해 다시.
+```
+Match the drawing style of the attached style sample exactly: the same thin, slightly broken brown outline that follows the fur (not one thick uniform outline), the same soft gradient shading, and the same small fur-strand strokes inside the shapes. Only the breed is different.
+Do not make it a flat sticker or a vector icon: no thick dark outline, no flat 2-3 tone fills.
+```
+다시 받음(12/09): 슈나우저·프렌치불독·푸들 세 견종 기본·몸 자세·꼬리콥터 — 셋 다 붓 그림으로 맞음. 프렌치불독은 짧은 털이라 결이 적고 ⑬은 아직 조금 매끈함, 꼬리콥터 꼬리는 가늘고 길게 꼬임(그대로). 푸들은 붓 그림이 되며 덜 푸들 같아짐(느슨한 물결 털, 몸 자세·꼬리콥터 꼬리가 깃털 — ⑬만 방울 꼬리), 몸 자세 판은 1024px로 옴. 푸들 꼬리콥터 반짝이는 귀 위라 `1669 1665 66`. 남은 것: 허스키·치와와(비글은 고를 때).
 같은 포메 샘플: 기본 `pom_base.webp` · 감정 `pom_face9.webp`(졸림·삐짐 눈꺼풀이 조금 사람 같음, 쓸 만함) · 꼬리콥터 1번째 `pom_copter_v1_bad.webp` 실패(4~8칸이 땅을 달림, 꼬리는 등에 말린 채 — 고침 줄로 다시 받는 중).
 
 ## ③ 4판 — 콩콩이 3×3, 한글 · 정면 표정 얼굴 (12/07 가르시아 "정하자 프롬프트 고쳐줘") — 12/09 ③ 6판으로 바뀜
