@@ -31,7 +31,9 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('shiba', 'pose9', 'shiba_pose9.webp'),
           ('poodle', 'pose9', 'poodle_pose9.webp'), ('poodle', 'copter', 'poodle_copter.webp'),
           ('schnauzer', 'pose9', 'schnauzer_pose9.webp'), ('schnauzer', 'copter', 'schnauzer_copter.webp'),
-          ('dachs', 'pose9', 'dachshund_pose9.webp'), ('dachs', 'copter', 'dachshund_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('dachs', 'pose9', 'dachshund_pose9.webp'), ('dachs', 'copter', 'dachshund_copter.webp'),
+          ('spitz', 'pose9', 'spitz_pose9.webp'), ('spitz', 'copter', 'spitz_copter.webp'),
+          ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
