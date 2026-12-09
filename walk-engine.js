@@ -384,10 +384,10 @@
   }
   // [계속 걸어요] — 이번 멈춤은 30분 뒤에 다시 묻는다
   function restKeep() { restAskedAt = 0; restSnoozeTo = nowMs() + REST_ASK_MS; }
-  // 멈춘 시각에 끝내기 — 1분이 안 되면(켜자마자 잊음) 저장하지 않고 지운다
+  // 멈춘 시각에 끝내기 — 1분이 안 되면(켜자마자 잊음) 저장하지 않고 지운다 → [산책] 탭(12/09 가르시아 "go 말고 산책탭으로")
   function autoEnd(at) {
     if (!walking) return;
-    if (at - walkStartTime < 60000) { discard(); location.replace('go.html'); return; }
+    if (at - walkStartTime < 60000) { discard(); location.replace('index.html'); return; }
     stopWalk({ endMs: at, auto: true });
   }
   // 묻는 판의 [○시 ○분에 끝내기]
@@ -519,7 +519,7 @@
       // 길이 안 남았어도(위치를 거의 못 받음 — 화면이 꺼져 있었거나 다른 앱을 씀, 실내·높은 건물 사이) 걸은 시간은 남긴다.
       // 시간만 잰 산책과 같은 모양(보상 제외)에 noRoute를 붙여 끝 화면이 왜 길이 없는지 알려 준다
       var mins = Math.round((endMs - walkStartTime) / 60000);
-      if (mins < 1) { clearActiveRoute(); alert('1분이 안 된 산책이라 저장하지 않았어요.'); location.replace('go.html'); return; }
+      if (mins < 1) { clearActiveRoute(); alert('1분이 안 된 산책이라 저장하지 않았어요.'); location.replace('index.html'); return; }
       var walks = loadWalks(), ended = new Date(opts.endMs || Date.now());
       walks.push({ date: dateKey(ended), distanceKm: 0, durationMin: mins, route: [], stampRoute: [], rewardEligible: false, gapMin: 0, mode: 'time', noRoute: true, endedAt: ended.getTime(), startedAt: walkStartTime });
       addPoop(walks[walks.length - 1]);
