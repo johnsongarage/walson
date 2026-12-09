@@ -237,7 +237,12 @@
     // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 아지트"(12/04 저녁, 처음엔 "네 집")를 앱이 써 넣음(azit.html namedPlate).
     // 그림은 받기 전까지 임시 나무 판(sian-ref/azit-asset/nameplate_temp.png → _dev/azit-asset.py --width 34 --kind wall)
     // 12/04 밤 가르시아 "문패 다는 자리는 방문 위 · 벽 각도대로" — 왼쪽 벽 문 위(u 78.6 = 문 가운데), 그림은 왼쪽 벽 기울기(face 'L')
-    { id: 'nameplate', spr: 'nameplate', face: 'L', wall: 'L', u: 78.6, h: 92, name: '우리 아지트 문패', need: { tour: 1 } }
+    { id: 'nameplate', spr: 'nameplate', face: 'L', wall: 'L', u: 78.6, h: 92, name: '우리 아지트 문패', need: { tour: 1 } },
+    // 12/09 공원 소품(켜고 걸으면 더 2단계 — 가르시아 "2단계 공원 소품 프롬프트" → 받은 그림, _dev/park-items.py) — 서로 다른 공원 1·3·5곳(walk-merit.js parks).
+    // 96번째부터라 친구에게 가는 방 모습 글자(snapshot)엔 안 실림(내 방에서만). 가로등은 톡 = 켜고 끄기(azit.html parkLampOn), 벤치엔 우리 개가 앉음(SEATS)
+    { id: 'park_bench', spr: 'park_bench', i: 66, j: 60, name: '공원 벤치', need: { parks: 1 }, stash: true },
+    { id: 'park_lamp', spr: 'park_lamp', i: 88, j: 34, name: '공원 가로등', need: { parks: 3 }, stash: true },
+    { id: 'park_tree', spr: 'park_tree', i: 12, j: 86, name: '공원 나무', need: { parks: 5 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1
@@ -373,6 +378,9 @@
       if (mins >= 40) long++;                                     // 40분 넘게 걸은 산책
       if (Number(w.sniff) >= 4) sniff++;                          // 킁킁 지수 4 이상(실컷 맡음)
     });
+    // 12/09 들른 공원(walk-merit.js가 길 기록 산책 끝에 적은 parks — 공원 안 3분 넘게) — 서로 다른 이름 수
+    var parkSeen = {};
+    walks.forEach(function (w) { ((w && w.parks) || []).forEach(function (pk) { if (pk && pk.n) parkSeen[pk.n] = 1; }); });
     var park = ((RR && RR.PLACES) || []).filter(function (pl) { return pl.kind === 'park' && visited[pl.id]; }).length;
     var by = (st && st.byLevel) || [0, 0, 0];
     return {
@@ -386,6 +394,7 @@
       steady5: (by[1] || 0) + (by[2] || 0),                       // 5일·7일 도장을 받은 주
       pals: WalsonStore.dex().filter(function (e) { return e && e.pal; }).length,   // 도감 단짝 수(그 자리에서 서로 찍은 친구)
       night: night, winter: winter, long: long, sniff: sniff,
+      parks: Object.keys(parkSeen).length,                       // 12/09 서로 다른 공원 수(공원 소품 1·3·5곳)
       roleBoss: roleNow() === 'boss' ? 1 : 0,                     // 11/30 [아지트] 우리 개 역할이 개사장님(azit-role.js 저장 walson_azit_role)
       roleCafe: roleNow() === 'boss' || roleNow() === 'barista' ? 1 : 0,  // 11/30 커피 머신 — 개사장님이나 개바리스타(가르시아 "커피 머신 바리스타에도 생기게")
       roleChef: roleNow() === 'chef' ? 1 : 0,                             // 11/30 주방 세트·김치 — 개요리사
@@ -397,7 +406,7 @@
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -451,6 +460,7 @@
     else if (need.poop) how = '산책 끝에 응가를 ' + need.poop + '번 치우면 생겨요';
     else if (need.keyring) how = '키링을 받으면 생겨요';
     else if (need.park) how = '공원 발도장을 받으면 생겨요';
+    else if (need.parks) how = '위치를 켜고 걸어 서로 다른 공원 ' + need.parks + '곳에 들르면 생겨요';
     else if (need.steady5) how = '한 주에 5일 산책하면 생겨요';
     else if (need.pals) how = '단짝이 생기면 걸려요 — 최근 단짝 강아지가 들어가요';
     else if (need.night) how = '밤 산책(저녁 8시~새벽 5시)을 ' + need.night + '번 하면 생겨요';
@@ -484,6 +494,7 @@
     if (need.poop) return ok ? '응가 치움 ' + need.poop + '번' : '응가 치움 ' + (need.poop - (p.poop || 0)) + '번 더';
     if (need.keyring) return ok ? '키링' : '키링 받으면';
     if (need.park) return ok ? '공원 발도장' : '공원 발도장 받으면';
+    if (need.parks) return ok ? '공원 ' + need.parks + '곳' : '공원 ' + (need.parks - (p.parks || 0)) + '곳 더';
     if (need.steady5) return ok ? '꾸준함 5일' : '한 주 5일 산책하면';
     if (need.pals) return ok ? '단짝' : '단짝이 생기면';
     if (need.night) return ok ? '밤 산책 ' + need.night + '번' : '밤 산책 ' + (need.night - (p.night || 0)) + '번 더';
@@ -745,7 +756,8 @@
       curtainPat: CURTAIN_PATS.indexOf(s.curtainPat) > 0 ? s.curtainPat : '',
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
-      neonOff: s.neonOff === true,   // 칵테일 네온 끔(12/07 — 톡 누르면 켜고 끔, 기본은 켬)
+      neonOff: s.neonOff === true,
+      parkLampOn: s.parkLampOn === true,   // 공원 가로등 켬(12/09 — 톡 누르면 켜고 끔)   // 칵테일 네온 끔(12/07 — 톡 누르면 켜고 끔, 기본은 켬)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
       undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), floor: cleanFloor(u.floor), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
         from: typeof u.from === 'string' ? u.from.slice(0, 20) : '' } : null
@@ -756,6 +768,7 @@
     var o = { dog: st.dog, dogAuto: !!st.dogAuto, theme: st.theme, acc: st.acc, hidden: st.hidden, pos: st.pos, posV: POS_V, seen: st.seen || [], mood: st.mood, moodDay: st.moodDay };
     if (st.lampOn) o.lampOn = true;
     if (st.neonOff) o.neonOff = true;
+    if (st.parkLampOn) o.parkLampOn = true;
     if (st.sky) o.sky = st.sky;
     if (st.wall) o.wall = st.wall;
     if (st.floor) o.floor = st.floor;
