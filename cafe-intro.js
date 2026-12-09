@@ -7,14 +7,17 @@
   var V = '1';
   var BOW = 'icons/soft/shop/bow.webp?v=' + V, TAG = 'icons/soft/shop/tag.webp?v=' + V;
   var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // 피크타임 혼잣말 — 한 판에 세 줄(첫 줄 → 바쁜 줄 → 마무리), 판마다 다르게
-  var OPEN = ['어서 오세요, 멍카페예요!', '오늘도 문 열었습니다~', '앞치마 매고… 준비 끝!'];
-  var BUSY = ['직원? 나 혼자예요. 사장도 나, 알바도 나.', '라떼 셋, 푸치노 둘… 꼬리가 모자라!', '주문은 짖지 말고 줄 서서요~', '발이 네 개라 다행이야, 진짜로.'];
-  var LAST = ['피크타임, 덤벼라!', '자, 한 잔씩 갑니다!', '꼬리 돌리면서 버텨 볼게요!'];
-  var SAY_MS = 1500;
+  // 피크타임 혼잣말 — 한 판에 두 마디(큰소리 → 허둥지둥), 성격 다섯 중 아무거나(12/09 가르시아 "2문장으로 · 견종별로 하지 말고 랜덤")
+  var TALKS = [
+    ['내 솜씨면 백 잔도 거뜬하지. 어, 에스프레소 버튼이 어디 있더라?', '손님이 저렇게 많이 온다고? 꼬리가 덜덜 떨려서 컵을 못 잡겠어!'],   // 허당 젠틀맨
+    ['흥, 이 정도 러시는 간식 먹기보다 쉬워. 라떼아트 각도까지 완벽하게 뽑아 주지.', '잠깐만, 주문서가 왜 계속 길어져?! 내 털 빠지면 안 되는데 큰일 났다!'],   // 까칠한 천재
+    ['왈왈! 내가 카페를 통째로 접수한다! 우유 거품도 빛의 속도로 내줄게!', '아악, 문이 왜 안 닫혀! 사방에서 날 부르니까 머리가 핑핑 돌아!'],   // 에너자이저
+    ['여, 연습한 대로만 하면 프로 바리스타야! 오늘 매출 최고 기록 찍어 볼게!', '히잉, 다들 나만 쳐다보는 것 같아... 실수해서 간식 깎이면 어떡하지?'],   // 소심한 노력파
+    ['에헴, 바리스타는 원래 여유가 생명이지. 급할 거 하나도 없어, 천천히 와.', '헉, 숨이 턱까지 차오른다! 15초만 버티면 진짜 간식 주는 거 맞지?!']   // 여유만만 베짱이
+  ];
+  var SAY_MS = 2700;   // 두 문장짜리라 한 마디에 2.7초
 
   function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
-  function pick(a, k) { return a[k % a.length]; }
   function css() {
     if (document.getElementById('cafeintro-css')) return;
     var s = document.createElement('style'); s.id = 'cafeintro-css';
@@ -26,7 +29,7 @@
       '.ci-win.off { transform: scale(.35) translateY(30%); opacity: 0; transition: transform .45s ease-in, opacity .4s ease-in; }',
       '.ci-win canvas { display: block; width: 100%; height: 100%; }',
       '.ci-tagline { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: rgba(255,247,234,.92); white-space: nowrap; text-align: center; font: 900 14px/1 Pretendard, system-ui, sans-serif; color: #7a4a2a; letter-spacing: .04em; }',
-      '.ci-say { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #3a2a1e; font: 800 16px/1.35 Pretendard, system-ui, sans-serif; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.18); transform: scale(.85); opacity: 0; transition: transform .18s, opacity .18s; }',
+      '.ci-say { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #3a2a1e; font: 800 16px/1.35 Pretendard, system-ui, sans-serif; text-align: center; word-break: keep-all; box-shadow: 0 3px 10px rgba(0,0,0,.18); transform: scale(.85); opacity: 0; transition: transform .18s, opacity .18s; }',
       '.ci-say.on { transform: scale(1); opacity: 1; }',
       '.ci-say::after { content: ""; position: absolute; left: 50%; top: -9px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }',
       '.ci-num { position: absolute; left: 50%; top: 50%; font: 900 96px/1 Pretendard, system-ui, sans-serif; color: #fff; text-shadow: 0 4px 0 #7a4a2a, 0 8px 24px rgba(0,0,0,.4); transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none; }',
@@ -48,7 +51,7 @@
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var tw = 0, th = 0, tx = 0, ty = 0;
     if (tag) {   // 명찰 — 가슴 왼쪽(보는 쪽)
-      tw = hw * 0.62; th = tw * tag.height / tag.width; tx = hx - hw * 0.46; ty = chin + hw * 0.1;
+      tw = hw * 0.62 * 0.7; th = tw * tag.height / tag.width; tx = hx - hw * 0.4; ty = chin + hw * 0.12;   // 12/09 가르시아 '명찰 크기 70%로'
       if (ty + th > h * 0.97) ty = h * 0.97 - th;
       g.drawImage(tag, tx, ty, tw, th);
       var nm = String(o.name || '').slice(0, 6);
@@ -93,7 +96,7 @@
         var U = Math.max(1, Math.min(Math.ceil(zInS), Math.floor(Math.sqrt(4e6 / (iw * ih)))));   // 명찰·글씨를 또렷하게 — 판은 400만 점까지
         var D = dressed(o, bow, tag, U);
         var g = cv.getContext('2d');
-        var k = Math.floor(Date.now() / 60000), lines = [pick(OPEN, k), pick(BUSY, k + 1), pick(LAST, k + 2)];
+        var lines = TALKS[Math.floor(Math.random() * TALKS.length)].slice();
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
         var TALK = lines.length * SAY_MS + 300, ZOOM = 900;
         function at(ms, f) { timers.push(setTimeout(f, ms)); }
