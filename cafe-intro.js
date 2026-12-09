@@ -25,7 +25,7 @@
     s.textContent = [
       '.ci-bg { position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center; background: rgba(20, 16, 12, .42); transition: background .5s; touch-action: manipulation; }',
       '.ci-bg.out { background: rgba(20, 16, 12, 0); }',
-      '.ci-win { position: relative; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #f6e9d6; border: 4px solid #fff7ea; box-shadow: 0 14px 40px rgba(0,0,0,.35); transform: scale(.6); opacity: 0; transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; }',
+      '.ci-win { position: relative; width: min(78vw, 300px, 74vh); aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #f6e9d6; border: 4px solid #fff7ea; box-shadow: 0 14px 40px rgba(0,0,0,.35); transform: scale(.6); opacity: 0; transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; }',
       '.ci-win.on { transform: scale(1); opacity: 1; }',
       '.ci-win.off { transform: scale(.35) translateY(30%); opacity: 0; transition: transform .45s ease-in, opacity .4s ease-in; }',
       '.ci-win canvas { display: block; width: 100%; height: 100%; }',
