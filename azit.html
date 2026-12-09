@@ -8415,10 +8415,10 @@
   function shSpeed(lv) { return 0.7 * (1 + 0.07 * (lv - 1)); }   // 1단계는 시안보다 30% 느리게, 단계마다 7%씩
   function shGoal(lv) { return 14 + 2 * (lv - 1); }
   // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — cafe-rush.html diffOf와 같은 규칙.
-  //   느긋함 ease 0~3 — 한 칸에 12% 느리게·목표 −2잔·피버 콤보 −1(5까지). 처음 온 사람은 2칸에서 시작(1단계 10잔·콤보 5에 피버),
-  //   깨면 한 칸 내리고 못 깨면 한 칸 올림. 피버 콤보 기본은 1단계 6 · 2단계 8 · 그 위 10. 판 중에도 손님을 놓칠 때마다 7%씩 느려짐(처음 속도의 75%까지).
+  //   느긋함 ease −1~3 — 한 칸에 12% 느리게·목표 −2잔·피버 콤보 −1(5까지). 처음 온 사람은 −1에서 시작(12/09 가르시아 "첫판을 조금 어렵게 하라는 의미" —
+  //   1단계 14% 빠르게·16잔·콤보 7에 피버), 깨면 한 칸 내리고(−1까지) 못 깨면 한 칸 올림. 피버 콤보 기본은 1단계 6 · 2단계 8 · 그 위 10. 판 중에도 손님을 놓칠 때마다 7%씩 느려짐(처음 속도의 75%까지).
   function shDiff(lv) {
-    var e = SH_SAVE.ease == null ? 2 : SH_SAVE.ease | 0;   // 처음 온 사람은 2칸 느긋하게 시작 — 깰 때마다 한 칸씩 본래 속도로
+    var e = SH_SAVE.ease == null ? -1 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 한 칸 빡빡하게 — 못 깰 때마다 한 칸씩 느긋하게
     return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
       feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 10) - e) };
   }
@@ -8770,7 +8770,7 @@
       if (!c || c.st !== 'slot' || c.born < 0) continue;
       if (fever) c.born = Math.max(c.born, g.t - c.pat * 0.5);   // 피버 동안은 안 지침
       else if (!c.reg && g.t - c.born > c.pat) {   // 지쳐서 나감
-        g.lost++; g.combo = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
+        g.lost++; g.combo = 0; if (!g.ready) g.charge = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
         shLeave(c, false);
       }
     }
@@ -8800,7 +8800,7 @@
     }
     if (auto) { if (!ok.length) return; pk = ok[Math.floor(Math.random() * ok.length)]; }   // 저절로 — 아무 손님이나
     if (pk < 0) {   // 틀림
-      g.combo = 0; g.miss++; shBuzz(40); shShake(); shPop(host, '앗!', '#b0453b');
+      g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shShake(); shPop(host, '앗!', '#b0453b');
       if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
       if (JOB_CUTS[host.gid]) jobSet(host, 'r_oops', 0.45); else host.wag = { t0: nowSec(), sec: 0.45 };
       return;
@@ -8825,7 +8825,17 @@
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '💻 …리필 감사', '#6e6054', false, 16); }
     if (!c.want.length) { g.nextSpawn[pk] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; shLeave(c, true); }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); c.pop = nowSec(); }
-    if (!fever && g.combo > 0 && g.combo % g.feverAt === 0) shFever();
+    if (!fever && !auto && !g.ready && ++g.charge >= g.feverAt) shFeverReady();
+  }
+  // 피버는 모아 두었다가 내가 누를 때(12/09 가르시아 "피버를 누르면 쉬게 — 강제로 피버가 들어가니까 너무 루즈해") — 콤보가 차면 [피버] 단추가 뜨고, 누르는 순간 꼬리콥터·저절로 내기.
+  //   틀리거나 놓치면 모으던 것만 처음부터(뜬 단추는 그대로), 판이 끝나면 안 쓴 피버는 사라짐
+  function shFeverReady() {
+    var g = SHOP.g; g.ready = true; g.charge = 0; shBuzz([15, 30, 15]); shBanner('피버 준비!', true);
+    var b = $('sh-fv'); if (b) b.hidden = false;
+  }
+  function shFeverGo() {
+    var g = SHOP.g; if (!g || !g.on || !g.ready || g.t < g.feverEnd) return;
+    g.ready = false; $('sh-fv').hidden = true; shFever();
   }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g; g.feverEnd = g.t + SH_FEVER_MS; g.feverLen = SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
@@ -8839,7 +8849,7 @@
     g.feverSay = { txt: pick(['잠깐 쉬어! 내가 할게', '넌 좀 쉬어, 꼬리로 다 낼게!', '쉬고 있어, 금방 끝내!', '손 놓고 구경해!']), t0: nowSec() };   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
     if (!g.shotLock) g.shotAt = g.t + 700;   // 결과 카드 사진 — 날아오르는 순간
   }
-  function shFeverUI(on) { var b = $('sh-btns'), ga = $('sh-gauge'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); }
+  function shFeverUI(on) { var b = $('sh-btns'), ga = $('sh-gauge'), fv = $('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(SHOP.g && SHOP.g.on && SHOP.g.ready)) fv.hidden = true; }
   function shTitle(g) {
     if (g.hair >= 3) return ['털 반 파이 반', '셰프의 털이 듬뿍 — 손님은 몰랐다'];
     if (g.fevers >= 2) return ['꼬리콥터 바리스타', '꼬리로 커피를 내렸다'];
@@ -8864,7 +8874,7 @@
     var clear = g.served >= g.goal && g.lost <= SH_LOST_OK, up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
     if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
     if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
-    var e0 = SH_SAVE.ease == null ? 2 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(0, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
+    var e0 = SH_SAVE.ease == null ? -1 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
     shStore();
     g.clear = clear; g.up = up;
     setTimeout(function () { if (SHOP.g === g) shCover(g); }, 1300);
@@ -8888,7 +8898,7 @@
     hideReact();
     var lv = SH_SAVE.pick, df = shDiff(lv), sp = df.sp;
     SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
-      feverEnd: 0, fevers: 0, feverOff: true, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0,
+      feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
     unseat(host); stopAct(host); host.i = host.ti = hb[0]; host.j = host.tj = hb[1]; host.flip = false; host.hop = null; host.wag = null; host.cut = null; host.idle = null; host.quiet = 0;
@@ -9091,7 +9101,7 @@
   function shHud() {
     var g = SHOP.g, tEl = $('sh-time'); if (!tEl) return;
     var fever = !!(g && g.on && g.t < g.feverEnd), left = g ? Math.max(0, SH_LEN - g.t) : SH_LEN;
-    var fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : (g.combo % g.feverAt) / g.feverAt;
+    var fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : g.ready ? 1 : (g.charge || 0) / g.feverAt;
     var key = Math.ceil(left / 1000) + '|' + (g ? g.score + '|' + g.combo : '') + '|' + Math.round(fg * 50) + '|' + fever;
     if (key === shHudLast) return; shHudLast = key;
     tEl.textContent = '⏱ ' + Math.ceil(left / 1000); tEl.classList.toggle('low', !!g && g.on && left < 5000);
@@ -9188,7 +9198,7 @@
     st.textContent = [
       'body.shop .head, body.shop #friends, body.shop #sheet, body.shop .fullback, body.shop .tabbar-wrap, body.shop .tabbar, body.shop .live-band, body.shop .sample-band { display: none !important; }',
       'body.shop .shell { height: auto !important; overflow: visible !important; gap: 8px; }',
-      'body.shop .stage > :not(.roomwrap):not(.shopx) { display: none !important; }',
+      'body.shop .stage > :not(.roomwrap):not(.shopx):not(.sh-fv) { display: none !important; }',
       'body.shop .roomwrap > :not(#room):not(#react) { display: none !important; }',
       'body.shop #room { pointer-events: none; cursor: default; }',
       'body.shop.shop-ed #room { pointer-events: auto; touch-action: none; cursor: move; }',   // 배치 편집(관리자) 중만 방을 누름
@@ -9222,6 +9232,10 @@
       '.shopgauge { height: 6px; border-radius: 3px; background: rgba(var(--shadow-rgb), .12); overflow: hidden; }',
       '.shopgauge i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--hl); transition: width .12s linear; }',
       '.shopgauge.fever i { background: #c99a2e; }',
+      '.sh-fv { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; height: 54px; padding: 0 22px; border-radius: 27px; border: 3px solid #c99a2e; background: #fff1c4; color: #2d2620; font: 900 18px Pretendard, sans-serif; white-space: nowrap; box-shadow: 0 4px 0 #c99a2e; touch-action: manipulation; animation: shfv .7s ease-in-out infinite alternate; }',
+      '.sh-fv[hidden] { display: none; }',
+      '@keyframes shfv { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }',
+      '@media (prefers-reduced-motion: reduce) { .sh-fv { animation: none; } }',
       '.shopx { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(var(--shadow-rgb), .32); }',
       '.shopx[hidden] { display: none; }',
       '.sx-card { max-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; text-align: center; background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); border-radius: 16px; line-height: 1.45; }',
@@ -9287,6 +9301,9 @@
     [['b', 'sx-t'], ['p', 'sx-p'], ['p', 'sx-up'], ['div', 'sx-lv'], ['p', 'sx-goal']].forEach(function (a) { var n = el(a[0], a[1]); n.id = a[1]; card.appendChild(n); });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     cov.appendChild(card); stage.appendChild(cov);
+    var fv = el('button', 'sh-fv', '🚁 피버! 눌러서 쉬기'); fv.type = 'button'; fv.id = 'sh-fv'; fv.hidden = true; stage.appendChild(fv);
+    fv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); shFeverGo(); });
+    fv.addEventListener('click', function (e) { if (e.detail === 0) shFeverGo(); });
     var btns = el('div', 'shopbtns'); btns.id = 'sh-btns'; btns.setAttribute('role', 'group'); btns.setAttribute('aria-label', '주문 단추');
     SH_MENU.forEach(function (m, k) {
       var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', m.n);
