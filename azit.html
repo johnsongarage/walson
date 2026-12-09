@@ -2560,6 +2560,11 @@
     }
     return p;
   }
+  // 12/09 가르시아 "강아지들이 갑자기 배뒤집는건 막아줘" — 쉴 때 고르는 일 컷에서 배 뒤집기 그림(…/belly)은 뺀다(카툰 견종·보더콜리·움직이는 우리 개)
+  function workCuts(gid) {
+    var src = JOB_SRC[gid] || {}, a = JOB_WORK.filter(function (n) { return !/belly/.test(String(src[n] || '')); });
+    return a.length ? a : ['w1'];
+  }
   function idleStep(d, t, dt) {   // 쉴 때 가끔 갸웃·두리번(내 방·친구 방 모두)
     d.still = (d.still || 0) + dt; d.quiet = (d.quiet || 0) + dt;
     if (d.idle) {
@@ -2567,7 +2572,7 @@
       if (a > IDLE_LEN[d.idle.kind]) { d.idle = null; d.still = 0; d.idleNext = 2.5 + Math.random() * 3.5; }
     } else if (d.still > (d.idleNext || 3)) {
       if (JOB_CUTS[d.gid] && d.quiet < 40 && Math.random() < 0.55 && !(d.cut && t < d.cut.until + 4)) {   // 옷 입은 견종 — 갸웃 대신 가끔 일하는 컷(12/04)
-        d.cut = { n: JOB_WORK[Math.floor(Math.random() * 3)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
+        var wk = workCuts(d.gid); d.cut = { n: wk[Math.floor(Math.random() * wk.length)], until: t + 3 + Math.random() * 1.5, idle: 1 }; d.still = 0; d.idleNext = 4 + Math.random() * 4; return;
       }
       d.idle = { kind: 'tilt', t0: t, side: d.flip ? -1 : 1 };
     }
@@ -7217,8 +7222,10 @@
   // 12/01 가르시아 "사진 강아지도 꼬리콥터 나오게" — 사진으로 그린 우리 개(옷 입은 그림도)는 9컷이 없어 그 한 장으로 난다:
   // 움직임(빙글·웅크림·폴짝·날기·철퍼덕)과 꼬리 끝 프로펠러·도는 선·먼지는 견종과 같은 길, 그림만 한 장(photoSheet). 9컷을 받으면 견종처럼 바꿔 끼우면 된다
   // 12/03 가르시아 "꼬리콥터가 제대로 안 되는 경우" — 옷 입은 견종(pom_boss 등 12/02)은 9컷이 없어 아예 안 날았다 → 사진 강아지처럼 그 한 장으로(니트만 빼고)
-  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
-  function copterOk(id) { if (!softMoves(id)) return false; if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (softPose(id)) return false; return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  // 카툰 방(기본)에서 꼬리콥터 9컷이 없는 개(포메·도트 견종·움직임 없는 사진 캐릭터·역할 옷)는 지금 그림 한 장으로 난다(12/09 — softMoves로 막혀 안 날던 것)
+  function softOne(id) { return SOFT && SOFT_COP.indexOf(id) < 0 && id !== 'knit' && !!dogSrc[id]; }
+  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || softOne(id) || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
+  function copterOk(id) { if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
   function copterSeatOk() { return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
   function photoSheet(id) {
     var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
@@ -9000,7 +9007,7 @@
     shPop(c, '+' + pts, fever ? '#c99a2e' : '#2f7d55');
     if (!copter) {   // 손놀림 — 손님 쪽을 보고 일 컷(옷 입은 견종) 또는 폴짝
       host.flip = P(c.i, c.j).x < P(host.i, host.j).x - 4;
-      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : JOB_WORK[g.served % 3], 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
+      if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
       else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
     }
     shBuzz(8);
