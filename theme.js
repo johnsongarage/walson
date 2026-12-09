@@ -17,6 +17,10 @@
 // 같은 날 가르시아 "테마 설정에서 대표 테마 색상 3가지 … 화이트 핑크 검은 글씨 … 묶어서 3가지 색 정보를 보여 주고 3가지 색을 고를 수 있게":
 // 색 세트마다 바탕 · 포인트 · 글씨 세 가지(desc도 그 순서), 그리고 [내 색] — 세 가지를 고르면 나머지(카드·테두리·흐린 글씨·포인트 글씨·옅은 칸·선)는
 // derive()가 만든다. 고를 수 있는 색은 CHOICES 한 곳, 고르는 칸은 theme-pick.js(설정 판·프로필이 같이 씀).
+// 2026-12-09 가르시아 "앱 전체를 모노 톤으로 — 테마로 하나 추가 · 미니멀리즘 · 버튼 r값 줄이고 · 두꺼운 글꼴 말고 · 모든 페이지 싹다": 모노(mono) —
+// 흰 바탕 · 먹색 버튼 · 먹색 글씨, 치와와 무늬 없음, 모서리 4~6px, 떨어진 그림자 없음, 글꼴 IBM Plex Sans KR(얇은 굵기만 — 본문 400 · 제목 600까지).
+// 화면마다 박힌 색·모서리·굵기는 theme-mono.css(_dev/theme-mono.py로 만듦 — 크니까 모노일 때만 받음), 모든 화면 공통은 아래 M 블록.
+// 지도 그림은 회색으로, 사진·캔버스에 그리는 그림(카드·별·방)은 그대로.
 (function () {
   var KEY = 'walson_palette';
   try { localStorage.removeItem('walson_theme'); } catch (e) { /* 예전 테마 값(11/15) — 저장소를 못 써도 상관없음 */ }
@@ -39,7 +43,11 @@
       accent: '#1d5fb5', accentTint: '#d3e5fa', hl: '#6db3f8', hlInk: '#0d1f36', line: '#13233a', shadowRgb: '19, 35, 58' },
     pink: { label: '딸기우유', desc: '연분홍 · 딸기 분홍 · 자두색',
       bg: '#f8e9ec', panel: '#fffbfc', panelBorder: '#ecd2d8', ink: '#2e1c22', inkSoft: '#75585f',
-      accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' }
+      accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' },
+    // 모노(12/09) — 흐린 글씨 #666은 흰 카드 위 5.7:1, 바탕 위 5.3:1 · 버튼 글씨 흰색은 먹색 위 18:1
+    mono: { label: '모노', desc: '연회색 · 먹색 · 먹색', flat: true,
+      bg: '#f5f5f4', panel: '#ffffff', panelBorder: '#e3e3e1', ink: '#151515', inkSoft: '#666666',
+      accent: '#151515', accentTint: '#ececeb', hl: '#151515', hlInk: '#ffffff', line: '#151515', shadowRgb: '0, 0, 0' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
@@ -149,12 +157,14 @@
     return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
   var H = 'html[data-palette]';
+  var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
   var BIG = "'Black Han Sans', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
     if (PALETTES[k].custom) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀)
     css += 'html[data-palette="' + k + '"]{' + vars(PALETTES[k]) + '}';
-    css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
+    if (!PALETTES[k].flat) css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
   });
   css +=
     H + ' body{background-color:var(--bg);}' +
@@ -217,6 +227,46 @@
       '{border-color:var(--hl) !important;box-shadow:0 0 12px rgba(var(--hl-rgb), 0.3) !important;}' +
     B + ' .tabbar a[aria-current="page"]::before{box-shadow:0 0 14px rgba(var(--hl-rgb), 0.4);}';
 
+  // 모노 — 미니멀(12/09). 화면마다 박힌 것은 theme-mono.css, 모든 화면 공통은 여기(theme.js 규칙 뒤라 같은 세기면 이쪽이 이김).
+  // 글꼴은 화면마다 정한 것(도트·Black Han Sans·하늘 함렛 …)까지 한꺼번에 — 캔버스에 그리는 글씨는 CSS가 아니라 그대로.
+  // MM — theme-mono.css의 화면별 규칙([data-page])보다 세게(주 버튼은 화면마다 박힌 그라데이션·그림자를 꼭 이겨야 해서)
+  var M = 'html[data-palette="mono"]', MM = 'html[data-palette="mono"][data-palette][data-page]', MF = MONO_FONT + ' !important';
+  var CTL = 'button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"],' + M + ' summary,' + M + ' select,' + M + ' textarea,' +
+    M + ' input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color])';
+  css +=
+    M + ',' + M + ' body,' + M + ' body *:not(svg):not(svg *){font-family:' + MF + ';}' +
+    M + ' body{-webkit-font-smoothing:antialiased;letter-spacing:-0.005em;}' +
+    M + ' h1,' + M + ' h2,' + M + ' h3,' + M + ' h4,' + M + ' .panel>h2,' + M + ' .q>h2,' + M + ' .card>h2,' + M + ' .who-name{font-weight:500 !important;letter-spacing:-0.01em !important;}' +
+    M + ' b,' + M + ' strong,' + M + ' th,' + M + ' dt{font-weight:500 !important;}' +
+    M + ' ' + CTL + '{border-radius:6px !important;}' +
+    M + ' button,' + M + ' [role="button"],' + M + ' .btn,' + M + ' [class*="btn"]{font-weight:500 !important;}' +
+    // 주 버튼 — 먹색 면 · 얇은 선 · 그림자 없음 · 눌리면 살짝 옅게
+    MM + ' .btn-main,' + MM + ' .btn-primary,' + MM + ' .btn-save,' + MM + ' .report-btn,' + MM + ' .ws-end' +
+      '{background:var(--hl) !important;color:var(--hl-ink) !important;border:1px solid var(--line) !important;box-shadow:none !important;' +
+      'border-radius:6px !important;font-weight:500 !important;text-shadow:none !important;}' +
+    M + ' .btn-main:active,' + M + ' .btn-primary:active,' + M + ' .btn-save:active,' + M + ' .report-btn:active' +
+      '{transform:none !important;box-shadow:none !important;opacity:.82;}' +
+    // 카드 — 1px 선 · 모서리 6px
+    M + ' .panel,' + M + ' .card,' + M + ' .q,' + M + ' .got,' + M + ' .poop-cal,' + M + ' .mode{border-width:1px !important;border-radius:6px !important;}' +
+    // 큰 숫자·시계 — 두꺼운 Black Han Sans 대신 얇은 굵기
+    M + ' .today-num,' + M + ' .ws-clock span,' + M + ' .today-num small,' + M + ' .ws-clock small{font-family:' + MF + ';font-weight:300 !important;letter-spacing:-0.02em !important;}' +
+    M + ' h1{font-weight:500 !important;}' +
+    // 탭 막대(tabbar.js가 넣는 스타일) — 지금 탭 칸도 각지게, 글씨는 Medium까지
+    M + ' .tabbar a{font-weight:400 !important;}' + M + ' .tabbar a[aria-current="page"]{font-weight:500 !important;}' +
+    M + ' .tabbar a[aria-current="page"]::before{border-radius:6px !important;}' +
+    // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
+    MM + ' .side-toggle button.active,' + MM + ' .today-goal.is-done,' +
+      M + '[data-page="role-photo"] .pmode button[aria-pressed="true"],' + M + '[data-page="role-photo"] .fl button[aria-pressed="true"],' +
+      M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
+    M + ' .sample-band a{color:var(--hl-ink) !important;}' +
+    // 끝내기 한 번 누름(두 번 눌러 끝내기) — 먹색 버튼이 흰 칸으로 뒤집힘
+    MM + ' .ws-end.is-armed{background:var(--panel) !important;color:var(--ink) !important;}' +
+    // 고른 것·지금 탭 — 먹색 면에 흰 글씨
+    M + ' .opts button[aria-pressed="true"],' + M + ' .format button[aria-pressed="true"],' + M + ' .theme-opt[aria-pressed="true"]{border-color:var(--line) !important;box-shadow:none !important;}' +
+    M + ' .week .day.is-today .bar,' + M + ' .bar>i{box-shadow:none !important;}' +
+    // 지도 그림(타일·벡터)은 회색으로 — 핀·내 위치 점은 그대로 보이게 바탕 판만
+    M + ' .leaflet-tile-pane,' + M + ' .maplibregl-canvas,' + M + ' .leaflet-layer canvas{filter:grayscale(1) contrast(1.02);}';
+
   var st = document.createElement('style');
   st.id = 'walson-theme';
   st.textContent = css;
@@ -225,6 +275,21 @@
   cst.id = 'walson-theme-custom';
   cst.textContent = customCss();
   document.head.appendChild(cst);
+
+  // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
+  function monoFiles() {
+    [['theme-mono.css?v=1', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']].forEach(function (f) {
+      if (document.getElementById(f[1])) return;
+      if (document.readyState === 'loading' && document.currentScript) {
+        document.write('<link rel="stylesheet" id="' + f[1] + '" href="' + f[0] + '">');
+      } else {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet'; l.id = f[1]; l.href = f[0];
+        document.head.appendChild(l);
+      }
+    });
+  }
+  if (key === 'mono') monoFiles();
 
   // 제목·숫자 글꼴(Black Han Sans) — 화면에 없으면 붙인다
   if (!document.querySelector('link[href*="Black+Han+Sans"]')) {
@@ -251,6 +316,7 @@
     setPalette: function (k) {
       if (!PALETTES[k]) return;
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
+      if (k === 'mono') monoFiles();
       apply(k);
       paintMeta(k);
       this.palette = k;
