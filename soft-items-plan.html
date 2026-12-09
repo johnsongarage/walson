@@ -187,6 +187,15 @@
   </ul></div>
   <div id="shop-boards"></div>
 
+  <h2 id="park">공원 소품 — 켜고 걸으면 더 2단계(12/09)</h2>
+  <p>서로 다른 공원에 들른 수(공원 안 3분 넘게 — <code>walk-merit.js</code>)로 받는 특별 소품 셋이에요 — 공원 1곳 벤치 · 3곳 가로등 · 5곳 나무. 셋 다 앉은 강아지 키의 1.5배 안팎이라 <b>하나씩 따로</b> 새 대화에서 받아요(화풍 견본 · 각도 견본 두 장 같이).</p>
+  <div class="box"><ul style="margin:0;padding-left:20px">
+    <li><b>셋이 한 묶음으로 보이게</b>: 같은 색 — 짙은 숲초록 무쇠 + 꿀색 나무 + 크림. 방 한쪽에 모아 두면 작은 공원 모퉁이가 되게.</li>
+    <li><b>공원 이름·글씨는 안 넣어요</b>: 받는 사람마다 들른 공원이 달라요(이름은 별 문장·[동네] 지도에만).</li>
+    <li><b>받으면 앱에서</b>: <code>azit-room.js</code> <code>ITEMS</code> 맨 뒤에 셋(<code>need: { parks: 1 | 3 | 5 }</code>) · 가로등은 켠 그림 짝이라 스탠드 조명처럼 톡으로 켜고 끔 · 벤치엔 우리 개가 앉음(방석 자리) · <code>rewards.html</code> #more 줄 · 보상표(<code>reward-rules.js</code>).</li>
+  </ul></div>
+  <div id="park-boards"></div>
+
   <h2 id="check">받은 판 검사</h2>
   <p>받은 판은 칸마다 잘라 지금 그림(왼쪽)과 나란히 놓고, 도트가 남았는지 저절로 재요. 도트가 남은 칸은 빨간 테두리예요 — 앱에 넣지 않고 아래 '새로 만들기'로 옮겨요.</p>
   <div id="checks"></div>
@@ -817,13 +826,13 @@
     face([[Ln, D, Zc], [Ln, 0, Zc], [Ln, 0, Zc + G], [Ln, D, Zc + G]]);           // 유리 덮개 옆
     face([[Ln - 1, 0, Zc + G], [Ln, 0, Zc + G], [Ln, D, Zc + G], [Ln - 1, D, Zc + G]]);   // 유리 덮개 위
   }
-  function shopBox(title, note, prompt, vol) {
+  function shopBox(title, note, prompt, vol, into) {
     var d = document.createElement('div'); d.className = 'box';
     var body = '<div class="sub" style="font-size:14px">' + esc(note) + '</div>' +
       '<div class="row"><button class="btn" data-a="sty">화풍 견본 내려받기</button><button class="btn" data-a="ang">각도 견본 내려받기</button>' +
       (vol ? '<button class="btn" data-a="vol">부피 견본 내려받기</button>' : '') + '<button class="btn" data-a="cp">프롬프트 복사</button></div><pre>' + esc(prompt) + '</pre>';
     d.innerHTML = '<h3 style="margin-top:0">' + esc(title) + '</h3>' + (vol ? '<div class="sheet"><div><canvas></canvas></div><div>' + body + '</div></div>' : body);
-    fv('shop-boards').appendChild(d);
+    fv(into || 'shop-boards').appendChild(d);
     var cv = d.querySelector('canvas');
     if (cv) { shopVolume(cv); d.querySelector('[data-a=vol]').onclick = function () { save(cv, 'walson-shop-counter-volume.png'); }; }
     d.querySelector('[data-a=sty]').onclick = function () { var a = document.createElement('a'); a.href = 'sian-ref/softcartoon/items_c.webp'; a.download = 'walson-soft-style.webp'; a.click(); };
@@ -835,6 +844,30 @@
   }
   shopBox('가게 ① 바 카운터 — 큰 것, 혼자 한 장', '앉은 강아지 키의 1.5배 넘는 큰 것이라 혼자 한 대화에서 받아요. 화풍 견본 · 각도 견본 · 부피 견본(왼쪽 그림) 세 장을 같이 올려요.', stdBuild(SHOP_COUNTER), true);
   SHOP_BOARDS.forEach(function (b) { shopBox(b.title, b.note, shopBoard(b)); });
+
+  // ── 공원 소품(12/09 가르시아 "2단계 공원 소품 프롬프트 만들어줘") — 공원 1·3·5곳. 셋 다 1.5배 안팎이라 하나씩 따로(FIX_BIG 규칙) ──
+  var PARK_COLOR = '셋이 한 묶음(공원 모퉁이)으로 보이게 색은 짙은 숲초록 무쇠 · 꿀색 나무 · 크림 세 가지로만. 공원 이름·글씨·번호판·안내판은 넣지 마세요.';
+  var PARK_ITEMS = [
+    { title: '공원 ① 벤치 — 공원 1곳', note: '첫 공원 보상. 우리 개가 앉는 소품이라 앉는 판을 넓고 평평하게 비워 둬요.',
+      o: { name: '공원 벤치', size: '1.6', place: 'floor', flags: {},
+        desc: '2인용 공원 벤치. 꿀색 나무 널 여러 장으로 된 앉는 판과 등받이, 옆 팔걸이와 다리는 짙은 숲초록 무쇠(둥글게 말린 장식 곡선 조금), 등받이 가운데 널에 작은 발바닥 모양 하나를 파 넣음',
+        extra: ['크기 자세히(앉은 강아지 키 1): 길이 1.6 · 깊이 0.5 · 앉는 판 높이 0.45 · 등받이 꼭대기 0.9.',
+          '놓는 방향: 긴 쪽이 오른쪽 아래로 2:1 기울기로 내려가요(왼쪽 끝이 높고 오른쪽 끝이 낮게). 앉는 쪽(앞)이 왼쪽 아래를 보고, 등받이는 뒤쪽에 — 앉는 판 윗면이 넓게 보이게.',
+          '강아지가 올라앉는 소품이에요. 강아지는 그리지 말고 빈 벤치로, 앉는 판 위엔 아무것도 올리지 마세요.', PARK_COLOR] } },
+    { title: '공원 ② 가로등 — 공원 3곳 (켠 그림 짝)', note: '키가 큰 것이라 혼자 한 장. 끈 그림·켠 그림 둘을 한 장에 나란히 받아요 — 같은 칸으로 잘라요.',
+      o: { name: '공원 가로등', size: '2.4', place: 'floor', flags: { pair: 1 },
+        desc: '옛날식 공원 가로등 하나. 짙은 숲초록 무쇠 기둥(아래는 넓은 둥근 받침, 위로 갈수록 가늘게, 중간에 고리 장식 하나), 꼭대기에 네모난 유리 등갓(지붕은 숲초록, 유리는 크림빛), 기둥 중간에 작은 고리 하나(목줄 걸이)',
+        extra: ['크기 자세히(앉은 강아지 키 1): 키 2.4 · 받침 폭 0.5 · 등갓 폭 0.45 — 가늘고 키가 커서 방 안에서도 강아지 옆에 서면 강아지 두 배 넘게 솟아요.',
+          '끈 그림은 등갓 유리가 옅은 크림색, 켠 그림은 유리가 따뜻한 노란빛으로 밝고 둘레에 작고 부드러운 빛 번짐(등갓 둘레에만 — 바닥에 빛 원을 그리지 않음).',
+          '기둥은 똑바로 수직, 받침과 등갓의 네모 모서리만 2:1.', PARK_COLOR] } },
+    { title: '공원 ③ 나무 — 공원 5곳', note: '가장 큰 보상. 방 안에 두는 거라 땅이 아니라 나무 화분 상자에 심은 공원 나무예요.',
+      o: { name: '공원 나무', size: '2.2', place: 'floor', flags: {},
+        desc: '꿀색 나무 널로 짠 네모 화분 상자(테두리는 짙은 숲초록)에 심은 작은 공원 나무 한 그루. 매끈한 갈색 줄기가 살짝 휘어 올라가고, 위는 둥글고 통통한 초록 잎 뭉치 세 덩어리(구름처럼 몽글몽글, 잎을 한 장씩 그리지 않음). 줄기 아래 흙 위에 작은 클로버 몇 장',
+        extra: ['크기 자세히(앉은 강아지 키 1): 전체 키 2.2 · 화분 상자 한 변 0.7 · 높이 0.45 · 잎 뭉치 폭 1.4.',
+          '화분 상자의 네 모서리·윗면은 2:1, 줄기는 대체로 수직. 잎 뭉치는 둥글어도 아래쪽 그늘은 빛 방향(왼쪽 위)대로.',
+          '꽃·열매·새·새집·전구 장식은 넣지 마세요(나중에 계절 소품으로 따로).', PARK_COLOR] } }
+  ];
+  PARK_ITEMS.forEach(function (p) { shopBox(p.title, p.note, stdBuild(p.o), false, 'park-boards'); });
 
   // ── 받은 판 검사 + 새로 만들기 ──
   // 검사 값은 _dev/softcartoon-check.py가 icons/soft/check.json에 적는다(도트 점수 > dotMax = 도트 남음).
