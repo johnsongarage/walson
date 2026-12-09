@@ -9367,7 +9367,7 @@
     if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
     gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
     $('sx-goal').textContent = gl.join('\n');
-    var onB = row.querySelector('button.on'); requestAnimationFrame(function () { if (onB) row.scrollLeft = Math.max(0, onB.offsetLeft - row.offsetLeft - (row.clientWidth - onB.offsetWidth) / 2); if (SHOP.lvArrows) SHOP.lvArrows(); });
+    var onB = row.querySelector('button.on'); requestAnimationFrame(function () { if (onB) { if (SHOP.lvShow) SHOP.lvShow([].indexOf.call(row.children, onB)); else row.scrollLeft = Math.max(0, onB.offsetLeft - row.offsetLeft - (row.clientWidth - onB.offsetWidth) / 2); } if (SHOP.lvArrows) SHOP.lvArrows(); });
     $('sh-lv').textContent = SH_SAVE.pick + '단계';
     shBtnsLv(SH_SAVE.pick);
     if ($('sx-p').dataset.ic) shCoverIcons();
@@ -9549,10 +9549,12 @@
       '.sx-t { font-size: 22px; font-weight: 900; }',
       '.sx-p, .sx-goal { margin: 0; font-size: 16px; word-break: keep-all; }',
       '.sx-goal { font-size: 12px; color: var(--ink-soft); white-space: pre-line; line-height: 1.5; }',
+      '.sx-goal[hidden] { display: none; }',
+      '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
-      '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x proximity; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: center; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
+      '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 2px; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: start; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
       '.sx-lv:empty { display: none; }',
-      '.sx-lvw { display: flex; align-items: center; gap: 2px; width: 100%; min-width: 0; }', '.sx-lvw .sx-lv { flex: 1 1 auto; }',
+      '.sx-lvw { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; }', '.sx-lvw .sx-lv { flex: 1 1 auto; }',
       '.sx-ar { display: none; flex: 0 0 26px; width: 26px; height: 36px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }',
       '.sx-lvw.over .sx-ar { display: block; }', '.sx-ar:disabled { opacity: .2; cursor: default; }',
       '.sx-ar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }',
@@ -9654,17 +9656,38 @@
       var pv = el('button', 'sx-ar'), nx = el('button', 'sx-ar');
       [[pv, -1, 'M10 3L5 8l5 5', '이전 단계'], [nx, 1, 'M6 3l5 5-5 5', '다음 단계']].forEach(function (a) {
         a[0].type = 'button'; a[0].setAttribute('aria-label', a[3]); a[0].innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + a[2] + '"/></svg>';
-        a[0].addEventListener('click', function () { lv.scrollBy({ left: a[1] * Math.max(60, lv.clientWidth * 0.7), behavior: 'smooth' }); });
+        a[0].addEventListener('click', function () { var st = lvStep(); lv.scrollBy({ left: a[1] * (st.n ? st.n * st.w : Math.max(60, lv.clientWidth * 0.7)), behavior: 'smooth' }); });
       });
       wr.appendChild(pv); wr.appendChild(lv); wr.appendChild(nx);
+      // 넘칠 땐 줄 너비를 버튼 n개에 딱 맞춰 화살표 옆에서 버튼이 잘리지 않게(12/09 가르시아 "화살표 버튼 옆에 버튼이 짤리지 않게 딱 잘라줘") — 넘길 때도 n개씩, 버튼 칸에 붙음
+      function lvStep() {
+        var b0 = lv.children[0]; if (!b0) return { n: 0, w: 0 };
+        var w = b0.offsetWidth + 6, avail = wr.clientWidth - 2 * 26 - 4 - 4;   // 화살표 둘·틈·줄 안쪽 여백
+        return { n: Math.max(1, Math.floor((avail + 6) / w)), w: w };
+      }
+      function lvFit() {
+        lv.style.width = ''; lv.style.flex = '';
+        var st = lvStep(), N = lv.children.length;
+        if (!st.n || N * st.w - 6 + 4 <= wr.clientWidth) return st;   // 다 들어가면 그대로
+        lv.style.flex = '0 0 auto'; lv.style.width = (st.n * st.w - 6 + 4) + 'px';
+        return st;
+      }
+      SHOP.lvShow = function (k) {   // k번째(0부터) 단추가 보이게 — 버튼 칸에 맞춰
+        var st = lvFit(), N = lv.children.length; if (!st.n || N <= st.n) { lv.scrollLeft = 0; return; }
+        lv.scrollLeft = Math.max(0, Math.min(N - st.n, k - Math.floor(st.n / 2))) * st.w;
+      };
       SHOP.lvArrows = function () {
         var max = lv.scrollWidth - lv.clientWidth, over = max > 2 && lv.children.length > 0;
         wr.classList.toggle('over', over);
         pv.disabled = !over || lv.scrollLeft <= 2; nx.disabled = !over || lv.scrollLeft >= max - 2;
       };
       lv.addEventListener('scroll', SHOP.lvArrows, { passive: true });
-      addEventListener('resize', SHOP.lvArrows);
+      addEventListener('resize', function () { var on = lv.querySelector('button.on'); SHOP.lvShow(on ? [].indexOf.call(lv.children, on) : 0); SHOP.lvArrows(); });
     })();
+    // 목표·별 조건 줄은 [더보기] 뒤에 접어 둠(12/09 가르시아 "더보기를 만들고 저걸 가려줘") — 이 화면에서 펼치면 그 판 동안 펼친 채
+    var gm = el('button', 'sx-gm', '더보기'); gm.type = 'button'; gm.id = 'sx-gm'; gm.setAttribute('aria-expanded', 'false'); gm.setAttribute('aria-controls', 'sx-goal');
+    var gl = card.querySelector('.sx-goal'); gl.hidden = true; card.insertBefore(gm, gl);
+    gm.addEventListener('click', function () { var o = gl.hidden; gl.hidden = !o; gm.setAttribute('aria-expanded', String(o)); gm.textContent = o ? '접기' : '더보기'; });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
