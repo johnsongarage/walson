@@ -10030,13 +10030,17 @@
     function track(s, how) { try { if (window.WalsonTrack) WalsonTrack.send('azit_tour', { s: s, how: how }); } catch (e) { /* 통계 실패는 무시 */ } }
     if (!TOUR_ON) return;
     var SKIP_HOUSE = /[?&]skip=1/.test(location.search);   // 첫 별 화면 [건너뛰기] — 모델하우스만 건너뛰고 입주식부터
+    // 12/09 가르시아 "첫 아지트 소개 줄이기 — A로": 기본은 짧은 환영(우리 개만 · 촛불 톡 · 문패 — shortCer, 약 15초), 모델하우스 두 채·개사장·개요리사 입주식은
+    // 서랍(서랍 보기 또는 &full=1)에서만 — 역할 개가 서랍에 들어가 처음 온 사람이 다시 볼 일이 없고, 첫 산책 버튼까지 1분이 넘어서
+    var FULL = /[?&]full=1/.test(location.search) || !!(window.WalsonDrawer && WalsonDrawer.on());
     if (/[?&]again=1/.test(location.search)) {
       setS('house');
       // 12/04 가르시아 "뒤로 가기 했더니 모델하우스·입주식이 또" — again은 한 번만 먹게 주소에서 뺀다(뒤로 와도 처음부터 다시 안 함)
       try { history.replaceState(null, '', location.pathname + '?tour=1'); } catch (e) { /* 그대로 */ }
     }
     var s0 = getS() || 'house';
-    if (s0 === 'sky') s0 = 'house';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
+    if (s0 === 'sky') s0 = 'house';
+    if (!FULL && s0 === 'house') s0 = 'cer';   // 짧은 판은 모델하우스 없이   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
     if (s0 === 'done') { if (window.__trLift) window.__trLift(); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
     var ZS = { s: 1, tx: 0, ty: 0 };   // 입주식 줌인 상태(말풍선 자리 맞추기)
     var TM = [], layer = null, block = null, skipBtn = null, cap = null, alive = true;
@@ -10147,7 +10151,7 @@
     function run(s) {
       setS(s);
       if (s === 'house') return house();
-      if (s === 'cer') return ceremony();
+      if (s === 'cer') return FULL ? ceremony() : shortCer();
       if (s === 'throw') return endCard();   // 예전 개껌 던지기 차례에서 멈춘 사람
       if (s === 'end') return endCard();
     }
@@ -10222,7 +10226,65 @@
       }
     }
 
-    // ③ 입주식 — 지금 대본은 ceremony() 안 12/05 주석(개사장·개요리사, 한 문장씩 말풍선)
+    // ③' 짧은 환영(12/09 — 기본): 촛불 켠 케이크 카트가 이미 방에 → 우리 개가 다가가 킁킁 → 촛불 톡(손짓, 8초면 저절로)
+    //   → 불 꺼짐·연기 · 폴짝 · 문패 쿵 → 우리 개 한마디 둘 → 끝 카드. 역할 개·말풍선 대본 없음, 손짓은 촛불 하나 그대로
+    function shortCer() {
+      if (view !== -1) goTo(-1);
+      try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
+      ensureLayer(); blockOn(true); freeze(true); kick();
+      var CU = 40 / 64, cartAt = P(70, 82), PLATE_AT = { x: PAW_PT[3][0], y: PAW_PT[3][1] };
+      function cy(u) { return cartAt.y - (77 - u) * CU; }
+      var FLAME = { x: cartAt.x - 1 * CU, y: cy(-24) };
+      [TOUR_ART.cakeOut].forEach(function (u) { var im = new Image(); im.src = u; });
+      function puffs(x, y, n, col, spread) {
+        for (var pi = 0; pi < n; pi++) (function (pi) {
+          var pf = el2('div', 'tr-puff'); if (col) { pf.style.background = col; pf.style.boxShadow = 'none'; }
+          layer.appendChild(pf); place(pf, x, y);
+          var a = pi / n * Math.PI * 2, d = spread + (pi % 3) * 7;
+          requestAnimationFrame(function () { requestAnimationFrame(function () { pf.style.transform = 'translate(' + Math.cos(a) * d * K / 2 + 'px,' + (Math.sin(a) * d - 10) * K / 2 + 'px)'; pf.style.opacity = 0; }); });
+          setTimeout(function () { pf.remove(); }, 1000);
+        })(pi);
+      }
+      var cart = el2('div', 'tr-cart open'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="fl" aria-label="촛불 끄기"></div>';
+      cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + (40 * K / 64) + ')'; cart.style.transformOrigin = '50% 100%'; };
+      cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, cartAt.x, cartAt.y);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { cart.style.opacity = 1; }); });
+      var dogAt = clampFloor(unP(cartAt.x + 24, cartAt.y + 5));
+      at(700, function () { host.rest = 1e9; host.ti = dogAt.i; host.tj = dogAt.j; kick(); });
+      at(2300, function () { sayFor(host, '킁킁', 1.1); });
+      at(3000, function () {
+        var fl = cart.querySelector('.fl'), blown = false, hand = el2('div', 'tr-hand', '👆'), ring = el2('div', 'tr-slot');
+        layer.appendChild(ring); place(ring, FLAME.x, FLAME.y);
+        at(600, function () { if (!blown) { layer.appendChild(hand); place(hand, FLAME.x + 2, FLAME.y + 6); } });
+        fl.classList.add('on');
+        fl.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); go('tap'); });
+        at(8000, function () { go('auto'); });
+        function go(how) {
+          if (blown) return; blown = true; fl.classList.remove('on'); ring.remove(); hand.remove();
+          track('candle', how);
+          cart.querySelector('.cake').src = TOUR_ART.cakeOut;
+          puffs(FLAME.x, FLAME.y, 8, 'rgba(220,220,220,.8)', 10);
+          host.ti = host.i; host.tj = host.j; host.act = { id: '', kind: 'jump', say: '', fx: null, on: false, seat: null, quiet: true, len: 0.9 }; kick();
+          try { if (navigator.vibrate) navigator.vibrate([10, 40, 10]); } catch (e) { /* 무시 */ }
+          at(1100, function () { host.rest = 1e9; host.ti = host.i; host.tj = host.j; kick(); });
+          at(300, function () {   // 문패 쿵 + 반짝이
+            giveGift();
+            flashSel = { id: 'nameplate', t0: performance.now(), here: false }; kick(); setTimeout(kick, FLASH_MS + 50);
+            puffs(PLATE_AT.x, PLATE_AT.y - 44, 10, '', 18);
+            puffs(PLATE_AT.x, PLATE_AT.y - 44, 8, 'rgba(255,214,102,.95)', 30);
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* 무시 */ }
+          });
+          at(1300, function () { sayFor(host, '여기가 우리 집이야!', 2.2); });
+          at(3700, function () { sayFor(host, '산책 다녀오면 하나씩 채우자!', 2.6); });
+          at(6500, function () {
+            cart.style.transition = 'opacity .8s'; cart.style.opacity = 0;
+            at(800, function () { cart.remove(); track('cer', 'done'); run('end'); });
+          });
+        }
+      });
+    }
+
+    // ③ 입주식(서랍 — 예전 판) — 지금 대본은 ceremony() 안 12/05 주석(개사장·개요리사, 한 문장씩 말풍선)
     function ceremony() {
       if (view !== -1) goTo(-1);
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
