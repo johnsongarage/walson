@@ -294,7 +294,7 @@
     M + ' .tabbar a{font-weight:400 !important;}' + M + ' .tabbar a[aria-current="page"]{font-weight:500 !important;}' +
     M + ' .tabbar a[aria-current="page"]::before{border-radius:6px !important;}' +
     M + ' .tabbar a[aria-current="page"]{color:var(--ink) !important;}' +
-    M + ' .tabbar a[aria-current="page"] .tb-fill{fill:var(--hl) !important;}' + M + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--panel) !important;}' +   // 12/09 지금 탭도 아이콘 안쪽은 포인트 색(모노는 지금 탭 바탕이 판 색)
+    M + ' .tabbar a[aria-current="page"] svg{color:var(--hl) !important;}' + M + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--panel) !important;}' +   // 12/09 고른 탭 그림은 포인트 색으로 꽉(모노는 칸 바탕이 판 색), 뚫는 곳은 판 색
     // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
     MM + ' .today-goal.is-done,' +
       M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +

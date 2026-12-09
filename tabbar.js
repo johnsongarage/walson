@@ -81,10 +81,10 @@
     // (2026-11-17 테마 ②는 아이콘 뒤 알약이었음 → 11/18 가르시아 "타원형인데 탭 전체를 모서리 둥근 사각형으로 채워 봐")
     '.tabbar a[aria-current="page"]::before{content:"";position:absolute;inset:5px 6px;border-radius:14px;background:var(--hl,#f2b52f);z-index:-1;}' +
     '.tabbar a:active{transform:scale(0.96);}' +
-    // 아이콘 안쪽 — 포인트 색(지금 탭은 바탕이 포인트 색이라 판 색으로)
-    '.tabbar .tb-fill{fill:var(--hl,#f2b52f);}' +
-    '.tabbar a[aria-current="page"] .tb-fill{fill:var(--panel,#fffaf3);}' +
-    '.tabbar .tb-line{fill:var(--panel,#fffaf3);}' +
+    // 아이콘(12/09 가르시아 "선택한 것만 꽉 채우기"): 안 고른 탭은 선만, 고른 탭은 안쪽까지 한 색으로 꽉 채우고
+    // 문·핀 동그라미·카드 속 사람만 칸 바탕색으로 뚫음 — 색 둘. 그림 색은 글자 색(지금 탭 칸이 포인트 색이면 진한 글씨색)
+    '.tabbar .tb-fill{display:none;}' +
+    '.tabbar a[aria-current="page"] .tb-fill{display:inline;fill:currentColor;}' +
     '.tabbar a[aria-current="page"] .tb-line{fill:var(--hl,#f2b52f);}' +
     // 베타 표시(12/06 가르시아 "베타버전인걸 표시해주고") — 탭 막대 왼쪽 위 작은 알약, 누르기는 통과
     '.tabbar-beta{position:absolute;top:-10px;left:10px;padding:1px 7px;border-radius:999px;pointer-events:none;' +
