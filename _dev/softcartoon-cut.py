@@ -18,7 +18,8 @@ NAMES = {
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
 SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
           ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'),
-          ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
+          ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
+          ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp')]   # 12/09 포메 샘플(꼬리콥터는 다시 받는 중)
 
 
 def ground(out):
@@ -91,7 +92,13 @@ for dog, kind, fn in SHEETS:
     out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
     for i, name in enumerate(NAMES[kind]):
         r, c = divmod(i, 3)
-        cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
+        if dog == 'bordercollie':
+            cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
+        else:   # 12/09 칸 경계를 넘어 그려 온 꼬리·머리(말티즈 배·잠)가 잘리지 않게 옆 칸으로 7% 넓혀 자름 — 옆 칸 부스러기는 key()가 가장 큰 덩어리만 남겨 뺌
+            m = int(W / 3 * 0.07)
+            y0, y1 = max(0, r * H // 3 - m), min(H, (r + 1) * H // 3 + m)
+            x0, x1 = max(0, c * W // 3 - m), min(W, (c + 1) * W // 3 + m)
+            cell = rgb[y0:y1, x0:x1]
         im = trim(Image.fromarray(ground(key(cell)), 'RGBA'))
         im.save(os.path.join(out, name + '.webp'), quality=90, method=6)
         info.setdefault(dog + '/' + kind, {})[name] = [im.width, im.height]
