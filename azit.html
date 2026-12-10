@@ -8661,6 +8661,57 @@
   setTimeout(devEnter, 1800);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(devEnter, 1400); });
 
+  // ── 집주인 개의 하루(12/10 가르시아 모델하우스 키워드 2 "집주인 개의 하루") ──
+  // 모델하우스 집주인 강아지가 처음 자리(pose)에서 잠깐 있다가 지금 시간대대로 자기 집을 오간다 — 아침 창가·주방 · 낮 놀기·낮잠 · 저녁 소파 · 밤 잠자리(Zzz).
+  // 손님(우리 개)이 들어오면 한마디로 맞음. 저장 안 함, 가게·편집·동작 줄이기엔 안 함
+  var HD = null;
+  var HD_PLAN = { morning: ['win', 'kitchen', 'play', 'rest'], day: ['play', 'rest', 'kitchen', 'win'], evening: ['rest', 'kitchen', 'win', 'play'], night: ['bed'] };
+  var HD_SAY = {
+    morning: { win: ['좋은 아침~ 오늘 날씨 어때?', '아침 햇살 좋다'], kitchen: ['아침밥 아직이야?', '킁킁, 아침 냄새'], play: ['아침 체조 하나 둘!'], rest: ['조금만 더 누워 있을래'] },
+    day: { play: ['놀자 놀자!', '이거 내 장난감이야'], rest: ['낮잠 딱 5분만…', '여기가 내 명당'], kitchen: ['간식 시간 아니야?'], win: ['저기 산책 가는 친구다!'] },
+    evening: { rest: ['오늘도 수고했어', '여기 앉아서 쉬자'], kitchen: ['저녁 냄새 난다…'], win: ['노을 예쁘다'], play: ['딱 한 판만 더!'] },
+    night: { bed: ['쉿, 이제 잘 시간', '하암… 잘 자'] }
+  };
+  var HD_HI = ['어서 와! 우리 집 구경해', '왔어? 편하게 둘러봐', '어서 와~ 여기가 우리 집이야'];
+  function hdSlot() { var hr = new Date().getHours(); return hr >= 22 || hr < 5 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'day' : 'evening'; }
+  function hdStart() {
+    HD = null;
+    if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return;
+    var slot = hdSlot();
+    HD = { slot: slot, n: Math.floor(Math.random() * HD_PLAN[slot].length), sleep: false, z: 0 };
+    if (slot === 'night') host.rest = 4;   // 밤엔 곧 잠자리로
+    setTimeout(function () { if (HD && view <= -2 && !reactDog) sayFor(host, HD_HI[Math.floor(Math.random() * HD_HI.length)], 2.6); }, 3800);
+  }
+  function hdSprite(kind) {
+    var taken = guest.seat ? guest.seat.id : null, list = sprites.filter(function (q) {
+      var it = AZ.byId(AZ.ITEMS, q.id); if (!it || q.id === taken) return false;
+      var r = REACT[q.id];
+      if (kind === 'kitchen') return ['house_fridge', 'house_lcounter', 'house_counter', 'house_hood', 'bowl', 'water_bowl', 'feeder_blue'].indexOf(q.id) >= 0;
+      if (kind === 'play') return (r && r[0] === 'play') || q.id === 'house_speaker' || q.id === 'house_speaker2';
+      if (kind === 'bed') return LIE_ON.indexOf(it.spr) >= 0;
+      return (LIE_ON.indexOf(it.spr) >= 0 || (SEATS[it.spr] && !RIDES[it.spr]));   // rest
+    });
+    if (!list.length && kind === 'bed') return hdSprite('rest');
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
+  function hdNext() {
+    if (!HD || !cur) return;
+    var plan = HD_PLAN[HD.slot], kind = plan[HD.n++ % plan.length], says = HD_SAY[HD.slot][kind] || ['킁킁'];
+    if (kind === 'win') { if (windowVisit(host)) { if (host.act) host.act.say = pick(says); return; } kind = 'rest'; says = HD_SAY[HD.slot].rest || says; }
+    var sp = hdSprite(kind);
+    if (!sp) { wander(host); return; }
+    goPlay(sp, host);
+    if (host.act) host.act.say = pick(says);
+    if (kind === 'bed') { HD.sleep = true; HD.z = 0; }
+  }
+  function hdTick(d, dt) {   // 걸음 틀에서(쉬는 동안) — 밤엔 잠자리에서 Zzz, 아니면 시간마다 다음 일
+    if (HD.sleep) {
+      if (d.seat && !moving(d) && !d.act) { var now = nowSec(); if (now >= HD.z) { fxAdd('zzz', 3); HD.z = now + 3; } }
+      return;
+    }
+    d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 8 + Math.random() * 5; hdNext(); }
+  }
+
   // ── 우리 개 데려오기(12/10 가르시아 "8번 5번 2번 1번 순으로" — 5: 모델하우스에 내 개를 데려와 보기) ──
   // 모델하우스를 구경하면 우리 개가 손님으로 문에서 들어와, 이 집 가구를 하나씩 써 본다(앉기·눕기·조르기·창가 구경).
   // 아직 없는 소품 앞에선 가끔 "내 방에도 있으면 좋겠다"(얻는 길은 소품을 누르면 — 8번). 아무것도 저장하지 않는다
@@ -8763,6 +8814,7 @@
         else if (d.idle) { d.idle = null; d.still = 0; }
         if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !DEV && !away && !brag && !standBy) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
         if (d.kid && !standBy && !PLAY && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 7 + Math.random() * 8; wander(d); } }   // 같이 사는 아이도 혼자 돌아다님
+        if (d === host && HD && view <= -2 && !drag && !fetchJob && !d.act) hdTick(d, dt);   // 모델하우스 집주인의 하루(12/10)
         if (d === guest && GT && view <= -2 && !drag && !fetchJob && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 5 + Math.random() * 4; guestNext(); } }   // 모델하우스 — 우리 개가 가구를 하나씩 구경(12/10)
       }
     });
@@ -8819,7 +8871,7 @@
     refreshModel(); ui();
     if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
-    guestTourStart();
+    guestTourStart(); hdStart();
     if (v === -1) setTimeout(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
