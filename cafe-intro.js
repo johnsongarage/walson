@@ -1,11 +1,13 @@
 /* 멍카페 시작 연출(12/08 가르시아 "게임 시작할 때 우리 강아지가 인트로로 5초 정도 → 매장 전환"):
-   아지트 화면 위 작은 네모 창 안에 바리스타가 된 우리 개(나비넥타이·명찰) 얼굴을 당겨 보이고,
+   아지트 화면 위 작은 네모 창 안에 카운터 뒤에 선 우리 개 얼굴을 당겨 보이고,
+   (12/10 가르시아 "베레모는 정면도 잘 안 맞고 사용자 사진에 얹으면 엉망 · 넥타이도 알 길이 없어" → "그렇게 고쳐서 배포해줘":
+    우리 개에게는 아무것도 입히지 않는다 — 사장 느낌은 앞을 가리는 카운터·잔, 창 위 명찰 카드, 혼잣말로. 예전 베레모·나비넥타이·명찰은 dressed()에서 뺌)
    피크타임을 혼자 쳐내는 한두 마디 → 몸 전체로 줌아웃 → 창이 닫히며 3·2·1 → 게임 시작.
    azit.html은 WalsonCafeIntro.play({ img, px, head, name, stage, lines })만(lines — 혼잣말 두 마디, 없으면 TALKS에서) 부른다 — 끝나면 Promise가 풀림.
    창·말·카운트다운은 이 파일 한 곳. 누르면 바로 3·2·1로. 동작 줄이기면 당기기·흔들림 없이 차례만. */
 (function () {
   var V = '1';
-  var BOW = 'icons/soft/shop/bow.webp?v=' + V, TAG = 'icons/soft/shop/tag.webp?v=' + V, BERET = 'icons/soft/shop/beret.webp?v=' + V;   // 베레모(12/09 가르시아 "바리스타 모자 베레모로")
+  var CUP = 'icons/soft/shop/latte.webp?v=' + V;   // 카운터 위 잔
   var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 피크타임 혼잣말 — 한 판에 두 마디(큰소리 → 허둥지둥), 성격 다섯 중 아무거나(12/09 가르시아 "2문장으로 · 견종별로 하지 말고 랜덤")
   var TALKS = [
@@ -29,7 +31,8 @@
       '.ci-win.on { transform: scale(1); opacity: 1; }',
       '.ci-win.off { transform: scale(.35) translateY(30%); opacity: 0; transition: transform .45s ease-in, opacity .4s ease-in; }',
       '.ci-win canvas { display: block; width: 100%; height: 100%; }',
-      '.ci-tagline { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: rgba(255,247,234,.92); white-space: nowrap; text-align: center; font: 900 14px/1 Pretendard, system-ui, sans-serif; color: #7a4a2a; letter-spacing: .04em; }',
+      '.ci-tagline { position: absolute; left: 10px; top: 10px; padding: 6px 12px 7px 10px; border-radius: 10px; background: #fff7ea; border: 2px solid #c98b55; box-shadow: 0 2px 0 #a8693a; white-space: nowrap; text-align: left; font: 900 16px/1.1 Pretendard, system-ui, sans-serif; color: #5a3a22; transform: rotate(-3deg); }',
+      '.ci-tagline small { display: block; font: 800 12px/1.2 Pretendard, system-ui, sans-serif; color: #a8693a; letter-spacing: .06em; }',
       '.ci-say { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #3a2a1e; font: 800 16px/1.35 Pretendard, system-ui, sans-serif; text-align: center; word-break: keep-all; box-shadow: 0 3px 10px rgba(0,0,0,.18); transform: scale(.85); opacity: 0; transition: transform .18s, opacity .18s; }',
       '.ci-say.on { transform: scale(1); opacity: 1; }',
       '.ci-say::after { content: ""; position: absolute; left: 50%; top: -9px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }',
@@ -41,8 +44,9 @@
     document.head.appendChild(s);
   }
 
-  // 우리 개 + 나비넥타이 + 명찰 한 장(원래 크기 그림 좌표) — 머리(head: hx·hy·hw 비율) 아래 턱 자리에
+  // 우리 개 한 장(원래 크기 그림 좌표) — 머리(head: hx·hy·hw 비율)로 턱·얼굴 자리만 셈. 옷·장식은 입히지 않음(12/10)
   function dressed(o, bow, tag, U, beret) {
+    bow = tag = beret = null;
     var im = o.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     var hd = o.head || { hx: 0.5, hy: 0.04, hw: 0.7 };
     var hx = hd.hx * w, hw = hd.hw * w;
@@ -76,21 +80,21 @@
       g.save(); g.translate(rx, rb); g.rotate(0.12 + (hd.a || 0));
       g.drawImage(beret, -rw / 2, -rh, rw, rh); g.restore();
     }
-    return { c: c, U: U, w: w, h: h + pad, fx: hx, fy: pad + (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
+    return { c: c, U: U, w: w, h: h + pad, fx: hx, fy: pad + (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h), chin: pad + chin, hw: hw };   // 얼굴~턱 아래 가운데·그 칸 크기
   }
 
   function play(o) {
     o = o || {};
     if (!o.img || !(o.img.naturalWidth || o.img.width)) return countOnly(o);
     css();
-    return Promise.all([load(BOW), load(TAG), load(BERET)]).then(function (a) {
-      var bow = a[0], tag = a[1], beret = a[2];
+    return Promise.all([load(CUP)]).then(function (a) {
+      var cup = a[0], bow = null, tag = null, beret = null;
       return new Promise(function (done) {
         var bg = document.createElement('div'); bg.className = 'ci-bg';
         bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '멍카페 영업 준비');
         var win = document.createElement('div'); win.className = 'ci-win';
         var cv = document.createElement('canvas'), S = Math.min(window.devicePixelRatio || 1, 3);
-        var line = document.createElement('div'); line.className = 'ci-tagline'; line.textContent = '바리스타 ' + (o.name || '우리 개');
+        var line = document.createElement('div'); line.className = 'ci-tagline'; line.innerHTML = '<small>멍카페 사장</small>'; line.appendChild(document.createTextNode('바리스타 ' + (o.name || '우리 개')));
         var say = document.createElement('div'); say.className = 'ci-say';   // 타자 중 글자마다 읽히지 않게 알림 칸(aria-live)은 두지 않음 — 다 쓴 문장은 aria-label
         var num = document.createElement('div'); num.className = 'ci-num';
         win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
@@ -121,8 +125,20 @@
           g.fillStyle = '#efdcc2'; for (var s = 0; s < 6; s++) g.fillRect(0, W * (0.62 + s * 0.08), W, W * 0.04);   // 바닥 줄
           g.save(); g.translate(W / 2, W * (zoomOn ? 0.44 + 0.03 * e : 0.47) + bob); g.rotate(rot); g.scale(z, z); g.translate(-cx, -cy);
           g.imageSmoothingEnabled = !o.px; g.drawImage(D.c, 0, 0, D.w, D.h);
+          counter(g);
           g.restore();
           if (phase !== 'gone') raf = requestAnimationFrame(draw);
+        }
+        // 카운터 — 우리 개 앞(그림 좌표), 윗면이 턱 조금 아래라 가슴부터 가림 · 위에 잔 하나(12/10 — 옷 대신 '카운터 뒤 사장')
+        function counter(g) {
+          var top = Math.min(D.h * 0.86, D.chin + D.hw * 0.32), L = -D.w * 0.9, R = D.w * 1.9, th = D.hw * 0.16, bot = D.h * 1.6;
+          g.imageSmoothingEnabled = true;
+          g.fillStyle = '#8a5530'; g.fillRect(L, top + th, R - L, bot - top - th);   // 앞판
+          g.fillStyle = 'rgba(255,255,255,.07)'; for (var k = 0; k < 4; k++) g.fillRect(L, top + th + (bot - top) * (0.12 + k * 0.2), R - L, D.hw * 0.025);   // 나뭇결 줄
+          g.fillStyle = '#c98b55'; g.fillRect(L, top, R - L, th);   // 윗판
+          g.fillStyle = '#e3ad78'; g.fillRect(L, top, R - L, th * 0.3);
+          g.fillStyle = '#5a3a22'; g.fillRect(L, top + th, R - L, D.hw * 0.02);
+          if (cup) { var cw = D.hw * 0.5, ch = cw * cup.height / cup.width; g.drawImage(cup, D.fx + D.hw * 0.62, top - ch * 0.86, cw, ch); }
         }
         function speak(i) {   // 타자 치듯 한 글자씩(12/09 가르시아 "인트로 글씨를 타자치는 효과로") — 남은 글자는 숨겨 둬 말풍선 크기는 처음부터 그대로
           say.classList.remove('on');
