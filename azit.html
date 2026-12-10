@@ -1161,7 +1161,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=8"></script>
+<script src="showrooms-data.js?v=9"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=2"></script>
 <script src="dog-anchor.js?v=2"></script>
@@ -2431,7 +2431,7 @@
       GARLAND_AT = W(win.side, (win.u0 + win.u1) / 2, Math.min(KIT.hh - 16, win.h1 + 22));
     } else { WIN_BOX = [-99, -99, 0, 0]; GARLAND_AT = W('R', KIT.FI / 2, KIT.hh - 24); }
     var du = door ? (door.u0 + door.u1) / 2 : 3.5 * C, dside = door ? door.side : 'L';
-    KIT.door = door;
+    KIT.door = door; KIT.win = win;
     DOOR_U = door && door.side === 'L' ? [door.u0 - 2, door.h1] : [9999, 0];
     var pts = [];
     for (var k = 0; k < 5; k++) pts.push(dside === 'L' ? P(1 + 6 * k, du - 2 * k) : P(du - 2 * k, 1 + 6 * k));
@@ -5874,7 +5874,10 @@
     // 12/10 모델하우스 — 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10): 가구는 우리 개가 쓴다. 소파는 가운데 방석에 올라앉음(SEATS)
     house_sofa: ['rest', '내 소파! 여기가 명당이야'], house_bed_round: ['rest', '폭신폭신, 내 침대'], house_bed_square: ['rest', '폭신폭신, 내 침대'],
     house_bed_flat: ['rest', '여기서 한숨 잘까'], house_bed_fluffy: ['rest', '복슬복슬, 쏙!'],
-    house_speaker: ['play', '쿵짝쿵짝 ♪'], house_speaker2: ['play', '쿵짝쿵짝 ♪']
+    house_speaker: ['play', '쿵짝쿵짝 ♪'], house_speaker2: ['play', '쿵짝쿵짝 ♪'],
+    // 주방 — 앞에서 고개 까딱 조르기(eat)
+    house_lcounter: ['eat', '킁킁, 맛있는 냄새! 한 입만?'], house_counter: ['eat', '킁킁, 맛있는 냄새! 한 입만?'],
+    house_fridge: ['eat', '여기 간식 있는 거 다 알아'], house_hood: ['look', '오늘 메뉴 뭐야?'], house_table: ['look', '밥 먹을 시간이야?']
   };
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
@@ -5924,9 +5927,9 @@
     var c1 = clampFloor(right ? { i: p.i + k, j: p.j - k } : { i: p.i - k, j: p.j + k });
     return { i: c1.i, j: c1.j, fx: ix };
   }
-  function goPlay(s) {
+  function goPlay(s, whoIn) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
-    var who = view === -1 ? ctlDog() : guest, r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
+    var who = whoIn || (view === -1 ? ctlDog() : guest), r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
     var brew = it.id === 'coffee_machine', cupOn = brew && view === -1 && cupsFull();   // 12/01 저녁 — 내리는 모습·주변에 나오는 커피는 늘(친구 방·모델하우스도), 잔 소품이 느는 건 내 방에서 다섯 잔 전까지만   // 커피 머신 — 잔이 다섯 다 찼으면 내리지 않고 한마디만(12/01)
     if (cupOn) r = ['look', '커피잔이 다섯 잔 다 찼어! 집사, 식기 전에 마셔'];
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
@@ -5975,7 +5978,10 @@
     // 가리개 laundry_basket_win(바구니 안쪽 입구 — _dev/azit-house-items.py)는 들어가고 나올 때만
     laundry_basket: { cx: 18.5, crown: 7, chin: 23, fw: 22, rim: 21, seat: [19, 34], win: 'laundry_basket_win', roll: [0, 0], over: true } };
   if (SOFT) SEATS.sofa_bed = [46, 40];
-  SEATS.house_sofa = [48, 54];   // 12/10 소파(118×96 칸) — 가운데 방석 앞쪽, 다리는 방석 앞턱에 가려짐
+  SEATS.house_sofa = [49, 61];   // 12/10 소파(118×96 칸) — 가운데 방석 앞턱에 발을 걸침
+  // 앉을 때 가라앉는 점(없으면 SINK) — 12/10 가르시아 "소파에 앉을때 어색하게 짤리는거": 깊게 가라앉으면 몸이 방석 앞턱에서 가로로 싹둑 잘려
+  // 보여서, 넓고 높은 소파는 방석 앞턱에 발만 걸치게(조금만 가라앉음 — 발끝만 가려짐)
+  var SEAT_SINK = { house_sofa: 2 };
   SEATS.house_bed_round = [23, 15]; SEATS.house_bed_square = [23, 17]; SEATS.house_bed_flat = [21, 15]; SEATS.house_bed_fluffy = [21, 15];   // 12/10 개 침대 넷(_dev/house-items.py) — 윗면 가운데
   SEATS.park_bench = [34, 43];   // 12/09 공원 벤치(72×73 칸 — 세로 1.07배로 2:1) — 앉는 널 가운데, 다리는 앞 널에 가려짐   // 12/07 빈티지 소파(가르시아 "그대로 쓰게" — 72×66 칸, 꽃무늬 방석 가운데)
   // 12/07 크림 유모차(가르시아 "그대로 써" — 카툰 시험) — 바구니 입구 앞 테두리 안쪽 선이 턱(가운데 27.8점), 창은 _dev/stroller-win.py
@@ -6021,7 +6027,7 @@
     if (rd && sk !== 1) rd = { cx: K2(rd.cx), crown: K2(rd.crown), chin: K2(rd.chin), fw: K2(rd.fw || 0), over: rd.over, rim: K2(rd.rim), roll: rd.roll, win: rd.win, seat: [K2(rd.seat[0]), K2(rd.seat[1])] };
     var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : [K2(st[0]), K2(st[1])], sy = y0 + sp[1];
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
-    return { id: it.id, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
+    return { id: it.id, sink: SEAT_SINK[it.spr] != null ? SEAT_SINK[it.spr] : SINK, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
       ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir, mk: mir && SR !== SL ? SR - SL : 0, ax: q.x } : null };
   }
@@ -6184,7 +6190,7 @@
     var h = r.dogs && r.dogs.host; if (h) { d.i = d.ti = h[0]; d.j = d.tj = h[1]; }
     var po = r.pose || {}; d.flip = !!po.flip; d.rest = 14;
     var it = po.seat && AZ.byId(AZ.ITEMS, po.seat), st = it && cur && cur.items.indexOf(it.id) >= 0 ? seatOf(it) : null;
-    if (st) { d.seat = st; d.mode = 'sit'; d.modeT0 = 0; d.sink = SINK; d.hopK = 1; d.i = d.ti = st.at.i; d.j = d.tj = st.at.j; }
+    if (st) { d.seat = st; d.mode = 'sit'; d.modeT0 = 0; d.sink = st.sink; d.hopK = 1; d.i = d.ti = st.at.i; d.j = d.tj = st.at.j; }
     staticDirty = true; kick();
   }
   function seatItems(o) {   // 이 방에서 앉을(탈) 수 있는 소품
@@ -8036,7 +8042,7 @@
         var was = RL.kind(); RL.wear(x[0]);
         if (x[0] !== was) {   // 역할 소품(11/30 사장님 책상·커피 머신)이 그 자리에서 바로 생기고 빠지게 — 빠진 소품에서 놀던 중이면 멈춘다
           prog = AZ.progress(); refreshModel(); tray(); fillEdit();
-          [host, guest].forEach(function (d) { if (d && d.act && d.act.id && cur.items.indexOf(d.act.id) < 0) stopAct(d); });
+          [host, guest].forEach(function (d) { if (d && d.act && d.act.id && d.act.id !== 'window' && cur.items.indexOf(d.act.id) < 0) stopAct(d); });
           kick();
         }
         rolePicker(); signBtn(); outfitSync().then(function () { ui(); });
@@ -8150,8 +8156,29 @@
   function moving(d) { var di = d.ti - d.i, dj = d.tj - d.j; return di * di + dj * dj > 0.04; }
   // 내 방에선 우리 개가 가끔 혼자 돌아다닌다(C안) — 빈 바닥 몇 곳 중에서. 친구 방·모델하우스는 그 자리에(꾸민 것이 가려지지 않게)
   var SPOTS = [[30, 30], [50, 40], [58, 54], [44, 66], [78, 42], [26, 46], [70, 30], [86, 44]];
+  function seatSink(d) { return d.seat && d.seat.sink != null ? d.seat.sink : SINK; }
+  // 12/10 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10) — 혼자 돌아다니다 가끔 자기 가구로 간다: 소파·침대에 앉기 · 주방 앞 조르기 · 스피커 · 창가 구경
+  var HOME_GO = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2'];
+  var WIN_SAY = ['바깥 구경 중…', '저기 산책 가는 친구다!', '오늘 날씨 좋다', '킁킁, 바깥 냄새'];
+  function windowVisit(d) {   // 창 아래 바닥에 가서 올려다봄(조각 방만 — 창 자리를 앎)
+    var w = KIT && KIT.win; if (!w) return false;
+    var m = (w.u0 + w.u1) / 2, c = clampFloor(w.side === 'R' ? { i: m, j: 9 } : { i: 9, j: m });
+    stopAct(d); d.ti = c.i; d.tj = c.j;
+    d.act = { id: 'window', kind: 'look', say: WIN_SAY[Math.floor(Math.random() * WIN_SAY.length)], fx: WIN_BOX[0] + WIN_BOX[2] / 2, on: false, seat: null };
+    kick(); return true;
+  }
+  function homeVisit(d) {
+    if (!cur || Math.random() > 0.35) return false;
+    var ids = cur.items.filter(function (id) { return HOME_GO.indexOf(id) >= 0; }), n = ids.length + (KIT && KIT.win ? 1 : 0);
+    if (!n) return false;
+    var k = Math.floor(Math.random() * n);
+    if (k >= ids.length) return windowVisit(d);
+    var q = sprites.filter(function (x) { return x.id === ids[k]; })[0]; if (!q) return false;
+    goPlay(q, d); return true;
+  }
   function wander(d) {
-    if (d === host && playDeskGo()) return;   // 개사장은 가끔 스스로 책상에 가서 앉는다(상황극 낮잠의 시작 자리)
+    if (d === host && playDeskGo()) return;
+    if (homeVisit(d)) return;   // 개사장은 가끔 스스로 책상에 가서 앉는다(상황극 낮잠의 시작 자리)
     var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 });
     d.ti = c.i; d.tj = c.j;
   }
@@ -8171,11 +8198,11 @@
       if (d.mode === 'hopout') { hopOutStep(d, now); return; }
       if (d.mode === 'sit') {
         if (moving(d)) { d.mode = 'stand'; d.modeT0 = now; }   // 가야 할 곳이 생기면 먼저 일어난다
-        else d.sink = SINK * Math.min(1, (now - d.modeT0) / 0.25);
+        else d.sink = seatSink(d) * Math.min(1, (now - d.modeT0) / 0.25);
       }
       if (d.mode === 'stand') {
         var ku = (now - d.modeT0) / 0.15;
-        if (ku < 1) { d.sink = SINK * (1 - ku); d.frame = 0; return; }
+        if (ku < 1) { d.sink = seatSink(d) * (1 - ku); d.frame = 0; return; }
         d.sink = 0; d.mode = null;
         if (d.seat && d.seat.ride) {   // 개모차 — 살짝 웅크렸다가 창에서 쏙 올라와 앞으로 뛰어내린다(rideDraw, 다 내릴 때까지 seat 그대로)
           d.mode = 'hopout'; d.modeT0 = now; d.hopK = 0; d.hopFrom = { i: d.i, j: d.j }; d.hopTo = d.seat.front; return;
