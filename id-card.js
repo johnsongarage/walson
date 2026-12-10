@@ -250,7 +250,7 @@
     ctx.beginPath(); ctx.moveTo(96, 268); ctx.lineTo(W - 96, 268); ctx.stroke();
 
     // 사진
-    var px = PHOTO_BOX.x, py = PHOTO_BOX.y, pw = PHOTO_BOX.w, ph = PHOTO_BOX.h, img = opts.photo || null;
+    var px = PHOTO_BOX.x, py = PHOTO_BOX.y, pw = PHOTO_BOX.w, ph = PHOTO_BOX.h, img = opts.photo || null, art = !img && opts.art ? opts.art : null;
     roundRect(ctx, px, py, pw, ph, 36);
     ctx.fillStyle = '#f3ddd2';
     ctx.fill();
@@ -262,6 +262,10 @@
       var dw = img.width * scale, dh = img.height * scale;
       ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
       ctx.restore();
+    } else if (art) {   // 12/10 사진이 없으면 우리 개 그림(사진으로 그린 캐릭터 또는 견종 카툰) — 자르지 않고 칸 안에 온몸
+      ctx.fillStyle = '#f7efe4'; roundRect(ctx, px, py, pw, ph, 36); ctx.fill();
+      var ak = Math.min((pw - 40) / art.width, (ph - 40) / art.height), aw = art.width * ak, ah = art.height * ak;
+      ctx.drawImage(art, px + (pw - aw) / 2, py + ph - 20 - ah, aw, ah);
     } else {
       ctx.fillStyle = '#b8563a';
       ctx.textAlign = 'center';
@@ -291,12 +295,14 @@
     ctx.fillText(name, tx - 4, 482);
 
     // 신호등 문구 띠 — 색 이름("초록불" 등)은 쓰지 않는다(2026-11-16 가르시아 "공간 낭비"). 띠 전체를 안내 문구에.
+    // 12/10 인사 신호를 안 골랐으면 띠를 그리지 않는다 — 예전엔 가게 지킴이 기본값("가게를 지키고 있어요")이 찍혔다
+    var sigLine = (window.DogTags && DogTags.lineFor(profile)) || (profile.signal ? sig.line : '');
+    if (sigLine) {
     roundRect(ctx, tx, 532, maxW, 132, 30);
     ctx.fillStyle = sig.color;
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     // 한 줄 소개 태그를 골랐으면 기본 문구 대신(dog-tags.js)
-    var sigLine = (window.DogTags && DogTags.lineFor(profile)) || sig.line;
     var bandW = maxW - 72, bandMid = 532 + 66;
     var lineSize = fitText(ctx, sigLine, bandW, 54, 800);
     ctx.textBaseline = 'middle';
@@ -316,6 +322,7 @@
       ctx.font = font(800, two);
       ctx.fillText(l1, tx + 36, bandMid - two * 0.58 + 2);
       if (l2) ctx.fillText(l2, tx + 36, bandMid + two * 0.58 + 2);
+    }
     }
     ctx.textBaseline = 'alphabetic';
 
@@ -671,7 +678,7 @@
     out.width = OW; out.height = OH;
     var ctx = out.getContext('2d');
     var sig = SIGNALS[profile.signal] || SIGNALS.none, cc = cardColor(profile), st = x.stats || null;
-    var sigLine = (window.DogTags && DogTags.lineFor(profile)) || sig.line;
+    var sigLine = (window.DogTags && DogTags.lineFor(profile)) || (profile.signal ? sig.line : '');
     exportBase(ctx, OW, OH, cc);
     out._photoBox = null;
     var k = 960 / W;
@@ -689,7 +696,7 @@
       ctx.fillStyle = g; ctx.fillRect(px, py + ph - 200, pw, 200);
       ctx.restore();
       ctx.lineWidth = 10; ctx.strokeStyle = cc; roundRect(ctx, px, py, pw, ph, 44); ctx.stroke();
-      pill(ctx, px + 36, py + ph - 100, sigLine, sig.color, '#ffffff', 34);
+      if (sigLine) pill(ctx, px + 36, py + ph - 100, sigLine, sig.color, '#ffffff', 34);
       out._photoBox = { x: px, y: py, w: pw, h: ph };
       // 이름 + 등급 도장
       ctx.textAlign = 'left'; ctx.fillStyle = INK;
@@ -926,6 +933,6 @@
     W: W, H: H, SIGNALS: SIGNALS, SHARE_URL: SHARE_URL, SHARE_URL_TEXT: SHARE_URL_TEXT, PHOTO_BOX: PHOTO_BOX, cardQrText: cardQrText, cardNoText: cardNoText,
     CARD_COLORS: CARD_COLORS, cardColor: cardColor, infoBits: infoBits, drawKeyringBack: drawKeyringBack,
     drawFront: drawFront, drawBack: drawBack, composeExport: composeExport, myStats: myStats, openEditor: openEditor, framedPhoto: framedPhoto,
-    loadImage: loadImage, fontsReady: fontsReady, todayText: todayText, dateText: dateText
+    SIGNALS: SIGNALS, loadImage: loadImage, fontsReady: fontsReady, todayText: todayText, dateText: dateText
   };
 })();
