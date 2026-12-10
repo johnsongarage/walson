@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>왈슨 · 보여 주기</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="theme-black.css?v=7"><script src="theme.js?v=37"></script>
+<style>
+  /* 길에서 만난 견주에게 휴대폰을 돌려 보여 주는 한 장(12/10). 글씨는 크게 — 50대 견주 기준 */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, sans-serif;
+    -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); }
+  .hook { font-size: 30px; font-weight: 900; line-height: 1.25; margin: 6px 0 18px; letter-spacing: -0.5px; }
+  .hook em { font-style: normal; background: var(--hl); color: var(--hl-ink, var(--ink)); padding: 0 6px; border-radius: 6px; }
+  .sec { margin: 0 0 22px; }
+  .lead { font-size: 20px; font-weight: 800; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid div { background: var(--panel); border: 1px solid var(--line-soft, var(--line)); border-radius: 12px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  .grid img { width: 86%; height: 86%; object-fit: contain; }
+  .room { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--line-soft, var(--line)); }
+  .note { font-size: 16px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.5; }
+  .qrbox { background: #fff; border-radius: 16px; padding: 16px; text-align: center; border: 2px solid var(--line); }
+  .qrbox #qr { width: 72%; max-width: 280px; margin: 0 auto; }
+  .qrbox #qr svg { width: 100%; height: auto; display: block; }
+  .qrbox p { color: #222; font-size: 18px; font-weight: 800; margin: 10px 0 2px; }
+  .qrbox small { color: #555; font-size: 15px; }
+  .brand { text-align: center; margin-top: 22px; }
+  .brand b { display: block; font-size: 22px; letter-spacing: 4px; font-weight: 900; }
+  .brand span { font-size: 15px; color: var(--ink-soft); }
+  /* QR 크게 — 누르면 화면 가득 */
+  #big { position: fixed; inset: 0; background: #fff; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; }
+  #big.on { display: flex; }
+  #big div { width: 86vmin; } #big svg { width: 100%; height: auto; display: block; }
+  #big p { color: #222; font-size: 20px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hook" id="hook"></div>
+
+  <div class="sec">
+    <p class="lead">사진 한 장이면 우리 개가 이렇게</p>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="sec">
+    <p class="lead">산책하면 방이 채워져요</p>
+    <img class="room" src="og/walson-og-azit.png" alt="빈 방이 산책으로 가구가 채워진 방이 된 모습">
+  </div>
+
+  <div class="sec">
+    <p class="lead">산책 한 번에 별 하나</p>
+    <p class="note">한 달 걸으면 밤하늘에 우리 개 별자리가 떠요.</p>
+  </div>
+
+  <div class="qrbox" id="qrbox">
+    <div id="qr"></div>
+    <p>카메라로 찍으면 바로 열려요</p>
+    <small>설치·가입 없이 · 누르면 크게</small>
+  </div>
+
+  <div class="brand"><b id="bn"></b><span id="bt"></span></div>
+</div>
+<div id="big"><div id="qr2"></div><p>카메라로 찍어 주세요</p></div>
+
+<script src="site-config.js?v=15"></script>
+<script src="vendor/qrcode/qrcode.js?v=1.4.4-u8"></script>
+<script>
+(function () {
+  var C = window.WALSON_CONFIG || {};
+  var B = C.brand || {}, P = C.promo || {};
+  // 홍보 두 줄·훅은 site-config.js 한 곳에서
+  document.getElementById('bn').textContent = B.name || '';
+  document.getElementById('bt').textContent = B.tagline || '';
+  var hook = P.hook || [], em = P.hookEm || '';
+  var h = document.getElementById('hook');
+  hook.forEach(function (line, i) {
+    var d = document.createElement('div');
+    var k = em ? line.indexOf(em) : -1;
+    if (k >= 0) {
+      d.appendChild(document.createTextNode(line.slice(0, k)));
+      var e = document.createElement('em'); e.textContent = em; d.appendChild(e);
+      d.appendChild(document.createTextNode(line.slice(k + em.length)));
+    } else d.textContent = line;
+    h.appendChild(d);
+  });
+
+  // 많이 키우는 견종부터 아홉
+  var DOGS = ['maltese', 'poodle', 'pom', 'bichon', 'chihuahua', 'shiba', 'golden', 'corgi', 'frenchie'];
+  var g = document.getElementById('grid');
+  DOGS.forEach(function (id) {
+    var d = document.createElement('div'), im = new Image();
+    im.src = 'icons/soft/dex/' + id + '.webp'; im.alt = ''; im.loading = 'lazy';
+    d.appendChild(im); g.appendChild(d);
+  });
+
+  // 왈슨이 내놓는 링크 QR(명함·카운터와 같은 종류) — 길에서 만난 사람 유입은 from=street
+  var url = (C.appUrl || 'https://johnsongarage.co.kr/walson') + '/?from=street';
+  function draw(el) {
+    if (!window.qrcode) { el.textContent = url; return; }
+    var q = qrcode(0, 'M'); q.addData(url); q.make();
+    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  }
+  draw(document.getElementById('qr')); draw(document.getElementById('qr2'));
+  var big = document.getElementById('big');
+  document.getElementById('qrbox').onclick = function () { big.classList.add('on'); };
+  big.onclick = function () { big.classList.remove('on'); };
+})();
+</script>
+</body>
+</html>
