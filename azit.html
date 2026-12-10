@@ -1178,8 +1178,8 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=10"></script>
 <script src="ride-data.js?v=1"></script>
-<script src="dog-anchor-data.js?v=2"></script>
-<script src="dog-anchor.js?v=2"></script>
+<script src="dog-anchor-data.js?v=3"></script>
+<script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
 <script src="azit-room.js?v=79"></script>
@@ -6525,6 +6525,7 @@
     }
     return clampFloor(p0 && p0.i != null ? p0 : { i: it.i, j: it.j });
   }
+  if (/[?&]fetchtry=1/.test(location.search)) window.__walsonFetchTry = function (id) { throwTo(id || 'ball_tennis', carryTarget()); };
   function carryTarget() { return clampFloor({ i: 12 + Math.random() * 66, j: 12 + Math.random() * 60 }); }
   function startCarry(id) {
     var it = AZ.byId(AZ.ITEMS, id), d = fetcher(); if (!it || !cur) return;
@@ -6681,17 +6682,36 @@
     if (!ballSmall[key]) ballSmall[key] = smallCopy(src, Math.max(1, Math.round(spr.width * Z * k)), Math.max(1, Math.round(spr.height * Z * k)));
     return ballSmall[key];
   }
-  function mouthAt(d, dogId, top) {   // 입 자리(턱 조금 위) — 문 공·얻어 온 간식이 같이 쓴다
+  function mouthAt(d, dogId, top) {   // 입 자리 — 문 공·얻어 온 간식이 같이 쓴다
     var b = d.box; if (!b) return null;
-    var fc = RIDE_FACE[dogId], hd = heads[dogId];
+    // 12/10 가르시아 "걷는 동작이 생기면서 물체랑 입이 안 맞아 — 입 위치 주변에 물체를 매칭": 지금 그린 컷(d.cutId — 걷기·웃기·킁킁)의 부착 자리에서 입을 읽는다
+    var ca = heads[d.cutId || dogId], mo = window.WalsonAnchor && WalsonAnchor.mouth ? WalsonAnchor.mouth(ca) : null;
+    if (mo) {
+      var fl = d.flip ? -1 : 1, sd = ca.dir === 'r' ? fl : ca.dir === 'l' ? -fl : 0;
+      return { x: b.x + (d.flip ? 1 - mo.x : mo.x) * b.w, y: top + mo.y * b.h, hw: (ca.hw || 0.3) * b.w, sd: sd, a: ca.a ? (d.flip ? -ca.a : ca.a) : 0, an: true };
+    }
+    var fc = RIDE_FACE[dogId], hd = heads[dogId];   // 예전 — 앉은 그림 얼굴 표·머리 자리 어림(도트 그림)
     if (!fc) fc = hd ? [hd.hx, hd.hy, Math.min(0.75, hd.hy + 0.32)] : [0.5, 0.05, 0.4];
-    return { x: b.x + (d.flip ? 1 - fc[0] : fc[0]) * b.w, y: top + (fc[2] - (fc[2] - fc[1]) * 0.18) * b.h };
+    return { x: b.x + (d.flip ? 1 - fc[0] : fc[0]) * b.w, y: top + (fc[2] - (fc[2] - fc[1]) * 0.18) * b.h, hw: (hd && hd.hw ? hd.hw : 0.5) * b.w, sd: 0, a: 0 };
   }
-  function drawCarried(d, dogId, top) {   // 입(턱 조금 위) — 개모차 얼굴 자리 표(RIDE_FACE)·사진 강아지는 머리 자리에서 어림
+  // 문 물건 자리(12/10): 입에 가로로 물려 아래로 조금 처지게 — 옆모습은 보는 쪽으로 반 칸 나가고, 크기는 머리 너비를 넘지 않게(작은 개가 큰 공을 삼킨 듯 보이지 않게),
+  // 머리 기울기(a)대로 돌림. 입 앞쪽 반은 위에 그려도 되지만 그림 한 장이라 통째로 입 위에 — 입 선이 물건에 덮여 '문' 것처럼 보임
+  function carryPlace(m, w, h) {
+    var k = Math.min(1, (m.hw * (m.sd ? 0.8 : 0.7)) / Math.max(1, w)); w *= k; h *= k;
+    return { x: m.x + m.sd * w * 0.22, y: m.y + h * (m.an ? 0.18 : 0), w: w, h: h, a: m.a };
+  }
+  function drawAtMouth(c, m, w, h, smooth) {
+    var p = carryPlace(m, w, h);
+    ctx.save(); ctx.imageSmoothingEnabled = smooth;
+    if (smooth) ctx.imageSmoothingQuality = 'high';
+    ctx.translate(p.x, p.y); if (p.a) ctx.rotate(p.a);
+    ctx.drawImage(c, -p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+  }
+  function drawCarried(d, dogId, top) {   // 입 — 지금 컷의 입 자리(부착 자리 표·잰 값), 없으면 개모차 얼굴 자리 표(RIDE_FACE)·머리 자리 어림
     var f = fetchJob, b = d.box; if (!b || !f || !f.spr) return;
-    var m = mouthAt(d, dogId, top), mx = m.x, my = m.y;
-    var sm = ballSmallOf(f.spr, (TOSS[f.id] || {}).carry), w = sm.width / Z, h = sm.height / Z;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(sm, Math.round((mx - w / 2) * Z) / Z, Math.round((my - h / 2) * Z) / Z, w, h);
+    var m = mouthAt(d, dogId, top); if (!m) return;
+    var sm = ballSmallOf(f.spr, (TOSS[f.id] || {}).carry);
+    drawAtMouth(sm, m, sm.width / Z, sm.height / Z, true);
   }
   // ── 집어서 던지기(12/03 가르시아 "공 같은 건 집어서 던져야 하잖아 — 지금은 그냥 굴러가 버려, 던질 수 있는 거 전부") ──
   // 놀기 화면에서 공·장난감(BALLS)을 누른 채 움직이면 손에 들려 손가락을 따라온다(바닥엔 그림자). 떼는 순간 손가락이 가던 쪽·빠르기대로 날아가고
@@ -7323,7 +7343,7 @@
     if (brag.phase === 'eat' && nowSec() - brag.t0 > 0.3) return;   // 냠 — 고개 숙이면 사라짐
     var m = mouthAt(d, dogId, top); if (!m) return;
     var c = treatPic(brag.tr);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(m.x - c.width / 2), Math.round(m.y - c.height / 2), c.width, c.height);
+    drawAtMouth(c, m, c.width, c.height, false);
   }
   function doorQ() { return clampFloor(unP(DOOR_PT[0], DOOR_PT[1])); }
   function awayAlpha() {
@@ -7508,7 +7528,8 @@
   // 시험: azit.html?play=nap|feast|steal — 역할·소품이 없어도 그 판에서만 책상·간식 통을 잠깐 놓고(저장 안 함) 돌리고, 끝나면 5초 뒤 다시.
   var PLAY = null, PLAY_KEY = 'walson_play_v1', PLAY_EXTRA = [], PLAY_REPORT = null;
   var PLAY_TEST = (/[?&]play=([a-z_]+)/.exec(location.search) || [])[1] || null;
-  var PLAY_DOG = PLAY_TEST && (/[?&]dog=([a-z_]+)/.exec(location.search) || [])[1] || null;   // 시험 판 — 그 판에서만 이 강아지로(저장 안 함)
+  var FETCH_TRY = /[?&]fetchtry=1/.test(location.search);   // 12/10 시험 — 입에 문 장난감 자리 보기(azit.html?fetchtry=1&dog=견종 → 콘솔 __walsonFetchTry('ball_tennis'))
+  var PLAY_DOG = (PLAY_TEST || FETCH_TRY) && (/[?&]dog=([a-z_]+)/.exec(location.search) || [])[1] || null;   // 시험 판 — 그 판에서만 이 강아지로(저장 안 함)
   var SV = { sinkFrom: 0, sinkTo: 0, sinkT0: 0, sinkDur: 0, nod: null, shake: null, fx: [], jarDown: false, bits: [], spillT0: 0, eat: null, head: null };
   function playItems(a) { (PLAY_EXTRA || []).forEach(function (id) { if (a.indexOf(id) < 0) a.push(id); }); return a; }
   function playDay() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
