@@ -33,7 +33,8 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('schnauzer', 'pose9', 'schnauzer_pose9.webp'), ('schnauzer', 'copter', 'schnauzer_copter.webp'),
           ('dachs', 'pose9', 'dachshund_pose9.webp'), ('dachs', 'copter', 'dachshund_copter.webp'),
           ('spitz', 'pose9', 'spitz_pose9.webp'), ('spitz', 'copter', 'spitz_copter.webp'),
-          ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp')]   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
+          ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp'),
+          ('sheltie', 'pose9', 'sheltie_pose9.webp'), ('greyhound', 'pose9', 'greyhound_pose9.webp')]   # 12/10 셸티·그레이하운드(성견 비율) — 꼬리콥터 판은 아직 없음, 걷기·뛰기 판 <견종>_walk9는 보관만   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
 
 
 def ground(out):
