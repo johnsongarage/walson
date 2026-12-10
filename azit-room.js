@@ -250,7 +250,7 @@
     { id: 'house_counter', spr: 'house_counter', i: 128, j: 18, mirror: true, name: '주방 카운터', need: { house: 1 }, slot0: 50, slots: [[55, 31, 20], [88, 49, 18]], stash: true },
     { id: 'house_fridge', spr: 'house_fridge', i: 160, j: 14, mirror: true, name: '냉장고', need: { house: 1 }, stash: true },
     { id: 'house_table', spr: 'house_table', i: 128, j: 60, mirror: true, name: '식탁', need: { house: 1 }, slot0: 54, slots: [[30, 26, 18], [60, 16, 18]], stash: true },
-    { id: 'house_coffee_table', spr: 'house_coffee_table', i: 56, j: 52, mirror: true, name: '거실 테이블', need: { house: 1 }, slot0: 56, slots: [[32, 14, 22]], stash: true },
+    { id: 'house_coffee_table', spr: 'house_coffee_table', i: 56, j: 52, mirror: true, name: '거실 테이블', need: { house: 1 }, slot0: 56, slots: [[18, 18, 18], [34, 13, 18], [50, 18, 18]], stash: true },
     { id: 'house_sideboard', spr: 'house_sideboard', i: 96, j: 14, mirror: true, name: '수납장', need: { house: 1 }, slot0: 52, slots: [[24, 10, 18], [40, 18, 18]], stash: true },
     { id: 'house_cabinet', spr: 'house_cabinet', face: 'L', wall: 'R', u: 128, h: 120, name: '벽 찬장', need: { house: 1 }, stash: true },
     { id: 'house_chair', spr: 'house_chair', i: 112, j: 62, mirror: true, name: '식탁 의자', need: { house: 1 }, stash: true },
@@ -275,7 +275,14 @@
     { id: 'house_tap', spr: 'house_tap', i: 166, j: 60, name: '정원 수도', need: { house: 1 }, stash: true },
     { id: 'house_umbrella', spr: 'house_umbrella', i: 10, j: 74, name: '우산꽂이', need: { house: 1 }, stash: true },
     { id: 'house_blanket', spr: 'house_blanket', i: 50, j: 20, name: '담요 바구니', need: { house: 1 }, stash: true },
-    { id: 'house_stones', spr: 'house_stones', decal: true, move: true, tapWalk: true, i: 150, j: 80, name: '디딤돌', need: { house: 1 }, stash: true }
+    { id: 'house_stones', spr: 'house_stones', decal: true, move: true, tapWalk: true, i: 150, j: 80, name: '디딤돌', need: { house: 1 }, stash: true },
+    // 12/10 더 받은 넷 — 가르시아 "소파 양옆에 우퍼 스피커 · 러그 위 작은 테이블에 소품 · 오른쪽 모서리에 싱크대"
+    { id: 'house_lcounter', spr: 'house_lcounter', i: 140, j: 24, mirror: true, name: 'ㄱ자 주방', need: { house: 1 }, slot0: 60, slots: [[32, 36, 20], [74, 22, 20], [100, 24, 20], [152, 50, 20]], stash: true },
+    { id: 'house_hood', spr: 'house_hood', wall: 'R', face: 'L', u: 150, h: 120, name: '레인지 후드', need: { house: 1 }, stash: true },
+    { id: 'house_speaker', spr: 'house_speaker', i: 14, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
+    { id: 'house_speaker2', spr: 'house_speaker', i: 84, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
+    { id: 'house_chair2', spr: 'house_chair2', i: 120, j: 66, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
+    { id: 'house_chair3', spr: 'house_chair2', i: 96, j: 76, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1

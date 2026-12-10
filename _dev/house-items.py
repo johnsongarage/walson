@@ -32,9 +32,12 @@ PIC_W = {
     # 작은 것 판 B(벽 · 정원)
     'house_clock': 14, 'house_calendar': 16, 'house_robot': 22, 'house_lavender': 26, 'house_flowers': 22,
     'house_tap': 22, 'house_umbrella': 16, 'house_blanket': 26, 'house_stones': 46,
+    # 12/10 더 받은 넷(후드·스피커·의자·ㄱ자 싱크대 — 가르시아 "소파 양옆 우퍼 · 오른쪽 모서리에 싱크대")
+    'house_hood': 56, 'house_speaker': 32, 'house_chair2': 30, 'house_lcounter': 168,
 }
 ONE = [('sofa', 'house_sofa'), ('rug', 'house_rug'), ('plant', 'house_plant'), ('counter', 'house_counter'),
-       ('fridge', 'house_fridge'), ('table', 'house_table')]
+       ('fridge', 'house_fridge'), ('table', 'house_table'),
+       ('hood', 'house_hood'), ('speaker', 'house_speaker'), ('chair2', 'house_chair2'), ('lcounter', 'house_lcounter')]
 BOARDS = [('board_mid', ['house_coffee_table', 'house_sideboard', 'house_cabinet', 'house_chair', 'house_bench', 'house_aircon',
                          'house_bush', 'house_fence', None]),
           ('board_small_a', ['house_kettle', 'house_pot', 'house_plates', 'house_board', 'house_vase', 'house_fruit',
