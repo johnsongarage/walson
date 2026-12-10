@@ -35,6 +35,7 @@
     '.we input[type=text],.we input[type=number]{width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:16px;box-sizing:border-box}' +
     '.we input::placeholder{color:rgba(230,224,255,.45)}' +
     '.we input[type=number]{width:110px}' +
+    '.we-more{display:block;margin:16px 0 0;padding:8px 0;border:0;background:none;color:rgba(255,211,138,.95);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
     '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer}' +
     '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid rgba(255,211,138,.75);border-radius:14px;background:rgba(255,211,138,.12);color:#fff3dc;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
@@ -100,12 +101,23 @@
     $('we-x').addEventListener('click', function () { close(false); });
     box.addEventListener('click', function (e) {
       if (e.target === box) { close(false); return; }
+      if (e.target.closest('#we-more') && ed) {
+        keepInputs(); ed.more = true;
+        try { localStorage.setItem(MORE_KEY, '1'); } catch (er) { /* 이번만 펼침 */ }
+        paint(); var ln = $('we-line'); if (ln) ln.scrollIntoView({ block: 'nearest' });
+        return;
+      }
       var b = e.target.closest('.we-ch button'); if (!b || !ed) return;
       keepInputs();
       var f = b.parentNode.getAttribute('data-f'), v = b.getAttribute('data-v'), a = ed.a;
       if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
       else if (f === 'dogs') { var j = a.dogs.indexOf(v); if (j >= 0) a.dogs.splice(j, 1); else a.dogs.push(v); }
       else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
+      else if (f === 'mood') {   // 실컷 = enough·5 · 적당히 = enough·3 · 아쉬워요 = short(킁킁 안 적음) — 저장 값은 예전 그대로
+        if (moodOf(a) === v) { a.feel = undefined; a.sniff = 0; }
+        else if (v === 'short') { a.feel = 'short'; a.sniff = 0; }
+        else { a.feel = 'enough'; a.sniff = v === 'full' ? 5 : 3; }
+      }
       else a[f] = a[f] === v ? undefined : v;   // 같은 걸 또 누르면 비움
       paint(); draftPut();
     });
@@ -126,7 +138,9 @@
   function paint() {
     var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
     var dl = dogList();
-    $('we-body').innerHTML = (dl.length ? '<div class="we-q"><b>누구랑 갔어요?</b>' + chips('dogs', dl, function (v) { return a.dogs.indexOf(v) >= 0; }) + '</div>' : '') +
+    var who = dl.length ? '<div class="we-q"><b>누구랑 갔어요?</b>' + chips('dogs', dl, function (v) { return a.dogs.indexOf(v) >= 0; }) + '</div>' : '';
+    if (opts.write) { paintLight(who, a, w, after, P); return; }
+    $('we-body').innerHTML = who +
       '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
       '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
       '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
@@ -136,7 +150,36 @@
       '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>' +
       '<div class="we-q"><b>걸은 시간</b>' + (after ? '<input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분'
         : '<p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p>') + '</div>';
-    photos();
+    photos(); afterPaint(w);
+  }
+  // 산책 끝에 처음 적는 판은 가볍게(12/02 가르시아 "질문 공세가 쏟아지고 글씨가 너무 많아 피로" — 12/10 "응 맞춰서 배포해줘"):
+  // 어땠어요(충분했나요 + 킁킁을 한 번에) · 응가 치웠나요 · 하늘 · 사진, [더 적기]를 누르면 있었던 일·한 줄
+  var MOOD = [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']];
+  var MORE_KEY = 'walson_note_more';
+  function moodOf(a) {
+    if (a.feel === 'short') return 'short';
+    if (a.feel === 'enough') return Number(a.sniff) >= 4 ? 'full' : 'ok';
+    return '';
+  }
+  function moreOn() {
+    if (ed.more) return true;
+    try { if (localStorage.getItem(MORE_KEY) === '1') return true; } catch (e) { /* 그냥 접어 둠 */ }
+    return !!(ed.a.did.length || (ed.line && String(ed.line).trim()));
+  }
+  function paintLight(who, a, w, after, P) {
+    var m = moodOf(a), more = moreOn();
+    $('we-body').innerHTML = who +
+      '<div class="we-q"><b>오늘 산책 어땠어요?</b>' + chips('mood', MOOD, function (v) { return m === v; }) + '</div>' +
+      '<div class="we-q"><b>응가 치웠나요?</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
+      '<div class="we-q"><b>하늘</b>' + chips('weather', WX, function (v) { return a.weather === v; }) + '</div>' +
+      '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
+      (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>' : '') +
+      (more ? '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
+        '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
+        : '<button type="button" class="we-more" id="we-more">더 적기</button>');
+    photos(); afterPaint(w);
+  }
+  function afterPaint(w) {
     // 별로 올리기 — 다녀와서 적은 산책 중 그날 사진이 있는 것만, 한 달 몇 번(walk-stars.js)
     var S = window.WalsonStars, rb = $('we-rescue');
     if (S && S.rescueState) {
