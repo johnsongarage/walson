@@ -6360,6 +6360,7 @@
     if (!CAM || !zc) return;
     if (CAM.until && nowSec() > CAM.until) { camOut(); return; }
     var p = camPt(), dx = p.x - zc.x, dy = p.y - zc.y;
+    if (CAM.why === 'copter') return;   // 12/10 — 꼬리콥터는 당기기만, 따라가지 않음(따라가면 나는 느낌이 죽음)
     if (!CAM.glide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) CAM.glide = true;
     if (!CAM.glide) return;
     var k = 1 - Math.exp(-(dt || 0.016) / 0.35), x0 = zc.x, y0 = zc.y;
@@ -7525,10 +7526,12 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
+  var CP_SOFT_FLY = [1.8, 1.35];   // 카툰 9컷 견종 — [높이, 옆 폭] 배율
   function drawCopter(d, dogId, px, py) {
     var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
     var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = V / 92;   // u = 시안 화면 점 하나의 방 점
-    var x = px + s.dx * u, lift = s.lift * u, foot = py - lift;
+    var fk = sh.soft ? CP_SOFT_FLY : [1, 1];   // 12/10 가르시아 "1,2번 고치고" — 카툰 견종은 그림이 커서 같은 높이면 반 키쯤만 떴다: 높이·폭을 키움
+    var x = px + s.dx * u * fk[1], lift = s.lift * u * fk[0], foot = py - lift;
     var kk = Math.min(1, s.lift / Math.max(1, P.alt));
     shadowOn(ctx, x, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
     if (s.cut === 'see' || s.cut === 'idle') {   // 주인 봄·끝 = 평소 그림(기본 그림)
