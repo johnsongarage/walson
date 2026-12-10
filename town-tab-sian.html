@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
   /* 12/09 가르시아 "동네 탭 구성도 평가해봐" → "제안하는 구성대로 시안" → 12/10 "급할 때는 빼 · 동네 탭에 추가로 넣을 걸 기획해줘" → "다시 만들어줘 · 숨겨"(화장실·병원은 톱니 판으로).
-     [동네] = 우리 개가 걸은 동네: ① 칠해지는 동네(걸은 길 50m 칸 — walk-merit 칸과 같은 크기, 처음 들어간 칸이 이어진 새 길은 금빛)
-     ② 공원 도감(들른 공원 진한 초록 + 이번 달 횟수 · 안 가 본 공원 점선) ③ 남긴 자리(친구 자리는 친구 얼굴 · 소변 모인 곳 '영역')
-     ④ 지난 산책 다시 보기(목록에서 고르면 그날 길·자리만). 아래 판 = 이 달 한 줄 → 탭 셋(공원 · 남긴 자리 · 지난 산책).
+     → "칸을 넣는 게 어떤 의도일까? 억지 의미 부여는 아닐까?" → 평가 → "그렇게 고쳐서": 칠해지는 동네(칸)는 뺌 — 개는 익숙한 길이 좋고, 길은 화면 켠 동안만 남아 듬성듬성하고, 새 길 보상과 겹침.
+     [동네] = 산책 중 남긴 것: ① 남긴 자리(응가·소변 · 친구 자리는 친구 얼굴 · 소변 모인 곳 '영역') ② 들른 공원(진한 초록 + 이번 달 횟수 —
+     안 가 본 공원은 흐린 이름만, 거리·목표 없음) ③ 지난 산책 다시 보기(목록에서 고르면 그날 길·자리만). 아래 판 = 이 달 한 줄 → 탭 셋(남긴 자리 · 공원 · 지난 산책).
      오른쪽은 톱니(지도에 더 보기 — 화장실·병원, 기본 꺼짐)·내 위치·[산책]. 지도는 가짜 그림(실제 동네·좌표 아님). 저장소·서버·위치 안 씀. */
   :root {
     --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
@@ -139,10 +139,10 @@
 <div class="note">
   지도는 가짜 그림이에요(실제 동네·좌표 아님). 끌어서 둘러보고 칩·점·아래 판·톱니를 눌러 보세요.
   <ol>
-    <li><b>칠해지는 동네</b> — 걸은 길이 지나간 50m 칸이 노랗게. 처음 걸은 새 길은 금빛</li>
-    <li><b>공원 도감</b> — 들른 공원은 진한 초록 + 이번 달 횟수, 안 가 본 공원은 점선</li>
-    <li><b>남긴 자리</b> — 친구 자리는 친구 얼굴, 소변이 모인 곳은 '콩이 영역'</li>
+    <li><b>남긴 자리</b> — 응가·소변, 친구 자리는 친구 얼굴, 소변이 모인 곳은 '콩이 영역'</li>
+    <li><b>들른 공원</b> — 진한 초록 + 이번 달 횟수. 안 가 본 공원은 흐린 이름만(거리·목표 없음)</li>
     <li><b>지난 산책</b> — 목록에서 고르면 그날 길·자리만 지도에</li>
+    <li>칠해지는 동네(칸)는 뺌 — 탐험을 재촉하지 않게</li>
     <li>[급할 때]는 뺐고, 화장실·병원은 톱니 판 '지도에 더 보기'(기본 꺼짐)</li>
   </ol>
 </div>
@@ -203,8 +203,8 @@
     <div class="newui">
       <button type="button" class="sum" id="sum"></button>
       <div class="tabs" id="tabs" role="group" aria-label="목록">
-        <button type="button" data-t="park" aria-pressed="true">공원</button>
-        <button type="button" data-t="mark" aria-pressed="false">남긴 자리</button>
+        <button type="button" data-t="mark" aria-pressed="true">남긴 자리</button>
+        <button type="button" data-t="park" aria-pressed="false">공원</button>
         <button type="button" data-t="walk" aria-pressed="false">지난 산책</button>
       </div>
       <ul class="list" id="list"></ul>
@@ -248,8 +248,8 @@
   var VETS = [{ n: '튼튼 동물병원', x: 490, y: 325 }, { n: '24시 동물 메디컬', x: 690, y: 668 }];
   var WCS = [{ n: '공원 화장실', x: 200, y: 420 }, { n: '물가 화장실', x: 470, y: 590 }, { n: '역 앞 화장실', x: 118, y: 555 }];
   var MC = { pee: ['소변', '#e3c048'], poop: ['응가', '#8a5a2b'], friend: ['친구', '#5d9bd5'] };
-  var ON = { paint: true, mark: true, park: true }, MORE = { wc: false, vet: false };
-  var DATA = 'has', VIEW = 'new', TAB = 'park', DAY = null, meShown = false;
+  var ON = { mark: true, park: true }, MORE = { wc: false, vet: false };
+  var DATA = 'has', VIEW = 'new', TAB = 'mark', DAY = null, meShown = false;
   var pan = { x: -15, y: 30 };
 
   var IC = {
@@ -280,28 +280,19 @@
 
   function chips() {
     if (DATA !== 'has') {
-      $('chips').innerHTML = '<button type="button" class="chip" data-k="park" aria-pressed="' + ON.park + '"><i class="r" style="background:#4f8a4a"></i>공원 <span>' + PARKS.length + '</span></button>';
+      $('chips').innerHTML = '';
       return;
     }
-    var c = allCells(), nm = WALKS.reduce(function (t, w) { return t + w.marks.length; }, 0), went = PARKS.filter(function (p) { return p.went; }).length;
+    var nm = WALKS.reduce(function (t, w) { return t + w.marks.length; }, 0), went = PARKS.filter(function (p) { return p.went; }).length;
     $('chips').innerHTML = [
-      { k: 'paint', t: '칠한 동네', n: c.all, i: '<i style="background:#f0c862;border:1px solid #d9a52a"></i>', mine: 1 },
-      { k: 'mark', t: '남긴 자리', n: nm, i: '<i class="r" style="background:#8a5a2b"></i>' },
-      { k: 'park', t: '공원', n: went + '/' + PARKS.length, i: '<i class="r" style="background:#4f8a4a"></i>' }
+      { k: 'mark', t: '남긴 자리', n: nm, i: '<i class="r" style="background:#8a5a2b"></i>', mine: 1 },
+      { k: 'park', t: '들른 공원', n: went, i: '<i class="r" style="background:#4f8a4a"></i>' }
     ].map(function (d) {
-      return '<button type="button" class="chip' + (d.mine ? ' mine' : '') + '" data-k="' + d.k + '" aria-pressed="' + !!ON[d.k] + '">' + d.i + d.t + ' <span>' + d.n + '</span></button>';
+      return '<button type="button" class="chip' + (d.mine ? ' mine' : '') + '" data-k="' + d.k + '" aria-pressed="' + !!ON[d.k] + '">' + d.i + d.t + '</button>';   // 숫자는 아래 판 한 줄에만(칩은 켜고 끄기만)
     }).join('');
   }
   function paint() {
     var h = '', ws = shownWalks();
-    if (VIEW === 'new' && ON.paint) {
-      var s = {}, g = {};
-      ws.forEach(function (w) { var c = cellsOf(w); Object.keys(c.s).forEach(function (k) { s[k] = w.old ? (s[k] || 'o') : 'n'; }); Object.keys(c.g).forEach(function (k) { g[k] = 1; }); });
-      Object.keys(s).forEach(function (k) {
-        var p = k.split(',').map(Number), fill = g[k] ? 'rgba(226,162,28,.62)' : s[k] === 'o' ? 'rgba(240,183,47,.2)' : 'rgba(240,183,47,.38)';
-        h += '<rect x="' + (p[0] * CELL + 1) + '" y="' + (p[1] * CELL + 1) + '" width="' + (CELL - 2) + '" height="' + (CELL - 2) + '" rx="4" fill="' + fill + '"' + (g[k] ? ' stroke="#c98b0c" stroke-width="1.5"' : '') + '/>';
-      });
-    }
     if (VIEW === 'new' && DAY) ws.forEach(function (w) {
       h += '<polyline points="' + w.route.map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="#b8563a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
       h += '<circle cx="' + w.route[0][0] + '" cy="' + w.route[0][1] + '" r="7" fill="#fff" stroke="#b8563a" stroke-width="3"/>';
@@ -314,8 +305,9 @@
     if (VIEW === 'old' || ON.park) PARKS.forEach(function (p, i) {
       if (DAY && !dayParks[p.n]) return;
       var went = has && p.went && VIEW === 'new';
-      h += '<button type="button" class="pt pin park' + (VIEW === 'new' && !went ? ' new' : '') + '" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="park:' + i + '">' + IC.park + (went && !DAY ? '<span class="cnt">' + p.went + '</span>' : '') + '</button>';
-      h += '<div class="plabel' + (VIEW === 'new' && !went ? ' new' : '') + '" style="left:' + p.x + 'px;top:' + p.y + 'px">' + p.n + '</div>';
+      if (VIEW === 'new' && !went) { h += '<div class="plabel new" style="left:' + p.x + 'px;top:' + (p.y - 18) + 'px">' + p.n + '</div>'; return; }   // 안 가 본 공원은 흐린 이름만(눌러도 없음, 거리·목표 없음)
+      h += '<button type="button" class="pt pin park" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="park:' + i + '">' + IC.park + (went && !DAY ? '<span class="cnt">' + p.went + '</span>' : '') + '</button>';
+      h += '<div class="plabel" style="left:' + p.x + 'px;top:' + p.y + 'px">' + p.n + '</div>';
     });
     if (VIEW === 'old' || MORE.vet) VETS.forEach(function (p, i) { h += '<button type="button" class="pt pin vet" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="vet:' + i + '">' + IC.vet + '</button>'; });
     if (VIEW === 'old' || MORE.wc) WCS.forEach(function (p, i) { h += '<button type="button" class="pt pin wc" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="wc:' + i + '">' + IC.wc + '</button>'; });
@@ -342,22 +334,19 @@
   function markOf(key) { var s = key.split(':'), w = WALKS.filter(function (x) { return x.id === s[0]; })[0]; return { w: w, m: w.marks[+s[1]] }; }
   function sheet() {
     if (DATA !== 'has') {
-      $('sum').innerHTML = '<b>아직 걸은 기록이 없어요</b><small>산책하면 동네가 칠해져요</small>';
+      $('sum').innerHTML = '<b>아직 남긴 자리가 없어요</b><small>산책 중에 남긴 자리가 여기 모여요</small>';
       $('list').innerHTML = ''; $('tabs').hidden = true; return;
     }
     $('tabs').hidden = false;
-    var c = allCells(), wentM = PARKS.filter(function (p) { return p.went && !/11월/.test(p.first); }).length, nm = WALKS.filter(function (w) { return !w.old; }).reduce(function (t, w) { return t + w.marks.length; }, 0);
-    $('sum').innerHTML = '<b>12월에 새로 칠한 칸 <em>' + c.month + '</em></b><small>들른 공원 ' + wentM + '곳 · 남긴 자리 ' + nm + ' · 지금까지 ' + c.all + '칸</small>';
+    var wentM = PARKS.filter(function (p) { return p.went; }).length, nm = WALKS.filter(function (w) { return !w.old; }).reduce(function (t, w) { return t + w.marks.length; }, 0),
+        fr = WALKS.filter(function (w) { return !w.old; }).reduce(function (t, w) { return t + w.marks.filter(function (m) { return m.k === 'friend'; }).length; }, 0);
+    $('sum').innerHTML = '<b>12월 남긴 자리 ' + nm + ' · 들른 공원 ' + wentM + '곳</b><small>' + (fr ? '친구 ' + fr + '마리를 만났어요 · ' : '') + '지난 산책 ' + WALKS.length + '번 ›</small>';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === TAB); });
     var h = '';
     if (TAB === 'park') {
       h += '<h4>들른 공원</h4>' + PARKS.filter(function (p) { return p.went; }).map(function (p) {
         return '<li class="row"><span class="ic"><span class="pin park" style="position:static;transform:none">' + IC.park + '</span></span><span class="tx">' + p.n + '<small>이번 달 ' + p.went + '번 · 처음 ' + p.first + '</small></span><button type="button" class="go" data-fly="' + p.x + ',' + p.y + '">지도</button></li>';
       }).join('');
-      h += '<h4>아직 안 가 본 공원</h4>' + PARKS.filter(function (p) { return !p.went; }).map(function (p) {
-        return '<li class="row"><span class="ic"><span class="pin park new" style="position:static;transform:none">' + IC.park + '</span></span><span class="tx">' + p.n + '<small>여기서 ' + p.d + '</small></span><button type="button" class="go" data-fly="' + p.x + ',' + p.y + '">지도</button></li>';
-      }).join('');
-      h += '<li class="row"><span class="tx" style="font-size:14px;font-weight:600;color:var(--ink-soft)">공원 벤치까지 1곳 더<div class="bar"><i style="width:75%"></i></div></span></li>';
     } else if (TAB === 'mark') {
       WALKS.forEach(function (w) {
         w.marks.forEach(function (m, j) {
@@ -370,7 +359,6 @@
       h += WALKS.map(function (w) {
         var bits = [w.min + '분'];
         if (w.parks.length) bits.push(w.parks.join('·'));
-        if (w.newRoad) bits.push('새 길');
         return '<li class="row"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b8563a" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c4-1 3-7 8-7s4-6 8-7"/></svg></span><span class="tx">' + w.day + '<small>' + bits.join(' · ') + '</small></span><button type="button" class="go" data-day="' + w.id + '">보기</button></li>';
       }).join('');
     }
@@ -413,7 +401,7 @@
   $('layer').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pop]'); if (!b) return; e.stopPropagation();
     var s = b.dataset.pop, k = s.slice(0, s.indexOf(':')), v = s.slice(s.indexOf(':') + 1), t = '';
-    if (k === 'park') { var p = PARKS[+v]; t = p.n + '<small>' + (DATA === 'has' && p.went ? '이번 달 ' + p.went + '번 들렀어요' : '아직 안 가 본 공원' + (p.d ? ' · 여기서 ' + p.d : '')) + '</small>'; }
+    if (k === 'park') { var p = PARKS[+v]; t = p.n + '<small>이번 달 ' + p.went + '번 · 처음 ' + p.first + '</small>'; }
     if (k === 'vet') t = VETS[+v].n + '<small>동물병원</small>';
     if (k === 'wc') t = WCS[+v].n + '<small>화장실</small>';
     if (k === 'mark') { var o = markOf(v); t = (o.m.k === 'friend' ? '여기서 ' + o.m.n + '를 만났어요' : MC[o.m.k][0]) + '<small>' + o.w.day + '</small>'; }
