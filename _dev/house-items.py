@@ -34,16 +34,19 @@ PIC_W = {
     'house_tap': 22, 'house_umbrella': 16, 'house_blanket': 26, 'house_stones': 46,
     # 12/10 더 받은 넷(후드·스피커·의자·ㄱ자 싱크대 — 가르시아 "소파 양옆 우퍼 · 오른쪽 모서리에 싱크대")
     'house_hood': 56, 'house_speaker': 32, 'house_chair2': 30, 'house_lcounter': 168,
+    # 12/10 개 침대 넷(2×2 판)·스탠드 에어컨(가르시아 "추가한 에셋들가지고 분위기에 맞게 한번더 구성")
+    'house_bed_round': 46, 'house_bed_square': 46, 'house_bed_flat': 42, 'house_bed_fluffy': 42, 'house_aircon_stand': 24,
 }
 ONE = [('sofa', 'house_sofa'), ('rug', 'house_rug'), ('plant', 'house_plant'), ('counter', 'house_counter'),
        ('fridge', 'house_fridge'), ('table', 'house_table'),
-       ('hood', 'house_hood'), ('speaker', 'house_speaker'), ('chair2', 'house_chair2'), ('lcounter', 'house_lcounter')]
+       ('hood', 'house_hood'), ('speaker', 'house_speaker'), ('chair2', 'house_chair2'), ('lcounter', 'house_lcounter'), ('aircon_stand', 'house_aircon_stand')]
 BOARDS = [('board_mid', ['house_coffee_table', 'house_sideboard', 'house_cabinet', 'house_chair', 'house_bench', 'house_aircon',
                          'house_bush', 'house_fence', None]),
           ('board_small_a', ['house_kettle', 'house_pot', 'house_plates', 'house_board', 'house_vase', 'house_fruit',
                              'house_doormat', 'house_shoes', 'house_bag']),
           ('board_small_b', ['house_clock', 'house_calendar', 'house_robot', 'house_lavender', 'house_flowers', 'house_tap',
-                             'house_umbrella', 'house_blanket', 'house_stones'])]
+                             'house_umbrella', 'house_blanket', 'house_stones']),
+          ('beds', ['house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy'], 2)]
 ONLY = sys.argv[1:]
 
 
@@ -62,13 +65,15 @@ for fn, name in ONE:
     if ONLY and name not in ONLY: continue
     finish(np.asarray(Image.open(os.path.join(SRC, fn + '.webp')).convert('RGB')), name)
 
-for fn, names in BOARDS:
+for fn, names, *gn in BOARDS:
+    N = gn[0] if gn else 3   # 판 칸 수(3×3, 침대 판은 2×2)
+    if ONLY and not any(n in ONLY for n in names if n): continue
     src = np.asarray(Image.open(os.path.join(SRC, fn + '.webp')).convert('RGB'))
     H, W = src.shape[:2]
     for k, name in enumerate(names):
         if not name or (ONLY and name not in ONLY): continue
-        r, c = divmod(k, 3)
-        cell = src[r * H // 3:(r + 1) * H // 3, c * W // 3:(c + 1) * W // 3]
+        r, c = divmod(k, N)
+        cell = src[r * H // N:(r + 1) * H // N, c * W // N:(c + 1) * W // N]
         # 칸 가장자리 한 줄은 흰색으로(옆 칸 그림이 걸쳐 오면 바탕으로 안 잡혀서)
         cell = cell.copy(); cell[:6] = 255; cell[-6:] = 255; cell[:, :6] = 255; cell[:, -6:] = 255
         # 들꽃·라벤더 같은 것은 잎 사이 흰 틈이 있어 'white'(가장자리에 닿은 흰색만 바탕)로

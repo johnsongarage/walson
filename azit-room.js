@@ -282,7 +282,13 @@
     { id: 'house_speaker', spr: 'house_speaker', i: 14, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
     { id: 'house_speaker2', spr: 'house_speaker', i: 84, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
     { id: 'house_chair2', spr: 'house_chair2', i: 120, j: 66, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
-    { id: 'house_chair3', spr: 'house_chair2', i: 96, j: 76, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true }
+    { id: 'house_chair3', spr: 'house_chair2', i: 96, j: 76, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
+    // 12/10 개 침대 넷·스탠드 에어컨(가르시아 "추가한 에셋들가지고 분위기에 맞게 한번더 구성" — _dev/house-items.py) — 침대엔 앉음(azit.html SEATS)
+    { id: 'house_bed_round', spr: 'house_bed_round', i: 40, j: 70, mirror: true, name: '둥근 개 침대', need: { house: 1 }, stash: true },
+    { id: 'house_bed_square', spr: 'house_bed_square', i: 60, j: 70, mirror: true, name: '네모 개 침대', need: { house: 1 }, stash: true },
+    { id: 'house_bed_flat', spr: 'house_bed_flat', i: 80, j: 70, mirror: true, name: '납작 방석', need: { house: 1 }, stash: true },
+    { id: 'house_bed_fluffy', spr: 'house_bed_fluffy', i: 100, j: 70, mirror: true, name: '복슬 도넛 침대', need: { house: 1 }, stash: true },
+    { id: 'house_aircon_stand', spr: 'house_aircon_stand', i: 20, j: 20, mirror: true, name: '스탠드 에어컨', need: { house: 1 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1
@@ -641,7 +647,7 @@
   function cleanKit(k) {
     if (!k || typeof k !== 'object' || !k.slot || typeof k.slot !== 'object') return null;
     var slot = {}, e = k.ext && typeof k.ext === 'object' ? k.ext : {};
-    Object.keys(k.slot).forEach(function (key) { var v = k.slot[key]; if (/^[LR]:\d{1,2},\d{1,2}$/.test(key) && /^[a-z]{2,8}$/.test(v)) slot[key] = v; });
+    Object.keys(k.slot).forEach(function (key) { var v = k.slot[key]; if (/^[LR]:\d{1,2},\d{1,2}$/.test(key) && /^[a-z_]{2,12}$/.test(v)) slot[key] = v; });
     var out = { slot: slot, ext: { r: Math.max(0, Math.min(3, e.r | 0)), l: Math.max(0, Math.min(3, e.l | 0)) } };
     // 바닥 구역(현관 타일·주방 타일) — 칸 네모 {i0, j0, i1, j1, m: wood|tile|carpet, h, t}, 여섯까지
     var zs = Array.isArray(k.zones) ? k.zones.map(function (z) {
