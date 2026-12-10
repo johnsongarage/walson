@@ -252,10 +252,10 @@
     { id: 'house_table', spr: 'house_table', i: 128, j: 60, mirror: true, name: '식탁', need: { house: 1 }, slot0: 54, slots: [[30, 26, 18], [60, 16, 18]], stash: true },
     { id: 'house_coffee_table', spr: 'house_coffee_table', i: 56, j: 52, mirror: true, name: '거실 테이블', need: { house: 1 }, slot0: 56, slots: [[18, 18, 18], [34, 13, 18], [50, 18, 18]], stash: true },
     { id: 'house_sideboard', spr: 'house_sideboard', i: 96, j: 14, mirror: true, name: '수납장', need: { house: 1 }, slot0: 52, slots: [[24, 10, 18], [40, 18, 18]], stash: true },
-    { id: 'house_cabinet', spr: 'house_cabinet', face: 'L', wall: 'R', u: 128, h: 120, name: '벽 찬장', need: { house: 1 }, stash: true },
+    { id: 'house_cabinet', spr: 'house_cabinet', face: 'R', wall: 'R', u: 128, h: 120, name: '벽 찬장', need: { house: 1 }, stash: true },
     { id: 'house_chair', spr: 'house_chair', i: 112, j: 62, mirror: true, name: '식탁 의자', need: { house: 1 }, stash: true },
     { id: 'house_bench', spr: 'house_bench', i: 14, j: 60, mirror: true, name: '현관 벤치', need: { house: 1 }, stash: true },
-    { id: 'house_aircon', spr: 'house_aircon', face: 'L', wall: 'R', u: 40, h: 140, name: '에어컨', need: { house: 1 }, stash: true },
+    { id: 'house_aircon', spr: 'house_aircon', face: 'R', wall: 'R', u: 40, h: 140, name: '에어컨', need: { house: 1 }, stash: true },
     { id: 'house_bush', spr: 'house_bush', i: 150, j: 84, name: '작은 덤불', need: { house: 1 }, stash: true },
     { id: 'house_fence', spr: 'house_fence', i: 140, j: 90, mirror: true, name: '울타리', need: { house: 1 }, stash: true },
     { id: 'house_kettle', spr: 'house_kettle', shelf: true, i: 120, j: 14, name: '주전자', need: { house: 1 }, stash: true },
@@ -278,7 +278,7 @@
     { id: 'house_stones', spr: 'house_stones', decal: true, move: true, tapWalk: true, i: 150, j: 80, name: '디딤돌', need: { house: 1 }, stash: true },
     // 12/10 더 받은 넷 — 가르시아 "소파 양옆에 우퍼 스피커 · 러그 위 작은 테이블에 소품 · 오른쪽 모서리에 싱크대"
     { id: 'house_lcounter', spr: 'house_lcounter', i: 140, j: 24, mirror: true, name: 'ㄱ자 주방', need: { house: 1 }, slot0: 60, slots: [[32, 36, 20], [74, 22, 20], [100, 24, 20], [152, 50, 20]], stash: true },
-    { id: 'house_hood', spr: 'house_hood', wall: 'R', face: 'L', u: 150, h: 120, name: '레인지 후드', need: { house: 1 }, stash: true },
+    { id: 'house_hood', spr: 'house_hood', wall: 'R', face: 'R', u: 150, h: 120, name: '레인지 후드', need: { house: 1 }, stash: true },
     { id: 'house_speaker', spr: 'house_speaker', i: 14, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
     { id: 'house_speaker2', spr: 'house_speaker', i: 84, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
     { id: 'house_chair2', spr: 'house_chair2', i: 120, j: 66, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
@@ -748,13 +748,15 @@
   // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — { up: {h, t}, down: {h, t} }
   // h = 색(0~359, -1 = 무채색), t = 톤(0 연하게 ~ 1 진하게). 그리기는 azit.html wallTint(크림 방 위에 벽 자리만 다시 칠함). 없으면 null = 고른 기본 벽지
   // 무늬(11/30 이어서 "위아래 무늬도 다르게, 발바닥 무늬 넣을지 말지도") — pat: none·paw·stripe·dot·check. 없으면 위 = 발바닥, 아래 = 없음(처음 모습)
-  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check', 'board'];   // board = 나무 판벽(12/10)
+  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check', 'board', 'flute', 'board_w', 'shiplap', 'wainscot', 'brick'];   // board = 나무 판벽 · flute 템바보드 · board_w 넓은 판 · shiplap 가로 판 · wainscot 웨인스코팅 · brick 벽돌(12/10)
   function cleanWallPart(p, defPat) {
     if (!p || typeof p !== 'object') return null;
     var h = Number(p.h), t = Number(p.t);
     if (!isFinite(h) || !isFinite(t)) return null;
-    return { h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1, t)) * 100) / 100,
+    var r = { h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1.5, t)) * 100) / 100,   // 톤은 1.5까지(12/10 더 진한 색)
       pat: WALL_PATS.indexOf(p.pat) >= 0 ? p.pat : defPat };
+    var sv = Number(p.s); if (p.s != null && isFinite(sv)) r.s = Math.round(Math.max(0, Math.min(1, sv)) * 100) / 100;   // 선명함(12/10, 없으면 예전 셈)
+    return r;
   }
   function cleanWall(w) {
     if (!w || typeof w !== 'object') return null;

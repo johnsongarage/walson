@@ -693,6 +693,9 @@
   .wm-pats button { flex: 1 1 auto; min-width: 52px; padding: 7px 6px; border: 1.5px solid var(--panel-border); border-radius: 999px; background: var(--panel);
     color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
   .wm-pats button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); border-color: var(--line); }
+  .wm-sw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 6px 10px; }   /* 자주 쓰는 벽 색(12/10) */
+  .wm-sw button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, 0.18); cursor: pointer; }
+  .wm-sw button[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--panel), 0 0 0 4.5px var(--line); }
   .wm-bar { position: relative; height: 30px; border-radius: 15px; margin: 4px 6px 10px; touch-action: none; cursor: pointer;
     box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.15); }
   .wm-knob { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid var(--panel);
@@ -1071,6 +1074,7 @@
           <p class="ep-note">나무 결 · 타일 · 카펫 + 색</p>
           <div class="walls floors" id="floors"></div>
           <div class="wall-mine" id="floor-mine" hidden></div>
+          <div class="ep-sec" id="zone-sec" hidden><p class="ep-sec-t">바닥 구역 · 모델하우스</p><p class="ep-note" id="zone-note">구역을 고르면 그 칸만 다른 바닥 — 새 구역은 바닥을 끌어 그려요</p><div class="walls" id="zone-btns"></div><div class="wall-mine" id="zone-mine" hidden></div></div>
         </div>
         <div class="ep-pane" id="pane-skin-curtain" hidden>
           <div class="walls curtains" id="curtains"></div>
@@ -1167,7 +1171,7 @@
 <script src="dog-anchor.js?v=2"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=74"></script>
+<script src="azit-room.js?v=76"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1326,9 +1330,10 @@
   // 12/01 매끈한 소품을 방 점 크기 도트로(가르시아 "1번이야") → 같은 날 "고화질 유지할 수 있는 건 하자" — 원본(sian-ref/azit-hd/smooth-orig)으로 되돌림(v5)
   var PIXEL_V = ['coffee_machine', 'coffee_machine_on', 'coffee_machine_cup', 'coffee_cup', 'desk_boss', 'kimchi_jar', 'kimchi_jar_open', 'kimchi_plate', 'kitchen_chef', 'kitchen_chef_on', 'hood_chef',
     'shelf_cloud', 'shelf_cubby', 'shelf_ladder', 'shelf_wall', 'pet_stairs', 'table_small', 'telescope', 'stroller', 'toy_bone', 'toy_chicken', 'carrot_plush', 'lamp_stand', 'lamp_stand_on'];
-  function hdV(n) { if (n === 'nameplate') return 9; if (n === 'park_bench') return 2;   // 12/09 벤치 2:1로 다시 if (n.replace(/~.*$/, '') === 'feeder_wood_2bowl') return 12;   // 12/05 밥그릇 기울기를 되돌림(원래 그림)
+  function hdV(n) { if (n === 'nameplate') return 9; if (n === 'park_bench' || n === 'park_tree' || n === 'house_plant') return 3;   // 12/10 사이 흰 칸 지움(_dev/soft-holes.py)
+    if (n.replace(/~.*$/, '') === 'feeder_wood_2bowl') return 12;   // 12/05 밥그릇 기울기를 되돌림(원래 그림) · 벤치는 12/09 2:1로 다시
      return PIXEL_V.indexOf(n.replace(/~.*$/, '')) >= 0 ? 5 : REDO_V7.indexOf(n) >= 0 ? 3 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : HD_V; }
-  function picV(n) { return n === 'feeder_wood_2bowl' ? 12 : n === 'park_bench' ? 2 : n === 'desk_boss_win' ? 10 : n === 'nameplate' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
+  function picV(n) { return n === 'feeder_wood_2bowl' ? 12 : n === 'park_bench' || n === 'park_tree' || n === 'house_plant' ? 3 : n === 'desk_boss_win' ? 10 : n === 'nameplate' ? 9 : REDO_V8.indexOf(n) >= 0 ? 8 : REDO_V7.indexOf(n) >= 0 ? 7 : REDO_V6.indexOf(n.replace(/_L$/, '')) >= 0 ? 6 : REDO_V5.indexOf(n) >= 0 ? 5 : REDO_V4.indexOf(n) >= 0 ? 4 : REDO_V3.indexOf(n) >= 0 ? 3 : /^room(_|$)/.test(n) ? 5 : LETTER_V2.indexOf(n.replace(/_L$/, '')) >= 0 ? 2 : 1; }   // 방 그림 v5 = 크림 발바닥 방·선반 모서리 고침·왼쪽 토끼 귀 입구를 벽으로(11/24, _dev/azit-close-door.py)
   // 소품 크기 비율(12/06 가르시아 "아지트 소품의 비율을 관리자 모드로 들어가면 스크롤 바로 수치 조절") — 받은 점 그림(picRaw)을 배율만큼 점째 늘리거나 줄여 pics에 둔다.
   // 방 자리·누르는 곳·원본 그림 크기가 모두 점 그림 크기를 따르니 이 한 곳만 바꾸면 된다. 값은 item-scale-data.js(모두에게) 위에 관리자 기기 초안(walson_item_scale)
   // — 그림체마다 따로(soft·base). 타는 소품(RIDES — 얼굴 자리)·올리는 자리가 있는 선반(slots)은 자리 숫자가 그림 점에 묶여 있어 빼고, 가리개(_win)도 그대로
@@ -1384,7 +1389,7 @@
   if (SOFT) AZ.ITEMS.forEach(function (it) { if (it.slots && SOFT_SLOTS[it.spr]) it.slots = SOFT_SLOTS[it.spr].map(function (a) { return a.slice(); }); });
   if (SOFT) picNames.push('neon_chihuahua_off');
   if (SOFT) HOUSE_NEW.forEach(function (n) { SOFT_PIC[n] = 'icons/soft/new/' + n + '_pic.png'; });
-  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' ? '?v=10' : '?v=9') : IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
+  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=11' : '?v=9') : IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
   function pic(n) { return pics[n] || null; }
   // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
   var HD_NAMES = ['bag_dispenser', 'ball_yellow', 'basket_blue_carrot', 'board_postcard', 'cafe_cup', 'carrot_plush', 'cushion_cafe_beige', 'donut_cushion',
@@ -1409,8 +1414,8 @@
   // 켜면 받은 카툰 소품(icons/soft/<판>/<이름>.webp — 판은 나중에 받은 것 먼저, 도트 남은 것 뺌)을 원본 자리에 그대로 끼운다: 크기·자리·누르기는 점 그림 기준 그대로.
   // 12/09 글씨 판·액자·타는 소품도 카툰(icons/soft/fix2 — 글씨는 SIGN_TEXT, 액자 속 칸·얼굴 창은 _dev/softcartoon-frames.py·rides.py).
   // 보더콜리는 카툰 3×3·꼬리콥터 9컷, 포메는 시험 그림 한 장. 소품 색 바꾸기는 그림 전체에서(물들일 자리 지도가 예전 그림 것이라)
-  // SOFT_V 21(12/09) — 타는 소품 셋 카툰 + 얼굴 창 새로(fix2, _dev/softcartoon-rides.py) · 20(12/09) — 글씨 판 여덟 카툰 빈 판 + 글씨는 앱이(fix2) · 19(12/09) — 액자 다섯 카툰(fix2) · 18(12/09) — 그림체 맞춘 견종 판(dex·pose9·copter) · 16(12/07) — 팻말 둘 카툰 빈 판 + 글씨는 앱이(signText) · 15(12/07) — 거울 유리 비침 없앰(_dev/mirror-plain.py) · 8(12/07) — 칵테일 네온 켠·끈 · 7(12/07) — 강아지 네온·붕어빵 가판대 새로 받음 · 6(12/07) — 각도 맞춘 소품 여섯(icons/soft/fix) · 5(12/07) — 주방 세트 다시 받은 그림·켠 그림은 불꽃만 얹음 · 4(12/06) — 나무 벽 선반 다시 받은 그림(세로 1.17배로 2:1) · 3(12/06) — 켠 조명 같은 크기·하네스 빨강·노랑·구름 선반 2:1 · 2 누끼 다시: 흰 테·속 구멍·조명 빛(_dev/softcartoon_clean.py)
-  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','park_lamp_on':'new','park_tree':'new'} : {}, SOFT_V = 24;
+  // SOFT_V 25(12/10) — 모델하우스 소품 누끼 다시(_dev/house-items.py HOLES·RIM — 다리·등받이 사이 흰 칸, 꽃·잎 둘레 흰 테) · 21(12/09) — 타는 소품 셋 카툰 + 얼굴 창 새로(fix2, _dev/softcartoon-rides.py) · 20(12/09) — 글씨 판 여덟 카툰 빈 판 + 글씨는 앱이(fix2) · 19(12/09) — 액자 다섯 카툰(fix2) · 18(12/09) — 그림체 맞춘 견종 판(dex·pose9·copter) · 16(12/07) — 팻말 둘 카툰 빈 판 + 글씨는 앱이(signText) · 15(12/07) — 거울 유리 비침 없앰(_dev/mirror-plain.py) · 8(12/07) — 칵테일 네온 켠·끈 · 7(12/07) — 강아지 네온·붕어빵 가판대 새로 받음 · 6(12/07) — 각도 맞춘 소품 여섯(icons/soft/fix) · 5(12/07) — 주방 세트 다시 받은 그림·켠 그림은 불꽃만 얹음 · 4(12/06) — 나무 벽 선반 다시 받은 그림(세로 1.17배로 2:1) · 3(12/06) — 켠 조명 같은 크기·하네스 빨강·노랑·구름 선반 2:1 · 2 누끼 다시: 흰 테·속 구멍·조명 빛(_dev/softcartoon_clean.py)
+  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','park_lamp_on':'new','park_tree':'new'} : {}, SOFT_V = 26;
   if (SOFT) HOUSE_NEW.forEach(function (n) { SOFT_SRC[n] = 'new'; });   // 12/06 역할 소품 3L·3M 판 — 타는 소품 넷(책상·개모차·지붕 개집·빨래 바구니)은 얼굴 가리개(_win)를 새로 떠야 해서, 빈 팻말 둘은 글씨 코드가 없어서 아직 뺌
   Object.keys(SOFT_FIX).forEach(function (n) { SOFT_SRC[n] = 'fix'; });
   function hdSrc(n) { return SOFT_SRC[n] ? 'icons/soft/' + SOFT_SRC[n] + '/' + n + '.webp?v=' + SOFT_V + (/_M$/.test(n) ? '.' + MIRROR_V : '') : HDI + n + '.webp?v=' + hdV(n); }
@@ -1447,7 +1452,8 @@
   var wallMasks = {}, wallMaskLoading = false, WALL_V = 7;   // 7 = 12/01 매끈한 방에서 다시 · 6 = 12/01 문 받은 그림 그대로 · 3 = 12/01 선반 지운 방에서 다시 · 4 = 같은 날 판벽 위 검은 선 낮춤(_dev/azit-room-softline.py) · 5 = 같은 날 새 문
   var WALL_LUMA = { up: 0.919, down: 0.855 };   // 크림 방 벽의 평평한 곳 밝기 — 무늬 없는 밝기를 받기 전(잠깐)에만 쓴다
   var WALL_CX = 979, WALL_SL = 0.4325, WALL_SR = 0.398;   // 두 벽 모서리 x · 왼쪽·오른쪽 벽 바닥 줄 기울기(방 그림 픽셀 — _dev/azit-hd-app.py CXP·SL·SR)
-  var WALL_PATS = [['none', '없음'], ['paw', '발바닥'], ['stripe', '줄무늬'], ['dot', '물방울'], ['check', '체크'], ['board', '나무 판']];   // 나무 판 = 판벽(12/10 대표 모델하우스 — 그림 없이 줄눈만 그림, 아래 벽에)
+  var WALL_PATS = [['none', '없음'], ['paw', '발바닥'], ['stripe', '줄무늬'], ['dot', '물방울'], ['check', '체크'], ['board', '판벽'],
+    ['flute', '템바보드'], ['board_w', '넓은 판'], ['shiplap', '가로 판'], ['wainscot', '웨인스코팅'], ['brick', '벽돌']];   // 판벽 = 12/10 대표 모델하우스 · 그 뒤 다섯 = 같은 날 가르시아 "템바보드 느낌 좋았어 — 벽지 기능을 더 늘려줘"(모두 그림 없이 줄눈·그늘만)
   function wallMask(k) {
     if (!wallMaskLoading) {
       wallMaskLoading = true;
@@ -1477,6 +1483,32 @@
       g.fillStyle = 'rgb(150,150,150)'; g.fillRect(0, 0, 2, 40);
       g.fillStyle = 'rgb(222,222,222)'; g.fillRect(2, 0, 2, 40);
       g.fillStyle = 'rgb(240,240,240)'; g.fillRect(26, 0, 4, 40);
+    } else if (id === 'flute') {   // 템바보드(12/10) — 좁은 둥근 홈이 촘촘히: 홈 줄 + 둥근 면 그늘(가운데 밝고 양끝 어둡게)
+      c.width = 14; c.height = 40; g = c.getContext('2d');
+      for (var fx = 0; fx < 14; fx++) { var fv = fx === 0 ? 120 : fx === 1 ? 190 : Math.round(255 - 26 * Math.pow(Math.abs((fx - 7.5) / 6.5), 1.6)); g.fillStyle = 'rgb(' + fv + ',' + fv + ',' + fv + ')'; g.fillRect(fx, 0, 1, 40); }
+    } else if (id === 'board_w') {   // 넓은 판(12/10) — 판벽과 같은 줄눈, 폭 두 배
+      c.width = 62; c.height = 40; g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 62, 40);
+      g.fillStyle = 'rgb(150,150,150)'; g.fillRect(0, 0, 2, 40);
+      g.fillStyle = 'rgb(222,222,222)'; g.fillRect(2, 0, 3, 40);
+      g.fillStyle = 'rgb(242,242,242)'; g.fillRect(54, 0, 8, 40);
+    } else if (id === 'shiplap') {   // 가로 판(12/10) — 벽 기울기대로 밀려서 줄이 바닥 줄과 나란히
+      c.width = 40; c.height = 26; g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 40, 26);
+      g.fillStyle = 'rgb(160,160,160)'; g.fillRect(0, 0, 40, 2);
+      g.fillStyle = 'rgb(226,226,226)'; g.fillRect(0, 2, 40, 2);
+      g.fillStyle = 'rgb(244,244,244)'; g.fillRect(0, 20, 40, 6);
+    } else if (id === 'wainscot') {   // 웨인스코팅(12/10) — 네모 틀(위·왼쪽은 그늘, 아래·오른쪽은 가는 줄)
+      c.width = 72; c.height = 96; g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 72, 96);
+      g.fillStyle = 'rgb(170,170,170)'; g.fillRect(10, 12, 52, 2); g.fillRect(10, 12, 2, 72);
+      g.fillStyle = 'rgb(228,228,228)'; g.fillRect(12, 14, 50, 4); g.fillRect(12, 14, 4, 70);
+      g.fillStyle = 'rgb(200,200,200)'; g.fillRect(10, 83, 52, 1.5); g.fillRect(61, 12, 1.5, 72);
+    } else if (id === 'brick') {   // 벽돌(12/10) — 줄눈만(한 줄씩 반 칸 엇갈림)
+      c.width = 48; c.height = 26; g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 48, 26);
+      g.fillStyle = 'rgb(196,196,196)'; g.fillRect(0, 0, 48, 2); g.fillRect(0, 13, 48, 2); g.fillRect(0, 2, 2, 11); g.fillRect(24, 15, 2, 11);
+      g.fillStyle = 'rgb(236,236,236)'; g.fillRect(2, 2, 46, 2); g.fillRect(0, 15, 48, 2);
     } else if (id === 'check') {
       c.width = 36; c.height = 36; g = c.getContext('2d');
       g.fillStyle = '#fff'; g.fillRect(0, 0, 36, 36); g.fillStyle = 'rgb(236,236,236)'; g.fillRect(0, 0, 18, 36);
@@ -1505,7 +1537,9 @@
     function f(n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }
     return [f(0), f(8), f(4)];
   }
-  function wallRgb(p) { return hslRgb(p.h < 0 ? 0 : p.h, p.h < 0 ? 0 : 0.5 - 0.1 * p.t, 0.9 - 0.5 * p.t); }
+  // 12/10 가르시아 "색상도 다양하게 커스텀할수있게" — 톤은 1.5까지(더 진한 남색·숲색·차콜), 선명함 s(0~1)를 고르면 그 값(안 고르면 예전 그대로)
+  var WALL_TMAX = 1.5;
+  function wallRgb(p) { return hslRgb(p.h < 0 ? 0 : p.h, p.h < 0 ? 0 : p.s != null ? p.s : Math.max(0.3, 0.5 - 0.1 * p.t), Math.max(0.12, 0.9 - 0.5 * p.t)); }
   function wallCss(p) { return 'rgb(' + wallRgb(p).join(',') + ')'; }
   function wallTint(c, wall) {
     var shade = wallMask('shade'), k = c.width / (RW * HS);   // k = 화면 픽셀 / 방 그림 픽셀
@@ -4135,6 +4169,7 @@
     }
     if (hereShown && !(flashSel && flashSel.here)) hideHere();
     if (KIT && editMode && (kitDrag || tipFor)) drawKitSel();   // 고른 창·문(12/06)
+    if (KIT && editMode && HE && !HE.shop && (zoneDrag || zoneSel >= 0)) drawZoneSel();   // 바닥 구역(12/10)
     var di = drag && drag.moved && AZ.byId(AZ.ITEMS, drag.id);
     if (di && di.shelf) {   // 선반에 올릴 수 있는 소품을 끄는 동안 빈 선반 자리에 흰 줄(11/24)
       var bl = shelfBlocked(o);
@@ -4467,9 +4502,9 @@
       if (!state.wall) { state.wall = { up: { h: 335, t: 0.12, pat: 'paw' }, down: { h: 335, t: 0.42, pat: 'none' } }; save(); refreshModel(); }
       ui();
     });
-    if (!HE) wl.appendChild(mb);   // 모델하우스 편집 중엔 기본 벽지만
+    if (!HE || !HE.shop) wl.appendChild(mb);   // 12/10 — 모델하우스 편집에서도 내 색(집마다 벽 색은 rooms[k].wall에)
     wallEditor();
-    floorChips(); floorEditor();   // 바닥 색·재질(11/30)
+    floorChips(); floorEditor(); zonePane();   // 바닥 색·재질(11/30) · 바닥 구역(12/10 모델하우스 편집)
     fillCurtains($('curtains'));
     var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
@@ -4861,7 +4896,11 @@
     for (var h = 0; h <= 360; h += 30) stops.push(css({ h: h % 360, t: 0.3 }) + ' ' + ((HUE_GRAY + (1 - HUE_GRAY) * h / 360) * 100).toFixed(1) + '%');
     return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
   }
-  function toneBg(p, css) { css = css || wallCss; return 'linear-gradient(90deg, ' + css({ h: p.h, t: 0 }) + ', ' + css({ h: p.h, t: 0.5 }) + ', ' + css({ h: p.h, t: 1 }) + ')'; }
+  function toneBg(p, css, mx) { css = css || wallCss; mx = mx || 1; return 'linear-gradient(90deg, ' + [0, 0.25, 0.5, 0.75, 1].map(function (f) { return css({ h: p.h, t: f * mx, s: p.s }); }).join(', ') + ')'; }
+  function satBg(p) { return 'linear-gradient(90deg, ' + wallCss({ h: p.h, t: p.t, s: 0 }) + ', ' + wallCss({ h: p.h, t: p.t, s: 0.5 }) + ', ' + wallCss({ h: p.h, t: p.t, s: 1 }) + ')'; }
+  // 자주 쓰는 벽 색(12/10) — [이름, 색 h(-1 무채색), 톤 t(0~1.5), 선명함 s(없으면 예전 셈)]
+  var WALL_SWATCH = [['화이트', -1, 0, null], ['크림', 40, 0.15, 0.55], ['베이지', 32, 0.4, 0.35], ['그레이지', 30, 0.55, 0.12], ['세이지', 110, 0.45, 0.2], ['올리브', 70, 0.85, 0.3],
+    ['민트', 160, 0.25, 0.4], ['하늘', 205, 0.22, 0.5], ['네이비', 225, 1.3, 0.45], ['라벤더', 265, 0.3, 0.35], ['연분홍', 340, 0.15, 0.6], ['테라코타', 15, 0.8, 0.5], ['머스타드', 42, 0.65, 0.7], ['숲색', 145, 1.25, 0.35], ['차콜', -1, 1.25, null]];
   function wmLab(a, b) { var r = el('div', 'wm-lab'); r.appendChild(el('span', null, a)); r.appendChild(el('span', null, b)); return r; }
   // 색·톤 막대 하나(벽지 내 색·바닥이 같이 씀) — o: bg, name, set(0~1), at() → 0~1, step(화살표), knob() → 손잡이 색, live()(끄는 동안). 손을 떼면 저장
   function slider(o) {
@@ -4892,9 +4931,9 @@
   function wallEditor() {
     var box = $('wall-mine'); if (!box) return;
     box.innerHTML = '';
-    box.hidden = !state.wall || !!HE;
+    box.hidden = !state.wall || !!(HE && HE.shop);
     if (box.hidden) return;
-    var p = state.wall[wallPart], sw = {}, hueBar, toneBar;
+    var p = state.wall[wallPart], sw = {}, hueBar, toneBar, satBar;
     var parts = el('div', 'wm-parts');
     [['up', '위 벽'], ['down', '아래 판벽']].forEach(function (q) {
       var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', wallPart === q[0] ? 'true' : 'false');
@@ -4921,10 +4960,22 @@
       pats.appendChild(b);
     });
     box.appendChild(pats);
+    // 자주 쓰는 색(12/10) — 한 번 누르면 색·톤·선명함을 한꺼번에
+    var sws = el('div', 'wm-sw');
+    WALL_SWATCH.forEach(function (q) {
+      var b = el('button'); b.type = 'button'; b.title = q[0]; b.setAttribute('aria-label', q[0]);
+      var v = { h: q[1], t: q[2], s: q[3] }; b.style.background = wallCss(v);
+      b.setAttribute('aria-pressed', p.h === v.h && p.t === v.t && p.s === v.s ? 'true' : 'false');
+      b.addEventListener('click', function () { p.h = v.h; p.t = v.t; if (v.s == null) delete p.s; else p.s = v.s; save(); refreshModel(); kick(); wallChipBg(); wallEditor(); });
+      sws.appendChild(b);
+    });
+    box.appendChild(wmLab('자주 쓰는 색', ''));
+    box.appendChild(sws);
     function live() {
       sw[wallPart].style.background = wallCss(p);
-      toneBar.el.style.background = toneBg(p);
-      hueBar.place(); toneBar.place(); wallChipBg();
+      toneBar.el.style.background = toneBg(p, wallCss, WALL_TMAX);
+      satBar.el.style.background = satBg(p);
+      hueBar.place(); toneBar.place(); satBar.place(); wallChipBg();
       staticDirty = true; kick();
     }
     function knob() { return wallCss(p); }
@@ -4932,14 +4983,17 @@
     hueBar = slider({ bg: hueBg(), name: '벽지 색', set: function (f) { p.h = hueOf(f); }, at: function () { return hueAt(p.h); }, step: 0.02, knob: knob, live: live });
     box.appendChild(hueBar.el);
     box.appendChild(wmLab('톤', '연하게 ↔ 진하게'));
-    toneBar = slider({ bg: toneBg(p), name: '벽지 톤', set: function (f) { p.t = Math.round(f * 100) / 100; }, at: function () { return p.t; }, step: 0.05, knob: knob, live: live });
+    toneBar = slider({ bg: toneBg(p, wallCss, WALL_TMAX), name: '벽지 톤', set: function (f) { p.t = Math.round(f * WALL_TMAX * 100) / 100; }, at: function () { return Math.min(1, p.t / WALL_TMAX); }, step: 0.04, knob: knob, live: live });
     box.appendChild(toneBar.el);
+    box.appendChild(wmLab('선명함', '차분하게 ↔ 쨍하게'));
+    satBar = slider({ bg: satBg(p), name: '벽지 선명함', set: function (f) { p.s = Math.round(f * 100) / 100; }, at: function () { return p.h < 0 ? 0 : p.s != null ? p.s : Math.max(0.3, 0.5 - 0.1 * p.t); }, step: 0.05, knob: knob, live: live });
+    box.appendChild(satBar.el);
     box.appendChild(el('p', 'wm-note', '판벽 홈·그늘은 그대로 두고 색과 무늬만 바뀌어요. 친구에게는 가장 가까운 기본 벽지로 보여요.'));
   }
   // 바닥 색·재질 판(11/30) — 고른 재질([나무][타일][카펫]) 아래 색 막대 + 톤 막대. 끄는 동안 방만 다시 그리고 손을 떼면 저장
   function floorChips() {
     var fl = $('floors'); if (!fl) return;
-    fl.innerHTML = ''; fl.hidden = !!HE && !HE.shop;   // 모델하우스 편집 중엔 원래 바닥만(가게 꾸미기는 고름)
+    fl.innerHTML = ''; fl.hidden = false;   // 12/10 — 모델하우스 편집에서도(집마다 바닥은 rooms[k].floor에)
     [''].concat(AZ.FLOOR_MATS || []).forEach(function (m) {
       var mine = m && state.floor && state.floor.m === m, p = mine ? state.floor : m ? FLOOR_DEF[m] : null;
       var b = el('button', 'slot', m ? FLOOR_NAMES[m] : '원래 바닥'); b.type = 'button';
@@ -4958,7 +5012,7 @@
   function floorEditor() {
     var box = $('floor-mine'); if (!box) return;
     box.innerHTML = '';
-    box.hidden = !state.floor || (!!HE && !HE.shop);
+    box.hidden = !state.floor;
     if (box.hidden) return;
     var p = state.floor, hueBar, toneBar;
     function live() {
@@ -4977,6 +5031,68 @@
     box.appendChild(toneBar.el);
     box.appendChild(el('p', 'wm-note', p.m === 'wood' ? '마루 결은 그대로 두고 색만 바뀌어요. 친구에게는 원래 바닥으로 보여요.'
       : '빛과 그늘은 그대로 두고 ' + FLOOR_NAMES[p.m] + '로 깔아요. 친구에게는 원래 바닥으로 보여요.'));
+  }
+  // 바닥 구역(12/10 가르시아 "식탁 주변만 바닥 타일이 다르게 나온 것 — 꾸미기에서 어떻게 반영할까?") — 모델하우스 편집에서만(집 구조라 운영자만, 사용자 방은 아직 한 바닥).
+  // [스킨] [바닥] 아래: 구역 칩(누르면 그 구역 재질·색 막대·빼기, 방에 테두리) · [+ 구역 그리기](바닥을 끌면 칸 네모가 새 구역). 값은 KIT.zones → HE.sync가 rooms[k].kit.zones에
+  var zoneSel = -1, zoneDraw = false, zoneDrag = null, ZONE_MATS = ['wood', 'tile', 'carpet', 'grass'], ZONE_NAMES = { wood: '나무', tile: '타일', carpet: '카펫', grass: '잔디' };
+  function zoneCss(z) { return z.m === 'grass' ? '#8fbf5a' : floorCss(z); }
+  function zonePane() {
+    var sec = $('zone-sec'); if (!sec) return;
+    var on = !!(KIT && HE && !HE.shop); sec.hidden = !on; if (!on) return;
+    var zs = KIT.zones || (KIT.zones = []);
+    if (zoneSel >= zs.length) zoneSel = -1;
+    var bx = $('zone-btns'); bx.innerHTML = '';
+    zs.forEach(function (z, n) {
+      var b = el('button', 'slot', '구역 ' + (n + 1) + ' · ' + (ZONE_NAMES[z.m] || '')); b.type = 'button';
+      b.style.background = zoneCss(z); b.style.color = z.m !== 'grass' && z.t > 0.62 ? '#ffffff' : '#2a2026';
+      b.setAttribute('aria-pressed', String(zoneSel === n));
+      b.addEventListener('click', function () { zoneSel = zoneSel === n ? -1 : n; zoneDraw = false; zonePane(); kick(); });
+      bx.appendChild(b);
+    });
+    var add = el('button', 'slot', zoneDraw ? '바닥을 끌어요' : '+ 구역 그리기'); add.type = 'button'; add.setAttribute('aria-pressed', String(zoneDraw));
+    add.addEventListener('click', function () { zoneDraw = !zoneDraw; zoneSel = -1; zonePane(); kick(); });
+    if (zs.length < 6) bx.appendChild(add);   // 여섯까지(azit-room.js cleanKit)
+    $('zone-note').textContent = zoneDraw ? '바닥을 누른 채 끌면 그 칸들이 새 구역이 돼요' : '구역을 고르면 그 칸만 다른 바닥 — 새 구역은 바닥을 끌어 그려요';
+    var box = $('zone-mine'); box.innerHTML = ''; box.hidden = zoneSel < 0; if (box.hidden) return;
+    var z = zs[zoneSel], hueBar, toneBar;
+    var mats = el('div', 'wm-pats');
+    ZONE_MATS.forEach(function (m) {
+      var b = el('button', null, ZONE_NAMES[m]); b.type = 'button'; b.setAttribute('aria-pressed', String(z.m === m));
+      b.addEventListener('click', function () { if (z.m !== m) { z.m = m; if (m !== 'grass' && FLOOR_DEF[m]) { z.h = FLOOR_DEF[m].h; z.t = FLOOR_DEF[m].t; } } zoneSave(); zonePane(); });
+      mats.appendChild(b);
+    });
+    box.appendChild(wmLab('재질', '구역 ' + (zoneSel + 1)));
+    box.appendChild(mats);
+    if (z.m !== 'grass') {
+      if (z.h == null) z.h = 30; if (z.t == null) z.t = 0.3;
+      var live = function () { toneBar.el.style.background = toneBg(z, floorCss); hueBar.place(); toneBar.place(); roomCache = {}; staticDirty = true; kick(); };
+      var knob = function () { return floorCss(z); };
+      box.appendChild(wmLab('색', '맨 왼쪽 = 무채색'));
+      hueBar = slider({ bg: hueBg(floorCss), name: '구역 색', set: function (f) { z.h = hueOf(f); }, at: function () { return hueAt(z.h); }, step: 0.02, knob: knob, live: live });
+      box.appendChild(hueBar.el);
+      box.appendChild(wmLab('톤', '연하게 ↔ 진하게'));
+      toneBar = slider({ bg: toneBg(z, floorCss), name: '구역 톤', set: function (f) { z.t = Math.round(f * 100) / 100; }, at: function () { return z.t; }, step: 0.05, knob: knob, live: live });
+      box.appendChild(toneBar.el);
+    }
+    var del = el('div', 'wm-pats'), db = el('button', null, '이 구역 빼기'); db.type = 'button';
+    db.addEventListener('click', function () { zs.splice(zoneSel, 1); zoneSel = -1; zoneSave(); zonePane(); });
+    del.appendChild(db); box.appendChild(del);
+  }
+  function zoneSave() { roomCache = {}; kitSave(false); }
+  function zoneCell(q) {   // 화면 점 → 바닥 칸(방 안만)
+    var f = unP(q.x, q.y), ci = Math.floor(f.i / KIT.C), cj = Math.floor(f.j / KIT.C);
+    return ci >= 0 && cj >= 0 && ci < KIT.ci && cj < KIT.cj ? [ci, cj] : null;
+  }
+  function zoneRect(a, b) { return { i0: Math.min(a[0], b[0]), j0: Math.min(a[1], b[1]), i1: Math.max(a[0], b[0]) + 1, j1: Math.max(a[1], b[1]) + 1 }; }
+  function drawZoneSel() {
+    var z = zoneDrag ? zoneRect(zoneDrag.a, zoneDrag.b) : (KIT.zones || [])[zoneSel]; if (!z) return;
+    var col = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#a3466a';
+    var mt = ctx.getTransform ? ctx.getTransform() : null, lw = 2 * (window.devicePixelRatio || 1) / ((mt && mt.a) || Z);
+    var ps = [KP(z.i0, z.j0), KP(z.i1, z.j0), KP(z.i1, z.j1), KP(z.i0, z.j1)];
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.globalAlpha = zoneDrag ? 0.95 : 0.8 + 0.2 * Math.sin(performance.now() / 180);
+    if (zoneDrag) ctx.setLineDash([lw * 3, lw * 2]);
+    ctx.beginPath(); ps.forEach(function (q, k) { if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.stroke(); ctx.restore();
+    if (!zoneDrag) kick();
   }
   function ui() {
     if (SHOP) { kick(); return; }   // 멍카페 — 아지트 머리·판·단추는 숨김(가게 화면은 shopInit이 따로)
@@ -5294,6 +5410,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#ep-body .ep-pane'), function (p) { p.hidden = p.id !== id; });
     if (epMain === 'item' && epSub.item === 'acc') markShown(newOwned().accs);
     if (id !== 'pane-skin-open') kitPick = null;
+    if (id !== 'pane-skin-floor' && (zoneDraw || zoneSel >= 0)) { zoneDraw = false; zoneSel = -1; kick(); }
     fillEdit(); kitPane();
     var nav = $('ep-nav'), body = $('ep-body');
     body.scrollTop = Math.max(0, Math.min(body.scrollTop, nav.offsetTop));   // 모델하우스 편집 막대가 위에 있으면 탭 줄까지만
@@ -6860,8 +6977,27 @@
     if (kitDrag && kitDrag.moved && kitDrag.to && kitDrag.to !== from) ring(kitCellPts(kitDrag.to), true, 0.95);
     if (key || kitDrag) kick();
   }
+  canvas.addEventListener('pointerdown', function (e) {   // 바닥 구역 그리기(12/10 모델하우스 편집)
+    if (!zoneDraw || !KIT || !editMode || !HE || HE.shop) return;
+    var c = zoneCell(at(e)); e.stopImmediatePropagation(); e.preventDefault();
+    if (!c) return;
+    zoneDrag = { a: c, b: c, id: e.pointerId }; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* 못 잡아도 */ } kick();
+  }, true);
+  ['pointermove', 'pointerup', 'pointercancel'].forEach(function (t) {
+    canvas.addEventListener(t, function (e) {
+      if (!zoneDrag || e.pointerId !== zoneDrag.id) return;
+      e.stopImmediatePropagation();
+      if (t === 'pointermove') { var c = zoneCell(at(e)); if (c) { zoneDrag.b = c; kick(); } return; }
+      var d = zoneDrag; zoneDrag = null;
+      if (t === 'pointerup') {
+        var z = zoneRect(d.a, d.b); z.m = 'tile'; z.h = FLOOR_DEF.tile.h; z.t = FLOOR_DEF.tile.t;
+        (KIT.zones || (KIT.zones = [])).push(z); zoneSel = KIT.zones.length - 1; zoneDraw = false; zoneSave();
+      }
+      zonePane(); kick();
+    }, true);
+  });
   canvas.addEventListener('pointerdown', function (e) {
-    if (!KIT || !editMode || (HE && !HE.shop) || view !== -1) return;   // 가게 꾸미기에선 창·문도(12/08)
+    if (!KIT || !editMode || view !== -1) return;   // 가게 꾸미기(12/08)·모델하우스 편집(12/10 가르시아 "정원있는 모델하우스에서 창문 수정할수있게")에서도 창·문
     var q = at(e), w;
     if (kitPick) {
       w = kitWallAt(q); e.stopImmediatePropagation(); e.preventDefault(); kitTapId = e.pointerId;
@@ -6964,7 +7100,7 @@
     var kh = !toyFirst && roleHere() ? kidAt(at(e)) : null;   // 같이 사는 아이를 톡(12/03)
     if (kh) { dogDown = at(e); dogDown.kid = kh; downAt = null; drag = null; tapItem = null; endHold(); return; }   // 우리 개를 톡(역할 — 소품·바닥보다 먼저)
     var p = at(e), s = itemAt(p); downAt = p; drag = null; tapItem = null; endHold();   // 지난 끌기가 덜 끝났어도 새로 시작
-    winTap = !editMode && !s && view === -1 && !!window.WalsonStars && inWindow(p);
+    winTap = !editMode && !HE && !s && view === -1 && !!window.WalsonStars && inWindow(p);   // 12/10 가르시아 "창문을 누르더라도 별자리로 넘어가지 않게" — 모델하우스·가게 편집에선 창이 하늘 문이 아님
     if (winTap) { downAt = null; return; }
     if (s && !s.fixed) {   // 모서리 가랜드는 끌지 않는다(톡 누르면 안내만)
       hold = { s: s, p: p, cx: e.clientX, cy: e.clientY, pid: e.pointerId, touch: e.pointerType === 'touch', toy: playOnly() && canThrow(s.id) && !away };   // toy = 집어서 던질 수 있는 것(12/03)

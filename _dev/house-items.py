@@ -50,8 +50,36 @@ BOARDS = [('board_mid', ['house_coffee_table', 'house_sideboard', 'house_cabinet
 ONLY = sys.argv[1:]
 
 
+# 12/10 가르시아 "누끼작업이 덜된 것들 확인하고 수정해줘" — 오린 뒤 한 번 더:
+#   HOLES = 다리·등받이·손잡이 사이에 갇힌 흰 바탕(가장자리에 안 닿아서 cut이 못 뺌 — 흰 칸이 크든 작든 뺌, 그 둘레 옅은 번짐 한 겹도)
+#   RIM = 잎·꽃 둘레에 남은 흰 테(가장자리 두 점 안의 옅은 회백색을 투명하게)
+HOLES = {'house_chair', 'house_chair2', 'house_bench', 'house_coffee_table', 'house_blanket', 'house_bag', 'house_table', 'house_fence', 'house_fruit', 'house_umbrella'}   # 찻주전자(반짝이)·달력(종이 귀퉁이)은 흰 칸이 그림이라 뺌
+RIM = {'house_flowers', 'house_lavender', 'house_vase', 'house_plant', 'house_fruit', 'house_bush', 'house_stones', 'house_tap', 'house_bag', 'house_blanket', 'house_fence'}
+def tidy(im, name):
+    from scipy import ndimage as ndi
+    a = np.array(im.convert('RGBA')); f = a[..., :3].astype(int); al = a[..., 3].astype(int)
+    mn, sat = f.min(2), f.max(2) - f.min(2)
+    if name in HOLES:
+        w = (mn > 232) & (sat < 16) & (al > 0)
+        lab, n = ndi.label(w)
+        if n:
+            sz = ndi.sum(w, lab, range(1, n + 1))
+            hole = np.isin(lab, 1 + np.nonzero(sz >= 25)[0])
+            soft = ndi.binary_dilation(hole, iterations=2) & (mn > 200) & (sat < 30)
+            al[hole | soft] = 0
+    if name == 'house_calendar':   # 거는 고리 안 흰 칸만(맨 위 12%)
+        w = (mn > 232) & (sat < 16) & (al > 0); w[int(w.shape[0] * 0.12):] = False
+        al[ndi.binary_dilation(w, iterations=2) & (mn > 200) & (sat < 30)] = 0
+    if name in RIM:
+        for _ in range(2):
+            near = ndi.binary_dilation(al < 128, iterations=2) & (al >= 128)
+            al[near & (mn > 205) & (sat < 35)] = 0
+    a[..., 3] = np.clip(al, 0, 255).astype(np.uint8)
+    return Image.fromarray(a, 'RGBA')
+
+
 def finish(rgb, name, bg='white+'):
-    im = sc.cut(rgb, bg)
+    im = tidy(sc.cut(rgb, bg), name)
     im = sc.clean(im, name, NEW)
     im.save(os.path.join(NEW, name + '.webp'), quality=90, method=6)
     w = PIC_W[name]; pim = im.resize((w, max(1, round(im.height * w / im.width))), Image.LANCZOS)
