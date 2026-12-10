@@ -1,0 +1,77 @@
+# 대표 모델하우스 '정원 있는 집' 2단계 그림 넣기(12/10 가르시아 — soft-items-plan.html#house 프롬프트로 받은 열 장)
+#   python3 _dev/house-items.py
+# 원본은 sian-ref/softcartoon/house/ — 큰 것 여섯(한 장씩) · 보통 판 · 작은 것 판 A·B(3×3) · 잔디 무늬
+# 1) 흰 바탕을 오려(softcartoon-single.py cut·clean과 같은 규칙) icons/soft/new/<이름>.webp
+# 2) 점 그림 칸 <이름>_pic.png — 폭 = 실제 크기(앉은 강아지 키 1 = 바닥 한 칸 = 화면 38점 폭)로 정함(PIC_W)
+# 3) 예전 도트 방(?soft=0)용 점 그림 icons/azit-room/<이름>.png · 원본 icons/azit-hd/<이름>.webp 도 같은 그림(park-items.py와 같게)
+# 4) 잔디 — 받은 판은 같은 무늬가 1000점마다 2×2로 반복(오른쪽 아래 구석엔 워터마크) → 왼쪽 위 한 칸만 떼어 이음매 없는 무늬 icons/soft/kit/grass.png
+import os, sys, importlib.util
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = os.path.join(ROOT, 'sian-ref', 'softcartoon', 'house')
+NEW = os.path.join(ROOT, 'icons', 'soft', 'new')
+
+# softcartoon-single.py의 cut·clean·dot_score를 빌려 씀(불러올 때 그 파일의 자르기 차례가 돌지 않게 argv를 비켜 둠)
+argv = sys.argv; sys.argv = [argv[0], '__none__']
+sp = importlib.util.spec_from_file_location('sc_single', os.path.join(HERE, 'softcartoon-single.py'))
+sc = importlib.util.module_from_spec(sp); sp.loader.exec_module(sc)
+sys.argv = argv
+
+# 점 그림 폭(방 점) — 바닥 물건은 38 × (길이 + 깊이), 서 있는 것은 폭 기준
+PIC_W = {
+    'house_sofa': 118, 'house_rug': 150, 'house_plant': 52, 'house_counter': 122, 'house_fridge': 50, 'house_table': 92,
+    # 보통 판
+    'house_coffee_table': 66, 'house_sideboard': 62, 'house_cabinet': 56, 'house_chair': 30, 'house_bench': 50,
+    'house_aircon': 48, 'house_bush': 34, 'house_fence': 50,
+    # 작은 것 판 A(조리대·식탁 위 · 현관)
+    'house_kettle': 15, 'house_pot': 17, 'house_plates': 15, 'house_board': 18, 'house_vase': 14, 'house_fruit': 17,
+    'house_doormat': 50, 'house_shoes': 18, 'house_bag': 20,
+    # 작은 것 판 B(벽 · 정원)
+    'house_clock': 14, 'house_calendar': 16, 'house_robot': 22, 'house_lavender': 26, 'house_flowers': 22,
+    'house_tap': 22, 'house_umbrella': 16, 'house_blanket': 26, 'house_stones': 46,
+}
+ONE = [('sofa', 'house_sofa'), ('rug', 'house_rug'), ('plant', 'house_plant'), ('counter', 'house_counter'),
+       ('fridge', 'house_fridge'), ('table', 'house_table')]
+BOARDS = [('board_mid', ['house_coffee_table', 'house_sideboard', 'house_cabinet', 'house_chair', 'house_bench', 'house_aircon',
+                         'house_bush', 'house_fence', None]),
+          ('board_small_a', ['house_kettle', 'house_pot', 'house_plates', 'house_board', 'house_vase', 'house_fruit',
+                             'house_doormat', 'house_shoes', 'house_bag']),
+          ('board_small_b', ['house_clock', 'house_calendar', 'house_robot', 'house_lavender', 'house_flowers', 'house_tap',
+                             'house_umbrella', 'house_blanket', 'house_stones'])]
+ONLY = sys.argv[1:]
+
+
+def finish(rgb, name, bg='white+'):
+    im = sc.cut(rgb, bg)
+    im = sc.clean(im, name, NEW)
+    im.save(os.path.join(NEW, name + '.webp'), quality=90, method=6)
+    w = PIC_W[name]; pim = im.resize((w, max(1, round(im.height * w / im.width))), Image.LANCZOS)
+    pim.save(os.path.join(NEW, name + '_pic.png'))
+    pim.save(os.path.join(ROOT, 'icons', 'azit-room', name + '.png'))
+    im.save(os.path.join(ROOT, 'icons', 'azit-hd', name + '.webp'), quality=90, method=6)
+    print(name, im.size, '→', pim.size, sc.dot_score(np.asarray(im.convert('RGB'))))
+
+
+for fn, name in ONE:
+    if ONLY and name not in ONLY: continue
+    finish(np.asarray(Image.open(os.path.join(SRC, fn + '.webp')).convert('RGB')), name)
+
+for fn, names in BOARDS:
+    src = np.asarray(Image.open(os.path.join(SRC, fn + '.webp')).convert('RGB'))
+    H, W = src.shape[:2]
+    for k, name in enumerate(names):
+        if not name or (ONLY and name not in ONLY): continue
+        r, c = divmod(k, 3)
+        cell = src[r * H // 3:(r + 1) * H // 3, c * W // 3:(c + 1) * W // 3]
+        # 칸 가장자리 한 줄은 흰색으로(옆 칸 그림이 걸쳐 오면 바탕으로 안 잡혀서)
+        cell = cell.copy(); cell[:6] = 255; cell[-6:] = 255; cell[:, :6] = 255; cell[:, -6:] = 255
+        # 들꽃·라벤더 같은 것은 잎 사이 흰 틈이 있어 'white'(가장자리에 닿은 흰색만 바탕)로
+        finish(cell, name, 'white' if name in ('house_flowers', 'house_lavender', 'house_stones') else 'white+')
+
+if not ONLY or 'grass' in ONLY:
+    g = Image.open(os.path.join(SRC, 'grass.webp')).convert('RGB').crop((0, 0, 1000, 1000)).resize((512, 512), Image.LANCZOS)
+    g.save(os.path.join(ROOT, 'icons', 'soft', 'kit', 'grass.png'), optimize=True)
+    print('grass', g.size)

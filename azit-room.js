@@ -242,7 +242,40 @@
     // 96번째부터라 친구에게 가는 방 모습 글자(snapshot)엔 안 실림(내 방에서만). 가로등은 톡 = 켜고 끄기(azit.html parkLampOn), 벤치엔 우리 개가 앉음(SEATS)
     { id: 'park_bench', spr: 'park_bench', i: 66, j: 60, mirror: true, name: '공원 벤치', need: { parks: 1 }, stash: true },
     { id: 'park_lamp', spr: 'park_lamp', i: 88, j: 34, name: '공원 가로등', need: { parks: 3 }, stash: true },
-    { id: 'park_tree', spr: 'park_tree', i: 12, j: 86, name: '공원 나무', need: { parks: 5 }, stash: true }
+    { id: 'park_tree', spr: 'park_tree', i: 12, j: 86, name: '공원 나무', need: { parks: 5 }, stash: true },
+    // 12/10 모델하우스 2단계 그림(가르시아가 받은 열 장 — _dev/house-items.py) — need.house: 모델하우스에서만(사용자는 안 가짐, 관리자만 꾸미기에)
+    { id: 'house_sofa', spr: 'house_sofa', i: 50, j: 20, mirror: true, name: '소파', need: { house: 1 }, stash: true },
+    { id: 'house_rug', spr: 'house_rug', decal: true, move: true, tapWalk: true, i: 60, j: 50, mirror: true, name: '큰 러그', need: { house: 1 }, stash: true },
+    { id: 'house_plant', spr: 'house_plant', i: 14, j: 12, name: '큰 화분', need: { house: 1 }, stash: true },
+    { id: 'house_counter', spr: 'house_counter', i: 128, j: 18, mirror: true, name: '주방 카운터', need: { house: 1 }, slot0: 50, slots: [[55, 31, 20], [88, 49, 18]], stash: true },
+    { id: 'house_fridge', spr: 'house_fridge', i: 160, j: 14, mirror: true, name: '냉장고', need: { house: 1 }, stash: true },
+    { id: 'house_table', spr: 'house_table', i: 128, j: 60, mirror: true, name: '식탁', need: { house: 1 }, slot0: 54, slots: [[30, 26, 18], [60, 16, 18]], stash: true },
+    { id: 'house_coffee_table', spr: 'house_coffee_table', i: 56, j: 52, mirror: true, name: '거실 테이블', need: { house: 1 }, slot0: 56, slots: [[32, 14, 22]], stash: true },
+    { id: 'house_sideboard', spr: 'house_sideboard', i: 96, j: 14, mirror: true, name: '수납장', need: { house: 1 }, slot0: 52, slots: [[24, 10, 18], [40, 18, 18]], stash: true },
+    { id: 'house_cabinet', spr: 'house_cabinet', face: 'L', wall: 'R', u: 128, h: 120, name: '벽 찬장', need: { house: 1 }, stash: true },
+    { id: 'house_chair', spr: 'house_chair', i: 112, j: 62, mirror: true, name: '식탁 의자', need: { house: 1 }, stash: true },
+    { id: 'house_bench', spr: 'house_bench', i: 14, j: 60, mirror: true, name: '현관 벤치', need: { house: 1 }, stash: true },
+    { id: 'house_aircon', spr: 'house_aircon', face: 'L', wall: 'R', u: 40, h: 140, name: '에어컨', need: { house: 1 }, stash: true },
+    { id: 'house_bush', spr: 'house_bush', i: 150, j: 84, name: '작은 덤불', need: { house: 1 }, stash: true },
+    { id: 'house_fence', spr: 'house_fence', i: 140, j: 90, mirror: true, name: '울타리', need: { house: 1 }, stash: true },
+    { id: 'house_kettle', spr: 'house_kettle', shelf: true, i: 120, j: 14, name: '주전자', need: { house: 1 }, stash: true },
+    { id: 'house_pot', spr: 'house_pot', shelf: true, i: 134, j: 14, name: '냄비', need: { house: 1 }, stash: true },
+    { id: 'house_plates', spr: 'house_plates', shelf: true, i: 126, j: 60, name: '접시', need: { house: 1 }, stash: true },
+    { id: 'house_board', spr: 'house_board', shelf: true, i: 140, j: 14, name: '도마', need: { house: 1 }, stash: true },
+    { id: 'house_vase', spr: 'house_vase', shelf: true, i: 56, j: 52, name: '꽃병', need: { house: 1 }, stash: true },
+    { id: 'house_fruit', spr: 'house_fruit', shelf: true, i: 132, j: 60, name: '과일 바구니', need: { house: 1 }, stash: true },
+    { id: 'house_doormat', spr: 'house_doormat', decal: true, move: true, tapWalk: true, i: 10, j: 30, name: '현관 매트', need: { house: 1 }, stash: true },
+    { id: 'house_shoes', spr: 'house_shoes', i: 18, j: 40, name: '신발', need: { house: 1 }, stash: true },
+    { id: 'house_bag', spr: 'house_bag', i: 22, j: 70, name: '장바구니', need: { house: 1 }, stash: true },
+    { id: 'house_clock', spr: 'house_clock', face: 'L', wall: 'R', u: 90, h: 140, name: '벽시계', need: { house: 1 }, stash: true },
+    { id: 'house_calendar', spr: 'house_calendar', face: 'L', wall: 'R', u: 110, h: 110, name: '달력', need: { house: 1 }, stash: true },
+    { id: 'house_robot', spr: 'house_robot', i: 80, j: 70, name: '로봇 청소기', need: { house: 1 }, stash: true },
+    { id: 'house_lavender', spr: 'house_lavender', i: 160, j: 70, name: '라벤더 화분', need: { house: 1 }, stash: true },
+    { id: 'house_flowers', spr: 'house_flowers', i: 150, j: 70, name: '꽃밭', need: { house: 1 }, stash: true },
+    { id: 'house_tap', spr: 'house_tap', i: 166, j: 60, name: '정원 수도', need: { house: 1 }, stash: true },
+    { id: 'house_umbrella', spr: 'house_umbrella', i: 10, j: 74, name: '우산', need: { house: 1 }, stash: true },
+    { id: 'house_blanket', spr: 'house_blanket', shelf: true, i: 50, j: 20, name: '담요', need: { house: 1 }, stash: true },
+    { id: 'house_stones', spr: 'house_stones', decal: true, move: true, tapWalk: true, i: 150, j: 80, name: '디딤돌', need: { house: 1 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1
@@ -406,7 +439,7 @@
   }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks', 'house'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -473,9 +506,10 @@
     else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
+    else if (need.house) how = '모델하우스에서만 볼 수 있어요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -507,6 +541,7 @@
     if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
+    if (need.house) return '모델하우스';
     return '처음부터';
   }
 
@@ -603,7 +638,7 @@
     var out = { slot: slot, ext: { r: Math.max(0, Math.min(3, e.r | 0)), l: Math.max(0, Math.min(3, e.l | 0)) } };
     // 바닥 구역(현관 타일·주방 타일) — 칸 네모 {i0, j0, i1, j1, m: wood|tile|carpet, h, t}, 여섯까지
     var zs = Array.isArray(k.zones) ? k.zones.map(function (z) {
-      if (!z || ['wood', 'tile', 'carpet'].indexOf(z.m) < 0) return null;
+      if (!z || ['wood', 'tile', 'carpet', 'grass'].indexOf(z.m) < 0) return null;   // grass = 정원 잔디(12/10, 모델하우스 구역만 — 바닥 고르는 칸엔 없음)
       var c = function (v) { return Math.max(0, Math.min(20, v | 0)); }, h = Number(z.h), t = Number(z.t);
       var q = { i0: c(z.i0), j0: c(z.j0), i1: c(z.i1), j1: c(z.j1), m: z.m, h: isFinite(h) ? (h < 0 ? -1 : Math.round(h) % 360) : 30, t: isFinite(t) ? Math.max(0, Math.min(1, t)) : 0.3 };
       return q.i1 > q.i0 && q.j1 > q.j0 ? q : null;
