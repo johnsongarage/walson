@@ -7342,6 +7342,15 @@
         for (x = 0; x < xr; x++) if (dd[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
         if (k < 2) continue;
         var tx = Math.round(xs / k), r = 0, g2 = 0, b = 0, m = 0;
+        if (xf) {   // 카툰 9컷(12/10 받은 프로펠러 그림을 이 색으로 칠함) — 테두리·그늘·흰 반사를 빼고 밝기 35~85% 털만 평균
+          var px = [], st2 = Math.max(1, Math.round(w / 120));   // 몸 전체의 대표 털 색(꼬리 끝만 보면 포메처럼 끝이 옅은 개는 크림색이 됨 — 12/10)
+          for (var yy2 = 0; yy2 < h; yy2 += st2) for (x = 0; x < w; x += st2) {
+            var i2 = (yy2 * w + x) * 4; if (dd[i2 + 3] < 230) continue;
+            px.push([dd[i2] * 0.3 + dd[i2 + 1] * 0.59 + dd[i2 + 2] * 0.11, dd[i2], dd[i2 + 1], dd[i2 + 2]]);
+          }
+          px.sort(function (a2, b2) { return a2[0] - b2[0]; });
+          for (var q = Math.floor(px.length * 0.35); q < Math.floor(px.length * 0.85); q++) { r += px[q][1]; g2 += px[q][2]; b += px[q][3]; m++; }
+        } else
         for (var yy = y + 2; yy < Math.min(h, y + 20); yy++) for (x = Math.max(0, tx - 8); x < Math.min(w, tx + 9); x++) {
           var i = (yy * w + x) * 4; if (dd[i + 3] < 200 || dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11 < 55) continue;
           r += dd[i]; g2 += dd[i + 1]; b += dd[i + 2]; m++;
@@ -7445,6 +7454,36 @@
     }
     ctx.restore();
   }
+  // 받은 프로펠러 그림(12/10 가르시아 "프로펠러 부분을 그림으로 · 색상은 견종하고 닮게") — 털 날개 셋(뜰 때·내릴 때)·도는 원반(날 때), 흰색·옅은 회색만 받아
+  // 견종 꼬리 털 색(copterTips가 뽑은 col)을 곱해 칠한다. 위에서 본 그림을 세로 0.5로 눌러 방 각도(2:1)에, 돌리며 그림(_dev/copter-prop-cut.py)
+  var PROP = {}, PROP_V = 1, propTint = {};
+  ['blade', 'disc'].forEach(function (n) { loadImg('icons/soft/copter/prop_' + n + '.webp?v=' + PROP_V).then(function (im) { if (im) PROP[n] = im; }); });
+  function propOf(n, c) {
+    var im = PROP[n]; if (!im) return null;
+    var key = n + c.join(','); if (propTint[key]) return propTint[key];
+    var w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+    var lt = c.map(function (v) { return Math.min(255, Math.round(v * 1.08 + 6)); });   // 털 색 — 조금 밝게(곱하면 그림 그늘만큼 어두워져서)
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + lt + ')'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    return (propTint[key] = cv);
+  }
+  function cpProp(X, Y, R, c, t, fast, lw, spin) {   // spin = 나는 중(원반) — 아니면 털 날개 셋
+    var im = propOf(spin ? 'disc' : 'blade', c); if (!im) return false;
+    var th = t * (clockAt != null ? 5.6 : fast ? 34 : 24) * (spin ? 0.25 : 1), r = R * (spin ? 0.8 : 0.9);
+    ctx.save(); ctx.translate(X, Y); ctx.scale(1, 0.5); ctx.rotate(th);
+    ctx.imageSmoothingEnabled = true; if (spin) ctx.globalAlpha = 0.88; ctx.drawImage(im, -r, -r, r * 2, r * 2);   // 원반은 살짝 비쳐 도는 느낌
+    ctx.restore();
+    var off = Math.floor(t * (clockAt != null ? 6.25 : fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, r * 0.45);   // 양옆 (( )) — 예전 날개와 같게
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(70,50,40,0.85)'; ctx.lineWidth = lw;
+    for (var j = 0; j < 2; j++) {
+      var dd = r + lw * 1.5 + j * lw * 2.5 + off;
+      ctx.beginPath(); ctx.arc(X - dd + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X + dd - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
   function cpBlades(X, Y, R, c, t, fast, lw) {   // 꼬리 4개 날개 — 털색 날개 넷이 납작한 원을 돌고 지나간 자리에 옅은 날개(번짐)
     var dk = c.map(function (v) { return Math.round(v * 0.62); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.35); });
     var ky = 0.3, wb = R * 0.2, th = t * (clockAt != null ? 5.6 : fast ? 34 : 24);   // 짤(장면 12.5장/초)은 한 장에 0.45바퀴쯤만 — 빠르면 거꾸로 도는 듯 튄다
@@ -7521,7 +7560,7 @@
         var rel = function (q) { return [-(q.nax != null ? q.nax * sc : q.w * sc / 2) + q.tip.x * sc, -q.h * sc / 2 + q.tip.y * sc]; }, a1 = rel(f1), a2 = rel(f2);
         tx = (a1[0] + a2[0]) / 2; ty = (a1[1] + a2[1]) / 2;
       }
-      cpBlades(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);
+      if (!(sh.soft && cpProp(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2, s.seg === 'fly'))) cpBlades(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);   // 카툰 견종은 받은 프로펠러 그림(12/10)
     }
     if (s.seg === 'wag' || s.seg === 'spin') {   // 꼬리 둘레 도는 선
       var e2 = s.seg === 'spin' ? s.e : 0;
