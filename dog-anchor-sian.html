@@ -44,11 +44,13 @@
 <body>
 <div class="wrap">
   <h1>강아지 부착 자리</h1>
-  <p class="sub">견종 카툰 컷마다 모자·리본·나비넥타이가 붙을 자리예요. 저절로 잰 값이 틀린 컷만 눌러서 점을 끌어 고쳐요.
+  <p class="sub">견종 카툰 컷마다 모자·리본·나비넥타이가 붙을 자리예요. 머리·목에 씌울 것을 견종마다 따로 골라 보고, 저절로 잰 값이 틀린 컷만 눌러서 점을 끌어 고쳐요.
     <span class="tag auto">자동</span> 저절로 잰 값 · <span class="tag hand">손</span> 고친 값 · <span class="tag none">없음</span> 못 잼(앱은 예전 어림으로).</p>
   <div class="row">
     <label style="margin:0">견종 <select id="breed"></select></label>
-    <label style="margin:0"><input type="checkbox" id="prev" checked> 장식 얹어 보기</label>
+    <label style="margin:0">머리 <select id="wear-head"></select></label>
+    <label style="margin:0">목 <select id="wear-neck"></select></label>
+    <label style="margin:0"><input type="checkbox" id="dots" checked> 점 보기</label>
     <span class="key"><span style="background:#e33"></span>정수리 <span style="background:#2a2"></span>얼굴 <span style="background:#36c"></span>목</span>
   </div>
   <div class="cuts" id="cuts"></div>
@@ -90,7 +92,19 @@
   function srcOf(b, c) { return c === 'dex' ? 'icons/soft/dex/' + b + '.webp' : 'icons/soft/' + b + '/pose9/' + c + '.webp'; }
   var imgs = {}, deco = {};
   function load(s) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { r(null); }; i.src = s; }); }
-  ['ribbon', 'beret', 'bow'].forEach(function (n) { load(n === 'ribbon' ? 'icons/azit-hd/acc_ribbon.webp' : 'icons/soft/shop/' + n + '.webp').then(function (i) { deco[n] = i; redraw(); }); });
+  // 착용 에셋(12/10 가르시아 "착용 가능한 에셋을 강아지별로 다 고를 수 있게 · 모자·나비넥타이 따로") — 머리 = 정수리 점·머리 너비·기울기, 목 = 목 점
+  // 크기(머리 너비 비)는 앱과 맞춘 어림 — 리본·모자·왕관은 아지트 머리 장식(azit-room.js ACCS), 베레모·나비넥타이·명찰은 멍카페(cafe-intro.js)
+  var HEAD_WEAR = [['', '없음'], ['ribbon', '리본', 'icons/soft/2s/acc_ribbon.webp', 0.6], ['cap', '산책 모자', 'icons/soft/2s/acc_cap.webp', 0.62], ['crown', '왕관', 'icons/soft/2s/acc_crown.webp', 0.6], ['beret', '베레모', 'icons/soft/shop/beret.webp', 0.92]];
+  var NECK_WEAR = [['', '없음'], ['bow', '나비넥타이', 'icons/soft/shop/bow.webp', 0.5], ['tag', '명찰', 'icons/soft/shop/tag.webp', 0.434], ['both', '나비넥타이 + 명찰']];
+  var WEAR_KEY = 'walson_anchor_wear', WEAR = {};   // 견종마다 고른 것 {견종: {head, neck}} — 이 기기에만
+  try { WEAR = JSON.parse(localStorage.getItem(WEAR_KEY) || '{}') || {}; } catch (e) {}
+  HEAD_WEAR.concat(NECK_WEAR).forEach(function (w) { if (w[2]) load(w[2]).then(function (i) { deco[w[0]] = i; redraw(); }); });
+  function fillSel(el, list) { list.forEach(function (w) { var o = document.createElement('option'); o.value = w[0]; o.textContent = w[1]; el.appendChild(o); }); }
+  fillSel($('wear-head'), HEAD_WEAR); fillSel($('wear-neck'), NECK_WEAR);
+  function wearOf(b) { return WEAR[b] || { head: 'beret', neck: 'bow' }; }
+  function wearSync() { var w = wearOf(sel.value); $('wear-head').value = w.head; $('wear-neck').value = w.neck; }
+  function wearSave() { WEAR[sel.value] = { head: $('wear-head').value, neck: $('wear-neck').value }; try { localStorage.setItem(WEAR_KEY, JSON.stringify(WEAR)); } catch (e) {} redraw(); }
+  function wearSize(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][3]; return 0; }
 
   var sel = $('breed');
   BREEDS.concat(EXTRA).forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; sel.appendChild(o); });
@@ -100,11 +114,18 @@
     g.drawImage(im, ox, oy, w, h);
     if (!a) return;
     var hx = ox + a.hx * w, hy = oy + a.hy * h, hw = a.hw * w, ang = a.a || 0;
-    if ($('prev').checked) {
-      var bt = deco.beret, bw = deco.bow;
-      if (bw) { var w2 = hw * 0.5, h2 = w2 * bw.height / bw.width; g.drawImage(bw, ox + a.nx * w - w2 / 2, oy + a.ny * h - h2 * 0.35, w2, h2); }
-      if (bt) { var rw = hw * 0.92, rh = rw * bt.height / bt.width; g.save(); g.translate(hx + rw * 0.05, hy + rh * 0.5); g.rotate(0.12 + ang); g.drawImage(bt, -rw / 2, -rh, rw, rh); g.restore(); }
+    var hid = $('wear-head').value, nid = $('wear-neck').value, nkx = ox + a.nx * w, chin = oy + a.ny * h;
+    if (nid === 'tag' || nid === 'both') { var tg = deco.tag; if (tg) { var tw = hw * wearSize(NECK_WEAR, 'tag'), th = tw * tg.height / tg.width; g.drawImage(tg, nkx - hw * 0.4, chin + hw * 0.12, tw, th); } }   // 명찰 — 가슴 왼쪽(cafe-intro.js와 같은 자리)
+    if (nid === 'bow' || nid === 'both') { var bw = deco.bow; if (bw) { var w2 = hw * wearSize(NECK_WEAR, 'bow'), h2 = w2 * bw.height / bw.width; g.drawImage(bw, nkx - w2 / 2, chin - h2 * 0.35, w2, h2); } }   // 나비넥타이 — 턱 아래 가운데
+    var ht = hid && deco[hid];
+    if (ht) {
+      var rw = hw * wearSize(HEAD_WEAR, hid), rh = rw * ht.height / ht.width;
+      g.save();
+      if (hid === 'beret') { g.translate(hx + rw * 0.05, hy + rh * 0.5); g.rotate(0.12 + ang); g.drawImage(ht, -rw / 2, -rh, rw, rh); }   // 베레모 — 살짝 눌러 쓰고 기울임
+      else { g.translate(hx, hy + hw * 0.12); g.rotate(ang); g.drawImage(ht, -rw / 2, -rh, rw, rh); }   // 리본·모자·왕관 — 정수리에 바닥을 대고 머리 기울기대로(앱 drawAcc와 같은 길)
+      g.restore();
     }
+    if (!$('dots').checked) return;
     var R = big ? 9 : 4;
     g.strokeStyle = '#e33'; g.lineWidth = big ? 3 : 2; g.beginPath();
     g.moveTo(hx - hw / 2 * Math.cos(ang), hy - hw / 2 * Math.sin(ang)); g.lineTo(hx + hw / 2 * Math.cos(ang), hy + hw / 2 * Math.sin(ang)); g.stroke();
@@ -160,8 +181,9 @@
   $('hw').oninput = function () { if (!E) return; E.hw = +this.value; changed(); };
   $('ang').oninput = function () { if (!E) return; E.a = +this.value; changed(); };
   $('dir').onchange = function () { if (!E) return; E.dir = this.value; changed(); };
-  $('prev').onchange = redraw;
-  sel.onchange = function () { cur = null; E = null; $('ed-name').textContent = '컷을 고르세요'; redraw(); };
+  $('dots').onchange = redraw;
+  $('wear-head').onchange = wearSave; $('wear-neck').onchange = wearSave;
+  sel.onchange = function () { wearSync(); cur = null; E = null; $('ed-name').textContent = '컷을 고르세요'; redraw(); };
 
   var drag = null;
   function pt(e) { var r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * cv.width / r.width - F.ox) / F.w, y: ((e.clientY - r.top) * cv.height / r.height - F.oy) / F.h }; }
@@ -205,7 +227,7 @@
       list(); msg('저장했어요. 몇 분 뒤 모든 사람 아지트에 반영돼요.');
     }, function (e) { msg('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
   };
-  list();
+  wearSync(); list();
 })();
 </script>
 </body>
