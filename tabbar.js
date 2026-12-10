@@ -59,7 +59,7 @@
   var common =
     ':root{--tabbar-h:calc(' + (58 + bandH) + 'px + env(safe-area-inset-bottom, 0px));}' +
     'body{padding-bottom:calc(var(--tabbar-h) + 16px) !important;}' +
-    '.tabbar-wrap{position:fixed;left:0;right:0;bottom:0;z-index:1000;}';
+    '.tabbar-wrap{position:fixed;left:0;right:0;bottom:0;z-index:1002;}';
   var softCss =
     '.sample-band{display:flex;align-items:center;justify-content:center;gap:10px;height:28px;background:var(--line,#4a3f35);color:#fff;' +
       'font:700 12px Pretendard,-apple-system,"Malgun Gothic",sans-serif;}' +
