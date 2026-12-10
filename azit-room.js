@@ -593,6 +593,24 @@
   ];
   // 11/28 가르시아 "방 내용 수정을 내가 할 수 있게, 유저는 못 보게" — 배치는 showrooms-data.js(window.WALSON_SHOWROOMS)에서.
   // 관리자 편집(azit.html?house=edit)이 그 파일을 저장소에 다시 쓴다. 파일이 없거나 방 모양이 이상하면 위 기본 배치를 그대로 쓴다.
+  // 만드는 중인 집(draft)은 운영자만 — 모델하우스 편집(?house=edit)·아지트 관리자 모드. 다른 사람의 [집 구경]엔 안 보임
+  var draftOk = adminOn() || /[?&]house=edit\b/.test(location.search);
+  // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
+  function cleanKit(k) {
+    if (!k || typeof k !== 'object' || !k.slot || typeof k.slot !== 'object') return null;
+    var slot = {}, e = k.ext && typeof k.ext === 'object' ? k.ext : {};
+    Object.keys(k.slot).forEach(function (key) { var v = k.slot[key]; if (/^[LR]:\d{1,2},\d{1,2}$/.test(key) && /^[a-z]{2,8}$/.test(v)) slot[key] = v; });
+    var out = { slot: slot, ext: { r: Math.max(0, Math.min(3, e.r | 0)), l: Math.max(0, Math.min(3, e.l | 0)) } };
+    // 바닥 구역(현관 타일·주방 타일) — 칸 네모 {i0, j0, i1, j1, m: wood|tile|carpet, h, t}, 여섯까지
+    var zs = Array.isArray(k.zones) ? k.zones.map(function (z) {
+      if (!z || ['wood', 'tile', 'carpet'].indexOf(z.m) < 0) return null;
+      var c = function (v) { return Math.max(0, Math.min(20, v | 0)); }, h = Number(z.h), t = Number(z.t);
+      var q = { i0: c(z.i0), j0: c(z.j0), i1: c(z.i1), j1: c(z.j1), m: z.m, h: isFinite(h) ? (h < 0 ? -1 : Math.round(h) % 360) : 30, t: isFinite(t) ? Math.max(0, Math.min(1, t)) : 0.3 };
+      return q.i1 > q.i0 && q.j1 > q.j0 ? q : null;
+    }).filter(Boolean).slice(0, 6) : [];
+    if (zs.length) out.zones = zs;
+    return out;
+  }
   (function useData(list) {
     if (!Array.isArray(list) || !list.length) return;
     var ok = list.map(function (r) {
@@ -611,8 +629,12 @@
       var po = r.pose && typeof r.pose === 'object' ? { seat: byId(ITEMS, r.pose.seat) ? r.pose.seat : '', flip: !!r.pose.flip } : { seat: '', flip: false };
       return { id: r.id.slice(0, 20), name: String(r.name || '왈슨의 방').slice(0, 30), owner: String(r.owner || '왈슨').slice(0, 12),
         dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
-        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn) };
-    }).filter(function (r) { return r && Object.keys(r.pos).length; });
+        level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn),
+        // 12/10 가르시아 "모델하우스 퀄리티 — 집마다 구조"(대표 방 기획): 집마다 창·문 자리·넓이(kit)·바닥·벽 색·커튼. 바닥·벽은 아래 CURTAINS 뒤에서 다듬음(그 규칙이 더 아래에 있어서)
+        kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
+        curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
+        draft: r.draft ? 1 : 0 };
+    }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk); });
     if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
@@ -677,7 +699,7 @@
   // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — { up: {h, t}, down: {h, t} }
   // h = 색(0~359, -1 = 무채색), t = 톤(0 연하게 ~ 1 진하게). 그리기는 azit.html wallTint(크림 방 위에 벽 자리만 다시 칠함). 없으면 null = 고른 기본 벽지
   // 무늬(11/30 이어서 "위아래 무늬도 다르게, 발바닥 무늬 넣을지 말지도") — pat: none·paw·stripe·dot·check. 없으면 위 = 발바닥, 아래 = 없음(처음 모습)
-  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check'];
+  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check', 'board'];   // board = 나무 판벽(12/10)
   function cleanWallPart(p, defPat) {
     if (!p || typeof p !== 'object') return null;
     var h = Number(p.h), t = Number(p.t);
@@ -727,6 +749,11 @@
     return o;
   }
   var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy'];   // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
+  // 모델하우스 바닥·벽 색·커튼(12/10) — 위 useData가 날것으로 받아 둔 것을 내 방과 같은 규칙으로 다듬음
+  SHOWROOMS.forEach(function (sr) {
+    sr.floor = cleanFloor(sr.floorRaw); sr.wall = cleanWall(sr.wallRaw); delete sr.floorRaw; delete sr.wallRaw;
+    if (CURTAINS.indexOf(sr.curtain) <= 0) sr.curtain = '';
+  });
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {
