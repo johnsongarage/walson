@@ -8498,6 +8498,42 @@
     var q = sprites.filter(function (x) { return x.id === ids[k]; })[0]; if (!q) return false;
     goPlay(q, d); return true;
   }
+  // ── 우리 개 데려오기(12/10 가르시아 "8번 5번 2번 1번 순으로" — 5: 모델하우스에 내 개를 데려와 보기) ──
+  // 모델하우스를 구경하면 우리 개가 손님으로 문에서 들어와, 이 집 가구를 하나씩 써 본다(앉기·눕기·조르기·창가 구경).
+  // 아직 없는 소품 앞에선 가끔 "내 방에도 있으면 좋겠다"(얻는 길은 소품을 누르면 — 8번). 아무것도 저장하지 않는다
+  var GT = null;
+  var GT_HI = ['킁킁, 여기 어디야?', '우와, 넓다!', '킁킁… 남의 집 냄새', '구경 왔어요!'];
+  var GT_WANT = ['이거 내 방에도 있으면 좋겠다', '우리 집에도 이거 놓자!', '이거 마음에 들어'];
+  function guestTourStart() {
+    GT = null;
+    if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return;
+    var dr = KIT && KIT.door, du = dr ? (dr.u0 + dr.u1) / 2 : 3.5 * (KIT ? KIT.C : 19);
+    var st = clampFloor(dr && dr.side === 'R' ? { i: du, j: 2 } : { i: 2, j: du });
+    guest.i = st.i; guest.j = st.j; guest.rest = 4 + Math.random() * 2;   // 문 앞에서 시작 — goTo가 정한 손님 자리로 걸어 들어온다
+    GT = { seen: {}, n: 0 };
+    var hi = GT_HI[Math.floor(Math.random() * GT_HI.length)];
+    setTimeout(function () { if (GT && view <= -2) sayFor(guest, hi, 2.6); }, 900);
+    kick();
+  }
+  function guestNext() {
+    if (!GT || !cur) return;
+    GT.n++;
+    if (GT.n % 4 === 3 && windowVisit(guest)) return;   // 가끔 창가 구경
+    var pool = sprites.filter(function (q) {
+      var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.corner) return false;
+      if (host.seat && host.seat.id === q.id) return false;   // 집주인이 앉은 자리는 비킴
+      return HOME_GO.indexOf(q.id) >= 0 || SEATS[it.spr] || REACT[q.id];
+    });
+    var fresh = pool.filter(function (q) { return !GT.seen[q.id]; });
+    if (!fresh.length) { GT.seen = {}; fresh = pool; }
+    if (!fresh.length) { wander(guest); return; }
+    var homey = fresh.filter(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); return HOME_GO.indexOf(q.id) >= 0 || SEATS[it.spr] || RIDES[it.spr]; });
+    if (homey.length && Math.random() < 0.7) fresh = homey;   // 벽 액자보다 앉고 눕는 가구 쪽으로 더 자주
+    var q = fresh[Math.floor(Math.random() * fresh.length)], it = AZ.byId(AZ.ITEMS, q.id);
+    GT.seen[q.id] = 1;
+    goPlay(q, guest);
+    if (guest.act && it && !(it.need && it.need.house) && !AZ.hasItem(it, prog) && Math.random() < 0.45) guest.act.say = GT_WANT[Math.floor(Math.random() * GT_WANT.length)];
+  }
   function wander(d) {
     if (d === host && playDeskGo()) return;
     if (homeVisit(d)) return;   // 개사장은 가끔 스스로 책상에 가서 앉는다(상황극 낮잠의 시작 자리)
@@ -8563,6 +8599,7 @@
         else if (d.idle) { d.idle = null; d.still = 0; }
         if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !away && !brag && !standBy) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
         if (d.kid && !standBy && !PLAY && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 7 + Math.random() * 8; wander(d); } }   // 같이 사는 아이도 혼자 돌아다님
+        if (d === guest && GT && view <= -2 && !drag && !fetchJob && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 5 + Math.random() * 4; guestNext(); } }   // 모델하우스 — 우리 개가 가구를 하나씩 구경(12/10)
       }
     });
     render();
@@ -8618,6 +8655,7 @@
     refreshModel(); ui();
     if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
+    guestTourStart();
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
