@@ -874,6 +874,13 @@
   .stage.full:not(.edit) .zoombtns { left: 12px; bottom: 12px; }
   .stage.mine:not(.full) .addbtn { right: 12px; }
   .stage.mine .vtbtn { top: 12px; bottom: auto; }
+  /* 방 불 스위치(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방 오른쪽 위, ⋯ 왼쪽 */
+  .lightbtn { position: absolute; top: 12px; right: 60px; z-index: 3; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer;
+    border: 0; border-radius: 999px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+  .lightbtn svg { width: 22px; height: 22px; }
+  .lightbtn.off { background: #1c2238; color: #f2d27a; }
+  .lightbtn:active { transform: scale(.97); }
+  .lightbtn[hidden], .stage.full .lightbtn, .stage.edit .lightbtn { display: none; }
   .stage.mine .vtrow { top: 60px; bottom: auto; flex-direction: column; align-items: flex-end; }
   .stage.mine:not(.full) .vtrow #vt-full { display: flex; }
   .stage.mine .dogfaces { top: 62px; }
@@ -979,6 +986,7 @@
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       <!-- 방 전체 ↔ 우리 개(12/09 가르시아 "아지트 탭 구성" → 시안 azit-tab-sian.html → "1. 왼쪽 위 2. 그대로 앱에 넣어줘") — 내 방 화면만, 왼쪽 위 -->
       <button type="button" class="wholebtn" id="wholebtn" hidden></button>
+      <button type="button" class="lightbtn" id="lightbtn" aria-pressed="false" aria-label="방 불 끄기" title="방 불" hidden></button>
       <button type="button" class="vtbtn" id="vtbtn" aria-expanded="false" aria-label="더 보기 — 사진·전체 화면" title="더 보기">⋯</button>
       <div class="vtrow" id="vtrow"><button type="button" id="vt-out" aria-label="작게" disabled>−</button><button type="button" id="vt-in" aria-label="크게">+</button><button type="button" id="vt-gif" aria-label="꼬리콥터 짤 만들기" hidden>짤<span>꼬리콥터 짤</span></button><button type="button" id="vt-show" aria-label="화면 표시" title="화면 표시" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" id="vt-shot" aria-label="방 사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg><span>방 사진</span></button><button type="button" id="vt-full" aria-label="전체 화면으로 보기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg><span>전체 화면</span></button></div>
       <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
@@ -3937,6 +3945,25 @@
   // 11/26 고해상도 방부터 점 계단(3겹) 대신 부드럽게, 웅덩이는 받은 그림 바닥만큼 납작하게(FLAT — 시안 azit-hd-sian.html과 같은 값).
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42, lastRecOn = false;
+  // 방 불(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방에서만, 저장(state.roomDark). 끄면 집 장치 '잠자리', 켜면 깸
+  function roomDark() { return view === -1 && !HE && !SHOP && !!state.roomDark; }
+  function lightBtn() {
+    var b = $('lightbtn'); if (!b) return;
+    var on = view === -1 && !HE && !SHOP && !!cur && cur.me && !editMode && !/[?&](first|meme|tour|arttry)=/.test(location.search);
+    b.hidden = !on; if (!on) return;
+    var dark = !!state.roomDark;
+    if (b.__d === dark) return; b.__d = dark;
+    b.classList.toggle('off', dark); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? '방 불 켜기' : '방 불 끄기');
+    b.innerHTML = dark
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.3 1 2.2h5.2c0-.9.4-1.7 1-2.2A6 6 0 0 0 12 3z"/></svg>';
+  }
+  function toggleRoomLight() {
+    state.roomDark = !state.roomDark; save(); staticDirty = true; lightBtn();
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ }
+    if (state.roomDark) setTimeout(function () { devStart('night'); }, 500); else devWake();
+    kick();
+  }
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
   var guestParkLamp = false;
   function parkLampLit() { return view === -1 ? !!state.parkLampOn : guestParkLamp; }
@@ -4163,6 +4190,7 @@
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir, sh: mk });   // sh — 밀어 그린 만큼 테두리·누르는 곳도(12/07)
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
+    if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
     drawCoffeePop();   // 커피 내리는 동안 머신 둘레로 잔이 톡톡(12/01 저녁)
     if (SV) drawPlayTop();   // 상황극 — Zzz·꽈당·먼지·느낌표
@@ -6885,7 +6913,7 @@
     r.hidden = false; clearTimeout(rvRingT); rvRingT = setTimeout(function () { r.hidden = true; }, 2800);
   }
   function rvTick(dt) {
-    rvBtn();
+    rvBtn(); lightBtn();
     var r = $('dogring');
     if (r && !r.hidden) { var p = rvPt(); r.style.left = ((p.x - OX) * K) + 'px'; r.style.top = ((p.y + 6 - OY) * K) + 'px'; }
     if (!rvOn() || RV === 'hand' || pan || pz) return;
@@ -6899,6 +6927,7 @@
     zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) rvGlide = false;
   }
+  $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
   $('wholebtn').addEventListener('click', function (e) {
     e.stopPropagation();
     RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false;
