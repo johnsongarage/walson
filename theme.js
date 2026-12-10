@@ -52,7 +52,9 @@
     // 화면엔 data-palette="mono" + data-wm(모노 규칙·theme-mono.css를 그대로 받고, 색만 아래 W 블록·theme-wmono.css가 덮음)
     wmono: { label: '왈슨 모노', desc: '크림 · 노랑 · 진갈색', flat: true, mono: true,
       bg: '#f6eedb', panel: '#fffdf8', panelBorder: '#e7dbc3', ink: '#2c2018', inkSoft: '#6b5a46',
-      accent: '#8a4a1c', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' }
+      // 포인트(--accent)는 밤하늘 남색(12/10 가르시아 "남아 있는 갈색도 바꿔줘 — 어울리는 톤 추천": 예전 녹슨 갈색 #8a4a1c는 글씨 진갈색과 겹쳐 묻힘 →
+      // 별·하늘 화면의 남색 계열로 — 크림 위 8.6:1, 흰 글씨 9:1, 노랑 면과 보색이라 또렷)
+      accent: '#33427a', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
