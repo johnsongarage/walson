@@ -197,6 +197,21 @@
   </ul></div>
   <div id="park-boards"></div>
 
+  <h2 id="pose9">견종 몸 자세 판 다시 받기 — 앉은 그림 기준(12/10)</h2>
+  <p>12/10 사용자 말 "앉아 있을 때랑 걸을 때랑 강아지가 달라 보여" — 앉은 그림(⑬, <code>icons/soft/dex</code>)은 머리 큰 치비인데 몸 자세 판(<code>pose9</code>)은 머리 작고 다리 긴 옆모습이라 다른 개처럼 보여요(포메·시바는 색도 옅음). 앉은 그림을 기준으로 아홉 칸을 다시 받아요 — 견종마다 새 대화에서.</p>
+  <div class="box"><ul style="margin:0;padding-left:20px">
+    <li><b>올릴 것 둘</b>: ① 앉은 그림(유일한 기준 — 머리 비율·색·얼굴) ② 지금 몸 자세 판(칸 차례·자세만, 머리 크기·색은 따르지 말라고 적음). 아래 단추로 받아요.</li>
+    <li><b>칸 차례는 그대로</b>: 잠 · 엎드림 · 놀자 / 서기 · 킁킁 · 응가 / 두 발 서기 · 으르렁 · 배 — 자르기 <code>_dev/softcartoon-cut.py</code> <code>pose9</code> 그대로.</li>
+    <li><b>받으면</b>: <code>sian-ref/softcartoon/&lt;견종&gt;_pose9.webp</code>를 바꿔 넣고 <code>python3 _dev/softcartoon-cut.py 견종</code> → 찍힌 컷 높이를 <code>azit.html</code> <code>SOFT_PH</code>에. 서기 칸을 앉은 그림 옆에 놓고 머리 크기·색부터 봐요. 꼬리콥터 판도 같은 차이면 그다음에.</li>
+    <li><b>먼저 포메로 한 판</b> 받아 보고 맞으면 나머지 열다섯.</li>
+  </ul></div>
+  <div class="box" id="pose9-box">
+    <div class="row"><label>견종 <select id="p9-breed"></select></label></div>
+    <div class="row"><button class="btn" id="p9-ref">① 앉은 그림 내려받기</button><button class="btn" id="p9-old">② 지금 몸 자세 판 내려받기</button><button class="btn" id="p9-cp">프롬프트 복사</button></div>
+    <div class="row" style="gap:8px;align-items:flex-end"><img id="p9-a" alt="앉은 그림" style="height:120px"><img id="p9-b" alt="지금 서기 칸" style="height:120px"></div>
+    <pre id="p9-out"></pre>
+  </div>
+
   <h2 id="check">받은 판 검사</h2>
   <p>받은 판은 칸마다 잘라 지금 그림(왼쪽)과 나란히 놓고, 도트가 남았는지 저절로 재요. 도트가 남은 칸은 빨간 테두리예요 — 앱에 넣지 않고 아래 '새로 만들기'로 옮겨요.</p>
   <div id="checks"></div>
@@ -869,6 +884,34 @@
           '꽃·열매·새·새집·전구 장식은 넣지 마세요(나중에 계절 소품으로 따로).', PARK_COLOR] } }
   ];
   PARK_ITEMS.forEach(function (p) { shopBox(p.title, p.note, stdBuild(p.o), false, 'park-boards'); });
+
+  // ── 견종 몸 자세 판 다시 받기(12/10 "앉을 때랑 걸을 때 다른 개 같아" → "1번으로 프롬프트 만들어줘") — 앉은 그림(⑬ dex)이 유일한 기준 ──
+  var P9_BREEDS = [['pom', '포메', 'Pomeranian'], ['beagle', '비글', 'Beagle'], ['bedlington', '베들링턴', 'Bedlington Terrier'], ['bichon', '비숑', 'Bichon Frise'],
+    ['chihuahua', '치와와', 'Chihuahua'], ['corgi', '코기', 'Pembroke Welsh Corgi'], ['dachs', '닥스훈트', 'Dachshund', 'dachshund'], ['frenchie', '프렌치불독', 'French Bulldog'],
+    ['golden', '골든', 'Golden Retriever', 0, 1], ['husky', '허스키', 'Siberian Husky', 0, 1], ['jindo', '진돗개', 'Korean Jindo', 0, 1], ['maltese', '말티즈', 'Maltese'],
+    ['poodle', '푸들', 'Toy Poodle'], ['schnauzer', '슈나우저', 'Miniature Schnauzer'], ['shiba', '시바', 'Shiba Inu'], ['spitz', '스피츠', 'Japanese Spitz']];
+  var P9_TEXT = "Attached are two images.\nIMAGE 1 is the ONLY character reference: this exact {BREED} dog, sitting, front view. Copy its look from IMAGE 1 only.\nIMAGE 2 is an older pose sheet of the same breed. Use it ONLY for which pose goes in which cell. Do NOT copy its head size, body length, leg length, colors or face - those are wrong. Where IMAGE 1 and IMAGE 2 disagree, IMAGE 1 always wins.\n\nGOAL: when the app switches between IMAGE 1 (sitting) and any cell of this sheet, it must look like the SAME dog just changed pose - same head size, same colors, same face. Right now the old sheet looks like a different, older, longer-legged dog.\n\nOUTPUT: ONE single square image only - nine poses in a 3 x 3 grid inside that one picture. Never make nine separate images.\n\nKEEP FROM IMAGE 1 IN EVERY CELL:\n* HEAD SIZE - the most important rule. This is a chibi character: the head is as big relative to the body as in IMAGE 1. In the standing side-view cells the head is still about as tall as the whole body below it, and about as wide as the body is long. Never shrink the head because the dog is seen from the side.\n* SHORT CHIBI BODY AND LEGS: the body is a short round bean, the legs short and stubby - visible leg length no more than about a quarter of the dog's height. Never draw a long realistic body, a long back or long thin legs. A standing dog is only a little taller than its head plus a short body.\n* COLORS: exactly the same coat colors, the same depth and saturation as IMAGE 1 - not paler, not more apricot, not more cream, not darker. The same nose color, the same eye color, every patch and marking in the same place.\n* FACE: the same face shape, the same muzzle length, the same eyes (size, shape, color, one small white highlight), the same nose and mouth, and the same small smile as IMAGE 1. In side-view cells draw that same face seen from the side - the same muzzle length, the same eye, not a different snout.\n* EARS: the same shape, size and carriage as IMAGE 1. Ears that stand stay standing; ears that hang stay hanging. Never fold, flatten or change an ear.\n* FUR: the same fur volume and texture as IMAGE 1. A fluffy dog stays just as fluffy from the side; a short-coated dog stays smooth.\n* TAIL: the same tail shape and carriage as IMAGE 1, seen from the angle of each cell.\n* Add nothing that is not in IMAGE 1: no new markings, no light spots above the eyes, no eyeliner, no eyelashes, no clothes, no collar, no leash, no hat.\n\nSTYLE: exactly the drawing style of IMAGE 1 - the same thin, slightly broken brown outline that follows the fur, the same soft gradient shading, the same small fur-strand strokes inside the shapes. Not a flat sticker, not a vector icon, no thick uniform outline, no pixels, not a photo. Each cell must read clearly at only 110 pixels tall.\n\nThe nine cells, left to right, top to bottom (side views are three-quarter views facing RIGHT, as in IMAGE 2):\nRow 1\nCell 1 SLEEP: lying curled up in a round ball, eyes closed as two downward arcs, chin resting on the paws.\nCell 2 LIE DOWN (front view): lying on the belly facing the viewer, front paws stretched forward side by side, head up looking at the viewer with the IMAGE 1 face.\nCell 3 PLAY BOW (three-quarter side view facing right, as in IMAGE 2): front legs and chest low to the floor, rear end up, tail up, head up with the IMAGE 1 face.\nRow 2\nCell 4 STAND (three-quarter side view facing right, as in IMAGE 2 - the most important cell, it is used for walking): standing still on all four short legs, legs straight under the body, head up looking ahead with the IMAGE 1 face, the big chibi head. Compare it with IMAGE 1 before finishing: same head size, same colors.\nCell 5 SNIFF (three-quarter side view facing right, as in IMAGE 2): standing on all four short legs, nose lowered close to the floor, sniffing, eyes looking down.\nCell 6 POTTY (three-quarter side view facing right, as in IMAGE 2): the squatting posture, back rounded, rear end low, back legs tucked forward, tail raised, calm face. Do not draw any poop.\nRow 3\nCell 7 BEG (front view): standing up on the two back legs facing the viewer, front paws bent up in front of the chest, the IMAGE 1 face with its small smile.\nCell 8 GROWL (three-quarter side view facing right, as in IMAGE 2): body braced and leaning forward, nose slightly wrinkled, upper lip lifted only a little so just the tips of the teeth show - a small dog acting tough, still cute, never scary.\nCell 9 BELLY: lying on its side rolled a little onto its back so the belly shows, front paws bent in the air, head turned to look at the viewer with the IMAGE 1 face. The belly a little lighter than the coat.\n\nLegs: all four in this dog's coat color, the far legs a little darker in the same color, round paws. Real dog anatomy - front legs bend at the wrist, back legs bend backward at the hock - but short and chibi.\n\nEvery cell: one dog only, the same dog at the same scale in all cells (the head the same size in every cell), centered in its cell, no taller than about 70% of the cell, an empty margin all around - nothing touching the cell edges. Never mirror a cell.\nNo writing of any kind: no words, labels, letters or numbers. No grid lines, no dividing lines, no frames, no ground line, no shadows, no props, no motion lines, no sparkles, no hearts, no zzz.\n\nBefore finishing, put each cell next to IMAGE 1 and redraw any cell that fails:\n* Is the head as big relative to the body as in IMAGE 1, also in cells 3, 4, 5, 6 and 8?\n* Are the legs short and the body short, not long and realistic?\n* Are the coat colors exactly as deep as IMAGE 1, not paler or more apricot?\n* Is it the same face, muzzle length, eyes, ears and markings as IMAGE 1?\n* Do cells 3, 4, 5, 6 and 8 face right, and cells 2 and 7 face the viewer?\n\nBackground: one flat pure chroma green (#00FF00) everywhere, no gradient, no texture. Never use green, mint or teal on the dog.\nSquare image (1:1).";
+  // 큰 개는 ⑬과 같은 ADULT 줄(골든 1판이 새끼로 왔음 — PROMPTS.md ③ 6판 아래)
+  var P9_ADULT = 'This is an ADULT dog, not a puppy: keep the big cute chibi head of IMAGE 1, but keep its adult muzzle length and adult coat exactly as in IMAGE 1 - never turn it into a puppy.';
+  function p9Prompt(b) {
+    var t = P9_TEXT.split('{BREED}').join(b[2]);
+    return b[4] ? t.replace('\nKEEP FROM IMAGE 1', '\n' + P9_ADULT + '\n\nKEEP FROM IMAGE 1') : t;
+  }
+  (function () {
+    var sel = fv('p9-breed'); if (!sel) return;
+    P9_BREEDS.forEach(function (b, i) { var o = document.createElement('option'); o.value = i; o.textContent = b[1]; sel.appendChild(o); });
+    function cur() { return P9_BREEDS[+sel.value]; }
+    function dl(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; a.click(); }
+    function show() { var b = cur(); fv('p9-out').textContent = p9Prompt(b); fv('p9-a').src = 'icons/soft/dex/' + b[0] + '.webp'; fv('p9-b').src = 'icons/soft/' + b[0] + '/pose9/stand.webp'; }
+    sel.onchange = show; show();
+    fv('p9-ref').onclick = function () { dl('icons/soft/dex/' + cur()[0] + '.webp', 'walson-' + cur()[0] + '-sit.webp'); };
+    fv('p9-old').onclick = function () { dl('sian-ref/softcartoon/' + (cur()[3] || cur()[0]) + '_pose9.webp', 'walson-' + cur()[0] + '-pose9-old.webp'); };
+    fv('p9-cp').onclick = function (e) {
+      var bt = e.target, t = p9Prompt(cur());
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { bt.textContent = '복사했어요'; }, function () { bt.textContent = '글을 길게 눌러 복사해요'; });
+      setTimeout(function () { bt.textContent = '프롬프트 복사'; }, 1800);
+    };
+  })();
 
   // ── 받은 판 검사 + 새로 만들기 ──
   // 검사 값은 _dev/softcartoon-check.py가 icons/soft/check.json에 적는다(도트 점수 > dotMax = 도트 남음).
