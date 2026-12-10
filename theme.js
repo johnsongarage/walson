@@ -354,7 +354,7 @@
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
     var fs = [['theme-mono.css?v=9', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']];
-    if (PALETTES[key] && PALETTES[key].mono) fs.push(['theme-wmono.css?v=2', 'walson-wmono-css']);   // 왈슨 모노 — 회색 칸을 따뜻하게(theme-mono.css 뒤)
+    if (PALETTES[key] && PALETTES[key].mono) fs.push(['theme-wmono.css?v=3', 'walson-wmono-css']);   // 왈슨 모노 — 회색 칸을 따뜻하게(theme-mono.css 뒤)
     fs.forEach(function (f) {
       if (document.getElementById(f[1])) return;
       if (document.readyState === 'loading' && document.currentScript) {

@@ -52,9 +52,14 @@ def warm_of(r, g, b):
             return tuple(_srgb(RAMP_L[i][k] + (RAMP_L[i + 1][k] - RAMP_L[i][k]) * t) for k in range(3))
     return (255, 255, 255)
 
+def night_of(r, g, b):
+    # 어두운 남색·밤하늘 색(파랑이 빨강보다 뚜렷이 많고 어두움) — 왈슨 모노에서도 그대로 둔다
+    return b > r + 12 and b >= g and tb.lum((r, g, b)) < 0.08
+
 def to_gray(c):
     r, g, b, a = tb.parse(c)
     if max(r, g, b) - min(r, g, b) < 10: return None   # 이미 회색
+    if WARM and night_of(r, g, b): return c   # 12/10 가르시아 "갈색이 배경에 깔려 글씨·이모티콘과 겹쳐" — 밤 남색 판(하늘·산책 끝 기록 판)은 갈색으로 바꾸지 않고 남색 그대로
     if WARM: rr, gg, bb = warm_of(r, g, b)
     else: rr = gg = bb = gray_of(r, g, b)
     if a < 1: return 'rgba(%d, %d, %d, %.2f)' % (rr, gg, bb, a)
