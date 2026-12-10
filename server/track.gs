@@ -11,7 +11,7 @@
  *
  * 2026-12-06 가르시아 "중요한 지표만" — 받는 이벤트를 일곱 가지로 줄였다(앱 track.js와 같은 이름):
  *   open(기기당 하루 한 번, kind new·back) · start_done(이름·견종 받음, 기기당 한 번) · art(사진 그리기 r ok·full·fail·ask·motion)
- *   walk_done(산책 마침 mode time·gps·after) · share(공유) · friend(친구 넣음) · store_visit(가게 QR)
+ *   walk_done(산책 마침 mode time·gps·after) · share(공유) · friend(친구 넣음) · store_visit(가게 QR) · game(멍카페 한 판 act start·end·quit)
  * 요약에서 보는 것: 유입별 새 기기 → 시작 마침 → 사진 그리기 → 7일 안 첫 산책 → 7일 재방문, 그리고 기준 숫자 '이번 주 산책 1번 이상 기기'.
  * 새로 시작할 땐 resetLog()를 한 번 실행(log·요약 시트를 비움).
  */
@@ -19,7 +19,7 @@
 var LOG_SHEET = 'log';
 var DASH_SHEET = '요약';
 var TZ = 'Asia/Seoul';
-var EVENTS = ['open', 'start_done', 'art', 'walk_done', 'share', 'friend', 'store_visit'];
+var EVENTS = ['open', 'start_done', 'art', 'walk_done', 'share', 'friend', 'store_visit', 'game'];   // game = 멍카페 한 판(12/10)
 var HEADER = ['받은 시각', '날짜', '기기', '이벤트', '화면', '유입', '첫 유입', '홈화면앱', '샘플', '운영자', '값', '테스트'];
 // 시뮬레이터(simulate.html)가 보낸 기록은 '테스트' 칸이 1 — 운영 요약에서 빼고 '요약(테스트)'에서만 센다.
 // 테스트 기록만 보낸 쪽 날짜(m.t)를 쓴다(지난 30일을 몇 초 만에 만들기 위해). 실제 기록은 늘 받은 시각.
@@ -114,7 +114,7 @@ function sheet_(name, header) {
  * 요약 시트 다시 계산 — 샘플 모드·운영자 기기 줄은 뺀다.
  *  1) 기준 숫자(주별): 산책한 기기 · 방문 · 새 기기 · 공유
  *  2) 유입별(새 기기): 시작 마침 → 사진 그림 → 공유 → 7일 안 첫 산책 → 7일 재방문
- *  3) 일별 · 4) 재방문율 · 5) 가게 방문(있을 때만)
+ *  3) 멍카페 → 산책(게임한 새 기기와 안 한 새 기기의 7일 안 첫 산책·재방문) · 4) 일별 · 5) 재방문율 · 6) 가게 방문(있을 때만)
  */
 function refreshDashboard() {
   // 자동(1시간)과 손으로 누른 실행이 겹치면 요약을 두 번 지웠다 쓰므로 한 번에 하나만.
@@ -129,13 +129,13 @@ function refreshDashboard_() {
   var all = allRows_();
   // 운영 요약: 샘플·운영자·테스트 빼고
   var b = buildSummary_(all.filter(function (r) { return !r[8] && !r[9] && !r[11]; }));
-  writeSheet_(DASH_SHEET, b.out, 11);
+  writeSheet_(DASH_SHEET, b.out, 13);
   writeSheet_('월간 리포트', monthlyRows_(b), 8);
   // 테스트 요약: 시뮬레이터 기록만(있을 때만)
   var tests = all.filter(function (r) { return r[11]; });
   if (tests.length) {
     var t = buildSummary_(tests);
-    writeSheet_('요약(테스트)', t.out, 11);
+    writeSheet_('요약(테스트)', t.out, 13);
     writeSheet_('월간 리포트(테스트)', monthlyRows_(t), 8);
   }
 }
@@ -151,7 +151,7 @@ function buildSummary_(rows) {
   var dev = {};     // 기기 → { first, old, days, from, start, art, walk1 (처음 잰 산책 날), walked, share }
   var day = {}, week = {}, months = {}, shops = {};
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
-  function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {} }); }
+  function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
   function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
   function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {} }); }
   function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {} }); }
@@ -163,7 +163,7 @@ function buildSummary_(rows) {
     var g = dev[id];
     if (!g) {
       // log를 비우기 전부터 쓰던 기기(앱이 kind back으로 보냄)는 '새 기기'로 세지 않는다
-      g = dev[id] = { first: date, old: ev === 'open' && x.kind === 'back', days: {}, from: r[6] || r[5] || '(없음)', start: false, art: false, walk1: '', share: false };
+      g = dev[id] = { first: date, old: ev === 'open' && x.kind === 'back', days: {}, from: r[6] || r[5] || '(없음)', start: false, art: false, walk1: '', share: false, game1: '' };
       if (!g.old) { D(date).fresh++; W(date).fresh++; M(date).fresh[id] = 1; }
     }
     var d = D(date), w = W(date), mo = M(date);
@@ -173,6 +173,8 @@ function buildSummary_(rows) {
     if (ev === 'start_done') { d.start++; mo.start++; g.start = true; }
     if (ev === 'art') { if (['ok', 'full', 'ask', 'motion'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
     if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
+    if (ev === 'game' && x.act === 'start') { d.game[id] = 1; if (!g.game1) g.game1 = date; }
+    if (ev === 'game' && x.act === 'end') d.plays++;
     if (ev === 'share') { d.share[id] = 1; w.share[id] = 1; g.share = true; }
     if (ev === 'store_visit' && x.shop) {
       mo.shopDev[x.shop + '|' + id] = 1;
@@ -216,14 +218,28 @@ function buildSummary_(rows) {
   });
   if (!newIds.length) out.push(['아직 없음']);
 
-  // 3) 일별
-  out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '산책한 기기', '공유한 기기']);
+  // 3) 멍카페 → 산책 — 게임이 산책으로 이어지는 문인지(12/10)
+  var gm = { y: { n: 0, w: 0, b: 0, pre: 0 }, no: { n: 0, w: 0, b: 0 } };
+  newIds.forEach(function (id) {
+    var g = dev[id]; if (daysBetween(g.first, today) < 7) return;
+    var played = g.game1 && daysBetween(g.first, g.game1) <= 7, c = played ? gm.y : gm.no;
+    c.n++;
+    if (g.walk1 && daysBetween(g.first, g.walk1) <= 7) { c.w++; if (played && g.game1 <= g.walk1) gm.y.pre++; }
+    if (backWithin(g, 7)) c.b++;
+  });
+  out.push([''], ['멍카페 → 산책 (새 기기 · 첫 방문 뒤 7일이 지난 기기만 · 7일 안에 멍카페를 시작했는지로 나눔)'],
+    ['', '기기', '7일 안 첫 산책', '7일 재방문', '게임을 먼저 하고 산책']);
+  out.push(['멍카페 한 기기', gm.y.n, pct(gm.y.w, gm.y.n), pct(gm.y.b, gm.y.n), pct(gm.y.pre, gm.y.n)]);
+  out.push(['안 한 기기', gm.no.n, pct(gm.no.w, gm.no.n), pct(gm.no.b, gm.no.n), '']);
+
+  // 4) 일별
+  out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '산책한 기기', '공유한 기기', '멍카페 한 기기', '멍카페 끝낸 판']);
   Object.keys(day).sort().reverse().slice(0, 60).forEach(function (k) {
     var d = day[k];
-    out.push([k, n(d.visit), d.fresh, n(d.back), d.start, d.ok, d.full, d.ask, d.motion, n(d.walk), n(d.share)]);
+    out.push([k, n(d.visit), d.fresh, n(d.back), d.start, d.ok, d.full, d.ask, d.motion, n(d.walk), n(d.share), n(d.game), d.plays]);
   });
 
-  // 4) 재방문율 — 새 기기
+  // 5) 재방문율 — 새 기기
   out.push([''], ['재방문율 (새 기기 · 첫 방문 뒤 N일 안에 다른 날 다시 옴, N일이 지난 기기만)'], ['기간', '대상 기기', '다시 온 기기', '비율']);
   [1, 7, 14, 30].forEach(function (k) {
     var base = 0, back = 0;
@@ -231,7 +247,7 @@ function buildSummary_(rows) {
     out.push([k + '일', base, back, pct(back, base)]);
   });
 
-  // 5) 가게 방문 — 있을 때만
+  // 6) 가게 방문 — 있을 때만
   if (Object.keys(shops).length) {
     out.push([''], ['가게 방문 (카운터 QR, 기기 기준)'], ['가게(스팟 번호)', '방문한 기기', '두 번 이상 온 기기', '이번 달 방문 기기']);
     Object.keys(shops).forEach(function (k) {

@@ -913,7 +913,7 @@
 <script src="site-config.js?v=15"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
-<script src="track.js?v=15"></script>
+<script src="track.js?v=16"></script>
 <script src="cloud-backup.js?v=20" defer></script>
 <script src="account.js?v=3" defer></script>
 <script src="cafe-icons.js?v=2"></script>
@@ -9980,6 +9980,7 @@
       shStore();
       g.clear = clear; g.up = up;
     }
+    shTrack('end', g);
     setTimeout(function () { if (SHOP.g === g) shCover(g); }, 1300);
     setTimeout(function () { if (SHOP.g === g) shResult(g); }, 1500);
   }
@@ -9988,10 +9989,13 @@
     if (g) { g.on = false; g.quit = true; }
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
+    if (g) shTrack('quit', g);
     SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null; rgBk();
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
   }
+  // 멍카페 통계(12/10 가르시아 "통계 지표부터 넣고 배포해" — 게임을 한 기기가 7일 안에 산책을 하는지 보려고): 판 시작·끝·그만두기 · 모드·단계·통과만
+  function shTrack(act, g) { try { if (window.WalsonTrack && g) WalsonTrack.send('game', { act: act, mode: g.mode === 'reg' ? 'reg' : 'rush', lv: g.lv, ok: act === 'end' ? (g.mode === 'reg' ? (g.happy >= g.goal && g.lost <= g.st.lostOk) : g.clear) ? 1 : 0 : null }); } catch (e) { /* 통계 실패는 그냥 */ } }
   function shSnd(k) { var S = window.WalsonCafeSound; if (S) try { S[k](); } catch (e) {} }   // 멍카페 소리 — cafe-sound.js(12/08 가르시아 "잔잔한 음악 → 피크타임 웅성웅성 · 끝·카운트 효과")
   function shStart() {
     if (SHOP.intro || (SHOP.g && SHOP.g.on)) return;
@@ -10013,7 +10017,7 @@
     }
     $('shopx').hidden = true; $('shopres').hidden = true; $('sh-lv').textContent = lv + '단계'; shBtnsLv(lv); $('sh-quit').hidden = false;
     shFeverUI(false); rgBk();
-    SHOP.live = true; kick();
+    SHOP.live = true; kick(); shTrack('start', SHOP.g);
   }
 
   // ── 단골 모드(12/09 가르시아 "멍카페 게임 모드를 두 가지로 · 단골 모드를 좀 더 고도화 · 러시 모드를 참고해서 디자인과 UI를 비슷하게 · 난이도 구성도 새로 · 재미 요소를 단계별로") ──
