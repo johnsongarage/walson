@@ -47,7 +47,12 @@
     // 모노(12/09) — 흐린 글씨 #666은 흰 카드 위 5.7:1, 바탕 위 5.3:1 · 버튼 글씨 흰색은 먹색 위 18:1
     mono: { label: '모노', desc: '연회색 · 먹색 · 먹색', flat: true,
       bg: '#f5f5f4', panel: '#ffffff', panelBorder: '#e3e3e1', ink: '#151515', inkSoft: '#666666',
-      accent: '#151515', accentTint: '#ececeb', hl: '#151515', hlInk: '#ffffff', line: '#151515', shadowRgb: '0, 0, 0' }
+      accent: '#151515', accentTint: '#ececeb', hl: '#151515', hlInk: '#ffffff', line: '#151515', shadowRgb: '0, 0, 0' },
+    // 왈슨 모노(12/09 가르시아 "모노 모양에 왈슨 색" → 12/10 기본 테마) — 모노 모양(가는 선·작은 모서리·그림자 없음) + 크림 바탕 · 노랑 면 · 진갈색 글씨.
+    // 화면엔 data-palette="mono" + data-wm(모노 규칙·theme-mono.css를 그대로 받고, 색만 아래 W 블록·theme-wmono.css가 덮음)
+    wmono: { label: '왈슨 모노', desc: '크림 · 노랑 · 진갈색', flat: true, mono: true,
+      bg: '#f6eedb', panel: '#fffdf8', panelBorder: '#e7dbc3', ink: '#2c2018', inkSoft: '#6b5a46',
+      accent: '#8a4a1c', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
@@ -118,7 +123,7 @@
   }
   PALETTES.custom = derive(loadCustom() || { bg: '#fffdfd', hl: '#db8da5', ink: '#121215' });
 
-  var DEFAULT = 'yellow';   // 12/01 가르시아 "이 색상을 기본 테마로 — 핑크는 놔두고": 처음 온 사람·고른 적 없는 사람은 왈슨 노랑(젤리 화이트·딸기우유는 고르는 칸에 그대로)
+  var DEFAULT = 'wmono';   // 12/10 가르시아 "아지트 개편 반영됐어 이제 진행해"(12/09 정함): 고른 적 없는 사람은 왈슨 모노 — 왈슨 노랑·모노는 고르는 칸에 그대로. 예전 12/01 가르시아 "이 색상을 기본 테마로 — 핑크는 놔두고": 처음 온 사람·고른 적 없는 사람은 왈슨 노랑(젤리 화이트·딸기우유는 고르는 칸에 그대로)
   var key = DEFAULT;
   try { var saved = localStorage.getItem(KEY); if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
   // 시안 비교(12/09 가르시아 "모노 모양에 왈슨 색을 입혀 기본으로 — 시안으로 비교해줘"): 주소 ?pal=이름이면 이 창(틀)만 그 색 — 저장하지 않음.
@@ -126,7 +131,7 @@
   var TRY = null;
   try {
     var tq = /[?&]pal=([a-z]+)/.exec(location.search) || /^walson-pal:([a-z]+)$/.exec(window.name || '');
-    if (tq && (PALETTES[tq[1]] || tq[1] === 'wmono')) { TRY = tq[1]; window.name = 'walson-pal:' + TRY; key = TRY === 'wmono' ? 'mono' : TRY; }
+    if (tq && PALETTES[tq[1]] && !PALETTES[tq[1]].custom) { TRY = tq[1]; window.name = 'walson-pal:' + TRY; key = TRY; }
   } catch (e) { /* 그냥 고른 색 */ }
 
   var root = document.documentElement;
@@ -134,7 +139,8 @@
   // 고른 색을 화면에 — 내 색은 data-custom 위에 변수(아래 customCss), 어두운 바탕이면 data-palette="black"이라 블랙 덮어쓰기·밤 지도도 그대로 따라온다
   function apply(k) {
     var p = PALETTES[k];
-    root.setAttribute('data-palette', p.custom ? (p.dark ? 'black' : 'custom') : k);
+    root.setAttribute('data-palette', p.custom ? (p.dark ? 'black' : 'custom') : p.mono ? 'mono' : k);
+    if (p.mono) root.setAttribute('data-wm', '1'); else root.removeAttribute('data-wm');
     if (p.custom) root.setAttribute('data-custom', '1'); else root.removeAttribute('data-custom');
     // 어두운 색이면 브라우저 기본 부품(고르기 칸·스크롤바·날짜 칸)도 어둡게
     root.style.colorScheme = p.dark ? 'dark' : 'light';
@@ -186,7 +192,7 @@
       (bgTint == null ? ';--accent-tint:' + mix(bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) : '') + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';';
     return 'html[data-palette="mono"][data-mono-tint]{' + v + '}';
   }
-  function applyTint() { if (tint == null && bgTint == null) root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
+  function applyTint() { if ((tint == null && bgTint == null) || key !== 'mono') root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
   applyTint();
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
@@ -194,7 +200,7 @@
   var BIG = "'Black Han Sans', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
-    if (PALETTES[k].custom) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀)
+    if (PALETTES[k].custom || PALETTES[k].mono) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀), 왈슨 모노는 아래 W 블록
     css += 'html[data-palette="' + k + '"]{' + vars(PALETTES[k]) + '}';
     if (!PALETTES[k].flat) css += 'html[data-palette="' + k + '"].has-pattern body{background-image:url("icons/dog-pattern-' + k + '.svg?v=2");}';
   });
@@ -315,13 +321,11 @@
     // 지도 그림(타일·벡터)은 회색으로 — 핀·내 위치 점은 그대로 보이게 바탕 판만
     M + ' .leaflet-tile-pane,' + M + ' .maplibregl-canvas,' + M + ' .leaflet-layer canvas{filter:grayscale(1) contrast(1.02);}';
 
-  // 왈슨 모노 안(시안 비교 ?pal=wmono만) — 모노 모양 그대로, 색은 왈슨 노랑 세트: 크림 바탕 · 노랑은 면(주 버튼·고른 것·지금 탭) · 글씨·테는 진갈색 · 제목·버튼 굵기 600
-  if (TRY === 'wmono') {
-    root.setAttribute('data-wm', '1');
+  // 왈슨 모노(12/10 기본) — 모노 모양 그대로, 색은 왈슨 노랑 세트: 크림 바탕 · 노랑은 면(주 버튼·고른 것·지금 탭) · 글씨·테는 진갈색 · 제목·버튼 굵기 600
+  {
     var W = 'html[data-palette="mono"][data-wm]', WW = 'html[data-palette="mono"][data-palette][data-page][data-wm]';
     css +=
-      W + '{--bg:#f6eedb;--panel:#fffdf8;--panel-border:#e7dbc3;--ink:#2c2018;--ink-soft:#6b5a46;--accent:#8a4a1c;--accent-ink:#8a4a1c;--accent-tint:#fbe7b0;' +
-        '--hl:#f2b52f;--hl-ink:#2c2018;--line:#2c2018;--shadow-rgb:60, 40, 20;--hl-rgb:242, 181, 47;}' +
+      W + '{' + vars(PALETTES.wmono) + '}' +
       WW + ' ' + MBTN.join(',' + WW + ' ') + '{background:var(--hl) !important;color:var(--hl-ink) !important;border:1.5px solid var(--line) !important;font-weight:600 !important;}' +
       WW + ' .tabbar a[aria-current="page"]::before{background:var(--hl) !important;border:1.5px solid var(--line) !important;}' +
       W + ' .tabbar a[aria-current="page"] svg{color:var(--ink) !important;}' + W + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--hl) !important;}' +
@@ -329,7 +333,9 @@
       W + ' h1,' + W + ' h2,' + W + ' h3,' + W + ' h4,' + W + ' .panel>h2,' + W + ' .q>h2,' + W + ' .card>h2,' + W + ' .who-name,' + W + ' b,' + W + ' strong,' + W + ' th,' + W + ' dt{font-weight:600 !important;}' +
       W + ' button,' + W + ' [role="button"],' + W + ' .btn,' + W + ' [class*="btn"]{font-weight:600 !important;}' +
       WW + ' #rooms .room-chip[aria-pressed="true"]{background:var(--hl) !important;box-shadow:inset 0 0 0 1.5px var(--line), 0 1px 1px rgba(60, 40, 20, .18) !important;}' +
-      W + ' .bar>i,' + W + ' .week .day.is-today .bar{background:var(--hl) !important;}';
+      W + ' .bar>i,' + W + ' .week .day.is-today .bar{background:var(--hl) !important;}' +
+      // 지도 그림 — 모노의 회색 위에 크림빛을 살짝(핀·내 위치 점은 그대로)
+      W + ' .leaflet-tile-pane,' + W + ' .maplibregl-canvas,' + W + ' .leaflet-layer canvas{filter:grayscale(1) sepia(.35) contrast(1.02);}';
   }
 
   var st = document.createElement('style');
@@ -347,7 +353,9 @@
 
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
-    [['theme-mono.css?v=6', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']].forEach(function (f) {
+    var fs = [['theme-mono.css?v=6', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']];
+    if (PALETTES[key] && PALETTES[key].mono) fs.push(['theme-wmono.css?v=1', 'walson-wmono-css']);   // 왈슨 모노 — 회색 칸을 따뜻하게(theme-mono.css 뒤)
+    fs.forEach(function (f) {
       if (document.getElementById(f[1])) return;
       if (document.readyState === 'loading' && document.currentScript) {
         document.write('<link rel="stylesheet" id="' + f[1] + '" href="' + f[0] + '">');
@@ -358,7 +366,7 @@
       }
     });
   }
-  if (key === 'mono') monoFiles();
+  if (key === 'mono' || PALETTES[key].mono) monoFiles();
 
   // 제목·숫자 글꼴(Black Han Sans) — 화면에 없으면 붙인다
   if (!document.querySelector('link[href*="Black+Han+Sans"]')) {
@@ -385,8 +393,10 @@
     setPalette: function (k) {
       if (!PALETTES[k]) return;
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
-      if (k === 'mono') monoFiles();
+      key = k;
+      if (k === 'mono' || PALETTES[k].mono) monoFiles();
       apply(k);
+      applyTint();
       paintMeta(k);
       this.palette = k;
     },

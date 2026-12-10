@@ -32,12 +32,33 @@ def gray_of(r, g, b):
     v = 12.92 * y if y <= 0.0031308 else 1.055 * (y ** (1 / 2.4)) - 0.055
     return int(round(max(0, min(1, v)) * 255))
 
+# 왈슨 모노(12/10 — 기본 테마): 회색 대신 같은 밝기의 따뜻한 색(진갈색 → 크림 → 흰색 길 위)으로. theme-wmono.css를 만들 때만
+WARM = False
+RAMP = ['#000000', '#2c2018', '#6b5a46', '#a8957a', '#e7dbc3', '#f6eedb', '#ffffff']
+def _lin(v):
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+def _srgb(v):
+    v = 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1 / 2.4)) - 0.055
+    return int(round(max(0, min(1, v)) * 255))
+RAMP_L = [[_lin(int(h[i:i + 2], 16)) for i in (1, 3, 5)] for h in RAMP]
+RAMP_Y = [0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in RAMP_L]
+def warm_of(r, g, b):
+    # 같은 상대 휘도 — 선형 빛에서 섞으면 휘도도 그대로 선형이라 대비가 모노와 같다
+    y = tb.lum((r, g, b))
+    for i in range(len(RAMP) - 1):
+        if RAMP_Y[i] <= y <= RAMP_Y[i + 1]:
+            t = (y - RAMP_Y[i]) / ((RAMP_Y[i + 1] - RAMP_Y[i]) or 1)
+            return tuple(_srgb(RAMP_L[i][k] + (RAMP_L[i + 1][k] - RAMP_L[i][k]) * t) for k in range(3))
+    return (255, 255, 255)
+
 def to_gray(c):
     r, g, b, a = tb.parse(c)
     if max(r, g, b) - min(r, g, b) < 10: return None   # 이미 회색
-    v = gray_of(r, g, b)
-    if a < 1: return 'rgba(%d, %d, %d, %.2f)' % (v, v, v, a)
-    return '#%02x%02x%02x' % (v, v, v)
+    if WARM: rr, gg, bb = warm_of(r, g, b)
+    else: rr = gg = bb = gray_of(r, g, b)
+    if a < 1: return 'rgba(%d, %d, %d, %.2f)' % (rr, gg, bb, a)
+    return '#%02x%02x%02x' % (rr, gg, bb)
 
 def map_colors(val):
     plain = tb.strip_var(val)
@@ -130,7 +151,7 @@ def map_value(prop, val):
     return None
 
 def scope(sel, page):
-    pre = P + ('[data-page="%s"]' % page if page else '')
+    pre = (P + '[data-wm]' if WARM else P) + ('[data-page="%s"]' % page if page else '')
     out = []
     for s in sel.split(','):
         s = s.strip()
@@ -141,17 +162,24 @@ def scope(sel, page):
     return ', '.join(out)
 
 def collect(css, page):
+    global WARM
     blocks = {}
     for media, sel, prop, val in tb.walk(tinycss2.parse_stylesheet(css, skip_comments=True, skip_whitespace=True)):
         if sel.startswith('@') or 'from' == sel or 'to' == sel or re.match(r'^[\d.]+%', sel): continue   # 움직임 단계
         if media and media.startswith('@keyframes'): continue
-        new = map_value(prop, val)
+        if WARM:
+            WARM = False; gray = map_value(prop, val); WARM = True
+            new = map_value(prop, val)
+            if new is None or new == gray: continue   # 색이 없는 것(모서리·굵기·선 굵기)은 theme-mono.css 그대로
+        else:
+            new = map_value(prop, val)
         if new is None: continue
         key = (media, scope(sel, page))
         blocks.setdefault(key, []).append('%s: %s !important' % (prop, new) if not prop.startswith('--') else '%s: %s' % (prop, new))
     return blocks
 
 def main():
+    global WARM
     pages = sorted(f for f in os.listdir(ROOT) if f.endswith('.html') and 'theme.js?v=' in open(os.path.join(ROOT, f), encoding='utf-8').read())
     out = ['/* 모노 테마(theme.js "mono")일 때만 — 화면마다 박힌 색·둥근 모서리·굵기·그림자를 모노·미니멀로 덮어쓴다.',
            '   위쪽은 _dev/theme-mono.py가 만든다(손대지 말고 다시 만들기). 손으로 고칠 것은 맨 아래 표시 밑에.',
@@ -175,6 +203,26 @@ def main():
         if MARK in old: manual = old.split(MARK, 1)[1]
     open(OUT, 'w', encoding='utf-8').write('\n'.join(out) + '\n' + MARK + (manual if manual else '\n'))
     print('theme-mono.css:', count, 'declarations from', len(pages), 'pages')
+    # 왈슨 모노(data-wm) — 회색으로 바꾼 색만 따뜻한 같은 밝기로. 왈슨 모노를 고른 기기만 theme-mono.css 뒤에 받는다
+    WARM = True
+    out = ['/* 왈슨 모노(theme.js "wmono" — 모노 모양 + 크림·노랑·진갈색, 12/10 기본 테마)일 때만 — theme-mono.css가 회색으로 바꾼 색을',
+           '   같은 밝기의 따뜻한 색(진갈색 → 크림)으로. _dev/theme-mono.py가 같이 만든다(손대지 말고 다시 만들기). */', '']
+    count = 0
+    for f in pages + ['walk-screen.css']:
+        text = open(os.path.join(ROOT, f), encoding='utf-8').read()
+        page = f[:-5] if f.endswith('.html') else None
+        css = '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', text, flags=re.S)) if f.endswith('.html') else text
+        blocks = collect(css, page)
+        if not blocks: continue
+        out.append('/* ' + f + ' */')
+        for (media, sel), decls in blocks.items():
+            rule = '%s { %s; }' % (sel, '; '.join(decls))
+            out.append('%s { %s }' % (media, rule) if media else rule)
+            count += len(decls)
+        out.append('')
+    open(os.path.join(ROOT, 'theme-wmono.css'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    WARM = False
+    print('theme-wmono.css:', count, 'declarations')
 
 if __name__ == '__main__':
     main()
