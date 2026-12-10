@@ -170,7 +170,7 @@
 
   // 새 기능 알림 띠(12/08 — whatsnew.js, 위에 5초 · 누르면 news.html)
   var wn = document.createElement('script');
-  wn.src = 'whatsnew.js?v=1';
+  wn.src = 'whatsnew.js?v=2';
   document.head.appendChild(wn);
 
   // 탭 속도 개선(12/02 파일 미리 받기 · 12/03 손가락 닿으면 미리 열기·화면 전환)은 12/06 가르시아 "마저 롤백"으로 모두 뺐다 —
