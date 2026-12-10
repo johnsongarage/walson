@@ -1,5 +1,5 @@
 // 산책 끝 우리 개 한마디(2026-12-07 가르시아 "개는 사랑하지만 산책은 숙제일 수 있다 · 의미를 주는 앱" → 시안 walk-voice-sian.html → "이대로 앱에 넣고 배포해줘").
-// 전역 window.WalsonVoice. 산책 끝 기록 판 [저장하기] 뒤, 하늘로 가기 전에 우리 개가 올라와 한마디:
+// 전역 window.WalsonVoice. 산책 끝 기록 판 [저장하기] 뒤, 하늘로 가기 전에 우리 개가 한마디(12/10부터 멍카페 시작 연출과 같은 네모 창 — 아래 play):
 //   ① 통역 — 견주에겐 숙제였던 산책이 개에게 무엇이었는지(산책 끝 답·분·시작 시각·하늘 — 묻는 것을 더하지 않음, 하나도 안 골라도 나옴)
 //   ② 알아봐 주기 — 비·눈·늦은 밤·이른 아침·한 시간 넘게·10분 안 날만(매번 하면 값싸진다). 역할을 입었으면 그 역할 말투.
 // 탓하는 말·재촉("다음엔 더")은 넣지 않는다. 같은 산책은 늘 같은 말(시작 시각·분으로 고름). 그림은 새로 그리지 않는다 —
@@ -79,11 +79,17 @@
   }
 
   // 누가 말하나 — 이 산책에 대표 강아지가 갔으면 대표, 아니면 같이 간 첫 아이(12/03 여러 마리)
+  // pic(face) → { src, px, hi } — hi는 얼굴을 당겨도 버티는 큰 그림(사진 캐릭터 원본·카툰 견종), 없으면 src 그대로
   var JOB = ['pom_boss', 'maltipoo_boss', 'bordercollie_chef', 'dachs_chef', 'beagle_house', 'bichon_house', 'frenchie_rider'];
   var JOB_FACE = { happy: 'o_happy', proud: 'r_proud', tired: 'r_tired', sit: 'o_sit' };
   var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1' };
   // 새 동작 판(③ 6판 — 잠·엎드리기·놀자 / 서기·킁킁·응가 / 조르기·으르렁·배): 자리 이름이 달라 sit1 = 잠 · happy = 조르기. 앉은 얼굴은 캐릭터 그림 그대로(12/08)
   var MOTION_FACE_NEW = { happy: 'happy', proud: 'happy', tired: 'sit1', sit: '' };
+  function softOn() { return get('walson_soft') !== '0'; }   // 12/09부터 아지트는 카툰이 기본 — 견종도 카툰 그림으로(못 읽으면 도트)
+  function breedPic(d, AZ) {
+    var dot = AZ.dogSrc(d);
+    return softOn() ? { src: 'icons/soft/dex/' + d + '.webp', px: false, alt: dot } : { src: dot, px: true };
+  }
   function speaker(walk) {
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
     var AZ = window.WalsonAzit, st = null;
@@ -94,7 +100,7 @@
       var kid = st && st.kids ? st.kids[id] : null;
       return { name: (o && o.name) || '', role: '', size: o && o.size, pic: function () {
         if (kid && kid.png) return { src: kid.png, px: !kid.art };
-        if (kid && kid.dog && AZ) return { src: AZ.dogSrc(kid.dog), px: true };
+        if (kid && kid.dog && AZ) return breedPic(kid.dog, AZ);
         return null;
       } };
     }
@@ -107,88 +113,155 @@
         var mf = m && m.h && (m.h.walk1 || 1) > 1.3 ? MOTION_FACE_NEW[face] : MOTION_FACE[face];   // azit.html motionSync와 같은 가림
         if (art && m && m.cuts && m.art === art.at && mf && m.cuts[mf]) return { src: m.cuts[mf], px: false };
         var of = json('walson_dog_outfit'), o = role && of && of[role];
-        if (o && o.px && !o.off) return { src: o.px, px: false };
-        return { src: st.photoDog.png, px: !st.photoDog.art };
+        if (o && o.px && !o.off) return { src: o.px, px: false, hi: o.hi };
+        return { src: st.photoDog.png, px: !st.photoDog.art, hi: st.photoDog.art && art && art.png };
       }
       var d = AZ && AZ.myDog ? AZ.myDog(st) : st && st.dog;
       if (!d || !AZ) return null;
       if (JOB.indexOf(d) >= 0) return { src: 'icons/dot-dogs/job/' + d + '/' + JOB_FACE[face] + '.png', px: true };
-      return { src: AZ.dogSrc(d), px: true };
+      return breedPic(d, AZ);
     } };
   }
 
-  // 동물의숲 톤 대화 상자(12/07 — 시안 walk-voice-talk-sian.html): 아래 넓은 상자 + 이름표 + 한 글자씩, 말하는 동안 우리 개가 콩콩
-  var CSS = '.wv{position:fixed;inset:0;z-index:2000;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;' +
-    'background:linear-gradient(rgba(8,10,30,0) 45%,rgba(8,10,30,.55))}' +
-    '.wv-dog{position:absolute;left:50%;bottom:calc(178px + env(safe-area-inset-bottom,0px));width:140px;height:140px;transform:translate(-50%,170px) scale(.6);opacity:0;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .3s}' +
-    '.wv-dog img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}' +
-    '.wv-dog img.px{image-rendering:pixelated}' +
-    '.wv.in .wv-dog{transform:translate(-50%,0) scale(1);opacity:1}' +
-    '.wv.talking .wv-dog img{animation:wv-bob .22s ease-in-out infinite alternate}' +
-    '@keyframes wv-bob{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-4px) scaleY(.97)}}' +
-    '.wv-box{position:absolute;left:12px;right:12px;margin:0 auto;max-width:420px;bottom:calc(22px + env(safe-area-inset-bottom,0px));min-height:136px;box-sizing:border-box;padding:26px 18px 18px;border-radius:26px;' +
-    'background:#fffaf0;color:#2a2440;font:700 18px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;' +
-    'box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .3s}' +
-    '.wv.boxon .wv-box{opacity:1;transform:none}' +
-    '.wv-name{position:absolute;left:18px;top:-15px;padding:4px 14px;border-radius:999px;background:#ffe9a8;color:#2a2440;font-size:15px;font-weight:900;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.2)}' +
-    '.wv-more{position:absolute;right:18px;bottom:10px;font-size:14px;color:#b39a5a;opacity:0}' +
+  // 멍카페 시작 연출과 같은 꼴(12/10 가르시아 "산책 끝나고 강아지가 멘트 치는 거, 멍카페에 있는 강아지가 멘트하는 거랑 같은 효과로"):
+  // 화면을 어둡게 덮고 가운데 네모 창이 톡 → 창 안에서 우리 개 얼굴을 당겨 보이며 콩콩 · 왼쪽 위 이름 카드 · 아래 말풍선에 한 글자씩
+  // → 다 말하면 몸 전체로 줌아웃 → 창이 오므라들며 닫힘. 창 그리기·당김 한도는 cafe-intro.js와 같은 규칙(원본 한 점이 CSS 1.3픽셀까지).
+  // 카운터·잔·3·2·1·소리는 없다(소리는 12/07 "보이스는 다 빼" 그대로).
+  var CSS = '.wv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;' +
+    'background:rgba(20,16,12,0);transition:background .45s;touch-action:manipulation}' +
+    '.wv.in{background:rgba(20,16,12,.42)}.wv.out{background:rgba(20,16,12,0)}' +
+    '.wv-win{position:relative;width:min(78vw,300px,74vh);aspect-ratio:1;border-radius:22px;overflow:hidden;background:#f6e9d6;border:4px solid #fff7ea;box-shadow:0 14px 40px rgba(0,0,0,.35);' +
+    'transform:scale(.6);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}' +
+    '.wv.in .wv-win{transform:scale(1);opacity:1}' +
+    '.wv.out .wv-win{transform:scale(.35) translateY(30%);opacity:0;transition:transform .45s ease-in,opacity .4s ease-in}' +
+    '.wv-win canvas{display:block;width:100%;height:100%}' +
+    '.wv-tag{position:absolute;left:10px;top:10px;padding:6px 12px 7px 10px;border-radius:10px;background:#fff7ea;border:2px solid #c98b55;box-shadow:0 2px 0 #a8693a;white-space:nowrap;text-align:left;' +
+    'font:900 16px/1.1 Pretendard,system-ui,sans-serif;color:#5a3a22;transform:rotate(-3deg)}' +
+    '.wv-tag small{display:block;font:800 12px/1.2 Pretendard,system-ui,sans-serif;color:#a8693a;letter-spacing:.06em}' +
+    '.wv-say{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px;border-radius:14px;background:#fff;color:#3a2a1e;font:800 16px/1.35 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;' +
+    'box-shadow:0 3px 10px rgba(0,0,0,.18);transform:scale(.85);opacity:0;transition:transform .18s,opacity .18s}' +
+    '.wv-say.on{transform:scale(1);opacity:1}' +
+    '.wv-say::after{content:"";position:absolute;left:50%;top:-9px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}' +
+    '.wv-more{position:absolute;right:9px;bottom:3px;font-size:12px;color:#c9a46a;opacity:0}' +
     '.wv.wait .wv-more{opacity:1;animation:wv-blink .9s steps(2) infinite}' +
     '@keyframes wv-blink{50%{opacity:.2}}' +
-    '@media (prefers-reduced-motion: reduce){.wv-dog,.wv-box{transition:none}.wv.talking .wv-dog img,.wv.wait .wv-more{animation:none}}';
+    '@media (prefers-reduced-motion: reduce){.wv-win,.wv.in .wv-win,.wv.out .wv-win{transition:opacity .3s;transform:none}.wv.wait .wv-more{animation:none}}';
 
-  // 소리는 없다(12/07 가르시아 "보이스는 다 빼" — 읽기 목소리·옹알이·짖는 소리 모두). 글자만 한 자씩
+  function load(src) { return new Promise(function (ok) { if (!src) return ok(null); var im = new Image(); im.onload = function () { ok(im.naturalWidth ? im : null); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  // 얼굴 자리(그림 안 비율) — dog-anchor.js가 있으면 재고, 없으면 치비 어림
+  function headOf(im) {
+    var a = null;
+    try { a = window.WalsonAnchor && WalsonAnchor.measure ? WalsonAnchor.measure(im) : null; } catch (e) { a = null; }
+    return a && a.hw ? a : { hx: 0.5, hy: 0.04, hw: 0.7 };
+  }
 
-  // 보이기 — 말을 한 줄씩(누르면 다 찍힘 → 다음 줄, 가만히 두면 2초 뒤 다음), 다 말하면 done(). 말할 게 없거나 그림이 없으면 바로 done()
+  // 보이기 — 말을 한 줄씩(누르면 다 찍힘 → 다음 줄, 가만히 두면 2초쯤 뒤 다음), 다 말하면 줌아웃 → 닫고 done(). 말할 게 없거나 그림이 없으면 바로 done()
   function show(walk, done) {
-    var fin = false, timers = [], typer = null, root = document.createElement('div');
-    function end() {
-      if (fin) return; fin = true; timers.forEach(clearTimeout); clearTimeout(typer);
-      if (root.parentNode) root.parentNode.removeChild(root); if (done) done();
-    }
+    var fin = false, started = false;
+    function bail() { if (fin) return; fin = true; if (done) done(); }
     try {
       var sp = speaker(walk), v = linesOf(walk, sp.role === 'boss' || sp.role === 'chef' ? sp.role : ''), pic = sp.pic(v.face);
-      if (!v.say || !pic) { if (done) done(); return; }
-      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!document.getElementById('wv-css')) { var s = document.createElement('style'); s.id = 'wv-css'; s.textContent = CSS; document.head.appendChild(s); }
-      root.className = 'wv'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'polite');
-      root.innerHTML = '<div class="wv-dog"><img alt=""></div><div class="wv-box"><span class="wv-name"></span><span class="wv-txt"></span><span class="wv-more">▾</span></div>';
-      var img = root.querySelector('img'), txt = root.querySelector('.wv-txt'), nm = root.querySelector('.wv-name');
-      if (sp.name) nm.textContent = sp.name; else nm.style.display = 'none';
-      if (pic.px) img.className = 'px';
-      img.onerror = function () { end(); };
-      img.src = pic.src;
-      img.alt = sp.name || '우리 개';
-      var queue = [v.say].concat(v.ack ? [v.ack] : []), cur = '', pos = 0;
-      var later = function (ms, f) { timers.push(setTimeout(f, ms)); };
-      function waitNext() {
-        root.classList.remove('talking'); root.classList.add('wait');
-        later(Math.max(1800, cur.length * 40), next);
-      }
-      function type() {
-        if (pos >= cur.length) { typer = null; waitNext(); return; }
-        var ch = cur[pos++]; txt.textContent = cur.slice(0, pos);
-        var pause = /[.!?]/.test(ch) ? 260 : ch === ',' ? 140 : ch === ' ' ? 30 : 48;
-        typer = setTimeout(type, pause);
-      }
-      function next() {
-        timers.forEach(clearTimeout); timers = []; clearTimeout(typer);
-        if (!queue.length) { end(); return; }
-        cur = queue.shift(); pos = 0; txt.textContent = '';
-        root.classList.remove('wait');
-        if (calm) { pos = cur.length; txt.textContent = cur; waitNext(); return; }
-        root.classList.add('talking');
-        typer = setTimeout(type, 120);
-      }
-      root.addEventListener('click', function () {
-        if (root.classList.contains('talking')) {   // 찍는 중 누르면 한 번에
-          clearTimeout(typer); typer = null; pos = cur.length; txt.textContent = cur; waitNext(); return;
-        }
-        if (root.classList.contains('boxon')) next();
+      if (!v.say || !pic) { bail(); return; }
+      // 그림을 기다리는 건 잠깐만 — 1.5초 넘게 못 받으면 건너뜀(하늘로 가는 길을 막지 않게)
+      var guard = setTimeout(bail, 1500);
+      load(pic.hi || pic.src).then(function (im) {
+        if (!im && pic.hi) return load(pic.src).then(function (im2) { return { im: im2, px: pic.px }; });
+        return { im: im, px: pic.hi ? false : pic.px };
+      }).then(function (r) {
+        if (r.im || !pic.alt) return r;
+        return load(pic.alt).then(function (im3) { return { im: im3, px: true }; });   // 카툰 그림이 없는 견종 — 도트로
+      }).then(function (r) {
+        clearTimeout(guard);
+        if (fin) return;
+        if (!r.im) { bail(); return; }
+        started = true;
+        play(r.im, r.px, sp, [v.say].concat(v.ack ? [v.ack] : []), function () { bail(); });
+      }, function () { clearTimeout(guard); bail(); });
+    } catch (e) { if (!started) bail(); }
+  }
+
+  function play(im, px, sp, queue, done) {
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.getElementById('wv-css')) { var s = document.createElement('style'); s.id = 'wv-css'; s.textContent = CSS; document.head.appendChild(s); }
+    var root = document.createElement('div'), timers = [], typer = null, raf = 0, phase = 'talk', outAt = 0, gone = false;
+    root.className = 'wv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', (sp.name || '우리 개') + '의 한마디');
+    root.innerHTML = '<div class="wv-win"><canvas></canvas><div class="wv-tag"><small>오늘 산책 다녀온</small></div><div class="wv-say" aria-live="polite"><span class="wv-txt"></span><span class="wv-more">▾</span></div></div>';
+    root.querySelector('.wv-tag').appendChild(document.createTextNode(sp.name || '우리 개'));
+    var win = root.querySelector('.wv-win'), cv = root.querySelector('canvas'), say = root.querySelector('.wv-say'), txt = root.querySelector('.wv-txt');
+    document.body.appendChild(root);
+    var later = function (ms, f) { timers.push(setTimeout(f, ms)); };
+    function end() {
+      if (gone) return; gone = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); clearTimeout(typer);
+      if (root.parentNode) root.parentNode.removeChild(root); done();
+    }
+
+    // 카메라 — cafe-intro.js와 같은 셈: 얼굴을 원본이 버티는 만큼(CSS 1.3픽셀)만 당기고, 몸 전체보다 1.25배가 안 되면 처음부터 몸 전체로
+    var S = Math.min(window.devicePixelRatio || 1, 3), size = win.getBoundingClientRect().width || 280, W0 = cv.width = cv.height = Math.round(size * S);
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, hd = headOf(im);
+    var hx = hd.hx * w, hw = hd.hw * w, chin = hd.ny != null ? hd.ny * h : hd.hy * h + Math.min(h * 0.55, hw * 0.92);
+    var fx = hd.fx != null ? hd.fx * w : hx, fy = (hd.hy * h + chin + hw * 0.3) / 2, fs = Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h);
+    var zOut = W0 * 0.84 / Math.max(w, h), zIn = Math.min(W0 / fs, 1.3 * S), zoomOn = zIn >= zOut * 1.25;
+    if (!zoomOn) zIn = zOut;
+    var g = cv.getContext('2d'), t0 = performance.now(), ZOOM = 600;
+    function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+    function draw(now) {
+      var t = now - t0, W = cv.width, e = phase === 'talk' ? 0 : ease((now - outAt) / ZOOM);
+      var cx0 = zoomOn ? fx : w / 2, cy0 = zoomOn ? fy : h / 2;
+      var z = zIn + (zOut - zIn) * e, cx = cx0 + (w / 2 - cx0) * e, cy = cy0 + (h / 2 - cy0) * e;
+      var talking = phase === 'talk' && root.classList.contains('talking') && !calm;
+      var bob = talking ? Math.sin(t / 110) * W * 0.008 : 0, rot = talking ? Math.sin(t / 170) * 0.025 : 0;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#f6e9d6'; g.fillRect(0, 0, W, W);
+      g.fillStyle = '#efdcc2'; for (var k = 0; k < 6; k++) g.fillRect(0, W * (0.62 + k * 0.08), W, W * 0.04);   // 바닥 줄
+      g.save(); g.translate(W / 2, W * (zoomOn ? 0.44 + 0.04 * e : 0.47) + bob); g.rotate(rot); g.scale(z, z); g.translate(-cx, -cy);
+      g.imageSmoothingEnabled = !px; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+      g.restore();
+      if (!gone) raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+
+    var cur = '', pos = 0;
+    function paint() {   // 남은 글자는 숨겨 둬 말풍선 크기는 처음부터 그대로(cafe-intro.js typeIn과 같게)
+      var ch = Array.from(cur);
+      txt.innerHTML = esc(ch.slice(0, pos).join('')) + '<span style="visibility:hidden">' + esc(ch.slice(pos).join('')) + '</span>';
+    }
+    function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    function waitNext() {
+      root.classList.remove('talking'); root.classList.add('wait');
+      later(Math.max(1800, Array.from(cur).length * 40), next);
+    }
+    function type() {
+      var ch = Array.from(cur);
+      if (pos >= ch.length) { typer = null; waitNext(); return; }
+      var c = ch[pos++]; paint();
+      typer = setTimeout(type, /[.!?]/.test(c) ? 260 : c === ',' ? 140 : c === ' ' ? 30 : 48);
+    }
+    function next() {
+      timers.forEach(clearTimeout); timers = []; clearTimeout(typer); typer = null;
+      if (!queue.length) { close(); return; }
+      cur = queue.shift(); pos = 0;
+      root.classList.remove('wait'); say.setAttribute('aria-label', cur);
+      say.classList.remove('on');
+      later(calm ? 0 : 60, function () {
+        say.classList.add('on');
+        if (calm) { pos = Array.from(cur).length; paint(); waitNext(); return; }
+        paint(); root.classList.add('talking'); typer = setTimeout(type, 120);
       });
-      document.body.appendChild(root);
-      later(60, function () { root.classList.add('in'); });
-      later(480, function () { root.classList.add('boxon'); next(); });
-    } catch (e) { end(); }
+    }
+    function close() {   // 몸 전체로 줌아웃 → 창이 오므라들며 닫힘
+      if (phase !== 'talk') return; phase = 'zoom'; outAt = performance.now();
+      root.classList.remove('talking', 'wait'); say.classList.remove('on');
+      later(calm ? 0 : ZOOM + 170, function () { root.classList.remove('in'); root.classList.add('out'); later(calm ? 300 : 450, end); });
+    }
+    root.addEventListener('click', function () {
+      if (phase !== 'talk') return;
+      if (root.classList.contains('talking')) {   // 찍는 중 누르면 한 번에
+        clearTimeout(typer); typer = null; pos = Array.from(cur).length; paint(); waitNext(); return;
+      }
+      if (say.classList.contains('on')) next();
+    });
+    requestAnimationFrame(function () { root.classList.add('in'); });
+    later(calm ? 0 : 380, next);
   }
 
   window.WalsonVoice = { show: show, lines: linesOf, settings: settings, setSettings: setSettings };
