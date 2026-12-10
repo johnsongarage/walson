@@ -161,6 +161,12 @@ def scope(sel, page):
         else: out.append(pre + ' ' + s)
     return ', '.join(out)
 
+def covers(short, prop):
+    # 묶음 속성이 덮는 낱 속성 — border는 모서리(border-radius)·border-image를 덮지 않는다
+    if not prop.startswith(short + '-'): return False
+    if short == 'border': return 'radius' not in prop and 'image' not in prop
+    return short in ('background', 'outline', 'font', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-width', 'border-color', 'border-style')
+
 def last_only(decls):
     # 같은 화면에서 같은 선택자·같은 속성을 뒤에서 다시 적었으면 앞의 것은 버린다(12/10 가르시아 "기어·선물 박스가 안 고쳐져" —
     # 아지트 .shell·.setbtn·.sheet는 12/09에 뒤에서 테두리를 없앴는데, 앞의 굵은 테를 !important로 옮겨 적어 모노에서 테가 되살아났다).
@@ -168,7 +174,7 @@ def last_only(decls):
     out = []
     for d in decls:
         media, sel, prop, val = d
-        out = [e for e in out if not (e[0] == media and e[1] == sel and (e[2] == prop or e[2].startswith(prop + '-')))]
+        out = [e for e in out if not (e[0] == media and e[1] == sel and (e[2] == prop or covers(prop, e[2])))]
         out.append(d)
     return out
 
