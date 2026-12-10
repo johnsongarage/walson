@@ -874,6 +874,13 @@
   .stage.full:not(.edit) .zoombtns { left: 12px; bottom: 12px; }
   .stage.mine:not(.full) .addbtn { right: 12px; }
   .stage.mine .vtbtn { top: 12px; bottom: auto; }
+  /* 방 불 스위치(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방 오른쪽 위, ⋯ 왼쪽 */
+  .lightbtn { position: absolute; top: 12px; right: 60px; z-index: 3; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer;
+    border: 0; border-radius: 999px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+  .lightbtn svg { width: 22px; height: 22px; }
+  .lightbtn.off { background: #1c2238; color: #f2d27a; }
+  .lightbtn:active { transform: scale(.97); }
+  .lightbtn[hidden], .stage.full .lightbtn, .stage.edit .lightbtn { display: none; }
   .stage.mine .vtrow { top: 60px; bottom: auto; flex-direction: column; align-items: flex-end; }
   .stage.mine:not(.full) .vtrow #vt-full { display: flex; }
   .stage.mine .dogfaces { top: 62px; }
@@ -905,6 +912,8 @@
   .wl-tx b { font-weight: 700; }
   .wl-tx small { display: block; font-size: 14px; color: var(--ink-soft); }
   .wl-open { flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .wl-open.dev-glow { animation: devGlow 0.7s ease-in-out 4; }   /* 집 장치 초인종(12/10) — 선물 상자 [열기]를 반짝 */
+  @keyframes devGlow { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px rgba(242, 181, 47, .55); } }
   .wl-house { flex: none; border: 0; background: none; padding: 10px 0 10px 8px; font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
 
 </style>
@@ -977,6 +986,7 @@
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       <!-- 방 전체 ↔ 우리 개(12/09 가르시아 "아지트 탭 구성" → 시안 azit-tab-sian.html → "1. 왼쪽 위 2. 그대로 앱에 넣어줘") — 내 방 화면만, 왼쪽 위 -->
       <button type="button" class="wholebtn" id="wholebtn" hidden></button>
+      <button type="button" class="lightbtn" id="lightbtn" aria-pressed="false" aria-label="방 불 끄기" title="방 불" hidden></button>
       <button type="button" class="vtbtn" id="vtbtn" aria-expanded="false" aria-label="더 보기 — 사진·전체 화면" title="더 보기">⋯</button>
       <div class="vtrow" id="vtrow"><button type="button" id="vt-out" aria-label="작게" disabled>−</button><button type="button" id="vt-in" aria-label="크게">+</button><button type="button" id="vt-gif" aria-label="꼬리콥터 짤 만들기" hidden>짤<span>꼬리콥터 짤</span></button><button type="button" id="vt-show" aria-label="화면 표시" title="화면 표시" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" id="vt-shot" aria-label="방 사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.6l1.8-2.8h6.2l1.8 2.8h3.6v10.8h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg><span>방 사진</span></button><button type="button" id="vt-full" aria-label="전체 화면으로 보기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg><span>전체 화면</span></button></div>
       <button type="button" class="snapbtn gifbtn" id="gifbtn" aria-label="꼬리콥터 짤 만들기" title="꼬리콥터 짤" hidden>짤</button>
@@ -3935,6 +3945,25 @@
   // 11/26 고해상도 방부터 점 계단(3겹) 대신 부드럽게, 웅덩이는 받은 그림 바닥만큼 납작하게(FLAT — 시안 azit-hd-sian.html과 같은 값).
   // 밤(창밖이 밤)이면 빛을 더 세게(11/26부터 방 전체를 어둡게 덮지는 않는다 — 켜면 방이 어두워지는 게 이상해서).
   var guestLamp = false, FLAT = 0.42, lastRecOn = false;
+  // 방 불(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방에서만, 저장(state.roomDark). 끄면 집 장치 '잠자리', 켜면 깸
+  function roomDark() { return view === -1 && !HE && !SHOP && !!state.roomDark; }
+  function lightBtn() {
+    var b = $('lightbtn'); if (!b) return;
+    var on = view === -1 && !HE && !SHOP && !!cur && cur.me && !editMode && !/[?&](first|meme|tour|arttry)=/.test(location.search);
+    b.hidden = !on; if (!on) return;
+    var dark = !!state.roomDark;
+    if (b.__d === dark) return; b.__d = dark;
+    b.classList.toggle('off', dark); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? '방 불 켜기' : '방 불 끄기');
+    b.innerHTML = dark
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.3 1 2.2h5.2c0-.9.4-1.7 1-2.2A6 6 0 0 0 12 3z"/></svg>';
+  }
+  function toggleRoomLight() {
+    state.roomDark = !state.roomDark; save(); staticDirty = true; lightBtn();
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ }
+    if (state.roomDark) setTimeout(function () { devStart('night'); }, 500); else devWake();
+    kick();
+  }
   function lampLit() { return view === -1 ? !!state.lampOn : guestLamp; }
   var guestParkLamp = false;
   function parkLampLit() { return view === -1 ? !!state.parkLampOn : guestParkLamp; }
@@ -4044,6 +4073,7 @@
   }
   function toggleLamp() {
     if (view === -1) { state.lampOn = !state.lampOn; save(); } else guestLamp = !guestLamp;
+    if (view === -1) { if (!state.lampOn) setTimeout(function () { devStart('night'); }, 500); else devWake(); }   // 집 장치(12/10) — 불을 끄면 잠자리로, 켜면 깸
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ }
     kick();
   }
@@ -4160,6 +4190,7 @@
       sprites.push({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: shapeOf(t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir), src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir, sh: mk });   // sh — 밀어 그린 만큼 테두리·누르는 곳도(12/07)
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
+    if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
     drawCoffeePop();   // 커피 내리는 동안 머신 둘레로 잔이 톡톡(12/01 저녁)
     if (SV) drawPlayTop();   // 상황극 — Zzz·꽈당·먼지·느낌표
@@ -6882,7 +6913,7 @@
     r.hidden = false; clearTimeout(rvRingT); rvRingT = setTimeout(function () { r.hidden = true; }, 2800);
   }
   function rvTick(dt) {
-    rvBtn();
+    rvBtn(); lightBtn();
     var r = $('dogring');
     if (r && !r.hidden) { var p = rvPt(); r.style.left = ((p.x - OX) * K) + 'px'; r.style.top = ((p.y + 6 - OY) * K) + 'px'; }
     if (!rvOn() || RV === 'hand' || pan || pz) return;
@@ -6896,6 +6927,7 @@
     zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) rvGlide = false;
   }
+  $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
   $('wholebtn').addEventListener('click', function (e) {
     e.stopPropagation();
     RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false;
@@ -7152,7 +7184,7 @@
       return;
     }
     if (aim || moveSel || dogSel) { downAt = at(e); drag = null; tapItem = null; endHold(); return; }   // 던질 곳·옮길 곳 고르는 중 — 떼는 곳에서 정한다
-    lastTouch = Date.now();
+    lastTouch = Date.now(); devTouch = Date.now();
     var toyFirst = playOnly() && (function () { var ts = itemAt(at(e)); return !!ts && canThrow(ts.id); })();   // 우리 개 앞에 내려놓은 공 — 개보다 공이 먼저 잡히게(12/03 집어서 던지기)
     if (!toyFirst && dogHit(at(e))) { dogDown = at(e); downAt = null; drag = null; tapItem = null; endHold(); return; }
     var kh = !toyFirst && roleHere() ? kidAt(at(e)) : null;   // 같이 사는 아이를 톡(12/03)
@@ -8519,6 +8551,167 @@
     var q = sprites.filter(function (x) { return x.id === ids[k]; })[0]; if (!q) return false;
     goPlay(q, d); return true;
   }
+  // ── 집 장치 표(12/10 가르시아 "아지트를 역할극 무대로 — 스킨이 아니라 트리거를 두고 뭘 하면 뭘 할 수 있게") ──
+  // 계기(들어올 때·누름·조합·시간) → 우리 개가 하는 일(몇 초짜리 차례) → 처음이면 '알아낸 것'으로 남김. 역할(서랍)과 상관없이 우리 개 집에서.
+  // 탓하거나 재촉하는 말·돌봄 숙제는 넣지 않는다. 사람이 방을 만지면 바로 그만둔다(devTouch). 새 장치는 DEVS에 한 줄 + 계기 한 곳
+  var DEV_KEY = 'walson_home_dev', DEV = null, devTouch = 0;
+  var DEVS = {
+    bell: { name: '초인종 — 선물 상자가 오면 마중 나가요', steps: [
+      { fx: 'excl' }, { say: ['딩동? 누구지?'], sec: 1.6 }, { go: 'door' }, { wait: 0.5 },
+      { say: ['산책 선물 상자 왔다!', '택배다! 내 거다!'], sec: 2.2 }, { hop: 1 }, { fn: 'giftGlow' }, { say: ['빨리 열어 보자!'], sec: 2.4 } ] },
+    back: { name: '귀가 — 산책 다녀오면 물 마시고 뻗어요', steps: [
+      { at: 'door' }, { say: ['다녀왔다!', '나 왔어!'], sec: 1.8 }, { use: 'drink', say: '꿀꺽꿀꺽' },
+      { use: 'bed', say: '아이고 다리야' }, { fx: 'zzz', sec: 3 }, { say: ['오늘 산책 최고였어…', '또 가자…'], sec: 3 } ] },
+    night: { name: '불을 끄면 — 잠자리로 가요', steps: [
+      { say: ['어, 깜깜하다', '이제 잘 시간이야?', '하암…'], sec: 1.8 }, { use: 'bed', say: '' }, { sleep: 1 } ] }
+  };
+  var DRINK = ['water_bowl', 'bowl', 'feeder_blue'];
+  function devSt() { try { return JSON.parse(localStorage.getItem(DEV_KEY)) || {}; } catch (e) { return {}; } }
+  function devPut(o) { try { localStorage.setItem(DEV_KEY, JSON.stringify(o)); } catch (e) { /* 무시 */ } }
+  function devHere() { return playOnly() && !SHOP && !copter && !copterBusy && !PLAY && !fetchJob && !aim && !moveSel && !TOUR_ON && !away && $('firstcard').hidden && !/[?&](first|meme|play|tour|arttry)=/.test(location.search); }
+  function devSprite(kind) {   // 쓸 소품 — drink = 물·밥그릇, bed = 눕는 자리(같이 사는 아이가 앉은 곳은 빼고)
+    var list = sprites.filter(function (q) {
+      var it = AZ.byId(AZ.ITEMS, q.id); if (!it) return false;
+      if (kidsHere().some(function (k) { return k.seat && k.seat.id === q.id; })) return false;
+      return kind === 'drink' ? DRINK.indexOf(q.id) >= 0 : (LIE_ON.indexOf(it.spr) >= 0 || (SEATS[it.spr] && !RIDES[it.spr]));
+    });
+    if (kind === 'bed') { var lie = list.filter(function (q) { return LIE_ON.indexOf(AZ.byId(AZ.ITEMS, q.id).spr) >= 0; }); if (lie.length) list = lie; }
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
+  function devStart(id) {
+    if (DEV || !devHere() || !DEVS[id]) return false;
+    hideCard(); $('tip').hidden = true;
+    DEV = { id: id, steps: DEVS[id].steps, k: -1, end: 0, until: null, t0: Date.now(), sleep: false };
+    host.rest = 99; devNext(); kick();
+    return true;
+  }
+  function devEnd(done) {
+    var d = DEV; DEV = null; host.rest = 6 + Math.random() * 4;
+    if (!d) return;
+    if (done) devFound(d.id);
+    kick();
+  }
+  function devFound(id) {   // 처음 본 장치 — 알아낸 것(이 휴대폰만)
+    var st = devSt(); st.found = st.found || {};
+    if (st.found[id]) return;
+    st.found[id] = new Date().toISOString().slice(0, 10); devPut(st);
+    var n = Object.keys(st.found).filter(function (k) { return DEVS[k]; }).length;
+    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).length + ')');
+  }
+  function devNext() {
+    var dv = DEV; if (!dv) return;
+    var now = nowSec(), d = host, st;
+    for (;;) {
+      dv.k++; st = dv.steps[dv.k]; dv.until = null; dv.end = now;
+      if (!st) { devEnd(true); return; }
+      if (st.say && !st.use) { sayFor(d, pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
+      if (st.fx && !(st.fx === 'zzz' && dv.skipBed)) { fxAdd(st.fx, st.sec); if (!st.say) dv.end = now + (st.fx === 'zzz' ? 2.4 : 0.6); }
+      if (st.wait) dv.end = now + st.wait;
+      if (st.at === 'door') { stopAct(d); unseat(d); var q0 = doorQ(); d.i = d.ti = q0.i; d.j = d.tj = q0.j; }
+      if (st.go === 'door') { stopAct(d); var q = doorQ(); d.ti = q.i; d.tj = q.j; d.fast = true; dv.until = function () { return !moving(host) && !host.mode; }; dv.end = now + 8; }
+      if (st.hop) { d.act = { id: '', kind: 'play', say: '', fx: null, on: false, seat: null, quiet: true, len: 1.2 }; dv.end = now + 1.2; }
+      if (st.fn === 'giftGlow') { var b = $('wl-open'); if (b && !b.hidden) { b.classList.remove('dev-glow'); void b.offsetWidth; b.classList.add('dev-glow'); } }
+      if (st.use) {
+        var sp = devSprite(st.use);
+        if (!sp) { if (st.say) { sayFor(d, st.say, 2); dv.end = now + 2; dv.skipBed = st.use === 'bed'; return; } continue; }   // 그 소품이 없으면 그 자리에서 한마디만
+        goPlay(sp, d);
+        if (d.act && st.say != null) d.act.say = st.say;
+        dv.until = function () { return !host.act && !moving(host) && host.mode !== 'hop' && host.mode !== 'stand'; }; dv.end = now + 12;
+      }
+      if (st.sleep) { dv.sleep = true; dv.z = 0; dv.bed = !!host.seat; if (!dv.bed) sayFor(d, '그냥 여기서 잘래…', 2.2); devFound(dv.id); dv.end = now + 1e9; }   // 잠자리가 없으면 그 자리에서
+      if (dv.end > now || dv.until) return;
+    }
+  }
+  function devTick() {
+    var dv = DEV; if (!dv) return;
+    if (devTouch > dv.t0 || editMode || view !== -1 || PLAY || copter) { devEnd(false); return; }   // 사람이 방을 만지면 그만
+    var now = nowSec();
+    if (dv.sleep) {   // 자는 동안 — 3초마다 Zzz, 불을 켜면 깸(devWake)
+      if ((dv.bed && !host.seat) || moving(host)) { devEnd(false); return; }
+      if (now >= dv.z) { fxAdd('zzz', 3); dv.z = now + 3; }
+      return;
+    }
+    if (dv.until ? (dv.until() || now >= dv.end) : now >= dv.end) devNext();
+  }
+  function devWake() {   // 불을 켜면 — 자다 깨서 폴짝
+    if (!DEV || DEV.id !== 'night') return;
+    DEV = null; fxAdd('excl');
+    sayFor(host, pick(['아침이다!', '앗, 눈부셔!', '안 잤어, 진짜야']), 2.4);
+    host.act = { id: '', kind: 'play', say: '', fx: null, on: false, seat: null, quiet: true, len: 1.2 };
+    host.rest = 6; kick();
+  }
+  function devLastWalk() {   // 12시간 안에 [산책 시작]으로 잰 5분 넘는 산책(다녀와서 적은 건 빼고)
+    var best = null, now = Date.now();
+    try { (WalsonStore.walks ? WalsonStore.walks() : []).forEach(function (w) {
+      if (!w || w.logged === 'after' || (Number(w.durationMin) || 0) < 5) return;
+      var t = Number(w.endedAt) || 0; if (!t || now - t > 12 * 3600e3 || now < t) return;
+      if (!best || t > best.endedAt) best = w;
+    }); } catch (e) { return null; }
+    return best ? (WalsonStore.walkId ? WalsonStore.walkId(best) : String(best.endedAt)) : null;
+  }
+  function devEnter() {   // 들어올 때 — 귀가(산책 뒤 처음) → 초인종(안 연 선물 상자) → 밤(22시~5시, 하루 한 번) 중 하나
+    if (DEV || !devHere()) return;
+    var st = devSt(), day = new Date().toISOString().slice(0, 10), hr = new Date().getHours();
+    var wid = devLastWalk();
+    if (wid && st.back !== wid) { st.back = wid; devPut(st); devStart('back'); return; }
+    var gp = AZ.giftPending ? AZ.giftPending(prog).length : 0, gk = day + ':' + gp;
+    if (gp && st.bell !== gk) { st.bell = gk; devPut(st); devStart('bell'); return; }
+    if ((hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) { st.night = day; devPut(st); devStart('night'); }
+  }
+  setTimeout(devEnter, 1800);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(devEnter, 1400); });
+
+  // ── 집주인 개의 하루(12/10 가르시아 모델하우스 키워드 2 "집주인 개의 하루") ──
+  // 모델하우스 집주인 강아지가 처음 자리(pose)에서 잠깐 있다가 지금 시간대대로 자기 집을 오간다 — 아침 창가·주방 · 낮 놀기·낮잠 · 저녁 소파 · 밤 잠자리(Zzz).
+  // 손님(우리 개)이 들어오면 한마디로 맞음. 저장 안 함, 가게·편집·동작 줄이기엔 안 함
+  var HD = null;
+  var HD_PLAN = { morning: ['win', 'kitchen', 'play', 'rest'], day: ['play', 'rest', 'kitchen', 'win'], evening: ['rest', 'kitchen', 'win', 'play'], night: ['bed'] };
+  var HD_SAY = {
+    morning: { win: ['좋은 아침~ 오늘 날씨 어때?', '아침 햇살 좋다'], kitchen: ['아침밥 아직이야?', '킁킁, 아침 냄새'], play: ['아침 체조 하나 둘!'], rest: ['조금만 더 누워 있을래'] },
+    day: { play: ['놀자 놀자!', '이거 내 장난감이야'], rest: ['낮잠 딱 5분만…', '여기가 내 명당'], kitchen: ['간식 시간 아니야?'], win: ['저기 산책 가는 친구다!'] },
+    evening: { rest: ['오늘도 수고했어', '여기 앉아서 쉬자'], kitchen: ['저녁 냄새 난다…'], win: ['노을 예쁘다'], play: ['딱 한 판만 더!'] },
+    night: { bed: ['쉿, 이제 잘 시간', '하암… 잘 자'] }
+  };
+  var HD_HI = ['어서 와! 우리 집 구경해', '왔어? 편하게 둘러봐', '어서 와~ 여기가 우리 집이야'];
+  function hdSlot() { var hr = new Date().getHours(); return hr >= 22 || hr < 5 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'day' : 'evening'; }
+  function hdStart() {
+    HD = null;
+    if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return;
+    var slot = hdSlot();
+    HD = { slot: slot, n: Math.floor(Math.random() * HD_PLAN[slot].length), sleep: false, z: 0 };
+    if (slot === 'night') host.rest = 4;   // 밤엔 곧 잠자리로
+    setTimeout(function () { if (HD && view <= -2 && !reactDog) sayFor(host, HD_HI[Math.floor(Math.random() * HD_HI.length)], 2.6); }, 3800);
+  }
+  function hdSprite(kind) {
+    var taken = guest.seat ? guest.seat.id : null, list = sprites.filter(function (q) {
+      var it = AZ.byId(AZ.ITEMS, q.id); if (!it || q.id === taken) return false;
+      var r = REACT[q.id];
+      if (kind === 'kitchen') return ['house_fridge', 'house_lcounter', 'house_counter', 'house_hood', 'bowl', 'water_bowl', 'feeder_blue'].indexOf(q.id) >= 0;
+      if (kind === 'play') return (r && r[0] === 'play') || q.id === 'house_speaker' || q.id === 'house_speaker2';
+      if (kind === 'bed') return LIE_ON.indexOf(it.spr) >= 0;
+      return (LIE_ON.indexOf(it.spr) >= 0 || (SEATS[it.spr] && !RIDES[it.spr]));   // rest
+    });
+    if (!list.length && kind === 'bed') return hdSprite('rest');
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
+  function hdNext() {
+    if (!HD || !cur) return;
+    var plan = HD_PLAN[HD.slot], kind = plan[HD.n++ % plan.length], says = HD_SAY[HD.slot][kind] || ['킁킁'];
+    if (kind === 'win') { if (windowVisit(host)) { if (host.act) host.act.say = pick(says); return; } kind = 'rest'; says = HD_SAY[HD.slot].rest || says; }
+    var sp = hdSprite(kind);
+    if (!sp) { wander(host); return; }
+    goPlay(sp, host);
+    if (host.act) host.act.say = pick(says);
+    if (kind === 'bed') { HD.sleep = true; HD.z = 0; }
+  }
+  function hdTick(d, dt) {   // 걸음 틀에서(쉬는 동안) — 밤엔 잠자리에서 Zzz, 아니면 시간마다 다음 일
+    if (HD.sleep) {
+      if (d.seat && !moving(d) && !d.act) { var now = nowSec(); if (now >= HD.z) { fxAdd('zzz', 3); HD.z = now + 3; } }
+      return;
+    }
+    d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 8 + Math.random() * 5; hdNext(); }
+  }
+
   // ── 우리 개 데려오기(12/10 가르시아 "8번 5번 2번 1번 순으로" — 5: 모델하우스에 내 개를 데려와 보기) ──
   // 모델하우스를 구경하면 우리 개가 손님으로 문에서 들어와, 이 집 가구를 하나씩 써 본다(앉기·눕기·조르기·창가 구경).
   // 아직 없는 소품 앞에선 가끔 "내 방에도 있으면 좋겠다"(얻는 길은 소품을 누르면 — 8번). 아무것도 저장하지 않는다
@@ -8568,6 +8761,7 @@
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
     copterTick();
     playTick();   // 상황극(12/02)
+    devTick();   // 집 장치(12/10)
     camTick(dt);   // 장면 줌(12/08) — 우리 개를 따라감
     awayTick(nowSec());   // 꾸미기 동안 외출·돌아와 자랑(12/03)
     [host, guest].concat(kidsHere(), SHOP ? SHOP.dogs : []).forEach(function (d) {
@@ -8618,8 +8812,9 @@
         d.frame = 0;   // 11/27부터 쉴 때 4초마다 통통(딸꾹질) 대신 가끔 갸웃·두리번
         if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host) && !(d === host && (away || brag || standBy)) && !(d.kid && (standBy || (dogMv && dogMv.d === d)))) idleStep(d, now, dt || 0.15);
         else if (d.idle) { d.idle = null; d.still = 0; }
-        if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !away && !brag && !standBy) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
+        if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !DEV && !away && !brag && !standBy) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 6 + Math.random() * 6; wander(d); } }
         if (d.kid && !standBy && !PLAY && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 7 + Math.random() * 8; wander(d); } }   // 같이 사는 아이도 혼자 돌아다님
+        if (d === host && HD && view <= -2 && !drag && !fetchJob && !d.act) hdTick(d, dt);   // 모델하우스 집주인의 하루(12/10)
         if (d === guest && GT && view <= -2 && !drag && !fetchJob && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 5 + Math.random() * 4; guestNext(); } }   // 모델하우스 — 우리 개가 가구를 하나씩 구경(12/10)
       }
     });
@@ -8676,7 +8871,8 @@
     refreshModel(); ui();
     if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
-    guestTourStart();
+    guestTourStart(); hdStart();
+    if (v === -1) setTimeout(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -11876,6 +12072,7 @@
       }
       return null;
     },
+    dev: function (id) { return id === 'wake' ? devWake() : devStart(id); }, devNow: function () { return DEV ? { id: DEV.id, k: DEV.k, sleep: DEV.sleep } : null; },
     dogs: function () { return [host, guest].concat(kids).map(function (d) { var q = P(d.i, d.j); return { kid: d.kid || null, box: d.box, rest: d.rest, ti: d.ti, i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
