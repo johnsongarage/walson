@@ -643,6 +643,7 @@
   // 관리자 편집(azit.html?house=edit)이 그 파일을 저장소에 다시 쓴다. 파일이 없거나 방 모양이 이상하면 위 기본 배치를 그대로 쓴다.
   // 만드는 중인 집(draft)은 운영자만 — 모델하우스 편집(?house=edit)·아지트 관리자 모드. 다른 사람의 [집 구경]엔 안 보임
   var draftOk = adminOn() || /[?&]house=edit\b/.test(location.search);
+  var ROOM_FIRST = 'garden';   // 첫 모델하우스(12/10 정원 있는 집 — 공개)
   // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
   function cleanKit(k) {
     if (!k || typeof k !== 'object' || !k.slot || typeof k.slot !== 'object') return null;
@@ -683,7 +684,10 @@
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
         draft: r.draft ? 1 : 0 };
-    }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk); });
+    }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
+    // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
+    ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST); });
+    ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
     if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
