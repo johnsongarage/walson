@@ -6,16 +6,15 @@
 <title>[동네] 탭 다시 짜기 — 시안</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
-  /* 12/09 가르시아 "동네 탭 구성도 평가해봐" → "제안하는 구성대로 시안 만들어봐".
-     제안: ① 처음 열 때 이 휴대폰의 마지막 산책 시작점 둘레(이 휴대폰에서만 읽음) — 기록이 없으면 [내 위치에서 보기] 하나
-     ② 위 칩은 펼친 한 줄 [남긴 자리]·[공원]·[병원]·[화장실] — '갈 곳 3/5' 접는 칸·그림 강아지 칩 없앰(그림 강아지는 톱니 판)
-     ③ 아래 판 = 이 달 산책 한 줄(들른 공원·남긴 자리) + 빨간 [급할 때] — [지금 화면]·[QR 찍기] 칩·규칙 설명 문장 뺌
-     ④ 오른쪽은 톱니·내 위치·[산책]만(+− 뺌 — 두 손가락 확대).
-     지도는 그림(가짜 길·가짜 자리) — 실제 동네 좌표 없음. 저장소·서버·위치 안 씀. */
+  /* 12/09 가르시아 "동네 탭 구성도 평가해봐" → "제안하는 구성대로 시안" → 12/10 "급할 때는 빼 · 동네 탭에 추가로 넣을 걸 기획해줘" → "다시 만들어줘 · 숨겨"(화장실·병원은 톱니 판으로).
+     → "칸을 넣는 게 어떤 의도일까? 억지 의미 부여는 아닐까?" → 평가 → "그렇게 고쳐서": 칠해지는 동네(칸)는 뺌 — 개는 익숙한 길이 좋고, 길은 화면 켠 동안만 남아 듬성듬성하고, 새 길 보상과 겹침.
+     [동네] = 산책 중 남긴 것: ① 남긴 자리(응가·소변 · 친구 자리는 친구 얼굴 · 소변 모인 곳 '영역') ② 들른 공원(진한 초록 + 이번 달 횟수 —
+     안 가 본 공원은 흐린 이름만, 거리·목표 없음) ③ 지난 산책 다시 보기(목록에서 고르면 그날 길·자리만). 아래 판 = 이 달 한 줄 → 탭 셋(남긴 자리 · 공원 · 지난 산책).
+     오른쪽은 톱니(지도에 더 보기 — 화장실·병원, 기본 꺼짐)·내 위치·[산책]. 지도는 가짜 그림(실제 동네·좌표 아님). 저장소·서버·위치 안 씀. */
   :root {
     --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
     --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; --hl: #f0b72f; --hl-ink: #3a2c14;
-    --sos: #c9483b;
+    --paint: rgba(240, 183, 47, .34); --gold: #e2a21c;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -30,28 +29,34 @@
 
   .phone { position: relative; width: 390px; max-width: 100%; height: 760px; margin: 14px auto 40px; overflow: hidden; border-radius: 28px; background: #efe6d8; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
   .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
-  .map svg.base { position: absolute; left: -200px; top: -200px; width: 790px; height: 1160px; }
+  .map svg.base, .map svg.paint { position: absolute; left: -200px; top: -200px; width: 790px; height: 1160px; }
+  .map svg.paint { pointer-events: none; }
   .layer { position: absolute; left: -200px; top: -200px; width: 790px; height: 1160px; pointer-events: none; }
   .layer > * { pointer-events: auto; }
 
-  /* 지도 위 표시 */
   .pt { position: absolute; transform: translate(-50%, -50%); border: 0; padding: 0; cursor: pointer; background: none; }
   .mk { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .mk.old { opacity: .45; }
+  .face { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: #5d9bd5; color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,.25); }
   .pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,.25); color: #fff; }
   .pin svg { width: 17px; height: 17px; }
-  .pin.park { background: #5f9a5a; } .pin.park.went { box-shadow: 0 0 0 3px #f0b72f, 0 2px 5px rgba(0,0,0,.25); }
+  .pin.park { background: #4f8a4a; }
+  .pin.park.new { background: #fffaf3; color: #5f9a5a; border: 2px dashed #5f9a5a; box-shadow: none; opacity: .85; }
   .pin.vet { background: #d0697e; } .pin.wc { background: #8a7fb5; }
+  .cnt { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--hl); color: var(--hl-ink); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
   .plabel { position: absolute; transform: translate(-50%, 0); margin-top: 18px; font-size: 12px; font-weight: 800; color: #3b5a37; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+  .plabel.new { color: #6f8a6b; font-weight: 600; }
+  .zone { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed rgba(206, 160, 30, .8); background: rgba(227, 192, 72, .12); pointer-events: none; }
+  .zlabel { position: absolute; transform: translate(-50%, 0); font-size: 12px; font-weight: 800; color: #8a6a10; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
   .me { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(59,130,246,.18); }
   .pop { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 22px)); background: var(--panel); border-radius: 12px; padding: 9px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; }
   .pop small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
 
-  /* 위 칩 한 줄 */
   .chips { position: absolute; left: 0; right: 58px; top: 14px; z-index: 10; display: flex; gap: 6px; overflow-x: auto; padding: 0 0 4px 14px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.1); cursor: pointer; }
-  .chip i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+  .chip i { width: 18px; height: 18px; border-radius: 5px; display: inline-block; }
+  .chip i.r { border-radius: 50%; }
   .chip span { font-weight: 500; color: var(--ink-soft); }
   .chip[aria-pressed="false"] { background: rgba(255,250,243,.75); color: var(--ink-soft); }
   .chip[aria-pressed="false"] i { opacity: .3; }
@@ -60,46 +65,56 @@
 
   .rbtn { position: absolute; right: 12px; z-index: 10; width: 42px; height: 42px; border-radius: 12px; border: 0; background: var(--panel); color: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.14); cursor: pointer; font: inherit; font-size: 22px; }
   .rbtn svg { width: 22px; height: 22px; }
-  .walkbtn { position: absolute; right: 14px; z-index: 10; width: 66px; height: 66px; border-radius: 50%; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 4px 12px rgba(0,0,0,.22); cursor: pointer; }
+  .walkbtn { position: absolute; right: 14px; bottom: 174px; z-index: 10; width: 66px; height: 66px; border-radius: 50%; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 4px 12px rgba(0,0,0,.22); cursor: pointer; }
   .walkbtn svg { width: 22px; height: 22px; }
 
-  /* 기록 없을 때 가운데 */
+  /* 톱니 판 — 지도에 더 보기 */
+  .setp { position: absolute; right: 12px; top: 60px; z-index: 20; width: 230px; background: var(--panel); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .setp h4 { margin: 0 0 8px; font-size: 14px; color: var(--ink-soft); }
+  .setp label { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 16px; font-weight: 700; border-top: 1px solid var(--panel-border); cursor: pointer; }
+  .setp label:first-of-type { border-top: 0; }
+  .setp input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .setp .more { display: block; margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
+
   .empty { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 9; background: var(--panel); border-radius: 18px; padding: 18px 20px; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.15); width: 270px; }
   .empty p { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
   .empty button { width: 100%; height: 48px; border-radius: 14px; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
   .empty button svg { width: 20px; height: 20px; }
 
-  /* 아래 판 */
+  /* 지난 산책 하나 보는 중 띠 */
+  .daybar { position: absolute; left: 12px; right: 12px; top: 58px; z-index: 11; height: 44px; border-radius: 14px; background: #2a2420; color: #fff; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .daybar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .daybar button { height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: #fde8ad; color: #2a2420; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+
   .sheet { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 12; background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.1); transition: max-height .3s; max-height: 96px; overflow: hidden; }
-  .sheet.open { max-height: 470px; }
-  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: #d8c8b4; margin: 8px auto 4px; }
-  .sline { display: flex; align-items: center; gap: 8px; padding: 6px 14px 14px; }
-  .sum { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+  .sheet.open { max-height: 480px; }
+  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: #d8c8b4; margin: 8px auto 4px; cursor: pointer; }
+  .sum { display: block; width: 100%; border: 0; background: none; padding: 6px 16px 14px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
   .sum b { display: block; font-size: 16px; font-weight: 800; }
-  .sum small { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
-  .sos { flex: none; height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--sos); color: #fff; font: inherit; font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-  .sos svg { width: 17px; height: 17px; }
-  .sos[aria-pressed="true"] { box-shadow: 0 0 0 3px #f3c5bf; }
-  .sheet:not(.open) .list { visibility: hidden; }
-  .list { list-style: none; margin: 0; padding: 0 14px 14px; max-height: 360px; overflow-y: auto; }
-  .list h4 { margin: 10px 0 6px; font-size: 14px; color: var(--ink-soft); }
+  .sum small { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 3px; }
+  .sum em { font-style: normal; color: var(--gold); font-weight: 900; }
+  .tabs { display: flex; gap: 6px; padding: 0 14px 8px; }
+  .tabs button { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 15px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .sheet:not(.open) .tabs, .sheet:not(.open) .list { visibility: hidden; }
+  .list { list-style: none; margin: 0; padding: 0 14px 14px; max-height: 330px; overflow-y: auto; }
+  .list h4 { margin: 10px 0 4px; font-size: 14px; color: var(--ink-soft); }
   .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--panel-border); }
-  .row .ic { width: 30px; height: 30px; flex: none; }
+  .row .ic { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
   .row .tx { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
   .row .tx small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
-  .row .go { flex: none; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-  .row .go.call { background: var(--sos); border-color: var(--sos); color: #fff; }
+  .row .go { flex: none; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .bar { height: 6px; border-radius: 3px; background: #efe3cf; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #5f9a5a; }
 
   .tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 14; height: 64px; background: var(--panel); border-top: 1px solid var(--panel-border); display: flex; }
-  .tabbar div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); gap: 2px; }
-  .tabbar div.on { color: var(--hl-ink); }
-  .tabbar div.on b { background: var(--hl); border-radius: 12px; padding: 4px 16px; }
-  .tabbar b { font-weight: 700; }
+  .tabbar div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .tabbar div.on b { background: var(--hl); color: var(--hl-ink); border-radius: 12px; padding: 4px 16px; }
 
   /* 지금 모습(비교) */
-  .old .chips, .old .sheet .sline, .old .list { display: none; }
   .oldui { display: none; }
   .old .oldui { display: block; }
+  .old .newui { display: none !important; }
   .ochip { position: absolute; left: 14px; top: 14px; z-index: 10; height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
   .ochip i { width: 18px; height: 18px; border-radius: 50%; background: #5f9a5a; }
   .osheet { padding: 4px 14px 12px; }
@@ -107,7 +122,7 @@
   .osheet .t span { color: var(--accent); font-size: 14px; }
   .osheet .cs { display: flex; gap: 6px; }
   .osheet .cs em { font-style: normal; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--panel-border); display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; }
-  .osheet .cs em.r { color: var(--sos); border-color: #f0c3bd; }
+  .osheet .cs em.r { color: #c9483b; border-color: #f0c3bd; }
   .ozoom { position: absolute; right: 12px; z-index: 10; width: 42px; height: 42px; border-radius: 12px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
 </style>
 </head>
@@ -122,12 +137,13 @@
   <a href="sian.html">시안 모음 ›</a>
 </div>
 <div class="note">
-  지도는 가짜 그림이에요(실제 동네·좌표 아님). 끌어서 둘러보고, 칩·표시·아래 판·[급할 때]를 눌러 보세요.
+  지도는 가짜 그림이에요(실제 동네·좌표 아님). 끌어서 둘러보고 칩·점·아래 판·톱니를 눌러 보세요.
   <ol>
-    <li>처음 열 때 이 휴대폰의 <b>마지막 산책 시작점</b> 둘레로 — 이 휴대폰 기록만 읽고 어디로도 안 보냄. 기록이 없으면 가운데 [내 위치에서 보기] 하나</li>
-    <li>위 칩은 펼친 한 줄 — 남긴 자리 · 공원 · 병원 · 화장실. '갈 곳 3/5' 접는 칸·그림 강아지 칩은 뺌(그림 강아지는 톱니 판)</li>
-    <li>아래 판 = 이 달 산책 한 줄(들른 공원·남긴 자리) + 빨간 [급할 때]. [지금 화면]·[QR 찍기] 칩·설명 문장은 뺌</li>
-    <li>오른쪽은 톱니 · 내 위치 · [산책]만(+− 뺌)</li>
+    <li><b>남긴 자리</b> — 응가·소변, 친구 자리는 친구 얼굴, 소변이 모인 곳은 '콩이 영역'</li>
+    <li><b>들른 공원</b> — 진한 초록 + 이번 달 횟수. 안 가 본 공원은 흐린 이름만(거리·목표 없음)</li>
+    <li><b>지난 산책</b> — 목록에서 고르면 그날 길·자리만 지도에</li>
+    <li>칠해지는 동네(칸)는 뺌 — 탐험을 재촉하지 않게</li>
+    <li>[급할 때]는 뺐고, 화장실·병원은 톱니 판 '지도에 더 보기'(기본 꺼짐)</li>
   </ol>
 </div>
 
@@ -156,31 +172,43 @@
         <rect x="660" y="640" width="70" height="56" rx="4"/><rect x="240" y="250" width="40" height="30" rx="4"/>
       </g>
     </svg>
+    <svg class="paint" id="paint" viewBox="0 0 790 1160" aria-hidden="true"></svg>
     <div class="layer" id="layer"></div>
   </div>
 
-  <!-- 제안 -->
-  <div class="chips" id="chips" role="group" aria-label="지도에 보일 것"></div>
-  <button type="button" class="rbtn" style="top:12px" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="chips newui" id="chips" role="group" aria-label="지도에 보일 것"></div>
+  <button type="button" class="rbtn" id="setbtn" style="top:12px" aria-label="설정 — 지도에 더 보기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button type="button" class="rbtn" id="locbtn" style="top:62px" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <div class="setp newui" id="setp" hidden>
+    <h4>지도에 더 보기</h4>
+    <label><input type="checkbox" data-more="wc"> 화장실</label>
+    <label><input type="checkbox" data-more="vet"> 동물병원</label>
+    <span class="more">화면 색 · 지도 모양 ›</span>
+  </div>
   <div class="oldui">
     <div class="ochip"><i></i>갈 곳 3/5 ▼</div>
     <div class="ozoom" style="top:112px">+</div><div class="ozoom" style="top:162px">−</div>
   </div>
-  <button type="button" class="walkbtn" id="walkbtn" aria-label="산책 나가기"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="18" cy="10" r="2"/></svg>산책</button>
+  <button type="button" class="walkbtn" aria-label="산책 나가기"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="18" cy="10" r="2"/></svg>산책</button>
 
-  <div class="empty" id="empty" hidden>
+  <div class="daybar newui" id="daybar" hidden><span id="daytx"></span><button type="button" id="dayclose">전체 보기</button></div>
+
+  <div class="empty newui" id="empty" hidden>
     <p>어디서 걸어요?</p>
     <button type="button" id="empty-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>내 위치에서 보기</button>
   </div>
 
   <section class="sheet" id="sheet">
     <span class="grab" id="grab"></span>
-    <div class="sline">
+    <div class="newui">
       <button type="button" class="sum" id="sum"></button>
-      <button type="button" class="sos" id="sos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>급할 때</button>
+      <div class="tabs" id="tabs" role="group" aria-label="목록">
+        <button type="button" data-t="mark" aria-pressed="true">남긴 자리</button>
+        <button type="button" data-t="park" aria-pressed="false">공원</button>
+        <button type="button" data-t="walk" aria-pressed="false">지난 산책</button>
+      </div>
+      <ul class="list" id="list"></ul>
     </div>
-    <ul class="list" id="list"></ul>
     <div class="oldui osheet">
       <div class="t">이 화면엔 켠 곳이 없어요 <span>목록 ▲</span></div>
       <div class="cs"><em>지금 화면</em><em class="r">급할 때</em><em>QR 찍기</em></div>
@@ -193,23 +221,35 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  // 가짜 자리(지도 그림 좌표)
+  var NAME = '콩이', CELL = 22;   // 칸 하나 = 약 50m(그림 22점)
+  // 가짜 산책 넷(지도 그림 좌표) — 길·남긴 자리·들른 공원
+  var WALKS = [
+    { id: 'w4', day: '12월 9일', min: 34, newRoad: true,
+      route: [[420, 470], [430, 400], [480, 330], [560, 270], [600, 230], [640, 200]],
+      gold: [2, 5], marks: [{ k: 'pee', x: 482, y: 332 }, { k: 'poop', x: 566, y: 266 }], parks: ['언덕 놀이터'] },
+    { id: 'w3', day: '12월 6일', min: 41,
+      route: [[420, 470], [400, 470], [300, 455], [250, 420], [235, 360], [260, 330], [320, 330]],
+      marks: [{ k: 'pee', x: 300, y: 450 }, { k: 'pee', x: 290, y: 440 }, { k: 'friend', x: 262, y: 392, n: '초코' }], parks: ['은행나무 공원'] },
+    { id: 'w2', day: '12월 3일', min: 26,
+      route: [[420, 470], [405, 540], [410, 610], [470, 600], [540, 560], [600, 520]],
+      marks: [{ k: 'poop', x: 545, y: 556 }, { k: 'pee', x: 408, y: 600 }], parks: ['물가 공원'] },
+    { id: 'w1', day: '11월 28일', min: 30, old: 1,
+      route: [[420, 470], [400, 465], [300, 458], [240, 450], [200, 420], [230, 360]],
+      marks: [{ k: 'pee', x: 296, y: 446 }, { k: 'friend', x: 205, y: 418, n: '보리' }], parks: ['은행나무 공원'] }
+  ];
   var PARKS = [
-    { n: '은행나무 공원', x: 235, y: 360, went: 3 },
-    { n: '물가 공원', x: 560, y: 520, went: 1 },
-    { n: '작은 쉼터', x: 320, y: 685, went: 0 },
-    { n: '언덕 놀이터', x: 570, y: 260, went: 0 }
+    { n: '은행나무 공원', x: 235, y: 360, went: 2, first: '11월 28일' },
+    { n: '물가 공원', x: 560, y: 520, went: 1, first: '12월 3일' },
+    { n: '언덕 놀이터', x: 570, y: 260, went: 1, first: '12월 9일' },
+    { n: '작은 쉼터', x: 320, y: 685, went: 0, d: '650m' },
+    { n: '강변 산책길', x: 160, y: 880, went: 0, d: '1.4km' },
+    { n: '뒷산 숲길', x: 700, y: 120, went: 0, d: '1.9km' }
   ];
-  var VETS = [ { n: '튼튼 동물병원', x: 490, y: 325, d: '650m', hrs: '밤 10시까지' }, { n: '24시 동물 메디컬', x: 690, y: 668, d: '1.4km', hrs: '24시간' } ];
-  var WCS = [ { n: '공원 화장실', x: 200, y: 420 }, { n: '물가 화장실', x: 470, y: 590 }, { n: '역 앞 화장실', x: 118, y: 555 } ];
-  var MARKS = [
-    { k: '응가', c: '#8a5a2b', x: 260, y: 395, day: '어제', min: 12 }, { k: '소변', c: '#e3c048', x: 300, y: 450, day: '어제', min: 6 },
-    { k: '친구', c: '#5d9bd5', x: 395, y: 500, day: '3일 전', min: 20 }, { k: '소변', c: '#e3c048', x: 520, y: 470, day: '3일 전', min: 15 },
-    { k: '응가', c: '#8a5a2b', x: 590, y: 545, day: '5일 전', min: 22 }, { k: '소변', c: '#e3c048', x: 408, y: 610, day: '9일 전', min: 9, old: 1 },
-    { k: '친구', c: '#5d9bd5', x: 230, y: 330, day: '12일 전', min: 18, old: 1 }
-  ];
-  var ON = { mark: true, park: true, vet: true, wc: false };
-  var DATA = 'has', VIEW = 'new', SOS = false;
+  var VETS = [{ n: '튼튼 동물병원', x: 490, y: 325 }, { n: '24시 동물 메디컬', x: 690, y: 668 }];
+  var WCS = [{ n: '공원 화장실', x: 200, y: 420 }, { n: '물가 화장실', x: 470, y: 590 }, { n: '역 앞 화장실', x: 118, y: 555 }];
+  var MC = { pee: ['소변', '#e3c048'], poop: ['응가', '#8a5a2b'], friend: ['친구', '#5d9bd5'] };
+  var ON = { mark: true, park: true }, MORE = { wc: false, vet: false };
+  var DATA = 'has', VIEW = 'new', TAB = 'mark', DAY = null, meShown = false;
   var pan = { x: -15, y: 30 };
 
   var IC = {
@@ -218,99 +258,157 @@
     wc: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 8h4v6H9v7H7v-7H6zM14 8h4l2 7h-2v6h-4v-6h-2z"/></svg>'
   };
 
+  // 길 → 칸(50m). 걸은 산책마다, 새 길 구간은 금빛
+  function cellsOf(w) {
+    var s = {}, g = {};
+    for (var i = 1; i < w.route.length; i++) {
+      var a = w.route[i - 1], b = w.route[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+      var gold = w.gold && i > w.gold[0] && i <= w.gold[1];
+      for (var k = 0; k <= n; k++) {
+        var x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, key = Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
+        s[key] = 1; if (gold) g[key] = 1;
+      }
+    }
+    return { s: s, g: g };
+  }
+  function shownWalks() { return DATA !== 'has' ? [] : DAY ? WALKS.filter(function (w) { return w.id === DAY; }) : WALKS; }
+  function allCells() {
+    var s = {}, g = {}, mon = {};
+    WALKS.forEach(function (w) { var c = cellsOf(w); Object.keys(c.s).forEach(function (k) { s[k] = 1; if (!w.old) mon[k] = 1; }); Object.keys(c.g).forEach(function (k) { g[k] = 1; }); });
+    return { all: Object.keys(s).length, month: Object.keys(mon).length, gold: Object.keys(g).length };
+  }
+
   function chips() {
-    var has = DATA === 'has';
-    var defs = [
-      has ? { k: 'mark', t: '남긴 자리', n: MARKS.length, c: '#8a5a2b', mine: 1 } : null,
-      { k: 'park', t: '공원', n: PARKS.length, c: '#5f9a5a' },
-      { k: 'vet', t: '병원', n: VETS.length, c: '#d0697e' },
-      { k: 'wc', t: '화장실', n: WCS.length, c: '#8a7fb5' }
-    ].filter(Boolean);
-    $('chips').innerHTML = defs.map(function (d) {
-      return '<button type="button" class="chip' + (d.mine ? ' mine' : '') + '" data-k="' + d.k + '" aria-pressed="' + !!ON[d.k] + '"><i style="background:' + d.c + '"></i>' + d.t + ' <span>' + d.n + '</span></button>';
+    if (DATA !== 'has') {
+      $('chips').innerHTML = '';
+      return;
+    }
+    var nm = WALKS.reduce(function (t, w) { return t + w.marks.length; }, 0), went = PARKS.filter(function (p) { return p.went; }).length;
+    $('chips').innerHTML = [
+      { k: 'mark', t: '남긴 자리', n: nm, i: '<i class="r" style="background:#8a5a2b"></i>', mine: 1 },
+      { k: 'park', t: '들른 공원', n: went, i: '<i class="r" style="background:#4f8a4a"></i>' }
+    ].map(function (d) {
+      return '<button type="button" class="chip' + (d.mine ? ' mine' : '') + '" data-k="' + d.k + '" aria-pressed="' + !!ON[d.k] + '">' + d.i + d.t + '</button>';   // 숫자는 아래 판 한 줄에만(칩은 켜고 끄기만)
     }).join('');
   }
+  function paint() {
+    var h = '', ws = shownWalks();
+    if (VIEW === 'new' && DAY) ws.forEach(function (w) {
+      h += '<polyline points="' + w.route.map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="#b8563a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
+      h += '<circle cx="' + w.route[0][0] + '" cy="' + w.route[0][1] + '" r="7" fill="#fff" stroke="#b8563a" stroke-width="3"/>';
+    });
+    $('paint').innerHTML = h;
+  }
   function draw() {
-    var has = DATA === 'has', h = '';
+    var has = DATA === 'has', h = '', ws = shownWalks(), dayParks = {};
+    ws.forEach(function (w) { (w.parks || []).forEach(function (n) { dayParks[n] = 1; }); });
     if (VIEW === 'old' || ON.park) PARKS.forEach(function (p, i) {
-      h += '<button type="button" class="pt pin park' + (has && p.went && VIEW === 'new' ? ' went' : '') + '" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="park:' + i + '">' + IC.park + '</button>';
+      if (DAY && !dayParks[p.n]) return;
+      var went = has && p.went && VIEW === 'new';
+      if (VIEW === 'new' && !went) { h += '<div class="plabel new" style="left:' + p.x + 'px;top:' + (p.y - 18) + 'px">' + p.n + '</div>'; return; }   // 안 가 본 공원은 흐린 이름만(눌러도 없음, 거리·목표 없음)
+      h += '<button type="button" class="pt pin park" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="park:' + i + '">' + IC.park + (went && !DAY ? '<span class="cnt">' + p.went + '</span>' : '') + '</button>';
       h += '<div class="plabel" style="left:' + p.x + 'px;top:' + p.y + 'px">' + p.n + '</div>';
     });
-    if (VIEW === 'old' || ON.vet || SOS) VETS.forEach(function (p, i) { h += '<button type="button" class="pt pin vet" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="vet:' + i + '">' + IC.vet + '</button>'; });
-    if (VIEW === 'old' || ON.wc) WCS.forEach(function (p, i) { h += '<button type="button" class="pt pin wc" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="wc:' + i + '">' + IC.wc + '</button>'; });
-    if (has && ON.mark && VIEW === 'new') MARKS.forEach(function (m, i) { h += '<button type="button" class="pt mk' + (m.old ? ' old' : '') + '" style="left:' + m.x + 'px;top:' + m.y + 'px;background:' + m.c + '" data-pop="mark:' + i + '"></button>'; });
+    if (VIEW === 'old' || MORE.vet) VETS.forEach(function (p, i) { h += '<button type="button" class="pt pin vet" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="vet:' + i + '">' + IC.vet + '</button>'; });
+    if (VIEW === 'old' || MORE.wc) WCS.forEach(function (p, i) { h += '<button type="button" class="pt pin wc" style="left:' + p.x + 'px;top:' + p.y + 'px" data-pop="wc:' + i + '">' + IC.wc + '</button>'; });
+    if (has && ON.mark && VIEW === 'new') {
+      if (!DAY) {   // 소변이 모인 곳 = 영역
+        h += '<div class="zone" style="left:296px;top:448px;width:64px;height:64px"></div><div class="zlabel" style="left:296px;top:482px">' + NAME + ' 영역</div>';
+      }
+      ws.forEach(function (w) {
+        w.marks.forEach(function (m, j) {
+          var key = w.id + ':' + j;
+          if (m.k === 'friend') h += '<button type="button" class="pt face' + (w.old && !DAY ? ' old' : '') + '" style="left:' + m.x + 'px;top:' + m.y + 'px" data-pop="mark:' + key + '">' + m.n.charAt(0) + '</button>';
+          else h += '<button type="button" class="pt mk' + (w.old && !DAY ? ' old' : '') + '" style="left:' + m.x + 'px;top:' + m.y + 'px;background:' + MC[m.k][1] + '" data-pop="mark:' + key + '"></button>';
+        });
+      });
+    }
     if (VIEW === 'new' && (has || meShown)) h += '<div class="pt me" style="left:' + (has ? 420 : 400) + 'px;top:' + (has ? 470 : 520) + 'px"></div>';
     $('layer').innerHTML = h;
     place();
   }
-  var meShown = false;
   function place() {
     var t = 'translate(' + pan.x + 'px,' + pan.y + 'px)';
-    $('layer').style.transform = t; document.querySelector('.base').style.transform = t;
+    $('layer').style.transform = t; $('paint').style.transform = t; document.querySelector('.base').style.transform = t;
   }
+  function markOf(key) { var s = key.split(':'), w = WALKS.filter(function (x) { return x.id === s[0]; })[0]; return { w: w, m: w.marks[+s[1]] }; }
   function sheet() {
-    var has = DATA === 'has', went = PARKS.filter(function (p) { return p.went; });
-    if (SOS) {
-      $('sum').innerHTML = '<b>가까운 동물병원</b><small>지금 여는 곳부터</small>';
-      $('list').innerHTML = VETS.map(function (v) {
-        return '<li class="row"><span class="ic pin vet" style="position:static;transform:none">' + IC.vet + '</span><span class="tx">' + v.n + '<small>' + v.d + ' · ' + v.hrs + '</small></span><a class="go call" href="#" onclick="return false">전화</a></li>';
-      }).join('');
-      $('sheet').classList.add('open'); return;
+    if (DATA !== 'has') {
+      $('sum').innerHTML = '<b>아직 남긴 자리가 없어요</b><small>산책 중에 남긴 자리가 여기 모여요</small>';
+      $('list').innerHTML = ''; $('tabs').hidden = true; return;
     }
-    if (has) {
-      $('sum').innerHTML = '<b>12월 들른 공원 ' + went.length + '곳 · 남긴 자리 ' + MARKS.length + '</b><small>누르면 목록 ›</small>';
-      $('list').innerHTML = '<h4>들른 공원</h4>' + went.map(function (p) {
-        return '<li class="row"><span class="ic pin park went" style="position:static;transform:none">' + IC.park + '</span><span class="tx">' + p.n + '<small>이번 달 ' + p.went + '번</small></span><button type="button" class="go" data-fly="' + p.x + ',' + p.y + '">지도</button></li>';
-      }).join('') + '<h4>남긴 자리</h4>' + MARKS.slice(0, 4).map(function (m) {
-        return '<li class="row"><span class="ic" style="display:flex;align-items:center;justify-content:center"><i class="mk" style="display:block;background:' + m.c + '"></i></span><span class="tx">' + m.k + '<small>' + m.day + ' · 산책 ' + m.min + '분째</small></span><button type="button" class="go" data-fly="' + m.x + ',' + m.y + '">지도</button></li>';
+    $('tabs').hidden = false;
+    var wentM = PARKS.filter(function (p) { return p.went; }).length, nm = WALKS.filter(function (w) { return !w.old; }).reduce(function (t, w) { return t + w.marks.length; }, 0),
+        fr = WALKS.filter(function (w) { return !w.old; }).reduce(function (t, w) { return t + w.marks.filter(function (m) { return m.k === 'friend'; }).length; }, 0);
+    $('sum').innerHTML = '<b>12월 남긴 자리 ' + nm + ' · 들른 공원 ' + wentM + '곳</b><small>' + (fr ? '친구 ' + fr + '마리를 만났어요 · ' : '') + '지난 산책 ' + WALKS.length + '번 ›</small>';
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === TAB); });
+    var h = '';
+    if (TAB === 'park') {
+      h += '<h4>들른 공원</h4>' + PARKS.filter(function (p) { return p.went; }).map(function (p) {
+        return '<li class="row"><span class="ic"><span class="pin park" style="position:static;transform:none">' + IC.park + '</span></span><span class="tx">' + p.n + '<small>이번 달 ' + p.went + '번 · 처음 ' + p.first + '</small></span><button type="button" class="go" data-fly="' + p.x + ',' + p.y + '">지도</button></li>';
       }).join('');
+    } else if (TAB === 'mark') {
+      WALKS.forEach(function (w) {
+        w.marks.forEach(function (m, j) {
+          var ic = m.k === 'friend' ? '<span class="face" style="position:static;transform:none;width:28px;height:28px">' + m.n.charAt(0) + '</span>' : '<i class="mk" style="display:block;background:' + MC[m.k][1] + '"></i>';
+          var t = m.k === 'friend' ? m.n + '를 만났어요' : MC[m.k][0];
+          h += '<li class="row"><span class="ic">' + ic + '</span><span class="tx">' + t + '<small>' + w.day + '</small></span><button type="button" class="go" data-fly="' + m.x + ',' + m.y + '">지도</button></li>';
+        });
+      });
     } else {
-      $('sum').innerHTML = '<b>아직 걸은 기록이 없어요</b><small>산책하면 남긴 자리가 여기 쌓여요</small>';
-      $('list').innerHTML = '';
+      h += WALKS.map(function (w) {
+        var bits = [w.min + '분'];
+        if (w.parks.length) bits.push(w.parks.join('·'));
+        return '<li class="row"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#b8563a" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c4-1 3-7 8-7s4-6 8-7"/></svg></span><span class="tx">' + w.day + '<small>' + bits.join(' · ') + '</small></span><button type="button" class="go" data-day="' + w.id + '">보기</button></li>';
+      }).join('');
     }
+    $('list').innerHTML = h;
   }
   function render() {
     $('phone').classList.toggle('old', VIEW === 'old');
     $('empty').hidden = !(VIEW === 'new' && DATA === 'none' && !meShown);
-    $('sos').setAttribute('aria-pressed', SOS);
-    if (VIEW === 'old') { $('sheet').classList.remove('open'); }
-    chips(); draw(); sheet();
-    $('walkbtn').style.bottom = (VIEW === 'old' ? 64 + 96 + 14 : 64 + 96 + 14) + 'px';
+    var w = DAY && WALKS.filter(function (x) { return x.id === DAY; })[0];
+    $('daybar').hidden = !w || VIEW !== 'new';
+    if (w) $('daytx').textContent = w.day + ' 산책 · ' + w.min + '분';
+    $('chips').style.visibility = w ? 'hidden' : '';
+    chips(); paint(); draw(); sheet();
   }
 
-  // 위 바
   document.querySelectorAll('.sx button').forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.dataset.v) { VIEW = b.dataset.v; document.querySelectorAll('.sx [data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
-      if (b.dataset.d) { DATA = b.dataset.d; meShown = false; SOS = false; pan = DATA === 'has' ? { x: -15, y: 30 } : { x: -10, y: -40 }; document.querySelectorAll('.sx [data-d]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
-      $('sheet').classList.remove('open'); render();
+      if (b.dataset.d) { DATA = b.dataset.d; meShown = false; DAY = null; pan = DATA === 'has' ? { x: -15, y: 30 } : { x: -10, y: -40 }; document.querySelectorAll('.sx [data-d]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+      $('sheet').classList.remove('open'); $('setp').hidden = true; render();
     });
   });
   $('chips').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; ON[c.dataset.k] = !ON[c.dataset.k]; render(); });
   $('sum').addEventListener('click', function () { if (DATA === 'none') return; $('sheet').classList.toggle('open'); });
-  $('grab').addEventListener('click', function () { $('sheet').classList.toggle('open'); });
-  $('sos').addEventListener('click', function () { SOS = !SOS; if (!SOS) $('sheet').classList.remove('open'); render(); });
+  $('grab').addEventListener('click', function () { if (DATA === 'none') return; $('sheet').classList.toggle('open'); });
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; sheet(); });
+  $('setbtn').addEventListener('click', function () { if (VIEW !== 'new') return; var s = $('setp'); s.hidden = !s.hidden; this.setAttribute('aria-expanded', !s.hidden); });
+  $('setp').addEventListener('change', function (e) { var k = e.target.dataset.more; if (k) { MORE[k] = e.target.checked; draw(); } });
   $('empty-loc').addEventListener('click', function () { meShown = true; render(); });
   $('locbtn').addEventListener('click', function () { meShown = true; pan = DATA === 'has' ? { x: -15, y: 30 } : { x: -10, y: -40 }; render(); });
+  $('dayclose').addEventListener('click', function () { DAY = null; render(); });
   $('list').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-day]');
+    if (d) { DAY = d.dataset.day; var w = WALKS.filter(function (x) { return x.id === DAY; })[0], c = w.route[Math.floor(w.route.length / 2)]; pan = { x: 195 - c[0] + 200, y: 290 - c[1] + 200 }; $('sheet').classList.remove('open'); render(); return; }
     var g = e.target.closest('[data-fly]'); if (!g) return;
     var p = g.dataset.fly.split(',').map(Number); pan = { x: 195 - p[0] + 200, y: 300 - p[1] + 200 };
     $('sheet').classList.remove('open'); place();
   });
-  // 표시 누르기 → 작은 말
   var popEl = null;
   $('layer').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pop]'); if (!b) return; e.stopPropagation();
-    var s = b.dataset.pop.split(':'), i = +s[1], t = '';
-    if (s[0] === 'park') { var p = PARKS[i]; t = p.n + '<small>' + (DATA === 'has' && p.went ? '이번 달 ' + p.went + '번 들렀어요' : '공원') + '</small>'; }
-    if (s[0] === 'vet') { var v = VETS[i]; t = v.n + '<small>' + v.d + ' · ' + v.hrs + '</small>'; }
-    if (s[0] === 'wc') t = WCS[i].n + '<small>화장실</small>';
-    if (s[0] === 'mark') { var m = MARKS[i]; t = m.k + '<small>' + m.day + ' · 산책 ' + m.min + '분째</small>'; }
+    var s = b.dataset.pop, k = s.slice(0, s.indexOf(':')), v = s.slice(s.indexOf(':') + 1), t = '';
+    if (k === 'park') { var p = PARKS[+v]; t = p.n + '<small>이번 달 ' + p.went + '번 · 처음 ' + p.first + '</small>'; }
+    if (k === 'vet') t = VETS[+v].n + '<small>동물병원</small>';
+    if (k === 'wc') t = WCS[+v].n + '<small>화장실</small>';
+    if (k === 'mark') { var o = markOf(v); t = (o.m.k === 'friend' ? '여기서 ' + o.m.n + '를 만났어요' : MC[o.m.k][0]) + '<small>' + o.w.day + '</small>'; }
     if (popEl) popEl.remove();
     popEl = document.createElement('div'); popEl.className = 'pop'; popEl.innerHTML = t;
     popEl.style.left = b.style.left; popEl.style.top = b.style.top; $('layer').appendChild(popEl);
   });
-  // 끌어 둘러보기
   var drag = null;
   $('map').addEventListener('pointerdown', function (e) { if (e.target.closest('[data-pop]')) return; drag = { x: e.clientX, y: e.clientY, p: { x: pan.x, y: pan.y }, moved: false }; });
   window.addEventListener('pointermove', function (e) {
@@ -318,7 +416,7 @@
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
     pan = { x: Math.max(-400, Math.min(200, drag.p.x + dx)), y: Math.max(-560, Math.min(200, drag.p.y + dy)) }; place();
   });
-  window.addEventListener('pointerup', function () { if (drag && !drag.moved && popEl) { popEl.remove(); popEl = null; } drag = null; });
+  window.addEventListener('pointerup', function () { if (drag && !drag.moved) { if (popEl) { popEl.remove(); popEl = null; } $('setp').hidden = true; } drag = null; });
   render();
 })();
 </script>

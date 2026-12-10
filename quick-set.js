@@ -25,6 +25,7 @@
 //     more: { href, label },       // 판 맨 아래 다른 설정으로 가는 링크(예: 프로필) — 없으면 안 보임. app이면 쓰지 않는다
 //     app: true,                   // 위 앱 링크·시연용 칸(산책 중 화면처럼 다른 화면으로 나가면 안 되는 곳엔 안 씀)
 //     demo: [{ label, onClick, id }],  // 시연용 칸에 더할 것(예: [기록] 데모 기록 지우기)
+//     toggles: { title, items: [{ label, get(), set(on) }] }   // 켜기·끄기 줄 묶음(12/10 [동네] '지도에 더 보기' — 화장실·병원)
 //     notes: [{ title, text, href }]   // 접힌 안내 칸(2026-11-27 — [아지트] "어디로 가나요"를 화면에서 빼고 여기로). href = 더 보기 링크
 //   });
 //   qs.close()  // 지도를 닫을 때 등
@@ -132,6 +133,19 @@
         });
         labelRow.appendChild(labelSeg); sec.appendChild(labelRow);
         box.appendChild(sec);
+      }
+
+      // 켜기·끄기 줄 묶음(12/10 — [동네] 지도에 더 보기: 화장실·병원, 기본 꺼짐)
+      if (opt.toggles && opt.toggles.items && opt.toggles.items.length) {
+        var tsec = el('div', 'qs-sec');
+        if (opt.toggles.title) tsec.appendChild(el('p', 'qs-label', opt.toggles.title));
+        opt.toggles.items.forEach(function (t) {
+          var row = el('div', 'qs-row'); row.appendChild(el('span', '', t.label));
+          var sg = seg(t.label, [['0', '끄기'], ['1', '켜기']], function (v) { t.set(v === '1'); sg.paint(v); });
+          sg.paint(t.get() ? '1' : '0');
+          row.appendChild(sg); tsec.appendChild(row);
+        });
+        box.appendChild(tsec);
       }
 
       if (opt.app) {

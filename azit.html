@@ -1175,7 +1175,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script src="cafe-intro.js?v=9"></script>
+<script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=7"></script>
 <script src="cafe-regular.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -3961,8 +3961,8 @@
         else {
           top = drawDog(t.dog, t.dogId, t.x, t.y);
           ctx.imageSmoothingEnabled = false;
-          var brt = SHOP && t.dog === host && !(copter && t.dog === copDog()) && SH_PIC.beret;   // 멍카페 바리스타 — 머리 장식 대신 베레모(12/09 가르시아 "바리스타 모자 베레모로")
-          var a = !brt && t.acc && !(copter && t.dog === copDog()) && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
+          var brt = null;   // 멍카페 사장 베레모는 뺌(12/10 가르시아 "베레모는 정면도 잘 안 맞고 사용자 사진에 얹으면 엉망" — 가게 사장 강아지는 아무것도 안 씀)
+          var a = !brt && t.acc && !(copter && t.dog === copDog()) && !(SHOP && t.dog === host) && DRAWER && pic('acc_' + t.acc), ahd = a && accHD(t.acc, a);
           if (brt) {
             var bhp = headPoint(t.dog, t.dogId, t.x, top), bhd = heads[t.dog.cutId || t.dogId], bb = t.dog.box;
             var rw = Math.max(10, (bhd && bb ? bhd.hw * bb.w : 18) * 0.92), rh = rw * brt.height / brt.width, fl = t.dog.flip ? -1 : 1;
@@ -4378,7 +4378,7 @@
     // 12/01 가르시아 "강아지도 아이콘으로" — 우리 개 그림 대신 선 그림(소품·화면 표시와 같게, 임시)
     var dn = AZ.byId(AZ.DOGS, state.dog), rk = RL && RL.kind ? RL.kind() : '';
     if ($('toc-dog')) $('toc-dog').textContent = (usingPhoto() ? '사진으로 그린 우리 개' : dn ? dn.breed : '도트 강아지') + (rk && RL.ROLES[rk] ? ' · ' + RL.ROLES[rk].label : '');
-    var nw = newOwned(), nn = nw.items.length + nw.accs.length, ip = $('toc-item-pic'), is = $('toc-item');
+    var nw = newOwned(), nn = nw.items.length + (DRAWER ? nw.accs.length : 0), ip = $('toc-item-pic'), is = $('toc-item');
     var got = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
     var inRoom = got.filter(function (it) { return state.hidden.indexOf(it.id) < 0; }).length;
     // 12/01 가르시아 "임시로 소품, 화면 표시에 아이콘 좀 달아줘" — 받은 아이콘이 오기 전까지 선 그림(소파·눈)을 그대로 둠
@@ -5153,7 +5153,7 @@
   // ── 큰 탭·작은 탭(12/1 가르시아 "편집 영역 아래 작은 탭 — 강아지(강아지·역할) · 소품(아이템·머리장식) · 스킨(벽지·바닥·커튼)") ──
   // 창밖 풍경은 말에 없었지만 방 겉모습이라 스킨 맨 끝. 칸(pane-큰탭-작은탭)은 HTML에 있고, 고른 것만 보인다. 판을 닫아도 고른 탭은 이 화면에서 기억
   var EP_MAIN = [['dog', '강아지', [['dog', '강아지']].concat(DRAWER ? [['role', '역할']] : [])],   // 12/09 역할은 서랍 — 서랍 보기에서만
-    ['item', '소품', [['item', '아이템'], ['acc', '머리 장식']]],
+    ['item', '소품', [['item', '아이템']].concat(DRAWER ? [['acc', '머리 장식']] : [])],   // 12/10 가르시아 "모자·리본·왕관도 일단 서랍" — 머리 장식은 서랍 보기에서만(고른 값 state.acc는 그대로 둠)
     ['skin', '스킨', [['wall', '벽지'], ['floor', '바닥'], ['curtain', '커튼'], ['sky', '창밖']].concat(KIT ? [['open', '창·문']] : [])]];
   var epMain = 'item', epSub = { dog: 'dog', item: 'item', skin: 'wall' };
   var EP_ICON = {   // 선 아이콘(우리가 그린 것 — 화면 글자색을 따른다)
@@ -5165,7 +5165,7 @@
     EP_MAIN.forEach(function (m) {
       var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epMain === m[0]));
       b.innerHTML = EP_ICON[m[0]]; b.appendChild(el('span', null, m[1]));   // 12/1 — 아이콘 + 글자(글자는 남김)
-      if (m[0] === 'item' && (nw.items.length || nw.accs.length)) b.appendChild(el('i', 'ndot'));
+      if (m[0] === 'item' && (nw.items.length || (DRAWER && nw.accs.length))) b.appendChild(el('i', 'ndot'));
       b.addEventListener('click', function () { if (epMain !== m[0]) { epMain = m[0]; epShow(); } });
       mb.appendChild(b);
       if (epMain !== m[0]) return;
@@ -5994,7 +5994,7 @@
     if (!img) return null;
     var m = how === 'win' ? winMask(r) : how === 'in' ? inMask(r) : how === 'chin' ? chinMask(r) : null;
     if (how && !m) return null;
-    var x = p.x + off.x, top = p.top + off.y, a = acc && pic('acc_' + acc), k = p.h / DOG_VIS;
+    var x = p.x + off.x, top = p.top + off.y, a = DRAWER && acc && pic('acc_' + acc), k = p.h / DOG_VIS;   // 머리 장식은 서랍(12/10)
     var hx = x + p.ax * p.w, hy = top + p.ay * p.h;
     function paint(g, bx, by) {   // g = 화면 점 그대로(변환 없음), (bx, by) = 그 캔버스 왼쪽 위의 방 점
       var X = Math.round((x - bx) * Z), Y = Math.round((top - by) * Z);
