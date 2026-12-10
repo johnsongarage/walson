@@ -8165,6 +8165,103 @@
   function moving(d) { var di = d.ti - d.i, dj = d.tj - d.j; return di * di + dj * dj > 0.04; }
   // 내 방에선 우리 개가 가끔 혼자 돌아다닌다(C안) — 빈 바닥 몇 곳 중에서. 친구 방·모델하우스는 그 자리에(꾸민 것이 가려지지 않게)
   var SPOTS = [[30, 30], [50, 40], [58, 54], [44, 66], [78, 42], [26, 46], [70, 30], [86, 44]];
+  // ── 소품 피해 걷기(12/10 가르시아 "이동할 때 에셋을 뚫고 지나가지 못하게") ──
+  // 바닥을 NAV_C점 칸으로 나누고, 바닥 소품(깔개·작은 장난감 빼고)이 차지한 칸을 막는다 — 칸 가운데 바닥 점을 화면에 찍어
+  // 소품 그림의 보이는 점 위이면서 그 세로줄 맨 아래(앞 가장자리)에서 NAV_BAND만큼 위까지면 '소품 바닥'(키 큰 냉장고도 앞면이 아니라 밑자리만).
+  // 다리 사이로 바닥이 보이는 식탁·의자 밑은 지나갈 수 있다. 막힌 칸은 한 칸 넓혀(강아지 몸 폭) 둔다.
+  // 갈 곳이 정해지면 막힌 칸을 피하는 가장 짧은 길(A*)을 찾고, 보이는 데까지 곧게 펴(꺾는 곳만) 하나씩 걸어간다.
+  // 갈 곳이 소품 안이면(앉기·놀기 자리) 가장 가까운 빈 칸까지 돌아가서 마지막만 곧게. 출발이 소품 안(소파에서 내림)이면 빈 칸으로 먼저 나온다.
+  // 손으로 끌기·폴짝·꼬리콥터·멍카페 손님은 그대로.
+  var NAV_C = 3, NAV_FREE = ['house_stones', 'nosework_mat'], navGrid = null, navMasks = {};
+  function navMask(spr, mir) {
+    var key = spr + (mir ? 'M' : ''), im = pic(spr); if (navMasks[key]) return navMasks[key];
+    if (!im) return null;
+    var w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); if (mir) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0, w, h);
+    var a = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h), bot = new Int16Array(w).fill(-1);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 60) { on[y * w + x] = 1; bot[x] = y; }
+    return (navMasks[key] = { w: w, h: h, on: on, bot: bot, band: Math.max(5, Math.min(26, w * 0.3)) });
+  }
+  function navBuild() {
+    if (!cur || SHOP) return null;
+    var its = itemsOf(cur, 'floor').filter(function (it) { return NAV_FREE.indexOf(it.id) < 0; });
+    var key = its.map(function (it) { var p = posOf(cur, it); return it.id + '@' + Math.round(p.i) + ',' + Math.round(p.j) + (mirrorOf(cur, it) ? 'M' : ''); }).join('|') + '#' + (KIT ? KIT.FI + 'x' + KIT.FJA : '') + '#' + Z;
+    if (navGrid && navGrid.key === key) return navGrid;
+    var FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJA : 96, ni = Math.ceil(FI / NAV_C), nj = Math.ceil(FJ / NAV_C), b = new Uint8Array(ni * nj);
+    var box = its.map(function (it) {
+      var m = navMask(it.spr, mirrorOf(cur, it)), p = posOf(cur, it); if (!m || m.w < 16) return null;   // 작은 장난감·그릇은 막지 않음
+      var q = P(p.i, p.j); return { m: m, x0: Math.round(q.x - m.w / 2), y0: Math.round(q.y - m.h + 1) };
+    }).filter(Boolean);
+    for (var ci = 0; ci < ni; ci++) for (var cj = 0; cj < nj; cj++) {
+      var f = P((ci + 0.5) * NAV_C, (cj + 0.5) * NAV_C);
+      for (var k = 0; k < box.length; k++) {
+        var o = box[k], x = Math.round(f.x - o.x0), y = Math.round(f.y - o.y0);
+        if (x < 0 || y < 0 || x >= o.m.w || y >= o.m.h || !o.m.on[y * o.m.w + x]) continue;
+        if (y >= o.m.bot[x] - o.m.band) { b[ci * nj + cj] = 1; break; }
+      }
+    }
+    var d = new Uint8Array(b);   // 한 칸 넓힘(강아지 몸 폭)
+    for (ci = 0; ci < ni; ci++) for (cj = 0; cj < nj; cj++) if (b[ci * nj + cj]) for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) { var ii = ci + a2, jj = cj + b2; if (ii >= 0 && jj >= 0 && ii < ni && jj < nj) d[ii * nj + jj] = 1; }
+    return (navGrid = { key: key, ni: ni, nj: nj, b: d });
+  }
+  function navCell(G, i, j) { return [Math.max(0, Math.min(G.ni - 1, Math.floor(i / NAV_C))), Math.max(0, Math.min(G.nj - 1, Math.floor(j / NAV_C)))]; }
+  function navNear(G, c) {   // 가장 가까운 빈 칸(넓게 퍼지며)
+    if (!G.b[c[0] * G.nj + c[1]]) return c;
+    for (var r = 1; r < Math.max(G.ni, G.nj); r++) {
+      var best = null, bd = 1e9;
+      for (var a = -r; a <= r; a++) for (var b = -r; b <= r; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+        var i = c[0] + a, j = c[1] + b; if (i < 0 || j < 0 || i >= G.ni || j >= G.nj || G.b[i * G.nj + j]) continue;
+        var dd = a * a + b * b; if (dd < bd) { bd = dd; best = [i, j]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  function navSee(G, a, b) {   // 두 칸 사이가 다 비었나(곧게 가도 되나)
+    var n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 2);
+    for (var k = 0; k <= n; k++) { var t = n ? k / n : 0, i = Math.round(a[0] + (b[0] - a[0]) * t), j = Math.round(a[1] + (b[1] - a[1]) * t); if (G.b[i * G.nj + j]) return false; }
+    return true;
+  }
+  function navPath(d) {   // 갈 곳까지 꺾는 점들(바닥 점) — 곧게 가도 되면 []
+    var G = navBuild(); if (!G) return [];
+    var s0 = navCell(G, d.i, d.j), t0 = navCell(G, d.ti, d.tj), s = navNear(G, s0), t = navNear(G, t0), out = [];
+    if (!s || !t) return [];
+    var mid = function (c) { return { i: (c[0] + 0.5) * NAV_C, j: (c[1] + 0.5) * NAV_C }; };
+    if (s[0] !== s0[0] || s[1] !== s0[1]) out.push(mid(s));   // 소품 안에서 출발 — 빈 칸으로 먼저
+    if (navSee(G, s, t)) { if (t[0] !== t0[0] || t[1] !== t0[1]) out.push(mid(t)); return out; }
+    var N = G.ni * G.nj, gS = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), open = [s[0] * G.nj + s[1]];
+    gS[open[0]] = 0;
+    var tk = t[0] * G.nj + t[1], hh = function (k) { var di = Math.floor(k / G.nj) - t[0], dj = k % G.nj - t[1]; return Math.sqrt(di * di + dj * dj); };
+    var found = false, guard = 0;
+    while (open.length && guard++ < 6000) {
+      var bi = 0, bf = 1e9;
+      for (var q = 0; q < open.length; q++) { var fq = gS[open[q]] + hh(open[q]); if (fq < bf) { bf = fq; bi = q; } }
+      var k = open[bi]; open.splice(bi, 1); if (done[k]) continue; done[k] = 1;
+      if (k === tk) { found = true; break; }
+      var ki = Math.floor(k / G.nj), kj = k % G.nj;
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        if (!a && !b) continue;
+        var i = ki + a, j = kj + b; if (i < 0 || j < 0 || i >= G.ni || j >= G.nj) continue;
+        var n2 = i * G.nj + j; if (G.b[n2] || done[n2]) continue;
+        if (a && b && (G.b[ki * G.nj + j] || G.b[i * G.nj + kj])) continue;   // 모서리 끼어 지나가지 않게
+        var g2 = gS[k] + (a && b ? 1.414 : 1); if (g2 < gS[n2]) { gS[n2] = g2; from[n2] = k; open.push(n2); }
+      }
+    }
+    if (!found) return out;   // 막혀서 못 감 — 곧게(가다가 멈추지 않게)
+    var cells = []; for (var c = tk; c !== -1; c = from[c]) cells.unshift([Math.floor(c / G.nj), c % G.nj]);
+    var at = cells[0];   // 보이는 데까지 곧게 펴기
+    for (var x = 1; x < cells.length; x++) if (!navSee(G, at, cells[x])) { at = cells[x - 1]; out.push(mid(at)); }
+    if (t[0] !== t0[0] || t[1] !== t0[1]) out.push(mid(t));
+    return out;
+  }
+  function navStep(d) {   // 지금 향할 점 — 갈 곳이 바뀌면 길을 새로
+    if (SHOP) return null;
+    var key = Math.round(d.ti * 4) + ',' + Math.round(d.tj * 4);
+    if (d.navKey !== key) { d.navKey = key; d.nav = navPath(d); }
+    while (d.nav && d.nav.length) { var w = d.nav[0], di = w.i - d.i, dj = w.j - d.j; if (di * di + dj * dj > 2.2) return w; d.nav.shift(); }
+    return null;
+  }
   function seatSink(d) { return d.seat && d.seat.sink != null ? d.seat.sink : SINK; }
   // 12/10 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10) — 혼자 돌아다니다 가끔 자기 가구로 간다: 소파·침대에 앉기 · 주방 앞 조르기 · 스피커 · 창가 구경
   var HOME_GO = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2'];
@@ -8219,6 +8316,8 @@
       }
       if (d.seat && !d.mode && !onSeatRect(d)) d.seat = null;   // 방석 둘레를 벗어나면 앞뒤 순서 원래대로
       var di = d.ti - d.i, dj = d.tj - d.j, dist = Math.sqrt(di * di + dj * dj);
+      var wp = dist > 0.2 && !SHOP && !(drag && d === host) ? navStep(d) : null;   // 소품 피해 걷기(12/10) — 꺾는 점이 있으면 그리로
+      if (wp) { var wi = wp.i - d.i, wj = wp.j - d.j, wd = Math.sqrt(wi * wi + wj * wj); dist = Math.max(dist, wd); di = wi * dist / wd; dj = wj * dist / wd; }
       if (dist > 0.2) {
         // 1초에 바닥 15칸(소품으로 놀러 갈 땐 26칸 — 뛰어서). 11/27부터 0.1초쯤에 다 빨라지고 도착 0.16초 전쯤부터 줄인다(최저 32%)
         var vmax = d.vmax || (d.fast ? 26 : 15), want = vmax * Math.max(0.32, Math.min(1, dist / (vmax * 0.16)));   // vmax — 멍카페 손님(서두름)
@@ -11487,7 +11586,7 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
