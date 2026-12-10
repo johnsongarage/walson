@@ -697,7 +697,7 @@
   // 샘플을 끄면 원래대로(sample-data.js가 petwalk_azit을 보관했다 되돌린다). sample: true = 이 상태가 샘플용이라는 표시
   var SAMPLE_V = 8;   // 샘플 방 모양 번호 — 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
   function sampleState() {
-    var room = SHOWROOMS[0];
+    var room = byId(SHOWROOMS, 'pink') || SHOWROOMS[0];   // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
     var all = ITEMS.map(function (it) { return it.id; }).concat(ACCS.map(function (a) { return a.id; }));
     return { sample: true, sampleV: SAMPLE_V, dog: 'chihuahua', dogAuto: false, dogPhoto: false, photoDog: null, theme: 'lilac', acc: 'crown',
       hidden: ITEMS.filter(function (it) { return !room.pos[it.id] && !it.base; }).map(function (it) { return it.id; }),

@@ -606,14 +606,22 @@
   .sheet-body:has(> .toc:not([hidden])) { padding-bottom: 8px; }
   /* 12/09 가르시아 "모델하우스탭도 아지트랑 같이 — 버튼 구성도 같게, 한 줄, 좌우 스크롤": 방 고르기를 아래 네 칸과 같은 입체 타일(아이콘 + 이름)로 한 줄, 넘치면 옆으로 밀기 */
   .sheet-body:has(> .show-bar:not([hidden])) { padding-bottom: 8px; }
-  .show-bar .rooms { flex-wrap: nowrap; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
-    margin: -6px -12px -10px; padding: 6px 12px 10px; scroll-padding: 0 12px; }
+  .rooms-nav { display: flex; align-items: center; gap: 2px; margin: -6px 0 -10px; }
+  .rn-btn { flex: none; width: 20px; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-soft); display: grid; place-items: center;
+    border-radius: 6px; cursor: pointer; }
+  .rn-btn svg { width: 10px; height: 16px; }
+  .rn-btn:disabled { opacity: .25; cursor: default; }
+  .rn-btn:not(:disabled):active { background: color-mix(in srgb, var(--line) 10%, transparent); }
+  .show-bar .rooms { flex: 1 1 auto; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 12px) / 3); gap: 6px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
+    margin: 0; padding: 6px 0 10px; }
   .show-bar .rooms::-webkit-scrollbar { display: none; }
-  .show-bar .room-chip { flex: none; min-width: calc((100% - 42px) / 4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-    min-height: 58px; padding: 6px 10px; scroll-snap-align: start; white-space: nowrap; line-height: 1.1; color: var(--ink); }
+  .show-bar .room-chip { flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    min-height: 58px; padding: 6px 6px; scroll-snap-align: start; scroll-snap-stop: always; line-height: 1.15; color: var(--ink); }
   .show-bar .room-chip .toc-pic { height: 26px; margin-bottom: -2px; }
   .show-bar .room-chip .toc-sol { width: 26px; height: 26px; }
-  .show-bar .room-chip b { font-size: 14px; font-weight: 800; }
+  .show-bar .room-chip b { font-size: 14px; font-weight: 800; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #rooms .room-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--hl), 0 1px 1px color-mix(in srgb, var(--toc-sh) 18%, transparent); background: var(--accent-tint); }
   .toc-pic.sw i { width: 8px; height: 18px; border: 1.5px solid var(--line); border-radius: 2px; }
   .toc-tx b { font-size: 15px; font-weight: 800; }
@@ -1110,7 +1118,8 @@
     <button type="button" class="skyrow" id="skyrow" hidden><canvas id="skythumb" aria-hidden="true"></canvas><span class="sk-t"><b id="sky-t">✦ 창가 별자리</b><small id="sky-s"></small></span><span class="sk-n" id="sky-n"></span></button>
     <!-- 모델하우스에서만: 방 고르기 + [이 방처럼 놓기](11/23 2단계) -->
     <div class="show-bar" id="show-bar" hidden>
-      <div class="rooms px" id="rooms" role="group" aria-label="모델하우스 방 고르기"></div>
+      <!-- 12/10 가르시아 "좌우로 이동할 때 스크롤 · 좌우 버튼 작게 · 방별로 버튼 짤리지 않게 딱딱 끊기게": 한 화면에 세 칸 꼭 맞게, 칸 단위로 멈춤 -->
+      <div class="rooms-nav"><button type="button" class="rn-btn" id="rooms-prev" aria-label="앞 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rooms px" id="rooms" role="group" aria-label="모델하우스 방 고르기"></div><button type="button" class="rn-btn" id="rooms-next" aria-label="다음 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <!-- [이 방처럼 놓기]는 숨김(12/1 가르시아 "잘못 누르면 되돌릴 수도 없어") — 코드는 남겨 둠 -->
       <button type="button" class="pbtn main" id="copy-room" hidden>이 방처럼 놓기</button>
       <p class="show-note" id="copy-note" hidden></p>
@@ -1165,13 +1174,13 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=9"></script>
+<script src="showrooms-data.js?v=10"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=2"></script>
 <script src="dog-anchor.js?v=2"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=76"></script>
+<script src="azit-room.js?v=77"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -4690,11 +4699,36 @@
       b.addEventListener('click', function () { goTo(-2 - k); });
       rooms.appendChild(b);
     });
-    var on = rooms.querySelector('[aria-pressed="true"]');   // 고른 방이 보이게 옆으로
-    if (on) rooms.scrollLeft = Math.max(0, on.offsetLeft - rooms.offsetLeft - (rooms.clientWidth - on.offsetWidth) / 2);
+    var on = rooms.querySelector('[aria-pressed="true"]');   // 고른 방이 보이게 — 칸 단위로(세 칸 묶음에서 고른 방이 가운데쯤)
+    if (on) { var cw = on.offsetWidth + 6, ix = Array.prototype.indexOf.call(rooms.children, on);
+      rooms.style.scrollBehavior = 'auto'; rooms.scrollLeft = Math.max(0, (ix - 1) * cw); rooms.style.scrollBehavior = ''; }
+    roomsNav();
     var have = o.items.filter(function (id) { var it = AZ.byId(AZ.ITEMS, id); return it && AZ.hasItem(it, prog); }).length;
     $('copy-note').textContent = '내 방이 이 방처럼 바뀌어요. 가진 소품 ' + have + '개가 옮겨지고, [되돌리기]로 돌아갈 수 있어요.';   // 11/29 글자 줄이기(102자 → 한 줄)
   }
+  // 방 고르기 좌우 — 버튼은 한 칸씩, PC 휠도 옆으로 한 칸씩(12/10)
+  var roomsGo = null, roomsGoT = 0;   // 빨리 여러 번 눌러도 칸 수만큼(움직이는 중이면 가던 칸에서 셈)
+  function roomsStep(d) {
+    var r = $('rooms'), c = r.firstElementChild; if (!c) return;
+    var cw = c.offsetWidth + 6, last = Math.max(0, r.children.length - 3);
+    var ix = Math.max(0, Math.min(last, (roomsGo != null ? roomsGo : Math.round(r.scrollLeft / cw)) + d));
+    roomsGo = ix; clearTimeout(roomsGoT); roomsGoT = setTimeout(function () { roomsGo = null; }, 600);
+    r.scrollTo({ left: ix * cw, behavior: 'smooth' });
+  }
+  function roomsNav() {
+    var r = $('rooms'), max = r.scrollWidth - r.clientWidth;
+    $('rooms-prev').disabled = r.scrollLeft <= 2; $('rooms-next').disabled = r.scrollLeft >= max - 2;
+    $('rooms-prev').style.visibility = $('rooms-next').style.visibility = max > 2 ? '' : 'hidden';
+  }
+  $('rooms-prev').addEventListener('click', function () { roomsStep(-1); });
+  $('rooms-next').addEventListener('click', function () { roomsStep(1); });
+  $('rooms').addEventListener('scroll', roomsNav, { passive: true });
+  window.addEventListener('resize', function () { if (!$('show-bar').hidden) roomsNav(); });
+  (function () { var lock = 0; $('rooms').addEventListener('wheel', function (e) {
+    var dy = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX; if (!dy) return;
+    var r = $('rooms'); if (r.scrollWidth <= r.clientWidth + 2) return;
+    e.preventDefault(); var now = Date.now(); if (now - lock < 260) return; lock = now; roomsStep(dy > 0 ? 1 : -1);
+  }, { passive: false }); })();
   $('copy-room').addEventListener('click', function () {
     var o = cur; if (!o || !o.show) return;
     AZ.copyRoom(state, prog, o.sr); save();
