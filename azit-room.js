@@ -558,6 +558,30 @@
     return '처음부터';
   }
 
+  // 모델하우스에서 소품을 누르면 뜨는 한 줄 — 얻는 길(12/10 가르시아 "8번부터" — 구경하다 갖고 싶어진 마음을 산책으로 잇게)
+  function wantText(need, p) {
+    if (met(need, p)) return '내 방에도 있어요';
+    if (giftMode() && isGiftItem({ need: need })) return '산책하면 선물 상자에서 나와요';
+    need = eff(need);
+    var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
+    if (need.house) return '이 집에만 있는 가구예요';
+    if (need.early) return p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더 하면' + tail : '2026년에 온 강아지만 받았어요';
+    if (need.level) return '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더 하면' + tail;
+    if (need.walks) return '산책 ' + n('walks') + '번 더 하면' + tail;
+    if (need.parks) return '다른 공원 ' + n('parks') + '곳 더 들르면' + tail;
+    if (need.long) return '40분 넘는 산책 ' + n('long') + '번 더 하면' + tail;
+    if (need.night) return '밤 산책 ' + n('night') + '번 더 하면' + tail;
+    if (need.winter) return '겨울 산책 ' + n('winter') + '번 더 하면' + tail;
+    if (need.sniff) return '실컷 킁킁한 산책 ' + n('sniff') + '번 더 하면' + tail;
+    if (need.photos) return '산책 사진 ' + n('photos') + '장 더 남기면' + tail;
+    if (need.poop) return '산책 끝에 응가 ' + n('poop') + '번 더 치우면' + tail;
+    if (need.steady) return '꾸준함 도장 ' + n('steady') + '주 더 받으면' + tail;
+    if (need.stamps) return '발도장 ' + n('stamps') + '곳 더 받으면' + tail;
+    if (need.steady5) return '한 주에 5일 산책하면' + tail;
+    if (need.tour) return '입주식 때 받는 선물이에요';
+    return howText(need, p).how.replace(/생겨요$/, '내 방에도 와요');
+  }
+
   // ── 도트 강아지 고르기 ──
   var SIZE_CODE = { small: 's', medium: 'm', large: 'l', s: 's', m: 'm', l: 'l' };
   // 크기·털색으로 가장 비슷한 도트 강아지(방 모습이 없는 친구, 견종을 안 적은 우리 개) — 털색은 프로필 사진 가운데 색이라 대강
@@ -1036,7 +1060,7 @@
     ADMIN_KEY: ADMIN_KEY, adminOn: adminOn,   // 12/05 관리자 모드
     CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
-    byId: byId, progress: progress, met: met, needText: needText, howText: howText, rankName: rankName,
+    byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
     loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
