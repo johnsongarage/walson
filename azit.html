@@ -1154,6 +1154,8 @@
 <script src="dex-card.js?v=7"></script>
 <script src="showrooms-data.js?v=2"></script>
 <script src="ride-data.js?v=1"></script>
+<script src="dog-anchor-data.js?v=2"></script>
+<script src="dog-anchor.js?v=2"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
 <script src="azit-room.js?v=69"></script>
@@ -1164,7 +1166,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script src="cafe-intro.js?v=8"></script>
+<script src="cafe-intro.js?v=9"></script>
 <script src="cafe-sound.js?v=7"></script>
 <script src="cafe-regular.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -2448,7 +2450,7 @@
       if (im && im.naturalWidth) { dogSrc[d.id] = { im: im, px: true }; return null; }
       return loadImg(AZ.dogSrc(d.id)).then(function (im2) { if (im2 && im2.naturalWidth) dogSrc[d.id] = { im: im2, px: false }; });
     });
-  })).then(function () { if (!SOFT && !dogSrc.husky && dogSrc.jindo) dogSrc.husky = dogSrc.jindo; return softDogs(); }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = headOf(dogSrc[d.id].im); }); });
+  })).then(function () { if (!SOFT && !dogSrc.husky && dogSrc.jindo) dogSrc.husky = dogSrc.jindo; return softDogs(); }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = softPose(d.id) ? anchorOf(d.id + '/dex', dogSrc[d.id].im, 'f') : headOf(dogSrc[d.id].im); }); });
   // 카툰 시험 강아지(?soft=1) — 보더콜리 = 3×3 판(앉기 sit1 바탕 · 걷기 walk1↔walkmid · 웃기 · 갸웃 sit2 · 배 · 졸기 · 으르렁, 컷 높이 ÷ sit1 높이) + 꼬리콥터 9컷,
   // 포메 = 시험 그림 한 장. 카툰 그림은 점 그림이 아니라 곱게 줄인다(px false)
   var SOFT_BC = 'icons/soft/bordercollie/', SOFT_CUT = { o_walk: 'walk1', o_walk2: 'walkmid', o_happy: 'happy', w1: 'sit2', w2: 'belly', w3: 'sleep', r_proud: 'happy', r_oops: 'growl', r_tired: 'sleep' };
@@ -2520,6 +2522,9 @@
     } catch (e) { return null; }   // 그림을 못 읽으면 가운데 위로
   }
   // 장식을 얹을 머리 꼭대기(방 점) — drawDog가 그린 자리(d.box) 안에서, 걸어서 그림이 뒤집히면 가로도 뒤집는다
+  // 부착 자리(12/10 가르시아 "얼굴에 붙이는 에셋 위치를 다시 · 사용자 사진에도 · 새 강아지 에셋은 부착 자리 기록") — 표(dog-anchor-data.js '견종/컷') → 그림을 잼(dog-anchor.js) → 예전 headOf.
+  // 카툰 그림만 — 도트 그림은 예전 headOf 그대로. 값에 정수리 hx·hy·hw 말고 얼굴 fx·fy · 목 nx·ny · 기울기 a · 보는 쪽 dir이 더 있음
+  function anchorOf(tkey, im, hint) { var a = window.WalsonAnchor ? WalsonAnchor.of(tkey, im, hint) : null; return a || headOf(im); }
   function headPoint(d, dogId, px, top) {
     var b = d.box, hd = heads[d.cutId || dogId];
     if (!b || !hd) return { x: px, y: top };
@@ -2621,7 +2626,8 @@
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
       loadImg(JOB_SRC[id] ? JOB_SRC[id][n] : 'icons/dot-dogs/job/' + id + '/' + n + '.png?v=' + JOB_V).then(function (im) {
         if (!im || !im.naturalWidth) return;
-        var key = id + '~' + n; dogSrc[key] = { im: im, px: !JOB_SRC[id], h: JOB_CUTS[id][n] };   // 받은 카툰 컷(JOB_SRC)은 곱게 heads[key] = headOf(im); kick();
+        var key = id + '~' + n; dogSrc[key] = { im: im, px: !JOB_SRC[id], h: JOB_CUTS[id][n] };   // 받은 카툰 컷(JOB_SRC)은 곱게
+        heads[key] = SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? anchorOf(id + '/' + SOFT_PCUT[n], im, '') : JOB_SRC[id] ? anchorOf(null, im, '') : headOf(im); kick();
       });
     });
   }
@@ -2925,7 +2931,7 @@
     return loadImg(png).then(function (im) {
       Object.keys(dogCache).forEach(function (k) { if (k.indexOf(PHOTO_ID + '@') === 0) delete dogCache[k]; });
       Object.keys(rideCache || {}).forEach(function (k) { if (k.indexOf(PHOTO_ID + '@') === 0) delete rideCache[k]; });   // 개모차 안 얼굴도
-      if (im && im.naturalWidth) { dogSrc[PHOTO_ID] = { im: im, px: true }; heads[PHOTO_ID] = headOf(im); }   // 사진마다 자세가 달라 머리 자리를 같이 잰다
+      if (im && im.naturalWidth) { dogSrc[PHOTO_ID] = { im: im, px: true }; heads[PHOTO_ID] = anchorOf(null, im, 'f'); }   // 사진마다 자세가 달라 머리 자리를 같이 잰다
       else { delete dogSrc[PHOTO_ID]; delete heads[PHOTO_ID]; }
     });
   }
@@ -2977,7 +2983,7 @@
     if (!png) { delete dogSrc[id]; delete heads[id]; return; }
     loadImg(png).then(function (im) {
       if (kidPng[id] !== png || !im || !im.naturalWidth) return;
-      dogSrc[id] = { im: im, px: true }; heads[id] = headOf(im); staticDirty = true; kick();
+      dogSrc[id] = { im: im, px: true }; heads[id] = anchorOf(null, im, 'f'); staticDirty = true; kick();
       if (editMode && editKid === k.kid) dogPicker();
     });
   }
@@ -3091,7 +3097,7 @@
     Object.keys(rideCache || {}).forEach(function (k) { if (k.indexOf(OUTFIT_ID + '@') === 0) delete rideCache[k]; });
     if (!w) { delete dogSrc[OUTFIT_ID]; delete heads[OUTFIT_ID]; refreshModel(); return Promise.resolve(); }
     return loadImg(w.px).then(function (im) {
-      if (im && im.naturalWidth) { dogSrc[OUTFIT_ID] = { im: im, px: true }; heads[OUTFIT_ID] = headOf(im); }
+      if (im && im.naturalWidth) { dogSrc[OUTFIT_ID] = { im: im, px: true }; heads[OUTFIT_ID] = anchorOf(null, im, 'f'); }
       refreshModel(); if (typeof kick === 'function') kick();
     });
   }
@@ -3899,12 +3905,14 @@
             var bhp = headPoint(t.dog, t.dogId, t.x, top), bhd = heads[t.dog.cutId || t.dogId], bb = t.dog.box;
             var rw = Math.max(10, (bhd && bb ? bhd.hw * bb.w : 18) * 0.92), rh = rw * brt.height / brt.width, fl = t.dog.flip ? -1 : 1;
             ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-            ctx.translate(bhp.x + fl * rw * 0.05, bhp.y + rh * 0.5); ctx.rotate(fl * 0.12); ctx.scale(fl, 1);
+            ctx.translate(bhp.x + fl * rw * 0.05, bhp.y + rh * 0.5); ctx.rotate(fl * (0.12 + (bhd && bhd.a || 0))); ctx.scale(fl, 1);
             ctx.drawImage(brt, -rw / 2, -rh, rw, rh); ctx.restore();
           } else if (a) {   // 머리 꼭대기에(11/24) — 원본이 있으면 곱게(11/26)
-            var head = headPoint(t.dog, t.dogId, t.x, top);
+            var head = headPoint(t.dog, t.dogId, t.x, top), hda = heads[t.dog.cutId || t.dogId], ra = hda && hda.a ? (t.dog.flip ? -hda.a : hda.a) : 0;
+            if (ra) { ctx.save(); ctx.translate(head.x, head.y + 4); ctx.rotate(ra); ctx.translate(-head.x, -head.y - 4); }   // 머리 기울기대로(12/10 부착 자리 a — 킁킁·놀자 컷)
             if (ahd) { ctx.imageSmoothingEnabled = true; ctx.drawImage(ahd.b, Math.round(head.x - ahd.w / 2), Math.round(head.y) + 4 - ahd.h, ahd.w, ahd.h); }
             else ctx.drawImage(a, Math.round(head.x - a.width / 2), Math.round(head.y) + 4 - a.height);
+            if (ra) ctx.restore();
           }
         }
         if (fj && fj.phase === 'carry' && t.dog === fj.dog && rt == null) drawCarried(t.dog, t.dogId, top);   // 문 공
@@ -8753,7 +8761,7 @@
   // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
   var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
   if (SHOP) Object.keys(SH_EXTRA).forEach(function (id) {
-    loadImg(softBaseSrc(id)).then(function (im) { if (im && im.naturalWidth) { dogSrc[id] = { im: im, px: false }; heads[id] = headOf(im); } });
+    loadImg(softBaseSrc(id)).then(function (im) { if (im && im.naturalWidth) { dogSrc[id] = { im: im, px: false }; heads[id] = anchorOf(id + '/dex', im, 'f'); } });
   });   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문

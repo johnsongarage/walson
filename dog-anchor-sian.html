@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>강아지 부착 자리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 강아지 부착 자리 고치기(12/10 가르시아 "얼굴에 붙이는 에셋 위치를 다시 · 새 강아지 에셋은 부착 자리가 기록되게" → "그 순서로 진행해줘" 2단계)
+     견종 카툰 컷마다 저절로 잰 자리(dog-anchor-data.js — _dev/dog-anchors.mjs)를 보고, 틀린 컷만 점을 끌어 고친다.
+     점 셋: 빨강 = 정수리(모자·리본) · 초록 = 얼굴 가운데 · 파랑 = 목(나비넥타이·명찰) · 막대 둘 = 머리 너비·기울기.
+     [앱에 바로 보기] = 이 기기 초안(walson_anchor_draft — GitHub 토큰 있는 기기 아지트만 읽음) · [저장소에 저장] = dog-anchor-data.js(by 'hand' — 다시 재도 남음).
+     이 화면은 저장 말고는 아무것도 보내지 않는다. */
+  :root { --bg: #fffdfd; --panel: #fff; --ink: #222; --soft: #666; --line: #e5dcd6; --accent: #a3466a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 16px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: var(--soft); margin: 0 0 14px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  button, select { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); padding: 6px 10px; cursor: pointer; }
+  button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .cuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .cut { border: 2px solid var(--line); background: var(--panel); padding: 4px; cursor: pointer; }
+  .cut.on { border-color: var(--accent); }
+  .cut canvas { width: 100%; height: auto; display: block; }
+  .cut b { display: block; font-size: 14px; }
+  .cut small { font-size: 14px; color: var(--soft); }
+  .tag { font-size: 14px; font-weight: 800; padding: 0 4px; }
+  .tag.auto { color: #2a6; } .tag.hand { color: #36c; } .tag.none { color: #c33; }
+  .ed { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 16px; align-items: start; }
+  @media (max-width: 760px) { .ed { grid-template-columns: 1fr; } }
+  .stage { border: 2px solid var(--ink); background: #efe6da; touch-action: none; user-select: none; }
+  .stage canvas { width: 100%; height: auto; display: block; }
+  .box { border: 2px solid var(--ink); background: var(--panel); padding: 12px; }
+  label { display: block; font-size: 14px; margin-top: 8px; }
+  input[type=range] { width: 100%; }
+  .msg { font-size: 14px; color: var(--soft); min-height: 1.4em; margin-top: 6px; }
+  .key span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>강아지 부착 자리</h1>
+  <p class="sub">견종 카툰 컷마다 모자·리본·나비넥타이가 붙을 자리예요. 머리·목에 씌울 것을 견종마다 따로 골라 보고, 저절로 잰 값이 틀린 컷만 눌러서 점을 끌어 고쳐요.
+    <span class="tag auto">자동</span> 저절로 잰 값 · <span class="tag hand">손</span> 고친 값 · <span class="tag none">없음</span> 못 잼(앱은 예전 어림으로).</p>
+  <div class="row">
+    <label style="margin:0">견종 <select id="breed"></select></label>
+    <label style="margin:0">머리 <select id="wear-head"></select></label>
+    <label style="margin:0">목 <select id="wear-neck"></select></label>
+    <label style="margin:0"><input type="checkbox" id="dots" checked> 점 보기</label>
+    <span class="key"><span style="background:#e33"></span>정수리 <span style="background:#2a2"></span>얼굴 <span style="background:#36c"></span>목</span>
+  </div>
+  <div class="cuts" id="cuts"></div>
+
+  <div class="ed">
+    <div class="stage"><canvas id="cv" width="600" height="600"></canvas></div>
+    <div class="box">
+      <b id="ed-name">컷을 고르세요</b>
+      <label>머리 너비 <input type="range" id="hw" min="0.1" max="0.9" step="0.005"></label>
+      <label>기울기 <input type="range" id="ang" min="-0.9" max="0.9" step="0.01"></label>
+      <label>보는 쪽 <select id="dir"><option value="f">정면</option><option value="r">오른쪽</option><option value="l">왼쪽</option></select></label>
+      <div class="row">
+        <button id="re">자동으로 되돌리기</button>
+      </div>
+      <div class="row">
+        <button id="draft">앱에 바로 보기</button>
+        <button id="push" class="go">저장소에 저장</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <p class="sub" style="margin-top:8px">점은 끌어서, 머리 너비·기울기는 막대로. [앱에 바로 보기]는 이 기기 초안(운영자 기기 아지트만 읽음), [저장소에 저장]은 모두에게 — 저장한 값은 다시 재도 남아요.</p>
+    </div>
+  </div>
+</div>
+<script src="dog-anchor-data.js?v=2"></script>
+<script src="dog-anchor.js?v=2"></script>
+<script src="spot-github.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CUTS = ['dex', 'stand', 'sniff', 'bow', 'growl', 'poop', 'beg', 'lie', 'sleep', 'belly'];
+  var CUT_KO = { dex: '앉기(기본)', stand: '서기·걷기', sniff: '킁킁', bow: '놀자', growl: '으르렁·당황', poop: '응가', beg: '두 발 서기·웃기', lie: '엎드림', sleep: '잠·지침', belly: '배' };
+  var BREEDS = [['pom', '포메'], ['beagle', '비글'], ['bedlington', '베들링턴'], ['bichon', '비숑'], ['chihuahua', '치와와'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['frenchie', '프렌치불독'],
+    ['golden', '골든'], ['husky', '허스키'], ['jindo', '진돗개'], ['maltese', '말티즈'], ['poodle', '푸들'], ['schnauzer', '슈나우저'], ['shiba', '시바'], ['spitz', '스피츠']];
+  var EXTRA = [['bichon_cube', '비숑(각 미용)'], ['poodle_pompom', '푸들(방울)'], ['maltese_long', '말티즈(긴 털)'], ['maltese_pinkear', '말티즈(분홍 귀)'], ['bulldog', '불독'], ['cattledog', '캐틀독'], ['vizsla', '비즐라']];
+  var DRAFT_KEY = 'walson_anchor_draft';
+  var BASE = JSON.parse(JSON.stringify(window.WALSON_ANCHORS || {})), DRAFT = {};
+  try { DRAFT = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {}; } catch (e) {}
+  function val(k) { return DRAFT[k] || BASE[k] || null; }
+  function srcOf(b, c) { return c === 'dex' ? 'icons/soft/dex/' + b + '.webp' : 'icons/soft/' + b + '/pose9/' + c + '.webp'; }
+  var imgs = {}, deco = {};
+  function load(s) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { r(null); }; i.src = s; }); }
+  // 착용 에셋(12/10 가르시아 "착용 가능한 에셋을 강아지별로 다 고를 수 있게 · 모자·나비넥타이 따로") — 머리 = 정수리 점·머리 너비·기울기, 목 = 목 점
+  // 크기(머리 너비 비)는 앱과 맞춘 어림 — 리본·모자·왕관은 아지트 머리 장식(azit-room.js ACCS), 베레모·나비넥타이·명찰은 멍카페(cafe-intro.js)
+  var HEAD_WEAR = [['', '없음'], ['ribbon', '리본', 'icons/soft/2s/acc_ribbon.webp', 0.6], ['cap', '산책 모자', 'icons/soft/2s/acc_cap.webp', 0.62], ['crown', '왕관', 'icons/soft/2s/acc_crown.webp', 0.6], ['beret', '베레모', 'icons/soft/shop/beret.webp', 0.92]];
+  var NECK_WEAR = [['', '없음'], ['bow', '나비넥타이', 'icons/soft/shop/bow.webp', 0.5], ['tag', '명찰', 'icons/soft/shop/tag.webp', 0.434], ['both', '나비넥타이 + 명찰']];
+  var WEAR_KEY = 'walson_anchor_wear', WEAR = {};   // 견종마다 고른 것 {견종: {head, neck}} — 이 기기에만
+  try { WEAR = JSON.parse(localStorage.getItem(WEAR_KEY) || '{}') || {}; } catch (e) {}
+  HEAD_WEAR.concat(NECK_WEAR).forEach(function (w) { if (w[2]) load(w[2]).then(function (i) { deco[w[0]] = i; redraw(); }); });
+  function fillSel(el, list) { list.forEach(function (w) { var o = document.createElement('option'); o.value = w[0]; o.textContent = w[1]; el.appendChild(o); }); }
+  fillSel($('wear-head'), HEAD_WEAR); fillSel($('wear-neck'), NECK_WEAR);
+  function wearOf(b) { return WEAR[b] || { head: 'beret', neck: 'bow' }; }
+  function wearSync() { var w = wearOf(sel.value); $('wear-head').value = w.head; $('wear-neck').value = w.neck; }
+  function wearSave() { WEAR[sel.value] = { head: $('wear-head').value, neck: $('wear-neck').value }; try { localStorage.setItem(WEAR_KEY, JSON.stringify(WEAR)); } catch (e) {} redraw(); }
+  function wearSize(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][3]; return 0; }
+
+  var sel = $('breed');
+  BREEDS.concat(EXTRA).forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; sel.appendChild(o); });
+
+  // 장식 얹어 그리기 — 앱과 같은 자리: 리본·베레모는 정수리(머리 너비 비례, 기울기대로), 나비넥타이는 목
+  function paint(g, im, a, ox, oy, w, h, big) {
+    g.drawImage(im, ox, oy, w, h);
+    if (!a) return;
+    var hx = ox + a.hx * w, hy = oy + a.hy * h, hw = a.hw * w, ang = a.a || 0;
+    var hid = $('wear-head').value, nid = $('wear-neck').value, nkx = ox + a.nx * w, chin = oy + a.ny * h;
+    if (nid === 'tag' || nid === 'both') { var tg = deco.tag; if (tg) { var tw = hw * wearSize(NECK_WEAR, 'tag'), th = tw * tg.height / tg.width; g.drawImage(tg, nkx - hw * 0.4, chin + hw * 0.12, tw, th); } }   // 명찰 — 가슴 왼쪽(cafe-intro.js와 같은 자리)
+    if (nid === 'bow' || nid === 'both') { var bw = deco.bow; if (bw) { var w2 = hw * wearSize(NECK_WEAR, 'bow'), h2 = w2 * bw.height / bw.width; g.drawImage(bw, nkx - w2 / 2, chin - h2 * 0.35, w2, h2); } }   // 나비넥타이 — 턱 아래 가운데
+    var ht = hid && deco[hid];
+    if (ht) {
+      var rw = hw * wearSize(HEAD_WEAR, hid), rh = rw * ht.height / ht.width;
+      g.save();
+      if (hid === 'beret') { g.translate(hx + rw * 0.05, hy + rh * 0.5); g.rotate(0.12 + ang); g.drawImage(ht, -rw / 2, -rh, rw, rh); }   // 베레모 — 살짝 눌러 쓰고 기울임
+      else { g.translate(hx, hy + hw * 0.12); g.rotate(ang); g.drawImage(ht, -rw / 2, -rh, rw, rh); }   // 리본·모자·왕관 — 정수리에 바닥을 대고 머리 기울기대로(앱 drawAcc와 같은 길)
+      g.restore();
+    }
+    if (!$('dots').checked) return;
+    var R = big ? 9 : 4;
+    g.strokeStyle = '#e33'; g.lineWidth = big ? 3 : 2; g.beginPath();
+    g.moveTo(hx - hw / 2 * Math.cos(ang), hy - hw / 2 * Math.sin(ang)); g.lineTo(hx + hw / 2 * Math.cos(ang), hy + hw / 2 * Math.sin(ang)); g.stroke();
+    [[a.hx, a.hy, '#e33'], [a.fx, a.fy, '#2a2'], [a.nx, a.ny, '#36c']].forEach(function (p) {
+      g.fillStyle = p[2]; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(ox + p[0] * w, oy + p[1] * h, R, 0, 7); g.fill(); g.stroke();
+    });
+  }
+  function fitIn(im, W, H, pad) { var s = Math.min((W - pad * 2) / im.naturalWidth, (H - pad * 2) / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; return { s: s, w: w, h: h, ox: (W - w) / 2, oy: (H - h) / 2 }; }
+
+  var cur = null;   // 고른 컷 키
+  function list() {
+    var b = sel.value, box = $('cuts'); box.innerHTML = '';
+    var cuts = EXTRA.some(function (e) { return e[0] === b; }) ? ['dex'] : CUTS;
+    cuts.forEach(function (c) {
+      var k = b + '/' + c, d = document.createElement('div'); d.className = 'cut' + (k === cur ? ' on' : ''); d.dataset.k = k;
+      var cv = document.createElement('canvas'); cv.width = cv.height = 300; d.appendChild(cv);
+      var t = document.createElement('div'); d.appendChild(t);
+      function tag() { var v = val(k); t.innerHTML = '<b>' + CUT_KO[c] + '</b><small>' + c + '</small> ' + (v ? (DRAFT[k] ? '<span class="tag hand">초안</span>' : v.by === 'hand' ? '<span class="tag hand">손</span>' : '<span class="tag auto">자동</span>') : '<span class="tag none">없음</span>'); }
+      tag(); d._tag = tag;
+      box.appendChild(d);
+      (imgs[k] ? Promise.resolve(imgs[k]) : load(srcOf(b, c))).then(function (im) {
+        if (!im) { d.remove(); return; }
+        imgs[k] = im; var f = fitIn(im, 300, 300, 10), g = cv.getContext('2d');
+        g.clearRect(0, 0, 300, 300); paint(g, im, val(k), f.ox, f.oy, f.w, f.h, false);
+      });
+      d.onclick = function () { pick(k); };
+    });
+  }
+  function redraw() { list(); edDraw(); }
+
+  // 편집
+  var cv = $('cv'), g = cv.getContext('2d'), F = null, E = null;
+  function pick(k) {
+    cur = k; var im = imgs[k]; if (!im) return;
+    E = JSON.parse(JSON.stringify(val(k) || { hx: 0.5, hy: 0.08, hw: 0.45, fx: 0.5, fy: 0.25, nx: 0.5, ny: 0.42, a: 0, dir: 'f' }));
+    $('ed-name').textContent = k;
+    $('hw').value = E.hw; $('ang').value = E.a || 0; $('dir').value = E.dir || 'f';
+    [].forEach.call(document.querySelectorAll('.cut'), function (d) { d.classList.toggle('on', d.dataset.k === k); });
+    edDraw();
+  }
+  function edDraw() {
+    g.clearRect(0, 0, cv.width, cv.height);
+    if (!cur || !imgs[cur] || !E) return;
+    F = fitIn(imgs[cur], cv.width, cv.height, 30);
+    paint(g, imgs[cur], E, F.ox, F.oy, F.w, F.h, true);
+  }
+  function changed() {
+    E.by = 'hand'; DRAFT[cur] = JSON.parse(JSON.stringify(E));
+    edDraw();
+    var d = document.querySelector('.cut[data-k="' + cur + '"]');
+    if (d) { var c2 = d.querySelector('canvas'), f = fitIn(imgs[cur], 300, 300, 10), gg = c2.getContext('2d'); gg.clearRect(0, 0, 300, 300); paint(gg, imgs[cur], E, f.ox, f.oy, f.w, f.h, false); d._tag(); }
+  }
+  $('hw').oninput = function () { if (!E) return; E.hw = +this.value; changed(); };
+  $('ang').oninput = function () { if (!E) return; E.a = +this.value; changed(); };
+  $('dir').onchange = function () { if (!E) return; E.dir = this.value; changed(); };
+  $('dots').onchange = redraw;
+  $('wear-head').onchange = wearSave; $('wear-neck').onchange = wearSave;
+  sel.onchange = function () { wearSync(); cur = null; E = null; $('ed-name').textContent = '컷을 고르세요'; redraw(); };
+
+  var drag = null;
+  function pt(e) { var r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * cv.width / r.width - F.ox) / F.w, y: ((e.clientY - r.top) * cv.height / r.height - F.oy) / F.h }; }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!E || !F) return; var p = pt(e), best = null, bd = 1e9;
+    [['hx', 'hy'], ['fx', 'fy'], ['nx', 'ny']].forEach(function (q) { var dx = (E[q[0]] - p.x) * F.w, dy = (E[q[1]] - p.y) * F.h, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = q; } });
+    if (bd > 40 * 40) return;
+    drag = best; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag) return; var p = pt(e);
+    E[drag[0]] = Math.round(Math.max(0, Math.min(1, p.x)) * 1000) / 1000; E[drag[1]] = Math.round(Math.max(0, Math.min(1, p.y)) * 1000) / 1000; changed();
+  });
+  cv.addEventListener('pointerup', function () { drag = null; });
+
+  function msg(t) { $('msg').textContent = t; }
+  $('re').onclick = function () {
+    if (!cur) return;
+    delete DRAFT[cur];
+    var a = WalsonAnchor.measure(imgs[cur], cur.split('/')[1] === 'dex' ? 'f' : '');
+    if (a) { E = a; DRAFT[cur] = a; } else if (BASE[cur] && BASE[cur].by !== 'hand') E = JSON.parse(JSON.stringify(BASE[cur]));
+    pick(cur); list(); msg(a ? '자동으로 다시 쟀어요.' : '저절로 못 재는 컷이에요 — 점을 끌어 정해 주세요.');
+  };
+  $('draft').onclick = function () {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFT)); msg('이 기기 아지트에서 바로 보여요(운영자 토큰이 있는 기기만). 초안 ' + Object.keys(DRAFT).length + '개.'); }
+    catch (e) { msg('초안을 저장하지 못했어요.'); }
+  };
+  function fileText(data) {
+    var keys = Object.keys(data).sort();
+    return '// 강아지 그림 부착 자리 표 — node _dev/dog-anchors.mjs 가 만듦(규칙 dog-anchor.js). by \'hand\' = 손으로 고친 값(다시 돌려도 남음)\n' +
+      '// 키 \'견종/컷\'(dex = 앉은 그림 한 장, 나머지 = 몸 자세 판 pose9 컷) · 값은 그림 안 비율 — hx·hy 정수리, hw 머리 너비, fx·fy 얼굴, nx·ny 목, a 기울기, dir f·r·l\n' +
+      'window.WALSON_ANCHORS = {\n' + keys.map(function (k) { return '  ' + JSON.stringify(k) + ': ' + JSON.stringify(data[k]); }).join(',\n') + '\n};\n';
+  }
+  $('push').onclick = function () {
+    if (!window.SpotGitHub || !SpotGitHub.hasToken()) { msg('운영자 기기(GitHub 토큰 — 스팟 편집과 같은 것)에서만 저장할 수 있어요.'); return; }
+    var n = Object.keys(DRAFT).length; if (!n) { msg('고친 컷이 없어요.'); return; }
+    var all = JSON.parse(JSON.stringify(BASE)); Object.keys(DRAFT).forEach(function (k) { all[k] = DRAFT[k]; all[k].by = 'hand'; });
+    var btn = this; btn.disabled = true; msg('저장하는 중…');
+    SpotGitHub.putFile('dog-anchor-data.js', fileText(all), '[아지트] 강아지 부착 자리 고침(' + n + '컷)').then(function () {
+      BASE = all; DRAFT = {}; try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      list(); msg('저장했어요. 몇 분 뒤 모든 사람 아지트에 반영돼요.');
+    }, function (e) { msg('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
+  };
+  wearSync(); list();
+})();
+</script>
+</body>
+</html>
