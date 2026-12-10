@@ -1,7 +1,7 @@
 // 강아지 그림 부착 자리 표 — node _dev/dog-anchors.mjs 가 만듦(규칙 dog-anchor.js). by 'hand' = 손으로 고친 값(다시 돌려도 남음)
 // 키 '견종/컷'(dex = 앉은 그림 한 장, 나머지 = 몸 자세 판 pose9 컷) · 값은 그림 안 비율 — hx·hy 정수리, hw 머리 너비, fx·fy 얼굴, nx·ny 목, a 기울기, dir f·r·l
 window.WALSON_ANCHORS = {
-  "beagle/beg": {"hx":0.643,"hy":0.021,"hw":0.588,"fx":0.677,"fy":0.209,"nx":0.677,"ny":0.388,"a":-0.183,"dir":"f","by":"auto"},
+  "beagle/beg": {"hx":0.643,"hy":0.021,"hw":0.588,"fx":0.677,"fy":0.209,"nx":0.711,"ny":0.43,"a":-0.183,"dir":"f","by":"hand"},
   "beagle/bow": {"hx":0.752,"hy":0.257,"hw":0.256,"fx":0.807,"fy":0.387,"nx":0.726,"ny":0.66,"a":-0.565,"dir":"r","by":"hand"},
   "beagle/dex": {"hx":0.36,"hy":0.008,"hw":0.565,"fx":0.354,"fy":0.243,"nx":0.354,"ny":0.474,"a":0.018,"dir":"f","by":"auto"},
   "beagle/growl": {"hx":0.823,"hy":0,"hw":0.28,"fx":0.817,"fy":0.263,"nx":0.72,"ny":0.53,"a":-0.18,"dir":"f","by":"hand"},
