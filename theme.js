@@ -268,7 +268,7 @@
   // 모노 — 미니멀(12/09). 화면마다 박힌 것은 theme-mono.css, 모든 화면 공통은 여기(theme.js 규칙 뒤라 같은 세기면 이쪽이 이김).
   // 글꼴은 화면마다 정한 것(도트·Black Han Sans·하늘 함렛 …)까지 한꺼번에 — 캔버스에 그리는 글씨는 CSS가 아니라 그대로.
   // MM — theme-mono.css의 화면별 규칙([data-page])보다 세게(주 버튼은 화면마다 박힌 그라데이션·그림자를 꼭 이겨야 해서)
-  var MBTN = ['.btn-main', '.btn-primary', '.btn-save', '.report-btn', '.ws-end',
+  var MBTN = ['.btn-main', '.btn-primary', '.btn-save', '#dog-info .btn-save', '.report-btn', '.ws-end',
     '.opts button[aria-pressed="true"]', '.format button[aria-pressed="true"]', '.theme-opt[aria-pressed="true"]',
     '.side-toggle button.active', '.qs-seg button[aria-pressed="true"]', '.tabbar a[aria-current="page"]::before',
     '.chips button[aria-pressed="true"]', '.big', '.row button.go', '.pmode button[aria-pressed="true"]', '.fl button[aria-pressed="true"]',
