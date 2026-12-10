@@ -80,7 +80,7 @@
       var rad = Math.max(1, Math.round(S / 200));
       var bl = blobs(erode(D, w, h, rad), w, h).filter(function (b) {
         var bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, area = b.n;
-        return area >= S * S * 0.00015 && area <= S * S * 0.012 && bw < S * 0.2 && bh < S * 0.2 && b.y < y0 + H * 0.8;
+        return area >= S * S * 0.00015 && area <= S * S * 0.03 && bw < S * 0.2 && bh < S * 0.2 && b.y < y0 + H * 0.8;
       });
       // 덩어리가 실루엣 가로 끝에서 얼마나 떨어졌나(그 줄 기준) — 코는 옆모습에서 끝에 붙어 있음
       function edgeGap(b, side) {
@@ -102,7 +102,9 @@
             var Nn = bl[k2]; if (k2 === i || k2 === j) continue;
             if (Nn.y <= my + dx * 0.12 || Nn.y > my + dx * 1.3 || Math.abs(Nn.x - mx) > dx * 0.5) continue;
             if (hint === 'f' && Math.abs(Nn.x - mx) > dx * 0.3) continue;
-            var sc = Math.abs(Nn.x - mx) / dx + Math.abs(dy) / dx + (Nn.y - my) / dx * 0.2 + my / H * 0.3;
+            if (Nn.n < Math.min(L1.n, R1.n) * 0.2) continue;   // 코는 털 결 점보다 큼
+            // 큰 눈일수록(털 결 점이 아니라 진짜 눈) 앞에
+            var sc = Math.abs(Nn.x - mx) / dx + Math.abs(dy) / dx + (Nn.y - my) / dx * 0.2 + my / H * 0.3 - Math.min(1.5, Math.min(L1.n, R1.n) / (S * S * 0.002)) * 0.4;
             if (!best || sc < best.sc) best = { sc: sc, L: L1, R: R1, N: Nn };
           }
         }
@@ -110,14 +112,15 @@
           var dd = best.R.x - best.L.x, ex = (best.L.x + best.R.x) / 2, ey = (best.L.y + best.R.y) / 2, ny0 = best.N.y;
           var ht = topIn(top, ex - dd * 0.6, ex + dd * 0.6, w);
           // 코가 두 눈 가운데서 한쪽으로 치우치면 3/4 옆모습 — 머리 가운데는 코 반대쪽(뒤통수)으로 조금
-          var off = (best.N.x - ex) / dd, dr = off > 0.15 ? 'r' : off < -0.15 ? 'l' : 'f', back = dr === 'f' ? 0 : -off * dd * 0.6;
+          var off = (best.N.x - ex) / dd, dr = hint === 'f' ? 'f' : off > 0.15 ? 'r' : off < -0.15 ? 'l' : 'f', back = dr === 'f' ? 0 : -off * dd * 0.6;
           var hc = ex + back, ht = topIn(top, hc - dd * 0.55, hc + dd * 0.55, w);
+          // 턱(ny) — 코 아래 어림과 '머리 키 ≈ 머리 너비 0.8' 중 더 아래
           res = { dir: dr, hx: hc, hy: ht < 0 ? ey - dd : ht, hw: dd * (dr === 'f' ? 2.5 : 2.3), fx: (ex + best.N.x) / 2, fy: (ey + ny0) / 2,
-            nx: (ex + best.N.x) / 2 + back * 0.5, ny: ny0 + (ny0 - ey) * 1.25, a: Math.atan2(best.R.y - best.L.y, dd) };
+            nx: (ex + best.N.x) / 2 + back * 0.5, ny: Math.max(ny0 + (ny0 - ey) * 1.25, (ht < 0 ? ey - dd : ht) + dd * (dr === 'f' ? 2.5 : 2.3) * 0.8), a: Math.atan2(best.R.y - best.L.y, dd) };
         }
       }
       // 옆모습: 실루엣 끝에 붙은 덩어리 = 코, 그 뒤 조금 위 = 눈
-      if (!res && bl.length) {
+      if (!res && bl.length && hint !== 'f') {   // 정면 그림(앉은 기본·사진 캐릭터)은 옆모습으로 보지 않음
         var cand = [];
         [1, -1].forEach(function (sd) {
           if ((hint === 'r' && sd < 0) || (hint === 'l' && sd > 0)) return;
@@ -148,7 +151,8 @@
       if (!res) return null;
       // 말이 안 되는 값은 버림(털이 검은 개는 진한 털 덩어리를 눈·코로 잡기도 함) — 부르는 쪽이 예전 headOf로, 표는 손으로 고침
       var inM = function (fx, fy) { var xx = Math.round(fx), yy = Math.round(fy); return xx >= 0 && yy >= 0 && xx < w && yy < h && A[yy * w + xx]; };
-      if (!inM(res.fx, res.fy) || res.hw > w * 0.75 || res.hy > res.fy || res.ny < res.fy) return null;
+      if (res.dir === 'f') res.hw = Math.min(res.hw, w * 0.9);   // 눈이 큰 개(치와와)는 눈 사이로 어림한 머리가 그림보다 넓게 나옴
+      if (!inM(res.fx, res.fy) || res.hw > w * 0.9 || res.hy > res.fy || res.ny < res.fy) return null;
       if (res.dir === 'f' || hint === 'f') res.a = Math.max(-0.3, Math.min(0.3, res.a));   // 정면·3/4는 눈 선이 원근으로도 기울어 — 크게 돌리지 않음
       var R = function (v) { return Math.round(v * 1000) / 1000; };
       return { hx: R(res.hx / w), hy: R(res.hy / h), hw: R(Math.min(1, res.hw / w)), fx: R(res.fx / w), fy: R(res.fy / h),
