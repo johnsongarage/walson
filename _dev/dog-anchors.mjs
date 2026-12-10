@@ -37,10 +37,10 @@ await pg.goto(BASE + 'dog-anchor-data.js').catch(() => {});
 await pg.setContent('<!doctype html><body></body>');
 await pg.goto(BASE + 'sian.html');   // 같은 출처에서 그림을 읽으려고(캔버스가 더럽혀지지 않게)
 await pg.addScriptTag({ url: BASE + 'dog-anchor.js?t=' + Date.now() });
-const got = await pg.evaluate(async ({ jobs, base, sheet }) => {
+const got = await pg.evaluate(async ({ jobs, base, sheet, old }) => {
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = base + s; });
-  const out = {}, ims = {};
-  for (const j of jobs) { const im = await load(j.src); if (!im) continue; ims[j.key] = im; out[j.key] = WalsonAnchor.measure(im, j.hint) || WalsonAnchor.measure(im, ''); }
+  const out = {}, ims = {}, snouts = {};
+  for (const j of jobs) { const im = await load(j.src); if (!im) continue; ims[j.key] = im; out[j.key] = WalsonAnchor.measure(im, j.hint) || WalsonAnchor.measure(im, ''); if (j.hint === 'r') { const sn = WalsonAnchor.snout(im, 1); snouts[j.key] = old[j.key] && old[j.key].by === 'hand' ? WalsonAnchor.pickMouth(sn, old[j.key]) : sn; } }
   let png = '';
   if (sheet) {   // 확인 그림: 칸마다 컷 + 정수리(빨강)·얼굴(초록)·목(파랑)·머리 너비 선
     const keys = Object.keys(ims), C = 10, cell = 150, cv = document.createElement('canvas');
@@ -60,20 +60,24 @@ const got = await pg.evaluate(async ({ jobs, base, sheet }) => {
     });
     png = cv.toDataURL('image/png');
   }
-  return { out, png };
-}, { jobs, base: BASE, sheet: !!sheetAt });
+  return { out, png, snouts };
+}, { jobs, base: BASE, sheet: !!sheetAt, old });
 await br.close();
 
 const res = {};
 let miss = 0;
 for (const j of jobs) {
-  if (old[j.key] && old[j.key].by === 'hand') { res[j.key] = old[j.key]; continue; }
-  if (got.out[j.key]) res[j.key] = got.out[j.key]; else miss++;
+  if (old[j.key] && old[j.key].by === 'hand') res[j.key] = old[j.key];
+  else if (got.out[j.key]) res[j.key] = got.out[j.key]; else { miss++; continue; }
+  // 입(12/10) — 옆모습 컷은 실루엣 코끝에서(눈·코를 잘못 잡아도 맞음). 손으로 입을 고친 값(mh)은 그대로
+  const sn = got.snouts[j.key], R = v => Math.round(v * 1000) / 1000;
+  if (old[j.key] && old[j.key].mh) res[j.key] = Object.assign({}, res[j.key], { mx: old[j.key].mx, my: old[j.key].my, mh: 1 });
+  else if (sn) res[j.key] = Object.assign({}, res[j.key], { mx: R(sn.x), my: R(sn.y) });
 }
 const keys = Object.keys(res).sort();
 const body = keys.map(k => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(res[k])).join(',\n');
 fs.writeFileSync(OUT, `// 강아지 그림 부착 자리 표 — node _dev/dog-anchors.mjs 가 만듦(규칙 dog-anchor.js). by 'hand' = 손으로 고친 값(다시 돌려도 남음)
-// 키 '견종/컷'(dex = 앉은 그림 한 장, 나머지 = 몸 자세 판 pose9 컷) · 값은 그림 안 비율 — hx·hy 정수리, hw 머리 너비, fx·fy 얼굴, nx·ny 목, a 기울기, dir f·r·l
+// 키 '견종/컷'(dex = 앉은 그림 한 장, 나머지 = 몸 자세 판 pose9 컷) · 값은 그림 안 비율 — hx·hy 정수리, hw 머리 너비, fx·fy 얼굴, nx·ny 목, mx·my 입(mh = 입을 손으로), a 기울기, dir f·r·l
 window.WALSON_ANCHORS = {
 ${body}
 };

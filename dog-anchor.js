@@ -4,6 +4,7 @@
 //   · azit.html — 표에 없는 그림(사진으로 그린 우리 개·움직이는 우리 개·역할 옷)은 휴대폰이 불러올 때 이걸로 한 번 잼
 // 돌려주는 값은 모두 그림 안 비율(0~1):
 //   hx, hy = 정수리(모자·리본 — 귀 사이 머리 꼭대기) · hw = 머리 너비 · fx, fy = 얼굴 가운데 · nx, ny = 턱 아래 목(나비넥타이·명찰)
+//   mx, my = 입(문 공·장난감·간식 — 12/10, 없으면 mouth()가 얼굴·턱으로 어림)
 //   a = 머리 기울기(라디안, 시계 방향 +, 그림이 오른쪽을 볼 때 기준) · dir = 'f' 정면 | 'r' 오른쪽 | 'l' 왼쪽 · by = 'auto'
 // 찾는 법: 진한 색으로 꽉 찬 작은 덩어리(눈·코 — 가는 외곽선은 깎아 내면 사라짐)를 찾는다.
 //   눈 둘이 나란하고 그 아래 가운데 코 = 정면 · 아니면 실루엣 끝에 붙은 덩어리 = 코(옆모습), 그 뒤 위 = 눈.
@@ -62,6 +63,44 @@
     return v[Math.floor(v.length * 0.6)];
   }
 
+
+  // 옆모습 주둥이 끝(12/10) — 머리 쪽 띠(실루엣 위 60%)에서 보는 쪽으로 가장 튀어나온 점 = 코끝, 입은 그 조금 뒤 아래.
+  // 눈·코 덩어리를 잘못 잡은 컷(검은 털·주름 많은 개)도 실루엣 끝은 틀리지 않아서 입은 이걸로. sd = 1 오른쪽 · -1 왼쪽을 볼 때
+  function snoutOf(im, sd) {
+    var w = im.w, h = im.h, d = im.d, x, y, y0 = -1, y1 = -1;
+    for (y = 0; y < h && y0 < 0; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { y0 = y; break; }
+    for (y = h - 1; y >= 0 && y1 < 0; y--) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { y1 = y; break; }
+    if (y0 < 0) return null;
+    var H = y1 - y0 + 1, best = -1, ex = [], run = H * 0.12;
+    // 귀 끝처럼 가늘게 튀어나온 줄은 뺌 — 끝에서 안쪽으로 이어진 불투명이 머리 키 0.12보다 짧으면(코끝 줄은 주둥이·머리로 길게 이어짐)
+    for (y = y0; y <= y0 + H * 0.5; y++) {
+      var e = -1, r = 0, xx;
+      if (sd > 0) { for (x = w - 1; x >= 0; x--) if (d[(y * w + x) * 4 + 3] > 128) { e = x; break; } for (xx = e; xx >= 0 && d[(y * w + xx) * 4 + 3] > 128; xx--) r++; }
+      else { for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { e = w - 1 - x; break; } for (xx = x; xx < w && d[(y * w + xx) * 4 + 3] > 128; xx++) r++; }
+      if (e < 0 || r < run) continue;
+      ex.push([y, e]); if (e > best) best = e;
+    }
+    // 코끝 줄부터 아래로 앞쪽 끝이 머리 키 0.08 안에 이어지는 가장 아랫줄 = 아래턱 앞(물건을 무는 자리) — 귀가 코보다 앞으로 뻗은 3/4 얼굴(치와와)도 턱은 맞음
+    // 코끝 = 앞쪽 끝이면서 조금 아래일수록 앞에(위로 뻗은 귀 끝보다 코) — 앞쪽 끝 + 내려온 높이 × 0.18이 가장 큰 줄
+    var i0 = -1, i, sc = -1e9;
+    for (i = 0; i < ex.length; i++) { var v = ex[i][1] + (ex[i][0] - y0) * 0.18; if (v > sc) { sc = v; i0 = i; } }
+    if (i0 < 0) return null;
+    best = ex[i0][1]; var yTip = ex[i0][0];
+    var lo = ex[i0];   // 코끝 줄에서 아래로 이어지는 동안만(목에서 끊기면 그만 — 가슴을 턱으로 잡지 않게)
+    for (i = i0 + 1; i < ex.length && ex[i][0] === ex[i - 1][0] + 1 && ex[i][0] - yTip <= H * 0.1 && ex[i][1] >= best - H * 0.08; i++) lo = ex[i];
+    var tx = sd > 0 ? lo[1] : w - 1 - lo[1];
+    return { x: (tx - sd * H * 0.05) / w, y: Math.min(1, (lo[0] - H * 0.01) / h) };
+  }
+  // 실루엣 코끝 입(sn)과 얼굴·턱 어림 입(mouth — 눈·코를 맞게 잡은 컷이면 정확) 고르기: 코끝 입이 얼굴 어림보다 머리 하나쯤(0.1) 아래면
+  // 털 많은 3/4 얼굴(진도·포메·셸티)의 앞가슴을 코끝으로 잡은 것 — 그땐 얼굴 어림을 씀
+  function pickMouth(sn, a) {
+    var d = a ? mouth({ fx: a.fx, fy: a.fy, ny: a.ny, hw: a.hw, dir: a.dir }) : null;
+    if (!sn) return d;
+    if (d && a.dir !== 'f' && sn.y - d.y > 0.1) return d;
+    return sn;
+  }
+  function snout(src, sd) { try { var im = grab(src); return im ? snoutOf(im, sd) : null; } catch (e) { return null; } }
+
   function measure(src, hint) {
     try {
       var im = grab(src); if (!im) return null;
@@ -116,7 +155,8 @@
           var hc = ex + back, ht = topIn(top, hc - dd * 0.55, hc + dd * 0.55, w);
           // 턱(ny) — 코 아래 어림과 '머리 키 ≈ 머리 너비 0.8' 중 더 아래
           res = { dir: dr, hx: hc, hy: ht < 0 ? ey - dd : ht, hw: dd * (dr === 'f' ? 2.5 : 2.3), fx: (ex + best.N.x) / 2, fy: (ey + ny0) / 2,
-            nx: (ex + best.N.x) / 2 + back * 0.5, ny: Math.max(ny0 + (ny0 - ey) * 1.25, (ht < 0 ? ey - dd : ht) + dd * (dr === 'f' ? 2.5 : 2.3) * 0.8), a: Math.atan2(best.R.y - best.L.y, dd) };
+            nx: (ex + best.N.x) / 2 + back * 0.5, ny: Math.max(ny0 + (ny0 - ey) * 1.25, (ht < 0 ? ey - dd : ht) + dd * (dr === 'f' ? 2.5 : 2.3) * 0.8), a: Math.atan2(best.R.y - best.L.y, dd),
+            mx: best.N.x, my: ny0 + dd * 0.3 };
         }
       }
       // 옆모습: 실루엣 끝에 붙은 덩어리 = 코, 그 뒤 조금 위 = 눈
@@ -145,10 +185,15 @@
           var ht2 = topIn(top, Math.min(xa, xb), Math.max(xa, xb), w);
           var ang = Math.atan2(Nn2.y - E.y, (Nn2.x - E.x) * sd2) - 0.42;   // 0.42 ≈ 서 있을 때 눈→코 기울기(견종 서기 컷 가운데값)
           res = { dir: sd2 > 0 ? 'r' : 'l', hx: E.x - sd2 * ln2 * 0.45, hy: ht2 < 0 ? E.y - ln2 : ht2, hw: ln2 * 2.3,
-            fx: (E.x + Nn2.x) / 2, fy: (E.y + Nn2.y) / 2, nx: E.x - sd2 * ln2 * 0.35, ny: Nn2.y + ln2 * 0.75, a: Math.max(-0.9, Math.min(0.9, ang)) };
+            fx: (E.x + Nn2.x) / 2, fy: (E.y + Nn2.y) / 2, nx: E.x - sd2 * ln2 * 0.35, ny: Nn2.y + ln2 * 0.75, a: Math.max(-0.9, Math.min(0.9, ang)),
+            mx: Nn2.x - sd2 * ln2 * 0.12, my: Nn2.y + ln2 * 0.4 };
         }
       }
       if (!res) return null;
+      if (res.dir !== 'f' && hint !== 'f') {   // 옆모습 입은 실루엣 코끝에서(가슴을 잡았으면 얼굴 어림)
+        var sn = snoutOf(im, res.dir === 'r' ? 1 : -1), pm = pickMouth(sn, { fx: res.fx / w, fy: res.fy / h, ny: res.ny / h, hw: res.hw / w, dir: res.dir });
+        if (pm) { res.mx = pm.x * w; res.my = pm.y * h; }
+      }
       // 말이 안 되는 값은 버림(털이 검은 개는 진한 털 덩어리를 눈·코로 잡기도 함) — 부르는 쪽이 예전 headOf로, 표는 손으로 고침
       var inM = function (fx, fy) { var xx = Math.round(fx), yy = Math.round(fy); return xx >= 0 && yy >= 0 && xx < w && yy < h && A[yy * w + xx]; };
       if (res.dir === 'f') res.hw = Math.min(res.hw, w * 0.9);   // 눈이 큰 개(치와와)는 눈 사이로 어림한 머리가 그림보다 넓게 나옴
@@ -156,7 +201,7 @@
       if (res.dir === 'f' || hint === 'f') res.a = Math.max(-0.3, Math.min(0.3, res.a));   // 정면·3/4는 눈 선이 원근으로도 기울어 — 크게 돌리지 않음
       var R = function (v) { return Math.round(v * 1000) / 1000; };
       return { hx: R(res.hx / w), hy: R(res.hy / h), hw: R(Math.min(1, res.hw / w)), fx: R(res.fx / w), fy: R(res.fy / h),
-        nx: R(res.nx / w), ny: R(Math.min(1, res.ny / h)), a: R(res.a), dir: res.dir, by: 'auto' };
+        nx: R(res.nx / w), ny: R(Math.min(1, res.ny / h)), mx: R(res.mx / w), my: R(Math.min(1, res.my / h)), a: R(res.a), dir: res.dir, by: 'auto' };
     } catch (e) { return null; }
   }
 
@@ -173,6 +218,15 @@
     var t = table()[key];
     return t || (src ? measure(src, hint) : null);
   }
+  // 입 자리(12/10 가르시아 "물어 오는 것들 — 걷는 동작이 생기면서 물체랑 입이 안 맞아, 입 위치 주변에 물체를 매칭") — 그림 안 비율 { x, y }
+  // 잰 값(mx·my — 코 바로 아래, 옆모습은 코에서 조금 뒤 아래)이 있으면 그것, 없으면(손으로 고친 예전 값) 얼굴·턱·보는 쪽으로 어림:
+  // 정면은 얼굴 가운데 아래 턱 쪽으로 · 옆모습은 얼굴 가운데에서 코 쪽(보는 쪽)으로 머리 너비 0.14만큼 나가고 턱 쪽으로 반쯤
+  function mouth(a) {
+    if (!a || a.fy == null || a.ny == null) return null;
+    if (a.mx != null && a.my != null) return { x: a.mx, y: a.my };
+    var sd = a.dir === 'r' ? 1 : a.dir === 'l' ? -1 : 0;
+    return { x: a.fx + sd * (a.hw || 0.3) * 0.14, y: a.fy + (a.ny - a.fy) * (sd ? 0.55 : 0.45) };
+  }
   // 그림이 왼쪽·오른쪽으로 뒤집혀 그려질 때(걸어서 방향을 바꿈) 쓰는 기울기 — 뒤집으면 반대로
-  window.WalsonAnchor = { measure: measure, of: of, table: table };
+  window.WalsonAnchor = { measure: measure, of: of, table: table, mouth: mouth, snout: snout, pickMouth: pickMouth };
 })();
