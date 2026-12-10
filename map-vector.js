@@ -119,8 +119,45 @@
       }).addTo(map);
       document.documentElement.classList.add('walson-vector-map');
       window.WalsonVectorLayer = layer;
+      revWatch(map, layer);
     }).catch(function () { if (!done) { done = true; clearTimeout(timer); fallback(map); } });
   };
+  // 다른 앱에 오래 갔다 오면 지도가 하얗게 비는 것(12/10 가르시아 "지도를 켠 상태에서 다른 앱으로 넘어갔다가 한참 뒤에 들어오면 지도가 안 보이는 현상"):
+  // 휴대폰이 숨은 화면의 지도 그림판(WebGL)을 회수해 버린다 — 돌아와 보일 때 그림판을 잃었거나(webglcontextlost·isContextLost) 2분 넘게 숨어 있었으면
+  // 벡터 층을 뺐다 다시 붙여 지도를 새로 만든다(도트 ↔ 기본 바꿀 때와 같은 길 — 지도 데이터는 휴대폰에 남아 있어 빨리 다시 그려짐).
+  // 지도 칸이 숨겨져(크기 0) 있으면 미뤄 두고, 지도를 펼칠 때 WalsonVectorTiles.revive()로.
+  var REV_AWAY = 120000, revMap = null, revLayer = null, revHidAt = 0, revPending = false;
+  function revGL(layer) {
+    var ml = layer && layer.getMaplibreMap && layer.getMaplibreMap();
+    if (!ml) return null;
+    var c = ml.getCanvas && ml.getCanvas();
+    if (c && !c.__wLostWatch) { c.__wLostWatch = 1; c.addEventListener('webglcontextlost', function () { revPending = true; }); }
+    var gl = ml.painter && ml.painter.context && ml.painter.context.gl;
+    return { lost: !!(gl && gl.isContextLost && gl.isContextLost()), canvas: c };
+  }
+  function revive(force) {
+    var map = revMap, layer = revLayer;
+    if (!map || !layer || !map.hasLayer(layer)) { revPending = false; return false; }   // 도트로 바꿔 빠져 있으면 다시 붙을 때 새로 만들어짐
+    var st = revGL(layer);
+    if (!force && !revPending && !(st && st.lost)) return false;
+    var box = map.getContainer();
+    if (!box || !box.offsetWidth || !box.offsetHeight) { revPending = true; return false; }   // 숨긴 지도 칸 — 펼칠 때
+    revPending = false;
+    try { map.removeLayer(layer); map.addLayer(layer); revGL(layer); } catch (e) {}
+    return true;
+  }
+  function revWatch(map, layer) {
+    revMap = map; revLayer = layer; revGL(layer);
+    if (revWatch.on) return; revWatch.on = true;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { revHidAt = Date.now(); return; }
+      var away = revHidAt && Date.now() - revHidAt > REV_AWAY; revHidAt = 0;
+      if (away) revPending = true;
+      setTimeout(function () { revive(false); }, 300);   // 보이자마자는 크기·그림판이 아직 안 돌아왔을 수 있어 조금 뒤에
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { revPending = true; setTimeout(function () { revive(false); }, 300); } });
+  }
+
   // 화면 색을 바꾼 뒤 지도 색도 다시(2026-11-23 지도 위 [설정] → 화면 색). 받은 원본에서 지금 화면 색(밤·낮)으로 다시 칠해 넣으면
   // MapLibre가 달라진 칸만 고친다(지도 데이터는 다시 안 받음). 벡터 지도를 못 받았으면(그림 지도) 할 일 없음 → false.
   // 도트 지도로 바꿔 둔 동안엔 벡터 지도가 빠져 있다가 다시 붙을 때 options.style로 새로 만들어져서, 그 값도 새 색으로 바꿔 둔다.
@@ -133,4 +170,5 @@
     if (ml) ml.setStyle(recolor(JSON.parse(rawStyle), c));
     return true;
   };
+  window.WalsonVectorTiles.revive = function () { return revive(false); };   // 숨겨 둔 지도 칸을 펼친 뒤 부름(walk.html openMap)
 })();
