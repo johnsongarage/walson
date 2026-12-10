@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[아지트] 탭 다시 짜기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/09 가르시아 "아지트 탭 구성도 평가해봐" → "제안하는 구성대로 시안 만들어봐 … 한번에 줄여서 방 전체를 볼 수 있게 하는 버튼 … 어떤 식으로 전체를 볼 수 있게 할지도 · 1. 당겨 2. 동의".
+     제안: ① 머리는 다른 탭과 같게(굵은 테 상자 밖) ② 처음엔 우리 개 쪽으로 당겨 둠 ③ [방 전체] 한 번 = 스르륵 줄여 방이 다 보임, 다시 [우리 개] = 당김
+     ④ 방 위 버튼은 멍카페 · 꾸미기 · ⋯ · 방 전체 넷 — 기분 칸은 서랍, 등급 칸 뺌, 전체 화면·사진은 ⋯ 안 ⑤ 방 아래 한 줄 = 산책과 잇기 + 집 구경
+     ⑥ 아래 판(손잡이·네 칸) 없앰 — 꾸미기는 [✎ 꾸미기] 하나. 방 그림은 앱에서 뜬 정지 그림(sian-ref/azit-tab) — 개가 움직이는 건 흉내만. 저장소·서버 안 씀. */
+  :root {
+    --bg: #f7ede2; --panel: #fffaf3; --panel-border: #e6d6c1;
+    --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; --hl: #f0b72f; --hl-ink: #3a2c14;
+    --shadow-rgb: 74, 63, 53; --room-bg: #d3c4b0;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 0 0 96px; }
+
+  .sx { position: sticky; top: 0; z-index: 20; background: #2a2420; color: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sx b { font-size: 14px; margin-right: 4px; }
+  .sx button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; }
+  .note { max-width: 420px; margin: 12px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .note ol { margin: 6px 0 0; padding-left: 20px; }
+  .note h3 { margin: 14px 0 0; font-size: 15px; color: var(--ink); }
+
+  .wrap { max-width: 420px; margin: 0 auto; padding: 18px 16px 0; }
+  .head { display: flex; align-items: center; margin: 0 2px 12px; }
+  .head h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+  .gear { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+  .gear svg { width: 25px; height: 25px; }
+
+  /* 방 */
+  .room { position: relative; height: min(64vh, 540px); min-height: 380px; border-radius: 20px; overflow: hidden; background: var(--room-bg);
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .room .pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .room .pic.anim { transition: transform .55s cubic-bezier(.3,.7,.25,1); }
+  .room .pic img { display: block; width: 100%; height: 100%; pointer-events: none; }
+  .room .dogbub { position: absolute; transform: translate(-50%, -100%); padding: 7px 12px; border-radius: 14px; background: var(--panel); font-size: 14px; font-weight: 600;
+    box-shadow: 0 3px 10px rgba(var(--shadow-rgb), .18); white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+  .room .dogbub::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--panel); }
+  .room .ring { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; border: 2.5px solid var(--hl); pointer-events: none;
+    animation: ring 1.4s ease-out infinite; opacity: 0; }
+  @keyframes ring { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+
+  /* 방 위 버튼 — 둥근 모양(다른 탭과 같게) */
+  .fb { position: absolute; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: rgba(255, 250, 243, .94);
+    color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); cursor: pointer; }
+  .fb svg { width: 18px; height: 18px; flex: none; }
+  .fb.cafe { left: 12px; bottom: 12px; }
+  .fb.deco { right: 12px; bottom: 12px; }
+  .fb.more { right: 12px; top: 12px; width: 40px; padding: 0; justify-content: center; font-size: 20px; font-weight: 700; }
+  .fb.whole { left: 12px; top: 12px; }
+  .fb.whole.back { background: var(--ink); color: var(--panel); }
+  .menu { position: absolute; right: 12px; top: 58px; background: var(--panel); border-radius: 14px; box-shadow: 0 6px 20px rgba(var(--shadow-rgb), .22); padding: 6px; display: grid; gap: 2px; z-index: 3; }
+  .menu button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 0; background: none; border-radius: 10px; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
+  .menu button:active { background: #f1e7da; }
+  .menu svg { width: 18px; height: 18px; }
+  .toast { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgba(42, 36, 32, .86); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+
+  /* 방 아래 한 줄 */
+  .walkline { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; min-height: 48px; }
+  .walkline .gift { flex: none; width: 40px; height: 40px; border-radius: 12px; background: #fde8ad; display: flex; align-items: center; justify-content: center; }
+  .walkline .gift svg { width: 22px; height: 22px; color: var(--hl-ink); }
+  .walkline .tx { flex: 1; min-width: 0; font-size: 15px; line-height: 1.4; }
+  .walkline .tx small { display: block; font-size: 14px; color: var(--ink-soft); }
+  .walkline .open { flex: none; height: 44px; padding: 0 16px; border-radius: 14px; border: 0; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .walkline .house { flex: none; color: var(--ink-soft); font-size: 14px; text-decoration: none; padding: 8px 2px; }
+  .bar { height: 5px; border-radius: 3px; background: #eadfce; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--hl); }
+
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--panel-border); display: flex; justify-content: space-around; padding: 8px 0 12px; z-index: 5; }
+  .tabbar span { font-size: 13px; color: var(--ink-soft); padding: 6px 14px; border-radius: 12px; }
+  .tabbar span.on { background: var(--hl); color: var(--hl-ink); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="sx">
+  <b>시안</b>
+  <button type="button" data-s="plain" aria-pressed="true">소품 적은 방</button>
+  <button type="button" data-s="sample" aria-pressed="false">소품 많은 방</button>
+  <button type="button" data-s="gift" aria-pressed="false">선물 도착</button>
+  <a href="azit.html">지금 화면 ›</a>
+</div>
+<div class="note">
+  바뀐 것
+  <ol>
+    <li>처음엔 우리 개 쪽으로 당겨 둠(지금보다 약 1.5배) — 개가 걸으면 화면이 따라감</li>
+    <li>왼쪽 위 [방 전체] 한 번 → 스르륵 줄어 방이 다 보임 → 같은 자리 [우리 개]로 다시 당김</li>
+    <li>방 위 버튼 넷: 방 전체 · ⋯(전체 화면·사진) · 멍카페 · 꾸미기 — 기분 칸은 서랍, 등급 칸 뺌</li>
+    <li>방 아래 한 줄 = 다음 산책에 오는 것 · 선물이 오면 [열기] · 집 구경은 끝에 작게</li>
+    <li>아래 판(손잡이·강아지·소품·스킨 네 칸) 없앰 — 꾸미기는 [✎ 꾸미기] 하나</li>
+  </ol>
+  <h3>방 전체는 이렇게 봐요</h3>
+  <ol>
+    <li><b>[방 전체]</b> 한 번 — 방이 칸 안에 꽉 차게 줄어듦(0.5초). 우리 개 자리에 노란 동그라미가 잠깐</li>
+    <li>줄인 채로 바닥을 누르면 우리 개가 그리로 — 화면은 그대로</li>
+    <li><b>[우리 개]</b>를 누르거나 우리 개를 누르면 다시 당김. 가만히 두면 그대로(저절로 돌아오지 않음)</li>
+    <li>[✎ 꾸미기]를 열면 저절로 방 전체, 닫으면 아까 보던 대로</li>
+    <li>두 손가락 벌리기·오므리기도 그대로(이 시안은 PC라 버튼만)</li>
+    <li>⋯ 안 [전체 화면]은 따로 — 화면 가득 눕혀 보기(지금 것)</li>
+  </ol>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1 id="title">콩이네 아지트</h1>
+    <span class="gear" aria-label="아지트 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+  </div>
+
+  <div class="room" id="room">
+    <div class="pic" id="pic"><img id="img" src="sian-ref/azit-tab/plain.webp" alt="우리 개 방"></div>
+    <div class="ring" id="ring" hidden></div>
+    <div class="dogbub" id="bub">산책 가고 싶어!</div>
+    <button type="button" class="fb whole" id="whole" aria-label="방 전체 보기"></button>
+    <button type="button" class="fb more" id="more" aria-label="더 보기" aria-expanded="false">⋯</button>
+    <div class="menu" id="menu" hidden>
+      <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체 화면</button>
+      <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>방 사진</button>
+    </div>
+    <button type="button" class="fb cafe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg>멍카페</button>
+    <button type="button" class="fb deco" id="deco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>꾸미기</button>
+    <div class="toast" id="toast" hidden></div>
+  </div>
+
+  <div class="walkline" id="wl">
+    <span class="gift" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2 9h20M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/></svg></span>
+    <span class="tx" id="wl-tx"></span>
+    <button type="button" class="open" id="wl-open" hidden>열기</button>
+    <a class="house" id="wl-house" href="#">집 구경 ›</a>
+  </div>
+</div>
+
+<nav class="tabbar" aria-hidden="true"><span>산책</span><span class="on">아지트</span><span>동네</span><span>워킹패스</span></nav>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  // 방 그림(808×695, 앱 화면을 2배로 뜬 것)과 우리 개 발밑 자리(그림 비율)
+  var ROOMS = {
+    plain: { img: 'sian-ref/azit-tab/plain.webp', dog: [0.43, 0.70], name: '콩이네 아지트', say: '산책 가고 싶어!',
+      line: '다음 산책에 <b>선물 상자</b>가 와요<small>모은 소품 4 / 30</small>', bar: 13 },
+    sample: { img: 'sian-ref/azit-tab/sample.webp', dog: [0.42, 0.62], name: '왈슨네 아지트', say: '오늘은 어디로 가?',
+      line: '다음 산책에 <b>선물 상자</b>가 와요<small>모은 소품 18 / 30</small>', bar: 60 },
+    gift: { img: 'sian-ref/azit-tab/plain.webp', dog: [0.43, 0.70], name: '콩이네 아지트', say: '선물 왔어!',
+      line: '<b>선물 상자 2개</b>가 왔어요<small>어제 · 오늘 산책</small>', open: true }
+  };
+  var IW = 808, IH = 695, ZOOM = 1.75;   // 당긴 배율 = 방 전체(칸 너비에 맞춤)의 1.75배 ≈ 지금 앱의 1.5배
+  var room = $('room'), pic = $('pic'), cur = ROOMS.plain, whole = false, decoOn = false, beforeDeco = false;
+
+  function geom(z) {
+    var W = room.clientWidth, H = room.clientHeight, fit = Math.min(W / IW, H / IH), s = fit * z, w = IW * s, h = IH * s;
+    var dx = cur.dog[0] * w, dy = cur.dog[1] * h;   // 우리 개 발밑을 칸 가운데 조금 아래로
+    var x = z === 1 ? (W - w) / 2 : Math.min(0, Math.max(W - w, W / 2 - dx));
+    var y = z === 1 ? (H - h) / 2 : Math.min(0, Math.max(H - h, H * 0.55 - dy));
+    return { x: x, y: y, w: w, h: h, s: s };
+  }
+  function place(anim) {
+    var g = geom(whole ? 1 : ZOOM);
+    pic.classList.toggle('anim', !!anim);
+    pic.style.width = IW + 'px'; pic.style.height = IH + 'px';
+    pic.style.transform = 'translate(' + g.x + 'px,' + g.y + 'px) scale(' + g.s + ')';
+    var px = g.x + cur.dog[0] * g.w, py = g.y + cur.dog[1] * g.h;
+    var b = $('bub'); b.style.left = px + 'px'; b.style.top = (py - (whole ? 34 : 62)) + 'px';
+    var r = $('ring'); r.style.left = px + 'px'; r.style.top = (py - (whole ? 10 : 18)) + 'px';
+    var wb = $('whole');
+    wb.classList.toggle('back', whole);
+    wb.innerHTML = whole
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="18" cy="10" r="2"/></svg>우리 개'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>방 전체';
+    wb.setAttribute('aria-label', whole ? '우리 개 쪽으로 당기기' : '방 전체 보기');
+  }
+  function setWhole(on, why) {
+    if (whole === on) return;
+    whole = on; place(true);
+    if (on) { var r = $('ring'); r.hidden = false; clearTimeout(r.t); r.t = setTimeout(function () { r.hidden = true; }, 2800); }
+    $('bub').style.opacity = on ? 0 : 1;
+    if (why) toast(why);
+  }
+  var tt = 0;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; e.style.opacity = 1; clearTimeout(tt); tt = setTimeout(function () { e.style.opacity = 0; setTimeout(function () { e.hidden = true; }, 300); }, 1600); }
+
+  $('whole').addEventListener('click', function (e) { e.stopPropagation(); if (decoOn) return; setWhole(!whole); });
+  room.addEventListener('click', function (e) {
+    if (e.target.closest('.fb, .menu')) return;
+    $('menu').hidden = true; $('more').setAttribute('aria-expanded', 'false');
+    if (decoOn) return;
+    var g = geom(whole ? 1 : ZOOM), rr = room.getBoundingClientRect();
+    var px = g.x + cur.dog[0] * g.w, py = g.y + cur.dog[1] * g.h, mx = e.clientX - rr.left, my = e.clientY - rr.top;
+    if (whole && Math.hypot(mx - px, my - (py - 12)) < 30) { setWhole(false); return; }   // 줄인 채 우리 개를 누르면 다시 당김
+    toast(whole ? '바닥으로 걸어가요 — 화면은 그대로' : '바닥으로 걸어가요 — 화면이 따라가요');
+  });
+  $('more').addEventListener('click', function (e) { e.stopPropagation(); var m = $('menu'); m.hidden = !m.hidden; this.setAttribute('aria-expanded', String(!m.hidden)); });
+  $('deco').addEventListener('click', function (e) {
+    e.stopPropagation();
+    decoOn = !decoOn;
+    this.lastChild.textContent = decoOn ? '다 했어요' : '꾸미기';
+    $('whole').hidden = decoOn;
+    if (decoOn) { beforeDeco = whole; setWhole(true, '꾸미기 — 방 전체로 (꾸미기 판은 아래에서 올라와요)'); }
+    else setWhole(beforeDeco, '꾸미기 끝 — 아까 보던 대로');
+  });
+  $('wl-house').addEventListener('click', function (e) { e.preventDefault(); toast('모델하우스로 — [‹ 내 방 보러 가기]로 돌아옴'); });
+  $('wl-open').addEventListener('click', function () { toast('선물 카드 세 장 중 하나 고르기 창'); });
+  window.addEventListener('resize', function () { place(false); });
+
+  function paint(k) {
+    document.querySelectorAll('.sx button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-s') === k)); });
+    cur = ROOMS[k];
+    $('img').src = cur.img; $('title').textContent = cur.name; $('bub').textContent = cur.say;
+    $('wl-tx').innerHTML = cur.line + (cur.bar ? '<span class="bar"><i style="width:' + cur.bar + '%"></i></span>' : '');
+    $('wl-open').hidden = !cur.open; $('wl-house').hidden = !!cur.open;
+    whole = false; $('bub').style.opacity = 1; place(false);
+  }
+  document.querySelectorAll('.sx button').forEach(function (b) { b.addEventListener('click', function () { paint(b.getAttribute('data-s')); }); });
+  paint('plain');
+})();
+</script>
+</body>
+</html>
