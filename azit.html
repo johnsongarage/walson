@@ -2792,7 +2792,7 @@
       return null;
     }
     if (d.seat) {   // 12/10 가르시아 "엎드린 그림은 꼬리콥터에서 찾아봐" — 몸 자세 판의 엎드림(lie) 컷: 소파·침대에 앉고 조금 뒤 엎드림
-      if (d.seat.ride || LIE_ON.indexOf(d.seat.id) < 0 || !JOB_CUTS[dogId].o_lie || d.mode !== 'sit') { d.lieAt = 0; return null; }
+      if (d.seat.ride || LIE_ON.indexOf(d.seat.spr || d.seat.id) < 0 || !JOB_CUTS[dogId].o_lie || d.mode !== 'sit') { d.lieAt = 0; return null; }
       if (!d.lieAt || d.lieSeat !== d.seat.id) { d.lieSeat = d.seat.id; d.lieAt = t + 1.6; }
       return t >= d.lieAt ? 'o_lie' : null;
     }
@@ -2908,7 +2908,7 @@
       if (!d.seat) shadowOn(ctx, px, py + 1, w * 0.62, 0.22);   // 방석 위에선 바닥 그림자 X
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      if (sink > 0 && d.seat) { ctx.beginPath(); ctx.rect(x - 4, top - 12, w + 8, d.seat.clipY - (top - 12)); ctx.clip(); }
+      // 12/10 가르시아 "일자로 자르지 말고 그냥 보이게" — 방석·소파 앞턱에서 몸을 가로로 자르던 것(clipY)을 뺌: 조금만 내려앉고 온몸이 보임
       if (d.flip) { ctx.translate(x * 2 + w, 0); ctx.scale(-1, 1); }
       ctx.drawImage(b, x, top, w, h);
       ctx.restore();
@@ -6137,11 +6137,13 @@
   SEATS.house_sofa = [49, 61];   // 12/10 소파(118×96 칸) — 가운데 방석 앞턱에 발을 걸침
   // 앉을 때 가라앉는 점(없으면 SINK) — 12/10 가르시아 "소파에 앉을때 어색하게 짤리는거": 깊게 가라앉으면 몸이 방석 앞턱에서 가로로 싹둑 잘려
   // 보여서, 넓고 높은 소파는 방석 앞턱에 발만 걸치게(조금만 가라앉음 — 발끝만 가려짐)
-  var SEAT_SINK = { house_sofa: 2, house_bench: 2, house_chair: 2, house_chair2: 2 };
+  var SEAT_SINK = {}, SEAT_SINK_DEF = 2;   // 12/10 — 이제 자르지 않으니 모든 방석·소파·의자가 2점만(앉는 면에 엉덩이가 닿게), 깊게 가라앉으면 몸이 방석 앞에 떠 보임
   // 12/10 벤치·식탁 의자(가르시아 "벤치랑 식탁 의자도 앉게 해줘") — 앉는 판 가운데 앞쪽
   SEATS.house_bench = [25, 20]; SEATS.house_chair = [15, 28]; SEATS.house_chair2 = [16, 28];
   // 앉고 조금 뒤 엎드리는 자리(몸 자세 판 엎드림 컷이 있는 견종만 — 없으면 앉은 그대로)
-  var LIE_ON = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'sofa_bed'];
+  // 12/10 가르시아 "소파랑 방석 자세를 잡게" — 방석·쿠션·도넛 방석에서도 엎드림
+  var LIE_ON = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'sofa_bed',
+    'cushion_cafe_beige', 'cushion_cafe_mint', 'cushion_yellow', 'cushion_pink', 'cushion_blue', 'donut_cushion'];
   SEATS.house_bed_round = [23, 15]; SEATS.house_bed_square = [23, 17]; SEATS.house_bed_flat = [21, 15]; SEATS.house_bed_fluffy = [21, 15];   // 12/10 개 침대 넷(_dev/house-items.py) — 윗면 가운데
   SEATS.park_bench = [34, 43];   // 12/09 공원 벤치(72×73 칸 — 세로 1.07배로 2:1) — 앉는 널 가운데, 다리는 앞 널에 가려짐   // 12/07 빈티지 소파(가르시아 "그대로 쓰게" — 72×66 칸, 꽃무늬 방석 가운데)
   // 12/07 크림 유모차(가르시아 "그대로 써" — 카툰 시험) — 바구니 입구 앞 테두리 안쪽 선이 턱(가운데 27.8점), 창은 _dev/stroller-win.py
@@ -6187,7 +6189,7 @@
     if (rd && sk !== 1) rd = { cx: K2(rd.cx), crown: K2(rd.crown), chin: K2(rd.chin), fw: K2(rd.fw || 0), over: rd.over, rim: K2(rd.rim), roll: rd.roll, win: rd.win, seat: [K2(rd.seat[0]), K2(rd.seat[1])] };
     var q = P(p.i, p.j), x0 = Math.round(q.x - im.width / 2), y0 = Math.round(q.y - im.height + 1), sp = rd ? rd.seat : [K2(st[0]), K2(st[1])], sy = y0 + sp[1];
     var mir = mirrorOf(cur, it), sx = mir ? im.width - sp[0] : sp[0];   // 뒤집은 침대·개모차(11/29)는 앉는 점·창·굴러가는 쪽도 좌우로
-    return { id: it.id, sink: SEAT_SINK[it.spr] != null ? SEAT_SINK[it.spr] : SINK, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
+    return { id: it.id, spr: it.spr, sink: rd ? SINK : SEAT_SINK[it.spr] != null ? SEAT_SINK[it.spr] : SEAT_SINK_DEF, at: unP(x0 + sx, sy), front: clampFloor({ i: p.i + 3, j: p.j + 3 }), z: q.y + 0.25, clipY: sy,
       x0: x0, x1: x0 + im.width, y0: y0, y1: q.y,
       ride: rd ? { spr: it.spr, x0: x0, y0: y0, cx: mir ? im.width - rd.cx : rd.cx, crown: rd.crown, chin: rd.chin, fw: rd.fw || 0, over: !!rd.over, rim: rd.rim, roll: mir ? [-rd.roll[0], rd.roll[1]] : rd.roll, win: rd.win, mir: mir, mk: mir && SR !== SL ? SR - SL : 0, ax: q.x } : null };
   }
@@ -8567,7 +8569,7 @@
   function schedule() {
     if (raf || idle || document.hidden) return;
     if (copter || PLAY || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
-    if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < SINK) || (guest.mode === 'sit' && guest.sink < SINK)) raf = requestAnimationFrame(step);
+    if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < seatSink(host)) || (guest.mode === 'sit' && guest.sink < seatSink(guest))) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }
