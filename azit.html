@@ -1199,8 +1199,9 @@
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
 <script src="cafe-intro.js?v=10"></script>
-<script src="cafe-sound.js?v=7"></script>
-<script src="cafe-regular.js?v=1"></script>
+<script src="cafe-sound.js?v=8"></script>
+<script src="cafe-clear.js?v=1"></script>
+<script src="cafe-regular.js?v=2"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -9606,8 +9607,11 @@
   // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — cafe-rush.html diffOf와 같은 규칙.
   //   느긋함 ease −1~3 — 한 칸에 12% 느리게·목표 −2잔·피버 콤보 −1(5까지). 처음 온 사람은 −1에서 시작(12/09 가르시아 "첫판을 조금 어렵게 하라는 의미" —
   //   1단계 14% 빠르게·16잔·콤보 7에 피버), 깨면 한 칸 내리고(−1까지) 못 깨면 한 칸 올림. 피버 콤보 기본은 1단계 6 · 2단계 8 · 그 위 10. 판 중에도 손님을 놓칠 때마다 7%씩 느려짐(처음 속도의 75%까지).
+  // 12/10 가르시아 "카페게임 너무 어렵다곤 했어 · 첫판이 적응하기 쉽게" — 처음 온 사람은 느긋함 2(12/09 '첫판 −1'을 번복): 1단계 23% 느리게 · 10잔 · 콤보 5에 피버.
+  //   깨면 1 → 0 → −1로 한 칸씩 빡빡해져 처음 두세 판 안에 원래 맛으로.
+  var SH_EASE0 = 2;
   function shDiff(lv) {
-    var e = SH_SAVE.ease == null ? -1 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 한 칸 빡빡하게 — 못 깰 때마다 한 칸씩 느긋하게
+    var e = SH_SAVE.ease == null ? SH_EASE0 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 느긋하게(12/10) — 깰 때마다 한 칸씩 빡빡하게, 못 깨면 다시 느긋하게
     return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
       feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 위 단계일수록 게이지가 늦게 참(12/09 가르시아 "한 판에 피버 한두 번 · 고난이도는 늦게") — 3단계 11 · 5단계 13 · 10단계 18, 한 판 두 번까지
   }
@@ -10172,12 +10176,19 @@
       if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
       g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
       var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
-      var e0 = SH_SAVE.ease == null ? -1 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
+      var e0 = SH_SAVE.ease == null ? SH_EASE0 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
       shStore();
       g.clear = clear; g.up = up;
     }
     shTrack('end', g);
-    setTimeout(function () { if (SHOP.g === g) shCover(g); }, 1300);
+    // 깼으면 영업 종료 창 앞에 통과 축하 한 장(12/10 가르시아 "깼을 때 바로 성취감 느껴지는 화면" — cafe-clear.js)
+    setTimeout(function () {
+      if (SHOP.g !== g) return;
+      var C = window.WalsonCafeClear;
+      if (!g.clear || !C) { shCover(g); return; }
+      C.play({ lv: g.lv, stars: g.stars, rules: reg ? RG.starRules(g.lv) : shStarRule(g.lv), up: g.up ? (reg ? RGS.lv : SH_SAVE.lv) : 0,
+        first: (reg ? RGS.plays : SH_SAVE.plays) === 1, onDone: function () { if (SHOP.g === g) shCover(g); } });
+    }, 1300);
     setTimeout(function () { if (SHOP.g === g) shResult(g); }, 1500);
   }
   function shQuit() {   // 그만두기 — 점수·단계는 남기지 않고 처음 카드로

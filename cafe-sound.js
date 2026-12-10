@@ -190,6 +190,15 @@
       crowdOn = false; ramp(crowdBus.gain, 0, t + 0.3, 1.6); ramp(musicBus.gain, 0, t + 0.6, 2.4);
       halt(3200);
     },
+    win: function () {   // 통과 축하(12/10 cafe-clear.js) — 짧은 팡파르 '빠바밤!'
+      if (!live()) return; var t = ctx.currentTime;
+      [[523.3, 0], [659.3, 0.1], [784.0, 0.2], [1046.5, 0.32]].forEach(function (n) { blip(n[0], t + n[1], 0.5, 0.28, 'triangle'); });
+      [1046.5, 1318.5, 1568.0].forEach(function (f) { blip(f, t + 0.5, 1.1, 0.16); });
+    },
+    star: function (k) {   // 별 하나 쿵 — 별마다 한 음씩 높게
+      if (!live()) return; var t = ctx.currentTime, f = [880, 1108.7, 1318.5][k | 0] || 880;
+      blip(f, t, 0.5, 0.32, 'triangle'); blip(f * 2, t + 0.02, 0.35, 0.1);
+    },
     order: function () {   // 손님 주문이 뜸 — 한 마리 '왕!', 1.2초 안에 셋 넘게 몰리면 다같이 왈왈
       if (SFX !== 'bark' || !live()) return; var t = ctx.currentTime;
       orders = orders.filter(function (x) { return t - x < 1.2; }); orders.push(t);

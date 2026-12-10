@@ -5,7 +5,7 @@
    힌트·수첩으로 낸 잔은 점수가 덜하고 '기억' 콤보(→ 단골 파티)에 안 셈. 틀리면 삐져서 메뉴를 보여 주고 조금 더 기다림(그 손님은 만족 안 함).
    단추는 '차례'(자리에서 먼저 기다린 손님)에게 나간다 — 그림이 안 보이는 주문이라 단추로 손님을 고를 수 없어서.
    단계마다 새 재미 하나(STAGES news): 첫 영업 → 단골 파티(꼬리콥터) → 두 마리씩(차례) → 입맛 변덕 → 새 메뉴 아아 → 친구 데려오기 → 닮은꼴(미용한 쌍둥이) → 노트북 단골 닥스 → 산책 모임 → 총출동.
-   느긋함 ease(−1~3, 처음 0): 못 깨면 한 칸 올림 — 기다림 12%↑ · 힌트 일찍 · 목표 −1 · 2부터 수첩 +1, 깨면 한 칸 내림.
+   느긋함 ease(−1~3, 처음 2 — 12/10 첫판 쉽게): 못 깨면 한 칸 올림 — 기다림 12%↑ · 힌트 일찍 · 목표 −1 · 2부터 수첩 +1, 깨면 한 칸 내림.
    단골과 친해짐(♥ 다섯까지): 그날 두 번 넘게 맞히고 틀리거나 놓친 적이 없으면 하나 — 단골 수첩에 쌓임. 산책·보상과 묶지 않는다(러시와 같음).
    저장 walson_cafe_regular { lv, pick, best, stars, ease, plays, book: { id: { met, ok, h } }, seen } — 이 휴대폰만. */
 (function () {
@@ -154,7 +154,7 @@
   function load() {
     var o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { o = {}; }
     o.lv = clampLv(o.lv); o.pick = Math.min(o.lv, clampLv(o.pick || o.lv)); o.best = o.best || {}; o.stars = o.stars || {}; o.book = o.book || {}; o.seen = o.seen || {};
-    if (o.ease == null) o.ease = 0;
+    if (o.ease == null) o.ease = 2;   // 처음은 느긋하게(12/10 가르시아 "첫판이 적응하기 쉽게")
     return o;
   }
   function store(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 이번 판만 */ } }
