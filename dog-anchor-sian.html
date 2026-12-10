@@ -51,6 +51,7 @@
     <label style="margin:0">머리 <select id="wear-head"></select></label>
     <label style="margin:0">목 <select id="wear-neck"></select></label>
     <label style="margin:0"><input type="checkbox" id="dots" checked> 점 보기</label>
+    <label style="margin:0"><input type="checkbox" id="flip"> 뒤집어 보기(왼쪽으로 걸을 때)</label>
     <span class="key"><span style="background:#e33"></span>정수리 <span style="background:#2a2"></span>얼굴 <span style="background:#36c"></span>목</span>
   </div>
   <div class="cuts" id="cuts"></div>
@@ -61,7 +62,7 @@
       <b id="ed-name">컷을 고르세요</b>
       <label>머리 너비 <input type="range" id="hw" min="0.1" max="0.9" step="0.005"></label>
       <label>기울기 <input type="range" id="ang" min="-0.9" max="0.9" step="0.01"></label>
-      <label>보는 쪽 <select id="dir"><option value="f">정면</option><option value="r">오른쪽</option><option value="l">왼쪽</option></select></label>
+      <label>그림 속 얼굴 방향 <select id="dir"><option value="f">정면</option><option value="r">오른쪽</option><option value="l">왼쪽</option></select></label>
       <div class="row">
         <button id="re">자동으로 되돌리기</button>
       </div>
@@ -70,7 +71,7 @@
         <button id="push" class="go">저장소에 저장</button>
       </div>
       <div class="msg" id="msg"></div>
-      <p class="sub" style="margin-top:8px">점은 끌어서, 머리 너비·기울기는 막대로. [앱에 바로 보기]는 이 기기 초안(운영자 기기 아지트만 읽음), [저장소에 저장]은 모두에게 — 저장한 값은 다시 재도 남아요.</p>
+      <p class="sub" style="margin-top:8px">점은 끌어서, 머리 너비·기울기는 막대로. 왼쪽으로 걸을 땐 앱이 그림과 자리를 같이 뒤집어서 방향마다 따로 맞추지 않아도 돼요([뒤집어 보기]로 확인). [앱에 바로 보기]는 이 기기 초안(운영자 기기 아지트만 읽음), [저장소에 저장]은 모두에게 — 저장한 값은 다시 재도 남아요.</p>
     </div>
   </div>
 </div>
@@ -83,7 +84,7 @@
   var CUTS = ['dex', 'stand', 'sniff', 'bow', 'growl', 'poop', 'beg', 'lie', 'sleep', 'belly'];
   var CUT_KO = { dex: '앉기(기본)', stand: '서기·걷기', sniff: '킁킁', bow: '놀자', growl: '으르렁·당황', poop: '응가', beg: '두 발 서기·웃기', lie: '엎드림', sleep: '잠·지침', belly: '배' };
   var BREEDS = [['pom', '포메'], ['beagle', '비글'], ['bedlington', '베들링턴'], ['bichon', '비숑'], ['chihuahua', '치와와'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['frenchie', '프렌치불독'],
-    ['golden', '골든'], ['husky', '허스키'], ['jindo', '진돗개'], ['maltese', '말티즈'], ['poodle', '푸들'], ['schnauzer', '슈나우저'], ['shiba', '시바'], ['spitz', '스피츠']];
+    ['golden', '골든'], ['husky', '허스키'], ['jindo', '진돗개'], ['maltese', '말티즈'], ['poodle', '푸들'], ['schnauzer', '슈나우저'], ['shiba', '시바'], ['spitz', '스피츠'], ['sheltie', '셸티'], ['greyhound', '그레이하운드'], ['shihtzu', '시츄'], ['minpin', '미니핀'], ['yorkie', '요크셔']];
   var EXTRA = [['bichon_cube', '비숑(각 미용)'], ['poodle_pompom', '푸들(방울)'], ['maltese_long', '말티즈(긴 털)'], ['maltese_pinkear', '말티즈(분홍 귀)'], ['bulldog', '불독'], ['cattledog', '캐틀독'], ['vizsla', '비즐라']];
   var DRAFT_KEY = 'walson_anchor_draft';
   var BASE = JSON.parse(JSON.stringify(window.WALSON_ANCHORS || {})), DRAFT = {};
@@ -110,11 +111,16 @@
   BREEDS.concat(EXTRA).forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; sel.appendChild(o); });
 
   // 장식 얹어 그리기 — 앱과 같은 자리: 리본·베레모는 정수리(머리 너비 비례, 기울기대로), 나비넥타이는 목
-  function paint(g, im, a, ox, oy, w, h, big) {
+  // 뒤집어 보기(12/10 가르시아 "왼쪽 오른쪽 볼 때마다 위치 설정 — 사진이 안 바뀌니"): 앱은 왼쪽으로 걸을 때 그림·정수리·목·기울기를 같이 뒤집으므로(azit.html headPoint) 방향마다 따로 맞추지 않는다 — 여기선 확인만, 점을 끌어도 원래 방향 값으로 저장
+  function paint(g, im, a, ox, oy, w, h, big, cut) {
+    if ($('flip').checked) { g.save(); g.translate(ox * 2 + w, 0); g.scale(-1, 1); paint0(g, im, a, ox, oy, w, h, big, cut); g.restore(); }
+    else paint0(g, im, a, ox, oy, w, h, big, cut);
+  }
+  function paint0(g, im, a, ox, oy, w, h, big, cut) {
     g.drawImage(im, ox, oy, w, h);
     if (!a) return;
     var hx = ox + a.hx * w, hy = oy + a.hy * h, hw = a.hw * w, ang = a.a || 0;
-    var hid = $('wear-head').value, nid = $('wear-neck').value, nkx = ox + a.nx * w, chin = oy + a.ny * h;
+    var hid = $('wear-head').value, nid = cut === 'sniff' ? '' : $('wear-neck').value, nkx = ox + a.nx * w, chin = oy + a.ny * h;   // 킁킁(코를 바닥에)엔 목 장식을 안 그림(12/10 가르시아 "킁킁 자세일 때 나비넥타이 제거")
     if (nid === 'tag' || nid === 'both') { var tg = deco.tag; if (tg) { var tw = hw * wearSize(NECK_WEAR, 'tag'), th = tw * tg.height / tg.width; g.drawImage(tg, nkx - hw * 0.4, chin + hw * 0.12, tw, th); } }   // 명찰 — 가슴 왼쪽(cafe-intro.js와 같은 자리)
     if (nid === 'bow' || nid === 'both') { var bw = deco.bow; if (bw) { var w2 = hw * wearSize(NECK_WEAR, 'bow'), h2 = w2 * bw.height / bw.width; g.drawImage(bw, nkx - w2 / 2, chin - h2 * 0.35, w2, h2); } }   // 나비넥타이 — 턱 아래 가운데
     var ht = hid && deco[hid];
@@ -149,7 +155,7 @@
       (imgs[k] ? Promise.resolve(imgs[k]) : load(srcOf(b, c))).then(function (im) {
         if (!im) { d.remove(); return; }
         imgs[k] = im; var f = fitIn(im, 300, 300, 10), g = cv.getContext('2d');
-        g.clearRect(0, 0, 300, 300); paint(g, im, val(k), f.ox, f.oy, f.w, f.h, false);
+        g.clearRect(0, 0, 300, 300); paint(g, im, val(k), f.ox, f.oy, f.w, f.h, false, c);
       });
       d.onclick = function () { pick(k); };
     });
@@ -170,23 +176,23 @@
     g.clearRect(0, 0, cv.width, cv.height);
     if (!cur || !imgs[cur] || !E) return;
     F = fitIn(imgs[cur], cv.width, cv.height, 30);
-    paint(g, imgs[cur], E, F.ox, F.oy, F.w, F.h, true);
+    paint(g, imgs[cur], E, F.ox, F.oy, F.w, F.h, true, cur.split('/')[1]);
   }
   function changed() {
     E.by = 'hand'; DRAFT[cur] = JSON.parse(JSON.stringify(E));
     edDraw();
     var d = document.querySelector('.cut[data-k="' + cur + '"]');
-    if (d) { var c2 = d.querySelector('canvas'), f = fitIn(imgs[cur], 300, 300, 10), gg = c2.getContext('2d'); gg.clearRect(0, 0, 300, 300); paint(gg, imgs[cur], E, f.ox, f.oy, f.w, f.h, false); d._tag(); }
+    if (d) { var c2 = d.querySelector('canvas'), f = fitIn(imgs[cur], 300, 300, 10), gg = c2.getContext('2d'); gg.clearRect(0, 0, 300, 300); paint(gg, imgs[cur], E, f.ox, f.oy, f.w, f.h, false, cur.split('/')[1]); d._tag(); }
   }
   $('hw').oninput = function () { if (!E) return; E.hw = +this.value; changed(); };
   $('ang').oninput = function () { if (!E) return; E.a = +this.value; changed(); };
   $('dir').onchange = function () { if (!E) return; E.dir = this.value; changed(); };
-  $('dots').onchange = redraw;
+  $('dots').onchange = redraw; $('flip').onchange = redraw;
   $('wear-head').onchange = wearSave; $('wear-neck').onchange = wearSave;
   sel.onchange = function () { wearSync(); cur = null; E = null; $('ed-name').textContent = '컷을 고르세요'; redraw(); };
 
   var drag = null;
-  function pt(e) { var r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * cv.width / r.width - F.ox) / F.w, y: ((e.clientY - r.top) * cv.height / r.height - F.oy) / F.h }; }
+  function pt(e) { var r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) * cv.width / r.width - F.ox) / F.w; return { x: $('flip').checked ? 1 - x : x, y: ((e.clientY - r.top) * cv.height / r.height - F.oy) / F.h }; }
   cv.addEventListener('pointerdown', function (e) {
     if (!E || !F) return; var p = pt(e), best = null, bd = 1e9;
     [['hx', 'hy'], ['fx', 'fy'], ['nx', 'ny']].forEach(function (q) { var dx = (E[q[0]] - p.x) * F.w, dy = (E[q[1]] - p.y) * F.h, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = q; } });
