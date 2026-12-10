@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[워킹패스] 보여 주기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/10 가르시아 "워킹패스 탭 다시 평가해봐" → "3까지 시안 만들어줘":
+     ① 인사 신호를 안 골랐으면 "가게를 지키고 있어요"(지킴이 기본값 SIGNALS.none) 대신 띠를 숨김
+     ② 사진이 없으면 "사진 없음" 회색 칸 대신 견종 카툰 그림(icons/soft/dex) — 사진으로 그린 우리 개가 있으면 그것
+     ③ 큰 버튼은 [보여 주기](카드 + 인사 신호를 화면 가득, 밝게 — 마주친 사람에게 휴대폰을 돌려 보여 줌), [QR 교환]은 옆 작은 버튼.
+        인사 신호는 카드 아래에서 바로 바꿈(오늘 컨디션). 카드는 HTML로 흉내(앱은 id-card.js 캔버스). 저장소·서버 안 씀 */
+  :root { --bg: #f6eedb; --panel: #fffaf0; --line: #e4d6bd; --ink: #2c2018; --ink-soft: #6b5a48; --hl: #f2b52f; --hl-ink: #2c2018; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: #ddd2c4; }
+  .sx { position: sticky; top: 0; z-index: 50; background: #2a2420; color: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sx b { font-size: 14px; margin-right: 4px; }
+  .sx button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; }
+  .note { max-width: 420px; margin: 12px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .note ol { margin: 6px 0 0; padding-left: 20px; }
+
+  .phone { position: relative; width: 390px; max-width: 100%; height: 780px; margin: 14px auto 40px; overflow: hidden; border-radius: 28px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .scr { padding: 18px 16px 90px; }
+  .scr h1 { margin: 0 0 14px; font-size: 20px; font-weight: 900; }
+
+  /* 카드(앱은 캔버스 — 모양만 흉내) */
+  .card { position: relative; border: 6px solid #6b4f3a; border-radius: 16px; background: #fffaf3; padding: 12px 12px 8px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .card .t { display: flex; justify-content: space-between; align-items: flex-start; font-size: 15px; font-weight: 800; }
+  .card .t small { display: block; font-size: 9px; font-weight: 500; color: var(--ink-soft); }
+  .lights { display: flex; gap: 3px; padding: 3px 5px; border-radius: 10px; background: #3a2e25; }
+  .lights i { width: 11px; height: 11px; border-radius: 50%; background: #6b5d4e; }
+  .lights i.on.g { background: #3f9b5b; } .lights i.on.y { background: #dfa21f; } .lights i.on.r { background: #d2493f; }
+  .card .row { display: flex; gap: 12px; margin-top: 10px; border-top: 1px solid #eadfcc; padding-top: 10px; }
+  .card .ph { width: 100px; height: 112px; flex: none; border-radius: 8px; background: #f4ebe0; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; color: #a08f7c; }
+  .card .ph img { width: 96%; height: 96%; object-fit: contain; }
+  .card .info { flex: 1; min-width: 0; }
+  .card .breed { font-size: 9px; color: var(--ink-soft); }
+  .card .name { font-size: 26px; font-weight: 900; line-height: 1.1; }
+  .card .sig { margin-top: 6px; padding: 5px 8px; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 800; }
+  .card .meta { margin-top: 8px; font-size: 8px; color: var(--ink-soft); line-height: 1.6; }
+  .card .foot { margin-top: 8px; border-top: 1px solid #eadfcc; padding-top: 4px; font-size: 7px; color: #a08f7c; display: flex; justify-content: space-between; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 2px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d8c8b0; } .dots i:first-child { background: var(--ink-soft); }
+
+  .sub { display: flex; align-items: center; gap: 12px; margin: 8px 2px 0; font-size: 15px; color: var(--ink-soft); }
+  .sub span { flex: 1; }
+  .sub b { font-weight: 700; color: var(--ink); }
+
+  /* 인사 신호 바로 바꾸기 */
+  .sigrow { margin: 14px 0 0; }
+  .sigrow p { margin: 0 0 6px 2px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+  .sigs { display: flex; gap: 6px; }
+  .sigs button { flex: 1; min-height: 44px; padding: 4px 4px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel); font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; line-height: 1.2; }
+  .sigs button i { width: 12px; height: 12px; border-radius: 50%; }
+  .sigs button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+
+  .acts { display: flex; gap: 8px; margin-top: 14px; }
+  .big { flex: 1; height: 56px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .big svg { width: 22px; height: 22px; }
+  .small { flex: none; width: 76px; height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+  .small svg { width: 20px; height: 20px; }
+  .rank { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .rank .h { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; }
+  .rank .h span { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .rank .bar { height: 5px; border-radius: 3px; background: #eadfcc; margin: 8px 0 6px; }
+  .rank .bar i { display: block; width: 20%; height: 100%; border-radius: 3px; background: var(--hl); }
+  .rank small { font-size: 14px; color: var(--ink-soft); }
+  .foot2 { display: flex; justify-content: space-between; margin-top: 18px; font-size: 14px; color: var(--ink-soft); }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--panel); border-top: 1px solid var(--line); display: flex; z-index: 5; }
+  .tabbar div { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .tabbar div.on b { background: var(--hl); color: var(--hl-ink); border-radius: 12px; padding: 4px 14px; }
+  .tabbar b { font-weight: 700; }
+
+  /* 보여 주기 — 화면 가득 */
+  .show { position: absolute; inset: 0; z-index: 20; background: #fffdf8; display: flex; flex-direction: column; align-items: center; padding: 28px 22px 26px; }
+  .show .x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #efe5d2; font-size: 22px; cursor: pointer; }
+  .show .pic { width: 230px; height: 250px; display: flex; align-items: flex-end; justify-content: center; margin-top: 30px; }
+  .show .pic img { max-width: 100%; max-height: 100%; }
+  .show .nm { margin-top: 10px; font-size: 40px; font-weight: 900; }
+  .show .br { font-size: 18px; color: var(--ink-soft); }
+  .show .band { margin-top: auto; width: 100%; border-radius: 22px; padding: 26px 16px; color: #fff; text-align: center; font-size: 30px; font-weight: 900; line-height: 1.3; }
+  .show .band small { display: block; margin-top: 6px; font-size: 16px; font-weight: 600; opacity: .9; }
+  .show .hint { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+
+  /* 지금 모습(비교) */
+  .old .newui { display: none !important; }
+  .oldui { display: none; }
+  .old .oldui { display: flex; }
+  .qr-big { flex: 1; height: 56px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--hl); font: inherit; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="sx" role="group" aria-label="시안 보기">
+  <b>[워킹패스]</b>
+  <button type="button" data-v="new" aria-pressed="true">제안</button>
+  <button type="button" data-v="old" aria-pressed="false">지금</button>
+  <span style="width:8px"></span>
+  <button type="button" data-p="none" aria-pressed="true">사진 없음</button>
+  <button type="button" data-p="sig" aria-pressed="false">신호 안 고름</button>
+  <a href="sian.html">시안 모음 ›</a>
+</div>
+<div class="note">
+  카드는 모양만 흉내 냈어요(앱은 그림으로 그림). 인사 신호를 바꾸고 [보여 주기]를 눌러 보세요.
+  <ol>
+    <li>인사 신호를 안 골랐으면 카드 띠를 숨김 — "가게를 지키고 있어요"(지킴이 기본값)가 안 나오게</li>
+    <li>사진이 없으면 "사진 없음" 대신 견종 카툰 그림(사진으로 그린 우리 개가 있으면 그것)</li>
+    <li>인사 신호는 카드 아래에서 바로 바꿈 · 큰 버튼은 [보여 주기](마주친 사람에게 휴대폰을 돌려 보여 줌), QR 교환은 옆 작게</li>
+  </ol>
+</div>
+
+<div class="phone" id="phone">
+  <div class="scr">
+    <h1>워킹패스</h1>
+    <div class="card" id="card">
+      <div class="t"><div>강아지 워킹패스<small>우리 동네 산책 입문자</small></div><div class="lights" id="lights"><i class="g"></i><i class="y"></i><i class="r"></i></div></div>
+      <div class="row">
+        <div class="ph" id="ph"></div>
+        <div class="info">
+          <div class="breed">말티즈</div>
+          <div class="name">콩이</div>
+          <div class="sig" id="sig"></div>
+          <div class="meta">발급일 2026. 12. 10.<br>카드 번호 WALSON-2026-0412</div>
+        </div>
+      </div>
+      <div class="foot"><span>왈슨 · johnsongarage.co.kr/walson</span><span>재미로 만든 카드예요</span></div>
+    </div>
+    <div class="dots"><i></i><i></i></div>
+    <div class="sub"><span>말티즈 · 소형</span><b>고치기 ›</b><b>꾸미기·저장 ›</b></div>
+
+    <div class="sigrow newui" id="sigrow">
+      <p>오늘 인사는</p>
+      <div class="sigs" id="sigs">
+        <button type="button" data-s="green"><i style="background:#3f9b5b"></i>다가와도<br>좋아요</button>
+        <button type="button" data-s="yellow"><i style="background:#dfa21f"></i>천천히<br>인사해요</button>
+        <button type="button" data-s="red"><i style="background:#d2493f"></i>눈으로만<br>예뻐해 주세요</button>
+      </div>
+    </div>
+
+    <div class="acts newui">
+      <button type="button" class="big" id="showbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>보여 주기</button>
+      <button type="button" class="small"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>QR 교환</button>
+    </div>
+    <div class="acts oldui"><div class="qr-big">QR 교환하기</div></div>
+
+    <div class="rank">
+      <div class="h">산책 입문자 → 산책 러버 <span>4회 남음</span></div>
+      <div class="bar"><i></i></div>
+      <small>산책 1회 · 보상 받는 법 ›</small>
+    </div>
+    <div class="foot2"><span>내 기록 지키기 · 위치 ›</span><span>🔒 이 휴대폰에만</span></div>
+  </div>
+
+  <div class="show" id="show" hidden>
+    <button type="button" class="x" id="showx" aria-label="닫기">×</button>
+    <div class="pic" id="showpic"></div>
+    <div class="nm">콩이</div>
+    <div class="br">말티즈 · 3살</div>
+    <div class="band" id="showband"></div>
+    <div class="hint">휴대폰을 돌려 보여 주세요</div>
+  </div>
+
+  <div class="tabbar" aria-hidden="true"><div><b>산책</b></div><div><b>아지트</b></div><div><b>동네</b></div><div class="on"><b>워킹패스</b></div></div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SIG = {
+    green: { line: '다가와도 좋아요', sub: '쓰다듬어 주셔도 돼요', c: '#3f9b5b', l: 'g' },
+    yellow: { line: '천천히 인사해요', sub: '먼저 냄새 맡게 해 주세요', c: '#dfa21f', l: 'y' },
+    red: { line: '눈으로만 예뻐해 주세요', sub: '조금 겁이 많아요', c: '#d2493f', l: 'r' }
+  };
+  var VIEW = 'new', CASE = 'none', sig = 'yellow';
+  var DOG = 'icons/soft/dex/maltese.webp';
+  function render() {
+    $('phone').classList.toggle('old', VIEW === 'old');
+    var noSig = CASE === 'sig' && !sig;
+    // 카드 사진 칸
+    $('ph').innerHTML = VIEW === 'old' ? '사진 없음' : '<img src="' + DOG + '" alt="">';
+    // 인사 신호 띠
+    var s = SIG[sig];
+    if (VIEW === 'old') {   // 지금: 안 고르면 지킴이 기본값이 찍힘
+      var o = CASE === 'sig' ? { line: '가게를 지키고 있어요', c: '#b8563a' } : s;
+      $('sig').hidden = false; $('sig').textContent = o.line; $('sig').style.background = o.c;
+    } else {
+      $('sig').hidden = !s; if (s) { $('sig').textContent = s.line; $('sig').style.background = s.c; }
+    }
+    document.querySelectorAll('#lights i').forEach(function (i) { i.classList.toggle('on', !!s && i.classList.contains(s.l) && !(VIEW === 'old' && CASE === 'sig')); });
+    document.querySelectorAll('#sigs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === sig); });
+    // 보여 주기
+    $('showpic').innerHTML = '<img src="' + DOG + '" alt="">';
+    var band = $('showband');
+    if (s) { band.style.background = s.c; band.innerHTML = s.line + '<small>' + s.sub + '</small>'; }
+    else { band.style.background = '#8a7a66'; band.innerHTML = '안녕하세요!<small>인사 신호를 고르면 여기 크게 보여요</small>'; }
+  }
+  document.querySelectorAll('.sx button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.v) { VIEW = b.dataset.v; document.querySelectorAll('.sx [data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+      if (b.dataset.p) { CASE = b.dataset.p; sig = CASE === 'sig' ? null : 'yellow'; document.querySelectorAll('.sx [data-p]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+      $('show').hidden = true; render();
+    });
+  });
+  $('sigs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sig = b.dataset.s; render(); });
+  $('showbtn').addEventListener('click', function () { $('show').hidden = false; });
+  $('showx').addEventListener('click', function () { $('show').hidden = true; });
+  render();
+})();
+</script>
+</body>
+</html>

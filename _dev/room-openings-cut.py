@@ -29,7 +29,8 @@ PIECES = {
                            'win_tall', 'win_tall', None, 'win_arch', 'win_arch'],
     'doors_windows.webp': ['door', 'door', 'door_open', 'deco_small', 'deco_small', 'deco_big',
                            'deco_big2', 'deco_round', None],
-    'curtains.webp':      ['cur_open', 'cur_open', None, 'cur_closed', 'cur_closed', 'cur_closed', 'cur_closed', None],
+    # 열린 커튼(앞 둘)은 12/10부터 새 판 curtain_open_v2.webp → _dev/curtain-v2-cut.py — 여기선 닫힌 커튼만
+    'curtains.webp':      [None, None, None, 'cur_closed', 'cur_closed', 'cur_closed', 'cur_closed', None],
 }
 PANEL = ('door', 'cur')          # 뒤에 흰 벽판을 같이 그려 온 조각 — 흰 판·그 테두리 선을 지움
 
@@ -165,4 +166,8 @@ for name in list(info):
     info[other] = e
     print(other, '(뒤집음)')
 
-json.dump(info, open(os.path.join(ROOT, 'icons', 'soft', 'kit', 'open.json'), 'w'), ensure_ascii=False, indent=0)
+old = os.path.join(ROOT, 'icons', 'soft', 'kit', 'open.json')
+if os.path.exists(old):   # 다른 스크립트가 넣은 조각(열린 커튼 — curtain-v2-cut.py)은 그대로 둠
+    for k, v in json.load(open(old)).items():
+        if k not in info and k.startswith('cur_open_'): info[k] = v
+json.dump(info, open(old, 'w'), ensure_ascii=False, indent=0)
