@@ -1280,7 +1280,7 @@
   // 강아지·소품이 설 수 있는 바닥 — 좁은 휴대폰에서도 보이는 칸(가로 방 점 64~409) 안에. 왼쪽 문 앞 끝·오른쪽 끝은 잘려 보여서 뺀다
   function clampFloor(q) {
     var i = Math.max(3, Math.min(KIT ? KIT.FI - 3 : 99, q.i)), j = Math.max(3, Math.min(KIT ? KIT.FJA - 3 : 92, q.j));
-    if (KIT && (KIT.ext.r || KIT.ext.l || KIT.GJ)) return { i: i, j: j };   // 넓힌 방은 끌어 둘러봄 — 보이는 칸으로 막지 않음
+    if (KIT) return { i: i, j: j };   // 조각 방은 방이 다 보이게 맞추고(넓히면 끌어 둘러봄) — 모서리를 대각선으로 막지 않음(12/10 가르시아 "방문 앞 … 배치하지 못하는 영역 줄여줘": 기본 방 문(L:0,3) 앞이 i−j < −70에 걸려 막혔음)
     if (i - j < -70) { var t = (-70 - (i - j)) / 2; i += t; j -= t; }
     if (i - j > 89) { var t2 = (i - j - 89) / 2; i -= t2; j += t2; }
     return { i: i, j: j };
@@ -2436,7 +2436,7 @@
     if (!KIT) return 0;
     var cIdx = Math.floor(u / KIT.C), p = side === 'L' ? [0, cIdx] : [cIdx, 0], op = kitOpening(side, p[0], p[1]);
     if (!op && cIdx > 0) { var pp = side === 'L' ? [0, cIdx - 1] : [cIdx - 1, 0], o2 = kitOpening(side, pp[0], pp[1]); if (o2 && o2.n === 2) op = o2; }
-    return op ? op.top * KIT.cell + 4 : 0;
+    return op ? op.top * KIT.cell + 1 : 0;   // 12/10 문·창틀 바로 위까지(예전 +4)
   }
   function kitWallAt(q) {   // 방 점 q가 어느 벽 칸 위인지('L:0,j'·'R:i,0')
     if (!KIT) return null;
