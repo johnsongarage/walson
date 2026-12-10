@@ -46,7 +46,8 @@
     var im = o.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     var hd = o.head || { hx: 0.5, hy: 0.04, hw: 0.7 };
     var hx = hd.hx * w, hw = hd.hw * w;
-    var chin = hd.hy * h + Math.min(h * 0.55, hw * 0.92);   // 치비 그림 — 머리 키 ≈ 머리 너비
+    var chin = hd.ny != null ? hd.ny * h : hd.hy * h + Math.min(h * 0.55, hw * 0.92);   // 턱 — 부착 자리 표(dog-anchor.js ny)가 있으면 그 값, 없으면 치비 어림(머리 키 ≈ 머리 너비)
+    var nkx = hd.nx != null ? hd.nx * w : hx;   // 목 가운데(나비넥타이·명찰 기준 — 3/4 그림은 정수리와 가로 자리가 다름, 12/10)
     // 베레모 — 머리 꼭대기에 살짝 눌러 쓰고 오른쪽으로 기울임(위로 넘치면 판을 위로 늘림)
     var rw = beret ? hw * 0.92 : 0, rh = beret ? rw * beret.height / beret.width : 0, rx = hx + hw * 0.05, rb = hd.hy * h + rh * 0.5;
     var pad = beret ? Math.max(0, Math.ceil(rh * 1.15 - rb)) : 0;
@@ -55,7 +56,7 @@
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var tw = 0, th = 0, tx = 0, ty = 0;
     if (tag) {   // 명찰 — 가슴 왼쪽(보는 쪽)
-      tw = hw * 0.62 * 0.7; th = tw * tag.height / tag.width; tx = hx - hw * 0.4; ty = chin + hw * 0.12;   // 12/09 가르시아 '명찰 크기 70%로'
+      tw = hw * 0.62 * 0.7; th = tw * tag.height / tag.width; tx = nkx - hw * 0.4; ty = chin + hw * 0.12;   // 12/09 가르시아 '명찰 크기 70%로'
       if (ty + th > h * 0.97) ty = h * 0.97 - th;
       g.drawImage(tag, tx, ty, tw, th);
       var nm = String(o.name || '').slice(0, 6);
@@ -69,10 +70,10 @@
     }
     if (bow) {   // 나비넥타이 — 턱 바로 아래 가운데
       var bw2 = hw * 0.5, bh2 = bw2 * bow.height / bow.width;
-      g.drawImage(bow, hx - bw2 / 2, chin - bh2 * 0.35, bw2, bh2);
+      g.drawImage(bow, nkx - bw2 / 2, chin - bh2 * 0.35, bw2, bh2);
     }
     if (beret) {
-      g.save(); g.translate(rx, rb); g.rotate(0.12);
+      g.save(); g.translate(rx, rb); g.rotate(0.12 + (hd.a || 0));
       g.drawImage(beret, -rw / 2, -rh, rw, rh); g.restore();
     }
     return { c: c, U: U, w: w, h: h + pad, fx: hx, fy: pad + (hd.hy * h + chin + hw * 0.3) / 2, fs: Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h) };   // 얼굴~나비넥타이 가운데·그 칸 크기
