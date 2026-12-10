@@ -748,13 +748,15 @@
   // 벽지 내 색(11/30 가르시아 "벽지 톤을 색상 바에서 · 위아래 다르게" → "만들어 줘") — { up: {h, t}, down: {h, t} }
   // h = 색(0~359, -1 = 무채색), t = 톤(0 연하게 ~ 1 진하게). 그리기는 azit.html wallTint(크림 방 위에 벽 자리만 다시 칠함). 없으면 null = 고른 기본 벽지
   // 무늬(11/30 이어서 "위아래 무늬도 다르게, 발바닥 무늬 넣을지 말지도") — pat: none·paw·stripe·dot·check. 없으면 위 = 발바닥, 아래 = 없음(처음 모습)
-  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check', 'board'];   // board = 나무 판벽(12/10)
+  var WALL_PATS = ['none', 'paw', 'stripe', 'dot', 'check', 'board', 'flute', 'board_w', 'shiplap', 'wainscot', 'brick'];   // board = 나무 판벽 · flute 템바보드 · board_w 넓은 판 · shiplap 가로 판 · wainscot 웨인스코팅 · brick 벽돌(12/10)
   function cleanWallPart(p, defPat) {
     if (!p || typeof p !== 'object') return null;
     var h = Number(p.h), t = Number(p.t);
     if (!isFinite(h) || !isFinite(t)) return null;
-    return { h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1, t)) * 100) / 100,
+    var r = { h: h < 0 ? -1 : Math.round(h) % 360, t: Math.round(Math.max(0, Math.min(1.5, t)) * 100) / 100,   // 톤은 1.5까지(12/10 더 진한 색)
       pat: WALL_PATS.indexOf(p.pat) >= 0 ? p.pat : defPat };
+    var sv = Number(p.s); if (p.s != null && isFinite(sv)) r.s = Math.round(Math.max(0, Math.min(1, sv)) * 100) / 100;   // 선명함(12/10, 없으면 예전 셈)
+    return r;
   }
   function cleanWall(w) {
     if (!w || typeof w !== 'object') return null;
