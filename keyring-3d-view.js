@@ -13,7 +13,7 @@ import { addHardware } from './keyring-hardware.js?v=1';
 
 const KR = 6, EDGE = 2.2, THICK = 3, BEV = 0.35, TUBE = 0.55;
 // 금속 고리 색 — 화면 색(theme.js)마다: 젤리 은색 · 블랙 건메탈 · 노랑 금색 · 바다 은색 · 딸기우유 로즈골드(시안과 같음)
-const METAL = { jelly: 0xf4f4f8, black: 0x6e6e78, yellow: 0xf2cf7a, sea: 0xe8eef6, pink: 0xf3c2b0 };
+const METAL = { jelly: 0xf4f4f8, black: 0x6e6e78, yellow: 0xf2cf7a, wmono: 0xf2cf7a, mono: 0xd8d8d6, sea: 0xe8eef6, pink: 0xf3c2b0 };
 
 function rrShape(w, h, r, cy) {
   const s = new THREE.Shape(), x0 = -w / 2, y0 = cy - h / 2, x1 = w / 2, y1 = cy + h / 2;
