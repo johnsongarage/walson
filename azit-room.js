@@ -266,15 +266,15 @@
     { id: 'house_fruit', spr: 'house_fruit', shelf: true, i: 132, j: 60, name: '과일 바구니', need: { house: 1 }, stash: true },
     { id: 'house_doormat', spr: 'house_doormat', decal: true, move: true, tapWalk: true, i: 10, j: 30, name: '현관 매트', need: { house: 1 }, stash: true },
     { id: 'house_shoes', spr: 'house_shoes', i: 18, j: 40, name: '신발', need: { house: 1 }, stash: true },
-    { id: 'house_bag', spr: 'house_bag', i: 22, j: 70, name: '장바구니', need: { house: 1 }, stash: true },
+    { id: 'house_bag', spr: 'house_bag', i: 22, j: 70, name: '산책 가방', need: { house: 1 }, stash: true },
     { id: 'house_clock', spr: 'house_clock', face: 'L', wall: 'R', u: 90, h: 140, name: '벽시계', need: { house: 1 }, stash: true },
     { id: 'house_calendar', spr: 'house_calendar', face: 'L', wall: 'R', u: 110, h: 110, name: '달력', need: { house: 1 }, stash: true },
     { id: 'house_robot', spr: 'house_robot', i: 80, j: 70, name: '로봇 청소기', need: { house: 1 }, stash: true },
     { id: 'house_lavender', spr: 'house_lavender', i: 160, j: 70, name: '라벤더 화분', need: { house: 1 }, stash: true },
     { id: 'house_flowers', spr: 'house_flowers', i: 150, j: 70, name: '꽃밭', need: { house: 1 }, stash: true },
     { id: 'house_tap', spr: 'house_tap', i: 166, j: 60, name: '정원 수도', need: { house: 1 }, stash: true },
-    { id: 'house_umbrella', spr: 'house_umbrella', i: 10, j: 74, name: '우산', need: { house: 1 }, stash: true },
-    { id: 'house_blanket', spr: 'house_blanket', shelf: true, i: 50, j: 20, name: '담요', need: { house: 1 }, stash: true },
+    { id: 'house_umbrella', spr: 'house_umbrella', i: 10, j: 74, name: '우산꽂이', need: { house: 1 }, stash: true },
+    { id: 'house_blanket', spr: 'house_blanket', i: 50, j: 20, name: '담요 바구니', need: { house: 1 }, stash: true },
     { id: 'house_stones', spr: 'house_stones', decal: true, move: true, tapWalk: true, i: 150, j: 80, name: '디딤돌', need: { house: 1 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
@@ -644,6 +644,7 @@
       return q.i1 > q.i0 && q.j1 > q.j0 ? q : null;
     }).filter(Boolean).slice(0, 6) : [];
     if (zs.length) out.zones = zs;
+    if (k.garden) out.garden = Math.max(1, Math.min(3, k.garden | 0));   // 12/10 방 앞 정원 띠 깊이(칸) — 방 밖, 한 단 낮게(모델하우스만)
     return out;
   }
   (function useData(list) {

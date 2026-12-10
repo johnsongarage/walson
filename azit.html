@@ -1161,13 +1161,13 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=4"></script>
+<script src="showrooms-data.js?v=5"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=2"></script>
 <script src="dog-anchor.js?v=2"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=71"></script>
+<script src="azit-room.js?v=72"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1258,27 +1258,29 @@
   function kitGeom() {   // 방 넓이에서 나오는 값 — 처음에 한 번, 넓이가 다른 집으로 갈 때 다시
     KIT.ci = KIT.base + KIT.add * KIT.ext.r; KIT.cj = KIT.base + KIT.add * KIT.ext.l;
     KIT.FI = KIT.ci * KIT.C; KIT.FJ = KIT.cj * KIT.C;
-    RW = Math.max(1930 / HS, 2 * (KIT.FI + KIT.FJ) + 40);
-    CX = (RW - 2 * (KIT.FI + KIT.FJ)) / 2 + 2 * KIT.FJ; CY = 138; CORNER = CX;
-    RY0 = 12; RVH = 320; RY1 = Math.max(332, CY + KIT.FI + KIT.FJ + 6); RH = RY1 + 11;
+    // 12/10 방 앞 정원 띠(기획 '정원 만들기' — 모델하우스만): 열린 앞쪽 끝(j = FJ) 밖으로 garden칸, 한 단(GS 점) 낮게. GJ = 정원 깊이(점), FJA = 걸을 수 있는 끝
+    KIT.GJ = (KIT.garden | 0) * KIT.C; KIT.GS = KIT.GJ ? 5 : 0; KIT.FJA = KIT.FJ + KIT.GJ;
+    RW = Math.max(1930 / HS, 2 * (KIT.FI + KIT.FJA) + 40);
+    CX = (RW - 2 * (KIT.FI + KIT.FJA)) / 2 + 2 * KIT.FJA; CY = 138; CORNER = CX;
+    RY0 = 12; RVH = 320; RY1 = Math.max(332, CY + KIT.FI + KIT.FJA + 6 + (KIT.GJ ? 22 : 0)); RH = RY1 + 11;
     XC = CX + (KIT.FI - KIT.FJ);
   }
   if (KIT) { SR = SL = 0.5; kitGeom(); }
-  function P(i, j) { return { x: CX + 2 * (i - j), y: CY + 2 * (SR * i + SL * j) }; }
+  function P(i, j) { return { x: CX + 2 * (i - j), y: CY + 2 * (SR * i + SL * j) + (KIT && KIT.GS && j > KIT.FJ + 0.01 ? KIT.GS : 0) }; }   // 정원 칸은 한 단 낮게
   function unP(x, y) { var a = (x - CX) / 2, b = (y - CY) / 2, j = (b - SR * a) / (SR + SL); return { i: a + j, j: j }; }
   function W(side, u, h) { return side === 'R' ? { x: CX + 2 * u, y: CY + 2 * SR * u - h } : { x: CX - 2 * u, y: CY + 2 * SL * u - h }; }
   function wallH(side, u, y) { return CY + 2 * (side === 'R' ? SR : SL) * u - y; }   // W의 거꾸로(끌 때)
-  function onFloor(q) { return q.i >= 0 && q.j >= 0 && q.i <= (KIT ? KIT.FI : 101) && q.j <= (KIT ? KIT.FJ : 95); }    // 받은 그림 바닥(앞쪽은 j 95쯤까지)
+  function onFloor(q) { return q.i >= 0 && q.j >= 0 && q.i <= (KIT ? KIT.FI : 101) && q.j <= (KIT ? KIT.FJA : 95); }    // 받은 그림 바닥(앞쪽은 j 95쯤까지)
   // 깔개 자리(그림 가운데) — 마름모 그림의 네 끝(가운데에서 i·j로 폭/8·높이/4쯤)이 벽·바닥 끝을 넘지 않게 그만큼 안쪽으로(11/24 배변판 옮기기)
   function clampDecal(q, s) {
     var m = s ? Math.ceil(Math.max(s.width / 8, s.height / 4)) : 10, c = clampFloor(q);
-    var i = Math.max(m, Math.min((KIT ? KIT.FI : 101) - m, c.i)), j = Math.max(m, Math.min((KIT ? KIT.FJ - 1 : 94) - m, c.j));
+    var i = Math.max(m, Math.min((KIT ? KIT.FI : 101) - m, c.i)), j = Math.max(m, Math.min((KIT ? KIT.FJA - 1 : 94) - m, c.j));
     return { i: i, j: j };
   }
   // 강아지·소품이 설 수 있는 바닥 — 좁은 휴대폰에서도 보이는 칸(가로 방 점 64~409) 안에. 왼쪽 문 앞 끝·오른쪽 끝은 잘려 보여서 뺀다
   function clampFloor(q) {
-    var i = Math.max(3, Math.min(KIT ? KIT.FI - 3 : 99, q.i)), j = Math.max(3, Math.min(KIT ? KIT.FJ - 3 : 92, q.j));
-    if (KIT && (KIT.ext.r || KIT.ext.l)) return { i: i, j: j };   // 넓힌 방은 끌어 둘러봄 — 보이는 칸으로 막지 않음
+    var i = Math.max(3, Math.min(KIT ? KIT.FI - 3 : 99, q.i)), j = Math.max(3, Math.min(KIT ? KIT.FJA - 3 : 92, q.j));
+    if (KIT && (KIT.ext.r || KIT.ext.l || KIT.GJ)) return { i: i, j: j };   // 넓힌 방은 끌어 둘러봄 — 보이는 칸으로 막지 않음
     if (i - j < -70) { var t = (-70 - (i - j)) / 2; i += t; j -= t; }
     if (i - j > 89) { var t2 = (i - j - 89) / 2; i -= t2; j += t2; }
     return { i: i, j: j };
@@ -2294,7 +2296,7 @@
   }
   function kitBitmap(sky, L) {
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z);
-    var key = 'kit|' + Z + '|' + sky + '|' + JSON.stringify([KIT.slot, KIT.ext, KIT.zones || []]) + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
+    var key = 'kit|' + Z + '|' + sky + '|' + JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]) + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
     if (roomCache.key === key) return roomCache.c;
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var g = c.getContext('2d'), E = KIT.cell, hh = KIT.hh, ci = KIT.ci, cj = KIT.cj, th = Math.max(2, KITJ.floorThick * E * 2), lw = 2.2 * E / 60;
@@ -2306,6 +2308,19 @@
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     kitSet(g, 1, 0, 0, 1, 0, 0);
     var A = KP(0, 0), Bi = KP(ci, 0), Bj = KP(0, cj), F = KP(ci, cj);
+    var gardenTop = null;
+    if (KIT.GJ) {   // ⓪ 방 앞 정원 띠(12/10) — 방 바닥보다 GS 낮은 잔디 + 흙 단면(앞·오른 두 면). 방 바닥 두께가 그 위를 덮어 한 단이 보임
+      var gs = KIT.GS, gd = KIT.garden, sd = function (q, k) { return { x: q.x, y: q.y + k }; };
+      var g0 = sd(Bj, gs), g1 = sd(F, gs), g2 = KP(ci, cj + gd), g3 = KP(0, cj + gd), gth = th * 2.6, lip = th * 0.55;
+      gardenTop = [g0, g1, g2, g3];
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(floorLayer({ m: 'grass' }, gardenTop), 0, 0); g.restore(); kitSet(g, 1, 0, 0, 1, 0, 0);   // 잔디 윗면(floorLayer는 아래 함수 — 끌어올려 씀)
+      poly([g1, g2, sd(g2, gth), sd(g1, gth)]); g.fillStyle = '#8a5a3a'; g.fill();          // 오른 면(흙)
+      poly([g3, g2, sd(g2, gth), sd(g3, gth)]); g.fillStyle = '#a06a44'; g.fill();          // 앞 면(흙)
+      poly([g1, g2, sd(g2, lip), sd(g1, lip)]); g.fillStyle = '#5f9a3c'; g.fill();          // 잔디 테
+      poly([g3, g2, sd(g2, lip), sd(g3, lip)]); g.fillStyle = '#6fae46'; g.fill();
+      g.fillStyle = 'rgba(70,40,24,.35)';                                                      // 흙 속 돌 점
+      for (var gk = 0; gk < ci * 3; gk++) { var gt = (gk + 0.5) / (ci * 3), gq = { x: g3.x + (g2.x - g3.x) * gt, y: g3.y + (g2.y - g3.y) * gt + lip + (gth - lip) * (0.35 + 0.45 * ((gk * 37) % 7) / 7) }; g.beginPath(); g.ellipse(gq.x, gq.y, E * 0.05, E * 0.03, 0, 0, Math.PI * 2); g.fill(); }
+    }
     // ① 바닥 두께(앞 두 변)
     var fl = L && L.floor, fside = fl ? floorRgb(fl).map(function (v, q) { return v * KITJ.floorSide[q] / 255 * 1.08; }) : KITJ.floorSide;
     poly([Bi, F, dn(F), dn(Bi)]); g.fillStyle = rgb(fside, 0.92); g.fill();
@@ -2318,7 +2333,7 @@
       gf.save(); kitSet(gf, 1, 0, 0, 1, 0, 0); gf.beginPath(); ps.forEach(function (q, k2) { if (k2) gf.lineTo(q.x, q.y); else gf.moveTo(q.x, q.y); }); gf.closePath(); gf.clip();
       if (f && f.m === 'grass') {   // 12/10 잔디(모델하우스 정원 — 받은 무늬 icons/soft/kit/grass.png, 한 장 = 바닥 두 칸, 색 안 입힘)
         var GR = KIM.grass;
-        if (GR) { var gn = GR.naturalWidth / 2; gf.save(); kitSet(gf, 2 * KIT.C / gn, KIT.C / gn, -2 * KIT.C / gn, KIT.C / gn, A.x, A.y); gf.fillStyle = gf.createPattern(GR, 'repeat'); gf.fillRect(0, 0, ci * gn, cj * gn); gf.restore(); }
+        if (GR) { var gn = GR.naturalWidth / 2; gf.save(); kitSet(gf, 2 * KIT.C / gn, KIT.C / gn, -2 * KIT.C / gn, KIT.C / gn, A.x, A.y); gf.fillStyle = gf.createPattern(GR, 'repeat'); gf.fillRect(0, 0, ci * gn, (cj + 4) * gn); gf.restore(); }
         else { gf.fillStyle = '#8fbf5a'; gf.fill(); }
         gf.restore(); return fc;
       }
@@ -2350,6 +2365,7 @@
     });
     g.lineWidth = lw; g.strokeStyle = rgb(KITJ.line); g.lineJoin = 'round';
     seg(Bi, F); seg(dn(Bi), dn(F)); seg(Bj, F); seg(dn(Bj), dn(F)); seg(F, dn(F)); seg(Bi, dn(Bi)); seg(Bj, dn(Bj));
+    if (gardenTop) { var gT = gardenTop, gB = function (q) { return { x: q.x, y: q.y + th * 2.6 }; }; g.lineWidth = lw * 0.9; seg(gT[1], gT[2]); seg(gT[2], gT[3]); seg(gB(gT[1]), gB(gT[2])); seg(gB(gT[2]), gB(gT[3])); seg(gT[2], gB(gT[2])); seg(gT[3], gB(gT[3])); seg(gT[1], gB(gT[1])); g.lineWidth = lw; }
     // ③ 벽 — 받은 세로 한 줄을 칸 길이만큼 늘여 기울임
     var w = kitWalls(), g0 = g, wc = document.createElement('canvas'); wc.width = W2; wc.height = H2; g = wc.getContext('2d');
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
@@ -2448,9 +2464,10 @@
     var d = def && typeof def === 'object' ? def : KIT_BASE;
     var sl = d.slot && typeof d.slot === 'object' ? d.slot : KIT_BASE.slot, ex = d.ext && typeof d.ext === 'object' ? d.ext : KIT_BASE.ext;
     var nx = { r: Math.max(0, Math.min(3, ex.r | 0)), l: Math.max(0, Math.min(3, ex.l | 0)) };
-    var dims = KIT.ext.r !== nx.r || KIT.ext.l !== nx.l, zs = Array.isArray(d.zones) ? d.zones : [];
+    var gd = Math.max(0, Math.min(3, d.garden | 0));
+    var dims = KIT.ext.r !== nx.r || KIT.ext.l !== nx.l || (KIT.garden | 0) !== gd, zs = Array.isArray(d.zones) ? d.zones : [];
     if (!dims && JSON.stringify(KIT.slot) === JSON.stringify(sl) && JSON.stringify(KIT.zones || []) === JSON.stringify(zs)) return;
-    KIT.slot = JSON.parse(JSON.stringify(sl)); KIT.ext = nx; KIT.zones = JSON.parse(JSON.stringify(zs));
+    KIT.slot = JSON.parse(JSON.stringify(sl)); KIT.ext = nx; KIT.zones = JSON.parse(JSON.stringify(zs)); KIT.garden = gd;
     kitRoomChanged(dims, noFit);
   }
   function kitDefFor(v) { return v === -1 ? KIT_MINE : v <= -2 ? ((AZ.SHOWROOMS[-2 - v] || {}).kit || null) : null; }
@@ -2981,7 +2998,7 @@
       if (shop) { r.floor = state.floor ? JSON.parse(JSON.stringify(state.floor)) : null; if (KIT) r.kit = JSON.parse(JSON.stringify(KIT.slot)); }   // 가게 바닥·창·문(12/08)
       else {   // 집마다 구조·바닥·벽 색·커튼(12/10)
         r.floor = state.floor ? JSON.parse(JSON.stringify(state.floor)) : null; r.wall = state.wall ? JSON.parse(JSON.stringify(state.wall)) : null; r.curtain = state.curtain || '';
-        if (KIT) { r.kit = { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l } }; if (KIT.zones && KIT.zones.length) r.kit.zones = JSON.parse(JSON.stringify(KIT.zones)); }
+        if (KIT) { r.kit = { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l } }; if (KIT.zones && KIT.zones.length) r.kit.zones = JSON.parse(JSON.stringify(KIT.zones)); if (KIT.garden) r.kit.garden = KIT.garden; }
       }
     }
     function fileText() {
