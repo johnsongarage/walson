@@ -14,7 +14,7 @@ window.WALSON_ANCHORS = {
   "bedlington/dex": {"hx":0.275,"hy":0.017,"hw":0.475,"fx":0.265,"fy":0.3,"nx":0.265,"ny":0.599,"a":0.025,"dir":"f","by":"auto"},
   "bedlington/growl": {"hx":0.795,"hy":0,"hw":0.346,"fx":0.877,"fy":0.306,"nx":0.724,"ny":0.499,"a":-0.22,"dir":"r","by":"hand"},
   "bedlington/lie": {"hx":0.393,"hy":0.024,"hw":0.427,"fx":0.386,"fy":0.343,"nx":0.386,"ny":0.657,"a":0.056,"dir":"f","by":"auto"},
-  "bedlington/poop": {"hx":0.719,"hy":0.063,"hw":0.419,"fx":0.869,"fy":0.3,"nx":0.737,"ny":0.551,"a":0.312,"dir":"r","by":"auto"},
+  "bedlington/poop": {"hx":0.794,"hy":0.02,"hw":0.32,"fx":0.869,"fy":0.3,"nx":0.708,"ny":0.467,"a":-0.26,"dir":"r","by":"hand"},
   "bedlington/stand": {"hx":0.802,"hy":0.024,"hw":0.3,"fx":0.872,"fy":0.272,"nx":0.765,"ny":0.459,"a":-0.34,"dir":"r","by":"hand"},
   "bichon/beg": {"hx":0.582,"hy":0.021,"hw":0.641,"fx":0.605,"fy":0.295,"nx":0.605,"ny":0.413,"a":-0.205,"dir":"f","by":"auto"},
   "bichon/bow": {"hx":0.731,"hy":0.169,"hw":0.37,"fx":0.784,"fy":0.501,"nx":0.77,"ny":0.65,"a":-0.112,"dir":"r","by":"auto"},
