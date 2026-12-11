@@ -1201,6 +1201,7 @@
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=8"></script>
 <script src="cafe-clear.js?v=1"></script>
+<script src="cafe-review.js?v=1"></script>
 <script src="cafe-regular.js?v=3"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -9822,6 +9823,7 @@
     if (c.s >= 0 && SHOP.slot[c.s] === c) SHOP.slot[c.s] = null;
     var k = SHOP.line.indexOf(c); if (k >= 0) { SHOP.line.splice(k, 1); shLine(); }
     if (happy && c.sp && SHOP.g && SHOP.g.on) SHOP.g.spServed++;
+    if (happy && SHOP.g && SHOP.g.on && c.ate != null && !c.lap) (SHOP.g.fans = SHOP.g.fans || []).push({ b: c.b, m: c.ate, sp: c.sp, rg: c.rg && c.rg.id, nm: c.rg && c.rg.nm, fast: !!c.qk });   // 미식 평 후보(12/11 — cafe-review.js)
     c.st = 'out'; c.s = -1; c.happy = happy; c.outT = nowSec();
     var d0 = SHOP.pt.door; c.ti = d0.i; c.tj = d0.j; c.vmax = happy === false ? 34 : 28; c.fast = happy === false;
     if (!c.ent || c.al <= 0) c.gone = true;
@@ -10219,7 +10221,7 @@
       return;
     }
     var c = SHOP.slot[pk], item = fever ? c.want[0] : m, quick = g.t - c.born < 900;
-    c.want.shift(); g.served++; if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }   // 저절로 낸 잔은 콤보에 안 셈(피버가 끝나면 다음 피버까지 다시 열 잔)
+    c.ate = c.want.shift(); c.qk = c.qk || quick; g.served++; if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }   // 저절로 낸 잔은 콤보에 안 셈(피버가 끝나면 다음 피버까지 다시 열 잔)
     var pts = (10 + Math.max(0, Math.round((c.pat - (g.t - c.born)) / 400))) * (fever ? 2 : 1);
     if (c.reg) { pts = 5; g.refill++; }
     g.score += pts;
@@ -10312,9 +10314,22 @@
       var C = window.WalsonCafeClear;
       if (!g.clear || !C) { shCover(g); return; }
       C.play({ lv: g.lv, stars: g.stars, rules: reg ? RG.starRules(g.lv) : shStarRule(g.lv), up: g.up ? (reg ? RGS.lv : SH_SAVE.lv) : 0,
-        first: (reg ? RGS.plays : SH_SAVE.plays) === 1, onDone: function () { if (SHOP.g === g) shCover(g); } });
+        first: (reg ? RGS.plays : SH_SAVE.plays) === 1, onDone: function () { if (SHOP.g === g) shReview(g, function () { if (SHOP.g === g) shCover(g); }); } });
     }, 1300);
     setTimeout(function () { if (SHOP.g === g) shResult(g); }, 1500);
+  }
+  // 미식 평 컷인(12/11 가르시아 "클리어 시에 가끔 방문하는 강아지들이 이 집 음식 맛에 대한 평가를 — 컷인으로" — cafe-review.js):
+  // 통과한 판만 · 처음 통과·별 셋은 꼭, 그 밖엔 세 판에 한 번쯤 · 그 판에 음식을 받아 간 손님 하나(특별 손님·단골이 먼저)
+  function shReview(g, next) {
+    var R = window.WalsonCafeReview, F = (g.fans || []).filter(function (f) { return f.b && dogSrc[f.b]; });
+    if (!R || !F.length) return next();
+    var d = R.due({ stars: g.stars }); if (!d) return next();
+    var pri = F.filter(function (f) { return f.sp; }); if (!pri.length) pri = F.filter(function (f) { return f.rg; }); if (!pri.length) pri = F;
+    var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi = SH_MENU[f.m] || SH_MENU[0];
+    var hearts = f.rg && RGS.book && RGS.book[f.rg] ? RGS.book[f.rg].h | 0 : 0;
+    var ctx = { m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
+    var who = f.sp ? SH_SP[f.sp].name : f.nm ? '단골 ' + f.nm + (hearts ? ' ' + '♥'.repeat(Math.min(5, hearts)) : '') : g.lv + '단계 손님';
+    R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: who, dish: 'icons/soft/shop/' + mi.img + '.webp', line: R.pickLine(ctx), score: R.scoreOf(ctx), onDone: next });
   }
   function shQuit() {   // 그만두기 — 점수·단계는 남기지 않고 처음 카드로
     var g = SHOP.g; if (!SHOP.intro && !(g && g.on)) return;
@@ -10517,7 +10532,7 @@
     var el0 = g.t - c.born, rest = (c.lap ? g.st.pat : c.pat) - el0;   // 노트북 닥스는 지치지 않으니(1e9) 점수는 보통 기다림으로
     var kind = auto ? 'auto' : c.sulk ? 'sulk' : c.show ? 'told' : c.peeked ? 'peek' : el0 >= c.hintAt ? 'hint' : 'mem';
     var pts = kind === 'auto' ? 20 : kind === 'sulk' ? 3 : kind === 'told' ? 10 + Math.max(0, Math.round(rest / 1000)) : kind === 'mem' ? 20 + Math.max(0, Math.round(rest / 500)) : 8;
-    c.want.shift(); g.served++; g.score += pts;
+    c.ate = c.want.shift(); c.qk = c.qk || kind === 'mem'; g.served++; g.score += pts;
     if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }
     if (kind === 'mem') { g.memOk++; g.mcombo++; g.maxMem = Math.max(g.maxMem, g.mcombo); }
     else if (kind === 'hint' || kind === 'peek') { g.hintOk++; g.mcombo = 0; if (!g.ready) g.charge = 0; }   // 기억 콤보는 끊김(처음·바꿈 주문은 그대로)
@@ -10584,7 +10599,7 @@
       return;
     }
     var mem = !c.show, pts = mem ? 60 + 10 * Math.min(5, P0.streak) : 10;
-    c.want.shift(); g.served++; g.score += pts; P0.streak = mem ? P0.streak + 1 : 0;
+    c.ate = c.want.shift(); g.served++; g.score += pts; P0.streak = mem ? P0.streak + 1 : 0;
     if (mem) { P0.ok++; P0.faces[c.rg.id] = 1; if (d) { d.ok++; d.mem++; } }
     var hh = shHeadOf(host);
     SHOP.flies.push({ e: SH_MENU[m].e, img: SH_MENU[m].img, x0: hh.x, y0: hh.y + 10, c: c, t: nowSec() });

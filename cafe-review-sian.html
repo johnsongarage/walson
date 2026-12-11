@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍카페 미식 평 대사 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!-- 멍카페 미식 평 대사 목록(12/11 가르시아 "다양한 대사 버전 리스트로 줘봐 넣을거 넣고 추리게"):
+     cafe-review.js LINES를 묶음·번호째 보여 주고, 줄을 누르면 앱과 같은 컷인으로 띄워 봄. 뺄 줄은 번호로 알려 주면 cafe-review.js에서 지움. -->
+<style>
+  :root { --bg: #f4ede4; --panel: #fffaf3; --ink: #2d2620; --soft: #6e6054; --line: #e4d6c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--soft); font-size: 14px; margin: 0 0 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+  h2 small { color: var(--soft); font-weight: 500; font-size: 14px; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  li { display: flex; gap: 10px; padding: 8px 4px; border-top: 1px dashed var(--line); cursor: pointer; }
+  li:first-child { border-top: 0; }
+  li b { flex: none; width: 40px; color: #a8693a; font-size: 14px; padding-top: 1px; }
+  li:hover { background: #f6eadb; }
+</style>
+</head>
+<body>
+<main>
+  <h1>멍카페 미식 평 대사</h1>
+  <p class="lead">통과한 판 뒤에 손님 하나가 남기는 한 줄 평. 줄을 누르면 앱 컷인으로 봐요. 뺄 줄은 번호로 알려 주세요. {m}·{boss}·{nm}은 메뉴·사장·단골 이름으로 바뀌어요.</p>
+  <div id="list"></div>
+</main>
+<script src="cafe-review.js?v=1"></script>
+<script>
+(function () {
+  var R = window.WalsonCafeReview, L = R.LINES, box = document.getElementById('list');
+  var PIC = { picky: 'chihuahua', fickle: 'husky', fluff: 'bichon', m0: 'corgi', m1: 'poodle', m2: 'maltese', m3: 'shiba', reg: 'poodle', regmax: 'shiba' };
+  var MENU = [['개파이', 'pie'], ['멍푸치노', 'puccino'], ['고구마 라떼', 'latte'], ['아이스 아메리카노', 'americano']];
+  var WHO = { picky: '까칠이 치와와', fickle: '변덕쟁이 허스키', fluff: '솜뭉치 단체', reg: '단골 초코 ♥♥', regmax: '단골 보리 ♥♥♥♥♥' };
+  var n = 0;
+  Object.keys(L).forEach(function (k, gi) {
+    var g = L[k], sec = document.createElement('section'), h = document.createElement('h2');
+    h.innerHTML = '<span>' + String.fromCharCode(65 + gi) + '. ' + g.t + '</span><small>' + g.a.length + '줄</small>';
+    sec.appendChild(h);
+    var ol = document.createElement('ol');
+    g.a.forEach(function (line, i) {
+      var li = document.createElement('li'), id = String.fromCharCode(65 + gi) + (i + 1);
+      li.innerHTML = '<b>' + id + '</b><span></span>'; li.lastChild.textContent = line;
+      li.addEventListener('click', function () {
+        var mi = k.charAt(0) === 'm' && k.length === 2 ? +k.charAt(1) : i % 4;
+        R.play({ src: 'icons/soft/dex/' + (PIC[k] || ['corgi', 'poodle', 'shiba', 'beagle', 'maltese'][i % 5]) + '.webp', who: WHO[k] || '3단계 손님',
+          dish: 'icons/soft/shop/' + MENU[mi][1] + '.webp', line: line.replace(/\{m\}/g, MENU[mi][0]).replace(/\{boss\}/g, '콩이').replace(/\{nm\}/g, k === 'regmax' ? '보리' : '초코'),
+          score: k === 'picky' ? 4 : 5 });
+      });
+      ol.appendChild(li); n++;
+    });
+    sec.appendChild(ol); box.appendChild(sec);
+  });
+  document.querySelector('.lead').insertAdjacentText('beforeend', ' 모두 ' + n + '줄.');
+})();
+</script>
+</body>
+</html>
