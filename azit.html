@@ -9,6 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="splash.css?v=3">
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
+<!-- 12/11 가르시아 "최초에 화면이 깨지는 문제": 큰 파일을 받는 동안 정리 전 화면(아래 판·버튼)이 먼저 비쳤다 — 프로그램이 다 돌 때까지(DOMContentLoaded) 본문을 숨기고 가운데 동그라미만. 자리는 그대로 잡혀 있어 방 크기 재기는 그대로 -->
+<style>html.az-boot main.wrap{visibility:hidden}html.az-boot::before{content:'';position:fixed;left:50%;top:42%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid rgba(0,0,0,.1);border-top-color:#f2b52f;animation:azboot .9s linear infinite;z-index:5}@keyframes azboot{to{transform:rotate(360deg)}}</style>
+<script>(function(){var h=document.documentElement;h.classList.add('az-boot');function off(){h.classList.remove('az-boot');}document.addEventListener('DOMContentLoaded',off);setTimeout(off,15000);})();</script>
 <style>html.tr-pre::after{content:'';position:fixed;inset:0;z-index:99999;background:#06071a;pointer-events:none;transition:opacity 1.4s ease}html.tr-pre.tr-lift::after{opacity:0}</style>
 <script>(function(){if(!/[?&]fade=1/.test(location.search))return;var h=document.documentElement;h.classList.add('tr-pre');var done=false;window.__trLift=function(){if(done)return;done=true;h.classList.add('tr-lift');setTimeout(function(){h.classList.remove('tr-pre','tr-lift')},1500);try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])fade=1&?/,'$1').replace(/[?&]$/,''))}catch(e){}};setTimeout(window.__trLift,4000)})();</script>
 <!-- 미리 받기 판(?warm=1 — 12/03 가르시아 "로딩 화면에서 아지트가 백그라운드에서 미리 로딩되게"): 다른 탭이 숨은 칸(iframe)으로 열어 그림·스크립트를 휴대폰에 받아 둔다(sw.js 캐시).
@@ -375,7 +378,12 @@
   .stage.full .fullbtn { display: flex; }
   /* 12/04 가르시아 "두 번 누르면 줌인되는 거 해지 · 오른쪽 아래 전체 화면 버튼 아래 하나 — 누르면 캡처·+−": 두 번 누르기 화면 확대(브라우저)를 끄고(html manipulation),
      방 화면(전체 보기 아님)은 오른쪽 아래 [전체 화면], 그 위 [⋯] → 위로 펼침 [−][+][사진](짤) (12/04 밤 가르시아 "전체화면 버튼 아래로 · ⋯ 누르면 위로 펼쳐지게") */
-  .stage { touch-action: manipulation; }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
+  .stage { touch-action: manipulation; }
+  .roomveil { position: absolute; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity .35s ease; }
+  .roomveil.off { opacity: 0; pointer-events: none; }
+  .roomveil i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--panel-border, rgba(0,0,0,.12)); border-top-color: var(--hl); animation: rvspin .9s linear infinite; }
+  @keyframes rvspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .roomveil i { animation: none; } }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
   .stage:not(.full) .snapbtn { display: none; }
   .stage.zoomed #room { touch-action: none; }
   .vtbtn { display: flex; position: absolute; right: 8px; bottom: 48px; z-index: 3; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center;
@@ -958,6 +966,7 @@
 
     <div class="fullback" id="fullback" hidden></div>
     <div class="stage" id="stage">
+      <div class="roomveil" id="roomveil" aria-hidden="true"><i></i></div>
       <div class="sign px" id="sign"></div>
       <div class="moodchip px" id="moodchip" hidden><span id="moodtxt">오늘 기분은?</span><span class="caret" aria-hidden="true"></span><select id="mood" aria-label="오늘 기분 고르기"></select></div>
       <div class="roomwrap" id="roomwrap">
@@ -1411,9 +1420,24 @@
   if (SOFT) AZ.ITEMS.forEach(function (it) { if (it.slots && SOFT_SLOTS[it.spr]) it.slots = SOFT_SLOTS[it.spr].map(function (a) { return a.slice(); }); });
   if (SOFT) picNames.push('neon_chihuahua_off');
   if (SOFT) HOUSE_NEW.forEach(function (n) { SOFT_PIC[n] = 'icons/soft/new/' + n + '_pic.png'; });
-  var picsReady = Promise.all(picNames.map(function (n) { return loadImg(SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=11' : '?v=9') : IMG + n + '.png?v=' + picV(n)).then(function (im) { if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); } }); }));
-  function pic(n) { return pics[n] || null; }
-  // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
+  // 12/11 가르시아 "아지트 로딩 때 화면이 깨져 · 배경 로드에 과부하" — 예전엔 소품 그림 약 170장(4.6MB)을 처음에 한꺼번에 받고 다 올 때까지 기다렸다.
+  //   이제 지금 방이 그리려고 찾는 그림만 먼저 받고(picsFirst — 첫 그리기에서 pic()이 찾은 것 + 방 소품), 나머지는 방이 뜬 뒤 천천히(picsRest).
+  //   그사이 처음 찾는 그림은 그 자리에서 받아 다시 그림(pic)
+  var picKnown = {}; picNames.forEach(function (n) { picKnown[n] = 1; });
+  function picUrl(n) { return SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=11' : '?v=9') : IMG + n + '.png?v=' + picV(n); }
+  var picP = {}, picWant = null, picsGo = null, picsDone = false, picLateT = 0;
+  var picsReady = new Promise(function (res) { picsGo = res; });
+  function picLoad(n) {
+    if (picP[n]) return picP[n];
+    return (picP[n] = loadImg(picUrl(n)).then(function (im) {
+      if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); }
+      if (picsDone) { clearTimeout(picLateT); picLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }, 120); }   // 나중에 온 그림 — 모아서 한 번 다시
+    }));
+  }
+  function pic(n) {
+    if (!pics[n] && picKnown[n] && !picP[n]) { if (picWant) picWant[n] = 1; else if (picsDone) picLoad(n); }
+    return pics[n] || null;
+  }  // 고해상도 원본(11/26, icons/azit-hd — _dev/azit-hd-app.py): 소품 원본 33개 + 속 칸을 비운 사진 액자·단짝 액자. 받는 대로 다시 그린다(그동안은 점 그림)
   var HD_NAMES = ['bag_dispenser', 'ball_yellow', 'basket_blue_carrot', 'board_postcard', 'cafe_cup', 'carrot_plush', 'cushion_cafe_beige', 'donut_cushion',
     'feeder_wood_2bowl', 'flag_stand', 'food_box', 'frame_dog', 'frame_gold', 'frame_jelly_pink', 'garland_R', 'grooming_basket', 'keyhook_rail',
     'lamp_stand', 'lamp_stand_on', 'leash_hook', 'neon_chihuahua', 'pee_pad', 'pet_stairs', 'picnic_mat', 'plant_pot', 'postcard_paw', 'raincoat_rack',
@@ -2640,10 +2664,10 @@
       return loadImg(AZ.dogSrc(d.id)).then(function (im2) { if (im2 && im2.naturalWidth) dogSrc[d.id] = { im: im2, px: false }; });
     });
   }
-  var dogsReady = Promise.resolve().then(function () {   // 한 박자 뒤 — 아래 SOFT_PH·SOFT_ONE 값이 정해진 다음
-    if (!SOFT) return Promise.all(AZ.DOGS.map(dotDog)).then(function () { if (!dogSrc.husky && dogSrc.jindo) dogSrc.husky = dogSrc.jindo; });
-    return softDogs().then(function () { return Promise.all(AZ.DOGS.filter(function (d) { return !dogSrc[d.id]; }).map(dotDog)); });
-  }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = softPose(d.id) ? anchorOf(d.id + '/dex', dogSrc[d.id].im, 'f') : headOf(dogSrc[d.id].im); }); });
+  var dogsReady = Promise.resolve().then(function () {   // 한 박자 뒤 — 아래 SOFT_PH·SOFT_ONE 값과 state·지금 방(cur)이 정해진 다음
+    if (SOFT) softMeta();
+    return Promise.all(dogsFirstIds().map(softDog));
+  }).then(function () { dogsDone = true; setTimeout(dogsRest, 2500); });
   // 카툰 시험 강아지(?soft=1) — 보더콜리 = 3×3 판(앉기 sit1 바탕 · 걷기 walk1↔walkmid · 웃기 · 갸웃 sit2 · 배 · 졸기 · 으르렁, 컷 높이 ÷ sit1 높이) + 꼬리콥터 9컷,
   // 포메 = 시험 그림 한 장. 카툰 그림은 점 그림이 아니라 곱게 줄인다(px false)
   var SOFT_BC = 'icons/soft/bordercollie/', SOFT_CUT = { o_walk: 'walk1', o_walk2: 'walkmid', o_happy: 'happy', w1: 'sit2', w2: 'belly', w3: 'sleep', r_proud: 'happy', r_oops: 'growl', r_tired: 'sleep' };
@@ -2665,26 +2689,45 @@
     'sheltie', 'shihtzu', 'minpin', 'yorkie', 'cocker', 'chihuahua_long', 'maltipoo'];   // 12/11 장모 치와와·말티푸 첫 카툰 판(앉은·pose9·copter) — 이제 카툰 판 없는 견종 없음   // 12/11 셸티·시츄·미니핀·요크셔 꼬리콥터 판 받음 — 이제 카툰 견종은 다 9컷으로 난다(장모 치와와·말티푸는 카툰 판 전이라 한 장으로 · 코카 12/11)
   function softPose(id) { return SOFT && !!SOFT_PH[id]; }
   function softBaseSrc(id) { return 'icons/soft/dex/' + id + '.webp?v=' + SOFT_V; }
-  function softDogs() {
-    if (!SOFT) return null;
-    var PS = Object.keys(SOFT_PH);
-    return Promise.all([loadImg(SOFT_BC + '3x3/sit1.webp?v=' + SOFT_V)].concat(SOFT_ONE.map(function (id) { return loadImg(softOneSrc(id)); }), PS.map(function (id) { return loadImg(softBaseSrc(id)); }))).then(function (a) {
-      SOFT_ONE.forEach(function (id, k) { if (a[k + 1]) dogSrc[id] = { im: a[k + 1], px: false }; });
-      PS.forEach(function (id, k) {
-        var im = a[k + 1 + SOFT_ONE.length]; if (!im) return;
-        dogSrc[id] = { im: im, px: false };
-        var H = SOFT_PH[id], h = {}, src = {};
-        Object.keys(SOFT_PCUT).forEach(function (n) { var c = SOFT_PCUT[n]; h[n] = Math.round(WALK_H * H[SOFT_PN.indexOf(c)] / H[0] * 1000) / 1000; src[n] = 'icons/soft/' + id + '/pose9/' + c + '.webp?v=' + SOFT_V; });
-        JOB_CUTS[id] = h; JOB_SRC[id] = src;
-      });
-      Object.keys(dogCache).forEach(function (k) { var m = /^([a-z_]+)[@~]/.exec(k); if (m && (SOFT_ONE.indexOf(m[1]) >= 0 || SOFT_PH[m[1]])) delete dogCache[k]; });
-      if (!a[0] || SOFT_PH.bordercollie) return;
-      dogSrc.bordercollie = { im: a[0], px: false };
+  // 12/11 가르시아 "아지트 로딩 과부하" — 예전엔 견종 앉은 그림을 모두(25장, 1.6MB) 처음에 받았다. 컷 높이·동작 주소(JOB_CUTS·JOB_SRC)는 그림 없이 미리 적어 두고,
+  //   그림은 그 강아지가 방에 나올 때 받는다(softDog — 처음 방에 나올 강아지는 dogsReady가 먼저, 나머지는 방이 뜬 뒤 천천히 dogsRest, 그사이 처음 그리려는 개는 dogBitmap이 부름)
+  function softMeta() {
+    Object.keys(SOFT_PH).forEach(function (id) {
+      var H = SOFT_PH[id], h = {}, src = {};
+      Object.keys(SOFT_PCUT).forEach(function (n) { var c = SOFT_PCUT[n]; h[n] = Math.round(WALK_H * H[SOFT_PN.indexOf(c)] / H[0] * 1000) / 1000; src[n] = 'icons/soft/' + id + '/pose9/' + c + '.webp?v=' + SOFT_V; });
+      JOB_CUTS[id] = h; JOB_SRC[id] = src;
+    });
+    if (!SOFT_PH.bordercollie) {
       var hs = { walk1: 227, walkmid: 226, happy: 230, sit2: 292, belly: 176, sleep: 133, growl: 202 }, h = {}, src = {};
       Object.keys(SOFT_CUT).forEach(function (n) { h[n] = hs[SOFT_CUT[n]] / 276; src[n] = SOFT_BC + '3x3/' + SOFT_CUT[n] + '.webp?v=' + SOFT_V; });
       JOB_CUTS.bordercollie = h; JOB_SRC.bordercollie = src;
-      Object.keys(dogCache).forEach(function (k) { if (/^(bordercollie|pom)(@|~)/.test(k)) delete dogCache[k]; });
-    });
+    }
+  }
+  var dogP = {}, dogsDone = false;
+  function dogBreedId(id) { return typeof id === 'string' && /^[a-z][a-z0-9_]*$/.test(id) && (!!SOFT_PH[id] || SOFT_ONE.indexOf(id) >= 0 || id === 'bordercollie' || !!AZ.byId(AZ.DOGS, id)); }
+  function softDog(id) {   // 견종 하나 — 카툰 그림, 없으면(또는 못 받으면) 도트
+    if (dogP[id]) return dogP[id];
+    var src = !SOFT ? '' : SOFT_PH[id] ? softBaseSrc(id) : SOFT_ONE.indexOf(id) >= 0 ? softOneSrc(id) : id === 'bordercollie' ? SOFT_BC + '3x3/sit1.webp?v=' + SOFT_V : '';
+    return (dogP[id] = (src ? loadImg(src) : Promise.resolve(null)).then(function (im) {
+      if (im && im.naturalWidth) dogSrc[id] = { im: im, px: false };
+      else { var d = AZ.byId(AZ.DOGS, id); if (d) return dotDog(d); }
+    }).then(function () {
+      if (!SOFT && id === 'jindo' && dogSrc.jindo && !dogSrc.husky) dogSrc.husky = dogSrc.jindo;
+      if (dogSrc[id]) heads[id] = softPose(id) ? anchorOf(id + '/dex', dogSrc[id].im, 'f') : headOf(dogSrc[id].im);
+      Object.keys(dogCache).forEach(function (k) { if (k.indexOf(id + '@') === 0 || k.indexOf(id + '~') === 0) delete dogCache[k]; });
+      if (dogsDone) { staticDirty = true; if (typeof kick === 'function') kick(); }
+    }));
+  }
+  function dogsFirstIds() {   // 처음 방에 나올 강아지 — 내 개·같이 사는 아이·지금 방 집주인(가게면 손님이 다 견종이라 전부)
+    if (SHOP) return AZ.DOGS.map(function (d) { return d.id; }).concat(Object.keys(SOFT_PH), SOFT_ONE);
+    var a = [state.dog, !SOFT ? 'jindo' : ''];
+    try { Object.keys(state.kids || {}).forEach(function (k) { a.push(state.kids[k] && state.kids[k].dog); }); } catch (e) { /* 없음 */ }
+    if (cur && cur.dog) a.push(cur.dog);
+    return a.filter(function (id, k) { return id && a.indexOf(id) === k && dogBreedId(id); });
+  }
+  function dogsRest() {   // 방이 뜬 뒤 나머지 견종을 둘씩 천천히(꾸미기 칸·친구 방·집 구경에서 바로 보이게)
+    var q = AZ.DOGS.map(function (d) { return d.id; }).concat(Object.keys(SOFT_PH), SOFT_ONE).filter(function (id, k, a) { return a.indexOf(id) === k && !dogP[id]; }), run = 0;
+    (function next() { while (run < 2 && q.length) { run++; softDog(q.shift()).then(function () { run--; setTimeout(next, 40); }); } })();
   }
 
   // ── 머리 꼭대기 자리(11/24 가르시아 "머리 위 장식이 강아지 머리 위치를 못 찾는 문제" → "자동부터 고쳐 줘") ──
@@ -2786,7 +2829,7 @@
     var key = id + '@' + Z + (x2 ? 'x2' : '') + (k !== 1 ? '*' + k : '');
     if (key in dogCache) return dogCache[key];
     var s = dogSrc[id];
-    if (!s) return null;
+    if (!s) { if (dogsDone && dogBreedId(id)) softDog(id); return null; }   // 처음 그리는 견종 — 그 자리에서 받음(12/11)
     var im = s.im, vis = DOG_VIS * k * (s.h || 1);   // s.h = 옷 입은 견종 컷 높이 ÷ 앉은 컷 높이(JOB_CUTS)
     // 워킹패스 사진 도트가 옆으로 길면(누운 사진) 너무 넓어지지 않게 — 폭을 키의 1.4배까지로
     if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * k * 1.4 * im.naturalHeight / im.naturalWidth;
@@ -4354,7 +4397,7 @@
 
   // ── 화면 글자 ──
   function dogThumb(id) {
-    var im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
+    var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.loading = 'lazy';   // 12/11 꾸미기 판을 열 때만 받음(숨은 판 그림은 안 받음)
     if (id === PHOTO_ID && state.photoDog) { im.src = state.photoDog.png; im.className = 'px'; }   // 워킹패스 사진 도트(작은 점 그림 — 또렷하게 키운다)
     else if (softPose(id)) im.src = softBaseSrc(id);   // 12/09 그림체 맞춘 견종 판
     else if (SOFT && SOFT_ONE.indexOf(id) >= 0) im.src = softOneSrc(id);   // 12/08 카툰 견종
@@ -11846,7 +11889,24 @@
   $('minebtn').addEventListener('click', function () { toMine(false); window.scrollTo({ top: 0 }); });
   $('sn-deco').addEventListener('click', function () { toMine(true); });
   fcSync();   // 친구 방·방명록을 켰으면 열 때마다 한 번 맞추기(서로 넣은 친구의 지금 방 · 새 방명록)
-  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
+  // 12/11 처음 받을 소품 그림 — 지금 방을 한 번 그려 보며 pic()이 찾은 것 + 방에 놓인 소품(왼쪽 벽용 포함), 9초 넘으면 그냥 띄움
+  (function picsFirst() {
+    picWant = {};
+    try { (cur && cur.items || []).forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it) { picWant[it.spr] = 1; picWant[it.spr + '_L'] = 1; } }); } catch (e) { /* 그대로 */ }
+    try { staticDirty = true; render(); } catch (e) { /* 그리기 전 — 찾은 것만 */ }
+    var names = Object.keys(picWant).filter(function (n) { return picKnown[n]; }); picWant = null;
+    Promise.race([Promise.all(names.map(picLoad)), new Promise(function (r) { setTimeout(r, 9000); })]).then(function () {
+      picsDone = true; picsGo();
+      setTimeout(function picsRest() {   // 나머지 소품 그림은 셋씩 천천히(꾸미기 판·집 구경에서 바로 보이게)
+        var q = picNames.filter(function (n) { return !picP[n]; }), run = 0;
+        (function next() { while (run < 3 && q.length) { run++; picLoad(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
+      }, 2500);
+    });
+  })();
+  // 첫 방이 다 그려질 때까지 방 칸을 가림(12/11 가르시아 "최초에 화면이 깨지는 문제") — 그림이 모이면 한 번에 걷음, 늦어도 10초
+  function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); setTimeout(function () { v.hidden = true; }, 400); }
+  setTimeout(veilOff, 10000);
+  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
   (function heBar() {
     if (!HE) return;
