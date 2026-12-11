@@ -1203,7 +1203,7 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=82"></script>
+<script src="azit-room.js?v=83"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -6948,10 +6948,27 @@
     if (!ballSmall[key]) ballSmall[key] = smallCopy(src, Math.max(1, Math.round(spr.width * Z * k)), Math.max(1, Math.round(spr.height * Z * k)));
     return ballSmall[key];
   }
+  var W6M = {};
+  function w6Mouth(gid) {   // 걷기 6컷 공통 입 자리 — 컷 여섯의 실루엣 코끝(옆모습, 오른쪽 보기)의 가운데 값, 기울기 없음
+    if (W6M[gid] !== undefined) return W6M[gid];
+    if (!window.WalsonAnchor || !WalsonAnchor.snout) return null;
+    var xs = [], ys = [], hs = [], j;
+    for (j = 0; j < 6; j++) {
+      var s = dogSrc[gid + '~k' + j]; if (!s || !s.im) return null;   // 다 받기 전엔 컷 값
+      var m = WalsonAnchor.snout(s.im, 1); if (m) { xs.push(m.x); ys.push(m.y); }
+      var h = heads[gid + '~k' + j]; if (h && h.hw) hs.push(h.hw);
+    }
+    function med(a) { a.sort(function (p, q) { return p - q; }); return a.length ? a[a.length >> 1] : null; }
+    var hw = med(hs);
+    W6M[gid] = xs.length >= 3 ? { mx: med(xs), my: med(ys), fy: 0, ny: 0, hw: Math.min(0.34, Math.max(0.22, hw || 0.3)), dir: 'r', a: 0 } : null;
+    return W6M[gid];
+  }
   function mouthAt(d, dogId, top) {   // 입 자리 — 문 공·얻어 온 간식이 같이 쓴다
     var b = d.box; if (!b) return null;
     // 12/10 가르시아 "걷는 동작이 생기면서 물체랑 입이 안 맞아 — 입 위치 주변에 물체를 매칭": 지금 그린 컷(d.cutId — 걷기·웃기·킁킁)의 부착 자리에서 입을 읽는다
-    var ca = heads[d.cutId || dogId], mo = window.WalsonAnchor && WalsonAnchor.mouth ? WalsonAnchor.mouth(ca) : null;
+    // 12/11 가르시아 "개뼈 물어 올 때 입 위치 안 맞고 흔들려": 걷기 6컷은 컷마다 따로 잰 입 자리가 크게 튀어서(기울기 ±0.6·정면/옆 뒤바뀜) 여섯 컷 코끝의 가운데 값 하나로(w6Mouth)
+    var w6 = d.cutId && /~k\d$/.test(d.cutId) ? w6Mouth(d.gid || dogId) : null;
+    var ca = w6 || heads[d.cutId || dogId], mo = window.WalsonAnchor && WalsonAnchor.mouth ? WalsonAnchor.mouth(ca) : null;
     if (mo) {
       var fl = d.flip ? -1 : 1, sd = ca.dir === 'r' ? fl : ca.dir === 'l' ? -fl : 0;
       return { x: b.x + (d.flip ? 1 - mo.x : mo.x) * b.w, y: top + mo.y * b.h, hw: (ca.hw || 0.3) * b.w, sd: sd, a: ca.a ? (d.flip ? -ca.a : ca.a) : 0, an: true };
