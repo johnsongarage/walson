@@ -671,7 +671,9 @@
     if (!map) initMap(); else { map.invalidateSize(); if (window.WalsonVectorTiles && WalsonVectorTiles.revive) WalsonVectorTiles.revive(); }   // 다른 앱에 갔다 오며 잃은 지도 그림판을 펼칠 때 다시(12/10, map-vector.js)
     drawMap(true);
     if (E.state().lastFix) meFitted = true;
-    if (first) mapLoading();
+    // 베타 안내는 앱을 켠 뒤 처음 한 번만(12/11 가르시아 "껐다가 켰을 때만, 탭 이동할 때마다 보이지 않게") — 이 탭 세션(sessionStorage)에 표시
+    var seen = false; try { seen = sessionStorage.getItem('walson_map_beta') === '1'; sessionStorage.setItem('walson_map_beta', '1'); } catch (e) {}
+    if (first && !seen) mapLoading();
   }
   // 지도 그림을 받는 동안 투명창(12/08) — 처음 열 때만. 지도 그림이 다 오면 사라지고, 누르면 바로 닫힘
   function mapLoading() {
