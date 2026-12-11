@@ -437,3 +437,49 @@
     contrast: contrast
   };
 })();
+
+// 누름 반응·넘어가는 중 표시(2026-12-11 가르시아 "터치를 해도 반응이 느린 점 · 눌렀는지 아닌지 알 길이 없다 · 로딩 인디케이터를 돌려야 하나")
+// ① 누르는 동안 버튼·링크가 살짝 어두워짐(:active — 아이폰은 touchstart 듣는 이가 있어야 :active가 켜짐) · 두 번 눌러 확대 기다림 없앰(touch-action)
+// ② 다른 화면으로 넘어갈 때(같은 사이트 링크·탭·location 이동) 0.15초가 지나도 아직이면 화면 맨 위에 가는 진행 막대 — 다음 화면이 뜨면 없어짐.
+//    뒤로 가기로 돌아온 화면(bfcache)에선 지움. 화면이 직접 부를 땐 WalsonBusy.show()·hide()
+(function () {
+  if (window.WalsonBusy) return;
+  var css = 'a,button,[role="button"],summary,label{touch-action:manipulation;}' +
+    'button:not(:disabled):active,[role="button"]:active,a[href]:active,summary:active{filter:brightness(0.86);}' +
+    '#walson-busy{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483646;pointer-events:none;opacity:0;' +
+      'background:var(--hl,#f2b52f);box-shadow:0 0 0 1px rgba(0,0,0,0.08);transition:opacity .15s;}' +
+    '#walson-busy.on{opacity:1;animation:walsonBusy 2.4s cubic-bezier(.2,.7,.3,1) forwards;}' +
+    '@keyframes walsonBusy{0%{width:0}30%{width:45%}100%{width:88%}}' +
+    '@media (prefers-reduced-motion: reduce){#walson-busy.on{animation:none;width:70%;}}';
+  var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  document.addEventListener('touchstart', function () {}, { passive: true });
+  var bar = null, t = 0;
+  function show() {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      if (!document.body) return;
+      if (!bar) { bar = document.createElement('div'); bar.id = 'walson-busy'; bar.setAttribute('aria-hidden', 'true'); }
+      if (!bar.isConnected) document.body.appendChild(bar);
+      bar.classList.remove('on'); void bar.offsetWidth; bar.classList.add('on');
+    }, 150);
+  }
+  function hide() { clearTimeout(t); if (bar) bar.classList.remove('on'); }
+  window.WalsonBusy = { show: show, hide: hide };
+  window.addEventListener('pageshow', hide);
+  // 같은 사이트 링크를 누르면(새 창·같은 화면 #·다운로드 빼고) — 화면 스크립트가 막은 누름(preventDefault)은 빼려고 한 틀 뒤에 봄
+  document.addEventListener('click', function (e) {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search && u.hash)) return;
+    setTimeout(function () { if (!e.defaultPrevented) show(); }, 0);
+  });
+  // 스크립트가 location으로 넘기는 이동도(되는 브라우저만 — Navigation API)
+  if (window.navigation && navigation.addEventListener) {
+    navigation.addEventListener('navigate', function (e) {
+      if (e.hashChange || e.downloadRequest || !e.canIntercept && e.destination && new URL(e.destination.url).origin !== location.origin) return;
+      if (e.navigationType === 'push' || e.navigationType === 'replace') { try { if (new URL(e.destination.url).pathname !== location.pathname) show(); } catch (x) { /* 그대로 */ } }
+    });
+  }
+})();

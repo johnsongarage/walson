@@ -101,7 +101,13 @@
     //   자격(walson_early)은 12/31까지 써 본 것으로 정해지고, 산책은 그 뒤여도 받는다
     { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1, walks: 1 } },
     { id: 'carrot', spr: 'carrot_plush', shelf: true, i: 62, j: 36, name: '당근 인형', need: { walks: 5 } },
-    { id: 'ball', spr: 'ball_yellow', shelf: true, i: 52, j: 24, name: '공', need: {} },
+    { id: 'ball', spr: 'ball_yellow', shelf: true, i: 70, j: 44, name: '공', need: {} },   // 12/11 처음 자리 52·24 → 70·44(우리 개 처음 자리와 겹쳐 발밑에 가려져서)
+    // 12/11 가르시아 "최초로 만든 방이 너무 썰렁해" → "침대·매트·시계, 선반은 하나만, 공이랑 뼈도 남겨 줘(던지며 상호작용)": 처음 방 기본 살림.
+    //   모델하우스 가구 그림을 같이 쓰되(시계는 처음 방 벽에 맞게 크게 — house_clock_l, 폭 24점) 소품은 따로(모델하우스 배치·전용 표시에 안 걸리게). starter = 예전부터 쓰던 사람은 방에 바로 안 놓고 [내 소품]에 넣어 둠
+    { id: 'start_bed', spr: 'house_bed_round', i: 16, j: 20, mirror: true, name: '둥근 개 침대', need: {}, starter: true },
+    { id: 'start_mat', spr: 'house_doormat', decal: true, move: true, tapWalk: true, i: 8, j: 66, name: '현관 매트', need: {}, starter: true },
+    { id: 'start_clock', spr: 'house_clock_l', face: 'L', wall: 'L', u: 28, h: 96, name: '벽시계', need: {}, starter: true },
+    { id: 'bone_toy', spr: 'toy_bone', shelf: true, i: 62, j: 56, name: '뼈다귀', need: {}, starter: true },
     { id: 'flag', spr: 'flag_stand', i: 40, j: 3, name: '마스터 깃발', need: { level: 3 } },
     // ── 11/23 모델하우스 2단계 ──
     { id: 'rug', spr: 'rug_pattern', i: 70, j: 50, decal: true, move: true, tapWalk: true, name: '러그', need: { walks: 3 } },
@@ -197,7 +203,8 @@
     // 자리 폭 24(12/05 가르시아 "똥 트로피랑 금색 트로피도 선반 위에 안 올라가" — 20이면 트로피 24·황금 똥 트로피 23점이 못 올라감)
     { id: 'shelf_up', spr: 'shelf_wall', face: 'R', wall: 'R', u: 19.4, h: 100.4, name: '나무 벽 선반', need: {}, base: true,
       slot0: 0, slots: [[20, 10, 24], [38, 16, 24], [56, 23, 24]] },
-    { id: 'shelf_low', spr: 'shelf_wall', face: 'R', wall: 'R', u: 19.4, h: 66, name: '나무 벽 선반(아래)', need: {}, base: true,
+    { id: 'shelf_low', spr: 'shelf_wall', face: 'R', wall: 'R', u: 19.4, h: 66, name: '나무 벽 선반(아래)', need: {}, base: true, stash: true,   // 12/11 처음 방엔 선반 하나만(새로 온 사람은 [내 소품]에)
+     
       slot0: 3, slots: [[20, 10, 24], [38, 16, 24], [56, 23, 24]] },
     // 옮기는 선반 — slots = 소품을 올리는 자리 [x, y(윗면 줄), 폭, 높이 한도](선반 그림 왼쪽 위에서 방 점, 뒤집으면 좌우로), slot0 = 자리 번호 시작
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
@@ -834,7 +841,8 @@
     if (p.art === true) o.art = true;
     return o;
   }
-  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy'];   // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
+  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy', 'none'];   // 'none' = 커튼 없이 창만(12/11 가르시아 "커튼을 아예 제거하는 기능" — 조각 방만)
+    // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
   // 모델하우스 바닥·벽 색·커튼(12/10) — 위 useData가 날것으로 받아 둔 것을 내 방과 같은 규칙으로 다듬음
   SHOWROOMS.forEach(function (sr) {
     sr.floor = cleanFloor(sr.floorRaw); sr.wall = cleanWall(sr.wallRaw); delete sr.floorRaw; delete sr.wallRaw;

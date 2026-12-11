@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="왈슨">
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<script src="store.js?v=3"></script>
+<script src="store.js?v=4"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -32,7 +32,7 @@
 <script src="walk-photos.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="walk-screen.css?v=6">
+<link rel="stylesheet" href="walk-screen.css?v=7">
 <style>
   /* 산책 중 화면 — 위치를 쓰는 산책(2026-11-16 2단계, 가르시아 "시안대로 2단계 바로 진행해줘", 시안 캔버스 ⑪·⑫).
      예전엔 지도가 바탕인 화면이었다. 이제 11/13 C안대로 큰 시간이 주인공이고, 위치를 쓰면 미션 카드·알림 띠가 더해진다.
@@ -226,7 +226,7 @@
   .ws-pick .pk-row svg { width: 20px; height: 20px; flex: none; }
   .ws-pick .pk-x { flex: none; width: 40px; height: 46px; border: 0; background: none; color: var(--nt-soft, #a1a1a8); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 </style>
-<link rel="stylesheet" href="theme-black.css?v=7"><script src="theme.js?v=37"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=38"></script>
 <script src="theme-pick.js?v=5"></script>
 <script src="quick-set.js?v=18"></script>
 <script src="site-config.js?v=15"></script>
@@ -235,10 +235,10 @@
 <script src="track.js?v=16"></script>
 <script src="geo.js?v=4"></script>
 <script src="mission-alert.js?v=2"></script>
-<script src="walk-screen.js?v=6"></script>
+<script src="walk-screen.js?v=7"></script>
 <script src="end-fx.js?v=1"></script>
 <script src="walk-return.js?v=1"></script>
-<script src="walk-engine.js?v=16"></script>
+<script src="walk-engine.js?v=19"></script>
 </head>
 <body>
 
@@ -600,7 +600,7 @@
         .bindPopup(InfraPins.popupEl(pin, null), InfraPins.POPUP_OPTS).addTo(placeLayer);
     });
   }
-  // 걸은 길: 화면을 켜 둔 동안 걸은 구간만 실선 — 꺼져 있던 동안(GAP_MS 넘게 끊김)은 잇지 않는다(12/08 가르시아 "2번으로 가자" — 예전 점선 직선은 안 간 길처럼 보임)
+  // 걸은 길: 화면을 켜 둔 동안 걸은 구간은 실선, 꺼져 있던 동안(GAP_MS 넘게 끊김)은 앞뒤 점을 점선으로(12/11 가르시아 "앱을 안 켠 구간은 점선으로 이어서" — 12/08 '잇지 않음' 번복)
   function drawMap(fit) {
     var s = E.state(), routeSamples = s.routeSamples, routeCoords = s.routeCoords, lastFix = s.lastFix;
     routeLayer.clearLayers();
@@ -611,6 +611,7 @@
       var a = routeSamples[i - 1], b = routeSamples[i];
       if (b.t - E.seenT(a) > E.GAP_MS) {
         if (run.length > 1) lines.push({ latlngs: run, dashed: false });
+        lines.push({ latlngs: [a.c, b.c], dashed: true });   // 화면이 꺼져 있던 사이 — 점선으로 이음(12/11)
         run = [b.c];
       } else {
         if (!run.length) run.push(a.c);
@@ -671,7 +672,9 @@
     if (!map) initMap(); else { map.invalidateSize(); if (window.WalsonVectorTiles && WalsonVectorTiles.revive) WalsonVectorTiles.revive(); }   // 다른 앱에 갔다 오며 잃은 지도 그림판을 펼칠 때 다시(12/10, map-vector.js)
     drawMap(true);
     if (E.state().lastFix) meFitted = true;
-    if (first) mapLoading();
+    // 베타 안내는 앱을 켠 뒤 처음 한 번만(12/11 가르시아 "껐다가 켰을 때만, 탭 이동할 때마다 보이지 않게") — 이 탭 세션(sessionStorage)에 표시
+    var seen = false; try { seen = sessionStorage.getItem('walson_map_beta') === '1'; sessionStorage.setItem('walson_map_beta', '1'); } catch (e) {}
+    if (first && !seen) mapLoading();
   }
   // 지도 그림을 받는 동안 투명창(12/08) — 처음 열 때만. 지도 그림이 다 오면 사라지고, 누르면 바로 닫힘
   function mapLoading() {

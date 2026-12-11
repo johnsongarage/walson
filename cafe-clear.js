@@ -60,7 +60,7 @@
       row.appendChild(it); ss.push([it, on]);
     });
     card.appendChild(row);
-    var up = el('div', 'cc-up' + (o.prize ? ' prize' : ''), o.prize ? o.prize : o.up ? o.up + '단계가 열렸어요' : '별을 더 모아 봐요');   // prize — 12/11 끝판(10단계) 처음 깼을 때 아지트 소품
+    var up = el('div', 'cc-up' + (o.prize ? ' prize' : ''), o.prize ? o.prize : o.up ? o.up + '단계가 열렸어요' : o.need ? '별 셋을 모으면 ' + o.need + '단계가 열려요' : '별을 더 모아 봐요');   // prize — 12/11 끝판(10단계) 처음 깼을 때 아지트 소품
     card.appendChild(up);
     var tap = el('div', 'cc-tap', '누르면 결과 보기'); card.appendChild(tap);
     bg.appendChild(fx); bg.appendChild(card); document.body.appendChild(bg);

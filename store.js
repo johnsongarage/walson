@@ -78,7 +78,8 @@
   function kmShown(w) {
     if (!w || w.mode === 'time' || w.noRoute || w.logged === 'after') return 0;
     var km = Number(w.distanceKm) || 0, min = Number(w.durationMin) || 0;
-    if (km < 0.05 || !min || (Number(w.gapMin) || 0) > ROUTE_GAP_MAX * min) return 0;
+    if (km < 0.05 || !min) return 0;
+    if (w.gapKm == null && (Number(w.gapMin) || 0) > ROUTE_GAP_MAX * min) return 0;   // 12/11부터 끊긴 사이도 거리에 넣어서(gapKm) 그 전 산책만 가림
     return km;
   }
   function walkId(w) { return w ? String(w.endedAt || w.loggedAt || w.startedAt || w.date || '') : ''; }

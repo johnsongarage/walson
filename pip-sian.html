@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html { touch-action: manipulation; }</style>
+<title>작은 창 시험 — 왈슨</title>
+<!-- 12/11 가르시아 "갤럭시 팝업 보기 — 이것만 좀 풀렸어도" → "그래 봐 줘": 웹 앱은 팝업 창을 못 여니, 산책 화면을 영상처럼 그려
+     영상 작은 창(Picture-in-Picture)으로 띄우는 시험. 실제 산책 화면(walk.html·go.html)은 건드리지 않는다. 이 화면은 어디로도 보내지 않는다. -->
+<style>
+  :root { --bg: #fff6e2; --panel: #fffaf3; --ink: #4a3f35; --soft: #6b5d4e; --accent: #b8563a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 0; }
+  p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--soft); word-break: keep-all; text-align: center; max-width: 360px; }
+  canvas, video { width: min(100%, 360px); border-radius: 16px; box-shadow: 0 6px 18px rgba(74, 63, 53, 0.18); background: var(--panel); }
+  video { display: none; }
+  .btns { display: flex; flex-direction: column; gap: 10px; width: min(100%, 360px); }
+  button { height: 54px; border: 0; border-radius: 999px; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--accent); color: #fff; }
+  button.sub { background: transparent; border: 1.5px solid #c9b59d; color: var(--ink); font-size: 15px; height: 46px; }
+  button:disabled { opacity: 0.45; }
+  .log { width: min(100%, 360px); background: var(--panel); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: var(--soft); }
+  .log b { color: var(--ink); }
+</style>
+</head>
+<body>
+  <h1>작은 창 시험</h1>
+  <p>[시작]을 누른 뒤 [작게 띄우기]를 누르고 홈으로 나가 보세요. 다른 앱을 쓰는 동안 작은 창에서 시간이 맞게 가는지 봐 주세요. 위치는 받은 <b>횟수만</b> 세고, 좌표는 저장하지도 어디로 보내지도 않아요.</p>
+  <canvas id="cv" width="480" height="300"></canvas>
+  <video id="vd" muted playsinline autoplay></video>
+  <div class="btns">
+    <button type="button" id="start">시작</button>
+    <button type="button" id="pip" disabled>작게 띄우기</button>
+    <button type="button" class="sub" id="reset">처음부터</button>
+  </div>
+  <div class="log" id="log"></div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), vd = document.getElementById('vd');
+  var W = cv.width, H = cv.height, t0 = 0, dog = null, dogId = 'shiba';
+  var stat = { draws: 0, hiddenDraws: 0, maxGap: 0, last: 0, pipIn: 0, err: '' };
+  try { var st = JSON.parse(localStorage.getItem('petwalk_azit') || '{}'); if (st && /^[a-z_]{2,20}$/.test(st.dog || '')) dogId = st.dog; } catch (e) {}
+
+  function load(id) {
+    return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = 'icons/soft/' + id + '/pose9/stand.webp?v=39'; });
+  }
+  load(dogId).then(function (im) { return im || load('shiba'); }).then(function (im) { dog = im; draw(); });
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function clock(ms) { var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60); }
+
+  function draw() {
+    var now = Date.now();
+    if (stat.last) stat.maxGap = Math.max(stat.maxGap, now - stat.last);
+    stat.last = now; stat.draws++; if (document.hidden) stat.hiddenDraws++;
+    var walking = !!t0, t = now / 1000;
+    g.fillStyle = '#fffaf3'; g.fillRect(0, 0, W, H);
+    // 바닥 — 걷는 동안 점이 왼쪽으로 흘러감
+    var gy = H - 46;
+    g.fillStyle = '#f1e2c8'; g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = '#d9c3a0';
+    var off = walking ? (t * 60) % 40 : 0;
+    for (var x = -off; x < W; x += 40) { g.beginPath(); g.arc(x, gy + 22, 3, 0, 7); g.fill(); }
+    // 강아지 — 걸을 땐 통통
+    if (dog) {
+      var dh = 150, dw = dog.width * dh / dog.height, hop = walking ? Math.abs(Math.sin(t * 6)) * 10 : 0;
+      g.drawImage(dog, 34, gy - dh + 8 - hop, dw, dh);
+    }
+    // 시간
+    g.fillStyle = '#4a3f35'; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+    g.font = '800 64px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.fillText(walking ? clock(now - t0) : '00:00', W - 26, 120);
+    g.font = '700 22px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#6b5d4e';
+    g.fillText(walking ? '산책 중' : '시작 전', W - 28, 160);
+    g.font = '600 15px system-ui, sans-serif'; g.fillStyle = '#b8a48a';
+    g.fillText('왈슨', W - 28, 190);
+  }
+  // 그리기는 rAF가 아니라 타이머 — 다른 앱으로 나가면 rAF는 멈추지만 타이머는 느려져도 돈다(얼마나 느려지는지가 이 시험의 핵심)
+  setInterval(draw, 200);
+
+  var stream = cv.captureStream ? cv.captureStream(10) : null;
+  if (stream) { vd.srcObject = stream; vd.play().catch(function () {}); }
+
+  // 위치: 받은 횟수와 간격만 센다. 좌표는 읽지도, 저장하지도, 보내지도 않는다.
+  var geo = { id: null, n: 0, hiddenN: 0, last: 0, maxGap: 0, hiddenSince: 0, err: '' };
+  function geoStart() {
+    if (!navigator.geolocation) { geo.err = '이 브라우저는 위치를 못 받아요'; return; }
+    if (geo.id !== null) return;
+    geo.id = navigator.geolocation.watchPosition(function () {
+      var now = Date.now();
+      if (geo.last) geo.maxGap = Math.max(geo.maxGap, now - geo.last);
+      geo.last = now; geo.n++; if (document.hidden) geo.hiddenN++; geo.err = '';
+    }, function (e) { geo.err = e && e.code === 1 ? '위치 권한이 꺼져 있어요' : (e && e.message || '위치 오류'); show(); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  }
+  function geoStop() { if (geo.id !== null && navigator.geolocation) navigator.geolocation.clearWatch(geo.id); geo = { id: null, n: 0, hiddenN: 0, last: 0, maxGap: 0, hiddenSince: 0, err: '' }; }
+  var canPip = !!(document.pictureInPictureEnabled && vd.requestPictureInPicture) || typeof vd.webkitSetPresentationMode === 'function';
+  document.getElementById('start').addEventListener('click', function () {
+    if (!t0) t0 = Date.now();
+    geoStart();
+    this.textContent = '산책 중'; this.disabled = true;
+    document.getElementById('pip').disabled = !(stream && canPip);
+    vd.play().catch(function () {});
+    draw(); show();
+  });
+  document.getElementById('pip').addEventListener('click', function () {
+    stat.err = '';
+    vd.play().catch(function () {});
+    if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(function () {}); return; }
+    try {
+      if (vd.requestPictureInPicture) vd.requestPictureInPicture().catch(function (e) { stat.err = e && e.message || String(e); show(); });
+      else vd.webkitSetPresentationMode('picture-in-picture');
+    } catch (e) { stat.err = e && e.message || String(e); }
+    show();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    geoStop(); t0 = 0; stat = { draws: 0, hiddenDraws: 0, maxGap: 0, last: 0, pipIn: 0, err: '' };
+    var b = document.getElementById('start'); b.textContent = '시작'; b.disabled = false;
+    document.getElementById('pip').disabled = true; draw(); show();
+  });
+  vd.addEventListener('enterpictureinpicture', function () { stat.pipIn++; document.getElementById('pip').textContent = '작은 창 닫기'; show(); });
+  vd.addEventListener('leavepictureinpicture', function () { document.getElementById('pip').textContent = '작게 띄우기'; show(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { geo.hiddenSince = Date.now(); return; }
+    // 밖에 있다 돌아온 순간: 마지막 위치 이후 지난 시간도 '멈춘 시간' 후보로 본다
+    if (geo.id !== null && geo.last) geo.maxGap = Math.max(geo.maxGap, Date.now() - geo.last);
+    show();
+  });
+
+  function show() {
+    var L = [];
+    L.push('<b>이 휴대폰</b>: 영상 작은 창 ' + (canPip ? '됨' : '<b>안 됨</b>') + ' · 그림→영상 ' + (stream ? '됨' : '<b>안 됨</b>'));
+    L.push('작은 창 연 횟수 ' + stat.pipIn + (document.pictureInPictureElement ? ' (지금 열림)' : ''));
+    L.push('그린 횟수 ' + stat.draws + ' · 다른 앱 쓰는 동안 ' + stat.hiddenDraws);
+    L.push('가장 길게 멈춘 시간 ' + (stat.maxGap / 1000).toFixed(1) + '초 <span style="opacity:.7">(1초 안팎이면 작은 창 시간도 매끄럽게 감)</span>');
+    if (t0) {
+      L.push('<b>위치</b> 받은 횟수 ' + geo.n + ' · 다른 앱 쓰는 동안 ' + geo.hiddenN);
+      L.push('위치가 가장 길게 끊긴 시간 ' + Math.round(geo.maxGap / 1000) + '초 <span style="opacity:.7">(걸을 때 10초 안쪽이면 산책 기록 괜찮음)</span>');
+      if (geo.err) L.push('<b>위치 오류</b>: ' + geo.err.replace(/[<>&]/g, ''));
+    }
+    if (stat.err) L.push('<b>오류</b>: ' + stat.err.replace(/[<>&]/g, ''));
+    document.getElementById('log').innerHTML = L.join('<br>');
+  }
+  show();
+  setInterval(function () { if (!document.hidden) show(); }, 1000);
+})();
+</script>
+</body>
+</html>

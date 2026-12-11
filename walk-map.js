@@ -1,7 +1,7 @@
 // 산책 하나의 작은 지도(2026-12-08 가르시아 "배포하고 1번부터" — 산책 지도 '시간이 뼈대'(2번)의 다음: 남긴 자리 중심). 전역 window.WalsonWalkMap.
 //   WalsonWalkMap.has(산책)        → 그릴 것(길 조각·응가·소변·친구 자리)이 있는지
 //   WalsonWalkMap.mount(칸, 산책)  → 칸 안에 지도를 그린다(Leaflet은 처음 부를 때 받아 옴). 돌려주는 함수를 부르면 치움
-// 보이는 것: 화면을 켜 둔 동안 걸은 길 조각(routeBreaks에서 끊음 — 예전 기록은 한 줄) · 출발 점 · 응가·소변·친구 자리(산책 중 누른 그 자리, 옆에 시작부터 'N분').
+// 보이는 것: 화면을 켜 둔 동안 걸은 길 조각(routeBreaks에서 끊음 — 예전 기록은 한 줄, 끊긴 사이는 점선 12/11) · 출발 점 · 응가·소변·친구 자리(산책 중 누른 그 자리, 옆에 시작부터 'N분').
 // 움직이지 않는 그림 지도(끌기·확대 없음 — 아래 판을 밀 때 지도가 손가락을 뺏지 않게). 위치는 이 휴대폰 안에서만 쓰고,
 // 지도 그림을 받을 때 보는 지역이 지도 서버(OpenStreetMap)에 가는 건 다른 지도와 같다(privacy.html).
 (function () {
@@ -78,7 +78,11 @@
       if (window.WalsonMapTiles) WalsonMapTiles(map);
       else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
       var all = [], tags = [];
-      lines.forEach(function (l) { L.polyline(l, { color: '#b8563a', weight: 4, opacity: 0.9, interactive: false }).addTo(map); all = all.concat(l); });
+      lines.forEach(function (l, k) {
+        // 화면이 꺼져 있던 사이는 앞 조각 끝 → 다음 조각 처음을 점선으로(12/11 가르시아 "앱을 안 켠 구간은 점선으로 이어서")
+        if (k) L.polyline([lines[k - 1][lines[k - 1].length - 1], l[0]], { color: '#b8563a', weight: 3, opacity: 0.8, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(map);
+        L.polyline(l, { color: '#b8563a', weight: 4, opacity: 0.9, interactive: false }).addTo(map); all = all.concat(l);
+      });
       if (lines.length) L.circleMarker(lines[0][0], { radius: 5, color: '#fff', weight: 2, fillColor: '#b8563a', fillOpacity: 1, interactive: false }).addTo(map);
       KINDS.forEach(function (k) {
         pts(w[k[0]]).forEach(function (p) {
