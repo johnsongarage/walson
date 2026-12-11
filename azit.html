@@ -9008,7 +9008,12 @@
   var shellEl = document.querySelector('.shell'), sheetEl = $('sheet'), gripEl = $('sheet-grip'), sheetUp = false, sheetTop0 = 0;
   shellEl.classList.add('sheeted');
   function tabBarH() { var t = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'); return t ? t.getBoundingClientRect().height : 58; }
+  // 12/11 아이폰 "모델하우스가 빈 화면" — 판에 방 목록 한 줄만 남아(12/09 안내 상자 숨김) 손잡이를 톡 하면 빈 판이 방을 덮었다 →
+  // 판 내용이 방 아래 자리에 다 들어가면 올리지 않고 손잡이도 숨김
+  function sheetFits() { var room = shellEl.getBoundingClientRect().height - sheetTop0; return room > 0 && sheetEl.scrollHeight <= room + 8; }
   function setSheet(up) {
+    if (up && sheetFits()) up = false;
+    gripEl.style.visibility = sheetFits() && !up ? 'hidden' : '';
     sheetUp = !!up;
     sheetEl.style.top = (sheetUp ? 0 : sheetTop0) + 'px';
     gripEl.setAttribute('aria-expanded', String(sheetUp));
