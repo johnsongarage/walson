@@ -49,16 +49,16 @@
     { n: 6, menu: 4, conc: 2, visits: 13, pat: 8200, hint: 0.52, peek: 2, fever: 6, change: 1, friend: 2, goal: 10, lostOk: 2,
       news: { t: '친구 데려오기', d: '"초코랑 같은 걸로!" — 친구가 따라온 단골의 메뉴를 떠올려요', b: 'golden' },
       s3: ['친구 주문 다 맞히기', function (g) { return g.frN > 0 && g.frOk >= g.frN; }] },
-    { n: 7, menu: 4, conc: 2, visits: 14, pat: 8200, hint: 0.54, peek: 2, fever: 6, change: 1, friend: 1, goal: 10, lostOk: 2,
+    { n: 7, menu: 4, conc: 2, visits: 15, pat: 7600, hint: 0.6, peek: 2, fever: 6, change: 2, friend: 1, goal: 11, lostOk: 2, pro: 1,   // 12/11 가르시아 "단골 모드도 7단계부터 어렵게" — 고수 구간: 손님 더 · 기다림 짧게 · 힌트 늦게 · 입맛 변덕 둘
       news: { t: '닮은꼴 손님', d: '콩이와 꼭 닮은 솜이가 와요 — 얼굴보다 이름표를 봐요', b: 'maltese_long' },
       s3: ['닮은꼴 안 헷갈리기', function (g) { return g.twinN > 0 && g.twinBad === 0; }] },
-    { n: 7, menu: 4, conc: 2, visits: 14, pat: 7800, hint: 0.56, peek: 2, fever: 6, change: 1, friend: 1, lap: 1, goal: 10, lostOk: 2,
+    { n: 7, menu: 4, conc: 2, visits: 16, pat: 7300, hint: 0.64, peek: 2, fever: 6, change: 2, friend: 1, lap: 1, goal: 12, lostOk: 2, pro: 1,
       news: { t: '노트북 단골', d: '닥스가 가운데 자리에서 리필만 시켜요 — 안 지쳐도 차례는 지켜요', b: 'dachs' },
       s3: ['닥스 리필 다 기억', function (g) { return g.lapN > 0 && g.lapMem >= g.lapN; }] },
-    { n: 8, menu: 4, conc: 3, visits: 15, pat: 7800, hint: 0.6, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 11, lostOk: 2,
+    { n: 8, menu: 4, conc: 3, visits: 17, pat: 7000, hint: 0.68, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 13, lostOk: 2, pro: 1,
       news: { t: '산책 모임', d: '단골 셋이 한꺼번에 와요 — 세 자리가 꽉 차요', b: 'poodle_pompom' },
       s3: ['모임 손님 다 맞히기', function (g) { return g.grpN > 0 && g.grpOk >= g.grpN; }] },
-    { n: 10, menu: 4, conc: 3, visits: 18, pat: 6800, hint: 0.72, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 14, lostOk: 1, top: 1,   // 12/11 끝판(가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 기다림 짧게 · 힌트 더 늦게 · 놓친 손님 1마리까지 · 져도 느긋함 한 칸까지만
+    { n: 10, menu: 4, conc: 3, visits: 18, pat: 6800, hint: 0.72, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 14, lostOk: 1, top: 1, pro: 1,   // 12/11 끝판(가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 기다림 짧게 · 힌트 더 늦게 · 놓친 손님 1마리까지 · 져도 느긋함 한 칸까지만
       news: { t: '단골 총출동', d: '단골 열 마리가 다 와요 · 힌트는 늦게 · 수첩은 한 번 · 메뉴 단추 자리가 가끔 바뀌어요', b: 'frenchie' },
       s3: ['수첩·힌트 없이 통과', function (g) { return g.peeks === 0 && g.hintOk === 0; }] }
   ];

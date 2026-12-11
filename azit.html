@@ -1203,7 +1203,7 @@
 <script src="cafe-sound.js?v=8"></script>
 <script src="cafe-clear.js?v=2"></script>
 <script src="cafe-review.js?v=3"></script>
-<script src="cafe-regular.js?v=5"></script>
+<script src="cafe-regular.js?v=6"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -10420,6 +10420,7 @@
     RGS.seen[g.lv] = 1; RG.store(RGS);
     SHOP.intro = null; g.on = true; host.quiet = 0;
     shBanner(g.lv === 1 ? '단골 영업 시작!' : st.news.t + '!', true);
+    if (g.lv >= SH_PRO_LV && !RGS.pro) { RGS.pro = 1; RG.store(RGS); shBanner('여기부터 고수 구간!', true); }   // 12/11 단골 고수 구간 처음 한 번
     sayFor(host, '어서 오세요~', 1.6);
   }
   function rgPresent(id) { return SHOP.dogs.some(function (c) { return c.rg && c.rg.id === id && c.st !== 'out'; }); }
@@ -10811,7 +10812,7 @@
   }
   function rgGoalText() {   // [더보기] 속 — 그 단계 목표·별 조건
     var lv = RGS.pick, st = RG.stage(lv, RGS.ease);
-    return [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + lv + '단계 · 손님 ' + st.visits + '마리 · 만족 ' + st.goal + '마리 이상 · 놓친 손님 ' + st.lostOk + '마리까지' + (RGS.best[lv] ? ' · 최고 ' + RGS.best[lv] + '점' : ''),
+    return [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + lv + '단계' + (lv >= SH_PRO_LV ? ' 고수' : '') + ' · 손님 ' + st.visits + '마리 · 만족 ' + st.goal + '마리 이상 · 놓친 손님 ' + st.lostOk + '마리까지' + (RGS.best[lv] ? ' · 최고 ' + RGS.best[lv] + '점' : ''),
       '단골 ' + st.n + '마리 · 메뉴 ' + st.menu + '개 · 수첩 ' + st.peek + '번' + (st.fever ? ' · 기억 ' + st.fever + '연속이면 단골 파티' : ''),
       RG.starRules(lv).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · ')].join('\n');
   }
@@ -11107,7 +11108,7 @@
   function shLvRow() {
     var row = $('sx-lv'), reg = shMode() === 'reg', S = reg ? RGS : SH_SAVE; row.innerHTML = '';   // 단골 모드는 단계·별을 따로(RGS)
     if (S.lv > 1) for (var i = 1; i <= S.lv; i++) (function (n) {
-      var pro = !reg && n >= SH_PRO_LV, b = el('button', (n === S.pick ? 'on' : '') + (pro ? ' pro' : ''), String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (pro ? ' · 고수' : '') + (sn ? ' · 별 ' + sn + '개' : ''));
+      var pro = n >= SH_PRO_LV, b = el('button', (n === S.pick ? 'on' : '') + (pro ? ' pro' : ''), String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (pro ? ' · 고수' : '') + (sn ? ' · 별 ' + sn + '개' : ''));
       var ss = el('small', null, '★★★'.slice(0, sn) + '☆☆☆'.slice(sn)); if (!sn) ss.classList.add('no'); b.appendChild(ss);
       b.addEventListener('click', function () { S.pick = n; if (reg) RG.store(RGS); else shStore(); shLvRow(); shHud(); });
       row.appendChild(b);
