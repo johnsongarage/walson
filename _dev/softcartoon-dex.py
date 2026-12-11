@@ -1,7 +1,7 @@
 # 도감용 기본 한 장(⑬) 자르기 — 12/09 가르시아 "미용한 견종·기본 자세만 있는 견종 … 추후 도감에 쓰이도록"
 # 견종 기본 판 sian-ref/softcartoon/<견종>_base.webp 과 도감 전용 sian-ref/softcartoon/dex/<이름>.webp 을
 # 초록 빼고 잘라 icons/soft/dex/<이름>.webp 한 장씩. 자르는 규칙(key·trim·unmark)은 softcartoon-cut.py와 같게.
-#   python3 _dev/softcartoon-dex.py
+#   python3 _dev/softcartoon-dex.py [이름 …]   (이름을 주면 그것만 — 다 하면 몇 분 걸림)
 import os, glob, json
 import numpy as np
 from PIL import Image
@@ -15,7 +15,9 @@ files.update({os.path.basename(f)[:-len('_base.webp')]: f for f in glob.glob(os.
 files = {('dachs' if k == 'dachshund' else k): v for k, v in files.items()}
 out = os.path.join(ROOT, 'icons', 'soft', 'dex'); os.makedirs(out, exist_ok=True)
 info = {}
+import sys
 for name, f in sorted(files.items()):
+    if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
     rgb = unmark(np.asarray(Image.open(f).convert('RGB')))
     im = trim(Image.fromarray(key(rgb), 'RGBA'))
     if max(im.size) > 800: im.thumbnail((800, 800), Image.LANCZOS)

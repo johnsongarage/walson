@@ -43,7 +43,7 @@
     fxBus = ctx.createGain(); fxBus.gain.value = 0.5; fxBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
     loadClips();
-    document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (playing) ctx.resume(); });
+    document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (playing && !held) ctx.resume(); });
     return true;
   }
   function ramp(p, v, t, dur) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + dur); }
@@ -157,7 +157,10 @@
   }
   function live() { if (!ctx) return false; if (ctx.state === 'suspended') ctx.resume(); return true; }
 
+  var held = false;   // 일시정지(12/11) — 다른 앱에서 돌아와도 멈춘 채
   var S = {
+    pause: function () { held = true; if (ctx) ctx.suspend(); },
+    resume: function () { held = false; if (ctx && playing) ctx.resume(); },
     start: function () {   // 영업 시작 — 잔잔한 음악이 스며듦
       if (!init()) return;
       if (ctx.state === 'suspended') ctx.resume();
