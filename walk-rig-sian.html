@@ -61,10 +61,14 @@
   <pre id="prompt" class="box" style="white-space:pre-wrap;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,monospace"></pre>
 
   <h2>④ 받은 부품 판으로 걷기</h2>
-  <p class="note">받은 판을 바탕을 빼고 몸·다리 넷으로 나눠(가장 큰 조각 = 몸, 다음 넷 = 왼쪽부터 다리), 다리를 몸 뒤에 붙여 걸려요. 다른 판은 [판 올리기]로.</p>
+  <p class="note">받은 판을 바탕을 빼고 몸·다리 넷으로 나눠(가장 큰 조각 = 몸, 다음 넷 = 왼쪽부터 다리), 다리를 몸 뒤에 붙여 걸려요. 긴 다리 판(조각 아홉 — 위 줄 허벅지·위팔, 아래 줄 아랫다리)을 올리면 저절로 무릎이 굽는 조립으로 바뀌어요. 다른 판은 [판 올리기]로.</p>
   <div class="row"><span>다리 크기</span><input id="p-leg" type="range" min="0.3" max="1" step="0.01" value="0.55"><span id="p-legv"></span></div>
-  <div class="row"><span>땅 높이</span><input id="p-gnd" type="range" min="1" max="1.45" step="0.01" value="1.2"><span id="p-gndv"></span></div>
+  <div class="row"><span>땅 높이</span><input id="p-gnd" type="range" min="1" max="2.2" step="0.01" value="1.2"><span id="p-gndv"></span></div>
+  <div class="row"><span>엉덩이 축</span><input id="p-hip" type="range" min="0.5" max="1" step="0.01" value="0.8"><span id="p-hipv"></span> <small>긴 다리 판만</small></div>
+  <div class="row"><span>무릎 굽힘</span><input id="p-str8" type="range" min="0.85" max="1" step="0.005" value="0.97"><span id="p-str8v"></span></div>
+  <div class="row"><span>발 들기</span><input id="p-lift" type="range" min="0.05" max="0.35" step="0.01" value="0.16"><span id="p-liftv"></span></div>
   <div class="row" id="p-opts"><label class="chip" style="display:inline-block">판 올리기<input id="p-file" type="file" accept="image/*" hidden></label></div>
+  <p class="note" id="p-kind"></p>
   <div class="grid4" id="parts"></div>
   <div class="grid4 tiny" id="parts-tiny"></div>
 
@@ -411,7 +415,7 @@
 
   // ── ④ 받은 부품 판 조립(12/07 가르시아 받은 판 "이건데") ──
   // 몸 상자 기준 비율: 다리 가운데 x(가까운 뒤·먼 뒤·가까운 앞·먼 앞), 다리 키(몸 키 대비 PL.leg), 땅(몸 위에서 몸 키 × PL.gnd), 축 = 다리 위에서 35%
-  var PL = { leg: 0.55, gnd: 1.2, xs: [0.19, 0.28, 0.67, 0.74] };
+  var PL = { leg: 0.55, gnd: 1.2, xs: [0.19, 0.28, 0.67, 0.74], hip: 0.8, straight: 0.97, lift: 0.16 };   // hip·straight·lift — 긴 다리 판만(엉덩이 축 높이 · 선 다리 펴짐 · 발 드는 높이)
   var PK = null;   // { body: {c, x, y, w, h}, legs: [{c, w, h}] }
   function keyParts(im) {
     var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -451,7 +455,18 @@
       }
       cg.putImageData(cd, 0, 0); return { c: cc, x: x0, y: y0, w: w, h: h };
     }
-    var body = cut(comps[0], 3), legs = comps.slice(1, 5).sort(function (u, v) { return u.x0 - v.x0; }).map(function (o) { return cut(o, 3); });
+    var body = cut(comps[0], 3);
+    // 긴 다리 판(12/11): 몸 + 다리마다 위·아래 두 조각 = 아홉 — 여덟 조각이 위 줄·아래 줄로 나뉘면 무릎이 굽는 조립
+    var big = comps.slice(1).filter(function (o) { return o.n > comps[1].n * 0.12; });
+    if (big.length >= 8) {
+      var e8 = big.slice(0, 8).sort(function (u, v) { return (u.y0 + u.y1) - (v.y0 + v.y1); });
+      var up = e8.slice(0, 4), lo = e8.slice(4), upY = Math.max.apply(null, up.map(function (o) { return o.y1; })), loY = Math.min.apply(null, lo.map(function (o) { return o.y0; }));
+      if (loY > upY - 4) {
+        var byX = function (u, v) { return u.x0 - v.x0; };
+        return { body: body, long: true, uppers: up.sort(byX).map(function (o) { return cut(o, 3); }), lowers: lo.sort(byX).map(function (o) { return cut(o, 3); }) };
+      }
+    }
+    var legs = comps.slice(1, 5).sort(function (u, v) { return u.x0 - v.x0; }).map(function (o) { return cut(o, 3); });
     return { body: body, legs: legs };
   }
   var LEG_ORDER = [   // 판 차례(왼→오: 가까운 뒤 · 먼 뒤 · 가까운 앞 · 먼 앞)와 걸음 차례
@@ -473,13 +488,34 @@
       g.save(); g.translate(px, py); g.rotate(th); g.scale(1, sy); g.translate(-px, -py);
       g.drawImage(P2.c, cx - lw / 2, top, lw, lh); g.restore();
     }
-    leg(1); leg(3); leg(0); leg(2);   // 먼 다리 → 가까운 다리 → 몸(다리 윗부분은 다 몸 뒤로)
+    if (PK.long) { [1, 3, 0, 2].forEach(function (j) { longLeg(g, j, t, B, gnd, bob / k); }); }
+    else { leg(1); leg(3); leg(0); leg(2); }   // 먼 다리 → 가까운 다리 → 몸(다리 윗부분은 다 몸 뒤로)
     g.save(); g.translate(B.w / 2, gnd * 0.5); g.rotate(tilt); g.translate(-B.w / 2, -gnd * 0.5);
     g.drawImage(B.c, 0, 0); g.restore();
     g.restore();
   }
+  // 긴 다리 한 쪽(12/11 가르시아 "긴다리강아지들을 실험할 단계"): 엉덩이(어깨) 축 → 위 조각 → 무릎 → 아래 조각 → 발. 발 자리를 먼저 정하고 두 마디로 맞춤(ik)
+  // 조각 안 축 자리: 위 조각은 위에서 LK.up(숨는 윗부분 아래 — 엉덩이), 아래 끝에서 LK.knee 위가 무릎 · 아래 조각은 위에서 LK.knee가 무릎, 맨 아래가 발바닥
+  var LK = { up: 0.33, knee: 0.1 };
+  function longLeg(g, j, t, B, gnd, bobU) {
+    var L = LEG_ORDER[j], U = PK.uppers[j], D = PK.lowers[j];
+    var hipY = B.h * PL.hip + bobU, aI = U.h * (1 - LK.up - LK.knee), bI = D.h * (1 - LK.knee), need = (gnd - hipY) / PL.straight;
+    var s = need / (aI + bI), a = aI * s, b = bI * s, hx = PL.xs[j] * B.w;
+    var S = KSTR * need * 0.9, u = ((t - L.off) % 1 + 1) % 1, fx, fy = gnd, lift = 0;
+    if (u < DUTY) fx = S / 2 - S * (u / DUTY);
+    else { var s2 = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s2); fx = -S / 2 + S * e; lift = PL.lift * need * Math.sin(Math.PI * s2); }
+    var f = { x: hx + fx, y: fy - lift }, r = { x: hx, y: hipY };
+    var kn = ik(r, f, a, b, !L.front);   // 뒷다리 무릎은 앞으로, 앞다리는 뒤로 굽음
+    function seg(P, x0, y0, x1, y1, topK, len) {   // 조각을 (x0,y0)→(x1,y1)에 세워 그림 — topK = 조각 위에서 축까지 비율
+      var ang = Math.atan2(x1 - x0, y1 - y0), sc = len / ((1 - topK - (P === U ? LK.knee : 0)) * P.h), w = P.w * sc, h = P.h * sc;
+      g.save(); g.translate(x0, y0); g.rotate(-ang); g.drawImage(P.c, -w / 2, -topK * h, w, h); g.restore();
+    }
+    seg(D, kn.x, kn.y, f.x, f.y, LK.knee, b);   // 아래 조각 먼저 — 위 끝이 위 조각 아래로 들어감
+    seg(U, r.x, r.y, kn.x, kn.y, LK.up, a);
+  }
   function pframe(c, t, opt) {
     var g = c.getContext('2d'), w = c.width, h = c.height, s = opt.hh / (100 * PL.gnd);
+    if (PK && opt.x == null) s = Math.min(s, w * 0.8 / (100 * PK.body.w / PK.body.h));   // 몸이 긴 판은 옆으로 넘치지 않게
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     if (opt.ground) { g.strokeStyle = 'rgba(91,59,40,.25)'; g.lineWidth = DPR; g.setLineDash([6 * DPR, 6 * DPR]); g.lineDashOffset = opt.scroll || 0; g.beginPath(); g.moveTo(0, opt.gy + 1); g.lineTo(w, opt.gy + 1); g.stroke(); g.setLineDash([]); }
     g.translate(opt.x != null ? opt.x : w / 2, opt.gy); g.scale(s, s); partsDraw(g, t);
@@ -493,15 +529,22 @@
     var im = new Image();
     im.onload = function () {
       var r = keyParts(im); if (!r) { alert('조각을 다섯(몸 + 다리 넷) 못 찾았어요.'); return; }
+      var gi = document.getElementById('p-gnd'); gi.value = r.long ? 1.75 : 1.2; pv();   // 긴 다리 판은 땅을 더 아래로
+      var kind = document.getElementById('p-kind'); if (kind) kind.textContent = r.long ? '긴 다리 판 — 몸 + 위·아래 조각 여덟(무릎 굽힘)' : '짧은 다리 판 — 몸 + 다리 넷';
       PK = r; var g = psheet.getContext('2d'); g.clearRect(0, 0, psheet.width, psheet.height);
       var s3 = Math.min(psheet.width / im.width, psheet.height / im.height); g.drawImage(im, 0, 0, im.width * s3, im.height * s3);
     };
     im.src = src;
   }
-  loadSheet('sian-ref/walk-rig/parts_v1_src.webp');
+  var qs = /[?&]sheet=([^&]+)/.exec(location.search);
+  loadSheet(qs ? decodeURIComponent(qs[1]) : 'sian-ref/walk-rig/parts_v1_src.webp');
   document.getElementById('p-file').addEventListener('change', function (e) { var f = e.target.files[0]; if (f) loadSheet(URL.createObjectURL(f)); });
-  function pv() { PL.leg = +document.getElementById('p-leg').value; PL.gnd = +document.getElementById('p-gnd').value; document.getElementById('p-legv').textContent = PL.leg.toFixed(2); document.getElementById('p-gndv').textContent = PL.gnd.toFixed(2); }
-  ['p-leg', 'p-gnd'].forEach(function (id) { document.getElementById(id).addEventListener('input', pv); }); pv();
+  function pv() {
+    PL.leg = +document.getElementById('p-leg').value; PL.gnd = +document.getElementById('p-gnd').value; document.getElementById('p-legv').textContent = PL.leg.toFixed(2); document.getElementById('p-gndv').textContent = PL.gnd.toFixed(2);
+    PL.hip = +document.getElementById('p-hip').value; PL.straight = +document.getElementById('p-str8').value; PL.lift = +document.getElementById('p-lift').value;
+    document.getElementById('p-hipv').textContent = PL.hip.toFixed(2); document.getElementById('p-str8v').textContent = PL.straight.toFixed(3); document.getElementById('p-liftv').textContent = PL.lift.toFixed(2);
+  }
+  ['p-leg', 'p-gnd', 'p-hip', 'p-str8', 'p-lift'].forEach(function (id) { document.getElementById(id).addEventListener('input', pv); }); pv();
   var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = '자른 자리 보기'; b.setAttribute('aria-pressed', 'false');
   b.addEventListener('click', function () { SHOW_CUT = !SHOW_CUT; b.setAttribute('aria-pressed', String(SHOW_CUT)); });
   document.getElementById('opts').appendChild(b);

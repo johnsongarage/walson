@@ -39,7 +39,7 @@ Square image (1:1), generous empty margin around and between the parts.
 - 무릎이 굽어야 해서 다리마다 두 조각(위 = 허벅지·위팔, 아래 = 아랫다리~발) — 네 칸 × 두 줄, 몸까지 아홉 조각.
 - 위 조각은 위로 절반 더 그려 몸 뒤에 숨기고, 아래 조각 위 끝은 둥글고 조금 넓게(위 조각 아래로 들어감).
 - 짧은 판에서 배운 것 반영: 다리 길이는 몸통 키쯤(강아지 전체 키만큼 길게 그리지 않음) · 발은 옆에서 본 모양, 발가락 오른쪽.
-- 조립(무릎 굽히기)은 판을 받으면 만든다.
+- 조립(무릎 굽히기)은 시안 ④에 있음(12/11) — 판을 올리면 조각 아홉을 위 줄·아래 줄로 나눠 알아서 바꿈. 축 자리는 위 조각 위에서 33%(숨는 윗부분 아래)·무릎은 위 조각 아래 끝 10% 위 = 아래 조각 위 10%(`LK`). 받은 판이 이 비율과 다르면 `LK`만 고친다. 가짜 판으로만 시험함 — 진짜 판은 아직.
 
 ```
 Use the dog in the FIRST attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same proportions, same coat colors and markings.
