@@ -40,6 +40,11 @@
   var WALK_RULES = {
     maxAccuracyM: 50,      // 이보다 부정확한 GPS 점은 버림(튀는 점 때문에 거리가 부풀려지는 것 방지)
     maxWalkSpeedKmh: 15,   // 이보다 빠른 구간(차/자전거)은 산책 거리·발도장에서 뺌
+    // 자전거(12/11 가르시아 "자전거로 아주 먼 거리를 이동한 것도 빼는 기준"): 한 구간만 보면 사람 뛰기와 겹쳐서, 앞뒤 1분씩 이어 걸은 평균으로 본다 —
+    //   강아지 산책은 보통 시속 3~6km, 같이 뛰어도 10km 안팎이라 2분 평균이 12km를 넘으면 자전거·킥보드로 보고 그 구간을 거리·발도장에서 뺌
+    bikeKmh: 12, bikeWindowMs: 60 * 1000, bikeMinMs: 45 * 1000,
+    // 화면이 꺼져 있던 구간은 길을 모르니 곧은 거리 ÷ 끊긴 시간으로 — 시속 8km를 넘으면(곧은 줄이라 실제는 더 빠름) 자전거·차로 보고 뺌
+    gapMaxKmh: 8,
     minRewardMinutes: 5    // 이보다 짧은 산책은 기록만 남고 보상 횟수엔 안 들어감 — 거리(예전 200m)는 안 본다(12/08 가르시아 "2번으로 가자": 시간이 뼈대)
   };
   // 화면 꺼짐(2026-09-26) · 주머니 산책(2026-11-16): 모바일 브라우저는 화면이 꺼지거나 다른 앱으로 가면 위치를 못 받는다.
@@ -85,6 +90,18 @@
     var hours = (b.t - a.t) / 3600000;
     return hours > 0 && haversineKm(a.c, b.c) / hours > WALK_RULES.maxWalkSpeedKmh;
   }
+  // i번째 점에서 끝나는 구간이 '이어서 빠른' 구간인지(자전거 — 12/11): 끊김 없이 이어진 점들로 앞뒤 bikeWindowMs씩(liveOnly면 뒤로만 1.5배) 평균 빠르기
+  function sustainedFast(samples, i, liveOnly) {
+    var t = samples[i].t, w = WALK_RULES.bikeWindowMs, lo = i - 1, hi = i;
+    var back = liveOnly ? w * 1.5 : w;
+    while (lo > 0 && samples[lo].t - seenT(samples[lo - 1]) <= GAP_MS && t - samples[lo - 1].t <= back) lo--;
+    if (!liveOnly) while (hi < samples.length - 1 && samples[hi + 1].t - seenT(samples[hi]) <= GAP_MS && samples[hi + 1].t - t <= w) hi++;
+    var ms = samples[hi].t - samples[lo].t;
+    if (ms < WALK_RULES.bikeMinMs) return false;
+    var km = 0;
+    for (var k = lo + 1; k <= hi; k++) km += haversineKm(samples[k - 1].c, samples[k].c);
+    return km / (ms / 3600000) > WALK_RULES.bikeKmh;
+  }
   // samples: [{ c: [lat,lng], t: ms }] → 걷는 속도 구간만 합친 거리와 그 구간의 점들(발도장 판정용)
   function analyzeWalk(samples) {
     var walkKm = 0, fastKm = 0, gapKm = 0, walkingPoints = [];
@@ -93,9 +110,9 @@
       var km = haversineKm(a.c, b.c), hours = (b.t - a.t) / 3600000;
       if (hours <= 0) continue;
       // 끊긴 구간(화면이 꺼졌거나 다른 앱) — 12/11 가르시아 "앱을 안 켠 구간은 점선으로 잇고 거리에 포함": 앞뒤 두 점 사이 곧은 거리를 넣는다
-      //   (12/08 '거리에 안 넣음' 번복 · 실제로 걸은 길보다 짧게 잡힘 · 걷는 속도보다 빠르면 차를 탄 것으로 보고 뺌). 발도장 판정 점엔 안 넣음
-      if (b.t - seenT(a) > GAP_MS) { if (km / hours <= WALK_RULES.maxWalkSpeedKmh) { gapKm += km; walkKm += km; } continue; }
-      if (km / hours > WALK_RULES.maxWalkSpeedKmh) fastKm += km;
+      //   (12/08 '거리에 안 넣음' 번복 · 실제로 걸은 길보다 짧게 잡힘 · gapMaxKmh보다 빠르면 자전거·차로 보고 뺌). 발도장 판정 점엔 안 넣음
+      if (b.t - seenT(a) > GAP_MS) { if (km / hours <= WALK_RULES.gapMaxKmh) { gapKm += km; walkKm += km; } else fastKm += km; continue; }
+      if (km / hours > WALK_RULES.maxWalkSpeedKmh || sustainedFast(samples, i)) fastKm += km;
       else { walkKm += km; walkingPoints.push(a.c, b.c); }
     }
     return { walkKm: walkKm, fastKm: fastKm, gapKm: gapKm, walkingPoints: walkingPoints };
@@ -276,7 +293,8 @@
     if (dropSpike()) { notifyFix(true); saveActiveRoute(false); return; }
     if (routeSamples.length >= 2) {
       var prev = routeSamples[routeSamples.length - 2], cur = routeSamples[routeSamples.length - 1];
-      var gap = cur.t - seenT(prev), fast = isFastSegment(prev, cur), segKm = haversineKm(prev.c, cur.c);
+      var gap = cur.t - seenT(prev), segKm = haversineKm(prev.c, cur.c);
+      var fast = gap > GAP_MS ? segKm / (gap / 3600000) > WALK_RULES.gapMaxKmh : (isFastSegment(prev, cur) || sustainedFast(routeSamples, routeSamples.length - 1, true));
       if (gap > GAP_MS) {
         walkGapMs += gap;
         var gapMin = Math.max(1, Math.round(gap / 60000));
