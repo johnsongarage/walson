@@ -1546,6 +1546,8 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 
 ## C20안 — 시험 전, 서버는 C19 (12/11 가르시아 "작업은 서버프롬프트를 다듬는거야 — 많은 견종이 들어와도 한 프롬프트로 커버" )
 
+12/11 추가 2: 베들링턴이 또 어른 비율(머리 1/3) — 원인은 비율이 우선순위 맨 끝 "5) 화풍"에 묶여 얼굴 닮음(1번)에 져서. → 비율을 우선순위 밖 "절대 고정 틀"로 빼고, 잴 수 있는 기준(정수리~턱 = 턱~발끝, 앞다리 = 머리 높이 1/3, 목 안 보임) + 확인 줄.
+
 12/11 추가: 베들링턴 귀 끝에 사진에 없는 술(태슬) → EARS 끝 처리 + "NO BREED EXTRAS"(견종 이름은 힌트일 뿐, 사진에 없는 견종 특징 금지) · 긴 얼굴이 몸·다리까지 늘림 → 긴 얼굴은 머리만 길게, 머리 45~50% 유지.
 
 12/10~11 견종 기본 그림(골든·요크·보더콜리·치와와·장모치와와·말티푸·시바)은 "golden_base를 고쳐서 이 견종으로"로 뽑아 톤이 맞았다 — 글만으로는 선 두께·채색이 그림마다 흔들렸다. 그 배운 점을 서버 프롬프트로:
@@ -1569,6 +1571,8 @@ PRIORITY ORDER - when two rules pull against each other, the earlier one wins:
 3) its outline: age, haircut, fur volume, ears, body build, tail
 4) clothes it wears
 5) the cartoon style, taken from the second image
+The chibi BODY PROPORTIONS are NOT part of this list and never give way to any rule above: every dog - long-faced, long-legged, tall, slim, big or adult - is drawn on the same chibi frame as the second image. Likeness lives inside that frame: the face, colors, ears and coat are copied from the photo, but the head size, body length and leg length always come from the chibi frame.
+CHIBI FRAME (measure it before you finish): from the top of the head (with ears and head fur) down to the bottom of the chin is about the same height as from the chin down to the bottom of the paws. The front legs below the chest are short - about one third of the head's height. The body is a short round bean, about as long as the head is wide. The neck is hidden under the head. Never realistic dog proportions, never a long neck, never long thin legs.
 
 STEP 1 - STUDY THE PHOTO FIRST (silently, write nothing). Find what makes THIS dog look like itself and different from a typical dog of its breed. For each part below, note its exact shape, size compared with the face, angle and color. Ignore the background, the lighting and anything the dog is not wearing.
 
@@ -1629,6 +1633,7 @@ FINAL CHECK before you finish - compare your drawing with the photo and fix anyt
 - Shiba-type plush coat: cheeks are one smooth rounded bulge on each side, no fur tufts poking out of the cheek outline?
 - A clean cartoon, not a photo-like painting?
 - No white border or sticker rim around the dog - the dark outline sits right on the green?
+- CHIBI FRAME measured: top of head to chin about the same as chin to paws? Front legs about one third of the head's height? No long neck, no long legs - even for a long-faced, tall or slim breed? Same head-to-body ratio as the second image?
 - Head about half the total height, bean body, stubby legs (thick for big dogs), fur only on the outline?
 - Soft gradient shading gives the head and body a round 3D volume - not flat, not photographic?
 - Both eyes exactly the same color (the best-lit eye's color)? Head 45-50% of height even for a big dog? Both eyes and the nose facing the viewer? A shaved body still a short round bean, not thin or cat-like? An adult still looks adult?
