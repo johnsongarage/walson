@@ -1200,7 +1200,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
 <script src="cafe-intro.js?v=10"></script>
-<script src="cafe-sound.js?v=8"></script>
+<script src="cafe-sound.js?v=9"></script>
 <script src="cafe-clear.js?v=2"></script>
 <script src="cafe-review.js?v=4"></script>
 <script src="cafe-regular.js?v=6"></script>
@@ -10081,7 +10081,7 @@
 
   // ── 시계(step에서) ──
   function shopTick(dt) {
-    if (!SHOP.pt) return;
+    if (!SHOP.pt || SHOP.paused) return;   // 일시정지 동안 시계·손님 그대로
     if (SHOP.intro) shIntroTick(dt);
     else if (SHOP.g && SHOP.g.on) shGameTick(dt);
     shCustTick(dt);
@@ -10339,7 +10339,7 @@
     g.feverSay = { txt: pick(['잠깐 쉬어! 내가 할게', '넌 좀 쉬어, 꼬리로 다 낼게!', '쉬고 있어, 금방 끝내!', '손 놓고 구경해!']), t0: nowSec() };   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
     if (!g.shotLock) g.shotAt = g.t + 700 + pre;   // 결과 카드 사진 — 날아오르는 순간
   }
-  function shFeverUI(on) { var b = $('sh-btns'), ga = $('sh-gauge'), fv = $('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(SHOP.g && SHOP.g.on && SHOP.g.ready)) fv.hidden = true; }
+  function shFeverUI(on) { var q = $('sh-quit'); if (q) q.disabled = !!on; var b = $('sh-btns'), ga = $('sh-gauge'), fv = $('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(SHOP.g && SHOP.g.on && SHOP.g.ready)) fv.hidden = true; }
   function shTitle(g) {
     if (g.hair >= 3) return ['털 반 파이 반', '셰프의 털이 듬뿍 — 손님은 몰랐다'];
     if (g.fevers >= 2) return ['꼬리콥터 바리스타', '꼬리로 커피를 내렸다'];
@@ -10402,8 +10402,22 @@
     var pk = R.pick(ctx);
     R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: pk.who || who, tag: pk.tag, tone: pk.tone, dish: 'icons/soft/shop/' + mi.img + '.webp', line: pk.line, score: R.scoreOf(ctx), onDone: next });
   }
+  // 일시정지(12/11 가르시아 "게임을 중단하는 기능도" → 일시정지): 위 막대 [멈춤] → 시계·손님 기다림이 멈추고 창 [계속하기]·[그만두기] · 다른 앱으로 가면 저절로 멈춤
+  //   피버(꼬리콥터 감상) 동안은 멈춤 단추가 쉼 — 꼬리콥터·줌은 실제 시각으로 돌아서
+  function shPause() {
+    var g = SHOP.g; if (SHOP.paused || !g || !g.on || g.t < g.feverEnd) return;
+    SHOP.paused = true; shSnd('pause');
+    var pv = $('sh-pause'); if (pv) pv.hidden = false;
+  }
+  function shResume() {
+    if (!SHOP.paused) return;
+    SHOP.paused = false; var pv = $('sh-pause'); if (pv) pv.hidden = true;
+    shSnd('resume'); kick();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && SHOP && SHOP.g && SHOP.g.on) shPause(); });
   function shQuit() {   // 그만두기 — 점수·단계는 남기지 않고 처음 카드로
     var g = SHOP.g; if (!SHOP.intro && !(g && g.on)) return;
+    if (SHOP.paused) { SHOP.paused = false; var pv = $('sh-pause'); if (pv) pv.hidden = true; shSnd('resume'); }
     if (g) { g.on = false; g.quit = true; }
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
@@ -11308,7 +11322,11 @@
       '.shopbar { display: flex; align-items: center; gap: 6px; }',
       'a.shop-edit { display: inline-flex; align-items: center; text-decoration: none; }',
       '.shop-quit { flex: none; margin-left: auto; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; }',
-      '.shop-quit[hidden] { display: none; }',
+      '.shop-quit[hidden] { display: none; }', '.shop-quit:disabled { opacity: .4; }',
+      '.shpause { position: fixed; inset: 0; z-index: 1350; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(var(--shadow-rgb), .55); }', '.shpause[hidden] { display: none; }',
+      '.shpause-c { width: min(300px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px 18px 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); text-align: center; }',
+      '.shpause-t { font: 900 20px Pretendard, sans-serif; }', '.shpause-p { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }',
+      '.shpause-q { height: 44px; border: 0; background: none; color: var(--ink-soft); font: 700 16px Pretendard, sans-serif; text-decoration: underline; }',
       '.shop-snd { flex: none; margin-left: 6px; height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px Pretendard, sans-serif; line-height: 1; white-space: nowrap; }',
       '.shop-snd[aria-pressed="true"] { color: var(--ink-soft); background: var(--bg); }',   // 소리 끔 — 흐리게(12/09 가르시아 "사운드 on/off")
       '.shop-quit[hidden] + .shop-snd { margin-left: auto; }',
@@ -11514,13 +11532,16 @@
     var stage = $('stage'), shell = stage.parentNode;
     var bar = el('div', 'shopbar'), back = el('a', 'shop-back', '‹ 아지트'); back.href = 'azit.html';
     bar.appendChild(back); bar.appendChild(el('b', 'shop-t', shName())); var lvb = el('span', 'shop-lv', ''); lvb.id = 'sh-lv'; bar.appendChild(lvb);
-    var qb = el('button', 'shop-quit', '그만두기'); qb.type = 'button'; qb.id = 'sh-quit'; qb.hidden = true; bar.appendChild(qb);   // 12/08 가르시아 "게임 그만두기 버튼"
+    var qb = el('button', 'shop-quit', '멈춤'); qb.type = 'button'; qb.id = 'sh-quit'; qb.hidden = true; qb.setAttribute('aria-label', '잠깐 멈춤'); bar.appendChild(qb);   // 12/08 그만두기 → 12/11 일시정지(그만두기는 멈춤 창 안에)
     bar.appendChild(shFxBtn());   // 피버 연출 끄기(12/11)
     if (window.WalsonCafeSound) bar.appendChild(WalsonCafeSound.button());   // 소리 끄기 — 이 휴대폰에 기억
-    qb.addEventListener('click', function () {   // 두 번 눌러야 — 주문 단추 누르다 잘못 닿아도 판이 안 끝나게
-      if (!qb.classList.contains('sure')) { qb.classList.add('sure'); qb.textContent = '한 번 더 누르면 그만'; clearTimeout(qb.t); qb.t = setTimeout(function () { qb.classList.remove('sure'); qb.textContent = '그만두기'; }, 2500); return; }
-      clearTimeout(qb.t); qb.classList.remove('sure'); qb.textContent = '그만두기'; shQuit();
-    });
+    qb.addEventListener('click', shPause);
+    var pz = el('div', 'shpause'); pz.id = 'sh-pause'; pz.hidden = true; pz.setAttribute('role', 'dialog'); pz.setAttribute('aria-modal', 'true');
+    var pc = el('div', 'shpause-c'); pc.appendChild(el('b', 'shpause-t', '잠깐 멈췄어요')); pc.appendChild(el('p', 'shpause-p', '시계도 손님도 기다려요'));
+    var pgo = el('button', 'sx-go', '계속하기'); pgo.type = 'button'; pgo.addEventListener('click', shResume); pc.appendChild(pgo);
+    var pq = el('button', 'shpause-q', '그만두기'); pq.type = 'button'; pq.addEventListener('click', shQuit); pc.appendChild(pq);
+    pz.appendChild(pc); document.body.appendChild(pz);
+    ['pointerdown', 'touchstart'].forEach(function (ev) { pz.addEventListener(ev, function (e) { e.stopPropagation(); }); });
     var blk = el('div', 'shblock'); blk.id = 'sh-block'; blk.hidden = true; document.body.appendChild(blk);
     ['pointerdown', 'touchstart', 'click'].forEach(function (ev) { blk.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
     var hud = el('div', 'shophud');
