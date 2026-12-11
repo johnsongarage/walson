@@ -1214,7 +1214,7 @@
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=9"></script>
 <script src="cafe-clear.js?v=3"></script>
-<script src="cafe-review.js?v=6"></script>
+<script src="cafe-review.js?v=7"></script>
 <script src="cafe-regular.js?v=6"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -11735,7 +11735,8 @@
       '.sr-row { display: flex; gap: 8px; width: 100%; max-width: 360px; }',
       '.sr-row button, .sr-again { flex: 1; height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--line); font: 800 16px Pretendard, sans-serif; }',
       '.sr-row button:disabled { opacity: .55; }',
-      '.sr-again { flex: none; width: 100%; max-width: 360px; background: var(--hl); color: var(--hl-ink); }'
+      '.sr-again { flex: none; width: 100%; max-width: 360px; background: var(--hl); color: var(--hl-ink); }',
+      '.sr-back { height: 40px; padding: 0 12px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }'
     ].join('\n');
     document.head.appendChild(st);
     // 12/11 가르시아 "아지트 처음 오면 멍카페는 피크타임(러시)이 기본" — 멍카페에 들어올 때마다 러시로 시작(지난번 단골을 골랐어도). 한 번 들어온 뒤 탭으로 고른 건 그 판 동안 그대로
@@ -11828,7 +11829,7 @@
     gm.addEventListener('click', function () { var o = gl.hidden; gl.hidden = !o; gm.setAttribute('aria-expanded', String(o)); gm.textContent = o ? '접기' : '더보기'; });
     var go = el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
-    rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
+    rs.addEventListener('click', function () { $('shopx').hidden = true; $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창만 닫고 아래 결과로 — 예전엔 처음 판(영업 시작)으로 바꿔 가운데 띄워서 판이 끝나 버린 것처럼 보였음(12/11 가르시아 "짤 구경하려는데 게임 종료가 되버리네")
     var cx = el('button', 'sx-x'); cx.type = 'button'; cx.id = 'sx-x'; cx.hidden = true; cx.setAttribute('aria-label', '닫기');   // 영업 종료 창 닫기(12/09 가르시아 "종료하면 화면닫기 버튼도") — 처음 판(영업 시작)으로
     cx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; card.insertBefore(cx, card.firstChild);
     cx.addEventListener('click', function () { if ($('sx-card').classList.contains('end')) shCover(null); else location.href = 'azit.html'; });   // 처음 카드도 가운데 창이라 × = 아지트로(12/11)
@@ -11851,11 +11852,13 @@
     var row = el('div', 'sr-row'), sg = el('button', '', '짤 저장'), sp = el('button', '', '카드 저장');
     sg.type = sp.type = 'button'; sg.id = 'sr-gifsave'; sp.id = 'sr-png'; row.appendChild(sg); row.appendChild(sp); res.appendChild(row);
     var again = el('button', 'sr-again', '한 판 더'); again.type = 'button'; again.id = 'sr-again'; res.appendChild(again);
+    var back = el('button', 'sr-back', '단계 고르기'); back.type = 'button'; back.id = 'sr-back'; res.appendChild(back);   // 결과를 다 보고 처음 판으로(12/11)
     var after = $('sheet'); shell.insertBefore(btns, after); shell.insertBefore(res, after);
     SHOP.edUI();
     sg.addEventListener('click', function () { var g = SHOP.g; if (g && g.gifBlob) WalsonSave.blob(g.gifBlob, 'walson-cafe.gif'); });
     sp.addEventListener('click', function () { var g = SHOP.g; if (g && g.card) WalsonSave.save(g.card, 'walson-cafe.png'); });
     again.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); shStart(); });
+    back.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); shCover(null); });
     go.addEventListener('click', shGo);
     // 인트로용 큰 그림 — 방 그림(견종 도트 60~120점·사진 캐릭터 88점)은 당기면 깨져서 원본을 미리 받아 둠(12/08 가르시아 "줌잉하니까 화질 깨짐")
     var hiPic = {};
