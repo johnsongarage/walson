@@ -834,7 +834,8 @@
     if (p.art === true) o.art = true;
     return o;
   }
-  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy'];   // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
+  var CURTAINS = ['', 'pink', 'lilac', 'sky', 'mint', 'navy', 'none'];   // 'none' = 커튼 없이 창만(12/11 가르시아 "커튼을 아예 제거하는 기능" — 조각 방만)
+    // 커튼 색(11/30 가르시아 "수정 모드에서 커튼 고르게") — '' = 크림(방 그림 그대로), 그림 색은 azit.html
   // 모델하우스 바닥·벽 색·커튼(12/10) — 위 useData가 날것으로 받아 둔 것을 내 방과 같은 규칙으로 다듬음
   SHOWROOMS.forEach(function (sr) {
     sr.floor = cleanFloor(sr.floorRaw); sr.wall = cleanWall(sr.wallRaw); delete sr.floorRaw; delete sr.wallRaw;
