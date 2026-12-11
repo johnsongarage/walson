@@ -1201,7 +1201,7 @@
 <script src="azit-role.js?v=11"></script>
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=9"></script>
-<script src="cafe-clear.js?v=2"></script>
+<script src="cafe-clear.js?v=3"></script>
 <script src="cafe-review.js?v=4"></script>
 <script src="cafe-regular.js?v=6"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -6561,6 +6561,7 @@
   function nowSec() { return clockAt != null ? clockAt : performance.now() / 1000; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function sayFor(d, text, sec) {   // 한마디를 잠깐(놀이 중 한마디와 같은 자리)
+    if (SHOP && typeof shQuiet === 'function' && shQuiet()) return;   // 멍카페 피버 중엔 말 없음(12/11)
     showReact(d, text); var tok = {}; d.sayTok = tok;
     setTimeout(function () { if (d.sayTok === tok && reactDog === d && (!d.act || d.act.quiet)) hideReact(); }, sec * 1000);
   }
@@ -10181,6 +10182,7 @@
   }
   function shShufReset() { var bb = $('sh-btns'); if (bb) [].forEach.call(bb.children, function (b) { b.style.order = ''; b.classList.remove('shuf'); }); }
   function shBanner(txt, gold, now) {
+    if (shQuiet() && !/^피버/.test(txt)) return;
     var cur = SHOP.ban, age = cur ? nowSec() - cur.t : 9, b = { txt: txt, gold: !!gold, t: nowSec() };
     if (now || age >= 0.9) { SHOP.ban = b; return; }
     if (b.gold && !cur.gold) { SHOP.ban = b; if (age < 0.6) SHOP.banQ.unshift({ txt: cur.txt, gold: cur.gold }); return; }
@@ -10188,7 +10190,9 @@
   }
   function shShake() { var w = $('roomwrap'); w.classList.remove('shk'); void w.offsetWidth; w.classList.add('shk'); setTimeout(function () { w.classList.remove('shk'); }, 320); }
   function shHeadOf(d) { var b = d.box; return b ? { x: b.x + b.w / 2, y: b.y } : (function () { var p = P(d.i, d.j); return { x: p.x, y: p.y - DOG_VIS * (d.sk || 1) }; })(); }
-  function shPop(d, txt, col, big, dy) { var h = shHeadOf(d); SHOP.pops.push({ x: h.x, y: h.y - 6 - (dy || 0), txt: txt, col: col, big: !!big, t: nowSec() }); }
+  // 피버(러시 꼬리콥터) 동안은 말·점수 글씨·다른 띠를 숨김(12/11 가르시아 "피버타임에 멘트들은 가려주자 겹치고있어") — 감상 시간이라 꼬리콥터만 보이게
+  function shQuiet() { var g = SHOP && SHOP.g; return !!(g && g.on && g.mode !== 'reg' && g.t < g.feverEnd); }
+  function shPop(d, txt, col, big, dy) { if (shQuiet()) return; var h = shHeadOf(d); SHOP.pops.push({ x: h.x, y: h.y - 6 - (dy || 0), txt: txt, col: col, big: !!big, t: nowSec() }); }
 
   // ── 인트로 — 손님이 몰려들고 '주문 폭주!' → '피크타임!' → 시작 ──
   function shIntroGuest(k, long) {
@@ -10359,7 +10363,9 @@
   }
   // 12/11 셋째 가르시아 "처음 1초는 피버 발동을 알리게 전체 · 1초는 주문 개 줌인 · 1초는 나는 개 줌인 후 아웃 · 그만큼 피버 시간을 늘려 · 연출 끄기 단추":
   //   러시 = 0~1초 전체(띠·저절로 내기 시작) → 1~2초 카운터 손님 쪽 → 2초에 꼬리콥터가 뜨며 사장 쪽 → 3초부터 원래대로 · 단골 파티 = 1초 전체 뒤 손님 쪽, 끝나기 전 원래대로
-  var SH_FX = { wide: 1000, cust: 1000, host: 1000, inMs: 600, outMs: 800 }, SH_FX_KEY = 'walson_cafe_fvfx';
+  // 12/11 넷째 가르시아 "피버타임 끝나고 줌아웃되면 2초 뒤에는 터치 가능하게 · 후반 피버 타임 줄어든 만큼 강아지들 줌인 시간을 조금 더 길게":
+  //   손님 쪽 1.6초 · 나는 우리 개 1.8초로 늘리고, 원래대로 돌아온(outMs) 뒤 after(2초)면 피버 끝 — 단추가 다시 먹음(꼬리콥터는 그대로 날다 내려앉음). 연출 끔이면 예전처럼 내려앉을 때까지
+  var SH_FX = { wide: 1000, cust: 1600, host: 1800, inMs: 600, outMs: 800, after: 2000 }, SH_FX_KEY = 'walson_cafe_fvfx';
   function shFxOn() { try { return localStorage.getItem(SH_FX_KEY) !== '0'; } catch (e) { return true; } }
   function shFxBtn() {   // 피버 연출 켬·끔 — 소리 단추 옆, 이 휴대폰에 기억
     var b = document.createElement('button'), I = window.WalsonCafeIcons; b.type = 'button'; b.className = 'shop-snd';
@@ -10388,21 +10394,22 @@
     var fx = shFxOn() && !RM && SHOP.pt;
     if (g.mode === 'reg') { rgParty(g); if (g.party && fx) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
     var pre = fx ? SH_FX.wide + SH_FX.cust : 0;   // 연출이면 꼬리콥터는 2초 뒤에 뜨고 그만큼 피버가 길어짐
-    g.feverEnd = g.t + pre + SH_FEVER_MS; g.feverLen = pre + SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
-    shBanner('피버! 꼬리콥터!', true); shFeverUI(true);
+    var tail = pre ? SH_FX.host + SH_FX.outMs + SH_FX.after : SH_FEVER_MS;   // 연출이면 꼬리콥터가 뜬 뒤 줌 → 줌아웃 → 2초
+    g.feverEnd = g.t + pre + tail; g.feverLen = pre + tail; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
+    SHOP.banQ = []; shBanner('피버! 꼬리콥터!', true); shFeverUI(true);
     if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-6); g.bestKind = 'fever'; g.bestLeft = 110 + pre / 80; g.bestT0 = g.t; g.cpSeen = false; }   // 짤은 꼬리콥터가 내려앉을 때까지(12/08 가르시아 "짤 길이가 꼬리콥터 끝나고 내려오면 끝나게") — 길어도 11초(연출이면 +2초)
     SHOP.hop = null; host.hop = null;
     function hopInstead() { SHOP.hop = { t0: nowSec(), sec: Math.max(0.5, (g.feverEnd - g.t) / 1000), h: 7, per: 0.36 }; jobSet(host, 'o_happy', SHOP.hop.sec); }
     function lift() {
       if (SHOP.g !== g || !g.on) return;
       SHOP.hop = null;
-      if (copterStart('shop')) { var cpP = copterPlan(cur.dog); g.feverLen = pre + Math.max(SH_FEVER_MS, (cpP.T - cpP.M.crouch.t0) * 1000 - 200); g.feverEnd = g.t + g.feverLen - pre; SHOP.cpSkip = true;   // 피버는 꼬리콥터가 내려앉을 때까지(감상 시간)
+      if (copterStart('shop')) { var cpP = copterPlan(cur.dog); if (!pre) { g.feverLen = Math.max(SH_FEVER_MS, (cpP.T - cpP.M.crouch.t0) * 1000 - 200); g.feverEnd = g.t + g.feverLen; } SHOP.cpSkip = true;   // 피버는 꼬리콥터가 내려앉을 때까지(감상 시간)
         setTimeout(function () { if (!copter && SHOP.g === g && g.on && g.t < g.feverEnd && !SHOP.hop) hopInstead(); }, 400); }   // 그림을 못 받으면
       else hopInstead();
     }
     if (pre) { SHOP.hop = { t0: nowSec(), sec: pre / 1000, h: 3, per: 0.4 }; jobSet(host, 'o_happy', pre / 1000); setTimeout(lift, pre); shFeverCam(g, g.feverLen, false); }   // 뜨기 전 2초는 신나서 콩콩
     else lift();
-    g.feverSay = { txt: pick(['잠깐 쉬어! 내가 할게', '넌 좀 쉬어, 꼬리로 다 낼게!', '쉬고 있어, 금방 끝내!', '손 놓고 구경해!']), t0: nowSec() };   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
+    if (reactDog) hideReact();   // 피버 동안은 말풍선·"잠깐 쉬어" 말 없이(12/11 가르시아 "겹치고 있어" — 예전 g.feverSay는 안 띄움)   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
     if (!g.shotLock) g.shotAt = g.t + 700 + pre;   // 결과 카드 사진 — 날아오르는 순간
   }
   function shFeverUI(on) { var q = $('sh-quit'); if (q) q.disabled = !!on; var b = $('sh-btns'), ga = $('sh-gauge'), fv = $('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(SHOP.g && SHOP.g.on && SHOP.g.ready)) fv.hidden = true; }
@@ -10431,11 +10438,14 @@
     var top0 = g.lv >= SH_TOP_LV ? AZ.progress().cafe10 : 1;   // 12/11 끝판 보상 — 이 판 전에 10단계를 깬 적이 없으면, 깨는 순간 바 카운터 소품
     if (reg) { rgFinishSave(g); rgBk(); }   // 단골 모드 — 별·단계·친해짐은 따로 저장
     else {
-      var clear = g.served >= g.goal && g.lost <= shLostOk(g.lv), up = clear && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
+      // 다음 단계는 그 단계 별 셋을 다 모아야 열림(12/11 가르시아 "3스타 못받으면 다음단계로 못가게") — 판을 나눠 모은 별도 셈, 통과는 별 하나·느긋함 셈 그대로
+      var clear = g.served >= g.goal && g.lost <= shLostOk(g.lv);
       if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
-      if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
       g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
       var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
+      var all3 = SH_SAVE.stars[g.lv] === 7, up = clear && all3 && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
+      g.need3 = clear && !all3 && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
+      if (up) { SH_SAVE.lv++; SH_SAVE.pick = SH_SAVE.lv; } else if (clear && all3 && g.lv < SH_SAVE.lv) SH_SAVE.pick = g.lv + 1;
       var e0 = SH_SAVE.ease == null ? SH_EASE0 : SH_SAVE.ease | 0; SH_SAVE.plays = (SH_SAVE.plays | 0) + 1; SH_SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
       shStore();
       g.clear = clear; g.up = up;
@@ -10449,7 +10459,7 @@
       var C = window.WalsonCafeClear;
       if (!g.clear || !C) { shCover(g); return; }
       C.play({ lv: g.lv, stars: g.stars, rules: reg ? RG.starRules(g.lv) : shStarRule(g.lv), up: g.up ? (reg ? RGS.lv : SH_SAVE.lv) : 0,
-        prize: g.prize, first: (reg ? RGS.plays : SH_SAVE.plays) === 1, onDone: function () { if (SHOP.g === g) shReview(g, function () { if (SHOP.g === g) shCover(g); }); } });
+        need: g.need3 ? g.lv + 1 : 0, prize: g.prize, first: (reg ? RGS.plays : SH_SAVE.plays) === 1, onDone: function () { if (SHOP.g === g) shReview(g, function () { if (SHOP.g === g) shCover(g); }); } });
     }, 1300);
     setTimeout(function () { if (SHOP.g === g) shResult(g); }, 1500);
   }
@@ -10823,11 +10833,13 @@
     b.setAttribute('aria-label', '수첩 보기 — ' + g.peekLeft + '번 남음');
   }
   function rgFinishSave(g) {   // 판 끝 — 통과·별·단계·느긋함·단골 ♥(이 휴대폰 walson_cafe_regular)
-    var st = g.st, clear = g.happy >= g.goal && g.lost <= st.lostOk, up = clear && g.lv === RGS.lv && RGS.lv < RG.MAX;
+    var st = g.st, clear = g.happy >= g.goal && g.lost <= st.lostOk;
     if (!RGS.best[g.lv] || g.score > RGS.best[g.lv]) RGS.best[g.lv] = g.score;
-    if (up) { RGS.lv++; RGS.pick = RGS.lv; } else if (clear && g.lv < RGS.lv) RGS.pick = g.lv + 1;
     g.stars = clear ? [true, g.wrong === 0 && g.lost === 0, RG.star3(g.lv, g)] : [false, false, false];
     var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); RGS.stars[g.lv] = (RGS.stars[g.lv] | 0) | sm;
+    var all3 = RGS.stars[g.lv] === 7, up = clear && all3 && g.lv === RGS.lv && RGS.lv < RG.MAX;   // 별 셋이어야 다음 단계(12/11, 러시와 같게)
+    g.need3 = clear && !all3 && g.lv === RGS.lv && RGS.lv < RG.MAX;
+    if (up) { RGS.lv++; RGS.pick = RGS.lv; } else if (clear && all3 && g.lv < RGS.lv) RGS.pick = g.lv + 1;
     RGS.plays = (RGS.plays | 0) + 1; RGS.ease = clear ? Math.max(-1, (RGS.ease | 0) - 1) : Math.min(3, (RGS.ease | 0) + 1);   // 못 깨면 다음 판은 느긋하게
     g.gained = [];
     Object.keys(g.day).forEach(function (id) {
@@ -11310,7 +11322,7 @@
     $('sx-t').textContent = g ? '영업 종료' : reg ? '단골들이 올 시간이에요!' : '피크타임이 다가와요!';
     var sp = $('sx-p'); sp.dataset.ic = g ? '' : '1';
     if (g) { sp.textContent = ''; sp.appendChild(reg ? rgEndBody(g) : shEndBody(g)); } else if (reg) rgCoverBody(); else shCoverIcons();
-    var up = $('sx-up'); up.hidden = !(g && g.up); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : '';
+    var up = $('sx-up'); up.hidden = !(g && (g.up || g.need3)); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : g && g.need3 ? '별 셋을 모으면 ' + (g.lv + 1) + '단계가 열려요' : '';
     $('sx-card').classList.toggle('end', !!g); $('shopx').classList.add('pop');   // 처음 카드·끝 판 모두 화면 가운데 창 — 방 칸 안에선 좁아 넘겨 봐야 했음(12/11 가르시아 "초반 안내문도 이렇게 길게")
     var md = $('sx-mode'); if (md) [].forEach.call(md.children, function (b) { var on = b.dataset.m === (reg ? 'reg' : 'rush'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     SHOP.coverG = g || null; shLvRow();
