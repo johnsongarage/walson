@@ -547,20 +547,21 @@
   // 받은 그림 한 장(그림 좌표)에서 다리마다 뼈대 세 점(엉덩이·어깨 h → 무릎 k → 발 f)을 찍고, 그 뼈대에 가까운 점을 위·아래 조각으로 떼어 냄.
   // 다리가 몸에서 나오는 높이 y0 아래만 떼고(y0~y0+FD는 몸에도 남겨 틈이 안 보이게), 걸을 땐 발 자리를 정하고 두 마디로 맞춰(무릎은 그림에서 굽은 쪽으로) 조각을 돌려 붙임.
   var LONGS = {
-    greyhound: { src: 'icons/soft/greyhound/pose9/stand.webp', name: '그레이하운드', R: 34, FD: 14, legs: [
+    greyhound: { src: 'icons/soft/greyhound/pose9/stand.webp', name: '그레이하운드', R: 34, FD: 14, PAW: 34, legs: [
       { off: 0.5, front: false, h: { x: 104, y: 366 }, k: { x: 84, y: 424 }, f: { x: 86, y: 528 }, y0: 392 },
       { off: 0.0, front: false, h: { x: 218, y: 330 }, k: { x: 182, y: 420 }, f: { x: 212, y: 500 }, y0: 345 },
       { off: 0.75, front: true, h: { x: 445, y: 340 }, k: { x: 442, y: 452 }, f: { x: 452, y: 528 }, y0: 352 },
       { off: 0.25, front: true, h: { x: 366, y: 340 }, k: { x: 366, y: 455 }, f: { x: 372, y: 548 }, y0: 352 }
     ] },
     // 12/11 받은 정측면(sian-ref/walk-rig PROMPTS.md '한 장 자르기용 옆모습') — 다리 넷 사이에 바탕이 보임
-    gside: { src: 'sian-ref/walk-rig/greyhound_side.png', name: '그레이하운드 정측면', R: 46, FD: 20, KR: 30, legs: [
+    gside: { src: 'sian-ref/walk-rig/greyhound_side.png', name: '그레이하운드 정측면', R: 46, FD: 20, KR: 30, PAW: 52, legs: [
       { off: 0.5, front: false, h: { x: 330, y: 452 }, k: { x: 250, y: 615 }, f: { x: 312, y: 725 }, y0: 445 },
       { off: 0.0, front: false, h: { x: 228, y: 462 }, k: { x: 132, y: 625 }, f: { x: 148, y: 770 }, y0: 505 },
       { off: 0.75, front: true, h: { x: 665, y: 462 }, k: { x: 662, y: 690 }, f: { x: 690, y: 750 }, y0: 495 },
       { off: 0.25, front: true, h: { x: 592, y: 470 }, k: { x: 582, y: 690 }, f: { x: 605, y: 780 }, y0: 505 }
     ] }
   };
+  var PAW_ON = !/[?&]paw=0/.test(location.search);
   var LD = null, LKEY = /[?&]long=gh3q/.test(location.search) ? 'greyhound' : 'gside', KNEE_R = 20;
   function segD(px, py, a, b) { var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy, u = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / l2)); return Math.hypot(px - a.x - u * vx, py - a.y - u * vy); }
   function longLoad(key) {
@@ -585,10 +586,14 @@
         g.putImageData(d, 0, 0); return c;
       }
       KNEE_R = D.KR || 20;
+      D.legs.forEach(function (L) {   // 발목 A — 발바닥 점 f에서 D.PAW 위, 무릎→발 선 위(12/11 "발을 따로 한 조각" — 발은 땅에 눕힌 채, 들 때만 살짝 숙임)
+        var ay = L.f.y - (D.PAW || 40), u = (ay - L.k.y) / (L.f.y - L.k.y); L.a = { x: L.k.x + (L.f.x - L.k.x) * u, y: ay };
+      });
       LD = { D: D, W: W, H: H, im: im,
         body: piece(function (x, y, i) { var j = own[i]; if (j < 0) return 1; var e = D.legs[j].y0 + D.FD; return y < e ? 1 : Math.max(0, 1 - (y - e) / 12); }),   // 다리 자리 몸은 12점에 걸쳐 옅어짐(가로로 잘린 줄이 안 보이게)
         up: D.legs.map(function (L, j) { return piece(function (x, y, i) { if (own[i] !== j) return 0; if (part[i] === 1 && Math.hypot(x - L.k.x, y - L.k.y) > KNEE_R) return 0; return Math.min(1, (y - L.y0 + 1) / D.FD); }); }),   // 무릎 둘레는 위·아래 조각 둘 다(굽혀도 틈이 안 벌어지게)
-        lo: D.legs.map(function (L, j) { return piece(function (x, y, i) { return own[i] === j && (part[i] === 1 || Math.hypot(x - L.k.x, y - L.k.y) < KNEE_R) ? 1 : 0; }); })
+        lo: D.legs.map(function (L, j) { return piece(function (x, y, i) { return own[i] === j && (part[i] === 1 || Math.hypot(x - L.k.x, y - L.k.y) < KNEE_R) ? (!PAW_ON ? 1 : Math.max(0, Math.min(1, (L.a.y + 12 - y) / 12))) : 0; }); }),   // 발을 떼면 발목 아래 12점에 걸쳐 옅어짐(이음매가 칼로 자른 듯 안 보이게)
+        paw: D.legs.map(function (L, j) { return piece(function (x, y, i) { return own[i] === j && part[i] === 1 && y >= L.a.y - 6 ? 1 : 0; }); })   // 발목 위 6점은 겹쳐 틈 메우기
       };
     };
     im.src = D.src;
@@ -604,17 +609,21 @@
     var bob = 2.2 * (-Math.cos(4 * Math.PI * t) - 1), tilt = 0.015 * Math.sin(4 * Math.PI * t + 0.6);
     g.save(); g.translate(-cx, -gy);
     function leg(j) {
-      var L = D.legs[j], a = Math.hypot(L.k.x - L.h.x, L.k.y - L.h.y), b = Math.hypot(L.f.x - L.k.x, L.f.y - L.k.y), len = a + b;
-      var side = ((L.f.x - L.h.x) * (L.k.y - L.h.y) - (L.f.y - L.h.y) * (L.k.x - L.h.x)) > 0 ? 1 : -1;
+      var L = D.legs[j], E = PAW_ON ? L.a : L.f, a = Math.hypot(L.k.x - L.h.x, L.k.y - L.h.y), b = Math.hypot(E.x - L.k.x, E.y - L.k.y), len = Math.hypot(L.f.x - L.k.x, L.f.y - L.k.y) + a;   // E = 아래 조각 끝(발을 따로 떼면 발목)
+      var side = ((E.x - L.h.x) * (L.k.y - L.h.y) - (E.y - L.h.y) * (L.k.x - L.h.x)) > 0 ? 1 : -1;
       var S = KSTR * len * 0.8, u = ((t - L.off) % 1 + 1) % 1, fx, lift = 0;
       if (u < DUTY) fx = S / 2 - S * (u / DUTY);
       else { var s2 = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s2); fx = -S / 2 + S * e; lift = (L.front ? 0.2 : 0.17) * len * Math.sin(Math.PI * s2); }
-      var hp = { x: L.h.x, y: L.h.y + bob }, ft = { x: L.f.x + fx, y: L.f.y - lift }, kn = ik2(hp, ft, a, b, side);
+      var hp = { x: L.h.x, y: L.h.y + bob }, ft = { x: L.f.x + fx, y: L.f.y - lift }, et = { x: ft.x + E.x - L.f.x, y: ft.y + E.y - L.f.y }, kn = ik2(hp, et, a, b, side);
       var r0 = Math.atan2(L.k.y - L.h.y, L.k.x - L.h.x), r1 = Math.atan2(kn.y - hp.y, kn.x - hp.x);
-      var l0 = Math.atan2(L.f.y - L.k.y, L.f.x - L.k.x), l1 = Math.atan2(ft.y - kn.y, ft.x - kn.x);
+      var l0 = Math.atan2(E.y - L.k.y, E.x - L.k.x), l1 = Math.atan2(et.y - kn.y, et.x - kn.x);
+      if (PAW_ON) {   // 발 — 땅에선 눕힌 그대로, 들 땐 발끝을 조금 숙임(발목 축)
+        var sl = lift / ((L.front ? 0.2 : 0.17) * len), pr = (l1 - l0) * Math.min(1, sl * 3) + (L.front ? 0.55 : 0.2) * sl;   // 공중에선 정강이와 한 몸으로 돌고(발목에 틈 없음) 발끝을 아래로 접음 — 땅에선 그림 그대로 눕힘
+        g.save(); g.translate(et.x, et.y); g.rotate(pr); g.translate(-L.a.x, -L.a.y); g.drawImage(LD.paw[j], 0, 0); g.restore();
+      }
       g.save(); g.translate(kn.x, kn.y); g.rotate(l1 - l0); g.translate(-L.k.x, -L.k.y); g.drawImage(LD.lo[j], 0, 0); g.restore();   // 아래 조각 — 그림의 무릎 점을 새 무릎에
       g.save(); g.translate(hp.x, hp.y); g.rotate(r1 - r0); g.translate(-L.h.x, -L.h.y); g.drawImage(LD.up[j], 0, 0); g.restore();
-      if (SHOW_CUT) { g.strokeStyle = 'rgba(220,40,90,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(kn.x, kn.y); g.lineTo(ft.x, ft.y); g.stroke(); }
+      if (SHOW_CUT) { g.strokeStyle = 'rgba(220,40,90,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(kn.x, kn.y); g.lineTo(et.x, et.y); g.lineTo(ft.x, ft.y); g.stroke(); }
     }
     [0, 2].forEach(leg);   // 먼 다리
     g.save(); g.translate(cx, gy * 0.6 + bob); g.rotate(tilt); g.translate(-cx, -gy * 0.6); g.drawImage(LD.body, 0, 0); g.restore();
@@ -639,10 +648,13 @@
   (function () {   // 그림 고르기 — 정측면(새로 받음) · 3/4(앱 그림)
     var box = document.getElementById('gh-pick');
     [['gside', '정측면 (새로 받은 그림)'], ['greyhound', '3/4 (앱 그림)']].forEach(function (m) {
-      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.textContent = m[1]; bt.setAttribute('aria-pressed', String(m[0] === LKEY));
-      bt.addEventListener('click', function () { LKEY = m[0]; LD = null; longLoad(LKEY); box.querySelectorAll('.chip').forEach(function (o) { o.setAttribute('aria-pressed', String(o === bt)); }); });
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.dataset.k = m[0]; bt.textContent = m[1]; bt.setAttribute('aria-pressed', String(m[0] === LKEY));
+      bt.addEventListener('click', function () { LKEY = m[0]; LD = null; longLoad(LKEY); box.querySelectorAll('.chip[data-k]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === bt)); }); });
       box.appendChild(bt);
     });
+    var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'chip'; pb.textContent = '발 따로'; pb.setAttribute('aria-pressed', String(PAW_ON));
+    pb.addEventListener('click', function () { PAW_ON = !PAW_ON; pb.setAttribute('aria-pressed', String(PAW_ON)); LD = null; longLoad(LKEY); });
+    box.appendChild(pb);
   })();
   window.__longRig = function () { return LD ? 'ok' : 'loading'; };
   var qs = /[?&]sheet=([^&]+)/.exec(location.search);
