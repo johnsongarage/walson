@@ -871,7 +871,10 @@
   .vtrow #vt-gif span { font-size: 15px; }
   .vtrow #vt-full { display: none; }
   /* 내 방 */
-  .stage.mine:not(.full) .fullbtn { display: none; }   /* 전체 화면은 ⋯ 안으로 */
+  .stage.mine:not(.full) .fullbtn { display: none; }
+  /* 12/11 가르시아 "전체화면 버튼 밖에 꺼내두자" — 12/09 ⋯ 안으로 넣었던 것을 다시 꺼내 오른쪽 위 [전체 화면][불][⋯] 한 줄로 */
+  .stage.mine:not(.full):not(.edit) .fullbtn { display: flex; top: 12px; bottom: auto; right: 108px; }
+  .stage.mine:not(.full):not(.edit) .fullbtn.nolight { right: 60px; }
   /* 전체 보기 오른쪽 아래 단추 줄(12/10 가르시아 "아지트 전체보기 ui가 깨지는거") — [전체 화면]과 같은 12px 줄·40px 둥근 단추:
      [✎ 꾸미기]는 바로 왼쪽, [사진]·[짤]은 위로 차례로(예전 8px·34px 네모 자리값이 남아 겹치고 어긋났다) */
   .stage.full:not(.edit) .addbtn:not([hidden]) ~ .fulledit { right: 60px; bottom: 12px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font-weight: 600;
@@ -891,7 +894,6 @@
   .lightbtn:active { transform: scale(.97); }
   .lightbtn[hidden], .stage.full .lightbtn, .stage.edit .lightbtn { display: none; }
   .stage.mine .vtrow { top: 60px; bottom: auto; flex-direction: column; align-items: flex-end; }
-  .stage.mine:not(.full) .vtrow #vt-full { display: flex; }
   .stage.mine .dogfaces { top: 62px; }
   .wholebtn { position: absolute; left: 12px; top: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 12px;
     font: 600 15px/1 Pretendard, -apple-system, sans-serif; color: var(--ink); cursor: pointer; }
@@ -1212,7 +1214,7 @@
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=9"></script>
 <script src="cafe-clear.js?v=3"></script>
-<script src="cafe-review.js?v=4"></script>
+<script src="cafe-review.js?v=5"></script>
 <script src="cafe-regular.js?v=6"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -2732,6 +2734,7 @@
     Object.keys(SOFT_PH).forEach(function (id) {
       var H = SOFT_PH[id], h = {}, src = {};
       Object.keys(SOFT_PCUT).forEach(function (n) { var c = SOFT_PCUT[n]; h[n] = Math.round(WALK_H * H[SOFT_PN.indexOf(c)] / H[0] * 1000) / 1000; src[n] = 'icons/soft/' + id + '/pose9/' + c + '.webp?v=' + SOFT_V; });
+      if (WALK6_ON && WALK6[id]) WALK6[id].forEach(function (r, j) { h['k' + j] = Math.round(WALK_H * r * 1000) / 1000; src['k' + j] = 'icons/soft/' + id + '/walk6/' + j + '.webp?v=' + SOFT_V; });
       JOB_CUTS[id] = h; JOB_SRC[id] = src;
     });
     if (!SOFT_PH.bordercollie) {
@@ -2916,7 +2919,20 @@
   };
   Object.keys(JOB_CUTS).forEach(function (id) { if (AZ.liveDog(id) !== id) delete JOB_CUTS[id]; });   // 12/11 도트 직업 판(icons/dot-dogs/job)은 안 씀 — 그 강아지는 원래 견종 카툰으로
   var JOB_V = 1, jobGot = {}, JOB_WORK = ['w1', 'w2', 'w3'];
-  var WALK_STEP = 0.16;   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
+  var WALK_STEP = 0.16;
+  // 걷기 6컷(12/11 가르시아 "닥스훈트 봐바" → "그렇게 해봐" — 시험): 선 그림 + 견본 걷기 판으로 받은 6컷(_dev/walk6-cut.py → icons/soft/<견종>/walk6)을 차례로.
+  //   컷 수는 판마다(6컷 3×2 · 9컷 3×3 — 값 개수만큼 차례로, 한 바퀴 시간은 같게). 시험 주소 ?walk6=1 에서만 — 값은 컷 높이(가운데 컷 = 1, 서기 키 WALK_H배에 곱함). 6컷일 땐 몸 통통·뒤뚱을 줄임(GAIT.w6 — 그림이 걸음을 그리니까)
+  var WALK6_ON = !/[?&]walk6=0\b/.test(location.search), W6_STEP = 0.11;   // 카툰 견종 걷기 6컷 — 기본으로 켬(12/11 가르시아 "배포해줘"), ?walk6=0이면 예전 두 장
+  var WALK6 = { dachs: [1.0, 0.99, 0.998, 1.005, 1.007, 1.007], chihuahua_long: [1.002, 0.991, 1.0, 1.0, 1.0, 1.0], chihuahua: [1.015, 0.991, 1.0, 1.0, 0.998, 0.996], bedlington: [1.002, 0.998, 1.007, 1.0, 0.998, 0.998], shiba: [1.002, 1.0, 1.005, 0.998, 1.0, 0.998],
+    frenchie: [1.007, 1.0, 1.0, 0.995, 0.995, 0.984], pom: [1.014, 0.991, 1.0, 1.0, 0.995, 0.993], spitz: [1.009, 1.0, 1.007, 1.0, 0.995, 0.988],
+    beagle: [1.0, 0.99, 1.003, 1.003, 1.0, 1.0], husky: [1.014, 0.998, 1.002, 1.0, 0.998, 0.984], sheltie: [1.01, 0.995, 1.005, 1.0, 0.998, 0.995],
+    bordercollie: [1.01, 1.0, 1.007, 1.0, 1.0, 0.99], yorkie: [1.024, 0.996, 1.0, 1.0, 1.0, 1.0], minpin: [1.019, 0.989, 1.0, 0.998, 0.996, 1.0],
+    greyhound: [1.007, 0.995, 1.005, 1.0, 0.993, 0.99], schnauzer: [1.005, 0.993, 1.011, 1.0, 0.984, 0.995],
+    golden: [1.005, 1.0, 1.007, 0.998, 1.0, 0.993], maltipoo: [1.014, 1.0, 1.014, 1.0, 0.989, 0.998],
+    poodle: [1.011, 0.984, 0.993, 1.002, 0.998, 1.0], jindo: [1.009, 1.0, 1.007, 1.0, 0.995, 0.988],
+    corgi: [1.009, 0.996, 1.015, 1.0, 0.989, 1.0], bichon: [1.005, 0.98, 0.992, 1.002, 0.998, 1.0], shihtzu: [1.005, 0.993, 1.014, 1.0, 0.99, 0.998],
+    cocker: [1.005, 0.998, 1.002, 1.0, 0.993, 0.985], maltese: [1.012, 0.998, 1.016, 0.998, 0.988, 1.0] };   // 시바 9컷(3×3) 두 판은 사이 컷이 고르지 않아 6컷으로(12/11 가르시아 "6컷이 나아")
+  function walk6(dogId) { return WALK6_ON && !!WALK6[dogId] && !!JOB_CUTS[dogId] && !!JOB_CUTS[dogId].k0; }   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
@@ -2947,6 +2963,7 @@
     var walking = (d.amp || 0) > 0.12 || moving(d);
     if (d.cut && d.cut.idle && walking) d.cut = null;   // 혼자 쉴 때 일 컷은 걷기 시작하면 끝(서류 든 채 미끄러지지 않게)
     if (d.cut && t < d.cut.until) return d.cut.n;
+    if (walking && walk6(dogId)) { d.quiet = 0; var wn = WALK6[dogId].length; return 'k' + (Math.floor(t / (W6_STEP * 6 / wn)) % wn); }   // 컷 수가 달라도(6·9) 한 걸음 길이는 같게   // 6컷 걷기(시험)
     if (walking) { d.quiet = 0; return (Math.floor(t / WALK_STEP) % 2) ? 'o_walk2' : 'o_walk'; }   // 두 장 번갈아 걷기(12/05)
     if ((d.quiet || 0) > 45) return 'r_tired';   // 오래 가만히 — 꾸벅
     return null;
@@ -2986,14 +3003,15 @@
     small: { stride: [4.2, 5.8], bob: [1.8, 3.0], tilt: [4, 4.5] },     // 포메·푸들·말티즈·니트·치와와·사진 강아지 — 종종
     long: { stride: [3.4, 4.6], bob: [1.0, 1.8], tilt: [5.5, 5.5] },    // 닥스훈트 — 짧은 다리로 낮게 뒤뚱
     big: { stride: [5.8, 7.6], bob: [1.4, 2.5], tilt: [2.6, 3] },       // 진돗개·시바 — 느긋하게
-    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] }        // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] },       // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    w6: { stride: [4.4, 6.0], bob: [0.5, 0.9], tilt: [0.6, 0.8] }        // 걷기 6컷(시험) — 다리는 그림이 움직이니 몸은 거의 그대로
   };
   var BREED_GAIT = { dachs: 'long', jindo: 'big', husky: 'big', shiba: 'big', golden: 'big', cocker: 'big', sheltie: 'big', bedlington: 'big', greyhound: 'big', bordercollie: 'big', corgi: 'long' };
   var IDLE_LEN = { tilt: 1.25 };   // 갸웃 길이
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function lerp(a, b, k) { return a + (b - a) * k; }
   function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
-  function gaitOf(d) { return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
+  function gaitOf(d) { if (walk6(d.gid)) return GAIT.w6; return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
   function flipNow(d) { return d.flip ? -1 : 1; }   // 그림 가로 배수(1 그대로 · -1 돌아섬) — 사이 단계 없이 바로
   function setFlip(d, f) { d.flip = f; }
   function poseOf(d, t) {   // lift 뜬 높이(방 점) · rot 기울기(발 가운데 축) · sx·sy 가로·세로 배수 · fx 뒤집기 배수
@@ -4091,7 +4109,7 @@
   function lightBtn() {
     var b = $('lightbtn'); if (!b) return;
     var on = view === -1 && !HE && !SHOP && !!cur && cur.me && !editMode && !/[?&](first|meme|tour|arttry)=/.test(location.search);
-    b.hidden = !on; if (!on) return;
+    b.hidden = !on; var fb = $('fullbtn'); if (fb) fb.classList.toggle('nolight', !on); if (!on) return;
     var dark = !!state.roomDark;
     if (b.__d === dark) return; b.__d = dark;
     b.classList.toggle('off', dark); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? '방 불 켜기' : '방 불 끄기');
@@ -7059,7 +7077,13 @@
     if (RM || editMode || view !== -1 || pan || pz || (CAM && CAM.why === why)) return;
     var keep = CAM ? { z0: CAM.z0, c0: CAM.c0 } : { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
     CAM = { why: why, z0: keep.z0, c0: keep.c0, until: sec ? nowSec() + sec : 0, glide: false };
-    camZoom(Math.min(ZMAX, Math.max(zoom, 1.6)), camPt());
+    var zt = Math.min(ZMAX, Math.max(zoom, 1.6)), pt = camPt();
+    if (full && why === 'copter' && copter) {   // 12/11 가르시아 "전체화면에서 꼬리콥터 — 너무 줌인 땡겨서 안 보여": 전체 보기는 보이는 방 높이가 낮아 1.6배면 날아오른 개가 위로 빠졌다
+      var cd = copDog(), cV = DOG_VIS * sizeK(cd), ap = copter.P.alt * (cV / 92) * (copter.sh && copter.sh.soft ? CP_SOFT_FLY[0] : 1), span = ap + cV * 1.2;
+      zt = Math.max(1, Math.min(1.3, (VH * zoom) / (span * 1.5)));   // 살짝만(1.3배까지) — 나는 높이 전체가 화면 높이에 넉넉히 들어가는 데까지
+      pt = { x: pt.x, y: P(cd.i, cd.j).y - span / 2 };   // 날아오를 높이의 가운데를 보게(멍카페와 같은 셈)
+    }
+    camZoom(zt, pt);
   }
   function camOut(why) {
     if (!CAM || (why && CAM.why !== why)) return;
@@ -10566,12 +10590,15 @@
   function shReview(g, next) {
     var R = window.WalsonCafeReview, F = (g.fans || []).filter(function (f) { return f.b && dogSrc[f.b]; });
     if (!R || !F.length) return next();
-    var d = R.due({ stars: g.stars }); if (!d) return next();
+    var d = R.due({ stars: g.stars, lv: g.lv, mode: g.mode }); if (!d) return next();
     var pri = F.filter(function (f) { return f.sp; }); if (!pri.length) pri = F.filter(function (f) { return f.rg; }); if (!pri.length) pri = F;
-    var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi = SH_MENU[f.m] || SH_MENU[0];
+    var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi;
+    // 견종 대사를 더 자주·골고루(12/11 가르시아 "스테이지마다 골고루") — 다섯에 넷은 견종 대사가 있는 손님의 안 본 줄, 다 본 줄만 남았으면 반만
+    var bp = R.bagPick && Math.random() < 0.8 ? R.bagPick(F) : null; if (bp && bp.rep && Math.random() < 0.5) bp = null;
+    if (bp) f = F[bp.i];
+    mi = SH_MENU[f.m] || SH_MENU[0];
     var hearts = f.rg && RGS.book && RGS.book[f.rg] ? RGS.book[f.rg].h | 0 : 0;
-    if (pri === F && Math.random() < 0.7) { var bf = F.filter(function (q) { return R.BREED[q.b]; }); if (bf.length) f = bf[Math.floor(Math.random() * bf.length)], mi = SH_MENU[f.m] || SH_MENU[0]; }   // 그냥 손님이면 견종 대사가 있는 손님을 더 자주(12/11)
-    var ctx = { b: f.b, m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
+    var ctx = { b: f.b, bj: bp ? bp.j : null, m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
     var who = f.sp ? SH_SP[f.sp].name : f.nm ? '단골 ' + f.nm + (hearts ? ' ' + '♥'.repeat(Math.min(5, hearts)) : '') : g.lv + '단계 손님';
     var pk = R.pick(ctx);
     R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: pk.who || who, tag: pk.tag, tone: pk.tone, dish: 'icons/soft/shop/' + mi.img + '.webp', line: pk.line, score: R.scoreOf(ctx), onDone: next });

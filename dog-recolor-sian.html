@@ -11,6 +11,8 @@
      견종 카툰 컷(icons/soft/dex·<견종>/pose9·copter)을 모양은 그대로 두고 털색만 바꾼다 — 생성은 우리 개 그림 한 장(색을 뽑는 데만).
      판정(한 견종에 한 번 정하는 값 — 치와와): 털 두 가지 = 황토(F)·크림(C), 둘 사이는 Lab 채도로 섞임 w.
      그대로 두는 것 = 선·눈·코(어두움) · 귀 속·혀(분홍 — 색상각이 황토보다 붉은 쪽). 명암은 원래 그림의 밝기 차이를 새 색에 옮김.
+     12/11 가르시아 "강아지를 바꾸면 밑에 강아지들도 바뀌게": 견본 강아지를 누르면 아래 19컷이 그 견종 그림으로(실제 흐름 — 가까운 견종 그림 + 우리 개 털색).
+     견종마다 기준 털 두 가지(F·C)는 그 견종 앉은 그림에서 같은 규칙으로 뽑고, 섞임 w는 Lab에서 F→C 선 위 자리. 올린 그림은 지금 바탕 견종 그대로 — [바탕 견종]으로 바꿈.
      이 화면은 아무것도 보내지 않는다 — 올린 그림도 이 휴대폰 안에서만 읽는다. */
   :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; }
   * { box-sizing: border-box; }
@@ -42,13 +44,15 @@
   .cell canvas { max-width: 100%; max-height: 100%; }
   .stage { display: flex; gap: 12px; flex-wrap: wrap; }
   .stage .cell { width: 200px; }
+  .base { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-left: 8px; }
+  .base select { font: inherit; font-size: 14px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 8px; }
   .msg { font-size: 14px; color: var(--ink-soft); min-height: 20px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>우리 개 색 입히기</h1>
-  <p class="lead">치와와 그림 19장은 그대로 두고 털색만 바꿔요. 생성은 우리 개 그림 한 장뿐이에요.</p>
+  <p class="lead">견종 그림 19장은 모양 그대로 두고 털색만 바꿔요. 생성은 우리 개 그림 한 장뿐이에요.</p>
 
   <h2>우리 개 그림 한 장</h2>
   <div class="src" id="src" role="group" aria-label="색을 뽑을 그림"></div>
@@ -62,7 +66,7 @@
   </div>
   <div class="msg" id="msg"></div>
 
-  <h2>움직임</h2>
+  <h2>움직임 <label class="base">바탕 견종 <select id="base"></select></label></h2>
   <div class="stage">
     <div class="cell"><canvas id="animCop" aria-label="꼬리콥터 넘겨 보기"></canvas></div>
     <div class="cell"><canvas id="animPose" aria-label="동작 넘겨 보기"></canvas></div>
@@ -78,13 +82,18 @@
 (function () {
   'use strict';
   var BREED = 'chihuahua';
+  // 동작 9·꼬리콥터 9가 다 있는 견종
+  var NAMES = { chihuahua: '치와와', chihuahua_long: '장모 치와와', minpin: '미니핀', shiba: '시바', frenchie: '프렌치불독', husky: '허스키', maltese: '말티즈',
+    dachs: '닥스훈트', golden: '골든', cocker: '코카', jindo: '진돗개', yorkie: '요크셔', beagle: '비글', bedlington: '베들링턴', bichon: '비숑',
+    bordercollie: '보더콜리', corgi: '코기', greyhound: '그레이하운드', maltipoo: '말티푸', pom: '포메', poodle: '푸들', schnauzer: '슈나우저',
+    sheltie: '셸티', shihtzu: '시츄', spitz: '스피츠' };
   var FRAMES = ['dex'].concat(['stand', 'beg', 'bow', 'sniff', 'growl', 'sleep', 'lie', 'belly', 'poop'].map(function (n) { return 'pose9/' + n; }))
     .concat(['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].map(function (n) { return 'copter/' + n; }));
   function frameSrc(f) { return f === 'dex' ? 'icons/soft/dex/' + BREED + '.webp' : 'icons/soft/' + BREED + '/' + f + '.webp'; }
-  // 견종 한 번 정하는 값(치와와 그림에서 잰 것): 황토·크림 대표색
+  // 견종 기준 털 두 가지 — 바탕 견종을 고를 때 그 견종 앉은 그림에서 뽑음(치와와는 잰 값)
   var BASE_F = [226, 178, 118], BASE_C = [246, 240, 226];
-  // 색을 뽑아 볼 그림 — 사진 강아지 그림 대신 다른 견종 카툰(실제로는 사진으로 그린 우리 개 한 장)
-  var SAMPLES = ['minpin', 'shiba', 'frenchie', 'husky', 'maltese', 'dachs', 'golden', 'cocker', 'jindo', 'yorkie'];
+  // 색을 뽑아 볼 그림 — 사진 강아지 그림 대신 견종 카툰(실제로는 사진으로 그린 우리 개 한 장), 누르면 아래도 그 견종
+  var SAMPLES = Object.keys(NAMES);
 
   // ── 색 공간 ──
   function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -107,7 +116,14 @@
   function unhex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
 
   // ── 그림마다 한 번: 섞임 w · 그대로 둘 정도 keep · Lab ──
-  var F = labA(BASE_F), C = labA(BASE_C), cF = Math.hypot(F[1], F[2]), cC = Math.hypot(C[1], C[2]);
+  var F, C, FC, DK;
+  function setRef() {
+    F = labA(BASE_F); C = labA(BASE_C);
+    FC = [C[0] - F[0], C[1] - F[1], C[2] - F[2]];
+    // 선·눈·코로 둘 어둠 — 몸 털이 검은 견종은 털까지 남기지 않게 기준보다 어두운 것만
+    DK = Math.min(45, Math.min(F[0], C[0]) - 8);
+  }
+  setRef();
   function analyze(im) {
     var cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
     var g = cv.getContext('2d'); g.drawImage(im, 0, 0);
@@ -117,8 +133,9 @@
       if (!p[k * 4 + 3]) continue;
       lab(p[k * 4], p[k * 4 + 1], p[k * 4 + 2], t); P[k * 3] = t[0]; P[k * 3 + 1] = t[1]; P[k * 3 + 2] = t[2];
       var ch = Math.hypot(t[1], t[2]), hue = Math.atan2(t[2], t[1]) * 180 / Math.PI;
-      w[k] = Math.min(1, Math.max(0, (cF - ch) / (cF - cC)));
-      var pink = sm(58, 48, hue) * sm(12, 22, ch), dark = sm(45, 25, t[0]);
+      var n2 = FC[0] * FC[0] + FC[1] * FC[1] + FC[2] * FC[2];
+      w[k] = n2 < 1 ? 0 : Math.min(1, Math.max(0, ((t[0] - F[0]) * FC[0] + (t[1] - F[1]) * FC[1] + (t[2] - F[2]) * FC[2]) / n2));
+      var pink = sm(58, 48, hue) * sm(12, 22, ch), dark = sm(DK, DK - 20, t[0]);
       keep[k] = Math.max(pink, dark);
     }
     keep = blur(keep, cv.width, cv.height, 2);   // 귀 속 같은 경계에서 점이 튀지 않게
@@ -183,7 +200,7 @@
     cl.slice(1).forEach(function (c) { var dd = Math.hypot(c[0] - main[0], c[1] - main[1], c[2] - main[2]); if (dd > far) { far = dd; other = c; } });
     if (!other || far < 12) other = [Math.min(97, main[0] + 18), main[1] * 0.4, main[2] * 0.4].concat(rgbOf(Math.min(97, main[0] + 18), main[1] * 0.4, main[2] * 0.4, [0, 0, 0]));
     var dk = main[0] <= other[0] ? main : other, lt = dk === main ? other : main;   // 어두운 쪽 = 몸 털, 밝은 쪽 = 가슴·발
-    return { F: dk.slice(3, 6), C: lt.slice(3, 6) };
+    return { F: dk.slice(3, 6).map(Math.round), C: lt.slice(3, 6).map(Math.round) };
   }
 
   // ── 화면 ──
@@ -218,6 +235,25 @@
 
   // 색 뽑을 그림 줄
   var srcRow = $('src'), srcView = $('srcView');
+  var baseSel = $('base'), loadNo = 0;
+  SAMPLES.forEach(function (id) { var o = document.createElement('option'); o.value = id; o.textContent = NAMES[id]; baseSel.appendChild(o); });
+  baseSel.value = BREED;
+  baseSel.onchange = function () { setBase(baseSel.value); };
+  // 바탕 견종 바꾸기 — 19컷을 다시 읽고 기준 털 두 가지를 그 견종에서
+  function setBase(id) {
+    var no = ++loadNo; BREED = id; baseSel.value = id;
+    return Promise.all([load('icons/soft/dex/' + id + '.webp')].concat(FRAMES.map(function (f) { return load(frameSrc(f)); }))).then(function (all) {
+      if (no !== loadNo) return;
+      var e = id === 'chihuahua' || !all[0] ? null : extract(all[0]);
+      BASE_F = e ? e.F : [226, 178, 118]; BASE_C = e ? e.C : [246, 240, 226]; setRef();
+      all.slice(1).forEach(function (im, i) {
+        A[i] = im ? analyze(im) : null;
+        var o = origs[i]; if (!o) { o = document.createElement('canvas'); o.style.display = 'none'; outs[i].parentNode.appendChild(o); origs[i] = o; }
+        if (im) { o.width = im.naturalWidth; o.height = im.naturalHeight; o.getContext('2d').drawImage(im, 0, 0); } else { o.width = 0; }
+      });
+      showFlip(); repaint();
+    });
+  }
   function pick(im, btn) {
     [].forEach.call(srcRow.children, function (b) { b.setAttribute('aria-pressed', b === btn); });
     var g = srcView.getContext('2d'); g.clearRect(0, 0, 220, 260);
@@ -230,7 +266,10 @@
   SAMPLES.forEach(function (id) {
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', id);
     var im = new Image(); im.src = 'icons/soft/dex/' + id + '.webp'; im.alt = ''; b.appendChild(im);
-    b.onclick = function () { if (im.complete && im.naturalWidth) pick(im, b); else im.onload = function () { pick(im, b); }; };
+    b.onclick = function () {
+      var go = function () { setBase(id).then(function () { pick(im, b); }); };
+      if (im.complete && im.naturalWidth) go(); else im.onload = go;
+    };
     srcRow.appendChild(b);
   });
   var up = document.createElement('button'); up.type = 'button'; up.className = 'up'; up.textContent = '그림 올리기';
@@ -253,17 +292,9 @@
     }, ms);
   }
 
-  Promise.all(FRAMES.map(function (f) { return load(frameSrc(f)); })).then(function (ims) {
-    ims.forEach(function (im, i) {
-      A[i] = im ? analyze(im) : null;
-      var o = document.createElement('canvas'); o.style.display = 'none';
-      if (im) { o.width = im.naturalWidth; o.height = im.naturalHeight; o.getContext('2d').drawImage(im, 0, 0); }
-      outs[i].parentNode.appendChild(o); origs[i] = o;
-    });
-    anim($('animCop'), [10, 11, 12, 10, 13, 14, 15, 16, 15, 16, 17, 18], 160);
-    anim($('animPose'), [1, 2, 3, 4, 5, 6, 7, 8, 9], 700);
-    var first = srcRow.children[0]; first.click();
-  });
+  anim($('animCop'), [10, 11, 12, 10, 13, 14, 15, 16, 15, 16, 17, 18], 160);
+  anim($('animPose'), [1, 2, 3, 4, 5, 6, 7, 8, 9], 700);
+  srcRow.children[0].click();
 })();
 </script>
 </body>
