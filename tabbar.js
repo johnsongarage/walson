@@ -138,7 +138,17 @@
       var label = document.createElement('span');
       label.textContent = t.label;
       a.appendChild(label);
+      // 12/11 가르시아 "눌렀는지 아닌지 알 길이 없다" — 누르는 순간 그 탭을 '지금 탭'으로 칠하고 위에 진행 막대(theme.js WalsonBusy).
+      // 다음 화면이 뜨기까지 몇 초 걸려도 눌린 게 보이게. 뒤로 가기로 돌아오면(아래 pageshow) 원래대로
+      a.addEventListener('click', function (e) {
+        if (e.defaultPrevented || t.key === current || e.metaKey || e.ctrlKey) return;
+        Array.prototype.forEach.call(nav.querySelectorAll('a[aria-current]'), function (x) { x.removeAttribute('aria-current'); });
+        a.setAttribute('aria-current', 'page');
+      });
       nav.appendChild(a);
+    });
+    window.addEventListener('pageshow', function () {
+      Array.prototype.forEach.call(nav.querySelectorAll('a'), function (x, i) { if (TABS[i] && TABS[i].key === current) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     });
     var wrap = document.createElement('div');
     wrap.className = 'tabbar-wrap';
