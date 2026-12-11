@@ -16,7 +16,8 @@ NAMES = {
     'face9': ['base', 'smile', 'oops', 'proud', 'tilt', 'sleepy', 'bark', 'sulk', 'yawn'],
 }
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
-SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
+SHEETS = [('bordercollie', '3x3', 'bordercollie_3x3.webp'),   # 12/11 보더콜리 새 판(pose9·copter — 아래 끝) · 옛 3x3 판·copter_v2는 보관만
+          ('bordercollie', 'pose9', 'bordercollie_pose9.webp'), ('bordercollie', 'copter', 'bordercollie_copter.webp'),
           ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'), ('pom', 'copter', 'pom_copter.webp'),   # 12/09 포메 꼬리콥터 다시 받음
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
           ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
@@ -109,12 +110,13 @@ info = {}
 for dog, kind, fn in SHEETS:
     if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue   # 견종 이름을 주면 그 견종만
     rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
-    if dog != 'bordercollie': rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
+    old = (dog, kind) == ('bordercollie', '3x3')
+    if not old: rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
     H, W = rgb.shape[:2]
     out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
     for i, name in enumerate(NAMES[kind]):
         r, c = divmod(i, 3)
-        if dog == 'bordercollie':
+        if old:
             cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
         else:   # 12/09 칸 경계를 넘어 그려 온 꼬리·머리(말티즈 배·잠)가 잘리지 않게 옆 칸으로 7% 넓혀 자름 — 옆 칸 부스러기는 key()가 가장 큰 덩어리만 남겨 뺌
             m = int(W / 3 * 0.07)
