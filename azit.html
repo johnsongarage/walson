@@ -2707,6 +2707,7 @@
     Object.keys(SOFT_PH).forEach(function (id) {
       var H = SOFT_PH[id], h = {}, src = {};
       Object.keys(SOFT_PCUT).forEach(function (n) { var c = SOFT_PCUT[n]; h[n] = Math.round(WALK_H * H[SOFT_PN.indexOf(c)] / H[0] * 1000) / 1000; src[n] = 'icons/soft/' + id + '/pose9/' + c + '.webp?v=' + SOFT_V; });
+      if (WALK6_ON && WALK6[id]) WALK6[id].forEach(function (r, j) { h['k' + j] = Math.round(WALK_H * r * 1000) / 1000; src['k' + j] = 'icons/soft/' + id + '/walk6/' + j + '.webp?v=' + SOFT_V; });
       JOB_CUTS[id] = h; JOB_SRC[id] = src;
     });
     if (!SOFT_PH.bordercollie) {
@@ -2890,7 +2891,12 @@
     frenchie_rider: {'o_walk': 1.001, 'o_walk2': 1.001, 'o_happy': 1.022, 'w1': 1.12, 'w2': 0.853, 'w3': 1.119, 'r_proud': 1.072, 'r_oops': 1.062, 'r_tired': 1.044}
   };
   var JOB_V = 1, jobGot = {}, JOB_WORK = ['w1', 'w2', 'w3'];
-  var WALK_STEP = 0.16;   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
+  var WALK_STEP = 0.16;
+  // 걷기 6컷(12/11 가르시아 "닥스훈트 봐바" → "그렇게 해봐" — 시험): 선 그림 + 견본 걷기 판으로 받은 6컷(_dev/walk6-cut.py → icons/soft/<견종>/walk6)을 차례로.
+  //   시험 주소 ?walk6=1 에서만 — 값은 컷 높이(가운데 컷 = 1, 서기 키 WALK_H배에 곱함). 6컷일 땐 몸 통통·뒤뚱을 줄임(GAIT.w6 — 그림이 걸음을 그리니까)
+  var WALK6_ON = /[?&]walk6=1\b/.test(location.search), W6_STEP = 0.11;
+  var WALK6 = { dachs: [1.0, 0.99, 0.998, 1.005, 1.007, 1.007], chihuahua: [1.002, 0.991, 1.0, 1.0, 1.0, 1.0] };
+  function walk6(dogId) { return WALK6_ON && !!WALK6[dogId] && !!JOB_CUTS[dogId] && !!JOB_CUTS[dogId].k0; }   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
@@ -2920,6 +2926,7 @@
     var walking = (d.amp || 0) > 0.12 || moving(d);
     if (d.cut && d.cut.idle && walking) d.cut = null;   // 혼자 쉴 때 일 컷은 걷기 시작하면 끝(서류 든 채 미끄러지지 않게)
     if (d.cut && t < d.cut.until) return d.cut.n;
+    if (walking && walk6(dogId)) { d.quiet = 0; return 'k' + (Math.floor(t / W6_STEP) % 6); }   // 6컷 걷기(시험)
     if (walking) { d.quiet = 0; return (Math.floor(t / WALK_STEP) % 2) ? 'o_walk2' : 'o_walk'; }   // 두 장 번갈아 걷기(12/05)
     if ((d.quiet || 0) > 45) return 'r_tired';   // 오래 가만히 — 꾸벅
     return null;
@@ -2959,14 +2966,15 @@
     small: { stride: [4.2, 5.8], bob: [1.8, 3.0], tilt: [4, 4.5] },     // 포메·푸들·말티즈·니트·치와와·사진 강아지 — 종종
     long: { stride: [3.4, 4.6], bob: [1.0, 1.8], tilt: [5.5, 5.5] },    // 닥스훈트 — 짧은 다리로 낮게 뒤뚱
     big: { stride: [5.8, 7.6], bob: [1.4, 2.5], tilt: [2.6, 3] },       // 진돗개·시바 — 느긋하게
-    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] }        // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] },       // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    w6: { stride: [4.4, 6.0], bob: [0.5, 0.9], tilt: [0.6, 0.8] }        // 걷기 6컷(시험) — 다리는 그림이 움직이니 몸은 거의 그대로
   };
   var BREED_GAIT = { dachs: 'long', jindo: 'big', husky: 'big', shiba: 'big', golden: 'big', cocker: 'big', sheltie: 'big', bedlington: 'big', greyhound: 'big', bordercollie: 'big', corgi: 'long' };
   var IDLE_LEN = { tilt: 1.25 };   // 갸웃 길이
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function lerp(a, b, k) { return a + (b - a) * k; }
   function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
-  function gaitOf(d) { return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
+  function gaitOf(d) { if (walk6(d.gid)) return GAIT.w6; return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
   function flipNow(d) { return d.flip ? -1 : 1; }   // 그림 가로 배수(1 그대로 · -1 돌아섬) — 사이 단계 없이 바로
   function setFlip(d, f) { d.flip = f; }
   function poseOf(d, t) {   // lift 뜬 높이(방 점) · rot 기울기(발 가운데 축) · sx·sy 가로·세로 배수 · fx 뒤집기 배수
