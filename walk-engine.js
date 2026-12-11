@@ -87,16 +87,18 @@
   }
   // samples: [{ c: [lat,lng], t: ms }] → 걷는 속도 구간만 합친 거리와 그 구간의 점들(발도장 판정용)
   function analyzeWalk(samples) {
-    var walkKm = 0, fastKm = 0, walkingPoints = [];
+    var walkKm = 0, fastKm = 0, gapKm = 0, walkingPoints = [];
     for (var i = 1; i < samples.length; i++) {
       var a = samples[i - 1], b = samples[i];
-      if (b.t - seenT(a) > GAP_MS) continue;   // 끊긴 구간(화면이 꺼졌거나 다른 앱)은 거리에 안 넣는다(12/08)
       var km = haversineKm(a.c, b.c), hours = (b.t - a.t) / 3600000;
       if (hours <= 0) continue;
+      // 끊긴 구간(화면이 꺼졌거나 다른 앱) — 12/11 가르시아 "앱을 안 켠 구간은 점선으로 잇고 거리에 포함": 앞뒤 두 점 사이 곧은 거리를 넣는다
+      //   (12/08 '거리에 안 넣음' 번복 · 실제로 걸은 길보다 짧게 잡힘 · 걷는 속도보다 빠르면 차를 탄 것으로 보고 뺌). 발도장 판정 점엔 안 넣음
+      if (b.t - seenT(a) > GAP_MS) { if (km / hours <= WALK_RULES.maxWalkSpeedKmh) { gapKm += km; walkKm += km; } continue; }
       if (km / hours > WALK_RULES.maxWalkSpeedKmh) fastKm += km;
       else { walkKm += km; walkingPoints.push(a.c, b.c); }
     }
-    return { walkKm: walkKm, fastKm: fastKm, walkingPoints: walkingPoints };
+    return { walkKm: walkKm, fastKm: fastKm, gapKm: gapKm, walkingPoints: walkingPoints };
   }
   // 저장할 길(12/08 — 산책 작은 지도): 끊긴 곳(GAP_MS)에서 조각으로 나눠 조각마다 줄이고(모두 합쳐 60점쯤) 이어 붙인 뒤,
   // 둘째 조각부터 시작 번호를 routeBreaks에 — 지도가 끊긴 사이를 잇지 않게. 점이 하나뿐인 조각은 선이 안 되니 뺀다.
@@ -278,10 +280,10 @@
       if (gap > GAP_MS) {
         walkGapMs += gap;
         var gapMin = Math.max(1, Math.round(gap / 60000));
-        emit('onNotice', '다시 이어서 그려요 · 그 사이 ' + gapMin + '분도 산책 시간엔 들어가요.', 'info');
+        emit('onNotice', '다시 이어서 그려요 · 그 사이 ' + gapMin + '분은 점선으로 이었어요.', 'info');
       }
-      // 산책 중 바로 판정 — 차·자전거 속도 구간과 끊긴 구간은 거리에서 뺀다(12/08 — 끊긴 구간을 직선으로 세지 않음)
-      if (!fast && gap <= GAP_MS) liveKm += segKm;
+      // 산책 중 바로 판정 — 차·자전거 속도 구간은 거리에서 뺀다. 끊긴 구간은 곧은 거리로 넣는다(12/11, analyzeWalk와 같게)
+      if (!fast) liveKm += segKm;
       if (!fast) checkLiveStamp(coord, (nowMs() - walkStartTime) / 60000 >= WALK_RULES.minRewardMinutes);
     }
     notifyFix(true);
@@ -468,6 +470,7 @@
       startedAt: walkStartTime   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
     routeParts(walks[walks.length - 1], route);
+    walks[walks.length - 1].gapKm = Math.round(analyzeWalk(routeSamples).gapKm * 1000) / 1000;   // 끊긴 사이 곧은 거리(12/11) — 이 칸이 있으면 거리에 넣은 산책(kmShown)
     addPoop(walks[walks.length - 1]);
     if (autoEndNext) walks[walks.length - 1].autoEnded = true;   // 깜빡해서 저절로 끝난 산책 — 끝 화면이 "○시 ○분에 끝난 걸로 저장했어요"
     if (isDemo()) walks[walks.length - 1].demo = true;   // 시연 모드 산책 — 키링(실제 보상)과 통계에서 뺀다

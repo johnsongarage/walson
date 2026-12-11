@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="왈슨">
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<script src="store.js?v=3"></script>
+<script src="store.js?v=4"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -238,7 +238,7 @@
 <script src="walk-screen.js?v=6"></script>
 <script src="end-fx.js?v=1"></script>
 <script src="walk-return.js?v=1"></script>
-<script src="walk-engine.js?v=16"></script>
+<script src="walk-engine.js?v=17"></script>
 </head>
 <body>
 
@@ -600,7 +600,7 @@
         .bindPopup(InfraPins.popupEl(pin, null), InfraPins.POPUP_OPTS).addTo(placeLayer);
     });
   }
-  // 걸은 길: 화면을 켜 둔 동안 걸은 구간만 실선 — 꺼져 있던 동안(GAP_MS 넘게 끊김)은 잇지 않는다(12/08 가르시아 "2번으로 가자" — 예전 점선 직선은 안 간 길처럼 보임)
+  // 걸은 길: 화면을 켜 둔 동안 걸은 구간은 실선, 꺼져 있던 동안(GAP_MS 넘게 끊김)은 앞뒤 점을 점선으로(12/11 가르시아 "앱을 안 켠 구간은 점선으로 이어서" — 12/08 '잇지 않음' 번복)
   function drawMap(fit) {
     var s = E.state(), routeSamples = s.routeSamples, routeCoords = s.routeCoords, lastFix = s.lastFix;
     routeLayer.clearLayers();
@@ -611,6 +611,7 @@
       var a = routeSamples[i - 1], b = routeSamples[i];
       if (b.t - E.seenT(a) > E.GAP_MS) {
         if (run.length > 1) lines.push({ latlngs: run, dashed: false });
+        lines.push({ latlngs: [a.c, b.c], dashed: true });   // 화면이 꺼져 있던 사이 — 점선으로 이음(12/11)
         run = [b.c];
       } else {
         if (!run.length) run.push(a.c);
