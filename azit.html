@@ -10290,34 +10290,53 @@
     ps.forEach(function (p) { x += p.x; y += p.y; });
     return { x: x / ps.length, y: y / ps.length - 26 };
   }
+  // 12/11 셋째 가르시아 "처음 1초는 피버 발동을 알리게 전체 · 1초는 주문 개 줌인 · 1초는 나는 개 줌인 후 아웃 · 그만큼 피버 시간을 늘려 · 연출 끄기 단추":
+  //   러시 = 0~1초 전체(띠·저절로 내기 시작) → 1~2초 카운터 손님 쪽 → 2초에 꼬리콥터가 뜨며 사장 쪽 → 3초부터 원래대로 · 단골 파티 = 1초 전체 뒤 손님 쪽, 끝나기 전 원래대로
+  var SH_FX = { wide: 1000, cust: 1000, host: 1000, inMs: 600, outMs: 800 }, SH_FX_KEY = 'walson_cafe_fvfx';
+  function shFxOn() { try { return localStorage.getItem(SH_FX_KEY) !== '0'; } catch (e) { return true; } }
+  function shFxBtn() {   // 피버 연출 켬·끔 — 소리 단추 옆, 이 휴대폰에 기억
+    var b = document.createElement('button'), I = window.WalsonCafeIcons; b.type = 'button'; b.className = 'shop-snd';
+    function show() { var on = shFxOn(); b.innerHTML = (I ? I.html('copter', 18) : '') + '<span>연출 ' + (on ? '켬' : '끔') + '</span>'; b.setAttribute('aria-label', on ? '피버 연출 켜짐 — 누르면 끄기' : '피버 연출 꺼짐 — 누르면 켜기'); b.setAttribute('aria-pressed', on ? 'false' : 'true'); b.style.opacity = on ? '' : '.6'; }
+    b.addEventListener('click', function () { try { localStorage.setItem(SH_FX_KEY, shFxOn() ? '0' : '1'); } catch (e) {} show(); });
+    show(); return b;
+  }
   function shFeverCam(g, len, party) {
     if (RM || !SHOP.pt || g.cam) return;
     g.cam = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
     var live = function () { return SHOP.g === g && g.on && g.cam; };
-    shCamTo(g.cam.z0 * SH_CAM.cust, shCamCust(), SH_CAM.inMs);
-    if (!party) setTimeout(function () {
-      if (!live()) return;
-      var p = P(host.i, host.j), V = DOG_VIS * sizeK(host), sh = copter && copter.sh;
-      var ap = copter ? copter.P.alt * (V / 92) * (sh && sh.soft ? CP_SOFT_FLY[0] : 1) * CP_SHOP_LIFT : 0;   // 가장 높이 뜬 자리 — 그 가운데를 보게
-      shCamTo(g.cam.z0 * SH_CAM.host, { x: p.x, y: p.y - V * 0.5 - ap * 0.5 }, SH_CAM.moveMs);
-    }, SH_CAM.custMs);
-    setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_CAM.custMs + 400, len - (party ? SH_CAM.outMs + 300 : SH_CAM.outEarly)));
+    setTimeout(function () { if (live()) shCamTo(g.cam.z0 * SH_CAM.cust, shCamCust(), SH_FX.inMs); }, SH_FX.wide);
+    if (!party) {
+      setTimeout(function () {
+        if (!live()) return;
+        var p = P(host.i, host.j), V = DOG_VIS * sizeK(host), sh = copter && copter.sh;
+        var ap = copter ? copter.P.alt * (V / 92) * (sh && sh.soft ? CP_SOFT_FLY[0] : 1) * CP_SHOP_LIFT : 0;   // 날아오를 높이의 가운데를 보게
+        shCamTo(g.cam.z0 * SH_CAM.host, { x: p.x, y: p.y - V * 0.5 - ap * 0.4 }, SH_FX.inMs);
+      }, SH_FX.wide + SH_FX.cust + 60);
+      setTimeout(function () { if (live()) { var c = g.cam; g.cam = null; shCamTo(c.z0, c.c0, SH_FX.outMs); } }, SH_FX.wide + SH_FX.cust + SH_FX.host);
+    } else setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_FX.wide + 1500, len - (SH_CAM.outMs + 300)));
   }
   function shFeverCamOut(g, now) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; if (now) { SHOP.cam = null; zoom = c.z0; zc = c.c0; fit(); staticDirty = true; zoomSync(); kick(); } else shCamTo(c.z0, c.c0, SH_CAM.outMs); }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g;
-    if (g.mode === 'reg') { rgParty(g); if (g.party) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
-    g.feverEnd = g.t + SH_FEVER_MS; g.feverLen = SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
+    var fx = shFxOn() && !RM && SHOP.pt;
+    if (g.mode === 'reg') { rgParty(g); if (g.party && fx) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
+    var pre = fx ? SH_FX.wide + SH_FX.cust : 0;   // 연출이면 꼬리콥터는 2초 뒤에 뜨고 그만큼 피버가 길어짐
+    g.feverEnd = g.t + pre + SH_FEVER_MS; g.feverLen = pre + SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
     shBanner('피버! 꼬리콥터!', true); shFeverUI(true);
-    if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-6); g.bestKind = 'fever'; g.bestLeft = 110; g.bestT0 = g.t; g.cpSeen = false; }   // 짤은 꼬리콥터가 내려앉을 때까지(12/08 가르시아 "짤 길이가 꼬리콥터 끝나고 내려오면 끝나게") — 길어도 11초
+    if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-6); g.bestKind = 'fever'; g.bestLeft = 110 + pre / 80; g.bestT0 = g.t; g.cpSeen = false; }   // 짤은 꼬리콥터가 내려앉을 때까지(12/08 가르시아 "짤 길이가 꼬리콥터 끝나고 내려오면 끝나게") — 길어도 11초(연출이면 +2초)
     SHOP.hop = null; host.hop = null;
     function hopInstead() { SHOP.hop = { t0: nowSec(), sec: Math.max(0.5, (g.feverEnd - g.t) / 1000), h: 7, per: 0.36 }; jobSet(host, 'o_happy', SHOP.hop.sec); }
-    if (copterStart('shop')) { var cpP = copterPlan(cur.dog); g.feverLen = Math.max(SH_FEVER_MS, (cpP.T - cpP.M.crouch.t0) * 1000 - 200); g.feverEnd = g.t + g.feverLen; SHOP.cpSkip = true;   // 피버는 꼬리콥터가 내려앉을 때까지(감상 시간)
-      setTimeout(function () { if (!copter && SHOP.g === g && g.on && g.t < g.feverEnd && !SHOP.hop) hopInstead(); }, 400); }   // 그림을 못 받으면
-    else hopInstead();
-    shFeverCam(g, g.feverLen, false);
+    function lift() {
+      if (SHOP.g !== g || !g.on) return;
+      SHOP.hop = null;
+      if (copterStart('shop')) { var cpP = copterPlan(cur.dog); g.feverLen = pre + Math.max(SH_FEVER_MS, (cpP.T - cpP.M.crouch.t0) * 1000 - 200); g.feverEnd = g.t + g.feverLen - pre; SHOP.cpSkip = true;   // 피버는 꼬리콥터가 내려앉을 때까지(감상 시간)
+        setTimeout(function () { if (!copter && SHOP.g === g && g.on && g.t < g.feverEnd && !SHOP.hop) hopInstead(); }, 400); }   // 그림을 못 받으면
+      else hopInstead();
+    }
+    if (pre) { SHOP.hop = { t0: nowSec(), sec: pre / 1000, h: 3, per: 0.4 }; jobSet(host, 'o_happy', pre / 1000); setTimeout(lift, pre); shFeverCam(g, g.feverLen, false); }   // 뜨기 전 2초는 신나서 콩콩
+    else lift();
     g.feverSay = { txt: pick(['잠깐 쉬어! 내가 할게', '넌 좀 쉬어, 꼬리로 다 낼게!', '쉬고 있어, 금방 끝내!', '손 놓고 구경해!']), t0: nowSec() };   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
-    if (!g.shotLock) g.shotAt = g.t + 700;   // 결과 카드 사진 — 날아오르는 순간
+    if (!g.shotLock) g.shotAt = g.t + 700 + pre;   // 결과 카드 사진 — 날아오르는 순간
   }
   function shFeverUI(on) { var b = $('sh-btns'), ga = $('sh-gauge'), fv = $('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(SHOP.g && SHOP.g.on && SHOP.g.ready)) fv.hidden = true; }
   function shTitle(g) {
@@ -11489,6 +11508,7 @@
     var bar = el('div', 'shopbar'), back = el('a', 'shop-back', '‹ 아지트'); back.href = 'azit.html';
     bar.appendChild(back); bar.appendChild(el('b', 'shop-t', shName())); var lvb = el('span', 'shop-lv', ''); lvb.id = 'sh-lv'; bar.appendChild(lvb);
     var qb = el('button', 'shop-quit', '그만두기'); qb.type = 'button'; qb.id = 'sh-quit'; qb.hidden = true; bar.appendChild(qb);   // 12/08 가르시아 "게임 그만두기 버튼"
+    bar.appendChild(shFxBtn());   // 피버 연출 끄기(12/11)
     if (window.WalsonCafeSound) bar.appendChild(WalsonCafeSound.button());   // 소리 끄기 — 이 휴대폰에 기억
     qb.addEventListener('click', function () {   // 두 번 눌러야 — 주문 단추 누르다 잘못 닿아도 판이 안 끝나게
       if (!qb.classList.contains('sure')) { qb.classList.add('sure'); qb.textContent = '한 번 더 누르면 그만'; clearTimeout(qb.t); qb.t = setTimeout(function () { qb.classList.remove('sure'); qb.textContent = '그만두기'; }, 2500); return; }
