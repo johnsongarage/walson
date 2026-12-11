@@ -1203,7 +1203,7 @@
 <script src="cafe-sound.js?v=8"></script>
 <script src="cafe-clear.js?v=1"></script>
 <script src="cafe-review.js?v=3"></script>
-<script src="cafe-regular.js?v=3"></script>
+<script src="cafe-regular.js?v=4"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -10087,6 +10087,22 @@
     shHud();
   }
   // 띠는 하나씩(12/08 — 단골 띠가 피버 띠를 덮었다): 앞 띠를 아직 읽는 중이면 끝난 뒤에. 금색(피크타임·피버)은 바로 — 막 뜬 띠는 그 뒤로 미룸. now = 건너뛰기처럼 곧바로
+  // 메뉴 자리 섞기(12/11 가르시아 "10단계 이상부터는 눌러야 할 메뉴의 위치가 바뀌는 거야"): 러시·단골 둘 다, 시작 5초 뒤부터 7초마다 단추 자리를 바꿈(피버 동안은 쉼).
+  // 단추는 그대로 두고 CSS order만 바꿈 — 단추 번호(children[메뉴])로 찾는 곳이 그대로 맞게. 처음 섞일 때만 띠, 그 뒤는 단추가 흔들리며 바뀜.
+  var SH_SHUF_LV = 10, SH_SHUF_FIRST = 5000, SH_SHUF_MS = 7000;
+  function shShufTick(g) {
+    if (!g.shufAt) g.shufAt = SH_SHUF_FIRST;
+    if (g.t < g.shufAt) return;
+    g.shufAt = g.t + SH_SHUF_MS;
+    var bb = $('sh-btns'); if (!bb) return;
+    var vis = [].filter.call(bb.children, function (b) { return !b.hidden; }); if (vis.length < 2) return;
+    var cur = vis.map(function (b, k) { return b.style.order === '' ? k : +b.style.order; }), nx;
+    do { nx = cur.slice(); for (var i = nx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = nx[i]; nx[i] = nx[j]; nx[j] = t; } } while (nx.join() === cur.join());
+    vis.forEach(function (b, k) { b.style.order = nx[k]; b.classList.remove('shuf'); void b.offsetWidth; b.classList.add('shuf'); });
+    if (!g.shufN) { shBanner('메뉴 자리가 바뀌어요!', true); sayFor(host, '어? 단추가 움직였어!', 1.4); }
+    g.shufN = (g.shufN | 0) + 1; shBuzz(15);
+  }
+  function shShufReset() { var bb = $('sh-btns'); if (bb) [].forEach.call(bb.children, function (b) { b.style.order = ''; b.classList.remove('shuf'); }); }
   function shBanner(txt, gold, now) {
     var cur = SHOP.ban, age = cur ? nowSec() - cur.t : 9, b = { txt: txt, gold: !!gold, t: nowSec() };
     if (now || age >= 0.9) { SHOP.ban = b; return; }
@@ -10139,6 +10155,7 @@
     var fever = g.t < g.feverEnd;
     if (!fever && g.feverEnd && !g.feverOff) { g.feverOff = true; shFeverUI(false); }
     if (fever && g.t >= g.autoAt) { g.autoAt = g.t + 280 + Math.random() * 420; shopServe(-1, null, true); }   // 피버 — 주문이 저절로(우리 개가 꼬리로)
+    if (g.lv >= SH_SHUF_LV && !fever) shShufTick(g);
     if (g.mode === 'reg') { rgTick(); return; }   // 단골 모드 — 손님 차례·끝은 따로
     if (!g.regDone && g.t > 6000) {   // 단골 닥스 — 노트북 들고 리필만
       var e = SHOP.slot.indexOf(null);
@@ -10264,7 +10281,7 @@
     return ['신입 사장', '내일은 더 빨라질 거야'];
   }
   function shFinish() {
-    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); $('sh-quit').hidden = true; shSnd('end');
+    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); shShufReset(); $('sh-quit').hidden = true; shSnd('end');
     var blk = $('sh-block'); blk.hidden = false; setTimeout(function () { blk.hidden = true; }, 2000);   // 12/08 가르시아 "시간이 오버되면 터치 2초 막아줘" — 누르던 손가락이 결과 화면을 건드리지 않게
     SHOP.line.slice().forEach(function (c) { shLeave(c, null); });
     SHOP.slot.forEach(function (c) { if (c) shLeave(c, null); });
@@ -10319,6 +10336,7 @@
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
     if (g) shTrack('quit', g);
+    shShufReset();
     SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null; SHOP.photo = false; rgBk();
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
@@ -11063,7 +11081,8 @@
       var df = shDiff(SH_SAVE.pick);
       // 12/09 둘째 가르시아 "옆으로 넘기는 건 단계 버튼 얘기였어 — 별은 돌려주고, 단계 설명 글씨는 줄여 · 폰에서 잘림": 단계 버튼은 한 줄 가로 스크롤, 별 조건은 다시 한 줄 글로
       var gl = [(SHOP.g && SHOP.g.over ? '다음 판 · ' : '') + SH_SAVE.pick + '단계 · ' + df.goal + '잔 · 놓친 손님 ' + SH_LOST_OK + '마리까지' + (SH_SAVE.best[SH_SAVE.pick] ? ' · 최고 ' + SH_SAVE.best[SH_SAVE.pick] + '점' : '')];
-      if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
+      if (SH_SAVE.pick === SH_MENU_LV4) gl.push('아이스 아메리카노 추가');
+      if (SH_SAVE.pick >= SH_SHUF_LV) gl.push('메뉴 단추 자리가 가끔 바뀌어요');   // 12/08 가르시아 "새 메뉴라고 하지 말고 줄바꿈"
       gl.push(shStarRule(SH_SAVE.pick).map(function (r, k) { return '★'.repeat(k + 1) + ' ' + r; }).join(' · '));
       $('sx-goal').textContent = gl.join('\n');
     }
@@ -11267,6 +11286,9 @@
       '.sx-go:disabled { opacity: .6; }',
       '.shopbtns { display: flex; gap: 8px; }',
       '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
+      '.shopbtns button.shuf { animation: sh-shuf .42s ease-out; }',
+      '@keyframes sh-shuf { 0% { transform: scale(.82) rotate(-6deg); } 55% { transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }',
+      '@media (prefers-reduced-motion: reduce) { .shopbtns button.shuf { animation: none; } }',
       '.shopbtns .e { font-size: 38px; line-height: 1; height: 44px; display: flex; align-items: center; }',
       '.shopx.pop { position: fixed; z-index: 1300; overflow-y: auto; background: rgba(var(--shadow-rgb), .45); }',
       '.sx-ck svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }',

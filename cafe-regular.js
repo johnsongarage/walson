@@ -59,7 +59,7 @@
       news: { t: '산책 모임', d: '단골 셋이 한꺼번에 와요 — 세 자리가 꽉 차요', b: 'poodle_pompom' },
       s3: ['모임 손님 다 맞히기', function (g) { return g.grpN > 0 && g.grpOk >= g.grpN; }] },
     { n: 10, menu: 4, conc: 3, visits: 18, pat: 7400, hint: 0.64, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 13, lostOk: 2,
-      news: { t: '단골 총출동', d: '단골 열 마리가 다 와요 · 힌트는 늦게 · 수첩은 한 번', b: 'frenchie' },
+      news: { t: '단골 총출동', d: '단골 열 마리가 다 와요 · 힌트는 늦게 · 수첩은 한 번 · 메뉴 단추 자리가 가끔 바뀌어요', b: 'frenchie' },
       s3: ['수첩·힌트 없이 통과', function (g) { return g.peeks === 0 && g.hintOk === 0; }] }
   ];
   // 영업 시작 창(cafe-intro.js)의 혼잣말 두 마디 — 단골 모드용
