@@ -379,11 +379,12 @@
   /* 12/04 가르시아 "두 번 누르면 줌인되는 거 해지 · 오른쪽 아래 전체 화면 버튼 아래 하나 — 누르면 캡처·+−": 두 번 누르기 화면 확대(브라우저)를 끄고(html manipulation),
      방 화면(전체 보기 아님)은 오른쪽 아래 [전체 화면], 그 위 [⋯] → 위로 펼침 [−][+][사진](짤) (12/04 밤 가르시아 "전체화면 버튼 아래로 · ⋯ 누르면 위로 펼쳐지게") */
   .stage { touch-action: manipulation; }
-  .roomveil { position: absolute; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity .35s ease; }
+  .roomveil { position: absolute; inset: 0; z-index: 60; background: rgba(246, 238, 219, .45); background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; transition: opacity .35s ease; }   /* 12/11 가르시아 "로딩 동안 인디케이터를 무조건 · 흐리게 블러 처리하고 그 위에서 돌도록" — 그려지는 방을 흐리게 비치고 그 위에 돌기 */
   .roomveil.off { opacity: 0; pointer-events: none; }
-  .roomveil i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--panel-border, rgba(0,0,0,.12)); border-top-color: var(--hl); animation: rvspin .9s linear infinite; }
+  .roomveil i { position: relative; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 2px 10px rgba(44, 32, 24, .12); }
+  .roomveil i::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: conic-gradient(var(--ink, #2c2018) 0 100deg, rgba(44, 32, 24, .16) 100deg 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); animation: rvspin .9s linear infinite; }   /* 테두리로 그리면 모노 테마가 1px로 덮어써서 고리를 그림으로 */
   @keyframes rvspin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .roomveil i { animation: none; } }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
+  @media (prefers-reduced-motion: reduce) { .roomveil i::after { animation-duration: 1.6s; } }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
   .stage:not(.full) .snapbtn { display: none; }
   .stage.zoomed #room { touch-action: none; }
   .vtbtn { display: flex; position: absolute; right: 8px; bottom: 48px; z-index: 3; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center;
@@ -1428,6 +1429,7 @@
   function picUrl(n) { return SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=13' : '?v=9') : IMG + n + '.png?v=' + picV(n); }
   var picP = {}, picWant = null, picsGo = null, picsDone = false, picLateT = 0;
   var picsReady = new Promise(function (res) { picsGo = res; });
+  var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   function picLoad(n) {
     if (picP[n]) return picP[n];
     return (picP[n] = loadImg(picUrl(n)).then(function (im) {
@@ -1474,9 +1476,19 @@
   var MIRROR_ART = SOFT ? ['cart_bungeoppang'] : [];
   MIRROR_ART.forEach(function (n) { SOFT_SRC[n + '_M'] = SOFT_SRC[n]; HD_NAMES.push(n + '_M'); });
   if (!SOFT) { var cupIt = AZ.byId(AZ.ITEMS, 'cafe_cup'); if (cupIt) cupIt.mirror = false; }   // 예전 도트 컵은 '동네카페' 글씨라 뒤집지 않음
-  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(hdSrc(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
-  hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
-  function hd(n) { return hdPics[n] || null; }
+  // 12/11 가르시아 "아지트 열 때 6초" → 고화질 원본도 처음엔 지금 방에 놓인 것만(picsFirst), 나머지는 그릴 때 찾으면 그때·방이 뜬 뒤 천천히(picsRest)
+  //   — 예전엔 원본 180여 장(6MB)을 처음에 한꺼번에 받아 정작 방 그림이 늦게 왔다(휴대폰 흉내 7.4초 중 4.8초)
+  var hdKnown = {}; HD_NAMES.forEach(function (n) { hdKnown[n] = 1; });
+  var hdP = {}, hdLateT = 0;
+  function hdLoad(n) {
+    if (hdP[n]) return hdP[n];
+    return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
+      if (im) hdPics[n] = im;
+      clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로)
+      hdLateT = setTimeout(function () { bmpCache = {}; fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); if (cur && cur.show) showList(); }, 120);
+    }));
+  }
+  function hd(n) { if (!hdPics[n] && hdKnown[n] && !hdP[n]) hdLoad(n); return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
   var roomPics = {}, roomLoading = {}, ROOM_V = { room: 7, room_smooth: 1, room_lilac: 9, room_pink: 9, room_night: 9 };   // 12/01 가르시아 "벽지 새로 받은 시안으로 경계선에 도트 없이" — 매끈한 방 바탕에 벽지 셋 다시(_dev/azit-room-smoothline.py, 예전 도트판 sian-ref/azit-hd/dotline) · 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로) · 같은 날 판벽 위 검은 선 낮춤 · 새 문(_dev/azit-door.py, 받은 그림 그대로)
     // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
@@ -2707,6 +2719,7 @@
     Object.keys(SOFT_PH).forEach(function (id) {
       var H = SOFT_PH[id], h = {}, src = {};
       Object.keys(SOFT_PCUT).forEach(function (n) { var c = SOFT_PCUT[n]; h[n] = Math.round(WALK_H * H[SOFT_PN.indexOf(c)] / H[0] * 1000) / 1000; src[n] = 'icons/soft/' + id + '/pose9/' + c + '.webp?v=' + SOFT_V; });
+      if (WALK6_ON && WALK6[id]) WALK6[id].forEach(function (r, j) { h['k' + j] = Math.round(WALK_H * r * 1000) / 1000; src['k' + j] = 'icons/soft/' + id + '/walk6/' + j + '.webp?v=' + SOFT_V; });
       JOB_CUTS[id] = h; JOB_SRC[id] = src;
     });
     if (!SOFT_PH.bordercollie) {
@@ -2890,7 +2903,20 @@
     frenchie_rider: {'o_walk': 1.001, 'o_walk2': 1.001, 'o_happy': 1.022, 'w1': 1.12, 'w2': 0.853, 'w3': 1.119, 'r_proud': 1.072, 'r_oops': 1.062, 'r_tired': 1.044}
   };
   var JOB_V = 1, jobGot = {}, JOB_WORK = ['w1', 'w2', 'w3'];
-  var WALK_STEP = 0.16;   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
+  var WALK_STEP = 0.16;
+  // 걷기 6컷(12/11 가르시아 "닥스훈트 봐바" → "그렇게 해봐" — 시험): 선 그림 + 견본 걷기 판으로 받은 6컷(_dev/walk6-cut.py → icons/soft/<견종>/walk6)을 차례로.
+  //   컷 수는 판마다(6컷 3×2 · 9컷 3×3 — 값 개수만큼 차례로, 한 바퀴 시간은 같게). 시험 주소 ?walk6=1 에서만 — 값은 컷 높이(가운데 컷 = 1, 서기 키 WALK_H배에 곱함). 6컷일 땐 몸 통통·뒤뚱을 줄임(GAIT.w6 — 그림이 걸음을 그리니까)
+  var WALK6_ON = !/[?&]walk6=0\b/.test(location.search), W6_STEP = 0.11;   // 카툰 견종 걷기 6컷 — 기본으로 켬(12/11 가르시아 "배포해줘"), ?walk6=0이면 예전 두 장
+  var WALK6 = { dachs: [1.0, 0.99, 0.998, 1.005, 1.007, 1.007], chihuahua_long: [1.002, 0.991, 1.0, 1.0, 1.0, 1.0], chihuahua: [1.015, 0.991, 1.0, 1.0, 0.998, 0.996], bedlington: [1.002, 0.998, 1.007, 1.0, 0.998, 0.998], shiba: [1.002, 1.0, 1.005, 0.998, 1.0, 0.998],
+    frenchie: [1.007, 1.0, 1.0, 0.995, 0.995, 0.984], pom: [1.014, 0.991, 1.0, 1.0, 0.995, 0.993], spitz: [1.009, 1.0, 1.007, 1.0, 0.995, 0.988],
+    beagle: [1.0, 0.99, 1.003, 1.003, 1.0, 1.0], husky: [1.014, 0.998, 1.002, 1.0, 0.998, 0.984], sheltie: [1.01, 0.995, 1.005, 1.0, 0.998, 0.995],
+    bordercollie: [1.01, 1.0, 1.007, 1.0, 1.0, 0.99], yorkie: [1.024, 0.996, 1.0, 1.0, 1.0, 1.0], minpin: [1.019, 0.989, 1.0, 0.998, 0.996, 1.0],
+    greyhound: [1.007, 0.995, 1.005, 1.0, 0.993, 0.99], schnauzer: [1.005, 0.993, 1.011, 1.0, 0.984, 0.995],
+    golden: [1.005, 1.0, 1.007, 0.998, 1.0, 0.993], maltipoo: [1.014, 1.0, 1.014, 1.0, 0.989, 0.998],
+    poodle: [1.011, 0.984, 0.993, 1.002, 0.998, 1.0], jindo: [1.009, 1.0, 1.007, 1.0, 0.995, 0.988],
+    corgi: [1.009, 0.996, 1.015, 1.0, 0.989, 1.0], bichon: [1.005, 0.98, 0.992, 1.002, 0.998, 1.0], shihtzu: [1.005, 0.993, 1.014, 1.0, 0.99, 0.998],
+    cocker: [1.005, 0.998, 1.002, 1.0, 0.993, 0.985], maltese: [1.012, 0.998, 1.016, 0.998, 0.988, 1.0] };   // 시바 9컷(3×3) 두 판은 사이 컷이 고르지 않아 6컷으로(12/11 가르시아 "6컷이 나아")
+  function walk6(dogId) { return WALK6_ON && !!WALK6[dogId] && !!JOB_CUTS[dogId] && !!JOB_CUTS[dogId].k0; }   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
@@ -2920,6 +2946,7 @@
     var walking = (d.amp || 0) > 0.12 || moving(d);
     if (d.cut && d.cut.idle && walking) d.cut = null;   // 혼자 쉴 때 일 컷은 걷기 시작하면 끝(서류 든 채 미끄러지지 않게)
     if (d.cut && t < d.cut.until) return d.cut.n;
+    if (walking && walk6(dogId)) { d.quiet = 0; var wn = WALK6[dogId].length; return 'k' + (Math.floor(t / (W6_STEP * 6 / wn)) % wn); }   // 컷 수가 달라도(6·9) 한 걸음 길이는 같게   // 6컷 걷기(시험)
     if (walking) { d.quiet = 0; return (Math.floor(t / WALK_STEP) % 2) ? 'o_walk2' : 'o_walk'; }   // 두 장 번갈아 걷기(12/05)
     if ((d.quiet || 0) > 45) return 'r_tired';   // 오래 가만히 — 꾸벅
     return null;
@@ -2959,14 +2986,15 @@
     small: { stride: [4.2, 5.8], bob: [1.8, 3.0], tilt: [4, 4.5] },     // 포메·푸들·말티즈·니트·치와와·사진 강아지 — 종종
     long: { stride: [3.4, 4.6], bob: [1.0, 1.8], tilt: [5.5, 5.5] },    // 닥스훈트 — 짧은 다리로 낮게 뒤뚱
     big: { stride: [5.8, 7.6], bob: [1.4, 2.5], tilt: [2.6, 3] },       // 진돗개·시바 — 느긋하게
-    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] }        // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    hop: { stride: [4.6, 6.2], bob: [3.6, 5.0], tilt: [1.5, 2] },       // 사진 강아지 동작 판 — 걷기 한 장으로 통통(12/08)
+    w6: { stride: [4.4, 6.0], bob: [0.5, 0.9], tilt: [0.6, 0.8] }        // 걷기 6컷(시험) — 다리는 그림이 움직이니 몸은 거의 그대로
   };
   var BREED_GAIT = { dachs: 'long', jindo: 'big', husky: 'big', shiba: 'big', golden: 'big', cocker: 'big', sheltie: 'big', bedlington: 'big', greyhound: 'big', bordercollie: 'big', corgi: 'long' };
   var IDLE_LEN = { tilt: 1.25 };   // 갸웃 길이
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function lerp(a, b, k) { return a + (b - a) * k; }
   function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
-  function gaitOf(d) { return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
+  function gaitOf(d) { if (walk6(d.gid)) return GAIT.w6; return GAIT[(d.gid === PHOTO_ID && JOB_SRC[PHOTO_ID]) || (softPose(d.gid) && JOB_SRC[d.gid]) ? 'hop' : BREED_GAIT[d.gid] || 'small']; }
   function flipNow(d) { return d.flip ? -1 : 1; }   // 그림 가로 배수(1 그대로 · -1 돌아섬) — 사이 단계 없이 바로
   function setFlip(d, f) { d.flip = f; }
   function poseOf(d, t) {   // lift 뜬 높이(방 점) · rot 기울기(발 가운데 축) · sx·sy 가로·세로 배수 · fx 뒤집기 배수
@@ -5336,8 +5364,11 @@
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
     if (window.WalsonHand && !HE && $('firstcard').hidden && !TOUR_ON) {
-      if (!o.me && o.open && o.items.length) WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
-      else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+      var hk = !o.me && o.open && o.items.length ? 'azit-item' : 'azit-floor';
+      veilReady.then(function () {   // 로딩 중 흐린 방 위엔 안 띄움
+        if (hk === 'azit-item') WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
+        else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+      });
     }
     var closed = $('closed');
     closed.textContent = o.open ? '' : fcClosed(o) || (o.entry.pal ? '다음에 만나 서로 화면 QR을 찍으면 ' + o.name + '네 방 모습이 와요.'
@@ -11919,17 +11950,19 @@
     picWant = {};
     try { (cur && cur.items || []).forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it) { picWant[it.spr] = 1; picWant[it.spr + '_L'] = 1; } }); } catch (e) { /* 그대로 */ }
     try { staticDirty = true; render(); } catch (e) { /* 그리기 전 — 찾은 것만 */ }
-    var names = Object.keys(picWant).filter(function (n) { return picKnown[n]; }); picWant = null;
-    Promise.race([Promise.all(names.map(picLoad)), new Promise(function (r) { setTimeout(r, 9000); })]).then(function () {
+    var names = Object.keys(picWant).filter(function (n) { return picKnown[n]; });
+    var hdFirst = Object.keys(picWant).concat(Object.keys(picWant).map(function (n) { return n + '_M'; })).filter(function (n) { return hdKnown[n]; }); picWant = null;
+    Promise.race([Promise.all(names.map(picLoad).concat(hdFirst.map(hdLoad))), new Promise(function (r) { setTimeout(r, 9000); })]).then(function () {
       picsDone = true; picsGo();
       setTimeout(function picsRest() {   // 나머지 소품 그림은 셋씩 천천히(꾸미기 판·집 구경에서 바로 보이게)
-        var q = picNames.filter(function (n) { return !picP[n]; }), run = 0;
-        (function next() { while (run < 3 && q.length) { run++; picLoad(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
+        var q = picNames.filter(function (n) { return !picP[n]; }).concat(HD_NAMES.filter(function (n) { return !hdP[n]; }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
+        function one(n) { return n.charAt(0) === '\u0001' ? hdLoad(n.slice(1)) : picLoad(n); }
+        (function next() { while (run < 3 && q.length) { run++; one(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
       }, 2500);
     });
   })();
   // 첫 방이 다 그려질 때까지 방 칸을 가림(12/11 가르시아 "최초에 화면이 깨지는 문제") — 그림이 모이면 한 번에 걷음, 늦어도 10초
-  function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); setTimeout(function () { v.hidden = true; }, 400); }
+  function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); veilGo(); setTimeout(function () { v.hidden = true; }, 400); }
   setTimeout(veilOff, 10000);
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
