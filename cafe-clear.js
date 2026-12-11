@@ -19,6 +19,7 @@
     '.cc-s small{font-size:13px;font-weight:700;color:#8a7f72;line-height:1.25;opacity:0;transition:opacity .3s}.cc-s.in small{opacity:1}.cc-s.on small{color:#5a4632}' +
     '.cc-up{display:inline-block;background:#f2b52f;color:#2c2018;font-weight:900;font-size:17px;border-radius:999px;padding:8px 16px;opacity:0;transform:translateY(8px);transition:all .3s}' +
     '.cc-up.in{opacity:1;transform:none}' +
+    '.cc-up.prize{background:#2c2018;color:#ffe08a;font-size:16px;line-height:1.35;border-radius:16px;max-width:280px}' +
     '.cc-tap{margin-top:12px;font-size:14px;color:#8a7f72;opacity:0;transition:opacity .4s}.cc-tap.in{opacity:1}' +
     '@media (max-height:520px){.cc-card{padding:12px 14px}.cc-t{font-size:28px;margin-bottom:8px}.cc-s b{font-size:40px}}';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -59,7 +60,7 @@
       row.appendChild(it); ss.push([it, on]);
     });
     card.appendChild(row);
-    var up = el('div', 'cc-up', o.up ? o.up + '단계가 열렸어요' : '별을 더 모아 봐요');
+    var up = el('div', 'cc-up' + (o.prize ? ' prize' : ''), o.prize ? o.prize : o.up ? o.up + '단계가 열렸어요' : '별을 더 모아 봐요');   // prize — 12/11 끝판(10단계) 처음 깼을 때 아지트 소품
     card.appendChild(up);
     var tap = el('div', 'cc-tap', '누르면 결과 보기'); card.appendChild(tap);
     bg.appendChild(fx); bg.appendChild(card); document.body.appendChild(bg);

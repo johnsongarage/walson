@@ -58,7 +58,7 @@
     { n: 8, menu: 4, conc: 3, visits: 15, pat: 7800, hint: 0.6, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 11, lostOk: 2,
       news: { t: '산책 모임', d: '단골 셋이 한꺼번에 와요 — 세 자리가 꽉 차요', b: 'poodle_pompom' },
       s3: ['모임 손님 다 맞히기', function (g) { return g.grpN > 0 && g.grpOk >= g.grpN; }] },
-    { n: 10, menu: 4, conc: 3, visits: 18, pat: 7400, hint: 0.64, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 13, lostOk: 2,
+    { n: 10, menu: 4, conc: 3, visits: 18, pat: 6800, hint: 0.72, peek: 1, fever: 7, change: 2, friend: 1, group: 1, goal: 14, lostOk: 1, top: 1,   // 12/11 끝판(가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 기다림 짧게 · 힌트 더 늦게 · 놓친 손님 1마리까지 · 져도 느긋함 한 칸까지만
       news: { t: '단골 총출동', d: '단골 열 마리가 다 와요 · 힌트는 늦게 · 수첩은 한 번 · 메뉴 단추 자리가 가끔 바뀌어요', b: 'frenchie' },
       s3: ['수첩·힌트 없이 통과', function (g) { return g.peeks === 0 && g.hintOk === 0; }] }
   ];
@@ -78,7 +78,7 @@
   function stage(lv, e) {   // 느긋함(ease) 반영한 한 단계
     lv = clampLv(lv); var s = STAGES[lv - 1], o = {};
     for (var k in s) o[k] = s[k];
-    e = Math.max(-1, Math.min(3, e | 0));
+    e = Math.max(-1, Math.min(s.top ? 1 : 3, e | 0));
     o.lv = lv; o.ease = e;
     o.pat = Math.round(s.pat * Math.pow(1.12, e));
     o.hint = Math.max(0.25, s.hint - 0.04 * e);

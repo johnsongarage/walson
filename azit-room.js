@@ -288,7 +288,9 @@
     { id: 'house_bed_square', spr: 'house_bed_square', i: 60, j: 70, mirror: true, name: '네모 개 침대', need: { house: 1 }, stash: true },
     { id: 'house_bed_flat', spr: 'house_bed_flat', i: 80, j: 70, mirror: true, name: '납작 방석', need: { house: 1 }, stash: true },
     { id: 'house_bed_fluffy', spr: 'house_bed_fluffy', i: 100, j: 70, mirror: true, name: '복슬 도넛 침대', need: { house: 1 }, stash: true },
-    { id: 'house_aircon_stand', spr: 'house_aircon_stand', i: 20, j: 20, mirror: true, name: '스탠드 에어컨', need: { house: 1 }, stash: true }
+    { id: 'house_aircon_stand', spr: 'house_aircon_stand', i: 20, j: 20, mirror: true, name: '스탠드 에어컨', need: { house: 1 }, stash: true },
+    // 12/11 멍카페 10단계 보상(가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 러시·단골 어느 쪽이든 10단계를 깨면(별 하나 이상) · 가게 바 카운터 그림
+    { id: 'cafe_bar', spr: 'cafe_bar', i: 30, j: 60, mirror: true, name: '멍카페 바 카운터', need: { cafe10: 1 }, stash: true }
   ];
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1
@@ -447,12 +449,14 @@
       roleHouse: roleNow() === 'housewife' ? 1 : 0,                       // 12/02 빨래 바구니·청소기 — 개주부
       cups: cupsMade(),                                                   // 12/01 커피 머신에서 내린 잔(5까지)
       early: earlyUser(),                                                 // 12/04 초창기 강아지(원조 뼈다귀·원조 멍주민 명패)
+      cafe10: cafeTop(),                                                  // 12/11 멍카페 10단계를 깼는지(러시 walson_cafe_rush · 단골 walson_cafe_regular — 별 첫 칸)
       tour: tourGift() || (earlyUser() && !tourPending()) ? 1 : 0         // 12/04 입주 선물(문패) — 초창기 강아지는 소개를 못 봤어도(소개 중엔 입주식 전까지 숨김)
     };
   }
+  function cafeTop() { try { var a = JSON.parse(localStorage.getItem('walson_cafe_rush') || '{}') || {}, b = JSON.parse(localStorage.getItem('walson_cafe_regular') || '{}') || {}; return ((a.stars && a.stars[10]) | 0) & 1 || ((b.stars && b.stars[10]) | 0) & 1 ? 1 : 0; } catch (e) { return 0; } }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks', 'house'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks', 'house', 'cafe10'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -520,9 +524,10 @@
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
     else if (need.house) how = '모델하우스에서만 볼 수 있어요';
+    else if (need.cafe10) how = '멍카페 10단계를 깨면 생겨요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house || need.cafe10;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -555,6 +560,7 @@
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
     if (need.house) return '모델하우스';
+    if (need.cafe10) return ok ? '멍카페 10단계' : '멍카페 10단계 깨면';
     return '처음부터';
   }
 
@@ -565,6 +571,7 @@
     need = eff(need);
     var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
     if (need.house) return '이 집에만 있는 가구예요';
+    if (need.cafe10) return '멍카페 10단계를 깨면' + tail;
     if (need.early) return p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더 하면' + tail : '2026년에 온 강아지만 받았어요';
     if (need.level) return '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더 하면' + tail;
     if (need.walks) return '산책 ' + n('walks') + '번 더 하면' + tail;
