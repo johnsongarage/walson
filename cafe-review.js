@@ -181,7 +181,8 @@
     return { i: c.i, j: c.j, rep: fresh.length ? 0 : 1 };
   }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
-  // 대사 고르기 — ctx: { m(메뉴 번호), menu(이름), boss, nm, sp('picky'|'fickle'|'fluff'), hearts, quick, combo, clean, all, first, party }
+  // 대사 고르기 — 상황 묶음도 묶음마다 안 본 줄부터(lseen), 12/11 가르시아 "1, 2 너가 추천하는대로"
+  // ctx: { m(메뉴 번호), menu(이름), boss, nm, sp('picky'|'fickle'|'fluff'), hearts, quick, combo, clean, all, first, party }
   function pickLine(ctx) { return pick(ctx).line; }
   function pick(ctx) {
     var bl = !ctx.sp && !ctx.nm && BREED[ctx.b];
@@ -199,7 +200,11 @@
     keys.forEach(function (k) { sum += LINES[k].w; });
     var r = Math.random() * sum, key = keys[0];
     for (var i = 0; i < keys.length; i++) { r -= LINES[keys[i]].w; if (r <= 0) { key = keys[i]; break; } }
-    return { line: fill(rnd(LINES[key].a), ctx), tone: ctx.sp ? SP_TONE[ctx.sp] : ctx.nm ? 'rel' : key === 'combo' || key === 'quick' ? 'hype' : '', tag: '', who: bl ? bl.who || bl.bn + ' 손님' : '' };
+    var arr = LINES[key].a, st = load(), ls = st.lseen || {}, seen = (ls[key] || []).filter(function (n) { return n < arr.length; });
+    if (seen.length >= arr.length) seen = [];   // 묶음 주머니(12/11) — 묶음마다 안 본 줄부터, 다 보면 처음부터
+    var idx = rnd(arr.map(function (x, n) { return n; }).filter(function (n) { return seen.indexOf(n) < 0; }));
+    seen.push(idx); ls[key] = seen; st.lseen = ls; save(st);
+    return { line: fill(arr[idx], ctx), tone: ctx.sp ? SP_TONE[ctx.sp] : ctx.nm ? 'rel' : key === 'combo' || key === 'quick' ? 'hype' : '', tag: '', who: bl ? bl.who || bl.bn + ' 손님' : '' };
   }
   function fill(s, ctx) { return s.replace(/\{m\}/g, ctx.menu || '이거').replace(/\{boss\}/g, ctx.boss || '우리').replace(/\{nm\}/g, ctx.nm || '나'); }
   function scoreOf(ctx) { return ctx.sp === 'picky' ? (ctx.all ? 5 : 4) : ctx.all || ctx.quick || ctx.clean || ctx.nm ? 5 : 4; }
