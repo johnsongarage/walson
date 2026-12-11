@@ -85,3 +85,25 @@ Nothing else: no text, no ground line, no shadow, no sparkles, no props, no coll
 Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
 Square image (1:1), the dog centered with generous empty margin.
 ```
+
+## 동작 판 — 견본 스프라이트 + 우리 개 한 장 (12/11)
+
+말로 관절을 설명하면 못 그리고, 견본 판을 같이 올리면 그린다. 다만 견본 개의 체형·꼬리·선 굵기까지 따라 하므로(그레이하운드 달리기 1차 `greyhound_run6_try1.webp` — 꼬리가 견본처럼 위로 섬, 머리가 작아져 치비 비율이 빠짐, 선이 가늘어짐, 한 마리 240점이라 작음) 두 그림의 역할을 갈라 적는다.
+
+올리는 차례: ① 우리 개 그림(생김새) → ② 견본 스프라이트(동작만). 견본은 가능하면 체형이 우리 개와 비슷한 것으로.
+
+```
+Image 1 is the CHARACTER. Image 2 is a MOTION REFERENCE only.
+
+Redraw the character from Image 1 running, as a 3x2 sprite sheet (6 frames, left to right, top to bottom), copying ONLY the leg positions and body angle of each frame in Image 2.
+
+From Image 1, keep exactly: head size and chibi proportions (big head, same eye size), muzzle length, ear shape, body thickness, leg thickness, tail length and how the tail is carried, every color and white marking, thick dark-brown outline weight, soft cartoon shading.
+Do NOT copy from Image 2: its body shape, chest, tail shape or tail height, ear shape, colors, line style. Image 2 is a different dog; ignore its look.
+
+Tail: [greyhound: long thin tail streaming low behind, slight upward curl only at the tip].
+All 6 frames face LEFT, pure side view, same scale, same head size in every frame, whole body inside its cell with margin.
+Solid flat green background (#00FF00), no shadow, no ground line, no text, no sparkles.
+Large output: each dog about 600 px wide.
+```
+
+꼬리 줄은 견종마다 바꾼다(시바: 등 위로 말린 꼬리 / 골든: 깃털 꼬리 수평 / 코기: 짧은 꼬리 …).
