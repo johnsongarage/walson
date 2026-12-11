@@ -138,10 +138,10 @@ Solid flat green background (#00FF00), no shadow, no ground line, no text, no sp
 
 | 묶음 | 견종 | 2번 그림(동작 견본) |
 |---|---|---|
-| A 치비 작은 개 | 치와와·포메·스피츠·미니핀·프렌치불독·시바·진돗개·비글·허스키·슈나우저·코카·푸들 | `icons/soft/beagle/walk6` 또는 시바 판 |
+| A 치비 작은 개 | 치와와·포메·스피츠·미니핀·프렌치불독·시바·진돗개·비글·허스키·슈나우저·코카·푸들·요크셔·골든(앱 그림이 강아지 비율) | `icons/soft/beagle/walk6` 또는 시바 판 |
 | B 털이 다리를 덮는 개 | 말티즈·시츄·비숑·요크셔(장모) | A 판 |
 | C 긴 몸 짧은 다리 | 닥스훈트·코기 | `icons/soft/dachs/walk6` |
-| D 어른 비율 장모 | 골든·셸티·보더콜리 | 골든 걷기 판 |
+| D 어른 비율 장모 | 셸티·보더콜리 | `icons/soft/sheltie/walk6` |
 | E 다리 긴 마른 개 | 그레이하운드·베들링턴·휘핏 | `greyhound_walk6_src.webp` |
 
 공통 틀 — `{BODY}`·`{STEP}` 두 줄만 묶음 것으로:
