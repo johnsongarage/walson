@@ -1502,8 +1502,9 @@
     if (hdP[n]) return hdP[n];
     return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
       if (im) hdPics[n] = im;
-      clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로)
-      hdLateT = setTimeout(function () { bmpCache = {}; fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); if (cur && cur.show) showList(); }, 120);
+      clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로) — 이미 줄여 둔 다른 소품 그림(bmpCache)은 버리지 않는다
+      //   (12/11 가르시아 "글씨·그림이 깨졌다 돌아왔다 반복" — 원본이 하나 올 때마다 다 버려서 방 소품이 다시 줄여질 때까지 흐린 작은 그림으로 보였다)
+      hdLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); if (cur && cur.show) showList(); }, 120);
     }));
   }
   function hd(n) { if (!hdPics[n] && hdKnown[n] && !hdP[n]) hdLoad(n); return hdPics[n] || null; }
@@ -1982,13 +1983,17 @@
   // 12/11 가르시아 "폰에서 렉" — 소품 원본을 화면 크기로 곱게 줄이는 일(휴대폰에서 소품 하나 수십 ms)을 한 틀에 몰아 하면 방을 열 때 몇 초 멈췄다.
   //   방 그리기(step) 한 틀에 24ms까지만 새로 줄이고 넘치면 그 소품은 이번엔 점 그림으로, 다음 틀에 이어서. 방 사진·짤(step 밖)은 늘 다 그림
   var hdDeadline = Infinity, hdLate = false;
+  // 12/11 가르시아 "확대하면서 깨지는 것처럼 보이다가 시간 지나면 돌아와": 배율(Z)이 바뀌면 줄여 둔 그림을 다 버려서, 다시 줄이는 동안(틀마다 24ms까지)
+  //   소품이 작은 그림(picFromHd)을 키운 흐린 모습·글씨 없는 판으로 보였다 → 소품마다 마지막으로 줄인 그림(bmpLast — 배율 상관없이)을 늘려 대신 그리고,
+  //   배율이 바뀌는 동안(장면 줌·[방 전체]·두 손가락 — 마지막 변화 뒤 0.22초)은 새로 줄이지 않는다(틀마다 버려지는 일)
+  var bmpLast = {}, zAt = 0;
   function hdBitmap(n, w, h, flip, canWait) {   // canWait — 늦게 그려도 되는 곳(putItem — 점 그림으로 대신)만
     var nb = n.split('@')[0], ns = n.split('@')[1];   // 벽에 맞춰 민 원본(이름@벽 — wallHd)
     var named = (nb === 'desk_boss' || nb === 'nameplate') && plateName;
-    var key = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + '|' + Z + (named ? '|' + plateName : '');
+    var lk = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + (named ? '|' + plateName : ''), key = lk + '|' + Z;
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (canWait && performance.now() > hdDeadline) { hdLate = true; return null; }
+    if (canWait && (performance.now() > hdDeadline || (bmpLast[lk] && performance.now() - zAt < 220))) { hdLate = true; return null; }   // 확대·줄이는 중엔 줄이지 않고 지난 그림을 늘려 씀(bmpLast)
     if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }
     else if (flip && MIRROR_ART.indexOf(n) >= 0 && hd(n + '_M')) { im = hd(n + '_M'); flip = false; }   // 글씨 판은 바로 읽히는 뒤집은 원본   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
@@ -1999,10 +2004,10 @@
     g.drawImage(GRID_V.indexOf(n.replace(/[~@].*$/, '')) >= 0 ? pixelCopy(im, dw, dh) : smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
     if (nb === 'nameplate') namedPlate(c, plateName, ns ? ns === 'R' : flip, ns ? (ns === 'R' ? SR : SL) : 0);
     var sgn = nb.replace(/_L$/, '');
-    if (SIGN_TEXT[sgn] && SOFT_SRC[nb]) { signText(c, sgn, /_L$/.test(nb) !== !!flip, Math.round((W2 - dw) / 2), H2 - dh, dw, dh); return (bmpCache[key] = c); }   // 카툰 팻말은 빈 판 + 글씨(도트 글씨판 대신)
+    if (SIGN_TEXT[sgn] && SOFT_SRC[nb]) { signText(c, sgn, /_L$/.test(nb) !== !!flip, Math.round((W2 - dw) / 2), H2 - dh, dw, dh); return (bmpLast[lk] = bmpCache[key] = c); }   // 카툰 팻말은 빈 판 + 글씨(도트 글씨판 대신)
     if (/^(bubble_|panel_guestbook|stamp_regular|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
     else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
-    return (bmpCache[key] = c);
+    return (bmpLast[lk] = bmpCache[key] = c);
   }
   function sharpen(c, a) {   // 3×3 선명하게(가운데 1+4a, 상하좌우 -a) — 알파는 그대로
     try {
@@ -2132,6 +2137,10 @@
     if (pid && flyHide[pid]) return;
     w = w || s.width; h = h || s.height;
     var b = n ? hdBitmap(n, w, h, flip, true) : null;
+    if (!b && n) {   // 아직 이 배율로 못 줄였으면 지난 배율 그림을 곱게 늘려서(12/11)
+      var lb = bmpLast[n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + ((/^(desk_boss|nameplate)(@|$)/).test(n) && plateName ? '|' + plateName : '')];
+      if (lb) { g.imageSmoothingEnabled = true; g.drawImage(lb, x, y, w, h); return; }
+    }
     if (b) {
       // 11/27 가르시아 "방 팻말 글씨가 흐려(소품 보기 창처럼 또렷하게)": 화면 픽셀 크기로 곱게 줄여 둔 그림(b)을 방 점 단위로 다시 그리면
       // 화면 배율이 소수(휴대폰 2.75배 등)이거나 자리가 픽셀 사이에 걸릴 때 한 번 더 줄이며 번졌다 → 화면 픽셀 칸에 맞춰 1:1로 찍는다
@@ -3847,7 +3856,7 @@
     // 보는 범위만 넓히고, 캔버스는 기기 픽셀 그대로(CSS로 줄이지 않음 — 줄이면 소품이 한 번 더 뭉개진다). 소품은 이 배율(Z)로 원본에서 곱게 다시 줄여 그린다
     fitMin = Math.min(1, vw / RW, vh / (RY1 - RY0));   // 1배에서 방이 다 들어가는 배율(넓힌 방이면 1보다 작다)
     if (zoom < 1) { var Kz = (kCss || z / dpr) * zoom; z = Kz * dpr; kCss = 0; vw = vw / zoom; vh = vh / zoom; }
-    if (z !== Z) { dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
+    if (z !== Z) { zAt = performance.now(); dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
