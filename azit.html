@@ -2955,6 +2955,7 @@
       if (a.role || a.kind === 'play' || a.kind === 'eat') return 'o_happy';
       return null;
     }
+    if (napNow(d) && JOB_CUTS[dogId].r_tired) { d.quiet = 0; return 'r_tired'; }   // 12/11 가르시아 "자는 모션이 잘못 — 엎드려 웅크린 자세로": 잠 연출(불 끄기·밤 장치·집주인 낮잠)은 엎드림(lie) 대신 웅크려 자는 컷
     if (d.seat && d.mode) {   // 앉는 중·앉음·일어나는 중만 — 일어나 걷기 시작하면(mode 없음) 방석을 벗어나기 전에도 걷기 컷(12/11 가르시아 "앉은채로 이동하는 현상"). 12/10 가르시아 "엎드린 그림은 꼬리콥터에서 찾아봐" — 몸 자세 판의 엎드림(lie) 컷: 소파·침대에 앉고 조금 뒤 엎드림
       if (d.seat.ride || LIE_ON.indexOf(d.seat.spr || d.seat.id) < 0 || !JOB_CUTS[dogId].o_lie || d.mode !== 'sit') { d.lieAt = 0; return null; }
       if (!d.lieAt || d.lieSeat !== d.seat.id) { d.lieSeat = d.seat.id; d.lieAt = t + 1.6; }
@@ -2967,6 +2968,10 @@
     if (walking) { d.quiet = 0; return (Math.floor(t / WALK_STEP) % 2) ? 'o_walk2' : 'o_walk'; }   // 두 장 번갈아 걷기(12/05)
     if ((d.quiet || 0) > 45) return 'r_tired';   // 오래 가만히 — 꾸벅
     return null;
+  }
+  function napNow(d) {   // 지금 자는 중인가 — 집 장치 밤(DEV.sleep)·모델하우스 집주인 잠(HD.sleep), 자리에 다 앉았거나 서 있고 움직이지 않을 때
+    if (!d || d.act || d.hop != null || moving(d) || (d.seat && d.mode !== 'sit')) return false;
+    return d === host && ((DEV && DEV.sleep) || (HD && HD.sleep));
   }
   function jobSet(d, n, sec) { if (d && JOB_CUTS[d.gid]) { d.cut = { n: n, until: nowSec() + sec }; d.quiet = 0; } }
   // ── 사진으로 그린 우리 개 동작(12/05 가르시아 "자기 개 동작 신청") — 신청 줄 'motion'으로 받은 3×3 판(dog-art.js walson_dog_motion)을
@@ -6144,7 +6149,7 @@
     var it = AZ.byId(AZ.ITEMS, s.id);
     if (!it) return;
     $('tip').hidden = true; clearTimeout(tipTimer);
-    var h = AZ.howText(it.need, prog), r = REACT[it.id] || ['look', '킁킁'];
+    var h = AZ.howText(it.need, prog), r = REACT[it.id] || REACT[it.spr] || ['look', '킁킁'];
     // 그림 — 점이 번지지 않게 정수배로 키움(칸 100점 안), 화면 배율만큼 또렷하게
     var img = s.src || s.img, iw = img.width || img.naturalWidth || 1, ih = img.height || img.naturalHeight || 1;   // src = 그린 점 그림(img는 테두리·누르는 곳 모양)
     var sc = Math.max(1, Math.floor(Math.min(100 / iw, 100 / ih))); if (iw * sc > 100 || ih * sc > 100) sc = Math.min(100 / iw, 100 / ih);
@@ -6316,7 +6321,7 @@
   }
   function goPlay(s, whoIn) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it || !cur) return;
-    var who = whoIn || (view === -1 ? ctlDog() : guest), r = REACT[it.id] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
+    var who = whoIn || (view === -1 ? ctlDog() : guest), r = REACT[it.id] || REACT[it.spr] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
     var brew = it.id === 'coffee_machine', cupOn = brew && view === -1 && cupsFull();   // 12/01 저녁 — 내리는 모습·주변에 나오는 커피는 늘(친구 방·모델하우스도), 잔 소품이 느는 건 내 방에서 다섯 잔 전까지만   // 커피 머신 — 잔이 다섯 다 찼으면 내리지 않고 한마디만(12/01)
     if (cupOn) r = ['look', '커피잔이 다섯 잔 다 찼어! 집사, 식기 전에 마셔'];
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
@@ -6620,6 +6625,7 @@
   // 한마디 — 노는 강아지 머리 위(말풍선과 같은 자리, 그동안 기분 말풍선은 숨김)
   var reactDog = null, reactW = 0;
   function showReact(d, text) {
+    if (!text) { hideReact(); return; }   // 12/11 — 말 없는 놀기(밤 장치 '잠자리로' say '')에 빈 말풍선이 뜨던 것
     var r = $('react'); r.textContent = text; r.hidden = false; reactW = r.offsetWidth; reactDog = d;
     $('bubble').style.visibility = d === host ? 'hidden' : '';
   }
@@ -12645,7 +12651,7 @@
       return null;
     },
     tr: function () { return { at: TR.map(function (r) { return [r.k, (r.x - OX) * K, (r.y - OY) * K]; }), tr: TR.map(function (r) { return r.k + (r.id ? ":" + r.id : ""); }), toy: Object.keys(TOYOFF) }; }, trNudge: function (id) { trNudge(id, host); }, trTest: function (ids) { ids.forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id), st = it && seatOf(it); if (st) { var q = P(st.at.i, st.at.j); trAdd("dent", q.x, q.y, { id: id, z: st.z - 0.2, w: LIE_ON.indexOf(st.spr) >= 0 ? 14 : 10 }); } var f = DRINK.indexOf(id) >= 0 && trFoot(id); if (f) { trAdd("drip", f.x + 6, f.y + 3, { s: 0.5 }); trAdd("crumb", f.x - 5, f.y + 2, { s: 0.8 }); } }); kick(); return TR.length; },
-    dev: function (id) { return id === 'wake' ? devWake() : devStart(id); }, devNow: function () { return DEV ? { id: DEV.id, k: DEV.k, sleep: DEV.sleep } : null; },
+    dev: function (id) { return id === 'wake' ? devWake() : devStart(id); }, devNow: function () { return DEV ? { id: DEV.id, k: DEV.k, sleep: DEV.sleep, bed: !!host.seat, mode: host.mode || '' } : null; },
     dogs: function () { return [host, guest].concat(kids).map(function (d) { var q = P(d.i, d.j); return { kid: d.kid || null, box: d.box, rest: d.rest, ti: d.ti, i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
