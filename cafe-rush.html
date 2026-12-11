@@ -152,15 +152,16 @@
 
   // ── 단계(난이도) — 1단계는 시안보다 30% 느리게, 단계마다 7%씩 빨라짐 ──
   var MAX_LV = 10, KEY = 'walson_cafe_rush';
-  function speed(lv) { return 0.7 * (1 + 0.07 * (lv - 1)); }
+  function speed(lv) { return 0.7 * (1 + 0.07 * (lv - 1)) * (lv >= 10 ? 1.2 : 1); }   // 10단계 끝판은 20% 더(12/11 — 가게 모드 shSpeed와 같게)
   function goalOf(lv) { return 14 + 2 * (lv - 1); }   // 이만큼 나가고 놓친 손님 3마리 이하면 다음 단계
   // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — azit.html shDiff와 같은 규칙(같은 저장 칸 ease·plays)
   function diffOf(lv) {
-    var e = SAVE.ease == null ? 2 : Math.max(-1, Math.min(3, SAVE.ease | 0));   // 처음 온 사람은 느긋하게(12/10) — 깰 때마다 한 칸씩 빡빡하게
+    var e = SAVE.ease == null ? 2 : Math.max(-1, Math.min(lv >= 10 ? 1 : 3, SAVE.ease | 0));   // 처음 온 사람은 느긋하게(12/10) — 깰 때마다 한 칸씩 빡빡하게
     return { sp: speed(lv) * Math.pow(0.88, e), goal: Math.max(8, goalOf(lv) - 2 * e),
       feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 가게 모드 shDiff와 같게(12/09)
   }
   var LOST_OK = 3;
+  function lostOk(lv) { return lv >= 10 ? 1 : LOST_OK; }   // 10단계는 1마리까지(12/11)
   var SAVE = (function () { var o = js(KEY) || {}; o.lv = Math.min(MAX_LV, Math.max(1, o.lv | 0)); o.pick = Math.min(o.lv, Math.max(1, o.pick | 0 || o.lv)); o.best = o.best || {}; return o; })();
   function store() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* 이번만 */ } }
   function lvUI() {
@@ -170,7 +171,7 @@
       b.setAttribute('aria-label', n + '단계'); b.onclick = function () { SAVE.pick = n; store(); lvUI(); }; row.appendChild(b);
     })(i);
     btnsLv(SAVE.pick);
-    $('goal').textContent = SAVE.pick + '단계 · ' + diffOf(SAVE.pick).goal + '잔 이상, 놓친 손님 ' + LOST_OK + '마리까지' + (SAVE.best[SAVE.pick] ? ' · 최고 ' + SAVE.best[SAVE.pick] + '점' : '') + (SAVE.pick === 4 ? '\n아이스 아메리카노 추가' : '');
+    $('goal').textContent = SAVE.pick + '단계 · ' + diffOf(SAVE.pick).goal + '잔 이상, 놓친 손님 ' + lostOk(SAVE.pick) + '마리까지' + (SAVE.best[SAVE.pick] ? ' · 최고 ' + SAVE.best[SAVE.pick] + '점' : '') + (SAVE.pick === 4 ? '\n아이스 아메리카노 추가' : '');
   }
   lvUI();
 
@@ -427,7 +428,7 @@
     $('result').hidden = false; $('saveGif').disabled = true;
     $('gifBox').className = 'gifwait'; $('gifBox').textContent = '움직이는 짤 만드는 중…';
     // 단계 — 목표를 넘기면 다음 단계가 열리고 다음 판은 거기서
-    var clear = g.served >= g.goal && g.lost <= LOST_OK, up = clear && g.lv === SAVE.lv && SAVE.lv < MAX_LV;
+    var clear = g.served >= g.goal && g.lost <= lostOk(g.lv), up = clear && g.lv === SAVE.lv && SAVE.lv < MAX_LV;
     if (!SAVE.best[g.lv] || g.score > SAVE.best[g.lv]) SAVE.best[g.lv] = g.score;
     if (up) { SAVE.lv++; SAVE.pick = SAVE.lv; } else if (clear && g.lv < SAVE.lv) SAVE.pick = g.lv + 1;
     var e0 = SAVE.ease == null ? 2 : SAVE.ease | 0; SAVE.plays = (SAVE.plays | 0) + 1; SAVE.ease = clear ? Math.max(-1, e0 - 1) : Math.min(3, e0 + 1);   // 못 깨면 다음 판은 느긋하게
