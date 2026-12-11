@@ -2607,12 +2607,18 @@
   // 화면 픽셀이 점보다 적을 때(PC 등)만 곱게 줄인다. 점 그림을 못 받으면 받은 그림(webp)을 곱게 줄여서.
   var dogSrc = {}, dogCache = {};
   var PHOTO_ID = 'photo';   // 우리 개 = 워킹패스 사진으로 만든 도트(11/24) — dogSrc·dogCache·그리기에서 이 이름으로(방 모습 QR엔 안 감)
-  var dogsReady = Promise.all(AZ.DOGS.map(function (d) {
+  // 12/11 가르시아 "아지트를 로딩할 때 도트 그림이 나오고 있어" — 전엔 도트 그림을 다 받은 뒤에 카툰을 받아서, 그 사이 우리 개가 도트로 그려졌다.
+  //   이제 카툰 방이면 카툰부터 받고, 도트는 카툰 그림이 없는(또는 못 받은) 강아지만(뜨개 강아지 등). 카툰 견종 도트는 아예 안 받는다.
+  function dotDog(d) {
     return loadImg(AZ.dogPxSrc(d.id)).then(function (im) {
       if (im && im.naturalWidth) { dogSrc[d.id] = { im: im, px: true }; return null; }
       return loadImg(AZ.dogSrc(d.id)).then(function (im2) { if (im2 && im2.naturalWidth) dogSrc[d.id] = { im: im2, px: false }; });
     });
-  })).then(function () { if (!SOFT && !dogSrc.husky && dogSrc.jindo) dogSrc.husky = dogSrc.jindo; return softDogs(); }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = softPose(d.id) ? anchorOf(d.id + '/dex', dogSrc[d.id].im, 'f') : headOf(dogSrc[d.id].im); }); });
+  }
+  var dogsReady = Promise.resolve().then(function () {   // 한 박자 뒤 — 아래 SOFT_PH·SOFT_ONE 값이 정해진 다음
+    if (!SOFT) return Promise.all(AZ.DOGS.map(dotDog)).then(function () { if (!dogSrc.husky && dogSrc.jindo) dogSrc.husky = dogSrc.jindo; });
+    return softDogs().then(function () { return Promise.all(AZ.DOGS.filter(function (d) { return !dogSrc[d.id]; }).map(dotDog)); });
+  }).then(function () { AZ.DOGS.forEach(function (d) { if (dogSrc[d.id]) heads[d.id] = softPose(d.id) ? anchorOf(d.id + '/dex', dogSrc[d.id].im, 'f') : headOf(dogSrc[d.id].im); }); });
   // 카툰 시험 강아지(?soft=1) — 보더콜리 = 3×3 판(앉기 sit1 바탕 · 걷기 walk1↔walkmid · 웃기 · 갸웃 sit2 · 배 · 졸기 · 으르렁, 컷 높이 ÷ sit1 높이) + 꼬리콥터 9컷,
   // 포메 = 시험 그림 한 장. 카툰 그림은 점 그림이 아니라 곱게 줄인다(px false)
   var SOFT_BC = 'icons/soft/bordercollie/', SOFT_CUT = { o_walk: 'walk1', o_walk2: 'walkmid', o_happy: 'happy', w1: 'sit2', w2: 'belly', w3: 'sleep', r_proud: 'happy', r_oops: 'growl', r_tired: 'sleep' };
