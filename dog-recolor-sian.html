@@ -138,8 +138,61 @@
       var pink = sm(58, 48, hue) * sm(12, 22, ch), dark = sm(DK, DK - 20, t[0]);
       keep[k] = Math.max(pink, dark);
     }
+    eyes(P, p, cv.width, cv.height, keep);         // 눈은 털색과 상관없이 원래 그림 그대로
     keep = blur(keep, cv.width, cv.height, 2);   // 귀 속 같은 경계에서 점이 튀지 않게
     return { cv: cv, d: d, P: P, w: w, keep: keep, W: cv.width, H: cv.height };
+  }
+  // ── 눈 찾기(12/11 가르시아 "눈까지 색이 바뀌어 구분이 안 돼") ──
+  // ① 밝은 털 견종: 진한 색이 꽉 찬 동그란 덩어리(선은 가늘고 길어 빠짐) 안에 흰 반짝임 → 그 덩어리 둘레 타원
+  // ② 어두운 털 견종(눈이 털에 붙어 덩어리가 안 나뉨): 눈 속 흰 반짝임(동그랗고 둘레가 아주 진함, 가장 큰 반짝임의 40% 넘게) → 반짝임 반지름 4.5배 동그라미
+  function comps(test, W, H, fn) {
+    var seen = new Uint8Array(W * H), st = new Int32Array(W * H);
+    for (var s0 = 0; s0 < W * H; s0++) {
+      if (seen[s0] || !test(s0)) continue;
+      var top = 0, x0 = W, x1 = -1, y0 = H, y1 = -1, cnt = 0, sx = 0, sy = 0; st[top++] = s0; seen[s0] = 1;
+      while (top) {
+        var k = st[--top], x = k % W, y = (k - x) / W; cnt++; sx += x; sy += y;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        var nb = [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1];
+        for (var q = 0; q < 4; q++) { var m = nb[q]; if (m >= 0 && !seen[m] && test(m)) { seen[m] = 1; st[top++] = m; } }
+      }
+      fn({ x0: x0, x1: x1, y0: y0, y1: y1, w: x1 - x0 + 1, h: y1 - y0 + 1, cnt: cnt, cx: sx / cnt, cy: sy / cnt });
+    }
+  }
+  function eyes(P, px, W, H, keep) {
+    var big = Math.max(W, H), L = function (k) { return P[k * 3]; }, on = function (k) { return px[k * 4 + 3] > 0; };
+    function oval(cx, cy, rx, ry, lim) {
+      for (var y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, Math.ceil(cy + ry)); y++)
+        for (var x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(W - 1, Math.ceil(cx + rx)); x++) {
+          var k = y * W + x, dx = (x - cx) / rx, dy = (y - cy) / ry;
+          if (dx * dx + dy * dy <= 1 && on(k) && (!lim || L(k) < lim || dx * dx + dy * dy < 0.25)) keep[k] = 1;
+        }
+    }
+    comps(function (k) { return on(k) && L(k) < 32; }, W, H, function (c) {
+      if (c.cnt < 30 || Math.max(c.w, c.h) > 0.2 * big || c.cnt / (c.w * c.h) < 0.35 || Math.max(c.w, c.h) / Math.min(c.w, c.h) > 2.6) return;
+      var hi = 0;   // 덩어리 안에 흰 반짝임이 있어야 눈(털 속 진한 얼룩은 빠짐)
+      for (var y = c.y0; y <= c.y1; y++) for (var x = c.x0; x <= c.x1; x++) if (L(y * W + x) > 85) hi++;
+      if (hi < 4) return;
+      oval(c.x0 + c.w / 2, c.y0 + c.h / 2, c.w / 2 + 3, c.h / 2 + 3, 0);
+    });
+    var hs = [], top = 0;
+    comps(function (k) { return on(k) && L(k) > 85; }, W, H, function (c) {
+      if (c.cnt < 6 || c.cnt > 0.0015 * W * H) return;
+      if (c.cnt / (c.w * c.h) < 0.45 || Math.max(c.w, c.h) / Math.min(c.w, c.h) > 2.2) return;   // 털 결 반짝임은 가늘고 긺
+      var dk = 0, all = 0;   // 반짝임 둘레(3점 밖 네모 테)가 거의 다 아주 진해야 눈
+      for (var y = c.y0 - 3; y <= c.y1 + 3; y++) for (var x = c.x0 - 3; x <= c.x1 + 3; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H || (x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1)) continue;
+        all++; if (L(y * W + x) < 25) dk++;
+      }
+      if (!all || dk / all < 0.8) return;
+      hs.push(c); if (c.cnt > top) top = c.cnt;
+    });
+    hs.forEach(function (c) {
+      if (c.cnt < 0.4 * top) return;                                       // 눈 속 작은 둘째 반짝임·털 반짝임
+      if (keep[Math.round(c.cy) * W + Math.round(c.cx)] >= 1) return;     // ①에서 이미 잡은 눈
+      var r = 4.5 * Math.sqrt(c.cnt / Math.PI);
+      oval(c.cx, c.cy + 0.25 * r, r, r, 0);
+    });
   }
   function blur(a, W, H, r) {
     var b = new Float32Array(a.length), o = new Float32Array(a.length), x, y, s, k, n = 2 * r + 1;
