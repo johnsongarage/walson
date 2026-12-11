@@ -129,4 +129,10 @@ for dog, kind, fn in SHEETS:
         if (dog, name) in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)   # 왼쪽을 보고 그려 온 옆모습 칸 — 앱은 옆모습이 오른쪽을 본다고 보고 그림
         im.save(os.path.join(out, name + '.webp'), quality=90, method=6)
         info.setdefault(dog + '/' + kind, {})[name] = [im.width, im.height]
+# 12/11 시바 — 몸 자세 판 서기 칸이 머리가 작은 어른 비율이라, 앉은 그림과 비율이 맞는 꼬리콥터 살랑(wag) 칸을 서기 칸으로 씀
+STAND_FROM_COPTER = {'shiba'}
+import shutil
+for dog in STAND_FROM_COPTER:
+    if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue
+    shutil.copy(os.path.join(ROOT, 'icons', 'soft', dog, 'copter', 'wag.webp'), os.path.join(ROOT, 'icons', 'soft', dog, 'pose9', 'stand.webp'))
 print(json.dumps(info))
