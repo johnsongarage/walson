@@ -7061,7 +7061,13 @@
     if (RM || editMode || view !== -1 || pan || pz || (CAM && CAM.why === why)) return;
     var keep = CAM ? { z0: CAM.z0, c0: CAM.c0 } : { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
     CAM = { why: why, z0: keep.z0, c0: keep.c0, until: sec ? nowSec() + sec : 0, glide: false };
-    camZoom(Math.min(ZMAX, Math.max(zoom, 1.6)), camPt());
+    var zt = Math.min(ZMAX, Math.max(zoom, 1.6)), pt = camPt();
+    if (full && why === 'copter' && copter) {   // 12/11 가르시아 "전체화면에서 꼬리콥터 — 너무 줌인 땡겨서 안 보여": 전체 보기는 보이는 방 높이가 낮아 1.6배면 날아오른 개가 위로 빠졌다
+      var cd = copDog(), cV = DOG_VIS * sizeK(cd), ap = copter.P.alt * (cV / 92) * (copter.sh && copter.sh.soft ? CP_SOFT_FLY[0] : 1), span = ap + cV * 1.2;
+      zt = Math.max(1, Math.min(1.3, (VH * zoom) / (span * 1.5)));   // 살짝만(1.3배까지) — 나는 높이 전체가 화면 높이에 넉넉히 들어가는 데까지
+      pt = { x: pt.x, y: P(cd.i, cd.j).y - span / 2 };   // 날아오를 높이의 가운데를 보게(멍카페와 같은 셈)
+    }
+    camZoom(zt, pt);
   }
   function camOut(why) {
     if (!CAM || (why && CAM.why !== why)) return;
