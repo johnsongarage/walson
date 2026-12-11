@@ -1073,7 +1073,8 @@
     loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
-    dogSrc: function (id) { return 'icons/dot-dogs/' + id + '.webp?v=9'; },
-    dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + id + '.png?v=9'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
+    // 12/11 허스키는 도트 그림이 없다(카툰만) — 도트 길에선 진돗개 도트로(없는 그림을 받다 404 나던 것)
+    dogSrc: function (id) { return 'icons/dot-dogs/' + (id === 'husky' ? 'jindo' : id) + '.webp?v=9'; },
+    dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + (id === 'husky' ? 'jindo' : id) + '.png?v=9'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
   };
 })();

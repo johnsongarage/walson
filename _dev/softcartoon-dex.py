@@ -9,8 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, '_dev', 'softcartoon-cut.py'), encoding='utf-8').read()
 exec(src.split('\ninfo = {}')[0].replace('ROOT =', '_ROOT ='))   # 함수만 빌려 옴
 SD = os.path.join(ROOT, 'sian-ref', 'softcartoon')
-files = {os.path.basename(f)[:-len('_base.webp')]: f for f in glob.glob(os.path.join(SD, '*_base.webp'))}
-files.update({os.path.basename(f)[:-5]: f for f in glob.glob(os.path.join(SD, 'dex', '*.webp'))})
+# 같은 이름이 둘 다 있으면 견종 기본 판(_base)이 이긴다(12/11 시츄 — 도감 폴더의 예전 선 그림이 새 앉은 그림을 덮지 않게)
+files = {os.path.basename(f)[:-5]: f for f in glob.glob(os.path.join(SD, 'dex', '*.webp'))}
+files.update({os.path.basename(f)[:-len('_base.webp')]: f for f in glob.glob(os.path.join(SD, '*_base.webp'))})
 files = {('dachs' if k == 'dachshund' else k): v for k, v in files.items()}
 out = os.path.join(ROOT, 'icons', 'soft', 'dex'); os.makedirs(out, exist_ok=True)
 info = {}

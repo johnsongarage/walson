@@ -19,7 +19,8 @@
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_art_got|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test|walson_cafe_party)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_art_got|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test|walson_cafe_party|walson_device|walson_from_first|walson_from_last|walson_open_day|walson_start_sent|walson_track_consent|walson_dog_motion|walson_trace|walson_trace_last|walson_trace_prev|walson_trace_tap|walson_anchor_draft|walson_ride_draft|walson_shop_draft|walson_todo_draft|walson_item_scale)$/;
+  // 12/11 출시 점검 — 통계 기기 번호·유입 코드는 카카오 기록과 잇지 않는다(안내 약속) · 움직이는 우리 개 그림은 캐릭터 그림처럼 이 휴대폰에만 · 운영자 초안·화면 기록기는 기기 것
 
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function state() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
@@ -232,6 +233,9 @@
         if (Array.isArray(p.others)) p.others = p.others.map(function (o) { var c = {}; Object.keys(o || {}).forEach(function (f) { if (f !== 'photo' && f !== 'photoOrig' && f !== 'photoFrame') c[f] = o[f]; }); return c; });
         data.petwalk_profile = JSON.stringify(p);
       } catch (e) { delete data.petwalk_profile; }
+    }
+    if (data.walson_friends) {   // 12/11 친구 서버 주인 열쇠는 서버엔 해시만 있으니 평문으로 맡기지 않는다(되찾은 휴대폰은 친구를 다시 켬 — 이 휴대폰 열쇠는 backup.js가 지킴)
+      try { var fr = JSON.parse(data.walson_friends) || {}; delete fr.key; data.walson_friends = JSON.stringify(fr); } catch (e) { delete data.walson_friends; }
     }
     if (data.petwalk_azit) {   // 아지트의 워킹패스 사진 도트(사진에서 만든 그림, 11/24)도 사진처럼 빼고 보낸다
       try { var az = JSON.parse(data.petwalk_azit) || {}; delete az.photoDog; delete az.dogPhoto; if (az.kids) Object.keys(az.kids).forEach(function (k) { if (az.kids[k]) { delete az.kids[k].png; delete az.kids[k].art; } }); data.petwalk_azit = JSON.stringify(az); } catch (e) { delete data.petwalk_azit; }
