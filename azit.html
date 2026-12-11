@@ -11031,11 +11031,11 @@
     var sp = $('sx-p'); sp.dataset.ic = g ? '' : '1';
     if (g) { sp.textContent = ''; sp.appendChild(reg ? rgEndBody(g) : shEndBody(g)); } else if (reg) rgCoverBody(); else shCoverIcons();
     var up = $('sx-up'); up.hidden = !(g && g.up); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : '';
-    $('sx-card').classList.toggle('end', !!g); $('shopx').classList.toggle('pop', !!g);   // 끝 판은 화면 가운데 창(방 칸보다 길어서)
+    $('sx-card').classList.toggle('end', !!g); $('shopx').classList.add('pop');   // 처음 카드·끝 판 모두 화면 가운데 창 — 방 칸 안에선 좁아 넘겨 봐야 했음(12/11 가르시아 "초반 안내문도 이렇게 길게")
     var md = $('sx-mode'); if (md) [].forEach.call(md.children, function (b) { var on = b.dataset.m === (reg ? 'reg' : 'rush'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     $('sx-go').textContent = g ? (g.clear ? S.pick + '단계 시작' : '한 판 더') : '영업 시작';
     shLvRow();
-    $('sx-x').hidden = !g;
+    $('sx-x').hidden = false; $('sx-x').setAttribute('aria-label', g ? '닫기' : '아지트로 돌아가기');
     $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     $('shopx').hidden = false;
   }
@@ -11171,7 +11171,7 @@
       '.sx-ck svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }',
       '.shopx:not(.pop) { overflow-y: auto; align-items: safe center; }',   // 12/09 작은 휴대폰 — 카드가 방 칸보다 길면 잘리지 않고 스크롤
       '.sx-card:not(.end) { gap: 6px; padding: 12px 14px; }', '.sx-card:not(.end) .sx-p { font-size: 14px; }', '.sx-card:not(.end) .sx-go { height: 44px; flex: 0 0 auto; }',
-      '@media (max-width: 380px) { .sx-card:not(.end) .sx-t { display: none; } .sx-card:not(.end) .sx-ic img { width: 28px; height: 28px; } .sx-card:not(.end) .sx-p { font-size: 13px; } .sx-card:not(.end) .sx-lv button { height: 38px; } }',
+      '@media (max-width: 380px) { .shopx:not(.pop) .sx-card:not(.end) .sx-t { display: none; } .shopx:not(.pop) .sx-card:not(.end) .sx-ic img { width: 28px; height: 28px; } .shopx:not(.pop) .sx-card:not(.end) .sx-p { font-size: 13px; } .shopx:not(.pop) .sx-card:not(.end) .sx-lv button { height: 38px; } }',
       '.sx-card.end { width: min(330px, 100%); gap: 6px; padding: 12px 14px; margin: auto 0; }',
       '.sx-end { display: flex; flex-direction: column; gap: 6px; text-align: left; }',
       '.sx-vd { text-align: center; font-size: 17px; font-weight: 900; padding: 6px 8px; border-radius: 10px; }',
@@ -11239,7 +11239,7 @@
       'body.shop.land .sx-card:not(.end) > .sx-p { grid-column: 1; grid-row: 2 / span 5; align-self: start; }',
       'body.shop.land .sx-card:not(.end) > .sx-up { grid-row: 1; }',
       'body.shop.land .sx-card:not(.end) .sx-t { display: block; font-size: 19px; }',
-      'body.shop.land .shopx:not(.pop) { padding: 8px; }',
+      'body.shop.land .shopx:not(.pop) { padding: 8px; }', 'body.shop.land .sx-card:not(.end) > .sx-mode { margin-right: 34px; }',   // 처음 카드 × 자리(12/11)
       'body.shop.land .sx-card.end { width: min(640px, 100%); max-width: none; }',
       'body.shop.land .sx-card.end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row dense; column-gap: 14px; align-items: center; }',
       'body.shop.land .sx-card.end > * { grid-column: 1 / -1; }',
@@ -11386,7 +11386,7 @@
     rs.addEventListener('click', function () { shCover(null); $('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창은 처음 판(영업 시작)으로 접고 아래 결과로
     var cx = el('button', 'sx-x'); cx.type = 'button'; cx.id = 'sx-x'; cx.hidden = true; cx.setAttribute('aria-label', '닫기');   // 영업 종료 창 닫기(12/09 가르시아 "종료하면 화면닫기 버튼도") — 처음 판(영업 시작)으로
     cx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; card.insertBefore(cx, card.firstChild);
-    cx.addEventListener('click', function () { shCover(null); });
+    cx.addEventListener('click', function () { if ($('sx-card').classList.contains('end')) shCover(null); else location.href = 'azit.html'; });   // 처음 카드도 가운데 창이라 × = 아지트로(12/11)
     cov.appendChild(card); stage.appendChild(cov);
     var fv = el('button', 'sh-fv', '피버! 눌러서 쉬기'); fv.type = 'button'; fv.id = 'sh-fv'; fv.hidden = true; stage.appendChild(fv);
     fv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); shFeverGo(); });
