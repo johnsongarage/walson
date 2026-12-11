@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>견종 그림에 우리 개 색 입히기 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/11 가르시아 "사용자 강아지 사진으로 표정·걷기·뛰기·꼬리콥터를 5장 생성하지 말고 한 장만 생성해서 앱 안에서 해결할 순 없어?"
+     → "종이인형 느낌이 나면 탈락 — 기존 강아지 에셋하고 차이가 나면 안 된다" → 색 입히기 안 "그렇게 해줘".
+     견종 카툰 컷(icons/soft/dex·<견종>/pose9·copter)을 모양은 그대로 두고 털색만 바꾼다 — 생성은 우리 개 그림 한 장(색을 뽑는 데만).
+     판정(한 견종에 한 번 정하는 값 — 치와와): 털 두 가지 = 황토(F)·크림(C), 둘 사이는 Lab 채도로 섞임 w.
+     그대로 두는 것 = 선·눈·코(어두움) · 귀 속·혀(분홍 — 색상각이 황토보다 붉은 쪽). 명암은 원래 그림의 밝기 차이를 새 색에 옮김.
+     이 화면은 아무것도 보내지 않는다 — 올린 그림도 이 휴대폰 안에서만 읽는다. */
+  :root { --bg: #f7ede2; --panel: #fffaf3; --line: #e6d6c1; --ink: #4a3f35; --ink-soft: #6b5d4e; --accent: #b8563a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { touch-action: manipulation; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 0 0 48px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 14px; }
+  h1 { font-size: 20px; font-weight: 900; margin: 18px 0 4px; }
+  .lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 14px; }
+  h2 { font-size: 16px; font-weight: 800; margin: 20px 0 8px; }
+  .src { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }
+  .src button { flex: 0 0 auto; width: 76px; height: 92px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); padding: 4px; cursor: pointer; }
+  .src button[aria-pressed="true"] { border-color: var(--accent); }
+  .src img { width: 100%; height: 100%; object-fit: contain; }
+  .src .up { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink-soft); }
+  .pick { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .pick canvas { width: 110px; height: 130px; object-fit: contain; }
+  .sw { display: flex; gap: 10px; align-items: center; }
+  .sw label { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; color: var(--ink-soft); }
+  .sw input[type=color] { width: 54px; height: 54px; border: 0; padding: 0; border-radius: 12px; background: none; cursor: pointer; }
+  .pick .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pick button, .tools button { height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 6px; }
+  .tools button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .cell { background: #d9ecd5; border-radius: 14px; aspect-ratio: 1 / 1.1; display: flex; align-items: center; justify-content: center; padding: 6px; position: relative; }
+  .grid.plain .cell { background: var(--panel); }
+  .cell canvas { max-width: 100%; max-height: 100%; }
+  .stage { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stage .cell { width: 200px; }
+  .msg { font-size: 14px; color: var(--ink-soft); min-height: 20px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>우리 개 색 입히기</h1>
+  <p class="lead">치와와 그림 19장은 그대로 두고 털색만 바꿔요. 생성은 우리 개 그림 한 장뿐이에요.</p>
+
+  <h2>우리 개 그림 한 장</h2>
+  <div class="src" id="src" role="group" aria-label="색을 뽑을 그림"></div>
+  <div class="pick">
+    <canvas id="srcView" width="220" height="260" aria-label="고른 그림"></canvas>
+    <div class="sw">
+      <label>몸 털<input type="color" id="cF" value="#2a2828"></label>
+      <label>밝은 털<input type="color" id="cC" value="#f5f2ec"></label>
+    </div>
+    <div class="btns"><button type="button" id="swap">두 색 바꾸기</button><button type="button" id="orig">원래 색</button></div>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <h2>움직임</h2>
+  <div class="stage">
+    <div class="cell"><canvas id="animCop" aria-label="꼬리콥터 넘겨 보기"></canvas></div>
+    <div class="cell"><canvas id="animPose" aria-label="동작 넘겨 보기"></canvas></div>
+  </div>
+
+  <div class="tools">
+    <button type="button" id="cmp" aria-pressed="false">원래 그림과 번갈아</button>
+    <button type="button" id="bg" aria-pressed="false">흰 바탕</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var BREED = 'chihuahua';
+  var FRAMES = ['dex'].concat(['stand', 'beg', 'bow', 'sniff', 'growl', 'sleep', 'lie', 'belly', 'poop'].map(function (n) { return 'pose9/' + n; }))
+    .concat(['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].map(function (n) { return 'copter/' + n; }));
+  function frameSrc(f) { return f === 'dex' ? 'icons/soft/dex/' + BREED + '.webp' : 'icons/soft/' + BREED + '/' + f + '.webp'; }
+  // 견종 한 번 정하는 값(치와와 그림에서 잰 것): 황토·크림 대표색
+  var BASE_F = [226, 178, 118], BASE_C = [246, 240, 226];
+  // 색을 뽑아 볼 그림 — 사진 강아지 그림 대신 다른 견종 카툰(실제로는 사진으로 그린 우리 개 한 장)
+  var SAMPLES = ['minpin', 'shiba', 'frenchie', 'husky', 'maltese', 'dachs', 'golden', 'cocker', 'jindo', 'yorkie'];
+
+  // ── 색 공간 ──
+  function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function delin(c) { c = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(Math.max(c, 0), 1 / 2.4) - 0.055; return c < 0 ? 0 : c > 1 ? 255 : c * 255; }
+  var LIN = new Float32Array(256); for (var i = 0; i < 256; i++) LIN[i] = lin(i);
+  function fL(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+  function fI(t) { return t > 0.2069 ? t * t * t : (t - 16 / 116) / 7.787; }
+  function lab(r, g, b, o) {
+    var R = LIN[r], G = LIN[g], B = LIN[b];
+    var x = fL((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), y = fL(0.2126 * R + 0.7152 * G + 0.0722 * B), z = fL((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    o[0] = 116 * y - 16; o[1] = 500 * (x - y); o[2] = 200 * (y - z); return o;
+  }
+  function rgbOf(L, A, Bv, o) {
+    var y = (L + 16) / 116, x = fI(y + A / 500) * 0.95047, z = fI(y - Bv / 200) * 1.08883; y = fI(y);
+    o[0] = delin(3.2406 * x - 1.5372 * y - 0.4986 * z); o[1] = delin(-0.9689 * x + 1.8758 * y + 0.0415 * z); o[2] = delin(0.0557 * x - 0.2040 * y + 1.0570 * z); return o;
+  }
+  function labA(c) { return lab(c[0], c[1], c[2], [0, 0, 0]); }
+  function sm(a, b, x) { var t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+  function hex(c) { return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
+  function unhex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+
+  // ── 그림마다 한 번: 섞임 w · 그대로 둘 정도 keep · Lab ──
+  var F = labA(BASE_F), C = labA(BASE_C), cF = Math.hypot(F[1], F[2]), cC = Math.hypot(C[1], C[2]);
+  function analyze(im) {
+    var cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    var g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+    var d = g.getImageData(0, 0, cv.width, cv.height), p = d.data, n = cv.width * cv.height;
+    var P = new Float32Array(n * 3), w = new Float32Array(n), keep = new Float32Array(n), t = [0, 0, 0];
+    for (var k = 0; k < n; k++) {
+      if (!p[k * 4 + 3]) continue;
+      lab(p[k * 4], p[k * 4 + 1], p[k * 4 + 2], t); P[k * 3] = t[0]; P[k * 3 + 1] = t[1]; P[k * 3 + 2] = t[2];
+      var ch = Math.hypot(t[1], t[2]), hue = Math.atan2(t[2], t[1]) * 180 / Math.PI;
+      w[k] = Math.min(1, Math.max(0, (cF - ch) / (cF - cC)));
+      var pink = sm(58, 48, hue) * sm(12, 22, ch), dark = sm(45, 25, t[0]);
+      keep[k] = Math.max(pink, dark);
+    }
+    keep = blur(keep, cv.width, cv.height, 2);   // 귀 속 같은 경계에서 점이 튀지 않게
+    return { cv: cv, d: d, P: P, w: w, keep: keep, W: cv.width, H: cv.height };
+  }
+  function blur(a, W, H, r) {
+    var b = new Float32Array(a.length), o = new Float32Array(a.length), x, y, s, k, n = 2 * r + 1;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { s = 0; for (k = -r; k <= r; k++) s += a[y * W + Math.min(W - 1, Math.max(0, x + k))]; b[y * W + x] = s / n; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { s = 0; for (k = -r; k <= r; k++) s += b[Math.min(H - 1, Math.max(0, y + k)) * W + x]; o[y * W + x] = Math.max(a[y * W + x], s / n); }
+    return o;
+  }
+  // 새 색 두 가지로 칠하기
+  function paint(A, TF, TC, out) {
+    var p = A.d.data, q = new ImageData(new Uint8ClampedArray(p), A.W, A.H), r = q.data, n = A.W * A.H, c = [0, 0, 0];
+    var tF = labA(TF), tC = labA(TC);
+    for (var k = 0; k < n; k++) {
+      if (!p[k * 4 + 3]) continue;
+      var ke = A.keep[k]; if (ke >= 1) continue;
+      var w = A.w[k], u = 1 - w;
+      var rL = F[0] * u + C[0] * w, ra = F[1] * u + C[1] * w, rb = F[2] * u + C[2] * w;
+      var TL = tF[0] * u + tC[0] * w, Ta = tF[1] * u + tC[1] * w, Tb = tF[2] * u + tC[2] * w;
+      var dL = A.P[k * 3] - rL;
+      var s = dL < 0 ? Math.min(1.2, Math.max(0.35, TL / Math.max(rL, 1))) : Math.min(1.2, Math.max(0.2, (100 - TL) / Math.max(100 - rL, 1)));
+      rgbOf(TL + dL * s, Ta + (A.P[k * 3 + 1] - ra) * 0.4, Tb + (A.P[k * 3 + 2] - rb) * 0.4, c);
+      r[k * 4] = c[0] * (1 - ke) + p[k * 4] * ke; r[k * 4 + 1] = c[1] * (1 - ke) + p[k * 4 + 1] * ke; r[k * 4 + 2] = c[2] * (1 - ke) + p[k * 4 + 2] * ke;
+    }
+    out.width = A.W; out.height = A.H; out.getContext('2d').putImageData(q, 0, 0);
+  }
+
+  // ── 우리 개 그림에서 털색 두 가지 뽑기 ──
+  function extract(im) {
+    var s = Math.min(1, 200 / Math.max(im.naturalWidth, im.naturalHeight)), W = Math.round(im.naturalWidth * s), H = Math.round(im.naturalHeight * s);
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.drawImage(im, 0, 0, W, H);
+    var p = g.getImageData(0, 0, W, H).data, pts = [], t = [0, 0, 0];
+    for (var k = 0; k < W * H; k++) {
+      var R = p[k * 4], G = p[k * 4 + 1], B = p[k * 4 + 2];
+      if (p[k * 4 + 3] < 200) continue;
+      if (G > 150 && G > R * 1.25 && G > B * 1.25) continue;      // 초록 바탕
+      lab(R, G, B, t);
+      var ch = Math.hypot(t[1], t[2]), hue = Math.atan2(t[2], t[1]) * 180 / Math.PI;
+      if (t[0] < 22) continue;                                      // 선·눈·코
+      if (ch > 18 && hue < 50 && hue > -30) continue;               // 분홍(귀 속·혀)
+      pts.push([t[0], t[1], t[2], R, G, B]);
+    }
+    if (pts.length < 20) return null;
+    var K = 4, cen = [], it, a, j;
+    for (j = 0; j < K; j++) cen.push(pts[Math.floor((j + 0.5) * pts.length / K)].slice(0, 3));
+    pts.sort(function (x, y) { return x[0] - y[0]; });
+    for (j = 0; j < K; j++) cen[j] = pts[Math.floor((j + 0.5) * pts.length / K)].slice(0, 3);
+    var asg = new Array(pts.length);
+    for (it = 0; it < 12; it++) {
+      var sum = cen.map(function () { return [0, 0, 0, 0, 0, 0, 0]; });
+      for (a = 0; a < pts.length; a++) {
+        var best = 0, bd = 1e9;
+        for (j = 0; j < K; j++) { var dd = Math.pow(pts[a][0] - cen[j][0], 2) + Math.pow(pts[a][1] - cen[j][1], 2) + Math.pow(pts[a][2] - cen[j][2], 2); if (dd < bd) { bd = dd; best = j; } }
+        asg[a] = best; var S = sum[best]; for (var q = 0; q < 6; q++) S[q] += pts[a][q]; S[6]++;
+      }
+      cen = sum.map(function (S, j) { return S[6] ? [S[0] / S[6], S[1] / S[6], S[2] / S[6], S[3] / S[6], S[4] / S[6], S[5] / S[6], S[6]] : cen[j]; });
+    }
+    var cl = cen.filter(function (c) { return c[6] > pts.length * 0.06; }).sort(function (x, y) { return y[6] - x[6]; });
+    var main = cl[0], other = null, far = 0;
+    cl.slice(1).forEach(function (c) { var dd = Math.hypot(c[0] - main[0], c[1] - main[1], c[2] - main[2]); if (dd > far) { far = dd; other = c; } });
+    if (!other || far < 12) other = [Math.min(97, main[0] + 18), main[1] * 0.4, main[2] * 0.4].concat(rgbOf(Math.min(97, main[0] + 18), main[1] * 0.4, main[2] * 0.4, [0, 0, 0]));
+    var dk = main[0] <= other[0] ? main : other, lt = dk === main ? other : main;   // 어두운 쪽 = 몸 털, 밝은 쪽 = 가슴·발
+    return { F: dk.slice(3, 6), C: lt.slice(3, 6) };
+  }
+
+  // ── 화면 ──
+  var $ = function (id) { return document.getElementById(id); };
+  function load(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+  var A = [], outs = [], origs = [], cmpOn = false, cmpT = 0, flip = false;
+  var grid = $('grid');
+  FRAMES.forEach(function (f) {
+    var c = document.createElement('div'); c.className = 'cell';
+    var cv = document.createElement('canvas'); cv.setAttribute('aria-label', f); c.appendChild(cv); grid.appendChild(c); outs.push(cv);
+  });
+  function paintAll() {
+    var TF = unhex($('cF').value), TC = unhex($('cC').value), i = 0;
+    (function step() {
+      var t0 = performance.now();
+      while (i < A.length && performance.now() - t0 < 30) { if (A[i]) paint(A[i], TF, TC, outs[i]); i++; }
+      if (i < A.length) requestAnimationFrame(step);
+    })();
+  }
+  var queued = false;
+  function repaint() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; paintAll(); }); }
+  $('cF').addEventListener('input', repaint); $('cC').addEventListener('input', repaint);
+  $('swap').onclick = function () { var a = $('cF').value; $('cF').value = $('cC').value; $('cC').value = a; repaint(); };
+  $('orig').onclick = function () { $('cF').value = hex(BASE_F); $('cC').value = hex(BASE_C); repaint(); };
+  $('bg').onclick = function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); grid.classList.toggle('plain', on); };
+  $('cmp').onclick = function () {
+    cmpOn = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', cmpOn);
+    clearInterval(cmpT); flip = false; showFlip();
+    if (cmpOn) cmpT = setInterval(function () { flip = !flip; showFlip(); }, 900);
+  };
+  function showFlip() { outs.forEach(function (o, i) { o.style.display = flip ? 'none' : ''; if (origs[i]) origs[i].style.display = flip ? '' : 'none'; }); }
+
+  // 색 뽑을 그림 줄
+  var srcRow = $('src'), srcView = $('srcView');
+  function pick(im, btn) {
+    [].forEach.call(srcRow.children, function (b) { b.setAttribute('aria-pressed', b === btn); });
+    var g = srcView.getContext('2d'); g.clearRect(0, 0, 220, 260);
+    var s = Math.min(220 / im.naturalWidth, 260 / im.naturalHeight); g.drawImage(im, (220 - im.naturalWidth * s) / 2, (260 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+    var e = extract(im);
+    if (!e) { $('msg').textContent = '털색을 못 찾았어요. 바탕이 단순한 그림으로 해 볼까요?'; return; }
+    $('msg').textContent = '';
+    $('cF').value = hex(e.F); $('cC').value = hex(e.C); repaint();
+  }
+  SAMPLES.forEach(function (id) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', id);
+    var im = new Image(); im.src = 'icons/soft/dex/' + id + '.webp'; im.alt = ''; b.appendChild(im);
+    b.onclick = function () { if (im.complete && im.naturalWidth) pick(im, b); else im.onload = function () { pick(im, b); }; };
+    srcRow.appendChild(b);
+  });
+  var up = document.createElement('button'); up.type = 'button'; up.className = 'up'; up.textContent = '그림 올리기';
+  var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  up.onclick = function () { file.click(); };
+  file.onchange = function () {
+    var f = file.files && file.files[0]; if (!f) return;
+    var u = URL.createObjectURL(f); load(u).then(function (im) { if (im) pick(im, up); });
+  };
+  srcRow.appendChild(up); document.body.appendChild(file);
+
+  // 넘겨 보기
+  function anim(cv, idx, ms) {
+    var k = 0; cv.width = 400; cv.height = 440; var g = cv.getContext('2d');
+    setInterval(function () {
+      var o = outs[idx[k % idx.length]]; k++;
+      if (!o.width) return;
+      g.clearRect(0, 0, 400, 440); var s = Math.min(380 / o.width, 420 / o.height);
+      g.drawImage(o, (400 - o.width * s) / 2, 430 - o.height * s, o.width * s, o.height * s);
+    }, ms);
+  }
+
+  Promise.all(FRAMES.map(function (f) { return load(frameSrc(f)); })).then(function (ims) {
+    ims.forEach(function (im, i) {
+      A[i] = im ? analyze(im) : null;
+      var o = document.createElement('canvas'); o.style.display = 'none';
+      if (im) { o.width = im.naturalWidth; o.height = im.naturalHeight; o.getContext('2d').drawImage(im, 0, 0); }
+      outs[i].parentNode.appendChild(o); origs[i] = o;
+    });
+    anim($('animCop'), [10, 11, 12, 10, 13, 14, 15, 16, 15, 16, 17, 18], 160);
+    anim($('animPose'), [1, 2, 3, 4, 5, 6, 7, 8, 9], 700);
+    var first = srcRow.children[0]; first.click();
+  });
+})();
+</script>
+</body>
