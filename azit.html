@@ -8165,7 +8165,7 @@
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
   var CP_SOFT_FLY = [1.8, 1.35];   // 카툰 9컷 견종 — [높이, 옆 폭] 배율
-  var CP_SHOP_LIFT = 0.55;   // 멍카페에선 나는 높이만 줄임 — 사장이 1.35배라 방 위로 사라졌다(12/11 가르시아 "카페 꼬리콥터 하늘 위로 사라져버리네")
+  var CP_SHOP_LIFT = 0.4;   // 멍카페에선 나는 높이만 줄임 — 사장이 1.35배라 방 위로 사라졌다(12/11 가르시아 "카페 꼬리콥터 하늘 위로 사라져버리네" 0.55 → 같은 날 "피버 때도 너무 높이" 0.4)
   function drawCopter(d, dogId, px, py) {
     var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
     var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = V / 92;   // u = 시안 화면 점 하나의 방 점
@@ -10256,9 +10256,31 @@
     var g = SHOP.g; if (!g || !g.on || !g.ready || g.t < g.feverEnd) return;
     g.ready = false; $('sh-fv').hidden = true; shFever();
   }
+  // 피버 줌(12/11 가르시아 "주문하러 온 강아지들 줌도 한 번 · 피버하는 강아지 줌도 한 번"): 피버 동안은 단추를 안 누르니 장면 줌을 씀(평소 가게는 안 당김)
+  // 러시 = 카운터 손님 쪽 1.55배(1초 — 휴대폰은 정수 배율로 그려 1.4면 1.33배로 약했음) → 날아오를 사장 자리 1.6배(따라가지 않고 고정) → 내려앉기 0.9초 전 원래대로 · 단골 파티 = 손님 쪽만, 끝나기 1초 전 원래대로. 동작 줄이기엔 안 함
+  var SH_CAM = { cust: 1.55, host: 1.6, custMs: 1000, outEarly: 900 };
+  function shCamCust() {
+    var ps = SHOP.pt.slot.map(function (a) { return P(a.i, a.j); }), x = 0, y = 0;
+    ps.forEach(function (p) { x += p.x; y += p.y; });
+    return { x: x / ps.length, y: y / ps.length - 26 };
+  }
+  function shFeverCam(g, len, party) {
+    if (RM || !SHOP.pt || g.cam) return;
+    g.cam = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
+    var live = function () { return SHOP.g === g && g.on && g.cam; };
+    camZoom(g.cam.z0 * SH_CAM.cust, shCamCust());
+    if (!party) setTimeout(function () {
+      if (!live()) return;
+      var p = P(host.i, host.j), V = DOG_VIS * sizeK(host), sh = copter && copter.sh;
+      var ap = copter ? copter.P.alt * (V / 92) * (sh && sh.soft ? CP_SOFT_FLY[0] : 1) * CP_SHOP_LIFT : 0;   // 가장 높이 뜬 자리 — 그 가운데를 보게
+      camZoom(g.cam.z0 * SH_CAM.host, { x: p.x, y: p.y - V * 0.5 - ap * 0.5 });
+    }, SH_CAM.custMs);
+    setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_CAM.custMs + 400, len - (party ? 1000 : SH_CAM.outEarly)));
+  }
+  function shFeverCamOut(g) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; camZoom(c.z0, c.c0); }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g;
-    if (g.mode === 'reg') { rgParty(g); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
+    if (g.mode === 'reg') { rgParty(g); if (g.party) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
     g.feverEnd = g.t + SH_FEVER_MS; g.feverLen = SH_FEVER_MS; g.autoAt = g.t + 500; g.fevers++; g.feverOff = false; shBuzz([20, 40, 20]);
     shBanner('피버! 꼬리콥터!', true); shFeverUI(true);
     if (!g.best || g.bestKind !== 'fever') { g.best = g.ring.slice(-6); g.bestKind = 'fever'; g.bestLeft = 110; g.bestT0 = g.t; g.cpSeen = false; }   // 짤은 꼬리콥터가 내려앉을 때까지(12/08 가르시아 "짤 길이가 꼬리콥터 끝나고 내려오면 끝나게") — 길어도 11초
@@ -10267,6 +10289,7 @@
     if (copterStart('shop')) { var cpP = copterPlan(cur.dog); g.feverLen = Math.max(SH_FEVER_MS, (cpP.T - cpP.M.crouch.t0) * 1000 - 200); g.feverEnd = g.t + g.feverLen; SHOP.cpSkip = true;   // 피버는 꼬리콥터가 내려앉을 때까지(감상 시간)
       setTimeout(function () { if (!copter && SHOP.g === g && g.on && g.t < g.feverEnd && !SHOP.hop) hopInstead(); }, 400); }   // 그림을 못 받으면
     else hopInstead();
+    shFeverCam(g, g.feverLen, false);
     g.feverSay = { txt: pick(['잠깐 쉬어! 내가 할게', '넌 좀 쉬어, 꼬리로 다 낼게!', '쉬고 있어, 금방 끝내!', '손 놓고 구경해!']), t0: nowSec() };   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
     if (!g.shotLock) g.shotAt = g.t + 700;   // 결과 카드 사진 — 날아오르는 순간
   }
@@ -10281,7 +10304,7 @@
     return ['신입 사장', '내일은 더 빨라질 거야'];
   }
   function shFinish() {
-    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); shShufReset(); $('sh-quit').hidden = true; shSnd('end');
+    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); shShufReset(); shFeverCamOut(g); $('sh-quit').hidden = true; shSnd('end');
     var blk = $('sh-block'); blk.hidden = false; setTimeout(function () { blk.hidden = true; }, 2000);   // 12/08 가르시아 "시간이 오버되면 터치 2초 막아줘" — 누르던 손가락이 결과 화면을 건드리지 않게
     SHOP.line.slice().forEach(function (c) { shLeave(c, null); });
     SHOP.slot.forEach(function (c) { if (c) shLeave(c, null); });
@@ -10336,7 +10359,7 @@
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
     if (g) shTrack('quit', g);
-    shShufReset();
+    shShufReset(); shFeverCamOut(g);
     SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null; SHOP.photo = false; rgBk();
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
