@@ -130,3 +130,47 @@ Short legs take short steps: keep the steps small so the paws stay under the bod
 All 6 frames face RIGHT, same scale, head at the same height in every frame (only a tiny bob), whole body inside its cell with margin.
 Solid flat green background (#00FF00), no shadow, no ground line, no text, no sparkles. Each dog about 600 px wide.
 ```
+
+### 걷기 범용 — 체형 묶음 다섯 (12/11)
+
+셸티를 치비용 2단계 문장(short stubby legs · head half)으로 받았더니 다리가 짧아짐 → 체형 문장을 묶음별로 갈아 끼운다.
+1번 그림 = 그 견종 옆으로 선 한 장(판에서 잘라 한 칸만), 2번 그림 = 같은 묶음에서 이미 잘 나온 걷기 판.
+
+| 묶음 | 견종 | 2번 그림(동작 견본) |
+|---|---|---|
+| A 치비 작은 개 | 치와와·포메·스피츠·미니핀·프렌치불독·시바·진돗개·비글·허스키·슈나우저·코카·푸들 | `icons/soft/beagle/walk6` 또는 시바 판 |
+| B 털이 다리를 덮는 개 | 말티즈·시츄·비숑·요크셔(장모) | A 판 |
+| C 긴 몸 짧은 다리 | 닥스훈트·코기 | `icons/soft/dachs/walk6` |
+| D 어른 비율 장모 | 골든·셸티·보더콜리 | 골든 걷기 판 |
+| E 다리 긴 마른 개 | 그레이하운드·베들링턴·휘핏 | `greyhound_walk6_src.webp` |
+
+공통 틀 — `{BODY}`·`{STEP}` 두 줄만 묶음 것으로:
+```
+Image 1 is the CHARACTER (side view, standing). Image 2 is a MOTION REFERENCE only.
+Make a 3x2 sprite sheet (6 frames, left to right, top to bottom) of the character from Image 1 walking, copying ONLY the leg positions of each frame in Image 2 (which leg is forward, which paw is lifted).
+Every frame must look like Image 1 with only the legs moved. Keep Image 1's own proportions exactly: {BODY} Same tail shape and how it is carried, same colors and markings, same outline weight. Overlay each frame on Image 1 and only the legs should differ.
+Do NOT copy from Image 2: its body, leg length, head size, tail, colors, or background. Image 2 is a different dog.
+{STEP}
+All 6 frames face RIGHT, same scale, head at the same height in every frame (only a tiny bob), whole body inside its cell with margin.
+Solid flat green background (#00FF00), no shadow, no ground line, no text, no sparkles. Each dog about 600 px wide.
+```
+
+A 치비 작은 개
+- BODY: `the head is about half of the total height, same big eyes, short legs (about a quarter of the total height), short round body.`
+- STEP: `Short legs take short quick steps: the paws stay under the body.`
+
+B 털이 다리를 덮는 개
+- BODY: `the head is about half of the total height, same big eyes, the long fur hangs over the legs like a skirt so only the lower legs and paws show.`
+- STEP: `Small steps: only the paws and lower legs move under the fur; the fur outline sways slightly but keeps its shape.`
+
+C 긴 몸 짧은 다리
+- BODY: `long low body (body length about twice the height at the shoulder), very short legs, the belly stays close to the ground, same head size.`
+- STEP: `Very short steps: the paws barely leave the ground and stay under the body; the long back stays level, no bending.`
+
+D 어른 비율 장모
+- BODY: `same head size, same body length, same LEG LENGTH (legs about as long as the chest is deep — do not shorten them), same feathered fur on the legs, chest and tail.`
+- STEP: `Natural walking stride for this leg length: the paws reach a little in front of the chest and behind the hips.`
+
+E 다리 긴 마른 개
+- BODY: `same small narrow head, deep chest, thin waist, gently arched back, long thin legs (longer than the chest is deep).`
+- STEP: `Long easy stride: the legs swing well forward and back from the shoulder and hip, the back stays smooth, the thin tail hangs low.`
