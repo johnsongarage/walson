@@ -1474,9 +1474,19 @@
   var MIRROR_ART = SOFT ? ['cart_bungeoppang'] : [];
   MIRROR_ART.forEach(function (n) { SOFT_SRC[n + '_M'] = SOFT_SRC[n]; HD_NAMES.push(n + '_M'); });
   if (!SOFT) { var cupIt = AZ.byId(AZ.ITEMS, 'cafe_cup'); if (cupIt) cupIt.mirror = false; }   // 예전 도트 컵은 '동네카페' 글씨라 뒤집지 않음
-  var hdReady = Promise.all(HD_NAMES.map(function (n) { return loadImg(hdSrc(n)).then(function (im) { if (im) { hdPics[n] = im; bmpCache = {}; fillCache = {}; staticDirty = true; kick(); } }); }));
-  hdReady.then(function () { if (cur && cur.me) tray(); if (cur && cur.show) showList(); });   // 소품 칸 작은 그림도 원본으로
-  function hd(n) { return hdPics[n] || null; }
+  // 12/11 가르시아 "아지트 열 때 6초" → 고화질 원본도 처음엔 지금 방에 놓인 것만(picsFirst), 나머지는 그릴 때 찾으면 그때·방이 뜬 뒤 천천히(picsRest)
+  //   — 예전엔 원본 180여 장(6MB)을 처음에 한꺼번에 받아 정작 방 그림이 늦게 왔다(휴대폰 흉내 7.4초 중 4.8초)
+  var hdKnown = {}; HD_NAMES.forEach(function (n) { hdKnown[n] = 1; });
+  var hdP = {}, hdLateT = 0;
+  function hdLoad(n) {
+    if (hdP[n]) return hdP[n];
+    return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
+      if (im) hdPics[n] = im;
+      clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로)
+      hdLateT = setTimeout(function () { bmpCache = {}; fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); if (cur && cur.show) showList(); }, 120);
+    }));
+  }
+  function hd(n) { if (!hdPics[n] && hdKnown[n] && !hdP[n]) hdLoad(n); return hdPics[n] || null; }
   // 방 그림 — 벽지마다 큰 원본(받는 데 조금 걸림)과 1x 미리보기(작아서 먼저 옴 — 흐리게 먼저 보인다). 고른 벽지만 받는다
   var roomPics = {}, roomLoading = {}, ROOM_V = { room: 7, room_smooth: 1, room_lilac: 9, room_pink: 9, room_night: 9 };   // 12/01 가르시아 "벽지 새로 받은 시안으로 경계선에 도트 없이" — 매끈한 방 바탕에 벽지 셋 다시(_dev/azit-room-smoothline.py, 예전 도트판 sian-ref/azit-hd/dotline) · 11/29 커튼 둘레 크림 테두리·커튼 아래 띠 고침(_dev/azit-hd-app.py regions) · 12/01 붙박이 선반 지움(_dev/azit-room-noshelf.py — 선반은 소품으로) · 같은 날 판벽 위 검은 선 낮춤 · 새 문(_dev/azit-door.py, 받은 그림 그대로)
     // 11/27 받은 벽지 원본 셋으로 다시 · 같은 날 가운데 창살 없는 창(_dev/azit-window-nobar.py) — 예전 그림이 캐시에 남지 않게
@@ -11919,12 +11929,14 @@
     picWant = {};
     try { (cur && cur.items || []).forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it) { picWant[it.spr] = 1; picWant[it.spr + '_L'] = 1; } }); } catch (e) { /* 그대로 */ }
     try { staticDirty = true; render(); } catch (e) { /* 그리기 전 — 찾은 것만 */ }
-    var names = Object.keys(picWant).filter(function (n) { return picKnown[n]; }); picWant = null;
-    Promise.race([Promise.all(names.map(picLoad)), new Promise(function (r) { setTimeout(r, 9000); })]).then(function () {
+    var names = Object.keys(picWant).filter(function (n) { return picKnown[n]; });
+    var hdFirst = Object.keys(picWant).concat(Object.keys(picWant).map(function (n) { return n + '_M'; })).filter(function (n) { return hdKnown[n]; }); picWant = null;
+    Promise.race([Promise.all(names.map(picLoad).concat(hdFirst.map(hdLoad))), new Promise(function (r) { setTimeout(r, 9000); })]).then(function () {
       picsDone = true; picsGo();
       setTimeout(function picsRest() {   // 나머지 소품 그림은 셋씩 천천히(꾸미기 판·집 구경에서 바로 보이게)
-        var q = picNames.filter(function (n) { return !picP[n]; }), run = 0;
-        (function next() { while (run < 3 && q.length) { run++; picLoad(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
+        var q = picNames.filter(function (n) { return !picP[n]; }).concat(HD_NAMES.filter(function (n) { return !hdP[n]; }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
+        function one(n) { return n.charAt(0) === '\u0001' ? hdLoad(n.slice(1)) : picLoad(n); }
+        (function next() { while (run < 3 && q.length) { run++; one(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
       }, 2500);
     });
   })();
