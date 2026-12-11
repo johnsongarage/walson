@@ -612,6 +612,17 @@
     });
     return best;
   }
+  // 12/11 도트만 있던 강아지(니트·옷 입은 견종 일곱 — 서랍)는 카툰 그림이 있는 원래 견종으로 읽는다. 목록(DOGS) 자리는 그대로 —
+  //   친구에게 가는 방 모습 글자가 목록 번호라서 빼지 않는다
+  var DOT_ALIAS = { knit: 'bichon', pom_boss: 'pom', maltipoo_boss: 'maltipoo', bordercollie_chef: 'bordercollie', dachs_chef: 'dachs',
+    beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 39;   // DEX_V = azit.html SOFT_V와 같이
+  function liveDog(id) { return DOT_ALIAS[id] || id; }
+  // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
+  var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','park_lamp_on':'new','park_tree':'new'};
+  function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
+    var d = /^house_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
+    return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
+  }
   function dogFromBreed(breed) {
     var b = String(breed || '');
     for (var i = 0; i < BREED_RULES.length; i++) if (BREED_RULES[i][0].test(b)) return BREED_RULES[i][1];
@@ -716,7 +727,7 @@
       // 집주인 강아지 시작 포즈(11/29 가르시아 "모델하우스에 배치할 강아지 시작 위치·시작 포즈") — seat = 앉은(탄) 소품 id, flip = 오른쪽 보기
       var po = r.pose && typeof r.pose === 'object' ? { seat: byId(ITEMS, r.pose.seat) ? r.pose.seat : '', flip: !!r.pose.flip } : { seat: '', flip: false };
       return { id: r.id.slice(0, 20), name: String(r.name || '왈슨의 방').slice(0, 30), owner: String(r.owner || '왈슨').slice(0, 12),
-        dog: byId(DOGS, r.dog) ? r.dog : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
+        dog: byId(DOGS, r.dog) ? liveDog(r.dog) : 'chihuahua', theme: THEMES.indexOf(r.theme) >= 0 ? r.theme : 'jelly', acc: cleanAcc(r.acc || ''),
         level: Math.max(0, Math.min(3, parseInt(r.level, 10) || 0)), line: String(r.line || '').slice(0, 40), dogs: d, pose: po, pos: pos, turn: cleanTurn(r.turn),
         // 12/10 가르시아 "모델하우스 퀄리티 — 집마다 구조"(대표 방 기획): 집마다 창·문 자리·넓이(kit)·바닥·벽 색·커튼. 바닥·벽은 아래 CURTAINS 뒤에서 다듬음(그 규칙이 더 아래에 있어서)
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
@@ -779,7 +790,7 @@
     var o = {}; if (!k || typeof k !== 'object') return o;
     Object.keys(k).slice(0, 4).forEach(function (id) {
       var v = k[id]; if (!/^[a-z0-9]{1,24}$/i.test(id) || id === 'main' || !v || typeof v !== 'object') return;
-      var r = { dog: byId(DOGS, v.dog) ? v.dog : null, acc: cleanAcc(v.acc || ''), role: typeof v.role === 'string' ? v.role.slice(0, 20) : '',
+      var r = { dog: byId(DOGS, v.dog) ? liveDog(v.dog) : null, acc: cleanAcc(v.acc || ''), role: typeof v.role === 'string' ? v.role.slice(0, 20) : '',
         fl: ['up', 'care', 'tsun'].indexOf(v.fl) >= 0 ? v.fl : 'tsun' };
       if (typeof v.png === 'string' && v.png.indexOf('data:image/png;base64,') === 0 && v.png.length < 80000) { r.png = v.png; if (v.art === true) r.art = true; }
       o[id] = r;
@@ -856,7 +867,7 @@
     var newPos = s.posV === POS_V;   // 예전 방(8×8칸) 자리·되돌리기는 새 방 좌표가 아니라서 읽지 않는다(새 처음 자리로)
     var u = newPos && s.undo && typeof s.undo === 'object' ? s.undo : null;
     return {
-      dog: byId(DOGS, s.dog) ? s.dog : null,
+      dog: byId(DOGS, s.dog) ? liveDog(s.dog) : null,
       dogAuto: s.dogAuto !== false,
       photoDog: cleanPhotoDog(s.photoDog),
       dogPhoto: s.dogPhoto === true && !!cleanPhotoDog(s.photoDog),
@@ -925,7 +936,8 @@
   }
   // 우리 개 도트 강아지 — 직접 고른 것 → 견종 → 털색(color가 있으면 크기와 함께) → 지난번에 털색으로 골라 둔 것 → 크기 → 워킹패스가 없으면 포메(시안 B안 기본).
   // 직접 고르기 전(dogAuto)에는 열 때마다 다시 고른다 — 나중에 견종을 적거나 바꾸면 따라가게(11/23 빈틈)
-  function myDog(st, color) {
+  function myDog(st, color) { return liveDog(myDog0(st, color)); }
+  function myDog0(st, color) {
     if (st && st.dog && st.dogAuto === false) return st.dog;
     var p = WalsonStore.profile() || {};
     var b = dogFromBreed(p.breed);
@@ -1066,7 +1078,7 @@
     var d = DOGS[parseInt(m[1], 36)], th = THEMES.filter(function (t) { return t.charAt(0) === m[2]; })[0] || 'jelly';
     var a = ACCS[parseInt(m[3], 36) - 1], w = [m[5], m[6], m[7]].map(function (x) { return x ? parseInt(x, 16) >>> 0 : 0; });
     return {
-      dog: d ? d.id : null, theme: th, acc: a ? a.id : '', level: Math.min(3, parseInt(m[4], 10)),
+      dog: d ? liveDog(d.id) : null, theme: th, acc: a ? a.id : '', level: Math.min(3, parseInt(m[4], 10)),
       items: withBase(ITEMS.filter(function (it, i) { return i < 96 && !it.gone && (w[i >> 5] >>> (i & 31)) & 1; }).map(function (it) { return it.id; }))
     };
   }
@@ -1081,8 +1093,10 @@
     loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
-    // 12/11 허스키는 도트 그림이 없다(카툰만) — 도트 길에선 진돗개 도트로(없는 그림을 받다 404 나던 것)
-    dogSrc: function (id) { return 'icons/dot-dogs/' + (id === 'husky' ? 'jindo' : id) + '.webp?v=9'; },
-    dogPxSrc: function (id) { return 'icons/dot-dogs/px/' + (id === 'husky' ? 'jindo' : id) + '.png?v=9'; }   // 원래 점 격자 그대로(점 하나 = 한 픽셀) — _dev/dot-dog-native.py
+    // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
+    //   dogPxSrc는 예전 이름 그대로 두고 같은 카툰 그림을 준다(부르는 곳이 많아서)
+    liveDog: liveDog, DEX_V: DEX_V, SOFT_SRC: SOFT_SRC, artSrc: artSrc,
+    dogSrc: function (id) { return 'icons/soft/dex/' + liveDog(id) + '.webp?v=' + DEX_V; },
+    dogPxSrc: function (id) { return 'icons/soft/dex/' + liveDog(id) + '.webp?v=' + DEX_V; }
   };
 })();

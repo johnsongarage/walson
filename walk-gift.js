@@ -120,8 +120,7 @@
       c.addEventListener('animationend', function dealt(e) { if (e.animationName !== 'wgdeal') return; c.removeEventListener('animationend', dealt); c.classList.remove('deal'); if (!picked) c.classList.add('idle'); });
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
       c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
-      var img = c.querySelector('img'); img.src = 'icons/azit-hd/' + it.spr + '.webp?v=1';
-      img.onerror = function () { img.onerror = null; img.src = 'icons/azit-room/' + it.spr + '.png'; img.style.imageRendering = 'pixelated'; };
+      var img = c.querySelector('img'); img.src = (AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1';   // 12/11 카툰 원본(도트 그림 없앰)
       c.querySelector('.nm').textContent = it.name;
       c.addEventListener('click', function () {
         if (picked) return;

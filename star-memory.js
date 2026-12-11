@@ -251,7 +251,7 @@
     g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, groundY, W, 2);
     if (dogImg && dogImg.complete && dogImg.naturalWidth) {
       var dh = 34, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight;
-      g.imageSmoothingEnabled = false; g.drawImage(dogImg, W * 0.14, groundY - dh + 8, dw, dh);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(dogImg, W * 0.14, groundY - dh + 8, dw, dh);
     }
   }
 
@@ -326,7 +326,7 @@
       : r.tod + ' ' + hmText(r.start) + ((r.tod === '저녁' || r.tod === '밤') ? ' · ' + moonName(ma) : '');
     var dogImg = new Image();
     dogImg.onload = function () { drawScene(cv, r, sent, dogImg); };
-    if (o.dog) dogImg.src = 'icons/dot-dogs/px/' + o.dog + '.png';
+    if (o.dog) dogImg.src = window.WalsonAzit && WalsonAzit.dogSrc ? WalsonAzit.dogSrc(o.dog) : 'icons/soft/dex/' + o.dog + '.webp';   // 12/11 도트 없앰 — 카툰 앉은 그림
     drawScene(cv, r, sent, null);
 
     function draw() {

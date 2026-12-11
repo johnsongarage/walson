@@ -80,16 +80,10 @@
 
   // 누가 말하나 — 이 산책에 대표 강아지가 갔으면 대표, 아니면 같이 간 첫 아이(12/03 여러 마리)
   // pic(face) → { src, px, hi } — hi는 얼굴을 당겨도 버티는 큰 그림(사진 캐릭터 원본·카툰 견종), 없으면 src 그대로
-  var JOB = ['pom_boss', 'maltipoo_boss', 'bordercollie_chef', 'dachs_chef', 'beagle_house', 'bichon_house', 'frenchie_rider'];
-  var JOB_FACE = { happy: 'o_happy', proud: 'r_proud', tired: 'r_tired', sit: 'o_sit' };
   var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1' };
   // 새 동작 판(③ 6판 — 잠·엎드리기·놀자 / 서기·킁킁·응가 / 조르기·으르렁·배): 자리 이름이 달라 sit1 = 잠 · happy = 조르기. 앉은 얼굴은 캐릭터 그림 그대로(12/08)
   var MOTION_FACE_NEW = { happy: 'happy', proud: 'happy', tired: 'sit1', sit: '' };
-  function softOn() { return get('walson_soft') !== '0'; }   // 12/09부터 아지트는 카툰이 기본 — 견종도 카툰 그림으로(못 읽으면 도트)
-  function breedPic(d, AZ) {
-    var dot = AZ.dogSrc(d);
-    return softOn() ? { src: 'icons/soft/dex/' + d + '.webp', px: false, alt: dot } : { src: dot, px: true };
-  }
+  function breedPic(d, AZ) { return { src: AZ.dogSrc(d), px: false }; }   // 12/11 견종은 늘 카툰 앉은 그림(도트 없앰 — 도트만 있던 강아지는 원래 견종)
   function speaker(walk) {
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
     var AZ = window.WalsonAzit, st = null;
@@ -118,7 +112,6 @@
       }
       var d = AZ && AZ.myDog ? AZ.myDog(st) : st && st.dog;
       if (!d || !AZ) return null;
-      if (JOB.indexOf(d) >= 0) return { src: 'icons/dot-dogs/job/' + d + '/' + JOB_FACE[face] + '.png', px: true };
       return breedPic(d, AZ);
     } };
   }

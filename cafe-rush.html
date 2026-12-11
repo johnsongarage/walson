@@ -108,7 +108,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=10"></script>
-<script src="azit-room.js?v=81"></script>
+<script src="azit-room.js?v=82"></script>
 <script src="gif-maker.js?v=1"></script>
 <script>
 (function () {
@@ -120,17 +120,16 @@
   function menuN(lv) { return lv >= 4 ? 4 : 3; }   // 아이스 아메리카노('아아')는 4단계부터(12/08 — azit.html 가게 모드 SH_MENU_LV4와 같게)
   function btnsLv(lv) { var b = document.querySelector('#btns button[data-m="3"]'); if (b) b.hidden = lv < 4; $('btns').style.gridTemplateColumns = 'repeat(' + menuN(lv) + ', 1fr)'; }
   var BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz'];
-  var CHEF = 'icons/dot-dogs/job/bordercollie_chef/';
+  function brSrc(b) { return 'icons/soft/dex/' + b + '.webp'; }   // 12/11 도트 없앰 — 손님·사장 모두 카툰 앉은 그림
   var LEN = 30000, FEVER_AT = 10, FEVER_MS = 5000;
   var SLOT_X = [68, 180, 292], SLOT_Y = 186;
 
   var IM = {};
   function im(src) { if (!IM[src]) { IM[src] = new Image(); IM[src].src = src; } return IM[src]; }
-  BREEDS.concat(['dachs']).forEach(function (b) { im('icons/dot-dogs/' + b + '.webp'); });
+  BREEDS.concat(['dachs']).forEach(function (b) { im(brSrc(b)); });
 
   // ── 사장 = 우리 개(walk-voice.js speaker와 같은 차례) ──
   var CUTS = ['o_sit', 'o_happy', 'w1', 'w2', 'w3', 'r_oops', 'r_proud', 'r_tired'];
-  var JOB = ['pom_boss', 'maltipoo_boss', 'bordercollie_chef', 'dachs_chef', 'beagle_house', 'bichon_house', 'frenchie_rider'];
   function js(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   var OWN = (function () {
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {}, AZ = window.WalsonAzit, st = null;
@@ -141,9 +140,7 @@
       o.one = w && w.px && !w.off ? w.px : st.photoDog.png; o.px = !(w && w.px && !w.off) && !st.photoDog.art;
     } else {
       var d = AZ && AZ.myDog ? AZ.myDog(st) : st && st.dog;
-      if (d && JOB.indexOf(d) >= 0) o.base = 'icons/dot-dogs/job/' + d + '/';
-      else if (d && AZ) { o.one = AZ.dogSrc(d); o.px = true; }
-      else o.base = CHEF;
+      o.one = d && AZ ? AZ.dogSrc(d) : brSrc('bordercollie'); o.px = false;
     }
     if (o.base) CUTS.forEach(function (c) { im(o.base + c + '.png'); }); else im(o.one);
     return o;
@@ -266,8 +263,8 @@
       var a = 1, dy = (1 - inT) * 24;
       if (cu.gone) { var gt = (g.t - cu.gone) / 300; a = Math.max(0, 1 - gt); dy = -gt * 26; if (gt >= 1) { g.slots[i] = null; continue; } }
       c.globalAlpha = a;
-      var img = IM['icons/dot-dogs/' + cu.b + '.webp'], h = cu.reg ? 92 : 100, w = img && img.naturalWidth ? h * img.naturalWidth / img.naturalHeight : h * .8;
-      if (img && img.complete && img.naturalWidth) { c.imageSmoothingEnabled = false; c.drawImage(img, x - w / 2, y - h + 40 + dy, w, h); }
+      var img = IM[brSrc(cu.b)], h = cu.reg ? 92 : 100, w = img && img.naturalWidth ? h * img.naturalWidth / img.naturalHeight : h * .8;
+      if (img && img.complete && img.naturalWidth) { c.imageSmoothingEnabled = true; c.drawImage(img, x - w / 2, y - h + 40 + dy, w, h); }
       if (cu.reg) { c.font = '22px sans-serif'; c.fillText('💻', x + 30, y + 22 + dy); }
       // 주문 말풍선
       if (!cu.gone && cu.want.length) {

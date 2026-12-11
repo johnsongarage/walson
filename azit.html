@@ -1201,8 +1201,8 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=81"></script>
-<script src="walk-gift.js?v=10"></script>
+<script src="azit-room.js?v=82"></script>
+<script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=17"></script>
@@ -1221,7 +1221,7 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=1"></script>
 <script src="walk-stars.js?v=33"></script>
-<script src="star-memory.js?v=10"></script>
+<script src="star-memory.js?v=11"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
 (function () {
@@ -1255,13 +1255,10 @@
   var HS = 4.5, RW = 1930 / HS, RH = 1536 / HS, IMG = 'icons/azit-room/', HDI = 'icons/azit-hd/', DOG_VIS = 44;
   var CX = 979 / HS, CY = 736 / HS, SR = 0.398, SL = 0.4325, CORNER = CX;
   var RY0 = 30, RY1 = 330, RVH = 300;   // 보는 방 높이(방 점) — 예전 방은 y 30~330
-  var SOFT = (function () {
-    if (/[?&]shop=cafe\b/.test(location.search)) return true;   // 멍카페 가게(화면·꾸미기)는 늘 조각 방 — 꾸미기로 뺀 창·문이 누구에게나 그대로(12/09 가르시아 "카페 아지트에서도 창문을 없앨 수 있게": 소프트를 안 켠 휴대폰은 창이 박힌 예전 방 그림이었다)
-    var m = /[?&]soft=([01])\b/.exec(location.search);
-    // 12/09 가르시아 "기본방에도 카툰, 강아지도 적용" — 이제 모두 카툰이 기본. ?soft=0이면 이 휴대폰만 예전 도트 방으로(walson_soft '0'), ?soft=1이면 다시 카툰
-    try { if (m) { if (m[1] === '0') localStorage.setItem('walson_soft', '0'); else localStorage.removeItem('walson_soft'); } return localStorage.getItem('walson_soft') !== '0'; }
-    catch (e) { return !(m && m[1] === '0'); }
-  })();
+  // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 도트 방(?soft=0)은 없앴다. 늘 카툰 조각 방.
+  //   아래 '!SOFT' 길은 이제 안 탐(코드는 남겨 둠) · 예전에 ?soft=0으로 끈 휴대폰도 카툰으로
+  var SOFT = true;
+  try { localStorage.removeItem('walson_soft'); } catch (e) { /* 그대로 */ }
   // ── 조각 방(12/06 가르시아 "아지트 룸도 개편된걸로 바꿔서 방문 창문에셋도 추가할수있게 · 옆 아지트 확장 관리자모드에서 · 각도도 변경") ──
   // 소프트 시험(?soft=1)에서만: 방 그림 한 장 대신 room-kit-sian.html처럼 칸으로 짜 맞춘다 — 벽 세로 한 줄·바닥 무늬(icons/soft/kit)·창·문 조각(open.json).
   // 각도 2:1(26.57° — SR·SL 0.5). 한 칸 = 바닥 i·j 19점(기본 5×5칸 = 95점, 예전 방 바닥과 거의 같게), 벽 높이 3.3칸.
@@ -1430,9 +1427,28 @@
   var picP = {}, picWant = null, picsGo = null, picsDone = false, picLateT = 0;
   var picsReady = new Promise(function (res) { picsGo = res; });
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
+  // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 점 그림(icons/azit-room)은 더 받지 않는다.
+  //   소품 자리·크기·누르는 곳은 여전히 점 그림 칸(방 점 단위)으로 재니, 칸 크기만 표(PIC_WH — 예전 점 그림 크기)로 두고
+  //   그 칸에 카툰 원본(hd)을 줄여 그린 캔버스를 점 그림 대신 쓴다(원본 한 장만 받음). 발자국(paw)은 앱이 그린다
+  var PIC_WH = {"acc_cap":[19,10],"acc_crown":[16,11],"acc_ribbon":[15,9],"bag_dispenser":[26,21],"ball_pastel":[15,15],"ball_spiky_pink_1":[16,16],"ball_spiky_pink_2":[16,16],"ball_tennis":[15,15],"ball_watermelon":[15,15],"ball_yellow":[15,15],"balloons":[36,59],"banner_flag_blue":[47,56],"basket_blue_carrot":[40,36],"basket_wicker_carrot":[43,38],"board_postcard":[28,39],"board_refuse":[38,55],"board_refuse_L":[38,55],"bubble_chihuahua":[91,88],"bubble_chihuahua_L":[91,88],"bubble_interior":[50,42],"bubble_interior_L":[50,42],"bubble_poop":[66,62],"bubble_poop_L":[66,62],"bubble_visited":[52,48],"bubble_visited_L":[52,48],"cafe_bar":[120,79],"cafe_cup":[12,25],"carrot_plush":[11,24],"cart_bungeoppang":[68,55],"coffee_cup":[13,12],"coffee_machine":[47,54],"coffee_machine_cup":[47,54],"coffee_machine_on":[47,54],"cone_barricade":[42,41],"cushion_blue":[46,29],"cushion_cafe_beige":[47,37],"cushion_cafe_mint":[47,37],"cushion_pink":[45,27],"cushion_yellow":[58,35],"desk_boss":[80,82],"desk_boss_win":[360,367],"donut_cushion":[41,26],"feeder_blue_2bowl":[30,20],"feeder_wood_2bowl":[40,37],"flag_stand":[23,47],"food_box":[30,35],"frame_dog":[23,41],"frame_gold":[24,34],"frame_jelly_pink":[23,33],"frame_pal":[23,41],"frame_photo":[24,34],"garland_R":[72,48],"garland_bunting":[98,27],"grooming_basket":[30,29],"hood_chef":[40,49],"house_aircon":[48,41],"house_aircon_stand":[24,61],"house_bag":[20,16],"house_bed_flat":[42,26],"house_bed_fluffy":[42,30],"house_bed_round":[46,31],"house_bed_square":[46,34],"house_bench":[50,42],"house_blanket":[26,24],"house_board":[18,11],"house_bush":[34,35],"house_cabinet":[56,61],"house_calendar":[16,29],"house_chair":[30,47],"house_chair2":[30,48],"house_clock":[14,16],"house_clock_l":[24,27],"house_coffee_table":[66,53],"house_counter":[122,108],"house_doormat":[50,29],"house_fence":[50,48],"house_flowers":[22,18],"house_fridge":[50,93],"house_fruit":[17,17],"house_hood":[56,51],"house_kettle":[15,17],"house_lavender":[26,28],"house_lcounter":[168,103],"house_plant":[52,74],"house_plates":[15,13],"house_pot":[17,13],"house_robot":[22,16],"house_roof":[50,52],"house_roof_win":[225,234],"house_rug":[150,84],"house_shoes":[18,13],"house_sideboard":[62,60],"house_sofa":[118,96],"house_speaker":[32,54],"house_stones":[46,30],"house_table":[92,75],"house_tap":[22,34],"house_umbrella":[16,29],"house_vase":[14,20],"keyhook_rail":[30,26],"kimchi_jar":[39,40],"kimchi_jar_open":[39,40],"kimchi_plate":[26,15],"kitchen_chef":[92,80],"kitchen_chef_on":[92,80],"lamp_stand":[18,51],"lamp_stand_on":[18,51],"laundry_basket":[40,38],"laundry_basket_win":[40,38],"leash_hook":[29,44],"mirror_wall":[20,30],"nameplate":[42,49],"neon_chihuahua":[32,43],"nosework_mat":[57,24],"panel_guestbook":[58,69],"panel_guestbook_L":[58,69],"parasol_set":[51,67],"park_bench":[72,73],"park_lamp":[34,110],"park_lamp_on":[34,110],"park_tree":[60,98],"paw":[7,7],"pee_pad":[68,32],"pet_stairs":[50,52],"picnic_mat":[98,41],"plant_cactus":[16,22],"plant_cherry_blossom":[30,37],"plant_daisy":[19,26],"plant_hanging":[19,62],"plant_pot":[38,50],"postcard_paw":[17,26],"raincoat_rack":[25,58],"record_player":[24,25],"record_player_on":[24,25],"rug_pattern":[157,65],"scroll_dogslife":[39,70],"scroll_dogslife_L":[39,79],"shelf_cloud":[40,30],"shelf_cubby":[56,50],"shelf_ladder":[34,66],"shelf_wall":[75,38],"sign_meetup":[30,41],"sign_meetup_L":[30,41],"sign_snack":[34,46],"sign_snack_L":[34,46],"sofa_bed":[72,57],"stamp_regular":[37,45],"stamp_regular_L":[37,45],"stroller":[39,55],"stroller_win":[39,55],"table_small":[50,39],"telescope":[30,34],"toy_bone":[17,14],"toy_chicken":[29,19],"toy_rope_blue":[38,9],"treat_jar":[15,23],"trophy":[24,32],"trophy_poop":[23,28],"trophy_shelf":[44,49],"vacuum":[42,57],"vacuum_on":[42,57],"water_bowl_blue":[22,18],"window_day":[60,87],"window_night":[60,87],"window_rain":[60,84],"window_snow":[59,86]};
+  function picFromHd(n) {
+    if (n === 'paw') return Promise.resolve(pawDraw(PIC_WH.paw || [12, 10]));
+    return hdLoad(n).then(function () {
+      var big = hdPics[n], z = PIC_WH[n]; if (!big || !z) return null;
+      var c = document.createElement('canvas'); c.width = z[0]; c.height = z[1];
+      c.getContext('2d').drawImage(smallCopy(big, z[0], z[1]), 0, 0, z[0], z[1]); return c;
+    });
+  }
+  function pawDraw(z) {   // 흰 발자국 — 발바닥 하나 + 발가락 넷(pawOf가 친구 털색으로 칠함)
+    var c = document.createElement('canvas'); c.width = z[0]; c.height = z[1];
+    var g = c.getContext('2d'), w = z[0], h = z[1]; g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(w * 0.5, h * 0.68, w * 0.24, h * 0.24, 0, 0, Math.PI * 2); g.fill();
+    [[0.17, 0.38], [0.37, 0.18], [0.63, 0.18], [0.83, 0.38]].forEach(function (q) { g.beginPath(); g.ellipse(w * q[0], h * q[1], w * 0.1, h * 0.13, 0, 0, Math.PI * 2); g.fill(); });
+    return c;
+  }
   function picLoad(n) {
     if (picP[n]) return picP[n];
-    return (picP[n] = loadImg(picUrl(n)).then(function (im) {
+    return (picP[n] = (SOFT_PIC[n] ? loadImg(picUrl(n)) : picFromHd(n)).then(function (im) {
       if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); }
       if (picsDone) { clearTimeout(picLateT); picLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }, 120); }   // 나중에 온 그림 — 모아서 한 번 다시
     }));
@@ -1464,7 +1480,7 @@
   // 12/09 글씨 판·액자·타는 소품도 카툰(icons/soft/fix2 — 글씨는 SIGN_TEXT, 액자 속 칸·얼굴 창은 _dev/softcartoon-frames.py·rides.py).
   // 보더콜리는 카툰 3×3·꼬리콥터 9컷, 포메는 시험 그림 한 장. 소품 색 바꾸기는 그림 전체에서(물들일 자리 지도가 예전 그림 것이라)
   // SOFT_V 25(12/10) — 모델하우스 소품 누끼 다시(_dev/house-items.py HOLES·RIM — 다리·등받이 사이 흰 칸, 꽃·잎 둘레 흰 테) · 21(12/09) — 타는 소품 셋 카툰 + 얼굴 창 새로(fix2, _dev/softcartoon-rides.py) · 20(12/09) — 글씨 판 여덟 카툰 빈 판 + 글씨는 앱이(fix2) · 19(12/09) — 액자 다섯 카툰(fix2) · 18(12/09) — 그림체 맞춘 견종 판(dex·pose9·copter) · 16(12/07) — 팻말 둘 카툰 빈 판 + 글씨는 앱이(signText) · 15(12/07) — 거울 유리 비침 없앰(_dev/mirror-plain.py) · 8(12/07) — 칵테일 네온 켠·끈 · 7(12/07) — 강아지 네온·붕어빵 가판대 새로 받음 · 6(12/07) — 각도 맞춘 소품 여섯(icons/soft/fix) · 5(12/07) — 주방 세트 다시 받은 그림·켠 그림은 불꽃만 얹음 · 4(12/06) — 나무 벽 선반 다시 받은 그림(세로 1.17배로 2:1) · 3(12/06) — 켠 조명 같은 크기·하네스 빨강·노랑·구름 선반 2:1 · 2 누끼 다시: 흰 테·속 구멍·조명 빛(_dev/softcartoon_clean.py)
-  var SOFT_SRC = SOFT ? {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','park_lamp_on':'new','park_tree':'new'} : {}, SOFT_V = 39;
+  var SOFT_SRC = SOFT ? Object.assign({}, AZ.SOFT_SRC) : {}, SOFT_V = AZ.DEX_V;   // 12/11 표는 azit-room.js 한 곳(선물 창도 같이 씀)
   if (SOFT) HOUSE_NEW.forEach(function (n) { SOFT_SRC[n] = 'new'; });   // 12/06 역할 소품 3L·3M 판 — 타는 소품 넷(책상·개모차·지붕 개집·빨래 바구니)은 얼굴 가리개(_win)를 새로 떠야 해서, 빈 팻말 둘은 글씨 코드가 없어서 아직 뺌
   Object.keys(SOFT_FIX).forEach(function (n) { SOFT_SRC[n] = 'fix'; });
   function hdSrc(n) { return SOFT_SRC[n] ? 'icons/soft/' + SOFT_SRC[n] + '/' + n + '.webp?v=' + SOFT_V + (/_M$/.test(n) ? '.' + MIRROR_V : '') : HDI + n + '.webp?v=' + hdV(n); }
@@ -1695,7 +1711,7 @@
   // 낮은 방 그림의 창 그대로. 밤 판은 시트의 별을 지웠다(별은 앱이 winStars로 그린다)
   var winPics = {};
   var WIN_V = { rain: 4, sunset: 4, snow: 4, night: 4 };   // 12/01 넷 다 — 가르시아가 정면 그림 한 장씩 다시 받음(_dev/azit-window-one.py, 눈송이·별은 지움)
-  ['night', 'sunset', 'rain', 'snow'].forEach(function (k) {
+  if (!KIT) ['night', 'sunset', 'rain', 'snow'].forEach(function (k) {   // 12/11 조각 방은 창밖을 앱이 그림(kitWeather) — 예전 창밖 그림은 안 받음
     loadImg(HDI + 'window_' + k + '.webp?v=' + (WIN_V[k] || 3)).then(function (im) { if (im) { winPics[k] = im; assetDirty(!KIT); } });
   });
   // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
@@ -1831,7 +1847,7 @@
   function frameSrc(o, it) {   // 사진 액자·단짝 액자에 넣을 그림 [주소, 꽉 채워 자르기]
     if (it.id === 'photo') {   // 사진이 없으면(워킹패스에 사진을 안 넣음) 우리 개 도트 강아지로
       var ps = photoSrcOf(o) || AZ.dogPxSrc(o.dog === PHOTO_ID ? state.dog : o.dog);
-      return [ps, ps.indexOf('dot-dogs') < 0];
+      return [ps, ps.indexOf('soft/dex') < 0];
     }
     if (it.id === 'palframe') return [AZ.dogPxSrc(palDogsOf(o)[0]), false];
     return null;
@@ -2682,11 +2698,8 @@
   var PHOTO_ID = 'photo';   // 우리 개 = 워킹패스 사진으로 만든 도트(11/24) — dogSrc·dogCache·그리기에서 이 이름으로(방 모습 QR엔 안 감)
   // 12/11 가르시아 "아지트를 로딩할 때 도트 그림이 나오고 있어" — 전엔 도트 그림을 다 받은 뒤에 카툰을 받아서, 그 사이 우리 개가 도트로 그려졌다.
   //   이제 카툰 방이면 카툰부터 받고, 도트는 카툰 그림이 없는(또는 못 받은) 강아지만(뜨개 강아지 등). 카툰 견종 도트는 아예 안 받는다.
-  function dotDog(d) {
-    return loadImg(AZ.dogPxSrc(d.id)).then(function (im) {
-      if (im && im.naturalWidth) { dogSrc[d.id] = { im: im, px: true }; return null; }
-      return loadImg(AZ.dogSrc(d.id)).then(function (im2) { if (im2 && im2.naturalWidth) dogSrc[d.id] = { im: im2, px: false }; });
-    });
+  function dotDog(d) {   // 12/11 이름은 예전 그대로 — 이제 도트가 아니라 카툰 앉은 그림(AZ.dogSrc — 도트만 있던 강아지는 원래 견종 그림)
+    return loadImg(AZ.dogSrc(d.id)).then(function (im) { if (im && im.naturalWidth) dogSrc[d.id] = { im: im, px: false }; });
   }
   var dogsReady = Promise.resolve().then(function () {   // 한 박자 뒤 — 아래 SOFT_PH·SOFT_ONE 값과 state·지금 방(cur)이 정해진 다음
     if (SOFT) softMeta();
@@ -2901,12 +2914,14 @@
     bichon_house: {'o_walk': 1.019, 'o_walk2': 1.019, 'o_happy': 1.046, 'w1': 0.965, 'w2': 1.119, 'w3': 0.953, 'r_proud': 1.067, 'r_oops': 1.206, 'r_tired': 0.6},
     frenchie_rider: {'o_walk': 1.001, 'o_walk2': 1.001, 'o_happy': 1.022, 'w1': 1.12, 'w2': 0.853, 'w3': 1.119, 'r_proud': 1.072, 'r_oops': 1.062, 'r_tired': 1.044}
   };
+  Object.keys(JOB_CUTS).forEach(function (id) { if (AZ.liveDog(id) !== id) delete JOB_CUTS[id]; });   // 12/11 도트 직업 판(icons/dot-dogs/job)은 안 씀 — 그 강아지는 원래 견종 카툰으로
   var JOB_V = 1, jobGot = {}, JOB_WORK = ['w1', 'w2', 'w3'];
   var WALK_STEP = 0.16;   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
     Object.keys(JOB_CUTS[id]).forEach(function (n) {
-      loadImg(JOB_SRC[id] ? JOB_SRC[id][n] : 'icons/dot-dogs/job/' + id + '/' + n + '.png?v=' + JOB_V).then(function (im) {
+      if (!JOB_SRC[id] || !JOB_SRC[id][n]) return;   // 12/11 받은 카툰 컷만(도트 직업 판 없앰)
+      loadImg(JOB_SRC[id][n]).then(function (im) {
         if (!im || !im.naturalWidth) return;
         var key = id + '~' + n; dogSrc[key] = { im: im, px: !JOB_SRC[id], h: JOB_CUTS[id][n] };   // 받은 카툰 컷(JOB_SRC)은 곱게
         heads[key] = SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? anchorOf(id + '/' + SOFT_PCUT[n], im, '') : JOB_SRC[id] ? anchorOf(null, im, '') : headOf(im); kick();
@@ -3288,9 +3303,8 @@
     var im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
     var k = id === 'main' ? null : kidOf(id), ph = k ? k.prof && k.prof.photo : profile && profile.photo;
     if (ph) { im.src = ph; return im; }
-    im.className = 'px';
-    if (k) { var st = kidSt(id); im.src = st.art && st.png ? st.png : AZ.dogSrc(st.dog); }
-    else im.src = usingPhoto() ? state.photoDog.png : AZ.dogSrc(state.dog);
+    if (k) { var st = kidSt(id); im.src = st.art && st.png ? st.png : AZ.dogSrc(st.dog); if (st.png && !st.art) im.className = 'px'; }
+    else { im.src = usingPhoto() ? state.photoDog.png : AZ.dogSrc(state.dog); if (usingPhoto() && !state.photoDog.art) im.className = 'px'; }   // 12/11 카툰 견종 그림은 곱게
     return im;
   }
   var facesSig = '';
@@ -4428,7 +4442,7 @@
     else if (softPose(id)) im.src = softBaseSrc(id);   // 12/09 그림체 맞춘 견종 판
     else if (SOFT && SOFT_ONE.indexOf(id) >= 0) im.src = softOneSrc(id);   // 12/08 카툰 견종
     else if (SOFT && id === 'bordercollie') im.src = SOFT_BC + '3x3/sit1.webp?v=' + SOFT_V;
-    else im.src = AZ.dogSrc(id === 'husky' ? 'jindo' : id);
+    else im.src = AZ.dogSrc(id);
     return im;
   }
   function friendsRow() {
@@ -4492,7 +4506,7 @@
     // 12/08 가르시아 "동작생성이 된 견종만 … 선택영역에서 따로 그룹으로" — 카툰 시험에선 움직이는 강아지 · 카툰 견종 · 아직 도트 셋으로 묶음.
     // 예전 아지트는 묶지 않고 그대로(허스키는 카툰 그림만 있어 빼 둠)
     var curDog = kst ? kst.dog : state.dog;
-    var list = AZ.DOGS.filter(function (d) { return (SOFT || d.id !== 'husky') && (DRAWER || !/_(boss|chef|house|rider)$/.test(d.id) || d.id === curDog); });   // 12/09 옷 입은 견종 일곱은 서랍 — 지금 고른 것만 남김
+    var list = AZ.DOGS.filter(function (d) { return AZ.liveDog(d.id) === d.id; });   // 12/11 도트만 있던 니트·옷 입은 견종 일곱은 고르는 칸에서 뺌(원래 견종으로 읽음)   // 12/09 옷 입은 견종 일곱은 서랍 — 지금 고른 것만 남김
     if (SOFT) {
       var grp = function (d) { return JOB_SRC[d.id] ? 0 : SOFT_ONE.indexOf(d.id) >= 0 ? 1 : 2; };
       list = list.slice().sort(function (x, y) { var g = grp(x) - grp(y); return g || (grp(x) === 1 ? SOFT_ONE.indexOf(x.id) - SOFT_ONE.indexOf(y.id) : 0); });
@@ -8174,6 +8188,7 @@
         var sh = { poses: poses, maxH: maxH, soft: true }; copterTips(sh, 0.33); return (copterSheets[id] = sh);
       });
     }
+    if (SOFT) return Promise.reject();   // 12/11 예전 도트 꼬리콥터 판(icons/copter)은 안 받음 — 9컷 없는 개는 한 장으로 남(softOne)
     return new Promise(function (ok, no) {
       var im = new Image();
       im.onload = function () {
@@ -12149,7 +12164,7 @@
   // 카트·덮개·케이크 그림은 icons/tour(_dev/tour-art.py), 문패는 icons/azit-hd/nameplate.webp — 글씨는 namedPlate
   (function azitTour() {
     var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
-    var TOUR_ART = { boss: AZ.dogPxSrc('pom_boss'), chef: AZ.dogPxSrc('bordercollie_chef'),
+    var TOUR_ART = { boss: AZ.dogSrc('pom'), chef: AZ.dogSrc('bordercollie'),
       cart: 'icons/tour/cart.webp?v=1', cloche: 'icons/tour/cloche.webp?v=1', cakeLit: 'icons/tour/cake_lit.webp?v=1', cakeOut: 'icons/tour/cake_out.webp?v=1' };
     if (SOFT) ['cart', 'cloche', 'cakeLit', 'cakeOut'].forEach(function (k) { TOUR_ART[k] = 'icons/soft/1c2/' + k.replace('L', '_l').replace('O', '_o') + '.webp?v=' + SOFT_V; });   // 카툰 시험 — 1-C 다시 받은 판
     function getS() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && STEPS.indexOf(o.s) >= 0 ? o.s : ''; } catch (e) { return ''; } }
@@ -12432,7 +12447,7 @@
       }
       function face(w, cut, sec) {   // 직업 판 컷 바꿔 끼우기(sec초 뒤 앉은 컷으로)
         if (!w || !w._im) return; var h = cut && JOB_CUTS[w._gid] ? JOB_CUTS[w._gid][cut] : 0;
-        w._h = h || 1; w._im.src = h ? 'icons/dot-dogs/job/' + w._gid + '/' + cut + '.png?v=' + JOB_V : w._base; w._fit();
+        w._h = h || 1; w._im.src = h && JOB_SRC[w._gid] && JOB_SRC[w._gid][cut] ? JOB_SRC[w._gid][cut] : w._base; if (!(h && JOB_SRC[w._gid] && JOB_SRC[w._gid][cut])) w._h = 1; w._fit();
         clearTimeout(w._ft); if (sec) w._ft = setTimeout(function () { if (alive) face(w, '', 0); }, sec * 1000);
       }
       var PLATE_AT = { x: PAW_PT[3][0], y: PAW_PT[3][1] };   // 문패(기본 자리 — 문 위) 아래, 문 앞 바닥
@@ -12487,8 +12502,8 @@
       cart = el2('div', 'tr-cart'); cart.innerHTML = '<img class="cartimg" alt="" src="' + TOUR_ART.cart + '"><img class="cake" alt="" src="' + TOUR_ART.cakeLit + '"><div class="dome"><img alt="" src="' + TOUR_ART.cloche + '"></div><div class="fl" aria-label="촛불 끄기"></div>';
       cart._fit = function () { cart.style.transform = 'translate(-50%,-100%) scale(' + CART_SC() + ')'; cart.style.transformOrigin = '50% 100%'; };
       cart._fit(); cart.style.opacity = 0; layer.appendChild(cart); place(cart, cartAt.x, cartAt.y);
-      chef = npc(TOUR_ART.chef, '', 'bordercollie_chef'); place(chef, chefAt.x, chefAt.y);
-      boss = npc(TOUR_ART.boss, '', 'pom_boss'); place(boss, bossAt.x, bossAt.y);
+      chef = npc(TOUR_ART.chef, '', 'bordercollie'); place(chef, chefAt.x, chefAt.y);
+      boss = npc(TOUR_ART.boss, '', 'pom'); place(boss, bossAt.x, bossAt.y);
       requestAnimationFrame(function () { requestAnimationFrame(function () { [cart, chef, boss].forEach(function (n) { n.style.opacity = 1; }); }); });
       at(1100, function () { nudge(boss); });
       at(1400, function () { nudge(boss); });

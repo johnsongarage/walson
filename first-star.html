@@ -98,7 +98,7 @@
   .say.tall { top: 50%; }
   .say.low { top: auto; bottom: calc(11% + env(safe-area-inset-bottom)); transform: none; }   /* ⑥ 별자리 — 하늘을 비워 둠 */
   /* ⑥ 끝 — 우리 개가 별자리 가운데 나타났다가 코 별로 오므라든다(3D가 FIRST.scr에 화면 자리를 적음) */
-  .cface { position: absolute; z-index: 3; pointer-events: none; image-rendering: pixelated; transform: translate(-50%, -50%) scale(.82); opacity: 0;
+  .cface { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) scale(.82); opacity: 0;
     filter: drop-shadow(0 0 10px hsla(0, 0%, 100%, .55)) drop-shadow(0 0 26px hsla(48, 100%, 85%, .35));
     transition: opacity .8s ease, transform .8s cubic-bezier(.2, .8, .2, 1), left .75s cubic-bezier(.6, 0, .4, 1), top .75s cubic-bezier(.6, 0, .4, 1), filter .75s ease; }
   .cface.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
@@ -249,7 +249,7 @@
 <script src="backup.js?v=19"></script>
 <script src="cloud-backup.js?v=23"></script>
 <script src="account.js?v=3"></script>
-<script src="azit-room.js?v=81"></script>
+<script src="azit-room.js?v=82"></script>
 <script src="walk-stars.js?v=33"></script>
 <script src="hint-hand.js?v=1"></script>
 <script>
@@ -375,7 +375,7 @@
       function sync() { go.classList.toggle('on', !!val()); }
       function submit() {
         var v = val(); if (!v) { try { inp.focus({ preventScroll: true }); } catch (e2) { /* 무시 */ } return; }
-        var AZ = window.WalsonAzitRoom, id = AZ && AZ.dogFromBreed ? AZ.dogFromBreed(v) : null;
+        var AZ = window.WalsonAzit, id = AZ && AZ.dogFromBreed ? AZ.dogFromBreed(v) : null;
         st.breed = id || ''; st.breedName = v;
         inp.blur(); dust(st.breed); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 1300);
       }
@@ -475,7 +475,7 @@
   var dogImgs = {}, az = null;
   function dogImg(id) {
     id = id || 'pom';   // 그 밖·잘 몰라요 → 아지트 기본(포메)
-    if (!dogImgs[id]) { var im = new Image(); im.src = 'icons/dot-dogs/px/' + id + '.png'; dogImgs[id] = im; }
+    if (!dogImgs[id]) { var im = new Image(); im.src = window.WalsonAzit ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; dogImgs[id] = im; }   // 12/11 도트 없앰 — 카툰 앉은 그림
     return dogImgs[id];
   }
   function easeIO(x) { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }   // 3D 쪽과 같게
@@ -1079,7 +1079,7 @@ function start(renderer) {
     g.fillStyle = bg[2]; g.fillRect(8, 92, 112, 28);
     if (dogIm && dogIm.naturalWidth) {
       const h = 58, w = dogIm.naturalWidth * h / dogIm.naturalHeight;
-      g.imageSmoothingEnabled = false; g.drawImage(dogIm, 64 - w / 2, 116 - h, w, h);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(dogIm, 64 - w / 2, 116 - h, w, h);
     }
     g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 1; g.strokeRect(8.5, 8.5, 111, 111);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.NoColorSpace; return tex;

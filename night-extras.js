@@ -78,7 +78,7 @@
     g.strokeStyle = '#7d86ad'; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(26 * u, cy - 12 * u); g.lineTo(92 * u, cy - 12 * u); g.quadraticCurveTo(114 * u, cy, 92 * u, cy + 12 * u); g.lineTo(26 * u, cy + 12 * u); g.quadraticCurveTo(20 * u, cy, 26 * u, cy - 12 * u); g.stroke();
     // 돔 안 우리 개
     var dx = 44 * u, dw = 40 * u, dh = 40 * u, dyb = cy - 9 * u;
-    if (dog) { var s = Math.min(dw / dog.naturalWidth, dh / dog.naturalHeight), w = dog.naturalWidth * s, h = dog.naturalHeight * s; g.imageSmoothingEnabled = false; g.drawImage(dog, dx + (dw - w) / 2, dyb - h, w, h); g.imageSmoothingEnabled = true; }
+    if (dog) { var s = Math.min(dw / dog.naturalWidth, dh / dog.naturalHeight), w = dog.naturalWidth * s, h = dog.naturalHeight * s; g.imageSmoothingEnabled = true; g.drawImage(dog, dx + (dw - w) / 2, dyb - h, w, h); }   // 12/11 카툰 그림이라 곱게
     // 유리 돔
     var cx = dx + dw / 2, r = 24 * u;
     var dg = g.createRadialGradient(cx - r * 0.35, dyb - r * 0.75, r * 0.1, cx, dyb - r * 0.4, r * 1.1); dg.addColorStop(0, 'rgba(255,255,255,.45)'); dg.addColorStop(1, 'rgba(150,200,255,.12)');
