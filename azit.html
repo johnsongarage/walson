@@ -11141,7 +11141,14 @@
   }
   function shStarN(lv) { var S = shMode() === 'reg' ? RGS : SH_SAVE, m = S.stars && S.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
   function shStarRule(lv) { return shMode() === 'reg' ? RG.starRules(lv) : ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
+  // 시작 단추 글씨는 고른 단계대로 'N단계 시작'(12/11 가르시아 "스테이지를 고를 때 몇 단계 시작 글씨 버튼도 바뀌게") — 못 깬 판에서 같은 단계면 '한 판 더'
+  function shGoLabel() {
+    var go = $('sx-go'); if (!go || go.disabled) return;
+    var g = SHOP.coverG || null, reg = g ? g.mode === 'reg' : shMode() === 'reg', S = reg ? RGS : SH_SAVE;
+    go.textContent = g && !g.clear && S.pick === g.lv ? '한 판 더' : S.pick + '단계 시작';
+  }
   function shLvRow() {
+    shGoLabel();
     var row = $('sx-lv'), reg = shMode() === 'reg', S = reg ? RGS : SH_SAVE; row.innerHTML = '';   // 단골 모드는 단계·별을 따로(RGS)
     if (S.lv > 1) for (var i = 1; i <= S.lv; i++) (function (n) {
       var pro = n >= SH_PRO_LV, b = el('button', (n === S.pick ? 'on' : '') + (pro ? ' pro' : ''), String(n)), sn = shStarN(n); b.type = 'button'; b.setAttribute('aria-label', n + '단계' + (pro ? ' · 고수' : '') + (sn ? ' · 별 ' + sn + '개' : ''));
@@ -11226,8 +11233,7 @@
     var up = $('sx-up'); up.hidden = !(g && g.up); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : '';
     $('sx-card').classList.toggle('end', !!g); $('shopx').classList.add('pop');   // 처음 카드·끝 판 모두 화면 가운데 창 — 방 칸 안에선 좁아 넘겨 봐야 했음(12/11 가르시아 "초반 안내문도 이렇게 길게")
     var md = $('sx-mode'); if (md) [].forEach.call(md.children, function (b) { var on = b.dataset.m === (reg ? 'reg' : 'rush'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    $('sx-go').textContent = g ? (g.clear ? S.pick + '단계 시작' : '한 판 더') : '영업 시작';
-    shLvRow();
+    SHOP.coverG = g || null; shLvRow();
     $('sx-x').hidden = false; $('sx-x').setAttribute('aria-label', g ? '닫기' : '아지트로 돌아가기');
     $('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     $('shopx').hidden = false;
@@ -11650,7 +11656,7 @@
     shCover(null); shHud();
     var ready = Promise.all([picsReady, dogsReady, photoReady]);
     ready.then(function () {
-      go.disabled = false; go.textContent = '영업 시작';
+      go.disabled = false; shGoLabel();
       var me = myDogId(); if (copterOk(me)) copterSheet(me).catch(function () { /* 그림 없으면 피버 때 폴짝 */ });
     });
     // 시험: ?auto=간격ms — 저절로 한 판(가끔 틀림)
