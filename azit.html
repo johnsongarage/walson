@@ -1260,7 +1260,7 @@
   var KIT_KEY = 'walson_kit_room';
   // 집마다 구조(12/10 가르시아 "모델하우스를 이 정도 퀄리티로" — 대표 방 기획 1단계): 내 방 = 내 것(KIT_MINE), 모델하우스 = 그 집 kit(showrooms-data.js — 없으면 기본),
   //   친구 방 = 기본. 보는 방이 바뀌면 kitUse가 창·문 자리·넓이를 바꾸고 넓이가 다르면 방 크기 값(kitGeom)·화면 맞춤을 다시 한다. KIT_BASE = 처음 방 모양
-  var KIT_BASE = { slot: { 'L:0,1': 'small', 'L:0,3': 'door', 'R:2,0': 'big' }, ext: { r: 0, l: 0 } };
+  var KIT_BASE = { slot: { 'L:0,3': 'door', 'R:2,0': 'big' }, ext: { r: 0, l: 0 } };
   var KIT = SOFT ? (function () {
     var o = { C: 19, WH: 3.3, base: 5, add: 4, ext: { r: 0, l: 0 }, slot: JSON.parse(JSON.stringify(KIT_BASE.slot)) };
     // 멍카페 가게(?shop=cafe — 가게 화면·가게 꾸미기)는 내 방 창·문이 아니라 가게 것(12/08 가르시아 "창문하고 문도 편집 — 편집 안 되고 있어"):
@@ -2245,6 +2245,17 @@
     gr.addColorStop(0, C2[0]); gr.addColorStop(1, C2[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     var r = 7 + nm.length;
     function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+    // 12/11 가르시아 "창밖 노을이 그냥 붉은색이야 — 해가 보이게": 지평선에 걸린 해(빛 번짐 + 동그란 해) + 해를 가로지르는 분홍 구름 두 줄
+    if (mode === 'sunset') {
+      var sm = Math.min(w, h), sx = w * 0.47, sy = h * 0.68, sr = sm * 0.2;
+      var gl = g.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 3.2); gl.addColorStop(0, 'rgba(255,226,150,.85)'); gl.addColorStop(1, 'rgba(255,190,140,0)');
+      g.fillStyle = gl; g.fillRect(0, 0, w, h);
+      var sg = g.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, '#fff2b0'); sg.addColorStop(1, '#ffb45e');
+      g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill();
+      g.fillStyle = 'rgba(214,112,140,.55)';
+      [[0.5, 0.7, 0.3, 0.022], [0.7, 0.8, 0.24, 0.018], [0.25, 0.42, 0.2, 0.02]].forEach(function (c) { g.beginPath(); g.ellipse(c[0] * w, c[1] * h, c[2] * w, c[3] * h + sm * 0.012, 0, 0, 7); g.fill(); });
+      g.fillStyle = 'rgba(232,122,104,.45)'; g.fillRect(0, h * 0.9, w, h * 0.1);   // 지평선 쪽 짙은 띠
+    }
     if (mode === 'night') for (var q = 0; q < 26; q++) { var x = rnd(), y = rnd(); g.fillStyle = 'rgba(255,244,200,' + (0.5 + rnd() * 0.5).toFixed(2) + ')'; g.beginPath(); g.arc(x * w, y * h, (0.6 + (q % 3) * 0.5) * w / 140, 0, 7); g.fill(); }
     if (mode === 'day' || mode === 'snow') { g.fillStyle = 'rgba(255,255,255,.85)'; [[0.3, 0.35], [0.62, 0.6]].forEach(function (p) { g.beginPath(); g.ellipse(p[0] * w, p[1] * h, w * 0.14, h * 0.035, 0, 0, 7); g.ellipse(p[0] * w + w * 0.09, p[1] * h - h * 0.02, w * 0.1, h * 0.03, 0, 0, 7); g.fill(); }); }
     kitBars(g, nm, bars);
@@ -3495,6 +3506,8 @@
     if (tf && o === cur && view <= -2 && !editMode) { var tk = Math.min(1, (nowSec() - tf.t0) / 0.6), te = tk * (2 - tk); return { i: tf.fi + (tf.ti - tf.fi) * te, j: tf.fj + (tf.tj - tf.fj) * te }; }   // 생활감(12/11) — 놀다 밀린 장난감
     var p = storedPos(o, it);
     if (p && !it.corner && p.shelf == null) return KIT && p.wall ? kitWallFix(p, it) : p;   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
+    // 12/11 가르시아 "아지트 최초에 들어오면 문 위에 명패가 걸리게 — 지금 위치가 살짝 어긋나 있어": 조각 방은 문 칸 가운데 바로 위(옮겨 둔 자리가 있으면 그대로)
+    if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; return kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it); }
     return it.wall ? (KIT ? kitWallFix({ wall: it.wall, u: it.u, h: it.h }, it) : { wall: it.wall, u: it.u, h: it.h }) : { i: it.i, j: it.j };
   }
   // 조각 방(12/06) — 벽 소품이 벽 끝을 넘거나 창·문 칸에 걸리면 벽 안·창틀 위로(저장한 자리는 그대로, 그릴 때만)
@@ -6760,7 +6773,7 @@
       d.hop = null; f.phase = 'carry';
       if (f.mood === 'carry') { cupWait(f); return; }   // 커피잔 — 물고 서서 둘 곳을 기다린다(12/05)
       var to = f.mood === 'steal' ? clampFloor({ i: 8 + Math.random() * 22, j: 8 + Math.random() * 22 })   // 물고 안쪽 구석으로 도망
-        : clampFloor(unP(OX + VW / 2, OY + VH - 34));                                                     // 화면 앞 가운데(던진 사람 쪽)로
+        : fetchBackPt();   // 화면 앞쪽(던진 사람 쪽)
       d.ti = to.i; d.tj = to.j; d.fast = f.mood === 'happy' || f.mood === 'steal';
       if (f.mood === 'steal') sayFor(d, '내 거야!', 1.6);
       return;
@@ -6776,13 +6789,17 @@
         d.rest = 8; fetchJob = null; staticDirty = true; kick(); return;
       }
       if (f.mood === 'carry' && f.legs > 0) { f.legs--; var c1 = carryTarget(); d.ti = c1.i; d.tj = c1.j; return; }   // 커피잔 — 한 군데 더(둘 곳을 안 골랐을 때)
-      var q = clampFloor({ i: d.i + 2.5, j: d.j + 2.5 });   // 앞(보는 쪽)에 내려놓는다
+      // 12/11 가르시아 "지금은 개랑 딱 붙어 — 내려놓은 물건 누르기 힘들어": 개 몸 옆으로 한 뼘 떨어진 바닥(방 가운데 쪽, 막히면 반대쪽)에 내려놓는다
+      var dp = P(d.i, d.j), sd = dp.x > XC ? -1 : 1, q = clampFloor(unP(dp.x + sd * 26, dp.y + 6));
+      if (Math.abs(P(q.i, q.j).x - dp.x) < 14) q = clampFloor(unP(dp.x - sd * 26, dp.y + 6));
       if (f.mood === 'carry') { setBallPos(f.id, q); saveIfMine(); sayFor(d, pick(['여기 둘게, 집사 커피!', '배달 왔어요 ☕', '조심조심… 도착!']), 2.4); d.rest = 8; fetchJob = null; staticDirty = true; return; }
-      setBallPos(f.id, q); saveIfMine();
+      setBallPos(f.id, q); saveIfMine(); staticDirty = true;   // 12/11 — 던져 떨어진 자리에 공 그림자가 남던 것(방 바닥 그림을 다시)
       if (window.__azitTourEv) window.__azitTourEv('back', f.id);
       sayFor(d, f.mood === 'happy' ? pick(['또 던져!', '물어 왔다!', '한 번 더!']) : f.mood === 'tired' ? (f.n > 4 ? '마지막이야…' : '헥헥…') : '여기 숨겨야지', 2.4);
       d.rest = f.mood === 'happy' ? 7 : 12; fetchJob = null;
       ballDragHint(f.id, q);
+      // 방 전체로 줄여 둔 채면(작아서 집기 힘듦) 내려놓은 자리 쪽으로 1.15배 살짝 당긴다 — 그다음은 손으로 둘러보는 것처럼 그대로 둠
+      if (zoom < 0.99 && view === -1 && !CAM && !pan && !pz && !editMode && !RM) { var bq = P(q.i, q.j); if (rvOn()) { RV = 'hand'; rvBtn(); } camZoom(Math.min(ZMAX, 1.15), { x: bq.x, y: bq.y - 14 }); }
     }
   }
   // 12/04 밤 가르시아 "뼈다귀나 공 가지고 놀 때 누르고 드래그하라고 안내" — 톡으로 던져 주고 물어 오면 그 장난감 위에서 손가락이 끌기(이 휴대폰에서 한 번,
@@ -6791,6 +6808,12 @@
     if (!window.WalsonHand || window.__azitTourEv || !playOnly() || WalsonHand.seen('azit-ball-drag')) return;
     var b = P(q.i, q.j), sp = pic((AZ.byId(AZ.ITEMS, id) || {}).spr), hh = sp ? sp.height / 2 : 6;
     WalsonHand.show(canvas, { key: 'azit-ball-drag', kind: 'drag', at: [(b.x - OX) / VW, (b.y - hh - OY) / VH], dx: 70, delay: 1400, loops: 3 });
+  }
+  // 물어 온 공을 가져오는 자리 — 12/11 가르시아 "모서리보다 살짝 위쪽, 한쪽 말고 랜덤으로": 바닥 맨 앞 모서리에서 바닥 깊이의 25~40%만큼 안쪽,
+  //   좌우(왼쪽 벽 쪽 ↔ 오른쪽 벽 쪽)는 그때마다. 예전엔 화면 맨 아래 가운데 → 방 전체로 보면 늘 맨 앞 모서리 한 점
+  function fetchBackPt() {
+    var FI = KIT ? KIT.FI : 101, FJ = KIT ? KIT.FJA : 95, D = Math.min(FI, FJ) * (0.25 + Math.random() * 0.15), t = 0.15 + Math.random() * 0.7;
+    return clampFloor({ i: FI - D * 2 * t, j: FJ - D * 2 * (1 - t) });
   }
   function dropFetch() {   // 중간에 그만둠(바닥을 눌러 다른 데로 보냄·다른 방으로) — 물고 있었으면 그 자리 앞에 내려놓는다
     var f = fetchJob; if (!f) return;
