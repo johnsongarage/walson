@@ -1338,7 +1338,8 @@
 
   // ── 그림 불러오기 ──
   var pics = {};
-  function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+  function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { if (im.decode) im.decode().then(function () { res(im); }, function () { res(im); }); else res(im); };   // 해독을 미리 뒤에서(12/11 렉 — 처음 그릴 때 그 장면에서 풀었음)
+    im.onerror = function () { res(null); }; im.src = src; }); }
   var picNames = ['lamp_stand_on', 'park_lamp_on', 'coffee_machine_on', 'coffee_machine_cup', 'kimchi_jar_open', 'kitchen_chef_on', 'record_player_on', 'vacuum_on', 'stroller_win', 'desk_boss_win', 'house_roof_win', 'laundry_basket_win', 'paw', 'acc_ribbon', 'acc_cap', 'acc_crown']
     .concat(AZ.ITEMS.map(function (it) { return it.spr; }))
     .concat(AZ.ITEMS.filter(function (it) { return it.both || it.turn; }).map(function (it) { return it.spr + '_L'; }))   // 글자 있는 벽 그림의 왼쪽 벽용
@@ -2940,9 +2941,24 @@
       loadImg(JOB_SRC[id][n]).then(function (im) {
         if (!im || !im.naturalWidth) return;
         var key = id + '~' + n; dogSrc[key] = { im: im, px: !JOB_SRC[id], h: JOB_CUTS[id][n] };   // 받은 카툰 컷(JOB_SRC)은 곱게
-        heads[key] = SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? anchorOf(id + '/' + SOFT_PCUT[n], im, '') : JOB_SRC[id] ? anchorOf(null, im, '') : headOf(im); kick();
+        anchorLater(key, SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? id + '/' + SOFT_PCUT[n] : null, im); kick();
       });
     });
+  }
+  // 컷 부착 자리 — 표에 있으면 바로, 없으면 쉬는 틈에 하나씩 잼(12/11 가르시아 "피버타임에 렉": 멍카페 손님·꼬리콥터 컷을 처음 받을 때 그 장면에서 재서 한 장면이 1초 넘게 멈췄음)
+  var anchorQ = [], anchorBusy = false;
+  function anchorLater(key, tkey, im) {
+    var t = tkey && window.WalsonAnchor ? WalsonAnchor.table()[tkey] : null;
+    if (t) { heads[key] = t; return; }
+    anchorQ.push([key, tkey, im]);
+    if (anchorBusy) return; anchorBusy = true;
+    (function next() {
+      var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 120); };
+      ric(function () {
+        var q = anchorQ.shift(); if (q) { heads[q[0]] = anchorOf(q[1], q[2], ''); kick(); }
+        if (anchorQ.length) next(); else anchorBusy = false;
+      }, { timeout: 1500 });
+    })();
   }
   function jobCut(d, dogId, t) {   // 지금 보일 컷 이름(없으면 원래 앉은 그림)
     if (!JOB_CUTS[dogId] || RM) return null;
@@ -3094,7 +3110,7 @@
       var fy = py + 1 - p.lift;
       ctx.save(); d.tf = { flip: d.flip }; d.flip = vis;   // render가 머리 장식·문 공까지 그린 뒤 되돌린다
       ctx.translate(px, fy); ctx.rotate(p.rot); ctx.scale(p.sx * Math.max(0.02, Math.abs(p.fx)), p.sy); ctx.translate(-px, -fy);
-      x2 = px - w / 2; top2 = fy - h; img = dogBitmap(dogId, true, sk) || b;
+      x2 = px - w / 2; top2 = fy - h; img = SHOP ? b : dogBitmap(dogId, true, sk) || b;   // 멍카페는 두 배 판 없이(12/11 렉 — 손님마다 걷기 컷을 두 벌씩 새로 만들었음)
     }
     ctx.save();
     ctx.imageSmoothingEnabled = !plain; if (!plain) ctx.imageSmoothingQuality = 'high';
@@ -10441,7 +10457,7 @@
       if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
       else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
     }
-    shBuzz(8);
+    // 맞게 낼 때 진동은 뺌(12/11 가르시아 "터치하면 진동 — 너무 잦아") — 틀림·피버·주문 폭주 같은 큰일만
     if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 90); }
     if (auto) { var bb = $('sh-btns'), bk = bb && bb.children[item]; if (bk) { bk.classList.add('hit'); setTimeout(function () { bk.classList.remove('hit'); }, 90); } }   // 저절로 누르는 단추도 톡
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '…리필 감사', '#6e6054', false, 16); }
@@ -10471,18 +10487,38 @@
   // 12/11 둘째 가르시아 "너무 빨리 줌인 · 강도 낮춰 — 주문 넣는 강아지들이 웅성대는 게 보여야 · 화면 흐려지는 거 빼": 배율을 낮추고, 0.45초 CSS 확대(그동안 캔버스를 늘려 보여 흐려지고 빈 칸이 비침) 대신
   // 장면마다 그 배율로 다시 그리며 천천히(shCamTo — 늘 또렷, 짤에도 그대로 담김)
   var SH_CAM = { cust: 1.3, host: 1.38, custMs: 2200, outEarly: 1300, inMs: 1300, moveMs: 1200, outMs: 1000 };
-  function shCamTo(zm, c, ms) {   // 끝 배율 zm·가운데 c(null = 처음 자리)로 ms 동안 — 그리기 한 바퀴(step)마다 shCamStep이 그 배율로 다시 그림(캔버스를 새로 잡는 같은 장면에서 그려 빈 장면이 안 보임)
-    var c0 = zc ? { x: zc.x, y: zc.y } : null, mid = { x: OX + VW / 2, y: OY + VH / 2 };
+  // 피버 줌(12/11 가르시아 "피버타임에 렉"): 예전엔 줌이 움직이는 동안·멈춘 자리에서 새 배율로 다시 그려서 배율이 바뀔 때마다
+  // 강아지 그림(톤 맞추기 포함)·소품·방 바탕을 모두 새로 만들었다(휴대폰 흉내에서 한 번에 1~2초 멈춤). 이제 피버 줌 동안은 처음 넓은 보기 그대로 그리고
+  // 캔버스를 CSS로 키우고 옮겨 보이기만 함(SHOP.camHold — 당긴 채 머무는 동안도) · 짤 장면은 보이는 범위만 잘라 담음(shCapture)
+  function shView() { return { x: OX + VW / 2, y: OY + VH / 2, w: VW }; }
+  function shCamClear() { SHOP.cam = null; SHOP.camHold = null; SHOP.camV = null; canvas.style.transform = ''; }
+  function shCamTo(zm, c, ms) {   // 끝 배율 zm·가운데 c(null = 처음 자리)로 ms 동안
     $('tools').hidden = true; tipFor = null;
-    SHOP.cam = { z0: zoom, zm: zm, cA: c0 || mid, cB: c || mid, c: c, t0: performance.now(), ms: ms };
-    kick();
+    if (SHOP.cam) shCamStep(true);   // 하던 줌은 끝 자리로
+    var H = SHOP.camHold;
+    if (!H && zm < zoom - 1e-3) { zoom = zm; zc = c ? { x: c.x, y: c.y } : null; fit(); staticDirty = true; zoomSync(); kick(); return; }   // 지금보다 넓게 — 피버엔 없음
+    var R = H ? H.R : { OX: OX, OY: OY, VW: VW, VH: VH, z: zoom };
+    var A = H ? H.V : shView(), w = Math.min(R.VW, R.VW * R.z / zm), h = w * R.VH / R.VW, t = c || { x: R.OX + R.VW / 2, y: R.OY + R.VH / 2 };
+    var B = { x: Math.max(R.OX + w / 2, Math.min(R.OX + R.VW - w / 2, t.x)), y: Math.max(R.OY + h / 2, Math.min(R.OY + R.VH - h / 2, t.y)), w: w };
+    SHOP.cam = { A: A, B: B, R: R, back: w >= R.VW - 0.01, t0: performance.now(), ms: ms };
+    shCamStep(); kick();
   }
-  function shCamStep() {
-    var m = SHOP.cam, k = Math.min(1, (performance.now() - m.t0) / m.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    zoom = m.z0 + (m.zm - m.z0) * e;
-    zc = k >= 1 ? (m.c ? { x: m.c.x, y: m.c.y } : null) : { x: m.cA.x + (m.cB.x - m.cA.x) * e, y: m.cA.y + (m.cB.y - m.cA.y) * e };
-    if (k >= 1) SHOP.cam = null;
-    fit(); staticDirty = true; zoomSync(); kick();
+  function shCamCss(R, v) {
+    var h = v.w * R.VH / R.VW, s = R.VW / v.w, u = (parseFloat(canvas.style.width) || canvas.clientWidth) / R.VW * s;
+    canvas.style.transformOrigin = '0 0';
+    canvas.style.transform = 'translate(' + (-(v.x - v.w / 2 - R.OX) * u).toFixed(2) + 'px,' + (-(v.y - h / 2 - R.OY) * u).toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+    SHOP.camV = { R: R, v: v };
+  }
+  function shCamStep(fin) {
+    var m = SHOP.cam; if (!m) return;
+    var k = fin ? 1 : Math.min(1, (performance.now() - m.t0) / m.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    if (k >= 1) {
+      SHOP.cam = null;
+      if (m.back) shCamClear(); else { SHOP.camHold = { R: m.R, V: m.B }; shCamCss(m.R, m.B); }
+      kick(); return;
+    }
+    shCamCss(m.R, { x: m.A.x + (m.B.x - m.A.x) * e, y: m.A.y + (m.B.y - m.A.y) * e, w: m.A.w + (m.B.w - m.A.w) * e });
+    kick();
   }
   function shCamCust() {
     var ps = SHOP.pt.slot.map(function (a) { return P(a.i, a.j); }), x = 0, y = 0;
@@ -10516,7 +10552,7 @@
       setTimeout(function () { if (live()) { var c = g.cam; g.cam = null; shCamTo(c.z0, c.c0, SH_FX.outMs); } }, SH_FX.wide + SH_FX.cust + SH_FX.host);
     } else setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_FX.wide + 1500, len - (SH_CAM.outMs + 300)));
   }
-  function shFeverCamOut(g, now) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; if (now) { SHOP.cam = null; zoom = c.z0; zc = c.c0; fit(); staticDirty = true; zoomSync(); kick(); } else shCamTo(c.z0, c.c0, SH_CAM.outMs); }
+  function shFeverCamOut(g, now) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; if (now) { shCamClear(); zoom = c.z0; zc = c.c0; fit(); staticDirty = true; zoomSync(); kick(); } else shCamTo(c.z0, c.c0, SH_CAM.outMs); }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g;
     var fx = shFxOn() && !RM && SHOP.pt;
@@ -10843,7 +10879,7 @@
       if (JOB_CUTS[host.gid]) { jobSet(host, fever ? 'o_happy' : (function (wk) { return wk[g.served % wk.length]; })(workCuts(host.gid)), 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 2 }; }
       else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 6 };
     }
-    shBuzz(8);
+    // 맞게 낼 때 진동은 뺌(12/11 가르시아 "터치하면 진동 — 너무 잦아") — 틀림·피버·주문 폭주 같은 큰일만
     if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 90); }
     if (auto) { var bb = $('sh-btns'), bk = bb && bb.children[m]; if (bk) { bk.classList.add('hit'); setTimeout(function () { bk.classList.remove('hit'); }, 90); } }
     if (c.lap) {   // 노트북 닥스 — 리필 세 번이면 감
@@ -10902,7 +10938,7 @@
     if (mem && P0.streak >= 3 && P0.streak % 3 === 0) shBanner(P0.streak + '연속! 다 기억하네!', true);
     host.flip = P(c.i, c.j).x < P(host.i, host.j).x - 4;
     if (JOB_CUTS[host.gid]) { jobSet(host, 'o_happy', 0.26); SHOP.hop = { t0: nowSec(), sec: 0.2, h: 3 }; } else SHOP.hop = { t0: nowSec(), sec: 0.28, h: 7 };
-    shBuzz(10);
+    // 맞게 낼 때 진동은 뺌(12/11 가르시아 "터치하면 진동 — 너무 잦아") — 틀림·피버·주문 폭주 같은 큰일만
     if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 90); }
     g.nextSpawn[c.s] = g.t + Math.max(60, 220 - P0.streak * 30);   // 내리 맞힐수록 더 빨리
     shLeave(c, true);
@@ -10953,7 +10989,7 @@
     var any = false;
     SHOP.slot.forEach(function (c) { if (c && c.st === 'slot' && c.born >= 0 && c.want.length && !c.show && !c.sulk) { c.peeked = true; c.pop = nowSec(); any = true; } });
     if (!any) { shPop(host, '지금은 다 보여요', '#8a7f72'); return; }
-    g.peekLeft--; g.peeks++; g.peekUntil = g.t + 2600; shSnd('tick'); shBuzz(10); rgBk();
+    g.peekLeft--; g.peeks++; g.peekUntil = g.t + 2600; shSnd('tick'); rgBk();
   }
   function rgBk() {   // 위 [수첩 n] 단추 — 단골 판 중에만
     var b = $('sh-bk'); if (!b) return;
@@ -11326,10 +11362,12 @@
     if (g.t - g.lastCap < 80) return;
     g.lastCap = g.t;
     var w = 360, TB = 32, h = Math.round(360 * canvas.height / canvas.width) + TB;   // TB: 위 띠(시계·콤보·점수) — 그림 위에 겹치면 말풍선·띠 글자와 겹쳐 잘렸다(12/08 가르시아 "피버타임 짤에 맨위 글씨가 겹쳐")
-    if (!shCap || shCap.width !== w || shCap.height !== h) { shCap = document.createElement('canvas'); shCap.width = w; shCap.height = h; shCapX = shCap.getContext('2d', { willReadFrequently: true }); }
+    if (!shCap || shCap.width !== w || shCap.height !== h) { shCap = document.createElement('canvas'); shCap.width = w; shCap.height = h; shCapX = shCap.getContext('2d'); }   // 12/11 렉 — 읽기 전용 칸(willReadFrequently)이면 큰 방 캔버스를 통째로 읽어 와 줄였다: 그림판(GPU)에서 줄인 뒤 작은 칸만 읽음
     var x = shCapX, left = Math.max(0, SH_LEN - g.t), fever = g.t < g.feverEnd;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(canvas, 0, TB, w, h - TB);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'medium';   // 0.08초마다 — high는 무거움(12/11)
+    var cv = SHOP.camV;   // 피버 줌 중 — 화면에 보이는 범위만(캔버스는 넓은 보기 그대로라)
+    if (cv) { var vh = cv.v.w * cv.R.VH / cv.R.VW; x.drawImage(canvas, (cv.v.x - cv.v.w / 2 - cv.R.OX) * Z, (cv.v.y - vh / 2 - cv.R.OY) * Z, cv.v.w * Z, vh * Z, 0, TB, w, h - TB); }
+    else x.drawImage(canvas, 0, TB, w, h - TB);
     x.fillStyle = '#fffaf3'; x.fillRect(0, 0, w, TB); x.fillStyle = '#e4d6c4'; x.fillRect(0, TB - 1, w, 1);
     x.font = '900 16px Pretendard, sans-serif'; x.textBaseline = 'middle';
     var reg = g.mode === 'reg';   // 단골 모드 — 시계 대신 남은 손님
@@ -11525,6 +11563,7 @@
       'body.shop .shell { height: auto !important; overflow: visible !important; gap: 8px; }',
       'body.shop .stage > :not(.roomwrap):not(.shopx):not(.sh-fv) { display: none !important; }',
       'body.shop .roomwrap > :not(#room):not(#react) { display: none !important; }',
+      'body.shop .roomwrap { overflow: hidden; }',   // 피버 줌 사이 장면은 캔버스를 CSS로 키움 — 칸 밖은 잘라 냄(12/11)
       'body.shop #room { pointer-events: none; cursor: default; }',
       'body.shop.shop-ed #room { pointer-events: auto; touch-action: none; cursor: move; }',   // 배치 편집(관리자) 중만 방을 누름
       '@keyframes shk { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }',
