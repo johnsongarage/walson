@@ -379,11 +379,12 @@
   /* 12/04 가르시아 "두 번 누르면 줌인되는 거 해지 · 오른쪽 아래 전체 화면 버튼 아래 하나 — 누르면 캡처·+−": 두 번 누르기 화면 확대(브라우저)를 끄고(html manipulation),
      방 화면(전체 보기 아님)은 오른쪽 아래 [전체 화면], 그 위 [⋯] → 위로 펼침 [−][+][사진](짤) (12/04 밤 가르시아 "전체화면 버튼 아래로 · ⋯ 누르면 위로 펼쳐지게") */
   .stage { touch-action: manipulation; }
-  .roomveil { position: absolute; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity .35s ease; }
+  .roomveil { position: absolute; inset: 0; z-index: 60; background: rgba(246, 238, 219, .45); background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; transition: opacity .35s ease; }   /* 12/11 가르시아 "로딩 동안 인디케이터를 무조건 · 흐리게 블러 처리하고 그 위에서 돌도록" — 그려지는 방을 흐리게 비치고 그 위에 돌기 */
   .roomveil.off { opacity: 0; pointer-events: none; }
-  .roomveil i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--panel-border, rgba(0,0,0,.12)); border-top-color: var(--hl); animation: rvspin .9s linear infinite; }
+  .roomveil i { position: relative; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 2px 10px rgba(44, 32, 24, .12); }
+  .roomveil i::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: conic-gradient(var(--ink, #2c2018) 0 100deg, rgba(44, 32, 24, .16) 100deg 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); animation: rvspin .9s linear infinite; }   /* 테두리로 그리면 모노 테마가 1px로 덮어써서 고리를 그림으로 */
   @keyframes rvspin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .roomveil i { animation: none; } }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
+  @media (prefers-reduced-motion: reduce) { .roomveil i::after { animation-duration: 1.6s; } }   /* html에 걸었더니 아이폰 홈 화면 앱에서 판 안 터치가 안 먹혔다(12/05) — 방 칸에만 */
   .stage:not(.full) .snapbtn { display: none; }
   .stage.zoomed #room { touch-action: none; }
   .vtbtn { display: flex; position: absolute; right: 8px; bottom: 48px; z-index: 3; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center;
@@ -1428,6 +1429,7 @@
   function picUrl(n) { return SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=13' : '?v=9') : IMG + n + '.png?v=' + picV(n); }
   var picP = {}, picWant = null, picsGo = null, picsDone = false, picLateT = 0;
   var picsReady = new Promise(function (res) { picsGo = res; });
+  var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   function picLoad(n) {
     if (picP[n]) return picP[n];
     return (picP[n] = loadImg(picUrl(n)).then(function (im) {
@@ -5346,8 +5348,11 @@
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
     if (window.WalsonHand && !HE && $('firstcard').hidden && !TOUR_ON) {
-      if (!o.me && o.open && o.items.length) WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
-      else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+      var hk = !o.me && o.open && o.items.length ? 'azit-item' : 'azit-floor';
+      veilReady.then(function () {   // 로딩 중 흐린 방 위엔 안 띄움
+        if (hk === 'azit-item') WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
+        else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+      });
     }
     var closed = $('closed');
     closed.textContent = o.open ? '' : fcClosed(o) || (o.entry.pal ? '다음에 만나 서로 화면 QR을 찍으면 ' + o.name + '네 방 모습이 와요.'
@@ -11941,7 +11946,7 @@
     });
   })();
   // 첫 방이 다 그려질 때까지 방 칸을 가림(12/11 가르시아 "최초에 화면이 깨지는 문제") — 그림이 모이면 한 번에 걷음, 늦어도 10초
-  function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); setTimeout(function () { v.hidden = true; }, 400); }
+  function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); veilGo(); setTimeout(function () { v.hidden = true; }, 400); }
   setTimeout(veilOff, 10000);
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
