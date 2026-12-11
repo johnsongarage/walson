@@ -1201,7 +1201,7 @@
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=8"></script>
 <script src="cafe-clear.js?v=1"></script>
-<script src="cafe-review.js?v=1"></script>
+<script src="cafe-review.js?v=2"></script>
 <script src="cafe-regular.js?v=3"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -10327,9 +10327,11 @@
     var pri = F.filter(function (f) { return f.sp; }); if (!pri.length) pri = F.filter(function (f) { return f.rg; }); if (!pri.length) pri = F;
     var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi = SH_MENU[f.m] || SH_MENU[0];
     var hearts = f.rg && RGS.book && RGS.book[f.rg] ? RGS.book[f.rg].h | 0 : 0;
-    var ctx = { m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
+    if (pri === F && Math.random() < 0.7) { var bf = F.filter(function (q) { return R.BREED[q.b]; }); if (bf.length) f = bf[Math.floor(Math.random() * bf.length)], mi = SH_MENU[f.m] || SH_MENU[0]; }   // 그냥 손님이면 견종 대사가 있는 손님을 더 자주(12/11)
+    var ctx = { b: f.b, m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
     var who = f.sp ? SH_SP[f.sp].name : f.nm ? '단골 ' + f.nm + (hearts ? ' ' + '♥'.repeat(Math.min(5, hearts)) : '') : g.lv + '단계 손님';
-    R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: who, dish: 'icons/soft/shop/' + mi.img + '.webp', line: R.pickLine(ctx), score: R.scoreOf(ctx), onDone: next });
+    var pk = R.pick(ctx);
+    R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: pk.who || who, tag: pk.tag, tone: pk.tone, dish: 'icons/soft/shop/' + mi.img + '.webp', line: pk.line, score: R.scoreOf(ctx), onDone: next });
   }
   function shQuit() {   // 그만두기 — 점수·단계는 남기지 않고 처음 카드로
     var g = SHOP.g; if (!SHOP.intro && !(g && g.on)) return;

@@ -30,7 +30,7 @@
   <p class="lead">통과한 판 뒤에 손님 하나가 남기는 한 줄 평. 줄을 누르면 앱 컷인으로 봐요. 뺄 줄은 번호로 알려 주세요. {m}·{boss}·{nm}은 메뉴·사장·단골 이름으로 바뀌어요.</p>
   <div id="list"></div>
 </main>
-<script src="cafe-review.js?v=1"></script>
+<script src="cafe-review.js?v=2"></script>
 <script>
 (function () {
   var R = window.WalsonCafeReview, L = R.LINES, box = document.getElementById('list');
@@ -55,6 +55,22 @@
       ol.appendChild(li); n++;
     });
     sec.appendChild(ol); box.appendChild(sec);
+  });
+  // 견종별(12/11 구해 온 대사) — 말투마다 말풍선 모양
+  var B = R.BREED, TN = { gourmet: '멍슐랭 가이드', hype: '텐션 폭발', tsun: '시크·츤데레', rel: '사장과 엮이는 사이' };
+  ['gourmet', 'hype', 'tsun', 'rel'].forEach(function (tone, ti) {
+    var sec = document.createElement('section'), h = document.createElement('h2'), ol = document.createElement('ol'), c = 0;
+    Object.keys(B).forEach(function (b) {
+      var e = B[b]; if (e.tone !== tone) return;
+      e.a.forEach(function (line) {
+        var li = document.createElement('li'), id = '견' + (ti + 1) + '-' + (++c);
+        li.innerHTML = '<b>' + id + '</b><span></span>'; li.lastChild.textContent = (e.who || e.bn) + ' — ' + line;
+        li.addEventListener('click', function () { R.play({ src: 'icons/soft/dex/' + b + '.webp', who: e.who || e.bn + ' 손님', tag: tone === 'gourmet' ? '멍슐랭 가이드' : '', tone: tone, dish: 'icons/soft/shop/latte.webp', line: line, score: 5 }); });
+        ol.appendChild(li); n++;
+      });
+    });
+    h.innerHTML = '<span>견종별 ' + (ti + 1) + '. ' + TN[tone] + '</span><small>' + c + '줄</small>';
+    sec.appendChild(h); sec.appendChild(ol); box.insertBefore(sec, box.children[ti]);
   });
   document.querySelector('.lead').insertAdjacentText('beforeend', ' 모두 ' + n + '줄.');
 })();

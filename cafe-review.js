@@ -2,7 +2,7 @@
    통과 축하(cafe-clear.js) 뒤·영업 종료 창 앞에, 그 판에서 음식을 받아 간 손님 하나가 먹은 메뉴로 한 줄 평 + 별점.
    언제(azit.html이 due()로 물음) — 통과한 판만 · 처음 통과한 판과 별 셋 판은 꼭 · 그 밖엔 세 판에 한 번쯤.
    누가 — 특별 손님(까칠이 치와와·변덕쟁이 허스키·솜뭉치)이나 단골이 있으면 먼저, 아니면 아무 손님.
-   대사는 LINES 한 곳(시안 cafe-review-sian.html이 번호째 보여 줌 — 뺄 줄은 지우고, 번호는 다시 매겨도 됨).
+   대사는 LINES(상황별)·BREED(견종별 — 그 견종 손님이면 넷에 셋은 이쪽, 말투 tone마다 말풍선 모양) 한 곳(시안 cafe-review-sian.html이 번호째 보여 줌 — 뺄 줄은 지우고, 번호는 다시 매겨도 됨).
    {m} = 먹은 메뉴 · {boss} = 사장(우리 개) 이름 · {nm} = 단골 이름. 산책·보상과 묶지 않음, 이 휴대폰에 셈만(walson_cafe_review). */
 (function () {
   var KEY = 'walson_cafe_review';
@@ -129,6 +129,28 @@
     ] }
   };
 
+  // 견종별 대사(12/11 가르시아가 구해 온 줄 — "전부 살려도 좋을 만큼의 깨알 멘트") — 그 견종 손님이 평할 때 먼저 뽑힘.
+  // tone: gourmet 멍슐랭 가이드(진지·깐깐) · hype 텐션 폭발 · tsun 시크·츤데레 · rel 사장(우리 개)과 엮이는 사이 — 말풍선 모양이 tone마다 다름.
+  // 앱에 없는 견종은 비슷한 그림으로: 사모예드 → 스피츠 · 도베르만 → 미니핀 · 동네 친구 믹스견 → 진돗개 그림(이름표는 '동네 친구')
+  var BREED = {
+    frenchie: { bn: '프렌치불독', tone: 'gourmet', a: ['음… 원두 로스팅이 아주 묵직하군. 내 주름이 하나 펴지는 맛이야.'] },
+    shiba: { bn: '시바견', tone: 'gourmet', a: ['(눈을 가늘게 뜨며) 흠, 나쁘지 않군. 내일도 산책 길에 들러 주지.'] },
+    poodle: { bn: '푸들', tone: 'gourmet', a: ['우아한 풍미네요! 털이 한 층 더 몽실몽실해지는 기분이에요.'] },
+    dachs: { bn: '닥스훈트', tone: 'gourmet', a: ['맛의 깊이가 내 허리만큼이나 길고 진하구먼!'] },
+    golden: { bn: '골든 리트리버', tone: 'hype', a: ['사장님! 이거 너무 맛있어서 꼬리가 프로펠러처럼 돌아가요!!'] },
+    corgi: { bn: '웰시코기', tone: 'hype', a: ['짧은 다리로 뛰어온 보람이 있다! 식빵 굽게 만드는 맛이야!'] },
+    beagle: { bn: '비글', tone: 'hype', a: ['이 집 맛집이네! 간식 창고 어디예요? 제가 다 먹어 치울게요!'] },
+    spitz: { bn: '스피츠', tone: 'hype', a: ['헤헤, 너무 맛있어서 웃음이 멈추질 않아요! 사장님 최고!'] },
+    husky: { bn: '허스키', tone: 'tsun', a: ['흥, 딱히 네가 만들어서 맛있는 건 아니야. 그냥 내 입맛에 맞을 뿐이지.'] },
+    chihuahua: { bn: '치와와', tone: 'tsun', a: ['(부들부들 떨며) 이, 이 정도 맛에 내가 감동할 것 같아?! …한 잔 더 줘.'] },
+    minpin: { bn: '미니핀', tone: 'tsun', a: ['카리스마 넘치는 맛이군. 이 구역 카페는 네가 접수해라.'] },
+    jindo: { bn: '동네 친구', tone: 'rel', who: '동네 친구', a: ['야, 너 맨날 사고만 치더니 언제 이렇게 훌륭한 바리스타가 됐냐?'] },
+    schnauzer: { bn: '할아버지 슈나우저', tone: 'rel', who: '할아버지 슈나우저', a: ['허허, 녀석. 콧수염에 거품 묻는 줄도 모르고 맛있게 먹었네 그려.'] },
+    maltese: { bn: '아기 말티즈', tone: 'rel', who: '아기 말티즈', a: ['멍! (아직 어려서 말은 못 하지만 눈이 반짝거린다!)'] }
+  };
+  var TONE_TAG = { gourmet: '멍슐랭 가이드' };   // 이름표 — 없으면 '오늘의 미식 평'
+  var SP_TONE = { picky: 'tsun', fickle: 'tsun', fluff: 'hype' };
+
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   // 이번 판에 나올지 — 처음 통과·별 셋은 꼭, 그 밖엔 세 판에 한 번쯤(바로 앞 판에 나왔으면 쉼)
@@ -142,17 +164,20 @@
   }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
   // 대사 고르기 — ctx: { m(메뉴 번호), menu(이름), boss, nm, sp('picky'|'fickle'|'fluff'), hearts, quick, combo, clean, all, first, party }
-  function pickLine(ctx) {
+  function pickLine(ctx) { return pick(ctx).line; }
+  function pick(ctx) {
+    var bl = !ctx.sp && !ctx.nm && BREED[ctx.b];
+    if (bl && Math.random() < 0.75) return { line: fill(rnd(bl.a), ctx), tone: bl.tone, tag: TONE_TAG[bl.tone], who: bl.who || bl.bn + ' 손님' };
     var ok = { base: 1 };
     ok['m' + ctx.m] = ctx.m != null;
-    ok.quick = ctx.quick; ok.combo = ctx.combo; ok.clean = ctx.clean; ok.all = 0; ok.allstar = ctx.all; ok.first = ctx.first; ok.party = ctx.party;
+    ok.quick = ctx.quick; ok.combo = ctx.combo; ok.clean = ctx.clean; ok.allstar = ctx.all; ok.first = ctx.first; ok.party = ctx.party;
     if (ctx.sp) ok[ctx.sp] = 1;
     if (ctx.nm) ok[ctx.hearts >= 5 ? 'regmax' : 'reg'] = 1;
     var keys = Object.keys(LINES).filter(function (k) { return ok[k]; }), sum = 0;
     keys.forEach(function (k) { sum += LINES[k].w; });
     var r = Math.random() * sum, key = keys[0];
     for (var i = 0; i < keys.length; i++) { r -= LINES[keys[i]].w; if (r <= 0) { key = keys[i]; break; } }
-    return fill(rnd(LINES[key].a), ctx);
+    return { line: fill(rnd(LINES[key].a), ctx), tone: ctx.sp ? SP_TONE[ctx.sp] : ctx.nm ? 'rel' : key === 'combo' || key === 'quick' ? 'hype' : '', tag: '', who: bl ? bl.who || bl.bn + ' 손님' : '' };
   }
   function fill(s, ctx) { return s.replace(/\{m\}/g, ctx.menu || '이거').replace(/\{boss\}/g, ctx.boss || '우리').replace(/\{nm\}/g, ctx.nm || '나'); }
   function scoreOf(ctx) { return ctx.sp === 'picky' ? (ctx.all ? 5 : 4) : ctx.all || ctx.quick || ctx.clean || ctx.nm ? 5 : 4; }
@@ -180,7 +205,18 @@
       '.cr-stars b.on { transform: scale(1); }',
       '.cr-say { position: relative; padding: 10px 12px; border-radius: 14px; background: #fff; color: #3a2a1e; font: 800 16px/1.4 Pretendard, system-ui, sans-serif; word-break: keep-all; box-shadow: 0 3px 10px rgba(0,0,0,.12); min-height: 1.4em; }',
       '.cr-say::after { content: ""; position: absolute; left: 50%; top: -8px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }',
-      '@media (prefers-reduced-motion: reduce) { .cr-win, .cr-win.on, .cr-win.off { transform: none; transition: opacity .25s; } .cr-dog { animation: none; } .cr-stars b { transform: none; transition: none; } }'
+      '.cr-say.hype { border: 3px solid #f2b52f; background: #fff8e2; font-weight: 900; animation: cr-hop .32s ease-in-out 3 alternate; }',
+      '@keyframes cr-hop { from { transform: scale(1); } to { transform: scale(1.04) rotate(-1deg); } }',
+      '.cr-say.hype::after { border-bottom-color: #f2b52f; }',
+      '.cr-say.tsun { border: 2px dashed #b0453b; animation: cr-shiver .09s linear 14 alternate; }',
+      '@keyframes cr-shiver { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }',
+      '.cr-say.tsun::after { border-bottom-color: #b0453b; }',
+      '.cr-say.gourmet { border: 2px solid #2c2018; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; font-weight: 800; letter-spacing: -.01em; }',
+      '.cr-say.gourmet::after { border-bottom-color: #2c2018; }',
+      '.cr-say.rel { border: 2px solid #d9a27a; background: #fff4ea; }',
+      '.cr-say.rel::after { border-bottom-color: #d9a27a; }',
+      '.cr-tag.gourmet { background: #1f1a15; color: #f2d27a; letter-spacing: .04em; }',
+      '@media (prefers-reduced-motion: reduce) { .cr-win, .cr-win.on, .cr-win.off { transform: none; transition: opacity .25s; } .cr-dog, .cr-say { animation: none !important; } .cr-stars b { transform: none; transition: none; } }'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -193,7 +229,7 @@
     function at(ms, f) { timers.push(setTimeout(f, ms)); }
     var bg = document.createElement('div'); bg.className = 'cr-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '오늘의 미식 평');
     var win = document.createElement('div'); win.className = 'cr-win';
-    var tag = document.createElement('div'); tag.className = 'cr-tag'; tag.textContent = '오늘의 미식 평';
+    var tag = document.createElement('div'); tag.className = 'cr-tag'; tag.textContent = o.tag || '오늘의 미식 평'; if (o.tone) tag.classList.add(o.tone);
     var stage = document.createElement('div'); stage.className = 'cr-stage';
     if (o.src) { var im = new Image(); im.alt = ''; im.className = 'cr-dog' + (o.px ? ' px' : ''); im.src = o.src; stage.appendChild(im); }
     if (o.dish) { var dw = document.createElement('div'); dw.className = 'cr-dish'; var di = new Image(); di.alt = ''; di.src = o.dish; dw.appendChild(di); stage.appendChild(dw); }
@@ -201,7 +237,7 @@
     var who = document.createElement('div'); who.className = 'cr-who'; who.textContent = o.who || '오늘의 손님';
     var st = document.createElement('div'); st.className = 'cr-stars'; st.setAttribute('aria-label', '별점 ' + o.score + '점');
     var bs = []; for (var i = 0; i < 5; i++) { var b = document.createElement('b'); b.textContent = '★'; if (i >= o.score) b.style.color = '#d9cbb4'; bs.push(b); st.appendChild(b); }
-    var say = document.createElement('div'); say.className = 'cr-say'; say.setAttribute('aria-label', o.line);
+    var say = document.createElement('div'); say.className = 'cr-say' + (o.tone ? ' ' + o.tone : ''); say.setAttribute('aria-label', o.line);
     body.appendChild(who); body.appendChild(st); body.appendChild(say);
     win.appendChild(tag); win.appendChild(stage); win.appendChild(body); bg.appendChild(win);
     document.body.appendChild(bg);
@@ -222,5 +258,5 @@
     bg.addEventListener('pointerdown', function (e) { e.preventDefault(); if (typing) { timers.forEach(clearTimeout); timers = []; bs.forEach(function (b) { b.classList.add('on'); }); typed(); } else close(); });
     at(9000, close);   // 무엇이 막혀도 9초면 닫힘
   }
-  window.WalsonCafeReview = { LINES: LINES, due: due, pickLine: pickLine, scoreOf: scoreOf, play: play };
+  window.WalsonCafeReview = { LINES: LINES, BREED: BREED, due: due, pick: pick, pickLine: pickLine, scoreOf: scoreOf, play: play };
 })();
