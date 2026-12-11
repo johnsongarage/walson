@@ -1202,7 +1202,7 @@
 <script src="cafe-intro.js?v=10"></script>
 <script src="cafe-sound.js?v=9"></script>
 <script src="cafe-clear.js?v=2"></script>
-<script src="cafe-review.js?v=4"></script>
+<script src="cafe-review.js?v=5"></script>
 <script src="cafe-regular.js?v=6"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -10392,12 +10392,15 @@
   function shReview(g, next) {
     var R = window.WalsonCafeReview, F = (g.fans || []).filter(function (f) { return f.b && dogSrc[f.b]; });
     if (!R || !F.length) return next();
-    var d = R.due({ stars: g.stars }); if (!d) return next();
+    var d = R.due({ stars: g.stars, lv: g.lv, mode: g.mode }); if (!d) return next();
     var pri = F.filter(function (f) { return f.sp; }); if (!pri.length) pri = F.filter(function (f) { return f.rg; }); if (!pri.length) pri = F;
-    var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi = SH_MENU[f.m] || SH_MENU[0];
+    var f = pri[Math.floor(Math.random() * pri.length)], reg = g.mode === 'reg', mi;
+    // 견종 대사를 더 자주·골고루(12/11 가르시아 "스테이지마다 골고루") — 다섯에 넷은 견종 대사가 있는 손님의 안 본 줄, 다 본 줄만 남았으면 반만
+    var bp = R.bagPick && Math.random() < 0.8 ? R.bagPick(F) : null; if (bp && bp.rep && Math.random() < 0.5) bp = null;
+    if (bp) f = F[bp.i];
+    mi = SH_MENU[f.m] || SH_MENU[0];
     var hearts = f.rg && RGS.book && RGS.book[f.rg] ? RGS.book[f.rg].h | 0 : 0;
-    if (pri === F && Math.random() < 0.7) { var bf = F.filter(function (q) { return R.BREED[q.b]; }); if (bf.length) f = bf[Math.floor(Math.random() * bf.length)], mi = SH_MENU[f.m] || SH_MENU[0]; }   // 그냥 손님이면 견종 대사가 있는 손님을 더 자주(12/11)
-    var ctx = { b: f.b, m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
+    var ctx = { b: f.b, bj: bp ? bp.j : null, m: f.m, menu: mi.n, boss: myName || '우리', nm: f.nm, sp: f.sp, hearts: hearts, quick: f.fast, combo: g.maxCombo >= 10, clean: g.lost === 0, all: d.all, first: d.first, party: !!(g.party && g.party.ok) };
     var who = f.sp ? SH_SP[f.sp].name : f.nm ? '단골 ' + f.nm + (hearts ? ' ' + '♥'.repeat(Math.min(5, hearts)) : '') : g.lv + '단계 손님';
     var pk = R.pick(ctx);
     R.play({ src: dogSrc[f.b].im.src, px: !!dogSrc[f.b].px, who: pk.who || who, tag: pk.tag, tone: pk.tone, dish: 'icons/soft/shop/' + mi.img + '.webp', line: pk.line, score: R.scoreOf(ctx), onDone: next });
