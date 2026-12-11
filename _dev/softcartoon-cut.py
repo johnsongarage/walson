@@ -16,7 +16,8 @@ NAMES = {
     'face9': ['base', 'smile', 'oops', 'proud', 'tilt', 'sleepy', 'bark', 'sulk', 'yawn'],
 }
 # 12/06 2판: 꼬리콥터를 3×3 판과 같은 털색으로 다시 받음(칸 아래 영어 이름표·발밑 선 — 이름표는 큰 덩어리만 남겨 빠지고, 선은 ground()가 지움)
-SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercollie', '3x3', 'bordercollie_3x3.webp'),
+SHEETS = [('bordercollie', '3x3', 'bordercollie_3x3.webp'),   # 12/11 보더콜리 새 판(pose9·copter — 아래 끝) · 옛 3x3 판·copter_v2는 보관만
+          ('bordercollie', 'pose9', 'bordercollie_pose9.webp'), ('bordercollie', 'copter', 'bordercollie_copter.webp'),
           ('pom', 'pose9', 'pom_pose9.webp'), ('pom', 'face9', 'pom_face9.webp'), ('pom', 'copter', 'pom_copter.webp'),   # 12/09 포메 꼬리콥터 다시 받음
           ('beagle', 'pose9', 'beagle_pose9.webp'), ('beagle', 'copter', 'beagle_copter.webp'),
           ('maltese', 'pose9', 'maltese_pose9.webp'), ('maltese', 'copter', 'maltese_copter.webp'),
@@ -37,7 +38,9 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('sheltie', 'pose9', 'sheltie_pose9.webp'), ('greyhound', 'pose9', 'greyhound_pose9.webp'), ('greyhound', 'copter', 'greyhound_copter.webp'),   # 12/10 그레이하운드 꼬리콥터 받음
           ('shihtzu', 'pose9', 'shihtzu_pose9.webp'), ('minpin', 'pose9', 'minpin_pose9.webp'), ('yorkie', 'pose9', 'yorkie_pose9.webp'),
           ('sheltie', 'copter', 'sheltie_copter.webp'), ('shihtzu', 'copter', 'shihtzu_copter.webp'), ('minpin', 'copter', 'minpin_copter.webp'), ('yorkie', 'copter', 'yorkie_copter.webp'),
-          ('cocker', 'pose9', 'cocker_pose9.webp'), ('cocker', 'copter', 'cocker_copter.webp')]   # 12/11 코카 몸 자세·꼬리콥터(꼬리콥터 착지 칸 반짝이 sparkle-fix 1890 1890 48)   # 12/11 셸티·시츄(4:3)·미니핀·요크셔 꼬리콥터 받음(셸티·요크셔 착지 칸 반짝이 sparkle-fix 1888 1895 48 · SPARKLE_A=0.5 1890 1893 50 1.2)   # 12/10 시츄(판이 4:3)·미니핀·요크셔   # 12/10 셸티·그레이하운드(성견 비율) — 꼬리콥터 판은 아직 없음, 걷기·뛰기 판 <견종>_walk9는 보관만   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
+          ('cocker', 'pose9', 'cocker_pose9.webp'), ('cocker', 'copter', 'cocker_copter.webp'),
+          ('chihuahua_long', 'pose9', 'chihuahua_long_pose9.webp'), ('chihuahua_long', 'copter', 'chihuahua_long_copter.webp'),
+          ('maltipoo', 'pose9', 'maltipoo_pose9.webp'), ('maltipoo', 'copter', 'maltipoo_copter.webp')]   # 12/11 말티푸 첫 카툰 판(반짝이 자리 세 판 다 같음 — sparkle-fix 1666 1666 65, 강아지 위는 SPARKLE_A=0.3)   # 12/11 장모 치와와 첫 카툰 판(세 판 다 sparkle-fix 1250 1750 50)   # 12/11 코카 몸 자세·꼬리콥터(꼬리콥터 착지 칸 반짝이 sparkle-fix 1890 1890 48)   # 12/11 셸티·시츄(4:3)·미니핀·요크셔 꼬리콥터 받음(셸티·요크셔 착지 칸 반짝이 sparkle-fix 1888 1895 48 · SPARKLE_A=0.5 1890 1893 50 1.2)   # 12/10 시츄(판이 4:3)·미니핀·요크셔   # 12/10 셸티·그레이하운드(성견 비율) — 꼬리콥터 판은 아직 없음, 걷기·뛰기 판 <견종>_walk9는 보관만   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
 
 
 FLIP = {('yorkie', 'poop')}   # 12/10 요크셔 응가 칸이 왼쪽을 봄
@@ -109,12 +112,13 @@ info = {}
 for dog, kind, fn in SHEETS:
     if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue   # 견종 이름을 주면 그 견종만
     rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
-    if dog != 'bordercollie': rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
+    old = (dog, kind) == ('bordercollie', '3x3')
+    if not old: rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
     H, W = rgb.shape[:2]
     out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
     for i, name in enumerate(NAMES[kind]):
         r, c = divmod(i, 3)
-        if dog == 'bordercollie':
+        if old:
             cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
         else:   # 12/09 칸 경계를 넘어 그려 온 꼬리·머리(말티즈 배·잠)가 잘리지 않게 옆 칸으로 7% 넓혀 자름 — 옆 칸 부스러기는 key()가 가장 큰 덩어리만 남겨 뺌
             m = int(W / 3 * 0.07)
@@ -125,4 +129,10 @@ for dog, kind, fn in SHEETS:
         if (dog, name) in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)   # 왼쪽을 보고 그려 온 옆모습 칸 — 앱은 옆모습이 오른쪽을 본다고 보고 그림
         im.save(os.path.join(out, name + '.webp'), quality=90, method=6)
         info.setdefault(dog + '/' + kind, {})[name] = [im.width, im.height]
+# 12/11 시바 — 몸 자세 판 서기 칸이 머리가 작은 어른 비율이라, 앉은 그림과 비율이 맞는 꼬리콥터 살랑(wag) 칸을 서기 칸으로 씀
+STAND_FROM_COPTER = {'shiba'}
+import shutil
+for dog in STAND_FROM_COPTER:
+    if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue
+    shutil.copy(os.path.join(ROOT, 'icons', 'soft', dog, 'copter', 'wag.webp'), os.path.join(ROOT, 'icons', 'soft', dog, 'pose9', 'stand.webp'))
 print(json.dumps(info))
