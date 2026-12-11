@@ -8,9 +8,11 @@ from scipy import ndimage
 src, bid = sys.argv[1], sys.argv[2]
 N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 H_OUT = 460   # 컷 높이(가운데 컷 기준) — pose9 서기 칸과 비슷하게
-a = np.asarray(Image.open(src).convert('RGB')).astype(int)
+im0 = Image.open(src).convert('RGBA'); a4 = np.asarray(im0).astype(int)
+a = a4[..., :3]
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
-green = (g > 140) & (g - np.maximum(r, b) > 50)
+if a4[0, 0, 3] == 0: green = a4[..., 3] < 40   # 바탕이 투명한 판 — 알파로
+else: green = (g > 140) & (g - np.maximum(r, b) > 50)
 fg = ndimage.binary_opening(~green, iterations=1)
 lab, n = ndimage.label(ndimage.binary_closing(fg, iterations=3))
 sizes = ndimage.sum(fg, lab, range(1, n + 1)); objs = ndimage.find_objects(lab)
@@ -22,7 +24,7 @@ cy = sorted(((c[0] + c[2]) / 2, k) for k, c in enumerate(cuts)); per = N // rows
 row = {k: r // per for r, (_, k) in enumerate(cy)}
 cuts = [c for _, c in sorted(((row[k], c[1]), c) for k, c in enumerate(cuts))]
 rgb = a.copy(); sp = g > np.maximum(r, b); rgb[..., 1] = np.where(sp, np.maximum(r, b), g)   # 초록 번짐 빼기
-alpha = ndimage.gaussian_filter(np.where(green, 0, 255).astype(float), 0.7)
+alpha = a4[..., 3].astype(float) if a4[0, 0, 3] == 0 else ndimage.gaussian_filter(np.where(green, 0, 255).astype(float), 0.7)
 rgba = np.dstack([rgb, alpha]).clip(0, 255).astype(np.uint8)
 hs = [c[2] - c[0] for c in cuts]; ref = sorted(hs)[len(hs) // 2]; k = H_OUT / ref
 out = 'icons/soft/%s/walk6' % bid; os.makedirs(out, exist_ok=True)
