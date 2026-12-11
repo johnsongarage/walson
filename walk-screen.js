@@ -10,13 +10,19 @@
   };
 
   // 끝내기는 두 번 눌러야(0단계) — 첫 번째는 4초 동안 "한 번 더 누르면 끝나요"만. 주머니 속에서 잘못 눌려 끝나지 않게.
+  // 12/11 가르시아 "한 번 더 누르라는 버튼 — 옆 버튼들을 없애고 혼자 퍼져 보이게, 다른 데를 누르면 취소": 누른 동안 버튼이 든 줄(부모)에 .ws-solo —
+  //   같은 줄의 다른 버튼은 숨고 끝내기가 줄 폭 가득(walk-screen.css). 버튼 밖 아무 데나 누르면 그 누름은 넘기지 않고 취소만
   function twoTap(btn, normalText, onEnd) {
-    var label = btn.querySelector('.ws-end-label') || btn, armedAt = 0, timer = null;
-    function disarm() { armedAt = 0; clearTimeout(timer); btn.classList.remove('is-armed'); label.textContent = normalText; }
+    var label = btn.querySelector('.ws-end-label') || btn, armedAt = 0, timer = null, row = btn.parentElement;
+    function disarm() { armedAt = 0; clearTimeout(timer); btn.classList.remove('is-armed'); if (row) row.classList.remove('ws-solo'); label.textContent = normalText; }
+    document.addEventListener('click', function (e) {
+      if (!armedAt || btn.contains(e.target)) return;
+      e.preventDefault(); e.stopPropagation(); disarm();
+    }, true);
     btn.addEventListener('click', function () {
       if (armedAt && Date.now() - armedAt < 4000) { disarm(); onEnd(); return; }
       armedAt = Date.now();
-      btn.classList.add('is-armed');
+      btn.classList.add('is-armed'); if (row) row.classList.add('ws-solo');
       label.textContent = '한 번 더 누르면 끝나요';
       clearTimeout(timer);
       timer = setTimeout(disarm, 4000);
