@@ -143,9 +143,9 @@
   function star3(lv, g) { try { return !!STAGES[clampLv(lv) - 1].s3[1](g); } catch (e) { return false; } }
   function title(g) {   // 결과 카드 칭호
     var gn = (g.gained || []).length;
-    if (g.fevers) return ['단골 파티 사장', '꼬리콥터로 파티를 열었다'];
+    if (g.fevers) return ['파티 호스트 사장', g.party && g.party.ok ? '파티에서 ' + g.party.ok + '잔을 기억으로 냈다' : '단골들과 단체 사진을 찍었다'];
     if (g.memOk >= 8 && !g.wrong) return ['기억력 천재 사장', '기억으로 ' + g.memOk + '잔, 하나도 안 틀렸다'];
-    if (gn >= 3) return ['동네 사랑방 사장', '오늘 단골 ' + gn + '마리와 친해졌다'];
+    if (gn >= 3) return ['단골 부자 사장', '오늘 단골 ' + gn + '마리와 친해졌다'];   // 12/11 가르시아 "사랑방 사장은 진부해"
     if (g.peeks >= 3) return ['수첩 들고 일하는 사장', '적는 게 기억하는 거야'];
     if (g.wrong >= 4) return ['헷갈리는 사장', '초코가 뭐 먹더라…?'];
     if (g.lost >= 3) return ['손님 기다리게 한 사장', g.lost + '마리가 그냥 갔다'];
