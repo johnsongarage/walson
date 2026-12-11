@@ -1190,7 +1190,7 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=79"></script>
+<script src="azit-room.js?v=80"></script>
 <script src="walk-gift.js?v=10"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1320,7 +1320,8 @@
   // 밤 창(창유리만 밤하늘로 바꾼 덧그림, 방 점 x·y·w·h) · 가랜드(창 위 오른쪽 벽, 벽 기울기대로 민 그림 — 가운데 자리)
   // 커튼 색(11/30) — 크림 방에서 커튼 천만 떼어 색을 바꾼 덧그림(_dev/azit-curtain.py). CUR_BOX = 방 그림 픽셀 자리(스크립트가 찍은 값). '' = 크림(그대로)
   var CURTAIN = { '': { name: '크림', sw: '#f3e9da' }, pink: { name: '분홍', sw: '#f4a7bf' }, lilac: { name: '라일락', sw: '#c9b0ea' },
-    sky: { name: '하늘', sw: '#a9d2f2' }, mint: { name: '민트', sw: '#a8e3cb' }, navy: { name: '밤', sw: '#4b4680' } };
+    sky: { name: '하늘', sw: '#a9d2f2' }, mint: { name: '민트', sw: '#a8e3cb' }, navy: { name: '밤', sw: '#4b4680' },
+    none: { name: '없음', sw: '#ffffff' } };   // 12/11 가르시아 "커튼을 아예 제거 — 창문만 나오게"(조각 방만 — 예전 도트 방 그림은 커튼이 박혀 있어 못 뺌)
   var CUR_BOX = [1397, 295, 378, 524];   // 12/01 매끈한 방에서 다시 뽑음
   var WIN_BOX = [1470 / HS, 350 / HS, 230 / HS, 410 / HS], GARLAND_AT = W('R', 67, 140);
 
@@ -2458,7 +2459,7 @@
         g.save(); var k = kitPlace(g, op.nm, side, a, d, op.uA, op.vb, op.gw);
         if (o.gl) g.drawImage(kitSky(op.nm, o, op.K.door ? 'hall' : mode, op.bars), 0, 0);
         g.drawImage(o.im, 0, 0); g.restore();
-        if (!op.K.door && op.s !== 'round') {   // 커튼 — 창 위에 봉, 창 폭 + 양옆(열어 둔 커튼)
+        if (!op.K.door && op.s !== 'round' && !(L && L.curtain === 'none')) {   // 커튼 — 창 위에 봉, 창 폭 + 양옆(열어 둔 커튼) · '없음'이면 창만
           var cn = 'cur_open_' + side, co = kitPiece(cn);
           if (co) { g.save(); kitPlace(g, cn, side, a, d, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / k + 0.34, op.gw + 0.62); g.drawImage(L ? kitCurtain(cn, co.im, L.curtain || '', L.cpat || '') : co.im, 0, 0); g.restore(); }
         }
@@ -3862,7 +3863,7 @@
         }
         g.imageSmoothingEnabled = true;
         place(op.nm, op.uA, op.vb, op.gw); g.drawImage(c, 0, 0); g.drawImage(pc.im, 0, 0);
-        if (op.s !== 'round') {
+        if (op.s !== 'round' && cur0 !== 'none') {
           var cn = 'cur_open_' + side, co = kitPiece(cn);
           if (co) { place(cn, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / (KOPJ[op.nm].gx / (op.gw * Math.cos(KOPJ[op.nm].ang * Math.PI / 180))) + 0.34, op.gw + 0.62); g.drawImage(kitCurtain(cn, co.im, cur0, ''), 0, 0); }
         }
@@ -4607,8 +4608,9 @@
     if (!box) return;
     box.innerHTML = '';
     (AZ.CURTAINS || []).forEach(function (k) {
+      if (k === 'none' && !KIT) return;
       var b = el('button', 'slot', CURTAIN[k].name); b.type = 'button';
-      b.style.background = CURTAIN[k].sw; b.style.color = k === 'navy' ? '#ffffff' : '#2a2026';   // 커튼 견본(그림 색)
+      b.style.background = CURTAIN[k].sw; b.style.color = k === 'navy' ? '#ffffff' : '#2a2026'; if (k === 'none') b.style.outline = '1.5px dashed #c9b9a6';   // 커튼 견본(그림 색)
       b.setAttribute('aria-pressed', (state.curtain || '') === k ? 'true' : 'false');
       b.addEventListener('click', function () { state.curtain = k; save(); staticDirty = true; refreshModel(); ui(); });
       box.appendChild(b);
