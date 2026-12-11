@@ -1,8 +1,8 @@
 /* 멍카페 미식 평 컷인(12/11 가르시아 "클리어 시에 가끔 방문하는 강아지들이 이 집 음식 맛에 대한 평가를 — 컷인으로" → "그렇게 만들어줘 · 다양한 대사 버전 리스트로"):
    통과 축하(cafe-clear.js) 뒤·영업 종료 창 앞에, 그 판에서 음식을 받아 간 손님 하나가 먹은 메뉴로 한 줄 평 + 별점.
-   언제(azit.html이 due()로 물음) — 통과한 판만 · 처음 통과한 판과 별 셋 판은 꼭 · 그 밖엔 세 판에 한 번쯤.
+   언제(azit.html이 due()로 물음) — 통과한 판만 · 처음 통과한 판·별 셋 판·그 단계를 처음 깬 판은 꼭 · 그 밖엔 두 판에 한 번쯤.
    누가 — 특별 손님(까칠이 치와와·변덕쟁이 허스키·솜뭉치)이나 단골이 있으면 먼저, 아니면 아무 손님.
-   대사는 LINES(상황별)·BREED(견종별 — 그 견종 손님이면 넷에 셋은 이쪽, 말투 tone마다 말풍선 모양) 한 곳(시안 cafe-review-sian.html이 번호째 보여 줌 — 뺄 줄은 지우고, 번호는 다시 매겨도 됨).
+   대사는 LINES(상황별)·BREED(견종별 — 그 판에 견종 대사가 있는 손님이 오면 다섯에 넷은 이쪽, 안 본 줄부터 주머니로 골고루(bagPick), 말투 tone마다 말풍선 모양) 한 곳(시안 cafe-review-sian.html이 번호째 보여 줌 — 뺄 줄은 지우고, 번호는 다시 매겨도 됨).
    {m} = 먹은 메뉴 · {boss} = 사장(우리 개) 이름 · {nm} = 단골 이름. 산책·보상과 묶지 않음, 이 휴대폰에 셈만(walson_cafe_review). */
 (function () {
   var KEY = 'walson_cafe_review';
@@ -153,21 +153,43 @@
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
-  // 이번 판에 나올지 — 처음 통과·별 셋은 꼭, 그 밖엔 세 판에 한 번쯤(바로 앞 판에 나왔으면 쉼)
+  // 이번 판에 나올지 — 처음 통과·별 셋·그 단계를 처음 깬 판은 꼭, 그 밖엔 두 판에 한 번쯤(바로 앞 판에 나왔으면 쉼)
+  //   12/11 가르시아 "견종 대사가 좀 더 자주 · 스테이지마다 골고루" — 세 판에 한 번 → 단계마다 처음 깨면 꼭 + 두 판에 한 번
   function due(o) {
     var s = load(), first = !s.clears, all = o.stars && o.stars[0] && o.stars[1] && o.stars[2];
+    var lk = o.lv != null ? (o.mode || '') + o.lv : null, lvs = s.lvs || [], newLv = lk != null && lvs.indexOf(lk) < 0;
+    if (newLv) { lvs.push(lk); s.lvs = lvs; }
     s.clears = (s.clears | 0) + 1;
-    var go = first || all || (!s.lastShown && Math.random() < 0.34);
+    var go = first || all || newLv || (!s.lastShown && Math.random() < 0.5);
     s.lastShown = go ? 1 : 0; if (go) s.shown = (s.shown | 0) + 1;
     save(s);
     return go ? { first: first, all: !!all } : null;
+  }
+  // 견종 대사 주머니(12/11) — 그 판 손님 중 아직 안 본 견종 대사가 있는 손님을 골라 그 줄을 씀, 18줄을 다 보면 처음부터
+  //   fans: [{ b, … }] → { i: 손님 번호, j: 줄 번호, rep: 이미 본 줄이면 1 } | null
+  function bagPick(fans) {
+    var s = load(), seen = s.bseen || [], all = [];
+    Object.keys(BREED).forEach(function (k) { BREED[k].a.forEach(function (x, j) { all.push(k + ':' + j); }); });
+    seen = seen.filter(function (id) { return all.indexOf(id) >= 0; });
+    if (all.every(function (id) { return seen.indexOf(id) >= 0; })) seen = [];
+    var fresh = [], old = [];
+    fans.forEach(function (f, i) { var B = BREED[f.b]; if (!B) return; B.a.forEach(function (x, j) { (seen.indexOf(f.b + ':' + j) < 0 ? fresh : old).push({ i: i, j: j, id: f.b + ':' + j }); }); });
+    var c = fresh.length ? rnd(fresh) : old.length ? rnd(old) : null;
+    if (!c) return null;
+    if (seen.indexOf(c.id) < 0) seen.push(c.id);
+    s.bseen = seen; save(s);
+    return { i: c.i, j: c.j, rep: fresh.length ? 0 : 1 };
   }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
   // 대사 고르기 — ctx: { m(메뉴 번호), menu(이름), boss, nm, sp('picky'|'fickle'|'fluff'), hearts, quick, combo, clean, all, first, party }
   function pickLine(ctx) { return pick(ctx).line; }
   function pick(ctx) {
     var bl = !ctx.sp && !ctx.nm && BREED[ctx.b];
-    if (bl && Math.random() < 0.75) return { line: fill(rnd(bl.a), ctx), tone: bl.tone, tag: TONE_TAG[bl.tone], who: bl.who || bl.bn + ' 손님' };
+    if (ctx.bj != null && BREED[ctx.b] && BREED[ctx.b].a[ctx.bj]) {   // 주머니에서 고른 견종 줄(특별 손님·단골도 — 이름 줄은 그 손님 것 그대로)
+      var B = BREED[ctx.b], own = ctx.sp || ctx.nm;
+      return { line: fill(B.a[ctx.bj], ctx), tone: B.tone, tag: TONE_TAG[B.tone], who: own ? '' : B.who || B.bn + ' 손님' };
+    }
+    if (bl && ctx.bj === undefined && Math.random() < 0.75) return { line: fill(rnd(bl.a), ctx), tone: bl.tone, tag: TONE_TAG[bl.tone], who: bl.who || bl.bn + ' 손님' };
     var ok = { base: 1 };
     ok['m' + ctx.m] = ctx.m != null;
     ok.quick = ctx.quick; ok.combo = ctx.combo; ok.clean = ctx.clean; ok.allstar = ctx.all; ok.first = ctx.first; ok.party = ctx.party;
@@ -258,5 +280,5 @@
     bg.addEventListener('pointerdown', function (e) { e.preventDefault(); if (typing) { timers.forEach(clearTimeout); timers = []; bs.forEach(function (b) { b.classList.add('on'); }); typed(); } else close(); });
     at(9000, close);   // 무엇이 막혀도 9초면 닫힘
   }
-  window.WalsonCafeReview = { LINES: LINES, BREED: BREED, due: due, pick: pick, pickLine: pickLine, scoreOf: scoreOf, play: play };
+  window.WalsonCafeReview = { LINES: LINES, BREED: BREED, due: due, bagPick: bagPick, pick: pick, pickLine: pickLine, scoreOf: scoreOf, play: play };
 })();
