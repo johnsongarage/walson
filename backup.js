@@ -137,6 +137,9 @@
           v = JSON.stringify(cur);
         } catch (e) { /* 그대로 */ }
       }
+      if (k === 'walson_friends') {   // 12/11 서버 백업엔 친구 열쇠가 없다 — 이 휴대폰에 열쇠가 있으면 그대로 둔다
+        try { var fNew = JSON.parse(v) || {}, fOld = JSON.parse(localStorage.getItem(k) || 'null'); if (fOld && fOld.key && !fNew.key) { fNew.key = fOld.key; if (fOld.on) fNew.on = fOld.on; v = JSON.stringify(fNew); } else if (!fNew.key && fNew.on) { fNew.on = false; v = JSON.stringify(fNew); } } catch (e) { /* 그대로 */ }
+      }
       try { localStorage.setItem(k, v); } catch (e) { failed = true; }
     });
     var keyringThere = data.petwalk_keyring || null;
