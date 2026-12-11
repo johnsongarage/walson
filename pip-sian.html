@@ -26,7 +26,7 @@
 </head>
 <body>
   <h1>작은 창 시험</h1>
-  <p>[시작]을 누른 뒤 [작게 띄우기]를 누르고 홈으로 나가 보세요. 다른 앱을 쓰는 동안 작은 창에서 시간이 맞게 가는지 봐 주세요.</p>
+  <p>[시작]을 누른 뒤 [작게 띄우기]를 누르고 홈으로 나가 보세요. 다른 앱을 쓰는 동안 작은 창에서 시간이 맞게 가는지 봐 주세요. 위치는 받은 <b>횟수만</b> 세고, 좌표는 저장하지도 어디로 보내지도 않아요.</p>
   <canvas id="cv" width="480" height="300"></canvas>
   <video id="vd" muted playsinline autoplay></video>
   <div class="btns">
@@ -83,9 +83,23 @@
   var stream = cv.captureStream ? cv.captureStream(10) : null;
   if (stream) { vd.srcObject = stream; vd.play().catch(function () {}); }
 
+  // 위치: 받은 횟수와 간격만 센다. 좌표는 읽지도, 저장하지도, 보내지도 않는다.
+  var geo = { id: null, n: 0, hiddenN: 0, last: 0, maxGap: 0, hiddenSince: 0, err: '' };
+  function geoStart() {
+    if (!navigator.geolocation) { geo.err = '이 브라우저는 위치를 못 받아요'; return; }
+    if (geo.id !== null) return;
+    geo.id = navigator.geolocation.watchPosition(function () {
+      var now = Date.now();
+      if (geo.last) geo.maxGap = Math.max(geo.maxGap, now - geo.last);
+      geo.last = now; geo.n++; if (document.hidden) geo.hiddenN++; geo.err = '';
+    }, function (e) { geo.err = e && e.code === 1 ? '위치 권한이 꺼져 있어요' : (e && e.message || '위치 오류'); show(); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  }
+  function geoStop() { if (geo.id !== null && navigator.geolocation) navigator.geolocation.clearWatch(geo.id); geo = { id: null, n: 0, hiddenN: 0, last: 0, maxGap: 0, hiddenSince: 0, err: '' }; }
   var canPip = !!(document.pictureInPictureEnabled && vd.requestPictureInPicture) || typeof vd.webkitSetPresentationMode === 'function';
   document.getElementById('start').addEventListener('click', function () {
     if (!t0) t0 = Date.now();
+    geoStart();
     this.textContent = '산책 중'; this.disabled = true;
     document.getElementById('pip').disabled = !(stream && canPip);
     vd.play().catch(function () {});
@@ -102,13 +116,18 @@
     show();
   });
   document.getElementById('reset').addEventListener('click', function () {
-    t0 = 0; stat = { draws: 0, hiddenDraws: 0, maxGap: 0, last: 0, pipIn: 0, err: '' };
+    geoStop(); t0 = 0; stat = { draws: 0, hiddenDraws: 0, maxGap: 0, last: 0, pipIn: 0, err: '' };
     var b = document.getElementById('start'); b.textContent = '시작'; b.disabled = false;
     document.getElementById('pip').disabled = true; draw(); show();
   });
   vd.addEventListener('enterpictureinpicture', function () { stat.pipIn++; document.getElementById('pip').textContent = '작은 창 닫기'; show(); });
   vd.addEventListener('leavepictureinpicture', function () { document.getElementById('pip').textContent = '작게 띄우기'; show(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) show(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { geo.hiddenSince = Date.now(); return; }
+    // 밖에 있다 돌아온 순간: 마지막 위치 이후 지난 시간도 '멈춘 시간' 후보로 본다
+    if (geo.id !== null && geo.last) geo.maxGap = Math.max(geo.maxGap, Date.now() - geo.last);
+    show();
+  });
 
   function show() {
     var L = [];
@@ -116,6 +135,11 @@
     L.push('작은 창 연 횟수 ' + stat.pipIn + (document.pictureInPictureElement ? ' (지금 열림)' : ''));
     L.push('그린 횟수 ' + stat.draws + ' · 다른 앱 쓰는 동안 ' + stat.hiddenDraws);
     L.push('가장 길게 멈춘 시간 ' + (stat.maxGap / 1000).toFixed(1) + '초 <span style="opacity:.7">(1초 안팎이면 작은 창 시간도 매끄럽게 감)</span>');
+    if (t0) {
+      L.push('<b>위치</b> 받은 횟수 ' + geo.n + ' · 다른 앱 쓰는 동안 ' + geo.hiddenN);
+      L.push('위치가 가장 길게 끊긴 시간 ' + Math.round(geo.maxGap / 1000) + '초 <span style="opacity:.7">(걸을 때 10초 안쪽이면 산책 기록 괜찮음)</span>');
+      if (geo.err) L.push('<b>위치 오류</b>: ' + geo.err.replace(/[<>&]/g, ''));
+    }
     if (stat.err) L.push('<b>오류</b>: ' + stat.err.replace(/[<>&]/g, ''));
     document.getElementById('log').innerHTML = L.join('<br>');
   }
