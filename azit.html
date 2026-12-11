@@ -8890,6 +8890,7 @@
     playTick();   // 상황극(12/02)
     devTick();   // 집 장치(12/10)
     camTick(dt);   // 장면 줌(12/08) — 우리 개를 따라감
+    if (SHOP && SHOP.cam) shCamStep();   // 멍카페 피버 줌 — 이 장면 배율로 다시 맞춰 그림(12/11)
     awayTick(nowSec());   // 꾸미기 동안 외출·돌아와 자랑(12/03)
     [host, guest].concat(kidsHere(), SHOP ? SHOP.dogs : []).forEach(function (d) {
       if (copter && d === copDog()) return;   // 꼬리콥터 동안 제자리(같이 사는 아이도 — 12/09)
@@ -10268,7 +10269,22 @@
   }
   // 피버 줌(12/11 가르시아 "주문하러 온 강아지들 줌도 한 번 · 피버하는 강아지 줌도 한 번"): 피버 동안은 단추를 안 누르니 장면 줌을 씀(평소 가게는 안 당김)
   // 러시 = 카운터 손님 쪽 1.55배(1초 — 휴대폰은 정수 배율로 그려 1.4면 1.33배로 약했음) → 날아오를 사장 자리 1.6배(따라가지 않고 고정) → 내려앉기 0.9초 전 원래대로 · 단골 파티 = 손님 쪽만, 끝나기 1초 전 원래대로. 동작 줄이기엔 안 함
-  var SH_CAM = { cust: 1.55, host: 1.6, custMs: 1000, outEarly: 900 };
+  // 12/11 둘째 가르시아 "너무 빨리 줌인 · 강도 낮춰 — 주문 넣는 강아지들이 웅성대는 게 보여야 · 화면 흐려지는 거 빼": 배율을 낮추고, 0.45초 CSS 확대(그동안 캔버스를 늘려 보여 흐려지고 빈 칸이 비침) 대신
+  // 장면마다 그 배율로 다시 그리며 천천히(shCamTo — 늘 또렷, 짤에도 그대로 담김)
+  var SH_CAM = { cust: 1.3, host: 1.38, custMs: 2200, outEarly: 1300, inMs: 1300, moveMs: 1200, outMs: 1000 };
+  function shCamTo(zm, c, ms) {   // 끝 배율 zm·가운데 c(null = 처음 자리)로 ms 동안 — 그리기 한 바퀴(step)마다 shCamStep이 그 배율로 다시 그림(캔버스를 새로 잡는 같은 장면에서 그려 빈 장면이 안 보임)
+    var c0 = zc ? { x: zc.x, y: zc.y } : null, mid = { x: OX + VW / 2, y: OY + VH / 2 };
+    $('tools').hidden = true; tipFor = null;
+    SHOP.cam = { z0: zoom, zm: zm, cA: c0 || mid, cB: c || mid, c: c, t0: performance.now(), ms: ms };
+    kick();
+  }
+  function shCamStep() {
+    var m = SHOP.cam, k = Math.min(1, (performance.now() - m.t0) / m.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    zoom = m.z0 + (m.zm - m.z0) * e;
+    zc = k >= 1 ? (m.c ? { x: m.c.x, y: m.c.y } : null) : { x: m.cA.x + (m.cB.x - m.cA.x) * e, y: m.cA.y + (m.cB.y - m.cA.y) * e };
+    if (k >= 1) SHOP.cam = null;
+    fit(); staticDirty = true; zoomSync(); kick();
+  }
   function shCamCust() {
     var ps = SHOP.pt.slot.map(function (a) { return P(a.i, a.j); }), x = 0, y = 0;
     ps.forEach(function (p) { x += p.x; y += p.y; });
@@ -10278,16 +10294,16 @@
     if (RM || !SHOP.pt || g.cam) return;
     g.cam = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null };
     var live = function () { return SHOP.g === g && g.on && g.cam; };
-    camZoom(g.cam.z0 * SH_CAM.cust, shCamCust());
+    shCamTo(g.cam.z0 * SH_CAM.cust, shCamCust(), SH_CAM.inMs);
     if (!party) setTimeout(function () {
       if (!live()) return;
       var p = P(host.i, host.j), V = DOG_VIS * sizeK(host), sh = copter && copter.sh;
       var ap = copter ? copter.P.alt * (V / 92) * (sh && sh.soft ? CP_SOFT_FLY[0] : 1) * CP_SHOP_LIFT : 0;   // 가장 높이 뜬 자리 — 그 가운데를 보게
-      camZoom(g.cam.z0 * SH_CAM.host, { x: p.x, y: p.y - V * 0.5 - ap * 0.5 });
+      shCamTo(g.cam.z0 * SH_CAM.host, { x: p.x, y: p.y - V * 0.5 - ap * 0.5 }, SH_CAM.moveMs);
     }, SH_CAM.custMs);
-    setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_CAM.custMs + 400, len - (party ? 1000 : SH_CAM.outEarly)));
+    setTimeout(function () { if (SHOP.g === g) shFeverCamOut(g); }, Math.max(SH_CAM.custMs + 400, len - (party ? SH_CAM.outMs + 300 : SH_CAM.outEarly)));
   }
-  function shFeverCamOut(g) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; camZoom(c.z0, c.c0); }
+  function shFeverCamOut(g, now) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; if (now) { SHOP.cam = null; zoom = c.z0; zc = c.c0; fit(); staticDirty = true; zoomSync(); kick(); } else shCamTo(c.z0, c.c0, SH_CAM.outMs); }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = SHOP.g;
     if (g.mode === 'reg') { rgParty(g); if (g.party) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
@@ -10314,7 +10330,7 @@
     return ['신입 사장', '내일은 더 빨라질 거야'];
   }
   function shFinish() {
-    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); shShufReset(); shFeverCamOut(g); $('sh-quit').hidden = true; shSnd('end');
+    var g = SHOP.g; g.on = false; g.over = true; shFeverUI(false); shShufReset(); shFeverCamOut(g, true); $('sh-quit').hidden = true; shSnd('end');
     var blk = $('sh-block'); blk.hidden = false; setTimeout(function () { blk.hidden = true; }, 2000);   // 12/08 가르시아 "시간이 오버되면 터치 2초 막아줘" — 누르던 손가락이 결과 화면을 건드리지 않게
     SHOP.line.slice().forEach(function (c) { shLeave(c, null); });
     SHOP.slot.forEach(function (c) { if (c) shLeave(c, null); });
@@ -10372,7 +10388,7 @@
     SHOP.intro = null; shFeverUI(false); $('sh-quit').hidden = true; shSnd('stop');
     SHOP.dogs.slice().forEach(function (c) { if (c.st !== 'out') shLeave(c, null); });
     if (g) shTrack('quit', g);
-    shShufReset(); shFeverCamOut(g);
+    shShufReset(); shFeverCamOut(g, true);
     SHOP.line = []; SHOP.slot = [null, null, null]; SHOP.ban = null; SHOP.banQ = []; SHOP.g = null; SHOP.photo = false; rgBk();
     sayFor(host, '오늘은 여기까지!', 1.6);
     shCover(null); shHud(); kick();
@@ -10932,7 +10948,7 @@
     SHOP.pt.slot.forEach(function (sp, k) { var oc = SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : P(sp.i, sp.j).y - DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (host && host.box) rowB = Math.min(rowB, host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
     var cpE = copter ? nowSec() - copter.t0 : -1, bFa = copter && cpE >= copter.P.M.jump.t0 && cpE < copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
-    var party = fever && g && g.party && !g.party.done, bkT = fever && !party ? 0.18 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
+    var party = fever && g && g.party && !g.party.done, bkT = fever && !party ? 0.07 : 1, bkDt = SHOP.bkAt ? Math.min(0.1, t - SHOP.bkAt) : 0; SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
     if (SHOP.bk == null) SHOP.bk = 1;
     SHOP.bk += (bkT - SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - SHOP.bk) < 0.004) SHOP.bk = bkT;
     var bkS = SHOP.bk;
