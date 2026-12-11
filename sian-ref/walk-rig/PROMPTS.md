@@ -61,3 +61,27 @@ Nothing else on the sheet: no text, no labels, no numbers, no arrows, no ground 
 Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
 Square image (1:1), generous empty margin around and between the parts.
 ```
+
+## 한 장 자르기용 옆모습 (12/11 — 시안 ⑤ 개선, 가르시아 "좀더 개선을 하려면 필요한 이미지 프롬프트")
+시안 ⑤에서 3/4 그림을 잘라 보니 ① 다리끼리 앞뒤로 겹친 자리 ② 엉덩이 털과 이어진 뒷다리 ③ 발까지 같이 기우는 게 문제 → 처음부터 자르기 좋은 정측면으로 받는다.
+올릴 것: 우리 개(그 견종) 카툰 그림 한 장 — 화풍·털색 참고만. 받은 그림은 ⑤의 `LONGS`에 뼈대 세 점(엉덩이·무릎·발)을 찍어 넣는다.
+
+```
+Use the dog in the attached image as the only character reference: same character, same soft cartoon style, same outline color and thickness, same coat colors and markings, same face.
+
+Draw this dog standing in a PURE SIDE VIEW (exact 90-degree profile, not three-quarter), facing RIGHT, for a 2D cut-out walking animation.
+
+POSE - neutral standing, like a dog-show stack:
+- All four legs straight and vertical, all four paws flat on ONE horizontal ground line.
+- The two far-side legs are drawn slightly behind and shifted a little to the LEFT of the near legs, so there is a clear gap of background between every leg. No leg overlaps or touches another leg.
+- Near legs in front, far legs one shade darker.
+- The belly line is clearly visible above the legs; the thighs and shoulders meet the body with a clean outline, no long fur hanging over the joints.
+- Knees (stifle), hocks, elbows and wrists are visible as gentle bends in the outline.
+- The tail hangs or curves up away from the hind legs, never touching them. The head and ears do not overlap the front legs.
+- Paws seen from the side, toes pointing RIGHT.
+
+STYLE - soft cartoon, exactly like the reference: smooth clean vector-like shapes, NO pixels, NO pixel art, soft rounded dark-brown outline (not black) of even thickness, flat warm colors with one soft shade tone and one gentle highlight.
+Nothing else: no text, no ground line, no shadow, no sparkles, no props, no collar.
+Background: one flat pure chroma green (#00FF00), no gradient. Never use green, mint or teal on the dog.
+Square image (1:1), the dog centered with generous empty margin.
+```
