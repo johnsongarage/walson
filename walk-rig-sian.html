@@ -72,6 +72,12 @@
   <div class="grid4" id="parts"></div>
   <div class="grid4 tiny" id="parts-tiny"></div>
 
+  <h2>⑤ 긴 다리 그림 강아지 — 한 장을 무릎까지 잘라 걷기</h2>
+  <p class="note">앱에 있는 그레이하운드 서 있는 그림 한 장을 포메처럼 잘라 움직여요. 다리마다 위·아래 두 조각으로 잘라 무릎이 굽어요. [자른 자리 보기]를 누르면 뼈대(엉덩이 → 무릎 → 발)가 보여요.</p>
+  <div class="row" id="gh-pick"></div>
+  <div class="grid4" id="gh"></div>
+  <div class="grid4 tiny" id="gh-tiny"></div>
+
   <h2>보고 정할 것</h2>
   <div class="box"><ul>
     <li>무릎이 없어서 다리가 통째로 흔들려요. 다리가 짧고 털에 묻힌 개(포메·말티즈·비숑)는 괜찮고, 다리 긴 개(보더콜리·리트리버)는 막대처럼 보일 수 있어요.</li>
@@ -536,6 +542,93 @@
     };
     im.src = src;
   }
+
+  // ── ⑤ 긴 다리 그림 강아지(12/11 가르시아 "긴다리의 강아지를 첫번째 포메처럼 잘라서 모션으로") ──
+  // 받은 그림 한 장(그림 좌표)에서 다리마다 뼈대 세 점(엉덩이·어깨 h → 무릎 k → 발 f)을 찍고, 그 뼈대에 가까운 점을 위·아래 조각으로 떼어 냄.
+  // 다리가 몸에서 나오는 높이 y0 아래만 떼고(y0~y0+FD는 몸에도 남겨 틈이 안 보이게), 걸을 땐 발 자리를 정하고 두 마디로 맞춰(무릎은 그림에서 굽은 쪽으로) 조각을 돌려 붙임.
+  var LONGS = {
+    greyhound: { src: 'icons/soft/greyhound/pose9/stand.webp', name: '그레이하운드', R: 34, FD: 14, legs: [
+      { off: 0.5, front: false, h: { x: 104, y: 366 }, k: { x: 84, y: 424 }, f: { x: 86, y: 528 }, y0: 392 },
+      { off: 0.0, front: false, h: { x: 218, y: 330 }, k: { x: 182, y: 420 }, f: { x: 212, y: 500 }, y0: 345 },
+      { off: 0.75, front: true, h: { x: 445, y: 340 }, k: { x: 442, y: 452 }, f: { x: 452, y: 528 }, y0: 352 },
+      { off: 0.25, front: true, h: { x: 366, y: 340 }, k: { x: 366, y: 455 }, f: { x: 372, y: 548 }, y0: 352 }
+    ] }
+  };
+  var LD = null, LKEY = 'greyhound', KNEE_R = 20;
+  function segD(px, py, a, b) { var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy, u = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / l2)); return Math.hypot(px - a.x - u * vx, py - a.y - u * vy); }
+  function longLoad(key) {
+    var D = LONGS[key], im = new Image();
+    im.onload = function () {
+      var W = im.naturalWidth, H = im.naturalHeight, c0 = document.createElement('canvas'); c0.width = W; c0.height = H;
+      var g0 = c0.getContext('2d'); g0.drawImage(im, 0, 0); var sd = g0.getImageData(0, 0, W, H).data;
+      var own = new Int8Array(W * H).fill(-1), part = new Int8Array(W * H);   // 다리 번호 · 0 위 1 아래
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+        var i = y * W + x; if (sd[i * 4 + 3] < 8) continue;
+        var best = D.R, bj = -1, bp = 0;
+        D.legs.forEach(function (L, j) {
+          if (y < L.y0) return;
+          var du = segD(x, y, L.h, L.k), dl = segD(x, y, L.k, L.f), dd = Math.min(du, dl);
+          if (dd < best) { best = dd; bj = j; bp = dl < du ? 1 : 0; }
+        });
+        own[i] = bj; part[i] = bp;
+      }
+      function piece(keep) {
+        var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'), d = g.createImageData(W, H);
+        for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = y * W + x, k = keep(x, y, i); if (!k) continue; var q = i * 4; d.data[q] = sd[q]; d.data[q + 1] = sd[q + 1]; d.data[q + 2] = sd[q + 2]; d.data[q + 3] = sd[q + 3] * k; }
+        g.putImageData(d, 0, 0); return c;
+      }
+      LD = { D: D, W: W, H: H, im: im,
+        body: piece(function (x, y, i) { var j = own[i]; if (j < 0) return 1; var e = D.legs[j].y0 + D.FD; return y < e ? 1 : Math.max(0, 1 - (y - e) / 12); }),   // 다리 자리 몸은 12점에 걸쳐 옅어짐(가로로 잘린 줄이 안 보이게)
+        up: D.legs.map(function (L, j) { return piece(function (x, y, i) { if (own[i] !== j) return 0; if (part[i] === 1 && Math.hypot(x - L.k.x, y - L.k.y) > KNEE_R) return 0; return Math.min(1, (y - L.y0 + 1) / D.FD); }); }),   // 무릎 둘레는 위·아래 조각 둘 다(굽혀도 틈이 안 벌어지게)
+        lo: D.legs.map(function (L, j) { return piece(function (x, y, i) { return own[i] === j && (part[i] === 1 || Math.hypot(x - L.k.x, y - L.k.y) < KNEE_R) ? 1 : 0; }); })
+      };
+    };
+    im.src = D.src;
+  }
+  function ik2(r, f, a, b, side) {   // side = 그림에서 무릎이 뼈대 선의 어느 쪽에 있었는지(+1/−1)
+    var dx = f.x - r.x, dy = f.y - r.y, d = Math.min(a + b - 0.01, Math.max(Math.abs(a - b) + 0.01, Math.hypot(dx, dy)));
+    var base = Math.atan2(dy, dx), al = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))) * side;
+    return { x: r.x + a * Math.cos(base + al), y: r.y + a * Math.sin(base + al) };
+  }
+  function longRig(g, t) {
+    if (!LD) return;
+    var D = LD.D, gy = Math.max.apply(null, D.legs.map(function (L) { return L.f.y; })), cx = LD.W / 2;
+    var bob = 2.2 * (-Math.cos(4 * Math.PI * t) - 1), tilt = 0.015 * Math.sin(4 * Math.PI * t + 0.6);
+    g.save(); g.translate(-cx, -gy);
+    function leg(j) {
+      var L = D.legs[j], a = Math.hypot(L.k.x - L.h.x, L.k.y - L.h.y), b = Math.hypot(L.f.x - L.k.x, L.f.y - L.k.y), len = a + b;
+      var side = ((L.f.x - L.h.x) * (L.k.y - L.h.y) - (L.f.y - L.h.y) * (L.k.x - L.h.x)) > 0 ? 1 : -1;
+      var S = KSTR * len * 0.8, u = ((t - L.off) % 1 + 1) % 1, fx, lift = 0;
+      if (u < DUTY) fx = S / 2 - S * (u / DUTY);
+      else { var s2 = (u - DUTY) / (1 - DUTY), e = 0.5 - 0.5 * Math.cos(Math.PI * s2); fx = -S / 2 + S * e; lift = (L.front ? 0.2 : 0.17) * len * Math.sin(Math.PI * s2); }
+      var hp = { x: L.h.x, y: L.h.y + bob }, ft = { x: L.f.x + fx, y: L.f.y - lift }, kn = ik2(hp, ft, a, b, side);
+      var r0 = Math.atan2(L.k.y - L.h.y, L.k.x - L.h.x), r1 = Math.atan2(kn.y - hp.y, kn.x - hp.x);
+      var l0 = Math.atan2(L.f.y - L.k.y, L.f.x - L.k.x), l1 = Math.atan2(ft.y - kn.y, ft.x - kn.x);
+      g.save(); g.translate(kn.x, kn.y); g.rotate(l1 - l0); g.translate(-L.k.x, -L.k.y); g.drawImage(LD.lo[j], 0, 0); g.restore();   // 아래 조각 — 그림의 무릎 점을 새 무릎에
+      g.save(); g.translate(hp.x, hp.y); g.rotate(r1 - r0); g.translate(-L.h.x, -L.h.y); g.drawImage(LD.up[j], 0, 0); g.restore();
+      if (SHOW_CUT) { g.strokeStyle = 'rgba(220,40,90,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(kn.x, kn.y); g.lineTo(ft.x, ft.y); g.stroke(); }
+    }
+    [0, 2].forEach(leg);   // 먼 다리
+    g.save(); g.translate(cx, gy * 0.6 + bob); g.rotate(tilt); g.translate(-cx, -gy * 0.6); g.drawImage(LD.body, 0, 0); g.restore();
+    [1, 3].forEach(leg);   // 가까운 다리 — 몸 앞에(다리 윗부분이 몸 밑단과 겹치는 띠는 몸에도 있어서 이어짐)
+    g.restore();
+  }
+  function lframe(c, t, opt) {
+    var g = c.getContext('2d'), w = c.width, h = c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    if (!LD) return;
+    var s = opt.hh / LD.H;
+    if (opt.ground) { g.strokeStyle = 'rgba(91,59,40,.25)'; g.lineWidth = DPR; g.setLineDash([6 * DPR, 6 * DPR]); g.lineDashOffset = opt.scroll || 0; g.beginPath(); g.moveTo(0, opt.gy + 1); g.lineTo(w, opt.gy + 1); g.stroke(); g.setLineDash([]); }
+    g.translate(opt.x != null ? opt.x : w / 2, opt.gy); g.scale(s, s);
+    if (opt.still) { var gy0 = Math.max.apply(null, LD.D.legs.map(function (L) { return L.f.y; })); g.drawImage(LD.im, -LD.W / 2, -gy0); } else longRig(g, t);
+  }
+  var lc = mk('gh', '그림 강아지(긴 다리)', '한 장을 다리마다 위·아래로 잘라 무릎까지', 300, 240);
+  views.push(function (t, sec) { lframe(lc, t, { hh: 200 * DPR, gy: 226 * DPR, ground: true, scroll: -sec * 38 * DPR * 1.6 / cyc }); });
+  var ls = mk('gh', '받은 그림 그대로', '움직이지 않음 — 비교용', 300, 240);
+  views.push(function () { lframe(ls, 0, { hh: 200 * DPR, gy: 226 * DPR, still: true }); });
+  var lt = mk('gh-tiny', '긴 다리 · 44점', '', 260, 70);
+  views.push(function (t, sec) { var W = lt.width, x = ((sec * 30 * DPR) % (W + 120 * DPR)) - 60 * DPR; lframe(lt, t, { hh: 50 * DPR, gy: 62 * DPR, x: x }); });
+  longLoad(LKEY);
+  window.__longRig = function () { return LD ? 'ok' : 'loading'; };
   var qs = /[?&]sheet=([^&]+)/.exec(location.search);
   loadSheet(qs ? decodeURIComponent(qs[1]) : 'sian-ref/walk-rig/parts_v1_src.webp');
   document.getElementById('p-file').addEventListener('change', function (e) { var f = e.target.files[0]; if (f) loadSheet(URL.createObjectURL(f)); });
