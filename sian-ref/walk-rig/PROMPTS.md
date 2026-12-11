@@ -107,3 +107,26 @@ Large output: each dog about 600 px wide.
 ```
 
 꼬리 줄은 견종마다 바꾼다(시바: 등 위로 말린 꼬리 / 골든: 깃털 꼬리 수평 / 코기: 짧은 꼬리 …).
+
+### 걷기 — 정면 앉은 그림에서 옆 걷기로 (12/11 치와와 1차 `chihuahua_walk6_try1.webp`)
+
+"체형 유지" 한 줄로는 안 됨 — 견본 시바의 긴 몸·긴 다리·작은 머리를 그대로 따라감(머리 비율 약 50% → 30%), 바탕도 견본처럼 검정.
+원인: 우리 개 그림이 정면이라 AI가 옆모습 몸을 모름 → 빈칸을 견본 몸으로 채움. 그래서 두 번에 나눠 받는다.
+
+1단계 — 옆으로 선 한 장(생김새 고정):
+```
+Image 1 is my dog character. Draw this exact same character standing still in a pure side view facing RIGHT, all four paws on the ground.
+Keep the chibi proportions of Image 1 exactly: the head is about half of the total height, big round eyes the same size, short stubby legs (legs about a quarter of the total height), short round body (body length about the same as the head width), same fur colors and markings, same tail plume, same thick dark-brown outline and soft cartoon shading.
+Solid flat green background (#00FF00), no shadow, no text, no sparkles. Dog about 900 px tall.
+```
+
+2단계 — 걷기 6컷(1단계 그림 + 견본 판):
+```
+Image 1 is the CHARACTER (side view). Image 2 is a MOTION REFERENCE only.
+Make a 3x2 sprite sheet (6 frames, left to right, top to bottom) of the character from Image 1 walking, copying ONLY the leg positions of each frame in Image 2 (which leg is forward, which paw is lifted).
+Every frame must look like Image 1 with only the legs moved: same head size (about half the total height), same big eyes, same short stubby legs, same short round body, same tail shape and height, same colors, same outline weight. Overlay each frame on Image 1 and only the legs should differ.
+Do NOT copy from Image 2: its body length, leg length, head size, tail, colors, or background. Image 2 is a different, taller dog.
+Short legs take short steps: keep the steps small so the paws stay under the body.
+All 6 frames face RIGHT, same scale, head at the same height in every frame (only a tiny bob), whole body inside its cell with margin.
+Solid flat green background (#00FF00), no shadow, no ground line, no text, no sparkles. Each dog about 600 px wide.
+```
