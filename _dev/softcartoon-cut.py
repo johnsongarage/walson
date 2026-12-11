@@ -35,7 +35,9 @@ SHEETS = [('bordercollie', 'copter', 'bordercollie_copter_v2.webp'), ('bordercol
           ('spitz', 'pose9', 'spitz_pose9.webp'), ('spitz', 'copter', 'spitz_copter.webp'),
           ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp'),
           ('sheltie', 'pose9', 'sheltie_pose9.webp'), ('greyhound', 'pose9', 'greyhound_pose9.webp'), ('greyhound', 'copter', 'greyhound_copter.webp'),   # 12/10 그레이하운드 꼬리콥터 받음
-          ('shihtzu', 'pose9', 'shihtzu_pose9.webp'), ('minpin', 'pose9', 'minpin_pose9.webp'), ('yorkie', 'pose9', 'yorkie_pose9.webp')]   # 12/10 시츄(판이 4:3)·미니핀·요크셔   # 12/10 셸티·그레이하운드(성견 비율) — 꼬리콥터 판은 아직 없음, 걷기·뛰기 판 <견종>_walk9는 보관만   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
+          ('shihtzu', 'pose9', 'shihtzu_pose9.webp'), ('minpin', 'pose9', 'minpin_pose9.webp'), ('yorkie', 'pose9', 'yorkie_pose9.webp'),
+          ('sheltie', 'copter', 'sheltie_copter.webp'), ('shihtzu', 'copter', 'shihtzu_copter.webp'), ('minpin', 'copter', 'minpin_copter.webp'), ('yorkie', 'copter', 'yorkie_copter.webp'),
+          ('cocker', 'pose9', 'cocker_pose9.webp'), ('cocker', 'copter', 'cocker_copter.webp')]   # 12/11 코카 몸 자세·꼬리콥터(꼬리콥터 착지 칸 반짝이 sparkle-fix 1890 1890 48)   # 12/11 셸티·시츄(4:3)·미니핀·요크셔 꼬리콥터 받음(셸티·요크셔 착지 칸 반짝이 sparkle-fix 1888 1895 48 · SPARKLE_A=0.5 1890 1893 50 1.2)   # 12/10 시츄(판이 4:3)·미니핀·요크셔   # 12/10 셸티·그레이하운드(성견 비율) — 꼬리콥터 판은 아직 없음, 걷기·뛰기 판 <견종>_walk9는 보관만   # 반짝이가 통째로 강아지 위인 판(푸들 둘·닥스 몸 자세)은 sparkle-fix.py 1667 1667 66   # 12/09 시바·코기·골든 꼬리콥터 9칸 반짝이도 sparkle-fix.py(1657 1657 62)   # 꼬리콥터 9칸 귀 위 반짝이는 _dev/sparkle-fix.py로 먼저 지움(1665 1667 70)
 
 
 FLIP = {('yorkie', 'poop')}   # 12/10 요크셔 응가 칸이 왼쪽을 봄
