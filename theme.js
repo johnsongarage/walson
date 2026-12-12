@@ -540,3 +540,24 @@
     });
   }
 })();
+
+// 글자 크기(12/12 가르시아 "모든 걸 노인으로 맞출 게 아니라 설정에서 조절할 수 있게 — 그러면 UI가 간섭받을 수밖에"):
+// 화면은 보통 크기로 짓고, 크게 보고 싶은 사람은 톱니 판 [글자 크기]에서 고름(quick-set.js) — 이 휴대폰 walson_font 's'|'m'|'l'.
+// 화면 통째로 CSS zoom(작게 0.9 · 크게 1.15). 지도·그림판 놀이처럼 누르는 자리를 캔버스·지도 좌표로 읽는 화면은 zoom이 어긋나게 해서 빼고(NOZOOM),
+// [산책] 탭은 하늘(그림판)은 그대로 두고 아래 서랍 내용만.
+(function () {
+  var Z = { s: 0.9, l: 1.15 }, v = 'm';
+  try { v = localStorage.getItem('walson_font') || 'm'; } catch (e) { v = 'm'; }
+  var NOZOOM = /\/(town|walk|azit|sky|first-star|cafe-rush|go|walk-end|night)\.html$/;
+  function apply(k) {
+    var de = document.documentElement, z = Z[k] || 1, page = location.pathname;
+    de.classList.remove('fz-s', 'fz-l'); if (Z[k]) de.classList.add('fz-' + k);
+    var st = document.getElementById('walson-fz') || document.createElement('style');
+    st.id = 'walson-fz';
+    st.textContent = z === 1 || NOZOOM.test(page) ? '' : /\/(index\.html)?$/.test(page) ? 'body.wsh-on .wrap.wsh-dr > :not(.wsh-grip){zoom:' + z + ';}body:not(.wsh-on){zoom:' + z + ';}' : 'body{zoom:' + z + ';}';
+    if (!st.parentNode) (document.head || de).appendChild(st);
+  }
+  apply(v);
+  window.WalsonFont = { get: function () { try { return localStorage.getItem('walson_font') || 'm'; } catch (e) { return 'm'; } },
+    set: function (k) { try { if (k === 'm') localStorage.removeItem('walson_font'); else localStorage.setItem('walson_font', k); } catch (e) { /* 이번만 */ } apply(k); } };
+})();
