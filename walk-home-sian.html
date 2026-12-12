@@ -61,7 +61,7 @@
   .hero .baltip small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .75; }
   .hero .baltip.on { opacity: 1; transform: none; }
     .hero .today { position: absolute; left: 16px; bottom: 136px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
-  .hero .first { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .hero .first { position: absolute; left: 44%; top: 61%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 
   /* ── 아래 칸 ── */
   .sheet { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 3; background: var(--bg); border-radius: 22px 22px 0 0; padding: 0 16px 16px; max-height: 600px; overflow-y: auto;
@@ -160,6 +160,7 @@
 <div class="note">
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
+  <p><b>12/12 여덟째</b> — 별이 0개면 은하수가 7초마다 별자리를 훑고 지나가며 완성될 모양을 흐릿하게 보여 줘요(위 별 [0]).</p>
   <p><b>12/12 일곱째</b> — 우리 개는 흑백 실루엣. 열 때와 8초마다 고개를 들어 하울링하면 신호가 별자리로 퍼지고, 닿은 별이 반짝.</p>
   <p><b>12/12 여섯째</b> — 뒷자리는 별자리 완성까지 필요한 수(/ 8, 완성 뒤엔 다 잇는 / 15). 숫자를 누르면 설명이 떠요.</p>
   <p><b>12/12 넷째</b> — 이번 주는 버튼 판 안에 요일 일곱만(걸은 날 별 · 오늘 아직이면 점선). 글은 없어요. 서랍엔 12월 달력만.</p>
@@ -295,6 +296,34 @@
     if (sk.dark) { g.strokeStyle = 'rgba(214,222,255,.32)'; g.lineWidth = .9 / s; g.stroke(); }
     g.restore();
   }
+  // 은하수 띠 — 7초마다 왼쪽 아래에서 오른쪽 위로 한 번 훑음. 점마다 지나간 뒤 서서히 꺼지는 밝기(0~1)를 돌려줌
+  var MW_MS = 7000, MW_GO = 3600, DUST = [];
+  (function () { var r = rng(77); for (var i = 0; i < 260; i++) DUST.push({ u: r() - .5, v: (r() - .5) * (r() < .7 ? .5 : 1), b: .3 + r() * .7, s: r() < .1 ? 1.6 : 1 }); })();
+  function milky(g, t, W, H, sk, Q) {
+    var el = REDUCE ? MW_GO * .55 : ((t - PLAY.t0) % MW_MS + MW_MS) % MW_MS;
+    var K = .55, span = W + H * K + 240, v = span / MW_GO, pos = -120 - H * K + el * v;   // 띠 자리 = x + y·K
+    var out = Q.map(function (q) {
+      var tp = (pos - (q.x + q.y * K)) / v;                       // 띠가 지나간 지 몇 ms
+      return tp >= 0 ? Math.max(0, 1 - tp / 2600) * .8 : Math.max(0, 1 + tp / 260) * .8;
+    });
+    if (el > MW_GO) return out;
+    // 띠: 축에 수직인 방향으로 퍼진 안개 + 별가루
+    var nx = 1 / Math.hypot(1, K), ny = K / Math.hypot(1, K), cxp = pos * nx * nx, cyp = pos * nx * ny;
+    var fade = Math.min(1, el / 400, (MW_GO - el) / 400);
+    g.save(); g.globalCompositeOperation = sk.dark ? 'lighter' : 'source-over';
+    g.translate(cxp, cyp); g.rotate(Math.atan2(ny, nx));
+    var bw = 90, hz = g.createLinearGradient(-bw, 0, bw, 0);
+    var col = sk.dark ? '180,190,255' : '255,255,255', ha = (sk.dark ? .26 : .45) * fade;
+    hz.addColorStop(0, 'rgba(' + col + ',0)'); hz.addColorStop(.5, 'rgba(' + col + ',' + ha.toFixed(3) + ')'); hz.addColorStop(1, 'rgba(' + col + ',0)');
+    g.fillStyle = hz; g.fillRect(-bw, -span, bw * 2, span * 2);
+    DUST.forEach(function (d, i) {
+      var a = d.b * fade * (1 - Math.abs(d.v)) * (.7 + .3 * Math.sin(t / 300 + i));
+      g.fillStyle = 'rgba(' + (sk.dark ? '235,238,255' : '255,255,255') + ',' + a.toFixed(2) + ')';
+      g.fillRect(d.v * bw * 1.2, d.u * span * 1.6, d.s, d.s);
+    });
+    g.restore();
+    return out;
+  }
   function sky(cv, t) {
     var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
@@ -335,7 +364,23 @@
     LASTQ.set(cv, { Q: Q, lit: lit });
     var todayStar = wk && st && shown >= st ? ORDER[st - 1] : -1;
     var bright = !sk.dark;
-    EDGES.forEach(function (e) {
+    // 별이 하나도 없을 때 — 은하수가 별자리를 훑고 지나가며 완성될 모양을 흐릿하게 (12/12 여덟째 가르시아 "아직 안 채운 사람도 어떤 식으로 되는지 알게")
+    var mw = st === 0 ? milky(g, t, W, H, sk, Q) : null;
+    if (mw) {
+      EDGES.forEach(function (e) {
+        var a2 = Math.min(mw[e[0]], mw[e[1]]); if (a2 < .02) return;
+        g.strokeStyle = (bright ? 'rgba(255,255,255,' : 'rgba(255,232,180,') + (a2 * .6).toFixed(2) + ')'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(Q[e[0]].x, Q[e[0]].y); g.lineTo(Q[e[1]].x, Q[e[1]].y); g.stroke();
+      });
+      Q.forEach(function (q, j) {
+        var a3 = mw[j]; if (a3 < .02 || j === 12) return;
+        var gl3 = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 10 * q.f);
+        gl3.addColorStop(0, 'rgba(255,240,200,' + (a3 * .6).toFixed(2) + ')'); gl3.addColorStop(1, 'rgba(255,240,200,0)');
+        g.fillStyle = gl3; g.beginPath(); g.arc(q.x, q.y, 10 * q.f, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,' + a3.toFixed(2) + ')'; g.beginPath(); g.arc(q.x, q.y, 2.2 * q.f, 0, 7); g.fill();
+      });
+    }
+    if (!mw) EDGES.forEach(function (e) {
       var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
       g.strokeStyle = on ? (bright ? 'rgba(255,255,255,.42)' : 'rgba(255,226,160,.32)') : (bright ? 'rgba(255,255,255,.18)' : 'rgba(190,200,255,.1)');
       g.lineWidth = on ? 1.1 : .8; g.setLineDash(on ? [] : [3, 5]);
@@ -344,7 +389,7 @@
     g.setLineDash([]);
     Q.forEach(function (q, j) {
       if (!lit[j]) {
-        var first = st === 0 && j === 12; if (!first && ORDER.indexOf(j) < st) return;   // 켜질 차례를 기다리는 별은 아직 안 그림
+        var first = st === 0 && j === 12; if (!first && (st === 0 || ORDER.indexOf(j) < st)) return;   // 0개면 코 자리만, 나머지는 은하수가 보여 줌   // 켜질 차례를 기다리는 별은 아직 안 그림
         var pulse = first ? 0.5 + 0.5 * Math.sin(t / 380) : 0;
         g.fillStyle = bright ? 'rgba(255,255,255,' + (.5 + pulse * .5) + ')' : 'rgba(200,208,255,' + (.35 + pulse * .6) + ')';
         g.beginPath(); g.arc(q.x, q.y, first ? 3 + pulse * 3 : 1.6, 0, 7); g.fill();
