@@ -93,7 +93,33 @@
     '.tabbar-beta{position:absolute;top:-10px;left:10px;padding:1px 7px;border-radius:999px;pointer-events:none;' +
       'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border:1.5px solid var(--panel-border,#e6d6c1);' +
       'font:800 10px/1.4 Pretendard,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:.06em;}';
-  style.textContent = common + softCss;
+  // 유리 알약(12/12 가르시아 명상 앱 그림 "탭 구분을 반영하면" → "네 탭 다 해 보자"): 화면 끝에서 띄운 둥근 유리 막대 —
+  // 뒤 화면이 막대 아래까지 이어지고, 지금 탭은 포인트 색 면 대신 조금 더 밝은 알약이 살짝 올라옴. 글자 크기는 그대로(50대 기준).
+  // 테마가 지금 탭을 칠하는 규칙(theme.js)보다 앞서도록 #wtb로 씀. 모노 모양(작은 모서리)은 모서리만 작게.
+  // 어두운 바탕(블랙 테마·[산책] 밤하늘 — html.tb-night)은 남색 유리, [산책] 낮 하늘(html.tb-sky)은 흰 유리.
+  var glassCss =
+    ':root{--tabbar-h:calc(' + (72 + bandH) + 'px + env(safe-area-inset-bottom, 0px));}' +
+    '.tabbar-wrap{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column;gap:6px;pointer-events:none;}' +
+    '.tabbar-wrap > *{pointer-events:auto;}' +
+    '.sample-band,.live-band{border-radius:999px;border:0;box-shadow:0 4px 14px rgba(0,0,0,.14);}' +
+    '#wtb{--tb-glass:color-mix(in srgb, var(--panel,#fffaf3) 72%, transparent);--tb-edge:color-mix(in srgb, var(--ink,#2c2018) 12%, transparent);' +
+      '--tb-pill:color-mix(in srgb, var(--panel,#fffaf3) 55%, #fff);--tb-ink:var(--ink,#2c2018);--tb-soft:var(--ink-soft,#6b5d4e);' +
+      'height:62px !important;padding:5px !important;border:1px solid var(--tb-edge) !important;border-radius:31px !important;' +
+      'background:var(--tb-glass) !important;-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);' +
+      'box-shadow:0 8px 24px rgba(0,0,0,.16);}' +
+    '@supports not (background: color-mix(in srgb, red 50%, blue)){#wtb{--tb-glass:rgba(255,250,243,.82);--tb-pill:#fff;--tb-edge:rgba(0,0,0,.1);}}' +
+    'html.tb-sky #wtb{--tb-glass:rgba(255,255,255,.5);--tb-pill:rgba(255,255,255,.82);--tb-edge:rgba(255,255,255,.7);--tb-ink:#1d2440;--tb-soft:#3b4466;}' +
+    'html.tb-night #wtb,html[data-palette="black"] #wtb{--tb-glass:rgba(20,24,60,.5);--tb-pill:rgba(255,255,255,.16);--tb-edge:rgba(255,255,255,.14);--tb-ink:#f3ecd9;--tb-soft:rgba(243,236,217,.72);}' +
+    '#wtb a{max-width:none;border-radius:26px;color:var(--tb-soft) !important;font-weight:600 !important;}' +
+    '#wtb a[aria-current="page"]{color:var(--tb-ink) !important;font-weight:800 !important;}' +
+    '#wtb a[aria-current="page"]::before{inset:0 !important;border-radius:26px !important;border:0 !important;background:var(--tb-pill) !important;' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.12) !important;}' +
+    '#wtb a[aria-current="page"] svg{color:var(--tb-ink) !important;}' +
+    '#wtb a[aria-current="page"] .tb-line{fill:var(--tb-pill) !important;}' +
+    '#wtb a:not([aria-current="page"]) .tb-fill{display:none !important;}' +
+    'html[data-palette="mono"] #wtb{border-radius:14px !important;}html[data-palette="mono"] #wtb a,html[data-palette="mono"] #wtb a[aria-current="page"]::before{border-radius:10px !important;}' +
+    '#wtb .tabbar-beta{top:-9px;left:16px;}';
+  style.textContent = common + softCss + glassCss;
   document.head.appendChild(style);
 
   // 산책 중 띠 — "● 산책 중 · N분 · 돌아가기 ›", 누르면 그 산책 화면으로
@@ -121,6 +147,7 @@
   function build() {
     var nav = document.createElement('nav');
     nav.className = 'tabbar';
+    nav.id = 'wtb';
     nav.setAttribute('aria-label', '주요 화면');
     var beta = document.createElement('span');
     beta.className = 'tabbar-beta';
@@ -171,7 +198,7 @@
       if (now && !lb) wrap.insertBefore(liveBand(now), nav);
       else if (!now && lb) { clearInterval(lb.__tick); lb.parentNode.removeChild(lb); }
       else if (now && lb) { lb.href = now.href; lb.__start = now.startedAt; lb.__draw(); }
-      document.documentElement.style.setProperty('--tabbar-h', 'calc(' + (58 + (sampleOn ? 28 : 0) + (now ? 36 : 0)) + 'px + env(safe-area-inset-bottom, 0px))');
+      document.documentElement.style.setProperty('--tabbar-h', 'calc(' + (72 + (sampleOn ? 28 : 0) + (now ? 36 : 0)) + 'px + env(safe-area-inset-bottom, 0px))');
     });
     wrap.appendChild(nav);
     document.body.appendChild(wrap);

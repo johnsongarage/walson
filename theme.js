@@ -54,7 +54,13 @@
       bg: '#f6eedb', panel: '#fffdf8', panelBorder: '#e7dbc3', ink: '#2c2018', inkSoft: '#6b5a46',
       // 포인트(--accent)는 밤하늘 남색(12/10 가르시아 "남아 있는 갈색도 바꿔줘 — 어울리는 톤 추천": 예전 녹슨 갈색 #8a4a1c는 글씨 진갈색과 겹쳐 묻힘 →
       // 별·하늘 화면의 남색 계열로 — 크림 위 8.6:1, 흰 글씨 9:1, 노랑 면과 보색이라 또렷)
-      accent: '#33427a', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' }
+      accent: '#33427a', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' },
+    // 왈슨 카툰(12/12 가르시아 "지금은 너무 단순 모던 — 아기자기함이 드러나게" → 시안 ui-cartoon-sian.html → "다른 테마로 올려놔봐"):
+    // 방 그림체(소프트 카툰)에 맞춘 틀 — 진갈색 2px 테 · 둥근 모서리 · 눌리는 버튼(아래 그림자) · 종이 결 바탕 · 제목은 주아(Jua, OFL) · 탭 아이콘 꽉 채움.
+    // 색은 왈슨 모노와 같은 계열(크림 · 노랑 · 진갈색). 모양 규칙은 아래 T 블록
+    toon: { label: '왈슨 카툰', desc: '크림 · 노랑 · 진갈색 테', flat: true,
+      bg: '#f6eedb', panel: '#fffaf0', panelBorder: '#e2cfae', ink: '#3b2a1e', inkSoft: '#6e5945',
+      accent: '#33427a', accentTint: '#fdeec2', hl: '#f6c34a', hlInk: '#3b2a1e', line: '#4a3426', shadowRgb: '74, 52, 38' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
@@ -340,6 +346,45 @@
       W + ' .leaflet-tile-pane,' + W + ' .maplibregl-canvas,' + W + ' .leaflet-layer canvas{filter:grayscale(1) sepia(.35) contrast(1.02);}';
   }
 
+  // 왈슨 카툰(12/12) — 모든 화면 공통 모양만(화면마다 박힌 것은 손대지 않음). TT는 위 H 규칙(h1 굵기 800 등)보다 세게
+  {
+    var T = 'html[data-palette="toon"]', TT = 'html[data-palette="toon"][data-palette][data-page]';
+    var TOON_FONT = "'Jua', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important";
+    var TMAIN = ['.btn-main', '.btn-primary', '.btn-save', '.report-btn', '.big', '.btn.main', '.row button.go', '.dk-btn', '.wf-save', '.sx-go', '.sr-again'];
+    css +=
+      T + '.has-pattern body,' + T + ' body{background-image:radial-gradient(rgba(120, 90, 50, .08) 1px, transparent 1.3px) !important;background-size:14px 14px !important;background-repeat:repeat !important;}' +
+      // 제목 — 둥근 글꼴(굵기는 하나뿐이라 400)
+      TT + ' h1,' + TT + ' .panel>h2,' + TT + ' .q>h2,' + TT + ' .card>h2,' + TT + ' .who-name' +
+        '{font-family:' + TOON_FONT + ';font-weight:400 !important;letter-spacing:0 !important;}' +
+      // 판 — 진갈색 2px 테 · 둥근 모서리 · 아래로 깔린 그림자
+      TT + ' .panel,' + TT + ' .card,' + TT + ' .q,' + TT + ' .got,' + TT + ' .poop-cal,' + TT + ' .mode' +
+        '{border:2px solid var(--line) !important;border-radius:18px !important;box-shadow:0 4px 0 rgba(74, 52, 38, .2) !important;}' +
+      // 주 버튼 — 눌리는 버튼(아래 그림자 4px, 누르면 내려앉음), 글씨는 둥근 글꼴
+      TT + ' ' + TMAIN.join(',' + TT + ' ') +
+        '{background:var(--hl) !important;color:var(--hl-ink) !important;border:2px solid var(--line) !important;border-radius:16px !important;box-shadow:0 4px 0 var(--line) !important;' +
+        'font-family:' + TOON_FONT + ';font-weight:400 !important;letter-spacing:0 !important;}' +
+      TT + ' ' + TMAIN.join(':active,' + TT + ' ') + ':active{transform:translateY(4px) !important;box-shadow:0 0 0 var(--line) !important;filter:none !important;}' +
+      // 고른 것
+      T + ' .opts button[aria-pressed="true"],' + T + ' .format button[aria-pressed="true"],' + T + ' .theme-opt[aria-pressed="true"],' + T + ' .chip[aria-pressed="true"],' + T + ' .chips button[aria-pressed="true"]' +
+        '{border:2px solid var(--line) !important;box-shadow:0 2px 0 var(--line) !important;}' +
+      T + ' .bar>i{box-shadow:inset 0 0 0 2px var(--line) !important;}' +
+      // 탭 막대 — 위 모서리 둥글게, 안 고른 탭 아이콘도 옅게 채움(지금 탭 칸은 다른 테마와 같은 모양 — 12/12 가르시아 "탭버튼은 버튼 효과 빼줘, 글씨 간격 깨지니까")
+      T + ' .tabbar{border-top:2px solid var(--line) !important;border-radius:22px 22px 0 0;}' +
+      T + ' .tabbar a:not([aria-current="page"]) .tb-fill{display:inline;fill:#ead7b4;}' +
+      T + ' .tabbar a:not([aria-current="page"]) .tb-line{fill:var(--panel);}' +
+      T + ' .tabbar-beta{border:2px solid var(--line) !important;}' +
+      // 보조 버튼·고르는 칸(워킹패스 인사 신호·QR 교환 등)도 같은 테
+      TT + ' .btn-secondary,' + TT + ' .sigs button,' + TT + ' .qs-seg' +
+        '{border:2px solid var(--line) !important;border-radius:16px !important;box-shadow:0 3px 0 var(--line) !important;}' +
+      TT + ' .sigs button[aria-pressed="true"]{background:var(--accent-tint) !important;}' +
+      // [아지트] 방 칸·방 위 단추·아래 산책 한 줄
+      T + '[data-page="azit"] .stage{border:2px solid var(--line) !important;border-radius:22px !important;box-shadow:0 5px 0 rgba(74, 52, 38, .22) !important;}' +
+      T + '[data-page="azit"] :is(.cafebtn,.vtbtn,.fullbtn,.lightbtn,.wholebtn,.minebtn,.fulledit,.edfab,.giftbtn,.snapbtn,.addbtn,.signbtn)' +
+        '{border:2px solid var(--line) !important;box-shadow:0 3px 0 var(--line) !important;}' +
+      T + '[data-page="azit"] .walkline{background:var(--panel);border:2px solid var(--line);border-radius:18px;box-shadow:0 3px 0 rgba(74, 52, 38, .2);padding-left:10px;padding-right:12px;}' +
+      T + '[data-page="azit"] .wl-house{color:var(--accent) !important;font-weight:700 !important;}';
+  }
+
   var st = document.createElement('style');
   st.id = 'walson-theme';
   st.textContent = css;
@@ -370,6 +415,15 @@
   }
   if (key === 'mono' || PALETTES[key].mono) monoFiles();
 
+  // 왈슨 카툰 제목 글꼴(주아) — 카툰일 때만
+  function toonFont() {
+    if (document.getElementById('walson-toon-font')) return;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.id = 'walson-toon-font'; l.href = 'https://fonts.googleapis.com/css2?family=Jua&display=swap';
+    document.head.appendChild(l);
+  }
+  if (key === 'toon') toonFont();
+
   // 제목·숫자 글꼴(Black Han Sans) — 화면에 없으면 붙인다
   if (!document.querySelector('link[href*="Black+Han+Sans"]')) {
     var lk = document.createElement('link');
@@ -397,6 +451,7 @@
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
       key = k;
       if (k === 'mono' || PALETTES[k].mono) monoFiles();
+      if (k === 'toon') toonFont();
       apply(k);
       applyTint();
       paintMeta(k);

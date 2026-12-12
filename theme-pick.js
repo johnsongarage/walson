@@ -79,7 +79,7 @@
       addCss();
       var wrap = el('div', 'tp' + (opt.big ? ' tp-big' : opt.small ? ' tp-small' : ''));
       var grid = el('div', 'tp-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '화면 색 — 바탕 · 포인트 · 글씨');
-      Object.keys(T.palettes).filter(function (k) { return !T.palettes[k].custom; }).sort(function (a, b) { return (b === 'wmono') - (a === 'wmono'); }).concat(['custom'])   /* 왈슨 모노(기본)가 맨 앞 */.forEach(function (k) {
+      Object.keys(T.palettes).filter(function (k) { return !T.palettes[k].custom; }).sort(function (a, b) { var R = { wmono: 2, toon: 1 }; return (R[b] || 0) - (R[a] || 0); }).concat(['custom'])   /* 왈슨 모노(기본) · 왈슨 카툰이 맨 앞 */.forEach(function (k) {
         var b = el('button', 'tp-opt'); b.type = 'button'; b.setAttribute('data-pal', k);
         grid.appendChild(b);
       });
