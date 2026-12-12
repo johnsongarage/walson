@@ -625,11 +625,11 @@
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
     margin: 0; padding: 6px 0 10px; }
   .show-bar .rooms::-webkit-scrollbar { display: none; }
-  .show-bar .room-chip { flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  .show-bar .room-chip { flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0;
     min-height: 58px; padding: 6px 6px; scroll-snap-align: start; scroll-snap-stop: always; line-height: 1.15; color: var(--ink); }
   .show-bar .room-chip .toc-pic { height: 26px; margin-bottom: -2px; }
   .show-bar .room-chip .toc-sol { width: 26px; height: 26px; }
-  .show-bar .room-chip b { font-size: 14px; font-weight: 800; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+  .show-bar .room-chip b { font-size: 14px; font-weight: 800; text-align: center; word-break: keep-all; overflow-wrap: anywhere; min-height: 2.3em;   /* 한 줄 이름도 두 줄 자리 — 칸마다 아이콘·글자 높이가 같게(12/12) */
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #rooms .room-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--hl), 0 1px 1px color-mix(in srgb, var(--toc-sh) 18%, transparent); background: var(--accent-tint); }
   .toc-pic.sw i { width: 8px; height: 18px; border: 1.5px solid var(--line); border-radius: 2px; }
@@ -934,7 +934,7 @@
 
 </style>
 <script src="store.js?v=4"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=38"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=39"></script>
 <script src="site-config.js?v=15"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
@@ -3878,7 +3878,7 @@
       fitWhole = Math.min(1, vw / RW, vh / (RY1 - (tall ? TALL_Y0 : RY0)));   // 12/09 [방 전체] — 1배 기준 방이 다 들어가는 배율
       if (zoom > 1) {   // 방 화면 +−(12/04) — 전체 보기와 같은 길: 칸 크기는 그대로, 보는 범위만 좁혀 크게
         if (kCss) { kCss *= zoom; vw = vw / zoom; vh = vh / zoom; }
-        else { var z3 = Math.min(14, Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }
+        else { var z3 = Math.min(14, TOUCH ? z * zoom : Math.max(Math.round(z) + 1, Math.round(z * zoom))); vw = vw * z / z3; vh = vh * z / z3; z = z3; }   // 휴대폰은 소수 그대로(12/12 — 정수로 올리면 키 낮은 폰은 1.2배가 1.5배 넘게 당겨짐, 원본이 매끈해 정수가 지킬 점 없음)
       }
     }
     // 줄여 보기(12/06 가르시아 "−로 지금보다 한 단계 더 멀리서 — 아지트가 확장되면 더 절실 · 줌아웃하면 소품이 깨져 보이는 문제"):
@@ -7273,7 +7273,9 @@
     return playOnly() && !full && !SHOP && !TOUR_ON && !/[?&](first|meme|play|tour|arttry|dogk)=/.test(location.search)
       && !!$('firstcard') && $('firstcard').hidden;
   }
-  function rvTarget() { return RV === 'dog' ? DOG_Z : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
+  // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
+  function dogZ() { return innerHeight < 720 ? 1.2 : DOG_Z; }
+  function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
   function rvCenter() { return { x: XC, y: (TALL_Y0 + RY1) / 2 }; }
   function rvSync(anim) {

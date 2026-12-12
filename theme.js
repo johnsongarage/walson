@@ -445,6 +445,8 @@
 (function () {
   if (window.WalsonBusy) return;
   var css = 'a,button,[role="button"],summary,label{touch-action:manipulation;}' +
+    // 한국어는 낱말 단위로 줄바꿈(12/12 — "파 / 일"처럼 낱말 가운데서 꺾이던 것), 넘치는 긴 낱말만 끊음
+    'body{word-break:keep-all;overflow-wrap:break-word;}' +
     'button:not(:disabled):active,[role="button"]:active,a[href]:active,summary:active{filter:brightness(0.86);}' +
     '#walson-busy{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483646;pointer-events:none;opacity:0;' +
       'background:var(--hl,#f2b52f);box-shadow:0 0 0 1px rgba(0,0,0,0.08);transition:opacity .15s;}' +
