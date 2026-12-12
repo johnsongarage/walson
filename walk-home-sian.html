@@ -165,6 +165,7 @@
   <p><b>12/12 열셋째</b> — 별 0개 별무리는 지그재그 대신 바깥 테두리를 한 번에 쭉 그린 뒤, 얼굴 점 셋을 마무리로 콕콕.</p>
   <p><b>12/12 열넷째</b> — 아우 글씨는 빼고(소리 선·신호만), 그림자 강아지는 2/3 크기로.</p>
   <p><b>12/12 열다섯째</b> — 와이파이 물결은 빼고, 입 위로 짧은 직선 셋이 위를 향해 두 번 깜빡.</p>
+  <p><b>12/12 열여섯째</b> — 별무리를 조금 느리게, 별과 별 사이를 동그랗게 한 바퀴씩 말며 나아가요.</p>
   <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째·열한째</b> — 별이 0개면 7초마다 반짝이는 별무리가 완성될 별들을 지그재그로 빠르게 훑고 지나가며, 지나간 별·선이 잠깐 켜졌다 꺼져요(위 별 [0]).</p>
@@ -330,7 +331,7 @@
   // 별무리 — 반짝이는 별가루 한 무리가 완성될 별들을 지그재그(켜질 차례 ORDER)로 빠르게 훑고 지나감, 7초마다
   // (12/12 열한째 가르시아 "띠가 아니라 반짝이는 별무리들이 완성될 별들을 지그재그로 빠르게 훑고 지나가는 연출")
   // 점마다 무리가 지나간 뒤 서서히 꺼지는 밝기(0~1)를 돌려줌
-  var MW_MS = 7000, MW_SEG = 170, SWARM = [], swLast = 0;
+  var MW_MS = 8500, MW_SEG = 280, SWARM = [], swLast = 0;
   // 그리는 차례: 바깥 테두리(0→11)를 한 번에 쭉 → 얼굴 점(12·13·14)은 마무리로 콕콕
   // (12/12 열셋째 가르시아 "지그재그 말고 바깥 테두리부터 그리고 포인트만 마무리로 콕콕 — 연결된 뒤를 떠올리기 쉽게")
   var MW_LINE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MW_TAP = [12, 13, 14], MW_HOP = 160, MW_GAP = 420;
@@ -338,7 +339,7 @@
   function swarmAt(x, y, n, spread, burst) {
     for (var i = 0; i < n; i++) { var an = Math.random() * 7, sp = burst ? .04 + Math.random() * .06 : 0;
       SWARM.push({ x: x + (Math.random() - .5) * spread, y: y + (Math.random() - .5) * spread, vx: burst ? Math.cos(an) * sp : (Math.random() - .5) * .03, vy: burst ? Math.sin(an) * sp : (Math.random() - .5) * .03 + .01,
-        life: 0, max: 500 + Math.random() * 700, s: Math.random() < .18 ? 2.6 : 1 + Math.random(), ph: Math.random() * 6 }); }
+        life: 0, max: 900 + Math.random() * 900, s: Math.random() < .18 ? 2.6 : 1 + Math.random(), ph: Math.random() * 6 }); }
   }
   function glowAt(g, x, y, r, a) {
     var hg = g.createRadialGradient(x, y, 0, x, y, r);
@@ -353,9 +354,12 @@
     // 테두리 — 무리 머리가 별에서 별로 쭉(살짝 휘며)
     if (el < go + 120) {
       var e = Math.min(go - .01, el), k = Math.floor(e / MW_SEG), f = (e - k * MW_SEG) / MW_SEG, ff = f * f * (3 - 2 * f);
-      var A = Q[MW_LINE[k]], B = Q[MW_LINE[k + 1]], nx = -(B.y - A.y), ny = B.x - A.x, bend = Math.sin(ff * Math.PI) * .1;
-      var hx = A.x + (B.x - A.x) * ff + nx * bend, hy = A.y + (B.y - A.y) * ff + ny * bend;
-      swarmAt(hx, hy, 9, 14); glowAt(g, hx, hy, 22, .9);
+      // 구간마다 동그랗게 한 바퀴 말며 나아감(12/12 열여섯째 가르시아 "동그랗게 만들면서 나가게" — 고리는 늘 위쪽으로)
+      var A = Q[MW_LINE[k]], B = Q[MW_LINE[k + 1]], L = Math.hypot(B.x - A.x, B.y - A.y) || 1, ux = (B.x - A.x) / L, uy = (B.y - A.y) / L;
+      var px = -uy, py = ux; if (py > 0) { px = -px; py = -py; }
+      var R = Math.max(7, Math.min(16, L / (2 * Math.PI) * 1.7)), w = f * 2 * Math.PI, al = f * L - R * Math.sin(w), pe = R * (1 - Math.cos(w));
+      var hx = A.x + ux * al + px * pe, hy = A.y + uy * al + py * pe;
+      swarmAt(hx, hy, 7, 5); glowAt(g, hx, hy, 18, .85);
     }
     // 얼굴 점 — 앞 점에서 톡 뛰어올라 콕, 닿으면 반짝 터짐
     MW_TAP.forEach(function (j, i) {
