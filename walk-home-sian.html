@@ -51,10 +51,15 @@
   .hero .top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px 18px; color: var(--hInk); }
   .hero .top h1 { margin: 0; font-size: 22px; font-weight: 800; font-family: var(--disp); letter-spacing: -0.01em; }
   .hero .top svg { width: 26px; height: 26px; }
-  .hero .bal { position: absolute; left: 18px; top: 56px; color: var(--hInk); display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+  .hero .bal { position: absolute; left: 12px; top: 50px; padding: 6px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--hInk); display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
   .hero .bal i { font-style: normal; font-size: 18px; color: #ffd66e; text-shadow: 0 0 8px rgba(255, 214, 110, .8); }
   .hero .bal b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
   .hero .bal span { font-size: 16px; font-weight: 600; opacity: .7; }
+  .hero .baltip { position: absolute; left: 16px; top: 98px; max-width: 250px; padding: 9px 13px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glassB);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hInk); font-size: 14px; font-weight: 700; line-height: 1.4; word-break: keep-all;
+    opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  .hero .baltip small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .75; }
+  .hero .baltip.on { opacity: 1; transform: none; }
     .hero .today { position: absolute; left: 16px; bottom: 136px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
   .hero .first { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 
@@ -155,6 +160,7 @@
 <div class="note">
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
+  <p><b>12/12 여섯째</b> — 뒷자리는 별자리 완성까지 필요한 수(/ 8, 완성 뒤엔 다 잇는 / 15). 숫자를 누르면 설명이 떠요.</p>
   <p><b>12/12 넷째</b> — 이번 주는 버튼 판 안에 요일 일곱만(걸은 날 별 · 오늘 아직이면 점선). 글은 없어요. 서랍엔 12월 달력만.</p>
   <p>탭을 더하지 않고 <b>[산책] 탭 위 절반</b>을 하늘 한 장으로. 하늘색은 지금 시각대로 바뀌고(위 막대로 시간대를 골라 볼 수 있음), 이 달 별자리가 천천히 돌며 오늘 뜬 별만 반짝입니다. 하늘 위 글은 오른쪽 위 판과 오늘 한 줄 둘뿐, 하늘을 누르면 3D 하늘로. 큰 버튼은 [산책 나가기] 하나.</p>
 </div>
@@ -211,7 +217,11 @@
     var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
     var hInk = sk.dark ? '#f3ecd9' : '#1d2440', glass = sk.dark ? 'rgba(20,24,60,.42)' : 'rgba(255,255,255,.55)', glassB = sk.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.7)';
     // 12/12 다섯째(가르시아 "산책만 남겨 · 11 stars / 30 이렇게") — 문장 없이 숫자만, 분모는 이 달 날 수
-    var bal = '<i>✦</i><b>' + st + '</b><span> / 31</span>';
+    // 12/12 여섯째(가르시아 "뒷자리는 몇 개를 채워야 별자리가 되는지 · 누르면 설명") — 완성 전엔 / 8, 완성 뒤엔 다 잇는 / 15
+    var goal = st < 8 ? 8 : 15;
+    var tip = st < 8 ? '별 8개가 모이면 별자리가 완성돼요' + (st ? '<br>' + (8 - st) + '개 남았어요' : '')
+      : st < 15 ? '별자리 완성!<br>15개면 별자리를 다 이어요' : '별자리를 다 이었어요 ✦';
+    var bal = '<button class="bal" type="button"><i>✦</i><b>' + st + '</b><span> / ' + goal + '</span></button><div class="baltip">' + tip + '<small>산책 한 번(5분 넘게)에 별 하나</small></div>';
     var days = ['월', '화', '수', '목', '금', '토', '일'], on = st === 0 ? 0 : 4;
     var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/></svg>';
     var week = days.map(function (d, i) {   // 오늘 = 토(12/12)
@@ -226,7 +236,7 @@
     return '<div class="phone ' + S.th + '"><div class="scroll">' +
       '<div class="hero" style="--hInk:' + hInk + ';--glass:' + glass + ';--glassB:' + glassB + '" title="누르면 3D 하늘(sky.html)"><canvas></canvas>' +
       '<div class="top"><h1>산책</h1>' + GEAR + '</div>' +
-      '<div class="bal">' + bal + '</div>' +
+      bal +
       (st === 0 ? '<div class="first">코 자리에 첫 별이 떠요</div>' : '') +
       '<div class="quick"><div class="wk7">' + week + '</div><button>' + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><button>다녀왔어요</button></div></div>' +
       '</div><div class="sheet"><div class="grip">12월 기록 <i>˄</i></div>' +
@@ -356,6 +366,12 @@
     });
     [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp']].forEach(function (p) {
       document.querySelectorAll('.sx [data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[p[0]]) === String(S[p[1]])); });
+    });
+    document.querySelectorAll('.hero .bal').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation(); var tp = b.nextElementSibling; tp.classList.toggle('on');
+        clearTimeout(tp._t); tp._t = setTimeout(function () { tp.classList.remove('on'); }, 3200);
+      });
     });
     document.querySelectorAll('.sheet .grip').forEach(function (gr) { gr.addEventListener('click', function () { gr.parentNode.classList.toggle('open'); }); });
     PLAY.t0 = performance.now() + 500;
