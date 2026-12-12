@@ -368,10 +368,8 @@
       T + ' .opts button[aria-pressed="true"],' + T + ' .format button[aria-pressed="true"],' + T + ' .theme-opt[aria-pressed="true"],' + T + ' .chip[aria-pressed="true"],' + T + ' .chips button[aria-pressed="true"]' +
         '{border:2px solid var(--line) !important;box-shadow:0 2px 0 var(--line) !important;}' +
       T + ' .bar>i{box-shadow:inset 0 0 0 2px var(--line) !important;}' +
-      // 탭 막대 — 위 모서리 둥글게, 지금 탭은 노란 알약이 살짝 뜸, 안 고른 탭 아이콘도 옅게 채움
+      // 탭 막대 — 위 모서리 둥글게, 안 고른 탭 아이콘도 옅게 채움(지금 탭 칸은 다른 테마와 같은 모양 — 12/12 가르시아 "탭버튼은 버튼 효과 빼줘, 글씨 간격 깨지니까")
       T + ' .tabbar{border-top:2px solid var(--line) !important;border-radius:22px 22px 0 0;}' +
-      T + ' .tabbar a[aria-current="page"]::before{border:2px solid var(--line);box-shadow:0 3px 0 var(--line);border-radius:16px;inset:3px 6px 7px;}' +
-      T + ' .tabbar a[aria-current="page"]{transform:translateY(-2px);}' +
       T + ' .tabbar a:not([aria-current="page"]) .tb-fill{display:inline;fill:#ead7b4;}' +
       T + ' .tabbar a:not([aria-current="page"]) .tb-line{fill:var(--panel);}' +
       T + ' .tabbar-beta{border:2px solid var(--line) !important;}' +
