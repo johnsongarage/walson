@@ -71,9 +71,11 @@
   var ink = sk.dark ? '#f3ecd9' : '#1d2440', glass = sk.dark ? 'rgba(20,24,60,.42)' : 'rgba(255,255,255,.55)', glassB = sk.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.7)';
   var css = document.createElement('style');
   css.textContent =
-    'body.wsh-on{padding-bottom:0 !important;background:rgb(' + sk.bot + ');}' +
+    // 12/13 가르시아 "12월 기록 글씨가 위로 밀려 위아래로 조금 스크롤" — body 위 여백(18px)만큼 하늘이 내려가 아래 '12월 기록'이 버튼 판에 붙고 화면이 넘쳤다: 위 여백 0, 탭 화면은 스크롤 없이(서랍은 제 안에서 스크롤)
+    'body.wsh-on{padding-top:0 !important;padding-bottom:0 !important;background:rgb(' + sk.bot + ');}' +
+    'html.wsh-lock,html.wsh-lock body{overflow:hidden;overscroll-behavior:none;}' +
     'body.wsh-on #today,body.wsh-on #summary .skyhome{display:none !important;}' +
-    '.wsh{position:relative;height:100vh;height:100dvh;min-height:560px;overflow:hidden;color:' + ink + ';--glass:' + glass + ';--glassB:' + glassB + ';-webkit-tap-highlight-color:transparent;}' +
+    '.wsh{position:relative;height:100vh;height:100dvh;min-height:480px;overflow:hidden;color:' + ink + ';--glass:' + glass + ';--glassB:' + glassB + ';-webkit-tap-highlight-color:transparent;}' +
     '.wsh > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;}' +
     '.wsh .who{position:absolute;left:0;right:0;top:0;margin:0 !important;padding:calc(18px + env(safe-area-inset-top, 0px)) 18px 0 !important;background:none !important;border:0 !important;box-shadow:none !important;display:flex;align-items:center;justify-content:space-between;z-index:2;}' +
     '.wsh .who .who-h{color:' + ink + ' !important;margin:0;}' +
@@ -115,7 +117,7 @@
     'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{color:' + ink + ';opacity:.85;}' +
     '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}';
   document.head.appendChild(css);
-  document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky');
+  document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky', 'wsh-lock');
 
   // ── 판 짓기 ──
   var hero = document.createElement('section');
