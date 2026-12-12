@@ -243,8 +243,10 @@
   var HOWL0 = REVEAL ? FILL_END + 1300 - 3000 : T0;   // ⑦ 처음 완성을 보는 날은 별이 다 켜지고 곧 아우   // 켜지는 차례는 이 세션 처음 볼 때(또는 별이 늘었을 때)만
 
   // 그림자 강아지 — 공용 옆모습 그림자(임시: 비글 카툰 옆모습을 그림자로 — 받은 그림이 오면 바꿔 끼움)
+  // 12/12 가르시아 "산책 아우 강아지 일단 내려줘" — 그림자 강아지·아우·혼잣말·별자리가 답하는 빛은 서랍 보기에서만(코드는 그대로)
+  var HOWL_ON = !!(window.WalsonDrawer && WalsonDrawer.on());
   var SIT = new Image(), STAND = new Image(), SHADOW = {};
-  SIT.src = 'icons/walk-home/howl_sit.png'; STAND.src = 'icons/walk-home/howl_stand.png';
+  if (HOWL_ON) { SIT.src = 'icons/walk-home/howl_sit.png'; STAND.src = 'icons/walk-home/howl_stand.png'; }
   var HEAD = { box: [0, 0, .5, .44], neck: [.36, .38], mouth: [.03, .33], up: .85 }, HOWL_MS = 24000;
   var QUIP = ['오늘도 산책 데리고 나갈 우리 주인 최고', '신발 소리 나면 바로 문 앞이야', '목줄… 어디 뒀더라', '어제 그 전봇대, 아직 내 냄새 있을까',
     '간식 주머니 챙기는 거 다 봤어', '주인 손은 언제나 따뜻해', '비 와도 난 괜찮은데', '오늘은 공원 쪽으로 가 볼까', '킁킁은 천천히 해야 제맛이지', '나 오늘 꼬리 컨디션 좋아'];
@@ -258,7 +260,7 @@
   function sm(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
   var howlOc = document.createElement('canvas');
   function howl(g, t, W, H, Q, target, qTop) {
-    if (!SIT.naturalWidth || !STAND.naturalWidth) return;
+    if (!HOWL_ON || !SIT.naturalWidth || !STAND.naturalWidth) return;
     var he = t - HOWL0 - 3000, n = REDUCE ? 0 : Math.floor(he / HOWL_MS), ht = REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS;
     var up = ht < 450 ? sm(ht / 450) : ht < 4300 ? 1 : ht < 4750 ? 1 - sm((ht - 4300) / 450) : 0;
     var hd = ht < 650 ? 0 : ht < 950 ? sm((ht - 650) / 300) : ht < 3000 ? 1 : ht < 3350 ? 1 - sm((ht - 3000) / 350) : 0;
@@ -394,7 +396,7 @@
     }
     g.restore();
   }
-  function howlAt(t) { var he = t - HOWL0 - 3000; return REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS; }
+  function howlAt(t) { if (!HOWL_ON) return 9e9; var he = t - HOWL0 - 3000; return REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS; }
   // 은하수(25일) — 한 번 그려 두고 다시 씀
   var GAL = null;
   function galaxyCv(W, H, cx, cy) {
