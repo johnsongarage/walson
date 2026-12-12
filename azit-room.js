@@ -860,6 +860,14 @@
     if (CURTAINS.indexOf(sr.curtain) <= 0) sr.curtain = '';
   });
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
+  // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
+  var VIBES = ['', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];
+  function cleanVibe(v) {
+    if (!v || typeof v !== 'object') return null;
+    var n = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x * 100) / 100)) : d; };
+    var o = { p: VIBES.indexOf(v.p) >= 0 ? v.p : '', s: n(v.s, 0, 1.6, 1), b: n(v.b, 0.7, 1.2, 1) };
+    return (!o.p && o.s === 1 && o.b === 1) ? null : o;
+  }
   var SKIES = ['', 'day', 'sunset', 'night', 'rain', 'snow'];   // 창밖 풍경 — 비·눈은 실제 날씨가 아니라 고른 것(위치를 안 보낸다)
   function loadState() {
     var s = WalsonStore.object(KEY) || {};
@@ -886,6 +894,7 @@
       sample: s.sample === true, sampleV: s.sampleV,
       curtain: CURTAINS.indexOf(s.curtain) > 0 ? s.curtain : '',
       curtainPat: CURTAIN_PATS.indexOf(s.curtainPat) > 0 ? s.curtainPat : '',
+      vibe: cleanVibe(s.vibe),   // 방 분위기(12/12) — null이면 원래 색
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       neonOff: s.neonOff === true,
@@ -902,6 +911,7 @@
     if (st.neonOff) o.neonOff = true;
     if (st.parkLampOn) o.parkLampOn = true;
     if (st.sky) o.sky = st.sky;
+    if (st.vibe) o.vibe = cleanVibe(st.vibe);
     if (st.wall) o.wall = st.wall;
     if (st.floor) o.floor = st.floor;
     if (st.dye && Object.keys(st.dye).length) o.dye = st.dye;
@@ -1090,7 +1100,7 @@
     byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
-    loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
+    VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
