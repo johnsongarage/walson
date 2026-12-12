@@ -4356,7 +4356,7 @@
   // 12/12 가르시아 "강아지가 넘어가는 경우 · 방석에 가려서 안 보이는 경우" — ① 방석·침대처럼 낮은 소품 위를 걷거나 서 있으면 그 소품이 몸을 덮었다(앉지 않으면 바닥 자리 순서라):
   // 발이 그 소품 그림 위면 소품 바로 다음에 그린다. ② 혼자 돌아다닐 곳·창가 자리가 큰 소품(소파·개집) 뒤에 잡혀 몸이 가려졌다: 갈 곳을 빈 칸·가려지지 않는 자리로 앞당긴다(freeSpot)
   var lastSprites = [];
-  function lowSpr(spr) { return !!(SEATS[spr] || LIE_ON.indexOf(spr) >= 0); }
+  function lowSpr(spr) { var wh = PIC_WH[spr]; return !!(SEATS[spr] || LIE_ON.indexOf(spr) >= 0) && !(wh && wh[1] > 40); }   // 12/12 가르시아 "치와와 또 소파 뒤로 가서 앉았네" — 소파·강아지 소파·벤치처럼 등받이가 높은 것(칸 높이 40점 넘음)은 낮은 소품이 아니다: 그 뒤는 가려지는 자리로 보고, 뒤에 선 강아지를 소파 앞에 그리지 않음
   function dogOnLow(things) {
     things.forEach(function (t) {
       if (!t.dog || t.dog.seat || t.z >= 1e5) return;
@@ -4379,10 +4379,12 @@
     return false;
   }
   function dogFree(q, side) {   // 12/12 이름 바꿈 — 아래 소품 자리 freeSpot(it)과 이름이 같아 그쪽이 덮어써서 강아지 자리가 false였다. side — 벽 앞 자리면 그 벽에서 멀어지는 쪽으로만
-    var c = q, G = navBuild();
-    if (G) { var c0 = navCell(G, q.i, q.j), t = navNear(G, c0); if (t && (t[0] !== c0[0] || t[1] !== c0[1])) c = { i: (t[0] + 0.5) * NAV_C, j: (t[1] + 0.5) * NAV_C }; }
-    c = clampFloor(c);
-    for (var k = 0; k < 10 && coveredAt(c); k++) c = clampFloor({ i: c.i + (side === 'R' ? 0 : 4), j: c.j + (side === 'L' ? 0 : 4) });
+    var G = navBuild(), snap = function (q2) {   // 소품 안이면 가장 가까운 빈 칸으로
+      if (G) { var c0 = navCell(G, q2.i, q2.j), t = navNear(G, c0); if (t && (t[0] !== c0[0] || t[1] !== c0[1])) q2 = { i: (t[0] + 0.5) * NAV_C, j: (t[1] + 0.5) * NAV_C }; }
+      return clampFloor(q2);
+    };
+    var c = snap(q), c1 = c;
+    for (var k = 0; k < 14 && coveredAt(c); k++) { c1 = clampFloor({ i: c1.i + (side === 'R' ? 0 : 4), j: c1.j + (side === 'L' ? 0 : 4) }); c = snap(c1); }   // 앞으로 당기며 — 소품 칸은 건너뜀(12/12)
     return c;
   }
   function render() {
