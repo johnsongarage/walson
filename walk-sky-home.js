@@ -60,6 +60,10 @@
     '.wsh-tip{position:absolute;left:16px;top:calc(108px + env(safe-area-inset-top, 0px));z-index:3;max-width:260px;padding:9px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none;}' +
     '.wsh-tip small{display:block;margin-top:2px;font-size:12px;font-weight:500;opacity:.8;}.wsh-tip.on{opacity:1;transform:none;}' +
+    '.wsh-wx{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top, 0px));z-index:2;padding:6px;border:0;background:none;font:inherit;cursor:pointer;color:inherit;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;}' +
+    '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
+    '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
+    '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
     '.wsh-reg{position:absolute;left:50%;top:46%;transform:translateX(-50%);z-index:2;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-q{position:absolute;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1.7fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow:hidden;}' +
@@ -100,6 +104,39 @@
     '<small>5분 넘게 걸은 날마다 별이 켜져요</small>';
   hero.appendChild(bal); hero.appendChild(tip);
   bal.addEventListener('click', function (e) { e.stopPropagation(); tip.classList.toggle('on'); clearTimeout(tip._t); tip._t = setTimeout(function () { tip.classList.remove('on'); }, 3200); });
+  // 날씨 칸(12/12 가르시아 "넣어" — walk-weather.js, 고른 시·군·구 대표 좌표만 Open-Meteo로). 동네를 안 골랐으면 작은 [+ 날씨]
+  var wxEl = document.createElement('button'); wxEl.type = 'button'; wxEl.className = 'wsh-wx'; wxEl.hidden = true;
+  var wxTip = document.createElement('div'); wxTip.className = 'wsh-tip wsh-wxtip';
+  hero.appendChild(wxEl); hero.appendChild(wxTip);
+  var SUN = '<circle cx="12" cy="12" r="4.6" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/><g stroke="#ffd66e" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M5.4 18.6l1.5-1.5M17.1 6.9l1.5-1.5"/></g>';
+  var MOON = '<path d="M15.5 3.6a8.6 8.6 0 1 0 5 13.6A7 7 0 0 1 15.5 3.6z" fill="#ffe7a3" stroke="#c98a12" stroke-width=".8"/>';
+  function cloud(x, y, k) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M6.5 18h11a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.6A3.3 3.3 0 0 0 6.5 18z" fill="' + (sk.dark ? 'rgba(243,236,217,.22)' : 'rgba(255,255,255,.85)') + '" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'; }
+  function wxIcon(o) {
+    var sun = o.day ? SUN : MOON;
+    return o.kind === 'clear' ? sun : o.kind === 'partly' ? '<g transform="translate(-3 -4) scale(.85)">' + sun + '</g>' + cloud(4, 4, .8) : o.kind === 'cloudy' ? cloud(0, -1, 1)
+      : o.kind === 'rain' ? cloud(0, -4, 1) + '<g stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round"><path d="M9 17.5l-1 3M13 17.5l-1 3M17 17.5l-1 3"/></g>'
+      : cloud(0, -4, 1) + '<g fill="currentColor"><circle cx="8.5" cy="19.5" r="1.1"/><circle cx="12.5" cy="21" r="1.1"/><circle cx="16.5" cy="19.5" r="1.1"/></g>';
+  }
+  function wxPaint(o) {
+    var W = window.WalsonWeather; if (!W) return;
+    var p = W.place();
+    wxTip.classList.remove('on');
+    if (!p) { wxEl.className = 'wsh-wx add'; wxEl.textContent = '+ 날씨'; wxEl.setAttribute('aria-label', '날씨 볼 동네 고르기'); wxEl.hidden = false; return; }
+    if (!o) { wxEl.hidden = true; return; }
+    wxEl.className = 'wsh-wx'; wxEl.hidden = false;
+    wxEl.setAttribute('aria-label', p.n + ' 날씨 ' + o.label + ' ' + o.t + '도');
+    wxEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg><b>' + o.t + '°</b><span>' + o.label + '</span>';
+    wxTip.innerHTML = p.n + ' · 체감 ' + o.feel + '°' + (o.pm ? '<br>미세먼지 ' + o.pm : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요</small><button type="button">동네 바꾸기</button>';
+    wxTip.querySelector('button').onclick = function (e) { e.stopPropagation(); W.pick(wxRefresh); };
+  }
+  function wxRefresh() { var W = window.WalsonWeather; if (!W) return; wxPaint(W.cached()); W.get(wxPaint); }
+  wxEl.addEventListener('click', function (e) {
+    e.stopPropagation(); var W = window.WalsonWeather; if (!W) return;
+    if (!W.place()) { W.pick(wxRefresh); return; }
+    tip.classList.remove('on'); wxTip.classList.toggle('on'); clearTimeout(wxTip._t); wxTip._t = setTimeout(function () { wxTip.classList.remove('on'); }, 5000);
+  });
+  wxTip.addEventListener('click', function (e) { e.stopPropagation(); });
+  wxRefresh();
   var reg = document.getElementById('td-reg');
   if (reg && !reg.hidden) { var r2 = document.createElement('a'); r2.className = 'wsh-reg'; r2.href = reg.getAttribute('href') || 'start.html'; r2.textContent = '우리 강아지 등록하기 ›'; hero.appendChild(r2); }
   // 이번 주 + 버튼 — index.html이 그린 #wk·#go-btn·#after-btn을 읽음

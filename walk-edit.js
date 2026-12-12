@@ -312,6 +312,10 @@
       if (Array.isArray(d.keys)) ed.keys = d.keys.slice(); if (Array.isArray(d.added)) ed.added = d.added.slice(); if (Array.isArray(d.drop)) ed.drop = d.drop.slice();
     }
     var wr = opts.write;
+    if (wr && !d && !ed.a.weather) try {   // 12/12 날씨 칸(walk-weather.js)이 3시간 안에 받은 하늘을 미리 골라 둠 — 바꾸거나 빼도 됨
+      var wx = JSON.parse(localStorage.getItem('walson_wx') || 'null');
+      if (wx && wx.kind && Date.now() - wx.at < 3 * 36e5) ed.a.weather = wx.kind;
+    } catch (e) { /* 안 골라 둠 */ }
     $('we-title').textContent = wr ? (wr.title || '오늘 산책 기록') : '기록 고치기';
     $('we-save').textContent = wr ? '저장하기' : '저장';
     $('we-del').hidden = !!wr;
