@@ -17,6 +17,9 @@
      12/12 둘째(가르시아 "3d로 하면 문제일까 · 달은 빼고 · 연결 선 옅게 · 한 번 더 나가기 버튼이 확 깨 — 투명 바탕으로 · 우리 강아지 너무 커, 하늘의 별이 주인공"):
      달 뺌 · 선 옅게 · 버튼은 하늘 위 반투명 판 한 줄([산책 나가기] | [다녀왔어요]) · 우리 개 절반 크기 ·
      WebGL 대신 캔버스로 입체 흉내 — 점마다 깊이(귀는 뒤, 눈·코는 앞), 손가락으로 좌우로 끌어 돌림, 바탕 별은 깊이만큼 덜 움직임(톡 = 3D 하늘).
+     12/12 셋째(가르시아 "이번 주 실적·달력이 첫 화면부터 보이는 게 맞는지 — 산책 탭엔 별자리, 내가 어떻게 채워 갔는지를 왈슨만의 별자리 화면으로 · 이번 주·이번 달은 찾아보면 보게"):
+     하늘이 탭 화면 전체 · 위 큰 판 대신 제목 아래 한 줄(이 달 별 · 완성까지) · 열 때 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐(채워 간 길) ·
+     켜진 별을 누르면 그날(날짜·분) · 이번 주·달력은 맨 아래 손잡이 "이번 주 · 12월 기록 ˄"를 올려야 보임.
      별자리 모양은 walk-stars.js 치와와 점을 옮겨 적은 것, 저장소·서버 안 씀. */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -40,21 +43,25 @@
   .now-img { display: block; width: 100%; }
 
   /* ── 하늘 ── */
-  .hero { position: relative; height: 470px; overflow: hidden; cursor: pointer; }
+  .hero { position: relative; height: 736px; overflow: hidden; cursor: pointer; }
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .hero .top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px 18px; color: var(--hInk); }
   .hero .top h1 { margin: 0; font-size: 22px; font-weight: 800; font-family: var(--disp); letter-spacing: -0.01em; }
   .hero .top svg { width: 26px; height: 26px; }
-  .hero .bal { position: absolute; right: 14px; top: 62px; min-width: 150px; padding: 10px 14px 11px; border-radius: 14px; background: var(--glass); color: var(--hInk); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--glassB); }
-  .hero .bal small { display: block; font-size: 13px; opacity: .85; }
-  .hero .bal b { display: block; font-size: 24px; font-weight: 800; margin: 1px 0 2px; font-family: var(--disp); }
-  .hero .bal span { font-size: 13px; opacity: .9; }
-  .hero .today { position: absolute; left: 16px; bottom: 128px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
-  .hero .first { position: absolute; left: 42%; top: 57%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .hero .bal { position: absolute; left: 18px; top: 58px; color: var(--hInk); font-size: 15px; font-weight: 600; opacity: .92; }
+  .hero .bal b { font-size: 15px; font-weight: 800; }
+    .hero .today { position: absolute; left: 16px; bottom: 136px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
+  .hero .first { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 
   /* ── 아래 칸 ── */
-  .sheet { position: relative; margin-top: -30px; background: var(--bg); border-radius: 26px 26px 0 0; padding: 0 16px 20px; min-height: 360px; }
-  .quick { position: absolute; left: 14px; right: 14px; bottom: 44px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 0; border-radius: 18px; background: var(--glass); border: 1px solid var(--glassB);
+  .sheet { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 3; background: var(--bg); border-radius: 22px 22px 0 0; padding: 0 16px 16px; max-height: 600px; overflow-y: auto;
+    transform: translateY(calc(100% - 46px)); transition: transform .32s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -6px 18px rgba(0, 0, 0, .12); }
+  .sheet.open { transform: none; }
+  .sheet .grip { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; font-size: 14px; font-weight: 700; color: var(--soft); cursor: pointer; }
+  .sheet .grip i { font-style: normal; transition: transform .3s; }
+  .sheet.open .grip i { transform: rotate(180deg); }
+  .sheet .card:first-of-type { margin-top: 6px; }
+  .quick { position: absolute; left: 14px; right: 14px; bottom: 60px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 0; border-radius: 18px; background: var(--glass); border: 1px solid var(--glassB);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hInk); overflow: hidden; }
   .quick button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 62px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
   .quick button + button { border-left: 1px solid var(--glassB); font-size: 15px; font-weight: 600; }
@@ -83,7 +90,7 @@
   .cal span.f { color: var(--soft); opacity: .5; }
   .mcard { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 15px; color: var(--ink); }
   .mcard u { text-underline-offset: 3px; }
-  .tb { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 8px; background: var(--panel); border-top: var(--tbB); border-radius: var(--rTb) var(--rTb) 0 0; }
+  .tb { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 8px; background: var(--panel); border-top: var(--tbB); border-radius: var(--rTb) var(--rTb) 0 0; }
   .tb a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; font-size: 12px; color: var(--soft); }
   .tb a svg { width: 24px; height: 24px; }
   .tb a.cur { background: var(--hl); color: var(--hlInk); font-weight: 700; }
@@ -120,6 +127,7 @@
     <b style="margin-left:8px">오늘</b>
     <button data-wk="1" aria-pressed="true">다녀옴</button>
     <button data-wk="0">아직</button>
+    <button data-replay style="margin-left:8px">채워 간 차례 다시 보기</button>
   </div>
   <div class="row"><b>테마</b>
     <button data-th="mono" aria-pressed="true">왈슨 모노</button>
@@ -131,6 +139,7 @@
 </div>
 
 <div class="note">
+  <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p>탭을 더하지 않고 <b>[산책] 탭 위 절반</b>을 하늘 한 장으로. 하늘색은 지금 시각대로 바뀌고(위 막대로 시간대를 골라 볼 수 있음), 이 달 별자리가 천천히 돌며 오늘 뜬 별만 반짝입니다. 하늘 위 글은 오른쪽 위 판과 오늘 한 줄 둘뿐, 하늘을 누르면 3D 하늘로. 큰 버튼은 [산책 나가기] 하나.</p>
 </div>
 
@@ -144,6 +153,10 @@
   var DEPTH = [0, 2, 4, 9, 9, 3, 3, 9, 9, 4, 2, 0, -8, -5, -5];
   var PTS = LINE.concat(FACE).map(function (p, i) { return [p[0], p[1], DEPTH[i]]; }), EDGES = [];
   var DRAG = { yaw: 0 };
+  // 별마다 그날(켜는 차례대로) — 하루 두 점쯤
+  var DAYS = [2, 2, 3, 4, 4, 6, 7, 8, 8, 9, 10, 11, 12, 12, 12], MINS = [24, 24, 31, 18, 18, 42, 27, 35, 35, 22, 48, 30, 34, 34, 34];
+  var PLAY = { t0: 0 }, TAP = { j: -1, t: 0 }, LASTQ = new WeakMap();
+  var STEP = 230;
   for (var k = 1; k < LINE.length; k++) EDGES.push([k - 1, k]);
   // 켜는 차례(코부터 — 별 0개 화면의 깜빡이는 자리가 코)
   var ORDER = [12, 13, 14, 5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11];
@@ -182,8 +195,8 @@
     var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
     var hInk = sk.dark ? '#f3ecd9' : '#1d2440', glass = sk.dark ? 'rgba(20,24,60,.42)' : 'rgba(255,255,255,.55)', glassB = sk.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.7)';
     var left = Math.max(0, 8 - Math.min(st, 8));
-    var bal = st === 0 ? '<small>12월 별</small><b>아직 0개</b><span>첫 산책에 첫 별이 떠요</span>'
-      : '<small>12월 별</small><b>' + st + '개</b><span>' + (st >= 15 ? '별자리를 다 이었어요 ✦' : left ? '별자리 완성까지 ' + left + '일' : '별자리를 완성했어요 ✦') + '</span>';
+    var bal = st === 0 ? '12월 · 첫 별을 기다려요'
+      : '12월 별 <b>' + st + '개</b> · ' + (st >= 15 ? '다 이었어요 ✦' : left ? '완성까지 ' + left + '일' : '별자리 완성 ✦');
     var today = wk ? '오늘 34분 걸었어요 ✦' : '왈슨이 산책을 기다리고 있어요';
     var days = ['월', '화', '수', '목', '금', '오늘', '일'], on = st === 0 ? 0 : 5;
     var week = days.map(function (d, i) {
@@ -202,11 +215,11 @@
       (st === 0 ? '<div class="first">코 자리에 첫 별이 떠요</div>' : '') +
       '<div class="today">' + today + '</div>' +
       '<div class="quick"><button>' + PAW + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><button>' + PEN + '다녀왔어요</button></div></div>' +
-      '<div class="sheet"><div class="cards1"></div>' +
+      '</div><div class="sheet"><div class="grip">이번 주 ' + nWeek + '일 · 12월 기록 <i>˄</i></div>' +
       '<div class="card"><h2>이번 주<small>' + nWeek + '일 걸었어요</small></h2><div class="week">' + week + '</div></div>' +
       '<div class="card"><h2>12월<small>‹ ›</small></h2><div class="cal">' + cal + '</div>' +
       '<div class="mcard"><u>한 달 카드 만들기</u><span>›</span></div></div>' +
-      '</div></div>' +
+      '</div>' +
       '<nav class="tb">' + TABI.map(function (t, i) { return '<a class="' + (i ? '' : 'cur') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">' + t[1] + '</svg>' + t[0] + '</a>'; }).join('') + '</nav></div>';
   }
 
@@ -242,7 +255,7 @@
       });
     }
     // 별자리 — 위로 살짝 올려다보는 카메라, 천천히 좌우로
-    var tilt = -0.25, cx = W * 0.42, cy = H * 0.47, scl = Math.min(W, H) * 0.0085;
+    var tilt = -0.25, cx = W * 0.5, cy = H * 0.4, scl = Math.min(W, H) * 0.0118;
     function proj(p) {
       var x = (p[0] - 30.5) * scl, y = (p[1] - 27) * scl, z = (p[2] || 0) * scl;
       var X = x * Math.cos(yaw) + z * Math.sin(yaw), Z = -x * Math.sin(yaw) + z * Math.cos(yaw);
@@ -250,8 +263,10 @@
       var f = 300 / (Z + 300); return { x: cx + X * f, y: cy + Y * f, f: f };
     }
     var Q = PTS.map(proj), lit = {};
-    ORDER.slice(0, st).forEach(function (j) { lit[j] = 1; });
-    var todayStar = wk && st ? ORDER[st - 1] : -1;
+    var shown = REDUCE ? st : Math.min(st, Math.floor((t - PLAY.t0) / STEP));   // 열 때 걸은 차례대로 하나씩
+    ORDER.slice(0, Math.max(0, shown)).forEach(function (j) { lit[j] = 1; });
+    LASTQ.set(cv, { Q: Q, lit: lit });
+    var todayStar = wk && st && shown >= st ? ORDER[st - 1] : -1;
     var bright = !sk.dark;
     EDGES.forEach(function (e) {
       var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
@@ -262,7 +277,8 @@
     g.setLineDash([]);
     Q.forEach(function (q, j) {
       if (!lit[j]) {
-        var first = st === 0 && j === 12, pulse = first ? 0.5 + 0.5 * Math.sin(t / 380) : 0;
+        var first = st === 0 && j === 12; if (!first && ORDER.indexOf(j) < st) return;   // 켜질 차례를 기다리는 별은 아직 안 그림
+        var pulse = first ? 0.5 + 0.5 * Math.sin(t / 380) : 0;
         g.fillStyle = bright ? 'rgba(255,255,255,' + (.5 + pulse * .5) + ')' : 'rgba(200,208,255,' + (.35 + pulse * .6) + ')';
         g.beginPath(); g.arc(q.x, q.y, first ? 3 + pulse * 3 : 1.6, 0, 7); g.fill();
         if (first) { g.strokeStyle = 'rgba(255,255,255,' + (.6 - pulse * .5) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, 9 + pulse * 10, 0, 7); g.stroke(); }
@@ -274,18 +290,27 @@
       gl2.addColorStop(0, 'rgba(' + c + ',' + ((isT ? .85 : .55) * tw).toFixed(2) + ')'); gl2.addColorStop(1, 'rgba(' + c + ',0)');
       g.fillStyle = gl2; g.beginPath(); g.arc(q.x, q.y, rr * (isT ? 7 : 4), 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, rr * .75, 0, 7); g.fill();
+      // 막 켜진 별 · 누른 별 — 날짜를 잠깐
+      var k = ORDER.indexOf(j), born = PLAY.t0 + (k + 1) * STEP, age = t - born, tapAge = TAP.j === j ? t - TAP.t : 1e9;
+      if ((!REDUCE && age >= 0 && age < 900) || tapAge < 2600) {
+        var a2 = tapAge < 2600 ? Math.min(1, (2600 - tapAge) / 400) : Math.min(1, (900 - age) / 300);
+        var lab = '12/' + DAYS[k] + (tapAge < 2600 ? ' · ' + MINS[k] + '분' : '');
+        g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center';
+        g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + a2.toFixed(2) + ')';
+        g.fillText(lab, q.x, q.y - rr * 3 - 6);
+      }
       if (isT) { g.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.3 * Math.sin(t / 300)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q.x - rr * 3.2, q.y); g.lineTo(q.x + rr * 3.2, q.y); g.moveTo(q.x, q.y - rr * 3.2); g.lineTo(q.x, q.y + rr * 3.2); g.stroke(); }
     });
     // 언덕 두 겹 + 우리 개(뒤 언덕 오른쪽 위에 앉아 하늘을 봄)
     g.fillStyle = sk.hill[0];
-    g.beginPath(); g.moveTo(0, H * .8); g.bezierCurveTo(W * .3, H * .7, W * .55, H * .74, W, H * .66); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .3, H * .79, W * .55, H * .82, W, H * .76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
     if (dogImg.complete && dogImg.naturalWidth) {
-      var dh = 46, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .8, dy = H * .68 - dh + 6;
+      var dh = 46, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .8, dy = H * .775 - dh + 6;
       g.save(); if (sk.dark) g.filter = 'brightness(.62) saturate(.8)';
       g.drawImage(dogImg, dx, dy, dw, dh); g.restore();
     }
     g.fillStyle = sk.hill[1];
-    g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .35, H * .8, W * .7, H * .9, W, H * .82); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    g.beginPath(); g.moveTo(0, H * .91); g.bezierCurveTo(W * .35, H * .87, W * .7, H * .94, W, H * .89); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   }
   function loop(t) {
     raf = 0; if (document.hidden) return;
@@ -298,7 +323,7 @@
   function paint() {
     var html = '';
     if (+S.cmp) html += '<div class="col"><div class="cap">지금 [산책] 탭</div><div class="phone"><div class="scroll" style="inset:0"><img class="now-img" src="sian-ref/walk-home/now.webp" alt=""></div></div></div>';
-    html += '<div class="col"><div class="cap">새 안 — 위 절반 하늘</div>' + newScreen() + '</div>';
+    html += '<div class="col"><div class="cap">새 안 — 하늘이 탭 전체</div>' + newScreen() + '</div>';
     document.getElementById('stage').innerHTML = html;
     cvs = [].slice.call(document.querySelectorAll('.hero canvas'));
     document.querySelectorAll('.hero canvas').forEach(function (cv) {
@@ -306,18 +331,28 @@
       cv.style.touchAction = 'pan-y';
       cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; base = DRAG.yaw; moved = false; });
       cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) DRAG.yaw = Math.max(-1.1, Math.min(1.1, base + dx / 160)); });
-      cv.addEventListener('pointerup', function () { if (x0 != null && !moved) alert('앱에선 3D 하늘(sky.html)로 가요'); x0 = null; });
+      cv.addEventListener('pointerup', function (e) {
+        if (x0 != null && !moved) {
+          var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, L = LASTQ.get(cv), hit = -1, best = 26;
+          if (L) L.Q.forEach(function (q, j) { if (!L.lit[j]) return; var d = Math.hypot(q.x - px, q.y - py); if (d < best) { best = d; hit = j; } });
+          if (hit >= 0) { TAP.j = hit; TAP.t = performance.now(); } else alert('앱에선 3D 하늘(sky.html)로 가요');
+        }
+        x0 = null;
+      });
       cv.addEventListener('pointercancel', function () { x0 = null; });
     });
     [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp']].forEach(function (p) {
       document.querySelectorAll('.sx [data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[p[0]]) === String(S[p[1]])); });
     });
+    document.querySelectorAll('.sheet .grip').forEach(function (gr) { gr.addEventListener('click', function () { gr.parentNode.classList.toggle('open'); }); });
+    PLAY.t0 = performance.now() + 500;
     try { sessionStorage.setItem('walk_home_sian', JSON.stringify(S)); } catch (e) {}
     if (raf) cancelAnimationFrame(raf); raf = 0;
     requestAnimationFrame(loop);
   }
   document.querySelector('.sx').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.replay != null) { PLAY.t0 = performance.now() + 200; return; }
     ['ph', 'st', 'wk', 'th', 'cmp'].forEach(function (k) { if (b.dataset[k] != null) S[k] = b.dataset[k]; });
     paint();
   });
