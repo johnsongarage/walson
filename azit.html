@@ -7722,13 +7722,17 @@
   });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
-    if (!full && zoom === 1 && !(VW < RW - 1)) return;   // 방 화면도 +로 키운 동안·방이 화면보다 넓을 때는 끌어 둘러보기·두 손가락(12/04, 12/06)
+    // 12/12 가르시아 "줌인을 당기는데 화면이 엄청나게 줌인" — 예전엔 1배(방 전체·1배에 붙은 뒤)면 여기서 빠져 두 손가락을 앱이 안 받고 브라우저가 화면 전체를 키웠다.
+    // 이제 두 손가락은 배율과 상관없이 앱 확대로 받고, 한 손가락 끌어 둘러보기만 예전 조건(키운 동안·방이 화면보다 넓을 때)
+    var room1 = !full && zoom === 1 && !(VW < RW - 1);
+    if (SHOP && room1) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (Object.keys(pts).length === 2) {   // 두 손가락 — 확대(그 사이 점을 기준으로)
       var m = mid(); pz = { d0: m.d || 1, z0: zoom, c: at(m) };
       endHold(); drag = null; downAt = null; tapItem = null; pan = null;
       e.stopImmediatePropagation(); return;
     }
+    if (room1) return;
     var ps = itemAt(at(e));   // 12/01 저녁 가르시아 "러그를 옮기려니 방이 좌우로 스크롤" — 꾸미기 중엔 러그·매트도 소품이라 끌기 몫(둘러보기는 빈 바닥에서만)
     if ((zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1) && !aim && !moveSel && !dogSel && (!ps || (editMode && !isSel(ps)) || (playOnly() && !canThrow(ps.id))) && !editDogAt(at(e)) && !(dogMv && dogMv.wait)) pan = { x: e.clientX, y: e.clientY, c: { x: zc.x, y: zc.y }, moved: false };
   }, true);
@@ -7751,6 +7755,12 @@
     if (pan) { var moved = pan.moved; pan = null; if (moved) { downAt = null; e.stopImmediatePropagation(); } }
   }
   canvas.addEventListener('pointerup', ptrEnd, true);
+  // 방 칸 안에서 두 손가락이면 브라우저 화면 확대를 막는다(아이폰 gesture·안드로이드 touchmove) — 방 확대는 위 pz가 맡음, 방 밖(글자·탭)은 그대로 키울 수 있음
+  (function () {
+    var stg = $('stage'); if (!stg) return;
+    ['gesturestart', 'gesturechange'].forEach(function (t) { stg.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+    stg.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  })();
   canvas.addEventListener('pointercancel', ptrEnd, true);
   canvas.addEventListener('pointerdown', function (e) {
     if (standBy && !aim && !moveSel && !dogSel) {   // 꾸미기 동안 우리 개 옮기기(12/03 저녁) — 누른 채 끌기 · 톡 → 다음에 누른 바닥
@@ -13040,7 +13050,7 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
