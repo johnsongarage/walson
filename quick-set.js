@@ -92,6 +92,14 @@
       if (!btn || (!hasPal && !map)) { if (btn) btn.hidden = true; return { close: function () {} }; }
       addCss();
       var box = el('div', 'quick-set'); box.hidden = true;
+      // 글자 크기(12/12 가르시아 "설정에서 조절할 수 있게") — 화면은 보통으로 짓고 크게 보고 싶은 사람이 고름(theme.js WalsonFont)
+      if (window.WalsonFont) {
+        var fzSec = el('div', 'qs-sec'), fzRow = el('div', 'qs-row');
+        fzRow.appendChild(el('span', '', '글자 크기'));
+        var fzSeg = seg('글자 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], function (v) { WalsonFont.set(v); fzSeg.paint(v); });
+        fzSeg.paint(WalsonFont.get());
+        fzRow.appendChild(fzSeg); fzSec.appendChild(fzRow); box.appendChild(fzSec);
+      }
       function addNotes() {   // 접힌 안내 칸(notes) — 화면에 늘 보이던 긴 안내를 옮겨 두는 곳
         (opt.notes || []).forEach(function (n) {
           if (!n || !n.title) return;
