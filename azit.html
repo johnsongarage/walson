@@ -241,6 +241,8 @@
   .stk:active canvas { transform: translateY(1px) scale(.95); }
   .stk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
   .stk.lift { opacity: .4; }
+  .ep-uni .stk { width: 72px; height: 72px; align-items: center; padding: 4px; }   /* 휴대폰 꾸미기 — 같은 크기 칸(12/12) */
+  .ep-uni .stk:not(.wall)::after { bottom: 6px; }
   .stk.dim canvas { opacity: .55; }   /* 아직 안 생긴 것 — 회색 그림 */
   .stk.dim::after { opacity: .5; }
   .stk.in-group { background: var(--accent-tint); border-radius: 12px; }
@@ -5720,8 +5722,12 @@
     return s ? { w: s.width * k, h: s.height * k } : { w: 30, h: 30 };
   }
   var STK_K = 1.35;   // 12/1 가르시아 "소품 목록 사이즈 좀 키울 수 있어?" — 방 크기 × 1.35(크기 차이는 그대로)
-  function stickerPic(it, dim) {
+  // 12/12 가르시아 "소품 작아서 불편했던 건 고를 때보다 놓을 때" → 휴대폰 꾸미기는 소품 무대 대신 예전 목록으로 되돌리고, 칸은 같은 크기(STK_UNI 상자 안에 비율대로) —
+  // 방 크기 그대로면 작은 소품이 콩알만 했다. real = 방에 놓일 크기 그대로(끌 때 손에 든 그림)
+  var STK_UNI = 56;
+  function stickerPic(it, dim, real) {
     var z = itemSize(it), w = z.w * STK_K, h = z.h * STK_K;
+    if (!real && quietEdit()) { var uk = STK_UNI / Math.max(w, h); w *= uk; h *= uk; }
     if (w > 190) { h = h * 190 / w; w = 190; }
     var c = slotCanvas(it.spr, dim, Math.max(8, Math.round(h)));
     c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = 'none';
@@ -5795,7 +5801,7 @@
       st.on = true; b.classList.add('lift');
       try { b.setPointerCapture(st.id); } catch (er) { /* 무시 */ }
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (er) { /* 무시 */ }
-      var g = el('div', 'drag-ghost' + (st.touch ? ' lifted' : '')), gc = stickerPic(it, false);
+      var g = el('div', 'drag-ghost' + (st.touch ? ' lifted' : '')), gc = stickerPic(it, false, true);
       st.gh = Math.max(8, Math.round(itemSize(it).h * K)); gc.style.height = st.gh + 'px';   // 방에 놓일 크기 그대로(지금 방 배율 K로 — 판 그림보다 크거나 작을 수 있다)
       g.appendChild(gc); document.body.appendChild(g); st.g = g;
       ghostAt(x, y);
@@ -5954,7 +5960,8 @@
     if (epMain !== 'item' || epSub.item !== 'item') return;
     var off = $('ep-off'), on = $('ep-on'); off.innerHTML = ''; on.innerHTML = '';
     var haveAll = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); });
-    var stage = quietEdit();   // 휴대폰 꾸미기 — 칸 대신 소품 무대(12/12)
+    var stage = false;   // 휴대폰 꾸미기 — 소품 무대(12/12 fillStage)는 같은 날 가르시아 "주르륵 보는 목록이 맞다"로 끔(코드는 남김), 대신 같은 크기 칸(.ep-uni)
+    off.classList.toggle('ep-uni', quietEdit()); $('tray-locked').classList.toggle('ep-uni', quietEdit());
     $('ep-stg').hidden = !stage; off.hidden = stage; $('ep-count').hidden = stage;   // 무대에선 셈 줄도 숨김(판 자리)
     var note = $('pane-item-item').querySelector('.ep-note'); if (note) note.hidden = stage;
     if (stage) fillStage(haveAll);
@@ -6328,7 +6335,7 @@
     t.style.left = Math.round(Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx))) + 'px';
     t.style.top = Math.round(top) + 'px';
     tipFor = s.id;
-    if (editMode) kick();   // 고른 소품 테두리
+    if (editMode) { kick(); ezIn(s); }   // 고른 소품 테두리 · 휴대폰은 그 소품 쪽으로 당겨 보기(12/12)
   }
   // 소품 크기 막대(12/06, 관리자 모드 꾸미기) — 고른 소품 그림(같은 그림을 쓰는 소품·켠 그림·왼쪽 벽용도 같이)의 배율을 바꾸고 바로 다시 그린다
   function iscCan(it) { return !!(it && pic(it.spr)); }
@@ -7037,7 +7044,11 @@
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it) return;
     if (aim) endAim();
     moveSel = { id: s.id }; clearTimeout(tipTimer); tipFor = null;
-    if (added) { canvas.classList.add('aim'); return; }   // 방금 넣은 것 — 안내는 소품 위 "여기" 말풍선(drawHere)이
+    if (added) {
+      canvas.classList.add('aim');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { var q = sprites.concat(wallHits).filter(function (x) { return x.id === it.id; })[0]; if (q && moveSel) ezIn(q); }); });   // 방금 넣은 것도 그 자리로 당겨 보기(12/12)
+      return;
+    }   // 방금 넣은 것 — 안내는 소품 위 "여기" 말풍선(drawHere)이
     if (quietEdit()) {   // 휴대폰 꾸미기 화면 — 글 대신 처음 한 번 손가락(놓을 곳을 톡). 글은 [오늘 기분은?]·등급 칸을 가렸다(12/1)
       $('tip').hidden = true; canvas.classList.add('aim');
       if (window.WalsonHand) WalsonHand.show($('room'), { key: 'azit-move', kind: 'tap', at: [0.5, 0.78], delay: 500 });
@@ -7057,6 +7068,22 @@
     }); });
   }
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
+  // 휴대폰 꾸미기 — 소품을 고르면(도구 줄) 그 소품 쪽으로 EZ_K배 당겨 보고, 놓고 고른 게 없어지면 1.5초 뒤 원래대로(12/12 가르시아 "놓을 때 작아서 불편").
+  // 끄는 중엔 배율을 바꾸지 않는다(손가락 밑 자리가 튐). 손으로 키우고 줄이면(setZoom) 돌려놓지 않음
+  var EZ = null, EZ_K = 1.5;
+  function ezIn(s) {
+    if (!quietEdit() || EZ || drag || pan || pz || !s || zoom * EZ_K > ZMAX + 0.01) return;
+    if (zoom > 1.01) return;   // 이미 키워 둔 화면은 그대로
+    EZ = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null, t: Date.now() };
+    camZoom(zoom * EZ_K, { x: s.x + s.w / 2, y: s.y + s.h / 2 });
+    if (!moveSel) reselect(s.id);   // camZoom이 도구 줄을 닫으니 새 자리에서 다시 고름
+  }
+  function ezOut() { var e = EZ; EZ = null; if (e && editMode) camZoom(e.z0, e.c0); }
+  setInterval(function () {
+    if (!EZ) return;
+    if (!editMode) { EZ = null; return; }
+    if (Date.now() - EZ.t > 1500 && !moveSel && !drag && !pan && !pz && $('tools').hidden) ezOut();
+  }, 400);
   // [옮기기]·방금 넣은 소품을 손가락으로 놓을 때도 끌기처럼 손끝보다 THUMB_LIFT 위(12/12 가르시아 "위치 이동시킬 때 엄지 위로 안 올라오는 버그") —
   // 바닥 소품 = 발 자리가 거기, 벽 소품·깔개 = 그림 가운데라 반 높이 더 위. 눕힌 방(rot)은 화면 오른쪽이 방 위
   function liftAt(e, id) {
@@ -7422,7 +7449,7 @@
   // 가장 멀리: 한 단계(1/1.5) — 넓힌 방은 방이 다 들어가는 데까지(0.3배 아래로는 안 감)
   function zoomMin() { return Math.max(0.3, Math.min(1 / 1.5, fitMin * 0.98)); }
   function setZoom(zm, center) {
-    CAM = null;   // 손으로 키우거나 줄이면 장면 줌은 거기서 끝(돌려놓지 않음)
+    CAM = null; EZ = null;   // 손으로 키우거나 줄이면 장면 줌·꾸미기 당겨 보기는 거기서 끝(돌려놓지 않음)
     if (rvOn()) { RV = 'hand'; rvBtn(); }   // 12/09 — [방 전체]·우리 개 따라가기도 거기서 멈춤
     zm = Math.max(zoomMin(), Math.min(ZMAX, zm));
     // 1배로 돌아오기(12/06 같은 날 "1배율로 돌아오는 것도 정해야"): 1배 언저리(±8%)는 1배에 붙는다 — +/− 단계가 1배를 건너뛰지 않고, 두 손가락도 1배에서 멈칫.
