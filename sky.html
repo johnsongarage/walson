@@ -1226,27 +1226,47 @@ function start3d(renderer) {
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { time: { value: 0 }, pr: { value: PR }, zk: { value: 1 } },
-      vertexShader: `attribute float size; attribute float phase; attribute vec3 scol; attribute float bright;
-        uniform float time; uniform float pr; uniform float zk; varying vec3 vC; varying float vA;
-        void main() { float tw = .8 + .2 * sin(time * (1.1 + phase * .25) + phase * 9.); vC = scol; vA = bright * tw;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = size * pr * zk * (.93 + .07 * tw); }`,
-      fragmentShader: `varying vec3 vC; varying float vA;
-        void main() { vec2 d = gl_PointCoord - .5; float r = length(d) * 2.; if (r > 1.) discard;
-          float core = smoothstep(.3, 0., r); float glow = exp(-r * r * 6.) * .62;
-          gl_FragColor = vec4(mix(vC, vec3(1.), core * .7) * (core + glow) * vA, 1.); }`
+      // 12/12 가르시아 "3D 하늘에도 퀄리티 올리게" — [산책] 탭 별(walk-sky-home.js drawStar)과 같은 생각: 작은 핵 + 테 없는 빛무리(축이 천천히 도는 살짝 비대칭),
+      // 고르지 않은 반짝임(두 빠르기의 곱), 별자리 별(ray 1)엔 각도·길이가 별마다 다른 빛결 셋이 하나씩 나타났다 사라짐 — 흰 동그라미·고정 십자 문양이 되지 않게
+      vertexShader: `attribute float size; attribute float phase; attribute vec3 scol; attribute float bright; attribute float ray;
+        uniform float time; uniform float pr; uniform float zk; varying vec3 vC; varying float vA; varying float vPh; varying float vRay;
+        void main() { float tw = .82 + .18 * sin(time * (1.1 + phase * .25) + phase * 9.) * sin(time * (1.9 + phase * .13) + phase * 4.); vC = scol; vA = bright * tw; vPh = phase; vRay = ray;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = size * pr * zk * (.94 + .06 * tw) * mix(1., 2.3, ray); }`,
+      fragmentShader: `uniform float time; varying vec3 vC; varying float vA; varying float vPh; varying float vRay;
+        void main() { vec2 d = gl_PointCoord - .5; if (length(d) > .5) discard;
+          float k = mix(1., 2.3, vRay), an = vPh * 3. + time * .11, el = 1. + .1 * vRay * sin(time * .6 + vPh * 5.);
+          vec2 ax = vec2(cos(an), sin(an)), q = vec2(dot(d, ax) * el, dot(d, vec2(-ax.y, ax.x)) / el) * 2. * k;
+          float rq = length(q), core = smoothstep(.27, 0., rq), glow = exp(-rq * rq * 5.5) * .6 + vRay * exp(-rq * 2.4) * .14, rays = 0.;
+          if (vRay > .5) {
+            for (int i = 0; i < 3; i++) {
+              float fi = float(i), u = fract(vPh * (fi + 1.) * .618), tw = max(0., sin(time * (.6 + u * .9) + vPh * (fi + 2.)));
+              tw *= tw;
+              float a = vPh * 1.3 + fi * (1.9 + u) + time * .03 * (mod(fi, 2.) * 2. - 1.);
+              vec2 dir = vec2(cos(a), sin(a));
+              float al = dot(d, dir) * 2., pe = dot(d, vec2(-dir.y, dir.x)) * 2.;
+              float L = (.32 + u * .5) * (.4 + .6 * tw), len = al >= 0. ? L : L * (.35 + fract(u * 7.) * .45);
+              float along = 1. - clamp(abs(al) / max(len, .001), 0., 1.);
+              rays += exp(-pe * pe * 2200.) * along * along * tw * .75;
+            }
+          }
+          rays *= 1. - core;   // 가운데는 빛살 대신 핵만 — 세 줄이 겹쳐 하얗게 넘치면 네모처럼 보임
+          vec3 c = (mix(vC, vec3(1.), core * .7) * (core + glow) + vC * rays) * vA;
+          if (vRay > .5) c = 1. - exp(-c * 1.3);   // 큰 별은 밝기를 부드럽게 눌러 하얀 판(넘친 자리)이 안 생기게
+          gl_FragColor = vec4(c, 1.); }`
     });
     mats.push(m);
     return m;
   }
   function pointsOf(list) {
     const geo = new THREE.BufferGeometry(), n = list.length;
-    const pos = new Float32Array(n * 3), size = new Float32Array(n), col = new Float32Array(n * 3), br = new Float32Array(n), ph = new Float32Array(n);
-    list.forEach((s, i) => { pos.set([s.p.x, s.p.y, s.p.z], i * 3); size[i] = s.size; col.set(s.col, i * 3); br[i] = s.bright; ph[i] = s.phase; });
+    const pos = new Float32Array(n * 3), size = new Float32Array(n), col = new Float32Array(n * 3), br = new Float32Array(n), ph = new Float32Array(n), ry = new Float32Array(n);
+    list.forEach((s, i) => { pos.set([s.p.x, s.p.y, s.p.z], i * 3); size[i] = s.size; col.set(s.col, i * 3); br[i] = s.bright; ph[i] = s.phase; ry[i] = s.ray || 0; });
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
     geo.setAttribute('scol', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('bright', new THREE.BufferAttribute(br, 1));
     geo.setAttribute('phase', new THREE.BufferAttribute(ph, 1));
+    geo.setAttribute('ray', new THREE.BufferAttribute(ry, 1));
     return new THREE.Points(geo, starMat());
   }
   const dirOf = (az, el) => new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
@@ -1332,17 +1352,16 @@ function start3d(renderer) {
     g.fillStyle = 'rgba(255,252,255,1)'; g.font = LF2; spaced(g, l2, 256, 106, -1);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
-  const sparkTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,200,230,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    g.globalCompositeOperation = 'lighter';
-    [[0, 64, 128, 64], [64, 0, 64, 128]].forEach(([x0, y0, x1, y1]) => {
-      const lg = g.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, 'rgba(255,200,230,0)'); lg.addColorStop(0.5, 'rgba(255,240,250,1)'); lg.addColorStop(1, 'rgba(255,200,230,0)');
-      g.strokeStyle = lg; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    });
+  const slotTex = (() => {   // 아직 안 켜진 큰 별 자리 — 가는 빈 고리(12/12 [산책] 탭과 같게, 채울 자리가 늘 보이게)
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(32, 32, 3, 0, Math.PI * 2); g.fill();
     return new THREE.CanvasTexture(c);
   })();
+  // 견종 선 그림(icons/walk-home/fig — _dev/constellation-figure.py, 별 자리와 같은 그림 점 좌표, 1점 = 6픽셀): 완성 전엔 아주 흐리게, 완성하면 밝게
+  const FIG_S = 6, figTex = new THREE.TextureLoader().load('icons/walk-home/fig/' + D.dog + '.png?v=1', (tx) => { groups.forEach((g) => { if (g && g.userData.addFig) g.userData.addFig(tx); }); }, undefined, () => {});   // 그림 없는 견종은 선 그림 없이
+  let figK = 1;   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
+  const breathers = [];   // 이 달 가장 최근 별 — 숨 쉬듯
   const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.strokeStyle = 'rgba(255,211,138,1)'; g.lineWidth = 10; g.shadowColor = 'rgba(255,200,120,.9)'; g.shadowBlur = 14;
@@ -1355,23 +1374,34 @@ function start3d(renderer) {
     const c = S.skyCount(md);
     return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), stars: c.stars, left: Math.max(0, S.DAYS - c.days) };
   }
+  const isMajor = (k) => k === 0 || Math.floor(k * S.DAYS / GOAL) !== Math.floor((k - 1) * S.DAYS / GOAL);   // 걸은 날마다 첫 점 = 큰 별(하루 둘째 점은 작은 이음 별)
   function buildMonth(md) {
-    const inf = info(md), { n, done, live, sleeping } = inf;
+    const inf = info(md), { n, done, live, sleeping } = inf, borum = !!(md.m && md.m.borum);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach((s) => { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); });
     const sc = Math.min(40 / (x1 - x0), 32 / (y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const at = (s) => new THREE.Vector3((s.x - cx) * sc, -(s.y - cy) * sc, 0);
     const g = new THREE.Group(), rr = S.rng(1000 + md.back * 37), list = [];
+    const slots = [];
     pts.forEach((s, k) => {
       const earned = k < n;
-      if (!earned && (!s.outline || sleeping)) return;
-      let size = 6, col = [0.78, 0.82, 1], bright = 0.6;
+      if (!earned && (sleeping || (!live && !s.outline))) return;
+      if (!earned && live) {   // 이 달 아직 안 켜진 자리 — 큰 별 자리는 빈 고리, 이음 자리는 작은 점
+        if (isMajor(k)) slots.push(at(s)); else list.push({ p: at(s), size: 2.6, col: [0.8, 0.83, 1], bright: 0.4, phase: rr() * 6.3 });
+        return;
+      }
+      let size = 6, col = [0.78, 0.82, 1], bright = 0.6, ray = 0;
       if (earned) {
         const w = md.stars[k];
-        size = 8 + 9 * S.starSize(w.min); col = S.todOf(w.h).c.map((v) => v / 255); bright = sleeping ? 0.75 : 1;
-        if (s.eye) { col = eyeCol; size *= 1.15; }
+        size = 8 + 9 * S.starSize(w.min); col = S.todOf(w.h).c.map((v) => v / 255); bright = sleeping ? 0.75 : 1; ray = 1;
+        if (s.eye && done) { col = eyeCol; size *= 1.15; }
+        else if (!isMajor(k)) { size *= 0.42; bright *= 0.75; ray = 0; }
       }
-      list.push({ p: at(s), size, col, bright, phase: rr() * 6.3 });
+      list.push({ p: at(s), size, col, bright, phase: rr() * 6.3, ray });
+    });
+    slots.forEach((p) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: slotTex, color: 0xcfd2ff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.position.copy(p); sp.scale.set(2.1, 2.1, 1); g.add(sp);
     });
     // 뼈대 다음 별(그 달 m.over와 같은 순서, 11/30 고침): 같은 날 다른 산책은 그날 점 옆 작은 원 위(2D walk-stars.js nearPos와 같게),
     // 뼈대가 다 찬 뒤 산책은 별자리 둘레 별가루 — 아래 이름표 자리는 비킨다(가장 오래 걸은 날 고리가 이름표 위에 걸려 엉뚱한 데로 간 것처럼 보였다).
@@ -1392,7 +1422,7 @@ function start3d(renderer) {
       }
       O.push(p);
       list.push(it && it.min != null
-        ? { p, size: 6 + 5 * S.starSize(it.min), col: S.todOf(it.h).c.map((v) => v / 255), bright: 0.95, phase: rr() * 6.3 }
+        ? { p, size: 6 + 5 * S.starSize(it.min), col: S.todOf(it.h).c.map((v) => v / 255), bright: 0.95, phase: rr() * 6.3, ray: it.near != null ? 0 : 1 }
         : { p, size: 6 + rr() * 3, col: [1, 0.94, 0.8], bright: 0.9, phase: rr() * 6.3 });
     }
     // 새 길 별가루(12/09 walk-merit.js) — 처음 걸어 본 길이 있던 산책 별 둘레에 옅은 금빛 점 넷
@@ -1412,7 +1442,7 @@ function start3d(renderer) {
     const lp = [];
     edges.forEach(([a, b]) => { if (Math.max(a, b) < n) lp.push(at(pts[a]), at(pts[b])); });
     if (lp.length) {
-      const lm = new THREE.LineBasicMaterial({ color: live ? liveCol : lineCol, transparent: true, opacity: done ? 0.6 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+      const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
       const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), lm); ls.userData.base = lm.opacity; g.userData.lines = ls; g.add(ls);
     }
     if (live && n < GOAL) {
@@ -1435,8 +1465,8 @@ function start3d(renderer) {
     }
     if (done) {
       [pts[13], pts[14]].forEach((s) => {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-        sp.position.copy(at(s)); sp.scale.set(7, 7, 1); g.add(sp);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xeef2ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.copy(at(s)); sp.scale.set(4.2, 4.2, 1); g.add(sp);   // 12/12 십자 반짝이 대신 부드러운 빛(빛결은 별 셰이더가)
       });
     }
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(inf.y + '년 ' + inf.m + '월', inf.name, live), transparent: true, depthWrite: false }));
@@ -1446,6 +1476,28 @@ function start3d(renderer) {
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
     g.userData.md = md; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
+    // 견종 선 그림 — 그림이 오면 붙임(완성 전 흐리게 · 완성 밝게 · 15일 금빛 · 잠든 달은 아주 옅게)
+    g.userData.addFig = (tx) => {
+      if (g.userData.fig || !tx.image || !tx.image.width) return;
+      const w = tx.image.width / FIG_S * sc, h = tx.image.height / FIG_S * sc;
+      const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      pl.position.set((tx.image.width / FIG_S / 2 - cx) * sc, -(tx.image.height / FIG_S / 2 - cy) * sc, -0.2); pl.renderOrder = -1;
+      pl.userData.base = mat.opacity; mat.opacity *= figK; g.add(pl); g.userData.fig = pl;
+    };
+    if (figTex.image && figTex.image.width) g.userData.addFig(figTex);
+    // 이 달 가장 최근 별 — 숨 쉬는 빛
+    if (live && !SHARED) {
+      let best = null, bd = '';
+      pts.forEach((s, k) => { const w = k < n && md.stars[k]; if (w && w.date > bd && (isMajor(k) || s.eye)) { bd = w.date; best = { p: at(s), h: w.h }; } });
+      if (ovs) ovs.forEach((it, k) => { if (it && it.near == null && O[k] && it.date > bd) { bd = it.date; best = { p: O[k], h: it.h }; } });
+      if (best) {
+        const c = S.todOf(best.h).c;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.copy(best.p); sp.scale.set(5, 5, 1); g.add(sp); breathers.push(sp);
+      }
+    }
     // 누를 수 있는 별(내 하늘만 — 산책 기록이 붙은 별): 켜진 뼈대 점(그날 첫 산책 — 하루 두 점쯤) · 그 뒤 별
     const SL = [];
     for (let k = 0; k < Math.min(n, md.stars.length); k++) if (md.stars[k] && md.stars[k].walk) SL.push({ p: at(pts[k]), s: md.stars[k] });
@@ -1889,6 +1941,9 @@ function start3d(renderer) {
       ls.material.opacity = g === hlGroup && t < hlUntil ? Math.min(1, ls.userData.base + 0.45 * Math.sin(Math.PI * (hlUntil - t) / 1600)) : ls.userData.base;
     });
     rings.forEach((sp) => { const a = (t - sp.userData.t0) / 1000, s = 9 + 2 * Math.sin(a * 4); sp.scale.set(s, s, 1); sp.material.opacity = 0.65 + 0.35 * Math.sin(a * 4); });
+    { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) { figK += (to - figK) * (REDUCE ? 1 : 0.14);
+        groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * figK; f.visible = figK > 0.01; } }); } }
+    if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {
       const p = fly.dur ? Math.min(1, (t - fly.t0) / fly.dur) : 1, e = ease(p);
       camera.position.setFromSpherical(new THREE.Spherical(0.01, fly.from.phi + fly.dphi * e, fly.from.theta + fly.dth * e));
