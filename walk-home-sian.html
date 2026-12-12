@@ -160,6 +160,7 @@
 <div class="note">
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
+  <p><b>12/12 열둘째</b> — 켜진 별 사이 줄은 은은하게(옅은 빛 + 가는 선), 이어진 줄을 따라 4초마다 밝은 빛이 흘러가요.</p>
   <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째·열한째</b> — 별이 0개면 7초마다 반짝이는 별무리가 완성될 별들을 지그재그로 빠르게 훑고 지나가며, 지나간 별·선이 잠깐 켜졌다 꺼져요(위 별 [0]).</p>
@@ -256,10 +257,17 @@
   for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6, d: 0.15 + R() * 0.85 });
   // 우리 개 그림자 — 하울링 자세 그림자 한 장(12/12 열째 가르시아가 보낸 그림을 그림자로 — sian-ref/walk-home/howl-shadow.png, 눈 빛남은 뺌)
   // 앞을 보고 앉은 캐릭터 그림엔 하울링 자세가 없어서 — 앱에선 우리 개 캐릭터로 하울링 그림자를 따로 그려 와야 함. 3컷은 이 한 장의 머리만 숙였다 듦
-  var HOWL_MS = 8000, dogImg = new Image(), SHADOW = {};
+  var HOWL_MS = 24000, dogImg = new Image(), SHADOW = {};
   dogImg.src = 'sian-ref/walk-home/howl-shadow.png';
   var DA = { neck: [.36, .40], mouth: [.06, .04] };
   var SAY = ['아우~', '아우우~', '산책 갈래?'];
+  // 아우 사이사이 작은 글씨 혼잣말(12/12 열둘째 가르시아 "자주 작은 글씨로 깨알드립 · 아우 주기는 늘려") — 탓·재촉하는 말 없음
+  var QUIP = ['오늘도 산책 데리고 나갈 우리 주인 최고', '신발 소리 나면 바로 문 앞이야', '목줄… 어디 뒀더라', '어제 그 전봇대, 아직 내 냄새 있을까',
+    '간식 주머니 챙기는 거 다 봤어', '주인 손은 언제나 따뜻해', '비 와도 난 괜찮은데', '오늘은 공원 쪽으로 가 볼까',
+    '킁킁은 천천히 해야 제맛이지', '나 오늘 꼬리 컨디션 좋아'];
+  var QUIP_DONE = ['아까 산책 최고였어', '발바닥이 아직 따끈해', '오늘 냄새 다 외워 뒀어', '우리 주인 오늘도 최고',
+    '한 번 더 가도 난 좋아', '산책 다녀오면 낮잠이 꿀이야'];
+  var QUIP_AT = [6500, 12500, 18500], QUIP_LEN = 4200;
   function shadowOf(col) {
     if (SHADOW[col]) return SHADOW[col];
     var c = document.createElement('canvas'); c.width = dogImg.naturalWidth; c.height = dogImg.naturalHeight;
@@ -308,6 +316,15 @@
       [-.5, 0, .5].forEach(function (aa) { g.beginPath(); g.moveTo(Math.cos(aa) * 5, Math.sin(aa) * 5); g.lineTo(Math.cos(aa) * 10, Math.sin(aa) * 10); g.stroke(); });
       g.restore();
     }
+    // 깨알 혼잣말 — 아우 사이 세 번, 작은 글씨로 머리 위에서 살짝 떠올랐다 사라짐
+    QUIP_AT.forEach(function (q0, qi) {
+      var qt = ht - q0; if (qt < 0 || qt > QUIP_LEN) return;
+      var list = +S.wk ? QUIP_DONE : QUIP, line = list[((n * 3 + qi) % list.length + list.length) % list.length];
+      var k3 = qt / QUIP_LEN, qa = Math.min(1, k3 / .1) * Math.min(1, (1 - k3) / .2);
+      g.save(); g.font = '12px Pretendard, sans-serif'; g.textAlign = 'right';
+      g.fillStyle = (sk.dark ? 'rgba(232,228,214,' : 'rgba(29,36,64,') + (qa * .72).toFixed(2) + ')';
+      g.fillText(line, Math.min(W - 14, x0 + dw * .9), y0 - 14 - k3 * 18); g.restore();
+    });
     if (ht > 450 && ht < 3300) {
       var word = SAY[((n % 3) + 3) % 3], k2 = (ht - 450) / 2850, ta = Math.min(1, k2 / .12) * Math.min(1, (1 - k2) / .3);
       g.save(); g.font = '20px Jua, Pretendard, sans-serif'; g.textAlign = 'right';
@@ -415,13 +432,49 @@
         g.fillStyle = 'rgba(255,255,255,' + a3.toFixed(2) + ')'; g.beginPath(); g.arc(q.x, q.y, 2.2 * q.f, 0, 7); g.fill();
       });
     }
-    if (!mw) EDGES.forEach(function (e) {
-      var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
-      g.strokeStyle = on ? (bright ? 'rgba(255,255,255,.42)' : 'rgba(255,226,160,.32)') : (bright ? 'rgba(255,255,255,.18)' : 'rgba(190,200,255,.1)');
-      g.lineWidth = on ? 1.1 : .8; g.setLineDash(on ? [] : [3, 5]);
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-    });
-    g.setLineDash([]);
+    // 켜진 별끼리는 은은하게(넓고 옅은 빛 + 가는 선), 이어진 줄을 따라 가끔 밝은 빛이 흘러감
+    // (12/12 열둘째 가르시아 "줄을 은은하게 연결 · 연결된 줄끼리는 가끔 밝게 이어지는 효과")
+    if (!mw) {
+      g.lineCap = 'round';
+      EDGES.forEach(function (e) {
+        var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
+        if (!on) {
+          g.strokeStyle = bright ? 'rgba(255,255,255,.16)' : 'rgba(190,200,255,.09)'; g.lineWidth = .8; g.setLineDash([2, 6]);
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); return;
+        }
+        var c0 = bright ? '255,255,255,' : '255,226,160,';
+        g.strokeStyle = 'rgba(' + c0 + (bright ? .14 : .08) + ')'; g.lineWidth = 4.5;
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+        g.strokeStyle = 'rgba(' + c0 + (bright ? .34 : .24) + ')'; g.lineWidth = .9;
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      });
+      g.setLineDash([]);
+      // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 골라 끝에서 끝으로
+      var runs = [], cur = null;
+      EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; });
+      if (runs.length && !REDUCE) {
+        var PM = 4200, cyc = Math.floor((t - PLAY.t0 - st * STEP) / PM), pt = ((t - PLAY.t0 - st * STEP) % PM + PM) % PM;
+        var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = 500 + run.length * 330;
+        if (cyc >= 0 && pt < dur + 500) {
+          var pts = [Q[EDGES[run[0]][0]]].concat(run.map(function (i) { return Q[EDGES[i][1]]; }));
+          if (cyc % 2) pts.reverse();
+          var lens = [], tot = 0;
+          for (var pi = 1; pi < pts.length; pi++) { var L = Math.hypot(pts[pi].x - pts[pi - 1].x, pts[pi].y - pts[pi - 1].y); lens.push(L); tot += L; }
+          var head = Math.min(1, pt / dur) * tot, tail = Math.max(0, head - 90), fadeOut = pt > dur ? 1 - (pt - dur) / 500 : 1;
+          function at(d) { for (var k = 0; k < lens.length; k++) { if (d <= lens[k] || k === lens.length - 1) { var f = Math.min(1, d / lens[k]); return { x: pts[k].x + (pts[k + 1].x - pts[k].x) * f, y: pts[k].y + (pts[k + 1].y - pts[k].y) * f }; } d -= lens[k]; } }
+          var N = 18;
+          for (var si = 0; si < N; si++) {
+            var d0 = tail + (head - tail) * si / N, d1 = tail + (head - tail) * (si + 1) / N, p0 = at(d0), p1 = at(d1), w = (si + 1) / N;
+            g.strokeStyle = 'rgba(' + (bright ? '255,255,255,' : '255,240,200,') + (w * .9 * fadeOut).toFixed(2) + ')'; g.lineWidth = .8 + w * 1.6;
+            g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+          }
+          var hp0 = at(head), hgr = g.createRadialGradient(hp0.x, hp0.y, 0, hp0.x, hp0.y, 9);
+          hgr.addColorStop(0, 'rgba(255,248,224,' + (.85 * fadeOut).toFixed(2) + ')'); hgr.addColorStop(1, 'rgba(255,248,224,0)');
+          g.fillStyle = hgr; g.beginPath(); g.arc(hp0.x, hp0.y, 9, 0, 7); g.fill();
+        }
+      }
+      g.lineCap = 'butt';
+    }
     Q.forEach(function (q, j) {
       if (!lit[j]) {
         var first = st === 0 && j === 12; if (!first && (st === 0 || ORDER.indexOf(j) < st)) return;   // 0개면 코 자리만, 나머지는 은하수가 보여 줌   // 켜질 차례를 기다리는 별은 아직 안 그림
