@@ -160,6 +160,7 @@
 <div class="note">
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
+  <p><b>12/12 일곱째</b> — 우리 개는 흑백 실루엣. 열 때와 8초마다 고개를 들어 하울링하면 신호가 별자리로 퍼지고, 닿은 별이 반짝.</p>
   <p><b>12/12 여섯째</b> — 뒷자리는 별자리 완성까지 필요한 수(/ 8, 완성 뒤엔 다 잇는 / 15). 숫자를 누르면 설명이 떠요.</p>
   <p><b>12/12 넷째</b> — 이번 주는 버튼 판 안에 요일 일곱만(걸은 날 별 · 오늘 아직이면 점선). 글은 없어요. 서랍엔 12월 달력만.</p>
   <p>탭을 더하지 않고 <b>[산책] 탭 위 절반</b>을 하늘 한 장으로. 하늘색은 지금 시각대로 바뀌고(위 막대로 시간대를 골라 볼 수 있음), 이 달 별자리가 천천히 돌며 오늘 뜬 별만 반짝입니다. 하늘 위 글은 오른쪽 위 판과 오늘 한 줄 둘뿐, 하늘을 누르면 3D 하늘로. 큰 버튼은 [산책 나가기] 하나.</p>
@@ -204,7 +205,6 @@
   var S = { ph: 'auto', st: 11, wk: 1, th: 'mono', cmp: innerWidth >= 800 ? 1 : 0 };
   try { Object.assign(S, JSON.parse(sessionStorage.getItem('walk_home_sian') || '{}')); } catch (e) {}
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var dogImg = new Image(); dogImg.src = 'icons/soft/dex/chihuahua.webp';
 
   var PAW = '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/></svg>';
@@ -251,6 +251,50 @@
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   var R = rng(4242), BG = [];
   for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6, d: 0.15 + R() * 0.85 });
+  // 앉아서 왼쪽 위를 보고 우는 개
+  var HOWL_MS = 8000;
+  function dogPath(g) {   // 50×52 칸, 아래 가운데(25,52)가 바닥 — 귀는 뒤로 처지고 주둥이는 길게(고양이·여우로 안 보이게)
+    g.beginPath();
+    g.moveTo(10, 52); g.lineTo(12, 34); g.quadraticCurveTo(10, 27, 14, 21);
+    g.lineTo(11, 14); g.lineTo(3.5, 6.5); g.quadraticCurveTo(1, 4.5, 2.5, 2.5);
+    g.lineTo(8, 3.5); g.lineTo(12, 2); g.quadraticCurveTo(15, -1, 19, 0); g.quadraticCurveTo(22, 1, 23, 4);
+    g.lineTo(27.5, 5); g.quadraticCurveTo(30, 9.5, 26.5, 13); g.lineTo(22.5, 10.5);
+    g.quadraticCurveTo(24, 15, 26, 19); g.quadraticCurveTo(36, 21, 40, 31); g.quadraticCurveTo(45, 41, 41, 52);
+    g.lineTo(31, 52); g.quadraticCurveTo(28, 46, 22, 48); g.lineTo(18, 52); g.closePath();
+    g.moveTo(40, 50); g.quadraticCurveTo(50, 49, 48, 41); g.quadraticCurveTo(46, 47, 39.5, 47); g.closePath();
+  }
+  function howl(g, t, W, H, sk, Q, target, cx, cy) {
+    var s = 1.15, bx = W * .74, by = H - 60 - 122 + 2;                       // 판 위 오른쪽에 앉음
+    var ht = REDUCE ? 9e9 : ((t - PLAY.t0) % HOWL_MS + HOWL_MS) % HOWL_MS;   // 열 때 바로 한 번, 그 뒤 8초마다
+    var up = ht < 2600 ? Math.sin(Math.min(1, ht / 500) * Math.PI / 2) * (ht > 2100 ? (2600 - ht) / 500 : 1) : 0;
+    var rot = -0.16 * up;
+    // 주둥이 끝(칸 점 3,2)이 화면 어디인지 — 몸째 살짝 젖힘
+    var mx0 = (2.5 - 25) * s, my0 = (2.5 - 52) * s;
+    var mx = bx + mx0 * Math.cos(rot) - my0 * Math.sin(rot), my = by + mx0 * Math.sin(rot) + my0 * Math.cos(rot);
+    // 신호 — 별자리 쪽으로 퍼져 가는 호 셋
+    if (ht < 3200) {
+      var tq = Q[target] || { x: cx, y: cy }, ang = Math.atan2(tq.y - my, tq.x - mx), dist = Math.hypot(tq.x - mx, tq.y - my);
+      for (var k = 0; k < 3; k++) {
+        var u = (ht - 300 - k * 380) / 2200; if (u < 0 || u > 1) continue;
+        var r = 10 + u * dist * .9, a = (1 - u) * (sk.dark ? .55 : .7);
+        g.strokeStyle = sk.dark ? 'rgba(230,234,255,' + a.toFixed(2) + ')' : 'rgba(255,255,255,' + a.toFixed(2) + ')';
+        g.lineWidth = 1.6 - u; g.beginPath(); g.arc(mx, my, r, ang - .22, ang + .22); g.stroke();
+      }
+      // 닿으면 그 별이 한 번 반짝
+      var hit = (ht - 300 - 2 * 380) / 2200;
+      if (hit > .78 && hit < 1.15) {
+        var f = 1 - Math.abs(hit - .95) / .2, rr = 26 * Math.max(0, f);
+        var gl = g.createRadialGradient(tq.x, tq.y, 0, tq.x, tq.y, rr + 1);
+        gl.addColorStop(0, 'rgba(255,246,214,' + (.8 * Math.max(0, f)).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(255,246,214,0)');
+        g.fillStyle = gl; g.beginPath(); g.arc(tq.x, tq.y, rr + 1, 0, 7); g.fill();
+      }
+    }
+    g.save(); g.translate(bx, by); g.rotate(rot); g.scale(s, s); g.translate(-25, -52);
+    dogPath(g);
+    g.fillStyle = sk.dark ? 'rgba(8,10,26,.94)' : 'rgba(34,42,72,.82)'; g.fill();
+    if (sk.dark) { g.strokeStyle = 'rgba(214,222,255,.32)'; g.lineWidth = .9 / s; g.stroke(); }
+    g.restore();
+  }
   function sky(cv, t) {
     var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
@@ -327,11 +371,8 @@
     // 언덕 두 겹 + 우리 개(뒤 언덕 오른쪽 위에 앉아 하늘을 봄)
     g.fillStyle = sk.hill[0];
     g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .3, H * .79, W * .55, H * .82, W, H * .76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-    if (dogImg.complete && dogImg.naturalWidth) {
-      var dh = 46, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .76, dy = H - 60 - 122 - dh + 4;   // 판 위에 앉음
-      g.save(); if (sk.dark) g.filter = 'brightness(.62) saturate(.8)';
-      g.drawImage(dogImg, dx, dy, dw, dh); g.restore();
-    }
+    // 우리 개 — 흑백 실루엣으로 하울링해 별자리에 신호 (12/12 일곱째 가르시아 "컬러 개가 별자리 톤을 깸 · 흑백으로 하울링해서 신호")
+    howl(g, t, W, H, sk, Q, todayStar >= 0 ? todayStar : (shown > 0 ? ORDER[Math.min(shown, st) - 1] : 12), cx, cy);
     g.fillStyle = sk.hill[1];
     g.beginPath(); g.moveTo(0, H * .91); g.bezierCurveTo(W * .35, H * .87, W * .7, H * .94, W, H * .89); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   }
@@ -340,7 +381,6 @@
     cvs.forEach(function (cv) { sky(cv, t); });
     if (!REDUCE) raf = requestAnimationFrame(loop);
   }
-  dogImg.onload = function () { cvs.forEach(function (cv) { sky(cv, performance.now()); }); };
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
 
   function paint() {
