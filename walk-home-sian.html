@@ -161,6 +161,8 @@
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
   <p><b>12/12 열둘째</b> — 켜진 별 사이 줄은 은은하게(옅은 빛 + 가는 선), 이어진 줄을 따라 4초마다 밝은 빛이 흘러가요.</p>
+  <p><b>12/12 열둘째</b> — 아우는 24초마다로 늘리고, 그 사이 6초마다 작은 글씨 혼잣말(오늘도 산책 데리고 나갈 우리 주인 최고 …).</p>
+  <p><b>12/12 열셋째</b> — 별 0개 별무리는 지그재그 대신 바깥 테두리를 한 번에 쭉 그린 뒤, 얼굴 점 셋을 마무리로 콕콕.</p>
   <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째·열한째</b> — 별이 0개면 7초마다 반짝이는 별무리가 완성될 별들을 지그재그로 빠르게 훑고 지나가며, 지나간 별·선이 잠깐 켜졌다 꺼져요(위 별 [0]).</p>
@@ -336,23 +338,48 @@
   // (12/12 열한째 가르시아 "띠가 아니라 반짝이는 별무리들이 완성될 별들을 지그재그로 빠르게 훑고 지나가는 연출")
   // 점마다 무리가 지나간 뒤 서서히 꺼지는 밝기(0~1)를 돌려줌
   var MW_MS = 7000, MW_SEG = 170, SWARM = [], swLast = 0;
+  // 그리는 차례: 바깥 테두리(0→11)를 한 번에 쭉 → 얼굴 점(12·13·14)은 마무리로 콕콕
+  // (12/12 열셋째 가르시아 "지그재그 말고 바깥 테두리부터 그리고 포인트만 마무리로 콕콕 — 연결된 뒤를 떠올리기 쉽게")
+  var MW_LINE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MW_TAP = [12, 13, 14], MW_HOP = 160, MW_GAP = 420;
+  var mwTapT = MW_LINE.length * MW_SEG + 250;                         // 첫 콕 시각
+  function swarmAt(x, y, n, spread, burst) {
+    for (var i = 0; i < n; i++) { var an = Math.random() * 7, sp = burst ? .04 + Math.random() * .06 : 0;
+      SWARM.push({ x: x + (Math.random() - .5) * spread, y: y + (Math.random() - .5) * spread, vx: burst ? Math.cos(an) * sp : (Math.random() - .5) * .03, vy: burst ? Math.sin(an) * sp : (Math.random() - .5) * .03 + .01,
+        life: 0, max: 500 + Math.random() * 700, s: Math.random() < .18 ? 2.6 : 1 + Math.random(), ph: Math.random() * 6 }); }
+  }
+  function glowAt(g, x, y, r, a) {
+    var hg = g.createRadialGradient(x, y, 0, x, y, r);
+    hg.addColorStop(0, 'rgba(255,248,220,' + a.toFixed(2) + ')'); hg.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = hg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
   function milky(g, t, W, H, sk, Q) {
-    var el = REDUCE ? 1e9 : ((t - PLAY.t0) % MW_MS + MW_MS) % MW_MS, go = MW_SEG * (ORDER.length - 1), dt = Math.min(50, t - swLast || 16); swLast = t;
+    var el = REDUCE ? 1e9 : ((t - PLAY.t0) % MW_MS + MW_MS) % MW_MS, go = MW_SEG * (MW_LINE.length - 1), dt = Math.min(50, t - swLast || 16), pel = el - dt; swLast = t;
     var out = Q.map(function () { return 0; });
-    ORDER.forEach(function (j, k) {
-      var tp = el - k * MW_SEG;                                   // 무리가 이 별에 닿은 지 몇 ms
-      out[j] = REDUCE ? .55 : tp >= 0 ? Math.max(0, 1 - tp / 2400) * .85 : 0;
-    });
-    // 무리 머리 — 별에서 별로 빠르게(구간마다 살짝 휘며)
-    if (!REDUCE && el < go + 200) {
+    MW_LINE.forEach(function (j, k) { var tp = el - k * MW_SEG; out[j] = REDUCE ? .55 : tp >= 0 ? Math.max(0, 1 - tp / 2600) * .85 : 0; });
+    MW_TAP.forEach(function (j, i) { var tp = el - (mwTapT + i * MW_GAP); out[j] = REDUCE ? .55 : tp >= 0 ? Math.max(0, 1 - tp / 2400) : 0; });
+    if (REDUCE) return out;
+    // 테두리 — 무리 머리가 별에서 별로 쭉(살짝 휘며)
+    if (el < go + 120) {
       var e = Math.min(go - .01, el), k = Math.floor(e / MW_SEG), f = (e - k * MW_SEG) / MW_SEG, ff = f * f * (3 - 2 * f);
-      var A = Q[ORDER[k]], B = Q[ORDER[k + 1]], nx = -(B.y - A.y), ny = B.x - A.x, bend = Math.sin(ff * Math.PI) * .18 * (k % 2 ? 1 : -1);
+      var A = Q[MW_LINE[k]], B = Q[MW_LINE[k + 1]], nx = -(B.y - A.y), ny = B.x - A.x, bend = Math.sin(ff * Math.PI) * .1;
       var hx = A.x + (B.x - A.x) * ff + nx * bend, hy = A.y + (B.y - A.y) * ff + ny * bend;
-      for (var i = 0; i < 9; i++) SWARM.push({ x: hx + (Math.random() - .5) * 14, y: hy + (Math.random() - .5) * 14, vx: (Math.random() - .5) * .03, vy: (Math.random() - .5) * .03 + .01,
-        life: 0, max: 500 + Math.random() * 700, s: Math.random() < .18 ? 2.6 : 1 + Math.random(), ph: Math.random() * 6 });
-      var hg = g.createRadialGradient(hx, hy, 0, hx, hy, 22);
-      hg.addColorStop(0, 'rgba(255,248,220,.9)'); hg.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, 22, 0, 7); g.fill();
+      swarmAt(hx, hy, 9, 14); glowAt(g, hx, hy, 22, .9);
     }
+    // 얼굴 점 — 앞 점에서 톡 뛰어올라 콕, 닿으면 반짝 터짐
+    MW_TAP.forEach(function (j, i) {
+      var tHit = mwTapT + i * MW_GAP, from = Q[i ? MW_TAP[i - 1] : MW_LINE[MW_LINE.length - 1]], to = Q[j];
+      var u = (el - (tHit - MW_HOP)) / MW_HOP;
+      if (u >= 0 && u < 1) {
+        var hx2 = from.x + (to.x - from.x) * u, hy2 = from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * 26;
+        swarmAt(hx2, hy2, 3, 6); glowAt(g, hx2, hy2, 12, .7);
+      }
+      if (pel < tHit && el >= tHit) swarmAt(to.x, to.y, 26, 4, true);
+      var v = (el - tHit) / 650;
+      if (v >= 0 && v < 1) {
+        glowAt(g, to.x, to.y, 16 + 14 * (1 - v), .95 * (1 - v));
+        g.strokeStyle = 'rgba(255,246,214,' + (.7 * (1 - v)).toFixed(2) + ')'; g.lineWidth = 1.2;
+        g.beginPath(); g.arc(to.x, to.y, 6 + v * 20, 0, 7); g.stroke();
+      }
+    });
     // 별가루 — 반짝이며 흩어지다 꺼짐(큰 것은 십자 반짝)
     g.save(); if (sk.dark) g.globalCompositeOperation = 'lighter';
     for (var n = SWARM.length - 1; n >= 0; n--) {
