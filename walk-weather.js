@@ -1,43 +1,38 @@
-// 날씨 — [산책] 탭 하늘의 날씨 칸(12/12 가르시아 "넣어" — 출처 Open-Meteo, 무료·키 없음).
-// 보내는 것: 사용자가 처음 한 번 고른 시·군·구의 대표 좌표(wx-places.js, 소수 둘째 자리) 하나뿐 — 지금 위치(GPS)는 읽지도 보내지도 않는다.
+// 날씨 — [산책] 탭 하늘의 날씨 칸(12/12 가르시아 "넣어" → "A로가": Open-Meteo는 상업용 유료라 공공데이터 — 기상청 초단기예보 + 에어코리아 시군구 평균).
+// 휴대폰은 우리 서버 함수(supabase/functions/weather — 공공데이터 키는 거기에만)에 묻고, 함수가 기상청·에어코리아에서 받아 넘긴다.
+// 보내는 것: 사용자가 처음 한 번 고른 시·군·구 이름과 그 대표 좌표(wx-places.js, 소수 둘째 자리) — 지금 위치(GPS)는 읽지도 보내지도 않는다. 함수는 저장·로그 안 함.
 // 받는 때: [산책] 탭을 열 때 한 시간에 한 번까지(walson_wx 캐시). 이름·기기 번호·산책 기록은 싣지 않는다.
-// 저장: walson_wx_place {pv, n, lat, lon} · walson_wx {at, key, t, feel, code, kind, day, pm} — 이 휴대폰에만(백업·옮기기에 실을 필요 없음).
+// 저장: walson_wx_place {pv, n, lat, lon} · walson_wx {at, key, t, feel, kind, label, pm} · walson_wx_ready(서버에 키가 있는지, 6시간) — 이 휴대폰에만.
 (function () {
   var PK = 'walson_wx_place', CK = 'walson_wx', HOUR = 36e5;
   function rd(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function wr(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 다음에 다시 */ } }
   function place() { var p = rd(PK); return p && isFinite(p.lat) && isFinite(p.lon) ? p : null; }
   function keyOf(p) { return p.lat.toFixed(2) + ',' + p.lon.toFixed(2); }
-  // WMO 날씨 코드 → 산책 기록 하늘 값(day-sky.js·walk-edit.js와 같은 다섯)
-  function kindOf(c) {
-    if (c <= 1) return 'clear'; if (c === 2) return 'partly'; if (c === 3 || c === 45 || c === 48) return 'cloudy';
-    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow'; return 'rain';
-  }
-  function labelOf(c) {
-    if (c === 45 || c === 48) return '안개'; if (c >= 51 && c <= 57) return '이슬비'; if (c >= 95) return '뇌우';
-    return { clear: '맑음', partly: '구름 조금', cloudy: '흐림', rain: '비', snow: '눈' }[kindOf(c)];
-  }
-  // 미세먼지 — 환경부 기준(PM10 30/80/150, PM2.5 15/35/75), 둘 중 나쁜 쪽
-  function dustOf(pm10, pm25) {
-    if (pm10 == null && pm25 == null) return null;
-    var g = Math.max(pm10 == null ? 0 : pm10 <= 30 ? 0 : pm10 <= 80 ? 1 : pm10 <= 150 ? 2 : 3, pm25 == null ? 0 : pm25 <= 15 ? 0 : pm25 <= 35 ? 1 : pm25 <= 75 ? 2 : 3);
-    return ['좋음', '보통', '나쁨', '매우 나쁨'][g];
-  }
   function cached() { var c = rd(CK), p = place(); return c && p && c.key === keyOf(p) ? c : null; }
+  var CB = (window.WALSON_CONFIG || {}).cloudBackup || {};
+  var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/weather' : '';
+  function post(body) {
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify(body), credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+  }
+  // 서버가 날씨를 줄 수 있는지(함수가 올라가 있고 공공데이터 키가 들어 있는지) — 아니면 [+ 날씨]도 숨김
+  var pingP = null;
+  function ready(cb) {
+    if (!FN) { cb(false); return; }
+    var r = rd('walson_wx_ready');
+    if (r && Date.now() - r.at < 6 * HOUR) { cb(!!r.ok); return; }
+    if (!pingP) pingP = post({ ping: 1 }).then(function (j) { var ok = !!(j && j.ok && j.key); wr('walson_wx_ready', { at: Date.now(), ok: ok }); return ok; },
+      function () { wr('walson_wx_ready', { at: Date.now() - 5 * HOUR, ok: false }); return false; });   // 못 닿으면 한 시간 뒤 다시
+    pingP.then(cb);
+  }
   function get(cb) {
-    var p = place(); if (!p) { cb(null); return; }
+    var p = place(); if (!p || !FN) { cb(null); return; }
     var c = cached();
     if (c && Date.now() - c.at < HOUR) { cb(c); return; }
-    var q = '?latitude=' + p.lat.toFixed(2) + '&longitude=' + p.lon.toFixed(2) + '&timezone=Asia%2FSeoul';
-    var j = function (u) { return fetch(u, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
-    Promise.all([
-      j('https://api.open-meteo.com/v1/forecast' + q + '&current=temperature_2m,apparent_temperature,weather_code,is_day'),
-      j('https://air-quality-api.open-meteo.com/v1/air-quality' + q + '&current=pm10,pm2_5').catch(function () { return null; })
-    ]).then(function (r) {
-      var cu = r[0] && r[0].current; if (!cu || cu.temperature_2m == null) throw 0;
-      var a = r[1] && r[1].current || {};
-      var o = { at: Date.now(), key: keyOf(p), t: Math.round(cu.temperature_2m), feel: Math.round(cu.apparent_temperature), code: cu.weather_code | 0, day: cu.is_day ? 1 : 0, pm: dustOf(a.pm10, a.pm2_5) };
-      o.kind = kindOf(o.code); o.label = labelOf(o.code);
+    post({ lat: Number(p.lat.toFixed(2)), lon: Number(p.lon.toFixed(2)), pv: p.pv, n: p.n }).then(function (j) {
+      if (!j || !j.ok || !isFinite(j.t)) throw 0;
+      var o = { at: Date.now(), key: keyOf(p), t: j.t, feel: isFinite(j.feel) ? j.feel : j.t, kind: j.kind, label: j.label, pm: j.pm || null };
       wr(CK, o); cb(o);
     }).catch(function () { cb(c && Date.now() - c.at < 3 * HOUR ? c : null); });   // 못 받으면 3시간 안 것만, 아니면 칸 숨김
   }
@@ -66,7 +61,7 @@
     css(); close();
     box = document.createElement('div'); box.className = 'wwx'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '날씨 볼 동네');
     box.innerHTML = '<div class="wwx-p"><div class="wwx-h"><button type="button" class="wwx-back" aria-label="뒤로" hidden>‹</button><b>날씨 볼 동네</b><button type="button" class="wwx-x" aria-label="닫기">×</button></div>' +
-      '<p class="wwx-n">고른 시·군·구의 대표 좌표만 날씨 서비스(Open-Meteo)에 보내요. 지금 위치는 쓰지 않아요.</p><div class="wwx-g"></div></div>';
+      '<p class="wwx-n">고른 시·군·구의 이름과 대표 좌표만 왈슨 서버를 거쳐 기상청·에어코리아에 물어요. 지금 위치는 쓰지 않아요.</p><div class="wwx-g"></div></div>';
     document.body.appendChild(box);
     var g = box.querySelector('.wwx-g'), back = box.querySelector('.wwx-back'), cur = place();
     box.addEventListener('click', function (e) { if (e.target === box) close(); });
@@ -89,5 +84,5 @@
     }
     loadPlaces(step1);
   }
-  window.WalsonWeather = { place: place, get: get, pick: pick, cached: cached, kindOf: kindOf };
+  window.WalsonWeather = { place: place, get: get, pick: pick, cached: cached, ready: ready };
 })();
