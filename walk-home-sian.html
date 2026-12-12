@@ -164,6 +164,7 @@
   <p><b>12/12 열둘째</b> — 아우는 24초마다로 늘리고, 그 사이 6초마다 작은 글씨 혼잣말(오늘도 산책 데리고 나갈 우리 주인 최고 …).</p>
   <p><b>12/12 열셋째</b> — 별 0개 별무리는 지그재그 대신 바깥 테두리를 한 번에 쭉 그린 뒤, 얼굴 점 셋을 마무리로 콕콕.</p>
   <p><b>12/12 열넷째</b> — 아우 글씨는 빼고(소리 선·신호만), 그림자 강아지는 2/3 크기로.</p>
+  <p><b>12/12 열다섯째</b> — 와이파이 물결은 빼고, 입 위로 짧은 직선 셋이 위를 향해 두 번 깜빡.</p>
   <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째·열한째</b> — 별이 0개면 7초마다 반짝이는 별무리가 완성될 별들을 지그재그로 빠르게 훑고 지나가며, 지나간 별·선이 잠깐 켜졌다 꺼져요(위 별 [0]).</p>
@@ -291,12 +292,6 @@
     var m = hp(DA.mouth[0], DA.mouth[1]);
     if (ht < 3400) {
       var tq = Q[target] || { x: cx, y: cy }, ang = Math.atan2(tq.y - m[1], tq.x - m[0]), dist = Math.hypot(tq.x - m[0], tq.y - m[1]);
-      for (var k = 0; k < 3; k++) {
-        var u = (ht - 500 - k * 380) / 2200; if (u < 0 || u > 1) continue;
-        var r = 10 + u * dist * .9, a = (1 - u) * (sk.dark ? .5 : .65);
-        g.strokeStyle = 'rgba(' + (sk.dark ? '230,234,255,' : '255,255,255,') + a.toFixed(2) + ')';
-        g.lineWidth = 1.6 - u; g.beginPath(); g.arc(m[0], m[1], r, ang - .2, ang + .2); g.stroke();
-      }
       var hit = (ht - 500 - 2 * 380) / 2200;
       if (hit > .78 && hit < 1.15) {
         var f = Math.max(0, 1 - Math.abs(hit - .95) / .2), rr = 26 * f + 1, gl = g.createRadialGradient(tq.x, tq.y, 0, tq.x, tq.y, rr);
@@ -313,10 +308,13 @@
     o.translate(px, py + lift); o.rotate(rot); o.translate(-px, -py); o.drawImage(sh, x0, y0, dw, dh); o.restore();
     g.save(); g.globalAlpha = sk.dark ? .96 : .85; g.drawImage(oc, x0 - 40, y0 - 50, ow, oh); g.restore();
     // 소리 — 아우 동안 입가 소리 선 셋, 말은 하늘로 떠오름(아우~ 둘에 산책 갈래? 하나)
-    if (cut === 2) {
-      var sa = Math.min(1, (ht - 350) / 200) * Math.min(1, (2500 - ht) / 300);
-      g.save(); g.translate(m[0], m[1]); g.rotate(-2.2); g.strokeStyle = 'rgba(' + (sk.dark ? '235,238,255,' : '255,255,255,') + (.8 * sa).toFixed(2) + ')'; g.lineWidth = 1.5; g.lineCap = 'round';
-      [-.5, 0, .5].forEach(function (aa) { g.beginPath(); g.moveTo(Math.cos(aa) * 5, Math.sin(aa) * 5); g.lineTo(Math.cos(aa) * 10, Math.sin(aa) * 10); g.stroke(); });
+    // 소리 — 와이파이 물결 대신 입 위로 짧은 직선 셋(위를 향해 부채꼴), 아우 동안 두 번 깜빡
+    // (12/12 열다섯째 가르시아 "직선으로 잠깐 머리 위로 나타나 위로 올린다는 느낌 · 입 위쪽으로 잠깐 두 번 깜박")
+    var blink = (ht > 420 && ht < 900) || (ht > 1150 && ht < 1650);
+    if (blink) {
+      var bt = ht < 900 ? ht - 420 : ht - 1150, ba = Math.min(1, bt / 80) * Math.min(1, (480 - bt) / 80);
+      g.save(); g.translate(m[0] + 1, m[1] - 3); g.strokeStyle = 'rgba(' + (sk.dark ? '240,242,255,' : '255,255,255,') + (.9 * ba).toFixed(2) + ')'; g.lineWidth = 2.2; g.lineCap = 'round';
+      [-Math.PI / 2 - .62, -Math.PI / 2, -Math.PI / 2 + .62].forEach(function (aa) { g.beginPath(); g.moveTo(Math.cos(aa) * 7, Math.sin(aa) * 7); g.lineTo(Math.cos(aa) * 15, Math.sin(aa) * 15); g.stroke(); });
       g.restore();
     }
     // 깨알 혼잣말 — 아우 사이 세 번, 작은 글씨로 머리 위에서 살짝 떠올랐다 사라짐
