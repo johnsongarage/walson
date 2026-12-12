@@ -163,6 +163,11 @@
     MAX: MAX, HINT: HINT, ROSTER: ROSTER, LAP: LAP, STAGES: STAGES,
     byId: byId, regs: regs, faces: faces, stage: stage, plan: plan, josa: josa,
     starRules: starRules, star3: star3, title: title, load: load, store: store,
-    talk: function () { return TALKS[Math.floor(Math.random() * TALKS.length)].slice(); }
+    talk: function () {   // 12/12 — cafe-talk.js reg 줄에서(없거나 깨지면 위 TALKS)
+      var T = window.WALSON_CAFE_TALK, a = [];
+      if (T && T.reg && T.reg.length) T.reg.forEach(function (r) { if (r && r.a && r.b) a.push([String(r.a), String(r.b)]); });
+      if (!a.length) a = TALKS;
+      return a[Math.floor(Math.random() * a.length)].slice();
+    }
   };
 })();
