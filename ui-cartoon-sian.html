@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앱 디자인 — 지금(모노) vs 카툰 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Jua&family=Do+Hyeon&family=Gowun+Dodum&family=Gaegu:wght@700&display=swap">
+<style>
+  /* 12/12 가르시아 "아지트 꾸미기 게임 같으면서 산책 앱 같으면서 아기자기함이 드러나야 — 지금은 너무 단순 모던" → "그렇게 해줘".
+     같은 네 탭(산책·아지트·동네·워킹패스)을 지금 모양(왈슨 모노 — 가는 선·작은 모서리·그림자 없음)과
+     카툰안(방 그림체에 맞춘 틀 — 진갈색 2px 테·둥근 모서리·눌리는 버튼·종이 판·둥근 제목 글꼴·꽉 찬 아이콘)으로 나란히.
+     규칙 다섯만 바꾸고 장식(스티커·말 늘리기)은 안 함. 본문은 Pretendard 16px 그대로. 하늘(남색)·산책 중 화면은 그대로 둘 곳.
+     제목 글꼴 후보는 무료(OFL) 넷 — Jua · Do Hyeon · 고운돋움 · Gaegu. 시안은 구글 폰트로 읽고, 고르면 vendor/에 넣는다.
+     방·카드 그림은 샘플에서 뜬 것(sian-ref/ui-cartoon). 저장소·서버 안 씀. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; background: #e9e1d2; color: #2c2018; word-break: keep-all; }
+  body { padding-bottom: 60px; }
+  [hidden] { display: none !important; }
+
+  /* 시안 조작 막대(앱엔 없음) */
+  .sx { position: sticky; top: 0; z-index: 20; background: #2a2420; color: #fff; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .sx .row { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .sx .row::-webkit-scrollbar { display: none; }
+  .sx b { font-size: 13px; color: #cbbfae; flex: none; min-width: 52px; }
+  .sx button { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; flex: none; }
+
+  .note { max-width: 780px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.65; color: #5a4a3a; }
+  .note ol { margin: 4px 0 0; padding-left: 20px; }
+  .note p { margin: 6px 0; }
+
+  .stage { display: flex; flex-wrap: wrap; gap: 22px 18px; justify-content: center; padding: 18px 10px 0; }
+  .pair { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .col > .cap { font-size: 14px; font-weight: 800; color: #5a4a3a; }
+  .col > .cap i { font-style: normal; font-weight: 600; color: #8a7a66; }
+  .phone { width: 375px; max-width: calc(100vw - 20px); border-radius: 28px; overflow: hidden; box-shadow: 0 10px 30px rgba(60, 40, 20, .18), 0 0 0 1px rgba(60, 40, 20, .12); }
+
+  /* ───────── 공통 뼈대(두 모양이 같은 마크업) ───────── */
+  .scr { background: var(--bg); color: var(--ink); min-height: 700px; display: flex; flex-direction: column; }
+  .scr .body { flex: 1; padding: 0 16px 18px; }
+  .hd { display: flex; align-items: center; justify-content: space-between; padding: 22px 18px 14px; }
+  .hd h1 { margin: 0; font-size: var(--h1); font-weight: var(--h1w); font-family: var(--disp); letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+  .gear { width: 26px; height: 26px; color: var(--ink); }
+  .card { background: var(--panel); border: var(--cardB); border-radius: var(--rCard); box-shadow: var(--cardSh); padding: 18px; margin-bottom: 14px; }
+  .row2 { display: flex; justify-content: space-between; align-items: baseline; }
+  .t-sm { font-size: 14px; color: var(--soft); }
+  .ttl { font-family: var(--disp); font-weight: var(--h2w); font-size: 18px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 54px; border-radius: var(--rBtn); background: var(--hl); color: var(--hlInk); border: var(--btnB); box-shadow: var(--btnSh); font: inherit; font-family: var(--disp); font-size: var(--btnFs); font-weight: var(--btnW); cursor: pointer; transition: transform .06s, box-shadow .06s; }
+  .btn:active { transform: var(--btnPress); box-shadow: var(--btnShP); }
+  .btn.sub { background: var(--panel); color: var(--ink); border: var(--subB); box-shadow: var(--subSh); }
+  .btn.sub:active { box-shadow: var(--btnShP); }
+  .link { display: block; text-align: center; margin-top: 12px; font-size: 15px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+  .hr { border: 0; border-top: var(--hr); margin: 14px 0; }
+
+  /* 산책 */
+  .today { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+  .today .ph { flex: none; width: 96px; height: 124px; border-radius: var(--rPh); background: #141640 url(icons/soft/dex/chihuahua.webp) center 70%/120% auto no-repeat; border: var(--phB); box-shadow: var(--phSh); }
+  .today .big { font-family: var(--disp); font-size: 26px; font-weight: var(--bigW); margin: 0 0 6px; }
+  .today p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--soft); }
+  .week { display: flex; justify-content: space-between; margin: 4px 0 6px; }
+  .week div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--soft); }
+  .stamp { width: 36px; height: 36px; border-radius: 50%; background: var(--hl); border: var(--stB); display: grid; place-items: center; box-shadow: var(--stSh); }
+  .stamp svg { width: 18px; height: 18px; color: var(--hlInk); }
+  .stamp.off { background: transparent; border: 2px dashed var(--line2); box-shadow: none; }
+  .stamp.now { outline: var(--nowO); outline-offset: 2px; }
+  .weekline { text-align: center; font-size: 15px; color: var(--soft); margin: 6px 0 14px; }
+  .weekline b { color: var(--ink); }
+  .night { background: linear-gradient(160deg, #10123a, #1d1a52); border-radius: var(--rCard); border: var(--nightB); box-shadow: var(--cardSh); color: #f3ecd9; display: flex; gap: 14px; align-items: center; padding: 14px; }
+  .night .sky { flex: none; width: 92px; height: 92px; border-radius: var(--rPh); background: radial-gradient(circle at 50% 40%, #2c2a6a, #12133d); }
+  .night h3 { margin: 0 0 4px; font-family: var(--disp); font-size: 19px; font-weight: var(--h2w); }
+  .night p { margin: 0; font-size: 14px; color: #d8d0f0; line-height: 1.5; }
+
+  /* 아지트 */
+  .room { position: relative; border-radius: var(--rRoom); overflow: hidden; border: var(--roomB); box-shadow: var(--roomSh); background: #d4c5ae; }
+  .room img { display: block; width: 100%; height: 470px; object-fit: cover; object-position: 50% 40%; }
+  .room .chips { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 6px; align-items: center; }
+  .chip { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; border-radius: var(--rChip); background: var(--panel); border: var(--chipB); box-shadow: var(--chipSh); font-size: 14px; font-weight: 600; color: var(--ink); font-family: var(--disp2); }
+  .chip.ic { width: 34px; padding: 0; justify-content: center; }
+  .chip.ic svg { width: 18px; height: 18px; }
+  .walkline { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; background: var(--wlBg); border: var(--wlB); border-radius: var(--rCard); box-shadow: var(--wlSh); }
+  .walkline .gift { flex: none; width: 34px; height: 34px; }
+  .walkline .tx { flex: 1; font-size: 15px; line-height: 1.35; }
+  .walkline .tx small { display: block; font-size: 13px; color: var(--soft); }
+  .walkline a { flex: none; font-size: 14px; font-weight: 700; color: var(--accent); font-family: var(--disp2); }
+
+  /* 동네 */
+  .map { position: relative; height: 520px; margin: 0 -16px; background: var(--mapBg); overflow: hidden; }
+  .map svg.base { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map .chips { position: absolute; left: 14px; top: 10px; display: flex; gap: 6px; }
+  .chip.on { background: var(--hl); color: var(--hlInk); }
+  .pin { position: absolute; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; border: var(--pinB); box-shadow: var(--pinSh); transform: translate(-50%, -50%); }
+  .sheet { position: relative; margin: -22px -16px 0; background: var(--panel); border-radius: var(--rSheet) var(--rSheet) 0 0; border-top: var(--sheetB); box-shadow: 0 -4px 14px rgba(60, 40, 20, .1); padding: 10px 18px 18px; }
+  .sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line2); margin: 0 auto 10px; }
+  .sheet .s1 { font-family: var(--disp); font-size: 17px; font-weight: var(--h2w); }
+  .sheet .s2 { font-size: 14px; color: var(--soft); margin-top: 4px; }
+
+  /* 워킹패스 */
+  .pcard { display: block; width: 100%; border-radius: 14px; box-shadow: var(--pcSh); }
+  .under { display: flex; justify-content: space-between; font-size: 15px; color: var(--soft); margin: 14px 2px 16px; }
+  .under span:last-child { color: var(--ink); }
+  .greet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 14px; }
+  .greet button { font: inherit; font-size: 14px; line-height: 1.3; padding: 10px 4px; border-radius: var(--rBtn); background: var(--panel); border: var(--subB); box-shadow: var(--subSh); color: var(--ink); cursor: pointer; }
+  .greet button i { display: block; width: 14px; height: 14px; border-radius: 50%; margin: 0 auto 4px; }
+  .greet button.sel { border: var(--selB); background: var(--selBg); box-shadow: var(--selSh); }
+  .showrow { display: grid; grid-template-columns: 1fr 96px; gap: 10px; }
+  .showrow .btn { height: 62px; }
+  .bar { height: 10px; border-radius: 6px; background: var(--barBg); border: var(--barB); overflow: hidden; margin: 8px 0 6px; }
+  .bar i { display: block; height: 100%; width: 22%; background: var(--hl); border-radius: inherit; }
+
+  /* 탭 막대 */
+  .tb { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 10px; background: var(--tbBg); border-top: var(--tbB); border-radius: var(--rTb) var(--rTb) 0 0; box-shadow: var(--tbSh); }
+  .tb a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; border-radius: var(--rTbI); font-size: 13px; color: var(--soft); font-family: var(--disp2); text-decoration: none; }
+  .tb a svg { width: 26px; height: 26px; }
+  .tb a.cur { background: var(--hl); color: var(--hlInk); border: var(--tbCurB); box-shadow: var(--tbCurSh); font-weight: 700; transform: var(--tbLift); }
+
+  /* ───────── 지금(왈슨 모노) ───────── */
+  .ui-mono {
+    --bg: #f6eedb; --panel: #fffdf8; --ink: #2c2018; --soft: #6b5a46; --accent: #33427a; --hl: #f2b52f; --hlInk: #2c2018; --line2: #ddd0b6;
+    --disp: 'IBM Plex Sans KR', 'Pretendard', sans-serif; --disp2: 'IBM Plex Sans KR', 'Pretendard', sans-serif;
+    --h1: 26px; --h1w: 500; --h2w: 500; --bigW: 500; --btnFs: 19px; --btnW: 600;
+    --rCard: 6px; --rBtn: 6px; --rPh: 4px; --rRoom: 6px; --rChip: 6px; --rSheet: 10px; --rTb: 0; --rTbI: 6px;
+    --cardB: 1px solid #e7dbc3; --cardSh: none; --btnB: 2px solid #2c2018; --btnSh: none; --btnPress: none; --btnShP: none;
+    --subB: 1px solid #e7dbc3; --subSh: none; --selB: 2px solid #2c2018; --selBg: var(--panel); --selSh: none;
+    --phB: 0; --phSh: 0 2px 6px rgba(0,0,0,.12); --stB: 2px solid #2c2018; --stSh: none; --nowO: 0; --hr: 1px solid #e7dbc3;
+    --nightB: 0; --roomB: 1px solid #e7dbc3; --roomSh: none; --chipB: 1px solid #e7dbc3; --chipSh: none;
+    --wlBg: transparent; --wlB: 0; --wlSh: none; --mapBg: #eae6dc; --pinB: 1.5px solid #2c2018; --pinSh: none; --sheetB: 1px solid #e7dbc3;
+    --pcSh: none; --barBg: #ece2cd; --barB: 0;
+    --tbBg: #fffdf8; --tbB: 1px solid #e7dbc3; --tbSh: none; --tbCurB: 2px solid #2c2018; --tbCurSh: none; --tbLift: none;
+    font-family: 'IBM Plex Sans KR', 'Pretendard', sans-serif;
+  }
+  .ui-mono .walkline { padding: 6px 2px; }
+  .ui-mono .deco { display: none; }
+
+  /* ───────── 카툰안 ───────── */
+  .ui-toon {
+    --bg: #f6eedb; --panel: #fffaf0; --ink: #3b2a1e; --soft: #75604a; --accent: #33427a; --hl: #f6c34a; --hlInk: #3b2a1e; --line2: #d9c7a8;
+    --out: #4a3426;
+    --disp: 'Jua', 'Pretendard', sans-serif; --disp2: 'Pretendard', sans-serif;
+    --h1: 27px; --h1w: 400; --h2w: 400; --bigW: 400; --btnFs: 21px; --btnW: 400;
+    --rCard: 18px; --rBtn: 16px; --rPh: 16px; --rRoom: 22px; --rChip: 999px; --rSheet: 24px; --rTb: 22px; --rTbI: 16px;
+    --cardB: 2px solid var(--out); --cardSh: 0 4px 0 rgba(74, 52, 38, .22);
+    --btnB: 2px solid var(--out); --btnSh: 0 4px 0 var(--out); --btnPress: translateY(4px); --btnShP: 0 0 0 var(--out);
+    --subB: 2px solid var(--out); --subSh: 0 3px 0 var(--out); --selB: 2px solid var(--out); --selBg: #fdeec2; --selSh: 0 3px 0 var(--out);
+    --phB: 2px solid var(--out); --phSh: 3px 3px 0 rgba(74, 52, 38, .25); --stB: 2px solid var(--out); --stSh: 0 2px 0 var(--out); --nowO: 2px dashed var(--out);
+    --hr: 2px dashed #e2d2b6; --nightB: 2px solid var(--out);
+    --roomB: 2px solid var(--out); --roomSh: 0 5px 0 rgba(74, 52, 38, .25); --chipB: 2px solid var(--out); --chipSh: 0 2px 0 var(--out);
+    --wlBg: var(--panel); --wlB: 2px solid var(--out); --wlSh: 0 3px 0 rgba(74, 52, 38, .22);
+    --mapBg: #efe6d2; --pinB: 2px solid var(--out); --pinSh: 0 2px 0 var(--out); --sheetB: 2px solid var(--out);
+    --pcSh: 0 5px 0 rgba(74, 52, 38, .25); --barBg: #f1e3c6; --barB: 2px solid var(--out);
+    --tbBg: #fffaf0; --tbB: 2px solid var(--out); --tbSh: 0 -3px 0 rgba(74, 52, 38, .08); --tbCurB: 2px solid var(--out); --tbCurSh: 0 3px 0 var(--out); --tbLift: translateY(-4px);
+    /* 종이 결: 아주 옅은 점 */
+    background-image: radial-gradient(rgba(120, 90, 50, .07) 1px, transparent 1.2px); background-size: 14px 14px;
+  }
+  .ui-toon .card, .ui-toon .walkline { background-image: radial-gradient(rgba(120, 90, 50, .045) 1px, transparent 1.2px); background-size: 12px 12px; }
+  .ui-toon .deco { width: 22px; height: 22px; color: #e3a63a; }
+  .ui-toon .t-sm.date { background: #fdeec2; border: 2px solid var(--out); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--ink); }
+  .ui-toon .chip.ic svg { color: var(--out); }
+  .ui-toon .tb a svg .fill { fill: currentColor; }
+  .ui-toon .tb a:not(.cur) svg .fill { fill: #e9d3ad; }
+  .ui-toon .tb a svg { stroke-width: 1.9; }
+  .ui-toon .tb a:not(.cur) { color: #75604a; }
+  .ui-toon .tb a:not(.cur) svg .ln { stroke: var(--out); }
+  .ui-toon .tb a.cur svg .fill { fill: #fffaf0; }
+  .ui-toon .tb a.cur svg .ln { stroke: var(--out); }
+  .ui-toon .link { text-decoration-style: wavy; text-decoration-color: #d9b56a; }
+
+  @media (max-width: 800px) { .phone { width: 375px; } }
+</style>
+</head>
+<body>
+<div class="sx">
+  <div class="row"><b>보기</b>
+    <button data-view="both" aria-pressed="true">나란히</button>
+    <button data-view="mono">지금만</button>
+    <button data-view="toon">카툰안만</button>
+    <a href="sian.html">시안 모음 ›</a>
+  </div>
+  <div class="row"><b>탭</b>
+    <button data-tab="walk" aria-pressed="true">산책</button>
+    <button data-tab="azit">아지트</button>
+    <button data-tab="town">동네</button>
+    <button data-tab="pass">워킹패스</button>
+    <button data-tab="all">네 탭 모두</button>
+  </div>
+  <div class="row"><b>제목 글꼴</b>
+    <button data-font="Jua" aria-pressed="true">주아</button>
+    <button data-font="Do Hyeon">도현</button>
+    <button data-font="Gowun Dodum">고운돋움</button>
+    <button data-font="Gaegu">개구</button>
+    <button data-font="Pretendard">프리텐다드 굵게</button>
+  </div>
+</div>
+
+<div class="note">
+  <p><b>바꾸는 것 다섯</b> — 장식을 붙이지 않고 규칙만 모든 화면에 똑같이.</p>
+  <ol>
+    <li>테두리·모서리: 방 그림 윤곽선과 같은 진갈색 2px, 모서리 16~22px</li>
+    <li>눌리는 버튼: 아래 그림자 3~4px, 누르면 그만큼 내려앉음(눌러 보세요)</li>
+    <li>종이 판: 크림 종이 결 + 아래로 깔린 그림자</li>
+    <li>제목만 둥근 글꼴(위 막대에서 고름) — 본문은 Pretendard 16px 그대로</li>
+    <li>탭 막대 아이콘: 꽉 찬 카툰 실루엣, 고른 탭은 노란 알약이 살짝 뜸</li>
+  </ol>
+  <p>그대로 둘 곳: 하늘(남색)·별 화면, 산책 중 화면, 글자 줄이기 규칙. 테마 하나로 더하면(왈슨 모노처럼) 고르는 칸에서 바로 되돌릴 수 있다.</p>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+(function () {
+  var PAW = '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+  var GEAR = '<svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.7 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.7-2.7-2.3-1.6L5.9 12 4.7 9.5 7 7.9l.7-2.7 2.7.7z"/></svg>';
+  var STAR = '<svg class="deco" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.6 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7l-5.7 3.4 1.5-6.5-5-4.4 6.6-.6z"/></svg>';
+  var DECO_PAW = '<svg class="deco" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+  // 탭 아이콘 — 모노는 선(fill none), 카툰은 꽉 찬 실루엣(.fill) + 진갈색 테(.ln)
+  var TABI = {
+    walk: '<path class="fill ln" d="M8.5 3.5c-2.2 0-3.6 2.8-3.4 5.8.1 1.6.7 3 1.6 3.9h3.8c.9-.9 1.5-2.3 1.6-3.9.2-3-1.4-5.8-3.6-5.8z"/><path class="fill ln" d="M6.8 15.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0z"/><path class="fill ln" d="M15.5 6.5c2.2 0 3.6 2.8 3.4 5.8-.1 1.6-.7 3-1.6 3.9h-3.8c-.9-.9-1.5-2.3-1.6-3.9-.2-3 1.4-5.8 3.6-5.8z"/><path class="fill ln" d="M13.6 18.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0z"/>',
+    azit: '<path class="fill ln" d="M3.5 11L12 3.8 20.5 11v9.2h-6v-5.4h-5v5.4h-6z"/><path class="ln" d="M9.5 20.2v-5.4h5v5.4"/>',
+    town: '<path class="fill ln" d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle class="ln" cx="12" cy="9.8" r="2.6" fill="none"/>',
+    pass: '<rect class="fill ln" x="2.8" y="5" width="18.4" height="14" rx="2.6"/><circle class="ln" cx="8.6" cy="11" r="2.1" fill="none"/><path class="ln" d="M5.6 16.2c.6-1.6 1.8-2.4 3-2.4s2.4.8 3 2.4M14 10h4.2M14 13.2h4.2"/>'
+  };
+  var TABS = [['walk', '산책'], ['azit', '아지트'], ['town', '동네'], ['pass', '워킹패스']];
+  function tabbar(cur) {
+    return '<nav class="tb">' + TABS.map(function (t) {
+      return '<a class="' + (t[0] === cur ? 'cur' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + TABI[t[0]] + '</svg>' + t[1] + '</a>';
+    }).join('') + '</nav>';
+  }
+  function ic(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
+
+  function walk() {
+    var days = ['월', '화', '수', '목', '금', '오늘', '일'];
+    var wk = days.map(function (d, i) {
+      var cls = i === 6 ? 'stamp off' : i === 5 ? 'stamp now' : 'stamp';
+      return '<div><span class="' + cls + '">' + (i === 6 ? '' : PAW) + '</span>' + d + '</div>';
+    }).join('');
+    var stars = [[18,30],[34,22],[52,28],[70,18],[78,40],[62,52],[44,58],[26,50],[36,74],[64,76]];
+    var cons = '<svg viewBox="0 0 100 100" width="92" height="92"><polyline points="' + stars.slice(0, 5).map(function (s) { return s.join(','); }).join(' ') + '" fill="none" stroke="#f6d77a" stroke-width="1.2" opacity=".7"/><polyline points="78,40 62,52 44,58 26,50 18,30" fill="none" stroke="#f6d77a" stroke-width="1.2" opacity=".7"/><polyline points="26,50 36,74" fill="none" stroke="#f6d77a" stroke-width="1.2" opacity=".7"/><polyline points="62,52 64,76" fill="none" stroke="#f6d77a" stroke-width="1.2" opacity=".7"/>' +
+      stars.map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="2.4" fill="#fff4c8"/>'; }).join('') + '</svg>';
+    return '<div class="hd"><h1>산책 ' + DECO_PAW + '</h1>' + GEAR + '</div><div class="body">' +
+      '<div class="card"><div class="row2"><span class="ttl">오늘</span><span class="t-sm date">12월 12일 토요일</span></div>' +
+      '<div class="today"><div class="ph"></div><div><p class="big">34분 걸었어요</p><p>12월 중순, 냄새를 많이 맡고 응가도 치운 34분, 발걸음이 가벼웠어요.</p></div></div>' +
+      '<hr class="hr"><div class="week">' + wk + '</div><div class="weekline">이번 주 <b>6일</b> 걸었어요</div>' +
+      '<button class="btn">한 번 더 나가기</button><a class="link">다녀왔어요 · 몇 분만 적기</a></div>' +
+      '<div class="night"><div class="sky">' + cons + '</div><div><h3>12월 기록</h3><p>별 11개 · 10일<br>별자리를 완성했어요 ✦</p></div></div>' +
+      '</div>' + tabbar('walk');
+  }
+  function azit() {
+    return '<div class="hd"><h1>왈슨네 아지트 ' + STAR + '</h1>' + GEAR + '</div><div class="body">' +
+      '<div class="room"><img src="sian-ref/ui-cartoon/room.webp" alt="">' +
+      '<div class="chips"><span class="chip">방 전체</span><span style="flex:1"></span>' +
+      '<span class="chip ic">' + ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + '</span>' +
+      '<span class="chip ic">' + ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>') + '</span>' +
+      '<span class="chip ic">' + ic('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>') + '</span></div>' +
+      '</div>' +
+      '<div class="walkline"><svg class="gift" viewBox="0 0 34 34"><rect x="5" y="13" width="24" height="17" rx="3" fill="#f6c34a" stroke="#4a3426" stroke-width="2"/><rect x="3" y="9" width="28" height="7" rx="2.5" fill="#fbe2a0" stroke="#4a3426" stroke-width="2"/><path d="M17 9v21" stroke="#4a3426" stroke-width="2"/><path d="M17 9c-3-5-9-4-7 0M17 9c3-5 9-4 7 0" fill="none" stroke="#4a3426" stroke-width="2"/></svg>' +
+      '<div class="tx">다음 산책에 선물 상자가 와요<small>모은 소품 23 / 64</small></div><a>집 구경 ›</a></div>' +
+      '</div>' + tabbar('azit');
+  }
+  function town() {
+    var base = '<svg class="base" viewBox="0 0 375 520" preserveAspectRatio="xMidYMid slice">' +
+      '<path d="M200 90 q60 -10 110 30 q30 50 -10 90 q-50 40 -110 10 q-40 -40 10 -130z" fill="var(--park)"/>' +
+      '<path d="M40 330 q50 -20 90 10 q20 40 -20 60 q-50 10 -70 -20z" fill="var(--park)"/>' +
+      '<path d="M-10 250 C 90 230, 160 280, 390 250" stroke="var(--road)" stroke-width="16" fill="none" stroke-linecap="round"/>' +
+      '<path d="M150 -10 C 140 140, 190 300, 170 540" stroke="var(--road)" stroke-width="12" fill="none"/>' +
+      '<path d="M-10 420 L 390 380" stroke="var(--road)" stroke-width="10" fill="none"/>' +
+      '<path d="M290 -10 L 330 540" stroke="var(--road)" stroke-width="8" fill="none"/>' +
+      '<path d="M60 -10 L 80 540" stroke="var(--road)" stroke-width="6" fill="none"/>' +
+      '<circle cx="232" cy="300" r="34" fill="none" stroke="#8a7a66" stroke-width="2" stroke-dasharray="4 5"/>' +
+      '<text x="232" y="350" text-anchor="middle" font-size="12" fill="#6b5a46" font-family="Pretendard">왈슨 영역</text></svg>';
+    var pins = [[250, 150, '#a8d48a', '🌳'], [215, 290, '#f6d77a', '💧'], [245, 312, '#f6d77a', '💧'], [228, 282, '#f6d77a', '💧'], [110, 240, '#c99a6a', '💩'], [320, 410, '#f3b6c4', '🐾'], [90, 360, '#a8d48a', '🌳'], [170, 180, '#fffaf0', '📍']];
+    return '<div class="hd"><h1>동네 ' + DECO_PAW + '</h1>' + GEAR + '</div><div class="body">' +
+      '<div class="map">' + base + '<div class="chips"><span class="chip on">남긴 자리</span><span class="chip">들른 공원</span></div>' +
+      pins.map(function (p) { return '<span class="pin" style="left:' + p[0] + 'px;top:' + p[1] + 'px;background:' + p[2] + '">' + p[3] + '</span>'; }).join('') + '</div>' +
+      '<div class="sheet"><div class="grip"></div><div class="s1">12월 남긴 자리 9 · 들른 공원 2곳</div><div class="s2">친구 1번 만났어요 · 지난 산책 18번</div></div>' +
+      '</div>' + tabbar('town');
+  }
+  function pass() {
+    return '<div class="hd"><h1>워킹패스 ' + STAR + '</h1></div><div class="body">' +
+      '<img class="pcard" src="sian-ref/ui-cartoon/card.webp" alt="">' +
+      '<div class="under"><span>치와와 · 소형</span><span>고치기 › &nbsp; 꾸미기·저장 ›</span></div>' +
+      '<div class="t-sm">오늘 인사는</div>' +
+      '<div class="greet"><button class="sel"><i style="background:#3e9a5a"></i>다가와도<br>좋아요</button><button><i style="background:#e0a520"></i>천천히<br>인사해요</button><button><i style="background:#d64a3a"></i>눈으로만<br>예뻐해 주세요</button></div>' +
+      '<div class="showrow"><button class="btn">보여 주기</button><button class="btn sub" style="font-size:15px">QR 교환</button></div>' +
+      '<hr class="hr"><div class="row2"><span style="font-size:15px">프로 산책러 → 산책 마스터</span><span class="t-sm">12회 남음</span></div>' +
+      '<div class="bar"><i></i></div><div class="t-sm">산책 18회 · 보상 받는 법 ›</div>' +
+      '</div>' + tabbar('pass');
+  }
+  var SCR = { walk: walk, azit: azit, town: town, pass: pass };
+  var S = { view: 'both', tab: 'walk', font: 'Jua' };
+  try { Object.assign(S, JSON.parse(sessionStorage.getItem('ui_toon_sian') || '{}')); } catch (e) {}
+
+  function frame(skin, tab) {
+    var cap = skin === 'mono' ? '지금 <i>왈슨 모노</i>' : '카툰안 <i>제목 ' + ({ 'Jua': '주아', 'Do Hyeon': '도현', 'Gowun Dodum': '고운돋움', 'Gaegu': '개구', 'Pretendard': '프리텐다드' })[S.font] + '</i>';
+    var st = skin === 'toon' ? ' style="' + fontVars() + '--park:#cfe3b0;--road:#fffaf0"' : ' style="--park:#d9e2cc;--road:#fffdf8"';
+    return '<div class="col"><div class="cap">' + cap + '</div><div class="phone"><div class="scr ui-' + skin + '"' + st + '>' + SCR[tab]() + '</div></div></div>';
+  }
+  function fontVars() {
+    if (S.font === 'Pretendard') return "--disp:'Pretendard',sans-serif;--h1w:900;--h2w:800;--bigW:900;--btnW:800;";
+    if (S.font === 'Gowun Dodum' || S.font === 'Gaegu') return "--disp:'" + S.font + "','Pretendard',sans-serif;--h1w:700;--h2w:700;--bigW:700;--btnW:700;";
+    return "--disp:'" + S.font + "','Pretendard',sans-serif;";
+  }
+  function paint() {
+    var tabs = S.tab === 'all' ? ['walk', 'azit', 'town', 'pass'] : [S.tab];
+    var skins = S.view === 'both' ? ['mono', 'toon'] : [S.view];
+    document.getElementById('stage').innerHTML = tabs.map(function (t) {
+      return '<div class="pair">' + skins.map(function (s) { return frame(s, t); }).join('') + '</div>';
+    }).join('');
+    document.querySelectorAll('.sx [data-view]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === S.view); });
+    document.querySelectorAll('.sx [data-tab]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === S.tab); });
+    document.querySelectorAll('.sx [data-font]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.font === S.font); });
+    try { sessionStorage.setItem('ui_toon_sian', JSON.stringify(S)); } catch (e) {}
+  }
+  document.querySelector('.sx').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.view) S.view = b.dataset.view;
+    if (b.dataset.tab) S.tab = b.dataset.tab;
+    if (b.dataset.font) S.font = b.dataset.font;
+    paint();
+  });
+  // 휴대폰 폭에선 처음에 카툰안만(나란히는 아래로 쌓임)
+  if (!sessionStorage.getItem('ui_toon_sian') && innerWidth < 800) S.view = 'toon';
+  paint();
+})();
+</script>
+</body>
+</html>
