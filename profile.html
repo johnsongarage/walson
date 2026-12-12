@@ -86,6 +86,7 @@
   .ac-list a { color: var(--ink); font-weight: 700; }
   .ac-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink); margin: 8px 0; }
   .ac-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .ac-check[hidden] { display: none; }
   .ac-msg { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); }
   .ac-msg:empty { display: none; }
   .cl-codebox { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--panel-border); background: var(--bg); }
@@ -172,7 +173,7 @@
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=38"></script>
-<script src="site-config.js?v=15"></script>
+<script src="site-config.js?v=16"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=16"></script>
@@ -181,9 +182,9 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=19"></script>
-<script src="backup.js?v=19"></script>
-<script src="cloud-backup.js?v=23"></script>
-<script src="account.js?v=3"></script>
+<script src="backup.js?v=20"></script>
+<script src="cloud-backup.js?v=24"></script>
+<script src="account.js?v=4"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -212,7 +213,7 @@
         <ul class="ac-list">
           <li><b>받는 것</b>: 카카오 회원번호·닉네임만(닉네임은 계정 표시에만 — 이메일·프로필 사진은 받지 않아요)</li>
           <li><b>맡기는 것</b>: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·남긴 답·내가 적은 한 줄·메모), 만난 친구·아지트 꾸밈, 앱 설정</li>
-          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
+          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-phnote hidden>(아래에서 고르면 산책 사진만 작게 줄여 맡겨요)</span><span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
           <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 카카오로 되찾기 위해서</li>
           <li><b>어디에</b>: Supabase(서울 지역 서버)에 맡겨요(처리 위탁). 잠그지 않아서 운영자가 볼 수 있어요.</li>
           <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
@@ -222,6 +223,7 @@
         </ul>
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
         <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
+        <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 산책 사진도 맡겨요 — 긴 변 800px로 줄여서, 잠그지 않아 운영자가 볼 수 있어요</label>
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
       </div>
     </div>
@@ -230,6 +232,11 @@
       <div class="theme-opts">
         <button type="button" class="theme-opt" id="ac-now"><span class="name">지금 저장</span><span class="desc">바로 올리기</span></button>
         <button type="button" class="theme-opt" id="ac-out"><span class="name">로그아웃</span><span class="desc">이 폰 기록은 그대로</span></button>
+      </div>
+      <!-- 산책 사진 맡기기(12/12 — account.js setPhoto, site-config.js photoBackup). 미리 켜지 않는다 -->
+      <div id="ac-ph" hidden style="margin-top:10px;">
+        <label class="ac-check"><input type="checkbox" id="ac-phon"> 산책 사진도 맡기기</label>
+        <p class="ac-lead" style="margin:2px 0 0;">긴 변 800px로 줄여 맡겨요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버 사진을 바로 지워요. 강아지 그림 원본·위치는 보내지 않아요.</p>
       </div>
       <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">계정과 서버에 맡긴 기록 지우기 · 이 폰 기록은 그대로</span></button>
     </div>
@@ -570,6 +577,8 @@ window.openKeep = function (id) {
   if (!A || !A.available()) return;
   function $(id) { return document.getElementById(id); }
   $('account').hidden = false;
+  var phOk = !!(A.photoAllowed && A.photoAllowed());
+  Array.prototype.forEach.call(document.querySelectorAll('#account [data-phnote]'), function (el) { el.hidden = !phOk; });
   if (location.hash === '#account' || location.hash === '#account-start' || A.returning()) openKeep('account');
   function when(iso) { if (!iso) return '아직 저장 전'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function busy(t) { $('ac-msg').textContent = t || ''; }
@@ -578,13 +587,23 @@ window.openKeep = function (id) {
     $('ac-off').hidden = on; $('ac-on').hidden = !on;
     lockNote();
     if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 마지막 저장 ' + when(s.savedAt);
+    $('ac-ph').hidden = !(on && phOk);
+    if (phOk) $('ac-phon').checked = A.photoOn();
   }
+  $('ac-phon').addEventListener('change', function () {
+    var on = this.checked, box = this;
+    if (!on && !confirm('서버에 맡긴 산책 사진을 지우고 끌까요?\n이 휴대폰 사진은 그대로예요.')) { box.checked = true; return; }
+    box.disabled = true; busy(on ? '사진을 맡기는 중…' : '서버 사진을 지우는 중…');
+    A.setPhoto(on).then(function () { busy(on ? '산책 사진도 맡겼어요(많으면 앱을 열 때마다 이어서 올려요).' : '서버에 맡긴 사진을 지웠어요.'); }, function (e) { busy(e.message); })
+      .then(function () { box.disabled = false; paint(); });
+  });
   function openConsent() { $('ac-consent').hidden = false; $('ac-start').hidden = true; }
   function check() { $('ac-go').disabled = !($('ac-age').checked && $('ac-agree').checked); }
   $('ac-start').addEventListener('click', openConsent);
   $('ac-age').addEventListener('change', check); $('ac-agree').addEventListener('change', check);
   $('ac-go').addEventListener('click', function () {
     $('ac-go').disabled = true; busy('카카오로 가는 중…');
+    try { if (phOk && $('ac-photo').checked) localStorage.setItem('walson_photo_backup', '1'); else localStorage.removeItem('walson_photo_backup'); } catch (e) { /* 그대로 */ }
     A.start().catch(function (e) { busy(e.message); check(); });
   });
   $('ac-now').addEventListener('click', function () {
@@ -613,7 +632,7 @@ window.openKeep = function (id) {
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
       return B.importAll(r.remote.obj, merge).then(function () { return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
         .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
-        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개).';
+        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + ').';
         if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
         alert(t + ' 처음 화면으로 갈게요.');
         location.replace('index.html');

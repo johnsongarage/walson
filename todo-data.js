@@ -7,11 +7,12 @@ window.WALSON_TODO = {
     {
       "id": "keep-records",
       "title": "① 기록이 사라지지 않게 — 위치 없이 카카오 가입 열기 · 사진 저화질 백업",
-      "state": "wait",
+      "state": "doing",
       "who": "가르시아 · Claude",
       "desc": "12/12 순서 1 → 3 → 2의 첫째. 별·기록이 휴대폰 브라우저에만 있어 사파리가 지우거나 폰을 바꾸면 다 사라짐. 카카오 앱·Supabase 설정·첫 로그인은 12/03에 끝났고 맡기는 내용(payload)은 위치를 뺀 실을 것 목록(12/11). 남은 것: ⓐ 위치 없이 가입을 지금 열지(위치기반서비스사업 신고 전) — 가르시아 결정 · ⓑ 사진도 저화질로 맡길지 — 가르시아 결정 · ⓒ 열면 site-config account: true + 서버 walson_account_gate open = true + 폰 시험(홈 화면 앱 포함) + 개인정보 안내 날짜.",
       "log": [
-        { "d": "2026-12-12", "by": "Claude", "t": "할 일로 올림 — 결정 둘(위치 없이 열기·사진 백업) 기다림", "s": "wait" }
+        { "d": "2026-12-12", "by": "Claude", "t": "할 일로 올림 — 결정 둘(위치 없이 열기·사진 백업) 기다림", "s": "wait" },
+        { "d": "2026-12-12", "by": "Claude", "t": "가르시아 \"그러자\" — 카카오 닉네임만 묻는 로그인(키 넣으면 켜짐)·산책 사진 저화질 맡기기(운영자·초대 기기만) 코드 완료. 남은 것: 가르시아 설정(SQL supabase-photo-backup.sql 실행 · 카카오 OIDC·시크릿 끔·Redirect URI · Supabase Client IDs·이메일 없이 허용 · site-config kakaoLogin.key) → 폰 시험 → 모두에게 여는 날(센터 확인 뒤)", "s": "doing" }
       ]
     },
     {
