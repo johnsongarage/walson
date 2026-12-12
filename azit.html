@@ -7057,6 +7057,18 @@
     }); });
   }
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
+  // [옮기기]·방금 넣은 소품을 손가락으로 놓을 때도 끌기처럼 손끝보다 THUMB_LIFT 위(12/12 가르시아 "위치 이동시킬 때 엄지 위로 안 올라오는 버그") —
+  // 바닥 소품 = 발 자리가 거기, 벽 소품·깔개 = 그림 가운데라 반 높이 더 위. 눕힌 방(rot)은 화면 오른쪽이 방 위
+  function liftAt(e, id) {
+    if (e.pointerType !== 'touch') return at(e);
+    var q = rot ? { clientX: e.clientX + THUMB_LIFT, clientY: e.clientY } : { clientX: e.clientX, clientY: e.clientY - THUMB_LIFT };
+    var p = at(q), it = AZ.byId(AZ.ITEMS, id);
+    if (it && (it.wall || it.decal)) {
+      var sp = sprites.concat(wallHits, lastSprites).filter(function (x) { return x.id === id; })[0];
+      if (sp) p.y -= sp.h / 2;
+    }
+    return p;
+  }
   function downMoved(p) { return !downAt || Math.abs(p.x - downAt.x) + Math.abs(p.y - downAt.y) > 6; }   // 누른 채 밀었으면(스크롤) 옮기지 않음
   function throwTo(id, q, hand) {   // hand(12/03 집어서 던지기): { O: 손을 놓은 자리 아래 바닥(방 점), h0: 그 높이, speed: 던진 빠르기(방 점/초) }
     var it = AZ.byId(AZ.ITEMS, id), d = fetcher(), now = nowSec();
@@ -7760,7 +7772,7 @@
       if (dogMv && dogMv.wait) { dogMv.tap = dp; downAt = null; drag = null; tapItem = null; endHold(); return; }
     }
     if (moveSel && !aim && !dogSel) {   // [옮기기] 고른 뒤 — 누르면 그 자리로 오고, 누른 채 끌면 손가락을 따라간다(12/03 가르시아). 떼는 곳에 놓는다
-      var mi = AZ.byId(AZ.ITEMS, moveSel.id), mp0 = at(e); downAt = mp0; drag = null; tapItem = null; endHold();
+      var mi = AZ.byId(AZ.ITEMS, moveSel.id), mp0 = liftAt(e, moveSel.id); downAt = at(e); drag = null; tapItem = null; endHold();
       if (mi && placeItem(mi, mp0.x, mp0.y)) {
         moveSel.down = { pid: e.pointerId };
         try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
@@ -7801,7 +7813,7 @@
   canvas.addEventListener('touchmove', function (e) { if ((drag && drag.armed) || (moveSel && moveSel.down) || held || (hold && hold.toy) || (dogMv && dogMv.down != null)) e.preventDefault(); }, { passive: false });   // 장난감 위에서 시작한 손가락은 화면을 밀지 않고 집기(12/03)
   canvas.addEventListener('pointermove', function (e) {
     if (moveSel && moveSel.down && moveSel.down.pid === e.pointerId) {   // [옮기기] 누른 채 끌기
-      var mvi = AZ.byId(AZ.ITEMS, moveSel.id), mvp = at(e);
+      var mvi = AZ.byId(AZ.ITEMS, moveSel.id), mvp = liftAt(e, moveSel.id);
       if (mvi) { placeItem(mvi, mvp.x, mvp.y); moveSel.x = mvp.x; moveSel.y = mvp.y; kick(); }
       return;
     }
@@ -7889,7 +7901,8 @@
     }
     if (moveSel) {   // 옮길 곳(11/26 [이동하기]) — 누른 곳이 소품 기준점(바닥 소품 = 발, 벽 소품·깔개 = 가운데). 놓는 규칙은 끌기와 같다
       var mp = at(e), slid = !moveSel.down && downMoved(mp); downAt = null;
-      if (slid) return;   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
+      if (slid) return;
+      mp = liftAt(e, moveSel.id);   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
       var mit = AZ.byId(AZ.ITEMS, moveSel.id); endMove();
       if (mit && placeItem(mit, mp.x, mp.y)) {
         save(); kick();
