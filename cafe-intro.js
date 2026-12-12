@@ -17,6 +17,14 @@
     ['여, 연습한 대로만 하면 프로 바리스타야! 오늘 매출 최고 기록 찍어 볼게!', '히잉, 다들 나만 쳐다보는 것 같아... 실수해서 간식 깎이면 어떡하지?'],   // 소심한 노력파
     ['에헴, 바리스타는 원래 여유가 생명이지. 급할 거 하나도 없어, 천천히 와.', '헉, 숨이 턱까지 차오른다! 15초만 버티면 진짜 간식 주는 거 맞지?!']   // 여유만만 베짱이
   ];
+  // 12/12 — 멘트는 cafe-talk.js(WALSON_CAFE_TALK) 한 곳에서 읽는다(위 TALKS는 그 파일이 없거나 깨졌을 때만)
+  function talkSet(k) {
+    var T = window.WALSON_CAFE_TALK, a = T && T[k], out = [];
+    if (a && a.length) a.forEach(function (r) { if (r && r.a && r.b) out.push([String(r.a), String(r.b)]); });
+    return out;
+  }
+  function pickTalk() { var a = talkSet('rush'); if (!a.length) a = TALKS; return a[Math.floor(Math.random() * a.length)].slice(); }
+  function card() { var c = (window.WALSON_CAFE_TALK || {}).card || {}; return { top: c.top || '멍카페 사장', name: c.name && c.name.indexOf('{name}') >= 0 ? c.name : '바리스타 {name}' }; }
   var SPD = 1.5;   // 12/09 가르시아 "인트로가 너무 기니까 지금보다 1.5배 빠르게" — 모든 시간을 이것으로 나눔
   var SAY_MS = 2700 / SPD, CNT = 800 / SPD;   // 한 마디 · 3·2·1 한 칸
 
@@ -94,7 +102,7 @@
         bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-label', '멍카페 영업 준비');
         var win = document.createElement('div'); win.className = 'ci-win';
         var cv = document.createElement('canvas'), S = Math.min(window.devicePixelRatio || 1, 3);
-        var line = document.createElement('div'); line.className = 'ci-tagline'; line.innerHTML = '<small>멍카페 사장</small>'; line.appendChild(document.createTextNode('바리스타 ' + (o.name || '우리 개')));
+        var line = document.createElement('div'); line.className = 'ci-tagline'; var cd = card(), sm = document.createElement('small'); sm.textContent = cd.top; line.appendChild(sm); line.appendChild(document.createTextNode(cd.name.replace('{name}', o.name || '우리 개')));
         var say = document.createElement('div'); say.className = 'ci-say';   // 타자 중 글자마다 읽히지 않게 알림 칸(aria-live)은 두지 않음 — 다 쓴 문장은 aria-label
         var num = document.createElement('div'); num.className = 'ci-num';
         win.appendChild(cv); win.appendChild(line); win.appendChild(say); bg.appendChild(win); bg.appendChild(num);
@@ -109,7 +117,7 @@
         var U = Math.max(1, Math.min(Math.ceil(zInS), Math.floor(Math.sqrt(4e6 / (iw * ih)))));   // 명찰·글씨를 또렷하게 — 판은 400만 점까지
         var D = dressed(o, bow, tag, U, beret);
         var g = cv.getContext('2d');
-        var lines = (o.lines && o.lines.length ? o.lines : TALKS[Math.floor(Math.random() * TALKS.length)]).slice();   // o.lines — 단골 모드 혼잣말(cafe-regular.js)
+        var lines = (o.lines && o.lines.length ? o.lines : pickTalk()).slice();   // o.lines — 단골 모드 혼잣말(cafe-regular.js)
         var t0 = performance.now(), phase = 'talk', outAt = 0, raf = 0, timers = [];
         var TALK = lines.length * SAY_MS + 200, ZOOM = 600;
         function at(ms, f) { timers.push(setTimeout(f, ms)); }
