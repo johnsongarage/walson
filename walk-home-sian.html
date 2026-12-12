@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[산책] 탭 위 절반을 별자리 하늘로 — 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Jua&display=swap">
+<style>
+  /* 12/12 가르시아 (은행 앱 홈 그림을 보여 주며) "이런 형태로 홈탭을 추가해서 절반 이상을 별자리로 채우는 기획은?" →
+     Claude "탭을 더하지 말고 [산책] 탭 위를 그렇게" → "만들어줘".
+     ① 위 55~60%는 하늘 한 장 — 지금 시각의 하늘색(day-sky.js와 같은 시간대 색) · 이 달 별자리가 천천히 돎 · 오늘 별만 반짝 · 언덕에 앉은 우리 개
+     ② 하늘 위 글은 둘만 — 오른쪽 위 작은 판(이 달 별 · 완성까지) · 아래쪽 오늘 한 줄. 하늘을 누르면 3D 하늘(sky.html)
+     ③ 하늘과 아래 칸 사이에 큰 [산책 나가기] 하나 + 작은 "다녀왔어요"(은행 앱 바로가기 줄 자리 — 탭 막대와 겹치지 않게 하나만)
+     ④ 아래 칸은 이번 주 7칸 · 달력 · 한 달 카드(지금 [산책] 탭을 줄여 옮김) — 테마(왈슨 모노·왈슨 카툰)를 따름, 하늘은 어느 테마든 그대로
+     별 0개(처음 온 사람)는 점선 별자리 + 코 자리 깜빡 "첫 산책에 첫 별이 떠요". 화면 밖·동작 줄이기면 멈춤.
+     별자리 모양은 walk-stars.js 치와와 점을 옮겨 적은 것, 저장소·서버 안 씀. */
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; font-family: 'Pretendard', -apple-system, "Apple SD Gothic Neo", sans-serif; background: #e9e1d2; color: #2c2018; word-break: keep-all; }
+  body { padding-bottom: 60px; }
+  .sx { position: sticky; top: 0; z-index: 20; background: #2a2420; color: #fff; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .sx .row { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .sx .row::-webkit-scrollbar { display: none; }
+  .sx b { font-size: 13px; color: #cbbfae; flex: none; min-width: 34px; }
+  .sx button { flex: none; height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid #6b5d4e; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sx button[aria-pressed="true"] { background: #fde8ad; color: #2a2420; border-color: #fde8ad; }
+  .sx a { margin-left: auto; color: #fde8ad; font-size: 14px; font-weight: 700; flex: none; }
+  .note { max-width: 780px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; line-height: 1.65; color: #5a4a3a; }
+  .note p { margin: 6px 0; }
+  .stage { display: flex; flex-wrap: wrap; gap: 22px 18px; justify-content: center; padding: 18px 10px 0; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .col > .cap { font-size: 14px; font-weight: 800; color: #5a4a3a; }
+  .phone { position: relative; width: 375px; max-width: calc(100vw - 20px); height: 800px; border-radius: 30px; overflow: hidden; box-shadow: 0 10px 30px rgba(60, 40, 20, .18), 0 0 0 1px rgba(60, 40, 20, .12); background: #f6eedb; }
+  .phone .scroll { position: absolute; inset: 0 0 64px; overflow-y: auto; scrollbar-width: none; }
+  .phone .scroll::-webkit-scrollbar { display: none; }
+  .now-img { display: block; width: 100%; }
+
+  /* ── 하늘 ── */
+  .hero { position: relative; height: 470px; overflow: hidden; cursor: pointer; }
+  .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero .top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px 18px; color: var(--hInk); }
+  .hero .top h1 { margin: 0; font-size: 22px; font-weight: 800; font-family: var(--disp); letter-spacing: -0.01em; }
+  .hero .top svg { width: 26px; height: 26px; }
+  .hero .bal { position: absolute; right: 14px; top: 62px; min-width: 150px; padding: 10px 14px 11px; border-radius: 14px; background: var(--glass); color: var(--hInk); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--glassB); }
+  .hero .bal small { display: block; font-size: 13px; opacity: .85; }
+  .hero .bal b { display: block; font-size: 24px; font-weight: 800; margin: 1px 0 2px; font-family: var(--disp); }
+  .hero .bal span { font-size: 13px; opacity: .9; }
+  .hero .today { position: absolute; left: 16px; bottom: 58px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
+  .hero .first { position: absolute; left: 42%; top: 64%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+
+  /* ── 아래 칸 ── */
+  .sheet { position: relative; margin-top: -30px; background: var(--bg); border-radius: 26px 26px 0 0; padding: 0 16px 20px; min-height: 360px; }
+  .go { position: relative; top: -26px; margin-bottom: -10px; }
+  .go .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 58px; font: inherit; font-size: 20px; cursor: pointer; background: var(--hl); color: var(--hlInk); border: var(--btnB); border-radius: var(--rBtn); box-shadow: var(--btnSh); font-family: var(--disp); font-weight: var(--btnW); transition: transform .06s, box-shadow .06s; }
+  .go .btn:active { transform: var(--press); box-shadow: var(--btnShP); }
+  .go .btn svg { width: 22px; height: 22px; }
+  .go a { display: block; text-align: center; margin-top: 10px; font-size: 15px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+  .card { background: var(--panel); border: var(--cardB); border-radius: var(--rCard); box-shadow: var(--cardSh); padding: 14px 14px 12px; margin-top: 12px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; font-weight: var(--h2w); font-family: var(--disp); display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-size: 13px; font-weight: 500; color: var(--soft); font-family: 'Pretendard', sans-serif; }
+  .week { display: flex; justify-content: space-between; }
+  .week div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--soft); }
+  .stamp { width: 34px; height: 34px; border-radius: 50%; background: var(--hl); border: var(--stB); display: grid; place-items: center; }
+  .stamp svg { width: 17px; height: 17px; color: var(--hlInk); }
+  .stamp.off { background: transparent; border: 2px dashed var(--line2); }
+  .stamp.now { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; text-align: center; font-size: 14px; }
+  .cal span { height: 32px; display: grid; place-items: center; }
+  .cal span.h { font-size: 12px; color: var(--soft); height: 20px; }
+  .cal span.w i { width: 30px; height: 30px; border-radius: 50%; background: var(--calW); display: grid; place-items: center; font-style: normal; }
+  .cal span.t i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #33427a; display: grid; place-items: center; font-style: normal; }
+  .cal span.f { color: var(--soft); opacity: .5; }
+  .mcard { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 15px; color: var(--ink); }
+  .mcard u { text-underline-offset: 3px; }
+  .tb { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 8px; background: var(--panel); border-top: var(--tbB); border-radius: var(--rTb) var(--rTb) 0 0; }
+  .tb a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; font-size: 12px; color: var(--soft); }
+  .tb a svg { width: 24px; height: 24px; }
+  .tb a.cur { background: var(--hl); color: var(--hlInk); font-weight: 700; }
+
+  .mono { --bg: #f6eedb; --panel: #fffdf8; --ink: #2c2018; --soft: #6b5a46; --hl: #f2b52f; --hlInk: #2c2018; --line2: #ddd0b6; --calW: #ece2cd;
+    --disp: 'IBM Plex Sans KR', 'Pretendard', sans-serif; --h2w: 600; --btnW: 600;
+    --btnB: 2px solid #2c2018; --rBtn: 8px; --btnSh: none; --press: none; --btnShP: none;
+    --cardB: 1px solid #e7dbc3; --rCard: 8px; --cardSh: none; --stB: 2px solid #2c2018; --tbB: 1px solid #e7dbc3; --rTb: 0;
+    font-family: 'IBM Plex Sans KR', 'Pretendard', sans-serif; }
+  .toon { --bg: #f6eedb; --panel: #fffaf0; --ink: #3b2a1e; --soft: #6e5945; --hl: #f6c34a; --hlInk: #3b2a1e; --line2: #d9c7a8; --calW: #f3e3c0;
+    --disp: 'Jua', 'Pretendard', sans-serif; --h2w: 400; --btnW: 400;
+    --btnB: 2px solid #4a3426; --rBtn: 18px; --btnSh: 0 4px 0 #4a3426; --press: translateY(4px); --btnShP: 0 0 0 #4a3426;
+    --cardB: 2px solid #4a3426; --rCard: 18px; --cardSh: 0 4px 0 rgba(74, 52, 38, .2); --stB: 2px solid #4a3426; --tbB: 2px solid #4a3426; --rTb: 22px; }
+  .toon .sheet { background-image: radial-gradient(rgba(120, 90, 50, .08) 1px, transparent 1.3px); background-size: 14px 14px; }
+</style>
+</head>
+<body>
+<div class="sx">
+  <div class="row"><b>시간</b>
+    <button data-ph="auto" aria-pressed="true">지금</button>
+    <button data-ph="dawn">해 뜰 무렵</button>
+    <button data-ph="day">낮</button>
+    <button data-ph="golden">노을 전</button>
+    <button data-ph="sunset">해 질 녘</button>
+    <button data-ph="dusk">어스름</button>
+    <button data-ph="night">밤</button>
+    <a href="sian.html">시안 모음 ›</a>
+  </div>
+  <div class="row"><b>별</b>
+    <button data-st="0">0개(처음)</button>
+    <button data-st="5">5개</button>
+    <button data-st="11" aria-pressed="true">11개</button>
+    <button data-st="15">15개(완성)</button>
+    <b style="margin-left:8px">오늘</b>
+    <button data-wk="1" aria-pressed="true">다녀옴</button>
+    <button data-wk="0">아직</button>
+  </div>
+  <div class="row"><b>테마</b>
+    <button data-th="mono" aria-pressed="true">왈슨 모노</button>
+    <button data-th="toon">왈슨 카툰</button>
+    <b style="margin-left:8px">비교</b>
+    <button data-cmp="1" aria-pressed="true">지금 산책 탭 옆에</button>
+    <button data-cmp="0">새 안만</button>
+  </div>
+</div>
+
+<div class="note">
+  <p>탭을 더하지 않고 <b>[산책] 탭 위 절반</b>을 하늘 한 장으로. 하늘색은 지금 시각대로 바뀌고(위 막대로 시간대를 골라 볼 수 있음), 이 달 별자리가 천천히 돌며 오늘 뜬 별만 반짝입니다. 하늘 위 글은 오른쪽 위 판과 오늘 한 줄 둘뿐, 하늘을 누르면 3D 하늘로. 큰 버튼은 [산책 나가기] 하나.</p>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+(function () {
+  // 치와와 별자리(walk-stars.js DOGS.chihuahua — 윤곽 12 + 코 · 왼눈 · 오른눈)
+  var LINE = [[14,53],[11,30],[5,25],[0,1],[7,1],[19,13],[40,16],[53,3],[61,2],[56,25],[49,31],[48,53]];
+  var FACE = [[30,38.5],[19.3,32],[41,32.1]];
+  var PTS = LINE.concat(FACE), EDGES = [];
+  for (var k = 1; k < LINE.length; k++) EDGES.push([k - 1, k]);
+  // 켜는 차례(코부터 — 별 0개 화면의 깜빡이는 자리가 코)
+  var ORDER = [12, 13, 14, 5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11];
+
+  // 시간대 색(day-sky.js SKY·BRIGHT와 같은 값) — 밝은 시간대는 낮처럼 진짜 하늘색
+  var SKY = {
+    dawn: { top: [143, 166, 214], bot: [243, 195, 164], dark: false, hill: ['#8fa98a', '#6f8d72'], star: .55 },
+    day: { top: [95, 155, 224], bot: [207, 228, 247], dark: false, hill: ['#9cc485', '#78a868'], star: .45 },
+    golden: { top: [127, 143, 208], bot: [245, 194, 126], dark: false, hill: ['#a4ad74', '#7f925f'], star: .55 },
+    sunset: { top: [91, 79, 160], bot: [240, 134, 106], dark: false, hill: ['#7d6f80', '#5b5468'], star: .7 },
+    dusk: { top: [16, 18, 54], bot: [80, 58, 118], dark: true, hill: ['#2f3456', '#22263f'], star: .9 },
+    night: { top: [6, 8, 26], bot: [24, 28, 66], dark: true, hill: ['#1d2442', '#141a32'], star: 1 }
+  };
+  function phaseNow() {
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), rise = 7 * 60 + 30, set = 17 * 60 + 15;   // 12월 어림
+    if (m < rise - 40 || m > set + 70) return 'night';
+    if (m < rise + 50) return 'dawn';
+    if (m > set + 15) return 'dusk';
+    if (m > set - 30) return 'sunset';
+    if (m > set - 100) return 'golden';
+    return 'day';
+  }
+  var S = { ph: 'auto', st: 11, wk: 1, th: 'mono', cmp: innerWidth >= 800 ? 1 : 0 };
+  try { Object.assign(S, JSON.parse(sessionStorage.getItem('walk_home_sian') || '{}')); } catch (e) {}
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dogImg = new Image(); dogImg.src = 'icons/soft/dex/chihuahua.webp';
+
+  var PAW = '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+  var GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.7 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.7-2.7-2.3-1.6L5.9 12 4.7 9.5 7 7.9l.7-2.7 2.7.7z"/></svg>';
+  var TABI = [['산책', '<path d="M8.5 3.5c-2.2 0-3.6 2.8-3.4 5.8.1 1.6.7 3 1.6 3.9h3.8c.9-.9 1.5-2.3 1.6-3.9.2-3-1.4-5.8-3.6-5.8zM6.8 15.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0zM15.5 6.5c2.2 0 3.6 2.8 3.4 5.8-.1 1.6-.7 3-1.6 3.9h-3.8c-.9-.9-1.5-2.3-1.6-3.9-.2-3 1.4-5.8 3.6-5.8zM13.6 18.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0z"/>'],
+    ['아지트', '<path d="M3.5 11L12 3.8 20.5 11v9.2h-6v-5.4h-5v5.4h-6z"/>'], ['동네', '<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.8" r="2.6"/>'],
+    ['워킹패스', '<rect x="2.8" y="5" width="18.4" height="14" rx="2.6"/><circle cx="8.6" cy="11" r="2.1"/><path d="M5.6 16.2c.6-1.6 1.8-2.4 3-2.4s2.4.8 3 2.4M14 10h4.2M14 13.2h4.2"/>']];
+
+  function newScreen() {
+    var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
+    var hInk = sk.dark ? '#f3ecd9' : '#1d2440', glass = sk.dark ? 'rgba(20,24,60,.42)' : 'rgba(255,255,255,.55)', glassB = sk.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.7)';
+    var left = Math.max(0, 8 - Math.min(st, 8));
+    var bal = st === 0 ? '<small>12월 별</small><b>아직 0개</b><span>첫 산책에 첫 별이 떠요</span>'
+      : '<small>12월 별</small><b>' + st + '개</b><span>' + (st >= 15 ? '별자리를 다 이었어요 ✦' : left ? '별자리 완성까지 ' + left + '일' : '별자리를 완성했어요 ✦') + '</span>';
+    var today = wk ? '오늘 34분 걸었어요 ✦' : '왈슨이 산책을 기다리고 있어요';
+    var days = ['월', '화', '수', '목', '금', '오늘', '일'], on = st === 0 ? 0 : 5;
+    var week = days.map(function (d, i) {
+      var c = i === 5 ? (wk ? 'stamp now' : 'stamp off now') : i === 6 ? 'stamp off' : i < on ? 'stamp' : 'stamp off';
+      return '<div><span class="' + c + '">' + (c.indexOf('off') < 0 ? PAW : '') + '</span>' + d + '</div>';
+    }).join('');
+    var cal = ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<span class="h">' + d + '</span>'; }).join('');
+    cal += '<span class="f"></span><span class="f"></span>';
+    var walked = st === 0 ? [] : [2, 3, 4, 6, 7, 8, 9, 10, 11].slice(0, Math.min(9, st));
+    for (var d = 1; d <= 31; d++) cal += '<span class="' + (d === 12 ? 't' : walked.indexOf(d) >= 0 ? 'w' : '') + '"><i>' + d + '</i></span>';
+    var nWeek = (st === 0 ? 0 : 5) + (wk ? 1 : 0);
+    return '<div class="phone ' + S.th + '"><div class="scroll">' +
+      '<div class="hero" style="--hInk:' + hInk + ';--glass:' + glass + ';--glassB:' + glassB + '" title="누르면 3D 하늘(sky.html)"><canvas></canvas>' +
+      '<div class="top"><h1>산책</h1>' + GEAR + '</div>' +
+      '<div class="bal">' + bal + '</div>' +
+      (st === 0 ? '<div class="first">코 자리에 첫 별이 떠요</div>' : '') +
+      '<div class="today">' + today + '</div></div>' +
+      '<div class="sheet"><div class="go"><button class="btn">' + PAW + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><a>다녀왔어요 · 몇 분만 적기</a></div>' +
+      '<div class="card"><h2>이번 주<small>' + nWeek + '일 걸었어요</small></h2><div class="week">' + week + '</div></div>' +
+      '<div class="card"><h2>12월<small>‹ ›</small></h2><div class="cal">' + cal + '</div>' +
+      '<div class="mcard"><u>한 달 카드 만들기</u><span>›</span></div></div>' +
+      '</div></div>' +
+      '<nav class="tb">' + TABI.map(function (t, i) { return '<a class="' + (i ? '' : 'cur') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">' + t[1] + '</svg>' + t[0] + '</a>'; }).join('') + '</nav></div>';
+  }
+
+  // ── 하늘 그리기 ──
+  var raf = 0, cvs = [];
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+  var R = rng(4242), BG = [];
+  for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6 });
+  function sky(cv, t) {
+    var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var gr = g.createLinearGradient(0, 0, 0, H * 0.85);
+    gr.addColorStop(0, 'rgb(' + sk.top + ')'); gr.addColorStop(1, 'rgb(' + sk.bot + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // 해·달
+    if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
+    if (ph === 'golden' || ph === 'sunset' || ph === 'dawn') { var gl = g.createRadialGradient(W * .3, H * .78, 0, W * .3, H * .78, 260); gl.addColorStop(0, ph === 'dawn' ? 'rgba(255,192,146,.55)' : 'rgba(255,170,100,.55)'); gl.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
+    if (sk.dark) { g.fillStyle = '#f6efd6'; g.beginPath(); g.arc(W * .16, H * .2, 13, 0, 7); g.fill(); g.fillStyle = 'rgb(' + sk.top + ')'; g.beginPath(); g.arc(W * .16 + 6, H * .2 - 3, 12, 0, 7); g.fill(); }
+    // 바탕 별(어두울수록 많이)
+    if (sk.star > .6) BG.forEach(function (b) {
+      var a = b.b * (sk.star - .5) * 2 * (0.75 + 0.25 * Math.sin(t / 900 + b.tw));
+      g.fillStyle = 'rgba(230,234,255,' + a.toFixed(2) + ')'; g.fillRect(b.x * W, b.y * H, b.s, b.s);
+    });
+    // 낮 구름
+    if (!sk.dark) {
+      g.fillStyle = 'rgba(255,255,255,' + (ph === 'day' ? .7 : .35) + ')';
+      [[.12, .16, 1], [.62, .3, .8], [.86, .52, .6]].forEach(function (c, j) {
+        var x = ((c[0] * W + t * 0.006 * (j + 1)) % (W + 120)) - 60, y = c[1] * H, s = 26 * c[2];
+        g.beginPath(); g.ellipse(x, y, s * 1.6, s * .55, 0, 0, 7); g.ellipse(x - s * .7, y + 4, s, s * .45, 0, 0, 7); g.ellipse(x + s * .5, y - 6, s * .9, s * .55, 0, 0, 7); g.fill();
+      });
+    }
+    // 별자리 — 위로 살짝 올려다보는 카메라, 천천히 좌우로
+    var yaw = REDUCE ? 0.2 : Math.sin(t / 6500) * 0.5, tilt = -0.25, cx = W * 0.42, cy = H * 0.47, scl = Math.min(W, H) * 0.0085;
+    function proj(p) {
+      var x = (p[0] - 30.5) * scl, y = (p[1] - 27) * scl, z = 0;
+      var X = x * Math.cos(yaw) + z * Math.sin(yaw), Z = -x * Math.sin(yaw) + z * Math.cos(yaw);
+      var Y = y * Math.cos(tilt) - Z * Math.sin(tilt); Z = y * Math.sin(tilt) + Z * Math.cos(tilt);
+      var f = 520 / (Z + 520); return { x: cx + X * f, y: cy + Y * f, f: f };
+    }
+    var Q = PTS.map(proj), lit = {};
+    ORDER.slice(0, st).forEach(function (j) { lit[j] = 1; });
+    var todayStar = wk && st ? ORDER[st - 1] : -1;
+    var bright = !sk.dark;
+    EDGES.forEach(function (e) {
+      var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
+      g.strokeStyle = on ? (bright ? 'rgba(255,255,255,.85)' : 'rgba(255,226,160,.75)') : (bright ? 'rgba(255,255,255,.35)' : 'rgba(190,200,255,.2)');
+      g.lineWidth = on ? 1.6 : 1; g.setLineDash(on ? [] : [3, 5]);
+      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    });
+    g.setLineDash([]);
+    Q.forEach(function (q, j) {
+      if (!lit[j]) {
+        var first = st === 0 && j === 12, pulse = first ? 0.5 + 0.5 * Math.sin(t / 380) : 0;
+        g.fillStyle = bright ? 'rgba(255,255,255,' + (.5 + pulse * .5) + ')' : 'rgba(200,208,255,' + (.35 + pulse * .6) + ')';
+        g.beginPath(); g.arc(q.x, q.y, first ? 3 + pulse * 3 : 1.6, 0, 7); g.fill();
+        if (first) { g.strokeStyle = 'rgba(255,255,255,' + (.6 - pulse * .5) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, 9 + pulse * 10, 0, 7); g.stroke(); }
+        return;
+      }
+      var isT = j === todayStar, tw = 0.85 + 0.15 * Math.sin(t / 500 + j), rr = (isT ? 4.6 : 3) * q.f;
+      var c = bright ? '255,250,225' : '255,226,150';
+      var gl2 = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr * (isT ? 7 : 4));
+      gl2.addColorStop(0, 'rgba(' + c + ',' + ((isT ? .85 : .55) * tw).toFixed(2) + ')'); gl2.addColorStop(1, 'rgba(' + c + ',0)');
+      g.fillStyle = gl2; g.beginPath(); g.arc(q.x, q.y, rr * (isT ? 7 : 4), 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, rr * .75, 0, 7); g.fill();
+      if (isT) { g.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.3 * Math.sin(t / 300)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q.x - rr * 3.2, q.y); g.lineTo(q.x + rr * 3.2, q.y); g.moveTo(q.x, q.y - rr * 3.2); g.lineTo(q.x, q.y + rr * 3.2); g.stroke(); }
+    });
+    // 언덕 두 겹 + 우리 개(뒤 언덕 오른쪽 위에 앉아 하늘을 봄)
+    g.fillStyle = sk.hill[0];
+    g.beginPath(); g.moveTo(0, H * .8); g.bezierCurveTo(W * .3, H * .7, W * .55, H * .74, W, H * .66); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    if (dogImg.complete && dogImg.naturalWidth) {
+      var dh = 92, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .72, dy = H * .69 - dh + 8;
+      g.save(); if (sk.dark) g.filter = 'brightness(.62) saturate(.8)';
+      g.drawImage(dogImg, dx, dy, dw, dh); g.restore();
+    }
+    g.fillStyle = sk.hill[1];
+    g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .35, H * .8, W * .7, H * .9, W, H * .82); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  }
+  function loop(t) {
+    raf = 0; if (document.hidden) return;
+    cvs.forEach(function (cv) { sky(cv, t); });
+    if (!REDUCE) raf = requestAnimationFrame(loop);
+  }
+  dogImg.onload = function () { cvs.forEach(function (cv) { sky(cv, performance.now()); }); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
+
+  function paint() {
+    var html = '';
+    if (+S.cmp) html += '<div class="col"><div class="cap">지금 [산책] 탭</div><div class="phone"><div class="scroll" style="inset:0"><img class="now-img" src="sian-ref/walk-home/now.webp" alt=""></div></div></div>';
+    html += '<div class="col"><div class="cap">새 안 — 위 절반 하늘</div>' + newScreen() + '</div>';
+    document.getElementById('stage').innerHTML = html;
+    cvs = [].slice.call(document.querySelectorAll('.hero canvas'));
+    document.querySelectorAll('.hero').forEach(function (h) { h.addEventListener('click', function () { alert('앱에선 3D 하늘(sky.html)로 가요'); }); });
+    [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp']].forEach(function (p) {
+      document.querySelectorAll('.sx [data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[p[0]]) === String(S[p[1]])); });
+    });
+    try { sessionStorage.setItem('walk_home_sian', JSON.stringify(S)); } catch (e) {}
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    requestAnimationFrame(loop);
+  }
+  document.querySelector('.sx').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    ['ph', 'st', 'wk', 'th', 'cmp'].forEach(function (k) { if (b.dataset[k] != null) S[k] = b.dataset[k]; });
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
