@@ -4378,7 +4378,7 @@
     }
     return false;
   }
-  function freeSpot(q, side) {   // side — 벽 앞 자리면 그 벽에서 멀어지는 쪽으로만
+  function dogFree(q, side) {   // 12/12 이름 바꿈 — 아래 소품 자리 freeSpot(it)과 이름이 같아 그쪽이 덮어써서 강아지 자리가 false였다. side — 벽 앞 자리면 그 벽에서 멀어지는 쪽으로만
     var c = q, G = navBuild();
     if (G) { var c0 = navCell(G, q.i, q.j), t = navNear(G, c0); if (t && (t[0] !== c0[0] || t[1] !== c0[1])) c = { i: (t[0] + 0.5) * NAV_C, j: (t[1] + 0.5) * NAV_C }; }
     c = clampFloor(c);
@@ -6658,7 +6658,7 @@
         if (sl.floor) { var cf = clampFloor({ i: sl.fi + 7, j: sl.fj + 7 }); return { i: cf.i, j: cf.j, fx: s.x + s.w / 2 }; }   // 바닥 선반 앞
         side = sl.x >= CORNER ? 'R' : 'L'; u = Math.abs(sl.x - CORNER) / 2;
       }
-      var c = freeSpot(clampFloor(side === 'R' ? { i: u + 2, j: 8 } : { i: 8, j: u + 2 }), side);
+      var c = dogFree(clampFloor(side === 'R' ? { i: u + 2, j: 8 } : { i: 8, j: u + 2 }), side);
       return { i: c.i, j: c.j, fx: s.x + s.w / 2 };
     }
     if (kind === 'rest' || it.decal) { var c0 = clampFloor({ i: p.i, j: p.j }); return { i: c0.i, j: c0.j, fx: null }; }   // 그 위에
@@ -6677,7 +6677,13 @@
     }
     var other = who === host ? guest : host;
     if (seat && view !== -1 && other.seat && other.seat.id === seat.id) seat = null;   // 다른 강아지가 앉아(타) 있으면 옆에 선다
-    if (seat && view === -1) [host].concat(kidsHere()).forEach(function (o) { if (seat && o !== who && o.seat && o.seat.id === seat.id) seat = null; });   // 내 방 — 같이 사는 아이가 먼저 앉아 있으면
+    if (seat && view === -1) [host].concat(kidsHere()).forEach(function (o) { if (seat && o !== who && ((o.seat && o.seat.id === seat.id) || (o.act && o.act.seat && o.act.seat.id === seat.id))) seat = null; });   // 내 방 — 같이 사는 아이가 먼저 앉아 있거나 앉으러 가는 중이면
+    if (!seat && (r[0] === 'rest' || RIDES[it.spr])) {   // 12/12 가르시아 "다른 강아지가 소파 뒤로 가서 앉아" — 자리가 차면 소품 발 자리(소파 안 → 가장 가까운 빈 칸이 뒤쪽일 때가 있음) 대신 앞 옆에 선다
+      var fs = seatOf(it); if (fs) { var fq = P(fs.front.i, fs.front.j), rt = P(who.i, who.j).x >= fq.x, fk = (s.w / 4 + 4) / 4, side = function (r) { return dogFree(clampFloor(r ? { i: fs.front.i + fk, j: fs.front.j - fk + 2 } : { i: fs.front.i - fk + 2, j: fs.front.j + fk })); },
+        busy = function (c) { return [host].concat(kidsHere(), [guest]).some(function (o) { return o && o !== who && Math.abs(o.ti - c.i) + Math.abs(o.tj - c.j) < 8; }); },
+        fc = side(rt); if (busy(fc)) { var f2 = side(!rt); if (!busy(f2)) fc = f2; }   // 다른 아이가 그 옆에 서 있거나 가는 중이면 반대쪽 옆
+        sp = { i: fc.i, j: fc.j, fx: fq.x }; }
+    }
     stopAct(who);
     who.ti = seat ? seat.front.i : sp.i; who.tj = seat ? seat.front.j : sp.j; who.fast = true;
     who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat, brew: brew, addCup: brew && view === -1 && !cupOn, role: cupOn || undefined };
@@ -9126,7 +9132,7 @@
   var WIN_SAY = ['바깥 구경 중…', '저기 산책 가는 친구다!', '오늘 날씨 좋다', '킁킁, 바깥 냄새'];
   function windowVisit(d) {   // 창 아래 바닥에 가서 올려다봄(조각 방만 — 창 자리를 앎)
     var w = KIT && KIT.win; if (!w) return false;
-    var m = (w.u0 + w.u1) / 2, c = freeSpot(clampFloor(w.side === 'R' ? { i: m, j: 9 } : { i: 9, j: m }), w.side);
+    var m = (w.u0 + w.u1) / 2, c = dogFree(clampFloor(w.side === 'R' ? { i: m, j: 9 } : { i: 9, j: m }), w.side);
     stopAct(d); d.ti = c.i; d.tj = c.j;
     d.act = { id: 'window', kind: 'look', say: WIN_SAY[Math.floor(Math.random() * WIN_SAY.length)], fx: WIN_BOX[0] + WIN_BOX[2] / 2, on: false, seat: null };
     kick(); return true;
@@ -9438,7 +9444,7 @@
   function wander(d) {
     if (d === host && playDeskGo()) return;
     if (homeVisit(d)) return;   // 개사장은 가끔 스스로 책상에 가서 앉는다(상황극 낮잠의 시작 자리)
-    var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = freeSpot(clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 }));
+    var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = dogFree(clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 }));
     d.ti = c.i; d.tj = c.j;
   }
   function step(ts) {
@@ -13034,7 +13040,7 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
