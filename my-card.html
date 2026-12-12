@@ -91,6 +91,20 @@
   .make .ghost { aspect-ratio: 1.6; border: 2px dashed var(--panel-border); border-radius: 14px; display: flex; align-items: center; justify-content: center;
     color: var(--panel-border); font-size: 40px; margin-bottom: 14px; }
   #card-cv, #card-canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  /* 12/12 우리 개 무대(dog-stage.js) — 들어가면 탭 제목 글자는 숨기고(읽기 도구엔 남김) 카드는 작게, 오늘 인사 옆으로 */
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pass-row .sig-row { display: none; }
+  body.has-stage .topbar { margin-bottom: 8px; }
+  body.has-stage .dog-pick { margin: 0; justify-content: flex-start; }
+  body.has-stage .pass-row { display: grid; grid-template-columns: minmax(0, 47%) 1fr; gap: 12px; align-items: center; }
+  body.has-stage .pass-row .sig-row { display: block; }
+  body.has-stage .pass-row #card-canvas { cursor: zoom-in; }
+  body.has-stage .pass-row .sigs { flex-direction: column; }
+  body.has-stage .pass-row .sigs button { flex-direction: row; justify-content: flex-start; min-height: 42px; padding: 6px 10px; gap: 8px; text-align: left; }
+  body.has-stage .pass-row .sigs br { display: none; }
+  body.has-stage #qr-box > .sig-row, body.has-stage #card-sub, body.has-stage #side-dots, body.has-stage #rank-panel { display: none !important; }
+  .big-acts { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; }
+  .big .big-acts button { position: static; width: auto; height: auto; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 2px solid rgba(255,255,255,.8); background: rgba(255,255,255,.14); color: #fff; font: 700 15px Pretendard, sans-serif; cursor: pointer; }
   .big { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 16, 12, .86); display: flex; align-items: center; justify-content: center; }
   .big img { width: min(96vw, 150vh); border-radius: 16px; }
   @media (orientation: portrait) { .big img { width: min(92vh, 150vw); max-width: none; transform: rotate(90deg); } }
@@ -392,6 +406,8 @@
     <h1>워킹패스</h1>
     <div class="dog-pick" id="dog-pick" role="group" aria-label="어느 아이 워킹패스" hidden></div>
   </div>
+  <!-- 12/12 우리 개 무대(dog-stage.js — 시안 walkingpass-stage-sian.html). [워킹패스] = 우리 개 집: 위 무대, 아래 민증 줄 -->
+  <div id="dstage" hidden></div>
 
   <!-- 주민증이 아직 없을 때(공원 QR이 아니라 링크로 온 사람) -->
   <div class="panel make" id="make-panel" hidden>
@@ -406,11 +422,21 @@
       <button type="button" id="side-front" class="active">앞면</button>
       <button type="button" id="side-back">뒷면 · 산책 경력</button>
     </div>
+    <div class="pass-row" id="pass-row">
     <div class="canvas-holder" id="cv-holder">
       <div class="cv" id="card-cv">
         <canvas id="card-canvas" width="1600" height="1000" role="img" aria-label="강아지 워킹패스 앞면"></canvas>
         <div class="dot-grab" id="dot-grab" tabindex="0" role="group" aria-label="사진 칸 — 끌어서 옮기기, 두 손가락이나 휠로 확대·축소, 방향키와 +·− 키도 돼요" hidden></div>
       </div>
+    </div>
+    <div class="sig-row" id="sig-row2">
+      <p>오늘 인사는</p>
+      <div class="sigs" id="sigs2" role="group" aria-label="오늘 인사">
+        <button type="button" data-s="green" aria-pressed="false"><i style="background:#3f9b5b"></i>다가와도 <br>좋아요</button>
+        <button type="button" data-s="yellow" aria-pressed="false"><i style="background:#dfa21f"></i>천천히 <br>인사해요</button>
+        <button type="button" data-s="red" aria-pressed="false"><i style="background:#d2493f"></i>눈으로만 <br>예뻐해 주세요</button>
+      </div>
+    </div>
     </div>
     <div class="canvas-hint" id="canvas-hint" hidden></div>
     <!-- 앞면·뒷면은 카드를 눌러 뒤집기(12/09 — 칸 대신 점 두 개), 꾹 누르면 크게(#big) -->
@@ -666,7 +692,8 @@
 <!-- 실물로 뽑기 — 인쇄할 때만 보인다 -->
 <div id="print-sheet" aria-hidden="true"></div>
 <!-- 카드 크게 보기(12/09 — 카드를 꾹 누르면, 세로 휴대폰은 눕혀서) -->
-<div class="big" id="big" hidden><img id="big-img" alt="워킹패스 크게"><button type="button" id="big-x" aria-label="닫기">×</button></div>
+<div class="big" id="big" hidden><img id="big-img" alt="워킹패스 크게"><button type="button" id="big-x" aria-label="닫기">×</button>
+  <div class="big-acts" id="big-acts" hidden><button type="button" id="big-flip">뒤집기</button><button type="button" id="big-deco">꾸미기·저장</button></div></div>
 
 <!-- 앞면 "나도 만들기" QR(MIT). 이 휴대폰 안에서만 계산하고 어디로도 보내지 않는다. 못 받아오면 QR 없이. -->
 <script src="vendor/qrcode/qrcode.js?v=1.4.4-u8"></script>
@@ -691,6 +718,7 @@
 <script src="keyring-edit.js?v=4"></script>
 <script src="mock-server.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
+<script src="dog-stage.js?v=1"></script>
 <script>
   (function () {
     if (!window.WalsonApi || !WalsonApi.isOn()) return;
@@ -1347,14 +1375,14 @@
     if (cardStyle !== 'basic') return;
     bigT = setTimeout(function () {
       bigged = true;
-      try { $('big-img').src = canvas.toDataURL('image/png'); $('big').hidden = false; } catch (e) {}
+      openBig();
     }, 450);
   });
   ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(function (ev) {
     view.addEventListener(ev, function (e) { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(bigT); });
   });
   view.tabIndex = 0;   // 자판으로도 뒤집기(Enter·Space)
-  view.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && cardStyle === 'basic') { e.preventDefault(); setSide(side === 'front' ? 'back' : 'front'); } });
+  view.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && cardStyle === 'basic') { e.preventDefault(); if (document.body.classList.contains('has-stage')) openBig(); else setSide(side === 'front' ? 'back' : 'front'); } });
   view.addEventListener('contextmenu', function (e) { if (cardStyle === 'basic') e.preventDefault(); });
   $('big').addEventListener('click', function () { $('big').hidden = true; });
   view.addEventListener('click', function (e) {
@@ -1367,8 +1395,18 @@
       return;
     }
     if (cardStyle !== 'basic') return;
+    if (document.body.classList.contains('has-stage')) { openBig(); return; }   // 12/12 작은 카드 — 누르면 크게(뒤집기·꾸미기는 그 안)
     setSide(side === 'front' ? 'back' : 'front');
   });   // 도트 카드는 한 면
+  function openBig() {
+    try { $('big-img').src = canvas.toDataURL('image/png'); } catch (e) { return; }
+    $('big-acts').hidden = !document.body.classList.contains('has-stage'); $('big').hidden = false;
+  }
+  $('big-flip').addEventListener('click', function (e) { e.stopPropagation(); setSide(side === 'front' ? 'back' : 'front'); try { $('big-img').src = canvas.toDataURL('image/png'); } catch (er) {} });
+  $('big-deco').addEventListener('click', function (e) {
+    e.stopPropagation(); $('big').hidden = true; $('cs-deco').click();
+    var dz = $('deco'); if (!dz.hidden) dz.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 
   // ── 꾸미고 저장하기(한 화면 편집기 — 오른쪽 위 [저장]은 사진첩·내려받기, [공유]는 공유 창) ──
   $('save-btn').addEventListener('click', function () {
@@ -1470,15 +1508,16 @@
   }).then(function () { if (cardStyle !== 'k3d') render(); });
   // ── 오늘 인사 · 보여 주기(12/10) ──
   var SIG = IC.SIGNALS || {}, SIG_SUB = { green: '쓰다듬어 주셔도 돼요', yellow: '먼저 냄새 맡게 해 주세요', red: '조금 겁이 많아요' };
-  function paintSigs() { document.querySelectorAll('#sigs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === profile.signal ? 'true' : 'false'); }); }
+  function paintSigs() { document.querySelectorAll('#sigs button, #sigs2 button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === profile.signal ? 'true' : 'false'); }); }
   paintSigs();
-  $('sigs').addEventListener('click', function (e) {
+  function onSig(e) {
     var b = e.target.closest('button'); if (!b) return;
     profile.signal = b.dataset.s; paintSigs();
     var sample = window.PetwalkSample && PetwalkSample.isOn && PetwalkSample.isOn();
     if (!sample) WalsonStore.saveProfile(profile);   // 샘플을 보는 중엔 화면만 바꿈
     if (cardStyle !== 'k3d') render();
-  });
+  }
+  $('sigs').addEventListener('click', onSig); $('sigs2').addEventListener('click', onSig);
   $('show-go').addEventListener('click', function () {
     var src = profile.photo || artSrc || artSource(), s = SIG[profile.signal], band = $('sp-band');
     $('sp-pic').innerHTML = src ? '<img alt="">' : ''; if (src) $('sp-pic').firstChild.src = src;
@@ -1492,6 +1531,36 @@
   function closeShow() { $('show-pass').hidden = true; }
   $('sp-x').addEventListener('click', function () { if (history.state && history.state.sp) history.back(); else closeShow(); });
   window.addEventListener('popstate', closeShow);
+  // ── 우리 개 무대(12/12) — 그림: 사진으로 그린 우리 개 → 견종 카툰 → 프로필 사진. 워킹패스가 없어도 그릴 게 있으면 보임 ──
+  (function () {
+    var src = artSource() || profile.photo || '';
+    if (!window.WalsonDogStage || !src || !(profile.name || profile.breed)) return;
+    var sample = window.PetwalkSample && PetwalkSample.isOn && PetwalkSample.isOn(), hasArt = false;
+    try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); hasArt = !!(a && a.png); } catch (e) { /* 없음 */ }
+    document.body.classList.add('has-stage');
+    document.querySelector('.topbar h1').classList.add('vh');
+    var admin = false; try { admin = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { /* 아님 */ }
+    var stg = WalsonDogStage.mount({
+      host: $('dstage'), monthHost: document.querySelector('.topbar'), name: profile.name || '', src: src, walks: walks, dogId: dogId,
+      cam: dogId === 'main' && !hasArt && !sample, trace: admin || /[?&]know=/.test(location.search),
+      onName: function () { if (window.__openDogEdit) window.__openDogEdit(); else location.hash = 'dog-edit'; },
+      onCam: function () { location.href = 'azit.html#dogart'; },
+      onPed: function () { location.href = 'rewards.html#grade'; }
+    });
+    if (hasCard) render();   // 카드 칸 폭이 바뀌었으니 다시
+    // 곁의 소품 = 최근 받은 선물(아지트 선물 상자에서 고른 것, 최근 셋) — 아지트 소품 목록(azit-room.js)은 무대가 뜬 뒤 받음
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=85';
+    sc.onload = function () {
+      var AZ = window.WalsonAzit; if (!AZ || !AZ.giftState) return;
+      var got = (AZ.giftState().got || []).slice().reverse(), out = [];
+      got.forEach(function (id) {
+        var it = AZ.byId(AZ.ITEMS, id); if (!it || it.wall || it.decal || out.length >= 3) return;
+        var u = AZ.artSrc(it.spr || it.id); if (u) out.push(u);
+      });
+      stg.setProps(out);
+    };
+    document.body.appendChild(sc);
+  })();
   window.__passDot = { fit: function () { return fit; }, style: function () { return cardStyle; }, krFile: krFile, k3d: function () { return k3d; } };   // 시험용
 })();
 </script>
