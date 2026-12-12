@@ -58,6 +58,16 @@
   .hero .baltip { position: absolute; left: 16px; top: 98px; max-width: 250px; padding: 9px 13px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glassB);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hInk); font-size: 14px; font-weight: 700; line-height: 1.4; word-break: keep-all;
     opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  /* 날씨 칸 — 별 수와 같은 줄 오른쪽, 같은 크기 위계(큰 숫자 + 작은 글) (12/12 열일곱째 가르시아 "날씨랑 온도 보여주는 칸도 미리 정해두자") */
+  .hero .wx { position: absolute; right: 12px; top: 50px; padding: 6px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--hInk); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .hero .wx svg { width: 26px; height: 26px; overflow: visible; }
+  .hero .wx b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .hero .wx span { font-size: 14px; font-weight: 600; opacity: .7; align-self: flex-end; margin-bottom: 2px; }
+  .hero .wxtip { position: absolute; right: 16px; top: 98px; max-width: 230px; padding: 9px 13px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glassB);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hInk); font-size: 14px; font-weight: 700; line-height: 1.4; word-break: keep-all; text-align: right;
+    opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  .hero .wxtip small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .75; }
+  .hero .wxtip.on { opacity: 1; transform: none; }
   .hero .baltip small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .75; }
   .hero .baltip.on { opacity: 1; transform: none; }
     .hero .today { position: absolute; left: 16px; bottom: 136px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
@@ -148,6 +158,14 @@
     <button data-wk="0">아직</button>
     <button data-replay style="margin-left:8px">채워 간 차례 다시 보기</button>
   </div>
+  <div class="row"><b>날씨</b>
+    <button data-wx="clear" aria-pressed="true">맑음</button>
+    <button data-wx="partly">구름 조금</button>
+    <button data-wx="cloudy">흐림</button>
+    <button data-wx="rain">비</button>
+    <button data-wx="snow">눈</button>
+    <button data-wx="none">모름(칸 숨김)</button>
+  </div>
   <div class="row"><b>테마</b>
     <button data-th="mono" aria-pressed="true">왈슨 모노</button>
     <button data-th="toon">왈슨 카툰</button>
@@ -166,6 +184,7 @@
   <p><b>12/12 열넷째</b> — 아우 글씨는 빼고(소리 선·신호만), 그림자 강아지는 2/3 크기로.</p>
   <p><b>12/12 열다섯째</b> — 와이파이 물결은 빼고, 입 위로 짧은 직선 셋이 위를 향해 두 번 깜빡.</p>
   <p><b>12/12 열여섯째</b> — 별무리를 조금 느리게, 별과 별 사이를 동그랗게 한 바퀴씩 말며 나아가요.</p>
+  <p><b>12/12 열일곱째</b> — 날씨 칸 자리를 정함: 별 수 오른쪽 같은 줄에 아이콘 + 온도(큰 숫자) + 날씨(작게), 누르면 체감 온도·한 줄. 값은 예시 — 자료를 어디서 받을지(동네 위치를 날씨 서비스에 보내야 함)는 아직 안 정함, 모르면 칸째 숨김.</p>
   <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째·열한째</b> — 별이 0개면 7초마다 반짝이는 별무리가 완성될 별들을 지그재그로 빠르게 훑고 지나가며, 지나간 별·선이 잠깐 켜졌다 꺼져요(위 별 [0]).</p>
@@ -211,7 +230,7 @@
     if (m > set - 100) return 'golden';
     return 'day';
   }
-  var S = { ph: 'auto', st: 11, wk: 1, th: 'mono', cmp: innerWidth >= 800 ? 1 : 0 };
+  var S = { ph: 'auto', st: 11, wk: 1, wx: 'clear', th: 'mono', cmp: innerWidth >= 800 ? 1 : 0 };
   try { Object.assign(S, JSON.parse(sessionStorage.getItem('walk_home_sian') || '{}')); } catch (e) {}
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -231,6 +250,20 @@
     var tip = st < 8 ? '별 8개가 모이면 별자리가 완성돼요' + (st ? '<br>' + (8 - st) + '개 남았어요' : '')
       : st < 15 ? '별자리 완성!<br>15개면 별자리를 다 이어요' : '별자리를 다 이었어요 ✦';
     var bal = '<button class="bal" type="button"><i>✦</i><b>' + st + '</b><span> / ' + goal + '</span></button><div class="baltip">' + tip + '<small>산책 한 번(5분 넘게)에 별 하나</small></div>';
+    // 날씨 칸 — 값은 예시(자료 출처는 아직 안 정함). 모르면 칸째 숨김
+    var WX = { clear: ['맑음', 3, -1, '오늘 내내 맑아요'], partly: ['구름 조금', 5, 2, '해가 들락날락해요'], cloudy: ['흐림', 2, -2, '저녁까지 흐려요'],
+      rain: ['비', 6, 3, '오후 4시쯤 그쳐요'], snow: ['눈', -2, -6, '길이 미끄러울 수 있어요'] }, wv = WX[S.wx];
+    var SUN = '<circle cx="12" cy="12" r="4.6" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/><g stroke="#ffd66e" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M5.4 18.6l1.5-1.5M17.1 6.9l1.5-1.5"/></g>';
+    if (sk.dark) SUN = '<path d="M15.5 3.6a8.6 8.6 0 1 0 5 13.6A7 7 0 0 1 15.5 3.6z" fill="#ffe7a3" stroke="#c98a12" stroke-width=".8"/>';   // 밤엔 해 대신 달
+    var CLOUD = function (x, y, k, f) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M6.5 18h11a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.6A3.3 3.3 0 0 0 6.5 18z" fill="' + f + '" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'; };
+    var cf = sk.dark ? 'rgba(243,236,217,.22)' : 'rgba(255,255,255,.85)';
+    var wic = !wv ? '' : S.wx === 'clear' ? SUN
+      : S.wx === 'partly' ? '<g transform="translate(-3 -4) scale(.85)">' + SUN + '</g>' + CLOUD(4, 4, .8, cf)
+      : S.wx === 'cloudy' ? CLOUD(0, -1, 1, cf)
+      : S.wx === 'rain' ? CLOUD(0, -4, 1, cf) + '<g stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round"><path d="M9 17.5l-1 3M13 17.5l-1 3M17 17.5l-1 3"/></g>'
+      : CLOUD(0, -4, 1, cf) + '<g fill="currentColor"><circle cx="8.5" cy="19.5" r="1.1"/><circle cx="12.5" cy="21" r="1.1"/><circle cx="16.5" cy="19.5" r="1.1"/></g>';
+    var wxEl = !wv ? '' : '<button class="wx" type="button" aria-label="날씨 ' + wv[0] + ' ' + wv[1] + '도"><svg viewBox="0 0 24 24">' + wic + '</svg><b>' + wv[1] + '°</b><span>' + wv[0] + '</span></button>' +
+      '<div class="wxtip">체감 ' + wv[2] + '° · ' + wv[3] + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요</small></div>';
     var days = ['월', '화', '수', '목', '금', '토', '일'], on = st === 0 ? 0 : 4;
     var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/></svg>';
     var week = days.map(function (d, i) {   // 오늘 = 토(12/12)
@@ -245,7 +278,7 @@
     return '<div class="phone ' + S.th + '"><div class="scroll">' +
       '<div class="hero" style="--hInk:' + hInk + ';--glass:' + glass + ';--glassB:' + glassB + '" title="누르면 3D 하늘(sky.html)"><canvas></canvas>' +
       '<div class="top"><h1>산책</h1>' + GEAR + '</div>' +
-      bal +
+      bal + wxEl +
       (st === 0 ? '<div class="first">코 자리에 첫 별이 떠요</div>' : '') +
       '<div class="quick"><div class="wk7">' + week + '</div><button>' + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><button>다녀왔어요</button></div></div>' +
       '</div><div class="sheet"><div class="grip">12월 기록 <i>˄</i></div>' +
@@ -561,10 +594,10 @@
       });
       cv.addEventListener('pointercancel', function () { x0 = null; });
     });
-    [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp']].forEach(function (p) {
+    [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp'], ['wx', 'wx']].forEach(function (p) {
       document.querySelectorAll('.sx [data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[p[0]]) === String(S[p[1]])); });
     });
-    document.querySelectorAll('.hero .bal').forEach(function (b) {
+    document.querySelectorAll('.hero .bal, .hero .wx').forEach(function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation(); var tp = b.nextElementSibling; tp.classList.toggle('on');
         clearTimeout(tp._t); tp._t = setTimeout(function () { tp.classList.remove('on'); }, 3200);
@@ -579,7 +612,7 @@
   document.querySelector('.sx').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.replay != null) { PLAY.t0 = performance.now() + 200; return; }
-    ['ph', 'st', 'wk', 'th', 'cmp'].forEach(function (k) { if (b.dataset[k] != null) S[k] = b.dataset[k]; });
+    ['ph', 'st', 'wk', 'th', 'cmp', 'wx'].forEach(function (k) { if (b.dataset[k] != null) S[k] = b.dataset[k]; });
     paint();
   });
   paint();
