@@ -651,36 +651,36 @@
   }
   var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
   var SHOWROOMS = [
-    { id: 'pink', name: '산책 마스터의 방', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
+    { id: 'pink', name: '말랑 젤리 하우스', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
       line: '산책 30번이면 이렇게 돼요',   // 등급·꾸준함 — 선반 위 트로피·소파 옆 깃발, 왼쪽 벽엔 우리 개 사진·단짝·등급 액자, 창 위 가랜드
       dogs: { host: [42, 36], guest: [60, 32] },
       pos: roomPos(['garland', 'frame', 'card0', 'photo', 'card1', 'palframe', 'rug', 'trophy', 'flag', 'bed', 'bowl', 'bone', 'plant', 'house', 'ball', 'carrot'],
         { flag: { i: 86, j: 4 } }) },
-    { id: 'night', name: '밤산책 라운지', owner: '왈슨', dog: 'chihuahua', theme: 'night', acc: 'cap', level: 2,
+    { id: 'night', name: '밤마실 멍라운지', owner: '왈슨', dog: 'chihuahua', theme: 'night', acc: 'cap', level: 2,
       line: '꾸준히 걸으면 이렇게 돼요',   // 꾸준함 — 창가 방석 옆 스탠드 조명·러그, 오늘의 한 장 게시판, 키링 걸이
       dogs: { host: [36, 40], guest: [60, 36] },   // 러그 앞뒤로 나란히(창가 방석·스탠드가 가려지지 않게)
       pos: roomPos(['garland', 'frame', 'shelf', 'keyhook', 'photo', 'rug', 'trophy', 'lamp', 'plant', 'bed', 'bowl', 'basket', 'ball'],
         { bed: { i: 66, j: 14 }, lamp: { i: 86, j: 8 } }) },
-    { id: 'picnic', name: '공원 피크닉 방', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
+    { id: 'picnic', name: '돗자리 피크닉 방', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
       line: '오래 걷는 산책을 모으면 이렇게 돼요',   // 11/24 전국판 — 예전 "공원 발도장을 모으면"   // 공원 — 피크닉 매트에 바구니·공·당근, 벽엔 엽서, 응가 봉투 걸이
       dogs: { host: [34, 30], guest: [46, 24] },   // 매트 뒤에(앞쪽 매트 위 바구니·공이 가려지지 않게)
       pos: roomPos(['garland', 'card0', 'card1', 'photo', 'poopbag', 'palframe', 'mat', 'house', 'bowl', 'bone', 'basket', 'ball', 'carrot', 'plant'],
         { mat: { i: 56, j: 58 }, basket: { i: 52, j: 66 }, ball: { i: 64, j: 62 }, carrot: { i: 60, j: 52 }, bone: { i: 72, j: 50 } }) },
     // 11/23 밤 새 소품을 보여 주는 두 채 — 붕어빵 포장마차·네온·풍선·말풍선(B급), 생활용품(살림)
-    { id: 'meme', name: '왈슨의 B급 방', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 2,
+    { id: 'meme', name: '아무말 대잔치 방', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 2,
       line: '웃긴 소품을 모으면 이렇게 돼요',   // 족자·말풍선·네온, 창가 붕어빵 포장마차, 팻말·대자보, 노즈워크 매트·삑삑이
       dogs: { host: [46, 36], guest: [58, 44] },
       pos: roomPos(['garland', 'scroll_dogslife', 'bubble_visited', 'neon_chihuahua', 'bubble_interior', 'balloons', 'cart_bungeoppang',
         'trophy_poop', 'sign_snack', 'toy_chicken', 'cone_barricade', 'cafe_cup', 'nosework_mat', 'board_refuse'],
         { balloons: { i: 6, j: 8 }, cart_bungeoppang: { i: 66, j: 14 }, trophy_poop: { shelf: 0 } }) },
-    { id: 'home', name: '집사 살림 방', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
+    { id: 'home', name: '살림왕 집사네', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
       line: '꾸준히 걸으면 살림이 늘어요',   // 리드줄 걸이·봉투 디스펜서·우비 옷걸이(문 쪽), 소파 옆 계단, 사료통·간식 통·밥그릇
       dogs: { host: [34, 32], guest: [46, 28] },
       pos: roomPos(['leash_hook', 'poopbag', 'panel_guestbook', 'shelf', 'house', 'pet_stairs', 'stroller', 'raincoat_rack', 'food_box',
         'treat_jar', 'bowl', 'grooming_basket', 'donut_cushion', 'pee_pad', 'plant'],
         { pet_stairs: { i: 44, j: 4 } }) },
     // 11/24 꽉 찬 방(가르시아 받은 그림 "이런 느낌의 배치") — 선반마다 화분, 액자 셋, 걸이 화분, 바닥 가득. 11/26 고해상도 방에선 시안(azit-hd-sian.html) 배치 그대로에 가깝게
-    { id: 'full', name: '꽉 찬 아지트', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 3,
+    { id: 'full', name: '발 디딜 틈 없는 방', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 3,
       line: '오래 걸으면 이렇게 꽉 차요',   // 위 선반 트로피·데이지, 아래 선반 선인장, 왼쪽 벽 액자 셋·걸이 화분 · 소파·방석 셋·식기 둘·바구니 둘·공 넷
       dogs: { host: [40, 34], guest: [58, 30] },   // 러그 위·앞(소파·방석이 가려지지 않게)
       pos: roomPos(['frame_dog', 'frame_gold', 'daisy', 'cactus', 'frame', 'bonsai', 'hanging_plant', 'trophy', 'banner',
