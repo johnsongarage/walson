@@ -205,7 +205,7 @@
   var reg = document.getElementById('td-reg');
   if (reg && !reg.hidden) { var r2 = document.createElement('a'); r2.className = 'wsh-reg'; r2.href = reg.getAttribute('href') || 'start.html'; r2.textContent = '우리 강아지 등록하기 ›'; hero.appendChild(r2); }
   // 이번 주 + 버튼 — index.html이 그린 #wk·#go-btn·#after-btn을 읽음
-  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/></svg>';
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="' + (sk.dark ? '#c98a12' : '#9a6206') + '" stroke-width="' + (sk.dark ? '.8' : '1.7') + '"/></svg>';   // 12/12 밝은 하늘 유리 판 위에선 옅은 별이 묻혀 테를 진하게
   var DN = ['월', '화', '수', '목', '금', '토', '일'];
   var q = document.createElement('div'); q.className = 'wsh-q';
   var wkEl = document.createElement('div'); wkEl.className = 'wsh-wk'; wkEl.setAttribute('aria-label', '이번 주');

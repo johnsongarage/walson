@@ -1,10 +1,11 @@
 // 처음 한 번 손가락 안내(2026-11-29 가르시아 "4단계 그림으로 바꾸기 진행해" — 글자 줄이기 기획안 4단계).
 // "바닥 톡 걸어가기"·"날짜를 누르면 …" 같은 조작 설명 글 대신, 누를 곳 위에서 손가락이 톡(또는 좌우로 끌기) 움직인다.
-//   WalsonHand.show(target, { key, kind: 'tap'|'drag', at: [x비율, y비율], dx: 끌기 거리(px), delay: ms, loops: 번 })
+//   WalsonHand.show(target, { key, kind: 'tap'|'drag'|'pinch', at: [x비율, y비율], dx: 끌기 거리(px), delay: ms, loops: 번 })
 //   - key마다 이 휴대폰에서 한 번만(localStorage walson_hand_<key>) — 화면을 한 번 만지거나 loops번 돌면 사라지고 다시 안 나온다.
 //   - at은 target 안 자리(0~1, 기본 가운데). 손가락 끝이 그 자리를 가리킨다.
 //   - 움직임 줄이기 설정이면 움직이지 않고 2.5초 보였다 사라진다.
 //   - 글자는 없다 — 화면 읽기 프로그램용 설명은 target의 aria-label에 둔다.
+//   - pinch(12/12 가르시아 "줌인을 했을 때 박혀 있는 사진들을 볼 수 있다고 알려주는"): 손가락 끝 두 점이 대각선으로 벌어지고 그 사이에 작은 사진 조각 셋이 겹쳐 떠오른다.
 //   WalsonHand.seen(key) → 이미 보여 줬는지 · WalsonHand.hide() → 지금 손가락 치우기
 (function () {
   'use strict';
@@ -18,7 +19,17 @@
     '.wh-drag{animation:whDrag 2.4s ease-in-out infinite}' +
     '@keyframes whPress{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(3px) scale(.94)}55%{transform:translateY(0) scale(1)}}' +
     '@keyframes whRing{0%,30%{opacity:0;transform:scale(.5)}40%{opacity:1}100%{opacity:0;transform:scale(1.7)}}' +
-    '@keyframes whDrag{0%,10%{transform:translateX(calc(var(--dx) * -.5))}50%,60%{transform:translateX(calc(var(--dx) * .5))}100%{transform:translateX(calc(var(--dx) * -.5))}}';
+    '@keyframes whDrag{0%,10%{transform:translateX(calc(var(--dx) * -.5))}50%,60%{transform:translateX(calc(var(--dx) * .5))}100%{transform:translateX(calc(var(--dx) * -.5))}}' +
+    '.wh-pinch{width:120px;height:120px;margin:-60px 0 0 -46px}' +
+    '.wh-pinch .wh-dot{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 0 2px rgba(58,46,46,.55),0 2px 4px rgba(0,0,0,.3);animation:whPinA 2.4s ease-in-out infinite}' +
+    '.wh-pinch .wh-dot.b{animation-name:whPinB}' +
+    '.wh-pinch .wh-pic{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:4px;background:#fffaf0;box-shadow:0 1px 3px rgba(0,0,0,.35);opacity:0;animation:whPic 2.4s ease-out infinite}' +
+    '.wh-pinch .wh-pic i{position:absolute;inset:3px;border-radius:2px;background:linear-gradient(160deg,#9fc7e8 0 52%,#7fb36a 52%)}' +
+    '.wh-pinch .wh-pic:nth-child(4){--r:-12deg;--x:-9px;--y:3px}.wh-pinch .wh-pic:nth-child(5){--r:10deg;--x:9px;--y:-2px}.wh-pinch .wh-pic:nth-child(6){--r:0deg;--x:0px;--y:-1px}' +
+    '.wh-still *{animation:none !important}.wh-still .wh-pic{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}.wh-still .wh-dot{transform:translate(-30px,30px)}.wh-still .wh-dot.b{transform:translate(30px,-30px)}' +
+    '@keyframes whPinA{0%,15%{transform:translate(-6px,6px)}55%,75%{transform:translate(-34px,34px)}100%{transform:translate(-6px,6px)}}' +
+    '@keyframes whPinB{0%,15%{transform:translate(6px,-6px)}55%,75%{transform:translate(34px,-34px)}100%{transform:translate(6px,-6px)}}' +
+    '@keyframes whPic{0%,30%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.3)}60%,80%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}';
   // 검지를 세운 손 — 손가락 끝이 (14, 1)
   var SVG = '<svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" ' +
     'fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -46,15 +57,16 @@
       if (rc.width < 4 || rc.height < 4) return;   // 안 보이는 칸이면 다음 기회에
       var at = o.at || [0.5, 0.5], x = rc.left + window.scrollX + rc.width * at[0], y = rc.top + window.scrollY + rc.height * at[1];
       var el = document.createElement('div');
-      el.className = 'wh-hand ' + (REDUCE ? '' : o.kind === 'drag' ? 'wh-drag' : 'wh-tap');
+      el.className = 'wh-hand ' + (o.kind === 'pinch' ? 'wh-pinch' + (REDUCE ? ' wh-still' : '') : REDUCE ? '' : o.kind === 'drag' ? 'wh-drag' : 'wh-tap');
       el.style.left = (x - 14) + 'px'; el.style.top = (y - 1) + 'px';
       if (o.kind === 'drag') el.style.setProperty('--dx', (o.dx || Math.min(140, rc.width * 0.4)) + 'px');
-      el.innerHTML = (o.kind === 'drag' ? '' : '<i class="wh-ring"></i>') + SVG;
+      el.innerHTML = o.kind === 'pinch' ? '<i class="wh-dot"></i><i class="wh-dot b"></i><span></span><b class="wh-pic"><i></i></b><b class="wh-pic"><i></i></b><b class="wh-pic"><i></i></b>'
+        : (o.kind === 'drag' ? '' : '<i class="wh-ring"></i>') + SVG;
       document.body.appendChild(el);
       requestAnimationFrame(function () { el.classList.add('on'); });
       cur = el; mark(o.key);
       document.addEventListener('pointerdown', hide, true);   // 화면을 만지면 바로 치움(누른 것은 그대로 전해짐)
-      var life = REDUCE ? 2500 : (o.loops || 3) * (o.kind === 'drag' ? 2400 : 1500);
+      var life = REDUCE ? 2500 : (o.loops || 3) * (o.kind === 'tap' || !o.kind ? 1500 : 2400);
       timer = setTimeout(hide, life);
     }, o.delay == null ? 600 : o.delay);
     return true;
