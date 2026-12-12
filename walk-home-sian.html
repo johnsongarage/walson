@@ -160,6 +160,7 @@
 <div class="note">
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
+  <p><b>12/12 열째</b> — 하울링 자세 그림자(보내 준 그림을 그림자로), 눈 빛남 뺌. 고개 숙임 → 듦 → 아우.</p>
   <p><b>12/12 아홉째</b> — 우리 개는 그림자만, 눈만 빛나요. 8초마다 3컷(앉음 · 고개 듦 · 아우)으로 하늘에 '아우~' — 세 번에 한 번은 '산책 갈래?'. 앱에선 우리 개 캐릭터의 그림자 3컷을 그림 공장이 그려 와요(시안은 앉은 그림의 머리만 젖혀 흉내).</p>
   <p><b>12/12 여덟째</b> — 별이 0개면 은하수가 7초마다 별자리를 훑고 지나가며 완성될 모양을 흐릿하게 보여 줘요(위 별 [0]).</p>
   <p><b>12/12 일곱째</b> — 우리 개는 흑백 실루엣. 열 때와 8초마다 고개를 들어 하울링하면 신호가 별자리로 퍼지고, 닿은 별이 반짝.</p>
@@ -253,12 +254,11 @@
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   var R = rng(4242), BG = [];
   for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6, d: 0.15 + R() * 0.85 });
-  // 우리 개 그림자 — 사진으로 그린 캐릭터(시안은 치와와 앉은 그림)를 그림자로만, 눈만 빛남, 3컷으로 하울링
-  // (12/12 아홉째 가르시아 "그림자만 · AI 캐릭터로 그림자만 생성해서 눈만 빛나게 · 3컷으로 아우 · 가끔 하늘에 아우~와 산책 갈래를 섞어서")
-  // 앱에선 그림 공장이 우리 개 그림자 3컷(앉음 · 고개 듦 · 아우)을 그려 오고, 눈 자리는 dog-anchor.js가 잼 — 시안은 앉은 그림 한 장의 머리만 젖혀 흉내
+  // 우리 개 그림자 — 하울링 자세 그림자 한 장(12/12 열째 가르시아가 보낸 그림을 그림자로 — sian-ref/walk-home/howl-shadow.png, 눈 빛남은 뺌)
+  // 앞을 보고 앉은 캐릭터 그림엔 하울링 자세가 없어서 — 앱에선 우리 개 캐릭터로 하울링 그림자를 따로 그려 와야 함. 3컷은 이 한 장의 머리만 숙였다 듦
   var HOWL_MS = 8000, dogImg = new Image(), SHADOW = {};
-  dogImg.src = 'icons/soft/dex/chihuahua.webp';
-  var DA = { eyes: [[.254, .314], [.543, .314]], neck: [.398, .542], mouth: [.40, .45] };   // dog-anchor 잰 값(이 그림)
+  dogImg.src = 'sian-ref/walk-home/howl-shadow.png';
+  var DA = { neck: [.36, .40], mouth: [.06, .04] };
   var SAY = ['아우~', '아우우~', '산책 갈래?'];
   function shadowOf(col) {
     if (SHADOW[col]) return SHADOW[col];
@@ -268,22 +268,21 @@
   }
   function howl(g, t, W, H, sk, Q, target, cx, cy) {
     if (!dogImg.complete || !dogImg.naturalWidth) return;
-    var dh = 60, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, bx = W * .70, by = H - 60 - 128, x0 = bx - dw / 2, y0 = by - dh;
+    var dh = 62, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, bx = W * .74, by = H - 60 - 128, x0 = bx - dw / 2, y0 = by - dh;
     var n = REDUCE ? 1e9 : Math.floor((t - PLAY.t0) / HOWL_MS), ht = REDUCE ? 9e9 : ((t - PLAY.t0) % HOWL_MS + HOWL_MS) % HOWL_MS;
-    var cut = ht < 350 ? 1 : ht < 2500 ? 2 : ht < 2850 ? 1 : 0;           // 0 앉음 · 1 고개 듦 · 2 아우
-    var rot = [0, -.2, -.34][cut], lift = [0, -2, -4][cut];
+    var cut = ht < 350 ? 1 : ht < 2500 ? 2 : ht < 2850 ? 1 : 0;           // 0 앉음(고개 숙임) · 1 고개 듦 · 2 아우
+    var rot = [-.6, -.28, 0][cut], lift = [3, 1, 0][cut];
     var px = x0 + DA.neck[0] * dw, py = y0 + DA.neck[1] * dh;
-    function hp(u, v) {                                                    // 머리 위 점 → 화면(목에서 젖힘)
+    function hp(u, v) {
       var dx = x0 + u * dw - px, dy = y0 + v * dh - py;
       return [px + dx * Math.cos(rot) - dy * Math.sin(rot), py + lift + dx * Math.sin(rot) + dy * Math.cos(rot)];
     }
     var m = hp(DA.mouth[0], DA.mouth[1]);
-    // 신호 — 아우 하는 동안 별자리 쪽으로 퍼지는 호, 닿은 별 반짝
     if (ht < 3400) {
       var tq = Q[target] || { x: cx, y: cy }, ang = Math.atan2(tq.y - m[1], tq.x - m[0]), dist = Math.hypot(tq.x - m[0], tq.y - m[1]);
       for (var k = 0; k < 3; k++) {
         var u = (ht - 500 - k * 380) / 2200; if (u < 0 || u > 1) continue;
-        var r = 14 + u * dist * .9, a = (1 - u) * (sk.dark ? .5 : .65);
+        var r = 10 + u * dist * .9, a = (1 - u) * (sk.dark ? .5 : .65);
         g.strokeStyle = 'rgba(' + (sk.dark ? '230,234,255,' : '255,255,255,') + a.toFixed(2) + ')';
         g.lineWidth = 1.6 - u; g.beginPath(); g.arc(m[0], m[1], r, ang - .2, ang + .2); g.stroke();
       }
@@ -294,40 +293,26 @@
         g.fillStyle = gl; g.beginPath(); g.arc(tq.x, tq.y, rr, 0, 7); g.fill();
       }
     }
-    // 그림자 — 몸은 그대로, 머리만 컷마다 젖힘
+    // 그림자 — 몸은 그대로, 머리만 컷마다(한 장으로 겹쳐 그려 이음새가 진해지지 않게)
     var sh = shadowOf(sk.dark ? 'rgb(6,8,22)' : 'rgb(32,40,70)'), cutY = DA.neck[1] * dh;
     var oc = howl.oc || (howl.oc = document.createElement('canvas')), ow = Math.ceil(dw + 80), oh = Math.ceil(dh + 60), od = Math.min(2, devicePixelRatio || 1);
     oc.width = ow * od; oc.height = oh * od; var o = oc.getContext('2d'); o.setTransform(od, 0, 0, od, 0, 0); o.translate(40 - x0, 50 - y0);
-    o.save(); o.beginPath(); o.rect(x0 - 20, y0 + cutY - 2, dw + 40, dh); o.clip(); o.drawImage(sh, x0, y0, dw, dh); o.restore();
-    o.save(); o.beginPath(); o.rect(x0 - 40, y0 - 50, dw + 80, cutY + 50 + 4); o.clip();
+    o.save(); o.beginPath(); o.rect(x0 - 20, y0 + cutY - 3, dw + 40, dh); o.clip(); o.drawImage(sh, x0, y0, dw, dh); o.restore();
+    o.save(); o.beginPath(); o.rect(x0 - 40, y0 - 50, dw + 80, cutY + 50 + 3); o.clip();
     o.translate(px, py + lift); o.rotate(rot); o.translate(-px, -py); o.drawImage(sh, x0, y0, dw, dh); o.restore();
-    g.save(); g.globalAlpha = sk.dark ? .96 : .85; g.drawImage(oc, x0 - 40, y0 - 50, ow, oh); g.restore();   // 한 장으로 겹쳐 그려 이음새 안 진하게
-    // 눈 — 앉음·고개 듦은 빛나는 눈, 아우는 감은 눈(빛나는 짧은 선)
-    DA.eyes.forEach(function (e) {
-      var p = hp(e[0], e[1]);
-      if (cut < 2) {
-        var gw = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 7);
-        gw.addColorStop(0, 'rgba(255,236,160,.95)'); gw.addColorStop(.35, 'rgba(255,214,110,.5)'); gw.addColorStop(1, 'rgba(255,214,110,0)');
-        g.fillStyle = gw; g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.fill();
-        g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(p[0], p[1], 1.6, 0, 7); g.fill();
-      } else {
-        g.save(); g.translate(p[0], p[1]); g.rotate(rot); g.strokeStyle = 'rgba(255,230,150,.95)'; g.lineWidth = 1.4; g.shadowColor = 'rgba(255,214,110,.9)'; g.shadowBlur = 4;
-        g.beginPath(); g.arc(0, 1.5, 3, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.restore();
-      }
-    });
-    // 소리 — 아우 동안 입가에 소리 선 셋, 말은 하늘로 떠오름(아우~ 둘에 산책 갈래? 하나)
+    g.save(); g.globalAlpha = sk.dark ? .96 : .85; g.drawImage(oc, x0 - 40, y0 - 50, ow, oh); g.restore();
+    // 소리 — 아우 동안 입가 소리 선 셋, 말은 하늘로 떠오름(아우~ 둘에 산책 갈래? 하나)
     if (cut === 2) {
       var sa = Math.min(1, (ht - 350) / 200) * Math.min(1, (2500 - ht) / 300);
-      var sx = hp(.06, .4);   // 소리 선은 얼굴 왼쪽 바깥에서
-      g.save(); g.translate(sx[0] - 4, sx[1] - 6); g.rotate(rot + Math.PI + .5); g.strokeStyle = 'rgba(' + (sk.dark ? '235,238,255,' : '255,255,255,') + (.8 * sa).toFixed(2) + ')'; g.lineWidth = 1.5; g.lineCap = 'round';
-      [-.45, 0, .45].forEach(function (aa) { g.beginPath(); g.moveTo(Math.cos(aa) * 7, Math.sin(aa) * 7); g.lineTo(Math.cos(aa) * 12, Math.sin(aa) * 12); g.stroke(); });
+      g.save(); g.translate(m[0], m[1]); g.rotate(-2.2); g.strokeStyle = 'rgba(' + (sk.dark ? '235,238,255,' : '255,255,255,') + (.8 * sa).toFixed(2) + ')'; g.lineWidth = 1.5; g.lineCap = 'round';
+      [-.5, 0, .5].forEach(function (aa) { g.beginPath(); g.moveTo(Math.cos(aa) * 5, Math.sin(aa) * 5); g.lineTo(Math.cos(aa) * 10, Math.sin(aa) * 10); g.stroke(); });
       g.restore();
     }
     if (ht > 450 && ht < 3300) {
       var word = SAY[((n % 3) + 3) % 3], k2 = (ht - 450) / 2850, ta = Math.min(1, k2 / .12) * Math.min(1, (1 - k2) / .3);
       g.save(); g.font = '20px Jua, Pretendard, sans-serif'; g.textAlign = 'right';
       g.fillStyle = (sk.dark ? 'rgba(243,236,217,' : 'rgba(29,36,64,') + (ta * .9).toFixed(2) + ')';
-      g.translate(m[0] - 22 - k2 * 26, m[1] - 24 - k2 * 70); g.rotate(-.12); g.fillText(word, 0, 0); g.restore();
+      g.translate(m[0] - 12 - k2 * 26, m[1] - 10 - k2 * 70); g.rotate(-.12); g.fillText(word, 0, 0); g.restore();
     }
   }
   // 은하수 띠 — 7초마다 왼쪽 아래에서 오른쪽 위로 한 번 훑음. 점마다 지나간 뒤 서서히 꺼지는 밝기(0~1)를 돌려줌
