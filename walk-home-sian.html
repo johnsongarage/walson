@@ -14,6 +14,9 @@
      ③ 하늘과 아래 칸 사이에 큰 [산책 나가기] 하나 + 작은 "다녀왔어요"(은행 앱 바로가기 줄 자리 — 탭 막대와 겹치지 않게 하나만)
      ④ 아래 칸은 이번 주 7칸 · 달력 · 한 달 카드(지금 [산책] 탭을 줄여 옮김) — 테마(왈슨 모노·왈슨 카툰)를 따름, 하늘은 어느 테마든 그대로
      별 0개(처음 온 사람)는 점선 별자리 + 코 자리 깜빡 "첫 산책에 첫 별이 떠요". 화면 밖·동작 줄이기면 멈춤.
+     12/12 둘째(가르시아 "3d로 하면 문제일까 · 달은 빼고 · 연결 선 옅게 · 한 번 더 나가기 버튼이 확 깨 — 투명 바탕으로 · 우리 강아지 너무 커, 하늘의 별이 주인공"):
+     달 뺌 · 선 옅게 · 버튼은 하늘 위 반투명 판 한 줄([산책 나가기] | [다녀왔어요]) · 우리 개 절반 크기 ·
+     WebGL 대신 캔버스로 입체 흉내 — 점마다 깊이(귀는 뒤, 눈·코는 앞), 손가락으로 좌우로 끌어 돌림, 바탕 별은 깊이만큼 덜 움직임(톡 = 3D 하늘).
      별자리 모양은 walk-stars.js 치와와 점을 옮겨 적은 것, 저장소·서버 안 씀. */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -46,12 +49,19 @@
   .hero .bal small { display: block; font-size: 13px; opacity: .85; }
   .hero .bal b { display: block; font-size: 24px; font-weight: 800; margin: 1px 0 2px; font-family: var(--disp); }
   .hero .bal span { font-size: 13px; opacity: .9; }
-  .hero .today { position: absolute; left: 16px; bottom: 58px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
-  .hero .first { position: absolute; left: 42%; top: 64%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .hero .today { position: absolute; left: 16px; bottom: 128px; max-width: 64%; padding: 7px 12px; border-radius: 999px; background: var(--glass); color: var(--hInk); border: 1px solid var(--glassB); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; font-weight: 700; }
+  .hero .first { position: absolute; left: 42%; top: 57%; transform: translateX(-50%); font-size: 14px; font-weight: 700; color: var(--hInk); background: var(--glass); border: 1px solid var(--glassB); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 
   /* ── 아래 칸 ── */
   .sheet { position: relative; margin-top: -30px; background: var(--bg); border-radius: 26px 26px 0 0; padding: 0 16px 20px; min-height: 360px; }
-  .go { position: relative; top: -26px; margin-bottom: -10px; }
+  .quick { position: absolute; left: 14px; right: 14px; bottom: 44px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 0; border-radius: 18px; background: var(--glass); border: 1px solid var(--glassB);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hInk); overflow: hidden; }
+  .quick button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 62px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .quick button + button { border-left: 1px solid var(--glassB); font-size: 15px; font-weight: 600; }
+  .quick button:active { background: rgba(255, 255, 255, .18); }
+  .quick svg { width: 20px; height: 20px; }
+  .sheet .cards1 { padding-top: 14px; }
+  .go { display: none; }
   .go .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 58px; font: inherit; font-size: 20px; cursor: pointer; background: var(--hl); color: var(--hlInk); border: var(--btnB); border-radius: var(--rBtn); box-shadow: var(--btnSh); font-family: var(--disp); font-weight: var(--btnW); transition: transform .06s, box-shadow .06s; }
   .go .btn:active { transform: var(--press); box-shadow: var(--btnShP); }
   .go .btn svg { width: 22px; height: 22px; }
@@ -131,7 +141,9 @@
   // 치와와 별자리(walk-stars.js DOGS.chihuahua — 윤곽 12 + 코 · 왼눈 · 오른눈)
   var LINE = [[14,53],[11,30],[5,25],[0,1],[7,1],[19,13],[40,16],[53,3],[61,2],[56,25],[49,31],[48,53]];
   var FACE = [[30,38.5],[19.3,32],[41,32.1]];
-  var PTS = LINE.concat(FACE), EDGES = [];
+  var DEPTH = [0, 2, 4, 9, 9, 3, 3, 9, 9, 4, 2, 0, -8, -5, -5];
+  var PTS = LINE.concat(FACE).map(function (p, i) { return [p[0], p[1], DEPTH[i]]; }), EDGES = [];
+  var DRAG = { yaw: 0 };
   for (var k = 1; k < LINE.length; k++) EDGES.push([k - 1, k]);
   // 켜는 차례(코부터 — 별 0개 화면의 깜빡이는 자리가 코)
   var ORDER = [12, 13, 14, 5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11];
@@ -160,6 +172,7 @@
   var dogImg = new Image(); dogImg.src = 'icons/soft/dex/chihuahua.webp';
 
   var PAW = '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+  var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/></svg>';
   var GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.7 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.7-2.7-2.3-1.6L5.9 12 4.7 9.5 7 7.9l.7-2.7 2.7.7z"/></svg>';
   var TABI = [['산책', '<path d="M8.5 3.5c-2.2 0-3.6 2.8-3.4 5.8.1 1.6.7 3 1.6 3.9h3.8c.9-.9 1.5-2.3 1.6-3.9.2-3-1.4-5.8-3.6-5.8zM6.8 15.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0zM15.5 6.5c2.2 0 3.6 2.8 3.4 5.8-.1 1.6-.7 3-1.6 3.9h-3.8c-.9-.9-1.5-2.3-1.6-3.9-.2-3 1.4-5.8 3.6-5.8zM13.6 18.2h3.6v1.6a1.8 1.8 0 0 1-3.6 0z"/>'],
     ['아지트', '<path d="M3.5 11L12 3.8 20.5 11v9.2h-6v-5.4h-5v5.4h-6z"/>'], ['동네', '<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.8" r="2.6"/>'],
@@ -187,8 +200,9 @@
       '<div class="top"><h1>산책</h1>' + GEAR + '</div>' +
       '<div class="bal">' + bal + '</div>' +
       (st === 0 ? '<div class="first">코 자리에 첫 별이 떠요</div>' : '') +
-      '<div class="today">' + today + '</div></div>' +
-      '<div class="sheet"><div class="go"><button class="btn">' + PAW + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><a>다녀왔어요 · 몇 분만 적기</a></div>' +
+      '<div class="today">' + today + '</div>' +
+      '<div class="quick"><button>' + PAW + (wk ? '한 번 더 나가기' : '산책 나가기') + '</button><button>' + PEN + '다녀왔어요</button></div></div>' +
+      '<div class="sheet"><div class="cards1"></div>' +
       '<div class="card"><h2>이번 주<small>' + nWeek + '일 걸었어요</small></h2><div class="week">' + week + '</div></div>' +
       '<div class="card"><h2>12월<small>‹ ›</small></h2><div class="cal">' + cal + '</div>' +
       '<div class="mcard"><u>한 달 카드 만들기</u><span>›</span></div></div>' +
@@ -200,7 +214,7 @@
   var raf = 0, cvs = [];
   function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   var R = rng(4242), BG = [];
-  for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6 });
+  for (var i = 0; i < 140; i++) BG.push({ x: R(), y: R() * 0.72, b: 0.25 + R() * 0.7, s: R() < 0.12 ? 1.6 : 1, tw: R() * 6, d: 0.15 + R() * 0.85 });
   function sky(cv, t) {
     var ph = S.ph === 'auto' ? phaseNow() : S.ph, sk = SKY[ph], st = +S.st, wk = +S.wk;
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
@@ -209,14 +223,15 @@
     var gr = g.createLinearGradient(0, 0, 0, H * 0.85);
     gr.addColorStop(0, 'rgb(' + sk.top + ')'); gr.addColorStop(1, 'rgb(' + sk.bot + ')');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // 해·달
+    // 해(달은 뺌 — 12/12 가르시아 "달은 빼주고")
     if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
     if (ph === 'golden' || ph === 'sunset' || ph === 'dawn') { var gl = g.createRadialGradient(W * .3, H * .78, 0, W * .3, H * .78, 260); gl.addColorStop(0, ph === 'dawn' ? 'rgba(255,192,146,.55)' : 'rgba(255,170,100,.55)'); gl.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
-    if (sk.dark) { g.fillStyle = '#f6efd6'; g.beginPath(); g.arc(W * .16, H * .2, 13, 0, 7); g.fill(); g.fillStyle = 'rgb(' + sk.top + ')'; g.beginPath(); g.arc(W * .16 + 6, H * .2 - 3, 12, 0, 7); g.fill(); }
     // 바탕 별(어두울수록 많이)
+    var yaw = (REDUCE ? 0.2 : Math.sin(t / 6500) * 0.45) + DRAG.yaw;
     if (sk.star > .6) BG.forEach(function (b) {
       var a = b.b * (sk.star - .5) * 2 * (0.75 + 0.25 * Math.sin(t / 900 + b.tw));
-      g.fillStyle = 'rgba(230,234,255,' + a.toFixed(2) + ')'; g.fillRect(b.x * W, b.y * H, b.s, b.s);
+      var x = ((b.x * W - yaw * 70 * b.d) % W + W) % W;
+      g.fillStyle = 'rgba(230,234,255,' + a.toFixed(2) + ')'; g.fillRect(x, b.y * H, b.s, b.s);
     });
     // 낮 구름
     if (!sk.dark) {
@@ -227,12 +242,12 @@
       });
     }
     // 별자리 — 위로 살짝 올려다보는 카메라, 천천히 좌우로
-    var yaw = REDUCE ? 0.2 : Math.sin(t / 6500) * 0.5, tilt = -0.25, cx = W * 0.42, cy = H * 0.47, scl = Math.min(W, H) * 0.0085;
+    var tilt = -0.25, cx = W * 0.42, cy = H * 0.47, scl = Math.min(W, H) * 0.0085;
     function proj(p) {
-      var x = (p[0] - 30.5) * scl, y = (p[1] - 27) * scl, z = 0;
+      var x = (p[0] - 30.5) * scl, y = (p[1] - 27) * scl, z = (p[2] || 0) * scl;
       var X = x * Math.cos(yaw) + z * Math.sin(yaw), Z = -x * Math.sin(yaw) + z * Math.cos(yaw);
       var Y = y * Math.cos(tilt) - Z * Math.sin(tilt); Z = y * Math.sin(tilt) + Z * Math.cos(tilt);
-      var f = 520 / (Z + 520); return { x: cx + X * f, y: cy + Y * f, f: f };
+      var f = 300 / (Z + 300); return { x: cx + X * f, y: cy + Y * f, f: f };
     }
     var Q = PTS.map(proj), lit = {};
     ORDER.slice(0, st).forEach(function (j) { lit[j] = 1; });
@@ -240,8 +255,8 @@
     var bright = !sk.dark;
     EDGES.forEach(function (e) {
       var a = Q[e[0]], b = Q[e[1]], on = lit[e[0]] && lit[e[1]];
-      g.strokeStyle = on ? (bright ? 'rgba(255,255,255,.85)' : 'rgba(255,226,160,.75)') : (bright ? 'rgba(255,255,255,.35)' : 'rgba(190,200,255,.2)');
-      g.lineWidth = on ? 1.6 : 1; g.setLineDash(on ? [] : [3, 5]);
+      g.strokeStyle = on ? (bright ? 'rgba(255,255,255,.42)' : 'rgba(255,226,160,.32)') : (bright ? 'rgba(255,255,255,.18)' : 'rgba(190,200,255,.1)');
+      g.lineWidth = on ? 1.1 : .8; g.setLineDash(on ? [] : [3, 5]);
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
     });
     g.setLineDash([]);
@@ -265,7 +280,7 @@
     g.fillStyle = sk.hill[0];
     g.beginPath(); g.moveTo(0, H * .8); g.bezierCurveTo(W * .3, H * .7, W * .55, H * .74, W, H * .66); g.lineTo(W, H); g.lineTo(0, H); g.fill();
     if (dogImg.complete && dogImg.naturalWidth) {
-      var dh = 92, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .72, dy = H * .69 - dh + 8;
+      var dh = 46, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, dx = W * .8, dy = H * .68 - dh + 6;
       g.save(); if (sk.dark) g.filter = 'brightness(.62) saturate(.8)';
       g.drawImage(dogImg, dx, dy, dw, dh); g.restore();
     }
@@ -286,7 +301,14 @@
     html += '<div class="col"><div class="cap">새 안 — 위 절반 하늘</div>' + newScreen() + '</div>';
     document.getElementById('stage').innerHTML = html;
     cvs = [].slice.call(document.querySelectorAll('.hero canvas'));
-    document.querySelectorAll('.hero').forEach(function (h) { h.addEventListener('click', function () { alert('앱에선 3D 하늘(sky.html)로 가요'); }); });
+    document.querySelectorAll('.hero canvas').forEach(function (cv) {
+      var x0 = null, y0 = 0, base = 0, moved = false;
+      cv.style.touchAction = 'pan-y';
+      cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; base = DRAG.yaw; moved = false; });
+      cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) DRAG.yaw = Math.max(-1.1, Math.min(1.1, base + dx / 160)); });
+      cv.addEventListener('pointerup', function () { if (x0 != null && !moved) alert('앱에선 3D 하늘(sky.html)로 가요'); x0 = null; });
+      cv.addEventListener('pointercancel', function () { x0 = null; });
+    });
     [['ph', 'ph'], ['st', 'st'], ['wk', 'wk'], ['th', 'th'], ['cmp', 'cmp']].forEach(function (p) {
       document.querySelectorAll('.sx [data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[p[0]]) === String(S[p[1]])); });
     });
