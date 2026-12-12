@@ -58,7 +58,7 @@ window.WALSON_CONFIG = {
   // 카카오에 닉네임만 묻는 로그인(2026-12-12 — account.js kakaoKey): 카카오 REST API 키(공개 값). 비어 있으면 예전 길(Supabase가 이메일·프로필 사진까지 물음).
   // 넣기 전 준비: 카카오 앱 OpenID Connect 켬 · Redirect URI에 …/walson/profile.html · 클라이언트 시크릿 '사용 안 함' ·
   //   Supabase Kakao 공급자 Client IDs에 같은 키 · 'Allow users without an email' 켬(hq 남은 일).
-  kakaoLogin: { key: '' },
+  kakaoLogin: { key: '29200398178d82e909f439fa7402f6df' },
   // 지도 그림(타일)을 받아 오는 곳(2026-11-16 한곳에 모음). 지도 화면([산책]·[동네]·스팟 편집)이 모두 이 값을 쓴다.
   // 지금: OpenStreetMap 공용 서버 — 가입·키·요금 없음. 대신 사용량이 많아지면 차단될 수 있고(이용 정책), 속도·가동 보장이 없고,
   //       한국 지도는 네이버·카카오보다 덜 자세하다. 출처 표시(© OpenStreetMap)는 의무라 지우지 않는다.
