@@ -35,11 +35,36 @@
   // ── 이 달 별 ──
   var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog), EDGES = S.shapeEdges(dog), st = m.stars.length, days = m.days;
   var walkedToday = (window.WalsonStore ? WalsonStore.walks() : []).some(function (w) { return w && w.date === today; });
-  var todayStar = -1;
-  m.stars.forEach(function (s, j) { if (s && s.date === today) todayStar = j; });
   var DEPTH = [0, 2, 4, 9, 9, 3, 3, 9, 9, 4, 2, 0, -8, -5, -5];
   var bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
   P.forEach(function (p) { bx0 = Math.min(bx0, p.x); bx1 = Math.max(bx1, p.x); by0 = Math.min(by0, p.y); by1 = Math.max(by1, p.y); });
+  // 12/12 가르시아 별자리 다듬기("7까지 해줘") —
+  //   ① 채울 자리는 늘 보임(빈 고리·점선·흐린 그림) ② 걸은 날 하나 = 큰 별 하나(하루 두 점 중 둘째는 작은 이음 별) — 위 숫자와 보이는 큰 별 수가 같게
+  //   ③ 별자리 그림(icons/walk-home/fig — 견종 도트 머리에서 뽑은 선 그림, _dev/constellation-figure.py)을 흐리게 깔아 개로 읽히게
+  //   ④ 8일 완성 = 그림이 밝아지고 이름표, 그 뒤 더 걸은 날도 별 하나씩(별자리 둘레) · 15일 금빛 · 25일 은하수
+  //   ⑤ 별 크기 = 걸은 분, 색 = 시간대(walk-stars.js todOf), 가장 최근 별은 숨 쉬듯 ⑥ 지난달 별자리 줄 ⑦ 완성되면 우리 개가 별자리를 보고 아우 → 별자리가 답함
+  var DAYS = S.DAYS || 8, GOAL = S.GOAL || 15, full = !!m.full, borum = !!m.borum, galaxy = !!m.milky;
+  function dayOfJ(j) { return Math.floor(j * DAYS / GOAL); }
+  var MAJOR = P.map(function (p, j) { return j === 0 || dayOfJ(j) !== dayOfJ(j - 1); });
+  var EXTRA = [], NEAR = [], seenD = {};
+  m.over.forEach(function (o) {
+    if (o.near != null) { NEAR.push(o); return; }
+    if (seenD[o.date]) return; seenD[o.date] = 1; EXTRA.push(o);   // 9일째부터 걸은 날 — 날마다 별 하나
+  });
+  var cxP = (bx0 + bx1) / 2, cyP = (by0 + by1) / 2, ex0 = bx0, ex1 = bx1, ey0 = by0, ey1 = by1;
+  var ITEMS = [];
+  m.stars.forEach(function (s0, j) { if (j < GOAL) ITEMS.push({ j: j, s: s0, kind: MAJOR[j] ? 'major' : 'minor' }); });
+  EXTRA.forEach(function (o, k) {   // 별자리 둘레 — 황금각으로 흩어 겹치지 않게
+    var an = -Math.PI * .5 + k * 2.39996 + .7, rr = 1.12 + .2 * ((k * 7) % 5) / 4;
+    var it = { s: o, kind: 'extra', x: cxP + Math.cos(an) * (bx1 - bx0) * .5 * rr, y: cyP + Math.sin(an) * (by1 - by0) * .5 * rr, z: ((k * 3) % 5 - 2) * 4 };
+    ITEMS.push(it); ex0 = Math.min(ex0, it.x); ex1 = Math.max(ex1, it.x); ey0 = Math.min(ey0, it.y); ey1 = Math.max(ey1, it.y);
+  });
+  var LATEST = -1, latestD = '';
+  ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
+  var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
+  var FIG = new Image(), FIG_S = 6; FIG.onload = function () { kick(); }; FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
+  var REVEAL = false;   // 별자리를 처음 완성한 걸 보는 순간 — 그 달 한 번
+  if (full) try { REVEAL = localStorage.getItem('walson_wsh_full') !== m.ym; localStorage.setItem('walson_wsh_full', m.ym); } catch (e) { REVEAL = false; }
   var LINE_N = P.filter(function (p) { return p.outline; }).length;
 
   // ── 모양 ──
@@ -49,7 +74,7 @@
     'body.wsh-on{padding-bottom:0 !important;background:rgb(' + sk.bot + ');}' +
     'body.wsh-on #today,body.wsh-on #summary .skyhome{display:none !important;}' +
     '.wsh{position:relative;height:100vh;height:100dvh;min-height:560px;overflow:hidden;color:' + ink + ';--glass:' + glass + ';--glassB:' + glassB + ';-webkit-tap-highlight-color:transparent;}' +
-    '.wsh canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;}' +
+    '.wsh > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;}' +
     '.wsh .who{position:absolute;left:0;right:0;top:0;margin:0 !important;padding:calc(18px + env(safe-area-inset-top, 0px)) 18px 0 !important;background:none !important;border:0 !important;box-shadow:none !important;display:flex;align-items:center;justify-content:space-between;z-index:2;}' +
     '.wsh .who .who-h{color:' + ink + ' !important;margin:0;}' +
     '.wsh .who .gear{color:' + ink + ' !important;background:none !important;border:0 !important;box-shadow:none !important;}' +
@@ -64,6 +89,10 @@
     '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
     '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
     '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
+    '.wsh-past{position:absolute;left:12px;z-index:2;display:flex;gap:6px;}' +
+    '.wsh-pm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 5px 3px;border-radius:12px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font:inherit;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
+    '.wsh-pm canvas{width:40px;height:34px;display:block;}.wsh-pm span{font-size:11px;font-weight:700;opacity:.8;line-height:1.1;}' +
+    '.wsh-pm.full{border-color:rgba(255,214,120,.55);}.wsh-pm.full span::after{content:" ✦";color:#ffd66e;}' +
     '.wsh-reg{position:absolute;left:50%;top:46%;transform:translateX(-50%);z-index:2;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-q{position:absolute;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1.7fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow:hidden;}' +
@@ -95,13 +124,17 @@
   var cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
   hero.appendChild(cv);
   hero.appendChild(who);
-  var full = m.full, goal = full ? 0 : 8;
+  // 다음 목표 — 8일 완성 → 15일 금빛 → 25일 은하수(walk-stars.js DAYS·BORUM·MILKY)
+  var goal = !full ? DAYS : !borum ? (S.BORUM || 15) : !galaxy ? (S.MILKY || 25) : 0, left = goal ? goal - days : 0;
   var bal = document.createElement('button'); bal.type = 'button'; bal.className = 'wsh-bal';
-  bal.setAttribute('aria-label', '이 달 걸은 날 ' + days + '일' + (full ? ' — 별자리 완성' : ', 8일이면 별자리 완성'));
-  bal.innerHTML = '<i aria-hidden="true">✦</i><b>' + days + '</b>' + (full ? '' : '<span> / 8</span>');
+  bal.setAttribute('aria-label', '이 달 걸은 날 ' + days + '일' + (goal ? ', 다음 목표 ' + goal + '일' : ''));
+  bal.innerHTML = '<i aria-hidden="true">✦</i><b>' + days + '</b>' + (goal ? '<span> / ' + goal + '</span>' : '');
   var tip = document.createElement('div'); tip.className = 'wsh-tip';
-  tip.innerHTML = (full ? '별자리를 완성했어요 ✦' : '걸은 날 8일이면 별자리가 완성돼요' + (days ? '<br>' + (8 - days) + '일 남았어요' : '')) +
-    '<small>5분 넘게 걸은 날마다 별이 켜져요</small>';
+  tip.innerHTML = (!full ? '걸은 날 ' + DAYS + '일이면 ' + STAR_NAME + '가 완성돼요' + (days ? '<br>' + left + '일 남았어요' : '')
+      : !borum ? STAR_NAME + ' 완성 ✦<br>' + goal + '일이면 별자리가 금빛으로 빛나요 · ' + left + '일 남았어요'
+      : !galaxy ? '금빛 별자리 ✦<br>' + goal + '일이면 은하수가 흘러요 · ' + left + '일 남았어요'
+      : '은하수까지 흘렀어요 ✦') +
+    '<small>5분 넘게 걸은 날마다 별이 하나씩 켜져요</small>';
   hero.appendChild(bal); hero.appendChild(tip);
   bal.addEventListener('click', function (e) { e.stopPropagation(); tip.classList.toggle('on'); clearTimeout(tip._t); tip._t = setTimeout(function () { tip.classList.remove('on'); }, 3200); });
   // 날씨 칸(12/12 가르시아 "넣어" — walk-weather.js, 고른 시·군·구 대표 좌표만 Open-Meteo로). 동네를 안 골랐으면 작은 [+ 날씨]
@@ -137,6 +170,36 @@
   });
   wxTip.addEventListener('click', function (e) { e.stopPropagation(); });
   wxRefresh();
+  // ⑥ 지난달 별자리 — 걸은 달만, 최근 넷까지(누르면 3D 하늘 그 달로)
+  var past = document.createElement('div'); past.className = 'wsh-past'; past.hidden = true; past.setAttribute('aria-label', '지난 별자리');
+  (function () {
+    var list = [];
+    for (var b = 1; b <= 12 && list.length < 4; b++) {
+      var d0 = new Date(now.getFullYear(), mo - b, 1), ym = d0.getFullYear() + '-' + pad2(d0.getMonth() + 1), mm = S.month(null, ym);
+      if (mm.days) list.push({ ym: ym, m: mm, mo: d0.getMonth() + 1 });
+    }
+    if (!list.length) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    list.forEach(function (it) {
+      var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'wsh-pm' + (it.m.full ? ' full' : '');
+      b2.setAttribute('aria-label', it.mo + '월 별자리 — 걸은 날 ' + it.m.days + '일' + (it.m.full ? ', 완성' : ''));
+      var c2 = document.createElement('canvas'); c2.width = 40 * dpr; c2.height = 34 * dpr; c2.setAttribute('aria-hidden', 'true');
+      var x = c2.getContext('2d'); x.scale(dpr, dpr);
+      var k2 = Math.min(32 / (bx1 - bx0), 26 / (by1 - by0)), ox = 20 - (bx0 + bx1) / 2 * k2, oy = 17 - (by0 + by1) / 2 * k2, n = Math.min(it.m.stars.length, GOAL);
+      var col = it.m.full ? (it.m.borum ? '255,214,120' : '255,232,170') : (sk.dark ? '236,232,214' : '255,255,255');
+      EDGES.forEach(function (e) {
+        var on = e[0] < n && e[1] < n; x.strokeStyle = 'rgba(' + col + ',' + (on ? .6 : .16) + ')'; x.lineWidth = on ? .8 : .6;
+        x.beginPath(); x.moveTo(ox + P[e[0]].x * k2, oy + P[e[0]].y * k2); x.lineTo(ox + P[e[1]].x * k2, oy + P[e[1]].y * k2); x.stroke();
+      });
+      P.forEach(function (p, j) { var on = j < n; x.fillStyle = 'rgba(' + col + ',' + (on ? .95 : .25) + ')'; x.beginPath(); x.arc(ox + p.x * k2, oy + p.y * k2, on && MAJOR[j] ? 1.4 : .8, 0, 7); x.fill(); });
+      b2.appendChild(c2);
+      var sp2 = document.createElement('span'); sp2.textContent = it.mo + '월'; b2.appendChild(sp2);
+      b2.addEventListener('click', function (e) { e.stopPropagation(); location.href = 'sky.html?ym=' + it.ym; });
+      past.appendChild(b2);
+    });
+    past.hidden = false;
+  })();
+  hero.appendChild(past);
   var reg = document.getElementById('td-reg');
   if (reg && !reg.hidden) { var r2 = document.createElement('a'); r2.className = 'wsh-reg'; r2.href = reg.getAttribute('href') || 'start.html'; r2.textContent = '우리 강아지 등록하기 ›'; hero.appendChild(r2); }
   // 이번 주 + 버튼 — index.html이 그린 #wk·#go-btn·#after-btn을 읽음
@@ -174,9 +237,10 @@
   var BG = [], seed = 4242;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   for (var i = 0; i < 140; i++) BG.push({ x: rnd(), y: rnd() * .72, b: .25 + rnd() * .7, s: rnd() < .12 ? 1.6 : 1, tw: rnd() * 6, d: .15 + rnd() * .85 });
-  var DRAG = { yaw: 0 }, TAP = { j: -1, t: 0 }, LAST = null, STEP = 230;
-  var played = false; try { played = sessionStorage.getItem('walson_wsh_lit') === String(st); sessionStorage.setItem('walson_wsh_lit', String(st)); } catch (e) { /* 매번 */ }
-  var T0 = performance.now() + 400, FILL0 = played ? T0 - 1e6 : T0;   // 켜지는 차례는 이 세션 처음 볼 때(또는 별이 늘었을 때)만
+  var DRAG = { yaw: 0 }, TAP = { k: -1, t: 0 }, LAST = null, STEP = 230;
+  var played = false; try { played = sessionStorage.getItem('walson_wsh_lit') === String(ITEMS.length); sessionStorage.setItem('walson_wsh_lit', String(ITEMS.length)); } catch (e) { /* 매번 */ }
+  var T0 = performance.now() + 400, FILL0 = played && !REVEAL ? T0 - 1e6 : T0, FILL_END = FILL0 + ITEMS.length * STEP;
+  var HOWL0 = REVEAL ? FILL_END + 1300 - 3000 : T0;   // ⑦ 처음 완성을 보는 날은 별이 다 켜지고 곧 아우   // 켜지는 차례는 이 세션 처음 볼 때(또는 별이 늘었을 때)만
 
   // 그림자 강아지 — 공용 옆모습 그림자(임시: 비글 카툰 옆모습을 그림자로 — 받은 그림이 오면 바꿔 끼움)
   var SIT = new Image(), STAND = new Image(), SHADOW = {};
@@ -195,7 +259,7 @@
   var howlOc = document.createElement('canvas');
   function howl(g, t, W, H, Q, target, qTop) {
     if (!SIT.naturalWidth || !STAND.naturalWidth) return;
-    var he = t - T0 - 3000, n = REDUCE ? 0 : Math.floor(he / HOWL_MS), ht = REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS;
+    var he = t - HOWL0 - 3000, n = REDUCE ? 0 : Math.floor(he / HOWL_MS), ht = REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS;
     var up = ht < 450 ? sm(ht / 450) : ht < 4300 ? 1 : ht < 4750 ? 1 - sm((ht - 4300) / 450) : 0;
     var hd = ht < 650 ? 0 : ht < 950 ? sm((ht - 650) / 300) : ht < 3000 ? 1 : ht < 3350 ? 1 - sm((ht - 3000) / 350) : 0;
     var col = sk.dark ? 'rgb(6,8,22)' : 'rgb(32,40,70)', alpha = sk.dark ? .96 : .85, bx = W * .74, by = qTop - 2;
@@ -290,6 +354,64 @@
     return out;
   }
 
+  // ── 별 그리기(12/12 가르시아 "동그란 흰 점으로 느껴지지 않게, 그렇다고 특정 문양도 아니게") ──
+  //   작고 단단한 핵 + 지수처럼 옅어지는 빛무리(테 없음, 축이 천천히 도는 살짝 비대칭) + 고르지 않은 반짝임,
+  //   큰 별엔 각도·길이가 별마다 다른 빛결 셋이 하나씩 나타났다 사라짐 — 늘 같은 십자·별 모양이 되지 않게
+  var SPR = {};
+  function sprite(c) {
+    var key = c.join(','); if (SPR[key]) return SPR[key];
+    var N = 96, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N; var x = cv2.getContext('2d'), h = N / 2;
+    var gr = x.createRadialGradient(h, h, 0, h, h, h);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.06, 'rgba(255,255,255,.93)');
+    gr.addColorStop(.12, 'rgba(' + key + ',.6)'); gr.addColorStop(.21, 'rgba(' + key + ',.25)'); gr.addColorStop(.35, 'rgba(' + key + ',.085)');
+    gr.addColorStop(.6, 'rgba(' + key + ',.022)'); gr.addColorStop(1, 'rgba(' + key + ',0)');
+    x.fillStyle = gr; x.fillRect(0, 0, N, N); return (SPR[key] = cv2);
+  }
+  function frac(v) { return v - Math.floor(v); }
+  function colOf(h) {
+    var c = S.todOf && h != null && isFinite(h) ? S.todOf(h).c : [255, 236, 200];
+    return sk.dark ? c : [Math.round(c[0] * .4 + 153), Math.round(c[1] * .4 + 153), Math.round(c[2] * .4 + 153)];   // 밝은 하늘에선 옅게
+  }
+  function drawStar(g, x, y, r, c, a, k, t) {
+    var sd = k < 0 ? frac(x * .0137 + y * .0091) * 50 : k * 7.31 + 3.7, night = !!sk.dark;
+    var sc = REDUCE ? 1 : .8 + .2 * Math.sin(t / (210 + frac(sd) * 180) + sd) * Math.sin(t / (530 + frac(sd * 3) * 300) + sd * 2);
+    var D = r * 14, el = REDUCE ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);
+    g.save(); if (night) g.globalCompositeOperation = 'lighter';
+    g.translate(x, y); g.rotate(sd + t / 9000); g.scale(el, 1 / el);
+    g.globalAlpha = Math.min(1, a * sc); g.drawImage(sprite(c), -D / 2, -D / 2, D, D);
+    g.restore();
+    if (k < 0 || r < 1.6) return;
+    g.save(); if (night) g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    var col = 'rgba(' + c.join(',') + ',';
+    for (var i = 0; i < 3; i++) {
+      var u = frac(sd * (i + 1) * .618), tw = REDUCE ? .3 : Math.max(0, Math.sin(t / (700 + u * 1100) + sd * (i + 2)));
+      tw = tw * tw; if (tw < .05) continue;
+      var an = sd * 1.3 + i * (1.9 + u) + t / (24000 + u * 9000) * (i % 2 ? 1 : -1), ca = Math.cos(an), sa = Math.sin(an);
+      var L1 = r * (2.6 + u * 3.6) * (.4 + .6 * tw), L2 = L1 * (.35 + frac(u * 7) * .45);
+      var gr = g.createLinearGradient(x - ca * L2, y - sa * L2, x + ca * L1, y + sa * L1);
+      gr.addColorStop(0, col + '0)'); gr.addColorStop(L2 / (L1 + L2), col + (.6 * tw * a).toFixed(3) + ')'); gr.addColorStop(1, col + '0)');
+      g.strokeStyle = gr; g.lineWidth = .7; g.beginPath(); g.moveTo(x - ca * L2, y - sa * L2); g.lineTo(x + ca * L1, y + sa * L1); g.stroke();
+    }
+    g.restore();
+  }
+  function howlAt(t) { var he = t - HOWL0 - 3000; return REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS; }
+  // 은하수(25일) — 한 번 그려 두고 다시 씀
+  var GAL = null;
+  function galaxyCv(W, H, cx, cy) {
+    var key = W + 'x' + H + 'x' + Math.round(cy); if (GAL && GAL.key === key) return GAL.c;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
+    var x = c.getContext('2d'), L = Math.hypot(W, H), sd = 77;
+    function r2() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+    x.scale(dpr, dpr); x.translate(cx, cy); x.rotate(-.5);
+    var gr = x.createLinearGradient(0, -95, 0, 95); gr.addColorStop(0, 'rgba(190,200,255,0)'); gr.addColorStop(.5, 'rgba(214,216,255,.17)'); gr.addColorStop(1, 'rgba(190,200,255,0)');
+    x.fillStyle = gr; x.fillRect(-L, -95, 2 * L, 190);
+    for (var i = 0; i < 1100; i++) {
+      var u = (r2() + r2() + r2() - 1.5) / 1.5, px = (r2() - .5) * 1.2 * L, py = u * 85, z = r2() < .1 ? 1.4 : .8;
+      x.fillStyle = 'rgba(236,238,255,' + ((.12 + r2() * .5) * (1 - Math.abs(u))).toFixed(3) + ')'; x.fillRect(px, py, z, z);
+    }
+    GAL = { key: key, c: c }; return c;
+  }
+
   function sky(t) {
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
@@ -312,18 +434,36 @@
       });
     }
     // 별자리 — 위 숫자 줄과 아래 판 사이 가운데, 천천히 좌우로
-    var hr = hero.getBoundingClientRect(), qTop = q.getBoundingClientRect().top - hr.top, top = 130, bot = qTop - 70;
-    var tilt = -.25, cx = W * .5, cy = (top + bot) / 2, scl = Math.min(W * .8 / (bx1 - bx0), Math.max(80, bot - top) / (by1 - by0));
-    function proj(p, j) {
-      var x = (p.x - (bx0 + bx1) / 2) * scl, y = (p.y - (by0 + by1) / 2) * scl, z = (DEPTH[j] || 0) * scl;
+    var hr = hero.getBoundingClientRect(), qTop = q.getBoundingClientRect().top - hr.top, top = 128, bot = qTop - (past.hidden ? 70 : 96);
+    var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
+    var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
+    var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
+    function pj(x0, y0, z0) {
+      var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
       var X = x * Math.cos(yaw) + z * Math.sin(yaw), Z = -x * Math.sin(yaw) + z * Math.cos(yaw);
       var Y = y * Math.cos(tilt) - Z * Math.sin(tilt); Z = y * Math.sin(tilt) + Z * Math.cos(tilt);
       var f = 300 / (Z + 300); return { x: cx + X * f, y: cy + Y * f, f: f };
     }
-    var Q = P.map(proj), lit = {}, shown = REDUCE ? st : Math.min(st, Math.floor((t - FILL0) / STEP));
-    for (var j0 = 0; j0 < Math.max(0, shown); j0++) lit[j0] = 1;
-    LAST = { Q: Q, lit: lit };
-    var tStar = shown >= st ? todayStar : -1, bright = !sk.dark;
+    var Q = P.map(function (p, j) { return pj(p.x, p.y, DEPTH[j]); });
+    ITEMS.forEach(function (it) { it.q = it.j != null ? Q[it.j] : pj(it.x, it.y, it.z); });
+    var shown = REDUCE ? ITEMS.length : Math.max(0, Math.min(ITEMS.length, Math.floor((t - FILL0) / STEP))), lit = {};
+    for (var j0 = 0; j0 < Math.min(shown, st); j0++) lit[j0] = 1;
+    var done = shown >= ITEMS.length, bright = !sk.dark;
+    LAST = { shown: shown };
+    // ④ 은하수(25일) — 별자리 뒤로 비스듬한 띠
+    if (galaxy) { var gcv = galaxyCv(W, H, cx, cy); g.save(); g.globalAlpha = bright ? .35 : .85; g.drawImage(gcv, 0, 0, W, H); g.restore(); }
+    // ③ 별자리 그림 — 완성 전엔 아주 흐리게(무엇이 완성되는지), 완성하면 밝게
+    var hp = howlAt(t), figA = full ? .21 : .07;
+    if (REVEAL && !REDUCE) { var rv = t - FILL_END; figA = rv < 0 ? .07 : rv < 1600 ? .07 + .5 * sm(rv / 1600) : rv < 4400 ? .57 - .36 * sm((rv - 1600) / 2800) : .21; }
+    if (borum) figA += .05 + .04 * Math.sin(t / 1800);
+    if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
+    if (FIG.naturalWidth && figA > .01) {
+      var o0 = pj(cxP, cyP, 0), oX = pj(cxP + 10, cyP, 0), oY = pj(cxP, cyP + 10, 0), dpr2 = Math.min(2, window.devicePixelRatio || 1);
+      var ax = (oX.x - o0.x) / 10, ay = (oX.y - o0.y) / 10, bx = (oY.x - o0.x) / 10, by = (oY.y - o0.y) / 10;
+      g.save(); g.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * (o0.x - ax * cxP - bx * cyP), dpr2 * (o0.y - ay * cxP - by * cyP));
+      g.globalAlpha = Math.min(1, figA * (bright ? 1.35 : 1)); if (!bright) g.globalCompositeOperation = 'lighter';
+      g.drawImage(FIG, 0, 0, FIG.naturalWidth / FIG_S, FIG.naturalHeight / FIG_S); g.restore();
+    }
     var mw = st === 0 ? milky(g, t, Q) : null;
     if (mw) {
       EDGES.forEach(function (e) {
@@ -335,72 +475,99 @@
           g.beginPath(); g.arc(A.x + (B.x - A.x) * fr + jx, A.y + (B.y - A.y) * fr + jy, sd % 4 === 0 ? 1.3 : .8, 0, 7); g.fill();
         }
       });
-      Q.forEach(function (q2, j) {
-        var a3 = mw[j]; if (a3 < .02) return;
-        var gl3 = g.createRadialGradient(q2.x, q2.y, 0, q2.x, q2.y, 10 * q2.f);
-        gl3.addColorStop(0, 'rgba(255,240,200,' + (a3 * .6).toFixed(2) + ')'); gl3.addColorStop(1, 'rgba(255,240,200,0)');
-        g.fillStyle = gl3; g.beginPath(); g.arc(q2.x, q2.y, 10 * q2.f, 0, 7); g.fill();
-        g.fillStyle = 'rgba(255,255,255,' + a3.toFixed(2) + ')'; g.beginPath(); g.arc(q2.x, q2.y, 2.2 * q2.f, 0, 7); g.fill();
-      });
-    } else {
-      g.lineCap = 'round';
-      EDGES.forEach(function (e) {
-        var a = Q[e[0]], b = Q[e[1]];
-        if (!(lit[e[0]] && lit[e[1]])) {
-          g.strokeStyle = bright ? 'rgba(255,255,255,.16)' : 'rgba(190,200,255,.09)'; g.lineWidth = .8; g.setLineDash([2, 6]);
-          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); return;
-        }
-        var c0 = bright ? '255,255,255,' : '255,226,160,';
-        g.strokeStyle = 'rgba(' + c0 + (bright ? .14 : .08) + ')'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-        g.strokeStyle = 'rgba(' + c0 + (bright ? .34 : .24) + ')'; g.lineWidth = .9; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-      });
-      // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
-      var runs = [], cur = null;
-      EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; });
-      if (runs.length && !REDUCE) {
-        var PM = 21000, base = t - FILL0 - st * STEP, cyc = Math.floor(base / PM), pt = (base % PM + PM) % PM;
-        var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = (500 + run.length * 330) / 1.5;
-        if (cyc >= 0 && pt < dur + 500) {
-          var pts = [Q[EDGES[run[0]][0]]].concat(run.map(function (i) { return Q[EDGES[i][1]]; }));
-          if (cyc % 2) pts.reverse();
-          var lens = [], tot = 0;
-          for (var pi = 1; pi < pts.length; pi++) { var L2 = Math.hypot(pts[pi].x - pts[pi - 1].x, pts[pi].y - pts[pi - 1].y); lens.push(L2); tot += L2; }
-          var head = Math.min(1, pt / dur) * tot, tail = Math.max(0, head - 90), fade = pt > dur ? 1 - (pt - dur) / 500 : 1;
-          var at = function (d) { for (var k = 0; k < lens.length; k++) { if (d <= lens[k] || k === lens.length - 1) { var f = Math.min(1, d / (lens[k] || 1)); return { x: pts[k].x + (pts[k + 1].x - pts[k].x) * f, y: pts[k].y + (pts[k + 1].y - pts[k].y) * f }; } d -= lens[k]; } };
-          for (var si = 0; si < 18; si++) {
-            var p0 = at(tail + (head - tail) * si / 18), p1 = at(tail + (head - tail) * (si + 1) / 18), w = (si + 1) / 18;
-            g.strokeStyle = 'rgba(' + (bright ? '255,255,255,' : '255,240,200,') + (w * .9 * fade).toFixed(2) + ')'; g.lineWidth = .8 + w * 1.6;
-            g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
-          }
-          var hp = at(head); glowAt(g, hp.x, hp.y, 9, .85 * fade);
-        }
-      }
-      g.lineCap = 'butt';
     }
-    Q.forEach(function (q2, j) {
-      if (!lit[j]) {
-        if (st === 0 || j < st) return;   // 0개면 별무리가 보여 줌, 켜질 차례를 기다리는 별은 아직 안 그림
-        g.fillStyle = bright ? 'rgba(255,255,255,.5)' : 'rgba(200,208,255,.35)'; g.beginPath(); g.arc(q2.x, q2.y, 1.6, 0, 7); g.fill(); return;
+    // ① 아직 안 이어진 줄 — 점선으로 늘 보이게
+    g.lineCap = 'round';
+    g.strokeStyle = bright ? 'rgba(255,255,255,.34)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
+    EDGES.forEach(function (e) { if (lit[e[0]] && lit[e[1]]) return; var a = Q[e[0]], b = Q[e[1]]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
+    g.setLineDash([]);
+    // 이어진 줄 — 15일부터 금빛
+    var c0 = borum ? '255,214,120,' : bright ? '255,255,255,' : '255,226,160,';
+    EDGES.forEach(function (e) {
+      if (!(lit[e[0]] && lit[e[1]])) return;
+      var a = Q[e[0]], b = Q[e[1]];
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .14 : .08) + ')'; g.lineWidth = borum ? 5.5 : 4.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .34 : .24) + ')'; g.lineWidth = borum ? 1.3 : .9; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    });
+    // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
+    var runs = [], cur = null;
+    EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; });
+    if (runs.length && !REDUCE) {
+      var PM = 21000, base = t - FILL_END, cyc = Math.floor(base / PM), pt = (base % PM + PM) % PM;
+      var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = (500 + run.length * 330) / 1.5;
+      if (cyc >= 0 && pt < dur + 500) {
+        var pts = [Q[EDGES[run[0]][0]]].concat(run.map(function (i) { return Q[EDGES[i][1]]; }));
+        if (cyc % 2) pts.reverse();
+        var lens = [], tot = 0;
+        for (var pi = 1; pi < pts.length; pi++) { var L2 = Math.hypot(pts[pi].x - pts[pi - 1].x, pts[pi].y - pts[pi - 1].y); lens.push(L2); tot += L2; }
+        var head = Math.min(1, pt / dur) * tot, tail = Math.max(0, head - 90), fade = pt > dur ? 1 - (pt - dur) / 500 : 1;
+        var at = function (d) { for (var k = 0; k < lens.length; k++) { if (d <= lens[k] || k === lens.length - 1) { var f = Math.min(1, d / (lens[k] || 1)); return { x: pts[k].x + (pts[k + 1].x - pts[k].x) * f, y: pts[k].y + (pts[k + 1].y - pts[k].y) * f }; } d -= lens[k]; } };
+        for (var si = 0; si < 18; si++) {
+          var p0 = at(tail + (head - tail) * si / 18), p1 = at(tail + (head - tail) * (si + 1) / 18), w = (si + 1) / 18;
+          g.strokeStyle = 'rgba(' + (bright ? '255,255,255,' : '255,240,200,') + (w * .9 * fade).toFixed(2) + ')'; g.lineWidth = .8 + w * 1.6;
+          g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+        }
+        var hpt = at(head); glowAt(g, hpt.x, hpt.y, 9, .85 * fade);
       }
-      var isT = j === tStar, s2 = m.stars[j] || {}, tw = .85 + .15 * Math.sin(t / 500 + j), rr = (isT ? 4.6 : 3) * q2.f * (1 + .25 * S.starSize(s2.min || 0));
-      var c = bright ? '255,250,225' : '255,226,150', R2 = rr * (isT ? 7 : 4);
-      var gl2 = g.createRadialGradient(q2.x, q2.y, 0, q2.x, q2.y, R2);
-      gl2.addColorStop(0, 'rgba(' + c + ',' + ((isT ? .85 : .55) * tw).toFixed(2) + ')'); gl2.addColorStop(1, 'rgba(' + c + ',0)');
-      g.fillStyle = gl2; g.beginPath(); g.arc(q2.x, q2.y, R2, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(q2.x, q2.y, rr * .75, 0, 7); g.fill();
-      var age = t - (FILL0 + (j + 1) * STEP), tapAge = TAP.j === j ? t - TAP.t : 1e9;
+    }
+    g.lineCap = 'butt';
+    // ① 아직 안 켜진 자리 — 큰 별 자리는 빈 고리(목표 8개), 이음 자리는 작은 점
+    Q.forEach(function (q2, j) {
+      if (lit[j]) return;
+      g.fillStyle = bright ? 'rgba(255,255,255,.45)' : 'rgba(205,212,255,.32)'; g.beginPath(); g.arc(q2.x, q2.y, .9, 0, 7); g.fill();
+      if (!MAJOR[j]) return;
+      g.strokeStyle = bright ? 'rgba(255,255,255,.42)' : 'rgba(205,212,255,.26)'; g.lineWidth = .9;
+      g.beginPath(); g.arc(q2.x, q2.y, 3.6 * q2.f, 0, 7); g.stroke();
+    });
+    // 같은 날 두 번째 산책 — 그날 별 옆 아주 작은 별(기록)
+    var nk = {};
+    NEAR.forEach(function (o) {
+      if (!lit[o.near]) return; var k = nk[o.near] = (nk[o.near] || 0) + 1, c = Q[o.near], an = k * 2.4 + o.near * .9;
+      drawStar(g, c.x + Math.cos(an) * (10 + 3 * k) * c.f, c.y + Math.sin(an) * (10 + 3 * k) * c.f, 1.1 * c.f, colOf(o.h), .7, -1, t);
+    });
+    // ⑤ 별 — 크기 = 걸은 분, 색 = 시간대, 가장 최근 별은 숨 쉬듯
+    var labY = -1;
+    ITEMS.forEach(function (it, k) {
+      if (k >= shown) return;
+      var q2 = it.q, s2 = it.s || {}, c = colOf(s2.h), age = t - (FILL0 + (k + 1) * STEP);
+      if (it.kind === 'minor') { drawStar(g, q2.x, q2.y, 1.25 * q2.f, c, .75, -1, t); return; }
+      var rr = (1.9 + 2.3 * S.starSize(s2.min || 0)) * q2.f * (it.kind === 'extra' ? .92 : 1);
+      var pop = !REDUCE && age >= 0 && age < 520 ? 1 + .9 * (1 - age / 520) : 1;
+      if (k === LATEST && done) {   // 숨 쉬는 둘레
+        var br = .5 + .5 * Math.sin(t / 950);
+        g.save(); if (!bright) g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 + .22 * br; g.drawImage(sprite(c), q2.x - rr * 9, q2.y - rr * 9, rr * 18, rr * 18); g.restore();
+      }
+      drawStar(g, q2.x, q2.y, rr * pop, c, 1, k, t);
+      var tapAge = TAP.k === k ? t - TAP.t : 1e9;
       if ((!REDUCE && age >= 0 && age < 900) || tapAge < 2600) {
         var a4 = tapAge < 2600 ? Math.min(1, (2600 - tapAge) / 400) : Math.min(1, (900 - age) / 300), dd = String(s2.date || '').split('-');
         var lab = (+dd[1]) + '/' + (+dd[2]) + (tapAge < 2600 && s2.min ? ' · ' + s2.min + '분' : '');
         g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center';
         g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + a4.toFixed(2) + ')';
-        g.fillText(lab, q2.x, q2.y - rr * 3 - 6);
+        g.fillText(lab, q2.x, q2.y - rr * 3 - 8);
       }
-      if (isT) { g.strokeStyle = 'rgba(255,255,255,' + (.5 + .3 * Math.sin(t / 300)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q2.x - rr * 3.2, q2.y); g.lineTo(q2.x + rr * 3.2, q2.y); g.moveTo(q2.x, q2.y - rr * 3.2); g.lineTo(q2.x, q2.y + rr * 3.2); g.stroke(); }
     });
+    // 이음 별을 누른 경우 — 그날 이름표
+    if (TAP.k >= 0 && ITEMS[TAP.k] && ITEMS[TAP.k].kind === 'minor' && t - TAP.t < 2600) {
+      var mi = ITEMS[TAP.k], ms = mi.s || {}, md = String(ms.date || '').split('-'), ma = Math.min(1, (2600 - (t - TAP.t)) / 400);
+      g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + ma.toFixed(2) + ')';
+      g.fillText((+md[1]) + '/' + (+md[2]) + (ms.min ? ' · ' + ms.min + '분' : ''), mi.q.x, mi.q.y - 12);
+    }
+    // 완성하면 눈이 반짝 + 이름표
+    if (full && done) {
+      [13, 14].forEach(function (j, i) { if (!Q[j]) return; var e1 = .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
+      var ly = -1; Q.forEach(function (q2) { ly = Math.max(ly, q2.y); });
+      var la = REVEAL && !REDUCE ? sm((t - FILL_END - 900) / 900) : 1;
+      if (la > 0) {
+        g.font = '700 14px Pretendard, sans-serif'; g.textAlign = 'center';
+        g.fillStyle = (borum ? 'rgba(255,214,120,' : bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + (.85 * la).toFixed(2) + ')';
+        g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, Math.min(bot + 18, ly + 30));
+      }
+    }
+    var tp = full ? Q[12] : LATEST >= 0 && ITEMS[LATEST].q ? ITEMS[LATEST].q : Q[0];
     g.fillStyle = sk.hill[0];
     g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .3, H * .79, W * .55, H * .82, W, H * .76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-    howl(g, t, W, H, Q, tStar >= 0 ? tStar : Math.max(0, Math.min(shown, st) - 1), qTop);
+    howl(g, t, W, H, [tp], st || full ? 0 : -1, qTop);
     g.fillStyle = sk.hill[1];
     g.beginPath(); g.moveTo(0, H * .91); g.bezierCurveTo(W * .35, H * .87, W * .7, H * .94, W, H * .89); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   }
@@ -421,8 +588,8 @@
   cv.addEventListener('pointerup', function (e) {
     if (x0 != null && !moved) {
       var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, hit = -1, best = 26;
-      if (LAST) LAST.Q.forEach(function (q2, j) { if (!LAST.lit[j]) return; var d = Math.hypot(q2.x - px, q2.y - py); if (d < best) { best = d; hit = j; } });
-      if (hit >= 0) { TAP.j = hit; TAP.t = performance.now(); kick(); }
+      if (LAST) ITEMS.forEach(function (it, k) { if (k >= LAST.shown || !it.q) return; var d = Math.hypot(it.q.x - px, it.q.y - py) + (it.kind === 'minor' ? 6 : 0); if (d < best) { best = d; hit = k; } });
+      if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); kick(); }
       else if (wrap.classList.contains('open')) drawer(false);
       else location.href = 'sky.html';
     }
