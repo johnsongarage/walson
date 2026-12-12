@@ -199,6 +199,7 @@
   <p><b>12/12 셋째</b> — 하늘이 탭 전체. 열면 별이 걸은 차례대로 하나씩 켜지며 날짜가 잠깐 떠요(위 [채워 간 차례 다시 보기]). 켜진 별을 누르면 그날, 빈 하늘을 누르면 3D 하늘. 이번 주·달력은 맨 아래 손잡이를 올려야 보여요.</p>
   <p><b>12/12 다섯째</b> — 제목 아래는 글 없이 ✦ 11 / 31 (이 달 별 / 이 달 날 수). 버튼 아이콘은 뺌.</p>
   <p><b>12/12 열둘째</b> — 켜진 별 사이 줄은 은은하게(옅은 빛 + 가는 선), 이어진 줄을 따라 4초마다 밝은 빛이 흘러가요. → 열아홉째: 21초마다로(5분의 1), 흐르는 빠르기 1.5배.</p>
+  <p><b>12/12 스무째</b> — 열고 3초 뒤 첫 아우, 혼잣말은 아우 사이 한 번(24초마다)으로 늦춤.</p>
   <p><b>12/12 열둘째</b> — 아우는 24초마다로 늘리고, 그 사이 6초마다 작은 글씨 혼잣말(오늘도 산책 데리고 나갈 우리 주인 최고 …).</p>
   <p><b>12/12 열셋째</b> — 별 0개 별무리는 지그재그 대신 바깥 테두리를 한 번에 쭉 그린 뒤, 얼굴 점 셋을 마무리로 콕콕.</p>
   <p><b>12/12 열넷째</b> — 아우 글씨는 빼고(소리 선·신호만), 그림자 강아지는 2/3 크기로.</p>
@@ -327,7 +328,7 @@
     '킁킁은 천천히 해야 제맛이지', '나 오늘 꼬리 컨디션 좋아'];
   var QUIP_DONE = ['아까 산책 최고였어', '발바닥이 아직 따끈해', '오늘 냄새 다 외워 뒀어', '우리 주인 오늘도 최고',
     '한 번 더 가도 난 좋아', '산책 다녀오면 낮잠이 꿀이야'];
-  var QUIP_AT = [6500, 12500, 18500], QUIP_LEN = 4200;
+  var QUIP_AT = [12000], QUIP_LEN = 4200;   // 혼잣말은 아우 사이 한 번(24초마다 — 12/12 스무째 "중얼거리는 주기도 많이 늦춰")
   function shadowOf(col) {
     if (SHADOW[col]) return SHADOW[col];
     var c = document.createElement('canvas'); c.width = dogImg.naturalWidth; c.height = dogImg.naturalHeight;
@@ -337,7 +338,8 @@
   function howl(g, t, W, H, sk, Q, target, cx, cy) {
     if (!dogImg.complete || !dogImg.naturalWidth) return;
     var dh = 42, dw = dh * dogImg.naturalWidth / dogImg.naturalHeight, bx = W * .74, by = H - (howl.qb || 60) - 128, x0 = bx - dw / 2, y0 = by - dh;
-    var n = REDUCE ? 1e9 : Math.floor((t - PLAY.t0) / HOWL_MS), ht = REDUCE ? 9e9 : ((t - PLAY.t0) % HOWL_MS + HOWL_MS) % HOWL_MS;
+    // 첫 아우는 연 뒤 3초에(12/12 스무째 가르시아 "처음에 3초 뒤에 하늘에 아우 한 번"), 그 뒤 24초마다
+    var he = t - PLAY.t0 - 3000, n = REDUCE ? 1e9 : Math.floor(he / HOWL_MS), ht = REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS;
     var cut = ht < 350 ? 1 : ht < 2500 ? 2 : ht < 2850 ? 1 : 0;           // 0 앉음(고개 숙임) · 1 고개 듦 · 2 아우
     var rot = [-.6, -.28, 0][cut], lift = [3, 1, 0][cut];
     var px = x0 + DA.neck[0] * dw, py = y0 + DA.neck[1] * dh;
@@ -376,7 +378,7 @@
     // 깨알 혼잣말 — 아우 사이 세 번, 작은 글씨로 머리 위에서 살짝 떠올랐다 사라짐
     QUIP_AT.forEach(function (q0, qi) {
       var qt = ht - q0; if (qt < 0 || qt > QUIP_LEN) return;
-      var list = +S.wk ? QUIP_DONE : QUIP, line = list[((n * 3 + qi) % list.length + list.length) % list.length];
+      var list = +S.wk ? QUIP_DONE : QUIP, line = list[((n + qi) % list.length + list.length) % list.length];
       var k3 = qt / QUIP_LEN, qa = Math.min(1, k3 / .1) * Math.min(1, (1 - k3) / .2);
       g.save(); g.font = '12px Pretendard, sans-serif'; g.textAlign = 'right';
       g.fillStyle = (sk.dark ? 'rgba(232,228,214,' : 'rgba(29,36,64,') + (qa * .72).toFixed(2) + ')';
