@@ -388,7 +388,10 @@
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=11"></script>
 <script src="azit-room.js?v=88"></script>
-<script src="walk-stars.js?v=33"></script>
+<script src="dog-anchor.js?v=3"></script>
+<script src="dog-constellation-data.js?v=1"></script>
+<script src="dog-constellation.js?v=1"></script>
+<script src="walk-stars.js?v=34"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
@@ -1365,7 +1368,9 @@ function start3d(renderer) {
     return new THREE.CanvasTexture(c);
   })();
   // 견종 선 그림(icons/walk-home/fig — _dev/constellation-figure.py, 별 자리와 같은 그림 점 좌표, 1점 = 6픽셀): 완성 전엔 아주 흐리게, 완성하면 밝게
-  const FIG_S = 6, figTex = new THREE.TextureLoader().load('icons/walk-home/fig/' + D.dog + '.png?v=1', (tx) => { groups.forEach((g) => { if (g && g.userData.addFig) g.userData.addFig(tx); }); }, undefined, () => {});   // 그림 없는 견종은 선 그림 없이
+  // 12/13 온몸 옆모습 별자리(dog-constellation.js — 빛 번짐까지 구운 윤곽, 우리 개 그림이면 이 휴대폰에서 만듦) — 주소는 S.figUrl
+  const FIG_S = 6, NEWFIG = !!(S.shapeNew && S.shapeNew(D.dog)), figTex = new THREE.Texture();
+  (S.figUrl ? S.figUrl(D.dog) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { figTex.image = tx.image; figTex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.addFig) g.userData.addFig(figTex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
   let figK = 1;   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
   const breathers = [];   // 이 달 가장 최근 별 — 숨 쉬듯
   const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
@@ -1486,7 +1491,7 @@ function start3d(renderer) {
     g.userData.addFig = (tx) => {
       if (g.userData.fig || !tx.image || !tx.image.width) return;
       const w = tx.image.width / FIG_S * sc, h = tx.image.height / FIG_S * sc;
-      const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
+      const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: NEWFIG ? (done ? (borum ? 0.8 : 0.7) : live ? 0.14 + 0.36 * Math.min((md.stars || []).length, GOAL) / GOAL : 0.1) : done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       pl.position.set((tx.image.width / FIG_S / 2 - cx) * sc, -(tx.image.height / FIG_S / 2 - cy) * sc, -0.2); pl.renderOrder = -1;

@@ -261,11 +261,31 @@
 
   // ── 하늘 그리기 ──
   // 별 자리: 0~11 윤곽 · 12 코 · 13 왼눈 · 14 오른눈
+  // 12/13 가르시아 "앱에 적용해줘"(우리 개 별자리 — 온몸 옆모습 시안): 별자리 모양은 dog-constellation.js —
+  //   내 하늘이고 사진으로 그린 우리 개가 있으면 그 그림에서 잰 모양(WalsonDogStars.mine — 앉은 정면, 움직이는 우리 개가 있으면 옆모습)
+  //   → 견종 옆모습(dog-constellation-data.js) → 예전 얼굴 모양(DOGS). 받은 하늘(SKYREC.mine false)은 우리 개 그림을 안 씀.
+  function ownSky() { return !window.SKYREC || window.SKYREC.mine !== false; }
+  function newShape(id) {
+    if (id === dogId() && ownSky() && window.WalsonDogStars) { var m = WalsonDogStars.mine(); if (m) return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+    var D = window.WALSON_DOG_STARS;
+    if (D && D[id]) return { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
+    return null;
+  }
+  // 별자리 윤곽 그림 주소(Promise) — 새 모양이면 그 그림, 아니면 예전 선 그림
+  function figUrl(id) {
+    var n = newShape(id);
+    if (n && window.WalsonDogStars) return WalsonDogStars.figUrl(n.id);
+    return Promise.resolve('icons/walk-home/fig/' + id + '.png?v=1');
+  }
   function shapePoints(id) {
+    var n = newShape(id);
+    if (n) return n.pts.map(function (p, i) { var eye = n.names[i].indexOf('eye') === 0; return { x: p[0], y: p[1], eye: eye, outline: !eye }; });
     var d = DOGS[id] || DOGS.pom;
     return d.line.concat([d.face[2], d.face[0], d.face[1]]).map(function (p, i) { return { x: p[0], y: p[1], eye: i >= 13, outline: i < 12 }; });
   }
   function shapeEdges(id) {
+    var n = newShape(id);
+    if (n) return n.edges.map(function (e) { return [e[0], e[1]]; });
     var d = DOGS[id] || DOGS.pom, e = [];
     for (var k = 1; k < d.line.length; k++) e.push([k - 1, k]);
     if (d.close) e.push([d.line.length - 1, 0]);
@@ -776,6 +796,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, figUrl: figUrl, shapeNew: function (id) { return !!newShape(id); }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

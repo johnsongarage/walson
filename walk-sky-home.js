@@ -62,7 +62,10 @@
   var LATEST = -1, latestD = '';
   ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
-  var FIG = new Image(), FIG_S = 6; FIG.onload = function () { kick(); }; FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
+  var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
+  if (S.figUrl) S.figUrl(dog).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
+  // 12/13 온몸 옆모습 별자리(dog-constellation.js): 빛 번짐까지 구운 윤곽 — 별이 켜질수록 밝아지고 완성하면 환하게(시안 dog-constellation-sian.html)
+  var NEWFIG = !!(S.shapeNew && S.shapeNew(dog));
   var REVEAL = false;   // 별자리를 처음 완성한 걸 보는 순간 — 그 달 한 번
   if (full) try { REVEAL = localStorage.getItem('walson_wsh_full') !== m.ym; localStorage.setItem('walson_wsh_full', m.ym); } catch (e) { REVEAL = false; }
   var LINE_N = P.filter(function (p) { return p.outline; }).length;
@@ -489,8 +492,8 @@
     // ④ 은하수(25일) — 별자리 뒤로 비스듬한 띠
     if (galaxy) { var gcv = galaxyCv(W, H, cx, cy); g.save(); g.globalAlpha = bright ? .35 : .85; g.drawImage(gcv, 0, 0, W, H); g.restore(); }
     // ③ 별자리 그림 — 완성 전엔 아주 흐리게(무엇이 완성되는지), 완성하면 밝게
-    var hp = howlAt(t), figA = full ? .21 : .07;
-    if (REVEAL && !REDUCE) { var rv = t - FILL_END; figA = rv < 0 ? .07 : rv < 1600 ? .07 + .5 * sm(rv / 1600) : rv < 4400 ? .57 - .36 * sm((rv - 1600) / 2800) : .21; }
+    var hp = howlAt(t), F0 = NEWFIG ? .14 + .36 * Math.min(st, GOAL) / GOAL : .07, F1 = NEWFIG ? .62 : .21, figA = full ? F1 : F0;
+    if (REVEAL && !REDUCE) { var rv = t - FILL_END; figA = rv < 0 ? F0 : rv < 1600 ? F0 + (NEWFIG ? .95 - F0 : .5) * sm(rv / 1600) : rv < 4400 ? (NEWFIG ? .95 : .57) - (NEWFIG ? .33 : .36) * sm((rv - 1600) / 2800) : F1; }
     if (borum) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (FIG.naturalWidth && figA > .01) {
