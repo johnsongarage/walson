@@ -1259,7 +1259,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=11', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=3'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=4'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -1487,6 +1487,8 @@
   var BL_KEY = 'walson_bloom_seen' + (BL_SHOP ? '_shop' : '');
   var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0 };
   try { BL.first = !sessionStorage.getItem(BL_KEY); } catch (e) { /* 처음으로 */ }
+  // 12/13 가르시아 "멍카페 피어나기 효과가 카운트 할 때 들어가면 좋겠는데" — 가게는 들어올 때 다 피지 않고(늦게 온 그림만 짧게 톡) 영업 시작 3·2·1 동안 피어남(blReplay)
+  if (BL_SHOP) BL.first = false;
   // 12/13 가르시아 "빨리 지나가는 느낌 · 로딩 인디케이터에 가려진 게 아닌가" — 천천히(한 소품 0.9초 · 0.14초 간격), 가림판이 다 걷힌 뒤 시작.
   //   시험 동안은 ?bloom=1이면 다시 열어도 늘 처음처럼(세션 한 번 규칙은 기본으로 켤 때), 빠르기는 주소로 바꿔 봄: &bms=한 소품 ms &bgap=간격 ms
   var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 1200, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 200;
@@ -1496,6 +1498,13 @@
   function blRoom(n) {   // 다른 방으로 — 처음부터 다시 피움. 소품이 많아도 다 피는 데 2초 안쪽(간격을 줄임)
     BL.on = false; BL.t = {}; BL.last = 0; BL.dogT = 0; BL.full = true;
     BL.gap = Math.max(50, Math.min(BL_GAP, 2000 / Math.max(1, n || 1)));
+  }
+  function blReplay(ms) {   // 지금 방을 처음부터 다시 피움 — 멍카페 3·2·1(12/13). ms 동안 차례로 솟기 시작, 사장(우리 개)은 그대로 보임
+    if (!BLOOM) return;
+    var n = Math.max(1, ((cur && cur.items) || []).length + 3);
+    BL.t = {}; BL.full = true; BL.last = performance.now(); BL.dogT = 1;
+    BL.gap = Math.max(40, Math.min(BL_GAP, (ms || 1000) / n));
+    BL.on = true; staticDirty = true; if (typeof kick === 'function') kick();
   }
   function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
     if (!BLOOM) return null;
@@ -10567,6 +10576,7 @@
     d('host', function () { return host; });
     d('jobSet', function () { return jobSet; });
     d('kick', function () { return kick; });
+    d('blReplay', function () { return blReplay; });
     d('loadImg', function () { return loadImg; });
     d('moving', function () { return moving; });
     d('myDogId', function () { return myDogId; });

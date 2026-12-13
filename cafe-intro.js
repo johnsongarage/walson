@@ -170,6 +170,7 @@
           if (phase === 'count' || phase === 'gone') return; phase = 'count';
           timers.forEach(clearTimeout); timers = [];
           win.classList.remove('on'); win.classList.add('off'); bg.classList.add('out');
+          if (o.onCount) try { o.onCount(3 * CNT); } catch (e) {}   // 3·2·1 시작 — 가게가 소품을 피움(12/13)
           [3, 2, 1].forEach(function (n, i) {
             at(170 + i * CNT, function () { num.classList.remove('on'); void num.offsetWidth; num.textContent = n; num.classList.add('on'); snd('tick', n); if (navigator.vibrate && !REDUCE) try { navigator.vibrate(12); } catch (e) {} });
           });
@@ -190,8 +191,9 @@
   }
   // 그림이 없으면 3·2·1만
   function snd(k, n) { var S = window.WalsonCafeSound; if (S) try { S[k](n); } catch (e) {} }   // 3·2·1 '틱'·'땡' — cafe-sound.js
-  function countOnly() {
+  function countOnly(o) {
     css();
+    if (o && o.onCount) try { o.onCount(3 * CNT); } catch (e) {}
     return new Promise(function (done) {
       var bg = document.createElement('div'); bg.className = 'ci-bg out';
       var num = document.createElement('div'); num.className = 'ci-num'; bg.appendChild(num); document.body.appendChild(bg);

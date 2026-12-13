@@ -2139,7 +2139,7 @@ window.WalsonCafeShop = function (E) {
       E.SHOP.busy = true; E.$('shopx').hidden = true; shSnd('start');   // 누른 순간에 소리를 엶(아이폰)
       // 3·2·1이 끝나면 손님이 문으로 우르르 들어옴(12/08 가르시아 "321 끝나면 손님이 들어오는 걸로") — 짧은 방 인트로(긴 '딸랑~ 오픈'은 우리 개 창이 대신)
       function open() { E.SHOP.busy = false; SH_SAVE.intro = 1; shStart(); }
-      CI.play({ img: hi || (ds && ds.im), px: hi ? false : ds && ds.px, head: E.heads[id], name: E.myName, lines: shMode() === 'reg' ? RG.talk() : null }).then(open, open);
+      CI.play({ img: hi || (ds && ds.im), px: hi ? false : ds && ds.px, head: E.heads[id], name: E.myName, lines: shMode() === 'reg' ? RG.talk() : null, onCount: function (ms) { if (E.blReplay) E.blReplay(ms * 0.6); } }).then(open, open);   // 3·2·1 동안 가게 소품이 피어남(12/13)
     }
     stage.addEventListener('pointerdown', function () { if (E.SHOP.intro) shSkip(); });   // 인트로 — 방을 누르면 건너뜀
     document.addEventListener('keydown', function (e) {
