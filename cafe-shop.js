@@ -40,6 +40,7 @@ window.WalsonCafeShop = function (E) {
   // 주문 그림(12/08 가르시아 — 받은 카툰 그림 icons/soft/shop, _dev/shop-art-cut.py; 못 읽으면 이모지) · 아이스 아메리카노('아아')는 4단계부터(SH_MENU_LV4)
   var SH_MENU = [{ e: '🥧', n: '개파이', img: 'pie' }, { e: '☕', n: '멍푸치노', img: 'puccino' }, { e: '🍠', n: '고구마 라떼', img: 'latte' }, { e: '🥤', n: '아이스 아메리카노', s: '아아', img: 'americano' }];
   var SH_MENU_LV4 = 4, SH_PIC = {};
+  var SH_SWITCH_GRACE = 600;   // 변덕 손님이 주문을 바꾼 뒤 예전 메뉴를 봐주는 시간(ms)
   function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
   if (E.SHOP || (E.HE && E.HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell', 'beret'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; E.kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
   function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
@@ -582,7 +583,7 @@ window.WalsonCafeShop = function (E) {
       else if (!c.reg && g.t - c.born > c.pat) shLose(c, i);   // 지쳐서 나감
       else if (c.sp === 'fickle' && !c.switched && g.t - c.born > c.pat * 0.45 && shMenuN(g.lv) > 1) {   // 변덕 — 한 번 주문을 바꿈
         var nw = (c.want[0] + 1 + Math.floor(Math.random() * (shMenuN(g.lv) - 1))) % shMenuN(g.lv);
-        c.switched = true; c.want[0] = nw; c.pop = E.nowSec(); c.pat += 1200 / g.sp; shPop(c, '역시 이거!', SH_SP.fickle.col, true, 14); shSnd('order');
+        c.switched = true; c.prevWant = c.want[0]; c.swT = g.t; c.want[0] = nw; c.pop = E.nowSec(); c.pat += 1200 / g.sp; shPop(c, '역시 이거!', SH_SP.fickle.col, true, 14); shSnd('order');
       }
     }
     g.sps.forEach(function (k) { if (!g.spDone[k] && g.t > SH_SP[k].at) { g.spDone[k] = true; shSpecial(k); } });
@@ -611,7 +612,7 @@ window.WalsonCafeShop = function (E) {
     var ok = [];
     for (var i = 0; i < 3; i++) {
       var c0 = E.SHOP.slot[i]; if (!c0 || c0.st !== 'slot' || c0.born < 0 || !c0.want.length) continue;
-      if (!fever && c0.want[0] !== m) continue;
+      if (!fever && c0.want[0] !== m && !(c0.prevWant === m && g.t - c0.swT < SH_SWITCH_GRACE)) continue;   // 변덕 손님 — 바뀐 직후 0.6초는 예전 메뉴도 봐줌(12/13 가르시아)
       ok.push(i);
       var rest = c0.pat - (g.t - c0.born);
       if (rest < best) { best = rest; pk = i; }
@@ -619,13 +620,15 @@ window.WalsonCafeShop = function (E) {
     if (auto) { if (!ok.length) return; pk = ok[Math.floor(Math.random() * ok.length)]; }   // 저절로 — 아무 손님이나
     else shSnd('pop');   // 내가 누름 — 팝(팝 방식일 때만)
     if (pk < 0) {   // 틀림
-      g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shSnd('fail'); shShake(); shPop(E.host, '앗!', '#b0453b');
+      var wantW = -1, wantR = 1e12;   // 틀린 이유 — 가장 급한 손님이 기다리던 메뉴(12/13 가르시아 "틀린 이유 보여주기")
+      for (var wi = 0; wi < 3; wi++) { var wc = E.SHOP.slot[wi]; if (!wc || wc.st !== 'slot' || wc.born < 0 || !wc.want.length) continue; var wr = wc.pat - (g.t - wc.born); if (wr < wantR) { wantR = wr; wantW = wc.want[0]; } }
+      g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shSnd('fail'); shShake(); shPop(E.host, wantW >= 0 ? (SH_MENU[wantW].s || SH_MENU[wantW].n) + ' 먼저!' : '앗! 주문이 없어요', '#b0453b', wantW >= 0);
       if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
       if (E.JOB_CUTS[E.host.gid]) E.jobSet(E.host, 'r_oops', 0.45); else E.host.wag = { t0: E.nowSec(), sec: 0.45 };
       for (var pi = 0; pi < 3; pi++) { var pc = E.SHOP.slot[pi]; if (pc && pc.sp === 'picky' && pc.st === 'slot' && pc.born >= 0) { shPop(pc, '흥!', SH_SP.picky.col, true, 14); shLose(pc, pi); } }   // 까칠이 — 틀리면 바로 나감
       return;
     }
-    var c = E.SHOP.slot[pk], item = fever ? c.want[0] : m, quick = g.t - c.born < 900;
+    var c = E.SHOP.slot[pk], item = c.want[0], quick = g.t - c.born < 900;
     c.ate = c.want.shift(); c.qk = c.qk || quick; g.served++; if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }   // 저절로 낸 잔은 콤보에 안 셈(피버가 끝나면 다음 피버까지 다시 열 잔)
     var pts = (10 + Math.max(0, Math.round((c.pat - (g.t - c.born)) / 400))) * (fever ? 2 : 1);
     if (c.reg) { pts = 5; g.refill++; }
