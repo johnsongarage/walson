@@ -9741,9 +9741,28 @@
   }
   function kick() { if (idle) { clearTimeout(idle); idle = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(step); }
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (raf) cancelAnimationFrame(raf); if (idle) clearTimeout(idle); raf = 0; idle = 0; last = 0; }
-    else kick();
+    if (document.hidden) { if (raf) cancelAnimationFrame(raf); if (idle) clearTimeout(idle); raf = 0; idle = 0; last = 0; hidAt = Date.now(); }
+    else { if (hidAt && Date.now() - hidAt > 3000) canvasRevive(); hidAt = 0; kick(); }
   });
+  // 12/13 가르시아 "웹에서 다른 거 하다가 다시 켰을 때 아지트가 하얗게 보이는 문제" — 휴대폰은 숨은 화면의 캔버스 그림판을 회수해서
+  //   미리 그려 둔 방 바탕·강아지·소품 보관본이 빈 그림이 된다(방 위에 그대로 얹으면 하얀 칸). 3초 넘게 숨었다 돌아오거나(다른 앱·탭),
+  //   뒤로 가기로 꺼낸 화면이거나, 브라우저가 그림판을 되돌려 줬다고 알리면 보관본을 다 버리고 원본 그림(Image)에서 다시 그린다
+  var hidAt = 0;
+  function canvasRevive() {
+    dogCache = {}; bmpCache = {}; roomCache = {}; roomBaseCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {};
+    patCache = {}; floorPatCache = {}; flipCache = {}; plateCache = {}; pawCache = {};
+    Object.keys(picRaw).forEach(function (n) {   // 원본을 줄여 만든 소품 칸 그림(picFromHd)도 다시
+      var r = picRaw[n]; if (!r || r.tagName !== 'CANVAS') return;
+      var z = PIC_WH[n] || [r.width, r.height], c = null;
+      if (n === 'paw') c = pawDraw(z);
+      else if (hdPics[n]) { c = document.createElement('canvas'); c.width = z[0]; c.height = z[1]; c.getContext('2d').drawImage(smallCopy(hdPics[n], z[0], z[1]), 0, 0, z[0], z[1]); }
+      if (c) { c.__spr = n; picRaw[n] = c; pics[n] = scaledPic(n); }
+    });
+    staticLayer = null; staticNight = null; staticDirty = true;
+    if (typeof kick === 'function') kick();
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) canvasRevive(); });
+  canvas.addEventListener('contextrestored', canvasRevive);
 
   // ── 마실(방이 열린 친구 차례대로 → 다시 내 방) ──
   // 방 이름표 — 조각마다 줄이 안 바뀌게(nowrap) 넣고, 그래도 두 줄이 되면 점 대신 줄바꿈(.wrap).
