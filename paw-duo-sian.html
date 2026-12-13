@@ -359,6 +359,51 @@ function bridgeCtrl(a, b) {
     return { q, f: crossFrac(pts) }; });
   return (cand[1].f < cand[0].f - 0.05 ? cand[1] : cand[0]).q;
 }
+// 12/13 가르시아 "점선 다리 젤리 가로지르는 것 고쳐줘": 다리는 젤리 속을 지나지 않는다
+//  ① 활을 점점 크게 휘어 보며(양쪽) 속을 안 지나는 첫 활 ② 없으면 출발 별 젤리 윤곽을 따라 돌다가, 거기서 곧게 가도 속을 안 지나는 곳에서 건너감
+function deep(x, y) { return PADS.some((pad) => { const c = GEO[pad.id].curve; return inside(x, y, c) && edgeDist(c, x, y) > 0.022; }); }
+function clear(pts) { return pts.every((q) => !deep(q[0], q[1])); }
+function bez(a, b, q, n) { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1]]); } return out; }
+function line(a, b, n) { const out = []; for (let i = 0; i <= n; i++) { const t = i / n; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return out; }
+const BR = {};
+function bridgePath(A, B) {
+  const key = A.pad + A.oi + ':' + B.pad + B.oi; if (BR[key]) return BR[key];
+  const a = A.xy, b = B.xy, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+  let nx = -dy / len, ny = dx / len; if (nx * mx + ny * (my + 0.02) < 0) { nx = -nx; ny = -ny; }
+  for (const f of [0.2, 0.32, 0.45, 0.6, 0.8]) for (const sg of [1, -1]) {
+    const pts = bez(a, b, [mx + sg * nx * len * f, my + sg * ny * len * f], 40);
+    if (clear(pts)) return (BR[key] = pts);
+  }
+  // 윤곽 따라 돌기 — 양 끝 젤리 둘 다 해 보고(거꾸로 돈 것은 뒤집어) 가장 짧은 길
+  let best = null;
+  const around = (S0, T0, rev) => {
+    const C = GEO[S0.pad].curve, n = C.length, i0 = S0.oi * PER_SEG;
+    for (const dir of [1, -1]) {
+      const walk = [];
+      for (let k = 0; k < n / 2; k++) {
+        const c = C[(i0 + dir * k + n * 4) % n]; walk.push(c);
+        const hopPts = line(c, T0.xy, 30);
+        if (k > 0 && clear(hopPts)) {
+          let pts = walk.concat(hopPts.slice(1)), L = 0;
+          for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          if (rev) pts = pts.reverse();
+          if (!best || L < best.L) best = { pts, L };
+          break;
+        }
+      }
+    }
+  };
+  around(A, B, false); around(B, A, true);
+  return (BR[key] = best ? best.pts : line(a, b, 30));
+}
+// 길(점 목록)을 같은 간격 점으로 — [x, y, 가운데 볼록 0~1]
+function dotsOn(path, step) {
+  const acc = [0]; for (let i = 1; i < path.length; i++) acc.push(acc[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  const L = acc[acc.length - 1], cnt = Math.max(7, Math.round(L / step)), out = []; let j = 1;
+  for (let i = 1; i < cnt; i++) { const d = L * i / cnt; while (j < acc.length - 1 && acc[j] < d) j++; const t = (d - acc[j - 1]) / Math.max(1e-9, acc[j] - acc[j - 1]);
+    out.push([path[j - 1][0] + (path[j][0] - path[j - 1][0]) * t, path[j - 1][1] + (path[j][1] - path[j - 1][1]) * t, Math.sin(Math.PI * i / cnt)]); }
+  return { out, L };
+}
 function bridgePts(a, b, q, cnt) { const out = []; for (let i = 1; i < cnt; i++) { const t = i / cnt, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1], Math.sin(t * Math.PI)]); } return out; }
 // 이웃한 두 별(같은 젤리) 사이 곡선 조각
 function arcPts(padId, oiA, oiB) {
@@ -501,8 +546,8 @@ function buildPaw(ws, opt) {
     grow.push({ key: 'b' + pk + ':' + b.day, objs: [line, pg], counts: [pts.length, dots.length || 1] });
   });
   bridges.forEach(({ b, A, B }) => {
-    const q = bridgeCtrl(A.xy, B.xy), len = Math.hypot(A.xy[0] - B.xy[0], A.xy[1] - B.xy[1]) * SC, cnt = Math.max(7, Math.round(len / 1.0));
-    const trimmed = bridgePts(A.xy, B.xy, q, cnt).map(([x, y, h], i, arr) => W(x, y, A.z + (B.z - A.z) * (i + 1) / (arr.length + 1) + h * len * 0.006));
+    const dd = dotsOn(bridgePath(A, B), 1.0 / SC), len = dd.L * SC;
+    const trimmed = dd.out.map(([x, y, h], i, arr) => W(x, y, A.z + (B.z - A.z) * (i + 1) / (arr.length + 1) + h * len * 0.006));
     const pg = new THREE.Points(new THREE.BufferGeometry().setFromPoints(trimmed), bondDotMat()); g.add(pg);
     grow.push({ key: 'b' + pk + ':' + b.day, objs: [pg], counts: [trimmed.length] });
   });
@@ -636,9 +681,8 @@ function drawPaw2D(g, ws, bonds, cx, cy, k, opt) {
   g.setLineDash([]);
   bonds.forEach((b) => {   // 이웃 아닌 두 별 사이 별가루 다리
     const A = LO.seq[b.r], B = LO.seq[b.r + 1]; if (adjacent(LO, A, B)) return;
-    const q = bridgeCtrl(A.xy, B.xy), cnt = Math.max(7, Math.round(Math.hypot(A.xy[0] - B.xy[0], A.xy[1] - B.xy[1]) * SC / 1.0));
     g.fillStyle = 'rgba(255,216,119,.95)';
-    bridgePts(A.xy, B.xy, q, cnt).forEach(([x, y]) => { const p = P([x, y]); g.beginPath(); g.arc(p[0], p[1], 2.4 * k / 330, 0, 7); g.fill(); });
+    dotsOn(bridgePath(A, B), 1.0 / SC).out.forEach(([x, y]) => { const p = P([x, y]); g.beginPath(); g.arc(p[0], p[1], 2.4 * k / 330, 0, 7); g.fill(); });
   });
   PADS.forEach((pad) => {   // 다 찬 젤리 별가루
     if (!LO.loops[pad.id].every((oi) => LO.key[pad.id + ':' + oi].rank < n)) return;
