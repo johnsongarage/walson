@@ -15,4 +15,4 @@
 - `card-board-<견종>-<멘트번호>.png` 앞뒤 시안
 - `card-front-<견종>-<멘트번호>-print.pdf` · `card-back-print.pdf`(뒷면은 하나) 인쇄소용(벡터 글자, 그림은 비트맵) · `-600dpi.png`
 
-앞면 열두 장 모아 보기: `card-fronts.png`.
+앞면 모아 보기: `card-fronts.png`(말티즈·푸들) · `card-fronts-2.png`(비숑·포메, `node render.js bichon,pom`).
