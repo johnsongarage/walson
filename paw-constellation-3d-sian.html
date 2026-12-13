@@ -59,6 +59,7 @@
     <button class="fr" id="front">정면으로</button></div>
   <div class="row">노란 별 크기 <input type="range" id="osize" min="40" max="100" value="70" aria-label="노란 별 크기" style="flex:1"> <span id="osv">70%</span></div>
   <div class="row">속 별 크기 <input type="range" id="isize" min="40" max="100" value="75" aria-label="속 별 크기" style="flex:1"> <span id="isv">75%</span></div>
+  <div class="row">선 밝기 <input type="range" id="lbr" min="40" max="150" value="100" aria-label="선 밝기" style="flex:1"> <span id="lbv">100%</span></div>
   <input type="range" id="slider" min="0" max="24" value="0" aria-label="산책 횟수">
 </div>
 <script src="paw-constellation-data.js?v=2"></script>
@@ -147,8 +148,8 @@ const root = new THREE.Group(); scene.add(root);
 const G = { lines: new THREE.Group(), stars: new THREE.Group(), aux: new THREE.Group() };
 Object.values(G).forEach((g) => root.add(g));
 const mat = {
-  outLit: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending }),
-  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
+  outLit: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }),
+  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
   outGhost: new THREE.LineBasicMaterial({ color: 0x6a7aa8, transparent: true, opacity: 0.26, depthWrite: false }),
   inGhost: new THREE.LineBasicMaterial({ color: 0x4a5a8c, transparent: true, opacity: 0.13, depthWrite: false }),
 };
@@ -277,6 +278,8 @@ document.querySelectorAll('#per button').forEach((b) => b.onclick = () => {
   PER = +b.dataset.n; document.querySelectorAll('#per button').forEach((x) => x.classList.toggle('on', x === b));
   paint(false); });
 $('front').onclick = () => { controls.reset(); fit(); };
+// 선 밝기(12/13 "선 굵기도" — 굵기는 1점이 가장 가늘어서 밝기로 가늘어 보이게). 100% = 윤곽선 0.6 · 속 선 0.22
+$('lbr').oninput = (e) => { const k = e.target.value / 100; mat.outLit.opacity = 0.6 * k; mat.inLit.opacity = 0.22 * k; $('lbv').textContent = e.target.value + '%'; };
 $('isize').oninput = (e) => { IN_K = e.target.value / 100; $('isv').textContent = e.target.value + '%'; sizeStars(); paint(false); };
 $('osize').oninput = (e) => { OUT_K = e.target.value / 100; $('osv').textContent = e.target.value + '%'; sizeStars(); paint(false); };
 paint(false);
