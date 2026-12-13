@@ -1470,6 +1470,13 @@ window.WalsonCafeShop = function (E) {
         if (n) ex += (n === 1 ? es / 2 : es2 / 2) + gap + es2 / 2;
         E.ctx.globalAlpha = c.al * (act ? 1 : 0.62) * (n ? 0.5 : 1) * bFa * bkS;
         if (!shIcon(E.ctx, SH_MENU[w].img, ex, y0 + pad + es / 2, sz + 2)) { E.ctx.font = sz + 'px ' + SH_EMOJI; E.ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5); }
+        if (n === 1 && act) {   // '다음' 꼬리표 — 두 번째 메뉴 위(12/13 가르시아 "두 번째 메뉴에 다음 표시")
+          E.ctx.save(); E.ctx.globalAlpha = c.al * bFa * bkS;
+          var nf = Math.max(9, Math.round(es2 * 0.34)); E.ctx.font = '900 ' + nf + 'px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+          var nw2 = E.ctx.measureText('다음').width + 8, nh = nf + 4, ny = y0 + pad + es / 2 - es2 / 2 - 1;
+          E.ctx.fillStyle = '#8a7a6a'; shRR(E.ctx, ex - nw2 / 2, ny - nh / 2, nw2, nh, nh / 2); E.ctx.fill();
+          E.ctx.fillStyle = '#fff'; E.ctx.fillText('다음', ex, ny + 0.5); E.ctx.restore();
+        }
       });
       if (first) {   // '먼저' 꼬리표 — 말풍선 왼쪽 위
         E.ctx.globalAlpha = c.al * bFa; E.ctx.font = '900 9px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
