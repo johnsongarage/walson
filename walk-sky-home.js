@@ -483,8 +483,8 @@
       var Y = y * Math.cos(tilt) - Z * Math.sin(tilt); Z = y * Math.sin(tilt) + Z * Math.cos(tilt);
       var f = 300 / (Z + 300); return { x: cx + X * f, y: cy + Y * f, f: f };
     }
-    var Q = P.map(function (p, j) { return pj(p.x, p.y, DEPTH[j]); });
-    ITEMS.forEach(function (it) { it.q = it.j != null ? Q[it.j] : pj(it.x, it.y, it.z); });
+    var Q = P.map(function (p, j) { return pj(p.x, p.y, NEWFIG ? 0 : DEPTH[j]); });   // 새 온몸 별자리는 그림과 한 판(깊이 없음) — 끌면 같이 돎
+    ITEMS.forEach(function (it) { it.q = it.j != null ? Q[it.j] : pj(it.x, it.y, NEWFIG ? 0 : it.z); });
     var shown = REDUCE ? ITEMS.length : Math.max(0, Math.min(ITEMS.length, Math.floor((t - FILL0) / STEP))), lit = {};
     for (var j0 = 0; j0 < Math.min(shown, st); j0++) lit[j0] = 1;
     var done = shown >= ITEMS.length, bright = !sk.dark;
@@ -497,11 +497,18 @@
     if (borum) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (FIG.naturalWidth && figA > .01) {
-      var o0 = pj(cxP, cyP, 0), oX = pj(cxP + 10, cyP, 0), oY = pj(cxP, cyP + 10, 0), dpr2 = Math.min(2, window.devicePixelRatio || 1);
-      var ax = (oX.x - o0.x) / 10, ay = (oX.y - o0.y) / 10, bx = (oY.x - o0.x) / 10, by = (oY.y - o0.y) / 10;
-      g.save(); g.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * (o0.x - ax * cxP - bx * cyP), dpr2 * (o0.y - ay * cxP - by * cyP));
-      g.globalAlpha = Math.min(1, figA * (bright ? (figA > .15 ? .95 : 1.6) : 1)); if (!bright) g.globalCompositeOperation = 'lighter';   // 밝은 하늘 남색 그림 — 완성 뒤엔 진해지지 않게
-      g.drawImage(bright ? figInk() : FIG, 0, 0, FIG.naturalWidth / FIG_S, FIG.naturalHeight / FIG_S); g.restore();
+      // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
+      var dpr2 = Math.min(2, window.devicePixelRatio || 1), src = bright ? figInk() : FIG, iw = FIG.naturalWidth, ih = FIG.naturalHeight;
+      var NX = 12, NY = 8, cw = iw / NX, ch = ih / NY;
+      g.save(); g.globalAlpha = Math.min(1, figA * (bright ? (figA > .15 ? .95 : 1.6) : 1)); if (!bright) g.globalCompositeOperation = 'lighter';   // 밝은 하늘 남색 그림 — 완성 뒤엔 진해지지 않게
+      for (var gy = 0; gy < NY; gy++) for (var gx = 0; gx < NX; gx++) {
+        var u0 = gx * cw / FIG_S, v0 = gy * ch / FIG_S, du = cw / FIG_S, dv = ch / FIG_S;
+        var c0 = pj(u0, v0, 0), c1 = pj(u0 + du, v0, 0), c2 = pj(u0, v0 + dv, 0);
+        var ax = (c1.x - c0.x) / du, ay = (c1.y - c0.y) / du, bx = (c2.x - c0.x) / dv, by = (c2.y - c0.y) / dv;
+        g.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * c0.x, dpr2 * c0.y);
+        g.drawImage(src, gx * cw, gy * ch, cw + .5, ch + .5, 0, 0, du + .5 / FIG_S, dv + .5 / FIG_S);   // 칸 사이 틈이 안 보이게 반 점씩 겹침
+      }
+      g.restore();
     }
     var mw = st === 0 ? milky(g, t, Q) : null;
     if (mw) {
