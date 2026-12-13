@@ -56,21 +56,22 @@
 <div class="tip" id="tip"></div>
 
 <div class="panel" id="panel">
-  <div class="row">견종 <select id="breed"></select><span class="sp"></span>
+  <div class="row">그림 <select id="breed"></select><span class="sp"></span>
     <span class="tg" id="detail"><button data-d="0" type="button">윤곽만</button><button data-d="1" class="on" type="button">털선까지</button></span></div>
   <div class="row">켜진 별 <button id="minus" type="button">−</button><span class="num" id="n">9 / 15</span><button id="plus" type="button">+</button>
     <input type="range" id="range" min="0" max="15" value="9"></div>
   <div class="row"><button class="big" id="replay" type="button">들어올 때 보기</button><button class="big y" id="finish" type="button">완성 순간 보기</button></div>
-  <div class="row"><button class="big" id="cmpbtn" type="button">지금 앱과 비교</button><button class="big" id="allbtn" type="button">모든 견종 보기</button></div>
+  <div class="row"><button class="big" id="cmpbtn" type="button">지금 앱과 비교</button><button class="big" id="allbtn" type="button">모두 모아 보기</button></div>
 </div>
 
-<div class="ov" id="ov-all"><h2>모든 견종 — 다 켠 모습</h2><button class="x" type="button" data-x>닫기</button><div class="grid" id="grid"></div></div>
+<div class="ov" id="ov-all"><h2>모두 — 다 켠 모습</h2><button class="x" type="button" data-x>닫기</button><div class="grid" id="grid"></div></div>
 <div class="ov" id="ov-cmp"><h2>지금 앱 ↔ 이 시안</h2><button class="x" type="button" data-x>닫기</button>
   <div class="cmp"><div><img src="sian-ref/constellation/now-walk-tab.webp" alt="지금 산책 탭 별자리">지금 — 얼굴 윤곽 12 + 코·눈</div><div><canvas id="cmpcv" width="541" height="1101"></canvas>이 시안 — 온몸 옆모습</div></div>
   <p class="note">같은 별 9개를 켠 모습이에요. 윤곽은 견종 카툰의 옆으로 걷는 그림(걷기 6컷 첫 장)에서 따고, 별 15개는 그림 모양을 보고 머리·목·가슴·등·엉덩이·꼬리·무릎·네 발·눈에 앱이 알아서 놓아요.</p>
 </div>
 
 <script src="site-config.js"></script>
+<script src="dog-anchor.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -81,7 +82,11 @@
   const NAMES = ['chest', 'throat', 'nose', 'ear', 'back1', 'back2', 'hip', 'tail', 'fKnee', 'fPawA', 'fPawB', 'hKnee', 'hPawA', 'hPawB', 'eye'];
   const EDGES = [['throat', 'chest'], ['throat', 'nose'], ['nose', 'ear'], ['ear', 'throat'], ['chest', 'back1'], ['back1', 'back2'], ['back2', 'hip'], ['hip', 'tail'],
     ['chest', 'fKnee'], ['fKnee', 'fPawA'], ['chest', 'fPawB'], ['hip', 'hKnee'], ['hKnee', 'hPawA'], ['hKnee', 'hPawB']];
-  const IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+  // 앉은 정면(사진으로 그린 우리 개 — 지금 저장된 그림이 이 자세) — 눈 둘이 맨 끝
+  const NAMES_F = ['chest', 'chin', 'nose', 'head', 'shL', 'shR', 'belly', 'pawL', 'pawR', 'hauL', 'hauR', 'earL', 'earR', 'eyeL', 'eyeR'];
+  const EDGES_F = [['chin', 'chest'], ['nose', 'chin'], ['head', 'nose'], ['earL', 'head'], ['head', 'earR'], ['chest', 'shL'], ['chest', 'shR'], ['shL', 'pawL'], ['shR', 'pawR'],
+    ['chest', 'belly'], ['belly', 'hauL'], ['belly', 'hauR']];
+  const idxOf = (names) => Object.fromEntries(names.map((n, i) => [n, i]));
   const GOAL = 15;
   // 가짜 산책(별마다 날짜·분) — 하루 두 점쯤
   const FAKE = NAMES.map((_, j) => ({ day: 1 + Math.floor(j * 8 / GOAL) * 2 + (j % 2), min: [32, 41, 28, 55, 36, 47, 30, 62, 25, 38, 44, 33, 51, 29, 40][j] }));
@@ -92,21 +97,41 @@
 
   // ── 그림 한 장 → 윤곽·털선·별 자리 ──
   const CACHE = {};
+  // 출처: 'b:견종' 옆으로 걷는 카툰 · 'f:견종' 앉은 카툰(정면) · 'u:…' 사진으로 그린 강아지 견본 · 'me:…' 이 휴대폰의 우리 개
+  function srcOf(id) {
+    const [k, v] = id.split(':');
+    if (k === 'b') return { url: 'icons/soft/' + v + '/walk6/0.webp?v=1', mode: 'side' };
+    if (k === 'f') return { url: 'icons/soft/dex/' + v + '.webp?v=1', mode: 'front' };
+    if (id === 'u:side') return { url: 'sian-ref/mydog-copter/side.webp', mode: 'side' };
+    if (id === 'u:front') return { url: 'sian-ref/mydog-copter/front.webp', mode: 'front' };
+    if (id === 'u:corgi') return { url: 'sian-ref/dog-art/a_char_corgi.jpg', mode: 'front', key: true };
+    if (id === 'me:hi') return { url: MY.hi, mode: 'front' };
+    if (id === 'me:walk') return { url: MY.walk, mode: 'side' };
+    return { url: 'icons/soft/pom/walk6/0.webp', mode: 'side' };
+  }
   function loadDog(id) {
     if (CACHE[id]) return CACHE[id];
+    const o = srcOf(id);
     CACHE[id] = new Promise((res, rej) => {
       const im = new Image();
-      im.onload = () => res(analyze(im));
+      im.onload = () => res(analyze(im, o));
       im.onerror = rej;
-      im.src = 'icons/soft/' + id + '/walk6/0.webp?v=1';
+      im.src = o.url;
     });
     return CACHE[id];
   }
+  // 이 휴대폰에 우리 개 그림이 있으면(읽기만)
+  const MY = {};
+  try { const a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.hi) MY.hi = a.hi; } catch (e) {}
+  try { const m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null'); if (m && m.cuts && m.cuts.walk1) MY.walk = m.cuts.walk1; } catch (e) {}
 
-  function analyze(im) {
-    const W = im.naturalWidth, H = im.naturalHeight;
-    const src = document.createElement('canvas'); src.width = W; src.height = H;
-    const sx = src.getContext('2d', { willReadFrequently: true }); sx.drawImage(im, 0, 0);
+  function analyze(im0, o) {
+    // 크기를 긴 변 600쯤으로(작은 그림은 부드럽게 키움) · 초록 바탕 그림은 바탕을 뺌
+    const k0 = 600 / Math.max(im0.naturalWidth, im0.naturalHeight);
+    const W = Math.round(im0.naturalWidth * k0), H = Math.round(im0.naturalHeight * k0);
+    const im = document.createElement('canvas'); im.width = W; im.height = H;
+    const sx = im.getContext('2d', { willReadFrequently: true }); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high'; sx.drawImage(im0, 0, 0, W, H);
+    if (o.key) { const d = sx.getImageData(0, 0, W, H); const a = d.data; for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2]; if (gg > 140 && gg > r * 1.35 && gg > b * 1.35) a[i + 3] = 0; } sx.putImageData(d, 0, 0); }
     const D = sx.getImageData(0, 0, W, H).data;
     const A = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : D[(y * W + x) * 4 + 3];
     const L = (x, y) => { const k = (y * W + x) * 4; return 0.3 * D[k] + 0.59 * D[k + 1] + 0.11 * D[k + 2]; };
@@ -122,6 +147,11 @@
       return p;
     }
     const inset = (p, dx, dy) => snap({ x: p.x + dx, y: p.y + dy });
+    let P, names, edges;
+    if (o.mode === 'front') {
+      P = frontStars(im, { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh, W, H });
+      names = NAMES_F; edges = EDGES_F;
+    } else {
     // 코 = 위쪽 55%에서 가장 오른쪽 · 꼬리 = 위쪽 65%에서 가장 왼쪽
     let nose = null, tail = null;
     for (let x = x1; x >= x0 && !nose; x--) for (let y = y0; y < y0 + bh * 0.55; y++) if (IN(x, y)) { nose = { x, y }; break; }
@@ -165,11 +195,13 @@
       if (A(x, y) > 200 && L(x, y) < 55) { ex += x; ey += y; en++; }
     }
     const eye = en > 8 ? { x: ex / en, y: ey / en } : snap({ x: (ear.x + nose.x) / 2, y: (ear.y + nose.y) / 2 + bh * 0.04 });
-    const P = {
+    P = {
       chest, throat, nose: inset(nose, -bw * 0.03, 0), ear: inset(ear, 0, bh * 0.035), back1, back2, hip, tail: inset(tail, bw * 0.025, bh * 0.01),
       fKnee, fPawA: front[1], fPawB: front[0], hKnee, hPawA: hind[0], hPawB: hind[1], eye,
     };
-    const stars = NAMES.map((n) => P[n]);
+    names = NAMES; edges = EDGES;
+    }
+    const stars = names.map((n) => P[n]);
     // 윤곽 고리: 몸을 둥글게 r만큼 넓혀 칠한 뒤 원래 몸을 지움 → 몸 바로 바깥 선
     const pad = 24, CW = W + pad * 2, CH = H + pad * 2;
     const sil = document.createElement('canvas'); sil.width = W; sil.height = H;
@@ -198,7 +230,42 @@
     const fill = document.createElement('canvas'); fill.width = CW; fill.height = CH;
     const fx2 = fill.getContext('2d'); fx2.drawImage(sil, pad, pad); fx2.globalCompositeOperation = 'source-in';
     const gr = fx2.createLinearGradient(0, pad, 0, pad + H); gr.addColorStop(0, 'rgba(150,175,255,.16)'); gr.addColorStop(1, 'rgba(120,140,230,.05)'); fx2.fillStyle = gr; fx2.fillRect(0, 0, CW, CH);
-    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, ring: glow(ring), det: glow(det), fill };
+    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, ring: glow(ring), det: glow(det), fill };
+  }
+
+  function frontStars(im, M) {
+    const { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh } = M;
+    const a = window.WalsonAnchor && WalsonAnchor.measure(im);
+    let hx, hy, hw, fx, fy, nx, ny, my;
+    if (a) { hx = a.hx * M.W; hy = a.hy * M.H; hw = a.hw * M.W; fx = a.fx * M.W; fy = a.fy * M.H; nx = a.nx * M.W; ny = a.ny * M.H; my = (a.my != null ? a.my : (a.fy + a.ny) / 2) * M.H; }
+    else { hx = (x0 + x1) / 2; hy = y0; hw = bw * 0.6; fx = hx; fy = y0 + bh * 0.28; nx = hx; ny = y0 + bh * 0.45; my = y0 + bh * 0.36; }
+    const cx = fx;
+    // 진한 덩어리 가운데로 다듬기(눈·코)
+    const darkNear = (g, r) => { let sx = 0, sy = 0, n = 0, lim = 60; for (let pass = 0; pass < 2 && n < 6; pass++, lim += 30) { sx = sy = n = 0; for (let y = Math.round(g.y - r); y <= g.y + r; y++) for (let x = Math.round(g.x - r); x <= g.x + r; x++) if (x >= 0 && y >= 0 && x < M.W && y < M.H && A(x, y) > 200 && L(x, y) < lim) { sx += x; sy += y; n++; } } return n >= 6 ? { x: sx / n, y: sy / n } : g; };
+    const eyeL = darkNear({ x: fx - hw * 0.2, y: fy - hw * 0.04 }, hw * 0.1), eyeR = darkNear({ x: fx + hw * 0.2, y: fy - hw * 0.04 }, hw * 0.1);
+    const nose = darkNear({ x: fx, y: (fy + my) / 2 + hw * 0.02 }, hw * 0.08);
+    // 귀 끝: 머리 너비 안 양쪽에서 가장 높은 곳
+    let earL = null, earR = null;
+    for (let x = Math.round(cx - hw * 0.75); x <= cx + hw * 0.75; x++) { if (x < 0 || x >= M.W || top[x] < 0) continue; const p = { x, y: top[x] }; if (x < cx - hw * 0.12) { if (!earL || p.y < earL.y) earL = p; } else if (x > cx + hw * 0.12) { if (!earR || p.y < earR.y) earR = p; } }
+    earL = snap({ x: (earL || { x: cx - hw * 0.4 }).x + hw * 0.04, y: (earL || { y: hy }).y + bh * 0.03 });
+    earR = snap({ x: (earR || { x: cx + hw * 0.4 }).x - hw * 0.04, y: (earR || { y: hy }).y + bh * 0.03 });
+    const head = snap({ x: hx, y: hy + bh * 0.04 });
+    const chin = snap({ x: nx, y: ny });
+    const rowEdge = (y, dir) => { y = Math.round(y); if (dir < 0) { for (let x = x0; x <= x1; x++) if (IN(x, y)) return x; } else { for (let x = x1; x >= x0; x--) if (IN(x, y)) return x; } return cx; };
+    const yb = ny + (y1 - ny);
+    const chest = snap({ x: cx, y: ny + (y1 - ny) * 0.24 });
+    const ys = ny + (y1 - ny) * 0.3;
+    const shL = snap({ x: rowEdge(ys, -1) + bw * 0.09, y: ys }), shR = snap({ x: rowEdge(ys, 1) - bw * 0.09, y: ys });
+    const belly = snap({ x: cx, y: ny + (yb - ny) * 0.62 });
+    // 발: 바닥에 닿는 열 묶음 중 가운데에 가까운 둘 = 앞발, 몸 양 끝 아래쪽 = 엉덩이·뒷발 쪽
+    const runs = []; let cur = null;
+    for (let x = x0; x <= x1; x++) { const on = bot[x] >= y1 - bh * 0.05; if (on) { if (cur && x - cur.b <= bw * 0.02) cur.b = x; else { cur = { a: x, b: x }; runs.push(cur); } } }
+    let pts = []; runs.forEach((r) => { const w = r.b - r.a; if (w > bw * 0.22) pts.push(r.a + w * 0.3, r.b - w * 0.3); else pts.push((r.a + r.b) / 2); });
+    const pl = pts.filter((x) => x < cx).sort((p, q) => q - p)[0], pr = pts.filter((x) => x >= cx).sort((p, q) => p - q)[0];
+    const pawL = snap({ x: pl != null ? pl : cx - bw * 0.12, y: y1 - bh * 0.03 }), pawR = snap({ x: pr != null ? pr : cx + bw * 0.12, y: y1 - bh * 0.03 });
+    const yh = y1 - bh * 0.16;
+    const hauL = snap({ x: rowEdge(yh, -1) + bw * 0.06, y: yh }), hauR = snap({ x: rowEdge(yh, 1) - bw * 0.06, y: yh });
+    return { chest, chin, nose, head, shL, shR, belly, pawL, pawR, hauL, hauR, earL, earR, eyeL, eyeR };
   }
 
   // ── 그리기 ──
@@ -266,8 +333,8 @@
     // 선: 두 끝이 켜진 것만. 들어올 때는 켜진 차례대로 하나씩 그어짐
     const STEP = 160, LINE0 = 650;
     c.lineCap = 'round';
-    EDGES.forEach(([a, b]) => {
-      const ia = IDX[a], ib = IDX[b], last = Math.max(ia, ib);
+    dog.edges.forEach(([a, b]) => {
+      const ia = dog.idx[a], ib = dog.idx[b], last = Math.max(ia, ib);
       if (last >= n) return;
       const k = ease((E - LINE0 - last * STEP) / 320);
       if (k <= 0) return;
@@ -288,11 +355,11 @@
       }
       const pop = ease((E - LINE0 - j * STEP + 120) / 260);
       if (pop <= 0) return;
-      const today = j === n - 1, eye = NAMES[j] === 'eye';
+      const today = j === n - 1, eye = dog.names[j].indexOf('eye') === 0;
       const tw = 0.85 + 0.15 * Math.sin(t / 700 + j * 1.7);
       let r = (2.6 + Math.min(FAKE[j].min, 60) / 60 * 1.4) * U;   // 오래 걸은 별이 조금 더 큼
       if (today && !full) r *= 1.5;
-      if (NAMES[j] === 'chest' && full) r *= 1.35;
+      if (dog.names[j] === 'chest' && full) r *= 1.35;
       star(c, q.x, q.y, r * (0.6 + 0.4 * pop) * (today ? 1 + 0.08 * Math.sin(t / 420) : 1), pop * tw, 'rgba(255,214,110,A)');
       if (today && !full) {   // 오늘 별 — 숨 쉬는 고리
         const k2 = (t % 2200) / 2200;
@@ -355,7 +422,11 @@
 
   // ── 조작 ──
   const sel = $('breed');
-  BREEDS.forEach(([id, ko]) => { const o = document.createElement('option'); o.value = id; o.textContent = ko; sel.appendChild(o); });
+  const grp = (label, list) => { const og = document.createElement('optgroup'); og.label = label; list.forEach(([id, ko]) => { const o = document.createElement('option'); o.value = id; o.textContent = ko; og.appendChild(o); }); sel.appendChild(og); };
+  if (MY.hi || MY.walk) grp('이 휴대폰의 우리 개', [].concat(MY.walk ? [['me:walk', '우리 개 — 옆모습(움직이는 우리 개)']] : [], MY.hi ? [['me:hi', '우리 개 — 앉은 정면']] : []));
+  grp('사진으로 그린 강아지(견본)', [['u:side', '사진 강아지 — 옆모습'], ['u:front', '사진 강아지 — 앉은 정면'], ['u:corgi', '사진 코기 — 앉은 정면']]);
+  grp('견종 — 옆으로 걷기', BREEDS.map(([id, ko]) => ['b:' + id, ko]));
+  grp('견종 — 앉은 정면', BREEDS.map(([id, ko]) => ['f:' + id, ko + ' (정면)']));
   sel.addEventListener('change', () => setBreed(sel.value));
   $('minus').onclick = () => setN(S.n - 1);
   $('plus').onclick = () => setN(S.n + 1, 'step');
@@ -383,7 +454,10 @@
     $('ov-all').classList.add('on');
     const grid = $('grid');
     if (grid.childElementCount) return;
-    for (const [id, ko] of BREEDS) {
+    const LIST = [].concat(MY.walk ? [['me:walk', '우리 개 — 옆모습']] : [], MY.hi ? [['me:hi', '우리 개 — 정면']] : [],
+      [['u:side', '사진 강아지 — 옆모습'], ['u:front', '사진 강아지 — 정면'], ['u:corgi', '사진 코기 — 정면']],
+      BREEDS.map(([id, ko]) => ['b:' + id, ko]), BREEDS.map(([id, ko]) => ['f:' + id, ko + ' — 정면']));
+    for (const [id, ko] of LIST) {
       const f = document.createElement('figure'); const c = document.createElement('canvas'); c.width = 400; c.height = 320;
       const cap = document.createElement('figcaption'); cap.textContent = ko; f.append(c, cap); grid.appendChild(f);
       f.onclick = () => { sel.value = id; setBreed(id); $('ov-all').classList.remove('on'); };
@@ -405,7 +479,7 @@
 
   window.addEventListener('resize', size);
   size(); paint();
-  try { const p = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); const hit = BREEDS.find(([id, ko]) => p.breed && String(p.breed).includes(ko.replace(/ .*/, ''))); if (hit) sel.value = hit[0]; } catch (e) {}
+  try { const p = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); const hit = BREEDS.find(([id, ko]) => p.breed && String(p.breed).includes(ko.replace(/ .*/, ''))); if (hit) sel.value = 'b:' + hit[0]; else sel.value = 'b:pom'; } catch (e) {}
   setBreed(sel.value);
   requestAnimationFrame(loop);
   window.__dc = { S, loadDog, setN, setBreed };
