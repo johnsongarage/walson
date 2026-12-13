@@ -1476,19 +1476,25 @@
   // 12/13 피어나기 로딩(가르시아 "에셋들이 사이사이에서 꽃이 피어나오는 효과 · 로딩이 느린 문제를 해결하면서" → "그렇게 진행해줘") — ?bloom=1 시험:
   // 바탕 조각(벽·바닥·창·문)이 오면 가림판을 바로 걷고, 소품은 그림이 오는 대로 뒤에서 앞으로 0.05초씩 바닥에서 톡 솟음(0 → 1.12 → 1, 먼지 조금),
   // 우리 개는 소품이 다 핀 뒤 마지막에. 이 탭 세션 처음 한 번만 다 피고, 그 뒤엔 바로 — 늦게 온 그림만 짧게 톡. 동작 줄이기면 서서히 나타나기만
-  var BLOOM = /[?&]bloom=1/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
-  var BL = { on: false, first: true, t: {}, last: 0, dogT: 0 };
+  // 12/13 가르시아 "bms=1200 bgap=200으로 기본 켜고" — 이제 기본으로 켬(?bloom=0이면 끔). 집 구경·내 방으로 옮길 때도 같은 길(roomEnter)
+  var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
+  var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0 };
   try { BL.first = !sessionStorage.getItem('walson_bloom_seen'); } catch (e) { /* 처음으로 */ }
   // 12/13 가르시아 "빨리 지나가는 느낌 · 로딩 인디케이터에 가려진 게 아닌가" — 천천히(한 소품 0.9초 · 0.14초 간격), 가림판이 다 걷힌 뒤 시작.
   //   시험 동안은 ?bloom=1이면 다시 열어도 늘 처음처럼(세션 한 번 규칙은 기본으로 켤 때), 빠르기는 주소로 바꿔 봄: &bms=한 소품 ms &bgap=간격 ms
-  var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 900, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 140;
-  if (BLOOM) BL.first = true;
-  function blDur() { return BL.first ? BL_MS : 240; }
+  var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 1200, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 200;
+  if (/[?&]bloom=1/.test(location.search)) BL.first = true;   // 시험 주소는 다시 열어도 늘 처음처럼
+  BL.full = BL.first; BL.gap = BL_GAP;
+  function blDur() { return BL.full ? BL_MS : 240; }
+  function blRoom(n) {   // 다른 방으로 — 처음부터 다시 피움. 소품이 많아도 다 피는 데 2초 안쪽(간격을 줄임)
+    BL.on = false; BL.t = {}; BL.last = 0; BL.dogT = 0; BL.full = true;
+    BL.gap = Math.max(50, Math.min(BL_GAP, 2000 / Math.max(1, n || 1)));
+  }
   function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
     if (!BLOOM) return null;
     if (!BL.on) return { hide: 1 };
     var now = performance.now(), s = BL.t[id];
-    if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.first ? BL_GAP : 0)); BL.last = s; }
+    if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.full ? BL.gap : 0)); BL.last = s; }
     var p = (now - s) / blDur();
     return p >= 1 ? null : p <= 0 ? { hide: 1 } : { p: p };
   }
@@ -1503,7 +1509,7 @@
   }
   function blPop(g, fx, fy, bl, w) {
     g.restore();
-    if (RM || bl.p > 0.7 || !BL.first) return;
+    if (RM || bl.p > 0.7 || !BL.full) return;
     var q = bl.p / 0.7, r = Math.max(6, (w || 20) * 0.35) * (0.4 + q);   // 먼지 — 발 둘레로 퍼지며 옅어짐
     g.save(); g.globalAlpha = 0.5 * (1 - q); g.fillStyle = '#fff6e4';
     for (var i = 0; i < 5; i++) { var an = Math.PI * (0.05 + i * 0.225); g.beginPath(); g.arc(fx + Math.cos(an) * r * (i % 2 ? 1 : -1), fy - Math.sin(an) * r * 0.35, 1.6 + 2.2 * (1 - q), 0, 7); g.fill(); }
@@ -1513,8 +1519,8 @@
     if (!BLOOM) return 1;
     if (!BL.on || !picsDone) return 0;
     var now = performance.now();
-    if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.first ? 300 : 0); if (!BL.first) BL.dogT = now; }
-    var p = (now - BL.dogT) / (BL.first ? 600 : 1);
+    if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.full ? 300 : 0); if (!BL.full) BL.dogT = now; }
+    var p = (now - BL.dogT) / (BL.full ? 600 : 1);
     return p <= 0 ? 0 : Math.min(1, p);
   }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
@@ -9511,12 +9517,40 @@
   var GT = null;
   var GT_HI = ['킁킁, 여기 어디야?', '우와, 넓다!', '킁킁… 남의 집 냄새', '구경 왔어요!'];
   var GT_WANT = ['이거 내 방에도 있으면 좋겠다', '우리 집에도 이거 놓자!', '이거 마음에 들어'];
+  // 방을 옮길 때(집 구경·내 방으로) — 그 방 그림을 먼저 받는다(12/13 가르시아 "집구경 가는 동안 로딩 · 걸음걸이가 상당히 버벅"):
+  // 받을 게 남았으면 흐린 가림판으로 덮고(늦어도 4초), 다 오면 걷고 소품이 피어난 뒤 강아지가 나타나 손님이 걸어 들어옴
+  var roomTok = 0;
+  function roomNeeds() {
+    picWant = {};
+    var ids = (cur && cur.items) || [];
+    ids.forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it) { picWant[it.spr] = 1; picWant[it.spr + '_L'] = 1; } });
+    try { staticDirty = true; render(); } catch (e) { /* 찾은 것만 */ }
+    var w = Object.keys(picWant); picWant = null;
+    return { pics: w.filter(function (n) { return picKnown[n] && !pics[n]; }), hd: w.concat(w.map(function (n) { return n + '_M'; })).filter(function (n) { return hdKnown[n] && !hdPics[n]; }), n: ids.length };
+  }
+  function roomEnter(cb) {
+    if (!picsDone) { picsReady.then(function () { setTimeout(cb, BLOOM ? 600 : 0); }); return; }   // 처음 열 때는 처음 가림판·피어나기가 맡음
+    if (BLOOM) blRoom((cur && cur.items || []).length);
+    var need = roomNeeds(), vv = $('roomveil'), shown = false, t0 = Date.now();
+    if ((need.pics.length + need.hd.length > 0 || kitPend > 0) && vv) { vv.hidden = false; vv.classList.remove('off'); shown = true; }
+    var loads = Promise.all(need.pics.map(picLoad).concat(need.hd.map(hdLoad)));
+    Promise.race([loads, new Promise(function (r) { setTimeout(r, 4000); })]).then(function () {
+      (function kitWait() {
+        if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(kitWait, 60); return; }
+        if (shown) { vv.classList.add('off'); setTimeout(function () { if (vv.classList.contains('off')) vv.hidden = true; }, 400); }
+        fillCache = {}; staticDirty = true;
+        setTimeout(function () { BL.on = true; kick(); cb(); }, shown && BLOOM ? 420 : 0);
+      })();
+    });
+  }
   function guestTourStart() {
     GT = null;
     if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return;
     var dr = KIT && KIT.door, du = dr ? (dr.u0 + dr.u1) / 2 : 3.5 * (KIT ? KIT.C : 19);
     var st = clampFloor(dr && dr.side === 'R' ? { i: du, j: 2 } : { i: 2, j: du });
-    guest.i = st.i; guest.j = st.j; guest.rest = 4 + Math.random() * 2;   // 문 앞에서 시작 — goTo가 정한 손님 자리로 걸어 들어온다
+    // 문 앞에서 시작해 처음 갈 곳부터 무작위(12/13 가르시아 "찾아가는 동선 랜덤이면 좋겠어 — 정원 있는 집은 무조건 베란다":
+    //   예전엔 집마다 정해 둔 손님 자리(goTo dogs.guest)로 먼저 걸어 들어가서 늘 같은 곳) — 피어나는 동안은 문 앞에서 기다림
+    guest.i = guest.ti = st.i; guest.j = guest.tj = st.j; guest.rest = Math.max(0.6, (BL.dogT ? BL.dogT - performance.now() : BL.last + blDur() - performance.now()) / 1000) + 0.6 + Math.random() * 0.8;
     GT = { seen: {}, n: 0 };
     var hi = GT_HI[Math.floor(Math.random() * GT_HI.length)];
     setTimeout(function () { if (GT && view <= -2) sayFor(guest, hi, 2.6); }, 900);
@@ -9668,7 +9702,9 @@
     refreshModel(); ui();
     if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
-    trReset(); guestTourStart(); hdStart();
+    trReset(); GT = null;
+    var tok = ++roomTok;
+    roomEnter(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
     if (v === -1) setTimeout(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -10482,7 +10518,7 @@
     (function wait() {
       if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
-      setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, 450);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
+      setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, BL.full ? 450 : 0);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
       if (BL.first) setTimeout(function () { try { sessionStorage.setItem('walson_bloom_seen', '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
     })();
   })();
