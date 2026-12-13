@@ -1259,7 +1259,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=11', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=2'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=4'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -1480,9 +1480,15 @@
   // 바탕 조각(벽·바닥·창·문)이 오면 가림판을 바로 걷고, 소품은 그림이 오는 대로 뒤에서 앞으로 0.05초씩 바닥에서 톡 솟음(0 → 1.12 → 1, 먼지 조금),
   // 우리 개는 소품이 다 핀 뒤 마지막에. 이 탭 세션 처음 한 번만 다 피고, 그 뒤엔 바로 — 늦게 온 그림만 짧게 톡. 동작 줄이기면 서서히 나타나기만
   // 12/13 가르시아 "bms=1200 bgap=200으로 기본 켜고" — 이제 기본으로 켬(?bloom=0이면 끔). 집 구경·내 방으로 옮길 때도 같은 길(roomEnter)
-  var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
+  // 12/13 가르시아 "멍카페에도 진열된 소품이 팝업되는 효과" — 가게(?shop=cafe)도 피어남(가구·카운터 포함, 사장은 마지막). 가게 꾸미기(house=edit)는 그대로 끔.
+  //   이 탭 세션 처음 한 번은 아지트와 따로 셈(walson_bloom_seen_shop) — 아지트를 보고 들어와도 가게 첫 입장은 다 핌
+  var BL_SHOP = /[?&]shop=cafe\b/.test(location.search);
+  var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|house|arttry)=/.test(location.search);
+  var BL_KEY = 'walson_bloom_seen' + (BL_SHOP ? '_shop' : '');
   var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0 };
-  try { BL.first = !sessionStorage.getItem('walson_bloom_seen'); } catch (e) { /* 처음으로 */ }
+  try { BL.first = !sessionStorage.getItem(BL_KEY); } catch (e) { /* 처음으로 */ }
+  // 12/13 가르시아 "멍카페 피어나기 효과가 카운트 할 때 들어가면 좋겠는데" — 가게는 들어올 때 다 피지 않고(늦게 온 그림만 짧게 톡) 영업 시작 3·2·1 동안 피어남(blReplay)
+  if (BL_SHOP) BL.first = false;
   // 12/13 가르시아 "빨리 지나가는 느낌 · 로딩 인디케이터에 가려진 게 아닌가" — 천천히(한 소품 0.9초 · 0.14초 간격), 가림판이 다 걷힌 뒤 시작.
   //   시험 동안은 ?bloom=1이면 다시 열어도 늘 처음처럼(세션 한 번 규칙은 기본으로 켤 때), 빠르기는 주소로 바꿔 봄: &bms=한 소품 ms &bgap=간격 ms
   var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 1200, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 200;
@@ -1492,6 +1498,13 @@
   function blRoom(n) {   // 다른 방으로 — 처음부터 다시 피움. 소품이 많아도 다 피는 데 2초 안쪽(간격을 줄임)
     BL.on = false; BL.t = {}; BL.last = 0; BL.dogT = 0; BL.full = true;
     BL.gap = Math.max(50, Math.min(BL_GAP, 2000 / Math.max(1, n || 1)));
+  }
+  function blReplay(ms) {   // 지금 방을 처음부터 다시 피움 — 멍카페 3·2·1(12/13). ms 동안 차례로 솟기 시작, 사장(우리 개)은 그대로 보임
+    if (!BLOOM) return;
+    var n = Math.max(1, ((cur && cur.items) || []).length + 3);
+    BL.t = {}; BL.full = true; BL.last = performance.now(); BL.dogT = 1;
+    BL.gap = Math.max(40, Math.min(BL_GAP, (ms || 1000) / n));
+    BL.on = true; staticDirty = true; if (typeof kick === 'function') kick();
   }
   function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
     if (!BLOOM) return null;
@@ -4561,7 +4574,13 @@
     things.sort(function (a, b) { return a.z - b.z || a.x - b.x; });
     if (SV) drawPlayFloor();   // 상황극 — 쏟은 간식 조각·부스러기(바닥에 납작, 소품·강아지보다 먼저)
     things.forEach(function (t) {
-      if (t.draw) { t.draw(); return; }   // 멍카페 가구(12/08)
+      if (t.draw) {   // 멍카페 가구(12/08) — bid가 있으면 피어나기(12/13, 카운터 위 벨·커피 머신은 카운터와 같이)
+        var dbl = t.bid ? blAt(t.bid) : null; if (dbl && dbl.hide) return;
+        if (dbl) blPush(ctx, t.x, t.y, dbl);
+        t.draw();
+        if (dbl) blPop(ctx, t.x, t.y, dbl, t.w || 40);
+        return;
+      }
       if (t.ball) {   // 던진 공·장난감(바닥) — 구르는 공은 90도씩 돌려 그린다
         if (!t.spr) return;
         var bw = t.spr.width, bh = t.spr.height, bx0 = Math.round(t.x - bw / 2), by0 = Math.round(t.y - bh + 1);
@@ -10110,12 +10129,13 @@
   // 위 방 이름 · 날짜·등급 · 가운데 방 · 아래 WALSON 두 줄(밖으로 나가는 그림 — CLAUDE.md 홍보물 규칙, site-config.js brand).
   // 말풍선·도구 줄(화면 위 글자)은 안 들어간다. 화면엔 canvas-view.js로 줄여 보이고 저장·공유는 원래 크기로(save-image.js). 위치·사진 정보는 없다
   var SHOT_Z = 3, shotCanvas = null;
-  function roomShot(z) {   // z — 배율(기본 SHOT_Z 3; 방 사진은 원본 그대로 4.5 — 12/04 밤 가르시아 "PC에서 저화질")   // 그리기 길(render)을 그대로 쓰되, 잠깐 다른 칸·배율로 — 배율마다 따로 두는 그림 보관함도 잠깐 바꿨다가 돌려놓는다
+  function roomShot(z, pad) {   // pad — 위아래 여백 점(시험·홍보 그림용, 보통 0)
+   // z — 배율(기본 SHOT_Z 3; 방 사진은 원본 그대로 4.5 — 12/04 밤 가르시아 "PC에서 저화질")   // 그리기 길(render)을 그대로 쓰되, 잠깐 다른 칸·배율로 — 배율마다 따로 두는 그림 보관함도 잠깐 바꿨다가 돌려놓는다
     var keep = { canvas: canvas, ctx: ctx, Z: Z, K: K, VW: VW, VH: VH, OX: OX, OY: OY, sl: staticLayer, sn: staticNight, sd: staticDirty, sp: sprites, wh: wallHits,
       dog: dogCache, bmp: bmpCache, room: roomCache, base: roomBaseCache, fill: fillCache, ride: rideCache, rm: rideMasks, ball: ballSmall };
     var c = document.createElement('canvas');
     try {
-      Z = z || SHOT_Z; K = 1; VW = RW; VH = RVH; OX = 0; OY = RY0;
+      pad = pad || 0; Z = z || SHOT_Z; K = 1; VW = RW + pad * 2; VH = RVH + pad * 2; OX = -pad; OY = RY0 - pad;
       c.width = Math.round(VW * Z); c.height = Math.round(VH * Z);
       canvas = c; ctx = c.getContext('2d');
       dogCache = {}; bmpCache = {}; roomCache = {}; roomBaseCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {};
@@ -10556,6 +10576,7 @@
     d('host', function () { return host; });
     d('jobSet', function () { return jobSet; });
     d('kick', function () { return kick; });
+    d('blReplay', function () { return blReplay; });
     d('loadImg', function () { return loadImg; });
     d('moving', function () { return moving; });
     d('myDogId', function () { return myDogId; });
@@ -10693,7 +10714,7 @@
       if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
       setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, BL.full ? 450 : 0);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
-      if (BL.first) setTimeout(function () { try { sessionStorage.setItem('walson_bloom_seen', '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
+      if (BL.first) setTimeout(function () { try { sessionStorage.setItem(BL_KEY, '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
     })();
   })();
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
@@ -11338,7 +11359,7 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
