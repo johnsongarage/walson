@@ -119,7 +119,7 @@
     { id: 'keyhook', spr: 'keyhook_rail', face: 'R', wall: 'L', u: 28, h: 58, name: '키링 걸이', need: { keyring: 1 } },
     { id: 'lamp', spr: 'lamp_stand', i: 6, j: 22, name: '스탠드 조명', need: { steady: 1 } },
     { id: 'mat', spr: 'picnic_mat', i: 24, j: 72, decal: true, move: true, tapWalk: true, name: '피크닉 매트', need: { park: 1 } },
-    { id: 'garland', spr: 'garland_R', corner: true, name: '가랜드', need: { steady5: 1 } },   // 11/26 고해상도 방 — 모서리 대신 오른쪽 벽 창 위에 벽 기울기대로(끌지 않음)
+    { id: 'garland', spr: 'garland_R', face: 'R', wall: 'R', u: 67, h: 140, winTop: true, name: '가랜드', need: { steady5: 1 } },   // 11/26 창 위 오른쪽 벽 · 12/13 가르시아 "가랜드도 소품처럼" — 모서리(corner) 대신 벽 소품: 옮기기·방향·빼기, 처음 자리는 창 위(winTop — 저장 값 {corner: 1}도 '처음 자리'로 읽음)
     // 단짝 액자(11/23 가르시아 "추천대로" — 교환 수 문턱 보상("단짝 3마리면 가랜드") 대신): 첫 단짝부터 걸리고 최근 단짝 도트 강아지가 들어간다.
     // 숫자를 채우는 보상이 아니라 방이 친구로 채워지는 것(11/23 결정 "방이 채워지는 것 자체가 보상"과 같은 결)
     { id: 'palframe', spr: 'frame_pal', face: 'R', wall: 'L', u: 40, h: 97, name: '단짝 액자', need: { pals: 1 } },
@@ -644,7 +644,7 @@
     ids.forEach(function (id) {
       var it = byId(ITEMS, id), o = over && over[id];
       if (o) pos[id] = o;
-      else if (it.corner) pos[id] = { corner: 1 };
+      else if (it.corner || it.winTop) pos[id] = { corner: 1 };
       else if (it.wall) pos[id] = { wall: it.wall, u: it.u, h: it.h };
       else if (it.sh != null) pos[id] = { shelf: it.sh };   // 선반 위(11/24)
       else pos[id] = { i: it.i, j: it.j };
@@ -720,7 +720,7 @@
       Object.keys(r.pos).forEach(function (id) {
         var it = byId(ITEMS, id), p = r.pos[id];
         if (!it || !p || typeof p !== 'object') return;
-        if (it.corner) pos[id] = { corner: 1 };
+        if (it.corner || (it.winTop && p.corner)) pos[id] = { corner: 1 };   // 가랜드 처음 자리(창 위)
         else if (it.wall && (p.wall === 'R' || p.wall === 'L') && isFinite(p.u) && isFinite(p.h)) pos[id] = { wall: p.wall, u: +p.u, h: +p.h };
         else if (it.shelf && p.shelf != null && slotOk(p.shelf)) pos[id] = { shelf: +p.shelf };
         else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
@@ -734,6 +734,7 @@
         // 12/10 가르시아 "모델하우스 퀄리티 — 집마다 구조"(대표 방 기획): 집마다 창·문 자리·넓이(kit)·바닥·벽 색·커튼. 바닥·벽은 아래 CURTAINS 뒤에서 다듬음(그 규칙이 더 아래에 있어서)
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
+        sky: ['day', 'sunset', 'night', 'rain', 'snow'].indexOf(r.sky) >= 0 ? r.sky : '',   // 집마다 창밖(12/13) — '' = 받아 둔 날씨·시간 따라
         draft: r.draft ? 1 : 0 };
     }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
     // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
@@ -769,7 +770,7 @@
     var pos = {};
     if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (id) {
       var p = raw[id], it = byId(ITEMS, id);
-      if (!it || !p || typeof p !== 'object' || it.corner) return;   // 모서리 가랜드는 자리가 없다
+      if (!it || !p || typeof p !== 'object' || it.corner || p.corner) return;   // 가랜드 처음 자리(창 위)는 저장 안 함
       if (it.wall && (p.wall === 'R' || p.wall === 'L') && isFinite(p.u) && isFinite(p.h)) pos[id] = { wall: p.wall, u: +p.u, h: +p.h };
       else if (it.shelf && p.shelf != null && slotOk(p.shelf)) pos[id] = { shelf: Number(p.shelf) };   // 선반 위(11/24)
       else if (!it.wall && isFinite(p.i) && isFinite(p.j)) pos[id] = { i: +p.i, j: +p.j };
