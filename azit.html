@@ -1478,6 +1478,46 @@
   var picUsed = {};
   var picsRestNow = null;
   var picsReady = new Promise(function (res) { picsGo = res; });
+  // 12/13 피어나기 로딩(가르시아 "에셋들이 사이사이에서 꽃이 피어나오는 효과 · 로딩이 느린 문제를 해결하면서" → "그렇게 진행해줘") — ?bloom=1 시험:
+  // 바탕 조각(벽·바닥·창·문)이 오면 가림판을 바로 걷고, 소품은 그림이 오는 대로 뒤에서 앞으로 0.05초씩 바닥에서 톡 솟음(0 → 1.12 → 1, 먼지 조금),
+  // 우리 개는 소품이 다 핀 뒤 마지막에. 이 탭 세션 처음 한 번만 다 피고, 그 뒤엔 바로 — 늦게 온 그림만 짧게 톡. 동작 줄이기면 서서히 나타나기만
+  var BLOOM = /[?&]bloom=1/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
+  var BL = { on: false, first: true, t: {}, last: 0, dogT: 0 };
+  try { BL.first = !sessionStorage.getItem('walson_bloom_seen'); } catch (e) { /* 처음으로 */ }
+  function blDur() { return BL.first ? 460 : 240; }
+  function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
+    if (!BLOOM) return null;
+    if (!BL.on) return { hide: 1 };
+    var now = performance.now(), s = BL.t[id];
+    if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.first ? 50 : 0)); BL.last = s; }
+    var p = (now - s) / blDur();
+    return p >= 1 ? null : p <= 0 ? { hide: 1 } : { p: p };
+  }
+  function blBusy() { return BLOOM && BL.on && (performance.now() < BL.last + blDur() + 40 || performance.now() < BL.dogT + 420); }
+  function blPush(g, fx, fy, bl) {
+    var p = bl.p, k;
+    g.save();
+    if (RM) { g.globalAlpha *= p; return; }
+    k = p < 0.6 ? 1.12 * (1 - Math.pow(1 - p / 0.6, 3)) : 1.12 - 0.12 * ((p - 0.6) / 0.4);
+    g.globalAlpha *= Math.min(1, p * 3);
+    g.translate(fx, fy); g.scale(0.85 + 0.15 * Math.min(1, p / 0.6) * (k / 1.12) / 1, k); g.translate(-fx, -fy);
+  }
+  function blPop(g, fx, fy, bl, w) {
+    g.restore();
+    if (RM || bl.p > 0.7 || !BL.first) return;
+    var q = bl.p / 0.7, r = Math.max(6, (w || 20) * 0.35) * (0.4 + q);   // 먼지 — 발 둘레로 퍼지며 옅어짐
+    g.save(); g.globalAlpha = 0.5 * (1 - q); g.fillStyle = '#fff6e4';
+    for (var i = 0; i < 5; i++) { var an = Math.PI * (0.05 + i * 0.225); g.beginPath(); g.arc(fx + Math.cos(an) * r * (i % 2 ? 1 : -1), fy - Math.sin(an) * r * 0.35, 1.6 + 2.2 * (1 - q), 0, 7); g.fill(); }
+    g.restore();
+  }
+  function blDog() {   // 우리 개 — 소품이 다 핀 뒤(그림이 다 모이면) 마지막에 톡
+    if (!BLOOM) return 1;
+    if (!BL.on || !picsDone) return 0;
+    var now = performance.now();
+    if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.first ? 120 : 0); if (!BL.first) BL.dogT = now; }
+    var p = (now - BL.dogT) / (BL.first ? 380 : 1);
+    return p <= 0 ? 0 : Math.min(1, p);
+  }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 점 그림(icons/azit-room)은 더 받지 않는다.
   //   소품 자리·크기·누르는 곳은 여전히 점 그림 칸(방 점 단위)으로 재니, 칸 크기만 표(PIC_WH — 예전 점 그림 크기)로 두고
@@ -1502,7 +1542,7 @@
     if (picP[n]) return picP[n];
     return (picP[n] = (SOFT_PIC[n] ? loadImg(picUrl(n)) : picFromHd(n)).then(function (im) {
       if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); }
-      if (picsDone && picUsed[n]) { clearTimeout(picLateT); picLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }, 120); }   // 나중에 온 그림 — 방에 쓰는 것만 모아서 한 번 다시
+      if ((picsDone || BL.on) && picUsed[n]) { clearTimeout(picLateT); picLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }, 120); }   // 나중에 온 그림 — 방에 쓰는 것만 모아서 한 번 다시
     }));
   }
   function pic(n) {
@@ -4445,6 +4485,8 @@
         return;
       }
       if (t.dog) {
+        var bda = blDog(); if (!bda) return;   // 피어나기(12/13) — 우리 개는 마지막에
+        if (bda < 1) t.alpha = (t.alpha != null ? t.alpha : 1) * bda;
         if (t.alpha != null && t.alpha < 1) ctx.globalAlpha = t.alpha;
         var rt = rideDraw(t.dog, t.dogId, t.acc), top, bx = t.x;   // 개모차 타기 · 탄 동안(창으로 얼굴만) · 내리기(11/24)
         if (rt) { top = rt.y; bx = rt.x; }
@@ -4480,11 +4522,15 @@
       if (t.jd) { drawJarDown(t); return; }   // 상황극 — 넘어진 간식 통
       if (t.sign) {   // 팻말(11/27) — 크게(SIGN_SCALE). 방향은 원본 두 장(sprOf) — 비틀어 그리지 않아 글씨가 또렷하다
         var k = SIGN_SCALE, sw = Math.round(t.spr.width * k), shh = Math.round(t.spr.height * k);
-        var sx = Math.round(t.x - sw / 2), sy = Math.round(t.y - shh + 1);
+        var sx = Math.round(t.x - sw / 2), sy = Math.round(t.y - shh + 1), sbl = blAt(t.id); if (sbl && sbl.hide) return;
+        if (sbl) blPush(ctx, t.x, t.y, sbl);
         putId = t.id; putItem(ctx, t.spr, sx, sy, hd(t.hdn) ? t.hdn : null, false, sw, shh);
+        if (sbl) blPop(ctx, t.x, t.y, sbl, sw);
         sprites.push(lazyShape({ id: t.id, x: sx, y: sy, w: sw, h: shh, foot: { x: t.x, y: t.y }, img: null, src: t.spr, k: k, hdn: hdOf(t.hdn), hf: false }, true, t.spr, hd(t.hdn) ? t.hdn : null));
         return;
       }
+      var bl = blAt(t.id); if (bl && bl.hide) return;   // 피어나기(12/13) — 아직 안 핀 소품
+      if (bl) blPush(ctx, t.x, t.y, bl);
       var x = Math.round(t.x - t.spr.width / 2), y = Math.round(t.y - t.spr.height + 1);
       // 12/07 가르시아 "소파랑 유모차도 맞춰줘" — 예전 방은 두 바닥 기울기가 달라(SR 0.398·SL 0.4325) 뒤집기만 하면 긴 쪽·짧은 쪽이 서로 바뀐 기울기로 남는다 →
       // 뒤집은 소품은 발 자리를 축으로 세로로 SR − SL만큼 밀어 두 모서리를 다 맞춤(조각 방은 같아서 0)
@@ -4492,6 +4538,7 @@
       if (mk) { ctx.save(); ctx.transform(1, mk, 0, 1, 0, -mk * t.x); }
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
       if (mk) ctx.restore();
+      if (bl) blPop(ctx, t.x, t.y, bl, t.spr.width);
       sprites.push(lazyShape({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: null, src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir, sh: mk, low: !!t.low, flat: !!t.flat }, true, t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir));   // sh — 밀어 그린 만큼 테두리·누르는 곳도(12/07)
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
@@ -9574,7 +9621,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
-    if (copter || PLAY || trBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
+    if (copter || PLAY || trBusy() || blBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
     if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < seatSink(host)) || (guest.mode === 'sit' && guest.sink < seatSink(guest))) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
@@ -12457,6 +12504,15 @@
   // 첫 방이 다 그려질 때까지 방 칸을 가림(12/11 가르시아 "최초에 화면이 깨지는 문제") — 그림이 모이면 한 번에 걷음, 늦어도 10초
   function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); veilGo(); setTimeout(function () { v.hidden = true; }, 400); }
   setTimeout(veilOff, 10000);
+  if (BLOOM) (function blShell() {   // 피어나기(12/13) — 바탕 조각만 오면 걷고 소품은 그 위로 핌(늦어도 4초)
+    var t0 = Date.now();
+    (function wait() {
+      if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
+      BL.on = true; staticDirty = true; kick();
+      requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
+      if (BL.first) setTimeout(function () { try { sessionStorage.setItem('walson_bloom_seen', '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
+    })();
+  })();
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
   (function heBar() {
