@@ -1259,7 +1259,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=11', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=2'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=11', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=3'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -1480,9 +1480,13 @@
   // 바탕 조각(벽·바닥·창·문)이 오면 가림판을 바로 걷고, 소품은 그림이 오는 대로 뒤에서 앞으로 0.05초씩 바닥에서 톡 솟음(0 → 1.12 → 1, 먼지 조금),
   // 우리 개는 소품이 다 핀 뒤 마지막에. 이 탭 세션 처음 한 번만 다 피고, 그 뒤엔 바로 — 늦게 온 그림만 짧게 톡. 동작 줄이기면 서서히 나타나기만
   // 12/13 가르시아 "bms=1200 bgap=200으로 기본 켜고" — 이제 기본으로 켬(?bloom=0이면 끔). 집 구경·내 방으로 옮길 때도 같은 길(roomEnter)
-  var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
+  // 12/13 가르시아 "멍카페에도 진열된 소품이 팝업되는 효과" — 가게(?shop=cafe)도 피어남(가구·카운터 포함, 사장은 마지막). 가게 꾸미기(house=edit)는 그대로 끔.
+  //   이 탭 세션 처음 한 번은 아지트와 따로 셈(walson_bloom_seen_shop) — 아지트를 보고 들어와도 가게 첫 입장은 다 핌
+  var BL_SHOP = /[?&]shop=cafe\b/.test(location.search);
+  var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|house|arttry)=/.test(location.search);
+  var BL_KEY = 'walson_bloom_seen' + (BL_SHOP ? '_shop' : '');
   var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0 };
-  try { BL.first = !sessionStorage.getItem('walson_bloom_seen'); } catch (e) { /* 처음으로 */ }
+  try { BL.first = !sessionStorage.getItem(BL_KEY); } catch (e) { /* 처음으로 */ }
   // 12/13 가르시아 "빨리 지나가는 느낌 · 로딩 인디케이터에 가려진 게 아닌가" — 천천히(한 소품 0.9초 · 0.14초 간격), 가림판이 다 걷힌 뒤 시작.
   //   시험 동안은 ?bloom=1이면 다시 열어도 늘 처음처럼(세션 한 번 규칙은 기본으로 켤 때), 빠르기는 주소로 바꿔 봄: &bms=한 소품 ms &bgap=간격 ms
   var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 1200, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 200;
@@ -4561,7 +4565,13 @@
     things.sort(function (a, b) { return a.z - b.z || a.x - b.x; });
     if (SV) drawPlayFloor();   // 상황극 — 쏟은 간식 조각·부스러기(바닥에 납작, 소품·강아지보다 먼저)
     things.forEach(function (t) {
-      if (t.draw) { t.draw(); return; }   // 멍카페 가구(12/08)
+      if (t.draw) {   // 멍카페 가구(12/08) — bid가 있으면 피어나기(12/13, 카운터 위 벨·커피 머신은 카운터와 같이)
+        var dbl = t.bid ? blAt(t.bid) : null; if (dbl && dbl.hide) return;
+        if (dbl) blPush(ctx, t.x, t.y, dbl);
+        t.draw();
+        if (dbl) blPop(ctx, t.x, t.y, dbl, t.w || 40);
+        return;
+      }
       if (t.ball) {   // 던진 공·장난감(바닥) — 구르는 공은 90도씩 돌려 그린다
         if (!t.spr) return;
         var bw = t.spr.width, bh = t.spr.height, bx0 = Math.round(t.x - bw / 2), by0 = Math.round(t.y - bh + 1);
@@ -10694,7 +10704,7 @@
       if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
       setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, BL.full ? 450 : 0);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
-      if (BL.first) setTimeout(function () { try { sessionStorage.setItem('walson_bloom_seen', '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
+      if (BL.first) setTimeout(function () { try { sessionStorage.setItem(BL_KEY, '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
     })();
   })();
   Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
