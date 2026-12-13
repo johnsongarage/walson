@@ -1484,16 +1484,20 @@
   var BLOOM = /[?&]bloom=1/.test(location.search) && !/[?&](first|tour|play|meme|shop|house|arttry)=/.test(location.search);
   var BL = { on: false, first: true, t: {}, last: 0, dogT: 0 };
   try { BL.first = !sessionStorage.getItem('walson_bloom_seen'); } catch (e) { /* 처음으로 */ }
-  function blDur() { return BL.first ? 460 : 240; }
+  // 12/13 가르시아 "빨리 지나가는 느낌 · 로딩 인디케이터에 가려진 게 아닌가" — 천천히(한 소품 0.9초 · 0.14초 간격), 가림판이 다 걷힌 뒤 시작.
+  //   시험 동안은 ?bloom=1이면 다시 열어도 늘 처음처럼(세션 한 번 규칙은 기본으로 켤 때), 빠르기는 주소로 바꿔 봄: &bms=한 소품 ms &bgap=간격 ms
+  var BL_MS = +((location.search.match(/[?&]bms=(\d+)/) || [])[1]) || 900, BL_GAP = +((location.search.match(/[?&]bgap=(\d+)/) || [])[1]) || 140;
+  if (BLOOM) BL.first = true;
+  function blDur() { return BL.first ? BL_MS : 240; }
   function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
     if (!BLOOM) return null;
     if (!BL.on) return { hide: 1 };
     var now = performance.now(), s = BL.t[id];
-    if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.first ? 50 : 0)); BL.last = s; }
+    if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.first ? BL_GAP : 0)); BL.last = s; }
     var p = (now - s) / blDur();
     return p >= 1 ? null : p <= 0 ? { hide: 1 } : { p: p };
   }
-  function blBusy() { return BLOOM && BL.on && (performance.now() < BL.last + blDur() + 40 || performance.now() < BL.dogT + 420); }
+  function blBusy() { return BLOOM && BL.on && (performance.now() < BL.last + blDur() + 40 || performance.now() < BL.dogT + 700); }
   function blPush(g, fx, fy, bl) {
     var p = bl.p, k;
     g.save();
@@ -1514,8 +1518,8 @@
     if (!BLOOM) return 1;
     if (!BL.on || !picsDone) return 0;
     var now = performance.now();
-    if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.first ? 120 : 0); if (!BL.first) BL.dogT = now; }
-    var p = (now - BL.dogT) / (BL.first ? 380 : 1);
+    if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.first ? 300 : 0); if (!BL.first) BL.dogT = now; }
+    var p = (now - BL.dogT) / (BL.first ? 600 : 1);
     return p <= 0 ? 0 : Math.min(1, p);
   }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
@@ -12508,8 +12512,8 @@
     var t0 = Date.now();
     (function wait() {
       if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
-      BL.on = true; staticDirty = true; kick();
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
+      setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, 450);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
       if (BL.first) setTimeout(function () { try { sessionStorage.setItem('walson_bloom_seen', '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
     })();
   })();
