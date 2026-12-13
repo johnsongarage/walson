@@ -606,7 +606,7 @@
   // 누르기 — 켜진 별 = 그날·분, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
   var x0 = null, base = 0, moved = false;
   cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; base = DRAG.yaw; moved = false; });
-  cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base + dx / 160)); kick(); } });
+  cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base - dx / 160)); kick(); } });   // 12/13 가르시아 "드래그할 때 방향이 반대" — 손가락 쪽으로 잡아 돌리듯(오른쪽으로 끌면 왼쪽 끝이 앞으로 · 바탕 별도 손가락 쪽으로, 3D 하늘과 같게)
   cv.addEventListener('pointerup', function (e) {
     if (x0 != null && !moved) {
       var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, hit = -1, best = 26;
