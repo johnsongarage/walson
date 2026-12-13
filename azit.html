@@ -1259,7 +1259,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=4'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=8', 'cafe-regular.js?v=7', 'cafe-shop.js?v=6'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -4329,9 +4329,10 @@
   // 창밖 따라 방 빛(12/13 가르시아 "창밖 날씨 바뀔 때 방 안 조명도 같이") — 낮은 그대로, 노을 따뜻하게·비 흐리고 푸르스름·눈 차고 밝게·밤 어둡고 파랗게.
   // 창밖이 바뀌면 0.9초에 걸쳐 바뀜(skyL). 가게엔 안 함
   var SKY_LIGHT = { sunset: ['rgb(255, 196, 150)', 0.42, 'multiply'], rain: ['rgb(150, 164, 188)', 0.42, 'multiply'],
-    snow: ['rgb(205, 226, 255)', 0.38, 'soft-light'], night: ['rgb(112, 122, 178)', 0.5, 'multiply'] };
+    snow: ['rgb(205, 226, 255)', 0.38, 'soft-light'], night: ['rgb(150, 162, 214)', 0.3, 'multiply'] };   // 12/13 가르시아 "밤에는 아지트가 계속 흐려 — 너무 흐려서" — 밤빛 0.5 → 0.3, 색도 옅게(밝기 약 70% → 약 88%)
   var skyL = { k: null, from: '', t0: 0 };
   function skyLight(c, o) {
+    return;   // 12/13 가르시아 "날씨에 따른 아지트 색 변화는 제거해줘 — 핸드폰 밝기마다 천차만별" — 방 빛은 끔(창밖 그림만 날씨·시간 따라). 코드는 남김
     if (SHOP || !o) return;
     var k = skyNow(o), now = performance.now();
     if (skyL.k == null) skyL = { k: k, from: k, t0: now - 1e4 };
@@ -4940,14 +4941,29 @@
   // 12/01 저녁 가르시아 "목록에서 추가하면 너무 느려지네" — 넣고 뺄 때마다 판을 다시 그리며 소품 그림 80여 장을 원본에서 매번 줄였다 →
   // 한 번 만든 칸 그림은 기억해 두고 베껴 쓴다(원본을 받기 전 점 그림판은 기억하지 않는다)
   var slotMemo = {};
-  function slotCanvas(name, dim, cssH) {
+  function slotCanvas(name, dim, cssH, into, once) {
     var key = name + '|' + (dim ? 1 : 0) + '|' + (cssH || 30) + '|' + (window.devicePixelRatio || 1), m = slotMemo[key];
     if (m) { var cp = document.createElement('canvas'); cp.width = m.width; cp.height = m.height; cp.getContext('2d').drawImage(m, 0, 0); return cp; }
     var out = slotCanvasMake(name, dim, cssH);
     if (out.width > 1 && (hd(name) || hd('acc_' + name) || name === 'frame_photo' || name === 'frame_pal')) {
       var keep = document.createElement('canvas'); keep.width = out.width; keep.height = out.height; keep.getContext('2d').drawImage(out, 0, 0); slotMemo[key] = keep;
-    }
+    } else if (!once) slotRetry(name, dim, cssH, into || out);
     return out;
+  }
+  // 12/13 가르시아 "모델하우스 로딩 후 편집하려니 빈 칸(그림자만)" — 처음엔 지금 방 그림만 받으니(picsFirst) 판을 열 때 아직 안 온 소품은 빈 칸이 됐고
+  //   그림이 와도 판 칸은 다시 안 그렸다 → 안 온 그림은 받아서 그 칸에 다시 그림
+  function slotRetry(name, dim, cssH, c) {
+    var w = [], big = name !== 'frame_photo' && name !== 'frame_pal';
+    [name, 'acc_' + name].forEach(function (n) {
+      if (!pics[n] && picKnown[n]) w.push(picLoad(n));
+      if (big && !hdPics[n] && hdKnown[n]) w.push(hdLoad(n));
+    });
+    if (!w.length) return;
+    Promise.all(w).then(function () {
+      if (!c.isConnected) return;
+      var o = slotCanvas(name, dim, cssH, c, true); if (o.width <= 1) return;   // 한 번만(그림을 못 받았으면 빈 칸 그대로)
+      c.width = o.width; c.height = o.height; c.getContext('2d').drawImage(o, 0, 0);
+    });
   }
   // 12/11 가르시아 "폰에서 렉" — 목록 칸 그림은 빈 칸을 먼저 놓고 화면이 뜬 뒤 몇 장씩 나눠 그린다(한 번에 수십 장 = 휴대폰에서 1초 넘게 멈춤)
   var laterQ = [], laterOn = false;
@@ -4962,7 +4978,7 @@
     var t0 = performance.now();
     while (laterQ.length && performance.now() - t0 < 8) {
       var j = laterQ.shift(); if (!j.c.isConnected) continue;
-      var out = slotCanvas(j.name, j.dim, j.h);
+      var out = slotCanvas(j.name, j.dim, j.h, j.c);
       j.c.width = out.width; j.c.height = out.height; j.c.getContext('2d').drawImage(out, 0, 0);
     }
     if (laterQ.length) setTimeout(function () { requestAnimationFrame(laterRun); }, 30); else laterOn = false;
