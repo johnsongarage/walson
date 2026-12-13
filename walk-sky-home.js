@@ -361,28 +361,45 @@
   // ── 별 그리기(12/12 가르시아 "동그란 흰 점으로 느껴지지 않게, 그렇다고 특정 문양도 아니게") ──
   //   작고 단단한 핵 + 지수처럼 옅어지는 빛무리(테 없음, 축이 천천히 도는 살짝 비대칭) + 고르지 않은 반짝임,
   //   큰 별엔 각도·길이가 별마다 다른 빛결 셋이 하나씩 나타났다 사라짐 — 늘 같은 십자·별 모양이 되지 않게
-  var SPR = {};
-  function sprite(c) {
-    var key = c.join(','); if (SPR[key]) return SPR[key];
+  var SPR = {}, FIG_INK = null;
+  function figInk() {   // 밝은 하늘 — 흰 별자리 그림을 남색으로(흰 선은 파란 하늘에 묻힘)
+    if (FIG_INK) return FIG_INK;
+    var c = document.createElement('canvas'); c.width = FIG.naturalWidth; c.height = FIG.naturalHeight;
+    var x = c.getContext('2d'); x.drawImage(FIG, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1c2e6a'; x.fillRect(0, 0, c.width, c.height);
+    return (FIG_INK = c);
+  }
+  function sprite(c, warm) {
+    var key = c.join(','), id = key + (warm ? 'w' : ''); if (SPR[id]) return SPR[id];
     var N = 96, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N; var x = cv2.getContext('2d'), h = N / 2;
     var gr = x.createRadialGradient(h, h, 0, h, h, h);
+    if (warm) {   // 밝은 하늘 — 흰 핵은 하늘에 묻혀서 핵부터 금빛, 둘레를 조금 더 진하게
+      gr.addColorStop(0, 'rgba(255,252,236,1)'); gr.addColorStop(.05, 'rgba(255,226,120,1)'); gr.addColorStop(.11, 'rgba(' + key + ',.85)');
+      gr.addColorStop(.2, 'rgba(' + key + ',.38)'); gr.addColorStop(.36, 'rgba(' + key + ',.12)'); gr.addColorStop(1, 'rgba(' + key + ',0)');
+      x.fillStyle = gr; x.fillRect(0, 0, N, N); return (SPR[id] = cv2);
+    }
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.06, 'rgba(255,255,255,.93)');
     gr.addColorStop(.12, 'rgba(' + key + ',.6)'); gr.addColorStop(.21, 'rgba(' + key + ',.25)'); gr.addColorStop(.35, 'rgba(' + key + ',.085)');
     gr.addColorStop(.6, 'rgba(' + key + ',.022)'); gr.addColorStop(1, 'rgba(' + key + ',0)');
-    x.fillStyle = gr; x.fillRect(0, 0, N, N); return (SPR[key] = cv2);
+    x.fillStyle = gr; x.fillRect(0, 0, N, N); return (SPR[id] = cv2);
   }
   function frac(v) { return v - Math.floor(v); }
   function colOf(h) {
     var c = S.todOf && h != null && isFinite(h) ? S.todOf(h).c : [255, 236, 200];
-    return sk.dark ? c : [Math.round(c[0] * .4 + 153), Math.round(c[1] * .4 + 153), Math.round(c[2] * .4 + 153)];   // 밝은 하늘에선 옅게
+    return sk.dark ? c : [255, Math.round(178 + c[1] * .12), Math.round(40 + c[2] * .15)];   // 12/13 가르시아 "산책 탭 기본별 퀄리티" — 밝은 하늘에선 흰빛 대신 금빛(파란 하늘에 묻히지 않게)
   }
   function drawStar(g, x, y, r, c, a, k, t) {
     var sd = k < 0 ? frac(x * .0137 + y * .0091) * 50 : k * 7.31 + 3.7, night = !!sk.dark;
     var sc = REDUCE ? 1 : .8 + .2 * Math.sin(t / (210 + frac(sd) * 180) + sd) * Math.sin(t / (530 + frac(sd * 3) * 300) + sd * 2);
+    if (!night) r *= 1.2;
     var D = r * 14, el = REDUCE ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);
+    if (!night && r >= 1) {   // 밝은 하늘 — 별 밑 옅은 남색 그늘로 또렷하게
+      var sh = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
+      sh.addColorStop(0, 'rgba(24,44,104,' + (.3 * a).toFixed(3) + ')'); sh.addColorStop(1, 'rgba(24,44,104,0)');
+      g.fillStyle = sh; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill();
+    }
     g.save(); if (night) g.globalCompositeOperation = 'lighter';
     g.translate(x, y); g.rotate(sd + t / 9000); g.scale(el, 1 / el);
-    g.globalAlpha = Math.min(1, a * sc); g.drawImage(sprite(c), -D / 2, -D / 2, D, D);
+    g.globalAlpha = Math.min(1, a * sc); g.drawImage(sprite(c, !night), -D / 2, -D / 2, D, D);
     g.restore();
     if (k < 0 || r < 1.6) return;
     g.save(); if (night) g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -465,8 +482,8 @@
       var o0 = pj(cxP, cyP, 0), oX = pj(cxP + 10, cyP, 0), oY = pj(cxP, cyP + 10, 0), dpr2 = Math.min(2, window.devicePixelRatio || 1);
       var ax = (oX.x - o0.x) / 10, ay = (oX.y - o0.y) / 10, bx = (oY.x - o0.x) / 10, by = (oY.y - o0.y) / 10;
       g.save(); g.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * (o0.x - ax * cxP - bx * cyP), dpr2 * (o0.y - ay * cxP - by * cyP));
-      g.globalAlpha = Math.min(1, figA * (bright ? 1.35 : 1)); if (!bright) g.globalCompositeOperation = 'lighter';
-      g.drawImage(FIG, 0, 0, FIG.naturalWidth / FIG_S, FIG.naturalHeight / FIG_S); g.restore();
+      g.globalAlpha = Math.min(1, figA * (bright ? (figA > .15 ? .95 : 1.6) : 1)); if (!bright) g.globalCompositeOperation = 'lighter';   // 밝은 하늘 남색 그림 — 완성 뒤엔 진해지지 않게
+      g.drawImage(bright ? figInk() : FIG, 0, 0, FIG.naturalWidth / FIG_S, FIG.naturalHeight / FIG_S); g.restore();
     }
     var mw = st === 0 ? milky(g, t, Q) : null;
     if (mw) {
@@ -482,16 +499,17 @@
     }
     // ① 아직 안 이어진 줄 — 점선으로 늘 보이게
     g.lineCap = 'round';
-    g.strokeStyle = bright ? 'rgba(255,255,255,.34)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
+    g.strokeStyle = bright ? 'rgba(28,46,106,.3)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
     EDGES.forEach(function (e) { if (lit[e[0]] && lit[e[1]]) return; var a = Q[e[0]], b = Q[e[1]]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
     g.setLineDash([]);
     // 이어진 줄 — 15일부터 금빛
-    var c0 = borum ? '255,214,120,' : bright ? '255,255,255,' : '255,226,160,';
+    var c0 = borum ? '255,214,120,' : bright ? '255,250,232,' : '255,226,160,';
     EDGES.forEach(function (e) {
       if (!(lit[e[0]] && lit[e[1]])) return;
       var a = Q[e[0]], b = Q[e[1]];
-      g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .14 : .08) + ')'; g.lineWidth = borum ? 5.5 : 4.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .34 : .24) + ')'; g.lineWidth = borum ? 1.3 : .9; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      if (bright) { g.strokeStyle = 'rgba(24,44,104,.2)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }   // 밝은 하늘 — 남색 밑줄
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .1 : .1) + ')'; g.lineWidth = borum ? 5.5 : 4.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
     });
     // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
     var runs = [], cur = null;
@@ -518,9 +536,9 @@
     // ① 아직 안 켜진 자리 — 큰 별 자리는 빈 고리(목표 8개), 이음 자리는 작은 점
     Q.forEach(function (q2, j) {
       if (lit[j]) return;
-      g.fillStyle = bright ? 'rgba(255,255,255,.45)' : 'rgba(205,212,255,.32)'; g.beginPath(); g.arc(q2.x, q2.y, .9, 0, 7); g.fill();
+      g.fillStyle = bright ? 'rgba(28,46,106,.4)' : 'rgba(205,212,255,.32)'; g.beginPath(); g.arc(q2.x, q2.y, .9, 0, 7); g.fill();
       if (!MAJOR[j]) return;
-      g.strokeStyle = bright ? 'rgba(255,255,255,.42)' : 'rgba(205,212,255,.26)'; g.lineWidth = .9;
+      g.strokeStyle = bright ? 'rgba(28,46,106,.42)' : 'rgba(205,212,255,.3)'; g.lineWidth = .9;
       g.beginPath(); g.arc(q2.x, q2.y, 3.6 * q2.f, 0, 7); g.stroke();
     });
     // 같은 날 두 번째 산책 — 그날 별 옆 아주 작은 별(기록)
