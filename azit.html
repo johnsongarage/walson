@@ -1251,7 +1251,7 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=87"></script>
+<script src="azit-room.js?v=88"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1826,6 +1826,7 @@
   }
   function skyNow(o) {
     if (o && o.me && state.sky) return state.sky;
+    if (o && o.show && !o.shop && o.sr && o.sr.sky) return o.sr.sky;   // 12/13 모델하우스에 정해 둔 창밖은 그대로(받아 둔 날씨보다 먼저)
     var wk = wxNow(); if (wk) return wk;
     var hr = new Date().getHours();
     return isNight() ? 'night' : hr >= 17 ? 'sunset' : 'day';
@@ -3319,7 +3320,7 @@
       return { id: r.id, name: r.name, owner: r.owner, dog: r.dog, theme: r.theme, acc: r.acc, level: r.level, line: r.line,
         dogs: JSON.parse(JSON.stringify(r.dogs)), pose: JSON.parse(JSON.stringify(r.pose || { seat: '', flip: false })), pos: JSON.parse(JSON.stringify(r.pos)), turn: JSON.parse(JSON.stringify(r.turn || {})),
         floor: r.floor ? JSON.parse(JSON.stringify(r.floor)) : null, kit: r.kit ? JSON.parse(JSON.stringify(r.kit)) : null,
-        wall: r.wall ? JSON.parse(JSON.stringify(r.wall)) : null, curtain: r.curtain || '', draft: r.draft ? 1 : 0 };
+        wall: r.wall ? JSON.parse(JSON.stringify(r.wall)) : null, curtain: r.curtain || '', sky: r.sky || '', draft: r.draft ? 1 : 0 };
     });
     var orig = JSON.stringify(rooms);
     var hm = /room=(\d+)/.exec(location.hash), k = hm ? Math.max(0, Math.min(rooms.length - 1, +hm[1])) : 0, dirty = false;
@@ -3333,7 +3334,7 @@
       state = { dog: r.dog || (shop ? (state && state.dog) || 'poodle' : r.dog), dogAuto: false, photoDog: null, dogPhoto: false, theme: r.theme, acc: r.acc, pos: {}, hidden: [], turn: JSON.parse(JSON.stringify(r.turn || {})),
         seen: AZ.ITEMS.map(function (it) { return it.id; }).concat(AZ.ACCS.map(function (a) { return a.id; })), mood: '', moodDay: '', lampOn: false, undo: null };
       if (shop && r.floor) state.floor = JSON.parse(JSON.stringify(r.floor));   // 가게 바닥(12/08)
-      if (!shop) { state.floor = r.floor ? JSON.parse(JSON.stringify(r.floor)) : null; state.wall = r.wall ? JSON.parse(JSON.stringify(r.wall)) : null; state.curtain = r.curtain || ''; }   // 집마다 바닥·벽 색·커튼(12/10)
+      if (!shop) { state.floor = r.floor ? JSON.parse(JSON.stringify(r.floor)) : null; state.wall = r.wall ? JSON.parse(JSON.stringify(r.wall)) : null; state.curtain = r.curtain || ''; state.sky = r.sky || ''; }   // 집마다 바닥·벽 색·커튼(12/10)·창밖(12/13)
       AZ.ITEMS.forEach(function (it) {
         var p = r.pos[it.id];
         if (!p) state.hidden.push(it.id); else if (!it.corner) state.pos[it.id] = JSON.parse(JSON.stringify(p));
@@ -3354,7 +3355,7 @@
       r.pos = pos; r.dog = state.dog; r.theme = state.theme; r.acc = state.acc; r.turn = JSON.parse(JSON.stringify(state.turn || {}));
       if (shop) { r.floor = state.floor ? JSON.parse(JSON.stringify(state.floor)) : null; if (KIT) r.kit = JSON.parse(JSON.stringify(KIT.slot)); }   // 가게 바닥·창·문(12/08)
       else {   // 집마다 구조·바닥·벽 색·커튼(12/10)
-        r.floor = state.floor ? JSON.parse(JSON.stringify(state.floor)) : null; r.wall = state.wall ? JSON.parse(JSON.stringify(state.wall)) : null; r.curtain = state.curtain || '';
+        r.floor = state.floor ? JSON.parse(JSON.stringify(state.floor)) : null; r.wall = state.wall ? JSON.parse(JSON.stringify(state.wall)) : null; r.curtain = state.curtain || ''; r.sky = state.sky || '';
         if (KIT) { r.kit = { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l } }; if (KIT.zones && KIT.zones.length) r.kit.zones = JSON.parse(JSON.stringify(KIT.zones)); if (KIT.garden) r.kit.garden = KIT.garden; }
       }
     }
@@ -3364,7 +3365,7 @@
         '// 관리자 편집(azit.html?house=edit — GitHub 토큰이 있는 운영자 기기에서만 편집 막대가 뜸)이 이 파일을 통째로 다시 쓴다.\n' +
         '// 자리: {i, j} 바닥(i = 오른쪽 벽 따라, j = 왼쪽 벽 따라) · {wall: R|L, u, h} 벽 · {shelf: 0~5} 선반 · {corner: 1} 가랜드.\n' +
         '// 이 파일이 없거나 깨졌으면 azit-room.js 안의 기본 배치를 쓴다.\n' +
-        'window.WALSON_SHOWROOMS = [\n' + rooms.map(function (r) { var o = JSON.parse(JSON.stringify(r)); if (!o.draft) delete o.draft; if (!o.wall) delete o.wall; if (!o.curtain) delete o.curtain; return '  ' + JSON.stringify(o); }).join(',\n') + '\n];\n';
+        'window.WALSON_SHOWROOMS = [\n' + rooms.map(function (r) { var o = JSON.parse(JSON.stringify(r)); if (!o.draft) delete o.draft; if (!o.wall) delete o.wall; if (!o.curtain) delete o.curtain; if (!o.sky) delete o.sky; return '  ' + JSON.stringify(o); }).join(',\n') + '\n];\n';
     }
     load(k);
     return { rooms: rooms, load: load, sync: sync, fileText: fileText, k: function () { return k; }, orig: orig, shop: shop, tok: !!tok,
@@ -4264,6 +4265,25 @@
     return f.join(' ');
   }
   function vibeApply() { var f = vibeOn() ? vibeCss() : ''; if (canvas.style.filter !== f) canvas.style.filter = f; }
+  // 창밖 따라 방 빛(12/13 가르시아 "창밖 날씨 바뀔 때 방 안 조명도 같이") — 낮은 그대로, 노을 따뜻하게·비 흐리고 푸르스름·눈 차고 밝게·밤 어둡고 파랗게.
+  // 창밖이 바뀌면 0.9초에 걸쳐 바뀜(skyL). 가게엔 안 함
+  var SKY_LIGHT = { sunset: ['rgb(255, 196, 150)', 0.42, 'multiply'], rain: ['rgb(150, 164, 188)', 0.42, 'multiply'],
+    snow: ['rgb(205, 226, 255)', 0.38, 'soft-light'], night: ['rgb(112, 122, 178)', 0.5, 'multiply'] };
+  var skyL = { k: null, from: '', t0: 0 };
+  function skyLight(c, o) {
+    if (SHOP || !o) return;
+    var k = skyNow(o), now = performance.now();
+    if (skyL.k == null) skyL = { k: k, from: k, t0: now - 1e4 };
+    else if (k !== skyL.k) skyL = { k: k, from: skyL.k, t0: now };
+    var p = RM ? 1 : Math.min(1, (now - skyL.t0) / 900);
+    if (p < 1) kick();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    (skyL.from === skyL.k ? [[skyL.k, 1]] : [[skyL.from, 1 - p], [skyL.k, p]]).forEach(function (L) {
+      var d = SKY_LIGHT[L[0]]; if (!d || L[1] <= 0) return;
+      c.globalCompositeOperation = d[2]; c.globalAlpha = d[1] * L[1]; c.fillStyle = d[0]; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    });
+    c.restore();
+  }
   function vibeTint(c) {   // render 끝 — 따뜻한·푸른 빛 한 겹(방 불 끈 막보다 먼저)
     if (!vibeOn()) return;
     var t = (VIBE_DEF[state.vibe.p] || {}).t; if (!t) return;
@@ -4559,6 +4579,7 @@
       sprites.push(lazyShape({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: null, src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir, sh: mk, low: !!t.low, flat: !!t.flat }, true, t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir));   // sh — 밀어 그린 만큼 테두리·누르는 곳도(12/07)
     });
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
+    skyLight(ctx, o);   // 창밖 따라 방 빛(12/13)
     vibeTint(ctx);   // 방 분위기 빛(12/12)
     if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
