@@ -246,6 +246,9 @@
   .stk.dim canvas { opacity: .55; }   /* 아직 안 생긴 것 — 회색 그림 */
   .stk.dim::after { opacity: .5; }
   .stk.in-group { background: var(--accent-tint); border-radius: 12px; }
+  .kit-grid .stk { min-width: 48px; min-height: 64px; align-items: center; }   /* 창·문 그림 칸(12/13) */
+  .kit-grid .stk.in-group { box-shadow: inset 0 0 0 2px var(--line); }
+  .kit-k-t { font-size: 14px; font-weight: 700; }
   .stk.pop canvas { animation: stkpop .3s ease-out; }
   @keyframes stkpop { 0% { transform: scale(1.3); } 100% { transform: scale(1); } }
   .stk .ndot { top: 0; right: 0; }
@@ -1151,7 +1154,7 @@
         <div class="ep-pane" id="pane-skin-curtain" hidden>
           <div class="walls curtains" id="curtains"></div>
         </div>
-        <div class="ep-pane" id="pane-skin-open" hidden>
+        <div class="ep-pane" id="pane-item-open" hidden>
           <p class="ep-note" id="kit-note">고른 뒤 벽 칸을 눌러요</p>
           <div class="walls" id="kit-kinds"></div>
           <div class="ep-sec" id="kit-ext" hidden><p class="ep-sec-t">방 넓히기 · 관리자</p><div class="walls" id="kit-ext-btns"></div></div>
@@ -1248,7 +1251,7 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=86"></script>
+<script src="azit-room.js?v=87"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1375,7 +1378,7 @@
     sky: { name: '하늘', sw: '#a9d2f2' }, mint: { name: '민트', sw: '#a8e3cb' }, navy: { name: '밤', sw: '#4b4680' },
     none: { name: '없음', sw: '#ffffff' } };   // 12/11 가르시아 "커튼을 아예 제거 — 창문만 나오게"(조각 방만 — 예전 도트 방 그림은 커튼이 박혀 있어 못 뺌)
   var CUR_BOX = [1397, 295, 378, 524];   // 12/01 매끈한 방에서 다시 뽑음
-  var WIN_BOX = [1470 / HS, 350 / HS, 230 / HS, 410 / HS], GARLAND_AT = W('R', 67, 140);
+  var WIN_BOX = [1470 / HS, 350 / HS, 230 / HS, 410 / HS], GARLAND_AT = W('R', 67, 140), GARLAND_POS = null;
 
   // ── 그림 불러오기 ──
   var pics = {};
@@ -1814,9 +1817,16 @@
   if (!KIT) ['night', 'sunset', 'rain', 'snow'].forEach(function (k) {   // 12/11 조각 방은 창밖을 앱이 그림(kitWeather) — 예전 창밖 그림은 안 받음
     loadImg(HDI + 'window_' + k + '.webp?v=' + (WIN_V[k] || 3)).then(function (im) { if (im) { winPics[k] = im; assetDirty(!KIT); } });
   });
-  // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
+  // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 받아 둔 날씨가 비·눈이면 그것, 아니면 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
+  var wxNowC = { at: 0, k: '' };
+  function wxNow() {   // 12/13 가르시아 "아지트에 저장한 날씨 적용해줘" — [산책] 탭이 받아 둔 날씨(walson_wx, 3시간 안)가 비·눈이면 창밖도. 다시 받지 않고 읽기만
+    var now = Date.now(); if (now - wxNowC.at < 6e4) return wxNowC.k;
+    var k = ''; try { var w = JSON.parse(localStorage.getItem('walson_wx') || 'null'); if (w && now - w.at < 3 * 36e5 && (w.kind === 'rain' || w.kind === 'snow')) k = w.kind; } catch (e) {}
+    wxNowC = { at: now, k: k }; return k;
+  }
   function skyNow(o) {
     if (o && o.me && state.sky) return state.sky;
+    var wk = wxNow(); if (wk) return wk;
     var hr = new Date().getHours();
     return isNight() ? 'night' : hr >= 17 ? 'sunset' : 'day';
   }
@@ -2681,8 +2691,9 @@
       var a = W(win.side, win.u0, win.h1), b = W(win.side, win.u1, win.h0), c2 = W(win.side, win.u0, win.h0), d2 = W(win.side, win.u1, win.h1);
       var xs = [a.x, b.x, c2.x, d2.x], ys = [a.y, b.y, c2.y, d2.y], x0 = Math.min.apply(0, xs), y0 = Math.min.apply(0, ys);
       WIN_BOX = [x0, y0, Math.max.apply(0, xs) - x0, Math.max.apply(0, ys) - y0];
-      GARLAND_AT = W(win.side, (win.u0 + win.u1) / 2, Math.min(KIT.hh - 16, win.h1 + 22));
-    } else { WIN_BOX = [-99, -99, 0, 0]; GARLAND_AT = W('R', KIT.FI / 2, KIT.hh - 24); }
+      GARLAND_POS = { wall: win.side, u: (win.u0 + win.u1) / 2, h: Math.min(KIT.hh - 16, win.h1 + 22) };
+    } else { WIN_BOX = [-99, -99, 0, 0]; GARLAND_POS = { wall: 'R', u: KIT.FI / 2, h: KIT.hh - 24 }; }
+    GARLAND_AT = W(GARLAND_POS.wall, GARLAND_POS.u, GARLAND_POS.h);
     var du = door ? (door.u0 + door.u1) / 2 : 3.5 * C, dside = door ? door.side : 'L';
     KIT.door = door; KIT.win = win;
     DOOR_U = door && door.side === 'L' ? [door.u0 - 2, door.h1] : [9999, 0];
@@ -3334,7 +3345,7 @@
       AZ.ITEMS.forEach(function (it) {
         if (state.hidden.indexOf(it.id) >= 0) return;
         var p = state.pos[it.id];
-        if (it.corner) pos[it.id] = { corner: 1 };
+        if (it.corner || (p && p.corner)) pos[it.id] = { corner: 1 };   // 가랜드 처음 자리(창 위)
         else if (p && p.wall) pos[it.id] = { wall: p.wall, u: r1(p.u), h: r1(p.h) };
         else if (p && p.shelf != null) pos[it.id] = { shelf: p.shelf };
         else if (p && isFinite(p.i)) pos[it.id] = { i: r1(p.i), j: r1(p.j) };
@@ -3719,7 +3730,8 @@
     var tf = TOYOFF[it.id];
     if (tf && o === cur && view <= -2 && !editMode) { var tk = Math.min(1, (nowSec() - tf.t0) / 0.6), te = tk * (2 - tk); return { i: tf.fi + (tf.ti - tf.fi) * te, j: tf.fj + (tf.tj - tf.fj) * te }; }   // 생활감(12/11) — 놀다 밀린 장난감
     var p = storedPos(o, it);
-    if (p && !it.corner && p.shelf == null) return KIT && p.wall ? kitWallFix(p, it) : p;   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
+    if (p && !it.corner && !p.corner && p.shelf == null) return KIT && p.wall ? kitWallFix(p, it) : p;
+    if (it.winTop && GARLAND_POS) return kitWallFix(GARLAND_POS, it);   // 가랜드 처음 자리 = 창 위(12/13 벽 소품으로 — 옮기면 위 줄)   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
     // 12/11 가르시아 "아지트 최초에 들어오면 문 위에 명패가 걸리게 — 지금 위치가 살짝 어긋나 있어": 조각 방은 문 칸 가운데 바로 위(옮겨 둔 자리가 있으면 그대로)
     if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; return kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it); }
     return it.wall ? (KIT ? kitWallFix({ wall: it.wall, u: it.u, h: it.h }, it) : { wall: it.wall, u: it.u, h: it.h }) : { i: it.i, j: it.j };
@@ -4928,7 +4940,7 @@
     floorChips(); floorEditor(); zonePane();   // 바닥 색·재질(11/30) · 바닥 구역(12/10 모델하우스 편집)
     fillCurtains($('curtains'));
     vibePane();   // 방 분위기(12/12)
-    var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
+    var SKY_NAME = { '': '날씨·시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
     var sk = $('skies'); sk.innerHTML = '';
     (AZ.SKIES || []).forEach(function (k) {
@@ -5909,8 +5921,8 @@
   // ── 큰 탭·작은 탭(12/1 가르시아 "편집 영역 아래 작은 탭 — 강아지(강아지·역할) · 소품(아이템·머리장식) · 스킨(벽지·바닥·커튼)") ──
   // 창밖 풍경은 말에 없었지만 방 겉모습이라 스킨 맨 끝. 칸(pane-큰탭-작은탭)은 HTML에 있고, 고른 것만 보인다. 판을 닫아도 고른 탭은 이 화면에서 기억
   var EP_MAIN = [['dog', '강아지', [['dog', '강아지']].concat(DRAWER ? [['role', '역할']] : [])],   // 12/09 역할은 서랍 — 서랍 보기에서만
-    ['item', '소품', [['item', '아이템']].concat(DRAWER ? [['acc', '머리 장식']] : [])],   // 12/10 가르시아 "모자·리본·왕관도 일단 서랍" — 머리 장식은 서랍 보기에서만(고른 값 state.acc는 그대로 둠)
-    ['skin', '스킨', [['wall', '벽지'], ['floor', '바닥'], ['curtain', '커튼'], ['sky', '창밖'], ['vibe', '분위기']].concat(KIT ? [['open', '창·문']] : [])]];
+    ['item', '소품', [['item', '아이템']].concat(KIT ? [['open', '창·문']] : [], DRAWER ? [['acc', '머리 장식']] : [])],   // 12/13 가르시아 "창·문도 다른 에셋처럼 그림으로 보고 고르게" — [스킨]에서 [소품]으로   // 12/10 가르시아 "모자·리본·왕관도 일단 서랍" — 머리 장식은 서랍 보기에서만(고른 값 state.acc는 그대로 둠)
+    ['skin', '스킨', [['wall', '벽지'], ['floor', '바닥'], ['curtain', '커튼'], ['sky', '창밖'], ['vibe', '분위기']]]];
   var epMain = 'item', epSub = { dog: 'dog', item: 'item', skin: 'wall' };
   var EP_ICON = {   // 선 아이콘(우리가 그린 것 — 화면 글자색을 따른다)
     dog: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c-1.5-1-2-4-1-5 2 0 3.5 1.5 4 3"/><path d="M19 9c1.5-1 2-4 1-5-2 0-3.5 1.5-4 3"/><path d="M6 10c0-3 2.7-4.5 6-4.5S18 7 18 10v3c0 4-2.7 6.5-6 6.5S6 17 6 13z"/><circle cx="9.5" cy="11.5" r=".6"/><circle cx="14.5" cy="11.5" r=".6"/><path d="M11 15h2l-1 1.2z"/></svg>',
@@ -5938,7 +5950,7 @@
     var id = 'pane-' + epMain + '-' + epSub[epMain];
     Array.prototype.forEach.call(document.querySelectorAll('#ep-body .ep-pane'), function (p) { p.hidden = p.id !== id; });
     if (epMain === 'item' && epSub.item === 'acc') markShown(newOwned().accs);
-    if (id !== 'pane-skin-open') kitPick = null;
+    if (id !== 'pane-item-open') kitPick = null;
     if (id !== 'pane-skin-floor' && (zoneDraw || zoneSel >= 0)) { zoneDraw = false; zoneSel = -1; kick(); }
     fillEdit(); kitPane();
     var nav = $('ep-nav'), body = $('ep-body');
@@ -7678,11 +7690,43 @@
   function mid() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return { clientX: (a[0].x + a[1].x) / 2, clientY: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; }
   // 조각 방 창·문(12/06) — [스킨] [창·문]에서 종류를 고르고 벽 칸을 누르면 그 칸에(같은 종류를 다시 누르면 벽으로). 고르는 동안은 방 누르기가 이것만
   var kitPick = null, kitTapId = null;
+  // 창·문 고르는 칸 그림(12/13) — 받은 조각(오른쪽 벽용) 위에 유리 자리를 하늘색으로 칠하고 창 크기 차례대로 줄임(넓은 창은 두 칸이라 더 넓게). 한 번 만들면 기억
+  var kitThumbs = {};
+  function kitThumb(k) {
+    if (kitThumbs[k]) return kitThumbs[k];
+    var c = document.createElement('canvas'), H = 56;
+    if (k === 'wall') {   // 비우기 — 빈 벽 한 칸(평행사변형) + 점선
+      c.width = 40 * 2; c.height = H * 2; c.style.width = '40px'; c.style.height = H + 'px';
+      var g0 = c.getContext('2d'); g0.scale(2, 2); g0.fillStyle = 'rgba(160,130,100,.18)'; g0.strokeStyle = 'rgba(120,90,60,.7)'; g0.setLineDash([3, 3]); g0.lineWidth = 1.2;
+      g0.beginPath(); g0.moveTo(6, 14); g0.lineTo(34, 2); g0.lineTo(34, 42); g0.lineTo(6, 54); g0.closePath(); g0.fill(); g0.stroke();
+      return (kitThumbs[k] = c);
+    }
+    var K2 = KIT_KIND[k], nm = K2.p + '_R', o = kitPiece(nm);
+    if (!o || !o.im || (o.want === 2 && !o.gl)) { setTimeout(function () { if (!$('pane-item-open').hidden) kitPane(); }, 400); return null; }
+    var im = o.im, w = K2.door ? 30 : K2.n === 2 ? 64 : 34, sc = Math.min(w / im.width, (K2.door ? 60 : 50) / im.height), cw = Math.max(1, Math.round(im.width * sc)), ch = Math.max(1, Math.round(im.height * sc));
+    c.width = cw * 2; c.height = ch * 2; c.style.width = cw + 'px'; c.style.height = ch + 'px';
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    if (o.gl) {   // 유리 — 하늘색, 격자 창은 창살
+      var t = document.createElement('canvas'); t.width = c.width; t.height = c.height; var tg = t.getContext('2d');
+      tg.drawImage(o.gl, 0, 0, t.width, t.height); tg.globalCompositeOperation = 'source-in';
+      var gr = tg.createLinearGradient(0, 0, 0, t.height); gr.addColorStop(0, '#9fd0f0'); gr.addColorStop(1, '#dff1fb'); tg.fillStyle = gr; tg.fillRect(0, 0, t.width, t.height);
+      if (K2.bars) { tg.globalCompositeOperation = 'source-atop'; tg.strokeStyle = 'rgba(255,255,255,.95)'; tg.lineWidth = 3;
+        for (var a = 1; a < K2.bars[0]; a++) { var x = t.width * (0.12 + 0.76 * a / K2.bars[0]); tg.beginPath(); tg.moveTo(x, 0); tg.lineTo(x, t.height); tg.stroke(); }
+        for (var b2 = 1; b2 < K2.bars[1]; b2++) { var y = t.height * (0.1 + 0.8 * b2 / K2.bars[1]); tg.beginPath(); tg.moveTo(0, y + t.width * 0.25); tg.lineTo(t.width, y - t.width * 0.25); tg.stroke(); } }
+      g.drawImage(t, 0, 0);
+    }
+    g.drawImage(im, 0, 0, c.width, c.height);
+    return (kitThumbs[k] = c);
+  }
   function kitPane() {
-    var box = $('kit-kinds'); if (!KIT || !box || $('pane-skin-open').hidden) return;
-    box.innerHTML = '';
-    Object.keys(KIT_KIND).concat(['wall']).forEach(function (k) {
-      var b = el('button', 'slot', k === 'wall' ? '벽(비우기)' : KIT_KIND[k].nm); b.type = 'button'; b.setAttribute('aria-pressed', String(kitPick === k));
+    var box = $('kit-kinds'); if (!KIT || !box || $('pane-item-open').hidden) return;
+    box.innerHTML = ''; box.className = 'ep-grid kit-grid';
+    var used = {}; for (var sk in KIT.slot) used[KIT.slot[sk]] = 1;
+    Object.keys(KIT_KIND).concat(['wall']).forEach(function (k) {   // 12/13 — 글자 단추 대신 소품처럼 그림 칸(이름은 aria-label·title에만), 방에 있는 종류는 ✓
+      var nm = k === 'wall' ? '벽으로 비우기' : KIT_KIND[k].nm, b = el('button', 'stk wall kit-k' + (kitPick === k ? ' in-group' : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', String(kitPick === k)); b.setAttribute('aria-label', nm); b.title = nm;
+      var th = kitThumb(k); if (th) b.appendChild(th); else b.appendChild(el('span', 'kit-k-t', nm));
+      if (used[k]) { var ck = el('span', 'ck'); ck.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; b.appendChild(ck); }
       b.addEventListener('click', function () { kitPick = kitPick === k ? null : k; kitPane(); });
       box.appendChild(b);
     });
@@ -9163,7 +9207,27 @@
     var g = c.getContext('2d'); if (mir) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0, w, h);
     var a = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h), bot = new Int16Array(w).fill(-1);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 60) { on[y * w + x] = 1; bot[x] = y; }
-    return (navMasks[key] = { w: w, h: h, on: on, bot: bot, band: Math.max(5, Math.min(26, w * 0.3)) });
+    var band = Math.max(5, Math.min(26, w * 0.3)), lo = Math.max.apply(0, bot), cap = lo - Math.max(band, w * 0.55), pts = [];
+    for (x = 0; x < w; x++) {   // 12/13 바닥 자리 = 아래 띠 점들을 감싼 볼록 껍질 — 식탁 다리 사이·ㄱ자 안쪽처럼 상판에 얼굴이 가려지는 곳도 막음
+      if (bot[x] < 0) continue;
+      var y0 = Math.max(cap, bot[x] - band), top = -1;
+      for (y = Math.ceil(y0); y <= bot[x]; y++) if (on[y * w + x]) { top = y; break; }
+      if (top >= 0) { pts.push([x, top]); pts.push([x, bot[x]]); }
+    }
+    return (navMasks[key] = { w: w, h: h, on: on, bot: bot, band: band, hull: navHull(pts) });
+  }
+  function navHull(pts) {   // 볼록 껍질(시계 방향 꼭짓점)
+    if (pts.length < 3) return null;
+    pts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [];
+    pts.forEach(function (p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+    for (var k = pts.length - 1; k >= 0; k--) { var p = pts[k]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    lo.pop(); up.pop(); return lo.concat(up);
+  }
+  function inHull(H, x, y) {
+    if (!H) return false;
+    for (var k = 0, n = H.length; k < n; k++) { var a = H[k], b = H[(k + 1) % n]; if ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; }
+    return true;
   }
   function navBuild() {
     if (!cur || SHOP) return null;
@@ -9179,8 +9243,8 @@
       var f = P((ci + 0.5) * NAV_C, (cj + 0.5) * NAV_C);
       for (var k = 0; k < box.length; k++) {
         var o = box[k], x = Math.round(f.x - o.x0), y = Math.round(f.y - o.y0);
-        if (x < 0 || y < 0 || x >= o.m.w || y >= o.m.h || !o.m.on[y * o.m.w + x]) continue;
-        if (y >= o.m.bot[x] - o.m.band) { b[ci * nj + cj] = 1; break; }
+        if (x < 0 || y < 0 || x >= o.m.w || y >= o.m.h) continue;
+        if (inHull(o.m.hull, x, y) || (o.m.on[y * o.m.w + x] && y >= o.m.bot[x] - o.m.band)) { b[ci * nj + cj] = 1; break; }
       }
     }
     var d = new Uint8Array(b);   // 한 칸 넓힘(강아지 몸 폭)
