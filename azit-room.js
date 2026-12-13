@@ -734,6 +734,7 @@
         // 12/10 가르시아 "모델하우스 퀄리티 — 집마다 구조"(대표 방 기획): 집마다 창·문 자리·넓이(kit)·바닥·벽 색·커튼. 바닥·벽은 아래 CURTAINS 뒤에서 다듬음(그 규칙이 더 아래에 있어서)
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
+        sky: ['day', 'sunset', 'night', 'rain', 'snow'].indexOf(r.sky) >= 0 ? r.sky : '',   // 집마다 창밖(12/13) — '' = 받아 둔 날씨·시간 따라
         draft: r.draft ? 1 : 0 };
     }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
     // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
