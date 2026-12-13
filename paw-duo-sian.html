@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단짝 발바닥 — 시안</title>
+<!-- 12/13 가르시아 "단짝 발바닥 시안부터 만들어줘" — 기획 hq notes/petwalk-together-stars-plan.md 1단계.
+     가짜 데이터만(콩이·초코, 12월 14일부터). 아무것도 보내지 않고 앱 저장 값도 안 건드림.
+     - 산책 한 번 = 별 하나, 누가 걷든 다음 별이 켜짐(차례는 도안에 고정 — 발가락 위 넷 → 큰 젤리 위 → 큰 젤리 한 바퀴 → 발가락 왼쪽부터)
+     - 별은 지금 발바닥 도안(paw-constellation-data.js)의 윤곽 별을 듬성듬성 20개(또는 30개)
+     - 내 별 노랑 · 친구 별 흰빛(보는 사람마다 자기 별이 노랑) · 같은 날 둘 다 걸으면 그날 두 별 사이가 금빛으로 이어짐
+     - 친구 별을 누르면 꼬리 흔들기(하루 한 번) · 젤리 하나 다 차면 안에 별가루 · 다 차면 두 강아지 사진 한 장 → 다음 발바닥 -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05081a; color: #e6ecff; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; overflow: hidden; word-break: keep-all; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; cursor: pointer; }
+  canvas#cv { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: 12px 14px 6px; padding-top: max(12px, env(safe-area-inset-top)); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .tl { flex: 1; min-width: 0; }
+  .top h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  .top h1 small { font-size: 14px; font-weight: 700; color: #ffd66e; margin-left: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; font-size: 14px; color: #a9b8e6; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend i.me { background: #ffd46e; box-shadow: 0 0 8px rgba(255, 212, 110, .8); }
+  .legend i.fr { background: #eef3ff; box-shadow: 0 0 8px rgba(225, 235, 255, .8); }
+  .legend i.gh { border: 1px dashed #7d8bb8; width: 8px; height: 8px; }
+  .legend i.bd { width: 16px; height: 2px; border-radius: 1px; background: repeating-linear-gradient(90deg, #ffd66e 0 3px, transparent 3px 5px); }
+  .how { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #dfe6ff; border-radius: 999px; padding: 7px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+  .panel { position: fixed; left: 10px; right: 10px; bottom: 10px; bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(12, 18, 44, .84); border: 1px solid #2a3566; border-radius: 16px; padding: 10px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: 560px; margin: 0 auto; }
+  .row1 { display: flex; align-items: flex-start; gap: 8px; }
+  .big { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sub { font-size: 14px; color: #a9b8e6; margin-top: 2px; }
+  .day { margin-left: auto; text-align: right; font-size: 14px; color: #cfd8ff; font-weight: 700; white-space: nowrap; }
+  .day small { display: block; font-weight: 500; color: #8e9cc9; font-size: 14px; margin-top: 2px; }
+  .slots { display: flex; gap: 3px; margin: 9px 0 8px; }
+  .slots i { flex: 1; height: 8px; border-radius: 3px; background: #1d2752; position: relative; }
+  .slots i.me { background: #ffd46e; }
+  .slots i.fr { background: #e8eeff; }
+  .slots i.bond::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -5px; height: 2px; border-radius: 1px; background: #ffd66e; }
+  .btns { display: flex; gap: 6px; }
+  .btns button { flex: 1; border: 0; border-radius: 10px; padding: 11px 6px; font-size: 15px; font-weight: 700; background: #26315f; color: #e6ecff; white-space: nowrap; }
+  .btns button.me { background: #ffd46e; color: #2a2208; }
+  .btns button.fr { background: #e8eeff; color: #1b2550; }
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; font-size: 14px; color: #a9b8e6; }
+  .chip { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #cfd8ff; border-radius: 999px; padding: 6px 11px; font-size: 14px; }
+  .tg { display: inline-flex; gap: 4px; }
+  .tg button { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #cfd8ff; border-radius: 999px; padding: 5px 11px; font-size: 14px; }
+  .tg button.on { background: #ffe9a3; color: #2a2208; border-color: #ffe9a3; font-weight: 800; }
+  .sp { flex: 1; }
+
+  .toast { position: fixed; left: 50%; top: 60%; transform: translate(-50%, -6px); font-size: 18px; font-weight: 800; color: #ffe9a3; text-shadow: 0 0 16px rgba(255, 220, 120, .6), 0 1px 2px rgba(0, 0, 0, .6); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.big { font-size: 22px; }
+
+  /* 별 하나 카드 */
+  .card { position: fixed; left: 50%; top: calc(86px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); box-sizing: border-box; background: rgba(14, 21, 52, .94); border: 1px solid #3a4880; border-radius: 16px; padding: 12px 12px 12px 10px; display: flex; gap: 10px; align-items: flex-start; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
+  .card[hidden], .banner[hidden], .sheet[hidden], .over[hidden] { display: none; }
+  .card img { width: 52px; height: 62px; object-fit: contain; flex: none; }
+  .card .cb { flex: 1; min-width: 0; }
+  .card b { font-size: 16px; }
+  .card .cs { font-size: 14px; color: #a9b8e6; margin-top: 3px; }
+  .card .cs.gold { color: #ffd66e; }
+  .card .cx { border: 0; background: none; color: #8e9cc9; font-size: 22px; line-height: 1; padding: 0 4px; }
+  .card .wag { margin-top: 9px; border: 0; border-radius: 10px; padding: 9px 14px; font-size: 15px; font-weight: 800; background: #ffd46e; color: #2a2208; display: inline-flex; align-items: center; gap: 6px; }
+  .card .wag:disabled { background: #26315f; color: #a9b8e6; font-weight: 700; }
+  .card .wag svg { width: 18px; height: 18px; }
+  .wig { animation: wig .18s ease-in-out 0s 6 alternate; transform-origin: 50% 90%; }
+  @keyframes wig { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+
+  /* 꼬리 흔들기 받음 */
+  .banner { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translate(-50%, -140%); width: min(380px, calc(100vw - 20px)); box-sizing: border-box; background: #fff8e4; color: #2c2018; border-radius: 16px; padding: 10px 14px 10px 10px; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); transition: transform .45s cubic-bezier(.2, .9, .3, 1.1); z-index: 5; }
+  .banner.on { transform: translate(-50%, 0); }
+  .banner img { width: 46px; height: 54px; object-fit: contain; }
+  .banner b { font-size: 16px; display: block; }
+  .banner span { font-size: 14px; color: #6b5a48; }
+
+  /* 다 찬 판 */
+  .sheet { position: fixed; left: 10px; right: 10px; bottom: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; background: #0e1534; border: 1px solid #4a5a96; border-radius: 18px; padding: 14px; box-shadow: 0 -6px 30px rgba(0, 0, 0, .5); transform: translateY(120%); transition: transform .6s cubic-bezier(.2, .9, .3, 1); z-index: 4; }
+  .sheet.on { transform: translateY(0); }
+  .sheet h2 { margin: 0; font-size: 18px; font-weight: 800; color: #ffe9a3; }
+  .sheet p { margin: 4px 0 0; font-size: 14px; color: #a9b8e6; }
+  .sheet .sw { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+  .sheet .sw img { width: 96px; border-radius: 10px; border: 1px solid #3a4880; cursor: pointer; }
+  .sheet .sb { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .sheet .sb button { border: 0; border-radius: 10px; padding: 11px; font-size: 15px; font-weight: 800; }
+  .sheet .sb .y { background: #ffd46e; color: #2a2208; }
+  .sheet .sb .n { background: #26315f; color: #e6ecff; }
+
+  /* 겹친 판(사진·맺는 법) */
+  .over { position: fixed; inset: 0; background: #060a1e; z-index: 10; display: flex; flex-direction: column; }
+  .over .oh { display: flex; align-items: center; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top)); gap: 8px; }
+  .over .oh b { font-size: 17px; flex: 1; }
+  .over .oh button { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #dfe6ff; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 700; }
+  #photo .pv { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 14px 18px; min-height: 0; }
+  #photo .pv img { max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+
+  .phones { flex: none; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 18px 22px; align-items: flex-start; }
+  .ph { flex: none; width: 272px; scroll-snap-align: center; }
+  .ph .lab { font-size: 14px; color: #a9b8e6; margin: 0 0 7px 4px; font-weight: 700; }
+  .ph .lab em { font-style: normal; color: #ffd66e; margin-right: 4px; }
+  .scr { border-radius: 26px; border: 6px solid #1d2546; min-height: 470px; box-sizing: border-box; overflow: hidden; position: relative; }
+  .scr.app { background: #f6eedb; color: #2c2018; padding: 16px 14px; }
+  .scr.sky { background: radial-gradient(120% 80% at 50% 30%, #18245a, #070b22 70%); color: #e6ecff; padding: 16px 14px; }
+  .scr h3 { margin: 4px 0 12px; font-size: 18px; font-weight: 800; }
+  .fd { display: flex; gap: 10px; align-items: center; background: #fffaf0; border: 1px solid #e3d6b8; border-radius: 14px; padding: 10px; }
+  .fd img { width: 54px; height: 64px; object-fit: contain; }
+  .fd b { font-size: 16px; display: block; }
+  .fd span { font-size: 14px; color: #6b5a48; }
+  .ybtn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border: 2px solid #2c2018; background: #f2b52f; color: #2c2018; border-radius: 12px; padding: 11px; font-size: 16px; font-weight: 800; margin-top: 12px; }
+  .ybtn svg { width: 18px; height: 18px; fill: currentColor; }
+  .gbtn { width: 100%; border: 1px solid #c9b994; background: transparent; color: #4a3b2c; border-radius: 12px; padding: 10px; font-size: 15px; font-weight: 700; margin-top: 8px; }
+  .msheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fffaf0; border-top: 1px solid #e3d6b8; border-radius: 18px 18px 0 0; padding: 14px; box-shadow: 0 -6px 20px rgba(60, 40, 10, .12); }
+  .msheet b { font-size: 16px; display: block; }
+  .msheet p { margin: 6px 0 0; font-size: 14px; color: #5a4a3a; line-height: 1.45; }
+  .lock { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; font-size: 14px; color: #5a4a3a; line-height: 1.45; }
+  .lock svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+  .inv { background: #fffaf0; border: 1px solid #e3d6b8; border-radius: 16px; padding: 14px; text-align: center; margin-top: 60px; }
+  .inv img { width: 92px; height: 108px; object-fit: contain; }
+  .inv b { display: block; font-size: 17px; margin-top: 6px; }
+  .inv p { margin: 6px 0 0; font-size: 14px; color: #5a4a3a; }
+  .scr.sky canvas { display: block; width: 100%; aspect-ratio: 1; margin: 18px 0 8px; }
+  .scr.sky b { display: block; font-size: 17px; text-align: center; }
+  .scr.sky p { margin: 6px 0 0; font-size: 14px; color: #a9b8e6; text-align: center; }
+  .wt { background: radial-gradient(120% 90% at 50% 20%, #1c2a64, #0a1030 75%); color: #e6ecff; border-radius: 16px; padding: 12px; height: 190px; position: relative; }
+  .wt .wl { font-size: 14px; color: #a9b8e6; }
+  .wt .wn { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .wpaw { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .wpaw svg { width: 16px; height: 16px; fill: #ffd66e; filter: drop-shadow(0 0 4px rgba(255, 214, 110, .7)); }
+  .wpaw span { opacity: .75; } .wpaw b { font-size: 15px; font-weight: 800; }
+  .wpaw .duo { display: inline-flex; margin-left: 2px; }
+  .wpaw .duo img { width: 22px; height: 26px; object-fit: contain; }
+  .wt .mini { position: absolute; right: 12px; bottom: 10px; width: 92px; height: 92px; }
+  .note { font-size: 14px; color: #6b5a48; margin-top: 12px; line-height: 1.5; }
+  .skip { text-align: center; font-size: 14px; color: #8e9cc9; padding: 0 18px 14px; }
+  #howto { overflow-y: auto; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="top">
+  <div class="tl">
+    <h1 id="title">콩이 · 초코의 단짝 발바닥<small id="nth"></small></h1>
+    <div class="legend">
+      <span><i class="me"></i><span id="lg-me">콩이(나)</span></span>
+      <span><i class="fr"></i><span id="lg-fr">초코</span></span>
+      <span><i class="bd"></i>둘 다 걸은 날</span>
+      <span><i class="gh"></i>빈 별</span>
+    </div>
+  </div>
+  <button class="how" id="how" type="button">맺는 법 ›</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="card" id="card" hidden>
+  <img id="c-img" alt="">
+  <div class="cb">
+    <b id="c-t"></b>
+    <div class="cs" id="c-s"></div>
+    <div class="cs gold" id="c-g" hidden></div>
+    <button class="wag" id="c-wag" type="button" hidden></button>
+  </div>
+  <button class="cx" id="c-x" type="button" aria-label="닫기">×</button>
+</div>
+
+<div class="banner" id="banner" hidden role="status">
+  <img id="b-img" alt="">
+  <div><b id="b-t"></b><span id="b-s"></span></div>
+</div>
+
+<div class="panel" id="panel">
+  <div class="row1">
+    <div><div class="big" id="t1"></div><div class="sub" id="t2"></div></div>
+    <div class="day" id="day"></div>
+  </div>
+  <div class="slots" id="slots" aria-hidden="true"></div>
+  <div class="btns">
+    <button class="me" id="wa" type="button">콩이 산책</button>
+    <button class="fr" id="wb" type="button">초코 산책</button>
+    <button id="wab" type="button">둘 다</button>
+    <button id="next" type="button">다음 날 ›</button>
+  </div>
+  <div class="row">
+    <button class="chip" id="getwag" type="button">꼬리 흔들기 받기</button>
+    <button class="chip" id="fill" type="button">다 채우기</button>
+    <button class="chip" id="reset" type="button">처음부터</button>
+  </div>
+  <div class="row">보는 사람 <span class="tg" id="view"><button data-v="a" class="on" type="button">콩이</button><button data-v="b" type="button">초코</button></span>
+    <span class="sp"></span>별 <span class="tg" id="size"><button data-n="20" class="on" type="button">20</button><button data-n="30" type="button">30</button></span></div>
+</div>
+
+<div class="sheet" id="done" hidden>
+  <h2 id="d-t"></h2>
+  <p id="d-s"></p>
+  <div class="sw">
+    <img id="d-img" alt="두 강아지 사진 미리 보기">
+    <div class="sb">
+      <button class="y" id="d-photo" type="button">사진 크게 보기</button>
+      <button class="n" id="d-next" type="button">다음 발바닥</button>
+    </div>
+  </div>
+</div>
+
+<div class="over" id="photo" hidden>
+  <div class="oh"><b>다 채운 기념 사진</b><button id="p-x" type="button">닫기</button></div>
+  <div class="pv"><img id="p-img" alt="두 강아지와 다 채운 발바닥"></div>
+</div>
+
+<div class="over" id="howto" hidden>
+  <div class="oh"><b>단짝 발바닥 맺는 법</b><button id="h-x" type="button">닫기</button></div>
+  <div class="phones">
+    <div class="ph">
+      <div class="lab"><em>①</em>콩이 폰 — 만난 친구</div>
+      <div class="scr app">
+        <h3>만난 친구</h3>
+        <div class="fd"><img class="dg-b" alt=""><div><b class="nm-b">초코</b><span>토이 푸들 · 12월 12일 QR로 만남</span></div></div>
+        <button class="ybtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.2" rx="5.2" ry="4.3"/><ellipse cx="5.6" cy="10.6" rx="2.1" ry="2.6"/><ellipse cx="9.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="14.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="18.4" cy="10.6" rx="2.1" ry="2.6"/></svg>발바닥 같이 채우기</button>
+        <div class="msheet">
+          <b>초코와 발바닥을 같이 채울까요?</b>
+          <p>둘 중 누구든 5분 넘게 걸으면 별이 하나씩 켜져요.</p>
+          <div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="#2c2018"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#2c2018" stroke-width="2"/></svg><span>서로 보이는 건 그날 산책했는지(날짜·횟수)만이에요. 시간·길·위치는 안 보여요.</span></div>
+          <button class="ybtn" type="button">같이 채우자고 보내기</button>
+        </div>
+      </div>
+    </div>
+    <div class="ph">
+      <div class="lab"><em>②</em>초코 폰 — 받은 날</div>
+      <div class="scr app">
+        <div class="inv">
+          <img class="dg-a" alt="">
+          <b>콩이가 발바닥을 같이 채우재요</b>
+          <p>둘 중 누구든 걸으면 별이 하나씩 켜져요.</p>
+          <button class="ybtn" type="button">좋아요</button>
+          <button class="gbtn" type="button">다음에</button>
+        </div>
+        <p class="note">그만두고 싶으면 언제든 그만둘 수 있어요. 그때까지 켠 별은 둘 다에게 남아요.</p>
+      </div>
+    </div>
+    <div class="ph">
+      <div class="lab"><em>③</em>둘의 하늘 — 같은 발바닥</div>
+      <div class="scr sky">
+        <canvas id="h-paw" width="520" height="520"></canvas>
+        <b>콩이 · 초코의 단짝 발바닥이 생겼어요</b>
+        <p id="h-size">별 20개 · 둘이 일주일에 세 번씩 걸으면 약 3주</p>
+        <p>콩이 하늘에선 콩이 별이, 초코 하늘에선 초코 별이 노랑이에요.</p>
+      </div>
+    </div>
+    <div class="ph">
+      <div class="lab"><em>④</em>[산책] 탭 — 한 줄</div>
+      <div class="scr app">
+        <div class="wt">
+          <div class="wl">12월 기록</div>
+          <div class="wn">별 9개 · 걸은 날 7일</div>
+          <div class="wpaw"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.2" rx="5.2" ry="4.3"/><ellipse cx="5.6" cy="10.6" rx="2.1" ry="2.6"/><ellipse cx="9.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="14.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="18.4" cy="10.6" rx="2.1" ry="2.6"/></svg><span>단짝 발바닥</span><b id="h-n">8</b><span id="h-of">/ 20</span><span class="duo"><img class="dg-b" alt=""></span></div>
+          <canvas class="mini" id="h-mini" width="184" height="184"></canvas>
+        </div>
+        <p class="note">지금 [산책] 하늘의 '발바닥 별' 한 줄 자리. 누르면 하늘에서 발바닥 쪽을 올려다봐요.</p>
+        <p class="note">혼자 발바닥(95개 · 산책 한 번에 4개)과 어떻게 이을지는 정할 것 1·2.</p>
+      </div>
+    </div>
+  </div>
+  <div class="skip">옆으로 넘겨 보기</div>
+</div>
+
+<script src="site-config.js"></script>
+<script src="paw-constellation-data.js?v=2"></script>
+<script type="module">
+import * as THREE from './vendor/three/three.module.min.js';
+import { OrbitControls } from './vendor/three/OrbitControls.js';
+
+const PADS = window.WALSON_PAW.pads;
+const BRAND = (window.WALSON_CONFIG && window.WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+const SC = 24, CY = 0.06;
+// 가짜 단짝 — 콩이(포메) · 초코(토이 푸들)
+const DOG = { a: { name: '콩이', img: 'icons/soft/dex/pom.webp' }, b: { name: '초코', img: 'icons/soft/dex/poodle.webp' } };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const dDate = (d) => new Date(2026, 11, 14 + d);
+const md = (d) => { const x = dDate(d); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일'; };
+const mdw = (d) => md(d) + ' (' + WD[dDate(d).getDay()] + ')';
+const NTH = ['첫', '두', '세', '네', '다섯', '여섯', '일곱'];
+const nth = (k) => (NTH[k] || (k + 1)) + ' 번째';
+function bat(s) { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; }
+const ga = (n) => n + (bat(n) ? '이' : '가');
+const wa = (n) => n + (bat(n) ? '과' : '와');
+const $ = (id) => document.getElementById(id);
+
+// ── 도안 곡선(2D·3D 시안과 같은 Catmull-Rom) ──
+function loop(O, per) {
+  const n = O.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = O[(i - 1 + n) % n], p1 = O[i], p2 = O[(i + 1) % n], p3 = O[(i + 2) % n];
+    for (let j = 0; j < per; j++) {
+      const t = j / per, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  return out;
+}
+function edgeDist(curve, x, y) { let m = 9; for (const p of curve) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); return m; }
+function jit(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+const PER_SEG = 16;
+const GEO = {};   // pad id → { pad, curve, hIn, H }
+PADS.forEach((pad) => {
+  const curve = loop(pad.outline, PER_SEG), dIn = pad.inner.map((p) => edgeDist(curve, p[0], p[1]));
+  const R = Math.max(...dIn, 0.05), xs = curve.map((p) => p[0]);
+  GEO[pad.id] = { pad, curve, hIn: dIn.map((d) => Math.sqrt(Math.min(1, d / R))), H: (Math.max(...xs) - Math.min(...xs)) * 0.32 };
+});
+
+// ── 단짝 발바닥 한 장 ── 윤곽 별을 젤리마다 같은 간격으로 듬성듬성(맨 위 별부터, 좌우 같게)
+const MPER = { 20: { main: 8, toe: 3 }, 30: { main: 10, toe: 5 } };
+function pick(n, m) {
+  const out = [0];
+  for (let k = 1; k < m; k++) { const kk = k <= m / 2 ? k : m - k, v = Math.round(kk * n / m); out.push(k <= m / 2 ? v : (n - v) % n); }
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+const TOES = ['toeL', 'toeIL', 'toeIR', 'toeR'];
+function layout(S) {
+  const cfg = MPER[S], loops = {}, stars = [], key = {};
+  PADS.forEach((pad) => {
+    loops[pad.id] = pick(pad.outline.length, pad.id === 'main' ? cfg.main : cfg.toe);
+    loops[pad.id].forEach((oi, li) => {
+      const xy = pad.outline[oi], j = jit(oi * 7 + pad.id.length * 31, 3);
+      const st = { pad: pad.id, oi, li, xy, top: oi === 0, j, z: (pad.id === 'main' ? 0 : 0.05) + (j - 0.5) * 0.03 };
+      stars.push(st); key[pad.id + ':' + oi] = st;
+    });
+  });
+  // 켜지는 차례(고정): ① 발가락 맨 위 넷(왼쪽부터) → 큰 젤리 맨 위 = 별 5개면 발바닥 점 다섯
+  //  ② 큰 젤리 한 바퀴(펜으로 그리듯 이어서 — 같은 날 두 별은 대개 이웃)  ③ 발가락 하나씩 왼쪽부터(끝으로 갈수록 젤리가 자주 닫힘)
+  const seq = [];
+  TOES.concat('main').forEach((id) => seq.push(key[id + ':0']));
+  const rest = (id) => loops[id].slice(1).map((oi) => key[id + ':' + oi]);
+  // 큰 젤리는 오른쪽(방금 켠 오른쪽 발가락 쪽)부터 시계 방향 → 발가락은 왼쪽부터. 발가락마다 도는 방향은 16가지 중 건너뛰는 값이 가장 작은 것
+  rest('main').forEach((st) => seq.push(st));
+  let best = null;
+  for (let mask = 0; mask < 16; mask++) {
+    let prev = seq[seq.length - 1], cost = 0; const paths = [];
+    TOES.forEach((id, i) => { let r = rest(id); if (mask >> i & 1) r = r.slice().reverse(); cost += hop(prev.xy, r[0].xy); paths.push(r); prev = r[r.length - 1]; });
+    if (!best || cost < best.cost) best = { cost, paths };
+  }
+  best.paths.forEach((r) => r.forEach((st) => seq.push(st)));
+  seq.forEach((st, r) => { st.rank = r; st.size = (st.top ? 4.4 : 3.6) * (S === 30 ? 0.84 : 1) * (0.94 + st.j * 0.12); st.op = 0.86 + st.j * 0.12; });
+  return { S, loops, stars, seq, key };
+}
+const W = (x, y, z) => new THREE.Vector3(x * SC, (y - CY) * SC, z * SC);
+// 젤리 속인지(도안 곡선을 다각형으로)
+function inside(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function inPads(x, y) { return PADS.some((pad) => inside(x, y, GEO[pad.id].curve)); }
+function crossFrac(pts) { let k = 0; for (let i = 1; i < pts.length - 1; i++) if (inPads(pts[i][0], pts[i][1])) k++; return k / Math.max(1, pts.length - 2); }
+function hop(a, b) { const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return Math.hypot(a[0] - b[0], a[1] - b[1]) * (1 + 3 * crossFrac(pts)); }
+// 이웃 아닌 두 별 사이 별가루 다리: 살짝 휜 활 — 젤리 속을 덜 지나는 쪽으로(같으면 발바닥 바깥쪽)
+function bridgeCtrl(a, b) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+  let nx = -dy / len, ny = dx / len; if (nx * mx + ny * (my + 0.02) < 0) { nx = -nx; ny = -ny; }
+  const cand = [1, -1].map((sg) => { const q = [mx + sg * nx * len * 0.24, my + sg * ny * len * 0.24], pts = [];
+    for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1]]); }
+    return { q, f: crossFrac(pts) }; });
+  return (cand[1].f < cand[0].f - 0.05 ? cand[1] : cand[0]).q;
+}
+function bridgePts(a, b, q, cnt) { const out = []; for (let i = 1; i < cnt; i++) { const t = i / cnt, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1], Math.sin(t * Math.PI)]); } return out; }
+// 이웃한 두 별(같은 젤리) 사이 곡선 조각
+function arcPts(padId, oiA, oiB) {
+  const g = GEO[padId], n = g.pad.outline.length, C = g.curve, pts = [];
+  let steps = ((oiB - oiA + n) % n) * PER_SEG;
+  for (let k = 0; k <= steps; k++) { const c = C[(oiA * PER_SEG + k) % C.length]; pts.push(c); }
+  return pts;
+}
+function adjacent(Lo, a, b) {
+  if (a.pad !== b.pad) return null;
+  const L = Lo.loops[a.pad], m = L.length;
+  if ((a.li + 1) % m === b.li) return [a, b];
+  if ((b.li + 1) % m === a.li) return [b, a];
+  return null;
+}
+// 같은 날 둘 다 걸은 날: 그날 산책들(시간 차례라 별 번호가 붙어 있음) 중 처음으로 주인이 바뀌는 두 별
+function bondsOf(ws) {
+  const out = [];
+  let i = 0;
+  while (i < ws.length) {
+    let j = i; while (j + 1 < ws.length && ws[j + 1].day === ws[i].day) j++;
+    for (let r = i; r < j; r++) if (ws[r].who !== ws[r + 1].who) { out.push({ r, day: ws[i].day }); break; }
+    i = j + 1;
+  }
+  return out;
+}
+
+// ── 그림 ──
+function starTex(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, `rgba(${rgb},.5)`); gr.addColorStop(0.22, `rgba(${rgb},.16)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = `rgb(${rgb})`; g.beginPath(); const r = 24, k = 7;
+  g.moveTo(64, 64 - r); g.quadraticCurveTo(64 + k, 64 - k, 64 + r, 64); g.quadraticCurveTo(64 + k, 64 + k, 64, 64 + r);
+  g.quadraticCurveTo(64 - k, 64 + k, 64 - r, 64); g.quadraticCurveTo(64 - k, 64 - k, 64, 64 - r); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 5, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function dotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+}
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,226,150,.55)'); gr.addColorStop(0.35, 'rgba(255,214,120,.18)'); gr.addColorStop(1, 'rgba(255,214,120,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const RGB = { me: '255,212,110', fr: '236,242,255', ghost: '140,155,200' };
+const TX = { me: starTex(RGB.me), fr: starTex(RGB.fr), ghost: starTex(RGB.ghost), dot: dotTex(), glow: glowTex() };
+
+// ── 장면 ──
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05081a);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minAzimuthAngle = -0.7; controls.maxAzimuthAngle = 0.7; controls.minPolarAngle = 1.0; controls.maxPolarAngle = 2.15;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+let arT = 0, swing = 1;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(arT); });
+controls.addEventListener('end', () => { arT = setTimeout(() => { controls.autoRotate = true; }, 4000); });
+{ // 바탕 별
+  let s = 11; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const n = 1400, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const t = r() * Math.PI * 2, u = r() * 2 - 1, q = Math.sqrt(1 - u * u), R = 600 + r() * 300; a[i * 3] = R * q * Math.cos(t); a[i * 3 + 1] = R * u; a[i * 3 + 2] = R * q * Math.sin(t) - 250; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, map: TX.dot, transparent: true, depthWrite: false, color: 0xbfcaff, opacity: 0.55 })));
+}
+{ // 발바닥 둘레 보조 별
+  let s = 7; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const a = []; for (let i = 0; i < 46; i++) a.push(W(r() * 2.2 - 1.1, r() * 2.2 - 1.1 + CY, (r() - 0.5) * 0.3));
+  scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(a), new THREE.PointsMaterial({ size: 0.9, map: TX.dot, transparent: true, depthWrite: false, color: 0xdfe6ff, opacity: 0.5 })));
+}
+const MAT = {
+  segOn: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
+  segOff: new THREE.LineBasicMaterial({ color: 0x6a7aa8, transparent: true, opacity: 0.22, depthWrite: false }),
+  bond: new THREE.LineBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }),
+};
+const bondDotMat = () => new THREE.PointsMaterial({ size: 1.05, map: TX.dot, transparent: true, depthWrite: false, color: 0xffd877, opacity: 0.95, blending: THREE.AdditiveBlending });
+
+// ── 상태 ──
+// walks: 시간 차례 [{who:'a'|'b', day}] — 별 번호 = 그 발바닥 안 차례. 하루에 여러 번이면 그날 별이 붙어서 켜짐
+let S = 20, me = 'a', today = 6, archived = 0;
+let walks = [], wagGiven = {}, wagGot = {};   // wagGiven[day] = 그날 꼬리 흔든 별 번호(전체 차례), wagGot[전체 차례] = 받은 날
+const PRESET = [['a', 0], ['b', 0], ['a', 1], ['b', 2], ['a', 3], ['b', 3], ['b', 5], ['a', 6]];   // 12/14 둘 다 · 12/15 콩이 · 12/16 초코 · 12/17 둘 다 · 12/18 없음 · 12/19 초코 · 오늘 12/20 콩이
+function preset() { walks = PRESET.map(([who, day]) => ({ who, day })); today = 6; archived = 0; wagGiven = {}; wagGot = {}; }
+const fr = () => (me === 'a' ? 'b' : 'a');
+const nm = (w) => DOG[w].name;
+
+let LO = layout(S);
+let cur = null;            // 지금 발바닥 { group, spr:[rank], bonds, ... }
+const shelf = [];          // 다 채워 옆으로 옮긴 발바닥 [{ group, from, to, at, tick }]
+const anim = { fresh: {}, wig: {}, pulse: {}, bond: {}, pad: {}, sweep: 0, glow: 0, done: false };   // 시각(ms) — 별 번호·열쇠마다
+const parts = [];          // 꼬리 흔들기 별가루
+
+function pawWalks(k) { return walks.slice(k * S, k * S + S); }
+
+// 발바닥 하나를 그림(지금 것이면 별 그림을 남겨 두고 움직임을 붙임)
+function buildPaw(ws, opt) {
+  opt = opt || {};
+  const g = new THREE.Group(), n = ws.length, pk = opt.k == null ? archived : opt.k;
+  const col = (r) => (r >= n ? 'ghost' : ws[r].who === me ? 'me' : 'fr');
+  const spr = [];
+  LO.seq.forEach((st) => {
+    const on = st.rank < n, c = col(st.rank);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX[c], transparent: true, depthWrite: false, blending: on ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: on ? st.op : 0.4 }));
+    s.position.copy(W(st.xy[0], st.xy[1], st.z)); s.scale.setScalar(on ? st.size : st.size * 0.72);
+    s.visible = on || opt.ghost !== false; s.userData.st = st; g.add(s); spr[st.rank] = s;
+  });
+  // 윤곽선: 젤리마다 고른 별끼리 이웃한 곡선 조각
+  const bonds = bondsOf(ws), bondKey = {}, bridges = [];
+  bonds.forEach((b) => {
+    const A = LO.seq[b.r], B = LO.seq[b.r + 1], adj = adjacent(LO, A, B);
+    if (adj) bondKey[adj[0].pad + ':' + adj[0].oi] = b; else bridges.push({ b, A, B });
+  });
+  const on = [], off = [], bondSegs = [];
+  PADS.forEach((pad) => {
+    const L = LO.loops[pad.id], m = L.length;
+    for (let li = 0; li < m; li++) {
+      const A = LO.key[pad.id + ':' + L[li]], B = LO.key[pad.id + ':' + L[(li + 1) % m]];
+      const pts = arcPts(pad.id, A.oi, B.oi).map((c, k, arr) => W(c[0], c[1], A.z + (B.z - A.z) * k / (arr.length - 1)));
+      const lit = A.rank < n && B.rank < n, bk = bondKey[pad.id + ':' + A.oi];
+      if (lit && bk) bondSegs.push({ pts, b: bk }); else (lit ? on : off).push(pts);
+    }
+  });
+  const segGeo = (list) => { const v = []; list.forEach((pts) => { for (let k = 0; k < pts.length - 1; k++) v.push(pts[k], pts[k + 1]); }); return new THREE.BufferGeometry().setFromPoints(v); };
+  if (on.length) g.add(new THREE.LineSegments(segGeo(on), MAT.segOn));
+  if (off.length && opt.ghost !== false) g.add(new THREE.LineSegments(segGeo(off), MAT.segOff));
+  // 둘 다 걸은 날: 이웃이면 그 조각을 금빛 + 별가루, 아니면 두 별 사이에 별가루 다리(바깥으로 살짝 휜 활)
+  const grow = [];
+  bondSegs.forEach(({ pts, b }) => {
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), MAT.bond); g.add(line);
+    const dots = []; let acc = 0; for (let k = 1; k < pts.length; k++) { acc += pts[k].distanceTo(pts[k - 1]); if (acc > 1.15) { dots.push(pts[k].clone().add(new THREE.Vector3(0, 0, 0.2))); acc = 0; } }
+    const pg = new THREE.Points(new THREE.BufferGeometry().setFromPoints(dots.length ? dots : [pts[0]]), bondDotMat()); g.add(pg);
+    grow.push({ key: 'b' + pk + ':' + b.day, objs: [line, pg], counts: [pts.length, dots.length || 1] });
+  });
+  bridges.forEach(({ b, A, B }) => {
+    const q = bridgeCtrl(A.xy, B.xy), len = Math.hypot(A.xy[0] - B.xy[0], A.xy[1] - B.xy[1]) * SC, cnt = Math.max(7, Math.round(len / 1.0));
+    const trimmed = bridgePts(A.xy, B.xy, q, cnt).map(([x, y, h], i, arr) => W(x, y, A.z + (B.z - A.z) * (i + 1) / (arr.length + 1) + h * len * 0.006));
+    const pg = new THREE.Points(new THREE.BufferGeometry().setFromPoints(trimmed), bondDotMat()); g.add(pg);
+    grow.push({ key: 'b' + pk + ':' + b.day, objs: [pg], counts: [trimmed.length] });
+  });
+  // 다 찬 젤리: 안에 별가루(도안의 속 별 자리 — 쿠션처럼 가운데가 앞으로)
+  const dust = {};
+  PADS.forEach((pad) => {
+    const L = LO.loops[pad.id]; if (!L.every((oi) => LO.key[pad.id + ':' + oi].rank < n)) return;
+    const G0 = GEO[pad.id], pts = pad.inner.map((p, k) => W(p[0], p[1], G0.hIn[k] * G0.H * 0.55));
+    const pm = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ size: 1.1, map: TX.dot, transparent: true, depthWrite: false, color: 0xdfe8ff, opacity: 0.6, blending: THREE.AdditiveBlending }));
+    g.add(pm); dust[pad.id] = pm;
+  });
+  return { group: g, spr, ws, bonds, grow, dust, n };
+}
+
+const root = new THREE.Group(); scene.add(root);
+let glow = null;
+function rebuild() {
+  if (cur) { root.remove(cur.group); disposeGroup(cur.group); }
+  cur = buildPaw(pawWalks(archived));
+  root.add(cur.group);
+}
+function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== MAT.segOn && o.material !== MAT.segOff && o.material !== MAT.bond) { if (o.isPoints || o.isSprite) o.material.dispose(); } }); }
+
+// ── 글·판 ──
+function slotsHTML(ws, bonds) {
+  const bset = new Set(); bonds.forEach((b) => { bset.add(b.r); bset.add(b.r + 1); });
+  let h = ''; for (let r = 0; r < S; r++) { const w = ws[r]; h += '<i class="' + (w ? (w.who === me ? 'me' : 'fr') : '') + (bset.has(r) ? ' bond' : '') + '"></i>'; }
+  return h;
+}
+function jellies(n) { return PADS.filter((pad) => LO.loops[pad.id].every((oi) => LO.key[pad.id + ':' + oi].rank < n)).length; }
+function paint() {
+  const ws = cur.ws, n = ws.length;
+  $('title').firstChild.nodeValue = nm(me) + ' · ' + nm(fr()) + '의 단짝 발바닥';
+  $('nth').textContent = archived ? nth(archived) : '';
+  $('lg-me').textContent = nm(me) + '(나)'; $('lg-fr').textContent = nm(fr());
+  $('t1').textContent = '별 ' + n + ' / ' + S;
+  $('t2').textContent = (n >= S ? '다 채웠어요' : '젤리 ' + jellies(n) + ' / 5') + ' · 둘 다 걸은 날 ' + cur.bonds.length + '일';
+  const tw = (w) => walks.filter((x) => x.day === today && x.who === w).length;
+  $('day').innerHTML = mdw(today) + '<small>오늘 ' + nm('a') + ' ' + tw('a') + ' · ' + nm('b') + ' ' + tw('b') + '</small>';
+  $('slots').innerHTML = slotsHTML(ws, cur.bonds);
+  $('wa').textContent = nm('a') + ' 산책'; $('wb').textContent = nm('b') + ' 산책';
+  $('wa').className = me === 'a' ? 'me' : 'fr'; $('wb').className = me === 'b' ? 'me' : 'fr';
+}
+function toast(msg, big) {
+  const el = $('toast'), d = $('done'), c = $('card'), ref = !d.hidden && d.classList.contains('on') ? d : !c.hidden && c.style.bottom ? c : $('panel');
+  el.textContent = msg; el.classList.toggle('big', !!big); el.classList.add('on');
+  el.style.top = (ref.getBoundingClientRect().top - (big ? 50 : 44)) + 'px';
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), big ? 3000 : 2400);
+}
+
+// ── 산책 ──
+function walk(who, quiet) {
+  if (cur.n >= S) nextPaw();   // 다 찬 뒤 걸으면 다음 발바닥으로
+  const before = cur.n, jb = jellies(before), bb = cur.bonds.length;
+  walks.push({ who, day: today });
+  const now = performance.now();
+  rebuild();
+  anim.fresh[archived + ':' + before] = now;
+  const n = cur.n;
+  if (cur.bonds.length > bb) { const b = cur.bonds[cur.bonds.length - 1]; anim.bond['b' + archived + ':' + b.day] = now + 500; }
+  const ja = jellies(n);
+  if (ja > jb) PADS.forEach((pad) => { if (LO.loops[pad.id].every((oi) => LO.key[pad.id + ':' + oi].rank < n) && !LO.loops[pad.id].every((oi) => LO.key[pad.id + ':' + oi].rank < before)) anim.pad[archived + ':' + pad.id] = now + 300; });
+  paint();
+  if (quiet) return;
+  if (n >= S) return complete(now);
+  if (cur.bonds.length > bb) toast('오늘 둘 다 걸었어요 — 두 별이 이어졌어요');
+  else if (ja > jb) toast('젤리 하나 다 찼어요 ✦ ' + ja + ' / 5');
+  else toast(who === me ? '별 하나 켰어요 · ' + n + ' / ' + S : ga(nm(who)) + ' 별 하나 켰어요');
+}
+function complete(t0) {
+  anim.done = true;
+  const lag = Math.max(0, t0 - performance.now());
+  setTimeout(() => { anim.sweep = performance.now(); anim.glow = performance.now(); ensureGlow(); }, lag + 1100);
+  setTimeout(() => toast('단짝 발바닥을 다 채웠어요 ✦', true), lag + 1500);
+  setTimeout(showDone, lag + 3000);
+}
+function ensureGlow() {
+  if (!glow) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); glow.scale.setScalar(64); glow.position.set(0, 0, -3); }
+  if (!glow.parent) root.add(glow);
+}
+
+// 다 채운 판 · 사진
+let photoURL = '';
+function showDone() {
+  const ws = cur.ws; if (ws.length < S) return;
+  $('d-t').textContent = nth(archived) + ' 단짝 발바닥을 다 채웠어요';
+  $('d-s').textContent = md(ws[0].day) + ' – ' + md(ws[ws.length - 1].day) + ' · 산책 ' + S + '번 · 둘 다 걸은 날 ' + cur.bonds.length + '일';
+  drawCard(ws, cur.bonds).then((url) => { photoURL = url; $('d-img').src = url; });
+  const el = $('done'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+}
+function hideDone() { const el = $('done'); el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 600); }
+function nextPaw() {
+  hideDone();
+  if (cur.n < S) return;
+  // 다 찬 발바닥은 밝게 남은 채 옆 하늘로(작게), 가운데엔 흐린 새 발바닥
+  const done = buildPaw(cur.ws, { ghost: false });
+  shelf.push({ group: done.group, at: performance.now(), k: shelf.length });
+  done.grow.forEach((gr) => gr.objs.forEach((o) => o.geometry.setDrawRange(0, Infinity)));
+  scene.add(done.group);
+  if (glow && glow.parent) glow.parent.remove(glow);
+  anim.done = false; anim.sweep = 0; anim.glow = 0;
+  archived += 1;
+  rebuild(); paint();
+  toast(nth(archived) + ' 단짝 발바닥이 생겼어요');
+}
+function shelfAt(k) {
+  const wide = innerWidth / innerHeight > 0.8;
+  const T = wide ? [[-33, 9, 0, 0.36], [33, 9, 0, 0.36], [-33, -11, 0, 0.32], [33, -11, 0, 0.32]]
+                 : [[-10.5, 24.5, 0, 0.32], [10.5, 24.5, 0, 0.32], [-24, 22, -14, 0.28], [24, 22, -14, 0.28]];
+  const v = T[k % T.length]; return { x: v[0], y: v[1], z: v[2], s: v[3] };
+}
+
+// 기념 사진(1080×1350) — 다 채운 발바닥 + 두 강아지 + 날짜 + WALSON 두 줄. 위치·시간 없음
+const imgCache = {};
+function loadImg(src) { return imgCache[src] || (imgCache[src] = new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; })); }
+function drawPaw2D(g, ws, bonds, cx, cy, k, opt) {
+  opt = opt || {};
+  const n = ws.length, P = (xy) => [cx + xy[0] * k, cy - (xy[1] - CY) * k];
+  const bondR = new Set(bonds.map((b) => b.r));
+  PADS.forEach((pad) => {   // 윤곽선
+    const L = LO.loops[pad.id], m = L.length;
+    for (let li = 0; li < m; li++) {
+      const A = LO.key[pad.id + ':' + L[li]], B = LO.key[pad.id + ':' + L[(li + 1) % m]], lit = A.rank < n && B.rank < n;
+      if (!lit && opt.ghost === false) continue;
+      const isBond = lit && bonds.some((b) => { const adj = adjacent(LO, LO.seq[b.r], LO.seq[b.r + 1]); return adj && adj[0] === A; });
+      g.beginPath(); arcPts(pad.id, A.oi, B.oi).forEach((c, i) => { const p = P(c); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+      g.strokeStyle = isBond ? 'rgba(255,211,106,.95)' : lit ? 'rgba(250,238,196,.5)' : 'rgba(106,122,168,.35)';
+      g.lineWidth = (isBond ? 3.2 : lit ? 2 : 1.4) * k / 330; g.setLineDash(lit ? [] : [4 * k / 330, 5 * k / 330]); g.stroke();
+    }
+  });
+  g.setLineDash([]);
+  bonds.forEach((b) => {   // 이웃 아닌 두 별 사이 별가루 다리
+    const A = LO.seq[b.r], B = LO.seq[b.r + 1]; if (adjacent(LO, A, B)) return;
+    const q = bridgeCtrl(A.xy, B.xy), cnt = Math.max(7, Math.round(Math.hypot(A.xy[0] - B.xy[0], A.xy[1] - B.xy[1]) * SC / 1.0));
+    g.fillStyle = 'rgba(255,216,119,.95)';
+    bridgePts(A.xy, B.xy, q, cnt).forEach(([x, y]) => { const p = P([x, y]); g.beginPath(); g.arc(p[0], p[1], 2.4 * k / 330, 0, 7); g.fill(); });
+  });
+  PADS.forEach((pad) => {   // 다 찬 젤리 별가루
+    if (!LO.loops[pad.id].every((oi) => LO.key[pad.id + ':' + oi].rank < n)) return;
+    g.fillStyle = 'rgba(223,232,255,.55)'; pad.inner.forEach((p) => { const q = P(p); g.beginPath(); g.arc(q[0], q[1], 2.2 * k / 330, 0, 7); g.fill(); });
+  });
+  LO.seq.forEach((st) => {   // 별
+    const on = st.rank < n, rgb = on ? (ws[st.rank].who === me ? RGB.me : RGB.fr) : RGB.ghost, p = P(st.xy), U = st.size / SC * k;   // U = 3D 별 그림 한 장 크기(픽셀)
+    if (!on && opt.ghost === false) return;
+    const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], U * 0.5);
+    gr.addColorStop(0, `rgba(${rgb},${on ? 0.5 : 0.16})`); gr.addColorStop(0.22, `rgba(${rgb},${on ? 0.16 : 0.05})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], U * 0.5, 0, 7); g.fill();
+    g.fillStyle = on ? `rgb(${rgb})` : `rgba(${rgb},.55)`; g.beginPath(); const r = U * (on ? 0.19 : 0.13), q = r * 0.3;
+    g.moveTo(p[0], p[1] - r); g.quadraticCurveTo(p[0] + q, p[1] - q, p[0] + r, p[1]); g.quadraticCurveTo(p[0] + q, p[1] + q, p[0], p[1] + r);
+    g.quadraticCurveTo(p[0] - q, p[1] + q, p[0] - r, p[1]); g.quadraticCurveTo(p[0] - q, p[1] - q, p[0], p[1] - r); g.fill();
+    if (on) { g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], r * 0.22, 0, 7); g.fill(); }
+  });
+}
+async function drawCard(ws, bonds) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#0a1030'); bg.addColorStop(0.62, '#18245a'); bg.addColorStop(1, '#25306a');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+  let s = 5; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(220,228,255,${0.15 + r() * 0.45})`; g.beginPath(); g.arc(r() * 1080, r() * 900, 0.8 + r() * 1.8, 0, 7); g.fill(); }
+  const font = (w, px) => w + ' ' + px + 'px Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#ffe9a3'; g.font = font(800, 58); g.fillText(nth(archived) + ' 단짝 발바닥', 540, 110);
+  g.fillStyle = '#cdd7ff'; g.font = font(600, 38); g.fillText(nm(me) + ' · ' + nm(fr()), 540, 164);
+  drawPaw2D(g, ws, bonds, 540, 488, 320, { ghost: false });
+  // 두 강아지
+  const ims = await Promise.all([loadImg(DOG[me].img), loadImg(DOG[fr()].img)]);
+  const fl = g.createRadialGradient(540, 1110, 0, 540, 1110, 470); fl.addColorStop(0, 'rgba(255,222,150,.26)'); fl.addColorStop(1, 'rgba(255,222,150,0)');
+  g.fillStyle = fl; g.fillRect(0, 840, 1080, 510);
+  g.fillStyle = '#a9b8e6'; g.font = font(500, 30);
+  g.fillText(md(ws[0].day) + ' – ' + md(ws[ws.length - 1].day) + ' · 산책 ' + S + '번 · 둘 다 걸은 날 ' + bonds.length + '일', 540, 806);
+  [[ims[0], 336], [ims[1], 744]].forEach(([im, x]) => {
+    if (!im) return; const h = 300, w = im.width * h / im.height;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, 1150, w * 0.36, 15, 0, 0, 7); g.fill();
+    g.drawImage(im, x - w / 2, 1152 - h, w, h);
+  });
+  g.fillStyle = '#e6ecff'; g.font = font(700, 36); g.fillText(nm(me), 336, 1202); g.fillText(nm(fr()), 744, 1202);
+  g.fillStyle = '#ffffff'; g.font = font(800, 34); g.fillText(BRAND.name, 540, 1272);
+  g.fillStyle = '#c8d2f4'; g.font = font(500, 26); g.fillText(BRAND.tagline, 540, 1310);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+// ── 별 누르기 → 카드 · 꼬리 흔들기 ──
+let cardR = -1;
+function showCard(r) {
+  cardR = r; const ws = cur.ws, st = LO.seq[r], g = r + archived * S;
+  const bond = cur.bonds.find((b) => b.r === r || b.r + 1 === r);
+  $('c-g').hidden = true; $('c-wag').hidden = true;
+  if (r < ws.length) {
+    const w = ws[r];
+    $('c-img').src = DOG[w.who].img; $('c-img').classList.remove('wig');
+    $('c-t').textContent = nm(w.who) + '의 별' + (w.who === me ? ' · 내 별' : '');
+    $('c-s').textContent = md(w.day) + ' 산책 · ' + (r + 1) + '번째 별';
+    if (bond) { $('c-g').hidden = false; $('c-g').textContent = '이날 둘 다 걸었어요 ✦'; }
+    if (w.who === me && wagGot[g] != null) { $('c-g').hidden = false; $('c-g').textContent = ga(nm(fr())) + ' 꼬리를 흔들었어요'; }
+    if (w.who !== me) {
+      const given = wagGiven[today] != null;
+      $('c-wag').hidden = false; $('c-wag').disabled = given;
+      $('c-wag').innerHTML = given ? (wagGiven[today] === g ? '오늘 꼬리를 흔들었어요' : '꼬리 흔들기는 하루 한 번이에요') : TAIL_SVG + '꼬리 흔들기';
+    }
+  } else {
+    $('c-img').src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l2.2 6.2 6.6.2-5.2 4 1.9 6.4L12 16l-5.5 3.8 1.9-6.4-5.2-4 6.6-.2z" fill="none" stroke="#7d8bb8" stroke-width="1.2" stroke-dasharray="2 2"/></svg>');
+    $('c-t').textContent = (r + 1) + '번째 별';
+    $('c-s').textContent = r === ws.length ? '다음 산책에 켜질 별 — 둘 중 누구든' : '아직 비어 있어요';
+  }
+  const el = $('card'); el.hidden = false;
+  const sy = window.__duo.xy(r)[1], top = document.querySelector('.top').getBoundingClientRect().bottom, pt = $('panel').getBoundingClientRect().top;
+  if (sy < (top + pt) / 2) { el.style.top = 'auto'; el.style.bottom = (innerHeight - pt + 10) + 'px'; } else { el.style.top = ''; el.style.bottom = ''; }
+}
+const TAIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c4 0 6-2 7-5s3-6 7-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15.5 4.2l1.8-1.6M18.8 8.4l2.3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function hideCard() { $('card').hidden = true; cardR = -1; }
+$('c-x').onclick = hideCard;
+$('c-wag').onclick = () => {
+  if (cardR < 0) return; const g = cardR + archived * S;
+  wagGiven[today] = g; anim.wig[archived + ':' + cardR] = performance.now(); burst(cardR);
+  $('c-img').classList.remove('wig'); void $('c-img').offsetWidth; $('c-img').classList.add('wig');
+  showCard(cardR);
+  toast(nm(fr()) + '에게 꼬리를 흔들었어요');
+};
+function burst(r) {   // 꼬리 흔들기 별가루 — 별에서 위로 퍼짐
+  const s = cur.spr[r]; if (!s) return; const p = s.getWorldPosition(new THREE.Vector3());
+  for (let i = 0; i < 12; i++) {
+    const a = Math.PI * 2 * i / 12 + (jit(i, r) - 0.5) * 0.4, sp0 = 0.8 + jit(r, i) * 0.5, v = new THREE.Vector3(Math.cos(a) * sp0 * 1.25, Math.sin(a) * sp0 * 0.8, 0.1);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.me, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 }));
+    sp.position.copy(p); sp.scale.setScalar(2.2); scene.add(sp); parts.push({ sp, p0: p.clone(), dir: v.normalize(), t0: performance.now() });
+  }
+}
+// 받은 꼬리 흔들기(다음에 열면 보이는 것) — 가장 최근 내 별에
+function getWag() {
+  const ws = cur.ws; let r = -1; for (let i = ws.length - 1; i >= 0; i--) if (ws[i].who === me) { r = i; break; }
+  if (r >= 0) { wagGot[r + archived * S] = today; anim.wig[archived + ':' + r] = performance.now() + 500; anim.pulse[archived + ':' + r] = performance.now() + 500; }
+  $('b-img').src = DOG[fr()].img; $('b-t').textContent = ga(nm(fr())) + ' 꼬리를 흔들었어요';
+  $('b-s').textContent = r >= 0 ? md(ws[r].day) + ' ' + nm(me) + ' 별에' : '';
+  const el = $('banner'); el.hidden = false; $('b-img').classList.remove('wig');
+  requestAnimationFrame(() => { el.classList.add('on'); setTimeout(() => $('b-img').classList.add('wig'), 350); });
+  clearTimeout(getWag.t); getWag.t = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 500); }, 4200);
+}
+$('banner').onclick = () => { $('banner').classList.remove('on'); };
+
+// 누르기(끌기와 구분)
+let down = null;
+cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerup', (e) => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (moved > 8 || dt > 500) return;
+  let best = -1, bd = 34; const rect = cv.getBoundingClientRect(), v = new THREE.Vector3();
+  cur.spr.forEach((s, r) => { if (!s || !s.visible) return; s.getWorldPosition(v).project(camera); const x = (v.x + 1) / 2 * rect.width, y = (1 - v.y) / 2 * rect.height, d = Math.hypot(x - e.clientX, y - e.clientY); if (d < bd) { bd = d; best = r; } });
+  if (best >= 0) showCard(best); else hideCard();
+});
+
+// ── 단추 ──
+$('wa').onclick = () => { hideCard(); walk('a'); };
+$('wb').onclick = () => { hideCard(); walk('b'); };
+$('wab').onclick = () => { hideCard(); if (cur.n >= S) nextPaw(); walk('a', cur.n + 2 < S); if (cur.n < S) walk('b'); };
+$('next').onclick = () => { hideCard(); today += 1; paint(); toast(mdw(today)); };
+$('getwag').onclick = getWag;
+$('fill').onclick = () => {   // 남은 별을 며칠에 걸쳐 둘이 번갈아(가끔 둘 다)
+  hideCard(); if (cur.n >= S) nextPaw();
+  let s = 3 + walks.length; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const start = cur.n, before = jellies(start), now = performance.now();
+  while (pawWalks(archived).length < S) {
+    if (walks.length && walks[walks.length - 1].day === today) today += 1;
+    const x = r(); if (x < 0.36) { walks.push({ who: 'a', day: today }); if (pawWalks(archived).length < S) walks.push({ who: 'b', day: today }); }
+    else walks.push({ who: x < 0.68 ? 'a' : 'b', day: today });
+    if (r() < 0.2) today += 1;
+  }
+  rebuild();
+  for (let i = start; i < S; i++) anim.fresh[archived + ':' + i] = now + (i - start) * 140;
+  cur.bonds.forEach((b) => { if (b.r >= start - 1) anim.bond['b' + archived + ':' + b.day] = now + (b.r - start + 1) * 140 + 300; });
+  PADS.forEach((pad) => { const hi = Math.max(...LO.loops[pad.id].map((oi) => LO.key[pad.id + ':' + oi].rank)); if (hi >= start) anim.pad[archived + ':' + pad.id] = now + (hi - start) * 140 + 200; });
+  paint(); complete(now + (S - start) * 140);
+};
+$('reset').onclick = () => {
+  hideCard(); hideDone(); shelf.forEach((sh) => { scene.remove(sh.group); disposeGroup(sh.group); }); shelf.length = 0;
+  walks = []; today = 0; archived = 0; wagGiven = {}; wagGot = {}; anim.fresh = {}; anim.bond = {}; anim.pad = {}; anim.wig = {}; anim.pulse = {}; anim.done = false; anim.sweep = 0; anim.glow = 0;
+  if (glow && glow.parent) glow.parent.remove(glow);
+  rebuild(); paint(); toast('새 단짝 발바닥 — ' + mdw(today));
+};
+document.querySelectorAll('#view button').forEach((b) => b.onclick = () => {
+  me = b.dataset.v; document.querySelectorAll('#view button').forEach((x) => x.classList.toggle('on', x === b));
+  hideCard(); rebuild(); paint(); shelfRecolor();
+  toast(nm(me) + ' 하늘 — ' + nm(me) + ' 별이 노랑');
+});
+document.querySelectorAll('#size button').forEach((b) => b.onclick = () => {
+  const v = +b.dataset.n; if (v === S) return;
+  S = v; document.querySelectorAll('#size button').forEach((x) => x.classList.toggle('on', x === b));
+  LO = layout(S); hideCard(); hideDone(); shelf.forEach((sh) => { scene.remove(sh.group); disposeGroup(sh.group); }); shelf.length = 0;
+  preset(); anim.fresh = {}; anim.bond = {}; anim.pad = {}; anim.done = false; anim.sweep = 0; anim.glow = 0; if (glow && glow.parent) glow.parent.remove(glow);
+  rebuild(); paint(); toast('별 ' + S + '개 발바닥');
+});
+function shelfRecolor() {   // 보는 사람이 바뀌면 옆 하늘 발바닥도 색을 바꿔 다시
+  shelf.forEach((sh, k) => {
+    const done = buildPaw(pawWalks(k), { ghost: false }); done.grow.forEach((gr) => gr.objs.forEach((o) => o.geometry.setDrawRange(0, Infinity)));
+    done.group.position.copy(sh.group.position); done.group.scale.copy(sh.group.scale);
+    scene.remove(sh.group); disposeGroup(sh.group); sh.group = done.group; scene.add(done.group);
+  });
+}
+// 맺는 법 · 사진
+$('how').onclick = () => { $('howto').hidden = false; drawHowPaws(); };
+$('h-x').onclick = () => { $('howto').hidden = true; };
+$('d-photo').onclick = () => { $('p-img').src = photoURL || $('d-img').src; $('photo').hidden = false; };
+$('d-img').onclick = $('d-photo').onclick;
+$('p-x').onclick = () => { $('photo').hidden = true; };
+$('d-next').onclick = nextPaw;
+document.querySelectorAll('.dg-a').forEach((im) => { im.src = DOG.a.img; });
+document.querySelectorAll('.dg-b').forEach((im) => { im.src = DOG.b.img; });
+function drawHowPaws() {
+  const c = $('h-paw'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  drawPaw2D(g, [], [], 260, 270, 300, {});
+  const m = $('h-mini'), h = m.getContext('2d'); h.clearRect(0, 0, m.width, m.height);
+  const ws = cur.ws.length ? cur.ws : pawWalks(0);
+  drawPaw2D(h, ws, bondsOf(ws), 92, 96, 105, {});
+  $('h-n').textContent = String(ws.length); $('h-of').textContent = '/ ' + S;
+  $('h-size').textContent = '별 ' + S + '개 · 둘이 일주일에 세 번씩 걸으면 약 ' + Math.round(S / 6) + '주';
+}
+
+// ── 화면 맞춤(제목·판을 뺀 자리 가운데) ──
+function fit() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const topH = document.querySelector('.top').getBoundingClientRect().bottom, botH = h - $('panel').getBoundingClientRect().top;
+  const free = Math.max(200, h - topH - botH - 16), fov = 25 * Math.PI / 180;
+  const dW = 0.98 * SC / (Math.tan(fov) * camera.aspect), dH = 0.98 * SC / (Math.tan(fov) * free / h);
+  const d = Math.max(60, dW, dH);
+  camera.position.set(0, -d * 0.12, d); controls.target.set(0, 0, 0);
+  camera.setViewOffset(w, h, 0, (botH - topH) / 2, w, h);
+  controls.minDistance = d * 0.55; controls.maxDistance = d * 1.6;
+  camera.updateProjectionMatrix(); controls.update(); controls.saveState();
+}
+addEventListener('resize', fit);
+
+// ── 움직임 ──
+const ease = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
+function tick(t) {
+  if (controls.autoRotate) { const az = controls.getAzimuthalAngle(); if (az > 0.45) swing = -1; else if (az < -0.45) swing = 1; controls.autoRotateSpeed = 0.5 * swing; }
+  controls.update();
+  const n = cur.n;
+  cur.spr.forEach((s, r) => {
+    const st = s.userData.st, m = s.material, key = archived + ':' + r;
+    if (r >= n) { m.rotation = 0; return; }
+    let sc = st.size, op = st.op * (0.88 + 0.12 * Math.sin(t / 900 + st.j * 6.28));
+    const f = anim.fresh[key];
+    if (f !== undefined) {   // 새로 켜진 별: 커졌다 제자리
+      const k = (t - f) / 1100;
+      if (k < 0) op = 0; else if (k >= 1) delete anim.fresh[key]; else { const e = Math.sin(k * Math.PI); sc *= 1 + 1.6 * e; op = Math.min(1, st.op + 0.5 * e); }
+    }
+    const pd = anim.pad[archived + ':' + st.pad];
+    if (pd !== undefined) { const k = (t - pd) / 1400; if (k > 0 && k < 1) sc *= 1 + 0.6 * Math.sin(k * Math.PI); }
+    if (anim.sweep) { const k = (t - anim.sweep - r * 70) / 900; if (k > 0 && k < 1) { sc *= 1 + 0.9 * Math.sin(k * Math.PI); op = Math.min(1, op + 0.3); } }
+    const pu = anim.pulse[key];
+    if (pu !== undefined) { const k = (t - pu) / 1300; if (k >= 1) delete anim.pulse[key]; else if (k > 0) sc *= 1 + 0.9 * Math.sin(k * Math.PI); }
+    const wg = anim.wig[key]; m.rotation = 0;
+    if (wg !== undefined) { const k = (t - wg) / 1500; if (k >= 1) delete anim.wig[key]; else if (k > 0) { m.rotation = Math.sin((t - wg) / 75) * 0.55 * (1 - k); sc *= 1 + 0.35 * Math.sin(k * Math.PI); } }
+    s.scale.setScalar(sc); m.opacity = op;
+  });
+  cur.grow.forEach((gr) => {   // 둘 다 걸은 날 선: 내 별에서 친구 별로 자라남
+    const b0 = anim.bond[gr.key], k = b0 === undefined ? 1 : ease((t - b0) / 800);
+    gr.objs.forEach((o, i) => o.geometry.setDrawRange(0, Math.max(0, Math.round(gr.counts[i] * k)) || (k > 0 ? 1 : 0)));
+    gr.objs.forEach((o) => { o.visible = k > 0; if (o.isPoints) o.material.opacity = 0.75 + 0.2 * Math.sin(t / 500); });
+  });
+  Object.entries(cur.dust).forEach(([id, pm]) => { const pd = anim.pad[archived + ':' + id]; const k = pd === undefined ? 1 : ease((t - pd - 300) / 1400); pm.material.opacity = 0.55 * k * (0.85 + 0.15 * Math.sin(t / 700 + id.length)); });
+  if (glow && anim.glow) glow.material.opacity = 0.32 * ease((t - anim.glow) / 1600) * (0.9 + 0.1 * Math.sin(t / 900));
+  shelf.forEach((sh) => {   // 옆 하늘로 옮기기
+    const k = ease((t - sh.at) / 1400), to = shelfAt(sh.k);
+    sh.group.position.set(to.x * k, to.y * k, to.z * k); sh.group.scale.setScalar(1 + (to.s - 1) * k);
+  });
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i], k = (t - p.t0) / 1400;
+    if (k >= 1) { scene.remove(p.sp); p.sp.material.dispose(); parts.splice(i, 1); continue; }
+    p.sp.position.copy(p.p0).addScaledVector(p.dir, 6 * ease(k)); p.sp.material.opacity = 1 - k * k; p.sp.scale.setScalar(2.2 * (1 - 0.55 * k));
+  }
+  renderer.render(scene, camera); requestAnimationFrame(tick);
+}
+
+preset(); rebuild(); paint(); fit();
+requestAnimationFrame(tick);
+setTimeout(() => toast(ga(nm(fr())) + ' 켠 흰 별을 누르면 꼬리를 흔들 수 있어요'), 1600);
+window.__duo = { camera, controls, xy(r) { const s = cur.spr[r], v = s.getWorldPosition(new THREE.Vector3()).project(camera), R = cv.getBoundingClientRect(); return [(v.x + 1) / 2 * R.width, (1 - v.y) / 2 * R.height]; }, get state() { return { S, me, today, archived, walks: walks.slice(), n: cur.n, bonds: cur.bonds.slice() }; }, LO: () => LO };
+</script>
+</body>
+</html>
