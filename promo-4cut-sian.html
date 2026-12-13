@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>홍보 네컷 시안 — 사진 → 캐릭터 → 집 → 산책 풀옵션·자랑</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=block" rel="stylesheet">
+<style>
+  /* 12/13 가르시아 "인스타 공유로 해서 네컷 시안" — 그림은 카툰만(도트 안 씀). 문구는 site-config.js promo.four·brand */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #efe6d2; color: #2c2018; font-family: Pretendard, system-ui, -apple-system, sans-serif; word-break: keep-all; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 6px; }
+  p { font-size: 14px; line-height: 1.6; color: #5a4a3c; margin: 6px 0; }
+  #view { width: 100%; aspect-ratio: 1080 / 1350; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 20px rgba(60, 40, 20, .18); background: #f6eedb; }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button, label.btn { flex: 1; min-width: 140px; padding: 12px; border-radius: 10px; border: 2px solid #2c2018; background: #f2b52f; color: #2c2018; font: 700 15px Pretendard, system-ui, sans-serif; text-align: center; cursor: pointer; }
+  label.btn { background: #fff8e8; }
+  input[type=file] { display: none; }
+  a { color: #33427a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="sian.html">‹ 시안 모음</a></p>
+  <h1>홍보 네컷 — 인스타 공유용</h1>
+  <p>사진 찍고 → 캐릭터가 되고 → 집이 생기고 → 산책하면 풀옵션·자랑까지, 한 장에. 1080×1350(인스타 세로 게시물).</p>
+  <div id="view"></div>
+  <div class="row">
+    <label class="btn">첫 칸에 우리 개 사진 넣기<input type="file" id="pic" accept="image/*"></label>
+    <button id="save">그림 저장</button>
+  </div>
+  <p>넣은 사진은 이 화면에서만 그려요 — 어디로도 보내지 않아요.</p>
+</div>
+<script src="site-config.js"></script>
+<script src="device.js"></script>
+<script src="canvas-view.js"></script>
+<script src="save-image.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.WALSON_CONFIG || {}, B = C.brand || {}, F = (C.promo || {}).four || {};
+  var W = 1080, H = 1350;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  var INK = '#2c2018', CREAM = '#f6eedb', YEL = '#f2b52f', CARD = '#fffaf0';
+  var HAN = "'Black Han Sans', sans-serif", PRE = 'Pretendard, system-ui, sans-serif';
+
+  function load(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+  var img = {}, photo = null;
+
+  function rr(X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+  // 칸 안에 그림을 비율 지켜 담기(cover면 꽉 채워 자름)
+  function fit(im, X, Y, w, h, cover, ay) {
+    var k = cover ? Math.max(w / im.width, h / im.height) : Math.min(w / im.width, h / im.height);
+    var dw = im.width * k, dh = im.height * k;
+    x.drawImage(im, X + (w - dw) / 2, Y + (h - dh) * (ay == null ? .5 : ay), dw, dh);
+  }
+  function clipDo(X, Y, w, h, r, fn) { x.save(); rr(X, Y, w, h, r); x.clip(); fn(); x.restore(); }
+
+  function badge(n, X, Y) {
+    x.fillStyle = YEL; x.strokeStyle = INK; x.lineWidth = 4;
+    x.beginPath(); x.arc(X, Y, 30, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = INK; x.font = '40px ' + HAN; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(n, X, Y + 2);
+  }
+  function arrow(X, Y, dir) {   // 칸 사이 작은 화살표
+    x.save(); x.translate(X, Y); x.rotate(dir);
+    x.fillStyle = YEL; x.strokeStyle = INK; x.lineWidth = 4;
+    x.beginPath(); x.arc(0, 0, 26, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(-9, -11); x.lineTo(8, 0); x.lineTo(-9, 11); x.lineWidth = 6; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke();
+    x.restore();
+  }
+
+  function cell(i, X, Y, w, h) {
+    x.fillStyle = CARD; x.strokeStyle = INK; x.lineWidth = 5;
+    rr(X, Y, w, h, 28); x.fill(); x.stroke();
+    var pad = 22, capH = 78, ix = X + pad, iy = Y + pad, iw = w - pad * 2, ih = h - pad * 2 - capH;
+    [p1, p2, p3, p4][i](ix, iy, iw, ih);
+    x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle';
+    var t = (F.steps || [])[i] || '';
+    var size = 40; x.font = size + 'px ' + HAN;
+    while (x.measureText(t).width > w - 40 && size > 26) { size -= 2; x.font = size + 'px ' + HAN; }
+    x.fillText(t, X + w / 2, Y + h - pad - capH / 2 + 4);
+    badge(i + 1, X + 24, Y + 24);
+  }
+
+  // ① 사진 찍기 — 휴대폰 카메라 화면
+  function p1(X, Y, w, h) {
+    var pw = h * .62, ph = h, px = X + (w - pw) / 2;
+    x.fillStyle = INK; rr(px, Y, pw, ph, 30); x.fill();
+    var sx = px + 10, sy = Y + 10, sw = pw - 20, sh = ph - 20;
+    clipDo(sx, sy, sw, sh, 22, function () {
+      if (photo) fit(photo, sx, sy, sw, sh, true);
+      else {
+        var g = x.createLinearGradient(0, sy, 0, sy + sh); g.addColorStop(0, '#d9e7ee'); g.addColorStop(1, '#bfd3a8');
+        x.fillStyle = g; x.fillRect(sx, sy, sw, sh);
+        x.fillStyle = 'rgba(44,32,24,.55)'; x.font = '24px ' + PRE; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('우리 개 사진', sx + sw / 2, sy + sh / 2 - 14);
+        x.font = '18px ' + PRE; x.fillText('(진짜 사진 자리)', sx + sw / 2, sy + sh / 2 + 16);
+      }
+      // 초점 네모
+      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 4;
+      var fx = sx + sw * .2, fy = sy + sh * .25, fw = sw * .6, fh = sh * .45, L = 22;
+      [[fx, fy, 1, 1], [fx + fw, fy, -1, 1], [fx, fy + fh, 1, -1], [fx + fw, fy + fh, -1, -1]].forEach(function (c) {
+        x.beginPath(); x.moveTo(c[0] + L * c[2], c[1]); x.lineTo(c[0], c[1]); x.lineTo(c[0], c[1] + L * c[3]); x.stroke();
+      });
+      // 셔터
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(sx, sy + sh - 70, sw, 70);
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(sx + sw / 2, sy + sh - 35, 22, 0, 7); x.fill();
+      x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(sx + sw / 2, sy + sh - 35, 28, 0, 7); x.stroke();
+    });
+  }
+  // ② 캐릭터 — 카툰 견종 그림 + 반짝
+  function p2(X, Y, w, h) {
+    x.fillStyle = '#fbe7b0'; rr(X, Y, w, h, 18); x.fill();
+    if (img.dog) fit(img.dog, X + 10, Y + 10, w - 20, h - 20, false, .7);
+    spark(X + w * .16, Y + h * .22, 18); spark(X + w * .84, Y + h * .3, 14); spark(X + w * .8, Y + h * .78, 11);
+  }
+  function spark(X, Y, r) {
+    x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 3;
+    x.beginPath();
+    for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4, rr2 = k % 2 ? r * .38 : r; x.lineTo(X + Math.cos(a) * rr2, Y + Math.sin(a) * rr2); }
+    x.closePath(); x.fill(); x.stroke();
+  }
+  // ③ 빈 아지트
+  function p3(X, Y, w, h) {
+    clipDo(X, Y, w, h, 18, function () { x.fillStyle = '#efe4cc'; x.fillRect(X, Y, w, h); if (img.before) fit(img.before, X, Y, w, h, true, .55); });
+  }
+  // ④ 풀옵션 + SNS 게시물 틀(특정 서비스 로고는 안 씀)
+  function p4(X, Y, w, h) {
+    x.fillStyle = '#fff'; x.strokeStyle = 'rgba(44,32,24,.25)'; x.lineWidth = 2; rr(X, Y, w, h, 16); x.fill(); x.stroke();
+    var top = 50, bot = 78;
+    // 머리 줄
+    if (img.dog) { x.save(); x.beginPath(); x.arc(X + 30, Y + 26, 18, 0, 7); x.clip(); x.fillStyle = '#fbe7b0'; x.fill(); fit(img.dog, X + 8, Y + 6, 44, 50, false, .2); x.restore(); }
+    x.strokeStyle = YEL; x.lineWidth = 3; x.beginPath(); x.arc(X + 30, Y + 26, 20, 0, 7); x.stroke();
+    x.fillStyle = INK; x.font = '700 20px ' + PRE; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText('우리 개 아지트', X + 58, Y + 26);
+    x.fillStyle = 'rgba(44,32,24,.5)'; x.fillText('···', X + w - 44, Y + 22);
+    clipDo(X, Y + top, w, h - top - bot, 0, function () { if (img.after) fit(img.after, X, Y + top, w, h - top - bot, true, .5); });
+    // 아래 줄: 하트·말풍선·보내기
+    var by = Y + h - bot + 24;
+    heart(X + 26, by, 13);
+    x.strokeStyle = INK; x.lineWidth = 3;
+    x.beginPath(); x.arc(X + 70, by, 12, .6, Math.PI * 2 + .2); x.lineTo(X + 82, by + 13); x.closePath(); x.stroke();
+    x.beginPath(); x.moveTo(X + 100, by - 10); x.lineTo(X + 126, by - 10); x.lineTo(X + 112, by + 12); x.closePath(); x.stroke();
+    x.fillStyle = INK; x.font = '700 17px ' + PRE; x.textAlign = 'left';
+    x.fillText('좋아요 128개', X + 12, by + 34);
+  }
+  function heart(X, Y, s) {
+    x.fillStyle = '#e0526e'; x.beginPath();
+    x.moveTo(X, Y + s * .9);
+    x.bezierCurveTo(X - s * 1.6, Y - s * .1, X - s * .7, Y - s * 1.3, X, Y - s * .4);
+    x.bezierCurveTo(X + s * .7, Y - s * 1.3, X + s * 1.6, Y - s * .1, X, Y + s * .9);
+    x.fill();
+  }
+
+  function draw() {
+    x.fillStyle = CREAM; x.fillRect(0, 0, W, H);
+    // 종이 점
+    x.fillStyle = 'rgba(44,32,24,.05)';
+    for (var yy = 18; yy < H; yy += 36) for (var xx = (yy / 36 % 2) * 18 + 18; xx < W; xx += 36) { x.beginPath(); x.arc(xx, yy, 2.2, 0, 7); x.fill(); }
+    // 제목
+    var hk = F.hook || ['', ''];
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = INK;
+    x.font = '56px ' + HAN; x.fillText(hk[0], W / 2, 92);
+    x.font = '84px ' + HAN;
+    var t2 = hk[1], tw = x.measureText(t2).width;
+    x.fillStyle = YEL; rr(W / 2 - tw / 2 - 20, 116, tw + 40, 30, 10); x.fill();
+    x.fillStyle = INK; x.fillText(t2, W / 2, 182);
+    // 네 칸
+    var gx = 40, gy = 222, gap = 30, cw = (W - gx * 2 - gap) / 2, ch = 486;
+    cell(0, gx, gy, cw, ch); cell(1, gx + cw + gap, gy, cw, ch);
+    cell(2, gx, gy + ch + gap, cw, ch); cell(3, gx + cw + gap, gy + ch + gap, cw, ch);
+    arrow(W / 2, gy + ch / 2, 0);
+    arrow(W / 2, gy + ch + gap + ch / 2, 0);
+    // 필수 두 줄(brand)
+    var by = gy + ch * 2 + gap + 62;
+    x.fillStyle = INK; x.font = '44px ' + HAN; x.fillText(B.name || 'WALSON', W / 2, by);
+    x.font = '600 26px ' + PRE; x.fillStyle = 'rgba(44,32,24,.75)'; x.fillText(B.tagline || '', W / 2, by + 40);
+    WalsonView.show(document.getElementById('view'), cv);
+  }
+
+  Promise.all([
+    // 구글 글꼴은 글자 묶음별로 나눠 받아서, 쓸 글자를 다 넘겨야 빠짐없이 받는다
+    document.fonts.load('84px "Black Han Sans"', (F.hook || []).join('') + (F.steps || []).join('') + (B.name || '') + '0123456789').catch(function () {}),
+    load('icons/soft/dex/beagle.webp').then(function (i) { img.dog = i; }),
+    load('_print/logo/og-before.png').then(function (i) { img.before = i; }),
+    load('_print/logo/og-after.png').then(function (i) { img.after = i; })
+  ]).then(draw);
+
+  document.getElementById('pic').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var u = URL.createObjectURL(f);
+    load(u).then(function (i) { photo = i; draw(); URL.revokeObjectURL(u); });
+  });
+  document.getElementById('save').addEventListener('click', function () {
+    cv.toBlob(function (b) { WalsonSave.download(b, 'walson-4cut.png'); }, 'image/png');
+  });
+  window.__4cut = { cv: cv, draw: draw };
+})();
+</script>
+</body>
+</html>
