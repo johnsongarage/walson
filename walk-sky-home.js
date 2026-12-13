@@ -71,9 +71,11 @@
   var ink = sk.dark ? '#f3ecd9' : '#1d2440', glass = sk.dark ? 'rgba(20,24,60,.42)' : 'rgba(255,255,255,.55)', glassB = sk.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.7)';
   var css = document.createElement('style');
   css.textContent =
-    'body.wsh-on{padding-bottom:0 !important;background:rgb(' + sk.bot + ');}' +
+    // 12/13 가르시아 "12월 기록 글씨가 위로 밀려 위아래로 조금 스크롤" — body 위 여백(18px)만큼 하늘이 내려가 아래 '12월 기록'이 버튼 판에 붙고 화면이 넘쳤다: 위 여백 0, 탭 화면은 스크롤 없이(서랍은 제 안에서 스크롤)
+    'body.wsh-on{padding-top:0 !important;padding-bottom:0 !important;background:rgb(' + sk.bot + ');}' +
+    'html.wsh-lock,html.wsh-lock body{overflow:hidden;overscroll-behavior:none;}' +
     'body.wsh-on #today,body.wsh-on #summary .skyhome{display:none !important;}' +
-    '.wsh{position:relative;height:100vh;height:100dvh;min-height:560px;overflow:hidden;color:' + ink + ';--glass:' + glass + ';--glassB:' + glassB + ';-webkit-tap-highlight-color:transparent;}' +
+    '.wsh{position:relative;height:100vh;height:100dvh;min-height:480px;overflow:hidden;color:' + ink + ';--glass:' + glass + ';--glassB:' + glassB + ';-webkit-tap-highlight-color:transparent;}' +
     '.wsh > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;}' +
     '.wsh .who{position:absolute;left:0;right:0;top:0;margin:0 !important;padding:calc(18px + env(safe-area-inset-top, 0px)) 18px 0 !important;background:none !important;border:0 !important;box-shadow:none !important;display:flex;align-items:center;justify-content:space-between;z-index:2;}' +
     '.wsh .who .who-h{color:' + ink + ' !important;margin:0;}' +
@@ -115,7 +117,7 @@
     'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{color:' + ink + ';opacity:.85;}' +
     '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}';
   document.head.appendChild(css);
-  document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky');
+  document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky', 'wsh-lock');
 
   // ── 판 짓기 ──
   var hero = document.createElement('section');
@@ -203,7 +205,7 @@
   var reg = document.getElementById('td-reg');
   if (reg && !reg.hidden) { var r2 = document.createElement('a'); r2.className = 'wsh-reg'; r2.href = reg.getAttribute('href') || 'start.html'; r2.textContent = '우리 강아지 등록하기 ›'; hero.appendChild(r2); }
   // 이번 주 + 버튼 — index.html이 그린 #wk·#go-btn·#after-btn을 읽음
-  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="#c98a12" stroke-width=".8"/></svg>';
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.2 6.6 7.5 9.5-5.3 2.9-6.9 4.9-7.5 9.5-.6-4.6-2.2-6.6-7.5-9.5 5.3-2.9 6.9-4.9 7.5-9.5z" fill="#ffd66e" stroke="' + (sk.dark ? '#c98a12' : '#9a6206') + '" stroke-width="' + (sk.dark ? '.8' : '1.7') + '"/></svg>';   // 12/12 밝은 하늘 유리 판 위에선 옅은 별이 묻혀 테를 진하게
   var DN = ['월', '화', '수', '목', '금', '토', '일'];
   var q = document.createElement('div'); q.className = 'wsh-q';
   var wkEl = document.createElement('div'); wkEl.className = 'wsh-wk'; wkEl.setAttribute('aria-label', '이번 주');
@@ -243,8 +245,10 @@
   var HOWL0 = REVEAL ? FILL_END + 1300 - 3000 : T0;   // ⑦ 처음 완성을 보는 날은 별이 다 켜지고 곧 아우   // 켜지는 차례는 이 세션 처음 볼 때(또는 별이 늘었을 때)만
 
   // 그림자 강아지 — 공용 옆모습 그림자(임시: 비글 카툰 옆모습을 그림자로 — 받은 그림이 오면 바꿔 끼움)
+  // 12/12 가르시아 "산책 아우 강아지 일단 내려줘" — 그림자 강아지·아우·혼잣말·별자리가 답하는 빛은 서랍 보기에서만(코드는 그대로)
+  var HOWL_ON = !!(window.WalsonDrawer && WalsonDrawer.on());
   var SIT = new Image(), STAND = new Image(), SHADOW = {};
-  SIT.src = 'icons/walk-home/howl_sit.png'; STAND.src = 'icons/walk-home/howl_stand.png';
+  if (HOWL_ON) { SIT.src = 'icons/walk-home/howl_sit.png'; STAND.src = 'icons/walk-home/howl_stand.png'; }
   var HEAD = { box: [0, 0, .5, .44], neck: [.36, .38], mouth: [.03, .33], up: .85 }, HOWL_MS = 24000;
   var QUIP = ['오늘도 산책 데리고 나갈 우리 주인 최고', '신발 소리 나면 바로 문 앞이야', '목줄… 어디 뒀더라', '어제 그 전봇대, 아직 내 냄새 있을까',
     '간식 주머니 챙기는 거 다 봤어', '주인 손은 언제나 따뜻해', '비 와도 난 괜찮은데', '오늘은 공원 쪽으로 가 볼까', '킁킁은 천천히 해야 제맛이지', '나 오늘 꼬리 컨디션 좋아'];
@@ -258,7 +262,7 @@
   function sm(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
   var howlOc = document.createElement('canvas');
   function howl(g, t, W, H, Q, target, qTop) {
-    if (!SIT.naturalWidth || !STAND.naturalWidth) return;
+    if (!HOWL_ON || !SIT.naturalWidth || !STAND.naturalWidth) return;
     var he = t - HOWL0 - 3000, n = REDUCE ? 0 : Math.floor(he / HOWL_MS), ht = REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS;
     var up = ht < 450 ? sm(ht / 450) : ht < 4300 ? 1 : ht < 4750 ? 1 - sm((ht - 4300) / 450) : 0;
     var hd = ht < 650 ? 0 : ht < 950 ? sm((ht - 650) / 300) : ht < 3000 ? 1 : ht < 3350 ? 1 - sm((ht - 3000) / 350) : 0;
@@ -394,7 +398,7 @@
     }
     g.restore();
   }
-  function howlAt(t) { var he = t - HOWL0 - 3000; return REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS; }
+  function howlAt(t) { if (!HOWL_ON) return 9e9; var he = t - HOWL0 - 3000; return REDUCE || he < 0 ? 9e9 : (he % HOWL_MS + HOWL_MS) % HOWL_MS; }
   // 은하수(25일) — 한 번 그려 두고 다시 씀
   var GAL = null;
   function galaxyCv(W, H, cx, cy) {

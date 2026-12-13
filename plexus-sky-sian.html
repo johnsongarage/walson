@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별자리 채우기 — 3D 시안</title>
+<!-- 12/13 가르시아 "저 사진이 하늘에 샘플로 떠 있어서 산책을 했을 때 저걸 완성시킬 수 있다고 로드맵으로 보여 주면 · 3D 화면에서 촘촘하게 구현한 샘플 · 30일 제약이 아니더라도 · 내가 할 때마다 채워 나갈 수 있는 에셋을 골라"
+     시안만 — 앱 저장 값을 읽거나 쓰지 않는다. 기획은 hq notes/constellation-monthly-shape-plan.md -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05081a; color: #e6ecff; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; overflow: hidden; word-break: keep-all; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: 14px 16px 8px; padding-top: max(14px, env(safe-area-inset-top)); pointer-events: none; }
+  .top h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  .top p { margin: 4px 0 0; font-size: 14px; color: #9fb0e0; }
+  .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
+  .chips button { flex: none; border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #cfd8ff; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; }
+  .chips button.on { background: #ffe9a3; color: #2a2208; border-color: #ffe9a3; font-weight: 800; }
+  .panel { position: fixed; left: 12px; right: 12px; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(12, 18, 44, .82); border: 1px solid #2a3566; border-radius: 16px; padding: 12px 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .big { font-size: 17px; font-weight: 800; }
+  .sub { font-size: 14px; color: #9fb0e0; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; background: #1d2752; margin: 10px 0; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7fb2ff, #ffe9a3); transition: width .6s; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btns button { border: 0; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; font-weight: 700; background: #26315f; color: #e6ecff; }
+  .btns button.main { background: #ffe9a3; color: #2a2208; flex: 1; }
+  label.tg { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #9fb0e0; margin-left: auto; }
+  input[type=range] { width: 100%; margin-top: 8px; }
+  .done { position: fixed; left: 50%; top: 23%; transform: translate(-50%, -50%) scale(.9); font-size: 22px; font-weight: 800; color: #ffe9a3; text-shadow: 0 0 18px rgba(255, 220, 120, .7); opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; text-align: center; }
+  .done.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="top">
+  <h1>별자리 채우기 · 3D 시안</h1>
+  <p>흐린 별자리가 목표 — 산책할 때마다 점이 켜져요</p>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="done" id="done">별자리 완성 ✦</div>
+<div class="panel">
+  <div class="row">
+    <div>
+      <div class="big" id="t1">산책 0번</div>
+      <div class="sub" id="t2"></div>
+    </div>
+    <label class="tg"><input type="checkbox" id="ghost" checked> 목표 보이기</label>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="btns">
+    <button class="main" id="walk">산책 다녀오기 +1</button>
+    <button id="walk5">+5</button>
+    <button id="reset">처음부터</button>
+  </div>
+  <input type="range" id="slider" min="0" max="40" value="0" aria-label="산책 횟수">
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three/three.module.min.js';
+import { OrbitControls } from './vendor/three/OrbitControls.js';
+
+// ── 모양 — 안에 있는지 판정(x, y는 -1~1, 위가 +) 또는 그림 알파 ──
+const SHAPES = [
+  { id: 'paw', name: '발바닥', per: 9, inside: (x, y) => {
+      const e = (cx, cy, rx, ry, a) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy, u = dx * c + dy * s, v = -dx * s + dy * c; return (u * u) / (rx * rx) + (v * v) / (ry * ry) <= 1; };
+      return e(-0.62, 0.28, 0.17, 0.24, 0.35) || e(-0.24, 0.66, 0.19, 0.26, 0.12) || e(0.24, 0.66, 0.19, 0.26, -0.12) || e(0.62, 0.28, 0.17, 0.24, -0.35)
+        || e(0, -0.33, 0.5, 0.4, 0) || e(-0.26, -0.52, 0.3, 0.26, 0) || e(0.26, -0.52, 0.3, 0.26, 0) || e(0, -0.08, 0.32, 0.22, 0);
+    } },
+  { id: 'bone', name: '뼈다귀', per: 8, inside: (x, y) => {
+      const c = (cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+      const a = -0.45, u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a);
+      const cc = (cu, cv, r) => (u - cu) ** 2 + (v - cv) ** 2 <= r * r;
+      return (Math.abs(u) <= 0.72 && Math.abs(v) <= 0.15) || cc(-0.78, 0.16, 0.2) || cc(-0.78, -0.16, 0.2) || cc(0.78, 0.16, 0.2) || cc(0.78, -0.16, 0.2) || (c(9, 9, 0));
+    } },
+  { id: 'heart', name: '하트', per: 8, inside: (x, y) => { const X = x * 1.15, Y = y * 1.15 + 0.15; return (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 <= 0; } },
+  { id: 'pom_walk', name: '걷는 포메', per: 10, img: 'icons/soft/pom/walk6/2.webp' },
+  { id: 'pom_sit', name: '앉은 포메', per: 10, img: 'icons/soft/dex/pom.webp' },
+  { id: 'pom_sleep', name: '자는 포메', per: 9, img: 'icons/soft/pom/pose9/sleep.webp' },
+  { id: 'golden', name: '골든 걷기', per: 11, img: 'icons/soft/golden/walk6/2.webp' },
+];
+
+// 그림 알파 → 안쪽 판정(그림 가로세로 비율 유지, 긴 쪽을 -1~1에)
+function maskOf(src) {
+  return new Promise((ok) => {
+    const im = new Image(); im.onload = () => {
+      const N = 160, k = N / Math.max(im.width, im.height), w = Math.round(im.width * k), h = Math.round(im.height * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      ok((x, y) => { const px = Math.floor((x + 1) / 2 * N - (N - w) / 2), py = Math.floor((1 - y) / 2 * N - (N - h) / 2);
+        if (px < 0 || py < 0 || px >= w || py >= h) return false; return d[(py * w + px) * 4 + 3] > 110; });
+    };
+    im.onerror = () => ok(() => false); im.src = src;
+  });
+}
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// 고르게 흩은 점(지터 격자) + 가장자리 점 → 가까운 점끼리 이어 그물
+function build(inside, seed) {
+  const r = rng(seed), S = 0.085, pts = [];
+  for (let y = -1; y <= 1; y += S) for (let x = -1; x <= 1; x += S) {
+    const px = x + (r() - 0.5) * S * 0.8, py = y + (r() - 0.5) * S * 0.8;
+    if (inside(px, py)) pts.push([px, py, (r() - 0.5) * 0.12, 0]);
+  }
+  // 가장자리: 안인데 둘레에 바깥이 있는 곳을 촘촘히
+  const E = S * 0.55;
+  for (let y = -1; y <= 1; y += E) for (let x = -1; x <= 1; x += E) {
+    if (!inside(x, y)) continue; const q = S * 0.6;
+    if (!inside(x + q, y) || !inside(x - q, y) || !inside(x, y + q) || !inside(x, y - q)) {
+      if (!pts.some((p) => (p[0] - x) ** 2 + (p[1] - y) ** 2 < (S * 0.5) ** 2)) pts.push([x, y, (r() - 0.5) * 0.12, 1]);
+    }
+  }
+  // 이음 — 점마다 가까운 4개(거리 한도), 겹친 것은 하나로
+  const R = S * 1.75, seen = new Set(), edges = [];
+  pts.forEach((p, i) => {
+    const near = []; pts.forEach((q, j) => { if (i === j) return; const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < R * R) near.push([d, j]); });
+    near.sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([, j]) => {
+      const mx = (p[0] + pts[j][0]) / 2, my = (p[1] + pts[j][1]) / 2; if (!inside(mx, my)) return;   // 모양 밖으로 건너가는 선은 뺌(발가락 사이)
+      const key = i < j ? i + ',' + j : j + ',' + i; if (!seen.has(key)) { seen.add(key); edges.push([i, j]); }
+    });
+  });
+  // 채워지는 차례 — 아래에서 위로 차오르되 조금 섞어서(물이 차듯)
+  const order = pts.map((p, i) => [p[1] + (r() - 0.5) * 0.35, i]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
+  const rank = new Array(pts.length); order.forEach((i, k) => { rank[i] = k; });
+  return { pts, edges, rank };
+}
+
+// ── 3D ──
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05081a);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
+camera.position.set(0, -4, 62);
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 30; controls.maxDistance = 170;
+controls.minAzimuthAngle = -0.9; controls.maxAzimuthAngle = 0.9; controls.minPolarAngle = 0.9; controls.maxPolarAngle = 2.2;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+let autoDir = 1; controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(window._ar); });
+controls.addEventListener('end', () => { window._ar = setTimeout(() => { controls.autoRotate = true; }, 4000); });
+
+function dotTex(soft) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(soft ? 0.25 : 0.18, 'rgba(255,255,255,.85)'); gr.addColorStop(0.5, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const TEX = dotTex(), TEX2 = dotTex(true);
+
+// 바탕 별
+{
+  const r = rng(7), n = 1600, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const t = r() * Math.PI * 2, u = r() * 2 - 1, s = Math.sqrt(1 - u * u), R = 500 + r() * 300; a[i * 3] = R * s * Math.cos(t); a[i * 3 + 1] = R * u; a[i * 3 + 2] = R * s * Math.sin(t) - 200; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, map: TEX, transparent: true, depthWrite: false, color: 0xbfcaff, opacity: 0.6 })));
+}
+
+const SCALE = 24;   // 모양 크기(-1~1 → ±24)
+const group = new THREE.Group(); scene.add(group);
+let cur = null, M = null;   // 지금 모양 · 그물
+const mats = {
+  ghostP: new THREE.PointsMaterial({ size: 0.75, map: TEX, transparent: true, depthWrite: false, color: 0x6f86c8, opacity: 0.32 }),
+  ghostL: new THREE.LineBasicMaterial({ color: 0x3d5296, transparent: true, opacity: 0.22, depthWrite: false }),
+  litE: new THREE.PointsMaterial({ size: 1.7, map: TEX, transparent: true, depthWrite: false, color: 0xe8f0ff, blending: THREE.AdditiveBlending }),
+  litP: new THREE.PointsMaterial({ size: 1.25, map: TEX, transparent: true, depthWrite: false, color: 0xcfe2ff, blending: THREE.AdditiveBlending }),
+  litL: new THREE.LineBasicMaterial({ color: 0x6fa8ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }),
+  newP: new THREE.PointsMaterial({ size: 3.2, map: TEX2, transparent: true, depthWrite: false, color: 0xffe9a3, blending: THREE.AdditiveBlending, opacity: 0 }),
+};
+const objs = {};
+function geoP(list) { const a = new Float32Array(list.length * 3); list.forEach((p, i) => { a[i * 3] = p[0] * SCALE; a[i * 3 + 1] = p[1] * SCALE; a[i * 3 + 2] = p[2] * SCALE; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g; }
+function geoL(pts, edges) { const a = new Float32Array(edges.length * 6); edges.forEach(([i, j], k) => { [pts[i], pts[j]].forEach((p, m) => { a[k * 6 + m * 3] = p[0] * SCALE; a[k * 6 + m * 3 + 1] = p[1] * SCALE; a[k * 6 + m * 3 + 2] = p[2] * SCALE; }); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g; }
+function swap(name, obj) { if (objs[name]) { group.remove(objs[name]); objs[name].geometry.dispose(); } objs[name] = obj; if (obj) group.add(obj); }
+
+let walks = 0, flashT = 0, lastLit = 0;
+const $ = (id) => document.getElementById(id);
+function need() { return Math.ceil(M.pts.length / cur.per); }
+function paint(fresh) {
+  const n = Math.min(M.pts.length, walks * cur.per), lit = M.pts.filter((p, i) => M.rank[i] < n);
+  swap('litP', new THREE.Points(geoP(lit.filter((p) => !p[3])), mats.litP));
+  swap('litE', new THREE.Points(geoP(lit.filter((p) => p[3])), mats.litE));
+  swap('litL', new THREE.LineSegments(geoL(M.pts, M.edges.filter(([i, j]) => M.rank[i] < n && M.rank[j] < n)), mats.litL));
+  if (fresh && n > lastLit) { swap('newP', new THREE.Points(geoP(M.pts.filter((p, i) => M.rank[i] >= lastLit && M.rank[i] < n)), mats.newP)); flashT = performance.now(); }
+  lastLit = n;
+  const all = need(), left = Math.max(0, all - walks);
+  $('t1').textContent = '산책 ' + walks + '번 · ' + cur.name;
+  $('t2').textContent = left ? '점 ' + n + ' / ' + M.pts.length + ' · 완성까지 산책 ' + left + '번' : '완성! 산책 ' + all + '번으로 채웠어요';
+  $('bar').style.width = (n / M.pts.length * 100).toFixed(1) + '%';
+  $('slider').max = all; $('slider').value = Math.min(walks, all);
+  $('done').classList.toggle('on', !left);
+}
+async function pick(s) {
+  cur = s; document.querySelectorAll('.chips button').forEach((b) => b.classList.toggle('on', b.dataset.id === s.id));
+  const inside = s.img ? await maskOf(s.img) : s.inside;
+  M = build(inside, s.id.length * 977 + 13);
+  swap('ghostP', new THREE.Points(geoP(M.pts), mats.ghostP));
+  swap('ghostL', new THREE.LineSegments(geoL(M.pts, M.edges), mats.ghostL));
+  swap('newP', null);
+  walks = 0; lastLit = 0; paint(false);
+}
+
+const chips = $('chips');
+SHAPES.forEach((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = s.id; b.onclick = () => pick(s); chips.appendChild(b); });
+$('walk').onclick = () => { if (walks < need()) { walks++; paint(true); } };
+$('walk5').onclick = () => { walks = Math.min(need(), walks + 5); paint(true); };
+$('reset').onclick = () => { walks = 0; lastLit = 0; paint(false); };
+$('slider').oninput = (e) => { walks = +e.target.value; paint(true); };
+$('ghost').onchange = (e) => { objs.ghostP.visible = objs.ghostL.visible = e.target.checked; mats.ghostP.visible = mats.ghostL.visible = e.target.checked; };
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.z = Math.max(58, 30 / (Math.tan(25 * Math.PI / 180) * camera.aspect)); camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+function tick(t) {
+  controls.update();
+  if (flashT) { const k = (t - flashT) / 1400; mats.newP.opacity = k >= 1 ? 0 : Math.sin(Math.min(1, k) * Math.PI) * 0.95; mats.newP.size = 3.2 + k * 1.5; if (k >= 1) flashT = 0; }
+  mats.litP.opacity = 0.85 + Math.sin(t / 700) * 0.12; mats.litE.opacity = 0.9 + Math.sin(t / 900 + 1) * 0.1;   // 켜진 점이 숨 쉬듯
+  renderer.render(scene, camera); requestAnimationFrame(tick);
+}
+pick(SHAPES[0]); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

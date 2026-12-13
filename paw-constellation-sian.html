@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>발바닥 별자리 — 2D 도안 시안</title>
+<!-- 12/13 가르시아 "왈슨 발바닥 별자리 렌더링 개선 지시서" → "2d부터 만들고 거기에 맞게" — 정적 완성형 한 장 검수용.
+     도안은 paw-constellation-data.js(_dev/paw-constellation.py가 받은 그림 sian-ref/constellation/paw_nb3.webp에서 만듦), 그리기만 여기. -->
+<style>
+  html, body { margin: 0; background: #05081a; color: #e6ecff; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; padding-top: max(16px, env(safe-area-inset-top)); }
+  h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  p.sub { margin: 4px 0 12px; font-size: 14px; color: #9fb0e0; }
+  .big { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #05081a; }
+  .big canvas, .big img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .big img { opacity: 0; transition: opacity .3s; }
+  .big.ref img { opacity: .55; }
+  .row { display: flex; align-items: flex-end; gap: 18px; margin: 16px 0 6px; }
+  .row figure { margin: 0; text-align: center; font-size: 14px; color: #9fb0e0; }
+  .row canvas { display: block; margin: 0 auto 4px; }
+  .tg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .tg button { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #cfd8ff; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14px; }
+  .tg button.on { background: #ffe9a3; color: #2a2208; border-color: #ffe9a3; font-weight: 800; }
+  .note { margin-top: 14px; font-size: 14px; color: #9fb0e0; line-height: 1.55; }
+  .note b { color: #e6ecff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>발바닥 별자리 · 2D 도안</h1>
+  <p class="sub">정해진 도안 그대로 다 켠 모습 — 크기별로 알아볼 수 있는지 봐요</p>
+  <div class="big" id="big"><canvas id="cv"></canvas><img src="sian-ref/constellation/paw_nb3.webp" alt=""></div>
+  <div class="row">
+    <figure><canvas id="m" width="120" height="120"></canvas>120px</figure>
+    <figure><canvas id="s" width="48" height="48"></canvas>48px</figure>
+  </div>
+  <div class="tg" id="tg"></div>
+  <div class="note" id="note"></div>
+</div>
+<script src="paw-constellation-data.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.WALSON_PAW, PADS = D.pads;
+  // 보이는 층 — 위계 확인용으로 하나씩 끔
+  var L = { outline: true, outStar: true, inner: true, inStar: true, aux: true, ref: false };
+  var NAMES = { outline: '윤곽선', outStar: '윤곽 별', inner: '속 선', inStar: '속 별', aux: '보조 별', ref: '받은 그림 겹쳐 보기' };
+
+  // 보조 별 — 패드 밖 가까이 은은한 점(고정 씨앗)
+  var aux = (function () { var s = 7, a = [];
+    function r() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+    for (var i = 0; i < 60; i++) a.push([r() * 2 - 1, r() * 2 - 1, 0.3 + r() * 0.5]); return a; })();
+  // 별마다 미세한 크기·밝기 차이(번호로 고정)
+  function jit(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  function star(g, x, y, r, col, glow, a) {   // 네 갈래 별 + 둥근 빛
+    g.save(); g.globalAlpha = a;
+    var gr = g.createRadialGradient(x, y, 0, x, y, glow);
+    gr.addColorStop(0, col.replace('A', '.32')); gr.addColorStop(1, col.replace('A', '0'));
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, glow, 0, 7); g.fill();
+    g.fillStyle = col.replace('A', '1'); g.beginPath();
+    var k = r * 0.28;
+    g.moveTo(x, y - r); g.quadraticCurveTo(x + k, y - k, x + r, y); g.quadraticCurveTo(x + k, y + k, x, y + r);
+    g.quadraticCurveTo(x - k, y + k, x - r, y); g.quadraticCurveTo(x - k, y - k, x, y - r); g.fill();
+    g.restore();
+  }
+
+  function draw(cv, px, small) {
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = px * dpr; cv.height = px * dpr; cv.style.width = px + 'px'; cv.style.height = px + 'px';
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#05081a'; g.fillRect(0, 0, px, px);
+    var S = px * 0.5, C = px / 2, k = px / 400;   // 받은 그림과 같은 축척(겹쳐 보기)   // 크기 비례
+    function X(p) { return C + p[0] * S; } function Y(p) { return C - p[1] * S; }
+    if (L.aux) aux.forEach(function (a) { g.fillStyle = 'rgba(190,205,255,' + (a[2] * 0.5) + ')'; g.beginPath(); g.arc(C + a[0] * px * 0.5, C + a[1] * px * 0.5, Math.max(0.4, 0.9 * k), 0, 7); g.fill(); });
+    PADS.forEach(function (pad, pi) {
+      var O = pad.outline, P = O.concat(pad.inner), nO = O.length;
+      // 4) 속 선 — 가늘고 옅게
+      if (L.inner) {
+        g.strokeStyle = 'rgba(120,160,235,' + (small ? 0.35 : 0.42) + ')'; g.lineWidth = Math.max(0.5, 1.1 * k);
+        g.beginPath(); pad.edges.forEach(function (e) { g.moveTo(X(P[e[0]]), Y(P[e[0]])); g.lineTo(X(P[e[1]]), Y(P[e[1]])); }); g.stroke();
+      }
+      // 2) 윤곽선 — 곡선 그대로(윤곽 별을 지나는 매끈한 닫힌 곡선)
+      if (L.outline) {
+        g.save(); g.shadowColor = 'rgba(255,236,170,.55)'; g.shadowBlur = 4 * k;
+        g.strokeStyle = 'rgba(250,240,200,' + (small ? 0.95 : 0.88) + ')'; g.lineWidth = Math.max(0.8, (small ? 2.4 : 1.8) * k);
+        g.beginPath();
+        for (var i = 0; i <= nO; i++) {   // Catmull-Rom → 베지어
+          var p0 = O[(i - 1 + nO) % nO], p1 = O[i % nO], p2 = O[(i + 1) % nO], p3 = O[(i + 2) % nO];
+          if (i === 0) { g.moveTo(X(p1), Y(p1)); continue; }
+          var a = O[(i - 2 + nO) % nO], b = O[(i - 1 + nO) % nO], c = O[i % nO], d = O[(i + 1) % nO];
+          g.bezierCurveTo(X(b) + (X(c) - X(a)) / 6, Y(b) + (Y(c) - Y(a)) / 6, X(c) - (X(d) - X(b)) / 6, Y(c) - (Y(d) - Y(b)) / 6, X(c), Y(c));
+        }
+        g.stroke(); g.restore();
+      }
+      // 3) 속 별 — 중간 밝기, 차가운 흰빛
+      if (L.inStar && !(small && px < 80)) pad.inner.forEach(function (p, i) {
+        var j = jit(pi * 40 + i, 1);
+        star(g, X(p), Y(p), (small ? 1.6 : 3 + j * 1.4) * k, 'rgba(215,228,255,A)', (6 + j * 3) * k, small ? 0.7 : 0.62 + j * 0.2);
+      });
+      // 1) 윤곽 별 — 가장 밝게, 노란빛. 위·옆 끝 넷은 조금 크게
+      if (L.outStar) O.forEach(function (p, i) {
+        var j = jit(pi * 40 + i, 2), main = i % Math.round(nO / 4) === 0;
+        star(g, X(p), Y(p), (small ? 2.4 : (main ? 7 : 4.4) + j * 1.4) * k, 'rgba(255,240,180,A)', (main ? 13 : 8) * k, 0.88 + j * 0.12);
+      });
+    });
+  }
+  function all() {
+    var big = document.getElementById('big');
+    draw(document.getElementById('cv'), big.clientWidth, false);
+    draw(document.getElementById('m'), 120, true);
+    draw(document.getElementById('s'), 48, true);
+    big.classList.toggle('ref', L.ref);
+  }
+  var tg = document.getElementById('tg');
+  Object.keys(NAMES).forEach(function (k) {
+    var b = document.createElement('button'); b.textContent = NAMES[k]; b.className = L[k] ? 'on' : '';
+    b.onclick = function () { L[k] = !L[k]; b.className = L[k] ? 'on' : ''; all(); };
+    tg.appendChild(b);
+  });
+  var n = PADS.reduce(function (s, p) { return s + p.outline.length + p.inner.length; }, 0);
+  document.getElementById('note').innerHTML = '<b>별 ' + n + '개</b> · 패드 다섯(' + PADS.map(function (p) { return p.outline.length + '+' + p.inner.length; }).join(' · ') + ' — 윤곽+속) · 발가락은 타원, 큰 패드는 매끈한 닫힌 곡선. ' +
+    '윤곽 별은 곡선 위 같은 간격, 속 별은 패드 안에서 서로 최소 간격을 두고 고정 자리, 선은 패드 안에서만. 다시 그려도 같은 도안이에요.';
+  addEventListener('resize', all); all();
+})();
+</script>
+</body>
+</html>
