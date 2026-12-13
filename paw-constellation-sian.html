@@ -37,14 +37,15 @@
   <div class="tg" id="tg"></div>
   <div class="note" id="note"></div>
 </div>
-<script src="paw-constellation-data.js?v=1"></script>
+<script src="paw-constellation-data.js?v=2"></script>
+<script src="paw-constellation-data-v1.js?v=1"></script>
 <script>
 (function () {
   'use strict';
   var D = window.WALSON_PAW, PADS = D.pads;
   // 보이는 층 — 위계 확인용으로 하나씩 끔
-  var L = { outline: true, outStar: true, inner: true, inStar: true, aux: true, ref: false };
-  var NAMES = { outline: '윤곽선', outStar: '윤곽 별', inner: '속 선', inStar: '속 별', aux: '보조 별', ref: '받은 그림 겹쳐 보기' };
+  var L = { outline: true, outStar: true, inner: true, inStar: true, aux: true, ref: false, v1: false };
+  var NAMES = { outline: '윤곽선', outStar: '윤곽 별', inner: '속 선', inStar: '속 별', aux: '보조 별', ref: '받은 그림 겹쳐 보기', v1: '이전 도안(v1) 겹쳐 보기' };
 
   // 보조 별 — 패드 밖 가까이 은은한 점(고정 씨앗)
   var aux = (function () { var s = 7, a = [];
@@ -101,9 +102,15 @@
       // 1) 윤곽 별 — 가장 밝게, 노란빛. 위·옆 끝 넷은 조금 크게
       if (L.outStar) O.forEach(function (p, i) {
         var j = jit(pi * 40 + i, 2), main = i % Math.round(nO / 4) === 0;
-        star(g, X(p), Y(p), (small ? 2.4 : (main ? 7 : 4.4) + j * 1.4) * k, 'rgba(255,240,180,A)', (main ? 13 : 8) * k, 0.88 + j * 0.12);
+        star(g, X(p), Y(p), (small ? 2.4 : (main ? 6.4 : 4.1) + j * 1.2) * k, 'rgba(255,240,180,A)', (main ? 11 : 6.6) * k, 0.88 + j * 0.12);
       });
     });
+    // 이전 도안(v1) 윤곽 — 점선, 비교용
+    if (L.v1 && window.WALSON_PAW_V1 && !small) {
+      g.save(); g.setLineDash([4 * k, 4 * k]); g.strokeStyle = 'rgba(255,140,90,.85)'; g.lineWidth = Math.max(0.8, 1.4 * k);
+      window.WALSON_PAW_V1.pads.forEach(function (pad) { var O = pad.outline; g.beginPath(); O.forEach(function (p, i) { if (i) g.lineTo(X(p), Y(p)); else g.moveTo(X(p), Y(p)); }); g.closePath(); g.stroke(); });
+      g.restore();
+    }
   }
   function all() {
     var big = document.getElementById('big');

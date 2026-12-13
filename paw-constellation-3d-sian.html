@@ -10,6 +10,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05081a; color: #e6ecff; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; overflow: hidden; word-break: keep-all; }
   canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .top a { pointer-events: auto; }
   .top { position: fixed; left: 0; right: 0; top: 0; padding: 14px 16px 8px; padding-top: max(14px, env(safe-area-inset-top)); pointer-events: none; }
   .top h1 { margin: 0; font-size: 18px; font-weight: 800; }
   .top p { margin: 4px 0 0; font-size: 14px; color: #9fb0e0; }
@@ -36,7 +37,7 @@
 <body>
 <canvas id="cv"></canvas>
 <div class="top">
-  <h1>발바닥 별자리 · 3D</h1>
+  <h1>발바닥 별자리 · 3D <a href="paw-constellation-3d-v1-sian.html" style="font-size:14px;color:#9fb0e0">v1 보기</a></h1>
   <p>흐린 발바닥이 목표 — 산책할 때마다 별이 켜져요</p>
 </div>
 <div class="toast" id="toast"></div>
@@ -52,11 +53,13 @@
     <button id="all">다 켜기</button>
     <button id="reset">처음부터</button>
   </div>
+  <div class="row">차례 <span class="tg" id="ord"><button data-o="shape" class="on">모양 먼저</button><button data-o="pad">젤리 하나씩</button></span></div>
+  <div class="row">점검 <span class="tg" id="jump"><button data-n="5">별 5</button><button data-n="15">별 15</button><button data-n="near">완성 직전</button></span></div>
   <div class="row">한 번에 별 <span class="tg" id="per"><button data-n="3">3</button><button data-n="4" class="on">4</button><button data-n="6">6</button></span>
     <button class="fr" id="front">정면으로</button></div>
   <input type="range" id="slider" min="0" max="24" value="0" aria-label="산책 횟수">
 </div>
-<script src="paw-constellation-data.js?v=1"></script>
+<script src="paw-constellation-data.js?v=2"></script>
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
@@ -108,12 +111,12 @@ controls.addEventListener('end', () => { arT = setTimeout(() => { controls.autoR
 function starTex(rgb) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(0.22, `rgba(${rgb},.18)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  gr.addColorStop(0, `rgba(${rgb},.45)`); gr.addColorStop(0.2, `rgba(${rgb},.14)`); gr.addColorStop(1, `rgba(${rgb},0)`);   // v2: 번짐 약 18% 낮춤
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = `rgb(${rgb})`; g.beginPath(); const r = 30, k = 6;
+  g.fillStyle = `rgb(${rgb})`; g.beginPath(); const r = 24, k = 7;   // v2: 갈래를 짧고 덜 뾰족하게
   g.moveTo(64, 64 - r); g.quadraticCurveTo(64 + k, 64 - k, 64 + r, 64); g.quadraticCurveTo(64 + k, 64 + k, 64, 64 + r);
   g.quadraticCurveTo(64 - k, 64 + k, 64 - r, 64); g.quadraticCurveTo(64 - k, 64 - k, 64, 64 - r); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 4, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 5, 0, 7); g.fill();   // 가운데는 또렷하게
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function dotTex() {
@@ -143,7 +146,7 @@ const G = { lines: new THREE.Group(), stars: new THREE.Group(), aux: new THREE.G
 Object.values(G).forEach((g) => root.add(g));
 const mat = {
   outLit: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending }),
-  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending }),
+  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
   outGhost: new THREE.LineBasicMaterial({ color: 0x6a7aa8, transparent: true, opacity: 0.26, depthWrite: false }),
   inGhost: new THREE.LineBasicMaterial({ color: 0x4a5a8c, transparent: true, opacity: 0.13, depthWrite: false }),
 };
@@ -159,18 +162,36 @@ ORDER.forEach((id) => {
   const pi = PADI[id], { pad, hIn, H } = P[pi], O = pad.outline, nO = O.length;
   const list = [];
   O.forEach((p, i) => { const j = jit(pi * 40 + i, 2), big = i % Math.round(nO / 4) === 0;
-    list.push({ pi, i, kind: 'out', xy: p, pos: W(p[0], p[1], 0), size: (big ? 3.1 : 2.1) + j * 0.6, op: 0.86 + j * 0.14, tw: j }); });
+    list.push({ pi, i, kind: 'out', xy: p, pos: W(p[0], p[1], 0), size: (big ? 2.9 : 2.0) + j * 0.5, op: 0.8 + j * 0.14, tw: j }); });
   pad.inner.forEach((p, k) => { const j = jit(pi * 40 + k, 1), h = hIn[k];
-    list.push({ pi, i: nO + k, kind: 'in', xy: p, pos: W(p[0], p[1], h * H * dome), size: 1.4 + j * 0.5 + h * 0.3, op: 0.5 + h * 0.25 + j * 0.15, tw: j }); });
-  list.sort((u, v) => (u.xy[1] - v.xy[1]) || (u.xy[0] - v.xy[0]));     // 아래부터
-  list.forEach((st) => { st.rank = STARS.length; STARS.push(st); });
+    list.push({ pi, i: nO + k, kind: 'in', xy: p, pos: W(p[0], p[1], h * H * dome), size: 1.4 + j * 0.5 + h * 0.3, op: 0.4 + h * 0.2 + j * 0.12, tw: j }); });
+  list.forEach((st) => STARS.push(st));
 });
 const TOTAL = STARS.length;
 const byPad = P.map(() => ({}));            // pi → i → star
 STARS.forEach((st) => { byPad[st.pi][st.i] = st;
   st.spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_GHOST, transparent: true, depthWrite: false, opacity: 0.3 }));
   st.spr.position.copy(st.pos); st.spr.scale.setScalar(st.size * 0.8); G.stars.add(st.spr); });
-const padRange = P.map((q, pi) => { const r = STARS.filter((s) => s.pi === pi).map((s) => s.rank); return [Math.min(...r), Math.max(...r)]; });
+// 켜지는 차례 둘(12/13 "별 5개일 때도 예쁜가 · 15개일 때 정체가 드러나는가 · 완성 직전 기대감" 점검용)
+//  pad   = 젤리 하나씩(큰 젤리 → 왼쪽 바깥 → 왼쪽 안 → 오른쪽 안 → 오른쪽 바깥), 젤리 안은 아래부터
+//  shape = 모양 먼저: ① 젤리마다 맨 위 윤곽 별(5개 = 발바닥 점 다섯) ② 그 양옆 윤곽 별(15개 = 젤리마다 빛 호) ③ 그다음 젤리 하나씩
+const yUp = (u, v) => (u.xy[1] - v.xy[1]) || (u.xy[0] - v.xy[0]);
+let padRange = [];
+function setOrder(mode) {
+  const seq = [];
+  if (mode === 'shape') {
+    const per = ORDER.map((id) => STARS.filter((st) => st.pi === PADI[id]));
+    const top = (L) => L.filter((st) => st.kind === 'out').reduce((a, st) => (st.xy[1] > a.xy[1] ? st : a));
+    per.forEach((L) => seq.push(top(L)));                         // 별 5 = 노란 별 다섯이 발바닥 점 자리
+    // 별 15 = 맨 위 별 양옆 윤곽 별까지 — 젤리마다 윤곽선이 이어진 작은 빛 호 다섯
+    per.forEach((L) => { const t = top(L), nO = P[t.pi].pad.outline.length;
+      [-1, 1].forEach((d) => { const nb = byPad[t.pi][(t.i + d + nO) % nO]; if (!seq.includes(nb)) seq.push(nb); }); });
+    per.forEach((L) => L.filter((st) => !seq.includes(st)).sort(yUp).forEach((st) => seq.push(st)));
+  } else ORDER.forEach((id) => STARS.filter((st) => st.pi === PADI[id]).sort(yUp).forEach((st) => seq.push(st)));
+  seq.forEach((st, r) => { st.rank = r; });
+  padRange = P.map((q, pi) => { const r = STARS.filter((st) => st.pi === pi).map((st) => st.rank); return [Math.min(...r), Math.max(...r)]; });
+}
+let orderMode = 'shape'; setOrder(orderMode);   // 12/13 점검 뒤 기본은 모양 먼저
 
 // 선 조각(한 번 만들어 두고, 켜짐에 따라 두 묶음으로 나눔)
 const SEG = [];     // {pts:[V3...], kind:'out'|'in', a:star, b:star}
@@ -195,14 +216,14 @@ function segGeo(list) { const v = []; list.forEach((sg) => { for (let k = 0; k <
   const a = []; for (let i = 0; i < 46; i++) a.push(W(r() * 2 - 1, r() * 2 - 1 + CY, (r() - 0.5) * 0.3));
   G.aux.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(a), new THREE.PointsMaterial({ size: 0.9, map: T_DOT, transparent: true, depthWrite: false, color: 0xdfe6ff, opacity: 0.55 }))); }
 
-let walks = 0, lit = 0, ghostOn = true;
+let starN = 0, lit = 0, ghostOn = true;   // starN = 켠 별 수(산책 수는 starN ÷ 한 번에 별)
 const fresh = new Map();        // star → 켜진 시각(반짝)
 let padFlash = { pi: -1, t: 0 };
 const $ = (id) => document.getElementById(id);
 const need = () => Math.ceil(TOTAL / PER);
 
 function paint(anim) {
-  const n = Math.min(TOTAL, walks * PER), now = performance.now();
+  const n = Math.min(TOTAL, starN), now = performance.now(), walks = Math.ceil(n / PER);
   if (anim && n > lit) {
     STARS.forEach((st) => { if (st.rank >= lit && st.rank < n) fresh.set(st, now + (st.rank - lit) * 140); });
     // 이번에 다 찬 패드가 있으면 그 패드 윤곽을 한 번 밝게
@@ -229,26 +250,37 @@ function paint(anim) {
 }
 function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
 
-$('walk').onclick = () => { if (walks >= need()) return; const before = P.filter((q, pi) => padRange[pi][1] < lit).length;
-  walks++; paint(true);
-  const after = P.filter((q, pi) => padRange[pi][1] < lit).length;
+function jellies() { return P.filter((q, pi) => padRange[pi][1] < lit).length; }
+$('walk').onclick = () => { if (starN >= TOTAL) return; const before = jellies();
+  starN = Math.min(TOTAL, starN + PER); paint(true);
+  const after = jellies();
   if (lit >= TOTAL) toast('발바닥 완성 ✦'); else if (after > before) toast(PAD_NAME[P[padFlash.pi].pad.id] + ' 완성 · ' + after + '/5'); };
-$('walk5').onclick = () => { walks = Math.min(need(), walks + 5); paint(true); if (lit >= TOTAL) toast('발바닥 완성 ✦'); };
-$('reset').onclick = () => { walks = 0; lit = 0; paint(false); };
-$('all').onclick = () => { walks = need(); paint(false); };
-$('slider').oninput = (e) => { const w = +e.target.value; const up = w > walks; walks = w; paint(up); };
+$('walk5').onclick = () => { starN = Math.min(TOTAL, starN + 5 * PER); paint(true); if (lit >= TOTAL) toast('발바닥 완성 ✦'); };
+$('reset').onclick = () => { starN = 0; lit = 0; paint(false); };
+$('all').onclick = () => { starN = TOTAL; paint(false); };
+document.querySelectorAll('#jump button').forEach((b) => b.onclick = () => {   // 점검 장면: 별 5 · 15 · 완성 직전
+  const want = b.dataset.n === 'near' ? TOTAL - 3 : +b.dataset.n; starN = want; lit = Math.max(0, want - 4); paint(true); });
+document.querySelectorAll('#ord button').forEach((b) => b.onclick = () => {
+  orderMode = b.dataset.o; document.querySelectorAll('#ord button').forEach((x) => x.classList.toggle('on', x === b));
+  setOrder(orderMode); lit = 0; paint(false); });
+$('slider').oninput = (e) => { const w = Math.min(TOTAL, +e.target.value * PER); const up = w > starN; starN = w; paint(up); };
 $('ghost').onchange = (e) => { ghostOn = e.target.checked; paint(false); };
 document.querySelectorAll('#per button').forEach((b) => b.onclick = () => {
   PER = +b.dataset.n; document.querySelectorAll('#per button').forEach((x) => x.classList.toggle('on', x === b));
-  walks = Math.min(walks, need()); paint(false); });
+  paint(false); });
 $('front').onclick = () => { controls.reset(); fit(); };
 paint(false);
 
 function fit() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  // 발바닥 너비(약 ±0.8)가 화면 폭에 들어가게
-  const d = Math.max(70, 0.95 * SC / (Math.tan(25 * Math.PI / 180) * Math.min(1, camera.aspect)));
+  // 위 제목·아래 판을 뺀 자리(free) 가운데에 발바닥이 오게 — 판이 발바닥을 가리지 않게
+  const topH = document.querySelector('.top').getBoundingClientRect().bottom, botH = h - document.querySelector('.panel').getBoundingClientRect().top;
+  const free = Math.max(200, h - topH - botH - 16);
+  const fov = 25 * Math.PI / 180;
+  const dW = 0.95 * SC / (Math.tan(fov) * camera.aspect), dH = 0.95 * SC / (Math.tan(fov) * free / h);   // 폭·남은 높이 둘 다 들어가게
+  const d = Math.max(60, dW, dH);
   camera.position.set(0, -d * 0.12, d); controls.target.set(0, 0, 0);
+  camera.setViewOffset(w, h, 0, (botH - topH) / 2, w, h);   // 남은 자리 가운데로 위아래 옮김
   controls.minDistance = d * 0.55; controls.maxDistance = d * 1.6;
   camera.updateProjectionMatrix(); controls.update(); controls.saveState();
 }
