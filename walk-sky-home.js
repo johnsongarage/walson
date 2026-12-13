@@ -98,7 +98,8 @@
     '.wsh-pm canvas{width:40px;height:34px;display:block;}.wsh-pm span{font-size:11px;font-weight:700;opacity:.8;line-height:1.1;}' +
     '.wsh-pm.full{border-color:rgba(255,214,120,.55);}.wsh-pm.full span::after{content:" ✦";color:#ffd66e;}' +
     '.wsh-reg{position:absolute;left:50%;top:46%;transform:translateX(-50%);z-index:2;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
-    '.wsh-q{position:absolute;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1.7fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
+    // 12/13 가르시아 폰 화면 "점검해" — 아래 '12월 기록'이 [한 번 더 나가기]에 겹침: 버튼 판만 하늘 판(100dvh) 안에 있어 하늘이 밀리면 같이 밀렸다 — 서랍·탭 막대처럼 화면 아래에 붙임
+    '.wsh-q{position:fixed;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1.7fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow:hidden;}' +
     '.wsh-wk{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);padding:12px 8px 8px;border-bottom:1px solid var(--glassB);}' +
     '.wsh-wk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;opacity:.85;}' +
@@ -245,6 +246,9 @@
   var inapp = document.getElementById('inapp-note');
   if (inapp && !inapp.hidden) drawer(true);   // 카톡 안 브라우저 안내는 바로 보이게
   document.body.classList.add('wsh-on');
+  // 잠그기 전에 내려가 있던 화면은 맨 위로(하늘 판이 위로 밀려 보이지 않게)
+  function toTop() { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }
+  toTop(); addEventListener('resize', toTop); addEventListener('pageshow', toTop);
 
   // ── 그리기 ──
   var BG = [], seed = 4242;
