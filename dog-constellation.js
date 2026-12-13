@@ -40,7 +40,7 @@
     let P, names, edges;
     if (o.mode === 'outline') {
       const r0 = outlineStars(im, { A, L, IN, snap, x0, x1, y0, y1, bw, bh, W, H }, o);
-      P = r0.P; names = r0.names; edges = r0.edges;
+      P = r0.P; names = r0.names; edges = r0.edges; var paths = r0.paths;
     } else if (o.mode === 'front') {
       P = frontStars(im, { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh, W, H });
       names = NAMES_F; edges = EDGES_F;
@@ -123,7 +123,7 @@
     const fill = document.createElement('canvas'); fill.width = CW; fill.height = CH;
     const fx2 = fill.getContext('2d'); fx2.drawImage(sil, pad, pad); fx2.globalCompositeOperation = 'source-in';
     const gr = fx2.createLinearGradient(0, pad, 0, pad + H); gr.addColorStop(0, 'rgba(150,175,255,.16)'); gr.addColorStop(1, 'rgba(120,140,230,.05)'); fx2.fillStyle = gr; fx2.fillRect(0, 0, CW, CH);
-    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, ring: glow(ring), det: glow(det), fill };
+    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, paths: typeof paths !== 'undefined' ? paths : null, ring: glow(ring), det: glow(det), fill };
   }
 
   // 어떤 모양이든(우리 개 여러 동작·강아지 물건): 바깥 윤곽을 따라가며 도드라진 꼭짓점에 별 →
@@ -156,6 +156,11 @@
     // 잔털 없애기: 윤곽을 앞뒤로 고르게
     const n0 = C.length, sw = Math.max(2, Math.round(n0 / 160));
     const S = C.map((_, i) => { let ax = 0, ay = 0; for (let j = -sw; j <= sw; j++) { const p = C[(i + j + n0) % n0]; ax += p[0]; ay += p[1]; } return [ax / (2 * sw + 1), ay / (2 * sw + 1)]; });
+    // 빛나는 윤곽 고리(몸 바깥 r)와 같은 자리로 — 윤곽을 바깥쪽으로 고리 두께 반만큼 밂
+    { let ar = 0; for (let i = 0; i < n0; i++) { const p = S[i], q = S[(i + 1) % n0]; ar += p[0] * q[1] - q[0] * p[1]; }
+      const sg = ar > 0 ? -1 : 1, push = Math.max(3, W * 0.007) * 0.9, k2 = Math.max(2, sw * 2);
+      const N = S.map((_, i) => { const p = S[(i - k2 + n0) % n0], q = S[(i + k2) % n0], tx = q[0] - p[0], ty = q[1] - p[1], l = Math.hypot(tx, ty) || 1; return [ty / l * -sg, -tx / l * -sg]; });
+      for (let i = 0; i < n0; i++) S[i] = [S[i][0] + N[i][0] * push, S[i][1] + N[i][1] * push]; }
     // 닫힌 윤곽 단순화(RDP) — 꼭짓점이 K개쯤 되는 크기를 찾음
     const segDist = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy; let t = l ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
     function rdp(i0, i1, eps, out) {
@@ -180,7 +185,7 @@
     // 무게중심 쪽으로 조금 들여 몸 안에
     let mx = 0, my = 0; C.forEach((p) => { mx += p[0]; my += p[1]; }); mx /= n0; my /= n0;
     const ins = Math.max(bw, bh) * 0.03;
-    let pts = pick.map((i) => { const p = S[i], dx = mx - p[0], dy = my - p[1], l = Math.hypot(dx, dy) || 1; return snap({ x: p[0] + dx / l * ins, y: p[1] + dy / l * ins }); });
+    let pts = pick.map((i) => ({ x: S[i][0], y: S[i][1] }));   // 별은 윤곽 위 — 선이 윤곽을 그대로 따라감
     // 눈: 진한 동그란 덩어리 안에 흰 반짝임이 있는 것(카툰 눈) 중 얼굴 자리에 가장 가까운 것.
     //     없으면(감은 눈) 얼굴 자리 둘레 진한 점의 가장 높은 덩어리
     let eye = null;
@@ -217,12 +222,15 @@
     let s0 = 0;
     if (eye) { let bd = 1e9; pts.forEach((p, i) => { const dd = Math.hypot(p.x - eye.x, p.y - eye.y); if (dd < bd) { bd = dd; s0 = i; } }); s0 = (s0 + 1) % pts.length; }
     else { pts.forEach((p, i) => { if (p.y > pts[s0].y) s0 = i; }); }   // 물건은 맨 아래에서
-    pts = pts.slice(s0).concat(pts.slice(0, s0));
+    pts = pts.slice(s0).concat(pts.slice(0, s0)); pick = pick.slice(s0).concat(pick.slice(0, s0));
     const names = pts.map((_, i) => 'o' + i), P = {};
     pts.forEach((p, i) => { P[names[i]] = p; });
     const edges = names.map((nm, i) => [nm, names[(i + 1) % names.length]]);
     if (eye) { names.push('eye'); P.eye = eye; edges.push(['eye', names[K - 1]]); }
-    return { P, names, edges };
+    // 별 사이 선 = 윤곽 그대로(곧은 줄로 가로지르지 않음) — 별 i → i+1 사이 윤곽 점들
+    const stp = Math.max(1, Math.round(n0 / 360));
+    const paths = pick.map((a0, i) => { const b0 = pick[(i + 1) % pick.length], len = (b0 - a0 + n0) % n0, out = []; for (let k = 0; k <= len; k += stp) { const q = S[(a0 + k) % n0]; out.push([q[0], q[1]]); } out.push([S[b0][0], S[b0][1]]); return out; });
+    return { P, names, edges, paths };
   }
 
   function frontStars(im, M) {

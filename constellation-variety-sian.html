@@ -79,7 +79,7 @@
 
 <script src="site-config.js"></script>
 <script src="dog-anchor.js?v=3"></script>
-<script src="dog-constellation.js?v=2"></script>
+<script src="dog-constellation.js?v=5"></script>
 <script>
 (function () {
   'use strict';
@@ -112,8 +112,8 @@
   function srcOf(id) {
     const [t, v] = id.split(':');
     if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
-    if (t === 'walk') return { url: 'icons/soft/' + v + '/walk6/0.webp?v=1', mode: 'side' };
-    if (t === 'sit') return { url: 'icons/soft/dex/' + v + '.webp?v=1', mode: 'front' };
+    if (t === 'walk') return { url: 'icons/soft/' + v + '/walk6/0.webp?v=1', mode: 'outline' };
+    if (t === 'sit') return { url: 'icons/soft/dex/' + v + '.webp?v=1', mode: 'outline' };
     return { url: 'icons/soft/' + v + '/' + POSE[t] + '.webp', mode: 'outline' };
   }
   const titleOf = (t) => TH[t][2] === 'dog' ? DOGNAME + '자리 · ' + TH[t][1] : TH[t][1] + '자리';
@@ -200,16 +200,21 @@
     // 선: 두 끝이 켜진 것만. 들어올 때는 켜진 차례대로 하나씩 그어짐
     const STEP = 160, LINE0 = 650;
     c.lineCap = 'round';
-    dog.edges.forEach(([a, b]) => {
+    dog.edges.forEach(([a, b], ei) => {
       const ia = dog.idx[a], ib = dog.idx[b], last = Math.max(ia, ib);
       if (last >= n) return;
       const k = ease((E - LINE0 - last * STEP) / 320);
       if (k <= 0) return;
-      const A = at(dog.stars[ia]), B = at(dog.stars[ib]);
-      const from = ia < ib ? A : B, to = ia < ib ? B : A;
-      c.strokeStyle = 'rgba(255,214,110,' + (full ? 0.85 : 0.7) + ')'; c.lineWidth = 1.6 * U;
+      c.strokeStyle = 'rgba(255,214,110,' + (full ? 0.85 : 0.7) + ')'; c.lineWidth = 1.6 * U; c.lineJoin = 'round';
       c.shadowColor = 'rgba(255,200,90,.6)'; c.shadowBlur = 6 * U;
-      c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k); c.stroke();
+      // 윤곽 따라가는 선(있으면) — 켜진 차례 쪽 끝에서부터 그어짐
+      let pl = dog.paths && dog.paths[ei] ? dog.paths[ei].map(([x, y]) => at({ x, y })) : [at(dog.stars[ia]), at(dog.stars[ib])];
+      if (ia > ib) pl = pl.slice().reverse();
+      let tot = 0; for (let i = 1; i < pl.length; i++) tot += Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y);
+      let left = tot * k;
+      c.beginPath(); c.moveTo(pl[0].x, pl[0].y);
+      for (let i = 1; i < pl.length && left > 0; i++) { const d = Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y); const f = Math.min(1, left / (d || 1)); c.lineTo(pl[i - 1].x + (pl[i].x - pl[i - 1].x) * f, pl[i - 1].y + (pl[i].y - pl[i - 1].y) * f); left -= d; }
+      c.stroke();
     });
     c.shadowBlur = 0;
     // 별
