@@ -57,7 +57,9 @@
   <div class="row">점검 <span class="tg" id="jump"><button data-n="5">별 5</button><button data-n="15">별 15</button><button data-n="near">완성 직전</button></span></div>
   <div class="row">한 번에 별 <span class="tg" id="per"><button data-n="3">3</button><button data-n="4" class="on">4</button><button data-n="6">6</button></span>
     <button class="fr" id="front">정면으로</button></div>
-  <div class="row">노란 별 크기 <input type="range" id="osize" min="40" max="100" value="70" aria-label="노란 별 크기" style="flex:1"> <span id="osv">70%</span></div>
+  <div class="row">노란 별 크기 <input type="range" id="osize" min="40" max="100" value="60" aria-label="노란 별 크기" style="flex:1"> <span id="osv">60%</span></div>
+  <div class="row">속 별 크기 <input type="range" id="isize" min="40" max="100" value="70" aria-label="속 별 크기" style="flex:1"> <span id="isv">70%</span></div>
+  <div class="row">선 밝기 <input type="range" id="lbr" min="40" max="150" value="80" aria-label="선 밝기" style="flex:1"> <span id="lbv">80%</span></div>
   <input type="range" id="slider" min="0" max="24" value="0" aria-label="산책 횟수">
 </div>
 <script src="paw-constellation-data.js?v=2"></script>
@@ -146,8 +148,8 @@ const root = new THREE.Group(); scene.add(root);
 const G = { lines: new THREE.Group(), stars: new THREE.Group(), aux: new THREE.Group() };
 Object.values(G).forEach((g) => root.add(g));
 const mat = {
-  outLit: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending }),
-  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
+  outLit: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.48, depthWrite: false, blending: THREE.AdditiveBlending }),   // 선 밝기 80%(12/13 가르시아 "80%로 박아줘")
+  inLit: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.176, depthWrite: false, blending: THREE.AdditiveBlending }),
   outGhost: new THREE.LineBasicMaterial({ color: 0x6a7aa8, transparent: true, opacity: 0.26, depthWrite: false }),
   inGhost: new THREE.LineBasicMaterial({ color: 0x4a5a8c, transparent: true, opacity: 0.13, depthWrite: false }),
 };
@@ -170,9 +172,9 @@ ORDER.forEach((id) => {
 });
 const TOTAL = STARS.length;
 // 노란 별 크기(12/13 가르시아 "노란색 별이 너무 커" → 30% 줄임 · 막대로 맞춰 봄) — 젤리마다 맨 위 별은 덜 줄여 별 5개일 때도 보이게
-let OUT_K = 0.7;
+let OUT_K = 0.6, IN_K = 0.7;   // 12/13 가르시아 "노란 별 60% 속 별 70%로 박아줘" — 속 별은 노란 별보다 한 단계 아래
 P.forEach((q, pi) => { const outs = STARS.filter((st) => st.pi === pi && st.kind === 'out'); outs.reduce((a, st) => (st.xy[1] > a.xy[1] ? st : a)).top = true; });
-function sizeStars() { STARS.forEach((st) => { if (st.kind === 'in') { if (!st.base) st.base = st.size; st.size = st.base; }
+function sizeStars() { STARS.forEach((st) => { if (st.kind === 'in') { if (!st.base) st.base = st.size; st.size = st.base * IN_K; }
   else st.size = st.base * (st.top ? Math.min(1, OUT_K * 1.17) : OUT_K); }); }
 sizeStars();
 const byPad = P.map(() => ({}));            // pi → i → star
@@ -276,6 +278,9 @@ document.querySelectorAll('#per button').forEach((b) => b.onclick = () => {
   PER = +b.dataset.n; document.querySelectorAll('#per button').forEach((x) => x.classList.toggle('on', x === b));
   paint(false); });
 $('front').onclick = () => { controls.reset(); fit(); };
+// 선 밝기(12/13 "선 굵기도" — 굵기는 1점이 가장 가늘어서 밝기로 가늘어 보이게). 100% = 윤곽선 0.6 · 속 선 0.22
+$('lbr').oninput = (e) => { const k = e.target.value / 100; mat.outLit.opacity = 0.6 * k; mat.inLit.opacity = 0.22 * k; $('lbv').textContent = e.target.value + '%'; };
+$('isize').oninput = (e) => { IN_K = e.target.value / 100; $('isv').textContent = e.target.value + '%'; sizeStars(); paint(false); };
 $('osize').oninput = (e) => { OUT_K = e.target.value / 100; $('osv').textContent = e.target.value + '%'; sizeStars(); paint(false); };
 paint(false);
 
