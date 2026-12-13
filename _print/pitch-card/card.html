@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+  @page { margin: 0; }
+  html, body { margin: 0; padding: 0; background: #fff; font-family: 'Noto Sans KR', sans-serif; }
+  .board { padding: 10mm; background: #e9e4da; display: inline-flex; gap: 8mm; flex-wrap: wrap; }
+  .board .side { box-shadow: 0 1mm 3mm rgba(0,0,0,.18); }
+  .side { position: relative; overflow: hidden; box-sizing: border-box; }
+  /* 앞면: 크림 · 우리 개 + 말풍선 · 제목 · 브랜드 두 줄 */
+  .front { background: #f6eedb; color: #2c2018; }
+  .front .dog { position: absolute; left: 4.5mm; bottom: 4.2mm; height: 27mm; }
+  .front .bub { position: absolute; left: 3.6mm; top: 4mm; width: 29mm; background: #fff; border: 0.45mm solid #2c2018;
+    border-radius: 3.2mm; padding: 1.5mm 1.6mm; font: 700 2.35mm/1.35 'Noto Sans KR'; text-align: center; box-sizing: border-box; }
+  .front .bub:after { content: ''; position: absolute; left: 12mm; bottom: -1.9mm; width: 2.6mm; height: 2.6mm; background: #fff;
+    border-right: 0.45mm solid #2c2018; border-bottom: 0.45mm solid #2c2018; transform: rotate(45deg); }
+  .front .r { position: absolute; left: 38mm; right: 5mm; top: 7mm; }
+  .front h1 { margin: 0; font: 400 5.9mm/1.18 'Black Han Sans'; letter-spacing: -0.1mm; }
+  .front h1 em { font-style: normal; background: linear-gradient(transparent 58%, #f2b52f 58%); }
+  .front .sub { margin: 2.3mm 0 0; font: 500 2.3mm/1.45 'Noto Sans KR'; color: #5a4636; }
+  .front .brand { position: absolute; left: 38mm; right: 5mm; bottom: 5mm; border-top: 0.3mm solid #2c2018; padding-top: 1.6mm; }
+  .brand b { display: block; font: 900 3.6mm/1 'Noto Sans KR'; letter-spacing: 0.6mm; }
+  .brand span { display: block; margin-top: 0.9mm; font: 700 2mm/1.2 'Noto Sans KR'; }
+  /* 뒷면: 밤하늘 남색 · QR · 짧은 안내 */
+  .back { background: #1f2a52; color: #f6eedb; }
+  .back .qr { position: absolute; left: 5mm; top: 50%; transform: translateY(-50%); width: 34mm; height: 34mm; background: #fff;
+    border-radius: 2.4mm; padding: 2.2mm; box-sizing: border-box; }
+  .back .qr svg { width: 100%; height: 100%; display: block; }
+  .back .r { position: absolute; left: 43.5mm; right: 4.5mm; top: 7mm; }
+  .back h2 { margin: 0; font: 400 4.4mm/1.25 'Black Han Sans'; color: #f2b52f; }
+  .back ul { list-style: none; margin: 2.6mm 0 0; padding: 0; font: 700 2.35mm/1.75 'Noto Sans KR'; }
+  .back li:before { content: '✦ '; color: #f2b52f; }
+  .back .brand { position: absolute; left: 43.5mm; right: 4.5mm; bottom: 5mm; }
+  .back .brand b { color: #fff; }
+  .star { position: absolute; background: #fff; border-radius: 50%; }
+</style></head>
+<body>
+<div id="root"></div>
+<!-- 홍보물 필수 문구·앱 주소는 site-config.js 한 곳에서 읽는다(CLAUDE.md 텍스트 규칙) -->
+<script src="../../site-config.js"></script>
+<script src="../../vendor/qrcode/qrcode.js"></script>
+<script>
+// 영업용 나눔 카드(2026-12-13 가르시아 "30초 영업 멘트" → "카드도 만들어줘") — 명함 크기 90×50mm, 앞·뒤
+// 앞: 우리 개 + 말풍선 · "산책 끝나면 우리 개가 말해요" · 브랜드 두 줄 / 뒤: QR(앱 첫 화면 ?from=card) · 세 줄 · 브랜드 두 줄
+// 링크 QR은 왈슨이 직접 내놓는 것만(CLAUDE.md QR 원칙) — 이 카드는 왈슨이 나눠 주는 것이라 링크 QR.
+var CFG = window.WALSON_CONFIG || {}, BRAND = CFG.brand;
+if (!BRAND || !BRAND.name || !BRAND.tagline || !CFG.appUrl) throw new Error('site-config.js 값을 못 읽었어요');
+var W = 90, H = 50, BLEED = 1.5;
+var DOG = (location.hash.match(/dog=([a-z_]+)/) || [])[1] || 'maltese';
+var SAY = '오늘 냄새<br>실컷 맡았다, 멍!';
+var URL = CFG.appUrl + '/?from=card';
+function qrSvg(text) {
+  var q = qrcode(0, 'M'); q.addData(text); q.make();
+  var n = q.getModuleCount(), m = 1, s = n + 2 * m, d = '';
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  return '<svg viewBox="0 0 ' + s + ' ' + s + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#1f2a52"/></svg>';
+}
+function brand() { return '<div class="brand"><b>' + BRAND.name + '</b><span>' + BRAND.tagline + '</span></div>'; }
+function stars(o) {   // 뒷면 작은 별(자리 고정 — 다시 뽑아도 같게)
+  var P = [[38, 4, .5], [62, 3.2, .35], [84, 6, .45], [80, 20, .3], [44, 44, .35], [86, 41, .4], [70, 13, .25], [3, 46, .3], [2.5, 3, .35]], h = '';
+  P.forEach(function (p) { h += '<i class="star" style="left:' + (p[0] + o) + 'mm;top:' + (p[1] + o) + 'mm;width:' + p[2] * 2 + 'mm;height:' + p[2] * 2 + 'mm;opacity:.75"></i>'; });
+  return h;
+}
+function side(kind, bleed) {
+  var o = bleed ? BLEED : 0, st = 'width:' + (W + 2 * o) + 'mm;height:' + (H + 2 * o) + 'mm;';
+  var inner = '<div style="position:absolute;left:' + o + 'mm;top:' + o + 'mm;width:' + W + 'mm;height:' + H + 'mm">';
+  if (kind === 'front') return '<div class="side front" style="' + st + '">' + inner +
+    '<div class="bub">' + SAY + '</div>' +
+    '<img class="dog" src="../../icons/soft/dex/' + DOG + '.webp" alt="">' +
+    '<div class="r"><h1>산책 끝나면<br><em>우리 개가</em> 말해요</h1>' +
+    '<p class="sub">사진 한 장이면 우리 개가 그림이 되고,<br>산책할수록 하늘에 별자리가 생겨요.</p></div>' + brand() + '</div></div>';
+  return '<div class="side back" style="' + st + '">' + stars(o) + inner +
+    '<div class="qr">' + qrSvg(URL) + '</div>' +
+    '<div class="r"><h2>카메라로<br>찍어 보세요</h2><ul><li>설치·가입 없이 바로</li><li>위치는 내 휴대폰에만</li></ul></div>' +
+    brand() + '</div></div>';
+}
+var mode = (location.hash.match(/#(\w+)/) || [])[1] || 'board';
+var root = document.getElementById('root');
+if (mode === 'board') root.innerHTML = '<div class="board">' + side('front') + side('back') + '</div>';
+else root.innerHTML = side(mode, true);   // front·back = 인쇄소용(사방 재단 여유 1.5mm)
+window.CARD = { W: W, H: H, BLEED: BLEED, URL: URL };
+</script>
+</body></html>
