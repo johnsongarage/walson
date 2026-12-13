@@ -1668,6 +1668,8 @@ function start3d(renderer) {
   // 3단계(0.5배보다 더)는 또렷하게. 같은 날 여러 장은 별끼리 가까워 조각이 살짝 비뚤게 겹쳐 쌓인다. 사진은 처음 2단계에 들어설 때 이 휴대폰 저장소에서 읽는다(밖으로 안 보냄).
   // 사진을 누르면 그 별 하나로(별 자리와 같음). 별 하나를 보는 동안은 숨김
   const thumbs = []; let thumbsAsked = false;
+  // 들어올 때 한 번 사진 깜빡임(12/13 가르시아 "진입했을 때 박혀 있는 사진들을 한번 깜빡여 줘야 해 — 줌인하면 볼 수 있다는 걸"): 확대 안 해도 사진 별이 잠깐 떠올랐다 사라짐(PEEK_MS), 손가락 안내(sky-pinch)와 같이
+  let peekAt = 0; const PEEK_MS = 1800;
   const thumbOp = (z) => (z >= 0.78 ? 0 : z >= 0.5 ? 0.38 * (0.78 - z) / 0.28 : 0.38 + 0.62 * Math.min(1, (0.5 - z) / 0.14));
   // 한 산책에 여러 장이면(12/01 가르시아 "사진 겹치는 기능은 하늘에 보이는 사진들에도") 뒤로 한두 장을 비뚤게 겹쳐 그린다 — 맨 앞 한 장만 보이게
   function thumbTex(img, more) {
@@ -1915,6 +1917,7 @@ function start3d(renderer) {
   }
   controls.addEventListener('start', () => { fly = null; poke(); });
   controls.addEventListener('end', () => poke());
+  if (!BGM && D.mine && window.WalkPhotos) setTimeout(() => { if (focus) return; loadThumbs(); peekAt = performance.now() + 700; }, 1100);
   // 손가락 안내 — 처음엔 끌어 둘러보기, 다음에 올 때 빛나는 별 누르기(한 번에 하나, 별 하나를 보는 중이면 다음 기회에)
   if (window.WalsonHand && !BGM) setTimeout(() => {   // 기록 판 뒤 하늘엔 손가락 안내를 안 띄움(보이지도 않고 한 번뿐인 안내를 써 버림)
     if (focus) return;
@@ -1972,7 +1975,8 @@ function start3d(renderer) {
         fx.core.scale.set(cs, cs, 1); fx.core.material.opacity = q * (REDUCE ? 0.28 : 0.25 + 0.06 * Math.sin(a * 1.7 + 1));
       }
     }
-    { const op = focus ? 0 : thumbOp(zoom);   // 사진 별 — 확대한 만큼
+    { let op = focus ? 0 : thumbOp(zoom);   // 사진 별 — 확대한 만큼
+      if (peekAt && thumbs.length) { const pp = (performance.now() - peekAt) / PEEK_MS; if (pp >= 1) peekAt = 0; else if (pp > 0 && !focus) op = Math.max(op, 0.85 * Math.sin(Math.PI * pp)); }
       if (op > 0 && !thumbsAsked) loadThumbs();
       thumbs.forEach((sp) => { sp.visible = op > 0.01; sp.material.opacity = op * (sp.userData.faint || 1); }); }
     if (!BGM) { updateShoot(t); updateChase(t); }
