@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>발바닥 별자리 — 3D 시안</title>
+<!-- 12/13 가르시아 "3D로 만들어줘" — 2D 도안(paw-constellation-sian.html)을 통과한 같은 도안 데이터(paw-constellation-data.js)로.
+     패드마다 가운데가 볼록(윤곽은 z 0, 속 별은 가장자리에서 멀수록 앞으로) · 별마다 크기·밝기 조금씩 · 빛 번짐은 별 그림의 부드러운 빛만(후처리 없음).
+     정적 완성형 — 산책마다 채우기는 검수 뒤. 앱 저장 값은 안 건드림. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05081a; color: #e6ecff; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; overflow: hidden; word-break: keep-all; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: 14px 16px 8px; padding-top: max(14px, env(safe-area-inset-top)); pointer-events: none; }
+  .top h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  .top p { margin: 4px 0 0; font-size: 14px; color: #9fb0e0; }
+  .panel { position: fixed; left: 12px; right: 12px; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(12, 18, 44, .8); border: 1px solid #2a3566; border-radius: 16px; padding: 10px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .tg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tg button { border: 1px solid #34406e; background: rgba(20, 28, 60, .7); color: #cfd8ff; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 14px; }
+  .tg button.on { background: #ffe9a3; color: #2a2208; border-color: #ffe9a3; font-weight: 800; }
+  .row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; color: #9fb0e0; }
+  .row input { flex: 1; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="top">
+  <h1>발바닥 별자리 · 3D</h1>
+  <p>끌어서 돌려 봐요 — 돌려도 발바닥으로 보이는지</p>
+</div>
+<div class="panel">
+  <div class="tg" id="tg"></div>
+  <div class="row">볼록함 <input type="range" id="dome" min="0" max="100" value="55" aria-label="볼록함"></div>
+</div>
+<script src="paw-constellation-data.js?v=1"></script>
+<script type="module">
+import * as THREE from './vendor/three/three.module.min.js';
+import { OrbitControls } from './vendor/three/OrbitControls.js';
+
+const PADS = window.WALSON_PAW.pads;
+const SC = 24;                      // 도안 -1~1 → ±24
+const CY = 0.06;                    // 발바닥 가운데가 화면 가운데 오게(도안 위아래 중심)
+
+// ── 곡선 ── 윤곽 별을 지나는 닫힌 Catmull-Rom(2D 시안과 같은 곡선)
+function loop(O, per) {
+  const n = O.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = O[(i - 1 + n) % n], p1 = O[i], p2 = O[(i + 1) % n], p3 = O[(i + 2) % n];
+    for (let j = 0; j < per; j++) {
+      const t = j / per, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  return out;
+}
+function edgeDist(curve, x, y) { let m = 9; for (const p of curve) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); return m; }
+function jit(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+// 패드마다: 곡선 · 속 별 깊이(가장자리에서 멀수록 앞으로 — 0~1)
+const P = PADS.map((pad) => {
+  const curve = loop(pad.outline, 16);
+  const dIn = pad.inner.map((p) => edgeDist(curve, p[0], p[1]));
+  const R = Math.max(...dIn, 0.05);
+  const hIn = dIn.map((d) => Math.sqrt(Math.min(1, d / R)));   // 둥근 쿠션
+  const size = Math.max(...curve.map((p) => p[0])) - Math.min(...curve.map((p) => p[0]));
+  return { pad, curve, hIn, R, H: size * 0.32 };                  // 패드 너비에 비례한 높이
+});
+
+// ── 3D ──
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05081a);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minAzimuthAngle = -0.7; controls.maxAzimuthAngle = 0.7; controls.minPolarAngle = 1.0; controls.maxPolarAngle = 2.15;   // 이 폭 안에선 실루엣이 유지됨
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+let arT = 0, swing = 1;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(arT); });
+controls.addEventListener('end', () => { arT = setTimeout(() => { controls.autoRotate = true; }, 4000); });
+
+// 별 그림 — 네 갈래 + 부드러운 둥근 빛(번짐은 이것만)
+function starTex(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(0.22, `rgba(${rgb},.18)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = `rgb(${rgb})`; g.beginPath(); const r = 30, k = 6;
+  g.moveTo(64, 64 - r); g.quadraticCurveTo(64 + k, 64 - k, 64 + r, 64); g.quadraticCurveTo(64 + k, 64 + k, 64, 64 + r);
+  g.quadraticCurveTo(64 - k, 64 + k, 64 - r, 64); g.quadraticCurveTo(64 - k, 64 - k, 64, 64 - r); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 4, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function dotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+}
+const T_OUT = starTex('255,238,175'), T_IN = starTex('215,228,255'), T_DOT = dotTex();
+
+// 바탕 별
+{
+  let s = 11; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const n = 1400, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const t = r() * Math.PI * 2, u = r() * 2 - 1, q = Math.sqrt(1 - u * u), R = 600 + r() * 300; a[i * 3] = R * q * Math.cos(t); a[i * 3 + 1] = R * u; a[i * 3 + 2] = R * q * Math.sin(t) - 250; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, map: T_DOT, transparent: true, depthWrite: false, color: 0xbfcaff, opacity: 0.55 })));
+}
+
+const L = { outline: true, outStar: true, inner: true, inStar: true, aux: true };
+const NAMES = { outline: '윤곽선', outStar: '윤곽 별', inner: '속 선', inStar: '속 별', aux: '보조 별' };
+const root = new THREE.Group(); scene.add(root);
+const layers = { outline: new THREE.Group(), outStar: new THREE.Group(), inner: new THREE.Group(), inStar: new THREE.Group(), aux: new THREE.Group() };
+Object.values(layers).forEach((g) => root.add(g));
+
+const mat = {
+  outline: new THREE.LineBasicMaterial({ color: 0xfaeec4, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending }),
+  inner: new THREE.LineBasicMaterial({ color: 0x7aa2e8, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending }),
+};
+const W = (x, y, z) => new THREE.Vector3(x * SC, (y - CY) * SC, z * SC);
+let dome = 0.55;
+const innerSprites = [];
+
+function build() {
+  Object.values(layers).forEach((g) => { while (g.children.length) { const o = g.children.pop(); o.geometry && o.geometry.dispose(); } });
+  innerSprites.length = 0;
+  P.forEach(({ pad, curve, hIn, R, H }, pi) => {
+    const O = pad.outline, nO = O.length, Z = (i) => (i < nO ? 0 : hIn[i - nO] * H * dome);
+    const all = O.concat(pad.inner);
+    // 윤곽선 — 매끈한 곡선, 가는 선 하나
+    const pts = curve.map((p) => W(p[0], p[1], 0)); pts.push(pts[0].clone());
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    layers.outline.add(new THREE.Line(g, mat.outline));
+    // 속 선 — 쿠션 면을 따라(각 선을 몇 조각으로 나눠 가운데가 볼록하게 휨)
+    const segs = [];
+    pad.edges.forEach(([a, b]) => {
+      const A = all[a], B = all[b], za = Z(a), zb = Z(b);
+      for (let s = 0; s < 4; s++) {
+        const t0 = s / 4, t1 = (s + 1) / 4;
+        const f = (t) => { const x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t;
+          const lin = za + (zb - za) * t; const d = Math.min(1, edgeDist(curve, x, y) / R);
+          return W(x, y, Math.max(lin, Math.sqrt(d) * H * dome)); };   // 선도 쿠션 면 위로
+        segs.push(f(t0), f(t1));
+      }
+    });
+    layers.inner.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs), mat.inner));
+    // 윤곽 별 — 가장 밝게, 위·옆 끝은 조금 크게
+    O.forEach((p, i) => {
+      const j = jit(pi * 40 + i, 2), big = i % Math.round(nO / 4) === 0;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_OUT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.86 + j * 0.14 }));
+      s.position.copy(W(p[0], p[1], 0)); s.scale.setScalar((big ? 3.1 : 2.1) + j * 0.6); s.userData.tw = j;
+      layers.outStar.add(s);
+    });
+    // 속 별 — 중간 밝기, 볼록한 곳일수록 조금 밝게
+    pad.inner.forEach((p, i) => {
+      const j = jit(pi * 40 + i, 1), h = hIn[i];
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_IN, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 + h * 0.25 + j * 0.15 }));
+      s.position.copy(W(p[0], p[1], h * H * dome)); s.scale.setScalar(1.4 + j * 0.5 + h * 0.3); s.userData.tw = j;
+      layers.inStar.add(s); innerSprites.push(s);
+    });
+  });
+  // 보조 별 — 발바닥 둘레에 은은하게(고정 씨앗)
+  let s = 7; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const a = []; for (let i = 0; i < 46; i++) a.push(W(r() * 2 - 1, r() * 2 - 1 + CY, (r() - 0.5) * 0.3));
+  const geo = new THREE.BufferGeometry().setFromPoints(a);
+  layers.aux.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, map: T_DOT, transparent: true, depthWrite: false, color: 0xdfe6ff, opacity: 0.55 })));
+}
+build();
+
+// 단추
+const tg = document.getElementById('tg');
+Object.keys(NAMES).forEach((k) => {
+  const b = document.createElement('button'); b.textContent = NAMES[k]; b.className = 'on';
+  b.onclick = () => { L[k] = !L[k]; layers[k].visible = L[k]; b.className = L[k] ? 'on' : ''; };
+  tg.appendChild(b);
+});
+const front = document.createElement('button'); front.textContent = '정면으로';
+front.onclick = () => { controls.reset(); fit(); }; tg.appendChild(front);
+document.getElementById('dome').oninput = (e) => { dome = e.target.value / 100; build(); };
+
+function fit() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  // 발바닥 너비(약 ±0.8)가 화면 폭에 들어가게
+  const d = Math.max(70, 0.95 * SC / (Math.tan(25 * Math.PI / 180) * Math.min(1, camera.aspect)));
+  camera.position.set(0, -d * 0.12, d); controls.target.set(0, 0, 0);
+  controls.minDistance = d * 0.55; controls.maxDistance = d * 1.6;
+  camera.updateProjectionMatrix(); controls.update(); controls.saveState();
+}
+addEventListener('resize', fit); fit();
+
+function tick(t) {
+  // 스스로 돌 땐 좌우로 천천히 흔들기(한계에 닿으면 반대로)
+  if (controls.autoRotate) { const az = controls.getAzimuthalAngle(); if (az > 0.45) swing = -1; else if (az < -0.45) swing = 1; controls.autoRotateSpeed = 0.5 * swing; }
+  controls.update();
+  layers.outStar.children.forEach((s) => { s.material.opacity = 0.84 + 0.16 * Math.sin(t / 900 + s.userData.tw * 6.28); });
+  renderer.render(scene, camera); requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__paw = { camera, controls };
+</script>
+</body>
+</html>
