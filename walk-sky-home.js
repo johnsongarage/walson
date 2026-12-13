@@ -84,6 +84,8 @@
     '.wsh-bal i{font-style:normal;font-size:18px;color:#ffd66e;text-shadow:0 0 8px rgba(255,214,110,.8);}' +
     '.wsh-bal b{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em;}' +
     '.wsh-bal span{font-size:16px;font-weight:600;opacity:.7;}' +
+    '.wsh-paw{position:absolute;left:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;padding:4px 6px;display:flex;align-items:center;gap:5px;color:inherit;text-decoration:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}' +
+    '.wsh-paw svg{width:16px;height:16px;fill:#ffd66e;filter:drop-shadow(0 0 4px rgba(255,214,110,.7));}.wsh-paw span{opacity:.75;}.wsh-paw b{font-size:15px;font-weight:800;}' +
     '.wsh-tip{position:absolute;left:16px;top:calc(108px + env(safe-area-inset-top, 0px));z-index:3;max-width:260px;padding:9px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none;}' +
     '.wsh-tip small{display:block;margin-top:2px;font-size:12px;font-weight:500;opacity:.8;}.wsh-tip.on{opacity:1;transform:none;}' +
@@ -138,6 +140,15 @@
       : '은하수까지 흘렀어요 ✦') +
     '<small>5분 넘게 걸은 날마다 별이 하나씩 켜져요</small>';
   hero.appendChild(bal); hero.appendChild(tip);
+  // 발바닥 별 한 줄(12/13 가르시아 "하늘 + [산책] 한 줄" — paw-stars.js): 달이 바뀌어도 이어서 채우는 발바닥, 누르면 하늘에서 그쪽을 올려다봄
+  if (window.WalsonPaw) {
+    var pst = WalsonPaw.state(), pawA = document.createElement('a');
+    pawA.className = 'wsh-paw'; pawA.href = 'sky.html?paw=1';
+    pawA.setAttribute('aria-label', '발바닥 별 ' + pst.cur + ' / ' + pst.total + (pst.round ? ', ' + pst.round + '개 완성' : '') + ' — 하늘에서 보기');
+    pawA.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.2" rx="5.2" ry="4.3"/><ellipse cx="5.6" cy="10.6" rx="2.1" ry="2.6"/><ellipse cx="9.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="14.5" cy="6.6" rx="2.1" ry="2.7"/><ellipse cx="18.4" cy="10.6" rx="2.1" ry="2.6"/></svg>' +
+      '<span>발바닥 별</span><b>' + pst.cur + '</b><span>/ ' + pst.total + (pst.round ? ' · ' + pst.round + '개 완성' : '') + '</span>';
+    hero.appendChild(pawA);
+  }
   bal.addEventListener('click', function (e) { e.stopPropagation(); tip.classList.toggle('on'); clearTimeout(tip._t); tip._t = setTimeout(function () { tip.classList.remove('on'); }, 3200); });
   // 날씨 칸(12/12 가르시아 "넣어" — walk-weather.js, 고른 시·군·구 대표 좌표만 Open-Meteo로). 동네를 안 골랐으면 작은 [+ 날씨]
   var wxEl = document.createElement('button'); wxEl.type = 'button'; wxEl.className = 'wsh-wx'; wxEl.hidden = true;

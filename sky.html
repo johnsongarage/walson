@@ -389,6 +389,8 @@
 <script src="showrooms-data.js?v=11"></script>
 <script src="azit-room.js?v=86"></script>
 <script src="walk-stars.js?v=33"></script>
+<script src="paw-constellation-data.js?v=2"></script>
+<script src="paw-stars.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="star-card.js?v=10"></script>
 <script src="walk-gift.js?v=11"></script>
@@ -1547,6 +1549,33 @@ function start3d(renderer) {
     metPos = dirOf(THREE.MathUtils.degToRad(13), THREE.MathUtils.degToRad(40)).multiplyScalar(RADIUS);
     scene.add(pointsOf([{ p: metPos, size: 13, col: mc, bright: 1, phase: 1 }]));
   }
+  // 발바닥 별(12/13 가르시아 "하늘 + [산책] 한 줄" · "발바닥 별" · 기본값 넷 "동의합니다" — paw-stars.js): 이번 달 별자리 위쪽 하늘에,
+  // 달이 바뀌어도 이어서. 다 채우면 그 발바닥은 밝게 남고 옆에 흐린 발바닥이 새로. 지난번 본 뒤 새로 켜진 별은 들어올 때 차례로 반짝. 내 하늘에서만
+  const pawRoot = (() => {
+    const PW = window.WalsonPaw; if (!D.mine || SHARED || !PW || !window.WALSON_PAW) return null;
+    const st = PW.state(), root = new THREE.Group(), list = [];
+    if (st.round > 0) { const a = PW.paw(THREE, st.total, { sc: 11, k: 2.1 }); a.position.x = -14; root.add(a); list.push(a); }
+    const b = PW.paw(THREE, st.cur, { sc: st.round > 0 ? 11 : 13, k: 2.1, ghost: 0.5 }); b.position.x = st.round > 0 ? 14 : 0; root.add(b); list.push(b);
+    const lc = document.createElement('canvas'); lc.width = 512; lc.height = 120; const lg = lc.getContext('2d');
+    lg.textBaseline = 'middle'; lg.fillStyle = 'rgba(255,226,160,.95)'; lg.fillRect(232, 10, 48, 4);
+    lg.fillStyle = 'rgba(255,248,230,.95)'; lg.font = "600 40px 'Hahmlet', Pretendard, sans-serif"; spaced(lg, '발바닥 별' + (st.round > 0 ? ' · ' + st.round + '개 완성' : ''), 256, 48, 2);
+    lg.fillStyle = 'rgba(214,220,255,.8)'; lg.font = "300 28px 'Hahmlet', Pretendard, sans-serif"; spaced(lg, st.cur + ' / ' + st.total, 256, 96, 1);
+    const lb = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false }));
+    lb.scale.set(22, 5.2, 1); lb.position.set(0, -14.5, 0); root.add(lb);
+    root.position.copy(dirOf(0, THREE.MathUtils.degToRad(PW.EL)).multiplyScalar(RADIUS)); root.lookAt(0, 0, 0);
+    // 새로 켜진 별 — 지난번 본 수(처음이면 지금 수 그대로, 반짝 없음)
+    const sv = PW.seen(), from = sv == null || sv > st.n ? st.n : sv;
+    if (from < st.n && !REDUCE) {
+      const fr = Math.max(0, from - st.round * st.total);
+      if (fr < st.cur) b.userData.flashFrom(fr, performance.now() + 1500);
+      else if (list.length > 1) list[0].userData.flashFrom(from % st.total, performance.now() + 1500);
+    }
+    PW.setSeen(st.n);
+    root.userData.list = list; scene.add(root); 
+    if (/[?&]paw=1(&|$)/.test(location.search)) setTimeout(() => { camera.position.copy(dirOf(0, THREE.MathUtils.degToRad(PW.EL - 6))).multiplyScalar(-0.01); controls.update(); }, 60);   // [산책] 발바닥 별 줄에서 — 발바닥 쪽을 올려다봄
+    window.__skyPaw = { st, look: (el) => { camera.position.copy(dirOf(0, THREE.MathUtils.degToRad(el))).multiplyScalar(-0.01); controls.update(); } };   // 시험용
+    return root;
+  })();
 
   // 별똥별
   const shootGeo = new THREE.BufferGeometry(); shootGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
@@ -1956,6 +1985,7 @@ function start3d(renderer) {
     rings.forEach((sp) => { const a = (t - sp.userData.t0) / 1000, s = 9 + 2 * Math.sin(a * 4); sp.scale.set(s, s, 1); sp.material.opacity = 0.65 + 0.35 * Math.sin(a * 4); });
     { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) { figK += (to - figK) * (REDUCE ? 1 : 0.14);
         groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * figK; f.visible = figK > 0.01; } }); } }
+    if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t)); }
     if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {
       const p = fly.dur ? Math.min(1, (t - fly.t0) / fly.dur) : 1, e = ease(p);
