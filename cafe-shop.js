@@ -56,9 +56,19 @@ window.WalsonCafeShop = function (E) {
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
   // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
   var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
-  if (E.SHOP) Object.keys(SH_EXTRA).forEach(function (id) {
-    E.loadImg(E.softBaseSrc(id)).then(function (im) { if (im && im.naturalWidth) { E.dogSrc[id] = { im: im, px: false }; E.heads[id] = E.anchorOf(id + '/dex', im, 'f'); } });
-  });   // 손님 키 — 견종 크기대로(AZ.DOGS sizes)
+  // 12/13 가르시아 "손님 견종 그림도 필요할 때만" — 예전엔 가게를 열자마자 견종 그림 32장(2.1MB)을 다 받았다.
+  //   이제 처음엔 몇 마리만(shopInit 뒤 SH_WARM0), 판을 시작하면 그 판 특별 손님·단골, 손님이 하나 올 때마다 아직 안 받은 견종 둘(shBreed) — 주머니는 받은 견종에서만 꺼냄
+  var SH_WARM0 = 6, shWantP = {};
+  function shWant(b) {
+    if (!b || E.dogSrc[b]) return Promise.resolve();
+    if (shWantP[b]) return shWantP[b];
+    if (!SH_EXTRA[b]) return (shWantP[b] = E.softDog(b));
+    return (shWantP[b] = E.loadImg(E.softBaseSrc(b)).then(function (im) { if (im && im.naturalWidth) { E.dogSrc[b] = { im: im, px: false }; E.heads[b] = E.anchorOf(b + '/dex', im, 'f'); } }));
+  }
+  function shWarm(n) {   // 아직 안 받은 손님 견종 n마리를 아무거나
+    var q = shPool().filter(function (b) { return !E.dogSrc[b] && !shWantP[b]; });
+    for (var k = 0; k < n && q.length; k++) shWant(q.splice(Math.floor(Math.random() * q.length), 1)[0]);
+  }
   var SH_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
   // 자리(방 그림 점) — 사장 · 카운터 앞 세 자리 · 줄 머리(카운터 쪽)·꼬리(문 쪽) · 문
   // 12/08 카운터를 놓으며 사장·손님 세 자리는 바닥 칸(i, j)으로 — 사장은 카운터 뒤, 손님은 카운터 앞 한 줄(SH_IJ), 나머지는 예전 화면 점
@@ -133,6 +143,7 @@ window.WalsonCafeShop = function (E) {
       for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
       if (bag.length > 1 && bag[bag.length - 1] === E.SHOP.lastB) { t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
     }
+    shWarm(2);
     return (E.SHOP.lastB = bag.pop());
   }
   // 특별 손님(12/09 가르시아 "2·3·4단계 손님이랑 별 3개") — 그 단계부터 한 판에 한 번(위 단계에선 모두). 표시는 앱이 그림(이름표) — 새 그림 없음
@@ -157,6 +168,7 @@ window.WalsonCafeShop = function (E) {
     var g = E.SHOP.g, spd = SH_SP[kind], b = bOver || (kind === 'reg' ? 'dachs' : spd ? (E.dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && E.SHOP.gb ? E.SHOP.gb : shBreed());
     var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : spd ? 1 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
     for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? E.SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
+    shWant(b);   // 아직 안 받은 견종(단골·닮은꼴 등)이면 지금 — 받는 동안은 문 앞에서 안 보임
     var dz = E.AZ.byId(E.AZ.DOGS, b), d0 = E.SHOP.pt.door;
     E.SHOP.ring = E.nowSec();   // 문 위 종이 딸랑
     var c = { i: d0.i, j: d0.j, ti: d0.i, tj: d0.j, flip: false, frame: 0, phase: Math.random() * 6, rest: 1e9, cust: 1, b: b, sk: SH_SIZE[dz ? dz.sizes : SH_EXTRA[b]] || 1,
@@ -857,6 +869,8 @@ window.WalsonCafeShop = function (E) {
     var hb = SH_ROOM.dogs.host;
     E.unseat(E.host); E.stopAct(E.host); E.host.i = E.host.ti = hb[0]; E.host.j = E.host.tj = hb[1]; E.host.flip = false; E.host.hop = null; E.host.wag = null; E.host.cut = null; E.host.idle = null; E.host.quiet = 0;
     E.$('sh-fv').textContent = reg ? '단골 파티 열기!' : '피버! 눌러서 쉬기';
+    if (reg) { RG.regs(lv).concat([RG.LAP]).forEach(function (r) { shWant(r.b); }); shWarm(3); }
+    else { E.SHOP.g.sps.forEach(function (k) { shWant(SH_SP[k].b); }); shWarm(4); }
     if (reg) rgStart(E.SHOP.g);   // 단골 모드 — 방 인트로('주문 폭주') 없이 바로 문을 엶
     else {
       E.SHOP.intro = { t: 0, n: 0, long: !SH_SAVE.intro };
@@ -1617,7 +1631,7 @@ window.WalsonCafeShop = function (E) {
   function shFace(b, sz) {   // 손님 얼굴 동그라미(견종 그림 머리 쪽을 잘라) — 놓친 손님(12/09)
     var c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(sz * k); c.style.width = c.style.height = sz + 'px';
     var src = E.dogSrc[b] && E.dogSrc[b].im, hd = E.heads[b];
-    if (!src) { var tries = 0, iv = setInterval(function () { if (++tries > 40 || !c.isConnected && tries > 2) { clearInterval(iv); return; } if (E.dogSrc[b]) { clearInterval(iv); var c2 = shFace(b, sz); c.getContext('2d').drawImage(c2, 0, 0); } }, 250); return c; }   // 그림을 아직 읽는 중이면 다 읽은 뒤 그림
+    if (!src) { shWant(b); var tries = 0, iv = setInterval(function () { if (++tries > 40 || !c.isConnected && tries > 2) { clearInterval(iv); return; } if (E.dogSrc[b]) { clearInterval(iv); var c2 = shFace(b, sz); c.getContext('2d').drawImage(c2, 0, 0); } }, 250); return c; }   // 그림을 아직 읽는 중이면 다 읽은 뒤 그림
     var w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height, x = c.getContext('2d');
     var side = Math.min(w0, h0, (hd ? hd.hw : 0.7) * w0 * 1.15), cx = (hd ? hd.hx : 0.5) * w0, cy = (hd ? hd.hy : 0.05) * h0 + side * 0.46;
     x.imageSmoothingEnabled = !E.dogSrc[b].px;
@@ -2143,6 +2157,7 @@ window.WalsonCafeShop = function (E) {
     ready.then(function () {
       go.disabled = false; shGoLabel();
       var me = E.myDogId(); if (E.copterOk(me)) E.copterSheet(me).catch(function () { /* 그림 없으면 피버 때 폴짝 */ });
+      shWarm(SH_WARM0);
     });
     // 시험: ?auto=간격ms — 저절로 한 판(가끔 틀림)
     var am = /[?&]auto=(\d+)/.exec(location.search);
