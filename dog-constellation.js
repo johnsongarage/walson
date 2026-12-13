@@ -40,7 +40,7 @@
     let P, names, edges;
     if (o.mode === 'outline') {
       const r0 = outlineStars(im, { A, L, IN, snap, x0, x1, y0, y1, bw, bh, W, H }, o);
-      P = r0.P; names = r0.names; edges = r0.edges; var paths = r0.paths;
+      P = r0.P; names = r0.names; edges = r0.edges; var paths = r0.paths, contour = r0.contour, pickI = r0.pick;
     } else if (o.mode === 'front') {
       P = frontStars(im, { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh, W, H });
       names = NAMES_F; edges = EDGES_F;
@@ -123,7 +123,7 @@
     const fill = document.createElement('canvas'); fill.width = CW; fill.height = CH;
     const fx2 = fill.getContext('2d'); fx2.drawImage(sil, pad, pad); fx2.globalCompositeOperation = 'source-in';
     const gr = fx2.createLinearGradient(0, pad, 0, pad + H); gr.addColorStop(0, 'rgba(150,175,255,.16)'); gr.addColorStop(1, 'rgba(120,140,230,.05)'); fx2.fillStyle = gr; fx2.fillRect(0, 0, CW, CH);
-    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, paths: typeof paths !== 'undefined' ? paths : null, ring: glow(ring), det: glow(det), fill };
+    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, paths: typeof paths !== 'undefined' ? paths : null, contour: typeof contour !== 'undefined' ? contour : null, pick: typeof pickI !== 'undefined' ? pickI : null, ring: glow(ring), det: glow(det), fill };
   }
 
   // 어떤 모양이든(우리 개 여러 동작·강아지 물건): 바깥 윤곽을 따라가며 도드라진 꼭짓점에 별 →
@@ -230,7 +230,7 @@
     // 별 사이 선 = 윤곽 그대로(곧은 줄로 가로지르지 않음) — 별 i → i+1 사이 윤곽 점들
     const stp = Math.max(1, Math.round(n0 / 360));
     const paths = pick.map((a0, i) => { const b0 = pick[(i + 1) % pick.length], len = (b0 - a0 + n0) % n0, out = []; for (let k = 0; k <= len; k += stp) { const q = S[(a0 + k) % n0]; out.push([q[0], q[1]]); } out.push([S[b0][0], S[b0][1]]); return out; });
-    return { P, names, edges, paths };
+    return { P, names, edges, paths, contour: S, pick };
   }
 
   function frontStars(im, M) {
