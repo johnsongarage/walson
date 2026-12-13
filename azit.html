@@ -9200,7 +9200,27 @@
     var g = c.getContext('2d'); if (mir) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0, w, h);
     var a = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h), bot = new Int16Array(w).fill(-1);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 60) { on[y * w + x] = 1; bot[x] = y; }
-    return (navMasks[key] = { w: w, h: h, on: on, bot: bot, band: Math.max(5, Math.min(26, w * 0.3)) });
+    var band = Math.max(5, Math.min(26, w * 0.3)), lo = Math.max.apply(0, bot), cap = lo - Math.max(band, w * 0.55), pts = [];
+    for (x = 0; x < w; x++) {   // 12/13 바닥 자리 = 아래 띠 점들을 감싼 볼록 껍질 — 식탁 다리 사이·ㄱ자 안쪽처럼 상판에 얼굴이 가려지는 곳도 막음
+      if (bot[x] < 0) continue;
+      var y0 = Math.max(cap, bot[x] - band), top = -1;
+      for (y = Math.ceil(y0); y <= bot[x]; y++) if (on[y * w + x]) { top = y; break; }
+      if (top >= 0) { pts.push([x, top]); pts.push([x, bot[x]]); }
+    }
+    return (navMasks[key] = { w: w, h: h, on: on, bot: bot, band: band, hull: navHull(pts) });
+  }
+  function navHull(pts) {   // 볼록 껍질(시계 방향 꼭짓점)
+    if (pts.length < 3) return null;
+    pts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [];
+    pts.forEach(function (p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+    for (var k = pts.length - 1; k >= 0; k--) { var p = pts[k]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    lo.pop(); up.pop(); return lo.concat(up);
+  }
+  function inHull(H, x, y) {
+    if (!H) return false;
+    for (var k = 0, n = H.length; k < n; k++) { var a = H[k], b = H[(k + 1) % n]; if ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; }
+    return true;
   }
   function navBuild() {
     if (!cur || SHOP) return null;
@@ -9216,8 +9236,8 @@
       var f = P((ci + 0.5) * NAV_C, (cj + 0.5) * NAV_C);
       for (var k = 0; k < box.length; k++) {
         var o = box[k], x = Math.round(f.x - o.x0), y = Math.round(f.y - o.y0);
-        if (x < 0 || y < 0 || x >= o.m.w || y >= o.m.h || !o.m.on[y * o.m.w + x]) continue;
-        if (y >= o.m.bot[x] - o.m.band) { b[ci * nj + cj] = 1; break; }
+        if (x < 0 || y < 0 || x >= o.m.w || y >= o.m.h) continue;
+        if (inHull(o.m.hull, x, y) || (o.m.on[y * o.m.w + x] && y >= o.m.bot[x] - o.m.band)) { b[ci * nj + cj] = 1; break; }
       }
     }
     var d = new Uint8Array(b);   // 한 칸 넓힘(강아지 몸 폭)
