@@ -1817,9 +1817,16 @@
   if (!KIT) ['night', 'sunset', 'rain', 'snow'].forEach(function (k) {   // 12/11 조각 방은 창밖을 앱이 그림(kitWeather) — 예전 창밖 그림은 안 받음
     loadImg(HDI + 'window_' + k + '.webp?v=' + (WIN_V[k] || 3)).then(function (im) { if (im) { winPics[k] = im; assetDirty(!KIT); } });
   });
-  // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
+  // 지금 창밖 — 내 방은 [방 꾸미기]에서 고른 것, 아니면(고르지 않음·친구·모델하우스) 받아 둔 날씨가 비·눈이면 그것, 아니면 시간 따라: 밤 7시~아침 6시 밤, 저녁 5~7시 노을, 그 밖 낮
+  var wxNowC = { at: 0, k: '' };
+  function wxNow() {   // 12/13 가르시아 "아지트에 저장한 날씨 적용해줘" — [산책] 탭이 받아 둔 날씨(walson_wx, 3시간 안)가 비·눈이면 창밖도. 다시 받지 않고 읽기만
+    var now = Date.now(); if (now - wxNowC.at < 6e4) return wxNowC.k;
+    var k = ''; try { var w = JSON.parse(localStorage.getItem('walson_wx') || 'null'); if (w && now - w.at < 3 * 36e5 && (w.kind === 'rain' || w.kind === 'snow')) k = w.kind; } catch (e) {}
+    wxNowC = { at: now, k: k }; return k;
+  }
   function skyNow(o) {
     if (o && o.me && state.sky) return state.sky;
+    var wk = wxNow(); if (wk) return wk;
     var hr = new Date().getHours();
     return isNight() ? 'night' : hr >= 17 ? 'sunset' : 'day';
   }
@@ -4933,7 +4940,7 @@
     floorChips(); floorEditor(); zonePane();   // 바닥 색·재질(11/30) · 바닥 구역(12/10 모델하우스 편집)
     fillCurtains($('curtains'));
     vibePane();   // 방 분위기(12/12)
-    var SKY_NAME = { '': '시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
+    var SKY_NAME = { '': '날씨·시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
     var sk = $('skies'); sk.innerHTML = '';
     (AZ.SKIES || []).forEach(function (k) {
