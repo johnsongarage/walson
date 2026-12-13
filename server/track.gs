@@ -174,8 +174,8 @@ function buildSummary_(rows) {
     if (ev === 'art') { if (['ok', 'full', 'ask', 'motion'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
     if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
     if (ev === 'game' && x.act === 'start') { d.game[id] = 1; if (!g.game1) g.game1 = date; }
-    if (ev === 'game' && x.act === 'end') d.plays++;
-    if (ev === 'share') { d.share[id] = 1; w.share[id] = 1; g.share = true; }
+    if (ev === 'game' && x.act === 'end') { d.plays++; g.ends = (g.ends || 0) + 1; }
+    if (ev === 'share') { d.share[id] = 1; w.share[id] = 1; g.share = true; if (/^cafe_/.test(String(x.what || ''))) g.cafeShare = true; }
     if (ev === 'store_visit' && x.shop) {
       mo.shopDev[x.shop + '|' + id] = 1;
       var sp = shops[x.shop] || (shops[x.shop] = { dev: {}, month: {} });
@@ -231,6 +231,16 @@ function buildSummary_(rows) {
     ['', '기기', '7일 안 첫 산책', '7일 재방문', '게임을 먼저 하고 산책']);
   out.push(['멍카페 한 기기', gm.y.n, pct(gm.y.w, gm.y.n), pct(gm.y.b, gm.y.n), pct(gm.y.pre, gm.y.n)]);
   out.push(['안 한 기기', gm.no.n, pct(gm.no.w, gm.no.n), pct(gm.no.b, gm.no.n), '']);
+
+  // 3-2) 멍카페 — 다시 하는지 · 짤을 보내는지(12/13 가르시아 "통계" — 짤·카드 저장·공유는 share what cafe_gif·cafe_card)
+  var cf = { n: 0, end: 0, two: 0, five: 0, sh: 0 };
+  Object.keys(dev).forEach(function (id) {
+    var g = dev[id]; if (!g.game1) return;
+    cf.n++; if (g.ends >= 1) cf.end++; if (g.ends >= 2) cf.two++; if (g.ends >= 5) cf.five++; if (g.cafeShare) cf.sh++;
+  });
+  out.push([''], ['멍카페 — 다시 하는지·짤 보내는지 (멍카페를 시작한 기기, 지금까지)'],
+    ['', '시작한 기기', '한 판 끝까지', '두 판 이상', '다섯 판 이상', '짤·카드 저장·공유']);
+  out.push(['기기', cf.n, pct(cf.end, cf.n), pct(cf.two, cf.n), pct(cf.five, cf.n), pct(cf.sh, cf.n)]);
 
   // 4) 일별
   out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '산책한 기기', '공유한 기기', '멍카페 한 기기', '멍카페 끝낸 판']);
