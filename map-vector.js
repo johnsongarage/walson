@@ -123,10 +123,10 @@
     }).catch(function () { if (!done) { done = true; clearTimeout(timer); fallback(map); } });
   };
   // 다른 앱에 오래 갔다 오면 지도가 하얗게 비는 것(12/10 가르시아 "지도를 켠 상태에서 다른 앱으로 넘어갔다가 한참 뒤에 들어오면 지도가 안 보이는 현상"):
-  // 휴대폰이 숨은 화면의 지도 그림판(WebGL)을 회수해 버린다 — 돌아와 보일 때 그림판을 잃었거나(webglcontextlost·isContextLost) 2분 넘게 숨어 있었으면
+  // 휴대폰이 숨은 화면의 지도 그림판(WebGL)을 회수해 버린다 — 돌아와 보일 때 그림판을 잃었거나(webglcontextlost·isContextLost) 30초 넘게 숨어 있었으면(12/13 — 2분에서 줄임)
   // 벡터 층을 뺐다 다시 붙여 지도를 새로 만든다(도트 ↔ 기본 바꿀 때와 같은 길 — 지도 데이터는 휴대폰에 남아 있어 빨리 다시 그려짐).
   // 지도 칸이 숨겨져(크기 0) 있으면 미뤄 두고, 지도를 펼칠 때 WalsonVectorTiles.revive()로.
-  var REV_AWAY = 120000, revMap = null, revLayer = null, revHidAt = 0, revPending = false;
+  var REV_AWAY = 30000, revMap = null, revLayer = null, revHidAt = 0, revPending = false;
   function revGL(layer) {
     var ml = layer && layer.getMaplibreMap && layer.getMaplibreMap();
     if (!ml) return null;

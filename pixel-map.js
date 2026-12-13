@@ -90,7 +90,23 @@
     }
   }
 
+  // 12/13 가르시아 "동네 탭 지도도 돌아왔을 때 하얗게 되는지" — 도트 칸은 칸마다 캔버스라, 휴대폰이 숨은 화면의 그림판을 회수하면 빈 칸이 된다.
+  //   3초 넘게 숨었다 보일 때·뒤로 가기로 꺼낸 화면이면 붙어 있는 도트 층·걸은 길 칸을 다시 그림(redraw — 타일 그림은 휴대폰 캐시에서 다시 옴)
+  var LIVE = [], DRAWS = [], hidAt = 0;
+  function reviveAll() {
+    LIVE.forEach(function (l) { try { if (l._map) l.redraw(); } catch (e) {} });
+    DRAWS.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { hidAt = Date.now(); return; }
+    var away = hidAt && Date.now() - hidAt > 3000; hidAt = 0;
+    if (away) setTimeout(reviveAll, 300);
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(reviveAll, 300); });
+
   var PixelLayer = L.GridLayer.extend({
+    onAdd: function (map) { if (LIVE.indexOf(this) < 0) LIVE.push(this); return L.GridLayer.prototype.onAdd.call(this, map); },
+    onRemove: function (map) { var k = LIVE.indexOf(this); if (k >= 0) LIVE.splice(k, 1); return L.GridLayer.prototype.onRemove.call(this, map); },
     // pixelSize는 256의 약수만 (4, 8) — 나누어떨어지지 않으면 칸 크기가 들쭉날쭉하고 타일 경계에 줄이 생긴다
     options: { pixelSize: 4, maxZoom: 19, className: 'pixel-map-layer', attribution: '&copy; OpenStreetMap' },
     createTile: function (coords, done) {
@@ -166,6 +182,7 @@
     }
 
     map.on('moveend zoomend viewreset resize', draw);
+    DRAWS.push(draw);
     map.on('zoomstart', function () { canvas.style.visibility = 'hidden'; });
     map.on('zoomend', function () { canvas.style.visibility = 'visible'; });
 
