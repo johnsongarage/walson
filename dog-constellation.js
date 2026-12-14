@@ -505,7 +505,8 @@
   // ── 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 constellation-variety-sian.html 규칙 ②) ──
   // 열쇠 = '동작:견종'(물건은 '물건:-') — 시안 [점 편집] 열쇠와 같음. 그림은 견종 카툰 동작 컷(물건은 소품 그림)을 이 휴대폰에서 재서
   // 별 자리는 walson_dog_stars_t에 두고(그림이 같으니 한 번만), 윤곽 그림은 열 때마다 다시 만듦. 고르는 차례(어느 달 무엇)는 walk-stars.js THEMES
-  const THING = { bone: 'icons/azit-hd/toy_bone.webp', house: 'icons/soft/fix2/house_roof.webp', bowl: 'icons/soft/items/feeder.webp', bed: 'icons/soft/items/bed.webp', chicken: 'icons/azit-hd/toy_chicken.webp', ball: 'icons/azit-hd/ball_tennis.webp' };
+  const THING = { bone: 'icons/azit-hd/toy_bone.webp', house: 'icons/soft/fix2/house_roof.webp', bowl: 'icons/soft/items/feeder.webp', bed: 'icons/soft/items/bed.webp', chicken: 'icons/azit-hd/toy_chicken.webp', ball: 'icons/azit-hd/ball_tennis.webp',
+    tree: 'icons/soft/new/park_tree.webp', umbrella: 'icons/soft/new/house_umbrella.webp', shoes: 'icons/soft/new/house_shoes.webp', pole: 'icons/soft/new/pole.webp' };   // 12/14 12개월 표 용품
   // 12/14 상반신(가르시아 "3x3에서 상반신으로 활용하기 좋은 사진 골라내서"): 몸 자세 판(pose9) 아홉 컷 중 얼굴이 크게·바로 보이는 것만 —
   //   앉은 정면 dex(앉아) · 서기(산책 가자 — 옆 얼굴) · 조르기(손 주세요 — 든 앞발까지) · 놀자(낮춘 머리) · 엎드려(정면 머리·앞발)
   //   뺀 것: 킁킁(얼굴이 바닥) · 배 보이기(거꾸로) · 잠(웅크려 얼굴이 몸에 묻힘) · 으르렁(이 드러냄) · 응가(옆 온몸) · 꼬리콥터·폴짝(옆 온몸 동작)
