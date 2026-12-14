@@ -144,8 +144,8 @@
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
     '@media (prefers-reduced-motion:reduce){.wsh-dog canvas,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
-    '.wsh.scene .wsh-past{left:auto;right:12px;}' +
-    'body.wsh-on.wsh-scene{padding-left:0 !important;padding-right:0 !important;}';
+    '.wsh.scene .wsh-past{display:none !important;}' +
+    'body.wsh-on.wsh-scene{padding-left:0 !important;padding-right:0 !important;}html.wsh-lock:has(body.wsh-scene){scrollbar-gutter:auto !important;}';
   document.head.appendChild(css);
   document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky', 'wsh-lock');
 
@@ -493,7 +493,8 @@
     if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (SCENE) g.clearRect(0, 0, W, H); else {
+    if (SCENE) { g.clearRect(0, 0, W, H); LAST = { shown: 0 }; return; }   // 12/14 가르시아 "별자리는 내려줘" — 풍경엔 별자리를 그리지 않음(숫자 ✦는 그대로, 하늘을 누르면 3D 하늘)
+    {
     var gr = g.createLinearGradient(0, 0, 0, H * .85); gr.addColorStop(0, 'rgb(' + sk.top + ')'); gr.addColorStop(1, 'rgb(' + sk.bot + ')');
     g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     if (SCENE) {} else if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
