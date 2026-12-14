@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 · 산책 탭 건물 송송</title>
+<!-- 12/14 가르시아 "산책 탭을 건물이 송송송 올라오게 해서 산책 기대감 키워주게" → Claude "열 때 효과만이면 질리고, 걸은 날마다 하나씩이면 기대감" → "건물 송송 올라오는 시안 만들어줘".
+     새 그림 없이 지금 산책 풍경 그림(icons/walk-scene/bg_*)에서 하늘 위로 솟은 것만 뗀 지도(sian-ref/walk-rise/mask.png — _dev/walk-rise-mask.py, 네 벌이 같은 선이라 낮 그림 하나로)를
+     세로 조각(strips.json)으로 나눠 땅 선 아래에서 솟게 함. 빈 자리는 그 줄의 하늘색으로 메움. -->
+<style>
+  :root { --bg: #f6eedb; --ink: #2c2018; --soft: #6b5a4a; --hl: #f2b52f; --line: #2c2018; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+  header { padding: 14px 16px 6px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; font-size: 14px; color: var(--soft); }
+  .wrap { display: flex; flex-wrap: wrap; gap: 18px; max-width: 760px; margin: 10px auto; padding: 0 16px; align-items: flex-start; }
+  .phone { position: relative; width: 320px; aspect-ratio: 9 / 16; border-radius: 26px; overflow: hidden; border: 3px solid var(--line); background: #cfe6f2; flex: none; }
+  .phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ui { position: absolute; inset: 0; pointer-events: none; }
+  .ui .ttl { position: absolute; left: 18px; top: 16px; font-size: 20px; font-weight: 900; color: #2c2018; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+  .ui .cnt { position: absolute; left: 18px; top: 46px; font-size: 14px; font-weight: 700; color: #2c2018; background: rgba(255,255,255,.7); border-radius: 999px; padding: 3px 10px; }
+  .night .ui .ttl, .night .ui .cnt { color: #f4ecd8; text-shadow: none; }
+  .night .ui .cnt { background: rgba(20,24,50,.55); }
+  .ui .go { position: absolute; left: 16px; right: 16px; bottom: 18px; height: 52px; border-radius: 14px; background: var(--hl); border: 2px solid var(--line); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .toast { position: absolute; left: 50%; top: 84px; transform: translateX(-50%) translateY(-8px); background: rgba(44,32,24,.86); color: #fff6e0; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity .3s, transform .3s; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .side { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 12px; }
+  .box { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fffaf0; }
+  .box h2 { font-size: 16px; margin: 0 0 6px; }
+  .box p { margin: 0 0 8px; font-size: 14px; color: var(--soft); line-height: 1.5; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { border: 2px solid var(--line); background: var(--hl); border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .btn.ghost { background: transparent; font-weight: 500; }
+  .seg button { border: 2px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .seg button.on { background: var(--hl); font-weight: 700; }
+  input[type=range] { width: 100%; }
+  .note { max-width: 760px; margin: 6px auto 30px; padding: 0 16px; font-size: 14px; color: var(--soft); line-height: 1.6; }
+  .note b { color: var(--ink); }
+  .note ul { padding-left: 18px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>산책 탭 — 건물 송송</h1>
+  <p>지금 산책 풍경 그림에서 건물·나무만 떼어 땅에서 솟게 해 봤어요. 새 그림 없이 흉내 낸 것이라 조각 경계가 보일 수 있어요.</p>
+</header>
+<div class="wrap">
+  <div class="phone" id="phone">
+    <canvas id="cv"></canvas>
+    <div class="ui"><div class="ttl">산책</div><div class="cnt" id="cnt">✦ 0 / 8</div><div class="go">산책 나가기</div></div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="side">
+    <div class="box">
+      <h2>A. 처음 열 때</h2>
+      <p>탭을 열면 먼 건물부터 가까운 건물 차례로 송송 솟아요. 앱을 켜고 처음 한 번만 하는 걸로 생각했어요.</p>
+      <div class="row"><button class="btn" id="a-play">탭 열기</button></div>
+    </div>
+    <div class="box">
+      <h2>B. 걸은 날마다 하나씩</h2>
+      <p>이 달 걸은 날만큼만 동네가 서 있고, 산책을 다녀오면 새 건물이 하나 솟아요. 달이 바뀌면 빈 거리부터.</p>
+      <div class="row" style="margin-bottom:6px"><span>이 달 걸은 날 <b id="b-n">3</b>일</span></div>
+      <input type="range" id="b-days" min="0" max="13" value="3">
+      <div class="row" style="margin-top:8px"><button class="btn" id="b-walk">산책 다녀오기</button><button class="btn ghost" id="b-reset">빈 거리로</button></div>
+    </div>
+    <div class="box">
+      <h2>하늘</h2>
+      <div class="row seg" id="tod"><button data-k="day" class="on">낮</button><button data-k="cloudy">흐림</button><button data-k="dusk">해 질 녘</button><button data-k="night">밤</button></div>
+    </div>
+  </div>
+</div>
+<div class="note">
+  <b>느낌 보고 정할 것</b>
+  <ul>
+    <li>A만(여는 맛) · B만(모으는 맛) · 둘 다(처음 한 번은 A, 그 뒤 새 건물만 B).</li>
+    <li>B로 가면 하늘은 별자리, 땅은 동네 — 목표가 둘이 돼요. 숫자는 하나(걸은 날)로 같이 세면 덜 흐려져요.</li>
+    <li>마음에 들면 건물·나무를 한 채씩 따로 받아요(지금은 그림을 세로로 잘라 흉내 — 나무가 반쪽씩 솟는 곳이 있음).</li>
+  </ul>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var S = 0.5;   // 그림 1125×2000을 반으로 그림
+  var D = null, mask = null, bgs = {}, cur = 'day', plate = null, objs = null, ORDER = [], phone = document.getElementById('phone');
+  var st = { mode: 'idle', t0: 0, up: [], pop: [] };   // up[k] 0~1 솟은 정도, pop[k] 솟기 시작 시각(ms)
+
+  function load(src) { return new Promise(function (r) { var im = new Image(); im.onload = function () { r(im); }; im.onerror = function () { r(null); }; im.src = src; }); }
+  Promise.all([fetch('sian-ref/walk-rise/strips.json?v=2').then(function (r) { return r.json(); }), load('sian-ref/walk-rise/mask.png?v=2')]).then(function (r) {
+    D = r[0]; mask = r[1];
+    cv.width = Math.round(D.W * S); cv.height = Math.round(D.H * S);
+    // 차례: 가운데(먼 건물)부터 바깥(가까운 건물)으로
+    ORDER = D.strips.map(function (s, k) { return k; }).sort(function (a, b) { var c = D.W / 2; return Math.abs((D.strips[a].x0 + D.strips[a].x1) / 2 - c) - Math.abs((D.strips[b].x0 + D.strips[b].x1) / 2 - c); });
+    setTod('day');
+  });
+
+  // 그림 한 벌 → 빈 거리(솟은 것 자리를 그 줄 하늘색으로) + 솟을 것만 뗀 그림
+  function build(im) {
+    var w = cv.width, h = cv.height, gy = Math.round(D.ground * S);
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var cg = c.getContext('2d'); cg.drawImage(im, 0, 0, w, h);
+    var m = document.createElement('canvas'); m.width = w; m.height = h; var mg = m.getContext('2d'); mg.drawImage(mask, 0, 0, w, h);
+    var px = cg.getImageData(0, 0, w, h), mk = mg.getImageData(0, 0, w, h).data, P = px.data;
+    var o = document.createElement('canvas'); o.width = w; o.height = h; var og = o.getContext('2d'); og.drawImage(im, 0, 0, w, h);
+    var od = og.getImageData(0, 0, w, h); for (var i = 0; i < w * h; i++) od.data[i * 4 + 3] = mk[i * 4] > 127 ? 255 : 0; og.putImageData(od, 0, 0);
+    // 줄마다 하늘색 = 지도 밖 점 중 윗줄 하늘색과 가까운 것들의 가운데값(건물 자투리에 끌려가지 않게), 모자라면 윗줄 색
+    var skyC = null;
+    for (var y = 0; y < gy; y++) {
+      var row = y * w, rs = [], gs = [], bs = [];
+      for (var x = 0; x < w; x += 2) {
+        var k = (row + x) * 4; if (mk[k] > 127) continue;
+        if (skyC && Math.abs(P[k] - skyC[0]) + Math.abs(P[k + 1] - skyC[1]) + Math.abs(P[k + 2] - skyC[2]) > 36) continue;
+        rs.push(P[k]); gs.push(P[k + 1]); bs.push(P[k + 2]);
+      }
+      if (rs.length > 12) { var md = function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }; skyC = [md(rs), md(gs), md(bs)]; }
+      if (!skyC) continue;
+      // 하늘다운 점만 이어 받음(노을·가로등 번짐 같은 가로 변화는 살림) — 양옆 하늘 점 사이를 잇고, 없으면 줄 하늘색
+      var near = function (k) { return mk[k] <= 127 && Math.abs(P[k] - skyC[0]) + Math.abs(P[k + 1] - skyC[1]) + Math.abs(P[k + 2] - skyC[2]) <= 60; };
+      var lastL = -1, x2 = 0;
+      while (x2 < w) {
+        var k2 = (row + x2) * 4;
+        if (!(mk[k2] > 127)) { if (near(k2)) lastL = x2; x2++; continue; }
+        var a0 = x2; while (x2 < w && mk[(row + x2) * 4] > 127) x2++;
+        var R = -1; for (var xr = x2; xr < Math.min(w, x2 + 40); xr++) if (near((row + xr) * 4)) { R = xr; break; }
+        var L = lastL >= 0 && a0 - lastL < 40 ? lastL : -1;
+        for (var xx = a0; xx < x2; xx++) {
+          var kk = (row + xx) * 4, f = L < 0 || R < 0 ? 0 : (xx - L) / (R - L);
+          for (var ci = 0; ci < 3; ci++) {
+            var lv = L >= 0 ? P[(row + L) * 4 + ci] : (R >= 0 ? P[(row + R) * 4 + ci] : skyC[ci]), rv = R >= 0 ? P[(row + R) * 4 + ci] : lv;
+            P[kk + ci] = lv + (rv - lv) * f;
+          }
+        }
+      }
+    }
+    cg.putImageData(px, 0, 0);
+    return { plate: c, objs: o };
+  }
+  function setTod(k) {
+    cur = k; phone.classList.toggle('night', k === 'night');
+    [].forEach.call(document.querySelectorAll('#tod button'), function (b) { b.classList.toggle('on', b.dataset.k === k); });
+    var go = function () { var r = bgs[k]; plate = r.plate; objs = r.objs; draw(performance.now()); };
+    if (bgs[k]) go(); else load('icons/walk-scene/bg_' + k + '.webp?v=1').then(function (im) { if (im) { bgs[k] = build(im); go(); } });
+  }
+
+  // 솟기: 0 → 살짝 넘쳐 1.06 → 1, 다 솟는 순간 밑동 먼지
+  function rise(p) { if (p <= 0) return 0; if (p >= 1) return 1; var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); }
+  var DUR = 520;
+  function draw(now) {
+    if (!plate) return;
+    var w = cv.width, h = cv.height, gy = D.ground * S;
+    g.clearRect(0, 0, w, h); g.drawImage(plate, 0, 0);
+    var busy = false;
+    D.strips.forEach(function (s, k) {
+      var p;
+      if (st.pop[k] != null) { var e = (now - st.pop[k]) / DUR; p = REDUCE ? (e > 0 ? 1 : 0) : rise(e); if (e < 1.6) busy = true; }
+      else p = st.up[k] ? 1 : 0;
+      if (p <= 0) return;
+      var x0 = s.x0 * S, x1 = s.x1 * S, sh = s.h * S + 6, off = (1 - p) * sh;
+      g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, gy); g.clip();
+      // 넘칠 때 살짝 늘어나 보이게(밑동 기준)
+      var sy = p > 1 ? 1 + (p - 1) * 0.6 : 1;
+      g.translate(0, gy); g.scale(1, sy); g.translate(0, -gy + off);
+      g.drawImage(objs, x0, 0, x1 - x0, h, x0, 0, x1 - x0, h);
+      g.restore();
+      // 먼지
+      if (st.pop[k] != null && !REDUCE) {
+        var e2 = (now - st.pop[k]) / DUR - 0.55;
+        if (e2 > 0 && e2 < 0.9) {
+          var a = 1 - e2 / 0.9, cx = (x0 + x1) / 2, rw = (x1 - x0) * 0.6;
+          g.save(); g.globalAlpha = 0.55 * a; g.fillStyle = cur === 'night' ? '#c8c6d8' : '#fffaf0';
+          for (var i = 0; i < 5; i++) { var dx = (i - 2) / 2 * rw * (0.6 + e2), r = (6 + 5 * (i % 2)) * (0.6 + e2); g.beginPath(); g.arc(cx + dx, gy - 2 - e2 * 10, r, 0, 6.29); g.fill(); }
+          g.restore();
+        }
+      }
+    });
+    if (busy) requestAnimationFrame(draw);
+  }
+  function kick() { requestAnimationFrame(draw); }
+  var toastEl = document.getElementById('toast');
+  function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, 2200); }
+
+  // A — 탭 열기: 모두 내려 두고 차례로
+  document.getElementById('a-play').onclick = function () {
+    if (!D) return; var now = performance.now();
+    st.up = []; st.pop = [];
+    ORDER.forEach(function (k, i) { st.pop[k] = now + 250 + i * 110; });
+    document.getElementById('cnt').textContent = '✦ 3 / 8';
+    kick();
+  };
+  // B — 걸은 날마다
+  var days = document.getElementById('b-days'), bn = document.getElementById('b-n');
+  function setDays(n, popLast) {
+    n = Math.max(0, Math.min(D.strips.length, n)); days.value = n; bn.textContent = n;
+    st.pop = []; st.up = [];
+    ORDER.forEach(function (k, i) { if (i < n) st.up[k] = 1; });
+    if (popLast && n > 0) { var k = ORDER[n - 1]; st.up[k] = 0; st.pop[k] = performance.now() + 350; }
+    document.getElementById('cnt').textContent = '✦ ' + Math.min(n, 8) + ' / ' + (n >= 8 ? 15 : 8);
+    kick();
+  }
+  days.oninput = function () { setDays(+days.value, false); };
+  document.getElementById('b-walk').onclick = function () {
+    var n = +days.value + 1; if (n > D.strips.length) { toast('이 달 동네가 다 섰어요'); return; }
+    setDays(n, true); setTimeout(function () { toast('새 건물이 올라왔어요'); }, 700);
+  };
+  document.getElementById('b-reset').onclick = function () { setDays(0, false); };
+  [].forEach.call(document.querySelectorAll('#tod button'), function (b) { b.onclick = function () { setTod(b.dataset.k); }; });
+  var q = new URLSearchParams(location.search);
+  if (q.get('tod')) setTimeout(function () { setTod(q.get('tod')); }, 50);
+  if (q.get('auto') === '1') setTimeout(function () { document.getElementById('a-play').click(); }, 1200);
+})();
+</script>
+</body>
+</html>
