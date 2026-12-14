@@ -1680,7 +1680,7 @@ window.WalsonCafeShop = function (E) {
     try { var u = new URL(r); if (u.origin === location.origin && !/[?&]shop=cafe\b/.test(u.search) && !/(^|\/)(azit\.html|cafe\.html|cafe\/(index\.html)?)$/.test(u.pathname)) return u.pathname + u.search + u.hash; } catch (e) { /* 바로 연 주소 */ }
     return '';
   })();
-  function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() ? '짤 보내기' : '짤 저장'; }
+  function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()) ? '짤 보내기' : '짤 저장'; }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
     if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png'); else WalsonSave.blob(b, 'walson-cafe.gif');

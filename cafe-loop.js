@@ -562,7 +562,31 @@
       var W = o.width || 720, H = height(W), c = document.createElement('canvas'); c.width = W; c.height = H;
       var g = c.getContext('2d', { willReadFrequently: true }), n = T * FPS;
       function shot(i) { g.clearRect(0, 0, W, H); frame(g, i / FPS, W); return g.getImageData(0, 0, W, H); }
-      return new Promise(function (done, fail) {
+      // 일꾼(Web Worker)이 되면 화면 쪽은 장면 그리기만 — 한 틀에 한 장, 사이사이 쉬며(12/15 끝난 뒤 버벅임)
+      if (window.WalsonGif.async && typeof Worker === 'function') return gifAsync().catch(function () { return gifMain(); });
+      return gifMain();
+      function rest(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+      function gifAsync() {
+        var sample = [], i = 0, k = 0, picks = [];
+        for (var j = 0; j < n; j += Math.ceil(n / 8)) picks.push(j);
+        function takeSample() { if (k >= picks.length) return Promise.resolve(); sample.push(shot(picks[k++])); return rest(30).then(takeSample); }
+        return takeSample().then(function () {
+          var enc = window.WalsonGif.async(W, H, sample); sample = null;
+          if (!enc) throw new Error('no worker');
+          var last = enc.ready;
+          function next() {
+            if (i >= n) return last.then(function () { return enc.end(); }).then(function (a) { return window.WalsonGif.blob(a); });
+            return rest(o.gap || 34).then(function () {
+              var f = shot(i); i++;
+              var p = last.then(function () { return enc.add(f, Math.round(100 / FPS)); });   // 일꾼이 앞 장을 받은 뒤 넘김 — 점 판이 쌓이지 않게
+              last = p; if (o.step) o.step(i, n);
+              return (i % 2 ? Promise.resolve() : p).then(next);   // 많아야 두 장만 기다리는 중
+            });
+          }
+          return next().catch(function (e) { enc.stop(); throw e; });
+        });
+      }
+      function gifMain() { return new Promise(function (done, fail) {
         var sample = [], i;
         for (i = 0; i < n; i += Math.ceil(n / 8)) sample.push(shot(i));   // 색 고르기용 몇 장
         var enc = window.WalsonGif.stream(W, H, sample); sample = null; i = 0;
@@ -575,7 +599,7 @@
             done(window.WalsonGif.blob(enc.end()));
           } catch (e) { fail(e); }
         })();
-      });
+      }); }
     }
     function video(o) {   // 두 바퀴(16초)를 실제 시간으로 녹화 — mp4가 되면 mp4, 아니면 webm
       o = o || {};

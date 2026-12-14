@@ -122,5 +122,37 @@
     for (var f = 0; f < frames.length; f++) s.add(frames[f], Array.isArray(opt.delay) ? opt.delay[f] : (opt.delay || 8));
     return s.end();
   }
-  window.WalsonGif = { encode: encode, stream: stream, blob: function (b) { return new Blob([b], { type: 'image/gif' }); } };
+  // 따로 도는 일꾼(Web Worker)으로 묶기(12/15 가르시아 "게임 끝나고 엄청 버벅여 — 짤 만드는 게 미리 돌아가서"):
+  //   색 고르기·색 맞추기·LZW를 화면 밖 일꾼이 하고, 화면 쪽은 장면을 그려 점만 넘긴다(넘긴 점 판은 옮겨서 복사 없음).
+  //   async(W, H, sample) → { add(ImageData, 지연) → Promise(일꾼이 받아 끝냄), end() → Promise<Uint8Array> } — 일꾼을 못 만들면 null
+  var WSRC = null;
+  function workerSrc() {
+    if (WSRC) return WSRC;
+    WSRC = 'var palette=' + palette + ';var mapper=' + mapper + ';var Out=' + Out + ';Out.prototype.byte=' + Out.prototype.byte +
+      ';Out.prototype.word=' + Out.prototype.word + ';Out.prototype.str=' + Out.prototype.str + ';var lzw=' + lzw + ';var stream=' + stream + ';' +
+      'var s=null;onmessage=function(e){var m=e.data;try{' +
+      'if(m.t==="start"){s=stream(m.W,m.H,m.sample.map(function(b){return{data:new Uint8ClampedArray(b)};}));postMessage({t:"ok"});}' +
+      'else if(m.t==="add"){s.add({data:new Uint8ClampedArray(m.buf)},m.dl);postMessage({t:"ok"});}' +
+      'else if(m.t==="end"){var a=s.end();postMessage({t:"done",a:a},[a.buffer]);}' +
+      '}catch(err){postMessage({t:"err",m:String(err)});}};';
+    return WSRC;
+  }
+  function async(W, H, sample) {
+    var w, url;
+    try { url = URL.createObjectURL(new Blob([workerSrc()], { type: 'text/javascript' })); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); return null; }
+    var waits = [], dead = null;
+    function kill(err) { dead = err || new Error('gif worker'); try { w.terminate(); } catch (e) { /* 이미 끝남 */ } URL.revokeObjectURL(url); while (waits.length) waits.shift().no(dead); }
+    w.onmessage = function (e) { var m = e.data, q; if (m.t === 'err') return kill(new Error(m.m)); q = waits.shift(); if (!q) return; if (m.t === 'done') { q.ok(m.a); kill(new Error('done')); } else q.ok(); };
+    w.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); kill(new Error('gif worker')); };
+    function post(msg, tr) { return new Promise(function (ok, no) { if (dead) return no(dead); waits.push({ ok: ok, no: no }); try { w.postMessage(msg, tr || []); } catch (e) { kill(e); } }); }
+    var bufs = sample.map(function (f) { return f.data.buffer; });
+    var ready = post({ t: 'start', W: W, H: H, sample: bufs }, bufs);
+    return {
+      ready: ready,
+      add: function (frame, dl) { return post({ t: 'add', buf: frame.data.buffer, dl: dl }, [frame.data.buffer]); },
+      end: function () { return post({ t: 'end' }); },
+      stop: function () { kill(new Error('stop')); }
+    };
+  }
+  window.WalsonGif = { encode: encode, stream: stream, async: async, blob: function (b) { return new Blob([b], { type: 'image/gif' }); } };
 })();
