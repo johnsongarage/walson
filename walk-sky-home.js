@@ -573,7 +573,8 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
-    if (SCENE) { scl /= 3; cx = W * .73; cy = Math.max(top - 40, 86) + (bot - top) * .3; }   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
+    // 12/14 가르시아 "별자리 하늘 가운데 크게" — 같은 날 '1/3로 작게 · 위로'를 바꿈: 숫자 줄 아래 ~ 건물 위 하늘(그림 높이 40%) 가운데, 폭 64%까지(옅고 가만한 건 그대로)
+    if (SCENE) { var sTop = 118, sBot = Math.max(sTop + 120, H * .4); cx = W * .5; cy = (sTop + sBot) / 2 - 8; scl = Math.min(W * .64 / (ex1 - ex0), (sBot - sTop - 30) / (ey1 - ey0)); }   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
@@ -724,7 +725,7 @@
       if (la > 0) {
         g.font = '700 14px Pretendard, sans-serif'; g.textAlign = 'center';
         g.fillStyle = (borum ? 'rgba(255,214,120,' : bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + (.85 * la).toFixed(2) + ')';
-        g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, Math.min(bot + 18, ly + 30));
+        g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, SCENE ? ly + 34 : Math.min(bot + 18, ly + 30));   // 풍경은 가장 아래 별 밑(12/14 크게 하며 이름표가 별에 겹침)
       }
     }
     }

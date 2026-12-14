@@ -380,8 +380,9 @@
   var THEME_START = 2026 * 12 + 11;   // 2026-12
   // 12/14 상반신으로 바꾸며(가르시아 "3x3에서 상반신으로 활용하기 좋은 사진 골라내서 · 얼굴 위주로") 얼굴이 잘 보이는 다섯 + 물건 둘, 일곱 달마다 처음으로
   //   (첫 달은 정면 얼굴 앉아 · 서기·놀자는 옆 얼굴이라 정해 둔 네모만 봄 · 뺀 쿨쿨·킁킁·폴짝·배 보여 주기·꼬리콥터는 얼굴이 묻히거나 온몸 동작 — dog-constellation.js POSE)
-  var THEMES = ['sit', 'walk', 'beg', 'bow', 'lie', 'bone', 'house'];
-  var THEME_NAME = { sit: '앉아', walk: '산책 가자', beg: '손 주세요', bow: '놀자!', lie: '엎드려', bone: '뼈다귀', house: '개집' };
+  // 12/14 12개월 표(가르시아 "표대로 앱 순서 바꾸고 배포해줘" — 시안 constellation-variety-sian.html): 동작 다섯 사이를 계절 용품으로, 12월부터 차례대로
+  var THEMES = ['sit', 'walk', 'bone', 'beg', 'tree', 'bow', 'house', 'umbrella', 'lie', 'bowl', 'shoes', 'pole'];
+  var THEME_NAME = { sit: '앉아', walk: '산책 가자', beg: '손 주세요', bow: '놀자!', lie: '엎드려', bone: '뼈다귀', house: '개집', tree: '공원 나무', umbrella: '우산', bowl: '밥그릇', shoes: '산책 신발', pole: '전봇대' };
   function themeOf(ym) {
     ym = ym || ymOf(new Date());
     var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 - THEME_START;
