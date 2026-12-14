@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍카페 한 컷 — 시안</title>
+<!-- 12/14 가르시아 "멍카페 짤 퀄리티 — gif로 충분한가? 강렬한 컷 한 장이 낫지 않나? 우리 집 강아지가 하늘에서 서빙하는 병맛 컷 ·
+     지금 gif는 화질이 열화되고 맥락을 읽기 힘들어" → "응 시안 만들어줘".
+     - 바탕: 실제 멍카페 가게를 방 사진 배율(4.5)로 다시 그린 것 — 사장 강아지·말풍선은 뺌(azit.html __shotNoHost·__shotNoTop 시험 고리로 찍음, sian-ref/cafe-cut)
+     - 그 위에 우리 개를 크게 — 꼬리콥터 컷(icons/soft/<견종>/copter/fly1) + 털 날개 원반(털 색으로 칠함, 앱 cpProp과 같은 셈) + 앞발에 라떼
+     - 맥락은 글로: 위 한 줄(상황) · 아래 한 줄(펀치) · 작은 줄 '○○네 멍카페 · 오늘 N잔' · WALSON 두 줄
+     - 피드 1080×1350 · 스토리 1080×1920. 누르면 그 그림 저장. 아무것도 보내지 않음 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #efe6d8; color: #2c2018; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+  header { position: sticky; top: 0; z-index: 2; background: #efe6d8; padding: 14px 16px 10px; border-bottom: 1px solid #d9cbb6; }
+  h1 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+  .sub { margin: 0 0 10px; font-size: 14px; color: #6e5d4c; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; }
+  .row label { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+  select, input { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid #b9a78f; border-radius: 6px; background: #fffaf2; color: #2c2018; }
+  input[type=number] { width: 64px; }
+  input[type=text] { width: 84px; }
+  .seg { display: inline-flex; border: 1px solid #b9a78f; border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 700; padding: 5px 10px; border: 0; background: #fffaf2; color: #2c2018; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: #2c2018; color: #fff; }
+  main { padding: 16px; display: grid; gap: 22px; }
+  .set h2 { margin: 0 0 8px; font-size: 16px; }
+  .set h2 small { font-weight: 600; color: #7a6a58; margin-left: 6px; }
+  .pair { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 6px; }
+  figure { margin: 0; flex: none; }
+  figure canvas { display: block; height: 460px; width: auto; border-radius: 10px; box-shadow: 0 3px 14px rgba(60, 40, 20, .2); cursor: pointer; background: #ddd; }
+  figcaption { font-size: 13px; color: #7a6a58; margin-top: 5px; text-align: center; }
+  @media (max-width: 600px) { figure canvas { height: 340px; } }
+  .note { font-size: 14px; color: #6e5d4c; line-height: 1.6; background: #fffaf2; border: 1px solid #e0d2bd; border-radius: 10px; padding: 12px 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>멍카페 한 컷 <small style="font-size:14px;color:#a3466a">시안</small></h1>
+  <p class="sub">움직이는 짤 대신 고화질 한 장 · 그림을 누르면 저장</p>
+  <div class="row">
+    <label>견종 <select id="breed"></select></label>
+    <label>이름 <input id="name" type="text" value="콩이" maxlength="8"></label>
+    <label>손님 <input id="cust" type="number" value="37" min="1" max="999"></label>
+    <label>잔 <input id="cups" type="number" value="41" min="1" max="999"></label>
+    <span class="seg" id="look"><button type="button" data-v="meme" aria-pressed="true">밈</button><button type="button" data-v="card" aria-pressed="false">카드</button></span>
+    <span class="seg" id="bgsel"><button type="button" data-v="a" aria-pressed="true">가게 A</button><button type="button" data-v="b" aria-pressed="false">가게 B</button></span>
+  </div>
+</header>
+<main id="out"></main>
+<main style="padding-top:0">
+  <div class="note">
+    <b>무엇이 달라지나</b><br>
+    · 지금 짤: 가로 360점 GIF(256색) · 2.5초 · 글이 없어 처음 보는 사람은 상황을 모름<br>
+    · 한 컷: 가게를 방 사진 배율로 다시 그린 1080 너비 · 우리 개는 실제 꼬리콥터 그림을 크게 · 위아래 글이 상황을 말해 줌<br>
+    · 앱에 넣으면: 판이 끝날 때 그 판 이름·손님·잔 수로 이 그림을 만들고, 영업 종료 창 [짤 보내기] 자리에 둠(움직이는 짤은 더 보기로)
+  </div>
+</main>
+<script src="site-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var BREEDS = [['chihuahua', '치와와'], ['maltese', '말티즈'], ['pom', '포메'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'],
+    ['corgi', '코기'], ['frenchie', '프렌치불독'], ['golden', '골든'], ['husky', '허스키'], ['beagle', '비글'], ['dachs', '닥스훈트'], ['schnauzer', '슈나우저'],
+    ['bordercollie', '보더콜리'], ['yorkie', '요크셔'], ['shihtzu', '시츄'], ['maltipoo', '말티푸'], ['spitz', '스피츠'], ['bedlington', '베들링턴'],
+    ['cocker', '코카'], ['greyhound', '그레이하운드'], ['minpin', '미니핀'], ['sheltie', '셸티'], ['chihuahua_long', '장모 치와와']];
+  // 문구 — {n} 손님 · {c} 잔 · {name} 이름. 위 = 상황, 아래 = 펀치(병맛). 탓·재촉하는 말 없음
+  var COPIES = [
+    { top: '피크타임 손님 {n}마리', bot: '결국 꼬리로 날았다' },
+    { top: '우리 집 개가\n카페를 차렸다', bot: '바쁘면 날아서 서빙함' },
+    { top: '사장님 손이 모자라요', bot: '꼬리 프로펠러 가동' },
+    { top: '주문 밀렸다고?', bot: '{name} 출동' }
+  ];
+  var SIZES = [{ k: 'feed', w: 1080, h: 1350, t: '피드 1080×1350' }, { k: 'story', w: 1080, h: 1920, t: '스토리 1080×1920' }];
+  // 바탕 그림 속 주문 말풍선 자리(그림 비율 0~1) — 줄 선 손님 머리 위
+  var BG = {
+    a: { src: 'sian-ref/cafe-cut/bg_a.webp', orders: [[0.19, 0.53, 'latte'], [0.37, 0.50, 'pie'], [0.61, 0.66, 'americano']] },
+    b: { src: 'sian-ref/cafe-cut/bg_b.webp', orders: [[0.22, 0.58, 'pie'], [0.40, 0.52, 'latte'], [0.72, 0.74, 'puccino']] }
+  };
+  var opt = { breed: 'chihuahua', name: '콩이', n: 37, c: 41, look: 'meme', bg: 'a' };
+  var cache = {};
+  function img(src) {
+    if (cache[src]) return cache[src];
+    return (cache[src] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }));
+  }
+  var sel = document.getElementById('breed');
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; sel.appendChild(o); });
+
+  // 꼬리 끝(그림 왼쪽 33% 안 가장 위 점) · 몸 털 색(밝기 35~85% 평균) — 앱 copterTips와 같은 셈
+  function dogInfo(im) {
+    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    var d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, tip = null, r = 0, gg = 0, b = 0, n = 0;
+    for (var y = 0; y < H && !tip; y++) for (var x = 0; x < W * 0.33; x++) if (d[(y * W + x) * 4 + 3] > 140) { tip = [x / W, y / H]; break; }
+    for (var k = 0; k < d.length; k += 16) {
+      if (d[k + 3] < 200) continue;
+      var L = (d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114) / 255;
+      if (L > 0.35 && L < 0.85) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
+    }
+    return { tip: tip || [0.15, 0.05], col: n ? [r / n, gg / n, b / n] : [220, 180, 140] };
+  }
+  function tinted(im, col) {   // 흰 털 날개 원반 × 털 색
+    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col.map(Math.round).join(',') + ')'; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    return c;
+  }
+  function fill(s) { return s.replace(/\{n\}/g, opt.n).replace(/\{c\}/g, opt.c).replace(/\{name\}/g, opt.name || '우리 개'); }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function memeText(g, s, cx, y, px, maxW, look) {   // 굵은 글씨 + 진한 테(밈) / 카드는 진갈색 글씨만
+    var lines = s.split('\n');
+    g.font = px + 'px "Black Han Sans", "Jua", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+    lines.forEach(function (ln) { while (g.measureText(ln).width > maxW && px > 40) { px -= 4; g.font = px + 'px "Black Han Sans", "Jua", sans-serif'; } });
+    lines.forEach(function (ln, i) {
+      var yy = y + i * px * 1.12;
+      if (look === 'meme') { g.lineJoin = 'round'; g.lineWidth = px * 0.2; g.strokeStyle = '#2a1a12'; g.strokeText(ln, cx, yy); g.fillStyle = '#fff'; }
+      else g.fillStyle = '#2c2018';
+      g.fillText(ln, cx, yy);
+    });
+    return lines.length * px * 1.12;
+  }
+
+  function draw(cv, size, copy, A) {
+    var W = size.w, H = size.h, g = cv.getContext('2d'), look = opt.look, bgd = BG[opt.bg], bg = A.bg;
+    cv.width = W; cv.height = H;
+    var card = look === 'card', topBand = card ? (size.k === 'story' ? 380 : 270) : 0, botBand = card ? 210 : 150;
+    // 1) 바탕 — 가게 그림을 아래에 붙이고 위는 벽 색으로 이어 칠함(우리 개가 날 하늘)
+    g.fillStyle = card ? '#f6eedb' : '#2a1d1a'; g.fillRect(0, 0, W, H);
+    var areaY = topBand, areaH = H - topBand - botBand;
+    // 방 바깥(오려 낸 자리)은 위 = 밤하늘 · 아래 = 진갈색 테. 방 가로 82%가 화면 너비, 바닥 끝은 아래로 조금 잘림
+    var s = W / (bg.naturalWidth * 0.82), bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+    var bx = -bw * 0.07, by = areaY + areaH - bh * (size.k === 'story' ? 0.96 : 0.9) - (card ? 120 : size.k === 'story' ? 170 : 150);   // 손님 줄이 아래 글에 안 가리게 위로
+    g.save(); g.beginPath(); g.rect(0, areaY, W, areaH); g.clip();
+    var sky = g.createLinearGradient(0, areaY, 0, areaY + areaH);   // 위로 갈수록 밤하늘 — '하늘에서 서빙'
+    sky.addColorStop(0, '#1c1736'); sky.addColorStop(0.5, '#2c2038'); sky.addColorStop(1, '#2a1d1a');
+    g.fillStyle = sky; g.fillRect(0, areaY, W, areaH);
+    g.imageSmoothingQuality = 'high'; g.drawImage(bg, bx, by, bw, bh);
+    // 바탕 위쪽 경계를 하늘로 녹임
+    // 반짝이
+    for (var i = 0; i < 26; i++) {
+      var sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * W, sy = areaY + (Math.sin(i * 37.1) * 0.5 + 0.5) * Math.max(60, by + bh * 0.15 - areaY), sr = 2 + (i % 4) * 1.6;
+      g.fillStyle = i % 3 ? 'rgba(255,240,190,.75)' : 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+    }
+    // 2) 주문 말풍선 — 줄 선 손님 위(작게)
+    bgd.orders.forEach(function (o, k) {
+      var mi = A.menu[o[2]]; if (!mi) return;
+      var ox = bx + o[0] * bw, oy = by + o[1] * bh - 120, bs = 92;
+      g.save(); g.translate(ox, oy); g.rotate((k - 1) * 0.06);
+      g.fillStyle = '#fffaf2'; g.strokeStyle = '#2c2018'; g.lineWidth = 5; rr(g, -bs / 2 - 10, -bs / 2 - 10, bs + 20, bs + 20, 22); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-12, bs / 2 + 8); g.lineTo(0, bs / 2 + 30); g.lineTo(12, bs / 2 + 8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fffaf2'; g.fillRect(-11, bs / 2 + 3, 22, 8);
+      g.drawImage(mi, -bs / 2, -bs / 2, bs, bs * mi.naturalHeight / mi.naturalWidth);
+      g.fillStyle = '#e8473c'; g.font = '44px "Black Han Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', bs / 2 + 18, -bs / 2 - 4);
+      g.restore();
+    });
+    // 3) 우리 개 — 크게, 하늘에서
+    var dg = A.dog, inf = A.info, dw = W * (size.k === 'story' ? 0.58 : 0.46), dh = dw * dg.naturalHeight / dg.naturalWidth;
+    var dcx = W * 0.6, dcy = areaY + (size.k === 'story' ? areaH * 0.42 : areaH * 0.37);
+    // 바닥 그림자(높이 떠 있음)
+    g.fillStyle = 'rgba(20,10,20,.28)'; g.beginPath(); g.ellipse(dcx + 10, by + bh * 0.80, dw * 0.26, dw * 0.06, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.translate(dcx, dcy); g.rotate(-0.1);
+    // 속도 선
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineCap = 'round';
+    [[-0.62, 0.05, 0.3], [-0.7, 0.2, 0.36], [-0.6, 0.34, 0.26], [-0.55, -0.1, 0.18]].forEach(function (l, k) {
+      g.lineWidth = 10 - k * 1.5; g.beginPath(); g.moveTo(dw * l[0], dh * l[1]); g.lineTo(dw * (l[0] - l[2]), dh * (l[1] + 0.06)); g.stroke();
+    });
+    var tx = (inf.tip[0] - 0.5) * dw, ty = (inf.tip[1] - 0.5) * dh, pw = dw * 0.62;
+    // 털 날개 원반 — 2:1로 눌러 꼬리 끝에(살짝 비침)
+    g.save(); g.translate(tx, ty - dh * 0.02); g.scale(1, 0.42); g.globalAlpha = 0.72; g.drawImage(A.prop, -pw / 2, -pw / 2, pw, pw); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6;   // 도는 선
+    [0.62, 0.74].forEach(function (k, i) { g.beginPath(); g.ellipse(tx, ty, pw * k * 0.55, pw * k * 0.55 * 0.42, 0, Math.PI * (0.15 + i * 0.9), Math.PI * (0.65 + i * 0.9)); g.stroke(); });
+    g.drawImage(dg, -dw / 2, -dh / 2, dw, dh);
+    // 앞발에 라떼(쟁반 대신 한 잔 번쩍)
+    var cup = A.menu.latte; if (cup) {
+      var cw = dw * 0.34; g.save(); g.translate(dw * 0.3, dh * 0.08); g.rotate(0.18);
+      g.drawImage(cup, -cw / 2, -cw / 2, cw, cw * cup.naturalHeight / cup.naturalWidth);
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 5;
+      for (var q = 0; q < 3; q++) { g.beginPath(); g.moveTo(-cw * 0.2 + q * cw * 0.2, -cw * 0.45); g.quadraticCurveTo(-cw * 0.1 + q * cw * 0.2, -cw * 0.62, -cw * 0.2 + q * cw * 0.2, -cw * 0.78); g.stroke(); }
+      g.restore();
+    }
+    g.restore();
+    g.restore();
+    // 4) 글
+    var ttxt = fill(copy.top), btxt = fill(copy.bot), ctx2 = (opt.name || '우리 개') + '네 멍카페 · 오늘 ' + opt.c + '잔';
+    if (card) {
+      memeText(g, ttxt, W / 2, (size.k === 'story' ? 120 : 60), 92, W - 120, 'card');
+      g.fillStyle = '#f6eedb'; g.fillRect(0, H - botBand, W, botBand);
+      memeText(g, btxt, W / 2, areaY + areaH - 150, 104, W - 100, 'meme');
+    } else {
+      memeText(g, ttxt, W / 2, size.k === 'story' ? 150 : 56, 96, W - 100, 'meme');
+      memeText(g, btxt, W / 2, H - botBand - (size.k === 'story' ? 280 : 210), 112, W - 90, 'meme');
+      var bandG = g.createLinearGradient(0, H - botBand - 40, 0, H); bandG.addColorStop(0, 'rgba(32,22,18,0)'); bandG.addColorStop(0.35, 'rgba(32,22,18,.85)'); bandG.addColorStop(1, 'rgba(32,22,18,.95)');
+      g.fillStyle = bandG; g.fillRect(0, H - botBand - 40, W, botBand + 40);
+    }
+    // 맥락 줄(알약)
+    g.font = '700 36px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var cwid = g.measureText(ctx2).width + 56, cyy = H - botBand - (card ? 40 : (size.k === 'story' ? 120 : 92));
+    g.fillStyle = card ? '#2c2018' : 'rgba(255,250,242,.94)'; rr(g, W / 2 - cwid / 2, cyy - 30, cwid, 60, 30); g.fill();
+    g.fillStyle = card ? '#fff' : '#2c2018'; g.fillText(ctx2, W / 2, cyy + 1);
+    // WALSON 두 줄
+    var by2 = H - botBand / 2;
+    g.fillStyle = card ? '#2c2018' : '#fff'; g.font = '900 46px Pretendard, -apple-system, sans-serif'; g.fillText(BR.name, W / 2, by2 - 24);
+    g.fillStyle = card ? '#6e5d4c' : 'rgba(255,255,255,.82)'; g.font = '700 28px Pretendard, -apple-system, sans-serif'; g.fillText(BR.tagline, W / 2, by2 + 22);
+  }
+
+  var token = 0;
+  function render() {
+    var my = ++token, out = document.getElementById('out');
+    var base = 'icons/soft/' + opt.breed + '/copter/';
+    Promise.all([img(BG[opt.bg].src), img(base + 'fly1.webp'), img('icons/soft/copter/prop_disc.webp'),
+      img('icons/soft/shop/latte.webp'), img('icons/soft/shop/pie.webp'), img('icons/soft/shop/americano.webp'), img('icons/soft/shop/puccino.webp'),
+      document.fonts ? document.fonts.load('96px "Black Han Sans"', COPIES.map(function (c) { return fill(c.top) + fill(c.bot); }).join('') + '!0123456789').catch(function () {}) : 0
+    ]).then(function (r) {
+      if (my !== token) return;
+      if (!r[0] || !r[1] || !r[2]) { out.textContent = '그림을 못 읽었어요'; return; }
+      var info = dogInfo(r[1]);
+      var A = { bg: r[0], dog: r[1], info: info, prop: tinted(r[2], info.col), menu: { latte: r[3], pie: r[4], americano: r[5], puccino: r[6] } };
+      out.innerHTML = '';
+      COPIES.forEach(function (cp, i) {
+        var set = document.createElement('section'); set.className = 'set';
+        set.innerHTML = '<h2>' + (i + 1) + '안 <small>' + fill(cp.top).replace(/\n/g, ' ') + ' / ' + fill(cp.bot) + '</small></h2>';
+        var pair = document.createElement('div'); pair.className = 'pair';
+        SIZES.forEach(function (sz) {
+          var f = document.createElement('figure'), cv = document.createElement('canvas');
+          draw(cv, sz, cp, A);
+          cv.title = '누르면 저장';
+          cv.addEventListener('click', function () { var a = document.createElement('a'); a.download = 'walson-cafe-' + (i + 1) + '-' + sz.k + '.png'; a.href = cv.toDataURL('image/png'); a.click(); });
+          f.appendChild(cv); var fc = document.createElement('figcaption'); fc.textContent = sz.t; f.appendChild(fc); pair.appendChild(f);
+        });
+        set.appendChild(pair); out.appendChild(set);
+      });
+    });
+  }
+  function seg(id, key) {
+    var el = document.getElementById(id);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      opt[key] = b.getAttribute('data-v');
+      el.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      render();
+    });
+  }
+  seg('look', 'look'); seg('bgsel', 'bg');
+  sel.addEventListener('change', function () { opt.breed = sel.value; render(); });
+  ['name', 'cust', 'cups'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function (e) {
+      if (id === 'name') opt.name = e.target.value.trim(); else opt[id === 'cust' ? 'n' : 'c'] = Math.max(1, +e.target.value || 1);
+      clearTimeout(render.t); render.t = setTimeout(render, 250);
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
