@@ -124,3 +124,40 @@ window.WalsonDrawer = (function () {
   if (on) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill(); }
   return { on: function () { return on; } };
 })();
+// 심플 비교판(2026-12-14 가르시아 "엣지있게는 심플하게야" → "simple=1 대로 진행하자"): 주소에 ?simple=1을 붙여 열면 이 탭(세션) 동안
+// 지금 앱에서 덜어 낸 모습으로 보이고, 오른쪽 아래 알약 [끄기](?simple=0)로 끈다. 저장 값은 아무것도 바꾸지 않는다 — 비교해 보고 고른 줄만 기본으로 올린다.
+// 덜어 내는 것은 모두 여기 CSS 한 곳 + 코드에서 WalsonSimple.on()으로 가르는 곳(tabbar.js 탭 셋 · theme.js 왈슨 모노 고정 · quick-set.js 화면 색 ·
+// first-star.html 견종·별자리 장면 · index.html [동네]로 넘기기). 요소에 data-simple-hide면 심플일 때 숨고, data-simple-only면 심플일 때만 보인다.
+window.WalsonSimple = (function () {
+  var on = false;
+  try {
+    var q = location.search;
+    if (/[?&]simple=1\b/.test(q)) sessionStorage.setItem('walson_simple', '1');
+    if (/[?&]simple=0\b/.test(q)) sessionStorage.removeItem('walson_simple');
+    on = sessionStorage.getItem('walson_simple') === '1';
+  } catch (e) { on = false; }
+  var de = document.documentElement;
+  if (on) de.classList.add('walson-simple');
+  var S = 'html.walson-simple ';
+  var css = document.createElement('style');
+  css.textContent = 'html.walson-simple [data-simple-hide]{display:none!important}html:not(.walson-simple) [data-simple-only]{display:none!important}' +
+    // [산책] 탭 — 숫자는 걸은 날 하나(발바닥 별 줄·지난달 칸·이번 주 요일 줄 뺌), [다녀왔어요]는 버튼 아래 작은 글자
+    S + '.wsh-paw,' + S + '.wsh-past,' + S + '.wsh-wk{display:none!important}' +
+    S + '.wsh-q{grid-template-columns:1fr!important}' +
+    S + '.wsh-q button{min-height:38px!important;border-left:0!important;border-top:1px solid var(--glassB);font-size:14px!important;font-weight:600!important;opacity:.75}' +
+    // [아지트] 내 방 — 방 위엔 [꾸미기]와 ⋯만(멍카페는 ⋯ 안, 전체 화면은 원래 ⋯ 안에도 있음, [방 전체]는 두 손가락으로)
+    S + '#cafebtn,' + S + '#wholebtn,' + S + '#fullbtn{display:none!important}' +
+    S + '.vtrow #vt-full{display:flex!important}' +
+    '.simple-pill{position:fixed;left:50%;transform:translateX(-50%);top:env(safe-area-inset-top, 0px);z-index:99999;display:flex;gap:6px;align-items:center;padding:2px 3px 3px 9px;border-radius:0 0 10px 10px;background:#2b2b2f;color:#fff;font:700 11px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.2)}' +
+    '.simple-pill a{color:#2b2b2f;background:#ffd84d;border-radius:999px;padding:3px 7px;text-decoration:none}';
+  (document.head || de).appendChild(css);
+  function pill() {
+    if (!on || !document.body || document.querySelector('.simple-pill')) return;
+    var d = document.createElement('div');
+    d.className = 'simple-pill';
+    d.innerHTML = '심플 보기 <a href="' + location.pathname.replace(/^.*\//, '') + '?simple=0">끄기</a>';
+    document.body.appendChild(d);
+  }
+  if (on) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill(); }
+  return { on: function () { return on; } };
+})();

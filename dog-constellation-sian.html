@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 개 별자리 — 온몸 옆모습 시안</title>
+<style>
+  :root { --sky: #070b22; --panel: #0e1534; --line: rgba(160, 180, 255, .22); --ink: #e8ecff; --soft: #a9b8e6; --star: #ffd66e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--sky); color: var(--ink); font-family: Pretendard, system-ui, -apple-system, sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
+  body { overflow: hidden; }
+  canvas#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .head { position: fixed; left: 16px; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 2; pointer-events: none; }
+  .head h1 { margin: 0; font-size: 20px; font-weight: 800; }
+  .head .cnt { margin-top: 4px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .head .cnt b { color: var(--star); font-size: 16px; }
+  .back { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 3; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; background: rgba(14, 21, 52, .7); }
+  .done { position: fixed; left: 0; right: 0; z-index: 2; text-align: center; font-size: 18px; font-weight: 800; color: #fff3c4; text-shadow: 0 0 12px rgba(255, 214, 110, .7); opacity: 0; transition: opacity .8s; pointer-events: none; }
+  .done.on { opacity: 1; }
+  .done small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--soft); text-shadow: none; }
+  .tip { position: fixed; z-index: 3; padding: 8px 12px; border-radius: 12px; background: #0e1534; border: 1px solid rgba(255, 214, 110, .45); font-size: 14px; transform: translate(-50%, -100%); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .tip.on { opacity: 1; }
+  .tip b { color: var(--star); }
+  .panel { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 4; max-width: 520px; margin: 0 auto; padding: 12px 12px 10px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--soft); flex-wrap: wrap; }
+  .row:last-child { margin-bottom: 0; }
+  .row .sp { flex: 1; }
+  select, button { font: inherit; color: var(--ink); background: #18214a; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 14px; }
+  select { min-width: 120px; }
+  button.on { background: var(--star); color: #2a1d08; border-color: var(--star); font-weight: 700; }
+  .tg { display: inline-flex; gap: 4px; }
+  .num { min-width: 64px; text-align: center; color: var(--ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: #ffd66e; }
+  .big { flex: 1; padding: 11px 10px; font-weight: 700; font-size: 15px; }
+  .big.y { background: var(--star); color: #2a1d08; border-color: var(--star); }
+  .ov { position: fixed; inset: 0; z-index: 10; background: #060a1e; display: none; overflow: auto; padding: calc(56px + env(safe-area-inset-top, 0px)) 12px 24px; }
+  .ov.on { display: block; }
+  .ov .x { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 11; }
+  .ov h2 { position: fixed; left: 0; right: 0; top: 0; margin: 0; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 14px; font-size: 18px; z-index: 11; background: #060a1e; border-bottom: 1px solid var(--line); }
+  .ov .x { z-index: 12; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .grid figure { margin: 0; background: #0b1130; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; }
+  .grid canvas { display: block; width: 100%; aspect-ratio: 1.25; }
+  .grid figcaption { padding: 6px 10px 8px; font-size: 14px; color: var(--soft); }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 760px; margin: 0 auto; }
+  .cmp div { text-align: center; font-size: 14px; color: var(--soft); }
+  .cmp img, .cmp canvas { display: block; width: 100%; border-radius: 14px; border: 1px solid var(--line); margin-bottom: 6px; }
+  .note { max-width: 760px; margin: 14px auto 0; font-size: 14px; line-height: 1.6; color: var(--soft); }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="head"><h1 id="title">콩이자리 · 12월</h1><div class="cnt" id="cnt"></div></div>
+<a class="back" href="sian.html">시안 모음</a>
+<div class="done" id="done">콩이자리를 완성했어요 ✦<small>12월에 걸은 날 8일</small></div>
+<div class="tip" id="tip"></div>
+
+<div class="panel" id="panel">
+  <div class="row">그림 <select id="breed"></select><span class="sp"></span>
+    <span class="tg" id="detail"><button data-d="0" type="button">윤곽만</button><button data-d="1" class="on" type="button">털선까지</button></span></div>
+  <div class="row">켜진 별 <button id="minus" type="button">−</button><span class="num" id="n">9 / 15</span><button id="plus" type="button">+</button>
+    <input type="range" id="range" min="0" max="15" value="9"></div>
+  <div class="row"><button class="big" id="replay" type="button">들어올 때 보기</button><button class="big y" id="finish" type="button">완성 순간 보기</button></div>
+  <div class="row"><button class="big" id="cmpbtn" type="button">지금 앱과 비교</button><button class="big" id="allbtn" type="button">모두 모아 보기</button></div>
+</div>
+
+<div class="ov" id="ov-all"><h2>모두 — 다 켠 모습</h2><button class="x" type="button" data-x>닫기</button><div class="grid" id="grid"></div></div>
+<div class="ov" id="ov-cmp"><h2>지금 앱 ↔ 이 시안</h2><button class="x" type="button" data-x>닫기</button>
+  <div class="cmp"><div><img src="sian-ref/constellation/now-walk-tab.webp" alt="지금 산책 탭 별자리">지금 — 얼굴 윤곽 12 + 코·눈</div><div><canvas id="cmpcv" width="541" height="1101"></canvas>이 시안 — 온몸 옆모습</div></div>
+  <p class="note">같은 별 9개를 켠 모습이에요. 윤곽은 견종 카툰의 옆으로 걷는 그림(걷기 6컷 첫 장)에서 따고, 별 15개는 그림 모양을 보고 머리·목·가슴·등·엉덩이·꼬리·무릎·네 발·눈에 앱이 알아서 놓아요.</p>
+</div>
+
+<script src="site-config.js"></script>
+<script src="dog-anchor.js?v=3"></script>
+<script src="dog-constellation.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const BREEDS = [['pom', '포메라니안'], ['maltese', '말티즈'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든 리트리버'], ['beagle', '비글'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['chihuahua', '치와와'], ['chihuahua_long', '장모 치와와'], ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['husky', '허스키'], ['schnauzer', '슈나우저'], ['spitz', '스피츠'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['maltipoo', '말티푸'], ['minpin', '미니핀'], ['cocker', '코카스파니엘'], ['bedlington', '베들링턴'], ['sheltie', '셸티'], ['greyhound', '그레이하운드']];
+  const KO = Object.fromEntries(BREEDS);
+  // 별 15개 — 켜지는 차례 그대로(걸은 날 8일에 15개, 지금 앱과 같은 셈). 눈은 맨 끝: 다 켜지면 우리 개가 눈을 뜸
+  const { NAMES } = window.WalsonDogStars;
+  const GOAL = 15;
+  // 가짜 산책(별마다 날짜·분) — 하루 두 점쯤
+  const FAKE = NAMES.map((_, j) => ({ day: 1 + Math.floor(j * 8 / GOAL) * 2 + (j % 2), min: [32, 41, 28, 55, 36, 47, 30, 62, 25, 38, 44, 33, 51, 29, 40][j] }));
+
+  let profName = '콩이';
+  try { const p = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); if (p && p.name) profName = String(p.name).slice(0, 8); } catch (e) {}
+  const DOGNAME = profName;
+
+  // ── 그림 한 장 → 윤곽·털선·별 자리 ──
+  const CACHE = {};
+  // 출처: 'b:견종' 옆으로 걷는 카툰 · 'f:견종' 앉은 카툰(정면) · 'u:…' 사진으로 그린 강아지 견본 · 'me:…' 이 휴대폰의 우리 개
+  function srcOf(id) {
+    const [k, v] = id.split(':');
+    if (k === 'b') return { url: 'icons/soft/' + v + '/walk6/0.webp?v=1', mode: 'side' };
+    if (k === 'f') return { url: 'icons/soft/dex/' + v + '.webp?v=1', mode: 'front' };
+    if (id === 'u:side') return { url: 'sian-ref/mydog-copter/side.webp', mode: 'side' };
+    if (id === 'u:front') return { url: 'sian-ref/mydog-copter/front.webp', mode: 'front' };
+    if (id === 'u:corgi') return { url: 'sian-ref/dog-art/a_char_corgi.jpg', mode: 'front', key: true };
+    if (id === 'me:hi') return { url: MY.hi, mode: 'front' };
+    if (id === 'me:walk') return { url: MY.walk, mode: 'side' };
+    return { url: 'icons/soft/pom/walk6/0.webp', mode: 'side' };
+  }
+  function loadDog(id) {
+    if (CACHE[id]) return CACHE[id];
+    const o = srcOf(id);
+    CACHE[id] = new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(analyze(im, o));
+      im.onerror = rej;
+      im.src = o.url;
+    });
+    return CACHE[id];
+  }
+  // 이 휴대폰에 우리 개 그림이 있으면(읽기만)
+  const MY = {};
+  try { const a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.hi) MY.hi = a.hi; } catch (e) {}
+  try { const m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null'); if (m && m.cuts && m.cuts.walk1) MY.walk = m.cuts.walk1; } catch (e) {}
+
+  const analyze = window.WalsonDogStars.analyze;
+
+  // ── 그리기 ──
+  const cv = $('cv'), g = cv.getContext('2d');
+  let DPR = 1, VW = 0, VH = 0, BG = null;
+  const S = { breed: 'pom', n: 9, detail: 1, dog: null, t0: 0, entry: null, finish: null };
+  function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  const FIELD = (() => { const rnd = seeded(7), a = []; for (let i = 0; i < 260; i++) a.push({ x: rnd(), y: rnd(), r: rnd() < 0.08 ? 1.4 : 0.5 + rnd() * 0.7, p: rnd() * 6.28, s: 0.5 + rnd() * 1.5, c: rnd() }); return a; })();
+
+  function size() {
+    DPR = Math.min(2.5, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+    cv.width = VW * DPR; cv.height = VH * DPR; BG = null;
+  }
+  function background(c, w, h) {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#050822'); gr.addColorStop(0.55, '#0b1238'); gr.addColorStop(1, '#141a46'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    const m = c.createRadialGradient(w * 0.7, h * 0.25, 0, w * 0.7, h * 0.25, Math.max(w, h) * 0.6); m.addColorStop(0, 'rgba(70,90,170,.18)'); m.addColorStop(1, 'rgba(70,90,170,0)'); c.fillStyle = m; c.fillRect(0, 0, w, h);
+  }
+  // 그림 칸 → 화면 자리
+  function frameOf(dog, w, h, top, bottom) {
+    const b = dog.box, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    const availH = h - top - bottom;
+    const s = Math.min(w * 0.88 / bw, availH * 0.86 / bh);
+    const cx = w / 2, cy = top + availH / 2;
+    return { s, ox: cx - (b.x0 + bw / 2) * s, oy: cy - (b.y0 + bh / 2) * s };
+  }
+  const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3));
+  function star(c, x, y, r, a, color) {
+    const gl = c.createRadialGradient(x, y, 0, x, y, r * 4.2);
+    gl.addColorStop(0, color.replace('A', (0.55 * a).toFixed(3))); gl.addColorStop(1, color.replace('A', '0'));
+    c.fillStyle = gl; c.beginPath(); c.arc(x, y, r * 4.2, 0, 6.283); c.fill();
+    c.fillStyle = 'rgba(255,248,220,' + a + ')'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
+  }
+  function sparkle(c, x, y, r, a) {
+    c.save(); c.globalAlpha = a; c.strokeStyle = '#fff6d0'; c.lineWidth = Math.max(1, r * 0.18); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); c.stroke();
+    c.lineWidth = Math.max(0.8, r * 0.1); c.beginPath(); c.moveTo(x - r * 0.45, y - r * 0.45); c.lineTo(x + r * 0.45, y + r * 0.45); c.moveTo(x + r * 0.45, y - r * 0.45); c.lineTo(x - r * 0.45, y + r * 0.45); c.stroke();
+    c.restore();
+  }
+
+  // 한 장면 그리기 — 큰 화면·비교판·견종 칸 모두 이 함수
+  // o: { n 켜진 별, detail, t 지금 ms, entry {t0}, finish {t0}, unit 화면 1점 크기 }
+  function drawDog(c, dog, F, o) {
+    const n = o.n, full = n >= GOAL, t = o.t || 0, U = o.unit || 1;
+    const E = o.entry ? (t - o.entry.t0) : 1e9;          // 들어올 때 지난 시간
+    const Fn = o.finish ? (t - o.finish.t0) : (full ? 1e9 : -1);   // 완성 지난 시간
+    const pk = (dog.W + dog.pad * 2) * F.s;
+    const at = (p) => ({ x: F.ox + p.x * F.s, y: F.oy + p.y * F.s });
+    // 윤곽 밝기: 별이 켜질수록 · 완성하면 환하게
+    let outA = 0.16 + 0.42 * (n / GOAL);
+    if (Fn >= 0) outA += (1 - outA) * ease(Fn / 1400);
+    outA *= ease(E / 700);
+    const ox = F.ox - dog.pad * F.s, oy = F.oy - dog.pad * F.s;
+    if (Fn >= 0) { c.globalAlpha = ease((Fn - 300) / 1600); c.drawImage(dog.fill, ox, oy, pk, (dog.H + dog.pad * 2) * F.s); }
+    c.globalAlpha = outA; c.drawImage(dog.ring, ox, oy, pk, (dog.H + dog.pad * 2) * F.s);
+    if (o.detail) { c.globalAlpha = outA * 0.7; c.drawImage(dog.det, ox, oy, pk, (dog.H + dog.pad * 2) * F.s); }
+    // 완성 순간: 왼쪽에서 오른쪽으로 빛이 한 번 훑음
+    if (Fn >= 0 && Fn < 2000) {
+      const k = Fn / 2000, sx = F.ox + (dog.box.x0 + (dog.box.x1 - dog.box.x0) * (k * 1.3 - 0.15)) * F.s, wdt = 60 * U;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+      const gr = c.createLinearGradient(sx - wdt, 0, sx + wdt, 0); gr.addColorStop(0, 'rgba(255,220,140,0)'); gr.addColorStop(0.5, 'rgba(255,230,170,.9)'); gr.addColorStop(1, 'rgba(255,220,140,0)');
+      c.fillStyle = gr; c.drawImage(dog.ring, ox, oy, pk, (dog.H + dog.pad * 2) * F.s);
+      c.globalCompositeOperation = 'source-atop'; c.fillRect(sx - wdt, 0, wdt * 2, c.canvas.height); c.restore();
+    }
+    c.globalAlpha = 1;
+    // 선: 두 끝이 켜진 것만. 들어올 때는 켜진 차례대로 하나씩 그어짐
+    const STEP = 160, LINE0 = 650;
+    c.lineCap = 'round';
+    dog.edges.forEach(([a, b]) => {
+      const ia = dog.idx[a], ib = dog.idx[b], last = Math.max(ia, ib);
+      if (last >= n) return;
+      const k = ease((E - LINE0 - last * STEP) / 320);
+      if (k <= 0) return;
+      const A = at(dog.stars[ia]), B = at(dog.stars[ib]);
+      const from = ia < ib ? A : B, to = ia < ib ? B : A;
+      c.strokeStyle = 'rgba(255,214,110,' + (full ? 0.85 : 0.7) + ')'; c.lineWidth = 1.6 * U;
+      c.shadowColor = 'rgba(255,200,90,.6)'; c.shadowBlur = 6 * U;
+      c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k); c.stroke();
+    });
+    c.shadowBlur = 0;
+    // 별
+    dog.stars.forEach((p, j) => {
+      const q = at(p);
+      if (j >= n) {   // 아직 — 흐린 동그라미
+        c.strokeStyle = 'rgba(190,205,255,' + (0.4 * ease(E / 700)) + ')'; c.lineWidth = 1 * U; c.setLineDash([2 * U, 2.5 * U]);
+        c.beginPath(); c.arc(q.x, q.y, 3.4 * U, 0, 6.283); c.stroke(); c.setLineDash([]);
+        return;
+      }
+      const pop = ease((E - LINE0 - j * STEP + 120) / 260);
+      if (pop <= 0) return;
+      const today = j === n - 1, eye = dog.names[j].indexOf('eye') === 0;
+      const tw = 0.85 + 0.15 * Math.sin(t / 700 + j * 1.7);
+      let r = (2.6 + Math.min(FAKE[j].min, 60) / 60 * 1.4) * U;   // 오래 걸은 별이 조금 더 큼
+      if (today && !full) r *= 1.5;
+      if (dog.names[j] === 'chest' && full) r *= 1.35;
+      star(c, q.x, q.y, r * (0.6 + 0.4 * pop) * (today ? 1 + 0.08 * Math.sin(t / 420) : 1), pop * tw, 'rgba(255,214,110,A)');
+      if (today && !full) {   // 오늘 별 — 숨 쉬는 고리
+        const k2 = (t % 2200) / 2200;
+        c.strokeStyle = 'rgba(255,214,110,' + (0.6 * (1 - k2) * pop) + ')'; c.lineWidth = 1.2 * U;
+        c.beginPath(); c.arc(q.x, q.y, r * (1.6 + k2 * 3), 0, 6.283); c.stroke();
+      }
+      if (eye && Fn >= 0) sparkle(c, q.x, q.y, 11 * U * ease(Fn / 500) * (1 + 0.12 * Math.sin(t / 300)), Math.min(1, Fn / 300));
+    });
+  }
+
+  function render(t) {
+    const w = VW, h = VH;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    background(g, w, h);
+    // 작은 별
+    FIELD.forEach((s) => {
+      const a = (0.35 + 0.35 * Math.sin(t / 1000 * s.s + s.p)) * (s.r > 1 ? 1 : 0.8);
+      g.fillStyle = s.c < 0.15 ? 'rgba(255,236,190,' + a + ')' : s.c < 0.3 ? 'rgba(190,210,255,' + a + ')' : 'rgba(235,238,255,' + a + ')';
+      g.beginPath(); g.arc(s.x * w, s.y * h, s.r, 0, 6.283); g.fill();
+    });
+    // 별똥별 — 들어올 때 한 번
+    if (S.entry) {
+      const k = (t - S.entry.t0 - 200) / 900;
+      if (k > 0 && k < 1) {
+        const x = w * (0.95 - k * 0.5), y = h * (0.1 + k * 0.16), L = 90;
+        const gr = g.createLinearGradient(x, y, x + L, y - L * 0.32); gr.addColorStop(0, 'rgba(255,255,255,' + (1 - k) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.strokeStyle = gr; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y - L * 0.32); g.stroke();
+      }
+    }
+    if (!S.dog) return;
+    const panelH = $('panel').getBoundingClientRect().height;
+    S.frame = frameOf(S.dog, w, h, 80, panelH + 70);
+    drawDog(g, S.dog, S.frame, { n: S.n, detail: S.detail, t, entry: S.entry, finish: S.finish, unit: Math.max(0.9, Math.min(1.3, w / 400)) });
+    const done = $('done');
+    const on = S.n >= GOAL && (!S.finish || t - S.finish.t0 > 1500);
+    done.classList.toggle('on', on);
+    done.style.top = (h - panelH - 64) + 'px';
+  }
+  function loop(t) { render(t); requestAnimationFrame(loop); }
+
+  function paint() {
+    $('title').textContent = DOGNAME + '자리 · 12월';
+    $('cnt').innerHTML = '별 <b>' + S.n + '</b> / ' + GOAL;
+    $('n').textContent = S.n + ' / ' + GOAL;
+    $('range').value = S.n;
+    $('done').firstChild.nodeValue = DOGNAME + '자리를 완성했어요 ✦';
+  }
+  function setN(n, how) {
+    const prev = S.n; S.n = Math.max(0, Math.min(GOAL, n));
+    const now = performance.now();
+    if (S.n >= GOAL && prev < GOAL) S.finish = { t0: now }; else if (S.n < GOAL) S.finish = null;
+    if (how === 'step' && S.n > prev) S.entry = { t0: now - 650 - (S.n - 1) * 160 + 40 }; // 새로 켜진 별만 그어지게
+    else if (how !== 'keep') S.entry = null;
+    paint();
+  }
+  function setBreed(id) {
+    S.breed = id; S.dog = null;
+    loadDog(id).then((d) => { if (S.breed === id) { S.dog = d; S.entry = { t0: performance.now() }; } });
+  }
+
+  // ── 조작 ──
+  const sel = $('breed');
+  const grp = (label, list) => { const og = document.createElement('optgroup'); og.label = label; list.forEach(([id, ko]) => { const o = document.createElement('option'); o.value = id; o.textContent = ko; og.appendChild(o); }); sel.appendChild(og); };
+  if (MY.hi || MY.walk) grp('이 휴대폰의 우리 개', [].concat(MY.walk ? [['me:walk', '우리 개 — 옆모습(움직이는 우리 개)']] : [], MY.hi ? [['me:hi', '우리 개 — 앉은 정면']] : []));
+  grp('사진으로 그린 강아지(견본)', [['u:side', '사진 강아지 — 옆모습'], ['u:front', '사진 강아지 — 앉은 정면'], ['u:corgi', '사진 코기 — 앉은 정면']]);
+  grp('견종 — 옆으로 걷기', BREEDS.map(([id, ko]) => ['b:' + id, ko]));
+  grp('견종 — 앉은 정면', BREEDS.map(([id, ko]) => ['f:' + id, ko + ' (정면)']));
+  sel.addEventListener('change', () => setBreed(sel.value));
+  $('minus').onclick = () => setN(S.n - 1);
+  $('plus').onclick = () => setN(S.n + 1, 'step');
+  $('range').oninput = (e) => setN(+e.target.value);
+  $('replay').onclick = () => { S.entry = { t0: performance.now() }; S.finish = S.n >= GOAL ? null : S.finish; if (S.n >= GOAL) S.finish = { t0: performance.now() + 650 + GOAL * 160 }; };
+  $('finish').onclick = () => { S.n = GOAL - 1; paint(); S.entry = null; setTimeout(() => setN(GOAL, 'step'), 500); };
+  $('detail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.detail = +b.dataset.d; [...$('detail').children].forEach((x) => x.classList.toggle('on', x === b)); });
+  document.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => b.closest('.ov').classList.remove('on'));
+
+  // 별 누르기 — 그날 산책
+  cv.addEventListener('click', (e) => {
+    if (!S.dog || !S.frame) return;
+    let best = -1, bd = 26;
+    S.dog.stars.forEach((p, j) => { if (j >= S.n) return; const x = S.frame.ox + p.x * S.frame.s, y = S.frame.oy + p.y * S.frame.s, d = Math.hypot(x - e.clientX, y - e.clientY); if (d < bd) { bd = d; best = j; } });
+    const tip = $('tip');
+    if (best < 0) { tip.classList.remove('on'); return; }
+    const p = S.dog.stars[best];
+    tip.innerHTML = '12월 ' + FAKE[best].day + '일 · <b>' + FAKE[best].min + '분</b>' + (best === S.n - 1 ? ' · 오늘' : '');
+    tip.style.left = (S.frame.ox + p.x * S.frame.s) + 'px'; tip.style.top = (S.frame.oy + p.y * S.frame.s - 14) + 'px';
+    tip.classList.add('on'); clearTimeout(tip._t); tip._t = setTimeout(() => tip.classList.remove('on'), 2200);
+  });
+
+  // 모든 견종 — 다 켠 모습
+  $('allbtn').onclick = async () => {
+    $('ov-all').classList.add('on');
+    const grid = $('grid');
+    if (grid.childElementCount) return;
+    const LIST = [].concat(MY.walk ? [['me:walk', '우리 개 — 옆모습']] : [], MY.hi ? [['me:hi', '우리 개 — 정면']] : [],
+      [['u:side', '사진 강아지 — 옆모습'], ['u:front', '사진 강아지 — 정면'], ['u:corgi', '사진 코기 — 정면']],
+      BREEDS.map(([id, ko]) => ['b:' + id, ko]), BREEDS.map(([id, ko]) => ['f:' + id, ko + ' — 정면']));
+    for (const [id, ko] of LIST) {
+      const f = document.createElement('figure'); const c = document.createElement('canvas'); c.width = 400; c.height = 320;
+      const cap = document.createElement('figcaption'); cap.textContent = ko; f.append(c, cap); grid.appendChild(f);
+      f.onclick = () => { sel.value = id; setBreed(id); $('ov-all').classList.remove('on'); };
+      const d = await loadDog(id);
+      const x = c.getContext('2d'); background(x, 400, 320);
+      drawDog(x, d, frameOf(d, 400, 320, 14, 14), { n: GOAL, detail: S.detail, t: 0, unit: 1.1 });
+    }
+  };
+  // 지금 앱과 비교 — 같은 별 9개
+  $('cmpbtn').onclick = async () => {
+    $('ov-cmp').classList.add('on');
+    const c = $('cmpcv'), x = c.getContext('2d'), d = await loadDog(S.breed);
+    background(x, c.width, c.height);
+    FIELD.forEach((s) => { x.fillStyle = 'rgba(235,238,255,.5)'; x.beginPath(); x.arc(s.x * c.width, s.y * c.height, s.r, 0, 6.283); x.fill(); });
+    drawDog(x, d, frameOf(d, c.width, c.height, 140, 300), { n: 9, detail: S.detail, t: 0, unit: 1.2 });
+    x.fillStyle = '#e8ecff'; x.font = '800 30px Pretendard, sans-serif'; x.fillText(DOGNAME + '자리', 28, 60);
+    x.fillStyle = '#a9b8e6'; x.font = '600 22px Pretendard, sans-serif'; x.fillText('별 9 / 15', 28, 94);
+  };
+
+  window.addEventListener('resize', size);
+  size(); paint();
+  try { const p = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); const hit = BREEDS.find(([id, ko]) => p.breed && String(p.breed).includes(ko.replace(/ .*/, ''))); if (hit) sel.value = 'b:' + hit[0]; else sel.value = 'b:pom'; } catch (e) {}
+  setBreed(sel.value);
+  requestAnimationFrame(loop);
+  window.__dc = { S, loadDog, setN, setBreed };
+})();
+</script>
+</body>
+</html>

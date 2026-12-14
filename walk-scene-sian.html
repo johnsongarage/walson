@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>산책 탭 — 야외 풍경 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 산책 탭 야외 풍경 시안(2026-12-14 가르시아 "이런 형태로 산책탭을 개편하려고 해 — 나가기 전 설레임 · 원근점이 멀리 있는, 걸어서 다녀와야 할 곳 ·
+     집이 아니라 트여 있는 공간" → "강아지는 검정색보다, 새 시안 없이 일반 강아지 인상 — 귀랑 주둥이만 내밀고 킁킁" → 받은 그림: 도심 인도 낮·흐림·해 질 녘·밤 +
+     선 그림 강아지 셋(늘어진 귀·복슬·선 귀 — 12/14 둘째 판은 뒤에서 본 모습)). 털 색·얼룩(귀·정수리)은 앱이 칠함. 그림은 `_dev/walk-scene-art.py`가 다듬어 `icons/walk-scene`에(워터마크 지움·강아지 몸 안 흰색).
+     하늘에 이 달 별자리(걸은 날만큼 켜짐), 강아지는 견종 귀 모양으로 골라 왼쪽 아래에서 길 쪽으로 킁킁. 이 화면은 아무것도 저장하지도 보내지도 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; background: #222; }
+  /* 넓은 화면(PC·시안 모음 칸)에선 휴대폰 비율 칸으로 가운데에 — 그대로 꽉 채우면 그림을 가로 폭에 맞춰 키워 아래 보도블록만 보임 */
+  .scene { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, calc(100vh * .6)); width: min(100vw, calc(100dvh * .6)); transform: translateX(-50%); overflow: hidden; --ink: #2c2018; --soft: rgba(44, 32, 24, .72); --glass: rgba(255, 255, 255, .62); --glass-line: rgba(255, 255, 255, .8); color: var(--ink); }
+  .scene.dark { --ink: #f3efe2; --soft: rgba(243, 239, 226, .78); --glass: rgba(24, 28, 58, .55); --glass-line: rgba(255, 255, 255, .16); }
+  .bg { position: absolute; inset: 0; background: center bottom / cover no-repeat; transition: filter .3s; }
+  svg.stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* 우리 개 — 왼쪽 아래, 몸은 버튼 판 뒤로 */
+  /* 길 끝(소실점)을 가리지 않게 작게 — 귀·주둥이만 버튼 판 위로 */
+  .dog { position: absolute; left: 0; width: min(32vw, 136px); bottom: calc(env(safe-area-inset-bottom, 0px) + 176px); }
+  /* 킁킁킁 — 5초마다 한 번, 코를 빠르게 세 번 까딱이며 코끝에 숨 선·"킁킁킁" 글자가 하나씩 (12/14 가르시아 "코로 킁킁 · 킁킁킁 거리는 효과를 5초마다 한 번씩") */
+  .dog canvas, .dog img { display: block; width: 100%; height: auto; transform-origin: 15% 100%; animation: sniff 5s ease-in-out infinite; }
+  .dog .huff { position: absolute; width: 30px; height: 30px; opacity: 0; animation: huff 5s ease-out infinite; }
+  .dog .huff.h2 { animation-delay: .3s; } .dog .huff.h3 { animation-delay: .6s; }
+  .dog .huff path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+  .dog .kk { position: absolute; white-space: nowrap; font-size: 14px; font-weight: 800; color: var(--ink); letter-spacing: .02em; text-shadow: 0 0 6px var(--glass), 0 0 2px var(--glass); }
+  .dog .kk span { display: inline-block; opacity: 0; animation: kk 5s ease-out infinite; }
+  .dog .kk span:nth-child(2) { animation-delay: .3s; } .dog .kk span:nth-child(3) { animation-delay: .6s; }
+  .scene.night .dog canvas { filter: brightness(.74) saturate(.9); }
+  .scene.dusk .dog canvas { filter: brightness(.95) sepia(.18); }
+  .scene.cloudy .dog canvas { filter: brightness(.95) saturate(.85); }
+  /* 코가 앞으로 살짝 내려갔다 오기 세 번(0.3초 간격) — 나머지 4초는 가만히 */
+  @keyframes sniff { 0%, 18%, 100% { transform: rotate(0) translateY(0); } 3% { transform: rotate(1.8deg) translateY(2px); } 6% { transform: rotate(0); } 9% { transform: rotate(1.8deg) translateY(2px); } 12% { transform: rotate(0); } 15% { transform: rotate(1.8deg) translateY(2px); } }
+  @keyframes huff { 0% { opacity: 0; transform: translate(0, 0); } 2% { opacity: .9; } 8% { opacity: 0; transform: translate(6px, -3px); } 100% { opacity: 0; } }
+  @keyframes kk { 0% { opacity: 0; transform: translateY(4px) scale(.7); } 3% { opacity: 1; transform: translateY(0) scale(1.1); } 5% { transform: scale(1); } 26% { opacity: 1; } 32%, 100% { opacity: 0; transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .dog canvas, .dog img, .dog .huff, .dog .kk span { animation: none; } .dog .huff.h1, .dog .kk span { opacity: .8; } }
+
+  /* 위 — 탭 이름 · 이 달 별 · 날씨 */
+  .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px 0; display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 900; }
+  .top .cnt { margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--soft); }
+  .top .cnt b { color: var(--ink); font-weight: 900; }
+  .wx { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .wx b { font-size: 20px; font-weight: 800; }
+  .wx span { font-size: 14px; color: var(--soft); font-weight: 600; }
+  .wx svg { width: 22px; height: 22px; }
+
+  /* 아래 — 이번 주 · 버튼 · 탭 막대(모양만) */
+  .dock { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); padding: 14px 16px 12px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .wk { display: flex; justify-content: space-between; padding: 0 4px 12px; }
+  .wk i { display: flex; flex-direction: column; align-items: center; gap: 5px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--soft); }
+  .wk i::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .28; }
+  .wk i.on::after { background: #f2b52f; opacity: 1; box-shadow: 0 0 0 3px rgba(242, 181, 47, .25); }
+  .wk i.now { color: var(--ink); }
+  .wk i.now::after { background: none; border: 2px dashed currentColor; opacity: .7; width: 11px; height: 11px; }
+  .go { display: flex; gap: 10px; }
+  .go button { flex: 1; min-height: 54px; border: 0; border-radius: 16px; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .go .main { flex: 1.7; background: #f2b52f; color: #2c2018; }
+  .go .sub { background: transparent; color: var(--ink); border: 1.5px solid var(--soft); font-size: 16px; font-weight: 700; }
+  .tabs { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); height: 68px; border-radius: 24px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; align-items: center; padding: 0 8px; }
+  .tabs span { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--soft); padding: 22px 0; border-radius: 18px; }
+  .tabs span.on { background: rgba(255, 255, 255, .85); color: #2c2018; font-weight: 800; }
+
+  /* 시안 조작 — 접었다 폄 */
+  .ctl { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 76px); width: min(300px, calc(100vw - 20px)); border-radius: 16px; background: rgba(255, 255, 255, .95); color: #2c2018; border: 1px solid rgba(44, 32, 24, .16); box-shadow: 0 6px 20px rgba(0, 0, 0, .14); font-size: 14px; z-index: 5; }
+  .ctl > button { width: 100%; min-height: 40px; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; padding: 0 14px; cursor: pointer; color: inherit; }
+  .ctl .body { padding: 0 12px 12px; display: grid; gap: 10px; }
+  .ctl.shut .body { display: none; }
+  .ctl.shut { width: auto; }
+  .ctl label { display: grid; gap: 5px; font-weight: 700; }
+  .ctl .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ctl .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+  .ctl .seg button { min-height: 38px; border-radius: 10px; border: 1.5px solid rgba(44, 32, 24, .22); background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: inherit; cursor: pointer; padding: 4px 6px; }
+  .ctl .seg button.on { background: #2c2018; color: #fff; border-color: #2c2018; }
+  .ctl select, .ctl input[type=range] { width: 100%; min-height: 36px; font: inherit; }
+  .ctl .sw { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ctl .sw button { min-height: 34px; padding: 0 10px 0 6px; border-radius: 17px; border: 1.5px solid rgba(44, 32, 24, .22); background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .ctl .sw button i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
+  .ctl .sw button.on { border-color: #2c2018; box-shadow: 0 0 0 2px #2c2018 inset; }
+  .ctl p { margin: 0; font-size: 13px; line-height: 1.5; color: #6b5a4c; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+  <div class="bg" id="bg"></div>
+  <svg class="stars" viewBox="0 0 390 860" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <g id="stars"></g>
+  </svg>
+  <div class="dog" id="dog"></div>
+
+  <div class="top">
+    <div><h1>산책</h1><div class="cnt">✦ <b id="cnt">4</b> / 8</div></div>
+    <div class="wx" id="wx"></div>
+  </div>
+
+  <div class="dock">
+    <div class="wk" id="wk"></div>
+    <div class="go"><button class="main" type="button">산책 나가기</button><button class="sub" type="button">다녀왔어요</button></div>
+  </div>
+  <div class="tabs"><span class="on">산책</span><span>동네</span><span>아지트</span><span>워킹패스</span></div>
+
+  <div class="ctl" id="ctl">
+    <button type="button" id="ctl-t">시안 조작 ▾</button>
+    <div class="body">
+      <label>지금
+        <div class="seg" id="tod"><button type="button" data-v="day">낮</button><button type="button" data-v="cloudy">흐림</button><button type="button" data-v="dusk">해 질 녘</button><button type="button" data-v="night">밤</button></div>
+      </label>
+      <label>견종 <select id="breed"></select></label>
+      <label>털 색 <div class="sw" id="coat"></div></label>
+      <label>이 달 걸은 날 <input type="range" id="days" min="0" max="8" value="4"></label>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', V = 7;
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  function $(id) { return document.getElementById(id); }
+
+  // 시간대·날씨 — 그림 한 장씩
+  var TOD = {
+    day:    { img: 'bg_day', star: .35, dark: false, wx: ['sun', '21°', '맑음'] },
+    cloudy: { img: 'bg_cloudy', star: .12, dark: false, wx: ['cloud', '15°', '흐림'] },
+    dusk:   { img: 'bg_dusk', star: .7, dark: true, wx: ['sun', '17°', '구름 조금'] },
+    night:  { img: 'bg_night', star: 1, dark: true, wx: ['moon', '9°', '맑음'] }
+  };
+  // 선 그림 강아지 셋 — 코끝 자리(그림 너비·높이 비율)는 _dev/walk-scene-art.py가 찍은 값
+  // 견종별 뒤에서 본 그림(받으면 _dev/walk-scene-art.py --breeds → dog_<견종>.webp + dogs.json) — 없으면 아래 귀 모양 셋 중 하나
+  var DOGS = {};
+  var LINE = { drop: { nose: [.996, .197] }, fluff: { nose: [.996, .236] }, prick: { nose: [.997, .256] } };
+  // 뒤에서 본 견종 그림(icons/walk-scene/dog_<견종>.webp)이 있으면 그것, 없으면 귀 모양(셋째 칸) 그림 — 12/14 받은 여덟: 치와와·비숑·푸들·골든·요크셔·포메·프렌치불독·스피츠
+  var BREEDS = [
+    ['jindo', '진돗개', 'prick'], ['shiba', '시바', 'prick'], ['maltese', '말티즈', 'drop'], ['poodle', '푸들', 'fluff'], ['pom', '포메라니안', 'prick'],
+    ['bichon', '비숑', 'fluff'], ['maltipoo', '말티푸', 'fluff'], ['chihuahua', '치와와', 'prick'], ['shihtzu', '시츄', 'drop'], ['yorkie', '요크셔테리어', 'prick'],
+    ['golden', '골든 리트리버', 'drop'], ['beagle', '비글', 'drop'], ['corgi', '웰시코기', 'prick'], ['dachs', '닥스훈트', 'drop'], ['frenchie', '프렌치불독', 'prick'],
+    ['husky', '허스키', 'prick'], ['schnauzer', '슈나우저', 'drop'], ['cocker', '코카스패니얼', 'drop'], ['bordercollie', '보더콜리', 'drop'], ['spitz', '스피츠', 'prick'],
+    ['sheltie', '셸티', 'drop'], ['greyhound', '그레이하운드', 'drop'], ['minpin', '미니핀', 'prick'], ['bedlington', '베들링턴', 'fluff'], ['chihuahua_long', '장모 치와와', 'prick']
+  ];
+  // 털 색 — 견종 색(견종 그림에서 잼)이나 고른 색. 입력받을 땐 이 칸 하나
+  var COATS = [['breed', '견종 색', null], ['white', '흰색', '#ffffff'], ['cream', '크림', '#f2e2bf'], ['tan', '황토', '#d9a660'], ['brown', '갈색', '#9c6439'], ['grey', '회색', '#aeadb1'], ['black', '검정', '#3b3532']];
+  var SPOTC = [['brown', '갈색', '#8a5430'], ['black', '검정', '#2f2a28'], ['tan', '황토', '#c98a4a'], ['white', '흰색', '#ffffff']];
+  // 얼룩 — 12/14 가르시아 "얼룩 빼고"(몸은 채운 채 털 색 하나)로 조작 칸은 뺌. 주소 ?spot=ear|crown|all 로만 다시 볼 수 있게 코드는 둠
+  // 얼룩 자리 — 그림 너비·높이 비율 [가운데 x, y, 반지름 x, y, 기울기°]. 귀는 앞 귀·뒤 귀 둘
+  var SPOTS = {
+    drop:  { ear: [[.73, .41, .11, .16, -8], [.30, .36, .08, .15, 12]], back: [[.13, .80, .22, .16, -30]], crown: [[.56, .13, .13, .08, 0]] },
+    fluff: { ear: [[.74, .42, .11, .19, -6], [.29, .34, .08, .15, 10]], back: [[.13, .82, .22, .16, -30]], crown: [[.58, .10, .13, .08, 0]] },
+    prick: { ear: [[.44, .12, .07, .10, -20], [.73, .11, .07, .10, 15]], back: [[.15, .78, .22, .16, -30]], crown: [[.60, .22, .12, .07, 0]] }
+  };
+  // 화면엔 귀·머리만 버튼 판 위로 나와서 얼룩도 귀·정수리만(등 자리는 남겨 둠 — 강아지를 더 크게 보일 때)
+  var SPOT_OF = { none: [], ear: ['ear'], crown: ['crown'], all: ['ear', 'crown'] };
+  var st = { tod: 'day', breed: 'jindo', coat: 'breed', spot: 'none', spotc: 'brown', body: 'fill', days: 4 };
+  // 몸 채우기 — 반투명·투명이면 선은 그대로, 몸 칠만 그만큼 비침(뒤 풍경이 보임)
+  var BODY = { fill: 1, half: .5, clear: 0 };
+  var furMemo = {}, imgMemo = {};
+  function load(src, cb) {
+    if (imgMemo[src]) { if (imgMemo[src].complete) cb(imgMemo[src]); else imgMemo[src].addEventListener('load', function () { cb(imgMemo[src]); }); return; }
+    var im = new Image(); imgMemo[src] = im; im.onload = function () { cb(im); }; im.src = src;
+  }
+
+  // ── 이 달 별자리(자리 표시) — 큰 별 여덟, 걸은 날만큼 켜짐
+  var CON = [[150, 160], [176, 124], [214, 136], [236, 106], [268, 132], [258, 178], [220, 206], [178, 198]];
+  function drawStars() {
+    var g = $('stars'), a = TOD[st.tod].star, i;
+    g.innerHTML = '';
+    for (i = 0; i < CON.length; i++) {
+      var A = CON[i], B = CON[(i + 1) % CON.length], lit = i + 1 < st.days || st.days === 8;
+      el('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#fff', 'stroke-width': lit ? 1.2 : .8, 'stroke-dasharray': lit ? '' : '2 5', opacity: a * (lit ? .85 : .45) }, g);
+    }
+    CON.forEach(function (q, k) {
+      if (k < st.days) { el('circle', { cx: q[0], cy: q[1], r: 11, fill: 'url(#glow)', opacity: a }, g); el('circle', { cx: q[0], cy: q[1], r: 2.6, fill: '#fff', opacity: Math.min(1, a + .3) }, g); }
+      else el('circle', { cx: q[0], cy: q[1], r: 3.4, fill: 'none', stroke: '#fff', 'stroke-width': 1, opacity: a * .75 }, g);
+    });
+    $('cnt').textContent = st.days;
+  }
+
+  // 털 색 — 킁킁 컷에서 가장 넓은 털 색 묶음의 평균(흰 개가 테두리·그늘에 섞여 회색이 되지 않게)
+  function furOf(id, cb) {
+    if (furMemo[id]) return cb(furMemo[id]);
+    var src = 'icons/soft/' + id + '/pose9/sniff.webp', tried = false;
+    function go(img) {
+      var c = document.createElement('canvas'), x = c.getContext('2d'), d, i, bk = {}, best = null, key;
+      c.width = 64; c.height = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth)); x.drawImage(img, 0, 0, c.width, c.height);
+      try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return cb([255, 255, 255]); }
+      for (i = 0; i < d.length; i += 4) {
+        var l = (d[i] + d[i + 1] + d[i + 2]) / 765; if (d[i + 3] < 200 || l < .28) continue;
+        key = (d[i] >> 5) + ',' + (d[i + 1] >> 5) + ',' + (d[i + 2] >> 5);
+        var o = bk[key] || (bk[key] = [0, 0, 0, 0]); o[0] += d[i]; o[1] += d[i + 1]; o[2] += d[i + 2]; o[3]++;
+        if (!best || o[3] > best[3]) best = o;
+      }
+      furMemo[id] = best ? [best[0] / best[3], best[1] / best[3], best[2] / best[3]] : [255, 255, 255];
+      cb(furMemo[id]);
+    }
+    // 몸 자세 판이 없는 견종(불독 등)은 도감 앉은 그림에서
+    var im = new Image(); im.onload = function () { go(im); };
+    im.onerror = function () { if (tried) return cb([255, 255, 255]); tried = true; im.src = 'icons/soft/dex/' + id + '.webp'; };
+    im.src = src;
+  }
+  function huffAt(box, fx, fy) {
+    ['h1', 'h2', 'h3'].forEach(function (k) {
+      var h = document.createElementNS(NS, 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
+      h.style.left = 'calc(' + (fx * 100) + '% + 4px)'; h.style.top = 'calc(' + (fy * 100) + '% - 18px)';
+      el('path', { d: 'M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4' }, h);
+      box.appendChild(h);
+    });
+    var t = document.createElement('div'); t.className = 'kk'; t.setAttribute('aria-hidden', 'true');
+    t.style.left = 'calc(' + (fx * 100) + '% + 6px)'; t.style.top = 'calc(' + (fy * 100) + '% - 44px)';
+    t.innerHTML = '<span>킁</span><span>킁</span><span>킁</span>';
+    box.appendChild(t);
+  }
+  function hex(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function drawDog() {
+    var box = $('dog'), b = BREEDS.filter(function (x) { return x[0] === st.breed; })[0], kind = b[2], id = st.breed, tok = {};
+    var coat = COATS.filter(function (c) { return c[0] === st.coat; })[0];
+    drawDog.tok = tok;
+    var own = DOGS[id], file = own ? id : kind, nose = own ? own.nose : LINE[kind].nose;
+    load('icons/walk-scene/dog_' + file + '.webp?v=' + V, function (img) {
+      function paint(fur) {
+        if (drawDog.tok !== tok) return;
+        var W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+        c.width = W; c.height = H; x.drawImage(img, 0, 0);
+        // 털 색 — 흰 몸에 곱해 칠함(진한 선은 그대로 진함)
+        x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(' + fur.map(Math.round).join(',') + ')'; x.fillRect(0, 0, W, H);
+        x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);
+        // 얼룩 — 정한 자리에 흐린 테두리 덩어리, 몸 안에서만, 선은 위에 그대로
+        var parts = [];
+        SPOT_OF[st.spot].forEach(function (k) { parts = parts.concat(SPOTS[kind][k]); });
+        if (parts.length) {
+          var sc = document.createElement('canvas'), y = sc.getContext('2d'), col = SPOTC.filter(function (c) { return c[0] === st.spotc; })[0][2];
+          sc.width = W; sc.height = H; y.drawImage(img, 0, 0);
+          y.globalCompositeOperation = 'multiply'; y.fillStyle = col; y.fillRect(0, 0, W, H);
+          // 자리를 한 판에 모아 한 번에 오림 — 하나씩 오리면 겹치는 곳만 남음
+          var mc = document.createElement('canvas'), m = mc.getContext('2d'); mc.width = W; mc.height = H;
+          m.filter = 'blur(' + Math.round(W * .012) + 'px)'; m.fillStyle = '#000';
+          parts.forEach(function (p) { m.beginPath(); m.ellipse(p[0] * W, p[1] * H, p[2] * W, p[3] * H, p[4] * Math.PI / 180, 0, Math.PI * 2); m.fill(); });
+          y.globalCompositeOperation = 'destination-in'; y.drawImage(mc, 0, 0);
+          x.globalCompositeOperation = 'source-atop'; x.drawImage(sc, 0, 0);
+        }
+        // 어두운 털이면 선이 묻히니 선만 밝은 색으로 다시 그림
+        if ((fur[0] * .3 + fur[1] * .59 + fur[2] * .11) < 110) {
+          var lc = document.createElement('canvas'), z = lc.getContext('2d'); lc.width = W; lc.height = H; z.drawImage(img, 0, 0);
+          var d = z.getImageData(0, 0, W, H), a = d.data, i;
+          for (i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 60) / 120)); a[i] = 214; a[i + 1] = 205; a[i + 2] = 192; }
+          z.putImageData(d, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(lc, 0, 0);
+        }
+        if (BODY[st.body] < 1) {
+          var oc = document.createElement('canvas'), o = oc.getContext('2d'); oc.width = W; oc.height = H; o.drawImage(img, 0, 0);
+          var od = o.getImageData(0, 0, W, H).data, cd = x.getImageData(0, 0, W, H), ca = cd.data, f = BODY[st.body], j;
+          for (j = 0; j < ca.length; j += 4) { var ink = Math.min(1, Math.max(0, (255 - (od[j] + od[j + 1] + od[j + 2]) / 3 - 60) / 120)); ca[j + 3] = ca[j + 3] * Math.max(ink, f); }
+          x.putImageData(cd, 0, 0);
+        }
+        box.innerHTML = ''; box.appendChild(c); huffAt(box, nose[0], nose[1]);
+      }
+      if (coat[2]) paint(hex(coat[2])); else furOf(id, paint);
+    });
+  }
+
+  function drawScene() {
+    var t = TOD[st.tod], sc = $('scene'), bg = $('bg');
+    sc.className = 'scene ' + st.tod + (t.dark ? ' dark' : '');
+    function set(name, filter) { bg.style.backgroundImage = 'url(icons/walk-scene/' + name + '.webp?v=' + V + ')'; bg.style.filter = filter || ''; }
+    if (t.alt) { var probe = new Image(); probe.onload = function () { if (st.tod === 'cloudy') set(t.img); }; probe.onerror = function () { if (st.tod === 'cloudy') set(t.alt, t.altFilter); }; probe.src = 'icons/walk-scene/' + t.img + '.webp?v=' + V; set(t.alt, t.altFilter); }
+    else set(t.img);
+    var ic = t.wx[0] === 'moon' ? '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="#f6dc8c"/></svg>'
+      : t.wx[0] === 'cloud' ? '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" fill="#9aa3ad"/></svg>'
+      : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f2b52f"/><g stroke="#f2b52f" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
+    $('wx').innerHTML = ic + '<b>' + t.wx[1] + '</b><span>' + t.wx[2] + '</span>';
+    drawStars();
+  }
+
+  // ── 조작
+  function seg(id, key, after) {
+    var box = $(id);
+    function paint() { [].forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === st[key]); }); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st[key] = b.getAttribute('data-v'); paint(); after(); });
+    paint();
+  }
+  var q = new URLSearchParams(location.search);
+  ['coat', 'spot', 'spotc', 'body', 'breed', 'tod'].forEach(function (k) { if (q.get(k)) st[k] = q.get(k); });
+  if (!q.get('tod')) { var h = new Date().getHours(); st.tod = h >= 6 && h < 17 ? 'day' : h < 19 && h >= 17 ? 'dusk' : 'night'; }
+  if (q.get('days')) st.days = Math.max(0, Math.min(8, +q.get('days') || 0));
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; $('breed').appendChild(o); });
+  $('breed').value = st.breed; $('days').value = st.days;
+  $('breed').addEventListener('change', function () { st.breed = this.value; drawDog(); });
+  $('days').addEventListener('input', function () { st.days = +this.value; drawStars(); });
+  $('ctl-t').addEventListener('click', function () { var c = $('ctl'); c.classList.toggle('shut'); this.textContent = c.classList.contains('shut') ? '시안 조작 ▸' : '시안 조작 ▾'; });
+  if (q.get('ctl') === '0' || window.innerWidth < 480) { $('ctl').classList.add('shut'); $('ctl-t').textContent = '시안 조작 ▸'; }
+  seg('tod', 'tod', drawScene);
+  function swatch(id, list, key) {
+    var box = $(id);
+    list.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-v', c[0]); b.innerHTML = '<i style="background:' + (c[2] || 'linear-gradient(135deg,#f3e6c8,#c58b4f)') + '"></i>' + c[1]; box.appendChild(b); });
+    seg(id, key, drawDog);
+  }
+  swatch('coat', COATS, 'coat');
+  ['월', '화', '수', '목', '금', '토', '일'].forEach(function (d, i) { var n = document.createElement('i'); n.textContent = d; if (i === 0 || i === 2 || i === 3) n.className = 'on'; if (i === 4) n.className = 'now'; $('wk').appendChild(n); });
+  drawScene();
+  fetch('icons/walk-scene/dogs.json?v=' + V).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (j) { DOGS = j || {}; drawDog(); });
+})();
+</script>
+</body>
+</html>

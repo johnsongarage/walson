@@ -378,7 +378,7 @@
 </div></div>
 
 <script src="store.js?v=4"></script>
-<script src="site-config.js?v=17"></script>
+<script src="site-config.js?v=18"></script>
 <script src="track.js?v=16"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=4"></script>
@@ -388,11 +388,15 @@
 <script src="reward-rules.js?v=19"></script>
 <script src="showrooms-data.js?v=11"></script>
 <script src="azit-room.js?v=88"></script>
-<script src="walk-stars.js?v=33"></script>
+<script src="dog-anchor.js?v=3"></script>
+<script src="dog-constellation-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=2"></script>
+<script src="dog-constellation.js?v=8"></script>
+<script src="walk-stars.js?v=41"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
-<script src="star-card.js?v=10"></script>
+<script src="star-card.js?v=11"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="walk-edit.js?v=11"></script>
 <script src="walk-map.js?v=3"></script>
@@ -428,9 +432,9 @@
     data.starName = nm ? nm + '자리' : '강아지 별자리';
     data.shared = true;
     // 별 수는 skyCount로(11/29 — stars는 켜진 뼈대 점이라 그날 첫 산책이 두 점쯤 겹친다)
-    var n = Math.min(cur.stars.length, S.GOAL), tot = S.skyCount(cur).stars;
+    var cg = S.goalOf ? S.goalOf(cur.ym, data.dog) : S.GOAL, n = Math.min(cur.stars.length, cg), tot = S.skyCount(cur).stars;
     $('t1').textContent = nm ? nm + '네 산책 하늘' : '어느 강아지의 산책 하늘';
-    $('t2').textContent = Number(cur.ym.slice(5, 7)) + '월 ' + data.starName + ' · 별 ' + tot + '개' + (n >= S.GOAL ? ' · 별자리 완성' : '') + ' · 걸을 때마다 별 1개';
+    $('t2').textContent = Number(cur.ym.slice(5, 7)) + '월 ' + data.starName + ' · 별 ' + tot + '개' + (n >= cg ? ' · 별자리 완성' : '') + ' · 걸을 때마다 별 1개';
     document.title = (nm ? nm + '네' : '강아지') + ' 산책 별자리 하늘 · 왈슨';
     window.SKYREC = data;
     return;
@@ -1172,7 +1176,7 @@ function start2d() {
     // 방금 뜬 별(?new=1)은 처음 그릴 때 한 번 날아와 앉는다(밤하늘 화면과 같게 — 새 별 = 마지막 산책의 별)
     const f = fresh2d && fresh2d.i === i && m && m.days && !REDUCE ? fresh2d : null; fresh2d = null;
     if (m) st = { dog: D.dog, stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: f ? performance.now() + 350 : 0, freshIdx: f ? f.idx : null, m };
-    else { const over = []; for (let k = 0; k < (md.over || 0); k++) over.push({ min: 22, h: 13 }); st = { dog: D.dog, stars: md.stars.slice(0, GOAL), over, fresh: 0 }; }
+    else { const over = []; for (let k = 0; k < (md.over || 0); k++) over.push({ min: 22, h: 13 }); st = { dog: D.dog, ym: md.ym, stars: md.stars.slice(0, goalFor(md)), over, fresh: 0 }; }
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     const W = cv.width, H = cv.height, bx = { x: W * 0.08, y: H * 0.16, w: W * 0.66, h: H * 0.4 };   // 위 줄 아래 ~ 흐린 판 위, 오른쪽 행성 버튼 비켜
@@ -1338,7 +1342,6 @@ function start3d(renderer) {
   // 달마다 별자리(sky.html과 같음) — 그날 별에 고리를 걸려고 점 자리(P)를 남겨 둔다
   const RADIUS = 120, groups = [];
   const lineCol = new THREE.Color(0xbfd0ff), liveCol = new THREE.Color(0xffe2a8), eyeCol = [1, 0.93, 0.76];
-  const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog);
   // 글자 사이를 벌려 가운데에 쓴다(캔버스 letterSpacing이 없는 브라우저도 같게). 512 칸을 넘으면 옆으로만 줄인다(긴 강아지 이름)
   function spaced(g, t, x, y, ls) {
     const ch = Array.from(t), ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, w) => a + w, 0) + (ls || 0) * (ch.length - 1), k = Math.min(1, 480 / Math.max(1, tot));
@@ -1365,7 +1368,17 @@ function start3d(renderer) {
     return new THREE.CanvasTexture(c);
   })();
   // 견종 선 그림(icons/walk-home/fig — _dev/constellation-figure.py, 별 자리와 같은 그림 점 좌표, 1점 = 6픽셀): 완성 전엔 아주 흐리게, 완성하면 밝게
-  const FIG_S = 6, figTex = new THREE.TextureLoader().load('icons/walk-home/fig/' + D.dog + '.png?v=1', (tx) => { groups.forEach((g) => { if (g && g.userData.addFig) g.userData.addFig(tx); }); }, undefined, () => {});   // 그림 없는 견종은 선 그림 없이
+  // 12/13 온몸 옆모습 별자리(dog-constellation.js — 빛 번짐까지 구운 윤곽, 우리 개 그림이면 이 휴대폰에서 만듦) — 주소는 S.figUrl
+  // 12/14 달마다 바뀌는 별자리(walk-stars.js themeOf) — 달마다 그 달 모양(별 자리·선·윤곽 그림), 같은 모양은 한 번만 만듦
+  //   paths: 윤곽 따라가는 선(새 별자리)
+  const FIG_S = 6, SHAPES = {};
+  function shapeFor(ym) {
+    const th = S.themeOf ? S.themeOf(ym) : 'walk';
+    if (SHAPES[th]) return SHAPES[th];
+    const o = SHAPES[th] = { th, pts: S.shapePoints(D.dog, ym), edges: S.shapeEdges(D.dog, ym), paths: S.shapePaths ? S.shapePaths(D.dog, ym) : null, newfig: !!(S.shapeNew && S.shapeNew(D.dog, ym)), tex: new THREE.Texture() };
+    (S.figUrl ? S.figUrl(D.dog, ym) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { o.tex.image = tx.image; o.tex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.th === th && g.userData.addFig) g.userData.addFig(o.tex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
+    return o;
+  }
   let figK = 1;   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
   const breathers = [];   // 이 달 가장 최근 별 — 숨 쉬듯
   const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
@@ -1374,14 +1387,17 @@ function start3d(renderer) {
     g.beginPath(); g.arc(64, 64, 42, 0, Math.PI * 2); g.stroke();
     return new THREE.CanvasTexture(c);
   })();
+  // 12/14 그 달 별 수(15~18 — 모양마다, walk-stars.js goalOf)
+  const goalFor = (md) => shapeFor(md.ym).pts.length || GOAL;
   function info(md) {
-    const n = Math.min(md.stars.length, GOAL), done = n >= GOAL, live = md.back === 0, sleeping = !done && !live;
+    const G = goalFor(md), n = Math.min(md.stars.length, G), done = n >= G, live = md.back === 0, sleeping = !done && !live;
     const name = sleeping && n > 0 ? '잠든 ' + D.starName : D.starName;
     const c = S.skyCount(md);
     return { n, done, live, sleeping, name, y: +md.ym.slice(0, 4), m: +md.ym.slice(5, 7), stars: c.stars, left: Math.max(0, S.DAYS - c.days) };
   }
-  const isMajor = (k) => k === 0 || Math.floor(k * S.DAYS / GOAL) !== Math.floor((k - 1) * S.DAYS / GOAL);   // 걸은 날마다 첫 점 = 큰 별(하루 둘째 점은 작은 이음 별)
+  const isMajor = (k, G) => k === 0 || Math.floor(k * S.DAYS / (G || GOAL)) !== Math.floor((k - 1) * S.DAYS / (G || GOAL));   // 걸은 날마다 첫 점 = 큰 별(하루 둘째 점은 작은 이음 별)
   function buildMonth(md) {
+    const SH = shapeFor(md.ym), pts = SH.pts, edges = SH.edges, paths = SH.paths, NEWFIG = SH.newfig, figTex = SH.tex, GOAL = pts.length;   // 그 달 별 수
     const inf = info(md), { n, done, live, sleeping } = inf, borum = !!(md.m && md.m.borum);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach((s) => { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); });
@@ -1393,7 +1409,7 @@ function start3d(renderer) {
       const earned = k < n;
       if (!earned && (sleeping || (!live && !s.outline))) return;
       if (!earned && live) {   // 이 달 아직 안 켜진 자리 — 큰 별 자리는 빈 고리, 이음 자리는 작은 점
-        if (isMajor(k)) slots.push(at(s)); else list.push({ p: at(s), size: 2.6, col: [0.8, 0.83, 1], bright: 0.4, phase: rr() * 6.3 });
+        if (isMajor(k, GOAL)) slots.push(at(s)); else list.push({ p: at(s), size: 2.6, col: [0.8, 0.83, 1], bright: 0.4, phase: rr() * 6.3 });
         return;
       }
       let size = 6, col = [0.78, 0.82, 1], bright = 0.6, ray = 0;
@@ -1401,7 +1417,7 @@ function start3d(renderer) {
         const w = md.stars[k];
         size = 8 + 9 * S.starSize(w.min); col = S.todOf(w.h).c.map((v) => v / 255); bright = sleeping ? 0.75 : 1; ray = 1;
         if (s.eye && done) { col = eyeCol; size *= 1.15; }
-        else if (!isMajor(k)) { size *= 0.42; bright *= 0.75; ray = 0; }
+        else if (!isMajor(k, GOAL)) { size *= 0.42; bright *= 0.75; ray = 0; }
       }
       list.push({ p: at(s), size, col, bright, phase: rr() * 6.3, ray });
     });
@@ -1446,23 +1462,24 @@ function start3d(renderer) {
     if (!sleeping) O.forEach((p, k) => { const it = ovs && ovs[k]; if (p && it) dustAround(p, it.walk); });
     if (list.length) g.add(pointsOf(list));
     const lp = [];
-    edges.forEach(([a, b]) => { if (Math.max(a, b) < n) lp.push(at(pts[a]), at(pts[b])); });
+    const segs = (i, a, b, out) => { const raw = paths && paths[i]; if (!raw) { out.push(at(pts[a]), at(pts[b])); return; } for (let q = 1; q < raw.length; q++) out.push(at({ x: raw[q - 1][0], y: raw[q - 1][1] }), at({ x: raw[q][0], y: raw[q][1] })); };
+    edges.forEach(([a, b], i) => { if (Math.max(a, b) < n) segs(i, a, b, lp); });
     if (lp.length) {
-      const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
+      const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : paths ? 0.7 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
       const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), lm); ls.userData.base = lm.opacity; g.userData.lines = ls; g.add(ls);
     }
     if (live && n < GOAL) {
       const gp = [];
-      edges.forEach(([a, b]) => { if (Math.max(a, b) >= n) gp.push(at(pts[a]), at(pts[b])); });
+      edges.forEach(([a, b], i) => { if (Math.max(a, b) >= n) segs(i, a, b, gp); });
       if (gp.length) {
         const gl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp),
           new THREE.LineDashedMaterial({ color: 0xc8c4ff, dashSize: 1.2, gapSize: 1.4, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
         gl.computeLineDistances(); g.add(gl);
       }
     }
-    if (sleeping && n > 0) {
+    if (sleeping && n > 0) {   // 잠든 달 — 감은 눈(눈 별 자리만 — 12/14 새 별자리는 눈 하나, 예전엔 13·14번이 눈이라 윤곽 별에 선 둘이 그려졌음)
       const ep = [];
-      [pts[13], pts[14]].forEach((s) => {
+      pts.filter((s) => s.eye).forEach((s) => {
         const c = at(s), w = 2;
         const arc = [[-w, 0.15], [-w * 0.5, -0.38], [0, -0.52], [w * 0.5, -0.38], [w, 0.15]].map(([dx, dy]) => new THREE.Vector3(c.x + dx, c.y + dy, 0));
         for (let k = 1; k < arc.length; k++) ep.push(arc[k - 1], arc[k]);
@@ -1470,7 +1487,7 @@ function start3d(renderer) {
       g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ep), new THREE.LineBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })));
     }
     if (done) {
-      [pts[13], pts[14]].forEach((s) => {
+      pts.filter((s) => s.eye).forEach((s) => {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xeef2ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
         sp.position.copy(at(s)); sp.scale.set(4.2, 4.2, 1); g.add(sp);   // 12/12 십자 반짝이 대신 부드러운 빛(빛결은 별 셰이더가)
       });
@@ -1481,12 +1498,12 @@ function start3d(renderer) {
     const back = md.back, az = THREE.MathUtils.degToRad(-back * 30), el = THREE.MathUtils.degToRad(back === 0 ? 26 : back % 2 ? 36 : 18);
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
-    g.userData.md = md; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
+    g.userData.md = md; g.userData.th = SH.th; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
     // 견종 선 그림 — 그림이 오면 붙임(완성 전 흐리게 · 완성 밝게 · 15일 금빛 · 잠든 달은 아주 옅게)
     g.userData.addFig = (tx) => {
       if (g.userData.fig || !tx.image || !tx.image.width) return;
       const w = tx.image.width / FIG_S * sc, h = tx.image.height / FIG_S * sc;
-      const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
+      const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: NEWFIG ? (done ? (borum ? 0.8 : 0.7) : live ? 0.14 + 0.36 * Math.min((md.stars || []).length, GOAL) / GOAL : 0.1) : done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       pl.position.set((tx.image.width / FIG_S / 2 - cx) * sc, -(tx.image.height / FIG_S / 2 - cy) * sc, -0.2); pl.renderOrder = -1;
@@ -1496,7 +1513,7 @@ function start3d(renderer) {
     // 이 달 가장 최근 별 — 숨 쉬는 빛
     if (live && !SHARED) {
       let best = null, bd = '';
-      pts.forEach((s, k) => { const w = k < n && md.stars[k]; if (w && w.date > bd && (isMajor(k) || s.eye)) { bd = w.date; best = { p: at(s), h: w.h }; } });
+      pts.forEach((s, k) => { const w = k < n && md.stars[k]; if (w && w.date > bd && (isMajor(k, GOAL) || s.eye)) { bd = w.date; best = { p: at(s), h: w.h }; } });
       if (ovs) ovs.forEach((it, k) => { if (it && it.near == null && O[k] && it.date > bd) { bd = it.date; best = { p: O[k], h: it.h }; } });
       if (best) {
         const c = S.todOf(best.h).c;
@@ -1625,7 +1642,7 @@ function start3d(renderer) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       sp.position.copy(p); sp.scale.set(7, 7, 1); sp.userData.t0 = performance.now(); g.add(sp); rings.push(sp);
     };
-    md.stars.forEach((s, k) => { if (k < GOAL && same(s) && g.userData.P[k]) ring(g.userData.P[k]); });
+    md.stars.forEach((s, k) => { if (k < g.userData.P.length && same(s) && g.userData.P[k]) ring(g.userData.P[k]); });
     (md.m.over || []).forEach((s, k) => { if (same(s) && g.userData.O[k]) ring(g.userData.O[k]); });
     hlGroup = g; hlUntil = performance.now() + 2600;
   }

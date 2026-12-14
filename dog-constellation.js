@@ -1,0 +1,383 @@
+// 우리 개 별자리 — 그림 한 장에서 윤곽(빛나는 선)과 별 15개 자리를 뽑는다(12/13 가르시아 "산책탭 별자리 퀄리티가 감동이 없다" → 온몸 옆모습 시안 → "앱에 적용해줘")
+// 한 규칙을 셋이 같이 쓴다:
+//   · _dev/dog-constellation-gen.js — 견종 카툰 옆으로 걷는 그림(walk6 첫 장)을 모두 재서 icons/walk-home/fig2/<견종>.webp + dog-constellation-data.js(window.WALSON_DOG_STARS)
+//   · 휴대폰 — 사진으로 그린 우리 개(앉은 정면 walson_dog_art.hi, 움직이는 우리 개가 있으면 그 옆으로 걷는 컷)를 한 번 재서 별 자리는 walson_dog_stars에 두고, 윤곽 그림은 열 때마다 다시 만듦
+//   · dog-constellation-sian.html — 시안
+// 별 차례 = 켜지는 차례(걸은 날 8일에 15개). 눈은 맨 끝 — 다 켜지면 눈을 뜸. 별 자리 단위 = 윤곽 그림 6점(walk-stars.js FIG_S와 같은 셈)
+(function () {
+  'use strict';
+  const NAMES = ['chest', 'throat', 'nose', 'ear', 'back1', 'back2', 'hip', 'tail', 'fKnee', 'fPawA', 'fPawB', 'hKnee', 'hPawA', 'hPawB', 'eye'];
+  const EDGES = [['throat', 'chest'], ['throat', 'nose'], ['nose', 'ear'], ['ear', 'throat'], ['chest', 'back1'], ['back1', 'back2'], ['back2', 'hip'], ['hip', 'tail'],
+    ['chest', 'fKnee'], ['fKnee', 'fPawA'], ['chest', 'fPawB'], ['hip', 'hKnee'], ['hKnee', 'hPawA'], ['hKnee', 'hPawB']];
+  // 앉은 정면(사진으로 그린 우리 개 — 지금 저장된 그림이 이 자세) — 눈 둘이 맨 끝
+  const NAMES_F = ['chest', 'chin', 'nose', 'head', 'shL', 'shR', 'belly', 'pawL', 'pawR', 'hauL', 'hauR', 'earL', 'earR', 'eyeL', 'eyeR'];
+  const EDGES_F = [['chin', 'chest'], ['nose', 'chin'], ['head', 'nose'], ['earL', 'head'], ['head', 'earR'], ['chest', 'shL'], ['chest', 'shR'], ['shL', 'pawL'], ['shR', 'pawR'],
+    ['chest', 'belly'], ['belly', 'hauL'], ['belly', 'hauR']];
+  const idxOf = (names) => Object.fromEntries(names.map((n, i) => [n, i]));
+
+  function analyze(im0, o) {
+    // 크기를 긴 변 600쯤으로(작은 그림은 부드럽게 키움) · 초록 바탕 그림은 바탕을 뺌
+    const k0 = 600 / Math.max(im0.naturalWidth, im0.naturalHeight);
+    const W = Math.round(im0.naturalWidth * k0), H = Math.round(im0.naturalHeight * k0);
+    const im = document.createElement('canvas'); im.width = W; im.height = H;
+    const sx = im.getContext('2d', { willReadFrequently: true }); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high'; sx.drawImage(im0, 0, 0, W, H);
+    if (o.key) { const d = sx.getImageData(0, 0, W, H); const a = d.data; for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2]; if (gg > 140 && gg > r * 1.35 && gg > b * 1.35) a[i + 3] = 0; } sx.putImageData(d, 0, 0); }
+    const D = sx.getImageData(0, 0, W, H).data;
+    const A = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : D[(y * W + x) * 4 + 3];
+    const L = (x, y) => { const k = (y * W + x) * 4; return 0.3 * D[k] + 0.59 * D[k + 1] + 0.11 * D[k + 2]; };
+    const IN = (x, y) => A(x | 0, y | 0) > 128;
+    // 몸 상자 · 열마다 위·아래 끝
+    let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    const top = new Int32Array(W).fill(-1), bot = new Int32Array(W).fill(-1);
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (A(x, y) > 128) { if (top[x] < 0) top[x] = y; bot[x] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const bw = x1 - x0, bh = y1 - y0;
+    function snap(p) {   // 몸 밖이면 가장 가까운 몸 안으로
+      if (IN(p.x, p.y)) return p;
+      for (let r = 1; r < bw * 0.2; r++) for (let a = 0; a < 16; a++) { const q = { x: p.x + Math.cos(a / 16 * 6.283) * r, y: p.y + Math.sin(a / 16 * 6.283) * r }; if (IN(q.x, q.y)) return q; }
+      return p;
+    }
+    const inset = (p, dx, dy) => snap({ x: p.x + dx, y: p.y + dy });
+    let P, names, edges;
+    if (o.mode === 'outline') {
+      const r0 = outlineStars(im, { A, L, IN, snap, x0, x1, y0, y1, bw, bh, W, H }, o);
+      P = r0.P; names = r0.names; edges = r0.edges; var paths = r0.paths, contour = r0.contour, pickI = r0.pick;
+    } else if (o.mode === 'front') {
+      P = frontStars(im, { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh, W, H });
+      names = NAMES_F; edges = EDGES_F;
+    } else {
+    // 코 = 위쪽 55%에서 가장 오른쪽 · 꼬리 = 위쪽 65%에서 가장 왼쪽
+    let nose = null, tail = null;
+    for (let x = x1; x >= x0 && !nose; x--) for (let y = y0; y < y0 + bh * 0.55; y++) if (IN(x, y)) { nose = { x, y }; break; }
+    for (let x = x0; x <= x1 && !tail; x++) for (let y = y0; y < y0 + bh * 0.65; y++) if (IN(x, y)) { tail = { x, y }; break; }
+    // 코는 그 열의 몸 가운데 높이로
+    { let ys = [], x = nose.x; for (let y = y0; y < y0 + bh * 0.6; y++) if (IN(x - 3, y)) ys.push(y); if (ys.length) nose.y = ys[ys.length >> 1]; }
+    // 머리 꼭대기(귀) = 오른쪽 45% 안 가장 높은 곳
+    let ear = null;
+    for (let x = Math.round(x0 + bw * 0.55); x <= x1; x++) if (top[x] >= 0 && (!ear || top[x] < ear.y)) ear = { x, y: top[x] };
+    // 발 = 바닥 7% 안에 닿는 열 묶음
+    const runs = []; let cur = null;
+    for (let x = x0; x <= x1; x++) {
+      const on = bot[x] >= y1 - bh * 0.07;
+      if (on) { if (cur && x - cur.b <= bw * 0.02) cur.b = x; else { cur = { a: x, b: x }; runs.push(cur); } }
+    }
+    const mid = (tail.x + nose.x) / 2;
+    const pawsOf = (list, side) => {
+      let pts = [];
+      list.forEach((r) => { const w = r.b - r.a; if (w > bw * 0.13) { pts.push(r.a + w * 0.25, r.b - w * 0.25); } else pts.push((r.a + r.b) / 2); });
+      pts.sort((a, b) => a - b);
+      if (side === 'f') pts = pts.slice(-2); else pts = pts.slice(0, 2);
+      if (pts.length === 0) pts = [side === 'f' ? x0 + bw * 0.75 : x0 + bw * 0.3];
+      if (pts.length === 1) pts.push(pts[0] + (side === 'f' ? -bw * 0.06 : bw * 0.06));
+      return pts.map((x) => snap({ x, y: y1 - bh * 0.03 }));
+    };
+    const front = pawsOf(runs.filter((r) => (r.a + r.b) / 2 >= mid), 'f');
+    const hind = pawsOf(runs.filter((r) => (r.a + r.b) / 2 < mid), 'h');
+    const fx = (front[0].x + front[1].x) / 2, hx = (hind[0].x + hind[1].x) / 2;
+    const colY = (x, f) => { x = Math.round(x); const t = top[x] >= 0 ? top[x] : y0; return t + f * (y1 - t); };
+    const chest = snap({ x: fx + bw * 0.03, y: colY(fx + bw * 0.03, 0.36) });
+    const hip = snap({ x: hx + bw * 0.02, y: colY(hx + bw * 0.02, 0.3) });
+    const back1 = snap({ x: chest.x + (hip.x - chest.x) / 3, y: chest.y + (hip.y - chest.y) / 3 - bh * 0.04 });
+    const back2 = snap({ x: chest.x + (hip.x - chest.x) * 2 / 3, y: chest.y + (hip.y - chest.y) * 2 / 3 - bh * 0.04 });
+    const throat = snap({ x: ear.x - bw * 0.02, y: Math.min(nose.y + bh * 0.1, chest.y - bh * 0.06) });
+    const knee = (paws, top0) => snap({ x: (paws[0].x + paws[1].x) / 2 + (paws[0].x - paws[1].x) * 0.15, y: (top0.y + paws[0].y) / 2 + bh * 0.06 });
+    const fKnee = knee(front, chest), hKnee = knee(hind, hip);
+    // 눈 = 머리 안 진한 점(코 빼고)의 가운데
+    let ex = 0, ey = 0, en = 0;
+    const hy1 = nose.y + bh * 0.04;
+    for (let y = Math.max(0, ear.y); y < hy1; y++) for (let x = Math.round(ear.x - bw * 0.12); x < nose.x - bw * 0.07; x++) {
+      if (A(x, y) > 200 && L(x, y) < 55) { ex += x; ey += y; en++; }
+    }
+    const eye = en > 8 ? { x: ex / en, y: ey / en } : snap({ x: (ear.x + nose.x) / 2, y: (ear.y + nose.y) / 2 + bh * 0.04 });
+    P = {
+      chest, throat, nose: inset(nose, -bw * 0.03, 0), ear: inset(ear, 0, bh * 0.035), back1, back2, hip, tail: inset(tail, bw * 0.025, bh * 0.01),
+      fKnee, fPawA: front[1], fPawB: front[0], hKnee, hPawA: hind[0], hPawB: hind[1], eye,
+    };
+    names = NAMES; edges = EDGES;
+    }
+    const stars = names.map((n) => P[n]);
+    // 윤곽 고리: 몸을 둥글게 r만큼 넓혀 칠한 뒤 원래 몸을 지움 → 몸 바로 바깥 선
+    const pad = 24, CW = W + pad * 2, CH = H + pad * 2;
+    const sil = document.createElement('canvas'); sil.width = W; sil.height = H;
+    const lx = sil.getContext('2d'); lx.drawImage(im, 0, 0); lx.globalCompositeOperation = 'source-in'; lx.fillStyle = '#fff'; lx.fillRect(0, 0, W, H);
+    const ring = document.createElement('canvas'); ring.width = CW; ring.height = CH;
+    const rx = ring.getContext('2d');
+    const r = Math.max(3, W * 0.007);
+    for (let a = 0; a < 24; a++) rx.drawImage(sil, pad + Math.cos(a / 24 * 6.283) * r, pad + Math.sin(a / 24 * 6.283) * r);
+    rx.globalCompositeOperation = 'destination-out'; rx.drawImage(sil, pad, pad);
+    rx.globalCompositeOperation = 'source-in'; rx.fillStyle = '#c4d2ff'; rx.fillRect(0, 0, CW, CH);
+    // 털선: 밝기가 확 바뀌는 곳(몸 가장자리 6점 안쪽만)
+    const det = document.createElement('canvas'); det.width = CW; det.height = CH;
+    const dx = det.getContext('2d'); const out = dx.createImageData(CW, CH); const O = out.data;
+    const deep = (x, y) => A(x, y) > 220 && A(x - 7, y) > 200 && A(x + 7, y) > 200 && A(x, y - 7) > 200 && A(x, y + 7) > 200;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (!deep(x, y)) continue;
+      const gx = L(x + 1, y - 1) + 2 * L(x + 1, y) + L(x + 1, y + 1) - L(x - 1, y - 1) - 2 * L(x - 1, y) - L(x - 1, y + 1);
+      const gy = L(x - 1, y + 1) + 2 * L(x, y + 1) + L(x + 1, y + 1) - L(x - 1, y - 1) - 2 * L(x, y - 1) - L(x + 1, y - 1);
+      const m = Math.sqrt(gx * gx + gy * gy);
+      if (m > 150) { const k = ((y + pad) * CW + x + pad) * 4; O[k] = 196; O[k + 1] = 210; O[k + 2] = 255; O[k + 3] = Math.min(255, (m - 150) * 1.6); }
+    }
+    dx.putImageData(out, 0, 0);
+    // 빛 번짐판(한 번만 굽기)
+    const glow = (c) => { const g = document.createElement('canvas'); g.width = CW; g.height = CH; const x = g.getContext('2d'); x.shadowColor = 'rgba(140,170,255,.9)'; x.shadowBlur = W * 0.02; x.drawImage(c, 0, 0); x.shadowBlur = W * 0.008; x.drawImage(c, 0, 0); x.drawImage(c, 0, 0); return g; };
+    // 다 켰을 때 몸 안을 아주 옅게
+    const fill = document.createElement('canvas'); fill.width = CW; fill.height = CH;
+    const fx2 = fill.getContext('2d'); fx2.drawImage(sil, pad, pad); fx2.globalCompositeOperation = 'source-in';
+    const gr = fx2.createLinearGradient(0, pad, 0, pad + H); gr.addColorStop(0, 'rgba(150,175,255,.16)'); gr.addColorStop(1, 'rgba(120,140,230,.05)'); fx2.fillStyle = gr; fx2.fillRect(0, 0, CW, CH);
+    return { W, H, pad, box: { x0, y0, x1, y1 }, stars, names, edges, idx: idxOf(names), mode: o.mode, paths: typeof paths !== 'undefined' ? paths : null, contour: typeof contour !== 'undefined' ? contour : null, pick: typeof pickI !== 'undefined' ? pickI : null, ring: glow(ring), det: glow(det), fill };
+  }
+
+  // 어떤 모양이든(우리 개 여러 동작·강아지 물건): 바깥 윤곽을 따라가며 도드라진 꼭짓점에 별 →
+  // 선은 윤곽을 한 바퀴. 강아지면 별 14개 + 눈(맨 끝), 물건이면 별 15개. 켜지는 차례는 윤곽을 따라 머리에서 끝남
+  function outlineStars(im, M, o) {
+    const { A, L, IN, snap, W, H, bw, bh } = M;
+    const K = o.eye === false ? 15 : 14;
+    // 가장 큰 덩어리의 바깥 윤곽(무어 이웃 따라가기)
+    const m = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m[y * W + x] = A(x, y) > 128 ? 1 : 0;
+    const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x] === 1;
+    // 가장 큰 덩어리 고르기
+    const lab = new Int32Array(W * H); let best = 0, bestN = 0, id = 0;
+    for (let i = 0; i < W * H; i++) {
+      if (!m[i] || lab[i]) continue; id++; let n = 0; const st = [i]; lab[i] = id;
+      while (st.length) { const j = st.pop(); n++; const x = j % W, y = (j / W) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (on(xx, yy) && !lab[yy * W + xx]) { lab[yy * W + xx] = id; st.push(yy * W + xx); } }); }
+      if (n > bestN) { bestN = n; best = id; }
+    }
+    const inB = (x, y) => on(x, y) && lab[y * W + x] === best;
+    let sx = -1, sy = -1;
+    for (let y = 0; y < H && sx < 0; y++) for (let x = 0; x < W; x++) if (inB(x, y)) { sx = x; sy = y; break; }
+    const DIR = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    const C = []; let cx = sx, cy = sy, d = 6, guard = W * H;
+    do {
+      C.push([cx, cy]);
+      let k = 0, moved = false;
+      for (; k < 8; k++) { const nd = (d + 6 + k) % 8; const nx = cx + DIR[nd][0], ny = cy + DIR[nd][1]; if (inB(nx, ny)) { cx = nx; cy = ny; d = nd; moved = true; break; } }
+      if (!moved) break;
+    } while ((cx !== sx || cy !== sy) && --guard > 0);
+    // 잔털 없애기: 윤곽을 앞뒤로 고르게
+    const n0 = C.length, sw = Math.max(2, Math.round(n0 / 160));
+    const S = C.map((_, i) => { let ax = 0, ay = 0; for (let j = -sw; j <= sw; j++) { const p = C[(i + j + n0) % n0]; ax += p[0]; ay += p[1]; } return [ax / (2 * sw + 1), ay / (2 * sw + 1)]; });
+    // 빛나는 윤곽 고리(몸 바깥 r)와 같은 자리로 — 윤곽을 바깥쪽으로 고리 두께 반만큼 밂
+    { let ar = 0; for (let i = 0; i < n0; i++) { const p = S[i], q = S[(i + 1) % n0]; ar += p[0] * q[1] - q[0] * p[1]; }
+      const sg = ar > 0 ? -1 : 1, push = Math.max(3, W * 0.007) * 0.9, k2 = Math.max(2, sw * 2);
+      const N = S.map((_, i) => { const p = S[(i - k2 + n0) % n0], q = S[(i + k2) % n0], tx = q[0] - p[0], ty = q[1] - p[1], l = Math.hypot(tx, ty) || 1; return [ty / l * -sg, -tx / l * -sg]; });
+      for (let i = 0; i < n0; i++) S[i] = [S[i][0] + N[i][0] * push, S[i][1] + N[i][1] * push]; }
+    // 닫힌 윤곽 단순화(RDP) — 꼭짓점이 K개쯤 되는 크기를 찾음
+    const segDist = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy; let t = l ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
+    function rdp(i0, i1, eps, out) {
+      let md = 0, mi = -1;
+      for (let i = i0 + 1; i < i1; i++) { const dd = segDist(S[i % n0], S[i0 % n0], S[i1 % n0]); if (dd > md) { md = dd; mi = i; } }
+      if (md > eps && mi > 0) { rdp(i0, mi, eps, out); out.push(mi % n0); rdp(mi, i1, eps, out); }
+    }
+    // 시작 = 가장 왼쪽, 반대편 = 그 점에서 가장 먼 점
+    let ia = 0; S.forEach((p, i) => { if (p[0] < S[ia][0]) ia = i; });
+    let ib = ia, fd = 0; S.forEach((p, i) => { const dd = Math.hypot(p[0] - S[ia][0], p[1] - S[ia][1]); if (dd > fd) { fd = dd; ib = i; } });
+    if (ib < ia) { const t = ia; ia = ib; ib = t; }
+    const simp = (eps) => { const out = [ia]; rdp(ia, ib, eps, out); out.push(ib); rdp(ib, ia + n0, eps, out); return out; };
+    let lo = 0.5, hi = Math.max(bw, bh), pick = simp(hi);
+    for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2, r = simp(mid); if (r.length > K) lo = mid; else { hi = mid; pick = r; } }
+    // 모자라면 가장 긴 변 가운데에 더함
+    pick = pick.slice().sort((a, b) => a - b);
+    while (pick.length < K) {
+      let gi = 0, gl = -1;
+      for (let i = 0; i < pick.length; i++) { const a = pick[i], b = pick[(i + 1) % pick.length], len = (b - a + n0) % n0; if (len > gl) { gl = len; gi = i; } }
+      pick.splice(gi + 1, 0, (pick[gi] + Math.round(gl / 2)) % n0); pick.sort((a, b) => a - b);
+    }
+    // 무게중심 쪽으로 조금 들여 몸 안에
+    let mx = 0, my = 0; C.forEach((p) => { mx += p[0]; my += p[1]; }); mx /= n0; my /= n0;
+    const ins = Math.max(bw, bh) * 0.03;
+    let pts = pick.map((i) => ({ x: S[i][0], y: S[i][1] }));   // 별은 윤곽 위 — 선이 윤곽을 그대로 따라감
+    // 눈: 진한 동그란 덩어리 안에 흰 반짝임이 있는 것(카툰 눈) 중 얼굴 자리에 가장 가까운 것.
+    //     없으면(감은 눈) 얼굴 자리 둘레 진한 점의 가장 높은 덩어리
+    let eye = null;
+    if (o.eye !== false) {
+      const a = o.anchor || (window.WalsonAnchor && WalsonAnchor.measure(im));
+      const fx = a ? a.fx * W : mx, fy = a ? a.fy * H : M.y0 + bh * 0.25, hr = a ? Math.max(8, a.hw * W * 0.5) : bw * 0.2;
+      const area = bestN, lab2 = new Int32Array(W * H), cand = [], shut = [];
+      const dark = (x, y) => A(x, y) > 200 && L(x, y) < 70;
+      let id2 = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (lab2[i] || !dark(x, y)) continue;
+        id2++; lab2[i] = id2; const st = [i]; let n = 0, ax = 0, ay = 0, a0 = x, a1 = x, b0 = y, b1 = y;
+        while (st.length) { const j = st.pop(), jx = j % W, jy = (j / W) | 0; n++; ax += jx; ay += jy; if (jx < a0) a0 = jx; if (jx > a1) a1 = jx; if (jy < b0) b0 = jy; if (jy > b1) b1 = jy;
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = jx + dx, yy = jy + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && !lab2[yy * W + xx] && dark(xx, yy)) { lab2[yy * W + xx] = id2; st.push(yy * W + xx); } }); }
+        const w = a1 - a0 + 1, h = b1 - b0 + 1;
+        if (n < area * 0.0004 || n > area * 0.025) continue;
+        if (w / h > 2.2 || h / w > 2.2 || n / (w * h) < 0.45) {   // 감은 눈(가는 곡선) 후보
+          if (w / h > 1.6 && w / h < 6 && n < area * 0.008) shut.push({ x: ax / n, y: ay / n, d: Math.hypot(ax / n - fx, ay / n - fy) });
+          continue;
+        }
+        // 덩어리 상자 안의 흰 반짝임(덩어리에 둘러싸인 밝은 점)
+        let hi = 0;
+        for (let yy = b0 + 1; yy < b1; yy++) for (let xx = a0 + 1; xx < a1; xx++) if (A(xx, yy) > 200 && L(xx, yy) > 205) hi++;
+        if (hi < 2 || hi > n * 0.8) continue;
+        cand.push({ x: ax / n, y: ay / n, d: Math.hypot(ax / n - fx, ay / n - fy) });
+      }
+      // 코도 반짝임이 있으니: 얼굴 둘레 안 후보 중 위쪽 것(눈은 코보다 위)
+      const near = cand.filter((c) => c.d < hr * 1.3).sort((p, q) => p.y - q.y);
+      if (near.length) eye = { x: near[0].x, y: near[0].y };
+      else if (cand.length) { cand.sort((p, q) => p.d - q.d); eye = { x: cand[0].x, y: cand[0].y }; }
+      else { const sh = shut.filter((c) => c.d < hr * 1.2).sort((p, q) => p.d - q.d)[0]; eye = sh ? { x: sh.x, y: sh.y } : snap({ x: fx, y: fy - hr * 0.1 }); }
+    }
+    // 켜지는 차례: 눈에서 가장 가까운 별 다음부터 한 바퀴 → 머리에서 끝 → 눈
+    let s0 = 0;
+    if (eye) { let bd = 1e9; pts.forEach((p, i) => { const dd = Math.hypot(p.x - eye.x, p.y - eye.y); if (dd < bd) { bd = dd; s0 = i; } }); s0 = (s0 + 1) % pts.length; }
+    else { pts.forEach((p, i) => { if (p.y > pts[s0].y) s0 = i; }); }   // 물건은 맨 아래에서
+    pts = pts.slice(s0).concat(pts.slice(0, s0)); pick = pick.slice(s0).concat(pick.slice(0, s0));
+    const names = pts.map((_, i) => 'o' + i), P = {};
+    pts.forEach((p, i) => { P[names[i]] = p; });
+    const edges = names.map((nm, i) => [nm, names[(i + 1) % names.length]]);
+    if (eye) { names.push('eye'); P.eye = eye; edges.push(['eye', names[K - 1]]); }
+    // 별 사이 선 = 윤곽 그대로(곧은 줄로 가로지르지 않음) — 별 i → i+1 사이 윤곽 점들
+    const stp = Math.max(1, Math.round(n0 / 360));
+    const paths = pick.map((a0, i) => { const b0 = pick[(i + 1) % pick.length], len = (b0 - a0 + n0) % n0, out = []; for (let k = 0; k <= len; k += stp) { const q = S[(a0 + k) % n0]; out.push([q[0], q[1]]); } out.push([S[b0][0], S[b0][1]]); return out; });
+    return { P, names, edges, paths, contour: S, pick };
+  }
+
+  function frontStars(im, M) {
+    const { A, L, IN, snap, top, bot, x0, x1, y0, y1, bw, bh } = M;
+    const a = window.WalsonAnchor && WalsonAnchor.measure(im);
+    let hx, hy, hw, fx, fy, nx, ny, my;
+    if (a) { hx = a.hx * M.W; hy = a.hy * M.H; hw = a.hw * M.W; fx = a.fx * M.W; fy = a.fy * M.H; nx = a.nx * M.W; ny = a.ny * M.H; my = (a.my != null ? a.my : (a.fy + a.ny) / 2) * M.H; }
+    else { hx = (x0 + x1) / 2; hy = y0; hw = bw * 0.6; fx = hx; fy = y0 + bh * 0.28; nx = hx; ny = y0 + bh * 0.45; my = y0 + bh * 0.36; }
+    const cx = fx;
+    // 진한 덩어리 가운데로 다듬기(눈·코)
+    const darkNear = (g, r) => { let sx = 0, sy = 0, n = 0, lim = 60; for (let pass = 0; pass < 2 && n < 6; pass++, lim += 30) { sx = sy = n = 0; for (let y = Math.round(g.y - r); y <= g.y + r; y++) for (let x = Math.round(g.x - r); x <= g.x + r; x++) if (x >= 0 && y >= 0 && x < M.W && y < M.H && A(x, y) > 200 && L(x, y) < lim) { sx += x; sy += y; n++; } } return n >= 6 ? { x: sx / n, y: sy / n } : g; };
+    const eyeL = darkNear({ x: fx - hw * 0.2, y: fy - hw * 0.04 }, hw * 0.1), eyeR = darkNear({ x: fx + hw * 0.2, y: fy - hw * 0.04 }, hw * 0.1);
+    const nose = darkNear({ x: fx, y: (fy + my) / 2 + hw * 0.02 }, hw * 0.08);
+    // 귀 끝: 머리 너비 안 양쪽에서 가장 높은 곳
+    let earL = null, earR = null;
+    for (let x = Math.round(cx - hw * 0.75); x <= cx + hw * 0.75; x++) { if (x < 0 || x >= M.W || top[x] < 0) continue; const p = { x, y: top[x] }; if (x < cx - hw * 0.12) { if (!earL || p.y < earL.y) earL = p; } else if (x > cx + hw * 0.12) { if (!earR || p.y < earR.y) earR = p; } }
+    earL = snap({ x: (earL || { x: cx - hw * 0.4 }).x + hw * 0.04, y: (earL || { y: hy }).y + bh * 0.03 });
+    earR = snap({ x: (earR || { x: cx + hw * 0.4 }).x - hw * 0.04, y: (earR || { y: hy }).y + bh * 0.03 });
+    const head = snap({ x: hx, y: hy + bh * 0.04 });
+    const chin = snap({ x: nx, y: ny });
+    const rowEdge = (y, dir) => { y = Math.round(y); if (dir < 0) { for (let x = x0; x <= x1; x++) if (IN(x, y)) return x; } else { for (let x = x1; x >= x0; x--) if (IN(x, y)) return x; } return cx; };
+    const yb = ny + (y1 - ny);
+    const chest = snap({ x: cx, y: ny + (y1 - ny) * 0.24 });
+    const ys = ny + (y1 - ny) * 0.3;
+    const shL = snap({ x: rowEdge(ys, -1) + bw * 0.09, y: ys }), shR = snap({ x: rowEdge(ys, 1) - bw * 0.09, y: ys });
+    const belly = snap({ x: cx, y: ny + (yb - ny) * 0.62 });
+    // 발: 바닥에 닿는 열 묶음 중 가운데에 가까운 둘 = 앞발, 몸 양 끝 아래쪽 = 엉덩이·뒷발 쪽
+    const runs = []; let cur = null;
+    for (let x = x0; x <= x1; x++) { const on = bot[x] >= y1 - bh * 0.05; if (on) { if (cur && x - cur.b <= bw * 0.02) cur.b = x; else { cur = { a: x, b: x }; runs.push(cur); } } }
+    let pts = []; runs.forEach((r) => { const w = r.b - r.a; if (w > bw * 0.22) pts.push(r.a + w * 0.3, r.b - w * 0.3); else pts.push((r.a + r.b) / 2); });
+    const pl = pts.filter((x) => x < cx).sort((p, q) => q - p)[0], pr = pts.filter((x) => x >= cx).sort((p, q) => p - q)[0];
+    const pawL = snap({ x: pl != null ? pl : cx - bw * 0.12, y: y1 - bh * 0.03 }), pawR = snap({ x: pr != null ? pr : cx + bw * 0.12, y: y1 - bh * 0.03 });
+    const yh = y1 - bh * 0.16;
+    const hauL = snap({ x: rowEdge(yh, -1) + bw * 0.06, y: yh }), hauR = snap({ x: rowEdge(yh, 1) - bw * 0.06, y: yh });
+    return { chest, chin, nose, head, shL, shR, belly, pawL, pawR, hauL, hauR, earL, earR, eyeL, eyeR };
+  }
+
+  // 윤곽 그림 한 장(빛 번짐까지 구움) + 별 자리(그림 6점 = 1)
+  const FIG_S = 6;
+  function shapeOf(r) {
+    const CW = r.W + r.pad * 2, CH = r.H + r.pad * 2;
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const x = c.getContext('2d'); x.drawImage(r.ring, 0, 0); x.globalAlpha = 0.7; x.drawImage(r.det, 0, 0); x.globalAlpha = 1;
+    const d = x.getImageData(0, 0, CW, CH).data; let a0 = CW, b0 = CH, a1 = 0, b1 = 0;
+    for (let y = 0; y < CH; y++) for (let xx = 0; xx < CW; xx++) if (d[(y * CW + xx) * 4 + 3] > 6) { if (xx < a0) a0 = xx; if (xx > a1) a1 = xx; if (y < b0) b0 = y; if (y > b1) b1 = y; }
+    a0 = Math.max(0, a0 - 2); b0 = Math.max(0, b0 - 2); a1 = Math.min(CW - 1, a1 + 2); b1 = Math.min(CH - 1, b1 + 2);
+    const fig = document.createElement('canvas'); fig.width = a1 - a0 + 1; fig.height = b1 - b0 + 1;
+    fig.getContext('2d').drawImage(c, -a0, -b0);
+    const R = (v) => Math.round(v * 10) / 10;
+    const pts = r.stars.map((p) => [R((p.x + r.pad - a0) / FIG_S), R((p.y + r.pad - b0) / FIG_S)]);
+    const edges = r.edges.map(([p, q]) => [r.idx[p], r.idx[q]]);
+    const out = { pts, names: r.names, edges, mode: r.mode, fig };
+    // 윤곽 모양(별 사이 선이 윤곽을 따라감): 윤곽 점(그림 단위) c · 윤곽 별의 윤곽 번호 k · 그림 안 비율 → 그림 단위 m
+    if (r.contour && r.pick) {
+      const n0 = r.contour.length, st = Math.max(1, Math.round(n0 / 240)), keep = new Set();
+      for (let i = 0; i < n0; i += st) keep.add(i); r.pick.forEach((i) => keep.add(i));
+      const ks = [...keep].sort((a, b) => a - b), pos = new Map(ks.map((v, i) => [v, i]));
+      out.c = ks.map((i) => [R((r.contour[i][0] + r.pad - a0) / FIG_S), R((r.contour[i][1] + r.pad - b0) / FIG_S)]);
+      out.k = r.pick.map((i) => pos.get(i));
+      out.m = [r.W, r.H, r.pad - a0, r.pad - b0];
+    }
+    return out;
+  }
+  const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+
+  // ── 이 휴대폰의 우리 개 ──
+  const KEY = 'walson_dog_stars';
+  function srcMine() {   // 움직이는 우리 개의 옆으로 걷는 컷 → 앉은 정면 그림
+    let a = null, m = null;
+    try { a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); } catch (e) { a = null; }
+    if (!a || !a.hi) return null;
+    try { m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null'); } catch (e) { m = null; }
+    if (m && m.art === a.at && m.cuts && m.cuts.walk1) return { url: m.cuts.walk1, mode: 'outline', at: a.at + ':w' };
+    return { url: a.hi, mode: 'outline', at: a.at + ':f' };
+  }
+  function mine() {
+    const s = srcMine(); if (!s) return null;
+    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); return c && c.at === s.at && c.v === 2 && Array.isArray(c.pts) && c.pts.length === 15 ? c : null; } catch (e) { return null; }
+  }
+  let figMemo = null;
+  function measureMine() {
+    const s = srcMine(); if (!s) return Promise.resolve(null);
+    if (figMemo && figMemo.at === s.at) return figMemo.p;
+    const p = loadImg(s.url).then((im) => {
+      const sh = shapeOf(analyze(im, s));
+      try { localStorage.setItem(KEY, JSON.stringify({ v: 2, at: s.at, pts: sh.pts, names: sh.names, edges: sh.edges, mode: sh.mode, c: sh.c, k: sh.k })); } catch (e) {}
+      return sh;
+    }).catch(() => null);
+    figMemo = { at: s.at, p };
+    return p;
+  }
+  // 별 자리가 없거나 그림이 바뀌었으면 잼 — 새로 쟀으면 true
+  function ensure() { if (mine() || !srcMine()) return Promise.resolve(false); return measureMine().then((sh) => !!sh); }
+  // 윤곽 그림 주소: 견종은 받아 둔 그림, 우리 개는 이 휴대폰에서 만든 그림
+  let figUrl = function (id) {
+    if (id === 'me') return measureMine().then((sh) => (sh ? sh.fig.toDataURL('image/png') : null));
+    const D = window.WALSON_DOG_STARS;
+    return Promise.resolve(D && D[id] ? 'icons/walk-home/fig2/' + id + '.webp?v=' + (D._v || 1) : null);
+  }
+
+  // ── 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 constellation-variety-sian.html 규칙 ②) ──
+  // 열쇠 = '동작:견종'(물건은 '물건:-') — 시안 [점 편집] 열쇠와 같음. 그림은 견종 카툰 동작 컷(물건은 소품 그림)을 이 휴대폰에서 재서
+  // 별 자리는 walson_dog_stars_t에 두고(그림이 같으니 한 번만), 윤곽 그림은 열 때마다 다시 만듦. 고르는 차례(어느 달 무엇)는 walk-stars.js THEMES
+  const THING = { bone: 'icons/azit-hd/toy_bone.webp', house: 'icons/soft/fix2/house_roof.webp', bowl: 'icons/soft/items/feeder.webp', bed: 'icons/soft/items/bed.webp', chicken: 'icons/azit-hd/toy_chicken.webp', ball: 'icons/azit-hd/ball_tennis.webp' };
+  const POSE = { lie: 'pose9/lie', sleep: 'pose9/sleep', bow: 'pose9/bow', sniff: 'pose9/sniff', belly: 'pose9/belly', beg: 'pose9/beg', copter: 'copter/fly1', jump: 'copter/jump' };
+  const KEYT = 'walson_dog_stars_t', TV = 1;
+  function themeKey(theme, breed) { return THING[theme] ? theme + ':-' : theme + ':' + breed; }
+  function themeSrc(key) {
+    const [t, b] = key.split(':');
+    if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
+    if (t === 'sit') return { url: 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline' };
+    if (POSE[t]) return { url: 'icons/soft/' + b + '/' + POSE[t] + '.webp', mode: 'outline' };
+    return null;
+  }
+  function tCache() { try { const c = JSON.parse(localStorage.getItem(KEYT) || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+  const tMemo = {};
+  function measureTheme(key) {
+    if (tMemo[key]) return tMemo[key];
+    const s = themeSrc(key); if (!s) return Promise.resolve(null);
+    const p = loadImg(s.url).then((im) => {
+      const sh = shapeOf(analyze(im, s));
+      if (sh.c && sh.k) try { const c = tCache(); c[key] = { v: TV, pts: sh.pts, c: sh.c, k: sh.k, m: sh.m }; localStorage.setItem(KEYT, JSON.stringify(c)); } catch (e) {}
+      return sh;
+    }).catch(() => null);
+    tMemo[key] = p;
+    p.then((sh) => { if (!sh) delete tMemo[key]; });
+    return p;
+  }
+  // 재 둔 별 자리(없으면 null — 부르는 쪽은 산책 가자 모양으로 대신하고, 조금 뒤 재 둠)
+  function themed(key) {
+    const c = tCache()[key];
+    if (c && c.v === TV && Array.isArray(c.pts) && c.pts.length === 15 && c.c && c.k) return c;
+    if (themeSrc(key)) setTimeout(() => measureTheme(key), 2500);
+    return null;
+  }
+  // 미리 재 두기(이번 달·다음 달) — 차례로 하나씩
+  function warm(keys) {
+    const c = tCache(), todo = keys.filter((k) => k && !(c[k] && c[k].v === TV) && themeSrc(k));
+    todo.reduce((p, k) => p.then(() => measureTheme(k)), Promise.resolve());
+  }
+  const figUrl0 = figUrl;
+  figUrl = function (id) {
+    if (typeof id === 'string' && id.indexOf('t:') === 0) return measureTheme(id.slice(2)).then((sh) => (sh ? sh.fig.toDataURL('image/png') : null));
+    return figUrl0(id);
+  };
+
+  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, FIG_S, NAMES, NAMES_F };
+  // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
+  setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
+})();

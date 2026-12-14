@@ -118,7 +118,10 @@
 
       // 화면 색 — 색 세트마다 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색](theme-pick.js, 프로필과 같이). 누르면 바로 바뀌고 "✓ … 저장됐어요" 한 줄
       var picker = null;
-      if (hasPal) {
+      // 심플 비교판(12/14): 화면 색은 왈슨 모노 하나 — 고르는 칸·기록 속 낮 하늘 줄을 뺌
+      var simple = false;
+      try { simple = (window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1'; } catch (e) { simple = false; }
+      if (hasPal && !simple) {
         var lab = el('p', 'qs-label', '화면 색'); lab.appendChild(el('small', '', '바탕 · 포인트 · 글씨'));
         box.appendChild(lab);
         var pbox = el('div', 'qs-pick'); box.appendChild(pbox);
@@ -164,7 +167,7 @@
         var dpSeg = seg('기록 속 낮 하늘', [['on', '낮처럼'], ['off', '밤하늘에']], function (v) { try { localStorage.setItem(DP, v); } catch (e) { /* 이번만 */ } dpSeg.paint(v); });
         var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
         dpSeg.paint(dpNow);
-        dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); box.appendChild(dpSec);
+        dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); if (!simple) box.appendChild(dpSec);
         // 산책 중 화면(12/08 가르시아 "검정 어두운 톤 산책 모드를 선택 옵션으로") — 기본은 화면 색, 밤 화면은 고른 사람만(walk.html walson_walk_night)
         var WN = 'walson_walk_night', wnRow = el('div', 'qs-row');
         wnRow.appendChild(el('span', '', '산책 중 화면'));

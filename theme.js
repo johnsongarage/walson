@@ -141,6 +141,13 @@
     var tq = /[?&]pal=([a-z]+)/.exec(location.search) || /^walson-pal:([a-z]+)$/.exec(window.name || '');
     if (tq && PALETTES[tq[1]] && !PALETTES[tq[1]].custom) { TRY = tq[1]; window.name = 'walson-pal:' + TRY; key = TRY; }
   } catch (e) { /* 그냥 고른 색 */ }
+  // 심플 비교판(12/14, site-config.js WalsonSimple): 이 탭 세션 동안 왈슨 모노 하나로 — 고른 색은 저장된 채 그대로(끄면 돌아옴).
+  // theme.js가 site-config.js보다 먼저 읽히는 화면이 있어 주소도 여기서 같이 읽는다.
+  try {
+    if (/[?&]simple=1\b/.test(location.search)) sessionStorage.setItem('walson_simple', '1');
+    if (/[?&]simple=0\b/.test(location.search)) sessionStorage.removeItem('walson_simple');
+    if (!TRY && sessionStorage.getItem('walson_simple') === '1') key = 'wmono';
+  } catch (e) { /* 고른 색 그대로 */ }
 
   var root = document.documentElement;
   root.setAttribute('data-theme', 'soft');      // 예전 표시(다른 코드가 읽음)

@@ -129,8 +129,12 @@
   //   stars = 켜진 뼈대 점(길이 0~GOAL, 점 j는 dayOf(j)번째 걸은 날의 첫 산책으로 그림) · over = 나머지 산책 별(그날 점 옆 near 또는 별가루)
   //   walks = 산책 별 전부(한 번에 하나) · days = 걸은 날 수 · full(DAYS일) · borum(15일) · milky(25일) · allDays · moon(0~1)
   //   ※ stars엔 같은 산책이 두 점에 들어 있을 수 있다(그날 산책이 점보다 적을 때 — 12/02부터 두 번째 산책은 두 번째 점) — 별을 세거나 늘어놓을 땐 walks, stars.concat(over)는 그림·누르기 자리에만(11/29)
-  function dayOf(j) { return Math.floor(j * DAYS / GOAL); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두 점쯤
-  function litOf(days) { var n = 0; for (var j = 0; j < GOAL; j++) if (dayOf(j) < days) n++; return n; }
+  // 12/14 가르시아 "달마다 채워야 할 별 수가 2~3개 유동적으로 · 어떤 날은 산책하면 2개를 잇게 — 완성했다는 효능감": 그 달 별 수 = 그 달 별자리 점 수(goalOf, 15~18 —
+  //   곡선이 테두리에서 벌어지는 곳에 점을 더 찍으므로 모양마다 다름). 완성은 그대로 걸은 날 DAYS(8)일 — 별이 많은 달은 어떤 날 두 개, 어떤 날 세 개를 잇는다
+  var GOAL_MAX = 18;
+  function goalOf(ym, dog) { var f = frozenOf(ym, dog); if (f) return f; var n = 0; try { n = shapePoints(dog || dogId(), ym).length; } catch (e) { n = 0; } return n >= GOAL ? Math.min(GOAL_MAX, n) : GOAL; }
+  function dayOf(j, g) { return Math.floor(j * DAYS / (g || GOAL)); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두세 점
+  function litOf(days, g) { g = g || GOAL; var n = 0; for (var j = 0; j < g; j++) if (dayOf(j, g) < days) n++; return n; }
   function month(walks, ym) {
     walks = walks || allWalks(); ym = ym || ymOf(new Date());
     var cfg = rewardCfg(), byDay = {}, keys = [], list = [];
@@ -142,30 +146,32 @@
       byDay[w.date].push(one);
     });
     keys.sort();
-    var n = keys.length, dim = daysIn(ym), lit = litOf(n), stars = [], used = [];
+    var goal = goalOf(ym), n = keys.length;
+    if (n && !frozenOf(ym)) { var sh0 = null; try { sh0 = newShape(dogId(), ym); } catch (e) {} if (!sh0 || sh0.fin !== false) freezeGoal(ym, goal); }   // 걸은 날이 생기면 그 달 별 수를 고정
+    var dim = daysIn(ym), lit = litOf(n, goal), stars = [], used = [];
     // 그날 켜지는 뼈대 점(하루 두 점쯤)은 그날 산책 차례대로 — 하루 두 번 걸으면 두 번째 산책이 두 번째 점(12/02 가르시아 "별이 위치가 이상한데 점검" —
     // 예전엔 두 점 다 첫 산책 몫이라 두 번째 산책이 첫 점 옆 아주 작은 별로 겹쳐 보였다). 산책이 점보다 적으면 남은 점은 첫 산책, 많으면 나머지는 그날 첫 점 옆 작은 별
     var seen = {};
     for (var j = 0; j < lit; j++) {
-      var dk = keys[dayOf(j)], k = seen[dk] || 0, list0 = byDay[dk], one = list0[k] || list0[0];
+      var dk = keys[dayOf(j, goal)], k = seen[dk] || 0, list0 = byDay[dk], one = list0[k] || list0[0];
       seen[dk] = k + 1; stars.push(one); if (used.indexOf(one) < 0) used.push(one);
     }
     var over = [];
     keys.forEach(function (k, di) {
       var near = -1;
-      for (var q = 0; q < lit; q++) if (dayOf(q) === di) { near = q; break; }
+      for (var q = 0; q < lit; q++) if (dayOf(q, goal) === di) { near = q; break; }
       byDay[k].forEach(function (one) {
         if (used.indexOf(one) >= 0) return;
         over.push(near >= 0 ? { date: one.date, min: one.min, km: one.km, n: 1, h: one.h, near: near, walk: one.walk } : one);
       });
     });
-    return { ym: ym, stars: stars, over: over, walks: list, days: n, dim: dim, lit: lit,
+    return { ym: ym, goal: goal, stars: stars, over: over, walks: list, days: n, dim: dim, lit: lit,
       full: n >= DAYS, borum: n >= BORUM, milky: n >= MILKY, allDays: n >= dim, moon: Math.min(1, n / dim), dayCapped: false };
   }
   // 1년 하늘·받은 하늘의 달 하나(sky()·decode() — stars = 켜진 뼈대 점, over = 나머지 별 수)의 별 수(11/29).
   //   점 수로 세면 그날 첫 산책이 두 점쯤 겹친다 → 점이 켜진 날 수(= 뼈대에 쓰인 산책 수) + over. days = 별자리에 켜진 날(DAYS까지)
   function skyCount(md) {
-    var lit = Math.min(md && md.stars ? md.stars.length : 0, GOAL), days = lit ? dayOf(lit - 1) + 1 : 0;
+    var g = (md && md.goal) || (md && md.ym ? goalOf(md.ym) : GOAL), lit = Math.min(md && md.stars ? md.stars.length : 0, g), days = lit ? dayOf(lit - 1, g) + 1 : 0;
     return { stars: days + (Number(md && md.over) || 0), days: days };
   }
   // ── 1년 하늘 + 공유 링크 글자 ──
@@ -181,8 +187,8 @@
       var ym = ymBack(now, b), m = month(walks, ym);
       if (b && !m.stars.length) continue;
       // over = 산책 수 − 켜진 날 수(skyCount가 날 수 + over로 세니 받은 하늘의 별 수가 산책 수와 같게 — 12/02 뼈대 점에 그날 두 번째 산책이 앉으면서)
-      var lit0 = Math.min(m.stars.length, GOAL), d0 = lit0 ? dayOf(lit0 - 1) + 1 : 0;
-      out.push({ back: b, ym: ym, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: Math.max(0, m.walks.length - d0) });
+      var lit0 = Math.min(m.stars.length, m.goal), d0 = lit0 ? dayOf(lit0 - 1, m.goal) + 1 : 0;
+      out.push({ back: b, ym: ym, goal: m.goal, stars: m.stars.map(function (s) { return { min: s.min, h: s.h }; }), over: Math.max(0, m.walks.length - d0) });
     }
     return { dog: dogId(), name: dogName(), months: out, mine: true };
   }
@@ -191,7 +197,7 @@
     o = o || {};
     var nm = o.name && s.name ? encodeURIComponent(s.name).replace(/\./g, '%2E') : '';
     var segs = s.months.map(function (m) {
-      var t = m.back.toString(36) + m.stars.slice(0, GOAL).map(function (x) { return (sizeIdx(x.min) * 4 + (o.color === false ? 1 : todIdx(x.h))).toString(16); }).join('');
+      var t = m.back.toString(36) + m.stars.slice(0, GOAL_MAX).map(function (x) { return (sizeIdx(x.min) * 4 + (o.color === false ? 1 : todIdx(x.h))).toString(16); }).join('');
       return t + (m.over ? '~' + Math.min(35, m.over).toString(36) : '');
     });
     return ['1', Math.max(0, DOG_IDS.indexOf(s.dog)), s.months.length ? s.months[0].ym.replace('-', '') : ymOf(new Date()).replace('-', ''), nm, segs.join('_')].join('.');
@@ -207,7 +213,7 @@
     var ym = y + '-' + pad2(mo), months = [], seen = {};
     var segs = p[4] ? p[4].split('_') : [];
     for (var i = 0; i < segs.length && i < 12; i++) {
-      var m = /^([0-9b])([0-9a-f]{0,15})(?:~([0-9a-z]))?$/.exec(segs[i]);
+      var m = /^([0-9b])([0-9a-f]{0,18})(?:~([0-9a-z]))?$/.exec(segs[i]);
       if (!m) return null;
       var back = parseInt(m[1], 36);
       if (seen[back]) continue; seen[back] = 1;
@@ -261,11 +267,167 @@
 
   // ── 하늘 그리기 ──
   // 별 자리: 0~11 윤곽 · 12 코 · 13 왼눈 · 14 오른눈
-  function shapePoints(id) {
+  // 12/13 가르시아 "앱에 적용해줘"(우리 개 별자리 — 온몸 옆모습 시안): 별자리 모양은 dog-constellation.js —
+  //   내 하늘이고 사진으로 그린 우리 개가 있으면 그 그림에서 잰 모양(WalsonDogStars.mine — 앉은 정면, 움직이는 우리 개가 있으면 옆모습)
+  //   → 견종 옆모습(dog-constellation-data.js) → 예전 얼굴 모양(DOGS). 받은 하늘(SKYREC.mine false)은 우리 개 그림을 안 씀.
+  function ownSky() { return !window.SKYREC || window.SKYREC.mine !== false; }
+  // 12/14 가르시아 "저거 산책탭에도 반영해"(12월 별자리 시안의 윤곽 따라가는 선) — 별은 윤곽 위(14) + 눈,
+  //   별 사이 선은 윤곽 점(c)을 그대로 따라감(shapePaths). 견종은 시안 [점 편집]으로 고친 자리(constellation-edit-data.js 'walk:견종')를 얹음
+  var SHAPE_MEMO = {}, SHRINK = 0.9, ADD_GAP = 0.07, ADD_MAX = 3;
+  // edit = 시안 [점 편집] 값 — 배열(원래 별 차례) 또는 { s: 원래 별 배열, add: 더한 별 [[x, y], …] }(add가 있으면 저절로 더하기 대신 그 별들)
+  // want = 그 달 고정된 별 수(눈 포함, 0이면 없음) — 모자라면 가장 벌어진 곳부터 기준(ADD_GAP)과 상관없이 채우고, 넘으면 더한 별을 덜 씀
+  function outlineShape(id, src, edit, want) {
+    var c = src.c, k = src.k.slice(), pts = src.pts.map(function (p) { return [p[0], p[1]]; }), K = k.length, hasEye = pts.length > K, eyeJ = pts.length - 1;   // 물건(뼈다귀·개집)은 눈 없음
+    var addE = edit && !Array.isArray(edit) && Array.isArray(edit.add) ? edit.add : null;
+    edit = edit && !Array.isArray(edit) ? edit.s : edit;
+    var W = src.m ? src.m[0] : 0, H = src.m ? src.m[1] : 0, ox = src.m ? src.m[2] : 0, oy = src.m ? src.m[3] : 0;
+    var nearC = function (x, y) { var bi = 0, bd = 1e18; for (var i = 0; i < c.length; i++) { var d = (c[i][0] - x) * (c[i][0] - x) + (c[i][1] - y) * (c[i][1] - y); if (d < bd) { bd = d; bi = i; } } return bi; };
+    if (edit && src.m) {
+      edit.forEach(function (q, j) {
+        if (!q || j >= pts.length) return;
+        var x = (q[0] * W + ox) / 6, y = (q[1] * H + oy) / 6;
+        if (j < K) { var bi = nearC(x, y); k[j] = bi; pts[j] = [c[bi][0], c[bi][1]]; }
+        else pts[j] = [x, y];
+      });
+    }
+    // 12/14 가르시아 "윤곽은 윤곽대로 두고 90퍼센트로 축소해서 지점들을 찍고 곡선 말고 직선으로 둘러서 연결": 윤곽 별을 윤곽 한가운데(넓이 중심) 쪽으로
+    //   SHRINK만큼 당겨 빛나는 윤곽 안쪽에 찍음(윤곽 그림은 그대로) — 별 사이 선은 아래 곡선(같은 날 곧은 선 번복)
+    var A = 0, cx = 0, cy = 0;
+    for (var i0 = 0; i0 < c.length; i0++) { var p0 = c[i0], p1 = c[(i0 + 1) % c.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; A += cr; cx += (p0[0] + p1[0]) * cr; cy += (p0[1] + p1[1]) * cr; }
+    if (Math.abs(A) > 1e-6) { cx /= 3 * A; cy /= 3 * A; } else { cx = 0; cy = 0; c.forEach(function (q) { cx += q[0] / c.length; cy += q[1] / c.length; }); }
+    for (var j0 = 0; j0 < K; j0++) pts[j0] = [cx + (pts[j0][0] - cx) * SHRINK, cy + (pts[j0][1] - cy) * SHRINK];
+    // 12/14 가르시아 "곡선이 테두리와 거리가 너무 벌어지는 곳엔 점을 하나 더 찍어 곡선을 당겨 와": 곡선(아래와 같은 구심 캣멀롬)과
+    //   90% 윤곽 사이가 그림 크기의 ADD_GAP보다 벌어진 곳 중 가장 큰 곳에 윤곽 별 하나를 더 — ADD_MAX개까지(그 달 별 수 15~18)
+    var crc = function (P0, P1, P2, P3, t) {
+      var d = function (a, b) { return Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-4, 0.5); };
+      var t0 = 0, t1 = t0 + d(P0, P1), t2 = t1 + d(P1, P2), t3 = t2 + d(P2, P3), u = t1 + (t2 - t1) * t;
+      var L = function (A, B, ta, tb) { var w = (u - ta) / (tb - ta); return [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w]; };
+      var A1 = L(P0, P1, t0, t1), A2 = L(P1, P2, t1, t2), A3 = L(P2, P3, t2, t3), B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3);
+      return L(B1, B2, t1, t2);
+    };
+    var curveOf = function (j) { var n = k.length, q0 = pts[(j - 1 + n) % n], q1 = pts[j], q2 = pts[(j + 1) % n], q3 = pts[(j + 2) % n], pl = []; for (var s2 = 0; s2 <= 16; s2++) pl.push(crc(q0, q1, q2, q3, s2 / 16)); return pl; };
+    var segD = function (p, a, b) { var vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy, t = l ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
+    var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; c.forEach(function (q) { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); });
+    var gapMax = Math.max(bx1 - bx0, by1 - by0) * ADD_GAP, cs = function (q) { return [cx + (q[0] - cx) * SHRINK, cy + (q[1] - cy) * SHRINK]; };
+    var eyeP = pts[eyeJ]; pts = pts.slice(0, K);
+    var base = K + (hasEye ? 1 : 0), need = want ? Math.max(0, Math.min(ADD_MAX, want - base)) : -1, added = [];
+    // 손으로 더한 별(시안 [점 편집]) — 윤곽에 붙여 윤곽 차례대로 끼움
+    var insertAt = function (ci) {
+      var n = k.length, at = n;
+      for (var j2 = 0; j2 < n; j2++) { var a = k[j2], b = k[(j2 + 1) % n], la = (b - a + c.length) % c.length || c.length, lc = (ci - a + c.length) % c.length; if (lc > 0 && lc < la) { at = j2 + 1; break; } }
+      k.splice(at, 0, ci); pts.splice(at, 0, cs(c[ci])); added.push(ci);
+    };
+    if (addE && src.m) addE.slice(0, need >= 0 ? need : ADD_MAX).forEach(function (q) {
+      if (!q) return; var ci = nearC((q[0] * W + ox) / 6, (q[1] * H + oy) / 6);
+      if (k.indexOf(ci) < 0) insertAt(ci);
+    });
+    for (var add = added.length; add < (need >= 0 ? need : addE ? 0 : ADD_MAX); add++) {
+      var bj = -1, bi2 = -1, bg = need >= 0 ? 0 : gapMax;
+      for (var j1 = 0; j1 < k.length; j1++) {
+        var pl0 = curveOf(j1), a0 = k[j1], len = (k[(j1 + 1) % k.length] - a0 + c.length) % c.length;
+        for (var st = 2; st < len - 1; st++) {
+          var ci = (a0 + st) % c.length, qp = cs(c[ci]), md = 1e9;
+          for (var m2 = 1; m2 < pl0.length; m2++) md = Math.min(md, segD(qp, pl0[m2 - 1], pl0[m2]));
+          if (md > bg) { bg = md; bj = j1; bi2 = ci; }
+        }
+      }
+      if (bj < 0) break;
+      k.splice(bj + 1, 0, bi2); pts.splice(bj + 1, 0, cs(c[bi2])); added.push(bi2);
+    }
+    K = k.length; if (hasEye) pts.push(eyeP); eyeJ = K;
+    var names = [], edges = [], paths = [];
+    for (var j = 0; j < K; j++) names.push('o' + j);
+    if (hasEye) names.push('eye');
+    // 12/14 가르시아 "사용자 사진이면 뼈대는 엉성해질 수 있어 — 테두리를 곡선으로 은은하게 연결하는 게 타협안": 별 사이를 부드러운 곡선으로 —
+    //   윤곽 굴곡을 다 따라가지 않고 별만 매끄럽게 지나감. 은은함은 그리는 곳의 선 밝기(산책 탭 CURVE_A)
+    //   구심 캣멀롬(별 간격이 고르지 않아도 휘어 나가거나 꼬이지 않음 — crc는 위)
+    for (j = 0; j < K; j++) {
+      edges.push([j, (j + 1) % K]);
+      var q0 = pts[(j - 1 + K) % K], q1 = pts[j], q2 = pts[(j + 1) % K], q3 = pts[(j + 2) % K], pl = [];
+      for (var s2 = 0; s2 <= 10; s2++) pl.push(crc(q0, q1, q2, q3, s2 / 10));
+      paths.push(pl);
+    }
+    // 눈 = 가장 가까운 윤곽 별과 곧게
+    if (hasEye) { var be = 0, bd2 = 1e18; for (j = 0; j < K; j++) { var dd = Math.hypot(pts[j][0] - pts[eyeJ][0], pts[j][1] - pts[eyeJ][1]); if (dd < bd2) { bd2 = dd; be = j; } }
+      edges.push([eyeJ, be]); paths.push(null); }
+    // added = 더한 별의 윤곽 번호(시안 [점 편집]이 보여 주고 고침) · cen = 당기는 한가운데 · src = 잰 값(시안이 그림 자리로 바꿀 때)
+    return { id: id, pts: pts, names: names, edges: edges, paths: paths, added: added.map(function (ci) { return k.indexOf(ci); }), cen: [cx, cy], src: src };
+  }
+  // 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 규칙 ②): 2026년 12월 = 산책 가자부터 달마다 다음 모양,
+  //   열두 달이면 처음으로. 그 전 달은 모두 산책 가자. 산책 가자가 아닌 달은 견종 카툰 동작 컷(물건은 소품 그림)을 휴대폰에서 재서(dog-constellation.js themed),
+  //   아직 안 쟀으면 그 화면은 산책 가자 모양으로 대신하고 조금 뒤 재 둠(이번 달·다음 달은 미리). 사진으로 그린 우리 개는 산책 가자 달만 우리 개 그림
+  var THEME_START = 2026 * 12 + 11;   // 2026-12
+  var THEMES = ['walk', 'sleep', 'sit', 'sniff', 'jump', 'bow', 'belly', 'copter', 'lie', 'beg', 'bone', 'house'];
+  var THEME_NAME = { walk: '산책 가자', sleep: '쿨쿨', sit: '앉아', sniff: '킁킁', jump: '폴짝', bow: '놀자!', belly: '배 보여 주기', copter: '꼬리콥터', lie: '엎드려', beg: '손 주세요', bone: '뼈다귀', house: '개집' };
+  function themeOf(ym) {
+    ym = ym || ymOf(new Date());
+    var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 - THEME_START;
+    return n < 0 ? 'walk' : THEMES[n % THEMES.length];
+  }
+  // 그 달 별 수 고정(12/14 가르시아 "그 달 별 수 고정해줘"): 내 하늘에서 그 달에 걸은 날이 생기고 모양이 다 정해진 첫 순간의 별 수를
+  //   이 휴대폰에 적어 두고(walson_star_goal {달: 수}), 그 뒤로 그림이 바뀌거나(우리 개 그림·견종·[점 편집]) 늦게 재도 별 수는 그대로 —
+  //   몇 번째 별이 어느 산책인지가 밀리지 않게. 모양은 그 수에 맞춰 더한 별을 늘리거나 줄임(outlineShape want). 받은 하늘·다른 강아지는 안 씀
+  var GOAL_KEY = 'walson_star_goal';
+  function frozenGoals() { try { var o = JSON.parse(localStorage.getItem(GOAL_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function frozenOf(ym, id) { if (!ym || !ownSky() || (id && id !== dogId())) return 0; var n = +frozenGoals()[ym]; return n >= GOAL && n <= GOAL_MAX ? n : 0; }
+  function freezeGoal(ym, n) { if (!ownSky() || frozenOf(ym)) return; try { var o = frozenGoals(); o[ym] = n; localStorage.setItem(GOAL_KEY, JSON.stringify(o)); } catch (e) {} }
+  function memoShape(key, src, edit, want) { var mk = key + '#' + (want || 0); return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape(key, src, edit, want)); }
+  function newShape(id, ym) {
+    var th = themeOf(ym), want = frozenOf(ym || ymOf(new Date()), id), fin = true;
+    if (th !== 'walk' && window.WalsonDogStars && WalsonDogStars.themed) {
+      var key = WalsonDogStars.themeKey(th, id), t = WalsonDogStars.themed(key);
+      if (t) return memoShape('t:' + key, t, (window.WALSON_CONST_EDIT || {})[key], want);
+      fin = false;   // 아직 안 잼 — 산책 가자 모양으로 대신(이 수로는 고정하지 않음)
+    }
+    var out = null;
+    if (id === dogId() && ownSky() && window.WalsonDogStars) {
+      var m = WalsonDogStars.mine();
+      if (m) { if (m.c && m.k) return memoShape('me:' + m.at, m, null, want); return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+      try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.hi) fin = false; } catch (e) {}   // 우리 개 그림을 아직 안 잼
+    }
+    var D = window.WALSON_DOG_STARS;
+    if (D && D[id]) {
+      if (D[id].c && D[id].k) out = memoShape(id, D[id], (window.WALSON_CONST_EDIT || {})['walk:' + id], want);
+      else out = { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
+    }
+    if (out && !fin) { out = Object.assign({}, out); out.fin = false; }
+    return out;
+  }
+  // 이번 달·다음 달 모양을 미리 재 둠(달이 바뀐 첫날에도 그 달 모양으로 열리게) — 화면이 뜨고 조금 뒤 쉬는 틈에
+  setTimeout(function () {
+    var go = function () {
+      if (!window.WalsonDogStars || !WalsonDogStars.warm) return;
+      var d = new Date(), nx = new Date(d.getFullYear(), d.getMonth() + 1, 1), id = dogId();
+      WalsonDogStars.warm([ymOf(d), ymOf(nx)].map(function (ym) { var th = themeOf(ym); return th === 'walk' ? null : WalsonDogStars.themeKey(th, id); }));
+    };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go();
+  }, 3500);
+  // 꺾인 선 그리기(prog 0~1만큼 앞에서부터) — 윤곽 따라가는 선을 그리는 곳 모두 씀
+  function strokePoly(g, pl, prog) {
+    if (!pl || pl.length < 2) return;
+    var tot = 0, i; for (i = 1; i < pl.length; i++) tot += Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y);
+    var left = tot * (prog == null ? 1 : prog);
+    g.beginPath(); g.moveTo(pl[0].x, pl[0].y);
+    for (i = 1; i < pl.length && left > 0; i++) { var d = Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y), f = Math.min(1, left / (d || 1)); g.lineTo(pl[i - 1].x + (pl[i].x - pl[i - 1].x) * f, pl[i - 1].y + (pl[i].y - pl[i - 1].y) * f); left -= d; }
+    g.stroke();
+  }
+  // 별 사이 선의 윤곽 점(그림 단위) — shapeEdges와 같은 차례, 곧은 줄이면 null
+  function shapePaths(id, ym) { var n = newShape(id, ym); return n && n.paths ? n.paths : null; }
+  // 별자리 윤곽 그림 주소(Promise) — 새 모양이면 그 그림, 아니면 예전 선 그림
+  function figUrl(id, ym) {
+    var n = newShape(id, ym);
+    if (n && window.WalsonDogStars) return WalsonDogStars.figUrl(n.id);
+    return Promise.resolve('icons/walk-home/fig/' + id + '.png?v=1');
+  }
+  function shapePoints(id, ym) {
+    var n = newShape(id, ym);
+    if (n) return n.pts.map(function (p, i) { var eye = n.names[i].indexOf('eye') === 0; return { x: p[0], y: p[1], eye: eye, outline: !eye }; });
     var d = DOGS[id] || DOGS.pom;
     return d.line.concat([d.face[2], d.face[0], d.face[1]]).map(function (p, i) { return { x: p[0], y: p[1], eye: i >= 13, outline: i < 12 }; });
   }
-  function shapeEdges(id) {
+  function shapeEdges(id, ym) {
+    var n = newShape(id, ym);
+    if (n) return n.edges.map(function (e) { return [e[0], e[1]]; });
     var d = DOGS[id] || DOGS.pom, e = [];
     for (var k = 1; k < d.line.length; k++) e.push([k - 1, k]);
     if (d.close) e.push([d.line.length - 1, 0]);
@@ -345,13 +507,18 @@
   function Sky(w, h, u, st, box) {
     var bg = document.createElement('canvas'); bg.width = w; bg.height = h;
     paintNight(bg.getContext('2d'), w, h, u, 7, { milky: st.milky, moon: st.moon });
-    var pts = shapePoints(st.dog), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    var sym = st.ym || (st.m && st.m.ym), pts = shapePoints(st.dog, sym), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
     var bx = box || { x: w * 0.16, y: h * 0.17, w: w * 0.68, h: h * 0.7 };   // 별자리 놓을 칸(공유 그림은 오른쪽에)
     var s = Math.min(bx.w / Math.max(1, x1 - x0), bx.h / Math.max(1, y1 - y0));
     var ox = bx.x + (bx.w - (x1 - x0) * s) / 2 - x0 * s, oy = bx.y + (bx.h - (y1 - y0) * s) / 2 - y0 * s;
-    var P = pts.map(function (p) { return { x: ox + p.x * s, y: oy + p.y * s, eye: p.eye, outline: p.outline }; });
-    var E = shapeEdges(st.dog);
+    var P = pts.map(function (p) { return { x: ox + p.x * s, y: oy + p.y * s, eye: p.eye, outline: p.outline }; }), G = P.length;   // 그 달 별 수
+    var E = shapeEdges(st.dog, sym), PA0 = shapePaths(st.dog, sym);
+    // 선마다 화면 점(작은 번호 별 → 큰 번호 별 차례 — 새 별 쪽으로 자람)
+    var PL = E.map(function (e, i) {
+      var raw = PA0 && PA0[i], pl = raw ? raw.map(function (q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }) : [P[e[0]], P[e[1]]];
+      return e[0] > e[1] ? pl.slice().reverse() : pl;
+    });
     var met = { x: w * 0.1, y: h * 0.1 };
     // 별가루 자리 — 별자리 둘레
     var rr = rng(97), cx = bx.x + bx.w / 2, cy = bx.y + bx.h / 2, span = Math.max(bx.w, bx.h), dust = [];
@@ -378,7 +545,7 @@
     }
     var allNow = function () { return st.stars.concat(st.over); };
     function pos(i) {
-      if (i < st.stars.length && i < GOAL) return P[i];
+      if (i < st.stars.length && i < G) return P[i];
       var all = allNow(), it = all[i];
       if (it && it.near != null && P[it.near]) { var k = 0; for (var q = st.stars.length; q < i; q++) if (all[q].near === it.near) k++; return nearPos(it, k); }
       var di = 0; for (var q2 = st.stars.length; q2 < i; q2++) if (all[q2].near == null) di++;
@@ -387,30 +554,29 @@
 
     this.met = met; this.P = P; this.pos = pos; this.w = w; this.h = h;
     this.draw = function (g, now) {
-      var all = st.stars.concat(st.over), n = all.length, lit = Math.min(st.stars.length, GOAL), full = lit >= GOAL, borum = !!st.borum;
+      var all = st.stars.concat(st.over), n = all.length, lit = Math.min(st.stars.length, G), full = lit >= G, borum = !!st.borum;
       var fi = st.fresh ? (st.freshIdx != null && st.freshIdx < n ? st.freshIdx : n - 1) : -1, at = st.fresh ? now - st.fresh : 1e9;   // 새 별 = 마지막 산책의 별(11/28)
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
       tw.forEach(function (t) { drawStar(g, t.x, t.y, t.r, [220, 228, 255], 0.22 + 0.28 * (0.5 + 0.5 * Math.sin(now / 1000 * t.sp + t.ph)), 0); });
       // 만난 날 별(분홍, 은은히 반짝)
       drawStar(g, met.x, met.y, 2.6 * unit, MET_C, 0.95, 0.35 + 0.15 * Math.sin(now / 900));
       // 아직 안 뜬 윤곽(흐린 점) — 눈·코는 숨김
-      for (i = lit; i < GOAL; i++) {
+      for (i = lit; i < G; i++) {
         if (!P[i].outline || i === fi) continue;
         g.fillStyle = 'hsla(235, 60%, 85%, 0.22)'; g.beginPath(); g.arc(P[i].x, P[i].y, 1.2 * unit, 0, 7); g.fill();
       }
       // 선 — 두 별이 다 뜨면, 새 별 쪽으로 자람
       g.save(); g.lineCap = 'round';
-      E.forEach(function (e) {
+      g.lineJoin = 'round';
+      E.forEach(function (e, ei) {
         var last = Math.max(e[0], e[1]);
         if (last >= lit) return;
-        var p0 = P[Math.min(e[0], e[1])], p1 = P[last], prog = 1;
+        var prog = 1;
         if (last === fi) prog = clamp01((at - SHOOT) / (POP + 120));
         if (prog <= 0) return;
-        var xx = p0.x + (p1.x - p0.x) * prog, yy = p0.y + (p1.y - p0.y) * prog, al = full ? 0.7 : 0.5;
-        g.strokeStyle = 'hsla(225, 100%, 88%, ' + (al * 0.22).toFixed(3) + ')'; g.lineWidth = 4 * unit;
-        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(xx, yy); g.stroke();
-        g.strokeStyle = 'hsla(225, 100%, 90%, ' + al.toFixed(3) + ')'; g.lineWidth = 1.2 * unit;
-        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(xx, yy); g.stroke();
+        var al = full ? 0.7 : 0.5;
+        g.strokeStyle = 'hsla(225, 100%, 88%, ' + (al * 0.22).toFixed(3) + ')'; g.lineWidth = 4 * unit; strokePoly(g, PL[ei], prog);
+        g.strokeStyle = 'hsla(225, 100%, 90%, ' + al.toFixed(3) + ')'; g.lineWidth = 1.2 * unit; strokePoly(g, PL[ei], prog);
       });
       g.restore();
       // 별
@@ -742,7 +908,7 @@
     // 방이 있으면: 하늘(위 590) → 방(가로 꽉) → 홍보 두 줄·주소. 없으면 하늘을 크게. 별자리는 오른쪽, 제목은 왼쪽 아래(겹치지 않게)
     var skyH = room ? 590 : 1010;
     var box = room ? { x: W * 0.42, y: skyH * 0.2, w: W * 0.46, h: skyH * 0.72 } : null;
-    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
+    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, ym: m.ym, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
     sky.draw(g, 1200);
     g.setTransform(1, 0, 0, 1, 0, 0);
     var font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -772,10 +938,10 @@
     return c;
   }
 
-  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();
