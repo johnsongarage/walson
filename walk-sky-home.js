@@ -851,7 +851,7 @@
   ask.querySelector('.no').onclick = function () { ask.classList.remove('on'); clearTimeout(ask._t); };
   function askSky() { tip.classList.remove('on'); wxTip.classList.remove('on'); ask.classList.add('on'); clearTimeout(ask._t); ask._t = setTimeout(function () { ask.classList.remove('on'); }, 6000); }
 
-  // 누르기 — 켜진 별 = 별자리 보러 갈지 물음, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
+  // 누르기 — 별·빈 하늘 모두 별자리 보러 갈지 물음, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
   var x0 = null, base = 0, moved = false;
   cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; base = DRAG.yaw; moved = false; });
   cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base - dx / 160)); kick(); } });   // 12/13 가르시아 "드래그할 때 방향이 반대" — 손가락 쪽으로 잡아 돌리듯(오른쪽으로 끌면 왼쪽 끝이 앞으로 · 바탕 별도 손가락 쪽으로, 3D 하늘과 같게)
@@ -862,7 +862,7 @@
       if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); askSky(); kick(); }
       else if (ask.classList.contains('on')) ask.classList.remove('on');
       else if (wrap.classList.contains('open')) drawer(false);
-      else location.href = 'sky.html';
+      else askSky();   // 12/14 가르시아 "빈 하늘 눌러도 물어보게"
     }
     x0 = null;
   });
