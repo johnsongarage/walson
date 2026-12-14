@@ -269,14 +269,18 @@
       if (a.dir && a.dir !== 'f' && a.hx != null) { fx = (fx + a.hx * W) / 2; hw *= 1.2; }
     } else { hw = Math.min(x1 - x0, y1 - y0) * 0.62; fx = (x0 + x1) / 2; fy = y0 + hw * 0.6; ny = fy + hw * 0.55; }
     hw = Math.min(hw, (x1 - x0) * 0.85);   // 눈 사이로 어림한 머리가 몸보다 넓게 나오는 개(큰 눈) — 몸 너비 안으로
-    const rx = hw * (o.wide || 0.95), rxD = hw * (o.wideD || o.wide || 0.95), ryU = hw * 1.5;   // wideD = 턱 아래 폭(엎드린 컷은 머리 옆 꼬리가 안 들어오게 좁게)
+    // 위쪽(얼굴 가운데 위)은 귀 끝까지 넉넉히 — 네모에 가까운 둥근 꼴(지수 PU)이라 귀가 솟은 모서리가 안 잘림(12/14 가르시아 "정면사진 귀가 짤리니까 범위 좀더 여유있게 설정가능하게")
+    //   pad = 위·옆 여유(1 = 기본, 시안에서 동작·견종마다 고침), wideD = 턱 아래 폭(엎드린 컷은 머리 옆 꼬리가 안 들어오게 좁게)
+    const pad = o.pad || 1, PU = o.wide && o.wide < 1 ? 2 : 3;   // 엎드려(위 폭을 좁힌 컷)는 둥근 타원 — 머리 옆 꼬리가 모서리로 안 들어오게
+    const rx = hw * (o.wide || 1.15) * pad, rxD = hw * (o.wideD || o.wide || 0.95) * pad, ryU = hw * 2.2 * pad;
     // 아래는 늘 조금은 자름(몸이 다 들어오면 반신상이 아님)
     const ryD = Math.min(Math.max(hw * 0.8, (ny - fy) + hw * (o.chest || 0.45)), (y1 - fy) - (y1 - y0) * 0.2);
+    o._ell = { fx: fx / W, fy: fy / H, rx: rx / W, rxD: rxD / W, ryU: ryU / H, ryD: ryD / H, pu: PU };   // 시안이 남길 자리를 그려 보이려고
     const cut = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (Q[i * 4 + 3] <= 128) { Q[i * 4 + 3] = 0; continue; }
-      const dx = (x - fx) / (y < fy ? rx : rxD), dy = (y - fy) / (y < fy ? ryU : ryD);
-      if (dx * dx + dy * dy > 1) { cut[i] = 1; Q[i * 4 + 3] = 0; }
+      const up = y < fy, dx = Math.abs((x - fx) / (up ? rx : rxD)), dy = Math.abs((y - fy) / (up ? ryU : ryD));
+      if ((up ? dx ** PU + dy ** PU : dx * dx + dy * dy) > 1) { cut[i] = 1; Q[i * 4 + 3] = 0; }
     }
     // 타원 안에 따로 떨어져 남은 조각(엎드린 개 머리 옆으로 솟은 꼬리 등)은 지움 — 얼굴과 이어진 덩어리만
     const lab = new Uint8Array(W * H), st = [];
@@ -507,16 +511,16 @@
   //   뺀 것: 킁킁(얼굴이 바닥) · 배 보이기(거꾸로) · 잠(웅크려 얼굴이 몸에 묻힘) · 으르렁(이 드러냄) · 응가(옆 온몸) · 꼬리콥터·폴짝(옆 온몸 동작)
   //   chest = 턱 아래로 얼마나 담나(머리 너비 배) — 앞발을 든·내민 컷은 깊게 · wideD = 턱 아래 폭
   //   옆 얼굴 컷(서기·놀자)은 얼굴 자리를 자동으로 잡으면 꼬리·등이 같이 잡혀서, 정해 둔 네모(BOX)만 봄(12/14 가르시아 "어느 동작에선 어느 범위만 보게")
-  const POSE = { sit: [null, 'f', 0.3], walk: ['pose9/stand', ''], beg: ['pose9/beg', 'f', 0.55], bow: ['pose9/bow', ''], lie: ['pose9/lie', 'f', 0.5, 0.7] };
+  const POSE = { sit: [null, 'f', 0.3], walk: ['pose9/stand', ''], beg: ['pose9/beg', 'f', 0.55], bow: ['pose9/bow', ''], lie: ['pose9/lie', 'f', 0.5, 0.7, 0.9] };
   const CUT = { sit: 'dex', walk: 'stand', beg: 'beg', bow: 'bow', lie: 'lie' };   // 네모 표의 컷 이름
   // 네모 = 그림 비율 [x0, y0, x1, y1]. 동작 기본(pose) + 견종마다 고친 것('컷/견종') — constellation-box-data.js, 시안 constellation-box-sian.html에서 고침
   //   운영자 토큰이 있는 기기는 시안의 [앱에 바로 보기] 초안(walson_const_box_draft)을 위에 얹음
   function boxData() {
-    const D = window.WALSON_CONST_BOX || {}, out = { pose: Object.assign({}, D.pose || {}), breed: Object.assign({}, D.breed || {}), face: Object.assign({}, D.face || {}) };
+    const D = window.WALSON_CONST_BOX || {}, out = { pose: Object.assign({}, D.pose || {}), breed: Object.assign({}, D.breed || {}), face: Object.assign({}, D.face || {}), fit: Object.assign({}, D.fit || {}) };
     try {
       if (localStorage.getItem('petwalk_admin_token')) {
         const dr = JSON.parse(localStorage.getItem('walson_const_box_draft') || 'null');
-        if (dr && typeof dr === 'object') { Object.assign(out.pose, dr.pose || {}); Object.keys(dr.breed || {}).forEach((k) => { if (dr.breed[k]) out.breed[k] = dr.breed[k]; else delete out.breed[k]; }); Object.keys(dr.face || {}).forEach((k) => { if (dr.face[k]) out.face[k] = dr.face[k]; else delete out.face[k]; }); }
+        if (dr && typeof dr === 'object') { Object.assign(out.pose, dr.pose || {}); Object.keys(dr.breed || {}).forEach((k) => { if (dr.breed[k]) out.breed[k] = dr.breed[k]; else delete out.breed[k]; }); Object.keys(dr.face || {}).forEach((k) => { if (dr.face[k]) out.face[k] = dr.face[k]; else delete out.face[k]; }); Object.keys(dr.fit || {}).forEach((k) => { if (dr.fit[k]) out.fit[k] = dr.fit[k]; else delete out.fit[k]; }); }
       }
     } catch (e) {}
     return out;
@@ -534,14 +538,22 @@
     return { eyes, nose };   // 둘 다 비었으면 눈·코 없이(시안에서 다 뺀 것)
   }
   function faceKey(f) { return f ? 'f' + (f.nose ? f.nose.join(',') : '-') + ';' + f.eyes.map((q) => q.join(',')).join(';') : ''; }
-  const KEYT = 'walson_dog_stars_t', TV = 5;
+  // 네모가 없을 때 얼굴 둘레 꼴의 여유 — { pad: 위·옆(1 = 기본), chest: 턱 아래 깊이(머리 너비 배) }, 동작('컷') 위에 견종('컷/견종')을 얹음
+  function fitOf(cut, breed) {
+    const D = boxData().fit, o = Object.assign({}, D[cut] || {}, D[cut + '/' + breed] || {}), out = {};
+    if (typeof o.pad === 'number' && o.pad > 0.4 && o.pad < 3) out.pad = Math.round(o.pad * 100) / 100;
+    if (typeof o.chest === 'number' && o.chest > 0 && o.chest < 3) out.chest = Math.round(o.chest * 100) / 100;
+    return out;
+  }
+  const fitKey = (f) => (f.pad ? 'p' + f.pad : '') + (f.chest ? 'c' + f.chest : '');
+  const KEYT = 'walson_dog_stars_t', TV = 6;
   function themeKey(theme, breed) { return THING[theme] ? theme + ':-' : theme + ':' + breed; }
   function themeSrc(key) {
     const [t, b] = key.split(':');
     if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
     const P = POSE[t]; if (!P) return null;
-    const box = boxOf(CUT[t], b), face = faceOf(CUT[t], b);
-    return { url: P[0] ? 'icons/soft/' + b + '/' + P[0] + '.webp' : 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline', bust: true, hint: P[1], chest: P[2], wideD: P[3], box, face, bk: (box ? box.join(',') : '') + faceKey(face), akey: b + '/' + CUT[t] };
+    const box = boxOf(CUT[t], b), face = faceOf(CUT[t], b), fit = fitOf(CUT[t], b);
+    return { url: P[0] ? 'icons/soft/' + b + '/' + P[0] + '.webp' : 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline', bust: true, hint: P[1], chest: fit.chest || P[2], wideD: P[3], wide: P[4], pad: fit.pad, box, face, bk: (box ? box.join(',') : '') + faceKey(face) + fitKey(fit), akey: b + '/' + CUT[t] };
   }
   function tCache() { try { const c = JSON.parse(localStorage.getItem(KEYT) || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
   const tMemo = {};
@@ -549,7 +561,7 @@
     if (tMemo[key]) return tMemo[key];
     const s = themeSrc(key); if (!s) return Promise.resolve(null);
     const b = key.split(':')[1];
-    const p = loadImg(s.url).catch(() => (s.bust ? loadImg('icons/soft/dex/' + b + '.webp?v=1').then((im) => { s.hint = 'f'; s.akey = b + '/dex'; s.box = boxOf('dex', b); s.face = faceOf('dex', b); return im; }) : Promise.reject())).then((im) => {   // 그 컷이 없는 견종은 앉은 정면
+    const p = loadImg(s.url).catch(() => (s.bust ? loadImg('icons/soft/dex/' + b + '.webp?v=1').then((im) => { s.hint = 'f'; s.akey = b + '/dex'; s.box = boxOf('dex', b); s.face = faceOf('dex', b); const ft = fitOf('dex', b); s.pad = ft.pad; s.wide = s.wideD = undefined; s.chest = ft.chest || POSE.sit[2]; return im; }) : Promise.reject())).then((im) => {   // 그 컷이 없는 견종은 앉은 정면
       const sh = shapeOf(analyze(im, s));
       if (sh.c && sh.k) try { const c = tCache(); c[key] = { v: TV, bk: s.bk, pts: sh.pts, c: sh.c, k: sh.k, m: sh.m, open: sh.open, nose: sh.nose }; localStorage.setItem(KEYT, JSON.stringify(c)); } catch (e) {}
       return sh;
@@ -576,7 +588,7 @@
     return figUrl0(id);
   };
 
-  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, themeSrc, boxOf, faceOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
+  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, themeSrc, boxOf, faceOf, fitOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
   // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
   setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 })();

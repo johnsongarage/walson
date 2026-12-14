@@ -1,8 +1,9 @@
 // 달마다 바뀌는 별자리 — 동작마다 그림에서 볼 네모(그림 비율 [x0, y0, x1, y1]) · 견종마다 고친 것('컷/견종')
+// fit = 네모가 없을 때 얼굴 둘레 꼴의 여유 — '컷'(동작 기본)·'컷/견종' { pad: 위·옆 여유(1 = 기본), chest: 턱 아래 깊이 }
 // face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동
 // 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf
 window.WALSON_CONST_BOX = {
-  v: 3,
+  v: 4,
   pose: {
     stand: [0.4, 0, 1, 0.58],
     bow: [0.42, 0.05, 1, 0.8]
@@ -36,5 +37,7 @@ window.WALSON_CONST_BOX = {
     "stand/minpin": {"eyes": [[0.766, 0.288], [0.904, 0.28]], "nose": [0.95, 0.351]},
     "stand/schnauzer": {"eyes": [[0.523, 0.247], [0.776, 0.24]], "nose": [0.686, 0.352]},
     "stand/sheltie": {"eyes": [[0.78, 0.198], [0.89, 0.196]], "nose": [0.885, 0.29]}
+  },
+  fit: {
   }
 };
