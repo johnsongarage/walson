@@ -68,7 +68,7 @@ const res = {};
 let miss = 0;
 for (const j of jobs) {
   if (old[j.key] && old[j.key].by === 'hand') res[j.key] = old[j.key];
-  else if (got.out[j.key]) res[j.key] = got.out[j.key]; else { miss++; continue; }
+  else if (got.out[j.key]) { const { eyes, nose, ...v } = got.out[j.key]; res[j.key] = v; } else { miss++; continue; }   // 눈·코 자리는 표에 안 적음
   // 입(12/10) — 옆모습 컷은 실루엣 코끝에서(눈·코를 잘못 잡아도 맞음). 손으로 입을 고친 값(mh)은 그대로
   const sn = got.snouts[j.key], R = v => Math.round(v * 1000) / 1000;
   if (old[j.key] && old[j.key].mh) res[j.key] = Object.assign({}, res[j.key], { mx: old[j.key].mx, my: old[j.key].my, mh: 1 });
