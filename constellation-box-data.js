@@ -3,16 +3,16 @@
 // face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동
 // 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf
 window.WALSON_CONST_BOX = {
-  v: 12,
+  v: 13,
   pose: {
     "bow": [0.42, 0.05, 1.12, 0.8],
     "stand": [0.4, -0.12, 1.12, 0.58]
   },
   breed: {
     "bow/sheltie": [0.05, 0.1, 0.6, 0.8],
-    "lie/greyhound": [0.12, -0.12, 0.6, 0.47],
-    "lie/schnauzer": [0.06, -0.12, 0.79, 0.62],
-    "lie/sheltie": [0.08, -0.12, 0.5, 0.66],
+    "lie/greyhound": [0.12, -0.12, 0.68, 0.521],
+    "lie/schnauzer": [0.06, -0.12, 0.836, 0.695],
+    "lie/sheltie": [0.08, -0.12, 0.584, 0.723],
     "stand/beagle": [0.388, -0.12, 1.12, 0.671],
     "stand/bichon": [0.246, -0.12, 1.12, 0.659],
     "stand/chihuahua": [0.219, -0.12, 1.12, 0.651],
@@ -100,6 +100,24 @@ window.WALSON_CONST_BOX = {
     "beg/shiba": {"chest":0.85},
     "beg/shihtzu": {"chest":0.75},
     "beg/spitz": {"chest":1.15},
-    "beg/yorkie": {"chest":1.05,"pad":1.4}
+    "beg/yorkie": {"chest":1.05,"pad":1.4},
+    "lie/bordercollie": {"pad":1.55,"chest":1.2},
+    "lie/chihuahua_long": {"pad":1.7,"chest":1.5},
+    "lie/cocker": {"pad":1.65},
+    "lie/corgi": {"pad":1.35},
+    "lie/dachs": {"pad":1.6},
+    "lie/frenchie": {"pad":1.45},
+    "lie/golden": {"pad":1.3},
+    "lie/husky": {"pad":1.3},
+    "lie/jindo": {"pad":1.55},
+    "lie/maltese": {"pad":1.45},
+    "lie/maltipoo": {"pad":1.4},
+    "lie/minpin": {"pad":1.45},
+    "lie/pom": {"pad":1.6},
+    "lie/poodle": {"pad":1.45},
+    "lie/shiba": {"pad":1.8},
+    "lie/shihtzu": {"pad":1.25},
+    "lie/spitz": {"pad":1.5},
+    "lie/yorkie": {"pad":1.35}
   }
 };
