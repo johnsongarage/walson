@@ -803,7 +803,8 @@
   //   강아지가 빛이 있는 산책로 쪽을 보고 서 있어서 몸은 그늘진 한 덩어리, 빛을 받는 윗가장자리만 얇게 빛남 — 무늬·털 색이 안 보이는 게 자연스럽게.
   //   ?dogsil=1이면 이 탭 세션 동안 켜짐(?dogsil=0 끔). 빛 색은 시간대(낮 햇빛 · 흐림 · 노을 · 밤 가로등)
   //   12/14 가르시아 "검게 나와서 좀 그래 · 투명도 어색하지?" → "장면 색 실루엣 비교판": ?dogsil=2 — 검정 대신 그 시간대 풍경의 중간 톤으로 칠한 실루엣(그림책 종이 오리기), 털결은 조금 더
-  var SIL_MODE = (function () { try { var q = location.search.match(/[?&]dogsil=([0123])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') || '0'; } catch (e) { return '0'; } })();
+  //   12/15 가르시아 "dogsil=3 기본으로 적용해줘": 앞모습(정면 가운데 · 누르면 왼쪽 길가 옆모습)이 기본 — ?dogsil=0이면 이 탭 세션만 예전 그림
+  var SIL_MODE = (function () { try { var q = location.search.match(/[?&]dogsil=([0123])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') || '3'; } catch (e) { return '3'; } })();
   var SIL = SIL_MODE === '1' || SIL_MODE === '2';
   // 앞모습 비교판(12/14 가르시아 "얼룩진 강아지는 뒷모습으론 안 되겠다 · 강아지를 빼면 배경화면이 되겠지?" → "앞모습 비교판"): ?dogsil=3 —
   //   이미 있는 우리 개 그림(사진으로 그린 캐릭터, 없으면 견종 카툰)이 버튼 판 위로 고개를 쏙 내밀고 나를 봄. 새 그림·서버 없음
