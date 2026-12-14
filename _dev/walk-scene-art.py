@@ -2,7 +2,7 @@
 #  - 배경(낮·해 질 녘·밤·흐림): 오른쪽 아래 그림 AI 표시(✦)가 있는 아래 띠를 잘라 내고 webp로.
 #  - 강아지 선 그림 셋(늘어진 귀·복슬·선 귀): 선만 있고 몸 안이 비어 있어, 선 틈을 잠깐 메운 뒤
 #    바깥(위·오른쪽·등선 끝 위 왼쪽)에서 흘려 채우고 남은 안쪽을 흰 몸으로 칠함. 아래는 몸이 이어져 화면 밖으로 나감.
-# 쓰는 법: python3 _dev/walk-scene-art.py 받은그림폴더   (5~7 = 강아지, 8 해 질 녘 · 9 밤 · 10 낮 · 11 흐림)
+# 쓰는 법: python3 _dev/walk-scene-art.py 받은그림폴더   (12~14 = 강아지 — 첫 판 5~7은 안 씀, 8 해 질 녘 · 9 밤 · 10 낮 · 11 흐림)
 import sys, json, numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as nd
@@ -19,7 +19,7 @@ def bg(n, name):
     fixed = np.concatenate([a[:1450], np.array(low)])
     Image.fromarray(fixed).save(OUT + f'bg_{name}.webp', quality=84, method=6)
 
-def dog(n, name, x0, y1=1800, gap=34):
+def dog(n, name, x0, y1=1800, gap=34, holes=()):
     a = np.array(Image.open(f'{SRC}/{n}.webp').convert('RGBA'))[:y1, x0:]
     line = a[..., 3] > 40
     closed = nd.binary_dilation(line, iterations=gap)
@@ -36,11 +36,21 @@ def dog(n, name, x0, y1=1800, gap=34):
         outside = nd.binary_dilation(outside) & ~line
     inside = ~outside
     inside = nd.binary_fill_holes(inside | line)
+    # 턱 밑처럼 선에 둘러싸였지만 몸 밖인 빈자리 — 받은 그림 좌표(점)로 짚어 비움
+    lab2, _ = nd.label(inside & ~line)
+    for hx, hy in holes:
+        k = lab2[hy, hx - x0]
+        if k: inside[lab2 == k] = False
     out = np.zeros_like(a)
     out[inside] = (255, 255, 255, 255)
     al = a[..., 3:4].astype(float) / 255
     out[..., :3] = (a[..., :3] * al + out[..., :3] * (1 - al)).astype(np.uint8)
     out[..., 3] = np.maximum(out[..., 3], a[..., 3])
+    # 몸과 떨어진 조각(그림 AI 표시 ✦ 등)은 버림 — 가장 큰 덩어리만
+    lab3, k3 = nd.label(out[..., 3] > 0)
+    if k3 > 1:
+        big = 1 + int(np.argmax(nd.sum(np.ones_like(lab3), lab3, range(1, k3 + 1))))
+        out[lab3 != big] = 0
     ys, xs = np.where(out[..., 3] > 0)
     out = out[ys.min():, xs.min():xs.max() + 1]
     # 코끝 = 위쪽 절반에서 가장 오른쪽 진한 점 — 킁킁 선을 거기 붙임
@@ -52,5 +62,6 @@ def dog(n, name, x0, y1=1800, gap=34):
     return {'nose': [round(xx[i] / out.shape[1], 3), round(yy[i] / out.shape[0], 3)], 'ar': round(out.shape[1] / out.shape[0], 3)}
 
 bg(10, 'day'); bg(8, 'dusk'); bg(9, 'night'); bg(11, 'cloudy')
-meta = {'drop': dog(5, 'drop', 285), 'fluff': dog(6, 'fluff', 285), 'prick': dog(7, 'prick', 310)}
+# 12/14 둘째 판 — 뒤에서 본 모습(얼굴 대신 귀·주둥이 끝으로 유추): 12 선 귀 · 13 복슬 · 14 늘어진 귀
+meta = {'drop': dog(14, 'drop', 290, holes=[(1560, 1040)]), 'fluff': dog(13, 'fluff', 290, holes=[(1560, 1082)]), 'prick': dog(12, 'prick', 295)}
 print(json.dumps(meta))
