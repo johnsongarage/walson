@@ -30,7 +30,13 @@
     if (m > set - 100) return 'golden';
     return 'day';
   }
-  var ph = (location.search.match(/[?&]sky=(dawn|day|golden|sunset|dusk|night)\b/) || [])[1] || phaseNow(), sk = SKY[ph];
+  var ph = (location.search.match(/[?&]sky=(dawn|day|golden|sunset|dusk|night)\b/) || [])[1] || phaseNow();
+  // 12/14 가르시아 "산책탭으로 해줘"(시안 walk-scene-sian.html) — 야외 풍경: 도심 인도 그림(낮·흐림·해 질 녘·밤) + 뒤에서 본 우리 개 선 그림이 길 쪽으로 킁킁.
+  //   별자리는 그림 위쪽 하늘에 작게. 그림 네 장뿐이라 시간대는 셋으로 모음(해 뜰 무렵·낮·노을 전 = 낮, 해 질 녘·어스름 = 해 질 녘, 밤), 흐림·비·눈은 받아 둔 날씨로 낮에만.
+  //   ?scene=0이면 12/12 하늘 화면 그대로.
+  var SCENE = !/[?&]scene=0\b/.test(location.search);
+  if (SCENE) ph = ph === 'night' ? 'night' : (ph === 'sunset' || ph === 'dusk') ? 'dusk' : 'day';
+  var sk = SKY[ph];
 
   // ── 이 달 별 ──
   var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog, m.ym), EDGES = S.shapeEdges(dog, m.ym), PATHS = S.shapePaths ? S.shapePaths(dog, m.ym) : null, st = m.stars.length, days = m.days;
@@ -121,7 +127,25 @@
     'body.wsh-on .wrap.wsh-dr:not(.open) > :not(.wsh-grip){visibility:hidden;}' +
     '.wsh-grip{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;width:100%;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink-soft);cursor:pointer;}' +
     'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{color:' + ink + ';opacity:.85;}' +
-    '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}';
+    '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}' +
+    // 야외 풍경 — 넓은 화면은 그림을 높이에 맞추고 양옆은 같은 그림을 흐리게(그대로 덮으면 가로에 맞춰 키워 보도블록만 보임)
+    '.wsh-bg,.wsh-bgb{position:absolute;inset:0;background-repeat:no-repeat;background-position:center bottom;background-size:cover;pointer-events:none;}' +
+    '.wsh-bgb{display:none;filter:blur(18px) brightness(.9);transform:scale(1.08);}' +
+    '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
+    '.wsh-dog{position:absolute;left:0;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 74px);pointer-events:none;}' +
+    '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh);}}' +
+    '.wsh-dog canvas{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
+    '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
+    '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
+    '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
+    '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
+    '.wsh.night .wsh-dog canvas{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog canvas{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog canvas{filter:brightness(.95) saturate(.85);}' +
+    '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
+    '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
+    '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog canvas,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
+    '.wsh.scene .wsh-past{left:auto;right:12px;}' +
+    'body.wsh-on.wsh-scene{padding-left:0 !important;padding-right:0 !important;}';
   document.head.appendChild(css);
   document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky', 'wsh-lock');
 
@@ -130,7 +154,14 @@
   hero.className = 'wsh';
   hero.setAttribute('aria-label', (mo + 1) + '월 별자리');
   var cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
+  var sceneBg = null, sceneBgb = null, sceneDog = null;
+  if (SCENE) {
+    hero.classList.add('scene', ph);
+    sceneBgb = document.createElement('div'); sceneBgb.className = 'wsh-bgb'; hero.appendChild(sceneBgb);
+    sceneBg = document.createElement('div'); sceneBg.className = 'wsh-bg'; hero.appendChild(sceneBg);
+  }
   hero.appendChild(cv);
+  if (SCENE) { sceneDog = document.createElement('div'); sceneDog.className = 'wsh-dog'; sceneDog.setAttribute('aria-hidden', 'true'); hero.appendChild(sceneDog); }
   hero.appendChild(who);
   // 다음 목표 — 8일 완성 → 15일 금빛 → 25일 은하수(walk-stars.js DAYS·BORUM·MILKY)
   var goal = !full ? DAYS : !borum ? (S.BORUM || 15) : !galaxy ? (S.MILKY || 25) : 0, left = goal ? goal - days : 0;
@@ -174,6 +205,7 @@
     if (!p) { W.ready(function (ok) { if (!ok || W.place()) return; wxEl.className = 'wsh-wx add'; wxEl.textContent = '+ 날씨'; wxEl.setAttribute('aria-label', '날씨 볼 동네 고르기'); wxEl.hidden = false; }); return; }
     if (!o) { wxEl.hidden = true; return; }
     wxEl.className = 'wsh-wx'; wxEl.hidden = false;
+    sceneSet(o.kind);
     wxEl.setAttribute('aria-label', p.n + ' 날씨 ' + o.label + ' ' + o.t + '도');
     wxEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg><b>' + o.t + '°</b><span>' + o.label + '</span>';
     wxTip.innerHTML = p.n + ' · 체감 ' + o.feel + '°' + (o.pm ? '<br>미세먼지 ' + o.pm : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요<br>자료: 기상청·에어코리아</small><button type="button">동네 바꾸기</button>';
@@ -253,7 +285,7 @@
   grip.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
   var inapp = document.getElementById('inapp-note');
   if (inapp && !inapp.hidden) drawer(true);   // 카톡 안 브라우저 안내는 바로 보이게
-  document.body.classList.add('wsh-on');
+  document.body.classList.add('wsh-on'); if (SCENE) document.body.classList.add('wsh-scene');   // 풍경은 화면 끝까지(body 좌우 여백 없이)
   // 잠그기 전에 내려가 있던 화면은 맨 위로(하늘 판이 위로 밀려 보이지 않게)
   function toTop() { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }
   toTop(); addEventListener('resize', toTop); addEventListener('pageshow', toTop);
@@ -461,16 +493,17 @@
     if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (SCENE) g.clearRect(0, 0, W, H); else {
     var gr = g.createLinearGradient(0, 0, 0, H * .85); gr.addColorStop(0, 'rgb(' + sk.top + ')'); gr.addColorStop(1, 'rgb(' + sk.bot + ')');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    if (SCENE) {} else if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
     if (ph === 'golden' || ph === 'sunset' || ph === 'dawn') { var gl = g.createRadialGradient(W * .3, H * .78, 0, W * .3, H * .78, 260); gl.addColorStop(0, ph === 'dawn' ? 'rgba(255,192,146,.55)' : 'rgba(255,170,100,.55)'); gl.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
     var yaw = (REDUCE ? .2 : Math.sin(t / 6500) * .45) + DRAG.yaw;
     if (sk.star > .6) BG.forEach(function (b) {
       var a = b.b * (sk.star - .5) * 2 * (.75 + .25 * Math.sin(t / 900 + b.tw)), x = ((b.x * W - yaw * 70 * b.d) % W + W) % W;
       g.fillStyle = 'rgba(230,234,255,' + a.toFixed(2) + ')'; g.fillRect(x, b.y * H, b.s, b.s);
     });
-    if (!sk.dark) {
+    if (!sk.dark && !SCENE) {
       g.fillStyle = 'rgba(255,255,255,' + (ph === 'day' ? .7 : .35) + ')';
       [[.12, .16, 1], [.62, .3, .8], [.86, .52, .6]].forEach(function (c, j) {
         var x = ((c[0] * W + t * .006 * (j + 1)) % (W + 120)) - 60, y = c[1] * H, s = 26 * c[2];
@@ -479,6 +512,7 @@
     }
     // 별자리 — 위 숫자 줄과 아래 판 사이 가운데, 천천히 좌우로
     var hr = hero.getBoundingClientRect(), qTop = q.getBoundingClientRect().top - hr.top, top = 128, bot = qTop - (past.hidden ? 70 : 96);
+    if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
@@ -628,12 +662,79 @@
       }
     }
     var tp = full ? Q[12] : LATEST >= 0 && ITEMS[LATEST].q ? ITEMS[LATEST].q : Q[0];
+    if (SCENE) return;
     g.fillStyle = sk.hill[0];
     g.beginPath(); g.moveTo(0, H * .86); g.bezierCurveTo(W * .3, H * .79, W * .55, H * .82, W, H * .76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
     howl(g, t, W, H, [tp], st || full ? 0 : -1, qTop);
     g.fillStyle = sk.hill[1];
     g.beginPath(); g.moveTo(0, H * .91); g.bezierCurveTo(W * .35, H * .87, W * .7, H * .94, W, H * .89); g.lineTo(W, H); g.lineTo(0, H); g.fill();
   }
+
+  // ── 야외 풍경 그림·우리 개 ──
+  var SV = 1;
+  function sceneSet(kind) {
+    if (!SCENE) return;
+    var name = ph === 'day' && /^(cloudy|rain|snow)$/.test(kind || '') ? 'cloudy' : ph;
+    hero.classList.remove('day', 'cloudy', 'dusk', 'night'); hero.classList.add(name);
+    var u = 'url(icons/walk-scene/bg_' + name + '.webp?v=' + SV + ')';
+    if (sceneBg.style.backgroundImage !== u) { sceneBg.style.backgroundImage = u; sceneBgb.style.backgroundImage = u; }
+  }
+  // 견종 → 뒤에서 본 그림: 받은 견종(dogs.json)은 그 그림, 아니면 귀 모양 셋(늘어진 귀 drop · 복슬 fluff · 선 귀 prick)
+  var EAR = { jindo: 'prick', shiba: 'prick', maltese: 'drop', poodle: 'fluff', pom: 'prick', bichon: 'fluff', maltipoo: 'fluff', chihuahua: 'prick', chihuahua_long: 'prick', shihtzu: 'drop',
+    yorkie: 'prick', golden: 'drop', beagle: 'drop', corgi: 'prick', dachs: 'drop', frenchie: 'prick', husky: 'prick', schnauzer: 'drop', cocker: 'drop', bordercollie: 'drop',
+    spitz: 'prick', sheltie: 'drop', greyhound: 'drop', minpin: 'prick', bedlington: 'fluff' };
+  var LINE_NOSE = { drop: [.996, .197], fluff: [.996, .236], prick: [.997, .256] };
+  function sceneDogDraw() {
+    if (!SCENE) return;
+    var id = 'pom';
+    try { if (window.WalsonAzit) id = WalsonAzit.myDog(WalsonAzit.loadState()) || 'pom'; } catch (e) { id = 'pom'; }
+    id = String(id).replace(/_(boss|chef|house|rider|knit)\b.*$/, '');
+    if (!EAR[id]) id = (window.WalsonAzit && WalsonAzit.liveDog && WalsonAzit.liveDog(id)) || id;
+    if (!EAR[id]) { try { var pb = window.WalsonStore && WalsonStore.profile(); var gd = pb && pb.breed && WalsonAzit.dogFromBreed(pb.breed); if (gd && EAR[gd]) id = gd; } catch (e) { /* 견종 모름 */ } }   // 사진으로 그린 우리 개 — 프로필 견종으로
+    var kind = EAR[id] || 'prick';
+    function img(src, cb, fail) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = fail || function () {}; im.src = src; }
+    function fur(cb) {   // 털 색 — 견종 킁킁 컷(없으면 도감 그림)에서 가장 넓은 색 묶음의 평균
+      function go(im) {
+        var c = document.createElement('canvas'), x = c.getContext('2d'), d, i, bk = {}, best = null;
+        c.width = 64; c.height = Math.max(1, Math.round(64 * im.naturalHeight / im.naturalWidth)); x.drawImage(im, 0, 0, c.width, c.height);
+        try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return cb([255, 255, 255]); }
+        for (i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 200 || (d[i] + d[i + 1] + d[i + 2]) / 765 < .28) continue;
+          var k = (d[i] >> 5) + ',' + (d[i + 1] >> 5) + ',' + (d[i + 2] >> 5), o = bk[k] || (bk[k] = [0, 0, 0, 0]);
+          o[0] += d[i]; o[1] += d[i + 1]; o[2] += d[i + 2]; o[3]++; if (!best || o[3] > best[3]) best = o;
+        }
+        cb(best ? [best[0] / best[3], best[1] / best[3], best[2] / best[3]] : [255, 255, 255]);
+      }
+      img('icons/soft/' + id + '/pose9/sniff.webp', go, function () { img('icons/soft/dex/' + id + '.webp', go, function () { cb([255, 255, 255]); }); });
+    }
+    fetch('icons/walk-scene/dogs.json?v=' + SV).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (D) {
+      D = D || {}; var own = D[id], file = own ? id : kind, nose = own ? own.nose : LINE_NOSE[kind];
+      img('icons/walk-scene/dog_' + file + '.webp?v=' + SV, function (im) {
+        fur(function (f) {
+          var W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+          c.width = W; c.height = H; x.drawImage(im, 0, 0);
+          x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(' + f.map(Math.round).join(',') + ')'; x.fillRect(0, 0, W, H);
+          x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+          if (f[0] * .3 + f[1] * .59 + f[2] * .11 < 110) {   // 어두운 털이면 선만 밝게
+            var lc = document.createElement('canvas'), z = lc.getContext('2d'); lc.width = W; lc.height = H; z.drawImage(im, 0, 0);
+            var dd = z.getImageData(0, 0, W, H), a = dd.data;
+            for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 60) / 120)); a[i] = 214; a[i + 1] = 205; a[i + 2] = 192; }
+            z.putImageData(dd, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(lc, 0, 0);
+          }
+          sceneDog.innerHTML = ''; sceneDog.appendChild(c);
+          ['h1', 'h2', 'h3'].forEach(function (k) {
+            var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
+            h.style.left = 'calc(' + (nose[0] * 100) + '% + 4px)'; h.style.top = 'calc(' + (nose[1] * 100) + '% - 18px)';
+            h.innerHTML = '<path d="M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4"/>'; sceneDog.appendChild(h);
+          });
+          var t = document.createElement('div'); t.className = 'kk';
+          t.style.left = 'calc(' + (nose[0] * 100) + '% + 6px)'; t.style.top = 'calc(' + (nose[1] * 100) + '% - 44px)';
+          t.innerHTML = '<span>킁</span><span>킁</span><span>킁</span>'; sceneDog.appendChild(t);
+        });
+      });
+    });
+  }
+  if (SCENE) { var wc = window.WalsonWeather && WalsonWeather.cached(); sceneSet(wc && wc.kind); sceneDogDraw(); }
 
   // ── 움직임: 화면에 보이고 서랍이 닫혀 있을 때만 ──
   var raf = 0;
