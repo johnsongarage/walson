@@ -43,7 +43,7 @@
   //   ③ 별자리 그림(icons/walk-home/fig — 견종 도트 머리에서 뽑은 선 그림, _dev/constellation-figure.py)을 흐리게 깔아 개로 읽히게
   //   ④ 8일 완성 = 그림이 밝아지고 이름표, 그 뒤 더 걸은 날도 별 하나씩(별자리 둘레) · 15일 금빛 · 25일 은하수
   //   ⑤ 별 크기 = 걸은 분, 색 = 시간대(walk-stars.js todOf), 가장 최근 별은 숨 쉬듯 ⑥ 지난달 별자리 줄 ⑦ 완성되면 우리 개가 별자리를 보고 아우 → 별자리가 답함
-  var DAYS = S.DAYS || 8, GOAL = S.GOAL || 15, full = !!m.full, borum = !!m.borum, galaxy = !!m.milky;
+  var DAYS = S.DAYS || 8, GOAL = m.goal || S.GOAL || 15, full = !!m.full, borum = !!m.borum, galaxy = !!m.milky;
   function dayOfJ(j) { return Math.floor(j * DAYS / GOAL); }
   var MAJOR = P.map(function (p, j) { return j === 0 || dayOfJ(j) !== dayOfJ(j - 1); });
   var EXTRA = [], NEAR = [], seenD = {};
@@ -205,7 +205,7 @@
       // 그 달 모양(달마다 바뀌는 별자리 — 12/14)
       var P = S.shapePoints(dog, it.ym), EDGES = S.shapeEdges(dog, it.ym), PATHS = S.shapePaths ? S.shapePaths(dog, it.ym) : null, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
       P.forEach(function (p) { bx0 = Math.min(bx0, p.x); by0 = Math.min(by0, p.y); bx1 = Math.max(bx1, p.x); by1 = Math.max(by1, p.y); });
-      var k2 = Math.min(32 / (bx1 - bx0), 26 / (by1 - by0)), ox = 20 - (bx0 + bx1) / 2 * k2, oy = 17 - (by0 + by1) / 2 * k2, n = Math.min(it.m.stars.length, GOAL);
+      var k2 = Math.min(32 / (bx1 - bx0), 26 / (by1 - by0)), ox = 20 - (bx0 + bx1) / 2 * k2, oy = 17 - (by0 + by1) / 2 * k2, n = Math.min(it.m.stars.length, P.length);
       var col = it.m.full ? (it.m.borum ? '255,214,120' : '255,232,170') : (sk.dark ? '236,232,214' : '255,255,255');
       EDGES.forEach(function (e) {
         var on = e[0] < n && e[1] < n; x.strokeStyle = 'rgba(' + col + ',' + (on ? .6 : .16) + ')'; x.lineWidth = on ? .8 : .6;
