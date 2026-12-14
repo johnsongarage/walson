@@ -21,15 +21,22 @@
   /* 우리 개 — 왼쪽 아래, 몸은 버튼 판 뒤로 */
   /* 길 끝(소실점)을 가리지 않게 작게 — 귀·주둥이만 버튼 판 위로 */
   .dog { position: absolute; left: 0; width: min(32vw, 136px); bottom: calc(env(safe-area-inset-bottom, 0px) + 158px); }
-  .dog canvas, .dog img { display: block; width: 100%; height: auto; transform-origin: 15% 100%; animation: sniff 4.6s ease-in-out infinite; }
-  .dog .huff { position: absolute; width: 30px; height: 30px; animation: huff 4.6s ease-out infinite; }
+  /* 킁킁킁 — 5초마다 한 번, 코를 빠르게 세 번 까딱이며 코끝에 숨 선·"킁킁킁" 글자가 하나씩 (12/14 가르시아 "코로 킁킁 · 킁킁킁 거리는 효과를 5초마다 한 번씩") */
+  .dog canvas, .dog img { display: block; width: 100%; height: auto; transform-origin: 15% 100%; animation: sniff 5s ease-in-out infinite; }
+  .dog .huff { position: absolute; width: 30px; height: 30px; opacity: 0; animation: huff 5s ease-out infinite; }
+  .dog .huff.h2 { animation-delay: .3s; } .dog .huff.h3 { animation-delay: .6s; }
   .dog .huff path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+  .dog .kk { position: absolute; white-space: nowrap; font-size: 14px; font-weight: 800; color: var(--ink); letter-spacing: .02em; text-shadow: 0 0 6px var(--glass), 0 0 2px var(--glass); }
+  .dog .kk span { display: inline-block; opacity: 0; animation: kk 5s ease-out infinite; }
+  .dog .kk span:nth-child(2) { animation-delay: .3s; } .dog .kk span:nth-child(3) { animation-delay: .6s; }
   .scene.night .dog canvas { filter: brightness(.74) saturate(.9); }
   .scene.dusk .dog canvas { filter: brightness(.95) sepia(.18); }
   .scene.cloudy .dog canvas { filter: brightness(.95) saturate(.85); }
-  @keyframes sniff { 0%, 62%, 100% { transform: rotate(0) translateY(0); } 68% { transform: rotate(2.5deg) translateY(3px); } 74% { transform: rotate(.4deg); } 80% { transform: rotate(2.5deg) translateY(3px); } 88% { transform: rotate(0); } }
-  @keyframes huff { 0%, 64%, 100% { opacity: 0; transform: translate(0, 0); } 70% { opacity: .9; } 84% { opacity: .9; transform: translate(4px, -3px); } 92% { opacity: 0; transform: translate(7px, -5px); } }
-  @media (prefers-reduced-motion: reduce) { .dog canvas, .dog img, .dog .huff { animation: none; } .dog .huff { opacity: .8; } }
+  /* 코가 앞으로 살짝 내려갔다 오기 세 번(0.3초 간격) — 나머지 4초는 가만히 */
+  @keyframes sniff { 0%, 18%, 100% { transform: rotate(0) translateY(0); } 3% { transform: rotate(1.8deg) translateY(2px); } 6% { transform: rotate(0); } 9% { transform: rotate(1.8deg) translateY(2px); } 12% { transform: rotate(0); } 15% { transform: rotate(1.8deg) translateY(2px); } }
+  @keyframes huff { 0% { opacity: 0; transform: translate(0, 0); } 2% { opacity: .9; } 8% { opacity: 0; transform: translate(6px, -3px); } 100% { opacity: 0; } }
+  @keyframes kk { 0% { opacity: 0; transform: translateY(4px) scale(.7); } 3% { opacity: 1; transform: translateY(0) scale(1.1); } 5% { transform: scale(1); } 26% { opacity: 1; } 32%, 100% { opacity: 0; transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .dog canvas, .dog img, .dog .huff, .dog .kk span { animation: none; } .dog .huff.h1, .dog .kk span { opacity: .8; } }
 
   /* 위 — 탭 이름 · 이 달 별 · 날씨 */
   .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px 0; display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; }
@@ -177,10 +184,16 @@
     });
   }
   function huffAt(box, fx, fy) {
-    var h = document.createElementNS(NS, 'svg'); h.setAttribute('class', 'huff'); h.setAttribute('viewBox', '0 0 30 30');
-    h.style.left = 'calc(' + (fx * 100) + '% + 4px)'; h.style.top = 'calc(' + (fy * 100) + '% - 18px)';
-    el('path', { d: 'M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4' }, h);
-    box.appendChild(h);
+    ['h1', 'h2', 'h3'].forEach(function (k) {
+      var h = document.createElementNS(NS, 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
+      h.style.left = 'calc(' + (fx * 100) + '% + 4px)'; h.style.top = 'calc(' + (fy * 100) + '% - 18px)';
+      el('path', { d: 'M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4' }, h);
+      box.appendChild(h);
+    });
+    var t = document.createElement('div'); t.className = 'kk'; t.setAttribute('aria-hidden', 'true');
+    t.style.left = 'calc(' + (fx * 100) + '% + 6px)'; t.style.top = 'calc(' + (fy * 100) + '% - 44px)';
+    t.innerHTML = '<span>킁</span><span>킁</span><span>킁</span>';
+    box.appendChild(t);
   }
   function drawDog() {
     var box = $('dog'), b = BREEDS.filter(function (x) { return x[0] === st.breed; })[0], kind = b[2], mode = st.mode, id = st.breed, tok = {};
