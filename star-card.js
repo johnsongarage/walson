@@ -138,7 +138,7 @@
       var g = c.getContext('2d'), m = info.m;
       // 하늘 + 이 달 별자리(위쪽 칸)
       var box = bare ? { x: 220, y: 60, w: 640, h: 340 } : { x: 250, y: 150, w: 580, h: 430 };
-      var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), stars: m.stars, over: m.over, milky: m.milky, moon: m.moon, fresh: 0 }, box);
+      var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), ym: m.ym, stars: m.stars, over: m.over, milky: m.milky, moon: m.moon, fresh: 0 }, box);
       sky.draw(g, 1200);
       g.setTransform(1, 0, 0, 1, 0, 0);
       // 오늘 별 — 시간대 색 빛무리
@@ -260,7 +260,7 @@
       var g = c.getContext('2d'), m = St.month(WalsonStore.walks(), ym), mon = Number(ym.slice(5, 7)) + '월';
       // 별자리 크게(위쪽 절반)
       var box = { x: 170, y: 210, w: 740, h: 620 };
-      var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: 0 }, box);
+      var sky = new St.Sky(W, H, 2.6, { dog: St.dogId(), ym: m.ym, stars: m.stars, over: m.over, milky: m.milky, borum: m.borum, moon: m.moon, fresh: 0 }, box);
       sky.draw(g, 1600);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';

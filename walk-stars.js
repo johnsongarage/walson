@@ -293,7 +293,23 @@
     edges.push([eyeJ, be]); paths.push(null);
     return { id: id, pts: pts, names: names, edges: edges, paths: paths };
   }
-  function newShape(id) {
+  // 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 규칙 ②): 2026년 12월 = 산책 가자부터 달마다 다음 모양,
+  //   열두 달이면 처음으로. 그 전 달은 모두 산책 가자. 산책 가자가 아닌 달은 견종 카툰 동작 컷(물건은 소품 그림)을 휴대폰에서 재서(dog-constellation.js themed),
+  //   아직 안 쟀으면 그 화면은 산책 가자 모양으로 대신하고 조금 뒤 재 둠(이번 달·다음 달은 미리). 사진으로 그린 우리 개는 산책 가자 달만 우리 개 그림
+  var THEME_START = 2026 * 12 + 11;   // 2026-12
+  var THEMES = ['walk', 'sleep', 'sit', 'sniff', 'jump', 'bow', 'belly', 'copter', 'lie', 'beg', 'bone', 'house'];
+  var THEME_NAME = { walk: '산책 가자', sleep: '쿨쿨', sit: '앉아', sniff: '킁킁', jump: '폴짝', bow: '놀자!', belly: '배 보여 주기', copter: '꼬리콥터', lie: '엎드려', beg: '손 주세요', bone: '뼈다귀', house: '개집' };
+  function themeOf(ym) {
+    ym = ym || ymOf(new Date());
+    var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 - THEME_START;
+    return n < 0 ? 'walk' : THEMES[n % THEMES.length];
+  }
+  function newShape(id, ym) {
+    var th = themeOf(ym);
+    if (th !== 'walk' && window.WalsonDogStars && WalsonDogStars.themed) {
+      var key = WalsonDogStars.themeKey(th, id), t = WalsonDogStars.themed(key);
+      if (t) { var tk = 't:' + key; return SHAPE_MEMO[tk] || (SHAPE_MEMO[tk] = outlineShape(tk, t, (window.WALSON_CONST_EDIT || {})[key])); }
+    }
     if (id === dogId() && ownSky() && window.WalsonDogStars) {
       var m = WalsonDogStars.mine();
       if (m) { if (m.c && m.k) { var mk = 'me:' + m.at; return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape('me', m, null)); } return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
@@ -306,6 +322,15 @@
     }
     return null;
   }
+  // 이번 달·다음 달 모양을 미리 재 둠(달이 바뀐 첫날에도 그 달 모양으로 열리게) — 화면이 뜨고 조금 뒤 쉬는 틈에
+  setTimeout(function () {
+    var go = function () {
+      if (!window.WalsonDogStars || !WalsonDogStars.warm) return;
+      var d = new Date(), nx = new Date(d.getFullYear(), d.getMonth() + 1, 1), id = dogId();
+      WalsonDogStars.warm([ymOf(d), ymOf(nx)].map(function (ym) { var th = themeOf(ym); return th === 'walk' ? null : WalsonDogStars.themeKey(th, id); }));
+    };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go();
+  }, 3500);
   // 꺾인 선 그리기(prog 0~1만큼 앞에서부터) — 윤곽 따라가는 선을 그리는 곳 모두 씀
   function strokePoly(g, pl, prog) {
     if (!pl || pl.length < 2) return;
@@ -316,21 +341,21 @@
     g.stroke();
   }
   // 별 사이 선의 윤곽 점(그림 단위) — shapeEdges와 같은 차례, 곧은 줄이면 null
-  function shapePaths(id) { var n = newShape(id); return n && n.paths ? n.paths : null; }
+  function shapePaths(id, ym) { var n = newShape(id, ym); return n && n.paths ? n.paths : null; }
   // 별자리 윤곽 그림 주소(Promise) — 새 모양이면 그 그림, 아니면 예전 선 그림
-  function figUrl(id) {
-    var n = newShape(id);
+  function figUrl(id, ym) {
+    var n = newShape(id, ym);
     if (n && window.WalsonDogStars) return WalsonDogStars.figUrl(n.id);
     return Promise.resolve('icons/walk-home/fig/' + id + '.png?v=1');
   }
-  function shapePoints(id) {
-    var n = newShape(id);
+  function shapePoints(id, ym) {
+    var n = newShape(id, ym);
     if (n) return n.pts.map(function (p, i) { var eye = n.names[i].indexOf('eye') === 0; return { x: p[0], y: p[1], eye: eye, outline: !eye }; });
     var d = DOGS[id] || DOGS.pom;
     return d.line.concat([d.face[2], d.face[0], d.face[1]]).map(function (p, i) { return { x: p[0], y: p[1], eye: i >= 13, outline: i < 12 }; });
   }
-  function shapeEdges(id) {
-    var n = newShape(id);
+  function shapeEdges(id, ym) {
+    var n = newShape(id, ym);
     if (n) return n.edges.map(function (e) { return [e[0], e[1]]; });
     var d = DOGS[id] || DOGS.pom, e = [];
     for (var k = 1; k < d.line.length; k++) e.push([k - 1, k]);
@@ -411,13 +436,13 @@
   function Sky(w, h, u, st, box) {
     var bg = document.createElement('canvas'); bg.width = w; bg.height = h;
     paintNight(bg.getContext('2d'), w, h, u, 7, { milky: st.milky, moon: st.moon });
-    var pts = shapePoints(st.dog), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    var sym = st.ym || (st.m && st.m.ym), pts = shapePoints(st.dog, sym), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
     var bx = box || { x: w * 0.16, y: h * 0.17, w: w * 0.68, h: h * 0.7 };   // 별자리 놓을 칸(공유 그림은 오른쪽에)
     var s = Math.min(bx.w / Math.max(1, x1 - x0), bx.h / Math.max(1, y1 - y0));
     var ox = bx.x + (bx.w - (x1 - x0) * s) / 2 - x0 * s, oy = bx.y + (bx.h - (y1 - y0) * s) / 2 - y0 * s;
     var P = pts.map(function (p) { return { x: ox + p.x * s, y: oy + p.y * s, eye: p.eye, outline: p.outline }; });
-    var E = shapeEdges(st.dog), PA0 = shapePaths(st.dog);
+    var E = shapeEdges(st.dog, sym), PA0 = shapePaths(st.dog, sym);
     // 선마다 화면 점(작은 번호 별 → 큰 번호 별 차례 — 새 별 쪽으로 자람)
     var PL = E.map(function (e, i) {
       var raw = PA0 && PA0[i], pl = raw ? raw.map(function (q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }) : [P[e[0]], P[e[1]]];
@@ -812,7 +837,7 @@
     // 방이 있으면: 하늘(위 590) → 방(가로 꽉) → 홍보 두 줄·주소. 없으면 하늘을 크게. 별자리는 오른쪽, 제목은 왼쪽 아래(겹치지 않게)
     var skyH = room ? 590 : 1010;
     var box = room ? { x: W * 0.42, y: skyH * 0.2, w: W * 0.46, h: skyH * 0.72 } : null;
-    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
+    var sky = new Sky(W, skyH, 2.6, { dog: st.dog, ym: m.ym, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
     sky.draw(g, 1200);
     g.setTransform(1, 0, 0, 1, 0, 0);
     var font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -846,6 +871,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id) { return !!newShape(id); }, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

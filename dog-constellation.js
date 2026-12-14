@@ -325,13 +325,59 @@
   // 별 자리가 없거나 그림이 바뀌었으면 잼 — 새로 쟀으면 true
   function ensure() { if (mine() || !srcMine()) return Promise.resolve(false); return measureMine().then((sh) => !!sh); }
   // 윤곽 그림 주소: 견종은 받아 둔 그림, 우리 개는 이 휴대폰에서 만든 그림
-  function figUrl(id) {
+  let figUrl = function (id) {
     if (id === 'me') return measureMine().then((sh) => (sh ? sh.fig.toDataURL('image/png') : null));
     const D = window.WALSON_DOG_STARS;
     return Promise.resolve(D && D[id] ? 'icons/walk-home/fig2/' + id + '.webp?v=' + (D._v || 1) : null);
   }
 
-  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, FIG_S, NAMES, NAMES_F };
+  // ── 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 constellation-variety-sian.html 규칙 ②) ──
+  // 열쇠 = '동작:견종'(물건은 '물건:-') — 시안 [점 편집] 열쇠와 같음. 그림은 견종 카툰 동작 컷(물건은 소품 그림)을 이 휴대폰에서 재서
+  // 별 자리는 walson_dog_stars_t에 두고(그림이 같으니 한 번만), 윤곽 그림은 열 때마다 다시 만듦. 고르는 차례(어느 달 무엇)는 walk-stars.js THEMES
+  const THING = { bone: 'icons/azit-hd/toy_bone.webp', house: 'icons/soft/fix2/house_roof.webp', bowl: 'icons/soft/items/feeder.webp', bed: 'icons/soft/items/bed.webp', chicken: 'icons/azit-hd/toy_chicken.webp', ball: 'icons/azit-hd/ball_tennis.webp' };
+  const POSE = { lie: 'pose9/lie', sleep: 'pose9/sleep', bow: 'pose9/bow', sniff: 'pose9/sniff', belly: 'pose9/belly', beg: 'pose9/beg', copter: 'copter/fly1', jump: 'copter/jump' };
+  const KEYT = 'walson_dog_stars_t', TV = 1;
+  function themeKey(theme, breed) { return THING[theme] ? theme + ':-' : theme + ':' + breed; }
+  function themeSrc(key) {
+    const [t, b] = key.split(':');
+    if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
+    if (t === 'sit') return { url: 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline' };
+    if (POSE[t]) return { url: 'icons/soft/' + b + '/' + POSE[t] + '.webp', mode: 'outline' };
+    return null;
+  }
+  function tCache() { try { const c = JSON.parse(localStorage.getItem(KEYT) || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+  const tMemo = {};
+  function measureTheme(key) {
+    if (tMemo[key]) return tMemo[key];
+    const s = themeSrc(key); if (!s) return Promise.resolve(null);
+    const p = loadImg(s.url).then((im) => {
+      const sh = shapeOf(analyze(im, s));
+      if (sh.c && sh.k) try { const c = tCache(); c[key] = { v: TV, pts: sh.pts, c: sh.c, k: sh.k, m: sh.m }; localStorage.setItem(KEYT, JSON.stringify(c)); } catch (e) {}
+      return sh;
+    }).catch(() => null);
+    tMemo[key] = p;
+    p.then((sh) => { if (!sh) delete tMemo[key]; });
+    return p;
+  }
+  // 재 둔 별 자리(없으면 null — 부르는 쪽은 산책 가자 모양으로 대신하고, 조금 뒤 재 둠)
+  function themed(key) {
+    const c = tCache()[key];
+    if (c && c.v === TV && Array.isArray(c.pts) && c.pts.length === 15 && c.c && c.k) return c;
+    if (themeSrc(key)) setTimeout(() => measureTheme(key), 2500);
+    return null;
+  }
+  // 미리 재 두기(이번 달·다음 달) — 차례로 하나씩
+  function warm(keys) {
+    const c = tCache(), todo = keys.filter((k) => k && !(c[k] && c[k].v === TV) && themeSrc(k));
+    todo.reduce((p, k) => p.then(() => measureTheme(k)), Promise.resolve());
+  }
+  const figUrl0 = figUrl;
+  figUrl = function (id) {
+    if (typeof id === 'string' && id.indexOf('t:') === 0) return measureTheme(id.slice(2)).then((sh) => (sh ? sh.fig.toDataURL('image/png') : null));
+    return figUrl0(id);
+  };
+
+  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, FIG_S, NAMES, NAMES_F };
   // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
   setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 })();

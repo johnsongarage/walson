@@ -33,7 +33,7 @@
   var ph = (location.search.match(/[?&]sky=(dawn|day|golden|sunset|dusk|night)\b/) || [])[1] || phaseNow(), sk = SKY[ph];
 
   // ── 이 달 별 ──
-  var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog), EDGES = S.shapeEdges(dog), PATHS = S.shapePaths ? S.shapePaths(dog) : null, st = m.stars.length, days = m.days;
+  var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog, m.ym), EDGES = S.shapeEdges(dog, m.ym), PATHS = S.shapePaths ? S.shapePaths(dog, m.ym) : null, st = m.stars.length, days = m.days;
   var walkedToday = (window.WalsonStore ? WalsonStore.walks() : []).some(function (w) { return w && w.date === today; });
   var DEPTH = [0, 2, 4, 9, 9, 3, 3, 9, 9, 4, 2, 0, -8, -5, -5];
   var bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
@@ -63,9 +63,9 @@
   ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
   var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
-  if (S.figUrl) S.figUrl(dog).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
+  if (S.figUrl) S.figUrl(dog, m.ym).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
   // 12/13 온몸 옆모습 별자리(dog-constellation.js): 빛 번짐까지 구운 윤곽 — 별이 켜질수록 밝아지고 완성하면 환하게(시안 dog-constellation-sian.html)
-  var NEWFIG = !!(S.shapeNew && S.shapeNew(dog));
+  var NEWFIG = !!(S.shapeNew && S.shapeNew(dog, m.ym));
   var REVEAL = false;   // 별자리를 처음 완성한 걸 보는 순간 — 그 달 한 번
   if (full) try { REVEAL = localStorage.getItem('walson_wsh_full') !== m.ym; localStorage.setItem('walson_wsh_full', m.ym); } catch (e) { REVEAL = false; }
   var LINE_N = P.filter(function (p) { return p.outline; }).length;
@@ -202,6 +202,9 @@
       b2.setAttribute('aria-label', it.mo + '월 별자리 — 걸은 날 ' + it.m.days + '일' + (it.m.full ? ', 완성' : ''));
       var c2 = document.createElement('canvas'); c2.width = 40 * dpr; c2.height = 34 * dpr; c2.setAttribute('aria-hidden', 'true');
       var x = c2.getContext('2d'); x.scale(dpr, dpr);
+      // 그 달 모양(달마다 바뀌는 별자리 — 12/14)
+      var P = S.shapePoints(dog, it.ym), EDGES = S.shapeEdges(dog, it.ym), PATHS = S.shapePaths ? S.shapePaths(dog, it.ym) : null, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      P.forEach(function (p) { bx0 = Math.min(bx0, p.x); by0 = Math.min(by0, p.y); bx1 = Math.max(bx1, p.x); by1 = Math.max(by1, p.y); });
       var k2 = Math.min(32 / (bx1 - bx0), 26 / (by1 - by0)), ox = 20 - (bx0 + bx1) / 2 * k2, oy = 17 - (by0 + by1) / 2 * k2, n = Math.min(it.m.stars.length, GOAL);
       var col = it.m.full ? (it.m.borum ? '255,214,120' : '255,232,170') : (sk.dark ? '236,232,214' : '255,255,255');
       EDGES.forEach(function (e) {

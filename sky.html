@@ -391,12 +391,12 @@
 <script src="dog-anchor.js?v=3"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=1"></script>
-<script src="dog-constellation.js?v=7"></script>
-<script src="walk-stars.js?v=35"></script>
+<script src="dog-constellation.js?v=8"></script>
+<script src="walk-stars.js?v=36"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
-<script src="star-card.js?v=10"></script>
+<script src="star-card.js?v=11"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="walk-edit.js?v=11"></script>
 <script src="walk-map.js?v=3"></script>
@@ -1342,7 +1342,6 @@ function start3d(renderer) {
   // 달마다 별자리(sky.html과 같음) — 그날 별에 고리를 걸려고 점 자리(P)를 남겨 둔다
   const RADIUS = 120, groups = [];
   const lineCol = new THREE.Color(0xbfd0ff), liveCol = new THREE.Color(0xffe2a8), eyeCol = [1, 0.93, 0.76];
-  const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog), paths = S.shapePaths ? S.shapePaths(D.dog) : null;   // paths: 윤곽 따라가는 선(새 별자리)
   // 글자 사이를 벌려 가운데에 쓴다(캔버스 letterSpacing이 없는 브라우저도 같게). 512 칸을 넘으면 옆으로만 줄인다(긴 강아지 이름)
   function spaced(g, t, x, y, ls) {
     const ch = Array.from(t), ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, w) => a + w, 0) + (ls || 0) * (ch.length - 1), k = Math.min(1, 480 / Math.max(1, tot));
@@ -1370,8 +1369,16 @@ function start3d(renderer) {
   })();
   // 견종 선 그림(icons/walk-home/fig — _dev/constellation-figure.py, 별 자리와 같은 그림 점 좌표, 1점 = 6픽셀): 완성 전엔 아주 흐리게, 완성하면 밝게
   // 12/13 온몸 옆모습 별자리(dog-constellation.js — 빛 번짐까지 구운 윤곽, 우리 개 그림이면 이 휴대폰에서 만듦) — 주소는 S.figUrl
-  const FIG_S = 6, NEWFIG = !!(S.shapeNew && S.shapeNew(D.dog)), figTex = new THREE.Texture();
-  (S.figUrl ? S.figUrl(D.dog) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { figTex.image = tx.image; figTex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.addFig) g.userData.addFig(figTex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
+  // 12/14 달마다 바뀌는 별자리(walk-stars.js themeOf) — 달마다 그 달 모양(별 자리·선·윤곽 그림), 같은 모양은 한 번만 만듦
+  //   paths: 윤곽 따라가는 선(새 별자리)
+  const FIG_S = 6, SHAPES = {};
+  function shapeFor(ym) {
+    const th = S.themeOf ? S.themeOf(ym) : 'walk';
+    if (SHAPES[th]) return SHAPES[th];
+    const o = SHAPES[th] = { th, pts: S.shapePoints(D.dog, ym), edges: S.shapeEdges(D.dog, ym), paths: S.shapePaths ? S.shapePaths(D.dog, ym) : null, newfig: !!(S.shapeNew && S.shapeNew(D.dog, ym)), tex: new THREE.Texture() };
+    (S.figUrl ? S.figUrl(D.dog, ym) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { o.tex.image = tx.image; o.tex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.th === th && g.userData.addFig) g.userData.addFig(o.tex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
+    return o;
+  }
   let figK = 1;   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
   const breathers = [];   // 이 달 가장 최근 별 — 숨 쉬듯
   const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
@@ -1388,6 +1395,7 @@ function start3d(renderer) {
   }
   const isMajor = (k) => k === 0 || Math.floor(k * S.DAYS / GOAL) !== Math.floor((k - 1) * S.DAYS / GOAL);   // 걸은 날마다 첫 점 = 큰 별(하루 둘째 점은 작은 이음 별)
   function buildMonth(md) {
+    const SH = shapeFor(md.ym), pts = SH.pts, edges = SH.edges, paths = SH.paths, NEWFIG = SH.newfig, figTex = SH.tex;
     const inf = info(md), { n, done, live, sleeping } = inf, borum = !!(md.m && md.m.borum);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach((s) => { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); });
@@ -1488,7 +1496,7 @@ function start3d(renderer) {
     const back = md.back, az = THREE.MathUtils.degToRad(-back * 30), el = THREE.MathUtils.degToRad(back === 0 ? 26 : back % 2 ? 36 : 18);
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
-    g.userData.md = md; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
+    g.userData.md = md; g.userData.th = SH.th; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
     // 견종 선 그림 — 그림이 오면 붙임(완성 전 흐리게 · 완성 밝게 · 15일 금빛 · 잠든 달은 아주 옅게)
     g.userData.addFig = (tx) => {
       if (g.userData.fig || !tx.image || !tx.image.width) return;
