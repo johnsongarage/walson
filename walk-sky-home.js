@@ -174,8 +174,9 @@
     '@keyframes wshTilt{0%,30%,100%{transform:none}40%,62%{transform:rotate(-7deg)}72%{transform:none}}' +
     '@keyframes wshBreath{0%,100%{transform:none}50%{transform:scale(1.025,.985)}}' +
     '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
-    '.wsh-dog.front{left:50%;translate:-50% 0;}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
-    '.wsh-dog.front.lying{transform:translateY(-38px);transition:transform .3s;}' +
+    '.wsh-dog.front{left:50%;translate:-50% 0;transition:left .45s ease,translate .45s ease;}.wsh-dog.front.side{left:7vw;translate:0 0;}' +
+    '@media (min-aspect-ratio:3/5){.wsh-dog.front.side{left:7%;}}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
+    '.wsh-dog.front.lying,.wsh-dog.front.side{transform:translateY(-38px);transition:transform .3s,left .45s ease,translate .45s ease;}' +
     '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
     '@keyframes wshZz{0%{opacity:0;transform:translateY(6px)}25%{opacity:.9}80%{opacity:0;transform:translateY(-16px)}100%{opacity:0}}' +
@@ -836,8 +837,11 @@
   //   잠은 뺌(같은 날 가르시아 "밤에 거리를 보여 주는데 자고 있는 게 안 맞아" — 밤 산책 가는 사람도 있음)
   //   견종 카툰은 자세 그림(icons/soft/<견종>/pose9), 사진으로 그린 우리 개는 한 장 그대로 움직임만 상황마다. 톡 = 폴짝 + 같은 상황의 다른 자세.
   //   시험 ?dogstate=beg|wait|rest
-  var FPOSE = { beg: ['beg', 'bow', 'dex'], wait: ['dex', 'stand'], rest: ['lie', 'dex'] };
-  var FCROP = { dex: .66, beg: .7, stand: .66, bow: .86, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
+  //   12/14 가르시아 "정면은 가운데 · 한 번 누르면 나오는 자세는 왼쪽 길가에서 길 끝을 바라보게": 정면 자세(FPOSE)는 가운데,
+  //   톡하면 옆 자세(FSIDE — 오른쪽 길을 보는 그림)로 왼쪽 길가에, 다시 톡하면 정면으로
+  var FPOSE = { beg: ['beg', 'dex'], wait: ['dex'], rest: ['lie', 'dex'] };
+  var FSIDE = { beg: ['stand', 'bow'], wait: ['stand'], rest: ['stand'] };
+  var FCROP = { dex: .66, beg: .7, stand: .86, bow: .9, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
   function frontState() {
     var q = location.search.match(/[?&]dogstate=(beg|wait|rest)\b/); if (q) return q[1];
     var h = now.getHours();
@@ -851,7 +855,7 @@
       if (st && st.dogPhoto && st.photoDog) { var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); one = (art && art.png) || st.photoDog.png; }
     } catch (e) { one = null; }
     var dex = (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp';
-    var list = one ? ['one'] : FPOSE[state].slice(), at = Math.floor(Math.random() * list.length), cache = {};
+    var list = one ? ['one'] : FPOSE[state].slice(), side = one ? [] : FSIDE[state].slice(), at = Math.floor(Math.random() * list.length), sat = -1, onSide = false, cache = {};
     function srcOf(k) { return k === 'one' ? one : k === 'dex' ? dex : 'icons/soft/' + id + '/pose9/' + k + '.webp'; }
     function build(k, im) {   // 둘레 빈 칸을 잘라 내고 위쪽만
       var W = im.naturalWidth, H = im.naturalHeight, t = document.createElement('canvas'), z = t.getContext('2d'), bx = [W, H, 0, 0];
@@ -877,8 +881,8 @@
     function show(k, first) {
       load(k, function (o) {
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
-        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep');
-        var lk = (k === 'lie' || k === 'sleep') ? .78 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
+        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', side.indexOf(k) >= 0);
+        var lk = (k === 'lie' || k === 'sleep') ? .78 : side.indexOf(k) >= 0 ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
@@ -897,7 +901,10 @@
     }
     sceneDog.onclick = function () {   // 톡 — 폴짝 + 다른 자세
       sceneDog.classList.remove('hop'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
-      if (list.length > 1) { at = (at + 1) % list.length; setTimeout(function () { show(list[at]); }, REDUCE ? 0 : 180); }
+      var nx;
+      if (side.length && !onSide) { onSide = true; sat = (sat + 1) % side.length; nx = side[sat]; }
+      else if (list.length > 1 || onSide) { if (!onSide) at = (at + 1) % list.length; else if (list.length > 1) at = (at + 1) % list.length; onSide = false; nx = list[at]; }
+      if (nx) setTimeout(function () { show(nx); }, REDUCE ? 0 : 180);
     };
     show(list[at], true);
   }
