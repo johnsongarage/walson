@@ -12,6 +12,8 @@
      네모가 없는 동작(앉아·손 주세요·엎드려)은 얼굴 자리를 저절로 잡음(자동) — 여기서 네모를 그리면 그 견종·동작만 네모로.
      그림 위를 끌면 네모를 새로 그림 · 네모 안을 끌면 옮김 · 모서리를 끌면 크기. 오른쪽은 그 네모로 만든 별자리.
      [앱에 바로 보기] = 이 기기 초안(walson_const_box_draft — 운영자 토큰 있는 기기만 앱이 읽음) · [저장소에 저장] = constellation-box-data.js.
+     [눈·코](12/14 가르시아 "눈·코 점도 시안에서 고칠 수 있게 해줘"): 노란 점 = 코, 하늘색 = 눈. 점을 끌어 옮기고, 빈 데를 누르면 코(없으면) → 눈(둘까지),
+     점을 두 번 누르면 뺌. 고친 견종은 그 자리 그대로(자동 다듬기 없음) — [눈·코 자동]이면 다시 저절로. 견종마다만(동작 기본 없음), 값은 같은 파일 face.
      이 화면은 저장 말고는 아무것도 보내지 않는다. */
   :root { --bg: #fffdfd; --panel: #fff; --ink: #222; --soft: #666; --line: #e5dcd6; --accent: #33427a; }
   * { box-sizing: border-box; }
@@ -31,11 +33,14 @@
   .pair canvas { width: 100%; height: auto; display: block; }
   .pic { background: #efe6da; touch-action: none; cursor: crosshair; }
   .sky { background: #0b1230; }
-  .foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; }
+  .foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; flex-wrap: wrap; }
+  .foot .tag, .foot button { white-space: nowrap; }
   .foot b { flex: 1; }
   .tag { font-size: 13px; font-weight: 800; }
   .tag.breed { color: #36c; } .tag.pose { color: #2a6; } .tag.auto { color: #999; }
   .foot button { font-size: 13px; padding: 2px 6px; border-width: 1px; }
+  .tag.face { color: #c70; margin-left: 4px; }
+  body.fm .pic { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -43,6 +48,11 @@
   <h1>별자리 볼 범위</h1>
   <p class="sub">달마다 바뀌는 우리 개 별자리(상반신)가 그림에서 볼 네모. 그림 위를 끌어 네모를 그리고, 안을 끌면 옮기고, 모서리를 끌면 크기를 바꿔요. 오른쪽이 그 네모로 만든 별자리예요.</p>
   <div class="row" id="poses"></div>
+  <div class="row">
+    <button id="e-box" class="on">네모</button>
+    <button id="e-face">눈·코</button>
+    <span class="msg" id="edit-note"></span>
+  </div>
   <div class="row">
     <button id="m-breed" class="on">이 견종만 고치기</button>
     <button id="m-pose">동작 기본 고치기</button>
@@ -58,8 +68,8 @@
 </div>
 <script src="dog-anchor-data.js?v=13"></script>
 <script src="dog-anchor.js?v=4"></script>
-<script src="constellation-box-data.js?v=1"></script>
-<script src="dog-constellation.js?v=10"></script>
+<script src="constellation-box-data.js?v=2"></script>
+<script src="dog-constellation.js?v=11"></script>
 <script src="spot-github.js"></script>
 <script>
 (function () {
@@ -67,18 +77,21 @@
   var BREEDS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound', 'husky', 'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];
   var THEMES = [['sit', '앉아'], ['walk', '산책 가자'], ['beg', '손 주세요'], ['bow', '놀자!'], ['lie', '엎드려']];
   var DRAFT = 'walson_const_box_draft', DS = WalsonDogStars, CUT = DS.CUT;
-  var base = window.WALSON_CONST_BOX || { v: 1, pose: {}, breed: {} };
-  var W = { pose: Object.assign({}, base.pose), breed: Object.assign({}, base.breed) };   // 지금 고치는 판(저장소 값 + 이 기기 초안)
+  var base = window.WALSON_CONST_BOX || { v: 1, pose: {}, breed: {}, face: {} };
+  var KS = ['pose', 'breed', 'face'];
+  function fresh() { return { pose: Object.assign({}, base.pose), breed: Object.assign({}, base.breed), face: Object.assign({}, base.face || {}) }; }
+  var W = fresh();   // 지금 고치는 판(저장소 값 + 이 기기 초안)
   try {
     var dr = JSON.parse(localStorage.getItem(DRAFT) || 'null');
-    if (dr) { Object.keys(dr.pose || {}).forEach(function (k) { if (dr.pose[k]) W.pose[k] = dr.pose[k]; else delete W.pose[k]; }); Object.keys(dr.breed || {}).forEach(function (k) { if (dr.breed[k]) W.breed[k] = dr.breed[k]; else delete W.breed[k]; }); }
+    if (dr) KS.forEach(function (k) { Object.keys(dr[k] || {}).forEach(function (x) { if (dr[k][x]) W[k][x] = dr[k][x]; else delete W[k][x]; }); });
   } catch (e) {}
-  var theme = 'walk', mode = 'breed', cards = {};
+  var theme = 'walk', mode = 'breed', edit = 'box', cards = {};
   var $ = function (id) { return document.getElementById(id); };
   function msg(t) { $('msg').textContent = t || ''; }
   var R3 = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000; };
 
   function boxFor(b) { var c = CUT[theme]; return W.breed[c + '/' + b] || W.pose[c] || null; }
+  function faceFor(b) { return W.face[CUT[theme] + '/' + b] || null; }
   function whose(b) { var c = CUT[theme]; return W.breed[c + '/' + b] ? 'breed' : W.pose[c] ? 'pose' : 'auto'; }
   function setBox(b, box) {
     var c = CUT[theme];
@@ -90,6 +103,14 @@
   $('poses').addEventListener('click', function (e) { var t = e.target.getAttribute('data-t'); if (t) { theme = t; build(); } });
   $('m-breed').onclick = function () { mode = 'breed'; modeUi(); };
   $('m-pose').onclick = function () { mode = 'pose'; modeUi(); };
+  $('e-box').onclick = function () { edit = 'box'; editUi(); };
+  $('e-face').onclick = function () { edit = 'face'; editUi(); };
+  function editUi() {
+    $('e-box').classList.toggle('on', edit === 'box'); $('e-face').classList.toggle('on', edit === 'face');
+    document.body.classList.toggle('fm', edit === 'face');
+    $('edit-note').textContent = edit === 'face' ? '점 끌기 = 옮기기 · 빈 데 누르기 = 코 → 눈 더하기 · 점 두 번 누르기 = 빼기 (견종마다)' : '';
+    Object.keys(cards).forEach(function (b) { paint(b, false); });
+  }
   function modeUi() {
     $('m-breed').classList.toggle('on', mode === 'breed'); $('m-pose').classList.toggle('on', mode === 'pose');
     $('mode-note').textContent = mode === 'pose' ? '끄는 네모가 견종마다 고치지 않은 모든 견종에 같이 들어가요' : '끄는 그 견종만 바뀌어요';
@@ -102,13 +123,14 @@
     BREEDS.forEach(function (b) {
       var el = document.createElement('div'); el.className = 'card';
       el.innerHTML = '<div class="pair"><canvas class="pic" width="320" height="320"></canvas><canvas class="sky" width="320" height="320"></canvas></div>' +
-        '<div class="foot"><b>' + b + '</b><span class="tag"></span><button data-act="def">기본으로</button></div>';
+        '<div class="foot"><b>' + b + '</b><span class="tag"></span><span class="tag face"></span><button data-act="def">기본으로</button><button data-act="fdef">눈·코 자동</button></div>';
       $('grid').appendChild(el);
       var cd = { b: b, el: el, pic: el.querySelector('.pic'), sky: el.querySelector('.sky'), im: null };
       cards[b] = cd;
       var src = DS.themeSrc(theme + ':' + b);
       load(src.url).then(function (im) { cd.im = im; paint(b, true); }).catch(function () { el.querySelector('b').textContent = b + ' (그림 없음 — 앱은 앉아 그림)'; });
       el.querySelector('[data-act=def]').onclick = function () { delete W.breed[CUT[theme] + '/' + b]; paint(b, true); };
+      el.querySelector('[data-act=fdef]').onclick = function () { delete W.face[CUT[theme] + '/' + b]; paint(b, true); };
       drag(cd);
     });
   }
@@ -126,7 +148,17 @@
       g.strokeStyle = who === 'breed' ? '#36c' : '#2a6'; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
       g.fillStyle = g.strokeStyle; [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].forEach(function (p) { g.fillRect(p[0] - 5, p[1] - 5, 10, 10); });
     }
-    var tag = cd.el.querySelector('.tag');
+    if (edit === 'face') {
+      var fc = faceDots(cd);
+      fc.forEach(function (d) {
+        var x = f.x + d.p[0] * f.w, y = f.y + d.p[1] * f.h;
+        g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = d.n === 'nose' ? '#ffd84a' : '#7fd3ff'; g.fill();
+        g.lineWidth = 2; g.strokeStyle = faceFor(b) ? '#c70' : '#333'; g.stroke();
+      });
+    }
+    var ft = cd.el.querySelector('.tag.face'); ft.textContent = faceFor(b) ? '눈·코 고침' : '';
+    cd.el.querySelector('[data-act=fdef]').style.display = faceFor(b) ? '' : 'none';
+    var tag = cd.el.querySelector('.tag:not(.face)');
     tag.className = 'tag ' + who; tag.textContent = who === 'breed' ? '견종 네모' : who === 'pose' ? '동작 기본' : '자동';
     cd.el.classList.toggle('mine', who === 'breed');
     if (again) { clearTimeout(pend[b]); pend[b] = setTimeout(function () { stars(b); }, 120); }
@@ -135,10 +167,14 @@
   function stars(b) {
     var cd = cards[b]; if (!cd || !cd.im) return;
     var s = Object.assign({}, DS.themeSrc(theme + ':' + b)), box = boxFor(b);
-    s.box = box ? box.slice() : null;
+    s.box = box ? box.slice() : null; s.face = faceFor(b);
     var g = cd.sky.getContext('2d'); g.clearRect(0, 0, 320, 320);
     try {
-      var r = DS.analyze(cd.im, s), sh = DS.shapeOf(r), fg = sh.fig, k = Math.min(300 / fg.width, 300 / fg.height), ox = (320 - fg.width * k) / 2, oy = (320 - fg.height * k) / 2;
+      var r = DS.analyze(cd.im, s);
+      cd.auto = [];
+      (r.names || []).forEach(function (n, i) { if (n === 'nose' || n.indexOf('eye') === 0) cd.auto.push({ n: n === 'nose' ? 'nose' : 'eye', p: [r.stars[i].x / r.W, r.stars[i].y / r.H] }); });
+      if (edit === 'face' && !faceFor(b)) paint(b, false);
+      var sh = DS.shapeOf(r), fg = sh.fig, k = Math.min(300 / fg.width, 300 / fg.height), ox = (320 - fg.width * k) / 2, oy = (320 - fg.height * k) / 2;
       g.drawImage(fg, ox, oy, fg.width * k, fg.height * k);
       var P = sh.pts.map(function (p) { return [ox + p[0] * DS.FIG_S * k, oy + p[1] * DS.FIG_S * k]; });
       g.strokeStyle = 'rgba(255,230,140,.85)'; g.lineWidth = 1.4;
@@ -151,8 +187,23 @@
   function drag(cd) {
     var st = null;
     function pt(e) { var r = cd.pic.getBoundingClientRect(), f = fitOf(cd); return [((e.clientX - r.left) * 320 / r.width - f.x) / f.w, ((e.clientY - r.top) * 320 / r.height - f.y) / f.h]; }
+    var lastTap = { t: 0, i: -1 };
     cd.pic.addEventListener('pointerdown', function (e) {
       if (!cd.im) return; cd.pic.setPointerCapture(e.pointerId);
+      if (edit === 'face') {
+        var q = pt(e), ff = fitOf(cd), ds = faceDots(cd), hit = -1, bd = 14;
+        ds.forEach(function (d, i) { var dd = Math.hypot((d.p[0] - q[0]) * ff.w, (d.p[1] - q[1]) * ff.h); if (dd < bd) { bd = dd; hit = i; } });
+        var now = Date.now();
+        if (hit >= 0 && lastTap.i === hit && now - lastTap.t < 400) { ds.splice(hit, 1); setFace(cd.b, ds, true); lastTap = { t: 0, i: -1 }; st = null; return; }
+        lastTap = { t: now, i: hit };
+        if (hit < 0) {
+          if (!ds.some(function (d) { return d.n === 'nose'; })) ds.push({ n: 'nose', p: [R3(q[0]), R3(q[1])] });
+          else if (ds.filter(function (d) { return d.n === 'eye'; }).length < 2) ds.push({ n: 'eye', p: [R3(q[0]), R3(q[1])] });
+          else return;
+          setFace(cd.b, ds, true); return;
+        }
+        st = { k: 'dot', i: hit, ds: ds }; return;
+      }
       var p = pt(e), box = boxFor(cd.b), f = fitOf(cd), tol = 12 / f.w;
       if (box) {
         var cs = [[0, 1], [2, 1], [0, 3], [2, 3]];
@@ -163,6 +214,7 @@
     });
     cd.pic.addEventListener('pointermove', function (e) {
       if (!st) return; var p = pt(e), nb;
+      if (st.k === 'dot') { st.ds[st.i].p = [R3(p[0]), R3(p[1])]; st.moved = true; setFace(cd.b, st.ds, false); return; }
       if (st.k === 'corner') { nb = st.b0.slice(); nb[st.c[0]] = R3(p[0]); nb[st.c[1]] = R3(p[1]); }
       else if (st.k === 'move') { var dx = p[0] - st.p0[0], dy = p[1] - st.p0[1], w = st.b0[2] - st.b0[0], h = st.b0[3] - st.b0[1]; dx = Math.max(-st.b0[0], Math.min(1 - st.b0[2], dx)); dy = Math.max(-st.b0[1], Math.min(1 - st.b0[3], dy)); nb = [R3(st.b0[0] + dx), R3(st.b0[1] + dy), R3(st.b0[0] + dx + w), R3(st.b0[1] + dy + h)]; }
       else { nb = [R3(Math.min(st.p0[0], p[0])), R3(Math.min(st.p0[1], p[1])), R3(Math.max(st.p0[0], p[0])), R3(Math.max(st.p0[1], p[1]))]; }
@@ -170,7 +222,19 @@
       if (nb[2] - nb[0] < 0.08 || nb[3] - nb[1] < 0.08) return;
       st.nb = nb; setBoxQuiet(cd.b, nb);
     });
-    cd.pic.addEventListener('pointerup', function () { if (st && st.nb) setBox(cd.b, st.nb); st = null; });
+    cd.pic.addEventListener('pointerup', function () { if (st && st.k === 'dot') { if (st.moved) setFace(cd.b, st.ds, true); } else if (st && st.nb) setBox(cd.b, st.nb); st = null; });
+  }
+  // 지금 보이는 눈·코 점(고친 값, 없으면 방금 잰 자동 값) — [{ n: 'nose'|'eye', p: [x, y] }]
+  function faceDots(cd) {
+    var f = faceFor(cd.b);
+    if (f) return (f.nose ? [{ n: 'nose', p: f.nose.slice() }] : []).concat((f.eyes || []).map(function (q) { return { n: 'eye', p: q.slice() }; }));
+    return (cd.auto || []).map(function (d) { return { n: d.n, p: d.p.map(R3) }; });
+  }
+  function setFace(b, ds, again) {
+    var nose = null, eyes = [];
+    ds.forEach(function (d) { if (d.n === 'nose') nose = d.p; else if (eyes.length < 2) eyes.push(d.p); });
+    W.face[CUT[theme] + '/' + b] = { eyes: eyes, nose: nose };   // 다 빼도 빈 값으로 남김(= 눈·코 없이)
+    paint(b, again);
   }
   function setBoxQuiet(b, nb) {   // 끄는 동안은 그림만(별자리는 놓을 때)
     var c = CUT[theme];
@@ -180,8 +244,8 @@
 
   // 초안 = 저장소 값과 다른 것만(지운 것은 null)
   function draftOf() {
-    var d = { pose: {}, breed: {} };
-    ['pose', 'breed'].forEach(function (k) {
+    var d = { pose: {}, breed: {}, face: {} };
+    KS.forEach(function (k) {
       var A = base[k] || {}, B = W[k];
       Object.keys(B).forEach(function (x) { if (JSON.stringify(A[x]) !== JSON.stringify(B[x])) d[k][x] = B[x]; });
       Object.keys(A).forEach(function (x) { if (!(x in B)) d[k][x] = null; });
@@ -194,25 +258,27 @@
   };
   $('reset').onclick = function () {
     try { localStorage.removeItem(DRAFT); } catch (e) {}
-    W = { pose: Object.assign({}, base.pose), breed: Object.assign({}, base.breed) }; build(); msg('초안을 지웠어요.');
+    W = fresh(); build(); msg('초안을 지웠어요.');
   };
   function fileText() {
     var j = function (o) { return Object.keys(o).sort().map(function (k) { return '    ' + JSON.stringify(k) + ': [' + o[k].join(', ') + ']'; }).join(',\n'); };
+    var jf = function (o) { return Object.keys(o).sort().map(function (k) { return '    ' + JSON.stringify(k) + ': ' + JSON.stringify(o[k]); }).join(',\n'); };
     return '// 달마다 바뀌는 별자리 — 동작마다 그림에서 볼 네모(그림 비율 [x0, y0, x1, y1]) · 견종마다 고친 것(\'컷/견종\')\n' +
-      '// 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf\n' +
-      'window.WALSON_CONST_BOX = {\n  v: ' + ((base.v || 1) + 1) + ',\n  pose: {\n' + j(W.pose) + '\n  },\n  breed: {\n' + j(W.breed) + '\n  }\n};\n';
+      '// face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동\n' +
+      '// 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf\n' +
+      'window.WALSON_CONST_BOX = {\n  v: ' + ((base.v || 1) + 1) + ',\n  pose: {\n' + j(W.pose) + '\n  },\n  breed: {\n' + j(W.breed) + '\n  },\n  face: {\n' + jf(W.face) + '\n  }\n};\n';
   }
   $('save').onclick = function () {
     if (!window.SpotGitHub || !SpotGitHub.hasToken()) { msg('운영자 기기(GitHub 토큰 — 스팟 편집과 같은 것)에서만 저장할 수 있어요.'); return; }
-    var n = Object.keys(draftOf().pose).length + Object.keys(draftOf().breed).length;
+    var dd = draftOf(), n = Object.keys(dd.pose).length + Object.keys(dd.breed).length + Object.keys(dd.face).length;
     if (!n) { msg('고친 게 없어요.'); return; }
     msg('저장하는 중…');
     SpotGitHub.putFile('constellation-box-data.js', fileText(), '[산책] 별자리 볼 범위 고침(' + n + '곳)').then(function () {
       try { localStorage.removeItem(DRAFT); } catch (e) {}
-      base = { v: (base.v || 1) + 1, pose: Object.assign({}, W.pose), breed: Object.assign({}, W.breed) }; msg('저장했어요 — 몇 분 뒤 모두에게 보여요.');
+      base = { v: (base.v || 1) + 1, pose: Object.assign({}, W.pose), breed: Object.assign({}, W.breed), face: Object.assign({}, W.face) }; msg('저장했어요 — 몇 분 뒤 모두에게 보여요.');
     }).catch(function (e) { msg('저장 못 했어요: ' + (e && e.message || e)); });
   };
-  modeUi(); build();
+  modeUi(); editUi(); build();
 })();
 </script>
 </body>

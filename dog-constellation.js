@@ -360,10 +360,16 @@
     const a = bust.a, hw = bust.hw;
     const darkNear = (g, r) => { let ax = 0, ay = 0, n = 0; for (let y = Math.round(g[1] - r); y <= g[1] + r; y++) for (let x = Math.round(g[0] - r); x <= g[0] + r; x++) if (x >= 0 && y >= 0 && x < W && y < H && A(x, y) > 200 && L(x, y) < 70) { ax += x; ay += y; n++; } return n >= 4 ? [ax / n, ay / n] : g; };
     const inner = [];
+    if (o.face) {   // 시안에서 손으로 찍은 눈·코(그림 비율) — 그 자리 그대로, 다듬지 않음
+      if (o.face.nose) inner.push({ n: 'nose', p: [o.face.nose[0] * W, o.face.nose[1] * H] });
+      const es = (o.face.eyes || []).map((q) => [q[0] * W, q[1] * H]).sort((p, q) => p[0] - q[0]);
+      es.forEach((q, i) => inner.push({ n: es.length > 1 ? (i ? 'eyeR' : 'eyeL') : 'eye', p: q }));
+    } else {
     if (a && a.nose && IN(a.nose[0] * W, a.nose[1] * H)) inner.push({ n: 'nose', p: darkNear([a.nose[0] * W, a.nose[1] * H], hw * 0.06) });
     if (a && a.eyes) {
       const es = a.eyes.map((q) => [q[0] * W, q[1] * H]).filter((q) => IN(q[0], q[1])).sort((p, q) => p[0] - q[0]);
       es.forEach((q, i) => inner.push({ n: es.length > 1 ? (i ? 'eyeR' : 'eyeL') : 'eye', p: darkNear(q, hw * 0.05) }));
+    }
     }
     const K = Math.max(11, 15 - inner.length);
     // 열린 줄 단순화(RDP) — 양 끝 포함 K개쯤
@@ -506,11 +512,11 @@
   // 네모 = 그림 비율 [x0, y0, x1, y1]. 동작 기본(pose) + 견종마다 고친 것('컷/견종') — constellation-box-data.js, 시안 constellation-box-sian.html에서 고침
   //   운영자 토큰이 있는 기기는 시안의 [앱에 바로 보기] 초안(walson_const_box_draft)을 위에 얹음
   function boxData() {
-    const D = window.WALSON_CONST_BOX || {}, out = { pose: Object.assign({}, D.pose || {}), breed: Object.assign({}, D.breed || {}) };
+    const D = window.WALSON_CONST_BOX || {}, out = { pose: Object.assign({}, D.pose || {}), breed: Object.assign({}, D.breed || {}), face: Object.assign({}, D.face || {}) };
     try {
       if (localStorage.getItem('petwalk_admin_token')) {
         const dr = JSON.parse(localStorage.getItem('walson_const_box_draft') || 'null');
-        if (dr && typeof dr === 'object') { Object.assign(out.pose, dr.pose || {}); Object.keys(dr.breed || {}).forEach((k) => { if (dr.breed[k]) out.breed[k] = dr.breed[k]; else delete out.breed[k]; }); }
+        if (dr && typeof dr === 'object') { Object.assign(out.pose, dr.pose || {}); Object.keys(dr.breed || {}).forEach((k) => { if (dr.breed[k]) out.breed[k] = dr.breed[k]; else delete out.breed[k]; }); Object.keys(dr.face || {}).forEach((k) => { if (dr.face[k]) out.face[k] = dr.face[k]; else delete out.face[k]; }); }
       }
     } catch (e) {}
     return out;
@@ -519,14 +525,23 @@
     const D = boxData(), b = D.breed[cut + '/' + breed] || D.pose[cut];
     return Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number') ? b.map((v) => Math.round(v * 1000) / 1000) : null;
   }
+  // 눈·코 = 그림 비율 점({ eyes: [[x, y], …] 둘까지, nose: [x, y] | null }) — '컷/견종'마다(12/14 시안 constellation-box-sian.html [눈·코]), 줄이 없으면 자동(얼굴 자리 재기)
+  const P2 = (q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number') ? q.map((v) => Math.round(v * 1000) / 1000) : null;
+  function faceOf(cut, breed) {
+    const f = boxData().face[cut + '/' + breed];
+    if (!f || typeof f !== 'object') return null;
+    const eyes = (Array.isArray(f.eyes) ? f.eyes : []).map(P2).filter(Boolean).slice(0, 2), nose = P2(f.nose);
+    return { eyes, nose };   // 둘 다 비었으면 눈·코 없이(시안에서 다 뺀 것)
+  }
+  function faceKey(f) { return f ? 'f' + (f.nose ? f.nose.join(',') : '-') + ';' + f.eyes.map((q) => q.join(',')).join(';') : ''; }
   const KEYT = 'walson_dog_stars_t', TV = 5;
   function themeKey(theme, breed) { return THING[theme] ? theme + ':-' : theme + ':' + breed; }
   function themeSrc(key) {
     const [t, b] = key.split(':');
     if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
     const P = POSE[t]; if (!P) return null;
-    const box = boxOf(CUT[t], b);
-    return { url: P[0] ? 'icons/soft/' + b + '/' + P[0] + '.webp' : 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline', bust: true, hint: P[1], chest: P[2], wideD: P[3], box, bk: box ? box.join(',') : '', akey: b + '/' + CUT[t] };
+    const box = boxOf(CUT[t], b), face = faceOf(CUT[t], b);
+    return { url: P[0] ? 'icons/soft/' + b + '/' + P[0] + '.webp' : 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline', bust: true, hint: P[1], chest: P[2], wideD: P[3], box, face, bk: (box ? box.join(',') : '') + faceKey(face), akey: b + '/' + CUT[t] };
   }
   function tCache() { try { const c = JSON.parse(localStorage.getItem(KEYT) || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
   const tMemo = {};
@@ -534,7 +549,7 @@
     if (tMemo[key]) return tMemo[key];
     const s = themeSrc(key); if (!s) return Promise.resolve(null);
     const b = key.split(':')[1];
-    const p = loadImg(s.url).catch(() => (s.bust ? loadImg('icons/soft/dex/' + b + '.webp?v=1').then((im) => { s.hint = 'f'; s.akey = b + '/dex'; s.box = boxOf('dex', b); return im; }) : Promise.reject())).then((im) => {   // 그 컷이 없는 견종은 앉은 정면
+    const p = loadImg(s.url).catch(() => (s.bust ? loadImg('icons/soft/dex/' + b + '.webp?v=1').then((im) => { s.hint = 'f'; s.akey = b + '/dex'; s.box = boxOf('dex', b); s.face = faceOf('dex', b); return im; }) : Promise.reject())).then((im) => {   // 그 컷이 없는 견종은 앉은 정면
       const sh = shapeOf(analyze(im, s));
       if (sh.c && sh.k) try { const c = tCache(); c[key] = { v: TV, bk: s.bk, pts: sh.pts, c: sh.c, k: sh.k, m: sh.m, open: sh.open, nose: sh.nose }; localStorage.setItem(KEYT, JSON.stringify(c)); } catch (e) {}
       return sh;
@@ -561,7 +576,7 @@
     return figUrl0(id);
   };
 
-  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, themeSrc, boxOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
+  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, themeSrc, boxOf, faceOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
   // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
   setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 })();
