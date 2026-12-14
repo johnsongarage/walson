@@ -244,6 +244,15 @@
           g.fillStyle = s.wait > 0.75 ? '#c9573f' : '#7fae5a'; rr(g, -bw / 2 + 12, -30, (bw - 24) * (1 - s.wait * 0.85), 8, 4); g.fill();
           g.restore();
         }
+        if (s.b === 'dachs_hiphop' && s.bubble <= 0) {   // 힙합개 YO!(12/14 가르시아 "힙합개 짤에서 YO 나오게") — 주문 말풍선이 없는 동안 머리 옆에서 통통
+          var yp = (s.walkT * 1.6) % 1, ysc = 0.85 + 0.25 * Math.abs(Math.sin(yp * Math.PI)), ya = s.alpha * (s.moving ? 1 : 0.95);
+          var yx = o.x + (s.flip ? -1 : 1) * o.h * 0.42, yy = o.y + 4 - Math.abs(Math.sin(s.walkT * 5)) * 6;
+          g.save(); g.globalAlpha = ya; g.translate(yx, yy); g.rotate((s.flip ? 0.16 : -0.16) + Math.sin(s.walkT * 6) * 0.06); g.scale(ysc, ysc);
+          g.font = '900 40px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#2c2018'; g.strokeText('YO!', 0, 0);
+          g.fillStyle = '#f6c34a'; g.fillText('YO!', 0, 0);
+          g.restore();
+        }
         if (s.heart > 0) {
           g.save(); g.globalAlpha = Math.min(1, s.heart * 1.5) * s.alpha; var hy2 = o.y - 18 - (s.moving ? (1 - s.heart) * 40 : s.heart * 14);
           g.fillStyle = '#e8708f'; g.strokeStyle = '#2c2018'; g.lineWidth = 3; heart(g, o.x, hy2, 22 + s.heart * 4); g.fill(); g.stroke(); g.restore();
