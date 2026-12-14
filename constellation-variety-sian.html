@@ -62,7 +62,7 @@
   <div class="row">켜진 별 <button id="minus" type="button">−</button><span class="num" id="n">9 / 15</span><button id="plus" type="button">+</button>
     <input type="range" id="range" min="0" max="15" value="9"></div>
   <div class="row"><button class="big" id="replay" type="button">들어올 때 보기</button><button class="big y" id="finish" type="button">완성 순간 보기</button></div>
-  <div class="row" id="edrow" hidden><span id="edinfo">별을 끌어 옮겨요 — 윤곽 별은 윤곽 위로 붙어요</span><span class="sp"></span><button id="edreset" type="button">이 그림 처음대로</button><button id="edsave" type="button">저장소에 저장</button></div>
+  <div class="row" id="edrow" hidden><span id="edinfo">별을 끌어 옮겨요 — 윤곽 별은 윤곽 위로 붙어요 · 파란 별은 앱이 더한 별</span><span class="sp"></span><button id="edadd" type="button">+ 별</button><button id="eddel" type="button">− 더한 별</button><button id="edreset" type="button">이 그림 처음대로</button><button id="edsave" type="button">저장소에 저장</button></div>
   <div class="row"><button class="big" id="edbtn" type="button">점 편집</button></div>
   <div class="row"><button class="big" id="allbtn" type="button">모두 모아 보기</button><button class="big" id="cmpbtn" type="button">12월에 어떻게 쓸까</button></div>
 </div>
@@ -82,7 +82,8 @@
 <script src="site-config.js"></script>
 <script src="dog-anchor.js?v=3"></script>
 <script src="dog-constellation.js?v=8"></script>
-<script src="constellation-edit-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=3"></script>
+<script src="walk-stars.js?v=41"></script>
 <script src="spot-github.js"></script>
 <script>
 (function () {
@@ -138,23 +139,43 @@
     if (d.pick && j < d.pick.length) { const i = nearestC(d, x, y); d.pick[j] = i; d.stars[j] = { x: d.contour[i][0], y: d.contour[i][1] }; }
     else d.stars[j] = { x, y };
   }
+  // 편집 값: 예전 배열(원래 별 차례) 또는 { s: 원래 별, add: 더한 별 } — 12/14 더한 별까지 고침
+  const edNorm = (e) => !e ? { s: [], add: null } : Array.isArray(e) ? { s: e.slice(), add: null } : { s: (e.s || []).slice(), add: Array.isArray(e.add) ? e.add.map((q) => q.slice()) : null };
+  const edVal = (E) => { const s = E.s.some(Boolean) ? E.s : null; return E.add ? { s: s || [], add: E.add } : s; };
   function applyEdit(d) {
-    const e = editOf(d.key); if (!e) return;
-    e.forEach((p, j) => { if (p && j < d.stars.length) setStar(d, j, p[0] * d.W, p[1] * d.H); });
+    d.E = edNorm(editOf(d.key));
+    d.E.s.forEach((p, j) => { if (p && j < d.stars.length) setStar(d, j, p[0] * d.W, p[1] * d.H); });
     rebuildPaths(d);
   }
+  // ── 앱 모양(walk-stars.js outlineShape — 90%로 당긴 별 · 곡선 · 벌어진 곳에 더한 별) ──
+  const FS = window.WalsonDogStars.FIG_S, SHR = 0.9;
+  const toPx = (d, q) => ({ x: q[0] * FS - d.app.m[2], y: q[1] * FS - d.app.m[3] });
+  const toQ = (d, p) => [(p.x + d.app.m[2]) / FS, (p.y + d.app.m[3]) / FS];
+  const appShape = (d, E, want) => (d.app && d.app.c && window.WalsonStars && WalsonStars.outlineShape) ? WalsonStars.outlineShape(d.key, d.app, edVal(E || d.E), want || 0) : null;
+  const baseN = (d) => d.app.k.length + (d.app.pts.length > d.app.k.length ? 1 : 0);
+  // 앱 모양의 별 → 편집 칸: kind 'o'(원래 별 j) · 'add'(더한 별 j) · 'eye'
+  function edStars(d) {
+    const sh = appShape(d); if (!sh) return null;
+    const ad = new Set(sh.added), K0 = d.app.k.length; let o = 0, a = 0;
+    const list = sh.pts.map((q, i) => { const p = toPx(d, q); if (sh.names[i] === 'eye') return { x: p.x, y: p.y, kind: 'eye', j: K0 }; if (ad.has(i)) return { x: p.x, y: p.y, kind: 'add', j: a++ }; return { x: p.x, y: p.y, kind: 'o', j: o++ }; });
+    return { sh, list, paths: sh.paths.map((pl) => pl ? pl.map((q) => toPx(d, q)) : null), edges: sh.edges };
+  }
+  // 당긴 자리(그림 점) → 윤곽 쪽으로 되돌린 그림 안 비율
+  function unshrinkFrac(d, sh, p) { const q = toQ(d, p), c = sh.cen, u = toPx(d, [c[0] + (q[0] - c[0]) / SHR, c[1] + (q[1] - c[1]) / SHR]); return { px: u, f: [R3(u.x / d.W), R3(u.y / d.H)] }; }
+  // 지금 더한 별을 손으로 고친 값으로 굳힘(그림 안 비율 — 윤곽 위)
+  function materialize(d, sh) { return sh.added.slice().sort((a, b) => a - b).map((i) => unshrinkFrac(d, sh, toPx(d, sh.pts[i])).f); }
   function resetEdit(d) {
-    d.base.forEach((p, j) => setStar(d, j, p.x, p.y)); rebuildPaths(d);
+    d.base.forEach((p, j) => setStar(d, j, p.x, p.y)); rebuildPaths(d); d.E = { s: [], add: null };
   }
   const R3 = (v) => Math.round(v * 1000) / 1000;
-  function keepDraft(d) { DRAFT[d.key] = d.stars.map((p) => [R3(p.x / d.W), R3(p.y / d.H)]); try { localStorage.setItem(DKEY, JSON.stringify(DRAFT)); } catch (e) {} }
+  function keepDraft(d) { const v = edVal(d.E); if (v) DRAFT[d.key] = v; else if ((window.WALSON_CONST_EDIT || {})[d.key]) DRAFT[d.key] = null; else delete DRAFT[d.key]; try { localStorage.setItem(DKEY, JSON.stringify(DRAFT)); } catch (e) {} }
 
   function loadDog(id) {
     if (CACHE[id]) return CACHE[id];
     const o = srcOf(id);
     CACHE[id] = new Promise((res, rej) => {
       const im = new Image();
-      im.onload = () => { const d = analyze(im, o); d.key = id; d.base = d.stars.map((p) => ({ x: p.x, y: p.y })); applyEdit(d); res(d); };
+      im.onload = () => { const d = analyze(im, o); d.key = id; d.base = d.stars.map((p) => ({ x: p.x, y: p.y })); try { d.app = window.WalsonDogStars.shapeOf(d); } catch (e) { d.app = null; } applyEdit(d); res(d); };
       im.onerror = rej;
       im.src = o.url;
     });
@@ -296,14 +317,19 @@
     if (!S.dog) return;
     const panelH = $('panel').getBoundingClientRect().height;
     S.frame = frameOf(S.dog, w, h, 80, panelH + 70);
-    drawDog(g, S.dog, S.frame, { n: S.n, detail: S.detail, t, entry: S.entry, finish: S.finish, unit: Math.max(0.9, Math.min(1.3, w / 400)) });
-    if (S.edit) {
-      const F = S.frame;
-      S.dog.stars.forEach((p, j) => {
-        const x = F.ox + p.x * F.s, y = F.oy + p.y * F.s, on = S.drag && S.drag.j === j;
-        g.strokeStyle = on ? '#fff' : 'rgba(255,214,110,.9)'; g.lineWidth = on ? 2.5 : 1.5; g.beginPath(); g.arc(x, y, on ? 13 : 10, 0, 6.283); g.stroke();
-        g.fillStyle = '#e8ecff'; g.font = '700 12px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText(S.dog.names[j] === 'eye' ? '눈' : String(j + 1), x, y - 15); g.textAlign = 'left';
+    const ED = S.edit ? edStars(S.dog) : null;
+    drawDog(g, S.dog, S.frame, { n: ED ? 0 : S.n, detail: S.detail, t, entry: ED ? null : S.entry, finish: ED ? null : S.finish, unit: Math.max(0.9, Math.min(1.3, w / 400)) });
+    if (ED) {   // 편집 중엔 앱 모양 그대로 — 90%로 당긴 별 · 곡선 · 더한 별(+)
+      const F = S.frame, at = (p) => [F.ox + p.x * F.s, F.oy + p.y * F.s];
+      g.strokeStyle = 'rgba(255,236,170,.55)'; g.lineWidth = 1.4;
+      ED.edges.forEach((e, i) => { const pl = ED.paths[i] || [ED.list[e[0]], ED.list[e[1]]]; g.beginPath(); pl.forEach((p, k) => { const [x, y] = at(p); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+      ED.list.forEach((p) => {
+        const [x, y] = at(p), on = S.drag ? (S.drag.kind === p.kind && S.drag.j === p.j) : (S.sel && S.sel.kind === p.kind && S.sel.j === p.j), isA = p.kind === 'add';
+        g.fillStyle = isA ? '#7fe0ff' : '#fff3c4'; g.beginPath(); g.arc(x, y, 3.2, 0, 6.283); g.fill();
+        g.strokeStyle = on ? '#fff' : isA ? 'rgba(127,224,255,.95)' : 'rgba(255,214,110,.9)'; g.lineWidth = on ? 2.5 : 1.5; g.beginPath(); g.arc(x, y, on ? 13 : 10, 0, 6.283); g.stroke();
+        g.fillStyle = isA ? '#bdf0ff' : '#e8ecff'; g.font = '700 12px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText(p.kind === 'eye' ? '눈' : isA ? '+' + (p.j + 1) : String(p.j + 1), x, y - 15); g.textAlign = 'left';
       });
+      S.ed = ED;
     }
     const done = $('done');
     const on = S.n >= GOAL && (!S.finish || t - S.finish.t0 > 1500);
@@ -354,27 +380,58 @@
     $('edrow').hidden = !S.edit;
     $('edsave').textContent = localStorage.getItem('petwalk_admin_token') ? '저장소에 저장' : '고친 값 복사';
   }
-  $('edbtn').onclick = () => { S.edit = !S.edit; if (S.edit) { S.n = GOAL; S.entry = null; S.finish = null; paint(); } edUI(); };
+  $('edbtn').onclick = () => { S.edit = !S.edit; S.sel = null; if (S.edit) { S.n = GOAL; S.entry = null; S.finish = null; paint(); $('edinfo').textContent = '편집 중엔 앱 모양 그대로(90%·곡선) · ' + edCount(); } edUI(); };
   const toImg = (e) => ({ x: (e.clientX - S.frame.ox) / S.frame.s, y: (e.clientY - S.frame.oy) / S.frame.s });
+  const starName = (p) => p.kind === 'eye' ? '눈' : p.kind === 'add' ? '더한 별 ' + (p.j + 1) : '별 ' + (p.j + 1);
+  function edCount() {
+    const ED = S.dog && edStars(S.dog); if (!ED) return '이 그림은 앱 모양을 못 만들어요';
+    const na = ED.sh.added.length;
+    return '별 ' + ED.list.length + '개 · 더한 별 ' + na + '개' + (S.dog.E.add ? '(손으로 고침)' : '(저절로)') + ' — 파란 별이 더한 별';
+  }
   cv.addEventListener('pointerdown', (e) => {
-    if (!S.edit || !S.dog || !S.frame) return;
-    let best = -1, bd = 30;
-    S.dog.stars.forEach((p, j) => { const d = Math.hypot(S.frame.ox + p.x * S.frame.s - e.clientX, S.frame.oy + p.y * S.frame.s - e.clientY); if (d < bd) { bd = d; best = j; } });
-    if (best < 0) return;
-    S.drag = { j: best }; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (!S.edit || !S.dog || !S.frame || !S.ed) return;
+    let best = null, bd = 30;
+    S.ed.list.forEach((p) => { const d = Math.hypot(S.frame.ox + p.x * S.frame.s - e.clientX, S.frame.oy + p.y * S.frame.s - e.clientY); if (d < bd) { bd = d; best = p; } });
+    if (!best) { S.sel = null; return; }
+    S.sel = { kind: best.kind, j: best.j }; S.drag = { kind: best.kind, j: best.j };
+    if (best.kind === 'add') S.dog.E.add = materialize(S.dog, S.ed.sh);   // 더한 별을 손으로 고친 값으로 굳히고 그 하나를 옮김
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+    $('edinfo').textContent = starName(best) + ' 골랐어요';
   });
   cv.addEventListener('pointermove', (e) => {
-    if (!S.drag) return;
-    const q = toImg(e); setStar(S.dog, S.drag.j, q.x, q.y); rebuildPaths(S.dog);
-    $('edinfo').textContent = (S.dog.names[S.drag.j] === 'eye' ? '눈' : '별 ' + (S.drag.j + 1)) + ' 옮기는 중';
+    if (!S.drag || !S.ed) return;
+    const q = toImg(e), d = S.dog, sh = S.ed.sh;
+    if (S.drag.kind === 'eye') { d.E.s[S.drag.j] = [R3(q.x / d.W), R3(q.y / d.H)]; setStar(d, S.drag.j, q.x, q.y); }
+    else {
+      const u = unshrinkFrac(d, sh, q);
+      if (S.drag.kind === 'o') { d.E.s[S.drag.j] = u.f; setStar(d, S.drag.j, u.px.x, u.px.y); }
+      else d.E.add[S.drag.j] = u.f;
+    }
+    rebuildPaths(d);
+    $('edinfo').textContent = starName(S.drag) + ' 옮기는 중';
   });
-  const drop = () => { if (!S.drag) return; S.drag = null; keepDraft(S.dog); $('edinfo').textContent = '이 기기에 기억했어요 — 저장하면 모두에게'; };
+  const drop = () => { if (!S.drag) return; S.drag = null; keepDraft(S.dog); $('edinfo').textContent = '이 기기에 기억했어요 · ' + edCount(); };
+  // 더한 별 하나 더 · 빼기(모두 3개까지 — 앱 ADD_MAX)
+  $('edadd').onclick = () => {
+    const d = S.dog, ED = d && edStars(d); if (!ED) return;
+    if (ED.sh.added.length >= 3) { $('edinfo').textContent = '더한 별은 3개까지예요'; return; }
+    d.E.add = materialize(d, ED.sh);
+    const sh2 = appShape(d, d.E, baseN(d) + d.E.add.length + 1);   // 가장 벌어진 곳에 하나 더
+    d.E.add = materialize(d, sh2); S.sel = null; keepDraft(d); $('edinfo').textContent = '하나 더했어요 · ' + edCount();
+  };
+  $('eddel').onclick = () => {
+    const d = S.dog, ED = d && edStars(d); if (!ED) return;
+    const cur = materialize(d, ED.sh); if (!cur.length) { $('edinfo').textContent = '더한 별이 없어요'; return; }
+    const at = S.sel && S.sel.kind === 'add' ? S.sel.j : cur.length - 1;
+    cur.splice(at, 1); d.E.add = cur; S.sel = null; keepDraft(d); $('edinfo').textContent = '더한 별을 뺐어요 · ' + edCount();
+  };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
   $('edreset').onclick = () => { if (!S.dog) return; resetEdit(S.dog); if ((window.WALSON_CONST_EDIT || {})[S.dog.key]) DRAFT[S.dog.key] = null; else delete DRAFT[S.dog.key]; try { localStorage.setItem(DKEY, JSON.stringify(DRAFT)); } catch (e) {} $('edinfo').textContent = '처음 자리로 돌렸어요'; };
   function fileText(all) {
     const keys = Object.keys(all).filter((k) => all[k]).sort();
     return '// 12월 별자리 여러 버전 — 손으로 고친 별 자리(constellation-variety-sian.html [점 편집] → [저장소에 저장]이 만듦)\n' +
-      "// 키 '테마:견종'(물건은 '테마:-') · 값 = 별 15개 [x, y] 그림 안 비율(윤곽 별은 가장 가까운 윤곽 위로 붙음)\n" +
+      "// 키 '테마:견종'(물건은 '테마:-') · 값 = 원래 별 [x, y] 그림 안 비율 배열(윤곽 별은 가장 가까운 윤곽 위로 붙음),\n" +
+      "//   더한 별까지 고쳤으면 { s: 원래 별 배열, add: 더한 별 [x, y] 배열 } — 앱(walk-stars.js outlineShape)은 add가 있으면 저절로 더하기 대신 그 별들\n" +
       'window.WALSON_CONST_EDIT = {\n' + keys.map((k) => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(all[k])).join(',\n') + (keys.length ? '\n' : '') + '};\n';
   }
   $('edsave').onclick = () => {
@@ -392,6 +449,7 @@
     }, (err) => { $('edinfo').textContent = '저장 실패: ' + (err && err.message || err); });
   };
   edUI();
+  window.__sian = S;   // 시험용
 
   cv.addEventListener('click', (e) => {
     if (S.edit) return;

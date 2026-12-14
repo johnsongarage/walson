@@ -132,7 +132,7 @@
   // 12/14 가르시아 "달마다 채워야 할 별 수가 2~3개 유동적으로 · 어떤 날은 산책하면 2개를 잇게 — 완성했다는 효능감": 그 달 별 수 = 그 달 별자리 점 수(goalOf, 15~18 —
   //   곡선이 테두리에서 벌어지는 곳에 점을 더 찍으므로 모양마다 다름). 완성은 그대로 걸은 날 DAYS(8)일 — 별이 많은 달은 어떤 날 두 개, 어떤 날 세 개를 잇는다
   var GOAL_MAX = 18;
-  function goalOf(ym, dog) { var n = 0; try { n = shapePoints(dog || dogId(), ym).length; } catch (e) { n = 0; } return n >= GOAL ? Math.min(GOAL_MAX, n) : GOAL; }
+  function goalOf(ym, dog) { var f = frozenOf(ym, dog); if (f) return f; var n = 0; try { n = shapePoints(dog || dogId(), ym).length; } catch (e) { n = 0; } return n >= GOAL ? Math.min(GOAL_MAX, n) : GOAL; }
   function dayOf(j, g) { return Math.floor(j * DAYS / (g || GOAL)); }   // 뼈대 점 j를 켜는 날(0부터) — 하루 두세 점
   function litOf(days, g) { g = g || GOAL; var n = 0; for (var j = 0; j < g; j++) if (dayOf(j, g) < days) n++; return n; }
   function month(walks, ym) {
@@ -146,7 +146,9 @@
       byDay[w.date].push(one);
     });
     keys.sort();
-    var goal = goalOf(ym), n = keys.length, dim = daysIn(ym), lit = litOf(n, goal), stars = [], used = [];
+    var goal = goalOf(ym), n = keys.length;
+    if (n && !frozenOf(ym)) { var sh0 = null; try { sh0 = newShape(dogId(), ym); } catch (e) {} if (!sh0 || sh0.fin !== false) freezeGoal(ym, goal); }   // 걸은 날이 생기면 그 달 별 수를 고정
+    var dim = daysIn(ym), lit = litOf(n, goal), stars = [], used = [];
     // 그날 켜지는 뼈대 점(하루 두 점쯤)은 그날 산책 차례대로 — 하루 두 번 걸으면 두 번째 산책이 두 번째 점(12/02 가르시아 "별이 위치가 이상한데 점검" —
     // 예전엔 두 점 다 첫 산책 몫이라 두 번째 산책이 첫 점 옆 아주 작은 별로 겹쳐 보였다). 산책이 점보다 적으면 남은 점은 첫 산책, 많으면 나머지는 그날 첫 점 옆 작은 별
     var seen = {};
@@ -272,14 +274,19 @@
   // 12/14 가르시아 "저거 산책탭에도 반영해"(12월 별자리 시안의 윤곽 따라가는 선) — 별은 윤곽 위(14) + 눈,
   //   별 사이 선은 윤곽 점(c)을 그대로 따라감(shapePaths). 견종은 시안 [점 편집]으로 고친 자리(constellation-edit-data.js 'walk:견종')를 얹음
   var SHAPE_MEMO = {}, SHRINK = 0.9, ADD_GAP = 0.07, ADD_MAX = 3;
-  function outlineShape(id, src, edit) {
+  // edit = 시안 [점 편집] 값 — 배열(원래 별 차례) 또는 { s: 원래 별 배열, add: 더한 별 [[x, y], …] }(add가 있으면 저절로 더하기 대신 그 별들)
+  // want = 그 달 고정된 별 수(눈 포함, 0이면 없음) — 모자라면 가장 벌어진 곳부터 기준(ADD_GAP)과 상관없이 채우고, 넘으면 더한 별을 덜 씀
+  function outlineShape(id, src, edit, want) {
     var c = src.c, k = src.k.slice(), pts = src.pts.map(function (p) { return [p[0], p[1]]; }), K = k.length, hasEye = pts.length > K, eyeJ = pts.length - 1;   // 물건(뼈다귀·개집)은 눈 없음
+    var addE = edit && !Array.isArray(edit) && Array.isArray(edit.add) ? edit.add : null;
+    edit = edit && !Array.isArray(edit) ? edit.s : edit;
+    var W = src.m ? src.m[0] : 0, H = src.m ? src.m[1] : 0, ox = src.m ? src.m[2] : 0, oy = src.m ? src.m[3] : 0;
+    var nearC = function (x, y) { var bi = 0, bd = 1e18; for (var i = 0; i < c.length; i++) { var d = (c[i][0] - x) * (c[i][0] - x) + (c[i][1] - y) * (c[i][1] - y); if (d < bd) { bd = d; bi = i; } } return bi; };
     if (edit && src.m) {
-      var W = src.m[0], H = src.m[1], ox = src.m[2], oy = src.m[3];
       edit.forEach(function (q, j) {
         if (!q || j >= pts.length) return;
         var x = (q[0] * W + ox) / 6, y = (q[1] * H + oy) / 6;
-        if (j < K) { var bi = 0, bd = 1e18; for (var i = 0; i < c.length; i++) { var d = (c[i][0] - x) * (c[i][0] - x) + (c[i][1] - y) * (c[i][1] - y); if (d < bd) { bd = d; bi = i; } } k[j] = bi; pts[j] = [c[bi][0], c[bi][1]]; }
+        if (j < K) { var bi = nearC(x, y); k[j] = bi; pts[j] = [c[bi][0], c[bi][1]]; }
         else pts[j] = [x, y];
       });
     }
@@ -303,8 +310,19 @@
     var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; c.forEach(function (q) { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); });
     var gapMax = Math.max(bx1 - bx0, by1 - by0) * ADD_GAP, cs = function (q) { return [cx + (q[0] - cx) * SHRINK, cy + (q[1] - cy) * SHRINK]; };
     var eyeP = pts[eyeJ]; pts = pts.slice(0, K);
-    for (var add = 0; add < ADD_MAX; add++) {
-      var bj = -1, bi2 = -1, bg = gapMax;
+    var base = K + (hasEye ? 1 : 0), need = want ? Math.max(0, Math.min(ADD_MAX, want - base)) : -1, added = [];
+    // 손으로 더한 별(시안 [점 편집]) — 윤곽에 붙여 윤곽 차례대로 끼움
+    var insertAt = function (ci) {
+      var n = k.length, at = n;
+      for (var j2 = 0; j2 < n; j2++) { var a = k[j2], b = k[(j2 + 1) % n], la = (b - a + c.length) % c.length || c.length, lc = (ci - a + c.length) % c.length; if (lc > 0 && lc < la) { at = j2 + 1; break; } }
+      k.splice(at, 0, ci); pts.splice(at, 0, cs(c[ci])); added.push(ci);
+    };
+    if (addE && src.m) addE.slice(0, need >= 0 ? need : ADD_MAX).forEach(function (q) {
+      if (!q) return; var ci = nearC((q[0] * W + ox) / 6, (q[1] * H + oy) / 6);
+      if (k.indexOf(ci) < 0) insertAt(ci);
+    });
+    for (var add = added.length; add < (need >= 0 ? need : addE ? 0 : ADD_MAX); add++) {
+      var bj = -1, bi2 = -1, bg = need >= 0 ? 0 : gapMax;
       for (var j1 = 0; j1 < k.length; j1++) {
         var pl0 = curveOf(j1), a0 = k[j1], len = (k[(j1 + 1) % k.length] - a0 + c.length) % c.length;
         for (var st = 2; st < len - 1; st++) {
@@ -314,7 +332,7 @@
         }
       }
       if (bj < 0) break;
-      k.splice(bj + 1, 0, bi2); pts.splice(bj + 1, 0, cs(c[bi2]));
+      k.splice(bj + 1, 0, bi2); pts.splice(bj + 1, 0, cs(c[bi2])); added.push(bi2);
     }
     K = k.length; if (hasEye) pts.push(eyeP); eyeJ = K;
     var names = [], edges = [], paths = [];
@@ -332,7 +350,8 @@
     // 눈 = 가장 가까운 윤곽 별과 곧게
     if (hasEye) { var be = 0, bd2 = 1e18; for (j = 0; j < K; j++) { var dd = Math.hypot(pts[j][0] - pts[eyeJ][0], pts[j][1] - pts[eyeJ][1]); if (dd < bd2) { bd2 = dd; be = j; } }
       edges.push([eyeJ, be]); paths.push(null); }
-    return { id: id, pts: pts, names: names, edges: edges, paths: paths };
+    // added = 더한 별의 윤곽 번호(시안 [점 편집]이 보여 주고 고침) · cen = 당기는 한가운데 · src = 잰 값(시안이 그림 자리로 바꿀 때)
+    return { id: id, pts: pts, names: names, edges: edges, paths: paths, added: added.map(function (ci) { return k.indexOf(ci); }), cen: [cx, cy], src: src };
   }
   // 달마다 바뀌는 별자리(12/14 가르시아 "12 개월 바뀌는거 별자리에도 반영해주고" — 시안 규칙 ②): 2026년 12월 = 산책 가자부터 달마다 다음 모양,
   //   열두 달이면 처음으로. 그 전 달은 모두 산책 가자. 산책 가자가 아닌 달은 견종 카툰 동작 컷(물건은 소품 그림)을 휴대폰에서 재서(dog-constellation.js themed),
@@ -345,23 +364,34 @@
     var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 - THEME_START;
     return n < 0 ? 'walk' : THEMES[n % THEMES.length];
   }
+  // 그 달 별 수 고정(12/14 가르시아 "그 달 별 수 고정해줘"): 내 하늘에서 그 달에 걸은 날이 생기고 모양이 다 정해진 첫 순간의 별 수를
+  //   이 휴대폰에 적어 두고(walson_star_goal {달: 수}), 그 뒤로 그림이 바뀌거나(우리 개 그림·견종·[점 편집]) 늦게 재도 별 수는 그대로 —
+  //   몇 번째 별이 어느 산책인지가 밀리지 않게. 모양은 그 수에 맞춰 더한 별을 늘리거나 줄임(outlineShape want). 받은 하늘·다른 강아지는 안 씀
+  var GOAL_KEY = 'walson_star_goal';
+  function frozenGoals() { try { var o = JSON.parse(localStorage.getItem(GOAL_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function frozenOf(ym, id) { if (!ym || !ownSky() || (id && id !== dogId())) return 0; var n = +frozenGoals()[ym]; return n >= GOAL && n <= GOAL_MAX ? n : 0; }
+  function freezeGoal(ym, n) { if (!ownSky() || frozenOf(ym)) return; try { var o = frozenGoals(); o[ym] = n; localStorage.setItem(GOAL_KEY, JSON.stringify(o)); } catch (e) {} }
+  function memoShape(key, src, edit, want) { var mk = key + '#' + (want || 0); return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape(key, src, edit, want)); }
   function newShape(id, ym) {
-    var th = themeOf(ym);
+    var th = themeOf(ym), want = frozenOf(ym || ymOf(new Date()), id), fin = true;
     if (th !== 'walk' && window.WalsonDogStars && WalsonDogStars.themed) {
       var key = WalsonDogStars.themeKey(th, id), t = WalsonDogStars.themed(key);
-      if (t) { var tk = 't:' + key; return SHAPE_MEMO[tk] || (SHAPE_MEMO[tk] = outlineShape(tk, t, (window.WALSON_CONST_EDIT || {})[key])); }
+      if (t) return memoShape('t:' + key, t, (window.WALSON_CONST_EDIT || {})[key], want);
+      fin = false;   // 아직 안 잼 — 산책 가자 모양으로 대신(이 수로는 고정하지 않음)
     }
+    var out = null;
     if (id === dogId() && ownSky() && window.WalsonDogStars) {
       var m = WalsonDogStars.mine();
-      if (m) { if (m.c && m.k) { var mk = 'me:' + m.at; return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape('me', m, null)); } return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+      if (m) { if (m.c && m.k) return memoShape('me:' + m.at, m, null, want); return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+      try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.hi) fin = false; } catch (e) {}   // 우리 개 그림을 아직 안 잼
     }
     var D = window.WALSON_DOG_STARS;
     if (D && D[id]) {
-      if (SHAPE_MEMO[id]) return SHAPE_MEMO[id];
-      if (D[id].c && D[id].k) return (SHAPE_MEMO[id] = outlineShape(id, D[id], (window.WALSON_CONST_EDIT || {})['walk:' + id]));
-      return { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
+      if (D[id].c && D[id].k) out = memoShape(id, D[id], (window.WALSON_CONST_EDIT || {})['walk:' + id], want);
+      else out = { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
     }
-    return null;
+    if (out && !fin) { out = Object.assign({}, out); out.fin = false; }
+    return out;
   }
   // 이번 달·다음 달 모양을 미리 재 둠(달이 바뀐 첫날에도 그 달 모양으로 열리게) — 화면이 뜨고 조금 뒤 쉬는 틈에
   setTimeout(function () {
@@ -908,7 +938,7 @@
     return c;
   }
 
-  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
