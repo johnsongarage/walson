@@ -785,10 +785,13 @@
   // 역광 실루엣 비교판(12/14 가르시아 "얼룩을 못 그려서 우리 개 같지 않을까 봐 실루엣으로 · 그렇다고 투명할 순 없잖아" → "역광 실루엣 비교판 만들어서 올려줘"):
   //   강아지가 빛이 있는 산책로 쪽을 보고 서 있어서 몸은 그늘진 한 덩어리, 빛을 받는 윗가장자리만 얇게 빛남 — 무늬·털 색이 안 보이는 게 자연스럽게.
   //   ?dogsil=1이면 이 탭 세션 동안 켜짐(?dogsil=0 끔). 빛 색은 시간대(낮 햇빛 · 흐림 · 노을 · 밤 가로등)
-  var SIL = (function () { try { var q = location.search.match(/[?&]dogsil=([01])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') === '1'; } catch (e) { return false; } })();
+  //   12/14 가르시아 "검게 나와서 좀 그래 · 투명도 어색하지?" → "장면 색 실루엣 비교판": ?dogsil=2 — 검정 대신 그 시간대 풍경의 중간 톤으로 칠한 실루엣(그림책 종이 오리기), 털결은 조금 더
+  var SIL_MODE = (function () { try { var q = location.search.match(/[?&]dogsil=([012])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') || '0'; } catch (e) { return '0'; } })();
+  var SIL = SIL_MODE === '1' || SIL_MODE === '2';
+  var SIL_C2 = { day: [[140, 116, 98], [255, 246, 222]], cloudy: [[122, 120, 132], [242, 243, 250]], dusk: [[94, 60, 56], [255, 204, 140]], night: [[30, 36, 68], [214, 216, 240]] };
   var SIL_C = { day: [[86, 80, 92], [255, 247, 224]], cloudy: [[84, 84, 94], [238, 240, 248]], dusk: [[62, 42, 52], [255, 196, 124]], night: [[28, 30, 50], [255, 216, 146]] };
   function silhouette(im, W, H) {
-    var k = hero.classList.contains('night') ? 'night' : hero.classList.contains('dusk') ? 'dusk' : hero.classList.contains('cloudy') ? 'cloudy' : 'day', col = SIL_C[k];
+    var k = hero.classList.contains('night') ? 'night' : hero.classList.contains('dusk') ? 'dusk' : hero.classList.contains('cloudy') ? 'cloudy' : 'day', col = (SIL_MODE === '2' ? SIL_C2 : SIL_C)[k];
     var rgba = function (a, al) { return 'rgba(' + a.join(',') + ',' + (al == null ? 1 : al) + ')'; }, r = Math.max(3, Math.round(W * .02));
     function cut(dx, dy) {   // 민 몸 ∩ 원래 몸
       var cv = document.createElement('canvas'), z = cv.getContext('2d'); cv.width = W; cv.height = H;
@@ -809,7 +812,7 @@
     var lc = document.createElement('canvas'), z = lc.getContext('2d'); lc.width = W; lc.height = H; z.drawImage(im, 0, 0);
     try {
       var dd = z.getImageData(0, 0, W, H), a = dd.data;
-      for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 90) / 110)) * .22; a[i] = col[1][0]; a[i + 1] = col[1][1]; a[i + 2] = col[1][2]; }
+      for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 90) / 110)) * (SIL_MODE === '2' ? .32 : .22); a[i] = col[1][0]; a[i + 1] = col[1][1]; a[i + 2] = col[1][2]; }
       z.putImageData(dd, 0, 0); x.drawImage(lc, 0, 0);
     } catch (e) { /* 선 없이 */ }
     return c;
