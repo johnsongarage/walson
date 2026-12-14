@@ -3,7 +3,7 @@
 // face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동
 // 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf
 window.WALSON_CONST_BOX = {
-  v: 10,
+  v: 11,
   pose: {
     "bow": [0.42, 0.05, 1.12, 0.8],
     "stand": [0.4, -0.12, 1.12, 0.58]
@@ -30,6 +30,7 @@ window.WALSON_CONST_BOX = {
   },
   face: {
     "beg/chihuahua_long": {"eyes":[[0.32,0.311],[0.626,0.311]],"nose":[0.46,0.368]},
+    "beg/frenchie": {"eyes":[[0.82,0.319],[0.47,0.319]],"nose":[0.661,0.371]},
     "beg/husky": {"eyes":[[0.565,0.278],[0.79,0.268]],"nose":[0.71,0.352]},
     "beg/minpin": {"eyes":[[0.304,0.306],[0.615,0.305]],"nose":[0.459,0.377]},
     "beg/schnauzer": {"eyes":[[0.289,0.214],[0.563,0.218]],"nose":[0.403,0.317]},
