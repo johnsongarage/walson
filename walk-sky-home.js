@@ -178,7 +178,9 @@
     '.wsh-dog.front{left:50%;translate:-50% 0;transition:left 1.4s ease-in-out,translate 1.4s ease-in-out;}.wsh-dog.front.side{left:7vw;translate:0 0;}' +
     '@media (min-aspect-ratio:3/5){.wsh-dog.front.side{left:7%;}}' +
     '.wsh-dog.front.side.r{left:calc(100% - 7vw);translate:-100% 0;}@media (min-aspect-ratio:3/5){.wsh-dog.front.side.r{left:93%;}}' +   // 12/14 가르시아 "한 번 더 누르면 오른쪽으로 가서 반대편을 보고 돌아서게" — 오른쪽 길가에서 뒤집어 왼쪽을 봄
-    '.wsh-dog.up.front.side.r .wsh-rise > div{transform:scaleX(-1);transition:transform .35s ease;}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
+    '.wsh-dog.up.front.side .wsh-rise > div{transform-origin:0 100%;transform:var(--wsh-diag);transition:transform .5s ease;}' +   // 12/14 가르시아 "수평으로 서 있지 말고 사선으로 — 길을 따라서 킁킁" — 머리 쪽이 길 안쪽(먼 쪽)으로 들어가게 비스듬히
+    '.wsh-dog.up.front.side.r .wsh-rise > div{transform:translateX(100%) scaleX(-1) var(--wsh-diag);}' +
+    '.wsh-dog{--wsh-diag:perspective(520px) rotateY(34deg) rotate(-6deg);}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
     '.wsh-dog.front.lying,.wsh-dog.front.side{transform:translateY(-38px);transition:transform .3s,left 1.4s ease-in-out,translate 1.4s ease-in-out;}' +
     '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
@@ -917,7 +919,7 @@
       var im = new Image(), p0 = pos;
       function mark() {
         if (pos !== p0) return;
-        var flip = pos === 2, nx = flip ? .14 : .86, ny = .62;   // 킁킁 컷 코끝(오른쪽 아래 — 오른쪽 길가는 뒤집혀 왼쪽)
+        var flip = pos === 2, nx = flip ? .2 : .8, ny = .52;   // 킁킁 컷 코끝(오른쪽 아래 — 오른쪽 길가는 뒤집혀 왼쪽)
         ['h1', 'h2', 'h3'].forEach(function (k2) {
           var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff once ' + k2); h.setAttribute('viewBox', '0 0 30 30');
           h.style.left = 'calc(' + (nx * 100) + '% ' + (flip ? '- 34px' : '+ 4px') + ')'; h.style.top = 'calc(' + (ny * 100) + '% - 18px)';
