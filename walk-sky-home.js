@@ -869,9 +869,16 @@
       if (bx[2] <= bx[0]) bx = [0, 0, W, H];
       var cw = bx[2] - bx[0] + 1, ch = Math.round((bx[3] - bx[1] + 1) * (FCROP[k] || .66)), c = document.createElement('canvas');
       c.width = cw; c.height = ch; c.getContext('2d').drawImage(t, bx[0], bx[1], cw, ch, 0, 0, cw, ch);
+      // 12/14 가르시아 "처음에 강아지가 정중앙에" — 그림 상자 가운데가 아니라 머리(위 40%) 가운데를 화면 한가운데에
+      var hx = .5;
+      try {
+        var hd = c.getContext('2d').getImageData(0, 0, cw, Math.max(1, Math.round(ch * .4))).data, sx = 0, sn = 0;
+        for (var q = 0; q < hd.length; q += 8) if (hd[q + 3] > 40) { sx += (q / 4) % cw; sn++; }
+        if (sn) hx = Math.min(.75, Math.max(.25, sx / sn / cw));
+      } catch (e) { hx = .5; }
       var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
       pic.className = 'wd'; pic.alt = '';
-      return { pic: pic, wide: cw / ch };
+      return { pic: pic, wide: cw / ch, hx: hx };
     }
     function load(k, cb) {
       if (cache[k]) return cb(cache[k]);
@@ -883,7 +890,7 @@
     function show(k, first) {
       load(k, function (o) {
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
-        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', side.indexOf(k) >= 0); sceneDog.classList.toggle('r', side.indexOf(k) >= 0 && pos === 2);
+        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', side.indexOf(k) >= 0); sceneDog.classList.toggle('r', side.indexOf(k) >= 0 && pos === 2); sceneDog.style.translate = side.indexOf(k) >= 0 ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
         var lk = (k === 'lie' || k === 'sleep') ? .78 : side.indexOf(k) >= 0 ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
         if (first) {
