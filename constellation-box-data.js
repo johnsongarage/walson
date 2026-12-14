@@ -3,30 +3,30 @@
 // face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동
 // 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf
 window.WALSON_CONST_BOX = {
-  v: 7,
+  v: 8,
   pose: {
-    "bow": [0.42, 0.05, 1, 0.8],
-    "stand": [0.4, 0, 1, 0.58]
+    "bow": [0.42, 0.05, 1.12, 0.8],
+    "stand": [0.4, -0.12, 1.12, 0.58]
   },
   breed: {
-    "lie/greyhound": [0.12, 0, 0.6, 0.47],
-    "lie/schnauzer": [0.06, 0, 0.79, 0.62],
-    "lie/sheltie": [0.08, 0, 0.5, 0.66],
     "bow/sheltie": [0.05, 0.1, 0.6, 0.8],
-    "stand/beagle": [0.388, 0, 1, 0.671],
-    "stand/bichon": [0.246, 0, 1, 0.659],
-    "stand/chihuahua": [0.219, 0, 1, 0.651],
-    "stand/chihuahua_long": [0.315, 0, 1, 0.651],
-    "stand/cocker": [0.335, 0, 1, 0.628],
-    "stand/corgi": [0.576, 0, 1, 0.507],
-    "stand/frenchie": [0.407, 0, 1, 0.553],
-    "stand/greyhound": [0.498, 0, 1, 0.467],
-    "stand/maltipoo": [0.268, 0, 1, 0.615],
-    "stand/poodle": [0.274, 0, 1, 0.603],
-    "stand/schnauzer": [0.22, 0, 1, 0.663],
-    "stand/sheltie": [0.4, 0, 1, 0.58],
-    "stand/shiba": [0.4, 0, 1, 0.58],
-    "stand/yorkie": [0.367, 0, 1, 0.58]
+    "lie/greyhound": [0.12, -0.12, 0.6, 0.47],
+    "lie/schnauzer": [0.06, -0.12, 0.79, 0.62],
+    "lie/sheltie": [0.08, -0.12, 0.5, 0.66],
+    "stand/beagle": [0.388, -0.12, 1.12, 0.671],
+    "stand/bichon": [0.246, -0.12, 1.12, 0.659],
+    "stand/chihuahua": [0.219, -0.12, 1.12, 0.651],
+    "stand/chihuahua_long": [0.315, -0.12, 1.12, 0.651],
+    "stand/cocker": [0.335, -0.12, 1.12, 0.628],
+    "stand/corgi": [0.576, -0.12, 1.12, 0.507],
+    "stand/frenchie": [0.407, -0.12, 1.12, 0.553],
+    "stand/greyhound": [0.498, -0.12, 1.12, 0.467],
+    "stand/maltipoo": [0.268, -0.12, 1.12, 0.615],
+    "stand/poodle": [0.274, -0.12, 1.12, 0.603],
+    "stand/schnauzer": [0.22, -0.12, 1.12, 0.663],
+    "stand/sheltie": [0.4, -0.12, 1.12, 0.58],
+    "stand/shiba": [0.4, -0.12, 1.12, 0.58],
+    "stand/yorkie": [0.367, -0.12, 1.12, 0.58]
   },
   face: {
     "beg/chihuahua_long": {"eyes":[[0.32,0.311],[0.626,0.311]],"nose":[0.46,0.368]},
