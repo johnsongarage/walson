@@ -151,16 +151,16 @@
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
     '.wsh-rise{overflow:hidden;}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
-    '.wsh-dog canvas{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
+    '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
     '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
     '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
-    '.wsh.night .wsh-dog canvas{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog canvas{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog canvas{filter:brightness(.95) saturate(.85);}' +
+    '.wsh.night .wsh-dog .wd{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog .wd{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog .wd{filter:brightness(.95) saturate(.85);}' +
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
-    '@media (prefers-reduced-motion:reduce){.wsh-dog canvas,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
     '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
@@ -808,7 +808,10 @@
           }
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
-          ri.appendChild(c); rs.appendChild(ri); sceneDog.appendChild(rs);
+          // 12/14 가르시아 "강아지가 다른 화면 보고 오면 산책 탭에서 사라져 있어" — 숨은 화면의 캔버스는 휴대폰이 비워 버려서(뒤로 가기로 꺼낸 화면) 그림(img)으로 바꿔 붙임
+          var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
+          pic.className = 'wd'; pic.alt = ''; c.className = 'wd';
+          ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
           var huff = function () {
           ['h1', 'h2', 'h3'].forEach(function (k) {
             var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
@@ -830,6 +833,16 @@
     });
   }
   if (SCENE) { var wc = window.WalsonWeather && WalsonWeather.cached(); sceneSet(wc && wc.kind); sceneDogDraw(); }
+  // 돌아왔을 때 강아지가 비었으면(그림이 없거나 못 읽힘) 다시 그림 — 뒤로 가기로 꺼낸 화면·오래 숨었다 보일 때
+  function sceneDogCheck() {
+    if (!SCENE || !sceneDog) return;
+    var w = sceneDog.querySelector('.wd');
+    if (!w || (w.tagName === 'IMG' && w.complete && !w.naturalWidth) || (w.tagName === 'CANVAS' && !w.width)) sceneDogDraw();
+    else sceneDog.classList.add('up');
+  }
+  var hidAt = 0;
+  window.addEventListener('pageshow', function (e) { if (e.persisted) sceneDogCheck(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 3000) sceneDogCheck(); });
 
   // ── 움직임: 화면에 보이고 서랍이 닫혀 있을 때만 ──
   var raf = 0;
