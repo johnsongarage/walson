@@ -276,7 +276,7 @@
     { id: 'house_bag', spr: 'house_bag', i: 22, j: 70, name: '산책 가방', need: { house: 1 }, stash: true },
     { id: 'house_clock', spr: 'house_clock', face: 'L', wall: 'R', u: 90, h: 140, name: '벽시계', need: { house: 1 }, stash: true },
     { id: 'house_calendar', spr: 'house_calendar', face: 'L', wall: 'R', u: 110, h: 110, name: '달력', need: { house: 1 }, stash: true },
-    { id: 'house_robot', spr: 'house_robot', i: 80, j: 70, name: '로봇 청소기', need: { house: 1 }, stash: true },
+    { id: 'house_robot', spr: 'house_robot', i: 80, j: 70, name: '로봇 청소기', need: { walks: 21 }, stash: true },   // 12/14 가르시아 "로봇 청소기 선물 상자 소품으로" — 모델하우스 전용에서 풂
     { id: 'house_lavender', spr: 'house_lavender', i: 160, j: 70, name: '라벤더 화분', need: { house: 1 }, stash: true },
     { id: 'house_flowers', spr: 'house_flowers', i: 150, j: 70, name: '꽃밭', need: { house: 1 }, stash: true },
     { id: 'house_tap', spr: 'house_tap', i: 166, j: 60, name: '정원 수도', need: { house: 1 }, stash: true },
