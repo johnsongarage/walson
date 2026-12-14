@@ -174,7 +174,7 @@
     '@keyframes wshTilt{0%,30%,100%{transform:none}40%,62%{transform:rotate(-7deg)}72%{transform:none}}' +
     '@keyframes wshBreath{0%,100%{transform:none}50%{transform:scale(1.025,.985)}}' +
     '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
-    // 12/14 가운데로 옮겼다가 같은 날 가르시아 "산책로를 보여 주고 나가고 싶게 하는 게 산책 탭의 목적 — 강아지가 덮으면 의미가 없어"로 왼쪽 아래 그대로
+    '.wsh-dog.front{left:50%;translate:-50% 0;}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
     '.wsh-dog.front.lying{transform:translateY(-38px);transition:transform .3s;}' +
     '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
