@@ -20,11 +20,16 @@
   // 몸 크기(방에서 그리는 키 — azit.html SIZE_K 소형 0.8 · 중형 1 · 대형 1.35를 조금 좁혀서)
   var BIG = { golden: 1, husky: 1, greyhound: 1, bordercollie: 1, jindo: 1, sheltie: 1 };
   var SMALL = { chihuahua: 1, chihuahua_long: 1, maltese: 1, pom: 1, yorkie: 1, minpin: 1, shihtzu: 1, maltipoo: 1, poodle: 1, bichon: 1 };
-  function sizeK(b) { return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
+  // 힙합개(dachs_hiphop — 12/14 가르시아가 준 그림)는 짤마다 꼭 한 번(shuffle·fill)
+  // 특이한 견종(12/14 가르시아 "특이한 견종들도 넣어줘") — 멍카페 SH_EXTRA와 같은 일곱: 걷기 컷 없이 도감 그림 한 장(icons/soft/dex)을 통통 튀며 걸림
+  var EXTRA = { bichon_cube: 's', poodle_pompom: 's', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l', dachs_hiphop: 'm' };
+  var EXTRA_N = { bichon_cube: '곰돌이컷 비숑', poodle_pompom: '폼폼 푸들', maltese_long: '장모 말티즈', maltese_pinkear: '분홍 귀 말티즈', bulldog: '불독', cattledog: '캐틀독', vizsla: '비즐라', dachs_hiphop: '힙합개' };
+  var GUESTS = Object.keys(NAMES).concat(Object.keys(EXTRA));
+  function sizeK(b) { var e = EXTRA[b]; if (e) return e === 's' ? 0.86 : e === 'ml' ? 1.1 : e === 'l' ? 1.22 : 1; return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
   var MENU = ['latte', 'pie', 'puccino', 'americano'];
 
   function create(opt) {
-    opt = opt || {};
+    opt = opt || {}; opt.size = opt.size || 'feed';
     // ── 가게 바탕 안의 자리(바탕 그림 icons/soft/shop/loop-bg.webp 1250×1190 점 — 빈 가게를 azit.html ?shop=cafe에서 찍은 것) ──
     var BG_W = 1250, BG_H = 1190;
     var DOOR = [118, 628], LANE_IN = [235, 742], LANE_OUT = [330, 820];
@@ -37,8 +42,16 @@
     // ── 시간표: 8초가 한 바퀴, 손님 다섯이 1.6초 간격 ──
     var T = 8, FPS = 10, N = 5, GAP = T / N;
     var TL = { fadeIn: 0.35, toSeat: 1.7, order: 1.85, serve: 3.3, fly: 0.45, leave: 4.1, end: 7.2 };
+    // 우르르 단체 손님(12/14 가르시아 "강아지 우루루 몰리는 상황 추가"): 한 바퀴에 한 번 넷이 한꺼번에 뛰어 들어와 카운터 앞에 몰려 주문 →
+    //   사장이 폭풍 서빙(잔 넷이 연달아 날아감) → 같이 우르르 나감. opt.crowd === false면 없음.
+    var C = opt.crowd === false ? 0 : 4, NG = N + C, CS = 0.2;
+    var CSPOT = [[540, 852], [660, 892], [780, 930], [480, 945]];
+    var CT = { run: 1.25, stag: 0.13, order: 1.45, serve: 4.15, sgap: 0.24, fly: 0.4, leave: 5.6, out: 1.35 };
 
     function loadBreed(b) {
+      if (EXTRA[b]) return need(b + '/one', 'icons/soft/dex/' + b + '.webp').then(function (im) {
+        if (!MOUTH[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTH[b] = m || { x: 0.62, y: 0.5 }; }
+      });
       var ps = [];
       for (var j = 0; j < 6; j++) ps.push(need(b + '/w' + j, 'icons/soft/' + b + '/walk6/' + j + '.webp'));
       return Promise.all(ps).then(function (r) {
@@ -88,6 +101,27 @@
       return st;
     }
     function menuOf(k) { return MENU[k % MENU.length]; }
+    function crowdAt(j, u) {   // 단체 손님 j(0~3), u = 단체가 들어오기 시작한 뒤 지난 초
+      var sp = CSPOT[j], a = u - j * CT.stag, b = opt.guests[N + j], st = { b: b, k: N + j, alpha: 1, flip: false, moving: true, run: true, cup: false, bubble: 0, wait: 0, heart: 0, crowd: true };
+      var sv = CT.serve + j * CT.sgap, lv = CT.leave + j * 0.08;
+      if (a < 0) return null;
+      if (a < CT.run) {
+        var p = path([DOOR, [LANE_IN[0] + 40, LANE_IN[1] + 40], sp], ease(a / CT.run) * 0.3 + (a / CT.run) * 0.7);
+        st.x = p.x; st.y = p.y; st.alpha = Math.min(1, a / 0.2); st.dust = 1;
+      } else if (u < lv) {
+        st.x = sp[0]; st.y = sp[1]; st.moving = false;
+        if (u >= CT.order + j * 0.1) st.bubble = Math.min(1, (u - CT.order - j * 0.1) / 0.2);
+        st.wait = Math.min(1, (u - CT.order) / (sv - CT.order));
+        if (u >= sv + CT.fly) { st.cup = true; st.heart = Math.min(1, (u - sv - CT.fly) / 0.2); st.bubble = 0; }
+      } else {
+        var q = (u - lv) / CT.out; if (q > 1) return null;
+        var p2 = path([sp, [LANE_OUT[0] + 30, LANE_OUT[1] + 40], DOOR], q);
+        st.x = p2.x; st.y = p2.y; st.flip = true; st.cup = true; st.alpha = Math.min(1, (1 - q) / 0.25); st.dust = 1;
+        st.heart = u - lv < 0.5 ? 1 - (u - lv) / 0.5 : 0;
+      }
+      st.walkT = u;
+      return st;
+    }
 
     // 사장 상태 — 앞 손님에게 낸 뒤 → 커피 머신 → 다음 손님 앞
     function hostAt(t) {
@@ -103,6 +137,11 @@
       else if (since < gap - 0.55) { s.x = MACHINE_X; s.pose = 'stand'; s.flip = true; s.brew = true; s.brewT = since - 0.75; }
       else { s.x = lerp(MACHINE_X, x1, ease((since - (gap - 0.55)) / 0.4)); s.pose = 'stand'; if (since > gap - 0.15) s.pose = 'dex'; }
       s.hop = s.pose === 'stand' ? Math.abs(Math.sin(t * 14)) * 6 : 0;
+      var cu = C ? ((t - CS) % T + T) % T : -1;
+      if (cu >= CT.serve - 0.35 && cu < CT.serve + C * CT.sgap + 0.25) {   // 폭풍 서빙 — 카운터를 훑으며 잔을 연달아
+        var fq = (cu - CT.serve + 0.35) / (C * CT.sgap + 0.6);
+        s.x = lerp(HOSTX[0], HOSTX[2], fq); s.pose = 'beg'; s.flip = false; s.brew = false; s.hop = Math.abs(Math.sin(t * 22)) * 9;
+      }
       return s;
     }
 
@@ -142,13 +181,21 @@
         var u = ((t - k * GAP) % T + T) % T;
         if (u < TL.end) gs.push(guestAt(k, u));
       }
+      var cu = C ? ((t - CS) % T + T) % T : -1;
+      for (var j = 0; j < C; j++) { var cs = crowdAt(j, cu); if (cs) gs.push(cs); }
       gs.sort(function (a, b) { return a.y - b.y; });
       var tops = [];
       gs.forEach(function (s) {
-        var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS) % 6 : 0, im = IM[s.b + '/w' + fr];
+        var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr] || IM[s.b + '/one'], one = !IM[s.b + '/w' + fr];
         var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5);
         g.globalAlpha = s.alpha;
         // 그림자
+        if (s.dust) for (var dq = 0; dq < 3; dq++) {   // 뛰는 먼지
+          var dp = ((s.walkT * 3 + dq / 3) % 1), dx = s.x + (s.flip ? 1 : -1) * (h * 0.35 + dp * 40);
+          g.fillStyle = 'rgba(255, 250, 240,' + (0.55 * (1 - dp) * s.alpha) + ')'; g.beginPath(); g.arc(dx, s.y - 6 - dp * 14, 7 + dp * 10, 0, Math.PI * 2); g.fill();
+        }
+        if (s.run && s.moving) bob = Math.abs(Math.sin(s.walkT * 16)) * 7;
+        if (one && s.moving) bob = Math.abs(Math.sin(s.walkT * (s.run ? 18 : 11))) * (s.run ? 12 : 9);   // 한 장 그림은 통통 튀어 걸음
         g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42, h * 0.09, 0, 0, Math.PI * 2); g.fill();
         var d = drawDogImg(g, im, s.x, s.y - bob, h, s.flip);
         if (d && s.cup) {   // 문 잔 — 입 자리에
@@ -166,11 +213,27 @@
         var e = ease(f), fx = lerp(x0, x1, e), fy = lerp(y0, y1, e) - Math.sin(f * Math.PI) * 70;
         g.save(); g.translate(fx, fy); g.rotate(Math.sin(f * Math.PI) * 0.5); drawMenu(g, menuOf(k), 0, 0, 52); g.restore();
       }
+      for (j = 0; j < C; j++) {
+        var fc = (cu - CT.serve - j * CT.sgap) / CT.fly;
+        if (fc < 0 || fc > 1) continue;
+        var sp = CSPOT[j], cx0 = lerp(HOSTX[0], HOSTX[2], j / (C - 1)), cy0 = backEdge(cx0) - 70, cx1 = sp[0] + 30, cy1 = sp[1] - DOG_H * sizeK(opt.guests[N + j]) * 0.6;
+        var ec = ease(fc);
+        g.save(); g.translate(lerp(cx0, cx1, ec), lerp(cy0, cy1, ec) - Math.sin(fc * Math.PI) * 90); g.rotate(Math.sin(fc * Math.PI) * 0.7); drawMenu(g, menuOf(N + j), 0, 0, 52); g.restore();
+      }
+      if (C && cu < 1.6) {   // 단체 손님 알림 — 문 위에 잠깐
+        var ba = Math.min(1, cu / 0.15) * Math.min(1, (1.6 - cu) / 0.3), bsc = cu < 0.25 ? 0.7 + 0.3 * ease(cu / 0.25) + Math.sin(cu / 0.25 * Math.PI) * 0.12 : 1;
+        g.save(); g.globalAlpha = ba; g.translate(DOOR[0] + 120, DOOR[1] - 270); g.scale(bsc, bsc); g.rotate(-0.06);
+        g.font = '900 34px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        var tw2 = g.measureText('단체 손님 우르르!').width + 44;
+        g.fillStyle = '#f6c34a'; g.strokeStyle = '#2c2018'; g.lineWidth = 4; rr(g, -tw2 / 2, -30, tw2, 60, 30); g.fill(); g.stroke();
+        g.fillStyle = '#2c2018'; g.fillText('단체 손님 우르르!', 0, 2); g.restore();
+      }
       // 주문 말풍선 · 하트(맨 위)
       tops.forEach(function (o) {
         var s = o.s;
         if (s.bubble > 0) {
           var sc = s.bubble < 1 ? 0.6 + 0.4 * ease(s.bubble) + Math.sin(s.bubble * Math.PI) * 0.15 : 1, bw = 96, bh = 104, bx = o.x, by = o.y - 26;
+          if (s.crowd) sc *= 0.82;
           g.save(); g.translate(bx, by); g.scale(sc, sc);
           g.fillStyle = '#fffaf2'; g.strokeStyle = '#2c2018'; g.lineWidth = 4; rr(g, -bw / 2, -bh, bw, bh - 14, 18); g.fill(); g.stroke();
           g.beginPath(); g.moveTo(-10, -15); g.lineTo(0, 2); g.lineTo(10, -15); g.closePath(); g.fill(); g.stroke();
@@ -216,14 +279,22 @@
     }
 
 
-    function shuffle(not) {
-      var pool = BREEDS.filter(function (b) { return b !== opt.host && (not || []).indexOf(b) < 0; }), out = [];
-      while (out.length < N && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    function shuffle(not) {   // 걷기 견종에서 아무거나
+      not = not || [];
+      var pool = Object.keys(NAMES).filter(function (b) { return b !== opt.host && not.indexOf(b) < 0; }), out = [];
+      while (out.length < NG && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       return out;
     }
-    function fill() {
-      opt.guests = (opt.guests || []).filter(function (b) { return BREEDS.indexOf(b) >= 0 && b !== opt.host; }).slice(0, N);
-      if (opt.guests.length < N) opt.guests = opt.guests.concat(shuffle(opt.guests)).slice(0, N);
+    function fill() {   // 들어온 손님(판에 온 견종) 먼저 · 모자라면 아무거나 — 힙합개는 꼭, 다른 특이 견종도 하나는 꼭(단체 손님 안에)
+      var gs = (opt.guests || []).filter(function (b, i, A) { return GUESTS.indexOf(b) >= 0 && b !== opt.host && A.indexOf(b) === i; }).slice(0, NG), fixed = gs.length;
+      gs = gs.concat(shuffle(gs).filter(function (b) { return gs.indexOf(b) < 0; })).slice(0, NG);
+      function free(from, to) { var c = []; for (var i = from; i < to; i++) if (i >= fixed && !EXTRA[gs[i]]) c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
+      if (gs.indexOf('dachs_hiphop') < 0 && opt.host !== 'dachs_hiphop') { var at = free(0, N); if (at < 0) at = free(0, NG); gs[at < 0 ? 1 : at] = 'dachs_hiphop'; }
+      if (!gs.some(function (b) { return EXTRA[b] && b !== 'dachs_hiphop'; })) {
+        var ex = Object.keys(EXTRA).filter(function (b) { return b !== 'dachs_hiphop'; }), at2 = free(N, NG); if (at2 < 0) at2 = free(0, NG);
+        if (at2 >= 0) gs[at2] = ex[Math.floor(Math.random() * ex.length)];
+      }
+      opt.guests = gs;
     }
     var ok = false;
     function prepare() {
@@ -278,7 +349,7 @@
         })();
       });
     }
-    return { opt: opt, prepare: prepare, ready: function () { return ok; }, frame: frame, height: height, gif: gif, video: video, shuffle: function () { opt.guests = shuffle(); }, T: T, FPS: FPS, N: N };
+    return { opt: opt, prepare: prepare, ready: function () { return ok; }, frame: frame, height: height, gif: gif, video: video, shuffle: function () { opt.guests = shuffle(); }, T: T, FPS: FPS, N: NG };
   }
-  window.WalsonCafeLoop = { create: create, BREEDS: BREEDS, NAMES: NAMES };
+  window.WalsonCafeLoop = { create: create, BREEDS: BREEDS, NAMES: NAMES, GUESTS: GUESTS, EXTRA_N: EXTRA_N };
 })();

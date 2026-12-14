@@ -168,6 +168,7 @@
     '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
+    '.wsh-dog.sil .wd{filter:none !important;}' +
     '.wsh.night .wsh-dog .wd{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog .wd{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog .wd{filter:brightness(.95) saturate(.85);}' +
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
@@ -573,7 +574,7 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
-    if (SCENE) { scl /= 3; cx = W * .73; cy = Math.max(top - 40, 86) + (bot - top) * .3; }   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
+    if (SCENE) { scl /= 3; cx = W * .73; cy = Math.max(top - 40, 86) + (bot - top) * .3; }   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽 · 같은 날 '하늘 가운데 크게'를 해 봤다가 가르시아 "별은 작게 보이고 별자리는 하늘 화면에서 크게 보니 부담"으로 되돌림
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
@@ -724,7 +725,7 @@
       if (la > 0) {
         g.font = '700 14px Pretendard, sans-serif'; g.textAlign = 'center';
         g.fillStyle = (borum ? 'rgba(255,214,120,' : bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + (.85 * la).toFixed(2) + ')';
-        g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, Math.min(bot + 18, ly + 30));
+        g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, SCENE ? ly + 24 : Math.min(bot + 18, ly + 30));   // 풍경은 가장 아래 별 밑(12/14 — 예전엔 별에 겹칠 때가 있었음)
       }
     }
     }
@@ -776,6 +777,38 @@
     yorkie: 'prick', golden: 'drop', beagle: 'drop', corgi: 'prick', dachs: 'drop', frenchie: 'prick', husky: 'prick', schnauzer: 'drop', cocker: 'drop', bordercollie: 'drop',
     spitz: 'prick', sheltie: 'drop', greyhound: 'drop', minpin: 'prick', bedlington: 'fluff' };
   var LINE_NOSE = { drop: [.996, .197], fluff: [.996, .236], prick: [.997, .256] };
+  // 역광 실루엣 비교판(12/14 가르시아 "얼룩을 못 그려서 우리 개 같지 않을까 봐 실루엣으로 · 그렇다고 투명할 순 없잖아" → "역광 실루엣 비교판 만들어서 올려줘"):
+  //   강아지가 빛이 있는 산책로 쪽을 보고 서 있어서 몸은 그늘진 한 덩어리, 빛을 받는 윗가장자리만 얇게 빛남 — 무늬·털 색이 안 보이는 게 자연스럽게.
+  //   ?dogsil=1이면 이 탭 세션 동안 켜짐(?dogsil=0 끔). 빛 색은 시간대(낮 햇빛 · 흐림 · 노을 · 밤 가로등)
+  var SIL = (function () { try { var q = location.search.match(/[?&]dogsil=([01])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') === '1'; } catch (e) { return false; } })();
+  var SIL_C = { day: [[86, 80, 92], [255, 247, 224]], cloudy: [[84, 84, 94], [238, 240, 248]], dusk: [[62, 42, 52], [255, 196, 124]], night: [[28, 30, 50], [255, 216, 146]] };
+  function silhouette(im, W, H) {
+    var k = hero.classList.contains('night') ? 'night' : hero.classList.contains('dusk') ? 'dusk' : hero.classList.contains('cloudy') ? 'cloudy' : 'day', col = SIL_C[k];
+    var rgba = function (a, al) { return 'rgba(' + a.join(',') + ',' + (al == null ? 1 : al) + ')'; }, r = Math.max(3, Math.round(W * .02));
+    function cut(dx, dy) {   // 민 몸 ∩ 원래 몸
+      var cv = document.createElement('canvas'), z = cv.getContext('2d'); cv.width = W; cv.height = H;
+      z.drawImage(im, dx, dy); z.globalCompositeOperation = 'destination-in'; z.drawImage(im, 0, 0); return cv;
+    }
+    function fill(cv, style) { var z = cv.getContext('2d'); z.globalCompositeOperation = 'source-in'; z.fillStyle = style; z.fillRect(0, 0, W, H); z.globalCompositeOperation = 'source-over'; return cv; }
+    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
+    // ① 빛 번짐 — 몸 둘레(위쪽이 더)로 빛 색이 은은하게
+    var body = fill(cut(0, 0), rgba(col[1]));
+    x.save(); x.shadowColor = rgba(col[1], k === 'day' || k === 'cloudy' ? .55 : .8); x.shadowBlur = r * 3; x.shadowOffsetY = -r * .6; x.drawImage(body, 0, 0); x.restore();
+    x.drawImage(body, 0, 0);   // ② 빛 테두리 바탕(몸 전체를 빛 색으로)
+    // ③ 그늘진 몸 — 아래·조금 왼쪽으로 민 몸 ∩ 원래 몸(빛 받는 위·오른쪽 가장자리만 남김), 위가 조금 밝게
+    var g2 = x.createLinearGradient(0, 0, 0, H), lift = col[0].map(function (v, i) { return Math.round(v + (col[1][i] - v) * .16); });
+    g2.addColorStop(0, rgba(lift)); g2.addColorStop(.55, rgba(col[0])); g2.addColorStop(1, rgba(col[0].map(function (v) { return Math.round(v * .82); })));
+    x.drawImage(fill(cut(-r * .35, r), g2), 0, 0);
+    x.globalAlpha = .5; x.drawImage(fill(cut(-r * .15, r * .45), g2), 0, 0); x.globalAlpha = 1;
+    // ④ 털 결 — 원래 그림의 선을 아주 옅게(오려 낸 종이처럼 보이지 않게)
+    var lc = document.createElement('canvas'), z = lc.getContext('2d'); lc.width = W; lc.height = H; z.drawImage(im, 0, 0);
+    try {
+      var dd = z.getImageData(0, 0, W, H), a = dd.data;
+      for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 90) / 110)) * .22; a[i] = col[1][0]; a[i + 1] = col[1][1]; a[i + 2] = col[1][2]; }
+      z.putImageData(dd, 0, 0); x.drawImage(lc, 0, 0);
+    } catch (e) { /* 선 없이 */ }
+    return c;
+  }
   function sceneDogDraw() {
     if (!SCENE) return;
     var id = 'pom';
@@ -813,6 +846,8 @@
             for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 60) / 120)); a[i] = 214; a[i + 1] = 205; a[i + 2] = 192; }
             z.putImageData(dd, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(lc, 0, 0);
           }
+          if (SIL) c = silhouette(im, W, H);
+          sceneDog.classList.toggle('sil', SIL);
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
           // 12/14 가르시아 "강아지가 다른 화면 보고 오면 산책 탭에서 사라져 있어" — 숨은 화면의 캔버스는 휴대폰이 비워 버려서(뒤로 가기로 꺼낸 화면) 그림(img)으로 바꿔 붙임

@@ -56,7 +56,7 @@ window.WalsonCafeShop = function (E) {
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long', 'dachs', 'husky', 'bordercollie', 'greyhound', 'bedlington'];   // 12/11 카툰 견종 25종 모두(움직임 판 — 걷기 6컷·몸 자세·꼬리콥터)
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
   // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
-  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
+  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l', dachs_hiphop: 'm' };   // 12/14 힙합개(가르시아가 준 그림 — 선글라스·금목걸이·트랙 재킷 닥스훈트)
   // 12/13 가르시아 "손님 견종 그림도 필요할 때만" — 예전엔 가게를 열자마자 견종 그림 32장(2.1MB)을 다 받았다.
   //   이제 처음엔 몇 마리만(shopInit 뒤 SH_WARM0), 판을 시작하면 그 판 특별 손님·단골, 손님이 하나 올 때마다 아직 안 받은 견종 둘(shBreed) — 주머니는 받은 견종에서만 꺼냄
   var SH_WARM0 = 6, shWantP = {};
@@ -1753,10 +1753,10 @@ window.WalsonCafeShop = function (E) {
     function fail() { box.textContent = '짤을 만들지 못했어요'; g.gifFail = true; if (E.SHOP.coverG === g) shShareFill(g); }
     if (!CL || !window.WalsonGif || !WalsonGif.stream) return fail();
     var reg = g.mode === 'reg', seen = {}, guests = [];
-    (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && CL.BREEDS.indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
+    (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && (CL.GUESTS || CL.BREEDS).indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
     shLoopHost().then(function (h) {
       if (!h.host && !h.hostImg) h.host = 'poodle';
-      var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 5), size: 'feed' });
+      var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 9), size: 'feed' });
       return L.prepare().then(function (ok) {
         if (!ok) throw new Error('bg');
         return L.gif({ width: 720, budget: 20, step: function (i, n) { if (!g.gifBlob) box.textContent = '짤 만드는 중… ' + Math.round(i * 100 / n) + '%'; } });

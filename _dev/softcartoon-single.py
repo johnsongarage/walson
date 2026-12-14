@@ -19,6 +19,7 @@ OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
 ONE = [('nameplate_flat.webp', 'nameplate', 'white+'),      # white+ = 둘러싸인 흰 자리(끈 안쪽)도 바탕
        ('new/tent.webp', 'tent', 'white'),
        ('new/dog_pom_green.webp', 'dog_pom', 'green'),
+       ('new/special/dog_hiphop_fixed.png', 'dachs_hiphop', 'green'),   # 12/14 힙합개(가르시아가 준 그림 — 꼬리 반짝이는 sparkle-fix.py 1666 1666 66 1.18로 먼저 지움) → icons/soft/dex/dachs_hiphop.webp(높이 800)
        ('new/breeds/dog_husky_green.webp', 'dog_husky', 'green'),   # 12/08 카툰 견종(도트 대체)
        ('new/breeds/dog_poodle_green.webp', 'dog_poodle', 'green'),   # 12/08 카툰 견종(도트 대체)
        ('new/breeds/dog_chihuahua_green.webp', 'dog_chihuahua', 'green'),   # 12/08 카툰 견종(도트 대체)
