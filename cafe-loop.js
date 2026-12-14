@@ -20,9 +20,10 @@
   // 몸 크기(방에서 그리는 키 — azit.html SIZE_K 소형 0.8 · 중형 1 · 대형 1.35를 조금 좁혀서)
   var BIG = { golden: 1, husky: 1, greyhound: 1, bordercollie: 1, jindo: 1, sheltie: 1 };
   var SMALL = { chihuahua: 1, chihuahua_long: 1, maltese: 1, pom: 1, yorkie: 1, minpin: 1, shihtzu: 1, maltipoo: 1, poodle: 1, bichon: 1 };
+  // 힙합개(dachs_hiphop — 12/14 가르시아가 준 그림)는 짤마다 꼭 한 번(shuffle·fill)
   // 특이한 견종(12/14 가르시아 "특이한 견종들도 넣어줘") — 멍카페 SH_EXTRA와 같은 일곱: 걷기 컷 없이 도감 그림 한 장(icons/soft/dex)을 통통 튀며 걸림
-  var EXTRA = { bichon_cube: 's', poodle_pompom: 's', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
-  var EXTRA_N = { bichon_cube: '곰돌이컷 비숑', poodle_pompom: '폼폼 푸들', maltese_long: '장모 말티즈', maltese_pinkear: '분홍 귀 말티즈', bulldog: '불독', cattledog: '캐틀독', vizsla: '비즐라' };
+  var EXTRA = { bichon_cube: 's', poodle_pompom: 's', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l', dachs_hiphop: 'm' };
+  var EXTRA_N = { bichon_cube: '곰돌이컷 비숑', poodle_pompom: '폼폼 푸들', maltese_long: '장모 말티즈', maltese_pinkear: '분홍 귀 말티즈', bulldog: '불독', cattledog: '캐틀독', vizsla: '비즐라', dachs_hiphop: '힙합개' };
   var GUESTS = Object.keys(NAMES).concat(Object.keys(EXTRA));
   function sizeK(b) { var e = EXTRA[b]; if (e) return e === 's' ? 0.86 : e === 'ml' ? 1.1 : e === 'l' ? 1.22 : 1; return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
   var MENU = ['latte', 'pie', 'puccino', 'americano'];
@@ -278,18 +279,22 @@
     }
 
 
-    function shuffle(not) {   // 걷기 견종에서 뽑되 특이한 견종 둘은 꼭(하나는 단체 손님 안에)
+    function shuffle(not) {   // 걷기 견종에서 아무거나
       not = not || [];
-      var pool = Object.keys(NAMES).filter(function (b) { return b !== opt.host && not.indexOf(b) < 0; }), ex = Object.keys(EXTRA).filter(function (b) { return not.indexOf(b) < 0; }), out = [];
-      function pick(a) { return a.splice(Math.floor(Math.random() * a.length), 1)[0]; }
-      while (out.length < NG && pool.length) out.push(pick(pool));
-      var have = not.filter(function (b) { return EXTRA[b]; }).length, slots = [Math.floor(Math.random() * N), N + Math.floor(Math.random() * C)];
-      for (var i = have; i < 2 && ex.length; i++) { var at = slots[i] != null && slots[i] < out.length ? slots[i] : Math.floor(Math.random() * out.length); out[at] = pick(ex); }
+      var pool = Object.keys(NAMES).filter(function (b) { return b !== opt.host && not.indexOf(b) < 0; }), out = [];
+      while (out.length < NG && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       return out;
     }
-    function fill() {
-      opt.guests = (opt.guests || []).filter(function (b) { return GUESTS.indexOf(b) >= 0 && b !== opt.host; }).slice(0, NG);
-      if (opt.guests.length < NG) { var more = shuffle(opt.guests); opt.guests = opt.guests.concat(more.filter(function (b) { return opt.guests.indexOf(b) < 0; })).slice(0, NG); }
+    function fill() {   // 들어온 손님(판에 온 견종) 먼저 · 모자라면 아무거나 — 힙합개는 꼭, 다른 특이 견종도 하나는 꼭(단체 손님 안에)
+      var gs = (opt.guests || []).filter(function (b, i, A) { return GUESTS.indexOf(b) >= 0 && b !== opt.host && A.indexOf(b) === i; }).slice(0, NG), fixed = gs.length;
+      gs = gs.concat(shuffle(gs).filter(function (b) { return gs.indexOf(b) < 0; })).slice(0, NG);
+      function free(from, to) { var c = []; for (var i = from; i < to; i++) if (i >= fixed && !EXTRA[gs[i]]) c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
+      if (gs.indexOf('dachs_hiphop') < 0 && opt.host !== 'dachs_hiphop') { var at = free(0, N); if (at < 0) at = free(0, NG); gs[at < 0 ? 1 : at] = 'dachs_hiphop'; }
+      if (!gs.some(function (b) { return EXTRA[b] && b !== 'dachs_hiphop'; })) {
+        var ex = Object.keys(EXTRA).filter(function (b) { return b !== 'dachs_hiphop'; }), at2 = free(N, NG); if (at2 < 0) at2 = free(0, NG);
+        if (at2 >= 0) gs[at2] = ex[Math.floor(Math.random() * ex.length)];
+      }
+      opt.guests = gs;
     }
     var ok = false;
     function prepare() {

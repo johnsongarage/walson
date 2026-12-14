@@ -56,7 +56,7 @@ window.WalsonCafeShop = function (E) {
   var SH_BREEDS = ['poodle', 'maltese', 'pom', 'shiba', 'corgi', 'beagle', 'bichon', 'schnauzer', 'golden', 'jindo', 'chihuahua', 'yorkie', 'shihtzu', 'frenchie', 'cocker', 'sheltie', 'spitz', 'maltipoo', 'minpin', 'chihuahua_long', 'dachs', 'husky', 'bordercollie', 'greyhound', 'bedlington'];   // 12/11 카툰 견종 25종 모두(움직임 판 — 걷기 6컷·몸 자세·꼬리콥터)
   var SH_SIZE = { s: 0.86, sm: 0.93, m: 1, ml: 1.08, l: 1.15 };
   // 손님만 쓰는 미용·특이 견종(12/09 가르시아 "견종 골고루 — 말티즈 기본이 너무 많아 · 특이한 견종 · 미용한 견종도 기본적으로") — 도감용 한 장(icons/soft/dex), 고르는 칸엔 없음
-  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
+  var SH_EXTRA = { bichon_cube: 'sm', poodle_pompom: 'sm', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l', dachs_hiphop: 'm' };   // 12/14 힙합개(가르시아가 준 그림 — 선글라스·금목걸이·트랙 재킷 닥스훈트)
   // 12/13 가르시아 "손님 견종 그림도 필요할 때만" — 예전엔 가게를 열자마자 견종 그림 32장(2.1MB)을 다 받았다.
   //   이제 처음엔 몇 마리만(shopInit 뒤 SH_WARM0), 판을 시작하면 그 판 특별 손님·단골, 손님이 하나 올 때마다 아직 안 받은 견종 둘(shBreed) — 주머니는 받은 견종에서만 꺼냄
   var SH_WARM0 = 6, shWantP = {};
