@@ -73,17 +73,26 @@
   function linesOf(walk, role) {
     var w = factsOf(walk), t = null, a = null, i;
     var set = settings();
-    for (i = 0; i < TRANSLATE.length; i++) if (TRANSLATE[i].when(w)) { t = fill(pick(TRANSLATE[i].lines, w, i), set); break; }
+    var tk = '';
+    for (i = 0; i < TRANSLATE.length; i++) if (TRANSLATE[i].when(w)) { t = fill(pick(TRANSLATE[i].lines, w, i), set); tk = TRANSLATE[i].k; break; }
     for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
-    return { say: t, ack: a, face: a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit' };
+    // 12/14 가르시아 "산책 끝 한마디 창" — 첫 말이 응가 말이면 응가 자세, 실컷 킁킁이면 놀자 자세(몸 자세 판 — 없는 그림이면 예전 얼굴)
+    var face = tk === 'poop' ? 'poop' : tk === 'lots' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';
+    return { say: t, ack: a, face: face };
   }
 
   // 누가 말하나 — 이 산책에 대표 강아지가 갔으면 대표, 아니면 같이 간 첫 아이(12/03 여러 마리)
   // pic(face) → { src, px, hi } — hi는 얼굴을 당겨도 버티는 큰 그림(사진 캐릭터 원본·카툰 견종), 없으면 src 그대로
-  var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1' };
+  var MOTION_FACE = { happy: 'happy', proud: 'happy', tired: 'sleep', sit: 'sit1', poop: 'poop', play: 'happy' };
   // 새 동작 판(③ 6판 — 잠·엎드리기·놀자 / 서기·킁킁·응가 / 조르기·으르렁·배): 자리 이름이 달라 sit1 = 잠 · happy = 조르기. 앉은 얼굴은 캐릭터 그림 그대로(12/08)
-  var MOTION_FACE_NEW = { happy: 'happy', proud: 'happy', tired: 'sit1', sit: '' };
-  function breedPic(d, AZ) { return { src: AZ.dogSrc(d), px: false }; }   // 12/11 견종은 늘 카툰 앉은 그림(도트 없앰 — 도트만 있던 강아지는 원래 견종)
+  var MOTION_FACE_NEW = { happy: 'happy', proud: 'happy', tired: 'sit1', sit: '', poop: 'poop', play: 'sleep' };   // 새 판 'sleep' 자리 = 놀자
+  // 견종 카툰 몸 자세 판(icons/soft/<견종>/pose9) — 얼굴마다 컷, 못 받으면 앉은 그림(src)으로
+  var POSE_FACE = { poop: 'poop', play: 'bow', happy: 'beg', proud: 'beg', tired: 'lie' };
+  function breedPic(d, AZ, face) {
+    var o = { src: AZ.dogSrc(d), px: false }, c = POSE_FACE[face];
+    if (c) o.hi = 'icons/soft/' + (AZ.liveDog ? AZ.liveDog(d) : d) + '/pose9/' + c + '.webp?v=' + (AZ.DEX_V || 1);
+    return o;
+  }   // 12/11 견종은 늘 카툰 앉은 그림(도트 없앰 — 도트만 있던 강아지는 원래 견종)
   function speaker(walk) {
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
     var AZ = window.WalsonAzit, st = null;
@@ -92,9 +101,9 @@
     if (dogs.indexOf('main') < 0) {
       var id = dogs[0], o = (Array.isArray(p.others) ? p.others : []).filter(function (x) { return x && x.id === id; })[0];
       var kid = st && st.kids ? st.kids[id] : null;
-      return { name: (o && o.name) || '', role: '', size: o && o.size, pic: function () {
+      return { name: (o && o.name) || '', role: '', size: o && o.size, pic: function (face) {
         if (kid && kid.png) return { src: kid.png, px: !kid.art };
-        if (kid && kid.dog && AZ) return breedPic(kid.dog, AZ);
+        if (kid && kid.dog && AZ) return breedPic(kid.dog, AZ, face);
         return null;
       } };
     }
@@ -112,7 +121,7 @@
       }
       var d = AZ && AZ.myDog ? AZ.myDog(st) : st && st.dog;
       if (!d || !AZ) return null;
-      return breedPic(d, AZ);
+      return breedPic(d, AZ, face);
     } };
   }
 
@@ -168,6 +177,7 @@
         if (fin) return;
         if (!r.im) { bail(); return; }
         started = true;
+        sp.body = v.face === 'poop' || v.face === 'play';   // 자세가 보여야 하는 컷은 얼굴 당김 없이 몸 전체로(12/14)
         play(r.im, r.px, sp, [v.say].concat(v.ack ? [v.ack] : []), function () { bail(); });
       }, function () { clearTimeout(guard); bail(); });
     } catch (e) { if (!started) bail(); }
@@ -194,6 +204,7 @@
     var hx = hd.hx * w, hw = hd.hw * w, chin = hd.ny != null ? hd.ny * h : hd.hy * h + Math.min(h * 0.55, hw * 0.92);
     var fx = hd.fx != null ? hd.fx * w : hx, fy = (hd.hy * h + chin + hw * 0.3) / 2, fs = Math.max(hw * 1.35, chin + hw * 0.4 - hd.hy * h);
     var zOut = W0 * 0.84 / Math.max(w, h), zIn = Math.min(W0 / fs, 1.3 * S), zoomOn = zIn >= zOut * 1.25;
+    if (sp.body) zoomOn = false;
     if (!zoomOn) zIn = zOut;
     var g = cv.getContext('2d'), t0 = performance.now(), ZOOM = 600;
     function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
