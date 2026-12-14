@@ -147,6 +147,10 @@
     '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
     '.wsh-dog{position:absolute;left:7vw;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 14px);pointer-events:none;}' +   // 12/14 가르시아 "강아지를 약간 오른쪽으로 · 요일 빼고 그 높이에 다시" — 버튼 판 위로 귀·머리만
     '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh + 4dvh);}}' +
+    // 12/14 가르시아 "PC에서 산책탭은 … 위 내용은 모바일처럼 세로 그림 안으로 좁히고 아래 탭만 늘려" — 넓은 화면은 하늘·숫자·별자리·강아지·버튼을
+    //   가운데 세로 그림 칸(9:16 — 풍경 그림 1125×2000)에 모으고, 양옆은 흐린 그림이 화면 끝까지. 탭 막대·기록 판은 그대로 넓게
+    '@media (min-aspect-ratio:3/5){.wsh{width:56.25vh;width:56.25dvh;margin:0 auto;}.wsh-bgb{position:fixed;}.wsh-dog{left:7%;}' +
+      '.wsh-q{left:calc(50% - 28.125dvh + 14px);right:calc(50% - 28.125dvh + 14px);}}' +
     '.wsh.scene .wsh-wk{display:none;}' +
     // 12/14 가르시아 "12월 기록 … 위로 올려 · 나가기 버튼 위에 달아놔" — 풍경에선 버튼 판을 탭 막대 바로 위로 내리고, 접힌 '12월 기록'은 그 위에
     'body.wsh-scene .wsh-q{bottom:calc(var(--tabbar-h, 72px) + 10px);}' +
