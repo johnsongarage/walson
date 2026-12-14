@@ -8,7 +8,7 @@
   'use strict';
   var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
-  var IM = {}, MOUTH = {};
+  var IM = {}, MOUTH = {}, MOUTHB = {};   // MOUTHB — 두 발 든 컷(앞 보기)의 입 자리
   function load(src) {
     return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; });
   }
@@ -45,6 +45,16 @@
     // 우르르 단체 손님(12/14 가르시아 "강아지 우루루 몰리는 상황 추가"): 한 바퀴에 한 번 넷이 한꺼번에 뛰어 들어와 카운터 앞에 몰려 주문 →
     //   사장이 폭풍 서빙(잔 넷이 연달아 날아감) → 같이 우르르 나감. opt.crowd === false면 없음.
     var C = opt.crowd === false ? 0 : 4, NG = N + C, CS = 0.2;
+    // 손님 기분(12/14 가르시아 "기다리다가 쿨쿨 조는 개 · 받아서 신나서 두 발 드는 개 — 랜덤으로"): '' 보통 · doze 기다리다 졸고 잔이 오면 화들짝 ·
+    //   cheer 받으면 두 발 들고 폴짝(조금 더 머묾). 짤 만들 때마다 새로 뽑고, 둘 다 한 마리 넘게는 꼭.
+    var MOOD = [], CHEER_EX = 0.6, CROWD_EX = 0.5;
+    function pickMoods() {
+      if (opt.moods) { MOOD = opt.moods.slice(); return; }   // 시험용(시안 ?moods=)
+      MOOD = []; for (var i = 0; i < NG; i++) { var r = Math.random(); MOOD.push(r < 0.28 ? 'doze' : r < 0.62 ? 'cheer' : ''); }
+      function any(from, to, not) { var c = []; for (var i = from; i < to; i++) if (MOOD[i] !== not) c.push(i); return c[Math.floor(Math.random() * c.length)]; }
+      if (MOOD.indexOf('doze') < 0) MOOD[C ? any(N, NG, 'cheer') : any(0, N, 'cheer')] = 'doze';   // 오래 기다리는 단체 손님이 조는 게 잘 보임
+      if (MOOD.indexOf('cheer') < 0) MOOD[any(0, NG, 'doze')] = 'cheer';
+    }
     var CSPOT = [[540, 852], [660, 892], [780, 930], [480, 945]];
     var CT = { run: 1.25, stag: 0.13, order: 1.45, serve: 4.15, sgap: 0.24, fly: 0.4, leave: 5.6, out: 1.35 };
 
@@ -52,7 +62,9 @@
       if (EXTRA[b]) return need(b + '/one', 'icons/soft/dex/' + b + '.webp').then(function (im) {
         if (!MOUTH[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTH[b] = m || { x: 0.62, y: 0.5 }; }
       });
-      var ps = [];
+      var ps = [need(b + '/sleep', 'icons/soft/' + b + '/pose9/sleep.webp'), need(b + '/beg', 'icons/soft/' + b + '/pose9/beg.webp').then(function (im) {
+        if (!MOUTHB[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTHB[b] = m || { x: 0.5, y: 0.36 }; }
+      })];
       for (var j = 0; j < 6; j++) ps.push(need(b + '/w' + j, 'icons/soft/' + b + '/walk6/' + j + '.webp'));
       return Promise.all(ps).then(function (r) {
         if (!MOUTH[b] && r[0]) {   // 입 자리 — 걷기 첫 컷에서 한 번 잼(오른쪽 보기)
@@ -83,27 +95,36 @@
 
     // 손님 하나의 상태(u = 그 손님이 문에 나타난 뒤 지난 초)
     function guestAt(k, u) {
+      var md = MOOD[k] || '', ex = md === 'cheer' ? CHEER_EX : 0, lvT = TL.leave + ex, endT = TL.end + ex, got = TL.serve + TL.fly;
+      if (u >= endT) return null;
       var seat = SEATS[k % 3], b = opt.guests[k], st = { b: b, k: k, alpha: 1, flip: false, moving: true, cup: false, bubble: 0, wait: 0, heart: 0 };
       if (u < TL.toSeat) {
         var p = path([DOOR, LANE_IN, seat], ease(u / TL.toSeat) * 0.15 + (u / TL.toSeat) * 0.85);
         st.x = p.x; st.y = p.y; st.alpha = Math.min(1, u / TL.fadeIn);
-      } else if (u < TL.leave) {
+      } else if (u < lvT) {
         st.x = seat[0]; st.y = seat[1]; st.moving = false;
         if (u >= TL.order) st.bubble = Math.min(1, (u - TL.order) / 0.25);
         st.wait = Math.min(1, (u - TL.order) / (TL.serve - TL.order));
-        if (u >= TL.serve + TL.fly) { st.cup = true; st.heart = Math.min(1, (u - TL.serve - TL.fly) / 0.25); st.bubble = 0; }
+        if (u >= got) { st.cup = true; st.heart = Math.min(1, (u - got) / 0.25); st.bubble = 0; }
+        moodAt(st, md, u, TL.order + 0.35, got, lvT);
       } else {
-        var q = (u - TL.leave) / (TL.end - TL.leave), p2 = path([seat, LANE_OUT, DOOR], q);
-        st.x = p2.x; st.y = p2.y; st.flip = true; st.cup = true; st.alpha = Math.min(1, (TL.end - u) / 0.4);
-        st.heart = u - TL.leave < 0.6 ? 1 - (u - TL.leave) / 0.6 : 0;
+        var q = (u - lvT) / (TL.end - TL.leave), p2 = path([seat, LANE_OUT, DOOR], q);
+        st.x = p2.x; st.y = p2.y; st.flip = true; st.cup = true; st.alpha = Math.min(1, (endT - u) / 0.4);
+        st.heart = u - lvT < 0.6 ? 1 - (u - lvT) / 0.6 : 0;
       }
       st.walkT = u;
       return st;
     }
+    function moodAt(st, md, u, dozeFrom, got, lvT) {   // 자리에서 기다리는 동안의 기분
+      if (md === 'doze') {
+        if (u >= dozeFrom && u < got - 0.05) st.sleep = Math.min(1, (u - dozeFrom) / 0.3);
+        else if (u >= got - 0.05 && u < got + 0.4) st.wake = (u - got + 0.05) / 0.45;   // 화들짝 '!'
+      } else if (md === 'cheer' && u >= got + 0.05 && u < lvT - 0.05) st.cheer = u - got - 0.05;
+    }
     function menuOf(k) { return MENU[k % MENU.length]; }
     function crowdAt(j, u) {   // 단체 손님 j(0~3), u = 단체가 들어오기 시작한 뒤 지난 초
       var sp = CSPOT[j], a = u - j * CT.stag, b = opt.guests[N + j], st = { b: b, k: N + j, alpha: 1, flip: false, moving: true, run: true, cup: false, bubble: 0, wait: 0, heart: 0, crowd: true };
-      var sv = CT.serve + j * CT.sgap, lv = CT.leave + j * 0.08;
+      var md = MOOD[N + j] || '', sv = CT.serve + j * CT.sgap, lv = CT.leave + j * 0.08 + (md === 'cheer' ? CROWD_EX : 0);
       if (a < 0) return null;
       if (a < CT.run) {
         var p = path([DOOR, [LANE_IN[0] + 40, LANE_IN[1] + 40], sp], ease(a / CT.run) * 0.3 + (a / CT.run) * 0.7);
@@ -113,6 +134,7 @@
         if (u >= CT.order + j * 0.1) st.bubble = Math.min(1, (u - CT.order - j * 0.1) / 0.2);
         st.wait = Math.min(1, (u - CT.order) / (sv - CT.order));
         if (u >= sv + CT.fly) { st.cup = true; st.heart = Math.min(1, (u - sv - CT.fly) / 0.2); st.bubble = 0; }
+        moodAt(st, md, u, CT.order + 0.45 + j * 0.1, sv + CT.fly, lv);
       } else {
         var q = (u - lv) / CT.out; if (q > 1) return null;
         var p2 = path([sp, [LANE_OUT[0] + 30, LANE_OUT[1] + 40], DOOR], q);
@@ -145,10 +167,11 @@
       return s;
     }
 
-    function drawDogImg(g, im, x, y, h, flip) {   // 발 가운데가 (x, y)
+    function drawDogImg(g, im, x, y, h, flip, sq) {   // 발 가운데가 (x, y) · sq = 세로 눌림(1 = 그대로, 내려앉을 때 납작)
       if (!im) return null;
       var w = h * (im.naturalWidth || im.width) / (im.naturalHeight || im.height);
-      g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
+      sq = sq || 1;
+      g.save(); g.translate(x, y); g.scale((flip ? -1 : 1) * (2 - sq), sq);
       g.drawImage(im, -w / 2, -h, w, h); g.restore();
       return { w: w, h: h };
     }
@@ -179,7 +202,7 @@
       var gs = [];
       for (var k = 0; k < N; k++) {
         var u = ((t - k * GAP) % T + T) % T;
-        if (u < TL.end) gs.push(guestAt(k, u));
+        var gq = guestAt(k, u); if (gq) gs.push(gq);
       }
       var cu = C ? ((t - CS) % T + T) % T : -1;
       for (var j = 0; j < C; j++) { var cs = crowdAt(j, cu); if (cs) gs.push(cs); }
@@ -187,7 +210,12 @@
       var tops = [];
       gs.forEach(function (s) {
         var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr] || IM[s.b + '/one'], one = !IM[s.b + '/w' + fr];
-        var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5);
+        var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5), sq = 1, dh = h, flip = s.flip, pose = '';
+        if (s.sleep && IM[s.b + '/sleep']) { im = IM[s.b + '/sleep']; dh = h * 0.62; flip = false; pose = 'sleep'; }   // 쿨쿨 — 엎드려 웅크린 컷
+        else if (s.cheer != null && IM[s.b + '/beg']) { im = IM[s.b + '/beg']; dh = h * 1.12; flip = false; pose = 'beg'; }   // 신나서 두 발
+        if (s.sleep) { bob = 0; sq = 1 + Math.sin(s.walkT * 3.2) * 0.035; }   // 숨 쉬듯
+        if (s.cheer != null) { var cp = (s.cheer * 2.4) % 1; bob = Math.sin(cp * Math.PI) * 22; if (cp > 0.9 || cp < 0.05) sq = 0.9; }   // 폴짝폴짝
+        if (s.wake) bob = Math.sin(Math.min(1, s.wake * 1.6) * Math.PI) * 14;   // 화들짝
         g.globalAlpha = s.alpha;
         // 그림자
         if (s.dust) for (var dq = 0; dq < 3; dq++) {   // 뛰는 먼지
@@ -195,15 +223,22 @@
           g.fillStyle = 'rgba(255, 250, 240,' + (0.55 * (1 - dp) * s.alpha) + ')'; g.beginPath(); g.arc(dx, s.y - 6 - dp * 14, 7 + dp * 10, 0, Math.PI * 2); g.fill();
         }
         if (s.run && s.moving) bob = Math.abs(Math.sin(s.walkT * 16)) * 7;
-        if (one && s.moving) bob = Math.abs(Math.sin(s.walkT * (s.run ? 18 : 11))) * (s.run ? 12 : 9);   // 한 장 그림은 통통 튀어 걸음
-        g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42, h * 0.09, 0, 0, Math.PI * 2); g.fill();
-        var d = drawDogImg(g, im, s.x, s.y - bob, h, s.flip);
-        if (d && s.cup) {   // 문 잔 — 입 자리에
+        if (one && s.moving) {   // 걷기 컷이 없는 한 장 그림은 콩콩 뛰어 옴(12/14 가르시아) — 높이 튀고 내려앉을 때 납작
+          var hp = (s.walkT * (s.run ? 3.4 : 2.7)) % 1; bob = Math.sin(hp * Math.PI) * (s.run ? 22 : 18);
+          if (hp > 0.9 || hp < 0.06) sq = 0.86;
+        }
+        var shK = Math.max(0.55, 1 - bob / 50);
+        g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42 * shK, h * 0.09 * shK, 0, 0, Math.PI * 2); g.fill();
+        var d = drawDogImg(g, im, s.x, s.y - bob, dh, flip, sq);
+        if (d && s.cup && pose === 'beg') {   // 두 발 든 채 — 잔은 입 아래 앞발 사이
+          var mb = MOUTHB[s.b] || { x: 0.5, y: 0.36 };
+          drawMenu(g, menuOf(s.k), s.x + (mb.x - 0.5) * d.w, s.y - bob - d.h + mb.y * d.h + h * 0.16, h * 0.34);
+        } else if (d && s.cup) {   // 문 잔 — 입 자리에
           var m = MOUTH[s.b] || { x: 0.86, y: 0.42 }, mx = s.x + (m.x - 0.5) * d.w * (s.flip ? -1 : 1), my = s.y - bob - d.h + m.y * d.h;
           drawMenu(g, menuOf(s.k), mx + (s.flip ? -10 : 10), my + 6, h * 0.34);
         }
         g.globalAlpha = 1;
-        if (d) tops.push({ s: s, x: s.x, y: s.y - d.h - bob, h: h });
+        if (d) tops.push({ s: s, x: s.x, y: s.y - d.h * sq - bob, h: h, w: d.w, pose: pose });
       });
       // 날아가는 잔 — 사장 → 손님
       for (k = 0; k < N; k++) {
@@ -244,6 +279,35 @@
           g.fillStyle = s.wait > 0.75 ? '#c9573f' : '#7fae5a'; rr(g, -bw / 2 + 12, -30, (bw - 24) * (1 - s.wait * 0.85), 8, 4); g.fill();
           g.restore();
         }
+        if (s.sleep) {   // Zzz — 머리(오른쪽) 위로 떠오름
+          g.save(); g.font = '900 26px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          var zx = o.x + (o.pose === 'sleep' ? o.w * 0.28 : o.w * 0.2), zy = o.y + (o.pose === 'sleep' ? 8 : 20);
+          if (s.bubble > 0) { zx = o.x + o.w * 0.5 + 10; zy = o.y + 30; }   // 주문 말풍선은 피해서
+          for (var zi = 0; zi < 3; zi++) {
+            var zq = (s.walkT * 0.55 + zi / 3) % 1, zs = 0.7 + zq * 0.7;
+            g.globalAlpha = s.sleep * Math.min(1, zq * 4) * (1 - zq) * s.alpha;
+            g.save(); g.translate(zx + zq * 26 + Math.sin(zq * 6 + zi) * 5, zy - zq * 62); g.scale(zs, zs);
+            g.lineWidth = 6; g.strokeStyle = '#2c2018'; g.strokeText('z', 0, 0); g.fillStyle = '#fffaf2'; g.fillText('z', 0, 0); g.restore();
+          }
+          g.restore();
+        }
+        if (s.wake) {   // 화들짝 — 잔이 오면 깸
+          var wa = Math.min(1, s.wake * 4) * Math.min(1, (1 - s.wake) * 4);
+          g.save(); g.globalAlpha = wa * s.alpha; g.translate(o.x + 8, o.y - 18); g.scale(0.8 + wa * 0.3, 0.8 + wa * 0.3);
+          g.font = '900 40px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          g.lineWidth = 8; g.strokeStyle = '#2c2018'; g.strokeText('!', 0, 0); g.fillStyle = '#f6c34a'; g.fillText('!', 0, 0); g.restore();
+        }
+        if (s.cheer != null) {   // 신나서 — 머리 둘레 반짝이
+          g.save(); g.globalAlpha = Math.min(1, s.cheer * 5) * s.alpha;
+          for (var si = 0; si < 4; si++) {
+            var sa = si * Math.PI / 2 + 0.4 + s.cheer * 2.2, sr = o.w * 0.48 + Math.sin(s.cheer * 9 + si) * 6;
+            var spx = o.x + Math.cos(sa) * sr, spy = o.y + o.h * 0.25 + Math.sin(sa) * sr * 0.55, ss = 7 + Math.abs(Math.sin(s.cheer * 8 + si * 1.7)) * 6;
+            g.fillStyle = si % 2 ? '#ffe58a' : '#f6c34a'; g.strokeStyle = '#2c2018'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(spx, spy - ss); g.quadraticCurveTo(spx, spy, spx + ss, spy); g.quadraticCurveTo(spx, spy, spx, spy + ss);
+            g.quadraticCurveTo(spx, spy, spx - ss, spy); g.quadraticCurveTo(spx, spy, spx, spy - ss); g.closePath(); g.fill(); g.stroke();
+          }
+          g.restore();
+        }
         if (s.b === 'dachs_hiphop' && s.bubble <= 0) {   // 힙합개 YO!(12/14 가르시아 "힙합개 짤에서 YO 나오게") — 주문 말풍선이 없는 동안 머리 옆에서 통통
           var yp = (s.walkT * 1.6) % 1, ysc = 0.85 + 0.25 * Math.abs(Math.sin(yp * Math.PI)), ya = s.alpha * (s.moving ? 1 : 0.95);
           var yx = o.x + (s.flip ? -1 : 1) * o.h * 0.42, yy = o.y + 4 - Math.abs(Math.sin(s.walkT * 5)) * 6;
@@ -262,16 +326,27 @@
 
     // ── 한 장(피드 4:5 · 스토리 9:16) — 위 띠 · 가게 · 아래 WALSON 두 줄 ──
     var LAYOUT = {
-      feed: { w: 1080, h: 1350, top: 150, bot: 140, x0: 50, x1: 980, y0: 140 },   // 바탕에서 보일 범위(왼쪽·오른쪽 끝 · 위)
-      story: { w: 1080, h: 1920, top: 250, bot: 230, x0: 70, x1: 920, y0: 70 }
+      feed: { w: 1080, h: 1350, top: 150, bot: 140, x0: 50, x1: 980, y0: 140, zin: { x0: 100, y0: 175, w: 840 } },   // 바탕에서 보일 범위(왼쪽·오른쪽 끝 · 위) · zin = 당긴 보기
+      story: { w: 1080, h: 1920, top: 250, bot: 230, x0: 70, x1: 920, y0: 70, zin: { x0: 95, y0: 90, w: 800 } }
     };
+    // 카메라(12/14 가르시아 "주문 받는 모습 끝부분에 줌아웃해서 카페 전체 한 번 → 다시 줌인"): 평소엔 카운터 쪽으로 당겨 두고,
+    //   단체 손님 서빙이 끝날 즈음(5.5초) 가게 전체로 물러났다가 8초째 원래 자리로 — 한 바퀴 길이는 그대로 8초. opt.zoom === false면 늘 전체 대신 예전 보기.
+    var CAM = { out0: 5.5, out1: 6.3, in0: 7.2 };
+    function camAt(L, sh, t) {
+      var A = { x0: L.x0, y0: L.y0, w: L.x1 - L.x0 };
+      if (opt.zoom === false) return A;
+      var I = L.zin, wFit = BG_H * L.w / sh, ow = Math.max(Math.min(BG_W, wFit), BG_W * 0.95), oh = ow * sh / L.w;
+      var O = { x0: (BG_W - ow) / 2, y0: (BG_H - oh) / 2, w: ow };
+      var k = t < CAM.out0 ? 0 : t < CAM.out1 ? ease((t - CAM.out0) / (CAM.out1 - CAM.out0)) : t < CAM.in0 ? 1 : 1 - ease((t - CAM.in0) / (T - CAM.in0));
+      return { x0: lerp(I.x0, O.x0, k), y0: lerp(I.y0, O.y0, k), w: lerp(I.w, O.w, k) };
+    }
     function frame(g, t, W) {
       var L = LAYOUT[opt.size], k = W / L.w, H = Math.round(L.h * k);
       g.save(); g.scale(k, k);
       g.fillStyle = '#2d2620'; g.fillRect(0, 0, L.w, L.h);
-      var sh = L.h - L.top - L.bot, sc = L.w / (L.x1 - L.x0);
+      var sh = L.h - L.top - L.bot, v = camAt(L, sh, t), sc = L.w / v.w;
       g.save(); g.beginPath(); g.rect(0, L.top, L.w, sh); g.clip();
-      g.translate(-L.x0 * sc, L.top - L.y0 * sc); g.scale(sc, sc); scene(g, t); g.restore();
+      g.translate(-v.x0 * sc, L.top - v.y0 * sc); g.scale(sc, sc); scene(g, t); g.restore();
       // 위 띠
       var nm = opt.title || '멍카페';
       g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -304,6 +379,7 @@
         if (at2 >= 0) gs[at2] = ex[Math.floor(Math.random() * ex.length)];
       }
       opt.guests = gs;
+      pickMoods();
     }
     var ok = false;
     function prepare() {
