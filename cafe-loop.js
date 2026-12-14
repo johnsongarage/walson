@@ -27,6 +27,10 @@
   var GUESTS = Object.keys(NAMES).concat(Object.keys(EXTRA));
   function sizeK(b) { var e = EXTRA[b]; if (e) return e === 's' ? 0.86 : e === 'ml' ? 1.1 : e === 'l' ? 1.22 : 1; return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
   var MENU = ['latte', 'pie', 'puccino', 'americano'];
+  // 몸 자세 컷 높이(azit.html SOFT_PH와 같은 값 — [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠, 엎드림, 응가]) — 컷마다 그릴 키를 서기에 맞춰 비율로
+  var PH = { beagle: [415,437,415,393,365,388,238,391,400], bedlington: [439,436,407,351,319,366,249,388,410], bichon: [422,475,370,430,351,385,251,397,401], chihuahua: [494,506,399,471,370,450,308,452,480], corgi: [503,566,472,498,315,475,291,486,472], dachs: [433,547,438,448,301,411,245,418,409], frenchie: [566,620,459,555,365,556,364,514,555], golden: [498,528,478,483,452,456,297,440,496], husky: [538,565,474,490,348,478,319,466,492], jindo: [552,576,487,490,496,476,301,489,510], maltese: [560,599,530,388,512,532,365,503,545], pom: [531,545,487,514,488,478,347,462,507], poodle: [260,285,232,237,221,228,150,230,245], schnauzer: [538,569,462,474,456,478,314,484,505], shiba: [551,572,469,480,486,486,288,475,523], spitz: [534,555,480,529,475,484,310,465,494], sheltie: [548,582,540,484,397,469,304,447,496], greyhound: [566,558,531,443,407,499,280,474,519], shihtzu: [411,435,393,361,377,380,247,387,388], minpin: [631,625,480,477,393,609,405,529,594], yorkie: [538,565,451,513,420,445,342,446,516], cocker: [504,552,469,380,424,454,303,465,488], bordercollie: [532,550,500,481,333,476,331,469,510], chihuahua_long: [474,518,410,524,389,443,311,418,470], maltipoo: [544,566,466,519,449,502,332,476,530] };
+  var PN = { stand: 0, beg: 1, bow: 2, sniff: 4, growl: 5, sleep: 6 };
+  function cutK(b, cut) { var r = PH[b], i = PN[cut]; return r && i != null ? r[i] / r[0] : ({ beg: 1.1, bow: 0.9, sniff: 0.8, growl: 0.95, sleep: 0.6 })[cut] || 1; }
 
   function create(opt) {
     opt = opt || {}; opt.size = opt.size || 'feed';
@@ -56,8 +60,9 @@
     var TAG = [], FIX = [];   // 손님 자리마다 이름표(SP 열쇠) · 정해 둔 기분(angry 놓친 손님 · fickle 주문 바꿈)
     // 손님 기분(12/14 가르시아 "기다리다가 쿨쿨 조는 개 · 받아서 신나서 두 발 드는 개 — 랜덤으로"): '' 보통 · doze 기다리다 졸고 잔이 오면 화들짝 ·
     //   cheer 받으면 두 발 들고 폴짝(조금 더 머묾). 짤 만들 때마다 새로 뽑고, 둘 다 한 마리 넘게는 꼭.
-    var MOOD = [], CHEER_EX = 0.6, CROWD_EX = 0.5;
+    var MOOD = [], CHEER_EX = 0.6, CROWD_EX = 0.5, CPOSE = [];
     function pickMoods() {
+      var cp = ['sniff', 'bow', 'dex', 'sniff', 'bow', 'dex'].sort(function () { return Math.random() - 0.5; }); CPOSE = cp.slice(0, C);   // 단체 손님 자세 — 다 다르게
       if (opt.moods) { MOOD = opt.moods.slice(); return; }   // 시험용(시안 ?moods=)
       MOOD = []; for (var i = 0; i < NG; i++) { var r = Math.random(); MOOD.push(FIX[i] || (TAG[i] === 'picky' ? '' : r < 0.28 ? 'doze' : r < 0.62 ? 'cheer' : '')); }
       function any(from, to, not) { var c = []; for (var i = from; i < to; i++) if (MOOD[i] !== not && !FIX[i] && TAG[i] !== 'picky') c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
@@ -72,9 +77,9 @@
       if (EXTRA[b]) return need(b + '/one', 'icons/soft/dex/' + b + '.webp').then(function (im) {
         if (!MOUTH[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTH[b] = m || { x: 0.62, y: 0.5 }; }
       });
-      var ps = [need(b + '/sleep', 'icons/soft/' + b + '/pose9/sleep.webp'), need(b + '/beg', 'icons/soft/' + b + '/pose9/beg.webp').then(function (im) {
+      var ps = ['stand', 'sniff', 'bow', 'growl'].map(function (c) { return need(b + '/' + c, 'icons/soft/' + b + '/pose9/' + c + '.webp'); }).concat([need(b + '/dex', 'icons/soft/dex/' + b + '.webp'), need(b + '/sleep', 'icons/soft/' + b + '/pose9/sleep.webp'), need(b + '/beg', 'icons/soft/' + b + '/pose9/beg.webp').then(function (im) {
         if (!MOUTHB[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTHB[b] = m || { x: 0.5, y: 0.36 }; }
-      })];
+      })]);
       for (var j = 0; j < 6; j++) ps.push(need(b + '/w' + j, 'icons/soft/' + b + '/walk6/' + j + '.webp'));
       return Promise.all(ps).then(function (r) {
         if (!MOUTH[b] && r[0]) {   // 입 자리 — 걷기 첫 컷에서 한 번 잼(오른쪽 보기)
@@ -113,7 +118,7 @@
         var p = path([DOOR, LANE_IN, seat], ease(u / TL.toSeat) * 0.15 + (u / TL.toSeat) * 0.85);
         st.x = p.x; st.y = p.y; st.alpha = Math.min(1, u / TL.fadeIn);
       } else if (u < lvT) {
-        st.x = seat[0]; st.y = seat[1]; st.moving = false;
+        st.x = seat[0]; st.y = seat[1]; st.moving = false; st.pose = 'stand';   // 멈춘 걷기 컷 대신 서 있는 자세(12/14 가르시아)
         if (u >= TL.order) st.bubble = Math.min(1, (u - TL.order) / 0.25);
         st.wait = Math.min(1, (u - TL.order) / (TL.serve - TL.order));
         if (u >= got) { st.cup = true; st.heart = Math.min(1, (u - got) / 0.25); st.bubble = 0; }
@@ -122,7 +127,7 @@
           var swT = TL.order + 0.6;
           if (u < swT) st.menu = MENU[(k + 2) % MENU.length]; else if (u < swT + 0.8) st.say = { t: '역시 이거!', k: (u - swT) / 0.8, col: SP.fickle.col };
         }
-        if (TAG[k] === 'picky' && u < got) st.shake = Math.max(0, st.wait - 0.35);   // 까칠 — 금세 들썩
+        if (TAG[k] === 'picky' && u < got) { st.shake = Math.max(0, st.wait - 0.35); if (st.wait > 0.45) st.pose = 'growl'; }   // 까칠 — 금세 들썩·으르렁
       } else {
         var q = (u - lvT) / (TL.end - TL.leave), p2 = path([seat, LANE_OUT, DOOR], q);
         st.x = p2.x; st.y = p2.y; st.flip = true; st.cup = true; st.alpha = Math.min(1, (endT - u) / 0.4);
@@ -144,6 +149,7 @@
         st.x = seat[0]; st.y = seat[1]; st.moving = false;
         if (u >= TL.order) st.bubble = Math.min(1, (u - TL.order) / 0.25) * (u > AG.mad ? Math.max(0, 1 - (u - AG.mad) / 0.2) : 1);
         st.wait = Math.min(1, (u - TL.order) / (AG.mad - TL.order));
+        st.pose = u > AG.mad - 0.55 ? 'growl' : 'stand';
         if (u >= AG.mad) { st.mad = u - AG.mad; st.shake = 1; }
       } else {
         var q = (u - AG.out) / (endT - AG.out), p2 = path([seat, LANE_OUT, DOOR], q);
@@ -153,11 +159,25 @@
       return st;
     }
     // 줄 서서 기다리는 손님(4단계부터) — 자리에서 들썩이며 기다림(가끔 졸기)
+    // 줄 서는 손님(12/14 가르시아 "계속 서 있으면 으르렁 · 주문 나오면 다시 웃고 나가게"): 한 바퀴(8초)에 한 마리씩 — 문에서 들어와 줄에 서서 기다림 →
+    //   오래 걸리면 으르렁 → 잔이 날아오면 두 발 들고 웃음 → 잔 물고 문으로. 자리마다 시작을 엇갈림.
+    var QT = { inE: 1.2, growl: 4.2, cup: 5.4, fly: 0.45, out: 6.6, end: 7.7 };
+    function queuePhase(q, t) { return ((t - 0.9 - q * (T / Math.max(Q, 1))) % T + T) % T; }
     function queueAt(q, t) {
-      var sp = QSPOT[q], k = N + C + q, st = { b: opt.guests[k], k: k, x: sp[0], y: sp[1], alpha: 1, flip: false, moving: false, cup: false, bubble: 0, wait: 0, heart: 0, queue: true };
-      st.walkT = t + q * 1.3;
-      if (MOOD[k] === 'doze') { var zq = (t / T + q * 0.37) % 1; if (zq > 0.15 && zq < 0.7) st.sleep = Math.min(1, (zq - 0.15) / 0.05); }
-      else if (Math.sin(t * Math.PI * 2 / T * 2 + q * 2) > 0.85) st.look = 1;   // 가끔 앞쪽 기웃
+      var sp = QSPOT[q], k = N + C + q, u = queuePhase(q, t), st = { b: opt.guests[k], k: k, alpha: 1, flip: false, moving: false, cup: false, bubble: 0, wait: 0, heart: 0, queue: true };
+      if (u >= QT.end) return null;
+      if (u < QT.inE) { var p = path([DOOR, sp], ease(u / QT.inE) * 0.3 + (u / QT.inE) * 0.7); st.x = p.x; st.y = p.y; st.moving = true; st.alpha = Math.min(1, u / 0.35); }
+      else if (u < QT.out) {
+        st.x = sp[0]; st.y = sp[1]; st.pose = u < QT.growl ? 'stand' : 'growl';
+        if (MOOD[k] === 'doze' && u > QT.inE + 0.5 && u < QT.growl) st.sleep = Math.min(1, (u - QT.inE - 0.5) / 0.3);
+        if (u >= QT.growl && u < QT.cup) st.shake = 0.6;
+        if (u >= QT.cup + QT.fly) { st.cup = true; st.cheer = u - QT.cup - QT.fly; st.heart = Math.min(1, st.cheer / 0.25); st.pose = ''; }
+      } else {
+        var q2 = (u - QT.out) / (QT.end - QT.out), p2 = path([sp, DOOR], q2);
+        st.x = p2.x; st.y = p2.y; st.moving = true; st.flip = true; st.cup = true; st.alpha = Math.min(1, (QT.end - u) / 0.35);
+        st.heart = u - QT.out < 0.5 ? 1 - (u - QT.out) / 0.5 : 0;
+      }
+      st.walkT = u;
       return st;
     }
     function moodAt(st, md, u, dozeFrom, got, lvT) {   // 자리에서 기다리는 동안의 기분
@@ -181,9 +201,10 @@
         st.x = p.x; st.y = p.y; st.alpha = Math.min(1, a / 0.2); st.dust = 1;
       } else if (u < lv) {
         st.x = sp[0]; st.y = sp[1]; st.moving = false;
-        if (u >= CT.order + j * 0.1) st.bubble = Math.min(1, (u - CT.order - j * 0.1) / 0.2);
+        st.pose = st.cup || u < CT.run + j * CT.stag + 0.35 ? 'stand' : CPOSE[j] || 'stand';   // 킁킁·엉덩이 번쩍·앉아서 웃기…(12/14 가르시아) st.bubble = Math.min(1, (u - CT.order - j * 0.1) / 0.2);
         st.wait = Math.min(1, (u - CT.order) / (sv - CT.order));
         if (u >= sv + CT.fly) { st.cup = true; st.heart = Math.min(1, (u - sv - CT.fly) / 0.2); st.bubble = 0; }
+        if (st.cup) st.pose = 'stand';
         moodAt(st, md, u, CT.order + 0.45 + j * 0.1, sv + CT.fly, lv);
       } else {
         var q = (u - lv) / CT.out; if (q > 1) return null;
@@ -256,14 +277,15 @@
       }
       var cu = C ? ((t - CS) % T + T) % T : -1;
       for (var j = 0; j < C; j++) { var cs = crowdAt(j, cu); if (cs) gs.push(cs); }
-      for (var qi = 0; qi < Q; qi++) gs.push(queueAt(qi, t));
+      for (var qi = 0; qi < Q; qi++) { var qs2 = queueAt(qi, t); if (qs2) gs.push(qs2); }
       gs.sort(function (a, b) { return a.y - b.y; });
       var tops = [];
       gs.forEach(function (s) {
         var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr] || IM[s.b + '/one'], one = !IM[s.b + '/w' + fr];
         var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5), sq = 1, dh = h, flip = s.flip, pose = '';
-        if (s.sleep && IM[s.b + '/sleep']) { im = IM[s.b + '/sleep']; dh = h * 0.62; flip = false; pose = 'sleep'; }   // 쿨쿨 — 엎드려 웅크린 컷
-        else if (s.cheer != null && IM[s.b + '/beg']) { im = IM[s.b + '/beg']; dh = h * 1.12; flip = false; pose = 'beg'; }   // 신나서 두 발
+        if (s.sleep && IM[s.b + '/sleep']) { im = IM[s.b + '/sleep']; dh = h * cutK(s.b, 'sleep'); flip = false; pose = 'sleep'; }   // 쿨쿨 — 엎드려 웅크린 컷
+        else if (s.cheer != null && IM[s.b + '/beg']) { im = IM[s.b + '/beg']; dh = h * cutK(s.b, 'beg'); flip = false; pose = 'beg'; }   // 신나서 두 발
+        else if (s.pose && !s.moving && IM[s.b + '/' + s.pose]) { im = IM[s.b + '/' + s.pose]; dh = s.pose === 'dex' ? h * 1.02 : h * cutK(s.b, s.pose); flip = false; pose = s.pose; }   // 서기·킁킁·놀자·으르렁·앉아 웃기
         if (s.sleep) { bob = 0; sq = 1 + Math.sin(s.walkT * 3.2) * 0.035; }   // 숨 쉬듯
         if (s.cheer != null) { var cp = (s.cheer * 2.4) % 1; bob = Math.sin(cp * Math.PI) * 22; if (cp > 0.9 || cp < 0.05) sq = 0.9; }   // 폴짝폴짝
         if (s.wake) bob = Math.sin(Math.min(1, s.wake * 1.6) * Math.PI) * 14;   // 화들짝
@@ -316,6 +338,12 @@
         var sp = CSPOT[j], cx0 = lerp(HOSTX[0], HOSTX[2], j / (C - 1)), cy0 = backEdge(cx0) - 70, cx1 = sp[0] + 30, cy1 = sp[1] - DOG_H * sizeK(opt.guests[N + j]) * 0.6;
         var ec = ease(fc);
         g.save(); g.translate(lerp(cx0, cx1, ec), lerp(cy0, cy1, ec) - Math.sin(fc * Math.PI) * 90); g.rotate(Math.sin(fc * Math.PI) * 0.7); drawMenu(g, menuOf(N + j), 0, 0, 52); g.restore();
+      }
+      for (qi = 0; qi < Q; qi++) {
+        var fq2 = (queuePhase(qi, t) - QT.cup) / QT.fly;
+        if (fq2 < 0 || fq2 > 1) continue;
+        var qsp = QSPOT[qi], qx0 = HOSTX[0] - 40, qy0 = backEdge(qx0) - 70, qx1 = qsp[0] + 20, qy1 = qsp[1] - DOG_H * sizeK(opt.guests[N + C + qi]) * 0.6, eq = ease(fq2);
+        g.save(); g.translate(lerp(qx0, qx1, eq), lerp(qy0, qy1, eq) - Math.sin(fq2 * Math.PI) * 110); g.rotate(-Math.sin(fq2 * Math.PI) * 0.8); drawMenu(g, menuOf(N + C + qi), 0, 0, 52); g.restore();
       }
       if (C && cu < 1.6) {   // 단체 손님 알림 — 문 위에 잠깐
         var ba = Math.min(1, cu / 0.15) * Math.min(1, (1.6 - cu) / 0.3), bsc = cu < 0.25 ? 0.7 + 0.3 * ease(cu / 0.25) + Math.sin(cu / 0.25 * Math.PI) * 0.12 : 1;
