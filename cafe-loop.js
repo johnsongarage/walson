@@ -44,18 +44,28 @@
     var TL = { fadeIn: 0.35, toSeat: 1.7, order: 1.85, serve: 3.3, fly: 0.45, leave: 4.1, end: 7.2 };
     // 우르르 단체 손님(12/14 가르시아 "강아지 우루루 몰리는 상황 추가"): 한 바퀴에 한 번 넷이 한꺼번에 뛰어 들어와 카운터 앞에 몰려 주문 →
     //   사장이 폭풍 서빙(잔 넷이 연달아 날아감) → 같이 우르르 나감. opt.crowd === false면 없음.
-    var C = opt.crowd === false ? 0 : 4, NG = N + C, CS = 0.2;
+    // 단계별 붐빔(12/14 가르시아 "단계별 붐빔"): 그 판 단계(opt.lv)가 높을수록 단체 손님이 많고, 4단계부터 줄 서서 기다리는 손님(Q)이 생김.
+    //   단계를 모르면(시안) 예전처럼 단체 넷.
+    var LV = opt.lv | 0;
+    var C = opt.crowd === false ? 0 : !LV ? 4 : LV <= 1 ? 2 : LV <= 3 ? 3 : LV <= 6 ? 4 : 5;
+    var Q = !LV ? 0 : LV <= 3 ? 0 : LV <= 6 ? 1 : LV <= 8 ? 2 : 3;
+    var NG = N + C + Q, CS = 0.2;
+    var QSPOT = [[318, 668], [452, 712], [246, 650]];   // 줄 서기 줄 앞(문 옆 기둥 사이) — 오른쪽 보고 기다림
+    // 특별 손님(멍카페 SH_SP와 같은 셋 — 그 판에 왔으면 짤에도) · 이름표 색은 SH_SP col
+    var SP = { fluff: { b: 'bichon', tag: '솜뭉치', col: '#8a6fb0' }, fickle: { b: 'husky', tag: '변덕', col: '#2f6f9a' }, picky: { b: 'chihuahua', tag: '까칠', col: '#b0453b' } };
+    var TAG = [], FIX = [];   // 손님 자리마다 이름표(SP 열쇠) · 정해 둔 기분(angry 놓친 손님 · fickle 주문 바꿈)
     // 손님 기분(12/14 가르시아 "기다리다가 쿨쿨 조는 개 · 받아서 신나서 두 발 드는 개 — 랜덤으로"): '' 보통 · doze 기다리다 졸고 잔이 오면 화들짝 ·
     //   cheer 받으면 두 발 들고 폴짝(조금 더 머묾). 짤 만들 때마다 새로 뽑고, 둘 다 한 마리 넘게는 꼭.
     var MOOD = [], CHEER_EX = 0.6, CROWD_EX = 0.5;
     function pickMoods() {
       if (opt.moods) { MOOD = opt.moods.slice(); return; }   // 시험용(시안 ?moods=)
-      MOOD = []; for (var i = 0; i < NG; i++) { var r = Math.random(); MOOD.push(r < 0.28 ? 'doze' : r < 0.62 ? 'cheer' : ''); }
-      function any(from, to, not) { var c = []; for (var i = from; i < to; i++) if (MOOD[i] !== not) c.push(i); return c[Math.floor(Math.random() * c.length)]; }
-      if (MOOD.indexOf('doze') < 0) MOOD[C ? any(N, NG, 'cheer') : any(0, N, 'cheer')] = 'doze';   // 오래 기다리는 단체 손님이 조는 게 잘 보임
-      if (MOOD.indexOf('cheer') < 0) MOOD[any(0, NG, 'doze')] = 'cheer';
+      MOOD = []; for (var i = 0; i < NG; i++) { var r = Math.random(); MOOD.push(FIX[i] || (TAG[i] === 'picky' ? '' : r < 0.28 ? 'doze' : r < 0.62 ? 'cheer' : '')); }
+      function any(from, to, not) { var c = []; for (var i = from; i < to; i++) if (MOOD[i] !== not && !FIX[i] && TAG[i] !== 'picky') c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
+      var NC = N + C, a;
+      if (MOOD.indexOf('doze') < 0 && (a = C ? any(N, NC, 'cheer') : any(0, N, 'cheer')) >= 0) MOOD[a] = 'doze';   // 오래 기다리는 단체 손님이 조는 게 잘 보임
+      if (MOOD.indexOf('cheer') < 0 && (a = any(0, NC, 'doze')) >= 0) MOOD[a] = 'cheer';
     }
-    var CSPOT = [[540, 852], [660, 892], [780, 930], [480, 945]];
+    var CSPOT = [[540, 852], [660, 892], [780, 930], [480, 945], [612, 985]];
     var CT = { run: 1.25, stag: 0.13, order: 1.45, serve: 4.15, sgap: 0.24, fly: 0.4, leave: 5.6, out: 1.35 };
 
     function loadBreed(b) {
@@ -96,6 +106,7 @@
     // 손님 하나의 상태(u = 그 손님이 문에 나타난 뒤 지난 초)
     function guestAt(k, u) {
       var md = MOOD[k] || '', ex = md === 'cheer' ? CHEER_EX : 0, lvT = TL.leave + ex, endT = TL.end + ex, got = TL.serve + TL.fly;
+      if (md === 'angry') return angryAt(k, u);
       if (u >= endT) return null;
       var seat = SEATS[k % 3], b = opt.guests[k], st = { b: b, k: k, alpha: 1, flip: false, moving: true, cup: false, bubble: 0, wait: 0, heart: 0 };
       if (u < TL.toSeat) {
@@ -107,6 +118,11 @@
         st.wait = Math.min(1, (u - TL.order) / (TL.serve - TL.order));
         if (u >= got) { st.cup = true; st.heart = Math.min(1, (u - got) / 0.25); st.bubble = 0; }
         moodAt(st, md, u, TL.order + 0.35, got, lvT);
+        if (md === 'fickle') {   // 변덕 — 기다리다 주문을 한 번 바꿈 "역시 이거!"
+          var swT = TL.order + 0.6;
+          if (u < swT) st.menu = MENU[(k + 2) % MENU.length]; else if (u < swT + 0.8) st.say = { t: '역시 이거!', k: (u - swT) / 0.8, col: SP.fickle.col };
+        }
+        if (TAG[k] === 'picky' && u < got) st.shake = Math.max(0, st.wait - 0.35);   // 까칠 — 금세 들썩
       } else {
         var q = (u - lvT) / (TL.end - TL.leave), p2 = path([seat, LANE_OUT, DOOR], q);
         st.x = p2.x; st.y = p2.y; st.flip = true; st.cup = true; st.alpha = Math.min(1, (endT - u) / 0.4);
@@ -115,13 +131,47 @@
       st.walkT = u;
       return st;
     }
+    // 놓친 손님(12/14) — 주문하고 기다리다 막대가 빨개지면 💢, 잔이 나오기 전에 빈손으로 쿵쿵 나감
+    var AG = { mad: TL.serve - 0.35, out: TL.serve + 0.15 };
+    function angryAt(k, u) {
+      var seat = SEATS[k % 3], b = opt.guests[k], endT = AG.out + (TL.end - TL.leave) * 0.8;
+      if (u >= endT) return null;
+      var st = { b: b, k: k, alpha: 1, flip: false, moving: true, cup: false, bubble: 0, wait: 0, heart: 0, angry: true };
+      if (u < TL.toSeat) {
+        var p = path([DOOR, LANE_IN, seat], ease(u / TL.toSeat) * 0.15 + (u / TL.toSeat) * 0.85);
+        st.x = p.x; st.y = p.y; st.alpha = Math.min(1, u / TL.fadeIn);
+      } else if (u < AG.out) {
+        st.x = seat[0]; st.y = seat[1]; st.moving = false;
+        if (u >= TL.order) st.bubble = Math.min(1, (u - TL.order) / 0.25) * (u > AG.mad ? Math.max(0, 1 - (u - AG.mad) / 0.2) : 1);
+        st.wait = Math.min(1, (u - TL.order) / (AG.mad - TL.order));
+        if (u >= AG.mad) { st.mad = u - AG.mad; st.shake = 1; }
+      } else {
+        var q = (u - AG.out) / (endT - AG.out), p2 = path([seat, LANE_OUT, DOOR], q);
+        st.x = p2.x; st.y = p2.y; st.flip = true; st.alpha = Math.min(1, (endT - u) / 0.4); st.mad = u - AG.mad; st.stomp = 1;
+      }
+      st.walkT = u * (st.stomp ? 1.5 : 1);
+      return st;
+    }
+    // 줄 서서 기다리는 손님(4단계부터) — 자리에서 들썩이며 기다림(가끔 졸기)
+    function queueAt(q, t) {
+      var sp = QSPOT[q], k = N + C + q, st = { b: opt.guests[k], k: k, x: sp[0], y: sp[1], alpha: 1, flip: false, moving: false, cup: false, bubble: 0, wait: 0, heart: 0, queue: true };
+      st.walkT = t + q * 1.3;
+      if (MOOD[k] === 'doze') { var zq = (t / T + q * 0.37) % 1; if (zq > 0.15 && zq < 0.7) st.sleep = Math.min(1, (zq - 0.15) / 0.05); }
+      else if (Math.sin(t * Math.PI * 2 / T * 2 + q * 2) > 0.85) st.look = 1;   // 가끔 앞쪽 기웃
+      return st;
+    }
     function moodAt(st, md, u, dozeFrom, got, lvT) {   // 자리에서 기다리는 동안의 기분
       if (md === 'doze') {
         if (u >= dozeFrom && u < got - 0.05) st.sleep = Math.min(1, (u - dozeFrom) / 0.3);
         else if (u >= got - 0.05 && u < got + 0.4) st.wake = (u - got + 0.05) / 0.45;   // 화들짝 '!'
       } else if (md === 'cheer' && u >= got + 0.05 && u < lvT - 0.05) st.cheer = u - got - 0.05;
     }
-    function menuOf(k) { return MENU[k % MENU.length]; }
+    function angerMark(g, x, y, r) {   // 💢 — 빨간 네 갈래 꺾쇠(이모지 글꼴 없이)
+      g.save(); g.translate(x, y); g.strokeStyle = '#d9423a'; g.lineWidth = r * 0.28; g.lineCap = 'round'; g.lineJoin = 'round';
+      for (var i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + Math.PI / 4); g.beginPath(); g.moveTo(r * 0.25, r * 0.95); g.quadraticCurveTo(r * 0.32, r * 0.32, r * 0.95, r * 0.25); g.stroke(); g.restore(); }
+      g.restore();
+    }
+    function menuOf(k) { if (TAG[k] === 'fluff') k = N; return MENU[k % MENU.length]; }
     function crowdAt(j, u) {   // 단체 손님 j(0~3), u = 단체가 들어오기 시작한 뒤 지난 초
       var sp = CSPOT[j], a = u - j * CT.stag, b = opt.guests[N + j], st = { b: b, k: N + j, alpha: 1, flip: false, moving: true, run: true, cup: false, bubble: 0, wait: 0, heart: 0, crowd: true };
       var md = MOOD[N + j] || '', sv = CT.serve + j * CT.sgap, lv = CT.leave + j * 0.08 + (md === 'cheer' ? CROWD_EX : 0);
@@ -154,7 +204,7 @@
       for (var i = 0; i < ev.length; i++) { if (ev[i].t > t) { next = ev[i]; prev = ev[(i - 1 + ev.length) % ev.length]; break; } if (i === ev.length - 1) { prev = ev[i]; next = ev[0]; } }
       var since = ((t - prev.t) % T + T) % T, gap = ((next.t - prev.t) % T + T) % T || T;
       var x0 = HOSTX[prev.k % 3], x1 = HOSTX[next.k % 3], s = { pose: 'dex', flip: false, brew: false };
-      if (since < 0.4) { s.x = x0; s.pose = 'beg'; }                                                   // 방금 냄 — 두 손 번쩍
+      if (since < 0.4) { s.x = x0; s.pose = MOOD[prev.k] === 'angry' ? 'dex' : 'beg'; }                                                   // 방금 냄 — 두 손 번쩍
       else if (since < 0.75) { s.x = lerp(x0, MACHINE_X, ease((since - 0.4) / 0.35)); s.pose = 'stand'; s.flip = true; }
       else if (since < gap - 0.55) { s.x = MACHINE_X; s.pose = 'stand'; s.flip = true; s.brew = true; s.brewT = since - 0.75; }
       else { s.x = lerp(MACHINE_X, x1, ease((since - (gap - 0.55)) / 0.4)); s.pose = 'stand'; if (since > gap - 0.15) s.pose = 'dex'; }
@@ -206,6 +256,7 @@
       }
       var cu = C ? ((t - CS) % T + T) % T : -1;
       for (var j = 0; j < C; j++) { var cs = crowdAt(j, cu); if (cs) gs.push(cs); }
+      for (var qi = 0; qi < Q; qi++) gs.push(queueAt(qi, t));
       gs.sort(function (a, b) { return a.y - b.y; });
       var tops = [];
       gs.forEach(function (s) {
@@ -216,6 +267,8 @@
         if (s.sleep) { bob = 0; sq = 1 + Math.sin(s.walkT * 3.2) * 0.035; }   // 숨 쉬듯
         if (s.cheer != null) { var cp = (s.cheer * 2.4) % 1; bob = Math.sin(cp * Math.PI) * 22; if (cp > 0.9 || cp < 0.05) sq = 0.9; }   // 폴짝폴짝
         if (s.wake) bob = Math.sin(Math.min(1, s.wake * 1.6) * Math.PI) * 14;   // 화들짝
+        if (s.mad != null && !s.moving && s.mad < 0.5) { bob = Math.abs(Math.sin(s.mad * 30)) * 8; sq = 0.94; }   // 💢 — 발 동동
+        if (s.look) bob = Math.abs(Math.sin(s.walkT * 9)) * 5;
         g.globalAlpha = s.alpha;
         // 그림자
         if (s.dust) for (var dq = 0; dq < 3; dq++) {   // 뛰는 먼지
@@ -227,6 +280,9 @@
           var hp = (s.walkT * (s.run ? 3.4 : 2.7)) % 1; bob = Math.sin(hp * Math.PI) * (s.run ? 22 : 18);
           if (hp > 0.9 || hp < 0.06) sq = 0.86;
         }
+        if (s.stomp && !one) { bob = Math.abs(Math.sin(s.walkT * 14)) * 7; }   // 쿵쿵 나감
+        var shx = s.shake ? Math.sin(s.walkT * 40) * 2.5 * Math.min(1, s.shake * 2) : 0;
+        if (shx) { s.x += shx; }
         var shK = Math.max(0.55, 1 - bob / 50);
         g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42 * shK, h * 0.09 * shK, 0, 0, Math.PI * 2); g.fill();
         var d = drawDogImg(g, im, s.x, s.y - bob, dh, flip, sq);
@@ -237,13 +293,19 @@
           var m = MOUTH[s.b] || { x: 0.86, y: 0.42 }, mx = s.x + (m.x - 0.5) * d.w * (s.flip ? -1 : 1), my = s.y - bob - d.h + m.y * d.h;
           drawMenu(g, menuOf(s.k), mx + (s.flip ? -10 : 10), my + 6, h * 0.34);
         }
+        if (d && TAG[s.k] && SP[TAG[s.k]]) {   // 특별 손님 이름표 — 발밑, 그 강아지 층에(앞 강아지가 가리게)
+          var tg = SP[TAG[s.k]];
+          g.font = '800 17px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          var tw3 = g.measureText(tg.tag).width + 14; g.fillStyle = tg.col; g.strokeStyle = '#fffaf2'; g.lineWidth = 2.5;
+          rr(g, s.x - tw3 / 2, s.y - 4, tw3, 23, 11.5); g.fill(); g.stroke(); g.fillStyle = '#ffffff'; g.fillText(tg.tag, s.x, s.y + 8);
+        }
         g.globalAlpha = 1;
         if (d) tops.push({ s: s, x: s.x, y: s.y - d.h * sq - bob, h: h, w: d.w, pose: pose });
       });
       // 날아가는 잔 — 사장 → 손님
       for (k = 0; k < N; k++) {
         var u2 = ((t - k * GAP) % T + T) % T, f = (u2 - TL.serve) / TL.fly;
-        if (f < 0 || f > 1) continue;
+        if (f < 0 || f > 1 || MOOD[k] === 'angry') continue;
         var seat = SEATS[k % 3], x0 = HOSTX[k % 3], y0 = backEdge(x0) - 70, x1 = seat[0] + 40, y1 = seat[1] - DOG_H * sizeK(opt.guests[k]) * 0.6;
         var e = ease(f), fx = lerp(x0, x1, e), fy = lerp(y0, y1, e) - Math.sin(f * Math.PI) * 70;
         g.save(); g.translate(fx, fy); g.rotate(Math.sin(f * Math.PI) * 0.5); drawMenu(g, menuOf(k), 0, 0, 52); g.restore();
@@ -273,11 +335,27 @@
           g.fillStyle = '#fffaf2'; g.strokeStyle = '#2c2018'; g.lineWidth = 4; rr(g, -bw / 2, -bh, bw, bh - 14, 18); g.fill(); g.stroke();
           g.beginPath(); g.moveTo(-10, -15); g.lineTo(0, 2); g.lineTo(10, -15); g.closePath(); g.fill(); g.stroke();
           g.fillRect(-9, -20, 18, 7);
-          drawMenu(g, menuOf(s.k), 0, -bh / 2 - 12, 62);
+          drawMenu(g, s.menu || menuOf(s.k), 0, -bh / 2 - 12, 62);
           // 기다림 막대(급하면 빨개짐)
           g.fillStyle = '#e8dcc8'; rr(g, -bw / 2 + 12, -30, bw - 24, 8, 4); g.fill();
-          g.fillStyle = s.wait > 0.75 ? '#c9573f' : '#7fae5a'; rr(g, -bw / 2 + 12, -30, (bw - 24) * (1 - s.wait * 0.85), 8, 4); g.fill();
+          g.fillStyle = s.wait > (s.angry ? 0.55 : 0.75) ? '#c9573f' : '#7fae5a'; rr(g, -bw / 2 + 12, -30, (bw - 24) * (1 - s.wait * 0.85), 8, 4); g.fill();
           g.restore();
+        }
+        if (s.mad != null) {   // 💢 — 놓친 손님 머리 위(나갈 때도)
+          var ma = Math.min(1, s.mad / 0.12), ms = s.mad < 0.3 ? 0.6 + 0.6 * ease(s.mad / 0.3) : 1 + Math.sin(s.mad * 14) * 0.08;
+          g.save(); g.globalAlpha = ma * s.alpha; g.translate(o.x + (s.flip ? -1 : 1) * o.w * 0.18, o.y - 14); g.scale(ms, ms); angerMark(g, 0, 0, 27); g.restore();
+          if (s.mad < 0.9 && !s.moving) {   // 흥!
+            g.save(); g.globalAlpha = Math.min(1, s.mad * 6) * Math.min(1, (0.9 - s.mad) * 5); g.font = '900 30px Pretendard, -apple-system, sans-serif';
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#2c2018';
+            g.strokeText('흥!', o.x - o.w * 0.35, o.y - 26 - s.mad * 20); g.fillStyle = '#fffaf2'; g.fillText('흥!', o.x - o.w * 0.35, o.y - 26 - s.mad * 20); g.restore();
+          }
+        }
+        if (s.say) {   // 변덕 — "역시 이거!"
+          var sk = s.say.k, sa2 = Math.min(1, sk * 6) * Math.min(1, (1 - sk) * 5);
+          g.save(); g.globalAlpha = sa2; g.font = '900 24px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          var tw = g.measureText(s.say.t).width + 22, sy2 = o.y - 150;
+          g.fillStyle = s.say.col; g.strokeStyle = '#2c2018'; g.lineWidth = 3; rr(g, o.x - tw / 2, sy2 - 18, tw, 36, 18); g.fill(); g.stroke();
+          g.fillStyle = '#ffffff'; g.fillText(s.say.t, o.x, sy2 + 1); g.restore();
         }
         if (s.sleep) {   // Zzz — 머리(오른쪽) 위로 떠오름
           g.save(); g.font = '900 26px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -370,12 +448,33 @@
       return out;
     }
     function fill() {   // 들어온 손님(판에 온 견종) 먼저 · 모자라면 아무거나 — 힙합개는 꼭, 다른 특이 견종도 하나는 꼭(단체 손님 안에)
-      var gs = (opt.guests || []).filter(function (b, i, A) { return GUESTS.indexOf(b) >= 0 && b !== opt.host && A.indexOf(b) === i; }).slice(0, NG), fixed = gs.length;
-      gs = gs.concat(shuffle(gs).filter(function (b) { return gs.indexOf(b) < 0; })).slice(0, NG);
-      function free(from, to) { var c = []; for (var i = from; i < to; i++) if (i >= fixed && !EXTRA[gs[i]]) c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
+      // ① 정해 둔 자리(12/14 가르시아 "놓친 손님 💢 · 특별 손님"): 솜뭉치 = 단체 셋이 비숑 · 변덕 허스키·까칠 치와와 = 보통 손님 자리 ·
+      //    놓친 손님(opt.lost — 그 판에 💢로 나간 견종, 둘까지) = 보통 손님 자리에서 기다리다 화내고 빈손으로 나감
+      var res = [], sp = opt.specials || [], lost = (opt.lost || []).filter(function (b) { return GUESTS.indexOf(b) >= 0 && b !== opt.host; });
+      TAG = []; FIX = [];
+      function rs(from, to) { var c = []; for (var i = from; i < to; i++) if (!res[i]) c.push(i); return c.length ? c[Math.floor(Math.random() * c.length)] : -1; }
+      function takeLost(b) { var li = lost.indexOf(b); if (li >= 0) { lost.splice(li, 1); return true; } return false; }
+      if (sp.indexOf('fluff') >= 0 && C >= 3) for (var fi = 0; fi < 3; fi++) { res[N + fi] = SP.fluff.b; TAG[N + fi] = 'fluff'; }
+      ['picky', 'fickle'].forEach(function (k) {
+        if (sp.indexOf(k) < 0) return; var at = rs(0, N); if (at < 0) return;
+        res[at] = SP[k].b; TAG[at] = k; FIX[at] = takeLost(SP[k].b) ? 'angry' : k === 'fickle' ? 'fickle' : '';
+      });
+      var mad = FIX.filter(function (m) { return m === 'angry'; }).length;
+      lost.forEach(function (b) { if (mad >= 2) return; var at = rs(0, N); if (at < 0) return; res[at] = b; FIX[at] = 'angry'; mad++; });
+      // ② 나머지 자리 — 들어온 손님(판에 온 견종) 먼저, 모자라면 아무거나
+      var want = (opt.guests || []).filter(function (b, i, A) { return GUESTS.indexOf(b) >= 0 && b !== opt.host && A.indexOf(b) === i && res.indexOf(b) < 0; });
+      var fans = {}; want.forEach(function (b) { fans[b] = 1; });
+      var used = res.filter(Boolean), pool = want.concat(shuffle(used.concat(want)).filter(function (b) { return want.indexOf(b) < 0; }));
+      var gs = [];
+      for (var gi = 0; gi < NG; gi++) gs.push(res[gi] || pool.shift() || shuffle()[0]);
+      function free(from, to) {   // 힙합개·특이 견종을 넣을 자리 — 정해 둔 자리·판에 온 견종·특이 견종이 아닌 곳 먼저
+        var c = [], c2 = [], i;
+        for (i = from; i < to; i++) if (!res[i] && !EXTRA[gs[i]]) (fans[gs[i]] ? c2 : c).push(i);
+        c = c.length ? c : c2; return c.length ? c[Math.floor(Math.random() * c.length)] : -1;
+      }
       if (gs.indexOf('dachs_hiphop') < 0 && opt.host !== 'dachs_hiphop') { var at = free(0, N); if (at < 0) at = free(0, NG); gs[at < 0 ? 1 : at] = 'dachs_hiphop'; }
       if (!gs.some(function (b) { return EXTRA[b] && b !== 'dachs_hiphop'; })) {
-        var ex = Object.keys(EXTRA).filter(function (b) { return b !== 'dachs_hiphop'; }), at2 = free(N, NG); if (at2 < 0) at2 = free(0, NG);
+        var ex = Object.keys(EXTRA).filter(function (b) { return b !== 'dachs_hiphop'; }), at2 = free(N, N + C); if (at2 < 0) at2 = free(0, NG);
         if (at2 >= 0) gs[at2] = ex[Math.floor(Math.random() * ex.length)];
       }
       opt.guests = gs;
