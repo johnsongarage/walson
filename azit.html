@@ -974,7 +974,7 @@
 </style>
 <script src="store.js?v=4"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
-<script src="site-config.js?v=18"></script>
+<script src="site-config.js?v=19"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=16"></script>
@@ -1268,7 +1268,7 @@
 <script src="gif-maker.js?v=1"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
-<script src="constellation-box-data.js?v=5"></script>
+<script src="constellation-box-data.js?v=6"></script>
 <script src="dog-constellation.js?v=12"></script>
 <script src="walk-stars.js?v=43"></script>
 <script src="star-memory.js?v=11"></script>
@@ -3806,7 +3806,42 @@
     if (it.winTop && GARLAND_POS) return kitWallFix(GARLAND_POS, it);   // 가랜드 처음 자리 = 창 위(12/13 벽 소품으로 — 옮기면 위 줄)   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
     // 12/11 가르시아 "아지트 최초에 들어오면 문 위에 명패가 걸리게 — 지금 위치가 살짝 어긋나 있어": 조각 방은 문 칸 가운데 바로 위(옮겨 둔 자리가 있으면 그대로)
     if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; return kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it); }
-    return it.wall ? (KIT ? kitWallFix({ wall: it.wall, u: it.u, h: it.h }, it) : { wall: it.wall, u: it.u, h: it.h }) : { i: it.i, j: it.j };
+    if (it.wall) { var wl = wallLayout(o)[it.id]; if (wl) return wl; }
+    return it.wall ? wallDefault(it) : { i: it.i, j: it.j };
+  }
+  function wallDefault(it) { return KIT ? kitWallFix({ wall: it.wall, u: it.u, h: it.h }, it) : { wall: it.wall, u: it.u, h: it.h }; }
+  // 12/14 가르시아 "첫 산책 하고 나면 에셋 이렇게 겹치는 거 처리해 줘" — 우리 개 사진 액자(u 26)가 첫날 벽시계(u 28) 자리에 그대로 겹쳤다.
+  //   처음 자리(옮긴 적 없는 벽 소품)가 이미 걸린 벽 소품과 겹치면 같은 벽을 따라 가장 가까운 빈 곳으로 비킨다 — 옮겨 둔 자리·문패·가랜드는 그대로,
+  //   처음 자리끼리는 방 목록에서 먼저 있는 것이 먼저. 빈 곳이 없으면 처음 자리 그대로. 저장은 안 함(옮기면 그 자리가 저장됨)
+  var wlMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function wallBox(it, p) { var s = pic(it.spr), w = s ? s.width / 2 : 12, h = s ? s.height : 24; return { wall: p.wall, u: p.u, h: p.h, w: w, hh: h }; }
+  function wallHit(a, b) { return a.wall === b.wall && Math.abs(a.u - b.u) < (a.w + b.w) / 2 + 1.5 && Math.abs(a.h - b.h) < (a.hh + b.hh) / 2 + 2; }
+  function wallLayout(o) {
+    var sizes = '', key;
+    var list = o.items.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) { return it && it.wall && !it.corner; });
+    list.forEach(function (it) { var s = pic(it.spr); sizes += s ? s.width + 'x' + s.height + ',' : '-,'; });
+    key = list.map(function (it) { return it.id; }).join(',') + '|' + sizes + '|' + (KIT ? KIT.FI + 'x' + KIT.FJ + JSON.stringify(KIT.slot || '') : '') + '|' + JSON.stringify(o.me ? state.pos : o.pos || {}) + JSON.stringify(visitPos);
+    var m = wlMemo && wlMemo.get(o); if (m && m.key === key) return m.map;
+    var fixed = [], free = [], map = {};
+    list.forEach(function (it) {
+      var p = storedPos(o, it);
+      if (p && p.wall) fixed.push(wallBox(it, KIT ? kitWallFix(p, it) : p));
+      else if (it.winTop && GARLAND_POS) fixed.push(wallBox(it, kitWallFix(GARLAND_POS, it)));
+      else if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; fixed.push(wallBox(it, kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it))); }   // 문 위 — 비키지 않음(posOf가 따로)
+      else free.push(it);
+    });
+    free.forEach(function (it) {
+      var p0 = wallDefault(it), lim = KIT ? (p0.wall === 'R' ? KIT.FI : KIT.FJ) - 4 : 96, best = p0;
+      for (var n = 0; n <= 40; n++) {
+        var du = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 3, u = p0.u + du;
+        if (u < 4 || u > lim) continue;
+        var q = KIT ? kitWallFix({ wall: p0.wall, u: u, h: p0.h }, it) : { wall: p0.wall, u: u, h: p0.h }, b = wallBox(it, q);
+        if (!fixed.some(function (f) { return wallHit(b, f); })) { best = q; break; }
+      }
+      map[it.id] = best; fixed.push(wallBox(it, best));
+    });
+    if (wlMemo) wlMemo.set(o, { key: key, map: map });
+    return map;
   }
   // 조각 방(12/06) — 벽 소품이 벽 끝을 넘거나 창·문 칸에 걸리면 벽 안·창틀 위로(저장한 자리는 그대로, 그릴 때만)
   function kitWallFix(p, it) {
