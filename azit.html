@@ -495,6 +495,12 @@
   .askband b { color: var(--accent); font-weight: 900; }
   .askband i { font-style: normal; padding: 0 4px; color: var(--ink-soft); }
   .stage.edit .askband { display: none; }
+  /* 12/14 산책 가자 묻기 — 리드줄 걸이·우비 옷걸이·응가 봉투 걸이를 톡 하면 우리 개가 조른 뒤 */
+  .walkask { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; max-width: 94%;
+    padding: 8px 10px 8px 14px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); font-size: 15px; font-weight: 800; white-space: nowrap; }
+  .walkask[hidden] { display: none; }
+  .walkask .pbtn { padding: 6px 12px; font-size: 14px; }
+  .stage.edit .walkask { display: none; }
   .stage.edit .vband, .stage.edit .vpaws { display: none; }
   @keyframes vbob { 50% { margin-top: -3px; } }
   @media (prefers-reduced-motion: reduce) { .vband { animation: none; } }
@@ -1027,6 +1033,7 @@
         <button type="button" class="playchip" id="playchip" hidden><span id="pc-t"></span><i id="pc-x" aria-label="그만">✕</i></button>
         <button type="button" class="vband" id="vband" hidden data-drawer="azit-visit"><span class="vb-pics" id="vb-pics"></span><span class="vb-tx"><b id="vb-t"></b><small id="vb-s"></small></span></button>
         <a class="askband" id="askband" href="profile.html#account-start" hidden><span id="ab-t">이 방은 이 휴대폰에만 있어요</span><b>카카오로 지키기 ›</b><i id="ab-x" role="button" aria-label="나중에">✕</i></a>
+        <div class="walkask" id="walkask" role="dialog" aria-label="산책 나갈까요?" hidden><span>산책 나갈까요?</span><a class="pbtn main" id="wa-go" href="index.html">나가요</a><button type="button" class="pbtn" id="wa-no">다음에</button></div>
       </div>
       <div class="closed" id="closed" hidden></div>
       <div class="dogfaces" id="dogfaces" role="group" aria-label="움직일 강아지" hidden></div>
@@ -1251,7 +1258,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=1"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=88"></script>
+<script src="azit-room.js?v=89"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -3153,7 +3160,11 @@
       d.quiet = 0;
       if (a.kind === 'jump' || a.id === 'vacuum' || a.kind === 'bark') return 'r_oops';   // 당황·으르렁 컷
       if (a.kind === 'poop') return JOB_CUTS[dogId].o_poop ? 'o_poop' : null;   // 12/14 배변판 — 응가 자세
-      if (a.kind === 'belly') return JOB_CUTS[dogId].w2 ? 'w2' : 'o_happy';   // 12/14 꾹 눌러 쓰다듬기 — 배 보이기
+      if (a.kind === 'belly') return JOB_CUTS[dogId].w2 ? 'w2' : 'o_happy';
+      if (a.kind === 'treat') return 'o_happy';   // 12/14 간식 — 조르기 컷
+      if (a.kind === 'mirror') { var mt = nowSec() - (a.t0 || 0); return mt < 1.4 ? 'r_oops' : mt < 2.9 ? (JOB_CUTS[dogId].w1 ? 'w1' : 'o_happy') : null; }   // 으르렁 → 놀자 → 앉음
+      if (a.kind === 'chew') return JOB_CUTS[dogId].o_lie ? 'o_lie' : 'o_happy';   // 엎드려 씹기
+      if (a.kind === 'ride') return null;   // 로봇 위엔 앉은 그림   // 12/14 꾹 눌러 쓰다듬기 — 배 보이기
       if (a.kind === 'eat' && JOB_CUTS[dogId].o_sniff) return 'o_sniff';   // 12/10 가르시아 "물 마시고 먹이 먹을 때 킁킁 액션으로 — 지금 서 있거든": 고개 숙인 킁킁 컷
       if (a.role || a.kind === 'play' || a.kind === 'eat') return 'o_happy';
       return null;
@@ -4441,7 +4452,30 @@
   function vacStop() {
     var v = VAC; VAC = null; if (!v) return;
     var d = v.d; if (d && d.act && d.act.kind === 'bark') { stopAct(d); d.rest = 4; }
+    if (d && d.act && d.act.kind === 'ride') {   // 내려와 옆에 섬
+      var at = v.at || { i: d.i, j: d.j }, off = dogFree(clampFloor({ i: at.i + 7, j: at.j + 7 }));
+      stopAct(d); d.ti = off.i; d.tj = off.j; d.rest = 6; showReact(d, pick(RIDE_END)); setTimeout(function () { if (reactDog === d && !d.act) hideReact(); }, 1800);
+    }
     kick();
+  }
+  // ── 로봇 청소기 타기(12/14 가르시아 "5번도 할건데 청소기가 작아서 안 보일 것 같긴 한데 일단 진행") — RIDE_AT초 쫓다가 가까워지면 폴짝 올라타
+  // 로봇이 다 돌고 제자리로 돌아갈 때까지 같이 돎(다시 톡 = 집으로 → 내려옴). 높이는 로봇 그림 키의 ROBOT_DECK
+  var RIDE_AT = 5, RIDE_JUMP = 0.45, ROBOT_DECK = 0.55;
+  var RIDE_SAY = ['부릉부릉~ 출발!', '잡았다! 이제 내 거야', '오른쪽으로! 아니 왼쪽!', '집사, 나 운전한다~', '청소는 내가 감독할게'];
+  var RIDE_END = ['재밌었다!', '또 태워 줘!', '어지러워…'];
+  function rideStart(v, d, now) {
+    v.rode = true;
+    d.act = { id: v.id, kind: 'ride', say: pick(RIDE_SAY), fx: null, on: true, t0: now, seat: null, len: 1e6, from: { i: d.i, j: d.j } };
+    showReact(d, d.act.say); v.sayT = now + 3 + Math.random() * 2; kick();
+  }
+  function robotDeck() { var im = pic('house_robot'); return im ? im.height * ROBOT_DECK : 9; }
+  function rideHop(d, a, t) { var u = Math.min(1, t / RIDE_JUMP); return robotDeck() * u + 9 * Math.sin(Math.PI * u) + (u >= 1 ? Math.floor(t * 3) % 2 * 0.5 : 0); }
+  function rideTick(v, d, now) {
+    var a = d.act, u = Math.min(1, (now - a.t0) / RIDE_JUMP), ti = v.at.i + 0.6, tj = v.at.j + 0.6;
+    var ni = a.from.i + (ti - a.from.i) * u, nj = a.from.j + (tj - a.from.j) * u;
+    var px = P(d.i, d.j).x, nx = P(ni, nj).x; if (Math.abs(nx - px) > 0.05) d.flip = nx < px;
+    d.i = d.ti = ni; d.j = d.tj = nj; d.v = 0;
+    if (u >= 1 && now >= v.sayT) { v.sayT = now + 3.2 + Math.random() * 2; showReact(d, pick(RIDE_SAY)); }
   }
   function vacRoam() {   // 로봇이 갈 빈 바닥 한 곳(소품 칸 아님 · 벽에서 조금 떨어져)
     var G = navBuild(), FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJ : 96, R = VAC.R;
@@ -4465,7 +4499,9 @@
       else if (Math.hypot(R.ti - R.i, R.tj - R.j) < 0.5) { if (v.back) { v.at = { i: v.home.i, j: v.home.j }; vacStop(); return; } vacRoam(); }
       v.at = { i: R.i, j: R.j };
     } else if (t > VAC_LEN) { vacStop(); return; }
+    if (v.robot && d.act && d.act.kind === 'ride') { rideTick(v, d, now); return; }   // 12/14 로봇 위에 탄 동안
     if (!d.act || d.act.kind !== 'bark') return;   // 우리 개를 다른 데로 데려갔으면(바닥 톡 등) 청소기만 돌고 개는 그대로
+    if (v.robot && !v.back && !v.rode && t > RIDE_AT && d.act.on && Math.hypot(d.i - v.at.i, d.j - v.at.j) < VAC_GAP + 5) { rideStart(v, d, now); return; }   // 쫓다가 폴짝 올라탐
     var vx = v.at ? P(v.at.i, v.at.j).x : null;
     if (now >= v.nextT) {   // 0.4초마다 쫓아갈 자리 — 청소기 옆 VAC_GAP 칸(지금 있는 쪽)
       v.nextT = now + 0.4;
@@ -4761,6 +4797,7 @@
     if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
     drawCoffeePop();   // 커피 내리는 동안 머신 둘레로 잔이 톡톡(12/01 저녁)
+    drawTreatFly();   // 12/14 간식 통 — 간식이 우리 개 입으로 날아감
     if (SV) drawPlayTop();   // 상황극 — Zzz·꽈당·먼지·느낌표
     if (HE && HE.shop && CS) { CS.shBell(nowSec()); CS.shHeSel(); }   // 가게 꾸미기 — 메뉴판·종 · 고른 카운터 위 소품 테두리
     if (SHOP && CS && !window.__shotNoTop) CS.shopTop();   // __shotNoTop — 시험·시안용(말풍선·띠 없는 바탕)   // 멍카페 — 주문 말풍선·나가는 음료·점수·띠 글자(짤에도 담기게 방 그림에)
@@ -6904,10 +6941,41 @@
     // 주방 — 앞에서 고개 까딱 조르기(eat)
     house_lcounter: ['eat', '킁킁, 맛있는 냄새! 한 입만?'], house_counter: ['eat', '킁킁, 맛있는 냄새! 한 입만?'],
     house_fridge: ['eat', '여기 간식 있는 거 다 알아'], house_hood: ['look', '오늘 메뉴 뭐야?'], house_table: ['look', '밥 먹을 시간이야?'],
-    cafe_bar: ['look', '10단계 사장님의 카운터!']   // 12/11 멍카페 10단계 보상
+    cafe_bar: ['look', '10단계 사장님의 카운터!'],   // 12/11 멍카페 10단계 보상
+    // 12/14 가르시아 "1235 하고 내가 테스트" — 간식 통(조르기 → 간식이 날아와 냠, 하루 TREAT_MAX번) · 거울(으르렁 → 놀자 → 나잖아) · 개껌(엎드려 질겅질겅)
+    treat_jar: ['treat', '간식 주세요!'], mirror_wall: ['mirror', '누구야?! 으르르…'], chew: ['chew', '질겅질겅…']
   };
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
-  var ACT_LEN = { poop: 3, belly: 3.2, play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
+  var ACT_LEN = { treat: 3.4, mirror: 4.4, chew: 6, poop: 3, belly: 3.2, play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
+  // ── 12/14 소품 놀기 넷(가르시아 "1235 하고 내가 테스트 · 리드줄은 물어보고 넘어가게") ──
+  // 간식 통: 조르기 → TREAT_FLY초 사이 간식이 통에서 입으로 날아옴 → 냠. 내 방은 하루 TREAT_MAX번(walson_treat — 이 휴대폰만), 넘으면 냄새만
+  var TREAT_MAX = 3, TREAT_FLY = [1.0, 1.5], TREAT_KEY = 'walson_treat';
+  var TREAT_YUM = ['냠! 최고야!', '냠냠, 하나 더?', '바삭바삭~ 맛있다!'], TREAT_DONE = ['오늘 간식은 다 먹었대… 킁킁', '냄새만 맡을게, 내일 또!'];
+  var MIRROR_SAY = [['…놀자는 거야?', '같이 놀래?'], ['아, 나잖아! 멋있네', '누군가 했더니 나였구나']];
+  var CHEW_SAY = ['음~ 이 맛이야', '이건 아무도 못 줘', '턱 운동 중!'];
+  function treatToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function treatLeft() { try { var o = JSON.parse(localStorage.getItem(TREAT_KEY) || 'null'); return o && o.d === treatToday() ? Math.max(0, TREAT_MAX - (o.n || 0)) : TREAT_MAX; } catch (e) { return TREAT_MAX; } }
+  function treatUse() { try { localStorage.setItem(TREAT_KEY, JSON.stringify({ d: treatToday(), n: TREAT_MAX - treatLeft() + 1 })); } catch (e) { /* 무시 */ } }
+  function drawTreatFly() {
+    [host, guest].concat(kidsHere()).forEach(function (d) {
+      var a = d && d.act; if (!a || a.kind !== 'treat' || !a.on || !d.box) return;
+      var t = nowSec() - a.t0; if (t < TREAT_FLY[0] || t > TREAT_FLY[1]) return;
+      var s0 = (sprites || []).filter(function (q) { return q.id === 'treat_jar'; })[0]; if (!s0) return;
+      var u = (t - TREAT_FLY[0]) / (TREAT_FLY[1] - TREAT_FLY[0]), x0 = s0.x + s0.w / 2, y0 = s0.y + 2, x1 = d.box.x + d.box.w * (d.flip ? 0.3 : 0.7), y1 = d.box.y + d.box.h * 0.3;
+      var x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - 22 * Math.sin(Math.PI * u), r = u * Math.PI * 3;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+      ctx.fillStyle = '#c98a4b'; ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 0.7;   // 작은 뼈다귀 과자
+      ctx.beginPath(); ctx.rect(-3, -1, 6, 2); ctx.arc(-3, -1.2, 1.3, 0, 7); ctx.arc(-3, 1.2, 1.3, 0, 7); ctx.arc(3, -1.2, 1.3, 0, 7); ctx.arc(3, 1.2, 1.3, 0, 7);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    });
+  }
+  // 리드줄 걸이·우비 옷걸이·응가 봉투 걸이: 우리 개가 '산책 가자!' 하고 통통 뛴 뒤 물음(나가요 = [산책] 탭 · 다음에 = 닫음). 내가 누를 때만 — 저절로 묻지 않음
+  function walkAsk(d) {
+    var el = $('walkask'); if (!el) return;
+    el.hidden = false;
+    $('wa-no').onclick = function () { el.hidden = true; showReact(d, '알았어, 이따 가자!'); setTimeout(function () { if (reactDog === d && !d.act) hideReact(); }, 1800); };
+    clearTimeout(walkAsk.t); walkAsk.t = setTimeout(function () { el.hidden = true; }, 12000);
+  }
   function tapOn(s, p) {
     if (cupWaitTap(p)) return;   // 커피잔 둘 곳 고르는 중(12/05) — 누른 소품(선반·테이블) 자리로
     if (s.id === 'treat_jar' && playJarTap()) return;   // 개사장 — 집사(직원)가 간식 통을 건드리면 쏟아짐 → 간식 회식
@@ -6924,6 +6992,7 @@
       else if (s.id === 'park_lamp') toggleParkLamp();
       else if (s.id === 'neon_chihuahua' && pic(NEON_OFF)) toggleNeon();
       else if (VAC_IDS.indexOf(s.id) >= 0) vacToggle(s.id);   // 12/14 청소기·로봇 청소기 — 톡 = 켜고 끄기
+      else if (s.id === 'chew') goPlay(s);   // 12/14 개껌 — 톡 = 엎드려 씹기(던지기는 끌어서)
       else if (canThrow(s.id)) throwTo(s.id, carryTarget());   // 공·장난감 — 아무 데나 던져 준다
       else if (canCarry(s.id)) startCarry(s.id);
       else goPlay(s);
@@ -6975,6 +7044,7 @@
     var who = whoIn || (view === -1 ? ctlDog() : guest), r = REACT[it.id] || REACT[it.spr] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
     var brew = it.id === 'coffee_machine', cupOn = brew && view === -1 && cupsFull();   // 12/01 저녁 — 내리는 모습·주변에 나오는 커피는 늘(친구 방·모델하우스도), 잔 소품이 느는 건 내 방에서 다섯 잔 전까지만   // 커피 머신 — 잔이 다섯 다 찼으면 내리지 않고 한마디만(12/01)
     if (cupOn) r = ['look', '커피잔이 다섯 잔 다 찼어! 집사, 식기 전에 마셔'];
+    if (r[0] === 'treat' && view === -1 && treatLeft() <= 0) r = ['eat', pick(TREAT_DONE)];   // 12/14 오늘 간식 다 먹음 — 냄새만
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
       stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;
@@ -7261,6 +7331,7 @@
     var a = d.act, t = now - a.t0, hop = 0;
     if (t >= (a.len || ACT_LEN[a.kind] || 2.4)) {   // len = 상황극이 정한 길이
       var kind = a.kind; stopAct(d); trActDone(d, a);
+      if (kind === 'walk' && view === -1 && !SHOP && !HE && d !== guest) walkAsk(d);   // 12/14 산책 가자 — 물어보고 넘어감
       if (a.addCup && d === host && view === -1) brewDone(d);
       d.rest = kind === 'rest' ? 18 + Math.random() * 8 : 9 + Math.random() * 5;   // 12/13 가르시아 "주기를 좀더 늦춰" — 12~18·5~9초에서   // 쉬는 곳에선 좀 더 머문다(내 방 혼자 돌아다니기 전)
       if (d.seat && d.seat.ride && d.seat.ride.spr === 'desk_boss') d.rest = DESK_STAY;   // 사장님 자리에 앉으면 누르지 않는 한 30초는 그대로(12/01 가르시아)
@@ -7269,6 +7340,22 @@
     if (a.kind === 'play') hop = t < 1.2 ? Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
     else if (a.kind === 'eat') hop = t < (a.len ? a.len - 0.15 : 2) ? Math.floor(t * 7) % 2 : 0;
     else if (a.kind === 'walk') hop = t < 0.8 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
+    else if (a.kind === 'treat') {   // 12/14 간식 통 — 조르기(통통) → 간식이 날아와(TREAT_FLY) 냠 → 오물오물
+      if (t < TREAT_FLY[0]) hop = Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.35)));
+      else if (t < TREAT_FLY[1]) hop = 0;
+      else { if (!a.ate) { a.ate = true; if (d !== guest && view === -1) treatUse(); showReact(d, pick(TREAT_YUM)); } hop = Math.floor(t * 7) % 2; }
+    }
+    else if (a.kind === 'mirror') {   // 12/14 거울 — 으르렁 → 놀자(엎드려 엉덩이) → 나잖아
+      var mp = t < 1.4 ? 0 : t < 2.9 ? 1 : 2;
+      if (a.ph !== mp) { a.ph = mp; if (mp) showReact(d, mp === 1 ? pick(MIRROR_SAY[0]) : pick(MIRROR_SAY[1])); }
+      hop = mp === 0 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.3))) : mp === 1 ? Math.round(3 * Math.abs(Math.sin((t - 1.4) * Math.PI / 0.5))) : 0;
+      if (a.fx != null) { var mx = P(d.i, d.j).x; if (Math.abs(a.fx - mx) > 2) d.flip = a.fx < mx; }
+    }
+    else if (a.kind === 'chew') {   // 12/14 개껌 — 엎드려 질겅질겅, 4초쯤 한마디 더
+      hop = Math.floor(t * 4) % 2;
+      if (t > 4 && !a.yum) { a.yum = true; showReact(d, pick(CHEW_SAY)); }
+    }
+    else if (a.kind === 'ride') hop = rideHop(d, a, t);   // 12/14 로봇 청소기 타기 — 높이는 vacTick이 정함
     else if (a.kind === 'jump') hop = t < 0.45 ? Math.round(10 * Math.sin(t * Math.PI / 0.45)) : 0;   // 상황극 화들짝
     else if (a.kind === 'bark') {   // 12/14 청소기 보고 으르렁 — 앞발 구르듯 통통, 늘 청소기 쪽을 봄
       var bt = t % 1.3; hop = bt < 0.5 ? Math.round(3 * Math.abs(Math.sin(bt * Math.PI / 0.25))) : 0;
