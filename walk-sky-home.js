@@ -167,7 +167,7 @@
     '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
     '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
-    '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
+    '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .once,.wsh-dog .once span{animation-iteration-count:1 !important;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
     '.wsh-dog.sil .wd{filter:none !important;}' +
     '.wsh-dog.front{width:min(38vw,160px);pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}.wsh-dog.front .wd{transform-origin:50% 100%;animation:wshPeek 6s ease-in-out infinite;}' +
     '.wsh-dog.front[data-st=wait] .wd{animation:wshTilt 7s ease-in-out infinite;}.wsh-dog.front[data-st=rest] .wd{animation:wshBreath 4.2s ease-in-out infinite;}.wsh-dog.front[data-st=sleep] .wd{animation:wshBreath 5.5s ease-in-out infinite;}' +
@@ -844,7 +844,7 @@
   //   톡하면 옆 자세(FSIDE — 오른쪽 길을 보는 그림)로 왼쪽 길가에, 다시 톡하면 오른쪽 길가로 가서 뒤집어 왼쪽을 봄, 한 번 더 톡하면 정면으로
   var FPOSE = { beg: ['beg', 'dex'], wait: ['dex'], rest: ['lie', 'dex'] };
   var FSIDE = { beg: ['stand', 'bow'], wait: ['stand'], rest: ['stand'] };
-  var FCROP = { dex: .66, beg: .7, stand: .86, bow: .9, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
+  var FCROP = { dex: .66, beg: .7, stand: .86, bow: .9, sniff: 1, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
   function frontState() {
     var q = location.search.match(/[?&]dogstate=(beg|wait|rest)\b/); if (q) return q[1];
     var h = now.getHours();
@@ -891,8 +891,9 @@
     function show(k, first) {
       load(k, function (o) {
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
-        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', side.indexOf(k) >= 0); sceneDog.classList.toggle('r', side.indexOf(k) >= 0 && pos === 2); sceneDog.style.translate = side.indexOf(k) >= 0 ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
-        var lk = (k === 'lie' || k === 'sleep') ? .78 : side.indexOf(k) >= 0 ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
+        var isSide = side.indexOf(k) >= 0 || k === 'sniff';
+        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', isSide); sceneDog.classList.toggle('r', isSide && pos === 2); sceneDog.style.translate = isSide ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
+        var lk = (k === 'lie' || k === 'sleep') ? .78 : isSide ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
@@ -909,12 +910,37 @@
         }
       });
     }
-    sceneDog.onclick = function () {   // 톡 — 폴짝 + 다른 자세
+    // 12/14 가르시아 "킁킁 넣을까?" → "둘 다" — 길가에 걸어가 멈추면 1초 뒤 킁킁 자세(pose9/sniff)로 바꾸고 코끝에 '킁킁킁'·숨 선을 한 번
+    var sniffT = 0;
+    function sniffOff() { clearTimeout(sniffT); Array.prototype.forEach.call(sceneDog.querySelectorAll('.huff,.kk'), function (n) { n.remove(); }); }
+    function sniffAt() {
+      var im = new Image(), p0 = pos;
+      function mark() {
+        if (pos !== p0) return;
+        var flip = pos === 2, nx = flip ? .14 : .86, ny = .62;   // 킁킁 컷 코끝(오른쪽 아래 — 오른쪽 길가는 뒤집혀 왼쪽)
+        ['h1', 'h2', 'h3'].forEach(function (k2) {
+          var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff once ' + k2); h.setAttribute('viewBox', '0 0 30 30');
+          h.style.left = 'calc(' + (nx * 100) + '% ' + (flip ? '- 34px' : '+ 4px') + ')'; h.style.top = 'calc(' + (ny * 100) + '% - 18px)';
+          h.innerHTML = '<path d="' + (flip ? 'M26,8 l-9,-5 M24,16 l-11,-1 M26,24 l-9,4' : 'M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4') + '"/>'; sceneDog.appendChild(h);
+        });
+        var t = document.createElement('div'); t.className = 'kk once';
+        if (flip) t.style.right = 'calc(' + ((1 - nx) * 100) + '% - 24px)'; else t.style.left = 'calc(' + (nx * 100) + '% - 24px)';
+        t.style.top = 'calc(' + (ny * 100) + '% - 52px)';
+        t.innerHTML = '<span>킁</span><span>킁</span><span>킁</span>'; sceneDog.appendChild(t);
+        sniffT = setTimeout(sniffOff, 4200);
+      }
+      im.onload = function () { if (pos !== p0) return; show('sniff'); setTimeout(mark, 120); };
+      im.onerror = mark;   // 킁킁 컷이 없는 견종은 서 있는 채로 글씨만
+      im.src = srcOf('sniff');
+    }
+    sceneDog.onclick = function () {   // 톡 — 걸어서 다음 자리로
+      sniffOff();
       sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('walk');
       var nx;   // 톡마다 가운데 → 왼쪽 길가 → 오른쪽 길가(돌아서서) → 가운데
       if (side.length && pos < 2) { pos++; sat = (sat + 1) % side.length; nx = side[sat]; }
       else if (list.length > 1 || pos) { if (list.length > 1) at = (at + 1) % list.length; pos = 0; nx = list[at]; }
       if (nx) setTimeout(function () { show(nx); }, REDUCE ? 0 : 180);
+      if (pos) sniffT = setTimeout(sniffAt, REDUCE ? 600 : 2400);   // 1.4초 걸음 + 1초 쉼
     };
     show(list[at], true);
   }
