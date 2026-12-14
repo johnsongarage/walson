@@ -1,6 +1,6 @@
 /* 발바닥 별(12/13 가르시아 "따로 가고" → "하늘 + [산책] 한 줄" · "발바닥 별" → "동의합니다" — hq DECISIONS 12/13)
    매달 별자리와 따로, 달이 바뀌어도 이어서 채우는 발바닥 모양 별 그물.
-   - 세기: [산책 시작]으로 잰 5분 넘는 산책 한 번에 별 PER(4)개. 다녀와서 적은 산책은 빼고, 별로 올린 산책(rescued)은 셈.
+   - 세기: [산책 시작]으로 잰 5분 넘는 산책 한 번에 별 PER(4)개. 12/14부터 다녀와서 적은 산책도 별이 뜬 것은 셈(walk-stars.js isStar).
    - 언제부터: START(앱에 넣은 날)부터 — 그 전 산책은 안 셈.
    - 다 차면(TOTAL개): 그 발바닥은 밝게 남고 옆에 흐린 발바닥 하나가 새로 생겨 이어서 채움.
    - 하늘: 3D 하늘(sky.html)에서 이번 달 별자리 위쪽 높이(EL°).
@@ -13,7 +13,8 @@
   function counts(w) {
     if (!w || typeof w.date !== 'string' || w.date < START) return false;
     if ((Number(w.durationMin) || 0) < MIN) return false;
-    return !!w.rescued || w.logged !== 'after';
+    if (w.rescued || w.logged !== 'after') return true;
+    return !!(window.WalsonStars && WalsonStars.isStar && WalsonStars.isStar(w));   // 12/14 — 적은 산책도 별이면(하루 몇 개까지는 walk-stars.js)
   }
   function walks() { try { return ((window.WalsonStore && WalsonStore.walks()) || []).filter(counts); } catch (e) { return []; } }
   // 지금 상태 — n: 지금까지 켠 별, round: 다 채운 발바닥 수, cur: 지금 채우는 발바닥의 별

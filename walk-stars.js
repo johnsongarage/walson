@@ -1,6 +1,6 @@
 // 산책 별자리(2026-11-27 가르시아 "5번과 4번 2번 진행해" — 첫 경험 기획안 ②·④·⑤). 시안: constellation-sian.html.
 // 규칙(11/27 가르시아 "켜고 걸은 사람에게 이 정도 메리트는 있어야지" · "한 달 기준은 보름 이상으로" · "한 달 내내 걸은 가치도 인정"):
-//   [산책 시작]을 누르고 5분 넘게 걸은 날 = 별 1개(다녀와서 적은 산책은 별 없음 — 11/27까지 이미 뜬 별은 남김 AFTER_KEEP).
+//   5분 넘게 걸은 산책 = 별 1개 — 12/14부터 다녀와서 적은 산책도(하루 AFTER_PER_DAY개까지, reward-rules.js after.starsPerDay · 11/27~12/13엔 잰 산책만).
 //   같은 날 또 걸으면 새 별 대신 그 별이 밝아진다(걸은 분을 더함). 보름(15일)이면 우리 개 머리 모양 별자리 완성 —
 //   윤곽 12 → 코 → 왼눈 → 오른눈(마지막 둘이 눈이라 다 채우면 "눈을 떠요"). 16일째부터는 별가루, 25일이면 은하수, 하루도 안 빠지면 보름달
 //   (달은 걸은 날만큼 차오른다). 크기 = 그날 걸은 분, 색 = 시간대(아침·낮·저녁·밤).
@@ -89,12 +89,25 @@
   function rewardCfg() { try { var RR = window.RewardRules; return RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { return null; } }
   function starsPerDay() { return PER_DAY; }   // 하루 1칸(예전 화면이 부르는 이름 그대로)
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= MIN; }
-  function starWalk(w, cfg) {
+  // 적은 산책 하루 별 수(12/14) — 그날 적은 산책 중 몇 번째인지(기록 차례, 5분 넘는 것만 셈, 별로 올린 것은 빼고)
+  function afterCap(cfg) { var n = cfg && cfg.after && cfg.after.starsPerDay; return n > 0 ? n : 2; }
+  function afterRank(w, walks) {
+    var r = 0, key = walkKey(w);
+    (walks || allWalks()).some(function (x) {
+      if (x === w || (x && walkKey(x) === key)) return true;   // 다른 곳에서 다시 읽은 같은 산책도
+      if (x && x.logged === 'after' && !x.rescued && x.date === w.date && countable(x)) r++;
+      return false;
+    });
+    return r;
+  }
+  // 켜고 걸은 별인가(12/14 가르시아 "켜고 걸은 별만 빛나게") — 다녀와서 적은 산책(별로 올린 것도)은 빛살 없이 은은한 점
+  function liveStar(x) { var w = x && x.walk ? x.walk : x; return !(w && w.logged === 'after'); }
+  function starWalk(w, cfg, walks) {
     if (!countable(w)) return false;
     if (w.rescued) return true;   // 별로 올린 산책(구제 — 아래 rescue)
     if (w.logged !== 'after') return !cfg || !!cfg.live.stars;
-    if (!cfg || cfg.after.stars) return true;
-    return w.date <= AFTER_KEEP;   // 다녀와서 적은 산책으로 이미 뜬 별(11/27까지)은 남긴다
+    if (cfg && !cfg.after.stars) return w.date <= AFTER_KEEP;   // 다녀와서 적은 산책으로 이미 뜬 별(11/27까지)은 남긴다
+    return afterRank(w, walks) < afterCap(cfg);
   }
   // ── 별로 올리기(구제, 2026-12-01 가르시아 "억울하게 기록을 못 한 경우" → "5회로 · 그렇게 진행하고 배포해") ──
   //   웹에선 켜고 걸어야 별(치팅 방지)인데, 깜빡하고 다녀와 적은 날도 그날 찍은 사진이 있으면 한 달 RESCUE번까지 별로 올린다.
@@ -139,7 +152,7 @@
     walks = walks || allWalks(); ym = ym || ymOf(new Date());
     var cfg = rewardCfg(), byDay = {}, keys = [], list = [];
     walks.forEach(function (w) {
-      if (!w || typeof w.date !== 'string' || w.date.slice(0, 7) !== ym || !starWalk(w, cfg)) return;
+      if (!w || typeof w.date !== 'string' || w.date.slice(0, 7) !== ym || !starWalk(w, cfg, walks)) return;
       var one = { date: w.date, min: Math.round(Number(w.durationMin) || 0), km: (window.WalsonStore && WalsonStore.kmShown ? WalsonStore.kmShown(w) : 0), n: 1, h: hourOf(w), walk: w };   // walk: 별 기억 카드(star-memory.js)가 그날 기록을 읽는다
       list.push(one);
       if (!byDay[w.date]) { byDay[w.date] = []; keys.push(w.date); }
@@ -240,7 +253,7 @@
       return { got: true, index: idx, date: w.date, month: now, dust: !(now.lit > before.lit), newDay: now.days > before.days, milestone: ms };
     }
     if (!countable(w)) return { got: false, reason: 'short', month: now };
-    if (w.logged === 'after') return { got: false, reason: 'after', month: now };
+    if (w.logged === 'after') return { got: false, reason: rewardCfg() && rewardCfg().after.stars ? 'afterCap' : 'after', cap: afterCap(rewardCfg()), month: now };
     return { got: false, reason: 'none', month: now };
   }
   function metDay() {
@@ -606,6 +619,10 @@
         if (!onShape && all[i].near != null) L = { r: L.r * 0.62, c: L.c };   // 그날 점 옆 작은 별
         else if (!onShape) flare = Math.max(flare, 0.4);
         var twk = 0.88 + 0.12 * Math.sin(now / 900 * (0.8 + (i % 5) * 0.23) + i * 1.7);
+        if (all[i].walk) {   // 12/14 켜고 걸은 별만 빛살 — 적은 별은 은은하게(새로 뜨는 순간 번쩍임은 그대로)
+          if (liveStar(all[i])) flare = Math.max(flare, 0.2 + 0.08 * Math.sin(now / 1100 + i));
+          else { if (i !== fi) flare = 0; twk *= 0.78; }
+        }
         drawStar(g, p.x, p.y, L.r * sc, L.c, twk, flare);
         // 내가 문장을 고쳤거나 한 줄을 남긴 별 — 분홍 테(별 기억 카드)
         if (st.marked && st.marked[i] && i !== fi) { g.strokeStyle = 'hsla(330, 100%, 80%, 0.85)'; g.lineWidth = 1.2 * unit; g.beginPath(); g.arc(p.x, p.y, L.r + 3.5 * unit, 0, 7); g.stroke(); }
@@ -950,7 +967,7 @@
     return c;
   }
 
-  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, liveStar: liveStar, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
