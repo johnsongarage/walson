@@ -156,7 +156,7 @@
           // 턱(ny) — 코 아래 어림과 '머리 키 ≈ 머리 너비 0.8' 중 더 아래
           res = { dir: dr, hx: hc, hy: ht < 0 ? ey - dd : ht, hw: dd * (dr === 'f' ? 2.5 : 2.3), fx: (ex + best.N.x) / 2, fy: (ey + ny0) / 2,
             nx: (ex + best.N.x) / 2 + back * 0.5, ny: Math.max(ny0 + (ny0 - ey) * 1.25, (ht < 0 ? ey - dd : ht) + dd * (dr === 'f' ? 2.5 : 2.3) * 0.8), a: Math.atan2(best.R.y - best.L.y, dd),
-            mx: best.N.x, my: ny0 + dd * 0.3 };
+            mx: best.N.x, my: ny0 + dd * 0.3, eyes: [[best.L.x, best.L.y], [best.R.x, best.R.y]], nose: [best.N.x, best.N.y] };
         }
       }
       // 옆모습: 실루엣 끝에 붙은 덩어리 = 코, 그 뒤 조금 위 = 눈
@@ -186,7 +186,7 @@
           var ang = Math.atan2(Nn2.y - E.y, (Nn2.x - E.x) * sd2) - 0.42;   // 0.42 ≈ 서 있을 때 눈→코 기울기(견종 서기 컷 가운데값)
           res = { dir: sd2 > 0 ? 'r' : 'l', hx: E.x - sd2 * ln2 * 0.45, hy: ht2 < 0 ? E.y - ln2 : ht2, hw: ln2 * 2.3,
             fx: (E.x + Nn2.x) / 2, fy: (E.y + Nn2.y) / 2, nx: E.x - sd2 * ln2 * 0.35, ny: Nn2.y + ln2 * 0.75, a: Math.max(-0.9, Math.min(0.9, ang)),
-            mx: Nn2.x - sd2 * ln2 * 0.12, my: Nn2.y + ln2 * 0.4 };
+            mx: Nn2.x - sd2 * ln2 * 0.12, my: Nn2.y + ln2 * 0.4, eyes: [[E.x, E.y]], nose: [Nn2.x, Nn2.y] };
         }
       }
       if (!res) return null;
@@ -201,7 +201,9 @@
       if (res.dir === 'f' || hint === 'f') res.a = Math.max(-0.3, Math.min(0.3, res.a));   // 정면·3/4는 눈 선이 원근으로도 기울어 — 크게 돌리지 않음
       var R = function (v) { return Math.round(v * 1000) / 1000; };
       return { hx: R(res.hx / w), hy: R(res.hy / h), hw: R(Math.min(1, res.hw / w)), fx: R(res.fx / w), fy: R(res.fy / h),
-        nx: R(res.nx / w), ny: R(Math.min(1, res.ny / h)), mx: R(res.mx / w), my: R(Math.min(1, res.my / h)), a: R(res.a), dir: res.dir, by: 'auto' };
+        nx: R(res.nx / w), ny: R(Math.min(1, res.ny / h)), mx: R(res.mx / w), my: R(Math.min(1, res.my / h)), a: R(res.a), dir: res.dir, by: 'auto',
+        // 눈·코 자리(12/14 상반신 별자리 — dog-constellation.js 'bust'가 별로 씀) — 표(dog-anchor-data.js)엔 안 적음
+        eyes: (res.eyes || []).map(function (q) { return [R(q[0] / w), R(q[1] / h)]; }), nose: res.nose ? [R(res.nose[0] / w), R(res.nose[1] / h)] : null };
     } catch (e) { return null; }
   }
 
