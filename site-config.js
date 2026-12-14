@@ -145,8 +145,7 @@ window.WalsonSimple = (function () {
     S + '.wsh-paw,' + S + '.wsh-past,' + S + '.wsh-wk{display:none!important}' +
     S + '.wsh-q{grid-template-columns:1fr!important}' +
     S + '.wsh-q button{min-height:38px!important;border-left:0!important;border-top:1px solid var(--glassB);font-size:14px!important;font-weight:600!important;opacity:.75}' +
-    // 12/14 가르시아 "월별기록 버튼 일단 제거" — 심플에선 아래 'O월 기록' 서랍째 숨김, 버튼 판이 [다녀왔어요] 줄만큼 높아진 만큼 강아지를 올림
-    S + 'body.wsh-on .wrap.wsh-dr{display:none!important}' +
+    // 12/14 가르시아 "월별기록 버튼 일단 제거" — 'O월 기록'은 이제 모두 톱니 옆 달력 아이콘(walk-sky-home.js), 심플은 버튼 판이 [다녀왔어요] 줄만큼 높아진 만큼 강아지를 올림
     S + '.wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 62px + 14px + 38px)!important}' +
     S + 'body.wsh-scene .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 38px)!important}' +
     // [아지트] 내 방 — 방 위엔 [꾸미기]와 ⋯만(멍카페는 ⋯ 안, 전체 화면은 원래 ⋯ 안에도 있음, [방 전체]는 두 손가락으로)

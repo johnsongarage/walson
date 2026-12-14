@@ -224,12 +224,18 @@
     border: 1px solid var(--nt-line, #3a3a40); background: #232328; color: var(--nt-ink, #d4d4d8); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
   .ws-pick .pk-row button:active { background: #2e2a22; border-color: var(--nt-hl, #e3c48e); }
   .ws-pick .pk-row svg { width: 20px; height: 20px; flex: none; }
+  .poop-pop { position: fixed; z-index: 60; width: 104px; height: 104px; margin-left: -52px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center;
+    transform: translateY(18px) scale(.55); opacity: 0; transition: transform .32s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
+  .poop-pop img { max-width: 100%; max-height: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
+  .poop-pop.on { transform: none; opacity: 1; }
+  .poop-pop.off { transform: translateY(10px) scale(.85); opacity: 0; transition: transform .4s ease-in, opacity .4s ease-in; }
+  @media (prefers-reduced-motion: reduce) { .poop-pop, .poop-pop.off { transition: opacity .2s; transform: none; } }
   .ws-pick .pk-x { flex: none; width: 40px; height: 46px; border: 0; background: none; color: var(--nt-soft, #a1a1a8); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
 <script src="theme-pick.js?v=7"></script>
 <script src="quick-set.js?v=20"></script>
-<script src="site-config.js?v=19"></script>
+<script src="site-config.js?v=20"></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=16"></script>
@@ -833,6 +839,40 @@
         : E.markHere('here').then(function (r) { return { r: r, at: E.state().lastFix, t: t0 }; });
       pick.hidden = false;
       back();
+      poopPrep();
+    }
+    // 응가를 고르면 핀 줄 위에 우리 개 응가 자세가 1초 톡(12/14 가르시아 "핀 꽂기부터") — 글자 없이 '남겼다'는 손맛만.
+    // 그림: 움직이는 우리 개 응가 컷 → 견종 카툰 몸 자세 판 poop → 없으면 안 띄움. 견종은 아지트 저장 값(azit-room.js — 핀을 밀 때 처음 한 번 받음)
+    var poopSrc = null, poopAsked = false;
+    function poopPrep() {
+      if (poopAsked) return; poopAsked = true;
+      function pickSrc() {
+        try {
+          var AZ = window.WalsonAzit, st = AZ.loadState();
+          if (st && st.dogPhoto && st.photoDog) {
+            var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'), m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null');
+            poopSrc = art && m && m.cuts && m.art === art.at && m.cuts.poop || null;
+            return;
+          }
+          var d = AZ.myDog(st); if (!d) return;
+          poopSrc = 'icons/soft/' + (AZ.liveDog ? AZ.liveDog(d) : d) + '/pose9/poop.webp?v=' + (AZ.DEX_V || 1);
+        } catch (e) { poopSrc = null; }
+        if (poopSrc) { var im = new Image(); im.onerror = function () { poopSrc = null; }; im.src = poopSrc; }
+      }
+      if (window.WalsonAzit) { pickSrc(); return; }
+      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=88'; sc.onload = pickSrc; document.head.appendChild(sc);
+    }
+    function poopPop() {
+      if (!poopSrc) return;
+      var r = sw.getBoundingClientRect(), el = document.createElement('div');
+      el.className = 'poop-pop'; el.setAttribute('aria-hidden', 'true');
+      if (!r.width) r = { left: 0, width: innerWidth, top: innerHeight * 0.62 };   // 핀 줄이 숨은 화면(지도) — 아래쪽 가운데
+      el.style.left = (r.left + r.width / 2) + 'px'; el.style.bottom = (innerHeight - r.top + 6) + 'px';
+      var im = document.createElement('img'); im.src = poopSrc; im.alt = ''; el.appendChild(im);
+      document.body.appendChild(el);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+      setTimeout(function () { el.classList.add('off'); }, 1250);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1700);
     }
     var row = pick.querySelector('.pk-row'), noteForm = $('pin-note'), noteText = $('pin-note-text');
     noteText.maxLength = E.NOTE_MAX || 120;
@@ -851,6 +891,7 @@
       var k = b.getAttribute('data-k'), wait = fix;
       if (k === 'note') { row.hidden = true; noteForm.hidden = false; noteText.focus(); return; }
       pick.hidden = true;
+      if (k === 'poop') poopPop();
       // 친구(12/03) — 자리를 남기면서 바로 QR 찍기(친구 카드 받아 두기 · 가게 도장도 같은 창)
       if (k === 'friend' && window.WalkScreen && WalkScreen.scanShop) WalkScreen.scanShop(showWalkNotice);
       wait.then(function (got) {
