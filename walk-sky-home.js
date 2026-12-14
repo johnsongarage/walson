@@ -134,6 +134,10 @@
     '.wsh-grip{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;width:100%;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink-soft);cursor:pointer;}' +
     'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{color:' + ink + ';opacity:.85;}' +
     '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}' +
+    // 접힌 동안은 판째 화면 밖(달력 아이콘으로 엶 — 12/14)
+    'body.wsh-on .wrap.wsh-dr:not(.open),body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){transform:translateY(100%) !important;visibility:hidden;pointer-events:none !important;}' +
+    'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{visibility:hidden !important;}' +
+    '.wsh .who .wsh-tools{display:flex;align-items:center;gap:4px;}' +
     // 야외 풍경 — 넓은 화면은 그림을 높이에 맞추고 양옆은 같은 그림을 흐리게(그대로 덮으면 가로에 맞춰 키워 보도블록만 보임)
     '.wsh-bg,.wsh-bgb{position:absolute;inset:0;background-repeat:no-repeat;background-position:center bottom;background-size:cover;pointer-events:none;}' +
     '.wsh-cl{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.wsh-cl canvas{position:absolute;left:0;opacity:.78;animation:wshCl linear infinite;transform:translateY(-50%);}' +
@@ -311,8 +315,16 @@
   grip.innerHTML = (mo + 1) + '월 기록 <i aria-hidden="true">˄</i>';
   grip.setAttribute('aria-expanded', 'false');
   wrap.insertBefore(grip, wrap.firstChild);
-  function drawer(open) { wrap.classList.toggle('open', open); grip.setAttribute('aria-expanded', String(open)); if (!open) wrap.scrollTop = 0; }
+  // 12/14 가르시아 "월별 기록 보기를 … 톱니 옆 달력 아이콘으로" — 접힌 'O월 기록'은 버튼 판 위에 두지 않고(버튼 높이가 바뀌면 겹쳤다)
+  //   머리 톱니 왼쪽 달력 아이콘으로 연다. 판이 열리면 맨 위 'O월 기록 ˅'가 닫기
+  var cal = document.createElement('button'); cal.type = 'button'; cal.className = 'gear wsh-cal';
+  cal.setAttribute('aria-label', (mo + 1) + '월 기록 — 달력·한 달 카드'); cal.setAttribute('aria-expanded', 'false');
+  cal.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg>';
+  var gearB = who && who.querySelector('.gear');
+  if (gearB) { var tools = document.createElement('div'); tools.className = 'wsh-tools'; gearB.parentNode.insertBefore(tools, gearB); tools.appendChild(cal); tools.appendChild(gearB); }
+  function drawer(open) { wrap.classList.toggle('open', open); grip.setAttribute('aria-expanded', String(open)); cal.setAttribute('aria-expanded', String(open)); if (!open) wrap.scrollTop = 0; }
   grip.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
+  cal.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
   var inapp = document.getElementById('inapp-note');
   if (inapp && !inapp.hidden) drawer(true);   // 카톡 안 브라우저 안내는 바로 보이게
   document.body.classList.add('wsh-on'); if (SCENE) document.body.classList.add('wsh-scene');   // 풍경은 화면 끝까지(body 좌우 여백 없이)
