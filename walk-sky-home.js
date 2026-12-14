@@ -35,7 +35,7 @@
   //   별자리는 그림 위쪽 하늘에 작게. 그림 네 장뿐이라 시간대는 셋으로 모음(해 뜰 무렵·낮·노을 전 = 낮, 해 질 녘·어스름 = 해 질 녘, 밤), 흐림·비·눈은 받아 둔 날씨로 낮에만.
   //   ?scene=0이면 12/12 하늘 화면 그대로.
   var SCENE = !/[?&]scene=0\b/.test(location.search);
-  var CLOUD = (function () { try { var q = location.search.match(/[?&]cloud=([01])\b/); if (q) sessionStorage.setItem('walson_scene_cloud', q[1]); return SCENE && sessionStorage.getItem('walson_scene_cloud') === '1'; } catch (e) { return false; } })();
+  var CLOUD = (function () { try { var q = location.search.match(/[?&]cloud=([01])\b/); if (q) sessionStorage.setItem('walson_scene_cloud', q[1]); return SCENE && sessionStorage.getItem('walson_scene_cloud') !== '0'; } catch (e) { return false; } })();
   // 12/14 가르시아 "별자리 온오프로 하고 하늘에 지금의 1/3 크기로" — 풍경 하늘에 작은 별자리, 오른쪽 위 [별자리] 단추로 켜고 끔(이 휴대폰 walson_scene_con, 처음은 켬)
   var CON_ON = true; try { CON_ON = localStorage.getItem('walson_scene_con') !== '0'; } catch (e) { /* 켬 */ }
   var CALM = SCENE;   // 12/14 가르시아 "별자리는 희미하게 · 너무 반짝거리는 거 별로" — 풍경에선 별자리를 옅게, 반짝임·빛살·흐르는 빛·숨쉬기·별무리 없이 가만히
@@ -732,7 +732,7 @@
 
   // ── 야외 풍경 그림·우리 개 ──
   var SV = 1;
-  // 맑은 낮 하늘 구름(12/14 가르시아 "낮 하늘에 구름 시험으로" — 시험: ?cloud=1, 이 탭 세션 동안 · ?cloud=0 끔)
+  // 맑은 낮 하늘 구름(12/14 가르시아 "낮 하늘에 구름 시험으로" → "모두에게 켜줘" — ?cloud=0이면 이 탭 세션 동안 끔)
   // 그림 없이 앱이 그린 옅은 뭉게구름 둘, 건물 위 하늘 아래쪽을 1~2분에 한 번 천천히 지나감 — 맑은 낮(.day)에만
   function sceneClouds() {
     var box = document.createElement('div'); box.className = 'wsh-cl'; box.setAttribute('aria-hidden', 'true');
