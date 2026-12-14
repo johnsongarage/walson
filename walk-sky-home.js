@@ -138,6 +138,7 @@
     'body.wsh-on .wrap.wsh-dr:not(.open),body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){transform:translateY(100%) !important;visibility:hidden;pointer-events:none !important;}' +
     'body.wsh-on .wrap.wsh-dr:not(.open) .wsh-grip{visibility:hidden !important;}' +
     '.wsh .who .wsh-tools{display:flex;align-items:center;gap:4px;}' +
+    'body.wsh-on .wn-band{top:calc(64px + env(safe-area-inset-top, 0px));}' +   // 12/14 가르시아 "띠가 아이콘 안 가리게 아래로" — 머리(탭 이름·달력·톱니) 아래로
     // 야외 풍경 — 넓은 화면은 그림을 높이에 맞추고 양옆은 같은 그림을 흐리게(그대로 덮으면 가로에 맞춰 키워 보도블록만 보임)
     '.wsh-bg,.wsh-bgb{position:absolute;inset:0;background-repeat:no-repeat;background-position:center bottom;background-size:cover;pointer-events:none;}' +
     '.wsh-cl{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.wsh-cl canvas{position:absolute;left:0;opacity:.78;animation:wshCl linear infinite;transform:translateY(-50%);}' +
