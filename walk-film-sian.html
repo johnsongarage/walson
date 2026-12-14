@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 · 산책 영화</title>
+<!-- 12/14 가르시아 "별자리라는 게 추상적이라 감동이 별로 — 벽에다 영상을 재생하는 수준이어야" → Claude 산책 영화 제안 → "산책 영화 시안 만들어줘".
+     불을 끄면 별빛 프로젝터가 아지트 왼쪽 벽에 그 달 산책 사진을 영화처럼 틂(천천히 당기고 밀며 겹쳐 넘김 + 날짜·한 문장 자막)
+     → 끝에 사진들이 별이 되어 그 달 별자리로 이어짐. 예시 장면은 앱 산책 배경(icons/walk-scene) + 견종 카툰 동작 컷을 합친 것,
+     [내 사진으로 보기]는 이 휴대폰 사진을 골라 그 자리에서만 틂(어디로도 안 보냄). 별자리 모양은 앱과 같은 길(walk-stars.js). -->
+<style>
+  :root { --bg: #f6eedb; --ink: #2c2018; --soft: #6b5a4a; --hl: #f2b52f; --line: #2c2018; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+  header { padding: 14px 16px 6px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; font-size: 14px; color: var(--soft); }
+  .stage { position: relative; margin: 8px auto 0; max-width: 900px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: manipulation; background: #d4c4ad; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; max-width: 900px; margin: 0 auto; align-items: center; }
+  .btn { border: 2px solid var(--line); background: var(--hl); border-radius: 8px; padding: 9px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .btn.ghost { background: transparent; font-weight: 500; }
+  select { font: inherit; font-size: 15px; padding: 7px 8px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .note { max-width: 900px; margin: 4px auto 30px; padding: 0 16px; font-size: 14px; color: var(--soft); line-height: 1.6; }
+  .note b { color: var(--ink); }
+  .note ul { padding-left: 18px; margin: 6px 0; }
+  #pick { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>산책 영화</h1>
+  <p>불을 끄면 별빛 프로젝터가 벽에 이 달 산책 사진을 틀어요. 방을 누르면 시작하고, 보는 중에 누르면 다음 장면으로 넘어가요.</p>
+</header>
+<div class="stage"><canvas id="cv" width="1287" height="960"></canvas></div>
+<div class="bar">
+  <button class="btn" id="play">불 끄고 보기</button>
+  <button class="btn ghost" id="mine">내 사진으로 보기</button>
+  <input type="file" id="pick" accept="image/*" multiple>
+  <select id="breed"></select>
+</div>
+<div class="note">
+  <b>흐름 (약 30초)</b>
+  <ul>
+    <li>불이 꺼지고 별빛 프로젝터가 켜짐 → 벽에 제목 "12월, 콩이와 걸은 길" → 화면이 벽으로 다가감.</li>
+    <li>산책 사진이 한 장씩 — 천천히 당기고 밀며 겹쳐 넘어가고, 아래 자막은 날짜와 별 하나 화면의 한 문장.</li>
+    <li>마지막에 화면이 물러나며 사진들이 별 하나씩이 되어 벽 위 그 달 별자리로 이어짐 → "12월 별자리 · 산책 9번 · 함께 걸은 5시간 20분" → 우리 개가 "또 보고 싶다!".</li>
+  </ul>
+  <b>앱에 넣으면</b>
+  <ul>
+    <li>보상: 처음 별자리를 완성한 달에 <b>별빛 프로젝터</b> 하나 — 그 뒤로는 달마다 새 영화(소품 열두 개 대신).</li>
+    <li>사진·문장은 이 휴대폰 기록에서만 읽고 어디로도 보내지 않음. 지도·위치는 넣지 않음.</li>
+    <li>사진이 없는 산책은 그날 하늘색 바탕에 우리 개 그림 + 문장. 영화로 짤(움직이는 그림) 만들기도 같은 길로 나중에.</li>
+    <li>프로젝터 그림은 앱이 그린 임시 — 넣기로 하면 카툰 그림을 받음.</li>
+  </ul>
+</div>
+<script src="store.js?v=4"></script>
+<script src="site-config.js?v=20"></script>
+<script src="reward-rules.js?v=21"></script>
+<script src="dog-anchor.js?v=4"></script>
+<script src="dog-constellation-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=2"></script>
+<script src="constellation-box-data.js?v=7"></script>
+<script src="dog-constellation.js?v=13"></script>
+<script src="walk-stars.js?v=44"></script>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 방 그림(앱 방을 배율 3으로 찍은 1287×960) 기준: 두 벽 모서리 바닥 C, 왼쪽 벽은 모서리에서 왼쪽으로 갈수록 반만큼 내려감(2:1)
+  var C = { x: 643, y: 375 };
+  var SCR = { uL: 425, uR: 35, vTop: 335 };           // 벽 위 화면 — 모서리에서 35~425 · 바닥에서 위로 335까지
+  var SW = SCR.uL - SCR.uR, SH = Math.round(SW / 1.5); // 화면 가로세로(3:2)
+  var RES = 3;                                         // 화면 칸 해상도 배율(당겨 봐도 또렷하게)
+  var PJ = { x: 860, y: 520 };                         // 별빛 프로젝터(임시 그림) 발 자리
+  var DOG_AT = { x: 680, y: 600 };                     // 방 그림에 앉은 우리 개 머리 근처(말풍선)
+  var BREEDS = [['maltese', '말티즈'], ['pom', '포메라니안'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든 리트리버'], ['beagle', '비글'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['chihuahua', '치와와'], ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['husky', '허스키'], ['schnauzer', '슈나우저'], ['spitz', '스피츠'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['maltipoo', '말티푸'], ['minpin', '미니핀'], ['cocker', '코카스파니엘'], ['bedlington', '베들링턴'], ['sheltie', '셸티'], ['greyhound', '그레이하운드']];
+  var NAME = '콩이';
+  try { var pf = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); if (pf.name) NAME = pf.name; } catch (e) {}
+  function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
+  // 예시 장면 — 배경(앱 산책 탭 그림) · 동작 컷 · 자리 · 자막(별 하나 화면 말투)
+  var SCENES = [
+    { bg: 'day', pose: 'stand', x: 0.42, s: 0.46, d: '12월 2일', m: 25, line: '햇살 좋은 길을 천천히 걸었어요' },
+    { bg: 'cloudy', pose: 'sniff', x: 0.6, s: 0.42, d: '12월 5일', m: 32, line: '흐린 날, 화단 냄새를 실컷 맡았어요' },
+    { bg: 'dusk', pose: 'beg', x: 0.5, s: 0.5, d: '12월 9일', m: 18, line: '노을 지는 길에서 간식을 졸랐어요' },
+    { bg: 'day', pose: 'bow', x: 0.38, s: 0.44, d: '12월 13일', m: 41, line: '놀자! 하고 엉덩이를 번쩍 들었어요' },
+    { bg: 'night', pose: 'lie', x: 0.55, s: 0.44, d: '12월 18일', m: 22, line: '밤 산책, 잠깐 엎드려 쉬어 갔어요' },
+    { bg: 'dusk', pose: 'stand', x: 0.6, s: 0.46, d: '12월 24일', m: 35, line: '크리스마스이브에도 같이 걸었어요', flip: true },
+    { bg: 'day', pose: 'dex', x: 0.5, s: 0.56, d: '12월 30일', m: 28, line: '올해 마지막 산책, 고마워' }
+  ];
+  var S = { breed: 'maltese', state: 'idle', t0: 0, frames: null, mine: null, shape: null, tap: 0 };
+  var room = new Image(); room.src = 'sian-ref/starlight/room.webp?v=1'; room.onload = function () { draw(); };
+  var IMG = {}; function img(src) { if (!IMG[src]) { var im = new Image(); im.src = src; IMG[src] = new Promise(function (r) { im.onload = function () { r(im); }; im.onerror = function () { r(null); }; }); } return IMG[src]; }
+
+  // ── 예시 장면 만들기: 세로 산책 배경의 길 쪽을 3:2로 잘라 우리 개를 얹음 ──
+  function buildScenes() {
+    var b = S.breed;
+    return Promise.all(SCENES.map(function (sc) {
+      var dog = sc.pose === 'dex' ? 'icons/soft/dex/' + b + '.webp' : 'icons/soft/' + b + '/pose9/' + sc.pose + '.webp';
+      return Promise.all([img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dog)]).then(function (r) {
+        var bg = r[0], dg = r[1], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
+        if (bg) { var sw = bg.naturalWidth, sh = sw / 1.5, sy = bg.naturalHeight * 0.36; cg.drawImage(bg, 0, sy, sw, sh, 0, 0, 1200, 800); }
+        if (dg) {
+          var h = 800 * sc.s, w = h * dg.naturalWidth / dg.naturalHeight, x = 1200 * sc.x - w / 2, y = 800 * 0.93 - h;
+          cg.save(); cg.globalAlpha = 0.28; cg.fillStyle = '#2a2a3a'; cg.beginPath(); cg.ellipse(1200 * sc.x, 800 * 0.93 - 4, w * 0.36, h * 0.05, 0, 0, 6.29); cg.fill(); cg.restore();   // 발밑 그림자
+          cg.save(); if (sc.flip) { cg.translate(1200 * sc.x * 2, 0); cg.scale(-1, 1); } cg.drawImage(dg, x, y, w, h); cg.restore();
+        }
+        return { im: c, d: sc.d, m: sc.m, line: sc.line };
+      });
+    }));
+  }
+  function buildMine(files) {
+    var list = Array.prototype.slice.call(files, 0, 10).sort(function (a, b) { return a.lastModified - b.lastModified; });
+    return Promise.all(list.map(function (f, i) {
+      return new Promise(function (res) {
+        var url = URL.createObjectURL(f), im = new Image();
+        im.onload = function () { var d = new Date(f.lastModified); res({ im: im, d: (d.getMonth() + 1) + '월 ' + d.getDate() + '일', m: 0, line: ['오늘도 같이 걸었어요', '냄새 맡느라 바빴던 날', '바람이 좋았던 길', '천천히, 우리 속도로'][i % 4] }); };
+        im.onerror = function () { res(null); }; im.src = url;
+      });
+    })).then(function (a) { return a.filter(Boolean); });
+  }
+
+  // ── 별자리 모양(앱과 같은 길 — 견종 모양을 재는 중이면 조금 기다림) ──
+  function loadShape() {
+    var tries = 0, want = S.breed, ym = '2026-12';
+    (function go() {
+      if (want !== S.breed || !window.WalsonStars) return;
+      var pts = WalsonStars.shapePoints(want, ym), E = WalsonStars.shapeEdges(want, ym), fin = WalsonStars.shapeNew ? WalsonStars.shapeNew(want, ym) : true;
+      if (pts && pts.length && (fin || tries > 25)) {
+        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+        var s = 1 / Math.max(x1 - x0, y1 - y0); S.shape = { P: pts.map(function (p) { return { x: (p.x - (x0 + x1) / 2) * s, y: (p.y - (y0 + y1) / 2) * s, eye: p.eye }; }), E: E };
+        return;
+      }
+      if (++tries < 40) setTimeout(go, 500);
+    })();
+  }
+
+  // ── 자리 셈 ──
+  function wallM() { return [1, -0.5, 0, 1, C.x - SCR.uL, C.y + SCR.uL * 0.5 - SCR.vTop]; }   // 화면 칸(0~SW, 0~SH) → 방 그림
+  function wallXY(sx, sy) { return { x: C.x - SCR.uL + sx, y: C.y + SCR.uL * 0.5 - SCR.vTop - 0.5 * sx + sy }; }
+  // 당겨 볼 때 — 화면 맨 위 귀퉁이(오른쪽 위)가 화면 위 24px에 오게, 아래는 자막 띠 위에 남게
+  var ZIN = 1.6, CAM_IN = (function () { var a = wallXY(0, 0), b = wallXY(SW, SH), top = wallXY(SW, 0).y; return { x: (a.x + b.x) / 2, y: top + (H / 2 - 24) / 1.6 }; })();
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  // ── 시간표(초) ──
+  var T = { dark: 0.9, title: 1.4, zoom: 3.6, zoomLen: 1.3, per: 3.4, fade: 0.9 };
+  function filmStart() { return T.zoom + T.zoomLen - 0.3; }
+  function filmEnd() { return filmStart() + S.frames.length * T.per; }
+
+  // 화면 칸 — 프로젝터가 비추는 그림(제목 · 사진 · 끝)
+  var scr = document.createElement('canvas'); scr.width = SW * RES; scr.height = SH * RES; var sg = scr.getContext('2d');
+  function kenBurns(f, i, u) {   // u 0~1 — 사진마다 당기기·밀기 방향을 번갈아
+    var im = f.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cw = scr.width, ch = scr.height;
+    var base = Math.max(cw / iw, ch / ih), zoom = REDUCE ? 1.04 : (i % 2 ? 1.16 - 0.12 * u : 1.04 + 0.12 * u), sc = base * zoom;
+    var dx = REDUCE ? 0 : (i % 3 - 1) * 0.05 * cw * (u - 0.5), dy = REDUCE ? 0 : (i % 2 ? -1 : 1) * 0.03 * ch * (u - 0.5);
+    sg.drawImage(im, (cw - iw * sc) / 2 + dx, (ch - ih * sc) / 2 + dy, iw * sc, ih * sc);
+  }
+  function paintScreen(t) {
+    var cw = scr.width, ch = scr.height; sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over';
+    sg.fillStyle = '#10142c'; sg.fillRect(0, 0, cw, ch);
+    var fs = filmStart(), fe = filmEnd();
+    if (t < fs + 0.2) {   // 제목
+      var a = ease((t - T.title) / 0.7) * (1 - ease((t - fs + 0.3) / 0.5));
+      sg.globalAlpha = a; sg.fillStyle = '#ffeab0'; sg.textAlign = 'center';
+      sg.font = '700 ' + 30 * RES + 'px Pretendard, sans-serif'; sg.fillText('12월,', cw / 2, ch * 0.44);
+      sg.font = '600 ' + 26 * RES + 'px Pretendard, sans-serif'; sg.fillText(josa(NAME, '이와', '와') + ' 걸은 길', cw / 2, ch * 0.62);
+      sg.globalAlpha = 1;
+    } else if (t < fe + 0.4) {
+      var k = (t - fs) / T.per, i = Math.min(S.frames.length - 1, Math.floor(k)), u = k - i;
+      kenBurns(S.frames[i], i, Math.min(1, u * T.per / (T.per + T.fade)));
+      if (u > 1 - T.fade / T.per && i + 1 < S.frames.length) { sg.globalAlpha = ease((u - (1 - T.fade / T.per)) / (T.fade / T.per)); kenBurns(S.frames[i + 1], i + 1, 0); sg.globalAlpha = 1; }
+      if (t > fe - 0.4) { sg.globalAlpha = ease((t - fe + 0.4) / 0.8); sg.fillStyle = '#10142c'; sg.fillRect(0, 0, cw, ch); sg.globalAlpha = 1; }
+    }
+    // 프로젝터 빛 — 따뜻하게, 가장자리는 어둡게, 아주 옅은 깜빡임
+    sg.globalCompositeOperation = 'soft-light'; sg.fillStyle = 'rgba(255, 220, 160, 0.35)'; sg.fillRect(0, 0, cw, ch);
+    sg.globalCompositeOperation = 'source-over';
+    var vg = sg.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, cw * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,10,30,0.55)');
+    sg.fillStyle = vg; sg.fillRect(0, 0, cw, ch);
+    if (!REDUCE) { sg.fillStyle = 'rgba(255,255,255,' + (0.025 + 0.02 * Math.sin(t * 23)) + ')'; sg.fillRect(0, 0, cw, ch); }
+  }
+
+  function starPt(p) { var sz = SH * 0.78; return wallXY(SW / 2 + p.x * sz, SH * 0.5 + p.y * sz); }
+
+  function draw() {
+    var now = performance.now(), t = S.state === 'idle' ? -1 : (now - S.t0) / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#d4c4ad'; g.fillRect(0, 0, W, H);
+    // 카메라 — 영화 동안 벽으로 다가갔다가 끝나면 물러남
+    var zin = t < 0 ? 0 : ease((t - T.zoom) / T.zoomLen) * (1 - ease((t - (S.frames ? filmEnd() : 1e9) - 0.2) / 1.6));
+    var z = 1 + (ZIN - 1) * zin, cx = W / 2 + (CAM_IN.x - W / 2) * zin, cy = H / 2 + (CAM_IN.y - H / 2) * zin;
+    var cam = [z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z];
+    g.setTransform.apply(g, cam);
+    if (room.complete && room.naturalWidth) g.drawImage(room, 0, 0, W, H);
+    var dk = t < 0 ? 0 : ease(t / T.dark);
+    if (dk > 0) { g.globalAlpha = dk; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4b5694'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.45 * dk; g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    drawProjector(t, dk);
+    if (t < 0 || !S.frames) { if (t < 0) drawHint(); return; }
+    var on = ease((t - T.dark) / 0.6), fe = filmEnd(), endT = t - fe;
+    // 빛줄기 — 프로젝터에서 화면 네 귀퉁이로
+    var src = { x: PJ.x - 6, y: PJ.y - 46 }, q = [wallXY(0, 0), wallXY(SW, 0), wallXY(SW, SH), wallXY(0, SH)];
+    var beamA = on * (1 - ease((endT - 0.2) / 1.2) * 0.75);
+    if (beamA > 0) {
+      g.globalCompositeOperation = 'lighter';
+      var bg = g.createLinearGradient(src.x, src.y, (q[0].x + q[2].x) / 2, (q[0].y + q[2].y) / 2);
+      bg.addColorStop(0, 'rgba(255, 226, 150, ' + 0.3 * beamA + ')'); bg.addColorStop(1, 'rgba(200, 210, 255, ' + 0.05 * beamA + ')');
+      g.fillStyle = bg; g.beginPath(); g.moveTo(src.x, src.y); g.lineTo(q[0].x, q[0].y); g.lineTo(q[3].x, q[3].y); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(src.x, src.y); g.lineTo(q[1].x, q[1].y); g.lineTo(q[2].x, q[2].y); g.closePath(); g.globalAlpha = 0.6; g.fill(); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    // 벽 위 화면
+    var scrA = on * (1 - ease((endT - 0.3) / 1.0));
+    if (scrA > 0) {
+      paintScreen(t);
+      g.save(); g.transform.apply(g, wallM());
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; g.fillStyle = 'rgba(255,230,170,1)';   // 화면 둘레 번짐
+      g.filter = 'blur(14px)'; g.fillRect(-10, -10, SW + 20, SH + 20); g.filter = 'none';
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.94 * scrA; g.drawImage(scr, 0, 0, SW, SH);
+      g.restore();
+    }
+    // 끝 — 사진이 별이 되어 별자리로
+    if (endT > -0.2 && S.shape) drawEnding(endT, dk, q);
+    // 자막(화면 판 위, 평평하게 — 당겨 본 동안)
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var fs = filmStart(), k = (t - fs) / T.per, i = Math.floor(k);
+    if (t > fs && i >= 0 && i < S.frames.length) {
+      var u = k - i, a = ease(u / 0.12) * (1 - ease((u - 0.86) / 0.12)), f = S.frames[i];
+      g.globalAlpha = a; var by = H - 150;
+      var band = g.createLinearGradient(0, by - 40, 0, H); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.35, 'rgba(6,8,22,0.72)'); band.addColorStop(1, 'rgba(6,8,22,0.85)');
+      g.fillStyle = band; g.fillRect(0, by - 40, W, H - by + 40);
+      g.textAlign = 'center'; g.fillStyle = '#f2c14e'; g.font = '600 40px Pretendard, sans-serif'; g.fillText(f.d + (f.m ? ' · ' + f.m + '분' : ''), W / 2, by + 18);
+      g.fillStyle = '#fff6e0'; g.font = '600 54px Pretendard, sans-serif'; g.fillText(f.line, W / 2, by + 88);
+      g.globalAlpha = 1;
+    }
+  }
+  function drawHint() {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(44,32,24,0.55)'; g.fillRect(W / 2 - 230, H - 120, 460, 76);
+    g.fillStyle = '#fff'; g.font = '600 38px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText('▶ 눌러서 불 끄고 보기', W / 2, H - 70);
+  }
+  // 별빛 프로젝터 — 앱이 그린 임시 그림(별 모양 램프 + 받침)
+  function drawProjector(t, dk) {
+    var x = PJ.x, y = PJ.y, gl = t < 0 ? 0.25 : 0.25 + 0.75 * ease((t - 0.3) / 0.8);
+    g.save();
+    g.fillStyle = 'rgba(40, 30, 20, 0.25)'; g.beginPath(); g.ellipse(x, y + 4, 46, 16, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#6b4a2e'; g.beginPath(); g.ellipse(x, y - 6, 40, 14, 0, 0, 6.29); g.fill(); g.fillStyle = '#8a6440'; g.fillRect(x - 40, y - 22, 80, 16); g.beginPath(); g.ellipse(x, y - 22, 40, 14, 0, 0, 6.29); g.fill();
+    if (dk > 0) { g.globalCompositeOperation = 'lighter'; var rg = g.createRadialGradient(x, y - 48, 0, x, y - 48, 120); rg.addColorStop(0, 'rgba(242,193,78,' + 0.45 * gl * dk + ')'); rg.addColorStop(1, 'rgba(242,193,78,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, y - 48, 120, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
+    g.translate(x, y - 50); g.rotate(-0.12); g.fillStyle = '#f2c14e'; g.strokeStyle = '#7a5418'; g.lineWidth = 4;
+    g.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 15 : 34, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,250,220,' + (0.5 + 0.5 * gl) + ')'; g.beginPath(); g.arc(0, 0, 8, 0, 6.29); g.fill();
+    g.restore();
+  }
+  function drawEnding(e, dk, q) {
+    var sh = S.shape, N = sh.P.length, n = S.frames.length, mid = wallXY(SW / 2, SH / 2), at = sh.P.map(starPt);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // 사진 조각이 화면 가운데서 별 자리로 날아가며 작아짐(사진 수만큼 — 나머지 별은 뒤이어 톡톡)
+    for (var i = 0; i < N; i++) {
+      var st = i < n ? i * 0.22 : n * 0.22 + (i - n) * 0.09, f = ease((e - st) / 0.9), p = at[i];
+      if (e < st) continue;
+      if (i < n && f < 1) {
+        var x = mid.x + (p.x - mid.x) * f, y = mid.y + (p.y - mid.y) * f, sz = 70 * (1 - f) + 6;
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 - f * 0.6; var im = S.frames[i].im;
+        g.save(); g.translate(x, y); g.transform(1, -0.5, 0, 1, 0, 0); g.drawImage(im, -sz * 0.75, -sz / 2, sz * 1.5, sz); g.restore();
+        g.globalCompositeOperation = 'lighter';
+      }
+      var a = i < n ? ease((e - st - 0.8) / 0.3) : ease((e - st) / 0.3);
+      if (a > 0) { var tw = 0.85 + 0.2 * Math.sin(e * 2.3 + i); glowAt(p.x, p.y, 26 * tw, 0.6 * a); g.globalAlpha = a; g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(p.x, p.y, (sh.P[i].eye ? 3.4 : 4.6) * tw, 0, 6.29); g.fill(); g.globalAlpha = 1; }
+    }
+    // 선 — 두 끝이 켜지면 자람
+    var lt = n * 0.22 + Math.max(0, N - n) * 0.09 + 0.6;
+    g.lineCap = 'round';
+    sh.E.forEach(function (ed, j) {
+      var gr = ease((e - lt - j * 0.05) / 0.4); if (gr <= 0) return; var a = at[ed[0]], b = at[ed[1]];
+      g.strokeStyle = 'rgba(255,231,168,0.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
+    });
+    g.restore();
+    // 끝 글씨 · 우리 개 한마디
+    var ta = ease((e - lt - 1.0) / 0.8);
+    if (ta > 0) {
+      var top = Infinity, cx = 0; at.forEach(function (p) { top = Math.min(top, p.y); cx += p.x / N; });
+      var mins = S.frames.reduce(function (s, f) { return s + (f.m || 0); }, 0) + 160;
+      g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12;
+      g.font = '700 30px Pretendard, sans-serif'; g.fillText('12월 별자리', cx, top - 52);
+      g.font = '500 22px Pretendard, sans-serif'; g.fillText('산책 9번 · 함께 걸은 ' + Math.floor(mins / 60) + '시간 ' + mins % 60 + '분', cx, top - 22);
+      g.shadowBlur = 0; g.globalAlpha = 1;
+    }
+    var ba = ease((e - lt - 2.2) / 0.4);
+    if (ba > 0) bubble(DOG_AT.x, DOG_AT.y - 60, '또 보고 싶다!', ba);
+  }
+  function glowAt(x, y, r, a) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,170,' + a + ')'); gr.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); }
+  function bubble(x, y, text, a) {
+    g.save(); g.globalAlpha = a; g.font = '600 26px Pretendard, sans-serif'; var w = g.measureText(text).width + 34, h = 50;
+    g.fillStyle = '#fffaf0'; g.strokeStyle = '#2c2018'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h, w, h, 16) : g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 10, y - 1); g.lineTo(x, y + 14); g.lineTo(x + 10, y - 1); g.fill();
+    g.fillStyle = '#2c2018'; g.textAlign = 'center'; g.fillText(text, x, y - 16); g.restore();
+  }
+
+  var raf = 0;
+  function loop() { raf = 0; draw(); if (S.state === 'play') raf = requestAnimationFrame(loop); }
+  function play() {
+    var go = function (fr) { S.frames = fr; S.state = 'play'; S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); document.getElementById('play').textContent = '처음부터'; };
+    if (S.mine && S.mine.length) go(S.mine); else buildScenes().then(go);
+  }
+  // 보는 중에 누르면 다음 장면(시작 시각을 앞당김)
+  cv.addEventListener('click', function () {
+    if (S.state !== 'play') { play(); return; }
+    var t = (performance.now() - S.t0) / 1000, fs = filmStart();
+    if (t < fs) S.t0 -= (fs - t) * 1000;
+    else if (t < filmEnd()) { var k = (t - fs) / T.per; S.t0 -= (Math.floor(k) + 1 - k) * T.per * 1000; }
+  });
+  document.getElementById('play').onclick = play;
+  document.getElementById('mine').onclick = function () { document.getElementById('pick').click(); };
+  document.getElementById('pick').onchange = function (e) { if (!e.target.files.length) return; buildMine(e.target.files).then(function (fr) { if (fr.length) { S.mine = fr; play(); } }); };
+  var bs = document.getElementById('breed');
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; bs.appendChild(o); });
+  var q = new URLSearchParams(location.search); if (q.get('breed')) bs.value = q.get('breed'); S.breed = bs.value;
+  bs.onchange = function () { S.breed = bs.value; S.shape = null; loadShape(); if (S.state === 'play' && !S.mine) play(); };
+  loadShape(); draw();
+  if (q.get('auto') === '1') setTimeout(play, 300);
+})();
+</script>
+</body>
+</html>
