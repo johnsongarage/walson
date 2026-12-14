@@ -562,9 +562,10 @@
 <script src="showrooms-data.js?v=11"></script>
 <script src="azit-room.js?v=88"></script>
 <script src="dog-anchor.js?v=3"></script>
-<script src="dog-constellation-data.js?v=1"></script>
-<script src="dog-constellation.js?v=1"></script>
-<script src="walk-stars.js?v=34"></script>
+<script src="dog-constellation-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=1"></script>
+<script src="dog-constellation.js?v=7"></script>
+<script src="walk-stars.js?v=35"></script>
 <script src="receipt-info.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="device.js?v=1"></script>
@@ -720,7 +721,7 @@
   function skyBadge(cv, S, m) {
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 104, H = cv.clientHeight || 104;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    var g = cv.getContext('2d'), dog = S.dogId(), P = S.shapePoints(dog), E = S.shapeEdges(dog), lit = m.stars.length;
+    var g = cv.getContext('2d'), dog = S.dogId(), P = S.shapePoints(dog), E = S.shapeEdges(dog), PA = S.shapePaths ? S.shapePaths(dog) : null, lit = m.stars.length;
     var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     P.forEach(function (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
     var sc = 1.9 / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -743,11 +744,15 @@
         if (!p) return; g.fillStyle = 'rgba(220,225,255,' + (b.b * Math.min(1, p.f)).toFixed(2) + ')'; g.fillRect(p.x, p.y, dpr * 0.9, dpr * 0.9);
       });
       var Q = pts.map(function (p) { return proj(p.x, p.y, 0, yaw, tilt); });
-      E.forEach(function (e) {
+      E.forEach(function (e, ei) {
         var a = Q[e[0]], b = Q[e[1]]; if (!a || !b) return;
         var on = pts[e[0]].on && pts[e[1]].on;
-        g.strokeStyle = on ? 'rgba(255,226,160,.75)' : 'rgba(190,200,255,.16)'; g.lineWidth = (on ? 1.2 : 0.8) * dpr;
-        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+        g.strokeStyle = on ? 'rgba(255,226,160,.75)' : 'rgba(190,200,255,.16)'; g.lineWidth = (on ? 1.2 : 0.8) * dpr; g.lineJoin = 'round';
+        var raw = PA && PA[ei];   // 윤곽 따라가는 선(새 별자리)
+        g.beginPath();
+        if (raw) raw.forEach(function (q, qi) { var p2 = proj((q[0] - cx) * sc, (q[1] - cy) * sc, 0, yaw, tilt); if (p2) g[qi ? 'lineTo' : 'moveTo'](p2.x, p2.y); });
+        else { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
+        g.stroke();
       });
       pts.forEach(function (p, j) {
         var q = Q[j]; if (!q) return;
@@ -1284,6 +1289,6 @@ window.addEventListener('load', function () {
 <!-- 12/12 [산책] 탭 하늘(walk-sky-home.js) — 하늘이 탭 전체, 아래 칸들은 "O월 기록" 서랍으로. ?wsh=0이면 예전 모습 -->
 <script src="walk-weather.js?v=2"></script>
 <script src="paw-stars.js?v=1"></script>
-<script src="walk-sky-home.js?v=16"></script>
+<script src="walk-sky-home.js?v=21"></script>
 </body>
 </html>

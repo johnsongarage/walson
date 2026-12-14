@@ -33,7 +33,7 @@
   var ph = (location.search.match(/[?&]sky=(dawn|day|golden|sunset|dusk|night)\b/) || [])[1] || phaseNow(), sk = SKY[ph];
 
   // ── 이 달 별 ──
-  var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog), EDGES = S.shapeEdges(dog), st = m.stars.length, days = m.days;
+  var m = S.month(null), dog = S.dogId(), P = S.shapePoints(dog), EDGES = S.shapeEdges(dog), PATHS = S.shapePaths ? S.shapePaths(dog) : null, st = m.stars.length, days = m.days;
   var walkedToday = (window.WalsonStore ? WalsonStore.walks() : []).some(function (w) { return w && w.date === today; });
   var DEPTH = [0, 2, 4, 9, 9, 3, 3, 9, 9, 4, 2, 0, -8, -5, -5];
   var bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
@@ -206,6 +206,8 @@
       var col = it.m.full ? (it.m.borum ? '255,214,120' : '255,232,170') : (sk.dark ? '236,232,214' : '255,255,255');
       EDGES.forEach(function (e) {
         var on = e[0] < n && e[1] < n; x.strokeStyle = 'rgba(' + col + ',' + (on ? .6 : .16) + ')'; x.lineWidth = on ? .8 : .6;
+        var raw = PATHS && PATHS[EDGES.indexOf(e)];
+        if (raw) { x.beginPath(); raw.forEach(function (q, qi) { x[qi ? 'lineTo' : 'moveTo'](ox + q[0] * k2, oy + q[1] * k2); }); x.stroke(); return; }
         x.beginPath(); x.moveTo(ox + P[e[0]].x * k2, oy + P[e[0]].y * k2); x.lineTo(ox + P[e[1]].x * k2, oy + P[e[1]].y * k2); x.stroke();
       });
       P.forEach(function (p, j) { var on = j < n; x.fillStyle = 'rgba(' + col + ',' + (on ? .95 : .25) + ')'; x.beginPath(); x.arc(ox + p.x * k2, oy + p.y * k2, on && MAJOR[j] ? 1.4 : .8, 0, 7); x.fill(); });
@@ -379,7 +381,7 @@
   // ── 별 그리기(12/12 가르시아 "동그란 흰 점으로 느껴지지 않게, 그렇다고 특정 문양도 아니게") ──
   //   작고 단단한 핵 + 지수처럼 옅어지는 빛무리(테 없음, 축이 천천히 도는 살짝 비대칭) + 고르지 않은 반짝임,
   //   큰 별엔 각도·길이가 별마다 다른 빛결 셋이 하나씩 나타났다 사라짐 — 늘 같은 십자·별 모양이 되지 않게
-  var SPR = {}, FIG_INK = null;
+  var SPR = {}, FIG_INK = null, FIG_OFF = null;
   function figInk() {   // 밝은 하늘 — 흰 별자리 그림을 남색으로(흰 선은 파란 하늘에 묻힘)
     if (FIG_INK) return FIG_INK;
     var c = document.createElement('canvas'); c.width = FIG.naturalWidth; c.height = FIG.naturalHeight;
@@ -485,6 +487,9 @@
     }
     var Q = P.map(function (p, j) { return pj(p.x, p.y, NEWFIG ? 0 : DEPTH[j]); });   // 새 온몸 별자리는 그림과 한 판(깊이 없음) — 끌면 같이 돎
     ITEMS.forEach(function (it) { it.q = it.j != null ? Q[it.j] : pj(it.x, it.y, NEWFIG ? 0 : it.z); });
+    // 선마다 화면 점 — 윤곽 따라가는 선(새 별자리)이면 윤곽 점, 아니면 두 별(e[0] → e[1] 차례)
+    var QL = EDGES.map(function (e, i) { var raw = PATHS && PATHS[i]; return raw ? raw.map(function (q) { return pj(q[0], q[1], 0); }) : [Q[e[0]], Q[e[1]]]; });
+    var line = function (i) { S.strokePoly ? S.strokePoly(g, QL[i], 1) : (g.beginPath(), g.moveTo(QL[i][0].x, QL[i][0].y), g.lineTo(QL[i][1].x, QL[i][1].y), g.stroke()); };
     var shown = REDUCE ? ITEMS.length : Math.max(0, Math.min(ITEMS.length, Math.floor((t - FILL0) / STEP))), lit = {};
     for (var j0 = 0; j0 < Math.min(shown, st); j0++) lit[j0] = 1;
     var done = shown >= ITEMS.length, bright = !sk.dark;
@@ -499,51 +504,59 @@
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
       var dpr2 = Math.min(2, window.devicePixelRatio || 1), src = bright ? figInk() : FIG, iw = FIG.naturalWidth, ih = FIG.naturalHeight;
-      var NX = 12, NY = 8, cw = iw / NX, ch = ih / NY;
-      g.save(); g.globalAlpha = Math.min(1, figA * (bright ? (figA > .15 ? .95 : 1.6) : 1)); if (!bright) g.globalCompositeOperation = 'lighter';   // 밝은 하늘 남색 그림 — 완성 뒤엔 진해지지 않게
+      var NX = 10, NY = 6, cw = iw / NX, ch = ih / NY, M = 1;
+      // 칸끼리 1점씩 겹쳐 따로 판에 '밝은 쪽'으로 모은 뒤 한 번에(겹친 곳이 두 번 밝아지거나 틈이 보이지 않게)
+      var cvv = g.canvas; if (!FIG_OFF || FIG_OFF.width !== cvv.width || FIG_OFF.height !== cvv.height) { FIG_OFF = document.createElement('canvas'); FIG_OFF.width = cvv.width; FIG_OFF.height = cvv.height; }
+      var fo = FIG_OFF.getContext('2d'); fo.setTransform(1, 0, 0, 1, 0, 0); fo.clearRect(0, 0, FIG_OFF.width, FIG_OFF.height); fo.globalCompositeOperation = 'lighten';
       for (var gy = 0; gy < NY; gy++) for (var gx = 0; gx < NX; gx++) {
         var u0 = gx * cw / FIG_S, v0 = gy * ch / FIG_S, du = cw / FIG_S, dv = ch / FIG_S;
         var c0 = pj(u0, v0, 0), c1 = pj(u0 + du, v0, 0), c2 = pj(u0, v0 + dv, 0);
         var ax = (c1.x - c0.x) / du, ay = (c1.y - c0.y) / du, bx = (c2.x - c0.x) / dv, by = (c2.y - c0.y) / dv;
-        g.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * c0.x, dpr2 * c0.y);
-        g.drawImage(src, gx * cw, gy * ch, cw + .5, ch + .5, 0, 0, du + .5 / FIG_S, dv + .5 / FIG_S);   // 칸 사이 틈이 안 보이게 반 점씩 겹침
+        var sx0 = Math.max(0, gx * cw - M), sy0 = Math.max(0, gy * ch - M), sx1 = Math.min(iw, (gx + 1) * cw + M), sy1 = Math.min(ih, (gy + 1) * ch + M);
+        fo.setTransform(dpr2 * ax, dpr2 * ay, dpr2 * bx, dpr2 * by, dpr2 * c0.x, dpr2 * c0.y);
+        fo.drawImage(src, sx0, sy0, sx1 - sx0, sy1 - sy0, (sx0 - gx * cw) / FIG_S, (sy0 - gy * ch) / FIG_S, (sx1 - sx0) / FIG_S, (sy1 - sy0) / FIG_S);
       }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, figA * (bright ? (figA > .15 ? .95 : 1.6) : 1)); if (!bright) g.globalCompositeOperation = 'lighter';   // 밝은 하늘 남색 그림 — 완성 뒤엔 진해지지 않게
+      g.drawImage(FIG_OFF, 0, 0);
       g.restore();
     }
     var mw = st === 0 ? milky(g, t, Q) : null;
     if (mw) {
       EDGES.forEach(function (e) {
         var a2 = Math.min(mw[e[0]], mw[e[1]]); if (a2 < .02) return;
-        var A = Q[e[0]], B = Q[e[1]], len = Math.hypot(B.x - A.x, B.y - A.y), nd = Math.max(2, Math.floor(len / 6));
-        for (var di = 1; di < nd; di++) {
-          var fr = di / nd, sd = (e[0] * 31 + e[1] * 17 + di * 7) % 13, jx = ((sd % 5) - 2) * .7, jy = ((sd % 3) - 1) * .7, tw = .35 + .65 * Math.max(0, Math.sin(t / 140 + sd * 1.7 + di));
-          g.fillStyle = (bright ? 'rgba(255,255,255,' : 'rgba(255,236,190,') + (a2 * tw).toFixed(2) + ')';
-          g.beginPath(); g.arc(A.x + (B.x - A.x) * fr + jx, A.y + (B.y - A.y) * fr + jy, sd % 4 === 0 ? 1.3 : .8, 0, 7); g.fill();
+        var pl = QL[EDGES.indexOf(e)], di = 0;
+        for (var pk = 1; pk < pl.length; pk++) {
+          var A = pl[pk - 1], B = pl[pk], len = Math.hypot(B.x - A.x, B.y - A.y), nd = Math.max(1, Math.floor(len / 6));
+          for (var dj = pl.length > 2 ? 0 : 1; dj < nd; dj++, di++) {
+            var fr = dj / nd, sd = (e[0] * 31 + e[1] * 17 + di * 7) % 13, jx = ((sd % 5) - 2) * .7, jy = ((sd % 3) - 1) * .7, tw = .35 + .65 * Math.max(0, Math.sin(t / 140 + sd * 1.7 + di));
+            g.fillStyle = (bright ? 'rgba(255,255,255,' : 'rgba(255,236,190,') + (a2 * tw).toFixed(2) + ')';
+            g.beginPath(); g.arc(A.x + (B.x - A.x) * fr + jx, A.y + (B.y - A.y) * fr + jy, sd % 4 === 0 ? 1.3 : .8, 0, 7); g.fill();
+          }
         }
       });
     }
     // ① 아직 안 이어진 줄 — 점선으로 늘 보이게
     g.lineCap = 'round';
     g.strokeStyle = bright ? 'rgba(28,46,106,.3)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
-    EDGES.forEach(function (e) { if (lit[e[0]] && lit[e[1]]) return; var a = Q[e[0]], b = Q[e[1]]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
+    g.lineJoin = 'round';
+    EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) return; line(i); });
     g.setLineDash([]);
     // 이어진 줄 — 15일부터 금빛
     var c0 = borum ? '255,214,120,' : bright ? '255,250,232,' : '255,226,160,';
-    EDGES.forEach(function (e) {
+    EDGES.forEach(function (e, i) {
       if (!(lit[e[0]] && lit[e[1]])) return;
-      var a = Q[e[0]], b = Q[e[1]];
-      if (bright) { g.strokeStyle = 'rgba(24,44,104,.2)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }   // 밝은 하늘 — 남색 밑줄
-      g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .1 : .1) + ')'; g.lineWidth = borum ? 5.5 : 4.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      if (bright) { g.strokeStyle = 'rgba(24,44,104,.2)'; g.lineWidth = 2.6; line(i); }   // 밝은 하늘 — 남색 밑줄
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .1 : .1) + ')'; g.lineWidth = borum ? 5.5 : 4.5; line(i);
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : PATHS ? .8 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : PATHS ? 1.4 : 1; line(i);   // 윤곽 따라가는 선은 빛나는 윤곽 위라 더 또렷하게
     });
     // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
     var runs = [], cur = null;
-    EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; });
+    EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur || EDGES[cur[cur.length - 1]][1] !== e[0]) runs.push(cur = []); cur.push(i); } else cur = null; });
     if (runs.length && !REDUCE) {
       var PM = 21000, base = t - FILL_END, cyc = Math.floor(base / PM), pt = (base % PM + PM) % PM;
-      var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = (500 + run.length * 330) / 1.5;
+      var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = (500 + run.length * 330) / 1.5 * (PATHS ? 1.6 : 1);
       if (cyc >= 0 && pt < dur + 500) {
-        var pts = [Q[EDGES[run[0]][0]]].concat(run.map(function (i) { return Q[EDGES[i][1]]; }));
+        var pts = [QL[run[0]][0]]; run.forEach(function (i) { pts = pts.concat(QL[i].slice(1)); });
         if (cyc % 2) pts.reverse();
         var lens = [], tot = 0;
         for (var pi = 1; pi < pts.length; pi++) { var L2 = Math.hypot(pts[pi].x - pts[pi - 1].x, pts[pi].y - pts[pi - 1].y); lens.push(L2); tot += L2; }

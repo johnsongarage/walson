@@ -265,12 +265,58 @@
   //   내 하늘이고 사진으로 그린 우리 개가 있으면 그 그림에서 잰 모양(WalsonDogStars.mine — 앉은 정면, 움직이는 우리 개가 있으면 옆모습)
   //   → 견종 옆모습(dog-constellation-data.js) → 예전 얼굴 모양(DOGS). 받은 하늘(SKYREC.mine false)은 우리 개 그림을 안 씀.
   function ownSky() { return !window.SKYREC || window.SKYREC.mine !== false; }
+  // 12/14 가르시아 "저거 산책탭에도 반영해"(12월 별자리 시안의 윤곽 따라가는 선) — 별은 윤곽 위(14) + 눈,
+  //   별 사이 선은 윤곽 점(c)을 그대로 따라감(shapePaths). 견종은 시안 [점 편집]으로 고친 자리(constellation-edit-data.js 'walk:견종')를 얹음
+  var SHAPE_MEMO = {};
+  function outlineShape(id, src, edit) {
+    var c = src.c, k = src.k.slice(), pts = src.pts.map(function (p) { return [p[0], p[1]]; }), K = k.length, eyeJ = pts.length - 1;
+    if (edit && src.m) {
+      var W = src.m[0], H = src.m[1], ox = src.m[2], oy = src.m[3];
+      edit.forEach(function (q, j) {
+        if (!q || j >= pts.length) return;
+        var x = (q[0] * W + ox) / 6, y = (q[1] * H + oy) / 6;
+        if (j < K) { var bi = 0, bd = 1e18; for (var i = 0; i < c.length; i++) { var d = (c[i][0] - x) * (c[i][0] - x) + (c[i][1] - y) * (c[i][1] - y); if (d < bd) { bd = d; bi = i; } } k[j] = bi; pts[j] = [c[bi][0], c[bi][1]]; }
+        else pts[j] = [x, y];
+      });
+    }
+    var names = [], edges = [], paths = [];
+    for (var j = 0; j < K; j++) names.push('o' + j);
+    names.push('eye');
+    for (j = 0; j < K; j++) {
+      edges.push([j, (j + 1) % K]);
+      var a0 = k[j], b0 = k[(j + 1) % K], n0 = c.length, len = (b0 - a0 + n0) % n0, pl = [];
+      for (var t = 0; t <= len; t++) pl.push(c[(a0 + t) % n0]);
+      paths.push(pl);
+    }
+    // 눈 = 가장 가까운 윤곽 별과 곧게
+    var be = 0, bd2 = 1e18; for (j = 0; j < K; j++) { var dd = Math.hypot(pts[j][0] - pts[eyeJ][0], pts[j][1] - pts[eyeJ][1]); if (dd < bd2) { bd2 = dd; be = j; } }
+    edges.push([eyeJ, be]); paths.push(null);
+    return { id: id, pts: pts, names: names, edges: edges, paths: paths };
+  }
   function newShape(id) {
-    if (id === dogId() && ownSky() && window.WalsonDogStars) { var m = WalsonDogStars.mine(); if (m) return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+    if (id === dogId() && ownSky() && window.WalsonDogStars) {
+      var m = WalsonDogStars.mine();
+      if (m) { if (m.c && m.k) { var mk = 'me:' + m.at; return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape('me', m, null)); } return { id: 'me', pts: m.pts, names: m.names, edges: m.edges }; }
+    }
     var D = window.WALSON_DOG_STARS;
-    if (D && D[id]) return { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
+    if (D && D[id]) {
+      if (SHAPE_MEMO[id]) return SHAPE_MEMO[id];
+      if (D[id].c && D[id].k) return (SHAPE_MEMO[id] = outlineShape(id, D[id], (window.WALSON_CONST_EDIT || {})['walk:' + id]));
+      return { id: id, pts: D[id].pts, names: D._names, edges: D._edges };
+    }
     return null;
   }
+  // 꺾인 선 그리기(prog 0~1만큼 앞에서부터) — 윤곽 따라가는 선을 그리는 곳 모두 씀
+  function strokePoly(g, pl, prog) {
+    if (!pl || pl.length < 2) return;
+    var tot = 0, i; for (i = 1; i < pl.length; i++) tot += Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y);
+    var left = tot * (prog == null ? 1 : prog);
+    g.beginPath(); g.moveTo(pl[0].x, pl[0].y);
+    for (i = 1; i < pl.length && left > 0; i++) { var d = Math.hypot(pl[i].x - pl[i - 1].x, pl[i].y - pl[i - 1].y), f = Math.min(1, left / (d || 1)); g.lineTo(pl[i - 1].x + (pl[i].x - pl[i - 1].x) * f, pl[i - 1].y + (pl[i].y - pl[i - 1].y) * f); left -= d; }
+    g.stroke();
+  }
+  // 별 사이 선의 윤곽 점(그림 단위) — shapeEdges와 같은 차례, 곧은 줄이면 null
+  function shapePaths(id) { var n = newShape(id); return n && n.paths ? n.paths : null; }
   // 별자리 윤곽 그림 주소(Promise) — 새 모양이면 그 그림, 아니면 예전 선 그림
   function figUrl(id) {
     var n = newShape(id);
@@ -371,7 +417,12 @@
     var s = Math.min(bx.w / Math.max(1, x1 - x0), bx.h / Math.max(1, y1 - y0));
     var ox = bx.x + (bx.w - (x1 - x0) * s) / 2 - x0 * s, oy = bx.y + (bx.h - (y1 - y0) * s) / 2 - y0 * s;
     var P = pts.map(function (p) { return { x: ox + p.x * s, y: oy + p.y * s, eye: p.eye, outline: p.outline }; });
-    var E = shapeEdges(st.dog);
+    var E = shapeEdges(st.dog), PA0 = shapePaths(st.dog);
+    // 선마다 화면 점(작은 번호 별 → 큰 번호 별 차례 — 새 별 쪽으로 자람)
+    var PL = E.map(function (e, i) {
+      var raw = PA0 && PA0[i], pl = raw ? raw.map(function (q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }) : [P[e[0]], P[e[1]]];
+      return e[0] > e[1] ? pl.slice().reverse() : pl;
+    });
     var met = { x: w * 0.1, y: h * 0.1 };
     // 별가루 자리 — 별자리 둘레
     var rr = rng(97), cx = bx.x + bx.w / 2, cy = bx.y + bx.h / 2, span = Math.max(bx.w, bx.h), dust = [];
@@ -420,17 +471,16 @@
       }
       // 선 — 두 별이 다 뜨면, 새 별 쪽으로 자람
       g.save(); g.lineCap = 'round';
-      E.forEach(function (e) {
+      g.lineJoin = 'round';
+      E.forEach(function (e, ei) {
         var last = Math.max(e[0], e[1]);
         if (last >= lit) return;
-        var p0 = P[Math.min(e[0], e[1])], p1 = P[last], prog = 1;
+        var prog = 1;
         if (last === fi) prog = clamp01((at - SHOOT) / (POP + 120));
         if (prog <= 0) return;
-        var xx = p0.x + (p1.x - p0.x) * prog, yy = p0.y + (p1.y - p0.y) * prog, al = full ? 0.7 : 0.5;
-        g.strokeStyle = 'hsla(225, 100%, 88%, ' + (al * 0.22).toFixed(3) + ')'; g.lineWidth = 4 * unit;
-        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(xx, yy); g.stroke();
-        g.strokeStyle = 'hsla(225, 100%, 90%, ' + al.toFixed(3) + ')'; g.lineWidth = 1.2 * unit;
-        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(xx, yy); g.stroke();
+        var al = full ? 0.7 : 0.5;
+        g.strokeStyle = 'hsla(225, 100%, 88%, ' + (al * 0.22).toFixed(3) + ')'; g.lineWidth = 4 * unit; strokePoly(g, PL[ei], prog);
+        g.strokeStyle = 'hsla(225, 100%, 90%, ' + al.toFixed(3) + ')'; g.lineWidth = 1.2 * unit; strokePoly(g, PL[ei], prog);
       });
       g.restore();
       // 별
@@ -796,6 +846,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, figUrl: figUrl, shapeNew: function (id) { return !!newShape(id); }, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id) { return !!newShape(id); }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

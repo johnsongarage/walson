@@ -389,9 +389,10 @@
 <script src="showrooms-data.js?v=11"></script>
 <script src="azit-room.js?v=88"></script>
 <script src="dog-anchor.js?v=3"></script>
-<script src="dog-constellation-data.js?v=1"></script>
-<script src="dog-constellation.js?v=1"></script>
-<script src="walk-stars.js?v=34"></script>
+<script src="dog-constellation-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=1"></script>
+<script src="dog-constellation.js?v=7"></script>
+<script src="walk-stars.js?v=35"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
@@ -1341,7 +1342,7 @@ function start3d(renderer) {
   // 달마다 별자리(sky.html과 같음) — 그날 별에 고리를 걸려고 점 자리(P)를 남겨 둔다
   const RADIUS = 120, groups = [];
   const lineCol = new THREE.Color(0xbfd0ff), liveCol = new THREE.Color(0xffe2a8), eyeCol = [1, 0.93, 0.76];
-  const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog);
+  const pts = S.shapePoints(D.dog), edges = S.shapeEdges(D.dog), paths = S.shapePaths ? S.shapePaths(D.dog) : null;   // paths: 윤곽 따라가는 선(새 별자리)
   // 글자 사이를 벌려 가운데에 쓴다(캔버스 letterSpacing이 없는 브라우저도 같게). 512 칸을 넘으면 옆으로만 줄인다(긴 강아지 이름)
   function spaced(g, t, x, y, ls) {
     const ch = Array.from(t), ws = ch.map((c) => g.measureText(c).width), tot = ws.reduce((a, w) => a + w, 0) + (ls || 0) * (ch.length - 1), k = Math.min(1, 480 / Math.max(1, tot));
@@ -1451,14 +1452,15 @@ function start3d(renderer) {
     if (!sleeping) O.forEach((p, k) => { const it = ovs && ovs[k]; if (p && it) dustAround(p, it.walk); });
     if (list.length) g.add(pointsOf(list));
     const lp = [];
-    edges.forEach(([a, b]) => { if (Math.max(a, b) < n) lp.push(at(pts[a]), at(pts[b])); });
+    const segs = (i, a, b, out) => { const raw = paths && paths[i]; if (!raw) { out.push(at(pts[a]), at(pts[b])); return; } for (let q = 1; q < raw.length; q++) out.push(at({ x: raw[q - 1][0], y: raw[q - 1][1] }), at({ x: raw[q][0], y: raw[q][1] })); };
+    edges.forEach(([a, b], i) => { if (Math.max(a, b) < n) segs(i, a, b, lp); });
     if (lp.length) {
-      const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
+      const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : paths ? 0.7 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
       const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), lm); ls.userData.base = lm.opacity; g.userData.lines = ls; g.add(ls);
     }
     if (live && n < GOAL) {
       const gp = [];
-      edges.forEach(([a, b]) => { if (Math.max(a, b) >= n) gp.push(at(pts[a]), at(pts[b])); });
+      edges.forEach(([a, b], i) => { if (Math.max(a, b) >= n) segs(i, a, b, gp); });
       if (gp.length) {
         const gl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp),
           new THREE.LineDashedMaterial({ color: 0xc8c4ff, dashSize: 1.2, gapSize: 1.4, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));

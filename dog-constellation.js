@@ -282,7 +282,17 @@
     const R = (v) => Math.round(v * 10) / 10;
     const pts = r.stars.map((p) => [R((p.x + r.pad - a0) / FIG_S), R((p.y + r.pad - b0) / FIG_S)]);
     const edges = r.edges.map(([p, q]) => [r.idx[p], r.idx[q]]);
-    return { pts, names: r.names, edges, mode: r.mode, fig };
+    const out = { pts, names: r.names, edges, mode: r.mode, fig };
+    // 윤곽 모양(별 사이 선이 윤곽을 따라감): 윤곽 점(그림 단위) c · 윤곽 별의 윤곽 번호 k · 그림 안 비율 → 그림 단위 m
+    if (r.contour && r.pick) {
+      const n0 = r.contour.length, st = Math.max(1, Math.round(n0 / 240)), keep = new Set();
+      for (let i = 0; i < n0; i += st) keep.add(i); r.pick.forEach((i) => keep.add(i));
+      const ks = [...keep].sort((a, b) => a - b), pos = new Map(ks.map((v, i) => [v, i]));
+      out.c = ks.map((i) => [R((r.contour[i][0] + r.pad - a0) / FIG_S), R((r.contour[i][1] + r.pad - b0) / FIG_S)]);
+      out.k = r.pick.map((i) => pos.get(i));
+      out.m = [r.W, r.H, r.pad - a0, r.pad - b0];
+    }
+    return out;
   }
   const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
 
@@ -293,12 +303,12 @@
     try { a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); } catch (e) { a = null; }
     if (!a || !a.hi) return null;
     try { m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null'); } catch (e) { m = null; }
-    if (m && m.art === a.at && m.cuts && m.cuts.walk1) return { url: m.cuts.walk1, mode: 'side', at: a.at + ':w' };
-    return { url: a.hi, mode: 'front', at: a.at + ':f' };
+    if (m && m.art === a.at && m.cuts && m.cuts.walk1) return { url: m.cuts.walk1, mode: 'outline', at: a.at + ':w' };
+    return { url: a.hi, mode: 'outline', at: a.at + ':f' };
   }
   function mine() {
     const s = srcMine(); if (!s) return null;
-    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); return c && c.at === s.at && c.v === 1 && Array.isArray(c.pts) && c.pts.length === 15 ? c : null; } catch (e) { return null; }
+    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); return c && c.at === s.at && c.v === 2 && Array.isArray(c.pts) && c.pts.length === 15 ? c : null; } catch (e) { return null; }
   }
   let figMemo = null;
   function measureMine() {
@@ -306,7 +316,7 @@
     if (figMemo && figMemo.at === s.at) return figMemo.p;
     const p = loadImg(s.url).then((im) => {
       const sh = shapeOf(analyze(im, s));
-      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, at: s.at, pts: sh.pts, names: sh.names, edges: sh.edges, mode: sh.mode })); } catch (e) {}
+      try { localStorage.setItem(KEY, JSON.stringify({ v: 2, at: s.at, pts: sh.pts, names: sh.names, edges: sh.edges, mode: sh.mode, c: sh.c, k: sh.k })); } catch (e) {}
       return sh;
     }).catch(() => null);
     figMemo = { at: s.at, p };
