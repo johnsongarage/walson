@@ -120,7 +120,7 @@
 <script>
 (function () {
   'use strict';
-  var NS = 'http://www.w3.org/2000/svg', V = 5;
+  var NS = 'http://www.w3.org/2000/svg', V = 6;
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
   function $(id) { return document.getElementById(id); }
 
@@ -135,12 +135,13 @@
   // 견종별 뒤에서 본 그림(받으면 _dev/walk-scene-art.py --breeds → dog_<견종>.webp + dogs.json) — 없으면 아래 귀 모양 셋 중 하나
   var DOGS = {};
   var LINE = { drop: { nose: [.996, .197] }, fluff: { nose: [.996, .236] }, prick: { nose: [.997, .256] } };
+  // 뒤에서 본 견종 그림(icons/walk-scene/dog_<견종>.webp)이 있으면 그것, 없으면 귀 모양(셋째 칸) 그림 — 12/14 받은 일곱: 치와와·비숑(푸들도)·골든·요크셔·포메·불독·스피츠
   var BREEDS = [
     ['jindo', '진돗개', 'prick'], ['shiba', '시바', 'prick'], ['maltese', '말티즈', 'drop'], ['poodle', '푸들', 'fluff'], ['pom', '포메라니안', 'prick'],
     ['bichon', '비숑', 'fluff'], ['maltipoo', '말티푸', 'fluff'], ['chihuahua', '치와와', 'prick'], ['shihtzu', '시츄', 'drop'], ['yorkie', '요크셔테리어', 'prick'],
     ['golden', '골든 리트리버', 'drop'], ['beagle', '비글', 'drop'], ['corgi', '웰시코기', 'prick'], ['dachs', '닥스훈트', 'drop'], ['frenchie', '프렌치불독', 'prick'],
     ['husky', '허스키', 'prick'], ['schnauzer', '슈나우저', 'drop'], ['cocker', '코카스패니얼', 'drop'], ['bordercollie', '보더콜리', 'drop'], ['spitz', '스피츠', 'prick'],
-    ['sheltie', '셸티', 'drop'], ['greyhound', '그레이하운드', 'drop'], ['minpin', '미니핀', 'prick'], ['bedlington', '베들링턴', 'fluff'], ['chihuahua_long', '장모 치와와', 'prick']
+    ['sheltie', '셸티', 'drop'], ['greyhound', '그레이하운드', 'drop'], ['minpin', '미니핀', 'prick'], ['bedlington', '베들링턴', 'fluff'], ['chihuahua_long', '장모 치와와', 'prick'], ['bulldog', '불독', 'drop']
   ];
   // 털 색 — 견종 색(견종 그림에서 잼)이나 고른 색. 입력받을 땐 이 칸 하나
   var COATS = [['breed', '견종 색', null], ['white', '흰색', '#ffffff'], ['cream', '크림', '#f2e2bf'], ['tan', '황토', '#d9a660'], ['brown', '갈색', '#9c6439'], ['grey', '회색', '#aeadb1'], ['black', '검정', '#3b3532']];
@@ -182,7 +183,8 @@
   // 털 색 — 킁킁 컷에서 가장 넓은 털 색 묶음의 평균(흰 개가 테두리·그늘에 섞여 회색이 되지 않게)
   function furOf(id, cb) {
     if (furMemo[id]) return cb(furMemo[id]);
-    load('icons/soft/' + id + '/pose9/sniff.webp', function (img) {
+    var src = 'icons/soft/' + id + '/pose9/sniff.webp', tried = false;
+    function go(img) {
       var c = document.createElement('canvas'), x = c.getContext('2d'), d, i, bk = {}, best = null, key;
       c.width = 64; c.height = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth)); x.drawImage(img, 0, 0, c.width, c.height);
       try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return cb([255, 255, 255]); }
@@ -194,7 +196,11 @@
       }
       furMemo[id] = best ? [best[0] / best[3], best[1] / best[3], best[2] / best[3]] : [255, 255, 255];
       cb(furMemo[id]);
-    });
+    }
+    // 몸 자세 판이 없는 견종(불독 등)은 도감 앉은 그림에서
+    var im = new Image(); im.onload = function () { go(im); };
+    im.onerror = function () { if (tried) return cb([255, 255, 255]); tried = true; im.src = 'icons/soft/dex/' + id + '.webp'; };
+    im.src = src;
   }
   function huffAt(box, fx, fy) {
     ['h1', 'h2', 'h3'].forEach(function (k) {
