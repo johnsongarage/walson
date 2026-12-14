@@ -1756,7 +1756,8 @@ window.WalsonCafeShop = function (E) {
     (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && (CL.GUESTS || CL.BREEDS).indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
     shLoopHost().then(function (h) {
       if (!h.host && !h.hostImg) h.host = 'poodle';
-      var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 9), size: 'feed' });
+      var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 9), size: 'feed',
+        lv: g.lv, lost: (g.lostDogs || []).map(function (d) { return d.b; }), specials: reg ? [] : Object.keys(g.spDone || {}) });   // 12/14 — 그 판의 단계·놓친 손님·특별 손님이 짤에
       return L.prepare().then(function (ok) {
         if (!ok) throw new Error('bg');
         return L.gif({ width: 720, budget: 20, step: function (i, n) { if (!g.gifBlob) box.textContent = '짤 만드는 중… ' + Math.round(i * 100 / n) + '%'; } });

@@ -169,11 +169,13 @@
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
     '.wsh-dog.sil .wd{filter:none !important;}' +
+    '.wsh-dog.front{width:min(38vw,160px);}.wsh-dog.front .wd{transform-origin:50% 100%;animation:wshPeek 6s ease-in-out infinite;}' +
+    '@keyframes wshPeek{0%,100%{transform:none}12%{transform:translateY(-4%)}20%{transform:none}46%{transform:rotate(-6deg)}62%{transform:rotate(-6deg)}72%{transform:none}84%{transform:translateY(-3%) rotate(2deg)}90%{transform:none}}' +
     '.wsh.night .wsh-dog .wd{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog .wd{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog .wd{filter:brightness(.95) saturate(.85);}' +
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
-    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog.front .wd,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
     '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
@@ -785,10 +787,16 @@
   // 역광 실루엣 비교판(12/14 가르시아 "얼룩을 못 그려서 우리 개 같지 않을까 봐 실루엣으로 · 그렇다고 투명할 순 없잖아" → "역광 실루엣 비교판 만들어서 올려줘"):
   //   강아지가 빛이 있는 산책로 쪽을 보고 서 있어서 몸은 그늘진 한 덩어리, 빛을 받는 윗가장자리만 얇게 빛남 — 무늬·털 색이 안 보이는 게 자연스럽게.
   //   ?dogsil=1이면 이 탭 세션 동안 켜짐(?dogsil=0 끔). 빛 색은 시간대(낮 햇빛 · 흐림 · 노을 · 밤 가로등)
-  var SIL = (function () { try { var q = location.search.match(/[?&]dogsil=([01])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') === '1'; } catch (e) { return false; } })();
+  //   12/14 가르시아 "검게 나와서 좀 그래 · 투명도 어색하지?" → "장면 색 실루엣 비교판": ?dogsil=2 — 검정 대신 그 시간대 풍경의 중간 톤으로 칠한 실루엣(그림책 종이 오리기), 털결은 조금 더
+  var SIL_MODE = (function () { try { var q = location.search.match(/[?&]dogsil=([0123])\b/); if (q) sessionStorage.setItem('walson_dogsil', q[1]); return sessionStorage.getItem('walson_dogsil') || '0'; } catch (e) { return '0'; } })();
+  var SIL = SIL_MODE === '1' || SIL_MODE === '2';
+  // 앞모습 비교판(12/14 가르시아 "얼룩진 강아지는 뒷모습으론 안 되겠다 · 강아지를 빼면 배경화면이 되겠지?" → "앞모습 비교판"): ?dogsil=3 —
+  //   이미 있는 우리 개 그림(사진으로 그린 캐릭터, 없으면 견종 카툰)이 버튼 판 위로 고개를 쏙 내밀고 나를 봄. 새 그림·서버 없음
+  var FRONT = SIL_MODE === '3';
+  var SIL_C2 = { day: [[140, 116, 98], [255, 246, 222]], cloudy: [[122, 120, 132], [242, 243, 250]], dusk: [[94, 60, 56], [255, 204, 140]], night: [[30, 36, 68], [214, 216, 240]] };
   var SIL_C = { day: [[86, 80, 92], [255, 247, 224]], cloudy: [[84, 84, 94], [238, 240, 248]], dusk: [[62, 42, 52], [255, 196, 124]], night: [[28, 30, 50], [255, 216, 146]] };
   function silhouette(im, W, H) {
-    var k = hero.classList.contains('night') ? 'night' : hero.classList.contains('dusk') ? 'dusk' : hero.classList.contains('cloudy') ? 'cloudy' : 'day', col = SIL_C[k];
+    var k = hero.classList.contains('night') ? 'night' : hero.classList.contains('dusk') ? 'dusk' : hero.classList.contains('cloudy') ? 'cloudy' : 'day', col = (SIL_MODE === '2' ? SIL_C2 : SIL_C)[k];
     var rgba = function (a, al) { return 'rgba(' + a.join(',') + ',' + (al == null ? 1 : al) + ')'; }, r = Math.max(3, Math.round(W * .02));
     function cut(dx, dy) {   // 민 몸 ∩ 원래 몸
       var cv = document.createElement('canvas'), z = cv.getContext('2d'); cv.width = W; cv.height = H;
@@ -809,10 +817,43 @@
     var lc = document.createElement('canvas'), z = lc.getContext('2d'); lc.width = W; lc.height = H; z.drawImage(im, 0, 0);
     try {
       var dd = z.getImageData(0, 0, W, H), a = dd.data;
-      for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 90) / 110)) * .22; a[i] = col[1][0]; a[i + 1] = col[1][1]; a[i + 2] = col[1][2]; }
+      for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 90) / 110)) * (SIL_MODE === '2' ? .32 : .22); a[i] = col[1][0]; a[i + 1] = col[1][1]; a[i + 2] = col[1][2]; }
       z.putImageData(dd, 0, 0); x.drawImage(lc, 0, 0);
     } catch (e) { /* 선 없이 */ }
     return c;
+  }
+  function frontDraw(id) {
+    var src = null;
+    try {
+      var st = window.WalsonAzit && WalsonAzit.loadState();
+      if (st && st.dogPhoto && st.photoDog) { var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); src = (art && art.png) || st.photoDog.png; }
+      if (!src && window.WalsonAzit) src = WalsonAzit.dogSrc(id);
+    } catch (e) { src = null; }
+    if (!src) src = 'icons/soft/dex/' + id + '.webp';
+    var im = new Image();
+    im.onload = function () {
+      var W = im.naturalWidth, H = im.naturalHeight, t = document.createElement('canvas'), z = t.getContext('2d'), bx = [W, H, 0, 0];
+      t.width = W; t.height = H; z.drawImage(im, 0, 0);
+      try {   // 둘레 빈 칸 잘라 냄
+        var d = z.getImageData(0, 0, W, H).data;
+        for (var y = 0; y < H; y += 2) for (var x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 40) { if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y; }
+      } catch (e) { bx = [0, 0, W, H]; }
+      if (bx[2] <= bx[0]) bx = [0, 0, W, H];
+      var cw = bx[2] - bx[0] + 1, ch = Math.round((bx[3] - bx[1] + 1) * .66), c = document.createElement('canvas');   // 위 3분의 2만 — 버튼 판 뒤에서 고개를 내민 것처럼
+      c.width = cw; c.height = ch; c.getContext('2d').drawImage(t, bx[0], bx[1], cw, ch, 0, 0, cw, ch);
+      sceneDog.classList.toggle('sil', false); sceneDog.classList.add('front');
+      sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
+      var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
+      var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
+      pic.className = 'wd'; pic.alt = ''; c.className = 'wd';
+      ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
+      (function goUp() {
+        var sp = document.getElementById('splash');
+        if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
+        requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); }); });
+      })();
+    };
+    im.src = src;
   }
   function sceneDogDraw() {
     if (!SCENE) return;
@@ -822,6 +863,7 @@
     if (!EAR[id]) id = (window.WalsonAzit && WalsonAzit.liveDog && WalsonAzit.liveDog(id)) || id;
     if (!EAR[id]) { try { var pb = window.WalsonStore && WalsonStore.profile(); var gd = pb && pb.breed && WalsonAzit.dogFromBreed(pb.breed); if (gd && EAR[gd]) id = gd; } catch (e) { /* 견종 모름 */ } }   // 사진으로 그린 우리 개 — 프로필 견종으로
     var kind = EAR[id] || 'prick';
+    if (FRONT) { frontDraw(id); return; }
     function img(src, cb, fail) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = fail || function () {}; im.src = src; }
     function fur(cb) {   // 털 색 — 견종 킁킁 컷(없으면 도감 그림)에서 가장 넓은 색 묶음의 평균
       function go(im) {
