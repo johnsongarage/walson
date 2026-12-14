@@ -75,7 +75,7 @@
     <li>사진·문장은 이 휴대폰 기록에서만 읽고 어디로도 보내지 않음. 지도·위치는 넣지 않음.</li>
     <li>사진이 없는 산책은 그날 하늘색 바탕에 우리 개 그림 + 문장.</li>
     <li>세로 짤: 이 휴대폰에서 바로 영상 파일(mp4, 안 되면 webm)로 녹화 — 서버 없음. 아이폰 홈 화면 앱에서도 되는지가 이번 시험의 핵심.</li>
-    <li>프로젝터 그림은 앱이 그린 임시 — 넣기로 하면 카툰 그림을 받음.</li>
+    <li>프로젝터는 받은 카툰 그림(끈·켠 두 장, 12/14) — 빛줄기·렌즈 빛·벽 화면은 앱이 그림.</li>
   </ul>
 </div>
 <script src="store.js?v=4"></script>
@@ -96,7 +96,7 @@
   var SCR = { uL: 425, uR: 35, vTop: 335 };           // 벽 위 화면 — 모서리에서 35~425 · 바닥에서 위로 335까지
   var SW = SCR.uL - SCR.uR, SH = Math.round(SW / 1.5); // 화면 가로세로(3:2)
   var RES = 3;                                         // 화면 칸 해상도 배율(당겨 봐도 또렷하게)
-  var PJ = { x: 860, y: 520 };                         // 별빛 프로젝터(임시 그림) 발 자리
+  var PJ = { x: 860, y: 520 };                         // 별빛 빔프로젝터 발 자리(바닥 가운데)
   var DOG_AT = { x: 680, y: 600 };                     // 방 그림에 앉은 우리 개 머리 근처(말풍선)
   var BREEDS = [['maltese', '말티즈'], ['pom', '포메라니안'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든 리트리버'], ['beagle', '비글'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['chihuahua', '치와와'], ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['husky', '허스키'], ['schnauzer', '슈나우저'], ['spitz', '스피츠'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['maltipoo', '말티푸'], ['minpin', '미니핀'], ['cocker', '코카스파니엘'], ['bedlington', '베들링턴'], ['sheltie', '셸티'], ['greyhound', '그레이하운드']];
   var NAME = '콩이';
@@ -218,13 +218,14 @@
     var cam = [z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z];
     g.setTransform.apply(g, cam);
     if (room.complete && room.naturalWidth) g.drawImage(room, 0, 0, W, H);
+    drawProjector(t, 0, 'body');
     var dk = t < 0 ? 0 : ease(t / T.dark);
     if (dk > 0) { g.globalAlpha = dk; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4b5694'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.45 * dk; g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    drawProjector(t, dk);
+    drawProjector(t, dk, 'glow');
     if (t < 0 || !S.frames) { if (t < 0) drawHint(); return; }
     var on = ease((t - T.dark) / 0.6), fe = filmEnd(), endT = t - fe;
     // 빛줄기 — 프로젝터에서 화면 네 귀퉁이로
-    var src = { x: PJ.x - 6, y: PJ.y - 46 }, q = [wallXY(0, 0), wallXY(SW, 0), wallXY(SW, SH), wallXY(0, SH)];
+    var src = lensAt(), q = [wallXY(0, 0), wallXY(SW, 0), wallXY(SW, SH), wallXY(0, SH)];
     var beamA = on * (1 - ease((endT - 0.2) / 1.2) * 0.75);
     if (beamA > 0) {
       g.globalCompositeOperation = 'lighter';
@@ -263,16 +264,23 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(44,32,24,0.55)'; g.fillRect(W / 2 - 230, H - 120, 460, 76);
     g.fillStyle = '#fff'; g.font = '600 38px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText('▶ 눌러서 불 끄고 보기', W / 2, H - 70);
   }
-  // 별빛 프로젝터 — 앱이 그린 임시 그림(별 모양 램프 + 받침)
-  function drawProjector(t, dk) {
-    var x = PJ.x, y = PJ.y, gl = t < 0 ? 0.25 : 0.25 + 0.75 * ease((t - 0.3) / 0.8);
+  // 별빛 빔프로젝터 — 받은 카툰 그림 끈·켠 두 장(12/14, _dev/projector-cut.py) · 렌즈는 그림 왼쪽 끝
+  var PJ_H = 132, PJ_LENS = { x: 0.022, y: 0.335 };
+  var pjOff = new Image(), pjOn = new Image(); pjOff.src = 'icons/soft/film/projector_off.webp?v=1'; pjOn.src = 'icons/soft/film/projector_on.webp?v=1';
+  pjOff.onload = function () { draw(); };
+  function pjBox() { var w = PJ_H * (pjOff.naturalWidth || 400) / (pjOff.naturalHeight || 414); return { x: PJ.x - w / 2, y: PJ.y - PJ_H, w: w, h: PJ_H }; }
+  function lensAt() { var b = pjBox(); return { x: b.x + b.w * PJ_LENS.x, y: b.y + b.h * PJ_LENS.y }; }
+  function drawProjector(t, dk, part) {   // part 'glow' = 어둡게 덮은 뒤 렌즈 빛만(몸통은 방과 같이 어두워짐)
+    var b = pjBox(), gl = t < 0 ? 0 : ease((t - 0.3) / 0.8), L = lensAt();
     g.save();
-    g.fillStyle = 'rgba(40, 30, 20, 0.25)'; g.beginPath(); g.ellipse(x, y + 4, 46, 16, 0, 0, 6.29); g.fill();
-    g.fillStyle = '#6b4a2e'; g.beginPath(); g.ellipse(x, y - 6, 40, 14, 0, 0, 6.29); g.fill(); g.fillStyle = '#8a6440'; g.fillRect(x - 40, y - 22, 80, 16); g.beginPath(); g.ellipse(x, y - 22, 40, 14, 0, 0, 6.29); g.fill();
-    if (dk > 0) { g.globalCompositeOperation = 'lighter'; var rg = g.createRadialGradient(x, y - 48, 0, x, y - 48, 120); rg.addColorStop(0, 'rgba(242,193,78,' + 0.45 * gl * dk + ')'); rg.addColorStop(1, 'rgba(242,193,78,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, y - 48, 120, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
-    g.translate(x, y - 50); g.rotate(-0.12); g.fillStyle = '#f2c14e'; g.strokeStyle = '#7a5418'; g.lineWidth = 4;
-    g.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 15 : 34, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,250,220,' + (0.5 + 0.5 * gl) + ')'; g.beginPath(); g.arc(0, 0, 8, 0, 6.29); g.fill();
+    if (part !== 'glow') { g.fillStyle = 'rgba(40, 30, 20, 0.22)'; g.beginPath(); g.ellipse(PJ.x + 4, PJ.y - 2, b.w * 0.44, b.w * 0.13, 0, 0, 6.29); g.fill(); }   // 바닥 그림자
+    var im = gl > 0.5 && pjOn.complete && pjOn.naturalWidth ? pjOn : pjOff;
+    if (part !== 'glow') { if (im.complete && im.naturalWidth) g.drawImage(im, b.x, b.y, b.w, b.h); g.restore(); return; }
+    if (gl > 0) {   // 렌즈 빛 — 켜지면 노랗게 번짐
+      g.globalCompositeOperation = 'lighter';
+      var rg = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, 70); rg.addColorStop(0, 'rgba(255,226,150,' + 0.6 * gl + ')'); rg.addColorStop(1, 'rgba(255,226,150,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(L.x, L.y, 70, 0, 6.29); g.fill();
+    }
     g.restore();
   }
   function drawEnding(e, dk, q) {
