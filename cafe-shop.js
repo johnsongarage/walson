@@ -743,7 +743,7 @@ window.WalsonCafeShop = function (E) {
   function shFeverCamOut(g, now) { if (!g || !g.cam) return; var c = g.cam; g.cam = null; if (now) { shCamClear(); E.zoom = c.z0; E.zc = c.c0; E.fit(); E.staticDirty = true; E.zoomSync(); E.kick(); } else shCamTo(c.z0, c.c0, SH_CAM.outMs); }
   function shFever() {   // 열 콤보 — 5초 동안 아무 단추나 맞음·점수 두 배 · 우리 개는 꼬리콥터(그림이 없으면 신나서 폴짝)
     var g = E.SHOP.g;
-    var fx = shFxOn() && !E.RM && E.SHOP.pt;
+    var fx = false;   // 12/14 가르시아 "피버 타임에 화면이 뿌예지는 거 없애 줘" — 줌은 캔버스를 CSS로 키워 흐려 보였다: 줌 연출을 끄고 예전처럼 꼬리콥터가 내려앉을 때까지(shFeverCam·shFxBtn은 남겨 둠)
     if (g.mode === 'reg') { rgParty(g); if (g.party && fx) shFeverCam(g, RG_PARTY_MS, true); return; }   // 단골 모드는 꼬리콥터 대신 '다 기억해요' 파티(12/11)
     var pre = fx ? SH_FX.wide + SH_FX.cust : 0;   // 연출이면 꼬리콥터는 2초 뒤에 뜨고 그만큼 피버가 길어짐
     var tail = pre ? SH_FX.host + SH_FX.outMs + SH_FX.after : SH_FEVER_MS;   // 연출이면 꼬리콥터가 뜬 뒤 줌 → 줌아웃 → 2초
@@ -1550,38 +1550,9 @@ window.WalsonCafeShop = function (E) {
       if (g.party && g.party.photoAt && g.t >= g.party.photoAt) rgPartyPhoto(g);
       else if (g.shotAt && g.t >= g.shotAt) { g.shotAt = 0; g.shotLock = true; shSnap(g); }
       else if (!g.shotLock && ((g.combo >= 3 && g.t - g.shotT > 3000) || (!g.shot && g.t > 10000))) { g.shotT = g.t; shSnap(g); }
-      shCapture(g);
     }
   }
   function shSnap(g) { var c = document.createElement('canvas'); c.width = E.canvas.width; c.height = E.canvas.height; c.getContext('2d').drawImage(E.canvas, 0, 0); g.shot = c; }
-  var shCap = null, shCapX = null;
-  function shCapture(g) {   // 짤 — 0.08초마다 가로 360 한 장(위에 작은 시계·점수 띠), 최근 32장 + 피버 순간
-    if (g.t - g.lastCap < 80) return;
-    g.lastCap = g.t;
-    var w = 360, TB = 32, h = Math.round(360 * E.canvas.height / E.canvas.width) + TB;   // TB: 위 띠(시계·콤보·점수) — 그림 위에 겹치면 말풍선·띠 글자와 겹쳐 잘렸다(12/08 가르시아 "피버타임 짤에 맨위 글씨가 겹쳐")
-    if (!shCap || shCap.width !== w || shCap.height !== h) { shCap = document.createElement('canvas'); shCap.width = w; shCap.height = h; shCapX = shCap.getContext('2d'); }   // 12/11 렉 — 읽기 전용 칸(willReadFrequently)이면 큰 방 캔버스를 통째로 읽어 와 줄였다: 그림판(GPU)에서 줄인 뒤 작은 칸만 읽음
-    var x = shCapX, left = Math.max(0, SH_LEN - g.t), fever = g.t < g.feverEnd;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'medium';   // 0.08초마다 — high는 무거움(12/11)
-    var cv = E.SHOP.camV;   // 피버 줌 중 — 화면에 보이는 범위만(캔버스는 넓은 보기 그대로라)
-    if (cv) { var vh = cv.v.w * cv.R.VH / cv.R.VW; x.drawImage(E.canvas, (cv.v.x - cv.v.w / 2 - cv.R.OX) * E.Z, (cv.v.y - vh / 2 - cv.R.OY) * E.Z, cv.v.w * E.Z, vh * E.Z, 0, TB, w, h - TB); }
-    else x.drawImage(E.canvas, 0, TB, w, h - TB);
-    x.fillStyle = '#fffaf3'; x.fillRect(0, 0, w, TB); x.fillStyle = '#e4d6c4'; x.fillRect(0, TB - 1, w, 1);
-    x.font = '900 16px Pretendard, sans-serif'; x.textBaseline = 'middle';
-    var reg = g.mode === 'reg';   // 단골 모드 — 시계 대신 남은 손님
-    x.textAlign = 'left'; x.fillStyle = !reg && left < 5000 ? '#b0453b' : '#2d2620'; var tw = shSvg(x, reg ? 'paw' : 'timer', 21, TB / 2, 18) ? 32 : 12; x.fillText(reg ? String(rgLeft(g)) : (tw > 12 ? '' : '⏱ ') + Math.ceil(left / 1000), tw, TB / 2 + 1);
-    x.textAlign = 'right'; x.fillStyle = '#2d2620'; x.fillText(g.score + '점', w - 12, TB / 2 + 1);
-    if (reg ? fever || g.mcombo >= 2 : g.combo >= 2 || fever) { x.textAlign = 'center'; x.fillStyle = fever ? '#c99a2e' : '#a3466a'; x.fillText(reg ? (fever ? '단골 파티!' : '기억 ' + g.mcombo + '연속') : fever ? '피버! ' + g.combo + ' 콤보' : g.combo + ' 콤보', w / 2, TB / 2 + 1); }
-    var f = x.getImageData(0, 0, w, h);
-    g.ring.push(f); if (g.ring.length > 32) g.ring.shift();
-    if (g.bestLeft > 0 && g.best) {
-      g.best.push(f); g.bestLeft--;
-      if (g.bestKind === 'fever') {   // 나는 동안 계속 담고, 내려앉으면 0.4초 더 담고 끝(꼬리콥터를 못 띄웠으면 피버 끝에서)
-        if (E.copter) g.cpSeen = true;
-        else if (g.cpSeen || (g.t - g.bestT0 > 800 && g.t >= g.feverEnd)) g.bestLeft = Math.min(g.bestLeft, 4);
-      }
-    }
-  }
-
   // ── 화면(위 시계·점수 · 덮개 · 단추 셋 · 결과) ──
   var shHudLast = '';
   function shHud() {
@@ -1766,29 +1737,36 @@ window.WalsonCafeShop = function (E) {
     x.fillStyle = '#6e6054'; x.font = '700 32px Pretendard, sans-serif'; x.fillText(BR.tagline, W2 / 2, 1262);
     return c;
   }
-  function shGif(g) {   // 움직이는 짤 — 피버(또는 콤보) 장면 + 아래 띠(가게 이름·단계 · WALSON 두 줄)
-    var box = E.$('sr-gif'), b0 = g.best && g.best[0];
-    var fr = (g.best || []).filter(function (f) { return b0 && f.width === b0.width && f.height === b0.height; });
-    if (!fr.length || !window.WalsonGif) { box.textContent = '짤을 만들지 못했어요'; g.gifFail = true; shShareFill(g); return; }
-    var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
-    var W2 = b0.width, S0 = b0.height, H2 = S0 + 60, comp = document.createElement('canvas'); comp.width = W2; comp.height = H2;
-    var x = comp.getContext('2d', { willReadFrequently: true }), out = [];
-    var reg = g.mode === 'reg', line = reg ? (g.bestKind === 'fever' ? '단골 파티! 다 기억해요' : '기억 ' + (g.maxMem || 0) + '연속') : g.bestKind === 'fever' ? '피버! 꼬리콥터 출동' : g.maxCombo + ' 콤보 달리는 중';
-    fr.forEach(function (f) {
-      x.putImageData(f, 0, 0);
-      x.fillStyle = '#2d2620'; x.fillRect(0, S0, W2, 60);
-      x.fillStyle = '#ffe58a'; x.font = '900 17px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(shName() + ' ' + (reg ? '단골 ' : '') + g.lv + '단계 · ' + line, W2 / 2, S0 + 19);
-      x.fillStyle = '#fff'; x.font = '800 12px Pretendard, sans-serif'; x.fillText(BR.name + ' · ' + BR.tagline, W2 / 2, S0 + 44);
-      out.push(x.getImageData(0, 0, W2, H2));
-    });
-    var dl = out.map(function () { return 8; }); dl[dl.length - 1] = 80;
-    try {
-      var bytes = WalsonGif.encode(out, { delay: dl }); g.gifBlob = WalsonGif.blob(bytes);
-      var img = new Image(); img.alt = '멍카페 피크타임 짤'; img.src = g.gifUrl = URL.createObjectURL(g.gifBlob);
+  // 짤(12/14 가르시아 "피버 짤이 끊겨 — 평범한 상황을 고화질 전체샷으로"): 판 중 화면을 담지 않고, 끝난 뒤 돌아가는 가게 장면(cafe-loop.js)을
+  //   720×900으로 다시 그림 — 이 판에 온 손님 견종 다섯 · 사장은 우리 개(카툰 견종이면 몸 자세 컷, 사진 캐릭터·역할 옷은 큰 그림 한 장)
+  function shLoopHost() {
+    var id = E.myDogId(), CL = window.WalsonCafeLoop, ds = E.dogSrc[id];
+    if (CL.BREEDS.indexOf(id) >= 0) return Promise.resolve({ host: id });
+    var src = null;
+    if (id === E.PHOTO_ID) { var a = window.WalsonDogArt && WalsonDogArt.load(); src = a && a.png; }
+    else if (id === E.OUTFIT_ID) { var o = window.WalsonDogArt && E.RL && WalsonDogArt.outfits()[E.RL.kind()]; src = o && o.hi; }
+    var low = { hostImg: ds && ds.im, hostK: 1 };
+    return src ? E.loadImg(src).then(function (im) { return im && im.naturalWidth ? { hostImg: im, hostK: 1 } : low; }, function () { return low; }) : Promise.resolve(low);
+  }
+  function shGif(g) {
+    var box = E.$('sr-gif'), CL = window.WalsonCafeLoop;
+    function fail() { box.textContent = '짤을 만들지 못했어요'; g.gifFail = true; if (E.SHOP.coverG === g) shShareFill(g); }
+    if (!CL || !window.WalsonGif || !WalsonGif.stream) return fail();
+    var reg = g.mode === 'reg', seen = {}, guests = [];
+    (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && CL.BREEDS.indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
+    shLoopHost().then(function (h) {
+      if (!h.host && !h.hostImg) h.host = 'poodle';
+      var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 5), size: 'feed' });
+      return L.prepare().then(function (ok) {
+        if (!ok) throw new Error('bg');
+        return L.gif({ width: 720, budget: 20, step: function (i, n) { if (!g.gifBlob) box.textContent = '짤 만드는 중… ' + Math.round(i * 100 / n) + '%'; } });
+      });
+    }).then(function (blob) {
+      g.gifBlob = blob;
+      var img = new Image(); img.alt = '멍카페 짤'; img.src = g.gifUrl = URL.createObjectURL(blob);
       box.textContent = ''; box.className = 'sr-gif'; box.appendChild(img); E.$('sr-gifsave').disabled = false;
-    } catch (e) { box.textContent = '짤을 만들지 못했어요'; g.gifFail = true; }
-    if (E.SHOP.coverG === g) shShareFill(g);
+      if (E.SHOP.coverG === g) shShareFill(g);
+    }, fail);
   }
   function shResult(g) {
     var card = shCard(g); g.card = card;
@@ -2035,7 +2013,7 @@ window.WalsonCafeShop = function (E) {
     var bar = E.el('div', 'shopbar'), back = E.el('a', 'shop-back', SH_BACK ? '‹ 뒤로' : '‹ 아지트'); back.href = SH_BACK || 'azit.html';
     bar.appendChild(back); bar.appendChild(E.el('b', 'shop-t', shName())); var lvb = E.el('span', 'shop-lv', ''); lvb.id = 'sh-lv'; bar.appendChild(lvb);
     var qb = E.el('button', 'shop-quit', '멈춤'); qb.type = 'button'; qb.id = 'sh-quit'; qb.hidden = true; qb.setAttribute('aria-label', '잠깐 멈춤'); bar.appendChild(qb);   // 12/08 그만두기 → 12/11 일시정지(그만두기는 멈춤 창 안에)
-    bar.appendChild(shFxBtn());   // 피버 연출 끄기(12/11)
+    // 피버 연출 켬·끔 단추는 12/14 줌을 끄며 뺌(shFxBtn)
     if (window.WalsonCafeSound) bar.appendChild(WalsonCafeSound.button());   // 소리 끄기 — 이 휴대폰에 기억
     qb.addEventListener('click', shPause);
     var pz = E.el('div', 'shpause'); pz.id = 'sh-pause'; pz.hidden = true; pz.setAttribute('role', 'dialog'); pz.setAttribute('aria-modal', 'true');

@@ -95,27 +95,32 @@
     if (bits > 0) { buf[bn++] = acc & 255; if (bn === 255) flushBlock(); }
     flushBlock(); out.byte(0);
   }
-  function encode(frames, opt) {
-    opt = opt || {};
-    var W = frames[0].width, H = frames[0].height, P = palette(frames), near = mapper(P), out = new Out();
+  // 한 장씩 넣는 길(12/14 멍카페 고화질 짤 — 80장을 다 들고 있지 않게): 색은 미리 그린 몇 장(sample)에서 고름
+  function stream(W, H, sample) {
+    var P = palette(sample), near = mapper(P), out = new Out(), prev = null, N = W * H;
     out.str('GIF89a'); out.word(W); out.word(H);
     out.byte(0xF7); out.byte(0); out.byte(0);   // 전체 팔레트 256색
     for (var i = 0; i < 256; i++) { out.byte(P.pal[i][0]); out.byte(P.pal[i][1]); out.byte(P.pal[i][2]); }
     out.byte(0x21); out.byte(0xFF); out.byte(11); out.str('NETSCAPE2.0'); out.byte(3); out.byte(1); out.word(0); out.byte(0);   // 계속 반복
-    var prev = null, N = W * H;
-    for (var f = 0; f < frames.length; f++) {
-      var d = frames[f].data, idx = new Uint8Array(N);
-      for (var p = 0, q = 0; p < N; p++, q += 4) idx[p] = near(d[q], d[q + 1], d[q + 2]);
-      var px = idx;
-      if (prev) { px = new Uint8Array(N); for (p = 0; p < N; p++) px[p] = idx[p] === prev[p] ? 0 : idx[p]; }
-      var dl = Array.isArray(opt.delay) ? opt.delay[f] : (opt.delay || 8);
-      out.byte(0x21); out.byte(0xF9); out.byte(4); out.byte((1 << 2) | (prev ? 1 : 0)); out.word(dl); out.byte(0); out.byte(0);   // 남겨 두기 · 0번 투명
-      out.byte(0x2C); out.word(0); out.word(0); out.word(W); out.word(H); out.byte(0);
-      lzw(out, px);
-      prev = idx;
-    }
-    out.byte(0x3B);
-    return out.a.slice(0, out.n);
+    return {
+      add: function (frame, dl) {
+        var d = frame.data, idx = new Uint8Array(N);
+        for (var p = 0, q = 0; p < N; p++, q += 4) idx[p] = near(d[q], d[q + 1], d[q + 2]);
+        var px = idx;
+        if (prev) { px = new Uint8Array(N); for (p = 0; p < N; p++) px[p] = idx[p] === prev[p] ? 0 : idx[p]; }
+        out.byte(0x21); out.byte(0xF9); out.byte(4); out.byte((1 << 2) | (prev ? 1 : 0)); out.word(dl || 8); out.byte(0); out.byte(0);   // 남겨 두기 · 0번 투명
+        out.byte(0x2C); out.word(0); out.word(0); out.word(W); out.word(H); out.byte(0);
+        lzw(out, px);
+        prev = idx;
+      },
+      end: function () { out.byte(0x3B); return out.a.slice(0, out.n); }
+    };
   }
-  window.WalsonGif = { encode: encode, blob: function (b) { return new Blob([b], { type: 'image/gif' }); } };
+  function encode(frames, opt) {
+    opt = opt || {};
+    var s = stream(frames[0].width, frames[0].height, frames);
+    for (var f = 0; f < frames.length; f++) s.add(frames[f], Array.isArray(opt.delay) ? opt.delay[f] : (opt.delay || 8));
+    return s.end();
+  }
+  window.WalsonGif = { encode: encode, stream: stream, blob: function (b) { return new Blob([b], { type: 'image/gif' }); } };
 })();
