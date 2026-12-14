@@ -640,14 +640,19 @@
     ITEMS.forEach(function (it, k) {
       if (k >= shown) return;
       var q2 = it.q, s2 = it.s || {}, c = colOf(s2.h), age = t - (FILL0 + (k + 1) * STEP);
-      if (it.kind === 'minor') { drawStar(g, q2.x, q2.y, 1.25 * q2.f, c, .75, -1, t); return; }
+      var lv = !S.liveStar || S.liveStar(s2);   // 12/14 켜고 걸은 별만 빛살 — 적은 별은 은은한 점
+      if (it.kind === 'minor') { drawStar(g, q2.x, q2.y, 1.25 * q2.f, c, lv ? .75 : .55, -1, t); return; }
       var rr = (1.9 + 2.3 * S.starSize(s2.min || 0)) * q2.f * (it.kind === 'extra' ? .92 : 1);
       var pop = !REDUCE && age >= 0 && age < 520 ? 1 + .9 * (1 - age / 520) : 1;
       if (k === LATEST && done) {   // 숨 쉬는 둘레
         var br = .5 + .5 * Math.sin(t / 950);
         g.save(); if (!bright) g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 + .22 * br; g.drawImage(sprite(c), q2.x - rr * 9, q2.y - rr * 9, rr * 18, rr * 18); g.restore();
       }
-      drawStar(g, q2.x, q2.y, rr * pop, c, 1, k, t);
+      if (lv) {   // 켜고 걸은 별 — 늘 옅은 빛무리 한 겹 더(빛살은 깜빡여서 그것만으론 안 보일 때가 있음)
+        g.save(); if (!bright) g.globalCompositeOperation = 'lighter'; g.globalAlpha = .28; g.drawImage(sprite(c), q2.x - rr * 6, q2.y - rr * 6, rr * 12, rr * 12); g.restore();
+        drawStar(g, q2.x, q2.y, rr * pop, c, 1, k, t);
+      }
+      else drawStar(g, q2.x, q2.y, rr * pop * .9, c, .7, -1, t);
       var tapAge = TAP.k === k ? t - TAP.t : 1e9;
       if ((!REDUCE && age >= 0 && age < 900) || tapAge < 2600) {
         var a4 = tapAge < 2600 ? Math.min(1, (2600 - tapAge) / 400) : Math.min(1, (900 - age) / 300), dd = String(s2.date || '').split('-');

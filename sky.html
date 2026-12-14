@@ -392,7 +392,7 @@
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="dog-constellation.js?v=8"></script>
-<script src="walk-stars.js?v=42"></script>
+<script src="walk-stars.js?v=43"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=2"></script>
 <script src="star-memory.js?v=11"></script>
@@ -1416,6 +1416,7 @@ function start3d(renderer) {
       if (earned) {
         const w = md.stars[k];
         size = 8 + 9 * S.starSize(w.min); col = S.todOf(w.h).c.map((v) => v / 255); bright = sleeping ? 0.75 : 1; ray = 1;
+        if (S.liveStar && !S.liveStar(w)) { ray = 0; bright *= 0.72; size *= 0.92; }   // 12/14 켜고 걸은 별만 빛살 — 적은 별은 은은하게
         if (s.eye && done) { col = eyeCol; size *= 1.15; }
         else if (!isMajor(k, GOAL)) { size *= 0.42; bright *= 0.75; ray = 0; }
       }
@@ -1444,7 +1445,7 @@ function start3d(renderer) {
       }
       O.push(p);
       list.push(it && it.min != null
-        ? { p, size: 6 + 5 * S.starSize(it.min), col: S.todOf(it.h).c.map((v) => v / 255), bright: 0.95, phase: rr() * 6.3, ray: it.near != null ? 0 : 1 }
+        ? { p, size: 6 + 5 * S.starSize(it.min), col: S.todOf(it.h).c.map((v) => v / 255), bright: S.liveStar && !S.liveStar(it) ? 0.7 : 0.95, phase: rr() * 6.3, ray: it.near != null || (S.liveStar && !S.liveStar(it)) ? 0 : 1 }
         : { p, size: 6 + rr() * 3, col: [1, 0.94, 0.8], bright: 0.9, phase: rr() * 6.3 });
     }
     // 새 길 별가루(12/09 walk-merit.js) — 처음 걸어 본 길이 있던 산책 별 둘레에 옅은 금빛 점 넷

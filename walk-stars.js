@@ -100,6 +100,8 @@
     });
     return r;
   }
+  // 켜고 걸은 별인가(12/14 가르시아 "켜고 걸은 별만 빛나게") — 다녀와서 적은 산책(별로 올린 것도)은 빛살 없이 은은한 점
+  function liveStar(x) { var w = x && x.walk ? x.walk : x; return !(w && w.logged === 'after'); }
   function starWalk(w, cfg, walks) {
     if (!countable(w)) return false;
     if (w.rescued) return true;   // 별로 올린 산책(구제 — 아래 rescue)
@@ -605,6 +607,10 @@
         if (!onShape && all[i].near != null) L = { r: L.r * 0.62, c: L.c };   // 그날 점 옆 작은 별
         else if (!onShape) flare = Math.max(flare, 0.4);
         var twk = 0.88 + 0.12 * Math.sin(now / 900 * (0.8 + (i % 5) * 0.23) + i * 1.7);
+        if (all[i].walk) {   // 12/14 켜고 걸은 별만 빛살 — 적은 별은 은은하게(새로 뜨는 순간 번쩍임은 그대로)
+          if (liveStar(all[i])) flare = Math.max(flare, 0.2 + 0.08 * Math.sin(now / 1100 + i));
+          else { if (i !== fi) flare = 0; twk *= 0.78; }
+        }
         drawStar(g, p.x, p.y, L.r * sc, L.c, twk, flare);
         // 내가 문장을 고쳤거나 한 줄을 남긴 별 — 분홍 테(별 기억 카드)
         if (st.marked && st.marked[i] && i !== fi) { g.strokeStyle = 'hsla(330, 100%, 80%, 0.85)'; g.lineWidth = 1.2 * unit; g.beginPath(); g.arc(p.x, p.y, L.r + 3.5 * unit, 0, 7); g.stroke(); }
@@ -949,7 +955,7 @@
     return c;
   }
 
-  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
+  window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, liveStar: liveStar, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
