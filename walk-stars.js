@@ -267,7 +267,7 @@
   function ownSky() { return !window.SKYREC || window.SKYREC.mine !== false; }
   // 12/14 가르시아 "저거 산책탭에도 반영해"(12월 별자리 시안의 윤곽 따라가는 선) — 별은 윤곽 위(14) + 눈,
   //   별 사이 선은 윤곽 점(c)을 그대로 따라감(shapePaths). 견종은 시안 [점 편집]으로 고친 자리(constellation-edit-data.js 'walk:견종')를 얹음
-  var SHAPE_MEMO = {};
+  var SHAPE_MEMO = {}, SHRINK = 0.9;
   function outlineShape(id, src, edit) {
     var c = src.c, k = src.k.slice(), pts = src.pts.map(function (p) { return [p[0], p[1]]; }), K = k.length, eyeJ = pts.length - 1;
     if (edit && src.m) {
@@ -279,14 +279,18 @@
         else pts[j] = [x, y];
       });
     }
+    // 12/14 가르시아 "윤곽은 윤곽대로 두고 90퍼센트로 축소해서 지점들을 찍고 곡선 말고 직선으로 둘러서 연결": 윤곽 별을 윤곽 한가운데(넓이 중심) 쪽으로
+    //   SHRINK만큼 당겨 빛나는 윤곽 안쪽에 찍고, 별 사이는 곧은 선(paths는 모두 null — 선 그리는 곳은 곧게, 윤곽 그림은 그대로)
+    var A = 0, cx = 0, cy = 0;
+    for (var i0 = 0; i0 < c.length; i0++) { var p0 = c[i0], p1 = c[(i0 + 1) % c.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; A += cr; cx += (p0[0] + p1[0]) * cr; cy += (p0[1] + p1[1]) * cr; }
+    if (Math.abs(A) > 1e-6) { cx /= 3 * A; cy /= 3 * A; } else { cx = 0; cy = 0; c.forEach(function (q) { cx += q[0] / c.length; cy += q[1] / c.length; }); }
+    for (var j0 = 0; j0 < K; j0++) pts[j0] = [cx + (pts[j0][0] - cx) * SHRINK, cy + (pts[j0][1] - cy) * SHRINK];
     var names = [], edges = [], paths = [];
     for (var j = 0; j < K; j++) names.push('o' + j);
     names.push('eye');
     for (j = 0; j < K; j++) {
       edges.push([j, (j + 1) % K]);
-      var a0 = k[j], b0 = k[(j + 1) % K], n0 = c.length, len = (b0 - a0 + n0) % n0, pl = [];
-      for (var t = 0; t <= len; t++) pl.push(c[(a0 + t) % n0]);
-      paths.push(pl);
+      paths.push(null);
     }
     // 눈 = 가장 가까운 윤곽 별과 곧게
     var be = 0, bd2 = 1e18; for (j = 0; j < K; j++) { var dd = Math.hypot(pts[j][0] - pts[eyeJ][0], pts[j][1] - pts[eyeJ][1]); if (dd < bd2) { bd2 = dd; be = j; } }

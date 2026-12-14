@@ -618,7 +618,7 @@
     }
     // 완성하면 눈이 반짝 + 이름표
     if (full && done) {
-      [13, 14].forEach(function (j, i) { if (!Q[j]) return; var e1 = .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
+      P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
       var ly = -1; Q.forEach(function (q2) { ly = Math.max(ly, q2.y); });
       var la = REVEAL && !REDUCE ? sm((t - FILL_END - 900) / 900) : 1;
       if (la > 0) {
