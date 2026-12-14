@@ -365,14 +365,14 @@
   //   열두 달이면 처음으로. 그 전 달은 모두 산책 가자. 산책 가자가 아닌 달은 견종 카툰 동작 컷(물건은 소품 그림)을 휴대폰에서 재서(dog-constellation.js themed),
   //   아직 안 쟀으면 그 화면은 산책 가자 모양으로 대신하고 조금 뒤 재 둠(이번 달·다음 달은 미리). 사진으로 그린 우리 개는 산책 가자 달만 우리 개 그림
   var THEME_START = 2026 * 12 + 11;   // 2026-12
-  // 12/14 상반신으로 바꾸며(가르시아 "3x3에서 상반신으로 활용하기 좋은 사진 골라내서 · 얼굴 위주로") 얼굴 정면이 잘 잡히는 셋 + 물건 둘, 다섯 달마다 처음으로
-  //   (산책 가자 = 앉은 정면 얼굴 · 뺀 서기·놀자·쿨쿨·킁킁·폴짝·배 보여 주기·꼬리콥터는 옆 얼굴·묻힌 얼굴·온몸 동작 — dog-constellation.js POSE)
-  var THEMES = ['walk', 'beg', 'lie', 'bone', 'house'];
-  var THEME_NAME = { walk: '산책 가자', beg: '손 주세요', lie: '엎드려', bone: '뼈다귀', house: '개집' };
+  // 12/14 상반신으로 바꾸며(가르시아 "3x3에서 상반신으로 활용하기 좋은 사진 골라내서 · 얼굴 위주로") 얼굴이 잘 보이는 다섯 + 물건 둘, 일곱 달마다 처음으로
+  //   (첫 달은 정면 얼굴 앉아 · 서기·놀자는 옆 얼굴이라 정해 둔 네모만 봄 · 뺀 쿨쿨·킁킁·폴짝·배 보여 주기·꼬리콥터는 얼굴이 묻히거나 온몸 동작 — dog-constellation.js POSE)
+  var THEMES = ['sit', 'walk', 'beg', 'bow', 'lie', 'bone', 'house'];
+  var THEME_NAME = { sit: '앉아', walk: '산책 가자', beg: '손 주세요', bow: '놀자!', lie: '엎드려', bone: '뼈다귀', house: '개집' };
   function themeOf(ym) {
     ym = ym || ymOf(new Date());
     var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 - THEME_START;
-    return n < 0 ? 'walk' : THEMES[n % THEMES.length];
+    return n < 0 ? 'sit' : THEMES[n % THEMES.length];
   }
   // 그 달 별 수 고정(12/14 가르시아 "그 달 별 수 고정해줘"): 내 하늘에서 그 달에 걸은 날이 생기고 모양이 다 정해진 첫 순간의 별 수를
   //   이 휴대폰에 적어 두고(walson_star_goal {달: 수}), 그 뒤로 그림이 바뀌거나(우리 개 그림·견종·[점 편집]) 늦게 재도 별 수는 그대로 —
@@ -384,11 +384,11 @@
   function memoShape(key, src, edit, want) { var mk = key + '#' + (want || 0) + (src.open ? 'b' : ''); return SHAPE_MEMO[mk] || (SHAPE_MEMO[mk] = outlineShape(key, src, edit, want)); }
   function newShape(id, ym) {
     var th = themeOf(ym), want = frozenOf(ym || ymOf(new Date()), id), fin = true;
-    // 사진으로 그린 우리 개는 산책 가자 달에 그 그림(상반신), 나머지는 견종 카툰 컷 상반신 — 손으로 고친 [점 편집]은 옛 온몸 모양 것이라 상반신엔 안 씀
+    // 사진으로 그린 우리 개는 앉아(정면 얼굴) 달에 그 정면 그림(상반신), 나머지는 견종 카툰 컷 상반신 — 손으로 고친 [점 편집]은 옛 온몸 모양 것이라 상반신엔 안 씀
     var art = false; try { var a0 = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); art = !!(a0 && a0.hi) && id === dogId() && ownSky(); } catch (e) {}
-    if (!(th === 'walk' && art) && window.WalsonDogStars && WalsonDogStars.themed) {
+    if (!(th === 'sit' && art) && window.WalsonDogStars && WalsonDogStars.themed) {
       var key = WalsonDogStars.themeKey(th, id), t = WalsonDogStars.themed(key);
-      if (t) return memoShape('t:' + key, t, t.open ? null : (window.WALSON_CONST_EDIT || {})[key], want);
+      if (t) return memoShape('t:' + key + (t.bk ? '@' + t.bk : ''), t, t.open ? null : (window.WALSON_CONST_EDIT || {})[key], want);
       fin = false;   // 아직 안 잼 — 예전 산책 가자 모양으로 대신(이 수로는 고정하지 않음)
     }
     var out = null;
