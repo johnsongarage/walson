@@ -211,13 +211,16 @@ window.WalsonCafeShop = function (E) {
     if (happy && E.SHOP.g && E.SHOP.g.on && c.ate != null && !c.lap) (E.SHOP.g.fans = E.SHOP.g.fans || []).push({ b: c.b, m: c.ate, sp: c.sp, rg: c.rg && c.rg.id, nm: c.rg && c.rg.nm, fast: !!c.qk });   // 미식 평 후보(12/11 — cafe-review.js)
     c.st = 'out'; c.s = -1; c.happy = happy; c.outT = E.nowSec();
     var d0 = E.SHOP.pt.door; c.ti = d0.i; c.tj = d0.j; c.vmax = happy === false ? 34 : 28; c.fast = happy === false;
-    if (!c.ent || c.al <= 0) c.gone = true;
+    if (!c.ent || c.al <= 0) { c.gone = true; return; }
+    // 12/14 지쳐서 나가는 손님은 그 자리에서 0.8초 으르렁(으르렁 컷 — azit.html jobCut growlT) 뒤 문으로. 피버(조용히)엔 안 함
+    if (happy === false && !shQuiet()) { c.ti = c.i; c.tj = c.j; c.growlT = E.nowSec() + 0.8; c.flip = E.SHOP.barX < E.P(c.i, c.j).x - 4; }
   }
   function shCustTick(dt) {
     var d0 = E.SHOP.pt.door;
     E.SHOP.dogs = E.SHOP.dogs.filter(function (c) {
       if (c.gone) return false;
       if (c.st === 'out') {   // 문 앞 다섯 칸부터 흐려지며 나감
+        if (c.growlT) { if (E.nowSec() < c.growlT) return true; c.growlT = 0; c.ti = d0.i; c.tj = d0.j; }   // 으르렁 다 하고 나감
         var di = c.i - d0.i, dj = c.j - d0.j, ds = Math.sqrt(di * di + dj * dj);
         if (ds < 5) c.al = Math.min(c.al, ds / 5);
         if (ds < 0.6 || c.al <= 0.03) { if (E.reactDog === c) E.hideReact(); return false; }
@@ -1638,6 +1641,19 @@ window.WalsonCafeShop = function (E) {
       nb.style.borderColor = d.col; nb.appendChild(nf); nb.appendChild(nt); sp.appendChild(nb);
     }
   }
+  function shGrowlFace(b, sz) {   // 12/14 놓친 손님 얼굴은 으르렁 얼굴 — 몸 자세 판 으르렁 컷 머리(부착 자리 표 dog-anchor-data.js '견종/growl'), 없으면 앉은 그림 얼굴
+    var A = window.WALSON_ANCHORS && window.WALSON_ANCHORS[b + '/growl'];
+    if (!A) return shFace(b, sz);
+    var c = shFace(b, sz), im = new Image();
+    im.onload = function () {
+      var w0 = im.naturalWidth, h0 = im.naturalHeight, x = c.getContext('2d');
+      var side = Math.min(w0, h0, A.hw * w0 * 1.15), cx = (A.fx != null ? A.fx : A.hx) * w0, cy = A.hy * h0 + side * 0.46;
+      x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = true;
+      x.drawImage(im, Math.max(0, Math.min(w0 - side, cx - side / 2)), Math.max(0, Math.min(h0 - side, cy - side / 2)), side, side, 0, 0, c.width, c.height);
+    };
+    im.src = 'icons/soft/' + b + '/pose9/growl.webp?v=' + ((E.AZ && E.AZ.DEX_V) || 1);
+    return c;
+  }
   function shFace(b, sz) {   // 손님 얼굴 동그라미(견종 그림 머리 쪽을 잘라) — 놓친 손님(12/09)
     var c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(sz * k); c.style.width = c.style.height = sz + 'px';
     var src = E.dogSrc[b] && E.dogSrc[b].im, hd = E.heads[b];
@@ -1672,7 +1688,7 @@ window.WalsonCafeShop = function (E) {
     L.slice(0, 8).forEach(function (d) {
       var it = E.el('span', 'sx-face'), dz = E.AZ.byId(E.AZ.DOGS, d.b);
       it.title = (dz ? dz.breed : '손님') + ' — 기다리다 갔어요'; it.setAttribute('aria-label', it.title);
-      it.appendChild(shFace(d.b, 40));
+      it.appendChild(shGrowlFace(d.b, 40));   // 12/14 으르렁 얼굴
       var m = SH_MENU[d.want[0]]; if (m) { var im = new Image(); im.alt = ''; im.className = 'sx-want'; im.src = 'icons/soft/shop/' + m.img + '.webp'; it.appendChild(im); }
       fs.appendChild(it);
     });
