@@ -550,7 +550,7 @@
       if (!(lit[e[0]] && lit[e[1]])) return;
       if (bright) { g.strokeStyle = 'rgba(24,44,104,.2)'; g.lineWidth = 2.6; line(i); }   // 밝은 하늘 — 남색 밑줄
       g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .1 : .1) + ')'; g.lineWidth = borum ? 5.5 : 4.5; line(i);
-      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : PATHS ? .8 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : PATHS ? 1.4 : 1; line(i);   // 윤곽 따라가는 선은 빛나는 윤곽 위라 더 또렷하게
+      g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : PATHS ? .5 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : PATHS ? 1.1 : 1; line(i);   // 12/14 곡선은 은은하게(.8·1.4에서 낮춤)
     });
     // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
     var runs = [], cur = null;

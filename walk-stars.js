@@ -280,7 +280,7 @@
       });
     }
     // 12/14 가르시아 "윤곽은 윤곽대로 두고 90퍼센트로 축소해서 지점들을 찍고 곡선 말고 직선으로 둘러서 연결": 윤곽 별을 윤곽 한가운데(넓이 중심) 쪽으로
-    //   SHRINK만큼 당겨 빛나는 윤곽 안쪽에 찍고, 별 사이는 곧은 선(paths는 모두 null — 선 그리는 곳은 곧게, 윤곽 그림은 그대로)
+    //   SHRINK만큼 당겨 빛나는 윤곽 안쪽에 찍음(윤곽 그림은 그대로) — 별 사이 선은 아래 곡선(같은 날 곧은 선 번복)
     var A = 0, cx = 0, cy = 0;
     for (var i0 = 0; i0 < c.length; i0++) { var p0 = c[i0], p1 = c[(i0 + 1) % c.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; A += cr; cx += (p0[0] + p1[0]) * cr; cy += (p0[1] + p1[1]) * cr; }
     if (Math.abs(A) > 1e-6) { cx /= 3 * A; cy /= 3 * A; } else { cx = 0; cy = 0; c.forEach(function (q) { cx += q[0] / c.length; cy += q[1] / c.length; }); }
@@ -288,9 +288,21 @@
     var names = [], edges = [], paths = [];
     for (var j = 0; j < K; j++) names.push('o' + j);
     names.push('eye');
+    // 12/14 가르시아 "사용자 사진이면 뼈대는 엉성해질 수 있어 — 테두리를 곡선으로 은은하게 연결하는 게 타협안": 별 사이를 부드러운 곡선으로 —
+    //   윤곽 굴곡을 다 따라가지 않고 별만 매끄럽게 지나감. 은은함은 그리는 곳의 선 밝기(산책 탭 CURVE_A)
+    //   구심 캣멀롬(별 간격이 고르지 않아도 휘어 나가거나 꼬이지 않음)
+    var crc = function (P0, P1, P2, P3, t) {
+      var d = function (a, b) { return Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-4, 0.5); };
+      var t0 = 0, t1 = t0 + d(P0, P1), t2 = t1 + d(P1, P2), t3 = t2 + d(P2, P3), u = t1 + (t2 - t1) * t;
+      var L = function (A, B, ta, tb) { var w = (u - ta) / (tb - ta); return [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w]; };
+      var A1 = L(P0, P1, t0, t1), A2 = L(P1, P2, t1, t2), A3 = L(P2, P3, t2, t3), B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3);
+      return L(B1, B2, t1, t2);
+    };
     for (j = 0; j < K; j++) {
       edges.push([j, (j + 1) % K]);
-      paths.push(null);
+      var q0 = pts[(j - 1 + K) % K], q1 = pts[j], q2 = pts[(j + 1) % K], q3 = pts[(j + 2) % K], pl = [];
+      for (var s2 = 0; s2 <= 10; s2++) pl.push(crc(q0, q1, q2, q3, s2 / 10));
+      paths.push(pl);
     }
     // 눈 = 가장 가까운 윤곽 별과 곧게
     var be = 0, bd2 = 1e18; for (j = 0; j < K; j++) { var dd = Math.hypot(pts[j][0] - pts[eyeJ][0], pts[j][1] - pts[eyeJ][1]); if (dd < bd2) { bd2 = dd; be = j; } }
