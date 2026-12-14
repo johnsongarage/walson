@@ -35,6 +35,7 @@
   //   별자리는 그림 위쪽 하늘에 작게. 그림 네 장뿐이라 시간대는 셋으로 모음(해 뜰 무렵·낮·노을 전 = 낮, 해 질 녘·어스름 = 해 질 녘, 밤), 흐림·비·눈은 받아 둔 날씨로 낮에만.
   //   ?scene=0이면 12/12 하늘 화면 그대로.
   var SCENE = !/[?&]scene=0\b/.test(location.search);
+  var CLOUD = (function () { try { var q = location.search.match(/[?&]cloud=([01])\b/); if (q) sessionStorage.setItem('walson_scene_cloud', q[1]); return SCENE && sessionStorage.getItem('walson_scene_cloud') !== '0'; } catch (e) { return false; } })();
   // 12/14 가르시아 "별자리 온오프로 하고 하늘에 지금의 1/3 크기로" — 풍경 하늘에 작은 별자리, 오른쪽 위 [별자리] 단추로 켜고 끔(이 휴대폰 walson_scene_con, 처음은 켬)
   var CON_ON = true; try { CON_ON = localStorage.getItem('walson_scene_con') !== '0'; } catch (e) { /* 켬 */ }
   var CALM = SCENE;   // 12/14 가르시아 "별자리는 희미하게 · 너무 반짝거리는 거 별로" — 풍경에선 별자리를 옅게, 반짝임·빛살·흐르는 빛·숨쉬기·별무리 없이 가만히
@@ -133,6 +134,9 @@
     '.wsh-grip i{font-style:normal;transition:transform .3s;}.wsh-dr.open .wsh-grip i{transform:rotate(180deg);}' +
     // 야외 풍경 — 넓은 화면은 그림을 높이에 맞추고 양옆은 같은 그림을 흐리게(그대로 덮으면 가로에 맞춰 키워 보도블록만 보임)
     '.wsh-bg,.wsh-bgb{position:absolute;inset:0;background-repeat:no-repeat;background-position:center bottom;background-size:cover;pointer-events:none;}' +
+    '.wsh-cl{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.wsh-cl canvas{position:absolute;left:0;opacity:.78;animation:wshCl linear infinite;transform:translateY(-50%);}' +
+    '@keyframes wshCl{from{transform:translate(-110%,-50%)}to{transform:translate(100vw,-50%)}}' +
+    '.wsh.scene:not(.day) .wsh-cl{display:none;}@media (prefers-reduced-motion:reduce){.wsh-cl canvas{animation:none;left:12%;}.wsh-cl canvas.wsh-cl1{left:58%;}}' +
     '.wsh-bgb{display:none;filter:blur(18px) brightness(.9);transform:scale(1.08);}' +
     '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
     '.wsh-dog{position:absolute;left:7vw;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 14px);pointer-events:none;}' +   // 12/14 가르시아 "강아지를 약간 오른쪽으로 · 요일 빼고 그 높이에 다시" — 버튼 판 위로 귀·머리만
@@ -174,6 +178,7 @@
     hero.classList.add('scene', ph);
     sceneBgb = document.createElement('div'); sceneBgb.className = 'wsh-bgb'; hero.appendChild(sceneBgb);
     sceneBg = document.createElement('div'); sceneBg.className = 'wsh-bg'; hero.appendChild(sceneBg);
+    if (CLOUD) hero.appendChild(sceneClouds());
   }
   if (CALM) cv.style.opacity = '.5';   // 풍경 위 별자리는 희미하게
   hero.appendChild(cv);
@@ -181,7 +186,8 @@
     var conBtn = document.createElement('button'); conBtn.type = 'button'; conBtn.className = 'wsh-con';
     var conPaint = function () { conBtn.classList.toggle('off', !CON_ON); conBtn.setAttribute('aria-pressed', String(CON_ON)); conBtn.innerHTML = '<i aria-hidden="true">✦</i>별자리 ' + (CON_ON ? '켬' : '끔'); };
     conBtn.addEventListener('click', function (e) { e.stopPropagation(); CON_ON = !CON_ON; try { localStorage.setItem('walson_scene_con', CON_ON ? '1' : '0'); } catch (e2) { /* 이번만 */ } conPaint(); kick(); });
-    conPaint(); hero.appendChild(conBtn);
+    conPaint();   // 12/14 가르시아 "별자리 켬은 설정에 숨겨줘" — 버튼은 화면에 안 붙이고 톱니 판(index.html toggles)이 WalsonSceneCon으로 켜고 끔
+    window.WalsonSceneCon = { get: function () { return CON_ON; }, set: function (on) { CON_ON = !!on; try { localStorage.setItem('walson_scene_con', CON_ON ? '1' : '0'); } catch (e2) { /* 이번만 */ } conPaint(); kick(); } };
   }
   if (SCENE) { sceneDog = document.createElement('div'); sceneDog.className = 'wsh-dog'; sceneDog.setAttribute('aria-hidden', 'true'); hero.appendChild(sceneDog); }
   hero.appendChild(who);
@@ -198,7 +204,7 @@
     '<small>5분 넘게 걸은 날마다 별이 하나씩 켜져요</small>';
   hero.appendChild(bal); hero.appendChild(tip);
   // 발바닥 별 한 줄(12/13 가르시아 "하늘 + [산책] 한 줄" — paw-stars.js): 달이 바뀌어도 이어서 채우는 발바닥, 누르면 하늘에서 그쪽을 올려다봄
-  if (window.WalsonPaw) {
+  if (window.WalsonPaw && !SCENE) {   // 풍경에선 발바닥 별 줄을 뺌(12/14 가르시아 "발바닥별 텍스트는 제거")
     var pst = WalsonPaw.state(), pawA = document.createElement('a');
     pawA.className = 'wsh-paw'; pawA.href = 'sky.html?paw=1';
     pawA.setAttribute('aria-label', '발바닥 별 ' + pst.cur + ' / ' + pst.total + (pst.round ? ', ' + pst.round + '개 완성' : '') + ' — 하늘에서 보기');
@@ -468,7 +474,7 @@
     var sd = k < 0 ? frac(x * .0137 + y * .0091) * 50 : k * 7.31 + 3.7, night = !!sk.dark;
     var sc = REDUCE || CALM ? 1 : .8 + .2 * Math.sin(t / (210 + frac(sd) * 180) + sd) * Math.sin(t / (530 + frac(sd * 3) * 300) + sd * 2);
     if (!night) r *= 1.2;
-    var D = r * 14, el = REDUCE || CALM ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);
+    var D = r * (CALM ? 8 : 14), el = REDUCE || CALM ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);   // 풍경은 빛무리를 좁게(12/14 "너무 밝게 빛나서 뭉개져 보여")
     if (!night && r >= 1) {   // 밝은 하늘 — 별 밑 옅은 남색 그늘로 또렷하게
       var sh = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
       sh.addColorStop(0, 'rgba(24,44,104,' + (.3 * a).toFixed(3) + ')'); sh.addColorStop(1, 'rgba(24,44,104,0)');
@@ -476,7 +482,7 @@
     }
     g.save(); if (night) g.globalCompositeOperation = 'lighter';
     g.translate(x, y); g.rotate(sd + (CALM ? 0 : t / 9000)); g.scale(el, 1 / el);
-    g.globalAlpha = Math.min(1, a * sc); g.drawImage(sprite(c, !night), -D / 2, -D / 2, D, D);
+    g.globalAlpha = Math.min(1, a * sc * (CALM ? .75 : 1)); g.drawImage(sprite(c, !night), -D / 2, -D / 2, D, D);
     g.restore();
     if (k < 0 || r < 1.6 || CALM) return;
     g.save(); if (night) g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -523,11 +529,12 @@
     if (SCENE) {} else if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
     if (ph === 'golden' || ph === 'sunset' || ph === 'dawn') { var gl = g.createRadialGradient(W * .3, H * .78, 0, W * .3, H * .78, 260); gl.addColorStop(0, ph === 'dawn' ? 'rgba(255,192,146,.55)' : 'rgba(255,170,100,.55)'); gl.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
     // 풍경 별자리 한 바퀴(12/14 가르시아 "형상 한 번 → 내 별을 점으로 → 선으로 이어졌다 → 반복 · 가만히 두면 좌우로 · 느리게" → 같은 날 "그림과 별이 겹쳐서 같이 바뀌는 방식")
-    // 0~5초 그림 · 5~8초 그림 위로 별이 하나둘 떠오르며 그림이 옅어짐 · 8~13초 선이 차례로 이어짐 · ~19초 머묾 · 19~23초 별·선이 옅어지며 그림이 다시 · ~26초 그림
+    // 0~5초 그림 · 5~8초 그림 위로 별이 하나둘 떠오르며 그림이 옅어짐 · 8~13초 선이 차례로 이어짐 · 15~19초 선이 거꾸로 걷힘 · 19~23초 별이 옅어지며 그림이 다시 · ~26초 그림
     var CYC = CALM && !REDUCE, cs = CYC ? (t % 26000) / 1000 : 0, FIG_LOW = .15;
     var cFig = !CYC ? 1 : cs < 5 ? 1 : cs < 8 ? 1 - (1 - FIG_LOW) * sm((cs - 5) / 3) : cs < 19 ? FIG_LOW : cs < 23 ? FIG_LOW + (1 - FIG_LOW) * sm((cs - 19) / 4) : 1;
     var cDot = !CYC ? 1 : cs < 5 ? 0 : cs < 19 ? 1 : cs < 23 ? 1 - sm((cs - 19) / 4) : 0;
-    var cLine = CYC ? Math.max(0, Math.min(1, (cs - 8) / 5)) : 1;
+    // 선은 켜진 별(내가 걸은 데)까지만 차례로 이어지고, 잠깐 머문 뒤 끝에서부터 거꾸로 한 번 걷힘(12/14 가르시아 "내가 그린 지점까지만 오고 역주행 한번")
+    var cLine = !CYC ? 1 : cs < 8 ? 0 : cs < 13 ? sm((cs - 8) / 5) : cs < 15 ? 1 : cs < 19 ? 1 - sm((cs - 15) / 4) : 0;
     var cStar = function (k, n) { return !CYC || cs >= 19 ? 1 : sm((cs - 5 - 2.2 * k / Math.max(1, n)) / .8); };   // 별 하나씩 떠오름
     var yaw = (REDUCE ? .2 : CALM ? Math.sin(t / 15000) * .55 : Math.sin(t / 6500) * .45) + DRAG.yaw;
     if (sk.star > .6 && !SCENE) BG.forEach(function (b) {
@@ -546,7 +553,7 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
-    if (SCENE) { scl /= 3; cx = W * .73; }   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
+    if (SCENE) { scl /= 3; cx = W * .73; cy = Math.max(top - 40, 86) + (bot - top) * .3; }   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
@@ -727,6 +734,29 @@
 
   // ── 야외 풍경 그림·우리 개 ──
   var SV = 1;
+  // 맑은 낮 하늘 구름(12/14 가르시아 "낮 하늘에 구름 시험으로" → "모두에게 켜줘" — ?cloud=0이면 이 탭 세션 동안 끔)
+  // 그림 없이 앱이 그린 옅은 뭉게구름 둘, 건물 위 하늘 아래쪽을 1~2분에 한 번 천천히 지나감 — 맑은 낮(.day)에만
+  function sceneClouds() {
+    var box = document.createElement('div'); box.className = 'wsh-cl'; box.setAttribute('aria-hidden', 'true');
+    [[0, 200, 30, 150, -40], [1, 140, 36, 210, -150]].forEach(function (c) {
+      var W2 = c[1], H2 = Math.round(W2 * .42), k = 2, cv2 = document.createElement('canvas'); cv2.width = W2 * k; cv2.height = H2 * k;
+      var x = cv2.getContext('2d'); x.scale(k, k);
+      var seed = c[0] * 7 + 3, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      var base = H2 * .86, puffs = [[.2, .21], [.36, .33], [.55, .29], [.72, .22], [.86, .15]].map(function (p) { return [p[0] * W2 + (rnd() - .5) * 8, base - p[1] * H2 * (0.9 + rnd() * .2), p[1] * H2 * (1 + rnd() * .15)]; });   // 맨 위 뭉치도 판 안에(잘리지 않게)
+      x.filter = 'blur(1.2px)'; x.fillStyle = '#ffffff';
+      puffs.forEach(function (p) { x.beginPath(); x.arc(p[0], p[1] + p[2] * .25, p[2], 0, 7); x.fill(); });
+      x.beginPath(); x.ellipse(W2 * .52, base - 4, W2 * .42, H2 * .16, 0, 0, 7); x.fill();
+      x.globalCompositeOperation = 'destination-in';   // 밑은 평평하되 끝은 부드럽게 옅어짐
+      var fm = x.createLinearGradient(0, base - 10, 0, base + 3); fm.addColorStop(0, '#000'); fm.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = fm; x.fillRect(0, 0, W2, H2); x.globalCompositeOperation = 'source-over';
+      x.filter = 'none'; x.globalCompositeOperation = 'source-atop';
+      var gr = x.createLinearGradient(0, base - H2 * .5, 0, base); gr.addColorStop(0, 'rgba(206,224,240,0)'); gr.addColorStop(1, 'rgba(178,202,226,.6)');
+      x.fillStyle = gr; x.fillRect(0, 0, W2, H2);
+      cv2.className = 'wsh-cl' + c[0]; cv2.style.cssText = 'width:' + W2 + 'px;height:' + H2 + 'px;top:' + c[2] + '%;animation-duration:' + c[3] + 's;animation-delay:' + c[4] + 's;';
+      box.appendChild(cv2);
+    });
+    return box;
+  }
   function sceneSet(kind) {
     if (!SCENE) return;
     var name = ph === 'day' && /^(cloudy|rain|snow)$/.test(kind || '') ? 'cloudy' : ph;
