@@ -29,6 +29,8 @@
   var MENU = ['latte', 'pie', 'puccino', 'americano'];
   // 몸 자세 컷 높이(azit.html SOFT_PH와 같은 값 — [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠, 엎드림, 응가]) — 컷마다 그릴 키를 서기에 맞춰 비율로
   var PH = { beagle: [415,437,415,393,365,388,238,391,400], bedlington: [439,436,407,351,319,366,249,388,410], bichon: [422,475,370,430,351,385,251,397,401], chihuahua: [494,506,399,471,370,450,308,452,480], corgi: [503,566,472,498,315,475,291,486,472], dachs: [433,547,438,448,301,411,245,418,409], frenchie: [566,620,459,555,365,556,364,514,555], golden: [498,528,478,483,452,456,297,440,496], husky: [538,565,474,490,348,478,319,466,492], jindo: [552,576,487,490,496,476,301,489,510], maltese: [560,599,530,388,512,532,365,503,545], pom: [531,545,487,514,488,478,347,462,507], poodle: [260,285,232,237,221,228,150,230,245], schnauzer: [538,569,462,474,456,478,314,484,505], shiba: [551,572,469,480,486,486,288,475,523], spitz: [534,555,480,529,475,484,310,465,494], sheltie: [548,582,540,484,397,469,304,447,496], greyhound: [566,558,531,443,407,499,280,474,519], shihtzu: [411,435,393,361,377,380,247,387,388], minpin: [631,625,480,477,393,609,405,529,594], yorkie: [538,565,451,513,420,445,342,446,516], cocker: [504,552,469,380,424,454,303,465,488], bordercollie: [532,550,500,481,333,476,331,469,510], chihuahua_long: [474,518,410,524,389,443,311,418,470], maltipoo: [544,566,466,519,449,502,332,476,530] };
+  // 잠 컷은 견종마다 머리 방향이 다름 — 머리가 왼쪽인 견종(나머지는 오른쪽 = 카운터 쪽)
+  var SLEEP_L = { chihuahua: 1, chihuahua_long: 1, maltipoo: 1, spitz: 1 };
   var PN = { stand: 0, beg: 1, bow: 2, sniff: 4, growl: 5, sleep: 6 };
   function cutK(b, cut) { var r = PH[b], i = PN[cut]; return r && i != null ? r[i] / r[0] : ({ beg: 1.1, bow: 0.9, sniff: 0.8, growl: 0.95, sleep: 0.6 })[cut] || 1; }
 
@@ -284,7 +286,7 @@
       gs.forEach(function (s) {
         var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr] || IM[s.b + '/one'], one = !IM[s.b + '/w' + fr];
         var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5), sq = 1, dh = h, flip = s.flip, pose = '';
-        if (s.sleep && IM[s.b + '/sleep']) { im = IM[s.b + '/sleep']; dh = h * cutK(s.b, 'sleep'); flip = false; pose = 'sleep'; }   // 쿨쿨 — 엎드려 웅크린 컷
+        if (s.sleep && IM[s.b + '/sleep']) { im = IM[s.b + '/sleep']; dh = h * cutK(s.b, 'sleep'); flip = !!SLEEP_L[s.b]; pose = 'sleep'; }   // 쿨쿨 — 엎드려 웅크린 컷
         else if (s.cheer != null && IM[s.b + '/beg']) { im = IM[s.b + '/beg']; dh = h * cutK(s.b, 'beg'); flip = false; pose = 'beg'; }   // 신나서 두 발
         else if (s.pose && !s.moving && IM[s.b + '/' + s.pose]) { im = IM[s.b + '/' + s.pose]; dh = s.pose === 'dex' ? h * 1.02 : h * cutK(s.b, s.pose); flip = false; pose = s.pose; }   // 서기·킁킁·놀자·으르렁·앉아 웃기
         if (s.sleep) { bob = 0; sq = 1 + Math.sin(s.walkT * 3.2) * 0.035; }   // 숨 쉬듯
@@ -532,7 +534,7 @@
       // 방석 가운데(그림 0.57, 0.6)에 웅크려 — 숨 쉬듯 부풀고, 6.5초에 한 번 움찔(살짝 들썩 + !)
       var sx = x0 + cw * 0.56, sy = y0 + chh * 0.6, c = (t % 6.5) / 6.5, jerk = c > 0.7 && c < 0.8 ? Math.sin((c - 0.7) / 0.1 * Math.PI) : 0;
       var dw = cw * 1.32 * Math.min(1.15, sizeK(napB)), dh = dw * dg.naturalHeight / dg.naturalWidth, br = Math.sin(t * Math.PI * 2 / 1.6);
-      g.save(); g.translate(sx, sy - jerk * 10); g.scale(1, 1 + br * 0.025 + jerk * 0.05); g.drawImage(dg, -dw / 2, -dh, dw, dh); g.restore();
+      g.save(); g.translate(sx, sy - jerk * 10); g.scale(SLEEP_L[napB] ? -1 : 1, 1 + br * 0.025 + jerk * 0.05); g.drawImage(dg, -dw / 2, -dh, dw, dh); g.restore();   // 머리가 카페(오른쪽) 쪽으로
       g.save(); g.font = '900 24px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       if (c < 0.66) for (var zi = 0; zi < 2; zi++) {
         var zq = ((t % 2.2) / 2.2 + zi / 2) % 1; g.globalAlpha = Math.min(1, zq * 4) * (1 - zq) * Math.min(1, (0.66 - c) * 20);
