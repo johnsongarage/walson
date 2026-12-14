@@ -37,6 +37,7 @@
   var SCENE = !/[?&]scene=0\b/.test(location.search);
   // 12/14 가르시아 "별자리 온오프로 하고 하늘에 지금의 1/3 크기로" — 풍경 하늘에 작은 별자리, 오른쪽 위 [별자리] 단추로 켜고 끔(이 휴대폰 walson_scene_con, 처음은 켬)
   var CON_ON = true; try { CON_ON = localStorage.getItem('walson_scene_con') !== '0'; } catch (e) { /* 켬 */ }
+  var CALM = SCENE;   // 12/14 가르시아 "별자리는 희미하게 · 너무 반짝거리는 거 별로" — 풍경에선 별자리를 옅게, 반짝임·빛살·흐르는 빛·숨쉬기·별무리 없이 가만히
   if (SCENE) ph = ph === 'night' ? 'night' : (ph === 'sunset' || ph === 'dusk') ? 'dusk' : 'day';
   var sk = SKY[ph];
 
@@ -168,6 +169,7 @@
     sceneBgb = document.createElement('div'); sceneBgb.className = 'wsh-bgb'; hero.appendChild(sceneBgb);
     sceneBg = document.createElement('div'); sceneBg.className = 'wsh-bg'; hero.appendChild(sceneBg);
   }
+  if (CALM) cv.style.opacity = '.5';   // 풍경 위 별자리는 희미하게
   hero.appendChild(cv);
   if (SCENE) {
     var conBtn = document.createElement('button'); conBtn.type = 'button'; conBtn.className = 'wsh-con';
@@ -458,19 +460,19 @@
   }
   function drawStar(g, x, y, r, c, a, k, t) {
     var sd = k < 0 ? frac(x * .0137 + y * .0091) * 50 : k * 7.31 + 3.7, night = !!sk.dark;
-    var sc = REDUCE ? 1 : .8 + .2 * Math.sin(t / (210 + frac(sd) * 180) + sd) * Math.sin(t / (530 + frac(sd * 3) * 300) + sd * 2);
+    var sc = REDUCE || CALM ? 1 : .8 + .2 * Math.sin(t / (210 + frac(sd) * 180) + sd) * Math.sin(t / (530 + frac(sd * 3) * 300) + sd * 2);
     if (!night) r *= 1.2;
-    var D = r * 14, el = REDUCE ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);
+    var D = r * 14, el = REDUCE || CALM ? 1 : 1 + .1 * Math.sin(t / 1700 + sd);
     if (!night && r >= 1) {   // 밝은 하늘 — 별 밑 옅은 남색 그늘로 또렷하게
       var sh = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
       sh.addColorStop(0, 'rgba(24,44,104,' + (.3 * a).toFixed(3) + ')'); sh.addColorStop(1, 'rgba(24,44,104,0)');
       g.fillStyle = sh; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill();
     }
     g.save(); if (night) g.globalCompositeOperation = 'lighter';
-    g.translate(x, y); g.rotate(sd + t / 9000); g.scale(el, 1 / el);
+    g.translate(x, y); g.rotate(sd + (CALM ? 0 : t / 9000)); g.scale(el, 1 / el);
     g.globalAlpha = Math.min(1, a * sc); g.drawImage(sprite(c, !night), -D / 2, -D / 2, D, D);
     g.restore();
-    if (k < 0 || r < 1.6) return;
+    if (k < 0 || r < 1.6 || CALM) return;
     g.save(); if (night) g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     var col = 'rgba(' + c.join(',') + ',';
     for (var i = 0; i < 3; i++) {
@@ -553,7 +555,7 @@
     // ③ 별자리 그림 — 완성 전엔 아주 흐리게(무엇이 완성되는지), 완성하면 밝게
     var hp = howlAt(t), F0 = NEWFIG ? .14 + .36 * Math.min(st, GOAL) / GOAL : .07, F1 = NEWFIG ? .62 : .21, figA = full ? F1 : F0;
     if (REVEAL && !REDUCE) { var rv = t - FILL_END; figA = rv < 0 ? F0 : rv < 1600 ? F0 + (NEWFIG ? .95 - F0 : .5) * sm(rv / 1600) : rv < 4400 ? (NEWFIG ? .95 : .57) - (NEWFIG ? .33 : .36) * sm((rv - 1600) / 2800) : F1; }
-    if (borum) figA += .05 + .04 * Math.sin(t / 1800);
+    if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
@@ -574,7 +576,7 @@
       g.drawImage(FIG_OFF, 0, 0);
       g.restore();
     }
-    var mw = st === 0 ? milky(g, t, Q) : null;
+    var mw = st === 0 && !CALM ? milky(g, t, Q) : null;
     if (mw) {
       EDGES.forEach(function (e) {
         var a2 = Math.min(mw[e[0]], mw[e[1]]); if (a2 < .02) return;
@@ -606,7 +608,7 @@
     // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
     var runs = [], cur = null;
     EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) { if (!cur || EDGES[cur[cur.length - 1]][1] !== e[0]) runs.push(cur = []); cur.push(i); } else cur = null; });
-    if (runs.length && !REDUCE) {
+    if (runs.length && !REDUCE && !CALM) {
       var PM = 21000, base = t - FILL_END, cyc = Math.floor(base / PM), pt = (base % PM + PM) % PM;
       var run = runs[((cyc % runs.length) + runs.length) % runs.length], dur = (500 + run.length * 330) / 1.5 * (PATHS ? 1.6 : 1);
       if (cyc >= 0 && pt < dur + 500) {
@@ -646,8 +648,8 @@
       var q2 = it.q, s2 = it.s || {}, c = colOf(s2.h), age = t - (FILL0 + (k + 1) * STEP);
       if (it.kind === 'minor') { drawStar(g, q2.x, q2.y, 1.25 * q2.f, c, .75, -1, t); return; }
       var rr = (1.9 + 2.3 * S.starSize(s2.min || 0)) * q2.f * (it.kind === 'extra' ? .92 : 1);
-      var pop = !REDUCE && age >= 0 && age < 520 ? 1 + .9 * (1 - age / 520) : 1;
-      if (k === LATEST && done) {   // 숨 쉬는 둘레
+      var pop = !REDUCE && !CALM && age >= 0 && age < 520 ? 1 + .9 * (1 - age / 520) : 1;
+      if (k === LATEST && done && !CALM) {   // 숨 쉬는 둘레
         var br = .5 + .5 * Math.sin(t / 950);
         g.save(); if (!bright) g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 + .22 * br; g.drawImage(sprite(c), q2.x - rr * 9, q2.y - rr * 9, rr * 18, rr * 18); g.restore();
       }
@@ -669,7 +671,7 @@
     }
     // 완성하면 눈이 반짝 + 이름표
     if (full && done) {
-      P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
+      P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = CALM ? .5 : .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
       var ly = -1; Q.forEach(function (q2) { ly = Math.max(ly, q2.y); });
       var la = REVEAL && !REDUCE ? sm((t - FILL_END - 900) / 900) : 1;
       if (la > 0) {
