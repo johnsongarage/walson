@@ -20,7 +20,11 @@
   // 몸 크기(방에서 그리는 키 — azit.html SIZE_K 소형 0.8 · 중형 1 · 대형 1.35를 조금 좁혀서)
   var BIG = { golden: 1, husky: 1, greyhound: 1, bordercollie: 1, jindo: 1, sheltie: 1 };
   var SMALL = { chihuahua: 1, chihuahua_long: 1, maltese: 1, pom: 1, yorkie: 1, minpin: 1, shihtzu: 1, maltipoo: 1, poodle: 1, bichon: 1 };
-  function sizeK(b) { return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
+  // 특이한 견종(12/14 가르시아 "특이한 견종들도 넣어줘") — 멍카페 SH_EXTRA와 같은 일곱: 걷기 컷 없이 도감 그림 한 장(icons/soft/dex)을 통통 튀며 걸림
+  var EXTRA = { bichon_cube: 's', poodle_pompom: 's', maltese_long: 's', maltese_pinkear: 's', bulldog: 'm', cattledog: 'ml', vizsla: 'l' };
+  var EXTRA_N = { bichon_cube: '곰돌이컷 비숑', poodle_pompom: '폼폼 푸들', maltese_long: '장모 말티즈', maltese_pinkear: '분홍 귀 말티즈', bulldog: '불독', cattledog: '캐틀독', vizsla: '비즐라' };
+  var GUESTS = Object.keys(NAMES).concat(Object.keys(EXTRA));
+  function sizeK(b) { var e = EXTRA[b]; if (e) return e === 's' ? 0.86 : e === 'ml' ? 1.1 : e === 'l' ? 1.22 : 1; return BIG[b] ? 1.22 : SMALL[b] ? 0.86 : 1; }
   var MENU = ['latte', 'pie', 'puccino', 'americano'];
 
   function create(opt) {
@@ -44,6 +48,9 @@
     var CT = { run: 1.25, stag: 0.13, order: 1.45, serve: 4.15, sgap: 0.24, fly: 0.4, leave: 5.6, out: 1.35 };
 
     function loadBreed(b) {
+      if (EXTRA[b]) return need(b + '/one', 'icons/soft/dex/' + b + '.webp').then(function (im) {
+        if (!MOUTH[b] && im) { var a = window.WalsonAnchor && WalsonAnchor.measure(im, 'f'), m = a && WalsonAnchor.mouth(a); MOUTH[b] = m || { x: 0.62, y: 0.5 }; }
+      });
       var ps = [];
       for (var j = 0; j < 6; j++) ps.push(need(b + '/w' + j, 'icons/soft/' + b + '/walk6/' + j + '.webp'));
       return Promise.all(ps).then(function (r) {
@@ -178,7 +185,7 @@
       gs.sort(function (a, b) { return a.y - b.y; });
       var tops = [];
       gs.forEach(function (s) {
-        var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr];
+        var h = DOG_H * sizeK(s.b), fr = s.moving ? Math.floor(s.walkT * FPS * (s.run ? 1.8 : 1)) % 6 : 0, im = IM[s.b + '/w' + fr] || IM[s.b + '/one'], one = !IM[s.b + '/w' + fr];
         var bob = s.moving ? 0 : Math.max(0, Math.sin(s.walkT * 7)) * (s.heart ? 5 : 1.5);
         g.globalAlpha = s.alpha;
         // 그림자
@@ -187,6 +194,7 @@
           g.fillStyle = 'rgba(255, 250, 240,' + (0.55 * (1 - dp) * s.alpha) + ')'; g.beginPath(); g.arc(dx, s.y - 6 - dp * 14, 7 + dp * 10, 0, Math.PI * 2); g.fill();
         }
         if (s.run && s.moving) bob = Math.abs(Math.sin(s.walkT * 16)) * 7;
+        if (one && s.moving) bob = Math.abs(Math.sin(s.walkT * (s.run ? 18 : 11))) * (s.run ? 12 : 9);   // 한 장 그림은 통통 튀어 걸음
         g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42, h * 0.09, 0, 0, Math.PI * 2); g.fill();
         var d = drawDogImg(g, im, s.x, s.y - bob, h, s.flip);
         if (d && s.cup) {   // 문 잔 — 입 자리에
@@ -270,14 +278,18 @@
     }
 
 
-    function shuffle(not) {
-      var pool = BREEDS.filter(function (b) { return b !== opt.host && (not || []).indexOf(b) < 0; }), out = [];
-      while (out.length < NG && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    function shuffle(not) {   // 걷기 견종에서 뽑되 특이한 견종 둘은 꼭(하나는 단체 손님 안에)
+      not = not || [];
+      var pool = Object.keys(NAMES).filter(function (b) { return b !== opt.host && not.indexOf(b) < 0; }), ex = Object.keys(EXTRA).filter(function (b) { return not.indexOf(b) < 0; }), out = [];
+      function pick(a) { return a.splice(Math.floor(Math.random() * a.length), 1)[0]; }
+      while (out.length < NG && pool.length) out.push(pick(pool));
+      var have = not.filter(function (b) { return EXTRA[b]; }).length, slots = [Math.floor(Math.random() * N), N + Math.floor(Math.random() * C)];
+      for (var i = have; i < 2 && ex.length; i++) { var at = slots[i] != null && slots[i] < out.length ? slots[i] : Math.floor(Math.random() * out.length); out[at] = pick(ex); }
       return out;
     }
     function fill() {
-      opt.guests = (opt.guests || []).filter(function (b) { return BREEDS.indexOf(b) >= 0 && b !== opt.host; }).slice(0, NG);
-      if (opt.guests.length < NG) opt.guests = opt.guests.concat(shuffle(opt.guests)).slice(0, NG);
+      opt.guests = (opt.guests || []).filter(function (b) { return GUESTS.indexOf(b) >= 0 && b !== opt.host; }).slice(0, NG);
+      if (opt.guests.length < NG) { var more = shuffle(opt.guests); opt.guests = opt.guests.concat(more.filter(function (b) { return opt.guests.indexOf(b) < 0; })).slice(0, NG); }
     }
     var ok = false;
     function prepare() {
@@ -334,5 +346,5 @@
     }
     return { opt: opt, prepare: prepare, ready: function () { return ok; }, frame: frame, height: height, gif: gif, video: video, shuffle: function () { opt.guests = shuffle(); }, T: T, FPS: FPS, N: NG };
   }
-  window.WalsonCafeLoop = { create: create, BREEDS: BREEDS, NAMES: NAMES };
+  window.WalsonCafeLoop = { create: create, BREEDS: BREEDS, NAMES: NAMES, GUESTS: GUESTS, EXTRA_N: EXTRA_N };
 })();
