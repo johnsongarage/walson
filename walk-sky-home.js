@@ -522,8 +522,15 @@
     g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     if (SCENE) {} else if (ph === 'day') { var sg = g.createRadialGradient(W * .82, H * .1, 0, W * .82, H * .1, 120); sg.addColorStop(0, 'rgba(255,250,226,.85)'); sg.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H); }
     if (ph === 'golden' || ph === 'sunset' || ph === 'dawn') { var gl = g.createRadialGradient(W * .3, H * .78, 0, W * .3, H * .78, 260); gl.addColorStop(0, ph === 'dawn' ? 'rgba(255,192,146,.55)' : 'rgba(255,170,100,.55)'); gl.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
-    var yaw = (REDUCE ? .2 : Math.sin(t / 6500) * .45) + DRAG.yaw;
-    if (sk.star > .6) BG.forEach(function (b) {
+    // 풍경 별자리 한 바퀴(12/14 가르시아 "형상 한 번 → 스르륵 사라지고 → 내 별을 점으로 → 선으로 이어졌다 → 스르륵, 반복 · 가만히 두면 좌우로 · 자연스럽고 느리게")
+    // 0~2초 그림 들어옴 · ~6초 머묾 · ~8.5초 걷힘 → ~10.5초 별 점 · ~15.5초 선이 차례로 이어짐 · ~20초 머묾 · ~23초 걷힘 · ~26초 빈 하늘
+    var CYC = CALM && !REDUCE, cs = CYC ? (t % 26000) / 1000 : 0;
+    var cFig = CYC ? (cs < 2 ? sm(cs / 2) : cs < 6 ? 1 : cs < 8.5 ? 1 - sm((cs - 6) / 2.5) : 0) : 1;
+    var cDot = CYC ? (cs < 8.5 ? 0 : cs < 10.5 ? sm((cs - 8.5) / 2) : cs < 20 ? 1 : cs < 23 ? 1 - sm((cs - 20) / 3) : 0) : 1;
+    var cLine = CYC ? Math.max(0, Math.min(1, (cs - 10.5) / 5)) : 1, figPh = !CYC || cs < 8.5;
+    if (CALM) { var cop = (.5 * (CYC ? (figPh ? cFig : cDot) : 1)).toFixed(2); if (cv.style.opacity !== cop) cv.style.opacity = cop; }
+    var yaw = (REDUCE ? .2 : CALM ? Math.sin(t / 15000) * .55 : Math.sin(t / 6500) * .45) + DRAG.yaw;
+    if (sk.star > .6 && !SCENE) BG.forEach(function (b) {
       var a = b.b * (sk.star - .5) * 2 * (.75 + .25 * Math.sin(t / 900 + b.tw)), x = ((b.x * W - yaw * 70 * b.d) % W + W) % W;
       g.fillStyle = 'rgba(230,234,255,' + a.toFixed(2) + ')'; g.fillRect(x, b.y * H, b.s, b.s);
     });
@@ -539,7 +546,7 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
-    if (SCENE) { scl /= 3; cx = W * .6; }   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
+    if (SCENE) { scl /= 3; cx = W * .73; }   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
@@ -551,8 +558,8 @@
     ITEMS.forEach(function (it) { it.q = it.j != null ? Q[it.j] : pj(it.x, it.y, NEWFIG ? 0 : it.z); });
     // 선마다 화면 점 — 윤곽 따라가는 선(새 별자리)이면 윤곽 점, 아니면 두 별(e[0] → e[1] 차례)
     var QL = EDGES.map(function (e, i) { var raw = PATHS && PATHS[i]; return raw ? raw.map(function (q) { return pj(q[0], q[1], 0); }) : [Q[e[0]], Q[e[1]]]; });
-    var line = function (i) { S.strokePoly ? S.strokePoly(g, QL[i], 1) : (g.beginPath(), g.moveTo(QL[i][0].x, QL[i][0].y), g.lineTo(QL[i][1].x, QL[i][1].y), g.stroke()); };
-    var shown = REDUCE ? ITEMS.length : Math.max(0, Math.min(ITEMS.length, Math.floor((t - FILL0) / STEP))), lit = {};
+    var line = function (i, pr) { S.strokePoly ? S.strokePoly(g, QL[i], pr == null ? 1 : pr) : (g.beginPath(), g.moveTo(QL[i][0].x, QL[i][0].y), g.lineTo(QL[i][1].x, QL[i][1].y), g.stroke()); };
+    var shown = REDUCE || CALM ? ITEMS.length : Math.max(0, Math.min(ITEMS.length, Math.floor((t - FILL0) / STEP))), lit = {};
     for (var j0 = 0; j0 < Math.min(shown, st); j0++) lit[j0] = 1;
     var done = shown >= ITEMS.length, bright = !sk.dark;
     LAST = { shown: shown };
@@ -563,6 +570,7 @@
     if (REVEAL && !REDUCE) { var rv = t - FILL_END; figA = rv < 0 ? F0 : rv < 1600 ? F0 + (NEWFIG ? .95 - F0 : .5) * sm(rv / 1600) : rv < 4400 ? (NEWFIG ? .95 : .57) - (NEWFIG ? .33 : .36) * sm((rv - 1600) / 2800) : F1; }
     if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
+    if (CYC) figA = figPh ? .6 : 0;
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
       var dpr2 = Math.min(2, window.devicePixelRatio || 1), src = bright ? figInk() : FIG, iw = FIG.naturalWidth, ih = FIG.naturalHeight;
@@ -597,19 +605,25 @@
         }
       });
     }
-    // ① 아직 안 이어진 줄 — 점선으로 늘 보이게
+    if (CYC && figPh) return;   // 그림 차례엔 그림만
+    // ① 아직 안 이어진 줄 — 점선으로 늘 보이게(풍경에선 안 그림 — 선은 차례로 이어지는 것만)
     g.lineCap = 'round';
     g.strokeStyle = bright ? 'rgba(28,46,106,.3)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
     g.lineJoin = 'round';
-    EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) return; line(i); });
+    if (!CALM) EDGES.forEach(function (e, i) { if (lit[e[0]] && lit[e[1]]) return; line(i); });
     g.setLineDash([]);
     // 이어진 줄 — 15일부터 금빛
     var c0 = borum ? '255,214,120,' : bright ? '255,250,232,' : '255,226,160,';
+    var litN = 0, litK = 0; EDGES.forEach(function (e) { if (lit[e[0]] && lit[e[1]]) litN++; });
     EDGES.forEach(function (e, i) {
       if (!(lit[e[0]] && lit[e[1]])) return;
+      var pr = CYC ? Math.max(0, Math.min(1, cLine * litN - litK)) : 1; litK++;
+      if (pr <= 0) return;
+      var line0 = line; line = function (k) { line0(k, pr); };
       if (bright) { g.strokeStyle = 'rgba(24,44,104,.2)'; g.lineWidth = 2.6; line(i); }   // 밝은 하늘 — 남색 밑줄
       g.strokeStyle = 'rgba(' + c0 + (borum ? .16 : bright ? .1 : .1) + ')'; g.lineWidth = borum ? 5.5 : 4.5; line(i);
       g.strokeStyle = 'rgba(' + c0 + (borum ? .55 : bright ? .9 : PATHS ? .5 : .34) + ')'; g.lineWidth = borum ? 1.3 : bright ? 1.1 : PATHS ? 1.1 : 1; line(i);   // 12/14 곡선은 은은하게(.8·1.4에서 낮춤)
+      line = line0;
     });
     // 흐르는 빛 — 켜진 줄이 이어진 묶음 하나를 따라, 21초마다
     var runs = [], cur = null;
