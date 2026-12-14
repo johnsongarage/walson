@@ -21,6 +21,14 @@
   .btn { border: 2px solid var(--line); background: var(--hl); border-radius: 8px; padding: 9px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: var(--ink); }
   .btn.ghost { background: transparent; font-weight: 500; }
   select { font: inherit; font-size: 15px; padding: 7px 8px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .clip { max-width: 900px; margin: 6px auto 0; padding: 0 16px; }
+  .clip h2 { font-size: 17px; margin: 14px 0 4px; }
+  .clip p { margin: 0 0 8px; font-size: 14px; color: var(--soft); }
+  .clip .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  #vc, #vout { width: 240px; aspect-ratio: 9 / 16; height: auto; border-radius: 12px; background: #0c1028; display: block; }
+  #vout { display: none; }
+  .clip .side { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #vstat { font-size: 14px; color: var(--ink); line-height: 1.5; white-space: pre-line; }
   .note { max-width: 900px; margin: 4px auto 30px; padding: 0 16px; font-size: 14px; color: var(--soft); line-height: 1.6; }
   .note b { color: var(--ink); }
   .note ul { padding-left: 18px; margin: 6px 0; }
@@ -39,6 +47,21 @@
   <input type="file" id="pick" accept="image/*" multiple>
   <select id="breed"></select>
 </div>
+<div class="clip">
+  <h2>세로 짤 (인스타 릴스·스토리)</h2>
+  <p>영화에서 하이라이트만 약 10초 — 불 꺼짐 → 벽에 빛 → 사진 세 장 → 별자리 → WALSON. 위 [내 사진으로 보기]로 고른 사진이 있으면 그 사진으로 만들어요.</p>
+  <div class="row">
+    <canvas id="vc" width="720" height="1280"></canvas>
+    <video id="vout" controls playsinline></video>
+    <div class="side">
+      <button class="btn" id="vplay">짤 미리보기</button>
+      <button class="btn ghost" id="vrec">영상으로 저장 시험</button>
+      <div id="vstat"></div>
+      <a class="btn ghost" id="vsave" style="display:none; text-decoration:none">영상 저장</a>
+      <button class="btn ghost" id="vshare" style="display:none">공유 (인스타로)</button>
+    </div>
+  </div>
+</div>
 <div class="note">
   <b>흐름 (약 30초)</b>
   <ul>
@@ -50,7 +73,8 @@
   <ul>
     <li>보상: 처음 별자리를 완성한 달에 <b>별빛 프로젝터</b> 하나 — 그 뒤로는 달마다 새 영화(소품 열두 개 대신).</li>
     <li>사진·문장은 이 휴대폰 기록에서만 읽고 어디로도 보내지 않음. 지도·위치는 넣지 않음.</li>
-    <li>사진이 없는 산책은 그날 하늘색 바탕에 우리 개 그림 + 문장. 영화로 짤(움직이는 그림) 만들기도 같은 길로 나중에.</li>
+    <li>사진이 없는 산책은 그날 하늘색 바탕에 우리 개 그림 + 문장.</li>
+    <li>세로 짤: 이 휴대폰에서 바로 영상 파일(mp4, 안 되면 webm)로 녹화 — 서버 없음. 아이폰 홈 화면 앱에서도 되는지가 이번 시험의 핵심.</li>
     <li>프로젝터 그림은 앱이 그린 임시 — 넣기로 하면 카툰 그림을 받음.</li>
   </ul>
 </div>
@@ -139,7 +163,9 @@
   function wallM() { return [1, -0.5, 0, 1, C.x - SCR.uL, C.y + SCR.uL * 0.5 - SCR.vTop]; }   // 화면 칸(0~SW, 0~SH) → 방 그림
   function wallXY(sx, sy) { return { x: C.x - SCR.uL + sx, y: C.y + SCR.uL * 0.5 - SCR.vTop - 0.5 * sx + sy }; }
   // 당겨 볼 때 — 화면 맨 위 귀퉁이(오른쪽 위)가 화면 위 24px에 오게, 아래는 자막 띠 위에 남게
-  var ZIN = 1.6, CAM_IN = (function () { var a = wallXY(0, 0), b = wallXY(SW, SH), top = wallXY(SW, 0).y; return { x: (a.x + b.x) / 2, y: top + (H / 2 - 24) / 1.6 }; })();
+  // 당겨 볼 자리 — top: 화면 위가 캔버스 위에서 24점(가로 방), mid: 화면 가운데가 캔버스 가운데(세로 짤)
+  function camFor(z, mode) { var a = wallXY(0, 0), b = wallXY(SW, SH); return { x: (a.x + b.x) / 2, y: mode === 'mid' ? (wallXY(SW / 2, 0).y + wallXY(SW / 2, SH).y) / 2 : wallXY(SW, 0).y + (H / 2 - 24) / z }; }
+  var ZIN = 1.6, CAM_IN = camFor(1.6, 'top');
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
   // ── 시간표(초) ──
@@ -181,12 +207,13 @@
 
   function starPt(p) { var sz = SH * 0.78; return wallXY(SW / 2 + p.x * sz, SH * 0.5 + p.y * sz); }
 
-  function draw() {
-    var now = performance.now(), t = S.state === 'idle' ? -1 : (now - S.t0) / 1000;
+  function zinAt(t) { return t < 0 ? 0 : ease((t - T.zoom) / T.zoomLen) * (1 - ease((t - (S.frames ? filmEnd() : 1e9) - 0.2) / 1.6)); }
+  function draw(tAt) {
+    var now = performance.now(), t = tAt != null ? tAt : S.state === 'idle' ? -1 : (now - S.t0) / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#d4c4ad'; g.fillRect(0, 0, W, H);
+    g.fillStyle = S.noSub ? '#141a3a' : '#d4c4ad'; g.fillRect(0, 0, W, H);   // 짤에선 방 바깥을 밤색으로(당겨도 띠가 안 보이게)
     // 카메라 — 영화 동안 벽으로 다가갔다가 끝나면 물러남
-    var zin = t < 0 ? 0 : ease((t - T.zoom) / T.zoomLen) * (1 - ease((t - (S.frames ? filmEnd() : 1e9) - 0.2) / 1.6));
+    var zin = zinAt(t);
     var z = 1 + (ZIN - 1) * zin, cx = W / 2 + (CAM_IN.x - W / 2) * zin, cy = H / 2 + (CAM_IN.y - H / 2) * zin;
     var cam = [z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z];
     g.setTransform.apply(g, cam);
@@ -222,7 +249,7 @@
     // 자막(화면 판 위, 평평하게 — 당겨 본 동안)
     g.setTransform(1, 0, 0, 1, 0, 0);
     var fs = filmStart(), k = (t - fs) / T.per, i = Math.floor(k);
-    if (t > fs && i >= 0 && i < S.frames.length) {
+    if (!S.noSub && t > fs && i >= 0 && i < S.frames.length) {
       var u = k - i, a = ease(u / 0.12) * (1 - ease((u - 0.86) / 0.12)), f = S.frames[i];
       g.globalAlpha = a; var by = H - 150;
       var band = g.createLinearGradient(0, by - 40, 0, H); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.35, 'rgba(6,8,22,0.72)'); band.addColorStop(1, 'rgba(6,8,22,0.85)');
@@ -314,8 +341,109 @@
   BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; bs.appendChild(o); });
   var q = new URLSearchParams(location.search); if (q.get('breed')) bs.value = q.get('breed'); S.breed = bs.value;
   bs.onchange = function () { S.breed = bs.value; S.shape = null; loadShape(); if (S.state === 'play' && !S.mine) play(); };
+  // ── 세로 짤: 같은 그리기 길을 빠른 시간표로 돌리고, 방 캔버스를 9:16으로 잘라 옮겨 그림 ──
+  var vc = document.getElementById('vc'), vg = vc.getContext('2d'), VW = vc.width, VH = vc.height;
+  var T_FILM = T, T_CLIP = { dark: 0.5, title: 0.6, zoom: 1.3, zoomLen: 0.7, per: 1.4, fade: 0.45 }, ZIN_CLIP = 1.35, TIGHT = 540;
+  var BRAND = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var V = { on: false, t0: 0, len: 10, raf: 0, done: null, keep: null };
+  function pick3(a) { if (a.length <= 3) return a.slice(); return [a[0], a[Math.floor(a.length / 2)], a[a.length - 1]]; }
+  function wrap(ctx, text, maxW) { var out = [], cur = ''; text.split(' ').forEach(function (w) { var n = cur ? cur + ' ' + w : w; if (ctx.measureText(n).width > maxW && cur) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; }
+  function vText(lines, y, font, color, lh, a) {
+    vg.globalAlpha = a; vg.font = font; vg.fillStyle = color; vg.textAlign = 'center'; vg.shadowColor = 'rgba(0,0,0,.55)'; vg.shadowBlur = 14;
+    lines.forEach(function (l, i) { vg.fillText(l, VW / 2, y + i * lh); }); vg.shadowBlur = 0; vg.globalAlpha = 1;
+  }
+  function vFrame(ct) {
+    draw(ct);   // 방 캔버스에 그 순간을 그림(빠른 시간표)
+    // 물러날 때는 방 전체 대신 별자리·우리 개·프로젝터가 든 만큼만(세로에서 크게 보이게)
+    var after = ct > filmStart() + 0.5, w0 = after ? 820 : W, c0 = after ? 575 : W / 2;
+    var z = zinAt(ct), sw = w0 + (TIGHT - w0) * z, sx = c0 + (W / 2 - c0) * z - sw / 2, dh = VW * H / sw, dyFull = VH * 0.47 - VW * H / w0 / 2, dy = dyFull * (1 - z);
+    var bgr = vg.createLinearGradient(0, 0, 0, VH); bgr.addColorStop(0, '#0c1028'); bgr.addColorStop(0.5, '#1a1f45'); bgr.addColorStop(1, '#0c1028');
+    vg.fillStyle = bgr; vg.fillRect(0, 0, VW, VH);
+    vg.drawImage(cv, sx, 0, sw, H, 0, dy, VW, dh);
+    // 위 — 눈길 한 줄(당겨 들어가면 걷힘)
+    var hookA = ct < filmStart() ? 1 - ease((z - 0.2) / 0.4) : 0;
+    if (hookA > 0) vText(['산책 사진이', '우리 집 벽에서 영화가 됐다'], 150, '800 50px Pretendard, sans-serif', '#fff6e0', 66, hookA);
+    // 자막 — 화면 아래, 세로에 맞게 줄바꿈
+    var fs = filmStart(), k = (ct - fs) / T.per, i = Math.floor(k);
+    if (ct > fs && i >= 0 && i < S.frames.length) {
+      var u = k - i, a = ease(u / 0.15) * (1 - ease((u - 0.85) / 0.15)), f = S.frames[i];
+      var band = vg.createLinearGradient(0, VH - 330, 0, VH); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.4, 'rgba(6,8,22,0.7)'); band.addColorStop(1, 'rgba(6,8,22,0.85)');
+      vg.globalAlpha = a; vg.fillStyle = band; vg.fillRect(0, VH - 330, VW, 330); vg.globalAlpha = 1;
+      vText([f.d + (f.m ? ' · ' + f.m + '분' : '')], VH - 200, '600 34px Pretendard, sans-serif', '#f2c14e', 0, a);
+      vg.font = '700 44px Pretendard, sans-serif'; vText(wrap(vg, f.line, VW - 90), VH - 136, '700 44px Pretendard, sans-serif', '#fff6e0', 58, a);
+    }
+    // 끝 — 위에 제목, 아래 WALSON 두 줄
+    var endT = ct - filmEnd(), ea = ease((endT - 1.4) / 0.8);
+    if (ea > 0) {
+      vText(['12월, ' + josa(NAME, '이와', '와') + ' 걸은 길'], 190, '800 48px Pretendard, sans-serif', '#ffeab0', 0, ea);
+      vText([BRAND.name], VH - 190, '900 64px Pretendard, sans-serif', '#fff6e0', 0, ea);
+      vText([BRAND.tagline], VH - 130, '500 30px Pretendard, sans-serif', '#e8dcc0', 0, ea);
+    }
+  }
+  function clipLen() { var N = S.shape ? S.shape.P.length : 15, n = S.frames.length; return filmEnd() + n * 0.22 + Math.max(0, N - n) * 0.09 + 0.6 + 3.0; }
+  function clipEnter(fr) { T = T_CLIP; ZIN = ZIN_CLIP; CAM_IN = camFor(ZIN_CLIP, 'mid'); S.noSub = true; V.keep = S.frames; S.frames = pick3(fr); }
+  function clipLeave() { T = T_FILM; ZIN = 1.6; CAM_IN = camFor(1.6, 'top'); S.noSub = false; S.frames = V.keep; S.state = 'idle'; V.on = false; draw(); }
+  function clipRun(onDone, onFail) {
+    var go = function (fr) {
+      if (!S.shape) { vstat('별자리 모양을 재는 중이에요 — 잠깐 뒤 다시 눌러 주세요.'); if (onFail) onFail(); return; }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; } S.state = 'clip';
+      clipEnter(fr); V.len = clipLen(); V.on = true; V.t0 = performance.now(); V.done = onDone;
+      (function tick() {
+        var ct = (performance.now() - V.t0) / 1000;
+        vFrame(Math.min(ct, V.len));
+        if (ct < V.len) V.raf = requestAnimationFrame(tick); else { var d = V.done; clipLeave(); if (d) d(); }
+      })();
+    };
+    if (V.on) return;
+    if (S.mine && S.mine.length) go(S.mine); else buildScenes().then(go);
+  }
+  function vstat(t) { document.getElementById('vstat').textContent = t; }
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    var c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+    return '';
+  }
+  var vout = document.getElementById('vout'), vsave = document.getElementById('vsave'), vshare = document.getElementById('vshare'), lastFile = null;
+  document.getElementById('vplay').onclick = function () { vout.style.display = 'none'; vc.style.display = 'block'; vstat(''); clipRun(); };
+  document.getElementById('vrec').onclick = function () {
+    if (V.on) return;
+    var mime = pickMime();
+    if (mime === null || !vc.captureStream) { vstat('이 브라우저는 화면을 영상으로 녹화하지 못해요.\n(MediaRecorder 또는 captureStream 없음)\n휴대폰 화면 녹화로 찍는 수밖에 없어요.'); return; }
+    var stream = vc.captureStream(30), chunks = [], rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
+    catch (e) { vstat('녹화를 시작하지 못했어요: ' + e.message); return; }
+    var t0 = performance.now();
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
+      var url = URL.createObjectURL(blob); lastFile = new File([blob], 'walson-walk-film.' + ext, { type: type.split(';')[0] });
+      vout.src = url; vout.style.display = 'block'; vc.style.display = 'none';
+      vsave.href = url; vsave.download = lastFile.name; vsave.style.display = 'inline-block';
+      var canShare = navigator.canShare && navigator.canShare({ files: [lastFile] });
+      vshare.style.display = canShare ? 'inline-block' : 'none';
+      vstat('녹화 됨 ✓\n형식: ' + type + '\n크기: ' + (blob.size / 1048576).toFixed(1) + 'MB · 걸린 시간 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초\n' +
+        (ext === 'mp4' ? '인스타에 바로 올릴 수 있는 형식이에요.' : 'webm이라 인스타가 안 받을 수 있어요 — 이 브라우저는 mp4 녹화가 안 돼요.') +
+        (canShare ? '' : '\n(이 브라우저는 파일 공유 창이 없어요 — [영상 저장]으로)'));
+    };
+    vout.style.display = 'none'; vc.style.display = 'block'; vsave.style.display = 'none'; vshare.style.display = 'none';
+    vstat('녹화 중… 끝날 때까지 이 화면을 켜 두세요.');
+    rec.start(200);
+    var fin = function (ok) { setTimeout(function () { if (!ok) rec.onstop = null; try { rec.stop(); } catch (e) {} stream.getTracks().forEach(function (tr) { tr.stop(); }); }, ok ? 250 : 0); };
+    clipRun(function () { fin(true); }, function () { fin(false); });
+  };
+  vshare.onclick = function () { if (lastFile) navigator.share({ files: [lastFile] }).catch(function () {}); };
+  (function vIdle() {   // 처음 모습 — 방 그림이 오면 세로 첫 장면
+    if (!room.complete || !room.naturalWidth) { setTimeout(vIdle, 300); return; }
+    var sw = W, dh = VW * H / sw, dy = VH * 0.47 - dh / 2;
+    vg.fillStyle = '#0c1028'; vg.fillRect(0, 0, VW, VH); draw(); vg.drawImage(cv, 0, 0, W, H, 0, dy, VW, dh);
+    vText(['산책 사진이', '우리 집 벽에서 영화가 됐다'], 150, '800 50px Pretendard, sans-serif', '#fff6e0', 66, 1);
+    vText(['▶ 짤 미리보기'], VH - 200, '600 36px Pretendard, sans-serif', '#f2c14e', 0, 1);
+  })();
+
   loadShape(); draw();
   if (q.get('auto') === '1') setTimeout(play, 300);
+  if (q.get('clip') === '1') setTimeout(function () { document.getElementById('vplay').click(); }, 1500);
 })();
 </script>
 </body>
