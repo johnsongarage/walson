@@ -106,6 +106,8 @@
     '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
     '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
     '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
+    '.wsh-ask{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:none;}.wsh-ask.on{pointer-events:auto;}' +
+    '.wsh-ask div{display:flex;gap:8px;margin-top:8px;}.wsh-ask button{flex:1;padding:7px 12px;white-space:nowrap;border-radius:999px;border:1px solid var(--glassB);background:none;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}.wsh-ask button.go{background:#ffd66e;border-color:#ffd66e;color:#2c2018;}' +
     '.wsh-past{position:absolute;left:12px;z-index:2;display:flex;gap:6px;}' +
     '.wsh-pm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 5px 3px;border-radius:12px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font:inherit;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-pm canvas{width:40px;height:34px;display:block;}.wsh-pm span{font-size:11px;font-weight:700;opacity:.8;line-height:1.1;}' +
@@ -694,21 +696,8 @@
         drawStar(g, q2.x, q2.y, rr * pop * cst, c, 1, k, t);
       }
       else drawStar(g, q2.x, q2.y, rr * pop * cst * .9, c, .7, -1, t);
-      var tapAge = TAP.k === k ? t - TAP.t : 1e9;
-      if ((!REDUCE && age >= 0 && age < 900) || tapAge < 2600) {
-        var a4 = tapAge < 2600 ? Math.min(1, (2600 - tapAge) / 400) : Math.min(1, (900 - age) / 300), dd = String(s2.date || '').split('-');
-        var lab = (+dd[1]) + '/' + (+dd[2]) + (tapAge < 2600 && s2.min ? ' · ' + s2.min + '분' : '');
-        g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center';
-        g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + a4.toFixed(2) + ')';
-        g.fillText(lab, q2.x, q2.y - rr * 3 - 8);
-      }
     });
-    // 이음 별을 누른 경우 — 그날 이름표
-    if (TAP.k >= 0 && ITEMS[TAP.k] && ITEMS[TAP.k].kind === 'minor' && t - TAP.t < 2600) {
-      var mi = ITEMS[TAP.k], ms = mi.s || {}, md = String(ms.date || '').split('-'), ma = Math.min(1, (2600 - (t - TAP.t)) / 400);
-      g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + ma.toFixed(2) + ')';
-      g.fillText((+md[1]) + '/' + (+md[2]) + (ms.min ? ' · ' + ms.min + '분' : ''), mi.q.x, mi.q.y - 12);
-    }
+    // 날짜 이름표는 뺌(12/14 가르시아 "일자별 표시 빼줘") — 별을 누르면 별자리 보러 갈지 물음
     // 완성하면 눈이 반짝 + 이름표
     if (full && done) {
       P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = CALM ? .5 : .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
@@ -853,7 +842,16 @@
   grip.addEventListener('click', function () { setTimeout(kick, 340); });
   kick();
 
-  // 누르기 — 켜진 별 = 그날·분, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
+  // 별을 누르면 — 별자리 보러 갈지 묻는 작은 판(12/14 가르시아 "별은 누르면 별자리 보러 갈지 물어봐줘")
+  var ask = document.createElement('div'); ask.className = 'wsh-tip wsh-ask';
+  ask.innerHTML = '별자리 보러 갈까요?<div><button type="button" class="no">아니요</button><button type="button" class="go">보러 가기</button></div>';
+  hero.appendChild(ask);
+  ask.addEventListener('click', function (e) { e.stopPropagation(); });
+  ask.querySelector('.go').onclick = function () { location.href = 'sky.html'; };
+  ask.querySelector('.no').onclick = function () { ask.classList.remove('on'); clearTimeout(ask._t); };
+  function askSky() { tip.classList.remove('on'); wxTip.classList.remove('on'); ask.classList.add('on'); clearTimeout(ask._t); ask._t = setTimeout(function () { ask.classList.remove('on'); }, 6000); }
+
+  // 누르기 — 켜진 별 = 별자리 보러 갈지 물음, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
   var x0 = null, base = 0, moved = false;
   cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; base = DRAG.yaw; moved = false; });
   cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base - dx / 160)); kick(); } });   // 12/13 가르시아 "드래그할 때 방향이 반대" — 손가락 쪽으로 잡아 돌리듯(오른쪽으로 끌면 왼쪽 끝이 앞으로 · 바탕 별도 손가락 쪽으로, 3D 하늘과 같게)
@@ -861,7 +859,8 @@
     if (x0 != null && !moved) {
       var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, hit = -1, best = 26;
       if (LAST) ITEMS.forEach(function (it, k) { if (k >= LAST.shown || !it.q) return; var d = Math.hypot(it.q.x - px, it.q.y - py) + (it.kind === 'minor' ? 6 : 0); if (d < best) { best = d; hit = k; } });
-      if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); kick(); }
+      if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); askSky(); kick(); }
+      else if (ask.classList.contains('on')) ask.classList.remove('on');
       else if (wrap.classList.contains('open')) drawer(false);
       else location.href = 'sky.html';
     }
