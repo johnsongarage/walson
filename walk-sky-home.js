@@ -173,12 +173,13 @@
     '.wsh-dog.front[data-st=wait] .wd{animation:wshTilt 7s ease-in-out infinite;}.wsh-dog.front[data-st=rest] .wd{animation:wshBreath 4.2s ease-in-out infinite;}.wsh-dog.front[data-st=sleep] .wd{animation:wshBreath 5.5s ease-in-out infinite;}' +
     '@keyframes wshTilt{0%,30%,100%{transform:none}40%,62%{transform:rotate(-7deg)}72%{transform:none}}' +
     '@keyframes wshBreath{0%,100%{transform:none}50%{transform:scale(1.025,.985)}}' +
-    '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
-    '.wsh-dog.front{left:50%;translate:-50% 0;transition:left .45s ease,translate .45s ease;}.wsh-dog.front.side{left:7vw;translate:0 0;}' +
+    '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}.wsh-dog.front.walk .wsh-rise{animation:wshStep .35s ease-in-out 4;}@keyframes wshStep{0%,100%{transform:none}50%{transform:translateY(-5%)}}' +   // 12/14 가르시아 "옆으로 갈 때 조금 더 천천히 걷게" — 1.4초 동안 통통 걸음
+    '@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
+    '.wsh-dog.front{left:50%;translate:-50% 0;transition:left 1.4s ease-in-out,translate 1.4s ease-in-out;}.wsh-dog.front.side{left:7vw;translate:0 0;}' +
     '@media (min-aspect-ratio:3/5){.wsh-dog.front.side{left:7%;}}' +
     '.wsh-dog.front.side.r{left:calc(100% - 7vw);translate:-100% 0;}@media (min-aspect-ratio:3/5){.wsh-dog.front.side.r{left:93%;}}' +   // 12/14 가르시아 "한 번 더 누르면 오른쪽으로 가서 반대편을 보고 돌아서게" — 오른쪽 길가에서 뒤집어 왼쪽을 봄
     '.wsh-dog.up.front.side.r .wsh-rise > div{transform:scaleX(-1);transition:transform .35s ease;}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
-    '.wsh-dog.front.lying,.wsh-dog.front.side{transform:translateY(-38px);transition:transform .3s,left .45s ease,translate .45s ease;}' +
+    '.wsh-dog.front.lying,.wsh-dog.front.side{transform:translateY(-38px);transition:transform .3s,left 1.4s ease-in-out,translate 1.4s ease-in-out;}' +
     '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
     '@keyframes wshZz{0%{opacity:0;transform:translateY(6px)}25%{opacity:.9}80%{opacity:0;transform:translateY(-16px)}100%{opacity:0}}' +
@@ -187,7 +188,7 @@
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
-    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog.front .wd,.wsh-dog.front[data-st] .wd,.wsh-dog.front.hop .wsh-rise,.wsh-dog .zz span,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span,.wsh-dog .zz span{opacity:.8;}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog.front .wd,.wsh-dog.front[data-st] .wd,.wsh-dog.front.hop .wsh-rise,.wsh-dog.front.walk .wsh-rise,.wsh-dog .zz span,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span,.wsh-dog .zz span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
     '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
@@ -909,7 +910,7 @@
       });
     }
     sceneDog.onclick = function () {   // 톡 — 폴짝 + 다른 자세
-      sceneDog.classList.remove('hop'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
+      sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('walk');
       var nx;   // 톡마다 가운데 → 왼쪽 길가 → 오른쪽 길가(돌아서서) → 가운데
       if (side.length && pos < 2) { pos++; sat = (sat + 1) % side.length; nx = side[sat]; }
       else if (list.length > 1 || pos) { if (list.length > 1) at = (at + 1) % list.length; pos = 0; nx = list[at]; }
