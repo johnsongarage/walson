@@ -831,17 +831,17 @@
     return c;
   }
   // 상황별 자세(12/14 가르시아 "계속 저 포즈로 나 꼬시는 것 같은데" → "상황별 자세 넣어서"):
-  //   산책 전 낮 = 조르기·놀자 · 산책 전 저녁 = 앉아 갸웃 · 다녀온 뒤 = 엎드려 쉼 · 밤 10시~새벽 5시 = 잠. 시무룩·탓하는 자세는 없음.
+  //   산책 전 낮 = 조르기·놀자 · 산책 전 저녁·밤 = 앉아 갸웃 · 다녀온 뒤 = 엎드려 쉼. 시무룩·탓하는 자세는 없음.
+  //   잠은 뺌(같은 날 가르시아 "밤에 거리를 보여 주는데 자고 있는 게 안 맞아" — 밤 산책 가는 사람도 있음)
   //   견종 카툰은 자세 그림(icons/soft/<견종>/pose9), 사진으로 그린 우리 개는 한 장 그대로 움직임만 상황마다. 톡 = 폴짝 + 같은 상황의 다른 자세.
-  //   시험 ?dogstate=beg|wait|rest|sleep
-  var FPOSE = { beg: ['beg', 'bow', 'dex'], wait: ['dex', 'stand'], rest: ['lie', 'dex'], sleep: ['sleep'] };
+  //   시험 ?dogstate=beg|wait|rest
+  var FPOSE = { beg: ['beg', 'bow', 'dex'], wait: ['dex', 'stand'], rest: ['lie', 'dex'] };
   var FCROP = { dex: .66, beg: .7, stand: .66, bow: .86, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
   function frontState() {
-    var q = location.search.match(/[?&]dogstate=(beg|wait|rest|sleep)\b/); if (q) return q[1];
+    var q = location.search.match(/[?&]dogstate=(beg|wait|rest)\b/); if (q) return q[1];
     var h = now.getHours();
-    if (h >= 22 || h < 5) return 'sleep';
     if (walkedToday) return 'rest';
-    return h >= 17 ? 'wait' : 'beg';
+    return h >= 17 || h < 5 ? 'wait' : 'beg';
   }
   function frontDraw(id) {
     var state = frontState(), one = null;
