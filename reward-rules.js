@@ -267,7 +267,7 @@
     live:  { dayCap: 2, special: true, stars: true },
     // 12/14 가르시아 "산책 다이어리로 가는거야 — 실시간 기록 고집할 필요없이" → "그렇게 정하고 적은 산책 별부터": 다녀와서 적은 산책도 별(11/27 '잰 산책만' 번복).
     //   몰아 적지 않게 적은 산책 별은 하루 starsPerDay개까지(walk-stars.js — 잰 산책은 그대로 한 번마다)
-    after: { dayCap: 1, special: false, stars: true, starsPerDay: 2 },
+    after: { dayCap: 1, special: false, stars: true, starsPerDay: 1 },   // 12/14 가르시아 "하루 하나만" — 2에서 줄임
     rescuePerMonth: 5,   // 별로 올리기(12/01 가르시아 "구제 5회") — 다녀와서 적은 산책 중 그날 사진이 있는 것을 한 달 이만큼 별로(walk-stars.js rescue, 표시 rescued)
     starsPerDay: 1,   // 별자리 뼈대는 걸은 날 하루 몫씩(walk-stars.js — 11/28 별은 산책 한 번마다 하나, 뼈대는 날짜로 8일 완성)
     needScale: 1,
