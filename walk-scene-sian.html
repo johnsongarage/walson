@@ -112,13 +112,6 @@
       </label>
       <label>견종 <select id="breed"></select></label>
       <label>털 색 <div class="sw" id="coat"></div></label>
-      <label>얼룩
-        <div class="seg" id="spot"><button type="button" data-v="none">없음</button><button type="button" data-v="ear">귀</button><button type="button" data-v="crown">정수리</button><button type="button" data-v="all">귀 + 정수리</button></div>
-      </label>
-      <label>얼룩 색 <div class="sw" id="spotc"></div></label>
-      <label>몸
-        <div class="seg three" id="body"><button type="button" data-v="fill">채움</button><button type="button" data-v="half">반투명</button><button type="button" data-v="clear">투명</button></div>
-      </label>
       <label>이 달 걸은 날 <input type="range" id="days" min="0" max="8" value="4"></label>
     </div>
   </div>
@@ -139,6 +132,8 @@
     night:  { img: 'bg_night', star: 1, dark: true, wx: ['moon', '9°', '맑음'] }
   };
   // 선 그림 강아지 셋 — 코끝 자리(그림 너비·높이 비율)는 _dev/walk-scene-art.py가 찍은 값
+  // 견종별 뒤에서 본 그림(받으면 _dev/walk-scene-art.py --breeds → dog_<견종>.webp + dogs.json) — 없으면 아래 귀 모양 셋 중 하나
+  var DOGS = {};
   var LINE = { drop: { nose: [.996, .197] }, fluff: { nose: [.996, .236] }, prick: { nose: [.997, .256] } };
   var BREEDS = [
     ['jindo', '진돗개', 'prick'], ['shiba', '시바', 'prick'], ['maltese', '말티즈', 'drop'], ['poodle', '푸들', 'fluff'], ['pom', '포메라니안', 'prick'],
@@ -150,6 +145,7 @@
   // 털 색 — 견종 색(견종 그림에서 잼)이나 고른 색. 입력받을 땐 이 칸 하나
   var COATS = [['breed', '견종 색', null], ['white', '흰색', '#ffffff'], ['cream', '크림', '#f2e2bf'], ['tan', '황토', '#d9a660'], ['brown', '갈색', '#9c6439'], ['grey', '회색', '#aeadb1'], ['black', '검정', '#3b3532']];
   var SPOTC = [['brown', '갈색', '#8a5430'], ['black', '검정', '#2f2a28'], ['tan', '황토', '#c98a4a'], ['white', '흰색', '#ffffff']];
+  // 얼룩 — 12/14 가르시아 "얼룩 빼고"(몸은 채운 채 털 색 하나)로 조작 칸은 뺌. 주소 ?spot=ear|crown|all 로만 다시 볼 수 있게 코드는 둠
   // 얼룩 자리 — 그림 너비·높이 비율 [가운데 x, y, 반지름 x, y, 기울기°]. 귀는 앞 귀·뒤 귀 둘
   var SPOTS = {
     drop:  { ear: [[.73, .41, .11, .16, -8], [.30, .36, .08, .15, 12]], back: [[.13, .80, .22, .16, -30]], crown: [[.56, .13, .13, .08, 0]] },
@@ -217,7 +213,8 @@
     var box = $('dog'), b = BREEDS.filter(function (x) { return x[0] === st.breed; })[0], kind = b[2], id = st.breed, tok = {};
     var coat = COATS.filter(function (c) { return c[0] === st.coat; })[0];
     drawDog.tok = tok;
-    load('icons/walk-scene/dog_' + kind + '.webp?v=' + V, function (img) {
+    var own = DOGS[id], file = own ? id : kind, nose = own ? own.nose : LINE[kind].nose;
+    load('icons/walk-scene/dog_' + file + '.webp?v=' + V, function (img) {
       function paint(fur) {
         if (drawDog.tok !== tok) return;
         var W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
@@ -252,7 +249,7 @@
           for (j = 0; j < ca.length; j += 4) { var ink = Math.min(1, Math.max(0, (255 - (od[j] + od[j + 1] + od[j + 2]) / 3 - 60) / 120)); ca[j + 3] = ca[j + 3] * Math.max(ink, f); }
           x.putImageData(cd, 0, 0);
         }
-        box.innerHTML = ''; box.appendChild(c); huffAt(box, LINE[kind].nose[0], LINE[kind].nose[1]);
+        box.innerHTML = ''; box.appendChild(c); huffAt(box, nose[0], nose[1]);
       }
       if (coat[2]) paint(hex(coat[2])); else furOf(id, paint);
     });
@@ -288,15 +285,16 @@
   $('days').addEventListener('input', function () { st.days = +this.value; drawStars(); });
   $('ctl-t').addEventListener('click', function () { var c = $('ctl'); c.classList.toggle('shut'); this.textContent = c.classList.contains('shut') ? '시안 조작 ▸' : '시안 조작 ▾'; });
   if (q.get('ctl') === '0' || window.innerWidth < 480) { $('ctl').classList.add('shut'); $('ctl-t').textContent = '시안 조작 ▸'; }
-  seg('tod', 'tod', drawScene); seg('spot', 'spot', drawDog); seg('body', 'body', drawDog);
+  seg('tod', 'tod', drawScene);
   function swatch(id, list, key) {
     var box = $(id);
     list.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-v', c[0]); b.innerHTML = '<i style="background:' + (c[2] || 'linear-gradient(135deg,#f3e6c8,#c58b4f)') + '"></i>' + c[1]; box.appendChild(b); });
     seg(id, key, drawDog);
   }
-  swatch('coat', COATS, 'coat'); swatch('spotc', SPOTC, 'spotc');
+  swatch('coat', COATS, 'coat');
   ['월', '화', '수', '목', '금', '토', '일'].forEach(function (d, i) { var n = document.createElement('i'); n.textContent = d; if (i === 0 || i === 2 || i === 3) n.className = 'on'; if (i === 4) n.className = 'now'; $('wk').appendChild(n); });
-  drawScene(); drawDog();
+  drawScene();
+  fetch('icons/walk-scene/dogs.json?v=' + V).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (j) { DOGS = j || {}; drawDog(); });
 })();
 </script>
 </body>

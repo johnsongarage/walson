@@ -2,7 +2,8 @@
 #  - 배경(낮·해 질 녘·밤·흐림): 오른쪽 아래 그림 AI 표시(✦)가 있는 아래 띠를 잘라 내고 webp로.
 #  - 강아지 선 그림 셋(늘어진 귀·복슬·선 귀): 선만 있고 몸 안이 비어 있어, 선 틈을 잠깐 메운 뒤
 #    바깥(위·오른쪽·등선 끝 위 왼쪽)에서 흘려 채우고 남은 안쪽을 흰 몸으로 칠함. 아래는 몸이 이어져 화면 밖으로 나감.
-# 쓰는 법: python3 _dev/walk-scene-art.py 받은그림폴더   (12~14 = 강아지 — 첫 판 5~7은 안 씀, 8 해 질 녘 · 9 밤 · 10 낮 · 11 흐림)
+# 쓰는 법: python3 _dev/walk-scene-art.py 받은그림폴더
+#   견종별: python3 _dev/walk-scene-art.py 폴더 --breeds  (폴더 안 파일 이름 = 견종 id, 예: beagle.png → dog_beagle.webp + dogs.json)   (12~14 = 강아지 — 첫 판 5~7은 안 씀, 8 해 질 녘 · 9 밤 · 10 낮 · 11 흐림)
 import sys, json, numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as nd
@@ -19,8 +20,15 @@ def bg(n, name):
     fixed = np.concatenate([a[:1450], np.array(low)])
     Image.fromarray(fixed).save(OUT + f'bg_{name}.webp', quality=84, method=6)
 
-def dog(n, name, x0, y1=1800, gap=34, holes=()):
-    a = np.array(Image.open(f'{SRC}/{n}.webp').convert('RGBA'))[:y1, x0:]
+def dog(n, name, x0=None, y1=1800, gap=34, holes=()):
+    src = n if isinstance(n, str) else f'{SRC}/{n}.webp'
+    a = np.array(Image.open(src).convert('RGBA'))
+    if a[..., 3].min() == 255:  # 흰 바탕으로 온 그림 — 진한 선만 남김
+        a[..., 3] = np.clip((255 - a[..., :3].mean(-1) - 25) * 3, 0, 255).astype(np.uint8)
+    y1 = min(y1, a.shape[0])
+    if x0 is None:  # 등선 끝(가장 왼쪽 선)에서 자름 — 등선이 왼쪽 끝으로 나가는 그림이면 0
+        x0 = max(0, int(np.where((a[..., 3] > 40).any(0))[0].min()) - 2)
+    a = a[:y1, x0:]
     line = a[..., 3] > 40
     closed = nd.binary_dilation(line, iterations=gap)
     h, w = line.shape
@@ -60,6 +68,18 @@ def dog(n, name, x0, y1=1800, gap=34, holes=()):
     i = xx.argmax()
     Image.fromarray(out).resize((out.shape[1] // 2, out.shape[0] // 2), Image.LANCZOS).save(OUT + f'dog_{name}.webp', quality=88, method=6)
     return {'nose': [round(xx[i] / out.shape[1], 3), round(yy[i] / out.shape[0], 3)], 'ar': round(out.shape[1] / out.shape[0], 3)}
+
+if len(sys.argv) > 2 and sys.argv[2] == '--breeds':
+    # 견종별 그림(받은 폴더의 <견종 id>.png|webp) → dog_<id>.webp, 코끝 자리는 dogs.json에 모음
+    import glob, os
+    jp = OUT + 'dogs.json'
+    meta = json.load(open(jp)) if os.path.exists(jp) else {}
+    for f in sorted(glob.glob(SRC + '/*.png') + glob.glob(SRC + '/*.webp')):
+        bid = os.path.splitext(os.path.basename(f))[0]
+        meta[bid] = dog(f, bid)
+        print(bid, meta[bid])
+    json.dump(meta, open(jp, 'w'), ensure_ascii=False, indent=1)
+    sys.exit()
 
 bg(10, 'day'); bg(8, 'dusk'); bg(9, 'night'); bg(11, 'cloudy')
 # 12/14 둘째 판 — 뒤에서 본 모습(얼굴 대신 귀·주둥이 끝으로 유추): 12 선 귀 · 13 복슬 · 14 늘어진 귀
