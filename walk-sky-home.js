@@ -226,7 +226,7 @@
     hero.appendChild(pawA);
   }
   bal.addEventListener('click', function (e) { e.stopPropagation(); tip.classList.toggle('on'); clearTimeout(tip._t); tip._t = setTimeout(function () { tip.classList.remove('on'); }, 3200); });
-  // 날씨 칸(12/12 가르시아 "넣어" — walk-weather.js, 고른 시·군·구 대표 좌표만 Open-Meteo로). 동네를 안 골랐으면 작은 [+ 날씨]
+  // 날씨 칸(12/12 가르시아 "넣어" — walk-weather.js, 시·군·구 대표 좌표만 기상청·에어코리아로). 동네가 없으면 작은 [+ 날씨] — 누르면 위치로 찾기(12/14)
   var wxEl = document.createElement('button'); wxEl.type = 'button'; wxEl.className = 'wsh-wx'; wxEl.hidden = true;
   var wxTip = document.createElement('div'); wxTip.className = 'wsh-tip wsh-wxtip';
   hero.appendChild(wxEl); hero.appendChild(wxTip);
@@ -255,11 +255,16 @@
   function wxRefresh() { var W = window.WalsonWeather; if (!W) return; wxPaint(W.cached()); W.get(wxPaint); }
   wxEl.addEventListener('click', function (e) {
     e.stopPropagation(); var W = window.WalsonWeather; if (!W) return;
-    if (!W.place()) { W.pick(wxRefresh); return; }
+    if (!W.place()) {   // 12/14 — 누르면 바로 위치로 가장 가까운 시·군·구(거절·실패면 목록)
+      wxEl.disabled = true; wxEl.textContent = '찾는 중…';
+      W.locate(function (p) { wxEl.disabled = false; if (p) wxRefresh(); else { wxEl.textContent = '+ 날씨'; W.pick(wxRefresh); } });
+      return;
+    }
     tip.classList.remove('on'); wxTip.classList.toggle('on'); clearTimeout(wxTip._t); wxTip._t = setTimeout(function () { wxTip.classList.remove('on'); }, 5000);
   });
   wxTip.addEventListener('click', function (e) { e.stopPropagation(); });
   wxRefresh();
+  if (window.WalsonWeather && WalsonWeather.autoLocate) WalsonWeather.autoLocate(function () { wxRefresh(); });   // 위치를 이미 허락한 휴대폰 — 묻지 않고 가장 가까운 동네로
   // ⑥ 지난달 별자리 — 걸은 달만, 최근 넷까지(누르면 3D 하늘 그 달로)
   var past = document.createElement('div'); past.className = 'wsh-past'; past.hidden = true; past.setAttribute('aria-label', '지난 별자리');
   (function () {
