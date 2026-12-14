@@ -106,6 +106,8 @@
     '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
     '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
     '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
+    '.wsh-ask{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:none;}.wsh-ask.on{pointer-events:auto;}' +
+    '.wsh-ask div{display:flex;gap:8px;margin-top:8px;}.wsh-ask button{flex:1;padding:7px 12px;white-space:nowrap;border-radius:999px;border:1px solid var(--glassB);background:none;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}.wsh-ask button.go{background:#ffd66e;border-color:#ffd66e;color:#2c2018;}' +
     '.wsh-past{position:absolute;left:12px;z-index:2;display:flex;gap:6px;}' +
     '.wsh-pm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 5px 3px;border-radius:12px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font:inherit;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-pm canvas{width:40px;height:34px;display:block;}.wsh-pm span{font-size:11px;font-weight:700;opacity:.8;line-height:1.1;}' +
@@ -151,16 +153,16 @@
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
     '.wsh-rise{overflow:hidden;}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
-    '.wsh-dog canvas{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
+    '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
     '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
     '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
-    '.wsh.night .wsh-dog canvas{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog canvas{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog canvas{filter:brightness(.95) saturate(.85);}' +
+    '.wsh.night .wsh-dog .wd{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog .wd{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog .wd{filter:brightness(.95) saturate(.85);}' +
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
-    '@media (prefers-reduced-motion:reduce){.wsh-dog canvas,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
     '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
@@ -694,21 +696,8 @@
         drawStar(g, q2.x, q2.y, rr * pop * cst, c, 1, k, t);
       }
       else drawStar(g, q2.x, q2.y, rr * pop * cst * .9, c, .7, -1, t);
-      var tapAge = TAP.k === k ? t - TAP.t : 1e9;
-      if ((!REDUCE && age >= 0 && age < 900) || tapAge < 2600) {
-        var a4 = tapAge < 2600 ? Math.min(1, (2600 - tapAge) / 400) : Math.min(1, (900 - age) / 300), dd = String(s2.date || '').split('-');
-        var lab = (+dd[1]) + '/' + (+dd[2]) + (tapAge < 2600 && s2.min ? ' · ' + s2.min + '분' : '');
-        g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center';
-        g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + a4.toFixed(2) + ')';
-        g.fillText(lab, q2.x, q2.y - rr * 3 - 8);
-      }
     });
-    // 이음 별을 누른 경우 — 그날 이름표
-    if (TAP.k >= 0 && ITEMS[TAP.k] && ITEMS[TAP.k].kind === 'minor' && t - TAP.t < 2600) {
-      var mi = ITEMS[TAP.k], ms = mi.s || {}, md = String(ms.date || '').split('-'), ma = Math.min(1, (2600 - (t - TAP.t)) / 400);
-      g.font = '600 12px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillStyle = (bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + ma.toFixed(2) + ')';
-      g.fillText((+md[1]) + '/' + (+md[2]) + (ms.min ? ' · ' + ms.min + '분' : ''), mi.q.x, mi.q.y - 12);
-    }
+    // 날짜 이름표는 뺌(12/14 가르시아 "일자별 표시 빼줘") — 별을 누르면 별자리 보러 갈지 물음
     // 완성하면 눈이 반짝 + 이름표
     if (full && done) {
       P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = CALM ? .5 : .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
@@ -808,7 +797,10 @@
           }
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
-          ri.appendChild(c); rs.appendChild(ri); sceneDog.appendChild(rs);
+          // 12/14 가르시아 "강아지가 다른 화면 보고 오면 산책 탭에서 사라져 있어" — 숨은 화면의 캔버스는 휴대폰이 비워 버려서(뒤로 가기로 꺼낸 화면) 그림(img)으로 바꿔 붙임
+          var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
+          pic.className = 'wd'; pic.alt = ''; c.className = 'wd';
+          ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
           var huff = function () {
           ['h1', 'h2', 'h3'].forEach(function (k) {
             var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
@@ -830,6 +822,16 @@
     });
   }
   if (SCENE) { var wc = window.WalsonWeather && WalsonWeather.cached(); sceneSet(wc && wc.kind); sceneDogDraw(); }
+  // 돌아왔을 때 강아지가 비었으면(그림이 없거나 못 읽힘) 다시 그림 — 뒤로 가기로 꺼낸 화면·오래 숨었다 보일 때
+  function sceneDogCheck() {
+    if (!SCENE || !sceneDog) return;
+    var w = sceneDog.querySelector('.wd');
+    if (!w || (w.tagName === 'IMG' && w.complete && !w.naturalWidth) || (w.tagName === 'CANVAS' && !w.width)) sceneDogDraw();
+    else sceneDog.classList.add('up');
+  }
+  var hidAt = 0;
+  window.addEventListener('pageshow', function (e) { if (e.persisted) sceneDogCheck(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 3000) sceneDogCheck(); });
 
   // ── 움직임: 화면에 보이고 서랍이 닫혀 있을 때만 ──
   var raf = 0;
@@ -840,7 +842,16 @@
   grip.addEventListener('click', function () { setTimeout(kick, 340); });
   kick();
 
-  // 누르기 — 켜진 별 = 그날·분, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
+  // 별을 누르면 — 별자리 보러 갈지 묻는 작은 판(12/14 가르시아 "별은 누르면 별자리 보러 갈지 물어봐줘")
+  var ask = document.createElement('div'); ask.className = 'wsh-tip wsh-ask';
+  ask.innerHTML = '별자리 보러 갈까요?<div><button type="button" class="no">아니요</button><button type="button" class="go">보러 가기</button></div>';
+  hero.appendChild(ask);
+  ask.addEventListener('click', function (e) { e.stopPropagation(); });
+  ask.querySelector('.go').onclick = function () { location.href = 'sky.html'; };
+  ask.querySelector('.no').onclick = function () { ask.classList.remove('on'); clearTimeout(ask._t); };
+  function askSky() { tip.classList.remove('on'); wxTip.classList.remove('on'); ask.classList.add('on'); clearTimeout(ask._t); ask._t = setTimeout(function () { ask.classList.remove('on'); }, 6000); }
+
+  // 누르기 — 켜진 별 = 별자리 보러 갈지 물음, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
   var x0 = null, base = 0, moved = false;
   cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; base = DRAG.yaw; moved = false; });
   cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base - dx / 160)); kick(); } });   // 12/13 가르시아 "드래그할 때 방향이 반대" — 손가락 쪽으로 잡아 돌리듯(오른쪽으로 끌면 왼쪽 끝이 앞으로 · 바탕 별도 손가락 쪽으로, 3D 하늘과 같게)
@@ -848,7 +859,8 @@
     if (x0 != null && !moved) {
       var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, hit = -1, best = 26;
       if (LAST) ITEMS.forEach(function (it, k) { if (k >= LAST.shown || !it.q) return; var d = Math.hypot(it.q.x - px, it.q.y - py) + (it.kind === 'minor' ? 6 : 0); if (d < best) { best = d; hit = k; } });
-      if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); kick(); }
+      if (hit >= 0) { TAP.k = hit; TAP.t = performance.now(); askSky(); kick(); }
+      else if (ask.classList.contains('on')) ask.classList.remove('on');
       else if (wrap.classList.contains('open')) drawer(false);
       else location.href = 'sky.html';
     }
