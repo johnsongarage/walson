@@ -52,7 +52,9 @@
     try {
       var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
       first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
-      if (ls.getItem('petwalk_sample_mode') === '1' || ls.getItem('petwalk_active_walk') || ls.getItem('petwalk_active_route')) toTown = true;
+      // 심플 비교판(12/14 — 탭 셋, [동네] 없음): 샘플이어도 [산책] 그대로
+      var simple = /[?&]simple=1\b/.test(q) || (ls.getItem('petwalk_sample_mode') === '1' && sessionStorage.getItem('walson_simple') === '1' && !/[?&]simple=0\b/.test(q));
+      if ((ls.getItem('petwalk_sample_mode') === '1' && !simple) || ls.getItem('petwalk_active_walk') || ls.getItem('petwalk_active_route')) toTown = true;
     } catch (e2) { first = false; }
     // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
     var named = false;
@@ -401,14 +403,14 @@
 <link rel="stylesheet" href="splash.css?v=3">
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <script src="store.js?v=4"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=42"></script>
-<script src="site-config.js?v=17"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
+<script src="site-config.js?v=18"></script>
 <script src="cloud-backup.js?v=24" defer></script>
 <script src="account.js?v=4" defer></script>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="theme-pick.js?v=6"></script>
-<script src="quick-set.js?v=19"></script>
+<script src="quick-set.js?v=20"></script>
 <script src="track.js?v=16"></script>
 </head>
 <body>
@@ -494,6 +496,7 @@
     <div class="cal" id="settle-card" hidden>
       <div id="cal"></div>
       <button type="button" class="mcard" id="month-card">한 달 카드 만들기 ›</button>
+      <a class="mcard" href="town.html" data-simple-only style="width:max-content;text-decoration:none">남긴 자리 지도 ›</a><!-- 심플 비교판(12/14): [동네] 탭 대신 여기 한 줄 -->
     </div>
   </section>
 
@@ -610,7 +613,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=33" data-tab="today"></script>
+<script src="tabbar.js?v=34" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
