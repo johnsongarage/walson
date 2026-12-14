@@ -160,7 +160,8 @@
     'body.wsh-on.wsh-scene .wrap.wsh-dr.open{transform:none;}' +
     'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
-    '.wsh-rise{overflow:hidden;}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '.wsh-rise{clip-path:inset(-60% -60% 0 -60%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
     '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
     '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
