@@ -138,6 +138,12 @@
     '.wsh-dog{position:absolute;left:7vw;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 14px);pointer-events:none;}' +   // 12/14 가르시아 "강아지를 약간 오른쪽으로 · 요일 빼고 그 높이에 다시" — 버튼 판 위로 귀·머리만
     '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh + 4dvh);}}' +
     '.wsh.scene .wsh-wk{display:none;}' +
+    // 12/14 가르시아 "12월 기록 … 위로 올려 · 나가기 버튼 위에 달아놔" — 풍경에선 버튼 판을 탭 막대 바로 위로 내리고, 접힌 '12월 기록'은 그 위에
+    'body.wsh-scene .wsh-q{bottom:calc(var(--tabbar-h, 72px) + 10px);}' +
+    'body.wsh-scene .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px);}' +
+    'body.wsh-on.wsh-scene .wrap.wsh-dr{transform:translateY(calc(100% - var(--tabbar-h, 72px) - 10px - 62px - 40px));}' +
+    'body.wsh-on.wsh-scene .wrap.wsh-dr.open{transform:none;}' +
+    'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
     '.wsh-rise{overflow:hidden;}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
