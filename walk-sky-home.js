@@ -169,13 +169,21 @@
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
     '.wsh-dog.sil .wd{filter:none !important;}' +
-    '.wsh-dog.front{width:min(38vw,160px);}.wsh-dog.front .wd{transform-origin:50% 100%;animation:wshPeek 6s ease-in-out infinite;}' +
+    '.wsh-dog.front{width:min(38vw,160px);pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}.wsh-dog.front .wd{transform-origin:50% 100%;animation:wshPeek 6s ease-in-out infinite;}' +
+    '.wsh-dog.front[data-st=wait] .wd{animation:wshTilt 7s ease-in-out infinite;}.wsh-dog.front[data-st=rest] .wd{animation:wshBreath 4.2s ease-in-out infinite;}.wsh-dog.front[data-st=sleep] .wd{animation:wshBreath 5.5s ease-in-out infinite;}' +
+    '@keyframes wshTilt{0%,30%,100%{transform:none}40%,62%{transform:rotate(-7deg)}72%{transform:none}}' +
+    '@keyframes wshBreath{0%,100%{transform:none}50%{transform:scale(1.025,.985)}}' +
+    '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
+    '.wsh-dog.front.lying{transform:translateY(-46px);transition:transform .3s;}' +
+    '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
+    '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
+    '@keyframes wshZz{0%{opacity:0;transform:translateY(6px)}25%{opacity:.9}80%{opacity:0;transform:translateY(-16px)}100%{opacity:0}}' +
     '@keyframes wshPeek{0%,100%{transform:none}12%{transform:translateY(-4%)}20%{transform:none}46%{transform:rotate(-6deg)}62%{transform:rotate(-6deg)}72%{transform:none}84%{transform:translateY(-3%) rotate(2deg)}90%{transform:none}}' +
     '.wsh.night .wsh-dog .wd{filter:brightness(.74) saturate(.9);}.wsh.dusk .wsh-dog .wd{filter:brightness(.95) sepia(.18);}.wsh.cloudy .wsh-dog .wd{filter:brightness(.95) saturate(.85);}' +
     '@keyframes wshSniff{0%,18%,100%{transform:rotate(0) translateY(0);}3%,9%,15%{transform:rotate(1.8deg) translateY(2px);}6%,12%{transform:rotate(0);}}' +
     '@keyframes wshHuff{0%{opacity:0;transform:translate(0,0);}2%{opacity:.9;}8%{opacity:0;transform:translate(6px,-3px);}100%{opacity:0;}}' +
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
-    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog.front .wd,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-dog .wd,.wsh-dog.front .wd,.wsh-dog.front[data-st] .wd,.wsh-dog.front.hop .wsh-rise,.wsh-dog .zz span,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span,.wsh-dog .zz span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
     '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
@@ -822,38 +830,74 @@
     } catch (e) { /* 선 없이 */ }
     return c;
   }
+  // 상황별 자세(12/14 가르시아 "계속 저 포즈로 나 꼬시는 것 같은데" → "상황별 자세 넣어서"):
+  //   산책 전 낮 = 조르기·놀자 · 산책 전 저녁 = 앉아 갸웃 · 다녀온 뒤 = 엎드려 쉼 · 밤 10시~새벽 5시 = 잠. 시무룩·탓하는 자세는 없음.
+  //   견종 카툰은 자세 그림(icons/soft/<견종>/pose9), 사진으로 그린 우리 개는 한 장 그대로 움직임만 상황마다. 톡 = 폴짝 + 같은 상황의 다른 자세.
+  //   시험 ?dogstate=beg|wait|rest|sleep
+  var FPOSE = { beg: ['beg', 'bow', 'dex'], wait: ['dex', 'stand'], rest: ['lie', 'dex'], sleep: ['sleep'] };
+  var FCROP = { dex: .66, beg: .7, stand: .66, bow: .86, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
+  function frontState() {
+    var q = location.search.match(/[?&]dogstate=(beg|wait|rest|sleep)\b/); if (q) return q[1];
+    var h = now.getHours();
+    if (h >= 22 || h < 5) return 'sleep';
+    if (walkedToday) return 'rest';
+    return h >= 17 ? 'wait' : 'beg';
+  }
   function frontDraw(id) {
-    var src = null;
+    var state = frontState(), one = null;
     try {
       var st = window.WalsonAzit && WalsonAzit.loadState();
-      if (st && st.dogPhoto && st.photoDog) { var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); src = (art && art.png) || st.photoDog.png; }
-      if (!src && window.WalsonAzit) src = WalsonAzit.dogSrc(id);
-    } catch (e) { src = null; }
-    if (!src) src = 'icons/soft/dex/' + id + '.webp';
-    var im = new Image();
-    im.onload = function () {
+      if (st && st.dogPhoto && st.photoDog) { var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); one = (art && art.png) || st.photoDog.png; }
+    } catch (e) { one = null; }
+    var dex = (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp';
+    var list = one ? ['one'] : FPOSE[state].slice(), at = Math.floor(Math.random() * list.length), cache = {};
+    function srcOf(k) { return k === 'one' ? one : k === 'dex' ? dex : 'icons/soft/' + id + '/pose9/' + k + '.webp'; }
+    function build(k, im) {   // 둘레 빈 칸을 잘라 내고 위쪽만
       var W = im.naturalWidth, H = im.naturalHeight, t = document.createElement('canvas'), z = t.getContext('2d'), bx = [W, H, 0, 0];
       t.width = W; t.height = H; z.drawImage(im, 0, 0);
-      try {   // 둘레 빈 칸 잘라 냄
+      try {
         var d = z.getImageData(0, 0, W, H).data;
         for (var y = 0; y < H; y += 2) for (var x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 40) { if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y; }
       } catch (e) { bx = [0, 0, W, H]; }
       if (bx[2] <= bx[0]) bx = [0, 0, W, H];
-      var cw = bx[2] - bx[0] + 1, ch = Math.round((bx[3] - bx[1] + 1) * .66), c = document.createElement('canvas');   // 위 3분의 2만 — 버튼 판 뒤에서 고개를 내민 것처럼
+      var cw = bx[2] - bx[0] + 1, ch = Math.round((bx[3] - bx[1] + 1) * (FCROP[k] || .66)), c = document.createElement('canvas');
       c.width = cw; c.height = ch; c.getContext('2d').drawImage(t, bx[0], bx[1], cw, ch, 0, 0, cw, ch);
-      sceneDog.classList.toggle('sil', false); sceneDog.classList.add('front');
-      sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
-      var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
       var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
-      pic.className = 'wd'; pic.alt = ''; c.className = 'wd';
-      ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
-      (function goUp() {
-        var sp = document.getElementById('splash');
-        if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-        requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); }); });
-      })();
+      pic.className = 'wd'; pic.alt = '';
+      return { pic: pic, wide: cw / ch };
+    }
+    function load(k, cb) {
+      if (cache[k]) return cb(cache[k]);
+      var im = new Image();
+      im.onload = function () { cb(cache[k] = build(k, im)); };
+      im.onerror = function () { if (k !== 'dex' && k !== 'one') { list = list.filter(function (x) { return x !== k; }); if (list.indexOf('dex') < 0) list.push('dex'); load('dex', cb); } };
+      im.src = srcOf(k);
+    }
+    function show(k, first) {
+      load(k, function (o) {
+        sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
+        sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep');
+        sceneDog.style.width = 'min(' + Math.min(62, 38 * Math.max(1, o.wide / .95)).toFixed(1) + 'vw,' + Math.round(Math.min(260, 160 * Math.max(1, o.wide / .95))) + 'px)';
+        if (first) {
+          sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
+          var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
+          ri.appendChild(o.pic); rs.appendChild(ri); sceneDog.appendChild(rs);
+          if (state === 'sleep') { var zz = document.createElement('div'); zz.className = 'zz'; zz.innerHTML = '<span>z</span><span>z</span><span>Z</span>'; sceneDog.appendChild(zz); }
+          (function goUp() {
+            var sp = document.getElementById('splash');
+            if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
+            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); }); });
+          })();
+        } else {
+          var ri2 = sceneDog.querySelector('.wsh-rise > div'); if (ri2) { ri2.innerHTML = ''; ri2.appendChild(o.pic); }
+        }
+      });
+    }
+    sceneDog.onclick = function () {   // 톡 — 폴짝 + 다른 자세
+      sceneDog.classList.remove('hop'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
+      if (list.length > 1) { at = (at + 1) % list.length; setTimeout(function () { show(list[at]); }, REDUCE ? 0 : 180); }
     };
-    im.src = src;
+    show(list[at], true);
   }
   function sceneDogDraw() {
     if (!SCENE) return;
