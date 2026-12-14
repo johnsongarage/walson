@@ -301,6 +301,20 @@
     // 12/13 전봇대(가르시아 "에셋으로 전봇대 추가해줘. 뜬금없는 재미야" — 그림 AI 없이 코드로 그린 카툰 _dev/pole-art.py) — 산책 선물 카드 소품, 우리 개가 킁킁 뒤 영역 표시(azit.html REACT·trActDone)
     { id: 'pole', spr: 'pole', i: 22, j: 26, mirror: true, name: '동네 전봇대', need: { walks: 19 }, stash: true }
   ];
+  // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
+  //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
+  //   소품 id star_<달 이름>, 그림 이름 star_<원래 그림>(앉기·눕기·놀기 같은 동작은 원래 소품 것을 그대로 — azit.html 별빛 블록).
+  //   실적은 명예로만(실물·공짜로 안 바꿈) · 한정판이라 그 달을 놓치면 열두 달 뒤 같은 별자리 달에 다시
+  var STAR_ED = [['sit', 'cushion_yellow', '노란 방석'], ['walk', 'house_bag', '산책 가방'], ['bone', 'bone_toy', '뼈다귀'], ['beg', 'treat_jar', '간식 통'],
+    ['tree', 'park_tree', '공원 나무'], ['bow', 'ball_tennis', '테니스공'], ['house', 'house_roof', '지붕 있는 개집'], ['umbrella', 'house_umbrella', '우산꽂이'],
+    ['lie', 'house_bed_round', '둥근 개 침대'], ['bowl', 'bowl', '밥그릇'], ['shoes', 'house_shoes', '신발'], ['pole', 'pole', '동네 전봇대']];
+  STAR_ED.forEach(function (a) {
+    var b = byIdRaw(a[1]); if (!b) return;
+    var it = { id: 'star_' + a[0], spr: 'star_' + b.spr, i: b.i, j: b.j, name: '별빛 ' + a[2], need: { star: a[0] }, stash: true, star: a[0], base: b.id };
+    ['shelf', 'sh', 'mirror'].forEach(function (k) { if (b[k] != null) it[k] = b[k]; });
+    ITEMS.push(it);
+  });
+  function byIdRaw(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; return null; }
   var CUPS = ['coffee_cup', 'coffee_cup2', 'coffee_cup3', 'coffee_cup4', 'coffee_cup5'], CUP_KEY = 'walson_azit_cups';
   var TOUR_GIFT = 'walson_tour_gift';   // 12/04 입주 선물(처음 개껌 → 같은 날 문패)을 받았나 — 첫 아지트 소개 입주식에서 1
   function tourGift() { try { return localStorage.getItem(TOUR_GIFT) ? 1 : 0; } catch (e) { return 0; } }
@@ -337,19 +351,21 @@
   // 빼는 것: 벽 소품(걸린 벽 따라 정해짐) · 가랜드 · 팻말(turn — 글씨라 _L 원본) · 방석류 · 글자·로고가 있어 뒤집으면 거울 글씨가 되는 것(_L 원본을 받으면 turn으로)
   // 같은 종류(11/29 가르시아 — Cornerlet "다른 디자인으로 바꿔 끼우기"): 방에서 고른 소품의 도구 줄 [바꾸기] → 같은 줄의 다른(받았고 방에 없는) 소품이 그 자리에
   var VARIANTS = [
-    ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion'],   // 방석
-    ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky'],                       // 공
+    ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'star_sit'],   // 방석
+    ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'star_bow'],                       // 공
     ['plant', 'daisy', 'cactus', 'bonsai'],                                                        // 화분
-    ['bowl', 'feeder_blue', 'water_bowl'],                                                         // 밥그릇·물그릇
+    ['bowl', 'feeder_blue', 'water_bowl', 'star_bowl'],                                                         // 밥그릇·물그릇
     ['basket', 'basket_wicker'],                                                                   // 바구니
     ['bone', 'carrot', 'toy_chicken', 'rope'],                                                     // 장난감
     ['bubble_visited', 'bubble_interior', 'bubble_poop', 'bubble_chihuahua'],                      // 벽 말풍선
     ['frame_gold', 'frame_dog', 'frame'],                                                          // 액자(사진·단짝 액자는 속 그림이 있어 빼고)
-    ['sign_snack', 'board_refuse']                                                                 // 팻말
+    ['sign_snack', 'board_refuse'],                                                                // 팻말
+    ['bone_toy', 'star_bone'], ['treat_jar', 'star_beg'], ['park_tree', 'star_tree'], ['house_roof', 'star_house'], ['pole', 'star_pole'],   // 12/14 별빛 에디션 ↔ 원래 소품
+    ['house_bag', 'star_walk'], ['house_umbrella', 'star_umbrella'], ['house_bed_round', 'star_lie'], ['house_shoes', 'star_shoes']
   ];
   function variantGroup(id) { for (var g = 0; g < VARIANTS.length; g++) if (VARIANTS[g].indexOf(id) >= 0) return VARIANTS[g]; return null; }
   // 12/09 가르시아 "방향 바꾸기가 없는 에셋 추가": 깃발·카페 컵(카툰은 글씨 없음 — 예전 도트 컵은 azit.html이 막음)·붕어빵 포장마차(카툰은 글씨 판을 바로 읽히게 옮긴 뒤집은 원본 — azit.html MIRROR_ART)를 풂
-  var NO_MIRROR = ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'sign_meetup'];
+  var NO_MIRROR = ['star_sit', 'bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'sign_meetup'];
   ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).
@@ -458,10 +474,31 @@
       roleHouse: roleNow() === 'housewife' ? 1 : 0,                       // 12/02 빨래 바구니·청소기 — 개주부
       cups: cupsMade(),                                                   // 12/01 커피 머신에서 내린 잔(5까지)
       early: earlyUser(),                                                 // 12/04 초창기 강아지(원조 뼈다귀·원조 멍주민 명패)
+      star: starDone(),                                                   // 12/14 별빛 에디션 — 별자리를 완성한 달 {달 이름: 'YYYY-MM' 처음 완성한 달}
       cafe10: cafeTop(),                                                  // 12/11 멍카페 10단계를 깼는지(러시 walson_cafe_rush · 단골 walson_cafe_regular — 별 첫 칸)
       tour: tourGift() || (earlyUser() && !tourPending()) ? 1 : 0         // 12/04 입주 선물(문패) — 초창기 강아지는 소개를 못 봤어도(소개 중엔 입주식 전까지 숨김)
     };
   }
+  // 별자리를 완성한 달(걸은 날 8일 — walk-stars.js month().full) — 달 이름(themeOf)마다 처음 완성한 달. walk-stars.js가 없는 화면은 빈 값
+  function starDone() {
+    var S = window.WalsonStars, out = {};
+    if (!S || !S.month || !S.themeOf) return out;
+    try {
+      if (WalsonStore.sampleOn && WalsonStore.sampleOn()) return out;   // 샘플 산책으로는 안 셈
+      var walks = WalsonStore.walks(), yms = {};
+      walks.forEach(function (w) { if (w && typeof w.date === 'string') yms[w.date.slice(0, 7)] = 1; });
+      Object.keys(yms).sort().forEach(function (ym) { var t = S.themeOf(ym); if (t && !out[t] && S.month(walks, ym).full) out[t] = ym; });
+    } catch (e) { /* 못 읽으면 없음 */ }
+    return out;
+  }
+  function ymText(ym) { return ym ? +ym.slice(0, 4) + '년 ' + +ym.slice(5, 7) + '월' : ''; }
+  // 그 별자리가 뜨는 다음 달(이번 달 포함) — '2027년 3월 손 주세요'
+  function starNext(t) {
+    var S = window.WalsonStars, d = new Date(), y = d.getFullYear(), m = d.getMonth();
+    for (var k = 0; k < 12 && S && S.themeOf; k++) { var ym = (y + Math.floor((m + k) / 12)) + '-' + ('0' + ((m + k) % 12 + 1)).slice(-2); if (S.themeOf(ym) === t) return ym; }
+    return '';
+  }
+  function starName(t) { var S = window.WalsonStars, ym = starNext(t); return (S && S.themeName && ym ? '\'' + S.themeName(ym) + '\' ' : '') + '별자리'; }
   function cafeTop() { try { var a = JSON.parse(localStorage.getItem('walson_cafe_rush') || '{}') || {}, b = JSON.parse(localStorage.getItem('walson_cafe_regular') || '{}') || {}; return ((a.stars && a.stars[10]) | 0) & 1 || ((b.stars && b.stars[10]) | 0) & 1 ? 1 : 0; } catch (e) { return 0; } }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
@@ -499,6 +536,7 @@
   function adminOn() { try { return localStorage.getItem(ADMIN_KEY) === '1' && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); } catch (e) { return false; } }
   function met(need, p) {
     if (adminOn()) return true;
+    if (need && need.star && !(p.star && p.star[need.star])) return false;
     need = eff(need);
     for (var k = 0; k < NEED_KEYS.length; k++) { var key = NEED_KEYS[k]; if (need[key] && !((p[key] || 0) >= need[key])) return false; }
     return true;
@@ -534,9 +572,10 @@
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
     else if (need.house) how = '모델하우스에서만 볼 수 있어요';
     else if (need.cafe10) how = '멍카페 10단계를 깨면 생겨요';
+    else if (need.star) how = starName(need.star) + '를 완성한 달(걸은 날 8일)에 생기는 별빛 에디션이에요';
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
-    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house || need.cafe10;   // 한 번 하면 되는 것은 "아직 없어요"
+    var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house || need.cafe10 || need.star;   // 한 번 하면 되는 것은 "아직 없어요"
     return { how: how, mine: met(need, p) ? '나도 있어요' : (once ? '나는 아직 없어요' : '나는 ' + needText(need, p)) };
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
@@ -570,6 +609,7 @@
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
     if (need.house) return '모델하우스';
     if (need.cafe10) return ok ? '멍카페 10단계' : '멍카페 10단계 깨면';
+    if (need.star) return ok ? ymText(p.star[need.star]) + ' 별자리' : ymText(starNext(need.star)) + ' 별자리 완성하면';
     return '처음부터';
   }
 
@@ -581,6 +621,7 @@
     var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
     if (need.house) return '이 집에만 있는 가구예요';
     if (need.cafe10) return '멍카페 10단계를 깨면' + tail;
+    if (need.star) return ymText(starNext(need.star)) + ' ' + starName(need.star) + '를 완성하면' + tail;
     if (need.early) return p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더 하면' + tail : '2026년에 온 강아지만 받았어요';
     if (need.level) return '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더 하면' + tail;
     if (need.walks) return '산책 ' + n('walks') + '번 더 하면' + tail;

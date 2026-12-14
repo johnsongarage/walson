@@ -1258,7 +1258,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=89"></script>
+<script src="azit-room.js?v=90"></script>
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1481,6 +1481,7 @@
   //   이제 지금 방이 그리려고 찾는 그림만 먼저 받고(picsFirst — 첫 그리기에서 pic()이 찾은 것 + 방 소품), 나머지는 방이 뜬 뒤 천천히(picsRest).
   //   그사이 처음 찾는 그림은 그 자리에서 받아 다시 그림(pic)
   var picKnown = {}; picNames.forEach(function (n) { picKnown[n] = 1; });
+  AZ.ITEMS.forEach(function (it) { if (it.star) picKnown[it.spr] = 1; });   // 12/14 별빛 에디션 — 그림은 원래 소품 그림에서 만듦(starArt)
   function picUrl(n) { return SOFT_PIC[n] ? SOFT_PIC[n] + (n === 'park_bench' || n === 'park_tree' || /^(house_|frame_|scroll_)/.test(n) ? '?v=13' : '?v=9') : IMG + n + '.png?v=' + picV(n); }
   var picP = {}, picWant = null, picsGo = null, picsDone = false, picLateT = 0;
   // 12/11 속도: 방(지금 화면)이 한 번이라도 찾은 그림 이름 — 뒤에서 미리 받는 꾸미기 판용 그림이 올 때는 방을 다시 그리지 않는다
@@ -1572,7 +1573,7 @@
   }
   function picLoad(n) {
     if (picP[n]) return picP[n];
-    return (picP[n] = (SOFT_PIC[n] ? loadImg(picUrl(n)) : picFromHd(n)).then(function (im) {
+    return (picP[n] = (/^star_/.test(n) ? starPic(n) : SOFT_PIC[n] ? loadImg(picUrl(n)) : picFromHd(n)).then(function (im) {
       if (im) { im.__spr = n; picRaw[n] = im; pics[n] = scaledPic(n); }
       if ((picsDone || BL.on) && picUsed[n]) { clearTimeout(picLateT); picLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }, 120); }   // 나중에 온 그림 — 방에 쓰는 것만 모아서 한 번 다시
     }));
@@ -1620,9 +1621,53 @@
   // 12/11 가르시아 "아지트 열 때 6초" → 고화질 원본도 처음엔 지금 방에 놓인 것만(picsFirst), 나머지는 그릴 때 찾으면 그때·방이 뜬 뒤 천천히(picsRest)
   //   — 예전엔 원본 180여 장(6MB)을 처음에 한꺼번에 받아 정작 방 그림이 늦게 왔다(휴대폰 흉내 7.4초 중 4.8초)
   var hdKnown = {}; HD_NAMES.forEach(function (n) { hdKnown[n] = 1; });
+  AZ.ITEMS.forEach(function (it) { if (it.star) hdKnown[it.spr] = 1; });
   var hdP = {}, hdLateT = 0;
+  // ── 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html '별 무늬'): 새 그림 없이 원래 소품 원본에
+  //   남색 밤빛 30% · 금빛 테 · 소품 안에만 별 무늬 + 반짝 별 몇 개(자리는 그림 이름으로 정한 씨앗이라 늘 같은 무늬) — 원본 크기 그대로라 자리·누르는 곳·동작은 원래 소품과 같다
+  //   방에선 소품이 시안(332점)보다 작게 그려져서 점·테를 시안보다 굵게
+  var STAR_DOTS = 55, STAR_TINT = 0.3;
+  function starBase(n) { return n.replace(/^star_/, ''); }
+  function starArt(big, n) {
+    var w = big.naturalWidth || big.width, h = big.naturalHeight || big.height, k = Math.max(w, h) / 332;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d');
+    var t = document.createElement('canvas'); t.width = w; t.height = h; var tg = t.getContext('2d');
+    tg.drawImage(big, 0, 0, w, h);
+    try {   // 밤빛 — 색을 남색(30,50,130) 쪽으로 22%
+      var d = tg.getImageData(0, 0, w, h), a = d.data;
+      for (var i = 0; i < a.length; i += 4) { a[i] = a[i] * (1 - STAR_TINT) + 30 * STAR_TINT; a[i + 1] = a[i + 1] * (1 - STAR_TINT) + 50 * STAR_TINT; a[i + 2] = a[i + 2] * (1 - STAR_TINT) + 130 * STAR_TINT; }
+      tg.putImageData(d, 0, 0);
+    } catch (e) { /* 못 읽으면 원래 색 */ }
+    var r = Math.max(2, 3.6 * k);   // 금빛 테 — 원본을 둘레 16곳에 찍고 금색으로 칠함
+    for (var q = 0; q < 16; q++) { var an = q / 16 * Math.PI * 2; g.drawImage(big, Math.cos(an) * r, Math.sin(an) * r, w, h); }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#f2c14e'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over'; g.drawImage(t, 0, 0);
+    var sd = document.createElement('canvas'); sd.width = w; sd.height = h; var sg = sd.getContext('2d');   // 별 무늬 — 소품 안에만
+    var seed = 7; for (var z = 0; z < n.length; z++) seed = (seed * 31 + n.charCodeAt(z)) % 2147483647;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    sg.fillStyle = '#fff3c4';
+    for (var j = 0; j < STAR_DOTS; j++) { sg.beginPath(); sg.arc(rnd() * w, rnd() * h, (2 + rnd() * 3.2) * k, 0, Math.PI * 2); sg.fill(); }
+    for (var f = 0; f < 7; f++) {   // 네 갈래 반짝 별
+      var fx = rnd() * w, fy = rnd() * h, fr = (11 + rnd() * 9) * k;
+      sg.beginPath(); sg.moveTo(fx, fy - fr); sg.quadraticCurveTo(fx, fy, fx + fr, fy); sg.quadraticCurveTo(fx, fy, fx, fy + fr); sg.quadraticCurveTo(fx, fy, fx - fr, fy); sg.quadraticCurveTo(fx, fy, fx, fy - fr); sg.fill();
+    }
+    sg.globalCompositeOperation = 'destination-in'; sg.drawImage(big, 0, 0, w, h);
+    g.globalAlpha = 0.85; g.drawImage(sd, 0, 0); g.globalAlpha = 1;
+    c.naturalWidth = w; c.naturalHeight = h;   // 원본 그림처럼 읽히게(hdBitmap 등이 naturalWidth를 씀)
+    return c;
+  }
+  function starPic(n) {   // 점 그림 칸 — 원래 소품 칸 크기 그대로, 별빛 원본을 줄여 그림
+    var b = starBase(n);
+    return Promise.all([picLoad(b), hdLoad(n)]).then(function () {
+      var s0 = picRaw[b], big = hdPics[n]; if (!s0 || !big) return null;
+      var c = document.createElement('canvas'); c.width = s0.width; c.height = s0.height;
+      c.getContext('2d').drawImage(smallCopy(big, s0.width, s0.height), 0, 0, s0.width, s0.height); return c;
+    });
+  }
   function hdLoad(n) {
     if (hdP[n]) return hdP[n];
+    if (/^star_/.test(n)) return (hdP[n] = hdLoad(starBase(n)).then(function () { var b = hdPics[starBase(n)]; if (b) hdPics[n] = starArt(b, n);
+      if (picUsed[n]) { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); } }));
     return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
       if (im) hdPics[n] = im;
       if (!picUsed[n] && !editMode && !(cur && cur.show)) return;   // 12/11 속도 — 방에 안 쓰는 원본(뒤에서 미리 받은 것)은 다시 그리지 않음. 꾸미기 판은 열 때 trayDirty로
@@ -5216,7 +5261,7 @@
     var inRoom = got.filter(function (it) { return state.hidden.indexOf(it.id) < 0; }).length;
     // 12/01 가르시아 "임시로 소품, 화면 표시에 아이콘 좀 달아줘" — 받은 아이콘이 오기 전까지 선 그림(소파·눈)을 그대로 둠
     void ip;   // 아이콘 자리만(12/1 — 소품 그림 둘을 겹쳐 얹으면 깨져 보여서 뺌, 아이콘을 받으면 여기 가운데에)
-    $('ep-count').textContent = '모은 소품 ' + got.length + '/' + AZ.ITEMS.filter(function (it) { return !(it.need && it.need.house); }).length + ' · 방에 ' + inRoom;   // 12/10 모델하우스 전용(need.house)은 셈에서 뺌   // 12/09 A안 — 아래 판 설명 글에서 옮김
+    $('ep-count').textContent = '모은 소품 ' + got.length + '/' + AZ.ITEMS.filter(function (it) { return !(it.need && it.need.house) && !(it.star && !AZ.hasItem(it, prog)); }).length + ' · 방에 ' + inRoom;   /* 12/14 별빛 에디션은 받은 것만 셈(한정판이라 모을 목표가 아님) */   // 12/10 모델하우스 전용(need.house)은 셈에서 뺌   // 12/09 A안 — 아래 판 설명 글에서 옮김
     $('toc-item-btn').classList.toggle('new', !!nn); $('toc-item-btn').setAttribute('aria-label', nn ? '소품 — 새로 생겼어요 ' + nn : '소품');
     showRow();
     var sp = $('toc-skin-pic'); if (sp.querySelector('.toc-sol')) return;   // 12/09 1-C — 롤러 아이콘이면 견본 안 그림
@@ -7398,8 +7443,19 @@
   // 선반 위 공은 선반 앞 바닥으로 떨어진 뒤 구른다. 우리 개는 던지자마자(0.15초) 쫓아가 멈춘 자리에서 문다.
   // carry = 입에 물 때 크기(길쭉한 건 작게), grab = 물 때 한마디(닭 인형은 삑!)
   var BALLS = ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'bone', 'bone_toy', 'rope', 'carrot', 'toy_chicken', 'chew'];   // chew = 입주 선물 개껌(12/04)
+  // 12/14 별빛 에디션 — 동작은 원래 소품 것을 그대로(앉기·눕기·타기·놀기·한마디·던지기). 원래 소품 id에 묶인 장치(간식 통 간식 날리기 등)는 별빛판엔 없고 냄새만
+  AZ.ITEMS.forEach(function (it) {
+    if (!it.star) return;
+    var b = AZ.byId(AZ.ITEMS, it.base); if (!b) return;
+    var r = REACT[b.id] || REACT[b.spr]; if (r) REACT[it.id] = REACT[it.spr] = ['treat', 'mirror', 'chew'].indexOf(r[0]) >= 0 ? ['eat', '반짝반짝… 킁킁'] : r;
+    if (SEATS[b.spr]) SEATS[it.spr] = SEATS[b.spr];
+    if (RIDES[b.spr]) RIDES[it.spr] = RIDES[b.spr];
+    if (LIE_ON.indexOf(b.spr) >= 0) LIE_ON.push(it.spr);
+    if (BALLS.indexOf(b.id) >= 0) BALLS.push(it.id);
+  });
   var ROLL = ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky'];
   var TOSS = { bone: { carry: 0.75 }, bone_toy: { carry: 0.75 }, chew: { carry: 0.75 }, rope: { carry: 0.6 }, carrot: { carry: 0.6 }, toy_chicken: { carry: 0.6, grab: '삑!' } };
+  AZ.ITEMS.forEach(function (it) { if (it.star && TOSS[it.base]) TOSS[it.id] = TOSS[it.base]; });   // 12/14 별빛 에디션 — 던지기도 원래 소품처럼
   var TIRED_SEC = 90, DROP = 0.3;
   // 대사에 쓰는 장난감 이름(공 다섯은 '공') — 11/24 가르시아 "뼈랑 공을 번갈아 던졌는데 '공은 내 거'래": 뼈다귀를 던져도 '공'이라고 했다
   var TOY_WORD = { chew: '개껌', bone: '뼈다귀', rope: '밧줄', carrot: '당근', toy_chicken: '삑삑이' };
