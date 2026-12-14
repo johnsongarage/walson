@@ -1680,7 +1680,7 @@ window.WalsonCafeShop = function (E) {
     try { var u = new URL(r); if (u.origin === location.origin && !/[?&]shop=cafe\b/.test(u.search) && !/(^|\/)(azit\.html|cafe\.html|cafe\/(index\.html)?)$/.test(u.pathname)) return u.pathname + u.search + u.hash; } catch (e) { /* 바로 연 주소 */ }
     return '';
   })();
-  function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() ? '짤 보내기' : '짤 저장'; }
+  function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()) ? '짤 보내기' : '짤 저장'; }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
     if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png'); else WalsonSave.blob(b, 'walson-cafe.gif');
@@ -1700,6 +1700,44 @@ window.WalsonCafeShop = function (E) {
     else if (g.gifFail) { pic.textContent = '짤을 만들지 못했어요'; bt.disabled = true; box.classList.add('fail'); }
     else { pic.textContent = '짤 만드는 중…'; bt.disabled = true; box.classList.add('wait'); }
   }
+  function shBossCan() {
+    try {
+      var st = E.AZ.loadState(); if (st && st.dogPhoto && st.photoDog) return false;
+      var p = window.WalsonStore && WalsonStore.profile(); if (p && p.breed && E.AZ.dogFromBreed(p.breed)) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function shBreedName(id) { var d = (E.AZ.DOGS || []).filter(function (x) { return x.id === id; })[0]; return (d && d.breed) || id; }
+  function shBossPaint(on) {
+    var bs = E.$('sx-boss'); if (!bs) return;
+    if (!on || !shBossCan()) { bs.hidden = true; return; }
+    var id = E.myDogId(); bs.hidden = false; bs.innerHTML = '';
+    var im = E.el('img'); im.src = E.AZ.dogSrc(id); im.alt = ''; bs.appendChild(im);
+    var t = E.el('span'); t.innerHTML = '오늘의 바리스타 <b></b>'; t.querySelector('b').textContent = shBreedName(id); bs.appendChild(t);
+    var b = E.el('button', 'sx-bossbtn', '바꾸기'); b.type = 'button'; b.addEventListener('click', shBossPick); bs.appendChild(b);
+  }
+  function shBossPick() {
+    if (E.$('sx-bp')) return;
+    var ov = E.el('div', 'sx-bp'); ov.id = 'sx-bp'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '바리스타 고르기');
+    var box = E.el('div', 'sx-bpbox'), hd = E.el('div', 'sx-bphd'); hd.innerHTML = '<b>우리 개랑 닮은 바리스타</b>';
+    var x = E.el('button', 'sx-bpx'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    x.addEventListener('click', function () { ov.remove(); }); hd.appendChild(x); box.appendChild(hd);
+    var gr = E.el('div', 'sx-bpg'), cur = E.myDogId();
+    SH_BREEDS.forEach(function (id) {
+      var b = E.el('button'); b.type = 'button'; if (id === cur) b.className = 'on';
+      var im = E.el('img'); im.src = E.AZ.dogSrc(id); im.alt = ''; im.loading = 'lazy'; b.appendChild(im);
+      var n = E.el('span'); n.textContent = shBreedName(id); b.appendChild(n);
+      b.addEventListener('click', function () {
+        try { var st = E.AZ.loadState() || {}; st.dog = id; st.dogAuto = false; st.dogPhoto = false; E.AZ.saveState(st); } catch (e) { /* 저장 못 하면 그대로 */ }
+        location.reload();
+      });
+      gr.appendChild(b);
+    });
+    box.appendChild(gr); ov.appendChild(box);
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+  }
+
   function shCover(g) {   // g 없음 = 처음 · 있음 = 영업 끝
     var reg = g ? g.mode === 'reg' : shMode() === 'reg', S = reg ? RGS : SH_SAVE;   // 단골 모드(12/09)
     E.$('sx-t').textContent = g ? '영업 종료' : reg ? '단골들이 올 시간이에요!' : '피크타임이 다가와요!';
@@ -1708,7 +1746,7 @@ window.WalsonCafeShop = function (E) {
     var up = E.$('sx-up'); up.hidden = !(g && (g.up || g.need3)); up.innerHTML = g && g.up ? shSvgH('party', 18) + ' ' + (reg ? '단골 ' : '') + S.lv + '단계가 열렸어요' : g && g.need3 ? '별 셋을 모으면 ' + (g.lv + 1) + '단계가 열려요' : '';
     E.$('sx-card').classList.toggle('end', !!g); E.$('sx-card').classList.toggle('first', !g && shFirst()); E.$('shopx').classList.add('pop');   // 처음 카드·끝 판 모두 화면 가운데 창 — 방 칸 안에선 좁아 넘겨 봐야 했음(12/11 가르시아 "초반 안내문도 이렇게 길게")
     var md = E.$('sx-mode'); if (md) [].forEach.call(md.children, function (b) { var on = b.dataset.m === (reg ? 'reg' : 'rush'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    E.SHOP.coverG = g || null; shLvRow();
+    E.SHOP.coverG = g || null; shLvRow(); shBossPaint(!g);
     E.$('sx-x').hidden = false; E.$('sx-x').setAttribute('aria-label', g ? '닫기' : '아지트로 돌아가기');
     E.$('sx-res').hidden = !g;   // 결과 카드·짤은 내가 누를 때 내려가 봄(12/09 가르시아 "끝나면 팝업으로 알려 주면 돼 — 강제로 아래로 스크롤하는 게 별로")
     E.$('shopx').hidden = false;
@@ -1850,6 +1888,17 @@ window.WalsonCafeShop = function (E) {
       'body.shop.land .sx-sh-pic { width: 52px; height: 52px; }', 'body.shop.land .sx-sh-go { min-height: 40px; font-size: 15px; }',
       '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
+      '.sx-boss { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }', '.sx-boss[hidden] { display: none; }',
+      '.sx-boss img { width: 34px; height: 34px; object-fit: contain; }', '.sx-boss b { font-weight: 900; }',
+      '.sx-bossbtn { height: 30px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px Pretendard, sans-serif; }',
+      '.sx-card.end .sx-boss { display: none; }',
+      '.sx-bp { position: fixed; inset: 0; z-index: 3000; background: rgba(20,16,12,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }',
+      '.sx-bpbox { width: min(420px, 100%); max-height: 86vh; display: flex; flex-direction: column; background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 16px; box-shadow: 4px 4px 0 var(--line); overflow: hidden; }',
+      '.sx-bphd { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 16px; }',
+      '.sx-bpx { width: 34px; height: 34px; border: 0; background: none; color: var(--ink); }', '.sx-bpx svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }',
+      '.sx-bpg { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; padding: 0 12px 14px; overflow-y: auto; }',
+      '.sx-bpg button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 12px; background: none; color: var(--ink); font: 700 13px Pretendard, sans-serif; }',
+      '.sx-bpg button.on { border-color: var(--hl); }', '.sx-bpg img { width: 60px; height: 60px; object-fit: contain; }',
       '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 2px; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: start; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
       '.sx-lv:empty { display: none; }',
       '.sx-lvw { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; }', '.sx-lvw .sx-lv { flex: 1 1 auto; }',
@@ -2087,6 +2136,9 @@ window.WalsonCafeShop = function (E) {
     var gm = E.el('button', 'sx-gm', '더보기'); gm.type = 'button'; gm.id = 'sx-gm'; gm.setAttribute('aria-expanded', 'false'); gm.setAttribute('aria-controls', 'sx-goal');
     var gl = card.querySelector('.sx-goal'); gl.hidden = true; card.insertBefore(gm, gl);
     gm.addEventListener('click', function () { var o = gl.hidden; gl.hidden = !o; gm.setAttribute('aria-expanded', String(o)); gm.textContent = o ? '접기' : '더보기'; });
+    // 오늘의 바리스타 고르기(12/15 가르시아 "멍카페 링크로만 오면 무조건 포메라니안이 사장 — 견종 바꿀 수 있게"):
+    //   우리 개를 아직 안 정한 휴대폰(사진으로 그린 캐릭터 없음 · 프로필 견종 없음)만 처음 카드에 한 줄 — 고르면 아지트 강아지(state.dog)로 저장하고 다시 엶
+    var bs = E.el('div', 'sx-boss'); bs.id = 'sx-boss'; bs.hidden = true; card.appendChild(bs);
     var go = E.el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
     var rs = E.el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { E.$('shopx').hidden = true; E.$('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창만 닫고 아래 결과로 — 예전엔 처음 판(영업 시작)으로 바꿔 가운데 띄워서 판이 끝나 버린 것처럼 보였음(12/11 가르시아 "짤 구경하려는데 게임 종료가 되버리네")
