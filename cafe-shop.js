@@ -1753,7 +1753,7 @@ window.WalsonCafeShop = function (E) {
     function fail() { box.textContent = '짤을 만들지 못했어요'; g.gifFail = true; if (E.SHOP.coverG === g) shShareFill(g); }
     if (!CL || !window.WalsonGif || !WalsonGif.stream) return fail();
     var reg = g.mode === 'reg', seen = {}, guests = [];
-    (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && CL.BREEDS.indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
+    (g.fans || []).forEach(function (f) { if (f.b && !seen[f.b] && (CL.GUESTS || CL.BREEDS).indexOf(f.b) >= 0) { seen[f.b] = 1; guests.push(f.b); } });
     shLoopHost().then(function (h) {
       if (!h.host && !h.hostImg) h.host = 'poodle';
       var L = CL.create({ host: h.host, hostImg: h.hostImg, hostK: h.hostK, title: shName(), sub: (reg ? '단골 ' : '') + g.lv + '단계 · ' + (reg ? '단골들이 오는 중' : '주문 밀려드는 중'), guests: guests.slice(0, 9), size: 'feed' });
