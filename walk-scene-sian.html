@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>산책 탭 — 야외 풍경 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 산책 탭 야외 풍경 시안(2026-12-14 가르시아 "이런 형태로 산책탭을 개편하려고 해 — 나가기 전 설레임 · 원근점이 멀리 있는, 걸어서 다녀와야 할 곳 ·
+     집이 아니라 트여 있는 공간" → "강아지는 검정색보다, 새 시안을 만들지 않고도 일반 강아지라는 인상 — 귀랑 주둥이만 내밀고 킁킁").
+     풍경은 받을 그림 대신 코드로 그린 자리 표시. 볼 것은 둘 — ① 하늘이 넓고 길이 멀리 가는 구도 ② 우리 개를 새 그림 없이 어떻게 보일지(네 가지).
+     이 화면은 아무것도 저장하지도 보내지도 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  .scene { position: fixed; inset: 0; --ink: #2c2018; --soft: rgba(44, 32, 24, .72); --glass: rgba(255, 255, 255, .62); --glass-line: rgba(255, 255, 255, .8); color: var(--ink); }
+  .scene.night { --ink: #f3efe2; --soft: rgba(243, 239, 226, .74); --glass: rgba(24, 32, 70, .58); --glass-line: rgba(255, 255, 255, .16); }
+  svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* 위 — 탭 이름 · 이 달 별 · 날씨 */
+  .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px 0; display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -.01em; }
+  .top .cnt { margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--soft); }
+  .top .cnt b { color: var(--ink); font-weight: 900; }
+  .wx { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .wx b { font-size: 20px; font-weight: 800; }
+  .wx span { font-size: 14px; color: var(--soft); font-weight: 600; }
+  .wx svg { width: 22px; height: 22px; }
+
+  /* 아래 — 이번 주 · 버튼 · 탭 막대(모양만) */
+  .dock { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); padding: 14px 16px 12px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .wk { display: flex; justify-content: space-between; padding: 0 4px 12px; }
+  .wk i { display: flex; flex-direction: column; align-items: center; gap: 5px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--soft); }
+  .wk i::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .28; }
+  .wk i.on::after { background: #f2b52f; opacity: 1; box-shadow: 0 0 0 3px rgba(242, 181, 47, .25); }
+  .wk i.now { color: var(--ink); }
+  .wk i.now::after { background: none; border: 2px dashed currentColor; opacity: .7; width: 11px; height: 11px; }
+  .go { display: flex; gap: 10px; }
+  .go button { flex: 1; min-height: 54px; border: 0; border-radius: 16px; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .go .main { flex: 1.7; background: #f2b52f; color: #2c2018; }
+  .go .sub { background: transparent; color: var(--ink); border: 1.5px solid var(--soft); font-size: 16px; font-weight: 700; }
+  .go button:active { filter: brightness(.92); }
+  .tabs { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); height: 68px; border-radius: 24px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; align-items: center; padding: 0 8px; }
+  .tabs span { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--soft); padding: 22px 0; border-radius: 18px; }
+  .tabs span.on { background: rgba(255, 255, 255, .78); color: #2c2018; font-weight: 800; }
+  .scene.night .tabs span.on { background: rgba(255, 255, 255, .9); }
+
+  /* 시안 조작 — 접었다 폄 */
+  .ctl { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 76px); width: min(300px, calc(100vw - 20px)); border-radius: 16px; background: rgba(255, 255, 255, .94); color: #2c2018; border: 1px solid rgba(44, 32, 24, .16); box-shadow: 0 6px 20px rgba(0, 0, 0, .14); font-size: 14px; z-index: 5; }
+  .ctl > button { width: 100%; min-height: 40px; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; padding: 0 14px; cursor: pointer; color: inherit; }
+  .ctl .body { padding: 0 12px 12px; display: grid; gap: 10px; }
+  .ctl.shut .body { display: none; }
+  .ctl.shut { width: auto; }
+  .ctl label { display: grid; gap: 5px; font-weight: 700; }
+  .ctl .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ctl .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+  .ctl .seg button { min-height: 38px; border-radius: 10px; border: 1.5px solid rgba(44, 32, 24, .22); background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: inherit; cursor: pointer; padding: 4px 6px; }
+  .ctl .seg button.on { background: #2c2018; color: #fff; border-color: #2c2018; }
+  .ctl select, .ctl input[type=range] { width: 100%; min-height: 36px; font: inherit; }
+  .ctl p { margin: 0; font-size: 13px; line-height: 1.5; color: #6b5a4c; font-weight: 500; }
+
+  @keyframes sniff { 0%, 62%, 100% { transform: rotate(0) translateY(0); } 68% { transform: rotate(3.5deg) translateY(3px); } 74% { transform: rotate(.5deg) translateY(.5px); } 80% { transform: rotate(3.5deg) translateY(3px); } 88% { transform: rotate(0) translateY(0); } }
+  @keyframes huff { 0%, 64%, 100% { opacity: 0; transform: translate(0, 0); } 70% { opacity: .9; } 84% { opacity: .9; transform: translate(4px, -3px); } 92% { opacity: 0; transform: translate(7px, -5px); } }
+  @keyframes twitch { 0%, 30%, 40%, 100% { transform: rotate(0); } 35% { transform: rotate(-7deg); } }
+  #dog .head { transform-box: fill-box; transform-origin: 20% 85%; animation: sniff 4.6s ease-in-out infinite; }
+  #dog .huff { animation: huff 4.6s ease-out infinite; }
+  #dog .ear { transform-box: fill-box; transform-origin: 50% 100%; animation: twitch 7s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { #dog .head, #dog .huff, #dog .ear { animation: none; } #dog .huff { opacity: .8; } }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+  <svg class="bg" id="bg" viewBox="0 0 390 860" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="s0" offset="0"/><stop id="s1" offset=".55"/><stop id="s2" offset="1"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <filter id="sil" x="-5%" y="-5%" width="110%" height="110%"><feFlood id="silc" flood-color="#b98a55" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter>
+    </defs>
+    <rect width="390" height="520" fill="url(#sky)"/>
+    <g id="stars"></g>
+    <!-- 지평선 구름 -->
+    <g id="cl" fill="#fff">
+      <ellipse cx="40" cy="468" rx="70" ry="34"/><ellipse cx="110" cy="476" rx="60" ry="26"/><ellipse cx="315" cy="462" rx="74" ry="36"/><ellipse cx="380" cy="474" rx="50" ry="30"/><ellipse cx="225" cy="480" rx="60" ry="20"/>
+      <g opacity=".85"><ellipse cx="92" cy="372" rx="30" ry="9"/><ellipse cx="76" cy="366" rx="16" ry="8"/><ellipse cx="300" cy="340" rx="36" ry="10"/><ellipse cx="318" cy="333" rx="18" ry="9"/></g>
+    </g>
+    <!-- 먼 언덕 → 가까운 풀밭 -->
+    <path id="far" d="M0,482 C60,452 130,458 196,470 C250,452 322,446 390,466 L390,860 L0,860 Z"/>
+    <g id="bush"><ellipse cx="46" cy="489" rx="34" ry="13"/><ellipse cx="78" cy="492" rx="22" ry="10"/><ellipse cx="356" cy="478" rx="32" ry="12"/><ellipse cx="324" cy="482" rx="18" ry="8"/></g>
+    <path id="mid" d="M0,514 C70,486 160,490 236,512 C290,526 348,514 390,500 L390,860 L0,860 Z"/>
+    <!-- 전봇대 둘 — 멀수록 작게 -->
+    <g id="pole" fill="none" stroke-linecap="round">
+      <path d="M268,452 V484 M262,457 H274" stroke-width="1.6"/>
+      <path d="M338,392 V520 M322,404 H354 M326,414 H350" stroke-width="3.4"/>
+      <path d="M323,404 C304,430 284,448 263,457 M353,404 C366,398 380,386 392,372 M349,414 C366,412 380,404 392,394" stroke-width=".8" opacity=".7"/>
+    </g>
+    <path id="near" d="M0,566 C90,540 230,548 390,574 L390,860 L0,860 Z"/>
+    <!-- 길 — 발밑에서 시작해 언덕 너머 한 점으로 -->
+    <path id="pathEdge" d="M254,486 C238,500 304,516 292,540 C276,574 140,596 108,672 C92,716 96,790 84,860 L346,860 C340,800 300,730 316,672 C330,622 392,588 346,536 C326,514 262,504 264,486 Z"/>
+    <path id="path" d="M256,486 C242,500 308,516 296,541 C280,576 146,598 114,673 C98,717 102,790 90,860 L340,860 C334,800 294,730 310,673 C324,622 386,588 342,537 C322,515 260,504 262,486 Z"/>
+    <g id="tuft" fill="none" stroke-width="1.6" stroke-linecap="round">
+      <path d="M40,600 l-4,-12 M44,600 l1,-14 M48,600 l5,-11 M228,566 l-3,-9 M232,566 l1,-11 M236,566 l4,-8 M356,640 l-4,-12 M360,640 l1,-14 M364,640 l5,-11 M70,560 l-3,-8 M74,560 l1,-10"/>
+    </g>
+    <g id="dog"></g>
+  </svg>
+
+  <div class="top">
+    <div><h1>산책</h1><div class="cnt">✦ <b id="cnt">4</b> / 8</div></div>
+    <div class="wx" id="wx"></div>
+  </div>
+
+  <div class="dock">
+    <div class="wk" id="wk"></div>
+    <div class="go"><button class="main" type="button">산책 나가기</button><button class="sub" type="button">다녀왔어요</button></div>
+  </div>
+  <div class="tabs"><span class="on">산책</span><span>동네</span><span>아지트</span><span>워킹패스</span></div>
+
+  <div class="ctl" id="ctl">
+    <button type="button" id="ctl-t">시안 조작 ▾</button>
+    <div class="body">
+      <label>우리 개 보이기
+        <div class="seg" id="mode">
+          <button type="button" data-v="gen">① 공용 실루엣</button>
+          <button type="button" data-v="ear">② 귀·털 색만 맞춤</button>
+          <button type="button" data-v="art">③ 지금 있는 킁킁 그림</button>
+          <button type="button" data-v="shade">④ 그 그림을 실루엣으로</button>
+        </div>
+      </label>
+      <p id="note"></p>
+      <label>견종(②③④) <select id="breed"></select></label>
+      <label>지금
+        <div class="seg three" id="tod"><button type="button" data-v="day">낮</button><button type="button" data-v="dusk">해 질 녘</button><button type="button" data-v="night">밤</button></div>
+      </label>
+      <label>이 달 걸은 날 <input type="range" id="days" min="0" max="8" value="4"></label>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  function $(id) { return document.getElementById(id); }
+
+  // 시간대마다 색 한 벌 — 그림 위에 어두운 막을 덮지 않고 색을 따로 둔다(12/13 방 색 변화를 뺀 것과 같은 이유)
+  var PAL = {
+    day:   { sky: ['#8cc8ee', '#bfe2f3', '#e6f4f7'], cloud: '#ffffff', far: '#bcdca3', mid: '#a6d18b', near: '#94c877', bush: '#80b66b', path: '#f1e1b8', edge: '#d8c690', pole: '#8a6b4d', tuft: '#6ea457', star: .55, wx: ['sun', '21°', '맑음'] },
+    dusk:  { sky: ['#6c7cc2', '#f0a98c', '#fde2bd'], cloud: '#ffe6d2', far: '#bfb47e', mid: '#a7a76a', near: '#8f9d5c', bush: '#7b894f', path: '#f2d2a4', edge: '#cfa97a', pole: '#6b4f3c', tuft: '#6f7d45', star: .75, wx: ['sun', '17°', '구름 조금'] },
+    night: { sky: ['#121a3e', '#243166', '#3a4a86'], cloud: '#4b5a93', far: '#2d4b55', mid: '#27444a', near: '#213b3f', bush: '#1c3438', path: '#7d8c94', edge: '#5d6c75', pole: '#141c2c', tuft: '#3c6160', star: 1, wx: ['moon', '9°', '맑음'] }
+  };
+  // 견종 — 귀 모양(prick 선 귀 · drop 늘어진 귀 · fluff 복슬)과 킁킁 컷. 털 색은 그림에서 잰다
+  var BREEDS = [
+    ['jindo', '진돗개', 'prick'], ['shiba', '시바', 'prick'], ['maltese', '말티즈', 'fluff'], ['poodle', '푸들', 'fluff'], ['pom', '포메라니안', 'prick'],
+    ['bichon', '비숑', 'fluff'], ['maltipoo', '말티푸', 'fluff'], ['chihuahua', '치와와', 'prick'], ['shihtzu', '시츄', 'drop'], ['yorkie', '요크셔테리어', 'prick'],
+    ['golden', '골든 리트리버', 'drop'], ['beagle', '비글', 'drop'], ['corgi', '웰시코기', 'prick'], ['dachs', '닥스훈트', 'drop'], ['frenchie', '프렌치불독', 'prick'],
+    ['husky', '허스키', 'prick'], ['schnauzer', '슈나우저', 'drop'], ['cocker', '코카스패니얼', 'drop'], ['bordercollie', '보더콜리', 'drop'], ['spitz', '스피츠', 'prick'],
+    ['sheltie', '셸티', 'drop'], ['greyhound', '그레이하운드', 'drop'], ['minpin', '미니핀', 'prick'], ['bedlington', '베들링턴', 'fluff'], ['chihuahua_long', '장모 치와와', 'prick']
+  ];
+  var NOTE = {
+    gen: '모든 개에게 같은 모양 하나. 새 그림 0장 — 사진으로 그린 우리 개에도 그대로 씀.',
+    ear: '같은 실루엣에 귀 모양 셋(선 귀·늘어진 귀·복슬)과 털 색만 우리 개에 맞춤. 새 그림 0장.',
+    art: '견종 25종에 이미 있는 킁킁 컷을 화면 왼쪽에서 머리만 내밀게. 새 그림 0장 — 사진으로 그린 개는 ①②로.',
+    shade: '③과 같은 그림을 털 색 한 색으로 채움. 모양은 우리 개, 인상은 실루엣.'
+  };
+  var st = { mode: 'ear', breed: 'jindo', tod: 'day', days: 4 };
+  var furMemo = {};
+
+  // ── 이 달 별자리(자리 표시) — 큰 별 여덟, 걸은 날만큼 켜짐. 낮엔 은은하게, 밤엔 또렷하게
+  var CON = [[150, 250], [176, 214], [214, 226], [236, 196], [268, 222], [258, 268], [220, 296], [178, 288]];
+  var SIDE = [[[52, 300], [78, 282], [104, 296], [92, 322]], [[304, 150], [330, 138], [346, 160]]];
+  function drawStars() {
+    var g = $('stars'), p = PAL[st.tod], a = p.star, i;
+    g.innerHTML = '';
+    SIDE.forEach(function (pts) {
+      el('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), fill: 'none', stroke: '#fff', 'stroke-width': .8, 'stroke-dasharray': '2 4', opacity: a * .5 }, g);
+      pts.forEach(function (q) { el('circle', { cx: q[0], cy: q[1], r: 1.6, fill: '#fff', opacity: a * .7 }, g); });
+    });
+    for (i = 0; i < CON.length; i++) {
+      var A = CON[i], B = CON[(i + 1) % CON.length], lit = i + 1 < st.days || (st.days === 8);
+      el('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#fff', 'stroke-width': lit ? 1.2 : .8, 'stroke-dasharray': lit ? '' : '2 5', opacity: a * (lit ? .8 : .4) }, g);
+    }
+    CON.forEach(function (q, k) {
+      if (k < st.days) { el('circle', { cx: q[0], cy: q[1], r: 11, fill: 'url(#glow)', opacity: a }, g); el('circle', { cx: q[0], cy: q[1], r: 2.6, fill: '#fff', opacity: Math.min(1, a + .3) }, g); }
+      else el('circle', { cx: q[0], cy: q[1], r: 3.4, fill: 'none', stroke: '#fff', 'stroke-width': 1, opacity: a * .7 }, g);
+    });
+    $('cnt').textContent = st.days;
+  }
+
+  // ── 실루엣 — 화면 왼쪽 아래에서 귀와 주둥이만 내밀고 길 쪽을 봄(뒤에서 본 3/4)
+  function shade(hex, k) { // k<1 어둡게
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function c(v) { v = Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)); return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); }
+    return '#' + c(r) + c(g) + c(b);
+  }
+  var HEAD = {
+    // 선 귀 — 뾰족한 두 귀
+    prick: { body: 'M-10,210 C-6,160 16,126 44,108 C40,84 38,58 44,32 C62,44 80,62 90,84 C96,82 102,82 108,84 C112,62 122,42 138,28 C144,52 144,76 138,98 C154,106 170,117 190,124 C201,128 202,140 192,145 C172,152 152,153 138,152 C142,174 152,192 166,210 Z',
+             ears: ['M50,48 C60,58 70,70 78,84 C68,86 58,92 52,98 C48,82 48,64 50,48 Z', 'M134,44 C137,60 136,76 132,92 C126,88 120,86 114,86 C118,70 125,56 134,44 Z'] },
+    // 늘어진 귀 — 둥근 머리에 귀가 옆으로 처짐
+    drop:  { body: 'M-10,210 C-6,160 14,124 40,104 C46,76 72,56 104,56 C126,56 140,66 148,84 C160,100 174,114 190,122 C201,127 202,140 192,145 C172,152 152,153 138,152 C142,174 152,192 166,210 Z',
+             flap: 'M64,66 C40,74 30,108 38,142 C44,160 66,160 74,142 C82,120 90,92 86,70 C82,62 72,62 64,66 Z', far: 'M128,62 C140,64 150,76 150,92 C144,86 136,80 126,78 Z' },
+    // 복슬 — 둥글둥글한 털 뭉치
+    fluff: { body: 'M-10,210 C-8,164 8,134 30,116 C20,104 24,84 40,80 C38,62 56,50 72,56 C80,42 104,40 114,52 C130,44 150,56 148,74 C162,78 166,94 158,104 C170,110 180,116 190,122 C201,127 202,140 192,145 C172,152 152,153 138,152 C142,174 152,192 166,210 Z',
+             flap: 'M52,84 C30,90 22,120 30,146 C36,164 60,164 68,146 C76,126 80,104 74,88 C68,80 58,80 52,84 Z' }
+  };
+  function silhouette(kind, fur) {
+    var g = $('dog'), H = HEAD[kind], line = shade(fur, .55), dark = shade(fur, .78), ear = shade(fur, .86);
+    var root = el('g', { transform: 'translate(2,484) scale(.92)' }, g), head = el('g', { class: 'head' }, root);
+    el('path', { d: H.body, fill: fur, stroke: line, 'stroke-width': 3, 'stroke-linejoin': 'round' }, head);
+    if (H.ears) H.ears.forEach(function (d) { el('path', { d: d, fill: ear }, head); });
+    if (H.far) el('path', { d: H.far, fill: ear, stroke: line, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, head);
+    if (H.flap) el('path', { class: 'ear', d: H.flap, fill: dark, stroke: line, 'stroke-width': 3, 'stroke-linejoin': 'round' }, head);
+    el('path', { d: 'M22,150 C52,160 96,160 140,152', fill: 'none', stroke: '#d9573e', 'stroke-width': 9, 'stroke-linecap': 'round' }, head); // 목줄
+    el('ellipse', { cx: 191, cy: 133, rx: 8, ry: 7, fill: '#3a2a22' }, head); // 코
+    huff(root, 204, 122);
+  }
+  function huff(parent, x, y) { // 킁킁 — 코끝 짧은 선 셋
+    var h = el('g', { class: 'huff', fill: 'none', stroke: st.tod === 'night' ? '#f3efe2' : '#2c2018', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, parent);
+    el('path', { d: 'M' + x + ',' + y + ' l7,-5 M' + (x + 3) + ',' + (y + 9) + ' l9,-1 M' + (x + 1) + ',' + (y + 18) + ' l7,4' }, h);
+  }
+  function artDog(id, asShade, fur) {
+    var g = $('dog'), img = new Image();
+    img.onload = function () {
+      if (st.breed !== id || (st.mode !== 'art' && st.mode !== 'shade')) return;
+      var h = 190, w = h * img.naturalWidth / img.naturalHeight, x = 212 - w, y = 452;
+      var head = el('g', { class: 'head' }, g), im = el('image', { x: x, y: y, width: w, height: h }, head);
+      im.setAttributeNS('http://www.w3.org/1999/xlink', 'href', img.src); im.setAttribute('href', img.src);
+      if (asShade) { $('silc').setAttribute('flood-color', shade(fur, .9)); im.setAttribute('filter', 'url(#sil)'); }
+      huff(g, 214, 600);
+    };
+    img.src = 'icons/soft/' + id + '/pose9/sniff.webp';
+  }
+  // 털 색 — 킁킁 컷에서 너무 어둡지도 밝지도 않은 털의 평균(꼬리콥터 날개 색과 같은 생각)
+  function furOf(id, cb) {
+    if (furMemo[id]) return cb(furMemo[id]);
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'), x = c.getContext('2d'), i, d;
+      c.width = 64; c.height = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth)); x.drawImage(img, 0, 0, c.width, c.height);
+      try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return cb('#c89a62'); }
+      // 가장 넓은 털 색 한 묶음의 평균 — 전체 평균은 흰 개가 테두리·그늘에 섞여 회색이 된다
+      var bk = {}, best = null, key;
+      for (i = 0; i < d.length; i += 4) {
+        var l = (d[i] + d[i + 1] + d[i + 2]) / 765; if (d[i + 3] < 200 || l < .28) continue;
+        key = (d[i] >> 5) + ',' + (d[i + 1] >> 5) + ',' + (d[i + 2] >> 5);
+        var o = bk[key] || (bk[key] = [0, 0, 0, 0]); o[0] += d[i]; o[1] += d[i + 1]; o[2] += d[i + 2]; o[3]++;
+        if (!best || o[3] > best[3]) best = o;
+      }
+      furMemo[id] = best ? '#' + [0, 1, 2].map(function (k) { return ('0' + Math.round(best[k] / best[3]).toString(16)).slice(-2); }).join('') : '#c89a62';
+      cb(furMemo[id]);
+    };
+    img.onerror = function () { cb('#c89a62'); };
+    img.src = 'icons/soft/' + id + '/pose9/sniff.webp';
+  }
+  function drawDog() {
+    var g = $('dog'), b = BREEDS.filter(function (x) { return x[0] === st.breed; })[0], id = st.breed, mode = st.mode;
+    g.innerHTML = '';
+    $('note').textContent = NOTE[mode];
+    if (mode === 'gen') return silhouette('drop', '#c89a62');
+    furOf(id, function (fur) {
+      if (st.breed !== id || st.mode !== mode) return;
+      g.innerHTML = '';
+      if (mode === 'ear') silhouette(b[2], fur); else artDog(id, mode === 'shade', fur);
+    });
+  }
+
+  function drawScene() {
+    var p = PAL[st.tod], sc = $('scene');
+    sc.className = 'scene' + (st.tod === 'night' ? ' night' : '');
+    $('s0').setAttribute('stop-color', p.sky[0]); $('s1').setAttribute('stop-color', p.sky[1]); $('s2').setAttribute('stop-color', p.sky[2]);
+    $('cl').setAttribute('fill', p.cloud); $('far').setAttribute('fill', p.far); $('mid').setAttribute('fill', p.mid); $('near').setAttribute('fill', p.near);
+    $('bush').setAttribute('fill', p.bush); $('path').setAttribute('fill', p.path); $('pathEdge').setAttribute('fill', p.edge);
+    $('pole').setAttribute('stroke', p.pole); $('tuft').setAttribute('stroke', p.tuft);
+    var ic = p.wx[0] === 'moon'
+      ? '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.500z" fill="#f6dc8c"/></svg>'
+      : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f2b52f"/><g stroke="#f2b52f" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></g></svg>';
+    $('wx').innerHTML = ic + '<b>' + p.wx[1] + '</b><span>' + p.wx[2] + '</span>';
+    drawStars(); drawDog();
+  }
+
+  // ── 조작
+  function seg(id, key) {
+    var box = $(id);
+    function paint() { [].forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === st[key]); }); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st[key] = b.getAttribute('data-v'); paint(); drawScene(); });
+    paint();
+  }
+  var q = new URLSearchParams(location.search);
+  ['mode', 'breed', 'tod'].forEach(function (k) { if (q.get(k)) st[k] = q.get(k); });
+  if (q.get('days')) st.days = Math.max(0, Math.min(8, +q.get('days') || 0));
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; $('breed').appendChild(o); });
+  $('breed').value = st.breed; $('days').value = st.days;
+  $('breed').addEventListener('change', function () { st.breed = this.value; drawDog(); });
+  $('days').addEventListener('input', function () { st.days = +this.value; drawStars(); });
+  $('ctl-t').addEventListener('click', function () { var c = $('ctl'); c.classList.toggle('shut'); this.textContent = c.classList.contains('shut') ? '시안 조작 ▸' : '시안 조작 ▾'; });
+  if (q.get('ctl') === '0' || window.innerWidth < 480) { $('ctl').classList.add('shut'); $('ctl-t').textContent = '시안 조작 ▸'; }
+  seg('mode', 'mode'); seg('tod', 'tod');
+  var days = ['월', '화', '수', '목', '금', '토', '일'], wk = $('wk');
+  days.forEach(function (d, i) { var n = document.createElement('i'); n.textContent = d; if (i === 0 || i === 2 || i === 3) n.className = 'on'; if (i === 4) n.className = 'now'; wk.appendChild(n); });
+  drawScene();
+})();
+</script>
+</body>
+</html>
