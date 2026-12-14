@@ -35,6 +35,8 @@
   //   별자리는 그림 위쪽 하늘에 작게. 그림 네 장뿐이라 시간대는 셋으로 모음(해 뜰 무렵·낮·노을 전 = 낮, 해 질 녘·어스름 = 해 질 녘, 밤), 흐림·비·눈은 받아 둔 날씨로 낮에만.
   //   ?scene=0이면 12/12 하늘 화면 그대로.
   var SCENE = !/[?&]scene=0\b/.test(location.search);
+  // 12/14 가르시아 "별자리 온오프로 하고 하늘에 지금의 1/3 크기로" — 풍경 하늘에 작은 별자리, 오른쪽 위 [별자리] 단추로 켜고 끔(이 휴대폰 walson_scene_con, 처음은 켬)
+  var CON_ON = true; try { CON_ON = localStorage.getItem('walson_scene_con') !== '0'; } catch (e) { /* 켬 */ }
   if (SCENE) ph = ph === 'night' ? 'night' : (ph === 'sunset' || ph === 'dusk') ? 'dusk' : 'day';
   var sk = SKY[ph];
 
@@ -145,6 +147,8 @@
     '@keyframes wshKk{0%{opacity:0;transform:translateY(4px) scale(.7);}3%{opacity:1;transform:translateY(0) scale(1.1);}5%{transform:scale(1);}26%{opacity:1;}32%,100%{opacity:0;transform:translateY(-4px);}}' +
     '@media (prefers-reduced-motion:reduce){.wsh-dog canvas,.wsh-dog .huff,.wsh-dog .kk span{animation:none;}.wsh-dog .huff.h1,.wsh-dog .kk span{opacity:.8;}}' +
     '.wsh.scene .wsh-past{display:none !important;}' +
+    '.wsh-con{position:absolute;right:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--glassB);background:var(--glass);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
+    '.wsh-con i{font-style:normal;color:#ffd66e;text-shadow:0 0 6px rgba(255,214,110,.7);}.wsh-con.off{opacity:.7;}.wsh-con.off i{color:inherit;text-shadow:none;opacity:.5;}' +
     'body.wsh-on.wsh-scene{padding-left:0 !important;padding-right:0 !important;}html.wsh-lock:has(body.wsh-scene){scrollbar-gutter:auto !important;}';
   document.head.appendChild(css);
   document.documentElement.classList.add(sk.dark ? 'tb-night' : 'tb-sky', 'wsh-lock');
@@ -161,6 +165,12 @@
     sceneBg = document.createElement('div'); sceneBg.className = 'wsh-bg'; hero.appendChild(sceneBg);
   }
   hero.appendChild(cv);
+  if (SCENE) {
+    var conBtn = document.createElement('button'); conBtn.type = 'button'; conBtn.className = 'wsh-con';
+    var conPaint = function () { conBtn.classList.toggle('off', !CON_ON); conBtn.setAttribute('aria-pressed', String(CON_ON)); conBtn.innerHTML = '<i aria-hidden="true">✦</i>별자리 ' + (CON_ON ? '켬' : '끔'); };
+    conBtn.addEventListener('click', function (e) { e.stopPropagation(); CON_ON = !CON_ON; try { localStorage.setItem('walson_scene_con', CON_ON ? '1' : '0'); } catch (e2) { /* 이번만 */ } conPaint(); kick(); });
+    conPaint(); hero.appendChild(conBtn);
+  }
   if (SCENE) { sceneDog = document.createElement('div'); sceneDog.className = 'wsh-dog'; sceneDog.setAttribute('aria-hidden', 'true'); hero.appendChild(sceneDog); }
   hero.appendChild(who);
   // 다음 목표 — 8일 완성 → 15일 금빛 → 25일 은하수(walk-stars.js DAYS·BORUM·MILKY)
@@ -493,7 +503,8 @@
     if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (SCENE) { g.clearRect(0, 0, W, H); LAST = { shown: 0 }; return; }   // 12/14 가르시아 "별자리는 내려줘" — 풍경엔 별자리를 그리지 않음(숫자 ✦는 그대로, 하늘을 누르면 3D 하늘)
+    if (SCENE) { g.clearRect(0, 0, W, H); if (!CON_ON) { LAST = { shown: 0 }; return; } }   // 별자리를 끄면 풍경만(숫자 ✦는 그대로, 하늘을 누르면 3D 하늘)
+    if (!SCENE)
     {
     var gr = g.createLinearGradient(0, 0, 0, H * .85); gr.addColorStop(0, 'rgb(' + sk.top + ')'); gr.addColorStop(1, 'rgb(' + sk.bot + ')');
     g.fillStyle = gr; g.fillRect(0, 0, W, H); }
@@ -516,6 +527,7 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
+    if (SCENE) { scl /= 3; cx = W * .6; }   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
