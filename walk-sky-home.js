@@ -175,7 +175,7 @@
     '@keyframes wshBreath{0%,100%{transform:none}50%{transform:scale(1.025,.985)}}' +
     '.wsh-dog.front.hop .wsh-rise{animation:wshHop .42s ease-out;}@keyframes wshHop{0%,100%{transform:none}40%{transform:translateY(-14%)}}' +
     // 12/14 가운데로 옮겼다가 같은 날 가르시아 "산책로를 보여 주고 나가고 싶게 하는 게 산책 탭의 목적 — 강아지가 덮으면 의미가 없어"로 왼쪽 아래 그대로
-    '.wsh-dog.front.lying{transform:translateY(-46px);transition:transform .3s;}' +
+    '.wsh-dog.front.lying{transform:translateY(-38px);transition:transform .3s;}' +
     '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
     '@keyframes wshZz{0%{opacity:0;transform:translateY(6px)}25%{opacity:.9}80%{opacity:0;transform:translateY(-16px)}100%{opacity:0}}' +
@@ -878,7 +878,8 @@
       load(k, function (o) {
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
         sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep');
-        sceneDog.style.width = 'min(' + Math.min(46, 36 * Math.max(1, o.wide / .95)).toFixed(1) + 'vw,' + Math.round(Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
+        var lk = (k === 'lie' || k === 'sleep') ? .78 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
+        sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
