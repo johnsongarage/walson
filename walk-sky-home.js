@@ -134,8 +134,12 @@
     '.wsh-bg,.wsh-bgb{position:absolute;inset:0;background-repeat:no-repeat;background-position:center bottom;background-size:cover;pointer-events:none;}' +
     '.wsh-bgb{display:none;filter:blur(18px) brightness(.9);transform:scale(1.08);}' +
     '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
-    '.wsh-dog{position:absolute;left:0;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 74px);pointer-events:none;}' +
-    '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh);}}' +
+    '.wsh-dog{position:absolute;left:7vw;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 14px);pointer-events:none;}' +   // 12/14 가르시아 "강아지를 약간 오른쪽으로 · 요일 빼고 그 높이에 다시" — 버튼 판 위로 귀·머리만
+    '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh + 4dvh);}}' +
+    '.wsh.scene .wsh-wk{display:none;}' +
+    // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
+    '.wsh-rise{overflow:hidden;}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
     '.wsh-dog canvas{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
     '.wsh-dog .huff{position:absolute;width:30px;height:30px;opacity:0;animation:wshHuff 5s ease-out infinite;}.wsh-dog .huff.h2{animation-delay:.3s;}.wsh-dog .huff.h3{animation-delay:.6s;}' +
     '.wsh-dog .huff path{fill:none;stroke:' + ink + ';stroke-width:2.4;stroke-linecap:round;}' +
@@ -734,7 +738,10 @@
             for (var i = 0; i < a.length; i += 4) { var dk = 255 - (a[i] + a[i + 1] + a[i + 2]) / 3; a[i + 3] = a[i + 3] * Math.min(1, Math.max(0, (dk - 60) / 120)); a[i] = 214; a[i + 1] = 205; a[i + 2] = 192; }
             z.putImageData(dd, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(lc, 0, 0);
           }
-          sceneDog.innerHTML = ''; sceneDog.appendChild(c);
+          sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
+          var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
+          ri.appendChild(c); rs.appendChild(ri); sceneDog.appendChild(rs);
+          var huff = function () {
           ['h1', 'h2', 'h3'].forEach(function (k) {
             var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
             h.style.left = 'calc(' + (nose[0] * 100) + '% + 4px)'; h.style.top = 'calc(' + (nose[1] * 100) + '% - 18px)';
@@ -743,6 +750,13 @@
           var t = document.createElement('div'); t.className = 'kk';
           t.style.left = 'calc(' + (nose[0] * 100) + '% + 6px)'; t.style.top = 'calc(' + (nose[1] * 100) + '% - 44px)';
           t.innerHTML = '<span>킁</span><span>킁</span><span>킁</span>'; sceneDog.appendChild(t);
+          };
+          // 시작 화면(로고)이 떠 있으면 걷히기 시작할 때까지 기다렸다가 올라옴
+          (function goUp() {
+            var sp = document.getElementById('splash');
+            if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
+            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); setTimeout(huff, REDUCE ? 0 : 1300); }); });
+          })();
         });
       });
     });
