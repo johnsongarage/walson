@@ -305,12 +305,15 @@
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
   //   소품 id star_<달 이름>, 그림 이름 star_<원래 그림>(앉기·눕기·놀기 같은 동작은 원래 소품 것을 그대로 — azit.html 별빛 블록).
   //   실적은 명예로만(실물·공짜로 안 바꿈) · 한정판이라 그 달을 놓치면 열두 달 뒤 같은 별자리 달에 다시
+  // 12/14 가르시아 "별빛에디션 효과는 보류해야겟어 너무 정적이야 생각햇던거랑 다르다" — 보류. 다시 열 땐 true(그림 효과부터 다시 — azit.html starArt·drawStarlight)
+  var STAR_ED_ON = false;
   var STAR_ED = [['sit', 'cushion_yellow', '노란 방석'], ['walk', 'house_bag', '산책 가방'], ['bone', 'bone_toy', '뼈다귀'], ['beg', 'treat_jar', '간식 통'],
     ['tree', 'park_tree', '공원 나무'], ['bow', 'ball_tennis', '테니스공'], ['house', 'house_roof', '지붕 있는 개집'], ['umbrella', 'house_umbrella', '우산꽂이'],
     ['lie', 'house_bed_round', '둥근 개 침대'], ['bowl', 'bowl', '밥그릇'], ['shoes', 'house_shoes', '신발'], ['pole', 'pole', '동네 전봇대']];
   STAR_ED.forEach(function (a) {
     var b = byIdRaw(a[1]); if (!b) return;
     var it = { id: 'star_' + a[0], spr: 'star_' + b.spr, i: b.i, j: b.j, name: '별빛 ' + a[2], need: { star: a[0] }, stash: true, star: a[0], base: b.id };
+    if (!STAR_ED_ON) it.gone = true;   // 보류 중엔 아무도 갖지 않음(관리자도) — 목록·선물·친구 방에서 빠짐, 줄은 남김
     ['shelf', 'sh', 'mirror'].forEach(function (k) { if (b[k] != null) it[k] = b[k]; });
     ITEMS.push(it);
   });
@@ -1141,7 +1144,7 @@
     ADMIN_KEY: ADMIN_KEY, adminOn: adminOn,   // 12/05 관리자 모드
     CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
-    byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
+    STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
