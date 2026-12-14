@@ -3,7 +3,7 @@
 // face = 견종마다 손으로 찍은 눈·코(그림 비율 — eyes 둘까지, nose) — 없으면 자동
 // 고치는 곳: constellation-box-sian.html → [저장소에 저장]. 읽는 곳: dog-constellation.js boxOf·faceOf
 window.WALSON_CONST_BOX = {
-  v: 8,
+  v: 9,
   pose: {
     "bow": [0.42, 0.05, 1.12, 0.8],
     "stand": [0.4, -0.12, 1.12, 0.58]
@@ -69,6 +69,25 @@ window.WALSON_CONST_BOX = {
     "stand/spitz": {"eyes":[[0.808,0.251],[0.916,0.239]],"nose":[0.963,0.316]}
   },
   fit: {
-
+    "beg/beagle": {"chest":0.85},
+    "beg/bedlington": {"chest":0.6,"pad":1.25},
+    "beg/bichon": {"chest":0.8},
+    "beg/bordercollie": {"pad":0.95,"chest":0.7},
+    "beg/chihuahua": {"chest":0.8},
+    "beg/chihuahua_long": {"chest":1.1,"pad":1.35},
+    "beg/cocker": {"chest":0.9,"pad":1.4},
+    "beg/corgi": {"pad":1.45,"chest":1},
+    "beg/dachs": {"pad":0.65,"chest":0.55},
+    "beg/golden": {"chest":0.9,"pad":1.2},
+    "beg/greyhound": {"chest":1.25},
+    "beg/jindo": {"chest":1.05},
+    "beg/maltipoo": {"chest":1.1,"pad":1.65},
+    "beg/minpin": {"chest":1.15},
+    "beg/pom": {"chest":1.3},
+    "beg/poodle": {"chest":0.75,"pad":1.6},
+    "beg/shiba": {"chest":0.85},
+    "beg/shihtzu": {"chest":0.75},
+    "beg/spitz": {"chest":1.15},
+    "beg/yorkie": {"chest":1.05,"pad":1.4}
   }
 };
