@@ -4461,12 +4461,14 @@
   // ── 로봇 청소기 타기(12/14 가르시아 "5번도 할건데 청소기가 작아서 안 보일 것 같긴 한데 일단 진행") — RIDE_AT초 쫓다가 가까워지면 폴짝 올라타
   // 로봇이 다 돌고 제자리로 돌아갈 때까지 같이 돎(다시 톡 = 집으로 → 내려옴). 높이는 로봇 그림 키의 ROBOT_DECK
   var RIDE_AT = 5, RIDE_JUMP = 0.45, ROBOT_DECK = 0.55;
+  // 12/14 가르시아 "로봇 청소기 너무 말이 많아" — 청소기 쫓기·타기 말은 2.2초만 보이고 사라짐, 다음 말은 10~20초 뒤
+  function vacSay(d, text) { showReact(d, text); setTimeout(function () { if (reactDog === d && $('react').textContent === text) hideReact(); }, 2200); }
   var RIDE_SAY = ['부릉부릉~ 출발!', '잡았다! 이제 내 거야', '오른쪽으로! 아니 왼쪽!', '집사, 나 운전한다~', '청소는 내가 감독할게'];
   var RIDE_END = ['재밌었다!', '또 태워 줘!', '어지러워…'];
   function rideStart(v, d, now) {
     v.rode = true;
     d.act = { id: v.id, kind: 'ride', say: pick(RIDE_SAY), fx: null, on: true, t0: now, seat: null, len: 1e6, from: { i: d.i, j: d.j } };
-    showReact(d, d.act.say); v.sayT = now + 3 + Math.random() * 2; kick();
+    vacSay(d, d.act.say); v.sayT = now + 14 + Math.random() * 6; kick();
   }
   function robotDeck() { var im = pic('house_robot'); return im ? im.height * ROBOT_DECK : 9; }
   function rideHop(d, a, t) { var u = Math.min(1, t / RIDE_JUMP); return robotDeck() * u + 9 * Math.sin(Math.PI * u) + (u >= 1 ? Math.floor(t * 3) % 2 * 0.5 : 0); }
@@ -4475,7 +4477,7 @@
     var ni = a.from.i + (ti - a.from.i) * u, nj = a.from.j + (tj - a.from.j) * u;
     var px = P(d.i, d.j).x, nx = P(ni, nj).x; if (Math.abs(nx - px) > 0.05) d.flip = nx < px;
     d.i = d.ti = ni; d.j = d.tj = nj; d.v = 0;
-    if (u >= 1 && now >= v.sayT) { v.sayT = now + 3.2 + Math.random() * 2; showReact(d, pick(RIDE_SAY)); }
+    if (u >= 1 && now >= v.sayT) { v.sayT = now + 14 + Math.random() * 6; vacSay(d, pick(RIDE_SAY)); }
   }
   function vacRoam() {   // 로봇이 갈 빈 바닥 한 곳(소품 칸 아님 · 벽에서 조금 떨어져)
     var G = navBuild(), FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJ : 96, R = VAC.R;
@@ -4517,7 +4519,7 @@
       if (Math.hypot(tq.i - d.ti, tq.j - d.tj) > 2.5 && Math.hypot(tq.i - d.i, tq.j - d.j) > 3) { d.ti = tq.i; d.tj = tq.j; d.fast = true; d.hop = null; }
     }
     d.act.fx = vx;
-    if (d.act.on && !moving(d) && now >= v.sayT) { v.sayT = now + 1.8 + Math.random() * 0.8; showReact(d, pick(BARK)); }
+    if (d.act.on && !moving(d) && now >= v.sayT) { v.sayT = now + (v.robot ? 10 : 6) + Math.random() * 4; vacSay(d, pick(BARK)); }
   }
   function parkLampLit() { return view === -1 ? !!state.parkLampOn : guestParkLamp; }
   function toggleParkLamp() {
