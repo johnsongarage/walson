@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별자리 선 — 둘레 vs 뼈대 시안</title>
+<style>
+  :root { --sky: #070b22; --panel: #0e1534; --line: rgba(160, 180, 255, .22); --ink: #e8ecff; --soft: #a9b8e6; --star: #ffd66e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--sky); color: var(--ink); font-family: Pretendard, system-ui, -apple-system, sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(7, 11, 34, .96); border-bottom: 1px solid var(--line); padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 10px; }
+  .top h1 { margin: 0 0 8px; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .top h1 a { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--soft); flex-wrap: wrap; }
+  select, button { font: inherit; color: var(--ink); background: #18214a; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 14px; }
+  button.on { background: var(--star); color: #2a1d08; border-color: var(--star); font-weight: 700; }
+  .tg { display: inline-flex; gap: 4px; }
+  .num { min-width: 58px; text-align: center; color: var(--ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=range] { flex: 1; min-width: 110px; accent-color: #ffd66e; }
+  .big { flex: 1; padding: 10px; font-weight: 700; }
+  .big.y { background: var(--star); color: #2a1d08; border-color: var(--star); }
+  .note { max-width: 860px; margin: 12px auto 4px; padding: 0 12px; font-size: 14px; line-height: 1.6; color: var(--soft); }
+  .note b { color: var(--ink); }
+  .list { max-width: 860px; margin: 0 auto; padding: 8px 12px 40px; display: grid; gap: 14px; }
+  .item h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair figure { margin: 0; background: #0b1130; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .pair canvas { display: block; width: 100%; aspect-ratio: 1.15; }
+  .pair figcaption { padding: 5px 10px 7px; font-size: 14px; color: var(--soft); display: flex; gap: 6px; }
+  .pair figcaption span { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .wait { color: var(--soft); font-size: 14px; padding: 20px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>별자리 선 — 둘레 vs 뼈대 <a href="sian.html">시안 모음</a></h1>
+  <div class="row">견종 <select id="breed"></select>
+    <span class="tg" id="lmode"><button data-m="lit" class="on" type="button">선: 켜진 별끼리</button><button data-m="done" type="button">선: 완성 때만</button></span></div>
+  <div class="row">켜진 별 <button id="minus" type="button">−</button><span class="num" id="n">9 / 15</span><button id="plus" type="button">+</button>
+    <input type="range" id="range" min="0" max="15" value="9"></div>
+  <div class="row"><button class="big" id="fill" type="button">하나씩 채워 보기</button><button class="big y" id="finish" type="button">완성 순간 보기</button></div>
+</div>
+<div class="note">
+  <b>왼쪽 = 지금 앱</b> — 윤곽 둘레 별 14개를 안쪽 90%로 당겨 곧은 선으로 한 바퀴 + 눈.
+  <b>오른쪽 = 뼈대 선</b> — 그림 몸을 가늘게 깎아 남은 뼈대(머리·등·다리·꼬리)를 따라 별을 마디와 끝(코·귀 끝·발·꼬리 끝)에, 선은 그 뼈대 막대. 눈은 맨 끝.
+  [선: 완성 때만]이면 채우는 동안엔 별과 흐린 그림만, 마지막 별(눈)이 켜질 때 선이 한 번에 그어져요.
+</div>
+<div class="list" id="list"><div class="wait">그림을 재는 중…</div></div>
+
+<script src="site-config.js"></script>
+<script src="dog-anchor.js?v=3"></script>
+<script src="dog-constellation.js?v=8"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const BREEDS = [['pom', '포메라니안'], ['maltese', '말티즈'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든 리트리버'], ['beagle', '비글'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['chihuahua', '치와와'], ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['husky', '허스키'], ['schnauzer', '슈나우저'], ['spitz', '스피츠'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['maltipoo', '말티푸'], ['minpin', '미니핀'], ['bedlington', '베들링턴'], ['sheltie', '셸티'], ['greyhound', '그레이하운드']];
+  // 달 차례 그대로(walk-stars.js THEMES)
+  const THEMES = [['walk', '12월 산책 가자'], ['sleep', '1월 쿨쿨'], ['sit', '2월 앉아'], ['sniff', '3월 킁킁'], ['jump', '4월 폴짝'], ['bow', '5월 놀자!'], ['belly', '6월 배 보여 주기'], ['copter', '7월 꼬리콥터'], ['lie', '8월 엎드려'], ['beg', '9월 손 주세요'], ['bone', '10월 뼈다귀'], ['house', '11월 개집']];
+  const THING = { bone: 'icons/azit-hd/toy_bone.webp', house: 'icons/soft/fix2/house_roof.webp' };
+  const POSE = { lie: 'pose9/lie', sleep: 'pose9/sleep', bow: 'pose9/bow', sniff: 'pose9/sniff', belly: 'pose9/belly', beg: 'pose9/beg', copter: 'copter/fly1', jump: 'copter/jump' };
+  function srcOf(t, b) {
+    if (THING[t]) return { url: THING[t], mode: 'outline', eye: false };
+    if (t === 'walk') return { url: 'icons/soft/' + b + '/walk6/0.webp?v=1', mode: 'outline' };
+    if (t === 'sit') return { url: 'icons/soft/dex/' + b + '.webp?v=1', mode: 'outline' };
+    return { url: 'icons/soft/' + b + '/' + POSE[t] + '.webp', mode: 'outline' };
+  }
+  const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  const GOAL = 15;
+
+  // ── A. 지금 앱: 윤곽 별을 넓이 중심 쪽으로 90% + 곧은 선 한 바퀴 + 눈 ──
+  function ringShape(r) {
+    const C = r.contour; let A = 0, cx = 0, cy = 0;
+    for (let i = 0; i < C.length; i++) { const p = C[i], q = C[(i + 1) % C.length], c = p[0] * q[1] - q[0] * p[1]; A += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; }
+    cx /= 3 * A; cy /= 3 * A;
+    const eyeI = r.names.indexOf('eye'), K = eyeI >= 0 ? eyeI : r.stars.length;
+    const pts = r.stars.map((p, j) => (j < K ? { x: cx + (p.x - cx) * 0.9, y: cy + (p.y - cy) * 0.9 } : { x: p.x, y: p.y }));
+    const edges = []; for (let j = 0; j < K; j++) edges.push([j, (j + 1) % K]);
+    if (eyeI >= 0) { let bk = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = Math.hypot(pts[k].x - pts[eyeI].x, pts[k].y - pts[eyeI].y); if (d < bd) { bd = d; bk = k; } } edges.push([bk, eyeI]); }
+    return { pts, edges };
+  }
+
+  // ── B. 뼈대 선 ──
+  // 몸(가장 큰 덩어리)을 흐려 털 잔가지를 지우고 → 구멍 메우고 → 가늘게 깎기(Zhang-Suen) → 끝점·갈림점과 그 사이 가지 →
+  // 짧은 잔가지 쳐내기 → 가지를 곧은 몇 토막으로(꺾인 곳에 별) → 끝점은 몸 끝 쪽으로 늘림 → 머리(눈 옆)부터 켜지는 차례, 눈은 맨 끝
+  function skeletonShape(im0, r, hasEye) {
+    const W = r.W, H = r.H, G = 3, gw = Math.ceil(W / G), gh = Math.ceil(H / G);
+    // 원래 몸(가는 격자)
+    const c0 = document.createElement('canvas'); c0.width = gw; c0.height = gh;
+    const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(im0, 0, 0, gw, gh);
+    const raw = x0.getImageData(0, 0, gw, gh).data;
+    const body = new Uint8Array(gw * gh); for (let i = 0; i < gw * gh; i++) body[i] = raw[i * 4 + 3] > 110 ? 1 : 0;
+    keepBiggest(body, gw, gh);
+    // 흐린 몸(털 가시 지움) — 몸 크기의 4%쯤
+    let bw = 0, bh = 0; { let a0 = gw, a1 = 0, b0 = gh, b1 = 0; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (body[y * gw + x]) { if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; } bw = a1 - a0; bh = b1 - b0; }
+    const size = Math.max(bw, bh);
+    const c1 = document.createElement('canvas'); c1.width = gw; c1.height = gh;
+    const x1 = c1.getContext('2d', { willReadFrequently: true });
+    const bimg = x1.createImageData(gw, gh); for (let i = 0; i < gw * gh; i++) { bimg.data[i * 4 + 3] = body[i] ? 255 : 0; }
+    const c2 = document.createElement('canvas'); c2.width = gw; c2.height = gh; c2.getContext('2d').putImageData(bimg, 0, 0);
+    x1.filter = 'blur(' + Math.max(1.5, size * 0.035) + 'px)'; x1.drawImage(c2, 0, 0); x1.filter = 'none';
+    const bl = x1.getImageData(0, 0, gw, gh).data;
+    let m = new Uint8Array(gw * gh); for (let i = 0; i < gw * gh; i++) m[i] = bl[i * 4 + 3] > 120 ? 1 : 0;
+    keepBiggest(m, gw, gh); fillHoles(m, gw, gh);
+    // 가늘게
+    thin(m, gw, gh);
+    // 잔가지 쳐내기 — 노드가 많으면 더 세게
+    let minLen = size * 0.14, G0 = null;
+    for (let round = 0; round < 8; round++) {
+      const sk = m.slice(); pruneAll(sk, gw, gh, minLen);
+      G0 = graphOf(sk, gw, gh);
+      if (G0.nodes.length <= 11) { m = sk; break; }
+      minLen *= 1.3; if (round === 7) m = sk;
+    }
+    const g = G0;
+    // 끝점 늘리기: 마지막 몇 점의 방향으로 원래 몸 끝까지 가서 85% 자리
+    const inBody = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < gw && y < gh && body[y * gw + x] === 1; };
+    g.nodes.forEach((nd) => {
+      if (nd.deg !== 1) return;
+      const br = g.branches.find((b) => b.a === nd.id || b.b === nd.id); if (!br) return;
+      const path = br.a === nd.id ? br.path : br.path.slice().reverse();
+      const back = path[Math.min(path.length - 1, Math.max(3, Math.round(size * 0.06)))];
+      let dx = nd.x - back[0], dy = nd.y - back[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      let t = 0; while (t < size * 0.4 && inBody(nd.x + dx * (t + 1), nd.y + dy * (t + 1))) t++;
+      const ex = nd.x + dx * t * 0.8, ey = nd.y + dy * t * 0.8;
+      if (br.a === nd.id) br.path.unshift([ex, ey]); else br.path.push([ex, ey]);
+      nd.x = ex; nd.y = ey;
+    });
+    // 가지를 곧은 토막으로 — 별 수가 14(물건 15)쯤 되는 굽힘 크기를 찾음
+    const K = hasEye ? 14 : 15;
+    const simplifyAll = (eps) => g.branches.map((b) => rdpOpen(b.path, eps));
+    let lo = 0.3, hi = size, best = simplifyAll(hi);
+    const countOf = (S) => g.nodes.length + S.reduce((s, p) => s + Math.max(0, p.length - 2), 0);
+    for (let it = 0; it < 26; it++) { const mid = (lo + hi) / 2, S = simplifyAll(mid); if (countOf(S) > K) lo = mid; else { hi = mid; best = S; } }
+    // 너무 붙은 꺾임 별은 뺌(몸 크기 6% 안)
+    const near0 = size * 0.06;
+    best = best.map((p) => { if (p.length <= 2) return p; const out = [p[0]]; for (let k = 1; k < p.length - 1; k++) { const a = out[out.length - 1], e = p[p.length - 1]; if (Math.hypot(p[k][0] - a[0], p[k][1] - a[1]) > near0 && Math.hypot(p[k][0] - e[0], p[k][1] - e[1]) > near0) out.push(p[k]); } out.push(p[p.length - 1]); return out; });
+    // 별 · 선
+    const pts = g.nodes.map((n) => ({ x: n.x, y: n.y })), edges = [];
+    best.forEach((p, bi) => {
+      const b = g.branches[bi]; let prev = b.a;
+      for (let k = 1; k < p.length - 1; k++) { pts.push({ x: p[k][0], y: p[k][1] }); const id = pts.length - 1; edges.push([prev, id]); prev = id; }
+      edges.push([prev, b.b]);
+    });
+    // 같은 두 별 사이 겹친 선·제자리 선 빼기
+    const seen = new Set(), E2 = [];
+    edges.forEach(([a, b]) => { if (a === b) return; const k = a < b ? a + ',' + b : b + ',' + a; if (seen.has(k)) return; seen.add(k); E2.push([a, b]); });
+    // 격자 → 그림 좌표
+    pts.forEach((p) => { p.x = p.x * G + G / 2; p.y = p.y * G + G / 2; });
+    // 켜지는 차례: 눈(없으면 맨 아래) 가까운 별부터 선을 따라 넓게
+    const eye = hasEye ? r.stars[r.names.indexOf('eye')] : null;
+    let s0 = 0;
+    if (eye) { let bd = 1e18; pts.forEach((p, i) => { const d = Math.hypot(p.x - eye.x, p.y - eye.y); if (d < bd) { bd = d; s0 = i; } }); }
+    else pts.forEach((p, i) => { if (p.x < pts[s0].x) s0 = i; });
+    const adj = pts.map(() => []); E2.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+    const order = [], vis = new Set([s0]), q = [s0];
+    while (q.length) { const v = q.shift(); order.push(v); adj[v].sort((p, qq) => pts[p].y - pts[qq].y).forEach((w) => { if (!vis.has(w)) { vis.add(w); q.push(w); } }); }
+    pts.forEach((_, i) => { if (!vis.has(i)) order.push(i); });
+    const re = new Map(order.map((v, i) => [v, i]));
+    const P2 = order.map((v) => pts[v]), E3 = E2.map(([a, b]) => [re.get(a), re.get(b)]);
+    if (eye) { P2.push({ x: eye.x, y: eye.y }); E3.push([0, P2.length - 1]); }
+    return { pts: P2, edges: E3 };
+  }
+  function keepBiggest(m, w, h) {
+    const lab = new Int32Array(w * h); let id = 0, best = 0, bn = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (!m[i] || lab[i]) continue; id++; let n = 0; const st = [i]; lab[i] = id;
+      while (st.length) { const j = st.pop(); n++; const x = j % w, y = (j / w) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = yy * w + xx; if (m[k] && !lab[k]) { lab[k] = id; st.push(k); } } }
+      if (n > bn) { bn = n; best = id; }
+    }
+    for (let i = 0; i < w * h; i++) m[i] = lab[i] === best ? 1 : 0;
+  }
+  function fillHoles(m, w, h) {
+    const out = new Uint8Array(w * h), st = [];
+    for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+    while (st.length) { const j = st.pop(); if (out[j] || m[j]) continue; out[j] = 1; const x = j % w, y = (j / w) | 0; if (x > 0) st.push(j - 1); if (x < w - 1) st.push(j + 1); if (y > 0) st.push(j - w); if (y < h - 1) st.push(j + w); }
+    for (let i = 0; i < w * h; i++) if (!out[i]) m[i] = 1;
+  }
+  function nb(m, w, h, x, y) {   // P2..P9 (위부터 시계 방향)
+    const g = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h) ? 0 : m[yy * w + xx];
+    return [g(x, y - 1), g(x + 1, y - 1), g(x + 1, y), g(x + 1, y + 1), g(x, y + 1), g(x - 1, y + 1), g(x - 1, y), g(x - 1, y - 1)];
+  }
+  function thin(m, w, h) {
+    let ch = true;
+    while (ch) {
+      ch = false;
+      for (let step = 0; step < 2; step++) {
+        const del = [];
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          if (!m[y * w + x]) continue;
+          const p = nb(m, w, h, x, y), B = p.reduce((s, v) => s + v, 0);
+          if (B < 2 || B > 6) continue;
+          let A = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++;
+          if (A !== 1) continue;
+          if (step === 0 ? (p[0] * p[2] * p[4] || p[2] * p[4] * p[6]) : (p[0] * p[2] * p[6] || p[0] * p[4] * p[6])) continue;
+          del.push(y * w + x);
+        }
+        if (del.length) { ch = true; del.forEach((i) => { m[i] = 0; }); }
+      }
+    }
+  }
+  const cross = (p) => { let A = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++; return A; };
+  // 뼈대 → 노드(끝점 1 · 갈림점 3+ 묶음)와 가지(점 차례)
+  function graphOf(m, w, h) {
+    const kind = new Int8Array(w * h);   // 0 아님 · 1 가지 · 2 끝점 · 3 갈림점
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (!m[i]) continue;
+      const p = nb(m, w, h, x, y), B = p.reduce((s, v) => s + v, 0), A = cross(p);
+      kind[i] = B <= 1 || A === 1 ? 2 : A >= 3 ? 3 : 1;
+    }
+    // 갈림점 묶음
+    const nodeOf = new Int32Array(w * h).fill(-1), nodes = [];
+    for (let i = 0; i < w * h; i++) {
+      if (kind[i] < 2 || nodeOf[i] >= 0) continue;
+      const id = nodes.length, st = [i], pix = []; nodeOf[i] = id;
+      while (st.length) { const j = st.pop(); pix.push(j); if (kind[i] !== 3) continue; const x = j % w, y = (j / w) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = (y + dy) * w + x + dx; if (k >= 0 && k < w * h && kind[k] === 3 && nodeOf[k] < 0) { nodeOf[k] = id; st.push(k); } } }
+      let sx = 0, sy = 0; pix.forEach((j) => { sx += j % w; sy += (j / w) | 0; });
+      nodes.push({ id, x: sx / pix.length, y: sy / pix.length, pix, deg: 0, end: kind[i] === 2 });
+    }
+    // 가지: 가지 점 덩어리(8이웃)를 차례로
+    const used = new Uint8Array(w * h), branches = [];
+    const N8 = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
+    const walk = (startNode, sx, sy) => {
+      const path = [[nodes[startNode].x, nodes[startNode].y]]; let x = sx, y = sy, end = -1;
+      for (let guard = 0; guard < w * h; guard++) {
+        const i = y * w + x;
+        if (nodeOf[i] >= 0) { end = nodeOf[i]; break; }
+        used[i] = 1; path.push([x, y]);
+        let nx = -1, ny = -1, hitNode = -1;
+        for (const [dx, dy] of N8) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = yy * w + xx; if (!m[k]) continue; if (nodeOf[k] >= 0 && nodeOf[k] !== startNode || (nodeOf[k] === startNode && path.length > 3)) { hitNode = nodeOf[k]; } else if (!used[k] && nodeOf[k] < 0 && nx < 0) { nx = xx; ny = yy; } }
+        if (nx < 0) { end = hitNode; break; }
+        x = nx; y = ny;
+      }
+      if (end >= 0) path.push([nodes[end].x, nodes[end].y]);
+      return { a: startNode, b: end, path };
+    };
+    nodes.forEach((nd) => {
+      nd.pix.forEach((j) => {
+        const x = j % w, y = (j / w) | 0;
+        for (const [dx, dy] of N8) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = yy * w + xx; if (m[k] && !used[k] && nodeOf[k] < 0) { const br = walk(nd.id, xx, yy); if (br.b >= 0 && br.path.length > 1) branches.push(br); else if (br.b < 0 && br.path.length > 2) { br.b = -1; branches.push(br); } } }
+      });
+    });
+    // 끝이 없는 가지(막힌 곳)는 그 끝에 끝점을 만듦
+    branches.forEach((b) => { if (b.b < 0) { const p = b.path[b.path.length - 1]; const id = nodes.length; nodes.push({ id, x: p[0], y: p[1], pix: [], deg: 0, end: true }); b.b = id; } });
+    // 이웃한 갈림점끼리 바로 붙은 경우(가지 점 없이) — 선으로 이음
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      if (branches.some((b) => (b.a === i && b.b === j) || (b.a === j && b.b === i))) continue;
+      const touch = nodes[i].pix.some((p) => nodes[j].pix.some((q) => Math.abs(p % w - q % w) <= 1 && Math.abs(((p / w) | 0) - ((q / w) | 0)) <= 1));
+      if (touch) branches.push({ a: i, b: j, path: [[nodes[i].x, nodes[i].y], [nodes[j].x, nodes[j].y]] });
+    }
+    branches.forEach((b) => { nodes[b.a].deg++; nodes[b.b].deg++; });
+    // 가지가 두 개뿐인 노드(가지 사이 이음 자리)는 합침
+    let again = true;
+    while (again) {
+      again = false;
+      for (const nd of nodes) {
+        if (nd.dead || nd.deg !== 2) continue;
+        const bs = branches.filter((b) => !b.dead && (b.a === nd.id || b.b === nd.id)); if (bs.length !== 2 || bs[0] === bs[1]) continue;
+        const [p, q] = bs; const pp = p.b === nd.id ? p.path : p.path.slice().reverse(), qp = q.a === nd.id ? q.path : q.path.slice().reverse();
+        const oa = p.b === nd.id ? p.a : p.b, ob = q.a === nd.id ? q.b : q.a; if (oa === nd.id || ob === nd.id) continue;
+        p.dead = q.dead = true; nd.dead = true; branches.push({ a: oa, b: ob, path: pp.concat(qp.slice(1)) }); again = true; break;
+      }
+    }
+    const live = nodes.filter((n) => !n.dead), map = new Map(live.map((n, i) => [n.id, i]));
+    live.forEach((n, i) => { n.id = i; });
+    const B2 = branches.filter((b) => !b.dead).map((b) => ({ a: map.get(b.a), b: map.get(b.b), path: b.path }));
+    live.forEach((n) => { n.deg = 0; }); B2.forEach((b) => { live[b.a].deg++; live[b.b].deg++; });
+    return { nodes: live, branches: B2 };
+  }
+  // 끝점에서 시작해 갈림점에 닿는 짧은 가지를 지움 — 남는 게 한 줄뿐이면 그만
+  function pruneAll(m, w, h, minLen) {
+    for (let it = 0; it < 40; it++) {
+      const g = graphOf(m, w, h);
+      const ends = g.nodes.filter((n) => n.deg === 1).length;
+      if (g.nodes.length <= 2) return;
+      const cut = g.branches.filter((b) => { const ea = g.nodes[b.a].deg === 1, eb = g.nodes[b.b].deg === 1; return (ea !== eb) && b.path.length < minLen; })
+        .sort((p, q) => p.path.length - q.path.length);
+      if (!cut.length || ends <= 2) return;
+      const b = cut[0];
+      const endN = g.nodes[b.a].deg === 1 ? g.nodes[b.a] : g.nodes[b.b];
+      b.path.slice(1, -1).forEach(([x, y]) => { m[Math.round(y) * w + Math.round(x)] = 0; });
+      endN.pix.forEach((j) => { m[j] = 0; });
+      thin(m, w, h);
+    }
+  }
+  function rdpOpen(P, eps) {
+    if (P.length <= 2) return P.slice();
+    const segD = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy; let t = l ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
+    const keep = [0];
+    (function rec(i0, i1) { let md = 0, mi = -1; for (let i = i0 + 1; i < i1; i++) { const d = segD(P[i], P[i0], P[i1]); if (d > md) { md = d; mi = i; } } if (md > eps && mi > 0) { rec(i0, mi); keep.push(mi); rec(mi, i1); } })(0, P.length - 1);
+    keep.push(P.length - 1); keep.sort((a, b) => a - b);
+    return keep.map((i) => P[i]);
+  }
+
+  // ── 그리기 ──
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const BG = []; for (let i = 0; i < 40; i++) BG.push([Math.random(), Math.random(), Math.random()]);
+  const state = { lit: 9, mode: 'lit', anim: null };
+  function draw(card, which, tAnim) {
+    const cv = card[which + 'C'], sh = card[which], r = card.r;
+    const cw = cv.clientWidth * DPR, chh = cv.clientHeight * DPR; if (!cw) return;
+    if (cv.width !== cw) { cv.width = cw; cv.height = chh; }
+    const x = cv.getContext('2d'); x.clearRect(0, 0, cw, chh);
+    BG.forEach(([a, b, c]) => { x.fillStyle = 'rgba(220,228,255,' + (0.15 + c * 0.35) + ')'; x.fillRect(a * cw, b * chh, DPR * (0.6 + c), DPR * (0.6 + c)); });
+    // 그림 자리 맞추기
+    const bx = r.box, pad = r.pad, mg = 0.1;
+    const fw = bx.x1 - bx.x0, fh = bx.y1 - bx.y0, k = Math.min(cw * (1 - mg * 2) / fw, chh * (1 - mg * 2) / fh);
+    const ox = (cw - fw * k) / 2 - bx.x0 * k, oy = (chh - fh * k) / 2 - bx.y0 * k;
+    const n = state.lit, full = n >= GOAL;
+    x.save(); x.globalAlpha = full ? 1 : 0.22 + 0.5 * n / GOAL;
+    x.drawImage(r.ring, ox - pad * k, oy - pad * k, r.ring.width * k, r.ring.height * k);
+    x.globalAlpha *= 0.7; x.drawImage(r.det, ox - pad * k, oy - pad * k, r.det.width * k, r.det.height * k);
+    if (full) { x.globalAlpha = 1; x.drawImage(r.fill, ox - pad * k, oy - pad * k, r.fill.width * k, r.fill.height * k); }
+    x.restore();
+    const P = sh.pts.map((p) => [ox + p.x * k, oy + p.y * k]);
+    const litN = Math.min(n, P.length);
+    // 선
+    const showAll = state.mode === 'lit' || full;
+    x.save(); x.lineCap = 'round'; x.strokeStyle = 'rgba(255,226,150,.7)'; x.lineWidth = 1.5 * DPR; x.shadowColor = 'rgba(255,214,110,.8)'; x.shadowBlur = 6 * DPR;
+    const E = sh.edges.slice().sort((a, b) => Math.max(a[0], a[1]) - Math.max(b[0], b[1]));
+    E.forEach(([a, b], ei) => {
+      if (!showAll) return;
+      if (state.mode === 'lit' && (a >= litN || b >= litN)) return;
+      let f = 1;
+      if (tAnim != null) {
+        if (state.mode === 'done') { const s = ei / E.length * 0.75; f = Math.max(0, Math.min(1, (tAnim - s) / 0.25)); }
+        else if (Math.max(a, b) === P.length - 1) f = Math.max(0, Math.min(1, tAnim / 0.6));
+      }
+      if (f <= 0) return;
+      const [ax, ay] = P[a], [bx2, by] = P[b];
+      x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + (bx2 - ax) * f, ay + (by - ay) * f); x.stroke();
+    });
+    x.restore();
+    // 별
+    P.forEach(([px, py], j) => {
+      const on = j < litN, isEye = card.eye && j === P.length - 1;
+      x.save();
+      if (on) { x.shadowColor = 'rgba(255,214,110,.95)'; x.shadowBlur = (isEye && full ? 16 : 9) * DPR; x.fillStyle = isEye ? '#fff4cf' : '#ffd66e'; x.beginPath(); x.arc(px, py, (isEye && full ? 3.6 : 2.6) * DPR, 0, 6.283); x.fill(); }
+      else { x.fillStyle = 'rgba(200,212,255,.35)'; x.beginPath(); x.arc(px, py, 1.5 * DPR, 0, 6.283); x.fill(); }
+      x.restore();
+    });
+    card[which + 'N'].textContent = P.length + '개 · 선 ' + sh.edges.length;
+  }
+  const drawAll = (t) => CARDS.forEach((c) => { draw(c, 'a', t); draw(c, 'b', t); });
+
+  // ── 화면 ──
+  let CARDS = [], ver = 0;
+  async function build(breed) {
+    const my = ++ver; const list = $('list'); list.innerHTML = '<div class="wait">그림을 재는 중…</div>'; CARDS = [];
+    const items = [];
+    for (const [t, name] of THEMES) {
+      const s = srcOf(t, breed);
+      let im; try { im = await loadImg(s.url); } catch (e) { continue; }
+      if (my !== ver) return;
+      let r, a, b;
+      try { r = WalsonDogStars.analyze(im, s); a = ringShape(r); b = skeletonShape(im, r, s.eye !== false); } catch (e) { console.error(t, e); continue; }
+      items.push({ t, name, r, a, b, eye: s.eye !== false });
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    if (my !== ver) return;
+    list.innerHTML = '';
+    items.forEach((it) => {
+      const el = document.createElement('div'); el.className = 'item';
+      el.innerHTML = '<h2>' + it.name + '</h2><div class="pair"><figure><canvas></canvas><figcaption>지금(둘레) <span></span></figcaption></figure><figure><canvas></canvas><figcaption>뼈대 선 <span></span></figcaption></figure></div>';
+      list.appendChild(el);
+      const cvs = el.querySelectorAll('canvas'), ns = el.querySelectorAll('figcaption span');
+      CARDS.push(Object.assign(it, { aC: cvs[0], bC: cvs[1], aN: ns[0], bN: ns[1] }));
+    });
+    drawAll();
+  }
+  const sel = $('breed'); BREEDS.forEach(([v, k]) => { const o = document.createElement('option'); o.value = v; o.textContent = k; sel.appendChild(o); });
+  sel.value = 'golden';
+  sel.onchange = () => build(sel.value);
+  function setLit(v) { state.lit = Math.max(0, Math.min(GOAL, v)); $('range').value = state.lit; $('n').textContent = state.lit + ' / ' + GOAL; stopAnim(); drawAll(); }
+  $('range').oninput = (e) => setLit(+e.target.value);
+  $('minus').onclick = () => setLit(state.lit - 1); $('plus').onclick = () => setLit(state.lit + 1);
+  $('lmode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.mode = b.dataset.m; [...$('lmode').children].forEach((x) => x.classList.toggle('on', x === b)); drawAll(); };
+  function stopAnim() { if (state.anim) { clearTimeout(state.anim.to); cancelAnimationFrame(state.anim.raf); state.anim = null; } }
+  $('finish').onclick = () => {
+    stopAnim(); state.lit = GOAL - 1; $('range').value = state.lit; $('n').textContent = state.lit + ' / ' + GOAL; drawAll();
+    const an = state.anim = {};
+    an.to = setTimeout(() => {
+      state.lit = GOAL; $('range').value = GOAL; $('n').textContent = GOAL + ' / ' + GOAL;
+      const t0 = performance.now(), dur = state.mode === 'done' ? 1800 : 700;
+      const step = (now) => { const t = Math.min(1, (now - t0) / dur); drawAll(t); if (t < 1) an.raf = requestAnimationFrame(step); else state.anim = null; };
+      an.raf = requestAnimationFrame(step);
+    }, 600);
+  };
+  $('fill').onclick = () => {
+    stopAnim(); const an = state.anim = {}; let v = 0;
+    const tick = () => { state.lit = v; $('range').value = v; $('n').textContent = v + ' / ' + GOAL; drawAll(); if (v < GOAL) { v++; an.to = setTimeout(tick, 380); } else state.anim = null; };
+    tick();
+  };
+  addEventListener('resize', () => drawAll());
+  build(sel.value);
+})();
+</script>
+</body>
+</html>
