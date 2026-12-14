@@ -269,6 +269,7 @@
         }
         g.globalAlpha = 1;
       }
+      drawNap(g, t);
       // 손님 — 발이 위인 것부터(뒤 → 앞)
       var gs = [];
       for (var k = 0; k < N; k++) {
@@ -508,12 +509,48 @@
       opt.guests = gs;
       pickMoods();
     }
+    // 구석 테이블에서 조는 손님(12/14 가르시아 "가끔이야"): 짤 열에 넷쯤만(opt.nap true/false로 정할 수 있음) — 문 아래 왼쪽 앞,
+    //   테이블 옆 의자 방석 위에 몸 자세 판 잠 컷(눈 감고 웅크림)으로 새근새근 + Zzz, 가끔 '!' 하고 움찔했다 다시 잠. 테이블·의자는 모델하우스 소품 그림.
+    var NAP = { tx: 268, ty: 884, cx: 182, cy: 948, cw: 92 }, napB = '';
+    function pickNap() {
+      var on = opt.nap != null ? !!opt.nap : Math.random() < 0.4;
+      if (!on) { napB = ''; return; }
+      var pool = BREEDS.filter(function (b) { return b !== opt.host && opt.guests.indexOf(b) < 0; });
+      napB = opt.napB || pool[Math.floor(Math.random() * pool.length)] || 'maltese';
+    }
+    function drawNap(g, t) {
+      if (!napB) return;
+      var tb = IM['f/table'], ch = IM['f/chair'], dg = IM[napB + '/sleep'];
+      if (tb) {   // 테이블은 의자 뒤 — 위에 식은 라떼
+        var tw = 112, th = tw * tb.naturalHeight / tb.naturalWidth; g.drawImage(tb, NAP.tx - tw / 2, NAP.ty - th, tw, th);
+        drawMenu(g, 'latte', NAP.tx - tw * 0.08, NAP.ty - th * 0.9, 32);
+      }
+      if (!ch) return;
+      var cw = NAP.cw, chh = cw * ch.naturalHeight / ch.naturalWidth, x0 = NAP.cx - cw / 2, y0 = NAP.cy - chh;
+      g.drawImage(ch, x0, y0, cw, chh);
+      if (!dg) return;
+      // 방석 가운데(그림 0.57, 0.6)에 웅크려 — 숨 쉬듯 부풀고, 6.5초에 한 번 움찔(살짝 들썩 + !)
+      var sx = x0 + cw * 0.56, sy = y0 + chh * 0.6, c = (t % 6.5) / 6.5, jerk = c > 0.7 && c < 0.8 ? Math.sin((c - 0.7) / 0.1 * Math.PI) : 0;
+      var dw = cw * 1.32 * Math.min(1.15, sizeK(napB)), dh = dw * dg.naturalHeight / dg.naturalWidth, br = Math.sin(t * Math.PI * 2 / 1.6);
+      g.save(); g.translate(sx, sy - jerk * 10); g.scale(1, 1 + br * 0.025 + jerk * 0.05); g.drawImage(dg, -dw / 2, -dh, dw, dh); g.restore();
+      g.save(); g.font = '900 24px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      if (c < 0.66) for (var zi = 0; zi < 2; zi++) {
+        var zq = ((t % 2.2) / 2.2 + zi / 2) % 1; g.globalAlpha = Math.min(1, zq * 4) * (1 - zq) * Math.min(1, (0.66 - c) * 20);
+        g.save(); g.translate(sx + dw * 0.3 + zq * 20, sy - dh - 6 - zq * 38); g.scale(0.7 + zq * 0.6, 0.7 + zq * 0.6);
+        g.lineWidth = 6; g.strokeStyle = '#2c2018'; g.strokeText('z', 0, 0); g.fillStyle = '#fffaf2'; g.fillText('z', 0, 0); g.restore();
+      } else if (c > 0.7 && c < 0.9) {
+        g.globalAlpha = Math.min(1, (c - 0.7) * 25) * Math.min(1, (0.9 - c) * 15); g.lineWidth = 7; g.strokeStyle = '#2c2018';
+        g.strokeText('!', sx + dw * 0.32, sy - dh - 14); g.fillStyle = '#f6c34a'; g.fillText('!', sx + dw * 0.32, sy - dh - 14);
+      }
+      g.restore();
+    }
     var ok = false;
     function prepare() {
-      fill(); ok = false;
+      fill(); pickNap(); ok = false;
       var ps = [need('bg', 'icons/soft/shop/loop-bg.webp')];
       if (!opt.hostImg && opt.host) ps.push(loadHost(opt.host));
       MENU.forEach(function (m) { ps.push(need('m/' + m, 'icons/soft/shop/' + m + '.webp')); });
+      if (napB) ps.push(need('f/table', 'icons/soft/fix/table_small.webp'), need('f/chair', 'icons/soft/new/house_chair2.webp'), need(napB + '/sleep', 'icons/soft/' + napB + '/pose9/sleep.webp'));
       opt.guests.forEach(function (b) { ps.push(loadBreed(b)); });
       return Promise.all(ps).then(function () { ok = !!IM.bg; return ok; });
     }
