@@ -45,12 +45,6 @@
     //   사장이 폭풍 서빙(잔 넷이 연달아 날아감) → 같이 우르르 나감. opt.crowd === false면 없음.
     var C = opt.crowd === false ? 0 : 4, NG = N + C, CS = 0.2;
     var CSPOT = [[540, 852], [660, 892], [780, 930], [480, 945]];
-    // 힙합개(12/14 가르시아 "힙합개도 넣어 주지"): 손님 하나(HIP번, 프렌치불독 — 사장이 프렌치면 시바)가 검은 스냅백·선글라스·금목걸이 — 그림 없이 앱이 부착 자리(dog-anchor.js)에 그림,
-    //   걸음은 리듬 타듯 까딱, 들어올 때 'YO!' · 주위에 음표. opt.hip === false면 없음.
-    var HIP = opt.hip === false ? -1 : 2;
-    // 걷기 첫 컷(오른쪽 보기)에서 손으로 잰 자리 — 정수리 hx·hy · 머리 너비 hw · 눈 · 목(자동으로 재면 큰 귀·몸을 머리로 잡아 어긋남)
-    var HIPA = { frenchie: { hx: 0.81, hy: 0.2, hw: 0.27, eyes: [[0.805, 0.325], [0.955, 0.3]], nx: 0.8, ny: 0.53, a: 0.05 },
-      shiba: { hx: 0.84, hy: 0.13, hw: 0.2, eyes: [[0.868, 0.2]], nx: 0.78, ny: 0.4, a: 0.1, side: 1 } };
     var CT = { run: 1.25, stag: 0.13, order: 1.45, serve: 4.15, sgap: 0.24, fly: 0.4, leave: 5.6, out: 1.35 };
 
     function loadBreed(b) {
@@ -88,7 +82,7 @@
 
     // 손님 하나의 상태(u = 그 손님이 문에 나타난 뒤 지난 초)
     function guestAt(k, u) {
-      var seat = SEATS[k % 3], b = opt.guests[k], st = { hip: k === HIP, b: b, k: k, alpha: 1, flip: false, moving: true, cup: false, bubble: 0, wait: 0, heart: 0 };
+      var seat = SEATS[k % 3], b = opt.guests[k], st = { b: b, k: k, alpha: 1, flip: false, moving: true, cup: false, bubble: 0, wait: 0, heart: 0 };
       if (u < TL.toSeat) {
         var p = path([DOOR, LANE_IN, seat], ease(u / TL.toSeat) * 0.15 + (u / TL.toSeat) * 0.85);
         st.x = p.x; st.y = p.y; st.alpha = Math.min(1, u / TL.fadeIn);
@@ -106,46 +100,6 @@
       return st;
     }
     function menuOf(k) { return MENU[k % MENU.length]; }
-    var capInk = null;
-    function capCanvas() {   // 산책 모자 그림을 검은 스냅백으로(무늬·주름은 남김)
-      if (capInk || !IM.cap) return capInk;
-      var im = IM.cap, c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var x = c.getContext('2d');
-      x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#2e2b33'; x.fillRect(0, 0, c.width, c.height);
-      x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
-      x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#e0b43a'; x.fillRect(0, c.height * 0.66, c.width, c.height * 0.05);   // 챙 위 금줄
-      return (capInk = c);
-    }
-    function drawHip(g, s, d, top) {   // d = 그린 크기, top = 그림 윗변 y
-      var a = HIPA[s.b]; if (!a) return;
-      var fl = s.flip ? -1 : 1, left = s.x - d.w / 2;
-      function X(nx) { return s.x + (nx - 0.5) * d.w * fl; }
-      function Y(ny) { return top + ny * d.h; }
-      // 금목걸이 — 목 둘레 반달 + 메달
-      var cx = X(a.nx), cy = Y(a.ny), cw = a.hw * d.w * 0.55;
-      g.save(); g.strokeStyle = '#e0b43a'; g.lineWidth = Math.max(3, d.h * 0.028); g.lineCap = 'round';
-      g.beginPath(); g.ellipse(cx, cy, cw, cw * 0.42, 0, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
-      g.strokeStyle = '#9a7320'; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#f2c94c'; g.strokeStyle = '#7a5a14'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy + cw * 0.42, d.h * 0.045, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = '#7a5a14'; g.font = '900 ' + Math.round(d.h * 0.055) + 'px Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', cx, cy + cw * 0.42 + 1);
-      g.restore();
-      // 선글라스 — 눈 자리마다 검은 알 + 테
-      var eyes = a.eyes, lr = Math.max(5, a.hw * d.w * (a.side ? 0.2 : 0.17));
-      g.save(); g.fillStyle = '#16141a'; g.strokeStyle = '#16141a'; g.lineWidth = Math.max(2, lr * 0.28);
-      var pts = eyes.map(function (e) { return [X(e[0]), Y(e[1])]; });
-      if (pts.length > 1) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[1][0], pts[1][1]); g.stroke(); }
-      else { g.beginPath(); g.moveTo(pts[0][0], pts[0][1] - lr * 0.2); g.lineTo(X(a.hx - a.hw * 0.45), Y(a.hy + 0.05)); g.stroke(); }   // 옆모습 — 다리가 귀 쪽으로
-      pts.forEach(function (q) {
-        g.beginPath(); g.ellipse(q[0], q[1], lr * 1.15, lr * 0.85, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(q[0] - lr * 0.4 * fl, q[1] - lr * 0.3, lr * 0.32, lr * 0.18, -0.5 * fl, 0, Math.PI * 2); g.fill(); g.fillStyle = '#16141a';
-      });
-      g.restore();
-      // 스냅백 — 정수리에 비스듬히
-      var cap = capCanvas(); if (cap) {
-        var w = a.hw * d.w * 1.05, h = w * cap.height / cap.width;
-        g.save(); g.translate(X(a.hx), Y(a.hy) + h * 0.22); g.rotate((a.a || 0) * fl - 0.22 * fl); g.scale(fl, 1);
-        g.drawImage(cap, -w / 2, -h, w, h); g.restore();
-      }
-    }
     function crowdAt(j, u) {   // 단체 손님 j(0~3), u = 단체가 들어오기 시작한 뒤 지난 초
       var sp = CSPOT[j], a = u - j * CT.stag, b = opt.guests[N + j], st = { b: b, k: N + j, alpha: 1, flip: false, moving: true, run: true, cup: false, bubble: 0, wait: 0, heart: 0, crowd: true };
       var sv = CT.serve + j * CT.sgap, lv = CT.leave + j * 0.08;
@@ -240,11 +194,9 @@
           g.fillStyle = 'rgba(255, 250, 240,' + (0.55 * (1 - dp) * s.alpha) + ')'; g.beginPath(); g.arc(dx, s.y - 6 - dp * 14, 7 + dp * 10, 0, Math.PI * 2); g.fill();
         }
         if (s.run && s.moving) bob = Math.abs(Math.sin(s.walkT * 16)) * 7;
-        if (s.hip) bob = (s.moving ? Math.abs(Math.sin(s.walkT * 9)) * 10 : Math.abs(Math.sin(s.walkT * 9)) * 6);   // 리듬 타듯 까딱
         if (one && s.moving) bob = Math.abs(Math.sin(s.walkT * (s.run ? 18 : 11))) * (s.run ? 12 : 9);   // 한 장 그림은 통통 튀어 걸음
         g.fillStyle = 'rgba(40, 60, 30, .18)'; g.beginPath(); g.ellipse(s.x, s.y - 2, h * 0.42, h * 0.09, 0, 0, Math.PI * 2); g.fill();
         var d = drawDogImg(g, im, s.x, s.y - bob, h, s.flip);
-        if (d && s.hip) drawHip(g, s, d, s.y - bob - d.h);
         if (d && s.cup) {   // 문 잔 — 입 자리에
           var m = MOUTH[s.b] || { x: 0.86, y: 0.42 }, mx = s.x + (m.x - 0.5) * d.w * (s.flip ? -1 : 1), my = s.y - bob - d.h + m.y * d.h;
           drawMenu(g, menuOf(s.k), mx + (s.flip ? -10 : 10), my + 6, h * 0.34);
@@ -278,20 +230,6 @@
       // 주문 말풍선 · 하트(맨 위)
       tops.forEach(function (o) {
         var s = o.s;
-        if (s.hip) {   // 음표 · 들어올 때 YO!
-          g.save(); g.fillStyle = '#2c2018'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          for (var nq = 0; nq < 2; nq++) {
-            var np = (s.walkT * 0.9 + nq * 0.5) % 1;
-            g.globalAlpha = s.alpha * Math.sin(np * Math.PI); g.font = '900 ' + (26 + nq * 6) + 'px sans-serif';
-            g.fillText(nq ? '\u266B' : '\u266A', o.x + (nq ? -1 : 1) * (o.h * 0.42 + np * 14), o.y + o.h * 0.15 - np * 60);
-          }
-          if (s.walkT < TL.toSeat + 0.3) {
-            var ya = Math.min(1, s.walkT / 0.2) * Math.min(1, (TL.toSeat + 0.3 - s.walkT) / 0.3);
-            g.globalAlpha = ya * s.alpha; g.translate(o.x, o.y - 30); g.rotate(-0.12); g.font = '900 40px Pretendard, sans-serif';
-            g.lineWidth = 7; g.strokeStyle = '#2c2018'; g.strokeText('YO!', 0, 0); g.fillStyle = '#f2c94c'; g.fillText('YO!', 0, 0);
-          }
-          g.restore();
-        }
         if (s.bubble > 0) {
           var sc = s.bubble < 1 ? 0.6 + 0.4 * ease(s.bubble) + Math.sin(s.bubble * Math.PI) * 0.15 : 1, bw = 96, bh = 104, bx = o.x, by = o.y - 26;
           if (s.crowd) sc *= 0.82;
@@ -350,17 +288,13 @@
       return out;
     }
     function fill() {
-      var hb2 = HIP >= 0 ? (opt.host === 'frenchie' ? 'shiba' : 'frenchie') : null;   // 힙합개 — 걷기 그림 있는 프렌치불독(사장이 프렌치면 시바)
-      var gs = (opt.guests || []).filter(function (b, i, A) { return GUESTS.indexOf(b) >= 0 && b !== opt.host && b !== hb2 && A.indexOf(b) === i; });
-      if (gs.length < NG) gs = gs.concat(shuffle(gs.concat(hb2 ? [hb2] : [])).filter(function (b) { return gs.indexOf(b) < 0 && b !== hb2; }));
-      gs = gs.slice(0, NG);
-      if (hb2) { gs.splice(HIP, 0, hb2); gs = gs.slice(0, NG); }
-      opt.guests = gs;
+      opt.guests = (opt.guests || []).filter(function (b) { return GUESTS.indexOf(b) >= 0 && b !== opt.host; }).slice(0, NG);
+      if (opt.guests.length < NG) { var more = shuffle(opt.guests); opt.guests = opt.guests.concat(more.filter(function (b) { return opt.guests.indexOf(b) < 0; })).slice(0, NG); }
     }
     var ok = false;
     function prepare() {
       fill(); ok = false;
-      var ps = [need('bg', 'icons/soft/shop/loop-bg.webp'), need('cap', 'icons/soft/2f/acc_cap.webp')];
+      var ps = [need('bg', 'icons/soft/shop/loop-bg.webp')];
       if (!opt.hostImg && opt.host) ps.push(loadHost(opt.host));
       MENU.forEach(function (m) { ps.push(need('m/' + m, 'icons/soft/shop/' + m + '.webp')); });
       opt.guests.forEach(function (b) { ps.push(loadBreed(b)); });
