@@ -223,10 +223,10 @@
   //   다 서 있으면 원래 그림과 같은 모양. 처음 연 휴대폰은 하늘 → 먼 건물부터 송송 → 나무 톡 → 화단 → 가로등·길 끝 빛 → 버튼 한 번 반짝 → 우리 개(약 2.6초),
   //   이 세션 처음 열 때는 짧게(약 1초), 탭을 오갈 땐 그대로. 그 뒤엔 나무·화단이 바람에 살랑, 가로등·길 끝 빛이 은은하게.
   //   움직임은 transform·opacity만, 누르기를 막지 않음(층은 pointer-events 없음). 동작 줄이기면 연출·흔들림 없이 서 있는 그림만.
-  //   ?lay=1 이면 켜짐(아직 시험), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
+  //   기본으로 켜짐(?lay=0 끔), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
   var LAY_V = 2, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
-  // 아직 시험 중(12/15 가르시아 "놔둬봐" — 첫 화면 흐름을 먼저 정하기로): ?lay=1이면 이 탭 세션 동안 켜짐, ?lay=0 끔. 기본은 예전 한 장 그림
-  var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') === '1'; } catch (e) { return false; } })();
+  // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
+  var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
   function introGate(fn) { if (layState === 'intro' || layState === 'wait') introWait.push(fn); else fn(); }
   function introOpen() { var a = introWait; introWait = []; a.forEach(function (f) { f(); }); }
