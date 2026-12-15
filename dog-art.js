@@ -230,7 +230,18 @@
     });
   }
   function track(r) { try { if (window.WalsonTrack) WalsonTrack.send('art', { r: r }); } catch (e) { /* 통계 실패는 그냥 */ } }   // 12/06 사진 그리기 지표
-  function askChar(o) { return askKind('char', o.b64, 'image/jpeg'); }
+  // 12/15 맡겨 두기도 서버가 셈(한 사람당 한 번) — 계정 토큰·운영자 열쇠를 같이 보냄
+  function askChar(o) {
+    return drawAuth().then(function (au) {
+      var body = { q: 'ask', dev: dev(), suit: 'char', image: o.b64, mime: 'image/jpeg' };
+      Object.keys(au).forEach(function (k) { body[k] = au[k]; });
+      return call(body);
+    }).then(function (j) {
+      if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); throw (j || {}); }
+      var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+      return p.char;
+    });
+  }
   // 12/15 가르시아 "동작 다시 신청 한도" → "계정당 한 번 · 카톡 가입자에 한해서" → "계정당 3번이야 다른 사진으로 찍더라도":
   //   동작 판은 카카오로 기록 지키기 계정만, 계정 하나에 MOTION_MAX번(사진·캐릭터를 바꿔도 같이 셈 — 서버가 계정으로 셈, 서버 MOTION_MAX와 같게).
   //   그려진 판이 잘리지 않아 버리면 계정마다 한 번 되돌려 받음(q 'mbad'). 남은 횟수는 q 'mleft'로 물어 이 휴대폰에 잠깐 기억(walson_motion_left — {uid, used, at}).
@@ -360,6 +371,7 @@
     if (w === 'day' || w === 'month') return '지금 그림 그리는 분이 많아 잠깐 줄이 찼어요. 사진을 맡겨 두면 하루 안에 그려 드려요.';
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
     if (w === 'tries') return '우리 개 그림은 ' + ((e && e.max) || TRIES) + '번까지 그려 드려요.';
+    if (w === 'asked') return '사진은 한 번만 맡길 수 있어요.';
     if (w === 'ipday') return '오늘은 이 인터넷에서 그림을 많이 그렸어요. 내일 다시 해 주세요.';
     if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
     if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
