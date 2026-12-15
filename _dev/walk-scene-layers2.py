@@ -67,6 +67,9 @@ ground_raw, A = desparkle(ground_raw); print('별 흰빛 ground', round(A, 3))
 LC, LA = {}, {}
 for n in ['cloud', 'far', 'ground', 'bld', 'tree', 'fg']:
     LC[n], LA[n] = key(ground_raw if n == 'ground' else load(n), clear_star=(n != 'ground'))
+LA['far'] = ndi.minimum_filter(LA['far'], 3)
+_c = LC['far']; _m = np.clip(np.minimum(_c[..., 0], _c[..., 2]) - _c[..., 1] - 4, 0, None)   # 남은 자홍 기운 빼기(먼 빌딩은 회청색이라 빨강·파랑이 초록보다 크게 높을 일이 없음)
+LC['far'] = np.dstack([_c[..., 0] - _m, _c[..., 1], _c[..., 2] - _m])   # 먼 도시 가장자리 1점 — 자홍이 옅게 남아 보라 테가 생겨서
 # 땅 층 바닥 아래쪽은 늘 꽉 참(별 자리 포함)
 LA['ground'][1500:] = np.maximum(LA['ground'][1500:], (LA['ground'][1500:] > .5) * 1.0)
 
@@ -127,6 +130,10 @@ def local_map(src, dst, w, sig=14):   # 가려진 자리 색 — 둘레 보이�
     loc = np.clip(lo * num / np.maximum(den, 1e-4), 0, 255)
     return loc * k + g * (1 - k)
 
+def far_map(t):   # 먼 도시 둘레(하늘 + 먼 빌딩)에서 낮 마스터 색 → 그 시간 마스터 색
+    b = BOX['far']; m = np.zeros((H, W), np.float32); m[b[1]:b[3], b[0]:b[2]] = 1
+    return fit_map(M['day'], M[t], m)
+
 def fill_sky(im, known):   # 가려진 하늘 메우기 — 1/4로 줄여 메운 뒤 키워 부드럽게
     k = 4
     sm = cv2.resize(im, (W // k, H // k), interpolation=cv2.INTER_AREA).astype(np.uint8)
@@ -167,6 +174,9 @@ for t in TIMES:
         if n == 'cloud':
             if t != 'day': continue
             cloudT.append(t)
+        if n == 'far':   # 먼 도시는 받은 층 그대로(마스터의 먼 빌딩은 모양이 달라 덧대면 뿌옇게 번짐 — 12/15 가르시아 "먼저 생기는 건물 일부가 뿌옇게")
+            col = LC[n] if t == 'day' else far_map(t)(LC[n])   # 다른 시간은 '낮 마스터 → 그 마스터' 색 바꿈을 그대로 씌움
+            save(col, LA[n], n + '_' + t, BOX[n]); continue
         w = vis_w(n)
         col = mt * w[..., None] + local_map(LC[n], mt, w * (LA[n] > .97)) * (1 - w[..., None])
         save(col, LA[n], n + '_' + t, BOX[n])
