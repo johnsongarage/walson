@@ -159,6 +159,8 @@
     '.wsh-td{grid-column:1/-1;padding:9px 12px;border-bottom:1px solid var(--glassB);text-align:center;font-size:14px;font-weight:700;line-height:1.3;}' +
     '.wsh-td b{font-weight:800;}' +
     'body.wsh-scene.wsh-has-td .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 36px);}' +
+    '.wsh-td small{display:block;margin-top:2px;font-size:12px;font-weight:600;opacity:.8;}' +
+    'body.wsh-scene.wsh-has-td2 .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 54px);}' +
     // 12/14 가르시아 "12월 기록 … 위로 올려 · 나가기 버튼 위에 달아놔" — 풍경에선 버튼 판을 탭 막대 바로 위로 내리고, 접힌 '12월 기록'은 그 위에
     'body.wsh-scene .wsh-q{bottom:calc(var(--tabbar-h, 72px) + 10px);}' +
     'body.wsh-scene .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px);}' +
@@ -549,6 +551,12 @@
     var td = document.createElement('div'); td.className = 'wsh-td';
     td.innerHTML = '오늘 ' + TD.min + '분 · ' + (TD.reached ? '<b>목표 ' + TD.target + '분 채웠어요 ✓</b>'
       : TD.feel === 'enough' ? '<b>충분했다고 느꼈어요 ✓</b>' : '목표 ' + TD.target + '분');
+    // 크기별 비교(hq DECISIONS 12/15): site-config.js sizeNorm에 그 크기 숫자가 있고 오늘 그보다 더 걸은 날만 한 줄 더 — 덜 걸은 날엔 숫자도 안 보임
+    var NORM = ((window.WALSON_CONFIG || {}).sizeNorm || {})[TD.size] || 0, SZN = { small: '소형견', medium: '중형견', large: '대형견' };
+    if (NORM > 0 && TD.min > NORM) {
+      td.innerHTML += '<small>' + SZN[TD.size] + ' 견주들 보통 ' + NORM + '분 · 오늘 ' + (TD.min - NORM) + '분 더 걸었어요</small>';
+      document.body.classList.add('wsh-has-td2');
+    }
     q.appendChild(td); document.body.classList.add('wsh-has-td');
   }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
