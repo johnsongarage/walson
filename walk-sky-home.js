@@ -163,8 +163,10 @@
     'body.wsh-scene.wsh-has-td2 .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 54px);}' +
     // 12/14 가르시아 "12월 기록 … 위로 올려 · 나가기 버튼 위에 달아놔" — 풍경에선 버튼 판을 탭 막대 바로 위로 내리고, 접힌 '12월 기록'은 그 위에
     'body.wsh-scene .wsh-q{bottom:calc(var(--tabbar-h, 72px) + 10px);}' +
+    // 12/15 가르시아 "산책 탭 강아지가 버튼에 가려 안 보여 — 위치 올려 줘, 아니면 버튼 높이를 조금 낮춰": 풍경에선 버튼 판을 62 → 52px로 낮추고 강아지는 가슴까지 보이게(faceLift)
+    'body.wsh-scene .wsh-q a,body.wsh-scene .wsh-q button{min-height:52px;}' +
     'body.wsh-scene .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px);}' +
-    'body.wsh-on.wsh-scene .wrap.wsh-dr{transform:translateY(calc(100% - var(--tabbar-h, 72px) - 10px - 62px - 40px));}' +
+    'body.wsh-on.wsh-scene .wrap.wsh-dr{transform:translateY(calc(100% - var(--tabbar-h, 72px) - 10px - 52px - 40px));}' +
     'body.wsh-on.wsh-scene .wrap.wsh-dr.open{transform:none;}' +
     'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
@@ -1116,7 +1118,7 @@
   //   톡하면 옆 자세(FSIDE — 오른쪽 길을 보는 그림)로 왼쪽 길가에, 다시 톡하면 오른쪽 길가로 가서 뒤집어 왼쪽을 봄, 한 번 더 톡하면 정면으로
   var FPOSE = { beg: ['beg', 'dex'], wait: ['dex'], rest: ['lie', 'dex'] };
   var FSIDE = { beg: ['stand', 'bow'], wait: ['stand'], rest: ['stand'] };
-  var FCROP = { dex: .66, beg: .7, stand: .86, bow: .9, sniff: 1, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
+  var FCROP = { dex: .84, beg: .86, stand: .86, bow: .9, sniff: 1, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
   function frontState() {
     var q = location.search.match(/[?&]dogstate=(beg|wait|rest)\b/); if (q) return q[1];
     var h = now.getHours();
@@ -1168,11 +1170,11 @@
     function faceLift(o, skip) {
       lifted = skip ? null : o;
       sceneDog.style.transform = '';
-      if (skip || o.my == null) return;
+      if (skip) return;
       var q = document.querySelector('.wsh-q'); if (!q) return;
       var r = sceneDog.getBoundingClientRect(), w = r.width, h = w / o.wide, pt = q.getBoundingClientRect().top;
       if (!w || !pt) return;
-      var lift = Math.min(70, Math.max(0, r.bottom - h + h * Math.min(1, o.my + .06) - pt));
+      var lift = Math.min(150, Math.max(0, r.bottom - h * .06 - pt));   // 잘린 그림 아래 끝(가슴)만 판 뒤로 — 얼굴·가슴은 판 위로(12/15 "버튼에 가려 안 보여")
       if (lift > 1) sceneDog.style.transform = 'translateY(' + (-Math.round(lift)) + 'px)';
     }
     window.addEventListener('resize', function () { if (lifted) faceLift(lifted, false); });
