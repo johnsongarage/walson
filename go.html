@@ -621,7 +621,10 @@
   }
 
   if (active && active.startedAt) { askReturnIfAway(); enterWalking(); }
-  else { active = null; if (TIMER_ONLY || locPref()) { paintStart(); show('start'); } else show('ask'); }
+  // 12/15 가르시아 "지도 켜나 끄냐가 생략되었으니 바로 카운트 화면" — 타이머만이면 [산책 나가기]를 누른 순간 바로 시작
+  // (잘못 눌렀으면 산책 화면 [이 산책 기록하지 않기]. 끝·취소는 모두 location.replace라 뒤로 가기로 여기 다시 와서 새 산책이 시작되지 않는다)
+  else if (TIMER_ONLY) { active = null; guardSample().then(function (ok) { if (ok) startTimeWalk(); else { paintStart(); show('start'); } }); }
+  else { active = null; if (locPref()) { paintStart(); show('start'); } else show('ask'); }
 })();
 </script>
 
