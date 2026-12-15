@@ -68,7 +68,7 @@
 <script src="site-config.js?v=21"></script>
 <script src="inapp.js?v=5"></script>
 <script src="track.js?v=19"></script>
-<script src="reward-rules.js?v=21"></script>
+<script src="reward-rules.js?v=22"></script>
 </head>
 <body>
 <div class="wrap">
@@ -95,7 +95,8 @@
     <summary>왜 이렇게 나눴나요</summary>
     <ul>
       <li>깜빡하고 못 잰 날도 빠지지 않게, 다녀와서 적은 산책도 등급·도장은 받아요.</li>
-      <li id="why-gift">산책 선물은 [산책 시작]으로 잰 산책마다 와요. 아직 없는 소품 세 장 중 하나를 고르고, 사거나 돈으로 뽑지 않아요.</li>
+      <li id="why-gift">산책 선물 상자는 하루 두 개까지 와요. 그날 첫 상자는 아직 없는 소품 세 장 중 하나, 둘째 상자는 간식·방 효과 같은 덤 카드예요. 카드엔 보통·귀함·아주 귀함이 있고, 귀한 카드가 한동안 안 나오면 곧 꼭 한 장 끼어요. 그날 산책(밤·비·긴 산책)에 어울리는 소품이 한 장 먼저 끼기도 해요. 사거나 돈으로 뽑지 않아요.</li>
+      <li id="why-miles">걸은 날 이정표는 횟수가 아니라 산책한 날로 세요. 몰아서 여러 번 걷기보다 자주 나가는 날이 쌓일수록 침실·거실·주방·정원 가구가 하나씩 와요.</li>
       <li id="why-special">그 자리에서 잰 산책은 정말 나갔다는 표시라서, 특별 소품은 잰 산책으로만 생겨요.</li>
       <li id="why-stars">밤하늘 별도 [산책 시작]을 누르고 걸을 때만 떠요. 별은 그 산책의 시간과 시간대를 그대로 담아 떠요. 하루에 여러 번 걸어도 별자리는 하루치만 차요.</li>
       <li id="why-rescue">깜빡하고 켜지 않았어도 그날 찍은 사진이 있으면 그날 기록에서 [별로 올리기]로 별을 받아요(한 달 5번까지).</li>
@@ -129,7 +130,7 @@
     </ul>
   </section>
 
-  <p class="date">12월 14일 기준</p>
+  <p class="date">12월 15일 기준</p>
 </div>
 <script>
 (function () {
@@ -147,8 +148,11 @@
   html += row('steady', '꾸준함 도장', '한 주(월~일)에 3·5·7일', cell(true), cell(true));
   // 산책 선물(11/29 — WALK_REWARDS.gift): 산책 횟수로 생기던 소품은 잰 산책 한 번마다 카드 세 장 중 하나로
   var gf = c.gift || {};
-  if (gf.on) html += row('items', '산책 선물', '아지트 소품 — 카드 세 장 중 하나 골라요', cell(true, '산책 한 번마다 · 하루 ' + (gf.perDay || 2) + '번까지'), cell(false));
+  // 12/15 rule2 — 적은 산책도 하루 afterPerDay상자, 새 소품은 그날 첫 상자만(둘째는 덤 카드)
+  if (gf.on) html += row('items', '산책 선물 상자', '아지트 소품 — 카드 세 장 중 하나 · 첫 상자 소품, 둘째 상자 덤 카드', cell(true, '하루 ' + (gf.perDay || 2) + '상자까지'), gf.rule2 && gf.afterPerDay ? cell(true, '하루 ' + gf.afterPerDay + '상자까지 · 합쳐 ' + (gf.perDay || 2) + '상자', true) : cell(false));
   else html += row('items', '아지트 소품', '산책 횟수로 생기는 것' + scale, cell(true, '하루 ' + lc + '번까지'), cell(ac > 0, '하루 ' + ac + '번까지', !sameCap));
+  // 12/15 걸은 날 이정표(azit-room.js MILESTONES — 날을 바꾸면 여기도)
+  html += row('miles', '걸은 날 이정표', '모델하우스 가구가 묶음으로 내 방에 — 걸은 날 1·2·3·5·7·10·12·15·18·21·25·30·35일', cell(true, '하루에 여러 번 걸어도 하루'), cell(true, '5분 넘게 적은 날'));
   html += row('special', '특별 소품', '밤 산책 · 40분 넘는 긴 산책 · 킁킁 · 사진 · 응가', cell(c.live.special), cell(c.after.special));
   html += row('winter', '겨울 소품', '12~2월에 한 산책', cell(true, '하루 ' + lc + '번까지'), cell(ac > 0, '하루 ' + ac + '번까지'));
   // 별(11/28): [산책 시작]으로 잰 산책 한 번마다 하나. 별자리 뼈대는 걸은 날로 — 8일 완성, 15일 보름, 25일 은하수(하루도 안 빠지면 보름달은 숨은 보너스)

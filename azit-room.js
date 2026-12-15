@@ -471,6 +471,9 @@
     // 12/09 들른 공원(walk-merit.js가 길 기록 산책 끝에 적은 parks — 공원 안 3분 넘게) — 서로 다른 이름 수
     var parkSeen = {};
     walks.forEach(function (w) { ((w && w.parks) || []).forEach(function (pk) { if (pk && pk.n) parkSeen[pk.n] = 1; }); });
+    // 12/15 걸은 날 이정표 — 5분 넘게 걸은 서로 다른 날(잰 산책·적은 산책 모두, 하루 여러 번이어도 하루)
+    var daySeen = {};
+    walks.forEach(function (w) { if (!w || (Number(w.durationMin) || 0) < 5) return; var d = w.date || String(w.startedAt || '').slice(0, 10); if (d) daySeen[d] = 1; });
     var park = ((RR && RR.PLACES) || []).filter(function (pl) { return pl.kind === 'park' && visited[pl.id]; }).length;
     var by = (st && st.byLevel) || [0, 0, 0];
     return {
@@ -484,6 +487,7 @@
       steady5: (by[1] || 0) + (by[2] || 0),                       // 5일·7일 도장을 받은 주
       pals: WalsonStore.dex().filter(function (e) { return e && e.pal; }).length,   // 도감 단짝 수(그 자리에서 서로 찍은 친구)
       night: night, winter: winter, long: long, sniff: sniff,
+      days: Object.keys(daySeen).length,                         // 12/15 걸은 날(이정표 MILESTONES)
       parks: Object.keys(parkSeen).length,                       // 12/09 서로 다른 공원 수(공원 소품 1·3·5곳)
       roleBoss: roleNow() === 'boss' ? 1 : 0,                     // 11/30 [아지트] 우리 개 역할이 개사장님(azit-role.js 저장 walson_azit_role)
       roleCafe: roleNow() === 'boss' || roleNow() === 'barista' ? 1 : 0,  // 11/30 커피 머신 — 개사장님이나 개바리스타(가르시아 "커피 머신 바리스타에도 생기게")
@@ -519,7 +523,7 @@
   function cafeTop() { try { var a = JSON.parse(localStorage.getItem('walson_cafe_rush') || '{}') || {}, b = JSON.parse(localStorage.getItem('walson_cafe_regular') || '{}') || {}; return ((a.stars && a.stars[10]) | 0) & 1 || ((b.stars && b.stars[10]) | 0) & 1 ? 1 : 0; } catch (e) { return 0; } }
   // 지금 아지트에서 입힌 역할(azit-role.js가 저장) — 이 파일만 부르는 화면에서도 읽히게 저장값을 직접 본다
   function roleNow() { try { var r = JSON.parse(localStorage.getItem('walson_azit_role') || 'null'); return (r && r.kind) || ''; } catch (e) { return ''; } }
-  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks', 'house', 'cafe10'];
+  var NEED_KEYS = ['walks', 'level', 'stamps', 'shop', 'steady', 'pass', 'photos', 'poop', 'keyring', 'park', 'steady5', 'pals', 'night', 'winter', 'long', 'sniff', 'roleBoss', 'roleCafe', 'roleChef', 'roleHouse', 'cups', 'tour', 'early', 'parks', 'house', 'cafe10', 'days'];
   // 발도장 조건은 지금 있는 장소 수까지만(11/24 — 장소가 5곳뿐이라 8·10곳 소품을 아무도 못 얻었음). 장소가 늘면 원래 수로 돌아간다
   function placeCount() {
     var RR = window.RewardRules;
@@ -553,17 +557,20 @@
   function adminOn() { try { return localStorage.getItem(ADMIN_KEY) === '1' && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); } catch (e) { return false; } }
   function met(need, p) {
     if (adminOn()) return true;
+    if (need && need.gift) return false;   // 12/15 선물 상자 소품은 상자에서 고른 것만(owns가 받은 목록으로 셈)
     if (need && need.star && !(p.star && p.star[need.star])) return false;
+    if (need && need.or && met(need.or, p)) return true;   // 12/15 이정표 소품 — 예전 조건(공원·발도장 등)을 이미 채운 사람은 그대로
     need = eff(need);
     for (var k = 0; k < NEED_KEYS.length; k++) { var key = NEED_KEYS[k]; if (need[key] && !((p[key] || 0) >= need[key])) return false; }
     return true;
   }
   // 소품을 누르면 뜨는 글(모델하우스·친구 방) — how: 어떻게 생기는지, mine: 나는 어떤지
   function howText(need, p) {
-    if (giftMode() && isGiftItem({ need: need })) return { how: '산책 선물 카드로 받아요', mine: '' };
+    if (need && need.gift) return { how: '산책 선물 상자에서 나와요', mine: '' };
     need = eff(need);
     var how;
-    if (need.early) how = need.walks ? '2026년에 온 강아지가 산책 ' + need.walks + '번 하면 생겨요' : '2026년에 온 강아지만 받았어요';
+    if (need.days) how = '산책한 날이 ' + need.days + '일이 되면 생겨요(걸은 날 이정표)';
+    else if (need.early) how = need.walks ? '2026년에 온 강아지가 산책 ' + need.walks + '번 하면 생겨요' : '2026년에 온 강아지만 받았어요';
     else if (need.level) { var rn = rankName(need.level), c = rn.charCodeAt(rn.length - 1); how = rn + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '이' : '가') + ' 되면 생겨요'; }
     else if (need.walks) how = '산책 ' + need.walks + '번 하면 생겨요';
     else if (need.stamps) how = '발도장 ' + need.stamps + '곳 받으면 생겨요';
@@ -597,9 +604,10 @@
   }
   // 소품 칸 아래 작은 글씨 — 생겼으면 어떻게 생겼는지, 아니면 얼마나 남았는지
   function needText(need, p) {
-    if (giftMode() && isGiftItem({ need: need })) return '산책 선물';
+    if (need && need.gift) return '산책 선물';
     need = eff(need);
     var ok = met(need, p);
+    if (need.days) return ok ? '걸은 날 ' + need.days + '일' : '걸은 날 ' + (need.days - (p.days || 0)) + '일 더';
     if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년 한정');
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
     if (need.walks) return ok ? (need.walks === 1 ? '첫 산책' : '산책 ' + need.walks + '번') : '산책 ' + (need.walks - p.walks) + '번 더';
@@ -633,10 +641,11 @@
   // 모델하우스에서 소품을 누르면 뜨는 한 줄 — 얻는 길(12/10 가르시아 "8번부터" — 구경하다 갖고 싶어진 마음을 산책으로 잇게)
   function wantText(need, p) {
     if (met(need, p)) return '내 방에도 있어요';
-    if (giftMode() && isGiftItem({ need: need })) return '산책하면 선물 상자에서 나와요';
+    if (need && need.gift) return '산책하면 선물 상자에서 나와요';
     need = eff(need);
     var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
     if (need.house) return '이 집에만 있는 가구예요';
+    if (need.days) return '산책한 날이 ' + n('days') + '일 더 쌓이면' + tail;
     if (need.cafe10) return '멍카페 10단계를 깨면' + tail;
     if (need.star) return ymText(starNext(need.star)) + ' ' + starName(need.star) + '를 완성하면' + tail;
     if (need.early) return p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더 하면' + tail : '2026년에 온 강아지만 받았어요';
@@ -1064,7 +1073,7 @@
       var pd = {};
       WalsonStore.walks().forEach(function (w) { var d = w && w.date; if (!d || d >= gc.from || (Number(w.durationMin) || 0) < 5) return; pd[d] = (pd[d] || 0) + 1; if (pd[d] <= 2) before++; });
     }
-    var ids = ITEMS.filter(function (it) { return !isRoleItem(it) && (gc.on && isGiftItem(it) ? it.need.walks <= before : met(it.need, lp)); }).map(function (it) { return it.id; });
+    var ids = ITEMS.filter(function (it) { return !isRoleItem(it) && (gc.on && isGiftItem(it) ? (it.pool.w || 0) > 0 && it.pool.w <= before : met(it.need, lp)); }).map(function (it) { return it.id; });
     try { if (WalsonStore.setJSON) WalsonStore.setJSON(KEPT_KEY, ids); else localStorage.setItem(KEPT_KEY, JSON.stringify(ids)); } catch (e) {}
     return (keptCache = ids);
   }
@@ -1073,19 +1082,78 @@
   var GIFT_KEY = 'petwalk_gift_v1';
   function giftCfg() { var RR = window.RewardRules, c = null; try { c = RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { c = null; } return (c && c.gift) || { on: false }; }
   function giftMode() { return !!giftCfg().on && !window.__walsonHouseEdit && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); }
-  function isGiftItem(it) { if (it && it.gone) return false; var n = it && it.need, ks = n ? Object.keys(n) : []; return ks.length === 1 && ks[0] === 'walks' && n.walks > 0; }
+  // 선물 상자 주머니(12/15 가르시아 "선물 상자 규칙부터 앱에 넣어줘" — 시안 item-supply-sian.html):
+  //   [소품, 등급 0 보통 · 1 귀함 · 2 아주 귀함, 테마 night·rain·park·long]. 산책 횟수 소품 + 모델하우스 작은 소품 + 못 얻던 소품 몇 개.
+  //   여기 넣은 소품은 조건이 { gift: 1 }로 바뀌어 상자에서 고른 것만 가진다(예전 산책 횟수는 pool.w — 선물 전에 걸은 만큼 남기는 셈에만).
+  //   새 소품은 이 표에 한 줄 더하면 다 받은 사람에게도 다음 상자부터 나온다
+  var GIFT_POOL = [
+    ['water_bowl', 0], ['bubble_visited', 0], ['sign_snack', 0], ['carrot', 0], ['rope', 0], ['board_refuse', 0, 'rain'],
+    ['mirror_wall', 0], ['cactus', 0, 'park'], ['toy_chicken', 0], ['ball_tennis', 0, 'park'], ['ball_watermelon', 0], ['ball_pastel', 0],
+    ['ball_spiky', 0], ['food_box', 0], ['record_player', 0, 'night'], ['house_kettle', 0], ['house_pot', 0], ['house_plates', 0],
+    ['house_board', 0], ['house_vase', 0], ['house_fruit', 0], ['house_shoes', 0, 'long'], ['house_bag', 0, 'long'], ['house_clock', 0],
+    ['house_calendar', 0], ['house_flowers', 0, 'park'], ['house_lavender', 0, 'park'], ['house_umbrella', 0, 'rain'], ['daisy', 0, 'park'], ['cafe_cup', 0],
+    ['plant', 1, 'park'], ['cushion_yellow', 1], ['cushion_blue', 1], ['cushion_pink', 1], ['table_small', 1], ['shelf_cubby', 1],
+    ['shelf_ladder', 1], ['basket', 1], ['hanging_plant', 1, 'park'], ['feeder_blue', 1], ['grooming_basket', 1], ['basket_wicker', 1],
+    ['house_robot', 1], ['house_blanket', 1, 'night'], ['house_tap', 1, 'park'], ['house_bed_flat', 1, 'night'], ['house_bed_fluffy', 1, 'night'],
+    ['donut_cushion', 1, 'night'], ['bubble_interior', 1], ['rug', 1], ['cushion_mint', 1], ['cone_barricade', 1, 'rain'],
+    ['pet_stairs', 2, 'long'], ['panel_guestbook', 2], ['balloons', 2], ['pole', 2, 'long'], ['house_roof', 2, 'rain']
+  ];
+  GIFT_POOL.forEach(function (g) {
+    var it = byId(ITEMS, g[0]); if (!it || it.gone) return;
+    var n = it.need || {}, ks = Object.keys(n);
+    it.pool = { r: g[1], t: g[2] || '', w: ks.length === 1 && ks[0] === 'walks' ? n.walks : 0 };
+    it.need = { gift: 1 };
+  });
+  // 걸은 날 이정표(12/15 가르시아 "응 이정표도 넣어줘" — 시안 item-supply-sian.html MILES): 산책한 날(5분 넘게, 잰 산책·적은 산책 모두)이
+  //   N일이 되면 그 묶음 가구가 한꺼번에 생긴다. 모델하우스 큰 가구가 내 방으로 오는 길 — 2달쯤(35일)에 다 옴.
+  //   예전 조건(공원·발도장 등)을 이미 채운 사람은 need.or로 그대로. 40·50·60일(쌓이는 소품)은 그림을 받으면 여기 줄을 더한다
+  var MILESTONES = [
+    [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
+    [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']],
+    [10, '수납', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
+    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
+    [30, '정원', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠', ['park_bench', 'park_lamp', 'parasol_set']]
+  ];
+  MILESTONES.forEach(function (m) {
+    m[2].forEach(function (id) {
+      var it = byId(ITEMS, id); if (!it || it.gone) return;
+      var old = it.need || {}, o = { days: m[0] };
+      if (!old.house && !old.walks && Object.keys(old).length) o.or = old;   // 강아지 소파(예전 산책 20번)는 1일이 더 빨라 안 둠
+      it.need = o; it.mile = { d: m[0], name: m[1] }; it.stash = true;   // 생기면 넣어 둠(방이 갑자기 엉키지 않게)
+    });
+  });
+  function nextMile(p) {
+    var d = (p && p.days) || 0;
+    for (var k = 0; k < MILESTONES.length; k++) if (MILESTONES[k][0] > d) return { d: MILESTONES[k][0], name: MILESTONES[k][1], left: MILESTONES[k][0] - d };
+    return null;
+  }
+  // 덤 카드(둘째 상자·소품이 다 떨어진 뒤) — 줄어들지 않음. 간식은 내 방에서 우리 개가 먹고, 방 효과는 그날 하루 방에
+  var GIFT_BONUS = [
+    { id: 'jerky', name: '육포', kind: 'treat' }, { id: 'sweetpotato', name: '군고구마', kind: 'treat' }, { id: 'mungpuccino', name: '멍푸치노', kind: 'treat' },
+    { id: 'petals', name: '꽃잎 날리기', kind: 'fx' }, { id: 'bubbles', name: '비눗방울', kind: 'fx' }
+  ];
+  function isGiftItem(it) { return !!(it && it.pool && !it.gone); }
   function giftState() {
     var g = null; try { g = WalsonStore.getJSON ? WalsonStore.getJSON(GIFT_KEY) : JSON.parse(localStorage.getItem(GIFT_KEY) || 'null'); } catch (e) { g = null; }
-    return g && Array.isArray(g.got) && Array.isArray(g.used) ? g : { got: [], used: [] };
+    g = g && Array.isArray(g.got) && Array.isArray(g.used) ? g : { got: [], used: [] };
+    if (!Array.isArray(g.bonus)) g.bonus = [];   // 받은 덤 카드 [{ id, d: 날짜, seen }]
+    if (typeof g.dry !== 'number') g.dry = 0;    // 귀함 이상이 안 나온 소품 상자 수(천장)
+    return g;
   }
   function giftSave(g) { try { if (WalsonStore.setJSON) WalsonStore.setJSON(GIFT_KEY, g); else localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch (e) { /* 못 저장하면 다음에 다시 */ } }
   function walkKey(w) { return String(w.startedAt || '') + '|' + (w.date || '') + '|' + (w.durationMin || 0); }
-  function giftTokens() {   // 선물을 받을 수 있는 산책 — from부터의 잰 산책, 하루 perDay번까지
-    var c = giftCfg(), per = {}, out = [];
+  function daysAgo(d) { var t = Date.parse(d + 'T12:00:00'); return isNaN(t) ? 999 : Math.round((Date.now() - t) / 864e5); }
+  // 선물을 받을 수 있는 산책 — [{ key, w, box: 'item'|'bonus' }]
+  //   from부터 잰 산책 하루 perDay상자. rule2 날부터: 적은 산책도 하루 afterPerDay상자(합쳐 perDay까지) · 그날 첫 상자만 소품, 나머지는 덤 카드
+  function giftTokens() {
+    var c = giftCfg(), per = {}, perAfter = {}, out = [];
     if (!c.on) return out;
-    WalsonStore.walks().filter(function (w) { return isLive(w) && (Number(w.durationMin) || 0) >= 5; }).sort(function (a, b) { return String(a.startedAt || '').localeCompare(String(b.startedAt || '')); }).forEach(function (w) {
+    WalsonStore.walks().filter(function (w) { return w && (Number(w.durationMin) || 0) >= 5; }).sort(function (a, b) { return String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
-      per[d] = (per[d] || 0) + 1; if (per[d] <= (c.perDay || 2)) out.push(walkKey(w));
+      var neu = !!c.rule2 && d >= c.rule2;
+      if (!isLive(w)) { if (!neu) return; perAfter[d] = (perAfter[d] || 0) + 1; if (perAfter[d] > (c.afterPerDay || 0)) return; }
+      per[d] = (per[d] || 0) + 1; if (per[d] > (c.perDay || 2)) return;
+      out.push({ key: walkKey(w), w: w, box: neu && per[d] > 1 ? 'bonus' : 'item' });
     });
     return out;
   }
@@ -1097,26 +1165,92 @@
     if (adminOn()) return true;   // 관리자 모드(12/05) — 다 가진 것으로
     if (isRoleItem(it)) return met(it.need, p);
     if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
+    if (isGiftItem(it) && !giftMode()) return !!giftCfg().on ? (!!(WalsonStore.sampleOn && WalsonStore.sampleOn()) || !!window.__walsonHouseEdit || keptItems().indexOf(it.id) >= 0) : keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;   // 샘플·모델하우스 편집은 다 가진 셈
     return met(it.need, p) || keptItems().indexOf(it.id) >= 0;
   }
   function giftLeft(p) { return ITEMS.filter(function (it) { return isGiftItem(it) && !owns(it, p); }); }
-  function giftPending(p) {   // 아직 안 연 선물(산책 열쇠 목록) — 받을 소품이 남아 있을 때만
+  // 아직 안 연 상자(산책 열쇠 목록). 소품 상자는 받을 소품이 남아 있을 때 — 다 떨어지면 덤 카드로.
+  // 덤 카드 상자는 사흘 안 산책만(예전 산책이 한꺼번에 몰려오지 않게)
+  function giftPending(p) {
     if (!giftMode()) return [];
-    var g = giftState(), left = giftLeft(p || progress());
-    if (!left.length) return [];
-    return giftTokens().filter(function (k) { return g.used.indexOf(k) < 0; });
+    var g = giftState(), left = giftLeft(p || progress()).length;
+    return giftTokens().filter(function (t) {
+      if (g.used.indexOf(t.key) >= 0) return false;
+      if (t.box === 'item' && left) return true;
+      return !!giftCfg().rule2 && (t.w.date || '') >= giftCfg().rule2 && daysAgo(t.w.date) <= 3;
+    }).map(function (t) { return t.key; });
   }
   function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
-  function giftDeal(key, p) {   // 세 장 — 산책 열쇠로 섞어 늘 같은 패(새로 열어도 바뀌지 않게)
-    return giftLeft(p || progress()).map(function (it) { return { id: it.id, r: hashStr(key + '#' + it.id) }; })
-      .sort(function (a, b) { return a.r - b.r; }).slice(0, 3).map(function (x) { return x.id; });
+  function rnd(s) { var h = hashStr(s); h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; }   // FNV 뒤 섞기 한 번 더(비슷한 열쇠끼리 쏠리지 않게)
+  function tokenOf(key) { var ts = giftTokens(); for (var i = 0; i < ts.length; i++) if (ts[i].key === key) return ts[i]; return null; }
+  // 그날 산책 테마 — 밤(저녁 7시~새벽 5시 시작) · 비(하늘 비·눈) · 공원(어디서 걸었어요 = 공원) · 긴 산책(40분 넘게)
+  function walkThemes(w) {
+    var out = []; if (!w) return out;
+    var h = w.startedAt ? new Date(Number(w.startedAt) || w.startedAt).getHours() : -1;
+    if (h >= 19 || (h >= 0 && h < 5)) out.push('night');
+    if (w.weather === 'rain' || w.weather === 'snow') out.push('rain');
+    if (w.where === 'park') out.push('park');
+    if ((Number(w.durationMin) || 0) >= 40) out.push('long');
+    return out;
+  }
+  function giftBox(key) { var t = tokenOf(key); if (!t) return 'item'; return t.box === 'bonus' || !giftLeft(progress()).length ? 'bonus' : 'item'; }
+  // 세 장 — 산책 열쇠로 섞어 늘 같은 패(새로 열어도 바뀌지 않게). 소품 상자: [소품 id …], 덤 상자: ['bonus:육포 id' …]
+  function giftDeal(key, p) {
+    var t = tokenOf(key), c = giftCfg();
+    if (giftBox(key) === 'bonus') return GIFT_BONUS.map(function (b) { return { id: 'bonus:' + b.id, r: rnd(key + '#' + b.id) }; }).sort(function (a, b) { return a.r - b.r; }).slice(0, 3).map(function (x) { return x.id; });
+    var left = giftLeft(p || progress());
+    if (!(c.rule2 && t && (t.w.date || '') >= c.rule2)) {   // 예전 상자(규칙 바뀌기 전 산책) — 예전처럼 고르게 섞기
+      return left.map(function (it) { return { id: it.id, r: rnd(key + '#' + it.id) }; }).sort(function (a, b) { return a.r - b.r; }).slice(0, 3).map(function (x) { return x.id; });
+    }
+    var odds = c.odds || [70, 25, 5], g = giftState(), hand = [], used = {};
+    function take(list, salt) {
+      list = list.filter(function (it) { return !used[it.id]; }); if (!list.length) return null;
+      var it = list.map(function (q) { return { q: q, r: rnd(key + '#' + salt + '#' + q.id) }; }).sort(function (a, b) { return a.r - b.r; })[0].q;
+      used[it.id] = 1; hand.push(it.id); return it;
+    }
+    function byRank(r) { return left.filter(function (it) { return it.pool.r === r; }); }
+    function rankAt(k) {   // 카드 한 장의 등급 — 그 등급이 다 떨어졌으면 가까운 등급
+      var x = rnd(key + '#rank' + k) * 100, r = x < odds[0] ? 0 : x < odds[0] + odds[1] ? 1 : 2;
+      var order = r === 2 ? [2, 1, 0] : r === 1 ? [1, 2, 0] : [0, 1, 2];
+      for (var i = 0; i < order.length; i++) if (byRank(order[i]).some(function (it) { return !used[it.id]; })) return order[i];
+      return -1;
+    }
+    // ① 테마 한 장(그날 산책에 맞는 테마 소품이 남아 있으면)
+    var th = walkThemes(t && t.w).filter(function (x) { return left.some(function (it) { return it.pool.t === x; }); });
+    if (th.length) { var pickT = th[Math.floor(rnd(key + '#theme') * th.length)]; take(left.filter(function (it) { return it.pool.t === pickT; }), 'theme'); }
+    // ② 천장 — 귀함 이상이 pity-1상자 내리 없었으면 귀함 이상 한 장
+    if (g.dry >= (c.pity || 8) - 1 && !hand.some(function (id) { return byId(ITEMS, id).pool.r >= 1; })) take(left.filter(function (it) { return it.pool.r >= 1; }), 'pity');
+    // ③ 나머지는 등급을 뽑아서
+    for (var k = 0; hand.length < 3 && k < 9; k++) { var r = rankAt(k); if (r < 0) break; take(byRank(r), 'c' + k); }
+    // 섞어서 테마·천장 카드가 늘 첫 자리에 있지 않게
+    return hand.map(function (id) { return { id: id, r: rnd(key + '#pos#' + id) }; }).sort(function (a, b) { return a.r - b.r; }).map(function (x) { return x.id; });
   }
   function giftPick(key, id) {
-    var g = giftState();
-    if (g.used.indexOf(key) < 0) g.used.push(key);
-    if (id && g.got.indexOf(id) < 0) g.got.push(id);
+    var g = giftState(), hand = null;
+    if (g.used.indexOf(key) >= 0) return;
+    try { hand = giftDeal(key); } catch (e) { hand = null; }
+    g.used.push(key);
+    if (id && id.indexOf('bonus:') === 0) g.bonus.push({ id: id.slice(6), d: todayKey(), seen: 0 });
+    else {
+      if (id && g.got.indexOf(id) < 0) g.got.push(id);
+      if (hand && hand.length) g.dry = hand.some(function (h) { var it = byId(ITEMS, h); return it && it.pool && it.pool.r >= 1; }) ? 0 : g.dry + 1;
+    }
+    if (g.bonus.length > 40) g.bonus = g.bonus.slice(-40);
     giftSave(g);
   }
+  function giftBonus(id) { for (var i = 0; i < GIFT_BONUS.length; i++) if (GIFT_BONUS[i].id === id) return GIFT_BONUS[i]; return null; }
+  // 덤 카드 쓰기 — 안 먹은 간식 하나(먹으면 seen) · 오늘 방 효과
+  function giftTreat(mark) {
+    var g = giftState();
+    for (var i = 0; i < g.bonus.length; i++) { var b = g.bonus[i], d = giftBonus(b.id); if (d && d.kind === 'treat' && !b.seen) { if (mark) { b.seen = 1; giftSave(g); } return d; } }
+    return null;
+  }
+  function giftFxToday() {
+    var g = giftState(), t = todayKey();
+    for (var i = g.bonus.length - 1; i >= 0; i--) { var b = g.bonus[i], d = giftBonus(b.id); if (d && d.kind === 'fx' && b.d === t) return d; }
+    return null;
+  }
+  function giftBoxesToday() { var t = todayKey(); return giftTokens().filter(function (x) { return x.w.date === t; }).length; }
   function hasItem(it, p) { return owns(it, p); }
   function unlockedItems(p) {
     var kept = keptItems();
@@ -1171,7 +1305,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
     //   dogPxSrc는 예전 이름 그대로 두고 같은 카툰 그림을 준다(부르는 곳이 많아서)

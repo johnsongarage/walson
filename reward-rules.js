@@ -274,7 +274,11 @@
     // 산책 선물(11/29 가르시아 "둘 다 진행해서 배포" — 시안 walk-gift-sian.html의 B안): 산책 횟수로만 생기던 소품(조건이 walks 하나뿐인 30개)은
     // 이제 잰 산책 한 번마다 카드 세 장 중 하나를 골라 받는다(하루 perDay번까지 · 다녀와서 적은 산책은 없음). from 전에 걸은 만큼은 예전처럼(이미 받은 것도 그대로).
     // 기본·특별 소품(등급·꾸준함·밤·긴·킁킁·사진·응가·가게·겨울 …)은 그대로 "한 것"으로. 끄면(on: false) 예전 산책 횟수 셈으로 돌아간다
-    gift: { on: true, from: '2026-11-29', perDay: 2 },
+    // 12/15 가르시아 "적은 산책도 하루 1개 · 선물 상자 규칙부터 앱에 넣어줘"(시안 item-supply-sian.html): rule2 날부터 —
+    //   적은 산책도 하루 afterPerDay상자(합쳐 perDay까지) · 새 소품은 그날 첫 상자만, 둘째 상자는 덤 카드(간식·방 효과) ·
+    //   카드마다 등급 odds(보통·귀함·아주 귀함 %) · 귀함 이상이 pity-1상자 내리 안 나오면 다음 상자에 귀함 한 장 ·
+    //   그날 산책(밤·비·공원·긴 산책)에 맞는 테마 소품이 한 장 먼저 — 테마는 어떤 소품이 끼는지만 바꾸고 양·확률은 그대로
+    gift: { on: true, from: '2026-11-29', perDay: 2, rule2: '2026-12-15', afterPerDay: 1, odds: [70, 25, 5], pity: 8 },
     beta: {
       on: false, until: '', label: '베타 기간',
       live:  { dayCap: 3 },
@@ -296,7 +300,7 @@
       live:  { dayCap: pick('live', 'dayCap'), special: pick('live', 'special'), stars: pick('live', 'stars') },
       after: { dayCap: pick('after', 'dayCap'), special: pick('after', 'special'), stars: pick('after', 'stars'), starsPerDay: pick('after', 'starsPerDay') },
       starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES, rescuePerMonth: pick('rescuePerMonth'),
-      gift: { on: !!(WALK_REWARDS.gift && WALK_REWARDS.gift.on), from: (WALK_REWARDS.gift && WALK_REWARDS.gift.from) || '', perDay: (WALK_REWARDS.gift && WALK_REWARDS.gift.perDay) || 2 },
+      gift: (function (g) { g = g || {}; return { on: !!g.on, from: g.from || '', perDay: g.perDay || 2, rule2: g.rule2 || '', afterPerDay: g.afterPerDay || 0, odds: g.odds || [70, 25, 5], pity: g.pity || 8 }; })(WALK_REWARDS.gift),
       betaOn: on, betaUntil: on ? (b.until || '') : '', betaLabel: b.label || '베타 기간'
     };
   }
