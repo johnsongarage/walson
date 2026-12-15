@@ -19,7 +19,7 @@
   //   open       열었음 — 기기당 하루 한 번(화면마다 세지 않음). kind new = 이 휴대폰 처음 · back = 전에 쓴 적 있음
   //   start_done 시작 마침 — 우리 개 이름·견종을 처음 받음(첫 별 화면·아지트 첫 만남·워킹패스 만들기 중 먼저), 기기당 한 번
   //   art        사진 그리기 — r: ok(그려짐)·full(한도에 막힘)·fail(그 밖 실패)·ask(사진 맡김)·motion(움직임 신청)
-  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간
+  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간, 남긴 핀 수(pins — 타이머 산책, 12/15)
   //   share      공유 — what(무엇을)·how(save 저장·share 보냄)
   //   friend     친구 넣음 — first 1이면 처음 넣은 친구
   //   store_visit 가게 카운터 QR(제휴 가게 월간 숫자 — 찍은 가게 번호만)
@@ -29,7 +29,7 @@
     open: ['kind'],
     start_done: ['how'],
     art: ['r'],
-    walk_done: ['mode', 'min_bucket'],
+    walk_done: ['mode', 'min_bucket', 'pins'],   // pins = 산책 중 남긴 핀 수(응가·소변·친구·그냥 — 12/15, 자리는 안 보냄)
     share: ['what', 'how'],
     friend: ['first'],
     store_visit: ['shop'],

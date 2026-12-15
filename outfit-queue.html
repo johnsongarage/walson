@@ -43,6 +43,15 @@
   .sw .row b { display: block; font-size: 16px; }
   .sw .row small { display: block; font-size: 14px; color: var(--ink-soft, #666); }
   .sw .tg { min-width: 64px; }
+  .sw .mode { display: flex; gap: 8px; margin: 4px 0 6px; }
+  .sw .mode button { flex: 1; padding: 12px 8px; font-weight: 700; line-height: 1.35; }
+  .sw .mode button small { display: block; font-weight: 400; font-size: 13px; opacity: .85; }
+  .sw .mode button.on { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
+  .sw .modenow { font-size: 14px; margin: 0 0 12px; }
+  .pr { margin: 0 0 18px; }
+  .pr summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+  .pr textarea { width: 100%; box-sizing: border-box; height: 260px; font: 13px/1.5 ui-monospace, monospace; padding: 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--panel, #fff); color: var(--ink, #222); }
+  .pr .pact { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
   .sw .tg.on { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
   .sw .row.dim { opacity: .45; }
   .arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -61,7 +70,16 @@
     <button id="keysave" type="button">넣기</button>
   </div>
   <!-- 그림 만들기 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 서버 walson_switch, 20초 안에 반영 -->
-  <div class="sw" id="sw" hidden><h2>그림 만들기 켜기·끄기</h2><div id="swrows"></div></div>
+  <div class="sw" id="sw" hidden><h2>그림 만들기 켜기·끄기</h2>
+    <!-- 12/15 가르시아 "단추 두 개" — 우리 개 캐릭터(char)·맡긴 사진 손으로 받기(hand)를 한 번에 -->
+    <div class="mode"><button type="button" id="mode-hand">손으로 받기<small>내가 그려 올림</small></button><button type="button" id="mode-api">API로 받기<small>바로 그려 줌</small></button></div>
+    <div class="modenow" id="modenow"></div>
+    <div id="swrows"></div>
+    <details class="pr" id="pr"><summary>한 마리 그리는 프롬프트 (손으로 그릴 때)</summary>
+      <div id="prnote" style="font-size:14px;margin-bottom:8px">서버가 지금 쓰는 글 그대로예요. 맡긴 사진을 [참고 그림 받기]로 받아 첫 번째 그림으로 붙이고 이 글을 넣으세요. 바탕은 초록으로 나오니 그대로 올리면 앱이 오려요.</div>
+      <textarea id="prtext" readonly></textarea>
+      <div class="pact"><button type="button" id="prcopy">복사</button><span id="prv"></span></div>
+    </details></div>
   <div id="list"></div>
   <h2 id="doneh" hidden>최근 보낸 것</h2>
   <div id="done" class="done"></div>
@@ -76,7 +94,7 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
 <script src="site-config.js?v=20"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=17"></script>
+<script src="dog-art.js?v=21"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
@@ -197,7 +215,36 @@
       });
       row.appendChild(b); R.appendChild(row);
     });
+    modePaint();
   }
+  // 손으로 받기 = 우리 개 캐릭터 끔 + 맡긴 사진 손으로 받기 켬 · API로 받기 = 그 반대
+  function modePaint() {
+    var hand = swNow.char === false && swNow.hand !== false, api = swNow.char !== false && swNow.hand === false;
+    $('mode-hand').classList.toggle('on', hand); $('mode-api').classList.toggle('on', api);
+    $('modenow').textContent = swNow.all === false ? '지금: 모두 꺼짐 — 맡기기도 막혀요' : hand ? '지금: 손으로 받기 — 사진을 맡기면 디스코드 알림, 여기서 [그림 올리기]' : api ? '지금: API로 받기 — 사진을 고르면 바로 그려요' : '지금: 섞여 있음 — 위 단추 하나를 눌러 맞추세요';
+  }
+  function modeSet(hand) {
+    var bs = [$('mode-hand'), $('mode-api')]; bs.forEach(function (b) { b.disabled = true; });
+    call({ q: 'switch', set: { char: !hand, hand: hand } }).then(function (j) {
+      if (j.ok) { swNow = j.sw; swPaint(); } else alert('못 바꿨어요(' + (j.why || '?') + ')');
+    }, function () { alert('연결이 안 돼요.'); }).then(function () { bs.forEach(function (b) { b.disabled = false; }); });
+  }
+  // 한 마리 그리는 프롬프트 — 서버(q prompt)에서 그때그때 받음(서버 글을 고치면 저절로 최신)
+  $('pr').addEventListener('toggle', function () {
+    if (!$('pr').open || $('prtext').value) return;
+    $('prv').textContent = '받는 중…';
+    call({ q: 'prompt' }).then(function (j) {
+      if (j && j.ok && j.char) { $('prtext').value = j.char; $('prv').textContent = '서버 판 ' + j.v; }
+      else $('prv').textContent = '서버가 옛 판이에요 — dog-sheet 함수를 다시 올려 주세요.';
+    }, function () { $('prv').textContent = '연결이 안 돼요.'; });
+  });
+  $('prcopy').addEventListener('click', function () {
+    var t = $('prtext'); if (!t.value) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { $('prv').textContent = '복사했어요.'; },
+      function () { t.select(); document.execCommand('copy'); $('prv').textContent = '복사했어요.'; });
+  });
+  $('mode-hand').addEventListener('click', function () { modeSet(true); });
+  $('mode-api').addEventListener('click', function () { modeSet(false); });
   function swLoad() { call({ q: 'switch' }).then(function (j) { if (j && j.ok) { swNow = j.sw; $('sw').hidden = false; swPaint(); } }, function () { /* 다음에 */ }); }
   // ── 그린 그림 ──
   var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진' }, artLast = 0;
