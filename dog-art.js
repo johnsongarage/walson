@@ -368,7 +368,7 @@
 
   function errText(e) {
     var w = e && e.why;
-    if (w === 'day' || w === 'month') return '지금 그림 그리는 분이 많아 잠깐 줄이 찼어요. 사진을 맡겨 두면 하루 안에 그려 드려요.';
+    if (w === 'day' || w === 'month') return '왈슨 공장에서 한 장씩 그려요. 사진을 맡겨 주시면 길면 하루 걸려요.';
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
     if (w === 'tries') return '우리 개 그림은 ' + ((e && e.max) || TRIES) + '번까지 그려 드려요.';
     if (w === 'asked') return '사진은 한 번만 맡길 수 있어요.';
@@ -555,7 +555,7 @@
       again.disabled = st.busy;
       again.textContent = st.photo && st.photo.drawn ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
       var m = st.paused ? errText({ why: 'paused' }) : st.err;
-      if (!m && waitQ && !st.busy) m = '사진을 맡겨 두었어요. 하루 안에 방에 와요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
+      if (!m && waitQ && !st.busy) m = '왈슨 공장에서 그리는 중이에요. 길면 하루 걸려요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
       if (!m && left <= 0 && !st.busy && !canAsk) m = st.cands.length ? '세 번 다 그렸어요. 받은 그림 중에서 골라 주세요.' : '세 번 다 그렸어요.';
       msg.textContent = m;
       var showAsk = canAsk && !st.busy && !st.paused && (st.full ? !!st.photo : left <= 0);
