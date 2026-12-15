@@ -75,8 +75,9 @@
     <div class="mode"><button type="button" id="mode-hand">손으로 받기<small>내가 그려 올림</small></button><button type="button" id="mode-api">API로 받기<small>바로 그려 줌</small></button></div>
     <div class="modenow" id="modenow"></div>
     <div id="swrows"></div>
-    <details class="pr" id="pr"><summary>한 마리 그리는 프롬프트 (손으로 그릴 때)</summary>
-      <div id="prnote" style="font-size:14px;margin-bottom:8px">서버가 지금 쓰는 글 그대로예요. 맡긴 사진을 [참고 그림 받기]로 받아 첫 번째 그림으로 붙이고 이 글을 넣으세요. 바탕은 초록으로 나오니 그대로 올리면 앱이 오려요.</div>
+    <details class="pr" id="pr"><summary>그리는 프롬프트 (손으로 그릴 때)</summary>
+      <div class="mode" id="prtabs"><button type="button" data-k="char" class="on">한 마리</button><button type="button" data-k="motion">3×3 동작 판</button></div>
+      <div id="prnote" style="font-size:14px;margin-bottom:8px"></div>
       <textarea id="prtext" readonly></textarea>
       <div class="pact"><button type="button" id="prcopy">복사</button><button type="button" id="prgem">복사하고 제미나이 열기</button><span id="prv"></span></div>
     </details></div>
@@ -230,11 +231,26 @@
     }, function () { alert('연결이 안 돼요.'); }).then(function () { bs.forEach(function (b) { b.disabled = false; }); });
   }
   // 한 마리 그리는 프롬프트 — 서버(q prompt)에서 그때그때 받음(서버 글을 고치면 저절로 최신)
+  // 한 마리(char)·3×3 동작 판(motion) 두 글 — 탭으로 바꿔 보기
+  var PR = null, prK = 'char';
+  var PR_NOTE = {
+    char: '맡긴 사진을 [참고 그림 받기]로 받아 첫 번째 그림으로 붙이고 이 글을 넣으세요. 바탕은 초록으로 나오니 그대로 [그림 올리기] 하면 앱이 오려요.',
+    motion: '첫 번째 그림 = 신청의 우리 개 캐릭터 그림([참고 그림 받기]), 두 번째 그림 = 자세 견본(아래 링크)을 같이 붙이고 이 글을 넣으세요. 걷기 칸이 잘 잘려야 올라가요.'
+  };
+  function prPaint() {
+    [].forEach.call($('prtabs').children, function (b) { b.classList.toggle('on', b.dataset.k === prK); });
+    var n = $('prnote'); n.textContent = PR_NOTE[prK];
+    if (prK === 'motion' && PR && PR.motionGuide) { n.appendChild(document.createTextNode(' ')); var a = el('a', '', '자세 견본 받기'); a.href = PR.motionGuide; a.target = '_blank'; a.download = 'pose-guide-3x3.png'; n.appendChild(a); }
+    $('prtext').value = PR ? (PR[prK] || '') : '';
+    if (PR && !PR[prK]) $('prv').textContent = '서버가 옛 판이에요 — dog-sheet 함수를 다시 올려 주세요.';
+    else if (PR) $('prv').textContent = '서버 판 ' + PR.v;
+  }
+  [].forEach.call($('prtabs').children, function (b) { b.addEventListener('click', function () { prK = b.dataset.k; prPaint(); }); });
   $('pr').addEventListener('toggle', function () {
-    if (!$('pr').open || $('prtext').value) return;
-    $('prv').textContent = '받는 중…';
+    if (!$('pr').open || PR) return;
+    prPaint(); $('prv').textContent = '받는 중…';
     call({ q: 'prompt' }).then(function (j) {
-      if (j && j.ok && j.char) { $('prtext').value = j.char; $('prv').textContent = '서버 판 ' + j.v; }
+      if (j && j.ok && j.char) { PR = j; prPaint(); }
       else $('prv').textContent = '서버가 옛 판이에요 — dog-sheet 함수를 다시 올려 주세요.';
     }, function () { $('prv').textContent = '연결이 안 돼요.'; });
   });
