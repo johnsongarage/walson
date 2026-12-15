@@ -404,7 +404,7 @@
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <script src="store.js?v=4"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
-<script src="site-config.js?v=20"></script>
+<script src="site-config.js?v=21"></script>
 <script src="cloud-backup.js?v=25" defer></script>
 <script src="account.js?v=5" defer></script>
 <script src="inapp.js?v=5"></script>
@@ -862,7 +862,11 @@
   var FEEL = { enough: '충분했어요', short: '조금 아쉬워요' };
   // 12/15 가르시아 "충분해요 ✓ 조건: 너 의견대로" — [산책] 탭 버튼 판 위 한 줄(walk-sky-home.js)이 읽는다.
   //   앱이 판정하지 않고 사실만: 견주가 정한 목표 시간을 채웠거나, 견주가 끝 화면에서 '충분했어요'를 골랐을 때만 ✓
-  window.__walsonToday = { n: todays.length, min: sum, target: goal.target, reached: goal.reached, feel: feel, live: !!live };
+  //   size = 견주가 고른 크기만(모르면 null — 크기별 비교 줄을 안 보임)
+  var tdSize = null;
+  try { tdSize = (WalsonStore.profile() || {}).size || localStorage.getItem('petwalk_dog_size'); } catch (e) { /* 무시 */ }
+  if (!/^(small|medium|large)$/.test(tdSize || '')) tdSize = null;
+  window.__walsonToday = { n: todays.length, min: sum, target: goal.target, reached: goal.reached, feel: feel, live: !!live, size: tdSize };
   var stamps = [
     { id: 'walk', label: '산책', on: sum >= 5, part: !!live && sum < 5,
       detail: live && sum < 5 ? liveMin + '분째 걷는 중' : sum + '분' + (goal.reached ? ' · 목표 달성' : feel ? ' · ' + FEEL[feel] : ''), hint: '나가면 찍혀요' },
