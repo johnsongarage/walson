@@ -250,7 +250,7 @@
       '.wsh-lay .st{position:absolute;top:0;overflow:hidden;}' +
       '.wsh-lay .st > i,.wsh-lay .cr > i,.wsh-lay .bd > i{position:absolute;inset:0;display:block;}' +
       '.wsh-lay .trees{position:absolute;inset:0;transform-origin:50% 65%;}' +
-      '.wsh-lay .cr,.wsh-lay .bd{position:absolute;overflow:hidden;}' +
+      '.wsh-lay .cr,.wsh-lay .bd{position:absolute;}.wsh-lay .cr > i,.wsh-lay .bd > i{overflow:hidden;clip-path:inset(0 0 0 0);}' +   // 12/15 가르시아 "튀어오를 때 위가 잘려" — 자르기는 움직이는 칸 안에서(커져도 같이 커짐)
       '.wsh-lay .gd,.wsh-lay .cl{position:absolute;}.wsh-lay .gd > i,.wsh-lay .cl > i{position:absolute;inset:0;display:block;}.wsh-lay .gd > i{clip-path:inset(0 0 0 0);}' +
       '.wsh-lay .cr > i{transform-origin:50% 100%;}.wsh-lay .bd > i{transform-origin:50% 100%;}' +
       // 빛 — 가로등(해 질 녘·밤), 길 끝
@@ -288,8 +288,8 @@
       '.wsh.lay-go .wsh-lay{transition:transform var(--zd,2.4s) cubic-bezier(.2,.7,.2,1);}' +
       '.wsh.lay-go .wsh-lay.back .lp{transition:opacity .55s ease-out;}' +
       '.wsh.lay-go .st > i{transition:transform var(--d,.55s) cubic-bezier(.3,1.45,.55,1) var(--t,0s);}' +
-      '.wsh.lay-go .cr > i{transition:transform .5s cubic-bezier(.3,1.7,.5,1) var(--t,0s),opacity .18s linear var(--t,0s);}' +
-      '.wsh.lay-go .bd > i{transition:transform .55s cubic-bezier(.3,1.6,.5,1) var(--t,0s),opacity .2s linear var(--t,0s);}' +
+      '.wsh.lay-go .cr > i{transition:transform .95s cubic-bezier(.25,1.5,.45,1) var(--t,0s),opacity .3s linear var(--t,0s);}' +   // 12/15 "톡 나올 때 너무 빨라"
+      '.wsh.lay-go .bd > i{transition:transform .75s cubic-bezier(.25,1.45,.45,1) var(--t,0s),opacity .25s linear var(--t,0s);}' +
       '.wsh.lay-go .gl{transition:opacity .9s ease var(--t,0s);}' +
       '.wsh.lay-go.dusk .gl.lamp,.wsh.lay-go.night .gl.lamp{opacity:.9;}.wsh.lay-go .gl.road{opacity:.7;}.wsh.lay-go.night .gl.road{opacity:.5;}' +
       '.wsh.lay-go.dusk .gl.lamp,.wsh.lay-go.night .gl.lamp{animation:wshLampOn .9s steps(1,end) var(--t,0s) 1;}' +
@@ -371,25 +371,25 @@
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .4); layFront.appendChild(o.el);
     });
     // 나무·가로등·벤치 — 그 자리 건물이 다 선 뒤 톡
-    D.crowns.forEach(function (b) {
-      var o = layEl('cr', b, 'tree', laySrc('tree', n)), tt = 1.25 * k;
-      bs.forEach(function (s, i) { if (s[2] > b[0] && s[0] < b[2]) tt = Math.max(tt, stripT[i]); });
-      tt += full ? .05 : 0; lastT = Math.max(lastT, tt + .45);
+    D.crowns.slice().sort(function (a, b) { return mid(b) - mid(a); }).forEach(function (b, j) {   // 가운데(먼 것)부터 하나씩
+      var o = layEl('cr', b, 'tree', laySrc('tree', n)), tt = (1.25 + j * .16) * k;
+      bs.forEach(function (s, i) { if (s[2] > b[0] && s[0] < b[2]) tt = Math.max(tt, stripT[i] + j * .08); });
+      tt += full ? .05 : 0; lastT = Math.max(lastT, tt + .9);
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); sway.appendChild(o.el);
     });
     layFront.appendChild(sway);
     // 앞 화단 — 땅에서 쑥
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) {
-      var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.6 + j * .13) * k;
-      o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .45); layFront.appendChild(o.el);
+      var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.8 + j * .13) * k;
+      o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .7); layFront.appendChild(o.el);
     });
     // 빛 — 가로등 머리, 길 끝
     [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
       var el = document.createElement('div'); el.className = 'gl ' + g[0];
       pct(el, [g[1] - g[3] / 2, g[2] - g[3] / 2, g[1] + g[3] / 2, g[2] + g[3] / 2], W, D.H);
-      el.style.setProperty('--t', T(1.8 + (g[0] === 'road' ? .25 : 0))); layFront.appendChild(el);
+      el.style.setProperty('--t', T(2.1 + (g[0] === 'road' ? .25 : 0))); layFront.appendChild(el);
     });
-    LAY.end = Math.max(lastT, full ? 2.2 : .85);
+    LAY.end = Math.max(lastT, full ? 2.5 : .85);
     hero.insertBefore(layBack, sceneBg.nextSibling);
     hero.insertBefore(layFront, cv);
     layFit();
