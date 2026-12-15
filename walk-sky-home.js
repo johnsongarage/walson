@@ -1113,9 +1113,12 @@
         for (var q = 0; q < hd.length; q += 8) if (hd[q + 3] > 40) { sx += (q / 4) % cw; sn++; }
         if (sn) hx = Math.min(.75, Math.max(.25, sx / sn / cw));
       } catch (e) { hx = .5; }
+      // 12/15 가르시아 "산책탭 이렇게 나와" — 털이 풍성한 개(사진 캐릭터)는 얼굴이 아래쪽이라 입까지 버튼 판 뒤로 숨었음: 입 자리(잘린 그림 기준)를 재 둠
+      var my = null;
+      try { var an = window.WalsonAnchor && WalsonAnchor.measure(c, 'f'); if (an) my = Math.max(an.my || 0, an.ny || 0); } catch (e) { my = null; }
       var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
       pic.className = 'wd'; pic.alt = '';
-      return { pic: pic, wide: cw / ch, hx: hx };
+      return { pic: pic, wide: cw / ch, hx: hx, my: my };
     }
     function load(k, cb) {
       if (cache[k]) return cb(cache[k]);
@@ -1124,6 +1127,19 @@
       im.onerror = function () { if (k !== 'dex' && k !== 'one') { list = list.filter(function (x) { return x !== k; }); if (list.indexOf('dex') < 0) list.push('dex'); load('dex', cb); } };
       im.src = srcOf(k);
     }
+    // 서 있는 정면 그림: 입 아래 조금까지는 버튼 판 위로 보이게 — 모자라면 그만큼만 올림(가슴은 판 뒤 그대로)
+    var lifted = null;
+    function faceLift(o, skip) {
+      lifted = skip ? null : o;
+      sceneDog.style.transform = '';
+      if (skip || o.my == null) return;
+      var q = document.querySelector('.wsh-q'); if (!q) return;
+      var r = sceneDog.getBoundingClientRect(), w = r.width, h = w / o.wide, pt = q.getBoundingClientRect().top;
+      if (!w || !pt) return;
+      var lift = Math.min(70, Math.max(0, r.bottom - h + h * Math.min(1, o.my + .06) - pt));
+      if (lift > 1) sceneDog.style.transform = 'translateY(' + (-Math.round(lift)) + 'px)';
+    }
+    window.addEventListener('resize', function () { if (lifted) faceLift(lifted, false); });
     function show(k, first) {
       load(k, function (o) {
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
@@ -1131,6 +1147,7 @@
         sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', isSide); sceneDog.classList.toggle('r', isSide && pos === 2); sceneDog.style.translate = isSide ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
         var lk = (k === 'lie' || k === 'sleep') ? .78 : isSide ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
+        faceLift(o, k === 'lie' || k === 'sleep' || isSide);
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
