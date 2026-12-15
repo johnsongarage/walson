@@ -548,7 +548,7 @@
   if (TD && TD.n && !TD.live) {
     var td = document.createElement('div'); td.className = 'wsh-td';
     td.innerHTML = '오늘 ' + TD.min + '분 · ' + (TD.reached ? '<b>목표 ' + TD.target + '분 채웠어요 ✓</b>'
-      : TD.feel === 'enough' ? '<b>충분했다고 적었어요 ✓</b>' : '목표 ' + TD.target + '분');
+      : TD.feel === 'enough' ? '<b>충분했다고 느꼈어요 ✓</b>' : '목표 ' + TD.target + '분');
     q.appendChild(td); document.body.classList.add('wsh-has-td');
   }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
