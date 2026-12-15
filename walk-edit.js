@@ -7,6 +7,8 @@
 // 모두 이 휴대폰 안에서만(기록·사진·별 기억), 밖으로 보내지 않는다.
 (function () {
   'use strict';
+  // 12/15 어디서 걸었어요(가르시아 "산책 끝에 어디서 걸었어요 질문" — 선물 상자 공원 테마 w.where, azit-room.js walkThemes). 안 골라도 됨
+  var WHERE = [['town', '동네'], ['park', '공원'], ['far', '그 밖']];
   var WX = [['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
   var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
   var css = document.createElement('style');
@@ -26,6 +28,7 @@
     '.we-q small{font-weight:600;color:rgba(230,224,255,.7);margin-left:6px;font-size:14px}' +
     '.we-ch{display:flex;flex-wrap:wrap;gap:6px}' +
     '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
+    '.we-ch.sm{margin-top:8px}.we-ch.sm button{min-height:34px;padding:5px 11px;font-size:14px;font-weight:600}' +
     '.we-ch button[aria-pressed="true"]{background:rgba(255,211,138,.2);border-color:rgba(255,211,138,.85);color:#fff3dc}' +
     '.we-ph{display:flex;flex-wrap:wrap;gap:8px}' +
     '.we-ph figure{position:relative;margin:0;width:72px;height:72px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06)}' +
@@ -145,6 +148,7 @@
       '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
       '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
       '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
+      '<div class="we-q"><b>어디서</b>' + chips('where', WHERE, function (v) { return a.where === v; }) + '</div>' +
       '<div class="we-q"><b>하늘</b>' + chips('weather', WX, function (v) { return a.weather === v; }) + '</div>' +
       '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
@@ -172,7 +176,8 @@
     $('we-body').innerHTML = who +
       '<div class="we-q"><b>오늘 산책 어땠어요?</b>' + chips('mood', MOOD, function (v) { return m === v; }) + '</div>' +
       '<div class="we-q"><b>응가 치웠나요?</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
-      '<div class="we-q"><b>하늘</b>' + chips('weather', WX, function (v) { return a.weather === v; }) + '</div>' +
+      '<div class="we-q"><b>어디서 걸었어요?</b>' + chips('where', WHERE, function (v) { return a.where === v; }) +
+        chips('weather', WX, function (v) { return a.weather === v; }).replace('class="we-ch"', 'class="we-ch sm" aria-label="하늘"') + '</div>' +   // 12/15 하늘은 따로 묻지 않고 같은 칸 작은 줄(날씨 칸이 미리 고름)
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
       (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>' : '') +
       (more ? '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
@@ -248,6 +253,7 @@
     if (a.poop !== undefined) t.poop = Number(a.poop); else delete t.poop;
     if (a.sniff) t.sniff = Number(a.sniff); else delete t.sniff;
     if (a.weather) t.weather = a.weather; else delete t.weather;
+    if (a.where) t.where = a.where; else delete t.where;
     if (a.did.length) t.did = a.did.slice(); else delete t.did;
     if (dogList().length) {
       if (a.dogs.length) t.dogs = a.dogs.slice(); else delete t.dogs;   // 아무도 안 고르면 예전처럼 대표 강아지
@@ -305,7 +311,7 @@
     opts = o || {};
     var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null;
     ed = { w: w, key: keyOf(w), keys: window.WalkPhotos ? WalkPhotos.keysOf(w).slice() : [], added: [], drop: [], urls: [], line: my && my.line || '', min: Number(w.durationMin) || '',
-      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, did: Array.isArray(w.did) ? w.did.slice() : [], dogs: startDogs(w, dogList()) } };
+      a: { feel: w.feel, poop: w.poop == null || w.poop === '' ? undefined : String(w.poop), sniff: Number(w.sniff) || 0, weather: w.weather, where: w.where, did: Array.isArray(w.did) ? w.did.slice() : [], dogs: startDogs(w, dogList()) } };
     var d = draftGet(ed.key);   // 저장 전에 화면을 떠났다 온 것 — 적던 그대로
     if (d) {
       ed.a = Object.assign(ed.a, d.a || {}); if (!Array.isArray(ed.a.did)) ed.a.did = []; if (!Array.isArray(ed.a.dogs)) ed.a.dogs = [];
