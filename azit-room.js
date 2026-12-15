@@ -56,8 +56,16 @@
     { id: 'husky',             breed: '허스키',            fur: '#5a5a60', sizes: 'ml' },
     // 12/15 풍선 강아지(가르시아 "견종을 선택 안 하거나 나한테 없는 걸 하면 풍선개" → "2번으로" — 첫 별 화면에서 모두 풍선개로 시작, 견종을 고르면 펑).
     //   견종을 모르는 우리 개의 기본(myDog — 예전 포메). 남의 개를 대신 보여 주기엔 안 씀(fur·sizes 비움). 그림 icons/soft/dex/balloon · 동작 icons/soft/balloon/pose9
-    { id: 'balloon',           breed: '풍선 강아지',       fur: '', sizes: '' }
+    { id: 'balloon',           breed: '풍선 강아지',       fur: '', sizes: '' },
+    // 12/15 풍선 강아지 털 색(가르시아 "풍선개 털 색 고르기도 넣어줘") — 흰 풍선을 색마다 칠해 둔 그림(_dev/balloon-tint.py), 색마다 견종 하나처럼
+    { id: 'balloon_pink',      breed: '풍선 강아지 · 분홍', fur: '', sizes: '' },
+    { id: 'balloon_sky',       breed: '풍선 강아지 · 하늘', fur: '', sizes: '' },
+    { id: 'balloon_yellow',    breed: '풍선 강아지 · 노랑', fur: '', sizes: '' },
+    { id: 'balloon_mint',      breed: '풍선 강아지 · 민트', fur: '', sizes: '' },
+    { id: 'balloon_lavender',  breed: '풍선 강아지 · 보라', fur: '', sizes: '' }
   ];
+  var BALLOON_COLORS = [['balloon', '흰색', '#f4f1ea'], ['balloon_pink', '분홍', '#f4a9c0'], ['balloon_sky', '하늘', '#9fcdf0'],
+    ['balloon_yellow', '노랑', '#f5d77a'], ['balloon_mint', '민트', '#9edcc4'], ['balloon_lavender', '보라', '#c4b0ec']];   // 첫 별 화면 풍선 색 고르기
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [
     [/말티푸|maltipoo/i, 'maltipoo'], [/슈나우저|schnauzer/i, 'schnauzer'], [/프렌치|프불|french|불독|bulldog/i, 'frenchie'],
@@ -1161,7 +1169,7 @@
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
-    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog,
+    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
