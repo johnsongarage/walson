@@ -37,6 +37,7 @@ SHEETS = [('bordercollie', '3x3', 'bordercollie_3x3.webp'),   # 12/11 보더콜�
           ('bedlington', 'pose9', 'bedlington_pose9.webp'), ('bedlington', 'copter', 'bedlington_copter.webp'),
           ('sheltie', 'pose9', 'sheltie_pose9.webp'), ('greyhound', 'pose9', 'greyhound_pose9.webp'), ('greyhound', 'copter', 'greyhound_copter.webp'),   # 12/10 그레이하운드 꼬리콥터 받음
           ('shihtzu', 'pose9', 'shihtzu_pose9.webp'), ('minpin', 'pose9', 'minpin_pose9.webp'), ('yorkie', 'pose9', 'yorkie_pose9.webp'),
+          ('balloon', 'pose9', 'balloon_pose9.webp'),   # 12/15 풍선개 몸 자세 판(가르시아가 받은 것 — 반짝이는 sparkle-fix.py 1891 1891 48로 먼저 지움, 받은 그대로는 balloon_pose9_raw.webp)
           ('sheltie', 'copter', 'sheltie_copter.webp'), ('shihtzu', 'copter', 'shihtzu_copter.webp'), ('minpin', 'copter', 'minpin_copter.webp'), ('yorkie', 'copter', 'yorkie_copter.webp'),
           ('cocker', 'pose9', 'cocker_pose9.webp'), ('cocker', 'copter', 'cocker_copter.webp'),
           ('chihuahua_long', 'pose9', 'chihuahua_long_pose9.webp'), ('chihuahua_long', 'copter', 'chihuahua_long_copter.webp'),
