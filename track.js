@@ -19,7 +19,7 @@
   //   open       열었음 — 기기당 하루 한 번(화면마다 세지 않음). kind new = 이 휴대폰 처음 · back = 전에 쓴 적 있음
   //   start_done 시작 마침 — 우리 개 이름·견종을 처음 받음(첫 별 화면·아지트 첫 만남·워킹패스 만들기 중 먼저), 기기당 한 번
   //   art        사진 그리기 — r: ok(그려짐)·full(한도에 막힘)·fail(그 밖 실패)·ask(사진 맡김)·motion(움직임 신청)
-  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간, 남긴 핀 수(pins — 타이머 산책, 12/15)
+  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간, 남긴 핀 수(pins — 타이머 산책, 12/15), 대표 강아지 크기(size — 12/15)
   //   share      공유 — what(무엇을)·how(save 저장·share 보냄)
   //   friend     친구 넣음 — first 1이면 처음 넣은 친구
   //   store_visit 가게 카운터 QR(제휴 가게 월간 숫자 — 찍은 가게 번호만)
@@ -29,7 +29,7 @@
     open: ['kind'],
     start_done: ['how'],
     art: ['r'],
-    walk_done: ['mode', 'min_bucket', 'pins'],   // pins = 산책 중 남긴 핀 수(응가·소변·친구·그냥 — 12/15, 자리는 안 보냄)
+    walk_done: ['mode', 'min_bucket', 'pins', 'size'],   // pins = 산책 중 남긴 핀 수(응가·소변·친구·그냥 — 12/15, 자리는 안 보냄) · size = 대표 강아지 크기(12/15)
     share: ['what', 'how'],
     friend: ['first'],
     store_visit: ['shop'],
@@ -48,7 +48,9 @@
       if (get(START_KEY)) return null;
       return ['start_done', { how: event === 'card_made' ? 'card' : event === 'first_star' ? 'first_star' : (props.how || 'azit') }, function () { set(START_KEY, '1'); }];
     }
-    if (event === 'walk_complete') return ['walk_done', props];
+    // 12/15 가르시아 "크기 통계 지금 넣어줘" — 크기별 보통 산책 시간을 나중에 보여 주려고 대표 강아지 크기(small·medium·large, 모르면 none)만 붙인다.
+    //   같이 사는 아이와 함께 간 산책도 대표 강아지 크기 하나. 이름·견종은 보내지 않는다
+    if (event === 'walk_complete') { var w2 = {}; for (var k in props) w2[k] = props[k]; w2.size = dogSize(); return ['walk_done', w2]; }
     if (event === 'card_saved') return ['share', { what: props.what, how: props.how || 'save' }];
     if (event === 'share_click') return ['share', { what: props.what, how: 'share' }];
     if (event === 'azit_meme') return props.act === 'save' || props.act === 'share' ? ['share', { what: 'meme', how: props.act }] : null;
@@ -56,6 +58,12 @@
     return ALLOWED[event] ? [event, props] : null;
   }
 
+  function dogSize() {
+    var S = { small: 1, medium: 1, large: 1 }, v = null;
+    try { v = (window.WalsonStore && WalsonStore.profile && (WalsonStore.profile() || {}).size) || null; } catch (e) { /* 아래로 */ }
+    if (!S[v]) v = get('petwalk_dog_size');
+    return S[v] ? v : 'none';
+  }
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 못 해도 진행 */ } }
   hadDevice = !!get(ID_KEY);   // 이 휴대폰에 예전 번호가 있으면 '전에 쓴 적 있음'(log를 비운 뒤에도 기존 사용자를 새 기기로 세지 않게)
