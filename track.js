@@ -19,7 +19,7 @@
   //   open       열었음 — 기기당 하루 한 번(화면마다 세지 않음). kind new = 이 휴대폰 처음 · back = 전에 쓴 적 있음
   //   start_done 시작 마침 — 우리 개 이름·견종을 처음 받음(첫 별 화면·아지트 첫 만남·워킹패스 만들기 중 먼저), 기기당 한 번
   //   art        사진 그리기 — r: ok(그려짐)·full(한도에 막힘)·fail(그 밖 실패)·ask(사진 맡김)·motion(움직임 신청)
-  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 구간, 남긴 핀 수(pins — 타이머 산책, 12/15), 대표 강아지 크기(size — 12/15)
+  //   walk_done  산책 마침 — mode time·gps(잰 산책)·after(다녀와서 적음), 걸은 시간 5분 구간, 남긴 핀 수(pins — 타이머 산책, 12/15), 대표 강아지 크기(size — 12/15)
   //   share      공유 — what(무엇을)·how(save 저장·share 보냄)
   //   friend     친구 넣음 — first 1이면 처음 넣은 친구
   //   store_visit 가게 카운터 QR(제휴 가게 월간 숫자 — 찍은 가게 번호만)
@@ -137,8 +137,13 @@
     try { fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) { /* 통계는 실패해도 앱은 그대로 */ }
   }
 
-  // 걸은 분을 구간으로만(정확한 값 대신)
-  function minBucket(min) { return min < 10 ? '<10' : min < 30 ? '10-30' : min < 60 ? '30-60' : '60+'; }
+  // 걸은 분을 구간으로만(정확한 값 대신) — 12/15 가르시아 "5분 단위로 바꿔줘": 크기별 보통 산책 시간을 내려고 5분 칸('0-5' '5-10' … '115-120'), 두 시간 넘으면 '120+'.
+  //   12/15 전 기록은 예전 칸('<10' '10-30' '30-60' '60+')이라 시트에서 섞어 셈하지 않는다
+  function minBucket(min) {
+    min = Math.max(0, Math.floor(Number(min) || 0));
+    if (min >= 120) return '120+';
+    var a = Math.floor(min / 5) * 5; return a + '-' + (a + 5);
+  }
 
   function setConsent(v) { set(CONSENT_KEY, v); }
   // 예전 동의제 때 모아 두던 것은 버린다
