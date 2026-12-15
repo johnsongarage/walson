@@ -59,7 +59,8 @@
           queue: (j && j.ok && Number(j.queue)) || 0,
           qkinds: (j && j.ok && Array.isArray(j.qkinds) && j.qkinds) || [],   // 12/05 캐릭터·동작 신청 줄(새 판 서버만)
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
-          macct: !!(j && j.ok && j.macct),   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
+          macct: !!(j && j.ok && j.macct),
+          charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
@@ -116,10 +117,22 @@
     if (!p || p.h < 60 || p.w < 30) throw { why: 'cut' };
     return { hi: hiOf(p.c), px: pxOf(p.c), at: Date.now() };
   }
+  // 12/15 그리기 횟수는 서버가 센다 — 카카오로 들어와 있으면 계정 토큰(계정으로 셈), 운영자 기기면 운영자 열쇠(안 셈)를 같이 보냄
+  function drawAuth() {
+    var A = window.WalsonAccount, op = get('walson_queue_key') || '';
+    var t = A && A.signedIn && A.signedIn() && A.token ? A.token().catch(function () { return ''; }) : Promise.resolve('');
+    return t.then(function (token) { var o = {}; if (token) o.token = token; if (op) o.opKey = op; return o; });
+  }
   function draw(o) {
-    return call({ dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto })
+    return drawAuth().then(function (au) {
+      var body = { dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto };
+      Object.keys(au).forEach(function (k) { body[k] = au[k]; });
+      return call(body);
+    })
       .then(function (j) {
+        if (j && j.why === 'tries') set(TRY_KEY, String(j.max || TRIES));   // 서버가 다 썼다고 하면 이 휴대폰도 맞춤
         if (!j || !j.ok) throw (j || {});
+        if (j.max) srvTries = { max: j.max, used: Math.max(0, j.max - (j.left || 0)) };   // 서버가 센 수
         if (j.layout !== 'char') throw { why: 'old' };   // 옛 판은 캐릭터 대신 동작 그림을 보낸다
         return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
       })
@@ -346,6 +359,8 @@
     var w = e && e.why;
     if (w === 'day' || w === 'month') return '지금 그림 그리는 분이 많아 잠깐 줄이 찼어요. 사진을 맡겨 두면 하루 안에 그려 드려요.';
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
+    if (w === 'tries') return '우리 개 그림은 ' + ((e && e.max) || TRIES) + '번까지 그려 드려요.';
+    if (w === 'ipday') return '오늘은 이 인터넷에서 그림을 많이 그렸어요. 내일 다시 해 주세요.';
     if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
     if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
     if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
@@ -407,8 +422,16 @@
     while (a.length && !set(GOT_KEY, JSON.stringify(a))) a.shift();   // 저장소가 차면 더 덜어 냄
   }
   function admin() { return get('walson_azit_admin') === '1'; }
-  function triesUsed() { return Math.max(0, +(get(TRY_KEY) || 0) || 0); }
-  function triesLeft() { return admin() ? 99 : Math.max(0, TRIES - triesUsed()); }
+  // 12/15 서버가 센 수(그린 뒤 받은 left·max, ping의 charMax·charUsed) — 이 휴대폰 기록과 큰 쪽으로. 숫자는 서버 CHAR_MAX가 정함
+  var srvTries = null;
+  function triesMax() { return (srvTries && srvTries.max) || TRIES; }
+  function triesUsed() { return Math.max(0, +(get(TRY_KEY) || 0) || 0, (srvTries && srvTries.used) || 0); }
+  function triesLeft() { return admin() ? 99 : Math.max(0, triesMax() - triesUsed()); }
+  function triesSync() {   // ping으로 서버가 센 이 휴대폰(비회원) 수를 받아 둠 — 카카오 계정 수는 그릴 때 받음
+    return ping().then(function (r) {
+      if (r && r.charMax && !(window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn())) srvTries = { max: r.charMax, used: r.charUsed || 0 };
+    }, function () { /* 그대로 */ });
+  }
   function asked() { return get(ASKED_KEY) === '1'; }
 
   function maker(box, opt) {
@@ -482,7 +505,7 @@
       draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) {
           track('ok'); st.photo.drawn = true;
-          if (!admin()) set(TRY_KEY, String(triesUsed() + 1));
+          if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
           gotAdd(c, false); st.cands = gotList(); st.busy = false;
           var i = st.cands.length - 1; st.cands.forEach(function (x, k) { if (x.at === c.at) i = k; });
           choose(i);
@@ -498,7 +521,7 @@
       pick.innerHTML = '';
       if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
-      tx.appendChild(el('small', '', left <= 0 ? '세 번 다 그렸어요' : '그림은 모두 ' + TRIES + '번 · ' + left + '번 남음'));
+      tx.appendChild(el('small', '', left <= 0 ? '세 번 다 그렸어요' : '그림은 모두 ' + triesMax() + '번 · ' + left + '번 남음'));
       if (admin()) tx.lastChild.textContent = '관리자 — 횟수 없음';
       pick.appendChild(tx);
       pick.hidden = left <= 0 && !st.busy;
@@ -530,6 +553,7 @@
       if (st.paused) { pick.disabled = true; again.hidden = true; }
     }
     render();
+    triesSync().then(render);   // 12/15 서버가 센 횟수
     ping().then(function (r) {
       st.qOK = !!(r && r.qkinds && r.qkinds.indexOf('char') >= 0);
       if (r && r.off && r.off.indexOf('char') >= 0) {

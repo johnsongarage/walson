@@ -81,7 +81,7 @@ async function notify(kind: string) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-15a';   // 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-15b';   // 12-15b = 사진 그리기 횟수를 서버가 셈(비회원 휴대폰·접속 주소 하루, 카카오 계정 — ping charMax·charUsed, why tries·ipday) · 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://johnsongarage.co.kr/walson/sian-ref/dog-sheet/';
@@ -358,6 +358,40 @@ async function acctOf(token: string): Promise<string> {   // 카카오 계정 �
 }
 async function motionUsed(uid: string): Promise<number> {   // 표가 없으면 오류(던짐) — 받지 않게
   return ((await db(`walson_motion_acct?uid=eq.${uid}&bad=eq.false&select=id`)) || []).length;
+}
+// 12/15 가르시아 "사진 그리기 횟수 서버에서 세는 것부터" — 사진으로 우리 개 그리기(layout 'char')를 서버가 센다(예전엔 앱 walson_art_tries만 셈).
+//   비회원 = 휴대폰 번호(dev)마다 CHAR_MAX.guest번 + 같은 접속 주소에서 하루 CHAR_IP_DAY번(주소는 소금 친 해시로만, 2일 뒤 지움 — privacy.html #art)
+//   카카오 계정(token이 허용 목록 계정) = 계정에서 그린 것 + 이 휴대폰에서 비회원으로 그린 것을 합쳐 CHAR_MAX.member번(가입해서 새로 받지 않게)
+//   된 것만 셈(그리기 전에 줄을 잡고 실패하면 지움). 표 walson_char_used(hq walson/docs/supabase-dog-sheet.sql 아래쪽) — 표가 없으면 세지 않음(예전처럼, 하루·한 달 상한은 그대로).
+//   운영자 기기(opKey = QUEUE_KEY)는 세지 않음. 한 사람을 풀어 줄 때: delete from walson_char_used where dev = '번호'(또는 uid = '계정 id');
+//   숫자를 바꾸면 앱 dog-art.js TRIES(비회원 화면 숫자)와 rewards·안내 글을 같이.
+const CHAR_MAX = { guest: 3, member: 3 };
+const CHAR_IP_DAY = 6;
+async function ipHash(req: Request): Promise<string> {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || '';
+  if (!ip) return '';
+  const salt = Deno.env.get('IP_SALT') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('walson-ip:' + salt + ':' + ip));
+  return Array.from(new Uint8Array(d)).slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+// 그려도 되는지 — '' 이면 됨(그리고 잡아 둔 줄 id를 rid에), 아니면 why('tries'|'ipday')
+async function charTake(dev: string, uid: string, iph: string): Promise<{ why: string; rid?: number; left?: number; max?: number }> {
+  try {
+    await db(`walson_char_used?at=lt.${new Date(Date.now() - 2 * 864e5).toISOString()}&iph=not.is.null`, { method: 'PATCH', body: { iph: null } });   // 주소 해시는 2일만
+    const max = uid ? CHAR_MAX.member : CHAR_MAX.guest;
+    const mine = await db(uid ? `walson_char_used?or=(uid.eq.${uid},and(dev.eq.${dev},uid.is.null))&select=id` : `walson_char_used?dev=eq.${dev}&select=id`) || [];
+    if (mine.length >= max) return { why: 'tries', max, left: 0 };
+    if (!uid && iph) {
+      const day = await db(`walson_char_used?iph=eq.${iph}&uid=is.null&at=gt.${new Date(Date.now() - 864e5).toISOString()}&select=id`) || [];
+      if (day.length >= CHAR_IP_DAY) return { why: 'ipday' };
+    }
+    const row = (await db('walson_char_used?select=id', { method: 'POST', body: { dev, uid: uid || null, iph: uid ? null : (iph || null) }, prefer: 'return=representation' }))?.[0];
+    return { why: '', rid: row?.id, max, left: max - mine.length - 1 };
+  } catch (e) { console.log('char_used', String(e).slice(0, 120)); return { why: '' }; }   // 표가 없으면 세지 않음
+}
+async function charDrop(rid?: number) { if (rid) { try { await db(`walson_char_used?id=eq.${rid}`, { method: 'DELETE' }); } catch { /* 그대로 */ } } }
+async function charUsedDev(dev: string): Promise<number> {
+  try { return ((await db(`walson_char_used?dev=eq.${dev}&uid=is.null&select=id`)) || []).length; } catch { return 0; }
 }
 async function outfitCount(dev: string, kind: string) {
   try { await db('walson_outfit_used', { method: 'POST', body: { dev, kind } }); } catch { /* 표가 없으면 안 셈 */ }
@@ -637,7 +671,7 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { b = await req.json(); } catch { return out({ ok: false, why: 'bad' }, 400); }
-  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, motionMax: MOTION_MAX, macct: true, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)) } : {}), queue: QUEUE_HOURS, qkinds: QUEUE_KINDS, notify: /^https:\/\//.test((Deno.env.get('NOTIFY_URL') || '').trim().replace(/^["']|["']$/g, '')), keep: keepOn() ? KEEP_UNTIL : '' }); }
+  if (b?.ping) { const m = await switches(); return out({ ok: true, off: SWITCH_KEYS.filter((k) => !isOn(m, k)), v: VERSION, scenes: Object.keys(SCENES), layouts: LAYOUT_NAMES, outfits: Object.keys(OUTFITS).filter((k) => OUTFIT_OPEN.indexOf(k) >= 0), outfitMax: OUTFIT_MAX, motionMax: MOTION_MAX, macct: true, charMax: CHAR_MAX.guest, charMember: CHAR_MAX.member, ...(/^[a-z0-9]{4,10}$/.test(String(b.dev || '')) ? { outfitUsed: await outfitUsed(String(b.dev)), charUsed: await charUsedDev(String(b.dev)) } : {}), queue: QUEUE_HOURS, qkinds: QUEUE_KINDS, notify: /^https:\/\//.test((Deno.env.get('NOTIFY_URL') || '').trim().replace(/^["']|["']$/g, '')), keep: keepOn() ? KEEP_UNTIL : '' }); }
   if (b?.q) {
     try { const [o, st] = await queue(b); return out(o, st); }
     catch (e) { console.log('queue', String(e).slice(0, 200)); return out({ ok: false, why: 'db' }, 500); }
@@ -670,8 +704,18 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return out({ ok: false, why: 'gemini' }, 500);
 
+  // 12/15 사진으로 우리 개 그리기 횟수(서버가 셈) — 옷·장면·동작 판은 따로
+  const isChar = b?.layout === 'char' && !outfit;
+  const op = !!(Deno.env.get('QUEUE_KEY') && String(b?.opKey || '') === Deno.env.get('QUEUE_KEY'));
+  let ct: { why: string; rid?: number; left?: number; max?: number } = { why: '' };
+  if (isChar && !op) {
+    const uid = b?.token ? await acctOf(String(b.token)) : '';
+    ct = await charTake(devOf(dog), uid, uid ? '' : await ipHash(req));
+    if (ct.why) return out({ ok: false, why: ct.why, max: ct.max }, 429);
+  }
+
   const t = String(await rpc('walson_art_take', { p_dog: dog, p_kind: kind, p_model: MODEL }));
-  if (!t.startsWith('ok:')) return out({ ok: false, why: t }, 429);
+  if (!t.startsWith('ok:')) { await charDrop(ct.rid); return out({ ok: false, why: t }, 429); }
   const id = Number(t.slice(3));
 
   try {
@@ -690,7 +734,7 @@ Deno.serve(async (req) => {
     });
     if (!r.ok) {
       console.log('gemini', r.status, (await r.text()).slice(0, 300));   // 사진·키는 찍지 않는다
-      await rpc('walson_art_done', { p_id: id, p_ok: false });
+      await rpc('walson_art_done', { p_id: id, p_ok: false }); await charDrop(ct.rid);
       return out({ ok: false, why: 'gemini', code: r.status }, 502);   // 402 = AI Studio 선불 크레딧 바닥
     }
     const j = await r.json();
@@ -698,17 +742,17 @@ Deno.serve(async (req) => {
     const pic = parts.map((p: any) => p.inlineData || p.inline_data).find((d: any) => d?.data);
     if (!pic) {
       console.log('noimage', JSON.stringify(j?.candidates?.[0]?.finishReason || j?.promptFeedback || '').slice(0, 200));
-      await rpc('walson_art_done', { p_id: id, p_ok: false });
+      await rpc('walson_art_done', { p_id: id, p_ok: false }); await charDrop(ct.rid);
       return out({ ok: false, why: 'noimage' }, 502);
     }
     await rpc('walson_art_done', { p_id: id, p_ok: true });
     if (b?.keepPhoto === true && b?.layout === 'char' && kind === 'photo') await keep(devOf(dog), 'photo', null, image, mime);   // 원본 사진 — 사진 고르기 화면에서 동의(기본 켬)했을 때만, 그 사진의 첫 그림 때
     if (outfit) await outfitCount(devOf(dog), outfit);   // 다 그려서 돌려줄 때만 센다(실패는 안 셈)
     await keep(devOf(dog), outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, outfit || (scene ? suit : null), pic.data, pic.mimeType || pic.mime_type || 'image/png');
-    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}) });
+    return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}), ...(ct.max ? { left: ct.left, max: ct.max } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));
-    await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {});
+    await rpc('walson_art_done', { p_id: id, p_ok: false }).catch(() => {}); await charDrop(ct.rid);
     return out({ ok: false, why: 'gemini' }, 502);
   }
 });
