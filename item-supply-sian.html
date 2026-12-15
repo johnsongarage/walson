@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>아지트 소품 공급표 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 아지트 소품 공급표 시안(2026-12-15 가르시아 "오픈 전 소품 얻는 방식 정리 — 의견부터" → "적은 산책도 하루 1개, 모델하우스 가구는 이정표로 · 두 달 치 이상 버티게 ·
+     카드 뽑기 기준" → "그렇게 해서 시안 페이지로 표 만들어줘"). 앱엔 아직 안 넣음 — 이 표를 보고 정한 뒤 azit-room.js need·reward-rules.js로 옮긴다.
+     소품 이름·그림은 azit-room.js ITEMS에서 읽고, 나누기(갈래·등급·테마·단계)는 이 화면 PLAN 한 곳. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg);
+    padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px)); word-break: keep-all; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 900; margin: 4px 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 30px 0 8px; }
+  h3 { font-size: 15px; font-weight: 800; margin: 16px 0 6px; }
+  p, li { font-size: 15px; line-height: 1.6; }
+  .note { font-size: 14px; color: var(--ink-soft); }
+  .card { background: var(--panel); border: 1px solid var(--line, #ccc); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .three .card b { display: block; font-size: 16px; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line, #ddd); vertical-align: middle; }
+  th { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+  .it { display: inline-flex; align-items: center; gap: 6px; margin: 3px 10px 3px 0; font-size: 14px; }
+  .it img { width: 34px; height: 34px; object-fit: contain; background: rgba(0,0,0,.04); border-radius: 8px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.06); margin-left: 2px; }
+  .t-night { background: #2b3366; color: #fff; } .t-rain { background: #9fc3e6; } .t-park { background: #b9e0b0; } .t-long { background: #f3d38a; }
+  .r0 { color: #6b6b6b; } .r1 { color: #2f6fb3; } .r2 { color: #b8860b; }
+  .calc { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; }
+  .calc label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .calc input[type=range] { width: 140px; }
+  .ok { color: #2e7d32; font-weight: 800; } .warn { color: #c0392b; font-weight: 800; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(0,0,0,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--hl, #f2b52f); }
+  .mono { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">시안 · 12/15 · 앱엔 아직 안 넣음</p>
+  <h1>아지트 소품 — 어떻게 받게 할까</h1>
+  <p>소품은 <b>세 갈래</b>로만 받아요. 어느 길이든 산책에서 나오고, 방 안 소품으로만 쓰여요(실물·공짜와 안 바꿈).</p>
+  <div class="three">
+    <div class="card"><b>① 산책 선물 상자</b>작은 소품 · 카드 세 장 중 하나<br><span class="note">잰 산책 하루 2상자 · 적은 산책 하루 1상자 · 합쳐 2상자까지. 새 소품은 그날 첫 상자만, 둘째 상자는 덤 카드</span></div>
+    <div class="card"><b>② 걸은 날 이정표</b>큰 가구(모델하우스 가구) · 세트로<br><span class="note">산책 횟수가 아니라 걸은 날로 셈(몰아서 못 채움). 별자리를 완성한 달엔 큰 가구 하나 더</span></div>
+    <div class="card"><b>③ 숨은 조건</b>이야기가 있는 특별 소품<br><span class="note">밤산책·응가·사진·공원·꾸준함 … 그대로. 몇 개는 보상표에 "?"로</span></div>
+  </div>
+
+  <h2>두 달 버티는지 — 계산기</h2>
+  <div class="calc">
+    <label>일주일에 걷는 날 <input type="range" id="dpw" min="1" max="7" value="4"> <span id="dpw-v" class="mono"></span>일</label>
+    <label>보는 기간 <input type="range" id="mon" min="1" max="6" value="2"> <span id="mon-v" class="mono"></span>달</label>
+  </div>
+  <div id="calc-out"></div>
+
+  <h2>① 산책 선물 상자 — 작은 소품</h2>
+  <div class="card">
+    <h3>카드 뽑기 규칙</h3>
+    <ul>
+      <li><b>언제</b> — 잰 산책 하루 2상자, 적은 산책 하루 1상자, 합쳐 하루 2상자까지. <b>그날 첫 상자 = 새 소품</b>, 둘째 상자 = 덤 카드.</li>
+      <li><b>무엇</b> — 아직 없는 소품 중에서만 세 장. 이미 가진 건 안 나옴. 고르지 않은 두 장은 주머니로 돌아감.</li>
+      <li><b>등급</b> — <span class="r0">보통 70%</span> · <span class="r1">귀함 25%</span> · <span class="r2">아주 귀함 5%</span>(반짝 카드). 세 장 중 한 장마다 따로 뽑음.</li>
+      <li><b>천장</b> — 일곱 상자 동안 귀함 이상이 한 장도 안 나오면 여덟째 상자엔 귀함 한 장이 꼭 끼어 있음.</li>
+      <li><b>산책이 패를 바꿈</b> — 그날 산책에 맞는 테마 소품이 세 장 중 한 장에 먼저 들어감(그 테마 소품이 남아 있을 때).
+        <span class="tag t-night">밤</span> 저녁 7시 이후 시작 · <span class="tag t-rain">비</span> 산책 끝 하늘 비·눈 · <span class="tag t-park">공원</span> 공원 들른 날 · <span class="tag t-long">긴 산책</span> 40분 넘게(귀함 확률 2배).</li>
+      <li><b>덤 카드</b> — 둘째 상자·소품이 다 떨어진 뒤. 줄어들지 않음: 간식 셋(우리 개가 방에서 먹는 장면 — 육포·고구마·멍푸치노), 오늘 하루 방 효과(꽃잎·비눗방울), 가진 소품 색 바꾸기 한 번.</li>
+      <li><b>새 소품이 들어오면</b> — 이 주머니에 더하기만 하면 됨(다 받은 사람에게도 다음 상자부터 나옴).</li>
+    </ul>
+  </div>
+  <div id="gift"></div>
+
+  <h2>② 걸은 날 이정표 — 큰 가구</h2>
+  <p class="note">앞쪽은 촘촘히, 뒤로 갈수록 성기게. 첫 단계는 첫 산책을 다녀온 날 바로. 마지막 줄들은 새로 들어올 가구 자리.</p>
+  <div id="mile"></div>
+  <div class="card"><b>별자리 완성(한 달 걸은 날 8일)</b> — 그 달 큰 가구 하나 더. 달마다 새 가구를 하나 받아 넣어야 끝이 없음(지금 비어 있음 — 첫 두 달은 아래 '남겨 둔 큰 가구'에서).</div>
+
+  <h2>③ 숨은 조건 — 특별 소품(그대로)</h2>
+  <p class="note"><b>?</b> 표시는 보상표에 조건을 숨기는 것(받고 나서 알게 됨).</p>
+  <div id="special"></div>
+
+  <h2>정리할 것 — 지금은 못 얻는 소품</h2>
+  <div id="fix"></div>
+</div>
+
+<script src="store.js?v=4"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
+<script src="site-config.js?v=20"></script>
+<script src="reward-rules.js?v=21"></script>
+<script src="showrooms-data.js?v=11"></script>
+<script src="azit-room.js?v=94"></script>
+<script>
+(function () {
+  var AZ = window.WalsonAzit, $ = function (id) { return document.getElementById(id); };
+  // ── 나누기(이 표 한 곳) ──
+  // 선물 상자: [id, 등급 0 보통 · 1 귀함 · 2 아주 귀함, 테마(night·rain·park·long, 없으면 '')]
+  var GIFT = [
+    ['water_bowl', 0, ''], ['bubble_visited', 0, ''], ['sign_snack', 0, ''], ['carrot', 0, ''], ['rope', 0, ''], ['board_refuse', 0, 'rain'],
+    ['mirror_wall', 0, ''], ['cactus', 0, 'park'], ['toy_chicken', 0, ''], ['ball_tennis', 0, 'park'], ['ball_watermelon', 0, ''], ['ball_pastel', 0, ''],
+    ['ball_spiky', 0, ''], ['food_box', 0, ''], ['record_player', 0, 'night'], ['house_kettle', 0, ''], ['house_pot', 0, ''], ['house_plates', 0, ''],
+    ['house_board', 0, ''], ['house_vase', 0, ''], ['house_fruit', 0, ''], ['house_shoes', 0, 'long'], ['house_bag', 0, 'long'], ['house_clock', 0, ''],
+    ['house_calendar', 0, ''], ['house_flowers', 0, 'park'], ['house_lavender', 0, 'park'], ['house_umbrella', 0, 'rain'], ['daisy', 0, 'park'], ['cafe_cup', 0, ''],
+    ['plant', 1, 'park'], ['cushion_yellow', 1, ''], ['cushion_blue', 1, ''], ['cushion_pink', 1, ''], ['table_small', 1, ''], ['shelf_cubby', 1, ''],
+    ['shelf_ladder', 1, ''], ['basket', 1, ''], ['hanging_plant', 1, 'park'], ['feeder_blue', 1, ''], ['grooming_basket', 1, ''], ['basket_wicker', 1, ''],
+    ['house_robot', 1, ''], ['house_blanket', 1, 'night'], ['house_tap', 1, 'park'], ['house_bed_flat', 1, 'night'], ['house_bed_fluffy', 1, 'night'],
+    ['donut_cushion', 1, 'night'], ['bubble_interior', 1, ''], ['rug', 1, ''], ['cushion_mint', 1, ''], ['cone_barricade', 1, 'rain'],
+    ['pet_stairs', 2, 'long'], ['panel_guestbook', 2, ''], ['balloons', 2, ''], ['pole', 2, 'long'], ['house_roof', 2, 'rain']
+  ];
+  // 이정표: [걸은 날, 이름, [id …]] — 같은 그림 둘(스피커·방석 의자)은 짝으로 한 번에
+  var MILES = [
+    [1, '첫 산책 선물', ['house']],
+    [2, '침실', ['house_bed_square']],
+    [3, '거실', ['house_sofa', 'house_coffee_table']],
+    [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']],
+    [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']],
+    [10, '수납', ['house_sideboard', 'house_cabinet']],
+    [12, '냉장고', ['house_fridge']],
+    [15, '주방', ['house_counter', 'house_hood']],
+    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']],
+    [21, '현관', ['house_bench', 'house_rug']],
+    [25, '큰 주방', ['house_lcounter']],
+    [30, '정원', ['house_bush', 'house_fence', 'house_stones']],
+    [40, '새 가구 자리', []], [50, '새 가구 자리', []], [60, '새 가구 자리', []]
+  ];
+  // 숨은 조건 중 보상표에 '?'로 숨길 것
+  var HIDE = ['neon_chihuahua', 'telescope', 'cart_bungeoppang', 'nosework_mat', 'stroller', 'trophy_poop'];
+  // 지금 못 얻는 소품 → 어떻게
+  var FIX = [
+    ['발도장(꺼짐)', ['card0', 'card1', 'sign_meetup'], '숨김 — 발도장을 다시 열 때까지(만난 사람 팻말은 친구 1명으로 옮겨도 됨)'],
+    ['발도장(꺼짐)', ['cone_barricade', 'daisy'], '선물 상자로(위 표에 넣음)'],
+    ['발도장(꺼짐)', ['parasol_set'], '공원 들르기 2곳으로(③)'],
+    ['가게 QR(제휴 가게 없음)', ['cafe_cup', 'cushion_mint'], '선물 상자로(위 표에 넣음)'],
+    ['가게 QR(제휴 가게 없음)', ['bed', 'stamp_regular'], '멍카페로 — 가게 방석 = 첫 판 끝내기 · 단골 스탬프 = 단골 모드 첫 판'],
+    ['키링(닫힘)', ['keyhook'], '숨김 — 키링 열 때'],
+    ['역할(서랍)', ['desk_boss', 'coffee_machine', 'kitchen_chef', 'hood_chef', 'kimchi_jar', 'kimchi_plate', 'laundry_basket', 'vacuum'], '숨김 — 역할을 서랍에서 꺼낼 때(커피 머신은 멍카페 5단계로 옮겨도 됨)'],
+    ['모델하우스 겹침', ['house_bed_round', 'house_doormat'], '처음 방에 이미 있음(둥근 침대·현관 매트) — 따로 안 줌']
+  ];
+  var KEEP = ['house_bed_round', 'house_doormat'];   // 이정표·선물에 안 넣는 모델하우스 소품(이미 처음 방에)
+  // ── 그리기 ──
+  function item(id) { return AZ.byId(AZ.ITEMS, id); }
+  function pic(id) { var it = item(id); if (!it) return '<span class="it">' + id + '?</span>'; var s = AZ.artSrc(it.spr || it.id) || '';
+    return '<span class="it">' + (s ? '<img loading="lazy" alt="" src="' + s + '">' : '') + it.name + '</span>'; }
+  function from(it) { var n = it.need || {}; return n.house ? '모델하우스' : n.walks ? '산책 ' + n.walks + '번' : n.stamps ? '발도장' : n.shop ? '가게 QR' : Object.keys(n).join('+') || '처음부터'; }
+  var TN = { night: '밤', rain: '비', park: '공원', long: '긴 산책' };
+  var RN = ['보통', '귀함', '아주 귀함'];
+  function giftTable() {
+    var h = '';
+    [0, 1, 2].forEach(function (r) {
+      var rows = GIFT.filter(function (g) { return g[1] === r; });
+      h += '<h3 class="r' + r + '">' + RN[r] + ' · ' + rows.length + '개</h3><table><tr><th>소품</th><th>테마</th><th>지금은</th></tr>';
+      rows.forEach(function (g) { var it = item(g[0]); h += '<tr><td>' + pic(g[0]) + '</td><td>' + (g[2] ? '<span class="tag t-' + g[2] + '">' + TN[g[2]] + '</span>' : '') + '</td><td class="note">' + (it ? from(it) : '') + '</td></tr>'; });
+      h += '</table>';
+    });
+    $('gift').innerHTML = '<p>선물 상자 주머니 <b>' + GIFT.length + '개</b> — 지금 산책 선물 37개 + 모델하우스 작은 소품 + 못 얻던 소품 몇 개.</p>' + h;
+  }
+  function mileTable() {
+    var h = '<table><tr><th>걸은 날</th><th>세트</th><th>가구</th></tr>';
+    MILES.forEach(function (m) { h += '<tr><td class="mono"><b>' + m[0] + '일</b></td><td>' + m[1] + '</td><td>' + (m[2].length ? m[2].map(pic).join('') : '<span class="note">새로 받을 가구</span>') + '</td></tr>'; });
+    var used = {}; MILES.forEach(function (m) { m[2].forEach(function (id) { used[id] = 1; }); }); GIFT.forEach(function (g) { used[g[0]] = 1; });
+    var left = AZ.ITEMS.filter(function (it) { return it.need && it.need.house && !used[it.id] && KEEP.indexOf(it.id) < 0 && !it.gone; });
+    h += '</table>' + (left.length ? '<p class="note">남겨 둔 큰 가구(별자리 완성 달 선물 후보): ' + left.map(function (it) { return pic(it.id); }).join('') + '</p>' : '');
+    $('mile').innerHTML = h;
+  }
+  function specialTable() {
+    var skip = {}; GIFT.forEach(function (g) { skip[g[0]] = 1; }); MILES.forEach(function (m) { m[2].forEach(function (id) { skip[id] = 1; }); });
+    FIX.forEach(function (f) { f[1].forEach(function (id) { skip[id] = 1; }); });
+    var rows = AZ.ITEMS.filter(function (it) {
+      if (it.gone || it.star || skip[it.id]) return false;
+      var k = Object.keys(it.need || {}); if (!k.length) return false;
+      return !(k.length === 1 && (k[0] === 'walks' || k[0] === 'house'));
+    });
+    var h = '<table><tr><th>소품</th><th>조건(지금 그대로)</th><th></th></tr>';
+    rows.forEach(function (it) { var how = AZ.howText ? AZ.howText(it.need, {}).how : JSON.stringify(it.need); h += '<tr><td>' + pic(it.id) + '</td><td class="note">' + how + '</td><td>' + (HIDE.indexOf(it.id) >= 0 ? '<b>?</b>' : '') + '</td></tr>'; });
+    $('special').innerHTML = h + '</table>';
+  }
+  function fixTable() {
+    var h = '<table><tr><th>지금</th><th>소품</th><th>어떻게</th></tr>';
+    FIX.forEach(function (f) { h += '<tr><td class="note">' + f[0] + '</td><td>' + f[1].map(pic).join('') + '</td><td>' + f[2] + '</td></tr>'; });
+    $('fix').innerHTML = h + '</table>';
+  }
+  // ── 버팀 계산(어림) — 걷는 날마다 새 소품 1개(첫 상자), 걸은 날 누적으로 이정표, 한 달 걸은 날 8일 넘으면 별자리 가구 1 ──
+  function calc() {
+    var dpw = +$('dpw').value, mon = +$('mon').value; $('dpw-v').textContent = dpw; $('mon-v').textContent = mon;
+    var days = Math.round(dpw * 30.4 * mon / 7), gifts = Math.min(GIFT.length, days), giftWeeks = Math.ceil(GIFT.length / dpw);
+    var stages = MILES.filter(function (m) { return m[2].length; }), got = stages.filter(function (m) { return m[0] <= days; }).length;
+    var lastReal = stages[stages.length - 1][0], mileWeeks = Math.ceil(lastReal / dpw);
+    var conMonths = dpw * 30.4 / 7 >= 8 ? mon : 0;
+    function line(label, a, b, okWeeks) {
+      var good = okWeeks >= mon * 4.35;
+      return '<tr><td>' + label + '</td><td class="mono">' + a + '</td><td><div class="bar"><i style="width:' + Math.min(100, b) + '%"></i></div></td><td class="' + (good ? 'ok' : 'warn') + '">' + (good ? '버팀' : '먼저 떨어짐') + ' · 약 ' + okWeeks + '주</td></tr>';
+    }
+    $('calc-out').innerHTML = '<div class="card"><p>' + mon + '달 동안 걸은 날 약 <b>' + days + '일</b></p><table><tr><th>갈래</th><th>받는 양</th><th>주머니 쓴 만큼</th><th>다 받는 때</th></tr>' +
+      line('① 선물 상자 새 소품', gifts + ' / ' + GIFT.length, gifts / GIFT.length * 100, giftWeeks) +
+      line('② 이정표 단계', got + ' / ' + stages.length, got / stages.length * 100, mileWeeks) +
+      '<tr><td>별자리 완성 가구</td><td class="mono">' + conMonths + '</td><td colspan="2" class="note">' + (conMonths ? '달마다 하나(새 가구를 달마다 넣어야 함)' : '한 달 걸은 날 8일이 안 돼서 없음') + '</td></tr>' +
+      '</table><p class="note">둘째 상자는 덤 카드라 셈에서 뺌 · 숨은 조건 소품은 산책 모양에 따라 띄엄띄엄(셈 밖)</p></div>';
+  }
+  $('dpw').addEventListener('input', calc); $('mon').addEventListener('input', calc);
+  giftTable(); mileTable(); specialTable(); fixTable(); calc();
+})();
+</script>
+</body>
+</html>
