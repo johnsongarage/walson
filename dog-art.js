@@ -498,7 +498,7 @@
     }
     pick.addEventListener('click', function () {
       if (st.busy || st.asking) return;
-      st.pickAsk = false;
+      st.pickAsk = !!(st.offDraw && !asked());   // 12/15 바로 그리기를 꺼 둔 동안은 사진을 고르면 바로 맡김
       guideThenFile();
     });
     gl.addEventListener('click', function () { if (window.WalsonPhotoGuide) WalsonPhotoGuide.open({ back: true }); });
@@ -563,8 +563,9 @@
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
       tx.appendChild(el('small', '', left <= 0 ? '세 번 다 그렸어요' : '그림은 모두 ' + triesMax() + '번 · ' + left + '번 남음'));
       if (admin()) tx.lastChild.textContent = '관리자 — 횟수 없음';
+      if (st.offDraw) { tx.firstChild.textContent = '맡길 사진 고르기'; tx.lastChild.textContent = '운영자가 하루 안에 그려 드려요 · 한 번'; }
       pick.appendChild(tx);
-      pick.hidden = left <= 0 && !st.busy;
+      pick.hidden = st.offDraw ? asked() || !!waitQ || st.asking : left <= 0 && !st.busy;
       pick.disabled = st.busy || st.asking;
       busy.hidden = !st.busy;
       busy.innerHTML = '';
@@ -585,9 +586,10 @@
       var m = st.paused ? errText({ why: 'paused' }) : st.err;
       if (!m && waitQ && !st.busy) m = '왈슨 공장에서 그리는 중이에요. 길면 하루 걸려요.';
       if (!m && !waitQ && !st.busy) { var bn = backNote(); if (bn && bn.k === 'char') m = backText(bn.why, 'char'); }   // 12/15 운영자가 돌려보낸 이유   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
+      if (!m && st.offDraw && asked() && !waitQ && !st.busy) m = st.cands.length ? '사진 맡기기는 한 번이에요. 받은 그림 중에서 골라 주세요.' : '사진 맡기기는 한 번이에요.';
       if (!m && left <= 0 && !st.busy && !canAsk) m = st.cands.length ? '세 번 다 그렸어요. 받은 그림 중에서 골라 주세요.' : '세 번 다 그렸어요.';
       msg.textContent = m;
-      var showAsk = canAsk && !st.busy && !st.paused && (st.full ? !!st.photo : left <= 0);
+      var showAsk = !st.offDraw && canAsk && !st.busy && !st.paused && (st.full ? !!st.photo : left <= 0);
       ask.hidden = !showAsk; askNote.hidden = !showAsk;
       ask.disabled = st.asking;
       ask.textContent = st.asking ? '맡기는 중…' : st.full ? '사진 맡겨 두기' : '마음에 드는 게 없어요 — 사진 맡겨 두기';

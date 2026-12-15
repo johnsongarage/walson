@@ -689,6 +689,24 @@
   .dogs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .dogs .dgrp { grid-column: 1 / -1; font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 6px 0 0; }
   .dogs .dgrp:first-child { margin-top: 0; }
+  #dog-photo > .dgrp { font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 0 0 6px; }
+  #dog-photo + .dogart:not([hidden]) { margin-top: 8px; }
+  #dog-photo:not(:empty) { margin-bottom: 12px; }
+  .dogs.arts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dogs.arts .pic { height: 64px; }
+  .dogs.arts img { max-width: 100%; object-fit: contain; }
+  .dogpick { position: relative; }
+  .dogpick .tag { display: block; font-size: 13px; font-weight: 800; color: var(--hl-ink, var(--ink)); }
+  .dogs.arts .dogpick .tag { position: absolute; top: 3px; left: 3px; background: var(--panel); border: 1px solid var(--line); padding: 0 4px; font-size: 12px; }
+  .dogpick.add { border-style: dashed; color: var(--ink-soft); }
+  .dogpick.add .plus { font-size: 30px; font-weight: 300; align-items: center; color: var(--ink-soft); }
+  .dogpick small { display: block; font-size: 13px; color: var(--ink-soft); }
+  .dogpick.bal { grid-column: span 2; display: flex; flex-direction: column; align-items: center; cursor: default; }
+  .dogpick.bal .bal-main { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; width: 100%; }
+  .bal-dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+  .bal-dots button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
+  .bal-dots button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--hl); }
+  .dogs .dog-link { grid-column: 1 / -1; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
   .dogpick { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 2px solid var(--line); padding: 5px 3px 4px; text-align: center; cursor: pointer; line-height: 1.3; word-break: keep-all; }
   .dogpick[aria-pressed="true"] { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--hl); }
   /* 우리 개 = 워킹패스 사진 도트(11/24) — 강아지 고르기 맨 위 한 줄 */
@@ -1262,7 +1280,7 @@
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=23"></script>
+<script src="dog-art.js?v=24"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
@@ -5072,6 +5090,7 @@
   }
   // 고르면 바로 방에(11/24 가르시아 "고르면 즉각 방에 변경되게" — 전엔 저장만 하고 방 모습(cur)을 다시 만들지 않아서, 다른 방에 다녀와야 바뀌었다)
   function dogPicker() {
+    if (SOFT && !DRAWER && !AZ.adminOn()) { dogTab(); return; }   // 12/15 새 강아지 탭 — 서랍 보기·관리자 모드는 예전 전체 목록
     var t = $('dogs'); t.innerHTML = '';
     var kst = editKid !== 'main' && kidOf(editKid) ? kidSt(editKid) : null;   // 같이 사는 아이를 고른 동안(12/03)
     // 12/08 가르시아 "동작생성이 된 견종만 … 선택영역에서 따로 그룹으로" — 카툰 시험에선 움직이는 강아지 · 카툰 견종 · 아직 도트 셋으로 묶음.
@@ -5110,6 +5129,105 @@
     else if (photoMsg === 'model') m.textContent = '강아지 찾는 모델을 받아 오지 못했어요.' + kept + ' 인터넷이 될 때 다시 눌러 주세요.';
     if (link) { var a = el('a', '', link[1]); a.href = link[0]; m.appendChild(document.createTextNode(' ')); m.appendChild(a); }
     m.hidden = !m.textContent;
+  }
+  // 12/15 가르시아 "아지트 강아지 탭 시안" → "아이도 그림 다 고르게, 풍선 여섯, 꺼지면 맡기기로 앱에 넣어줘 · 견종 바꿔서 목록에서 사라지면 확인 알림"
+  //   (시안 azit-dogtab-sian.html): ① 사진으로 그린 ○○ — 이 휴대폰이 받은 그림 모두(대표·같이 사는 아이 누구나) + [사진으로 그리기 · N번 남음]
+  //   (바로 그리기를 꺼 둔 동안은 [사진 맡겨 두기]) ② 기본 강아지 — 워킹패스 견종 강아지 · 쓰던 강아지(견종과 다르면, 떠나면 목록에서 사라져서 물어봄) · 풍선 강아지 여섯 색.
+  //   견종을 바꾸는 건 워킹패스에서. 모든 견종 목록은 서랍 보기·관리자 모드에만
+  function dogTab() {
+    var t = $('dogs'), box = $('dog-photo'); t.innerHTML = ''; box.innerHTML = '';
+    $('dog-note').textContent = ''; $('dog-note').hidden = true; $('dog-msg').hidden = true;
+    var kst = editKid !== 'main' && kidOf(editKid) ? kidSt(editKid) : null, kk = kst ? kidOf(editKid) : null;
+    var nm = kst ? kidName(editKid) : (myName || '우리 개');
+    var hasArt = kst ? kst.png || '' : (state.photoDog && state.photoDog.art ? state.photoDog.png : '');
+    var artNow = kst ? (kst.art && kst.png ? kst.png : '') : (usingPhoto() && state.photoDog.art ? state.photoDog.png : '');
+    var curDog = artNow ? null : (kst ? kst.dog : (usingPhoto() ? null : state.dog));
+    var prof = (kst ? kk.prof : profile) || {};
+    var breedDog = AZ.dogFromBreed(prof.breed || '') || null;
+    var isBal = function (id) { return /^balloon/.test(id || ''); };
+    var lastDog = kst ? kst.dog : state.dog;   // 그림을 쓰는 동안에도 고르기 전 강아지는 남아 있다(단짝 휴대폰용 닮은 강아지)
+    var kept = lastDog && lastDog !== breedDog && !isBal(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
+    function leave(next) {
+      if (!kept || next === kept || curDog !== kept) return true;
+      var d = AZ.byId(AZ.DOGS, kept);
+      return confirm('지금 강아지(' + (d ? d.breed : '쓰던 강아지') + ')는 바꾸면 목록에서 사라져요. 바꿀까요?');
+    }
+    function pickDog(id) {
+      if (id === curDog) return;
+      if (!leave(id)) return;
+      if (kst) { kst.dog = id; kst.art = false; save(); refreshModel(); ui(); return; }
+      pickSeq++; state.dog = id; state.dogAuto = false; state.dogPhoto = false; photoMsg = ''; save(); refreshModel(); ui();
+    }
+    function pickArt(c) {
+      if (c.px === artNow) return;
+      if (!leave(null)) return;
+      if (kst) { kst.png = c.px; kst.art = true; save(); if (kk) kidArt(kk); refreshModel(); ui(); return; }
+      if (c.mine) { pickPhotoDog(); return; }   // 지금 그림(받은 그림 목록에 없는 예전 것)
+      applyArt(c, true);
+    }
+    // ① 사진으로 그린 ○○
+    var got = window.WalsonDogArt ? WalsonDogArt.gotList() : [];
+    if (hasArt && !got.some(function (c) { return c.px === hasArt; })) got.unshift({ px: hasArt, hi: hasArt, mine: true });
+    var canAdd = artOK && window.WalsonDogArt;
+    if (got.length || canAdd) {
+      box.appendChild(el('div', 'dgrp', '사진으로 그린 ' + nm));
+      var g = el('div', 'dogs arts');
+      got.forEach(function (c) {
+        var b = el('button', 'dogpick'); b.type = 'button';
+        b.setAttribute('aria-pressed', c.px === artNow ? 'true' : 'false');
+        b.setAttribute('aria-label', '사진으로 그린 그림' + (c.ask ? '(맡긴 사진)' : ''));
+        var pic = el('div', 'pic'), im = document.createElement('img'); im.alt = ''; im.src = c.hi || c.px; im.loading = 'lazy'; pic.appendChild(im); b.appendChild(pic);
+        if (c.ask) b.appendChild(el('span', 'tag', '맡김'));
+        b.addEventListener('click', function () { pickArt(c); });
+        g.appendChild(b);
+      });
+      if (canAdd) {
+        var off = artPing && (artPing.off || []).some(function (x) { return x === 'char' || x === 'all'; }) && qKinds.indexOf('char') >= 0;
+        var wait = WalsonDogArt.pending().char, left = WalsonDogArt.triesLeft();
+        var a = el('button', 'dogpick add'); a.type = 'button';
+        a.appendChild(el('div', 'pic plus', '+'));
+        a.appendChild(document.createTextNode(wait ? '그리는 중' : off || left <= 0 ? '사진 맡겨 두기' : '사진으로 그리기'));
+        a.appendChild(el('small', '', wait ? '하루 안에 와요' : off ? '하루 안에 와요' : left <= 0 ? '세 번 다 그렸어요' : left + '번 남음'));
+        a.addEventListener('click', openArt);
+        g.appendChild(a);
+      }
+      box.appendChild(g);
+      if (!kst && artNow) motionRow(box);
+    }
+    // ② 기본 강아지
+    t.appendChild(el('div', 'dgrp', '기본 강아지'));
+    function card(id, tag) {
+      var d = AZ.byId(AZ.DOGS, id); if (!d) return;
+      var b = el('button', 'dogpick'); b.type = 'button';
+      b.setAttribute('aria-pressed', curDog === id ? 'true' : 'false');
+      var pic = el('div', 'pic'); pic.appendChild(dogThumb(id)); b.appendChild(pic);
+      b.appendChild(document.createTextNode(d.breed));
+      if (tag) b.appendChild(el('span', 'tag', tag));
+      b.addEventListener('click', function () { pickDog(id); });
+      t.appendChild(b);
+    }
+    if (breedDog) card(breedDog);
+    if (kept) card(kept, '쓰던 강아지');
+    var balNow = isBal(curDog) ? curDog : 'balloon';
+    var bal = el('div', 'dogpick bal'); bal.setAttribute('aria-pressed', isBal(curDog) ? 'true' : 'false');
+    var bb = el('button', 'bal-main'); bb.type = 'button';
+    var bp = el('div', 'pic'); bp.appendChild(dogThumb(balNow)); bb.appendChild(bp);
+    bb.appendChild(document.createTextNode('풍선 강아지'));
+    bb.addEventListener('click', function () { pickDog(balNow); });
+    bal.appendChild(bb);
+    var dots = el('div', 'bal-dots');
+    (AZ.BALLOON_COLORS || []).forEach(function (c) {
+      var x = el('button'); x.type = 'button'; x.style.background = c[2];
+      x.setAttribute('aria-label', '풍선 강아지 ' + c[1]); x.title = c[1];
+      x.setAttribute('aria-pressed', curDog === c[0] ? 'true' : 'false');
+      x.addEventListener('click', function () { pickDog(c[0]); });
+      dots.appendChild(x);
+    });
+    bal.appendChild(dots);
+    t.appendChild(bal);
+    var ln = el('a', 'dog-link', breedDog ? '견종이 다르면 워킹패스에서 바꿔요 ›' : '견종은 워킹패스에서 적어요 ›');
+    ln.href = 'my-card.html' + (kst ? '?dog=' + encodeURIComponent(editKid) : '') + '#dog-edit';
+    t.appendChild(ln);
   }
   function kidPhotoButton(st) {   // 같이 사는 아이 — 사진으로 그린 캐릭터(아이당 한 장, 다시 그리기 가능)
     var box = $('dog-photo'); box.innerHTML = '';
