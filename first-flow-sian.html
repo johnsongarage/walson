@@ -121,6 +121,22 @@
   .az-line { min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; color: var(--soft); line-height: 1.45; }
   .cta { display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; margin-top: 6px; transform: translateY(160%); transition: transform .5s cubic-bezier(.2,.9,.25,1.05); }
   .cta.on { transform: none; }
+  .btn[hidden] { display: none; }
+  .cta .tlink { grid-column: 1 / -1; border: 0; background: none; padding: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--soft); cursor: pointer; }
+  .cta.solo { grid-template-columns: 1fr; }
+  .sheet { z-index: 35; }
+  .floaty img { animation: floaty 1.6s ease-in-out infinite; }
+  #room .adog.floaty img { animation: floaty 1.6s ease-in-out infinite; }
+  #room .adog.floaty.flip img { animation: floatyf 1.6s ease-in-out infinite; }
+  @keyframes floaty { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9%) rotate(2deg); } }
+  @keyframes floatyf { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-2deg); } 50% { transform: scaleX(-1) translateY(-9%) rotate(2deg); } }
+  #room .adog.popin img { animation: popin .6s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes popin { 0% { transform: scale(.1); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  #room .boom { position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 96; }
+  #room .boom b { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: 64px; font-weight: 900; color: #2c2018; -webkit-text-stroke: 2px #fffaf0; animation: boomT .8s ease-out forwards; white-space: nowrap; }
+  #room .boom i { position: absolute; left: 0; top: 0; width: 26px; height: 18px; border-radius: 50%; background: #fdfbf6; border: 3px solid #6b5a4a; animation: boomP .75s cubic-bezier(.2,.7,.3,1) forwards; }
+  @keyframes boomT { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(1); opacity: 0; } }
+  @keyframes boomP { 0% { transform: translate(-50%, -50%); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); opacity: 0; } }
   .btn { display: flex; align-items: center; justify-content: center; min-height: 58px; border-radius: 16px; border: 2px solid var(--line); background: #fffaf0; font-size: 17px; font-weight: 800; cursor: pointer; transition: transform .08s, box-shadow .08s; box-shadow: 0 3px 0 var(--line); text-decoration: none; color: var(--ink); }
   .btn.main { background: var(--hl); }
   .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
@@ -197,11 +213,6 @@
       <div class="hook" id="hook"><div class="bn">WALSON</div><h1 id="hookH"></h1></div>
       <div class="sdog" id="sdog" hidden><img alt=""></div>
       <div class="bub" id="sbub"></div>
-      <div class="sheet" id="sheet">
-        <h2>누구랑 걸어요?</h2>
-        <div class="breeds" id="breeds"></div>
-        <small>하나만 골라요 · 이름은 나중에</small>
-      </div>
     </section>
     <!-- ② 아지트 -->
     <section class="scr" id="s-azit" aria-label="우리 개 아지트">
@@ -211,7 +222,7 @@
       <svg class="hand" id="hand" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 26V10a3 3 0 0 1 6 0v12l1-1a3 3 0 0 1 5 1 3 3 0 0 1 5 1 3 3 0 0 1 5 2v8c0 6-4 11-10 11h-3c-4 0-7-2-9-5l-6-9a3 3 0 0 1 4-4z" fill="#fff" stroke="#2c2018" stroke-width="2.4" stroke-linejoin="round"/></svg>
       <div class="az-bottom">
         <div class="az-line" id="azLine">빈자리는 산책하면 채워져요</div>
-        <div class="cta" id="cta"><button class="btn main" id="goWalk" type="button">산책 나가기</button><button class="btn" id="goTour" type="button">왈슨 둘러보기</button></div>
+        <div class="cta" id="cta"><button class="btn main" id="goWalk" type="button">산책 나가기</button><button class="btn" id="goReg" type="button">우리 개 등록</button><button class="tlink" id="goTour" type="button">왈슨 더 둘러보기 ›</button></div>
       </div>
     </section>
     <!-- ③ 산책(흉내) -->
@@ -226,15 +237,20 @@
       <header><b>산책하면 생기는 것들</b><span>옆으로 넘겨 봐요</span></header>
       <div class="cards" id="cards"></div>
       <div class="dots" id="dots"></div>
-      <div class="tour-cta"><button class="btn main" id="tourWalk" type="button" style="width:100%">첫 산책 나가기</button></div>
+      <div class="tour-cta cta on"><button class="btn main" id="tourWalk" type="button">산책 나가기</button><button class="btn" id="tourReg" type="button">우리 개 등록</button></div>
     </section>
+    <div class="sheet" id="sheet">
+      <h2 id="sheetH">우리 개는 누구예요?</h2>
+      <div class="breeds" id="breeds"></div>
+      <small id="sheetS">하나만 골라요 · 이름은 나중에</small>
+    </div>
     <div class="endcard" id="endcard"><div><b>이게 왈슨이에요</b><p>산책할수록 우리 개 집이 채워져요.<br>오늘 걸은 날은 밤하늘에 별로도 남아요.</p><button class="btn" id="again" type="button" style="width:100%">처음부터 다시 보기</button></div></div>
   </div>
 
   <div class="side">
     <div class="box">
       <h2>처음 1분 — 길에서 우리 개 집으로</h2>
-      <p>링크를 받자마자 별자리 대신 산책 길이 숑숑 만들어지고, 견종 하나만 고르면 우리 개가 길 안쪽으로 걸어가 빈 아지트에 들어가요. 거기서 놀다가 우리 개가 문 앞에서 조르면 [산책 나가기] / [왈슨 둘러보기].</p>
+      <p>링크를 받자마자 별자리 대신 산책 길이 숑숑 만들어지고, 아무것도 묻지 않고 풍선개가 길 안쪽 빈 아지트로 안내해요. 투어가 끝나면 [산책 나가기] / [우리 개 등록] — 어느 쪽이든 등록하는 순간 풍선개가 펑 하고 우리 개가 나와요.</p>
       <div class="row"><button type="button" id="restart">처음부터</button><button type="button" data-jump="azit">아지트부터</button><button type="button" data-jump="tour">둘러보기</button></div>
     </div>
     <div class="box">
@@ -245,18 +261,19 @@
       <h2>흐름</h2>
       <ol>
         <li>길이 먼 건물부터 숑숑 → 나무 톡 → 화단 → 가로등·길 끝 빛 (약 2.6초) + "산책만 했는데 풀옵션이 됐다"</li>
-        <li>누구랑 걸어요? — 견종 하나만(이름은 나중에)</li>
-        <li>우리 개가 길에 톡 → 길 끝으로 걸어감 → 길 안쪽으로 들어가듯 넘어감</li>
-        <li>빈 아지트 — 문으로 들어옴. 밥그릇·방석·공·뼈다귀·창문을 누르면 놀고, 흐릿한 빈자리는 산책으로 생길 가구</li>
-        <li>세 번 놀거나 20초 지나면 우리 개가 문 앞에서 "산책 가자!" → [산책 나가기] · [왈슨 둘러보기]</li>
-        <li>산책을 끝내면 선물 상자 → 빈자리 하나가 진짜 가구로</li>
+        <li>풍선개가 길에 뿅 — "왈슨 구경시켜 줄게" → 둥실 떠서 길 끝으로 → 길 안쪽으로 들어가듯 넘어감 (아무것도 안 물음)</li>
+        <li>빈 아지트 투어 — 밥그릇·방석·공·뼈다귀·창문을 누르면 풍선개가 소개, 흐릿한 빈자리는 산책으로 생길 가구</li>
+        <li>세 번 보거나 20초 지나면 문 앞에서 "산책 가 볼래?" → [산책 나가기] · [우리 개 등록] · 왈슨 더 둘러보기</li>
+        <li>등록 먼저: 견종 하나 → 풍선개 펑 → 우리 개 → [첫 산책 나가기]</li>
+        <li>산책 먼저: 산책 끝 "누구랑 걸었어요?" → 펑 → 우리 개 → 선물 상자 → 빈자리 하나가 진짜 가구로</li>
       </ol>
     </div>
     <div class="box">
       <h2>정할 것</h2>
       <ul>
         <li>둘러보기 카드에 키링·별자리 비추기(빔)는 '준비 중'으로만 — 아직 열리지 않은 것을 약속처럼 보이지 않게</li>
-        <li>이름은 언제 물을까 — 첫 산책 끝(별이 뜰 때)이 자연스러움</li>
+        <li>이름은 언제 물을까 — 등록(견종) 바로 뒤, 아니면 첫 산책 끝</li>
+        <li>등록도 산책도 안 하고 나간 사람 — 산책 탭 길 위에 풍선개를 그대로(누르면 등록)</li>
         <li>지금 앱의 첫 별 화면(밤하늘)은 첫 산책 끝으로 옮길지</li>
         <li>멍카페는 산책 없이 할 수 있는 놀이터로만</li>
       </ul>
@@ -271,7 +288,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var phone = $('phone'), sStreet = $('s-street'), cam = $('cam');
   var BREEDS = [['포메', 'pom'], ['말티즈', 'maltese'], ['푸들', 'poodle'], ['비숑', 'bichon'], ['치와와', 'chihuahua'], ['시츄', 'shihtzu'], ['웰시코기', 'corgi'], ['진돗개', 'jindo'], ['골든', 'golden'], ['닥스훈트', 'dachs']];
-  var dog = 'pom', tod = (function () { var h = new Date().getHours(); return h >= 19 || h < 6 ? 'night' : h >= 16 ? 'dusk' : 'day'; })();
+  var dog = 'balloon', tod = (function () { var h = new Date().getHours(); return h >= 19 || h < 6 ? 'night' : h >= 16 ? 'dusk' : 'day'; })();
   var timers = [];
   function later(fn, ms) { var t = setTimeout(fn, REDUCE ? Math.min(ms, 300) : ms); timers.push(t); return t; }
   function clearAll() { timers.forEach(clearTimeout); timers = []; }
@@ -279,6 +296,7 @@
   function dex(b) { return 'icons/soft/dex/' + b + '.webp'; }
   function pose(b, k) { return 'icons/soft/' + b + '/pose9/' + k + '.webp'; }
   function walkF(b, n) { return 'icons/soft/' + b + '/walk6/' + n + '.webp'; }
+  function isB() { return dog === 'balloon'; }   // 풍선개 — 걷는 그림 없이 둥실 떠서 다님(icons/soft/dex/balloon · icons/soft/balloon/pose9)
   function preload(list) { list.forEach(function (s) { var im = new Image(); im.src = s; }); }
 
   // 첫마디 — site-config.js promo
@@ -340,43 +358,53 @@
   }
   function streetPlay() {
     sStreet.className = 'scr on pre ' + tod; phone.className = 'phone ' + tod;
-    $('hook').classList.remove('on'); $('sheet').classList.remove('on'); $('sdog').hidden = true; $('sbub').classList.remove('on');
+    $('hook').classList.remove('on'); $('sheet').classList.remove('on'); $('sdog').hidden = true; $('sbub').classList.remove('on'); dog = 'balloon';
     build().then(function () {
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         sStreet.classList.add('go'); sStreet.classList.remove('pre');
         later(function () { $('hook').classList.add('on'); }, 1700);
-        later(function () { sStreet.classList.remove('go'); sStreet.classList.add('idle'); $('sheet').classList.add('on'); }, 2700);
+        later(function () { sStreet.classList.remove('go'); sStreet.classList.add('idle'); guide(); }, 2700);
       }); });
     });
   }
   // 견종 판
   BREEDS.forEach(function (b) {
     var bt = document.createElement('button'); bt.type = 'button'; bt.innerHTML = '<img alt="" src="' + dex(b[1]) + '">' + b[0];
-    bt.onclick = function () { pick(b[1]); }; $('breeds').appendChild(bt);
+    bt.onclick = function () { picked(b[1]); }; $('breeds').appendChild(bt);
   });
   function bubAt(el, text, x, y) { el.textContent = text; el.style.left = x + 'px'; el.style.top = y + 'px'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
-  function pick(b) {
-    dog = b; preload([walkF(b, 0), walkF(b, 1), walkF(b, 2), walkF(b, 3), walkF(b, 4), walkF(b, 5), pose(b, 'stand'), pose(b, 'beg'), pose(b, 'lie'), pose(b, 'bow'), pose(b, 'sniff'), 'sian-ref/first-flow/room.webp?v=1']);
-    $('sheet').classList.remove('on'); $('hook').classList.remove('on');
-    var sd = $('sdog'), im = sd.querySelector('img'); im.src = dex(b); sd.hidden = false;
+  // 길 위 풍선개 — 아무것도 묻지 않고 "구경시켜 줄게"
+  function guide() {
+    preload([dex('balloon'), pose('balloon', 'stand'), pose('balloon', 'beg'), pose('balloon', 'lie'), pose('balloon', 'bow'), pose('balloon', 'sniff'), 'sian-ref/first-flow/room.webp?v=1']);
+    var sd = $('sdog'), im = sd.querySelector('img'); im.src = dex('balloon'); sd.hidden = false;
     sd.style.transition = 'none'; sd.style.left = '50%'; sd.style.bottom = '150px'; sd.style.height = '170px'; sd.style.transform = 'translateX(-50%)';
-    sd.classList.remove('pop'); void sd.offsetWidth; sd.classList.add('pop');
+    sd.classList.remove('pop', 'floaty'); void sd.offsetWidth; sd.classList.add('pop');
+    later(function () { sd.classList.remove('pop'); sd.classList.add('floaty'); }, 600);
     var r = sd.getBoundingClientRect(), pr = phone.getBoundingClientRect();
-    later(function () { bubAt($('sbub'), '멍! 같이 가자', r.left - pr.left + r.width / 2, r.top - pr.top - 8); }, 450);
-    later(function () { $('sbub').classList.remove('on'); walkAway(); }, 1900);
+    later(function () { bubAt($('sbub'), '안녕! 왈슨 구경시켜 줄게', r.left - pr.left + r.width / 2, r.top - pr.top - 8); }, 500);
+    later(function () { $('sbub').classList.remove('on'); $('hook').classList.remove('on'); walkAway(); }, 2600);
+  }
+  // 견종 판 — 등록(아지트·둘러보기 끝) 또는 산책 끝 "누구랑 걸었어요?"
+  var sheetCb = null;
+  function ask(title, cb) { $('sheetH').textContent = title; sheetCb = cb; $('sheet').classList.add('on'); }
+  function picked(b) {
+    $('sheet').classList.remove('on');
+    preload([walkF(b, 0), walkF(b, 1), walkF(b, 2), walkF(b, 3), walkF(b, 4), walkF(b, 5), dex(b), pose(b, 'stand'), pose(b, 'beg'), pose(b, 'lie'), pose(b, 'bow'), pose(b, 'sniff')]);
+    var cb = sheetCb; sheetCb = null; if (cb) cb(b);
   }
   function walkAway() {   // 길 끝으로 걸어감 — 옆모습 걷기 6컷, 멀어질수록 작게
-    var sd = $('sdog'), im = sd.querySelector('img'), f = 0, end = px(640, 1300), t0 = performance.now(), dur = 2100;
+    var sd = $('sdog'), im = sd.querySelector('img'), f = 0, end = px(640, 1300), t0 = performance.now(), dur = 2400;
     var x0 = phone.clientWidth / 2, b0 = 150, h0 = 150;
     var flip = end[0] < x0;
-    im.style.transform = flip ? 'scaleX(-1)' : '';
-    var tick = setInterval(function () { f = (f + 1) % 6; im.src = walkF(dog, f); }, 110); timers.push(tick);
+    sd.style.transform = 'translateX(-50%)' + (flip ? ' scaleX(-1)' : '');
+    im.src = isB() ? pose(dog, 'stand') : walkF(dog, 0);   // 풍선개는 선 채로 둥실
+    var tick = setInterval(function () { if (isB()) return; f = (f + 1) % 6; im.src = walkF(dog, f); }, 110); timers.push(tick);
     sd.style.transition = 'none';
     (function step(now) {
       var k = Math.min(1, (now - t0) / dur), e = k * (2 - k);
       var x = x0 + (end[0] - x0) * e, by = b0 + ((phone.clientHeight - end[1]) - b0) * e, h = h0 * (1 - .8 * e);
       sd.style.left = x + 'px'; sd.style.bottom = by + 'px'; sd.style.height = h + 'px';
-      if (k < 1) requestAnimationFrame(step); else { clearInterval(tick); im.style.transform = ''; into(); }
+      if (k < 1) requestAnimationFrame(step); else { clearInterval(tick); sd.style.transform = 'translateX(-50%)'; into(); }
     })(t0);
   }
   function into() {   // 길 안쪽으로 다가가듯 → 아지트
@@ -393,12 +421,12 @@
   }
   // 누르는 곳(방 그림 점) — 밥그릇·방석·공·뼈다귀·창문·문
   var HOT = {
-    bowl: { box: [365, 470, 470, 560], at: [470, 600], pose: 'beg', say: '냠냠, 오늘도 맛있다', flip: true },
-    bed: { box: [560, 405, 690, 495], at: [625, 520], pose: 'lie', say: '여기가 내 자리야' },
-    ball: { box: [755, 670, 840, 740], at: [745, 735], pose: 'bow', say: '공 던져 줘!', hop: true },
-    bone: { box: [640, 690, 720, 750], at: [615, 750], pose: 'lie', say: '질겅질겅' },
-    win: { box: [870, 170, 1110, 450], at: [880, 560], pose: 'sniff', say: '밖에 나가고 싶다…' },
-    door: { box: [185, 370, 305, 610], at: [330, 640], pose: 'beg', say: '산책 가자!' }
+    bowl: { box: [365, 470, 470, 560], at: [470, 600], pose: 'beg', say: '냠냠, 오늘도 맛있다', bsay: '여긴 밥 먹는 자리!', flip: true },
+    bed: { box: [560, 405, 690, 495], at: [625, 520], pose: 'lie', say: '여기가 내 자리야', bsay: '푹신한 방석도 있어' },
+    ball: { box: [755, 670, 840, 740], at: [745, 735], pose: 'bow', say: '공 던져 줘!', bsay: '공놀이도 돼!', hop: true },
+    bone: { box: [640, 690, 720, 750], at: [615, 750], pose: 'lie', say: '질겅질겅', bsay: '뼈다귀 질겅질겅' },
+    win: { box: [870, 170, 1110, 450], at: [880, 560], pose: 'sniff', say: '밖에 나가고 싶다…', bsay: '밤엔 별이 보여' },
+    door: { box: [185, 370, 305, 610], at: [330, 640], pose: 'beg', say: '산책 가자!', bsay: '산책 가 볼래?' }
   };
   // 빈자리 — 산책하면 생기는 가구(walk 선물 소품, 흐리게) · 끝에 하나가 진짜로
   var GHOSTS = [
@@ -423,9 +451,10 @@
   function walkTo(to, cb) {
     if (moving) { cancelAnimationFrame(moving.raf); clearInterval(moving.tick); }
     var from = dpos.slice(), d = Math.hypot(to[0] - from[0], to[1] - from[1]), dur = Math.max(250, d / 260 * 1000), t0 = performance.now(), f = 0;
-    adog.classList.toggle('flip', to[0] < from[0]); setPose('walk'); aim.src = walkF(dog, 0);
+    adog.classList.toggle('flip', to[0] < from[0]);
+    if (isB()) setPose('stand'); else { setPose('walk'); aim.src = walkF(dog, 0); }
     if (rbub) rbub.classList.remove('on');
-    var tick = setInterval(function () { f = (f + 1) % 6; aim.src = walkF(dog, f); }, 110);
+    var tick = setInterval(function () { if (isB()) return; f = (f + 1) % 6; aim.src = walkF(dog, f); }, 110);
     moving = { tick: tick };
     (function step(now) {
       var k = Math.min(1, (now - t0) / dur);
@@ -437,7 +466,7 @@
   function react(key) {
     var h = HOT[key]; hideHand();
     walkTo(h.at, function () {
-      adog.classList.toggle('flip', !!h.flip); setPose(h.pose); say(h.say);
+      adog.classList.toggle('flip', !!h.flip); setPose(h.pose); say(isB() ? h.bsay : h.say);
       if (h.hop) { adog.classList.remove('hop'); void adog.offsetWidth; adog.classList.add('hop'); }
       if (key === 'door') return;
       played++; if (played >= 3) later(beg, 2300);
@@ -447,10 +476,10 @@
     if ($('cta').classList.contains('on')) return;
     clearTimeout(azTimer);
     walkTo(HOT.door.at, function () {
-      adog.classList.add('flip'); setPose('beg'); say('산책 가자!', 6000);
+      adog.classList.add('flip'); setPose('beg'); say(isB() ? '산책 가 볼래?' : '산책 가자!', 6000);
       adog.classList.remove('hop'); void adog.offsetWidth; adog.classList.add('hop');
       $('azLine').textContent = '걸을수록 이 방이 채워져요';
-      $('cta').classList.add('on'); $('goWalk').classList.add('glow');
+      ctaShow();
     });
   }
   var hand = $('hand');
@@ -459,6 +488,24 @@
     hand.style.left = (x - 8) + 'px'; hand.style.top = (y - 6) + 'px'; hand.classList.add('on');
   }
   function hideHand() { hand.classList.remove('on'); }
+  function ctaShow() {
+    $('goReg').hidden = !isB(); $('cta').classList.toggle('solo', !isB());
+    $('goWalk').textContent = isB() ? '산책 나가기' : '첫 산책 나가기';
+    $('cta').classList.add('on'); $('goWalk').classList.add('glow');
+  }
+  // 풍선개 펑 → 그 자리에 우리 개
+  function pop(b, cb) {
+    var bm = document.createElement('div'); bm.className = 'boom'; bm.style.left = dpos[0] + 'px'; bm.style.top = (dpos[1] - 70) + 'px';
+    var html = '<b>펑!</b>';
+    for (var k = 0; k < 9; k++) { var a = k / 9 * 6.28 + Math.random() * .4, d = 120 + Math.random() * 80; html += '<i style="--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d) + 'px;--r:' + Math.round(Math.random() * 360) + 'deg"></i>'; }
+    bm.innerHTML = html; room.appendChild(bm); setTimeout(function () { bm.remove(); }, 900);
+    adog.style.visibility = 'hidden'; if (rbub) rbub.classList.remove('on');
+    setTimeout(function () {
+      dog = b; adog.classList.remove('floaty', 'flip'); setPose('sit'); adog.style.visibility = '';
+      adog.classList.remove('popin'); void adog.offsetWidth; adog.classList.add('popin');
+      setTimeout(function () { if (cb) cb(); }, 650);
+    }, 380);
+  }
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2600); }
   function azitBuild() {
     [].slice.call(room.querySelectorAll('.hot,.ghost,.adog,.gift,.bub')).forEach(function (n) { n.remove(); }); rbub = null; gEls = {};
@@ -474,29 +521,49 @@
       el.onclick = function (e) { e.stopPropagation(); if (k === 'door') { if ($('cta').classList.contains('on')) say('산책 가자!'); else beg(); return; } react(k); };
       room.appendChild(el);
     });
-    adog = document.createElement('div'); adog.className = 'adog'; aim = new Image(); aim.alt = ''; adog.appendChild(aim); room.appendChild(adog);
+    adog = document.createElement('div'); adog.className = 'adog' + (isB() ? ' floaty' : ''); aim = new Image(); aim.alt = ''; adog.appendChild(aim); room.appendChild(adog);
   }
   room.addEventListener('click', function (e) {   // 바닥 톡 — 걸어감
     var r = room.getBoundingClientRect(), x = (e.clientX - r.left) / RK, y = (e.clientY - r.top) / RK;
     if (y < 420 || y > 930 || x < 80 || x > 1200) return;
     hideHand(); walkTo([x, y], function () { setPose('stand'); });
   });
-  function azitStart(gifting) {
+  function azitStart(mode) {   // mode: 'gift' 산책 끝 · 'reg' 둘러보기에서 등록 · 없으면 투어
+    var gifting = mode === 'gift';
     show('s-azit'); roomFit(); azitBuild();
     $('cta').classList.remove('on'); $('goWalk').classList.remove('glow'); played = 0;
-    $('azTitle').textContent = gifting ? '산책 다녀왔어요' : '우리 개 집이 생겼어요';
-    $('azSub').textContent = gifting ? '선물 상자가 도착했어요' : '방을 눌러 봐요';
-    $('azLine').textContent = gifting ? '상자를 눌러 열어 봐요' : '빈자리는 산책하면 채워져요';
+    $('azTitle').textContent = gifting ? '산책 다녀왔어요' : isB() ? '우리 개가 살 집이에요' : '우리 개 집이 생겼어요';
+    $('azSub').textContent = gifting ? (isB() ? '누구랑 걸었는지 알려 줘요' : '선물 상자가 도착했어요') : isB() ? '풍선개가 구경시켜 줘요 · 방을 눌러 봐요' : '방을 눌러 봐요';
+    $('azLine').textContent = gifting ? '' : '빈자리는 산책하면 채워져요';
     // 문으로 들어옴
     dpos = [235, 600]; place(); setPose('stand'); adog.style.opacity = '0';
     later(function () { adog.style.transition = 'opacity .3s'; adog.style.opacity = '1'; walkTo([520, 690], function () {
       setPose('sit'); adog.classList.remove('flip');
-      if (gifting) { giftDrop(); return; }
-      say('여기가 우리 집?', 2000);
+      if (gifting) {
+        if (!isB()) { giftDrop(); return; }
+        say('누구랑 걸었어?', 1600);
+        later(function () { ask('누구랑 걸었어요?', function (b) { register(b, giftDrop); }); }, 900);
+        return;
+      }
+      if (mode === 'reg') { later(regOpen, 400); return; }
+      say(isB() ? '여기가 우리 개가 살 집이야!' : '여기가 우리 집?', 2200);
       later(function () { showHandAt('bowl'); }, 1600);
       azTimer = later(beg, 20000);
     }); }, 450);
   }
+  // 등록 — 견종 하나 → 풍선개 펑 → 우리 개
+  function register(b, then) {
+    pop(b, function () {
+      $('azTitle').textContent = '우리 개 집이 생겼어요'; $('azSub').textContent = '방을 눌러 봐요';
+      say('여기가 우리 집이구나!', 2200);
+      if (then) later(then, 1500); else later(function () { $('azLine').textContent = '걸을수록 이 방이 채워져요'; ctaShow(); }, 1400);
+    });
+  }
+  function regOpen() {
+    $('cta').classList.remove('on'); clearTimeout(azTimer);
+    ask('우리 개는 누구예요?', function (b) { register(b); });
+  }
+  $('goReg').onclick = regOpen;
   // 산책 뒤 선물 상자 → 빈자리 하나가 진짜로
   function giftDrop() {
     var gx = 760, gy = 800, gf = document.createElement('div'); gf.className = 'gift drop';
@@ -522,7 +589,7 @@
     clearInterval(wkT); wkT = setInterval(function () { var s = Math.floor((performance.now() - t0) / 1000 * 40); $('wkTm').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 100);
     timers.push(wkT);
   }
-  $('wkEnd').onclick = function () { clearInterval(wkT); sStreet.classList.remove('into'); azitStart(true); };
+  $('wkEnd').onclick = function () { clearInterval(wkT); sStreet.classList.remove('into'); azitStart('gift'); };
   $('goWalk').onclick = walkStart;
   $('tourWalk').onclick = walkStart;
 
@@ -536,12 +603,12 @@
     { t: '별자리 비추기', d: '불을 끄면 방 벽에 그달 별자리를.', soon: '준비 중', proj: true }
   ];
   function cardsBuild() {
-    var box = $('cards'); box.innerHTML = ''; $('dots').innerHTML = '';
+    var box = $('cards'); box.innerHTML = ''; $('dots').innerHTML = ''; var cd = isB() ? 'chihuahua' : dog;   // 풍선개는 꼬리콥터 그림이 없어서 왈슨 치와와로
     CARDS.forEach(function (c, i) {
       var el = document.createElement('div'); el.className = 'card';
       var pic = '<div class="pic' + (c.img ? '' : ' contain') + '"' + (c.img ? ' style="background-image:url(' + c.img + ')"' : '') + '>';
-      if (c.cop) pic += '<div class="cop"><img alt="" src="icons/soft/' + dog + '/copter/fly1.webp"></div>';
-      if (c.key) pic += '<div class="cop" style="height:54%"><img alt="" src="' + dex(dog) + '" style="animation:none;filter:drop-shadow(0 0 0 #2c2018)"></div>';
+      if (c.cop) pic += '<div class="cop"><img alt="" src="icons/soft/' + cd + '/copter/fly1.webp"></div>';
+      if (c.key) pic += '<div class="cop" style="height:54%"><img alt="" src="' + dex(cd) + '" style="animation:none;filter:drop-shadow(0 0 0 #2c2018)"></div>';
       if (c.proj) pic += '<div class="cop" style="height:40%;top:50%"><img alt="" src="sian-ref/first-flow/stars.webp?v=1" style="animation:none;border-radius:12px;opacity:.85"></div>';
       if (c.soon) pic += '<span class="soon">' + c.soon + '</span>';
       pic += '</div>';
@@ -550,19 +617,20 @@
       var dt = document.createElement('i'); if (!i) dt.className = 'on'; $('dots').appendChild(dt);
     });
     var cop = box.querySelector('.cop img');
-    if (cop && CARDS[2].cop) { var n = 0; var tk = setInterval(function () { n ^= 1; var im = box.querySelectorAll('.card')[2].querySelector('.cop img'); if (im) im.src = 'icons/soft/' + dog + '/copter/' + (n ? 'fly2' : 'fly1') + '.webp'; }, 160); timers.push(tk); }
+    if (cop && CARDS[2].cop) { var n = 0; var tk = setInterval(function () { n ^= 1; var im = box.querySelectorAll('.card')[2].querySelector('.cop img'); if (im) im.src = 'icons/soft/' + cd + '/copter/' + (n ? 'fly2' : 'fly1') + '.webp'; }, 160); timers.push(tk); }
     box.onscroll = function () { var w = box.querySelector('.card').offsetWidth + 12, k = Math.round(box.scrollLeft / w); [].forEach.call($('dots').children, function (d, j) { d.classList.toggle('on', j === k); }); };
   }
-  $('goTour').onclick = function () { cardsBuild(); show('s-tour'); $('cards').scrollLeft = 0; };
+  $('goTour').onclick = function () { cardsBuild(); show('s-tour'); $('cards').scrollLeft = 0; $('tourReg').hidden = !isB(); $('tourWalk').parentNode.classList.toggle('solo', !isB()); };
+  $('tourReg').onclick = function () { azitStart('reg'); };
 
   // ── 처음부터 · 바로 가기 · 시간대 ──
   function restart() {
-    clearAll(); $('endcard').classList.remove('on'); sStreet.classList.remove('into', 'idle');
+    clearAll(); $('endcard').classList.remove('on'); $('sheet').classList.remove('on'); sStreet.classList.remove('into', 'idle');
     show('s-street'); streetPlay();
   }
   $('restart').onclick = restart; $('again').onclick = restart;
   [].forEach.call(document.querySelectorAll('[data-jump]'), function (b) {
-    b.onclick = function () { clearAll(); $('endcard').classList.remove('on'); if (b.dataset.jump === 'azit') azitStart(); else { cardsBuild(); show('s-tour'); } };
+    b.onclick = function () { clearAll(); dog = 'balloon'; $('sheet').classList.remove('on'); $('endcard').classList.remove('on'); if (b.dataset.jump === 'azit') azitStart(); else $('goTour').onclick(); };
   });
   function todPaint() { [].forEach.call(document.querySelectorAll('#tod button'), function (b) { b.classList.toggle('on', b.dataset.k === tod); }); }
   [].forEach.call(document.querySelectorAll('#tod button'), function (b) { b.onclick = function () { tod = b.dataset.k; todPaint(); restart(); }; });
@@ -570,7 +638,7 @@
   window.addEventListener('resize', fit);
   fetch('icons/walk-scene/lay/lay.json?v=1').then(function (r) { return r.json(); }).then(function (D) { LAY = D; streetPlay(); });
   var q = new URLSearchParams(location.search);
-  if (q.get('at') === 'azit') setTimeout(function () { $('restart').click(); setTimeout(function () { clearAll(); azitStart(); }, 50); }, 300);
+  if (q.get('at') === 'azit') setTimeout(function () { clearAll(); azitStart(); }, 300);
 })();
 </script>
 </body>
