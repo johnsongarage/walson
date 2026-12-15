@@ -380,6 +380,8 @@
     available: function () { return !!conf() && !!(window.crypto && crypto.subtle) && !!(window.WalsonCloud && WalsonCloud.payload); },
     signedIn: function () { var s = read(KEY); return !!(conf() && s && s.rt); },
     state: function () { return read(KEY); },
+    open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
+    token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto,
     start: start, finish: finish, save: save, fetchMine: fetchMine, logout: logout, remove: remove
