@@ -675,6 +675,14 @@
     var d = /^house_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
   }
+  // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — 첫 별 화면 [믹스]에서 크기·털 색을 고르면 이 표로 닮은 견종(손으로 고른 표 —
+  //   guessDog 털색 거리로는 큰 갈색이 보더콜리가 나와서). 고른 견종은 프로필 mixDog(견종 글자는 '믹스' 그대로), 털 색은 fur
+  var MIX_FUR = [['white', '흰색', '#f4f1ea'], ['cream', '크림', '#ecd3a8'], ['tan', '황갈색', '#dc9a55'], ['brown', '갈색', '#8b4a22'], ['gray', '회색', '#8a8a8c'], ['black', '검정', '#2c2a2c']];
+  var MIX = {
+    small:  { white: 'maltese', cream: 'maltipoo', tan: 'pom', brown: 'poodle', gray: 'schnauzer', black: 'minpin' },
+    medium: { white: 'spitz', cream: 'jindo', tan: 'shiba', brown: 'beagle', gray: 'schnauzer', black: 'bordercollie' },
+    large:  { white: 'jindo', cream: 'golden', tan: 'golden', brown: 'sheltie', gray: 'husky', black: 'bordercollie' } };
+  function mixDog(size, fur) { var t = MIX[size] || MIX.medium; return t[fur] || null; }
   function dogFromBreed(breed) {
     var b = String(breed || '');
     for (var i = 0; i < BREED_RULES.length; i++) if (BREED_RULES[i][0].test(b)) return BREED_RULES[i][1];
@@ -1005,6 +1013,7 @@
     var p = WalsonStore.profile() || {};
     var b = dogFromBreed(p.breed);
     if (b) return b;
+    if (p.mixDog && byId(DOGS, p.mixDog)) return p.mixDog;   // 12/15 믹스 — 크기·털 색으로 고른 닮은 견종
     if (color) return guessDog(p.size, color);
     if (st && st.dog) return st.dog;
     return p.size ? guessDog(p.size, null) : 'balloon';   // 12/15 견종도 크기도 모르면 풍선 강아지(예전 포메)
@@ -1152,7 +1161,7 @@
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
-    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog,
+    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
