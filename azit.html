@@ -1262,7 +1262,7 @@
 <script src="walk-gift.js?v=11"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=17"></script>
+<script src="dog-art.js?v=18"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
@@ -3780,9 +3780,9 @@
   // 그림 공장(서버 함수 → Gemini)이 그린 도트 캐릭터를 워킹패스 사진 도트와 같은 자리(PHOTO_ID)에 — 방 그리기·머리 장식·개모차가 그대로 쓴다.
   // state.photoDog = { sig: 'art', png: 방 그림(키 88점), art: true }. 방 모습 QR엔 닮은 도트 강아지(state.dog), 서버 백업엔 빼고(cloud-backup.js).
   // 그림 서버가 준비돼야(ping에 'char') 보인다 — 아니면 예전처럼 워킹패스 사진 도트.
-  var artOK = false, artMaker = null, qKinds = [];
+  var artOK = false, artMaker = null, qKinds = [], artPing = null;
   window.__walsonAzitLive = true;   // 맡겨 둔 캐릭터가 도착하면 dog-art.js가 저장소에 바로 쓰지 않고 이 화면이 방에 들인다(queueWatch)
-  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
+  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
   function applyArt(c, persist) {
     if (!c) return;
     pickSeq++;
@@ -5133,12 +5133,16 @@
     var art = WalsonDogArt.load(); if (!art) return;
     var q = WalsonDogArt.pending().motion, row = el('div', 'dogart-row');
     if (q) row.appendChild(el('small', '', '움직임 그리는 중 · 하루 안에 와요'));   // 12/06 남은 시간 대신 '하루 안에'
+    else if (WalsonDogArt.canAskMotion && !WalsonDogArt.canAskMotion(artPing)) {   // 12/15 캐릭터 하나에 한 번 · 휴대폰마다 횟수
+      if (WalsonDogArt.motion()) return;   // 이미 움직이는 우리 개 — 줄 없음
+      row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
+    }
     else {
       var b = el('button', '', WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기'); b.type = 'button';
       b.addEventListener('click', function () {
         b.disabled = true;
         WalsonDogArt.askMotion({ ref: art.png }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
-          function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); });
+          function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); if (e && e.why === 'mlimit') dogPicker(); });
       });
       row.appendChild(b);
     }
