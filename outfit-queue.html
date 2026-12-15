@@ -43,6 +43,11 @@
   .sw .row b { display: block; font-size: 16px; }
   .sw .row small { display: block; font-size: 14px; color: var(--ink-soft, #666); }
   .sw .tg { min-width: 64px; }
+  .sw .mode { display: flex; gap: 8px; margin: 4px 0 6px; }
+  .sw .mode button { flex: 1; padding: 12px 8px; font-weight: 700; line-height: 1.35; }
+  .sw .mode button small { display: block; font-weight: 400; font-size: 13px; opacity: .85; }
+  .sw .mode button.on { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
+  .sw .modenow { font-size: 14px; margin: 0 0 12px; }
   .sw .tg.on { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
   .sw .row.dim { opacity: .45; }
   .arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -61,7 +66,11 @@
     <button id="keysave" type="button">넣기</button>
   </div>
   <!-- 그림 만들기 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 서버 walson_switch, 20초 안에 반영 -->
-  <div class="sw" id="sw" hidden><h2>그림 만들기 켜기·끄기</h2><div id="swrows"></div></div>
+  <div class="sw" id="sw" hidden><h2>그림 만들기 켜기·끄기</h2>
+    <!-- 12/15 가르시아 "단추 두 개" — 우리 개 캐릭터(char)·맡긴 사진 손으로 받기(hand)를 한 번에 -->
+    <div class="mode"><button type="button" id="mode-hand">손으로 받기<small>내가 그려 올림</small></button><button type="button" id="mode-api">API로 받기<small>바로 그려 줌</small></button></div>
+    <div class="modenow" id="modenow"></div>
+    <div id="swrows"></div></div>
   <div id="list"></div>
   <h2 id="doneh" hidden>최근 보낸 것</h2>
   <div id="done" class="done"></div>
@@ -197,7 +206,22 @@
       });
       row.appendChild(b); R.appendChild(row);
     });
+    modePaint();
   }
+  // 손으로 받기 = 우리 개 캐릭터 끔 + 맡긴 사진 손으로 받기 켬 · API로 받기 = 그 반대
+  function modePaint() {
+    var hand = swNow.char === false && swNow.hand !== false, api = swNow.char !== false && swNow.hand === false;
+    $('mode-hand').classList.toggle('on', hand); $('mode-api').classList.toggle('on', api);
+    $('modenow').textContent = swNow.all === false ? '지금: 모두 꺼짐 — 맡기기도 막혀요' : hand ? '지금: 손으로 받기 — 사진을 맡기면 디스코드 알림, 여기서 [그림 올리기]' : api ? '지금: API로 받기 — 사진을 고르면 바로 그려요' : '지금: 섞여 있음 — 위 단추 하나를 눌러 맞추세요';
+  }
+  function modeSet(hand) {
+    var bs = [$('mode-hand'), $('mode-api')]; bs.forEach(function (b) { b.disabled = true; });
+    call({ q: 'switch', set: { char: !hand, hand: hand } }).then(function (j) {
+      if (j.ok) { swNow = j.sw; swPaint(); } else alert('못 바꿨어요(' + (j.why || '?') + ')');
+    }, function () { alert('연결이 안 돼요.'); }).then(function () { bs.forEach(function (b) { b.disabled = false; }); });
+  }
+  $('mode-hand').addEventListener('click', function () { modeSet(true); });
+  $('mode-api').addEventListener('click', function () { modeSet(false); });
   function swLoad() { call({ q: 'switch' }).then(function (j) { if (j && j.ok) { swNow = j.sw; $('sw').hidden = false; swPaint(); } }, function () { /* 다음에 */ }); }
   // ── 그린 그림 ──
   var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진' }, artLast = 0;
