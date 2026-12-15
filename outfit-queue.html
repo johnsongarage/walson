@@ -95,7 +95,7 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
 <script src="site-config.js?v=20"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=22"></script>
+<script src="dog-art.js?v=23"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
@@ -140,6 +140,11 @@
     var fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
     var up = el('button', 'go', '그림 올리기'); up.type = 'button'; up.addEventListener('click', function () { fi.click(); }); acts.appendChild(up); acts.appendChild(fi);
     var api = el('button', '', 'API로 그리기'); api.type = 'button'; acts.appendChild(api);
+    // 12/15 돌려보내기 — 강아지가 안 보이는 사진 등. 쓴 기회를 돌려주고 휴대폰에 이유 한 줄
+    var back = el('select'); back.setAttribute('aria-label', '돌려보내기');
+    [['', '돌려보내기…'], ['nodog', '강아지가 안 보여요'], ['small', '너무 작거나 흐려요'], ['many', '여러 마리예요'], ['other', '그리기 어려워요']]
+      .forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; back.appendChild(op); });
+    acts.appendChild(back);
     var del = el('button', '', '지우기'); del.type = 'button'; acts.appendChild(del);
     fi.addEventListener('change', function () {
       var f = fi.files && fi.files[0]; if (!f) return;
@@ -167,8 +172,15 @@
       call({ q: 'api', id: r.id }).then(function (j) { msg.textContent = j.ok ? '그렸어요. 휴대폰이 열면 받아 가요.' : '안 됐어요(' + (j.why || '?') + ')'; api.disabled = false; if (j.ok) setTimeout(load, 800); },
         function () { msg.textContent = '연결이 안 돼요.'; api.disabled = false; });
     });
+    back.addEventListener('change', function () {
+      var why = back.value; if (!why) return;
+      if (!confirm('"' + back.options[back.selectedIndex].text + '"(으)로 돌려보낼까요? 쓴 기회는 돌려주고, 휴대폰에 이유가 떠요.')) { back.value = ''; return; }
+      back.disabled = true; msg.textContent = '돌려보내는 중…';
+      call({ q: 'back', id: r.id, why: why }).then(function (j) { msg.textContent = j.ok ? '돌려보냈어요.' : '안 됐어요(' + (j.why || '?') + ') — 서버 판을 확인해 주세요.'; back.disabled = false; if (j.ok) setTimeout(load, 800); },
+        function () { msg.textContent = '연결이 안 돼요.'; back.disabled = false; });
+    });
     del.addEventListener('click', function () {
-      if (!confirm('이 신청을 지울까요? 휴대폰에선 신청이 사라져요.')) return;
+      if (!confirm('이 신청을 지울까요? 휴대폰에선 말없이 사라지고 쓴 기회도 안 돌아가요 — 사진이 문제면 [돌려보내기]를 써 주세요.')) return;
       call({ q: 'drop', id: r.id }).then(load);
     });
     body.appendChild(acts); body.appendChild(prev); body.appendChild(msg);
@@ -185,7 +197,7 @@
       $('sub').textContent = j.rows.length ? '기다리는 신청 ' + j.rows.length + '개 — 마감 빠른 순' : '기다리는 신청이 없어요.';
       var L = $('list'); L.innerHTML = ''; j.rows.forEach(function (r) { L.appendChild(card(r)); });
       var D = $('done'); D.innerHTML = ''; $('doneh').hidden = !j.done.length;
-      j.done.forEach(function (r) { D.appendChild(el('div', '', kindText(r.kind) + ' · ' + (r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
+      j.done.forEach(function (r) { D.appendChild(el('div', '', kindText(r.kind) + ' · ' + (/^back:/.test(r.mime || '') ? '돌려보냄' : r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + ' (아직 안 받아 감)')); });
       if (!artLast) arts(false);
       if (!swNow) swLoad();
     }, function () { $('sub').textContent = '연결이 안 돼요.'; });

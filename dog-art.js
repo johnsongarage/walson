@@ -239,14 +239,15 @@
       return call(body);
     }).then(function (j) {
       if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); if (j && j.why === 'reasked') set(REASK_KEY, '1'); throw (j || {}); }
-      var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+      var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.redo) p.char.redo = 1; setPending(p);
       return p.char;
     });
   }
   // 12/15 가르시아 "동작 다시 신청 한도" → "계정당 한 번 · 카톡 가입자에 한해서" → "계정당 3번이야 다른 사진으로 찍더라도":
   //   동작 판은 카카오로 기록 지키기 계정만, 계정 하나에 MOTION_MAX번(사진·캐릭터를 바꿔도 같이 셈 — 서버가 계정으로 셈, 서버 MOTION_MAX와 같게).
   //   그려진 판이 잘리지 않아 버리면 계정마다 한 번 되돌려 받음(q 'mbad'). 남은 횟수는 q 'mleft'로 물어 이 휴대폰에 잠깐 기억(walson_motion_left — {uid, used, at}).
-  var MOTION_MAX = 3, MLEFT_KEY = 'walson_motion_left';
+  //   12/15 가르시아 "다시는 1번 더하게만 하고 안 나오면 그 유저는 보내드리는 걸로" — 계정당 2번(처음 + 다시 1번).
+  var MOTION_MAX = 2, MLEFT_KEY = 'walson_motion_left';
   function acct() { var A = window.WalsonAccount; return A && A.signedIn && A.signedIn() && A.token ? A : null; }
   function motionAcct() {   // 'closed' = 이 휴대폰에선 카카오 가입이 안 열림 · 'out' = 열렸는데 안 들어옴 · 'in'
     var A = window.WalsonAccount;
@@ -317,6 +318,14 @@
       return j.items.reduce(function (chain, it) {
         var k = ks.filter(function (x) { return p[x].id === it.id; })[0]; if (!k) return chain;
         if (it.state === 'none') { delete p[k]; return chain; }
+        if (it.state === 'back') {   // 12/15 운영자가 돌려보냄 — 쓴 기회는 서버가 돌려줬으니 이 휴대폰도 다시 맡길 수 있게
+          if (k === 'char') { try { localStorage.removeItem(p[k].redo ? REASK_KEY : ASKED_KEY); } catch (e) { /* 그대로 */ } }
+          if (k === 'motion') motionCount(true);
+          delete p[k]; call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ });
+          set(BACK_KEY, JSON.stringify({ k: k, why: it.why || 'other', at: Date.now() }));
+          got.push('back:' + k + ':' + (it.why || 'other'));
+          return chain;
+        }
         if (it.due) p[k].due = Date.parse(it.due) || p[k].due;
         if (it.state !== 'done' || !it.image) { p[k].state = it.state; return chain; }
         var done = function () { delete p[k]; call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ }); };
@@ -367,6 +376,14 @@
     } catch (e) { return false; }
   }
 
+  // 12/15 돌려보낸 이유 — 아지트 알림·사진 고르기 판 위 한 줄(BACK_KEY, 다시 맡기거나 하루 지나면 안 보임)
+  var BACK_KEY = 'walson_art_back';
+  function backText(why, k) {
+    var s = why === 'nodog' ? '사진에서 우리 개를 찾지 못했어요' : why === 'small' ? '우리 개가 너무 작거나 흐리게 나왔어요' : why === 'many' ? '사진에 강아지가 여러 마리예요' : '이 사진으로는 그리기 어려웠어요';
+    return k === 'motion' ? '움직임 신청을 돌려보냈어요 — 다시 신청해 주세요. 쓴 기회는 돌려드렸어요.'
+      : s + ' — 우리 개 얼굴이 크게 나온 사진으로 다시 맡겨 주세요. 쓴 기회는 돌려드렸어요.';
+  }
+  function backNote() { try { var o = JSON.parse(get(BACK_KEY) || 'null'); return o && Date.now() - o.at < 864e5 ? o : null; } catch (e) { return null; } }
   function errText(e) {
     var w = e && e.why;
     if (w === 'day' || w === 'month') return '왈슨 공장에서 한 장씩 그려요. 사진을 맡겨 주시면 길면 하루 걸려요.';
@@ -375,7 +392,7 @@
     if (w === 'asked') return '사진은 한 번만 맡길 수 있어요.';
     if (w === 'reasked') return '다시 그려 주세요는 한 번만 할 수 있어요.';
     if (w === 'ipday') return '오늘은 이 인터넷에서 그림을 많이 그렸어요. 내일 다시 해 주세요.';
-    if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
+    if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || MOTION_MAX) + '번까지 그려 드려요.';
     if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
     if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
     if (w === 'dog') return '이 사진으로는 세 번 다 그렸어요. 다른 사진으로 해 보세요.';
@@ -509,7 +526,7 @@
       if (!st.photo || st.asking) return;
       st.asking = true; render();
       var re = !!st.redo; st.redo = false;
-      askChar({ b64: st.photo.b64, redo: re }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
+      askChar({ b64: st.photo.b64, redo: re }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); try { localStorage.removeItem(BACK_KEY); } catch (e) { /* 그대로 */ } st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) { st.err = errText(e); })
         .then(function () { st.asking = false; render(); });
     }
@@ -566,7 +583,8 @@
       again.disabled = st.busy;
       again.textContent = st.photo && st.photo.drawn ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
       var m = st.paused ? errText({ why: 'paused' }) : st.err;
-      if (!m && waitQ && !st.busy) m = '왈슨 공장에서 그리는 중이에요. 길면 하루 걸려요.';   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
+      if (!m && waitQ && !st.busy) m = '왈슨 공장에서 그리는 중이에요. 길면 하루 걸려요.';
+      if (!m && !waitQ && !st.busy) { var bn = backNote(); if (bn && bn.k === 'char') m = backText(bn.why, 'char'); }   // 12/15 운영자가 돌려보낸 이유   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
       if (!m && left <= 0 && !st.busy && !canAsk) m = st.cands.length ? '세 번 다 그렸어요. 받은 그림 중에서 골라 주세요.' : '세 번 다 그렸어요.';
       msg.textContent = m;
       var showAsk = canAsk && !st.busy && !st.paused && (st.full ? !!st.photo : left <= 0);
@@ -592,7 +610,7 @@
     return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; } };
   }
 
-  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, maker: maker,
+  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, maker: maker,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
