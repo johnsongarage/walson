@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>산책 후 입력 개편 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 산책 후 입력 개편 시안(2026-12-15 가르시아 "산책 후 정보 입력받는 걸 줄이려고 해 — 한 번에 개편" → "산책 후 입력 한 번에 개편하는 시안 만들어줘").
+     앱엔 아직 안 넣음 — 고르면 walk-edit.js 산책 끝 모양(paintLight)을 그 안으로 바꾼다. 저장 값(feel·sniff·poop·where·weather·photoKeys)은 그대로라
+     별 문장·선물 테마·소품 셈·하늘 그림은 손대지 않아도 된다. 판 그림·색은 지금 기록 판(남색 밤 판)과 같게. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg);
+    padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px)); word-break: keep-all; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 900; margin: 4px 0 6px; }
+  h2 { font-size: 18px; font-weight: 900; margin: 30px 0 8px; }
+  p, li { font-size: 15px; line-height: 1.6; }
+  .note { font-size: 14px; color: var(--ink-soft); }
+  .card { background: var(--panel); border: 1px solid var(--line, #ccc); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line, #ddd); vertical-align: top; }
+  th { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+  .rec { border: 2px solid #f0b43a; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f0b43a; color: #2c2018; margin-left: 6px; vertical-align: 2px; }
+
+  /* 휴대폰 넷 */
+  .phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; align-items: start; }
+  .ph-wrap h3 { font-size: 15px; margin: 0 0 4px; } .ph-wrap .note { margin: 0 0 8px; font-size: 13px; line-height: 1.5; min-height: 40px; }
+  .ph { position: relative; border-radius: 26px; overflow: hidden; height: 540px; background: radial-gradient(120% 70% at 50% 0%, #2a2a68, #0d0d22 70%); color: #f1eeff;
+    border: 6px solid #1a1a1a; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; font-size: 14px; }
+  .ph .sky { flex: 0 0 64px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: rgba(255,255,255,.45); letter-spacing: .1em; }
+  .sheet { flex: 1; background: rgba(22,20,52,.92); border-radius: 18px 18px 0 0; padding: 12px 14px 12px; overflow-y: auto; display: flex; flex-direction: column; }
+  .sheet h4 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+  .gift { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(240,180,58,.55); border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .gift i { width: 22px; height: 22px; border-radius: 6px; background: #ffd56b; display: inline-block; }
+  .qq { margin-top: 10px; } .qq > b { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  .ch { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ch button { min-height: 34px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f1eeff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .ch button[aria-pressed="true"] { background: rgba(255,211,138,.22); border-color: rgba(255,211,138,.9); color: #fff3dc; }
+  .ch.sm button { min-height: 28px; padding: 3px 9px; font-size: 12px; font-weight: 600; }
+  .photo { width: 54px; height: 54px; border: 1.5px dashed rgba(255,211,138,.7); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #ffd38a; font-size: 22px; cursor: pointer; background: none; }
+  .photo.on { border-style: solid; background: linear-gradient(135deg, #6d8f5b, #c9b27a); color: transparent; }
+  .more { margin-top: 10px; font-size: 13px; color: #ffd38a; text-decoration: underline; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; font-size: 13px; }
+  .grow { flex: 1; min-height: 8px; }
+  .save { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 12px; border: 0; background: #ffe7a6; color: #2c2018; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .taps { position: absolute; right: 10px; top: 10px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.14); padding: 3px 8px; border-radius: 999px; }
+  .out { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--panel); border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 6px 8px; margin-top: 8px; min-height: 34px; word-break: break-all; }
+
+  /* A 톡톡 판 — 묻는 제목 없이 칩만 */
+  .tok { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+  .tok button { min-height: 58px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #f1eeff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+  .tok button span { font-size: 20px; line-height: 1; }
+  .tok button[aria-pressed="true"] { background: rgba(255,211,138,.22); border-color: rgba(255,211,138,.9); color: #fff3dc; }
+  .lead { font-size: 13px; color: rgba(230,224,255,.75); margin: 0 0 2px; }
+
+  /* B 우리 개가 묻기 */
+  .dogq { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 6px; }
+  .face { width: 74px; height: 74px; border-radius: 50%; background: #f3e3c4 url(icons/soft/dex/poodle.webp) center 20%/120% no-repeat; border: 3px solid #ffd38a; }
+  .bub { margin-top: 10px; background: #fff; color: #2c2018; border-radius: 14px; padding: 9px 12px; font-size: 15px; font-weight: 800; position: relative; }
+  .bub:before { content: ''; position: absolute; top: -7px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: #fff; }
+  .bigs { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 12px; }
+  .bigs button { min-height: 44px; border-radius: 12px !important; border: 1px solid rgba(255,255,255,.2) !important; background: rgba(255,255,255,.07) !important; color: #f1eeff !important; box-shadow: none !important; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .dots { display: flex; gap: 5px; justify-content: center; margin-top: 10px; } .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); } .dots i.on { background: #ffd38a; }
+  .skip { margin-top: 8px; background: none; border: 0; color: rgba(230,224,255,.7); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+
+  /* C 한 문장 */
+  .sent { font-size: 17px; line-height: 2.1; font-weight: 700; margin-top: 6px; }
+  .sent button { font: inherit; font-weight: 800; color: #ffe3a0; background: rgba(255,211,138,.13); border: 0; border-bottom: 2px dashed rgba(255,211,138,.8); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
+  .sent button.empty { color: rgba(255,255,255,.55); }
+  .pop { display: none; margin-top: 6px; } .pop.on { display: block; }
+</style>
+<script src="theme.js?v=43"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>산책 후 입력 개편 시안</h1>
+  <p class="note">12/15 가르시아 "산책 후 정보 입력받는 걸 계속 줄이려고 해 — 한 번에 개편". 지금 판과 개편안 셋을 눌러 보고 고르기. 모두 <b>아무것도 안 눌러도 저장</b>되고, 저장하는 값(아래 회색 칸)은 지금과 같아서 별 문장·선물 테마·소품 셈·하늘 그림은 그대로 돈다. 휴대폰 오른쪽 위 숫자는 지금까지 누른 횟수.</p>
+
+  <div class="phones" id="phones"></div>
+
+  <h2>추천 — A 톡톡 판</h2>
+  <div class="card rec">
+    <p><b>읽을 질문이 없다</b>는 게 제일 크다. 지금 판은 질문 셋(어땠어요·응가·어디서)을 차례로 읽고 각각 골라야 해서 "숙제" 같다. A는 '있었던 것만 톡' 한 줄 아래 아이콘 여섯 칸 — 해당하는 것만 누르고 저장. 안 누른 칸은 "모름"으로 남아 지금처럼 문장 재료에서 빠질 뿐이다.</p>
+    <ul>
+      <li>응가 칸은 하나(누를 때마다 1번 → 2번 이상 → 끔) — 가장 자주 쓰는 답이라 맨 앞.</li>
+      <li>하늘은 날씨 칸이 미리 고른 것 하나만 보이고 누르면 바뀜(맑음 → 구름 → 흐림 → 비 → 눈).</li>
+      <li>'아쉬워요'는 칸으로 두지 않고 '실컷 킁킁'·'짧게' 둘만 — 탓하는 말처럼 읽혀서. 짧게 = 지금 '아쉬워요'(feel short).</li>
+      <li>사진·더 적기(있었던 일·한 줄)·누구랑(같이 사는 아이가 있을 때 얼굴 칩)·걸은 시간(적은 산책)은 그대로.</li>
+    </ul>
+    <p class="note">B는 우리 개 말투라 정이 가지만 세 장을 넘겨야 끝나서 누르는 수가 늘고, 산책 끝 우리 개 한마디(walk-voice)와 겹친다. C는 한 번에 저장되지만 미리 채운 말이 틀리면 고치는 법(말을 눌러 바꾸기)을 알아야 해서 50대 견주에겐 낯설 수 있다.</p>
+  </div>
+
+  <h2>답이 어디에 쓰이나 — 빼도 되는지</h2>
+  <div class="card">
+    <table>
+      <tr><th>답</th><th>저장 값</th><th>쓰이는 곳</th><th>개편에서</th></tr>
+      <tr><td>응가</td><td>poop 0·1·2</td><td>응가 소품 셈(특별 소품) · 별 문장 · 우리 개 한마디</td><td>남김 — 맨 앞</td></tr>
+      <tr><td>어땠어요</td><td>feel · sniff</td><td>킁킁 소품 셈(sniff 4 이상) · 별 문장 · 한마디</td><td>남김 — '실컷 킁킁'·'짧게' 두 칸</td></tr>
+      <tr><td>어디서</td><td>where</td><td>선물 상자 공원 테마(공원 소품이 한 장 먼저)</td><td>'공원' 한 칸만 — 동네·그 밖은 아무 차이 없어서</td></tr>
+      <tr><td>하늘</td><td>weather</td><td>그날 하늘 그림 · 비 테마 · 한마디(힘든 날)</td><td>미리 고른 한 칸, 누르면 바뀜</td></tr>
+      <tr><td>사진</td><td>photoKeys</td><td>별 카드 · 별로 올리기 · 사진 소품</td><td>그대로</td></tr>
+      <tr><td>있었던 일 · 한 줄</td><td>did · 내 한 줄</td><td>별 문장 재료</td><td>[더 적기] 안 그대로</td></tr>
+      <tr><td>누구랑</td><td>dogs</td><td>워킹패스 아이별 셈</td><td>같이 사는 아이가 있을 때만, 얼굴 칩</td></tr>
+    </table>
+  </div>
+
+  <h2>정할 것</h2>
+  <div class="card">
+    <ol>
+      <li>A·B·C 중 무엇으로 갈지(또는 섞기 — 예: A 판 위에 우리 개 얼굴과 한마디 한 줄).</li>
+      <li>'어디서'를 공원 한 칸으로 줄여도 될지(동네·그 밖은 저장만 하고 아무 데도 안 씀).</li>
+      <li>'아쉬워요'를 '짧게'로 바꿔도 될지.</li>
+      <li>지난 산책 고치기(기록 고치기)도 같은 판으로 할지 — 지금은 질문을 다 펼친 판.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function () {
+  var WX = [['clear', '☀️', '맑음'], ['partly', '⛅', '구름 조금'], ['cloudy', '☁️', '흐림'], ['rain', '🌧️', '비'], ['snow', '❄️', '눈']];
+  var PH = [
+    { id: 'now', name: '지금', desc: '질문 셋을 읽고 고름 — 하늘은 작은 줄. 12/15 배포판' },
+    { id: 'a', name: 'A 톡톡 판', desc: '질문 없이 "있었던 것만 톡" 아이콘 칸 — 누르는 수 0~3', rec: true },
+    { id: 'b', name: 'B 우리 개가 묻기', desc: '우리 개가 한 마디씩 세 장 — 누르면 다음, 언제든 그만' },
+    { id: 'c', name: 'C 한 문장 고치기', desc: '지난 산책·날씨로 미리 쓴 한 문장 — 틀린 말만 눌러 바꿈' }
+  ];
+  var box = document.getElementById('phones');
+  PH.forEach(function (o) {
+    var w = document.createElement('div'); w.className = 'ph-wrap';
+    w.innerHTML = '<h3>' + o.name + (o.rec ? '<span class="badge">추천</span>' : '') + '</h3><p class="note">' + o.desc + '</p>' +
+      '<div class="ph" id="ph-' + o.id + '"><div class="sky">밤하늘 · 오늘 별</div><div class="sheet"></div><span class="taps">0번</span></div><div class="out" id="out-' + o.id + '"></div>';
+    box.appendChild(w);
+    mount(o.id);
+  });
+
+  function mount(id) {
+    var ph = document.getElementById('ph-' + id), sh = ph.querySelector('.sheet'), taps = 0;
+    var a = { weather: 'clear' };   // 날씨 칸이 미리 고른 하늘(지금과 같음)
+    function tick() { taps++; ph.querySelector('.taps').textContent = taps + '번'; show(); }
+    function show() {
+      var o = {}; ['feel', 'sniff', 'poop', 'where', 'weather', 'photo'].forEach(function (k) { if (a[k] !== undefined && a[k] !== '') o[k] = a[k]; });
+      document.getElementById('out-' + id).textContent = JSON.stringify(o);
+    }
+    function head() { return '<h4>오늘 산책 기록</h4><div class="gift"><i></i>선물 도착 ›</div>'; }
+    function tail() { return '<div class="grow"></div><button type="button" class="save" data-k="save">저장하기</button>'; }
+    function photo() { return '<button type="button" class="photo' + (a.photo ? ' on' : '') + '" data-k="photo" aria-label="사진">+</button>'; }
+    function ch(k, list, sm) { return '<div class="ch' + (sm ? ' sm' : '') + '">' + list.map(function (x) { return '<button type="button" data-k="' + k + '" data-v="' + x[0] + '" aria-pressed="' + (String(a[k]) === x[0]) + '">' + x[x.length - 1] + '</button>'; }).join('') + '</div>'; }
+    var paint = {
+      now: function () {
+        var m = a.feel === 'short' ? 'short' : a.sniff === 5 ? 'full' : a.sniff === 3 ? 'ok' : '';
+        sh.innerHTML = head() +
+          '<div class="qq"><b>오늘 산책 어땠어요?</b><div class="ch">' + [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']].map(function (x) { return '<button type="button" data-k="mood" data-v="' + x[0] + '" aria-pressed="' + (m === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+          '<div class="qq"><b>응가 치웠나요?</b>' + ch('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']]) + '</div>' +
+          '<div class="qq"><b>어디서 걸었어요?</b>' + ch('where', [['town', '동네'], ['park', '공원'], ['far', '그 밖']]) + ch('weather', WX.map(function (x) { return [x[0], x[2]]; }), true) + '</div>' +
+          '<div class="qq"><b>사진</b>' + photo() + '</div><button type="button" class="more">더 적기</button>' + tail();
+      },
+      a: function () {
+        var wx = WX.filter(function (x) { return x[0] === a.weather; })[0] || WX[0];
+        var poopTxt = a.poop === '1' ? '응가 1번' : a.poop === '2' ? '응가 2번+' : '응가';
+        var cells = [
+          ['poop', '💩', poopTxt, !!a.poop && a.poop !== '0'],
+          ['full', '👃', '실컷 킁킁', a.sniff === 5],
+          ['short', '⏱️', '짧게', a.feel === 'short'],
+          ['park', '🌳', '공원', a.where === 'park'],
+          ['wx', wx[1], wx[2], true],
+          ['nopoop', '🫧', '응가 안 함', a.poop === '0']
+        ];
+        sh.innerHTML = head() + '<p class="lead">있었던 것만 톡</p><div class="tok">' +
+          cells.map(function (c) { return '<button type="button" data-k="' + c[0] + '" aria-pressed="' + c[3] + '"><span>' + c[1] + '</span>' + c[2] + '</button>'; }).join('') + '</div>' +
+          '<div class="qq" style="display:flex;gap:8px;align-items:center">' + photo() + '<span style="font-size:12px;opacity:.7">사진</span></div><button type="button" class="more">더 적기</button>' + tail();
+      },
+      b: function () {
+        var st = a._s || 0, Q = [
+          ['오늘 냄새 실컷 맡았어?', [['full', '응, 실컷!'], ['ok', '적당히'], ['short', '조금 짧았어']]],
+          ['나 응가 했었나?', [['1', '응, 한 번'], ['2', '두 번 넘게'], ['0', '안 했어']]],
+          ['오늘 어디 갔었지?', [['town', '우리 동네'], ['park', '공원'], ['far', '다른 데']]]
+        ];
+        if (st >= Q.length) { sh.innerHTML = head() + '<div class="dogq"><div class="face"></div><div class="bub">고마워! 사진도 남길래?</div><div style="margin-top:12px">' + photo() + '</div></div>' + tail(); return; }
+        var q = Q[st];
+        sh.innerHTML = head() + '<div class="dogq"><div class="face"></div><div class="bub">' + q[0] + '</div><div class="bigs">' +
+          q[1].map(function (x) { return '<button type="button" data-k="b' + st + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="dots">' + Q.map(function (_, i) { return '<i class="' + (i === st ? 'on' : '') + '"></i>'; }).join('') + '<i></i></div>' +
+          '<button type="button" class="skip" data-k="bskip">건너뛰기</button></div>' + '<button type="button" class="save" data-k="save" style="background:rgba(255,231,166,.25);color:#ffe7a6">그만 적고 저장</button>';
+      },
+      c: function () {
+        var where = { town: '동네', park: '공원', far: '먼 곳' }[a.where] || '동네';
+        var mood = a.feel === 'short' ? '짧게' : a.sniff === 5 ? '실컷 킁킁하며' : '적당히';
+        var poop = a.poop === '1' ? '1번' : a.poop === '2' ? '2번 넘게' : a.poop === '0' ? '안 했어요' : '?';
+        var wx = (WX.filter(function (x) { return x[0] === a.weather; })[0] || WX[0])[2];
+        sh.innerHTML = head() + '<p class="lead">틀린 말만 눌러 바꿔요</p><div class="sent">오늘은 <button type="button" data-k="cw">' + where + '</button>에서 <button type="button" data-k="cm">' + mood + '</button> 걸었어요. 응가는 <button type="button" data-k="cp" class="' + (a.poop === undefined ? 'empty' : '') + '">' + poop + '</button>, 하늘은 <button type="button" data-k="cx">' + wx + '</button>.</div>' +
+          '<div class="qq" style="display:flex;gap:8px;align-items:center">' + photo() + '<span style="font-size:12px;opacity:.7">사진</span></div><button type="button" class="more">더 적기</button>' + tail();
+      }
+    };
+    if (id === 'c') a.where = 'town';   // 지난 산책 어디서를 미리(시안은 '동네')
+    function cyc(list, v) { var i = list.indexOf(v); return list[(i + 1) % list.length]; }
+    sh.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-k]'); if (!b) return;
+      var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
+      if (k === 'save') { alert('저장 — ' + document.getElementById('out-' + id).textContent); return; }
+      if (k === 'photo') a.photo = a.photo ? undefined : 1;
+      else if (k === 'mood') { if (v === 'short') { a.feel = 'short'; a.sniff = undefined; } else { a.feel = 'enough'; a.sniff = v === 'full' ? 5 : 3; } }
+      else if (k === 'full') { if (a.sniff === 5) { a.feel = undefined; a.sniff = undefined; } else { a.feel = 'enough'; a.sniff = 5; } }
+      else if (k === 'short') { if (a.feel === 'short') a.feel = undefined; else { a.feel = 'short'; a.sniff = undefined; } }
+      else if (k === 'park') a.where = a.where === 'park' ? undefined : 'park';
+      else if (k === 'poop' && !v) a.poop = a.poop === '1' ? '2' : a.poop === '2' ? undefined : '1';
+      else if (k === 'nopoop') a.poop = a.poop === '0' ? undefined : '0';
+      else if (k === 'wx' || k === 'cx') a.weather = cyc(WX.map(function (x) { return x[0]; }), a.weather);
+      else if (k === 'b0') { if (v === 'short') a.feel = 'short'; else { a.feel = 'enough'; a.sniff = v === 'full' ? 5 : 3; } a._s = 1; }
+      else if (k === 'b1') { a.poop = v; a._s = 2; }
+      else if (k === 'b2') { a.where = v; a._s = 3; }
+      else if (k === 'bskip') a._s = (a._s || 0) + 1;
+      else if (k === 'cw') a.where = cyc(['town', 'park', 'far'], a.where);
+      else if (k === 'cm') { var m = a.feel === 'short' ? 's' : a.sniff === 5 ? 'f' : 'o', n = cyc(['o', 'f', 's'], m); if (n === 's') { a.feel = 'short'; a.sniff = undefined; } else { a.feel = 'enough'; a.sniff = n === 'f' ? 5 : 3; } }
+      else if (k === 'cp') a.poop = a.poop === undefined ? '1' : a.poop === '1' ? '2' : a.poop === '2' ? '0' : undefined;
+      else if (k === 'where') a.where = a.where === v ? undefined : v;
+      else if (k === 'weather') a.weather = a.weather === v ? undefined : v;
+      else if (k === 'poop' && v) a.poop = a.poop === v ? undefined : v;
+      paint[id](); tick();
+    });
+    paint[id](); show();
+  }
+})();
+</script>
+</body>
+</html>
