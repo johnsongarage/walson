@@ -222,6 +222,7 @@
           <li>동의하지 않아도 앱은 그대로 쓸 수 있어요. 아래 [기록 옮기기] 파일 저장도 그대로 돼요.</li>
         </ul>
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
+        <label class="ac-check"><input type="checkbox" id="ac-terms"> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</label>
         <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
         <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 산책 사진도 맡겨요 — 긴 변 800px로 줄여서, 잠그지 않아 운영자가 볼 수 있어요</label>
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
@@ -598,11 +599,13 @@ window.openKeep = function (id) {
       .then(function () { box.disabled = false; paint(); });
   });
   function openConsent() { $('ac-consent').hidden = false; $('ac-start').hidden = true; }
-  function check() { $('ac-go').disabled = !($('ac-age').checked && $('ac-agree').checked); }
+  // 이용약관 동의(12/15 가르시아 "가입 동의 칸에 이용약관 동의 체크") — 미리 체크하지 않음. 동의한 약관 판(시행일)을 이 휴대폰에 남김 walson_terms_ok
+  function check() { $('ac-go').disabled = !($('ac-age').checked && $('ac-terms').checked && $('ac-agree').checked); }
   $('ac-start').addEventListener('click', openConsent);
-  $('ac-age').addEventListener('change', check); $('ac-agree').addEventListener('change', check);
+  $('ac-age').addEventListener('change', check); $('ac-agree').addEventListener('change', check); $('ac-terms').addEventListener('change', check);
   $('ac-go').addEventListener('click', function () {
     $('ac-go').disabled = true; busy('카카오로 가는 중…');
+    try { localStorage.setItem('walson_terms_ok', '2026-12-18'); } catch (e) { /* 그대로 */ }
     try { if (phOk && $('ac-photo').checked) localStorage.setItem('walson_photo_backup', '1'); else localStorage.removeItem('walson_photo_backup'); } catch (e) { /* 그대로 */ }
     A.start().catch(function (e) { busy(e.message); check(); });
   });
