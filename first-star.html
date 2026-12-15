@@ -107,8 +107,8 @@
   .dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
   /* 12/15 풍선 강아지 — 견종 장면에 먼저 떠 있다가 견종을 고르면 펑(그 자리에 별가루 견종), 안 고르면 그대로 남아 콩콩 */
   .bdog { position: absolute; z-index: 2; left: 50%; pointer-events: none; transform: translate(-50%, 0) scale(.2); opacity: 0;
-    filter: drop-shadow(0 0 10px hsla(0, 0%, 100%, .45)); transition: opacity .5s ease; }
-  .bdog.lift { margin-top: -34px; transition: opacity .5s ease, margin-top .5s ease; }   /* 믹스 칸이 열리면 글자와 안 겹치게 조금 위로 */
+    filter: drop-shadow(0 0 10px hsla(0, 0%, 100%, .45)); transition: opacity .5s ease, top .45s ease; }
+  .bdog.lift { }   /* 12/15 예전엔 믹스 칸이 열리면 34px 위로 — 이제 글 묶음 위 비운 자리를 따라가서(ResizeObserver) 필요 없음, 작은 폰에서 위가 잘렸음 */
   .bdog img { display: block; height: 100%; width: auto; }
   .bdog.on { opacity: 1; animation: bIn .9s cubic-bezier(.2, 1.6, .4, 1) forwards, bBob 2.6s ease-in-out .9s infinite; }
   .bdog.yay { animation: bYay .7s ease; transform: translate(-50%, 0) scale(1); opacity: 1; }
@@ -504,14 +504,24 @@
   //   견종 장면이 열리면 풍선 강아지가 별가루 자리(dust와 같은 자리·키)에 뿅 부풀어 떠 있고, 견종을 고르면 펑 터지며 그 견종 별가루로.
   //   믹스·잘 몰라요·모르는 견종을 적으면 풍선 강아지가 그대로 콩콩 — 아지트에서도 풍선 강아지(azit-room.js myDog 기본)
   var bdog = null;
-  function balloonBox() { var H = innerHeight, hh = Math.min(150, H * 0.2); return { top: H * 0.2 - hh / 2, h: hh }; }
-  function balloonShow(at) {
+  // 12/15 그림이 '좋아요.' 줄을 덮던 것(가르시아 "1~6번 고쳐줘") — 견종 장면 글 묶음 위에 그림 키만큼 자리를 비우고(paddingTop) 그 자리에 띄움.
+  //   묶음은 가운데 맞춤이라 글자는 아래로 비켜나고, 작은 폰(SE)에서도 겹치지 않음
+  function balloonH() { return Math.round(Math.min(150, innerHeight * 0.2)); }
+  function balloonBox() {
+    var H = innerHeight, hh = balloonH(), sy = bdog && bdog._say;
+    if (sy && sy.isConnected) return { top: Math.max(4, sy.getBoundingClientRect().top - stage.getBoundingClientRect().top), h: hh };
+    return { top: H * 0.2 - hh / 2, h: hh };
+  }
+  function balloonShow(at, sy) {
     if (bdog) return;
-    var b = balloonBox(), im = document.createElement('img');
+    var im = document.createElement('img');
     bdog = document.createElement('div'); bdog.className = 'bdog'; bdog.setAttribute('aria-hidden', 'true');
-    bdog.style.top = b.top + 'px'; bdog.style.height = b.h + 'px';
+    if (sy) { bdog._say = sy; sy.style.paddingTop = (balloonH() + 6) + 'px'; }
+    function place() { var b = balloonBox(); el.style.top = b.top + 'px'; el.style.height = b.h + 'px'; }
     im.src = dogImg('balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
-    var el = bdog; setTimeout(function () { if (bdog === el) el.classList.add('on'); }, REDUCE ? 0 : Math.round(at * 1000));
+    var el = bdog; place(); requestAnimationFrame(place);   // 글 묶음이 붙은 뒤 자리를 다시 잼
+    if (sy && window.ResizeObserver) new ResizeObserver(function () { if (bdog === el) place(); }).observe(sy);   // 믹스 칸이 열리고 닫혀 묶음 키가 바뀌면 따라감
+    setTimeout(function () { if (bdog === el) { place(); el.classList.add('on'); } }, REDUCE ? 0 : Math.round(at * 1000));
   }
   function balloonPick(id) {
     if (!bdog) return;
@@ -553,7 +563,7 @@
     dustCv.width = Math.round(W * dpr); dustCv.height = Math.round(H * dpr);
     var src = document.createElement('canvas'), sw = im.naturalWidth, sh = im.naturalHeight; src.width = sw; src.height = sh;
     var sg = src.getContext('2d'); sg.drawImage(im, 0, 0); var px = sg.getImageData(0, 0, sw, sh).data;
-    var hh = Math.min(150, H * 0.2), k = hh / sh, cx = W / 2, top = H * 0.2 - hh / 2, step = Math.max(1, Math.round(sh / 34)), pts = [];
+    var bb = balloonBox(), hh = bb.h, k = hh / sh, cx = W / 2, top = bb.top, step = Math.max(1, Math.round(sh / 34)), pts = [];
     for (var y = 0; y < sh; y += step) for (var x = 0; x < sw; x += step) if (px[(y * sw + x) * 4 + 3] > 100) pts.push({ x: cx + (x - sw / 2) * k, y: top + y * k, r: Math.random(), a: Math.random() * 6.28 });
     var g = dustCv.getContext('2d'), t0 = performance.now(), my = ++dustRaf;
     (function fr(now) {
@@ -609,7 +619,7 @@
     if (sc.input) {
       var at = last + (s === 'c' ? 1.0 : 0.45);
       if (sc.input === 'name') { el.appendChild(nameForm(at, my)); last = at; }
-      else { el.appendChild(breedForm(at, my)); balloonShow(Math.max(0.2, at - 0.3)); last = at + (BREEDS.length + 1) * 0.07; }
+      else { el.appendChild(breedForm(at, my)); balloonShow(Math.max(0.2, at - 0.3), el); last = at + (BREEDS.length + 1) * 0.07; }
     }
     var sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = full.join(' '); el.appendChild(sr);
     el._dur = Math.round((last + (sc.tail && s === 'b' && !sc.input ? 1.4 : inDur)) * 1000);

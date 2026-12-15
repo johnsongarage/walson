@@ -357,7 +357,7 @@
 <script src="dog-constellation.js?v=13"></script>
 <script src="walk-stars.js?v=44"></script>
 <script src="star-memory.js?v=11"></script>
-<script src="walk-edit.js?v=11"></script>
+<script src="walk-edit.js?v=12"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="walk-voice.js?v=9"></script>
 <script src="steady-stamp.js?v=7"></script>
@@ -487,7 +487,7 @@
         var sizeName = { small: '소형', medium: '중형', large: '대형' }[R.dogSize()] || '';
         if (g.reached && !gb.reached) { row(GOAL, false, '오늘 목표 달성!', g.total + '/' + g.target + '분'); chip('목표 달성', true); }
         else if (g.reached) { row(GOAL, true, '오늘 목표 달성', g.total + '분'); chip('목표 달성'); }
-        else { row(GOAL, true, '목표까지 ' + g.left + '분', g.total + '/' + g.target + '분' + (sizeName ? ' · ' + sizeName : '')); chip('목표까지 ' + g.left + '분'); }
+        else { row(GOAL, true, '목표까지 ' + g.left + '분', g.total + '/' + g.target + '분' + (sizeName ? ' · ' + sizeName : '')); }   // 12/15 칩은 뺌 — 처음 온 사람에겐 '모자라다'로 읽혀서(목표를 정한 적 없음), 채운 날만 칩
       }
       // 영수증 줄은 12/01 뺌(가르시아 "영수증은 프로젝트에서 내려" — 공유는 별 사진으로)
     }
@@ -536,7 +536,7 @@
       var nextLine = nr ? nr.name + '까지 ' + (nr.minWalks - now.walks) + '회' : now.walks + '회째';
       if (rankUp) { row(SEAL, false, rankUp.replace(/했어요$/, '!'), nextLine); chip(rankUp.replace(/했어요$/, ''), true); }
       var short = others.join(' · ').replace(/이 생겼어요/g, ' 생김').replace(/가 생겼어요/g, ' 생김');
-      if (others.length) { row(CARD, true, '워킹패스에 ' + short, rankUp ? '' : nextLine); chip(short); }
+      if (others.length) { row(CARD, true, '워킹패스에 ' + short, rankUp ? '' : nextLine); chip('워킹패스에 ' + short); }   // 12/15 '특기 생김'만으론 어디에 생겼는지 몰라서
       else if (!rankUp) { row(CARD, true, '워킹패스 성장', nextLine); chip('워킹패스 성장'); }
     }
     if (timeOnly && walk.noRoute) {
@@ -632,6 +632,14 @@
       skyBg.classList.add('clear');   // 흐림이 걷히며 하늘로
       setTimeout(function () { location.replace(url); }, 550);
     }
+    // 12/15 산책 선물은 기록 판을 닫은 뒤(저장·×) 하늘로 가기 전에 — 답하는 중에 덮지 않게(가르시아 "1~6번 고쳐줘")
+    function afterGift(next) {
+      var G = window.WalsonGift;
+      if (!G || !G.pending()) { next(); return; }
+      var prev = G.onClose;
+      G.onClose = function () { G.onClose = prev; if (prev) prev(); next(); };
+      G.open();
+    }
     function openSheet() {
     if (sheetUp) return; sheetUp = true;
     WalsonWalkEdit.open(walk, {
@@ -640,12 +648,14 @@
         var id = w2 && WalsonStore.walkId ? WalsonStore.walkId(w2) : endId;
         var url = kind === 'rescued' ? 'sky.html?w=' + encodeURIComponent(id) + '&r=1' : (rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(id));
         // 12/07 산책 끝 우리 개 한마디(walk-voice.js) — 저장하면 하늘로 가기 전에 우리 개가 올라와 한마디(누르면 바로 하늘로)
-        if (window.WalsonVoice && kind !== 'deleted' && !voicing) {
-          voicing = true; skyBg.classList.add('clear');
-          WalsonVoice.show(w2 || walk, function () { voicing = false; goSky(url); });
-        } else goSky(url);
+        if (kind === 'deleted') { goSky(url); return; }
+        voicing = true;   // 선물·한마디 동안 onClose가 먼저 하늘로 가지 않게
+        afterGift(function () {
+          if (window.WalsonVoice) { skyBg.classList.add('clear'); WalsonVoice.show(w2 || walk, function () { voicing = false; goSky(url); }); }
+          else { voicing = false; goSky(url); }
+        });
       },
-      onClose: function () { setTimeout(function () { if (!voicing) goSky(skyUrl); }, 0); }   // ×로 닫아도 하늘로(저장했으면 onDone이 먼저 감 — 한마디 중엔 기다림)
+      onClose: function () { setTimeout(function () { if (!voicing) { voicing = true; afterGift(function () { voicing = false; goSky(skyUrl); }); } }, 0); }   // ×로 닫아도 하늘로(저장했으면 onDone이 먼저 감 — 한마디 중엔 기다림)
     });
     var we = document.querySelector('.we'); if (we) requestAnimationFrame(function () { we.classList.add('up'); });
     }
