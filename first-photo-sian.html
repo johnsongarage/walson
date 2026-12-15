@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>처음 등록 = 우리 개 사진 그리기 — 시안</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!-- 처음 등록 = 사진 그리기 시안(2026-12-15 가르시아 "첫 화면에서 우리 개 사진 그리기 시안 만들어줘").
+     first-flow-sian(풍선개 투어)의 [우리 개 등록] 자리를 '견종 고르기' 대신 '사진으로 그리기'로 바꿔 봄 —
+     ① 사진 한 장 → ② 그리는 동안(20~40초) 이름·견종을 물어 기다림을 채움 → ③ 풍선개가 펑, 사진으로 그린 우리 개가 방에 →
+     못 찾음·붐빔(맡겨 두기)·사진 없이(견종 그림) 갈래. 그림은 예시(카툰 견종 코기)로 흉내 — 고른 사진은 이 화면에서만 보이고 어디로도 보내지 않는다. -->
+<style>
+  :root { --bg: #f6eedb; --panel: #fffaf0; --ink: #2c2018; --soft: #6b5a4a; --hl: #f2b52f; --line: #2c2018; --night: #33427a; --good: #3c8c5a; --bad: #c4564a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .page { display: flex; gap: 22px; justify-content: center; align-items: flex-start; padding: 18px 16px 40px; flex-wrap: wrap; }
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 34px; overflow: hidden; border: 3px solid var(--line); background: #e3d6bf; flex: none; user-select: none; }
+  @media (max-width: 520px) {
+    .page { padding: 0; display: block; }
+    .phone { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+    .side { padding: 16px; }
+  }
+
+  /* 방 — 실제 앱 빈 방 화면(sian-ref/first-flow/room.webp) */
+  .room { position: absolute; left: 0; right: 0; top: 0; height: 58%; background: #d8c9ad url('sian-ref/first-flow/room.webp?v=1') center 40% / cover no-repeat; }
+  .room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,0) 70%, rgba(40,28,18,.18)); pointer-events: none; }
+  .dog { position: absolute; left: 50%; bottom: 13%; width: 132px; height: 150px; margin-left: -66px; }
+  .dog img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; }
+  .dog .bal { animation: bob 2.6s ease-in-out infinite; }
+  .dog.drawing .bal { animation: bob 1.1s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
+  .dog .mine { opacity: 0; transform: scale(.2); }
+  .dog.popped .bal { animation: none; transition: transform .22s ease-out, opacity .22s ease-out; transform: scale(1.35); opacity: 0; }
+  .dog.popped .mine { animation: pop .62s cubic-bezier(.3,1.6,.5,1) .18s forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  .dog.popped.idle .mine { animation: none; opacity: 1; transform: none; animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+  .puff { position: absolute; left: 50%; bottom: 40%; width: 0; height: 0; pointer-events: none; }
+  .puff i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--line); opacity: 0; }
+  .puff.go i { animation: puff .6s ease-out forwards; }
+  @keyframes puff { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.4); } }
+  .bub { position: absolute; left: 50%; bottom: calc(13% + 158px); transform: translateX(-50%) scale(.8); max-width: 240px; padding: 9px 13px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-size: 15px; font-weight: 700; line-height: 1.35; text-align: center; opacity: 0; transition: opacity .25s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .bub::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: #fff; border: 2px solid var(--line); border-top: 0; border-left: 0; transform: rotate(45deg); }
+  .bub.on { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  /* 그리는 중 칩 — 방 위 */
+  .chip { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(255,250,240,.94); border: 2px solid var(--line); opacity: 0; transform: translateY(-12px); transition: opacity .3s, transform .3s; }
+  .chip.on { opacity: 1; transform: none; }
+  .chip .ph { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; border: 1.5px solid var(--line); flex: none; background: #eee; }
+  .chip b { display: block; font-size: 15px; }
+  .chip small { display: block; font-size: 13px; color: var(--soft); }
+  .chip .bar { height: 6px; border-radius: 3px; background: #eadfc9; margin-top: 5px; overflow: hidden; }
+  .chip .bar i { display: block; height: 100%; width: 0; background: var(--hl); transition: width .4s linear; }
+  .chip .done { color: var(--good); }
+
+  /* 아래 판 */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 56%; background: var(--panel); border-top: 2px solid var(--line); border-radius: 22px 22px 0 0; padding: 18px 18px 22px; display: flex; flex-direction: column; overflow: auto; }
+  .card { display: none; flex-direction: column; gap: 12px; flex: 1; animation: in .3s ease; }
+  .card.on { display: flex; }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); } }
+  h2 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.3; }
+  .sub { margin: -4px 0 0; font-size: 15px; color: var(--soft); line-height: 1.45; }
+  .btn { width: 100%; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 17px; font-weight: 700; }
+  .btn.main { background: var(--hl); }
+  .tlink { border: 0; background: none; font-size: 15px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; padding: 6px; align-self: center; }
+  .lock { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--soft); }
+  .lock svg { flex: none; }
+  .grow { flex: 1; }
+  /* 사진 → 그림 미리 보기 */
+  .ba { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .ba figure { margin: 0; text-align: center; font-size: 13px; color: var(--soft); }
+  .ba .ph { width: 96px; height: 96px; border-radius: 16px; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
+  .ba .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .ba .ph.art img { object-fit: contain; padding: 6px; }
+  .ba .ar { font-size: 22px; color: var(--soft); }
+  /* 고른 사진 확인 */
+  .pick { display: flex; gap: 12px; align-items: center; }
+  .pick img { width: 104px; height: 104px; border-radius: 14px; object-fit: cover; border: 2px solid var(--line); flex: none; }
+  .pick ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15px; }
+  .pick li { display: flex; gap: 6px; align-items: center; }
+  .pick li i { width: 18px; height: 18px; border-radius: 50%; background: var(--good); flex: none; position: relative; }
+  .pick li i::after { content: ''; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  /* 이름·견종 */
+  .inp { width: 100%; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); padding: 0 14px; font: inherit; font-size: 18px; background: #fff; color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 42px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-size: 15px; font-weight: 600; }
+  .chips button.on { background: var(--hl); }
+  /* 고치기 팁 */
+  .tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tips figure { margin: 0; text-align: center; font-size: 12px; color: var(--soft); line-height: 1.3; }
+  .tips img { width: 100%; aspect-ratio: 6/5; object-fit: cover; border-radius: 10px; border: 1.5px solid #e3d3b5; display: block; margin-bottom: 3px; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+
+  /* 옆 설명 */
+  .side { max-width: 470px; font-size: 15px; line-height: 1.6; }
+  .side h1 { margin: 0 0 6px; font-size: 22px; }
+  .side h3 { margin: 18px 0 6px; font-size: 16px; }
+  .side p, .side li { color: #3d3025; }
+  .side ol, .side ul { padding-left: 20px; margin: 6px 0; }
+  .side .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .side .pills button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; }
+  .side .pills button[aria-pressed="true"] { background: var(--hl); }
+  .side small { color: var(--soft); }
+  .side a { color: var(--night); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="phone" id="phone">
+    <div class="room" id="room">
+      <div class="dog" id="dog"><img class="bal" src="icons/soft/dex/balloon.webp" alt="풍선개"><img class="mine" id="mine" src="icons/soft/dex/corgi.webp" alt=""></div>
+      <div class="puff" id="puff"></div>
+      <div class="bub" id="bub"></div>
+      <div class="chip" id="chip">
+        <img class="ph" id="chipPh" alt="">
+        <div class="grow"><b id="chipT">그리는 중…</b><small id="chipS">20초쯤 걸려요</small><div class="bar"><i id="chipBar"></i></div></div>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <!-- 1 등록 시작 -->
+      <section class="card on" id="c-start">
+        <h2>우리 개를 그려 드릴게요</h2>
+        <p class="sub">사진 한 장이면 이 방에 우리 개가 와요.</p>
+        <div class="ba">
+          <figure><div class="ph"><img src="icons/photo-guide/big.webp" alt=""></div>사진</figure>
+          <span class="ar">→</span>
+          <figure><div class="ph art"><img src="icons/soft/dex/corgi.webp" alt=""></div>그림</figure>
+        </div>
+        <div class="grow"></div>
+        <button class="btn main" id="pickBtn" type="button">사진 고르기</button>
+        <button class="tlink" id="noPhoto" type="button">사진 없이 견종만 고를게요</button>
+        <div class="lock"><svg width="14" height="16" viewBox="0 0 14 16"><rect x="1" y="7" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>사진은 그림 그리는 데만 써요 ›</div>
+        <input type="file" id="file" accept="image/*" hidden>
+      </section>
+
+      <!-- 2 고른 사진 확인 -->
+      <section class="card" id="c-check">
+        <h2>이 사진으로 그릴까요?</h2>
+        <div class="pick"><img id="pickImg" alt="고른 사진">
+          <ul><li><i></i>얼굴이 보여요</li><li><i></i>한 마리만</li><li><i></i>밝은 사진</li></ul>
+        </div>
+        <p class="sub" style="margin:0;font-size:14px">셋 다 맞으면 잘 그려져요.</p>
+        <div class="grow"></div>
+        <button class="btn main" id="drawBtn" type="button">이 사진으로 그리기</button>
+        <button class="tlink" id="rePick" type="button">다른 사진 고르기</button>
+      </section>
+
+      <!-- 3 그리는 동안 — 이름 -->
+      <section class="card" id="c-name">
+        <h2>그리는 동안,<br>이름이 뭐예요?</h2>
+        <input class="inp" id="nameIn" type="text" maxlength="12" placeholder="예: 보리" autocomplete="off">
+        <div class="grow"></div>
+        <button class="btn main" id="nameNext" type="button">다음</button>
+      </section>
+
+      <!-- 4 그리는 동안 — 견종(건너뛸 수 있음) -->
+      <section class="card" id="c-breed">
+        <h2><span class="nm">보리</span>는 어떤 아이예요?</h2>
+        <div class="chips" id="breeds"></div>
+        <div class="grow"></div>
+        <button class="btn main" id="breedNext" type="button">다음</button>
+        <button class="tlink" id="breedSkip" type="button">잘 모르겠어요</button>
+      </section>
+
+      <!-- 5 기다림 -->
+      <section class="card" id="c-wait">
+        <h2>거의 다 그렸어요</h2>
+        <p class="sub">풍선개가 자리를 비켜 줄 거예요.</p>
+        <div class="grow"></div>
+      </section>
+
+      <!-- 6 나왔다 -->
+      <section class="card" id="c-done">
+        <h2><span class="nm">보리</span>가 왔어요!</h2>
+        <p class="sub">마음에 들어요?</p>
+        <div class="grow"></div>
+        <button class="btn main" id="keep" type="button">이 그림으로 할래요</button>
+        <div class="row"><button class="btn" id="redraw" type="button">다시 그리기 · <span id="left">2</span>번</button><button class="btn" id="otherPh" type="button">다른 사진</button></div>
+      </section>
+
+      <!-- 7 끝 -->
+      <section class="card" id="c-end">
+        <h2><span class="nm">보리</span>네 아지트가 생겼어요</h2>
+        <p class="sub">산책을 다녀오면 빈 방에 선물 상자가 와요.</p>
+        <div class="grow"></div>
+        <button class="btn main" type="button">첫 산책 나가기</button>
+        <button class="tlink" id="again" type="button">처음부터 다시 보기</button>
+      </section>
+
+      <!-- 못 찾음 -->
+      <section class="card" id="c-noimage">
+        <h2>사진에서 강아지를 못 찾았어요</h2>
+        <p class="sub">이런 사진이면 잘 그려져요. 횟수는 안 셌어요.</p>
+        <div class="tips">
+          <figure><img src="icons/photo-guide/big.webp" alt="">혼자, 화면 가득</figure>
+          <figure><img src="icons/photo-guide/eye.webp" alt="">카메라 보는 얼굴</figure>
+          <figure><img src="icons/photo-guide/whole.webp" alt="">몸 전체</figure>
+          <figure><img src="icons/photo-guide/light.webp" alt="">밝은 낮</figure>
+        </div>
+        <div class="grow"></div>
+        <button class="btn main" id="niPick" type="button">다른 사진 고르기</button>
+        <button class="tlink" id="niBreed" type="button">오늘은 견종 그림으로 할게요</button>
+      </section>
+
+      <!-- 붐빔(하루 한도·꺼짐) — 맡겨 두기 -->
+      <section class="card" id="c-busy">
+        <h2>지금은 그리는 손이 모자라요</h2>
+        <p class="sub">사진을 맡겨 두면 하루 안에 그려서 방에 데려다 둘게요. 그동안은 견종 그림이 지내요.</p>
+        <div class="grow"></div>
+        <button class="btn main" id="bzAsk" type="button">사진 맡겨 두기</button>
+        <button class="tlink" id="bzNo" type="button">견종 그림으로만 할게요</button>
+      </section>
+
+      <!-- 사진 없이 — 견종 -->
+      <section class="card" id="c-plain">
+        <h2>우리 개는 누구예요?</h2>
+        <div class="chips" id="breeds2"></div>
+        <div class="grow"></div>
+        <button class="btn main" id="plainNext" type="button">이 아이로</button>
+        <p class="sub" style="text-align:center;font-size:14px;margin:0">사진은 아지트 꾸미기에서 언제든 그릴 수 있어요.</p>
+      </section>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h1>처음 등록 = 우리 개 사진 그리기</h1>
+    <p><a href="first-flow-sian.html">풍선개 투어</a> 끝의 [우리 개 등록]을 '견종 고르기' 대신 <b>사진으로 그리기</b>로 바꿔 본 시안이에요. 견주가 가장 크게 반응하는 순간(“우리 애다!”)을 처음 1~2분 안으로 당겨요.</p>
+
+    <h3>흐름</h3>
+    <ol>
+      <li>[우리 개 등록] → 사진 → 그림 미리 보기 한 장 + [사진 고르기]</li>
+      <li>고른 사진 확인 — 체크 셋(얼굴·한 마리·밝음)은 안내일 뿐, 막지 않아요</li>
+      <li><b>그리는 동안</b> 이름 → 견종(건너뛰기 됨)을 물어요. 20~40초 기다림을 질문으로 채움 · 방 위 칩에 진행 막대</li>
+      <li>답이 먼저 끝나면 “거의 다 그렸어요”, 풍선개가 빨리 둥실</li>
+      <li>그림이 오면 풍선개가 <b>펑</b> → 그 자리에 사진으로 그린 우리 개 + 한마디</li>
+      <li>[이 그림으로 할래요] / 다시 그리기(남은 횟수) / 다른 사진 → 아지트 생김 → [첫 산책 나가기]</li>
+    </ol>
+
+    <h3>갈래 (아래 단추로 미리 정해 두고 처음부터)</h3>
+    <div class="pills" id="modes">
+      <button type="button" data-m="ok" aria-pressed="true">잘 그려짐</button>
+      <button type="button" data-m="noimage" aria-pressed="false">강아지 못 찾음</button>
+      <button type="button" data-m="busy" aria-pressed="false">붐빔(하루 한도·꺼짐)</button>
+      <button type="button" data-m="slow" aria-pressed="false">느림(40초)</button>
+    </div>
+    <div class="pills"><button type="button" id="demoPick">예시 사진을 고른 셈 치기</button></div>
+    <ul>
+      <li><b>못 찾음</b>: 횟수 안 셈 · 사진 찍는 법 넷을 그 자리에서 · 견종 그림으로 넘어가도 됨</li>
+      <li><b>붐빔</b>: [사진 맡겨 두기](지금 앱의 맡겨 두기 줄) → 견종 그림으로 시작, 도착하면 아지트 알림으로 바꿔 끼움</li>
+      <li><b>사진 없이</b>: 지금처럼 견종 하나 → 견종 카툰 그림</li>
+    </ul>
+
+    <h3>지금 앱과 다른 점</h3>
+    <ul>
+      <li>사진 찍는 법 판(세 장)을 <b>먼저</b> 띄우지 않아요 — 처음 온 사람에겐 무거워서. 실패했을 때만 그 자리에서</li>
+      <li>그리기 세 번 중 한 번을 여기서 씀(남은 횟수는 그대로 꾸미기에서)</li>
+      <li>그리는 서버 함수·한도·맡겨 두기는 지금 것 그대로(dog-art.js) — 화면 순서만 바뀜</li>
+    </ul>
+
+    <h3>정할 것</h3>
+    <ul>
+      <li>사진은 서버(그림 공장)로 가요 — 처음 화면에서 보내는 셈이라, 자물쇠 한 줄(“사진은 그림 그리는 데만 써요 ›” → 개인정보 안내 #art)로 충분한지</li>
+      <li>하루 한도 — 인스타 유입이 몰리면 처음 온 사람 대부분이 '붐빔'으로 갈 수 있음. 처음 등록 몫을 따로 둘지</li>
+      <li>이름을 여기서 물을지, 첫 산책 끝에 물을지(풍선개 투어 시안의 미정과 같은 질문)</li>
+    </ul>
+    <p><small>그림은 예시(카툰 견종 코기)로 흉내 내요. [사진 고르기]로 고른 사진은 이 화면에서만 보이고 저장·전송하지 않아요.</small></p>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = 'ok', photo = 'icons/photo-guide/big.webp', name = '', left = 2, timers = [];
+  var drawDone = false, answered = false, drawing = false;
+  var BREEDS = [['푸들', 'poodle'], ['말티즈', 'maltese'], ['포메', 'pom'], ['비숑', 'bichon'], ['시바', 'shiba'], ['웰시코기', 'corgi'], ['치와와', 'chihuahua'], ['진돗개', 'jindo'], ['골든', 'golden'], ['믹스', 'mix']];
+  var breed = '';
+  function later(f, ms) { timers.push(setTimeout(f, ms)); }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; }
+  function show(id) { [].forEach.call(document.querySelectorAll('.card'), function (c) { c.classList.toggle('on', c.id === id); }); }
+  function setName() { [].forEach.call(document.querySelectorAll('.nm'), function (e) { e.textContent = name || '우리 개'; }); }
+  function say(t, ms) { var b = $('bub'); b.textContent = t; b.classList.add('on'); if (ms) later(function () { b.classList.remove('on'); }, ms); }
+  function hush() { $('bub').classList.remove('on'); }
+
+  function chips(box, done) {
+    box.innerHTML = '';
+    BREEDS.forEach(function (b) {
+      var x = document.createElement('button'); x.type = 'button'; x.textContent = b[0];
+      x.onclick = function () { [].forEach.call(box.children, function (c) { c.classList.remove('on'); }); x.classList.add('on'); breed = b[1]; if (done) done(b); };
+      box.appendChild(x);
+    });
+  }
+  chips($('breeds')); chips($('breeds2'));
+
+  function reset() {
+    clearAll(); drawDone = answered = drawing = false; name = ''; breed = ''; left = 2; $('left').textContent = left;
+    $('dog').className = 'dog'; $('mine').src = 'icons/soft/dex/corgi.webp'; $('chip').classList.remove('on'); hush();
+    $('nameIn').value = ''; setName(); show('c-start');
+    later(function () { say('나는 잠깐 대신 온 풍선개야', 2600); }, 500);
+  }
+
+  // 1 → 사진 고르기
+  $('pickBtn').onclick = function () { $('file').click(); };
+  $('file').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (f) photo = URL.createObjectURL(f);   // 이 화면에서만 — 보내지 않음
+    toCheck();
+  };
+  // 사진을 안 고르고 닫으면(시안) 예시 사진으로 — 길게 누르면 바로 예시
+  $('pickBtn').oncontextmenu = function (e) { e.preventDefault(); toCheck(); };
+  $('demoPick').onclick = function () { photo = 'icons/photo-guide/big.webp'; if (document.querySelector('#c-start.on')) toCheck(); else { reset(); later(toCheck, 300); } };
+  function toCheck() { $('pickImg').src = photo; show('c-check'); }
+  $('rePick').onclick = function () { $('file').click(); };
+  $('noPhoto').onclick = function () { show('c-plain'); };
+
+  // 2 → 그리기 시작
+  $('drawBtn').onclick = startDraw;
+  function startDraw() {
+    drawDone = false; answered = false; drawing = true;
+    $('chipPh').src = photo; $('chipT').textContent = '그리는 중…'; $('chipT').className = ''; $('chipS').textContent = mode === 'slow' ? '40초쯤 걸려요' : '20초쯤 걸려요';
+    $('chipBar').style.width = '0'; $('chip').classList.add('on'); $('dog').classList.add('drawing');
+    say('내가 지키고 있을게!', 2200);
+    if (mode === 'noimage' || mode === 'busy') {   // 서버 답이 바로 옴
+      later(function () { $('chip').classList.remove('on'); $('dog').classList.remove('drawing'); show(mode === 'noimage' ? 'c-noimage' : 'c-busy'); }, 1600);
+      show('c-name'); return;
+    }
+    var total = mode === 'slow' ? 40000 : 9000, t0 = Date.now();
+    (function tick() {
+      var p = Math.min(1, (Date.now() - t0) / total);
+      $('chipBar').style.width = (Math.min(.94, p * .94) * 100) + '%';   // 다 차기 전엔 94%까지 — 실제 시각대로
+      if (p < 1) { later(tick, 400); return; }
+      drawDone = true; $('chipBar').style.width = '100%'; $('chipT').textContent = '다 그렸어요'; $('chipT').className = 'done'; $('chipS').textContent = '';
+      if (answered) reveal();
+    })();
+    show('c-name'); later(function () { $('nameIn').focus(); }, 350);
+  }
+  $('nameNext').onclick = function () { name = $('nameIn').value.trim(); setName(); show('c-breed'); };
+  $('nameIn').onkeydown = function (e) { if (e.key === 'Enter') $('nameNext').onclick(); };
+  function answeredAll() {
+    answered = true;
+    if (!drawing) return;
+    if (drawDone) reveal(); else { show('c-wait'); say('조금만 기다려 줘!', 2400); }
+  }
+  $('breedNext').onclick = answeredAll; $('breedSkip').onclick = function () { breed = ''; answeredAll(); };
+
+  // 펑
+  function reveal(src) {
+    drawing = false;
+    $('chip').classList.remove('on'); hush(); show('c-wait');
+    $('mine').src = src || 'icons/soft/dex/corgi.webp';
+    var pf = $('puff'); pf.innerHTML = '';
+    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2, d = 60 + Math.random() * 30, e = document.createElement('i'); e.style.setProperty('--x', Math.cos(a) * d + 'px'); e.style.setProperty('--y', Math.sin(a) * d + 'px'); pf.appendChild(e); }
+    later(function () {
+      pf.classList.remove('go'); void pf.offsetWidth; pf.classList.add('go');
+      $('dog').className = 'dog popped';
+      if (navigator.vibrate) navigator.vibrate(20);
+      later(function () { $('dog').classList.add('idle'); say('안녕! 나 ' + (name || '왔어') + (name ? '야' : '!')); show(src ? 'c-end' : 'c-done'); }, 900);
+    }, 500);
+  }
+  $('keep').onclick = function () { hush(); show('c-end'); };
+  $('redraw').onclick = function () {
+    if (left <= 0) return;
+    left--; $('left').textContent = left; $('redraw').disabled = left <= 0;
+    $('dog').className = 'dog'; hush(); answered = true; startDraw(); show('c-wait');
+  };
+  $('otherPh').onclick = function () { $('dog').className = 'dog'; hush(); show('c-start'); };
+  $('again').onclick = reset;
+
+  // 못 찾음·붐빔·사진 없이
+  $('niPick').onclick = function () { show('c-start'); $('file').click(); };
+  $('niBreed').onclick = function () { show('c-plain'); };
+  $('bzAsk').onclick = function () { say('그림 오면 바꿔 입을게!', 2600); show('c-plain'); };
+  $('bzNo').onclick = function () { show('c-plain'); };
+  $('plainNext').onclick = function () {
+    var b = breed && breed !== 'mix' ? breed : 'maltese';
+    if (!name) name = '';
+    setName(); reveal('icons/soft/dex/' + b + '.webp');
+  };
+
+  [].forEach.call(document.querySelectorAll('#modes button'), function (b) {
+    b.onclick = function () { mode = b.dataset.m; [].forEach.call(document.querySelectorAll('#modes button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); reset(); };
+  });
+  reset();
+})();
+</script>
+</body>
+</html>
