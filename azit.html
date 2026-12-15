@@ -1497,7 +1497,7 @@
   var BL_SHOP = /[?&]shop=cafe\b/.test(location.search);
   var BLOOM = !/[?&]bloom=0/.test(location.search) && !/[?&](first|tour|play|meme|house|arttry)=/.test(location.search);
   var BL_KEY = 'walson_bloom_seen' + (BL_SHOP ? '_shop' : '');
-  var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0 };
+  var BL = { on: false, first: true, full: true, t: {}, last: 0, dogT: 0, gap: 0, skip: false };
   try { BL.first = !sessionStorage.getItem(BL_KEY); } catch (e) { /* 처음으로 */ }
   // 12/13 가르시아 "멍카페 피어나기 효과가 카운트 할 때 들어가면 좋겠는데" — 가게는 들어올 때 다 피지 않고(늦게 온 그림만 짧게 톡) 영업 시작 3·2·1 동안 피어남(blReplay)
   if (BL_SHOP) BL.first = false;
@@ -1508,7 +1508,7 @@
   BL.full = BL.first; BL.gap = BL_GAP;
   function blDur() { return BL.full ? BL_MS : 240; }
   function blRoom(n) {   // 다른 방으로 — 처음부터 다시 피움. 소품이 많아도 다 피는 데 2초 안쪽(간격을 줄임)
-    BL.on = false; BL.t = {}; BL.last = 0; BL.dogT = 0; BL.full = true;
+    BL.on = false; BL.t = {}; BL.last = 0; BL.dogT = 0; BL.full = true; BL.skip = false; blUser = false;
     BL.gap = Math.max(50, Math.min(BL_GAP, 2000 / Math.max(1, n || 1)));
   }
   function blReplay(ms) {   // 지금 방을 처음부터 다시 피움 — 멍카페 3·2·1(12/13). ms 동안 차례로 솟기 시작, 사장(우리 개)은 그대로 보임
@@ -1521,12 +1521,13 @@
   function blAt(id) {   // null = 그냥 그림 · {hide} = 아직 · {p} = 피는 중(0~1)
     if (!BLOOM) return null;
     if (!BL.on) return { hide: 1 };
+    if (BL.skip) return null;   // 12/15 누르면 남은 펑을 바로 마무리
     var now = performance.now(), s = BL.t[id];
     if (s == null) { s = BL.t[id] = Math.max(now, BL.last + (BL.full ? BL.gap : 0)); BL.last = s; }
     var p = (now - s) / blDur();
     return p >= 1 ? null : p <= 0 ? { hide: 1 } : { p: p };
   }
-  function blBusy() { return BLOOM && BL.on && (performance.now() < BL.last + blDur() + 40 || performance.now() < BL.dogT + 700); }
+  function blBusy() { return BLOOM && BL.on && !BL.skip && (performance.now() < BL.last + blDur() + 40 || performance.now() < BL.dogT + 700); }
   function blPush(g, fx, fy, bl) {
     var p = bl.p, k;
     g.save();
@@ -1546,15 +1547,19 @@
   function blDog() {   // 우리 개 — 소품이 다 핀 뒤(그림이 다 모이면) 마지막에 톡
     if (!BLOOM) return 1;
     if (!BL.on || !picsDone) return 0;
+    if (BL.skip) return 1;
     var now = performance.now();
     if (!BL.dogT) { BL.dogT = Math.max(now, BL.last + blDur() * 0.6) + (BL.full ? 300 : 0); if (!BL.full) BL.dogT = now; }
     var p = (now - BL.dogT) / (BL.full ? 600 : 1);
     return p <= 0 ? 0 : Math.min(1, p);
   }
   // 12/14 가르시아 "로딩이 끝나고 펑하는 효과가 끝난 뒤에야 상호 작용이나 액션이 시작되게 — 렉이 엄청 생겨서 꼬리콥터도 끊겨":
-  //   방이 다 피어나고 우리 개까지 나타난 뒤(blCalm)에야 꼬리콥터·역할 한마디·집 장치·혼자 돌아다니기·누르기가 시작됨. 늦어도 8초면 그냥 시작
-  var BL_GATE0 = Date.now();
-  function blCalm() { return !BLOOM || Date.now() - BL_GATE0 > 8000 || (picsDone && BL.on && BL.dogT && !blBusy()); }
+  //   방이 다 피어나고 우리 개까지 나타난 뒤(blCalm)에야 꼬리콥터·역할 한마디·집 장치·혼자 돌아다니기가 시작됨.
+  // 12/15 가르시아 "어느 정도 로딩이 되고 나서는 상호작용을 허용" → 추천안: 누르기는 가림판이 걷히고 펑이 시작되면 바로 —
+  //   펑 도중 누르면 남은 소품·우리 개가 한꺼번에 나타나고(blFinish) 그 누름이 그대로 먹음, 저절로 하는 것도 그때부터. 상한 8초 → 4초
+  var BL_GATE0 = Date.now(), blUser = false;
+  function blCalm() { return !BLOOM || blUser || Date.now() - BL_GATE0 > 4000 || (picsDone && BL.on && BL.dogT && !blBusy()); }
+  function blFinish() { blUser = true; if (!BL.on || BL.skip) return; BL.skip = true; staticDirty = true; if (typeof kick === 'function') kick(); }
   function afterBloom(fn, extra) { (function w() { if (blCalm()) setTimeout(fn, extra || 400); else setTimeout(w, 150); })(); }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 점 그림(icons/azit-room)은 더 받지 않는다.
@@ -8304,8 +8309,12 @@
       if (t !== 'pointermove') setTimeout(function () { kitTapId = null; }, 350);
     }, true);
   });
-  var blBlockPid = null;   // 12/14 — 피어나는 동안 놀기 화면 누르기는 막음(꾸미기·편집은 그대로)
-  canvas.addEventListener('pointerdown', function (e) { if (!editMode && !HE && !blCalm()) { blBlockPid = e.pointerId; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  var blBlockPid = null;   // 12/14 — 피어나는 동안 놀기 화면 누르기는 막음(꾸미기·편집은 그대로) → 12/15 아직 그림을 받는 중(펑 시작 전)만 막고, 펑 도중엔 마무리하고 통과
+  canvas.addEventListener('pointerdown', function (e) {
+    if (editMode || HE || blCalm()) return;
+    if (BL.on && picsDone) { blFinish(); return; }
+    blBlockPid = e.pointerId; e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
   ['pointermove', 'pointerup', 'pointercancel'].forEach(function (ev) { canvas.addEventListener(ev, function (e) { if (blBlockPid != null && e.pointerId === blBlockPid) { e.stopImmediatePropagation(); if (ev !== 'pointermove') blBlockPid = null; } }, true); });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
@@ -10061,7 +10070,7 @@
   }
   function roomEnter(cb) {
     if (!picsDone) { picsReady.then(function () { setTimeout(cb, BLOOM ? 600 : 0); }); return; }   // 처음 열 때는 처음 가림판·피어나기가 맡음
-    if (BLOOM) { blRoom((cur && cur.items || []).length); BL_GATE0 = Date.now(); }
+    if (BLOOM) { blRoom((cur && cur.items || []).length); BL_GATE0 = Date.now(); blUser = false; }
     var need = roomNeeds(), vv = $('roomveil'), shown = false, t0 = Date.now();
     if ((need.pics.length + need.hd.length > 0 || kitPend > 0) && vv) { vv.hidden = false; vv.classList.remove('off'); shown = true; }
     var loads = Promise.all(need.pics.map(picLoad).concat(need.hd.map(hdLoad)));
