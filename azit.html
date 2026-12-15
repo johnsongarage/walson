@@ -1551,6 +1551,11 @@
     var p = (now - BL.dogT) / (BL.full ? 600 : 1);
     return p <= 0 ? 0 : Math.min(1, p);
   }
+  // 12/14 가르시아 "로딩이 끝나고 펑하는 효과가 끝난 뒤에야 상호 작용이나 액션이 시작되게 — 렉이 엄청 생겨서 꼬리콥터도 끊겨":
+  //   방이 다 피어나고 우리 개까지 나타난 뒤(blCalm)에야 꼬리콥터·역할 한마디·집 장치·혼자 돌아다니기·누르기가 시작됨. 늦어도 8초면 그냥 시작
+  var BL_GATE0 = Date.now();
+  function blCalm() { return !BLOOM || Date.now() - BL_GATE0 > 8000 || (picsDone && BL.on && BL.dogT && !blBusy()); }
+  function afterBloom(fn, extra) { (function w() { if (blCalm()) setTimeout(fn, extra || 400); else setTimeout(w, 150); })(); }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 점 그림(icons/azit-room)은 더 받지 않는다.
   //   소품 자리·크기·누르는 곳은 여전히 점 그림 칸(방 점 단위)으로 재니, 칸 크기만 표(PIC_WH — 예전 점 그림 크기)로 두고
@@ -8290,6 +8295,9 @@
       if (t !== 'pointermove') setTimeout(function () { kitTapId = null; }, 350);
     }, true);
   });
+  var blBlockPid = null;   // 12/14 — 피어나는 동안 놀기 화면 누르기는 막음(꾸미기·편집은 그대로)
+  canvas.addEventListener('pointerdown', function (e) { if (!editMode && !HE && !blCalm()) { blBlockPid = e.pointerId; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  ['pointermove', 'pointerup', 'pointercancel'].forEach(function (ev) { canvas.addEventListener(ev, function (e) { if (blBlockPid != null && e.pointerId === blBlockPid) { e.stopImmediatePropagation(); if (ev !== 'pointermove') blBlockPid = null; } }, true); });
   canvas.addEventListener('pointerdown', function () { if ($('dogfaces') && $('dogfaces').classList.contains('open')) facesOpen(false); }, true);   // 얼굴 칩 펼친 채 방을 누르면 접기
   canvas.addEventListener('pointerdown', function (e) {
     // 12/12 가르시아 "줌인을 당기는데 화면이 엄청나게 줌인" — 예전엔 1배(방 전체·1배에 붙은 뒤)면 여기서 빠져 두 손가락을 앱이 안 받고 브라우저가 화면 전체를 키웠다.
@@ -8728,7 +8736,7 @@
   }
   if (RL) {
     setInterval(roleIdle, 5000);
-    setTimeout(roleEnter, 1400);
+    afterBloom(roleEnter, 900);
     document.addEventListener('visibilitychange', function () {   // 다른 앱에 1분 넘게 갔다 오면 다시 한마디
       if (document.hidden) { hiddenAt = Date.now(); return; }
       if (hiddenAt && Date.now() - hiddenAt > 60000) setTimeout(roleEnter, 600);
@@ -9442,7 +9450,7 @@
     if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
     roleTap();
   }
-  setTimeout(copterEnter, 1100);
+  afterBloom(copterEnter, 600);
   document.addEventListener('visibilitychange', function () { if (document.hidden) copterSeen(); else setTimeout(copterEnter, 600); });
   function signBtn() {
     var b = $('signbtn'), sg = RL && view === -1 && !HE && cur && cur.me ? RL.sign() : null;
@@ -9872,7 +9880,7 @@
       devNightT = setTimeout(function () { var h2 = new Date().getHours(); if (view === -1 && devHere() && !DEV && !host.act && !moving(host) && (h2 >= 22 || h2 < 5) && st.night !== day) { st.night = day; devPut(st); devStart('night'); } }, 70000 + Math.random() * 20000);
     }
   }
-  setTimeout(devEnter, 1800);
+  afterBloom(devEnter, 1200);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(devEnter, 1400); });
 
   // ── 집주인 개의 하루(12/10 가르시아 모델하우스 키워드 2 "집주인 개의 하루") ──
@@ -10044,7 +10052,7 @@
   }
   function roomEnter(cb) {
     if (!picsDone) { picsReady.then(function () { setTimeout(cb, BLOOM ? 600 : 0); }); return; }   // 처음 열 때는 처음 가림판·피어나기가 맡음
-    if (BLOOM) blRoom((cur && cur.items || []).length);
+    if (BLOOM) { blRoom((cur && cur.items || []).length); BL_GATE0 = Date.now(); }
     var need = roomNeeds(), vv = $('roomveil'), shown = false, t0 = Date.now();
     if ((need.pics.length + need.hd.length > 0 || kitPend > 0) && vv) { vv.hidden = false; vv.classList.remove('off'); shown = true; }
     var loads = Promise.all(need.pics.map(picLoad).concat(need.hd.map(hdLoad)));
@@ -10156,8 +10164,8 @@
         d.frame = 0;   // 11/27부터 쉴 때 4초마다 통통(딸꾹질) 대신 가끔 갸웃·두리번
         if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host) && !(d === host && (away || brag || standBy)) && !(d.kid && (standBy || (dogMv && dogMv.d === d)))) idleStep(d, now, dt || 0.15);
         else if (d.idle) { d.idle = null; d.still = 0; }
-        if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !DEV && !away && !brag && !standBy) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 10 + Math.random() * 8; wander(d); } }
-        if (d.kid && !standBy && !PLAY && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 12 + Math.random() * 10; wander(d); } }   // 같이 사는 아이도 혼자 돌아다님
+        if (d === host && view === -1 && !drag && !fetchJob && !PLAY && !DEV && !away && !brag && !standBy && blCalm()) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 10 + Math.random() * 8; wander(d); } }
+        if (d.kid && !standBy && !PLAY && !d.act && blCalm()) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 12 + Math.random() * 10; wander(d); } }   // 같이 사는 아이도 혼자 돌아다님
         if (d === host && HD && view <= -2 && !drag && !fetchJob && !d.act) hdTick(d, dt);   // 모델하우스 집주인의 하루(12/10)
         if (d === guest && GT && view <= -2 && !drag && !fetchJob && !d.act) { d.rest -= dt || 0.15; if (d.rest <= 0) { d.rest = 10 + Math.random() * 6; guestNext(); } }   // 모델하우스 — 우리 개가 가구를 하나씩 구경(12/10)
       }
@@ -10238,8 +10246,8 @@
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
     trReset(); GT = null;
     var tok = ++roomTok;
-    roomEnter(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
-    if (v === -1) setTimeout(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
+    roomEnter(function () { if (tok !== roomTok) return; afterBloom(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); }, 200); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
+    if (v === -1) afterBloom(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
