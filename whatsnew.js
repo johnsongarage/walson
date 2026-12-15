@@ -44,10 +44,17 @@
   var st = load(), now = Date.now(), day = today();
   if (st.d === day) return;   // 하루 한 번
   st.n = st.n || {};
+  // 12/15 처음 온 사람에겐 다 새것 — 쓰기 시작한 날(since) 뒤에 나온 소식만(가르시아 "1~6번 고쳐줘"). since는 처음 본 날, 이미 걷던 사람은 가장 이른 산책 날
+  if (!st.since) {
+    var first = day;
+    try { (JSON.parse(localStorage.getItem('petwalk_walks') || '[]') || []).forEach(function (w) { if (w && typeof w.date === 'string' && w.date < first) first = w.date.slice(0, 10); }); } catch (e) { /* 오늘로 */ }
+    st.since = first; save(st);
+  }
   var pick = null;
   NEWS.forEach(function (it) {
     var age = (now - new Date(it.date + 'T00:00:00').getTime()) / 86400000;
     if (age > DAYS || age < -1) return;
+    if (it.date <= st.since) return;
     if ((st.n[it.id] || 0) >= 3) return;
     if (!pick || (st.n[it.id] || 0) < (st.n[pick.id] || 0)) pick = it;
   });

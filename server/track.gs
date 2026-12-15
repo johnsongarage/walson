@@ -150,7 +150,7 @@ function writeSheet_(name, out, width) {
 // rows(이미 거른 줄)로 요약 표(out)와 월간 재료를 만든다 — 운영·테스트가 같은 계산을 쓴다
 function buildSummary_(rows) {
   var dev = {};     // 기기 → { first, old, days, from, start, art, walk1 (처음 잰 산책 날), walked, share }
-  var day = {}, week = {}, months = {}, shops = {};
+  var day = {}, week = {}, months = {}, shops = {}, sizes = {};   // sizes: 주 → 크기 → 기기 → 날짜 → 그날 걸은 분(5분 칸 가운데 값 합)
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
   function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
   function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
@@ -178,6 +178,14 @@ function buildSummary_(rows) {
       w.rec[id] = 1; if (!g.rec1) g.rec1 = date;
       (mo.recDays[id] || (mo.recDays[id] = {}))[date] = 1;
       if (x.mode === 'after') w.after++; else { w.timer++; var pn = Number(x.pins) || 0; if (pn > 0) w.pinned++; w.pins += pn; }
+    }
+    // 12/15 크기별 하루 산책 시간 — 5분 칸 기록만(그 전 옛 칸 '<10' '10-30' … 은 뺌), 크기 모름(none) 뺌
+    if (ev === 'walk_done' && /^(small|medium|large)$/.test(String(x.size || ''))) {
+      var bk = String(x.min_bucket || ''), mm = bk === '120+' ? 120 : /^\d+-\d+$/.test(bk) && Number(bk.split('-')[1]) - Number(bk.split('-')[0]) === 5 ? Number(bk.split('-')[0]) + 2.5 : null;
+      if (mm != null) {
+        var zw = sizes[weekOf(date)] || (sizes[weekOf(date)] = {}), zs = zw[x.size] || (zw[x.size] = {}), zd = zs[id] || (zs[id] = {});
+        zd[date] = (zd[date] || 0) + mm;
+      }
     }
     if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
     if (ev === 'game' && x.act === 'start') { d.game[id] = 1; if (!g.game1) g.game1 = date; }
@@ -231,6 +239,21 @@ function buildSummary_(rows) {
     var w = week[k], rc = n(w.rec), all = w.timer + w.after;
     out.push([k, rc, rc ? Math.round(all / rc * 10) / 10 : '-', w.timer, w.after, pct(w.pinned, w.timer), w.timer ? Math.round(w.pins / w.timer * 10) / 10 : '-']);
   });
+
+  // 1-3) 크기별 하루 산책 시간(12/15 가르시아 "운영자가 시트 보고 설정값 넣는 방식") — 크기별 비교는 그 크기 기기가 한 주 30대 이상일 때 켠다(hq DECISIONS 12/15).
+  //   보통 = 기기마다 그 주 걸은 날의 하루 평균(분)을 낸 뒤, 기기들의 가운데 값(5분 단위 반올림). 켜려면 site-config.js sizeNorm에 이 숫자를 넣는다
+  var SZ = { small: '소형', medium: '중형', large: '대형' };
+  out.push([''], ['크기별 하루 산책 시간 — 주별 (5분 칸 기록만, 크기 모름 뺌 · 30대 이상이면 site-config.js sizeNorm에 \'보통\' 분을 넣어 켬)'],
+    ['주', '크기', '기록한 기기', '보통 하루(분)', '켜도 되나']);
+  Object.keys(sizes).sort().reverse().slice(0, 8).forEach(function (k) {
+    ['small', 'medium', 'large'].forEach(function (z) {
+      var zs = sizes[k][z]; if (!zs) return;
+      var per = Object.keys(zs).map(function (id) { var ds = Object.keys(zs[id]); return ds.reduce(function (a, d) { return a + zs[id][d]; }, 0) / ds.length; }).sort(function (a, b) { return a - b; });
+      var h = per.length, med = h % 2 ? per[(h - 1) / 2] : (per[h / 2 - 1] + per[h / 2]) / 2;
+      out.push([k, SZ[z], h, Math.round(med / 5) * 5, h >= 30 ? '켜도 됨' : (30 - h) + '대 더']);
+    });
+  });
+  if (!Object.keys(sizes).length) out.push(['아직 없음']);
 
   // 2) 유입별 — 새 기기만
   var src = {};

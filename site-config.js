@@ -39,6 +39,10 @@ window.WALSON_CONFIG = {
   kakaoChannel: 'https://pf.kakao.com/_IxocNX',   // 2026-11-17 채널 '왈슨' 개설(비즈니스 심사 중). 1:1 채팅은 이 주소 + /chat
   // 사용 통계를 받을 Apps Script 웹 앱 주소(docs/TRACKING.md). 비어 있으면 통계를 보내지 않는다(track.js).
   trackUrl: 'https://script.google.com/macros/s/AKfycbyok_QqmfxYkBO48P7YciODmE7awhL52LzIc_x3bG-oU6T0nz9oNo-hoF4Hf76VNo7P/exec',
+  // 크기별 보통 하루 산책 시간(분) — [산책] 탭 오늘 한 줄 아래 '○형견 견주들 보통 N분 · 오늘 M분 더 걸었어요'(walk-sky-home.js).
+  //   0이면 그 크기는 꺼짐. 운영자가 통계 시트 '요약'의 '크기별 하루 산책 시간' 표에서 '켜도 됨'(한 주 30대 이상)인 크기만 '보통 하루(분)'을 넣는다
+  //   (2026-12-15 가르시아 "운영자가 시트 보고 설정값 넣는 방식" · hq DECISIONS 12/15 — 더 걸은 날만 보이고 덜 걸은 날엔 숫자도 숨김). 고치면 이 파일 ?v= 올리기
+  sizeNorm: { small: 0, medium: 0, large: 0 },
   // 서버 백업(복구 코드, 2026-11-23 — cloud-backup.js, docs/supabase-backup.sql). Supabase 프로젝트 주소와 공개(anon/publishable) 키.
   // 비어 있으면 서버 백업 화면이 안 보이고 아무것도 보내지 않는다. service_role(secret) 키는 절대 여기에 넣지 않는다.
   cloudBackup: { url: 'https://dioklspwkjsnluncguxn.supabase.co', anonKey: 'sb_publishable_uakDQXKJpSt73z1gt_cYEQ_e0npsccT' },   // 2026-11-23 가르시아 프로젝트(서울)

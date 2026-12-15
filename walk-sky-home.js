@@ -155,6 +155,12 @@
     '@media (min-aspect-ratio:3/5){.wsh{width:56.25vh;width:56.25dvh;margin:0 auto;}.wsh-bgb{position:fixed;}.wsh-dog{left:7%;}' +
       '.wsh-q{left:calc(50% - 28.125dvh + 14px);right:calc(50% - 28.125dvh + 14px);}body.wsh-on .wn-band{width:min(calc(56.25dvh - 24px),460px);}}' +   // 새로 생긴 것 띠도 칸 폭(12/14)
     '.wsh.scene .wsh-wk{display:none;}' +
+    // 12/15 오늘 한 줄(충분해요 ✓) — 버튼 판 맨 위. 판이 한 줄만큼 높아지니 그림자 강아지도 같이 올림
+    '.wsh-td{grid-column:1/-1;padding:9px 12px;border-bottom:1px solid var(--glassB);text-align:center;font-size:14px;font-weight:700;line-height:1.3;}' +
+    '.wsh-td b{font-weight:800;}' +
+    'body.wsh-scene.wsh-has-td .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 36px);}' +
+    '.wsh-td small{display:block;margin-top:2px;font-size:12px;font-weight:600;opacity:.8;}' +
+    'body.wsh-scene.wsh-has-td2 .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 54px);}' +
     // 12/14 가르시아 "12월 기록 … 위로 올려 · 나가기 버튼 위에 달아놔" — 풍경에선 버튼 판을 탭 막대 바로 위로 내리고, 접힌 '12월 기록'은 그 위에
     'body.wsh-scene .wsh-q{bottom:calc(var(--tabbar-h, 72px) + 10px);}' +
     'body.wsh-scene .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px);}' +
@@ -538,6 +544,21 @@
     return '<div class="' + (t ? 't' : '') + '" aria-label="' + d + (on ? ' 걸음' : '') + '">' + (on ? STAR : t ? '<span class="wait"></span>' : '<span class="off"></span>') + d + '</div>';
   }).join('');
   q.appendChild(wkEl);
+  // 오늘 한 줄(12/15 가르시아 "충분해요 ✓ 조건: 너 의견대로" — 정보만, 앱이 판단하지 않음): index.html이 셈한 window.__walsonToday를 읽음.
+  //   ✓는 견주가 정한 목표 시간을 채웠거나 끝 화면에서 '충분했어요'를 고른 날만. 오늘 산책이 없거나 산책 중이면 안 보임
+  var TD = window.__walsonToday;
+  if (TD && TD.n && !TD.live) {
+    var td = document.createElement('div'); td.className = 'wsh-td';
+    td.innerHTML = '오늘 ' + TD.min + '분 · ' + (TD.reached ? '<b>목표 ' + TD.target + '분 채웠어요 ✓</b>'
+      : TD.feel === 'enough' ? '<b>충분했다고 느꼈어요 ✓</b>' : '목표 ' + TD.target + '분');
+    // 크기별 비교(hq DECISIONS 12/15): site-config.js sizeNorm에 그 크기 숫자가 있고 오늘 그보다 더 걸은 날만 한 줄 더 — 덜 걸은 날엔 숫자도 안 보임
+    var NORM = ((window.WALSON_CONFIG || {}).sizeNorm || {})[TD.size] || 0, SZN = { small: '소형견', medium: '중형견', large: '대형견' };
+    if (NORM > 0 && TD.min > NORM) {
+      td.innerHTML += '<small>' + SZN[TD.size] + ' 견주들 보통 ' + NORM + '분 · 오늘 ' + (TD.min - NORM) + '분 더 걸었어요</small>';
+      document.body.classList.add('wsh-has-td2');
+    }
+    q.appendChild(td); document.body.classList.add('wsh-has-td');
+  }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
   var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '산책 나가기';
   var af = document.createElement('button'); af.type = 'button'; af.textContent = '이미 다녀왔어요';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'

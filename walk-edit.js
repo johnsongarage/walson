@@ -37,7 +37,8 @@
     '.we input[type=number]{width:110px}' +
     '.we-more{display:block;margin:16px 0 0;padding:8px 0;border:0;background:none;color:rgba(255,211,138,.95);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
-    '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer}' +
+    '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer;' +
+      'position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 22px rgba(12,14,40,.6)}' +   // 12/15 판이 길어도 [저장하기]는 늘 아래에 보이게(작은 폰에선 내려야 보였음)
     '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid rgba(255,211,138,.75);border-radius:14px;background:rgba(255,211,138,.12);color:#fff3dc;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
     '.we-rescue:disabled{opacity:.55;cursor:default}' +
     '.we-del{display:block;margin:16px auto 0;padding:10px 14px;border:0;background:none;color:rgba(230,224,255,.65);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}' +
@@ -213,7 +214,7 @@
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
       WalsonGift.tone = 'night';
       WalsonGift.beforeGo = function () { leave(); return true; };
-      if (WalsonGift.pending()) setTimeout(function () { if (ed && !document.querySelector('.wg-back')) WalsonGift.open(); }, 1800);   // 12/04 "너무 급하게" — 기록 판이 다 올라오고 잠깐 뒤에
+      // 12/15 저절로 띄우지 않음(가르시아 "1~6번 고쳐줘" — 답하는 중에 카드가 덮었다): 저장하면 하늘로 가기 전에 산책 끝 화면이 띄움, 지금 보고 싶으면 [선물 도착 ›]
     }
   }
   function photos() {
