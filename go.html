@@ -106,6 +106,46 @@
     border-radius: 14px; padding: 14px 6px; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
   }
   .chips button:active { transform: scale(0.97); }
+
+  /* ── 핀 꽂기(12/15 가르시아 "타이머에 핀 꽂기 옮겨서" — 산책 모드는 타이머만, 위치는 핀을 꽂는 순간 한 번만) ──
+     모양은 길 기록 산책(walk.html)의 핀 줄·고르기 판과 같게 — 한쪽을 고치면 다른 쪽도. 밤 화면은 없어 화면 색(theme.js)을 따른다 */
+  .ws-pinbox { position: relative; }
+  .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel);
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+  .ws-swipe .sw-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; background: var(--accent-tint, rgba(0,0,0,.06)); }
+  .ws-swipe .sw-label { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: var(--ink-soft); pointer-events: none; }
+  .ws-swipe .sw-label i { font-style: normal; margin-left: 6px; letter-spacing: -2px; display: inline-block; animation: swNudge 2.4s ease-in-out infinite; }
+  @keyframes swNudge { 0%, 60%, 100% { transform: translateX(0); opacity: .75; } 30% { transform: translateX(5px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .ws-swipe .sw-label i { animation: none; } }
+  .ws-swipe.is-busy .sw-label i, .ws-swipe.is-drag .sw-label i { animation: none; }
+  .ws-swipe .sw-knob { z-index: 1; position: absolute; top: 5px; left: 5px; width: 88px; height: 48px; border-radius: 999px; background: var(--ink); color: var(--bg);
+    display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 15px; font-weight: 800; cursor: grab; }
+  .ws-swipe .sw-knob.is-back { transition: transform .25s ease; }
+  .ws-swipe.is-busy { opacity: .55; }
+  .ws-pick { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 20; display: flex; align-items: center; gap: 8px; padding: 8px;
+    border-radius: 18px; background: var(--panel); border: 1.5px solid var(--line); animation: pkIn .18s ease-out; }
+  @keyframes pkIn { from { opacity: 0; transform: translateY(6px); } }
+  .ws-pick[hidden] { display: none; }
+  .ws-pick .pk-row { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .ws-pick .pk-row[hidden], .ws-pick .pk-note[hidden] { display: none; }
+  .ws-pick .pk-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 58px; padding: 0;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .ws-pick .pk-row button:active { background: var(--accent-tint, var(--panel)); border-color: var(--accent); }
+  .ws-pick .pk-row svg { width: 20px; height: 20px; flex: none; }
+  .ws-pick .pk-note { flex: 1; display: flex; gap: 6px; min-width: 0; }
+  .ws-pick .pk-note input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+  .ws-pick .pk-note button { flex: none; height: 46px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg);
+    font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .ws-pick .pk-x { flex: none; width: 40px; height: 46px; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+  .ws-pick .pk-why { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 6px); margin: 0; font-size: 13px; color: var(--ink-soft); text-align: center; }
+  .poop-pop { position: fixed; z-index: 60; width: 104px; height: 104px; margin-left: -52px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center;
+    transform: translateY(18px) scale(.55); opacity: 0; transition: transform .32s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
+  .poop-pop img { max-width: 100%; max-height: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
+  .poop-pop.on { transform: none; opacity: 1; }
+  .poop-pop.off { transform: translateY(10px) scale(.85); opacity: 0; transition: transform .4s ease-in, opacity .4s ease-in; }
+  @media (prefers-reduced-motion: reduce) { .poop-pop, .poop-pop.off { transition: opacity .2s; transform: none; } }
 </style>
 <script src="store.js?v=4"></script>
 <script src="dex-card.js?v=7"></script>
@@ -137,7 +177,7 @@
     <h1>산책 나가기</h1>
     <span class="mission-line" id="gps-mission" hidden></span>
     <button type="button" class="btn-main" id="start-btn">산책 시작</button>
-    <div class="mode">
+    <div class="mode" data-drawer="walk-loc">
       <p class="mode-line"><span id="mode-name"></span><button type="button" id="mode-change">바꾸기</button></p>
       <p class="mode-note" id="mode-note"></p>
     </div>
@@ -159,7 +199,7 @@
   <!-- 산책 중 — 시간만(2026-11-16 2단계, 시안 ⑬). 위치를 쓰는 산책(walk.html)과 같은 모양이고 미션 카드·지도 보기만 없다 -->
   <section class="view ws-screen is-embedded" id="view-walking" hidden>
     <header class="ws-top">
-      <div class="ws-chip is-time"><span class="ws-dot" aria-hidden="true"></span><span>시간만 재는 중 · 위치 안 씀</span></div>
+      <div class="ws-chip is-time"><span class="ws-dot" aria-hidden="true"></span><span id="chip-text">산책 중</span></div>
       <div class="ws-menu-wrap" id="menu-wrap" hidden>
         <button type="button" class="ws-icon-btn" id="menu-btn" aria-label="메뉴" aria-expanded="false">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -182,12 +222,35 @@
       <div class="ws-clock"><span id="clock">0</span><small>분</small></div>
       <span class="ws-since" id="since"></span>
       <!-- 12/02 가르시아 글자 줄이기 — 한 줄만 보이고 나머지는 [자세히 보기] -->
-      <p class="ws-note">걸은 길은 위치를 쓸 때만 남아요.</p>
-      <details class="ws-more"><summary>자세히 보기</summary><p class="ws-note">오늘 목표·이번 주 기록·꾸준함 도장·워킹패스 성장에 들어가요.</p></details>
+      <p class="ws-note" data-drawer="walk-loc">걸은 길은 위치를 쓸 때만 남아요.</p>
+      <details class="ws-more" data-drawer="walk-loc"><summary>자세히 보기</summary><p class="ws-note">오늘 목표·이번 주 기록·꾸준함 도장·워킹패스 성장에 들어가요.</p></details>
       <p class="fallback" id="fallback-note" hidden>위치를 쓸 수 없어서 시간만 재고 있어요(출발 시각은 그대로). 휴대폰 설정에서 이 앱(또는 브라우저)의 위치를 허용한 뒤, 산책 나가기 화면의 "바꾸기"로 다시 켤 수 있어요.</p>
     </div>
     <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text"></span></div>
     <footer class="ws-bottom">
+      <!-- 핀 꽂기(12/15) — 왼쪽 손잡이를 오른쪽으로 절반 넘게 밀면 그 순간 위치를 한 번 읽고 고르기 판. 고르는 순간 기록 -->
+      <div class="ws-pinbox">
+        <div class="ws-pick" id="pin-pick" role="dialog" aria-label="무엇을 남길까요" hidden>
+          <p class="pk-why" id="pin-why" hidden>핀을 꽂을 때만 이 자리를 한 번 읽어요 · 이 휴대폰에만</p>
+          <div class="pk-row">
+            <button type="button" data-k="poop"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#8a5a2b" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M19 3.5c4.5 1 6 4.5 3.5 8.5h-7c-.5-3.5.5-6.5 3.5-8.5z"/><rect x="11.5" y="10.5" width="17" height="9" rx="4.5"/><rect x="7.5" y="17.5" width="25" height="10" rx="5"/><rect x="3.5" y="25.5" width="33" height="11" rx="5.5"/></g></svg>응가</button>
+            <button type="button" data-k="pee"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c6 8 11 14.5 11 21a11 11 0 0 1-22 0C9 18.5 14 12 20 4z" fill="#e3c048" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>소변</button>
+            <button type="button" data-k="pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>그냥</button>
+            <button type="button" data-k="friend"><svg viewBox="0 0 24 24" fill="none" stroke="#5d9bd5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c.6-3 2.8-4.8 5.5-4.8S13.4 16 14 19M14.5 14.6c2.6-.4 4.9.9 5.6 3.9"/></svg>친구</button>
+            <button type="button" data-k="note"><svg viewBox="0 0 24 24" fill="none" stroke="#a36fc0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>한 줄</button>
+          </div>
+          <form class="pk-note" id="pin-note" hidden>
+            <input type="text" id="pin-note-text" enterkeyhint="done" autocomplete="off" aria-label="한 줄" placeholder="말하거나 적어요">
+            <button type="submit">남기기</button>
+          </form>
+          <button type="button" class="pk-x" id="pin-pick-x" aria-label="안 남기기">×</button>
+        </div>
+        <div class="ws-swipe" id="pin-swipe" role="button" tabindex="0" aria-label="핀 꽂기 — 손잡이를 오른쪽으로 절반 넘게 밀어요">
+          <span class="sw-fill" id="pin-fill" aria-hidden="true"></span>
+          <span class="sw-label" aria-hidden="true">밀어서 핀 꽂기<i>›››</i></span>
+          <span class="sw-knob" id="pin-knob" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>핀</span>
+        </div>
+      </div>
       <!-- 끝내기는 두 번 눌러야(0단계와 같음) — 주머니 속에서 잘못 눌려 끝나지 않게 -->
       <button type="button" class="ws-end" id="end-btn"><span class="ws-end-label">끝내기</span></button>
       <button type="button" class="ws-text-btn" id="cancel-btn">이 산책 기록하지 않기</button>
@@ -274,6 +337,7 @@
   }
 
   function enterWalking() {
+    if (!TIMER_ONLY) document.getElementById('chip-text').textContent = '시간만 재는 중 · 위치 안 씀';
     var profile = WalsonStore.profile() || {};
     document.getElementById('who').textContent = WalkScreen.walkerLine(profile.name);
     var s = new Date(active.startedAt);
@@ -301,6 +365,9 @@
   // 위치를 쓸지(LOC_KEY)는 처음 산책 때 한 번 묻고 기억한다. 'on' = 위치 쓰기(길도 기록 → walk.html이 바로 시작),
   // 'off' = 시간만 재기(여기서). 발도장·미션·키링은 위치로 5분·200m가 확인된 산책만, 주민증 성장은 11/17부터 어떻게 기록했든 5분 이상이면.
   var LOC_KEY = 'petwalk_walk_location';
+  // 12/15 가르시아 "산책 모드 킬 땐 지도보단 타이머만" — 위치를 쓸지 묻지 않고 늘 시간만(핀을 꽂을 때만 위치 한 번).
+  // 길 기록 산책(walk.html)은 서랍 보기(?drawer=1)에서만 고를 수 있다 — 진행 중인 길 기록은 그대로 이어 간다
+  var TIMER_ONLY = !(window.WalsonDrawer && WalsonDrawer.on());
   function locPref() { try { var v = localStorage.getItem(LOC_KEY); return v === 'on' || v === 'off' ? v : null; } catch (e) { return null; } }
   function setLocPref(v) { try { localStorage.setItem(LOC_KEY, v); } catch (e) { /* 이번만 적용 */ } }
   function paintStart() {
@@ -310,7 +377,7 @@
       ? '앱을 켜고 걸으면 걸은 길이 지도에 남아요. 통화·유튜브 중엔 기록이 끊겨요.'   // 12/02 가르시아 글자 줄이기
       : '걸은 길 기록은 위치를 쓸 때만 남아요.';
     var box = document.getElementById('gps-mission');
-    box.hidden = !(on && box.getAttribute('data-ready'));
+    box.hidden = !(on && !TIMER_ONLY && box.getAttribute('data-ready'));
   }
   function begin(pref) {
     guardSample().then(function (ok) {
@@ -321,7 +388,7 @@
       location.replace('walk.html?start=1');   // 12/04 — 산책 끝 뒤 뒤로 가기가 산책 시작 화면에 들르지 않게(들어온 탭으로 바로)
     });
   }
-  document.getElementById('start-btn').addEventListener('click', function () { begin(locPref() || 'on'); });
+  document.getElementById('start-btn').addEventListener('click', function () { begin(TIMER_ONLY ? 'off' : (locPref() || 'on')); });
   document.getElementById('ask-on').addEventListener('click', function () { setLocPref('on'); begin('on'); });
   document.getElementById('ask-off').addEventListener('click', function () { setLocPref('off'); begin('off'); });
   document.getElementById('mode-change').addEventListener('click', function () {
@@ -349,6 +416,7 @@
       route: [], stampRoute: [], rewardEligible: false, gapMin: 0, mode: 'time',
       startedAt: active.startedAt   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
+    addMarks(walks[walks.length - 1]);
     if (!WalsonStore.saveWalks(walks)) {
       alert('기록을 저장하지 못했어요. 저장 공간을 확인해 주세요.');
       return;
@@ -396,6 +464,144 @@
     location.replace('index.html');
   });
 
+  // ── 핀 꽂기(12/15 가르시아 "타이머에 핀 꽂기 옮겨서 금요일 전에") ──
+  // 산책 중 위치를 따라가지 않는다 — 손잡이를 절반 넘게 미는 순간에만 위치를 한 번 읽고(getCurrentPosition), 고르는 순간 기록.
+  // 응가·소변·친구 자리는 진행 중 산책(activeWalk.poop·pee·friend — [위도, 경도, 시각])에 두었다가 끝낼 때 산책 기록 poopMarks·peeMarks·friendMarks로
+  // (길 기록 산책과 같은 모양 — [동네] 남긴 자리·산책 작은 지도·끝 화면 "응가 치웠나요?"가 그대로 읽는다), 그냥은 내 핀(WalsonStore.pins), 한 줄은 notes.
+  // 모양·문구는 walk.html 핀 줄과 같게 — 한쪽을 고치면 다른 쪽도. 이 휴대폰에만 남는다
+  var NOTE_MAX = 120, MAX_ACC = 50;   // walk-engine.js NOTE_MAX·maxAccuracyM과 같은 값
+  var showPinNotice = WalkScreen.notice(document.getElementById('walk-notice'));
+  function r6(v) { return Math.round(v * 1e6) / 1e6; }
+  function addMarks(w) {
+    if (!w || !active) return;
+    // 끝난 시각 뒤에 남긴 것은 뺀다("산책 중이었나요?"에서 더 일찍 끝난 시간을 고른 경우 — 길 기록 trimAfter와 같게)
+    var endT = active.startedAt + (w.durationMin || 0) * 60000 + 60000;
+    ['poop', 'pee', 'friend'].forEach(function (k) { if (active[k]) active[k] = active[k].filter(function (p) { return !p[2] || p[2] <= endT; }); });
+    if (active.notes) active.notes = active.notes.filter(function (n) { return !n.t || n.t <= endT; });
+    if (active.pee && active.pee.length) w.peeMarks = active.pee.slice();
+    if (active.friend && active.friend.length) w.friendMarks = active.friend.slice();
+    if (active.notes && active.notes.length) w.notes = active.notes.slice();
+    if (active.poop && active.poop.length) { w.poopMarks = active.poop.slice(); w.poop = Math.min(2, active.poop.length); }   // 끝 화면 "응가 치웠나요?" 미리 고름(엔진 addPoop과 같게)
+  }
+  function saveActive() { if (active && WalsonStore.activeWalk()) WalsonStore.saveActiveWalk(active); }
+  // 한 번 읽기 — 30초 안에 읽은 자리는 다시 쓴다(연달아 꽂을 때 빠르게). 돌려주는 값: { ok, weak, at:[lat,lng], t }
+  var lastHere = null;
+  function readHere() {
+    var t = Date.now();
+    if (lastHere && t - lastHere.at < 30000 && !lastHere.weak) return Promise.resolve({ ok: true, weak: false, at: lastHere.c.slice(), t: t });
+    return new Promise(function (resolve) {
+      if (!navigator.geolocation) { resolve({ ok: false }); return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var c = [r6(pos.coords.latitude), r6(pos.coords.longitude)], weak = pos.coords.accuracy > MAX_ACC;
+        lastHere = { c: c, at: Date.now(), weak: weak };
+        resolve({ ok: true, weak: weak, at: c, t: t });
+      }, function () {
+        resolve(lastHere ? { ok: true, weak: true, at: lastHere.c.slice(), t: t } : { ok: false });
+      }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 });
+    });
+  }
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var sw = $('pin-swipe'), knob = $('pin-knob'), fill = $('pin-fill'), pick = $('pin-pick');
+    var startX = 0, dx = 0, dragging = false, busy = false, fix = null;
+    var WHY_KEY = 'walson_pin_why';   // 처음 한 번 "핀을 꽂을 때만 위치를 읽어요"(위치 권한을 묻기 전에 이유 — CLAUDE.md)
+    function room() { return sw.clientWidth - knob.offsetWidth - 10; }
+    function paint(x) { knob.style.transform = 'translateX(' + x + 'px)'; fill.style.width = (x ? x + knob.offsetWidth + 5 : 0) + 'px'; }
+    function back() { knob.classList.add('is-back'); paint(0); setTimeout(function () { knob.classList.remove('is-back'); }, 260); }
+    function walking() { return !!(active && WalsonStore.activeWalk()); }
+    sw.addEventListener('pointerdown', function (e) {
+      if (busy || !walking()) return;
+      dragging = true; startX = e.clientX; dx = 0; knob.classList.remove('is-back'); sw.classList.add('is-drag');
+      try { sw.setPointerCapture(e.pointerId); } catch (err) { /* 그대로 */ }
+    });
+    sw.addEventListener('pointermove', function (e) { if (!dragging) return; dx = Math.max(0, Math.min(room(), e.clientX - startX)); paint(dx); });
+    function end() { if (!dragging) return; dragging = false; sw.classList.remove('is-drag'); if (dx >= room() * 0.5) fire(); else back(); }
+    sw.addEventListener('pointerup', end);
+    sw.addEventListener('pointercancel', function () { dragging = false; sw.classList.remove('is-drag'); back(); });
+    sw.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    sw.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fire(); } });
+    function fire() {
+      if (busy || !walking()) { back(); return; }
+      busy = true; sw.classList.add('is-busy');
+      if (window.WalsonDevice) WalsonDevice.vibrate(40, { onlyAfterTap: true });
+      var first = false;
+      try { first = !localStorage.getItem(WHY_KEY); localStorage.setItem(WHY_KEY, '1'); } catch (e) { /* 이번만 */ }
+      $('pin-why').hidden = !first;
+      fix = readHere();
+      pick.hidden = false;
+      back();
+      poopPrep();
+    }
+    // 응가를 고르면 우리 개 응가 자세가 1초 톡(walk.html과 같음)
+    var poopSrc = null, poopAsked = false;
+    function poopPrep() {
+      if (poopAsked) return; poopAsked = true;
+      function pickSrc() {
+        try {
+          var AZ = window.WalsonAzit, st = AZ.loadState();
+          if (st && st.dogPhoto && st.photoDog) {
+            var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'), m = JSON.parse(localStorage.getItem('walson_dog_motion') || 'null');
+            poopSrc = art && m && m.cuts && m.art === art.at && m.cuts.poop || null;
+            return;
+          }
+          var d = AZ.myDog(st); if (!d) return;
+          poopSrc = 'icons/soft/' + (AZ.liveDog ? AZ.liveDog(d) : d) + '/pose9/poop.webp?v=' + (AZ.DEX_V || 1);
+        } catch (e) { poopSrc = null; }
+        if (poopSrc) { var im = new Image(); im.onerror = function () { poopSrc = null; }; im.src = poopSrc; }
+      }
+      if (window.WalsonAzit) { pickSrc(); return; }
+      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=94'; sc.onload = pickSrc; document.head.appendChild(sc);
+    }
+    function poopPop() {
+      if (!poopSrc) return;
+      var r = sw.getBoundingClientRect(), el = document.createElement('div');
+      el.className = 'poop-pop'; el.setAttribute('aria-hidden', 'true');
+      el.style.left = (r.left + r.width / 2) + 'px'; el.style.bottom = (innerHeight - r.top + 6) + 'px';
+      var im = document.createElement('img'); im.src = poopSrc; im.alt = ''; el.appendChild(im);
+      document.body.appendChild(el);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+      setTimeout(function () { el.classList.add('off'); }, 1250);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1700);
+    }
+    var row = pick.querySelector('.pk-row'), noteForm = $('pin-note'), noteText = $('pin-note-text');
+    noteText.maxLength = NOTE_MAX;
+    function close() { pick.hidden = true; row.hidden = false; noteForm.hidden = true; noteText.value = ''; busy = false; sw.classList.remove('is-busy'); fix = null; }
+    noteForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = String(noteText.value || '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+      noteText.blur(); close();
+      if (!text || !walking()) return;
+      (active.notes = active.notes || []).push({ t: Date.now(), text: text });
+      saveActive();
+      showPinNotice('한 줄을 남겼어요 · 산책 마치고 고칠 수 있어요', 'info');
+    });
+    var SAID = { poop: '응가 자리를 남겼어요 · 산책 마치고 고칠 수 있어요', pee: '소변 자리를 남겼어요', pin: '핀을 남겼어요' };
+    pick.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-k]'); if (!b || !fix) return;
+      var k = b.getAttribute('data-k'), wait = fix;
+      if (k === 'note') { row.hidden = true; noteForm.hidden = false; noteText.focus(); return; }
+      pick.hidden = true;
+      if (k === 'poop') poopPop();
+      if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
+      wait.then(function (got) {
+        close();
+        if (!got.ok || !got.at) { showPinNotice('위치를 못 받았어요. 위치를 허용하고 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
+        if (!walking()) return;
+        if (k === 'pin') {
+          var pins = WalsonStore.pins();
+          pins.push({ id: Date.now(), lat: got.at[0], lng: got.at[1], memo: null, rough: got.weak || undefined });
+          WalsonStore.savePins(pins);
+        } else {
+          (active[k] = active[k] || []).push([got.at[0], got.at[1], got.t]);
+          saveActive();
+        }
+        if (k === 'friend') return;   // 알림 띠는 QR 찍기 결과가 쓴다
+        showPinNotice(SAID[k] + (got.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
+      });
+    });
+    $('pin-pick-x').addEventListener('click', close);
+  })();
+
   // 길 기록을 시작했는데 위치 권한이 꺼져 있었으면 walk.html이 여기로 넘긴다(?fallback=시작 시각) —
   // 출발 시각 그대로 시간만 재기로 이어 가고, 다음부터는 시간만 재기로(위치를 허용한 뒤 "바꾸기"로 다시 켬)
   var fb = /[?&]fallback=(\d+)/.exec(location.search);
@@ -413,7 +619,7 @@
   }
 
   if (active && active.startedAt) { askReturnIfAway(); enterWalking(); }
-  else { active = null; if (locPref()) { paintStart(); show('start'); } else show('ask'); }
+  else { active = null; if (TIMER_ONLY || locPref()) { paintStart(); show('start'); } else show('ask'); }
 })();
 </script>
 
