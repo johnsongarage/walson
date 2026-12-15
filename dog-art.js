@@ -234,10 +234,11 @@
   function askChar(o) {
     return drawAuth().then(function (au) {
       var body = { q: 'ask', dev: dev(), suit: 'char', image: o.b64, mime: 'image/jpeg' };
+      if (o.redo) body.redo = true;   // 12/15 맡긴 그림 다시 그려 주세요(한 번)
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
       return call(body);
     }).then(function (j) {
-      if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); throw (j || {}); }
+      if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); if (j && j.why === 'reasked') set(REASK_KEY, '1'); throw (j || {}); }
       var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
       return p.char;
     });
@@ -372,6 +373,7 @@
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
     if (w === 'tries') return '우리 개 그림은 ' + ((e && e.max) || TRIES) + '번까지 그려 드려요.';
     if (w === 'asked') return '사진은 한 번만 맡길 수 있어요.';
+    if (w === 'reasked') return '다시 그려 주세요는 한 번만 할 수 있어요.';
     if (w === 'ipday') return '오늘은 이 인터넷에서 그림을 많이 그렸어요. 내일 다시 해 주세요.';
     if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
     if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
@@ -424,7 +426,7 @@
   //   세 번: 다른 사진으로 바꿔 그려도 이 휴대폰에서 모두 TRIES번(된 것만 셈 — 실패는 안 셈, walson_art_tries)
   //   맡겨 두기: 세 번을 다 쓰면 한 사람당 한 번(walson_art_asked) — 운영자가 손으로(하루 상한 없음), 운영자가 손 받기를 닫으면 API가 바로(서버 스위치 hand)
   //   맡겨서 받은 그림은 세 번에 세지 않는다. 산책으로 기회 충전은 나중에. 아지트 관리자 모드(walson_azit_admin)는 횟수 없음
-  var GOT_KEY = 'walson_dog_art_got', TRY_KEY = 'walson_art_tries', ASKED_KEY = 'walson_art_asked', GOT_MAX = 6;
+  var GOT_KEY = 'walson_dog_art_got', TRY_KEY = 'walson_art_tries', ASKED_KEY = 'walson_art_asked', REASK_KEY = 'walson_art_reasked', GOT_MAX = 6;
   function gotList() { try { var a = JSON.parse(get(GOT_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (c) { return c && c.hi && c.px; }) : []; } catch (e) { return []; } }
   function gotAdd(c, ask) {
     var a = gotList().filter(function (x) { return x.at !== c.at; });
@@ -445,6 +447,7 @@
     }, function () { /* 그대로 */ });
   }
   function asked() { return get(ASKED_KEY) === '1'; }
+  function reasked() { return get(REASK_KEY) === '1'; }
 
   function maker(box, opt) {
     opt = opt || {}; css();
@@ -465,8 +468,11 @@
     var msg = el('p', 'dart-msg');
     var ask = el('button', 'dart-again dart-ask'); ask.type = 'button'; ask.hidden = true;
     var askNote = el('p', 'dart-tip', '운영자가 직접 보고 하루 안에 그려 드려요 · 한 번'); askNote.hidden = true;
+    // 12/15 가르시아 "맡긴 그림 다시 그려 주세요 한 번 열어줘" — 맡겨서 받은 그림이 있을 때만, 한 번(walson_art_reasked) · 사진 찍는 법 → 사진 고르기 → 맡김
+    var redo = el('button', 'dart-again dart-ask'); redo.type = 'button'; redo.hidden = true;
+    var redoNote = el('p', 'dart-tip', '사진을 다시 골라 맡기면 운영자가 하루 안에 다시 그려 드려요 · 한 번'); redoNote.hidden = true;
     var root = el('div', 'dart');
-    [file, pick, note, busy, head, list, tip, again, msg, ask, askNote].forEach(function (n) { root.appendChild(n); });
+    [file, pick, note, busy, head, list, tip, again, msg, ask, askNote, redo, redoNote].forEach(function (n) { root.appendChild(n); });
     box.appendChild(root);
     // [우리 개 사진 고르기] → 늘 사진 찍는 법 먼저(12/08 흐름 시안), 판 아래 [사진 고르기]로 사진첩 · 휴대폰 뒤로 가기로 판 닫힘
     function guideThenFile() {
@@ -495,10 +501,15 @@
       if (st.full && st.photo) { askGo(); return; }
       st.pickAsk = true; guideThenFile();
     });
+    redo.addEventListener('click', function () {
+      if (st.asking || st.busy) return;
+      st.pickAsk = true; st.redo = true; guideThenFile();
+    });
     function askGo() {
       if (!st.photo || st.asking) return;
       st.asking = true; render();
-      askChar({ b64: st.photo.b64 }).then(function (q) { track('ask'); set(ASKED_KEY, '1'); st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
+      var re = !!st.redo; st.redo = false;
+      askChar({ b64: st.photo.b64, redo: re }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) { st.err = errText(e); })
         .then(function () { st.asking = false; render(); });
     }
@@ -562,6 +573,10 @@
       ask.hidden = !showAsk; askNote.hidden = !showAsk;
       ask.disabled = st.asking;
       ask.textContent = st.asking ? '맡기는 중…' : st.full ? '사진 맡겨 두기' : '마음에 드는 게 없어요 — 사진 맡겨 두기';
+      var showRedo = st.qOK && asked() && !reasked() && !waitQ && !st.busy && !st.paused && st.cands.some(function (c) { return c.ask; });
+      redo.hidden = !showRedo; redoNote.hidden = !showRedo;
+      redo.disabled = st.asking;
+      redo.textContent = st.asking ? '맡기는 중…' : '맡긴 그림이 안 닮았어요 — 다시 그려 주세요';
       if (st.paused) { pick.disabled = true; again.hidden = true; }
     }
     render();
