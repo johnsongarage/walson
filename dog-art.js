@@ -59,7 +59,7 @@
           queue: (j && j.ok && Number(j.queue)) || 0,
           qkinds: (j && j.ok && Array.isArray(j.qkinds) && j.qkinds) || [],   // 12/05 캐릭터·동작 신청 줄(새 판 서버만)
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
-          motionMax: (j && j.ok && Number(j.motionMax)) || 0, motionUsed: (j && j.ok && Number(j.motionUsed)) || 0,   // 12/15 동작 판 횟수(새 판 서버만)   // 12/03 출시판 옷 횟수(새 판 서버만)
+          macct: !!(j && j.ok && j.macct),   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         return r;
@@ -218,21 +218,45 @@
   }
   function track(r) { try { if (window.WalsonTrack) WalsonTrack.send('art', { r: r }); } catch (e) { /* 통계 실패는 그냥 */ } }   // 12/06 사진 그리기 지표
   function askChar(o) { return askKind('char', o.b64, 'image/jpeg'); }
-  // 12/15 가르시아 "동작 다시 신청 한도부터 막아줘": 동작 판은 캐릭터 하나에 한 번(잘리지 않아 버린 건 다시) · 이 휴대폰 모두 MOTION_MAX번(서버도 같은 수로 셈)
-  var MOTION_MAX = 3, MUSED_KEY = 'walson_motion_used', MREDO_KEY = 'walson_motion_redo';
-  function motionLeft(r) {
-    var max = (r && r.motionMax) || MOTION_MAX;
-    return Math.max(0, max - Math.max(Number(get(MUSED_KEY)) || 0, (r && r.motionUsed) || 0));
+  // 12/15 가르시아 "동작 다시 신청 한도" → "계정당 한 번 · 카톡 가입자에 한해서" → "계정당 3번이야 다른 사진으로 찍더라도":
+  //   동작 판은 카카오로 기록 지키기 계정만, 계정 하나에 MOTION_MAX번(사진·캐릭터를 바꿔도 같이 셈 — 서버가 계정으로 셈, 서버 MOTION_MAX와 같게).
+  //   그려진 판이 잘리지 않아 버리면 계정마다 한 번 되돌려 받음(q 'mbad'). 남은 횟수는 q 'mleft'로 물어 이 휴대폰에 잠깐 기억(walson_motion_left — {uid, used, at}).
+  var MOTION_MAX = 3, MLEFT_KEY = 'walson_motion_left';
+  function acct() { var A = window.WalsonAccount; return A && A.signedIn && A.signedIn() && A.token ? A : null; }
+  function motionAcct() {   // 'closed' = 이 휴대폰에선 카카오 가입이 안 열림 · 'out' = 열렸는데 안 들어옴 · 'in'
+    var A = window.WalsonAccount;
+    if (!A || !A.open || !A.open()) return 'closed';
+    return acct() ? 'in' : 'out';
   }
-  function canAskMotion(r) {   // r: ping() 결과
-    var a = load(); if (!a || pending().motion) return false;
-    if (motion() && get(MREDO_KEY) !== String(a.at)) return false;   // 이 캐릭터는 이미 움직임이 있음
-    return motionLeft(r) > 0;
+  function mleftMemo() { try { var o = JSON.parse(get(MLEFT_KEY) || 'null'), A = acct(), st = A && A.state(); return o && st && o.uid === st.uid ? o : null; } catch (e) { return null; } }
+  function motionLeft() { var o = mleftMemo(); return o ? Math.max(0, (o.max || MOTION_MAX) - (o.used || 0)) : null; }   // null = 아직 모름
+  function motionCount(force) {   // 서버에 물어 기억 — 남은 수(모르면 null)
+    var A = acct(); if (!A) return Promise.resolve(null);
+    var o = mleftMemo(); if (o && !force && Date.now() - o.at < 600000) return Promise.resolve(motionLeft());
+    return A.token().then(function (t) { return call({ q: 'mleft', token: t }); }).then(function (j) {
+      if (!j || !j.ok) return null;
+      set(MLEFT_KEY, JSON.stringify({ uid: A.state().uid, used: Number(j.used) || 0, max: Number(j.max) || MOTION_MAX, at: Date.now() }));
+      return motionLeft();
+    }, function () { return null; });
+  }
+  function canAskMotion() {
+    if (!load() || pending().motion || motionAcct() !== 'in') return false;
+    var n = motionLeft(); return n === null || n > 0;
   }
   function askMotion(o) {
-    return padRef(o.ref).then(function (b64) { return askKind('motion', b64, 'image/png'); }).then(function (q) {
-      set(MUSED_KEY, String((Number(get(MUSED_KEY)) || 0) + 1)); set(MREDO_KEY, ''); track('motion'); return q;
-    }, function (e) { if (e && e.why === 'mlimit') set(MUSED_KEY, String(e.max || MOTION_MAX)); throw e; });
+    var A = acct(); if (!A) return Promise.reject({ why: 'macct' });
+    return Promise.all([padRef(o.ref), A.token()]).then(function (x) {
+      return call({ q: 'ask', dev: dev(), suit: 'motion', image: x[0], mime: 'image/png', token: x[1] }).then(function (j) {
+        if (!j || !j.ok) throw (j || {});
+        var p = pending(); p.motion = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+        return p.motion;
+      });
+    }).then(function (q) { motionCount(true); track('motion'); return q; },
+      function (e) { if (e && e.why === 'mlimit') motionCount(true); throw e; });
+  }
+  function motionBad(id) {   // 잘리지 않아 버린 판 — 계정마다 한 번 셈에서 뺌
+    var A = acct(); if (!A) return Promise.resolve();
+    return A.token().then(function (t) { return call({ q: 'mbad', id: id, token: t }); }).then(function () { return motionCount(true); }, function () { /* 그대로 */ });
   }
   // 동작 판 → 방 그림 컷(앉은 컷 키 88점에 맞춘 같은 배율). 이 휴대폰 walson_dog_motion { art: 캐릭터 at, cuts: {이름: 그림}, h: {이름: 앉은 컷 대비 높이} }
   var MOTION_KEY = 'walson_dog_motion', MOTION_NEED = ['sit1', 'walk1', 'walkmid', 'happy'];
@@ -278,8 +302,8 @@
           else saveOutfit(k, cand);
           done(); got.push(k);
         }, function () {
-          if (k === 'motion') { var ma = load(); if (ma) set(MREDO_KEY, String(ma.at)); }   // 12/15 잘 안 나온 동작은 같은 캐릭터로 한 번 더(횟수는 셈)
-          if (k === 'char' || k === 'motion') { done(); got.push('bad:' + k); }   // 그림이 잘 안 나왔으면 버리고 다시 신청하게
+          if (k === 'motion') return motionBad(it.id).then(function () { done(); got.push('bad:motion'); });   // 12/15 계정 셈에서 한 번 빼고 버림
+          if (k === 'char') { done(); got.push('bad:' + k); }   // 그림이 잘 안 나왔으면 버리고 다시 신청하게
           /* 옷은 잘리지 않으면 다음에 다시 */
         });
       }, Promise.resolve()).then(function () { setPending(p); return got; });
@@ -322,7 +346,8 @@
     var w = e && e.why;
     if (w === 'day' || w === 'month') return '지금 그림 그리는 분이 많아 잠깐 줄이 찼어요. 사진을 맡겨 두면 하루 안에 그려 드려요.';
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
-    if (w === 'mlimit') return '움직이는 우리 개는 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
+    if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || 3) + '번까지 그려 드려요.';
+    if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
     if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
     if (w === 'dog') return '이 사진으로는 세 번 다 그렸어요. 다른 사진으로 해 보세요.';
     if (w === 'gemini') return '그림이 잘 안 됐어요. 다시 해 볼게요 — 실패한 건 세지 않아요.';
@@ -520,5 +545,5 @@
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
-    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, motionLeft: motionLeft, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived };
+    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived };
 })();

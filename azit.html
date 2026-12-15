@@ -985,7 +985,7 @@
 <script src="install.js?v=4"></script>
 <script src="track.js?v=16"></script>
 <script src="cloud-backup.js?v=24" defer></script>
-<script src="account.js?v=4" defer></script>
+<script src="account.js?v=5" defer></script>
 <script src="cafe-icons.js?v=2"></script>
 </head>
 <body>
@@ -5129,22 +5129,28 @@
   }
   // 12/05 움직이는 우리 개 신청(신청 줄 'motion') — 사진으로 그린 캐릭터가 있을 때만, 그리는 동안은 언제까지인지
   function motionRow(box) {
+    // 12/15 가르시아 "계정당 한 번 · 카톡 가입자에 한해서" → "계정당 3번이야 다른 사진으로 찍더라도" — 카카오 계정만, 계정 하나에 3번(서버가 셈)
     if (!window.WalsonDogArt || !WalsonDogArt.askMotion || qKinds.indexOf('motion') < 0 || HE) return;
+    if (!(artPing && artPing.macct)) return;   // 계정으로 세는 새 판 서버 전엔 신청 안 받음
     var art = WalsonDogArt.load(); if (!art) return;
+    var who = WalsonDogArt.motionAcct(); if (who === 'closed') return;   // 이 휴대폰에 카카오 가입이 안 열렸으면 줄 없음
     var q = WalsonDogArt.pending().motion, row = el('div', 'dogart-row');
     if (q) row.appendChild(el('small', '', '움직임 그리는 중 · 하루 안에 와요'));   // 12/06 남은 시간 대신 '하루 안에'
-    else if (WalsonDogArt.canAskMotion && !WalsonDogArt.canAskMotion(artPing)) {   // 12/15 캐릭터 하나에 한 번 · 휴대폰마다 횟수
-      if (WalsonDogArt.motion()) return;   // 이미 움직이는 우리 개 — 줄 없음
-      row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
-    }
-    else {
-      var b = el('button', '', WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기'); b.type = 'button';
-      b.addEventListener('click', function () {
-        b.disabled = true;
-        WalsonDogArt.askMotion({ ref: art.png }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
-          function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); if (e && e.why === 'mlimit') dogPicker(); });
-      });
-      row.appendChild(b);
+    else if (who === 'out') {
+      var a = el('a', '', '카카오로 기록을 지키면 움직이는 우리 개를 그려 드려요 ›'); a.href = 'profile.html#account'; row.appendChild(a);
+    } else {
+      var left = WalsonDogArt.motionLeft();
+      if (left === null) WalsonDogArt.motionCount().then(function (n) { if (n !== null) dogPicker(); });
+      if (left === 0) row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
+      else {
+        var b = el('button', '', (WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기') + (left ? ' · ' + left + '번 남음' : '')); b.type = 'button';
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          WalsonDogArt.askMotion({ ref: art.png }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
+            function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); if (e && (e.why === 'mlimit' || e.why === 'macct')) dogPicker(); });
+        });
+        row.appendChild(b);
+      }
     }
     box.appendChild(row);
   }
