@@ -11,8 +11,8 @@ import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'icons/walk-scene')
-OUT = os.path.join(SRC, 'lay')
+SRC = os.path.join(ROOT, 'icons/walk-scene/v1')   # 12/15 옛 판 — 지금 층은 _dev/walk-scene-layers2.py, 이 판 결과·바탕은 icons/walk-scene/v1(첫 흐름 시안용)
+OUT = SRC
 GROUND = 1300
 TIMES = ['day', 'cloudy', 'dusk', 'night']
 

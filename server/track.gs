@@ -12,6 +12,7 @@
  * 2026-12-06 가르시아 "중요한 지표만" — 받는 이벤트를 일곱 가지로 줄였다(앱 track.js와 같은 이름):
  *   open(기기당 하루 한 번, kind new·back) · start_done(이름·견종 받음, 기기당 한 번) · art(사진 그리기 r ok·full·fail·ask·motion)
  *   walk_done(산책 마침 mode time·gps·after) · share(공유) · friend(친구 넣음) · store_visit(가게 QR) · game(멍카페 한 판 act start·end·quit)
+ * 요약 맨 위: 이달의 수집가(그 달 기록한 날 8일 이상인 기기 — 북극성, 12/15).
  * 요약에서 보는 것: 유입별 새 기기 → 시작 마침 → 사진 그리기 → 7일 안 첫 산책 → 7일 재방문, 그리고 기준 숫자 '이번 주 산책 1번 이상 기기'.
  * 새로 시작할 땐 resetLog()를 한 번 실행(log·요약 시트를 비움).
  */
@@ -149,12 +150,12 @@ function writeSheet_(name, out, width) {
 // rows(이미 거른 줄)로 요약 표(out)와 월간 재료를 만든다 — 운영·테스트가 같은 계산을 쓴다
 function buildSummary_(rows) {
   var dev = {};     // 기기 → { first, old, days, from, start, art, walk1 (처음 잰 산책 날), walked, share }
-  var day = {}, week = {}, months = {}, shops = {};
+  var day = {}, week = {}, months = {}, shops = {}, sizes = {};   // sizes: 주 → 크기 → 기기 → 날짜 → 그날 걸은 분(5분 칸 가운데 값 합)
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
   function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
   function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
   function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {}, rec: {}, timer: 0, after: 0, pinned: 0, pins: 0 }); }
-  function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {} }); }
+  function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {}, recDays: {} }); }
   function dkey(r) { return typeof r[1] === 'string' ? r[1] : Utilities.formatDate(new Date(r[1]), TZ, 'yyyy-MM-dd'); }
   rows.sort(function (a, b) { var x = dkey(a), y = dkey(b); return x < y ? -1 : x > y ? 1 : a[0] - b[0]; });
   rows.forEach(function (r) {
@@ -175,7 +176,16 @@ function buildSummary_(rows) {
     // 12/15 산책 다이어리 — 타이머·다녀와서 적음 모두 '기록', 타이머 산책에 남긴 핀(pins)
     if (ev === 'walk_done') {
       w.rec[id] = 1; if (!g.rec1) g.rec1 = date;
+      (mo.recDays[id] || (mo.recDays[id] = {}))[date] = 1;
       if (x.mode === 'after') w.after++; else { w.timer++; var pn = Number(x.pins) || 0; if (pn > 0) w.pinned++; w.pins += pn; }
+    }
+    // 12/15 크기별 하루 산책 시간 — 5분 칸 기록만(그 전 옛 칸 '<10' '10-30' … 은 뺌), 크기 모름(none) 뺌
+    if (ev === 'walk_done' && /^(small|medium|large)$/.test(String(x.size || ''))) {
+      var bk = String(x.min_bucket || ''), mm = bk === '120+' ? 120 : /^\d+-\d+$/.test(bk) && Number(bk.split('-')[1]) - Number(bk.split('-')[0]) === 5 ? Number(bk.split('-')[0]) + 2.5 : null;
+      if (mm != null) {
+        var zw = sizes[weekOf(date)] || (sizes[weekOf(date)] = {}), zs = zw[x.size] || (zw[x.size] = {}), zd = zs[id] || (zs[id] = {});
+        zd[date] = (zd[date] || 0) + mm;
+      }
     }
     if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
     if (ev === 'game' && x.act === 'start') { d.game[id] = 1; if (!g.game1) g.game1 = date; }
@@ -195,9 +205,28 @@ function buildSummary_(rows) {
   function backWithin(g, k) { return Object.keys(g.days).some(function (d) { var t = daysBetween(g.first, d); return t >= 1 && t <= k; }); }
   var newIds = Object.keys(dev).filter(function (id) { return !dev[id].old; });
 
+  // 0) 북극성 — 이달의 수집가(12/15 가르시아 "수집 욕심을 내는 사람이 100명") · 기록한 날(타이머·다녀와서 적음)이 서로 다른 8일 이상 = 그 달 별자리 완성
+  var out = [['★ 북극성: 이달의 수집가 — 그 달에 기록한 날이 서로 다른 8일 이상인 기기 (목표 100 · 후보 4~7일 · 이번 달은 지금까지)'],
+    ['달', '★ 수집가 (8일+)', '15일 이상', '후보 (4~7일)', '기록한 기기', '지난달 수집가', '지난달 수집가 중 이번 달도 8일+']];
+  var colOf = function (mo) {
+    var r = { c: {}, c15: 0, cand: 0, rec: 0 };
+    Object.keys(mo.recDays).forEach(function (id) {
+      var k = n(mo.recDays[id]); r.rec++;
+      if (k >= 8) r.c[id] = 1; if (k >= 15) r.c15++; if (k >= 4 && k < 8) r.cand++;
+    });
+    return r;
+  };
+  var mkeys = Object.keys(months).sort();
+  mkeys.slice().reverse().slice(0, 12).forEach(function (k) {
+    var cur = colOf(months[k]), i = mkeys.indexOf(k), prev = i > 0 ? colOf(months[mkeys[i - 1]]) : null;
+    var kept = prev ? Object.keys(prev.c).filter(function (id) { return cur.c[id]; }).length : '';
+    out.push([k + (k === thisMonth ? ' (지금까지)' : ''), n(cur.c), cur.c15, cur.cand, cur.rec, prev ? n(prev.c) : '', prev ? kept + ' (' + pct(kept, n(prev.c)) + ')' : '']);
+  });
+  if (!mkeys.length) out.push(['아직 없음']);
+
   // 1) 기준 숫자 — 주별
-  var out = [['기준 숫자: 그 주에 산책을 1번 이상 잰 기기 (샘플·운영자 기기 제외, 주는 월요일부터)'],
-    ['주', '★ 산책한 기기', '방문 기기', '새 기기', '공유한 기기']];
+  out.push([''], ['기준 숫자: 그 주에 산책을 1번 이상 잰 기기 (샘플·운영자 기기 제외, 주는 월요일부터)'],
+    ['주', '★ 산책한 기기', '방문 기기', '새 기기', '공유한 기기']);
   Object.keys(week).sort().reverse().slice(0, 12).forEach(function (k) {
     var w = week[k]; out.push([k, n(w.walk), n(w.visit), w.fresh, n(w.share)]);
   });
@@ -210,6 +239,21 @@ function buildSummary_(rows) {
     var w = week[k], rc = n(w.rec), all = w.timer + w.after;
     out.push([k, rc, rc ? Math.round(all / rc * 10) / 10 : '-', w.timer, w.after, pct(w.pinned, w.timer), w.timer ? Math.round(w.pins / w.timer * 10) / 10 : '-']);
   });
+
+  // 1-3) 크기별 하루 산책 시간(12/15 가르시아 "운영자가 시트 보고 설정값 넣는 방식") — 크기별 비교는 그 크기 기기가 한 주 30대 이상일 때 켠다(hq DECISIONS 12/15).
+  //   보통 = 기기마다 그 주 걸은 날의 하루 평균(분)을 낸 뒤, 기기들의 가운데 값(5분 단위 반올림). 켜려면 site-config.js sizeNorm에 이 숫자를 넣는다
+  var SZ = { small: '소형', medium: '중형', large: '대형' };
+  out.push([''], ['크기별 하루 산책 시간 — 주별 (5분 칸 기록만, 크기 모름 뺌 · 30대 이상이면 site-config.js sizeNorm에 \'보통\' 분을 넣어 켬)'],
+    ['주', '크기', '기록한 기기', '보통 하루(분)', '켜도 되나']);
+  Object.keys(sizes).sort().reverse().slice(0, 8).forEach(function (k) {
+    ['small', 'medium', 'large'].forEach(function (z) {
+      var zs = sizes[k][z]; if (!zs) return;
+      var per = Object.keys(zs).map(function (id) { var ds = Object.keys(zs[id]); return ds.reduce(function (a, d) { return a + zs[id][d]; }, 0) / ds.length; }).sort(function (a, b) { return a - b; });
+      var h = per.length, med = h % 2 ? per[(h - 1) / 2] : (per[h / 2 - 1] + per[h / 2]) / 2;
+      out.push([k, SZ[z], h, Math.round(med / 5) * 5, h >= 30 ? '켜도 됨' : (30 - h) + '대 더']);
+    });
+  });
+  if (!Object.keys(sizes).length) out.push(['아직 없음']);
 
   // 2) 유입별 — 새 기기만
   var src = {};
