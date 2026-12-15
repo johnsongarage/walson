@@ -48,6 +48,8 @@
     '.wg-bar{margin:16px 0 4px}.wg-bar .t{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:5px}.wg-bar .t span{color:var(--ink-soft)}' +
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
     '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
+    '.wg-svg{width:78%;height:58%;display:flex;align-items:center;justify-content:center}.wg-svg svg{width:100%;height:100%}' +
+    '.wg-card.rare2 .wg-back-f{box-shadow:0 0 14px rgba(255,214,120,.85),inset 0 0 0 3px rgba(255,214,120,.5)}' +
     '.wg-btn.soft{background:var(--panel);color:var(--ink);font-size:16px}' +
     // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
     '.wg-back.night{background:rgba(4,5,22,.35)}' +
@@ -78,6 +80,15 @@
     '.night .wg-btn{background:#ffe7a8;color:#2b2140;border:0;box-shadow:none;border-radius:14px}.night .wg-btn.soft{background:rgba(255,255,255,.06);color:#f1eeff;border:1px solid rgba(255,255,255,.16)}' +
     '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle,.wg-card.deal,.wg-card.lift,.wg-box,.wg-back,.wg-rays.on,.wg-spark{animation:none!important}.wg-card.deal{opacity:1}.wg-spark{display:none}}';
   document.head.appendChild(css);
+  // 덤 카드 그림(12/15 — 그림 파일 없이 SVG): 육포·군고구마·멍푸치노·꽃잎·비눗방울
+  var BONUS_SVG = {
+    jerky: '<svg viewBox="0 0 64 64"><path d="M14 40c-4-6 2-14 10-18l18-9c7-3 13 3 9 10L41 39c-5 8-14 12-20 8z" fill="#a0522d" stroke="#5a2d14" stroke-width="3"/><path d="M24 30l14-7M22 37l14-7" stroke="#d98b5a" stroke-width="3" stroke-linecap="round"/></svg>',
+    sweetpotato: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="34" rx="22" ry="13" transform="rotate(-18 32 34)" fill="#8e4a7a" stroke="#4f2242" stroke-width="3"/><path d="M14 42c6-3 10-1 14-6" stroke="#f2c05c" stroke-width="5" stroke-linecap="round"/><path d="M50 18c2-4 6-5 8-3" stroke="#5d8a3a" stroke-width="3" stroke-linecap="round" fill="none"/></svg>',
+    mungpuccino: '<svg viewBox="0 0 64 64"><path d="M16 26h32l-4 26H20z" fill="#fff8ec" stroke="#5a3a24" stroke-width="3"/><ellipse cx="32" cy="26" rx="16" ry="5" fill="#d9b48a" stroke="#5a3a24" stroke-width="3"/><circle cx="29" cy="25" r="2" fill="#8a5a36"/><circle cx="35" cy="25" r="2" fill="#8a5a36"/><path d="M48 32c6 0 6 10 0 10" stroke="#5a3a24" stroke-width="3" fill="none"/></svg>',
+    petals: '<svg viewBox="0 0 64 64"><g fill="#f6b6c8" stroke="#c46a88" stroke-width="2"><path d="M20 18c6-6 14 0 10 8-6 2-12-2-10-8z"/><path d="M40 30c8-2 12 8 4 12-6-1-8-8-4-12z"/><path d="M16 42c6-2 10 6 4 10-5 0-7-6-4-10z"/></g></svg>',
+    bubbles: '<svg viewBox="0 0 64 64"><g fill="rgba(170,215,255,.35)" stroke="#6aa6d8" stroke-width="2.5"><circle cx="24" cy="36" r="13"/><circle cx="44" cy="22" r="9"/><circle cx="46" cy="46" r="6"/></g><path d="M17 31a8 8 0 0 1 6-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+  };
+  var RANK = ['', '귀함', '아주 귀함'];
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
   function pending() { try { return AZ.giftPending(); } catch (e) { return []; } }
@@ -96,31 +107,35 @@
   }
   function open() {
     var keys = pending(); if (!keys.length) return;
-    var key = keys[0], hand = AZ.giftDeal(key);
+    var key = keys[0], hand = AZ.giftDeal(key), bonusBox = AZ.giftBox && AZ.giftBox(key) === 'bonus';
     if (!hand.length) return;
     var night = window.WalsonGift.tone === 'night', dot = night && window.WalsonGift.dot !== false;
     var back = el('div', 'wg-back' + (night ? ' night' : '') + (dot ? ' dot' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
-    box.appendChild(el('h2', '', '산책 선물'));
-    var sub = el('p', 'wg-sub', '한 장 골라요'); box.appendChild(sub);
+    box.appendChild(el('h2', '', bonusBox ? '덤 카드' : '산책 선물'));
+    var sub = el('p', 'wg-sub', bonusBox ? '오늘 둘째 상자 — 한 장 골라요' : '한 장 골라요'); box.appendChild(sub);
     var cards = el('div', 'wg-cards'); box.appendChild(cards);
     var total = AZ.ITEMS.filter(AZ.isGiftItem).length;
     var bar = el('div', 'wg-bar'), bt = el('div', 't', '모은 선물'), cnt = el('span'), tr = el('div', 'wg-track'), fill = el('div', 'wg-fill');
     bt.appendChild(cnt); tr.appendChild(fill); bar.appendChild(bt); bar.appendChild(tr); box.appendChild(bar);
     function paintBar() { var have = total - AZ.giftLeft().length; cnt.textContent = have + ' / ' + total; fill.style.width = Math.round(have / total * 100) + '%'; }
-    paintBar();
+    paintBar(); if (bonusBox) bar.hidden = true;
     var btns = el('div', 'wg-btns'); btns.hidden = true; box.appendChild(btns);
     var picked = null, RMO = false;
     try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     hand.forEach(function (id, k) {
-      var it = AZ.byId(AZ.ITEMS, id), c = el('button', 'wg-card deal'); c.type = 'button';
+      var bn = id.indexOf('bonus:') === 0 ? AZ.giftBonus(id.slice(6)) : null;
+      var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id), rk = (it.pool && it.pool.r) || 0, c = el('button', 'wg-card deal' + (rk === 2 ? ' rare2' : '')); c.type = 'button';
       // 한 장씩 들어오기 — 가운데 위에서 자기 자리로(창이 다 뜬 뒤 0.55초부터 0.38초 간격)
       c.style.setProperty('--dx', ((1 - k) * 105) + '%'); c.style.setProperty('--rot', ((1 - k) * 14) + 'deg');
       c.style.animationDelay = (0.55 + k * 0.38) + 's';
       c.addEventListener('animationend', function dealt(e) { if (e.animationName !== 'wgdeal') return; c.removeEventListener('animationend', dealt); c.classList.remove('deal'); if (!picked) c.classList.add('idle'); });
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
       c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
-      var img = c.querySelector('img'); img.src = (AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1';   // 12/11 카툰 원본(도트 그림 없앰)
+      var img = c.querySelector('img');
+      if (bn) { var sv = el('div', 'wg-svg'); sv.innerHTML = BONUS_SVG[bn.id] || ''; img.replaceWith(sv); }
+      else img.src = (AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1';
+      if (rk) c.querySelector('.tg').textContent = RANK[rk];   // 12/11 카툰 원본(도트 그림 없앰)
       c.querySelector('.nm').textContent = it.name;
       c.addEventListener('click', function () {
         if (picked) return;
@@ -143,7 +158,7 @@
             c.appendChild(sp); (function (q) { setTimeout(function () { q.remove(); }, 1500); })(sp);
           }
           try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
-          sub.textContent = josa(it.name, '을', '를') + ' 받았어요';
+          sub.textContent = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠요')) : josa(it.name, '을', '를') + ' 받았어요';
         }, 1100 * T);
         setTimeout(function () {
           Array.prototype.forEach.call(cards.children, function (x) { if (x !== c) { x.classList.add('flip', 'other'); x.querySelector('.tg').textContent = '다음에 또'; x.setAttribute('aria-label', x.querySelector('.nm').textContent); } });
