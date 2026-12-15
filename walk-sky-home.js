@@ -35,6 +35,7 @@
   //   별자리는 그림 위쪽 하늘에 작게. 그림 네 장뿐이라 시간대는 셋으로 모음(해 뜰 무렵·낮·노을 전 = 낮, 해 질 녘·어스름 = 해 질 녘, 밤), 흐림·비·눈은 받아 둔 날씨로 낮에만.
   //   ?scene=0이면 12/12 하늘 화면 그대로.
   var SCENE = !/[?&]scene=0\b/.test(location.search);
+  var SCENE_LIFT = 1.15;   // 12/15 세로 휴대폰 풍경 그림을 아래 기준으로 이만큼 키움(길·건물이 위로, 하늘은 좁아짐)
   var CLOUD = (function () { try { var q = location.search.match(/[?&]cloud=([01])\b/); if (q) sessionStorage.setItem('walson_scene_cloud', q[1]); return SCENE && sessionStorage.getItem('walson_scene_cloud') !== '0'; } catch (e) { return false; } })();
   // 12/14 가르시아 "별자리 온오프로 하고 하늘에 지금의 1/3 크기로" — 풍경 하늘에 작은 별자리, 오른쪽 위 [별자리] 단추로 켜고 끔(이 휴대폰 walson_scene_con, 처음은 켬)
   var CON_ON = true; try { CON_ON = localStorage.getItem('walson_scene_con') !== '0'; } catch (e) { /* 켬 */ }
@@ -114,7 +115,7 @@
     '.wsh-pm.full{border-color:rgba(255,214,120,.55);}.wsh-pm.full span::after{content:" ✦";color:#ffd66e;}' +
     '.wsh-reg{position:absolute;left:50%;top:46%;transform:translateX(-50%);z-index:2;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glassB);color:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}' +
     // 12/13 가르시아 폰 화면 "점검해" — 아래 '12월 기록'이 [한 번 더 나가기]에 겹침: 버튼 판만 하늘 판(100dvh) 안에 있어 하늘이 밀리면 같이 밀렸다 — 서랍·탭 막대처럼 화면 아래에 붙임
-    '.wsh-q{position:fixed;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1.7fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
+    '.wsh-q{position:fixed;left:14px;right:14px;bottom:calc(var(--tabbar-h, 72px) + 62px);z-index:2;display:grid;grid-template-columns:1fr 1fr;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);' +
       '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow:hidden;}' +
     '.wsh-wk{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);padding:12px 8px 8px;border-bottom:1px solid var(--glassB);}' +
     '.wsh-wk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;opacity:.85;}' +
@@ -146,6 +147,7 @@
     '.wsh.scene:not(.day) .wsh-cl{display:none;}@media (prefers-reduced-motion:reduce){.wsh-cl canvas{animation:none;left:12%;}.wsh-cl canvas.wsh-cl1{left:58%;}}' +
     '.wsh-bgb{display:none;filter:blur(18px) brightness(.9);transform:scale(1.08);}' +
     '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
+    '@media (max-aspect-ratio:9/16){.wsh-bg{background-size:auto ' + (SCENE_LIFT * 100) + '%;}}' +   // 12/15 가르시아 "산책 화면 이미지를 좀 더 위로 — 하늘이 좁아지더라도": 세로 휴대폰은 아래 기준으로 크게(길이 버튼 판 위로)
     '.wsh-dog{position:absolute;left:7vw;z-index:1;width:min(32vw,136px);bottom:calc(var(--tabbar-h, 72px) + 62px + 14px);pointer-events:none;}' +   // 12/14 가르시아 "강아지를 약간 오른쪽으로 · 요일 빼고 그 높이에 다시" — 버튼 판 위로 귀·머리만
     '@media (min-aspect-ratio:3/5){.wsh-dog{left:calc(50% - 30dvh + 4dvh);}}' +
     // 12/14 가르시아 "PC에서 산책탭은 … 위 내용은 모바일처럼 세로 그림 안으로 좁히고 아래 탭만 늘려" — 넓은 화면은 하늘·숫자·별자리·강아지·버튼을
@@ -307,6 +309,7 @@
   function layFit() {
     if (!LAY || !layBack) return;
     var w = hero.clientWidth, h = hero.clientHeight, s = matchMedia('(min-aspect-ratio:3/5)').matches ? h / LAY.H : Math.max(w / LAY.W, h / LAY.H);
+    if (matchMedia('(max-aspect-ratio:9/16)').matches) s = Math.max(w / LAY.W, h * SCENE_LIFT / LAY.H);   // 12/15 .wsh-bg와 같게 — 아래 기준으로 키움
     var dw = LAY.W * s, dh = LAY.H * s, l = (w - dw) / 2, t = h - dh;
     [layBack, layFront].forEach(function (el) { el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.width = dw + 'px'; el.style.height = dh + 'px'; });
   }
@@ -537,7 +540,7 @@
   q.appendChild(wkEl);
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
   var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '산책 나가기';
-  var af = document.createElement('button'); af.type = 'button'; af.textContent = '다녀왔어요';
+  var af = document.createElement('button'); af.type = 'button'; af.textContent = '이미 다녀왔어요';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
   af.addEventListener('click', function () { if (af0) af0.click(); });
   // 12/15 첫인상 — 누르는 순간 눌림(아이폰은 touchstart가 있어야 :active), 나갈 땐 풍경이 길 안쪽으로 다가가듯 0.2초 뒤 넘어감
   go.className = 'wsh-go';
@@ -1156,8 +1159,8 @@
     sceneDog.onclick = function () {   // 톡 — 걸어서 다음 자리로
       sniffOff();
       sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('walk');
-      var nx;   // 톡마다 가운데 → 왼쪽 길가 → 오른쪽 길가(돌아서서) → 가운데
-      if (side.length && pos < 2) { pos++; sat = (sat + 1) % side.length; nx = side[sat]; }
+      var nx;   // 톡마다 가운데 → 왼쪽이나 오른쪽 길가(그때마다 아무 쪽 — 12/15 가르시아 '왼쪽 먼저 말고 왼쪽 오른쪽 다') → 가운데
+      if (side.length && pos === 0) { pos = Math.random() < 0.5 ? 1 : 2; sat = (sat + 1) % side.length; nx = side[sat]; }
       else if (list.length > 1 || pos) { if (list.length > 1) at = (at + 1) % list.length; pos = 0; nx = list[at]; }
       if (nx) setTimeout(function () { show(nx); }, REDUCE ? 0 : 180);
       if (pos) sniffT = setTimeout(sniffAt, REDUCE ? 600 : 2400);   // 1.4초 걸음 + 1초 쉼
