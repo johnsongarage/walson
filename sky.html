@@ -169,6 +169,17 @@
   .sofar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--soft); }
   .sofar span { flex: 1; min-width: 0; }
   .sofar button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  /* 12/15 첫 산책 저장 뒤 기록 지키기 안내(keepTip) — 한 번만 */
+  .keeptip { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top)); transform: translate(-50%, -12px); word-break: keep-all; opacity: 0; z-index: 60;
+    width: min(360px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 16px; border-radius: 16px;
+    background: rgba(20, 28, 58, .94); border: 1px solid rgba(255,255,255,.16); color: #f2efe6; font-size: 14px; line-height: 1.45;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: opacity .4s, transform .4s; }
+  .keeptip.on { opacity: 1; transform: translate(-50%, 0); }
+  .keeptip p { margin: 0; flex: 1; }
+  .keeptip a { flex: none; font-weight: 800; font-size: 14px; text-decoration: none; padding: 9px 12px; border-radius: 10px; background: #FEE500; color: rgba(0,0,0,.85); white-space: nowrap; }
+  .keeptip a.file { background: var(--btn, #f3dc8a); color: var(--btn-ink, #2a2414); }
+  .keeptip button { flex: none; width: 32px; height: 32px; border: 0; background: none; color: inherit; opacity: .7; font-size: 20px; line-height: 1; cursor: pointer; }
+  html.bgmode .keeptip { display: none; }
   .toast { position: fixed; left: 50%; top: calc(140px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 32px); z-index: 6;
     padding: 10px 14px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; font-weight: 700; text-align: center; }
   /* 받은 하늘 — 흐린 판 대신 맨 아래 [우리 개 하늘 만들기] + WALSON 두 줄(홍보물 두 줄 — site-config.js brand) */
@@ -360,6 +371,7 @@
 <div class="pv" id="pv" role="dialog" aria-modal="true" aria-label="그날 사진" hidden></div>
 <div class="fsum" id="fsum" role="dialog" aria-modal="true" aria-label="그날 산책 기록 요약" hidden><div class="sh" id="fsum-sh"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="keeptip" id="keeptip" role="status" hidden></div>
 <section class="dock" id="dock" aria-label="이 달 산책 기록"><div class="dock-in">
   <button type="button" class="grab" id="grab" aria-label="판 내리기" aria-expanded="false"></button>
   <div class="mrow"><button type="button" id="mprev" aria-label="지난달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.25 5.5 8.75 12l6.5 6.5"/></svg></button><b id="mym" aria-live="polite"></b><button type="button" id="mnext" aria-label="다음 달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5 15.25 12l-6.5 6.5"/></svg></button></div>
@@ -501,6 +513,32 @@ $('back').addEventListener('click', (e) => {
   if (inApp) { e.preventDefault(); history.back(); }
 });
 function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3000); }
+// 12/15 가르시아 "첫 산책 저장 뒤 카카오 지키기 안내": 산책 끝(walk-end.html)이 처음 저장하면 남긴 표시를 보고 한 번 —
+// 별 문장을 읽을 동안 기다렸다 아래에 띠 한 줄. 카카오 가입이 이 휴대폰에 열려 있으면 [카카오로 지키기](account.js와 같은 판단), 아니면 [기록 옮기기].
+// 이미 카카오로 지키는 중·샘플이면 안 띄움. 본 휴대폰은 walson_keep_tip(다시 안 뜸)
+(function keepTip() {
+  let due = false;
+  try { due = sessionStorage.getItem('walson_keep_tip_due') === '1'; if (due) sessionStorage.removeItem('walson_keep_tip_due'); } catch (e) { return; }
+  if (!due || BGM || SHARED) return;
+  try {
+    if (localStorage.getItem('walson_keep_tip') || localStorage.getItem('petwalk_sample_mode') === '1') return;
+    const a = JSON.parse(localStorage.getItem('walson_account') || 'null'); if (a && a.rt) return;
+  } catch (e) { return; }
+  const c = window.WALSON_CONFIG || {}, b = c.cloudBackup;
+  let kakao = false;
+  try { kakao = !!(b && b.url && b.anonKey) && (c.account === true || (c.account === 'admin' && !!(localStorage.getItem('petwalk_admin_token') || localStorage.getItem('walson_invite')))); } catch (e) { kakao = false; }
+  const el = $('keeptip');
+  el.innerHTML = '<p>기록은 이 휴대폰에만 있어요.</p>' +
+    (kakao ? '<a href="profile.html#account-start">카카오로 지키기</a>' : '<a class="file" href="profile.html#backup">기록 옮기기</a>') +
+    '<button type="button" aria-label="닫기">×</button>';
+  function close() { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 400); }
+  el.querySelector('button').addEventListener('click', close);
+  setTimeout(() => {
+    el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+    try { localStorage.setItem('walson_keep_tip', String(Date.now())); } catch (e) { /* 그대로 */ }
+    setTimeout(close, 15000);
+  }, 6000);
+})();
 // 산책 끝 [하늘에서 보기](?new=1 — 11/30 밤하늘 화면을 합치며 이리로): 방금 뜬 별. 3D는 그 달로 날아가 고리 + 위 카드, 2D는 새 별이 날아와 앉고 한 줄 알림.
 // 다시 열거나 새로 고침해도 또 날아오지 않게 주소에서 지운다(고른 보기는 이미 기억했다)
 // 산책 끝(walk-end.html이 넘김, 12/02 "하늘로 바로") — &write=1이면 그 산책 별을 띄운 뒤 기록 판을 산책 끝 모양으로 올린다(아래 fresh 쓰는 곳)
