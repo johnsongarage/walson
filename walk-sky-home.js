@@ -226,7 +226,7 @@
   //   이 세션 처음 열 때는 짧게(약 1초), 탭을 오갈 땐 그대로. 그 뒤엔 나무·화단이 바람에 살랑, 가로등·길 끝 빛이 은은하게.
   //   움직임은 transform·opacity만, 누르기를 막지 않음(층은 pointer-events 없음). 동작 줄이기면 연출·흔들림 없이 서 있는 그림만.
   //   기본으로 켜짐(?lay=0 끔), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
-  var LAY_V = 2, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
+  var LAY_V = 3, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
   // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
   var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
@@ -355,11 +355,11 @@
     });
     // 길 — 소실점(위)에서 앞으로 펼쳐짐
     var gd = layEl('gd', D.box.ground, 'ground', laySrc('ground', n)); gd.mv.style.setProperty('--t', T(.1)); layFront.appendChild(gd.el);
-    // 양옆 건물 — 가운데(먼 것)부터 바깥(가까운 것)으로, 가까운 것은 크게 천천히
+    // 양옆 건물 — 덩어리째(왼쪽·오른쪽 — 12/15 가르시아 "건물이 쪼개져서 올라와"), 가운데에 가까운 쪽부터
     var stripT = [];
     var bs = D.strips.map(function (s) { return [s[0], s[2], s[1], s[3]]; });
     bs.map(function (b, i) { return i; }).sort(function (a, b) { return mid(bs[b]) - mid(bs[a]); }).forEach(function (i, r) {
-      var b = bs[i], o = layEl('st', b, 'bld', laySrc('bld', n)), tt = .5 + r * .075, dd = (.42 + (1 - mid(b)) * .26) * (full ? 1 : .8);
+      var b = bs[i], o = layEl('st', b, 'bld', laySrc('bld', n)), tt = .45 + r * .2, dd = (.55 + (1 - mid(b)) * .15) * (full ? 1 : .8);
       stripT[i] = tt * k + dd * .8;
       o.mv.style.setProperty('--t', T(tt)); o.mv.style.setProperty('--d', dd.toFixed(2) + 's');
       layFront.appendChild(o.el);

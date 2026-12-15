@@ -181,16 +181,29 @@ def comps(a, grow=3, minarea=300):
         out.append([int(sl[1].start), int(sl[0].start), int(sl[1].stop), int(sl[0].stop)])
     return sorted(out)
 
-def strips(a, step):   # 세로 조각 — [x0, x1, 위 y, 아래 y]
-    ys, xs = np.nonzero(a > .3); out = []
-    for x0 in range(int(xs.min()), int(xs.max()) + 1, step):
-        x1 = min(x0 + step, W); col = a[:, x0:x1] > .3
-        if col.sum() < 50: continue
-        r = np.nonzero(col.any(1))[0]; out.append([x0, x1, int(r.min()), int(r.max()) + 1])
-    return out
+def strips(a, step=None):   # 덩어리째 — 빈 기둥에서만 자름(왼쪽 건물들 · 오른쪽 건물들 · 먼 도시 하나). 12/15 가르시아 "건물이 쪼개져서 올라와": 일정한 폭·지붕 높이로 자르면 한 건물이 세로로 갈라져 따로 솟음 · [x0, x1, 위 y, 아래 y]
+    m = a > .3
+    has = m.any(0)
+    top = np.where(has, m.argmax(0), -1)
+    cuts, segs, x0 = [], [], None
+    for x in range(W + 1):
+        on = x < W and has[x]
+        if on and x0 is None: x0 = x; continue
+        if x0 is None: continue
+        if not on:
+            segs.append([x0, x]); x0 = x if on else None
+    # 아주 좁은 조각(지붕 모서리·안테나)은 옆 조각에 붙임
+    out = []
+    for sg in segs:
+        if out and (sg[1] - sg[0] < 28 or out[-1][1] - out[-1][0] < 28) and out[-1][1] == sg[0]: out[-1][1] = sg[1]
+        else: out.append(sg)
+    res = []
+    for x0, x1 in out:
+        r = np.nonzero(m[:, x0:x1].any(1))[0]; res.append([int(x0), int(x1), int(r.min()), int(r.max()) + 1])
+    return res
 
 D = {'v': 2, 'W': W, 'H': H, 'box': BOX, 'cloudT': cloudT,
-     'far': strips(LA['far'], 46), 'strips': strips(LA['bld'], 70),
+     'far': strips(LA['far']), 'strips': strips(LA['bld']),
      'clouds': comps(LA['cloud'], 4), 'mids': comps(LA['mid'], 4, 120),
      'crowns': comps(LA['tree'], 2), 'beds': comps(LA['fg'], 3),
      'lamp': [898, 1076], 'road': [640, 1295]}
