@@ -1283,7 +1283,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=95"></script>
+<script src="azit-room.js?v=96"></script>
 <script src="walk-gift.js?v=12"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -10600,7 +10600,8 @@
       var marks = stashed.concat(fresh.filter(function (id) { return !!AZ.byId(AZ.ACCS, id); })), had = newList();
       if (marks.length) setNew(had.concat(marks.filter(function (id) { return had.indexOf(id) < 0; })));
       var names = fresh.map(function (id) { var x = AZ.byId(AZ.ITEMS, id) || AZ.byId(AZ.ACCS, id); return x ? x.name : ''; }).filter(Boolean);
-      toast('새로 생겼어요: ' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '') +
+      var mi = fresh.map(function (id) { var x = AZ.byId(AZ.ITEMS, id); return x && x.mile; }).filter(Boolean).sort(function (a, b) { return b.d - a.d; })[0];   // 12/15 걸은 날 이정표
+      toast((mi ? '걸은 날 ' + mi.d + '일 이정표! ' : '') + '새로 생겼어요: ' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '') +
         (stashed.length ? ' — [✎ 꾸미기]에서 방에 놓아요' : ''));
     }
   }
@@ -11187,7 +11188,8 @@
     wl.classList.toggle('has', !!n); $('wl-open').hidden = !n; $('wl-house').hidden = !!n;
     if (n) { tx.innerHTML = '<b>선물 상자 ' + n + '개</b>가 왔어요'; return; }
     var all = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it); }), got = all.filter(function (it) { return AZ.hasItem(it, prog); }).length;
-    var cnt = '<small>모은 소품 ' + got + ' / ' + all.length + '</small>';
+    var nm = AZ.nextMile ? AZ.nextMile(prog) : null;   // 12/15 걸은 날 이정표 — 다음 묶음까지
+    var cnt = '<small>모은 소품 ' + got + ' / ' + all.length + (nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
     if (!all.length) { tx.innerHTML = '산책할수록 방이 채워져요'; return; }
     if (got >= all.length) { tx.innerHTML = '선물 소품을 다 모았어요' + cnt; return; }
     if (!AZ.giftMode()) { tx.innerHTML = '산책할수록 방이 채워져요' + cnt; return; }
