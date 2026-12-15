@@ -221,14 +221,14 @@
   if (CALM) cv.style.opacity = '.5';   // 풍경 위 별자리는 희미하게
   hero.appendChild(cv);
   // ── 풍경 층(12/15 가르시아 "첫인상 고도화 — 배경이 먼 것부터 숑숑숑 만들어지고 살아 있게") ──
-  //   그림 한 장을 _dev/walk-scene-layers.py가 층으로 나눔(icons/walk-scene/lay — 하늘판 · 건물 세로 조각 · 나무 머리 · 앞 화단, 자리는 lay.json).
+  //   층별로 받은 그림을 _dev/walk-scene-layers2.py가 정리(icons/walk-scene/lay — 하늘·구름·먼 도시·길·건물·덤불·나무·화단, 자리는 lay.json — 아래 layBuild).
   //   다 서 있으면 원래 그림과 같은 모양. 처음 연 휴대폰은 하늘 → 먼 건물부터 송송 → 나무 톡 → 화단 → 가로등·길 끝 빛 → 버튼 한 번 반짝 → 우리 개(약 2.6초),
   //   이 세션 처음 열 때는 짧게(약 1초), 탭을 오갈 땐 그대로. 그 뒤엔 나무·화단이 바람에 살랑, 가로등·길 끝 빛이 은은하게.
   //   움직임은 transform·opacity만, 누르기를 막지 않음(층은 pointer-events 없음). 동작 줄이기면 연출·흔들림 없이 서 있는 그림만.
-  //   ?lay=1 이면 켜짐(아직 시험), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
-  var LAY_V = 1, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
-  // 아직 시험 중(12/15 가르시아 "놔둬봐" — 첫 화면 흐름을 먼저 정하기로): ?lay=1이면 이 탭 세션 동안 켜짐, ?lay=0 끔. 기본은 예전 한 장 그림
-  var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') === '1'; } catch (e) { return false; } })();
+  //   기본으로 켜짐(?lay=0 끔), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
+  var LAY_V = 2, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
+  // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
+  var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
   function introGate(fn) { if (layState === 'intro' || layState === 'wait') introWait.push(fn); else fn(); }
   function introOpen() { var a = introWait; introWait = []; a.forEach(function (f) { f(); }); }
@@ -251,6 +251,7 @@
       '.wsh-lay .st > i,.wsh-lay .cr > i,.wsh-lay .bd > i{position:absolute;inset:0;display:block;}' +
       '.wsh-lay .trees{position:absolute;inset:0;transform-origin:50% 65%;}' +
       '.wsh-lay .cr,.wsh-lay .bd{position:absolute;overflow:hidden;}' +
+      '.wsh-lay .gd,.wsh-lay .cl{position:absolute;}.wsh-lay .gd > i,.wsh-lay .cl > i{position:absolute;inset:0;display:block;}.wsh-lay .gd > i{clip-path:inset(0 0 0 0);}' +
       '.wsh-lay .cr > i{transform-origin:50% 100%;}.wsh-lay .bd > i{transform-origin:50% 100%;}' +
       // 빛 — 가로등(해 질 녘·밤), 길 끝
       '.wsh-lay .gl{position:absolute;border-radius:50%;mix-blend-mode:screen;opacity:0;}' +
@@ -275,9 +276,15 @@
       '.wsh.scene.lay-pre.dusk{background:linear-gradient(#6d6aa6,#f0b07a 62%,#d8a17e);}.wsh.scene.lay-pre.night{background:linear-gradient(#1b1f40,#3b3762 66%,#4a3f55);}' +
       '.wsh.lay-pre .wsh-lay{transform:scale(1.07);}' +
       '.wsh.lay-pre .wsh-lay.back .lp{opacity:.0;}' +
-      '.wsh.lay-pre .st > i{transform:translateY(var(--h));}' +
+      '.wsh.lay-pre .st > i{transform:translateY(101%);}' +
       '.wsh.lay-pre .cr > i{transform:scale(.15);opacity:0;}' +
       '.wsh.lay-pre .bd > i{transform:scaleY(.12) scaleX(.7);opacity:0;}' +
+      '.wsh.lay-pre .gd > i{clip-path:inset(0 0 100% 0);}' +
+      '.wsh.lay-pre .cl > i{transform:translateX(-6%);opacity:0;}' +
+      '.wsh.lay-go .gd > i{transition:clip-path .75s cubic-bezier(.3,.6,.3,1) var(--t,0s);}' +
+      '.wsh.lay-go .cl > i{transition:transform 1.4s cubic-bezier(.2,.7,.2,1) var(--t,0s),opacity .8s ease var(--t,0s);}' +
+      '.wsh.lay-idle .wsh-lay .cl{animation:wshDrift var(--cd,24s) ease-in-out infinite alternate;}' +
+      '@keyframes wshDrift{0%{transform:translateX(-1.5%)}100%{transform:translateX(2.5%)}}' +
       '.wsh.lay-go .wsh-lay{transition:transform var(--zd,2.4s) cubic-bezier(.2,.7,.2,1);}' +
       '.wsh.lay-go .wsh-lay.back .lp{transition:opacity .55s ease-out;}' +
       '.wsh.lay-go .st > i{transition:transform var(--d,.55s) cubic-bezier(.3,1.45,.55,1) var(--t,0s);}' +
@@ -319,53 +326,70 @@
     var dw = LAY.W * s, dh = LAY.H * s, l = (w - dw) / 2, t = h - dh;
     [layBack, layFront].forEach(function (el) { el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.width = dw + 'px'; el.style.height = dh + 'px'; });
   }
+  // 층 2판(12/15 — 층별로 받은 그림, _dev/walk-scene-layers2.py): 하늘 → 구름 → 길(소실점에서 앞으로 펼쳐짐) → 먼 도시 세로 조각 → 양옆 건물 조각(가운데부터)
+  //   → 먼 공원 나무·길가 덤불(mid) → 나무·가로등·벤치 톡 → 앞 화단 → 가로등·길 끝 빛. 시간대마다 같은 자리, 그림만(구름 층은 낮만 — 다른 시간은 하늘에 그대로).
+  function layEl(cls, box, k, src) {   // 상자 안에 그 층 그림을 같은 자리로
+    var el = document.createElement('div'), mv = document.createElement('i'), im = layImg(src, LAY.box[k], box);
+    el.className = cls; pct(el, box, LAY.W, LAY.H); im.setAttribute('data-k', k);
+    mv.appendChild(im); el.appendChild(mv); return { el: el, mv: mv };
+  }
   function layBuild(D) {
     var n = layName; LAY = D;
-    var W = D.W, H = D.H, G = D.ground, c = W / 2;
+    var W = D.W, c = W / 2;
+    var full = introMode === 'full', k = full ? 1 : .38, T = function (s) { return (s * k).toFixed(2) + 's'; };
+    var mid = function (b) { return 1 - Math.min(1, Math.abs((b[0] + b[2]) / 2 - c) / c); };   // 1 = 가운데(먼 것)
     layBack = document.createElement('div'); layBack.className = 'wsh-lay back'; layBack.setAttribute('aria-hidden', 'true');
-    var lp = document.createElement('img'); lp.className = 'lp'; lp.alt = ''; lp.decoding = 'async'; lp.src = laySrc('sky', n); layBack.appendChild(lp);
+    var lp = document.createElement('img'); lp.className = 'lp'; lp.alt = ''; lp.decoding = 'async'; lp.src = laySrc('sky', n); lp.setAttribute('data-k', 'sky'); layBack.appendChild(lp);
+    D.clouds.forEach(function (b, j) {
+      var o = layEl('cl', b, 'cloud', laySrc('cloud', D.cloudT.indexOf(n) >= 0 ? n : D.cloudT[0]));
+      o.mv.style.setProperty('--t', T(.05 + j * .12)); o.el.style.setProperty('--cd', (22 + j * 7) + 's');
+      if (D.cloudT.indexOf(n) < 0) o.el.hidden = true;
+      layBack.appendChild(o.el);
+    });
     layFront = document.createElement('div'); layFront.className = 'wsh-lay front'; layFront.setAttribute('aria-hidden', 'true');
-    var full = introMode === 'full', k = full ? 1 : .38, t0 = full ? .18 : .05;
-    // 건물 — 가운데(먼 것)부터 바깥(가까운 것)으로, 먼 것은 작고 빨리 · 가까운 것은 크게 천천히
-    var order = D.strips.map(function (s, i) { return i; }).sort(function (a, b) { return Math.abs((D.strips[a][0] + D.strips[a][1]) / 2 - c) - Math.abs((D.strips[b][0] + D.strips[b][1]) / 2 - c); });
+    // 먼 도시 — 가운데부터 빠르게
+    D.far.map(function (s) { return [s[0], s[2], s[1], s[3]]; }).sort(function (a, b) { return mid(b) - mid(a); }).forEach(function (b, r) {
+      var o = layEl('st', b, 'far', laySrc('far', n));
+      o.mv.style.setProperty('--t', T(.3 + r * .04)); o.mv.style.setProperty('--d', (.42 * (full ? 1 : .8)).toFixed(2) + 's');
+      layFront.appendChild(o.el);
+    });
+    // 길 — 소실점(위)에서 앞으로 펼쳐짐
+    var gd = layEl('gd', D.box.ground, 'ground', laySrc('ground', n)); gd.mv.style.setProperty('--t', T(.1)); layFront.appendChild(gd.el);
+    // 양옆 건물 — 가운데(먼 것)부터 바깥(가까운 것)으로, 가까운 것은 크게 천천히
     var stripT = [];
-    order.forEach(function (i, r) {
-      var s = D.strips[i], el = document.createElement('div'), mv = document.createElement('i');
-      el.className = 'st'; pct(el, [s[0], 0, s[1], G], W, H);
-      var far = 1 - Math.min(1, Math.abs((s[0] + s[1]) / 2 - c) / c);   // 1 = 가운데(먼 것)
-      var tt = t0 + r * .085 * k, dd = (.42 + (1 - far) * .26) * (full ? 1 : .8);
-      stripT[i] = tt + dd * .8;
-      mv.style.setProperty('--h', ((G - s[2] + 10) / G * 100).toFixed(1) + '%');
-      mv.style.setProperty('--t', tt.toFixed(2) + 's'); mv.style.setProperty('--d', dd.toFixed(2) + 's');
-      mv.appendChild(layImg(laySrc('bld', n), D.bld, [s[0], 0, s[1], G])); el.appendChild(mv); layFront.appendChild(el);
+    var bs = D.strips.map(function (s) { return [s[0], s[2], s[1], s[3]]; });
+    bs.map(function (b, i) { return i; }).sort(function (a, b) { return mid(bs[b]) - mid(bs[a]); }).forEach(function (i, r) {
+      var b = bs[i], o = layEl('st', b, 'bld', laySrc('bld', n)), tt = .5 + r * .075, dd = (.42 + (1 - mid(b)) * .26) * (full ? 1 : .8);
+      stripT[i] = tt * k + dd * .8;
+      o.mv.style.setProperty('--t', T(tt)); o.mv.style.setProperty('--d', dd.toFixed(2) + 's');
+      layFront.appendChild(o.el);
     });
-    // 나무 머리 — 그 자리 건물이 다 선 뒤 톡
-    var trees = document.createElement('div'); trees.className = 'trees';
-    var lastT = 0;
+    var lastT = 0, sway = document.createElement('div'); sway.className = 'trees';
+    // 먼 공원 나무·길가 덤불 — 가운데(먼 것)부터 톡
+    D.mids.slice().sort(function (a, b) { return mid(b) - mid(a); }).forEach(function (b, j) {
+      var o = layEl('bd' + (b[2] - b[0] > 60 ? ' sw' : ''), b, 'mid', laySrc('mid', n)), tt = (1.05 + j * .035) * k;
+      o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .4); layFront.appendChild(o.el);
+    });
+    // 나무·가로등·벤치 — 그 자리 건물이 다 선 뒤 톡
     D.crowns.forEach(function (b) {
-      var el = document.createElement('div'), mv = document.createElement('i'), tt = 0;
-      el.className = 'cr'; pct(el, b, W, H);
-      D.strips.forEach(function (s, i) { if (s[1] > b[0] && s[0] < b[2]) tt = Math.max(tt, stripT[i]); });
-      tt += full ? .05 : 0; lastT = Math.max(lastT, tt);
-      mv.style.setProperty('--t', tt.toFixed(2) + 's');
-      mv.appendChild(layImg(laySrc('tree', n), D.tree, b)); el.appendChild(mv); trees.appendChild(el);
+      var o = layEl('cr', b, 'tree', laySrc('tree', n)), tt = 1.25 * k;
+      bs.forEach(function (s, i) { if (s[2] > b[0] && s[0] < b[2]) tt = Math.max(tt, stripT[i]); });
+      tt += full ? .05 : 0; lastT = Math.max(lastT, tt + .45);
+      o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); sway.appendChild(o.el);
     });
-    layFront.appendChild(trees);
-    // 앞 화단 — 길가 덤불·꽃밭이 땅에서 쑥(먼 것부터)
-    var beds = D.beds.slice().sort(function (a, b) { return a[3] - b[3]; });
-    beds.forEach(function (b, j) {
-      var el = document.createElement('div'), mv = document.createElement('i'), tt = (full ? 1.2 : .42) + j * (full ? .13 : .05);
-      el.className = 'bd' + (b[3] - b[1] > 200 ? ' sw' : ''); pct(el, b, W, H);
-      mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .4);
-      mv.appendChild(layImg(laySrc('fg', n), D.fg, b)); el.appendChild(mv); layFront.appendChild(el);
+    layFront.appendChild(sway);
+    // 앞 화단 — 땅에서 쑥
+    D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) {
+      var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.6 + j * .13) * k;
+      o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .45); layFront.appendChild(o.el);
     });
-    // 빛 — 가로등 머리(899,1087), 길 끝(640,1290)
-    [['lamp', 899, 1087, 150], ['road', 640, 1285, 520]].forEach(function (g) {
+    // 빛 — 가로등 머리, 길 끝
+    [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
       var el = document.createElement('div'); el.className = 'gl ' + g[0];
-      pct(el, [g[1] - g[3] / 2, g[2] - g[3] / 2, g[1] + g[3] / 2, g[2] + g[3] / 2], W, H);
-      el.style.setProperty('--t', ((full ? 1.55 : .5) + (g[0] === 'road' ? .25 : 0)).toFixed(2) + 's'); layFront.appendChild(el);
+      pct(el, [g[1] - g[3] / 2, g[2] - g[3] / 2, g[1] + g[3] / 2, g[2] + g[3] / 2], W, D.H);
+      el.style.setProperty('--t', T(1.8 + (g[0] === 'road' ? .25 : 0))); layFront.appendChild(el);
     });
-    LAY.end = Math.max(lastT, full ? 2.1 : .8);
+    LAY.end = Math.max(lastT, full ? 2.2 : .85);
     hero.insertBefore(layBack, sceneBg.nextSibling);
     hero.insertBefore(layFront, cv);
     layFit();
@@ -373,8 +397,12 @@
   function layApply(n) {   // 날씨가 바뀌어 그림이 바뀔 때 — 자리는 그대로, 그림만
     if (n === layName) return;
     layName = n; if (!layBack) return;
-    [].forEach.call(layBack.querySelectorAll('img'), function (im) { im.src = laySrc('sky', n); });
-    [['.st img', 'bld'], ['.cr img', 'tree'], ['.bd img', 'fg']].forEach(function (p) { [].forEach.call(layFront.querySelectorAll(p[0]), function (im) { im.src = laySrc(p[1], n); }); });
+    var hasCl = LAY.cloudT.indexOf(n) >= 0;
+    [layBack, layFront].forEach(function (box) { [].forEach.call(box.querySelectorAll('img[data-k]'), function (im) {
+      var k = im.getAttribute('data-k');
+      if (k === 'cloud') { im.parentNode.parentNode.hidden = !hasCl; if (hasCl) im.src = laySrc(k, n); return; }
+      im.src = laySrc(k, n);
+    }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
   }
   function layDone() {
@@ -1002,7 +1030,7 @@
   }
 
   // ── 야외 풍경 그림·우리 개 ──
-  var SV = 1;
+  var SV = 2;
   // 맑은 낮 하늘 구름(12/14 가르시아 "낮 하늘에 구름 시험으로" → "모두에게 켜줘" — ?cloud=0이면 이 탭 세션 동안 끔)
   // 그림 없이 앱이 그린 옅은 뭉게구름 둘, 건물 위 하늘 아래쪽을 1~2분에 한 번 천천히 지나감 — 맑은 낮(.day)에만
   function sceneClouds() {
