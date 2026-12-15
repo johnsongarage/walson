@@ -53,7 +53,10 @@
     { id: 'frenchie_rider',    breed: '프렌치불독 · 라이더', fur: '', sizes: '' },
     // 12/08 가르시아 "오늘 생성한 강아지들을 새 아지트에 — 도트 견종 대체" — 허스키는 도트가 없어 카툰 그림(icons/soft/new/dog_husky.webp)만.
     // 예전 아지트(카툰 시험이 아닌 방)에선 진돗개 도트로 대신 그린다(azit.html dogsReady)
-    { id: 'husky',             breed: '허스키',            fur: '#5a5a60', sizes: 'ml' }
+    { id: 'husky',             breed: '허스키',            fur: '#5a5a60', sizes: 'ml' },
+    // 12/15 풍선 강아지(가르시아 "견종을 선택 안 하거나 나한테 없는 걸 하면 풍선개" → "2번으로" — 첫 별 화면에서 모두 풍선개로 시작, 견종을 고르면 펑).
+    //   견종을 모르는 우리 개의 기본(myDog — 예전 포메). 남의 개를 대신 보여 주기엔 안 씀(fur·sizes 비움). 그림 icons/soft/dex/balloon · 동작 icons/soft/balloon/pose9
+    { id: 'balloon',           breed: '풍선 강아지',       fur: '', sizes: '' }
   ];
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
   var BREED_RULES = [
@@ -299,7 +302,10 @@
     // 12/11 멍카페 10단계 보상(가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 러시·단골 어느 쪽이든 10단계를 깨면(별 하나 이상) · 가게 바 카운터 그림
     { id: 'cafe_bar', spr: 'cafe_bar', i: 30, j: 60, mirror: true, name: '멍카페 바 카운터', need: { cafe10: 1 }, stash: true },
     // 12/13 전봇대(가르시아 "에셋으로 전봇대 추가해줘. 뜬금없는 재미야" — 그림 AI 없이 코드로 그린 카툰 _dev/pole-art.py) — 산책 선물 카드 소품, 우리 개가 킁킁 뒤 영역 표시(azit.html REACT·trActDone)
-    { id: 'pole', spr: 'pole', i: 22, j: 26, mirror: true, name: '동네 전봇대', need: { walks: 19 }, stash: true }
+    { id: 'pole', spr: 'pole', i: 22, j: 26, mirror: true, name: '동네 전봇대', need: { walks: 19 }, stash: true },
+    // 12/15 왈슨 배구공(가르시아 "장난감으로 넣어주고 기믹도" — 왈슨이 윌슨을 아는 느낌, 상표·손바닥 얼굴 대신 발바닥 얼굴) — 처음 방 장난감(starter),
+    //   던지면 우리 개가 "왈슨! 어디 가!" 하며 쫓아감(azit.html VOLLEY)
+    { id: 'volleyball', spr: 'volleyball', shelf: true, i: 46, j: 70, name: '왈슨 배구공', need: {}, starter: true }
   ];
   // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
@@ -355,7 +361,7 @@
   // 같은 종류(11/29 가르시아 — Cornerlet "다른 디자인으로 바꿔 끼우기"): 방에서 고른 소품의 도구 줄 [바꾸기] → 같은 줄의 다른(받았고 방에 없는) 소품이 그 자리에
   var VARIANTS = [
     ['bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'star_sit'],   // 방석
-    ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'star_bow'],                       // 공
+    ['ball', 'ball_tennis', 'ball_watermelon', 'ball_pastel', 'ball_spiky', 'star_bow', 'volleyball'],                       // 공
     ['plant', 'daisy', 'cactus', 'bonsai'],                                                        // 화분
     ['bowl', 'feeder_blue', 'water_bowl', 'star_bowl'],                                                         // 밥그릇·물그릇
     ['basket', 'basket_wicker'],                                                                   // 바구니
@@ -664,7 +670,7 @@
     beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 39;   // DEX_V = azit.html SOFT_V와 같이
   function liveDog(id) { return DOT_ALIAS[id] || id; }
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
-  var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','park_lamp_on':'new','park_tree':'new'};
+  var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
   function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
     var d = /^house_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
@@ -1001,7 +1007,7 @@
     if (b) return b;
     if (color) return guessDog(p.size, color);
     if (st && st.dog) return st.dog;
-    return p.size ? guessDog(p.size, null) : 'pom';
+    return p.size ? guessDog(p.size, null) : 'balloon';   // 12/15 견종도 크기도 모르면 풍선 강아지(예전 포메)
   }
   // 이미 받은 소품은 그대로(11/27) — 소품은 산책 기록으로 매번 다시 세서, 셈 규칙을 바꾸면(다녀왔어요 하루 1번·특별 소품은 실시간만)
   // 예전 규칙으로 받은 소품이 사라질 수 있다. 바꾸기 전 규칙으로 한 번 세어 둔 목록(KEPT_KEY)은 계속 가진 것으로 친다.
