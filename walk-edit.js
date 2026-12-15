@@ -28,6 +28,8 @@
     '.we-q small{font-weight:600;color:rgba(230,224,255,.7);margin-left:6px;font-size:14px}' +
     '.we-ch{display:flex;flex-wrap:wrap;gap:6px}' +
     '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
+    '.we-tok{gap:7px}.we-tok button{min-height:46px;padding:9px 15px;font-size:16px}.we-tok button.lead{font-weight:800}' +
+    '.we-lead{font-size:14px;color:rgba(230,224,255,.72);margin:16px 0 8px;font-weight:600}' +
     '.we-ch.sm{margin-top:8px}.we-ch.sm button{min-height:34px;padding:5px 11px;font-size:14px;font-weight:600}' +
     '.we-ch button[aria-pressed="true"]{background:rgba(255,211,138,.2);border-color:rgba(255,211,138,.85);color:#fff3dc}' +
     '.we-ph{display:flex;flex-wrap:wrap;gap:8px}' +
@@ -117,6 +119,15 @@
       if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
       else if (f === 'dogs') { var j = a.dogs.indexOf(v); if (j >= 0) a.dogs.splice(j, 1); else a.dogs.push(v); }
       else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
+      else if (f === 'tok') {
+        if (v === 'poop') a.poop = a.poop === '1' ? '2' : a.poop === '2' ? undefined : '1';
+        else if (v === 'nopoop') a.poop = a.poop === '0' ? undefined : '0';
+        else if (v === 'full') { if (a.feel === 'enough' && Number(a.sniff) >= 4) { a.feel = undefined; a.sniff = 0; } else { a.feel = 'enough'; a.sniff = 5; } }
+        else if (v === 'short') { if (a.feel === 'short') a.feel = undefined; else { a.feel = 'short'; a.sniff = 0; } }
+        else if (v === 'park') a.where = a.where === 'park' ? undefined : 'park';
+        else if (v === 'wx') { var ks = WX.map(function (x) { return x[0]; }), wi = ks.indexOf(a.weather); a.weather = wi < 0 ? ks[0] : wi === ks.length - 1 ? undefined : ks[wi + 1]; }
+        else if (v.indexOf('did:') === 0) { var dv = v.slice(4), di = a.did.indexOf(dv); if (di >= 0) a.did.splice(di, 1); else a.did.push(dv); }
+      }
       else if (f === 'mood') {   // 실컷 = enough·5 · 적당히 = enough·3 · 아쉬워요 = short(킁킁 안 적음) — 저장 값은 예전 그대로
         if (moodOf(a) === v) { a.feel = undefined; a.sniff = 0; }
         else if (v === 'short') { a.feel = 'short'; a.sniff = 0; }
@@ -169,20 +180,27 @@
   function moreOn() {
     if (ed.more) return true;
     try { if (localStorage.getItem(MORE_KEY) === '1') return true; } catch (e) { /* 그냥 접어 둠 */ }
-    return !!(ed.a.did.length || (ed.line && String(ed.line).trim()));
+    return !!(ed.line && String(ed.line).trim());   // 12/15 있었던 일은 톡톡 판으로 나와서 한 줄만 봄
   }
   function paintLight(who, a, w, after, P) {
-    var m = moodOf(a), more = moreOn();
+    // 12/15 톡톡 판(가르시아 "산책 후 입력 한 번에 개편" → 시안 walk-input-sian.html A → "이모지 없이 텍스트로") — 질문 없이 있었던 것만 누름.
+    //   저장 값은 그대로: 응가 poop(누를 때마다 1번 → 2번 이상 → 끔) · 응가 안 함 poop 0 · 실컷 킁킁 feel enough·sniff 5 · 짧게 feel short ·
+    //   공원 where park · 하늘 weather(누를 때마다 바뀜, 날씨 칸이 미리 고름) · 있었던 일 did. 안 누른 건 모름(문장 재료에서 빠짐)
+    var more = moreOn(), wn = (WX.filter(function (x) { return x[0] === a.weather; })[0] || [0, ''])[1];
+    var tk = [
+      ['poop', a.poop === '2' ? '응가 2번 이상' : a.poop === '1' ? '응가 1번' : '응가 했어요', a.poop === '1' || a.poop === '2', 'lead'],
+      ['nopoop', '응가 안 했어요', a.poop === '0'],
+      ['full', '냄새 실컷 맡았어요', a.feel === 'enough' && Number(a.sniff) >= 4],
+      ['short', '짧게 다녀왔어요', a.feel === 'short'],
+      ['park', '공원에 갔어요', a.where === 'park'],
+      ['wx', wn ? '하늘 ' + wn : '하늘은?', !!wn]
+    ].concat(DID.map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
     $('we-body').innerHTML = who +
-      '<div class="we-q"><b>오늘 산책 어땠어요?</b>' + chips('mood', MOOD, function (v) { return m === v; }) + '</div>' +
-      '<div class="we-q"><b>응가 치웠나요?</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
-      '<div class="we-q"><b>어디서 걸었어요?</b>' + chips('where', WHERE, function (v) { return a.where === v; }) +
-        chips('weather', WX, function (v) { return a.weather === v; }).replace('class="we-ch"', 'class="we-ch sm" aria-label="하늘"') + '</div>' +   // 12/15 하늘은 따로 묻지 않고 같은 칸 작은 줄(날씨 칸이 미리 고름)
+      '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
       (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>' : '') +
-      (more ? '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
-        '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
-        : '<button type="button" class="we-more" id="we-more">더 적기</button>');
+      (more ? '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
+        : '<button type="button" class="we-more" id="we-more">한 줄 적기</button>');
     photos(); afterPaint(w);
   }
   function afterPaint(w) {
