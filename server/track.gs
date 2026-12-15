@@ -153,7 +153,7 @@ function buildSummary_(rows) {
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
   function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
   function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
-  function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {} }); }
+  function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {}, rec: {}, timer: 0, after: 0, pinned: 0, pins: 0 }); }
   function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {} }); }
   function dkey(r) { return typeof r[1] === 'string' ? r[1] : Utilities.formatDate(new Date(r[1]), TZ, 'yyyy-MM-dd'); }
   rows.sort(function (a, b) { var x = dkey(a), y = dkey(b); return x < y ? -1 : x > y ? 1 : a[0] - b[0]; });
@@ -172,6 +172,11 @@ function buildSummary_(rows) {
     var measured = ev === 'walk_done' && (x.mode === 'time' || x.mode === 'gps');
     if (ev === 'start_done') { d.start++; mo.start++; g.start = true; }
     if (ev === 'art') { if (['ok', 'full', 'ask', 'motion'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
+    // 12/15 산책 다이어리 — 타이머·다녀와서 적음 모두 '기록', 타이머 산책에 남긴 핀(pins)
+    if (ev === 'walk_done') {
+      w.rec[id] = 1; if (!g.rec1) g.rec1 = date;
+      if (x.mode === 'after') w.after++; else { w.timer++; var pn = Number(x.pins) || 0; if (pn > 0) w.pinned++; w.pins += pn; }
+    }
     if (measured) { d.walk[id] = 1; w.walk[id] = 1; mo.walkers[id] = 1; mo.walks++; if (!g.walk1) g.walk1 = date; }
     if (ev === 'game' && x.act === 'start') { d.game[id] = 1; if (!g.game1) g.game1 = date; }
     if (ev === 'game' && x.act === 'end') { d.plays++; g.ends = (g.ends || 0) + 1; }
@@ -198,23 +203,32 @@ function buildSummary_(rows) {
   });
   if (!Object.keys(week).length) out.push(['아직 없음']);
 
+  // 1-2) 산책 다이어리(12/15) — 적은 산책도 기록으로 셈 · 타이머 산책에 핀을 남기는지
+  out.push([''], ['산책 다이어리 — 주별 (타이머·다녀와서 적음 모두 기록, 핀은 타이머 산책만)'],
+    ['주', '기록한 기기', '기기당 기록', '타이머 산책', '다녀와서 적음', '핀 남긴 타이머 산책', '타이머 산책당 핀']);
+  Object.keys(week).sort().reverse().slice(0, 12).forEach(function (k) {
+    var w = week[k], rc = n(w.rec), all = w.timer + w.after;
+    out.push([k, rc, rc ? Math.round(all / rc * 10) / 10 : '-', w.timer, w.after, pct(w.pinned, w.timer), w.timer ? Math.round(w.pins / w.timer * 10) / 10 : '-']);
+  });
+
   // 2) 유입별 — 새 기기만
   var src = {};
   newIds.forEach(function (id) {
-    var g = dev[id], s = src[g.from] || (src[g.from] = { n: 0, start: 0, art: 0, old7: 0, walk7: 0, back7: 0, share: 0 });
+    var g = dev[id], s = src[g.from] || (src[g.from] = { n: 0, start: 0, art: 0, old7: 0, walk7: 0, rec7: 0, back7: 0, share: 0 });
     s.n++; if (g.start) s.start++; if (g.art) s.art++; if (g.share) s.share++;
     if (daysBetween(g.first, today) >= 7) {
       s.old7++;
       if (g.walk1 && daysBetween(g.first, g.walk1) <= 7) s.walk7++;
+      if (g.rec1 && daysBetween(g.first, g.rec1) <= 7) s.rec7++;
       if (backWithin(g, 7)) s.back7++;
     }
   });
   out.push([''], ['유입별 (새 기기, 처음 들어온 경로 기준 · 7일 숫자는 첫 방문 뒤 7일이 지난 기기만)'],
-    ['유입 코드', '새 기기', '시작 마침', '사진 그림 됨', '공유', '7일 지난 기기', '7일 안 첫 산책', '7일 재방문']);
+    ['유입 코드', '새 기기', '시작 마침', '사진 그림 됨', '공유', '7일 지난 기기', '7일 안 첫 산책', '7일 안 첫 기록(적은 산책 포함)', '7일 재방문']);
   Object.keys(src).sort(function (a, b) { return src[b].n - src[a].n; }).forEach(function (k) {
     var s = src[k];
     out.push([k, s.n, s.start + ' (' + pct(s.start, s.n) + ')', s.art + ' (' + pct(s.art, s.n) + ')', s.share + ' (' + pct(s.share, s.n) + ')',
-      s.old7, pct(s.walk7, s.old7), pct(s.back7, s.old7)]);
+      s.old7, pct(s.walk7, s.old7), pct(s.rec7, s.old7), pct(s.back7, s.old7)]);
   });
   if (!newIds.length) out.push(['아직 없음']);
 
