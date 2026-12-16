@@ -74,6 +74,8 @@
   var LATEST = -1, latestD = '';
   ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
+  // 12/16 가르시아 "배경 그림은 좀 더 연하게": 별자리 뒤 그림을 FIG_DIM만큼 옅게(열두 달 그림자는 같은 날 "산책탭이 아니라 별자리 탭에" — sky.html로)
+  var FIG_DIM = .5;
   var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
   if (S.figUrl) S.figUrl(dog, m.ym).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
   // 12/13 온몸 옆모습 별자리(dog-constellation.js): 빛 번짐까지 구운 윤곽 — 별이 켜질수록 밝아지고 완성하면 환하게(시안 dog-constellation-sian.html)
@@ -892,6 +894,7 @@
     if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (CYC) figA = .6 * cFig;
+    figA *= FIG_DIM;   // 12/16 가르시아 "배경 그림은 좀 더 연하게"
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
       var dpr2 = Math.min(2, window.devicePixelRatio || 1), src = bright ? figInk() : FIG, iw = FIG.naturalWidth, ih = FIG.naturalHeight;
