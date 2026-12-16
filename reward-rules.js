@@ -204,6 +204,29 @@
     STEADY_STEPS.forEach(function (s, i) { if (days >= s) lv = i + 1; });
     return lv;
   }
+  // 12/16 숑숑 2단(가르시아 "1단 · 걸은 날 누적 · 소품"): [산책] 풍경 동네에 걸은 날(누적 — 달이 바뀌어도 이어지고 쉬어도 줄지 않음)마다 소품이 하나씩.
+  //   걸은 날 = 꾸준함 도장과 같은 셈(STEADY_MIN_MINUTES 이상 산책한 날). 그림은 icons/walk-scene/prop(_dev/walk-scene-props.py), 그리는 건 walk-sky-home.js.
+  //   계절 소품은 그 달에 한 번이라도 걸었으면 그 달에만 동네에(지난 달 것은 나중에 아지트 소품으로).
+  var TOWN_PROPS = [
+    { id: 'bowl', day: 1, name: '물그릇' }, { id: 'pots', day: 3, name: '꽃 화분' }, { id: 'post', day: 5, name: '빨간 우체통' },
+    { id: 'cafe', day: 8, name: '길 건너 카페 테이블' }, { id: 'bike', day: 12, name: '자전거' }, { id: 'cat', day: 16, name: '벤치 위 고양이' },
+    { id: 'friend', day: 20, name: '동네 강아지 친구' }, { id: 'flags', day: 25, name: '가랜드 깃발' }, { id: 'fountain', day: 30, name: '공원 분수대' }
+  ];
+  var TOWN_SEASON = { 12: [{ id: 'snowman', name: '눈사람' }, { id: 'xmas', name: '작은 트리' }] };
+  // 돌려주는 값: { days(걸은 날 누적), props: [id](놓인 것, 차례대로), next: { id, name, day, left } | null, all: TOWN_PROPS, names: { id: 이름 }(계절 것까지) }
+  function town(walks, today) {
+    today = today || new Date();
+    var days = {}, ym = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2), thisMonth = false;
+    (walks || []).forEach(function (w) {
+      if (!w || typeof w.date !== 'string' || !(w.durationMin >= STEADY_MIN_MINUTES)) return;
+      days[w.date] = true; if (w.date.slice(0, 7) === ym) thisMonth = true;
+    });
+    var n = Object.keys(days).length, props = [], next = null;
+    TOWN_PROPS.forEach(function (p) { if (n >= p.day) props.push(p.id); else if (!next) next = { id: p.id, name: p.name, day: p.day, left: p.day - n }; });
+    if (thisMonth) (TOWN_SEASON[today.getMonth() + 1] || []).forEach(function (p) { props.push(p.id); });
+    var names = {}; TOWN_PROPS.forEach(function (p) { names[p.id] = p.name; }); Object.keys(TOWN_SEASON).forEach(function (m) { TOWN_SEASON[m].forEach(function (p) { names[p.id] = p.name; }); });
+    return { days: n, props: props, next: next, all: TOWN_PROPS, names: names };
+  }
   // 돌려주는 값: { card: { n(몇 번째 판), start, days(찬 칸), level, walked[7](칸), next, left },
   //               cards: [{ start, days, level }](오래된 판 → 지금 판), total: 받은 도장 수, byLevel: [3일, 5일, 7일](판마다 가장 높은 도장),
   //               thisWeek: { start, days, walked[7](월~일), todayIndex } — 달력 한 줄용(도장과 상관없음), weeks = cards(예전 이름) }
@@ -335,6 +358,8 @@
     STEADY_STEPS: STEADY_STEPS,
     STEADY_MIN_MINUTES: STEADY_MIN_MINUTES,
     steady: steady,
+    town: town,
+    TOWN_PROPS: TOWN_PROPS,
     steadyLevel: steadyLevel,
     GOAL_MINUTES: GOAL_MINUTES,
     dogSize: dogSize,

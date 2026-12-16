@@ -318,6 +318,18 @@
         'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
       '.wsh.night .wsh-born,.wsh.dusk .wsh-born{background:rgba(30,32,64,.78);color:#f4f1ff;}' +
       '.wsh-born.on{opacity:1;transform:translate(-50%,0);}' +
+      // 12/16 숑숑 2단 — 걸은 날마다 늘어나는 동네 소품(낮 그림 한 장 — 시간대 색은 filter로), 새로 생긴 것은 다 선 뒤에 톡 + 반짝
+      '.wsh-lay .pp{position:absolute;}.wsh-lay .pp > i{position:absolute;inset:0;display:block;transform-origin:50% 100%;}.wsh-lay .pp img{position:absolute;left:0;top:0;width:100%;height:100%;}' +
+      '.wsh.cloudy .wsh-lay .pp img{filter:brightness(.92) saturate(.8);}.wsh.dawn .wsh-lay .pp img{filter:brightness(.92) saturate(.85);}' +
+      '.wsh.dusk .wsh-lay .pp img{filter:brightness(.84) sepia(.18);}.wsh.night .wsh-lay .pp img{filter:brightness(.56) saturate(.75);}' +
+      '.wsh.lay-pre .pp > i{transform:scale(.2);opacity:0;}' +
+      '.wsh.lay-go .pp > i{transition:transform .8s cubic-bezier(.25,1.5,.45,1) var(--t,0s),opacity .25s linear var(--t,0s);}' +
+      '.wsh-lay .pp.new > i{transform:scale(.2);opacity:0;}' +
+      '.wsh-lay .pp.new.on > i{transform:none;opacity:1;transition:transform .85s cubic-bezier(.25,1.6,.45,1),opacity .25s linear;}' +
+      '.wsh-lay .pp .tw{position:absolute;left:50%;top:45%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;' +
+        'background:radial-gradient(closest-side,rgba(255,246,206,.95),rgba(255,230,150,.4) 45%,rgba(255,230,150,0));}' +
+      '.wsh-lay .pp.new.on .tw{animation:wshTw 1.3s ease-out .2s 1;}' +
+      '@keyframes wshTw{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.35)}}' +
       '@media (prefers-reduced-motion:reduce){.wsh-lay *,.wsh-lay{animation:none !important;transition:none !important;}.wsh-q a.wsh-go::after{animation:none !important;}.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:none;transform:none;}}'
     ));
   }
@@ -345,7 +357,7 @@
     el.className = cls; pct(el, box, LAY.W, LAY.H); im.setAttribute('data-k', k);
     mv.appendChild(im); el.appendChild(mv); return { el: el, mv: mv };
   }
-  function layBuild(D) {
+  function layBuild(D, PR) {
     var n = layName; LAY = D;
     var W = D.W, c = W / 2;
     var full = introMode === 'full', k = full ? 1 : .38, T = function (s) { return (s * k).toFixed(2) + 's'; };
@@ -395,6 +407,22 @@
       var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.8 + j * .13) * k;
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .7); layFront.appendChild(o.el);
     });
+    // 동네 소품(12/16 숑숑 2단 — 걸은 날마다 하나씩, reward-rules.js town). 앞(아래)에 있는 것일수록 나중에 그림.
+    //   이 휴대폰이 처음 보는 소품(walson_town_seen에 없는 것)은 숑숑에서 빼 두었다가 다 선 뒤에 톡 + 반짝(townPop). 처음 연 휴대폰은 다 숑숑 안에서
+    layProps = [];
+    if (PR && PR.props && window.RewardRules && RewardRules.town) {
+      var tw = RewardRules.town(window.WalsonStore ? WalsonStore.walks() : []), seen = townSeen();
+      layTown = tw;
+      tw.props.filter(function (id) { return PR.props[id]; }).sort(function (a, b) { return PR.props[a][3] - PR.props[b][3]; }).forEach(function (id, j) {
+        var el = document.createElement('div'), mv = document.createElement('i'), im = new Image(), fresh = !!seen && seen.indexOf(id) < 0;
+        el.className = 'pp'; pct(el, PR.props[id], PR.W || W, PR.H || D.H);
+        im.alt = ''; im.decoding = 'async'; im.draggable = false; im.src = 'icons/walk-scene/prop/' + id + '.webp?v=' + PROP_V;
+        mv.appendChild(im); el.appendChild(mv);
+        if (fresh) { el.classList.add('new'); var sp = document.createElement('span'); sp.className = 'tw'; el.appendChild(sp); }
+        else { var tt = (1.95 + j * .1) * k; mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .6); }
+        layFront.appendChild(el); layProps.push({ id: id, el: el, fresh: fresh });
+      });
+    }
     // 빛 — 가로등 머리, 길 끝
     [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
       var el = document.createElement('div'); el.className = 'gl ' + g[0];
@@ -417,6 +445,21 @@
       im.src = laySrc(k, n);
     }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
+  }
+  var PROP_V = 1, layProps = [], layTown = null;
+  function townSeen() { try { var v = localStorage.getItem('walson_town_seen'); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
+    var fresh = layProps.filter(function (p) { return p.fresh; });
+    try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
+    if (!fresh.length) return;
+    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, REDUCE ? 0 : i * 420); });
+    if (REDUCE) return;
+    var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
+    b.textContent = '동네에 새로 생겼어요 · ' + fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean).join(', ');
+    setTimeout(function () {
+      hero.appendChild(b); requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
+      setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 3000);
+    }, 500);
   }
   var pinged = false;
   function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
@@ -458,6 +501,7 @@
     hero.classList.remove('lay-pre', 'lay-go'); hero.classList.add('lay-idle');
     layState = 'idle';
     if (introMode === 'full' && SCENE && !REDUCE) setTimeout(btnPing, 2600); else btnPing();   // 처음 한 번은 우리 개가 걸어 들어와 앉은 뒤에(dogUp)
+    setTimeout(townPop, introMode === 'full' && !REDUCE ? 2200 : 250);   // 새로 생긴 동네 소품은 그다음
     introOpen();
   }
   function layStart(n) {
@@ -472,9 +516,11 @@
       layState = 'off'; sceneSet(sceneKind); introOpen();
     };
     var guard = setTimeout(fail, 3500);
-    fetch('icons/walk-scene/lay/lay.json?v=' + LAY_V).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (D) {
-      layBuild(D);
-      var imgs = [].slice.call(layBack.querySelectorAll('img')).concat([].slice.call(layFront.querySelectorAll('img')));
+    var propsJ = fetch('icons/walk-scene/prop/props.json?v=' + PROP_V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });   // 소품을 못 받아도 풍경은 그대로
+    Promise.all([fetch('icons/walk-scene/lay/lay.json?v=' + LAY_V).then(function (r) { if (!r.ok) throw 0; return r.json(); }), propsJ]).then(function (got) {
+      var D = got[0];
+      layBuild(D, got[1]);
+      var imgs = [].slice.call(layBack.querySelectorAll('img')).concat([].slice.call(layFront.querySelectorAll('img:not(.pp img)')));   // 소품 그림은 안 기다림(못 받아도 풍경은 그대로)
       // 같은 주소는 한 번만 기다림
       var seen = {}, wait = imgs.filter(function (im) { if (seen[im.src]) return false; seen[im.src] = 1; return true; }).map(function (im) {
         return (im.decode ? im.decode() : new Promise(function (r, j) { im.onload = r; im.onerror = j; }));
@@ -485,7 +531,7 @@
       if (!LAY_ON) return;
       hero.classList.add('lay-on');
       sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', layName) + ')';
-      if (introMode === 'none') { layState = 'idle'; hero.classList.add('lay-idle'); return; }
+      if (introMode === 'none') { layState = 'idle'; hero.classList.add('lay-idle'); setTimeout(townPop, REDUCE ? 0 : 700); return; }
       try { localStorage.setItem('walson_scene_intro', String(+(localStorage.getItem('walson_scene_intro') || 0) + 1)); sessionStorage.setItem('walson_scene_seen', '1'); } catch (e) { /* 다음에도 */ }
       (function go() {   // 시작 화면(로고)이 걷히기 시작할 때까지
         var sp = document.getElementById('splash');
