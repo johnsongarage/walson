@@ -1370,7 +1370,7 @@
         if (s && s.slot && typeof s.slot === 'object') o.slot = s.slot;
         // 12/16 넓히기·마당은 걸은 날로 열린 만큼만(AZ.expandOpen — 관리자 모드는 다) · 열린 것보다 넓게 저장돼 있으면 줄여 읽음
         var lim = AZ.expandOpen ? AZ.expandOpen() : { room: 0, garden: 0 };
-        if (s && s.ext) { var er = Math.max(0, Math.min(3, s.ext.r | 0)), el2 = Math.max(0, Math.min(3, s.ext.l | 0)); while (er + el2 > lim.room) { if (el2) el2--; else er--; } o.ext = { r: er, l: el2 }; }
+        if (s && s.ext) { var er = Math.max(0, Math.min(3, lim.room, (s.ext.r | 0) + (s.ext.l | 0))); o.ext = { r: er, l: 0 }; }   // 12/16 내 방 넓히기는 오른쪽으로만(가르시아 "왼쪽은 정원 베란다 위치") — 예전 왼쪽 몫은 오른쪽으로
         if (s && s.garden) o.garden = Math.max(0, Math.min(lim.garden, 3, s.garden | 0));
       }
     } catch (e) { /* 저장이 막히면 기본 방 */ }
@@ -8499,7 +8499,8 @@
     ex.hidden = !show; eb.innerHTML = '';
     var tt = ex.querySelector('.ep-sec-t'); if (tt) tt.textContent = adm || HE ? '방 넓히기 · 관리자' : '방 넓히기 · 걸은 날 선물';
     var used = (KIT.ext.r | 0) + (KIT.ext.l | 0), gd = KIT.garden | 0;
-    if (show) [['r', '오른쪽 +4칸'], ['l', '왼쪽 +4칸'], ['0', '처음 크기'], ['g', '마당 +1칸'], ['g0', '마당 없애기']].forEach(function (x) {
+    if (show) [['r', HE ? '오른쪽 +4칸' : '방 +4칸'], ['l', '왼쪽 +4칸'], ['0', '처음 크기'], ['g', '마당 +1칸'], ['g0', '마당 없애기']].forEach(function (x) {
+      if (x[0] === 'l' && !HE) return;   // 12/16 내 방은 오른쪽으로만 넓힘 — 왼쪽(앞) 끝은 마당 자리, 왼쪽 넓히기는 모델하우스 편집만
       if ((x[0] === 'g' || x[0] === 'g0') && !lim.garden) return;
       if ((x[0] === 'r' || x[0] === 'l' || x[0] === '0') && !lim.room) return;
       var b = el('button', 'slot', x[1]); b.type = 'button';
