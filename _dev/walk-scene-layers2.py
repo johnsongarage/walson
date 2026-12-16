@@ -20,6 +20,8 @@ SRC = os.path.join(ROOT, 'sian-ref/walk-scene-v2')
 OUT = os.path.join(ROOT, 'icons/walk-scene/lay')
 BG = os.path.join(ROOT, 'icons/walk-scene')
 TIMES = ['day', 'cloudy', 'dusk', 'night']
+# 12/16 시간대 × 날씨: 새벽·비 오는 밤·눈 낮·눈 밤 마스터(프롬프트 hq walson/WALK_SCENE_TIMES.md)를 받아 SRC에 두면 같이 자름 → walk-sky-home.js SCENE_IMGS에 1
+TIMES += [t for t in ['dawn', 'night_rain', 'snow', 'night_snow'] if os.path.exists(os.path.join(ROOT, 'sian-ref/walk-scene-v2', t + '.webp'))]
 ORDER = ['cloud', 'far', 'ground', 'bld', 'mid', 'tree', 'fg']   # 하늘 위로 그리는 차례(뒤 → 앞)
 SPK = (1041, 1915, 40)          # 반짝이 별 가운데·갈래 길이(1125×2000 기준)
 MAG = np.array([254., 2., 254.])
