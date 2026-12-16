@@ -311,6 +311,13 @@
       '.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:transform .32s cubic-bezier(.5,0,.8,.4),filter .32s ease;transform:scale(1.16);filter:brightness(1.12);}' +
       '.wsh.leaving .wsh-dog,.wsh.leaving canvas,.wsh.leaving .who,.wsh.leaving .wsh-bal,.wsh.leaving .wsh-wx{transition:opacity .25s ease;opacity:0;}' +
       '.wsh .wsh-bg{transform-origin:56.9% 64.5%;}' +
+      // 12/16 숑숑 1단(가르시아 "1단 시작해줘") — 로고는 걷히며 하늘로 떠오르고, 비·눈은 동네가 다 선 뒤에 내림, 처음 한 번 '○○네 동네가 생겼어요'
+      '#splash.is-leaving .splash-main{transform:translateY(-9vh) scale(.88);transition:transform .5s cubic-bezier(.4,0,.2,1);}' +
+      '.wsh-fx{transition:opacity 1.4s ease;}.wsh.lay-pre .wsh-fx,.wsh.lay-go .wsh-fx{opacity:0;}' +
+      '.wsh-born{position:absolute;left:50%;top:36%;z-index:3;transform:translate(-50%,8px);padding:9px 18px;border-radius:999px;white-space:nowrap;pointer-events:none;' +
+        'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
+      '.wsh.night .wsh-born,.wsh.dusk .wsh-born{background:rgba(30,32,64,.78);color:#f4f1ff;}' +
+      '.wsh-born.on{opacity:1;transform:translate(-50%,0);}' +
       '@media (prefers-reduced-motion:reduce){.wsh-lay *,.wsh-lay{animation:none !important;transition:none !important;}.wsh-q a.wsh-go::after{animation:none !important;}.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:none;transform:none;}}'
     ));
   }
@@ -411,9 +418,46 @@
     }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
   }
+  var pinged = false;
+  function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
+  // 12/16 숑숑 1단 — 처음 한 번(full)은 우리 개가 길 끝(소실점)에서 깡총깡총 걸어 들어와 제자리에 앉고, 그다음 버튼 반짝 + '○○네 동네가 생겼어요'.
+  //   그 밖엔 예전처럼 아래에서 쑥(.up). 움직임은 transform·opacity만
+  function dogUp(after) {
+    var rs = sceneDog && sceneDog.querySelector('.wsh-rise'), ri = rs && rs.firstChild;
+    if (introMode !== 'full' || REDUCE || !rs || !ri || !rs.animate || !LAY || !layFront || !LAY.road) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); if (after) after(); }); });
+      return;
+    }
+    ri.style.transition = 'none'; sceneDog.classList.add('up'); void ri.offsetWidth;
+    var r = rs.getBoundingClientRect(), fr = layFront.getBoundingClientRect();
+    var dx = fr.left + fr.width * LAY.road[0] / LAY.W - (r.left + r.width / 2), dy = fr.top + fr.height * (LAY.road[1] + 40) / LAY.H - r.bottom;
+    var K = [], N = 30, HOPS = 6;
+    for (var i = 0; i <= N; i++) {
+      var p = i / N, e = Math.pow(p, 1.7), sc = .1 + .9 * e, hop = Math.abs(Math.sin(p * Math.PI * HOPS)) * 10 * sc * (1 - p * .4);
+      K.push({ transform: 'translate(' + (dx * (1 - e)).toFixed(1) + 'px,' + (dy * (1 - e) - hop).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')', opacity: Math.min(1, p * 8) });
+    }
+    rs.style.transformOrigin = '50% 100%';
+    var a = rs.animate(K, { duration: 1700, easing: 'linear' });
+    a.onfinish = function () {
+      rs.animate([{ transform: 'scale(1.04,.93)' }, { transform: 'scale(.98,1.03)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });   // 앉을 때 톡
+      ri.style.transition = '';
+      btnPing(); born();
+      if (after) after();
+    };
+  }
+  function born() {   // 이 휴대폰에서 처음 숑숑을 본 날 한 번
+    var n = 0; try { n = +(localStorage.getItem('walson_scene_intro') || 0); } catch (e) { n = 0; }
+    if (n > 1 && !/[?&]intro=1\b/.test(location.search)) return;
+    var b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
+    b.textContent = (NAME ? NAME + '네' : '우리') + ' 동네가 생겼어요';
+    hero.appendChild(b);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
+    setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 2800);
+  }
   function layDone() {
     hero.classList.remove('lay-pre', 'lay-go'); hero.classList.add('lay-idle');
-    layState = 'idle'; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950);
+    layState = 'idle';
+    if (introMode === 'full' && SCENE && !REDUCE) setTimeout(btnPing, 2600); else btnPing();   // 처음 한 번은 우리 개가 걸어 들어와 앉은 뒤에(dogUp)
     introOpen();
   }
   function layStart(n) {
@@ -446,11 +490,13 @@
       (function go() {   // 시작 화면(로고)이 걷히기 시작할 때까지
         var sp = document.getElementById('splash');
         if (sp && !sp.classList.contains('is-leaving') && getComputedStyle(sp).display !== 'none') { setTimeout(go, 100); return; }
+        if (sp && !go.late) { go.late = 1; setTimeout(go, 260); return; }   // 12/16 로고가 반쯤 걷힌 뒤 — 길이 펼쳐지는 걸 로고에 가리지 않게
         layState = 'intro';
         layFront.style.setProperty('--zd', (LAY.end + .3).toFixed(2) + 's'); layBack.style.setProperty('--zd', (LAY.end + .3).toFixed(2) + 's');
         requestAnimationFrame(function () { requestAnimationFrame(function () {
           hero.classList.add('lay-go'); hero.classList.remove('lay-pre');
           setTimeout(layDone, (LAY.end + .35) * 1000);
+          if (introMode === 'full') setTimeout(introOpen, Math.max(0, LAY.end - .7) * 1000);   // 12/16 처음 한 번 — 마지막 빛이 켜질 즈음 우리 개가 걸어 들어오기 시작(빈 틈 없이)
         }); });
       })();
     }).catch(function () { clearTimeout(guard); fail(); });
@@ -1316,7 +1362,7 @@
           introGate(function goUp() {
             var sp = document.getElementById('splash');
             if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); }); });
+            dogUp();
           });
         } else {
           var ri2 = sceneDog.querySelector('.wsh-rise > div'); if (ri2) { ri2.innerHTML = ''; ri2.appendChild(o.pic); }
@@ -1417,7 +1463,7 @@
           introGate(function goUp() {
             var sp = document.getElementById('splash');
             if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); setTimeout(huff, REDUCE ? 0 : 1300); }); });
+            dogUp(function () { setTimeout(huff, REDUCE ? 0 : 1300); });
           });
         });
       });
