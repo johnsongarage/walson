@@ -214,7 +214,9 @@
   ];
   // 12/16 가르시아: 눈사람·작은 트리는 뺌("날씨에 영향 받아") — 12월은 길가 나무에 전구(저녁·밤에만 반짝, 그림 없이 화면이 그림)
   // 12/16 가르시아 "가랜드는 길을 막고 있어 제거" — 25일째 가랜드 깃발 뺌 · 같은 날 3일째 꽃 화분도 뺌(받은 그림 왼쪽이 잘려 있음)
-  var TOWN_SEASON = { 12: [{ id: 'lights', name: '나무 전구 장식' }] };
+  // 같은 날 "그렇게 해" — 12월만이 아니라 겨울(12·1·2월) 내내: 1월 1일에 꺼지면 잃는 느낌이라. 그달에 걸었으면 그달에 켜짐, 3월엔 빠짐
+  var WINTER_LIGHTS = [{ id: 'lights', name: '겨울 나무 전구' }];
+  var TOWN_SEASON = { 12: WINTER_LIGHTS, 1: WINTER_LIGHTS, 2: WINTER_LIGHTS };
   // 돌려주는 값: { days(걸은 날 누적), props: [id](놓인 것, 차례대로), next: { id, name, day, left } | null, all: TOWN_PROPS, names: { id: 이름 }(계절 것까지) }
   function town(walks, today) {
     today = today || new Date();
