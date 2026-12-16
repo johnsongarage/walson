@@ -42,7 +42,7 @@ window.WalsonCafeShop = function (E) {
   var SH_MENU_LV4 = 4, SH_PIC = {};
   var SH_SWITCH_GRACE = 600;   // 변덕 손님이 주문을 바꾼 뒤 예전 메뉴를 봐주는 시간(ms)
   function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
-  if (E.SHOP || (E.HE && E.HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell', 'beret'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; E.kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
+  if (E.SHOP || (E.HE && E.HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell', 'beret', 'pos'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; E.kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
   function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
     var im = SH_PIC[n]; if (!im) return false;
     var k = sz / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
@@ -86,7 +86,7 @@ window.WalsonCafeShop = function (E) {
   // 조각 방(소프트 — 2:1, SR = SL = 0.5)은 받은 2:1 그림 그대로(12/08 가르시아 "바 테이블 위치 다시 점검" — 예전 방 기울기 값이 조각 방에도 걸려 카운터가 틀어져 보였다)
   if (E.KIT) SH_FURN.forEach(function (f) { f.tr = [(E.SR - E.SL) / 2, E.SR + E.SL]; });
   // 커피 머신(12/08 가르시아 "바 테이블 위에 커피 머신을 올릴 수 있게") — 아지트 소품 그림(item)을 카운터 윗면에, [배치]에서 옮기고 크기
-  var SH_TOP = [{ n: 'callbell', i: 52, j: 42, w: 9 }, { n: 'coffee', item: 'coffee_machine', i: 34, j: 40, w: 24 }], SH_TOPH = 18;   // 계산대는 뺌(12/08 가르시아 "돈 나오는 쪽을 손님이 보고 있어 — 빼자", 반대 방향 그림을 받으면 되살림)
+  var SH_TOP = [{ n: 'coffee', item: 'coffee_machine', i: 34, j: 40, w: 24 }, { n: 'pos', i: 45, j: 39, w: 28 }, { n: 'callbell', i: 52, j: 42, w: 9 }], SH_TOPH = 18;   // 12/16 받은 포스기(화면이 사장 쪽 — _dev/shop-pos-cut.py)   // 계산대는 뺌(12/08 가르시아 "돈 나오는 쪽을 손님이 보고 있어 — 빼자", 반대 방향 그림을 받으면 되살림)
   function shRoomOut() {   // 방 → 저장 값(가게 꾸미기 중이면 꾸미는 방)
     var r = E.HE && E.HE.shop ? (E.HE.sync(), E.HE.rooms[0]) : SH_ROOM;
     return { scale: JSON.parse(JSON.stringify(E.SH_SCALE || {})), pos: JSON.parse(JSON.stringify(r.pos)), theme: r.theme, turn: JSON.parse(JSON.stringify(r.turn || {})), floor: r.floor || null, kit: E.KIT ? JSON.parse(JSON.stringify(E.KIT.slot)) : r.kit || null };
