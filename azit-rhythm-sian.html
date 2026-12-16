@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>아지트 — 열 때 달라지는 기준 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!--
+  아지트를 열 때 달라지는 기준(2026-12-16 가르시아 "앱을 열 때마다 달라지는 기준을 잘 설계해야 — 3분마다 달라지지 않아야" → "저 연출 검수하게 시안으로 줘 봐").
+  바뀌는 때는 시계 넷뿐: 시간대(하루 4칸) · 하루(그날 처음) · 산책(끝나고 처음) · 오래 비움(2일 넘게).
+  규칙: 같은 칸이면 같은 장면(날짜+시간대로 정함) · 사건은 한 번 보면 끝, 결과는 방에 남음 · 산책 사건은 안 보면 쌓임(3개 넘으면 '그동안' 한 장으로)
+       · 큰 사건은 산책당 하나 하루 2개까지, 하루 사건 1개 · 열 때 카드는 한 번에 하나(나머지는 다음에) · 큰 사건은 산책에서만.
+  시계를 앞으로 돌리며 [앱 열기]를 눌러 보는 흉내 화면 — 실제 아지트·저장 값은 건드리지 않고 아무것도 보내지 않는다.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f6eedb; color: #2c2018; font-family: Pretendard, system-ui, sans-serif; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 16px 14px 60px; }
+  a.back { color: #8a7a66; font-size: 13px; text-decoration: none; }
+  h1 { font-size: 20px; margin: 6px 0 4px; }
+  .sub { font-size: 14px; color: #6b5a48; margin: 0 0 12px; line-height: 1.5; }
+  .clock { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 8px; }
+  .clock b { font-size: 22px; letter-spacing: -.5px; }
+  .clock span { font-size: 13px; color: #8a7a66; }
+  .room { position: relative; width: 100%; aspect-ratio: 340 / 300; border-radius: 18px; overflow: hidden; border: 2px solid #4a3f35; background: #e2c9a6; }
+  .room .wall { position: absolute; left: 0; right: 0; top: 0; height: 52%; background: #f3e6d3; border-bottom: 3px solid #d6bd98; transition: background .6s; }
+  .room.night .wall { background: #cbbfd6; } .room.night { background: #b9a88f; }
+  .room.eve .wall { background: #f4dcc4; }
+  .room img { position: absolute; image-rendering: auto; }
+  .p { position: absolute; transform: translate(-50%, -100%); }
+  .dog { position: absolute; height: 21%; transform: translate(-50%, -100%); transition: left .9s ease, top .9s ease; }
+  .dog img { position: static; height: 100%; display: block; }
+  .tag { position: absolute; left: 8px; top: 8px; background: rgba(44, 32, 24, .78); color: #fff7e6; font-size: 12px; padding: 4px 8px; border-radius: 8px; }
+  .shade { position: absolute; inset: 0; background: rgba(20, 16, 40, .28); pointer-events: none; opacity: 0; transition: opacity .6s; }
+  .room.night .shade { opacity: 1; }
+  .ov { position: absolute; inset: 0; background: rgba(30, 22, 14, .45); display: flex; align-items: center; justify-content: center; }
+  .ov[hidden] { display: none; }
+  .card { width: 82%; background: #fffaf0; border-radius: 16px; padding: 14px 14px 12px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); animation: pop .35s ease; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  .card .k { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
+  .card .pic { height: 64px; margin: 2px auto 6px; display: block; }
+  .card b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .card p { font-size: 13px; color: #6b5a48; margin: 0 0 10px; line-height: 1.45; }
+  .card button { border: 0; background: #2c2018; color: #fff7e6; border-radius: 10px; padding: 8px 22px; font: 700 14px Pretendard, sans-serif; cursor: pointer; }
+  .k.big { background: #ffd9a8; color: #7a3d00; } .k.mid { background: #d9ecff; color: #1d4f80; } .k.away { background: #e6dcff; color: #4b2d8f; }
+  .bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+  .bar button, .act button { border: 1.5px solid #2c2018; background: #fffaf0; border-radius: 10px; padding: 8px 4px; font: 600 13px Pretendard, sans-serif; cursor: pointer; color: #2c2018; }
+  .act { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px; }
+  .act .open { background: #2c2018; color: #fff7e6; font-size: 15px; padding: 11px 4px; }
+  .act .walk { background: #ffe7a8; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .count { display: flex; gap: 6px; margin: 10px 0 0; flex-wrap: wrap; }
+  .count span { font-size: 12px; background: #fffaf0; border: 1px solid #d8c7ab; border-radius: 8px; padding: 3px 8px; color: #5b4a38; }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  ol.log { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  ol.log li { padding: 7px 8px; border-bottom: 1px dashed #d8c7ab; line-height: 1.45; }
+  ol.log li i { font-style: normal; color: #8a7a66; margin-right: 6px; }
+  ol.log li em { font-style: normal; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 1px 6px; margin-right: 4px; }
+  em.same { background: #eee6d8; color: #6b5a48; } em.small { background: #dff2df; color: #22622a; } em.mid { background: #d9ecff; color: #1d4f80; }
+  em.big { background: #ffd9a8; color: #7a3d00; } em.away { background: #e6dcff; color: #4b2d8f; } em.walkq { background: #fff0c4; color: #6e5200; } em.cap { background: #f3d6d6; color: #8a2a2a; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { border-bottom: 1px solid #e2d4bb; padding: 6px 4px; text-align: left; vertical-align: top; }
+  th { color: #8a7a66; font-weight: 700; font-size: 12px; }
+  .note { font-size: 13px; color: #8a7a66; line-height: 1.55; margin: 8px 0 0; }
+  .rules { font-size: 13px; line-height: 1.6; padding-left: 18px; margin: 0; color: #4a3f35; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="sian.html">← 시안 목록</a>
+  <h1>아지트 — 열 때 달라지는 기준</h1>
+  <p class="sub">시계를 돌리고 [앱 열기]를 눌러 보세요. 바뀌는 건 <b>시간대 · 하루 · 산책 · 오래 비움</b> 네 시계가 넘어갈 때뿐 — 3분 뒤에 다시 열면 그대로예요.</p>
+
+  <div class="clock"><b id="clk"></b><span id="slotname"></span></div>
+  <div class="room" id="room">
+    <div class="wall"></div>
+    <img id="win" style="left:9%;top:8%;width:19%">
+    <img src="icons/soft/new/kitchen_chef.webp" style="left:63%;top:21%;width:31%">
+    <img src="icons/soft/new/house_plant.webp" style="left:50%;top:22%;width:12%">
+    <img src="icons/soft/new/house_rug.webp" style="left:30%;top:63%;width:40%">
+    <img src="icons/soft/new/house_sofa.webp" style="left:1%;top:44%;width:36%">
+    <img src="icons/soft/new/house_bed_round.webp" style="left:68%;top:63%;width:29%">
+    <img src="icons/soft/new/house_doormat.webp" style="left:82%;top:88%;width:16%">
+    <div id="things"></div>
+    <div class="dog" id="dog"><img id="dogimg" alt=""></div>
+    <div class="shade"></div>
+    <div class="tag" id="tag">아직 안 열었어요</div>
+    <div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+  </div>
+
+  <div class="bar">
+    <button data-add="3">+3분</button>
+    <button data-add="60">+1시간</button>
+    <button data-next="slot">다음 시간대</button>
+    <button data-next="day">다음 날</button>
+  </div>
+  <div class="act">
+    <button class="open" id="open">앱 열기</button>
+    <button class="walk" id="walk">산책 다녀옴 (40분)</button>
+  </div>
+  <div class="row3">
+    <button class="bar-b" id="demo" style="border:1.5px solid #2c2018;background:#e8f3e0;border-radius:10px;padding:8px 4px;font:600 13px Pretendard,sans-serif;cursor:pointer">하루 따라 해 보기</button>
+    <button id="reset" style="border:1.5px solid #2c2018;background:#fffaf0;border-radius:10px;padding:8px 4px;font:600 13px Pretendard,sans-serif;cursor:pointer">처음부터</button>
+  </div>
+  <div class="count" id="count"></div>
+
+  <h2>열 때마다 일어난 일</h2>
+  <ol class="log" id="log"></ol>
+
+  <h2>규칙</h2>
+  <ol class="rules">
+    <li><b>같은 칸이면 같은 장면</b> — 개 자리·자세·창밖은 날짜+시간대로 정해요. 10번 열어도 같아요.</li>
+    <li><b>사건은 한 번 보면 끝</b> — 다시 열면 연출 없이 결과만(주워 온 건 방에 놓여 있음).</li>
+    <li><b>산책 사건은 안 보면 쌓여요</b> — 3개 넘으면 '그동안' 한 장으로 합쳐요. 안 열었다고 잃는 건 없어요.</li>
+    <li><b>큰 사건은 산책에서만</b> — 산책당 하나, 하루 2개까지. 안 걸은 날은 작은 변화뿐.</li>
+    <li><b>하루 사건은 그날 하나</b> — 그날 처음 열 때(오늘의 한마디 같은 가벼운 것 — 못 보고 지나가도 아쉬울 것 없는 크기).</li>
+    <li><b>열 때 카드는 한 번에 하나</b> — 산책 사건 → 하루 사건 차례, 남은 건 다음에 열 때.</li>
+    <li><b>2일 넘게 비웠다 오면 '그동안' 한 장</b> — 좋은 일만. 시들거나 삐지는 건 없어요.</li>
+    <li>열어 둔 동안 개가 돌아다니는 건 따로 — 여기서 말하는 '달라짐'은 열었을 때 바뀌는 것만.</li>
+  </ol>
+
+  <h2>지금 있는 들어올 때 연출 → 시계</h2>
+  <table>
+    <tr><th>지금 있는 것</th><th>시계</th><th>바꿀 점</th></tr>
+    <tr><td>귀가 — 산책 뒤 처음</td><td>산책</td><td>그대로(큰 사건의 시작 장면)</td></tr>
+    <tr><td>초인종 — 안 연 선물 상자</td><td>산책</td><td>귀가와 같은 칸 — 한 번 열 때 둘 다 나오지 않게 묶기</td></tr>
+    <tr><td>밤 연출 — 22~5시 하루 한 번</td><td>시간대</td><td>카드 말고 장면(침대·불 끔)으로만</td></tr>
+    <tr><td>개사장 간식 횡령 — 하루 한 번, 열에 넷</td><td>하루</td><td>하루 사건 후보 중 하나로(그날 하루 사건 자리를 씀)</td></tr>
+    <tr><td>모델하우스 개 — 시간대대로 이동</td><td>시간대</td><td>그대로</td></tr>
+  </table>
+  <p class="note">숫자(시간대 경계 5·11·17·22시, 하루 큰 사건 2개, 쌓기 3개, 비움 2일)는 제안값이에요. 그림은 예시 — 개는 골든, 방은 카툰 소품.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var DOG = 'icons/soft/golden/';
+  var SLOTS = [   // 시간대 — [이름, 시작 시, 창, 방 색]
+    { k: 'morn', n: '아침', h: 5, win: 'icons/azit-room/window_day.png' },
+    { k: 'day', n: '낮', h: 11, win: 'icons/azit-room/window_day.png' },
+    { k: 'eve', n: '저녁', h: 17, win: 'icons/azit-hd/window_sunset.webp' },
+    { k: 'night', n: '밤', h: 22, win: 'icons/azit-hd/window_night.webp' }
+  ];
+  var SPOTS = {   // 시간대마다 개가 있을 법한 자리 — 날짜로 하나 고름 [x%, y%(발끝), 자세, 말]
+    morn: [[20, 52, 'pose9/stand.webp', '창밖 구경'], [18, 54, 'pose9/sniff.webp', '창가에서 킁킁'], [76, 56, 'pose9/beg.webp', '아침밥 기다림']],
+    day: [[50, 84, 'pose9/sleep.webp', '러그에서 낮잠'], [19, 66, 'pose9/belly.webp', '소파에서 배 깔기'], [20, 54, 'pose9/lie.webp', '창가 햇볕']],
+    eve: [[76, 56, 'pose9/beg.webp', '주방 앞 대기'], [19, 66, 'pose9/lie.webp', '소파에서 뒹굴'], [50, 82, 'pose9/stand.webp', '러그 위 서성']],
+    night: [[82, 80, 'pose9/sleep.webp', '침대에서 잠'], [19, 66, 'pose9/sleep.webp', '소파에서 잠']]
+  };
+  var BIG = [   // 산책 사건(큰) — 결과가 방에 남는 것
+    { t: '공원에서 뼈다귀 주워 옴', d: '"이거 내 거야" — 러그 옆에 두었어요.', pic: 'icons/azit-hd/toy_bone.webp', at: [34, 90] },
+    { t: '테니스공 득템', d: '산책길에서 물고 온 공. 이제 방에서 굴러다녀요.', pic: 'icons/azit-hd/ball_tennis.webp', at: [62, 92] },
+    { t: '친구 개한테 받은 엽서', d: '오늘 만난 친구가 준 거래요. 벽에 붙여 뒀어요.', pic: 'icons/azit-hd/postcard_paw.webp', at: [42, 30] },
+    { t: '꽃 한 송이 물어 옴', d: '"너 주려고" — 식탁 옆에 놓였어요.', pic: 'icons/azit-hd/house_flowers.webp', at: [58, 44] }
+  ];
+  var DAILY = [   // 하루 사건(중간) — 그날 처음 열 때, 가벼운 것
+    { t: '오늘의 한마디', d: '"오늘 바람 냄새 좋더라. 나가자는 말은 아니고."' },
+    { t: '장난감이 밀려 있어요', d: '밤새 혼자 논 흔적. 공이 소파 밑까지 굴러갔어요.' },
+    { t: '간식 통이 열려 있다?', d: '범인은 꼬리를 흔들고 있어요. (개사장 간식 횡령 — 하루 사건 후보 중 하나)' },
+    { t: '오늘의 한마디', d: '"어제 산책 최고였어. 그냥 그렇다고."' }
+  ];
+  function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 2147483647; return h; }
+  function pick(arr, key) { return arr[hash(key) % arr.length]; }
+
+  var S;   // 흉내 상태
+  function fresh() {
+    return { now: 7 * 60 + 50, lastOpen: null, lastSlotKey: '', dailyDone: {}, bigByDay: {}, pend: [], things: [], card: null, after: [], n: 0 };
+  }
+  function dayOf(m) { return Math.floor(m / 1440); }
+  function hourOf(m) { return (m % 1440) / 60; }
+  function slotOf(m) {
+    var h = hourOf(m);
+    if (h >= 22 || h < 5) return SLOTS[3];
+    return h >= 17 ? SLOTS[2] : h >= 11 ? SLOTS[1] : SLOTS[0];
+  }
+  function slotKey(m) {   // 밤 0~5시는 전날 밤 칸
+    var s = slotOf(m), d = dayOf(m);
+    if (s.k === 'night' && hourOf(m) < 5) d -= 1;
+    return d + ':' + s.k;
+  }
+  function fmt(m) { var h = Math.floor(hourOf(m)), mi = m % 60; return (dayOf(m) + 1) + '일차 ' + (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi; }
+
+  function log(kind, label, text) {
+    var li = document.createElement('li');
+    li.innerHTML = '<i>' + fmt(S.now) + '</i><em class="' + kind + '">' + label + '</em>';
+    li.appendChild(document.createTextNode(text));
+    $('log').insertBefore(li, $('log').firstChild);
+  }
+  function counts() {
+    var d = dayOf(S.now);
+    $('count').innerHTML = '<span>오늘 큰 사건 ' + (S.bigByDay[d] || 0) + '/2</span><span>오늘 하루 사건 ' + (S.dailyDone[d] ? 1 : 0) + '/1</span><span>쌓인 산책 사건 ' + S.pend.length + '/3</span>';
+  }
+  function paintClock() {
+    $('clk').textContent = fmt(S.now);
+    var s = slotOf(S.now);
+    $('slotname').textContent = '시간대: ' + s.n + (S.lastOpen == null ? '' : ' · 마지막으로 연 지 ' + ago(S.now - S.lastOpen));
+    counts();
+  }
+  function ago(m) { return m < 60 ? m + '분' : m < 1440 ? Math.round(m / 60) + '시간' : Math.floor(m / 1440) + '일 ' + Math.round((m % 1440) / 60) + '시간'; }
+
+  // 장면 = 날짜+시간대로만 정함(같은 칸이면 몇 번 열어도 같음)
+  function paintScene() {
+    var key = slotKey(S.now), s = slotOf(S.now), sp = pick(SPOTS[s.k], 'spot' + key);
+    var room = $('room');
+    room.classList.toggle('night', s.k === 'night'); room.classList.toggle('eve', s.k === 'eve');
+    var snow = s.k !== 'night' && hash('snow' + key.split(':')[0]) % 3 === 0;   // 날마다 — 셋 중 하루는 눈
+    $('win').src = snow ? 'icons/azit-hd/window_snow.webp' : s.win;
+    $('dog').style.left = sp[0] + '%'; $('dog').style.top = sp[1] + '%';
+    $('dogimg').src = DOG + sp[2];
+    $('tag').textContent = s.n + ' · ' + sp[3] + (snow ? ' · 눈' : '');
+    var box = $('things'); box.innerHTML = '';
+    S.things.forEach(function (t) {
+      var im = document.createElement('img'); im.src = t.pic; im.className = 'p';
+      im.style.left = t.at[0] + '%'; im.style.top = t.at[1] + '%'; im.style.width = '9%';
+      box.appendChild(im);
+    });
+    return sp;
+  }
+
+  function showCard(c, auto) {
+    S.card = c;
+    var k = c.kind === 'big' ? '산책 사건' : c.kind === 'away' ? '그동안' : '오늘의 일';
+    $('card').innerHTML = '<span class="k ' + c.kind + '">' + k + '</span>' + (c.pic ? '<img class="pic" src="' + c.pic + '">' : '') +
+      '<b></b><p></p><button>확인</button>';
+    $('card').querySelector('b').textContent = c.t; $('card').querySelector('p').textContent = c.d;
+    $('card').querySelector('button').onclick = closeCard;
+    $('ov').hidden = false;
+    if (auto) closeCard();
+  }
+  function closeCard() {
+    var c = S.card; if (!c) return;
+    (c.leave || []).forEach(function (t) { S.things.push(t); });
+    S.card = null; $('ov').hidden = true; paintScene(); counts();
+  }
+
+  function openApp(auto) {
+    if (S.card) closeCard();
+    S.n++;
+    var key = slotKey(S.now), d = dayOf(S.now), away = S.lastOpen != null && S.now - S.lastOpen >= 2 * 1440;
+    var sp = paintScene();
+    var moved = key !== S.lastSlotKey;
+    var shown = null;
+    if (moved) log('small', '시간대', (S.lastSlotKey ? '칸이 바뀜 → ' : '처음 → ') + slotOf(S.now).n + ' 장면: ' + sp[3]);
+
+    if (away || S.pend.length > 3) {   // 그동안 한 장 — 쌓인 산책 사건 + 기다린 일, 좋은 일만
+      var many = S.pend.length, over = many > 3;
+      var leave = []; S.pend.forEach(function (p) { if (p.pic) leave.push({ pic: p.pic, at: p.at }); });
+      shown = { kind: 'away', t: '그동안 이랬어요', pic: DOG + 'pose9/bow.webp',
+        d: (away ? ago(S.now - S.lastOpen) + ' 동안 낮잠 여러 번, 창밖 구경, 문 앞에서 기다리기.' : '') +
+           (S.pend.length ? ' 산책에서 가져온 것 ' + S.pend.length + '개를 방에 정리해 뒀어요.' : ' 너 오면 주려고 장난감 하나 숨겨 둠.'),
+        leave: leave };
+      S.pend = []; S.dailyDone[d] = true;
+      log('away', '그동안', (away ? ago(S.now - S.lastOpen) + ' 비움' : '') + (away && over ? ' · ' : '') + (over ? '쌓인 산책 사건 ' + many + '개' : '') + ' → 한 장으로 합침' + (many ? '(가져온 것 ' + many + '개는 방에)' : ''));
+    } else if (S.pend.length) {   // 산책 사건 — 한 번에 하나, 귀가 장면부터
+      var p = S.pend.shift();
+      shown = { kind: 'big', t: p.t, d: p.d, pic: p.pic, leave: [{ pic: p.pic, at: p.at }] };
+      log('big', '산책 사건', p.t + (S.pend.length ? ' · 남은 것 ' + S.pend.length + '개는 다음에 열 때' : '') + (!S.dailyDone[d] ? ' · 오늘의 일은 다음에 열 때' : ''));
+    } else if (!S.dailyDone[d] && hourOf(S.now) >= 5) {   // 하루 사건 — 그날 처음(밤 0~5시는 전날로 봄)
+      var e = pick(DAILY, 'daily' + d);
+      shown = { kind: 'mid', t: e.t, d: e.d };
+      S.dailyDone[d] = true;
+      log('mid', '하루 사건', e.t);
+    }
+    if (!moved && !shown) log('same', '그대로', '같은 칸(' + slotOf(S.now).n + ') · 새 사건 없음 — 연출 없이 지금 방 그대로');
+    S.lastSlotKey = key; S.lastOpen = S.now;
+    if (shown) showCard(shown, auto);
+    paintClock();
+  }
+
+  function walk(auto) {
+    var d = dayOf(S.now);
+    S.now += 40;
+    if ((S.bigByDay[d] || 0) >= 2) {
+      log('cap', '산책', '다녀옴 — 오늘 큰 사건 2개 다 씀 → 이번 산책은 별·기록으로만(방 사건 없음)');
+    } else {
+      S.bigByDay[d] = (S.bigByDay[d] || 0) + 1;
+      var b = pick(BIG, 'big' + d + ':' + S.bigByDay[d]);
+      S.pend.push({ t: b.t, d: b.d, pic: b.pic, at: b.at.slice() });
+      log('walkq', '산책', '다녀옴 → 산책 사건 하나 생김(앱을 열면 귀가 장면과 함께) · 쌓인 것 ' + S.pend.length);
+    }
+    paintClock();
+  }
+
+  function reset() { S = fresh(); $('log').innerHTML = ''; $('ov').hidden = true; $('tag').textContent = '아직 안 열었어요'; paintScene(); $('tag').textContent = '아직 안 열었어요'; paintClock(); }
+
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { S.now += +b.dataset.add; paintClock(); }; });
+  document.querySelectorAll('[data-next]').forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.next === 'day') { S.now = (dayOf(S.now) + 1) * 1440 + 8 * 60; }
+      else { var h = hourOf(S.now), base = dayOf(S.now) * 1440, nx = [5, 11, 17, 22, 29].filter(function (x) { return x > h; })[0]; S.now = base + nx * 60; }
+      paintClock();
+    };
+  });
+  $('open').onclick = function () { openApp(false); };
+  $('walk').onclick = function () { walk(false); };
+  $('reset').onclick = reset;
+  $('demo').onclick = function () {   // 하루 따라 해 보기 — 카드는 저절로 닫힘
+    reset();
+    var D = function (m) { S.now = m; };
+    D(7 * 60 + 50); openApp(true);
+    S.now += 3; openApp(true);
+    S.now += 3; openApp(true);
+    D(12 * 60 + 10); openApp(true);
+    D(17 * 60 + 30); walk(true); S.now = 18 * 60 + 15; openApp(true);
+    S.now += 3; openApp(true);
+    D(19 * 60); walk(true); D(20 * 60); walk(true); D(20 * 60 + 45); walk(true);
+    D(21 * 60 + 40); openApp(true);
+    S.now += 3; openApp(true);
+    D(23 * 60 + 10); openApp(true);
+    D(1440 + 9 * 60); walk(true); D(1440 + 10 * 60); walk(true);
+    D(3 * 1440 + 20 * 60); openApp(true);
+    S.now += 3; openApp(true);
+  };
+  reset();
+})();
+</script>
+</body>
+</html>
