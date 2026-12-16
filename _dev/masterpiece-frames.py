@@ -39,6 +39,42 @@ def unstar(name):
   print(name, 'star px', int((mm > 0).sum()))
   return Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
 
+def unblend(name, a0=0.53):
+  # 12/16 가르시아 "개크 그림 별 지운 자리 더 깔끔하게" — 메우기(inpaint)는 어두운 붓결 위에서 뿌옇게 번져서,
+  # 별이 반투명 흰 덧칠(밑 그림 × (1−a) + 흰색 × a)인 걸 거꾸로 풀어 밑 붓결을 되살린다(a 0.53 — 눈으로 맞춤).
+  # 밑이 밝아 255에 닿은 점·별 테두리 띠·남은 옅은 점만 둘레로 메움
+  im0 = cv2.imread(os.path.join(SRC, name + '_src.webp')); h, w = im0.shape[:2]
+  y0, x0 = int(h * .88), int(w * .86)
+  roi = im0[y0:, x0:].astype(np.float32); mx = roi.max(2); sat = (mx - roi.min(2)) / (mx + 1)
+  bg = cv2.medianBlur(im0[y0:, x0:], 151).astype(np.float32)
+  cand = ((sat < 0.3) & (mx > 140) & (roi.mean(2) - bg.mean(2) > 20)).astype(np.uint8)
+  n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(cand, np.ones((7, 7), np.uint8)))
+  k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+  bx, by, bw, bh = st[k, :4]; cy, cx = y0 + by + bh // 2, x0 + bx + bw // 2
+  R = 70; pad = 80
+  big = cv2.copyMakeBorder(im0, pad, pad, pad, pad, cv2.BORDER_REFLECT)
+  P = big[cy - R + pad:cy + R + pad, cx - R + pad:cx + R + pad].astype(np.float32)
+  yy, xx = np.mgrid[:2 * R, :2 * R]; dist = np.hypot(yy - R, xx - R)
+  pm = P.max(2); ps = (pm - P.min(2)) / (pm + 1)
+  M = ((ps < 0.3) & (pm > 140) & (dist < 48)).astype(np.uint8)
+  n, lab, st, _ = cv2.connectedComponentsWithStats(M)
+  M = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 40]).astype(np.uint8)
+  M = cv2.morphologyEx(M, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+  M = cv2.dilate(M, np.ones((3, 3), np.uint8)); F = cv2.GaussianBlur(M.astype(np.float32), (0, 0), 0.7)
+  W = 250.0; A = np.clip(F * a0, 0, 0.9)[..., None]
+  Oraw = (P - A * W) / (1 - A); O = np.clip(Oraw, 0, 255).astype(np.uint8)
+  clip = (((Oraw.max(2) > 250) | (Oraw.min(2) > 215)) & (M > 0)).astype(np.uint8)
+  rim = ((cv2.dilate(M, np.ones((5, 5), np.uint8)) - cv2.erode(M, np.ones((5, 5), np.uint8))) > 0).astype(np.uint8)
+  O = cv2.inpaint(O, (cv2.dilate(clip, np.ones((7, 7), np.uint8)) | rim) * 255, 5, cv2.INPAINT_TELEA)
+  om = O.max(2).astype(np.float32); os_ = (om - O.min(2)) / (om + 1)
+  pale = cv2.dilate(((os_ < 0.38) & (om > 185) & (cv2.dilate(M, np.ones((9, 9), np.uint8)) > 0)).astype(np.uint8), np.ones((9, 9), np.uint8))
+  O = cv2.inpaint(O, pale * 255, 12, cv2.INPAINT_NS)
+  big[cy - R + pad:cy + R + pad, cx - R + pad:cx + R + pad] = O
+  out = big[pad:-pad, pad:-pad]
+  cv2.imwrite(os.path.join(SRC, name + '_clean.png'), out)
+  print(name, 'star at', cy, cx, 'mask px', int(M.sum()))
+  return Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
+
 def window(a):
   h, w = a.shape[:2]
   rgb = a[..., :3].astype(int); mx = rgb.max(2); mn = rgb.min(2)
@@ -65,7 +101,7 @@ def cover(img, W, H, ax, ay):
 
 os.makedirs(os.path.join(R, 'art'), exist_ok=True)
 for name, src, frame, ph, ax, ay in JOBS:
-  art = unstar(src)
+  art = unblend(src) if src == 'munch' else unstar(src)   # 개크는 어두운 붓결이라 거꾸로 풀기
   big = art.copy(); big.thumbnail((900, 1200), Image.LANCZOS)
   big.save(os.path.join(R, 'art', src + '.webp'), quality=88, method=6)
   im = Image.open(os.path.join(R, frame)).convert('RGBA'); a = np.array(im)
