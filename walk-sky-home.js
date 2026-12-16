@@ -616,7 +616,7 @@
     if (!p) { W.ready(function (ok) { if (!ok || W.place()) return; wxEl.className = 'wsh-wx add'; wxEl.textContent = '+ 날씨'; wxEl.setAttribute('aria-label', '날씨 볼 동네 고르기'); wxEl.hidden = false; }); return; }
     if (!o) { wxEl.hidden = true; return; }
     wxEl.className = 'wsh-wx'; wxEl.hidden = false;
-    sceneSet(o.kind);
+    if (sceneReady) sceneSet(o.kind);   // 12/16 가르시아 화면 오류 — 날씨를 기억해 둔 휴대폰은 여기가 풍경 준비(아래 SCENE_IMGS 등)보다 먼저 불려 비 오는 날 멈췄음. 처음 한 번은 아래 sceneReady 자리에서
     wxEl.setAttribute('aria-label', p.n + ' 날씨 ' + o.label + ' ' + o.t + '도');
     // 12/16 받은 카툰 날씨 아이콘(icons/ui) — 밤 맑음·구름 조금은 달
     var wi = { clear: 'sun', partly: 'suncloud', cloudy: 'cloudy', rain: 'rain', snow: 'snow' }[o.kind];
@@ -625,6 +625,7 @@
     wxTip.innerHTML = p.n + ' · 체감 ' + o.feel + '°' + (o.pm ? '<br>미세먼지 ' + o.pm : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요<br>자료: 기상청·에어코리아</small><button type="button">동네 바꾸기</button>';
     wxTip.querySelector('button').onclick = function (e) { e.stopPropagation(); W.pick(wxRefresh); };
   }
+  var sceneReady = false;
   function wxRefresh() { var W = window.WalsonWeather; if (!W) return; wxPaint(W.cached()); W.get(wxPaint); }
   wxEl.addEventListener('click', function (e) {
     e.stopPropagation(); var W = window.WalsonWeather; if (!W) return;
@@ -1531,6 +1532,7 @@
       });
     });
   }
+  sceneReady = true;
   if (SCENE) { var wc = window.WalsonWeather && WalsonWeather.cached(); sceneSet(wc && wc.kind); sceneDogDraw(); }
   // 돌아왔을 때 강아지가 비었으면(그림이 없거나 못 읽힘) 다시 그림 — 뒤로 가기로 꺼낸 화면·오래 숨었다 보일 때
   function sceneDogCheck() {
