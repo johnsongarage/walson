@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>사진 캐릭터 꼬리콥터 비교</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 사진 캐릭터 꼬리콥터 자리 비교(12/16 가르시아 "사진 캐릭터 꼬리콥터 비교 시안 만들어줘")
+     9컷이 없는 개(사진으로 그린 우리 개·역할 옷)는 그림 한 장으로 난다(azit.html photoSheet).
+     왼쪽 = 지금: 프로펠러 자리는 그림 가로 60%·세로 62%로 고정, 몸 뒤, 선 날개, 색은 그 자리 털(옷이면 옷 색), 나는 높이 1배.
+     오른쪽 = 새로: dog-anchor.js로 얼굴 방향을 재서
+       정면·잴 수 없음 → 몸 아래쪽 가운데(엉덩이 높이) 몸 뒤, 날개를 몸 폭보다 넓게(양옆 끝이 보이게)
+       옆모습 → 얼굴 반대쪽 끝 33% 안 가장 위 점(꼬리 끝), 몸 앞에 — 카툰 견종 9컷과 같은 규칙
+       색 = 머리 둘레 털(옷 색을 피함) · 날개는 받은 털 날개·원반 그림 · 나는 높이·옆 폭은 카툰 9컷과 같은 1.8·1.35배.
+     이 화면은 아무것도 보내지 않는다(올린 그림도 이 화면에서만). */
+  :root { --bg: #f6eedb; --panel: #fffaf0; --ink: #2c2018; --soft: #6b5a4c; --line: #e2d4b8; --accent: #33427a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 14px 48px; font-family: 'Pretendard', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 16px; word-break: keep-all; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: var(--soft); margin: 0 0 12px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 14px; }
+  button, label.btn { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button.on { background: var(--ink); color: var(--panel); }
+  label.btn input { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .card h2 { font-size: 16px; font-weight: 800; margin: 0 0 2px; }
+  .card p { font-size: 14px; color: var(--soft); margin: 0 0 8px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pair div { text-align: center; }
+  .pair b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .pair b.new { color: var(--accent); }
+  canvas { width: 100%; height: auto; display: block; background: linear-gradient(#dfe9f3, #f3efe6 78%, #e6d8bd 78%); border-radius: 8px; }
+  .note { font-size: 14px; color: var(--soft); margin-top: 6px; }
+  .back { font-size: 14px; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="sian.html">‹ 시안 모음</a>
+  <h1>사진 캐릭터 꼬리콥터 — 지금 · 새 자리</h1>
+  <p class="sub">9컷이 없는 개는 그림 한 장으로 날아요. 왼쪽은 지금 앱, 오른쪽은 얼굴 방향을 재서 정한 새 자리예요. 빨간 점 = 프로펠러 자리.</p>
+  <div class="row">
+    <button id="pause" type="button">멈춤</button>
+    <button id="dots" type="button" class="on">자리 점 보기</button>
+    <label class="btn">그림 올려 보기<input id="file" type="file" accept="image/*"></label>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="dog-anchor.js?v=4"></script>
+<script>
+(function () {
+  var SAMPLES = [
+    { src: 'icons/soft/dex/chihuahua.webp', t: '짧은 털 · 정면 앉음', p: '치와와 — 사진 캐릭터와 같은 치비 정면' },
+    { src: 'icons/soft/dex/bichon.webp', t: '털 풍성 · 정면', p: '비숑 — 몸이 넓어 날개가 가려지는 경우' },
+    { src: 'sian-ref/copter-photo/corgi.webp', t: '사진 캐릭터 · 3/4 앉음', p: '그림 공장 결과(코기)' },
+    { src: 'sian-ref/copter-photo/cardigan_up.webp', t: '옷 입음 · 두 발 서기', p: '분홍 가디건 — 지금은 옷 색으로 칠해짐' },
+    { src: 'sian-ref/copter-photo/cardigan_side.webp', t: '옷 입음 · 옆모습', p: '꼬리가 왼쪽 끝' },
+    { src: 'icons/soft/shiba/pose9/stand.webp', t: '옆모습 서기', p: '시바 — 꼬리가 등 위로 말림' },
+    { src: 'sian-ref/copter-photo/cardigan_lie.webp', t: '엎드림', p: '바닥에 붙은 그림' }
+  ];
+  try {   // 이 휴대폰에 있는 우리 개 그림(사진으로 그린 캐릭터) — 맨 앞에
+    var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null');
+    if (art && art.png) SAMPLES.unshift({ src: art.png, t: '우리 개', p: '이 휴대폰의 사진 캐릭터' });
+  } catch (e) {}
+
+  var PROP = {};
+  ['blade', 'disc'].forEach(function (n) { var im = new Image(); im.onload = function () { PROP[n] = im; }; im.src = 'icons/soft/copter/prop_' + n + '.webp?v=1'; });
+  var tint = {};
+  function propOf(n, c) {
+    var im = PROP[n]; if (!im) return null;
+    var key = n + c.join(','); if (tint[key]) return tint[key];
+    var cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    var g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+    var lt = c.map(function (v) { return Math.min(255, Math.round(v * 1.08 + 6)); });
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + lt + ')'; g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    return (tint[key] = cv);
+  }
+
+  // ── 그림 재기 ──
+  function pixels(im) {
+    var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    return { c: c, w: w, h: h, d: g.getImageData(0, 0, w, h).data };
+  }
+  function avgCol(P, x0, y0, x1, y1, pct) {   // pct면 밝기 35~85%만(테두리·그늘·흰 반사 빼고)
+    var px = [], st = Math.max(1, Math.round((x1 - x0) / 80));
+    for (var y = Math.max(0, y0 | 0); y < Math.min(P.h, y1); y += st) for (var x = Math.max(0, x0 | 0); x < Math.min(P.w, x1); x += st) {
+      var i = (y * P.w + x) * 4; if (P.d[i + 3] < (pct ? 230 : 200)) continue;
+      var L = P.d[i] * 0.3 + P.d[i + 1] * 0.59 + P.d[i + 2] * 0.11; if (!pct && L < 55) continue;
+      px.push([L, P.d[i], P.d[i + 1], P.d[i + 2]]);
+    }
+    if (!px.length) return [200, 160, 120];
+    var a = 0, b = px.length;
+    if (pct) { px.sort(function (p, q) { return p[0] - q[0]; }); a = Math.floor(px.length * 0.35); b = Math.max(a + 1, Math.floor(px.length * 0.85)); }
+    var r = 0, g = 0, bl = 0; for (var k = a; k < b; k++) { r += px[k][1]; g += px[k][2]; bl += px[k][3]; }
+    var n = b - a; return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)];
+  }
+  // 지금 앱(photoSheet) — 가로 60%·세로 62%, 그 둘레 24×20 칸 색
+  function oldSpot(P) {
+    var k = Math.max(1, Math.ceil(180 / P.h)), x = P.w * 0.6, y = P.h * 0.62, bx = 12 / k, by = 10 / k;
+    return { x: x, y: y, col: avgCol(P, x - bx, y - by, x + bx, y + by, false), back: true };
+  }
+  // 새 자리
+  function newSpot(P) {
+    var a = null; try { a = window.WalsonAnchor && WalsonAnchor.measure(P.c); } catch (e) { a = null; }
+    var w = P.w, h = P.h, d = P.d, x, y, top = h, bot = 0, left = w, right = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { if (y < top) top = y; if (y > bot) bot = y; if (x < left) left = x; if (x > right) right = x; }
+    // 색 — 머리 둘레 털
+    var col = a ? avgCol(P, (a.fx - a.hw / 2) * w, a.hy * h, (a.fx + a.hw / 2) * w, (a.fy + (a.fy - a.hy) * 0.6) * h, true) : avgCol(P, 0, 0, w, h, true);
+    if (a && a.dir !== 'f') {   // 옆모습 — 얼굴 반대쪽 끝 33% 안 가장 위 점
+      var tailLeft = a.dir === 'r', x0 = tailLeft ? left : right - (right - left) * 0.33, x1 = tailLeft ? left + (right - left) * 0.33 : right;
+      for (y = top; y <= bot; y++) {
+        var xs = 0, n = 0;
+        for (x = Math.round(x0); x <= x1; x++) if (d[(y * w + x) * 4 + 3] > 128) { xs += x; n++; }
+        if (n >= 2) return { x: xs / n, y: y + h * 0.02, col: col, back: false, side: true, dir: a.dir, how: '옆모습 → 꼬리 끝' };
+      }
+    }
+    // 정면(또는 잴 수 없음) — 아래 절반 가운데, 엉덩이 높이(아래에서 30%)
+    var sx = 0, sn = 0, ly = top + (bot - top) * 0.5;
+    for (y = Math.round(ly); y <= bot; y += 2) for (x = left; x <= right; x += 2) if (d[(y * w + x) * 4 + 3] > 128) { sx += x; sn++; }
+    return { x: sn ? sx / sn : w / 2, y: bot - (bot - top) * 0.3, col: col, back: true, span: (right - left), how: a ? '정면 → 몸 뒤 엉덩이' : '못 잼 → 몸 뒤 엉덩이' };
+  }
+
+  // ── 나는 움직임(azit.html copterState를 줄인 것) ──
+  var SEG = [['wag', 0.9], ['crouch', 0.35], ['jump', 0.5], ['fly', 3.4], ['down', 0.8], ['land', 0.55], ['rest', 0.7]];
+  var LOOP = SEG.reduce(function (t, s) { return t + s[1]; }, 0), ALT = 104, AMP = 88, WOB = 6;
+  function stateAt(t) {
+    t = t % LOOP; var s = { seg: 'rest', lift: 0, dx: 0, rot: 0, sx: 1, sy: 1, face: 1, k: 0 }, t0 = 0;
+    for (var i = 0; i < SEG.length; i++) { if (t < t0 + SEG[i][1]) { s.seg = SEG[i][0]; s.k = t - t0; s.e = s.k / SEG[i][1]; break; } t0 += SEG[i][1]; }
+    var k = s.k, e = s.e;
+    if (s.seg === 'crouch') { var c = Math.min(1, k / 0.22); s.sy = 1 - 0.13 * c; s.sx = 1 + 0.07 * c; }
+    else if (s.seg === 'jump') { s.lift = ALT * (1 - Math.pow(1 - e, 2.2)); s.sy = 1.12 - 0.12 * e; s.sx = 0.94 + 0.06 * e; }
+    else if (s.seg === 'fly') { var ph = 2 * Math.PI * k / 3.4; s.dx = AMP * Math.sin(ph) * Math.min(1, (3.4 - k) / 0.4); s.face = Math.cos(ph) >= 0 ? 1 : -1; s.lift = ALT + 7 * Math.sin(2 * Math.PI * 2.1 * k) * Math.min(1, k / 0.3); s.rot = WOB * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k); }
+    else if (s.seg === 'down') { s.lift = ALT * (1 - Math.pow(e, 1.8)); s.rot = WOB * 0.5 * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k) * (1 - e); }
+    else if (s.seg === 'land') { var bb = Math.exp(-6 * k) * Math.cos(13 * k); s.sy = 1 - 0.2 * bb; s.sx = 1 + 0.12 * bb; }
+    return s;
+  }
+
+  // ── 그리기 ──
+  function blades(g, X, Y, R, c, t, lw) {   // 지금 앱 선 날개(cpBlades)
+    var dk = c.map(function (v) { return Math.round(v * 0.62); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.35); }), ky = 0.3, wb = R * 0.2, th = t * 24;
+    function blade(a, fill) {
+      var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa, px = -sa * wb, py = ca * wb * ky;
+      g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(mx + px, my + py, tx, ty); g.quadraticCurveTo(mx - px, my - py, X, Y); g.closePath(); g.fillStyle = fill; g.fill();
+    }
+    g.save();
+    g.fillStyle = 'rgba(' + lt + ',0.16)'; g.beginPath(); g.ellipse(X, Y, R, R * ky, 0, 0, Math.PI * 2); g.fill();
+    for (var i = 6; i >= 1; i--) for (var k = 0; k < 4; k++) blade(th - i * 0.11 + k * Math.PI / 2, 'rgba(' + lt + ',' + (0.07 + (6 - i) * 0.035).toFixed(3) + ')');
+    g.lineWidth = lw * 0.6; g.strokeStyle = 'rgba(' + dk + ',0.75)';
+    for (var k2 = 0; k2 < 4; k2++) { blade(th + k2 * Math.PI / 2, 'rgba(' + c + ',0.9)'); g.stroke(); }
+    g.fillStyle = 'rgb(' + c + ')'; g.beginPath(); g.ellipse(X, Y, Math.max(1.2, R * 0.13), Math.max(1, R * 0.1), 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function prop(g, X, Y, R, c, t, spin, lw) {   // 받은 털 날개·원반 그림(cpProp)
+    var im = propOf(spin ? 'disc' : 'blade', c); if (!im) return blades(g, X, Y, R, c, t, lw);
+    var th = t * 24 * (spin ? 0.25 : 1), r = R * (spin ? 0.8 : 0.9);
+    g.save(); g.translate(X, Y); g.scale(1, 0.5); g.rotate(th); if (spin) g.globalAlpha = 0.88; g.drawImage(im, -r, -r, r * 2, r * 2); g.restore();
+    var off = Math.floor(t * 10) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, r * 0.45);
+    g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(70,50,40,0.85)'; g.lineWidth = lw;
+    for (var j = 0; j < 2; j++) { var dd = r + lw * 1.5 + j * lw * 2.5 + off; g.beginPath(); g.arc(X - dd + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); g.stroke(); g.beginPath(); g.arc(X + dd - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); g.stroke(); }
+    g.restore();
+  }
+
+  var CW = 680, CH = 720, GROUND = 700, DOGH = 180;   // 방 점 92 ≈ 개 키(0.95)
+  var cards = [], paused = false, showDots = true, tPause = 0, tShift = 0, qt = location.search.match(/[?&]t=([\d.]+)/);
+  if (qt) { paused = true; tPause = +qt[1]; }   // ?t=초 — 그 순간에 멈춰 보기
+  function draw(card, t) {
+    [['old', card.co], ['new', card.cn]].forEach(function (p) {
+      var cv = p[1], g = cv.getContext('2d'), isNew = p[0] === 'new', sp = isNew ? card.sNew : card.sOld, P = card.P;
+      g.clearRect(0, 0, CW, CH);
+      var s = stateAt(t + card.phase), u = DOGH / (0.95 * 92), fk = isNew ? [1.8, 1.35] : [1, 1];
+      var sc = DOGH / P.h, w = P.w * sc, h = P.h * sc, x = CW / 2 + s.dx * u * fk[1], lift = s.lift * u * fk[0], foot = GROUND - lift;
+      var kk = Math.min(1, s.lift / ALT);   // 그림자
+      g.fillStyle = 'rgba(60,40,30,' + (0.22 * (1 - 0.5 * kk)).toFixed(3) + ')'; g.beginPath(); g.ellipse(CW / 2 + s.dx * u * fk[1], GROUND + 1, DOGH * 0.36 * (1 - 0.45 * kk), DOGH * 0.08, 0, 0, Math.PI * 2); g.fill();
+      var air = s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down', rotor = s.seg === 'crouch' || air, top0 = air ? -h / 2 : -h;
+      g.save(); g.translate(x, air ? foot - h * s.sy / 2 : foot); g.rotate(s.rot); g.scale(s.sx * s.face, s.sy);
+      var X = -w / 2 + sp.x * sc, Y = top0 + sp.y * sc, lw = u * 2;
+      var R = isNew ? (sp.back ? Math.min(w * 0.7, h * 0.9, Math.max(30 * u, sp.span * sc * 0.68)) : Math.max(6 * u, Math.min(24 * u, w * 0.4))) : Math.max(8 * u, Math.min(30 * u, w * 0.62));   // 방 점(u) 기준 — 앱과 같은 크기
+      if (rotor && sp.back) { if (isNew) prop(g, X, Y, R, sp.col, t, s.seg === 'fly', lw); else blades(g, X, Y, R, sp.col, t, lw); }
+      g.imageSmoothingEnabled = true; g.drawImage(card.im, -w / 2, top0, w, h);
+      if (rotor && !sp.back) prop(g, X, Y + R * 0.06, R, sp.col, t, s.seg === 'fly', lw);
+      if (showDots) { g.fillStyle = '#e0302a'; g.beginPath(); g.arc(X, Y, 3.2, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+      g.fillStyle = 'rgb(' + sp.col + ')'; g.strokeStyle = 'rgba(44,32,24,.5)'; g.lineWidth = 1; g.fillRect(10, 10, 18, 18); g.strokeRect(10, 10, 18, 18);   // 프로펠러 색
+    });
+  }
+  function addCard(sm, i) {
+    var el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = '<h2></h2><p></p><div class="pair"><div><b>지금</b><canvas></canvas></div><div><b class="new">새 자리</b><canvas></canvas></div></div><div class="note"></div>';
+    el.querySelector('h2').textContent = sm.t; el.querySelector('p').textContent = sm.p;
+    var cs = el.querySelectorAll('canvas'); cs.forEach(function (c) { c.width = CW; c.height = CH; });
+    document.getElementById('grid').appendChild(el);
+    var im = new Image();
+    im.onload = function () {
+      var P; try { P = pixels(im); } catch (e) { el.querySelector('.note').textContent = '그림을 읽지 못했어요'; return; }
+      var card = { im: im, P: P, co: cs[0], cn: cs[1], phase: (i % 3) * 0.4, sOld: oldSpot(P), sNew: newSpot(P) };
+      el.querySelector('.note').textContent = '새 자리: ' + card.sNew.how + ' · 색 = 머리 둘레 털';
+      cards.push(card);
+    };
+    im.onerror = function () { el.querySelector('.note').textContent = '그림을 못 받았어요'; };
+    im.src = sm.src;
+  }
+  SAMPLES.forEach(addCard);
+
+  function frame(ms) {
+    var t = paused ? tPause : ms / 1000 - tShift;
+    cards.forEach(function (c) { draw(c, t); });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  document.getElementById('pause').onclick = function () {
+    var now = performance.now() / 1000;
+    if (paused) { tShift = now - tPause; this.textContent = '멈춤'; } else { tPause = now - tShift; this.textContent = '다시'; }
+    paused = !paused;
+  };
+  document.getElementById('dots').onclick = function () { showDots = !showDots; this.classList.toggle('on', showDots); };
+  document.getElementById('file').onchange = function () {   // 이 화면에서만 — 어디로도 보내지 않음
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { addCard({ src: r.result, t: '올린 그림', p: f.name }, cards.length); }; r.readAsDataURL(f);
+  };
+})();
+</script>
+</body>
+</html>
