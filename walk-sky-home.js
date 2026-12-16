@@ -311,6 +311,33 @@
       '.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:transform .32s cubic-bezier(.5,0,.8,.4),filter .32s ease;transform:scale(1.16);filter:brightness(1.12);}' +
       '.wsh.leaving .wsh-dog,.wsh.leaving canvas,.wsh.leaving .who,.wsh.leaving .wsh-bal,.wsh.leaving .wsh-wx{transition:opacity .25s ease;opacity:0;}' +
       '.wsh .wsh-bg{transform-origin:56.9% 64.5%;}' +
+      // 12/16 숑숑 1단(가르시아 "1단 시작해줘") — 로고는 걷히며 하늘로 떠오르고, 비·눈은 동네가 다 선 뒤에 내림, 처음 한 번 '○○네 동네가 생겼어요'
+      '#splash.is-leaving .splash-main{transform:translateY(-9vh) scale(.88);transition:transform .5s cubic-bezier(.4,0,.2,1);}' +
+      '.wsh-fx{transition:opacity 1.4s ease;}.wsh.lay-pre .wsh-fx,.wsh.lay-go .wsh-fx{opacity:0;}' +
+      '.wsh-born{position:absolute;left:50%;top:36%;z-index:3;transform:translate(-50%,8px);padding:9px 18px;border-radius:999px;white-space:nowrap;pointer-events:none;' +
+        'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
+      '.wsh.night .wsh-born,.wsh.dusk .wsh-born{background:rgba(30,32,64,.78);color:#f4f1ff;}' +
+      '.wsh-born.on{opacity:1;transform:translate(-50%,0);}' +
+      // 12/16 숑숑 2단 — 걸은 날마다 늘어나는 동네 소품(낮 그림 한 장 — 시간대 색은 filter로), 새로 생긴 것은 다 선 뒤에 톡 + 반짝
+      '.wsh-lay .pp{position:absolute;}.wsh-lay .pp > i{position:absolute;inset:0;display:block;transform-origin:50% 100%;}.wsh-lay .pp img{position:absolute;left:0;top:0;width:100%;height:100%;}' +
+      '.wsh.cloudy .wsh-lay .pp img{filter:brightness(.92) saturate(.8);}.wsh.dawn .wsh-lay .pp img{filter:brightness(.92) saturate(.85);}' +
+      '.wsh.dusk .wsh-lay .pp img{filter:brightness(.84) sepia(.18);}.wsh.night .wsh-lay .pp img{filter:brightness(.56) saturate(.75);}' +
+      '.wsh.lay-pre .pp > i{transform:scale(.2);opacity:0;}' +
+      '.wsh.lay-go .pp > i{transition:transform .8s cubic-bezier(.25,1.5,.45,1) var(--t,0s),opacity .25s linear var(--t,0s);}' +
+      '.wsh-lay .pp.new > i{transform:scale(.2);opacity:0;}' +
+      '.wsh-lay .pp.new.on > i{transform:none;opacity:1;transition:transform .85s cubic-bezier(.25,1.6,.45,1),opacity .25s linear;}' +
+      '.wsh-lay .pp .tw{position:absolute;left:50%;top:45%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;' +
+        'background:radial-gradient(closest-side,rgba(255,246,206,.95),rgba(255,230,150,.4) 45%,rgba(255,230,150,0));}' +
+      '.wsh-lay .lts{position:absolute;inset:0;pointer-events:none;transition:opacity 1.2s linear var(--t,0s);}' +
+      '.wsh-lay .lts > i{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff6d8 0 22%,rgba(255,200,110,.85) 34%,rgba(255,170,70,.28) 58%,rgba(255,160,60,0) 72%);' +
+      'animation:wshBulb var(--bd,2s) ease-in-out var(--bo,0s) infinite alternate;}' +
+      '.wsh-lay .lts > i.w{background:radial-gradient(circle,#fff 0 22%,rgba(255,236,190,.85) 34%,rgba(255,226,170,.25) 58%,rgba(255,220,160,0) 72%);}' +
+      '@keyframes wshBulb{0%{opacity:.35;transform:scale(.7);}60%{opacity:1;transform:scale(1);}100%{opacity:.9;transform:scale(1.08);}}' +
+      '.wsh.lay-pre .lts,.wsh-lay .lts.new{opacity:0;}.wsh-lay .lts.new.on{opacity:1;transition:opacity 1.6s linear;}' +
+      '.wsh:not(.dusk):not(.night):not(.g-dim) .wsh-lay .lts,.wsh.g-dimdawn .wsh-lay .lts{display:none;}' +   // 저녁(흐린 저녁 g-dim 포함)·밤만
+      '@media (prefers-reduced-motion:reduce){.wsh-lay .lts > i{animation:none;}}' +
+      '.wsh-lay .pp.new.on .tw{animation:wshTw 1.3s ease-out .2s 1;}' +
+      '@keyframes wshTw{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.35)}}' +
       '@media (prefers-reduced-motion:reduce){.wsh-lay *,.wsh-lay{animation:none !important;transition:none !important;}.wsh-q a.wsh-go::after{animation:none !important;}.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:none;transform:none;}}'
     ));
   }
@@ -338,7 +365,7 @@
     el.className = cls; pct(el, box, LAY.W, LAY.H); im.setAttribute('data-k', k);
     mv.appendChild(im); el.appendChild(mv); return { el: el, mv: mv };
   }
-  function layBuild(D) {
+  function layBuild(D, PR) {
     var n = layName; LAY = D;
     var W = D.W, c = W / 2;
     var full = introMode === 'full', k = full ? 1 : .38, T = function (s) { return (s * k).toFixed(2) + 's'; };
@@ -383,11 +410,44 @@
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); sway.appendChild(o.el);
     });
     layFront.appendChild(sway);
+    var lastTree = lastT;
     // 앞 화단 — 땅에서 쑥
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) {
       var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.8 + j * .13) * k;
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .7); layFront.appendChild(o.el);
     });
+    // 동네 소품(12/16 숑숑 2단 — 걸은 날마다 하나씩, reward-rules.js town). 앞(아래)에 있는 것일수록 나중에 그림.
+    //   이 휴대폰이 처음 보는 소품(walson_town_seen에 없는 것)은 숑숑에서 빼 두었다가 다 선 뒤에 톡 + 반짝(townPop). 처음 연 휴대폰은 다 숑숑 안에서
+    layProps = [];
+    if (PR && PR.props && window.RewardRules && RewardRules.town) {
+      var tw = RewardRules.town(window.WalsonStore ? WalsonStore.walks() : []), seen = townSeen();
+      layTown = tw;
+      tw.props.filter(function (id) { return PR.props[id]; }).sort(function (a, b) { return PR.props[a][3] - PR.props[b][3]; }).forEach(function (id, j) {
+        var el = document.createElement('div'), mv = document.createElement('i'), im = new Image(), fresh = !!seen && seen.indexOf(id) < 0;
+        el.className = 'pp'; pct(el, PR.props[id], PR.W || W, PR.H || D.H);
+        im.alt = ''; im.decoding = 'async'; im.draggable = false; im.src = 'icons/walk-scene/prop/' + id + '.webp?v=' + PROP_V;
+        mv.appendChild(im); el.appendChild(mv);
+        if (fresh) { el.classList.add('new'); var sp = document.createElement('span'); sp.className = 'tw'; el.appendChild(sp); }
+        else { var tt = (1.95 + j * .1) * k; mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .6); }
+        layFront.appendChild(el); layProps.push({ id: id, el: el, fresh: fresh });
+      });
+      // 나무 전구(12월 계절 — 12/16 가르시아 "거리 나무에 불빛 전구 · 빤짝거리게 저녁과 밤에"). 나무와 같이 흔들리게 나무 칸 안에.
+      //   저녁·밤이 아니면 안 보이니, 낮에 연 날은 '새로 생겼어요'도 미뤄 둠(봤음에 안 넣음)
+      if (tw.props.indexOf('lights') >= 0 && PR.lights && PR.lights.length && /\b(dusk|night|g-dim)\b/.test(hero.className) && !/\bg-dimdawn\b/.test(hero.className)) {
+        var lt = document.createElement('div'), fr = !!seen && seen.indexOf('lights') < 0;
+        lt.className = 'lts' + (fr ? ' new' : '');
+        lt.style.setProperty('--t', (lastTree + .1).toFixed(2) + 's');
+        PR.lights.forEach(function (q, j) {
+          var b = document.createElement('i'), r = 7;
+          pct(b, [q[0] - r, q[1] - r, q[0] + r, q[1] + r], PR.W || W, PR.H || D.H);
+          b.style.setProperty('--bd', (1.6 + (j * 37 % 17) / 10).toFixed(1) + 's');
+          b.style.setProperty('--bo', (-(j * 53 % 29) / 10).toFixed(1) + 's');
+          if (j % 4 === 1) b.className = 'w';
+          lt.appendChild(b);
+        });
+        sway.appendChild(lt); layProps.push({ id: 'lights', el: lt, fresh: fr });
+      }
+    }
     // 빛 — 가로등 머리, 길 끝
     [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
       var el = document.createElement('div'); el.className = 'gl ' + g[0];
@@ -411,9 +471,46 @@
     }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
   }
+  var PROP_V = 6, layProps = [], layTown = null;
+  function townSeen() { try { var v = localStorage.getItem('walson_town_seen'); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
+    var fresh = layProps.filter(function (p) { return p.fresh; });
+    try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
+    if (!fresh.length) return;
+    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, REDUCE ? 0 : i * 420); });
+    if (REDUCE) return;
+    var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
+    b.textContent = '동네에 새로 생겼어요 · ' + fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean).join(', ');
+    setTimeout(function () {
+      hero.appendChild(b); requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
+      setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 3000);
+    }, 500);
+  }
+  var pinged = false;
+  function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
+  // 우리 개는 늘 버튼 아래에서 빼꼼(.up — 12/16 가르시아 "버튼 밑에서 빼꼼이 맞아 · 멀리서 오면 어색해, 걷는 건 배제" — 같은 날 넣은 '길 끝에서 걸어 들어오기'를 뺌).
+  //   처음 한 번(full)은 빼꼼 올라온 뒤에 버튼 반짝 + '○○네 동네가 생겼어요'
+  function dogUp(after) {
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      sceneDog.classList.add('up');
+      if (introMode === 'full' && !REDUCE) setTimeout(function () { btnPing(); born(); }, 1000);
+      if (after) after();
+    }); });
+  }
+  function born() {   // 이 휴대폰에서 처음 숑숑을 본 날 한 번
+    var n = 0; try { n = +(localStorage.getItem('walson_scene_intro') || 0); } catch (e) { n = 0; }
+    if (n > 1 && !/[?&]intro=1\b/.test(location.search)) return;
+    var b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
+    b.textContent = (NAME ? NAME + '네' : '우리') + ' 동네가 생겼어요';
+    hero.appendChild(b);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
+    setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 2800);
+  }
   function layDone() {
     hero.classList.remove('lay-pre', 'lay-go'); hero.classList.add('lay-idle');
-    layState = 'idle'; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950);
+    layState = 'idle';
+    if (introMode === 'full' && SCENE && !REDUCE) setTimeout(btnPing, 2600); else btnPing();   // 처음 한 번은 우리 개가 걸어 들어와 앉은 뒤에(dogUp)
+    setTimeout(townPop, introMode === 'full' && !REDUCE ? 2200 : 250);   // 새로 생긴 동네 소품은 그다음
     introOpen();
   }
   function layStart(n) {
@@ -428,9 +525,11 @@
       layState = 'off'; sceneSet(sceneKind); introOpen();
     };
     var guard = setTimeout(fail, 3500);
-    fetch('icons/walk-scene/lay/lay.json?v=' + LAY_V).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (D) {
-      layBuild(D);
-      var imgs = [].slice.call(layBack.querySelectorAll('img')).concat([].slice.call(layFront.querySelectorAll('img')));
+    var propsJ = fetch('icons/walk-scene/prop/props.json?v=' + PROP_V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });   // 소품을 못 받아도 풍경은 그대로
+    Promise.all([fetch('icons/walk-scene/lay/lay.json?v=' + LAY_V).then(function (r) { if (!r.ok) throw 0; return r.json(); }), propsJ]).then(function (got) {
+      var D = got[0];
+      layBuild(D, got[1]);
+      var imgs = [].slice.call(layBack.querySelectorAll('img')).concat([].slice.call(layFront.querySelectorAll('img:not(.pp img)')));   // 소품 그림은 안 기다림(못 받아도 풍경은 그대로)
       // 같은 주소는 한 번만 기다림
       var seen = {}, wait = imgs.filter(function (im) { if (seen[im.src]) return false; seen[im.src] = 1; return true; }).map(function (im) {
         return (im.decode ? im.decode() : new Promise(function (r, j) { im.onload = r; im.onerror = j; }));
@@ -441,16 +540,18 @@
       if (!LAY_ON) return;
       hero.classList.add('lay-on');
       sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', layName) + ')';
-      if (introMode === 'none') { layState = 'idle'; hero.classList.add('lay-idle'); return; }
+      if (introMode === 'none') { layState = 'idle'; hero.classList.add('lay-idle'); setTimeout(townPop, REDUCE ? 0 : 700); return; }
       try { localStorage.setItem('walson_scene_intro', String(+(localStorage.getItem('walson_scene_intro') || 0) + 1)); sessionStorage.setItem('walson_scene_seen', '1'); } catch (e) { /* 다음에도 */ }
       (function go() {   // 시작 화면(로고)이 걷히기 시작할 때까지
         var sp = document.getElementById('splash');
         if (sp && !sp.classList.contains('is-leaving') && getComputedStyle(sp).display !== 'none') { setTimeout(go, 100); return; }
+        if (sp && !go.late) { go.late = 1; setTimeout(go, 260); return; }   // 12/16 로고가 반쯤 걷힌 뒤 — 길이 펼쳐지는 걸 로고에 가리지 않게
         layState = 'intro';
         layFront.style.setProperty('--zd', (LAY.end + .3).toFixed(2) + 's'); layBack.style.setProperty('--zd', (LAY.end + .3).toFixed(2) + 's');
         requestAnimationFrame(function () { requestAnimationFrame(function () {
           hero.classList.add('lay-go'); hero.classList.remove('lay-pre');
           setTimeout(layDone, (LAY.end + .35) * 1000);
+          if (introMode === 'full') setTimeout(introOpen, Math.max(0, LAY.end - .7) * 1000);   // 12/16 처음 한 번 — 마지막 빛이 켜질 즈음 우리 개가 걸어 들어오기 시작(빈 틈 없이)
         }); });
       })();
     }).catch(function () { clearTimeout(guard); fail(); });
@@ -1319,7 +1420,7 @@
           introGate(function goUp() {
             var sp = document.getElementById('splash');
             if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); }); });
+            dogUp();
           });
         } else {
           var ri2 = sceneDog.querySelector('.wsh-rise > div'); if (ri2) { ri2.innerHTML = ''; ri2.appendChild(o.pic); }
@@ -1420,7 +1521,7 @@
           introGate(function goUp() {
             var sp = document.getElementById('splash');
             if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-            requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); setTimeout(huff, REDUCE ? 0 : 1300); }); });
+            dogUp(function () { setTimeout(huff, REDUCE ? 0 : 1300); });
           });
         });
       });
