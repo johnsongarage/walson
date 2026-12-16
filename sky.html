@@ -1393,9 +1393,9 @@ function start3d(renderer) {
     scene.add(pointsOf(lights));
     // 능선 위 아지트(12/16) — 들어올 때 보는 쪽(남쪽 0°)에서 조금 오른쪽 봉우리에 불 켜진 작은 집. 누르면 아지트로(아래 누르기). 받은 하늘·기록 판 뒤엔 없음
     if (!SHARED && !BGM) {
-      let bi = 0; for (let i = 9; i <= 22; i++) if (tops[i] > tops[bi] || bi < 9) bi = i;   // 13~33° 사이 가장 높은 봉우리
+      let bi = 0; for (let i = 5; i <= 12; i++) if (tops[i] > tops[bi] || bi < 5) bi = i;   // 10~24° 사이 가장 높은 봉우리(12/16 받은 집 그림 — 더 오른쪽이면 휴대폰 화면 끝에 걸려 잘림)
       const a = bi / N * Math.PI * 2, at = new THREE.Vector3(R * 0.965 * Math.sin(a), tops[bi] - 0.6, -R * 0.965 * Math.cos(a));
-      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(2, 2);   // 그림판 512(받은 그림이 오기 전엔 아래 앱 그림을 두 배로)
       const win = (x, y, w, h) => {   // 창 — 둘레로 번지는 따뜻한 빛 + 노란 유리 + 창살
         const gr = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w * 1.9);
         gr.addColorStop(0, 'rgba(255,196,96,.55)'); gr.addColorStop(1, 'rgba(255,196,96,0)'); g.fillStyle = gr; g.fillRect(x - w * 2, y - h * 2, w * 5, h * 5);
@@ -1409,8 +1409,11 @@ function start3d(renderer) {
       win(88, 166, 30, 28); win(142, 166, 30, 28);
       g.fillStyle = '#ffcb6b'; g.fillRect(118, 206, 20, 36); g.fillStyle = 'rgba(255,240,200,.7)'; g.fillRect(120, 208, 6, 32);   // 열린 문 불빛
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+      { const im = new Image();   // 12/16 받은 집 그림(_dev/ridge-house-cut.py) — 오면 앱 그림 대신
+        im.onload = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 512, 512); const w = 400, h = w * im.height / im.width; g.drawImage(im, (512 - w) / 2, 512 - 16 - h, w, h); tex.needsUpdate = true; };
+        im.src = 'icons/night/azhome.webp?v=1'; }
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      sp.center.set(0.5, 14 / 256); sp.position.copy(at); sp.scale.set(24, 24, 1); sp.renderOrder = 2; scene.add(sp);
+      sp.center.set(0.5, 0.075); sp.position.copy(at); sp.scale.set(24, 24, 1); sp.renderOrder = 2; scene.add(sp);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.72, 0.36), transparent: true, opacity: 0.32,
         blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.position.copy(at).add(new THREE.Vector3(0, 6, 0)); glow.scale.set(42, 42, 1); glow.renderOrder = 1; scene.add(glow);
