@@ -107,7 +107,7 @@
       '-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none;}' +
     '.wsh-tip small{display:block;margin-top:2px;font-size:12px;font-weight:500;opacity:.8;}.wsh-tip.on{opacity:1;transform:none;}' +
     '.wsh-wx{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top, 0px));z-index:2;padding:6px;border:0;background:none;font:inherit;cursor:pointer;color:inherit;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;}' +
-    '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
+    '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wxi{width:26px;height:26px;object-fit:contain;margin:-5px 0;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
     '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
     '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
     '.wsh-ask{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:none;}.wsh-ask.on{pointer-events:auto;}' +
@@ -513,7 +513,10 @@
     wxEl.className = 'wsh-wx'; wxEl.hidden = false;
     sceneSet(o.kind);
     wxEl.setAttribute('aria-label', p.n + ' 날씨 ' + o.label + ' ' + o.t + '도');
-    wxEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg><b>' + o.t + '°</b><span>' + o.label + '</span>';
+    // 12/16 받은 카툰 날씨 아이콘(icons/ui) — 밤 맑음·구름 조금은 달
+    var wi = { clear: 'sun', partly: 'suncloud', cloudy: 'cloudy', rain: 'rain', snow: 'snow' }[o.kind];
+    if (sk.dark && (o.kind === 'clear' || o.kind === 'partly')) wi = 'moon';
+    wxEl.innerHTML = (wi ? '<img class="wsh-wxi" src="icons/ui/' + wi + '.webp?v=1" alt="" aria-hidden="true">' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg>') + '<b>' + o.t + '°</b><span>' + o.label + '</span>';
     wxTip.innerHTML = p.n + ' · 체감 ' + o.feel + '°' + (o.pm ? '<br>미세먼지 ' + o.pm : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요<br>자료: 기상청·에어코리아</small><button type="button">동네 바꾸기</button>';
     wxTip.querySelector('button').onclick = function (e) { e.stopPropagation(); W.pick(wxRefresh); };
   }

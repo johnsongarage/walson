@@ -48,6 +48,7 @@
     '.wg-bar{margin:16px 0 4px}.wg-bar .t{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:5px}.wg-bar .t span{color:var(--ink-soft)}' +
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
     '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
+    '.wg-front img.wg-bimg{width:82%;height:62%;object-fit:contain}' +
     '.wg-svg{width:78%;height:58%;display:flex;align-items:center;justify-content:center}.wg-svg svg{width:100%;height:100%}' +
     '.wg-card.rare2 .wg-back-f{box-shadow:0 0 14px rgba(255,214,120,.85),inset 0 0 0 3px rgba(255,214,120,.5)}' +
     '.wg-btn.soft{background:var(--panel);color:var(--ink);font-size:16px}' +
@@ -133,7 +134,7 @@
       c.setAttribute('aria-label', (k + 1) + '번째 카드');
       c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
       var img = c.querySelector('img');
-      if (bn) { var sv = el('div', 'wg-svg'); sv.innerHTML = BONUS_SVG[bn.id] || ''; img.replaceWith(sv); }
+      if (bn) { img.className = 'wg-bimg'; img.src = 'icons/ui/' + bn.id + '.webp?v=1'; img.onerror = function () { var sv = el('div', 'wg-svg'); sv.innerHTML = BONUS_SVG[bn.id] || ''; img.replaceWith(sv); }; }   // 12/16 받은 카툰 덤 카드 그림(못 읽으면 예전 SVG)
       else img.src = (AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1';
       if (rk) c.querySelector('.tg').textContent = RANK[rk];   // 12/11 카툰 원본(도트 그림 없앰)
       c.querySelector('.nm').textContent = it.name;
