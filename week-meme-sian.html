@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 4컷 — 시안</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!-- 주간 4컷(12/16 가르시아 "주간 4컷도 만들어줘" — 산책 끝 짤(walk-meme.js) 다음 단계).
+     한 주(월~일) 산책 기록으로 우리 개가 주인공인 네 칸 만화 한 장: ① 출근(첫 산책) ② 하이라이트(가장 눈에 띈 날) ③ 반전(쉰 날·짧은 날, 없으면 개근)
+     ④ 결론(이번 주 출근 일수·시간 + 우리 개 한마디). 새 그림·AI 없음 — 카툰 견종 몸 자세 컷에 글만. 탓하거나 재촉하는 말은 넣지 않는다.
+     앱에 넣을 자리(제안): 새 주 첫 산책을 저장하면 그날 짤 대신 '지난주 4컷'. 기록은 이 휴대폰에서만 읽고 어디로도 보내지 않는다. -->
+<style>
+  :root { --bg: #f6eedb; --ink: #2c2018; --soft: #6e5a48; --hl: #f2b52f; --line: #e2d3b6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--soft); font-size: 15px; margin: 0 0 16px; line-height: 1.5; }
+  .ctl { background: #fffaf0; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > b { font-size: 14px; min-width: 64px; }
+  input[type=text], select { font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .chip { font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .chip.on { background: var(--hl); border-color: var(--ink); font-weight: 700; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .day { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px; font-size: 13px; text-align: center; }
+  .day b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .day select { width: 100%; font-size: 13px; padding: 4px; margin-top: 3px; }
+  .out { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+  @media (max-width: 760px) { .out { grid-template-columns: 1fr; } }
+  .out canvas { width: 100%; height: auto; display: block; border-radius: 12px; box-shadow: 0 6px 20px rgba(60,40,20,.18); }
+  .out button { margin-top: 10px; width: 100%; font: inherit; font-size: 16px; font-weight: 700; padding: 12px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--hl); cursor: pointer; }
+  .why { background: #fffaf0; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 14px; line-height: 1.6; }
+  .why ol { margin: 6px 0 0; padding-left: 20px; }
+  .note { margin-top: 18px; font-size: 14px; color: var(--soft); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>주간 4컷 — 시안</h1>
+  <p class="lead">한 주 산책 기록으로 우리 개 네 칸 만화 한 장. 출근 → 하이라이트 → 반전 → 결론. 그림은 견종 몸 자세 컷, 글만 바뀌어요.</p>
+  <div class="ctl">
+    <div class="row"><b>우리 개</b><input type="text" id="nm" value="콩이" maxlength="8"><select id="br"></select></div>
+    <div class="row"><b>바탕색</b><span id="pals" class="row"></span></div>
+    <div class="row"><b>한 주</b><span id="presets" class="row"></span><button type="button" class="chip" id="mine">이 휴대폰 지난주 기록</button></div>
+    <div class="days" id="days"></div>
+  </div>
+  <div class="out">
+    <div><canvas id="cv" width="1080" height="1350"></canvas><button type="button" id="save">저장</button></div>
+    <div class="why" id="why"></div>
+  </div>
+  <p class="note">앱에 넣을 자리(제안): 월요일(새 주) 첫 산책을 저장하면 그날 짤 창에서 [지난주 4컷]이 먼저 — 한 주에 한 번. 걸은 날이 하나도 없는 주는 안 만들어요. 탓하거나 재촉하는 말은 넣지 않아요.</p>
+</div>
+<script src="site-config.js?v=21"></script>
+<script>
+(function () {
+  var BREEDS = [['shiba', '시바'], ['maltese', '말티즈'], ['poodle', '푸들'], ['pom', '포메'], ['bichon', '비숑'], ['chihuahua', '치와와'], ['corgi', '코기'], ['jindo', '진돗개'],
+    ['golden', '골든'], ['beagle', '비글'], ['dachs', '닥스'], ['frenchie', '프렌치불독'], ['schnauzer', '슈나우저'], ['shihtzu', '시츄'], ['yorkie', '요크셔'], ['maltipoo', '말티푸'],
+    ['bordercollie', '보더콜리'], ['husky', '허스키'], ['sheltie', '셸티'], ['spitz', '스피츠'], ['cocker', '코카'], ['minpin', '미니핀'], ['greyhound', '그레이하운드'], ['bedlington', '베들링턴'], ['chihuahua_long', '장모 치와와']];
+  var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var $ = function (id) { return document.getElementById(id); };
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; $('br').appendChild(o); });
+  var DOW = ['월', '화', '수', '목', '금', '토', '일'];
+  // 한 주(월요일 12/7 ~ 일요일 12/13 — 시안은 가짜 날짜)
+  var MON = new Date(2026, 11, 7);
+  // 날마다 고르는 꼴 — 산책 기록 값으로 바꿀 수 있는 것만(분·응가·비·친구·공원)
+  var KIND = [['off', '쉼'], ['walk', '산책 30분'], ['short', '짧게 8분'], ['long', '길게 55분'], ['poop2', '응가 2번'], ['rain', '비 오는 날'], ['friend', '친구 만남'], ['park', '공원']];
+  function entry(k, i) {
+    if (k === 'off') return { walk: false };
+    var e = { walk: true, m: 30 + (i * 7) % 12, poop: 1, wx: 'sun', did: {}, park: false };
+    if (k === 'short') e.m = 8; if (k === 'long') e.m = 55; if (k === 'poop2') e.poop = 2;
+    if (k === 'rain') e.wx = 'rain'; if (k === 'friend') e.did.friend = true; if (k === 'park') e.park = true;
+    return e;
+  }
+  var PRESETS = {
+    '꾸준히': ['walk', 'walk', 'poop2', 'long', 'walk', 'off', 'friend'],
+    '띄엄띄엄': ['off', 'walk', 'off', 'rain', 'off', 'off', 'long'],
+    '주말만': ['off', 'off', 'off', 'off', 'off', 'park', 'long'],
+    '개근': ['walk', 'short', 'walk', 'rain', 'walk', 'park', 'long'],
+    '한 번': ['off', 'off', 'off', 'short', 'off', 'off', 'off']
+  };
+  var week = PRESETS['꾸준히'].slice(), real = null;
+  function days() {
+    var box = $('days'); box.textContent = '';
+    week.forEach(function (k, i) {
+      var d = document.createElement('div'); d.className = 'day';
+      var dt = new Date(MON); dt.setDate(dt.getDate() + i);
+      d.innerHTML = '<b>' + DOW[i] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</b>';
+      var s = document.createElement('select');
+      KIND.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (o[0] === k) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { week[i] = s.value; real = null; draw(); });
+      d.appendChild(s); box.appendChild(d);
+    });
+  }
+  Object.keys(PRESETS).forEach(function (n, j) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (j ? '' : ' on'); b.textContent = n;
+    b.addEventListener('click', function () { week = PRESETS[n].slice(); real = null; [].forEach.call($('presets').children, function (q) { q.classList.toggle('on', q === b); }); days(); draw(); });
+    $('presets').appendChild(b);
+  });
+  // 이 휴대폰 지난주(월~일) 산책 기록 — 읽기만
+  $('mine').addEventListener('click', function () {
+    var ws = []; try { ws = JSON.parse(localStorage.getItem('petwalk_walks') || '[]'); } catch (e) { ws = []; }
+    var t = new Date(); t.setHours(0, 0, 0, 0); var mon = new Date(t); mon.setDate(t.getDate() - (t.getDay() + 6) % 7 - 7);
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(mon); d.setDate(mon.getDate() + i);
+      var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var day = ws.filter(function (w) { return w && w.date === key; });
+      if (!day.length) { out.push({ walk: false, date: d }); continue; }
+      var e = { walk: true, m: 0, poop: 0, wx: '', did: {}, park: false, date: d };
+      day.forEach(function (w) {
+        e.m += Math.round(Number(w.durationMin) || 0); e.poop = Math.min(2, e.poop + (Number(w.poop) > 0 ? Number(w.poop) : 0));
+        if (w.weather === 'rain' || w.weather === 'snow') e.wx = w.weather; if (w.where === 'park') e.park = true;
+        (Array.isArray(w.did) ? w.did : []).forEach(function (k) { e.did[k] = true; });
+      });
+      out.push(e);
+    }
+    real = out; MON.setTime(mon.getTime());
+    if (!out.some(function (e) { return e.walk; })) alert('이 휴대폰엔 지난주 산책 기록이 없어요.');
+    draw();
+  });
+
+  // ── 말 ──
+  function jong(s) { var c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
+  function ga(n) { return n + (jong(n) ? '이가' : '가'); }
+  function nun(n) { return n + (jong(n) ? '이는' : '는'); }
+  function seedOf(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function pick(arr, s) { return arr[(s >>> 0) % arr.length]; }
+  function dayName(i) { return DOW[i] + '요일'; }
+
+  // 네 칸 고르기 — 칸마다 { cut, cap(아래 설명), say(말풍선, 없으면 없음), tag }
+  function plan(es, name) {
+    var n = name || '우리 개', on = [], s = seedOf(n + es.map(function (e) { return e.walk ? e.m : 0; }).join(','));
+    es.forEach(function (e, i) { if (e.walk) on.push(i); });
+    if (!on.length) return null;
+    var total = on.reduce(function (a, i) { return a + es[i].m; }, 0), poop = on.reduce(function (a, i) { return a + es[i].poop; }, 0);
+    // ① 출근
+    var f = on[0], p1;
+    if (f === 0) p1 = { cut: 'stand', cap: '월요일. ' + n + ' 출근 완료.', say: pick(['월요병? 그게 뭐야?', '오늘부터 열심히!', '바깥 냄새 출근 도장 꾹!'], s) };
+    else p1 = { cut: 'stand', cap: dayName(f) + '. 드디어 첫 출근.', say: pick(['기다리다 목 빠지는 줄!', '이제 나가는 거지? 진짜지?', '현관 앞에서 대기 중이었어.'], s) };
+    // ② 하이라이트 — 응가 2번 > 비 > 친구 > 가장 긴 날 > 공원 > 그냥 가장 긴 날
+    var hl = null;
+    on.forEach(function (i) { var e = es[i]; if (!hl && e.poop >= 2) hl = { i: i, cut: 'poop', cap: dayName(i) + ', 응가 2건 처리.', say: '이번 주 실적 1등 날!' }; });
+    on.forEach(function (i) { var e = es[i]; if (!hl && (e.wx === 'rain' || e.wx === 'snow')) hl = { i: i, cut: 'growl', cap: dayName(i) + ', ' + (e.wx === 'rain' ? '빗속' : '눈 속') + ' 산책 강행.', say: e.wx === 'rain' ? '털 다 젖었는데 신났어!' : '눈 밟는 소리 최고야!' }; });
+    on.forEach(function (i) { var e = es[i]; if (!hl && e.did.friend) hl = { i: i, cut: 'bow', cap: dayName(i) + ', 동네 친구와 비공개 회동.', say: '엉덩이 냄새로 근황 교환 완료.' }; });
+    var lg = on.slice().sort(function (a, b) { return es[b].m - es[a].m; })[0];
+    if (!hl && es[lg].m >= 45) hl = { i: lg, cut: 'lie', cap: dayName(lg) + ', ' + es[lg].m + '분 장거리.', say: '다리가 기분 좋게 묵직해~' };
+    on.forEach(function (i) { if (!hl && es[i].park) hl = { i: i, cut: 'beg', cap: dayName(i) + ', 공원 현장 출장.', say: '공원 냄새는 급이 달라!' }; });
+    if (!hl) hl = { i: lg, cut: 'sniff', cap: dayName(lg) + ', 이번 주 최장 ' + es[lg].m + '분.', say: '전봇대 전수 조사 끝!' };
+    if (on.length === 1 && hl.i === f) hl = { i: f, cut: 'sniff', cap: '그날 냄새 조사 ' + es[f].m + '분.', say: '한 번이라도 꽉 채웠어!' };
+    // ③ 반전 — 쉰 날이 이어진 곳(가장 긴 쉼) 또는 짧은 날, 다 걸었으면 개근
+    var off = [], run = [], best = [];
+    es.forEach(function (e, i) { if (!e.walk) run.push(i); else { if (run.length > best.length) best = run; run = []; } off.push(!e.walk); });
+    if (run.length > best.length) best = run;
+    var p3, short = on.filter(function (i) { return es[i].m < 12; })[0];
+    if (on.length === 7) p3 = { cut: 'beg', cap: '반전 없음. 7일 개근.', say: '개근상은 간식으로 줘!' };
+    else if (best.length >= 2) p3 = { cut: 'lie', cap: DOW[best[0]] + '~' + DOW[best[best.length - 1]] + ', ' + best.length + '일 휴무.', say: pick(['창밖 구경도 일이야.', '푹 쉬었으니 충전 완료!', '낮잠 업무에 집중했어.'], s >>> 2) };
+    else if (short != null) p3 = { cut: 'growl', cap: dayName(short) + ', ' + es[short].m + '분 만에 귀가.', say: '짧아도 바깥 공기는 맡았어!' };
+    else if (best.length === 1) p3 = { cut: 'lie', cap: dayName(best[0]) + '은 휴무.', say: '하루 쉬어 가는 것도 일정이야.' };
+    else p3 = { cut: 'sniff', cap: '특이 사항 없음.', say: '평화로운 한 주였어.' };
+    // ④ 결론
+    var g = on.length >= 6 ? '이번 주 MVP' : on.length >= 4 ? '성실 사원' : on.length >= 2 ? '할 건 하는 개' : '한 번이 어디야';
+    var p4 = { cut: 'beg', cap: '이번 주 ' + on.length + '일 · ' + total + '분' + (poop ? ' · 응가 ' + poop + '건' : ''),
+      say: pick(on.length >= 4 ? ['다음 주도 같이 걷자!', '이 정도면 간식 인상이지?', '우리 팀 최고야!'] : ['다음 주에도 냄새 맡으러 가자!', '같이 나가는 게 제일 좋아!', '다음 주도 기다릴게!'], s >>> 4), tag: g };
+    return { n: n, panels: [p1, hl, p3, p4], on: on.length, total: total, grade: g };
+  }
+
+  // ── 그림 ──
+  var IMG = {};
+  function img(src) {
+    if (IMG[src]) return IMG[src];
+    var p = new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+    return (IMG[src] = p);
+  }
+  function dogImg(br, cut) { return img('icons/soft/' + br + '/pose9/' + cut + '.webp').then(function (im) { return im || img('icons/soft/dex/' + br + '.webp'); }); }
+  function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+  function wrap(x, t, maxW) { var w = String(t || '').split(' '), out = [], cur = ''; w.forEach(function (s) { var tr = cur ? cur + ' ' + s : s; if (x.measureText(tr).width > maxW && cur) { out.push(cur); cur = s; } else cur = tr; }); if (cur) out.push(cur); return out; }
+  var PALS = [
+    { n: '크림', bg: '#f6eedb', deep: '#7a4b2c', paper: '#fffaf0', tint: ['#fde9c2', '#f9dccf', '#e3ecd5', '#dbe6f2'] },
+    { n: '민트', bg: '#dcefe3', deep: '#2f6f5a', paper: '#fbfffc', tint: ['#eaf6ee', '#fff3d6', '#e6eef8', '#f8e5ea'] },
+    { n: '핑크', bg: '#f8e0e6', deep: '#a3466a', paper: '#fffafb', tint: ['#fdeef2', '#fff3d6', '#e7f2ea', '#e6eef8'] },
+    { n: '하늘', bg: '#dbe9f7', deep: '#3b5f99', paper: '#fbfdff', tint: ['#edf3fb', '#fff3d6', '#e7f2ea', '#f8e5ea'] }
+  ];
+  var PAL = PALS[0];
+  PALS.forEach(function (p, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (i ? '' : ' on'); b.textContent = p.n; b.style.boxShadow = 'inset 0 0 0 999px ' + p.bg + '88';
+    b.addEventListener('click', function () { PAL = p; [].forEach.call($('pals').children, function (q) { q.classList.toggle('on', q === b); }); draw(); });
+    $('pals').appendChild(b);
+  });
+  var W = 1080, H = 1350;
+  function panel(x, P, k, X, Y, PW, PH, im) {
+    x.save(); rr(x, X, Y, PW, PH, 22); x.fillStyle = PAL.tint[k]; x.fill(); x.clip();
+    // 강아지
+    if (im) {
+      var capH = 112, k2 = Math.min((PW - 40) / im.width, (PH - capH - 70) / im.height), w = im.width * k2, h = im.height * k2;
+      var cx = X + PW / 2, by = Y + PH - capH - 8;
+      x.fillStyle = 'rgba(60,40,20,.13)'; x.beginPath(); x.ellipse(cx, by - 4, w * 0.36, 12, 0, 0, Math.PI * 2); x.fill();
+      x.drawImage(im, cx - w / 2, by - h, w, h);
+    }
+    // 말풍선(위)
+    if (P.say) {
+      x.font = '800 28px Pretendard, sans-serif'; var L = wrap(x, P.say, PW - 90).slice(0, 2), bw = Math.min(PW - 40, Math.max.apply(null, L.map(function (l) { return x.measureText(l).width; })) + 40), bh = L.length * 36 + 22;
+      var bx = X + PW - 20 - bw, byy = Y + (P.tag ? 74 : 18);
+      x.fillStyle = '#fff'; rr(x, bx, byy, bw, bh, 18); x.fill(); x.strokeStyle = '#2c2018'; x.lineWidth = 3; x.stroke();
+      x.beginPath(); x.moveTo(bx + bw * 0.35, byy + bh - 1); x.lineTo(bx + bw * 0.3, byy + bh + 18); x.lineTo(bx + bw * 0.46, byy + bh - 1); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(bx + bw * 0.35, byy + bh); x.lineTo(bx + bw * 0.3, byy + bh + 18); x.lineTo(bx + bw * 0.46, byy + bh); x.stroke();
+      x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.textBaseline = 'top'; L.forEach(function (l, i) { x.fillText(l, bx + 20, byy + 12 + i * 36); });
+    }
+    // 아래 설명 띠
+    x.fillStyle = PAL.paper; x.fillRect(X, Y + PH - 112, PW, 112);
+    x.strokeStyle = '#2c2018'; x.lineWidth = 3; x.beginPath(); x.moveTo(X, Y + PH - 112); x.lineTo(X + PW, Y + PH - 112); x.stroke();
+    x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '800 30px Pretendard, sans-serif';
+    var C = wrap(x, P.cap, PW - 40).slice(0, 2); C.forEach(function (l, i) { x.fillText(l, X + 20, Y + PH - 56 + (i - (C.length - 1) / 2) * 38); });
+    x.restore();
+    // 칸 번호·테
+    x.strokeStyle = '#2c2018'; x.lineWidth = 5; rr(x, X, Y, PW, PH, 22); x.stroke();
+    x.fillStyle = '#2c2018'; rr(x, X + 14, Y + 14, 48, 48, 12); x.fill();
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 30px Pretendard, sans-serif'; x.fillText(String(k + 1), X + 38, Y + 39);
+    if (P.tag) { x.font = '900 26px Pretendard, sans-serif'; var tw = x.measureText(P.tag).width + 28; x.fillStyle = '#c0392b'; rr(x, X + 72, Y + 16, tw, 44, 22); x.fill(); x.fillStyle = '#fff'; x.fillText(P.tag, X + 72 + tw / 2, Y + 39); }
+  }
+  var tick = 0;
+  function draw() {
+    var my = ++tick, es = real || week.map(entry), pl = plan(es, $('nm').value.trim()), c = $('cv'), x = c.getContext('2d'), br = $('br').value;
+    x.fillStyle = PAL.bg; x.fillRect(0, 0, W, H);
+    if (!pl) { x.fillStyle = '#6e5a48'; x.font = '700 36px Pretendard, sans-serif'; x.textAlign = 'center'; x.fillText('걸은 날이 없는 주는 안 만들어요', W / 2, H / 2); $('why').textContent = ''; return; }
+    var sun = new Date(MON); sun.setDate(sun.getDate() + 6);
+    Promise.all(pl.panels.map(function (P) { return dogImg(br, P.cut); })).then(function (ims) {
+      if (my !== tick) return;
+      x.fillStyle = PAL.bg; x.fillRect(0, 0, W, H);
+      // 제목
+      x.fillStyle = PAL.deep; rr(x, 40, 34, W - 80, 104, 24); x.fill();
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 48px Pretendard, sans-serif'; x.fillText(pl.n + '의 한 주', 74, 86);
+      x.textAlign = 'right'; x.font = '700 28px Pretendard, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
+      x.fillText((MON.getMonth() + 1) + '/' + MON.getDate() + ' ~ ' + (sun.getMonth() + 1) + '/' + sun.getDate(), W - 74, 70);
+      // 요일 점 일곱
+      for (var i = 0; i < 7; i++) { var on = es[i] && es[i].walk, dx = W - 74 - (6 - i) * 34 - 12; x.beginPath(); x.arc(dx, 108, 11, 0, Math.PI * 2); x.fillStyle = on ? '#f2b52f' : 'rgba(255,255,255,.3)'; x.fill(); }
+      var G = 22, PW = (W - 80 - G) / 2, PH = (H - 170 - 130 - G) / 2;
+      pl.panels.forEach(function (P, k) { panel(x, P, k, 40 + (k % 2) * (PW + G), 162 + Math.floor(k / 2) * (PH + G), PW, PH, ims[k]); });
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillStyle = '#2c2018'; x.font = '900 40px Pretendard, sans-serif'; x.fillText(BR.name, W / 2, H - 70);
+      x.fillStyle = '#6e5a48'; x.font = '700 28px Pretendard, sans-serif'; x.fillText(BR.tagline, W / 2, H - 30);
+    });
+    $('why').innerHTML = '<b>이번 주 칸 고른 까닭</b><ol>' +
+      '<li>출근 — 첫 산책 요일(월요일이면 "출근 완료", 아니면 "드디어 첫 출근")</li>' +
+      '<li>하이라이트 — 응가 2번 → 비·눈 → 친구 → 45분 넘게 → 공원 → 가장 긴 날 차례로 먼저 맞는 날</li>' +
+      '<li>반전 — 7일 다 걸으면 개근, 아니면 이어서 쉰 날이 가장 긴 곳 → 10분 안 짧은 날 → 하루 쉼</li>' +
+      '<li>결론 — 이번 주 ' + pl.on + '일 · ' + pl.total + '분, 딱지 "' + pl.grade + '"(6일 MVP · 4일 성실 사원 · 2일 할 건 하는 개 · 1일 한 번이 어디야)</li></ol>';
+  }
+  $('save').addEventListener('click', function () { $('cv').toBlob(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'walson-week.png'; a.click(); }, 'image/png'); });
+  ['nm', 'br'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  days(); draw();
+  if (document.fonts) document.fonts.ready.then(draw);
+})();
+</script>
+</body>
+</html>

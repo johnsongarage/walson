@@ -11,6 +11,8 @@
   var WHERE = [['town', '동네'], ['park', '공원'], ['far', '그 밖']];
   var WX = [['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
   var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  // 12/16 가르시아 "9개로" — 톡톡 판은 칩 아홉: '느긋하게 걸었어요'·'쉬었다 왔어요'는 '짧게 다녀왔어요'와 겹쳐 뺌(이미 고른 기록이면 보임, 기록 고치기 판엔 그대로)
+  var TOK_DID = ['new', 'friend', 'run'];
   var css = document.createElement('style');
   css.textContent =
     '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
@@ -29,6 +31,7 @@
     '.we-ch{display:flex;flex-wrap:wrap;gap:6px}' +
     '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
     '.we-tok{gap:7px}.we-tok button{min-height:46px;padding:9px 15px;font-size:16px}.we-tok button.lead{font-weight:800}' +
+    '.we-tok button{display:inline-flex;align-items:center;gap:6px;padding-left:10px}.we-ti{width:24px;height:24px;object-fit:contain;flex:none;opacity:.78;transition:opacity .15s,transform .15s}.we-tok button[aria-pressed="true"] .we-ti{opacity:1;transform:scale(1.12)}' +
     '.we-lead{font-size:14px;color:rgba(230,224,255,.72);margin:16px 0 8px;font-weight:600}' +
     '.we-ch.sm{margin-top:8px}.we-ch.sm button{min-height:34px;padding:5px 11px;font-size:14px;font-weight:600}' +
     '.we-ch button[aria-pressed="true"]{background:rgba(255,211,138,.2);border-color:rgba(255,211,138,.85);color:#fff3dc}' +
@@ -182,6 +185,13 @@
     try { if (localStorage.getItem(MORE_KEY) === '1') return true; } catch (e) { /* 그냥 접어 둠 */ }
     return !!(ed.line && String(ed.line).trim());   // 12/15 있었던 일은 톡톡 판으로 나와서 한 줄만 봄
   }
+  // 12/16 받은 카툰 아이콘(icons/ui — _dev/ui-icons-cut.py) — 톡톡 칩 글 왼쪽에 작게
+  var TOK_ICON = { poop: 'poop', nopoop: 'nopoop', full: 'sniff', short: 'short', park: 'park', 'did:new': 'newroad', 'did:friend': 'friend', 'did:run': 'run', 'did:slow': 'slow', 'did:rest': 'rest' };
+  var WX_ICON = { clear: 'sun', partly: 'suncloud', cloudy: 'cloudy', rain: 'rain', snow: 'snow' };
+  function tokIcon(k, a) {
+    var n = k === 'wx' ? (WX_ICON[a.weather] || 'suncloud') : TOK_ICON[k];
+    return n ? '<img class="we-ti" src="icons/ui/' + n + '.webp?v=1" alt="" aria-hidden="true">' : '';
+  }
   function paintLight(who, a, w, after, P) {
     // 12/15 톡톡 판(가르시아 "산책 후 입력 한 번에 개편" → 시안 walk-input-sian.html A → "이모지 없이 텍스트로") — 질문 없이 있었던 것만 누름.
     //   저장 값은 그대로: 응가 poop(누를 때마다 1번 → 2번 이상 → 끔) · 응가 안 함 poop 0 · 실컷 킁킁 feel enough·sniff 5 · 짧게 feel short ·
@@ -194,9 +204,9 @@
       ['short', '짧게 다녀왔어요', a.feel === 'short'],
       ['park', '공원에 갔어요', a.where === 'park'],
       ['wx', wn ? '하늘 ' + wn : '하늘은?', !!wn]
-    ].concat(DID.map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
+    ].concat(DID.filter(function (d) { return TOK_DID.indexOf(d[0]) >= 0 || a.did.indexOf(d[0]) >= 0; }).map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
     $('we-body').innerHTML = who +
-      '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
       (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>' : '') +
       (more ? '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'

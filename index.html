@@ -403,7 +403,7 @@
 <link rel="stylesheet" href="splash.css?v=3">
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <script src="store.js?v=4"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=43"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=44"></script>
 <script src="site-config.js?v=21"></script>
 <script src="cloud-backup.js?v=25" defer></script>
 <script src="account.js?v=5" defer></script>
@@ -507,7 +507,7 @@
 
   <!-- ⑦ 접는 칸 셋(11/30 가르시아 "그거는 일단 산책 탭에 달아" — [기록]에서 옮김) — 제목 줄만, 펼친 건 칸마다 이 휴대폰에 기억 -->
   <section class="panel folds" id="folds" hidden>
-    <!-- 꾸준함 도장판(2026-11-15): 최근 8주. 시간만 잰 산책도 센다(5분 이상) -->
+    <!-- 꾸준함 도장판(2026-11-15): 지금 판 + 최근 8판(12/16 — 주가 아니라 걸은 날 7칸마다). 시간만 잰 산책도 센다(5분 이상) -->
     <details class="fold" data-fold="steady" id="steady-wrap" data-drawer="today-folds">
       <summary><b>꾸준함 도장판</b></summary>
       <div class="fold-body">
@@ -561,22 +561,22 @@
 <script src="walk-photos.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
-<script src="reward-rules.js?v=22"></script>
-<script src="showrooms-data.js?v=11"></script>
-<script src="azit-room.js?v=96"></script>
+<script src="reward-rules.js?v=27"></script>
+<script src="showrooms-data.js?v=12"></script>
+<script src="azit-room.js?v=103"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
 <script src="dog-constellation.js?v=13"></script>
-<script src="walk-stars.js?v=44"></script>
+<script src="walk-stars.js?v=45"></script>
 <script src="receipt-info.js?v=1"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="device.js?v=1"></script>
-<script src="save-image.js?v=5"></script>
-<script src="star-card.js?v=11"></script>
+<script src="save-image.js?v=6"></script>
+<script src="star-card.js?v=12"></script>
 <script src="canvas-view.js?v=1"></script>
-<script src="steady-stamp.js?v=7"></script>
+<script src="steady-stamp.js?v=8"></script>
 <script src="hint-hand.js?v=2"></script>
 <script src="backup.js?v=20"></script>
 <script>
@@ -921,12 +921,13 @@
     return name + (batchim ? '이가' : '가') + ' 산책을 기다리고 있어요';
   }
 
-  // ── ③ 이번 주 7칸(월~일) — 오늘 이미 걸었으면 "이번 주 n일째", 아직이면 "오늘 나가면 n일째"(어제 요약 대신 오늘 할 것) ──
+  // ── ③ 이번 주 7칸(월~일) — 걸은 날이 있으면 "이번 주 n일 걸었어요", 없으면 칸만(12/16 — 재촉 문구 뺌) ──
   document.getElementById('wk').innerHTML = ['월', '화', '수', '목', '금', '토', '일'].map(function (d, k) {
     return '<span class="' + (tw.walked[k] ? 'on' : '') + (k === tw.todayIndex ? ' today' : '') + '"><i>' + (tw.walked[k] ? PAW : '') + '</i>' + (k === tw.todayIndex ? '오늘' : d) + '</span>';
   }).join('');
   var wkSum = document.getElementById('wk-sum');   // 12/09 — 이번 주 한 줄(걸은 날 수만, 도장 셈은 rewards·꾸준함 그대로)
-  wkSum.innerHTML = tw.days ? '이번 주 <b>' + tw.days + '일</b> 걸었어요' : '이번 주 첫 산책을 기다려요';
+  wkSum.innerHTML = tw.days ? '이번 주 <b>' + tw.days + '일</b> 걸었어요' : '';   // 12/16 가르시아 "안 하면 잃는 구조는 막는다" — 안 걸은 주엔 재촉 문구 없이 칸만
+  wkSum.hidden = !tw.days;
 
   // ── ④ 다음 갈 곳 한 줄 — [동네] 미션(발도장 장소를 순서대로). 다 모았으면 안 보인다 ──
   var mission = RR.currentMission ? RR.currentMission(pa) : null;
@@ -1089,9 +1090,10 @@
     try { if (localStorage.getItem(k) === '1') el.open = true; } catch (e) { /* 접힌 채로 */ }
     el.addEventListener('toggle', function () { try { localStorage.setItem(k, el.open ? '1' : '0'); } catch (e) { /* 이번만 */ } });
   });
-  // 꾸준함 도장판(최근 8주) — 계산은 reward-rules.js steady, 모양은 steady-stamp.js
+  // 꾸준함 도장판 — 지금 판(걸은 날 7칸) + 최근 8판. 12/16부터 주마다 새로 시작하지 않고 걸은 날이 쌓인다. 계산은 reward-rules.js steady, 모양은 steady-stamp.js
   var st = (R && R.steady) ? R.steady(walks) : null;
   if (st && window.SteadyStamp) {
+    $('steady-board').appendChild(SteadyStamp.week(st, { compact: true }));
     $('steady-board').appendChild(SteadyStamp.board(st, 8));
     $('steady-count').textContent = st.total ? '모두 ' + st.total + '개' : '';   // 3·5·7일 나눈 수는 판에 도장으로 보인다(11/29)
   } else $('steady-wrap').hidden = true;
@@ -1304,6 +1306,6 @@ window.addEventListener('load', function () {
 <!-- 12/12 [산책] 탭 하늘(walk-sky-home.js) — 하늘이 탭 전체, 아래 칸들은 "O월 기록" 서랍으로. ?wsh=0이면 예전 모습 · 12/14 야외 풍경(?scene=0이면 하늘) -->
 <script src="walk-weather.js?v=3"></script>
 <script src="paw-stars.js?v=2"></script>
-<script src="walk-sky-home.js?v=77"></script>
+<script src="walk-sky-home.js?v=92"></script>
 </body>
 </html>

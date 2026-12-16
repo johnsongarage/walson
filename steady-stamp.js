@@ -47,12 +47,13 @@
     return s;
   }
 
-  // 이번 주(월~일) 산책한 날 + 이번 주 도장 + 한 줄 설명. info = RewardRules.steady(walks)
-  // opts.justGot: 방금 이 산책으로 단계가 올랐으면 true(끝 화면)
+  // 지금 도장판(걸은 날 7칸) + 그 판 도장 + 한 줄 설명. info = RewardRules.steady(walks)
+  // 12/16 가르시아 "안 하면 잃는 구조는 막는다": 주마다 새로 시작하던 판 → 걸은 날이 쌓이는 판(주가 바뀌어도 그대로). "○일 더 걸으면" 같은 재촉 문구는 뺌
+  // opts.justGot: 방금 이 산책으로 도장을 받았으면 true(끝 화면)
   function week(info, opts) {
     style();
     opts = opts || {};
-    var t = info.thisWeek;
+    var t = info.card;
     var box = document.createElement('div');
     var row = document.createElement('div');
     row.className = 'ss-row';
@@ -60,13 +61,13 @@
     days.className = 'ss-days';
     t.walked.forEach(function (w, i) {
       var d = document.createElement('div');
-      d.className = 'ss-day' + (w ? ' is-walked' : '') + (i === t.todayIndex ? ' is-today' : '');
+      d.className = 'ss-day' + (w ? ' is-walked' : '') + (i === t.days - 1 ? ' is-today' : '');
       var dot = document.createElement('div');
       dot.className = 'ss-dot';
       if (w) dot.innerHTML = PAW;
       var lbl = document.createElement('div');
       lbl.className = 'ss-lbl';
-      lbl.textContent = i === t.todayIndex ? '오늘' : DAY_NAMES[i];
+      lbl.textContent = String(i + 1);
       d.appendChild(dot);
       d.appendChild(lbl);
       days.appendChild(d);
@@ -76,10 +77,11 @@
     box.appendChild(row);
     var sum = document.createElement('p');
     sum.className = 'ss-sum';
-    var lead = opts.justGot ? '방금 이번 주 <b>' + LEVEL_NAME[t.level] + ' 도장</b>을 받았어요! ' : '';
-    if (t.level === 3) sum.innerHTML = lead || '이번 주 <b>7일 도장</b> — 매일 걸었어요.';
-    else if (t.level) sum.innerHTML = (lead || '이번 주 <b>' + LEVEL_NAME[t.level] + ' 도장</b>을 받았어요. ') + t.left + '일 더 걸으면 ' + t.next + '일 도장';
-    else sum.innerHTML = '이번 주 ' + t.days + '일 걸었어요 · ' + t.left + '일 더 걸으면 <b>3일 도장</b>';
+    var head = t.n > 1 ? t.n + '번째 도장판' : '도장판';
+    if (opts.justGot && t.level) sum.innerHTML = '방금 <b>' + LEVEL_NAME[t.level] + ' 도장</b>을 받았어요!' + (t.level === 3 ? ' 판을 다 채웠어요.' : '');
+    else if (opts.justGot && !t.days) sum.innerHTML = '방금 판을 다 채웠어요! 다음 걸음부터 새 판이에요.';
+    else if (t.level === 3) sum.innerHTML = head + ' <b>7칸</b>을 다 채웠어요.';
+    else sum.innerHTML = head + ' <b>' + t.days + '칸</b>' + (t.level ? ' · ' + LEVEL_NAME[t.level] + ' 도장' : '') + (info.total ? ' · 모은 도장 ' + info.total + '개' : '');
     box.appendChild(sum);
     if (!opts.compact) {   // 산책 끝 화면은 글을 줄인다(2026-11-18 "텍스트가 너무 많아") — 안내는 [오늘]·주민증에서
       var note = document.createElement('p');
@@ -90,27 +92,22 @@
     return box;
   }
 
-  // 최근 n주 도장판(오래된 주 → 이번 주). [카드] 화면용
+  // 최근 n판 도장(오래된 판 → 지금 판). 12/16부터 주가 아니라 판(걸은 날 7칸)마다 — 빈 칸은 앞에 채워 n칸
   function board(info, n) {
     style();
     n = n || 8;
-    var byStart = {};
-    info.weeks.forEach(function (w) { byStart[w.start] = w; });
-    var p = info.thisWeek.start.split('-');
-    var mon = new Date(+p[0], +p[1] - 1, +p[2]);
+    var list = (info.cards || info.weeks || []).slice(-n);
     var wrap = document.createElement('div');
     wrap.className = 'ss-board';
-    for (var i = n - 1; i >= 0; i--) {
-      var d = new Date(mon);
-      d.setDate(mon.getDate() - i * 7);
-      var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-      var w = byStart[key];
+    for (var i = 0; i < n; i++) {
+      var w = list[i - (n - list.length)] || null, last = w && w === list[list.length - 1];
       var col = document.createElement('div');
       col.className = 'ss-week';
-      col.title = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 주 · ' + (w ? w.days : 0) + '일 산책';
+      var md = w && w.start ? (+w.start.slice(5, 7)) + '/' + (+w.start.slice(8, 10)) : '';
+      col.title = w ? (md ? md + '부터 · ' : '') + w.days + '칸' : '';
       col.appendChild(stampEl(w ? w.level : 0, 'small'));
       var lbl = document.createElement('div');
-      lbl.textContent = i === 0 ? '이번 주' : (d.getMonth() + 1) + '/' + d.getDate();
+      lbl.textContent = last ? '지금 판' : md;
       col.appendChild(lbl);
       if (!(w && w.level)) col.firstChild.textContent = '';
       wrap.appendChild(col);

@@ -25,13 +25,14 @@
     return '안 되면 ' + where + ' → "' + (ios ? '외부 브라우저에서 열기' : '외부 브라우저로 열기') + '"로 열어 저장해 주세요';
   }
   // 휴대폰이면 공유 창, 아니면(또는 공유가 안 되면) 내려받기. 공유 창에서 오류가 나면 내려받기로.
-  function blob(b, fileName) {
+  // text(있으면): 공유 창에 같이 보낼 글(받은 사람이 들어올 주소 — 공유 종류마다 다른 카톡 미리보기, 12/16). 저장만 할 땐 안 씀.
+  function blob(b, fileName, text) {
     if (!b) return;
     if (inApp()) { var fr = new FileReader(); fr.onload = function () { hold(fr.result, true); }; fr.readAsDataURL(b); return; }
     var file = null;
     try { file = new File([b], fileName, { type: b.type || 'image/png' }); } catch (e) { file = null; }
     if (isMobile() && file && WalsonDevice.canShare({ files: [file] })) {
-      WalsonDevice.share({ files: [file] }).catch(function (err) {
+      WalsonDevice.share(text ? { files: [file], text: text } : { files: [file] }).catch(function (err) {
         if (err && err.name === 'AbortError') return;   // 사용자가 닫음
         download(b, fileName);
       });
@@ -39,9 +40,9 @@
     }
     download(b, fileName);
   }
-  function canvas(c, fileName) {
+  function canvas(c, fileName, text) {
     if (inApp()) { hold(c.toDataURL('image/png'), true); return; }
-    c.toBlob(function (b) { blob(b, fileName); }, 'image/png');
+    c.toBlob(function (b) { blob(b, fileName, text); }, 'image/png');
   }
   // 버튼 글자: 휴대폰 "저장·공유", PC "이미지 저장"
   function label() { return isMobile() ? '저장·공유' : '이미지 저장'; }

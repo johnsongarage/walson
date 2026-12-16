@@ -3,31 +3,36 @@
 window.WALSON_SHOP = {
   "furn": {
     "counter": {
-      "i": 19,
-      "j": 42.3,
+      "i": 18.7,
+      "j": 44.9,
       "w": 151
     },
     "rope": {
-      "i": 7.9,
-      "j": 64,
+      "i": 6.8,
+      "j": 64.4,
       "w": 60
     },
     "beans": {
-      "i": 92.6,
-      "j": 42.5,
+      "i": 88.6,
+      "j": 43.1,
       "w": 26
     }
   },
   "top": {
-    "callbell": {
-      "i": 52,
-      "j": 42,
-      "w": 9
-    },
     "coffee": {
-      "i": 26.6,
-      "j": 37.9,
-      "w": 37.3
+      "i": 23.4,
+      "j": 38.2,
+      "w": 27.8
+    },
+    "pos": {
+      "i": 45,
+      "j": 39,
+      "w": 28
+    },
+    "callbell": {
+      "i": 48.8,
+      "j": 38.8,
+      "w": 9
     }
   },
   "board": {
@@ -41,8 +46,8 @@ window.WALSON_SHOP = {
     "sz": 24
   },
   "bar": [
-    33,
-    20
+    27,
+    23
   ],
   "slot": [
     [
@@ -68,8 +73,8 @@ window.WALSON_SHOP = {
       238
     ],
     "door": [
-      101.7,
-      204.4
+      60,
+      232
     ]
   },
   "room": {
@@ -77,84 +82,79 @@ window.WALSON_SHOP = {
       "record_player": 2,
       "table_small": 1.6,
       "scroll_dogslife": 1.55,
-      "neon_chihuahua": 1.5
+      "neon_chihuahua": 1.2
     },
     "pos": {
       "card0": {
         "wall": "R",
-        "u": 68.7,
-        "h": 49.7
+        "u": 88.7,
+        "h": 72.7
       },
       "card1": {
         "wall": "R",
-        "u": 79.5,
-        "h": 79
+        "u": 81.7,
+        "h": 92.7
       },
       "plant": {
-        "i": 11.9,
-        "j": 39.6
+        "i": 7.9,
+        "j": 40.6
       },
       "shelf": {
         "wall": "L",
+        "u": 47,
+        "h": 66
+      },
+      "keyhook": {
+        "wall": "L",
         "u": 46,
-        "h": 45.5
+        "h": 45
       },
-      "garland": {
-        "corner": 1
+      "cafe_cup": {
+        "shelf": 41
       },
-      "palframe": {
-        "wall": "R",
-        "u": 69.3,
-        "h": 78.3
+      "treat_jar": {
+        "shelf": 40
       },
       "neon_chihuahua": {
         "wall": "L",
-        "u": 18,
-        "h": 69.5
-      },
-      "daisy": {
-        "i": 3.4,
-        "j": 40.8
-      },
-      "cactus": {
-        "i": 82.7,
-        "j": 42.4
+        "u": 16,
+        "h": 64.5
       },
       "hanging_plant": {
         "wall": "L",
-        "u": 51.5,
-        "h": 115
+        "u": 4,
+        "h": 113.5
       },
       "frame_dog": {
-        "wall": "R",
-        "u": 78.7,
-        "h": 53.2
+        "wall": "L",
+        "u": 35.2,
+        "h": 90.2
       },
       "kitchen_chef": {
-        "i": 44.9,
-        "j": 12.7
+        "i": 40,
+        "j": 12
       },
       "hood_chef": {
         "wall": "R",
-        "u": 43.8,
-        "h": 57.3
+        "u": 41,
+        "h": 57
       },
-      "record_player": {
-        "i": 89.6,
-        "j": 12.9
+      "table_small": {
+        "i": 91.2,
+        "j": 22.7
+      },
+      "coffee_cup": {
+        "shelf": 42
       }
     },
     "theme": "night",
     "turn": {
       "sign_snack": "L"
     },
-    "floor": {
-      "m": "carpet",
-      "h": 89,
-      "t": 0.3
-    },
+    "floor": null,
     "kit": {
-      "L:0,3": "door"
+      "L:0,3": "door",
+      "R:2,0": "big"
     }
   }
 };

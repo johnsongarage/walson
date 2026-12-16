@@ -363,14 +363,7 @@
       for (var s2 = 0; s2 <= 10; s2++) pl.push(crc(q0, q1, q2, q3, s2 / 10));
       paths.push(pl);
     }
-    // 눈 = 가장 가까운 윤곽 별과 곧게
-    //   상반신: 눈 = 코와 곧게(코가 없으면 가장 가까운 윤곽 별) · 코 혼자면 가장 가까운 윤곽 별
-    var nearO = function (q) { var be = 0, bd2 = 1e18; for (var jj = 0; jj < K; jj++) { var dd = Math.hypot(pts[jj][0] - q[0], pts[jj][1] - q[1]); if (dd < bd2) { bd2 = dd; be = jj; } } return be; };
-    var noseJ = src.nose ? K : -1;
-    for (j = K; j < K + nIn; j++) {
-      if (j === noseJ) { if (nIn === 1) { edges.push([j, nearO(pts[j])]); paths.push(null); } continue; }
-      edges.push([j, noseJ >= 0 ? noseJ : nearO(pts[j])]); paths.push(null);
-    }
+    // 12/16 가르시아 "별자리에 눈코 연결하는 선은 빼줘 · 임시로 별자리 테두리만 잇는 선으로": 눈·코 별은 별로만 두고 잇지 않는다(예전: 눈 → 코 또는 가장 가까운 윤곽 별과 곧게)
     // added = 더한 별의 윤곽 번호(시안 [점 편집]이 보여 주고 고침) · cen = 당기는 한가운데 · src = 잰 값(시안이 그림 자리로 바꿀 때)
     return { id: id, pts: pts, names: names, edges: edges, paths: paths, added: added.map(function (ci) { return k.indexOf(ci); }), cen: [cx, cy], src: src };
   }
