@@ -334,15 +334,12 @@
     color: #fff; font: inherit; font-size: 26px; cursor: pointer; }
   .pv .nav.l { left: 8px; } .pv .nav.r { right: 8px; }
   .bgmode .top, .bgmode .side, .bgmode .dock, .bgmode #pick, .bgmode .toast, .bgmode .fx, .bgmode .fnav, .bgmode .fbot, .bgmode .fsum { display: none !important; }
-  /* 12/15 아지트로 돌아가기 — 하늘을 끝까지 올려다본 채 더 당겨 내리면 위에서 내 방이 살짝 내려오고, 누르면 아지트로 */
-  .azpeek { position: fixed; left: 0; right: 0; top: 0; z-index: 40; height: 190px; transform: translateY(calc(-100% + var(--pull, 0px)));
-    background: #f6eedb center 62% / cover no-repeat; border-bottom: 2px solid hsla(48, 100%, 85%, .7); border-radius: 0 0 26px 26px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .45); cursor: pointer; -webkit-tap-highlight-color: transparent; visibility: hidden; }
-  .azpeek.on { visibility: visible; }
-  .azpeek.ease { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .azpeek span { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; white-space: nowrap;
-    background: rgba(20, 26, 58, .82); color: #fff4cf; font-size: 15px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
-  .bgmode .azpeek { display: none !important; }
+  /* 12/16 아지트로 돌아가기(가르시아 "윗부분 말고 아래쪽 산등성이 어딘가에 불 들어온 아지트를 조그맣게") — 3D 하늘 능선 위 작은 집(start3d 언덕 블록)이 길.
+     이 링크는 화면 읽기·키보드용으로만 남김(보이지 않음, 초점이 오면 보임) */
+  .azpeek { position: fixed; left: 12px; bottom: 12px; z-index: 40; padding: 8px 14px; border-radius: 999px; background: rgba(20, 26, 58, .9); color: #fff4cf;
+    font-size: 15px; font-weight: 700; text-decoration: none; clip-path: inset(50%); }
+  .azpeek:focus-visible { clip-path: none; }
+  .bgmode .azpeek, .shared .azpeek { display: none !important; }
 </style>
 </head>
 <body>
@@ -358,7 +355,7 @@
   <!-- Iris(기억의 별) 문은 12/05 피드백 "추모 앱처럼 느껴진다"로 출시판에서 뺌 — 그림·창(night-extras.js openPlanet memory)은 남겨 둠 -->
 </nav>
 <div class="pick" id="pick" role="status" hidden></div>
-<a class="azpeek" id="azpeek" href="azit.html" aria-label="아지트로 돌아가기"><span>⌃ 아지트로 돌아가기</span></a>
+<a class="azpeek" id="azpeek" href="azit.html">아지트로 돌아가기</a>
 <!-- 별 하나(11/30 다시 짬) — 그 별로 다가가면 동그란 빛덩어리가 바탕에 깔리고, 그 위에 그날 기록(한 문장 · 지그재그 사진 · 아래 작은 숫자) -->
 <div class="fdim" id="fdim"></div>
 <section class="frec" id="frec" aria-label="그날 산책 기록" hidden>
@@ -503,7 +500,7 @@ try { localStorage.removeItem(VIEW_KEY); } catch (e) { /* 그대로 */ }
 if (SHARED) {
   view = '3d';
   $('dock').hidden = true; $('side').hidden = true; $('back').hidden = true; $('theirs').hidden = false;
-  document.querySelector('.seg').hidden = true;
+  document.querySelector('.seg').hidden = true; $('azpeek').hidden = true;
 }
 // 뒤로 — 앱 안에서 왔으면 온 곳으로(산책 끝·[기록]·[산책]), 바깥에서 바로 열었으면 [산책]
 $('back').addEventListener('click', (e) => {
@@ -1280,42 +1277,12 @@ function start3d(renderer) {
   controls.autoRotate = false; controls.autoRotateSpeed = 0.3;
   controls.update();
   window.__skyCtl = controls;   // 시험용
-  // ── 12/15 아지트로 돌아가기(가르시아 "별자리를 밑으로 내리면 아지트가 살짝 보이고 누를 수 있게") ──
-  //   손가락을 내리면 하늘을 올려다본다 — 끝(maxPolarAngle)에 닿은 뒤에도 더 내리면 그만큼 위에서 내 방(아지트가 담아 둔 walson_sky_room)이 내려온다.
-  //   PEEK_OPEN 넘게 당기고 떼면 방이 걸린 채 4초 머물고(누르면 아지트로), 덜 당기면 도로 올라감. 아지트에서 처음 온 날은 한 번 살짝 내려와 보여 줌
-  {
-    const pk = $('azpeek'), PEEK_OPEN = 70, PEEK_SHOW = 118;
-    let pull = 0, lastY = null, holdT = 0;
-    try { const im = sessionStorage.getItem('walson_sky_room'); pk.style.backgroundImage = 'url(' + (im || 'icons/first-star/room_open.webp') + ')'; } catch (e) { pk.style.backgroundImage = 'url(icons/first-star/room_open.webp)'; }
-    const fromAzit = (() => { try { return new URL(document.referrer).pathname.endsWith('/azit.html'); } catch (e) { return false; } })();
-    const setPull = (v, ease) => { pk.classList.toggle('ease', !!ease); pk.classList.toggle('on', v > 0); pk.style.setProperty('--pull', Math.round(v) + 'px'); };
-    const hide = () => { clearTimeout(holdT); setPull(0, true); setTimeout(() => { if (!pull) pk.classList.remove('on'); }, 460); };
-    const blocked = () => SHARED || BGM || focus || view !== '3d';
-    canvas.addEventListener('pointerdown', (e) => { lastY = e.clientY; clearTimeout(holdT); });
-    canvas.addEventListener('pointermove', (e) => {
-      if (lastY == null || touches.size > 1 || blocked()) { lastY = e.clientY; return; }
-      const dy = e.clientY - lastY; lastY = e.clientY;
-      const atTop = controls.getPolarAngle() >= controls.maxPolarAngle - 0.01;
-      if (dy > 0 && (atTop || pull > 0)) pull = Math.min(190, pull + dy * 0.7);
-      else if (dy < 0 && pull > 0) pull = Math.max(0, pull + dy);
-      else return;
-      setPull(pull, false);
-    });
-    const up = () => {
-      lastY = null; if (!pull) return;
-      if (pull >= PEEK_OPEN) { pull = PEEK_SHOW; setPull(pull, true); holdT = setTimeout(() => { pull = 0; hide(); }, 4000); }
-      else { pull = 0; hide(); }
-    };
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-    pk.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (fromAzit && history.length > 1) history.back(); else location.href = 'azit.html';
-    });
-    if (fromAzit && !SHARED && !BGM) {
-      let seen = false; try { seen = localStorage.getItem('walson_azpeek_hint') === '1'; localStorage.setItem('walson_azpeek_hint', '1'); } catch (e) { seen = true; }
-      if (!seen && !REDUCE) setTimeout(() => { if (pull || blocked()) return; setPull(56, true); setTimeout(() => { if (pull) return; hide(); }, 1500); }, 2600);
-    }
-  }
+  // ── 아지트로 돌아가기 ── 12/15엔 하늘을 끝까지 올려다본 채 더 당기면 위에서 방이 내려왔다 → 12/16 가르시아 "윗부분 말고 아래쪽에, 불 들어온 아지트를
+  //   조그맣게, 산등성이 어딘가에"로 능선 위 작은 집(아래 언덕 블록 home)을 누르면 아지트로. 아지트에서 왔으면 뒤로(보던 방 그대로)
+  const fromAzit = (() => { try { return new URL(document.referrer).pathname.endsWith('/azit.html'); } catch (e) { return false; } })();
+  const goAzit = () => { if (fromAzit && history.length > 1) history.back(); else location.href = 'azit.html'; };
+  $('azpeek').addEventListener('click', (e) => { e.preventDefault(); goAzit(); });
+  let home = null;   // 능선 위 아지트 { sp: 집, glow: 창 불빛, t0: 처음 반짝임 }
 
   const mats = [], PR = renderer.getPixelRatio();
   function starMat() {
@@ -1412,10 +1379,11 @@ function start3d(renderer) {
   // 언덕(지평선 둘레) + 먼 집 불빛
   {
     const N = 180, R = 220, pos = [], idx = [], lights = [];
+    const tops = [];
     for (let i = 0; i <= N; i++) {
       const a = i / N * Math.PI * 2;
       const hd = 1.6 + (Math.sin(a * 3 + 1.3) * 0.5 + 0.5) * 4.5 + (Math.sin(a * 8 + 0.4) * 0.5 + 0.5) * 1.8 + r0() * 0.5;
-      const top = Math.tan(THREE.MathUtils.degToRad(hd)) * R;
+      const top = Math.tan(THREE.MathUtils.degToRad(hd)) * R; tops.push(top);
       pos.push(R * Math.sin(a), top, -R * Math.cos(a), R * Math.sin(a), -90, -R * Math.cos(a));
       if (r0() < 0.12) lights.push({ p: new THREE.Vector3(R * 0.98 * Math.sin(a), top - 2 - r0() * 5, -R * 0.98 * Math.cos(a)), size: 2.2 + r0() * 1.6, phase: r0() * 6, col: [1, 0.78, 0.45], bright: 0.85 });
     }
@@ -1423,6 +1391,34 @@ function start3d(renderer) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
     scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x070619, side: THREE.DoubleSide })));
     scene.add(pointsOf(lights));
+    // 능선 위 아지트(12/16) — 들어올 때 보는 쪽(남쪽 0°)에서 조금 오른쪽 봉우리에 불 켜진 작은 집. 누르면 아지트로(아래 누르기). 받은 하늘·기록 판 뒤엔 없음
+    if (!SHARED && !BGM) {
+      let bi = 0; for (let i = 9; i <= 22; i++) if (tops[i] > tops[bi] || bi < 9) bi = i;   // 13~33° 사이 가장 높은 봉우리
+      const a = bi / N * Math.PI * 2, at = new THREE.Vector3(R * 0.965 * Math.sin(a), tops[bi] - 0.6, -R * 0.965 * Math.cos(a));
+      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+      const win = (x, y, w, h) => {   // 창 — 둘레로 번지는 따뜻한 빛 + 노란 유리 + 창살
+        const gr = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w * 1.9);
+        gr.addColorStop(0, 'rgba(255,196,96,.55)'); gr.addColorStop(1, 'rgba(255,196,96,0)'); g.fillStyle = gr; g.fillRect(x - w * 2, y - h * 2, w * 5, h * 5);
+        g.fillStyle = '#ffd77e'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,248,214,.9)'; g.fillRect(x + 2, y + 2, w / 2 - 3, h / 2 - 3);
+        g.fillStyle = '#16123a'; g.fillRect(x + w / 2 - 1.5, y, 3, h); g.fillRect(x, y + h / 2 - 1.5, w, 3);
+      };
+      g.fillStyle = '#100d2c'; g.fillRect(156, 92, 16, 46);                                  // 굴뚝
+      g.beginPath(); g.moveTo(58, 150); g.lineTo(128, 86); g.lineTo(198, 150); g.closePath(); g.fillStyle = '#17133d'; g.fill();   // 지붕
+      g.strokeStyle = 'rgba(255,226,168,.42)'; g.lineWidth = 3; g.beginPath(); g.moveTo(62, 148); g.lineTo(128, 88); g.lineTo(194, 148); g.stroke();   // 달빛 받은 지붕 선
+      g.fillStyle = '#100d2c'; g.fillRect(74, 146, 108, 96);                                 // 벽
+      win(88, 166, 30, 28); win(142, 166, 30, 28);
+      g.fillStyle = '#ffcb6b'; g.fillRect(118, 206, 20, 36); g.fillStyle = 'rgba(255,240,200,.7)'; g.fillRect(120, 208, 6, 32);   // 열린 문 불빛
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.center.set(0.5, 14 / 256); sp.position.copy(at); sp.scale.set(17, 17, 1); sp.renderOrder = 2; scene.add(sp);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.72, 0.36), transparent: true, opacity: 0.32,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.position.copy(at).add(new THREE.Vector3(0, 4.2, 0)); glow.scale.set(30, 30, 1); glow.renderOrder = 1; scene.add(glow);
+      // 아지트에서 처음 온 날은 창 불빛이 세 번 크게 반짝(예전 '살짝 내려와 보여 주기' 대신)
+      let t0 = 0;
+      if (fromAzit && !REDUCE) { try { if (localStorage.getItem('walson_azhome_hint') !== '1') { localStorage.setItem('walson_azhome_hint', '1'); t0 = performance.now() + 2200; } } catch (e) { /* 이번만 */ } }
+      home = { sp, glow, t0, at: at.clone().add(new THREE.Vector3(0, 6, 0)) };
+    }
   }
 
   // 달마다 별자리(sky.html과 같음) — 그날 별에 고리를 걸려고 점 자리(P)를 남겨 둔다
@@ -2056,6 +2052,10 @@ function start3d(renderer) {
     if (pinched || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
     downAt = null;
     if (!focus && hitUfo(e.clientX, e.clientY)) { ufo.flee = performance.now(); return; }   // 술래잡기 — UFO를 누르면 휙 도망
+    if (!focus && home) {   // 능선 위 아지트를 누르면 아지트로(집 둘레 34px)
+      const rc0 = canvas.getBoundingClientRect(), hv = home.at.clone().project(camera);
+      if (hv.z <= 1 && Math.hypot((hv.x * 0.5 + 0.5) * rc0.width + rc0.left - e.clientX, (-hv.y * 0.5 + 0.5) * rc0.height + rc0.top - e.clientY) < 34) { goAzit(); return; }
+    }
     const rc = canvas.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
     // 별 하나를 보는 중 — 다른 빛나는 별을 누르면 그 별로, 빈 하늘이면 닫기
     if (focus) { const h = starAt(x, y, rc, 30); if (h) focusOn(h.i, h.e.s, { at: h.e.p }); else unfocus(); return; }
@@ -2163,6 +2163,12 @@ function start3d(renderer) {
       if (peekAt && thumbs.length) { const pp = (performance.now() - peekAt) / PEEK_MS; if (pp >= 1) peekAt = 0; else if (pp > 0 && !focus) op = Math.max(op, 0.85 * Math.sin(Math.PI * pp)); }
       if (op > 0 && !thumbsAsked) loadThumbs();
       thumbs.forEach((sp) => { sp.visible = op > 0.01; sp.material.opacity = op * (sp.userData.faint || 1); }); }
+    if (home) {   // 창 불빛 — 천천히 숨 쉬듯, 처음 온 날은 세 번 크게
+      let k = REDUCE ? 0 : 0.5 + 0.5 * Math.sin(t / 1400);
+      if (home.t0) { const q = (t - home.t0) / 2400; if (q >= 1) home.t0 = 0; else if (q > 0) k = Math.max(k, 1.8 * Math.pow(Math.sin(Math.PI * q * 3), 2)); }
+      home.glow.material.opacity = 0.26 + 0.14 * k; const gs = 28 + 6 * k; home.glow.scale.set(gs, gs, 1);
+      home.sp.visible = home.glow.visible = !focus;
+    }
     if (!BGM) { updateShoot(t); updateChase(t); }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
