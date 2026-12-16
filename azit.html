@@ -1277,13 +1277,13 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=22"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=11"></script>
+<script src="showrooms-data.js?v=12"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=13"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=96"></script>
+<script src="azit-room.js?v=97"></script>
 <script src="walk-gift.js?v=12"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -4528,7 +4528,9 @@
     if (window.WalsonDevice && WalsonDevice.vibrate) WalsonDevice.vibrate(20, { onlyAfterTap: true });
     var d = VAC.d; stopAct(d);
     d.act = { id: id, kind: 'bark', say: pick(BARK), fx: null, on: false, seat: null, len: 1e6 };
-    VAC.nextT = 0; vacTick(nowSec(), 0); kick();
+    VAC.nextT = 0;
+    if (mineRoom(VAC)) { d.act.say = MINE_SAY; vacSay(d, MINE_SAY); VAC.sayT = nowSec() + 3; }   // 12/16 살림왕 집사네 — 켜자마자 "내꺼야!" 외치며 달려감
+    vacTick(nowSec(), 0); kick();
   }
   function vacStop() {
     var v = VAC; VAC = null; if (!v) return;
@@ -4546,9 +4548,13 @@
   function vacSay(d, text) { showReact(d, text); setTimeout(function () { if (reactDog === d && $('react').textContent === text) hideReact(); }, 2200); }
   var RIDE_SAY = ['부릉부릉~ 출발!', '잡았다! 이제 내 거야', '오른쪽으로! 아니 왼쪽!', '집사, 나 운전한다~', '청소는 내가 감독할게'];
   var RIDE_END = ['재밌었다!', '또 태워 줘!', '어지러워…'];
+  // 12/16 가르시아 "살림왕 집사네에 로봇 청소기를 놀러 온 강아지가 최우선으로 올라타는 걸로 — 내꺼야를 외치면서":
+  // 그 집에선 로봇을 켜면 놀러 간 우리 개가 기다리지 않고(RIDE_AT 없이) 곧장 달려가 올라타고, 쫓을 때·올라탈 때 "내꺼야!"
+  var MINE_ROOM = 'home', MINE_SAY = '내꺼야!';
+  function mineRoom(v) { return v && v.robot && view <= -2 && (AZ.SHOWROOMS[-2 - view] || {}).id === MINE_ROOM; }
   function rideStart(v, d, now) {
     v.rode = true;
-    d.act = { id: v.id, kind: 'ride', say: pick(RIDE_SAY), fx: null, on: true, t0: now, seat: null, len: 1e6, from: { i: d.i, j: d.j } };
+    d.act = { id: v.id, kind: 'ride', say: mineRoom(v) ? MINE_SAY : pick(RIDE_SAY), fx: null, on: true, t0: now, seat: null, len: 1e6, from: { i: d.i, j: d.j } };
     vacSay(d, d.act.say); v.sayT = now + 14 + Math.random() * 6; kick();
   }
   function robotDeck() { var im = pic('house_robot'); return im ? im.height * ROBOT_DECK : 9; }
@@ -4558,17 +4564,45 @@
     var ni = a.from.i + (ti - a.from.i) * u, nj = a.from.j + (tj - a.from.j) * u;
     var px = P(d.i, d.j).x, nx = P(ni, nj).x; if (Math.abs(nx - px) > 0.05) d.flip = nx < px;
     d.i = d.ti = ni; d.j = d.tj = nj; d.v = 0;
-    if (u >= 1 && now >= v.sayT) { v.sayT = now + 14 + Math.random() * 6; vacSay(d, pick(RIDE_SAY)); }
+    if (u >= 1 && now >= v.sayT) { v.sayT = now + 14 + Math.random() * 6; vacSay(d, mineRoom(v) && Math.random() < 0.5 ? MINE_SAY : pick(RIDE_SAY)); }
   }
-  function vacRoam() {   // 로봇이 갈 빈 바닥 한 곳(소품 칸 아님 · 벽에서 조금 떨어져)
-    var G = navBuild(), FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJ : 96, R = VAC.R;
-    for (var n = 0; n < 30; n++) {
+  function vacRoam() {   // 로봇이 갈 빈 바닥 한 곳(소품 칸 아님 · 벽에서 조금 떨어져 · 되도록 카펫 아닌 곳)
+    var G = vacGrid(), FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJ : 96, R = VAC.R, soft = null;
+    for (var n = 0; n < 40; n++) {
       var q = { i: 8 + Math.random() * (FI - 16), j: 8 + Math.random() * (FJ - 16) };
       if (Math.hypot(q.i - R.i, q.j - R.j) < 18) continue;
-      if (G) { var c = navCell(G, q.i, q.j); if (G.b[c[0] * G.nj + c[1]]) continue; }
+      if (G) { var c = navCell(G, q.i, q.j), k = c[0] * G.nj + c[1]; if (G.base.b[k]) continue; if (G.b[k]) { soft = soft || q; continue; } }
       R.ti = q.i; R.tj = q.j; return;
     }
+    if (soft) { R.ti = soft.i; R.tj = soft.j; return; }   // 바닥이 다 카펫이면 카펫 위라도
     R.ti = VAC.home.i; R.tj = VAC.home.j;
+  }
+  // 12/16 가르시아 "로봇 청소기가 되도록이면 카펫 피해 다니게" — 로봇 길 칸 = 보통 길 칸(소품) + 카펫 칸(러그·피크닉 매트 그림 · 바닥 구역 카펫).
+  // 카펫을 돌아 못 가면(카펫 너머로만 갈 수 있으면) 보통 길로 넘어감(navPath의 G.base). 현관 매트·배변판은 카펫으로 치지 않음
+  var CARPET_IDS = ['rug', 'house_rug', 'mat'], vacGridC = null;
+  function vacGrid() {
+    var G = navBuild(); if (!G || !cur) return null;
+    var rugs = itemsOf(cur, 'decal').filter(function (it) { return CARPET_IDS.indexOf(it.id) >= 0; }),
+      zs = KIT && KIT.zones ? KIT.zones.filter(function (z) { return z.m === 'carpet'; }) : [];
+    if (!rugs.length && !zs.length) return null;
+    var key = G.key + '#' + rugs.map(function (it) { var p = posOf(cur, it); return it.id + '@' + Math.round(p.i) + ',' + Math.round(p.j) + (mirrorOf(cur, it) ? 'M' : ''); }).join('|') + '#' + JSON.stringify(zs);
+    if (vacGridC && vacGridC.key === key && vacGridC.base === G) return vacGridC;
+    var box = rugs.map(function (it) {
+      var m = navMask(it.spr, mirrorOf(cur, it)), p = posOf(cur, it); if (!m) return null;
+      var q = P(p.i, p.j); return { m: m, x0: Math.round(q.x - m.w / 2), y0: Math.round(q.y - m.h / 2) };   // 깔개는 그림 가운데가 자리
+    }).filter(Boolean);
+    var b = new Uint8Array(G.b);
+    for (var ci = 0; ci < G.ni; ci++) for (var cj = 0; cj < G.nj; cj++) {
+      var k = ci * G.nj + cj; if (b[k]) continue;
+      var fi = (ci + 0.5) * NAV_C, fj = (cj + 0.5) * NAV_C;
+      if (zs.some(function (z) { return KIT && fi >= z.i0 * KIT.C && fi <= z.i1 * KIT.C && fj >= z.j0 * KIT.C && fj <= z.j1 * KIT.C; })) { b[k] = 1; continue; }
+      var f = P(fi, fj);
+      for (var n = 0; n < box.length; n++) {
+        var o = box[n], x = Math.round(f.x - o.x0), y = Math.round(f.y - o.y0);
+        if (x >= 0 && y >= 0 && x < o.m.w && y < o.m.h && o.m.on[y * o.m.w + x]) { b[k] = 1; break; }
+      }
+    }
+    return (vacGridC = { key: key, ni: G.ni, nj: G.nj, b: b, base: G });
   }
   function vacTick(now, dt) {
     var v = VAC; if (!v) return;
@@ -4577,14 +4611,15 @@
     if (v.robot) {
       var R = v.R;
       if (!v.back && t > ROBOT_LEN) { v.back = true; R.ti = v.home.i; R.tj = v.home.j; }
-      var wp = navStep(R) || { i: R.ti, j: R.tj }, di = wp.i - R.i, dj = wp.j - R.j, dist = Math.hypot(di, dj), sp = ROBOT_V * (dt || 0);
+      var wp = navStep(R, vacGrid()) || { i: R.ti, j: R.tj }, di = wp.i - R.i, dj = wp.j - R.j, dist = Math.hypot(di, dj), sp = ROBOT_V * (dt || 0);
       if (dist > 0.3) { var k = Math.min(1, sp / dist); R.i += di * k; R.j += dj * k; }
       else if (Math.hypot(R.ti - R.i, R.tj - R.j) < 0.5) { if (v.back) { v.at = { i: v.home.i, j: v.home.j }; vacStop(); return; } vacRoam(); }
       v.at = { i: R.i, j: R.j };
     } else if (t > VAC_LEN) { vacStop(); return; }
     if (v.robot && d.act && d.act.kind === 'ride') { rideTick(v, d, now); return; }   // 12/14 로봇 위에 탄 동안
     if (!d.act || d.act.kind !== 'bark') return;   // 우리 개를 다른 데로 데려갔으면(바닥 톡 등) 청소기만 돌고 개는 그대로
-    if (v.robot && !v.back && !v.rode && t > RIDE_AT && d.act.on && Math.hypot(d.i - v.at.i, d.j - v.at.j) < VAC_GAP + 5) { rideStart(v, d, now); return; }   // 쫓다가 폴짝 올라탐
+    var mine = mineRoom(v);
+    if (v.robot && !v.back && !v.rode && (mine || t > RIDE_AT) && (mine || d.act.on) && Math.hypot(d.i - v.at.i, d.j - v.at.j) < VAC_GAP + 5) { rideStart(v, d, now); return; }   // 쫓다가 폴짝 올라탐(살림왕 집사네는 닿자마자)   // 쫓다가 폴짝 올라탐
     var vx = v.at ? P(v.at.i, v.at.j).x : null;
     if (now >= v.nextT) {   // 0.4초마다 쫓아갈 자리 — 청소기 옆 VAC_GAP 칸(지금 있는 쪽)
       v.nextT = now + 0.4;
@@ -9877,8 +9912,8 @@
     for (var k = 0; k <= n; k++) { var t = n ? k / n : 0, i = Math.round(a[0] + (b[0] - a[0]) * t), j = Math.round(a[1] + (b[1] - a[1]) * t); if (G.b[i * G.nj + j]) return false; }
     return true;
   }
-  function navPath(d) {   // 갈 곳까지 꺾는 점들(바닥 점) — 곧게 가도 되면 []
-    var G = navBuild(); if (!G) return [];
+  function navPath(d, G) {   // 갈 곳까지 꺾는 점들(바닥 점) — 곧게 가도 되면 []
+    G = G || navBuild(); if (!G) return [];
     var s0 = navCell(G, d.i, d.j), t0 = navCell(G, d.ti, d.tj), s = navNear(G, s0), t = navNear(G, t0), out = [];
     if (!s || !t) return [];
     var mid = function (c) { return { i: (c[0] + 0.5) * NAV_C, j: (c[1] + 0.5) * NAV_C }; };
@@ -9902,17 +9937,17 @@
         var g2 = gS[k] + (a && b ? 1.414 : 1); if (g2 < gS[n2]) { gS[n2] = g2; from[n2] = k; open.push(n2); }
       }
     }
-    if (!found) return out;   // 막혀서 못 감 — 곧게(가다가 멈추지 않게)
+    if (!found) return G.base ? navPath(d, G.base) : out;   // 막혀서 못 감 — 곧게(가다가 멈추지 않게). 로봇 길(카펫 막음)이면 카펫을 지나는 보통 길로
     var cells = []; for (var c = tk; c !== -1; c = from[c]) cells.unshift([Math.floor(c / G.nj), c % G.nj]);
     var at = cells[0];   // 보이는 데까지 곧게 펴기
     for (var x = 1; x < cells.length; x++) if (!navSee(G, at, cells[x])) { at = cells[x - 1]; out.push(mid(at)); }
     if (t[0] !== t0[0] || t[1] !== t0[1]) out.push(mid(t));
     return out;
   }
-  function navStep(d) {   // 지금 향할 점 — 갈 곳이 바뀌면 길을 새로
+  function navStep(d, G) {   // 지금 향할 점 — 갈 곳이 바뀌면 길을 새로(G = 다른 길 칸 — 로봇 청소기는 카펫도 막힌 칸)
     if (SHOP) return null;
-    var key = Math.round(d.ti * 4) + ',' + Math.round(d.tj * 4);
-    if (d.navKey !== key) { d.navKey = key; d.nav = navPath(d); }
+    var key = Math.round(d.ti * 4) + ',' + Math.round(d.tj * 4) + (G ? '|' + G.key : '');
+    if (d.navKey !== key) { d.navKey = key; d.nav = navPath(d, G); }
     while (d.nav && d.nav.length) { var w = d.nav[0], di = w.i - d.i, dj = w.j - d.j; if (di * di + dj * dj > 2.2) return w; d.nav.shift(); }
     return null;
   }
@@ -11616,7 +11651,7 @@
     //   → [내 방으로 돌아가기] · 20초면 저절로(마지막 3초 "이제 ○○의 집도 꾸며볼까요?"). 소품은 나중에 와서 만져 보니 둘러보기만
     function house() {
       function roomOf(id) { var k = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === id && k < 0) k = i; }); return k; }
-      var pk = roomOf('pink'), nk = roomOf('night');
+      var pk = roomOf('home'), nk = roomOf('night');   // 12/16 말랑 젤리 하우스를 집 구경에서 빼며 첫 집은 살림왕 집사네로
       if (pk < 0) { at(300, function () { run('cer'); }); return; }
       try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
       ensureLayer(); blockOn(true);

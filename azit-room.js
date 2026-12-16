@@ -728,28 +728,7 @@
   }
   var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
   var SHOWROOMS = [
-    { id: 'pink', name: '말랑 젤리 하우스', owner: '왈슨', dog: 'chihuahua', theme: 'pink', acc: 'crown', level: 3,
-      line: '산책 30번이면 이렇게 돼요',   // 등급·꾸준함 — 선반 위 트로피·소파 옆 깃발, 왼쪽 벽엔 우리 개 사진·단짝·등급 액자, 창 위 가랜드
-      dogs: { host: [42, 36], guest: [60, 32] },
-      pos: roomPos(['garland', 'frame', 'card0', 'photo', 'card1', 'palframe', 'rug', 'trophy', 'flag', 'bed', 'bowl', 'bone', 'plant', 'house', 'ball', 'carrot'],
-        { flag: { i: 86, j: 4 } }) },
-    { id: 'night', name: '밤마실 멍라운지', owner: '왈슨', dog: 'chihuahua', theme: 'night', acc: 'cap', level: 2,
-      line: '꾸준히 걸으면 이렇게 돼요',   // 꾸준함 — 창가 방석 옆 스탠드 조명·러그, 오늘의 한 장 게시판, 키링 걸이
-      dogs: { host: [36, 40], guest: [60, 36] },   // 러그 앞뒤로 나란히(창가 방석·스탠드가 가려지지 않게)
-      pos: roomPos(['garland', 'frame', 'shelf', 'keyhook', 'photo', 'rug', 'trophy', 'lamp', 'plant', 'bed', 'bowl', 'basket', 'ball'],
-        { bed: { i: 66, j: 14 }, lamp: { i: 86, j: 8 } }) },
-    { id: 'picnic', name: '돗자리 피크닉 방', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
-      line: '오래 걷는 산책을 모으면 이렇게 돼요',   // 11/24 전국판 — 예전 "공원 발도장을 모으면"   // 공원 — 피크닉 매트에 바구니·공·당근, 벽엔 엽서, 응가 봉투 걸이
-      dogs: { host: [34, 30], guest: [46, 24] },   // 매트 뒤에(앞쪽 매트 위 바구니·공이 가려지지 않게)
-      pos: roomPos(['garland', 'card0', 'card1', 'photo', 'poopbag', 'palframe', 'mat', 'house', 'bowl', 'bone', 'basket', 'ball', 'carrot', 'plant'],
-        { mat: { i: 56, j: 58 }, basket: { i: 52, j: 66 }, ball: { i: 64, j: 62 }, carrot: { i: 60, j: 52 }, bone: { i: 72, j: 50 } }) },
-    // 11/23 밤 새 소품을 보여 주는 두 채 — 붕어빵 포장마차·네온·풍선·말풍선(B급), 생활용품(살림)
-    { id: 'meme', name: '아무말 대잔치 방', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 2,
-      line: '웃긴 소품을 모으면 이렇게 돼요',   // 족자·말풍선·네온, 창가 붕어빵 포장마차, 팻말·대자보, 노즈워크 매트·삑삑이
-      dogs: { host: [46, 36], guest: [58, 44] },
-      pos: roomPos(['garland', 'scroll_dogslife', 'bubble_visited', 'neon_chihuahua', 'bubble_interior', 'balloons', 'cart_bungeoppang',
-        'trophy_poop', 'sign_snack', 'toy_chicken', 'cone_barricade', 'cafe_cup', 'nosework_mat', 'board_refuse'],
-        { balloons: { i: 6, j: 8 }, cart_bungeoppang: { i: 66, j: 14 }, trophy_poop: { shelf: 0 } }) },
+    // 12/16 가르시아 "살림왕 집사네 2번째, 발디딜틈없는방 3번째, 그다음이 밤마실 · 나머지 두 개는 제거" — 말랑 젤리 하우스·돗자리 피크닉 방 뺌
     { id: 'home', name: '살림왕 집사네', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
       line: '꾸준히 걸으면 살림이 늘어요',   // 리드줄 걸이·봉투 디스펜서·우비 옷걸이(문 쪽), 소파 옆 계단, 사료통·간식 통·밥그릇
       dogs: { host: [34, 32], guest: [46, 28] },
@@ -763,13 +742,28 @@
       pos: roomPos(['frame_dog', 'frame_gold', 'daisy', 'cactus', 'frame', 'bonsai', 'hanging_plant', 'trophy', 'banner',
         'house', 'plant', 'cushion_yellow', 'bowl', 'food_box', 'feeder_blue', 'water_bowl', 'basket', 'basket_wicker',
         'cushion_blue', 'cushion_pink', 'bone', 'rope', 'ball_tennis', 'ball_watermelon', 'ball_spiky', 'ball_pastel', 'rug'],
-        { frame_gold: { wall: 'L', u: 26, h: 96 }, frame_dog: { wall: 'L', u: 40, h: 97 }, bonsai: { i: 3, j: 58 } }) }
+        { frame_gold: { wall: 'L', u: 26, h: 96 }, frame_dog: { wall: 'L', u: 40, h: 97 }, bonsai: { i: 3, j: 58 } }) },
+    { id: 'night', name: '밤마실 멍라운지', owner: '왈슨', dog: 'chihuahua', theme: 'night', acc: 'cap', level: 2,
+      line: '꾸준히 걸으면 이렇게 돼요',   // 꾸준함 — 창가 방석 옆 스탠드 조명·러그, 오늘의 한 장 게시판, 키링 걸이
+      dogs: { host: [36, 40], guest: [60, 36] },   // 러그 앞뒤로 나란히(창가 방석·스탠드가 가려지지 않게)
+      pos: roomPos(['garland', 'frame', 'shelf', 'keyhook', 'photo', 'rug', 'trophy', 'lamp', 'plant', 'bed', 'bowl', 'basket', 'ball'],
+        { bed: { i: 66, j: 14 }, lamp: { i: 86, j: 8 } }) },
+    // 11/23 밤 B급 소품을 보여 주는 방(파일엔 없음 — 파일이 없을 때만)
+    { id: 'meme', name: '아무말 대잔치 방', owner: '왈슨', dog: 'chihuahua', theme: 'jelly', acc: 'crown', level: 2,
+      line: '웃긴 소품을 모으면 이렇게 돼요',   // 족자·말풍선·네온, 창가 붕어빵 포장마차, 팻말·대자보, 노즈워크 매트·삑삑이
+      dogs: { host: [46, 36], guest: [58, 44] },
+      pos: roomPos(['garland', 'scroll_dogslife', 'bubble_visited', 'neon_chihuahua', 'bubble_interior', 'balloons', 'cart_bungeoppang',
+        'trophy_poop', 'sign_snack', 'toy_chicken', 'cone_barricade', 'cafe_cup', 'nosework_mat', 'board_refuse'],
+        { balloons: { i: 6, j: 8 }, cart_bungeoppang: { i: 66, j: 14 }, trophy_poop: { shelf: 0 } }) }
   ];
   // 11/28 가르시아 "방 내용 수정을 내가 할 수 있게, 유저는 못 보게" — 배치는 showrooms-data.js(window.WALSON_SHOWROOMS)에서.
   // 관리자 편집(azit.html?house=edit)이 그 파일을 저장소에 다시 쓴다. 파일이 없거나 방 모양이 이상하면 위 기본 배치를 그대로 쓴다.
   // 만드는 중인 집(draft)은 운영자만 — 모델하우스 편집(?house=edit)·아지트 관리자 모드. 다른 사람의 [집 구경]엔 안 보임
   var draftOk = adminOn() || /[?&]house=edit\b/.test(location.search);
   var ROOM_FIRST = 'garden';   // 첫 모델하우스(12/10 정원 있는 집 — 공개)
+  // 12/16 가르시아 집 구경 순서 — 마당 있는 멍하우스 · 살림왕 집사네 · 발 디딜 틈 없는 방 · 밤마실 멍라운지(모르는 집은 그 뒤). 뺀 두 집은 예전 편집 화면이 파일에 다시 써도 안 보이게
+  var ROOM_ORDER = ['garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'];
+  function roomRank(r) { var k = ROOM_ORDER.indexOf(r.id); return k < 0 ? ROOM_ORDER.length : k; }
   // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
   function cleanKit(k) {
     if (!k || typeof k !== 'object' || !k.slot || typeof k.slot !== 'object') return null;
@@ -813,7 +807,8 @@
         draft: r.draft ? 1 : 0 };
     }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
     // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
-    ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST); });
+    ok = ok.filter(function (r) { return ROOM_GONE.indexOf(r.id) < 0; });
+    ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST) || roomRank(a) - roomRank(b); });
     ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
     if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
