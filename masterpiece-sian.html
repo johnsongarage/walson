@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 개 명화 초상화 — 시안</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!-- 우리 개 명화 초상화 시안(2026-12-16 가르시아 "개+명화+인물화 합성 해서 아지트에서 써먹거나 직접 배송 해주는 서비스" → "명화 초상화 시안부터").
+     명화(작가 사후 70년 지난 그림 — sian-ref/masterpiece, 위키미디어 공용에서 받은 공개 그림)를 고르고 우리 개(카툰 견종 그림 · 이 휴대폰의 사진으로 그린 우리 개)를 고르면
+     휴대폰이 바로 얼굴 자리에 붙여(얼굴 자리는 dog-anchor-data.js) ① 명화 한 장 ② 아지트 벽에 건 모습 ③ 공유 사진 ④ 실물로 받기(신청 흉내)를 보여 줌.
+     진짜 '그 화가가 그린 듯한' 합성은 그림 공장(Gemini)으로 — 옆 칸의 프롬프트로 몇 장 받아 품질부터 본다. 이 화면은 저장·전송하지 않는다. -->
+<style>
+  :root { --bg: #f6eedb; --panel: #fffaf0; --ink: #2c2018; --soft: #6b5a4a; --hl: #f2b52f; --line: #2c2018; --night: #33427a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .page { display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 18px 16px 48px; flex-wrap: wrap; }
+  .app { width: 390px; max-width: 100%; flex: none; }
+  .side { max-width: 470px; font-size: 15px; line-height: 1.6; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 22px 0 8px; font-size: 17px; }
+  .sub { margin: 0 0 10px; color: var(--soft); font-size: 15px; line-height: 1.5; }
+  /* 고르기 줄 */
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .pick { flex: none; border: 2px solid transparent; border-radius: 12px; padding: 3px; background: #fff; text-align: center; font-size: 13px; color: var(--soft); }
+  .pick[aria-pressed="true"] { border-color: var(--line); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 3px var(--hl); }
+  .pick img { display: block; border-radius: 8px; object-fit: cover; }
+  .art .pick img { width: 66px; height: 88px; }
+  .dogs .pick img { width: 58px; height: 58px; object-fit: contain; background: #f3ead6; }
+  .seg { display: flex; gap: 6px; margin: 4px 0 10px; }
+  .seg button { flex: 1; min-height: 40px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-size: 15px; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--hl); }
+  /* 결과 */
+  .frame { position: relative; margin: 6px auto 0; padding: 14px; width: 100%; background: linear-gradient(135deg, #b8862f, #f1d27a 30%, #a8761f 55%, #e9c86a 80%, #9b6b1c); border-radius: 4px; box-shadow: 0 10px 24px rgba(40,25,10,.35), inset 0 0 0 2px rgba(90,60,10,.5); }
+  .frame canvas { display: block; width: 100%; height: auto; box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+  .plaque { margin: 10px auto 0; width: fit-content; padding: 6px 14px; background: linear-gradient(#e9d39a, #c9a75a); border: 1px solid #8a6a28; border-radius: 3px; font-size: 13px; color: #3a2a10; text-align: center; line-height: 1.35; }
+  .plaque b { font-size: 14px; }
+  .btn { width: 100%; min-height: 50px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; margin-top: 8px; }
+  .btn.main { background: var(--hl); }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+  /* 아지트 벽 */
+  .wall { position: relative; height: 300px; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); background: #efe2c6; }
+  .wall .paper { position: absolute; inset: 0 0 34% 0; background: repeating-linear-gradient(90deg, #f3e7cd 0 22px, #eedfc0 22px 44px); }
+  .wall .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: repeating-linear-gradient(90deg, #d7b98a 0 46px, #cfae7d 46px 48px); border-top: 4px solid #b48d5b; }
+  .wall .hang { position: absolute; left: 50%; top: 26px; width: 118px; transform: translateX(-50%) rotate(-.6deg); padding: 7px; background: linear-gradient(135deg, #b8862f, #f1d27a 30%, #a8761f 55%, #e9c86a 80%, #9b6b1c); box-shadow: 0 6px 10px rgba(40,25,10,.3); }
+  .wall .hang canvas { display: block; width: 100%; }
+  .wall .hang::before { content: ''; position: absolute; left: 50%; top: -18px; width: 40px; height: 18px; margin-left: -20px; border: 2px solid #6b5030; border-bottom: 0; border-radius: 20px 20px 0 0; }
+  .wall .pet { position: absolute; left: 14%; bottom: 10%; width: 92px; }
+  .wall .bub { position: absolute; left: 30%; bottom: 46%; padding: 7px 11px; background: #fff; border: 2px solid var(--line); border-radius: 12px; font-size: 14px; font-weight: 700; }
+  .wall .bub::after { content: ''; position: absolute; left: 14px; bottom: -8px; width: 10px; height: 10px; background: #fff; border: 2px solid var(--line); border-top: 0; border-left: 0; transform: rotate(45deg); }
+  /* 공유 사진 */
+  .share canvas { display: block; width: 100%; border-radius: 12px; border: 2px solid var(--line); }
+  /* 실물 */
+  .goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .goods button { border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 4px; text-align: center; font-size: 14px; line-height: 1.35; }
+  .goods button[aria-pressed="true"] { background: var(--hl); }
+  .goods i { display: block; margin: 0 auto 6px; background: #d9c39a; border: 2px solid #6b5030; }
+  .goods small { display: block; color: var(--soft); font-size: 12px; }
+  .done { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff; border: 2px dashed var(--line); font-size: 15px; line-height: 1.5; }
+  .done.on { display: block; }
+  .side h3 { margin: 18px 0 6px; font-size: 16px; }
+  .side ul, .side ol { padding-left: 20px; margin: 6px 0; }
+  .side small { color: var(--soft); }
+  pre { white-space: pre-wrap; background: #fff; border: 1.5px solid #e3d3b5; border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.5; }
+  .copy { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; }
+</style>
+<script src="site-config.js?v=21"></script>
+<script src="dog-anchor-data.js?v=13"></script>
+<script src="dog-anchor.js?v=4"></script>
+</head>
+<body>
+<div class="page">
+  <div class="app">
+    <h1>우리 개 명화</h1>
+    <p class="sub">명화를 고르면 우리 개가 그 자리에 앉아요.</p>
+
+    <div class="strip art" id="arts"></div>
+    <div class="strip dogs" id="dogs"></div>
+    <div class="seg" id="mode">
+      <button type="button" data-m="paint" aria-pressed="true">명화 붓결로</button>
+      <button type="button" data-m="sticker" aria-pressed="false">그대로 붙이기</button>
+    </div>
+
+    <div class="frame"><canvas id="out" width="960" height="1280"></canvas></div>
+    <div class="plaque" id="plaque"></div>
+
+    <h2>아지트에 걸면</h2>
+    <div class="wall">
+      <div class="paper"></div><div class="floor"></div>
+      <div class="hang"><canvas id="mini" width="240" height="320"></canvas></div>
+      <img class="pet" id="pet" alt="">
+      <div class="bub" id="petSay">나 어때?</div>
+    </div>
+
+    <h2>공유 사진</h2>
+    <div class="share"><canvas id="card" width="1080" height="1350"></canvas></div>
+    <div class="row"><button class="btn" id="save" type="button">사진 저장</button><button class="btn" id="share" type="button">공유</button></div>
+
+    <h2>실물로 받기</h2>
+    <div class="goods" id="goods">
+      <button type="button" data-g="card"><i style="width:30px;height:40px"></i>엽서<small>10×15cm</small></button>
+      <button type="button" data-g="a4" aria-pressed="true"><i style="width:36px;height:48px;border-width:4px"></i>액자<small>A4</small></button>
+      <button type="button" data-g="canvas"><i style="width:42px;height:56px"></i>캔버스<small>30×40cm</small></button>
+    </div>
+    <button class="btn main" id="want" type="button">받고 싶어요</button>
+    <div class="done" id="done"><b>신청을 받았어요.</b><br>그림을 한 번 더 손봐서 준비되면 알려 드릴게요. 값은 그때 알려 드려요.<br><small>(시안이라 아무 데도 보내지 않아요)</small></div>
+  </div>
+
+  <aside class="side">
+    <h1>명화 초상화 시안</h1>
+    <p>개 + 명화 합성으로 <b>아지트 액자</b>와 <b>실물 배송</b>까지. 해외의 Crown &amp; Paw · Purr &amp; Mutt 같은 펫 초상화 서비스를 왈슨 식으로 — 우리 개가 걸린 그림이 아지트 벽에 걸리고, 산책 이야기와 이어져요.</p>
+
+    <h3>두 가지 만드는 법</h3>
+    <ol>
+      <li><b>얼굴 붙이기(이 시안)</b> — 휴대폰이 바로, 서버·돈 없이. 우리 개 그림의 얼굴 자리(부착 자리 표)를 명화 얼굴에 맞춰 붙임. '명화 붓결로'는 명화 색·결을 살짝 입힘. 병맛 짤로는 충분, 액자 실물로는 약함.</li>
+      <li><b>그림 공장 합성(Gemini)</b> — 그 화가가 우리 개를 그린 듯이. 실물로 팔 건 이쪽. 아래 프롬프트로 몇 장 받아 보면 품질·닮음부터 확인할 수 있어요. 받으면 이 시안에 나란히 놓아 비교해요.</li>
+    </ol>
+
+    <h3>그림 AI 프롬프트 (그림 1 = 명화, 그림 2 = 우리 개)</h3>
+    <pre id="prompt">Repaint image 1 (a public-domain painting) keeping its exact composition, background, clothing, pose, lighting, brushwork and canvas texture.
+Replace only the person's head and neck with the dog from image 2, as if the original artist had painted this dog sitting for the portrait.
+Use the same oil-paint technique and colour palette as the painting. The dog's head keeps natural dog proportions, sized to sit naturally in the collar or neckline, and faces the same direction as the original face.
+Keep the dog's real markings, fur colour, ear shape and eye colour from image 2 (no cartoon outlines).
+No text, no signature, no frame, no border. Output the whole painting at the same aspect ratio.</pre>
+    <button class="copy" id="copyP" type="button">프롬프트 복사</button>
+
+    <h3>명화 고르는 기준</h3>
+    <ul>
+      <li>작가 사후 70년이 지난 그림만(지금 다섯 모두 17~19세기). 원본 파일은 위키미디어 공용·메트로폴리탄·레이크스 같은 무료 공개(CC0) 자료.</li>
+      <li>얼굴이 크게 보이는 초상화가 잘 맞음 — 루이 14세처럼 얼굴이 작은 전신화는 붙이기로는 어색, 합성 쪽에서.</li>
+      <li>더 넣을 후보: 나폴레옹 · 헨리 8세(홀바인) · 엘리자베스 1세 · 휘슬러의 어머니 · 우리 옛 초상화(윤두서 자화상 등 — 확인 필요).</li>
+    </ul>
+
+    <h3>실물 배송 전에 필요한 것</h3>
+    <ul>
+      <li>통신판매업 신고 · 결제(PG) · 환불 안내</li>
+      <li>받는 사람 이름·주소·연락처 — 개인정보 안내에 새 칸</li>
+      <li>크게 키우기(업스케일) — 그림 공장 결과는 1천 픽셀 남짓, A4 이상은 키워야 함</li>
+      <li>인쇄·액자 업체 연결, 처음엔 가르시아가 한 장씩 눈으로 확인 후 발송</li>
+    </ul>
+
+    <h3>차례 (제안)</h3>
+    <ol>
+      <li>이 시안 + 그림 공장으로 몇 장 받아 품질 보기</li>
+      <li>앱 안: 아지트 명화 액자 + 공유 사진 (그림 공장 장면 더하기)</li>
+      <li>[받고 싶어요] 신청만 받아 수요 재기(결제 없이)</li>
+      <li>쌓이면 소량 배송</li>
+    </ul>
+    <p><small>명화 그림: 위키미디어 공용의 공개 그림(퍼블릭 도메인). 우리 개는 왈슨 카툰 견종 그림, 이 휴대폰에 사진으로 그린 우리 개가 있으면 맨 앞에. 저장·전송 없음.</small></p>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var BR = (window.WALSON_SITE && window.WALSON_SITE.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  // 명화 — 얼굴 자리(그림 점, 가로 960 기준): x 얼굴 가운데 · chin 턱 · w 붙일 머리 너비 · a 기울기(라디안)
+  var ARTS = [
+    { id: 'mona', t: '모나 리자', who: '레오나르도 다 빈치', y: '1503~1519', x: 466, chin: 482, w: 250, a: 0 },
+    { id: 'pearl', t: '진주 귀걸이를 한 소녀', who: '요하네스 페르메이르', y: '1665년경', x: 382, chin: 642, w: 285, a: -0.08 },
+    { id: 'gogh', t: '자화상', who: '빈센트 반 고흐', y: '1887', x: 452, chin: 740, w: 430, a: 0.04 },
+    { id: 'rembrandt', t: '자화상', who: '렘브란트 판 레인', y: '1659', x: 506, chin: 552, w: 250, a: 0 },
+    { id: 'louis', t: '루이 14세', who: '이아생트 리고', y: '1701', x: 424, chin: 410, w: 96, a: 0 }
+  ];
+  var DOGS = [['corgi', '웰시코기'], ['maltese', '말티즈'], ['pom', '포메'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든'],
+    ['chihuahua', '치와와'], ['beagle', '비글'], ['dachs', '닥스훈트'], ['shihtzu', '시츄'], ['yorkie', '요크셔'], ['frenchie', '프렌치불독'], ['schnauzer', '슈나우저'],
+    ['husky', '허스키'], ['bordercollie', '보더콜리'], ['cocker', '코카'], ['spitz', '스피츠'], ['maltipoo', '말티푸'], ['sheltie', '셸티'], ['bulldog', '불독'], ['bedlington', '베들링턴'], ['greyhound', '그레이하운드']];
+  var art = ARTS[0], dogKey = 'corgi', dogName = '웰시코기', mode = 'paint';
+  var imgs = {}, anchors = {};
+
+  function load(src) {
+    if (imgs[src]) return imgs[src];
+    return (imgs[src] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; }));
+  }
+  function artSrc(a) { return 'sian-ref/masterpiece/' + a.id + '.webp?v=1'; }
+  function dogSrc(k) { return k === 'mine' ? mineSrc : 'icons/soft/dex/' + k + '.webp'; }
+  var mineSrc = null;
+  try { var o = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (o && o.png) mineSrc = o.png; } catch (e) { /* 없음 */ }
+  var myName = '';
+  try { var pf = JSON.parse(localStorage.getItem('petwalk_profile') || 'null'); myName = (pf && pf.name) || ''; } catch (e) { /* 없음 */ }
+
+  function anchorOf(k, im) {
+    if (anchors[k]) return anchors[k];
+    var a = (window.WALSON_ANCHORS || {})[k + '/dex'];
+    if (!a && window.WalsonAnchor) { try { a = window.WalsonAnchor.measure(im); } catch (e) { a = null; } }
+    if (!a) a = { fx: .5, hw: .6, ny: .5, a: 0 };
+    return (anchors[k] = a);
+  }
+
+  // 그림 + 우리 개 머리 → 캔버스
+  function compose(cv, P, A, im, dog, how) {
+    var W = P.naturalWidth, H = P.naturalHeight;
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    g.drawImage(P, 0, 0);
+    var dw = dog.naturalWidth, dh = dog.naturalHeight;
+    var cx = A.fx * dw, ny = A.ny * dh, hwS = A.hw * dw;
+    var s = im.w / hwS;
+    // 머리만 자를 칸(귀 조금 넉넉히) — 목 아래로 조금 내려 부드럽게 지움
+    var sx0 = Math.max(0, cx - hwS * .8), sx1 = Math.min(dw, cx + hwS * .8), sy1 = Math.min(dh, ny + dh * .07);
+    var cw = Math.ceil((sx1 - sx0) * s), ch = Math.ceil(sy1 * s);
+    var h = document.createElement('canvas'); h.width = cw; h.height = ch;
+    var hg = h.getContext('2d');
+    if (how === 'paint') hg.filter = 'saturate(.78) contrast(.94) sepia(.16) brightness(.96)';
+    hg.drawImage(dog, sx0, 0, sx1 - sx0, sy1, 0, 0, cw, ch);
+    hg.filter = 'none';
+    // 목 아래 흐리게
+    // 가리개: 머리 가운데 위는 그대로(귀), 아래는 둥근 타원으로 흐리게 — 가슴이 네모로 잘려 보이지 않게
+    var hy = (A.hy || 0) * dh, mcY = (hy + ny) / 2 * s, mcX = (cx - sx0) * s;
+    var rx = hwS * s * .62, ry = (ny - hy) * s * .62 + dh * .03 * s;
+    var mk = document.createElement('canvas'); mk.width = cw; mk.height = ch;
+    var mg = mk.getContext('2d');
+    mg.fillStyle = '#000'; mg.fillRect(0, 0, cw, mcY);
+    mg.save(); mg.translate(mcX, mcY); mg.scale(rx / ry, 1);
+    var rg = mg.createRadialGradient(0, 0, ry * .72, 0, 0, ry);
+    rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    mg.fillStyle = rg; mg.beginPath(); mg.arc(0, 0, ry, 0, Math.PI * 2); mg.fill(); mg.restore();
+    hg.globalCompositeOperation = 'destination-in'; hg.drawImage(mk, 0, 0);
+    // 붙일 자리: 목 점 → 그림 턱
+    var ox = im.x - (cx - sx0) * s, oy = im.chin - ny * s;
+    if (how === 'paint') {
+      // 명화 결·색을 머리 위에 살짝 — 같은 자리 그림을 흑백으로 겹쳐 붓결, 둘레 색으로 물들임
+      hg.globalCompositeOperation = 'source-atop';
+      hg.globalAlpha = .2; hg.filter = 'grayscale(1) contrast(1.4)';
+      hg.drawImage(P, -ox, -oy);
+      hg.filter = 'none'; hg.globalAlpha = .14;
+      hg.fillStyle = tone(P, im); hg.fillRect(0, 0, cw, ch);
+      hg.globalAlpha = 1;
+    }
+    hg.globalCompositeOperation = 'source-over';
+    g.save();
+    g.translate(im.x, im.chin); g.rotate((im.a || 0) - (A.a || 0) * .6); g.translate(-im.x, -im.chin);
+    if (how === 'paint') { g.shadowColor = 'rgba(20,10,0,.35)'; g.shadowBlur = im.w * .05; g.shadowOffsetY = im.w * .02; }
+    g.drawImage(h, ox, oy);
+    g.restore();
+    if (how === 'paint') {   // 그림 전체에 옅은 바니시(색이 하나로 묶이게)
+      var v = g.createRadialGradient(W / 2, H * .45, W * .2, W / 2, H / 2, W * .85);
+      v.addColorStop(0, 'rgba(255,230,170,.05)'); v.addColorStop(1, 'rgba(30,15,0,.22)');
+      g.fillStyle = v; g.fillRect(0, 0, W, H);
+    }
+  }
+  var toneMemo = {};
+  function tone(P, im) {
+    var k = P.src + im.x;
+    if (toneMemo[k]) return toneMemo[k];
+    var c = document.createElement('canvas'); c.width = c.height = 8;
+    var g = c.getContext('2d'); g.drawImage(P, im.x - im.w, im.chin - im.w * 1.4, im.w * 2, im.w * 1.8, 0, 0, 8, 8);
+    var d = g.getImageData(0, 0, 8, 8).data, r = 0, gg = 0, b = 0;
+    for (var i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    return (toneMemo[k] = 'rgb(' + (r / 64 | 0) + ',' + (gg / 64 | 0) + ',' + (b / 64 | 0) + ')');
+  }
+
+  function shareCard(src, P) {
+    var cv = $('card'), g = cv.getContext('2d'), W = 1080, H = 1350;
+    g.fillStyle = '#2a2420'; g.fillRect(0, 0, W, H);
+    var wl = g.createRadialGradient(W / 2, 470, 60, W / 2, 520, 820);
+    wl.addColorStop(0, 'rgba(255,225,160,.32)'); wl.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = wl; g.fillRect(0, 0, W, H);
+    // 액자
+    var maxW = 640, maxH = 820, k = Math.min(maxW / src.width, maxH / src.height), pw = src.width * k, ph = src.height * k;
+    var px = (W - pw) / 2, py = 120 + (maxH - ph) / 2, f = 34;
+    var gold = g.createLinearGradient(px - f, py - f, px + pw + f, py + ph + f);
+    gold.addColorStop(0, '#b8862f'); gold.addColorStop(.3, '#f1d27a'); gold.addColorStop(.55, '#a8761f'); gold.addColorStop(.8, '#e9c86a'); gold.addColorStop(1, '#9b6b1c');
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 40; g.shadowOffsetY = 18;
+    g.fillStyle = gold; g.fillRect(px - f, py - f, pw + f * 2, ph + f * 2);
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(80,50,10,.6)'; g.lineWidth = 3; g.strokeRect(px - 6, py - 6, pw + 12, ph + 12);
+    g.drawImage(src, px, py, pw, ph);
+    // 이름표
+    var who = (dogKey === 'mine' && myName) ? myName : dogName;
+    g.textAlign = 'center'; g.fillStyle = '#f3e7cd';
+    g.font = '800 46px Pretendard, sans-serif'; g.fillText('「' + P.t + '」 — ' + who + ' 버전', W / 2, 1080);
+    g.font = '500 28px Pretendard, sans-serif'; g.fillStyle = 'rgba(243,231,205,.7)';
+    g.fillText(P.who + ', ' + P.y + ' · 원작 퍼블릭 도메인', W / 2, 1128);
+    g.fillStyle = '#f2b52f'; g.font = '900 44px Pretendard, sans-serif'; g.fillText(BR.name, W / 2, 1238);
+    g.fillStyle = 'rgba(243,231,205,.85)'; g.font = '500 28px Pretendard, sans-serif'; g.fillText(BR.tagline, W / 2, 1280);
+  }
+
+  var busy = 0;
+  function draw() {
+    var my = ++busy, P = art;
+    Promise.all([load(artSrc(P)), load(dogSrc(dogKey))]).then(function (r) {
+      if (my !== busy) return;
+      var pim = r[0], dim = r[1], A = anchorOf(dogKey, dim);
+      var out = $('out');
+      compose(out, pim, A, P, dim, mode);
+      var m = $('mini'); m.width = 240; m.height = Math.round(240 * out.height / out.width);
+      m.getContext('2d').drawImage(out, 0, 0, m.width, m.height);
+      $('pet').src = dogSrc(dogKey);
+      $('plaque').innerHTML = '<b>「' + P.t + '」</b><br>' + P.who + ', ' + P.y + ' · ' + ((dogKey === 'mine' && myName) || dogName) + ' 버전';
+      shareCard(out, P);
+    }).catch(function () { $('plaque').textContent = '그림을 못 불러왔어요'; });
+  }
+
+  // 고르기 줄
+  ARTS.forEach(function (a, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.setAttribute('aria-pressed', i ? 'false' : 'true');
+    b.innerHTML = '<img src="' + artSrc(a) + '" alt="">' + a.t.replace('진주 귀걸이를 한 소녀', '진주 귀걸이');
+    b.onclick = function () { art = a; press('arts', b); draw(); };
+    $('arts').appendChild(b);
+  });
+  var list = DOGS.slice();
+  if (mineSrc) list.unshift(['mine', myName ? myName : '우리 개']);
+  list.forEach(function (d, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.setAttribute('aria-pressed', i ? 'false' : 'true');
+    b.innerHTML = '<img src="' + dogSrc(d[0]) + '" alt="" loading="lazy">' + d[1];
+    b.onclick = function () { dogKey = d[0]; dogName = d[1]; press('dogs', b); draw(); };
+    $('dogs').appendChild(b);
+  });
+  dogKey = list[0][0]; dogName = list[0][1];
+  function press(box, on) { [].forEach.call($(box).children, function (c) { c.setAttribute('aria-pressed', c === on ? 'true' : 'false'); }); }
+  [].forEach.call($('mode').children, function (b) { b.onclick = function () { mode = b.dataset.m; press('mode', b); draw(); }; });
+  [].forEach.call($('goods').children, function (b) { b.onclick = function () { press('goods', b); $('done').classList.remove('on'); }; });
+  $('want').onclick = function () { $('done').classList.add('on'); };
+
+  function blob(cb) { $('card').toBlob(cb, 'image/jpeg', .9); }
+  $('save').onclick = function () { blob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'walson-masterpiece.jpg'; a.click(); }); };
+  $('share').onclick = function () {
+    blob(function (b) {
+      var f = new File([b], 'walson-masterpiece.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () {});
+      else $('save').onclick();
+    });
+  };
+  $('copyP').onclick = function () { navigator.clipboard && navigator.clipboard.writeText($('prompt').textContent).then(function () { $('copyP').textContent = '복사했어요'; }); };
+  draw();
+})();
+</script>
+</body>
+</html>
