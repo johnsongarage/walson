@@ -16,6 +16,8 @@ TARGETS = [
     ('icons/soft/2m/plant_pot.webp', [], None, True),
     ('icons/soft/fix2/frame_dog.webp', ['icons/soft/fix2/frame_dog_pic.png'], None, False, 0.25),
     ('icons/soft/fix2/frame_gold.webp', ['icons/soft/fix2/frame_gold_pic.png'], None, False),
+    ('icons/soft/fix2/art_munch.webp', ['icons/soft/fix2/art_munch_pic.png'], None, False, 0.25),   # 12/16 명화 소품(_dev/masterpiece-frames.py)
+    ('icons/soft/fix2/art_gogh.webp', ['icons/soft/fix2/art_gogh_pic.png'], None, False, 0.25),
     ('icons/soft/fix2/scroll_dogslife.webp', ['icons/soft/fix2/scroll_dogslife_pic.png'], None, False),
     ('icons/soft/fix2/scroll_dogslife_L.webp', ['icons/soft/fix2/scroll_dogslife_L_pic.png'], None, False),
 ]
