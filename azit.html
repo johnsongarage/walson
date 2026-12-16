@@ -10232,11 +10232,12 @@
   // 예전엔 꼬리콥터(0.6초)·역할 한마디/산책 보고/간식 횡령(0.9초)·귀가/초인종/덤 간식/밤(1.2초)이 저마다 따로 떠서 겹쳤다 —
   // 산책 뒤 들어오면 꼬리콥터가 날고 귀가는 다음으로 밀리거나, 소품 획득 카드 뒤에서 귀가가 지나갔다. 이제 들어올 때 한 번만 고른다.
   //   획득 카드(새로 생긴 소품)는 한 장면 — 귀가가 있으면 귀가 뒤에, 없으면 먼저 보고 닫은 뒤 동작.
-  //   강아지 동작은 들어올 때 하나: ① 산책 — 귀가(역할이 있으면 산책 보고, 같은 산책은 둘 중 하나만) ② 산책 선물 초인종
+  //   강아지 동작은 들어올 때 하나: ① 산책 — 문으로 들어와 산책 보고(못 띄우면 귀가). 같은 산책엔 이 한 장면만 — 그 산책 선물 상자는
+  //   초인종 장면 없이 끝나고 선물 단추만 반짝 ② 산책 선물 초인종(산책 장면 없이 선물이 온 때 — 이정표 등)
   //   ③ 하루 — 안 먹은 덤 간식 · 개사장 간식 횡령 ④ 시간대 — 꼬리콥터(6시간 넘게 안 봤고 오늘 두 번 안 됐으면).
-  //   동작이 없을 때만 역할 한마디(말만). 밤(22~5시)은 들어오고 70초 뒤 한가할 때 잠자리로(장면).
+  //   동작이 없을 때만 역할 한마디(말만 — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때). 밤(22~5시)도 동작이 없던 때만, 들어오고 70초 뒤 한가할 때 잠자리로.
   //   못 고른 ①②③은 표시를 안 남겨 다음에 들어올 때 차례가 온다. ④는 시간대 연출이라 그 칸이 지나면 넘어감(들어온 것 = 본 것).
-  var enterReveal = null, enterBusy = false, enterHid = 0;
+  var enterReveal = null, enterBusy = false, enterHid = 0, enterGlow = false;
   function enterDirect(why, gone) {
     if (enterBusy) return;
     var wid = devLastWalk(), backDue = devHere() && !walkOut && !!wid && devSt().back !== wid;
@@ -10247,11 +10248,12 @@
     }
     enterMove(why, gone);
   }
-  function enterAfter() {   // 동작(귀가·산책 보고·꼬리콥터)이 끝나면 획득 카드
-    if (!enterReveal) return;
+  function enterAfter() {   // 동작(산책 보고·귀가·꼬리콥터)이 끝나면 획득 카드 · 산책 선물 상자가 있으면 선물 단추 반짝
+    if (!enterReveal && !enterGlow) return;
     enterBusy = true;
     (function w() {
       if (DEV || PLAY || copter || copterBusy) { setTimeout(w, 400); return; }
+      if (enterGlow) { enterGlow = false; var b = $('wl-open'); if (b && !b.hidden) { b.classList.remove('dev-glow'); void b.offsetWidth; b.classList.add('dev-glow'); } }
       var r = enterReveal; enterReveal = null;
       if (!r) { enterBusy = false; return; }
       setTimeout(function () { r(function () { enterBusy = false; }); }, 400);
@@ -10264,11 +10266,17 @@
     var st = devSt(), day = new Date().toISOString().slice(0, 10), hr = new Date().getHours(), did = false;
     if (devHere()) {
       var wid = devLastWalk();
-      if (wid && st.back !== wid) {   // ① 산책
-        st.back = wid; devPut(st);
+      if (wid && st.back !== wid) {   // ① 산책 — 같은 산책엔 한 장면만(예전엔 보고가 뜨고 다음에 들어오면 귀가가 또 떴다)
+        st.back = wid;
+        var gp0 = AZ.giftPending ? AZ.giftPending(prog).length : 0;
+        if (gp0) st.bell = day + ':' + gp0;   // 그 산책 선물 상자는 초인종 장면 없이 — 장면이 끝나면 선물 단추만 반짝(enterAfter)
+        devPut(st); enterGlow = gp0 > 0;
         var rw = reportWalk();
-        if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST && reportStart()) did = true;   // 역할 — 산책 보고(본 산책 번호는 reportStart가 남김)
-        else { if (rw) { var o = playSt(); o.rep = rw.id; playPut(o); } did = devStart('back'); }   // 문에서 귀가 — 같은 산책 보고는 건너뜀
+        if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
+          stopAct(host); unseat(host); var q0 = doorQ(); host.i = host.ti = q0.i; host.j = host.tj = q0.j;
+          did = reportStart();
+        }
+        if (!did) { if (rw) { var o = playSt(); o.rep = rw.id; playPut(o); } did = devStart('back'); }   // 보고를 못 띄우면 문에서 귀가(물 마시고 뻗기)
       }
       if (!did) {   // ② 산책 선물 초인종
         var gp = AZ.giftPending ? AZ.giftPending(prog).length : 0, gk = day + ':' + gp;
@@ -10279,8 +10287,8 @@
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
     if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 2)) did = copterGo();   // ④ 시간대 — 꼬리콥터
-    if (!did && (why !== 'back' || gone > 60000)) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 다른 앱에 1분 안 다녀왔으면 생략
-    if (devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
+    if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
+    if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
       clearTimeout(devNightT);
       devNightT = setTimeout(function () { var h2 = new Date().getHours(), s2 = devSt(); if (view === -1 && devHere() && !DEV && !host.act && !moving(host) && (h2 >= 22 || h2 < 5) && s2.night !== day) { s2.night = day; devPut(s2); devStart('night'); } }, 70000 + Math.random() * 20000);
     }
