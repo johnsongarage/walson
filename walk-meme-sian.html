@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>산책 끝 짤 — 시안</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<!-- 산책 끝 짤(12/16 가르시아 "개 인스타 짤은 살아 움직이는데 기록 쌓기는 어렵다 · 다이어리가 어떻게 이기지" → Claude "기록을 짤 재료로 — 산책 끝 짤 한 장이 저절로" → "그렇게 해줘"):
+     산책 끝 톡톡 판에서 누른 답(응가·냄새·짧게·공원·하늘·새 길·친구·뛰었어요)과 걸은 분·시간대로 우리 개가 주인공인 짤 한 장을 이 휴대폰에서 그린다.
+     새 그림·AI 없음 — 카툰 견종 몸 자세 컷(icons/soft/<견종>/pose9)에 글만 얹음. 꼴 셋: 업무 일지 · 속보 · 산책 리뷰. 같은 답이면 늘 같은 문장(날짜·분으로 고름). -->
+<style>
+  :root { --bg: #f6eedb; --ink: #2c2018; --soft: #6e5a48; --hl: #f2b52f; --line: #e2d3b6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--soft); font-size: 15px; margin: 0 0 16px; line-height: 1.5; }
+  .ctl { background: #fffaf0; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > b { font-size: 14px; min-width: 64px; }
+  input[type=text], select { font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  input[type=range] { width: 160px; }
+  .chip { font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .chip.on { background: var(--hl); border-color: var(--ink); font-weight: 700; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 18px; }
+  .card { background: #fffaf0; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .card h2 { font-size: 16px; margin: 2px 4px 8px; }
+  .card canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+  .card button { margin-top: 8px; width: 100%; font: inherit; font-size: 15px; font-weight: 700; padding: 10px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--hl); cursor: pointer; }
+  .note { margin-top: 18px; font-size: 14px; color: var(--soft); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>산책 끝 짤 — 시안</h1>
+  <p class="lead">산책 끝 톡톡 판 답이 그대로 우리 개 짤이 돼요. 칩을 눌러 보세요 — 같은 답이면 늘 같은 문장이에요.</p>
+
+  <div class="ctl">
+    <div class="row"><b>우리 개</b><input type="text" id="nm" value="콩이" maxlength="8"><select id="br"></select></div>
+    <div class="row"><b>걸은 분</b><input type="range" id="min" min="3" max="90" value="32"><span id="minv">32분</span>
+      <select id="tod"><option value="am">아침</option><option value="day">낮</option><option value="pm" selected>저녁</option><option value="night">밤</option></select></div>
+    <div class="row"><b>톡톡</b><span id="chips" class="row"></span></div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <p class="note">새 그림·AI 없이 카툰 견종 몸 자세 컷에 글만 얹어요(서버 비용 없음). 앱에 넣으면: 산책 끝 기록 판 [저장하기] 뒤 우리 개 한마디 다음에 한 장 — 꼴은 그날 답에 가장 잘 맞는 것 하나, 넘겨서 다른 꼴. 사진 캐릭터는 몸 자세 컷이 없어 앉은 그림 한 장으로.</p>
+</div>
+
+<script src="site-config.js"></script>
+<script>
+(function () {
+  var BREEDS = [['shiba', '시바'], ['maltese', '말티즈'], ['poodle', '푸들'], ['pom', '포메'], ['bichon', '비숑'], ['chihuahua', '치와와'], ['corgi', '코기'], ['jindo', '진돗개'],
+    ['golden', '골든'], ['beagle', '비글'], ['dachs', '닥스'], ['frenchie', '프렌치불독'], ['schnauzer', '슈나우저'], ['shihtzu', '시츄'], ['yorkie', '요크셔'], ['maltipoo', '말티푸'],
+    ['bordercollie', '보더콜리'], ['husky', '허스키'], ['sheltie', '셸티'], ['spitz', '스피츠'], ['cocker', '코카'], ['minpin', '미니핀'], ['greyhound', '그레이하운드'], ['bedlington', '베들링턴'], ['chihuahua_long', '장모 치와와']];
+  var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var WX = [['', '하늘 모름'], ['sun', '맑음'], ['cloud', '흐림'], ['rain', '비'], ['snow', '눈']];
+  // 톡톡 답 — 저장 값은 산책 기록과 같게(poop 0·1·2 / nopoop / sniff / short / park / weather / did)
+  var A = { poop: 2, nopoop: false, sniff: true, short: false, park: false, wx: 3, did: { friend: true } };
+  var $ = function (id) { return document.getElementById(id); };
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; $('br').appendChild(o); });
+
+  function chips() {
+    var box = $('chips'); box.textContent = '';
+    var L = [
+      ['poop', A.poop ? (A.poop > 1 ? '응가 2번 이상' : '응가 했어요') : '응가 했어요', !!A.poop],
+      ['nopoop', '응가 안 했어요', A.nopoop],
+      ['sniff', '냄새 실컷 맡았어요', A.sniff],
+      ['short', '짧게 다녀왔어요', A.short],
+      ['park', '공원에 갔어요', A.park],
+      ['wx', WX[A.wx][1], A.wx > 0],
+      ['new', '새 길로 갔어요', !!A.did.new],
+      ['friend', '친구를 만났어요', !!A.did.friend],
+      ['run', '신나게 뛰었어요', !!A.did.run]
+    ];
+    L.forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (c[2] ? ' on' : ''); b.textContent = c[1];
+      b.addEventListener('click', function () {
+        var k = c[0];
+        if (k === 'poop') { A.poop = (A.poop + 1) % 3; if (A.poop) A.nopoop = false; }
+        else if (k === 'nopoop') { A.nopoop = !A.nopoop; if (A.nopoop) A.poop = 0; }
+        else if (k === 'wx') A.wx = (A.wx + 1) % WX.length;
+        else if (k === 'new' || k === 'friend' || k === 'run') A.did[k] = !A.did[k];
+        else A[k] = !A[k];
+        chips(); draw();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // ── 말 ──
+  function jong(s) { var c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
+  function ga(n) { return n + (jong(n) ? '이가' : '가'); }
+  function nun(n) { return n + (jong(n) ? '이는' : '는'); }
+  function seedOf(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function pick(arr, s) { return arr[s % arr.length]; }
+  var TOD = { am: '아침', day: '낮', pm: '저녁', night: '밤' };
+
+  function facts() {
+    var m = +$('min').value, s = seedOf($('nm').value + m + $('tod').value + JSON.stringify(A));
+    return { n: $('nm').value.trim() || '우리 개', m: m, tod: $('tod').value, s: s, wx: WX[A.wx][0],
+      short: A.short || m < 12, long: m >= 50 };
+  }
+
+  // ① 업무 일지
+  function report(f) {
+    var rows = [['근무', TOD[f.tod] + ' ' + f.m + '분' + (f.long ? ' (초과 근무)' : f.short ? ' (조기 퇴근)' : '')]];
+    if (A.poop) rows.push(['응가', A.poop > 1 ? '2건 처리 · 실적 우수' : '1건 처리 완료']);
+    else if (A.nopoop) rows.push(['응가', '보류 · 내일로 이월']);
+    if (A.sniff) rows.push(['냄새 조사', pick(['완료 · 전봇대 우선 처리', '전 구역 조사 완료', '이상 냄새 3건 보고'], f.s)]);
+    if (A.park) rows.push(['출장', '공원 현장 점검']);
+    if (A.did.new) rows.push(['신규 개척', '처음 가 본 길 확보']);
+    if (A.did.friend) rows.push(['미팅', '동네 거래처 1건 · 엉덩이 인사']);
+    if (A.did.run) rows.push(['체력 단련', '전력 질주 실시']);
+    if (f.wx === 'rain') rows.push(['특이 사항', '우천 근무 · 수당 청구 예정']);
+    else if (f.wx === 'snow') rows.push(['특이 사항', '눈 위 발도장 다수']);
+    var end = f.short ? '근무가 짧았음. 내일 연장 근무 희망.' : pick(['간식은 선불입니다.', '결재 부탁드립니다. 간식으로.', '내일도 출근하겠습니다.'], f.s >> 3);
+    return { rows: rows.slice(0, 6), end: end };
+  }
+  // ② 속보
+  function news(f) {
+    var h, sub;
+    if (A.poop > 1) { h = ga(f.n) + ' 오늘 응가 2회… "역대급 컨디션"'; sub = '보호자 "봉투가 모자랄 뻔"'; }
+    else if (f.wx === 'rain') { h = ga(f.n) + ' 빗속 산책 강행… 털 젖음 확인'; sub = '귀가 직후 몸 털기로 거실 침수'; }
+    else if (f.wx === 'snow') { h = ga(f.n) + ' 첫눈 위 질주… 목격자 다수'; sub = '발 시려도 "한 바퀴 더" 요구'; }
+    else if (A.did.friend) { h = ga(f.n) + ' 동네 친구와 비공개 회동'; sub = '엉덩이 냄새로 근황 교환한 듯'; }
+    else if (f.short) { h = ga(f.n) + ' 산책 ' + f.m + '분 만에 귀가… "아쉽다" 표정'; sub = '측근 "내일은 길게 가자고 전해 달라"'; }
+    else if (A.sniff) { h = nun(f.n) + ' 오늘도 냄새 수사 중… 전봇대 집중 조사'; sub = '수사 결과는 공개하지 않기로'; }
+    else if (A.nopoop) { h = nun(f.n) + ' 오늘 응가 없이 귀가… 내일 기대감 고조'; sub = '관계자 "아침에 나올 것"'; }
+    else if (A.did.new) { h = ga(f.n) + ' 처음 가 본 길 개척 성공'; sub = '"이 동네 이제 내 구역"'; }
+    else { h = ga(f.n) + ' ' + f.m + '분 산책 무사히 마쳐'; sub = '꼬리 흔들며 귀가한 것으로 알려져'; }
+    return { h: h, sub: sub };
+  }
+  // ③ 산책 리뷰
+  function review(f) {
+    var st = 3 + (A.sniff ? 1 : 0) + (A.park || A.did.new ? 1 : 0) + (A.did.run ? 1 : 0) - (f.short ? 2 : 0) - (f.wx === 'rain' ? 1 : 0);
+    st = Math.max(1, Math.min(5, st));
+    var lines = [];
+    lines.push('냄새 · ' + (A.sniff ? '풍부함. 전봇대 맛집.' : '무난함. 다음엔 더 맡고 싶음.'));
+    lines.push('길이 · ' + (f.short ? '너무 짧음. 반성 바람.' : f.long ? '배부를 만큼 걸음.' : '딱 좋았음.'));
+    if (f.wx === 'rain') lines.push('날씨 · 비 맞음. 수건 서비스 필요.');
+    else if (A.park) lines.push('분위기 · 공원 뷰 최고.');
+    else if (A.did.friend) lines.push('서비스 · 친구 만남 이벤트 좋았음.');
+    lines.push('재방문 의사 · ' + (st >= 4 ? '내일 아침 당장.' : '있음. 대신 길게.'));
+    return { st: st, lines: lines };
+  }
+
+  // ── 그림 ──
+  var IMG = {};
+  function img(src) {
+    if (IMG[src]) return IMG[src];
+    var p = new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+    return (IMG[src] = p);
+  }
+  function cutFor(kind, f) {
+    if (kind === 'report') return A.poop ? 'poop' : A.sniff ? 'sniff' : A.did.run ? 'bow' : 'stand';
+    if (kind === 'news') return A.poop > 1 ? 'poop' : f.wx === 'rain' || f.short ? 'growl' : A.did.friend ? 'bow' : A.sniff ? 'sniff' : 'stand';
+    var r = review(f); return r.st >= 4 ? 'beg' : r.st <= 2 ? 'growl' : 'lie';
+  }
+  function dogImg(br, cut) {
+    return img('icons/soft/' + br + '/pose9/' + cut + '.webp').then(function (im) { return im || img('icons/soft/dex/' + br + '.webp'); });
+  }
+  function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+  function wrap(x, t, maxW) {   // 낱말 단위 줄바꿈
+    var w = t.split(' '), out = [], cur = '';
+    w.forEach(function (s) { var tr = cur ? cur + ' ' + s : s; if (x.measureText(tr).width > maxW && cur) { out.push(cur); cur = s; } else cur = tr; });
+    if (cur) out.push(cur); return out;
+  }
+  function brand(x, W, H, dark) {
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = dark ? '#fff' : '#2c2018'; x.font = '900 40px Pretendard, sans-serif'; x.fillText(BR.name, W / 2, H - 70);
+    x.fillStyle = dark ? 'rgba(255,255,255,.75)' : '#6e5a48'; x.font = '700 28px Pretendard, sans-serif'; x.fillText(BR.tagline, W / 2, H - 30);
+  }
+  function putDog(x, im, cx, by, maxW, maxH) {
+    if (!im) return;
+    var k = Math.min(maxW / im.width, maxH / im.height), w = im.width * k, h = im.height * k;
+    x.fillStyle = 'rgba(60,40,20,.14)'; x.beginPath(); x.ellipse(cx, by - 4, w * 0.36, 18, 0, 0, Math.PI * 2); x.fill();
+    x.drawImage(im, cx - w / 2, by - h, w, h);
+  }
+  var W = 1080, H = 1350;
+
+  function drawReport(c, f, im) {
+    var x = c.getContext('2d'), r = report(f), d = new Date();
+    x.fillStyle = '#f6eedb'; x.fillRect(0, 0, W, H);
+    // 결재판
+    x.fillStyle = '#7a4b2c'; rr(x, 70, 60, W - 140, H - 220, 36); x.fill();
+    x.fillStyle = '#fffaf0'; rr(x, 100, 120, W - 200, H - 300, 22); x.fill();
+    x.fillStyle = '#c9a46a'; rr(x, W / 2 - 110, 40, 220, 70, 16); x.fill();
+    x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.font = '900 60px Pretendard, sans-serif'; x.fillText(f.n + ' 산책 업무 일지', 150, 210);
+    x.fillStyle = '#6e5a48'; x.font = '700 30px Pretendard, sans-serif'; x.fillText((d.getMonth() + 1) + '월 ' + d.getDate() + '일 · 담당: ' + f.n, 150, 270);
+    x.strokeStyle = '#e2d3b6'; x.lineWidth = 3; x.beginPath(); x.moveTo(150, 310); x.lineTo(W - 150, 310); x.stroke();
+    var y = 370;
+    r.rows.forEach(function (row) {
+      x.fillStyle = '#a35a1c'; x.font = '800 32px Pretendard, sans-serif'; x.fillText(row[0], 150, y);
+      x.fillStyle = '#2c2018'; x.font = '700 34px Pretendard, sans-serif'; x.fillText(row[1], 360, y);
+      x.strokeStyle = '#efe4d0'; x.beginPath(); x.moveTo(150, y + 38); x.lineTo(W - 150, y + 38); x.stroke();
+      y += 78;
+    });
+    x.fillStyle = '#2c2018'; x.font = '800 34px Pretendard, sans-serif'; wrap(x, r.end, 520).forEach(function (l, i) { x.fillText(l, 150, 960 + i * 46); });
+    putDog(x, im, W - 290, H - 200, 360, 360);
+    // 결재 도장
+    x.save(); x.translate(W - 250, 400); x.rotate(-0.22); x.strokeStyle = '#c0392b'; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 74, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#c0392b'; x.textAlign = 'center'; x.font = '900 36px Pretendard, sans-serif'; x.fillText('결재', 0, -14); x.font = '900 26px Pretendard, sans-serif'; x.fillText('간식 필요', 0, 26); x.restore();
+    brand(x, W, H);
+  }
+  function drawNews(c, f, im) {
+    var x = c.getContext('2d'), r = news(f);
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d2547'); g.addColorStop(1, '#33427a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    putDog(x, im, W / 2, 900, 620, 600);
+    // 아래 띠
+    x.fillStyle = '#c0392b'; x.fillRect(0, 930, 230, 90); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 52px Pretendard, sans-serif'; x.fillText('속보', 115, 976);
+    x.fillStyle = '#fffaf0'; x.fillRect(230, 930, W - 230, 90); x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.font = '800 30px Pretendard, sans-serif'; x.fillText('왈슨 뉴스 · 산책 현장 ' + TOD[f.tod] + ' ' + f.m + '분', 260, 976);
+    x.fillStyle = '#fff'; x.fillRect(0, 1020, W, 190);
+    x.fillStyle = '#111'; x.font = '900 52px Pretendard, sans-serif'; var hl = wrap(x, r.h, W - 100); x.textAlign = 'left';
+    hl.slice(0, 2).forEach(function (l, i) { x.fillText(l, 50, 1068 + i * 62); });
+    x.fillStyle = '#555'; x.font = '700 30px Pretendard, sans-serif'; x.fillText(r.sub, 50, hl.length > 1 ? 1190 : 1135);
+    x.fillStyle = '#f2b52f'; x.font = '900 34px Pretendard, sans-serif'; x.textAlign = 'left'; x.fillText('● LIVE', 50, 80);
+    brand(x, W, H, true);
+  }
+  function drawReview(c, f, im) {
+    var x = c.getContext('2d'), r = review(f);
+    x.fillStyle = '#fff6e2'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#2c2018'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 58px Pretendard, sans-serif'; x.fillText('오늘 산책 리뷰', W / 2, 120);
+    x.font = '900 92px Pretendard, sans-serif'; var s = ''; for (var i = 0; i < 5; i++) s += i < r.st ? '★' : '☆';
+    x.fillStyle = '#f2b52f'; x.fillText(s, W / 2, 240);
+    putDog(x, im, 250, 720, 400, 420);
+    x.font = '700 32px Pretendard, sans-serif'; var LL = r.lines.map(function (l) { return wrap(x, l, 470); }), bh = 60 + LL.reduce(function (a, q) { return a + q.length * 44 + 20; }, 0);
+    x.fillStyle = '#fffaf0'; rr(x, 470, 330, 540, bh, 28); x.fill(); x.strokeStyle = '#e2d3b6'; x.lineWidth = 3; x.stroke();
+    x.textAlign = 'left'; var y = 390;
+    LL.forEach(function (q) { x.fillStyle = '#2c2018'; q.forEach(function (t) { x.fillText(t, 505, y); y += 44; }); y += 20; });
+    x.fillStyle = '#6e5a48'; x.font = '700 30px Pretendard, sans-serif'; x.textAlign = 'center'; x.fillText('— ' + f.n + ' (견생 리뷰어 · ' + f.m + '분 이용)', W / 2, 880);
+    x.fillStyle = '#2c2018'; x.font = '800 36px Pretendard, sans-serif'; x.fillText(r.st >= 4 ? '"사장님이 산책을 잘 아시네요"' : r.st <= 2 ? '"사장님 반성하세요"' : '"다음엔 조금 더 길게요"', W / 2, 980);
+    brand(x, W, H);
+  }
+
+  var KINDS = [['report', '① 업무 일지', drawReport], ['news', '② 속보', drawNews], ['review', '③ 산책 리뷰', drawReview]];
+  var CV = {};
+  KINDS.forEach(function (k) {
+    var card = document.createElement('div'); card.className = 'card';
+    var h = document.createElement('h2'); h.textContent = k[1]; card.appendChild(h);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; card.appendChild(c); CV[k[0]] = c;
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '저장';
+    b.addEventListener('click', function () { c.toBlob(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'walson-walk-' + k[0] + '.png'; a.click(); }, 'image/png'); });
+    card.appendChild(b); $('cards').appendChild(card);
+  });
+
+  var tick = 0;
+  function draw() {
+    var my = ++tick, f = facts(), br = $('br').value; $('minv').textContent = f.m + '분';
+    KINDS.forEach(function (k) { dogImg(br, cutFor(k[0], f)).then(function (im) { if (my === tick) k[2](CV[k[0]], f, im); }); });
+  }
+  ['nm', 'br', 'min', 'tod'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  chips(); draw();
+  if (document.fonts) document.fonts.ready.then(draw);
+})();
+</script>
+</body>
+</html>
