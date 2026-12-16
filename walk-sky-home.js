@@ -173,7 +173,9 @@
     'body.wsh-on.wsh-scene .wrap.wsh-dr.open{transform:none;}' +
     'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
-    '.wsh-rise{clip-path:inset(-60% -60% 0 -60%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '.wsh-rise{clip-path:inset(-140% -80% 0 -80%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '.wsh-rise > div{position:relative;}.wsh-dog .wsh-umb{position:absolute;display:none;width:150%;max-width:none;left:-30%;bottom:40%;transform:rotate(-17deg);transform-origin:50% 60%;pointer-events:none;}.wsh.wx-rain .wsh-dog .wsh-umb{display:block;}.wsh.night .wsh-dog .wsh-umb{filter:brightness(.72) saturate(.85);}' +
+    '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
     '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
@@ -481,14 +483,18 @@
     var fresh = layProps.filter(function (p) { return p.fresh; });
     if (!TOWN_TRY) try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
     if (!fresh.length) return;
-    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, REDUCE ? 0 : i * 420); });
-    if (REDUCE) return;
+    if (REDUCE) { fresh.forEach(function (p) { p.el.classList.add('on'); p.fresh = false; }); return; }
+    // 12/16 가르시아 "거리에 에셋이 추가됐음을 알릴 때 강아지 잠깐 숨겨 줘 — 가려서 안 보여": 우리 개가 버튼 아래로 쏙 들어간 뒤 톡, 알림이 끝나면 다시 빼꼼
+    var D0 = sceneDog && sceneDog.classList.contains('up') ? 550 : 0;
+    if (sceneDog) sceneDog.classList.add('duck');
+    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, D0 + i * 420); });
+    if (sceneDog) setTimeout(function () { sceneDog.classList.remove('duck'); }, D0 + (fresh.length - 1) * 420 + 3300);
     var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
     b.textContent = '동네에 새로 생겼어요 · ' + fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean).join(', ');
     setTimeout(function () {
       hero.appendChild(b); requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
       setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 3000);
-    }, 500);
+    }, D0 + 500);
   }
   var pinged = false;
   function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
@@ -626,6 +632,9 @@
     wxTip.querySelector('button').onclick = function (e) { e.stopPropagation(); W.pick(wxRefresh); };
   }
   var sceneReady = false;
+  // 비 오는 날 우리 개 우산(12/16 가르시아 "비가 오는데 강아지가 앞에서 비 맞고 있는 것도 그렇네" — 투명 비닐 우산, _dev/walk-umbrella.py).
+  //   개 그림 뒤에(손잡이·대는 개 몸에 가려짐) 같이 빼꼼 올라오고, 비(비 오는 밤 포함)일 때만 보임 — hero .wx-rain
+  function umbAdd(ri) { var u = new Image(); u.className = 'wsh-umb'; u.alt = ''; u.decoding = 'async'; u.src = 'icons/walk-scene/umbrella.webp?v=1'; ri.appendChild(u); }
   function wxRefresh() { var W = window.WalsonWeather; if (!W) return; wxPaint(W.cached()); W.get(wxPaint); }
   wxEl.addEventListener('click', function (e) {
     e.stopPropagation(); var W = window.WalsonWeather; if (!W) return;
@@ -1199,7 +1208,7 @@
     hero.classList.remove('day', 'cloudy', 'dusk', 'night', 'dawn', 'g-dawn', 'g-dim', 'g-dimdawn', 'g-nwet');
     hero.classList.add(L.base); if (L.g) L.g.split(' ').forEach(function (c) { hero.classList.add(c); });
     sceneKind = kind;
-    fxSet(L.w);
+    fxSet(L.w); hero.classList.toggle('wx-rain', L.w === 'rain');
     var name = L.img;
     if (LAY_ON) { if (layState === 'off') layStart(name); else layApply(name); return; }   // 풍경 층(위 '풍경 층') — 한 장 그림은 층을 못 받았을 때만
     var u = 'url(icons/walk-scene/bg_' + name + '.webp?v=' + SV + ')';
@@ -1420,7 +1429,7 @@
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
-          ri.appendChild(o.pic); rs.appendChild(ri); sceneDog.appendChild(rs);
+          umbAdd(ri); ri.appendChild(o.pic); rs.appendChild(ri); sceneDog.appendChild(rs);
           if (state === 'sleep') { var zz = document.createElement('div'); zz.className = 'zz'; zz.innerHTML = '<span>z</span><span>z</span><span>Z</span>'; sceneDog.appendChild(zz); }
           introGate(function goUp() {
             var sp = document.getElementById('splash');
@@ -1511,7 +1520,7 @@
           // 12/14 가르시아 "강아지가 다른 화면 보고 오면 산책 탭에서 사라져 있어" — 숨은 화면의 캔버스는 휴대폰이 비워 버려서(뒤로 가기로 꺼낸 화면) 그림(img)으로 바꿔 붙임
           var pic = c; try { pic = new Image(); pic.src = c.toDataURL('image/png'); } catch (e) { pic = c; }
           pic.className = 'wd'; pic.alt = ''; c.className = 'wd';
-          ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
+          umbAdd(ri); ri.appendChild(pic); rs.appendChild(ri); sceneDog.appendChild(rs);
           var huff = function () {
           ['h1', 'h2', 'h3'].forEach(function (k) {
             var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff ' + k); h.setAttribute('viewBox', '0 0 30 30');
