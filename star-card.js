@@ -458,6 +458,16 @@
 
   // ③ 공유 사진 판 — 미리 보기 + [저장·공유]
   function share(w, opt) { return panel(function () { return draw(w, opt); }, 'walson-star-' + w.date + '.png', 'star_card'); }
+  // 공유 창에 같이 가는 글 — 받은 사람 카톡엔 밤하늘 + 우리 견종 미리보기(12/16 가르시아 "별 카드 공유에도 미리보기" — s/star/<견종>/, _dev/share-pages.py).
+  // 견종은 아지트 방 강아지(petwalk_azit dog) — 그림이 없는 견종(옷 입은 견종 등)·모르면 치와와. 글은 받는 앱에 따라 빠질 수 있다.
+  var STAR_DOGS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound', 'husky',
+    'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];   // og/star에 그림이 있는 견종 — 새 견종은 share-og.mjs·share-pages.py 뒤 여기도(azit.html GRR과 같은 목록)
+  function shareText() {
+    var C = window.WALSON_CONFIG || {}, d = '';
+    try { d = (JSON.parse(localStorage.getItem('petwalk_azit') || 'null') || {}).dog || ''; } catch (e) { d = ''; }
+    if (STAR_DOGS.indexOf(d) < 0) d = 'chihuahua';
+    return (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/s/star/' + d + '/' : '');
+  }
   function shareMonth(ym) { return panel(function () { return drawMonth(ym); }, 'walson-sky-' + ym + '.png', 'star_month'); }
   function panel(make, fileName, what) {
     css();
@@ -488,7 +498,7 @@
       view.style.width = Math.round(ww) + 'px'; view.style.height = Math.round(ww * 16 / 9) + 'px';
       if (window.WalsonView) WalsonView.show(view, big); else { view.width = big.width; view.height = big.height; view.getContext('2d').drawImage(big, 0, 0); }
       btn.addEventListener('click', function () {
-        if (window.WalsonSave) WalsonSave.canvas(big, fileName);
+        if (window.WalsonSave) WalsonSave.canvas(big, fileName, shareText());
         window.WalsonTrack && WalsonTrack.send('card_saved', { what: what });
       });
     }, function (e) { var m = el.querySelector('.msg'); if (m) m.textContent = '그리지 못했어요 — ' + (e && e.message || ''); });

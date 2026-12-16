@@ -3,6 +3,7 @@
 #   s/room/      아지트 방 사진        → og/walson-og-azit.png(비포·애프터) → 앱 첫 화면
 #   s/cafe/      멍카페 짤·카드        → og/walson-og-cafe.jpg              → 멍카페
 #   s/grr/<견종>/ 꼬리콥터 짤(우리 견종) → og/grr/<견종>.png(_dev/share-og.mjs) → 앱 첫 화면
+#   s/star/<견종>/ 별 카드·한 달 카드(우리 견종) → og/star/<견종>.jpg(밤하늘 + 앉은 견종) → 앱 첫 화면
 # 저장소 맨 위에서: python3 _dev/share-pages.py — 그림을 다시 찍으면 V를 올린다(카톡이 예전 그림을 오래 기억함).
 import os, json
 BASE = 'https://johnsongarage.co.kr/walson'
@@ -52,4 +53,7 @@ dogs = sorted(f[:-4] for f in os.listdir('og/grr') if f.endswith('.png'))
 for d in dogs:
     page('s/grr/' + d, '산책 안 가면 애가 이렇게 돼요 — 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.',
          f'og/grr/{d}.png', '?from=share-grr')
-print(len(dogs), 'grr pages')
+for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
+    page('s/star/' + d, '산책 한 번에 별이 하나씩 — 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.',
+         f'og/star/{d}.jpg', '?from=share-star')
+print(len(dogs), 'grr + star pages')

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>왈슨 별 카드 미리보기 그림(1600×800)</title>
+<!-- 별 카드 공유 링크 미리보기 og/star/<견종>.png 판(12/16 가르시아 "별 카드 공유에도 미리보기 붙여줘") — 밤하늘 남색 + 앉은 카툰 견종(icons/soft/dex) + "산책 한 번에 별이 하나씩".
+     ?dog=견종. _dev/share-og.mjs가 찍고 _dev/share-pages.py가 s/star/<견종>/ 페이지를 만든다. 홍보 그림이라 필수 두 줄은 site-config.js brand에서. -->
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { width: 1600px; height: 800px; overflow: hidden; position: relative; color: #fff3d6;
+    background: radial-gradient(ellipse at 72% 40%, #3a4a86 0%, #26305f 45%, #161c3d 100%);
+    font-family: 'Black Han Sans', sans-serif; }
+  #sky { position: absolute; inset: 0; }
+  .txt { position: absolute; left: 118px; top: 0; }
+  .en { position: absolute; top: 106px; font-size: 52px; letter-spacing: 0.24em; white-space: nowrap; color: #f6c34a; }
+  .ko { position: absolute; top: 186px; font-size: 236px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+  .lead { position: absolute; top: 486px; font-size: 62px; line-height: 1.32; white-space: nowrap; }
+  .rule { position: absolute; top: 678px; width: 70px; height: 6px; background: #f6c34a; }
+  .tag { position: absolute; top: 704px; font-size: 38px; white-space: nowrap; color: #e8dcc0; }
+  .face { position: absolute; left: 960px; top: 150px; width: auto; height: 600px;
+    filter: drop-shadow(0 0 40px rgba(255, 226, 140, 0.35)) drop-shadow(0 16px 18px rgba(0, 0, 0, 0.3)); }
+</style>
+</head>
+<body>
+  <canvas id="sky" width="1600" height="800"></canvas>
+  <div class="txt">
+    <div class="en" id="en"></div>
+    <div class="ko">왈슨</div>
+    <div class="lead">산책 한 번에<br>별이 하나씩</div>
+    <div class="rule"></div>
+    <div class="tag" id="tag"></div>
+  </div>
+  <img class="face" id="face" src="../../icons/soft/dex/chihuahua.webp" alt="">
+<script src="../../site-config.js"></script>
+<script>
+  var B = (window.WALSON_CONFIG || {}).brand || null;
+  document.getElementById('en').textContent = B ? B.name : '';
+  document.getElementById('tag').textContent = B ? B.tagline : '';
+  var dog = (location.search.match(/[?&]dog=([a-z_]+)/) || [])[1];
+  if (dog) document.getElementById('face').src = '../../icons/soft/dex/' + dog + '.webp';
+  // 바탕 별 — 늘 같은 자리(씨앗 고정), 노랑·흰·푸른(첫 별 화면과 같은 색)
+  var c = document.getElementById('sky').getContext('2d'), s = 7;
+  function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+  var cols = ['255,236,170', '255,255,255', '200,220,255'];
+  for (var i = 0; i < 170; i++) {
+    var x = rnd() * 1600, y = rnd() * 800, r = rnd() < .9 ? .8 + rnd() * 1.4 : 2.2 + rnd() * 1.6, a = .35 + rnd() * .6;
+    if (x < 860 && y > 90 && y < 760) a *= .45;   // 글씨 뒤는 옅게
+    c.fillStyle = 'rgba(' + cols[i % 3] + ',' + a + ')'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  // 강아지 위 작은 별자리 한 줄(빛나는 별 다섯)
+  var P = [[1010, 120], [1110, 82], [1240, 104], [1352, 70], [1470, 118]];
+  c.strokeStyle = 'rgba(255,230,150,.45)'; c.lineWidth = 2.5; c.beginPath();
+  P.forEach(function (p, k) { k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
+  P.forEach(function (p) {
+    var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], 22);
+    g.addColorStop(0, 'rgba(255,240,180,1)'); g.addColorStop(.25, 'rgba(255,220,120,.7)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], 22, 0, 7); c.fill();
+  });
+</script>
+</body>
+</html>
