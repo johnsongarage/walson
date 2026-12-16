@@ -8889,7 +8889,7 @@
       kick();
     }, 600);
   }
-  var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 40000, hiddenAt = 0;
+  var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 180000, hiddenAt = 0;
   function roleTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_role', { act: act, kind: RL.kind() || 'none', fl: RL.kind() ? RL.flavor() : '' }); } catch (e) { /* 통계 실패는 무시 */ } }
   function roleHere() { return !!RL && view === -1 && !HE && !editMode && !!cur && cur.me; }
   // ── 꾸미기 동안 외출(12/03 가르시아 "편집 모드를 만들어서 강아지를 잠깐 다른 곳에 보내고 · 끝내고 돌아오면 가끔 나가서 맛있는 거 얻어 왔다고 주인한테 자랑") ──
@@ -9005,7 +9005,7 @@
       walkOut = null;
       if (away && away.walk) {
         var wid = devLastWalk(), st = devSt();
-        if (here && wid && st.back !== wid) { away = null; devEnter(); }   // 5분 넘게 잰 산책 — 문에서 귀가 장치
+        if (here && wid && st.back !== wid) { away = null; enterDirect('walkend', 0); }   // 5분 넘게 잰 산책 — 문에서 귀가 장치(들어올 때 차례로)
         else if (here) awayBack();
         else away = null;
       }
@@ -9131,23 +9131,20 @@
   function roleEnter() {
     if (copter || copterBusy) return;   // 꼬리콥터로 들어오면 한마디는 건너뜀
     if (!roleHere() || !$('firstcard').hidden || PLAY || PLAY_TEST) return;
-    if (playEnter()) return;   // 개사장 — 들어올 때 드물게 간식 횡령(하루 한 번)
-    roleSay(RL.enter(), 4.5);
+    roleSay(RL.enter(), 4.5);   // 말만 — 산책 보고·간식 횡령은 들어올 때 차례(enterMove)에서 고름(12/16)
   }
   function roleIdle() {
     playAuto();   // 상황극 — 개사장이 책상에서 가만히 있으면 낮잠
     var busy = !roleHere() || !RL.kind() || document.hidden || !$('rolecard').hidden || !$('itemcard').hidden || !!host.act || !!fetchJob || !!reactDog || !!aim || !!moveSel || !!PLAY;
     if (busy) { lastTouch = Date.now(); return; }
     if (Date.now() - lastTouch < idleWait) return;
-    lastTouch = Date.now(); idleWait = 55000 + Math.random() * 35000;
+    lastTouch = Date.now(); idleWait = 180000 + Math.random() * 120000;   // 12/16 머무는 동안 한마디는 3~5분에 한 번(예전 55~90초 — 수다스러움)
     roleSay(RL.idle(), 3.8);
   }
   if (RL) {
     setInterval(roleIdle, 5000);
-    afterBloom(roleEnter, 900);
-    document.addEventListener('visibilitychange', function () {   // 다른 앱에 1분 넘게 갔다 오면 다시 한마디
+    document.addEventListener('visibilitychange', function () {   // 들어올 때 한마디는 enterDirect가(12/16 — 다른 앱에 1분 넘게 갔다 오면)
       if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (hiddenAt && Date.now() - hiddenAt > 60000) setTimeout(roleEnter, 600);
       hiddenAt = 0; lastTouch = Date.now();
     });
   }
@@ -9207,7 +9204,7 @@
     if (why === 'test' && id === 'feast') steps = [{ do: 'sit', at: 'desk' }].concat(steps);   // 시험 판 — 앉아서 일하던 중에 쏟아지게
     PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
     kidsAway(true);
-    playCount(id); playTrack('start'); playChip();
+    playCount(id); if (why === 'auto') playCount('_auto'); playTrack('start'); playChip();   // 12/16 저절로 도는 상황극은 다 합쳐 셈(_auto)
     camIn('play', CAM_PLAY);
     playNext(); kick();
     return true;
@@ -9319,11 +9316,6 @@
     if (!PLAY_TEST && !playCan('feast', 3, 5)) return false;
     return playStart('feast', 'tap');
   }
-  function playEnter() {   // 들어올 때 — 산책 보고가 있으면 먼저(12/03), 아니면 드물게 간식 횡령(하루 한 번, 열에 넷)
-    if (reportStart()) return true;
-    if (!playBoss() || !hasItem('desk_boss') || !hasItem('treat_jar') || !playCan('steal', 600, 1) || Math.random() > 0.4) return false;
-    return playStart('steal', 'enter');
-  }
   function playPool(fn) {   // 지금 역할 대본 중 조건에 맞는 것 하나(골고루)
     var R = RL && RL.ROLES && RL.ROLES[RL.kind()], ps = R && R.plays, ids = [];
     if (!ps) return null;
@@ -9336,6 +9328,7 @@
     return !!id && playStart(id, 'tap');
   }
   function playAuto() {   // 책상에 앉아 12초 가만히 — 낮잠(20분 쉬고 하루 세 번) · 다른 역할은 가만히 20초면 드물게(auto)
+    if (!PLAY_TEST && !playCan('_auto', 10, 3)) return;   // 12/16 가르시아 "그렇게 줄여줘" — 저절로 도는 상황극(낮잠 포함)은 다 합쳐 10분에 하나 · 하루 세 번까지
     if (!PLAY && RL && RL.kind() && RL.kind() !== 'boss' && playHere() && !host.act && !reactDog && !host.seat && !moving(host) && Date.now() - lastTouch > 20000 && Math.random() < 0.35) {
       var aid = playPool(function (d) { return d.auto; }); if (aid) { playStart(aid, 'auto'); return; }
     }
@@ -9826,17 +9819,11 @@
     var land = copter.P.M.land.t0;
     if (nowSec() - copter.t0 < land) { copter.t0 = nowSec() - land; copter.skip = true; }
   }
-  function copterEnter() {   // 들어올 때 — 마지막으로 본 지 6시간 넘었고 오늘 두 번 안 됐으면
-    if (SHOP) return false;   // 멍카페에선 피버 때만
-    var v = copterGet(), day = copterToday(), seen = v.seen || 0;
-    if (reportWalk()) return false;   // 산책 보고가 먼저(12/03) — 본 것으로 치지 않아 다음에 들어올 때 꼬리콥터
-    copterSeen();
-    if (!seen || Date.now() - seen < 6 * 3600 * 1000) return false;
-    if (v.day === day && (v.n || 0) >= 2) return false;
-    // 12/03 — 방·사진 강아지 그림을 아직 읽는 중이면(느린 휴대폰) 한 번 못 뜨고 '본 것'만 남아 6시간을 또 기다렸다 → 준비될 때까지 몇 번 더
+  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 6시간 넘게 안 봤고 오늘 두 번 안 됐으면)
+    // 12/03 — 방·사진 강아지 그림을 아직 읽는 중이면(느린 휴대폰) 준비될 때까지 몇 번 더
     // 12/09 가르시아 "들어올 때 저절로 나는 것도 아이들 돌아가면서" — 대표 → 아이1 → 아이2 차례(v.turn), 그 아이가 못 날면 대표가
-    var who = [null].concat(kids), turn = (v.turn || 0) % who.length, k = who[turn];
-    v = copterGet(); v.turn = turn + 1; copterPut(v);
+    var v = copterGet(), who = [null].concat(kids), turn = (v.turn || 0) % who.length, k = who[turn];
+    v.turn = turn + 1; copterPut(v);
     var tries = 0;
     (function again() {
       if (copter || copterBusy || document.hidden) return;
@@ -9858,8 +9845,7 @@
     if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
     roleTap();
   }
-  afterBloom(copterEnter, 600);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) copterSeen(); else setTimeout(copterEnter, 600); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) copterSeen(); });   // 들어올 때 꼬리콥터는 enterDirect가(12/16)
   function signBtn() {
     var b = $('signbtn'), sg = RL && view === -1 && !HE && cur && cur.me ? RL.sign() : null;
     b.hidden = !sg; if (!sg) return;
@@ -10306,22 +10292,79 @@
     }
     $('stage').appendChild(box);
   }
-  function devEnter() {   // 들어올 때 — 귀가(산책 뒤 처음) → 초인종(안 연 선물 상자) → 밤(22시~5시, 하루 한 번) 중 하나
-    if (DEV || !devHere()) return;
-    var st = devSt(), day = new Date().toISOString().slice(0, 10), hr = new Date().getHours();
-    var wid = devLastWalk();
-    if (wid && st.back !== wid) { st.back = wid; devPut(st); devStart('back'); return; }
-    var gp = AZ.giftPending ? AZ.giftPending(prog).length : 0, gk = day + ':' + gp;
-    if (gp && st.bell !== gk) { st.bell = gk; devPut(st); devStart('bell'); return; }
-    if (treatNow()) return;
-    if ((hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
-      clearTimeout(devNightT);
-      devNightT = setTimeout(function () { var h2 = new Date().getHours(); if (view === -1 && devHere() && !DEV && !host.act && !moving(host) && (h2 >= 22 || h2 < 5) && st.night !== day) { st.night = day; devPut(st); devStart('night'); } }, 70000 + Math.random() * 20000);
+  // ── 들어올 때 차례(12/16 가르시아 "들어올 때 연출 이 틀로 정리해 줘 — 이러면 강아지 동작도 겹치는 거 아니야?", 시안 azit-rhythm-sian.html) ──
+  // 예전엔 꼬리콥터(0.6초)·역할 한마디/산책 보고/간식 횡령(0.9초)·귀가/초인종/덤 간식/밤(1.2초)이 저마다 따로 떠서 겹쳤다 —
+  // 산책 뒤 들어오면 꼬리콥터가 날고 귀가는 다음으로 밀리거나, 소품 획득 카드 뒤에서 귀가가 지나갔다. 이제 들어올 때 한 번만 고른다.
+  //   획득 카드(새로 생긴 소품)는 한 장면 — 귀가가 있으면 귀가 뒤에, 없으면 먼저 보고 닫은 뒤 동작.
+  //   강아지 동작은 들어올 때 하나: ① 산책 — 문으로 들어와 산책 보고(못 띄우면 귀가). 같은 산책엔 이 한 장면만 — 그 산책 선물 상자는
+  //   초인종 장면 없이 끝나고 선물 단추만 반짝 ② 산책 선물 초인종(산책 장면 없이 선물이 온 때 — 이정표 등)
+  //   ③ 하루 — 안 먹은 덤 간식 · 개사장 간식 횡령 ④ 시간대 — 꼬리콥터(6시간 넘게 안 봤고 오늘 두 번 안 됐으면).
+  //   동작이 없을 때만 역할 한마디(말만 — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때). 밤(22~5시)도 동작이 없던 때만, 들어오고 70초 뒤 한가할 때 잠자리로.
+  //   못 고른 ①②③은 표시를 안 남겨 다음에 들어올 때 차례가 온다. ④는 시간대 연출이라 그 칸이 지나면 넘어감(들어온 것 = 본 것).
+  var enterReveal = null, enterBusy = false, enterHid = 0, enterGlow = false;
+  function enterDirect(why, gone) {
+    if (enterBusy) return;
+    var wid = devLastWalk(), backDue = devHere() && !walkOut && !!wid && devSt().back !== wid;
+    if (enterReveal && !backDue) {   // 귀가가 없으면 카드 먼저 — 닫은 뒤 동작
+      var r = enterReveal; enterReveal = null; enterBusy = true;
+      r(function () { enterBusy = false; setTimeout(function () { enterMove(why, gone); }, 500); });
+      return;
     }
+    enterMove(why, gone);
+  }
+  function enterAfter() {   // 동작(산책 보고·귀가·꼬리콥터)이 끝나면 획득 카드 · 산책 선물 상자가 있으면 선물 단추 반짝
+    if (!enterReveal && !enterGlow) return;
+    enterBusy = true;
+    (function w() {
+      if (DEV || PLAY || copter || copterBusy) { setTimeout(w, 400); return; }
+      if (enterGlow) { enterGlow = false; var b = $('wl-open'); if (b && !b.hidden) { b.classList.remove('dev-glow'); void b.offsetWidth; b.classList.add('dev-glow'); } }
+      var r = enterReveal; enterReveal = null;
+      if (!r) { enterBusy = false; return; }
+      setTimeout(function () { r(function () { enterBusy = false; }); }, 400);
+    })();
+  }
+  function enterMove(why, gone) {
+    var cv = copterGet(), seen0 = cv.seen || 0;
+    copterSeen();   // 들어온 것 = 본 것(꼬리콥터 6시간 셈)
+    if (walkOut || away || editMode || view !== -1 || HE || copter || copterBusy || PLAY || DEV) { enterAfter(); return; }   // 산책 나가 있음·남의 방·꾸미기·이미 무언가 하는 중
+    var st = devSt(), day = new Date().toISOString().slice(0, 10), hr = new Date().getHours(), did = false;
+    if (devHere()) {
+      var wid = devLastWalk();
+      if (wid && st.back !== wid) {   // ① 산책 — 같은 산책엔 한 장면만(예전엔 보고가 뜨고 다음에 들어오면 귀가가 또 떴다)
+        st.back = wid;
+        var gp0 = AZ.giftPending ? AZ.giftPending(prog).length : 0;
+        if (gp0) st.bell = day + ':' + gp0;   // 그 산책 선물 상자는 초인종 장면 없이 — 장면이 끝나면 선물 단추만 반짝(enterAfter)
+        devPut(st); enterGlow = gp0 > 0;
+        var rw = reportWalk();
+        if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
+          stopAct(host); unseat(host); var q0 = doorQ(); host.i = host.ti = q0.i; host.j = host.tj = q0.j;
+          did = reportStart();
+        }
+        if (!did) { if (rw) { var o = playSt(); o.rep = rw.id; playPut(o); } did = devStart('back'); }   // 보고를 못 띄우면 문에서 귀가(물 마시고 뻗기)
+      }
+      if (!did) {   // ② 산책 선물 초인종
+        var gp = AZ.giftPending ? AZ.giftPending(prog).length : 0, gk = day + ':' + gp;
+        if (gp && st.bell !== gk) { st.bell = gk; devPut(st); did = devStart('bell'); }
+      }
+      if (!did) did = treatNow();   // ③ 하루 — 안 먹은 덤 간식
+    }
+    if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
+      did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
+    if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 2)) did = copterGo();   // ④ 시간대 — 꼬리콥터
+    if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
+    if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
+      clearTimeout(devNightT);
+      devNightT = setTimeout(function () { var h2 = new Date().getHours(), s2 = devSt(); if (view === -1 && devHere() && !DEV && !host.act && !moving(host) && (h2 >= 22 || h2 < 5) && s2.night !== day) { s2.night = day; devPut(s2); devStart('night'); } }, 70000 + Math.random() * 20000);
+    }
+    enterAfter();
   }
   afterBloom(function () { walkCheck(true); }, 0);   // 12/16 같이 산책 — 이미 산책 중이면 귀가·초인종보다 먼저 빈 방으로
-  afterBloom(devEnter, 1200);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { walkCheck(false); setTimeout(devEnter, 1400); } });
+  afterBloom(function () { enterDirect('load', 0); }, 900);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { enterHid = Date.now(); return; }
+    var gone = enterHid ? Date.now() - enterHid : 0; enterHid = 0;
+    walkCheck(false); setTimeout(function () { enterDirect('back', gone); }, 1400);
+  });
 
   // ── 집주인 개의 하루(12/10 가르시아 모델하우스 키워드 2 "집주인 개의 하루") ──
   // 모델하우스 집주인 강아지가 처음 자리(pose)에서 잠깐 있다가 지금 시간대대로 자기 집을 오간다 — 아침 창가·주방 · 낮 놀기·낮잠 · 저녁 소파 · 밤 잠자리(Zzz).
@@ -10687,7 +10730,7 @@
     trReset(); GT = null;
     var tok = ++roomTok;
     roomEnter(function () { if (tok !== roomTok) return; afterBloom(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); }, 200); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
-    if (v === -1) afterBloom(devEnter, 900);   // 집 장치(12/10) — 내 방에 들어올 때
+    if (v === -1) afterBloom(function () { enterDirect('room', 0); }, 900);   // 집 장치(12/10) — 내 방에 들어올 때(들어올 때 차례로)
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -10863,15 +10906,15 @@
       });
       var plain = new URLSearchParams(location.search);
       if (shows.length && window.WalsonGift && WalsonGift.reveal && !plain.has('tour') && !plain.has('first') && !plain.has('shop') && !plain.has('house') && !plain.has('play') && !plain.has('meme')) {
-        veilReady.then(function () {
-          setTimeout(function () {
-            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; } });
-          }, 500);
-        });
+        enterReveal = function (next) {   // 12/16 들어올 때 차례(enterDirect) — 귀가가 있으면 귀가 뒤에, 없으면 먼저
+          veilReady.then(function () {
+            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
+          });
+        };
       } else toast(newMsg);
     }
   }
-  if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)
+  if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !enterReveal && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)
   // 견종을 안 적었으면 프로필 사진 털색으로 한 번 더 골라 둔다(사용자가 고른 뒤엔 그대로)
   // 11/30 사진으로 그린 우리 개가 있으면 그 캐릭터 털색으로(단짝 휴대폰에 보일 닮은 도트 강아지)
   if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && !profile.mixDog && state.photoDog && state.photoDog.art && window.WalsonDogArt) {
