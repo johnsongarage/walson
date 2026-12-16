@@ -174,6 +174,8 @@
     'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
     '.wsh-rise{clip-path:inset(-140% -80% 0 -80%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '.wsh-dog .wsh-coax{position:absolute;left:62%;bottom:calc(100% - 4px);white-space:nowrap;padding:7px 12px;border-radius:16px 16px 16px 4px;background:var(--glass);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:800;color:inherit;opacity:0;transform:translateY(6px) scale(.9);transform-origin:0 100%;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:2;}' +
+    '.wsh-dog .wsh-coax.on{opacity:1;transform:none;}' +
     '.wsh-rise > div{position:relative;}.wsh-dog .wsh-umb{position:absolute;display:none;width:150%;max-width:none;left:-30%;bottom:40%;transform:rotate(-17deg);transform-origin:50% 60%;pointer-events:none;}.wsh.wx-rain .wsh-dog .wsh-umb{display:block;}.wsh.night .wsh-dog .wsh-umb{filter:brightness(.72) saturate(.85);}' +
     '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
@@ -1464,14 +1466,20 @@
       im.onerror = mark;   // 킁킁 컷이 없는 견종은 서 있는 채로 글씨만
       im.src = srcOf('sniff');
     }
-    sceneDog.onclick = function () {   // 톡 — 걸어서 다음 자리로
+    // 톡 — 12/16 가르시아 "누르면 좌우로 움직이는데 막아야 하나 · 어차피 (버튼에) 접혀서 · 킁킁보다 눈 마주치면서 나가자고 꼬시는 게 · 비 올 때 비 맞고 있는 게 개연성 없어":
+    //   길가로 걸어가 킁킁(12/14~15)은 뺌 — 그 자리(우산 밑)에서 폴짝 + 나를 보며 '나가자' 말풍선 + [산책 나가기] 반짝
+    var COAX = ['산책 가자!', '나가자 나가자!', '지금 나가면 딱인데…', '나 준비됐어!', '같이 가요!'], coaxN = 0, coaxT = 0;
+    sceneDog.onclick = function () {
       sniffOff();
-      sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('walk');
-      var nx;   // 톡마다 가운데 → 왼쪽이나 오른쪽 길가(그때마다 아무 쪽 — 12/15 가르시아 '왼쪽 먼저 말고 왼쪽 오른쪽 다') → 가운데
-      if (side.length && pos === 0) { pos = Math.random() < 0.5 ? 1 : 2; sat = (sat + 1) % side.length; nx = side[sat]; }
-      else if (list.length > 1 || pos) { if (list.length > 1) at = (at + 1) % list.length; pos = 0; nx = list[at]; }
-      if (nx) setTimeout(function () { show(nx); }, REDUCE ? 0 : 180);
-      if (pos) sniffT = setTimeout(sniffAt, REDUCE ? 600 : 2400);   // 1.4초 걸음 + 1초 쉼
+      sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
+      if (pos) { pos = 0; show(list[at]); }
+      var rain = hero.classList.contains('wx-rain'), t = rain && coaxN % 2 === 0 ? '우산 쓰고 가자!' : COAX[coaxN % COAX.length];
+      coaxN++;
+      var old = sceneDog.querySelector('.wsh-coax'); if (old) old.remove();
+      var bb = document.createElement('div'); bb.className = 'wsh-coax'; bb.textContent = t; sceneDog.appendChild(bb);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bb.classList.add('on'); }); });
+      clearTimeout(coaxT); coaxT = setTimeout(function () { bb.classList.remove('on'); setTimeout(function () { bb.remove(); }, 400); }, 2200);
+      go.classList.remove('ping'); void go.offsetWidth; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950);
     };
     show(list[at], true);
   }
