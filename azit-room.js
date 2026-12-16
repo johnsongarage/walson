@@ -316,7 +316,10 @@
     { id: 'volleyball', spr: 'volleyball', shelf: true, i: 46, j: 70, name: '왈슨 배구공', need: {}, starter: true },
     // 12/16 간식 선반(가르시아 "간식 선반은 늘려서 넣어줘" → "간식선반으로 바꾸고" — 받은 판 세로 1.23배, _dev/jar-shelf-cut.py) — 걸은 날 40일 이정표.
     //   빈 병 열두 개에 앱이 간식을 그려 넣고(azit.html jarFill), 톡 하면 우리 개가 조르고 간식이 날아와 냠(간식 통과 같은 길 — 하루 3번)
-    { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '간식 선반', need: { days: 40 }, stash: true }
+    { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '간식 선반', need: { days: 40 }, stash: true },
+    // 12/16 가르시아 "미리 만들어 둔 개크·개흐를 보상 에셋으로 맛보게 · 나도 저렇게 만들어 보고 싶게" — 명화 패러디 액자 둘(_dev/masterpiece-frames.py, 걸은 날 이정표), 톡 = 감상 카드(azit.html artView)
+    { id: 'art_gogh', spr: 'art_gogh', face: 'L', wall: 'L', u: 74, h: 96, name: '명화 「개흐의 자화상」', need: { days: 8 }, stash: true },
+    { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true }
   ];
   // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
@@ -712,7 +715,7 @@
     beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 40;   // DEX_V = azit.html SOFT_V와 같이
   function liveDog(id) { return DOT_ALIAS[id] || id; }
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
-  var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','jar_shelf':'fix2','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
+  var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','jar_shelf':'fix2','art_gogh':'fix2','art_munch':'fix2','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
   function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
     var d = /^house_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
@@ -1129,11 +1132,11 @@
   //   예전 조건(공원·발도장 등)을 이미 채운 사람은 need.or로 그대로. 40·50·60일(쌓이는 소품)은 그림을 받으면 여기 줄을 더한다
   var MILESTONES = [
     [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
-    [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']],
+    [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
     [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
-    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방 · 방 한 번 더 넓히기', ['house_lcounter']],
+    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
     [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp', 'parasol_set']],
-    [40, '간식 선반', ['jar_shelf']], [45, '방 세 번째 넓히기', []]
+    [40, '간식 선반', ['jar_shelf']]
   ];
   MILESTONES.forEach(function (m) {
     m[2].forEach(function (id) {
@@ -1144,8 +1147,8 @@
     });
   });
   // 12/16 방 넓히기·마당(가르시아 "집 확장·베란다 확장 어떻게 개방" → "그렇게 하고"): 걸은 날로 열고, 넓히는 건 꾸미기 [스킨] [창·문]에서 내가 원할 때(되돌리기도).
-  //   room = 뒤 벽 따라 4칸씩 넓힐 수 있는 횟수(오른쪽·왼쪽 합), garden = 방 앞 마당 깊이(칸). 관리자 모드는 다 열림
-  var EXPAND = { room: [10, 25, 45], garden: [30, 35] };
+  //   room = 뒤 벽 따라 4칸씩 넓힐 수 있는 횟수(내 방은 오른쪽으로만 — 12/16, 왼쪽 앞 끝은 마당 자리), garden = 방 앞 마당 깊이(칸). 관리자 모드는 다 열림
+  var EXPAND = { room: [10], garden: [30, 35] };   // 12/16 가르시아 "지금 모델하우스만큼만" — 가장 넓은 마당 있는 멍하우스(오른쪽 +4칸·마당 2칸)까지
   function expandOpen(p) {
     if (adminOn()) return { room: 6, garden: 3 };
     var d = ((p || progress()) || {}).days || 0;
