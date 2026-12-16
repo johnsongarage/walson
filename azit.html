@@ -9573,25 +9573,51 @@
   // 카툰 방(기본)에서 꼬리콥터 9컷이 없는 개(포메·도트 견종·움직임 없는 사진 캐릭터·역할 옷)는 지금 그림 한 장으로 난다(12/09 — softMoves로 막혀 안 날던 것)
   function softOne(id) { return SOFT && SOFT_COP.indexOf(id) < 0 && id !== 'knit' && !!dogSrc[id]; }
   function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || softOne(id) || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
-  // 12/16 가르시아 "어색함을 감출 수가 없네 — 에셋 없으면 막을까?" → "그게 맞을 것 같아": 9컷이 없는 개(사진으로 그린 우리 개·역할 옷 등 한 장 그림)는 안 난다
-  //   (한 장이 그대로 떠다녀서 날개 자리를 어떻게 잡아도 어색 — 비교 시안 copter-photo-sian.html). 못 나는 개의 길(톡톡톡 = 말·피버 = 폴짝·짤 버튼 숨김)을 그대로 탐
-  function copterOk(id) { if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return false; return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  function copterOk(id) { if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
   function copterSeatOk(k) { if (k) return !k.seat && !k.mode; return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
   function photoSheet(id) {
     var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var g = c.getContext('2d'); g.imageSmoothingEnabled = !dogSrc[id].px; g.drawImage(im, 0, 0, w, h);
-    // 프로펠러 자리 — 그림 공장 캐릭터는 앞을 보고 앉아 꼬리가 몸 뒤에 있다. 그래서 엉덩이 뒤(가운데 조금 오른쪽·아래 40%)에서 몸 뒤로 돌린다
-    // (drawCopter가 그림보다 먼저 그려 날개 끝만 양옆으로 보이게). 색은 그 자리 털
-    var dd = g.getImageData(0, 0, w, h).data, best = { x: Math.round(w * 0.6), y: Math.round(h * 0.62) };
-    var r = 0, g2 = 0, b = 0, m = 0;
-    for (var yy = Math.max(0, best.y - 10); yy < Math.min(h, best.y + 10); yy++) for (var xx = Math.max(0, best.x - 12); xx < Math.min(w, best.x + 12); xx++) {
-      var i = (yy * w + xx) * 4; if (dd[i + 3] < 200 || dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11 < 55) continue;
-      r += dd[i]; g2 += dd[i + 1]; b += dd[i + 2]; m++;
+    // 프로펠러 자리(12/16 가르시아 "그렇게 해" — 비교 시안 copter-photo-sian.html '새 자리'): 얼굴 방향을 재서(dog-anchor.js)
+    //   옆모습 → 얼굴 반대쪽 끝 33% 안 가장 위 점(꼬리 끝), 그림 앞에 — 카툰 9컷과 같은 길
+    //   정면·잴 수 없음 → 몸 아래 절반 가운데·엉덩이 높이(아래에서 30%) 몸 뒤에, 날개는 몸 폭보다 넓게(양옆 끝이 보이게)
+    //   색 = 머리 둘레 털(옷 색을 피함, 밝기 35~85%) · 날개는 받은 털 날개·원반 그림(sh.soft — 나는 높이도 카툰 1.8배)
+    // 예전(12/01~12/16): 가로 60%·세로 62% 고정, 몸 뒤, 선 날개, 그 자리 색 — 정면 개는 날개가 몸에 다 가렸다
+    var dd = g.getImageData(0, 0, w, h).data, x, y, top = h, bot = 0, left = w, right = 0, st = Math.max(1, Math.round(w / 240));
+    for (y = 0; y < h; y += st) for (x = 0; x < w; x += st) if (dd[(y * w + x) * 4 + 3] > 128) { if (y < top) top = y; if (y > bot) bot = y; if (x < left) left = x; if (x > right) right = x; }
+    if (bot <= top) { top = 0; bot = h - 1; left = 0; right = w - 1; }
+    var a = null; try { a = window.WalsonAnchor && WalsonAnchor.measure(c); } catch (e) { a = null; }
+    function col(x0, y0, x1, y1) {
+      var px = [], s2 = Math.max(1, Math.round((x1 - x0) / 80));
+      for (var yy = Math.max(0, y0 | 0); yy < Math.min(h, y1); yy += s2) for (var xx = Math.max(0, x0 | 0); xx < Math.min(w, x1); xx += s2) {
+        var i = (yy * w + xx) * 4; if (dd[i + 3] < 230) continue;
+        px.push([dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11, dd[i], dd[i + 1], dd[i + 2]]);
+      }
+      if (!px.length) return [200, 160, 120];
+      px.sort(function (p1, p2) { return p1[0] - p2[0]; });
+      var q0 = Math.floor(px.length * 0.35), q1 = Math.max(q0 + 1, Math.floor(px.length * 0.85)), r = 0, gg = 0, b = 0;
+      for (var q = q0; q < q1; q++) { r += px[q][1]; gg += px[q][2]; b += px[q][3]; }
+      return [Math.round(r / (q1 - q0)), Math.round(gg / (q1 - q0)), Math.round(b / (q1 - q0))];
     }
-    var p = { c: c, w: w, h: h, tip: { x: best.x, y: best.y }, back: true, col: m ? [Math.round(r / m), Math.round(g2 / m), Math.round(b / m)] : [200, 160, 120] };
-    var poses = {}; ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].forEach(function (k) { poses[k] = p; });
-    return { poses: poses, im: im, one: true };
+    var cl = a ? col((a.fx - a.hw / 2) * w, a.hy * h, (a.fx + a.hw / 2) * w, (a.fy + (a.fy - a.hy) * 0.6) * h) : col(0, 0, w, h);
+    var p = null;
+    if (a && a.dir !== 'f') {   // 옆모습 — 꼬리 끝
+      var tl = a.dir === 'r', x0 = tl ? left : right - (right - left) * 0.33, x1 = tl ? left + (right - left) * 0.33 : right;
+      for (y = top; y <= bot && !p; y++) {
+        var xs = 0, k = 0;
+        for (x = Math.round(x0); x <= x1; x++) if (dd[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
+        if (k >= 2) p = { tip: { x: xs / k, y: y + h * 0.02 }, back: false };
+      }
+    }
+    if (!p) {   // 정면 — 엉덩이 뒤
+      var sx = 0, sn = 0;
+      for (y = Math.round(top + (bot - top) * 0.5); y <= bot; y += 2) for (x = left; x <= right; x += 2) if (dd[(y * w + x) * 4 + 3] > 128) { sx += x; sn++; }
+      p = { tip: { x: sn ? sx / sn : w / 2, y: bot - (bot - top) * 0.3 }, back: true, span: right - left };
+    }
+    p.c = c; p.w = w; p.h = h; p.col = cl;
+    var poses = {}; ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].forEach(function (k2) { poses[k2] = p; });
+    return { poses: poses, im: im, one: true, soft: !!SOFT };
   }
   function copterTips(sh, xf) {   // 꼬리 끝 — 오른쪽을 보는 그림이라 왼쪽 xf(기본 55%) 안에서 가장 위의 점, 색은 그 아래 털
     // 12/09 가르시아 "꼬리콥터 프로펠러 위치를 견종마다" — 카툰 견종 9컷은 머리·귀가 45~55%까지 와서(점프·포메·말티즈) 귀에 프로펠러가 붙었다 → 왼쪽 33% 안에서만(꼬리는 모두 30% 안 — 열일곱 견종 다섯 컷 확인)
@@ -9815,7 +9841,10 @@
     ctx.rotate(s.rot); ctx.scale(s.sx * s.face, s.sy);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     var rotorSeg = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
-    if (rotorSeg && p.back) cpBlades(-ax + p.tip.x * sc, top0 + p.tip.y * sc, Math.max(8, Math.min(30, w * 0.62)), p.col, t, P.short, u * 2);   // 사진 강아지 — 몸 뒤에서(그림이 앞을 가림)
+    if (rotorSeg && p.back) {   // 사진 강아지 정면 — 몸 뒤에서(그림이 앞을 가림), 몸 폭보다 넓게(12/16)
+      var bX = -ax + p.tip.x * sc, bY = top0 + p.tip.y * sc, bR = p.span ? Math.min(w * 0.7, h * 0.9, Math.max(30 * u, p.span * sc * 0.68)) : Math.max(8, Math.min(30, w * 0.62));
+      if (!(sh.soft && cpProp(bX, bY, bR, p.col, t, P.short, u * 2, s.seg === 'fly'))) cpBlades(bX, bY, bR, p.col, t, P.short, u * 2);
+    }
     ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
     if (rotorSeg && !COPTER_ART[c.id] && p.tip && !p.back) {   // 4판 — 꼬리 끝에 앱 프로펠러
       var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4))), tx = -ax + p.tip.x * sc, ty = top0 + p.tip.y * sc;
@@ -9872,7 +9901,7 @@
     var land = copter.P.M.land.t0;
     if (nowSec() - copter.t0 < land) { copter.t0 = nowSec() - land; copter.skip = true; }
   }
-  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 6시간 넘게 안 봤고 오늘 두 번 안 됐으면)
+  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 6시간 넘게 안 봤고 오늘 아직 안 났으면)
     // 12/03 — 방·사진 강아지 그림을 아직 읽는 중이면(느린 휴대폰) 준비될 때까지 몇 번 더
     // 12/09 가르시아 "들어올 때 저절로 나는 것도 아이들 돌아가면서" — 대표 → 아이1 → 아이2 차례(v.turn), 그 아이가 못 날면 대표가
     var v = copterGet(), who = [null].concat(kids), turn = (v.turn || 0) % who.length, k = who[turn];
@@ -10403,7 +10432,7 @@
     }
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
-    if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 2)) did = copterGo();   // ④ 시간대 — 꼬리콥터
+    if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 시간대 — 꼬리콥터(12/16 가르시아 "자주 날지 않고 할 사람은 하게" — 저절로는 하루 한 번, 톡톡톡은 그대로)
     if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
     if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
       clearTimeout(devNightT);
@@ -12286,7 +12315,8 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+  window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
+    kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
