@@ -463,30 +463,14 @@
   }
   var pinged = false;
   function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
-  // 12/16 숑숑 1단 — 처음 한 번(full)은 우리 개가 길 끝(소실점)에서 깡총깡총 걸어 들어와 제자리에 앉고, 그다음 버튼 반짝 + '○○네 동네가 생겼어요'.
-  //   그 밖엔 예전처럼 아래에서 쑥(.up). 움직임은 transform·opacity만
+  // 우리 개는 늘 버튼 아래에서 빼꼼(.up — 12/16 가르시아 "버튼 밑에서 빼꼼이 맞아 · 멀리서 오면 어색해, 걷는 건 배제" — 같은 날 넣은 '길 끝에서 걸어 들어오기'를 뺌).
+  //   처음 한 번(full)은 빼꼼 올라온 뒤에 버튼 반짝 + '○○네 동네가 생겼어요'
   function dogUp(after) {
-    var rs = sceneDog && sceneDog.querySelector('.wsh-rise'), ri = rs && rs.firstChild;
-    if (introMode !== 'full' || REDUCE || !rs || !ri || !rs.animate || !LAY || !layFront || !LAY.road) {
-      requestAnimationFrame(function () { requestAnimationFrame(function () { sceneDog.classList.add('up'); if (after) after(); }); });
-      return;
-    }
-    ri.style.transition = 'none'; sceneDog.classList.add('up'); void ri.offsetWidth;
-    var r = rs.getBoundingClientRect(), fr = layFront.getBoundingClientRect();
-    var dx = fr.left + fr.width * LAY.road[0] / LAY.W - (r.left + r.width / 2), dy = fr.top + fr.height * (LAY.road[1] + 40) / LAY.H - r.bottom;
-    var K = [], N = 30, HOPS = 6;
-    for (var i = 0; i <= N; i++) {
-      var p = i / N, e = Math.pow(p, 1.7), sc = .1 + .9 * e, hop = Math.abs(Math.sin(p * Math.PI * HOPS)) * 10 * sc * (1 - p * .4);
-      K.push({ transform: 'translate(' + (dx * (1 - e)).toFixed(1) + 'px,' + (dy * (1 - e) - hop).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')', opacity: Math.min(1, p * 8) });
-    }
-    rs.style.transformOrigin = '50% 100%';
-    var a = rs.animate(K, { duration: 1700, easing: 'linear' });
-    a.onfinish = function () {
-      rs.animate([{ transform: 'scale(1.04,.93)' }, { transform: 'scale(.98,1.03)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });   // 앉을 때 톡
-      ri.style.transition = '';
-      btnPing(); born();
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      sceneDog.classList.add('up');
+      if (introMode === 'full' && !REDUCE) setTimeout(function () { btnPing(); born(); }, 1000);
       if (after) after();
-    };
+    }); });
   }
   function born() {   // 이 휴대폰에서 처음 숑숑을 본 날 한 번
     var n = 0; try { n = +(localStorage.getItem('walson_scene_intro') || 0); } catch (e) { n = 0; }
