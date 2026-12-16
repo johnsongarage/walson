@@ -1291,11 +1291,11 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=14', 'cafe-shop.js?v=14'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=14', 'cafe-shop.js?v=15'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
-<script src="save-image.js?v=5"></script>
+<script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=3"></script>
 <script src="dog-constellation-data.js?v=2"></script>
@@ -10761,9 +10761,15 @@
     return c;
   }
   function shotFile() { var d = new Date(); return 'walson-azit-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.png'; }
-  function shotText() {   // 공유 창에 같이 가는 글 — 받은 사람이 왈슨으로 들어올 길(?from=azitphoto). 글은 받는 앱에 따라 빠질 수 있다
-    var C = window.WALSON_CONFIG || {};
-    return (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/?from=azitphoto' : '');
+  // 공유 창에 같이 가는 글 — 받은 사람이 왈슨으로 들어올 길. 글은 받는 앱에 따라 빠질 수 있다.
+  // 주소는 공유 종류마다 다른 카톡 미리보기(12/16 가르시아 "공유 이미지 다양화 · 으르렁거리는 거 넣어" — _dev/share-pages.py):
+  // 방 사진 s/room/(아지트 비포·애프터) · 꼬리콥터 짤 s/grr/<우리 견종>/(그 견종 으르렁 "산책 안 가면 애가 이렇게 돼요")
+  var GRR = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound', 'husky',
+    'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];   // og/grr에 그림이 있는 견종 — 새 견종은 share-og.mjs·share-pages.py 뒤 여기도
+  function shotText(kind) {
+    var C = window.WALSON_CONFIG || {}, d = AZ.liveDog ? AZ.liveDog(state.dog) : state.dog;
+    var path = kind === 'grr' ? 's/grr/' + (GRR.indexOf(d) >= 0 ? d : 'chihuahua') + '/' : 's/room/';
+    return (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/' + path : '');
   }
   // ── 꼬리콥터 짤(12/01 가르시아 "짤 생성기라는 타이틀이 있어야 이 앱이 그나마 성공" → "짤 저장부터") ──
   // 내 방 [짤] → 우리 개가 화면에서 꼬리콥터로 날고, 같은 비행을 방 사진과 같은 그리기 길(render)로 한 장면씩 다시 그려(우리 개 둘레 정사각, 480점)
@@ -10880,7 +10886,7 @@
   }
   function memeShare() {
     memeTrack('share');
-    WalsonDevice.share({ files: [memeShareFile()], text: shotText() }).catch(function (err) {
+    WalsonDevice.share({ files: [memeShareFile()], text: shotText('grr') }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
       alert('공유 창을 열지 못했어요. [사진 저장]한 뒤 보내 주세요.');
     });
@@ -11105,7 +11111,7 @@
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
   $('shot-save').addEventListener('click', function () { if (memeBlob) return memeSave(); if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
   $('shot-copy').addEventListener('click', shotCopy);
-  $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText()); });
+  $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText('room')); });
   $('gifbtn').addEventListener('click', makeMeme);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('shotview').hidden) closeShot(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measureBubble(); kick(); if (signParts && signParts.length) setSign(signParts); });   // 도트 글꼴이 늦게 오면 폭이 바뀐다

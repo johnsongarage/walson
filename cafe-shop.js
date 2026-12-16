@@ -1683,7 +1683,8 @@ window.WalsonCafeShop = function (E) {
   function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()) ? '짤 보내기' : '짤 저장'; }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
-    if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png'); else WalsonSave.blob(b, 'walson-cafe.gif');
+    var C = window.WALSON_CONFIG || {}, txt = (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/s/cafe/' : '');   // 받은 사람 카톡엔 멍카페 미리보기(12/16 — _dev/share-pages.py)
+    if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png', txt); else WalsonSave.blob(b, 'walson-cafe.gif', txt);
     try { if (window.WalsonTrack) WalsonTrack.send('share', { what: what === 'card' ? 'cafe_card' : 'cafe_gif', how: WalsonSave.isMobile() ? 'share' : 'save' }); } catch (e) { /* 통계 실패는 그냥 */ }
   }
   function shShareBox(g) {
