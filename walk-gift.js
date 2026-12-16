@@ -161,14 +161,19 @@
           try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
           sub.textContent = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠요')) : josa(it.name, '을', '를') + ' 받았어요';
         }, 1100 * T);
-        setTimeout(function () {
+        // 12/16 앞면이 보인 뒤 화면 가득 획득 연출 → 닫으면 나머지 두 장·[닫기]
+        function after() {
           Array.prototype.forEach.call(cards.children, function (x) { if (x !== c) { x.classList.add('flip', 'other'); x.querySelector('.tg').textContent = '다음에 또'; x.setAttribute('aria-label', x.querySelector('.nm').textContent); } });
-        }, 2300 * T);
+          setTimeout(function () { btns.hidden = false; }, 400 * T);
+        }
         paintBar(); paintSlots();
         // 12/04 가르시아 "하나 까면 닫기만 — 저장 필요 없잖아": 받은 소품은 이미 아지트 꾸미기에 들어가 있다
         btns.innerHTML = '';
         var cl = el('button', 'wg-btn', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
-        setTimeout(function () { btns.hidden = false; }, 2700 * T);
+        setTimeout(function () {
+          reveal([{ src: img.src || (bn ? 'icons/ui/' + bn.id + '.webp?v=1' : ''), name: it.name, rank: rk, sub: bn ? sub.textContent : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
+            { title: bn ? '덤 카드!' : (rk === 2 ? '아주 귀한 소품!' : rk ? '귀한 소품!' : '산책 선물!'), done: after });
+        }, 1700 * T);
         if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift'); } catch (e) { /* 무시 */ }
       });
       cards.appendChild(c);
@@ -179,8 +184,107 @@
     back.addEventListener('click', function (e) { if (e.target === back && picked) close(); });   // 고르기 전엔 바깥을 눌러도 닫히지 않게(실수로 놓치지 않게)
     document.body.appendChild(back);
   }
+
+  // ── 획득 연출(12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어") — 화면 가득 소품이 튀어나옴.
+  // WalsonGift.reveal([{ src, name, rank(0|1|2), sub }], { title, done }) — 등급마다 빛 색·조각 수가 다름(보통 크림 · 귀함 하늘보라 · 아주 귀함 금빛 + 번쩍·흔들림).
+  // 누르면 다음 소품, 다 보면 done. 동작 줄이기면 움직임 없이 한 장씩.
+  var RV_C = [['#fff3c4', '#ffd27a', 'rgba(255,226,150,'], ['#d9e4ff', '#9db4ff', 'rgba(170,190,255,'], ['#fff0a8', '#f5b62a', 'rgba(255,205,80,']];
+  var rvCss = false;
+  function reveal(list, opt) {
+    opt = opt || {}; list = (list || []).filter(Boolean); if (!list.length) { if (opt.done) opt.done(); return; }
+    if (!rvCss) {
+      rvCss = true; var st = document.createElement('style');
+      st.textContent =
+        '.wg-rv{position:fixed;inset:0;z-index:4300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(38,30,58,.93),rgba(8,6,16,.97));color:#fff;font-family:inherit;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:wgfade .3s ease both}' +
+        '.wg-rv canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+        '.wg-rv .rv-ray{position:absolute;left:50%;top:44%;width:170vmax;height:170vmax;transform:translate(-50%,-50%);pointer-events:none;opacity:.0;animation:rvspin 14s linear infinite,rvin .6s .15s ease forwards}' +
+        '@keyframes rvspin{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes rvin{to{opacity:1}}' +
+        '.wg-rv .rv-glow{position:absolute;left:50%;top:44%;width:70vmin;height:70vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:rvpulse 1.8s ease-in-out infinite}' +
+        '@keyframes rvpulse{50%{transform:translate(-50%,-50%) scale(1.08)}}' +
+        '.wg-rv .rv-top{position:relative;font-size:15px;font-weight:800;letter-spacing:.06em;opacity:0;animation:rvup .5s .2s ease forwards;text-shadow:0 2px 8px rgba(0,0,0,.5)}' +
+        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvpop .8s cubic-bezier(.2,1.7,.4,1) both,rvfloat 2.6s .9s ease-in-out infinite}' +
+        '.wg-rv .rv-item img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}' +
+        '@keyframes rvpop{0%{transform:scale(.1) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes rvfloat{50%{transform:translateY(-8px)}}' +
+        '.wg-rv .rv-new{position:absolute;top:-4px;right:-10px;background:#ff5a6e;color:#fff;font-size:14px;font-weight:900;padding:4px 10px;border-radius:999px;border:2px solid #fff;transform:rotate(12deg);animation:rvstamp .45s .55s cubic-bezier(.2,1.8,.4,1) both;box-shadow:0 3px 8px rgba(0,0,0,.35)}' +
+        '@keyframes rvstamp{0%{transform:rotate(12deg) scale(2.6);opacity:0}100%{transform:rotate(12deg);opacity:1}}' +
+        '.wg-rv .rv-rank{position:relative;font-size:14px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:6px;opacity:0;animation:rvup .45s .6s ease forwards}' +
+        '.wg-rv .rv-name{position:relative;font-size:24px;font-weight:900;text-align:center;padding:0 24px;word-break:keep-all;opacity:0;animation:rvup .5s .5s ease forwards;text-shadow:0 2px 10px rgba(0,0,0,.6)}' +
+        '.wg-rv .rv-sub{position:relative;font-size:15px;margin-top:8px;opacity:0;animation:rvup .5s .75s ease forwards;color:rgba(255,255,255,.85);text-align:center;padding:0 24px}' +
+        '.wg-rv .rv-tap{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:14px;color:rgba(255,255,255,.65);opacity:0;animation:rvup .5s 1.4s ease forwards}' +
+        '.wg-rv .rv-dots{position:absolute;top:calc(22px + env(safe-area-inset-top));display:flex;gap:6px}.wg-rv .rv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.wg-rv .rv-dots i.on{background:#fff}' +
+        '@keyframes rvup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+        '.wg-rv .rv-flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:rvflash .7s ease-out forwards}@keyframes rvflash{from{opacity:.95}to{opacity:0}}' +
+        '.wg-rv.shake .rv-item{animation:rvpop .8s cubic-bezier(.2,1.7,.4,1) both,rvshake .5s .35s ease,rvfloat 2.6s 1s ease-in-out infinite}@keyframes rvshake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}' +
+        '@media (prefers-reduced-motion:reduce){.wg-rv *{animation:none!important;opacity:1!important}}';
+      document.head.appendChild(st);
+    }
+    var RMO = false; try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
+    var ov = el('div', 'wg-rv'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-live', 'polite');
+    var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), parts = [], raf = 0, i = 0, busy = 0, dead = false;
+    function size() { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function burst(rk) {
+      if (RMO) return;
+      var c = RV_C[rk], n = [70, 110, 170][rk], cx = innerWidth / 2, cy = innerHeight * 0.44;
+      for (var k = 0; k < n; k++) {
+        var a = Math.random() * Math.PI * 2, v = 4 + Math.random() * (rk === 2 ? 12 : 9);
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 3 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
+          col: [c[0], c[1], '#ffffff', rk ? c[1] : '#ffb3c1', '#ffe9a8'][k % 5], shape: k % 3, life: 1, dec: .006 + Math.random() * .008 });
+      }
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+    function tick() {
+      raf = 0; if (dead) return;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts = parts.filter(function (p) { return p.life > 0; });
+      parts.forEach(function (p) {
+        p.vx *= .985; p.vy = p.vy * .985 + .18; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.dec;
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col;
+        if (p.shape === 0) ctx.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9);
+        else if (p.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, p.r * .6, 0, 7); ctx.fill(); }
+        else { ctx.beginPath(); for (var q = 0; q < 8; q++) { var rr = q % 2 ? p.r * .4 : p.r * 1.1, aa = q * Math.PI / 4; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } ctx.fill(); }
+        ctx.restore();
+      });
+      if (parts.length) raf = requestAnimationFrame(tick);
+    }
+    function show() {
+      var it = list[i], rk = Math.max(0, Math.min(2, it.rank || 0)), c = RV_C[rk];
+      Array.prototype.slice.call(ov.children).forEach(function (x) { if (x !== cv) x.remove(); });
+      ov.className = 'wg-rv' + (rk === 2 ? ' shake' : '');
+      var ray = el('div', 'rv-ray');
+      ray.style.background = 'repeating-conic-gradient(from 0deg,' + c[2] + '.0) 0deg 9deg,' + c[2] + (rk === 2 ? '.32' : '.2') + ') 9deg 18deg)';
+      ray.style.webkitMaskImage = ray.style.maskImage = 'radial-gradient(circle,#000 8%,transparent 46%)';
+      var glow = el('div', 'rv-glow'); glow.style.background = 'radial-gradient(circle,' + c[2] + '.75),' + c[2] + '0) 65%)';
+      ov.appendChild(ray); ov.appendChild(glow);
+      if (list.length > 1) { var dots = el('div', 'rv-dots'); list.forEach(function (_, k) { var d = el('i'); if (k === i) d.className = 'on'; dots.appendChild(d); }); ov.appendChild(dots); }
+      ov.appendChild(el('div', 'rv-top', opt.title || '새 소품 획득!'));
+      var box = el('div', 'rv-item'), img = el('img'); img.alt = ''; img.src = it.src;
+      img.onerror = function () { img.remove(); };
+      box.appendChild(img); if (it.isNew !== false) box.appendChild(el('span', 'rv-new', 'NEW'));
+      ov.appendChild(box);
+      if (rk && it.badge !== false) { var rb = el('div', 'rv-rank', RANK[rk]); rb.style.background = c[1]; rb.style.color = rk === 2 ? '#4a3000' : '#1d2350'; ov.appendChild(rb); }
+      ov.appendChild(el('div', 'rv-name', it.name));
+      if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
+      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
+      if (rk === 2 && !RMO) ov.appendChild(el('div', 'rv-flash'));
+      busy = Date.now() + (RMO ? 200 : 700);
+      setTimeout(function () { burst(rk); }, RMO ? 0 : 260);
+      try { if (navigator.vibrate) navigator.vibrate(rk === 2 ? [30, 50, 30, 50, 60] : rk ? [25, 50, 40] : [30]); } catch (e) { /* 무시 */ }
+    }
+    function next() {
+      if (Date.now() < busy) return;
+      i++; if (i < list.length) { show(); return; }
+      dead = true; ov.style.transition = 'opacity .25s'; ov.style.opacity = '0';
+      document.removeEventListener('keydown', key); window.removeEventListener('resize', size);
+      setTimeout(function () { ov.remove(); if (opt.done) opt.done(); }, 250);
+    }
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }
+    ov.appendChild(cv); size(); window.addEventListener('resize', size);
+    ov.addEventListener('click', function (e) { e.stopPropagation(); next(); });
+    document.addEventListener('keydown', key);
+    document.body.appendChild(ov); show();
+  }
   window.WalsonGift = {
     mount: function (box) { if (box && slots.indexOf(box) < 0) slots.push(box); paintSlots(); },
-    open: open, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null, tone: '', beforeGo: null
+    open: open, reveal: reveal, pending: function () { return pending().length; }, refresh: paintSlots, onClose: null, tone: '', beforeGo: null
   };
 })();
