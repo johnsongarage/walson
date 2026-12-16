@@ -190,9 +190,10 @@
   // ── 꾸준함 도장(2026-11-15 가르시아 "꾸준함 도장도 만들어줘") ──
   // 시간만 잰 산책은 발도장·미션·키링에서 빠지지만(주민증 성장엔 11/17부터 5분 이상이면 들어감), 이 도장은 모든 산책을 센다 —
   // 돈이 안 드는 보상이라 버튼만 눌러 채워도 비용이 0이다(hq notes/petwalk-time-only-rewards.md).
-  // 한 주(월~일)에 산책한 날 수로 찍는다: 3일 · 5일 · 7일. 주마다 새로 시작하고 연속 주는 세지 않는다
-  // (9/2 결정: 연속 기록은 압박 없는 통계로만). 5분 미만 산책은 세지 않는다.
-  var STEADY_STEPS = [3, 5, 7];
+  // 12/16 가르시아 "안 하면 잃는 구조는 막는다"(hq DECISIONS 12/16): 주(월~일)마다 새로 시작하던 판을 걸은 날이 쌓이는 도장판으로 —
+  // 걸은 날(5분 넘는 산책이 있는 날) 하나 = 한 칸, 한 판 7칸, 3·5·7칸째에 도장(3일·5일·7일), 다 차면 새 판. 주가 바뀌어도 판은 그대로 이어진다.
+  // 도장 수(total) = 받은 도장 모두(한 판에 셋까지 — 많이 걸을수록 더). byLevel = 판마다 가장 높은 도장. 연속은 세지 않는다(9/2). 5분 미만은 세지 않는다.
+  var STEADY_STEPS = [3, 5, 7], STEADY_CARD = 7;
   var STEADY_MIN_MINUTES = RECORD_MIN_MINUTES;
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -203,32 +204,34 @@
     STEADY_STEPS.forEach(function (s, i) { if (days >= s) lv = i + 1; });
     return lv;
   }
-  // 돌려주는 값: { thisWeek: { start, days, level, walked[7](월~일), todayIndex, next, left },
-  //               weeks: [{ start, days, level }](오래된 순), total: 도장 받은 주 수, byLevel: [3일, 5일, 7일] }
+  // 돌려주는 값: { card: { n(몇 번째 판), start, days(찬 칸), level, walked[7](칸), next, left },
+  //               cards: [{ start, days, level }](오래된 판 → 지금 판), total: 받은 도장 수, byLevel: [3일, 5일, 7일](판마다 가장 높은 도장),
+  //               thisWeek: { start, days, walked[7](월~일), todayIndex } — 달력 한 줄용(도장과 상관없음), weeks = cards(예전 이름) }
   function steady(walks, today) {
     today = today || new Date();
-    var byWeek = {};
+    var days = {};
     (walks || []).forEach(function (w) {
       if (!w || !w.date || !(w.durationMin >= STEADY_MIN_MINUTES)) return;
-      var d = fromKey(w.date);
-      if (isNaN(d.getTime())) return;
-      var wk = dayKey(mondayOf(d));
-      (byWeek[wk] || (byWeek[wk] = {}))[w.date] = true;
+      if (isNaN(fromKey(w.date).getTime())) return;
+      days[w.date] = true;
     });
-    var start = mondayOf(today), startKey = dayKey(start), cur = byWeek[startKey] || {};
-    var walked = [];
-    for (var i = 0; i < 7; i++) { var d = new Date(start); d.setDate(start.getDate() + i); walked.push(!!cur[dayKey(d)]); }
-    var days = Object.keys(cur).length, next = null;
-    for (var j = 0; j < STEADY_STEPS.length; j++) if (STEADY_STEPS[j] > days) { next = STEADY_STEPS[j]; break; }
-    var weeks = Object.keys(byWeek).sort().map(function (k) {
-      var n = Object.keys(byWeek[k]).length;
-      return { start: k, days: n, level: steadyLevel(n) };
-    });
+    var list = Object.keys(days).sort(), cards = [];
+    for (var i = 0; i < list.length; i += STEADY_CARD) {
+      var c = list.slice(i, i + STEADY_CARD);
+      cards.push({ start: c[0], days: c.length, level: steadyLevel(c.length) });
+    }
+    if (!cards.length || cards[cards.length - 1].days >= STEADY_CARD) cards.push({ start: '', days: 0, level: 0 });   // 다 찬 판 다음엔 빈 새 판
+    var cur = cards[cards.length - 1], next = null;
+    for (var j = 0; j < STEADY_STEPS.length; j++) if (STEADY_STEPS[j] > cur.days) { next = STEADY_STEPS[j]; break; }
+    var slots = []; for (var k = 0; k < STEADY_CARD; k++) slots.push(k < cur.days);
     var byLevel = [0, 0, 0], total = 0;
-    weeks.forEach(function (w) { if (w.level) { byLevel[w.level - 1]++; total++; } });
+    cards.forEach(function (c) { if (c.level) { byLevel[c.level - 1]++; total += c.level; } });
+    var start = mondayOf(today), walked = [], wd = 0;
+    for (var q = 0; q < 7; q++) { var d = new Date(start); d.setDate(start.getDate() + q); var on = !!days[dayKey(d)]; walked.push(on); if (on) wd++; }
     return {
-      thisWeek: { start: startKey, days: days, level: steadyLevel(days), walked: walked, todayIndex: (today.getDay() + 6) % 7, next: next, left: next ? next - days : 0 },
-      weeks: weeks, total: total, byLevel: byLevel
+      card: { n: cards.length, start: cur.start, days: cur.days, level: cur.level, walked: slots, next: next, left: next ? next - cur.days : 0 },
+      cards: cards, weeks: cards, total: total, byLevel: byLevel,
+      thisWeek: { start: dayKey(start), days: wd, walked: walked, todayIndex: (today.getDay() + 6) % 7 }
     };
   }
 
