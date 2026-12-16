@@ -10,7 +10,7 @@
 <style>
   /* 키링 — 우리 개 굿즈(2026-12-16 가르시아 "키링 디자인 — 워킹패스 강조? 사은품 느낌? 왈슨만 작게?"
      → 세 안(git ad3a3ff) → "굿즈 + 뒷면 패스로 다듬어줘"(464a3b0) → 같은 날 "뒷면도 같게 · 이름과 로고 너무 커").
-     우리 개 캐릭터 윤곽대로 자른 투명 아크릴. 앞뒤 같은 그림(11/24 결정으로 돌아감) + 작은 이름판(이름 + 아주 작은 WALSON).
+     우리 개 캐릭터 윤곽대로 자른 투명 아크릴. 앞뒤 같은 그림(11/24 결정으로 돌아감) + 작은 이름판(이름만 — WALSON은 글씨가 깨져 뺌).
      인쇄 파일: 앞면·뒷면(뒤에서 본 모습)·칼선·흰 바탕 앞·뒤. 이 화면은 아무것도 보내지 않고 저장하지 않는다. */
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #f6eedb; color: #2c2018; font-family: Pretendard, system-ui, sans-serif; }
@@ -54,7 +54,7 @@
 
   <h2>실물 크기 (대략)</h2>
   <div class="real"><canvas id="rF"></canvas><canvas id="rB"></canvas><span>60mm</span></div>
-  <p class="note">화면마다 실제 mm가 조금 다르게 보여요. 이름판 폭 약 20mm · 이름 글씨 약 3mm · WALSON 약 1.3mm.</p>
+  <p class="note">화면마다 실제 mm가 조금 다르게 보여요. 이름판 폭 약 20mm · 이름 글씨 약 3mm. 2mm 아래 글씨는 인쇄에서 뭉개져 넣지 않아요.</p>
 
   <h2>산책줄에 달면</h2>
   <div class="leash"><canvas id="leash"></canvas></div>
@@ -81,7 +81,6 @@
     ['shiba','시바','중형'],['jindo','진돗개','중형'],['corgi','웰시코기','중형'],['golden','골든 리트리버','대형'],['frenchie','프렌치불독','소형'],
     ['beagle','비글','중형'],['dachs','닥스훈트','소형'],['schnauzer','슈나우저','소형'],['husky','허스키','대형'],['shihtzu','시츄','소형'],
     ['yorkie','요크셔테리어','소형'],['bordercollie','보더콜리','중형'],['spitz','스피츠','소형'],['greyhound','그레이하운드','대형'],['sheltie','셸티','중형']];
-  var brand = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
   var C = { ink: '#2c2018', paper: '#fffaf0', yel: '#f2b52f', navy: '#33427a', soft: '#6b5a48', line: '#9fb2be' };
   var W = 600, H = 760;                 // 판 높이 60mm → 1mm ≈ 12.7점
   var MIN_PX = 26;                      // 글씨 2mm(대문자 높이 기준 대략) 아래로 안 내려감
@@ -128,7 +127,7 @@
     }
     top = top || { x: W / 2, y: L.dy };
     L.hole = { x: top.x, y: top.y - 40 };
-    L.plate = { x: W / 2 - 130, y: Math.min(L.dy + dh - 34, H - EDGE - 92), w: 260, h: 84 };
+    L.plate = { x: W / 2 - 130, y: Math.min(L.dy + dh - 30, H - EDGE - 72), w: 260, h: 64 };
     var sh = mk(W, H), g = sh.getContext('2d');
     g.drawImage(dog, 0, 0); g.fillStyle = '#000';
     rr(g, L.plate.x, L.plate.y, L.plate.w, L.plate.h, 24); g.fill();
@@ -159,7 +158,7 @@
     return g.measureText(t).width <= maxW ? size : 0;
   }
 
-  /* 인쇄층: 강아지 + 작은 이름판(이름 · 작은 WALSON). back이면 뒤에서 본 모양에 맞게 그림만 좌우로 뒤집고 글씨는 바로 */
+  /* 인쇄층: 강아지 + 작은 이름판(이름만 — WALSON은 1.3mm라 인쇄에서 뭉개져 뺌, 12/16 가르시아). back이면 뒤에서 본 모양에 맞게 그림만 좌우로 뒤집고 글씨는 바로 */
   function printLayer(back) {
     var c = mk(W, H), g = c.getContext('2d'), p = L.plate, px = back ? W - p.x - p.w : p.x, cx = px + p.w / 2;
     g.drawImage(back ? mirror(L.dog) : L.dog, 0, 0);
@@ -167,10 +166,6 @@
     g.strokeStyle = C.ink; g.lineWidth = 4; rr(g, px + 2, p.y + 2, p.w - 4, p.h - 4, 20); g.stroke();
     g.textAlign = 'center'; g.fillStyle = C.ink;
     fit(g, name(), 40, 800, p.w - 36, 28); g.fillText(name(), cx, p.y + 46);
-    g.fillStyle = C.soft; g.font = '700 16px Pretendard, sans-serif';
-    if ('letterSpacing' in g) g.letterSpacing = '4px';
-    g.fillText(brand.name, cx + 2, p.y + 70);
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
     return c;
   }
   function frontPrint() { return printLayer(false); }
