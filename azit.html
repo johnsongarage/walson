@@ -8826,7 +8826,7 @@
       kick();
     }, 600);
   }
-  var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 40000, hiddenAt = 0;
+  var RL = window.WalsonAzitRole || null, dogDown = null, lastTouch = Date.now(), idleWait = 180000, hiddenAt = 0;
   function roleTrack(act) { try { if (window.WalsonTrack) WalsonTrack.send('azit_role', { act: act, kind: RL.kind() || 'none', fl: RL.kind() ? RL.flavor() : '' }); } catch (e) { /* 통계 실패는 무시 */ } }
   function roleHere() { return !!RL && view === -1 && !HE && !editMode && !!cur && cur.me; }
   // ── 꾸미기 동안 외출(12/03 가르시아 "편집 모드를 만들어서 강아지를 잠깐 다른 곳에 보내고 · 끝내고 돌아오면 가끔 나가서 맛있는 거 얻어 왔다고 주인한테 자랑") ──
@@ -9075,7 +9075,7 @@
     var busy = !roleHere() || !RL.kind() || document.hidden || !$('rolecard').hidden || !$('itemcard').hidden || !!host.act || !!fetchJob || !!reactDog || !!aim || !!moveSel || !!PLAY;
     if (busy) { lastTouch = Date.now(); return; }
     if (Date.now() - lastTouch < idleWait) return;
-    lastTouch = Date.now(); idleWait = 55000 + Math.random() * 35000;
+    lastTouch = Date.now(); idleWait = 180000 + Math.random() * 120000;   // 12/16 머무는 동안 한마디는 3~5분에 한 번(예전 55~90초 — 수다스러움)
     roleSay(RL.idle(), 3.8);
   }
   if (RL) {
@@ -9141,7 +9141,7 @@
     if (why === 'test' && id === 'feast') steps = [{ do: 'sit', at: 'desk' }].concat(steps);   // 시험 판 — 앉아서 일하던 중에 쏟아지게
     PLAY = { id: id, def: def, steps: steps, k: -1, why: why, until: null, end: 0 };
     kidsAway(true);
-    playCount(id); playTrack('start'); playChip();
+    playCount(id); if (why === 'auto') playCount('_auto'); playTrack('start'); playChip();   // 12/16 저절로 도는 상황극은 다 합쳐 셈(_auto)
     camIn('play', CAM_PLAY);
     playNext(); kick();
     return true;
@@ -9265,6 +9265,7 @@
     return !!id && playStart(id, 'tap');
   }
   function playAuto() {   // 책상에 앉아 12초 가만히 — 낮잠(20분 쉬고 하루 세 번) · 다른 역할은 가만히 20초면 드물게(auto)
+    if (!PLAY_TEST && !playCan('_auto', 10, 3)) return;   // 12/16 가르시아 "그렇게 줄여줘" — 저절로 도는 상황극(낮잠 포함)은 다 합쳐 10분에 하나 · 하루 세 번까지
     if (!PLAY && RL && RL.kind() && RL.kind() !== 'boss' && playHere() && !host.act && !reactDog && !host.seat && !moving(host) && Date.now() - lastTouch > 20000 && Math.random() < 0.35) {
       var aid = playPool(function (d) { return d.auto; }); if (aid) { playStart(aid, 'auto'); return; }
     }
