@@ -145,6 +145,7 @@
     '.wsh-cl{position:absolute;inset:0;overflow:hidden;pointer-events:none;}.wsh-cl canvas{position:absolute;left:0;opacity:.78;animation:wshCl linear infinite;transform:translateY(-50%);}' +
     '@keyframes wshCl{from{transform:translate(-110%,-50%)}to{transform:translate(100vw,-50%)}}' +
     '.wsh.scene:not(.day) .wsh-cl{display:none;}@media (prefers-reduced-motion:reduce){.wsh-cl canvas{animation:none;left:12%;}.wsh-cl canvas.wsh-cl1{left:58%;}}' +
+    '.wsh.wetdusk .wsh-bg,.wsh.wetdusk .wsh-lay{filter:brightness(.7) saturate(.85);}' +
     '.wsh-bgb{display:none;filter:blur(18px) brightness(.9);transform:scale(1.08);}' +
     '@media (min-aspect-ratio:3/5){.wsh-bgb{display:block;}.wsh-bg{background-size:auto 100%;}}' +
     '@media (max-aspect-ratio:9/16){.wsh-bg{background-size:auto ' + (SCENE_LIFT * 100) + '%;}}' +   // 12/15 가르시아 "산책 화면 이미지를 좀 더 위로 — 하늘이 좁아지더라도": 세로 휴대폰은 아래 기준으로 크게(길이 버튼 판 위로)
@@ -1058,8 +1059,10 @@
   }
   function sceneSet(kind) {
     if (!SCENE) return;
-    var name = ph === 'day' && /^(cloudy|rain|snow)$/.test(kind || '') ? 'cloudy' : ph;
-    hero.classList.remove('day', 'cloudy', 'dusk', 'night'); hero.classList.add(name);
+    // 12/16 가르시아 "비가 오는데 저녁이라고 노을이 졌어": 흐림·비·눈이면 해 질 녘에도 노을 대신 흐린 그림 — 저녁이라 조금 어둡게(wetdusk)
+    var wet = /^(cloudy|rain|snow)$/.test(kind || ''), name = wet && (ph === 'day' || ph === 'dusk') ? 'cloudy' : ph;
+    hero.classList.remove('day', 'cloudy', 'dusk', 'night', 'wetdusk'); hero.classList.add(name);
+    if (wet && ph === 'dusk') hero.classList.add('wetdusk');
     sceneKind = kind;
     if (LAY_ON) { if (layState === 'off') layStart(name); else layApply(name); return; }   // 풍경 층(위 '풍경 층') — 한 장 그림은 층을 못 받았을 때만
     var u = 'url(icons/walk-scene/bg_' + name + '.webp?v=' + SV + ')';
