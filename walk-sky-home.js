@@ -229,7 +229,7 @@
   //   이 세션 처음 열 때는 짧게(약 1초), 탭을 오갈 땐 그대로. 그 뒤엔 나무·화단이 바람에 살랑, 가로등·길 끝 빛이 은은하게.
   //   움직임은 transform·opacity만, 누르기를 막지 않음(층은 pointer-events 없음). 동작 줄이기면 연출·흔들림 없이 서 있는 그림만.
   //   기본으로 켜짐(?lay=0 끔), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
-  var LAY_V = 4, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
+  var LAY_V = 5, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
   // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
   var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
@@ -1034,7 +1034,7 @@
   }
 
   // ── 야외 풍경 그림·우리 개 ──
-  var SV = 2;
+  var SV = 3;
   // 맑은 낮 하늘 구름(12/14 가르시아 "낮 하늘에 구름 시험으로" → "모두에게 켜줘" — ?cloud=0이면 이 탭 세션 동안 끔)
   // 그림 없이 앱이 그린 옅은 뭉게구름 둘, 건물 위 하늘 아래쪽을 1~2분에 한 번 천천히 지나감 — 맑은 낮(.day)에만
   function sceneClouds() {
@@ -1062,7 +1062,7 @@
   //   그림(층)은 받은 것만 SCENE_IMGS에 — 새벽(dawn)·비 오는 밤(night_rain)·눈 낮(snow)·눈 밤(night_snow) 그림을 받으면 _dev/walk-scene-layers2.py TIMES에 더하고 여기 1로.
   //   받기 전엔 있는 그림에 색을 입혀 대신(g-dawn 새벽빛 · g-dim 흐린 새벽·저녁 · g-nwet 흐린·비·눈 밤 — 달·별 가림), 비·눈은 내리는 것(wsh-fx 캔버스)을 늘 앱이 그림.
   //   시험: ?sky=dawn|day|dusk|night · ?wx=clear|cloudy|rain|snow
-  var SCENE_IMGS = { day: 1, cloudy: 1, dusk: 1, night: 1 };
+  var SCENE_IMGS = { day: 1, cloudy: 1, dusk: 1, night: 1, dawn: 1, night_rain: 1, snow: 1, night_snow: 1 };   // 12/16 넷 받음
   var WX_FORCE = (location.search.match(/[?&]wx=(clear|partly|cloudy|rain|snow)\b/) || [])[1] || null;
   function sceneLook(kind) {
     var w = kind === 'rain' ? 'rain' : kind === 'snow' ? 'snow' : kind === 'cloudy' ? 'cloudy' : 'clear', img, g = '';
