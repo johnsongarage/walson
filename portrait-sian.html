@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>우리 개 명화 — 개크의 절규 시안</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 우리 개 명화 시안(2026-12-16 가르시아 "명화 짤이 나오면 감상타임 · 벽에 걸고 누르면 보게" → "만화 캐릭터로" ·
+     "어느 정도 참여해야 열게 — 합성은 다 비용" → "선착순 100명 명화 제작 이벤트" → "12월에 맞게 · 뭉크의 절규 개크 — 왈슨 감성").
+     그림은 가짜: 캔버스로 그린 절규풍 바탕 + 카툰 견종 그림을 물결로 흔든 것. 실제는 그림 공장이 우리 개 캐릭터 그림을 참고로 그린다.
+     이 화면은 아무것도 보내지 않고 저장하지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #17141a; color: #efe7da; font-family: Pretendard, system-ui, sans-serif; }
+  body { word-break: keep-all; overflow-wrap: break-word; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 16px 16px 80px; }
+  h1 { font-size: 20px; margin: 4px 0 4px; }
+  .sub { font-size: 14px; color: #b9ae9f; margin: 0 0 14px; line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
+  .tabs button { flex: 1 1 auto; border: 1px solid #4a4150; background: #221e27; color: #efe7da; border-radius: 10px;
+    padding: 9px 8px; font: 600 14px Pretendard, sans-serif; cursor: pointer; }
+  .tabs button.on { background: #f2b52f; color: #2c2018; border-color: #f2b52f; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: #b9ae9f; margin: 0 0 14px; }
+  .opts select, .opts input[type=text] { background: #221e27; color: #efe7da; border: 1px solid #4a4150; border-radius: 8px;
+    padding: 6px 8px; font: 14px Pretendard, sans-serif; }
+  .opts input[type=text] { width: 90px; }
+  .pane { display: none; }
+  .pane.on { display: block; }
+  .note { font-size: 13px; color: #8f8596; line-height: 1.55; margin: 12px 0 0; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font: 700 16px Pretendard, sans-serif;
+    background: #f2b52f; color: #2c2018; cursor: pointer; margin-top: 10px; }
+  .btn.sub2 { background: #2d2833; color: #efe7da; border: 1px solid #4a4150; font-weight: 600; }
+  .btn:disabled { background: #3a3440; color: #8f8596; cursor: default; }
+
+  /* ① 이벤트 액자 */
+  .room { position: relative; border-radius: 16px; overflow: hidden; background: linear-gradient(#f3e6cf 0 64%, #d9b88d 64% 100%);
+    aspect-ratio: 4 / 3.4; }
+  .room::after { content: ''; position: absolute; left: 0; right: 0; top: 60%; height: 4%; background: #c9a272; }
+  .wallframe { position: absolute; left: 50%; top: 9%; width: 42%; transform: translateX(-50%); cursor: pointer; }
+  .wallframe canvas { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgba(60,40,20,.35)); }
+  .lock { position: absolute; inset: 14% 14%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; color: #6b5a48; font-size: 13px; text-align: center; line-height: 1.35; }
+  .lock svg { width: 30px; height: 30px; }
+  .roomdog { position: absolute; left: 14%; bottom: 7%; width: 24%; }
+  .ev { margin-top: 12px; background: #221e27; border: 1px solid #3a3440; border-radius: 14px; padding: 14px; }
+  .ev h3 { margin: 0 0 4px; font-size: 16px; }
+  .ev .tag { display: inline-block; font-size: 12px; background: #3a2a14; color: #f2b52f; border-radius: 6px; padding: 2px 7px; margin-bottom: 8px; }
+  .cond { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+  .cond li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .cond .ck { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #5a5060; flex: none; display: grid; place-items: center; font-size: 12px; }
+  .cond .ck.ok { background: #4caf6a; border-color: #4caf6a; color: #fff; }
+  .gauge { height: 8px; background: #3a3440; border-radius: 4px; overflow: hidden; margin: 10px 0 4px; }
+  .gauge i { display: block; height: 100%; width: 0; background: #f2b52f; transition: width .4s; }
+  .sim { margin-top: 12px; padding: 10px 12px; border: 1px dashed #4a4150; border-radius: 12px; font-size: 13px; color: #8f8596; }
+  .sim label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .sim input[type=range] { flex: 1; }
+
+  /* ② 감상 타임 — 화면 위 덮개 */
+  .gal { position: fixed; inset: 0; z-index: 50; display: none; background: #0b0a0d; overflow: hidden; }
+  .gal.on { display: block; }
+  .gal .spot { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s;
+    background: radial-gradient(ellipse 46% 40% at 50% 38%, rgba(255,236,190,.20), rgba(255,236,190,.05) 55%, rgba(0,0,0,0) 75%); }
+  .gal.lit .spot { opacity: 1; }
+  .gal .beam { position: absolute; left: 50%; top: -10%; width: 70%; height: 60%; transform: translateX(-50%); pointer-events: none; opacity: 0;
+    transition: opacity 1.2s .2s; background: linear-gradient(rgba(255,236,190,.16), rgba(255,236,190,0)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+  .gal.lit .beam { opacity: 1; }
+  .gal .stage { position: absolute; left: 50%; top: 7%; width: min(68vw, 300px); transform: translateX(-50%); }
+  .gal .stage canvas { display: block; width: 100%; height: auto; }
+  .cloth { position: absolute; left: -3%; right: -3%; top: -2%; bottom: -2%; transform-origin: 50% 0; transition: transform 1.5s cubic-bezier(.6,0,.3,1);
+    background: repeating-linear-gradient(90deg, #7a1424 0 14px, #94202f 14px 26px, #6a1020 26px 34px); border-radius: 4px;
+    box-shadow: inset 0 -18px 24px rgba(0,0,0,.35); }
+  .cloth::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 12px;
+    background: radial-gradient(circle at 7px 0, #d7a63a 5px, transparent 6px) 0 0 / 14px 12px repeat-x; }
+  .gal.open .cloth { transform: scaleY(0.04) translateY(-40px); }
+  .plate { position: absolute; left: 50%; transform: translateX(-50%); width: min(80vw, 330px); text-align: center;
+    background: #f3ead6; color: #2c2018; border-radius: 6px; padding: 10px 12px; opacity: 0; transition: opacity .6s;
+    box-shadow: 0 4px 0 #b99a5a; }
+  .gal.card .plate { opacity: 1; }
+  .plate b { display: block; font-size: 17px; }
+  .plate span { display: block; font-size: 13px; color: #6b5a48; margin-top: 3px; }
+  .say { position: absolute; left: 50%; transform: translateX(-50%); width: min(88vw, 360px); display: flex; gap: 10px; align-items: flex-end;
+    opacity: 0; transition: opacity .4s; }
+  .gal.talk .say { opacity: 1; }
+  .say img { width: 60px; height: auto; flex: none; }
+  .say p { margin: 0; flex: 1; background: #fffaf0; color: #2c2018; border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 15px; line-height: 1.45; min-height: 44px; }
+  .galbtns { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); width: min(88vw, 360px);
+    display: flex; gap: 8px; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .gal.done .galbtns { opacity: 1; pointer-events: auto; }
+  .galbtns .btn { margin: 0; }
+  .galx { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.1); color: #efe7da; font-size: 22px; cursor: pointer; z-index: 2; }
+  .snow { position: absolute; inset: 0; pointer-events: none; }
+
+  /* ④ 공유 사진 */
+  .sharebox canvas { display: block; width: 100%; height: auto; border-radius: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>우리 개 명화 · 「개크의 절규」</h1>
+  <p class="sub">12월 오픈 기념 · 선착순 100명. 우리 개 캐릭터 그림이 명화 속으로 — 감상 타임 → 벽에 걸기 → 누르면 다시 감상. 그림은 가짜 예시예요.</p>
+
+  <div class="opts">
+    <span>견종</span><select id="breed"></select>
+    <span>이름</span><input id="dname" type="text" value="콩이" maxlength="8">
+    <label><input id="snowon" type="checkbox" checked> 12월 눈</label>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-p="ev" class="on">① 이벤트 액자</button>
+    <button data-p="wall">② 벽에 건 모습</button>
+    <button data-p="share">③ 공유 사진</button>
+  </div>
+
+  <!-- ① 이벤트 액자: 조건 → 신청 → 그리는 중 → 도착(감상 타임) -->
+  <section class="pane on" id="p-ev">
+    <div class="room">
+      <div class="wallframe" id="evframe"><canvas id="evcv"></canvas>
+        <div class="lock" id="evlock"><svg viewBox="0 0 24 24" fill="none" stroke="#6b5a48" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="evlocktx">우리 개 명화가<br>걸릴 자리</span></div>
+      </div>
+      <img class="roomdog" id="evdog" alt="">
+    </div>
+    <div class="ev" id="evcard">
+      <span class="tag">12월 오픈 기념 · 선착순 100명</span>
+      <h3>우리 개 명화 「개크의 절규」</h3>
+      <ul class="cond" id="cond"></ul>
+      <button class="btn" id="evbtn"></button>
+      <div id="evwait" hidden>
+        <div class="gauge"><i id="evg"></i></div>
+        <div style="font-size:13px;color:#b9ae9f">그리는 중이에요 · 늦어도 24시간 안에 걸려요</div>
+        <button class="btn sub2" id="evarrive">(시안) 도착했다고 치기</button>
+      </div>
+    </div>
+    <div class="sim">
+      <b>시안 조작</b>
+      <label><input type="checkbox" id="s-art" checked> 우리 개 캐릭터 그림 있음</label>
+      <label>산책 기록 <input type="range" id="s-walk" min="0" max="5" value="3"> <span id="s-walkv"></span></label>
+      <label>남은 자리 <input type="range" id="s-left" min="0" max="100" value="63"> <span id="s-leftv"></span></label>
+    </div>
+    <p class="note">조건 = 캐릭터 그림 + 산책 기록 3번(다녀와서 적은 산책도 셈). 남은 자리는 서버가 센 진짜 숫자만. 한 휴대폰에 한 장.
+      신청은 옷·캐릭터 신청과 같은 줄(종류 portrait) — 운영자가 손으로 그려 올리거나 [API로 그리기]. 마감되면 "다음 명화는 별자리를 완성하면"으로 바뀜.</p>
+  </section>
+
+  <!-- ② 벽에 건 모습 -->
+  <section class="pane" id="p-wall">
+    <div class="room">
+      <div class="wallframe" id="wallframe"><canvas id="wallcv"></canvas></div>
+      <img class="roomdog" id="walldog" alt="" style="left:58%;transform:scaleX(-1)">
+    </div>
+    <p class="note">방에서 액자를 누르면 감상 타임이 짧게 다시(천 걷기 없이). 앱에선 액자를 벽 기울기대로 눌러 걸고(벽 소품 [방향]),
+      우리 개가 가끔 그 앞에 가서 올려다봄. 지난달 명화가 생기면 액자 [바꾸기]로.</p>
+    <button class="btn" id="wallopen">액자 누르기</button>
+  </section>
+
+  <!-- ③ 공유 사진 -->
+  <section class="pane" id="p-share">
+    <div class="sharebox"><canvas id="sharecv" width="1080" height="1920"></canvas></div>
+    <button class="btn" id="sharesave">사진 저장(시안)</button>
+    <p class="note">맨 아래 "우리 개도 명화로 →" 한 줄 + WALSON 두 줄. 링크엔 ?from=share-portrait. 우리 개 이름 말고는 넣지 않음(위치 없음).</p>
+  </section>
+</div>
+
+<!-- 감상 타임 -->
+<div class="gal" id="gal">
+  <canvas class="snow" id="snowcv"></canvas>
+  <div class="beam"></div><div class="spot"></div>
+  <button class="galx" id="galx" aria-label="닫기">×</button>
+  <div class="stage" id="stage"><canvas id="galcv"></canvas><div class="cloth" id="cloth"></div></div>
+  <div class="plate" id="plate"><b id="pl-t"></b><span id="pl-a"></span><span id="pl-d"></span></div>
+  <div class="say" id="say"><img id="saydog" alt=""><p id="saytx"></p></div>
+  <div class="galbtns" id="galbtns"><button class="btn" id="g-hang">벽에 걸기</button><button class="btn sub2" id="g-share">공유하기</button></div>
+</div>
+
+<script src="site-config.js"></script>
+<script>
+(function () {
+  var BREEDS = [['chihuahua','치와와'],['pom','포메라니안'],['maltese','말티즈'],['poodle','푸들'],['bichon','비숑'],['shiba','시바'],
+    ['jindo','진돗개'],['corgi','웰시코기'],['golden','골든 리트리버'],['frenchie','프렌치불독'],['beagle','비글'],['dachs','닥스훈트'],
+    ['schnauzer','슈나우저'],['husky','허스키'],['shihtzu','시츄'],['yorkie','요크셔테리어'],['bordercollie','보더콜리'],['spitz','스피츠']];
+  var brand = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
+  var $ = function (id) { return document.getElementById(id); };
+  var bsel = $('breed');
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; bsel.appendChild(o); });
+
+  var dogImg = new Image();
+  var snowOn = true;
+  function dname() { return ($('dname').value || '우리 개').trim(); }
+  // 받침 있으면 '이' — 말에만
+  function josaI(s) { var c = s.charCodeAt(s.length - 1); return (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28) ? s + '이' : s; }
+
+  // 같은 그림이 늘 같게 — 씨앗 난수
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+  /* 절규풍 그림(가짜). 실제는 그림 공장이 우리 개 캐릭터를 참고로 그림. w×h는 4:5 */
+  function paintScream(cv, w, h) {
+    cv.width = w; cv.height = h;
+    var g = cv.getContext('2d'), R = rng(7);
+    var sky = ['#e8742a', '#f2a33a', '#d9452b', '#f5c25a', '#c9532f', '#eb8a3a'];
+    var sea = ['#2b3f6b', '#3f5d8a', '#1f2c4d', '#5a7fa8', '#34507a'];
+    g.fillStyle = '#e07b33'; g.fillRect(0, 0, w, h);
+    g.lineCap = 'round';
+    // 하늘 물결 띠
+    for (var i = 0; i < 26; i++) {
+      var y0 = h * 0.02 + i * h * 0.019, amp = h * (0.012 + R() * 0.02), k = 0.006 + R() * 0.008, ph = R() * 6;
+      g.strokeStyle = sky[i % sky.length]; g.lineWidth = h * (0.018 + R() * 0.012); g.globalAlpha = 0.85;
+      g.beginPath();
+      for (var x = -10; x <= w + 10; x += 6) { var y = y0 + Math.sin(x * k * 320 / w + ph) * amp; x < 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+      g.stroke();
+    }
+    // 피오르(왼쪽 가운데 푸른 소용돌이)
+    for (i = 0; i < 18; i++) {
+      g.strokeStyle = sea[i % sea.length]; g.lineWidth = h * (0.014 + R() * 0.01); g.globalAlpha = 0.9;
+      g.beginPath();
+      var cx = w * (0.18 + R() * 0.22), cy = h * (0.5 + R() * 0.12), rx = w * (0.18 + R() * 0.2), ry = h * (0.04 + R() * 0.05);
+      g.ellipse(cx, cy, rx, ry, -0.2 + R() * 0.3, Math.PI * (0.1 + R()), Math.PI * (1.2 + R()));
+      g.stroke();
+    }
+    // 오른쪽 언덕
+    g.globalAlpha = 1;
+    g.fillStyle = '#4f5a3a';
+    g.beginPath(); g.moveTo(w * 0.55, h * 0.47);
+    g.bezierCurveTo(w * 0.75, h * 0.44, w * 0.9, h * 0.5, w, h * 0.46); g.lineTo(w, h); g.lineTo(w * 0.55, h); g.fill();
+    for (i = 0; i < 14; i++) {
+      g.strokeStyle = ['#6b6a3c', '#3f4a2e', '#7a6a3a'][i % 3]; g.lineWidth = h * 0.012; g.globalAlpha = 0.7;
+      g.beginPath(); var yy = h * (0.5 + i * 0.03);
+      g.moveTo(w * 0.6, yy); g.quadraticCurveTo(w * 0.8, yy - h * 0.03, w, yy + h * 0.01); g.stroke();
+    }
+    // 다리(왼쪽 아래 → 오른쪽 가운데로 비스듬히)
+    g.globalAlpha = 1;
+    g.fillStyle = '#9a6a3c';
+    g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.42, h); g.lineTo(w, h * 0.55); g.lineTo(w, h * 0.5); g.lineTo(0, h * 0.78); g.closePath(); g.fill();
+    for (i = 0; i < 10; i++) {
+      g.strokeStyle = ['#7a4f2a', '#b5824c', '#8a5a30'][i % 3]; g.lineWidth = h * 0.01; g.globalAlpha = 0.8;
+      g.beginPath(); var t = i / 10;
+      g.moveTo(0, h * (0.8 + t * 0.2)); g.lineTo(w, h * (0.51 + t * 0.05)); g.stroke();
+    }
+    // 난간
+    g.globalAlpha = 1; g.strokeStyle = '#5a3a22'; g.lineWidth = h * 0.012;
+    g.beginPath(); g.moveTo(0, h * 0.7); g.lineTo(w, h * 0.43); g.stroke();
+    g.lineWidth = h * 0.006;
+    for (i = 0; i < 9; i++) { var px = w * (0.04 + i * 0.12), py = h * 0.7 - (h * 0.27) * (px / w); g.beginPath(); g.moveTo(px, py); g.lineTo(px + w * 0.01, py + h * (0.09 - i * 0.008)); g.stroke(); }
+    // 멀리 두 사람(점 같은 실루엣)
+    g.fillStyle = '#22181a';
+    [[0.8, 0.43], [0.86, 0.415]].forEach(function (p) {
+      g.beginPath(); g.ellipse(w * p[0], h * p[1], w * 0.012, h * 0.03, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(w * p[0], h * (p[1] - 0.035), w * 0.009, 0, Math.PI * 2); g.fill();
+    });
+    // 붓 자국
+    for (i = 0; i < 260; i++) {
+      var bx = R() * w, by = R() * h, ln = w * (0.02 + R() * 0.05);
+      g.strokeStyle = 'rgba(' + (by < h * 0.45 ? '255,200,120' : '20,20,40') + ',' + (0.06 + R() * 0.08) + ')';
+      g.lineWidth = h * 0.006; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + ln / 2, by - ln * 0.3, bx + ln, by); g.stroke();
+    }
+    // 우리 개 — 물결로 흔든 카툰 그림(실제는 두 앞발로 볼을 감싼 절규 포즈로 그려 옴)
+    if (dogImg.complete && dogImg.naturalWidth) {
+      var dw = w * 0.62, dh = dw * dogImg.naturalHeight / dogImg.naturalWidth;
+      if (dh > h * 0.62) { dh = h * 0.62; dw = dh * dogImg.naturalWidth / dogImg.naturalHeight; }
+      var dx = w * 0.5 - dw / 2, dy = h - dh * 0.96, rows = 90, sh = dogImg.naturalHeight / rows;
+      g.globalAlpha = 1;
+      for (var r = 0; r < rows; r++) {
+        var off = Math.sin(r / rows * Math.PI * 3.2) * w * 0.022 * (0.4 + r / rows);
+        g.drawImage(dogImg, 0, r * sh, dogImg.naturalWidth, sh + 1, dx + off, dy + r * dh / rows, dw, dh / rows + 1);
+      }
+      // 그림 위에도 붓결 살짝
+      for (i = 0; i < 60; i++) {
+        bx = dx + R() * dw; by = dy + R() * dh; ln = w * 0.03;
+        g.strokeStyle = 'rgba(255,190,110,' + (0.05 + R() * 0.05) + ')'; g.lineWidth = h * 0.005;
+        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + ln / 2, by + ln * 0.2, bx + ln, by); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+    return cv;
+  }
+
+  /* 금 액자 — 그림 둘레 앞모습(앱에선 벽 기울기대로 눌러 걸 것) */
+  function framed(cv, art, locked) {
+    var b = Math.round(art.width * 0.11), W = art.width + b * 2, H = art.height + b * 2;
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    var gr = g.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, '#f2cf72'); gr.addColorStop(0.5, '#c8932f'); gr.addColorStop(1, '#f0c766');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#7a5418'; g.lineWidth = b * 0.08; g.strokeRect(b * 0.04, b * 0.04, W - b * 0.08, H - b * 0.08);
+    g.strokeStyle = 'rgba(255,240,190,.7)'; g.lineWidth = b * 0.06; g.strokeRect(b * 0.35, b * 0.35, W - b * 0.7, H - b * 0.7);
+    // 모서리 장식
+    g.fillStyle = '#a8771f';
+    [[b * 0.5, b * 0.5], [W - b * 0.5, b * 0.5], [b * 0.5, H - b * 0.5], [W - b * 0.5, H - b * 0.5]].forEach(function (p) {
+      g.beginPath(); g.arc(p[0], p[1], b * 0.28, 0, Math.PI * 2); g.fill();
+    });
+    g.strokeStyle = '#6a4512'; g.lineWidth = b * 0.1; g.strokeRect(b - b * 0.05, b - b * 0.05, art.width + b * 0.1, art.height + b * 0.1);
+    if (locked) { g.fillStyle = '#efe2c6'; g.fillRect(b, b, art.width, art.height); }
+    else g.drawImage(art, b, b);
+    return cv;
+  }
+
+  var art = document.createElement('canvas');
+  function redraw() {
+    paintScream(art, 400, 500);
+    framed($('evcv'), art, !arrived);
+    framed($('wallcv'), art, false);
+    framed($('galcv'), art, false);
+    drawShare();
+    $('evlock').hidden = arrived;
+  }
+
+  /* ① 이벤트 상태 */
+  var applied = false, arrived = false;
+  function evPaint() {
+    var hasArt = $('s-art').checked, walks = +$('s-walk').value, left = +$('s-left').value;
+    $('s-walkv').textContent = walks + '번'; $('s-leftv').textContent = left + '자리';
+    var c = $('cond');
+    c.innerHTML = '<li><span class="ck ' + (hasArt ? 'ok' : '') + '">' + (hasArt ? '✓' : '') + '</span>우리 개 캐릭터 그림</li>' +
+      '<li><span class="ck ' + (walks >= 3 ? 'ok' : '') + '">' + (walks >= 3 ? '✓' : '') + '</span>산책 기록 ' + Math.min(walks, 3) + ' / 3</li>';
+    var btn = $('evbtn');
+    btn.hidden = applied; $('evwait').hidden = !applied || arrived;
+    if (arrived) { btn.hidden = false; btn.disabled = false; btn.textContent = '감상하기'; c.innerHTML = ''; $('evlocktx').innerHTML = ''; return; }
+    if (left <= 0 && !applied) { btn.disabled = true; btn.textContent = '이번 이벤트는 마감됐어요'; $('evlocktx').innerHTML = '다음 명화는<br>별자리를 완성하면'; return; }
+    $('evlocktx').innerHTML = '우리 개 명화가<br>걸릴 자리';
+    if (!hasArt) { btn.disabled = false; btn.textContent = '우리 개 캐릭터 먼저 그리기 ›'; return; }
+    if (walks < 3) { btn.disabled = true; btn.textContent = '산책 ' + (3 - walks) + '번 더 기록하면 신청할 수 있어요'; return; }
+    btn.disabled = false; btn.textContent = '명화 신청하기 · 남은 자리 ' + left;
+  }
+  $('evbtn').onclick = function () {
+    if (arrived) { openGal(false); return; }
+    if (!$('s-art').checked) { alert('(시안) 꾸미기 [강아지] 사진으로 그리기로 이동'); return; }
+    applied = true; $('s-left').value = Math.max(0, +$('s-left').value - 1); evPaint();
+    var p = 0, t = setInterval(function () { p = Math.min(p + 4, 70); $('evg').style.width = p + '%'; if (p >= 70) clearInterval(t); }, 120);
+  };
+  $('evarrive').onclick = function () { arrived = true; $('evg').style.width = '100%'; redraw(); evPaint(); openGal(true); };
+  ['s-art', 's-walk', 's-left'].forEach(function (id) { $(id).oninput = evPaint; });
+  $('evframe').onclick = function () { if (arrived) openGal(false); };
+
+  /* ② 감상 타임 */
+  var gal = $('gal'), timers = [], typing = null;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; clearInterval(typing); }
+  function typeIn(el, text, done) {
+    var i = 0; el.textContent = ''; clearInterval(typing);
+    typing = setInterval(function () { i++; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typing); done && done(); } }, 55);
+  }
+  function place() {
+    var st = $('stage').getBoundingClientRect();
+    $('plate').style.top = (st.bottom + 14) + 'px';
+    $('say').style.top = (st.bottom + 14 + $('plate').offsetHeight + 14) + 'px';
+  }
+  var LINES = [
+    '벌써 12월이라고…? 올해 간식 목표 아직인데, 멍!',
+    '잠깐, 내가 이렇게 예술적이었어?',
+  ];
+  function openGal(first) {
+    clearAll();
+    gal.className = 'gal on';
+    $('pl-t').textContent = '「' + josaI(dname()) + '의 절규」';
+    $('pl-a').textContent = '에드바르 개크 · 2026 겨울';
+    $('pl-d').textContent = '왈슨 미술관 소장';
+    $('saydog').src = 'icons/soft/dex/' + bsel.value + '.webp';
+    $('saytx').textContent = '';
+    $('cloth').style.transition = first ? '' : 'none';
+    if (!first) gal.classList.add('open');
+    requestAnimationFrame(place);
+    snowStart();
+    later(function () { gal.classList.add('lit'); }, first ? 300 : 0);
+    if (first) later(function () { gal.classList.add('open'); if (navigator.vibrate) navigator.vibrate(15); }, 1500);
+    var t0 = first ? 3200 : 500;
+    later(function () { gal.classList.add('card'); place(); }, t0);
+    later(function () {
+      gal.classList.add('talk'); place();
+      typeIn($('saytx'), LINES[0], function () {
+        later(function () { typeIn($('saytx'), LINES[1], function () { gal.classList.add('done'); }); }, 1300);
+      });
+    }, t0 + (first ? 900 : 300));
+  }
+  function closeGal() { clearAll(); gal.className = 'gal'; snowStop(); $('cloth').style.transition = ''; }
+  $('galx').onclick = closeGal;
+  gal.addEventListener('click', function (e) {
+    // 글자 찍는 중 누르면 다 찍힘
+    if (e.target.closest('button')) return;
+    if (gal.classList.contains('talk') && !gal.classList.contains('done')) { clearInterval(typing); $('saytx').textContent = LINES[1]; gal.classList.add('done'); }
+  });
+  $('g-hang').onclick = function () { closeGal(); show('wall'); };
+  $('g-share').onclick = function () { closeGal(); show('share'); };
+  $('wallopen').onclick = function () { openGal(false); };
+  $('wallframe').onclick = function () { openGal(false); };
+
+  /* 감상 타임 눈 */
+  var snowRaf = 0, flakes = [];
+  function snowStart() {
+    var cv = $('snowcv'); cv.width = innerWidth; cv.height = innerHeight;
+    if (!snowOn) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+    var R = rng(3); flakes = [];
+    for (var i = 0; i < 70; i++) flakes.push({ x: R() * cv.width, y: R() * cv.height, r: 1 + R() * 2.4, v: 0.3 + R() * 0.8, s: R() * 6 });
+    cancelAnimationFrame(snowRaf);
+    (function tick() {
+      var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = 'rgba(255,255,255,.55)';
+      flakes.forEach(function (f) { f.y += f.v; f.s += 0.01; if (f.y > cv.height) f.y = -4; g.beginPath(); g.arc(f.x + Math.sin(f.s) * 8, f.y, f.r, 0, 7); g.fill(); });
+      snowRaf = requestAnimationFrame(tick);
+    })();
+  }
+  function snowStop() { cancelAnimationFrame(snowRaf); }
+
+  /* ③ 공유 사진 1080×1920 */
+  function drawShare() {
+    var cv = $('sharecv'), g = cv.getContext('2d'), W = 1080, H = 1920;
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1c1820'); bg.addColorStop(1, '#2a2230');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var sp = g.createRadialGradient(W / 2, 760, 60, W / 2, 760, 760);
+    sp.addColorStop(0, 'rgba(255,230,180,.22)'); sp.addColorStop(1, 'rgba(255,230,180,0)');
+    g.fillStyle = sp; g.fillRect(0, 0, W, H);
+    if (snowOn) { var R = rng(11); g.fillStyle = 'rgba(255,255,255,.35)'; for (var i = 0; i < 120; i++) { g.beginPath(); g.arc(R() * W, R() * H, 2 + R() * 4, 0, 7); g.fill(); } }
+    var f = framed(document.createElement('canvas'), art, false);
+    var fw = 760, fh = fw * f.height / f.width;
+    g.drawImage(f, (W - fw) / 2, 220, fw, fh);
+    var y = 220 + fh + 90;
+    g.textAlign = 'center'; g.fillStyle = '#f3ead6';
+    g.font = '800 64px Pretendard, sans-serif'; g.fillText('「' + josaI(dname()) + '의 절규」', W / 2, y);
+    g.fillStyle = '#b9ae9f'; g.font = '500 40px Pretendard, sans-serif';
+    g.fillText('에드바르 개크 · 2026 겨울 · 왈슨 미술관 소장', W / 2, y + 70);
+    g.fillStyle = '#f2b52f'; g.font = '700 46px Pretendard, sans-serif';
+    g.fillText('우리 개도 명화로 →', W / 2, H - 260);
+    g.fillStyle = '#efe7da'; g.font = '900 60px Pretendard, sans-serif'; g.fillText(brand.name, W / 2, H - 160);
+    g.fillStyle = '#b9ae9f'; g.font = '500 36px Pretendard, sans-serif'; g.fillText(brand.tagline, W / 2, H - 104);
+  }
+  $('sharesave').onclick = function () {
+    var a = document.createElement('a'); a.download = 'walson-portrait.png'; a.href = $('sharecv').toDataURL('image/png'); a.click();
+  };
+
+  /* 탭 */
+  function show(p) {
+    [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.p === p); });
+    [].forEach.call(document.querySelectorAll('.pane'), function (s) { s.classList.toggle('on', s.id === 'p-' + p); });
+  }
+  [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { show(b.dataset.p); }; });
+
+  function loadDog() {
+    dogImg = new Image(); dogImg.onload = redraw; dogImg.src = 'icons/soft/dex/' + bsel.value + '.webp';
+    $('evdog').src = $('walldog').src = dogImg.src;
+  }
+  bsel.onchange = loadDog;
+  $('dname').oninput = function () { drawShare(); };
+  $('snowon').onchange = function () { snowOn = this.checked; drawShare(); };
+  loadDog(); evPaint();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawShare);
+})();
+</script>
+</body>
+</html>
