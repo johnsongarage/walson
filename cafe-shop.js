@@ -86,7 +86,19 @@ window.WalsonCafeShop = function (E) {
   // 조각 방(소프트 — 2:1, SR = SL = 0.5)은 받은 2:1 그림 그대로(12/08 가르시아 "바 테이블 위치 다시 점검" — 예전 방 기울기 값이 조각 방에도 걸려 카운터가 틀어져 보였다)
   if (E.KIT) SH_FURN.forEach(function (f) { f.tr = [(E.SR - E.SL) / 2, E.SR + E.SL]; });
   // 커피 머신(12/08 가르시아 "바 테이블 위에 커피 머신을 올릴 수 있게") — 아지트 소품 그림(item)을 카운터 윗면에, [배치]에서 옮기고 크기
-  var SH_TOP = [{ n: 'coffee', item: 'coffee_machine', i: 34, j: 40, w: 24 }, { n: 'pos', i: 45, j: 39, w: 28 }, { n: 'callbell', i: 52, j: 42, w: 9 }], SH_TOPH = 18;   // 12/16 받은 포스기(화면이 사장 쪽 — _dev/shop-pos-cut.py)   // 계산대는 뺌(12/08 가르시아 "돈 나오는 쪽을 손님이 보고 있어 — 빼자", 반대 방향 그림을 받으면 되살림)
+  var SH_TOP = [{ n: 'coffee', item: 'coffee_machine', i: 34, j: 40, w: 24 }, { n: 'pos', i: 45, j: 39, w: 28 }, { n: 'callbell', i: 52, j: 42, w: 9 },
+    { n: 'p1', prod: 'pie', i: 38, j: 40.5, w: 12 }, { n: 'p2', prod: 'latte', i: 21, j: 40, w: 10 }], SH_TOPH = 18;
+  // 12/16 가르시아 "카페 선반도 계산대 올리고 뭔가 더 올릴 수 있게 — 제조된 제품들": 카운터 위 진열 제품(prod = 메뉴 그림 이름, 개수·자리는 [배치]·가게 꾸미기에서 넣고 빼고 옮김 — 저장은 shop-data.js prods + top)
+  var SH_PRODS = [['pie', '개파이'], ['puccino', '멍푸치노'], ['latte', '고구마 라떼'], ['americano', '아이스 아메리카노']];
+  function shProdName(p) { var a = SH_PRODS.filter(function (x) { return x[0] === p; })[0]; return a ? a[1] : p; }
+  function shEdName(k) { if (SH_NAMES[k]) return SH_NAMES[k]; var o = k && k.indexOf('t:') === 0 && SH_TOP.filter(function (x) { return 't:' + x.n === k; })[0]; return o && o.prod ? '진열 — ' + shProdName(o.prod) : (k || ''); }
+  function shTopKeys() { var a = SH_TOP.filter(function (o) { return o.prod; }).map(function (o) { return 't:' + o.n; }); return a.reverse().concat(['t:callbell', 't:pos', 't:coffee']); }   // 누르기 차례 — 작은 진열 제품 먼저
+  function shProdAdd(prod) {   // 카운터 위 빈 쪽에 하나 더
+    var k = 1; while (SH_TOP.some(function (o) { return o.n === 'p' + k; })) k++;
+    var n = SH_TOP.filter(function (o) { return o.prod; }).length, spot = [[38, 40.5], [21, 40], [32, 41], [49.5, 41], [27, 41.5], [42, 41.5]][n % 6], o = { n: 'p' + k, prod: prod, i: spot[0], j: spot[1], w: prod === 'pie' ? 12 : 10 };
+    SH_TOP.push(o); return 't:' + o.n;
+  }
+  function shProdDel(k) { var i = SH_TOP.findIndex(function (o) { return 't:' + o.n === k && o.prod; }); if (i >= 0) SH_TOP.splice(i, 1); }   // 12/16 받은 포스기(화면이 사장 쪽 — _dev/shop-pos-cut.py)   // 계산대는 뺌(12/08 가르시아 "돈 나오는 쪽을 손님이 보고 있어 — 빼자", 반대 방향 그림을 받으면 되살림)
   function shRoomOut() {   // 방 → 저장 값(가게 꾸미기 중이면 꾸미는 방)
     var r = E.HE && E.HE.shop ? (E.HE.sync(), E.HE.rooms[0]) : SH_ROOM;
     return { scale: JSON.parse(JSON.stringify(E.SH_SCALE || {})), pos: JSON.parse(JSON.stringify(r.pos)), theme: r.theme, turn: JSON.parse(JSON.stringify(r.turn || {})), floor: r.floor || null, kit: E.KIT ? JSON.parse(JSON.stringify(E.KIT.slot)) : r.kit || null };
@@ -252,12 +264,13 @@ window.WalsonCafeShop = function (E) {
   // 아지트 관리자 모드(AZ.adminOn)일 때만 가게 위 [배치] 단추 → 영업 전 화면에서 가구·벽 그림·사장/손님 자리를 끌어 옮기고 − +로 크기.
   // 값은 shop-data.js(window.WALSON_SHOP — 모두에게) 위에 이 기기 초안(walson_shop_draft). [저장] = GitHub 토큰(petwalk_admin_token)이 있으면 main 커밋, 없으면 내용 복사.
   var SH_DRAFT_KEY = 'walson_shop_draft';
-  var SH_NAMES = { 'f:counter': '바 카운터', 'f:rope': '줄 서기 줄', 'f:beans': '원두 자루', 't:callbell': '호출 벨', 't:coffee': '커피 머신', board: '메뉴판', bell: '문 위 종', bar: '사장 자리', s0: '손님 자리 1', s1: '손님 자리 2', s2: '손님 자리 3', 'q:head': '줄 맨 앞', 'q:tail': '줄 맨 끝', 'q:door': '손님 들고 나는 곳(문)' };
+  var SH_NAMES = { 'f:counter': '바 카운터', 'f:rope': '줄 서기 줄', 'f:beans': '원두 자루', 't:callbell': '호출 벨', 't:coffee': '커피 머신', 't:pos': '포스기', board: '메뉴판', bell: '문 위 종', bar: '사장 자리', s0: '손님 자리 1', s1: '손님 자리 2', s2: '손님 자리 3', 'q:head': '줄 맨 앞', 'q:tail': '줄 맨 끝', 'q:door': '손님 들고 나는 곳(문)' };
   function shData() {   // 지금 배치 → 저장 값
     var d = { furn: {}, top: {}, board: { u: SH_BOARD.u, h: SH_BOARD.h, w: SH_BOARD.w }, bell: { u: SH_BELL.u, h: SH_BELL.h, sz: SH_BELL.sz }, bar: SH_IJ.bar.slice(), slot: SH_IJ.slot.map(function (a) { return a.slice(); }),
       at: { head: SH_AT.head.slice(), tail: SH_AT.tail.slice(), door: SH_AT.door.slice() }, room: shRoomOut() };
     SH_FURN.forEach(function (f) { d.furn[f.n] = { i: f.i, j: f.j, w: f.w }; });
     SH_TOP.forEach(function (o) { d.top[o.n] = { i: o.i, j: o.j, w: o.w }; });
+    d.prods = SH_TOP.filter(function (o) { return o.prod; }).map(function (o) { return { n: o.n, prod: o.prod }; });   // 진열 제품 목록(12/16)
     return d;
   }
   function shUse(d) {   // 저장 값 → 배치(없는 칸은 그대로)
@@ -265,6 +278,10 @@ window.WalsonCafeShop = function (E) {
     function num(v) { return typeof v === 'number' && isFinite(v); }
     function put(o, v, keys) { if (v) keys.forEach(function (k) { if (num(v[k])) o[k] = v[k]; }); }
     SH_FURN.forEach(function (f) { put(f, d.furn && d.furn[f.n], ['i', 'j', 'w']); });
+    if (Array.isArray(d.prods)) {   // 진열 제품 — 저장된 목록으로 바꿔 끼움(없던 이름은 버림)
+      for (var pi = SH_TOP.length - 1; pi >= 0; pi--) if (SH_TOP[pi].prod) SH_TOP.splice(pi, 1);
+      d.prods.forEach(function (x) { if (x && /^p\d+$/.test(x.n) && SH_PRODS.some(function (a) { return a[0] === x.prod; }) && !SH_TOP.some(function (o) { return o.n === x.n; })) SH_TOP.push({ n: x.n, prod: x.prod, i: 60, j: 41, w: 10 }); });
+    }
     SH_TOP.forEach(function (o) { put(o, d.top && d.top[o.n], ['i', 'j', 'w']); });
     put(SH_BOARD, d.board, ['u', 'h', 'w']); put(SH_BELL, d.bell, ['u', 'h', 'sz']);
     if (d.bar && num(d.bar[0]) && num(d.bar[1])) SH_IJ.bar = [d.bar[0], d.bar[1]];
@@ -303,7 +320,7 @@ window.WalsonCafeShop = function (E) {
     E.ctx.restore();
   }
   function shEdAt(q) {   // 누른 곳의 편집 대상 — 자리 표시 → 작은 것 → 큰 것 차례
-    var H = E.SHOP.hits || {}, order = ['bar', 's0', 's1', 's2', 'q:head', 'q:tail', 'q:door', 't:callbell', 't:coffee', 'bell', 'board', 'f:beans', 'f:rope', 'f:counter'];
+    var H = E.SHOP.hits || {}, order = ['bar', 's0', 's1', 's2', 'q:head', 'q:tail', 'q:door'].concat(shTopKeys(), ['bell', 'board', 'f:beans', 'f:rope', 'f:counter']);
     for (var k = 0; k < order.length; k++) { var b = H[order[k]]; if (b && q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) return order[k]; }
     return null;
   }
@@ -344,8 +361,9 @@ window.WalsonCafeShop = function (E) {
   }
   function shEdLabel() {
     var n = E.$('she-n'); if (!n) return;
-    var k = E.SHOP.ed && E.SHOP.ed.sel; n.textContent = k ? SH_NAMES[k] : '옮길 것을 누르세요';
+    var k = E.SHOP.ed && E.SHOP.ed.sel; n.textContent = k ? shEdName(k) : '옮길 것을 누르세요';
     var sz = !!(k && !/^(bar|s\d|q:)/.test(k)); E.$('she-m').disabled = E.$('she-p').disabled = !sz;
+    var dl = E.$('she-del'); if (dl) dl.disabled = !(k && shEdObj(k) && shEdObj(k).prod);
   }
   function shFileText() {
     return '// 왈슨 멍카페 가게 배치 — 관리자 모드 [배치]에서 옮기고 [저장]하면 이 파일이 바뀐다(main 커밋), azit.html?shop=cafe가 읽는다.\n' +
@@ -370,6 +388,22 @@ window.WalsonCafeShop = function (E) {
     if (window.SpotGitHub && SpotGitHub.putFile) { go(); return; }
     var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; sc.onload = go; sc.onerror = function () { E.toast('저장 도구를 못 불러왔어요'); }; document.head.appendChild(sc);
   }
+  function shProdRow(onAdd, onDel, delId) {   // 진열 제품 올리기·빼기 한 줄(12/16) — [배치]·가게 꾸미기 판 둘 다
+    var r = E.el('div', 'she-prod'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+    var t = E.el('small', '', '카운터에 올리기'); t.style.cssText = 'width:100%;font-weight:800;color:var(--ink-soft)'; r.appendChild(t);
+    SH_PRODS.forEach(function (a) {
+      var b = E.el('button', '', ''); b.type = 'button'; b.title = b.ariaLabel = a[1] + ' 올리기';
+      b.style.cssText = 'width:48px;height:44px;padding:4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center';
+      var im = new Image(); im.src = 'icons/soft/shop/' + a[0] + '.webp'; im.alt = ''; im.style.cssText = 'max-width:100%;max-height:100%'; b.appendChild(im);
+      b.addEventListener('click', function (e) { e.stopPropagation(); onAdd(shProdAdd(a[0])); });
+      r.appendChild(b);
+    });
+    var d = E.el('button', '', '빼기'); d.type = 'button'; if (delId) d.id = delId; d.disabled = true;
+    d.style.cssText = 'height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 15px Pretendard,sans-serif';
+    d.addEventListener('click', function (e) { e.stopPropagation(); onDel(); });
+    r.appendChild(d);
+    return r;
+  }
   function shEdOpen(on) {
     if (on && (E.SHOP.intro || (E.SHOP.g && E.SHOP.g.on))) return;   // 영업 중엔 못 엶
     E.SHOP.ed = on ? { sel: null, drag: null } : null;
@@ -392,6 +426,7 @@ window.WalsonCafeShop = function (E) {
       var b = E.el('button', '', a[1]); b.type = 'button'; b.id = a[0]; b.addEventListener('click', a[2]); row.appendChild(b);
     });
     pn.appendChild(row);
+    pn.appendChild(shProdRow(function (k) { E.SHOP.ed.sel = k; shEdSync(); }, function () { var k = E.SHOP.ed.sel; shProdDel(k); E.SHOP.ed.sel = null; shEdSync(); }, 'she-del'));
     shell.insertBefore(pn, E.$('sh-btns'));
     E.canvas.addEventListener('pointerdown', function (e) {
       if (!E.SHOP.ed) return;
@@ -422,7 +457,7 @@ window.WalsonCafeShop = function (E) {
         shHit('t:' + o.n, [[q0.x - o.w / 2, q0.y - SH_TOPH - hh + 1], [q0.x + o.w / 2, q0.y - SH_TOPH + 1]]);
         return;
       }
-      var m = SH_PIC[o.n]; if (!m) return;
+      var m = SH_PIC[o.prod || o.n]; if (!m) return;
       var q = E.P(o.i, o.j), h = o.w * m.height / m.width;
       E.ctx.save(); E.ctx.imageSmoothingEnabled = true; E.ctx.imageSmoothingQuality = 'high';
       E.ctx.drawImage(m, q.x - o.w / 2, q.y - SH_TOPH - h + 1, o.w, h); E.ctx.restore();
@@ -447,9 +482,12 @@ window.WalsonCafeShop = function (E) {
         row.appendChild(b);
       });
       var dn = E.el('button', '', '다 했어요'); dn.type = 'button'; dn.style.cssText = bcss; dn.addEventListener('click', function (e) { e.stopPropagation(); shHePick(null); }); row.appendChild(dn);
-      pn.appendChild(row); (E.canvas.parentNode || document.body).appendChild(pn);
+      pn.appendChild(row);
+      pn.appendChild(shProdRow(function (k2) { E.save(); shHePick(k2); }, function () { shProdDel(SH_HE.sel); E.save(); shHePick(null); }, 'she2-del')); (E.canvas.parentNode || document.body).appendChild(pn);
     }
-    pn.style.display = k ? 'flex' : 'none'; if (k) pn.querySelector('b').textContent = SH_NAMES[k] + ' — 끌어서 옮기기';
+    pn.style.display = k ? 'flex' : 'none'; if (k) pn.querySelector('b').textContent = shEdName(k) + ' — 끌어서 옮기기';
+    var dl = E.$('she2-del'); if (dl) dl.disabled = !(k && shEdObj(k) && shEdObj(k).prod);
+    pn.querySelectorAll('.she-row button').forEach(function (b, ix) { if (ix < 2) b.disabled = !k; });
     E.kick();
   }
   function shHeInit() {
@@ -460,7 +498,7 @@ window.WalsonCafeShop = function (E) {
     };
     E.canvas.addEventListener('pointerdown', function (e) {
       var q = E.at(e), H = SH_HE.hits, k = null;
-      ['t:coffee', 't:callbell'].forEach(function (n) { var b = H[n]; if (!k && b && q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) k = n; });
+      shTopKeys().forEach(function (n) { var b = H[n]; if (!k && b && q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) k = n; });
       if (!k) { if (SH_HE.sel) shHePick(null); return; }   // 다른 곳 — 평소 꾸미기 그대로
       e.stopImmediatePropagation(); e.preventDefault();
       if (SH_HE.sel !== k) shHePick(k);
