@@ -40,7 +40,7 @@
   .card { width: 82%; background: #fffaf0; border-radius: 16px; padding: 14px 14px 12px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); animation: pop .35s ease; }
   @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
   .card .k { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
-  .card .pic { height: 64px; margin: 2px auto 6px; display: block; }
+  .room .card img.pic { position: static; display: block; height: 72px; max-width: 70%; object-fit: contain; margin: 2px auto 8px; }   /* .room img(소품 자리)의 absolute를 끔 — 그림은 위 가운데, 글은 그 밑 */
   .card b { display: block; font-size: 16px; margin-bottom: 4px; }
   .card p { font-size: 13px; color: #6b5a48; margin: 0 0 10px; line-height: 1.45; }
   .card button { border: 0; background: #2c2018; color: #fff7e6; border-radius: 10px; padding: 8px 22px; font: 700 14px Pretendard, sans-serif; cursor: pointer; }
@@ -199,7 +199,11 @@
     $('slotname').textContent = '시간대: ' + s.n + (S.lastOpen == null ? '' : ' · 마지막으로 연 지 ' + ago(S.now - S.lastOpen));
     counts();
   }
-  function ago(m) { return m < 60 ? m + '분' : m < 1440 ? Math.round(m / 60) + '시간' : Math.floor(m / 1440) + '일 ' + Math.round((m % 1440) / 60) + '시간'; }
+  function ago(m) {   // 2일 24시간처럼 안 나오게 — 시간으로 반올림한 뒤 일로 나눔
+    if (m < 60) return m + '분';
+    var h = Math.round(m / 60);
+    return h < 24 ? h + '시간' : Math.floor(h / 24) + '일' + (h % 24 ? ' ' + (h % 24) + '시간' : '');
+  }
 
   // 장면 = 날짜+시간대로만 정함(같은 칸이면 몇 번 열어도 같음)
   function paintScene() {
