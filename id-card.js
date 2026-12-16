@@ -449,17 +449,17 @@
     });
 
     // 오른쪽: 발도장 기록 — 장소 · 찍은 날 · 확인 도장(장소는 공원·건물 이름뿐, 산책한 시각·길은 안 넣는다)
-    // 꾸준함 도장: 한 주에 3·5·7일 산책한 주가 몇 주인지(그 이상 걸은 주도 같이 셈) · 받았으면 확인 도장
+    // 꾸준함 도장: 도장판(걸은 날 7칸)에서 3·5·7일 도장을 받은 판이 몇 판인지(그 이상 받은 판도 같이 셈) · 받았으면 확인 도장 — 12/16 주 → 판
     if (steadyCol) {
       var stp = opts.steady.steps || [3, 5, 7], byLv = opts.steady.byLevel || [];
       stp.forEach(function (d, i) {
         var y = 392 + i * 70, cnt = byLv.slice(i).reduce(function (s, v) { return s + (v || 0); }, 0), got = cnt > 0;
         ctx.fillStyle = got ? INK : DIM;
         ctx.font = font(700, 34);
-        ctx.fillText('주 ' + d + '일 산책', colR, y);
+        ctx.fillText('도장판 ' + d + '일', colR, y);
         ctx.fillStyle = got ? SOFT : DIM;
         ctx.font = font(600, 30);
-        ctx.fillText(got ? cnt + '주' : '아직', colR + 350, y);
+        ctx.fillText(got ? cnt + '판' : '아직', colR + 350, y);
         if (got) seal(ctx, W - 132, y - 12, 32, '확인', -0.2);
       });
     }

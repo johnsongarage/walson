@@ -22,7 +22,7 @@
   };
   function hm(m) { m = Math.round(m); var h = Math.floor(m / 60), r = m % 60; return h ? h + '시간' + (r ? ' ' + r + '분' : '') : r + '분'; }
   var KNOW = [
-    { k: 'weeks', name: '매주 이어서', steps: [2, 4, 8, 12], line: function (d) { return d.weeks + '주째 매주 바깥 구경했어, 멍'; } },
+    { k: 'weeks', name: '바깥 구경한 주', steps: [2, 4, 8, 12], line: function (d) { return '모두 ' + d.weeks + '주 바깥 구경했어, 멍'; } },   // 12/16 연속 주 → 모두 몇 주(빠진 주가 있어도 줄지 않게)
     { k: 'rain', name: '비·눈 오는 날', steps: [1, 3, 5], line: function (d) { return d.rain === 1 ? '비 오는데도 같이 나갔지. 비 냄새 좋더라' : '비 냄새 맡은 날이 ' + d.rain + '번이야'; } },
     { k: 'night', name: '밤·새벽', steps: [1, 3, 5], line: function (d) { return d.night === 1 ? '밤에 나가 줬지. 밤엔 냄새가 달라' : '밤 산책 ' + d.night + '번. 밤엔 냄새가 달라'; } },
     { k: 'walks', name: '같이 나간 산책', steps: [1, 5, 10, 20, 30], line: function (d) { return d.walks < 5 ? '이번 달은 ' + d.walks + '번. 그날들 다 좋았어' : '이번 달 벌써 ' + d.walks + '번째 나들이야'; } },
@@ -49,12 +49,10 @@
       var t = w.startedAt ? new Date(w.startedAt) : null;
       if (t && !isNaN(t.getTime()) && w.logged !== 'after') { var h = t.getHours(); if (h >= 22 || h < 7) d.night++; }
     });
-    // 매주 이어서 — 이번 주(없으면 지난주)부터 거슬러 산책이 있는 주가 몇 주 이어졌나(빠진 주를 짚지 않고 이어진 것만)
+    // 바깥 구경한 주 — 산책이 있는 주를 모두 셈(12/16 전엔 이번 주부터 거슬러 이어진 주만)(빠진 주를 짚지 않고 이어진 것만)
     var wk = {};
     (walks || []).forEach(function (w) { if (w && w.date) wk[dayKey(monday(fromKey(w.date)))] = true; });
-    var m = monday(now);
-    if (!wk[dayKey(m)]) m.setDate(m.getDate() - 7);
-    while (wk[dayKey(m)]) { d.weeks++; m.setDate(m.getDate() - 7); }
+    d.weeks = Object.keys(wk).filter(function (k) { return fromKey(k) <= now; }).length;   // 12/16 가르시아 "안 하면 잃는 구조는 막는다" — 이어진 주가 아니라 산책한 주를 모두
     d.ym = ym;
     return d;
   }
@@ -173,7 +171,7 @@
     shd.onclick = function () { o.onPed && o.onPed(); };
     function openNums() {
       var rows = [['같이 나간 산책', d.walks, '번'], ['같이 밖에 있던 시간', d.min, ''], ['비·눈 오는 날', d.rain, '번'],
-        ['밤·새벽에', d.night, '번'], ['매주 이어서', d.weeks, '주째'], ['치운 응가', d.poop, '번']].filter(function (r) { return r[1] > 0; });
+        ['밤·새벽에', d.night, '번'], ['바깥 구경한 주', d.weeks, '주'], ['치운 응가', d.poop, '번']].filter(function (r) { return r[1] > 0; });
       nums.querySelector('h3').textContent = (o.name ? o.name + '랑 ' : '') + '이번 달';
       nums.querySelector('ul').innerHTML = rows.length ? rows.map(function (r) { return '<li><span>' + r[0] + '</span><b>' + (r[2] ? r[1] + r[2] : hm(r[1])) + '</b></li>'; }).join('')
         : '<li style="grid-column:1/-1"><span>이번 달은 아직 같이 나간 산책이 없어요</span></li>';

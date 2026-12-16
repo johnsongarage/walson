@@ -84,7 +84,7 @@
   // need: 생기는 조건 — walks 산책 횟수(워킹패스 성장과 같은 셈, 5분 이상) · level 산책 등급(1 산책 러버 · 2 프로 산책러 · 3 핑크 앰배서더)
   //       stamps 받은 발도장 장소 수 · shop 가게 QR을 찍은 적 · steady 꾸준함 도장을 받은 주 수. 비어 있으면 처음부터.
   //   11/23 모델하우스 2단계에 더한 것: pass 워킹패스가 있음 · photos 오늘의 한 장 장수 · poop 산책 끝 "응가 치웠나요"에 답한 치운 횟수(1번·2번 이상)
-  //       · keyring 키링을 받음 · park 공원 발도장 장소 수 · steady5 한 주에 5일 넘게 산책한 주 수. 모두 "산 것"이 아니라 "한 것".
+  //       · keyring 키링을 받음 · park 공원 발도장 장소 수 · steady5 5일 도장 넘게 받은 도장판 수(12/16 — 주가 아니라 걸은 날 7칸 판). 모두 "산 것"이 아니라 "한 것".
   //       (교환 수 — 단짝 몇 마리 — 를 조건으로 거는 건 아직 정하지 않아서 넣지 않았다. 11/23 "교환 횟수엔 돈 되는 보상 X")
   // 11/23 밤 새 방(가르시아 "탭에 넣기" — 산책 아지트 C안): 그림은 icons/azit-room(spr = 파일 이름, 받은 그림을 방 크기에 맞춘 것 +
   // _dev/azit-extra.py로 그린 것). 방은 분홍 빈 방 394×220점 — 바닥 자리는 두 벽 모서리(199,74)에서 오른쪽 벽 따라 i, 왼쪽 벽 따라 j
@@ -484,7 +484,7 @@
       steady: (st && st.total) || 0,
       level: level, rank: rankName(level),
       pass: prof && prof.name ? 1 : 0, photos: photos, poop: poop, keyring: WalsonStore.keyring() ? 1 : 0, park: park,
-      steady5: (by[1] || 0) + (by[2] || 0),                       // 5일·7일 도장을 받은 주
+      steady5: (by[1] || 0) + (by[2] || 0),                       // 5일·7일 도장을 받은 판
       pals: WalsonStore.dex().filter(function (e) { return e && e.pal; }).length,   // 도감 단짝 수(그 자리에서 서로 찍은 친구)
       night: night, winter: winter, long: long, sniff: sniff,
       days: Object.keys(daySeen).length,                         // 12/15 걸은 날(이정표 MILESTONES)
@@ -500,15 +500,25 @@
       tour: tourGift() || (earlyUser() && !tourPending()) ? 1 : 0         // 12/04 입주 선물(문패) — 초창기 강아지는 소개를 못 봤어도(소개 중엔 입주식 전까지 숨김)
     };
   }
-  // 별자리를 완성한 달(걸은 날 8일 — walk-stars.js month().full) — 달 이름(themeOf)마다 처음 완성한 달. walk-stars.js가 없는 화면은 빈 값
+  // 별빛 에디션 — 12/16 가르시아 "안 하면 잃는 구조는 막는다": 그 달 안에 8일(놓치면 1년 뒤)이 아니라 걸은 날이 쌓일 때마다 —
+  // 걸은 날(walk-stars.js month().days — 별자리와 같은 셈) 8일마다 하나, 그때 뜬 달의 별자리부터(이미 있으면 그다음 달 별자리). {달 이름: 'YYYY-MM' 받은 달}
+  var STAR_EVERY = 8;
   function starDone() {
     var S = window.WalsonStars, out = {};
     if (!S || !S.month || !S.themeOf) return out;
     try {
       if (WalsonStore.sampleOn && WalsonStore.sampleOn()) return out;   // 샘플 산책으로는 안 셈
-      var walks = WalsonStore.walks(), yms = {};
+      var walks = WalsonStore.walks(), yms = {}, sum = 0;
       walks.forEach(function (w) { if (w && typeof w.date === 'string') yms[w.date.slice(0, 7)] = 1; });
-      Object.keys(yms).sort().forEach(function (ym) { var t = S.themeOf(ym); if (t && !out[t] && S.month(walks, ym).full) out[t] = ym; });
+      Object.keys(yms).sort().forEach(function (ym) {
+        var before = Math.floor(sum / STAR_EVERY); sum += S.month(walks, ym).days || 0;
+        for (var n = Math.floor(sum / STAR_EVERY) - before; n > 0; n--) {
+          for (var k = 0; k < 12; k++) {
+            var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k, at = (y + Math.floor(m / 12)) + '-' + ('0' + (m % 12 + 1)).slice(-2), t = S.themeOf(at);
+            if (t && !out[t]) { out[t] = ym; break; }
+          }
+        }
+      });
     } catch (e) { /* 못 읽으면 없음 */ }
     return out;
   }
@@ -575,14 +585,14 @@
     else if (need.walks) how = '산책 ' + need.walks + '번 하면 생겨요';
     else if (need.stamps) how = '발도장 ' + need.stamps + '곳 받으면 생겨요';
     else if (need.shop) how = need.shop > 1 ? '가게 QR을 ' + need.shop + '번 찍으면 생겨요' : '가게 QR을 찍으면 생겨요';
-    else if (need.steady) how = '꾸준함 도장 ' + need.steady + '주 받으면 생겨요';
+    else if (need.steady) how = '꾸준함 도장 ' + need.steady + '개 받으면 생겨요';   // 12/16 도장은 주가 아니라 걸은 날 도장판에서
     else if (need.pass) how = '워킹패스를 만들면 생겨요';
     else if (need.photos) how = '산책 사진을 ' + need.photos + '장 남기면 생겨요';
     else if (need.poop) how = '산책 끝에 응가를 ' + need.poop + '번 치우면 생겨요';
     else if (need.keyring) how = '키링을 받으면 생겨요';
     else if (need.park) how = '공원 발도장을 받으면 생겨요';
     else if (need.parks) how = '위치를 켜고 걸어 서로 다른 공원 ' + need.parks + '곳에 들르면 생겨요';
-    else if (need.steady5) how = '한 주에 5일 산책하면 생겨요';
+    else if (need.steady5) how = '꾸준함 도장판에 5일 걸으면 생겨요';
     else if (need.pals) how = '단짝이 생기면 걸려요 — 최근 단짝 강아지가 들어가요';
     else if (need.night) how = '밤 산책(저녁 8시~새벽 5시)을 ' + need.night + '번 하면 생겨요';
     else if (need.winter) how = '겨울(12~2월)에 ' + need.winter + '번 산책하면 생겨요';
@@ -596,7 +606,7 @@
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
     else if (need.house) how = '모델하우스에서만 볼 수 있어요';
     else if (need.cafe10) how = '멍카페 10단계를 깨면 생겨요';
-    else if (need.star) how = starName(need.star) + '를 완성한 달(걸은 날 8일)에 생기는 별빛 에디션이에요';
+    else if (need.star) how = '걸은 날 8일마다 하나씩 생기는 별빛 에디션이에요(그때 뜬 별자리부터)';   // 12/16 달 안에 8일 → 쌓인 걸은 날
     else how = '처음부터 있어요';
     // 특별 소품은 [시작]을 눌러 잰 산책만(11/27) — 다녀와서 적은 산책은 안 셈. 11/29 소품마다 붙이던 이 말은 뺐다(규칙은 보상 받는 법 #special 한 곳)
     var once = need.shop === 1 || need.pass || need.keyring || need.park || need.pals || need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.cups || need.house || need.cafe10 || need.star;   // 한 번 하면 되는 것은 "아직 없어요"
@@ -608,19 +618,19 @@
     need = eff(need);
     var ok = met(need, p);
     if (need.days) return ok ? '걸은 날 ' + need.days + '일' : '걸은 날 ' + (need.days - (p.days || 0)) + '일 더';
-    if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년 한정');
+    if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년에 온 강아지 선물');   // 12/16 '2026년 한정' → 선물(마감을 내밀지 않게)
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
     if (need.walks) return ok ? (need.walks === 1 ? '첫 산책' : '산책 ' + need.walks + '번') : '산책 ' + (need.walks - p.walks) + '번 더';
     if (need.stamps) return ok ? '발도장 ' + need.stamps + '곳' : '발도장 ' + (need.stamps - p.stamps) + '곳 더';
     if (need.shop) return need.shop > 1 ? (ok ? '가게 QR ' + need.shop + '번' : '가게 QR ' + (need.shop - (p.shop || 0)) + '번 더') : (ok ? '가게 QR' : '가게 QR 찍으면');
-    if (need.steady) return ok ? '꾸준함 ' + need.steady + '주' : '꾸준함 도장 ' + (need.steady - p.steady) + '주 더';
+    if (need.steady) return ok ? '꾸준함 도장 ' + need.steady + '개' : '꾸준함 도장 ' + (need.steady - p.steady) + '개 더';
     if (need.pass) return ok ? '워킹패스' : '워킹패스 만들면';
     if (need.photos) return ok ? '사진 ' + need.photos + '장' : '사진 ' + (need.photos - (p.photos || 0)) + '장 더';
     if (need.poop) return ok ? '응가 치움 ' + need.poop + '번' : '응가 치움 ' + (need.poop - (p.poop || 0)) + '번 더';
     if (need.keyring) return ok ? '키링' : '키링 받으면';
     if (need.park) return ok ? '공원 발도장' : '공원 발도장 받으면';
     if (need.parks) return ok ? '공원 ' + need.parks + '곳' : '공원 ' + (need.parks - (p.parks || 0)) + '곳 더';
-    if (need.steady5) return ok ? '꾸준함 5일' : '한 주 5일 산책하면';
+    if (need.steady5) return ok ? '꾸준함 5일' : '도장판 5일 걸으면';
     if (need.pals) return ok ? '단짝' : '단짝이 생기면';
     if (need.night) return ok ? '밤 산책 ' + need.night + '번' : '밤 산책 ' + (need.night - (p.night || 0)) + '번 더';
     if (need.winter) return ok ? '겨울 산책 ' + need.winter + '번' : '겨울 산책 ' + (need.winter - (p.winter || 0)) + '번 더';
@@ -634,7 +644,7 @@
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
     if (need.house) return '모델하우스';
     if (need.cafe10) return ok ? '멍카페 10단계' : '멍카페 10단계 깨면';
-    if (need.star) return ok ? ymText(p.star[need.star]) + ' 별자리' : ymText(starNext(need.star)) + ' 별자리 완성하면';
+    if (need.star) return ok ? ymText(p.star[need.star]) + ' 별자리' : '걸은 날 8일마다';
     return '처음부터';
   }
 
@@ -647,7 +657,7 @@
     if (need.house) return '이 집에만 있는 가구예요';
     if (need.days) return '산책한 날이 ' + n('days') + '일 더 쌓이면' + tail;
     if (need.cafe10) return '멍카페 10단계를 깨면' + tail;
-    if (need.star) return ymText(starNext(need.star)) + ' ' + starName(need.star) + '를 완성하면' + tail;
+    if (need.star) return '걸은 날 8일마다 하나씩' + tail;
     if (need.early) return p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더 하면' + tail : '2026년에 온 강아지만 받았어요';
     if (need.level) return '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더 하면' + tail;
     if (need.walks) return '산책 ' + n('walks') + '번 더 하면' + tail;
@@ -658,9 +668,9 @@
     if (need.sniff) return '실컷 킁킁한 산책 ' + n('sniff') + '번 더 하면' + tail;
     if (need.photos) return '산책 사진 ' + n('photos') + '장 더 남기면' + tail;
     if (need.poop) return '산책 끝에 응가 ' + n('poop') + '번 더 치우면' + tail;
-    if (need.steady) return '꾸준함 도장 ' + n('steady') + '주 더 받으면' + tail;
+    if (need.steady) return '꾸준함 도장 ' + n('steady') + '개 더 받으면' + tail;
     if (need.stamps) return '발도장 ' + n('stamps') + '곳 더 받으면' + tail;
-    if (need.steady5) return '한 주에 5일 산책하면' + tail;
+    if (need.steady5) return '도장판에 5일 걸으면' + tail;
     if (need.tour) return '입주식 때 받는 선물이에요';
     return howText(need, p).how.replace(/생겨요$/, '내 방에도 와요');
   }
