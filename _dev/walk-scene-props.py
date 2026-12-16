@@ -18,16 +18,14 @@ SPK = (1041, 1915, 70)   # 반짝이 별 자리(넉넉히)
 #   휴대폰에선 풍경의 가로 170~950 · 세로 1670 위만 보이고(아래는 버튼 판) 가운데 아래(가로 400~720 · 세로 1300~)는 우리 개 자리 — 그 밖에 둠
 AT = {
     'bowl': (215, 1530, 52),       # 왼쪽 생울타리 앞
-    'snowman': (290, 1605, 140),   # 벤치 앞 보도
     'cat': (338, 1424, 92),        # 벤치 위(받은 그림은 오른쪽 담장 위 — 휴대폰에선 잘려서)
     'friend': (606, 1306, 58),     # 길 끝 — 우리 개 머리에 안 가리게 조금 멀리
     'post': (748, 1335, 122),      # 오른쪽 생울타리 앞
     'bike': (858, 1440, 235),
-    'xmas': (885, 1585, 190),      # 오른쪽 화단
     'pots': (790, 1662, 150),      # 오른쪽 길가 앞
     'fountain': (746, 1350, 110),  # 공원 입구 오른쪽 잔디
 }
-SKIP = {'bench'}                 # 풍경에 같은 자리 벤치가 이미 있음
+SKIP = {'bench', 'snowman', 'xmas'}   # 벤치는 풍경에 이미 있음 · 눈사람·트리는 12/16 가르시아 "날씨에 영향 받아" — 대신 길가 나무에 전구(아래 lights)
 
 os.makedirs(OUT, exist_ok=True)
 boxes = {}
@@ -60,4 +58,33 @@ for f in sorted(os.listdir(SRC)):
     w = (x1 - x0) * h / (y1 - y0)
     boxes[n] = [round(cx - w / 2), round(by - h), round(cx + w / 2), round(by)]
     print(n, boxes[n])
-json.dump({'W': 1125, 'H': 2000, 'props': boxes}, open(os.path.join(OUT, 'props.json'), 'w'), separators=(',', ':'))
+# 나무 전구(12/16 가르시아 "거리에 있는 나무에 불빛 전구조명을 덧씌우는 게 나아 · 빤짝거리게 저녁과 밤에") — 12월 계절 소품 'lights'.
+#   나무 층(lay/tree_day.webp) 잎 덩어리마다 축 늘어진 줄 몇 가닥을 걸고, 줄 위 일정 간격 점 중 잎 안쪽인 것만 전구 자리. 점은 풍경 그림 점(1125×2000)
+LAY = json.load(open(os.path.join(ROOT, 'icons/walk-scene/lay/lay.json')))
+tb = LAY['box']['tree']
+tr = np.asarray(Image.open(os.path.join(ROOT, 'icons/walk-scene/lay/tree_day.webp')).convert('RGBA')).astype(np.float32)
+leaf = ndi.binary_opening(tr[..., 3] > 200, iterations=12)   # 줄기·가로등 기둥처럼 가는 건 빠짐
+leaf[330:, 290:430] = False                                    # 벤치
+leaf = ndi.binary_erosion(leaf, iterations=8)
+lights = []
+for b in LAY['crowns']:
+    x0, y0, x1, y1 = max(0, b[0] - tb[0]), max(0, b[1] - tb[1]), b[2] - tb[0], b[3] - tb[1]
+    sub = leaf[y0:y1, x0:x1]
+    rows = np.nonzero(sub.any(1))[0]
+    if not len(rows): continue
+    top, bot = rows.min(), rows.max()
+    for f in (.3, .52, .74):
+        yc = top + (bot - top) * f
+        cols = np.nonzero(sub[int(yc)])[0]
+        if len(cols) < 20: continue
+        L, R = cols.min(), cols.max(); sag = (R - L) * .12; tilt = (R - L) * .06 * (1 if f != .52 else -1)
+        step = 15
+        for t in np.linspace(0, 1, max(3, int((R - L) / step))):
+            x = L + (R - L) * t; y = yc - tilt * (t - .5) - sag * (1 - (2 * t - 1) ** 2) + sag * .5
+            xi, yi = int(round(x)), int(round(y))
+            if 0 <= yi < sub.shape[0] and 0 <= xi < sub.shape[1] and sub[yi, xi]:
+                gx, gy = xi + x0 + tb[0], yi + y0 + tb[1]
+                if not (gx > 870 and gy < 1115):   # 가로등 머리 피함
+                    lights.append([gx, gy])
+print('lights', len(lights))
+json.dump({'W': 1125, 'H': 2000, 'props': boxes, 'lights': lights}, open(os.path.join(OUT, 'props.json'), 'w'), separators=(',', ':'))

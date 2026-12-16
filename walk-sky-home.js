@@ -328,6 +328,14 @@
       '.wsh-lay .pp.new.on > i{transform:none;opacity:1;transition:transform .85s cubic-bezier(.25,1.6,.45,1),opacity .25s linear;}' +
       '.wsh-lay .pp .tw{position:absolute;left:50%;top:45%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;' +
         'background:radial-gradient(closest-side,rgba(255,246,206,.95),rgba(255,230,150,.4) 45%,rgba(255,230,150,0));}' +
+      '.wsh-lay .lts{position:absolute;inset:0;pointer-events:none;transition:opacity 1.2s linear var(--t,0s);}' +
+      '.wsh-lay .lts > i{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff6d8 0 22%,rgba(255,200,110,.85) 34%,rgba(255,170,70,.28) 58%,rgba(255,160,60,0) 72%);' +
+      'animation:wshBulb var(--bd,2s) ease-in-out var(--bo,0s) infinite alternate;}' +
+      '.wsh-lay .lts > i.w{background:radial-gradient(circle,#fff 0 22%,rgba(255,236,190,.85) 34%,rgba(255,226,170,.25) 58%,rgba(255,220,160,0) 72%);}' +
+      '@keyframes wshBulb{0%{opacity:.35;transform:scale(.7);}60%{opacity:1;transform:scale(1);}100%{opacity:.9;transform:scale(1.08);}}' +
+      '.wsh.lay-pre .lts,.wsh-lay .lts.new{opacity:0;}.wsh-lay .lts.new.on{opacity:1;transition:opacity 1.6s linear;}' +
+      '.wsh:not(.dusk):not(.night):not(.g-dim) .wsh-lay .lts,.wsh.g-dimdawn .wsh-lay .lts{display:none;}' +   // 저녁(흐린 저녁 g-dim 포함)·밤만
+      '@media (prefers-reduced-motion:reduce){.wsh-lay .lts > i{animation:none;}}' +
       '.wsh-lay .pp.new.on .tw{animation:wshTw 1.3s ease-out .2s 1;}' +
       '@keyframes wshTw{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.35)}}' +
       '@media (prefers-reduced-motion:reduce){.wsh-lay *,.wsh-lay{animation:none !important;transition:none !important;}.wsh-q a.wsh-go::after{animation:none !important;}.wsh.leaving .wsh-lay,.wsh.leaving .wsh-bg{transition:none;transform:none;}}'
@@ -402,6 +410,7 @@
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); sway.appendChild(o.el);
     });
     layFront.appendChild(sway);
+    var lastTree = lastT;
     // 앞 화단 — 땅에서 쑥
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) {
       var o = layEl('bd sw', b, 'fg', laySrc('fg', n)), tt = (1.8 + j * .13) * k;
@@ -422,6 +431,22 @@
         else { var tt = (1.95 + j * .1) * k; mv.style.setProperty('--t', tt.toFixed(2) + 's'); lastT = Math.max(lastT, tt + .6); }
         layFront.appendChild(el); layProps.push({ id: id, el: el, fresh: fresh });
       });
+      // 나무 전구(12월 계절 — 12/16 가르시아 "거리 나무에 불빛 전구 · 빤짝거리게 저녁과 밤에"). 나무와 같이 흔들리게 나무 칸 안에.
+      //   저녁·밤이 아니면 안 보이니, 낮에 연 날은 '새로 생겼어요'도 미뤄 둠(봤음에 안 넣음)
+      if (tw.props.indexOf('lights') >= 0 && PR.lights && PR.lights.length && /\b(dusk|night|g-dim)\b/.test(hero.className) && !/\bg-dimdawn\b/.test(hero.className)) {
+        var lt = document.createElement('div'), fr = !!seen && seen.indexOf('lights') < 0;
+        lt.className = 'lts' + (fr ? ' new' : '');
+        lt.style.setProperty('--t', (lastTree + .1).toFixed(2) + 's');
+        PR.lights.forEach(function (q, j) {
+          var b = document.createElement('i'), r = 7;
+          pct(b, [q[0] - r, q[1] - r, q[0] + r, q[1] + r], PR.W || W, PR.H || D.H);
+          b.style.setProperty('--bd', (1.6 + (j * 37 % 17) / 10).toFixed(1) + 's');
+          b.style.setProperty('--bo', (-(j * 53 % 29) / 10).toFixed(1) + 's');
+          if (j % 4 === 1) b.className = 'w';
+          lt.appendChild(b);
+        });
+        sway.appendChild(lt); layProps.push({ id: 'lights', el: lt, fresh: fr });
+      }
     }
     // 빛 — 가로등 머리, 길 끝
     [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
@@ -446,7 +471,7 @@
     }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
   }
-  var PROP_V = 1, layProps = [], layTown = null;
+  var PROP_V = 2, layProps = [], layTown = null;
   function townSeen() { try { var v = localStorage.getItem('walson_town_seen'); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
     var fresh = layProps.filter(function (p) { return p.fresh; });
