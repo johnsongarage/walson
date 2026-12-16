@@ -471,7 +471,7 @@
     }); });
     sceneBgb.style.backgroundImage = 'url(' + laySrc('sky', n) + ')';
   }
-  var PROP_V = 2, layProps = [], layTown = null;
+  var PROP_V = 3, layProps = [], layTown = null;
   function townSeen() { try { var v = localStorage.getItem('walson_town_seen'); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
     var fresh = layProps.filter(function (p) { return p.fresh; });
