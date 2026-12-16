@@ -420,7 +420,8 @@
     //   이 휴대폰이 처음 보는 소품(walson_town_seen에 없는 것)은 숑숑에서 빼 두었다가 다 선 뒤에 톡 + 반짝(townPop). 처음 연 휴대폰은 다 숑숑 안에서
     layProps = [];
     if (PR && PR.props && window.RewardRules && RewardRules.town) {
-      var tw = RewardRules.town(window.WalsonStore ? WalsonStore.walks() : []), seen = townSeen();
+      var tw = RewardRules.town(TOWN_TRY ? townTryWalks(TOWN_TRY) : window.WalsonStore ? WalsonStore.walks() : []), seen = townSeen();
+      if (TOWN_TRY) { seen = tw.props.filter(function (id) { return id !== 'lights'; }); seen.pop(); }   // 미리보기: 마지막 소품과 전구는 늘 '새로 생김'으로 톡
       layTown = tw;
       tw.props.filter(function (id) { return PR.props[id]; }).sort(function (a, b) { return PR.props[a][3] - PR.props[b][3]; }).forEach(function (id, j) {
         var el = document.createElement('div'), mv = document.createElement('i'), im = new Image(), fresh = !!seen && seen.indexOf(id) < 0;
@@ -473,9 +474,12 @@
   }
   var PROP_V = 6, layProps = [], layTown = null;
   function townSeen() { try { var v = localStorage.getItem('walson_town_seen'); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  // 미리보기(12/16 가르시아 "확인해볼 수 있게") — ?town=N 이면 걸은 날 N일인 척(기록·'봤음'은 그대로 둠)
+  var TOWN_TRY = +((location.search.match(/[?&]town=(\d{1,3})\b/) || [])[1] || 0);
+  function townTryWalks(n) { var a = [], d = new Date(); for (var i = 0; i < n; i++) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i); a.push({ date: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2), durationMin: 60 }); } return a; }
   function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
     var fresh = layProps.filter(function (p) { return p.fresh; });
-    try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
+    if (!TOWN_TRY) try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
     if (!fresh.length) return;
     fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, REDUCE ? 0 : i * 420); });
     if (REDUCE) return;

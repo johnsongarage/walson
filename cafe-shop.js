@@ -464,6 +464,25 @@ window.WalsonCafeShop = function (E) {
       shHit('t:' + o.n, [[q.x - o.w / 2, q.y - SH_TOPH - h + 1], [q.x + o.w / 2, q.y - SH_TOPH + 1]]);
     });
   }
+  // 카운터 뒤 가장자리(12/16 가르시아 "멍카페에서 주방기기가 강아지를 덮는 문제 없애줘"): 카운터 위 커피 머신·포스기·벨은 카운터와 같이 그려 사장보다 앞이라
+  // 머리·몸을 덮었다 → 화면 x에서 카운터 그림의 맨 위 불투명 점(= 뒤 가장자리)의 화면 y를 돌려주면 render가 사장을 그 선 위만 한 번 더 그린다.
+  // 다리는 그대로 카운터에 가려짐. 카운터 그림이 없거나 그 세로줄에 카운터가 없으면 null.
+  var SH_EDGE = null;
+  function shEdge(x) {
+    var f = SH_FURN.filter(function (o) { return o.n === 'counter'; })[0], im = f && SH_PIC.counter; if (!im) return null;
+    if (!SH_EDGE || SH_EDGE.im !== im) {
+      try {
+        var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var cx = c.getContext('2d'); cx.drawImage(im, 0, 0);
+        var d = cx.getImageData(0, 0, im.width, im.height).data, top = new Int32Array(im.width).fill(-1);
+        for (var X = 0; X < im.width; X++) for (var Y = 0; Y < im.height; Y++) if (d[(Y * im.width + X) * 4 + 3] > 40) { top[X] = Y; break; }
+        SH_EDGE = { im: im, top: top };
+      } catch (e) { SH_EDGE = { im: im, top: null }; }
+    }
+    if (!SH_EDGE.top) return null;
+    var p = E.P(f.i, f.j), s = f.w / im.width, X0 = Math.round((x - p.x) / s + f.ax);
+    if (X0 < 0 || X0 >= im.width || SH_EDGE.top[X0] < 0) return null;
+    return p.y + s * (f.tr[0] * (X0 - f.ax) + f.tr[1] * (SH_EDGE.top[X0] - f.ay));
+  }
   function shHeSel() {
     var b = SH_HE && SH_HE.sel && SH_HE.hits[SH_HE.sel]; if (!b) return;
     E.ctx.save(); E.ctx.setLineDash([3, 2]); E.ctx.strokeStyle = '#db8da5'; E.ctx.lineWidth = 1.5; E.ctx.strokeRect(b.x0 - 1, b.y0 - 1, b.x1 - b.x0 + 2, b.y1 - b.y0 + 2); E.ctx.restore();
@@ -1472,8 +1491,8 @@ window.WalsonCafeShop = function (E) {
     var colX = Math.max(E.OX, 0), colM = 4, colG = 4, colW = (Math.min(E.OX + E.VW, E.RW) - colX - 2 * colM - 2 * colG) / 3, rowB = 1e9;   // 칸이 방보다 넓으면(가로 화면 12/09) 방 폭 안에서만 셋으로
     E.SHOP.pt.slot.forEach(function (sp, k) { var oc = E.SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : E.P(sp.i, sp.j).y - E.DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (E.host && E.host.box) rowB = Math.min(rowB, E.host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
-    var cpE = E.copter ? E.nowSec() - E.copter.t0 : -1, bFa = E.copter && cpE >= E.copter.P.M.jump.t0 && cpE < E.copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
-    var party = fever && g && g.party && !g.party.done, bkT = fever && !party ? 0.07 : 1, bkDt = E.SHOP.bkAt ? Math.min(0.1, t - E.SHOP.bkAt) : 0; E.SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
+    var cpE = E.copter ? E.nowSec() - E.copter.t0 : -1, bFa = E.copter && cpE >= E.copter.P.M.jump.t0 && cpE < E.copter.P.M.land.t0 ? 1 : 1;   // 12/16 가르시아 "말풍선 옅어지는 것도 빼줘" — 옅게 하지 않음(예전 0.55)   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
+    var party = fever && g && g.party && !g.party.done, bkT = 1,   /* 12/16 가르시아 "말풍선 옅어지는 것도 빼줘" — 피버에도 또렷하게(예전 0.07) */ bkDt = E.SHOP.bkAt ? Math.min(0.1, t - E.SHOP.bkAt) : 0; E.SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
     if (E.SHOP.bk == null) E.SHOP.bk = 1;
     E.SHOP.bk += (bkT - E.SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - E.SHOP.bk) < 0.004) E.SHOP.bk = bkT;
     var bkS = E.SHOP.bk;
@@ -2332,7 +2351,7 @@ window.WalsonCafeShop = function (E) {
     window.__shop = function () { return E.SHOP; };
     window.__shopView = function () { return { OX: E.OX, OY: E.OY, VW: E.VW, VH: E.VH }; };   // 시험용 — 방 점 ↔ 화면
   }
-  return { shBell, shCamStep, shData, shFileText, shFurnThings, shHeInit, shHeSel, shLoadData, shQuiet, shRoomEditable, shopInit, shopThings, shopTick, shopTop };
+  return { shBell, shCamStep, shData, shEdge, shFileText, shFurnThings, shHeInit, shHeSel, shLoadData, shQuiet, shRoomEditable, shopInit, shopThings, shopTick, shopTop };
 };
 window.WalsonCafeShop.roomEditable = shRoomEditable;
 })();
