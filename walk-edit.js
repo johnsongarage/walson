@@ -11,6 +11,8 @@
   var WHERE = [['town', '동네'], ['park', '공원'], ['far', '그 밖']];
   var WX = [['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
   var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  // 12/16 가르시아 "9개로" — 톡톡 판은 칩 아홉: '느긋하게 걸었어요'·'쉬었다 왔어요'는 '짧게 다녀왔어요'와 겹쳐 뺌(이미 고른 기록이면 보임, 기록 고치기 판엔 그대로)
+  var TOK_DID = ['new', 'friend', 'run'];
   var css = document.createElement('style');
   css.textContent =
     '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
@@ -194,7 +196,7 @@
       ['short', '짧게 다녀왔어요', a.feel === 'short'],
       ['park', '공원에 갔어요', a.where === 'park'],
       ['wx', wn ? '하늘 ' + wn : '하늘은?', !!wn]
-    ].concat(DID.map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
+    ].concat(DID.filter(function (d) { return TOK_DID.indexOf(d[0]) >= 0 || a.did.indexOf(d[0]) >= 0; }).map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
     $('we-body').innerHTML = who +
       '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
