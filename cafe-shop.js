@@ -1491,8 +1491,8 @@ window.WalsonCafeShop = function (E) {
     var colX = Math.max(E.OX, 0), colM = 4, colG = 4, colW = (Math.min(E.OX + E.VW, E.RW) - colX - 2 * colM - 2 * colG) / 3, rowB = 1e9;   // 칸이 방보다 넓으면(가로 화면 12/09) 방 폭 안에서만 셋으로
     E.SHOP.pt.slot.forEach(function (sp, k) { var oc = E.SHOP.slot[k], hy0 = oc && oc.box ? oc.box.y : E.P(sp.i, sp.j).y - E.DOG_VIS; rowB = Math.min(rowB, hy0 - 7); });
     if (E.host && E.host.box) rowB = Math.min(rowB, E.host.box.y - 3);   // 사장(우리 개)이 가려지지 않게 그 머리 위로
-    var cpE = E.copter ? E.nowSec() - E.copter.t0 : -1, bFa = E.copter && cpE >= E.copter.P.M.jump.t0 && cpE < E.copter.P.M.land.t0 ? 0.55 : 1;   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
-    var party = fever && g && g.party && !g.party.done, bkT = fever && !party ? 0.07 : 1, bkDt = E.SHOP.bkAt ? Math.min(0.1, t - E.SHOP.bkAt) : 0; E.SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
+    var cpE = E.copter ? E.nowSec() - E.copter.t0 : -1, bFa = E.copter && cpE >= E.copter.P.M.jump.t0 && cpE < E.copter.P.M.land.t0 ? 1 : 1;   // 12/16 가르시아 "말풍선 옅어지는 것도 빼줘" — 옅게 하지 않음(예전 0.55)   // 꼬리콥터로 떠 있는 동안은 말풍선을 조금 옅게 — 나는 우리 개가 보이게
+    var party = fever && g && g.party && !g.party.done, bkT = 1,   /* 12/16 가르시아 "말풍선 옅어지는 것도 빼줘" — 피버에도 또렷하게(예전 0.07) */ bkDt = E.SHOP.bkAt ? Math.min(0.1, t - E.SHOP.bkAt) : 0; E.SHOP.bkAt = t;   // 피버엔 말풍선을 확 옅게(감상 시간), 끝나면 다시 또렷하게 — 스르륵(12/09 가르시아 "줄이지 말고 투명도를 확 내려 — 감상 타임", 12/08엔 작게 했음)
     if (E.SHOP.bk == null) E.SHOP.bk = 1;
     E.SHOP.bk += (bkT - E.SHOP.bk) * Math.min(1, bkDt * 5); if (Math.abs(bkT - E.SHOP.bk) < 0.004) E.SHOP.bk = bkT;
     var bkS = E.SHOP.bk;
