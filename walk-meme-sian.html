@@ -27,6 +27,9 @@
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 18px; }
   .card { background: #fffaf0; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
   .card h2 { font-size: 16px; margin: 2px 4px 8px; }
+  .card.pick { border: 3px solid #2c2018; }
+  .card .tag { display: none; margin-left: 6px; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: #f2b52f; }
+  .card.pick .tag { display: inline-block; }
   .card canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
   .card button { margin-top: 8px; width: 100%; font: inherit; font-size: 15px; font-weight: 700; padding: 10px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--hl); cursor: pointer; }
   .note { margin-top: 18px; font-size: 14px; color: var(--soft); line-height: 1.6; }
@@ -47,7 +50,7 @@
 
   <div class="cards" id="cards"></div>
 
-  <p class="note">새 그림·AI 없이 카툰 견종 몸 자세 컷에 글만 얹어요(서버 비용 없음). 앱에 넣으면: 산책 끝 기록 판 [저장하기] 뒤 우리 개 한마디 다음에 한 장 — 꼴은 그날 답에 가장 잘 맞는 것 하나, 넘겨서 다른 꼴. 사진 캐릭터는 몸 자세 컷이 없어 앉은 그림 한 장으로.</p>
+  <p class="note">새 그림·AI 없이 카툰 견종 몸 자세 컷에 글만 얹어요(서버 비용 없음). 앱에 넣으면: 산책 끝 기록 판 [저장하기] 뒤 우리 개 한마디 다음에 한 장 — 특별한 일(응가 2번 이상·비·눈·친구·짧게·새 길·50분 넘게)이 있는 날은 속보, 평소엔 업무 일지('오늘은 이 짤'), 넘기면 다른 꼴. 사진 캐릭터는 몸 자세 컷이 없어 앉은 그림 한 장으로.</p>
 </div>
 
 <script src="site-config.js"></script>
@@ -96,7 +99,7 @@
   function ga(n) { return n + (jong(n) ? '이가' : '가'); }
   function nun(n) { return n + (jong(n) ? '이는' : '는'); }
   function seedOf(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-  function pick(arr, s) { return arr[s % arr.length]; }
+  function pick(arr, s) { return arr[(s >>> 0) % arr.length]; }
   var TOD = { am: '아침', day: '낮', pm: '저녁', night: '밤' };
 
   function facts() {
@@ -117,7 +120,7 @@
     if (A.did.run) rows.push(['체력 단련', '전력 질주 실시']);
     if (f.wx === 'rain') rows.push(['특이 사항', '우천 근무 · 수당 청구 예정']);
     else if (f.wx === 'snow') rows.push(['특이 사항', '눈 위 발도장 다수']);
-    var end = f.short ? '근무가 짧았음. 내일 연장 근무 희망.' : pick(['간식은 선불입니다.', '결재 부탁드립니다. 간식으로.', '내일도 출근하겠습니다.'], f.s >> 3);
+    var end = f.short ? '근무가 짧았음. 내일 연장 근무 희망.' : pick(['간식은 선불입니다.', '결재 부탁드립니다. 간식으로.', '내일도 출근하겠습니다.'], f.s >>> 3);
     return { rows: rows.slice(0, 6), end: end };
   }
   // ② 속보
@@ -251,11 +254,14 @@
     brand(x, W, H);
   }
 
+  // 앱에서 나올 꼴(12/16 가르시아 "속보도 나오고 일반적일 땐 일지로"): 특별한 일이 있는 날만 속보, 평소엔 업무 일지. 리뷰는 넘겨 보는 다른 꼴
+  //   특별 = 응가 2번 이상 · 비·눈 · 친구 만남 · 짧게(12분 아래) · 새 길 · 50분 넘게
+  function autoKind(f) { return A.poop > 1 || f.wx === 'rain' || f.wx === 'snow' || A.did.friend || f.short || A.did.new || f.long ? 'news' : 'report'; }
   var KINDS = [['report', '① 업무 일지', drawReport], ['news', '② 속보', drawNews], ['review', '③ 산책 리뷰', drawReview]];
   var CV = {};
   KINDS.forEach(function (k) {
     var card = document.createElement('div'); card.className = 'card';
-    var h = document.createElement('h2'); h.textContent = k[1]; card.appendChild(h);
+    var h = document.createElement('h2'); h.textContent = k[1]; var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = '오늘은 이 짤'; h.appendChild(tg); card.appendChild(h); card.dataset.k = k[0];
     var c = document.createElement('canvas'); c.width = W; c.height = H; card.appendChild(c); CV[k[0]] = c;
     var b = document.createElement('button'); b.type = 'button'; b.textContent = '저장';
     b.addEventListener('click', function () { c.toBlob(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'walson-walk-' + k[0] + '.png'; a.click(); }, 'image/png'); });
@@ -264,7 +270,8 @@
 
   var tick = 0;
   function draw() {
-    var my = ++tick, f = facts(), br = $('br').value; $('minv').textContent = f.m + '분';
+    var my = ++tick, f = facts(), br = $('br').value, ak = autoKind(f); $('minv').textContent = f.m + '분';
+    [].forEach.call($('cards').children, function (c) { c.classList.toggle('pick', c.dataset.k === ak); });
     KINDS.forEach(function (k) { dogImg(br, cutFor(k[0], f)).then(function (im) { if (my === tick) k[2](CV[k[0]], f, im); }); });
   }
   ['nm', 'br', 'min', 'tod'].forEach(function (id) { $(id).addEventListener('input', draw); });
