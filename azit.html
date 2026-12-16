@@ -1288,7 +1288,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=100"></script>
+<script src="azit-room.js?v=101"></script>
 <script src="walk-gift.js?v=15"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -2223,42 +2223,46 @@
     if (flip) { g.translate(W2, 0); g.scale(-1, 1); }
     g.drawImage(GRID_V.indexOf(n.replace(/[~@].*$/, '')) >= 0 ? pixelCopy(im, dw, dh) : smallCopy(im, dw, dh), Math.round((W2 - dw) / 2), H2 - dh);
     if (nb === 'nameplate') namedPlate(c, plateName, ns ? ns === 'R' : flip, ns ? (ns === 'R' ? SR : SL) : 0);
-    if (jars && jars.length) jarFill(c, jars, flip, Math.round((W2 - dw) / 2), H2 - dh, dw, dh);
+    if (jars) jarFill(c, jars, flip, Math.round((W2 - dw) / 2), H2 - dh, dw, dh);
     var sgn = nb.replace(/_L$/, '');
     if (SIGN_TEXT[sgn] && SOFT_SRC[nb]) { signText(c, sgn, /_L$/.test(nb) !== !!flip, Math.round((W2 - dw) / 2), H2 - dh, dw, dh); return (bmpLast[lk] = bmpCache[key] = c); }   // 카툰 팻말은 빈 판 + 글씨(도트 글씨판 대신)
     if (/^(bubble_|panel_guestbook|stamp_regular|plaque_early|scroll_dogslife|board_refuse|sign_snack)/.test(n)) sharpen(c, 0.35);   // 글씨 판 — 줄이며 무른 글씨 가장자리를 살짝 세운다(11/27)
     else if (/^(rug_pattern|picnic_mat|pee_pad)$/.test(n)) sharpen(c, 0.22);   // 바닥 깔개 — 원본 무늬가 무른 점 그림이라 줄이면 더 뭉개져서 살짝 세운다(11/29)
     return (bmpLast[lk] = bmpCache[key] = c);
   }
-  // 12/16 별자리 유리병 선반 — 별자리를 완성한 달마다 다음 빈 병에 그 달 별빛(남색 밤 + 금빛 별 몇 개, 달 이름이 씨앗이라 늘 같은 모양)
+  // 12/16 간식 선반(가르시아 "간식선반으로 바꾸고") — 받은 빈 유리병 열두 개에 앱이 간식을 담아 그림(병마다 다른 간식, 늘 같은 모양)
   //   병 자리 JAR_SLOTS = 그림 비율 [가운데 x, 가운데 y, 폭, 높이](_dev/jar-shelf-cut.py가 찍음) — 위 선반 왼→오, 아래 선반 왼→오
   var JAR_SLOTS = [[0.182,0.4581,0.1006,0.1623],[0.3129,0.3975,0.1006,0.1632],[0.443,0.3355,0.1006,0.1632],[0.5732,0.2727,0.1006,0.1632],[0.7034,0.2112,0.1006,0.1623],[0.8328,0.1492,0.1006,0.164],
     [0.182,0.7531,0.1006,0.1623],[0.3132,0.6907,0.1013,0.1632],[0.4438,0.6278,0.1006,0.1632],[0.5743,0.5646,0.1013,0.1623],[0.7045,0.4996,0.1013,0.1632],[0.8347,0.4367,0.1013,0.1632]];
-  var jarAt = 0, jarMemo = [];
-  function jarList() {
-    if (!AZ.jarMonths) return [];
-    if (performance.now() - jarAt > 5000) { jarAt = performance.now(); jarMemo = AZ.jarMonths(); }
-    return jarMemo;
+  // 간식 종류 [채움 색, 테 색, 모양] — 뼈 과자·동그란 쿠키·별 쿠키·고구마 스틱
+  var JAR_TREATS = [['#e0a95b', '#8a5a26', 'bone'], ['#c98a4b', '#6e4520', 'round'], ['#f2d28a', '#9a7432', 'star'], ['#e38a3c', '#8c4a16', 'stick'],
+    ['#7fb15a', '#35592a', 'bone'], ['#f0c7a0', '#9b6a45', 'round'], ['#d9775f', '#8a3e2c', 'stick'], ['#e9b96e', '#8a6328', 'star'],
+    ['#b98552', '#62401d', 'round'], ['#f2e0b8', '#a08250', 'bone'], ['#e7a36a', '#8c5a2c', 'star'], ['#c9a06a', '#70522a', 'stick']];
+  function jarList() { return []; }   // 예전 별자리 유리병(달마다 채움) 흔적 — 캐시 열쇠에만 쓰임
+  function jarTreat(g, x, y, r, tr, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = tr[0]; g.strokeStyle = tr[1]; g.lineWidth = Math.max(0.6, r * 0.22);
+    g.beginPath();
+    if (tr[2] === 'bone') { var w = r * 1.5, h = r * 0.45, k = r * 0.42; g.rect(-w, -h, w * 2, h * 2); [[-w, -h], [-w, h], [w, -h], [w, h]].forEach(function (p) { g.moveTo(p[0] + k, p[1]); g.arc(p[0], p[1], k, 0, 7); }); }
+    else if (tr[2] === 'star') { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.5 : r * 1.05; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); }
+    else if (tr[2] === 'stick') { g.rect(-r * 1.4, -r * 0.4, r * 2.8, r * 0.8); }
+    else { g.arc(0, 0, r, 0, 7); }
+    g.fill(); g.stroke();
+    if (tr[2] === 'round') { g.fillStyle = tr[1]; [[-0.35, -0.2], [0.3, 0.15], [-0.05, 0.4]].forEach(function (p) { g.beginPath(); g.arc(p[0] * r, p[1] * r, r * 0.13, 0, 7); g.fill(); }); }
+    g.restore();
   }
   function jarFill(c, jars, flip, ox, oy, dw, dh) {
     var g = c.getContext('2d');
-    jars.slice(0, JAR_SLOTS.length).forEach(function (ym, k) {
-      var sl = JAR_SLOTS[k], cx = sl[0], cy = sl[1], jw = sl[2] * dw, jh = sl[3] * dh;
-      if (flip) cx = 1 - cx;
-      var x = ox + cx * dw, y = oy + cy * dh + jh * 0.12, rw = jw * 0.34, rh = jh * 0.3;   // 병 몸통(뚜껑 아래)만
-      g.save();
-      g.beginPath(); g.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); g.clip();
-      var gr = g.createRadialGradient(x, y - rh * 0.2, 0, x, y, Math.max(rw, rh));
-      gr.addColorStop(0, 'rgba(70, 86, 150, .92)'); gr.addColorStop(1, 'rgba(28, 34, 74, .92)');
-      g.fillStyle = gr; g.fillRect(x - rw, y - rh, rw * 2, rh * 2);
-      var seed = 0; for (var i = 0; i < ym.length; i++) seed = (seed * 31 + ym.charCodeAt(i)) >>> 0;
+    JAR_SLOTS.forEach(function (sl, k) {
+      var cx = flip ? 1 - sl[0] : sl[0], jw = sl[2] * dw, jh = sl[3] * dh;
+      var x = ox + cx * dw, yb = oy + sl[1] * dh + jh * 0.36, rw = jw * 0.33, top = jh * (0.44 + (k * 37 % 5) * 0.035);   // 병 바닥에서 위로 쌓음(병마다 높이 조금씩)
+      var tr = JAR_TREATS[k], seed = (k + 1) * 7919;
       function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-      var r = Math.max(0.8, jw * 0.035);
-      for (var s2 = 0; s2 < 6; s2++) {
-        var sx = x + (rnd() * 1.5 - 0.75) * rw, sy = y + (rnd() * 1.5 - 0.75) * rh, big = s2 < 2;
-        g.fillStyle = big ? 'rgba(255, 226, 140, 1)' : 'rgba(255, 240, 200, .85)';
-        g.beginPath(); g.arc(sx, sy, big ? r * 1.6 : r, 0, Math.PI * 2); g.fill();
-        if (big) { g.fillStyle = 'rgba(255, 220, 120, .25)'; g.beginPath(); g.arc(sx, sy, r * 4, 0, Math.PI * 2); g.fill(); }
+      g.save();
+      g.beginPath(); g.ellipse(x, yb - top / 2, rw, top / 2 + jh * 0.06, 0, 0, Math.PI * 2); g.rect(x - rw, yb - top / 2, rw * 2, top / 2); g.clip();
+      var r = Math.max(1, jw * 0.11), rows = Math.max(2, Math.round(top / (r * 1.5)));
+      for (var row = 0; row < rows; row++) for (var col = 0; col < 3; col++) {
+        var px = x + (col - 1) * rw * 0.62 + (rnd() - 0.5) * r * 0.8, py = yb - r * 0.7 - row * r * 1.45 + (rnd() - 0.5) * r * 0.5;
+        jarTreat(g, px, py, r * (0.85 + rnd() * 0.25), tr, (rnd() - 0.5) * 2.4);
       }
       g.restore();
     });
@@ -7356,7 +7360,7 @@
     house_fridge: ['eat', '여기 간식 있는 거 다 알아'], house_hood: ['look', '오늘 메뉴 뭐야?'], house_table: ['look', '밥 먹을 시간이야?'],
     cafe_bar: ['look', '10단계 사장님의 카운터!'],   // 12/11 멍카페 10단계 보상
     // 12/14 가르시아 "1235 하고 내가 테스트" — 간식 통(조르기 → 간식이 날아와 냠, 하루 TREAT_MAX번) · 거울(으르렁 → 놀자 → 나잖아) · 개껌(엎드려 질겅질겅)
-    treat_jar: ['treat', '간식 주세요!'], mirror_wall: ['mirror', '누구야?! 으르르…'], chew: ['chew', '질겅질겅…']
+    treat_jar: ['treat', '간식 주세요!'], jar_shelf: ['treat', '저 위에 간식… 하나만!'], mirror_wall: ['mirror', '누구야?! 으르르…'], chew: ['chew', '질겅질겅…']
   };
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
   var ACT_LEN = { treat: 3.4, mirror: 4.4, chew: 6, poop: 3, belly: 3.2, play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
@@ -7373,8 +7377,8 @@
     [host, guest].concat(kidsHere()).forEach(function (d) {
       var a = d && d.act; if (!a || a.kind !== 'treat' || !a.on || !d.box) return;
       var t = nowSec() - a.t0; if (t < TREAT_FLY[0] || t > TREAT_FLY[1]) return;
-      var s0 = (sprites || []).filter(function (q) { return q.id === 'treat_jar'; })[0]; if (!s0) return;
-      var u = (t - TREAT_FLY[0]) / (TREAT_FLY[1] - TREAT_FLY[0]), x0 = s0.x + s0.w / 2, y0 = s0.y + 2, x1 = d.box.x + d.box.w * (d.flip ? 0.3 : 0.7), y1 = d.box.y + d.box.h * 0.3;
+      var s0 = (sprites || []).filter(function (q) { return q.id === (a.id || 'treat_jar'); })[0]; if (!s0) return;   // 12/16 간식 선반도 같은 길
+      var u = (t - TREAT_FLY[0]) / (TREAT_FLY[1] - TREAT_FLY[0]), x0 = s0.x + s0.w / 2, y0 = s0.y + (a.id === 'jar_shelf' ? s0.h * 0.45 : 2), x1 = d.box.x + d.box.w * (d.flip ? 0.3 : 0.7), y1 = d.box.y + d.box.h * 0.3;
       var x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - 22 * Math.sin(Math.PI * u), r = u * Math.PI * 3;
       ctx.save(); ctx.translate(x, y); ctx.rotate(r);
       ctx.fillStyle = '#7fb15a'; ctx.strokeStyle = '#35592a'; ctx.lineWidth = 0.7;   // 작은 뼈다귀 과자 — 간식 통 속 과자처럼 녹색(12/14 가르시아)
@@ -10131,7 +10135,7 @@
   }
   function seatSink(d) { return d.seat && d.seat.sink != null ? d.seat.sink : SINK; }
   // 12/10 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10) — 혼자 돌아다니다 가끔 자기 가구로 간다: 소파·침대에 앉기 · 주방 앞 조르기 · 스피커 · 창가 구경
-  var HOME_GO = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2', 'cafe_bar'];
+  var HOME_GO = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2', 'cafe_bar', 'jar_shelf'];
   var WIN_SAY = ['바깥 구경 중…', '저기 산책 가는 친구다!', '오늘 날씨 좋다', '킁킁, 바깥 냄새'];
   function windowVisit(d) {   // 창 아래 바닥에 가서 올려다봄(조각 방만 — 창 자리를 앎)
     var w = KIT && KIT.win; if (!w) return false;

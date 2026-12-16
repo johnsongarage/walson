@@ -314,9 +314,9 @@
     // 12/15 왈슨 배구공(가르시아 "장난감으로 넣어주고 기믹도" — 왈슨이 윌슨을 아는 느낌, 상표·손바닥 얼굴 대신 발바닥 얼굴) — 처음 방 장난감(starter),
     //   던지면 우리 개가 "왈슨! 어디 가!" 하며 쫓아감(azit.html VOLLEY)
     { id: 'volleyball', spr: 'volleyball', shelf: true, i: 46, j: 70, name: '왈슨 배구공', need: {}, starter: true },
-    // 12/16 별자리 유리병 선반(가르시아 "간식 선반은 늘려서 넣어줘" — 받은 판 세로 1.23배, _dev/jar-shelf-cut.py) — 걸은 날 40일 이정표.
-    //   병 열두 개는 그림에 있고, 별자리를 완성한 달마다 다음 빈 병 하나에 그 달 별빛이 담김(azit.html JAR_SLOTS·jarFill — 달력 자리가 아니라 차례)
-    { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '별자리 유리병 선반', need: { days: 40 }, stash: true }
+    // 12/16 간식 선반(가르시아 "간식 선반은 늘려서 넣어줘" → "간식선반으로 바꾸고" — 받은 판 세로 1.23배, _dev/jar-shelf-cut.py) — 걸은 날 40일 이정표.
+    //   빈 병 열두 개에 앱이 간식을 그려 넣고(azit.html jarFill), 톡 하면 우리 개가 조르고 간식이 날아와 냠(간식 통과 같은 길 — 하루 3번)
+    { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '간식 선반', need: { days: 40 }, stash: true }
   ];
   // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
@@ -1133,7 +1133,7 @@
     [10, '수납', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
     [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
     [30, '정원', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠', ['park_bench', 'park_lamp', 'parasol_set']],
-    [40, '별자리 유리병', ['jar_shelf']]
+    [40, '간식 선반', ['jar_shelf']]
   ];
   MILESTONES.forEach(function (m) {
     m[2].forEach(function (id) {
