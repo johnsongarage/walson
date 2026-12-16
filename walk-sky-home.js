@@ -74,6 +74,48 @@
   var LATEST = -1, latestD = '';
   ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
+  // 12/16 가르시아 "배경 그림은 좀 더 연하게 · 12개월치 별자리를 배치해 주고 그림자로": 그림은 FIG_DIM만큼 옅게,
+  //   풍경 하늘에 이번 달 뒤 열한 달 별자리 모양(walk-stars.js 달마다 바뀌는 모양)을 작은 그림자(윤곽을 채운 실루엣)로 깔고 달 이름을 작게. 이번 달은 지금 별자리 그대로.
+  //   아직 안 잰 달 모양은 미리 재 두고(WalsonDogStars.warm) 다 되면 다시 그림
+  var FIG_DIM = .5, SH12 = null;
+  function ymAdd(ym, k) { var n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 + k; return Math.floor(n / 12) + '-' + ('0' + (n % 12 + 1)).slice(-2); }
+  function sh12Shapes() {   // [{ym, poly: [[x,y]…] 그림 단위, x0,y0,x1,y1}] — 모양이 바뀌면(잰 뒤) 다시 만듦
+    var out = [], sig = '';
+    for (var k = 1; k < 12; k++) {
+      var ym = ymAdd(m.ym, k), pp = S.shapePaths ? S.shapePaths(dog, ym) : null, poly = [];
+      if (pp && pp.length) pp.forEach(function (pl, i) { if (pl) pl.forEach(function (q, z) { if (i && !z) return; poly.push([q[0], q[1]]); }); });
+      if (poly.length < 3) S.shapePoints(dog, ym).forEach(function (p) { if (p.outline) poly.push([p.x, p.y]); });
+      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      poly.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+      sig += ym + ':' + poly.length + ',' + Math.round(x1 - x0) + ';';
+      out.push({ ym: ym, poly: poly, x0: x0, y0: y0, x1: x1, y1: y1 });
+    }
+    out.sig = sig; return out;
+  }
+  // 그림자 자리 — 하늘 띠 안 위 줄 넷(이번 달 별자리 오른쪽 위를 비켜) · 아래 줄 일곱, 달 차례대로
+  var SH12_SLOT = [[.09, .3], [.25, .26], [.41, .3], [.91, .26], [.07, .8], [.21, .76], [.35, .82], [.49, .76], [.63, .82], [.77, .78], [.92, .8]];
+  function shadows12(g, W, H, top, bot, bright) {
+    if (!SH12 || !(SH12.t > performance.now() - 4000)) { var nx = sh12Shapes(); if (!SH12 || nx.sig !== SH12.sig) SH12 = nx; SH12.t = performance.now(); }
+    var yA = Math.max(56, top - 64), yB = Math.max(yA + 60, bot), bandH = yB - yA, sz = Math.min(W * .13, bandH * .36);
+    g.save(); g.lineJoin = 'round';
+    SH12.forEach(function (o, k) {
+      var sl = SH12_SLOT[k]; if (!sl || o.poly.length < 3) return;
+      var w0 = Math.max(1, o.x1 - o.x0), h0 = Math.max(1, o.y1 - o.y0), sc = sz / Math.max(w0, h0), cx = W * sl[0], cy = yA + bandH * sl[1];
+      g.beginPath();
+      o.poly.forEach(function (q, i) { var x = cx + (q[0] - (o.x0 + o.x1) / 2) * sc, y = cy + (q[1] - (o.y0 + o.y1) / 2) * sc; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.closePath();
+      g.fillStyle = bright ? 'rgba(20,32,80,.13)' : 'rgba(190,200,255,.09)'; g.fill();
+      g.strokeStyle = bright ? 'rgba(20,32,80,.16)' : 'rgba(205,212,255,.14)'; g.lineWidth = .8; g.stroke();
+      g.fillStyle = bright ? 'rgba(20,32,80,.38)' : 'rgba(215,222,255,.34)'; g.font = '600 9px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center';
+      g.fillText((+o.ym.slice(5, 7)) + '월', cx, cy + sz / 2 + 10);
+    });
+    g.restore();
+  }
+  setTimeout(function () {   // 열한 달 모양 미리 재기 — 다 재면 그림자가 그 달 모양으로
+    if (!window.WalsonDogStars || !WalsonDogStars.warm || !S.themeOf) return;
+    var keys = []; for (var k = 1; k < 12; k++) keys.push(WalsonDogStars.themeKey(S.themeOf(ymAdd(m.ym, k)), dog));
+    WalsonDogStars.warm(keys);
+  }, 5000);
   var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
   if (S.figUrl) S.figUrl(dog, m.ym).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
   // 12/13 온몸 옆모습 별자리(dog-constellation.js): 빛 번짐까지 구운 윤곽 — 별이 켜질수록 밝아지고 완성하면 환하게(시안 dog-constellation-sian.html)
@@ -892,6 +934,8 @@
     if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (CYC) figA = .6 * cFig;
+    figA *= FIG_DIM;   // 12/16 가르시아 "배경 그림은 좀 더 연하게"
+    if (SCENE) shadows12(g, W, H, top, bot, bright);   // 12/16 열두 달 별자리 그림자
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
       var dpr2 = Math.min(2, window.devicePixelRatio || 1), src = bright ? figInk() : FIG, iw = FIG.naturalWidth, ih = FIG.naturalHeight;
