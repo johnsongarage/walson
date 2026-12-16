@@ -5889,6 +5889,83 @@
       sessionStorage.setItem('walson_sky_room', c.toDataURL('image/jpeg', 0.78));
     } catch (e) { /* 못 담으면 sky.html이 기본 방 그림 */ }
   }
+  // 12/16 가르시아 "창문을 눌렀을 때 야외 전경 이미지로" — 창을 누르면 창밖 풍경(산책 탭과 같은 도심 인도 그림 — 시간대 × 창밖 날씨)을 창틀 안에 크게.
+  //   하늘(위쪽)을 누르거나 [✦ 별자리]를 누르면 예전처럼 3D 하늘(openSky), ×·아래쪽·뒤로 가기는 닫기. 산책 끝 ?sky=new·받은 하늘은 그대로 하늘로 바로
+  var VIEW_RISE = [465, 440, 405, 365, 330, 310, 320, 345, 370, 395, 425, 450], VIEW_SET = [1050, 1085, 1110, 1135, 1160, 1185, 1185, 1160, 1115, 1070, 1035, 1035];
+  function viewImg() {
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), rise = VIEW_RISE[d.getMonth()], set = VIEW_SET[d.getMonth()];
+    var ph = (m < rise - 40 || m > set + 70) ? 'night' : m < rise + 50 ? 'dawn' : m > set - 30 ? 'dusk' : 'day';
+    var k = skyNow(cur);
+    if (k === 'night') ph = 'night'; else if (k === 'sunset') ph = 'dusk'; else if (k === 'day' && (ph === 'night' || ph === 'dusk')) ph = 'day';   // 고른 창밖이 먼저
+    var w = k === 'rain' || k === 'snow' ? k : 'clear';
+    if (ph === 'night') return { img: w === 'rain' ? 'night_rain' : w === 'snow' ? 'night_snow' : 'night', w: w, ph: ph };
+    if (w === 'clear') return { img: ph, w: w, ph: ph };
+    return { img: w === 'snow' ? 'snow' : 'cloudy', w: w, ph: ph };
+  }
+  var viewEl = null;
+  function closeView(fromPop) {
+    if (!viewEl) return; var v = viewEl; viewEl = null;
+    v.classList.remove('on'); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 320);
+    if (!fromPop && history.state && history.state.azView) history.back();
+  }
+  window.addEventListener('popstate', function () { if (viewEl) closeView(true); });
+  function openView() {
+    if (viewEl) return;
+    var L = viewImg(), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.getElementById('az-view-css')) {
+      var cs = document.createElement('style'); cs.id = 'az-view-css';
+      cs.textContent = '.az-view{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:rgba(20,14,8,0);transition:background .32s ease}' +
+        '.az-view.on{background:rgba(20,14,8,.72)}' +
+        '.az-view .vw{position:relative;width:min(100%,520px);height:min(100%,780px);border-radius:22px 22px 10px 10px;overflow:hidden;border:12px solid #b98a5e;box-shadow:inset 0 0 0 3px #7a5232,0 0 0 3px #7a5232,0 18px 50px rgba(0,0,0,.5);background:#22304a;transform:scale(.6);opacity:0;transition:transform .36s cubic-bezier(.2,1.2,.4,1),opacity .25s ease}' +
+        '.az-view.on .vw{transform:none;opacity:1}' +
+        '.az-view .vw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}' +
+        '.az-view .vw canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+        '.az-view .bar{position:absolute;background:#b98a5e;box-shadow:0 0 0 2px #7a5232;pointer-events:none}' +
+        '.az-view .bar.v{left:50%;top:0;bottom:0;width:8px;margin-left:-4px}.az-view .bar.h{top:46%;left:0;right:0;height:8px}' +
+        '.az-view .sky{position:absolute;left:0;right:0;top:0;height:42%;border:0;background:none;cursor:pointer}' +
+        '.az-view .go{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;border:0;background:rgba(18,22,52,.62);color:#ffe7a8;font:700 15px Pretendard,sans-serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;white-space:nowrap}' +
+        '.az-view .x{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,250,240,.9);color:#2c2018;font:700 24px/1 Pretendard,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
+        '@media (prefers-reduced-motion:reduce){.az-view,.az-view .vw{transition:none}}';
+      document.head.appendChild(cs);
+    }
+    var v = el('div', 'az-view'), w = el('div', 'vw'), im = new Image();
+    im.alt = '창밖 풍경'; im.src = 'icons/walk-scene/bg_' + L.img + '.webp?v=2';
+    if (L.ph === 'dawn' && L.w !== 'clear') im.style.filter = 'brightness(.82) saturate(.9)';
+    else if (L.ph === 'dusk' && L.w !== 'clear') im.style.filter = 'brightness(.72) saturate(.85)';
+    w.appendChild(im);
+    var fx = null;
+    if (L.w !== 'clear') { fx = document.createElement('canvas'); w.appendChild(fx); }
+    w.appendChild(el('div', 'bar v')); w.appendChild(el('div', 'bar h'));
+    var sky = el('button', 'sky'); sky.type = 'button'; sky.setAttribute('aria-label', '별자리 하늘 보기'); w.appendChild(sky);
+    var go = el('button', 'go', '✦ 별자리 보기'); go.type = 'button'; w.appendChild(go);
+    var x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); w.appendChild(x);
+    v.appendChild(w); document.body.appendChild(v); viewEl = v;
+    try { history.pushState({ azView: 1 }, ''); } catch (e) { /* 뒤로 가기 없이 */ }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { v.classList.add('on'); }); });
+    var born = Date.now(), early = function () { return Date.now() - born < 450; };   // 창문을 떼는 순간 창이 떠서 뒤따르는 클릭이 하늘 칸에 닿지 않게
+    function toSky(e) { e.stopPropagation(); if (early()) return; viewEl = null; openSky(false); }
+    sky.addEventListener('click', toSky); go.addEventListener('click', toSky);
+    x.addEventListener('click', function (e) { e.stopPropagation(); if (!early()) closeView(); });
+    v.addEventListener('click', function (e) { if (early()) return; if (e.target === v || e.target === w || e.target === im) closeView(); });
+    if (fx) {   // 비·눈 — 산책 탭처럼 앱이 내림(동작 줄이기면 멈춘 한 장)
+      var g = fx.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), P = [], snow = L.w === 'snow', W0 = 0, H0 = 0;
+      var size = function () { W0 = fx.clientWidth; H0 = fx.clientHeight; fx.width = W0 * dpr; fx.height = H0 * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+      var step = function (t) {
+        if (!viewEl || viewEl !== v) return;
+        if (!W0) size();
+        if (!P.length) for (var i = 0; i < (snow ? 70 : 110); i++) P.push({ x: Math.random() * W0, y: Math.random() * H0, s: 0.6 + Math.random() * 0.8, o: Math.random() * 6 });
+        g.clearRect(0, 0, W0, H0);
+        g.strokeStyle = L.ph === 'night' ? 'rgba(200,215,255,.35)' : 'rgba(255,255,255,.55)'; g.fillStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2;
+        P.forEach(function (q) {
+          if (snow) { q.y += q.s * 0.9; q.x += Math.sin(t / 900 + q.o) * 0.35; g.beginPath(); g.arc(q.x, q.y, 1.4 + q.s, 0, 6.3); g.fill(); }
+          else { q.y += 9 * q.s; q.x -= 1.6 * q.s; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 3 * q.s, q.y - 14 * q.s); g.stroke(); }
+          if (q.y > H0 + 10) { q.y = -10; q.x = Math.random() * (W0 + 40); }
+        });
+        if (!RM) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
   function openSky(fresh) {
     skyRoomShot();
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
@@ -8673,7 +8750,7 @@
       return;
     }   // 손에서 놓기 = 던지기(12/03)
     canvas.classList.remove('grab');
-    if (winTap) { winTap = false; openSky(false); return; }
+    if (winTap) { winTap = false; openView(); return; }
     if (dogDown) { var dd = dogDown, dq2 = at(e); dogDown = null; clearTimeout(dd.timer); if (Math.abs(dq2.x - dd.x) + Math.abs(dq2.y - dd.y) <= 6) { if (dd.kid) kidTapped(dd.kid); else dogTapped(); } return; }
     if (aim) {   // 던질 곳 — 바닥이면 던지고, 아니면 그만
       var ap = at(e), aq = unP(ap.x, ap.y), aid = aim.id; endAim(); downAt = null;
