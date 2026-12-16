@@ -1131,9 +1131,9 @@
     [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
     [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']],
     [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
-    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방 · 방 한 번 더 넓히기', ['house_lcounter']],
+    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
     [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp', 'parasol_set']],
-    [40, '간식 선반', ['jar_shelf']], [45, '방 세 번째 넓히기', []]
+    [40, '간식 선반', ['jar_shelf']]
   ];
   MILESTONES.forEach(function (m) {
     m[2].forEach(function (id) {
@@ -1145,7 +1145,7 @@
   });
   // 12/16 방 넓히기·마당(가르시아 "집 확장·베란다 확장 어떻게 개방" → "그렇게 하고"): 걸은 날로 열고, 넓히는 건 꾸미기 [스킨] [창·문]에서 내가 원할 때(되돌리기도).
   //   room = 뒤 벽 따라 4칸씩 넓힐 수 있는 횟수(내 방은 오른쪽으로만 — 12/16, 왼쪽 앞 끝은 마당 자리), garden = 방 앞 마당 깊이(칸). 관리자 모드는 다 열림
-  var EXPAND = { room: [10, 25, 45], garden: [30, 35] };
+  var EXPAND = { room: [10], garden: [30, 35] };   // 12/16 가르시아 "지금 모델하우스만큼만" — 가장 넓은 마당 있는 멍하우스(오른쪽 +4칸·마당 2칸)까지
   function expandOpen(p) {
     if (adminOn()) return { room: 6, garden: 3 };
     var d = ((p || progress()) || {}).days || 0;
