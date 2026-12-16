@@ -208,12 +208,12 @@
   //   걸은 날 = 꾸준함 도장과 같은 셈(STEADY_MIN_MINUTES 이상 산책한 날). 그림은 icons/walk-scene/prop(_dev/walk-scene-props.py), 그리는 건 walk-sky-home.js.
   //   계절 소품은 그 달에 한 번이라도 걸었으면 그 달에만 동네에(지난 달 것은 나중에 아지트 소품으로).
   var TOWN_PROPS = [
-    { id: 'bowl', day: 1, name: '물그릇' }, { id: 'pots', day: 3, name: '꽃 화분' }, { id: 'post', day: 5, name: '빨간 우체통' },
+    { id: 'bowl', day: 1, name: '물그릇' }, { id: 'post', day: 5, name: '빨간 우체통' },
     { id: 'cafe', day: 8, name: '길 건너 카페 테이블' }, { id: 'bike', day: 12, name: '자전거' }, { id: 'cat', day: 16, name: '벤치 위 고양이' },
     { id: 'friend', day: 20, name: '동네 강아지 친구' }, { id: 'fountain', day: 30, name: '공원 분수대' }
   ];
   // 12/16 가르시아: 눈사람·작은 트리는 뺌("날씨에 영향 받아") — 12월은 길가 나무에 전구(저녁·밤에만 반짝, 그림 없이 화면이 그림)
-  // 12/16 가르시아 "가랜드는 길을 막고 있어 제거" — 25일째 가랜드 깃발 뺌
+  // 12/16 가르시아 "가랜드는 길을 막고 있어 제거" — 25일째 가랜드 깃발 뺌 · 같은 날 3일째 꽃 화분도 뺌(받은 그림 왼쪽이 잘려 있음)
   var TOWN_SEASON = { 12: [{ id: 'lights', name: '나무 전구 장식' }] };
   // 돌려주는 값: { days(걸은 날 누적), props: [id](놓인 것, 차례대로), next: { id, name, day, left } | null, all: TOWN_PROPS, names: { id: 이름 }(계절 것까지) }
   function town(walks, today) {
