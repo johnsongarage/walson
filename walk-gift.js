@@ -89,7 +89,7 @@
     petals: '<svg viewBox="0 0 64 64"><g fill="#f6b6c8" stroke="#c46a88" stroke-width="2"><path d="M20 18c6-6 14 0 10 8-6 2-12-2-10-8z"/><path d="M40 30c8-2 12 8 4 12-6-1-8-8-4-12z"/><path d="M16 42c6-2 10 6 4 10-5 0-7-6-4-10z"/></g></svg>',
     bubbles: '<svg viewBox="0 0 64 64"><g fill="rgba(170,215,255,.35)" stroke="#6aa6d8" stroke-width="2.5"><circle cx="24" cy="36" r="13"/><circle cx="44" cy="22" r="9"/><circle cx="46" cy="46" r="6"/></g><path d="M17 31a8 8 0 0 1 6-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
   };
-  var RANK = ['', '귀함', '아주 귀함'];
+  var RANK = ['', '', ''];   // 12/16 가르시아 "가구 용품에 등급이 있는 건 아니잖아" — 화면엔 등급을 안 보임(뽑는 확률 odds·천장은 그대로)
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
   function pending() { try { return AZ.giftPending(); } catch (e) { return []; } }
@@ -126,7 +126,7 @@
     try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     hand.forEach(function (id, k) {
       var bn = id.indexOf('bonus:') === 0 ? AZ.giftBonus(id.slice(6)) : null;
-      var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id), rk = (it.pool && it.pool.r) || 0, c = el('button', 'wg-card deal' + (rk === 2 ? ' rare2' : '')); c.type = 'button';
+      var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id), rk = (it.pool && it.pool.r) || 0, c = el('button', 'wg-card deal'); c.type = 'button';
       // 한 장씩 들어오기 — 가운데 위에서 자기 자리로(창이 다 뜬 뒤 0.55초부터 0.38초 간격)
       c.style.setProperty('--dx', ((1 - k) * 105) + '%'); c.style.setProperty('--rot', ((1 - k) * 14) + 'deg');
       c.style.animationDelay = (0.55 + k * 0.38) + 's';
@@ -172,7 +172,7 @@
         var cl = el('button', 'wg-btn', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
         setTimeout(function () {
           reveal([{ src: img.src || (bn ? 'icons/ui/' + bn.id + '.webp?v=1' : ''), name: it.name, rank: rk, sub: bn ? sub.textContent : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
-            { title: bn ? '덤 카드!' : (rk === 2 ? '아주 귀한 소품!' : rk ? '귀한 소품!' : '산책 선물!'), done: after });
+            { title: bn ? '덤 카드!' : '산책 선물!', done: after });
         }, 1700 * T);
         if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift'); } catch (e) { /* 무시 */ }
       });
@@ -186,7 +186,7 @@
   }
 
   // ── 획득 연출(12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어") — 화면 가득 소품이 튀어나옴.
-  // WalsonGift.reveal([{ src, name, rank(0|1|2), sub }], { title, done }) — 등급마다 빛 색·조각 수가 다름(보통 크림 · 귀함 하늘보라 · 아주 귀함 금빛 + 번쩍·흔들림).
+  // WalsonGift.reveal([{ src, name, sub }], { title, done }) — 모든 소품 같은 금빛 연출(12/16 가르시아 "귀함은 과장 — 가구 용품에 등급이 있는 건 아니잖아": 등급 색·표는 뺌).
   // 누르면 다음 소품, 다 보면 done. 동작 줄이기면 움직임 없이 한 장씩.
   var RV_C = [['#fff3c4', '#ffd27a', 'rgba(255,226,150,'], ['#d9e4ff', '#9db4ff', 'rgba(170,190,255,'], ['#fff0a8', '#f5b62a', 'rgba(255,205,80,']];
   var rvCss = false;
@@ -224,9 +224,9 @@
     function size() { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function burst(rk) {
       if (RMO) return;
-      var c = RV_C[rk], n = [70, 110, 170][rk], cx = innerWidth / 2, cy = innerHeight * 0.44;
+      var c = RV_C[rk], n = 120, cx = innerWidth / 2, cy = innerHeight * 0.44;
       for (var k = 0; k < n; k++) {
-        var a = Math.random() * Math.PI * 2, v = 4 + Math.random() * (rk === 2 ? 12 : 9);
+        var a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 10;
         parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 3 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
           col: [c[0], c[1], '#ffffff', rk ? c[1] : '#ffb3c1', '#ffe9a8'][k % 5], shape: k % 3, life: 1, dec: .006 + Math.random() * .008 });
       }
@@ -247,9 +247,9 @@
       if (parts.length) raf = requestAnimationFrame(tick);
     }
     function show() {
-      var it = list[i], rk = Math.max(0, Math.min(2, it.rank || 0)), c = RV_C[rk];
+      var it = list[i], rk = 2, c = RV_C[rk];   // 한 가지 금빛으로
       Array.prototype.slice.call(ov.children).forEach(function (x) { if (x !== cv) x.remove(); });
-      ov.className = 'wg-rv' + (rk === 2 ? ' shake' : '');
+      ov.className = 'wg-rv';
       var ray = el('div', 'rv-ray');
       ray.style.background = 'repeating-conic-gradient(from 0deg,' + c[2] + '.0) 0deg 9deg,' + c[2] + (rk === 2 ? '.32' : '.2') + ') 9deg 18deg)';
       ray.style.webkitMaskImage = ray.style.maskImage = 'radial-gradient(circle,#000 8%,transparent 46%)';
@@ -261,14 +261,12 @@
       img.onerror = function () { img.remove(); };
       box.appendChild(img); if (it.isNew !== false) box.appendChild(el('span', 'rv-new', 'NEW'));
       ov.appendChild(box);
-      if (rk && it.badge !== false) { var rb = el('div', 'rv-rank', RANK[rk]); rb.style.background = c[1]; rb.style.color = rk === 2 ? '#4a3000' : '#1d2350'; ov.appendChild(rb); }
       ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
       ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
-      if (rk === 2 && !RMO) ov.appendChild(el('div', 'rv-flash'));
       busy = Date.now() + (RMO ? 200 : 700);
       setTimeout(function () { burst(rk); }, RMO ? 0 : 260);
-      try { if (navigator.vibrate) navigator.vibrate(rk === 2 ? [30, 50, 30, 50, 60] : rk ? [25, 50, 40] : [30]); } catch (e) { /* 무시 */ }
+      try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }
     function next() {
       if (Date.now() < busy) return;
