@@ -1296,7 +1296,7 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=14', 'cafe-shop.js?v=18'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=14', 'cafe-shop.js?v=19'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="device.js?v=1"></script>
@@ -4925,6 +4925,7 @@
     var hal = window.__shotNoHost ? 0 : awayAlpha();   // __shotNoHost — 시험·시안용(12/14 멍카페 한 컷 시안: 우리 개 없는 가게 바탕)   // 꾸미기 동안 외출(12/03) — 문에서 흐려지며 나가고, 돌아올 땐 문에서 나타남
     $('bubble').classList.toggle('away', hal < 1);
     if (hal > 0) things.push({ dog: host, z: hz, x: hp.x, y: hp.y, dogId: o.dog, acc: o.acc, alpha: hal });
+    if (hal > 0 && SHOP && SHOP.zMid && hz < 1e6 && CS && CS.shEdge) things.push({ dog: host, over: 1, z: SHOP.zMid + 0.001, x: hp.x, y: hp.y, dogId: o.dog, alpha: hal });   // 멍카페 — 카운터 위 기기가 사장을 덮지 않게, 카운터 뒤 가장자리 위만 한 번 더(12/16)
     var kal = view === -1 && !HE ? kidAlpha() : 0;   // 상황극 동안 비킴(12/04)
     if (kal > 0) kids.forEach(function (k) { var kp = P(k.i, k.j); things.push({ dog: k, z: copUp && copDog() === k ? 1e6 : k.seat ? k.seat.z : kp.y + 0.5, x: kp.x, y: kp.y, dogId: kidDogId(k), acc: kidAcc(k), alpha: kal }); });   // 같이 사는 아이(12/03) — 방석·소파에 앉으면 대표처럼 그 소품 바로 다음(12/12 가르시아 "쇼파에 앉히면 안 보여": 소파가 큰 소품이 된 뒤 바닥 자리 순서로 그려 소파 뒤에 숨었음)
     if (SHOP && CS) CS.shopThings(things);   // 멍카페 손님(12/08)
@@ -4954,6 +4955,17 @@
       }
       if (t.dog) {
         var bda = blDog(); if (!bda) return;   // 피어나기(12/13) — 우리 개는 마지막에
+        if (t.over) {   // 멍카페 사장 덧그리기(12/16) — 먼저 그린 자리(box)에서 카운터 뒤 가장자리 위만
+          var ob = t.dog.box; if (!ob) return;
+          var oxa = ob.x - 4, oxb = ob.x + ob.w + 4, oya = CS.shEdge(oxa), oyb = CS.shEdge(oxb);
+          if (oya == null) oya = oyb; if (oyb == null) oyb = oya; if (oya == null) return;
+          ctx.save(); ctx.beginPath(); ctx.moveTo(oxa, ob.y - 400); ctx.lineTo(oxb, ob.y - 400); ctx.lineTo(oxb, oyb); ctx.lineTo(oxa, oya); ctx.closePath(); ctx.clip();
+          var oal = (t.alpha != null ? t.alpha : 1) * (bda < 1 ? bda : 1); if (oal < 1) ctx.globalAlpha = oal;
+          drawDog(t.dog, t.dogId, t.x, t.y);
+          if (t.dog.tf) { ctx.restore(); t.dog.flip = t.dog.tf.flip; t.dog.tf = null; }
+          ctx.restore(); ctx.globalAlpha = 1;
+          return;
+        }
         if (bda < 1) t.alpha = (t.alpha != null ? t.alpha : 1) * bda;
         if (t.alpha != null && t.alpha < 1) ctx.globalAlpha = t.alpha;
         var rt = rideDraw(t.dog, t.dogId, t.acc), top, bx = t.x;   // 개모차 타기 · 탄 동안(창으로 얼굴만) · 내리기(11/24)
