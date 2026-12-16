@@ -174,6 +174,7 @@
     'body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open){pointer-events:none;}body.wsh-on.wsh-scene .wrap.wsh-dr:not(.open) .wsh-grip{pointer-events:auto;height:40px;text-shadow:0 1px 3px rgba(255,255,255,.6);}' +
     // 들어올 때 버튼 판 뒤에서 스르륵 올라옴(12/14 가르시아 "강아지가 스르륵 올라오는 연출도") — 아래 끝(판 안)에서 잘려 나오고, 다 올라온 뒤 킁킁
     '.wsh-rise{clip-path:inset(-60% -60% 0 -60%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
+    '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
     '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
@@ -481,14 +482,18 @@
     var fresh = layProps.filter(function (p) { return p.fresh; });
     if (!TOWN_TRY) try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
     if (!fresh.length) return;
-    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, REDUCE ? 0 : i * 420); });
-    if (REDUCE) return;
+    if (REDUCE) { fresh.forEach(function (p) { p.el.classList.add('on'); p.fresh = false; }); return; }
+    // 12/16 가르시아 "거리에 에셋이 추가됐음을 알릴 때 강아지 잠깐 숨겨 줘 — 가려서 안 보여": 우리 개가 버튼 아래로 쏙 들어간 뒤 톡, 알림이 끝나면 다시 빼꼼
+    var D0 = sceneDog && sceneDog.classList.contains('up') ? 550 : 0;
+    if (sceneDog) sceneDog.classList.add('duck');
+    fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, D0 + i * 420); });
+    if (sceneDog) setTimeout(function () { sceneDog.classList.remove('duck'); }, D0 + (fresh.length - 1) * 420 + 3300);
     var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
     b.textContent = '동네에 새로 생겼어요 · ' + fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean).join(', ');
     setTimeout(function () {
       hero.appendChild(b); requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
       setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 3000);
-    }, 500);
+    }, D0 + 500);
   }
   var pinged = false;
   function btnPing() { if (pinged) return; pinged = true; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950); }
