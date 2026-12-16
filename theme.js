@@ -506,7 +506,8 @@
 //    뒤로 가기로 돌아온 화면(bfcache)에선 지움. 화면이 직접 부를 땐 WalsonBusy.show()·hide()
 (function () {
   if (window.WalsonBusy) return;
-  var css = 'a,button,[role="button"],summary,label{touch-action:manipulation;}' +
+  // :where()로 무게 0 — 화면이 따로 정한 touch-action(밀어서 핀 꽂기 role=button의 none 등)을 덮지 않게(12/16 가르시아 "밀어서 핀 꽂기가 밀리지 않네")
+  var css = ':where(a,button,[role="button"],summary,label){touch-action:manipulation;}' +
     // 한국어는 낱말 단위로 줄바꿈(12/12 — "파 / 일"처럼 낱말 가운데서 꺾이던 것), 넘치는 긴 낱말만 끊음
     'body{word-break:keep-all;overflow-wrap:break-word;}' +
     'button:not(:disabled):active,[role="button"]:active,a[href]:active,summary:active{filter:brightness(0.86);}' +
