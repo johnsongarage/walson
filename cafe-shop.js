@@ -154,19 +154,35 @@ window.WalsonCafeShop = function (E) {
     fickle: { lv: 3, b: 'husky', n: 1, at: 11500, tag: '변덕', col: '#2f6f9a', name: '변덕쟁이 허스키', line: '기다리다 주문을 바꿔요 — 말풍선을 다시 봐요' },
     picky: { lv: 4, b: 'chihuahua', n: 1, at: 19000, tag: '까칠', col: '#b0453b', name: '까칠이 치와와', line: '오래 안 기다리고, 한 번만 틀려도 화내고 가요' }
   };
+  // 친구 개 손님(12/16 가르시아 "시작 끝에 넣어" · "너네 개 대신 강아지로"): 멍카페 짤·초대를 받은 링크(s/cafe/?vsd=견종&vsn=이름&vsl=단계&vss=점수)로 오면
+  //   그 강아지가 판 시작에 첫 특별 손님으로(이름표 = 친구 이름) — 끝 창에 그 손님이 어떻게 갔는지 + [답장]. 러시만, 이 탭 세션 동안(walson_cafe_vs). 판 중엔 따로 안 띄움
+  var SH_VS = (function () {
+    var v = null;
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('vsd')) { v = { b: q.get('vsd'), n: q.get('vsn') || '', l: +q.get('vsl') || 0, s: +q.get('vss') || 0 }; sessionStorage.setItem('walson_cafe_vs', JSON.stringify(v)); }
+      else v = JSON.parse(sessionStorage.getItem('walson_cafe_vs') || 'null');
+    } catch (e) { v = null; }
+    if (!v || SH_BREEDS.indexOf(v.b) < 0) return null;
+    v.n = String(v.n || '').replace(/[<>&"]/g, '').trim().slice(0, 8) || '친구';
+    v.l = Math.max(0, Math.min(10, Math.round(v.l))); v.s = Math.max(0, Math.min(99999, Math.round(v.s)));
+    return v;
+  })();
+  if (SH_VS && SH_SAVE && SH_VS.l >= 1 && SH_VS.l <= SH_SAVE.lv) SH_SAVE.pick = SH_VS.l;   // 친구가 한 단계로(열린 단계일 때만, 저장 안 함)
+  if (SH_VS) SH_SP.friend = { lv: 99, b: SH_VS.b, n: 1, at: 1600, tag: SH_VS.n, col: '#c8742a', name: SH_VS.n + '네 사장님', line: '여기 커피 맛집이라던데요?' };
   function shSpOf(lv) { return Object.keys(SH_SP).filter(function (k) { return lv >= SH_SP[k].lv; }); }
   function shNewGuest(lv) { var k = Object.keys(SH_SP).filter(function (q) { return SH_SP[q].lv === lv; })[0]; return k && !(SH_SAVE.met && SH_SAVE.met[k]) ? k : null; }
   function shSpecial(k) {   // 줄 맨 앞으로
     var g = E.SHOP.g, d = SH_SP[k], arr = [];
     E.SHOP.fw = Math.floor(Math.random() * shMenuN(g.lv));
     for (var n = 0; n < d.n; n++) arr.push(shNew(k));
-    g.spTotal += arr.length;
+    if (k !== 'friend') g.spTotal += arr.length;
     E.SHOP.line = arr.concat(E.SHOP.line); shLine();
     for (var q = 0; q < 3; q++) if (!E.SHOP.slot[q]) g.nextSpawn[q] = Math.min(g.nextSpawn[q], g.t + q * 120);
     shBanner(d.name + ' 왔어요!', true); shBuzz(25);
   }
   function shNew(kind, bOver) {   // kind: '' 보통 · reg 단골 닥스(리필 셋, 안 지침) · group 단체(같은 견종, 두 개씩) · SH_SP 특별 손님 · bOver: 견종을 정해서(단골 모드)
-    var g = E.SHOP.g, spd = SH_SP[kind], b = bOver || (kind === 'reg' ? 'dachs' : spd ? (E.dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && E.SHOP.gb ? E.SHOP.gb : shBreed());
+    var g = E.SHOP.g, spd = SH_SP[kind], b = bOver || (kind === 'reg' ? 'dachs' : spd ? (kind === 'friend' || E.dogSrc[spd.b] ? spd.b : shBreed()) : kind === 'group' && E.SHOP.gb ? E.SHOP.gb : shBreed());
     var n = kind === 'reg' ? 3 : kind === 'group' ? 2 : spd ? 1 : (g && g.on && g.lv >= 3 && g.t > 20000 && Math.random() < 0.3 ? 2 : 1), w = [];
     for (var k = 0; k < n; k++) w.push(kind === 'reg' ? 1 : kind === 'fluff' ? E.SHOP.fw : Math.floor(Math.random() * shMenuN(g ? g.lv : SH_SAVE.pick)));
     shWant(b);   // 아직 안 받은 견종(단골·닮은꼴 등)이면 지금 — 받는 동안은 문 앞에서 안 보임
@@ -196,7 +212,7 @@ window.WalsonCafeShop = function (E) {
   function shActivate(c) {   // 자리에 와서 게임이 돌고 있으면 — 기다림 시작
     var g = E.SHOP.g; c.born = g.t;
     if (c.rgk) { rgActivate(c); return; }   // 단골 모드 손님
-    c.pat = c.max = c.reg ? 1e9 : (shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp) * (c.sp === 'picky' ? 0.6 : 1);
+    c.pat = c.max = c.reg ? 1e9 : (shPatience(g.t) + (c.want.length - 1) * 1600 / g.sp) * (c.sp === 'picky' ? 0.6 : c.sp === 'friend' ? 1.6 : 1);
     shSnd('order');   // 주문이 뜨면 왕!(몰리면 다같이 — cafe-sound.js)
   }
   function shArrive(c) {
@@ -207,7 +223,8 @@ window.WalsonCafeShop = function (E) {
   function shLeave(c, happy) {   // happy — true 💛 · false 💢 · null(영업 끝) 그냥
     if (c.s >= 0 && E.SHOP.slot[c.s] === c) E.SHOP.slot[c.s] = null;
     var k = E.SHOP.line.indexOf(c); if (k >= 0) { E.SHOP.line.splice(k, 1); shLine(); }
-    if (happy && c.sp && E.SHOP.g && E.SHOP.g.on) E.SHOP.g.spServed++;
+    if (c.sp === 'friend' && E.SHOP.g && E.SHOP.g.on && happy != null) E.SHOP.g.fr = happy ? 'ok' : 'lost';   // 친구 손님이 어떻게 갔는지 — 끝 창에
+    else if (happy && c.sp && E.SHOP.g && E.SHOP.g.on) E.SHOP.g.spServed++;
     if (happy && E.SHOP.g && E.SHOP.g.on && c.ate != null && !c.lap) (E.SHOP.g.fans = E.SHOP.g.fans || []).push({ b: c.b, m: c.ate, sp: c.sp, rg: c.rg && c.rg.id, nm: c.rg && c.rg.nm, fast: !!c.qk });   // 미식 평 후보(12/11 — cafe-review.js)
     c.st = 'out'; c.s = -1; c.happy = happy; c.outT = E.nowSec();
     var d0 = E.SHOP.pt.door; c.ti = d0.i; c.tj = d0.j; c.vmax = happy === false ? 34 : 28; c.fast = happy === false;
@@ -870,7 +887,7 @@ window.WalsonCafeShop = function (E) {
     E.hideReact();
     var reg = shMode() === 'reg', lv = reg ? RGS.pick : SH_SAVE.pick, df = reg ? { sp: 1, goal: 0, feverAt: 0 } : shDiff(lv), sp = df.sp;
     E.SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
-      feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0, sps: shSpOf(lv), spDone: {}, spTotal: 0, spServed: 0,
+      feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0, sps: shSpOf(lv).concat(SH_VS && !reg ? ['friend'] : []), spDone: {}, spTotal: 0, spServed: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
     E.unseat(E.host); E.stopAct(E.host); E.host.i = E.host.ti = hb[0]; E.host.j = E.host.tj = hb[1]; E.host.flip = false; E.host.hop = null; E.host.wag = null; E.host.cut = null; E.host.idle = null; E.host.quiet = 0;
@@ -1605,6 +1622,12 @@ window.WalsonCafeShop = function (E) {
     var sp = E.$('sx-p'), row = E.el('span', 'sx-ic'); sp.textContent = '';
     for (var k = 0; k < shMenuN(SH_SAVE.pick); k++) { var im = new Image(); im.alt = ''; im.src = 'icons/soft/shop/' + SH_MENU[k].img + '.webp'; row.appendChild(im); }
     sp.appendChild(row); sp.appendChild(document.createTextNode('손님 머리 위 주문과 같은 단추를 누르세요'));
+    if (SH_VS) {   // 친구 개 손님 예고(12/16)
+      var fb = E.el('div', 'sx-new sx-fr'), ff = E.el('span', 'sx-nf'); ff.appendChild(shFace(SH_VS.b, 52));
+      var ft = E.el('span', 'sx-nt'); ft.appendChild(E.el('small', null, '오늘의 특별 손님')); ft.appendChild(E.el('b', null, SH_VS.n + '네 사장님')); ft.appendChild(E.el('span', null, '"여기 커피 맛집이라던데요?"'));
+      if (SH_VS.l && SH_VS.s) ft.appendChild(E.el('span', 'sx-frs', SH_VS.n + '네는 ' + SH_VS.l + '단계 ' + SH_VS.s + '점'));
+      fb.style.borderColor = SH_SP.friend.col; fb.appendChild(ff); fb.appendChild(ft); sp.appendChild(fb);
+    }
     var ng = shNewGuest(SH_SAVE.pick);
     if (ng) {   // 그 단계에 처음 오는 손님 — 영업 시작 전 소개(한 번)
       var d = SH_SP[ng], nb = E.el('div', 'sx-new'), nf = E.el('span', 'sx-nf'); nf.appendChild(shFace(d.b, 52));
@@ -1666,6 +1689,7 @@ window.WalsonCafeShop = function (E) {
     if (L.length > 8) fs.appendChild(E.el('span', 'sx-more', '+' + (L.length - 8)));
     box.appendChild(fs);
     box.appendChild(E.el('div', 'sx-sm', g.score + '점 · 최고 콤보 ' + (g.maxCombo || 0)));
+    if (SH_VS && g.fr) box.appendChild(shFriendEnd(g));
     return box;
   }
   // 처음 온 사람(12/13 가르시아 "첫 판 간소화") — 한 판도 끝낸 적이 없으면 처음 카드에 모드 탭·단계 줄·더보기를 숨기고 [1단계 시작]만.
@@ -1680,10 +1704,42 @@ window.WalsonCafeShop = function (E) {
     try { var u = new URL(r); if (u.origin === location.origin && !/[?&]shop=cafe\b/.test(u.search) && !/(^|\/)(azit\.html|cafe\.html|cafe\/(index\.html)?)$/.test(u.pathname)) return u.pathname + u.search + u.hash; } catch (e) { /* 바로 연 주소 */ }
     return '';
   })();
+  function shFriendEnd(g) {   // 친구 개 손님 결과 — 받았으면 [우리 개 답장 보내기] · 놓쳤으면 [다시 초대하기]
+    var ok = g.fr === 'ok', fb = E.el('div', 'sx-new sx-fr ' + (ok ? 'ok' : 'no')), ff = E.el('span', 'sx-nf');
+    ff.appendChild(ok ? shFace(SH_VS.b, 48) : shGrowlFace(SH_VS.b, 48));
+    var ft = E.el('span', 'sx-nt');
+    ft.appendChild(E.el('span', null, ok ? shGa(SH_VS.n) + ' "역시 소문대로네" 하고 꼬리 치며 갔어요.' : shGa(SH_VS.n) + ' 기다리다 그냥 갔어요. 다음엔 꼭 받아 줘요.'));
+    if (SH_VS.l === g.lv && SH_VS.s) ft.appendChild(E.el('span', 'sx-frs', SH_VS.n + '네 ' + SH_VS.s + '점 · 우리 ' + g.score + '점' + (g.score > SH_VS.s ? ' — 이겼어요!' : g.score === SH_VS.s ? ' — 비겼어요' : '')));
+    var bt = E.el('button', 'sx-frbtn', ok ? '우리 개 답장 보내기' : '다시 초대하기'); bt.type = 'button';
+    bt.addEventListener('click', function () { shInvite(g); });
+    ft.appendChild(bt); fb.style.borderColor = SH_SP.friend.col; fb.appendChild(ff); fb.appendChild(ft);
+    return fb;
+  }
+  function shMyBreed() {   // 링크에 실을 우리 견종 — 카툰 견종이 아니면(사진 캐릭터 등) 프로필 견종, 없으면 치와와
+    var id = E.myDogId(); if (SH_BREEDS.indexOf(id) >= 0) return id;
+    try { var st = E.AZ.loadState(), d = st && E.AZ.liveDog ? E.AZ.liveDog(st.dog) : null; if (SH_BREEDS.indexOf(d) >= 0) return d; } catch (e) { /* 아래로 */ }
+    try { var p = window.WalsonStore && WalsonStore.profile(), b = p && p.breed && E.AZ.dogFromBreed(p.breed); if (SH_BREEDS.indexOf(b) >= 0) return b; } catch (e) { /* 아래로 */ }
+    return 'chihuahua';
+  }
+  function shLink(g) {   // 받은 사람 카톡엔 멍카페 미리보기(s/cafe) → 열면 우리 개가 그 사람 가게 손님으로
+    var C = window.WALSON_CONFIG || {}; if (!C.appUrl) return '';
+    var q = 'vsd=' + shMyBreed() + '&vsn=' + encodeURIComponent((E.myName || '').slice(0, 8));
+    if (g && g.mode !== 'reg') q += '&vsl=' + g.lv + '&vss=' + g.score;
+    return C.appUrl + '/s/cafe/?' + q;
+  }
+  function shGa(n) { var c = n.charCodeAt(n.length - 1); return n + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이가' : '가'); }   // 받침 있는 이름은 ○○이가
+  function shBoss() { return E.myName || '우리'; }   // 이름 없으면 '우리 멍카페'·'우리 사장님'
+  function shInvite(g) {   // 글만 보내기(짤 없이) — 휴대폰은 공유 창, PC는 복사
+    var txt = (E.myName ? E.myName + '네' : '우리') + ' 멍카페 ' + g.lv + '단계 ' + g.score + '점.\n너네 강아지 손님으로 와 줄래? 이름표 달아 둘게.\n' + shLink(g);
+    var D = window.WalsonDevice;
+    if (window.WalsonSave && WalsonSave.isMobile() && D && D.canShare && D.canShare()) D.share({ text: txt }).catch(function () {});
+    else (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { E.toast('초대 글을 복사했어요 — 카톡에 붙여 넣어요'); }, function () { prompt('이 글을 복사해 보내요', txt); });
+    try { if (window.WalsonTrack) WalsonTrack.send('share', { what: 'cafe_invite', how: WalsonSave.isMobile() ? 'share' : 'copy' }); } catch (e) { /* 통계 실패는 그냥 */ }
+  }
   function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()) ? '짤 보내기' : '짤 저장'; }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
-    var C = window.WALSON_CONFIG || {}, txt = (C.brand ? C.brand.name + ' · ' + C.brand.tagline : 'WALSON') + (C.appUrl ? '\n' + C.appUrl + '/s/cafe/' : '');   // 받은 사람 카톡엔 멍카페 미리보기(12/16 — _dev/share-pages.py)
+    var txt = shBoss() + ' 사장님 오늘 커피 ' + (g ? g.served : 0) + '잔 뽑았어요. 나는 산책 줄만 잡았어요. ☕\n너네 강아지도 손님으로 와 줄래?\n' + shLink(g);   // 12/16 밈 문구 + 도전 링크(받은 사람 가게에 우리 개가 손님으로)
     if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png', txt); else WalsonSave.blob(b, 'walson-cafe.gif', txt);
     try { if (window.WalsonTrack) WalsonTrack.send('share', { what: what === 'card' ? 'cafe_card' : 'cafe_gif', how: WalsonSave.isMobile() ? 'share' : 'save' }); } catch (e) { /* 통계 실패는 그냥 */ }
   }
@@ -1951,6 +2007,9 @@ window.WalsonCafeShop = function (E) {
       '.sx-nt { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }',
       '.sx-nt small { font-size: 12px; font-weight: 900; color: #c99a2e; }',
       '.sx-nt b { font-size: 16px; }',
+      '.sx-fr .sx-frs { font-size: 13px; color: #6e6054; font-weight: 800; }',
+      '.sx-frbtn { margin-top: 6px; align-self: flex-start; padding: 7px 12px; border-radius: 10px; border: 2px solid #c8742a; background: #c8742a; color: #fff; font: 900 14px Pretendard, sans-serif; cursor: pointer; }',
+      '.sx-fr.no .sx-frbtn { background: transparent; color: #a35a1c; }',
       '.sx-stars { display: flex; justify-content: center; gap: 10px; }',
       '.sx-stars span { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--ink-soft); opacity: .45; }',
       '.sx-stars span.on { opacity: 1; color: var(--ink); }',

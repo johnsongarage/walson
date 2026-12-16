@@ -33,7 +33,7 @@ T = '''<!doctype html>
          background: #fff6e2; color: #4a3b2c; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }}
   a {{ color: inherit; font-size: 15px; font-weight: 800; }}
 </style>
-<script>location.replace('{up}{go}' + location.hash);</script>
+<script>var q = location.search.slice(1); location.replace('{up}{go}' + (q ? '&' + q : '') + location.hash);</script>
 </head>
 <body>
   <a href="{up}{go}">왈슨 열기</a>
