@@ -157,19 +157,8 @@
     var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
     var dl = dogList();
     var who = dl.length ? '<div class="we-q"><b>누구랑 갔어요?</b>' + chips('dogs', dl, function (v) { return a.dogs.indexOf(v) >= 0; }) + '</div>' : '';
-    if (opts.write) { paintLight(who, a, w, after, P); return; }
-    $('we-body').innerHTML = who +
-      '<div class="we-q"><b>충분했나요?</b>' + chips('feel', [['enough', '충분했어요'], ['short', '아쉬워요']], function (v) { return a.feel === v; }) + '</div>' +
-      '<div class="we-q"><b>응가</b>' + chips('poop', [['0', '안 쌌어요'], ['1', '1번'], ['2', '2번 이상']], function (v) { return a.poop === v; }) + '</div>' +
-      '<div class="we-q"><b>킁킁<small>' + (a.sniff ? a.sniff + '/5' : '') + '</small></b>' + chips('sniff', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], function (v) { return String(a.sniff) === v; }) + '</div>' +
-      '<div class="we-q"><b>어디서</b>' + chips('where', WHERE, function (v) { return a.where === v; }) + '</div>' +
-      '<div class="we-q"><b>하늘</b>' + chips('weather', WX, function (v) { return a.weather === v; }) + '</div>' +
-      '<div class="we-q"><b>오늘 있었던 일</b>' + chips('did', DID, function (v) { return a.did.indexOf(v) >= 0; }) + '</div>' +
-      '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
-      '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>' +
-      '<div class="we-q"><b>걸은 시간</b>' + (after ? '<input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분'
-        : '<p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p>') + '</div>';
-    photos(); afterPaint(w);
+    // 12/16 가르시아 "칩으로 하는 게 맞지" — 기록 고치기 판도 산책 끝과 같은 톡톡 칩(예전 질문 판 — 충분했나요·응가·킁킁 1~5·어디서·하늘·있었던 일 — 은 뺌, 저장 값은 그대로)
+    paintLight(who, a, w, after, P);
   }
   // 산책 끝에 처음 적는 판은 가볍게(12/02 가르시아 "질문 공세가 쏟아지고 글씨가 너무 많아 피로" — 12/10 "응 맞춰서 배포해줘"):
   // 어땠어요(충분했나요 + 킁킁을 한 번에) · 응가 치웠나요 · 하늘 · 사진, [더 적기]를 누르면 있었던 일·한 줄
@@ -196,7 +185,7 @@
     // 12/15 톡톡 판(가르시아 "산책 후 입력 한 번에 개편" → 시안 walk-input-sian.html A → "이모지 없이 텍스트로") — 질문 없이 있었던 것만 누름.
     //   저장 값은 그대로: 응가 poop(누를 때마다 1번 → 2번 이상 → 끔) · 응가 안 함 poop 0 · 실컷 킁킁 feel enough·sniff 5 · 짧게 feel short ·
     //   공원 where park · 하늘 weather(누를 때마다 바뀜, 날씨 칸이 미리 고름) · 있었던 일 did. 안 누른 건 모름(문장 재료에서 빠짐)
-    var more = moreOn(), wn = (WX.filter(function (x) { return x[0] === a.weather; })[0] || [0, ''])[1];
+    var more = !opts.write || moreOn(), wn = (WX.filter(function (x) { return x[0] === a.weather; })[0] || [0, ''])[1];
     var tk = [
       ['poop', a.poop === '2' ? '응가 2번 이상' : a.poop === '1' ? '응가 1번' : '응가 했어요', a.poop === '1' || a.poop === '2', 'lead'],
       ['nopoop', '응가 안 했어요', a.poop === '0'],
@@ -208,7 +197,8 @@
     $('we-body').innerHTML = who +
       '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
-      (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>' : '') +
+      (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>'
+        : opts.write ? '' : '<div class="we-q"><b>걸은 시간</b><p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p></div>') +
       (more ? '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
         : '<button type="button" class="we-more" id="we-more">한 줄 적기</button>');
     photos(); afterPaint(w);
