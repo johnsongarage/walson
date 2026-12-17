@@ -4573,12 +4573,12 @@
     var it = AZ.byId(AZ.ITEMS, id); if (!it || !cur) return;
     var p = posOf(cur, it), floor = p && p.i != null && p.shelf == null && !p.wall;
     VAC = { id: id, cur: cur, t0: nowSec(), robot: id === 'house_robot' && floor, at: floor ? { i: p.i, j: p.j } : null, home: floor ? { i: p.i, j: p.j } : null, nextT: 0, sayT: 0, d: vacDog() };
-    if (VAC.robot) { VAC.R = { i: p.i, j: p.j, ti: p.i, tj: p.j }; vacRoam(); if (mineHere()) { if (Math.random() < MINE_P) VAC.mine = true; else VAC.rode = true; } }   // 12/16 살림왕 집사네 — 탈지 말지 켤 때마다 랜덤
+    if (VAC.robot) { VAC.R = { i: p.i, j: p.j, ti: p.i, tj: p.j }; vacRoam(); if (mineHere()) VAC.mine = true; }   // 12/17 살림왕 집사네 — 늘 짖다가 올라탐(12/16 반반 랜덤 번복)
     if (window.WalsonDevice && WalsonDevice.vibrate) WalsonDevice.vibrate(20, { onlyAfterTap: true });
     var d = VAC.d; stopAct(d);
     d.act = { id: id, kind: 'bark', say: pick(BARK), fx: null, on: false, seat: null, len: 1e6 };
     VAC.nextT = 0;
-    if (mineRoom(VAC)) { d.act.say = MINE_SAY; vacSay(d, MINE_SAY); VAC.sayT = nowSec() + 3; }   // 12/16 살림왕 집사네 — 켜자마자 "내꺼야!" 외치며 달려감
+    if (mineRoom(VAC)) { vacSay(d, d.act.say); VAC.sayT = nowSec() + MINE_BARK_GAP; }   // 12/17 살림왕 집사네 — 켜자마자 짖으며 쫓아감, MINE_BARK초 뒤 "내꺼야!" 하며 올라탐
     vacTick(nowSec(), 0); kick();
   }
   function vacStop() {
@@ -4599,8 +4599,9 @@
   var RIDE_END = ['재밌었다!', '또 태워 줘!', '어지러워…'];
   // 12/16 가르시아 "살림왕 집사네에 로봇 청소기를 놀러 온 강아지가 최우선으로 올라타는 걸로 — 내꺼야를 외치면서":
   // 그 집에선 로봇을 켜면 놀러 간 우리 개가 기다리지 않고(RIDE_AT 없이) 곧장 달려가 올라타고, 쫓을 때·올라탈 때 "내꺼야!"
-  // 같은 날 "청소기는 랜덤으로 타게" — 켤 때마다 MINE_P 확률로만 그렇게(v.mine), 아니면 따라다니며 으르렁만 하고 타지 않음
-  var MINE_ROOM = 'home', MINE_SAY = '내꺼야!', MINE_P = 0.5;
+  // 같은 날 "청소기는 랜덤으로 타게"로 반반 랜덤이었다가 12/17 가르시아 "짖다가 타게" — 늘 v.mine: 켜자마자 짖으며(BARK, MINE_BARK_GAP초마다) 쫓고
+  // MINE_BARK초가 지나 닿으면 "내꺼야!" 하며 올라탐(다른 방의 RIDE_AT 5초보다 빨리)
+  var MINE_ROOM = 'home', MINE_SAY = '내꺼야!', MINE_BARK = 2.6, MINE_BARK_GAP = 1.3;
   function mineHere() { return view <= -2 && (AZ.SHOWROOMS[-2 - view] || {}).id === MINE_ROOM; }
   function mineRoom(v) { return !!(v && v.robot && v.mine); }
   function rideStart(v, d, now) {
@@ -4670,7 +4671,7 @@
     if (v.robot && d.act && d.act.kind === 'ride') { rideTick(v, d, now); return; }   // 12/14 로봇 위에 탄 동안
     if (!d.act || d.act.kind !== 'bark') return;   // 우리 개를 다른 데로 데려갔으면(바닥 톡 등) 청소기만 돌고 개는 그대로
     var mine = mineRoom(v);
-    if (v.robot && !v.back && !v.rode && (mine || t > RIDE_AT) && (mine || d.act.on) && Math.hypot(d.i - v.at.i, d.j - v.at.j) < VAC_GAP + 5) { rideStart(v, d, now); return; }   // 쫓다가 폴짝 올라탐(살림왕 집사네는 닿자마자)   // 쫓다가 폴짝 올라탐
+    if (v.robot && !v.back && !v.rode && t > (mine ? MINE_BARK : RIDE_AT) && (mine || d.act.on) && Math.hypot(d.i - v.at.i, d.j - v.at.j) < VAC_GAP + 5) { rideStart(v, d, now); return; }   // 쫓다가 폴짝 올라탐(살림왕 집사네는 닿자마자)   // 쫓다가 폴짝 올라탐
     var vx = v.at ? P(v.at.i, v.at.j).x : null;
     if (now >= v.nextT) {   // 0.4초마다 쫓아갈 자리 — 청소기 옆 VAC_GAP 칸(지금 있는 쪽)
       v.nextT = now + 0.4;
@@ -4686,7 +4687,8 @@
       if (Math.hypot(tq.i - d.ti, tq.j - d.tj) > 2.5 && Math.hypot(tq.i - d.i, tq.j - d.j) > 3) { d.ti = tq.i; d.tj = tq.j; d.fast = true; d.hop = null; }
     }
     d.act.fx = vx;
-    if (d.act.on && !moving(d) && now >= v.sayT) { v.sayT = now + (v.robot ? 10 : 6) + Math.random() * 4; vacSay(d, pick(BARK)); }
+    if (mine && t <= MINE_BARK && now >= v.sayT) { v.sayT = now + MINE_BARK_GAP; vacSay(d, pick(BARK)); }   // 12/17 살림왕 집사네 — 쫓으면서도 짖음
+    else if (d.act.on && !moving(d) && now >= v.sayT) { v.sayT = now + (v.robot ? 10 : 6) + Math.random() * 4; vacSay(d, pick(BARK)); }
   }
   function parkLampLit() { return view === -1 ? !!state.parkLampOn : guestParkLamp; }
   function toggleParkLamp() {
