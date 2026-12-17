@@ -186,6 +186,7 @@
     '.wsh-dog .kk{position:absolute;white-space:nowrap;font-size:14px;font-weight:800;color:' + ink + ';letter-spacing:.02em;text-shadow:0 0 6px var(--glass),0 0 2px var(--glass);}' +
     '.wsh-dog .kk span{display:inline-block;opacity:0;animation:wshKk 5s ease-out infinite;}.wsh-dog .once,.wsh-dog .once span{animation-iteration-count:1 !important;}.wsh-dog .kk span:nth-child(2){animation-delay:.3s;}.wsh-dog .kk span:nth-child(3){animation-delay:.6s;}' +
     '.wsh-dog.sil .wd{filter:none !important;}' +
+    '.wsh-dog.front:not(.side):not(.lying) .wd{-webkit-mask-image:linear-gradient(#000 70%,transparent 96%);mask-image:linear-gradient(#000 70%,transparent 96%);}' +   // 12/17 반신상 — 자른 아래 끝을 흐리게
     '.wsh-dog.front{width:min(38vw,160px);pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}.wsh-dog.front .wd{transform-origin:50% 100%;animation:wshPeek 6s ease-in-out infinite;}' +
     '.wsh-dog.front[data-st=wait] .wd{animation:wshTilt 7s ease-in-out infinite;}.wsh-dog.front[data-st=rest] .wd{animation:wshBreath 4.2s ease-in-out infinite;}.wsh-dog.front[data-st=sleep] .wd{animation:wshBreath 5.5s ease-in-out infinite;}' +
     '@keyframes wshTilt{0%,30%,100%{transform:none}40%,62%{transform:rotate(-7deg)}72%{transform:none}}' +
@@ -1360,7 +1361,7 @@
   //   톡하면 옆 자세(FSIDE — 오른쪽 길을 보는 그림)로 왼쪽 길가에, 다시 톡하면 오른쪽 길가로 가서 뒤집어 왼쪽을 봄, 한 번 더 톡하면 정면으로
   var FPOSE = { beg: ['beg', 'dex'], wait: ['dex'], rest: ['lie', 'dex'] };
   var FSIDE = { beg: ['stand', 'bow'], wait: ['stand'], rest: ['stand'] };
-  var FCROP = { dex: 1, beg: 1, stand: 1, bow: 1, sniff: 1, lie: 1, sleep: 1 };   // 12/17 가르시아 "몸통이 잘린다 — 안 잘리게" — 온몸을 그리고 발을 버튼 판 위에 세움(예전 위 84~90%만)
+  var FCROP = { dex: .84, beg: .86, stand: .86, bow: .9, sniff: 1, lie: 1, sleep: 1 };   // 위에서 이만큼만 — 나머지는 버튼 판 뒤
   function frontState() {
     var q = location.search.match(/[?&]dogstate=(beg|wait|rest)\b/); if (q) return q[1];
     var h = now.getHours();
@@ -1410,14 +1411,14 @@
     // 서 있는 정면 그림: 입 아래 조금까지는 버튼 판 위로 보이게 — 모자라면 그만큼만 올림(가슴은 판 뒤 그대로)
     var lifted = null;
     function faceLift(o, skip) {
-      lifted = o;
-      sceneDog.style.transform = 'none';
-      var q = document.querySelector('.wsh-q'); if (!q) { sceneDog.style.transform = ''; return; }
-      var r = sceneDog.getBoundingClientRect(), w = r.width, pt = q.getBoundingClientRect().top;
-      if (!w || !pt) { sceneDog.style.transform = ''; return; }
-      // 12/17 가르시아 "몸통이 잘린다" — 발끝이 버튼 판 위에 살짝 걸치게(판 뒤로 4px만), 모든 자세 같은 기준
-      var lift = Math.min(220, Math.max(-60, r.bottom - 4 - pt));
-      sceneDog.style.transform = 'translateY(' + (-Math.round(lift)) + 'px)';
+      lifted = skip ? null : o;
+      sceneDog.style.transform = '';
+      if (skip) return;
+      var q = document.querySelector('.wsh-q'); if (!q) return;
+      var r = sceneDog.getBoundingClientRect(), w = r.width, h = w / o.wide, pt = q.getBoundingClientRect().top;
+      if (!w || !pt) return;
+      var lift = Math.min(150, Math.max(-80, r.bottom - h * .2 - pt));   // 12/17 가르시아 "반신상 — 몸통이 다 보이면 뒤에 길이 안 보여": 잘린 끝을 판 뒤로 20% 깊이 넣고 아래를 흐리게(.wsh-bust) — 유리 판 너머로 자른 선이 비치지 않게   // 잘린 그림 아래 끝(가슴)만 판 뒤로 — 얼굴·가슴은 판 위로(12/15 "버튼에 가려 안 보여")
+      if (Math.abs(lift) > 1) sceneDog.style.transform = 'translateY(' + (-Math.round(lift)) + 'px)';
     }
     window.addEventListener('resize', function () { if (lifted) faceLift(lifted, false); });
     function show(k, first) {
@@ -1427,7 +1428,7 @@
         sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', isSide); sceneDog.classList.toggle('r', isSide && pos === 2); sceneDog.style.translate = isSide ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
         var lk = (k === 'lie' || k === 'sleep') ? .78 : isSide ? .8 : 1;   // 12/14 가르시아 "엎드림 자세 조금 더 줄여줘"
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
-        faceLift(o);
+        faceLift(o, k === 'lie' || k === 'sleep' || isSide);
         if (first) {
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
