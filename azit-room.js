@@ -811,7 +811,15 @@
   }
   (function useData(list) {
     if (!Array.isArray(list) || !list.length) return;
-    var ok = list.map(function (r) {
+    var ok = list.map(cleanRoom).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
+    // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
+    ok = ok.filter(function (r) { return ROOM_GONE.indexOf(r.id) < 0; });
+    ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST) || roomRank(a) - roomRank(b); });
+    ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
+    if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
+  })(window.WALSON_SHOWROOMS);
+  // 방 한 채를 모양대로 다듬음 — showrooms-data.js와 방 구경 링크(12/17, 남이 만든 글자라 같은 규칙으로 꼼꼼히)가 같이 씀
+  function cleanRoom(r) {
       if (!r || typeof r.id !== 'string' || !r.pos || typeof r.pos !== 'object') return null;
       var pos = {};
       Object.keys(r.pos).forEach(function (id) {
@@ -833,13 +841,7 @@
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
         sky: ['day', 'sunset', 'night', 'rain', 'snow'].indexOf(r.sky) >= 0 ? r.sky : '',   // 집마다 창밖(12/13) — '' = 받아 둔 날씨·시간 따라
         draft: r.draft ? 1 : 0 };
-    }).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
-    // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
-    ok = ok.filter(function (r) { return ROOM_GONE.indexOf(r.id) < 0; });
-    ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST) || roomRank(a) - roomRank(b); });
-    ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
-    if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
-  })(window.WALSON_SHOWROOMS);
+  }
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
   // 12/02 가르시아 "모델하우스를 편집하면 벽 나무 선반 둘이 자동 생성되는 버그" — 편집 화면(azit.html HE)은 적힌 소품만 보이는데 구경 화면만 기본 선반(base)을 덧붙여
   // 둘이 달랐다(선반을 빼고 저장해도 구경 화면엔 다시 생김). showrooms-data.js에서 읽은 방은 적힌 그대로 — 기본 선반에 소품을 올려 둔 방은 그 선반을 파일에 적어 둠(같은 날).
@@ -960,6 +962,42 @@
     sr.floor = cleanFloor(sr.floorRaw); sr.wall = cleanWall(sr.wallRaw); delete sr.floorRaw; delete sr.wallRaw;
     if (CURTAINS.indexOf(sr.curtain) <= 0) sr.curtain = '';
   });
+  // ── 방 구경 링크(12/17 가르시아 "방구경" — 멍월드 상상판 파도타기 1단) ──
+  // 방 사진을 보낼 때 링크에 내 방 모습(놓은 소품·자리·벽지·바닥·창문·강아지 견종·이름)을 글자로 실어 보낸다 — 서버를 거치지 않고 주소 # 뒤에만(서버 기록에 안 남음).
+  // 위치·산책 기록·진짜 사진·사진으로 그린 우리 개 그림은 싣지 않는다(강아지는 견종 카툰). 받은 쪽은 모델하우스처럼 구경만 — 우리 개가 손님으로 들어가고, 소품 카드는 얻는 길.
+  // 남이 만든 글자라 cleanRoom·cleanFloor·cleanWall로 모델하우스와 같은 규칙으로 다듬고, 모델하우스 전용·사라진 소품은 버린다.
+  var LINK_MAX = 9000;   // # 뒤 글자 한도
+  function b64u(str) {
+    var b = new TextEncoder().encode(str), t = '';
+    for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
+    return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(code) {
+    var t = atob(code.replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(t.length);
+    for (var i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  }
+  function linkEncode(o) { try { return '1.' + b64u(JSON.stringify(o)); } catch (e) { return ''; } }
+  function linkRoom(code) {
+    try {
+      if (typeof code !== 'string' || code.length > LINK_MAX || code.slice(0, 2) !== '1.') return null;
+      var raw = JSON.parse(unb64u(code.slice(2)));
+      if (!raw || typeof raw !== 'object' || !raw.pos || typeof raw.pos !== 'object') return null;
+      var pos = {};
+      Object.keys(raw.pos).slice(0, 140).forEach(function (id) { var it = byId(ITEMS, id); if (it && !it.gone && !(it.need && it.need.house)) pos[id] = raw.pos[id]; });
+      var nm = String(raw.n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12) || '친구 강아지';
+      var r = cleanRoom({ id: 'link', name: nm + '네 방', owner: nm, dog: raw.dog, theme: raw.theme, acc: '', level: 0, pos: pos, turn: raw.turn,
+        kit: raw.kit, floor: raw.floor, wall: raw.wall, curtain: raw.curtain, line: '' });
+      if (!r || !Object.keys(r.pos).length) return null;
+      r.floor = cleanFloor(r.floorRaw); r.wall = cleanWall(r.wallRaw); delete r.floorRaw; delete r.wallRaw;
+      if (CURTAINS.indexOf(r.curtain) <= 0) r.curtain = '';
+      r.items = ITEMS.filter(function (it) { return r.pos[it.id] && !it.gone; }).map(function (it) { return it.id; });
+      r.link = 1;
+      return r;
+    } catch (e) { return null; }
+  }
+  // 받은 방을 모델하우스 맨 앞에(이 화면을 연 동안만 — 저장 안 함)
+  function addLinkRoom(r) { if (!r) return false; SHOWROOMS = SHOWROOMS.filter(function (s) { return !s.link; }); SHOWROOMS.unshift(r); if (window.WalsonAzit) window.WalsonAzit.SHOWROOMS = SHOWROOMS; return true; }
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
   var VIBES = ['', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];
@@ -1339,6 +1377,7 @@
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
+    linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
     //   dogPxSrc는 예전 이름 그대로 두고 같은 카툰 그림을 준다(부르는 곳이 많아서)
     liveDog: liveDog, DEX_V: DEX_V, SOFT_SRC: SOFT_SRC, artSrc: artSrc,

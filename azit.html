@@ -1275,7 +1275,7 @@
 <div class="shotview" id="shotview" role="dialog" aria-label="방 사진" hidden>
   <canvas class="shot-img" id="shot-img" width="1" height="1" role="img" aria-label="찍은 방 사진"></canvas>
   <img class="shot-gif" id="shot-gif" alt="꼬리콥터 짤" hidden>
-  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-copy" hidden>이미지 복사</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
+  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-copy" hidden>이미지 복사</button><button type="button" class="pbtn" id="shot-link" hidden>방 링크 보내기</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
   <p class="shot-note" id="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
 </div>
 
@@ -1288,7 +1288,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=2"></script>
-<script src="azit-room.js?v=104"></script>
+<script src="azit-room.js?v=105"></script>
 <script src="walk-gift.js?v=15"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -1315,6 +1315,13 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var AZ = window.WalsonAzit, DC = window.WalsonDexCard;
+  // 방 구경 링크(12/17 가르시아 "방구경") — s/visit/#see=글자로 온 친구 방을 모델하우스 맨 앞에(이 화면을 연 동안만, 저장 안 함). 편집·가게 화면엔 안 붙임(모델하우스 파일에 섞이지 않게)
+  var LINK = (function () {
+    var m = /^#see=([A-Za-z0-9._-]+)/.exec(location.hash);
+    if (!m || /[?&](house|shop)=/.test(location.search) || !AZ.linkRoom) return null;
+    var r = AZ.linkRoom(m[1]);
+    return AZ.addLinkRoom(r) ? r : null;
+  })();
   var moodSel = $('mood');   // 오늘 기분 고르기 칸 — 내 방 왼쪽 위 모서리 칸(#moodchip) 안에 있다(bubble())
   var OUT = '#3a2b2e';   // 방 소품·강아지 바깥 테두리(그림 색)
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -6349,8 +6356,8 @@
     if (view !== -1) hideAdd();
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
-      $('title').textContent = '왈슨 모델하우스';
-      $('sub').textContent = o.sr.name + ' · ' + o.sr.line;
+      $('title').textContent = o.sr.link ? o.sr.name : '왈슨 모델하우스';   // 방 구경 링크(12/17)로 받은 방은 그 방 이름
+      $('sub').textContent = o.sr.link ? '링크로 받은 방 · 구경만 해요' : o.sr.name + ' · ' + o.sr.line;
       $('count').textContent = '';   // 아래 줄에 이미 "예시예요"
       setSign([o.sr.name]);   // 12/12 가르시아 "깨알 같은 이름의 방으로 · 등급은 이제 의미없어" — 이름표는 방 이름만
     } else {
@@ -10863,6 +10870,10 @@
   // 11/24 가르시아 "모델하우스 예시로 볼 수 있는 링크도 만들어 줘": #show=번호(1~6)로 그 집을 바로 연다.
   // 짧은 주소 johnsongarage.co.kr/walson/house(house/index.html)는 첫 집으로. 워킹패스가 없어도 구경할 수 있다
   function fromHash() {
+    if (LINK && /^#see=/.test(location.hash) && (AZ.SHOWROOMS[0] || {}).link) {   // 방 구경 링크 — 받은 방으로
+      if (view !== -2) { goTo(-2); setTimeout(function () { toast(LINK.owner + '네 방에 놀러 왔어요 — 소품을 누르면 얻는 길이 보여요'); }, 1200); }
+      return true;
+    }
     var sm = /^#show(?:=(\d+))?/.exec(location.hash);
     if (sm) { goTo(-1 - Math.max(1, Math.min(AZ.SHOWROOMS.length, Number(sm[1]) || 1))); return true; }
     var m = /[#&]v=([a-z0-9]{8})/.exec(location.hash);
@@ -11224,7 +11235,7 @@
           var im = $('shot-gif'); im.src = memeUrl; im.hidden = false; $('shot-img').hidden = true;
           $('shot-note').textContent = WalsonSave.isIOS() ? '그림을 꾹 눌러 "사진 앱에 저장" · 이 휴대폰 안에서만 만들어요' : SHOT_NOTE;
           $('shotview').hidden = false;
-          $('shot-share').hidden = !memeCanShare(); $('shot-copy').hidden = true;
+          $('shot-share').hidden = !memeCanShare(); $('shot-copy').hidden = true; $('shot-link').hidden = true;
           $('shot-save').focus();
           memeTrack('make');
           if (window.parent !== window) try { window.parent.postMessage({ walsonMeme: memeUrl, size: memeBlob.size }, location.origin); } catch (e) { /* 시안 밖이면 그만 */ }
@@ -11248,9 +11259,10 @@
       alert('공유 창을 열지 못했어요. [사진 저장]한 뒤 보내 주세요.');
     });
   }
+  var shotRoom = false;   // 지금 판이 내 방 사진인지(방 링크 단추)
   function openShot() {
     if (!cur || !cur.me) return;
-    hideCard();
+    hideCard(); shotRoom = view === -1 && !HE && !SHOP;
     var room = roomShot(4.5);
     var ready = document.fonts && document.fonts.load ? Promise.all(['900 64px Pretendard', '800 36px Pretendard', '700 32px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
     ready.then(function () {
@@ -11269,6 +11281,7 @@
     var mob = !!(window.WalsonDevice && WalsonDevice.isMobile());
     $('shot-share').hidden = !(mob && window.WalsonSave && WalsonSave.canShare());
     $('shot-copy').hidden = !pcCopyOk();
+    $('shot-link').hidden = !shotRoom;   // 방 구경 링크(12/17) — 내 방 사진 판에서만
   }
   function shotCopy() {
     if (!shotCanvas) return;
@@ -11282,12 +11295,12 @@
   }
   function closeShot() {
     if (photoQueue.length) { openQueued(); return; }   // 다녀간 친구 사진이 여러 장이면 닫기 = 다음 장
-    $('shotview').hidden = true; shotName = ''; $('shot-note').textContent = SHOT_NOTE; memeOff();
+    $('shotview').hidden = true; shotName = ''; shotRoom = false; $('shot-note').textContent = SHOT_NOTE; memeOff();
   }
   // 다른 그림(놀러 가기 기념사진 · 방명록에서 받은 사진)도 같은 판으로 보이고 저장·공유(12/01)
   var shotName = '', SHOT_NOTE = $('shot-note').textContent;
   function showPhoto(c, name, note) {
-    hideCard();
+    hideCard(); shotRoom = false;
     shotCanvas = c; shotName = name || '';
     $('shot-note').textContent = note || SHOT_NOTE;
     $('shotview').hidden = false;
@@ -11468,6 +11481,46 @@
   $('shotview').addEventListener('click', function (e) { if (e.target === this) closeShot(); });   // 바깥(어두운 곳)을 눌러도 닫힘
   $('shot-save').addEventListener('click', function () { if (memeBlob) return memeSave(); if (shotCanvas) WalsonSave.save(shotCanvas, shotName || shotFile()); });
   $('shot-copy').addEventListener('click', shotCopy);
+  // ── 방 구경 링크 보내기(12/17 가르시아 "방구경" — 멍월드 상상판의 파도타기 1단) ──
+  // 내 방 모습(놓은 소품·자리·벽지·바닥·창문·견종·이름)을 주소 # 뒤 글자로(azit-room.js linkEncode) — 서버를 거치지 않음.
+  // 위치·산책 기록·진짜 사진·사진으로 그린 우리 개 그림은 안 실림. 받는 사람은 s/visit/ → 아지트에서 모델하우스처럼 구경(우리 개가 손님으로)
+  function roomLinkUrl() {
+    var o = cur, pos = {}, r1 = function (x) { return Math.round(x * 10) / 10; };
+    if (!o || !o.me) return '';
+    o.items.forEach(function (id) {
+      var it = AZ.byId(AZ.ITEMS, id); if (!it || it.gone || (it.need && it.need.house)) return;
+      var p = posOf(o, it); if (!p) return;
+      if (p.corner) pos[id] = { corner: 1 };
+      else if (p.shelf != null) pos[id] = { shelf: p.shelf };
+      else if (p.wall) pos[id] = { wall: p.wall, u: r1(p.u), h: r1(p.h) };
+      else if (isFinite(p.i) && isFinite(p.j)) pos[id] = { i: r1(p.i), j: r1(p.j) };
+    });
+    var code = AZ.linkEncode({ n: myName || '', dog: o.dog, theme: state.theme, pos: pos, turn: state.turn || {}, kit: KIT_MINE || null,
+      floor: state.floor || null, wall: state.wall || null, curtain: state.curtain || '' });
+    var C = window.WALSON_CONFIG || {}, base = C.appUrl || (location.origin + location.pathname.replace(/[^/]*$/, ''));
+    return code ? base.replace(/\/$/, '') + '/s/visit/#see=' + code : '';
+  }
+  $('shot-link').addEventListener('click', function () {
+    var url = roomLinkUrl(), who = myName || '우리 개';
+    if (!url) { $('shot-note').textContent = '링크를 만들지 못했어요'; return; }
+    var text = who + '네 방에 놀러 와요 🐾';
+    var tr = function (how) { try { if (window.WalsonTrack) WalsonTrack.send('share', { what: 'room_link', how: how }); } catch (e) { /* 그냥 */ } };
+    var mob = !!(window.WalsonDevice && WalsonDevice.isMobile());
+    if (mob && navigator.share) {
+      WalsonDevice.share({ title: who + '네 방', text: text, url: url }).then(function () { tr('share'); }, function (err) {
+        if (err && err.name === 'AbortError') return;
+        copyLink();
+      });
+      return;
+    }
+    copyLink();
+    function copyLink() {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text + '\n' + url).then(function () {
+        tr('copy'); $('shot-note').textContent = '링크를 복사했어요 — 카톡·메신저에 붙여 넣어요';
+      }, function () { $('shot-note').textContent = '복사하지 못했어요'; });
+      else $('shot-note').textContent = '이 브라우저에선 복사하지 못해요';
+    }
+  });
   $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText('room')); });
   $('gifbtn').addEventListener('click', makeMeme);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('shotview').hidden) closeShot(); });
@@ -11567,6 +11620,7 @@
   if (HE && !HE.shop) { var heLoad0 = HE.load; HE.load = function (i) { heLoad0(i); kitUse(HE.rooms[HE.k()].kit || null); }; }
   fit(); refreshModel();
   if (!fromHash()) ui();
+  if (!LINK && /^#see=/.test(location.hash) && !/[?&](house|shop)=/.test(location.search)) setTimeout(function () { toast('방 링크를 읽지 못했어요 — 링크가 잘렸을 수 있어요'); }, 800);   // 12/17 방 구경 링크
   if (SHOP && CS) CS.shopInit();   // 멍카페 가게(12/08)
   if (HE && HE.shop && CS) { CS.shLoadData(); CS.shHeInit(); kick(); }   // 가게 꾸미기 — 가구 자리도 가게와 같게(12/08) · 카운터 위 소품 고치기(12/09)
   // 산책 선물(11/29 — walk-gift.js): 내 방에서 안 연 선물이 있으면 왼쪽 아래 [선물 n]. 고르면 소품이 생기니 방·판을 다시
