@@ -921,6 +921,23 @@
     return (dogName() || '우리 개') + '와 ' + monthLabel(m.ym) + ' 산책 별자리 ' + Math.min(m.days, DAYS) + '/' + DAYS + '일 ✦\n' + b.name + ' — ' + b.tagline + '\n' + appUrl();
   }
 
+  // 이번 달 별자리 모양을 다 재 두기(skyShot 앞 — 워킹패스처럼 별자리 화면을 안 거친 곳에서 그릴 때, 12/17). 늦어도 4초
+  function prepShape() {
+    var DS = window.WalsonDogStars; if (!DS) return Promise.resolve();
+    var ym = ymOf(new Date()), id = dogId(), th = themeOf(ym), art = false;
+    try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); art = !!(a && a.hi); } catch (e) {}
+    var p = th === 'sit' && art ? Promise.resolve(DS.ensure()) : (DS.themed(DS.themeKey(th, id)) ? Promise.resolve() : Promise.resolve(DS.figUrl('t:' + DS.themeKey(th, id))));
+    return Promise.race([p.catch(function () {}), new Promise(function (ok) { setTimeout(ok, 4000); })]);
+  }
+  // 이번 달 별자리만 그린 한 장(12/17 우리 개 자랑 링크 — dog-show.js가 webp로 구워 보냄). 글자 없음, 받는 화면(show.html)이 숫자를 따로 씀
+  function skyShot(W, H) {
+    var st = stateNow(false), m = st.m || month(), c = document.createElement('canvas'); c.width = W; c.height = H;
+    var sky = new Sky(W, H, W / 415, { dog: st.dog, ym: m.ym, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 },
+      { x: W * 0.12, y: H * 0.1, w: W * 0.76, h: H * 0.8 });
+    sky.draw(c.getContext('2d'), 1200);
+    return c;
+  }
+
   // ── 한 장 그림(⑤) — 1080×1350: 하늘 + (있으면) 아지트 방 + 제목 + 홍보 두 줄 + 앱 주소(글자, QR 아님) ──
   function card(o) {
     o = o || {};
@@ -962,7 +979,7 @@
   }
 
   window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, liveStar: liveStar, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
-    starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, todOf: todOf,
+    starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, skyShot: skyShot, prepShape: prepShape, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
     sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,

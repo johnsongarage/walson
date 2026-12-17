@@ -50,6 +50,8 @@ page('s/room', '우리 강아지 아지트 — 왈슨', '산책만 했는데 풀
      'og/walson-og-azit.png', '?from=share-room')
 page('s/visit', '친구 강아지 방에 놀러 오세요 — 왈슨', '산책할수록 채워지는 강아지 방. 우리 개를 데리고 구경 가요.',
      'og/walson-og-azit.png', 'azit.html?from=share-visit')
+page('s/dog', '우리 강아지 좀 보세요 — 왈슨', '산책할 때마다 별이 뜨고 방이 채워지는 우리 강아지. 놀러 와서 인사해 주세요.',
+     'og/walson-og-azit.png', 'show.html?from=share-dog')   # 12/17 우리 개 자랑 링크(dog-show.js) — #번호는 그대로 넘김
 page('s/cafe', '멍카페 — 왈슨', '우리 강아지가 바리스타! 30초 동안 몰려드는 손님 주문을 받아요.',
      'og/walson-og-cafe.jpg', 'cafe/?from=share-cafe')
 dogs = sorted(f[:-4] for f in os.listdir('og/grr') if f.endswith('.png'))

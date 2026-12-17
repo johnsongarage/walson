@@ -1014,7 +1014,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=4"></script>
 <script src="track.js?v=19"></script>
-<script src="cloud-backup.js?v=25" defer></script>
+<script src="cloud-backup.js?v=26" defer></script>
 <script src="account.js?v=5" defer></script>
 <script src="cafe-icons.js?v=2"></script>
 </head>
@@ -1275,7 +1275,7 @@
 <div class="shotview" id="shotview" role="dialog" aria-label="방 사진" hidden>
   <canvas class="shot-img" id="shot-img" width="1" height="1" role="img" aria-label="찍은 방 사진"></canvas>
   <img class="shot-gif" id="shot-gif" alt="꼬리콥터 짤" hidden>
-  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-copy" hidden>이미지 복사</button><button type="button" class="pbtn" id="shot-link" hidden>방 링크 보내기</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
+  <div class="shot-btns"><button type="button" class="pbtn main" id="shot-save">사진 저장</button><button type="button" class="pbtn" id="shot-share" hidden>공유</button><button type="button" class="pbtn" id="shot-copy" hidden>이미지 복사</button><button type="button" class="pbtn" id="shot-link" hidden>우리 개 자랑하기</button><button type="button" class="pbtn" id="shot-close">닫기</button></div>
   <p class="shot-note" id="shot-note">이 휴대폰 안에서만 만들어요 · 위치는 안 들어가요</p>
 </div>
 
@@ -1299,6 +1299,7 @@
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=14', 'cafe-shop.js?v=20'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
+<script src="dog-show.js?v=1"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
@@ -1307,7 +1308,7 @@
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
 <script src="dog-constellation.js?v=13"></script>
-<script src="walk-stars.js?v=45"></script>
+<script src="walk-stars.js?v=46"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="hint-hand.js?v=2"></script>
 <script>
@@ -11054,6 +11055,7 @@
     if (!editMode) return;
     if (editFull && full) { editFull = false; leaveEdit(); fit(); measureBubble(); staticDirty = true; kick(); }
     else setFull(false);
+    setTimeout(roomCodeSave, 300);   // 12/17 꾸민 방 모습을 자랑 링크용으로 적어 둠
   }
   $('fulledit').addEventListener('click', function (e) { e.stopPropagation(); editFull = true; openAdd(); });
   var fsHushT = 0;
@@ -11484,7 +11486,7 @@
   // ── 방 구경 링크 보내기(12/17 가르시아 "방구경" — 멍월드 상상판의 파도타기 1단) ──
   // 내 방 모습(놓은 소품·자리·벽지·바닥·창문·견종·이름)을 주소 # 뒤 글자로(azit-room.js linkEncode) — 서버를 거치지 않음.
   // 위치·산책 기록·진짜 사진·사진으로 그린 우리 개 그림은 안 실림. 받는 사람은 s/visit/ → 아지트에서 모델하우스처럼 구경(우리 개가 손님으로)
-  function roomLinkUrl() {
+  function roomCode() {
     var o = cur, pos = {}, r1 = function (x) { return Math.round(x * 10) / 10; };
     if (!o || !o.me) return '';
     o.items.forEach(function (id) {
@@ -11495,31 +11497,24 @@
       else if (p.wall) pos[id] = { wall: p.wall, u: r1(p.u), h: r1(p.h) };
       else if (isFinite(p.i) && isFinite(p.j)) pos[id] = { i: r1(p.i), j: r1(p.j) };
     });
-    var code = AZ.linkEncode({ n: myName || '', dog: o.dog, theme: state.theme, pos: pos, turn: state.turn || {}, kit: KIT_MINE || null,
-      floor: state.floor || null, wall: state.wall || null, curtain: state.curtain || '' });
+    return AZ.linkEncode({ n: myName || '', dog: o.dog, theme: state.theme, pos: pos, turn: state.turn || {}, kit: KIT_MINE || null,
+      floor: state.floor || null, wall: state.wall || null, curtain: state.curtain || '' }) || '';
+  }
+  function roomLinkUrl(code) {
+    code = code || roomCode();
     var C = window.WALSON_CONFIG || {}, base = C.appUrl || (location.origin + location.pathname.replace(/[^/]*$/, ''));
     return code ? base.replace(/\/$/, '') + '/s/visit/#see=' + code : '';
   }
+  // 12/17 우리 개 자랑 링크(dog-show.js)가 워킹패스에서 보낼 때도 방이 같이 가게 — 내 방 모습 글자를 이 휴대폰에 적어 둠
+  function roomCodeSave() { try { if (window.WalsonDogShow && view === -1 && !HE && !SHOP && !(window.WalsonStore && WalsonStore.sampleOn && WalsonStore.sampleOn())) WalsonDogShow.saveRoom(roomCode()); } catch (e) { /* 다음에 */ } }
+  // 12/17 가르시아 "링크로 방문했다면 우리 개를 자랑하고 싶지, 아지트를 자랑하고 싶진 않거든" → 서버 자랑 링크(dog-show.js · show.html).
+  //   방은 그 안에 같이(방 모습 글자). 서버가 옛 판이면 판에서 [방 링크만 보내기](예전 #see 링크)
   $('shot-link').addEventListener('click', function () {
-    var url = roomLinkUrl(), who = myName || '우리 개';
-    if (!url) { $('shot-note').textContent = '링크를 만들지 못했어요'; return; }
-    var text = who + '네 방에 놀러 와요 🐾';
-    var tr = function (how) { try { if (window.WalsonTrack) WalsonTrack.send('share', { what: 'room_link', how: how }); } catch (e) { /* 그냥 */ } };
-    var mob = !!(window.WalsonDevice && WalsonDevice.isMobile());
-    if (mob && navigator.share) {
-      WalsonDevice.share({ title: who + '네 방', text: text, url: url }).then(function () { tr('share'); }, function (err) {
-        if (err && err.name === 'AbortError') return;
-        copyLink();
-      });
-      return;
-    }
-    copyLink();
-    function copyLink() {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text + '\n' + url).then(function () {
-        tr('copy'); $('shot-note').textContent = '링크를 복사했어요 — 카톡·메신저에 붙여 넣어요';
-      }, function () { $('shot-note').textContent = '복사하지 못했어요'; });
-      else $('shot-note').textContent = '이 브라우저에선 복사하지 못해요';
-    }
+    var code = roomCode();
+    if (!window.WalsonDogShow) { $('shot-note').textContent = '잠시 뒤 다시 해 주세요'; return; }
+    roomCodeSave();
+    closeShot();
+    WalsonDogShow.open({ room: code, roomUrl: roomLinkUrl(code), from: 'azit' });
   });
   $('shot-share').addEventListener('click', function () { if (memeBlob) return memeShare(); if (shotCanvas) WalsonSave.share(shotCanvas, shotName || shotFile(), shotText('room')); });
   $('gifbtn').addEventListener('click', makeMeme);
@@ -11620,6 +11615,7 @@
   if (HE && !HE.shop) { var heLoad0 = HE.load; HE.load = function (i) { heLoad0(i); kitUse(HE.rooms[HE.k()].kit || null); }; }
   fit(); refreshModel();
   if (!fromHash()) ui();
+  setTimeout(roomCodeSave, 4000);   // 12/17 자랑 링크(워킹패스에서 보낼 때) 방 모습
   if (!LINK && /^#see=/.test(location.hash) && !/[?&](house|shop)=/.test(location.search)) setTimeout(function () { toast('방 링크를 읽지 못했어요 — 링크가 잘렸을 수 있어요'); }, 800);   // 12/17 방 구경 링크
   if (SHOP && CS) CS.shopInit();   // 멍카페 가게(12/08)
   if (HE && HE.shop && CS) { CS.shLoadData(); CS.shHeInit(); kick(); }   // 가게 꾸미기 — 가구 자리도 가게와 같게(12/08) · 카운터 위 소품 고치기(12/09)
