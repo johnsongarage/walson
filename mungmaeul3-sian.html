@@ -39,10 +39,10 @@
   #cam img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* 개 코로 보는 거리 — 남색 두 톤. 내 코(화면 아래 가운데)에서 부드럽게 번짐(마스크는 JS가 그림마다) */
   #night { position: absolute; inset: 0; visibility: hidden; }
-  #night img { filter: url(#duo); }
+  /* 남색 두 톤은 그림을 한 번 구워서(duoBake) — 예전 filter: url(#duo)는 걷는 동안 마스크·카메라가 바뀔 때마다 다시 칠해 PC 크롬에서 화면이 깨졌다(12/18) */
   /* 개 눈엔 가로등이 향수병(12/18 가르시아가 받은 그림 — Eau de Toutou) */
   #bottle { position: absolute; left: 710px; top: 897px; width: 340px; height: 513px; transform-origin: 50% 100%; opacity: 0; pointer-events: none; will-change: opacity, transform, clip-path; }
-  #sdog { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; opacity: 0; pointer-events: none; filter: brightness(.92) drop-shadow(0 0 14px rgba(255,200,90,.45)); }
+  #sdog { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; opacity: 0; pointer-events: none; filter: brightness(.92) drop-shadow(0 0 14px rgba(255,200,90,.45)); }
   #dark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #scent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -325,7 +325,22 @@
 
   function skyNow() { var h = new Date().getHours(); return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night'; }
   var skySel = document.getElementById('skySel');
-  function setSky(s) { skySel.value = s; var src = 'icons/walk-scene/bg_' + s + '.webp'; document.getElementById('bgMan').src = src; document.getElementById('side').style.backgroundImage = 'url(' + src + ')'; document.getElementById('bgDog').src = src; }
+  var duoUrl = '', duoN = 0;
+  function duoBake(src) {   // 개 눈 그림 — #duo 행렬을 미리 한 번 칠해 둠
+    var n = ++duoN, im = new Image();
+    im.onload = function () {
+      if (n !== duoN) return;
+      var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+      for (var i = 0; i < a.length; i += 4) { var r = a[i], gg = a[i + 1], b = a[i + 2];
+        a[i] = .058 * r + .115 * gg + .021 * b + 10.2; a[i + 1] = .069 * r + .136 * gg + .025 * b + 15.3; a[i + 2] = .096 * r + .189 * gg + .035 * b + 45.9; }
+      g.putImageData(d, 0, 0);
+      c.toBlob(function (bl) { if (n !== duoN || !bl) return; if (duoUrl) URL.revokeObjectURL(duoUrl); duoUrl = URL.createObjectURL(bl); document.getElementById('bgDog').src = duoUrl; }, 'image/webp', .9);
+    };
+    im.src = src;
+  }
+  function setSky(s) { skySel.value = s; var src = 'icons/walk-scene/bg_' + s + '.webp'; document.getElementById('bgMan').src = src; document.getElementById('side').style.backgroundImage = 'url(' + src + ')'; duoBake(src); }
   setSky((q.match(/[?&]sky=(day|dusk|night)/) || [])[1] || skyNow());
   skySel.onchange = function () { setSky(skySel.value); };
 
@@ -596,9 +611,11 @@
     if (st.k < 1 && SD.frames.length === 6 && SD.frames[0]) { im = SD.frames[Math.floor(t / .11) % 6] || SD.frames[0]; }
     else { im = SD.sniff; h = h * im.naturalHeight / SD.base; var ph = (Math.max(0, el - SD_ARR) % 1.6) / 1.6; if (ph < .32) { bob = Math.sin(ph / .32 * Math.PI * 3) * 2.2; sq = 1 - Math.abs(Math.sin(ph / .32 * Math.PI * 3)) * .025; } }
     var w = h * im.naturalWidth / im.naturalHeight;
-    if (sdLast !== im.src) { sdog.src = im.src; sdLast = im.src; }
-    sdog.style.width = w + 'px'; sdog.style.height = h + 'px';
-    sdog.style.transform = 'translate(' + (st.x - w / 2) + 'px,' + (st.y - h + bob) + 'px) scale(1,' + sq + ')';
+    // 크기는 그림이 바뀔 때만 정하고(도착 크기) 걷는 동안은 transform으로만 — 매 틀 크기를 바꾸면 그림자 필터를 다시 칠해 깨졌다
+    var rh = sdH(SD_TO[1]) * (im === SD.sniff ? im.naturalHeight / SD.base : 1), rw = rh * im.naturalWidth / im.naturalHeight;
+    if (sdLast !== im.src) { sdog.src = im.src; sdLast = im.src; sdog.style.width = rw + 'px'; sdog.style.height = rh + 'px'; }
+    var kx = w / rw, ky = h / rh * sq;
+    sdog.style.transform = 'translate(' + (st.x - w / 2) + 'px,' + (st.y - h * sq + bob) + 'px) scale(' + kx + ',' + ky + ')';
     sdog.style.opacity = Math.min(1, (el - SD_START) / .5);
     // 킁킁 — 코끝 숨결 선과 글씨, 둘레 냄새 알갱이가 코로
     var nz = sdNose(el, t);
