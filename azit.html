@@ -2415,6 +2415,12 @@
     if (PRESS.st) staticDirty = true;
     kick();
   }
+  function pressLater(id) {   // 내려놓을 때도(12/18 가르시아 "내려놓을 때도") — 새 자리로 다시 그린 뒤 그 소품을 톡
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      var q = sprites.filter(function (x) { return x.id === id; })[0] || wallHits.filter(function (x) { return x.id === id; })[0];
+      if (q) pressGo(q);
+    }); });
+  }
   function pressK() {   // [가로 배율, 세로 배율] · 끝났으면 null
     if (!PRESS) return null;
     var t = (performance.now() - PRESS.t0) / PRESS_MS, sy;
@@ -8939,7 +8945,7 @@
       mp = liftAt(e, moveSel.id);   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
       var mit = AZ.byId(AZ.ITEMS, moveSel.id); endMove();
       if (mit && placeItem(mit, mp.x, mp.y)) {
-        save(); kick();
+        save(); kick(); pressLater(mit.id);
         var mpos = state.pos[mit.id];
         if (!mit.wall && !mit.decal && !(mpos && mpos.shelf != null)) { var mwhy = shelfWhy(mit, mp.x, mp.y); if (mwhy) dropTip(mwhy, mp.x, mp.y); }
       }
@@ -8950,7 +8956,7 @@
     if (drag && drag.sel && !drag.moved) { var ts0 = drag.s, tp0 = at(e); drag = null; downAt = null; showTools(ts0); tapOn(ts0, tp0); return; }
     if (drag) {
       if (drag.moved) {
-        save();
+        save(); pressLater(drag.id);
         if (drag.sel && editMode) reselect(drag.id);
         var dit = AZ.byId(AZ.ITEMS, drag.id), dp = state.pos[drag.id];
         if (dit && drag.ax != null && !(dp && dp.shelf != null)) { var why = shelfWhy(dit, drag.ax, drag.ay); if (why) dropTip(why, drag.ax, drag.ay); }
@@ -12409,6 +12415,7 @@
   window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
     kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
+    pressing: function () { return PRESS && pressK() ? PRESS.id : null; },
     press: function (id) { var q = sprites.concat(wallHits).filter(function (x) { return x.id === id; })[0]; pressGo(q); return q ? { st: PRESS && PRESS.st, x: (q.x - OX) * K, y: (q.y - OY) * K, w: q.w * K, h: q.h * K } : null; }, items: function () { return { floor: sprites.map(function (q) { return q.id; }), wall: wallHits.map(function (q) { return q.id; }) }; },   // 시험용(12/18 고른 소품 톡)
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
