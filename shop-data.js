@@ -47,7 +47,7 @@ window.WALSON_SHOP = {
   },
   "bar": [
     27,
-    23
+    26
   ],
   "slot": [
     [
