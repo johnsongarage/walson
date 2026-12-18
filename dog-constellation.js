@@ -444,7 +444,7 @@
   function shapeOf(r) {
     const CW = r.W + r.pad * 2, CH = r.H + r.pad * 2;
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
-    const x = c.getContext('2d'); x.drawImage(r.ring, 0, 0); x.globalAlpha = 0.7; x.drawImage(r.det, 0, 0); x.globalAlpha = 1;
+    const x = c.getContext('2d'); x.drawImage(r.ring, 0, 0);   // 12/18 가르시아 "테두리를 그대로 남기고 털 묘사는 제거" — 안쪽 선(털 결·눈·입, r.det)은 그리지 않음(흐리게 깔리면 귀신처럼 보였음). 눈·코는 별이 맡음
     const d = x.getImageData(0, 0, CW, CH).data; let a0 = CW, b0 = CH, a1 = 0, b1 = 0;
     for (let y = 0; y < CH; y++) for (let xx = 0; xx < CW; xx++) if (d[(y * CW + xx) * 4 + 3] > 6) { if (xx < a0) a0 = xx; if (xx > a1) a1 = xx; if (y < b0) b0 = y; if (y > b1) b1 = y; }
     a0 = Math.max(0, a0 - 2); b0 = Math.max(0, b0 - 2); a1 = Math.min(CW - 1, a1 + 2); b1 = Math.min(CH - 1, b1 + 2);
