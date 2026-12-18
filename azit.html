@@ -1321,8 +1321,13 @@
     var m = /^#see=([A-Za-z0-9._-]+)/.exec(location.hash);
     if (!m || /[?&](house|shop)=/.test(location.search) || !AZ.linkRoom) return null;
     var r = AZ.linkRoom(m[1]);
+    if (r) try {   // 12/18 자랑 링크(show.html)에서 왔으면 그 집 개 그림 — 같은 방 글자일 때만
+      var sa = JSON.parse(sessionStorage.getItem('walson_see_art') || 'null');
+      if (sa && sa.r === m[1] && /^data:image\/(webp|png|jpeg);base64,/.test(sa.img || '')) r.art = sa.img;
+    } catch (e) { /* 견종 그림으로 */ }
     return AZ.addLinkRoom(r) ? r : null;
   })();
+  var LINK_ART = 'linkart';   // 받은 방 집주인 개 그림(dogSrc 이름 — 저장 안 함)
   var moodSel = $('mood');   // 오늘 기분 고르기 칸 — 내 방 왼쪽 위 모서리 칸(#moodchip) 안에 있다(bubble())
   var OUT = '#3a2b2e';   // 방 소품·강아지 바깥 테두리(그림 색)
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -3670,6 +3675,11 @@
     });
   }
   function kidOf(id) { return kids.filter(function (k) { return k.kid === id; })[0] || null; }
+  if (LINK && LINK.art) loadImg(LINK.art).then(function (im) {   // 12/18 받은 방 집주인 = 그 집 개 그림
+    if (!im || !im.naturalWidth) return;
+    dogSrc[LINK_ART] = { im: im, px: true }; heads[LINK_ART] = anchorOf(null, im, 'f');
+    if (view <= -2 && (AZ.SHOWROOMS[-2 - view] || {}).link) { dogCache = {}; refreshModel(); staticDirty = true; kick(); }
+  });
   // 지금 움직이는 강아지(12/04 가르시아 "왼쪽 얼굴을 클릭할 때마다 그 강아지를 제어 — 지금은 대표 강아지만 제어가 되네") — 바닥 톡·소품 놀기·공 물어 오기.
   // 얼굴을 누르거나 방에서 그 강아지를 톡 하면 바뀐다. 꼬리콥터·상황극·결재판은 대표 강아지 그대로
   var ctlId = 'main';
@@ -3934,7 +3944,7 @@
     var s = AZ.SHOWROOMS[k];
     if (s.shop) return { me: false, show: true, shop: true, sr: s, name: myName || '', dog: myDogId(), theme: s.theme, acc: AZ.accOn(state, prog), level: 0, rank: '',
       items: s.items.slice(), pos: s.pos, turn: s.turn || {}, open: true };   // 멍카페 — 사장은 우리 개(내 방과 같은 그림·머리 장식)
-    return { me: false, show: true, sr: s, name: s.owner, dog: s.dog, theme: s.theme, acc: s.acc, level: s.level, rank: AZ.rankName(s.level),
+    return { me: false, show: true, sr: s, name: s.owner, dog: s.link && dogSrc[LINK_ART] ? LINK_ART : s.dog, theme: s.theme, acc: s.acc, level: s.level, rank: AZ.rankName(s.level),
       items: s.items.slice(), pos: s.pos, turn: s.turn || {}, open: true };
   }
   function modelOf(v) { return v === -1 ? meModel() : v <= -2 ? showModel(-2 - v) : friendModel(friends[v]); }
