@@ -166,6 +166,11 @@
   #walk.done .ch { opacity: 1; }
   #walk .ch button { margin: 0; opacity: 1; min-height: 52px; padding: 0 14px; border-radius: 14px; background: #fff; color: #2c2018; box-shadow: 0 0 0 1.5px rgba(44,32,24,.25); font-size: 16px; }
   #walk .ch button.full { background: #2c2018; color: #fff6e2; }
+  /* 시안 단계 힌트(12/18 "시안이니까 진행할 스텝에 힌트") — 보여 주기 모드엔 없음(설명 없이 보여 줘야 해서) */
+  #steps { position: absolute; left: 50%; top: calc(48px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 11; width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 7px 12px; border-radius: 12px; background: rgba(20,22,40,.78); color: #fff3cf; font-size: 14px; font-weight: 700; line-height: 1.4; text-align: center; pointer-events: none; transition: opacity .3s; }
+  #steps b { display: inline-block; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 10px; background: #ffd65a; color: #2c2018; font-size: 12px; line-height: 20px; vertical-align: 1px; }
+  #steps.flash { animation: stepIn .5s; } @keyframes stepIn { from { opacity: .2; transform: translate(-50%, -6px); } }
+  body.show #steps { display: none; }
   /* 보여 주기 모드(?show=1) — 견주에게 건넬 때: 위 단추 없음 · 매번 첫 경험 · 그 사람 개 이름·견종으로 · 저장 안 함 */
   body.show #bar { display: none; }
   #pick { position: absolute; inset: 0; z-index: 20; background: #fbf4e3; color: #2c2018; overflow: auto; padding: calc(28px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; display: none; }
@@ -234,6 +239,7 @@
     <button class="start" id="pkGo" disabled>시작하기</button>
   </div>
   <div id="reset" aria-hidden="true"></div>
+  <div id="steps"></div>
   <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
 </div>
 <script>
@@ -490,6 +496,7 @@
     }
     if (bubOn) { var bp = BOTTLE ? toScreen(BT.x - 6, 1150) : toScreen(LAMP.x - 34, 1235); bub.style.left = Math.max(bp[0], bub.offsetWidth * 1.08 + 12) + 'px'; bub.style.top = bp[1] + 'px'; }
     if (on && el > 0 && !bubOn && !readAt && el > bubAt) showBub();
+    stepTick(el);
     if (!on || el < .5) { var tp = toScreen(LAMP.x - 26, 1190); tag.style.left = tp[0] + 'px'; tag.style.top = tp[1] + 'px'; tag.classList.toggle('off', phase !== 'before'); }
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     requestAnimationFrame(frame);
@@ -563,6 +570,26 @@
   function spray() {   // 분무구에서 왼쪽 아래로 향기 한 번
     var nx = BT.x + BT.w * BT.nz[0], ny = BT.y + BT.h * BT.nz[1];
     for (var i = 0; i < 16; i++) parts.push({ x: nx, y: ny, tx: nx - 120 - Math.random() * 160, ty: ny + 20 + Math.random() * 140, k: -i * .03, v: .02 + Math.random() * .012, ph: Math.random() * 6 });
+  }
+  // ── 시안 단계 힌트 ──
+  var stepsEl = document.getElementById('steps'), stepLast = '';
+  function stepTick(el) {
+    var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
+    if (w) h = [5, '오늘 산책 어땠어요? 골라요 — 답에 따라 열리는 소식 수가 달라요'];
+    else if (phase === 'before') {
+      if (!on) h = [1, "가로등 옆 '새 소식 ?'을 눌러요 (우리 개 톡톡톡도 돼요)"];
+      else if (bo) h = [4, '[산책 나가기] — 시안은 산책을 빨리 감아요'];
+      else if (bubOn) h = [3, "가로등 옆 '방명록' 말풍선을 눌러요"];
+      else h = [2, '우리 개가 가로등을 맡는 중 — 잠깐 기다려요'];
+    } else {
+      if (!on) h = [6, '빛을 물고 온 우리 개를 눌러요'];
+      else if (bo) h = [8, "킁을 눌러 보고, 내 칸 '바꾸기'로 자랑도 · 다시는 [처음부터]"];
+      else h = [7, '처음 다녀온 뒤엔 카피 한 줄 → 읽어 온 소식이 올라와요'];
+    }
+    var k = h[0] + h[1];
+    if (k === stepLast) return; stepLast = k;
+    stepsEl.innerHTML = '<b>' + h[0] + '</b>' + h[1];
+    stepsEl.classList.remove('flash'); void stepsEl.offsetWidth; stepsEl.classList.add('flash');
   }
   var WAVES = [], waveNext = 0;
   function newWave(t) {   // 가로등 둘레 아무 데서 — 왼쪽·오른쪽 번갈아, 높이 제각각, 위로 비스듬히
