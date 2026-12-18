@@ -848,7 +848,7 @@ window.WalsonCafeShop = function (E) {
     if (E.reactDog) E.hideReact();   // 피버 동안은 말풍선·"잠깐 쉬어" 말 없이(12/11 가르시아 "겹치고 있어" — 예전 g.feverSay는 안 띄움)   // 우리 개가 나에게(캔버스에 그려 짤에도 — 12/08 가르시아 "주인공 개가 나도 잠깐 쉬라고 하는 말풍선")
     if (!g.shotLock) g.shotAt = g.t + 700 + pre;   // 결과 카드 사진 — 날아오르는 순간
   }
-  function shFeverUI(on) { var q = E.$('sh-quit'); if (q) q.disabled = !!on; var b = E.$('sh-btns'), ga = E.$('sh-gauge'), fv = E.$('sh-fv'); if (b) b.classList.toggle('fever', on); if (ga) ga.classList.toggle('fever', on); if (fv && !(E.SHOP.g && E.SHOP.g.on && E.SHOP.g.ready)) fv.hidden = true; }
+  function shFeverUI(on) { var q = E.$('sh-quit'); if (q) q.disabled = !!on; var b = E.$('sh-btns'), ga = E.$('sh-gauge'), fv = E.$('sh-fv'); if (b) { b.classList.toggle('fever', on); b.classList.toggle('rest', !!on && !(E.SHOP.g && E.SHOP.g.mode === 'reg')); } if (ga) ga.classList.toggle('fever', on); if (fv && !(E.SHOP.g && E.SHOP.g.on && E.SHOP.g.ready)) fv.hidden = true; }   // 러시 피버 — 단추 위에 '안 눌러도 돼요'(12/18 가르시아 "피버일 때는 버튼을 안 눌러도 된다는 걸 · 버튼 위에 표시로", 단골 파티는 눌러야 해서 없음) if (ga) ga.classList.toggle('fever', on); if (fv && !(E.SHOP.g && E.SHOP.g.on && E.SHOP.g.ready)) fv.hidden = true; }
   function shTitle(g) {
     if (g.hair >= 3) return ['털 반 파이 반', '셰프의 털이 듬뿍 — 손님은 몰랐다'];
     if (g.fevers >= 2) return ['꼬리콥터 바리스타', '꼬리로 커피를 내렸다'];
@@ -2034,7 +2034,11 @@ window.WalsonCafeShop = function (E) {
       '.sx-lv button.pro { border-color: #2c2018; box-shadow: inset 0 -4px 0 #2c2018; }',   // 12/11 고수 구간(7단계~) — 아래 굵은 띠
       '.sx-go { height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); box-shadow: 0 3px 0 var(--line); font: 900 18px Pretendard, sans-serif; }',
       '.sx-go:disabled { opacity: .6; }',
-      '.shopbtns { display: flex; gap: 8px; }',
+      '.shopbtns { display: flex; gap: 8px; position: relative; }',
+      '.shopbtns.rest::before { content: "피버 중엔 안 눌러도 돼요 · 우리 개가 내려요"; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 6px 14px; border-radius: 999px; background: #2d2620; color: #ffe7a0; font: 800 14px Pretendard, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none; animation: sh-rest 1.2s ease-in-out infinite alternate; }',
+      '@keyframes sh-rest { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(-3px); } }',
+      '@media (prefers-reduced-motion: reduce) { .shopbtns.rest::before { animation: none; } }',
+      'body.shop.land .shopbtns.rest::before { content: "피버 중엔 안 눌러도 돼요"; bottom: auto; top: 50%; transform: translate(-50%, -50%); animation: none; }',
       '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
       '.shopbtns button.shuf { animation: sh-shuf .42s ease-out; }',
       '@keyframes sh-shuf { 0% { transform: scale(.82) rotate(-6deg); } 55% { transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }',
