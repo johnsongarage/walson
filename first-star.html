@@ -795,8 +795,15 @@
     if (!st.typed || !st.name) return true;   // 이름을 안 받았으면(건너뜀) 저장할 것 없음
     var p = (window.WalsonStore && WalsonStore.profile()) || {};
     p.name = st.name;
-    if (st.breedName && !p.breed) p.breed = st.breedName;
-    if (st.mixDog && !p.mixDog) { p.mixDog = st.mixDog; if (st.fur) p.fur = st.fur; if (st.size && !p.size) p.size = st.size; }   // 12/15 믹스 닮은 견종(털 색·크기) · 풍선 강아지 색(balloon_<색>)
+    // 12/18 가르시아 "믹스견에 색깔 골랐는데 워킹패스는 말티푸, 아지트는 닥스훈트" — 여기서 고른 견종이 새 기준: 예전 값(앞서 연 첫 별·멍카페 바리스타 고르기)이
+    //   남아 있어도 덮어쓰고, 아지트 강아지도 견종을 따라가게(dogAuto) — 워킹패스 그림(my-card.html artSource)과 아지트(azit-room.js myDog)가 같은 프로필을 읽음
+    if (st.breedName) p.breed = st.breedName;
+    if (st.mixDog) { p.mixDog = st.mixDog; if (st.fur) p.fur = st.fur; if (st.size) p.size = st.size; }   // 12/15 믹스 닮은 견종(털 색·크기) · 풍선 강아지 색(balloon_<색>)
+    else if (st.breedName) { delete p.mixDog; delete p.fur; }   // 견종을 고르거나 적었으면 예전 믹스 값은 버림
+    try {
+      var AZ0 = window.WalsonAzit;
+      if (AZ0 && AZ0.loadState && AZ0.saveState) { var as = AZ0.loadState() || {}; if (!as.dogPhoto) { delete as.dog; as.dogAuto = true; AZ0.saveState(as); } }
+    } catch (e) { /* 아지트 값이 없으면 그대로 */ }
     if (!window.WalsonStore || !WalsonStore.saveProfile(p)) { if (note) note.textContent = '저장하지 못했어요. 저장 공간을 확인해 주세요.'; return false; }
     saved = true;
     return true;
