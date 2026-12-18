@@ -68,6 +68,7 @@
   .pass-acts .show-go svg { width: 22px; height: 22px; flex: none; }
   .pass-acts .qr-small { flex: none; width: 80px; min-height: 58px; border-radius: 12px; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
   .pass-acts .qr-small svg { width: 20px; height: 20px; }
+  .pass-acts button.qr-small { font-family: inherit; cursor: pointer; padding: 0; }
   .show-pass { position: fixed; inset: 0; z-index: 3000; background: var(--panel); display: flex; flex-direction: column; align-items: center; padding: calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
   .show-pass[hidden] { display: none; }
   .show-pass .sp-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bg); color: var(--ink); font-size: 24px; cursor: pointer; }
@@ -643,6 +644,7 @@
     <div class="pass-acts">
       <button type="button" class="btn btn-primary show-go" id="show-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>보여 주기</button>
       <a class="qr-small" href="dex.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>QR 교환</a>
+      <button type="button" class="qr-small" id="brag-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>자랑하기</button>
     </div>
     <!-- 만난 친구 마릿수 — 누르면 [아지트](친구 줄·방명록). 아직 없으면 숨김 -->
     <a class="friends-n" id="friends-count" href="azit.html" hidden></a>
@@ -718,7 +720,8 @@
 <script src="keyring-edit.js?v=4"></script>
 <script src="mock-server.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
-<script src="dog-stage.js?v=2"></script>
+<script src="dog-stage.js?v=3"></script>
+<script src="dog-show.js?v=2"></script>
 <script>
   (function () {
     if (!window.WalsonApi || !WalsonApi.isOn()) return;
@@ -1529,6 +1532,12 @@
     $('show-pass').hidden = false;
     try { history.pushState({ sp: 1 }, ''); } catch (e) { /* 뒤로 가기 없이 */ }
   });
+  // 12/17 우리 개 자랑 링크(dog-show.js — 받는 화면 show.html): 서버에 그림·소개·이번 달 숫자를 맡기고 링크로 보냄. 처음 한 번은 판에서 무엇이 가는지 보여 줌
+  $('brag-go').addEventListener('click', function () {
+    var sample = window.PetwalkSample && PetwalkSample.isOn && PetwalkSample.isOn();
+    if (sample) { alert('샘플을 보는 중엔 자랑 링크를 만들 수 없어요.'); return; }
+    if (window.WalsonDogShow) WalsonDogShow.open({ from: 'pass' });
+  });
   function closeShow() { $('show-pass').hidden = true; }
   $('sp-x').addEventListener('click', function () { if (history.state && history.state.sp) history.back(); else closeShow(); });
   window.addEventListener('popstate', closeShow);
@@ -1550,7 +1559,7 @@
     });
     if (hasCard) render();   // 카드 칸 폭이 바뀌었으니 다시
     // 곁의 소품 = 최근 받은 선물(아지트 선물 상자에서 고른 것, 최근 셋) — 아지트 소품 목록(azit-room.js)은 무대가 뜬 뒤 받음
-    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=104';
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=105';
     sc.onload = function () {
       var AZ = window.WalsonAzit; if (!AZ || !AZ.giftState) return;
       var got = (AZ.giftState().got || []).slice().reverse(), out = [];

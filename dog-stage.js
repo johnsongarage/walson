@@ -99,10 +99,10 @@
   var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
   var CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 
-  // o: { host, monthHost, name, src, walks, dogId, cam(bool), onName, onCam, onPed, props:[src…], trace(bool) } — 소품은 나중에 setProps로도
+  // o.month: 이미 센 이번 달 숫자(monthOf 꼴 — 자랑 링크 show.html이 보낸 사람 숫자로) · o: { host, monthHost, name, src, walks, dogId, cam(bool), onName, onCam, onPed, props:[src…], trace(bool) } — 소품은 나중에 setProps로도
   function mount(o) {
     if (!document.getElementById('dstg-css')) { var st = document.createElement('style'); st.id = 'dstg-css'; st.textContent = CSS; document.head.appendChild(st); }
-    var d = monthOf(o.walks), dogId = o.dogId || 'main', host = o.host;
+    var d = o.month || monthOf(o.walks), dogId = o.dogId || 'main', host = o.host;
     host.innerHTML = ''; host.classList.add('dstg'); host.hidden = false;
     host.appendChild(el('div', 'glow'));
     var propsBox = el('div'); host.appendChild(propsBox);
@@ -184,7 +184,7 @@
       mb.onclick = function () { if (nums.classList.contains('on')) closeNums(); else openNums(); };
       o.monthHost.appendChild(mb);
     }
-    return { month: d, openNums: openNums, closeNums: closeNums, setProps: function (list) { o.props = list || []; layout(); } };
+    return { month: d, say: sayOn, openNums: openNums, closeNums: closeNums, setProps: function (list) { o.props = list || []; layout(); } };
   }
 
   window.WalsonDogStage = { mount: mount, monthOf: monthOf, KNOW: KNOW, mode: function () { return MODE; } };
