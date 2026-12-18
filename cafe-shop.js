@@ -114,6 +114,7 @@ window.WalsonCafeShop = function (E) {
   function shMode() { return RG && SH_SAVE && SH_SAVE.mode === 'reg' ? 'reg' : 'rush'; }
   function shMenus(lv) { return shMode() === 'reg' ? RG.stage(lv, 0).menu : shMenuN(lv); }   // 그 단계 메뉴 수(고른 모드)
   function shSpeed(lv) {   // 1단계는 시안보다 30% 느리게, 단계마다 7%씩 · 7단계부터 고수 구간은 12%씩(12/11) · 10단계는 그 위로 20% 더(12/11)
+    if (lv <= 1) return 0.7 * SH_LV1_SLOW;
     if (lv >= SH_TOP_LV) return 0.7 * 1.63 * 1.2;
     return 0.7 * (lv < SH_PRO_LV ? 1 + 0.07 * (lv - 1) : 1.35 + 0.12 * (lv - 6));
   }
@@ -121,7 +122,16 @@ window.WalsonCafeShop = function (E) {
   // 10단계 = 끝판(12/11 가르시아 "10단계는 깨기 어렵게 · 보상도 배치 소품으로") — 20% 더 빠르게 · 놓친 손님 1마리까지 · 져도 느긋함은 한 칸까지만 · 깨면 아지트 소품 '멍카페 바 카운터'(azit-room.js cafe10)
   var SH_TOP_LV = 10;
   function shLostOk(lv) { return lv >= SH_TOP_LV ? 1 : lv >= SH_PRO_LV ? 2 : SH_LOST_OK; }
-  function shGoal(lv) { return 14 + 2 * (lv - 1); }
+  // 판 길이(12/18 가르시아 "첫 단계부터는 호흡을 천천히 — 한 판 15초에서 뒤로 갈수록 1~2초씩"): 앞쪽은 2초씩, 고수 구간(7단계~)은 1초씩 — 끝판은 예전과 같은 30초.
+  //   목표 잔 수는 예전 30초 기준을 시간 비율대로 줄임 · 1단계는 손님 간격·기다림도 10% 느리게(SH_LV1_SLOW) · 1단계 셋째 별 콤보도 시간에 맞춰(shComboStar).
+  var SH_LENS = [15, 17, 19, 21, 23, 25, 26, 27, 28, 30], SH_LV1_SLOW = 0.9;
+  function shLen(lv) { return (SH_LENS[Math.max(1, Math.min(SH_LENS.length, lv | 0)) - 1] || 30) * 1000; }
+  // 피버 두 번(같은 날 가르시아 "피버를 두 번 돌리게 하는 건 어디서부터 가능하게 할지 정해서"): 피버 한 번이 꼬리콥터 감상까지 7초쯤이라
+  //   21초 판(4단계)까지는 한 번, 23초 판(5단계)부터 두 번 — 판의 3분의 1 넘게 감상 시간이 되지 않게.
+  var SH_FEVER2_LV = 5;
+  function shFeverMax(lv) { return lv >= SH_FEVER2_LV ? SH_FEVER_MAX : 1; }
+  function shComboStar(lv) { return Math.max(6, Math.round(10 * shLen(lv) / 30000)); }
+  function shGoal(lv) { return Math.round((14 + 2 * (lv - 1)) * shLen(lv) / 30000); }
   // 난이도 맞추기(12/09 가르시아 "처음 도파민 터지는 난이도로 · 어려우면 난이도를 낮추게") — cafe-rush.html diffOf와 같은 규칙.
   //   느긋함 ease −1~3 — 한 칸에 12% 느리게·목표 −2잔·피버 콤보 −1(5까지). 처음 온 사람은 −1에서 시작(12/09 가르시아 "첫판을 조금 어렵게 하라는 의미" —
   //   1단계 14% 빠르게·16잔·콤보 7에 피버), 깨면 한 칸 내리고(−1까지) 못 깨면 한 칸 올림. 피버 콤보 기본은 1단계 6 · 2단계 8 · 그 위 10. 판 중에도 손님을 놓칠 때마다 7%씩 느려짐(처음 속도의 75%까지).
@@ -131,7 +141,7 @@ window.WalsonCafeShop = function (E) {
   function shDiff(lv) {
     var e = SH_SAVE.ease == null ? SH_EASE0 : Math.max(-1, Math.min(3, SH_SAVE.ease | 0));   // 처음 온 사람은 느긋하게(12/10) — 깰 때마다 한 칸씩 빡빡하게, 못 깨면 다시 느긋하게
     if (lv >= SH_TOP_LV) e = Math.min(e, 1);   // 끝판은 져도 느긋함 한 칸(12%)까지만
-    return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(8, shGoal(lv) - 2 * e),
+    return { sp: shSpeed(lv) * Math.pow(0.88, e), goal: Math.max(4, Math.round((shGoal(lv) - 2 * e * shLen(lv) / 30000))),
       feverAt: Math.max(5, (lv <= 1 ? 6 : lv === 2 ? 8 : 8 + lv) - e) };   // 위 단계일수록 게이지가 늦게 참(12/09 가르시아 "한 판에 피버 한두 번 · 고난이도는 늦게") — 3단계 11 · 5단계 13 · 10단계 18, 한 판 두 번까지
   }
   function shBuzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } }
@@ -220,7 +230,7 @@ window.WalsonCafeShop = function (E) {
     var p = E.SHOP.pt.slot[s]; c.ti = p.i + c.oi * 0.6; c.tj = p.j + c.oj * 0.6; c.vmax = 46; c.fast = true;
     if (k >= 0) shLine();
   }
-  function shPatience(t) { return (5000 - 1500 * Math.min(1, t / SH_LEN)) / E.SHOP.g.sp; }
+  function shPatience(t) { return (5000 - 1500 * Math.min(1, t / (E.SHOP.g.len || SH_LEN))) / E.SHOP.g.sp; }
   function shActivate(c) {   // 자리에 와서 게임이 돌고 있으면 — 기다림 시작
     var g = E.SHOP.g; c.born = g.t;
     if (c.rgk) { rgActivate(c); return; }   // 단골 모드 손님
@@ -664,15 +674,15 @@ window.WalsonCafeShop = function (E) {
       }
     }
     g.sps.forEach(function (k) { if (!g.spDone[k] && g.t > SH_SP[k].at) { g.spDone[k] = true; shSpecial(k); } });
-    if (g.t < SH_LEN - 2000 && E.SHOP.line.length < 3 && g.t >= g.nextLine) {   // 문으로 계속 들어와 줄을 선다
+    if (g.t < g.len - 2000 && E.SHOP.line.length < 3 && g.t >= g.nextLine) {   // 문으로 계속 들어와 줄을 선다
       g.nextLine = g.t + 380 / g.sp; E.SHOP.line.push(shNew(g.t < g.groupUntil ? 'group' : '')); shLine();
     }
-    if (g.t < SH_LEN - 600) for (var s = 0; s < 3; s++) {
+    if (g.t < g.len - 600) for (var s = 0; s < 3; s++) {
       if (E.SHOP.slot[s] || !E.SHOP.line.length) continue;
       var nx = E.SHOP.line[0], sp = E.SHOP.pt.slot[s], dd = Math.sqrt(Math.pow(nx.i - sp.i, 2) + Math.pow(nx.j - sp.j, 2));
       if (g.t + dd / 46 * 1000 + 150 + (nx.al < 1 ? 400 : 0) >= g.nextSpawn[s]) shDispatch(nx, s);
     }
-    if (g.t >= SH_LEN) shFinish();
+    if (g.t >= g.len) shFinish();
   }
   function shLose(c, i) {   // 손님을 놓침 — 지쳐서 · 까칠이 화남
     var g = E.SHOP.g;
@@ -725,7 +735,7 @@ window.WalsonCafeShop = function (E) {
     if (c.reg) { c.pat = 1e9; c.born = g.t; if (!c.want.length) shPop(c, '…리필 감사', '#6e6054', false, 16); }
     if (!c.want.length) { g.nextSpawn[pk] = g.t + ((fever ? 160 : 350 + Math.random() * 500) + (g.t < g.groupUntil ? -200 : 0)) / g.sp; shLeave(c, true); }
     else { c.born = g.t; c.pat = c.reg ? 1e9 : Math.max(c.max - 800 / g.sp, 2600 / g.sp); c.pop = E.nowSec(); }
-    if (!fever && !auto && !g.ready && g.fevers < SH_FEVER_MAX && ++g.charge >= g.feverAt) shFeverReady();
+    if (!fever && !auto && !g.ready && g.fevers < shFeverMax(g.lv) && ++g.charge >= g.feverAt) shFeverReady();
     if (c.sp === 'fluff') for (var fi = 0; fi < 3; fi++) {   // 솜뭉치 — 같은 주문인 자리의 솜뭉치도 같이 받음(점수는 반)
       var fc = E.SHOP.slot[fi]; if (!fc || fc === c || fc.sp !== 'fluff' || fc.st !== 'slot' || fc.born < 0 || fc.want[0] !== item) continue;
       fc.want.shift(); g.served++; g.score += Math.round(pts / 2);
@@ -867,7 +877,7 @@ window.WalsonCafeShop = function (E) {
       // 다음 단계는 그 단계 별 셋을 다 모아야 열림(12/11 가르시아 "3스타 못받으면 다음단계로 못가게") — 판을 나눠 모은 별도 셈, 통과는 별 하나·느긋함 셈 그대로
       var clear = g.served >= g.goal && g.lost <= shLostOk(g.lv);
       if (!SH_SAVE.best[g.lv] || g.score > SH_SAVE.best[g.lv]) SH_SAVE.best[g.lv] = g.score;
-      g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= 10] : [false, false, false];
+      g.stars = clear ? [true, g.lost === 0, g.spTotal ? g.spServed >= g.spTotal : g.maxCombo >= shComboStar(g.lv)] : [false, false, false];
       var sm = g.stars.reduce(function (a, v, k) { return a | (v ? 1 << k : 0); }, 0); SH_SAVE.stars = SH_SAVE.stars || {}; SH_SAVE.stars[g.lv] = (SH_SAVE.stars[g.lv] | 0) | sm;
       var all3 = SH_SAVE.stars[g.lv] === 7, up = clear && all3 && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
       g.need3 = clear && !all3 && g.lv === SH_SAVE.lv && SH_SAVE.lv < SH_MAX;
@@ -943,7 +953,7 @@ window.WalsonCafeShop = function (E) {
     E.SHOP.dogs = []; E.SHOP.line = []; E.SHOP.slot = [null, null, null]; E.SHOP.pops = []; E.SHOP.flies = []; E.SHOP.ban = null; E.SHOP.banQ = []; E.SHOP.hop = null; E.SHOP.cpSkip = false; E.SHOP.photo = false; E.SHOP.flash = 0;
     E.hideReact();
     var reg = shMode() === 'reg', lv = reg ? RGS.pick : SH_SAVE.pick, df = reg ? { sp: 1, goal: 0, feverAt: 0 } : shDiff(lv), sp = df.sp;
-    E.SHOP.g = { lv: lv, sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
+    E.SHOP.g = { lv: lv, len: reg ? SH_LEN : shLen(lv), sp: sp, sp0: sp, goal: df.goal, feverAt: df.feverAt, t: 0, on: false, over: false, score: 0, combo: 0, maxCombo: 0, served: 0, lost: 0, miss: 0, hair: 0, refill: 0,
       feverEnd: 0, fevers: 0, feverOff: true, charge: 0, ready: false, nextSpawn: [0, 0, 0], nextLine: 0, regDone: false, groupDone: false, groupUntil: 0, sps: shSpOf(lv).concat(SH_VS && !reg ? ['friend'] : []), spDone: {}, spTotal: 0, spServed: 0,
       ring: [], best: null, bestKind: '', bestLeft: 0, lastCap: -1e9, shot: null, shotAt: 0, shotLock: false, shotT: -1e9 };
     var hb = SH_ROOM.dogs.host;
@@ -1632,7 +1642,7 @@ window.WalsonCafeShop = function (E) {
   function shHud() {
     var g = E.SHOP.g, tEl = E.$('sh-time'); if (!tEl) return;
     var reg = g ? g.mode === 'reg' : shMode() === 'reg', rst = reg && !g ? RG.stage(RGS.pick, RGS.ease) : null;   // 단골 모드 — 시계 대신 남은 손님, 콤보 대신 기억 연속
-    var fever = !!(g && g.on && g.t < g.feverEnd), left = reg ? (g ? rgLeft(g) : rst.visits) : g ? Math.max(0, SH_LEN - g.t) : SH_LEN;
+    var fever = !!(g && g.on && g.t < g.feverEnd), left = reg ? (g ? rgLeft(g) : rst.visits) : g ? Math.max(0, g.len - g.t) : shLen(SH_SAVE.pick);
     var fA = g ? g.feverAt : reg ? rst.fever : 1, fg = !g ? 0 : fever ? (g.feverEnd - g.t) / (g.feverLen || SH_FEVER_MS) : g.ready ? 1 : fA ? (g.charge || 0) / fA : 0;
     var key = (reg ? 'r' + left + '|' + fA : Math.ceil(left / 1000)) + '|' + (g ? g.score + '|' + (reg ? g.mcombo : g.combo) : '') + '|' + Math.round(fg * 50) + '|' + fever;
     if (key === shHudLast) return; shHudLast = key;
@@ -1644,7 +1654,7 @@ window.WalsonCafeShop = function (E) {
     E.$('sh-fill').style.width = Math.round(fg * 100) + '%';
   }
   function shStarN(lv) { var S = shMode() === 'reg' ? RGS : SH_SAVE, m = S.stars && S.stars[lv] | 0; return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }
-  function shStarRule(lv) { return shMode() === 'reg' ? RG.starRules(lv) : ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 10']; }
+  function shStarRule(lv) { return shMode() === 'reg' ? RG.starRules(lv) : ['통과', '놓친 손님 0', shSpOf(lv).length ? '특별 손님 다 받기' : '콤보 ' + shComboStar(lv)]; }
   // 시작 단추 글씨는 고른 단계대로 'N단계 시작'(12/11 가르시아 "스테이지를 고를 때 몇 단계 시작 글씨 버튼도 바뀌게") — 못 깬 판에서 같은 단계면 '한 판 더'
   function shGoLabel() {
     var go = E.$('sx-go'); if (!go || go.disabled) return;
