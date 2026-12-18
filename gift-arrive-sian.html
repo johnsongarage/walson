@@ -62,8 +62,8 @@
   #fly { position: fixed; z-index: 16; left: 0; top: 0; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 8px 14px rgba(0,0,0,.25)); }
   /* 가운데 선 소품 — 2초마다 움찔(같은 날 가르시아). 자리는 transform, 움찔은 translate·scale 따로 */
   #fly { transform-origin: 50% 100%; }
-  #fly.on { animation: twitch 2s ease-in-out 1s infinite; }
-  @keyframes twitch { 0%,74%,100% { translate: 0 0; scale: 1 1; } 80% { translate: 0 -4px; scale: .98 1.025; } 86% { translate: 0 0; scale: 1.025 .975; } 92% { translate: 0 -1px; scale: 1 1; } }   /* 폭 줄임(같은 날 "움찔 폭을 줄여줘") */
+  #fly.on { animation: twitch 3s ease-in-out 1s infinite; }
+  @keyframes twitch { 0%,84%,100% { rotate: 0deg; } 87% { rotate: -2deg; } 90% { rotate: 1.6deg; } 93% { rotate: -1deg; } 96% { rotate: .4deg; } }   /* 3초마다 잠깐 흔들(같은 날 "나온 물건만 3초마다 지금보다 작게 잠깐 흔들") */
   #item { opacity: 0; transform-origin: 50% 100%; }
   #glow { width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255,240,170,.95), rgba(255,214,90,.45) 40%, rgba(255,214,90,0) 70%); transition: opacity .5s; }
   /* 한 줄 카드 — 아래에서 */
@@ -208,7 +208,7 @@
   }
   function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 없음 */ } }
   // 끌어서 개봉 — 상자를 누른 채 위로(어느 쪽이든) 끌면 뚜껑이 따라 열리고, 끝까지 가면 펑
-  var rv = document.getElementById('rv'), fly = document.getElementById('fly'), STS = box.querySelectorAll('.st'), drag = null, OPEN_D = 70;
+  var rv = document.getElementById('rv'), fly = document.getElementById('fly'), STS = box.querySelectorAll('.st'), drag = null, OPEN_D = 150;   // 너무 빨리 열리지 않게(같은 날 70 → 150)
   function lidAt(k) { var n = k >= 1 ? 2 : k >= .35 ? 1 : 0; Array.prototype.forEach.call(STS, function (im, i) { im.classList.toggle('on', i === n); }); }   // 끄는 만큼 — 닫힘 → 테이프 반쯤 → 활짝
   box.addEventListener('pointerdown', function (e) {
     if (opened || phase !== 'sniff') return;
@@ -221,7 +221,7 @@
     if (Math.floor(k * 4) > Math.floor(drag.k * 4)) buzz(6);   // 테이프가 뜯기는 톡톡
     drag.k = k; lidAt(k);
     // 쫀득 — 손가락을 따라 늘어나되 끌수록 덜 따라옴(고무줄), 상자는 위로 늘고 옆은 홀쭉
-    var pull = 26 * (1 - Math.exp(-d / 46)), st = 1 + .16 * (1 - Math.exp(-d / 52)), sq = 1 / Math.sqrt(st);
+    var pull = 26 * (1 - Math.exp(-d / 80)), st = 1 + .16 * (1 - Math.exp(-d / 90)), sq = 1 / Math.sqrt(st);
     box.style.transform = 'translateY(' + (-pull) + 'px) scale(' + sq + ',' + st + ')';
     if (k >= 1) { drag = null; openBox(); }
   });
@@ -233,8 +233,7 @@
   box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
   function openBox() {
     opened = true; phase = 'open'; box.classList.remove('drag'); box.classList.add('open'); lidAt(1); buzz(24);
-    box.style.transition = 'transform .45s cubic-bezier(.25,2.4,.45,1)'; box.style.transform = 'scale(1.06,.9)';   // 퐁 — 늘어났던 상자가 납작했다가
-    T.bx = setTimeout(function () { box.style.transform = ''; }, 90); T.by = setTimeout(function () { box.style.transition = ''; }, 600);
+    box.style.transition = 'transform .25s ease-out'; box.style.transform = '';   // 상자는 그대로(같은 날 "박스는 그대로 있고")
     // 소품이 상자에서 화면 가운데로 날아올라 커짐
     var F = FROM[from], r = box.getBoundingClientRect(), W = Math.min(innerWidth * .3, 128), im = itemEl;
     var ar = im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1, w = W, h = W * ar; if (h > innerHeight * .34) { h = innerHeight * .34; w = h / ar; }
