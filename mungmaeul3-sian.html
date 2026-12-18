@@ -26,6 +26,7 @@
      ② 어둠 깊이 — 위·가장자리 더 어둡게, 지평선 안개, 냄새가 둘레 땅과 기둥을 물들임, 떠다니는 먼지 ③ 번지는 경계를 부드럽게 + 경계에 노란 알갱이
      ④ 개 실루엣 — 윤곽 알갱이 + 속은 성긴 알갱이, 밑동에서 모여들어 모양이 되고 위로 흩어짐 ⑤ 사람 눈 — 이모지 손 대신 앱 손가락 · 점 대신 머리 위 냄새 세 알 · '킁' 글자 대신 코끝 숨결.
      전봇대(같은 날 "가로등이냐 전봇대냐" → 전봇대 · 새로 받은 그림, 원본 sian-ref/walk-scene-props/pole_master_day.webp → _dev/walk-scene-pole.py → icons/walk-scene/pole/bg_*): 배경 가로등 자리를 전단지 붙은 전봇대로, 이름도 전봇대 — 산책 탭 풍경은 그대로.
+     한 장씩 넘기기(같은 날 "인스타처럼 한 장 한 장 넘겨 보게" → "그래"): ?card=story 또는 위 막대 [판]/[한 장씩] — 메모지 한 장이 판 가득, 위 진행 막대 · 오른쪽 누르면 다음·왼쪽 앞 · 4.5초면 저절로 · 못 맡은 소식은 맨 끝 한 장으로 묶음. 기본은 판 그대로.
      게시판은 그림에 원래 있는 가로등(→ 전봇대). 이웃 개는 지어낸 것. 저장·전송 없음. 시험: ?dog=견종 · ?sky=day|dusk|night -->
 <script src="store.js?v=4"></script>
 <script src="azit-room.js?v=104"></script>
@@ -150,6 +151,24 @@
   #board .btns { position: relative; display: flex; gap: 8px; margin-top: 10px; }
   #board button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
   #board .back { background: rgba(255,255,255,.55); color: #26282c; } #board .go { background: #ffe27a; color: #2c2018; box-shadow: 0 3px 0 #b8892a; }
+  /* 한 장씩 넘기기(?card=story · 12/18 가르시아 "인스타처럼 한 장 한 장 넘겨 보게") — 전봇대에 붙은 메모지 한 장이 화면 가득 */
+  .story { position: relative; padding: 2px 2px 6px; user-select: none; }
+  .story .bars { display: flex; gap: 4px; margin: 2px 6px 14px; }
+  .story .bars i { flex: 1; height: 4px; border-radius: 2px; background: rgba(30,32,36,.2); overflow: hidden; }
+  .story .bars b { display: block; height: 100%; width: 0; background: #2c2f33; }
+  .story .bars i.done b { width: 100%; }
+  .story .gc { display: none; padding: 12px 12px 14px; text-align: center; }
+  .story .gc.cur { display: block; }
+  .story .gc.wide.cur { display: block; }
+  .story .gc .ph, .story .gc.wide .ph { width: 76%; margin: 0 auto; }
+  .story .gc .tx { margin-top: 8px; } .story .gc .nm { font-size: 19px; } .story .gc .bk { font-size: 26px; } .story .gc .cl { justify-content: center; }
+  .story .gc .kb { min-height: 40px; padding: 0 18px; font-size: 16px; }
+  .story .cnt { position: absolute; right: 10px; bottom: -2px; font-size: 13px; font-weight: 800; color: #3a3d42; }
+  .story .nav { position: absolute; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: rgba(255,255,255,.7); color: #2c2f33; font-size: 20px; font-weight: 900; line-height: 34px; text-align: center; pointer-events: none; opacity: .0; transition: opacity .3s; }
+  .story:hover .nav { opacity: .9; } .story .nav.l { left: -4px; } .story .nav.r { right: -4px; }
+  .fogsum .faces { display: flex; justify-content: center; gap: 6px; margin: 18px 0 10px; }
+  .fogsum .faces img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; background: rgba(255,255,255,.7); filter: blur(4px) grayscale(.7); }
+  .fogsum .bk { font-size: 22px !important; color: #6a6e74 !important; } .fogsum .nm { color: #6a6e74; }
   /* 첫 경험 한 번 — 카피 */
   #copy { position: absolute; left: 0; right: 0; top: 17%; z-index: 7; text-align: center; color: #e9ebf5; font-size: 22px; font-weight: 700; line-height: 1.5; pointer-events: none; opacity: 0; transition: opacity 1s; text-shadow: 0 0 12px rgba(5,8,30,.9); }
   #copy b { display: block; font-size: 28px; font-weight: 900; color: #ffe7a3; text-shadow: 0 0 14px rgba(255,190,70,.6), 0 0 3px rgba(60,40,0,.9); }
@@ -186,8 +205,8 @@
   #walk .s { font-size: 15px; color: #6a5a46; }
   #walk button { margin-top: 18px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 16px; background: #2c2018; color: #fff6e2; font: inherit; font-size: 17px; font-weight: 800; opacity: 0; transition: opacity .4s; }
   #walk.done button { opacity: 1; }
-  #bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 6px; z-index: 10; align-items: center; font-size: 13px; }
-  #bar a, #bar button, #bar select { min-height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
+  #bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 5px; z-index: 10; align-items: center; font-size: 13px; }
+  #bar a, #bar button, #bar select { min-height: 32px; padding: 0 8px; white-space: nowrap; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
   #bar .sp { flex: 1; }
   /* 사람 눈 화면의 가로등 표시 — 산책 전 예고는 여기서(12/18 "어느 지점에 배치?" → 산책 전은 궁금하게만, 산책 뒤가 주 무대) */
   #tag { position: absolute; z-index: 4; transform: translate(-100%, -50%); display: flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 14px; background: rgba(251,244,227,.92); color: #2c2018; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 1.5px rgba(44,32,24,.5), 0 0 16px 4px rgba(255,196,70,.35); cursor: pointer; transition: opacity .4s; }
@@ -316,7 +335,7 @@
   </div>
   <div id="reset" aria-hidden="true"></div>
   <div id="steps"></div>
-  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
+  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="cardSw" title="판 · 한 장씩 넘기기">판</button><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
 </div>
 <script>
 (function () {
@@ -327,6 +346,7 @@
   dog = dog || 'beagle';
   function srcOf(id) { return (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; }
   var BIG = dog === 'golden' ? 'husky' : 'golden', SMALL = dog === 'chihuahua' ? 'pom' : 'chihuahua', THIRD = dog === 'shiba' ? 'jindo' : 'shiba';   // 지어낸 이웃 — 우리 개와 다른 견종
+  var STORY = /[?&]card=story/.test(q), CARDQ = STORY ? '&card=story' : '';
   var SHOW = /[?&]show=1/.test(q), NM = (q.match(/[?&]nm=([^&]*)/) || [])[1];
   var NAME = ''; if (NM) { try { NAME = decodeURIComponent(NM).slice(0, 10); } catch (e) { NAME = ''; } } else if (!SHOW) try { var pf = window.WalsonStore && WalsonStore.profile(); NAME = (pf && pf.name) || ''; } catch (e) { NAME = ''; }
   function ga(n) { if (!n) return '우리 개가'; var c = n.charCodeAt(n.length - 1); return n + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이가' : '가'); }
@@ -767,7 +787,7 @@
     if (phase === 'after') dogEl.classList.remove('carrying');
     Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, 120 + i * 90); });
   }
-  function closeQuick() { quick = false; board.classList.remove('on'); setTimeout(placeUi, 400); }
+  function closeQuick() { quick = false; clearTimeout(stT); board.classList.remove('on'); setTimeout(placeUi, 400); }
   document.getElementById('eye').onclick = function (e) { e.stopPropagation(); LOG.eye++; closeQuick(); setTimeout(enter, 350); };
   dogEl.addEventListener('click', function () {
     if (on || quick) return;
@@ -918,7 +938,8 @@
   function fillBoard(ph) {
     var rs = rowsOf(ph); curRows = rs;
     document.getElementById('gbSub').textContent = ph === 'before' ? '오늘 다녀간 친구들' : NAME ? ga(NAME) + ' 맡아 온 소식' : '우리 개가 맡아 온 소식';
-    var gl = document.getElementById('gbList'); gl.innerHTML = '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>'; gl.scrollTop = 0;   // 다시 열면 맨 위부터
+    var gl = document.getElementById('gbList'); gl.innerHTML = STORY ? storyHtml(rs, ph) : '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>'; gl.scrollTop = 0;   // 다시 열면 맨 위부터
+    if (STORY) storyGo(0);
     var n2 = document.getElementById('note2'), go = document.getElementById('go');
     document.getElementById('back').textContent = quick ? '닫기' : '사람 눈으로';
     document.getElementById('eye').textContent = ph === 'before' ? '개 눈으로 보기 ›' : '개 눈으로 다시 보기 ›';
@@ -926,7 +947,33 @@
     if (ph === 'before') { n2.innerHTML = '남은 소식 <b>5개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
     else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 전봇대 <b>조금만 더</b> 맡을래'; go.style.display = ''; go.textContent = '다 봤어요 ›'; }
   }
+  // ── 한 장씩 넘기기 ──
+  var stI = 0, stN = 0, stT = 0, ST_MS = 4500;
+  function storyHtml(rs, ph) {
+    var open = [], fogs = [];
+    rs.forEach(function (r, i) { if (r.fog) fogs.push(r); else open.push(cardHtml(r, i)); });
+    if (fogs.length) open.push('<div class="gc fogsum"><div class="faces">' + fogs.map(function (r) { return '<img src="' + r.src + '" alt="">'; }).join('') + '</div><div class="nm">아직 못 맡은 소식 ' + fogs.length + '개</div><div class="bk">' + (ph === 'before' ? '산책 다녀오면 맡아 올게' : '다음 산책 때 마저') + '</div></div>');
+    stN = open.length;
+    return '<div class="story"><div class="bars">' + open.map(function () { return '<i><b></b></i>'; }).join('') + '</div>' + open.join('') + '<span class="nav l">‹</span><span class="nav r">›</span><span class="cnt"></span></div>';
+  }
+  function storyGo(i) {
+    var st = document.querySelector('.story'); if (!st) return;
+    stI = Math.max(0, Math.min(stN - 1, i)); clearTimeout(stT);
+    Array.prototype.forEach.call(st.querySelectorAll('.gc'), function (c, k) { c.classList.toggle('cur', k === stI); });
+    Array.prototype.forEach.call(st.querySelectorAll('.bars i'), function (b, k) { b.classList.toggle('done', k < stI); var bb = b.firstChild; bb.style.transition = 'none'; bb.style.width = k < stI ? '100%' : '0'; });
+    st.querySelector('.cnt').textContent = (stI + 1) + ' / ' + stN;
+    if (stI >= stN - 1 || reduce) return;   // 마지막 장은 멈춤
+    (function arm() {
+      if (!board.classList.contains('on')) { stT = setTimeout(arm, 300); return; }   // 판이 올라온 뒤부터 셈
+      var bb = st.querySelectorAll('.bars b')[stI]; void bb.offsetWidth; bb.style.transition = 'width ' + ST_MS + 'ms linear'; bb.style.width = '100%';
+      stT = setTimeout(function () { storyGo(stI + 1); }, ST_MS);
+    })();
+  }
   document.getElementById('gbList').addEventListener('click', function (e) {
+    var st = e.target.closest('.story');
+    if (st && !e.target.closest('.kb, [data-brag], [data-mk]')) {   // 인스타처럼 — 오른쪽 누르면 다음, 왼쪽 누르면 앞
+      var r = st.getBoundingClientRect(); storyGo(stI + (e.clientX - r.left < r.width * .35 ? -1 : 1)); buzz(6); return;
+    }
     var kb = e.target.closest('.kb');
     if (kb) { LOG.kung++; var on2 = kb.classList.toggle('on'), n = +kb.dataset.k + (on2 ? 1 : 0); kb.querySelector('span').textContent = n; kb.classList.remove('pop'); void kb.offsetWidth; kb.classList.add('pop'); buzz(8); return; }
     if (e.target.closest('[data-brag]')) { LOG.brag++; bragI = (bragI + 1) % BRAGS.length; var c = e.target.closest('.gc'); c.querySelector('.brag').textContent = BRAGS[bragI]; return; }
@@ -962,12 +1009,12 @@
     var b = this, ok = function () { b.textContent = '복사했어요 ✓'; setTimeout(function () { b.textContent = '답 복사하기'; }, 1600); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, function () { prompt('복사해 주세요', txt); }); else prompt('복사해 주세요', txt);
   };
-  document.getElementById('svAgain').onclick = function () { if (SHOW) location.replace('?show=1'); else location.reload(); };
+  document.getElementById('svAgain').onclick = function () { if (SHOW) location.replace('?show=1' + CARDQ); else location.reload(); };
   document.getElementById('soonX').onclick = function (e) { e.stopPropagation(); document.getElementById('soon').classList.remove('on'); };
   function leave(quiet) {
     camGo(0, 1100);
     sdog.style.opacity = 0; sdLast = ''; bottle.style.opacity = 0; btLast = -1;
-    offAt = on ? performance.now() : 0; on = false; quick = false; taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
+    offAt = on ? performance.now() : 0; on = false; quick = false; taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT); clearTimeout(stT);
     board.classList.remove('on'); bub.classList.remove('on'); bubOn = false; copy.classList.remove('on'); document.body.classList.remove('copying'); clearTimeout(copyT); clearTimeout(copyT2); mur.classList.remove('on'); clearTimeout(murT);
     document.body.classList.remove('dog-on');
     Array.prototype.forEach.call(document.querySelectorAll('.line'), function (n) { n.remove(); });
@@ -1006,12 +1053,16 @@
       var grid = document.getElementById('pkGrid'), goB = document.getElementById('pkGo');
       grid.innerHTML = BREEDS.map(function (b) { return '<button class="br" data-b="' + b[0] + '"><img src="' + srcOf(b[0]) + '" alt="">' + b[1] + '</button>'; }).join('');
       grid.onclick = function (e) { var b = e.target.closest('.br'); if (!b) return; pk = b.dataset.b; Array.prototype.forEach.call(grid.children, function (x) { x.classList.toggle('on', x === b); }); goB.disabled = false; };
-      goB.onclick = function () { var n = document.getElementById('pkName').value.trim(); location.replace('?show=1&sky=' + skySel.value + '&dog=' + pk + (n ? '&nm=' + encodeURIComponent(n) : '')); };
+      goB.onclick = function () { var n = document.getElementById('pkName').value.trim(); location.replace('?show=1' + CARDQ + '&sky=' + skySel.value + '&dog=' + pk + (n ? '&nm=' + encodeURIComponent(n) : '')); };
     }
     var rsT = 0, rs = document.getElementById('reset');   // 왼쪽 위 구석을 길게 누르면 처음(다음 사람에게)
-    rs.addEventListener('pointerdown', function () { rsT = setTimeout(function () { location.replace('?show=1'); }, 1200); });
+    rs.addEventListener('pointerdown', function () { rsT = setTimeout(function () { location.replace('?show=1' + CARDQ); }, 1200); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { rs.addEventListener(ev, function () { clearTimeout(rsT); }); });
   }
+  var cardSw = document.getElementById('cardSw');
+  cardSw.textContent = STORY ? '1장' : '판';
+  cardSw.onclick = function (e) { e.stopPropagation(); STORY = !STORY; CARDQ = STORY ? '&card=story' : ''; cardSw.textContent = STORY ? '1장' : '판'; clearTimeout(stT);
+    if (board.classList.contains('on')) { fillBoard(phase); Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r) { r.classList.add('in'); }); } };
   document.getElementById('fresh').onclick = function (e) { e.stopPropagation(); try { localStorage.removeItem('walson_mm_seen'); } catch (x) { /* 없음 */ } document.getElementById('again').click(); };
   fit();
 })();
