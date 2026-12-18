@@ -166,6 +166,19 @@
   .story .cnt { position: absolute; right: 10px; bottom: -2px; font-size: 13px; font-weight: 800; color: #3a3d42; }
   .story .nav { position: absolute; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: rgba(255,255,255,.7); color: #2c2f33; font-size: 20px; font-weight: 900; line-height: 34px; text-align: center; pointer-events: none; opacity: .0; transition: opacity .3s; }
   .story:hover .nav { opacity: .9; } .story .nav.l { left: -4px; } .story .nav.r { right: -4px; }
+  /* 사진을 크게, 글씨는 사진 속(같은 날 가르시아 "사진을 키우고 글씨를 사진 속에 — 이름은 왼쪽 위 뱃지, 아래 여백이 너무 많아") */
+  .story .gc.sc { padding: 8px; }
+  .sc .ph { position: relative; width: 100% !important; aspect-ratio: 4 / 5; border-radius: 3px; overflow: hidden; }
+  .sc .ph img { position: absolute; left: 4%; top: 12%; width: 92%; height: 71%; object-fit: contain; object-position: 50% 100%; }
+  .sc .badge { position: absolute; left: 10px; top: 10px; z-index: 1; max-width: 72%; padding: 5px 11px 6px; border-radius: 12px; background: rgba(255,255,255,.9); box-shadow: 0 1px 3px rgba(0,0,0,.15); text-align: left; font-size: 17px; font-weight: 900; color: #2c2018; line-height: 1.25; }
+  .sc .badge small { display: block; font-size: 12px; font-weight: 700; color: #7a6a54; }
+  .sc .badge em { margin-left: 5px; padding: 1px 6px; border-radius: 6px; background: #ffe27a; font-size: 11px; font-style: normal; font-weight: 800; vertical-align: 2px; }
+  .sc .over { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 34px 12px 12px; background: linear-gradient(rgba(255,253,246,0), rgba(255,253,246,.94) 46%); text-align: left; }
+  .sc .over .bk { margin: 0; font-size: 28px !important; line-height: 1.1; }
+  .sc .over .cl { justify-content: flex-start !important; margin-top: 5px; }
+  #board .sc .over .kb { margin: 0; flex: none; width: auto; min-height: 42px; padding: 0 16px; border-radius: 12px; background: rgba(255,255,255,.88); box-shadow: 0 1px 3px rgba(0,0,0,.15); } #board .sc .over .kb.on { background: #ffe27a; }
+  .sc .over .pick { margin-top: 5px; font-size: 13px; } .sc .over .mk { margin-top: 3px; }
+  .sc.live .ph { box-shadow: inset 0 0 0 3px #ffcf4a; }
   .fogsum .faces { display: flex; justify-content: center; gap: 6px; margin: 18px 0 10px; }
   .fogsum .faces img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; background: rgba(255,255,255,.7); filter: blur(4px) grayscale(.7); }
   .fogsum .bk { font-size: 22px !important; color: #6a6e74 !important; } .fogsum .nm { color: #6a6e74; }
@@ -951,10 +964,19 @@
   var stI = 0, stN = 0, stT = 0, ST_MS = 4500;
   function storyHtml(rs, ph) {
     var open = [], fogs = [];
-    rs.forEach(function (r, i) { if (r.fog) fogs.push(r); else open.push(cardHtml(r, i)); });
+    rs.forEach(function (r, i) { if (r.fog) fogs.push(r); else open.push(storyCard(r, i)); });
     if (fogs.length) open.push('<div class="gc fogsum"><div class="faces">' + fogs.map(function (r) { return '<img src="' + r.src + '" alt="">'; }).join('') + '</div><div class="nm">아직 못 맡은 소식 ' + fogs.length + '개</div><div class="bk">' + (ph === 'before' ? '산책 다녀오면 맡아 올게' : '다음 산책 때 마저') + '</div></div>');
     stN = open.length;
     return '<div class="story"><div class="bars">' + open.map(function () { return '<i><b></b></i>'; }).join('') + '</div>' + open.join('') + '<span class="nav l">‹</span><span class="nav r">›</span><span class="cnt"></span></div>';
+  }
+  function storyCard(r, i) {   // 한 장 — 사진 가득, 이름은 왼쪽 위 뱃지, 짖음·단서·킁은 사진 아래쪽에 겹쳐
+    var meta = [r.b, r.t].filter(Boolean).join(' · ');
+    var left = '<div class="bk">' + r.bark + '</div><div class="cl">' + (r.cl || []).map(function (c) { return IC[c]; }).join('') + (r.brag ? '<span class="brag">' + r.brag + '</span>' : '') + '</div>';
+    if (r.me) left += '<div class="pick">자랑 하나 걸기 · <b data-brag>바꾸기</b></div>' + (r.noArt ? '<span class="mk" data-mk>우리 개 얼굴로 바꾸기 ›</span>' : '');
+    var right = r.me ? '' : '<button class="kb" data-k="' + r.k + '">킁 <span>' + r.k + '</span></button>';
+    return '<div class="gc sc' + (r.read ? ' read' : '') + (r.me ? ' me' : '') + (r.live ? ' live' : '') + '" data-i="' + i + '"><div class="ph"><img src="' + r.src + '" alt="">' +
+      '<div class="badge">' + r.n + (r.me ? '<em>내 흔적</em>' : '') + (meta ? '<small>' + meta + '</small>' : '') + '</div>' +
+      '<div class="over"><div>' + left + '</div>' + right + '</div></div></div>';
   }
   function storyGo(i) {
     var st = document.querySelector('.story'); if (!st) return;
