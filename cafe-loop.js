@@ -8,7 +8,10 @@
   'use strict';
   var BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
-  var IM = {}, MOUTH = {}, MOUTHB = {};   // MOUTHB — 두 발 든 컷(앞 보기)의 입 자리
+  var IM = {}, MOUTH = {}, MOUTHB = {};
+  // 잔 무는 입 자리 — 걷기 첫 컷(오른쪽 보기) 그림 안 비율, 눈으로 정함(12/18 가르시아 "허스키가 음료 물고 나갈 때 입 위치": 재서 잡으면 허스키는 턱 아래·미니핀은 귀·포메는 뺨 등으로 빗나갔음).
+  //   표에 없는 견종만 예전처럼 잼. 걷기 판을 다시 받으면 이 줄도 고친다
+  var MOUTH_W6 = { beagle: [0.88, 0.34], bedlington: [0.9, 0.37], bichon: [0.72, 0.49], bordercollie: [0.9, 0.36], chihuahua: [0.9, 0.43], chihuahua_long: [0.92, 0.4], cocker: [0.86, 0.35], corgi: [0.85, 0.45], dachs: [0.9, 0.33], frenchie: [0.91, 0.43], golden: [0.86, 0.34], greyhound: [0.88, 0.35], husky: [0.9, 0.45], jindo: [0.91, 0.35], maltese: [0.84, 0.4], maltipoo: [0.81, 0.42], minpin: [0.9, 0.47], pom: [0.85, 0.37], poodle: [0.77, 0.44], schnauzer: [0.92, 0.4], sheltie: [0.9, 0.34], shiba: [0.93, 0.27], shihtzu: [0.83, 0.35], spitz: [0.92, 0.36], yorkie: [0.89, 0.42] };   // MOUTHB — 두 발 든 컷(앞 보기)의 입 자리
   function load(src) {
     return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; });
   }
@@ -84,6 +87,7 @@
       })]);
       for (var j = 0; j < 6; j++) ps.push(need(b + '/w' + j, 'icons/soft/' + b + '/walk6/' + j + '.webp'));
       return Promise.all(ps).then(function (r) {
+        if (!MOUTH[b] && MOUTH_W6[b]) MOUTH[b] = { x: MOUTH_W6[b][0], y: MOUTH_W6[b][1] };
         if (!MOUTH[b] && r[0]) {   // 입 자리 — 걷기 첫 컷에서 한 번 잼(오른쪽 보기)
           var a = window.WalsonAnchor && WalsonAnchor.measure(r[0], 'r'), m = a && WalsonAnchor.mouth(a);
           MOUTH[b] = m && m.x > 0.5 ? m : { x: 0.86, y: 0.42 };
