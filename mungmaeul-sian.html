@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍마을 들어가기 — 시안</title>
+<!-- 12/17 가르시아 "2부터 하고 … 2번 진행해줘" — 출시 조건 ② [산책] 탭 우리 개를 톡톡톡 → 킁킁 → 개 눈으로 본 거리(멍마을).
+     C-1 전봇대 킁킁 체험을 줄이고 A안 멍마을 화면을 같이 쓰는 것. 저장·전송 없음. 이웃 개 소식은 지어낸 것.
+     시험: ?dog=견종 · ?sky=day|dusk|night -->
+<script src="store.js?v=4"></script>
+<script src="azit-room.js?v=104"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d24; }
+  body { font-family: Pretendard, system-ui, -apple-system, sans-serif; color: #2c2018; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; word-break: keep-all; }
+  #view { position: fixed; inset: 0; overflow: hidden; }
+  /* 풍경 판 — 원본 1125×2000 좌표 그대로, 화면을 덮게 배율 */
+  #stage { position: absolute; left: 0; top: 0; width: 1125px; height: 2000px; transform-origin: 0 0; }
+  #cam { position: absolute; inset: 0; transform-origin: 50% 74%; transition: transform 1.5s cubic-bezier(.3,.05,.2,1); }
+  .dog-on #cam { transform: scale(1.22, 1.36); }   /* 눈높이로 — 땅이 가까워지고 위가 높아짐 */
+  #cam img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bgDog { opacity: 0; filter: url(#dogEye) saturate(1.05) brightness(.8) contrast(.88) blur(.8px); transition: opacity 1.2s ease .25s; }
+  .dog-on #bgDog { opacity: 1; }
+  #pole { position: absolute; left: 249px; top: 905px; width: 262px; height: 666px; transform: scaleX(-1); }
+  #poleDog { position: absolute; left: 249px; top: 905px; width: 262px; height: 666px; transform: scaleX(-1); opacity: 0; filter: url(#dogEye) brightness(.8) contrast(.88) blur(.6px); transition: opacity 1.2s ease .25s; }
+  .dog-on #poleDog { opacity: 1; }
+  #scent { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s ease .9s; pointer-events: none; }
+  .dog-on #scent { opacity: 1; }
+  /* 심장이 뛰는 테두리 */
+  #pulse { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 62%, transparent 42%, rgba(10,14,40,.55) 100%); }
+  #pulse.beat { animation: beat 1.4s ease-out; }
+  .dog-on #pulse { opacity: .55; transition: opacity 1s; }
+  @keyframes beat { 0% { opacity: 0; transform: scale(1.08); } 14% { opacity: 1; transform: scale(1); } 28% { opacity: .35; } 42% { opacity: .95; transform: scale(.985); } 100% { opacity: .55; transform: scale(1); } }
+
+  /* 아래 버튼 판(앱 [산책] 탭 흉내) */
+  #panel { position: absolute; left: 14px; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); height: 58px; border-radius: 20px; background: rgba(255,250,240,.62); border: 1px solid rgba(255,255,255,.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; z-index: 3; transition: opacity .6s, transform .6s; }
+  .dog-on #panel { opacity: 0; transform: translateY(30px); pointer-events: none; }
+
+  /* 우리 개(정면 반신상) */
+  #dog { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom) + 40px); width: min(40vw, 170px); transform: translateX(-50%); z-index: 2; cursor: pointer; transition: transform .9s cubic-bezier(.5,0,.7,.3), opacity .6s .5s; }
+  #dog .clip { overflow: hidden; }
+  #dog img { display: block; width: 100%; -webkit-mask-image: linear-gradient(#000 70%, transparent 97%); mask-image: linear-gradient(#000 70%, transparent 97%); transform-origin: 50% 100%; animation: breathe 4s ease-in-out infinite; }
+  #dog.sniff img { animation: sniff .16s ease-out; }
+  .dog-on #dog { transform: translate(-50%, 130%); opacity: 0; pointer-events: none; }
+  @keyframes breathe { 0%,100% { transform: none; } 50% { transform: scale(1.012, .99); } }
+  @keyframes sniff { 0% { transform: scale(1); } 40% { transform: scale(1.03, .975) translateY(2px); } 100% { transform: none; } }
+  .kk { position: absolute; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 rgba(44,32,24,.6), 0 0 10px rgba(44,32,24,.4); pointer-events: none; z-index: 4; animation: kk .7s ease-out forwards; }
+  @keyframes kk { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+  #dots { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; z-index: 4; pointer-events: none; transition: opacity .3s; }
+  #dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.45); box-shadow: 0 0 0 1.5px rgba(44,32,24,.35); transition: background .15s, transform .15s; }
+  #dots i.on { background: #f2b52f; transform: scale(1.25); }
+  .dog-on #dots { opacity: 0; }
+  #hand { position: absolute; z-index: 5; font-size: 34px; pointer-events: none; opacity: 0; transition: opacity .3s; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+  #hand.on { opacity: 1; animation: tap3 1.6s ease-in-out infinite; }
+  @keyframes tap3 { 0%,100% { transform: translate(0,0); } 10%,30%,50% { transform: translate(0,8px) scale(.92); } 20%,40% { transform: translate(0,0); } }
+
+  /* 냄새 소식 */
+  .note { position: absolute; z-index: 6; transform: translate(-50%, -100%); padding: 9px 13px 10px; border-radius: 16px; background: rgba(255,253,236,.92); box-shadow: 0 0 0 2px rgba(242,181,47,.85), 0 0 22px rgba(255,214,90,.65); color: #2c2018; font-size: 15px; font-weight: 800; line-height: 1.35; white-space: nowrap; pointer-events: none; animation: noteIn .55s cubic-bezier(.3,1.5,.5,1) both; }
+  .note small { display: block; font-size: 13px; font-weight: 700; color: #6a5a46; }
+  .note .str { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 2px; }
+  .note .str b { width: 6px; height: 6px; border-radius: 50%; background: #f2b52f; }
+  .note .str b.off { background: #d9d2c2; }
+  .note.out { animation: noteOut .5s ease-in forwards; }
+  .note::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: inherit; transform: translateX(-50%) rotate(45deg); box-shadow: 2px 2px 0 0 rgba(242,181,47,.85); }
+  @keyframes noteIn { from { opacity: 0; transform: translate(-50%, -60%) scale(.6); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+  @keyframes noteOut { to { opacity: 0; transform: translate(-50%, -140%) scale(.9); } }
+
+  /* 닫는 한 컷 */
+  #card { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 24px); width: min(86vw, 360px); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .5s, transform .5s cubic-bezier(.3,1.3,.5,1); background: rgba(22,26,58,.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 22px; padding: 18px 18px 14px; color: #f3f0e6; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #card.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #card .row { display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: #b9bdd6; }
+  #card .row + .row { margin-top: 6px; }
+  #card .row b { font-size: 20px; font-weight: 900; color: #fff; }
+  #card .row.m b { color: #ffd45e; }
+  #card .btns { display: flex; gap: 8px; margin-top: 14px; }
+  #card button { flex: 1; min-height: 46px; border: 0; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #card .back { background: rgba(255,255,255,.12); color: #f3f0e6; }
+  #card .go { background: #ffe27a; color: #2c2018; }
+
+  /* 시안 막대 */
+  #bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 6px; z-index: 10; align-items: center; font-size: 13px; }
+  #bar a, #bar button, #bar select { min-height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
+  #bar .sp { flex: 1; }
+  @media (prefers-reduced-motion: reduce) { #cam { transition: none; } .dog-on #cam { transform: none; } #pulse.beat { animation: none; } #dog img { animation: none; } #hand.on { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <!-- 개 눈: 빨강·초록을 잘 못 가름(이색형) — 빨강·초록은 누런빛, 파랑은 그대로 -->
+  <filter id="dogEye" color-interpolation-filters="linearRGB">
+    <feColorMatrix type="matrix" values="0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0"/>
+  </filter>
+</svg>
+<div id="view">
+  <div id="stage">
+    <div id="cam">
+      <img class="bg" id="bgMan" alt="">
+      <img class="bg" id="bgDog" alt="">
+      <img id="pole" src="icons/soft/new/pole.webp" alt="">
+      <img id="poleDog" src="icons/soft/new/pole.webp" alt="">
+      <canvas id="scent" width="1125" height="2000"></canvas>
+    </div>
+  </div>
+  <div id="pulse"></div>
+  <div id="panel">산책 나가기</div>
+  <div id="dog" aria-label="우리 개"><div class="clip"><img id="dogImg" alt=""></div></div>
+  <div id="dots"><i></i><i></i><i></i></div>
+  <div id="hand">👆</div>
+  <div id="card" role="dialog">
+    <div class="row"><span>사람에겐</span><b>전봇대</b></div>
+    <div class="row m"><span>멍마을에선</span><b>동네 게시판</b></div>
+    <div class="btns"><button class="back" id="back">사람 눈으로</button><button class="go" id="go">산책 나가기</button></div>
+  </div>
+  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var q = location.search;
+  // ── 견종 ──
+  var dog = (q.match(/[?&]dog=([a-z_]+)/) || [])[1];
+  if (!dog) {
+    try {
+      var p = window.WalsonStore && WalsonStore.profile();
+      dog = p && p.breed && window.WalsonAzit && WalsonAzit.dogFromBreed(p.breed);
+    } catch (e) { dog = null; }
+  }
+  dog = dog || 'beagle';
+  var dogSrc = (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(dog) : 'icons/soft/dex/' + dog + '.webp';
+  // ── 하늘 ──
+  function skyNow() { var h = new Date().getHours(); return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night'; }
+  var sky = (q.match(/[?&]sky=(day|dusk|night)/) || [])[1] || skyNow();
+  var skySel = document.getElementById('skySel');
+  function setSky(s) { sky = s; skySel.value = s; var src = 'icons/walk-scene/bg_' + s + '.webp'; document.getElementById('bgMan').src = src; document.getElementById('bgDog').src = src; document.getElementById('pole').style.filter = document.getElementById('poleDog').style.filter = ''; if (s === 'night') document.getElementById('pole').style.filter = 'brightness(.62) saturate(.8) hue-rotate(-8deg)'; else if (s === 'dusk') document.getElementById('pole').style.filter = 'brightness(.92) sepia(.2)'; if (s !== 'day') document.getElementById('poleDog').style.filter = 'url(#dogEye) contrast(.88) blur(.6px) brightness(' + (s === 'night' ? .55 : .74) + ')'; }
+  setSky(sky);
+  skySel.onchange = function () { setSky(skySel.value); };
+
+  var view = document.getElementById('view'), stage = document.getElementById('stage');
+  var dogEl = document.getElementById('dog'), dogImg = document.getElementById('dogImg'), dots = document.getElementById('dots'), hand = document.getElementById('hand');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 풍경 판을 화면에 맞춤(덮기, 가운데) ──
+  var S = 1, OX = 0, OY = 0;
+  function fit() {
+    var w = innerWidth, h = innerHeight;
+    S = Math.max(w / 1125, h / 2000); OX = (w - 1125 * S) / 2; OY = (h - 2000 * S) / 2;
+    stage.style.transform = 'translate(' + OX + 'px,' + OY + 'px) scale(' + S + ')';
+    placeUi();
+  }
+  // 카메라(눈높이)까지 반영한 풍경 좌표 → 화면 좌표
+  function camK() { return document.body.classList.contains('dog-on') && !reduce ? [1.22, 1.36] : [1, 1]; }
+  function toScreen(x, y) {
+    var k = camK(), ox = 1125 * .5, oy = 2000 * .74;
+    return [OX + (ox + (x - ox) * k[0]) * S, OY + (oy + (y - oy) * k[1]) * S];
+  }
+  function toScene(sx, sy) {
+    var k = camK(), ox = 1125 * .5, oy = 2000 * .74;
+    return [ox + ((sx - OX) / S - ox) / k[0], oy + ((sy - OY) / S - oy) / k[1]];
+  }
+  function placeUi() {
+    var r = dogEl.getBoundingClientRect();
+    dots.style.top = (r.top - 22) + 'px';
+    hand.style.left = (r.left + r.width * .62) + 'px'; hand.style.top = (r.top + r.height * .35) + 'px';
+  }
+  addEventListener('resize', fit);
+
+  // ── 우리 개 정면 반신상(위 84%만) ──
+  var dimg = new Image();
+  dimg.onload = function () {
+    var W = dimg.naturalWidth, H = dimg.naturalHeight, t = document.createElement('canvas'), z = t.getContext('2d'), bx = [W, H, 0, 0];
+    t.width = W; t.height = H; z.drawImage(dimg, 0, 0);
+    try { var d = z.getImageData(0, 0, W, H).data; for (var y = 0; y < H; y += 2) for (var x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 40) { if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y; } } catch (e) { bx = [0, 0, W, H]; }
+    if (bx[2] <= bx[0]) bx = [0, 0, W, H];
+    var cw = bx[2] - bx[0] + 1, ch = Math.round((bx[3] - bx[1] + 1) * .84), c = document.createElement('canvas');
+    c.width = cw; c.height = ch; c.getContext('2d').drawImage(t, bx[0], bx[1], cw, ch, 0, 0, cw, ch);
+    try { dogImg.src = c.toDataURL('image/png'); } catch (e) { dogImg.src = dogSrc; }
+    dogImg.onload = function () { placeUi(); setTimeout(function () { if (!on && !taps) hand.classList.add('on'); placeUi(); }, 900); };
+  };
+  dimg.src = dogSrc;
+
+  // ── 냄새 그리기(개 눈일 때) ──
+  // 냄새 자리(풍경 좌표): 진하기 1 = 방금 · 0.2 = 그제. 노랑 = 새 냄새, 파랑 = 오래된 냄새(개가 가르는 두 색)
+  var SPOTS = [
+    { id: 'pole', x: 380, y: 1560, r: 70, str: 1, layers: true },
+    { id: 'bench', x: 400, y: 1430, r: 46, str: .55 },
+    { id: 'bush', x: 120, y: 1470, r: 50, str: .35 },
+    { id: 'flower', x: 980, y: 1560, r: 60, str: .8 },
+    { id: 'tree', x: 470, y: 1350, r: 40, str: .45 },
+    { id: 'lamp', x: 948, y: 1395, r: 34, str: .25 },
+    { id: 'far', x: 640, y: 1300, r: 30, str: .6 }
+  ];
+  var NOTES = {
+    pole: [
+      ['큰 개 · 방금', '기분 최고!', 3, 1210],
+      ['작은 개 · 어제 저녁', '처음 온 친구래', 1, 1500],
+      ['중간 개 · 오늘 아침', '산책 두 번째래', 2, 1380]
+    ],
+    bench: [['누가 간식 먹고 감', '부스러기 냄새', 2]],
+    bush: [['고양이 · 그제', '살짝 지나갔대', 1]],
+    flower: [['꽃 냄새 아래', '강아지 둘이 쉬어 감', 3]],
+    tree: [['다람쥐', '오르락내리락 중', 2]],
+    lamp: [['어젯밤 산책 친구들', '셋이 모였었대', 1]],
+    far: [['길 끝에서', '누가 오고 있어', 2]]
+  };
+  var cv = document.getElementById('scent'), cx = cv.getContext('2d');
+  var parts = [], wisps = [];
+  function seedScent() {
+    parts = []; wisps = [];
+    SPOTS.forEach(function (s) {
+      var n = Math.round(8 + s.str * 22);
+      for (var i = 0; i < n; i++) wisps.push({ s: s, a: Math.random() * 6.28, sp: .4 + Math.random() * .8, h: 60 + Math.random() * (s.layers ? 520 : 160), w: 10 + Math.random() * 20, ph: Math.random() * 6.28 });
+    });
+  }
+  var t0 = performance.now(), sniffAt = null, ripT = 0;
+  function frame(now) {
+    var t = (now - t0) / 1000;
+    if (document.body.classList.contains('dog-on')) {
+      cx.clearRect(0, 0, 1125, 2000);
+      cx.globalCompositeOperation = 'lighter';
+      // 전봇대 냄새 층 — 위 노랑(방금) · 가운데 · 아래 파랑(오래됨)
+      var pl = SPOTS[0];
+      [[1180, 1290, 'rgba(255,214,80,', .5], [1290, 1420, 'rgba(255,236,170,', .38], [1420, 1560, 'rgba(110,150,255,', .42]].forEach(function (b, i) {
+        var a = b[3] * (.75 + .25 * Math.sin(t * 1.6 + i));
+        var g = cx.createLinearGradient(pl.x - 90, 0, pl.x + 90, 0);
+        g.addColorStop(0, b[2] + '0)'); g.addColorStop(.5, b[2] + a + ')'); g.addColorStop(1, b[2] + '0)');
+        cx.fillStyle = g; cx.fillRect(pl.x - 90, b[0], 180, b[1] - b[0]);
+      });
+      // 자리마다 고인 냄새
+      SPOTS.forEach(function (s, i) {
+        var a = (.3 + .5 * s.str) * (.8 + .2 * Math.sin(t * 2 + i));
+        var col = s.str > .5 ? '255,214,90' : '120,160,255';
+        var g = cx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.4);
+        g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        cx.fillStyle = g; cx.beginPath(); cx.ellipse(s.x, s.y, s.r * 2.4, s.r * 1.1, 0, 0, 6.28); cx.fill();
+      });
+      // 피어오르는 냄새 줄기
+      wisps.forEach(function (w) {
+        var s = w.s, k = ((t * w.sp * .25 + w.ph / 6.28) % 1);
+        var x = s.x + Math.cos(w.a) * s.r * .6 + Math.sin(t * 1.3 + w.ph + k * 5) * (18 + k * 40);
+        var y = s.y - k * w.h;
+        var a = Math.sin(k * 3.14) * (.3 + .55 * s.str);
+        var col = s.str > .5 ? (k < .5 ? '255,220,110' : '255,240,190') : '130,170,255';
+        var g = cx.createRadialGradient(x, y, 0, x, y, w.w * (1 + k));
+        g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, w.w * (1 + k), 0, 6.28); cx.fill();
+      });
+      // 코로 빨려 오는 알갱이
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var pp = parts[i]; pp.k += pp.v;
+        if (pp.k >= 1) { parts.splice(i, 1); continue; }
+        var e = pp.k * pp.k, px = pp.x + (pp.tx - pp.x) * e + Math.sin(pp.k * 9 + pp.ph) * 14 * (1 - pp.k), py = pp.y + (pp.ty - pp.y) * e;
+        cx.fillStyle = 'rgba(255,230,140,' + (.9 * (1 - pp.k)) + ')'; cx.beginPath(); cx.arc(px, py, 5 + 5 * (1 - pp.k), 0, 6.28); cx.fill();
+      }
+      // 멀리서 오는 소리(귀) — 길 끝에서 파란 물결이 가끔
+      if (!reduce) {
+        var rk = ((t - ripT) % 7) / 7;
+        if (rk < .55) {
+          var rr = 20 + rk * 520, ra = .35 * (1 - rk / .55);
+          cx.strokeStyle = 'rgba(140,175,255,' + ra + ')'; cx.lineWidth = 4;
+          for (var j = 0; j < 2; j++) { if (rr - j * 40 <= 0) continue; cx.beginPath(); cx.ellipse(640, 1290, rr - j * 40, (rr - j * 40) * .34, 0, Math.PI * 1.05, Math.PI * 1.95); if (rr - j * 40 > 0) cx.stroke(); }
+        }
+      }
+      cx.globalCompositeOperation = 'source-over';
+    }
+    requestAnimationFrame(frame);
+  }
+  seedScent(); requestAnimationFrame(frame);
+
+  function suck(sx, sy, n) {   // 풍경 좌표의 한 점에서 화면 아래 가운데(내 코)로
+    var nose = toScene(innerWidth / 2, innerHeight * 1.02);
+    for (var i = 0; i < n; i++) parts.push({ x: sx + (Math.random() - .5) * 60, y: sy + (Math.random() - .5) * 40, tx: nose[0] + (Math.random() - .5) * 60, ty: nose[1], k: -i * .06, v: .025 + Math.random() * .012, ph: Math.random() * 6 });
+  }
+  function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* 없음 */ } }
+  function kk(x, y, txt) { var k = document.createElement('div'); k.className = 'kk'; k.textContent = txt || '킁'; k.style.left = x + 'px'; k.style.top = y + 'px'; view.appendChild(k); setTimeout(function () { k.remove(); }, 800); }
+
+  // ── ② 톡톡톡 → 멍마을 ──
+  var taps = 0, tapT = 0, on = false, read = 0, cardT = 0;
+  function setDots() { Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i < taps); }); }
+  dogEl.addEventListener('click', function () {
+    if (on) return;
+    hand.classList.remove('on');
+    taps++; setDots(); clearTimeout(tapT);
+    dogEl.classList.remove('sniff'); void dogEl.offsetWidth; dogEl.classList.add('sniff');
+    var r = dogEl.getBoundingClientRect(); kk(r.left + r.width * (.35 + taps * .12), r.top + r.height * .25);
+    buzz(12);
+    if (taps >= 3) { setTimeout(enter, 260); return; }
+    tapT = setTimeout(function () { taps = 0; setDots(); }, 1400);   // 천천히 누르면 처음부터 — 개는 짧게 여러 번
+  });
+  function enter() {
+    on = true; read = 0;
+    var pu = document.getElementById('pulse'); pu.classList.remove('beat'); void pu.offsetWidth; if (!reduce) pu.classList.add('beat');
+    buzz([30, 90, 30]);
+    document.body.classList.add('dog-on');
+    // 들어오자마자 코로 한 번
+    setTimeout(function () { suck(640, 1350, 14); }, 900);
+    setTimeout(function () { hintPole(); }, 2600);
+  }
+  function hintPole() {
+    if (!on || read) return;
+    var p = toScreen(380, 1470);
+    hand.style.left = (p[0] + 6) + 'px'; hand.style.top = p[1] + 'px'; hand.classList.add('on');
+  }
+  var shown = {};
+  view.addEventListener('click', function (ev) {
+    if (!on || ev.target.closest('#card') || ev.target.closest('#bar')) return;
+    hand.classList.remove('on');
+    var sp = toScene(ev.clientX, ev.clientY), best = null, bd = 1e9;
+    SPOTS.forEach(function (s) {
+      var dx = sp[0] - s.x, dy = s.id === 'pole' ? (sp[1] < 1560 && sp[1] > 900 ? 0 : sp[1] - 1560) : sp[1] - s.y;
+      var dd = Math.sqrt(dx * dx + dy * dy); if (s.id === 'pole' && Math.abs(dx) < 110 && dy === 0) dd = 0;
+      if (dd < bd) { bd = dd; best = s; }
+    });
+    kk(ev.clientX, ev.clientY - 10);
+    buzz(10);
+    if (!best || bd > 150) { suck(sp[0], sp[1], 5); return; }
+    suck(best.x, best.y - (best.id === 'pole' ? 200 : 20), best.id === 'pole' ? 16 : 9);
+    readSpot(best);
+  });
+  function readSpot(s) {
+    var list = NOTES[s.id] || [];
+    if (s.id === 'pole') {
+      // 전봇대는 높이가 다른 두 통 — 큰 개는 높게, 작은 개는 낮게
+      var n = shown.pole || 0, pick = n % 2 === 0 ? [list[0], list[1]] : [list[2], list[1]];
+      shown.pole = n + 1;
+      pick.forEach(function (it, i) { setTimeout(function () { note(s.x, it[3], it); }, i * 650); });
+      read++;
+      clearTimeout(cardT); cardT = setTimeout(showCard, 2600);
+    } else {
+      var it = list[(shown[s.id] = (shown[s.id] || 0) + 1) % list.length] || list[0];
+      if (it) note(s.x, s.y - s.r - 10, it);
+    }
+  }
+  function note(x, y, it) {
+    var p = toScreen(x, y), d = document.createElement('div');
+    d.className = 'note';
+    var str = '<span class="str">' + [1, 2, 3].map(function (k) { return '<b' + (k > it[2] ? ' class="off"' : '') + '></b>'; }).join('') + '</span>';
+    d.innerHTML = it[0] + str + '<small>' + it[1] + '</small>';
+    d.style.left = Math.min(innerWidth - 90, Math.max(90, p[0])) + 'px'; d.style.top = p[1] + 'px';
+    view.appendChild(d);
+    setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 520); }, 4200);
+  }
+  function showCard() { if (on) document.getElementById('card').classList.add('on'); }
+  function leave() {
+    on = false; taps = 0; setDots(); clearTimeout(cardT);
+    document.getElementById('card').classList.remove('on');
+    document.body.classList.remove('dog-on');
+    Array.prototype.forEach.call(document.querySelectorAll('.note'), function (n) { n.remove(); });
+    hand.classList.remove('on');
+    setTimeout(placeUi, 1000);
+  }
+  document.getElementById('back').onclick = function (e) { e.stopPropagation(); leave(); };
+  document.getElementById('go').onclick = function (e) { e.stopPropagation(); alert('시안이라 여기서 멈춰요 — 앱에선 이 화면 그대로 산책 시간을 재기 시작해요(A안).'); };
+  document.getElementById('again').onclick = function (e) { e.stopPropagation(); leave(); shown = {}; setTimeout(function () { hand.classList.add('on'); placeUi(); }, 1100); };
+  fit();
+})();
+</script>
+</body>
+</html>
