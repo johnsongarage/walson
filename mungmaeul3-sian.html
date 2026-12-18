@@ -6,6 +6,8 @@
 <title>왈왈마을 3판 — 예고 → 산책 → 읽어 온 소식 — 시안</title>
 <!-- 3판(12/18 가르시아 "예고 → 산책 → 읽어 온 소식 — 그래 이게 맞아" → "그래"): 나가기 전엔 줄기가 흐릿하고 가로등 소식은 하나만 읽힘, 나머지 둘은 "아직 못 맡았어" 빈칸 →
      [산책 나가기] → (시안: 산책을 빨리 감기) → 우리 개가 냄새 빛을 물고 돌아옴 → 톡 = 우리 개가 읽어 온 남은 소식 + 우리 개가 남긴 한 방울 + 산책 기록 한 줄(시안은 지어낸 값).
+     12/18 가르시아 "퍼퓸 폴 기획 검토 → 그렇게 해 · 진짜 방명록처럼 — 가로등 옆 말풍선, 판대기가 올라오고 명단에 개 이름 쭉, 인스타처럼": 킁킁 뒤 첫 경험 한 번만 카피(사람에겐 가로등. 강아지에겐 동네의 방명록. — 이 휴대폰 walson_mm_seen, ?first=1·[첫 경험]으로 다시) ·
+     물결 강아지는 한 번에 한 마리 · 가로등 옆 말풍선(얼굴 + 방명록 3) → 누르면 나무 판이 올라오고 종이 명단(동그란 얼굴 테·이름·견종·때·한 줄·킁 수). 나가기 전엔 한 줄만, 둘은 흐린 ???.
      아래는 2판 설명 그대로.
      12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
      1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
@@ -71,25 +73,54 @@
   @keyframes lineIn { from { opacity: 0; transform: translate(-50%, -80%); filter: blur(4px); } to { opacity: 1; transform: translate(-50%, -100%); filter: none; } }
   @keyframes lineOut { to { opacity: 0; transform: translate(-50%, -125%); filter: blur(3px); } }
 
-  #card { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 24px); width: min(86vw, 360px); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s cubic-bezier(.3,1.2,.5,1); background: rgba(8,12,40,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,214,110,.22); border-radius: 22px; padding: 18px 18px 14px; color: #e9ebf5; }
   #card.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-  #card .row { display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: #9aa3cc; }
-  #card .row + .row { margin-top: 6px; }
-  #card .row b { font-size: 20px; font-weight: 900; color: #e9ebf5; }
-  #card .row.m b { color: #ffd760; text-shadow: 0 0 10px rgba(255,200,80,.5); }
-  #card .btns { display: flex; gap: 8px; margin-top: 14px; }
-  #card button { flex: 1; min-height: 46px; border: 0; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
-  #card .back { background: rgba(255,255,255,.1); color: #e9ebf5; }
-  #card .go { background: #ffe27a; color: #2c2018; }
 
+  /* 가로등 옆 말풍선 — 방명록이 있다는 표시(누르면 판이 올라옴) */
+  #bub { position: absolute; z-index: 6; transform: translate(-100%, -100%) scale(.4); transform-origin: 100% 100%; opacity: 0; pointer-events: none; transition: opacity .35s, transform .45s cubic-bezier(.3,1.7,.5,1); }
+  #bub.on { opacity: 1; transform: translate(-100%, -100%); pointer-events: auto; cursor: pointer; }
+  #bub .in { position: relative; display: flex; align-items: center; gap: 7px; padding: 8px 13px 8px 9px; border-radius: 16px; background: #fbf4e3; color: #2c2018; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #2c2018, 0 0 22px 6px rgba(255,196,70,.45); }
+  #bub .in::after { content: ''; position: absolute; right: -9px; bottom: 9px; border: 7px solid transparent; border-left: 10px solid #2c2018; }
+  #bub .in::before { content: ''; position: absolute; right: -5px; bottom: 11px; border: 5px solid transparent; border-left: 7px solid #fbf4e3; z-index: 1; }
+  #bub .fs { display: flex; } #bub .fs img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; background: #fff; box-shadow: 0 0 0 2px #fbf4e3; margin-left: -8px; } #bub .fs img:first-child { margin-left: 0; }
+  #bub b { color: #c0661a; }
+  #bub.on .in { animation: bob 2.4s ease-in-out .5s infinite; }
+  @keyframes bob { 0%,100% { transform: none; } 50% { transform: translateY(-4px); } }
+  /* 판대기 — 아래에서 올라오는 나무 판 + 종이 명단 */
+  #board { position: absolute; left: 50%; bottom: 0; width: min(94vw, 400px); z-index: 8; transform: translate(-50%, 110%); transition: transform .7s cubic-bezier(.25,1.25,.45,1); padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: linear-gradient(180deg, #b97f45, #9a6534); box-shadow: 0 -10px 40px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,220,170,.5); }
+  #board.on { transform: translate(-50%, 0); }
+  #board::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(178deg, rgba(60,30,0,0) 0 9px, rgba(60,30,0,.12) 9px 10px, rgba(60,30,0,0) 10px 23px); }
+  #board .nail { position: absolute; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #eee, #777); } #board .nail.l { left: 12px; } #board .nail.r { right: 12px; }
+  #board .ttl { position: relative; text-align: center; color: #fff3dc; font-size: 18px; font-weight: 900; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(60,30,0,.6); }
+  #board .ttl small { display: block; font-size: 13px; font-weight: 700; opacity: .85; }
+  #board .paper { position: relative; margin-top: 10px; background: #fbf4e3; border-radius: 14px; padding: 4px 12px; max-height: 46vh; overflow: auto; box-shadow: 0 2px 0 rgba(60,30,0,.35); }
+  .gb { display: flex; align-items: center; gap: 11px; padding: 10px 0; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
+  .gb.in { opacity: 1; transform: none; } .gb + .gb { border-top: 1px dashed rgba(44,32,24,.18); }
+  .gb .av { flex: none; width: 46px; height: 46px; border-radius: 50%; padding: 2.5px; background: conic-gradient(#ffcf4a, #ff8a3d, #f25c7a, #ffcf4a); }
+  .gb .av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: #fff; border: 2px solid #fbf4e3; box-sizing: border-box; }
+  .gb.read .av { background: #d6ccb8; }
+  .gb .tx { flex: 1; min-width: 0; }
+  .gb .nm { font-size: 15px; font-weight: 900; color: #2c2018; } .gb .nm span { font-size: 13px; font-weight: 600; color: #8a7a64; margin-left: 4px; }
+  .gb .mg { font-size: 15px; color: #3e3022; margin-top: 2px; line-height: 1.35; }
+  .gb .rx { flex: none; display: flex; flex-direction: column; align-items: center; font-size: 12px; color: #8a7a64; font-weight: 700; }
+  .gb .rx i { font-style: normal; font-size: 18px; line-height: 1; }
+  .gb.me .nm::after { content: '내 흔적'; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffe27a; font-size: 12px; font-weight: 800; color: #2c2018; vertical-align: 2px; }
+  .gb.fog .av img { filter: blur(5px) grayscale(.6); } .gb.fog .nm, .gb.fog .mg { color: #a89a86; } .gb.fog .mg { filter: blur(.6px); }
+  #board .foot { position: relative; margin-top: 10px; color: #fff3dc; font-size: 15px; text-align: center; line-height: 1.45; }
+  #board .foot b { color: #ffe27a; }
+  #board .btns { position: relative; display: flex; gap: 8px; margin-top: 10px; }
+  #board button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  #board .back { background: rgba(255,243,220,.22); color: #fff3dc; } #board .go { background: #ffe27a; color: #2c2018; box-shadow: 0 3px 0 #b8892a; }
+  /* 첫 경험 한 번 — 카피 */
+  #copy { position: absolute; left: 0; right: 0; top: 17%; z-index: 7; text-align: center; color: #e9ebf5; font-size: 22px; font-weight: 700; line-height: 1.5; pointer-events: none; opacity: 0; transition: opacity 1s; text-shadow: 0 0 12px rgba(5,8,30,.9); }
+  #copy b { display: block; font-size: 28px; font-weight: 900; color: #ffe7a3; text-shadow: 0 0 14px rgba(255,190,70,.6), 0 0 3px rgba(60,40,0,.9); }
+  #copy.on { opacity: 1; }
+  #copy .l2 { opacity: 0; transition: opacity 1s .9s; } #copy.on .l2 { opacity: 1; }
   /* 아직 못 맡은 소식 */
   .line.dim { color: #b9c2e6; text-shadow: 0 0 6px rgba(120,140,220,.6); font-weight: 700; }
   .line.below { transform: translate(-50%, 0); animation-name: lineInB; }
   .line.below.out { animation-name: lineOutB; }
   @keyframes lineInB { from { opacity: 0; transform: translate(-50%, 16px); filter: blur(4px); } to { opacity: 1; transform: translate(-50%, 0); filter: none; } }
   @keyframes lineOutB { to { opacity: 0; transform: translate(-50%, -20px); filter: blur(3px); } }
-  #card .note2 { margin-top: 10px; font-size: 14px; color: #c9cde6; line-height: 1.45; }
-  #card .note2 b { color: #ffd760; }
   /* 우리 개가 물고 온 냄새 빛 */
   #dog .carry { position: absolute; left: 50%; top: 52%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle, #fff6cf 0%, #ffd65a 40%, rgba(255,190,60,0) 72%); box-shadow: 0 0 22px 8px rgba(255,196,70,.55); opacity: 0; transform: scale(.4); transition: opacity .5s, transform .5s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
   #dog.carrying .carry { opacity: 1; transform: none; animation: carry 1.8s ease-in-out .5s infinite; }
@@ -136,14 +167,17 @@
   <div id="dog" aria-label="우리 개 — 세 번 톡톡톡 누르면 냄새로 보는 거리"><img id="dogImg" alt=""><span class="carry"></span></div>
   <div id="dots"><i></i><i></i><i></i></div>
   <div id="hand"><span class="ring"></span><svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg></div>
-  <div id="card" role="dialog">
-    <div class="row"><span>사람에겐</span><b>가로등</b></div>
-    <div class="row m"><span>왈왈마을에선</span><b>동네 게시판</b></div>
-    <div class="note2" id="note2"></div>
+  <div id="copy">사람에겐 가로등.<b class="l2">강아지에겐 동네의 방명록.</b></div>
+  <div id="bub" role="button" aria-label="가로등 방명록 보기"><div class="in"><span class="fs" id="bubFs"></span><span id="bubT">방명록</span></div></div>
+  <div id="board" role="dialog" aria-label="가로등 방명록">
+    <i class="nail l"></i><i class="nail r"></i>
+    <div class="ttl">가로등 방명록<small id="gbSub">오늘 다녀간 친구들</small></div>
+    <div class="paper" id="gbList"></div>
+    <div class="foot" id="note2"></div>
     <div class="btns"><button class="back" id="back">사람 눈으로</button><button class="go" id="go">산책 나가기</button></div>
   </div>
   <div id="walk"><div class="s">산책 중</div><div class="t" id="walkT">0:00</div><div class="s" id="walkS">(시안이라 빨리 감아요)</div><button id="walkDone">다녀왔어요</button></div>
-  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button></div>
+  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
 </div>
 <script>
 (function () {
@@ -380,15 +414,9 @@
       if (readAt) {
         var re = (now - readAt) / 1000;
         if (phase === 'before') {
-          drawGhost(BIG, 820, LAMP.base + 4, re - .2, t);
-          [[640, 1450], [730, 1520]].forEach(function (u, i) {   // 아직 못 맡은 두 소식 — 모양 없이 흐린 빛
-            var a = Math.min(1, Math.max(0, re - .9 - i * .5)) * (re < 5.6 ? 1 : Math.max(0, 1 - (re - 5.6)));
-            dot(MIST, u[0], u[1], 50 + 6 * Math.sin(t * 2 + i), .45 * a);
-          });
+          drawGhost(BIG, 780, LAMP.base + 4, re - .2, t);   // 한 번에 한 마리만(유령처럼 보이지 않게 잠깐)
         } else {
-          drawGhost(dog, 880, LAMP.base + 18, re - .2, t);
-          drawGhost(THIRD, 650, 1440, re - 1.6, t);
-          drawGhost(SMALL, 760, 1510, re - 3.0, t);
+          drawGhost(THIRD, 760, LAMP.base + 10, re - .2, t);
         }
       }
       // 코로 빨려 오는 알갱이
@@ -400,6 +428,8 @@
         dot(GLOW, px, py, 10 + 10 * (1 - pq.k), .9 * (1 - pq.k));
       }
     }
+    if (bubOn) { var bp = toScreen(LAMP.x - 34, 1235); bub.style.left = bp[0] + 'px'; bub.style.top = bp[1] + 'px'; }
+    if (on && el > 0 && !bubOn && !readAt && el > bubAt) showBub();
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     requestAnimationFrame(frame);
   }
@@ -542,15 +572,41 @@
     buzz(24);
     document.body.classList.add('dog-on');
     dogEl.classList.remove('carrying');
-    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(); } }, 2600); return; }   // 물고 온 소식을 우리 개가 바로 풀어 놓음
-    hintT = setTimeout(function () {
-      if (!on || readAt) return;
-      var p = toScreen(LAMP.x, 1300);
-      hand.style.left = (p[0] - 50) + 'px'; hand.style.top = p[1] + 'px'; hand.classList.add('one', 'on');
-    }, 3800);
+    // 첫 경험만 전체(카피 한 줄), 그다음은 짧게 — 말풍선이 바로
+    var first = phase === 'before' && !seen();
+    bubAt = phase === 'after' ? 3.6 : first ? 7.6 : 3.8;
+    if (first && !reduce) { copyT = setTimeout(function () { if (on) copy.classList.add('on'); }, 3600); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 8000); }
+    else if (first) { copy.classList.add('on'); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 4000); }
+    if (phase === 'before') try { localStorage.setItem('walson_mm_seen', '1'); } catch (e) { /* 없음 */ }
+    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(); } }, 4800); return; }   // 물고 온 소식을 우리 개가 바로 풀어 놓음
   }
+  // ── 가로등 옆 말풍선 → 판대기(방명록) ──
+  var bub = document.getElementById('bub'), copy = document.getElementById('copy'), board = document.getElementById('board'), bubOn = false, bubAt = 99, copyT = 0, copyT2 = 0;
+  function seen() { if (/[?&]first=1/.test(q)) return false; try { return localStorage.getItem('walson_mm_seen') === '1'; } catch (e) { return false; } }
+  var KO = { golden: '골든', husky: '허스키', shiba: '시바', jindo: '진돗개', chihuahua: '치와와', pom: '포메' };
+  function rowsOf(ph) {   // 시안 — 지어낸 단골(소식 문장표의 햇살·모모·콩)
+    var me = { id: dog, n: NAME || '우리 개', b: '', t: '방금', m: '나도 한 방울 남겼어', k: 0, me: 1 };
+    var sun = { id: BIG, n: '햇살', b: KO[BIG], t: ph === 'before' ? '방금' : '아까', m: '기분 최고! 꼬리가 하늘까지', k: 12 };
+    var momo = { id: THIRD, n: '모모', b: KO[THIRD], t: '오늘 낮', m: '비 냄새 좋았대. 웅덩이는 피해 감', k: 7 };
+    var kong = { id: SMALL, n: '콩', b: KO[SMALL], t: '어제 저녁', m: '처음 와 봤대. 여기 냄새 다 새롭대', k: 3 };
+    if (ph === 'before') return [sun, { id: THIRD, n: '???', b: '', t: '', m: '아직 못 맡았어', fog: 1 }, { id: SMALL, n: '???', b: '', t: '', m: '아직 못 맡았어', fog: 1 }];
+    sun.read = 1; return [me, momo, kong, sun];
+  }
+  function showBub() {
+    bubOn = true;
+    var rs = rowsOf(phase).filter(function (r) { return !r.fog; }).slice(0, 3);
+    document.getElementById('bubFs').innerHTML = rs.map(function (r) { return '<img src="' + srcOf(r.id) + '" alt="">'; }).join('');
+    document.getElementById('bubT').innerHTML = phase === 'before' ? '방명록 <b>3</b>' : '새 소식 <b>3</b>';
+    bub.classList.add('on'); buzz(10);
+    if (phase === 'before') hintT = setTimeout(function () {
+      if (!on || readAt) return;
+      var r = bub.getBoundingClientRect();
+      hand.style.left = (r.left + r.width * .45) + 'px'; hand.style.top = (r.top + r.height * .55) + 'px'; hand.classList.add('one', 'on');
+    }, 2200);
+  }
+  bub.addEventListener('click', function (e) { e.stopPropagation(); hand.classList.remove('on'); suck(LAMP.x, 1340, 16); readLamp(); });
   view.addEventListener('click', function (ev) {
-    if (!on || ev.target.closest('#card') || ev.target.closest('#bar')) return;
+    if (!on || ev.target.closest('#board') || ev.target.closest('#bub') || ev.target.closest('#bar')) return;
     if ((performance.now() - onAt) < 1200) return;
     hand.classList.remove('on');
     var sp = toScene(ev.clientX, ev.clientY), best = null, bd = 1e9;
@@ -571,36 +627,31 @@
   function readLamp() {
     if (readAt) return;
     readAt = performance.now();
-    if (phase === 'before') {
-      setTimeout(function () { line(820, LAMP.base - 232, '큰 개 · 방금', '기분 최고!'); }, 900);
-      setTimeout(function () { line(640, 1450 - 62, '???', '아직 못 맡았어', 3400, 'dim'); }, 1500);
-      setTimeout(function () { line(730, 1520 + 40, '???', '아직 못 맡았어', 3000, 'dim below'); }, 2000);
-      setCard('before');
-    } else {
-      setTimeout(function () { line(880, LAMP.base - 168, (NAME || '우리 개') + ' · 방금', '나도 한 방울 남겼어', 3000); }, 800);
-      setTimeout(function () { line(650, 1440 - 150, '시바 · 오늘 낮', '비 냄새 좋았대', 3000); }, 2200);
-      setTimeout(function () { line(760, 1520, '작은 개 · 어제 저녁', '처음 온 친구래', 3000, 'below'); }, 3600);
-      setCard('after');
-    }
-    clearTimeout(cardT); cardT = setTimeout(function () { if (on) document.getElementById('card').classList.add('on'); }, phase === 'before' ? 4200 : 6400);
+    bub.classList.remove('on'); bubOn = false; copy.classList.remove('on');
+    fillBoard(phase);
+    clearTimeout(cardT); cardT = setTimeout(function () {
+      if (!on) return;
+      board.classList.add('on');
+      Array.prototype.forEach.call(document.querySelectorAll('.gb'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, 450 + i * 320); });
+    }, 1400);
   }
-  function setCard(ph) {
-    var c = document.getElementById('card'), n2 = document.getElementById('note2');
-    if (ph === 'before') {
-      c.querySelector('.row b').textContent = '가로등'; c.querySelector('.row.m b').textContent = '동네 게시판';
-      n2.innerHTML = '남은 소식 <b>2개</b>는 ' + ga(NAME) + ' 맡아 올게';
-      document.getElementById('go').textContent = '산책 나가기'; document.getElementById('go').style.display = '';
-    } else {
-      c.querySelector('.row b').textContent = '32분 산책'; c.querySelector('.row.m b').textContent = '소식 3개';
-      n2.innerHTML = '가로등 앞에서 <b>4분</b> 머물렀어 — 꼼꼼히 읽느라';
-      document.getElementById('go').style.display = 'none';
-    }
+  function fillBoard(ph) {
+    var rs = rowsOf(ph);
+    document.getElementById('gbSub').textContent = ph === 'before' ? '오늘 다녀간 친구들' : NAME ? ga(NAME) + ' 맡아 온 소식' : '우리 개가 맡아 온 소식';
+    document.getElementById('gbList').innerHTML = rs.map(function (r) {
+      return '<div class="gb' + (r.fog ? ' fog' : '') + (r.read ? ' read' : '') + (r.me ? ' me' : '') + '"><span class="av"><img src="' + srcOf(r.id) + '" alt=""></span>' +
+        '<span class="tx"><div class="nm">' + r.n + (r.b || r.t ? '<span>' + [r.b, r.t].filter(Boolean).join(' · ') + '</span>' : '') + '</div><div class="mg">' + r.m + '</div></span>' +
+        (r.k ? '<span class="rx"><i>킁</i>' + r.k + '</span>' : '') + '</div>';
+    }).join('');
+    var n2 = document.getElementById('note2'), go = document.getElementById('go');
+    if (ph === 'before') { n2.innerHTML = '남은 소식 <b>2개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
+    else { n2.innerHTML = '32분 산책 · 가로등 앞에서 <b>4분</b> — 꼼꼼히 읽느라'; go.style.display = 'none'; }
   }
   function leave(quiet) {
     camGo(0, 1100);
     sdog.style.opacity = 0; sdLast = '';
     on = false; offAt = performance.now(); taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
-    document.getElementById('card').classList.remove('on');
+    board.classList.remove('on'); bub.classList.remove('on'); bubOn = false; copy.classList.remove('on'); clearTimeout(copyT); clearTimeout(copyT2);
     document.body.classList.remove('dog-on');
     Array.prototype.forEach.call(document.querySelectorAll('.line'), function (n) { n.remove(); });
     parts = []; hand.classList.remove('on');
@@ -625,7 +676,7 @@
     setTimeout(function () { var r = dogEl.getBoundingClientRect(); hand.style.left = (r.left + r.width * .6) + 'px'; hand.style.top = (r.top + r.height * .42) + 'px'; hand.classList.add('one', 'on'); }, 1400);
   };
   document.getElementById('again').onclick = function (e) { e.stopPropagation(); phase = 'before'; dogEl.classList.remove('carrying'); walkEl.classList.remove('on'); leave(); setTimeout(function () { hand.classList.remove('one'); hand.classList.add('on'); placeUi(); }, 1100); };
-  setCard('before');
+  document.getElementById('fresh').onclick = function (e) { e.stopPropagation(); try { localStorage.removeItem('walson_mm_seen'); } catch (x) { /* 없음 */ } document.getElementById('again').click(); };
   fit();
 })();
 </script>
