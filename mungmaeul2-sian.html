@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>멍마을 들어가기 2판 — 어둡게, 냄새만 — 시안</title>
-<!-- 12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘".
-     1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣으로 눌러 두고(같은 거리인 게 보이게 — 완전히 검게 하지 않음),
-     냄새만 따뜻한 노랑 줄기로 — 줄기가 가로등(게시판)으로 모임. 가로등 톡 = 냄새가 뭉쳐 큰 개·작은 개 실루엣(지어낸 이웃) + 짧은 한 줄.
-     그림을 키우지 않음(화질), 필터로 탁하게 하지 않음. 저장·전송 없음. 시험: ?dog=견종 · ?sky=day|dusk|night -->
+<!-- 12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
+     1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
+     다듬은 것: ① 냄새 줄기 — 가까울수록 굵게(원근) · 가로등 쪽이 새 냄새(진함), 출발 쪽은 오래돼 흐리고 끊김 · 가는 실 셋이 꼬이듯 · 옆으로 냄새 조각이 피어오름
+     ② 어둠 깊이 — 위·가장자리 더 어둡게, 지평선 안개, 냄새가 둘레 땅과 기둥을 물들임, 떠다니는 먼지 ③ 번지는 경계를 부드럽게 + 경계에 노란 알갱이
+     ④ 개 실루엣 — 윤곽 알갱이 + 속은 성긴 알갱이, 밑동에서 모여들어 모양이 되고 위로 흩어짐 ⑤ 사람 눈 — 이모지 손 대신 앱 손가락 · 점 대신 머리 위 냄새 세 알 · '킁' 글자 대신 코끝 숨결.
+     게시판은 그림에 원래 있는 가로등. 이웃 개는 지어낸 것. 저장·전송 없음. 시험: ?dog=견종 · ?sky=day|dusk|night -->
 <script src="store.js?v=4"></script>
 <script src="azit-room.js?v=104"></script>
 <style>
@@ -19,9 +21,8 @@
   #cam.inhale { animation: inhale 1.3s ease-in-out; }
   @keyframes inhale { 0% { transform: none; } 45% { transform: scale(1.035); } 100% { transform: none; } }
   #cam img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* 개 코로 보는 거리 — 남색 두 톤. 내 코(화면 아래 가운데)에서 번져 나감 */
-  #night { position: absolute; inset: 0; clip-path: circle(0% at 50% 100%); -webkit-clip-path: circle(0% at 50% 100%); transition: clip-path 1.6s cubic-bezier(.45,0,.2,1), -webkit-clip-path 1.6s cubic-bezier(.45,0,.2,1); }
-  .dog-on #night { clip-path: circle(130% at 50% 100%); -webkit-clip-path: circle(130% at 50% 100%); }
+  /* 개 코로 보는 거리 — 남색 두 톤. 내 코(화면 아래 가운데)에서 부드럽게 번짐(마스크는 JS가 그림마다) */
+  #night { position: absolute; inset: 0; visibility: hidden; }
   #night img { filter: url(#duo); }
   #scent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -34,19 +35,33 @@
   .dog-on #dog { transform: translate(-50%, 130%); opacity: 0; pointer-events: none; }
   @keyframes breathe { 0%,100% { transform: none; } 50% { transform: scale(1.012, .99); } }
   @keyframes sniff { 0% { transform: scale(1); } 40% { transform: scale(1.03, .975) translateY(2px); } 100% { transform: none; } }
-  .kk { position: absolute; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 rgba(44,32,24,.6), 0 0 10px rgba(44,32,24,.4); pointer-events: none; z-index: 4; animation: kk .7s ease-out forwards; }
-  .dog-on .kk { color: #ffe08a; text-shadow: 0 0 10px rgba(255,200,80,.7); }
-  @keyframes kk { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
-  #dots { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; z-index: 4; pointer-events: none; transition: opacity .3s; }
-  #dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.45); box-shadow: 0 0 0 1.5px rgba(44,32,24,.35); transition: background .15s, transform .15s; }
-  #dots i.on { background: #f2b52f; transform: scale(1.25); }
+  /* 코끝 숨결 — [산책] 탭 킁킁 선과 같은 모양 */
+  .huff { position: absolute; width: 30px; height: 30px; pointer-events: none; z-index: 4; animation: huff .55s ease-out forwards; }
+  .huff path { fill: none; stroke: #fffaf0; stroke-width: 3; stroke-linecap: round; } .huff { filter: drop-shadow(0 0 1.5px rgba(44,32,24,.9)) drop-shadow(0 0 4px rgba(44,32,24,.4)); }
+  @keyframes huff { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+  /* 머리 위 냄새 세 알 — 누를 때마다 하나씩 켜짐 */
+  #dots { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4; pointer-events: none; transition: opacity .3s; }
+  #dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,250,235,.7); box-shadow: 0 0 0 1.5px rgba(44,32,24,.28); transition: background .2s, box-shadow .2s, transform .2s; }
+  #dots i:nth-child(2) { transform: translateY(-6px); }
+  #dots i.on { background: #ffd65a; box-shadow: 0 0 0 1.5px rgba(120,70,0,.45), 0 0 10px 4px rgba(255,190,60,.85); }
+  #dots i:nth-child(2).on { transform: translateY(-6px) scale(1.15); }
   .dog-on #dots { opacity: 0; }
-  #hand { position: absolute; z-index: 5; font-size: 34px; pointer-events: none; opacity: 0; transition: opacity .3s; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
-  #hand.on { opacity: 1; animation: tap3 1.6s ease-in-out infinite; }
-  @keyframes tap3 { 0%,100% { transform: translate(0,0); } 10%,30%,50% { transform: translate(0,8px) scale(.92); } 20%,40% { transform: translate(0,0); } }
+  /* 손가락 — hint-hand.js와 같은 그림 */
+  #hand { position: absolute; z-index: 5; width: 34px; height: 42px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #hand.on { opacity: 1; }
+  #hand svg { position: absolute; inset: 0; width: 34px; height: 42px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  #hand .ring { position: absolute; left: 3px; top: -12px; width: 24px; height: 24px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.95); box-shadow: 0 0 0 1.5px rgba(58,46,46,.45); opacity: 0; }
+  #hand.on svg { animation: press .5s ease-in-out infinite; }
+  #hand.on .ring { animation: ring .5s ease-out infinite; }
+  #hand.one.on svg { animation-duration: 1.5s; } #hand.one.on .ring { animation-duration: 1.5s; }
+  @keyframes press { 0%,100% { transform: translateY(0) scale(1); } 35% { transform: translateY(3px) scale(.94); } 55% { transform: none; } }
+  @keyframes ring { 0%,30% { opacity: 0; transform: scale(.5); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+  /* 멍마을에서 누른 자리 — 작은 노란 물결 */
+  .tapr { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid rgba(255,224,138,.9); box-shadow: 0 0 10px rgba(255,196,70,.6); pointer-events: none; z-index: 4; animation: tapr .6s ease-out forwards; }
+  @keyframes tapr { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.4); } }
 
   /* 냄새 한 줄 — 상자 없이, 세계 안에 쓴 것처럼 */
-  .line { position: absolute; z-index: 6; transform: translate(-50%, -100%); color: #ffe7a3; font-size: 15px; font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; text-shadow: 0 0 8px rgba(255,190,70,.75), 0 0 2px rgba(60,40,0,.8); pointer-events: none; animation: lineIn .9s ease-out both; }
+  .line { position: absolute; z-index: 6; transform: translate(-50%, -100%); color: #ffe7a3; font-size: 15px; font-weight: 800; line-height: 1.35; letter-spacing: .01em; text-align: center; white-space: nowrap; text-shadow: 0 0 8px rgba(255,190,70,.75), 0 0 2px rgba(60,40,0,.8); pointer-events: none; animation: lineIn .9s ease-out both; }
   .line small { display: block; font-size: 13px; font-weight: 700; color: #f6dfa8; opacity: .85; }
   .line.out { animation: lineOut .8s ease-in forwards; }
   @keyframes lineIn { from { opacity: 0; transform: translate(-50%, -80%); filter: blur(4px); } to { opacity: 1; transform: translate(-50%, -100%); filter: none; } }
@@ -66,7 +81,7 @@
   #bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 6px; z-index: 10; align-items: center; font-size: 13px; }
   #bar a, #bar button, #bar select { min-height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
   #bar .sp { flex: 1; }
-  @media (prefers-reduced-motion: reduce) { #night { transition: none; } #cam.inhale { animation: none; } #dog img, #hand.on { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #cam.inhale { animation: none; } #dog img, #hand.on svg, #hand.on .ring { animation: none; } }
   /* 넓은 화면(PC): 풍경은 가운데 9:16 기둥, 양옆은 같은 그림을 흐리게 */
   #side { position: absolute; inset: -40px; display: none; background-size: cover; background-position: center 70%; filter: blur(26px) brightness(.85); transition: filter 1.2s; }
   .dog-on #side { filter: blur(26px) brightness(.22) saturate(.3); }
@@ -94,9 +109,9 @@
     </div>
   </div>
   <div id="panel">산책 나가기</div>
-  <div id="dog" aria-label="우리 개"><img id="dogImg" alt=""></div>
+  <div id="dog" aria-label="우리 개 — 세 번 톡톡톡 누르면 냄새로 보는 거리"><img id="dogImg" alt=""></div>
   <div id="dots"><i></i><i></i><i></i></div>
-  <div id="hand">👆</div>
+  <div id="hand"><span class="ring"></span><svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg></div>
   <div id="card" role="dialog">
     <div class="row"><span>사람에겐</span><b>가로등</b></div>
     <div class="row m"><span>멍마을에선</span><b>동네 게시판</b></div>
@@ -112,8 +127,7 @@
   if (!dog) { try { var p = window.WalsonStore && WalsonStore.profile(); dog = p && p.breed && window.WalsonAzit && WalsonAzit.dogFromBreed(p.breed); } catch (e) { dog = null; } }
   dog = dog || 'beagle';
   function srcOf(id) { return (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; }
-  // 지어낸 이웃 — 우리 개와 다른 견종으로
-  var BIG = dog === 'golden' ? 'husky' : 'golden', SMALL = dog === 'chihuahua' ? 'pom' : 'chihuahua';
+  var BIG = dog === 'golden' ? 'husky' : 'golden', SMALL = dog === 'chihuahua' ? 'pom' : 'chihuahua';   // 지어낸 이웃 — 우리 개와 다른 견종
 
   function skyNow() { var h = new Date().getHours(); return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night'; }
   var skySel = document.getElementById('skySel');
@@ -121,15 +135,15 @@
   setSky((q.match(/[?&]sky=(day|dusk|night)/) || [])[1] || skyNow());
   skySel.onchange = function () { setSky(skySel.value); };
 
-  var view = document.getElementById('view'), stage = document.getElementById('stage'), cam = document.getElementById('cam');
+  var view = document.getElementById('view'), stage = document.getElementById('stage'), cam = document.getElementById('cam'), night = document.getElementById('night');
   var dogEl = document.getElementById('dog'), dogImg = document.getElementById('dogImg'), dots = document.getElementById('dots'), hand = document.getElementById('hand');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var S = 1, OX = 0, OY = 0;
   function fit() {
     var w = innerWidth, h = innerHeight;
-    S = w / h > 1125 / 2000 ? h / 2000 : Math.max(w / 1125, h / 2000);
     // 넓은 화면(PC)은 세로에 맞춘 가운데 기둥 — 위아래가 잘리지 않게
+    S = w / h > 1125 / 2000 ? h / 2000 : Math.max(w / 1125, h / 2000);
     OX = (w - 1125 * S) / 2; OY = (h - 2000 * S) / 2;
     stage.style.transform = 'translate(' + OX + 'px,' + OY + 'px) scale(' + S + ')';
     placeUi();
@@ -138,8 +152,8 @@
   function toScene(sx, sy) { return [(sx - OX) / S, (sy - OY) / S]; }
   function placeUi() {
     var r = dogEl.getBoundingClientRect();
-    dots.style.top = (r.top - 22) + 'px';
-    if (!on) { hand.style.left = (r.left + r.width * .62) + 'px'; hand.style.top = (r.top + r.height * .35) + 'px'; }
+    dots.style.top = (r.top - 10) + 'px';
+    if (!on) { hand.style.left = (r.left + r.width * .6) + 'px'; hand.style.top = (r.top + r.height * .42) + 'px'; }
   }
   addEventListener('resize', fit);
 
@@ -158,27 +172,49 @@
   }
   trimmed(srcOf(dog), .84, function (c) {
     try { dogImg.src = c.toDataURL('image/png'); } catch (e) { dogImg.src = srcOf(dog); }
-    dogImg.onload = function () { placeUi(); setTimeout(function () { if (!on && !taps) hand.classList.add('on'); placeUi(); }, 900); };
+    dogImg.onload = function () { placeUi(); setTimeout(function () { if (!on && !taps) { hand.classList.remove('one'); hand.classList.add('on'); } placeUi(); }, 900); };
   });
-  // 냄새 실루엣 — 견종 그림을 따뜻한 빛 한 색으로
+
+  // ── 빛 알갱이 그림(미리 한 장씩 — 그릴 때 그림자 효과를 안 써서 휴대폰에서 가볍게) ──
+  function sprite(r, stops) {
+    var c = document.createElement('canvas'); c.width = c.height = r * 2;
+    var z = c.getContext('2d'), g = z.createRadialGradient(r, r, 0, r, r, r);
+    stops.forEach(function (s) { g.addColorStop(s[0], s[1]); });
+    z.fillStyle = g; z.fillRect(0, 0, r * 2, r * 2); return c;
+  }
+  var GLOW = sprite(64, [[0, 'rgba(255,244,205,1)'], [.18, 'rgba(255,226,140,.85)'], [.5, 'rgba(255,190,70,.25)'], [1, 'rgba(255,170,50,0)']]);
+  var SOFT = sprite(64, [[0, 'rgba(255,214,110,.55)'], [1, 'rgba(255,190,70,0)']]);
+  var MIST = sprite(64, [[0, 'rgba(190,205,255,.5)'], [1, 'rgba(190,205,255,0)']]);
+  function dot(img, x, y, r, a) { if (a <= 0) return; cx.globalAlpha = Math.min(1, a); cx.drawImage(img, x - r, y - r, r * 2, r * 2); }
+
+  // ── 냄새 실루엣 — 윤곽 알갱이 + 속은 성긴 알갱이(목표 자리) ──
   var ghosts = {};
-  function ghostOf(id, cb) {
+  function ghostOf(id, h) {
     trimmed(srcOf(id), 1, function (c) {
-      var g = document.createElement('canvas'), z = g.getContext('2d'); g.width = c.width; g.height = c.height;
-      z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#ffd36b'; z.fillRect(0, 0, g.width, g.height);
-      ghosts[id] = g; cb && cb();
+      var W = Math.round(h * c.width / c.height), H = h, m = document.createElement('canvas'), z = m.getContext('2d');
+      m.width = W; m.height = H; z.drawImage(c, 0, 0, W, H);
+      var d; try { d = z.getImageData(0, 0, W, H).data; } catch (e) { return; }
+      function A(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3]; }
+      var edge = [], fill = [], st = 3;
+      for (var y = 0; y < H; y += st) for (var x = 0; x < W; x += st) {
+        if (A(x, y) < 120) continue;
+        if (A(x - st, y) < 120 || A(x + st, y) < 120 || A(x, y - st) < 120 || A(x, y + st) < 120) edge.push([x, y]);
+        else if (Math.random() < .14) fill.push([x, y]);
+      }
+      ghosts[id] = { W: W, H: H, pts: edge.map(function (p) { return { x: p[0], y: p[1], e: 1, ph: Math.random() * 6.28, dl: Math.random() * .5 }; })
+        .concat(fill.map(function (p) { return { x: p[0], y: p[1], e: 0, ph: Math.random() * 6.28, dl: Math.random() * .7 }; })) };
     });
   }
-  ghostOf(BIG); ghostOf(SMALL);
+  ghostOf(BIG, 220); ghostOf(SMALL, 112);
 
-  // ── 냄새 줄기(풍경 좌표) — 모두 가로등 밑동으로 모임 ──
+  // ── 냄새 줄기(풍경 좌표) — 모두 가로등 밑동으로 모임. 처음 점이 출발(오래됨), 끝이 가로등(방금) ──
   var LAMP = { x: 955, top: 1060, base: 1402 };
   var TRAILS = [
-    { pts: [[560, 2000], [600, 1820], [700, 1640], [840, 1500], [948, 1410]], str: 1 },          // 내 발밑에서
+    { pts: [[560, 2010], [600, 1820], [700, 1640], [840, 1500], [948, 1410]], str: 1 },          // 내 발밑에서
     { pts: [[640, 1300], [720, 1320], [830, 1360], [940, 1400]], str: .75 },                      // 길 끝에서
     { pts: [[390, 1452], [520, 1470], [700, 1452], [860, 1424], [944, 1406]], str: .6 },          // 벤치 쪽에서
-    { pts: [[1040, 1640], [1010, 1540], [975, 1460], [960, 1412]], str: .85 },                    // 꽃밭 쪽에서
-    { pts: [[120, 1490], [230, 1520], [330, 1540]], str: .3, lone: 1 }                            // 혼자 끊긴 오래된 냄새
+    { pts: [[1040, 1650], [1010, 1540], [975, 1460], [960, 1412]], str: .85 },                    // 꽃밭 쪽에서
+    { pts: [[110, 1488], [230, 1520], [330, 1540]], str: .35, lone: 1 }                           // 혼자 끊긴 오래된 냄새
   ];
   function sample(pts, n) {   // 점 사이를 부드럽게(catmull-rom)
     var out = [];
@@ -193,7 +229,14 @@
     out.push(pts[pts.length - 1]);
     return out;
   }
-  TRAILS.forEach(function (tr, i) { tr.s = sample(tr.pts, 40); tr.delay = i * .22; });
+  function persp(y) { return Math.max(.42, Math.min(1.5, .42 + (y - 1290) / 700 * 1.08)); }   // 지평선 가까이 작게, 화면 아래 크게
+  TRAILS.forEach(function (tr, i) {
+    tr.s = sample(tr.pts, 30); tr.delay = i * .22;
+    // 각 점의 옆 방향(실을 비켜 놓을 쪽)
+    tr.nrm = tr.s.map(function (p, j) { var a = tr.s[Math.max(0, j - 1)], b = tr.s[Math.min(tr.s.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
+    tr.gap = tr.s.map(function (p, j) { return Math.sin(j * 1.9 + i * 3) + Math.sin(j * .7 + i) > 1.05; });   // 오래된 쪽에서 끊길 자리
+    tr.puffs = [];
+  });
   var SPOTS = [
     { id: 'lamp', x: LAMP.x, y: 1330, r: 90 },
     { id: 'bench', x: 390, y: 1450, r: 70, say: ['누가 간식 먹고 감', '부스러기 냄새'] },
@@ -201,79 +244,161 @@
     { id: 'far', x: 640, y: 1300, r: 70, say: ['길 끝에서', '누가 오고 있어'] },
     { id: 'old', x: 230, y: 1520, r: 80, say: ['그제 · 고양이', '살짝 지나갔대'] }
   ];
+  // 떠다니는 먼지
+  var MOTES = []; for (var mi = 0; mi < 46; mi++) MOTES.push({ x: Math.random() * 1125, y: 700 + Math.random() * 1300, r: 1.5 + Math.random() * 3, sp: .2 + Math.random() * .6, ph: Math.random() * 6.28 });
 
   var cv = document.getElementById('scent'), cx = cv.getContext('2d');
-  var parts = [], onAt = 0, readAt = 0, t0 = performance.now();
+  var parts = [], onAt = 0, offAt = 0, readAt = 0, t0 = performance.now(), maskR = -1;
+  var SPREAD = 1.7, R_MAX = 2500, FEATHER = 260;
+  function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function spreadR(now) {   // 번지는 반지름(풍경 좌표, 화면 아래 가운데에서)
+    if (reduce) return on ? R_MAX : 0;
+    if (on) return R_MAX * ease(Math.min(1, (now - onAt) / 1000 / SPREAD));
+    if (offAt) return R_MAX * (1 - ease(Math.min(1, (now - offAt) / 1000 / 1.1)));
+    return 0;
+  }
+  function setMask(r) {
+    if (r === maskR) return; maskR = r;
+    if (r <= 0) { night.style.visibility = 'hidden'; return; }
+    night.style.visibility = 'visible';
+    var m = r >= R_MAX ? 'none' : 'radial-gradient(circle at 562px 2000px, #000 ' + Math.max(0, r - FEATHER) + 'px, transparent ' + r + 'px)';
+    night.style.webkitMaskImage = m; night.style.maskImage = m;
+  }
+
   function frame(now) {
-    var t = (now - t0) / 1000, el = on ? (now - onAt) / 1000 : -1;
+    var t = (now - t0) / 1000, el = on ? (now - onAt) / 1000 : -1, R = spreadR(now);
+    setMask(R);
     cx.clearRect(0, 0, 1125, 2000);
-    if (on) {
-      cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
-      // 줄기: 1.1초 뒤부터 스스로 그려짐
-      TRAILS.forEach(function (tr) {
-        var k = Math.max(0, Math.min(1, (el - 1.1 - tr.delay) / 1.3)); if (!k) return;
-        var e = 1 - Math.pow(1 - k, 3), n = Math.max(2, Math.round(tr.s.length * e)), a = .35 + .5 * tr.str;
-        cx.shadowColor = 'rgba(255,190,70,.9)'; cx.shadowBlur = 18;
-        cx.strokeStyle = 'rgba(255,214,110,' + (a * .3) + ')'; cx.lineWidth = 26;
-        cx.beginPath(); cx.moveTo(tr.s[0][0], tr.s[0][1]); for (var i = 1; i < n; i++) cx.lineTo(tr.s[i][0], tr.s[i][1]); cx.stroke();
-        cx.shadowBlur = 6; cx.strokeStyle = 'rgba(255,232,160,' + a + ')'; cx.lineWidth = 3.2;
-        cx.beginPath(); cx.moveTo(tr.s[0][0], tr.s[0][1]);
-        for (var j = 1; j < n; j++) { var w = Math.sin(j * .35 + t * 2.2) * 3 * tr.str; cx.lineTo(tr.s[j][0] + w, tr.s[j][1]); } cx.stroke();
-        // 흘러가는 알갱이(가로등 쪽으로)
-        if (k >= 1 && !tr.lone) for (var d = 0; d < 4; d++) {
-          var f = ((t * .22 * (0.7 + tr.str * .6) + d / 4) % 1), p = tr.s[Math.floor(f * (tr.s.length - 1))];
-          cx.shadowBlur = 14; cx.fillStyle = 'rgba(255,240,190,' + (.9 * Math.sin(f * 3.14)) + ')';
-          cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 6.28); cx.fill();
-        }
-      });
-      // 가로등: 밑동에 고인 냄새 + 기둥의 자국(높이 = 개 크기)
-      var g0 = Math.max(0, Math.min(1, (el - 2.2) / 1));
-      if (g0) {
-        var pulse = .8 + .2 * Math.sin(t * 2.4);
-        var rg = cx.createRadialGradient(LAMP.x, LAMP.base, 0, LAMP.x, LAMP.base, 150);
-        rg.addColorStop(0, 'rgba(255,210,100,' + (.55 * g0 * pulse) + ')'); rg.addColorStop(1, 'rgba(255,210,100,0)');
-        cx.shadowBlur = 0; cx.fillStyle = rg; cx.beginPath(); cx.ellipse(LAMP.x, LAMP.base, 150, 50, 0, 0, 6.28); cx.fill();
-        [[1318, 1, 20], [1372, .7, 15], [1392, .45, 11]].forEach(function (m, i) {
-          var mg = cx.createRadialGradient(LAMP.x, m[0], 0, LAMP.x, m[0], m[2] * 2.6);
-          var hot = readAt && (i === 0 || i === 1) ? 1.5 : 1;
-          mg.addColorStop(0, 'rgba(255,236,170,' + Math.min(1, .9 * m[1] * g0 * pulse * hot) + ')'); mg.addColorStop(1, 'rgba(255,200,90,0)');
-          cx.fillStyle = mg; cx.beginPath(); cx.arc(LAMP.x, m[0], m[2] * 2.6, 0, 6.28); cx.fill();
-        });
-      }
-      // 소리(귀) — 길 끝에서 옅은 물결
-      if (!reduce && el > 3) {
-        var rk = ((el - 3) % 8) / 8;
-        if (rk < .5) {
-          cx.shadowBlur = 0; cx.strokeStyle = 'rgba(220,228,255,' + (.28 * (1 - rk / .5)) + ')'; cx.lineWidth = 3;
-          for (var j2 = 0; j2 < 2; j2++) { var rr = 20 + rk * 480 - j2 * 46; if (rr <= 0) continue; cx.beginPath(); cx.ellipse(640, 1290, rr, rr * .32, 0, Math.PI * 1.08, Math.PI * 1.92); cx.stroke(); }
-        }
-      }
-      // 실루엣(가로등을 읽으면)
-      if (readAt) {
-        var re = (now - readAt) / 1000;
-        drawGhost(BIG, 800, LAMP.base + 4, 220, re - .2);
-        drawGhost(SMALL, 600, 1478, 112, re - 1.1);
-      }
-      // 코로 빨려 오는 알갱이
-      for (var i2 = parts.length - 1; i2 >= 0; i2--) {
-        var pp = parts[i2]; pp.k += pp.v;
-        if (pp.k >= 1) { parts.splice(i2, 1); continue; }
-        if (pp.k < 0) continue;
-        var ee = pp.k * pp.k, px = pp.x + (pp.tx - pp.x) * ee + Math.sin(pp.k * 9 + pp.ph) * 14 * (1 - pp.k), py = pp.y + (pp.ty - pp.y) * ee;
-        cx.shadowBlur = 10; cx.fillStyle = 'rgba(255,232,160,' + (.95 * (1 - pp.k)) + ')'; cx.beginPath(); cx.arc(px, py, 4 + 4 * (1 - pp.k), 0, 6.28); cx.fill();
+    var vis = R / R_MAX;   // 어둠이 얼마나 퍼졌나
+    if (vis > 0) {
+      cx.save();
+      // ② 깊이 — 위·가장자리 더 어둡게, 지평선 안개 (번진 만큼)
+      cx.globalCompositeOperation = 'source-over';
+      cx.globalAlpha = 1;
+      var vg = cx.createLinearGradient(0, 0, 0, 2000);
+      vg.addColorStop(0, 'rgba(3,5,18,.72)'); vg.addColorStop(.5, 'rgba(3,5,18,.38)'); vg.addColorStop(.66, 'rgba(3,5,18,0)'); vg.addColorStop(1, 'rgba(3,5,18,.25)');
+      cx.fillStyle = vg; cx.fillRect(0, 0, 1125, 2000);
+      var ed = cx.createRadialGradient(562, 1450, 300, 562, 1450, 1000);
+      ed.addColorStop(0, 'rgba(3,5,18,0)'); ed.addColorStop(1, 'rgba(3,5,18,.55)');
+      cx.fillStyle = ed; cx.fillRect(0, 0, 1125, 2000);
+      var hz = cx.createLinearGradient(0, 1180, 0, 1400);
+      hz.addColorStop(0, 'rgba(150,170,235,0)'); hz.addColorStop(.5, 'rgba(150,170,235,.16)'); hz.addColorStop(1, 'rgba(150,170,235,0)');
+      cx.fillStyle = hz; cx.fillRect(0, 1180, 1125, 220);
+      cx.globalAlpha = 1;
+      if (vis < 1) {   // 어둠 덧칠도 번지는 경계와 같은 부드러운 원 안에서만(캔버스에 처음 그린 것이라 이것만 깎임)
+        var mk = cx.createRadialGradient(562, 2000, Math.max(0, R - FEATHER), 562, 2000, Math.max(1, R));
+        mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+        cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = mk; cx.fillRect(0, 0, 1125, 2000); cx.globalCompositeOperation = 'source-over';
       }
       cx.restore();
     }
+    if (on || vis > 0) {
+      cx.globalCompositeOperation = 'lighter';
+      // 먼지
+      if (!reduce) MOTES.forEach(function (m) {
+        var x = m.x + Math.sin(t * .3 * m.sp + m.ph) * 30, y = m.y - ((t * 8 * m.sp) % 300) + Math.cos(t * .5 + m.ph) * 10;
+        dot(MIST, x, y, m.r * 3, vis * .35 * (.5 + .5 * Math.sin(t * 1.3 + m.ph)));
+      });
+      // 번지는 경계를 따라 노란 알갱이
+      if (on && R < R_MAX * .98 && !reduce) for (var b = 0; b < 26; b++) {
+        var ang = Math.PI + (b + .5) / 26 * Math.PI + Math.sin(t * 3 + b) * .03, rr2 = R - FEATHER * .5 + Math.sin(b * 7.1 + t * 5) * 40;
+        var bx = 562 + Math.cos(ang) * rr2, by = 2000 + Math.sin(ang) * rr2;
+        if (bx > -40 && bx < 1165 && by > -40) dot(GLOW, bx, by, 14 + 6 * Math.sin(b * 3 + t * 6), .55);
+      }
+    }
+    if (on) {
+      // ① 냄새 줄기: 1.2초 뒤부터 출발 쪽에서 가로등 쪽으로 스스로 그려짐
+      TRAILS.forEach(function (tr, ti) {
+        var k = Math.max(0, Math.min(1, (el - 1.2 - tr.delay) / 1.4)); if (!k) return;
+        var e = 1 - Math.pow(1 - k, 3), N = tr.s.length, n = Math.max(2, Math.round(N * e));
+        // 둘레를 물들이는 넓은 빛(땅에 번짐)
+        for (var j = 0; j < n; j += 2) {
+          var u = j / (N - 1), pp = persp(tr.s[j][1]), fresh = .25 + .75 * u;
+          dot(SOFT, tr.s[j][0], tr.s[j][1] + 6 * pp, 46 * pp, .12 * tr.str * fresh);
+        }
+        // 가는 실 셋이 꼬이듯
+        cx.globalAlpha = 1; cx.lineCap = 'round';
+        for (var sI = 0; sI < 3; sI++) {
+          var amp = (sI === 0 ? 2 : 7), ph = sI * 2.1 + ti;
+          for (var j2 = 1; j2 < n; j2++) {
+            var u2 = j2 / (N - 1);
+            if (u2 < .45 && tr.gap[j2]) continue;               // 오래된 쪽은 끊김
+            var a0 = tr.s[j2 - 1], a1 = tr.s[j2], nm = tr.nrm[j2], pp2 = persp(a1[1]);
+            var w0 = Math.sin(j2 * .45 + t * 1.8 + ph) * amp * pp2, w1 = Math.sin((j2 - 1) * .45 + t * 1.8 + ph) * amp * pp2;
+            var alpha = (.18 + .7 * u2) * (.45 + .55 * tr.str) * (sI === 0 ? 1 : .55);
+            cx.strokeStyle = 'rgba(255,' + (222 + 20 * u2 | 0) + ',' + (130 + 60 * u2 | 0) + ',' + alpha + ')';
+            cx.lineWidth = (sI === 0 ? 3 : 1.6) * pp2;
+            cx.beginPath(); cx.moveTo(a0[0] + nm[0] * w1, a0[1] + nm[1] * w1); cx.lineTo(a1[0] + nm[0] * w0, a1[1] + nm[1] * w0); cx.stroke();
+          }
+        }
+        // 옆으로 피어오르는 냄새 조각
+        if (k >= 1 && !reduce) {
+          if (Math.random() < .05 + .05 * tr.str) { var pj = Math.floor(Math.random() * N); tr.puffs.push({ j: pj, b: t, life: 1.8 + Math.random() * 1.4, dx: (Math.random() - .5) * 40 }); }
+          for (var pi = tr.puffs.length - 1; pi >= 0; pi--) {
+            var pf = tr.puffs[pi], f = (t - pf.b) / pf.life; if (f >= 1) { tr.puffs.splice(pi, 1); continue; }
+            var sp = tr.s[pf.j], pp3 = persp(sp[1]);
+            dot(SOFT, sp[0] + pf.dx * f, sp[1] - f * 70 * pp3, (10 + 26 * f) * pp3, Math.sin(f * 3.14) * .5 * (.3 + .7 * pf.j / N));
+          }
+          // 흘러가는 알갱이(가로등 쪽으로), 크기·밝기 제각각
+          if (!tr.lone) for (var dI = 0; dI < 6; dI++) {
+            var ff = ((t * .16 * (0.7 + tr.str * .6) + dI / 6 + ti * .13) % 1), idx = Math.floor(ff * (N - 1)), p4 = tr.s[idx], pp4 = persp(p4[1]);
+            var wob = Math.sin(t * 2 + dI) * 5 * pp4, nn = tr.nrm[idx];
+            dot(GLOW, p4[0] + nn[0] * wob, p4[1] + nn[1] * wob, (7 + (dI % 3) * 4) * pp4, Math.sin(ff * 3.14) * (.5 + .4 * ((dI * 7) % 3) / 2));
+          }
+        }
+      });
+      // 가로등: 밑동에 고인 냄새 + 기둥이 물듦 + 기둥 자국(높이 = 개 크기)
+      var g0 = Math.max(0, Math.min(1, (el - 2.4) / 1));
+      if (g0) {
+        var pulse = .82 + .18 * Math.sin(t * 2.2);
+        dot(SOFT, LAMP.x, LAMP.base, 190, .55 * g0 * pulse);
+        var post = cx.createLinearGradient(0, LAMP.base, 0, LAMP.top + 60);
+        post.addColorStop(0, 'rgba(255,200,90,' + (.32 * g0) + ')'); post.addColorStop(1, 'rgba(255,200,90,0)');
+        cx.globalAlpha = 1; cx.fillStyle = post; cx.fillRect(LAMP.x - 22, LAMP.top + 60, 44, LAMP.base - LAMP.top - 60);
+        [[1318, 1, 20], [1372, .7, 15], [1394, .45, 11]].forEach(function (m, i) {
+          var hot = readAt && i < 2 ? 1.6 : 1;
+          dot(GLOW, LAMP.x, m[0], m[2] * 2.2, .7 * m[1] * g0 * pulse * hot);
+        });
+      }
+      // 소리(귀) — 길 끝에서 옅은 물결
+      if (!reduce && el > 3.2) {
+        var rk = ((el - 3.2) % 8) / 8;
+        if (rk < .5) {
+          cx.globalAlpha = 1; cx.strokeStyle = 'rgba(200,212,255,' + (.22 * (1 - rk / .5)) + ')'; cx.lineWidth = 2.5;
+          for (var j3 = 0; j3 < 2; j3++) { var rr = 20 + rk * 480 - j3 * 46; if (rr <= 0) continue; cx.beginPath(); cx.ellipse(640, 1290, rr, rr * .32, 0, Math.PI * 1.08, Math.PI * 1.92); cx.stroke(); }
+        }
+      }
+      // ④ 실루엣(가로등을 읽으면) — 밑동에서 모여들어 모양이 되고 위로 흩어짐
+      if (readAt) {
+        var re = (now - readAt) / 1000;
+        drawGhost(BIG, 800, LAMP.base + 4, re - .2, t);
+        drawGhost(SMALL, 520, 1480, re - 1.1, t);
+      }
+      // 코로 빨려 오는 알갱이
+      for (var i2 = parts.length - 1; i2 >= 0; i2--) {
+        var pq = parts[i2]; pq.k += pq.v;
+        if (pq.k >= 1) { parts.splice(i2, 1); continue; }
+        if (pq.k < 0) continue;
+        var ee = pq.k * pq.k, px = pq.x + (pq.tx - pq.x) * ee + Math.sin(pq.k * 9 + pq.ph) * 14 * (1 - pq.k), py = pq.y + (pq.ty - pq.y) * ee;
+        dot(GLOW, px, py, 10 + 10 * (1 - pq.k), .9 * (1 - pq.k));
+      }
+    }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     requestAnimationFrame(frame);
   }
-  function drawGhost(id, x, bottom, h, e) {
+  function drawGhost(id, x, bottom, e, t) {
     var g = ghosts[id]; if (!g || e <= 0) return;
-    var a = e < 1 ? e : e < 4.2 ? 1 : Math.max(0, 1 - (e - 4.2) / 1); if (!a) return;
-    var w = h * g.width / g.height, rise = (1 - Math.min(1, e)) * 24;
-    cx.save(); cx.globalAlpha = .28 * a; cx.shadowColor = 'rgba(255,190,70,1)'; cx.shadowBlur = 30;
-    cx.drawImage(g, x - w / 2, bottom - h + rise, w, h);
-    cx.globalAlpha = .12 * a; cx.shadowBlur = 0; cx.drawImage(g, x - w / 2, bottom - h + rise, w, h);
-    cx.restore();
+    var ox = x - g.W / 2, oy = bottom - g.H, sx = LAMP.x, sy = LAMP.base;
+    g.pts.forEach(function (p) {
+      var k = Math.max(0, Math.min(1, (e - p.dl) / 1)), k2 = 1 - Math.pow(1 - k, 3);   // 모여듦
+      var out = Math.max(0, (e - 4.6 - p.dl * .6) / 1.3);                               // 흩어짐
+      if (!k || out >= 1) return;
+      var tx = ox + p.x, ty = oy + p.y;
+      var px = sx + (tx - sx) * k2 + Math.sin(t * 2 + p.ph) * 1.5 + out * Math.sin(p.ph) * 30;
+      var py = sy + (ty - sy) * k2 + Math.cos(t * 2.3 + p.ph) * 1.5 - out * (40 + 60 * Math.cos(p.ph) * Math.cos(p.ph));
+      var tw = .7 + .3 * Math.sin(t * 3 + p.ph * 3), a = (p.e ? .75 : .32) * tw * (1 - out) * Math.min(1, k * 2);
+      dot(GLOW, px, py, p.e ? 5 : 4, a);
+    });
   }
   requestAnimationFrame(frame);
 
@@ -282,7 +407,16 @@
     for (var i = 0; i < n; i++) parts.push({ x: sx + (Math.random() - .5) * 50, y: sy + (Math.random() - .5) * 40, tx: nose[0] + (Math.random() - .5) * 50, ty: nose[1], k: -i * .05, v: .022 + Math.random() * .01, ph: Math.random() * 6 });
   }
   function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* 없음 */ } }
-  function kk(x, y) { var k = document.createElement('div'); k.className = 'kk'; k.textContent = '킁'; k.style.left = x + 'px'; k.style.top = y + 'px'; view.appendChild(k); setTimeout(function () { k.remove(); }, 800); }
+  function huffAt() {   // 코끝 숨결(사람 눈 화면) — 코는 정면 그림 가운데쯤
+    var r = dogEl.getBoundingClientRect(), nx = r.left + r.width * .5, ny = r.top + r.height * .36;
+    [-1, 1].forEach(function (s) {
+      var h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('class', 'huff'); h.setAttribute('viewBox', '0 0 30 30');
+      h.style.left = (nx + (s < 0 ? -50 : 20)) + 'px'; h.style.top = (ny - 6) + 'px';
+      h.innerHTML = '<path d="' + (s < 0 ? 'M26,8 l-9,-5 M24,16 l-11,-1 M26,24 l-9,4' : 'M4,8 l9,-5 M6,16 l11,-1 M4,24 l9,4') + '"/>';
+      view.appendChild(h); setTimeout(function () { h.remove(); }, 600);
+    });
+  }
+  function tapRing(x, y) { var d = document.createElement('div'); d.className = 'tapr'; d.style.left = x + 'px'; d.style.top = y + 'px'; view.appendChild(d); setTimeout(function () { d.remove(); }, 650); }
   function line(x, y, a, b, ms) {
     var p = toScreen(x, y), d = document.createElement('div'); d.className = 'line';
     d.innerHTML = a + (b ? '<small>' + b + '</small>' : '');
@@ -298,21 +432,21 @@
     hand.classList.remove('on');
     taps++; setDots(); clearTimeout(tapT);
     dogEl.classList.remove('sniff'); void dogEl.offsetWidth; dogEl.classList.add('sniff');
-    var r = dogEl.getBoundingClientRect(); kk(r.left + r.width * (.35 + taps * .12), r.top + r.height * .25);
-    buzz(12);
+    huffAt(); buzz(12);
     if (taps >= 3) { setTimeout(enter, 260); return; }
     tapT = setTimeout(function () { taps = 0; setDots(); }, 1400);
   });
   function enter() {
-    on = true; onAt = performance.now(); readAt = 0;
+    on = true; onAt = performance.now(); offAt = 0; readAt = 0;
+    TRAILS.forEach(function (tr) { tr.puffs = []; });
     if (!reduce) { cam.classList.remove('inhale'); void cam.offsetWidth; cam.classList.add('inhale'); }
     buzz(24);
     document.body.classList.add('dog-on');
     hintT = setTimeout(function () {
       if (!on || readAt) return;
       var p = toScreen(LAMP.x, 1300);
-      hand.style.left = (p[0] - 46) + 'px'; hand.style.top = p[1] + 'px'; hand.classList.add('on');
-    }, 3600);
+      hand.style.left = (p[0] - 50) + 'px'; hand.style.top = p[1] + 'px'; hand.classList.add('one', 'on');
+    }, 3800);
   }
   view.addEventListener('click', function (ev) {
     if (!on || ev.target.closest('#card') || ev.target.closest('#bar')) return;
@@ -323,21 +457,21 @@
       var dx = sp[0] - s.x, dy = s.id === 'lamp' ? (sp[1] > LAMP.top && sp[1] < LAMP.base + 40 ? 0 : sp[1] - LAMP.base) : sp[1] - s.y;
       var dd = Math.sqrt(dx * dx + dy * dy) - s.r; if (dd < bd) { bd = dd; best = s; }
     });
-    kk(ev.clientX, ev.clientY - 10); buzz(10);
+    tapRing(ev.clientX, ev.clientY); buzz(10);
     if (!best || bd > 90) { suck(sp[0], sp[1], 5); return; }
     if (best.id === 'lamp') {
       suck(LAMP.x, 1340, 16);
       readAt = performance.now();
-      setTimeout(function () { line(800, LAMP.base - 236, '큰 개 · 방금', '기분 최고!'); }, 500);
-      setTimeout(function () { line(600, 1478 - 122, '작은 개 · 어제 저녁', '처음 온 친구래'); }, 1300);
-      clearTimeout(cardT); cardT = setTimeout(function () { if (on) document.getElementById('card').classList.add('on'); }, 3600);
+      setTimeout(function () { line(800, LAMP.base - 232, '큰 개 · 방금', '기분 최고!'); }, 900);
+      setTimeout(function () { line(520, 1480 - 124, '작은 개 · 어제 저녁', '처음 온 친구래'); }, 1800);
+      clearTimeout(cardT); cardT = setTimeout(function () { if (on) document.getElementById('card').classList.add('on'); }, 4200);
     } else {
       suck(best.x, best.y, 9);
       line(best.x, best.y - 30, best.say[0], best.say[1], 3200);
     }
   });
   function leave() {
-    on = false; taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
+    on = false; offAt = performance.now(); taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
     document.getElementById('card').classList.remove('on');
     document.body.classList.remove('dog-on');
     Array.prototype.forEach.call(document.querySelectorAll('.line'), function (n) { n.remove(); });
@@ -346,7 +480,7 @@
   }
   document.getElementById('back').onclick = function (e) { e.stopPropagation(); leave(); };
   document.getElementById('go').onclick = function (e) { e.stopPropagation(); alert('시안이라 여기서 멈춰요 — 앱에선 이 화면 그대로 산책 시간을 재기 시작해요(A안).'); };
-  document.getElementById('again').onclick = function (e) { e.stopPropagation(); leave(); setTimeout(function () { hand.classList.add('on'); placeUi(); }, 1100); };
+  document.getElementById('again').onclick = function (e) { e.stopPropagation(); leave(); setTimeout(function () { hand.classList.remove('one'); hand.classList.add('on'); placeUi(); }, 1100); };
   fit();
 })();
 </script>
