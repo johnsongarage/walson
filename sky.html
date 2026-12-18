@@ -1464,7 +1464,12 @@ function start3d(renderer) {
     (S.figUrl ? S.figUrl(D.dog, ym) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { o.tex.image = tx.image; o.tex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.th === th && g.userData.addFig) g.userData.addFig(o.tex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
     return o;
   }
-  let figK = 1;   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
+  let figK = 1, figT0 = 0, figShown = -1;
+  const FIG_EVERY = 10000, FIG_IN = 1200, FIG_HOLD = 2000, FIG_OUT = 1200, FIG_FIRST = 1500;   // 선 그림이 잠깐 나오는 주기(ms) — 처음엔 1.5초 뒤
+  function figPulse(e) {
+    const c = ((e - FIG_FIRST) % FIG_EVERY + FIG_EVERY) % FIG_EVERY, sm = (x) => x * x * (3 - 2 * x);
+    return c < FIG_IN ? sm(c / FIG_IN) : c < FIG_IN + FIG_HOLD ? 1 : c < FIG_IN + FIG_HOLD + FIG_OUT ? 1 - sm((c - FIG_IN - FIG_HOLD) / FIG_OUT) : 0;
+  }   // 별 하나를 볼 땐 선 그림을 걷음(크게 당기면 그림 선이 계단처럼 보여서)
   const breathers = [];   // 이 달 가장 최근 별 — 숨 쉬듯
   const ringTex = (() => {   // 고른 산책의 별 — 금빛 고리
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -1594,7 +1599,7 @@ function start3d(renderer) {
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       pl.position.set((tx.image.width / FIG_S / 2 - cx) * sc, -(tx.image.height / FIG_S / 2 - cy) * sc, -0.2); pl.renderOrder = -1;
       mat.opacity *= 0.5;   // 12/16 가르시아 "배경 그림은 좀 더 연하게"
-      pl.userData.base = mat.opacity; mat.opacity *= figK; g.add(pl); g.userData.fig = pl;
+      pl.userData.base = mat.opacity; mat.opacity *= figShown < 0 ? 0 : figShown; pl.visible = mat.opacity > 0.01; g.add(pl); g.userData.fig = pl;
     };
     if (figTex.image && figTex.image.width) g.userData.addFig(figTex);
     // 이 달 가장 최근 별 — 숨 쉬는 빛
@@ -2140,8 +2145,11 @@ function start3d(renderer) {
       ls.material.opacity = g === hlGroup && t < hlUntil ? Math.min(1, ls.userData.base + 0.45 * Math.sin(Math.PI * (hlUntil - t) / 1600)) : ls.userData.base;
     });
     rings.forEach((sp) => { const a = (t - sp.userData.t0) / 1000, s = 9 + 2 * Math.sin(a * 4); sp.scale.set(s, s, 1); sp.material.opacity = 0.65 + 0.35 * Math.sin(a * 4); });
-    { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) { figK += (to - figK) * (REDUCE ? 1 : 0.14);
-        groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * figK; f.visible = figK > 0.01; } }); } }
+    { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) figK += (to - figK) * (REDUCE ? 1 : 0.14); else figK = to;
+      // 12/18 가르시아 "배경 그림이 그대로 보이지 않고 10초마다 잠깐 나왔다 사라지게": 10초마다 1.2초 스며들고 2초 머물다 1.2초 걷힘(동작 줄이기면 그대로 보임)
+      if (!figT0) figT0 = t;
+      const fk = figK * (REDUCE ? 1 : figPulse(t - figT0));
+      if (fk !== figShown) { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * fk; f.visible = fk > 0.01; } }); } }
     if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t)); }
     if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {
