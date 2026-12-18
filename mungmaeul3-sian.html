@@ -18,6 +18,7 @@
      빠르게(같은 날 "연출을 좀 더 빠르게" → "적용해보자"): 어두워짐 1.2초·카메라 0.3초부터 1.4초·걷기 0.3초부터 1.6초로 겹치고 도착하자마자 킁킁 · 처음 다녀온 뒤 카피는 판이 올라오는 동안 위에서(판까지 약 2.6초) · 다시 보기는 약 2.2초.
      질문지(같은 날 "질문지를 시안에 넣어 줘, 플레이 끝나고 나서"): 다녀온 뒤 판의 [다 봤어요] → 1~3(설명 전) → 의도 밝힘 → 4~9 → 고마워요 + [답 복사하기](보내지 않음) + 진행자 메모(플레이 기록 자동: 가로등까지 시간·킁·사진·건너뛰기 등).
      카피 내림(같은 날 "사람에겐 가로등 강아지에겐 방명록 — 진부해, 은근히" → "그래보자"): 큰 두 줄 카피 대신 킁킁 뒤 코 옆에 우리 개 혼잣말 한 줄(판에 있는 개를 짚음 — '킁… 모모 또 왔네.'), 판 제목은 '가로등'만 · '방명록' 말은 홍보물에만.
+     자세(같은 날 "자세가 다양한 개들은 다양한 자세로"): 자세 판 있는 견종은 칸마다 다른 자세 — 햇살 놀자(왈왈!) · 모모 서기(멍!) · 콩 엎드림(끄응…) · 우리 개 조르기(멍멍멍!), 미용 견종·말풍선 얼굴은 앉은 그림.
      아래는 2판 설명 그대로.
      12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
      1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
@@ -794,18 +795,21 @@
   var BRAGS = ['켜고 걸었어', '7일째', '비 오는 밤', '별자리 완성', '처음 가 본 길'], bragI = 0;
   function myArt() { try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); return a && a.png ? a.png : ''; } catch (e) { return ''; } }
   var OPEN = { full: 5, ok: 3, short: 1 };
+  // 자세 판(pose9)이 있는 견종은 여러 자세로(12/18 "자세가 다양한 개들은 다양한 자세로") — 없는 견종(미용 견종 등)은 앉은 그림
+  var POSE9 = 'beagle bedlington bichon bordercollie chihuahua chihuahua_long cocker corgi dachs frenchie golden greyhound husky jindo maltese maltipoo minpin pom poodle schnauzer sheltie shiba shihtzu spitz yorkie'.split(' ');
+  function poseSrc(id, pose) { return pose && POSE9.indexOf(id) >= 0 ? 'icons/soft/' + id + '/pose9/' + pose + '.webp' : srcOf(id); }
   function rowsOf(ph) {   // 시안 — 지어낸 단골(소식 문장표의 햇살·모모·콩), 얼굴은 견종 그림(진짜로는 그 개의 캐릭터 그림)
     var art = myArt();
-    var me = { src: art || srcOf(dog), noArt: !art, n: NAME || '우리 개', t: '방금', bark: '멍멍멍!', cl: ['night'], brag: BRAGS[bragI], live: 1, k: 0, me: 1, wide: 1 };
-    var sun = { src: srcOf(BIG), n: '햇살', b: KO[BIG], t: ph === 'before' ? '방금' : '아까', bark: '왈왈!', cl: ['sun'], brag: '7일째', live: 1, k: 12, wide: ph === 'before' };
-    var momo = { src: srcOf(THIRD), n: '모모', b: KO[THIRD], t: '오늘 낮', bark: '멍!', cl: ['rain'], brag: '비 오는 날', live: 1, k: 7 };
-    var kong = { src: srcOf(SMALL), n: '콩', b: KO[SMALL], t: '어제', bark: '끄응…', cl: ['dawn'], brag: '처음 가 본 길', k: 3 };
+    var me = { src: art || poseSrc(dog, 'beg'), face: art || srcOf(dog), noArt: !art, n: NAME || '우리 개', t: '방금', bark: '멍멍멍!', cl: ['night'], brag: BRAGS[bragI], live: 1, k: 0, me: 1, wide: 1 };
+    var sun = { src: poseSrc(BIG, 'bow'), face: srcOf(BIG), n: '햇살', b: KO[BIG], t: ph === 'before' ? '방금' : '아까', bark: '왈왈!', cl: ['sun'], brag: '7일째', live: 1, k: 12, wide: ph === 'before' };
+    var momo = { src: poseSrc(THIRD, 'stand'), face: srcOf(THIRD), n: '모모', b: KO[THIRD], t: '오늘 낮', bark: '멍!', cl: ['rain'], brag: '비 오는 날', live: 1, k: 7 };
+    var kong = { src: poseSrc(SMALL, 'lie'), face: srcOf(SMALL), n: '콩', b: KO[SMALL], t: '어제', bark: '끄응…', cl: ['dawn'], brag: '처음 가 본 길', k: 3 };
     // 12/18 가르시아 "방명록에 저 강아지들도" — 미용 견종 그림(icons/soft/dex 원래 있는 것)
     var dubu = { src: srcOf('bichon_cube'), n: '두부', b: '비숑', t: '오늘 아침', bark: '멍멍!', cl: ['sun'], brag: '미용한 날', live: 1, k: 21 };
     var pinky = { src: srcOf('maltese_pinkear'), n: '핑키', b: '말티즈', t: '오늘 저녁', bark: '왈!', cl: ['night'], brag: '별자리 완성', live: 1, k: 9 };
     var mong = { src: srcOf('poodle_pompom'), n: '몽실', b: '푸들', t: '어제', bark: '멍~', cl: ['dawn'], brag: '7일째', k: 5 };
     var rest = [momo, dubu, kong, pinky, mong];
-    function fog(r, w) { return { src: r.src, n: '???', bark: w, fog: 1 }; }
+    function fog(r, w) { return { src: r.face || r.src, n: '???', bark: w, fog: 1 }; }
     if (ph === 'before') return [sun].concat(rest.map(function (r) { return fog(r, '아직 못 맡았어'); }));
     sun.read = 1;
     // 산책 끝 답에 따라 열리는 만큼 — 벌이 아니라 거울(12/18 "대부분 실컷 시켜 주지 않나" → 가르치기 말고 보여 주기)
@@ -824,7 +828,7 @@
   function showBub() {
     bubOn = true;
     var rs = rowsOf(phase).filter(function (r) { return !r.fog; }).slice(0, 3);
-    document.getElementById('bubFs').innerHTML = rs.map(function (r) { return '<img src="' + r.src + '" alt="">'; }).join('');
+    document.getElementById('bubFs').innerHTML = rs.map(function (r) { return '<img src="' + (r.face || r.src) + '" alt="">'; }).join('');
     document.getElementById('bubT').innerHTML = phase === 'before' ? '소식 <b>6</b>' : '새 소식 <b>' + OPEN[mood] + '</b>';
     bub.classList.add('on'); buzz(10);
     if (phase === 'before') hintT = setTimeout(function () {
@@ -912,7 +916,7 @@
     if (e.target.closest('[data-brag]')) { LOG.brag++; bragI = (bragI + 1) % BRAGS.length; var c = e.target.closest('.gc'); c.querySelector('.brag').textContent = BRAGS[bragI]; return; }
     var ph2 = e.target.closest('.ph'), card = e.target.closest('.gc');
     if (ph2 && card && !card.classList.contains('fog') && !card.classList.contains('me')) {   // 남의 개 사진 → 아지트 보러 가기(준비 중)
-      LOG.photo++; var r = curRows[+card.dataset.i]; document.getElementById('soonImg').src = r.src;
+      LOG.photo++; var r = curRows[+card.dataset.i]; document.getElementById('soonImg').src = r.src;   // 누른 칸 그 자세 그대로
       document.getElementById('soonT').textContent = r.n + '네 아지트'; document.getElementById('soon').classList.add('on'); buzz(8); return;
     }
     if (e.target.closest('[data-mk]')) { e.target.closest('[data-mk]').textContent = '(시안) 아지트 꾸미기 [강아지]에서 사진으로 그려요'; }
