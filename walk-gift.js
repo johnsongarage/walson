@@ -15,9 +15,9 @@
     '.wg-row .wg-ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--hl-ink,#fff);display:flex;align-items:center;justify-content:center}' +
     '.wg-row .wg-ic svg{width:20px;fill:currentColor}.wg-row small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}.wg-row .wg-go{margin-left:auto;font-size:20px}' +
     '.wg-back{position:fixed;inset:0;z-index:4100;background:rgba(20,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
-    '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:auto}' +
+    '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:hidden}@media (max-height:560px){.wg-box{overflow-y:auto}}' +   // 12/18 가르시아 '카드 열 때 가로·세로 스크롤 생김' — 고른 카드 뒤 빛살·반짝이가 판 밖으로 번져 스크롤이 생겼음: 판 끝에서 자름(아주 낮은 화면만 세로로 굴림)
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
-    '.wg-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;perspective:900px}' +
+    '.wg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:6px 8px;perspective:900px;align-items:start}' +   // 12/18 가르시아 카드 열 때 가로 스크롤 — 고른 카드가 커질 자리(양옆 8px), 칸은 글자 길이로 안 넓어지게
     '.wg-card{position:relative;aspect-ratio:3/4.2;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.25,.85,.3,1.12)}' +
     // 12/04 가르시아 "너무 급하게 나와 — 선물 창 뜨고 카드가 한 장씩 들어오게 · 뒤집기 너무 짧아 · 뒤집었을 때 연출 더" —
     // 창은 천천히 떠오르고(wgin) 카드는 위에서 한 장씩 날아와 앉음(wgdeal) → 고르면 들썩(wglift) → 1.15초 뒤집기 → 빛줄기·반짝이·소품 톡(wgrays·wgspark·wgpopimg)
@@ -27,7 +27,7 @@
     '@keyframes wgdeal{0%{opacity:0;transform:translate(var(--dx,0),-150px) rotate(var(--rot,0deg)) scale(.55)}55%{opacity:1}100%{opacity:1;transform:none}}' +
     '.wg-card.lift{animation:wglift .55s ease-in-out forwards;z-index:2}' +
     '@keyframes wglift{0%{transform:none}35%{transform:translateY(-14px) scale(1.1) rotate(-4deg)}60%{transform:translateY(-14px) scale(1.1) rotate(4deg)}80%{transform:translateY(-14px) scale(1.1) rotate(-2deg)}100%{transform:translateY(-14px) scale(1.1)}}' +
-    '.wg-card.flip.pick{z-index:2}' +
+    '.wg-card.flip.wg-pick{z-index:2}' +
     '.wg-rays{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;opacity:0;border-radius:50%;' +
     'background:repeating-conic-gradient(rgba(255,214,120,.55) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%)}' +
     '.wg-rays.on{animation:wgrays 2.6s ease-out forwards}@keyframes wgrays{0%{opacity:0;transform:translate(-50%,-50%) rotate(0) scale(.4)}20%{opacity:1}100%{opacity:.45;transform:translate(-50%,-50%) rotate(70deg) scale(1)}}' +
@@ -40,11 +40,11 @@
     '.wg-card.shine .nm{animation:wgnm .5s .35s ease both}@keyframes wgnm{from{opacity:0;transform:translateY(6px)}}' +
     '.wg-btns:not([hidden]){animation:wgfade .4s ease both}' +
     '.wg-card.idle{animation:wgbob 2.4s ease-in-out infinite}.wg-card.idle:nth-child(2){animation-delay:.3s}.wg-card.idle:nth-child(3){animation-delay:.6s}' +
-    '@keyframes wgbob{50%{transform:translateY(-5px)}}.wg-card.flip{transform:rotateY(180deg);animation:none}.wg-card.flip.pick{transform:rotateY(180deg) scale(1.06)}.wg-card.flip.other .wg-f{opacity:.55}' +
+    '@keyframes wgbob{50%{transform:translateY(-5px)}}.wg-card.flip{transform:rotateY(180deg);animation:none}.wg-card.flip.wg-pick{transform:rotateY(180deg) scale(1.06)}.wg-card.flip.other .wg-f{opacity:.55}' +
     '.wg-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:3px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}' +
     '.wg-back-f{background:var(--accent);color:var(--hl-ink,#fff);background-image:radial-gradient(rgba(255,255,255,.22) 2px,transparent 2.5px);background-size:16px 16px}.wg-back-f svg{width:46%;fill:currentColor}.wg-back-f b{font-size:12px;letter-spacing:.12em;margin-top:8px}' +
     '.wg-front{background:var(--panel);transform:rotateY(180deg);padding:8px 5px}.wg-front img{width:86%;height:58%;object-fit:contain}.wg-front .nm{font-size:14px;font-weight:800;text-align:center;line-height:1.3;margin-top:4px;word-break:keep-all}' +
-    '.wg-front .tg{font-size:13px;color:var(--ink-soft);margin-top:2px}.wg-card.pick .wg-front{border-color:var(--accent);box-shadow:3px 3px 0 var(--accent)}.wg-card.pick .tg{color:var(--accent);font-weight:800}' +
+    '.wg-front .tg{font-size:13px;color:var(--ink-soft);margin-top:2px}.wg-card.wg-pick .wg-front{border-color:var(--accent);box-shadow:3px 3px 0 var(--accent)}.wg-card.wg-pick .tg{color:var(--accent);font-weight:800}' +
     '.wg-bar{margin:16px 0 4px}.wg-bar .t{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:5px}.wg-bar .t span{color:var(--ink-soft)}' +
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
     '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
@@ -76,7 +76,7 @@
     '.night.dot .wg-back-f b{font-family:Galmuri11,monospace;font-weight:700;font-size:12px;letter-spacing:.08em;background:none;color:#e9c56f;text-shadow:1px 1px 0 #000;-webkit-text-fill-color:#e9c56f}' +
     '.night.dot .wg-front{border-radius:0}' +
     '.night .wg-front{background:#fbf5e8;color:#2b2140}.night .wg-front .tg{color:#6b5f7a}' +
-    '.night .wg-card.pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.pick .tg{color:#9a6a12}' +
+    '.night .wg-card.wg-pick .wg-front{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,211,138,.55)}.night .wg-card.wg-pick .tg{color:#9a6a12}' +
     '.night .wg-track{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden}.night .wg-fill{background:#ffd38a}' +
     '.night .wg-btn{background:#ffe7a8;color:#2b2140;border:0;box-shadow:none;border-radius:14px}.night .wg-btn.soft{background:rgba(255,255,255,.06);color:#f1eeff;border:1px solid rgba(255,255,255,.16)}' +
     '@media (prefers-reduced-motion:reduce){.wg-card{transition:none}.wg-card.idle,.wg-card.deal,.wg-card.lift,.wg-box,.wg-back,.wg-rays.on,.wg-spark{animation:none!important}.wg-card.deal{opacity:1}.wg-spark{display:none}}';
@@ -146,9 +146,10 @@
         c.querySelector('.tg').textContent = '받았어요';
         sub.textContent = '두근두근…';
         var T = RMO ? 0 : 1;
+        // 12/18 고른 카드 표시는 wg-pick — 예전 'pick'은 sky.html .pick(위에 뜨는 고정 판)과 이름이 겹쳐 하늘 화면에서 고른 카드가 판 아래로 튀어 나갔음
         // 들썩 → 뒤집기(1.15초) → 앞면이 보일 즈음 빛줄기·반짝이·소품 톡 → 나머지 두 장 → [닫기]
         c.classList.add('lift');
-        setTimeout(function () { c.classList.remove('lift'); c.classList.add('flip', 'pick'); }, 550 * T);
+        setTimeout(function () { c.classList.remove('lift'); c.classList.add('flip', 'wg-pick'); }, 550 * T);
         setTimeout(function () {
           c.classList.add('shine');
           var rays = el('span', 'wg-rays on'); c.appendChild(rays);
