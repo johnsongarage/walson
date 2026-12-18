@@ -678,18 +678,24 @@
   };
   var BRAGS = ['켜고 걸었어', '7일째', '비 오는 밤', '별자리 완성', '처음 가 본 길'], bragI = 0;
   function myArt() { try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); return a && a.png ? a.png : ''; } catch (e) { return ''; } }
+  var OPEN = { full: 5, ok: 3, short: 1 };
   function rowsOf(ph) {   // 시안 — 지어낸 단골(소식 문장표의 햇살·모모·콩), 얼굴은 견종 그림(진짜로는 그 개의 캐릭터 그림)
     var art = myArt();
     var me = { src: art || srcOf(dog), noArt: !art, n: NAME || '우리 개', t: '방금', bark: '멍멍멍!', cl: ['night'], brag: BRAGS[bragI], live: 1, k: 0, me: 1, wide: 1 };
     var sun = { src: srcOf(BIG), n: '햇살', b: KO[BIG], t: ph === 'before' ? '방금' : '아까', bark: '왈왈!', cl: ['sun'], brag: '7일째', live: 1, k: 12, wide: ph === 'before' };
     var momo = { src: srcOf(THIRD), n: '모모', b: KO[THIRD], t: '오늘 낮', bark: '멍!', cl: ['rain'], brag: '비 오는 날', live: 1, k: 7 };
     var kong = { src: srcOf(SMALL), n: '콩', b: KO[SMALL], t: '어제', bark: '끄응…', cl: ['dawn'], brag: '처음 가 본 길', k: 3 };
-    if (ph === 'before') return [sun, { src: srcOf(THIRD), n: '???', bark: '아직 못 맡았어', fog: 1 }, { src: srcOf(SMALL), n: '???', bark: '아직 못 맡았어', fog: 1 }];
+    // 12/18 가르시아 "방명록에 저 강아지들도" — 미용 견종 그림(icons/soft/dex 원래 있는 것)
+    var dubu = { src: srcOf('bichon_cube'), n: '두부', b: '비숑', t: '오늘 아침', bark: '멍멍!', cl: ['sun'], brag: '미용한 날', live: 1, k: 21 };
+    var pinky = { src: srcOf('maltese_pinkear'), n: '핑키', b: '말티즈', t: '오늘 저녁', bark: '왈!', cl: ['night'], brag: '별자리 완성', live: 1, k: 9 };
+    var mong = { src: srcOf('poodle_pompom'), n: '몽실', b: '푸들', t: '어제', bark: '멍~', cl: ['dawn'], brag: '7일째', k: 5 };
+    var rest = [momo, dubu, kong, pinky, mong];
+    function fog(r, w) { return { src: r.src, n: '???', bark: w, fog: 1 }; }
+    if (ph === 'before') return [sun].concat(rest.map(function (r) { return fog(r, '아직 못 맡았어'); }));
     sun.read = 1;
     // 산책 끝 답에 따라 열리는 만큼 — 벌이 아니라 거울(12/18 "대부분 실컷 시켜 주지 않나" → 가르치기 말고 보여 주기)
-    if (mood !== 'full') kong = { src: kong.src, n: '???', bark: '냄새만 맡고 왔어', fog: 1 };
-    if (mood === 'short') momo = { src: momo.src, n: '???', bark: '냄새만 맡고 왔어', fog: 1 };
-    return [me, momo, kong, sun];
+    var open = OPEN[mood];
+    return [me].concat(rest.map(function (r, i) { return i < open ? r : fog(r, '냄새만 맡고 왔어'); }), [sun]);
   }
   function cardHtml(r, i) {
     var cls = 'gc' + (r.wide ? ' wide' : '') + (r.fog ? ' fog' : '') + (r.read ? ' read' : '') + (r.me ? ' me' : '') + (r.live ? ' live' : '');
@@ -704,7 +710,7 @@
     bubOn = true;
     var rs = rowsOf(phase).filter(function (r) { return !r.fog; }).slice(0, 3);
     document.getElementById('bubFs').innerHTML = rs.map(function (r) { return '<img src="' + r.src + '" alt="">'; }).join('');
-    document.getElementById('bubT').innerHTML = phase === 'before' ? '방명록 <b>3</b>' : '새 소식 <b>' + ({ full: 3, ok: 2, short: 1 })[mood] + '</b>';
+    document.getElementById('bubT').innerHTML = phase === 'before' ? '방명록 <b>6</b>' : '새 소식 <b>' + OPEN[mood] + '</b>';
     bub.classList.add('on'); buzz(10);
     if (phase === 'before') hintT = setTimeout(function () {
       if (!on || readAt) return;
@@ -748,8 +754,8 @@
     document.getElementById('gbSub').textContent = ph === 'before' ? '오늘 다녀간 친구들' : NAME ? ga(NAME) + ' 맡아 온 소식' : '우리 개가 맡아 온 소식';
     document.getElementById('gbList').innerHTML = '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>';
     var n2 = document.getElementById('note2'), go = document.getElementById('go');
-    if (ph === 'before') { n2.innerHTML = '남은 소식 <b>2개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
-    else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '하나는 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 가로등 <b>조금만 더</b> 맡을래'; go.style.display = 'none'; }
+    if (ph === 'before') { n2.innerHTML = '남은 소식 <b>5개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
+    else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 가로등 <b>조금만 더</b> 맡을래'; go.style.display = 'none'; }
   }
   document.getElementById('gbList').addEventListener('click', function (e) {
     var kb = e.target.closest('.kb');
