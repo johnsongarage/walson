@@ -14,6 +14,7 @@
      배치 바꿈(같은 날 "어느 지점에 배치?" → "바꿔봐"): 산책 전은 사람 눈 화면 가로등의 '새 소식 ?' 표시를 누르면 짧은 예고(카피 없음, 우리 개 세 번 누르기는 숨은 재미로 남김) ·
      산책 뒤가 주 무대 — 산책 끝 '오늘 산책 어땠어요?'(아쉬워요·적당히·실컷 킁킁)에 따라 열리는 소식 수가 다름(벌이 아니라 거울), 첫 번째 다녀온 뒤에만 카피.
      바로 열기(같은 날 "연출이 너무 길다고 느낄 급한 유저" → "그렇게 해줘"): 가로등 '새 소식' 표시·우리 개를 누르면 판이 바로(연출 없음). 전체 연출은 처음 다녀온 뒤 한 번 + 판의 [개 눈으로 보기] + 톡톡톡, 연출 중 화면을 누르면 건너뜀.
+     같은 날 다듬기: 카피·판 제목 따다닥 한 글자씩 · 다녀온 뒤 연출엔 말풍선 없이 판이 바로(잠깐 보였다 사라지던 것 없앰), 말풍선은 판이 올라오는 순간까지 남김 · 다시 열면 명단 맨 위부터 · 남의 개 사진을 누르면 '○○네 아지트 — 열릴 예정이에요' + [닫기].
      아래는 2판 설명 그대로.
      12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
      1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
@@ -111,6 +112,7 @@
   .gc.wide { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; }
   .gc .ph { position: relative; aspect-ratio: 1; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #fff8e6, #f1dfb8); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
   .gc.wide .ph { flex: none; width: 46%; }
+  .gc:not(.fog):not(.me) .ph { cursor: pointer; }
   .gc .ph img { display: block; width: 92%; height: 92%; object-fit: contain; object-position: 50% 100%; }
   .gc.live .ph { box-shadow: 0 0 0 2.5px #ffcf4a, 0 0 14px 2px rgba(255,190,60,.55); }
   .gc.live .ph::after { content: ''; position: absolute; right: 6px; top: 6px; width: 18px; height: 18px; background: radial-gradient(circle, #fff6cf 0 18%, #ffd65a 30%, rgba(255,200,80,0) 70%); }
@@ -139,7 +141,17 @@
   #copy { position: absolute; left: 0; right: 0; top: 17%; z-index: 7; text-align: center; color: #e9ebf5; font-size: 22px; font-weight: 700; line-height: 1.5; pointer-events: none; opacity: 0; transition: opacity 1s; text-shadow: 0 0 12px rgba(5,8,30,.9); }
   #copy b { display: block; font-size: 28px; font-weight: 900; color: #ffe7a3; text-shadow: 0 0 14px rgba(255,190,70,.6), 0 0 3px rgba(60,40,0,.9); }
   #copy.on { opacity: 1; }
-  #copy .l2 { opacity: 0; transition: opacity 1s .9s; } #copy.on .l2 { opacity: 1; }
+  #copy .l1 { display: block; min-height: 1.5em; } #copy .l2 { min-height: 1.5em; }
+  #copy i.cur, #board .ttl i.cur { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: currentColor; animation: cur .7s steps(1) infinite; }
+  @keyframes cur { 50% { opacity: 0; } }
+  /* 사진 누르면 — 아지트 보러 가기는 준비 중 */
+  #soon { position: absolute; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: rgba(10,12,30,.45); }
+  #soon.on { display: flex; }
+  #soon .in { width: min(80vw, 300px); padding: 20px 18px 14px; border-radius: 18px; background: #fbf4e3; color: #2c2018; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: soonIn .3s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes soonIn { from { transform: scale(.85); opacity: 0; } }
+  #soon img { width: 92px; height: 92px; object-fit: contain; }
+  #soon .t { margin-top: 6px; font-size: 17px; font-weight: 900; } #soon .d { margin-top: 4px; font-size: 15px; color: #6a5a46; }
+  #soon button { display: block; width: 100%; margin-top: 14px; min-height: 48px; border: 0; border-radius: 14px; background: #2c2018; color: #fff6e2; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
   /* 아직 못 맡은 소식 */
   .line.dim { color: #b9c2e6; text-shadow: 0 0 6px rgba(120,140,220,.6); font-weight: 700; }
   .line.below { transform: translate(-50%, 0); animation-name: lineInB; }
@@ -224,11 +236,12 @@
   <div id="tag" role="button" aria-label="가로등 새 소식"><i></i>새 소식 ?</div>
   <div id="dots"><i></i><i></i><i></i></div>
   <div id="hand"><span class="ring"></span><svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg></div>
-  <div id="copy">사람에겐 가로등.<b class="l2">강아지에겐 동네의 방명록.</b></div>
+  <div id="copy"><span class="l1"></span><b class="l2"></b></div>
+  <div id="soon" role="dialog"><div class="in"><img id="soonImg" alt=""><div class="t" id="soonT"></div><div class="d">아지트 보러 가기는 열릴 예정이에요</div><button id="soonX">닫기</button></div></div>
   <div id="bub" role="button" aria-label="가로등 방명록 보기"><div class="in"><span class="fs" id="bubFs"></span><span id="bubT">방명록</span></div></div>
   <div id="board" role="dialog" aria-label="가로등 방명록">
     <i class="nail l"></i><i class="nail r"></i>
-    <div class="ttl">가로등 방명록<small id="gbSub">오늘 다녀간 친구들</small></div>
+    <div class="ttl"><span id="ttlT">가로등 방명록</span><small id="gbSub">오늘 다녀간 친구들</small></div>
     <div class="paper" id="gbList"></div>
     <div class="foot" id="note2"></div>
     <button id="eye">개 눈으로 다시 보기 ›</button>
@@ -581,7 +594,7 @@
     var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
     if (w) h = [4, '오늘 산책 어땠어요? 골라요 — 답에 따라 열리는 소식 수가 달라요'];
     else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '연출 중 — 화면을 누르면 건너뛰어요'];
-    else if (bo && phase === 'before') h = [3, "[산책 나가기] — 시안은 산책을 빨리 감아요 · '개 눈으로 보기'는 연출"];
+    else if (bo && phase === 'before') h = [3, "[산책 나가기] — 시안은 산책을 빨리 감아요 · 사진을 누르면 아지트(준비 중)"];
     else if (bo) h = [7, "킁을 눌러 보고, 내 칸 '바꾸기'로 자랑도 · 다시는 [처음부터]"];
     else if (phase === 'before') h = [1, "가로등 옆 '새 소식 ?' — 누르면 방명록이 바로 열려요"];
     else h = [5, fullFirst() ? '빛을 물고 온 우리 개를 눌러요 — 처음 한 번은 전체 연출' : "'새 소식' 말풍선이나 우리 개를 누르면 바로 열려요"];
@@ -670,7 +683,7 @@
   tag.addEventListener('click', function (e) { e.stopPropagation(); if (on || quick) return; hand.classList.remove('on'); buzz(12); if (fullFirst()) { dogEl.classList.remove('carrying'); enter(); } else quickBoard(); });
   var quick = false;
   function quickBoard() {   // 연출 없이 사람 눈 화면 위로 판이 바로
-    quick = true; board.classList.remove('cine'); fillBoard(phase); board.classList.add('on');
+    quick = true; board.classList.remove('cine'); fillBoard(phase); board.classList.add('on'); typeTitle();
     if (phase === 'after') dogEl.classList.remove('carrying');
     Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, 120 + i * 90); });
   }
@@ -696,11 +709,11 @@
     dogEl.classList.remove('carrying');
     // 첫 경험만 전체(카피 한 줄), 그다음은 짧게 — 말풍선이 바로
     var first = phase === 'after' && !seen();   // 카피는 다녀온 뒤 첫 번째에 — 방금 기다려 준 경험이 있을 때
-    bubAt = phase === 'before' ? 3.8 : first ? 8.2 : 3.6;
-    if (first && !reduce) { copyT = setTimeout(function () { if (on) copy.classList.add('on'); }, 3600); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 8000); }
-    else if (first) { copy.classList.add('on'); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 4000); }
+    bubAt = phase === 'before' ? 3.8 : 99;   // 다녀온 뒤엔 말풍선 없이 판이 바로(잠깐 보였다 사라지던 것 없앰)
+    if (first && !reduce) { copyT = setTimeout(function () { if (on) typeCopy(); }, 3600); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 8000); }
+    else if (first) { typeCopy(); copyT2 = setTimeout(function () { copy.classList.remove('on'); }, 4000); }
     if (first && !SHOW) try { localStorage.setItem('walson_mm_seen', '1'); } catch (e) { /* 없음 */ }
-    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(); } }, first ? 8800 : 4800); return; }   // 물고 온 소식을 우리 개가 바로 풀어 놓음
+    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(); } }, first ? 8100 : 3800); return; }   // 물고 온 소식을 우리 개가 바로 풀어 놓음
   }
   // ── 가로등 옆 말풍선 → 판대기(방명록) ──
   var bub = document.getElementById('bub'), copy = document.getElementById('copy'), board = document.getElementById('board'), bubOn = false, bubAt = 99, copyT = 0, copyT2 = 0;
@@ -781,20 +794,38 @@
   function readLamp(fast) {
     if (readAt) return;
     readAt = performance.now();
-    bub.classList.remove('on'); bubOn = false; copy.classList.remove('on');
+    copy.classList.remove('on'); clearTimeout(typeT);
     fillBoard(phase);
     clearTimeout(cardT); cardT = setTimeout(function () {
       if (!on) return;
-      board.classList.add('on');
+      bub.classList.remove('on'); bubOn = false;   // 말풍선은 판이 올라오는 순간까지 남김
+      board.classList.add('on'); typeTitle();
       Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, (fast ? 150 : 450) + i * (fast ? 90 : 260)); });
     }, fast ? 250 : 1400);
   }
+  // 따다닥 — 한 글자씩
+  var typeT = 0, ttlT = 0;
+  function typeInto(el, text, ms, done, timerSet) {
+    var i = 0; el.innerHTML = '<i class="cur"></i>';
+    (function step() { i++; el.innerHTML = text.slice(0, i) + '<i class="cur"></i>'; if (i < text.length) timerSet(setTimeout(step, ms)); else done && done(); })();
+  }
+  function typeCopy() {
+    var l1 = copy.querySelector('.l1'), l2 = copy.querySelector('.l2'); l1.innerHTML = ''; l2.innerHTML = ''; copy.classList.add('on');
+    if (reduce) { l1.textContent = '사람에겐 가로등.'; l2.textContent = '강아지에겐 동네의 방명록.'; return; }
+    typeInto(l1, '사람에겐 가로등.', 75, function () { typeT = setTimeout(function () { l1.textContent = '사람에겐 가로등.'; typeInto(l2, '강아지에겐 동네의 방명록.', 90, null, function (t) { typeT = t; }); }, 380); }, function (t) { typeT = t; });
+  }
+  function typeTitle() {
+    var t = document.getElementById('ttlT'); clearTimeout(ttlT);
+    if (reduce) { t.textContent = '가로등 방명록'; return; }
+    typeInto(t, '가로등 방명록', 80, function () { ttlT = setTimeout(function () { t.textContent = '가로등 방명록'; }, 900); }, function (x) { ttlT = x; });
+  }
   function fillBoard(ph) {
-    var rs = rowsOf(ph);
+    var rs = rowsOf(ph); curRows = rs;
     document.getElementById('gbSub').textContent = ph === 'before' ? '오늘 다녀간 친구들' : NAME ? ga(NAME) + ' 맡아 온 소식' : '우리 개가 맡아 온 소식';
-    document.getElementById('gbList').innerHTML = '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>';
+    var gl = document.getElementById('gbList'); gl.innerHTML = '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>'; gl.scrollTop = 0;   // 다시 열면 맨 위부터
     var n2 = document.getElementById('note2'), go = document.getElementById('go');
     document.getElementById('back').textContent = quick ? '닫기' : '사람 눈으로';
+    document.getElementById('eye').textContent = ph === 'before' ? '개 눈으로 보기 ›' : '개 눈으로 다시 보기 ›';
     if (ph === 'before') { n2.innerHTML = '남은 소식 <b>5개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
     else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 가로등 <b>조금만 더</b> 맡을래'; go.style.display = 'none'; }
   }
@@ -802,8 +833,15 @@
     var kb = e.target.closest('.kb');
     if (kb) { var on2 = kb.classList.toggle('on'), n = +kb.dataset.k + (on2 ? 1 : 0); kb.querySelector('span').textContent = n; kb.classList.remove('pop'); void kb.offsetWidth; kb.classList.add('pop'); buzz(8); return; }
     if (e.target.closest('[data-brag]')) { bragI = (bragI + 1) % BRAGS.length; var c = e.target.closest('.gc'); c.querySelector('.brag').textContent = BRAGS[bragI]; return; }
+    var ph2 = e.target.closest('.ph'), card = e.target.closest('.gc');
+    if (ph2 && card && !card.classList.contains('fog') && !card.classList.contains('me')) {   // 남의 개 사진 → 아지트 보러 가기(준비 중)
+      var r = curRows[+card.dataset.i]; document.getElementById('soonImg').src = r.src;
+      document.getElementById('soonT').textContent = r.n + '네 아지트'; document.getElementById('soon').classList.add('on'); buzz(8); return;
+    }
     if (e.target.closest('[data-mk]')) { e.target.closest('[data-mk]').textContent = '(시안) 아지트 꾸미기 [강아지]에서 사진으로 그려요'; }
   });
+  var curRows = [];
+  document.getElementById('soonX').onclick = function (e) { e.stopPropagation(); document.getElementById('soon').classList.remove('on'); };
   function leave(quiet) {
     camGo(0, 1100);
     sdog.style.opacity = 0; sdLast = ''; bottle.style.opacity = 0; btLast = -1;
