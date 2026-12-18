@@ -386,6 +386,10 @@
   .keep-link { display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: var(--ink); font-size: 16px; font-weight: 800; }
   .keep-link::after { content: '›'; color: var(--ink-soft); font-size: 20px; }
 
+  /* 믹스 털 색(12/18) */
+  .fur-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .fur-row button { width: 40px !important; height: 40px !important; min-height: 0 !important; min-width: 0 !important; border-radius: 50% !important; flex: none; border: 2px solid var(--line); background: var(--c); padding: 0; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); }
+  .fur-row button[aria-checked="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
 <script src="store.js?v=4"></script>
 <script src="dogs.js?v=1"></script>
@@ -575,6 +579,13 @@
         <option value="말티푸"></option><option value="장모 치와와"></option><option value="미니핀"></option><option value="코카스파니엘"></option>
         <option value="셔틀랜드 쉽독"></option><option value="베들링턴 테리어"></option><option value="그레이하운드"></option><option value="시베리안 허스키"></option>
       </datalist>
+    </div>
+
+    <!-- 털 색(12/18 가르시아 "믹스 정보를 처음에 입력했는데 워킹패스에서 수정하는 게 없어 — 색상 정보"): 견종이 '믹스'일 때만 보임.
+         첫 별 화면 [믹스]와 같은 여섯 색(azit-room.js MIX_FUR) — 저장하면 크기·털 색으로 닮은 견종(mixDog)을 다시 골라 카드·아지트 그림이 바뀜 -->
+    <div class="field" id="fur-field" hidden>
+      <label id="fur-label">털 색</label>
+      <div class="fur-row" id="f-fur" role="radiogroup" aria-labelledby="fur-label"></div>
     </div>
 
     <!-- 성별·견종(2026-11-18 가르시아 "암컷/수컷", "견종은 선택으로"): 안 적어도 된다. 주민증 '이름' 옆·키링 뒷면 이름 옆에 작게.
@@ -1586,6 +1597,29 @@
   var fTag = document.getElementById('f-tag');
   var fSex = document.getElementById('f-sex');
   var fBreed = document.getElementById('f-breed');
+  // 믹스 털 색(12/18) — 대표 강아지만(아지트·워킹패스 그림이 mixDog를 읽는 건 대표). 색 목록·닮은 견종 표는 azit-room.js 한 곳(필요할 때 받음)
+  var furField = document.getElementById('fur-field'), furRow = document.getElementById('f-fur'), curFur = '';
+  function needAZ(cb) {
+    if (window.WalsonAzit && WalsonAzit.MIX_FUR) { cb(WalsonAzit); return; }
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=105'; sc.onload = function () { if (window.WalsonAzit) cb(WalsonAzit); }; document.head.appendChild(sc);
+  }
+  function paintFur() {
+    var on = cur === 'main' && /믹스/.test(fBreed.value);
+    furField.hidden = !on; if (!on) return;
+    needAZ(function (AZ) {
+      if (furRow.children.length !== (AZ.MIX_FUR || []).length) {
+        furRow.innerHTML = '';
+        AZ.MIX_FUR.forEach(function (f) {
+          var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.f = f[0];
+          b.style.setProperty('--c', f[2]); b.setAttribute('aria-label', f[1]); b.title = f[1];
+          b.addEventListener('click', function () { curFur = f[0]; paintFur(); });
+          furRow.appendChild(b);
+        });
+      }
+      Array.prototype.forEach.call(furRow.children, function (b) { b.setAttribute('aria-checked', String(b.dataset.f === curFur)); });
+    });
+  }
+  fBreed.addEventListener('input', paintFur); fBreed.addEventListener('change', paintFur);
   // 같이 사는 아이 — 대표 강아지 말고 둘까지(OTHERS_MAX). id는 한 번 정하면 바꾸지 않는다(산책 기록 dogs에 적히는 값)
   var OTHERS_MAX = 2, othersList = document.getElementById('others-list'), othersAdd = document.getElementById('others-add');
   function otherRow(o) {
@@ -1673,14 +1707,14 @@
   function draftOf(o) {
     o = o || {};
     var fr = o.photoFrame, okFr = !!(o.photo && o.photoOrig && fr && fr.sig === sigOf(o.photo));
-    return { name: o.name || '', size: o.size || 'medium', signal: o.signal || '', tag: o.tag || '', breed: o.breed || '',
+    return { name: o.name || '', size: o.size || 'medium', signal: o.signal || '', tag: o.tag || '', breed: o.breed || '', fur: o.fur || '',
       sexv: (o.sex === 'female' || o.sex === 'male') ? o.sex + (o.neutered ? '-n' : '') : '',
       photo: o.photo || null, photoOrig: okFr ? o.photoOrig : null, photoFrame: okFr ? fr : null };
   }
   function rowOf(id) { return othersList.querySelector('.others-row[data-id="' + id + '"]'); }
   function formRead() {
     var d = drafts[cur] || (drafts[cur] = draftOf());
-    d.name = fName.value.trim(); d.size = fSize.value; d.signal = fSignal.value; d.tag = fTag.value; d.sexv = fSex.value; d.breed = fBreed.value;
+    d.name = fName.value.trim(); d.size = fSize.value; d.signal = fSignal.value; d.tag = fTag.value; d.sexv = fSex.value; d.breed = fBreed.value; if (cur === 'main') d.fur = curFur;
     d.photo = photoDataUrl; d.photoOrig = photoOrig; d.photoFrame = photoFrame;
     var row = cur !== 'main' && rowOf(cur);
     if (row && d.name) row.querySelector('input').value = d.name;   // 이름을 비우면 원래 이름 그대로(같이 사는 아이 빼기는 대표 칸의 ×로)
@@ -1689,7 +1723,7 @@
     var row = id !== 'main' && rowOf(id);
     var d = drafts[id] || (drafts[id] = draftOf());
     if (row) d.name = row.querySelector('input').value.trim();
-    fName.value = d.name; fSize.value = d.size; fSignal.value = d.signal; fSex.value = d.sexv; fBreed.value = d.breed;
+    fName.value = d.name; fSize.value = d.size; fSignal.value = d.signal; fSex.value = d.sexv; fBreed.value = d.breed; curFur = d.fur || ''; paintFur();
     paintTagSelect(d.tag);
     photoDataUrl = d.photo; photoOrig = d.photoOrig; photoFrame = d.photoFrame;
     showPhoto(photoDataUrl); paintFit(); note('');
@@ -1847,7 +1881,7 @@
     saveProfileNow();
   });
   // 한 아이 칸(d)을 저장할 프로필 객체(t)에 — 안 적은 칸은 지운다(워킹패스에 안 나옴)
-  function applyDraft(t, d) {
+  function applyDraft(t, d, main) {
     t.size = d.size;
     // 샘플 강아지(왈슨) 그림이 그대로 남아 있으면 내 강아지 사진으로 저장하지 않는다
     t.photo = isSample(d.photo) ? null : d.photo;
@@ -1862,13 +1896,18 @@
     if (t.sex && sx[1] === 'n') t.neutered = true; else delete t.neutered;
     var breed = (d.breed || '').replace(/\s+/g, ' ').trim().slice(0, 30);   // 긴 견종은 워킹패스에서 단어 단위로 줄을 나눈다
     if (breed) t.breed = breed; else delete t.breed;
+    // 믹스 털 색(대표만) — 크기·털 색으로 닮은 견종을 다시 고름(첫 별 화면 [믹스]와 같은 표 azit-room.js mixDog)
+    if (main && d.fur && /믹스/.test(breed)) {
+      t.fur = d.fur;
+      if (window.WalsonAzit && WalsonAzit.mixDog) { var md = WalsonAzit.mixDog(t.size, d.fur); if (md) t.mixDog = md; }
+    }
   }
   function saveProfileNow() {
     formRead();
     // start.html이 같이 저장해 둔 값(카드 번호·발급일)을 지우지 않게 기존 프로필 위에 덮어쓴다
     var profile = loadProfile() || {};
     profile.name = drafts.main.name;
-    applyDraft(profile, drafts.main);
+    applyDraft(profile, drafts.main, true);
     if (!profile.photo) profile.photo = null;   // 예전처럼 사진 없음은 null
     // 같이 사는 아이 — 이름 줄 순서대로. 예전에 저장한 칸(카드 번호·특기 …) 위에 덮어쓰고, 처음이면 카드 번호·발급일을 뽑는다
     var prev = Array.isArray(profile.others) ? profile.others : [];
