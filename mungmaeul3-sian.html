@@ -19,8 +19,8 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1030; }
   body { font-family: Pretendard, system-ui, -apple-system, sans-serif; color: #2c2018; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; word-break: keep-all; }
   #view { position: fixed; inset: 0; overflow: hidden; }
-  #stage { position: absolute; left: 0; top: 0; width: 1125px; height: 2000px; transform-origin: 0 0; }
-  #cam { position: absolute; inset: 0; transform-origin: 50% 80%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1125px; height: 2000px; transform-origin: 0 0; overflow: hidden; }
+  #cam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
   #cam.inhale { animation: inhale 1.3s ease-in-out; }
   @keyframes inhale { 0% { transform: none; } 45% { transform: scale(1.035); } 100% { transform: none; } }
   #cam img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -175,8 +175,14 @@
     stage.style.transform = 'translate(' + OX + 'px,' + OY + 'px) scale(' + S + ')';
     placeUi();
   }
-  function toScreen(x, y) { return [OX + x * S, OY + y * S]; }
-  function toScene(sx, sy) { return [(sx - OX) / S, (sy - OY) / S]; }
+  // 카메라 — 어두워진 뒤 가로등 쪽으로 다가감(12/18 가르시아 "화면을 뭉갰으니 좀더 가로등으로 다가가도"). 풍경 → 판: C + (p − F)·k
+  var CAM_C = [562, 1300], CAM_F = [760, 1390], CAM_K = 1.55, cam0 = 0, camGoal = 0, camFrom = 0, camAt = 0, CAM_MS = 2200;
+  function camNow(now) { var k = Math.min(1, (now - camAt) / CAM_MS), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; return camFrom + (camGoal - camFrom) * e; }
+  function camGo(g, ms) { var n = performance.now(); camFrom = camNow(n); camGoal = reduce ? g : g; camAt = n; CAM_MS = reduce ? 1 : ms; }
+  function camPar(c) { var k = 1 + (CAM_K - 1) * c; return { k: k, fx: CAM_C[0] + (CAM_F[0] - CAM_C[0]) * c, fy: CAM_C[1] + (CAM_F[1] - CAM_C[1]) * c }; }
+  function toStage(x, y) { var c = camPar(cam0); return [CAM_C[0] + (x - c.fx) * c.k, CAM_C[1] + (y - c.fy) * c.k]; }
+  function toScreen(x, y) { var p = toStage(x, y); return [OX + p[0] * S, OY + p[1] * S]; }
+  function toScene(sx, sy) { var c = camPar(cam0), px = (sx - OX) / S, py = (sy - OY) / S; return [c.fx + (px - CAM_C[0]) / c.k, c.fy + (py - CAM_C[1]) / c.k]; }
   function placeUi() {
     var r = dogEl.getBoundingClientRect();
     dots.style.top = (r.top - 10) + 'px';
@@ -294,6 +300,8 @@
 
   function frame(now) {
     var t = (now - t0) / 1000, el = on ? (now - onAt) / 1000 : -1, R = spreadR(now);
+    var c0 = camNow(now);
+    if (c0 !== cam0) { cam0 = c0; var cp = camPar(c0); cam.style.transform = c0 ? 'translate(' + (CAM_C[0] - cp.fx * cp.k) + 'px,' + (CAM_C[1] - cp.fy * cp.k) + 'px) scale(' + cp.k + ')' : ''; }
     setMask(R);
     cx.clearRect(0, 0, 1125, 2000);
     var vis = R / R_MAX;   // 어둠이 얼마나 퍼졌나
@@ -399,15 +407,15 @@
       if (readAt) {
         var re = (now - readAt) / 1000;
         if (phase === 'before') {
-          drawGhost(BIG, 800, LAMP.base + 4, re - .2, t);
-          [[560, 1440], [330, 1420]].forEach(function (u, i) {   // 아직 못 맡은 두 소식 — 모양 없이 흐린 빛
+          drawGhost(BIG, 820, LAMP.base + 4, re - .2, t);
+          [[640, 1450], [730, 1520]].forEach(function (u, i) {   // 아직 못 맡은 두 소식 — 모양 없이 흐린 빛
             var a = Math.min(1, Math.max(0, re - .9 - i * .5)) * (re < 5.6 ? 1 : Math.max(0, 1 - (re - 5.6)));
-            dot(MIST, u[0], u[1], 70 + 8 * Math.sin(t * 2 + i), .45 * a);
+            dot(MIST, u[0], u[1], 50 + 6 * Math.sin(t * 2 + i), .45 * a);
           });
         } else {
-          drawGhost(dog, 860, LAMP.base + 18, re - .2, t);
-          drawGhost(THIRD, 330, 1420, re - 1.6, t);
-          drawGhost(SMALL, 560, 1490, re - 3.0, t);
+          drawGhost(dog, 880, LAMP.base + 18, re - .2, t);
+          drawGhost(THIRD, 650, 1440, re - 1.6, t);
+          drawGhost(SMALL, 760, 1510, re - 3.0, t);
         }
       }
       // 코로 빨려 오는 알갱이
@@ -476,7 +484,7 @@
   function enter() {
     on = true; onAt = performance.now(); offAt = 0; readAt = 0;
     TRAILS.forEach(function (tr) { tr.puffs = []; });
-    if (!reduce) { cam.classList.remove('inhale'); void cam.offsetWidth; cam.classList.add('inhale'); }
+    setTimeout(function () { if (on) camGo(1, 2200); }, reduce ? 0 : 900);   // 번지는 동안 가로등 쪽으로
     buzz(24);
     document.body.classList.add('dog-on');
     dogEl.classList.remove('carrying');
@@ -510,14 +518,14 @@
     if (readAt) return;
     readAt = performance.now();
     if (phase === 'before') {
-      setTimeout(function () { line(800, LAMP.base - 232, '큰 개 · 방금', '기분 최고!'); }, 900);
-      setTimeout(function () { line(560, 1440 - 80, '???', '아직 못 맡았어', 3400, 'dim'); }, 1500);
-      setTimeout(function () { line(330, 1420 - 80, '???', '아직 못 맡았어', 3000, 'dim'); }, 2000);
+      setTimeout(function () { line(820, LAMP.base - 232, '큰 개 · 방금', '기분 최고!'); }, 900);
+      setTimeout(function () { line(640, 1450 - 62, '???', '아직 못 맡았어', 3400, 'dim'); }, 1500);
+      setTimeout(function () { line(730, 1520 + 40, '???', '아직 못 맡았어', 3000, 'dim below'); }, 2000);
       setCard('before');
     } else {
-      setTimeout(function () { line(860, LAMP.base - 170, (NAME || '우리 개') + ' · 방금', '나도 한 방울 남겼어', 3000); }, 800);
-      setTimeout(function () { line(330, 1420 - 168, '시바 · 오늘 낮', '비 냄새 좋았대', 3000); }, 2200);
-      setTimeout(function () { line(560, 1500, '작은 개 · 어제 저녁', '처음 온 친구래', 3000, 'below'); }, 3600);
+      setTimeout(function () { line(880, LAMP.base - 168, (NAME || '우리 개') + ' · 방금', '나도 한 방울 남겼어', 3000); }, 800);
+      setTimeout(function () { line(650, 1440 - 150, '시바 · 오늘 낮', '비 냄새 좋았대', 3000); }, 2200);
+      setTimeout(function () { line(760, 1520, '작은 개 · 어제 저녁', '처음 온 친구래', 3000, 'below'); }, 3600);
       setCard('after');
     }
     clearTimeout(cardT); cardT = setTimeout(function () { if (on) document.getElementById('card').classList.add('on'); }, phase === 'before' ? 4200 : 6400);
@@ -535,6 +543,7 @@
     }
   }
   function leave(quiet) {
+    camGo(0, 1100);
     on = false; offAt = performance.now(); taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
     document.getElementById('card').classList.remove('on');
     document.body.classList.remove('dog-on');
