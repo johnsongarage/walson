@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 처음 온 사람 소개(12/18 가르시아 "멍카페 한 판 하고 왈슨으로 들어오는 경로 — 여러 군데서 쓰이게 · 무슨 앱인지 모를 거야 · 산책 소개 후 별 만드는 루트로"):
+     바깥 입구(멍카페 등)에서 놀다 온 사람에게 왈슨이 산책 앱이라는 걸 세 장으로 보여 주고 첫 별 화면(first-star.html)으로 넘긴다.
+     부르는 법: welcome.html?from=유입코드 — from은 첫 별 화면까지 그대로 넘김(track.js). 우리 개 이름이 이미 있으면 바로 [산책] 탭으로.
+     입구마다 셋째 장 한 줄만 바꿀 땐 아래 FROM_LINE에 한 줄. -->
+<title>왈슨 — 우리 강아지 산책 앱</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png?v=4">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #1d2550; color: #fdf6e6; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+         word-break: keep-all; overflow-wrap: break-word; overflow: hidden; }
+  .wl { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); box-sizing: border-box; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 0; min-height: 40px; }
+  .brand { font: 900 15px Pretendard, sans-serif; letter-spacing: .22em; color: #f6c34a; }
+  .skip { border: 0; background: none; color: rgba(253, 246, 230, .7); font: 700 15px Pretendard, sans-serif; padding: 8px 4px; }
+  .rail { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  .sl { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 8px 24px; box-sizing: border-box; text-align: center; }
+  .pic { position: relative; width: min(100%, 340px); aspect-ratio: 4 / 4.4; max-height: 50dvh; border-radius: 22px; overflow: hidden;
+         background: #26306a; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+  .pic img { position: absolute; display: block; }
+  .p1 .bg { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+  .p1 .dog { left: 50%; bottom: -2%; width: 50%; transform: translateX(-50%); }
+  .p2 { background: radial-gradient(120% 90% at 50% 30%, #33407e, #1d2550 70%); }
+  .p2 .star { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 97% 50%; }
+  .p3 { background: #f6eedb; }
+  .p3 .room { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 97% 50%; }
+  h1 { margin: 22px 0 8px; font: 800 24px/1.35 Pretendard, sans-serif; }
+  p.sub { margin: 0; font: 500 16px/1.5 Pretendard, sans-serif; color: rgba(253, 246, 230, .78); }
+  .bot { padding: 6px 24px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .dots { display: flex; gap: 8px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(253, 246, 230, .3); transition: background .2s, width .2s; }
+  .dots i.on { width: 20px; border-radius: 4px; background: #f6c34a; }
+  .go { width: min(100%, 340px); padding: 16px; border: 0; border-radius: 16px; background: #f6c34a; color: #2c2018; font: 800 17px Pretendard, sans-serif; }
+  .go:active { filter: brightness(.92); }
+  @media (max-height: 600px) { h1 { margin-top: 12px; font-size: 20px; } .pic { max-height: 42dvh; } }
+</style>
+</head>
+<body>
+<div class="wl">
+  <div class="top"><span class="brand">WALSON</span><button type="button" class="skip" id="skip">건너뛰기</button></div>
+  <div class="rail" id="rail">
+    <section class="sl">
+      <div class="pic p1"><img class="bg" src="icons/walk-scene/bg_day.webp" alt=""><img class="dog" data-dog alt=""></div>
+      <h1>왈슨은 강아지<br>산책 앱이에요</h1>
+      <p class="sub">[산책 나가기]로 걸은 시간을 재요</p>
+    </section>
+    <section class="sl">
+      <div class="pic p2"><img class="star" data-star alt=""></div>
+      <h1>산책 한 번에<br>별이 하나 떠요</h1>
+      <p class="sub">별이 모이면 우리 개 별자리가 돼요</p>
+    </section>
+    <section class="sl">
+      <div class="pic p3"><img class="room" src="og/walson-og-azit.png" alt=""></div>
+      <h1>다녀오면 아지트에<br>선물 상자가 와요</h1>
+      <p class="sub" id="line3">하나씩 모아 우리 개 방을 채워요</p>
+    </section>
+  </div>
+  <div class="bot">
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+    <button type="button" class="go" id="go">다음</button>
+  </div>
+</div>
+<script src="site-config.js?v=21"></script>
+<script src="store.js?v=4"></script>
+<script src="track.js?v=19"></script>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search), from = (q.get('from') || '').replace(/[^\w-]/g, '').slice(0, 30);
+  var NEXT = 'first-star.html' + (from ? '?from=' + from : '');
+  // 이미 우리 개를 등록한 휴대폰은 소개 없이 바로 앱으로
+  try { var p = window.WalsonStore && WalsonStore.profile(); if (p && p.name && !q.has('again')) { location.replace('index.html'); return; } } catch (e) { /* 그대로 */ }
+  // 입구마다 셋째 장 한 줄
+  var FROM_LINE = { cafe: '방금 연 멍카페도 아지트 안에 있어요' };
+  if (FROM_LINE[from]) document.getElementById('line3').textContent = FROM_LINE[from];
+  // 그림 속 강아지 — 멍카페에서 고른 바리스타가 있으면 그 견종, 없으면 포메
+  var dog = 'pom';
+  try { var s = WalsonStore.object((WalsonStore.KEYS && WalsonStore.KEYS.azit) || 'petwalk_azit'); if (s && /^[a-z_]+$/.test(s.dog || '')) dog = s.dog; } catch (e) { /* 포메 */ }
+  [].forEach.call(document.querySelectorAll('[data-dog]'), function (im) {
+    im.onerror = function () { im.onerror = null; im.src = 'icons/soft/dex/pom.webp'; };
+    im.src = 'icons/soft/dex/' + dog + '.webp';
+  });
+  var star = document.querySelector('[data-star]');   // 견종 홍보 그림(og/star — 별자리 아래 앉은 강아지)의 오른쪽만
+  star.onerror = function () { star.onerror = null; star.src = 'og/star/pom.jpg'; };
+  star.src = 'og/star/' + dog + '.jpg';
+
+  var rail = document.getElementById('rail'), dots = document.getElementById('dots').children, go = document.getElementById('go'), N = 3, cur = 0;
+  function at() { return Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth)); }
+  function paint() {
+    cur = Math.max(0, Math.min(N - 1, at()));
+    for (var i = 0; i < N; i++) dots[i].classList.toggle('on', i === cur);
+    go.textContent = cur === N - 1 ? '우리 강아지 별 만들기' : '다음';
+  }
+  rail.addEventListener('scroll', function () { requestAnimationFrame(paint); }, { passive: true });
+  addEventListener('resize', function () { rail.scrollLeft = cur * rail.clientWidth; });
+  go.addEventListener('click', function () {
+    if (cur < N - 1) rail.scrollTo({ left: (cur + 1) * rail.clientWidth, behavior: 'smooth' });
+    else location.href = NEXT;
+  });
+  document.getElementById('skip').addEventListener('click', function () { location.href = NEXT; });
+})();
+</script>
+</body>
+</html>
