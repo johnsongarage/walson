@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>멍마을 들어가기 — 시안</title>
+<title>왈왈마을 들어가기 — 시안</title>
 <!-- 12/17 가르시아 "2부터 하고 … 2번 진행해줘" — 출시 조건 ② [산책] 탭 우리 개를 톡톡톡 → 킁킁 → 개 눈으로 본 거리(멍마을).
      C-1 전봇대 킁킁 체험을 줄이고 A안 멍마을 화면을 같이 쓰는 것. 저장·전송 없음. 이웃 개 소식은 지어낸 것.
      시험: ?dog=견종 · ?sky=day|dusk|night -->
@@ -81,6 +81,10 @@
   #bar a, #bar button, #bar select { min-height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
   #bar .sp { flex: 1; }
   @media (prefers-reduced-motion: reduce) { #cam { transition: none; } .dog-on #cam { transform: none; } #pulse.beat { animation: none; } #dog img { animation: none; } #hand.on { animation: none; } }
+  /* 넓은 화면(PC): 풍경은 가운데 9:16 기둥, 양옆은 같은 그림을 흐리게 */
+  #side { position: absolute; inset: -40px; display: none; background-size: cover; background-position: center 70%; filter: blur(26px) brightness(.85); transition: filter 1.2s; }
+  .dog-on #side { filter: blur(26px) brightness(.22) saturate(.3); }
+  @media (min-aspect-ratio: 9/16) { #side { display: block; } #panel { left: calc(50% - 28.125vh + 14px); right: calc(50% - 28.125vh + 14px); } }
 </style>
 </head>
 <body>
@@ -91,6 +95,7 @@
   </filter>
 </svg>
 <div id="view">
+  <div id="side"></div>
   <div id="stage">
     <div id="cam">
       <img class="bg" id="bgMan" alt="">
@@ -107,7 +112,7 @@
   <div id="hand">👆</div>
   <div id="card" role="dialog">
     <div class="row"><span>사람에겐</span><b>전봇대</b></div>
-    <div class="row m"><span>멍마을에선</span><b>동네 게시판</b></div>
+    <div class="row m"><span>왈왈마을에선</span><b>동네 게시판</b></div>
     <div class="btns"><button class="back" id="back">사람 눈으로</button><button class="go" id="go">산책 나가기</button></div>
   </div>
   <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="again">처음부터</button></div>
@@ -130,7 +135,7 @@
   function skyNow() { var h = new Date().getHours(); return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night'; }
   var sky = (q.match(/[?&]sky=(day|dusk|night)/) || [])[1] || skyNow();
   var skySel = document.getElementById('skySel');
-  function setSky(s) { sky = s; skySel.value = s; var src = 'icons/walk-scene/bg_' + s + '.webp'; document.getElementById('bgMan').src = src; document.getElementById('bgDog').src = src; document.getElementById('pole').style.filter = document.getElementById('poleDog').style.filter = ''; if (s === 'night') document.getElementById('pole').style.filter = 'brightness(.62) saturate(.8) hue-rotate(-8deg)'; else if (s === 'dusk') document.getElementById('pole').style.filter = 'brightness(.92) sepia(.2)'; if (s !== 'day') document.getElementById('poleDog').style.filter = 'url(#dogEye) contrast(.88) blur(.6px) brightness(' + (s === 'night' ? .55 : .74) + ')'; }
+  function setSky(s) { sky = s; skySel.value = s; var src = 'icons/walk-scene/bg_' + s + '.webp'; document.getElementById('bgMan').src = src; document.getElementById('side').style.backgroundImage = 'url(' + src + ')'; document.getElementById('bgDog').src = src; document.getElementById('pole').style.filter = document.getElementById('poleDog').style.filter = ''; if (s === 'night') document.getElementById('pole').style.filter = 'brightness(.62) saturate(.8) hue-rotate(-8deg)'; else if (s === 'dusk') document.getElementById('pole').style.filter = 'brightness(.92) sepia(.2)'; if (s !== 'day') document.getElementById('poleDog').style.filter = 'url(#dogEye) contrast(.88) blur(.6px) brightness(' + (s === 'night' ? .55 : .74) + ')'; }
   setSky(sky);
   skySel.onchange = function () { setSky(skySel.value); };
 
@@ -142,7 +147,9 @@
   var S = 1, OX = 0, OY = 0;
   function fit() {
     var w = innerWidth, h = innerHeight;
-    S = Math.max(w / 1125, h / 2000); OX = (w - 1125 * S) / 2; OY = (h - 2000 * S) / 2;
+    S = w / h > 1125 / 2000 ? h / 2000 : Math.max(w / 1125, h / 2000);
+    // 넓은 화면(PC)은 세로에 맞춘 가운데 기둥 — 위아래가 잘리지 않게
+    OX = (w - 1125 * S) / 2; OY = (h - 2000 * S) / 2;
     stage.style.transform = 'translate(' + OX + 'px,' + OY + 'px) scale(' + S + ')';
     placeUi();
   }
