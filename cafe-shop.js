@@ -1891,21 +1891,25 @@ window.WalsonCafeShop = function (E) {
     x.fillStyle = '#7a4b2c'; x.fillRect(0, 0, W2, 120);
     x.fillStyle = '#fff'; x.font = '900 52px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(shName() + ' · ' + (reg ? '단골 ' : '') + g.lv + '단계', W2 / 2, 62);
-    var src = g.shot || E.canvas, sw = src.width, sh = Math.min(src.height, sw * 558 / 900), sw2 = sh * 900 / 558, sx = Math.max(0, (sw - sw2) / 2);
-    var sy = Math.max(0, Math.min(src.height - sh, src.height * 0.66 - sh / 2));
-    x.save(); shRR(x, 90, 170, 900, 558, 40); x.clip(); x.fillStyle = '#efe4d4'; x.fillRect(90, 170, 900, 558);
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, Math.min(sw, sw2), sh, 90, 170, 900, 558); x.restore();
-    x.strokeStyle = '#e4d6c4'; x.lineWidth = 4; shRR(x, 90, 170, 900, 558, 40); x.stroke();
-    x.fillStyle = '#a3466a'; x.font = '900 80px Pretendard, sans-serif'; x.fillText(tt[0], W2 / 2, 810);
-    x.fillStyle = '#6e6054'; x.font = '700 40px Pretendard, sans-serif'; x.fillText(tt[1], W2 / 2, 880);
+    // 사진 칸(12/18 가르시아 "이렇게 잘려서 나와 — 피버 때 짤 대책"): 예전엔 900×558 가로 띠를 화면 높이 66% 둘레에서 잘라
+    //   주문 말풍선·날아오른 우리 개(위쪽)가 잘렸다 — 이제 칸을 960×735까지 키워 가게 화면을 거의 통째로, 넘치는 건 아래 빈 바닥 쪽을 더 자름
+    var src = g.shot || E.canvas, sw = src.width, shH = src.height, BX = 60, BY = 150, BW = 960, BH = 735;
+    var ar = BW / BH, cw = sw, ch = cw / ar; if (ch > shH) { ch = shH; cw = ch * ar; }
+    var sx = (sw - cw) / 2, sy = Math.round((shH - ch) * 0.3);
+    x.save(); shRR(x, BX, BY, BW, BH, 40); x.clip(); x.fillStyle = '#efe4d4'; x.fillRect(BX, BY, BW, BH);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, cw, ch, BX, BY, BW, BH); x.restore();
+    x.strokeStyle = '#e4d6c4'; x.lineWidth = 4; shRR(x, BX, BY, BW, BH, 40); x.stroke();
+    var Y = BY + BH;
+    x.fillStyle = '#a3466a'; x.font = '900 72px Pretendard, sans-serif'; x.fillText(tt[0], W2 / 2, Y + 72);
+    x.fillStyle = '#6e6054'; x.font = '700 36px Pretendard, sans-serif'; x.fillText(tt[1], W2 / 2, Y + 134);
     (reg ? [[g.score, '점'], [g.memOk, '기억'], [g.happy, '만족'], [(g.gained || []).length, '친해짐']] : [[g.score, '점'], [g.served, '잔'], [g.maxCombo, '최고 콤보'], [g.hair, '털 파이']]).forEach(function (s, i) {
       var cx = 180 + i * 240;
-      x.fillStyle = '#fffaf3'; shRR(x, cx - 105, 940, 210, 170, 28); x.fill();
-      x.fillStyle = '#2d2620'; x.font = '900 68px Pretendard, sans-serif'; x.fillText(s[0], cx, 1005);
-      x.fillStyle = '#6e6054'; x.font = '700 32px Pretendard, sans-serif'; x.fillText(s[1], cx, 1068);
+      x.fillStyle = '#fffaf3'; shRR(x, cx - 105, Y + 172, 210, 140, 28); x.fill();
+      x.fillStyle = '#2d2620'; x.font = '900 60px Pretendard, sans-serif'; x.fillText(s[0], cx, Y + 226);
+      x.fillStyle = '#6e6054'; x.font = '700 30px Pretendard, sans-serif'; x.fillText(s[1], cx, Y + 280);
     });
-    x.fillStyle = '#2d2620'; x.font = '900 46px Pretendard, sans-serif'; x.fillText(BR.name, W2 / 2, 1210);
-    x.fillStyle = '#6e6054'; x.font = '700 32px Pretendard, sans-serif'; x.fillText(BR.tagline, W2 / 2, 1262);
+    x.fillStyle = '#2d2620'; x.font = '900 42px Pretendard, sans-serif'; x.fillText(BR.name, W2 / 2, Y + 372);
+    x.fillStyle = '#6e6054'; x.font = '700 30px Pretendard, sans-serif'; x.fillText(BR.tagline, W2 / 2, Y + 418);
     return c;
   }
   // 짤(12/14 가르시아 "피버 짤이 끊겨 — 평범한 상황을 고화질 전체샷으로"): 판 중 화면을 담지 않고, 끝난 뒤 돌아가는 가게 장면(cafe-loop.js)을
