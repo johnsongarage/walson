@@ -17,6 +17,7 @@
      같은 날 다듬기: 카피·판 제목 따다닥 한 글자씩 · 다녀온 뒤 연출엔 말풍선 없이 판이 바로(잠깐 보였다 사라지던 것 없앰), 말풍선은 판이 올라오는 순간까지 남김 · 다시 열면 명단 맨 위부터 · 남의 개 사진을 누르면 '○○네 아지트 — 열릴 예정이에요' + [닫기].
      빠르게(같은 날 "연출을 좀 더 빠르게" → "적용해보자"): 어두워짐 1.2초·카메라 0.3초부터 1.4초·걷기 0.3초부터 1.6초로 겹치고 도착하자마자 킁킁 · 처음 다녀온 뒤 카피는 판이 올라오는 동안 위에서(판까지 약 2.6초) · 다시 보기는 약 2.2초.
      질문지(같은 날 "질문지를 시안에 넣어 줘, 플레이 끝나고 나서"): 다녀온 뒤 판의 [다 봤어요] → 1~3(설명 전) → 의도 밝힘 → 4~9 → 고마워요 + [답 복사하기](보내지 않음) + 진행자 메모(플레이 기록 자동: 가로등까지 시간·킁·사진·건너뛰기 등).
+     카피 내림(같은 날 "사람에겐 가로등 강아지에겐 방명록 — 진부해, 은근히" → "그래보자"): 큰 두 줄 카피 대신 킁킁 뒤 코 옆에 우리 개 혼잣말 한 줄(판에 있는 개를 짚음 — '킁… 모모 또 왔네.'), 판 제목은 '가로등'만 · '방명록' 말은 홍보물에만.
      아래는 2판 설명 그대로.
      12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
      1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
@@ -29,7 +30,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1030; }
   body { font-family: Pretendard, system-ui, -apple-system, sans-serif; color: #2c2018; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; word-break: keep-all; }
-  #view { position: fixed; inset: 0; overflow: hidden; }
+  #view { position: fixed; inset: 0; overflow: hidden; overflow: clip; }   /* clip — 눌린 단추가 화면 밖 무대를 끌어오지 않게(옆으로 42px 밀리던 것) */
   #stage { position: absolute; left: 0; top: 0; width: 1125px; height: 2000px; transform-origin: 0 0; overflow: hidden; }
   #cam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
   #cam.inhale { animation: inhale 1.3s ease-in-out; }
@@ -143,6 +144,9 @@
   #copy { position: absolute; left: 0; right: 0; top: 17%; z-index: 7; text-align: center; color: #e9ebf5; font-size: 22px; font-weight: 700; line-height: 1.5; pointer-events: none; opacity: 0; transition: opacity 1s; text-shadow: 0 0 12px rgba(5,8,30,.9); }
   #copy b { display: block; font-size: 28px; font-weight: 900; color: #ffe7a3; text-shadow: 0 0 14px rgba(255,190,70,.6), 0 0 3px rgba(60,40,0,.9); }
   #copy.on { opacity: 1; }
+  /* 우리 개 혼잣말 — 코 옆 작은 글씨 */
+  #mur { position: absolute; z-index: 7; transform: translate(-100%, -100%); max-width: 70vw; padding: 6px 11px; border-radius: 12px 12px 4px 12px; background: rgba(251,244,227,.94); color: #2c2018; font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: 0 0 14px 3px rgba(255,196,70,.3); }
+  #mur.on { opacity: 1; } #mur i.cur { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: currentColor; animation: cur .7s steps(1) infinite; }
   body.copying #copy { top: 9%; } body.copying #steps { opacity: 0; } body.copying #board .paper { max-height: 48vh; }   /* 카피가 판과 같이 보일 땐 위로 비킴 */
   #copy .l1 { display: block; min-height: 1.5em; } #copy .l2 { min-height: 1.5em; }
   #copy i.cur, #board .ttl i.cur { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: currentColor; animation: cur .7s steps(1) infinite; }
@@ -260,12 +264,13 @@
   <div id="tag" role="button" aria-label="가로등 새 소식"><i></i>새 소식 ?</div>
   <div id="dots"><i></i><i></i><i></i></div>
   <div id="hand"><span class="ring"></span><svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <div id="mur"></div>
   <div id="copy"><span class="l1"></span><b class="l2"></b></div>
   <div id="soon" role="dialog"><div class="in"><img id="soonImg" alt=""><div class="t" id="soonT"></div><div class="d">아지트 보러 가기는 열릴 예정이에요</div><button id="soonX">닫기</button></div></div>
   <div id="bub" role="button" aria-label="가로등 방명록 보기"><div class="in"><span class="fs" id="bubFs"></span><span id="bubT">방명록</span></div></div>
   <div id="board" role="dialog" aria-label="가로등 방명록">
     <i class="nail l"></i><i class="nail r"></i>
-    <div class="ttl"><span id="ttlT">가로등 방명록</span><small id="gbSub">오늘 다녀간 친구들</small></div>
+    <div class="ttl"><span id="ttlT">가로등</span><small id="gbSub">오늘 다녀간 친구들</small></div>
     <div class="paper" id="gbList"></div>
     <div class="foot" id="note2"></div>
     <button id="eye">개 눈으로 다시 보기 ›</button>
@@ -361,6 +366,7 @@
     if (!on) { var hr = phase === 'before' ? tag.getBoundingClientRect() : r; hand.style.left = (hr.left + hr.width * (phase === 'before' ? .5 : .6)) + 'px'; hand.style.top = (hr.top + hr.height * (phase === 'before' ? .6 : .42)) + 'px'; }
   }
   addEventListener('resize', fit);
+  view.addEventListener('scroll', function () { if (view.scrollLeft || view.scrollTop) { view.scrollLeft = 0; view.scrollTop = 0; } });
 
   function trimmed(src, k, cb) {   // 둘레 빈 칸을 잘라 냄(k = 위에서 남길 비율)
     var im = new Image();
@@ -648,7 +654,7 @@
   function stepTick(el) {
     var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
     if (w) h = [4, '오늘 산책 어땠어요? 골라요 — 답에 따라 열리는 소식 수가 달라요'];
-    else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '연출 중 — 화면을 누르면 건너뛰어요'];
+    else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '우리 개 혼잣말 한 줄 → 소식 · 화면을 누르면 건너뛰어요'];
     else if (bo && phase === 'before') h = [3, "[산책 나가기] — 시안은 산책을 빨리 감아요 · 사진을 누르면 아지트(준비 중)"];
     else if (bo) h = [7, "킁·사진을 눌러 보고 [다 봤어요] → 질문지"];
     else if (phase === 'before') h = [1, "가로등 옆 '새 소식 ?' — 누르면 방명록이 바로 열려요"];
@@ -768,10 +774,10 @@
     // 첫 경험만 전체(카피 한 줄), 그다음은 짧게 — 말풍선이 바로
     var first = phase === 'after' && !seen();   // 카피는 다녀온 뒤 첫 번째에 — 방금 기다려 준 경험이 있을 때
     bubAt = phase === 'before' ? 2.4 : 99;   // 다녀온 뒤엔 말풍선 없이 판이 바로(잠깐 보였다 사라지던 것 없앰)
-    copyOn = first; document.body.classList.toggle('copying', !!first);   // 카피는 판과 함께 — 판이 올라오는 동안 위에서 따다닥(기다리지 않게)
-    if (first) { copyT = setTimeout(function () { if (on) typeCopy(); }, reduce ? 0 : 2000); copyT2 = setTimeout(function () { copy.classList.remove('on'); setTimeout(function () { document.body.classList.remove('copying'); }, 1000); }, 7600); }
+    // 12/18 "사람에겐 가로등, 강아지에겐 방명록 — 진부해, 은근히" → 카피 대신 우리 개 혼잣말(판에 있는 개를 짚음)
+    copyOn = false; clearTimeout(murT); murT = setTimeout(function () { if (on && !readAt) murmur(); }, reduce ? 0 : 2000);
     if (first && !SHOW) try { localStorage.setItem('walson_mm_seen', '1'); } catch (e) { /* 없음 */ }
-    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(true); } }, first ? 2300 : 1950); return; }   // 물고 온 소식을 우리 개가 바로 풀어 놓음
+    if (phase === 'after') { hintT = setTimeout(function () { if (on) { suck(LAMP.x, 1360, 18); readLamp(true); } }, 3500); return; }   // 혼잣말 읽을 틈   // 물고 온 소식을 우리 개가 바로 풀어 놓음
   }
   // ── 가로등 옆 말풍선 → 판대기(방명록) ──
   var bub = document.getElementById('bub'), copy = document.getElementById('copy'), board = document.getElementById('board'), bubOn = false, bubAt = 99, copyT = 0, copyT2 = 0;
@@ -819,7 +825,7 @@
     bubOn = true;
     var rs = rowsOf(phase).filter(function (r) { return !r.fog; }).slice(0, 3);
     document.getElementById('bubFs').innerHTML = rs.map(function (r) { return '<img src="' + r.src + '" alt="">'; }).join('');
-    document.getElementById('bubT').innerHTML = phase === 'before' ? '방명록 <b>6</b>' : '새 소식 <b>' + OPEN[mood] + '</b>';
+    document.getElementById('bubT').innerHTML = phase === 'before' ? '소식 <b>6</b>' : '새 소식 <b>' + OPEN[mood] + '</b>';
     bub.classList.add('on'); buzz(10);
     if (phase === 'before') hintT = setTimeout(function () {
       if (!on || readAt) return;
@@ -853,16 +859,28 @@
     if (readAt) return;
     readAt = performance.now();
     if (!copyOn) { copy.classList.remove('on'); clearTimeout(typeT); }
+    clearTimeout(murT); setTimeout(function () { mur.classList.remove('on'); }, fast ? 200 : 900);
     fillBoard(phase);
     clearTimeout(cardT); cardT = setTimeout(function () {
       if (!on) return;
       bub.classList.remove('on'); bubOn = false;   // 말풍선은 판이 올라오는 순간까지 남김
-      board.classList.add('on'); if (!copyOn) typeTitle(); else document.getElementById('ttlT').textContent = '가로등 방명록';
+      board.classList.add('on'); if (!copyOn) typeTitle(); else document.getElementById('ttlT').textContent = '가로등';
       Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, (fast ? 150 : 450) + i * (fast ? 90 : 260)); });
     }, fast ? 250 : 1400);
   }
   // 따다닥 — 한 글자씩
-  var typeT = 0, ttlT = 0, copyOn = false;
+  var typeT = 0, ttlT = 0, copyOn = false, murT = 0, murN = 0, murHide = 0;
+  var mur = document.getElementById('mur');
+  var MUR = { before: ['킁… 햇살 방금 왔다 갔네.', '처음 맡는 냄새도 있다. 누구지?', '킁킁… 아직 다 못 맡았어.'],
+    after: { full: ['킁… 모모 또 왔네.', '어, 두부 미용했나 봐.', '다들 다녀갔구나.'], ok: ['킁… 모모 또 왔네.', '두부도 왔었네.', '반은 알겠다.'], short: ['킁… 모모 왔었네.', '나머진 다음에.', '모모 냄새만 확실해.'] } };
+  function murmur() {   // 코 옆에 작게, 따다닥
+    var list = phase === 'before' ? MUR.before : MUR.after[mood], txt = list[murN++ % list.length];
+    var nz = sdNose((performance.now() - onAt) / 1000, 0) || [LAMP.x - 60, 1380], sp = toScreen(nz[0], nz[1]);
+    mur.style.left = Math.min(innerWidth - 12, sp[0] + 6) + 'px'; mur.style.top = (sp[1] - 34) + 'px';
+    mur.classList.add('on');
+    if (reduce) mur.textContent = txt; else typeInto(mur, txt, 70, null, function (t) { typeT = t; });
+    clearTimeout(murHide); murHide = setTimeout(function () { mur.classList.remove('on'); }, 3200);
+  }
   function typeInto(el, text, ms, done, timerSet) {
     var i = 0; el.innerHTML = '<i class="cur"></i>';
     (function step() { i++; el.innerHTML = text.slice(0, i) + '<i class="cur"></i>'; if (i < text.length) timerSet(setTimeout(step, ms)); else done && done(); })();
@@ -874,8 +892,8 @@
   }
   function typeTitle() {
     var t = document.getElementById('ttlT'); clearTimeout(ttlT);
-    if (reduce) { t.textContent = '가로등 방명록'; return; }
-    typeInto(t, '가로등 방명록', 80, function () { ttlT = setTimeout(function () { t.textContent = '가로등 방명록'; }, 900); }, function (x) { ttlT = x; });
+    if (reduce) { t.textContent = '가로등'; return; }
+    typeInto(t, '가로등', 80, function () { ttlT = setTimeout(function () { t.textContent = '가로등'; }, 900); }, function (x) { ttlT = x; });
   }
   function fillBoard(ph) {
     var rs = rowsOf(ph); curRows = rs;
@@ -930,7 +948,7 @@
     camGo(0, 1100);
     sdog.style.opacity = 0; sdLast = ''; bottle.style.opacity = 0; btLast = -1;
     offAt = on ? performance.now() : 0; on = false; quick = false; taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
-    board.classList.remove('on'); bub.classList.remove('on'); bubOn = false; copy.classList.remove('on'); document.body.classList.remove('copying'); clearTimeout(copyT); clearTimeout(copyT2);
+    board.classList.remove('on'); bub.classList.remove('on'); bubOn = false; copy.classList.remove('on'); document.body.classList.remove('copying'); clearTimeout(copyT); clearTimeout(copyT2); mur.classList.remove('on'); clearTimeout(murT);
     document.body.classList.remove('dog-on');
     Array.prototype.forEach.call(document.querySelectorAll('.line'), function (n) { n.remove(); });
     parts = []; hand.classList.remove('on');
