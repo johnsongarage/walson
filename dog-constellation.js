@@ -439,12 +439,27 @@
     return { chest, chin, nose, head, shL, shR, belly, pawL, pawR, hauL, hauR, earL, earR, eyeL, eyeR };
   }
 
+  // 눈·코·입 자리 판(12/18) — 별 이름 eye*·nose 자리로: 눈 둘레 동그라미 · 코와 그 아래 입 둘레 타원. 눈·코가 없으면 null(안쪽 선 없이 테두리만)
+  function faceMask(r, CW, CH) {
+    const pt = (n) => { const i = r.names.indexOf(n); return i >= 0 && r.stars[i] ? { x: r.stars[i].x + r.pad, y: r.stars[i].y + r.pad } : null; };
+    const eyes = r.names.filter((n) => n.indexOf('eye') === 0).map(pt).filter(Boolean), nose = pt('nose');
+    if (!eyes.length && !nose) return null;
+    const ed = eyes.length === 2 ? Math.hypot(eyes[0].x - eyes[1].x, eyes[0].y - eyes[1].y) : r.W * 0.16;
+    const m = document.createElement('canvas'); m.width = CW; m.height = CH; const g = m.getContext('2d');
+    const blob = (cx, cy, rx, ry) => { g.save(); g.translate(cx, cy); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, 6.3); g.fill(); g.restore(); };
+    eyes.forEach((e) => blob(e.x, e.y, ed * 0.34, ed * 0.3));
+    if (nose) { blob(nose.x, nose.y, ed * 0.32, ed * 0.26); blob(nose.x, nose.y + ed * 0.42, ed * 0.62, ed * 0.34); }
+    return m;
+  }
   // 윤곽 그림 한 장(빛 번짐까지 구움) + 별 자리(그림 6점 = 1)
   const FIG_S = 6;
   function shapeOf(r) {
     const CW = r.W + r.pad * 2, CH = r.H + r.pad * 2;
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
-    const x = c.getContext('2d'); x.drawImage(r.ring, 0, 0); x.globalAlpha = 0.7; x.drawImage(r.det, 0, 0); x.globalAlpha = 1;
+    const x = c.getContext('2d'); x.drawImage(r.ring, 0, 0);
+    // 12/18 가르시아 "테두리를 그대로 남기고 털 묘사는 제거" → 같은 날 "털결 빼고 눈코입 중간만": 안쪽 선(r.det)은 눈·코·입 둘레만 남기고(가장자리는 부드럽게 스러짐) 0.55 세기로
+    const face = faceMask(r, CW, CH);
+    if (face) { const dd = document.createElement('canvas'); dd.width = CW; dd.height = CH; const dg = dd.getContext('2d'); dg.drawImage(r.det, 0, 0); dg.globalCompositeOperation = 'destination-in'; dg.drawImage(face, 0, 0); x.globalAlpha = 0.55; x.drawImage(dd, 0, 0); x.globalAlpha = 1; }
     const d = x.getImageData(0, 0, CW, CH).data; let a0 = CW, b0 = CH, a1 = 0, b1 = 0;
     for (let y = 0; y < CH; y++) for (let xx = 0; xx < CW; xx++) if (d[(y * CW + xx) * 4 + 3] > 6) { if (xx < a0) a0 = xx; if (xx > a1) a1 = xx; if (y < b0) b0 = y; if (y > b1) b1 = y; }
     a0 = Math.max(0, a0 - 2); b0 = Math.max(0, b0 - 2); a1 = Math.min(CW - 1, a1 + 2); b1 = Math.min(CH - 1, b1 + 2);

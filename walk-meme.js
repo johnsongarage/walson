@@ -171,8 +171,9 @@
     x.fillStyle = PAL.bg; x.fillRect(0, 0, W, H);
     x.fillStyle = PAL.deep; rr(x, 70, 60, W - 140, H - 220, 36); x.fill();
     x.fillStyle = PAL.paper; rr(x, 100, 120, W - 200, H - 300, 22); x.fill();
-    x.fillStyle = '#c9a46a'; rr(x, W / 2 - 110, 40, 220, 70, 16); x.fill();
-    if (f.ed) { x.fillStyle = '#c0392b'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Pretendard, sans-serif'; x.fillText(ED_NAME[f.ed], W / 2, 76); x.fillStyle = '#fff'; }
+    // 특별판 이름표 — 12/18 가르시아 "금요일 특별판 글씨가 잘 보이게": 황토 판 위 빨간 글씨(대비 약 2:1)였던 것을 진갈색 판 + 노란 글씨로, 조금 넓고 크게
+    x.fillStyle = f.ed ? '#2c2018' : '#c9a46a'; rr(x, W / 2 - (f.ed ? 140 : 110), 36, f.ed ? 280 : 220, 76, 18); x.fill();
+    if (f.ed) { x.fillStyle = '#ffd25e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 32px Pretendard, sans-serif'; x.fillText(ED_NAME[f.ed], W / 2, 75); x.fillStyle = '#fff'; }
     x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.textBaseline = 'middle';
     fitText(x, r.title, 600, 60, 900); x.fillText(r.title, 150, 210);
     x.fillStyle = '#6e5a48'; x.font = '700 30px Pretendard, sans-serif'; fitText(x, (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 560, 30, 700); x.fillText((d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 150, 270);
@@ -300,6 +301,7 @@
       var f = factsOf(timeline(walk, walks), (p.name || '').trim());
       PAL = PALS[(f.s >>> 5) % PALS.length];
     } catch (e) { finish(); return; }
+    if (!f.ed) { finish(); return; }   // 12/18 가르시아 "산책 끝나면 짤은 특별판만 살리자" — 월요일·금요일·월말에만, 평소엔 바로 하늘로
     if (!document.getElementById('wm-css')) { var sty = document.createElement('style'); sty.id = 'wm-css'; sty.textContent = CSS; document.head.appendChild(sty); }
     var root = document.createElement('div'); root.className = 'wm'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '오늘 산책 짤');
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'wm-cv';
@@ -309,18 +311,14 @@
     send.textContent = window.WalsonDevice && WalsonDevice.isMobile && WalsonDevice.isMobile() ? '짤 보내기' : '짤 저장';
     var go = document.createElement('button'); go.type = 'button'; go.className = 'wm-go'; go.textContent = '하늘로 가기 ›';
     row.appendChild(send); row.appendChild(go);
-    root.appendChild(cv); root.appendChild(kinds); root.appendChild(row);
-    var cur = autoKind(f), tick = 0, ready = false;
+    root.appendChild(cv); root.appendChild(row);
+    var tick = 0, ready = false;
     function paint(k) {
       cur = k; var my = ++tick;
       [].forEach.call(kinds.children, function (b) { b.setAttribute('aria-pressed', b.dataset.k === k ? 'true' : 'false'); });
       return dogOf(k, f).then(function (im) { if (my === tick) { DRAW[k](cv, f, im); ready = true; } });
     }
-    [['report', f.ed ? '특별판' : '업무 일지'], ['news', '속보'], ['review', '리뷰']].forEach(function (k) {
-      var b = document.createElement('button'); b.type = 'button'; b.dataset.k = k[0]; b.textContent = k[1];
-      b.addEventListener('click', function () { paint(k[0]); });
-      kinds.appendChild(b);
-    });
+    var cur = 'report';   // 특별판 한 꼴만(12/18 — 속보·리뷰 고르는 줄은 뺌, 그림 함수는 남김)
     send.addEventListener('click', function () {
       if (!ready || !window.WalsonSave) return;
       WalsonSave.canvas(cv, 'walson-walk-' + cur + '.png', shareText());
