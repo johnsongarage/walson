@@ -2406,7 +2406,39 @@
   // w·h를 주면 그 크기로(팻말 1.5배 등 — 비틀거나 늘려 그리지 않고 그 크기 그림을 따로 줄여 둔다)
   // 넣은 소품은 날아가 앉은 뒤에 보인다(12/1 가르시아 "날아간 다음 생성되게") — 그리는 곳마다 putId를 정하고, flyHide에 있으면 건너뜀(자리·누르기 칸은 그대로 잰다)
   var putId = null, flyHide = {};
+  // 소품 고를 때 톡 — 살짝 눌렸다 튀어오름(12/18 가르시아 "아지트에서 에셋을 선택했을 때 살짝 눌렸다가 다시 튀어오르는 선택 이펙트"):
+  // 누른 소품 하나만 발(아래 가운데)을 축으로 0.11초 납작 → 출렁이며 돌아옴(0.46초). 벽·깔개·선반 소품은 바탕 판이라 그동안만 바탕을 다시 그림
+  var PRESS = null, PRESS_MS = 480, PRESS_KEYS = [[0, 1], [0.2, 0.88], [0.48, 1.07], [0.7, 0.98], [0.86, 1.01], [1, 1]];
+  function pressGo(s) {
+    if (RM || !s || !s.id) return;
+    PRESS = { id: s.id, t0: performance.now(), st: wallHits.some(function (q) { return q.id === s.id; }) };
+    if (PRESS.st) staticDirty = true;
+    kick();
+  }
+  function pressLater(id) {   // 내려놓을 때도(12/18 가르시아 "내려놓을 때도") — 새 자리로 다시 그린 뒤 그 소품을 톡
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      var q = sprites.filter(function (x) { return x.id === id; })[0] || wallHits.filter(function (x) { return x.id === id; })[0];
+      if (q) pressGo(q);
+    }); });
+  }
+  function pressK() {   // [가로 배율, 세로 배율] · 끝났으면 null
+    if (!PRESS) return null;
+    var t = (performance.now() - PRESS.t0) / PRESS_MS, sy;
+    if (t >= 1) return null;
+    for (var i = 1; i < PRESS_KEYS.length && PRESS_KEYS[i][0] < t; i++) {}   // 꾹(0.88) → 통(1.07) → 살짝 가라앉았다 제자리
+    var k0 = PRESS_KEYS[i - 1], k1 = PRESS_KEYS[i], f = (t - k0[0]) / (k1[0] - k0[0]); f = f * f * (3 - 2 * f);
+    sy = k0[1] + (k1[1] - k0[1]) * f;
+    return [1 - (sy - 1) * 0.55, sy];
+  }
   function putItem(g, s, x, y, n, flip, w, h) {
+    var pk = putId && PRESS && PRESS.id === putId && pressK();
+    if (!pk) return putItem0(g, s, x, y, n, flip, w, h);
+    var fx = x + (w || s.width) / 2, fy = y + (h || s.height);
+    g.save(); g.translate(fx, fy); g.scale(pk[0], pk[1]); g.translate(-fx, -fy);
+    putItem0(g, s, x, y, n, flip, w, h);
+    g.restore();
+  }
+  function putItem0(g, s, x, y, n, flip, w, h) {
     var pid = putId; putId = null;
     if (pid && flyHide[pid]) return;
     w = w || s.width; h = h || s.height;
@@ -4964,6 +4996,7 @@
     if (!o) return;
     plateName = String(o.name || '').trim().slice(0, 8);   // 사장님 책상 이름표 — 그 방 강아지 이름
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
+    if (PRESS) { if (PRESS.st) staticDirty = true; if (!pressK()) PRESS = null; }   // 고른 소품 톡 — 바탕 판 소품이면 그동안만 바탕을 다시(끝난 틀도 한 번 더)
     if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
@@ -7102,6 +7135,7 @@
   // 놀기 화면 = 내 방 평소 모습(꾸미기·모델하우스 편집이 아님). 누르면 강아지가 반응하는 것만 — 꾸미는 일은 [✎ 꾸미기]에서(꾹 누르면 그리로 넘어간다)
   function playOnly() { return view === -1 && !editMode && !HE && !!cur && cur.me; }
   function showTip(s) {
+    if (!PRESS || PRESS.id !== s.id || performance.now() - PRESS.t0 > 200) pressGo(s);   // 꾸미기 — 끌기로 고를 때도(12/18)
     if (view === -1) { showTools(s); return; }   // 내 방·모델하우스 편집 — 소품 위 도구 줄(11/29)
     showCard(s);
   }
@@ -7477,6 +7511,7 @@
     clearTimeout(walkAsk.t); walkAsk.t = setTimeout(function () { el.hidden = true; }, 12000);
   }
   function tapOn(s, p) {
+    pressGo(s);   // 고른 소품 톡(12/18)
     if (cupWaitTap(p)) return;   // 커피잔 둘 곳 고르는 중(12/05) — 누른 소품(선반·테이블) 자리로
     if (s.id === 'treat_jar' && playJarTap()) return;   // 개사장 — 집사(직원)가 간식 통을 건드리면 쏟아짐 → 간식 회식
     if (playOnTap(s.id)) return;   // 요리사 등 — 대본의 on 소품을 톡 하면 그 상황극
@@ -8910,7 +8945,7 @@
       mp = liftAt(e, moveSel.id);   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
       var mit = AZ.byId(AZ.ITEMS, moveSel.id); endMove();
       if (mit && placeItem(mit, mp.x, mp.y)) {
-        save(); kick();
+        save(); kick(); pressLater(mit.id);
         var mpos = state.pos[mit.id];
         if (!mit.wall && !mit.decal && !(mpos && mpos.shelf != null)) { var mwhy = shelfWhy(mit, mp.x, mp.y); if (mwhy) dropTip(mwhy, mp.x, mp.y); }
       }
@@ -8921,7 +8956,7 @@
     if (drag && drag.sel && !drag.moved) { var ts0 = drag.s, tp0 = at(e); drag = null; downAt = null; showTools(ts0); tapOn(ts0, tp0); return; }
     if (drag) {
       if (drag.moved) {
-        save();
+        save(); pressLater(drag.id);
         if (drag.sel && editMode) reselect(drag.id);
         var dit = AZ.byId(AZ.ITEMS, drag.id), dp = state.pos[drag.id];
         if (dit && drag.ax != null && !(dp && dp.shelf != null)) { var why = shelfWhy(dit, drag.ax, drag.ay); if (why) dropTip(why, drag.ax, drag.ay); }
@@ -10762,7 +10797,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
-    if (VAC || copter || PLAY || trBusy() || blBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
+    if (PRESS || VAC || copter || PLAY || trBusy() || blBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
     if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < seatSink(host)) || (guest.mode === 'sit' && guest.sink < seatSink(guest))) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
@@ -12380,6 +12415,8 @@
   window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
     kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
+    pressing: function () { return PRESS && pressK() ? PRESS.id : null; },
+    press: function (id) { var q = sprites.concat(wallHits).filter(function (x) { return x.id === id; })[0]; pressGo(q); return q ? { st: PRESS && PRESS.st, x: (q.x - OX) * K, y: (q.y - OY) * K, w: q.w * K, h: q.h * K } : null; }, items: function () { return { floor: sprites.map(function (q) { return q.id; }), wall: wallHits.map(function (q) { return q.id; }) }; },   // 시험용(12/18 고른 소품 톡)
     // 시험용(11/24 소품과 놀기): 소품을 누를 수 있는 점(방 점 좌표 — 앞에 다른 그림이 없는 곳), 강아지 둘의 자리·노는 중인지
     hit: function (id) {
       var s = sprites.filter(function (q) { return q.id === id; })[0]; if (!s) return null;
