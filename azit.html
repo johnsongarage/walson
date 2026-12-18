@@ -6142,6 +6142,58 @@
       requestAnimationFrame(step);
     }
   }
+  // 창문 → 별자리(12/18 가르시아 "창문 누르면 바로 별자리로 · 이펙트 · 잠깐 로딩 · 집에서 창밖으로 전환되는 효과"):
+  //   누른 창 쪽으로 방이 쑥 다가가며(1→5배) 창 자리부터 밤 남색이 번지고 별이 몇 개 켜짐 → '별자리 보러 가는 중' → sky.html(바탕이 같은 남색이라 이어 보임).
+  //   누르는 순간 sky.html을 미리 받아 둠. 예전 창밖 풍경 창(openView)은 안 씀. 동작 줄이기면 남색으로 서서히만
+  var diving = false;
+  function skyDive(e) {
+    if (diving) return; diving = true;
+    try { var lk = document.createElement('link'); lk.rel = 'prefetch'; lk.href = 'sky.html'; document.head.appendChild(lk); } catch (er) { /* 그대로 */ }
+    skyRoomShot();
+    var st = $('stage'), r = st.getBoundingClientRect(), x = e && e.clientX != null ? e.clientX : r.left + r.width / 2, y = e && e.clientY != null ? e.clientY : r.top + r.height / 3;
+    if (!document.getElementById('dive-css')) {
+      var cs = document.createElement('style'); cs.id = 'dive-css';
+      cs.textContent = '.dive-out{position:fixed;inset:0;z-index:4999;background:#9fc8e6 center 32%/cover no-repeat;clip-path:circle(0 at var(--x) var(--y));transition:clip-path .75s cubic-bezier(.6,0,.9,.5) .1s}' +
+        '.dive-out.on{clip-path:circle(150% at var(--x) var(--y))}' +
+        '.sky-dive{position:fixed;inset:0;z-index:5000;pointer-events:auto;opacity:0;transition:opacity .6s ease-in .7s;background:radial-gradient(circle at var(--x) var(--y),#2d3270 0,#1b2150 40%,#10143a 100%)}' +
+        '.sky-dive.on{opacity:1}' +
+        '.sky-dive i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff6d6;box-shadow:0 0 6px 2px rgba(255,236,170,.7);opacity:0;transform:scale(.3);transition:opacity .4s,transform .4s}' +
+        '.sky-dive.on i{opacity:1;transform:scale(1)}' +
+        '.sky-dive p{position:absolute;left:0;right:0;bottom:22%;margin:0;text-align:center;color:#ffe7a8;font:700 15px Pretendard,sans-serif;opacity:0;transition:opacity .4s ease 1.1s}' +
+        '.sky-dive.on p{opacity:.9}' +
+        '.sky-dive p b{display:inline-block;animation:diveDot 1s infinite}.sky-dive p b:nth-child(2){animation-delay:.2s}.sky-dive p b:nth-child(3){animation-delay:.4s}' +
+        '@keyframes diveDot{0%,100%{opacity:.2}50%{opacity:1}}' +
+        '.diving-stage{transition:transform .9s cubic-bezier(.55,0,.85,.4),filter .9s;will-change:transform}' +
+        '@media (prefers-reduced-motion:reduce){.diving-stage{transition:none}.dive-out{display:none}.sky-dive{transition:opacity .4s}}';
+      document.head.appendChild(cs);
+    }
+    // 창 너머 풍경이 누른 자리부터 동그랗게 화면 가득 → 그 위로 밤 남색(창밖 그림 = viewBg와 같은 [산책] 탭 풍경)
+    var md = skyNow(cur), vn = VIEW_BG[md] || 'day';
+    if ((md === 'rain' || md === 'snow') && isNight()) vn = md === 'rain' ? 'night_rain' : 'night_snow';
+    var out = document.createElement('div'); out.className = 'dive-out';
+    out.style.backgroundImage = 'url(icons/walk-scene/bg_' + vn + '.webp)'; out.style.setProperty('--x', x + 'px'); out.style.setProperty('--y', y + 'px');
+    document.body.appendChild(out);
+    var ov = document.createElement('div'); ov.className = 'sky-dive'; ov.style.setProperty('--x', x + 'px'); ov.style.setProperty('--y', y + 'px');
+    for (var k = 0; k < 14; k++) {   // 창 자리 둘레에 별 몇 개 — 가까운 것부터 차례로 켜짐
+      var a = k * 2.4, d = 30 + k * 16, si = document.createElement('i');
+      si.style.left = Math.round(x + Math.cos(a) * d) + 'px'; si.style.top = Math.round(y + Math.sin(a) * d * 0.8) + 'px';
+      si.style.transitionDelay = (0.95 + k * 0.04).toFixed(2) + 's'; ov.appendChild(si);
+    }
+    var tx = document.createElement('p'); tx.innerHTML = '별자리 보러 가는 중<b>.</b><b>.</b><b>.</b>'; ov.appendChild(tx);
+    document.body.appendChild(ov);
+    if (!RM) {
+      st.style.transformOrigin = (x - r.left) + 'px ' + (y - r.top) + 'px'; st.classList.add('diving-stage');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { st.style.transform = 'scale(5)'; st.style.filter = 'blur(2px)'; out.classList.add('on'); ov.classList.add('on'); }); });
+    } else requestAnimationFrame(function () { ov.classList.add('on'); });
+    setTimeout(function () { try { history.replaceState(null, '', location.pathname); } catch (er) { /* 그대로 */ } location.href = 'sky.html'; }, RM ? 450 : 1500);
+  }
+  // 뒤로 가기로 돌아오면(떠나기 전 화면을 그대로 꺼냄) 다이브 흔적을 걷음
+  window.addEventListener('pageshow', function () {
+    if (!diving) return; diving = false;
+    var st = $('stage'); if (st) { st.classList.remove('diving-stage'); st.style.transform = ''; st.style.filter = ''; st.style.transformOrigin = ''; }
+    var ov = document.querySelector('.sky-dive'); if (ov) ov.remove();
+    var ou = document.querySelector('.dive-out'); if (ou) ou.remove();
+  });
   function openSky(fresh) {
     skyRoomShot();
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
@@ -8940,7 +8992,7 @@
       return;
     }   // 손에서 놓기 = 던지기(12/03)
     canvas.classList.remove('grab');
-    if (winTap) { winTap = false; openView(); return; }
+    if (winTap) { winTap = false; skyDive(e); return; }
     if (dogDown) { var dd = dogDown, dq2 = at(e); dogDown = null; clearTimeout(dd.timer); if (Math.abs(dq2.x - dd.x) + Math.abs(dq2.y - dd.y) <= 6) { if (dd.kid) kidTapped(dd.kid); else dogTapped(); } return; }
     if (aim) {   // 던질 곳 — 바닥이면 던지고, 아니면 그만
       var ap = at(e), aq = unP(ap.x, ap.y), aid = aim.id; endAim(); downAt = null;
@@ -12407,7 +12459,8 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
+  window.__azit = { win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
+    shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
     kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     pressing: function () { return PRESS && pressK() ? PRESS.id : null; },
