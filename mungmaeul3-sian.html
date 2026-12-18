@@ -234,8 +234,8 @@
         if (A(x - st, y) < 120 || A(x + st, y) < 120 || A(x, y - st) < 120 || A(x, y + st) < 120) edge.push([x, y]);
         else if (Math.random() < .14) fill.push([x, y]);
       }
-      ghosts[id] = { W: W, H: H, pts: edge.map(function (p) { return { x: p[0], y: p[1], e: 1, ph: Math.random() * 6.28, dl: Math.random() * .5 }; })
-        .concat(fill.map(function (p) { return { x: p[0], y: p[1], e: 0, ph: Math.random() * 6.28, dl: Math.random() * .7 }; })) };
+      ghosts[id] = { W: W, H: H, pts: edge.map(function (p) { return { x: p[0], y: p[1], e: 1, ph: Math.random() * 6.28, dl: Math.random() * .5, u: Math.random() }; })
+        .concat(fill.map(function (p) { return { x: p[0], y: p[1], e: 0, ph: Math.random() * 6.28, dl: Math.random() * .7, u: Math.random() }; })) };
     });
   }
   ghostOf(BIG, 220); ghostOf(SMALL, 112); ghostOf(THIRD, 150); ghostOf(dog, 170);
@@ -342,46 +342,16 @@
       }
     }
     if (on) {
-      // ① 냄새 줄기: 1.2초 뒤부터 출발 쪽에서 가로등 쪽으로 스스로 그려짐
-      TRAILS.forEach(function (tr, ti) {
-        var k = Math.max(0, Math.min(1, (el - 1.2 - tr.delay) / 1.4)); if (!k) return;
-        var e = 1 - Math.pow(1 - k, 3), N = tr.s.length, n = Math.max(2, Math.round(N * e));
-        // 둘레를 물들이는 넓은 빛(땅에 번짐)
-        for (var j = 0; j < n; j += 2) {
-          var u = j / (N - 1), pp = persp(tr.s[j][1]), fresh = .25 + .75 * u;
-          dot(SOFT, tr.s[j][0], tr.s[j][1] + 6 * pp, 46 * pp, .12 * tr.str * fresh * DIM(ti));
-        }
-        // 가는 실 셋이 꼬이듯
-        cx.globalAlpha = 1; cx.lineCap = 'round';
-        for (var sI = 0; sI < 3; sI++) {
-          var amp = (sI === 0 ? 2 : 7), ph = sI * 2.1 + ti;
-          for (var j2 = 1; j2 < n; j2++) {
-            var u2 = j2 / (N - 1);
-            if (u2 < .45 && tr.gap[j2]) continue;               // 오래된 쪽은 끊김
-            var a0 = tr.s[j2 - 1], a1 = tr.s[j2], nm = tr.nrm[j2], pp2 = persp(a1[1]);
-            var w0 = Math.sin(j2 * .45 + t * 1.8 + ph) * amp * pp2, w1 = Math.sin((j2 - 1) * .45 + t * 1.8 + ph) * amp * pp2;
-            var alpha = (.18 + .7 * u2) * (.45 + .55 * tr.str) * (sI === 0 ? 1 : .55) * DIM(ti);
-            cx.strokeStyle = 'rgba(255,' + (222 + 20 * u2 | 0) + ',' + (130 + 60 * u2 | 0) + ',' + alpha + ')';
-            cx.lineWidth = (sI === 0 ? 3 : 1.6) * pp2;
-            cx.beginPath(); cx.moveTo(a0[0] + nm[0] * w1, a0[1] + nm[1] * w1); cx.lineTo(a1[0] + nm[0] * w0, a1[1] + nm[1] * w0); cx.stroke();
-          }
-        }
-        // 옆으로 피어오르는 냄새 조각
-        if (k >= 1 && !reduce) {
-          if (Math.random() < .05 + .05 * tr.str) { var pj = Math.floor(Math.random() * N); tr.puffs.push({ j: pj, b: t, life: 1.8 + Math.random() * 1.4, dx: (Math.random() - .5) * 40 }); }
-          for (var pi = tr.puffs.length - 1; pi >= 0; pi--) {
-            var pf = tr.puffs[pi], f = (t - pf.b) / pf.life; if (f >= 1) { tr.puffs.splice(pi, 1); continue; }
-            var sp = tr.s[pf.j], pp3 = persp(sp[1]);
-            dot(SOFT, sp[0] + pf.dx * f, sp[1] - f * 70 * pp3, (10 + 26 * f) * pp3, Math.sin(f * 3.14) * .5 * (.3 + .7 * pf.j / N));
-          }
-          // 흘러가는 알갱이(가로등 쪽으로), 크기·밝기 제각각
-          if (!tr.lone) for (var dI = 0; dI < 6; dI++) {
-            var ff = ((t * .16 * (0.7 + tr.str * .6) + dI / 6 + ti * .13) % 1), idx = Math.floor(ff * (N - 1)), p4 = tr.s[idx], pp4 = persp(p4[1]);
-            var wob = Math.sin(t * 2 + dI) * 5 * pp4, nn = tr.nrm[idx];
-            dot(GLOW, p4[0] + nn[0] * wob, p4[1] + nn[1] * wob, (7 + (dI % 3) * 4) * pp4, Math.sin(ff * 3.14) * (.5 + .4 * ((dI * 7) % 3) / 2));
-          }
-        }
-      });
+      // ① 냄새 물결(12/18 가르시아 "노란 선이 모여든다기보다 전봇대 주변에서 물결 모양 서너 개가 여기저기 번갈아 물결치듯 나왔다 사라지고") —
+      //    가로등 둘레 여기저기서 물결 선이 피어올라 흔들리다 사라짐, 한 번에 서너 개
+      if (el > 1.2 && !reduce) {
+        if (t > waveNext && WAVES.length < 4) { WAVES.push(newWave(t)); waveNext = t + .35 + Math.random() * .45; }
+      } else if (el > 1.2 && reduce && !WAVES.length) { for (var wi = 0; wi < 3; wi++) { var w0 = newWave(t); w0.still = 1; WAVES.push(w0); } }
+      for (var wv = WAVES.length - 1; wv >= 0; wv--) {
+        var W = WAVES[wv], f = W.still ? .5 : (t - W.b) / W.life;
+        if (f >= 1) { WAVES.splice(wv, 1); continue; }
+        drawWave(W.x, W.y, W.dx, W.dy, W.L, W.amp, W.fr, f, t * (W.still ? 0 : 3.2) + W.ph, W.a * (phase === 'before' ? .75 : 1));
+      }
       // 가로등: 밑동에 고인 냄새 + 기둥이 물듦 + 기둥 자국(높이 = 개 크기)
       var g0 = Math.max(0, Math.min(1, (el - 2.4) / 1));
       if (g0) {
@@ -431,17 +401,51 @@
     requestAnimationFrame(frame);
   }
   function DIM(ti) { return phase === 'before' ? .5 : ti === 0 ? 1.35 : 1; }   // 나가기 전엔 흐릿 · 다녀온 뒤 우리 개 줄기(내 발밑)는 더 밝게
+  var WAVES = [], waveNext = 0;
+  function newWave(t) {   // 가로등 둘레 아무 데서 — 왼쪽·오른쪽 번갈아, 높이 제각각, 위로 비스듬히
+    var side = Math.random() < .5 ? -1 : 1, ang = (side < 0 ? -.82 : -.18) * Math.PI + (Math.random() - .5) * .5;
+    return { b: t, life: 3 + Math.random() * 1.3, x: LAMP.x + side * (14 + Math.random() * 40), y: 1240 + Math.random() * 170,
+      dx: Math.cos(ang), dy: Math.sin(ang), L: 130 + Math.random() * 120, amp: 9 + Math.random() * 8, fr: 1.6 + Math.random() * 1, ph: Math.random() * 6.28, a: .7 + Math.random() * .3 };
+  }
+  // 물결 한 줄: (x,y)에서 (dx,dy) 쪽으로 L만큼, f = 삶(0 피어남 → 1 사라짐), ph = 흔들림
+  function wavePt(x, y, dx, dy, L, amp, fr, u, ph) {
+    var env = Math.sin(Math.min(1, u) * Math.PI) * .7 + .3, off = Math.sin(u * fr * 6.283 - ph) * amp * env;
+    return [x + dx * L * u - dy * off, y + dy * L * u + dx * off];
+  }
+  function drawWave(x, y, dx, dy, L, amp, fr, f, ph, a0) {
+    var grow = Math.min(1, f / .35), fade = f < .55 ? 1 : 1 - (f - .55) / .45, rise = f * 26, N = 34;
+    x += dx * rise; y += dy * rise;
+    var head = grow, tail = Math.max(0, (f - .45) / .55);   // 머리가 자라고, 꼬리부터 사라짐
+    var prev = null;
+    for (var i = 0; i <= N; i++) {
+      var u = tail + (head - tail) * i / N, q = wavePt(x, y, dx, dy, L, amp, fr, u, ph), pp = persp(q[1]);
+      var tap = Math.sin(i / N * Math.PI), al = a0 * fade * tap;
+      if (prev && al > .01) {
+        cx.globalAlpha = 1; cx.strokeStyle = 'rgba(255,226,140,' + Math.min(1, al * .95) + ')'; cx.lineWidth = (1.8 + 4 * tap) * pp; cx.lineCap = 'round';
+        cx.beginPath(); cx.moveTo(prev[0], prev[1]); cx.lineTo(q[0], q[1]); cx.stroke();
+      }
+      if (i % 3 === 1) dot(SOFT, q[0], q[1], 30 * pp, al * .45);
+      prev = q;
+    }
+  }
+  // ④ 실루엣 — 가로등 밑에서 물결이 흘러나와 → 잠깐 개 모양 → 다시 물결로 흩어져 위로
   function drawGhost(id, x, bottom, e, t) {
     var g = ghosts[id]; if (!g || e <= 0) return;
-    var ox = x - g.W / 2, oy = bottom - g.H, sx = LAMP.x, sy = LAMP.base;
+    var ox = x - g.W / 2, oy = bottom - g.H, cxg = x, cyg = bottom - g.H * .5, bx = LAMP.x - 8, by = LAMP.base - 30;
+    var dx = cxg - bx, dy = cyg - by, L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    // 0~0.8초: 물결 한 줄이 가로등에서 그 자리로 흘러감
+    if (e < 1.1) drawWave(bx, by, dx, dy, L, 22, 1.6, Math.min(.5, e / 1.6), t * 3.2, .9);
+    // 흩어질 때도 물결 두어 줄이 위로
+    if (e > 4.6 && e < 6.6) { var fo = (e - 4.6) / 2; drawWave(cxg - 20, cyg, -.2, -.98, 150, 14, 1.8, fo, t * 3.2, .8); drawWave(cxg + 24, cyg + 10, .25, -.97, 120, 12, 2.1, Math.min(1, fo * 1.1), t * 3.2 + 2, .7); }
     g.pts.forEach(function (p) {
-      var k = Math.max(0, Math.min(1, (e - p.dl) / 1)), k2 = 1 - Math.pow(1 - k, 3);   // 모여듦
-      var out = Math.max(0, (e - 4.6 - p.dl * .6) / 1.3);                               // 흩어짐
-      if (!k || out >= 1) return;
+      var src = wavePt(bx, by, dx, dy, L, 22, 1.6, p.u, t * 3.2);
+      var shown = Math.min(1, Math.max(0, (e * 1.25 - p.u))), k = Math.max(0, Math.min(1, (e - .8 - p.dl * .6) / 1.1)), k2 = 1 - Math.pow(1 - k, 3);
+      var out = Math.max(0, Math.min(1, (e - 4.4 - p.dl * .5) / 1.5));
+      if (!shown || out >= 1) return;
       var tx = ox + p.x, ty = oy + p.y;
-      var px = sx + (tx - sx) * k2 + Math.sin(t * 2 + p.ph) * 1.5 + out * Math.sin(p.ph) * 30;
-      var py = sy + (ty - sy) * k2 + Math.cos(t * 2.3 + p.ph) * 1.5 - out * (40 + 60 * Math.cos(p.ph) * Math.cos(p.ph));
-      var tw = .7 + .3 * Math.sin(t * 3 + p.ph * 3), a = (p.e ? .75 : .32) * tw * (1 - out) * Math.min(1, k * 2);
+      var px = src[0] + (tx - src[0]) * k2 + Math.sin(t * 2 + p.ph) * 1.2 + Math.sin(out * 7 + p.ph) * 22 * out;
+      var py = src[1] + (ty - src[1]) * k2 + Math.cos(t * 2.3 + p.ph) * 1.2 - out * (70 + 70 * Math.abs(Math.cos(p.ph)));
+      var tw = .7 + .3 * Math.sin(t * 3 + p.ph * 3), a = (p.e ? .8 : .32) * tw * (1 - out) * shown;
       dot(GLOW, px, py, p.e ? 5 : 4, a);
     });
   }
@@ -483,7 +487,7 @@
   });
   function enter() {
     on = true; onAt = performance.now(); offAt = 0; readAt = 0;
-    TRAILS.forEach(function (tr) { tr.puffs = []; });
+    TRAILS.forEach(function (tr) { tr.puffs = []; }); WAVES = []; waveNext = 0;
     setTimeout(function () { if (on) camGo(1, 2200); }, reduce ? 0 : 900);   // 번지는 동안 가로등 쪽으로
     buzz(24);
     document.body.classList.add('dog-on');
