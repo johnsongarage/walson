@@ -47,6 +47,7 @@
   #say.on { opacity: 1; }
   #hand { position: absolute; z-index: 12; width: 38px; height: 46px; opacity: 0; pointer-events: none; transition: opacity .3s; }
   #hand.on { opacity: 1; animation: tap 1.2s ease-in-out infinite; }
+  #hand:not(.on) { transition: none; }
   #hand.on { animation: swipe 1.5s ease-in-out infinite; }
   @keyframes swipe { 0% { transform: translate(0,10px); opacity: 0; } 15% { opacity: 1; } 70% { transform: translate(6px,-54px); opacity: 1; } 100% { transform: translate(6px,-54px); opacity: 0; } }
   /* 개봉 — 화면 가운데로 */
@@ -62,7 +63,7 @@
   /* 가운데 선 소품 — 2초마다 움찔(같은 날 가르시아). 자리는 transform, 움찔은 translate·scale 따로 */
   #fly { transform-origin: 50% 100%; }
   #fly.on { animation: twitch 2s ease-in-out 1s infinite; }
-  @keyframes twitch { 0%,72%,100% { translate: 0 0; scale: 1 1; } 78% { translate: 0 -12px; scale: .94 1.07; } 84% { translate: 0 0; scale: 1.08 .92; } 90% { translate: 0 -4px; scale: .98 1.02; } 95% { translate: 0 0; scale: 1 1; } }
+  @keyframes twitch { 0%,74%,100% { translate: 0 0; scale: 1 1; } 80% { translate: 0 -4px; scale: .98 1.025; } 86% { translate: 0 0; scale: 1.025 .975; } 92% { translate: 0 -1px; scale: 1 1; } }   /* 폭 줄임(같은 날 "움찔 폭을 줄여줘") */
   #item { opacity: 0; transform-origin: 50% 100%; }
   #glow { width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255,240,170,.95), rgba(255,214,90,.45) 40%, rgba(255,214,90,0) 70%); transition: opacity .5s; }
   /* 한 줄 카드 — 아래에서 */
@@ -159,7 +160,7 @@
     cancelAnimationFrame(raf); Object.keys(T).forEach(function (k) { clearTimeout(T[k]); });
     opened = false; phase = 'run'; box.className = 'abs'; card.classList.remove('on'); say.classList.remove('on'); hand.classList.remove('on');
     itemEl.style.opacity = 0; glow.style.opacity = 0; bang.style.opacity = 0;
-    rv.classList.remove('on'); fly.classList.remove('on'); fly.style.transition = 'none'; fly.style.opacity = 0; lidAt(0);
+    rv.classList.remove('on'); hand.style.display = ''; box.style.transform = ''; box.style.transition = ''; fly.classList.remove('on'); fly.style.transition = 'none'; fly.style.opacity = 0; lidAt(0);
     Array.prototype.forEach.call(document.querySelectorAll('#top [data-f]'), function (b) { b.classList.toggle('on', b.dataset.f === from); });
     document.getElementById('stamp').innerHTML = stampHtml(from);
     var F = FROM[from];
@@ -212,21 +213,30 @@
   box.addEventListener('pointerdown', function (e) {
     if (opened || phase !== 'sniff') return;
     drag = { x: e.clientX, y: e.clientY, k: 0 }; box.setPointerCapture(e.pointerId);
-    box.classList.remove('wig', 'back'); box.classList.add('drag'); hand.classList.remove('on');
+    box.classList.remove('wig', 'back'); box.classList.add('drag'); hand.classList.remove('on'); hand.style.display = 'none';   // 한 번 끌면 손가락은 다시 안 나옴
   });
   box.addEventListener('pointermove', function (e) {
     if (!drag) return;
     var d = Math.max(0, drag.y - e.clientY) + Math.abs(e.clientX - drag.x) * .4, k = Math.min(1, d / OPEN_D);
     if (Math.floor(k * 4) > Math.floor(drag.k * 4)) buzz(6);   // 테이프가 뜯기는 톡톡
     drag.k = k; lidAt(k);
+    // 쫀득 — 손가락을 따라 늘어나되 끌수록 덜 따라옴(고무줄), 상자는 위로 늘고 옆은 홀쭉
+    var pull = 26 * (1 - Math.exp(-d / 46)), st = 1 + .16 * (1 - Math.exp(-d / 52)), sq = 1 / Math.sqrt(st);
+    box.style.transform = 'translateY(' + (-pull) + 'px) scale(' + sq + ',' + st + ')';
     if (k >= 1) { drag = null; openBox(); }
   });
-  function endDrag() { if (!drag) return; drag = null; box.classList.remove('drag'); box.classList.add('back', 'wig'); lidAt(0); T.hb = setTimeout(function () { if (!opened) hand.classList.add('on'); }, 1200); }
+  function endDrag() {   // 덜 끌고 놓으면 통! 튕기며 제자리
+    if (!drag) return; drag = null; box.classList.remove('drag'); lidAt(0);
+    box.style.transition = 'transform .5s cubic-bezier(.25,2.2,.45,1)'; box.style.transform = '';
+    T.hb = setTimeout(function () { box.style.transition = ''; if (!opened) box.classList.add('wig'); }, 520);
+  }
   box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
   function openBox() {
     opened = true; phase = 'open'; box.classList.remove('drag'); box.classList.add('open'); lidAt(1); buzz(24);
+    box.style.transition = 'transform .45s cubic-bezier(.25,2.4,.45,1)'; box.style.transform = 'scale(1.06,.9)';   // 퐁 — 늘어났던 상자가 납작했다가
+    T.bx = setTimeout(function () { box.style.transform = ''; }, 90); T.by = setTimeout(function () { box.style.transition = ''; }, 600);
     // 소품이 상자에서 화면 가운데로 날아올라 커짐
-    var F = FROM[from], r = box.getBoundingClientRect(), W = Math.min(innerWidth * .42, 180), im = itemEl;
+    var F = FROM[from], r = box.getBoundingClientRect(), W = Math.min(innerWidth * .3, 128), im = itemEl;
     var ar = im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1, w = W, h = W * ar; if (h > innerHeight * .34) { h = innerHeight * .34; w = h / ar; }
     fly.src = F.item; fly.style.width = w + 'px'; fly.style.height = h + 'px';
     var sx = r.left + r.width / 2 - w / 2, sy = r.top + r.height * .3 - h / 2, cx = innerWidth / 2 - w / 2, cy = innerHeight * .38 - h / 2;
