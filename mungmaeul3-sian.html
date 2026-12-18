@@ -13,6 +13,7 @@
      보여 주기 모드 ?show=1(12/18 "실제 견주들에게 보여 주고 의견" → "만들어봐"): 위 단추 숨김 · 매번 첫 경험 · 처음에 그 사람 개 이름·견종(주소에만, 저장 안 함) · 왼쪽 위 구석 길게 누르면 처음으로.
      배치 바꿈(같은 날 "어느 지점에 배치?" → "바꿔봐"): 산책 전은 사람 눈 화면 가로등의 '새 소식 ?' 표시를 누르면 짧은 예고(카피 없음, 우리 개 세 번 누르기는 숨은 재미로 남김) ·
      산책 뒤가 주 무대 — 산책 끝 '오늘 산책 어땠어요?'(아쉬워요·적당히·실컷 킁킁)에 따라 열리는 소식 수가 다름(벌이 아니라 거울), 첫 번째 다녀온 뒤에만 카피.
+     바로 열기(같은 날 "연출이 너무 길다고 느낄 급한 유저" → "그렇게 해줘"): 가로등 '새 소식' 표시·우리 개를 누르면 판이 바로(연출 없음). 전체 연출은 처음 다녀온 뒤 한 번 + 판의 [개 눈으로 보기] + 톡톡톡, 연출 중 화면을 누르면 건너뜀.
      아래는 2판 설명 그대로.
      12/18 가르시아 "조잡하다 … 주변이 암전되고 그쪽에 집중 시키는게 맞을까?" → "그렇게 해줘" → "2안이 좀 낫긴 하네 · 퀄리티 다듬는다면?" → "그래"(1~5).
      1판(mungmaeul-sian.html)과 비교용. 거리는 남색 두 톤 실루엣(완전히 검게 하지 않음 — 같은 거리인 게 보이게), 냄새만 따뜻한 노랑.
@@ -98,6 +99,8 @@
   #board.on { transform: translate(-50%, 0); }
   #board::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(178deg, rgba(60,30,0,0) 0 9px, rgba(60,30,0,.12) 9px 10px, rgba(60,30,0,0) 10px 23px); }
   #board .nail { position: absolute; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #eee, #777); } #board .nail.l { left: 12px; } #board .nail.r { right: 12px; }
+  #board #eye { position: relative; display: block; margin: 4px auto 0; min-height: 30px; padding: 0 8px; border: 0; background: none; color: #ffe7a3; font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+  #board.cine #eye { display: none; }
   #board .ttl { position: relative; text-align: center; color: #fff3dc; font-size: 18px; font-weight: 900; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(60,30,0,.6); }
   #board .ttl small { display: block; font-size: 13px; font-weight: 700; opacity: .85; }
   #board .paper { position: relative; margin-top: 10px; background: #fbf4e3; border-radius: 14px; padding: 2px 10px; max-height: 56vh; overflow: auto; box-shadow: 0 2px 0 rgba(60,30,0,.35); }
@@ -228,6 +231,7 @@
     <div class="ttl">가로등 방명록<small id="gbSub">오늘 다녀간 친구들</small></div>
     <div class="paper" id="gbList"></div>
     <div class="foot" id="note2"></div>
+    <button id="eye">개 눈으로 다시 보기 ›</button>
     <div class="btns"><button class="back" id="back">사람 눈으로</button><button class="go" id="go">산책 나가기</button></div>
   </div>
   <div id="walk"><div class="s">산책 중</div><div class="t" id="walkT">0:00</div><div class="s" id="walkS">(다녀왔다고 치고 빨리 감을게요)</div><div class="s q" id="walkQs" style="margin-top:18px">오늘 산책 어땠어요?</div><div class="ch" id="walkQ"><button data-m="short">아쉬워요</button><button data-m="ok">적당히</button><button data-m="full" class="full">실컷 킁킁</button></div></div>
@@ -497,7 +501,7 @@
     if (bubOn) { var bp = BOTTLE ? toScreen(BT.x - 6, 1150) : toScreen(LAMP.x - 34, 1235); bub.style.left = Math.max(bp[0], bub.offsetWidth * 1.08 + 12) + 'px'; bub.style.top = bp[1] + 'px'; }
     if (on && el > 0 && !bubOn && !readAt && el > bubAt) showBub();
     stepTick(el);
-    if (!on || el < .5) { var tp = toScreen(LAMP.x - 26, 1190); tag.style.left = tp[0] + 'px'; tag.style.top = tp[1] + 'px'; tag.classList.toggle('off', phase !== 'before'); }
+    if (!on || el < .5) { var tp = toScreen(LAMP.x - 26, 1190); tag.style.left = tp[0] + 'px'; tag.style.top = tp[1] + 'px'; tag.classList.toggle('off', quick || (phase === 'after' && fullFirst())); var tt = phase === 'before' ? '새 소식 ?' : '새 소식 ' + OPEN[mood]; if (tag.dataset.t !== tt) { tag.dataset.t = tt; tag.innerHTML = '<i></i>' + tt; } }
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     requestAnimationFrame(frame);
   }
@@ -575,17 +579,12 @@
   var stepsEl = document.getElementById('steps'), stepLast = '';
   function stepTick(el) {
     var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
-    if (w) h = [5, '오늘 산책 어땠어요? 골라요 — 답에 따라 열리는 소식 수가 달라요'];
-    else if (phase === 'before') {
-      if (!on) h = [1, "가로등 옆 '새 소식 ?'을 눌러요 (우리 개 톡톡톡도 돼요)"];
-      else if (bo) h = [4, '[산책 나가기] — 시안은 산책을 빨리 감아요'];
-      else if (bubOn) h = [3, "가로등 옆 '방명록' 말풍선을 눌러요"];
-      else h = [2, '우리 개가 가로등을 맡는 중 — 잠깐 기다려요'];
-    } else {
-      if (!on) h = [6, '빛을 물고 온 우리 개를 눌러요'];
-      else if (bo) h = [8, "킁을 눌러 보고, 내 칸 '바꾸기'로 자랑도 · 다시는 [처음부터]"];
-      else h = [7, '처음 다녀온 뒤엔 카피 한 줄 → 읽어 온 소식이 올라와요'];
-    }
+    if (w) h = [4, '오늘 산책 어땠어요? 골라요 — 답에 따라 열리는 소식 수가 달라요'];
+    else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '연출 중 — 화면을 누르면 건너뛰어요'];
+    else if (bo && phase === 'before') h = [3, "[산책 나가기] — 시안은 산책을 빨리 감아요 · '개 눈으로 보기'는 연출"];
+    else if (bo) h = [7, "킁을 눌러 보고, 내 칸 '바꾸기'로 자랑도 · 다시는 [처음부터]"];
+    else if (phase === 'before') h = [1, "가로등 옆 '새 소식 ?' — 누르면 방명록이 바로 열려요"];
+    else h = [5, fullFirst() ? '빛을 물고 온 우리 개를 눌러요 — 처음 한 번은 전체 연출' : "'새 소식' 말풍선이나 우리 개를 누르면 바로 열려요"];
     var k = h[0] + h[1];
     if (k === stepLast) return; stepLast = k;
     stepsEl.innerHTML = '<b>' + h[0] + '</b>' + h[1];
@@ -666,17 +665,29 @@
 
   var taps = 0, tapT = 0, on = false, cardT = 0, hintT = 0;
   function setDots() { Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i < taps); }); }
-  tag.addEventListener('click', function (e) { e.stopPropagation(); if (on || phase !== 'before') return; hand.classList.remove('on'); buzz(12); enter(); });
+  // 12/18 "연출이 너무 길다고 느낄 급한 유저" → 판은 늘 바로, 전체 연출은 첫 번째 다녀온 뒤 한 번과 [개 눈으로 보기]·톡톡톡만
+  function fullFirst() { return phase === 'after' && !seen(); }
+  tag.addEventListener('click', function (e) { e.stopPropagation(); if (on || quick) return; hand.classList.remove('on'); buzz(12); if (fullFirst()) { dogEl.classList.remove('carrying'); enter(); } else quickBoard(); });
+  var quick = false;
+  function quickBoard() {   // 연출 없이 사람 눈 화면 위로 판이 바로
+    quick = true; board.classList.remove('cine'); fillBoard(phase); board.classList.add('on');
+    if (phase === 'after') dogEl.classList.remove('carrying');
+    Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, 120 + i * 90); });
+  }
+  function closeQuick() { quick = false; board.classList.remove('on'); setTimeout(placeUi, 400); }
+  document.getElementById('eye').onclick = function (e) { e.stopPropagation(); closeQuick(); setTimeout(enter, 350); };
   dogEl.addEventListener('click', function () {
-    if (on) return;
+    if (on || quick) return;
     hand.classList.remove('on');
     taps++; setDots(); clearTimeout(tapT);
     dogEl.classList.remove('sniff'); void dogEl.offsetWidth; dogEl.classList.add('sniff');
     huffAt(); buzz(12);
+    if (phase === 'after' && !fullFirst()) { taps = 0; setDots(); quickBoard(); return; }
     if (taps >= 3 || phase === 'after') { setTimeout(enter, 260); return; }
     tapT = setTimeout(function () { taps = 0; setDots(); }, 1400);
   });
   function enter() {
+    board.classList.add('cine');
     on = true; onAt = performance.now(); offAt = 0; readAt = 0;
     TRAILS.forEach(function (tr) { tr.puffs = []; }); WAVES = []; waveNext = 0;
     setTimeout(function () { if (on) camGo(1, 2200); }, reduce ? 0 : 900);   // 번지는 동안 가로등 쪽으로
@@ -748,6 +759,8 @@
   bub.addEventListener('click', function (e) { e.stopPropagation(); hand.classList.remove('on'); suck(LAMP.x, 1340, 16); readLamp(); });
   view.addEventListener('click', function (ev) {
     if (!on || ev.target.closest('#board') || ev.target.closest('#bub') || ev.target.closest('#bar')) return;
+    if ((performance.now() - onAt) < 400) return;
+    if (!readAt) { hand.classList.remove('on'); clearTimeout(copyT); clearTimeout(copyT2); suck(LAMP.x, 1340, 10); readLamp(true); return; }   // 연출 중 누르면 건너뛰기
     if ((performance.now() - onAt) < 1200) return;
     hand.classList.remove('on');
     var sp = toScene(ev.clientX, ev.clientY), best = null, bd = 1e9;
@@ -765,7 +778,7 @@
       line(best.x, best.y - 30, best.say[0], best.say[1], 3200);
     }
   });
-  function readLamp() {
+  function readLamp(fast) {
     if (readAt) return;
     readAt = performance.now();
     bub.classList.remove('on'); bubOn = false; copy.classList.remove('on');
@@ -773,14 +786,15 @@
     clearTimeout(cardT); cardT = setTimeout(function () {
       if (!on) return;
       board.classList.add('on');
-      Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, 450 + i * 320); });
-    }, 1400);
+      Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r, i) { setTimeout(function () { r.classList.add('in'); }, (fast ? 150 : 450) + i * (fast ? 90 : 260)); });
+    }, fast ? 250 : 1400);
   }
   function fillBoard(ph) {
     var rs = rowsOf(ph);
     document.getElementById('gbSub').textContent = ph === 'before' ? '오늘 다녀간 친구들' : NAME ? ga(NAME) + ' 맡아 온 소식' : '우리 개가 맡아 온 소식';
     document.getElementById('gbList').innerHTML = '<div class="gbg">' + rs.map(cardHtml).join('') + '</div>';
     var n2 = document.getElementById('note2'), go = document.getElementById('go');
+    document.getElementById('back').textContent = quick ? '닫기' : '사람 눈으로';
     if (ph === 'before') { n2.innerHTML = '남은 소식 <b>5개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
     else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 가로등 <b>조금만 더</b> 맡을래'; go.style.display = 'none'; }
   }
@@ -793,14 +807,14 @@
   function leave(quiet) {
     camGo(0, 1100);
     sdog.style.opacity = 0; sdLast = ''; bottle.style.opacity = 0; btLast = -1;
-    on = false; offAt = performance.now(); taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
+    offAt = on ? performance.now() : 0; on = false; quick = false; taps = 0; readAt = 0; setDots(); clearTimeout(cardT); clearTimeout(hintT);
     board.classList.remove('on'); bub.classList.remove('on'); bubOn = false; copy.classList.remove('on'); clearTimeout(copyT); clearTimeout(copyT2);
     document.body.classList.remove('dog-on');
     Array.prototype.forEach.call(document.querySelectorAll('.line'), function (n) { n.remove(); });
     parts = []; hand.classList.remove('on');
     setTimeout(placeUi, 1000);
   }
-  document.getElementById('back').onclick = function (e) { e.stopPropagation(); leave(); };
+  document.getElementById('back').onclick = function (e) { e.stopPropagation(); if (quick) closeQuick(); else leave(); };
   var walkEl = document.getElementById('walk'), walkT = document.getElementById('walkT');
   document.getElementById('go').onclick = function (e) {
     e.stopPropagation();
