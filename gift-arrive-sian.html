@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>선물 도착 — 우체부 상자 (시안)</title>
+<!-- 12/18 가르시아 "도착 장면 시안 만들자": 선물은 문 하나(우체부 상자)로, 보낸 이는 넷(이웃 · 우리 개 · 주민센터 · 친구 — hq DECISIONS 12/18 '선물 보낸 이 넷·문 하나')
+     장면: 그림자 우체부가 문 앞 매트에 상자를 두고 문으로 나감(그림자 발자국) → 우리 개가 알아채고(!) 상자로 → 킁킁 — 냄새로 누가 보냈는지 한 줄 → 상자 톡 → 뚜껑 열리고 소품 + 한 줄 카드.
+     상자 겉의 코 도장 = 보낸 이(이웃·친구는 그 개 얼굴 + 코, 우리 개는 우리 개 얼굴, 주민센터는 붉은 '왈왈' 도장). 글은 한 줄, 탓·재촉 없음.
+     방 그림은 지금 아지트 기본 방을 찍은 것(icons/mungmaeul/room_door.webp — 원래 강아지 자리는 바닥으로 메움). 소리 없음. 저장·전송 없음. 시험: ?from=neighbor|mine|center|friend · ?dog=견종 -->
+<style>
+  html, body { margin: 0; height: 100%; background: #efe4cf; font-family: Pretendard, system-ui, -apple-system, sans-serif; color: #2c2018; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; word-break: keep-all; }
+  #top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  #top a, #top button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 12px; background: #fffaf0; color: #2c2018; font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; box-shadow: 0 0 0 1.5px rgba(44,32,24,.15); cursor: pointer; white-space: nowrap; }
+  #top button.on { background: #ffd84a; box-shadow: 0 0 0 2px #2c2018; }
+  #top .sp { flex-basis: 100%; height: 0; }
+  #wrap { position: absolute; top: 50%; transform: translateY(-56%); overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 2px rgba(44,32,24,.12); }
+  #stage { position: relative; width: 1287px; height: 966px; transform-origin: 0 0; }
+  #stage > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .abs { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #courier { opacity: 0; filter: brightness(0) blur(1.5px); }
+  .paw { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0; transition: opacity .5s; }
+  .paw.on { opacity: .42; } .paw.gone { opacity: 0; transition: opacity 1.6s; }
+  #box { width: 170px; height: 150px; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
+  #box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #box .lid { transform-origin: 30px 46px; transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
+  #box.open .lid { transform: rotate(-38deg) translate(-12px, -18px); }
+  #box.drop { animation: drop .55s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes drop { 0% { transform: translateY(-70px) scale(.9); opacity: 0; } 60% { opacity: 1; transform: translateY(4px) scaleY(.92); } 100% { transform: none; } }
+  #box.wig { animation: wig .7s ease-in-out 2; }
+  @keyframes wig { 0%,100% { transform: none; } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  #stamp { position: absolute; left: 92px; top: 62px; width: 50px; height: 50px; border-radius: 50%; transform: rotate(-12deg) skewY(12deg); }
+  #stamp img { position: absolute; left: 8px; top: 5px; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+  #dog { transform-origin: 50% 100%; }
+  #bang { width: 30px; height: 46px; opacity: 0; font-size: 44px; font-weight: 900; color: #e8572a; text-align: center; line-height: 46px; text-shadow: 0 2px 0 #fff, 0 0 6px #fff; transition: opacity .2s; }
+  #say { position: absolute; z-index: 9; transform: translate(-50%, -100%); padding: 9px 15px; border-radius: 18px; background: #fffaf0; font-size: 17px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #2c2018, 0 6px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #say::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #2c2018; border-bottom: 0; }
+  #say.on { opacity: 1; }
+  #hand { position: absolute; z-index: 12; width: 38px; height: 46px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #hand.on { opacity: 1; animation: tap 1.2s ease-in-out infinite; }
+  @keyframes tap { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-4px,-8px) scale(.92); } }
+  #item { opacity: 0; transform-origin: 50% 100%; }
+  #glow { width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255,240,170,.95), rgba(255,214,90,.45) 40%, rgba(255,214,90,0) 70%); transition: opacity .5s; }
+  /* 한 줄 카드 — 아래에서 */
+  #card { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 15; width: min(92vw, 380px); transform: translate(-50%, 140%); transition: transform .55s cubic-bezier(.25,1.3,.45,1); padding: 16px 16px 14px; border-radius: 22px; background: #fffaf0; box-shadow: 0 0 0 2px #2c2018, 0 10px 30px rgba(0,0,0,.25); text-align: center; }
+  #card.on { transform: translate(-50%, 0); }
+  #card .from { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 5px; border-radius: 14px; background: #f4ead6; font-size: 13px; font-weight: 800; color: #6a5a46; }
+  #card .from i { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; overflow: hidden; }
+  #card .from i img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+  #card .line { margin-top: 10px; font-size: 19px; font-weight: 900; line-height: 1.4; }
+  #card .nm { margin-top: 4px; font-size: 14px; color: #8a7a64; }
+  #card .btns { display: flex; gap: 8px; margin-top: 14px; }
+  #card button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  #card .put { background: #ffd84a; color: #2c2018; box-shadow: 0 3px 0 #b8892a; } #card .later { background: #f1e8d6; color: #5a4632; }
+  #note { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5; text-align: center; font-size: 13px; color: #8a7a64; line-height: 1.5; }
+  .seal { fill: none; stroke: #c8372d; stroke-width: 3.2; }
+</style>
+</head>
+<body>
+<div id="top">
+  <a href="sian.html">‹ 시안</a>
+  <button data-f="neighbor">이웃</button><button data-f="mine">우리 개</button><button data-f="center">주민센터</button><button data-f="friend">친구</button>
+  <button id="again">다시</button>
+</div>
+<div id="wrap"><div id="stage">
+  <img class="bg" src="icons/mungmaeul/room_door.webp" alt="">
+  <div id="paws"></div>
+  <div id="glow" class="abs"></div>
+  <img id="item" class="abs" alt="">
+  <div id="box" class="abs" role="button" aria-label="상자 열기">
+    <svg viewBox="0 0 170 150">
+      <ellipse cx="85" cy="140" rx="70" ry="12" fill="rgba(60,40,20,.18)"/>
+      <!-- 몸통(2:1 상자) -->
+      <path d="M15 62 L85 96 L85 142 L15 108 Z" fill="#d9a066" stroke="#7a4f2a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M85 96 L155 62 L155 108 L85 142 Z" fill="#c98e55" stroke="#7a4f2a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M50 79 L50 125" stroke="#f3e3c4" stroke-width="9" opacity=".75"/>
+      <g class="lid">
+        <path d="M15 62 L85 28 L155 62 L85 96 Z" fill="#e6b47c" stroke="#7a4f2a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M50 45 L120 79" stroke="#f3e3c4" stroke-width="10" opacity=".8"/>
+      </g>
+    </svg>
+    <div id="stamp"></div>
+  </div>
+  <img id="courier" class="abs" alt="">
+  <img id="dog" class="abs" alt="">
+  <div id="bang" class="abs">!</div>
+</div></div>
+<div id="say"></div>
+<svg id="hand" viewBox="0 0 38 46"><path d="M14 4c2.2 0 4 1.8 4 4v13l2-.6c2-.6 4 .6 4.6 2.6l.4 1.6 1.6-.5c2-.6 4.1.6 4.6 2.6l.3 1.2c2-.3 3.9 1 4.3 3l.8 4.6c1 5.8-2.6 11.3-8.3 12.6l-3.8.9c-4 .9-8.2-.7-10.6-4.1L3 28.6c-1.2-1.7-.8-4 .9-5.2 1.6-1.1 3.7-.9 5 .5L10 25V8c0-2.2 1.8-4 4-4z" fill="#fff" stroke="#2c2018" stroke-width="2.2" stroke-linejoin="round"/></svg>
+<div id="card"><span class="from"><i id="cFace"></i><span id="cFrom"></span></span><div class="line" id="cLine"></div><div class="nm" id="cName"></div>
+  <div class="btns"><button class="later" id="cLater">나중에</button><button class="put" id="cPut">아지트에 놓기</button></div></div>
+<div id="note">시안 — 산책을 다녀와 아지트에 들어온 순간. 위 단추로 보낸 이를 바꿔 봐요</div>
+<script>
+(function () {
+  'use strict';
+  var q = location.search;
+  var dog = (q.match(/[?&]dog=([a-z_]+)/) || [])[1] || 'pom';
+  var NAME = '콩이';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function face(id) { return 'icons/soft/dex/' + id + '.webp'; }
+  var NOSE = '<svg viewBox="0 0 50 50" style="position:absolute;inset:0"><circle cx="25" cy="25" r="23" fill="rgba(255,250,235,.85)" stroke="#5a3a22" stroke-width="2.4" stroke-dasharray="3 2.5"/><path d="M17 33c0-4 3.5-6 8-6s8 2 8 6-3.6 5-8 5-8-1-8-5z" fill="#5a3a22" opacity=".85"/><ellipse cx="21" cy="33" rx="1.8" ry="1.4" fill="#fff" opacity=".6"/><ellipse cx="29" cy="33" rx="1.8" ry="1.4" fill="#fff" opacity=".6"/></svg>';
+  // 보낸 이 넷 — 도장 · 킁킁 한마디 · 카드 한 줄 · 소품
+  var FROM = {
+    neighbor: { label: '왈왈마을 이웃 · 햇살', face: face('golden'), stamp: 'nose', sniff: '킁… 햇살 냄새다!', line: '햇살이 산책 냄새로 알았대<br>수고했어', item: 'icons/soft/2s2/ball_yellow.webp', name: '노란 공', ih: 92 },
+    mine: { label: NAME + ' 앞으로', face: face(dog), stamp: 'nose', sniff: '킁… 내가 고른 거다!', line: NAME + '가 거실을 장만했어<br>걸은 날 3일째', item: 'icons/soft/new/house_sofa.webp', name: '거실 소파', ih: 150 },
+    center: { label: '왈왈마을 주민센터', face: '', stamp: 'seal', sniff: '킁… 마을 회관 냄새.', line: '왈왈마을에서 보낸 기념패<br>일주일 꾸준히 걸었대', item: 'icons/soft/2s2/trophy.webp', name: '트로피', ih: 120 },
+    friend: { label: '친구 · 모모', face: face('shiba'), stamp: 'heart', sniff: '킁… 모모가 다녀갔네!', line: '모모가 놀러 왔다가<br>두고 갔어', item: 'icons/soft/2s2/toy_bone.webp', name: '뼈다귀 장난감', ih: 84 }
+  };
+  var from = (q.match(/[?&]from=(neighbor|mine|center|friend)/) || [])[1] || 'neighbor';
+
+  // 무대 맞추기 — 화면 폭에 방을 맞춤
+  var stage = document.getElementById('stage'), wrap = document.getElementById('wrap'), S = 1;
+  var VX = 60, VY = 250, VW = 840, VH = 640;   // 보이는 칸 — 문·매트·우리 개 둘레(방 그림 점)
+  function fit() { S = Math.min(innerWidth / VW, (innerHeight * .66) / VH); stage.style.transform = 'translate(' + (-VX * S) + 'px,' + (-VY * S) + 'px) scale(' + S + ')'; wrap.style.height = (VH * S) + 'px'; wrap.style.width = (VW * S) + 'px'; wrap.style.left = ((innerWidth - VW * S) / 2) + 'px'; }
+  addEventListener('resize', fit); fit();
+  function toScreen(x, y) { var r = wrap.getBoundingClientRect(); return [r.left + (x - VX) * S, r.top + (y - VY) * S]; }
+
+  // 그림 — 우리 개 걷기 6컷 · 킁킁 · 앉음, 그림자 우체부(진돗개 걷기)
+  function img(src) { var i = new Image(); i.src = src; return i; }
+  var WALK = [0, 1, 2, 3, 4, 5].map(function (k) { return img('icons/soft/' + dog + '/walk6/' + k + '.webp'); });
+  var SNIFF = img('icons/soft/' + dog + '/pose9/sniff.webp'), SIT = img(face(dog));
+  var CW = [0, 1, 2, 3, 4, 5].map(function (k) { return img('icons/soft/jindo/walk6/' + k + '.webp'); });
+
+  var dogEl = document.getElementById('dog'), cour = document.getElementById('courier'), box = document.getElementById('box'), bang = document.getElementById('bang');
+  var say = document.getElementById('say'), hand = document.getElementById('hand'), card = document.getElementById('card'), itemEl = document.getElementById('item'), glow = document.getElementById('glow');
+  // 자리(방 그림 점) — 문 앞 매트 · 문 · 우리 개 처음 자리
+  var BOX = [300, 640], DOOR = [236, 598], MAT = [420, 700], DOG0 = [695, 640], DOGB = [440, 676], DOG_H = 120;
+  function put(el, x, y, w, h, flip, extra) { el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.transform = 'translate(' + (x - w / 2) + 'px,' + (y - h) + 'px)' + (flip ? ' scaleX(-1)' : '') + (extra || ''); }
+  function dims(im, h) { var w = im.naturalWidth ? h * im.naturalWidth / im.naturalHeight : h; return [w, h]; }
+
+  var t0 = 0, raf = 0, phase = 'run', opened = false, T = {};
+  function stampHtml(f) {
+    var F = FROM[f];
+    if (F.stamp === 'seal') return '<svg viewBox="0 0 50 50" style="position:absolute;inset:0"><circle cx="25" cy="25" r="22" fill="rgba(255,245,240,.7)" class="seal"/><circle cx="25" cy="25" r="17" class="seal" stroke-width="1.6"/><text x="25" y="30" text-anchor="middle" font-size="13" font-weight="900" fill="#c8372d" font-family="Pretendard, sans-serif">왈왈</text></svg>';
+    return NOSE + (F.face ? '<img src="' + F.face + '" alt="">' : '') + (F.stamp === 'heart' ? '<svg viewBox="0 0 20 20" style="position:absolute;right:-6px;top:-6px;width:20px;height:20px"><path d="M10 17s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 17 8c0 4.6-7 9-7 9z" fill="#ef6b8a" stroke="#fff" stroke-width="1.5"/></svg>' : '');
+  }
+  // 그림자 발자국 — 문에서 매트까지
+  var paws = document.getElementById('paws'), PAW = '<svg viewBox="0 0 22 22"><ellipse cx="11" cy="14" rx="5" ry="4" fill="#2c2018"/><circle cx="5.5" cy="8.5" r="2" fill="#2c2018"/><circle cx="9" cy="5.5" r="2" fill="#2c2018"/><circle cx="13" cy="5.5" r="2" fill="#2c2018"/><circle cx="16.5" cy="8.5" r="2" fill="#2c2018"/></svg>';
+  function lay() { paws.innerHTML = ''; for (var i = 0; i < 5; i++) { var k = i / 4, d = document.createElement('div'); d.className = 'paw'; d.innerHTML = PAW; d.style.left = (DOOR[0] + 20 + (MAT[0] - DOOR[0] + 30) * k + (i % 2 ? 9 : -9)) + 'px'; d.style.top = (DOOR[1] + 6 + (MAT[1] - DOOR[1] + 4) * k) + 'px'; d.style.transform = 'rotate(' + (150 + 26) + 'deg) scaleY(.55)'; paws.appendChild(d); } }
+
+  function start() {
+    cancelAnimationFrame(raf); Object.keys(T).forEach(function (k) { clearTimeout(T[k]); });
+    opened = false; phase = 'run'; box.className = 'abs'; card.classList.remove('on'); say.classList.remove('on'); hand.classList.remove('on');
+    itemEl.style.opacity = 0; glow.style.opacity = 0; bang.style.opacity = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('#top [data-f]'), function (b) { b.classList.toggle('on', b.dataset.f === from); });
+    document.getElementById('stamp').innerHTML = stampHtml(from);
+    var F = FROM[from];
+    itemEl.src = F.item;
+    document.getElementById('cFace').innerHTML = F.face ? '<img src="' + F.face + '" alt="">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff5f0" stroke="#c8372d" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="8" font-weight="900" fill="#c8372d">왈왈</text></svg>';
+    document.getElementById('cFrom').textContent = F.label;
+    document.getElementById('cLine').innerHTML = F.line;
+    document.getElementById('cName').textContent = F.name;
+    box.style.width = '170px'; box.style.height = '150px'; box.style.left = (BOX[0] - 85) + 'px'; box.style.top = (BOX[1] - 150) + 'px'; box.style.opacity = 0;   // 자리는 left/top — 흔들기·떨어지기 애니메이션이 transform을 씀
+    lay();
+    t0 = performance.now(); raf = requestAnimationFrame(tick);
+    if (reduce) { box.style.opacity = 1; T.a = setTimeout(sniffAt, 300); return; }
+    T.b = setTimeout(function () { box.style.opacity = 1; box.classList.add('drop'); buzz(18); }, 250);
+    Array.prototype.forEach.call(paws.children, function (p, i) { T['p' + i] = setTimeout(function () { p.classList.add('on'); }, 500 + i * 160); T['g' + i] = setTimeout(function () { p.classList.add('gone'); }, 5200 + i * 160); });
+    T.c = setTimeout(function () { bang.style.opacity = 1; buzz(10); }, 1700);
+    T.d = setTimeout(function () { bang.style.opacity = 0; }, 2400);
+    T.e = setTimeout(sniffAt, 3500);
+  }
+  function sniffAt() {
+    phase = 'sniff';
+    var sp = toScreen(DOGB[0] - 30, DOGB[1] - DOG_H * 1.05);
+    say.style.left = sp[0] + 'px'; say.style.top = sp[1] + 'px'; say.textContent = FROM[from].sniff; say.classList.add('on'); buzz(8);
+    T.f = setTimeout(function () {
+      say.classList.remove('on'); box.classList.add('wig');
+      var r = box.getBoundingClientRect(); hand.style.left = (r.left + r.width * .55) + 'px'; hand.style.top = (r.top + r.height * .45) + 'px'; hand.classList.add('on');
+    }, reduce ? 1400 : 2200);
+  }
+  // 매 틀 — 그림자 우체부·우리 개 자리
+  function tick(now) {
+    var t = Math.max(0, (now - t0) / 1000);
+    // 그림자 우체부: 매트 → 문, 0.2~1.9초, 사라짐
+    var ck = Math.min(1, Math.max(0, (t - .2) / 1.7)), cx = MAT[0] + (DOOR[0] - MAT[0]) * ck, cy = MAT[1] + (DOOR[1] - MAT[1]) * ck;
+    var cim = CW[Math.floor(t / .11) % 6], cd = dims(cim, 128 * (1 - ck * .12));
+    if (cim.naturalWidth) { cour.src = cim.src; put(cour, cx, cy, cd[0], cd[1], true); }
+    cour.style.opacity = reduce ? 0 : (t < .2 ? t / .2 * .42 : ck < 1 ? .42 * (1 - Math.max(0, ck - .6) / .4) : 0);
+    // 우리 개: 앉아 있다가(1.7초 '!') → 2.3~3.5초 상자로 → 킁킁
+    var im, x, y, h = DOG_H, flip = false, bob = '';
+    if (phase === 'sniff' || phase === 'open') { im = SNIFF; x = DOGB[0]; y = DOGB[1]; flip = true; h = DOG_H * .92; var ph = (t % 1.4) / 1.4; if (ph < .35) bob = ' translateY(' + (Math.sin(ph / .35 * Math.PI * 3) * 2.5) + 'px)'; }
+    else if (t < 2.3 || reduce) { im = SIT; x = DOG0[0]; y = DOG0[1]; h = DOG_H * 1.05; if (t > 1.7 && t < 2.1) bob = ' translateY(' + (-Math.sin((t - 1.7) / .4 * Math.PI) * 14) + 'px)'; }
+    else { var k = Math.min(1, (t - 2.3) / 1.2), e = k * (2 - k); im = WALK[Math.floor(t / .11) % 6]; x = DOG0[0] + (DOGB[0] - DOG0[0]) * e; y = DOG0[1] + (DOGB[1] - DOG0[1]) * e; flip = true; }
+    if (im && im.naturalWidth) { if (dogEl.getAttribute('src') !== im.src) dogEl.src = im.src; var dd = dims(im, h); put(dogEl, x, y, dd[0], dd[1], flip, bob); }
+    put(bang, DOG0[0] + 18, DOG0[1] - DOG_H * 1.15, 30, 46);
+    // 열린 뒤 소품이 솟아오름
+    if (opened) { var ok = Math.min(1, (now - T.openAt) / 700), oe = 1 - Math.pow(1 - ok, 3), F = FROM[from];
+      var iy = BOX[1] - 100 - 70 * oe, idm = dims(itemEl, F.ih * (.5 + .5 * oe));
+      put(itemEl, BOX[0], iy + idm[1] * .0, idm[0], idm[1]); itemEl.style.opacity = Math.min(1, ok * 2);
+      put(glow, BOX[0], iy + 60, 260, 260); glow.style.opacity = .9 * oe; }
+    raf = requestAnimationFrame(tick);
+  }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 없음 */ } }
+  box.addEventListener('click', function () {
+    if (opened || phase !== 'sniff') return;
+    opened = true; phase = 'open'; T.openAt = performance.now();
+    hand.classList.remove('on'); box.classList.remove('wig'); box.classList.add('open'); buzz(20);
+    T.g = setTimeout(function () { card.classList.add('on'); }, 650);
+  });
+  document.getElementById('cPut').onclick = function () { card.classList.remove('on'); itemEl.style.transition = 'opacity .4s'; itemEl.style.opacity = 0; glow.style.opacity = 0; T.h = setTimeout(function () { itemEl.style.transition = ''; }, 500); document.getElementById('note').textContent = '(시안) 아지트에 놓였어요 — 앱에선 소품이 방 빈자리로'; };
+  document.getElementById('cLater').onclick = function () { card.classList.remove('on'); document.getElementById('note').textContent = '(시안) 상자에 넣어 둠 — 앱에선 꾸미기 [소품]에'; };
+  document.getElementById('top').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-f]'); if (b) { from = b.dataset.f; history.replaceState(null, '', '?from=' + from + (dog !== 'pom' ? '&dog=' + dog : '')); start(); }
+  });
+  document.getElementById('again').onclick = start;
+  var n = 0, all = WALK.concat(CW, [SNIFF, SIT]);
+  all.forEach(function (i) { if (i.complete) { if (++n === all.length) start(); } else i.onload = i.onerror = function () { if (++n === all.length) start(); }; });
+})();
+</script>
+</body>
+</html>
