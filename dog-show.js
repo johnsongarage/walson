@@ -8,6 +8,9 @@
 // 보내지 않는 것: 위치·산책 길·날짜와 시각·진짜 사진·견주 이름·연락처·자유 글.
 // 누가 보나: 링크를 가진 사람 누구나(번호 10글자 무작위, 목록·검색 없음). 마지막으로 보낸 날부터 30일 뒤 사라지고 [링크 끄기]면 바로.
 // 처음 한 번은 판에서 무엇이 가는지 보여 주고 [링크 만들기]를 눌러야 만든다(미리 동의된 것 없음). 이 휴대폰 walson_show { id, key, at } — 백업·옮기기 파일엔 안 실음.
+// 12/18 가르시아 "자기 개가 엉터리로 나온 게 링크로 퍼지는 거 막는 법" → 보내기 전에 받는 사람이 볼 그림을 크게 보여 주고 묻는다
+//   ([그린 그림]·[견종 그림] — 고른 것은 walson_show.pic, 그린 그림이면 그 그림 at을 .sig에). 링크를 만든 뒤 방 강아지 그림이 바뀌면
+//   아지트가 checkArt()를 불러 "자랑 링크 그림도 바꿀까요?"를 한 번 묻는다(같은 그림엔 다시 안 물음 — .asked). 퍼진 링크도 서버 그림을 읽으니 바로 바뀜.
 // 아이폰은 기다린 뒤엔 공유 창을 못 여니 — 올리기가 끝나면 판의 [보내기]를 한 번 더 누른다.
 //
 // WalsonDogShow.open({ room: '1.xxx'(방 모습 글자 — 아지트에서), from: 'azit'|'pass' })
@@ -75,8 +78,10 @@
     c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
     var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c;
   }
+  function artNow() { var a = getJ('walson_dog_art'); return a && (a.hi || a.png) ? a : null; }
+  function artSig() { var a = artNow(); return a ? String(a.at || (a.hi || a.png).length) : ''; }
   function artImage() {
-    var a = getJ('walson_dog_art'), src = a && (a.hi || a.png); if (!src) return Promise.resolve(null);
+    var a = artNow(), src = a && (a.hi || a.png); if (!src) return Promise.resolve(null);
     return loadImg(src).then(function (im) {
       if (!im) return null;
       return encode(shrink(im, 320), false).then(function (b) { return b || encode(shrink(im, 240), false); });
@@ -106,16 +111,22 @@
         m: d ? { ym: d.ym, walks: d.walks, min: Math.round(d.min), rain: d.rain, night: d.night, weeks: d.weeks, poop: d.poop, today: !!d.today } : null,
         s: m ? { ym: m.ym, days: m.days, full: !!m.full } : null,
         r: typeof room === 'string' && room.length < 9000 && /^1\.[A-Za-z0-9_-]+$/.test(room) ? room : '' };
-      return Promise.all([artImage(), skyImage()]).then(function (r) { return { data: data, art: r[0], sky: r[1] }; });
+      var pic = opts && opts.pic === 'breed' ? 'breed' : 'art';
+      return Promise.all([pic === 'art' ? artImage() : null, skyImage()]).then(function (r) { return { data: data, art: r[0], sky: r[1] }; });
     });
   }
 
   function send(opts) {
+    opts = opts || {};
     var s = state() || newState();
     return build(opts).then(function (pack) {
       if (!pack.data.n) { var e = new Error('워킹패스에 우리 개 이름을 먼저 적어 주세요.'); e.code = 'noname'; throw e; }
       return rpc('walson_show_put', { p_id: s.id, p_key: s.key, p_data: pack.data, p_art: pack.art, p_sky: pack.sky }).then(function (r) {
-        if (r === 'ok' || (r === 'wait' && state())) { s.at = Date.now(); setJ(KEY, s); return s; }
+        if (r === 'wait' && opts.must) { var ew = new Error('방금 보냈어요. 1분 뒤에 다시 해 주세요.'); ew.code = 'wait'; throw ew; }
+        if (r === 'ok' || (r === 'wait' && state())) {
+          s.pic = pack.art ? 'art' : 'breed'; s.sig = pack.art ? artSig() : ''; s.asked = '';
+          if (r === 'ok') s.at = Date.now(); setJ(KEY, s); return s;
+        }
         if (r === 'taken') { setJ(KEY, null); return send(opts); }   // 번호가 겹침(거의 없음) — 새 번호로
         var e = new Error(r === 'full' ? '오늘은 자랑 링크가 너무 많이 만들어졌어요. 내일 다시 해 주세요.' : r === 'bad' ? '이름에 전화번호나 인터넷 주소가 있으면 링크를 만들 수 없어요.' : '링크를 만들지 못했어요.');
         e.code = r; throw e;
@@ -139,6 +150,10 @@
     '.dsh button.main{background:var(--hl,#f2b52f);color:var(--hl-ink,#2c2018)}.dsh .lite{border:0;background:none;min-height:44px;font-weight:600;font-size:14px;color:var(--ink-soft,#6b5a4a);text-decoration:underline;flex:none;padding:0 6px}' +
     '.dsh .spin{width:34px;height:34px;margin:18px auto;border-radius:50%;border:4px solid var(--panel-border,#e2d3b6);border-top-color:var(--hl,#f2b52f);animation:dshS .9s linear infinite}' +
     '@keyframes dshS{to{transform:rotate(360deg)}}.dsh .url{font-size:13px;word-break:break-all;background:var(--bg,#f6eedb);border-radius:10px;padding:8px 10px;margin:4px 0 0;color:var(--ink-soft,#6b5a4a)}' +
+    '.dsh .pv{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 12px;padding:14px;border-radius:16px;background:var(--bg,#f6eedb)}' +
+    '.dsh .pv img{width:180px;height:180px;object-fit:contain}.dsh .pv .pvq{font-size:15px;font-weight:700;color:var(--ink,#2c2018)}' +
+    '.dsh .pick{display:flex;gap:8px;width:100%}.dsh .pick button{min-height:44px;font-size:15px;border-radius:12px}' +
+    '.dsh .pick button[aria-pressed="true"]{background:var(--hl,#f2b52f);color:var(--hl-ink,#2c2018)}' +
     '.dsh .note{min-height:20px;margin-top:8px;font-size:14px;color:var(--ink-soft,#6b5a4a);text-align:center}';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function tr(how) { try { if (window.WalsonTrack) WalsonTrack.send('share', { what: 'dog_show', how: how }); } catch (e) { /* 그냥 */ } }
@@ -152,17 +167,28 @@
     function close() { root.remove(); }
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
 
+    // 받는 사람이 볼 그림 — 그린 그림이 있으면 그것과 견종 그림 중 고름(처음엔 지난번 고른 것, 없으면 그린 그림)
+    var st0 = state(), art = artNow(), dexSrc = '';
+    var pic = !art ? 'breed' : st0 && st0.pic === 'breed' ? 'breed' : 'art';
+    function pvHtml() {
+      var src = pic === 'art' && art ? (art.hi || art.png) : dexSrc;
+      return '<div class="pv">' + (src ? '<img alt="" src="' + esc(src) + '">' : '') +
+        '<div class="pvq">받는 사람은 ' + esc(nm) + '를 이 그림으로 만나요</div>' +
+        (art ? '<div class="pick"><button type="button" data-a="pa" aria-pressed="' + (pic === 'art') + '">그린 그림</button>' +
+          '<button type="button" data-a="pb" aria-pressed="' + (pic === 'breed') + '">견종 그림</button></div>' : '') + '</div>';
+    }
     function consent() {
-      card.innerHTML = '<h2>' + esc(nm) + ' 자랑 링크</h2><p>링크를 받은 사람이 ' + esc(nm) + '를 먼저 만나고, 방도 구경해요.</p>' +
-        '<ul><li><b>보내는 것</b> — 사진으로 그린 ' + esc(nm) + ' 그림(진짜 사진 아님) · 이름·견종·인사 · 이번 달 산책 숫자 · 별자리 그림 · 방 모습</li>' +
+      var again = !!state();
+      card.innerHTML = '<h2>' + esc(nm) + ' 자랑 링크</h2>' + pvHtml() + (again ? '' : '<p>링크를 받은 사람이 ' + esc(nm) + '를 먼저 만나고, 방도 구경해요.</p>' +
+        '<ul><li><b>보내는 것</b> — ' + (pic === 'art' ? '사진으로 그린 ' + esc(nm) + ' 그림(진짜 사진 아님)' : '견종 그림') + ' · 이름·견종·인사 · 이번 달 산책 숫자 · 별자리 그림 · 방 모습</li>' +
         '<li class="no"><b>안 보내는 것</b> — 위치·산책 길·산책한 날짜와 시각·진짜 사진</li>' +
-        '<li><b>누가 보나</b> — 링크를 가진 사람 누구나. 마지막으로 보낸 날부터 30일 뒤 사라지고, 언제든 끌 수 있어요 <a href="privacy.html#show" style="color:inherit">자세히</a></li></ul>' +
-        '<div class="row"><button type="button" data-a="x">취소</button><button type="button" class="main" data-a="go">링크 만들기</button></div>';
+        '<li><b>누가 보나</b> — 링크를 가진 사람 누구나. 마지막으로 보낸 날부터 30일 뒤 사라지고, 언제든 끌 수 있어요 <a href="privacy.html#show" style="color:inherit">자세히</a></li></ul>') +
+        '<div class="row"><button type="button" data-a="x">취소</button><button type="button" class="main" data-a="go">' + (again ? '이 그림으로 보내기' : '링크 만들기') + '</button></div>';
     }
     function busy() { card.innerHTML = '<h2>' + esc(nm) + ' 자랑 링크</h2><div class="spin" aria-label="만드는 중"></div><p style="text-align:center">링크를 만드는 중이에요…</p>'; }
     function ready(s) {
       var mob = !!(window.WalsonDevice && WalsonDevice.isMobile() && navigator.share);
-      card.innerHTML = '<h2>링크가 준비됐어요</h2><p>' + esc(nm) + ' 그림과 이번 달 산책이 담겼어요. 30일 동안 열려요.</p>' +
+      card.innerHTML = '<h2>링크가 준비됐어요</h2><p>' + esc(nm) + ' ' + (s.pic === 'breed' ? '견종 그림' : '그림') + '과 이번 달 산책이 담겼어요. 30일 동안 열려요.</p>' +
         '<div class="url">' + esc(url(s)) + '</div><div class="note" id="dsh-note"></div>' +
         '<div class="row">' + (mob ? '<button type="button" class="main" data-a="share">카톡·메신저로 보내기</button>' : '') +
         '<button type="button"' + (mob ? '' : ' class="main"') + ' data-a="copy">링크 복사</button></div>' +
@@ -176,13 +202,14 @@
     }
     function go() {
       busy();
-      send(opts).then(ready, fail);
+      send({ room: opts.room, pic: pic }).then(ready, fail);
     }
     function note(t) { var el = card.querySelector('#dsh-note'); if (el) el.textContent = t; }
     card.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-a]'); if (!b) return;
       var a = b.getAttribute('data-a'), s = state(), text = nm + ' 좀 보세요 🐾';
       if (a === 'x') close();
+      else if (a === 'pa' || a === 'pb') { pic = a === 'pa' ? 'art' : 'breed'; consent(); }
       else if (a === 'go') go();
       else if (a === 'share' && s) {
         WalsonDevice.share({ title: nm + ' 자랑', text: text, url: url(s) }).then(function () { tr('share'); }, function (err) {
@@ -202,11 +229,41 @@
       }
     });
     if (!cfg()) { fail({ code: 'off', message: '서버가 아직 준비되지 않았어요.' }); return; }
-    if (state()) go(); else consent();
+    // 견종 그림 번호는 아지트 파일을 받아야 알아서 — 잠깐 돌기를 보이고 판을 그림
+    busy();
+    need(DEPS).then(function () {
+      try { var AZ = window.WalsonAzit, d = AZ && (AZ.myDog ? AZ.myDog(AZ.loadState()) : AZ.dogFromBreed(p.breed || '')); if (d && AZ.dogSrc) dexSrc = AZ.dogSrc(d); else if (d) dexSrc = 'icons/soft/dex/' + d + '.webp'; } catch (e) { dexSrc = ''; }
+      if (root.isConnected) consent();
+    });
+  }
+
+  // 링크를 만든 뒤 방 강아지 그림(walson_dog_art)이 바뀌었으면 한 번 묻기 — 아지트가 내 방을 열거나 꾸미기를 닫을 때 부름
+  function checkArt() {
+    var s = state(); if (!s || s.pic !== 'art' || !cfg()) return;
+    var sig = artSig(); if (!sig || sig === s.sig || sig === s.asked) return;
+    if (document.querySelector('.dsh')) return;
+    s.asked = sig; setJ(KEY, s);   // 이 그림엔 다시 안 물음
+    var a = artNow(), p = (window.WalsonStore && WalsonStore.profile()) || {}, nm = p.name || '우리 개';
+    if (!document.getElementById('dsh-css')) { var st = document.createElement('style'); st.id = 'dsh-css'; st.textContent = CSS; document.head.appendChild(st); }
+    var root = document.createElement('div'); root.className = 'dsh'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '자랑 링크 그림 바꾸기');
+    root.innerHTML = '<div class="dsh-c"><h2>자랑 링크 그림도 바꿀까요?</h2><div class="pv"><img alt="" src="' + esc(a.hi || a.png) + '"></div>' +
+      '<p>' + esc(nm) + ' 그림이 바뀌었어요. 바꾸면 이미 보낸 링크에서도 이 그림이 보여요.</p><div class="note" id="dsh-note"></div>' +
+      '<div class="row"><button type="button" data-a="x">그대로 둘게요</button><button type="button" class="main" data-a="up">바꾸기</button></div></div>';
+    document.body.appendChild(root);
+    root.addEventListener('click', function (e) {
+      var b = e.target === root ? root : e.target.closest && e.target.closest('[data-a]'); if (!b) return;
+      var act = b === root ? 'x' : b.getAttribute('data-a');
+      if (act === 'x') { root.remove(); return; }
+      if (act === 'up') {
+        var n = root.querySelector('#dsh-note'); n.textContent = '바꾸는 중이에요…'; b.disabled = true;
+        send({ pic: 'art', must: true }).then(function () { n.textContent = '바꿨어요'; setTimeout(function () { root.remove(); }, 900); },
+          function (err) { var t = getJ(KEY); if (t) { t.asked = ''; setJ(KEY, t); } n.textContent = (err && err.message) || '바꾸지 못했어요'; b.disabled = false; });
+      }
+    });
   }
 
   // 아지트가 내 방 모습 글자를 적어 두면(walson_room_code) 워킹패스에서 보낼 때도 방이 같이 간다
   function saveRoom(code) { if (typeof code === 'string' && /^1\.[A-Za-z0-9_-]+$/.test(code)) setJ(ROOM_KEY, { code: code, at: Date.now() }); }
 
-  window.WalsonDogShow = { open: open, off: off, state: state, url: url, saveRoom: saveRoom, build: build, views: views };
+  window.WalsonDogShow = { open: open, off: off, state: state, url: url, saveRoom: saveRoom, build: build, views: views, checkArt: checkArt };
 })();
