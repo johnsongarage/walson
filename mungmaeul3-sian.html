@@ -259,7 +259,7 @@
   body.short #lwc { display: block; }
   body.short #walk { background: #efe6d4; transition: opacity .55s; color: #3a2a1c; }
   body.short #walk.sniff { pointer-events: auto; cursor: pointer; }
-  body.short #walk .wtop { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex-direction: column; gap: 2px; top: calc(118px + env(safe-area-inset-top)); opacity: 0; transition: opacity .5s; }
+  body.short #walk .wtop { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex-direction: column; gap: 2px; top: calc(clamp(118px, 19vh, 180px) + env(safe-area-inset-top)); opacity: 0; transition: opacity .5s; }
   body.short #walk.ready .wtop, body.short #walk.ask .wtop { opacity: 1; }
   body.short #walk .wtop .lv { color: #8a7458; }
   body.short #walk .wtop .lv i { background: #3a2a1c; }
@@ -1187,6 +1187,18 @@
       cx.restore();
     }
     var STEP = 46, LANE = 15;
+    function sniffMark(x, y, left, al, el) {   // 선으로 그린 코(콧구멍 둘) + 위로 오르는 냄새 물결 둘 — 이모지 대신 발자국과 같은 선
+      var s2 = left ? -1 : 1;
+      cx.save(); cx.translate(x, y); cx.globalAlpha = al; cx.strokeStyle = INK; cx.fillStyle = SOFT + '.12)'; cx.lineWidth = 1.6; cx.lineJoin = 'round'; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(-9, -3); cx.bezierCurveTo(-9, -9, 9, -9, 9, -3); cx.bezierCurveTo(9, 3, 3, 6, 0, 6); cx.bezierCurveTo(-3, 6, -9, 3, -9, -3); cx.closePath(); cx.fill(); cx.stroke();   // 코
+      cx.fillStyle = INK; [-1, 1].forEach(function (q) { cx.beginPath(); cx.ellipse(q * 3.6, -1.5, 1.7, 2.3, q * .5, 0, 7); cx.fill(); });   // 콧구멍
+      var w = Math.sin(el / 260) * 1.2;   // 물결이 살랑
+      [0, 1].forEach(function (i) {
+        cx.globalAlpha = al * (.75 - i * .25); var bx = s2 * (13 + i * 7), by = -6 - i * 3;
+        cx.beginPath(); cx.moveTo(bx, by); cx.quadraticCurveTo(bx + s2 * 4 + w, by - 5, bx, by - 10); cx.quadraticCurveTo(bx - s2 * 4 + w, by - 15, bx, by - 20); cx.stroke();
+      });
+      cx.restore();
+    }
     // ── 지나가는 이웃(12/19 가르시아 "강아지랑 산책 중인 다른 사람들을 산책 모드에 — 선으로" → "나만 산책 중인 게 아니라는 느낌") ──
     // 개 눈높이 — 사람은 무릎 아래 다리·리드줄만, 개는 온몸. 아주 가끔·한 팀씩·옅게, 글자·숫자 없음(지금 걷는 진짜 사람인 척 안 함 — 분위기 연출)
     // 12/19 가르시아 "모션이 멀쩡한 강아지로 · 시바는 빼줘 · 짧은 다리 강아지들 위주로 · 다양한 견종(가만히 서 있을 땐 특히)" — 걷기 6컷이 고른 짧은 다리 견종
@@ -1364,10 +1376,9 @@
         var mx = px - 8, my = -ph * .5;
         [-1, 0, 1].forEach(function (q) { var a2 = q * .45, yy = my + q * 13; cx.save(); cx.translate(mx, yy); cx.rotate(a2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-7, -4); cx.lineTo(-14, 2); cx.lineTo(-21, -4); cx.stroke(); cx.restore(); });   // 입에서 퍼지는 지그재그 셋
       }
-      if (o.act === 'poop' && el > 2.6) {   // 엉덩이 뒤에 작은 똥 — 콩 세 단 + 김 한 줄
-        var k2 = Math.min(1, (el - 2.6) / .5), bx = rear + 8, by = -2;
-        cx.globalAlpha = k2; cx.beginPath(); cx.ellipse(bx, by - 3, 8, 4, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.ellipse(bx, by - 9, 6, 3.4, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.ellipse(bx + 1, by - 14, 3.5, 2.6, 0, 0, 7); cx.stroke();
-        if (el > 3.2) { cx.globalAlpha = k2 * (.5 + .5 * Math.sin(el * 4)); cx.beginPath(); cx.moveTo(bx + 2, by - 20); cx.quadraticCurveTo(bx + 7, by - 25, bx + 2, by - 30); cx.quadraticCurveTo(bx - 3, by - 35, bx + 2, by - 40); cx.stroke(); }
+      if (o.act === 'poop' && el > 2.6) {   // 12/19 가르시아 "똥은 모자이크로" — 엉덩이 뒤를 작은 모자이크 네모(4×3칸)로 가림, 똥은 안 그림
+        var k2 = Math.min(1, (el - 2.6) / .5), bx = rear - 4, by = -2, cs = 6, MZ = [.55, .3, .45, .7, .35, .6, .25, .5, .65, .4, .55, .3];
+        for (var mi = 0; mi < 12; mi++) { cx.globalAlpha = Math.min(1, al * 1.6) * k2 * (.45 + MZ[(mi + Math.floor(el * 3)) % 12]); cx.fillRect(bx + (mi % 4) * cs, by - (Math.floor(mi / 4) + 1) * cs, cs - .6, cs - .6); }
       }
       cx.restore(); cx.restore();
     }
@@ -1469,7 +1480,7 @@
     }
     // 12/19 "한 팀만 오는 게 아니라 여러 팀도 · 개모차 위에 강아지들" — 줄(앞·뒤 길)마다 크기·높이가 다르고, 여러 팀이 겹쳐 지나감
     var PASS_KINDS = ['stay', 'rl', 'group', 'stay', 'pram', 'lr', 'stay', 'cross']   /* 12/19 가르시아 "화면 앞으로 다가와서 줌되니까 어색 · 뒷배경에서 작게" — 정면(front)·다가옴(down) 뺌, 주소 ?pass=로만 */, passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross|stay)/) || [])[1], passI = 0;
-    var LANES = [{ dy: 0, sc: .42, al: .34 }, { dy: -46, sc: .3, al: .24 }];   // 0 앞 길 · 1 뒤 길 — 둘 다 뒷배경(12/19 "뒷배경에서 작게")
+    var LANES = [{ dy: 0, sc: .6, al: .42 }, { dy: -44, sc: .44, al: .3 }];   // 0 앞 길 · 1 뒤 길 — 뒷배경(12/19 "뒷배경에서 작게" → 같은 날 "너무 뒤로 배치한 감" — 조금 앞·크게)
     function pickFront() { return FRONT_DOGS[Math.floor(Math.random() * FRONT_DOGS.length)]; }
     function pickDogs(n) {   // 다 받은 견종에서 고르고, 안 받은 견종 둘을 미리 받아 둠
       var all = PASS_DOGS.map(function (d) { return d[0]; }), ok = all.filter(dogReady).sort(function () { return Math.random() - .5; });
@@ -1498,12 +1509,12 @@
     var PASS_STOP = false;
     function passBy(now) {
       if (reduce) return;
-      if (!passNext) passNext = now + (passForce ? 1500 : 3500);
+      if (!passNext) passNext = now + (passForce ? 1500 : 2500);
       if (now > passNext && !passers.length) {
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
-        passNext = now + (passForce ? 9000 : 26000 + Math.random() * 8000);   // 30초 안팎(12/19 가르시아 — 가끔 지나가야 재미, 예전 13~23초)
+        passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
-      var gy = H * .56;   // 뒷배경 땅(발자국 줄 뒤) — 예전 H - 172(화면 앞)
+      var gy = H * .64;   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
       passers.sort(function (a, b) { return (b.lane || 0) - (a.lane || 0); });   // 뒤 길 먼저
       passers = passers.filter(function (o) {
         var el = (now - o.t) / 1000, k = o.kind, p, al;
@@ -1688,6 +1699,8 @@
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
+        var sid = j + 2 * ph;   // 이 발자국 차례 번호(흘러가도 그대로)
+        if (((sid * 7919) % 11 + 11) % 11 === 3) sniffMark(W / 2 + (left ? -LANE - 30 : LANE + 30), yy - 6, left, fade, el);   // 12/19 가르시아 "발바닥만 말고 코 킁킁도" — 가끔 발자국 옆에 코 + 냄새 물결
       }
       // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자")
     }
