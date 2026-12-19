@@ -1197,15 +1197,18 @@
       { k: 1.5, long: 1.15, tall: 1.15, ear: 'drop', tail: 'down', pants: 1 } // 큰 개
     ];
     // 12/19 가르시아가 준 청바지 걷기 영상 → 선 다리 25컷(_dev/owner-legs-cut.py) — 걸은 거리로 컷을 골라 디딘 발이 미끄러지지 않음 · 못 받으면 아래 코드 다리
-    var OWN = { name: 'jeans', f: [], m: null };
-    fetch('icons/line/owner/' + OWN.name + '/meta.json').then(function (r) { return r.json(); }).then(function (m) {
-      OWN.m = m; for (var j = 0; j < m.n; j++) (function (j) { var im = new Image(); im.onload = function () { OWN.f[j] = im; }; im.src = 'icons/line/owner/' + OWN.name + '/' + j + '.webp'; })(j);
-    }).catch(function () {});
+    var OWNS = {}, OWN_NAMES = ['jeans', 'skirt'];   // 차림 — 청바지(12/19 첫 영상) · 치마(같은 날 둘째 영상), 팀마다 하나
+    OWN_NAMES.forEach(function (n) {
+      var O = OWNS[n] = { f: [], m: null };
+      fetch('icons/line/owner/' + n + '/meta.json').then(function (r) { return r.json(); }).then(function (m) {
+        O.m = m; for (var j = 0; j < m.n; j++) (function (j) { var im = new Image(); im.onload = function () { O.f[j] = im; }; im.src = 'icons/line/owner/' + n + '/' + j + '.webp'; })(j);
+      }).catch(function () {});
+    });
     var OWN_H = 172;   // 땅에서 그림 위 끝까지(허벅지 중간쯤 — 위는 옅어짐)
-    function legs(x, gy, ph, al, dist, stand) {
-      var m = OWN.m;
+    function legs(x, gy, ph, al, dist, stand, ow) {
+      var OWN = OWNS[ow] && OWNS[ow].m ? OWNS[ow] : OWNS.jeans, m = OWN.m;
       if (m && dist != null) {
-        var k = OWN_H / m.ground, im = OWN.f[stand ? m.stand || 0 : Math.floor(dist / (m.step * k)) % m.n];   // 멈추면 두 발 모은 컷
+        var k = OWN_H * (m.hk || 1) / m.ground, im = OWN.f[stand ? m.stand || 0 : Math.floor(dist / (m.step * k)) % m.n];   // 멈추면 두 발 모은 컷
         if (im) { cx.save(); cx.globalAlpha = Math.min(1, al / .55 * .95); cx.drawImage(im, x - m.hip * k, gy - m.ground * k, m.w * k, m.h * k); cx.restore(); return; }
       }   // 무릎 아래 사람 다리(바지 윤곽 + 신발) — 디딘 발은 땅에 머물고 든 발은 무릎을 굽혀 앞으로(왼쪽을 보고 걸음) · 위는 바탕색으로 옅어짐
       var HIP = 132, A = 70, B = 64, S = 22, bob = Math.abs(Math.cos(ph)) * 3;
@@ -1275,7 +1278,7 @@
       });
       cx.restore();
     }
-    function sideGroup(x, gy, el, sc, flip, al, b, v, dist, sn) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로 · sn = 멈춰 킁킁(0~1)
+    function sideGroup(x, gy, el, sc, flip, al, b, v, dist, sn, ow) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로 · sn = 멈춰 킁킁(0~1)
       if (dist == null) dist = el * (v || 58); sn = sn || 0;
       cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
       var d = PD[b], fr = d && d.f[sn > 0 ? 1 : Math.floor(dist / 6.4) % 6], c;   // 개 걸음도 걸은 거리로(발이 안 미끄러짐)
@@ -1295,7 +1298,7 @@
         }
       } else c = { cx: -60, cy: -30 };
       leash(18, -118, c.cx, c.cy, al, 1.4 / sc);
-      legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0);
+      legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
@@ -1331,7 +1334,7 @@
     }
     function pram(x, gy, el, sc, flip, al, o) {   // 개모차 — 견주가 밀고 감, 바구니 위로 강아지 얼굴이 빼꼼(1~2마리), 바퀴가 굴러감
       cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
-      if (pramArt(el, al, o)) { legs(78, 0, 0, al, el * (o.v || 50)); cx.restore(); return; }
+      if (pramArt(el, al, o)) { legs(78, 0, 0, al, el * (o.v || 50), false, o.ow); cx.restore(); return; }
       var A2 = Math.min(1, al / .55 * .9), dist = el * (o.v || 50);
       cx.strokeStyle = 'rgba(58,42,28,' + A2 + ')'; cx.fillStyle = 'rgba(58,42,28,' + A2 + ')'; cx.lineWidth = 2 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
       var bob = Math.sin(dist / 9) * 1.2, rimY = -104 + bob, L = -168, R = -58;
@@ -1363,7 +1366,7 @@
         for (var j = 0; j < 3; j++) { var a = ang * 17 / w[2] + j * Math.PI / 3; cx.beginPath(); cx.moveTo(w[0] + Math.cos(a) * w[2], w[1] + 2 + Math.sin(a) * w[2]); cx.lineTo(w[0] - Math.cos(a) * w[2], w[1] + 2 - Math.sin(a) * w[2]); cx.stroke(); }
         cx.beginPath(); cx.arc(w[0], w[1] + 2, 2.4, 0, 7); cx.fill(); cx.lineWidth = 2 / sc;
       });
-      legs(34, 0, el * 2 * Math.PI / 1.15, al, dist);
+      legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, false, o.ow);
       cx.restore();
     }
     // 12/19 "한 팀만 오는 게 아니라 여러 팀도 · 개모차 위에 강아지들" — 줄(앞·뒤 길)마다 크기·높이가 다르고, 여러 팀이 겹쳐 지나감
@@ -1371,7 +1374,7 @@
     var LANES = [{ dy: 0, sc: 1, al: .55 }, { dy: -78, sc: .7, al: .36 }];   // 0 앞 길 · 1 뒤 길(멀어서 작고 옅게)
     function pickDogs(n) { var a = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }); return a.slice(0, n); }
     function spawn(kind, now) {
-      var ds = pickDogs(4), r = Math.random;
+      var ds = pickDogs(4), r = Math.random, n0 = passers.length;
       if (kind === 'group') {   // 같은 쪽으로 두세 팀이 차례로 — 가끔 개모차가 섞임, 앞·뒤 길 섞임
         var dir = r() < .5 ? 'rl' : 'lr', n = 2 + (r() < .5 ? 1 : 0);
         for (var i = 0; i < n; i++) passers.push({ t: now + i * (1600 + r() * 1400), kind: i === 1 && r() < .5 ? 'pram' : dir, flip: dir === 'lr', lane: i % 2 ? 1 : 0, v: 82 + r() * 22, b: ds[i], pd: [ds[3]], stop: i === n - 1 ? .45 + r() * .2 : 0 });
@@ -1382,6 +1385,8 @@
       } else if (kind === 'pram') {   // 개모차 — 두 마리 탄 날도
         var two = r() < .6; passers.push({ t: now, kind: 'pram', flip: r() < .5, lane: 0, v: 76, pd: two ? [ds[0], ds[1]] : [ds[0]] });
       } else passers.push({ t: now, kind: kind, lane: 0, v: 92, b: ds[0], fo: ['jeans', 'padding', 'skirt'][Math.floor(r() * 3)], stop: kind === 'rl' || kind === 'lr' ? .5 + r() * .15 : 0 });
+      var sk = r() < .5;   // 차림 — 번갈아 섞이게
+      passers.slice(n0).forEach(function (o) { o.ow = (sk = !sk) ? 'skirt' : 'jeans'; });
     }
     function passBy(now) {
       if (reduce) return;
@@ -1405,12 +1410,12 @@
           var x = !fl ? W + span - ds * ln.sc : -span + ds * ln.sc;
           if (x < -span - 120 || x > W + span + 120) return false;
           al = Math.min(ln.al, el * .4);
-          if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn);
+          if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow);
         } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
           p = el / 10; if (p > 1) return false;
           var e = p * p * (3 - 2 * p), sx = W * .78 + (W * .12 - W * .78) * e, sy = H * .44 + (gy - H * .44) * e, sc = .4 + .75 * e;
           al = Math.min(.55, el * .35) * (p > .85 ? (1 - p) / .15 : 1);
-          sideGroup(sx, sy, el, sc, false, al, o.b);
+          sideGroup(sx, sy, el, sc, false, al, o.b, null, null, 0, o.ow);
         } else {   // 정면 — 다가와 우리 개 눈높이에서 마주 봄(킁) → 옆으로 비켜 감
           var dd = PD[o.b], fr2 = dd && dd.front; if (!fr2) return el < 1;
           var T = 7; if (el > T) return false;   // 12/19 "상대편은 가만히 있는데 내가 가는 설정" — 그쪽은 서 있고 내가 다가가서 커짐 → 내가 옆을 지나쳐서 옆으로 빠짐
