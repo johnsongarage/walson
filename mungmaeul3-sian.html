@@ -252,6 +252,31 @@
   body.out #panel { transform: translateY(30px); }
   #panel { cursor: pointer; }
   /* 압축 흐름(?flow=short) */
+  /* 산책 중 = 선 그림 세계(12/19 가르시아 "걸음걸이가 어색하면 감정이 깨져 — 쏙 사라지고 발자국만 뚜벅뚜벅 · 전봇대 옆 코 선 킁킁 · 오트밀 바탕 짙은 갈색 단순한 선" → "그래")
+     풍경(카툰) = 나가기 전·다녀온 뒤, 선 그림(오트밀·갈색) = 산책 중. 둘을 잇는 문은 발자국(나갈 때)·전봇대 킁킁(돌아올 때) */
+  #lwc { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  body.short #lwc { display: block; }
+  body.short #walk { background: #efe6d4; transition: opacity .55s; color: #3a2a1c; }
+  body.short #walk.sniff { pointer-events: auto; cursor: pointer; }
+  body.short #walk .wtop { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex-direction: column; gap: 2px; top: calc(118px + env(safe-area-inset-top)); opacity: 0; transition: opacity .5s; }
+  body.short #walk.ready .wtop, body.short #walk.ask .wtop { opacity: 1; }
+  body.short #walk .wtop .lv { color: #8a7458; }
+  body.short #walk .wtop .lv i { background: #3a2a1c; }
+  body.short #walk .t { font-size: 60px; font-weight: 800; color: #3a2a1c; }
+  body.short #walk .wst { width: 40px; height: 40px; margin-top: 4px; }
+  body.short #walk .wst path:first-of-type { stroke: #3a2a1c; stroke-width: 1.6; }
+  body.short #walk .wst path:last-of-type { fill: #c9a874; stroke: #3a2a1c; stroke-width: 1.6; }
+  body.short #walk .wbot { background: #efe6d4; box-shadow: 0 -18px 24px 6px #efe6d4; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.short #walk .pins button, body.short #walk .ch button, body.short #walk .ch2 button { background: transparent; color: #3a2a1c; box-shadow: inset 0 0 0 1.5px #3a2a1c; }
+  body.short #walk .ch button.sel, body.short #walk .ch2 button.sel { background: #3a2a1c; color: #efe6d4; }
+  body.short #walk .wend, body.short #walk .done2 { background: #3a2a1c; color: #efe6d4; }
+  body.short #walk .wq .q, body.short #walk .q2 { color: #3a2a1c; }
+  body.short #walk .ph2, body.short #walk .more { background: transparent; border-color: #3a2a1c; color: #3a2a1c; }
+  body.short #walk .ph2.got { background: #e3d3b4; }
+  body.short #walk .morebox input { background: #f7f0e2; border-color: #3a2a1c; }
+  body.short #walk .wnote { background: #3a2a1c; color: #efe6d4; }
+  body.short.out #dog { transform: translateX(-50%) scale(.08); opacity: 0; transition: transform .38s cubic-bezier(.55,-.45,.75,.4), opacity .2s .2s; }
+  body.short #dog { transition: transform .45s cubic-bezier(.3,1.6,.5,1), opacity .25s; }
   body.short #walk .pins { grid-template-columns: repeat(2, 1fr); }
   body.short #walk .pins .nshort { display: none; }
   #walk .sx { display: none; text-align: left; }
@@ -378,6 +403,7 @@
   </div>
   <div id="walker"><img id="walkerImg" alt=""><span class="carry"></span></div>
   <div id="walk">
+    <canvas id="lwc"></canvas>
     <div class="wtop"><span class="lv"><i></i>산책 중</span><span class="t" id="walkT">0분</span><span class="wst" id="wst"><svg viewBox="-24 -24 48 48"><defs><clipPath id="wfc"><rect id="wfr" x="-24" y="15" width="48" height="0"/></clipPath></defs><path d="M0,-15 L4.4,-5.4 L14.8,-4.6 L6.9,2.4 L9.3,12.6 L0,7.3 L-9.3,12.6 L-6.9,2.4 L-14.8,-4.6 L-4.4,-5.4Z" fill="none" stroke="#b3a48f" stroke-width="2" stroke-linejoin="round"/><path d="M0,-15 L4.4,-5.4 L14.8,-4.6 L6.9,2.4 L9.3,12.6 L0,7.3 L-9.3,12.6 L-6.9,2.4 L-14.8,-4.6 L-4.4,-5.4Z" fill="#f2b52f" stroke="#d99a1a" stroke-width="2" stroke-linejoin="round" clip-path="url(#wfc)"/></svg></span></div>
     <div class="wnote" id="wnote"></div>
     <div class="wbot">
@@ -779,7 +805,8 @@
   var stepsEl = document.getElementById('steps'), stepLast = '';
   function stepTick(el) {
     var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
-    if (w) h = document.getElementById('walk').classList.contains('ask') ? (SHORT ? [4, '어땠어요·응가 고르고 [다 됐어요] — 사진·더 적기는 안 해도 돼요'] : [4, '오늘 산책 어땠어요? — 답에 따라 열리는 소식 수가 달라요']) : [4, '산책 중 — 시안은 1초에 30초 · 5분이면 별 · [끝내기] 두 번'];
+    if (w && document.getElementById('walk').classList.contains('sniff')) h = [5, '전봇대 킁킁 — 누르면 건너뛰어요'];
+    else if (w) h = document.getElementById('walk').classList.contains('ask') ? (SHORT ? [4, '어땠어요·응가 고르고 [다 됐어요] — 사진·더 적기는 안 해도 돼요'] : [4, '오늘 산책 어땠어요? — 답에 따라 열리는 소식 수가 달라요']) : [4, '산책 중 — 시안은 1초에 30초 · 5분이면 별 · [끝내기] 두 번'];
     else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '우리 개 혼잣말 한 줄 → 소식 · 화면을 누르면 건너뛰어요'];
     else if (bo && phase === 'before') h = [3, "[산책 나가기] — 우리 개가 길 저편으로 · 사진을 누르면 아지트(준비 중)"];
     else if (bo) h = [7, "킁·사진을 눌러 보고 [다 봤어요] → 질문지"];
@@ -1142,12 +1169,123 @@
       if (k < 1) requestAnimationFrame(step); else { walkerEl.style.display = 'none'; done && done(); }
     })(t0);
   }
+  // ── 선 그림 세계(압축 흐름) — 오트밀 바탕 · 짙은 갈색 선 하나 ──
+  var LW = (function () {
+    var cv = document.getElementById('lwc'), cx = cv.getContext('2d'), W = 0, H = 0, mode = '', t0 = 0, opt = {}, raf = 0;
+    var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
+    function size() { var r = walkEl.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+    function paw(x, y, a, k, al, fill) {   // 발자국 하나(선)
+      cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
+      cx.strokeStyle = INK; cx.fillStyle = SOFT + '.12)'; cx.lineWidth = 1.8 / k; cx.lineJoin = 'round';
+      cx.beginPath(); cx.moveTo(-8, 4); cx.bezierCurveTo(-9, -4, 9, -4, 8, 4); cx.bezierCurveTo(7, 9, -7, 9, -8, 4); cx.closePath(); if (fill) cx.fill(); cx.stroke();
+      [[-9, -7, 2.6], [-3.4, -12, 2.8], [3.4, -12, 2.8], [9, -7, 2.6]].forEach(function (o) { cx.beginPath(); cx.ellipse(o[0], o[1], o[2], o[2] * 1.25, 0, 0, 7); if (fill) cx.fill(); cx.stroke(); });
+      cx.restore();
+    }
+    var STEP = 46, LANE = 15;
+    function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
+      var top = H * .36, bot = H - 190, el = now - t0;
+      if (intro) {   // 처음 — 아래에서 위로 하나씩 쿵쿵
+        var n = Math.floor(el / 230), i;
+        for (i = 0; i <= Math.min(n, 7); i++) {
+          var y = bot - i * STEP, x = W / 2 + (i % 2 ? LANE : -LANE), p = Math.min(1, (el - i * 230) / 160);
+          if (y < top - 20) break;
+          paw(x, y, (i % 2 ? .12 : -.12), .9 * (1.35 - .35 * p), p * (1 - i * .07), true);
+        }
+        return;
+      }
+      var off = reduce ? 0 : (el / 1100) % 2 * STEP;   // 한 걸음 1.1초 — 천천히 뚜벅뚜벅
+      var ph = Math.floor((reduce ? 0 : el / 1100) / 2);
+      for (var j = -1; j < 9; j++) {
+        var yy = bot - j * STEP + off; if (yy > bot + 10 || yy < top) continue;
+        var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
+        var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
+        paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
+      }
+    }
+    var POLE = { x: .5, top: .2, base: .74 };
+    function pole(p) {   // 선으로 그린 전봇대 — p = 그려지는 정도(0~1)
+      var x = W * POLE.x, y0 = H * POLE.top, y1 = H * POLE.base, w = 16, len = (y1 - y0);
+      cx.save(); cx.strokeStyle = INK; cx.lineWidth = 2; cx.lineCap = 'round'; cx.lineJoin = 'round';
+      var py = y1 - len * Math.min(1, p * 1.4);
+      cx.beginPath(); cx.moveTo(x - w / 2, y1); cx.lineTo(x - w / 2 + 2, py); cx.moveTo(x + w / 2, y1); cx.lineTo(x + w / 2 - 2, py); cx.stroke();
+      if (p > .55) {
+        var q = Math.min(1, (p - .55) / .3); cx.globalAlpha = q;
+        cx.beginPath(); cx.moveTo(x - 46, y0 + 22); cx.lineTo(x + 46, y0 + 22); cx.stroke();   // 완금
+        [-34, -12, 12, 34].forEach(function (d) { cx.beginPath(); cx.moveTo(x + d, y0 + 22); cx.lineTo(x + d, y0 + 14); cx.stroke(); cx.beginPath(); cx.arc(x + d, y0 + 12, 2.5, 0, 7); cx.stroke(); });
+        cx.beginPath(); cx.moveTo(x - 34, y0 + 10); cx.quadraticCurveTo(x - W * .35, y0 + 40, -10, y0 + 30); cx.moveTo(x + 34, y0 + 10); cx.quadraticCurveTo(x + W * .35, y0 + 44, W + 10, y0 + 26); cx.stroke();   // 전깃줄
+        cx.beginPath(); cx.moveTo(x - w / 2 + 1, y0 + 4); cx.lineTo(x + w / 2 - 1, y0 + 4); cx.stroke();
+        cx.lineWidth = 1.6;   // 붙은 메모 두 장
+        [[x - 14, y0 + len * .42, -.12], [x + 4, y0 + len * .56, .1]].forEach(function (m) { cx.save(); cx.translate(m[0], m[1]); cx.rotate(m[2]); cx.strokeRect(0, 0, 22, 18); cx.beginPath(); cx.moveTo(4, 7); cx.lineTo(18, 7); cx.moveTo(4, 12); cx.lineTo(14, 12); cx.stroke(); cx.restore(); });
+      }
+      if (p > .8) {   // 땅 선 · 풀
+        cx.globalAlpha = Math.min(1, (p - .8) / .2);
+        cx.beginPath(); cx.moveTo(W * .08, y1); cx.lineTo(W * .92, y1); cx.stroke();
+        [[-60, 0], [-44, 1], [52, 0], [70, 1]].forEach(function (g) { var gx = x + g[0]; cx.beginPath(); cx.moveTo(gx, y1); cx.lineTo(gx - 4, y1 - 9); cx.moveTo(gx + 3, y1); cx.lineTo(gx + 4, y1 - 11); cx.moveTo(gx + 6, y1); cx.lineTo(gx + 10, y1 - 7); cx.stroke(); });
+      }
+      cx.restore();
+    }
+    function nose(x, y, dir, bump, al) {   // 코 선 — dir 1 = 오른쪽(전봇대 쪽)을 봄
+      cx.save(); cx.translate(x + dir * bump, y); cx.scale(dir * 1.45, 1.45); cx.globalAlpha = al; cx.strokeStyle = INK; cx.fillStyle = INK; cx.lineWidth = 2.2; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(-44, -16); cx.quadraticCurveTo(-14, -22, 0, -8); cx.stroke();   // 콧등
+      cx.beginPath(); cx.moveTo(-44, 14); cx.quadraticCurveTo(-18, 12, -4, 6); cx.stroke();      // 주둥이 아래
+      cx.beginPath(); cx.ellipse(1, -3, 6.5, 5.5, .3, 0, 7); cx.fill();                         // 코
+      cx.globalAlpha = al * (.4 + .6 * Math.abs(Math.sin(bump * .5)));
+      [[-8, 0], [0, 1], [8, 0]].forEach(function (h, i) { cx.beginPath(); cx.moveTo(14, -10 + h[0]); cx.lineTo(24 + h[1] * 3, -14 + h[0] * 1.4); cx.stroke(); });   // 콧김
+      cx.restore();
+    }
+    var SPOTS = [[-1, .88], [1, .66], [-1, .5], [1, .84]], SN = 1050;
+    function sniff(now) {
+      var el = now - t0, P = 900, names = opt.names || [], i, k;
+      pole(Math.min(1, el / P));
+      if (el < P) return;
+      var e2 = el - P, cur = Math.floor(e2 / SN), x = W * POLE.x, y0 = H * POLE.top, y1 = H * POLE.base;
+      cx.save(); cx.font = '800 17px Pretendard, sans-serif'; cx.textBaseline = 'middle';
+      for (i = 0; i < names.length && i <= cur; i++) {
+        var sp = SPOTS[i % SPOTS.length], sy = y0 + (y1 - y0) * sp[1], local = e2 - i * SN, dir = -sp[0];
+        var nx = x + sp[0] * 70;
+        if (i === cur) {   // 지금 킁킁하는 자리
+          var al = Math.min(1, local / 150) * (local > SN - 160 ? Math.max(0, (SN - local) / 160) : 1);
+          var bump = Math.max(0, Math.sin(local / 95)) * 6;
+          nose(nx, sy, dir, bump, al);
+          cx.globalAlpha = al; cx.fillStyle = INK; cx.textAlign = sp[0] < 0 ? 'right' : 'left';
+          cx.font = '700 14px Pretendard, sans-serif'; cx.fillText('킁킁', nx + sp[0] * 10, sy - 40); cx.font = '800 17px Pretendard, sans-serif';
+        }
+        if (local > 450) {   // 그 자리 옆에 '○○ 왔다 갔네'
+          k = Math.min(1, (local - 450) / 260); cx.globalAlpha = k; cx.fillStyle = INK;
+          var lx = x - sp[0] * 22, ly = sy - 4 - (1 - k) * 8; cx.textAlign = sp[0] < 0 ? 'left' : 'right';
+          cx.fillText(names[i] + ' 왔다 갔네', lx, ly);
+        }
+      }
+      cx.restore();
+      if (cur >= names.length + .6 && !opt.fired) { opt.fired = 1; var d = opt.done; setTimeout(function () { d && d(); }, 500); }
+    }
+    function loop(now) {
+      raf = 0; if (!mode) return;
+      cx.clearRect(0, 0, W, H);
+      if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now);
+      raf = requestAnimationFrame(loop);
+    }
+    walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
+    addEventListener('resize', function () { if (mode) size(); });
+    return { go: function (m, o) { mode = m; opt = o || {}; t0 = performance.now(); size(); if (!raf) raf = requestAnimationFrame(loop); if (m === 'sniff' && reduce) { opt.fired = 1; setTimeout(opt.done, 300); } },
+      stop: function () { mode = ''; } };
+  })();
   function walkStart() {
     if (walking || phase !== 'before') return;
     leave(true); hand.classList.remove('on');
     document.body.classList.add('out'); buzz(10);
     walking = { t0: 0, star: false };
-    walkEl.classList.remove('ask', 'ready'); walkT.textContent = '0분'; setStar(0);
+    walkEl.classList.remove('ask', 'ready', 'sniff'); walkT.textContent = '0분'; setStar(0);
+    if (SHORT) {   // 쏙 사라짐 → 오트밀 화면 → 발자국 뚜벅뚜벅 → 산책 중
+      setTimeout(function () {
+        walkEl.classList.add('on'); LW.go('intro');
+        setTimeout(function () {
+          walking.t0 = performance.now(); walkEl.classList.add('ready'); LW.go('walk');
+          clearInterval(wTick); wTick = setInterval(walkTick, 250);
+        }, reduce ? 300 : 1900);
+      }, reduce ? 0 : 420);
+      return;
+    }
     walkerRun(false, reduce ? 10 : 2200, function () {
       walking.t0 = performance.now(); walkEl.classList.add('on');
       setTimeout(function () { walkEl.classList.add('ready'); }, 200);
@@ -1197,7 +1335,19 @@
     goHome(bt.dataset.m);
   };
   function goHome(m) {
-    mood = m; phase = 'after'; lastStar = !!(walking && walking.star); walkEl.classList.remove('on', 'ready');
+    mood = m; phase = 'after'; lastStar = !!(walking && walking.star);
+    if (SHORT) {   // 판을 내리고 같은 오트밀 화면에서 전봇대 → 코 선 킁킁 여기저기 → '○○ 왔다 갔네' → 풍경으로
+      walkEl.classList.remove('ready', 'ask'); walkEl.classList.add('sniff');
+      var names = rowsOf('after').filter(function (r) { return !r.fog && !r.me; }).map(function (r) { return r.n; });
+      LW.go('sniff', { names: names.slice(0, Math.max(2, Math.min(4, OPEN[mood] + 1))), done: function () {
+        walkEl.classList.remove('on', 'sniff'); walking = null; setTimeout(LW.stop, 600);
+        setTimeout(function () { document.body.classList.remove('out'); buzz(15); }, 350);
+        if (!SHOW) try { localStorage.setItem('walson_mm_seen', '1'); } catch (e) { /* 없음 */ }
+        setTimeout(quickBoard, 1000);
+      } });
+      return;
+    }
+    walkEl.classList.remove('on', 'ready');
     walkerRun(true, reduce ? 10 : 2400, function () {
       walking = null; document.body.classList.remove('out');
       dogEl.classList.add('carrying'); buzz(15);
@@ -1210,7 +1360,7 @@
     var chips = (lastStar ? '<span>✦ 별 하나</span>' : '') + '<span>🎁 선물 상자 1 · 아지트에서 열어요</span>' + (lastStar ? '<a href="sky.html" target="_blank">하늘에서 보기 ›</a>' : '');
     document.getElementById('recap').innerHTML = '<div class="say"><img src="' + dogImg.src + '" alt="">' + say + '</div><div class="chips">' + chips + '</div>';
   }
-  document.getElementById('again').onclick = function (e) { e.stopPropagation(); phase = 'before'; mood = 'full'; dogEl.classList.remove('carrying'); walkEl.classList.remove('on', 'ready', 'ask'); delete walkEl.dataset.m; poopA = null; photoN = 0; ['walkQ', 'poopQ', 'didQ'].forEach(function (id) { Array.prototype.forEach.call(document.getElementById(id).children, function (x) { x.classList.remove('sel'); }); }); document.getElementById('moreBox').classList.remove('on'); document.getElementById('lineIn').value = ''; document.getElementById('phTx').textContent = '＋ 사진'; document.getElementById('phIn').parentNode.classList.remove('got'); if (SHORT) shortReady(); walking = null; clearInterval(wTick); walkerEl.style.display = 'none'; document.body.classList.remove('out'); leave(); setTimeout(function () { placeUi(); hand.classList.add('one', 'on'); }, 1100); };
+  document.getElementById('again').onclick = function (e) { e.stopPropagation(); phase = 'before'; mood = 'full'; dogEl.classList.remove('carrying'); walkEl.classList.remove('on', 'ready', 'ask'); delete walkEl.dataset.m; walkEl.classList.remove('sniff'); LW.stop(); poopA = null; photoN = 0; ['walkQ', 'poopQ', 'didQ'].forEach(function (id) { Array.prototype.forEach.call(document.getElementById(id).children, function (x) { x.classList.remove('sel'); }); }); document.getElementById('moreBox').classList.remove('on'); document.getElementById('lineIn').value = ''; document.getElementById('phTx').textContent = '＋ 사진'; document.getElementById('phIn').parentNode.classList.remove('got'); if (SHORT) shortReady(); walking = null; clearInterval(wTick); walkerEl.style.display = 'none'; document.body.classList.remove('out'); leave(); setTimeout(function () { placeUi(); hand.classList.add('one', 'on'); }, 1100); };
   // ── 보여 주기 모드 ──
   if (SHOW) {
     document.body.classList.add('show');
