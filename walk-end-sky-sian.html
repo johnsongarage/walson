@@ -16,7 +16,7 @@
   #bar .sp { flex: 1; }
 
   /* 배경 — 같은 구도 세 장을 겹쳐 두고 위 두 장의 투명도만 바꿈(그림이 움직이지 않음) */
-  #scene { position: fixed; inset: 0; }
+  #scene { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, calc(100vh * .5625)); transform: translateX(-50%); overflow: hidden; }   /* 넓은 화면에서도 폰 모양 틀(그림 비율) 안에서 — 12/19 컴퓨터에서 그림이 폭에 맞춰 커지며 기록 칸이 밖으로 밀리던 것 */
   /* 12/19 가르시아 "적을 때 하늘만 보여 — 걸어온 길도 보이게, 그림을 살짝 올려서 적는 칸 확보 · 다 적으면 그림을 내리고 하늘을 당겨 보여주고 그 위로 날아가게" */
   #art { position: absolute; inset: 0; transform: translateY(var(--up, 0px)); transition: transform 1s cubic-bezier(.45,0,.25,1); will-change: transform; }
   #art.still { transition: none; }
@@ -127,14 +127,14 @@
   var TODAY_LINE = 10;   // 오늘 별은 마지막 별(10)과 이어짐
   var SKY_H = 0, UP = 0, raised = true, art = document.getElementById('art');
   function fit() {
-    W = innerWidth; H = innerHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
+    W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
     SKY_H = Math.round(IH * 0.47 * sc);
     cv.style.height = SKY_H + 'px'; cv.width = W * DPR; cv.height = SKY_H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     tap.style.height = Math.round(IH * 0.4 * sc) + 'px';
     hint.style.top = Math.round(IH * 0.4 * sc - 34) + 'px';
-    var horizon = IH * 0.6 * sc;   // 오트밀 칸 윗변(그라데이션 시작)은 나무 중간쯤 — 나무·벤치가 비쳐 보이게
-    sheet.style.top = Math.round(horizon) + 'px';
-    UP = -Math.round(IH * 0.25 * sc);   // 적을 때 — 그림을 올려 지평선·나무·벽돌길이 기록 칸 위로 보이게(하늘은 위 조금만)
+    // 기록 칸은 아래에 붙여 내용만큼(작은 폰에서도 단추가 화면 안에) — 적을 때는 그림을 올려 벽돌길 가운데(그림 높이 90%)가 칸 글자 바로 위에 오게
+    var top = H - sheet.offsetHeight + 70;
+    UP = Math.min(0, Math.round(top - IH * 0.9 * sc));
     art.style.setProperty('--up', (raised ? UP : 0) + 'px');
     draw();
   }
@@ -220,7 +220,7 @@
     // ③ 한 줄이 별로 뭉침 → 지평선 위 빈자리로 천천히 올라감
     later(skyDone - 500, function () { pill.classList.add('ball'); });
     later(skyDone + 200, function () {
-      var r = pill.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, tp = img2scr(TODAY[0], TODAY[1]);
+      var r = pill.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, tp = img2scr(TODAY[0], TODAY[1]), sl = scene.getBoundingClientRect().left; tp = [tp[0] + sl, tp[1]];
       var cx = x0 + (tp[0] - x0) * .2 + 60, cy = y0 - (y0 - tp[1]) * .55;   // 살짝 휘어 오르는 길(곡선 하나, 흔들림 없음)
       pill.style.transition = 'opacity .3s';
       tween(reduce ? 50 : 1300, function (k) {
