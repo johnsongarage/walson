@@ -990,7 +990,7 @@
     if (SCENE) bot = Math.min(bot, Math.max(top + 90, H * .33));   // 풍경 — 별자리는 그림 위쪽 하늘에만(길 끝·우리 개를 가리지 않게)
     var pTop = Math.round(qTop - 62) + 'px'; if (past.style.top !== pTop) past.style.top = pTop;
     var tilt = -.25, cx = W * .5, cy = (top + bot) / 2 - (full ? 8 : 0), scl = Math.min(W * .76 / (ex1 - ex0), Math.max(80, bot - top - (full ? 26 : 0)) / (ey1 - ey0));
-    if (SCENE) { scl /= 3; cx = W * .5; cy = top + (bot - top) * .42; }   // 12/19 가르시아 "애매하게 하지 말고 하늘 정중앙" — 가운데, 숫자 줄 아래 하늘 한가운데(예전 오른쪽 W×.73·숫자 줄 높이)   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽 · 같은 날 '하늘 가운데 크게'를 해 봤다가 가르시아 "별은 작게 보이고 별자리는 하늘 화면에서 크게 보니 부담"으로 되돌림
+    if (SCENE) { scl /= 3; cx = W * .5; cy = top + (bot - top) * .22; }   // 12/19 "조금만 더 위쪽" .42→.22   // 12/19 가르시아 "애매하게 하지 말고 하늘 정중앙" — 가운데, 숫자 줄 아래 하늘 한가운데(예전 오른쪽 W×.73·숫자 줄 높이)   // 12/14 "위로 더 올려" — 숫자 줄 높이까지   // 풍경 — 하늘에 작게(12/14 첫 판의 1/3), 위 숫자를 비켜 조금 오른쪽 · 같은 날 '하늘 가운데 크게'를 해 봤다가 가르시아 "별은 작게 보이고 별자리는 하늘 화면에서 크게 보니 부담"으로 되돌림
     var mx0 = (ex0 + ex1) / 2, my0 = (ey0 + ey1) / 2;
     function pj(x0, y0, z0) {
       var x = (x0 - mx0) * scl, y = (y0 - my0) * scl, z = (z0 || 0) * scl;
@@ -1139,7 +1139,7 @@
       P.map(function (p, j) { return p.eye ? j : -1; }).filter(function (j) { return j >= 0; }).forEach(function (j, i) { if (!Q[j]) return; var e1 = CALM ? .5 : .5 + .5 * Math.sin(t / 1300 + i * 1.7); drawStar(g, Q[j].x, Q[j].y, (1.4 + .5 * e1) * Q[j].f, [235, 242, 255], .55 + .4 * e1, 90 + i, t); });
       var ly = -1; Q.forEach(function (q2) { ly = Math.max(ly, q2.y); });
       var la = REVEAL && !REDUCE ? sm((t - FILL_END - 900) / 900) : 1;
-      if (la > 0) {
+      if (la > 0 && !SCENE) {   // 12/19 가르시아 "별자리에 글씨는 빼줘" — 풍경엔 'OO자리 · O월' 이름표 없음
         g.font = '700 14px Pretendard, sans-serif'; g.textAlign = 'center';
         g.fillStyle = (borum ? 'rgba(255,214,120,' : bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + (.85 * la).toFixed(2) + ')';
         g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, SCENE ? ly + 24 : Math.min(bot + 18, ly + 30));   // 풍경은 가장 아래 별 밑(12/14 — 예전엔 별에 겹칠 때가 있었음)
