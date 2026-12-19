@@ -1787,7 +1787,7 @@
       for (var i = 0; i < 4; i++) { var u = ((t / 700) + i / 4) % 1; cx.beginPath(); cx.arc(30 - u * 26, Math.sin(i * 2 + u * 6) * 5, 1.4 * (1 - u * .5), 0, 7); cx.fill(); }
       cx.restore();
     }
-    var SPOTS = [[-1, 26], [1, 150], [-1, 250], [1, 40]], SN = 1250;   // [쪽, 땅에서 높이]
+    var SPOTS = [[-1, 46], [1, 62], [-1, 78], [1, 50]], SN = 1250;   // [쪽, 땅에서 높이] · 12/19 머리만 허공에 뜨지 않게 모두 밑동 가까이(예전 150·250)
     function sniff(now) {
       var el = now - t0, P = 1100, names = opt.names || [], i, k;
       pole(Math.min(1, el / P));
@@ -1800,13 +1800,20 @@
         if (i === cur) {   // 지금 킁킁하는 자리 — 주둥이가 옆에서 들어와 전봇대에 대고 킁킁
           var inK = Math.min(1, local / 260), al = inK * (local > SN - 200 ? Math.max(0, (SN - local) / 200) : 1);
           var bump = local > 260 ? Math.max(0, Math.sin((local - 260) / 85)) * 5 : 0;
-          snout(nx + sp[0] * (1 - inK) * 60, sy, dir, bump, al, local);
-          cx.globalAlpha = al; cx.fillStyle = INK; cx.textAlign = sp[0] < 0 ? 'right' : 'left';
-          cx.font = '700 15px Pretendard, sans-serif'; cx.fillText('킁킁', nx + sp[0] * 40, sy - 48);
+          // 12/19 가르시아 "강아지 킁킁하는 거 너무 어색해" — 선으로 그린 긴 주둥이 대신 발자국 줄의 킁킁 옆얼굴 그림(킁킁 표시는 그림에)
+          if (TRAIL.nose) {
+            var im = TRAIL.nose, hh = 92, ww = hh * im.width / im.height;
+            cx.save(); cx.globalAlpha = al; cx.translate(nx + sp[0] * ((1 - inK) * 50 - bump * .6), sy); if (dir < 0) cx.scale(-1, 1); cx.rotate(bump > 2 ? .06 : 0);
+            cx.drawImage(im, -ww * .97, -hh * .5, ww, hh); cx.restore();   // 코끝(그림 오른쪽 끝)이 전봇대에 닿게
+          } else {
+            snout(nx + sp[0] * (1 - inK) * 60, sy, dir, bump, al, local);
+            cx.globalAlpha = al; cx.fillStyle = INK; cx.textAlign = sp[0] < 0 ? 'right' : 'left';
+            cx.font = '700 15px Pretendard, sans-serif'; cx.fillText('킁킁', nx + sp[0] * 40, sy - 48);
+          }
         }
         if (local > 600) {   // 다른 쪽에 '○○ 왔다 갔네'
           k = Math.min(1, (local - 600) / 260); cx.globalAlpha = k; cx.fillStyle = INK; cx.font = '800 17px Pretendard, sans-serif';
-          var lx = x - sp[0] * (w / 2 + 12), ly = sy - 6 - (1 - k) * 8; cx.textAlign = sp[0] < 0 ? 'left' : 'right';
+          var lx = x - sp[0] * (w / 2 + 12), ly = y1 - 150 - i * 38 - (1 - k) * 8;   // 킁킁 자리가 모두 밑동이라 이름은 위로 한 줄씩 쌓음(머리·풀과 안 겹치게) cx.textAlign = sp[0] < 0 ? 'left' : 'right';
           cx.fillText(names[i] + ' 왔다 갔네', lx, ly);
         }
       }
