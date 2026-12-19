@@ -448,7 +448,7 @@
   </div>
   <div id="reset" aria-hidden="true"></div>
   <div id="steps"></div>
-  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="flowSw" title="지금 흐름 · 압축 흐름">지금</button><button id="cardSw" title="판 · 한 장씩 넘기기">판</button><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
+  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="flowSw" title="지금 흐름 · 압축 흐름">지금</button><button id="dashSw" title="나갈 때 우리 개 — 휙 튀어 나감 · 제자리에서 옅어짐">휙</button><button id="cardSw" title="판 · 한 장씩 넘기기">판</button><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
 </div>
 <script>
 (function () {
@@ -462,6 +462,7 @@
   var STORY = /[?&]card=story/.test(q), CARDQ = STORY ? '&card=story' : '';
   // 12/19 가르시아 "압축해야겠는데" → 압축 흐름(?flow=short): 응가는 다녀와서 · 사진·더 적기는 남김 · 선물 열기는 아지트로 · 별 보기는 선택 · 끝내기 두 번 그대로 · 돌아오면 판이 바로
   var SHORT = /[?&]flow=short/.test(q);
+  var DASH = !/[?&]dash=0/.test(q);   // 12/19 가르시아 "개가 숑하고 튀어가버리는 게 재밌으려나" → "그래봐" — 휙(기본) / 제자리 비교, ?dash=0
   if (SHORT) { CARDQ += '&flow=short'; document.body.classList.add('short'); }
   var SHOW = /[?&]show=1/.test(q), NM = (q.match(/[?&]nm=([^&]*)/) || [])[1];
   var NAME = ''; if (NM) { try { NAME = decodeURIComponent(NM).slice(0, 10); } catch (e) { NAME = ''; } } else if (!SHOW) try { var pf = window.WalsonStore && WalsonStore.profile(); NAME = (pf && pf.name) || ''; } catch (e) { NAME = ''; }
@@ -1478,6 +1479,73 @@
         return true;
       });
     }
+    // 휙 — 우리 개 윤곽선이 꾹 웅크렸다 위로 쭉 늘어나며 튀어 나감 · 돌아올 땐 위에서 떨어져 납작 착지 → 통. 카메라는 가만히(12/19)
+    function dogSquash(sx, sy, dy, al) {   // 발(아래 가운데) 축으로 늘리고 줄임 · dy = 위로 옮긴 만큼
+      var g = api.dog; if (!g || !g.c || al <= 0) return;
+      var w = g.r.width * sx, h = g.r.height * sy, x = g.r.left + (g.r.width - w) / 2, y = g.r.bottom - h - dy;
+      cx.save(); cx.globalAlpha = Math.min(1, al); cx.drawImage(g.c, x, y, w, h); cx.restore();
+    }
+    function puffs(t, big) {   // 발밑 먼지 뭉게 — t 0~1
+      var g = api.dog; if (!g || t <= 0 || t >= 1) return;
+      var fx = g.r.left + g.r.width / 2, fy = g.r.bottom - 4, e = 1 - Math.pow(1 - t, 2);
+      cx.save(); cx.globalAlpha = .55 * (1 - t); cx.fillStyle = '#d9c9aa';
+      [-1, 1].forEach(function (sd) {   // 양옆으로 뭉게 — 원 셋을 겹쳐 한 덩어리
+        var bx = fx + sd * (g.r.width * .3 + e * 40), by = fy - 8 - e * 10, r = (big ? 15 : 11) * (.6 + e * .7);
+        [[0, 0, 1], [sd * r * .8, r * .2, .75], [-sd * r * .6, r * .3, .7]].forEach(function (c) { cx.beginPath(); cx.arc(bx + c[0], by + c[1], r * c[2], 0, 7); cx.fill(); });
+      });
+      cx.restore();
+    }
+    function zipLines(t) {   // 튀어 나간 자리 위로 속도선 + '휙!'
+      var g = api.dog; if (!g || t <= 0 || t >= 1) return;
+      var cxx = g.r.left + g.r.width / 2, top = g.r.top, a = t < .2 ? t / .2 : 1 - (t - .2) / .8;
+      cx.save(); cx.strokeStyle = SOFT + (.8 * a) + ')'; cx.lineWidth = 2; cx.lineCap = 'round';
+      [-.3, -.1, .12, .3].forEach(function (d, i) { var lx = cxx + d * g.r.width, y0 = g.r.bottom - 20 - (i % 2) * 14, l = g.r.height * (.55 + (i % 2) * .2) * (1 - t * .5); cx.beginPath(); cx.moveTo(lx, y0); cx.lineTo(lx, y0 - l); cx.stroke(); });
+      cx.restore();
+    }
+    // 왈슨 말투(12/19 가르시아 "왈슨만의 정신세계") — '휙!' 대신 우리 개가 코로 먼저 알아챈 한마디 · 산책 한 번 같은 말
+    var DASH_SAY = ['킁! 저쪽에 새 소식 왔다', '잠깐, 모모 냄새?!', '코가 먼저 출발했어', '오늘 전봇대 내가 1등!', '냄새 식기 전에 가야 돼'];
+    var BACK_SAY = ['다녀왔어. 코가 아직 바빠', '소식 잔뜩 묻혀 왔어', '전봇대에 내 이름 남겼어'];
+    var dashPick = Math.floor(Math.random() * 99);
+    function dogSay(txt, t, k) {   // 우리 개 자리 위 말풍선 — 앱 말풍선 모양(크림·진갈색 테), k = 떠 있는 정도 0~1
+      var g = api.dog; if (!g || k <= 0) return;
+      cx.save(); cx.globalAlpha = k; cx.font = '800 17px Pretendard, sans-serif';
+      var tw = cx.measureText(txt).width, bw = tw + 28, bh = 38, bx = Math.max(10, Math.min(W - bw - 10, g.r.left + g.r.width / 2 - bw / 2)), by = g.r.top - bh - 18 - (1 - k) * 8;
+      cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 2;
+      cx.beginPath(); cx.roundRect(bx, by, bw, bh, 18); cx.fill(); cx.stroke();
+      var tx = Math.max(bx + 20, Math.min(bx + bw - 20, g.r.left + g.r.width / 2));
+      cx.beginPath(); cx.moveTo(tx - 7, by + bh - 1); cx.lineTo(tx, by + bh + 10); cx.lineTo(tx + 7, by + bh - 1); cx.fill();
+      cx.beginPath(); cx.moveTo(tx - 7, by + bh); cx.lineTo(tx, by + bh + 10); cx.lineTo(tx + 7, by + bh); cx.stroke();
+      cx.fillStyle = INK; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
+      cx.restore();
+    }
+    function furTuft(t) {   // 흔적 — 튀어 나간 자리에 털 한 뭉치가 팔랑팔랑 내려앉음(신나서 털까지 빠짐)
+      var g = api.dog; if (!g || t <= 0) return;
+      var u = Math.min(1, t), x0 = g.r.left + g.r.width * .5, y0 = g.r.top + g.r.height * .35, y1 = g.r.bottom - 6;
+      var x = x0 + Math.sin(u * 9) * 18 * (1 - u * .5), y = y0 + (y1 - y0) * (1 - Math.pow(1 - u, 1.6)), a = t > 2.2 ? Math.max(0, 1 - (t - 2.2) / .6) : 1;
+      cx.save(); cx.globalAlpha = a * .85; cx.translate(x, y); cx.rotate(Math.sin(u * 7) * .5); cx.strokeStyle = SOFT + '.9)'; cx.lineWidth = 1.5; cx.lineCap = 'round';
+      cx.lineWidth = 1.8; [-1, -.66, -.33, 0, .33, .66, 1].forEach(function (d, i) { var L = 15 + (i % 2) * 5; cx.beginPath(); cx.moveTo(0, 2); cx.quadraticCurveTo(d * 8, -L * .5, d * 14 + Math.sin(i) * 2, -L + Math.abs(d) * 5); cx.stroke(); });
+      cx.restore();
+    }
+    function dashOut(el) {   // 나갈 때 — 0~.5초 나타남 · 한마디 · .7~.9 웅크림 · .9~1.1 쭉 늘어나며 위로 휙 · 남은 자리에 털 한 뭉치
+      var a = Math.min(1, el / 500);
+      var say = DASH_SAY[dashPick % DASH_SAY.length], sk = el < 250 ? 0 : el < 400 ? (el - 250) / 150 : el < 1500 ? 1 : Math.max(0, 1 - (el - 1500) / 150);
+      dogSay(say, el, sk); furTuft((el - 1550) / 1100);
+      if (el < 1300) { dogSquash(1, 1, 0, a); return; }
+      if (el < 1500) { var k = (el - 1300) / 200, e = Math.sin(k * Math.PI / 2); dogSquash(1 + .14 * e, 1 - .2 * e, 0, 1); return; }
+      var t = (el - 1500) / 220;
+      if (t < 1) { var e2 = t * t; dogSquash(1.14 - .44 * Math.min(1, t * 2), .8 + 1 * Math.min(1, t * 2.5), e2 * (H + 200), 1 - t * .3); }
+      puffs((el - 1500) / 700, true); zipLines((el - 1500) / 650);
+    }
+    function dashIn(el) {   // 돌아올 때 — .7~.95초 위에서 떨어짐(늘어난 채) · 납작 착지 · 통 · 제자리
+      if (el < 700) return;
+      var t = (el - 700) / 250;
+      if (t < 1) { dogSquash(.82, 1.35, (1 - t * t) * (H + 200), 1); return; }
+      var k = (el - 950) / 380;
+      if (k < 1) { var sy = k < .35 ? 1 - .24 * Math.sin(k / .35 * Math.PI / 2) : .76 + .24 * (1 + Math.sin((k - .35) / .65 * Math.PI * 1.5) * .35 * (1 - k)); dogSquash(2 - sy, sy, 0, 1); }
+      else dogSquash(1, 1, 0, 1);
+      puffs((el - 950) / 650, false);
+      if (el > 1050) dogSay(BACK_SAY[dashPick % BACK_SAY.length], el, Math.min(1, (el - 1050) / 150));
+    }
     function dogLine(al) { var g = api.dog; if (!g || !g.c) return; cx.save(); cx.globalAlpha = al; cx.drawImage(g.c, g.r.left, g.r.top, g.r.width, g.r.height); cx.restore(); }
     function dogZip(z, al) {   // 우리 개 윤곽선 — z 0 = 제자리 · 1 = 화면 위로 휙(작아지며, 빠를 땐 속도선) · 목줄 걸 자리(목) 돌려줌
       var g = api.dog; if (!g || !g.c) return { x: W / 2, y: H * .5 };
@@ -1508,10 +1576,10 @@
     function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
       var top = H * .36, bot = H - 190, el = now - t0;
       if (intro) {   // 12/19 "내 손이 쥔 목줄로 이어 두기" — 색이 빠지며 우리 개 윤곽선 → 아래에서 내 손이 들어와 줄을 잡음 → 우리 개가 앞장서 휙 → 그 발치부터 발자국, 줄은 화면 위로 이어짐
-        var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = 1250;   // 발자국은 우리 개 옆 발치에서
+        var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = DASH ? 1750 : 1250;   // 발자국은 우리 개 옆 발치에서
         var hin = Math.min(1, Math.max(0, (el - 350) / 550)) * (el > 2200 ? Math.max(0, 1 - (el - 2200) / 600) : 1), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
         // 12/19 가르시아 "처음에 강아지가 위로 올라가는 연출은 빼자 · 주인손과 목줄도 어색해" — 우리 개 윤곽선은 제자리에서 옅어지기만, 손·줄 없음
-        dogLine(Math.min(1, el / 500) * (1 - zip));
+        if (DASH) dashOut(el); else dogLine(Math.min(1, el / 500) * (1 - zip));
         if (el < D) return;
         var n = Math.floor((el - D) / 260), i;
         for (i = 0; i <= Math.min(n, 7); i++) {
@@ -1621,8 +1689,8 @@
       }
       // 줄을 따라 우리 개가 위에서 휙 돌아와 제자리에 → 내 손은 아래로 빠짐
       var back = Math.min(1, Math.max(0, (el - 700) / 450)), hout = el > 1400 ? Math.max(0, 1 - (el - 1400) / 450) : Math.min(1, el / 300);
-      if (back > 0) dogLine(back);   // 제자리에서 윤곽선이 다시 나타남(위에서 휙 내려오지 않음 · 손·줄 없음 — 12/19)
-      if (el > 1950 && !opt.fired) { opt.fired = 1; opt.done && opt.done(); }
+      if (DASH) dashIn(el); else if (back > 0) dogLine(back);   // 제자리에서 윤곽선이 다시 나타남(위에서 휙 내려오지 않음 · 손·줄 없음 — 12/19)
+      if (el > (DASH ? 2700 : 1950) && !opt.fired) { opt.fired = 1; opt.done && opt.done(); }   // 휙이면 돌아온 한마디를 읽을 만큼 더
     }
     function loop(now) {
       raf = 0; if (!mode) return;
@@ -1764,6 +1832,8 @@
     rs.addEventListener('pointerdown', function () { rsT = setTimeout(function () { location.replace('?show=1' + CARDQ); }, 1200); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { rs.addEventListener(ev, function () { clearTimeout(rsT); }); });
   }
+  var dashSw = document.getElementById('dashSw'); dashSw.textContent = DASH ? '휙' : '제자리';
+  dashSw.onclick = function (e) { e.stopPropagation(); var u = location.search.replace(/[?&]dash=0/, ''); u = u.replace(/^&/, '?'); if (DASH) u += (u ? '&' : '?') + 'dash=0'; location.replace(location.pathname + u); };
   var flowSw = document.getElementById('flowSw'); flowSw.textContent = SHORT ? '압축' : '지금';
   flowSw.onclick = function (e) { e.stopPropagation(); var u = location.search.replace(/[?&]flow=short/, ''); u = u.replace(/^&/, '?'); if (!SHORT) u += (u ? '&' : '?') + 'flow=short'; location.replace(location.pathname + u); };
   var cardSw = document.getElementById('cardSw');
