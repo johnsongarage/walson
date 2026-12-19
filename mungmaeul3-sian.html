@@ -1206,15 +1206,17 @@
         var hx = x, hy = gy - HIP + bob, ax = x + fx, ay = gy - 9 + fy;
         var dx = ax - hx, dy = ay - hy, d = Math.min(A + B - 1, Math.hypot(dx, dy)), th = Math.atan2(dy, dx), al2 = Math.acos((A * A + d * d - B * B) / (2 * A * d));
         var k1 = [hx + A * Math.cos(th + al2), hy + A * Math.sin(th + al2)], k2 = [hx + A * Math.cos(th - al2), hy + A * Math.sin(th - al2)], kn = k1[0] < k2[0] ? k1 : k2;   // 무릎은 앞(왼쪽)으로
-        cx.strokeStyle = INK; cx.lineWidth = 22; cx.beginPath(); cx.moveTo(hx, hy - 30); cx.lineTo(hx, hy); cx.lineTo(kn[0], kn[1]); cx.lineTo(ax, ay); cx.stroke();
-        cx.strokeStyle = '#efe6d4'; cx.lineWidth = 18.6; cx.stroke();
+        cx.strokeStyle = fadeG(INKRGB, gy); cx.lineWidth = 22; cx.beginPath(); cx.moveTo(hx, hy - 30); cx.lineTo(hx, hy); cx.lineTo(kn[0], kn[1]); cx.lineTo(ax, ay); cx.stroke();
+        cx.strokeStyle = fadeG('239,230,212', gy); cx.lineWidth = 18.6; cx.stroke();
         cx.save(); cx.translate(ax, ay + 1); cx.rotate(tilt); cx.fillStyle = INK;   // 신발 — 앞코가 왼쪽
         cx.beginPath(); cx.moveTo(12, -6); cx.lineTo(-14, -6); cx.quadraticCurveTo(-27, -4, -27, 4); cx.quadraticCurveTo(-27, 8, -20, 8); cx.lineTo(12, 8); cx.closePath(); cx.fill();
         cx.restore();
       });
       cx.restore();
-      var g = cx.createLinearGradient(0, gy - 172, 0, gy - 104); g.addColorStop(0, 'rgba(239,230,212,1)'); g.addColorStop(1, 'rgba(239,230,212,0)');
-      cx.fillStyle = g; cx.fillRect(x - 80, gy - 176, 160, 72);
+    }
+    var INKRGB = '58,42,28';
+    function fadeG(rgb, gy) {   // 위로 갈수록 투명해지는 선 — 뒤 길 사람·개모차를 바탕색으로 지우지 않게(12/19 여러 팀)
+      var g = cx.createLinearGradient(0, gy - 150, 0, gy - 92); g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(1, 'rgba(' + rgb + ',1)'); return g;
     }
     function leash(hx, hy, tx, ty, al, lw) {   // 손에 감긴 목줄(고리 둘) → 늘어진 줄 → 개 목줄(고리)
       cx.save(); cx.strokeStyle = SOFT + al + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
@@ -1250,13 +1252,11 @@
     function frontLegs(al) {   // 정면 다리 두 개(바지 윤곽) + 신발 앞코 — 땅(0) 기준
       cx.save(); cx.globalAlpha = al; cx.lineCap = 'butt';
       [-15, 15].forEach(function (d) {
-        cx.strokeStyle = INK; cx.lineWidth = 24; cx.beginPath(); cx.moveTo(d * .8, -160); cx.lineTo(d, -14); cx.stroke();
-        cx.strokeStyle = '#efe6d4'; cx.lineWidth = 20.6; cx.stroke();
+        cx.strokeStyle = fadeG(INKRGB, 0); cx.lineWidth = 24; cx.beginPath(); cx.moveTo(d * .8, -160); cx.lineTo(d, -14); cx.stroke();
+        cx.strokeStyle = fadeG('239,230,212', 0); cx.lineWidth = 20.6; cx.stroke();
         cx.fillStyle = INK; cx.beginPath(); cx.ellipse(d, -6, 15, 8, 0, 0, 7); cx.fill();
       });
       cx.restore();
-      var g = cx.createLinearGradient(0, -162, 0, -100); g.addColorStop(0, 'rgba(239,230,212,1)'); g.addColorStop(1, 'rgba(239,230,212,0)');
-      cx.fillStyle = g; cx.fillRect(-60, -164, 120, 66);
     }
     function sideGroup(x, gy, el, sc, flip, al, b) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로
       cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
@@ -1270,23 +1270,77 @@
       legs(34, 0, el * 2 * Math.PI / 1.15, al);
       cx.restore();
     }
-    var PASS_KINDS = ['rl', 'lr', 'down', 'front'], passForce = (location.search.match(/[?&]pass=(rl|lr|down|front)/) || [])[1], passI = 0;
+    function pram(x, gy, el, sc, flip, al, o) {   // 개모차 — 견주가 밀고 감, 바구니 위로 강아지 얼굴이 빼꼼(1~2마리), 바퀴가 굴러감
+      cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
+      var A2 = Math.min(1, al / .55 * .9), dist = el * (o.v || 50);
+      cx.strokeStyle = 'rgba(58,42,28,' + A2 + ')'; cx.fillStyle = 'rgba(58,42,28,' + A2 + ')'; cx.lineWidth = 2 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
+      var bob = Math.sin(dist / 9) * 1.2, rimY = -104 + bob, L = -168, R = -58;
+      // 손잡이(견주 손 → 바구니 뒤)
+      cx.lineWidth = 3 / sc; cx.beginPath(); cx.moveTo(14, -126); cx.lineTo(R + 4, rimY + 10); cx.stroke();
+      cx.lineWidth = 7 / sc; cx.beginPath(); cx.moveTo(8, -130); cx.lineTo(20, -122); cx.stroke();   // 손잡이 고무
+      cx.lineWidth = 2 / sc;
+      // 차양(뒤쪽 절반, 망사 + 살)
+      cx.beginPath(); cx.moveTo(R, rimY); cx.quadraticCurveTo(R - 2, rimY - 58, (L + R) / 2 - 6, rimY - 50); cx.stroke();
+      cx.save(); cx.globalAlpha = .45; for (var i = 1; i < 4; i++) { var t = i / 4; cx.beginPath(); cx.moveTo(R - t * 2, rimY - t * 40); cx.quadraticCurveTo(R - 20 - t * 10, rimY - 30 - t * 20, (L + R) / 2 - 6 + 8 * (1 - t), rimY - 50 + t * 4); cx.stroke(); } cx.restore();
+      cx.beginPath(); cx.moveTo((L + R) / 2 - 6, rimY - 50); cx.quadraticCurveTo((L + R) / 2 + 4, rimY - 22, (L + R) / 2 + 10, rimY); cx.stroke();   // 차양 앞 살
+      // 강아지 얼굴(바구니 안에서 빼꼼 — 몸은 바구니가 가림)
+      (o.pd || []).forEach(function (b, k) {
+        var fr = PD[b] && PD[b].front; if (!fr) return;
+        var fw = fr.width / 2 * .78, fh = fr.height / 2 * .78, cxk = L + 30 + k * 44, look = Math.sin(el * 1.3 + k * 2) * 2;
+        cx.save(); cx.globalAlpha = A2; cx.translate(cxk + look, rimY + fh * .55 + Math.sin(el * 2.2 + k) * 1.5); cx.drawImage(fr, -fw / 2, -fh, fw, fh); cx.restore();
+      });
+      // 바구니(바탕색으로 채워 몸을 가림) · 테두리 · 앞발 걸친 자리
+      cx.beginPath(); cx.moveTo(L - 4, rimY); cx.lineTo(R + 2, rimY); cx.quadraticCurveTo(R + 4, rimY + 44, R - 14, rimY + 46); cx.lineTo(L + 14, rimY + 46); cx.quadraticCurveTo(L - 8, rimY + 40, L - 4, rimY); cx.closePath();
+      cx.save(); cx.fillStyle = '#efe6d4'; cx.fill(); cx.restore(); cx.stroke();
+      cx.lineWidth = 3.4 / sc; cx.beginPath(); cx.moveTo(L - 6, rimY); cx.lineTo(R + 4, rimY); cx.stroke(); cx.lineWidth = 2 / sc;   // 테 두껍게
+      cx.save(); cx.globalAlpha = .4; cx.beginPath(); cx.moveTo(L + 6, rimY + 18); cx.lineTo(R - 6, rimY + 18); cx.stroke(); cx.restore();   // 바구니 이음선
+      if (o.pd && o.pd.length) { var px = L + 30 + Math.sin(el * 1.3) * 2; [-6, 6].forEach(function (d) { cx.beginPath(); cx.ellipse(px + d, rimY - 1, 5, 3.2, 0, Math.PI, 0); cx.fill(); }); }   // 앞발 둘이 테에 걸침
+      // 틀 · 바퀴(살이 굴러감)
+      var wf = [L + 16, -16, 14], wb = [R - 12, -18, 17], ang = -dist / 15;
+      cx.beginPath(); cx.moveTo(L + 20, rimY + 46); cx.lineTo(wf[0], wf[1]); cx.moveTo(R - 18, rimY + 46); cx.lineTo(wb[0], wb[1]); cx.moveTo(wf[0], wf[1]); cx.lineTo(wb[0], wb[1]); cx.stroke();
+      [wf, wb].forEach(function (w) {
+        cx.lineWidth = 3 / sc; cx.beginPath(); cx.arc(w[0], w[1] + 2, w[2], 0, 7); cx.stroke(); cx.lineWidth = 1.4 / sc;
+        for (var j = 0; j < 3; j++) { var a = ang * 17 / w[2] + j * Math.PI / 3; cx.beginPath(); cx.moveTo(w[0] + Math.cos(a) * w[2], w[1] + 2 + Math.sin(a) * w[2]); cx.lineTo(w[0] - Math.cos(a) * w[2], w[1] + 2 - Math.sin(a) * w[2]); cx.stroke(); }
+        cx.beginPath(); cx.arc(w[0], w[1] + 2, 2.4, 0, 7); cx.fill(); cx.lineWidth = 2 / sc;
+      });
+      legs(34, 0, el * 2 * Math.PI / 1.15, al);
+      cx.restore();
+    }
+    // 12/19 "한 팀만 오는 게 아니라 여러 팀도 · 개모차 위에 강아지들" — 줄(앞·뒤 길)마다 크기·높이가 다르고, 여러 팀이 겹쳐 지나감
+    var PASS_KINDS = ['group', 'pram', 'cross', 'front', 'down', 'rl', 'lr'], passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross)/) || [])[1], passI = 0;
+    var LANES = [{ dy: 0, sc: 1, al: .55 }, { dy: -78, sc: .7, al: .36 }];   // 0 앞 길 · 1 뒤 길(멀어서 작고 옅게)
+    function pickDogs(n) { var a = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }); return a.slice(0, n); }
+    function spawn(kind, now) {
+      var ds = pickDogs(4), r = Math.random;
+      if (kind === 'group') {   // 같은 쪽으로 두세 팀이 차례로 — 가끔 개모차가 섞임, 앞·뒤 길 섞임
+        var dir = r() < .5 ? 'rl' : 'lr', n = 2 + (r() < .5 ? 1 : 0);
+        for (var i = 0; i < n; i++) passers.push({ t: now + i * (1600 + r() * 1400), kind: i === 1 && r() < .5 ? 'pram' : dir, flip: dir === 'lr', lane: i % 2 ? 1 : 0, v: 48 + r() * 18, b: ds[i], pd: [ds[3]] });
+      } else if (kind === 'cross') {   // 앞 길은 이쪽으로, 뒤 길은 저쪽으로 — 엇갈림
+        passers.push({ t: now, kind: 'rl', lane: 0, v: 56, b: ds[0] });
+        passers.push({ t: now + 900, kind: 'lr', flip: true, lane: 1, v: 52, b: ds[1] });
+        passers.push({ t: now + 5200, kind: 'pram', flip: true, lane: 1, v: 46, pd: [ds[2]] });
+      } else if (kind === 'pram') {   // 개모차 — 두 마리 탄 날도
+        var two = r() < .6; passers.push({ t: now, kind: 'pram', flip: r() < .5, lane: 0, v: 46, pd: two ? [ds[0], ds[1]] : [ds[0]] });
+      } else passers.push({ t: now, kind: kind, lane: 0, v: 58, b: ds[0] });
+    }
     function passBy(now) {
       if (reduce) return;
       if (!passNext) passNext = now + (passForce ? 1500 : 3500);
       if (now > passNext && !passers.length) {
-        var kind = passForce || PASS_KINDS[passI++ % PASS_KINDS.length];   // 시안은 차례대로 — 넷을 다 보게
-        passers.push({ t: now, kind: kind, b: PASS_DOGS[Math.floor(Math.random() * PASS_DOGS.length)][0] });
-        passNext = now + (passForce ? 9000 : 15000 + Math.random() * 12000);
+        spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
+        passNext = now + (passForce ? 9000 : 13000 + Math.random() * 10000);
       }
       var gy = H - 172;
+      passers.sort(function (a, b) { return (b.lane || 0) - (a.lane || 0); });   // 뒤 길 먼저
       passers = passers.filter(function (o) {
         var el = (now - o.t) / 1000, k = o.kind, p, al;
-        if (k === 'rl' || k === 'lr') {   // 옆으로 지나감
-          var x = k === 'rl' ? W + 140 - el * 58 : -140 + el * 58;
-          if (x < -240 || x > W + 240) return false;
-          al = Math.min(.55, el * .4);
-          sideGroup(x, gy, el, 1, k === 'lr', al, o.b);
+        if (el < 0) return true;
+        if (k === 'rl' || k === 'lr' || k === 'pram') {   // 옆으로 지나감
+          var ln = LANES[o.lane || 0], fl = k === 'pram' ? !!o.flip : k === 'lr', span = 260 * ln.sc;
+          var x = !fl ? W + span - el * o.v * ln.sc : -span + el * o.v * ln.sc;
+          if (x < -span - 120 || x > W + span + 120) return false;
+          al = Math.min(ln.al, el * .4);
+          if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b);
         } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
           p = el / 10; if (p > 1) return false;
           var e = p * p * (3 - 2 * p), sx = W * .78 + (W * .12 - W * .78) * e, sy = H * .44 + (gy - H * .44) * e, sc = .4 + .75 * e;
