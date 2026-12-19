@@ -1189,7 +1189,7 @@
     }
     var STEP = 46, LANE = 15;
     // 받은 그림(있으면 선 그림 대신) — icons/walk-trail/nose.webp·paw.webp, 없으면 아래 선 그림
-    var TRAIL = {}; ['nose', 'paw', 'balk'].forEach(function (n) { var im = new Image(); im.onload = function () { TRAIL[n] = im; }; im.src = 'icons/walk-trail/' + n + '.webp'; });
+    var TRAIL = {}; ['nose', 'paw'].forEach(function (n) { var im = new Image(); im.onload = function () { TRAIL[n] = im; }; im.src = 'icons/walk-trail/' + n + '.webp'; });
     function trailPic(n, x, y, a, h, al) { var im = TRAIL[n]; if (!im) return false; var w = h * im.width / im.height; cx.save(); cx.translate(x, y); cx.rotate(a); cx.globalAlpha = al; cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore(); return true; }
     function sniffMark(x, y, left, al, el) {   // 선으로 그린 코(콧구멍 둘) + 위로 오르는 냄새 물결 둘 — 이모지 대신 발자국과 같은 선
       var s2 = left ? -1 : 1;
@@ -1705,14 +1705,10 @@
         return;
       }
       passBy(now);   // 지나가는 이웃은 뒷배경 — 발자국 아래에 먼저 그림
-      // 12/19 가르시아 "버티기 — [끝내기] 처음 눌렀을 때": 버티는 동안 발자국이 멈춤(우리 개가 안 움직이니까)
-      if (balkT && !balkEl) balkEl = el; if (!balkT && balkEl) { balkShift += el - balkEl; balkEl = 0; }
-      var wel = (balkEl || el) - balkShift;
-      var off = reduce ? 0 : (wel / 1100) % 2 * STEP;   // 한 걸음 1.1초 — 천천히 뚜벅뚜벅
-      var ph = Math.floor((reduce ? 0 : wel / 1100) / 2);
+      var off = reduce ? 0 : (el / 1100) % 2 * STEP;   // 한 걸음 1.1초 — 천천히 뚜벅뚜벅
+      var ph = Math.floor((reduce ? 0 : el / 1100) / 2);
       for (var j = -1; j < 9; j++) {
         var yy = bot - j * STEP + off; if (yy > bot + 10 || yy < top) continue;
-        if (balkT && yy > bot - 95) continue;   // 버티는 우리 개 자리는 비움
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         var sid = j + 2 * ph;   // 이 발자국 차례 번호(흘러가도 그대로)
@@ -1721,27 +1717,6 @@
         else paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
       }
       // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자")
-      if (balkT) balkDraw(now - balkT, bot, top);
-    }
-    // ── 버티기(12/19 가르시아 "처음 눌렀을 때") — [끝내기]를 한 번 누르면 발자국 줄 아래쪽에 우리 개가 네 발로 버팀, 줄은 위(가던 쪽)로 팽팽 ──
-    // 그림 icons/walk-trail/balk.webp(오른쪽 보는 옆모습·몸은 왼쪽으로 기움, 목줄 없음 — 줄은 앱) — 없으면 우리 개 색 그림을 뒤로 기울여 대신
-    var balkT = 0, balkEl = 0, balkShift = 0, BALK_NECK = [.66, .34];   // 그림 속 목(줄 거는 곳) 자리 — 받은 그림에 맞춰 고침
-    function balkDraw(t, bot, top) {
-      var im = TRAIL.balk || (api.dog && (api.dog.col || api.dog.c)), a = Math.min(1, t / 250);
-      if (!im) return;
-      var h = TRAIL.balk ? 70 : 64, w = h * im.width / im.height, bx = W / 2, by = bot - 10;
-      var ph2 = (t % 1100) / 1100, tug = ph2 < .18 ? Math.sin(ph2 / .18 * Math.PI) : 0;   // 1.1초마다 한 번 휙 끌림
-      var lean = (TRAIL.balk ? 0 : -.2) + tug * .12, dy = -tug * 7;
-      // 줄 — 목에서 위로(가던 쪽) 팽팽하게, 끌릴 때 더 곧게
-      var nx = bx + (BALK_NECK[0] - .5) * w, ny = by - h * (1 - BALK_NECK[1]) + dy;
-      if (!TRAIL.balk) { nx = bx + w * .1; ny = by - h * .7 + dy; }
-      cx.save(); cx.globalAlpha = a; cx.strokeStyle = INK; cx.lineWidth = 1.8; cx.lineCap = 'round';
-      cx.beginPath(); cx.moveTo(nx, ny); cx.quadraticCurveTo(nx + 30, ny - 60 + tug * 10, nx + 46, top - 30); cx.stroke();
-      // 앞발 밑 미끄러진 자국 + 끌릴 때 흙먼지
-      cx.globalAlpha = a * .6; [0, 1].forEach(function (i) { cx.beginPath(); cx.moveTo(bx + 8 + i * 9, by + 3); cx.lineTo(bx + 8 + i * 9, by + 3 + 12 + tug * 6); cx.stroke(); });
-      if (tug > 0) { cx.globalAlpha = a * tug * .7; [-1, 0, 1].forEach(function (q) { cx.beginPath(); cx.arc(bx + 14 + q * 8, by + 2 - tug * 6, 3 + tug * 2, 0, 7); cx.stroke(); }); }
-      cx.translate(bx - w * .3, by + dy); cx.rotate(lean); cx.globalAlpha = a; cx.drawImage(im, -w * .2, -h, w, h);
-      cx.restore();
     }
     // 12/19 "전봇대를 좀 더 확대해서 주둥이로 킁킁 대는 걸 잘 묘사 · 전봇대 주변이 풀이 있는 그림" — 밑동 가까이(위는 화면 밖), 둘레 풀
     var POLE = { x: .56, w: 46, base: .78 };
@@ -1844,7 +1819,7 @@
     walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
     addEventListener('resize', function () { if (mode) size(); });
     var api = { go: function (m, o) { mode = m; opt = o || {}; t0 = performance.now(); size(); if (!raf) raf = requestAnimationFrame(loop); if (m === 'sniff' && reduce) { opt.fired = 1; setTimeout(opt.done, 300); } },
-      stop: function () { mode = ''; }, balk: function (on) { balkT = on ? performance.now() : 0; } };
+      stop: function () { mode = ''; } };
     return api;
   })();
   function lineDog(r, src, fadeBottom) {   // 우리 개 그림 → 그 그림의 테두리·진한 선만 갈색으로(선 세계의 우리 개)
@@ -1917,8 +1892,8 @@
   var wend = document.getElementById('wend'), armT = 0;
   wend.onclick = function (e) {
     e.stopPropagation();
-    if (!wend.classList.contains('arm')) { wend.classList.add('arm'); wend.textContent = '한 번 더 누르면 끝나요'; LW.balk && LW.balk(true); clearTimeout(armT); armT = setTimeout(function () { wend.classList.remove('arm'); wend.textContent = '끝내기'; LW.balk && LW.balk(false); }, 4000); return; }   // 처음 누르면 우리 개가 버팀(12/19)
-    wend.classList.remove('arm'); wend.textContent = '끝내기'; clearInterval(wTick); LW.balk && LW.balk(false);
+    if (!wend.classList.contains('arm')) { wend.classList.add('arm'); wend.textContent = '한 번 더 누르면 끝나요'; clearTimeout(armT); armT = setTimeout(function () { wend.classList.remove('arm'); wend.textContent = '끝내기'; }, 4000); return; }
+    wend.classList.remove('arm'); wend.textContent = '끝내기'; clearInterval(wTick);
     walkEl.classList.add('ask'); document.getElementById('wnote').classList.remove('on');
   };
   document.getElementById('panel').onclick = function (e) { e.stopPropagation(); walkStart(); };
