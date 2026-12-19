@@ -1295,6 +1295,18 @@
     // 섞어서 테마·천장 카드가 늘 첫 자리에 있지 않게
     return hand.map(function (id) { return { id: id, r: rnd(key + '#pos#' + id) }; }).sort(function (a, b) { return a.r - b.r; }).map(function (x) { return x.id; });
   }
+  // 12/19 가르시아 "카드 없애고 상자를 열었을 때 어차피 도파민이 있는 거니까 고르는 거에 의미를 두지 말자" — 상자 하나 = 소품 하나, 오늘 산책이 고른다.
+  // 같은 패(giftDeal)에서: ① 천장이 찼으면 귀함 이상 ② 그날 산책 테마(밤·비·공원·긴 산책) 소품 ③ 아니면 섞인 첫 장(등급 확률 그대로). why = 고른 테마('' = 그냥)
+  function giftDraw(key, p) {
+    var hand = giftDeal(key, p) || [], t = tokenOf(key), c = giftCfg(), g = giftState();
+    if (!hand.length) return null;
+    if (hand[0].indexOf('bonus:') === 0) return { id: hand[0], why: '' };
+    var items = hand.map(function (id) { return byId(ITEMS, id); }).filter(Boolean);
+    if (g.dry >= (c.pity || 8) - 1) { var rare = items.filter(function (it) { return it.pool && it.pool.r >= 1; })[0]; if (rare) return { id: rare.id, why: '' }; }
+    var th = walkThemes(t && t.w);
+    for (var i = 0; i < items.length; i++) if (items[i].pool && items[i].pool.t && th.indexOf(items[i].pool.t) >= 0) return { id: items[i].id, why: items[i].pool.t };
+    return { id: hand[0], why: '' };
+  }
   function giftPick(key, id) {
     var g = giftState(), hand = null;
     if (g.used.indexOf(key) >= 0) return;
@@ -1303,7 +1315,8 @@
     if (id && id.indexOf('bonus:') === 0) g.bonus.push({ id: id.slice(6), d: todayKey(), seen: 0 });
     else {
       if (id && g.got.indexOf(id) < 0) g.got.push(id);
-      if (hand && hand.length) g.dry = hand.some(function (h) { var it = byId(ITEMS, h); return it && it.pool && it.pool.r >= 1; }) ? 0 : g.dry + 1;
+      var gotIt = id && byId(ITEMS, id);   // 12/19 상자 하나 = 소품 하나 — 천장은 받은 소품 등급으로 셈(예전엔 세 장 중 귀함이 끼기만 해도 0)
+      if (hand && hand.length) g.dry = gotIt && gotIt.pool && gotIt.pool.r >= 1 ? 0 : g.dry + 1;
     }
     if (g.bonus.length > 40) g.bonus = g.bonus.slice(-40);
     giftSave(g);
@@ -1375,7 +1388,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.

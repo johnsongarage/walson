@@ -1,6 +1,6 @@
-// 산책 선물(2026-11-29 가르시아 "둘 다 진행해서 배포" — 시안 walk-gift-sian.html → 앱에). 잰 산책 한 번마다 카드 세 장 중 하나를 골라
+// 산책 선물(2026-11-29 가르시아 "둘 다 진행해서 배포" — 시안 walk-gift-sian.html → 앱에). 잰 산책 한 번마다 상자 하나 — 열면 오늘 산책이 고른 소품 하나(12/19 카드 고르기 뺌)
 // 산책 횟수 소품을 받는다(규칙은 reward-rules.js WALK_REWARDS.gift · 셈은 azit-room.js giftPending·giftDeal·giftPick).
-// WalsonGift.mount(칸) — 안 연 선물이 있으면 그 칸에 [선물 열기] 한 줄. WalsonGift.open() — 카드 고르기 창.
+// WalsonGift.mount(칸) — 안 연 선물이 있으면 그 칸에 [선물 열기] 한 줄. WalsonGift.open() — 상자 여는 창.
 // azit-room.js(window.WalsonAzit)를 먼저 불러야 한다. 진짜 산책 기록은 바꾸지 않고, 받은 것만 petwalk_gift_v1에.
 (function () {
   var AZ = window.WalsonAzit;
@@ -17,6 +17,16 @@
     '.wg-back{position:fixed;inset:0;z-index:4100;background:rgba(20,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
     '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:hidden}@media (max-height:560px){.wg-box{overflow-y:auto}}' +   // 12/18 가르시아 '카드 열 때 가로·세로 스크롤 생김' — 고른 카드 뒤 빛살·반짝이가 판 밖으로 번져 스크롤이 생겼음: 판 끝에서 자름(아주 낮은 화면만 세로로 굴림)
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
+    // 12/19 상자 하나(카드 셋 대신) — 닫힘 · 테이프 · 활짝 세 장을 겹쳐 두고 바꿔 끼움, 기다리는 동안 들썩, 열리면 안에서 빛
+    '.wg-gbox{position:relative;display:block;width:min(62%,230px);aspect-ratio:666/560;margin:6px auto 40px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:wgwig 1.8s ease-in-out .6s infinite}' +
+    '.wg-gbox img.st{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;-webkit-user-drag:none}.wg-gbox img.st.on{opacity:1}' +
+    '.wg-gbox .wg-tap{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:800;color:var(--ink-soft);animation:wgfade .4s .8s ease both}' +
+    '.wg-gbox.opening{animation:wgshake .5s ease-in-out}.wg-gbox.opening .wg-tap{opacity:0;transition:opacity .2s}' +
+    '.wg-gbox .wg-glow{position:absolute;left:50%;top:38%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,190,.95) 0,rgba(255,214,120,.55) 30%,rgba(255,214,120,0) 68%)}' +
+    '.wg-gbox.open .wg-glow{animation:wgglow .9s ease-out forwards}@keyframes wgglow{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}35%{opacity:1}100%{opacity:.8;transform:translate(-50%,-60%) scale(1.15)}}' +
+    '@keyframes wgwig{0%,72%,100%{transform:rotate(0)}78%{transform:rotate(-5deg)}84%{transform:rotate(4deg)}90%{transform:rotate(-2deg)}}' +
+    '@keyframes wgshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,1px) rotate(-3deg)}40%{transform:translate(4px,-1px) rotate(3deg)}60%{transform:translate(-3px,0) rotate(-2deg)}80%{transform:translate(2px,0)}}' +
+    '@media (prefers-reduced-motion:reduce){.wg-gbox,.wg-gbox.opening,.wg-gbox.open .wg-glow{animation:none!important}}' +
     '.wg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:6px 8px;perspective:900px;align-items:start}' +   // 12/18 가르시아 카드 열 때 가로 스크롤 — 고른 카드가 커질 자리(양옆 8px), 칸은 글자 길이로 안 넓어지게
     '.wg-card{position:relative;aspect-ratio:3/4.2;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.25,.85,.3,1.12)}' +
     // 12/04 가르시아 "너무 급하게 나와 — 선물 창 뜨고 카드가 한 장씩 들어오게 · 뒤집기 너무 짧아 · 뒤집었을 때 연출 더" —
@@ -113,9 +123,19 @@
     var night = window.WalsonGift.tone === 'night', dot = night && window.WalsonGift.dot !== false;
     var back = el('div', 'wg-back' + (night ? ' night' : '') + (dot ? ' dot' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
-    box.appendChild(el('h2', '', bonusBox ? '덤 카드' : '산책 선물'));
-    var sub = el('p', 'wg-sub', bonusBox ? '오늘 둘째 상자 — 한 장 골라요' : '한 장 골라요'); box.appendChild(sub);
-    var cards = el('div', 'wg-cards'); box.appendChild(cards);
+    // 12/19 가르시아 "카드 없애고 상자를 열었을 때 어차피 도파민이 있는 거니까 고르는 거에 의미를 두지 말자":
+    // 카드 세 장 고르기 → 상자 하나를 톡 = 오늘 산책이 고른 소품 하나(AZ.giftDraw). 상자 그림은 선물 도착 시안과 같은 셋(닫힘 · 테이프 · 활짝)
+    var draw = null; try { draw = AZ.giftDraw ? AZ.giftDraw(key) : null; } catch (e) { draw = null; }
+    if (!draw || !draw.id) draw = { id: hand[0], why: '' };   // giftDraw 없는·실패한 흉내 판(motion-gift.html 등)은 첫 장
+    var id = draw.id, bn = id.indexOf('bonus:') === 0 ? AZ.giftBonus(id.slice(6)) : null;
+    var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id);
+    if (!it) return;
+    var WHY = { night: '밤 산책 선물', rain: '비 온 날 선물', park: '공원 산책 선물', long: '오래 걸은 날 선물' };
+    box.appendChild(el('h2', '', bonusBox ? '덤 선물' : '산책 선물'));
+    var sub = el('p', 'wg-sub', bonusBox ? '오늘 둘째 상자예요' : (WHY[draw.why] ? WHY[draw.why] + '이 왔어요' : '오늘 산책이 보낸 상자예요')); box.appendChild(sub);
+    var gb = el('button', 'wg-gbox'); gb.type = 'button'; gb.setAttribute('aria-label', '상자 열기');
+    gb.innerHTML = '<span class="wg-glow"></span>' + [0, 1, 2].map(function (n) { return '<img class="st' + (n ? '' : ' on') + '" draggable="false" alt="" src="icons/mungmaeul/box_' + n + '.webp">'; }).join('') + '<span class="wg-tap">눌러서 열기</span>';
+    box.appendChild(gb);
     var total = AZ.ITEMS.filter(AZ.isGiftItem).length;
     var bar = el('div', 'wg-bar'), bt = el('div', 't', '모은 선물'), cnt = el('span'), tr = el('div', 'wg-track'), fill = el('div', 'wg-fill');
     bt.appendChild(cnt); tr.appendChild(fill); bar.appendChild(bt); bar.appendChild(tr); box.appendChild(bar);
@@ -124,62 +144,37 @@
     var btns = el('div', 'wg-btns'); btns.hidden = true; box.appendChild(btns);
     var picked = null, RMO = false;
     try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
-    hand.forEach(function (id, k) {
-      var bn = id.indexOf('bonus:') === 0 ? AZ.giftBonus(id.slice(6)) : null;
-      var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id), rk = (it.pool && it.pool.r) || 0, c = el('button', 'wg-card deal'); c.type = 'button';
-      // 한 장씩 들어오기 — 가운데 위에서 자기 자리로(창이 다 뜬 뒤 0.55초부터 0.38초 간격)
-      c.style.setProperty('--dx', ((1 - k) * 105) + '%'); c.style.setProperty('--rot', ((1 - k) * 14) + 'deg');
-      c.style.animationDelay = (0.55 + k * 0.38) + 's';
-      c.addEventListener('animationend', function dealt(e) { if (e.animationName !== 'wgdeal') return; c.removeEventListener('animationend', dealt); c.classList.remove('deal'); if (!picked) c.classList.add('idle'); });
-      c.setAttribute('aria-label', (k + 1) + '번째 카드');
-      c.innerHTML = '<div class="wg-f wg-back-f">' + (dot ? PIXPAW : PAW) + '<b>WALSON</b></div><div class="wg-f wg-front"><img alt=""><div class="nm"></div><div class="tg"></div></div>';
-      var img = c.querySelector('img');
-      if (bn) { img.className = 'wg-bimg'; img.src = 'icons/ui/' + bn.id + '.webp?v=1'; img.onerror = function () { var sv = el('div', 'wg-svg'); sv.innerHTML = BONUS_SVG[bn.id] || ''; img.replaceWith(sv); }; }   // 12/16 받은 카툰 덤 카드 그림(못 읽으면 예전 SVG)
-      else img.src = (AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1';
-      if (rk) c.querySelector('.tg').textContent = RANK[rk];   // 12/11 카툰 원본(도트 그림 없앰)
-      c.querySelector('.nm').textContent = it.name;
-      c.addEventListener('click', function () {
-        if (picked) return;
-        picked = id; AZ.giftPick(key, id);
-        try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* 무시 */ }
-        Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('idle', 'deal'); x.disabled = true; });
-        c.querySelector('.tg').textContent = '받았어요';
-        sub.textContent = '두근두근…';
-        var T = RMO ? 0 : 1;
-        // 12/18 고른 카드 표시는 wg-pick — 예전 'pick'은 sky.html .pick(위에 뜨는 고정 판)과 이름이 겹쳐 하늘 화면에서 고른 카드가 판 아래로 튀어 나갔음
-        // 들썩 → 뒤집기(1.15초) → 앞면이 보일 즈음 빛줄기·반짝이·소품 톡 → 나머지 두 장 → [닫기]
-        c.classList.add('lift');
-        setTimeout(function () { c.classList.remove('lift'); c.classList.add('flip', 'wg-pick'); }, 550 * T);
-        setTimeout(function () {
-          c.classList.add('shine');
-          var rays = el('span', 'wg-rays on'); c.appendChild(rays);
-          if (!RMO) for (var i = 0; i < 14; i++) {
-            var sp = el('span', 'wg-spark'), a = i / 14 * Math.PI * 2 + Math.random() * 0.3, r = 70 + Math.random() * 60;
-            sp.style.setProperty('--sx', Math.round(Math.cos(a) * r) + 'px'); sp.style.setProperty('--sy', Math.round(Math.sin(a) * r) + 'px');
-            sp.style.animationDelay = (Math.random() * 0.15) + 's'; if (i % 3 === 0) sp.style.background = '#fff3c4';
-            c.appendChild(sp); (function (q) { setTimeout(function () { q.remove(); }, 1500); })(sp);
-          }
-          try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
-          sub.textContent = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠요')) : josa(it.name, '을', '를') + ' 받았어요';
-        }, 1100 * T);
-        // 12/16 앞면이 보인 뒤 화면 가득 획득 연출 → 닫으면 나머지 두 장·[닫기]
-        function after() {
-          Array.prototype.forEach.call(cards.children, function (x) { if (x !== c) { x.classList.add('flip', 'other'); x.querySelector('.tg').textContent = '다음에 또'; x.setAttribute('aria-label', x.querySelector('.nm').textContent); } });
-          setTimeout(function () { btns.hidden = false; }, 400 * T);
+    var src = bn ? 'icons/ui/' + bn.id + '.webp?v=1' : ((AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1');
+    var pre = new Image(); pre.src = src;   // 여는 동안 미리 받아 둠
+    function stage(n) { Array.prototype.forEach.call(gb.querySelectorAll('img.st'), function (im, k) { im.classList.toggle('on', k === n); }); }
+    gb.addEventListener('click', function () {
+      if (picked) return;
+      picked = id; AZ.giftPick(key, id);
+      gb.disabled = true; gb.classList.add('opening');
+      try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* 무시 */ }
+      var T = RMO ? 0 : 1;
+      setTimeout(function () { stage(1); }, 260 * T);   // 테이프가 들림
+      setTimeout(function () {
+        stage(2); gb.classList.add('open');   // 활짝 — 상자 안에서 빛이 솟음
+        if (!RMO) for (var i = 0; i < 14; i++) {
+          var sp = el('span', 'wg-spark'), a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, r = 70 + Math.random() * 70;
+          sp.style.setProperty('--sx', Math.round(Math.cos(a) * r) + 'px'); sp.style.setProperty('--sy', Math.round(Math.sin(a) * r) + 'px');
+          sp.style.animationDelay = (Math.random() * 0.15) + 's'; if (i % 3 === 0) sp.style.background = '#fff3c4';
+          gb.appendChild(sp); (function (q) { setTimeout(function () { q.remove(); }, 1500); })(sp);
         }
-        paintBar(); paintSlots();
-        // 12/04 가르시아 "하나 까면 닫기만 — 저장 필요 없잖아": 받은 소품은 이미 아지트 꾸미기에 들어가 있다
-        btns.innerHTML = '';
-        var cl = el('button', 'wg-btn', '닫기'); cl.type = 'button'; cl.addEventListener('click', close); btns.appendChild(cl);
-        setTimeout(function () {
-          reveal([{ src: img.src || (bn ? 'icons/ui/' + bn.id + '.webp?v=1' : ''), name: it.name, rank: rk, sub: bn ? sub.textContent : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
-            { title: bn ? '덤 카드!' : '산책 선물!', done: after });
-        }, 1700 * T);
-        if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift'); } catch (e) { /* 무시 */ }
-      });
-      cards.appendChild(c);
+        try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
+      }, 620 * T);
+      var bsub = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠올라요')) : '';
+      paintBar(); paintSlots();
+      setTimeout(function () {
+        // 화면 가득 획득 연출 — 닫으면 선물 창도 같이 닫힘(받은 소품은 이미 아지트 꾸미기에 들어가 있다)
+        reveal([{ src: src, name: it.name, rank: 0, sub: bn ? bsub : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
+          { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close });
+      }, 1250 * T);
+      if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: draw.why || 'none', bonus: bn ? 1 : 0 }); } catch (e) { /* 무시 */ }
     });
-    function close() { back.remove(); document.removeEventListener('keydown', esc); paintSlots(); if (window.WalsonGift.onClose) window.WalsonGift.onClose(); }
+    var closed = false;
+    function close() { if (closed) return; closed = true; back.remove(); document.removeEventListener('keydown', esc); paintSlots(); if (window.WalsonGift.onClose) window.WalsonGift.onClose(); }
     function esc(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', esc);
     back.addEventListener('click', function (e) { if (e.target === back && picked) close(); });   // 고르기 전엔 바깥을 눌러도 닫히지 않게(실수로 놓치지 않게)
