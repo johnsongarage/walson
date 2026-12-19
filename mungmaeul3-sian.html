@@ -1265,6 +1265,28 @@
       var m = HANDS.m && HANDS.m[n], im = HANDS.im[n]; if (!m || !im) return false;
       k = HAND_K * (k || 1); cx.save(); cx.globalAlpha = Math.min(1, al * 1.1); cx.drawImage(im, x - m.ax * k, y - m.ay * k, m.w * k, m.h * k); cx.restore(); return true;
     }
+    function leashLine(hx, hy, tx, ty, al, lw) {   // 줄만(손 없음) — 손 자리에서 늘어져 개 목으로
+      cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(hx, hy); cx.quadraticCurveTo((hx + tx) / 2, Math.max(hy, ty) + 30, tx, ty); cx.stroke(); cx.restore();
+    }
+    // 작게 그릴 때 깨짐 막기(12/19 "작게 나오게 했더니 컴퓨터에서 살짝 깨지는 것처럼") — 그림을 화면 크기의 두 배 안쪽까지 반씩 줄여 둔 판으로 그림(한 번에 많이 줄이면 선이 끊김)
+    var SMALL = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function smallOf(img, tw) {
+      var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height; if (!SMALL || !sw || tw <= 0 || sw < tw * 1.8) return img;
+      var key = Math.max(4, Math.round(tw / 4) * 4), m = SMALL.get(img); if (!m) { m = {}; SMALL.set(img, m); }
+      if (m[key]) return m[key];
+      var cur = img, w = sw, h = sh;
+      while (w > key * 2) { var nw = Math.max(key * 2, Math.round(w / 2)), nh = Math.round(h * nw / w), c = document.createElement('canvas'); c.width = nw; c.height = nh; var z = c.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(cur, 0, 0, nw, nh); cur = c; w = nw; h = nh; }
+      return (m[key] = cur);
+    }
+    function smoothDraw(fn) {   // fn 안의 cx.drawImage(그림, x, y, w, h)를 줄인 판으로
+      var orig = cx.drawImage;
+      cx.drawImage = function (img, x, y, w, h) {
+        if (arguments.length === 5 && img) { var t = cx.getTransform(), k = Math.hypot(t.a, t.b) / Math.min(2, devicePixelRatio || 1); img = smallOf(img, Math.abs(w * k) * Math.min(2, devicePixelRatio || 1)); }
+        return orig.apply(cx, arguments.length === 5 ? [img, x, y, w, h] : arguments);
+      };
+      try { fn(); } finally { cx.drawImage = orig; }
+    }
     function leash(hx, hy, tx, ty, al, lw, ax, ay, hs, pose) {   // 쥔 손 → 늘어진 줄 → 개 목 자리(목 고리는 뺌 — 12/19 "목을 감는 부분만 빼고")
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
       if (pose && HANDS.m && HANDS.im[pose]) {   // 그림 손 — 줄은 그림 속 줄 끝에서 이어짐
@@ -1339,7 +1361,7 @@
       } else c = { cx: -60, cy: -30 };
       legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
       var sw = 0;   // 손은 가만히(12/19 "움직이지 않게")
-      // 손·목줄은 그리지 않음(12/19 가르시아 "주인손과 목줄도 어색해") — 개는 견주 옆에서 같이 걸음
+      leashLine(26, -150, c.cx, c.cy, al, 1.4 / sc);   // 손은 그리지 않고 줄만 — 다리 옆 손 자리에서 개 목으로(12/19 "주인손 어색" → 같은 날 "줄은 연결해야겠다")
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
@@ -1454,7 +1476,7 @@
           var x = !fl ? W + span - ds * ln.sc : -span + ds * ln.sc;
           if (x < -span - 120 || x > W + span + 120) return false;
           al = Math.min(ln.al, el * .4);
-          if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow);
+          smoothDraw(function () { if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow); });
         } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
           p = el / 10; if (p > 1) return false;
           var e = p * p * (3 - 2 * p), sx = W * .78 + (W * .12 - W * .78) * e, sy = H * .44 + (gy - H * .44) * e, sc = .4 + .75 * e;
