@@ -17,6 +17,9 @@
 
   /* 배경 — 같은 구도 세 장을 겹쳐 두고 위 두 장의 투명도만 바꿈(그림이 움직이지 않음) */
   #scene { position: fixed; inset: 0; }
+  /* 12/19 가르시아 "적을 때 하늘만 보여 — 걸어온 길도 보이게, 그림을 살짝 올려서 적는 칸 확보 · 다 적으면 그림을 내리고 하늘을 당겨 보여주고 그 위로 날아가게" */
+  #art { position: absolute; inset: 0; transform: translateY(var(--up, 0px)); transition: transform 1s cubic-bezier(.45,0,.25,1); will-change: transform; }
+  #art.still { transition: none; }
   #scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; pointer-events: none; -webkit-user-drag: none; }
   #scene .dusk, #scene .night { opacity: 0; transition: opacity 1.6s ease-in-out; }
   /* 별자리 판 — 그림 속 하늘 위에. 지평선 쪽으로 갈수록 옅게(건물·나무 위로 별이 겹쳐 보이지 않게) */
@@ -75,12 +78,14 @@
   <select id="skySel" aria-label="걸은 시간"><option value="day">낮에 걸음</option><option value="dusk">저녁에 걸음</option><option value="night">밤에 걸음</option></select>
   <button id="again">다시</button></div>
 <div id="scene">
+  <div id="art" class="still">
   <img class="day" src="icons/walk-scene/pole/bg_day.webp" alt="">
   <img class="dusk" src="icons/walk-scene/pole/bg_dusk.webp" alt="">
   <img class="night" src="icons/walk-scene/pole/bg_night.webp" alt="">
   <canvas id="sky"></canvas>
   <div id="skyTap" role="button" aria-label="별자리 크게 보기"></div>
   <div id="skyHint">하늘을 누르면 별자리 전체</div>
+  </div>
   <div id="sheet">
     <div id="input">
       <h2>콩이랑 37분 걸었어요</h2>
@@ -120,7 +125,7 @@
   var TODAY = [430, 560];   // 오늘 별 자리(지평선 조금 위 — 별자리를 이어 감)
   var LINES = [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10]];
   var TODAY_LINE = 10;   // 오늘 별은 마지막 별(10)과 이어짐
-  var SKY_H = 0;
+  var SKY_H = 0, UP = 0, raised = true, art = document.getElementById('art');
   function fit() {
     W = innerWidth; H = innerHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
     SKY_H = Math.round(IH * 0.47 * sc);
@@ -129,6 +134,8 @@
     hint.style.top = Math.round(IH * 0.4 * sc - 34) + 'px';
     var horizon = IH * 0.6 * sc;   // 오트밀 칸 윗변(그라데이션 시작)은 나무 중간쯤 — 나무·벤치가 비쳐 보이게
     sheet.style.top = Math.round(horizon) + 'px';
+    UP = -Math.round(IH * 0.25 * sc);   // 적을 때 — 그림을 올려 지평선·나무·벽돌길이 기록 칸 위로 보이게(하늘은 위 조금만)
+    art.style.setProperty('--up', (raised ? UP : 0) + 'px');
     draw();
   }
   addEventListener('resize', fit);
@@ -202,12 +209,14 @@
     // ① 적은 내용이 한 줄로 접힘 — 저장 단추 자리에 한 줄이 나타나고 입력 칸은 사라짐
     pill.textContent = line; pill.className = ''; pill.style.transition = 'none'; pill.style.left = '50%'; pill.style.top = (sr.top + 4) + 'px'; pill.style.transform = 'translate(-50%,0)'; void pill.offsetWidth; pill.style.transition = '';
     pill.style.opacity = 1; input.classList.add('gone');
+    raised = false; art.style.setProperty('--up', '0px');   // 그림을 내리고 하늘을 당겨 보여 줌(1초) — 그다음 저묾
+    var D = reduce ? 0 : 900;
     // ② 하늘이 저묾 — 낮 → 저녁 → 밤(그림만 겹쳐 바뀜), 별자리가 차례로 떠오름
     var toNight = function () { night.style.opacity = 1; document.body.classList.add('night-on'); tween(reduce ? 50 : 1900, function (k) { nightK = k; }); };
-    if (s === 'day') { dusk.style.opacity = 1; later(1200, toNight); }
-    else if (s === 'dusk') later(150, toNight);
-    else tween(reduce ? 50 : 1600, function (k) { nightK = k; });
-    var skyDone = s === 'day' ? 2700 : s === 'dusk' ? 1700 : 1300;
+    if (s === 'day') { later(D, function () { dusk.style.opacity = 1; }); later(D + 1200, toNight); }
+    else if (s === 'dusk') later(D + 150, toNight);
+    else later(D, function () { tween(reduce ? 50 : 1600, function (k) { nightK = k; }); });
+    var skyDone = D + (s === 'day' ? 2700 : s === 'dusk' ? 1700 : 1300);
     // ③ 한 줄이 별로 뭉침 → 지평선 위 빈자리로 천천히 올라감
     later(skyDone - 500, function () { pill.classList.add('ball'); });
     later(skyDone + 200, function () {
@@ -250,10 +259,11 @@
     input.classList.remove('gone'); after.classList.remove('on'); hint.classList.remove('on'); pill.style.opacity = 0; pill.className = '';
     document.querySelectorAll('.pal').forEach(function (b) { b.classList.remove('kung'); b.querySelector('em').textContent = '킁'; });
     setSkyNow(skySel.value);
+    raised = true; art.classList.add('still'); art.style.setProperty('--up', UP + 'px'); void art.offsetWidth; art.classList.remove('still');
   }
   skySel.onchange = function () { history.replaceState(null, '', '?sky=' + skySel.value + (dog !== 'pom' ? '&dog=' + dog : '')); reset(); };
   document.getElementById('again').onclick = reset;
-  setSkyNow(start); fit(); loop();
+  setSkyNow(start); fit(); loop(); setTimeout(function () { art.classList.remove('still'); }, 50);
 })();
 </script>
 </body>
