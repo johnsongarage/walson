@@ -5211,9 +5211,12 @@
     // 3) 바깥으로 옅은 빛(같은 색) — 띠를 흐리게 한 번 더 깔아 둥글게 감싼 느낌
     var o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
     var og = o.getContext('2d');
-    og.filter = 'blur(' + Math.round(glow * 0.6) + 'px)'; og.globalAlpha = 0.55; og.drawImage(c, 0, 0);
-    og.filter = 'none'; og.globalAlpha = 1; og.drawImage(c, 0, 0);
-    og.globalCompositeOperation = 'destination-out'; og.drawImage(m, pad, pad);
+    // 12/19 가르시아 "테두리가 도트식으로 뭉개져 — 이런 식으로 투명하게"(초록 반투명 띠 그림): 진한 띠 → 반투명 띠, 띠 가장자리도 살짝 흐리게(계단 없이) ·
+    // 안쪽은 문턱(70)으로 자른 모양(m) 대신 원본 알파(base)만큼 지움 — 예전엔 그림의 반투명 가장자리 줄이 띠에서도 빠져 바닥이 점점이 비쳤음
+    og.filter = 'blur(' + Math.round(glow * 0.6) + 'px)'; og.globalAlpha = 0.3; og.drawImage(c, 0, 0);
+    og.filter = 'blur(' + Math.max(0.5, r * 0.12).toFixed(2) + 'px)'; og.globalAlpha = 0.72; og.drawImage(c, 0, 0);
+    og.filter = 'none'; og.globalAlpha = 1;
+    og.globalCompositeOperation = 'destination-out'; og.drawImage(base, pad, pad);
     var res = { c: o, pad: pad };
     var ks = Object.keys(selRings); if (ks.length > 24) delete selRings[ks[0]];
     return (selRings[key] = res);
