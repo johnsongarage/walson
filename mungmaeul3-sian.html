@@ -1179,7 +1179,8 @@
     var cv = document.getElementById('lwc'), cx = cv.getContext('2d'), W = 0, H = 0, mode = '', t0 = 0, opt = {}, raf = 0;
     var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
     function size() { var r = walkEl.getBoundingClientRect(), d = Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
-    function paw(x, y, a, k, al, fill) {   // 발자국 하나(선)
+    function paw(x, y, a, k, al, fill) {   // 발자국 하나(선) — 받은 그림이 있으면 그 그림
+      if (typeof trailPic === 'function' && trailPic('paw', x, y, a, 24 * k, al)) return;
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
       cx.strokeStyle = INK; cx.fillStyle = SOFT + '.12)'; cx.lineWidth = 1.8 / k; cx.lineJoin = 'round';
       cx.beginPath(); cx.moveTo(-8, 4); cx.bezierCurveTo(-9, -4, 9, -4, 8, 4); cx.bezierCurveTo(7, 9, -7, 9, -8, 4); cx.closePath(); if (fill) cx.fill(); cx.stroke();
@@ -1187,17 +1188,24 @@
       cx.restore();
     }
     var STEP = 46, LANE = 15;
+    // 받은 그림(있으면 선 그림 대신) — icons/walk-trail/nose.webp·paw.webp, 없으면 아래 선 그림
+    var TRAIL = {}; ['nose', 'paw'].forEach(function (n) { var im = new Image(); im.onload = function () { TRAIL[n] = im; }; im.src = 'icons/walk-trail/' + n + '.webp'; });
+    function trailPic(n, x, y, a, h, al) { var im = TRAIL[n]; if (!im) return false; var w = h * im.width / im.height; cx.save(); cx.translate(x, y); cx.rotate(a); cx.globalAlpha = al; cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore(); return true; }
     function sniffMark(x, y, left, al, el) {   // 선으로 그린 코(콧구멍 둘) + 위로 오르는 냄새 물결 둘 — 이모지 대신 발자국과 같은 선
       var s2 = left ? -1 : 1;
+      if (trailPic('nose', x, y, 0, 24, al)) { s2 = left ? -1 : 1; cx.save(); cx.translate(x, y); cx.strokeStyle = INK; cx.lineWidth = 1.6; cx.lineCap = 'round'; waves(s2, al, el); cx.restore(); return; }
       cx.save(); cx.translate(x, y); cx.globalAlpha = al; cx.strokeStyle = INK; cx.fillStyle = SOFT + '.12)'; cx.lineWidth = 1.6; cx.lineJoin = 'round'; cx.lineCap = 'round';
       cx.beginPath(); cx.moveTo(-9, -3); cx.bezierCurveTo(-9, -9, 9, -9, 9, -3); cx.bezierCurveTo(9, 3, 3, 6, 0, 6); cx.bezierCurveTo(-3, 6, -9, 3, -9, -3); cx.closePath(); cx.fill(); cx.stroke();   // 코
       cx.fillStyle = INK; [-1, 1].forEach(function (q) { cx.beginPath(); cx.ellipse(q * 3.6, -1.5, 1.7, 2.3, q * .5, 0, 7); cx.fill(); });   // 콧구멍
+      waves(s2, al, el);
+      cx.restore();
+    }
+    function waves(s2, al, el) {   // 코 바깥쪽 위로 오르는 냄새 물결 둘
       var w = Math.sin(el / 260) * 1.2;   // 물결이 살랑
       [0, 1].forEach(function (i) {
         cx.globalAlpha = al * (.75 - i * .25); var bx = s2 * (13 + i * 7), by = -6 - i * 3;
         cx.beginPath(); cx.moveTo(bx, by); cx.quadraticCurveTo(bx + s2 * 4 + w, by - 5, bx, by - 10); cx.quadraticCurveTo(bx - s2 * 4 + w, by - 15, bx, by - 20); cx.stroke();
       });
-      cx.restore();
     }
     // ── 지나가는 이웃(12/19 가르시아 "강아지랑 산책 중인 다른 사람들을 산책 모드에 — 선으로" → "나만 산책 중인 게 아니라는 느낌") ──
     // 개 눈높이 — 사람은 무릎 아래 다리·리드줄만, 개는 온몸. 아주 가끔·한 팀씩·옅게, 글자·숫자 없음(지금 걷는 진짜 사람인 척 안 함 — 분위기 연출)
@@ -1698,9 +1706,10 @@
         var yy = bot - j * STEP + off; if (yy > bot + 10 || yy < top) continue;
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
-        paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
         var sid = j + 2 * ph;   // 이 발자국 차례 번호(흘러가도 그대로)
-        if (((sid * 7919) % 11 + 11) % 11 === 3) sniffMark(W / 2 + (left ? -LANE - 30 : LANE + 30), yy - 6, left, fade, el);   // 12/19 가르시아 "발바닥만 말고 코 킁킁도" — 가끔 발자국 옆에 코 + 냄새 물결
+        // 12/19 가르시아 "발바닥만 말고 코 킁킁도" → "코 들어가면 발바닥 없애" — 가끔 그 발자국 자리에 발자국 대신 코 + 냄새 물결
+        if (((sid * 7919) % 11 + 11) % 11 === 3) sniffMark(W / 2 + (left ? -LANE : LANE), yy, left, fade, el);
+        else paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
       }
       // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자")
     }
