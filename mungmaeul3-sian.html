@@ -1281,8 +1281,40 @@
       legs(34, 0, el * 2 * Math.PI / 1.15, al, el * (v || 58));
       cx.restore();
     }
+    // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
+    var PR = { m: null, im: {} };
+    fetch('icons/line/pram/meta.json').then(function (r) { return r.json(); }).then(function (m) {
+      PR.m = m; ['body', 'front', 'wheel_s', 'wheel_b'].forEach(function (n) { var im = new Image(); im.onload = function () { PR.im[n] = im; }; im.src = 'icons/line/pram/' + n + '.png'; });
+    }).catch(function () {});
+    var PRAM_H = 200;   // 땅에서 손잡이 끝까지
+    function pramArt(el, al, o) {
+      var m = PR.m, I = PR.im; if (!m || !I.body || !I.front || !I.wheel_s || !I.wheel_b) return false;
+      var k = PRAM_H / (m.ground - m.grip[1]), dist = el * (o.v || 50), bob = Math.sin(dist / 9) * .8;
+      function X(ox) { return (ox - m.grip[0]) * k + 12; } function Y(oy) { return (oy - m.ground) * k; }
+      var A2 = Math.min(1, al / .55 * .95), bx = m.box;
+      cx.save(); cx.globalAlpha = A2;
+      cx.save(); cx.translate(0, bob);
+      cx.drawImage(I.body, X(bx[0]), Y(bx[1]), (bx[2] - bx[0]) * k, (bx[3] - bx[1]) * k);
+      var rimY = Y(m.rim);
+      cx.save(); cx.beginPath(); cx.rect(X(bx[0] + 28), rimY - 200, X(880) - X(bx[0] + 28), 260); cx.clip();   // 바구니 폭 밖(꼬리 등)은 안 보이게
+      (o.pd || []).forEach(function (b, j) {   // 강아지 얼굴 — 바구니 안에서 빼꼼, 고개를 조금씩
+        var fr = PD[b] && PD[b].front; if (!fr) return;
+        var fw = fr.width / 2 * 1.1, fh = fr.height / 2 * 1.1, dx = X(m.dogs[j] || m.dogs[0]) + Math.sin(el * 1.3 + j * 2) * 1.5;
+        cx.drawImage(fr, dx - fw / 2, rimY + fh * .5 + Math.sin(el * 2.2 + j) * 1.2 - fh, fw, fh);
+      });
+      cx.restore();
+      cx.drawImage(I.front, X(bx[0]), Y(bx[1]), (bx[2] - bx[0]) * k, (bx[3] - bx[1]) * k);
+      if (o.pd && o.pd.length) { cx.fillStyle = INK; var px = X(m.dogs[0]); [-5, 5].forEach(function (d) { cx.beginPath(); cx.ellipse(px + d, rimY + 3, 4.5, 3, 0, Math.PI, 0); cx.fill(); }); }   // 앞발 둘이 테에 걸침
+      cx.restore();
+      [['wheel_s', m.axle_f, m.wr_f], ['wheel_b', m.axle_b, m.wr_b]].forEach(function (w) {   // 바퀴 — 걸은 거리만큼 굴러감(왼쪽으로 가니 반시계)
+        var r = w[2] * k; cx.save(); cx.translate(X(w[1][0]), -r); cx.rotate(-dist / r); cx.drawImage(I[w[0]], -r, -r, r * 2, r * 2); cx.restore();
+      });
+      cx.restore();
+      return true;
+    }
     function pram(x, gy, el, sc, flip, al, o) {   // 개모차 — 견주가 밀고 감, 바구니 위로 강아지 얼굴이 빼꼼(1~2마리), 바퀴가 굴러감
       cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
+      if (pramArt(el, al, o)) { legs(78, 0, 0, al, el * (o.v || 50)); cx.restore(); return; }
       var A2 = Math.min(1, al / .55 * .9), dist = el * (o.v || 50);
       cx.strokeStyle = 'rgba(58,42,28,' + A2 + ')'; cx.fillStyle = 'rgba(58,42,28,' + A2 + ')'; cx.lineWidth = 2 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
       var bob = Math.sin(dist / 9) * 1.2, rimY = -104 + bob, L = -168, R = -58;
