@@ -1650,11 +1650,12 @@
         // 12/19 가르시아 "처음에 강아지가 위로 올라가는 연출은 빼자 · 주인손과 목줄도 어색해" — 우리 개 윤곽선은 제자리에서 옅어지기만, 손·줄 없음
         if (DASH) dashOut(el); else dogLine(Math.min(1, el / 500) * (1 - zip));
         if (el < D) return;
-        var n = Math.floor((el - D) / 260), i;
-        for (i = 0; i <= Math.min(n, 7); i++) {
-          var k = i / 7, y = fy - 18 - i * STEP, x = fx + (W / 2 - fx) * k + (i % 2 ? LANE : -LANE), p = Math.min(1, (el - D - i * 260) / 160);
-          if (y < top - 20) break;
-          paw(x, y, (i % 2 ? .12 : -.12), .9 * (1.35 - .35 * p), p * (1 - i * .07), true);
+        var PS = (2950 - D) / 9, n = Math.floor((el - D) / PS), i;   // 산책 화면으로 넘어가기(3초) 전에 줄이 다 찍히게 — 넘어갈 때 한꺼번에 생기지 않음
+        for (i = 0; i <= Math.min(n, 9); i++) {   // 12/19 가르시아 "발자국이 옆으로 살짝 다시 옮겨가 — 처음부터 일관된 위치에서": 산책 중 발자국 줄과 같은 자리·같은 옅기로 찍힘(넘어갈 때 안 움직임)
+          var y = bot - i * STEP, lf = i % 2 === 0, x = W / 2 + (lf ? -LANE : LANE), p = Math.min(1, (el - D - i * PS) / 160);
+          if (y < top) break;
+          var fd = Math.max(0, Math.min(1, (y - top) / (bot - top))) * .85 + .1;
+          paw(x, y, lf ? -.12 : .12, .9 * (1.35 - .35 * p), p * fd, true);
         }
         return;
       }
