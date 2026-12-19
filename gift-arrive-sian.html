@@ -62,7 +62,19 @@
   #fly { position: fixed; z-index: 16; left: 0; top: 0; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 8px 14px rgba(0,0,0,.25)); }
   /* 가운데 선 소품 — 2초마다 움찔(같은 날 가르시아). 자리는 transform, 움찔은 translate·scale 따로 */
   #fly { transform-origin: 50% 100%; }
-  #fly.on { animation: twitch 3s ease-in-out 1s infinite; }
+  #fly.on { animation: pop .9s cubic-bezier(.3,.7,.4,1) .55s both, twitch 3s ease-in-out 2.2s infinite; }
+  /* 12/19 가르시아 "가운데로 나오고 오므렸다 펴는 — 뭘 받았는지 임팩트, 축하받는 느낌": 날아와 멈추면 꾹 오므렸다 → 위로 쭉 → 통 커졌다 → 제자리 */
+  @keyframes pop { 0% { scale: 1 1; } 18% { scale: 1.22 .74; } 40% { scale: .84 1.22; } 58% { scale: 1.14 1.1; } 76% { scale: .97 1.02; } 100% { scale: 1 1; } }
+  /* 펴지는 순간 터지는 것 — 빛 고리 · 반짝이 조각 */
+  #burst { position: absolute; left: 50%; top: 38%; width: 0; height: 0; }
+  #burst .ring { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 5px solid rgba(255,246,205,.95); box-shadow: 0 0 18px rgba(255,220,110,.8); opacity: 0; }
+  #burst.go .ring { animation: ring .7s ease-out forwards; }
+  @keyframes ring { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.6); border-width: 1px; } }
+  #burst i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; opacity: 0; }
+  #burst i.st { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); width: 16px; height: 16px; left: -8px; top: -8px; }
+  #burst i.cf { border-radius: 2px; width: 7px; height: 11px; }
+  #burst.go i { animation: shard 1.25s cubic-bezier(.15,.7,.35,1) forwards; }
+  @keyframes shard { 0% { opacity: 1; transform: translate(0,0) rotate(0) scale(.4); } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); } }
   @keyframes twitch { 0%,84%,100% { rotate: 0deg; } 87% { rotate: -2deg; } 90% { rotate: 1.6deg; } 93% { rotate: -1deg; } 96% { rotate: .4deg; } }   /* 3초마다 잠깐 흔들(같은 날 "나온 물건만 3초마다 지금보다 작게 잠깐 흔들") — 12/19 "상자 말고 나온 아이템을 부채꼴로 까딱": 바닥 가운데 축 ±2°, 위아래로는 안 움직임 */
   #item { opacity: 0; transform-origin: 50% 100%; }
   #glow { width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255,240,170,.95), rgba(255,214,90,.45) 40%, rgba(255,214,90,0) 70%); transition: opacity .5s; }
@@ -101,7 +113,7 @@
   <img id="dog" class="abs" alt="">
   <div id="bang" class="abs">!</div>
 </div></div>
-<div id="rv"><div class="dim"></div><div class="glow2"></div></div>   <!-- 빛살은 뺌(같은 날 가르시아 "빛살 도는 이벤트는 빼줘") -->
+<div id="rv"><div class="dim"></div><div class="glow2"></div><div id="burst"><div class="ring"></div></div></div>   <!-- 빛살은 뺌(같은 날 가르시아 "빛살 도는 이벤트는 빼줘") -->
 <img id="fly" alt="">
 <div id="say"></div>
 <svg id="hand" viewBox="0 0 38 46"><path d="M14 4c2.2 0 4 1.8 4 4v13l2-.6c2-.6 4 .6 4.6 2.6l.4 1.6 1.6-.5c2-.6 4.1.6 4.6 2.6l.3 1.2c2-.3 3.9 1 4.3 3l.8 4.6c1 5.8-2.6 11.3-8.3 12.6l-3.8.9c-4 .9-8.2-.7-10.6-4.1L3 28.6c-1.2-1.7-.8-4 .9-5.2 1.6-1.1 3.7-.9 5 .5L10 25V8c0-2.2 1.8-4 4-4z" fill="#fff" stroke="#2c2018" stroke-width="2.2" stroke-linejoin="round"/></svg>
@@ -160,7 +172,7 @@
     cancelAnimationFrame(raf); Object.keys(T).forEach(function (k) { clearTimeout(T[k]); });
     opened = false; phase = 'run'; box.className = 'abs'; card.classList.remove('on'); say.classList.remove('on'); hand.classList.remove('on');
     itemEl.style.opacity = 0; glow.style.opacity = 0; bang.style.opacity = 0;
-    rv.classList.remove('on'); hand.style.display = ''; box.style.transform = ''; box.style.transition = ''; fly.classList.remove('on'); fly.style.transition = 'none'; fly.style.opacity = 0; lidAt(0);
+    rv.classList.remove('on'); hand.style.display = ''; box.style.transform = ''; box.style.transition = ''; fly.classList.remove('on'); document.getElementById('burst').classList.remove('go'); fly.style.transition = 'none'; fly.style.opacity = 0; lidAt(0);
     Array.prototype.forEach.call(document.querySelectorAll('#top [data-f]'), function (b) { b.classList.toggle('on', b.dataset.f === from); });
     document.getElementById('stamp').innerHTML = stampHtml(from);
     var F = FROM[from];
@@ -231,6 +243,19 @@
     T.hb = setTimeout(function () { box.style.transition = ''; if (!opened) box.classList.add('wig'); }, 520);
   }
   box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
+  // 소품이 펴지는 순간(pop 40%) 빛 고리 + 반짝이 조각이 사방으로
+  function burst() {
+    var B = document.getElementById('burst'); B.classList.remove('go'); B.querySelectorAll('i').forEach(function (e) { e.remove(); });
+    if (reduce) return;
+    var C = ['#ffd84d', '#ff9fb8', '#8fd8c2', '#fff3c4', '#ffb547', '#b9a7ff'];
+    for (var k = 0; k < 22; k++) {
+      var e = document.createElement('i'), a = (k / 22) * Math.PI * 2 + Math.random() * .3, d = 90 + Math.random() * 90;
+      e.className = k % 3 ? 'cf' : 'st'; e.style.background = C[k % C.length];
+      e.style.setProperty('--x', Math.cos(a) * d + 'px'); e.style.setProperty('--y', Math.sin(a) * d * .85 + 40 + 'px'); e.style.setProperty('--r', (Math.random() * 540 - 270) + 'deg');
+      e.style.animationDelay = (Math.random() * .08) + 's'; B.appendChild(e);
+    }
+    T.burst = setTimeout(function () { void B.offsetWidth; B.classList.add('go'); buzz([18, 40, 30]); }, 900);   // .55s 뒤 pop 시작 + 오므렸다 펴는 순간
+  }
   function openBox() {
     opened = true; phase = 'open'; box.classList.remove('drag'); box.classList.add('open'); lidAt(1); buzz(24);
     box.style.transition = 'transform .25s ease-out'; box.style.transform = '';   // 상자는 그대로(같은 날 "박스는 그대로 있고")
@@ -240,9 +265,11 @@
     fly.src = F.item; fly.style.width = w + 'px'; fly.style.height = h + 'px';
     var sx = r.left + r.width / 2 - w / 2, sy = r.top + r.height * .3 - h / 2, cx = innerWidth / 2 - w / 2, cy = innerHeight * .38 - h / 2;
     fly.style.transition = 'none'; fly.style.transform = 'translate(' + sx + 'px,' + sy + 'px) scale(.2)'; fly.style.opacity = 0; void fly.offsetWidth;
-    fly.style.transition = 'transform .75s cubic-bezier(.3,1.35,.5,1), opacity .25s'; fly.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(1)'; fly.style.opacity = 1; fly.classList.add('on');
+    // 튀지 않고 가운데로 — 출렁임은 멈춘 뒤 pop이 맡음
+    fly.style.transition = 'transform .55s cubic-bezier(.2,.8,.35,1), opacity .2s'; fly.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(1)'; fly.style.opacity = 1; fly.classList.add('on');
     rv.classList.add('on');
-    T.g = setTimeout(function () { card.classList.add('on'); }, 700);
+    burst(F);
+    T.g = setTimeout(function () { card.classList.add('on'); }, reduce ? 700 : 1700);   // 펑 터진 뒤 카드
   }
   document.getElementById('cPut').onclick = function () { card.classList.remove('on'); rv.classList.remove('on'); fly.classList.remove('on'); fly.style.opacity = 0; document.getElementById('note').textContent = '(시안) 아지트에 놓였어요 — 앱에선 소품이 방 빈자리로'; };
   document.getElementById('cLater').onclick = function () { card.classList.remove('on'); rv.classList.remove('on'); fly.classList.remove('on'); fly.style.opacity = 0; document.getElementById('note').textContent = '(시안) 상자에 넣어 둠 — 앱에선 꾸미기 [소품]에'; };
