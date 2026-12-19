@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>선물 도착 — 우체부 상자 (시안)</title>
+<title>선물 도착 — 문 앞 상자 (시안)</title>
 <!-- 12/18 가르시아 "도착 장면 시안 만들자": 선물은 문 하나(우체부 상자)로, 보낸 이는 넷(이웃 · 우리 개 · 주민센터 · 친구 — hq DECISIONS 12/18 '선물 보낸 이 넷·문 하나')
-     장면: 그림자 우체부가 문 앞 매트에 상자를 두고 문으로 나감(그림자 발자국) → 우리 개가 알아채고(!) 상자로 → 킁킁 — 냄새로 누가 보냈는지 한 줄 → 상자가 움찔움찔 → 위로 끌면 뚜껑이 따라 열리고(덜 끌면 닫힘) 끝까지면 개봉 — 소품이 화면 가운데로 날아올라 빛살 + 한 줄 카드(같은 날 가르시아 "움찔움찔하다가 드래그하면 개봉되면서 화면 가운데로"). 상자 그림은 같은 날 받은 세 컷(닫힘·테이프 반쯤·활짝 — 끄는 만큼 바뀜), 옆면 동그란 자리에 코 도장. 빛살은 뺌("빛살 도는 이벤트는 빼줘").
+     장면: 상자는 처음부터 문 앞에 놓여 있음(12/19 가르시아 "그림자가 두고 가는 연출 없애줘 — 도둑이 들었다 사라지는 느낌. 상자가 문 앞에 있으면 누군가 가져다 놓은 걸로 치자") → 우리 개가 알아채고(!) 상자로 → 킁킁 — 냄새로 누가 보냈는지 한 줄 → 상자가 움찔움찔 → 위로 끌면 뚜껑이 따라 열리고(덜 끌면 닫힘) 끝까지면 개봉 — 소품이 화면 가운데로 날아올라 빛살 + 한 줄 카드(같은 날 가르시아 "움찔움찔하다가 드래그하면 개봉되면서 화면 가운데로"). 상자 그림은 같은 날 받은 세 컷(닫힘·테이프 반쯤·활짝 — 끄는 만큼 바뀜), 옆면 동그란 자리에 코 도장. 빛살은 뺌("빛살 도는 이벤트는 빼줘").
      상자 겉의 코 도장 = 보낸 이(이웃·친구는 그 개 얼굴 + 코, 우리 개는 우리 개 얼굴, 주민센터는 붉은 '왈왈' 도장). 글은 한 줄, 탓·재촉 없음.
      방 그림은 지금 아지트 기본 방을 찍은 것(icons/mungmaeul/room_door.webp — 원래 강아지 자리는 바닥으로 메움). 소리 없음. 저장·전송 없음. 시험: ?from=neighbor|mine|center|friend · ?dog=견종 -->
 <style>
@@ -18,9 +18,6 @@
   #stage { position: relative; width: 1287px; height: 966px; transform-origin: 0 0; }
   #stage > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .abs { position: absolute; left: 0; top: 0; pointer-events: none; }
-  #courier { opacity: 0; filter: brightness(0) blur(1.5px); }
-  .paw { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0; transition: opacity .5s; }
-  .paw.on { opacity: .42; } .paw.gone { opacity: 0; transition: opacity 1.6s; }
   #box { width: 170px; height: 150px; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
   /* 상자 그림 셋(12/18 가르시아가 받은 그림 sian-ref/mungmaeul/post_box3.webp → icons/mungmaeul/box_0·1·2 — 닫힘 · 테이프 반쯤 · 활짝) */
   #box .st { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
@@ -101,7 +98,6 @@
 </div>
 <div id="wrap"><div id="stage">
   <img class="bg" src="icons/mungmaeul/room_door.webp" alt="">
-  <div id="paws"></div>
   <div id="glow" class="abs"></div>
   <img id="item" class="abs" alt="">
   <div id="box" class="abs" role="button" aria-label="상자 열기">
@@ -109,7 +105,6 @@
     <img class="st on" draggable="false" src="icons/mungmaeul/box_0.webp" alt=""><img class="st" draggable="false" src="icons/mungmaeul/box_1.webp" alt=""><img class="st" draggable="false" src="icons/mungmaeul/box_2.webp" alt="">
     <div id="stamp"></div>
   </div>
-  <img id="courier" class="abs" alt="">
   <img id="dog" class="abs" alt="">
   <div id="bang" class="abs">!</div>
 </div></div>
@@ -145,13 +140,12 @@
   addEventListener('resize', fit); fit();
   function toScreen(x, y) { var r = wrap.getBoundingClientRect(); return [r.left + (x - VX) * S, r.top + (y - VY) * S]; }
 
-  // 그림 — 우리 개 걷기 6컷 · 킁킁 · 앉음, 그림자 우체부(진돗개 걷기)
+  // 그림 — 우리 개 걷기 6컷 · 킁킁 · 앉음
   function img(src) { var i = new Image(); i.src = src; return i; }
   var WALK = [0, 1, 2, 3, 4, 5].map(function (k) { return img('icons/soft/' + dog + '/walk6/' + k + '.webp'); });
   var SNIFF = img('icons/soft/' + dog + '/pose9/sniff.webp'), SIT = img(face(dog));
-  var CW = [0, 1, 2, 3, 4, 5].map(function (k) { return img('icons/soft/jindo/walk6/' + k + '.webp'); });
 
-  var dogEl = document.getElementById('dog'), cour = document.getElementById('courier'), box = document.getElementById('box'), bang = document.getElementById('bang');
+  var dogEl = document.getElementById('dog'), box = document.getElementById('box'), bang = document.getElementById('bang');
   var say = document.getElementById('say'), hand = document.getElementById('hand'), card = document.getElementById('card'), itemEl = document.getElementById('item'), glow = document.getElementById('glow');
   // 자리(방 그림 점) — 문 앞 매트 · 문 · 우리 개 처음 자리
   var BOX = [300, 640], DOOR = [236, 598], MAT = [420, 700], DOG0 = [695, 640], DOGB = [440, 676], DOG_H = 120;
@@ -164,10 +158,6 @@
     if (F.stamp === 'seal') return '<svg viewBox="0 0 50 50" style="position:absolute;inset:0"><circle cx="25" cy="25" r="22" fill="rgba(255,245,240,.7)" class="seal"/><circle cx="25" cy="25" r="17" class="seal" stroke-width="1.6"/><text x="25" y="30" text-anchor="middle" font-size="13" font-weight="900" fill="#c8372d" font-family="Pretendard, sans-serif">왈왈</text></svg>';
     return NOSE + (F.face ? '<img src="' + F.face + '" alt="">' : '') + (F.stamp === 'heart' ? '<svg viewBox="0 0 20 20" style="position:absolute;right:-6px;top:-6px;width:20px;height:20px"><path d="M10 17s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 17 8c0 4.6-7 9-7 9z" fill="#ef6b8a" stroke="#fff" stroke-width="1.5"/></svg>' : '');
   }
-  // 그림자 발자국 — 문에서 매트까지
-  var paws = document.getElementById('paws'), PAW = '<svg viewBox="0 0 22 22"><ellipse cx="11" cy="14" rx="5" ry="4" fill="#2c2018"/><circle cx="5.5" cy="8.5" r="2" fill="#2c2018"/><circle cx="9" cy="5.5" r="2" fill="#2c2018"/><circle cx="13" cy="5.5" r="2" fill="#2c2018"/><circle cx="16.5" cy="8.5" r="2" fill="#2c2018"/></svg>';
-  function lay() { paws.innerHTML = ''; for (var i = 0; i < 5; i++) { var k = i / 4, d = document.createElement('div'); d.className = 'paw'; d.innerHTML = PAW; d.style.left = (DOOR[0] + 20 + (MAT[0] - DOOR[0] + 30) * k + (i % 2 ? 9 : -9)) + 'px'; d.style.top = (DOOR[1] + 6 + (MAT[1] - DOOR[1] + 4) * k) + 'px'; d.style.transform = 'rotate(' + (150 + 26) + 'deg) scaleY(.55)'; paws.appendChild(d); } }
-
   function start() {
     cancelAnimationFrame(raf); Object.keys(T).forEach(function (k) { clearTimeout(T[k]); });
     opened = false; phase = 'run'; box.className = 'abs'; card.classList.remove('on'); say.classList.remove('on'); hand.classList.remove('on');
@@ -181,12 +171,9 @@
     document.getElementById('cFrom').textContent = F.label;
     document.getElementById('cLine').innerHTML = F.line;
     document.getElementById('cName').textContent = F.name;
-    box.style.width = '235px'; box.style.height = '198px'; box.style.left = (BOX[0] - 117) + 'px'; box.style.top = (BOX[1] - 183) + 'px'; box.style.opacity = 0;   // 자리는 left/top — 흔들기·떨어지기 애니메이션이 transform을 씀
-    lay();
+    box.style.width = '235px'; box.style.height = '198px'; box.style.left = (BOX[0] - 117) + 'px'; box.style.top = (BOX[1] - 183) + 'px'; box.style.opacity = 1;   // 12/19 상자는 처음부터 문 앞에 — 누가 두고 갔는지는 안 보여 줌   // 자리는 left/top — 흔들기·떨어지기 애니메이션이 transform을 씀
     t0 = performance.now(); raf = requestAnimationFrame(tick);
-    if (reduce) { box.style.opacity = 1; T.a = setTimeout(sniffAt, 300); return; }
-    T.b = setTimeout(function () { box.style.opacity = 1; box.classList.add('drop'); buzz(18); }, 250);
-    Array.prototype.forEach.call(paws.children, function (p, i) { T['p' + i] = setTimeout(function () { p.classList.add('on'); }, 500 + i * 160); T['g' + i] = setTimeout(function () { p.classList.add('gone'); }, 5200 + i * 160); });
+    if (reduce) { T.a = setTimeout(sniffAt, 300); return; }
     T.c = setTimeout(function () { bang.style.opacity = 1; buzz(10); }, 1700);
     T.d = setTimeout(function () { bang.style.opacity = 0; }, 2400);
     T.e = setTimeout(sniffAt, 3500);
@@ -200,14 +187,9 @@
       var r = box.getBoundingClientRect(); hand.style.left = (r.left + r.width * .55) + 'px'; hand.style.top = (r.top + r.height * .55) + 'px'; hand.classList.add('on');
     }, reduce ? 1400 : 2200);
   }
-  // 매 틀 — 그림자 우체부·우리 개 자리
+  // 매 틀 — 우리 개 자리
   function tick(now) {
     var t = Math.max(0, (now - t0) / 1000);
-    // 그림자 우체부: 매트 → 문, 0.2~1.9초, 사라짐
-    var ck = Math.min(1, Math.max(0, (t - .2) / 1.7)), cx = MAT[0] + (DOOR[0] - MAT[0]) * ck, cy = MAT[1] + (DOOR[1] - MAT[1]) * ck;
-    var cim = CW[Math.floor(t / .11) % 6], cd = dims(cim, 128 * (1 - ck * .12));
-    if (cim.naturalWidth) { cour.src = cim.src; put(cour, cx, cy, cd[0], cd[1], true); }
-    cour.style.opacity = reduce ? 0 : (t < .2 ? t / .2 * .42 : ck < 1 ? .42 * (1 - Math.max(0, ck - .6) / .4) : 0);
     // 우리 개: 앉아 있다가(1.7초 '!') → 2.3~3.5초 상자로 → 킁킁
     var im, x, y, h = DOG_H, flip = false, bob = '';
     if (phase === 'sniff' || phase === 'open') { im = SNIFF; x = DOGB[0]; y = DOGB[1]; flip = true; h = DOG_H * .92; var ph = (t % 1.4) / 1.4; if (ph < .35) bob = ' translateY(' + (Math.sin(ph / .35 * Math.PI * 3) * 2.5) + 'px)'; }
@@ -277,7 +259,7 @@
     var b = e.target.closest('[data-f]'); if (b) { from = b.dataset.f; history.replaceState(null, '', '?from=' + from + (dog !== 'pom' ? '&dog=' + dog : '')); start(); }
   });
   document.getElementById('again').onclick = start;
-  var n = 0, all = WALK.concat(CW, [SNIFF, SIT]);
+  var n = 0, all = WALK.concat([SNIFF, SIT]);
   all.forEach(function (i) { if (i.complete) { if (++n === all.length) start(); } else i.onload = i.onerror = function () { if (++n === all.length) start(); }; });
 })();
 </script>
