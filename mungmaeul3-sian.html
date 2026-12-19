@@ -1261,7 +1261,7 @@
     fetch('icons/line/hand/hands.json').then(function (r) { return r.json(); }).then(function (m) { HANDS.m = m; Object.keys(m).forEach(function (n) { var im = new Image(); im.onload = function () { HANDS.im[n] = im; }; im.src = 'icons/line/hand/' + n + '.png'; }); }).catch(function () {});
     function handArt(n, x, y, al, k) {   // (x, y) = 그림의 쥔 자리(줄이 나오는 끝 · 손잡이 쥔 가운데)
       var m = HANDS.m && HANDS.m[n], im = HANDS.im[n]; if (!m || !im) return false;
-      k = HAND_K * (k || 1); cx.save(); cx.globalAlpha = Math.min(1, al * 1.8); cx.drawImage(im, x - m.ax * k, y - m.ay * k, m.w * k, m.h * k); cx.restore(); return true;
+      k = HAND_K * (k || 1); cx.save(); cx.globalAlpha = Math.min(1, al * 1.1); cx.drawImage(im, x - m.ax * k, y - m.ay * k, m.w * k, m.h * k); cx.restore(); return true;
     }
     function leash(hx, hy, tx, ty, al, lw, ax, ay, hs, pose) {   // 쥔 손 → 늘어진 줄 → 개 목 자리(목 고리는 뺌 — 12/19 "목을 감는 부분만 빼고")
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
@@ -1326,7 +1326,7 @@
         else { pw = dw; ph = dh; }
         var bob = pic === d.sniff && Math.sin(el * 15) > 0 ? 1.2 : 0, px = rear - pw;
         cx.save(); cx.globalAlpha = al / .55 * .9; cx.translate(rear, -ph + 2 + bob); cx.scale(-1, 1); cx.drawImage(pic, 0, 0, pw, ph); cx.restore();
-        c = pic === d.sniff ? { cx: px + pw * .32, cy: -ph * .58 } : pic === d.stand ? { cx: px + pw * .38, cy: -ph * .6 } : { cx: dx + dw * .3, cy: -dh * .62 };
+        c = pic === d.sniff ? { cx: px + pw * .4, cy: -ph * .5 } : pic === d.stand ? { cx: px + pw * .45, cy: -ph * .48 } : { cx: dx + dw * .42, cy: -dh * .48 };   // 목 — 머리 뒤 아래(12/19 "줄이 눈에 가 있는 것 빼자")
         if (pic === d.sniff) {   // 코끝 — 풀 한 포기 · 콧김 선
           var nx = px + pw * .05, ny = -ph * .2;
           cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.5) + ')'; cx.lineWidth = 1.6 / sc; cx.lineCap = 'round';
@@ -1336,8 +1336,8 @@
         }
       } else c = { cx: -60, cy: -30 };
       legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
-      var sw = sn > 0 ? 0 : Math.sin(dist / 26) * 5;   // 걸을 때 팔이 살짝 앞뒤로
-      leash(26 + sw, -138, c.cx, c.cy, al, 1.4 / sc, 10 - sw * .6, -96, 1, sw > 2.5 ? 'swing' : 'side');   // 몸 옆에 내린 손(다리 앞) · 앞으로 흔들 땐 흔든 손 그림
+      var sw = 0;   // 손은 가만히(12/19 "움직이지 않게")
+      leash(26, -150, c.cx, c.cy, al, 1.4 / sc, 10, -96, 1, 'side');   // 몸 옆에 내린 손(다리 앞) · 앞으로 흔들 땐 흔든 손 그림
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
@@ -1493,22 +1493,22 @@
       if (k <= 0) return;
       var wb = walkEl.querySelector('.wbot'), base = H - 170;
       if (walkEl.classList.contains('ready') && wb) { var r = wb.getBoundingClientRect(), r0 = walkEl.getBoundingClientRect(); base = Math.min(base, r.top - r0.top); }
-      var e = 1 - Math.pow(1 - k, 3), sw = Math.sin(now / 1100 * Math.PI) * 3;
-      var ex = Math.min(W - 40, W / 2 + 100) + sw, ey = base - 48 + (1 - e) * 220;   // 우리 개 오른쪽 아래 — 개를 가리지 않게
-      var tx = col ? col.x : W / 2 + 6 + Math.sin(now / 900) * 5, ty = col ? col.y : -20;
-      cx.save(); cx.strokeStyle = SOFT + '.9)'; cx.lineWidth = 1.8; cx.lineCap = 'round';
+      var e = 1 - Math.pow(1 - k, 3), sw = 0;   // 12/19 "손은 좀 더 위로 · 연하게 · 움직이지 않게"
+      var ex = Math.min(W - 40, W / 2 + 100) + sw, ey = base - 110 + (1 - e) * 260;   // 우리 개 오른쪽 아래 — 개를 가리지 않게
+      var tx = col ? col.x : W / 2 + 6, ty = col ? col.y : -20;
+      cx.save(); cx.strokeStyle = SOFT + '.55)'; cx.lineWidth = 1.6; cx.lineCap = 'round';
       if (!col) { var g2 = cx.createLinearGradient(0, ey, 0, 0); g2.addColorStop(0, SOFT + '.9)'); g2.addColorStop(.8, SOFT + '.75)'); g2.addColorStop(1, SOFT + '0)'); cx.strokeStyle = g2; }
       cx.beginPath(); cx.moveTo(ex, ey); cx.bezierCurveTo(ex - 4, ey - (ey - ty) * .35, tx + 24, ty + (ey - ty) * .45, tx, ty); cx.stroke(); cx.restore();
       var m = HANDS.m && HANDS.m.front, im = HANDS.im.front;
       if (m && im) {   // 정면 손 그림을 거꾸로 — 팔이 아래(나)에서 올라오고 줄이 위로
-        var hk = HAND_K * 1.7; cx.save(); cx.globalAlpha = Math.min(1, e * 1.2); cx.translate(ex, ey); cx.rotate(Math.PI); cx.drawImage(im, -m.ax * hk, -m.ay * hk, m.w * hk, m.h * hk); cx.restore();
+        var hk = HAND_K * 1.7; cx.save(); cx.globalAlpha = .5 * e; cx.translate(ex, ey); cx.rotate(Math.PI); cx.drawImage(im, -m.ax * hk, -m.ay * hk, m.w * hk, m.h * hk); cx.restore();
       }
     }
     function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
       var top = H * .36, bot = H - 190, el = now - t0;
       if (intro) {   // 12/19 "내 손이 쥔 목줄로 이어 두기" — 색이 빠지며 우리 개 윤곽선 → 아래에서 내 손이 들어와 줄을 잡음 → 우리 개가 앞장서 휙 → 그 발치부터 발자국, 줄은 화면 위로 이어짐
         var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = 1250;   // 발자국은 우리 개 옆 발치에서
-        var hin = Math.min(1, Math.max(0, (el - 350) / 550)), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
+        var hin = Math.min(1, Math.max(0, (el - 350) / 550)) * (el > 2200 ? Math.max(0, 1 - (el - 2200) / 600) : 1), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
         var col = dogZip(zip, el < 500 ? el / 500 : 1);
         myLeash(now, hin, zip < 1 ? col : null);
         if (el < D) return;
@@ -1528,7 +1528,7 @@
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
       }
-      myLeash(now, 1, null);   // 내 손 — 줄은 앞서 간 우리 개에게(화면 위로)
+      // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자") — 나갈 때·돌아올 때만
       passBy(now);   // 지나가는 이웃은 발자국 위로
     }
     // 12/19 "전봇대를 좀 더 확대해서 주둥이로 킁킁 대는 걸 잘 묘사 · 전봇대 주변이 풀이 있는 그림" — 밑동 가까이(위는 화면 밖), 둘레 풀
