@@ -154,12 +154,7 @@
       setTimeout(function () { stage(1); }, 260 * T);   // 테이프가 들림
       setTimeout(function () {
         stage(2); gb.classList.add('open');   // 활짝 — 상자 안에서 빛이 솟음
-        if (!RMO) for (var i = 0; i < 14; i++) {
-          var sp = el('span', 'wg-spark'), a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, r = 70 + Math.random() * 70;
-          sp.style.setProperty('--sx', Math.round(Math.cos(a) * r) + 'px'); sp.style.setProperty('--sy', Math.round(Math.sin(a) * r) + 'px');
-          sp.style.animationDelay = (Math.random() * 0.15) + 's'; if (i % 3 === 0) sp.style.background = '#fff3c4';
-          gb.appendChild(sp); (function (q) { setTimeout(function () { q.remove(); }, 1500); })(sp);
-        }
+        // 12/19 가르시아 "주변에 빛만 남기고 원에서 퍼져나가는 효과는 없애자" — 사방으로 튀는 반짝이 뺌(빛 번짐 .wg-glow만)
         try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
       }, 620 * T);
       var bsub = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠올라요')) : '';
@@ -243,11 +238,8 @@
       var it = list[i], rk = 2, c = RV_C[rk];   // 한 가지 금빛으로
       Array.prototype.slice.call(ov.children).forEach(function (x) { if (x !== cv) x.remove(); });
       ov.className = 'wg-rv';
-      var ray = el('div', 'rv-ray');
-      ray.style.background = 'repeating-conic-gradient(from 0deg,' + c[2] + '.0) 0deg 9deg,' + c[2] + (rk === 2 ? '.32' : '.2') + ') 9deg 18deg)';
-      ray.style.webkitMaskImage = ray.style.maskImage = 'radial-gradient(circle,#000 8%,transparent 46%)';
       var glow = el('div', 'rv-glow'); glow.style.background = 'radial-gradient(circle,' + c[2] + '.75),' + c[2] + '0) 65%)';
-      ov.appendChild(ray); ov.appendChild(glow);
+      ov.appendChild(glow);   // 12/19 — 도는 빛줄기(rv-ray)·사방 꽃가루(burst) 뺌, 둘레 빛만
       if (list.length > 1) { var dots = el('div', 'rv-dots'); list.forEach(function (_, k) { var d = el('i'); if (k === i) d.className = 'on'; dots.appendChild(d); }); ov.appendChild(dots); }
       ov.appendChild(el('div', 'rv-top', opt.title || '새 소품 획득!'));
       var box = el('div', 'rv-item'), img = el('img'); img.alt = ''; img.src = it.src;
@@ -258,7 +250,6 @@
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
       ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
       busy = Date.now() + (RMO ? 200 : 700);
-      setTimeout(function () { burst(rk); }, RMO ? 0 : 260);
       try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }
     function next() {
