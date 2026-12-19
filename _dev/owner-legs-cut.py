@@ -50,5 +50,8 @@ for k, (a, m) in enumerate(frames):
     o[..., 3] = (o[..., 3] * fade).astype('uint8')
     im = Image.fromarray(o, 'RGBA'); sc = 360 / H
     im.resize((round(im.width * sc), 360), Image.LANCZOS).save(os.path.join(out, '%d.webp' % k), quality=80)
-meta = {'n': n, 'h': 360, 'w': round((X1 - X0) * 360 / H), 'hip': round(hip * 360 / H, 1), 'ground': round(ground * 360 / H, 1), 'step': round(step * 360 / H, 2)}
+# 멈춰 선 컷 — 발 높이에서 두 다리 폭이 가장 좁은 컷의 다음 컷(두 발이 다 땅에 닿음)
+wid = [np.where(m[int(ground * .7):].any(0))[0] for a, m in frames]
+stand = (int(np.argmin([x.max() - x.min() for x in wid])) + 1) % n
+meta = {'stand': stand, 'n': n, 'h': 360, 'w': round((X1 - X0) * 360 / H), 'hip': round(hip * 360 / H, 1), 'ground': round(ground * 360 / H, 1), 'step': round(step * 360 / H, 2)}
 json.dump(meta, open(os.path.join(out, 'meta.json'), 'w')); print(meta)
