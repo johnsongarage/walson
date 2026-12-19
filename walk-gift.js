@@ -152,18 +152,17 @@
       try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* 무시 */ }
       var T = RMO ? 0 : 1;
       setTimeout(function () { stage(1); }, 260 * T);   // 테이프가 들림
-      setTimeout(function () {
-        stage(2); gb.classList.add('open');   // 활짝 — 상자 안에서 빛이 솟음
-        // 12/19 가르시아 "주변에 빛만 남기고 원에서 퍼져나가는 효과는 없애자" — 사방으로 튀는 반짝이 뺌(빛 번짐 .wg-glow만)
-        try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
-      }, 620 * T);
+      // 12/19 가르시아 "박스 열면 박스는 사라져 · 이리저리 튀지 않게 · 열었을 때도 움직임 없애줘" — 테이프 → 활짝 그림만 바뀌고, 활짝 되는 순간 선물 창(상자)은 사라지고 소품이 그 자리에서 가운데로
       var bsub = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠올라요')) : '';
       paintBar(); paintSlots();
       setTimeout(function () {
+        stage(2); var fr = gb.getBoundingClientRect(); fr = { left: fr.left + fr.width * .2, top: fr.top + fr.height * .1, width: fr.width * .6, height: fr.height * .6 };
+        try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
+        back.style.transition = 'opacity .25s'; back.style.opacity = '0';
         // 화면 가득 획득 연출 — 닫으면 선물 창도 같이 닫힘(받은 소품은 이미 아지트 꾸미기에 들어가 있다)
         reveal([{ src: src, name: it.name, rank: 0, sub: bn ? bsub : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
-          { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close });
-      }, 1250 * T);
+          { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close, from: fr });
+      }, 620 * T);
       if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: draw.why || 'none', bonus: bn ? 1 : 0 }); } catch (e) { /* 무시 */ }
     });
     var closed = false;
@@ -188,20 +187,20 @@
         '.wg-rv canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
         '.wg-rv .rv-ray{position:absolute;left:50%;top:44%;width:170vmax;height:170vmax;transform:translate(-50%,-50%);pointer-events:none;opacity:.0;animation:rvspin 14s linear infinite,rvin .6s .15s ease forwards}' +
         '@keyframes rvspin{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes rvin{to{opacity:1}}' +
-        '.wg-rv .rv-glow{position:absolute;left:50%;top:44%;width:70vmin;height:70vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:rvpulse 1.8s ease-in-out infinite}' +
-        '@keyframes rvpulse{50%{transform:translate(-50%,-50%) scale(1.08)}}' +
+        '.wg-rv .rv-glow{position:absolute;left:50%;top:44%;width:70vmin;height:70vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:wgfade .5s ease both}' +
+        '' +
         '.wg-rv .rv-top{position:relative;font-size:15px;font-weight:800;letter-spacing:.06em;opacity:0;animation:rvup .5s .2s ease forwards;text-shadow:0 2px 8px rgba(0,0,0,.5)}' +
-        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvbeat .5s ease-in-out both}' +   // 12/19 가르시아 "부르르 떠는 연출 없애라 · 좌우로 요동 칠 것도 없어 · 10퍼센트 확대되었다가 다시 줄어들게만" — 회전·튕김·둥실·좌우 흔들기 뺌
+        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvbeat .5s ease-in-out both}.wg-rv .rv-item.come{animation:rvcome .55s cubic-bezier(.25,.8,.35,1) both,rvbeat .5s .55s ease-in-out}@keyframes rvcome{from{transform:translate(var(--fx),var(--fy)) scale(var(--fs))}to{transform:none}}' +   // 12/19 가르시아 "부르르 떠는 연출 없애라 · 좌우로 요동 칠 것도 없어 · 10퍼센트 확대되었다가 다시 줄어들게만" — 회전·튕김·둥실·좌우 흔들기 뺌
         '@keyframes rvbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}' +
         '.wg-rv .rv-item img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}' +
-        '.wg-rv .rv-new{position:absolute;top:-4px;right:-10px;background:#ff5a6e;color:#fff;font-size:14px;font-weight:900;padding:4px 10px;border-radius:999px;border:2px solid #fff;transform:rotate(12deg);animation:rvstamp .45s .55s cubic-bezier(.2,1.8,.4,1) both;box-shadow:0 3px 8px rgba(0,0,0,.35)}' +
-        '@keyframes rvstamp{0%{transform:rotate(12deg) scale(2.6);opacity:0}100%{transform:rotate(12deg);opacity:1}}' +
+        '.wg-rv .rv-new{position:absolute;top:-4px;right:-10px;background:#ff5a6e;color:#fff;font-size:14px;font-weight:900;padding:4px 10px;border-radius:999px;border:2px solid #fff;transform:rotate(12deg);animation:rvstamp .3s 1.05s ease both;box-shadow:0 3px 8px rgba(0,0,0,.35)}' +
+        '@keyframes rvstamp{from{opacity:0}to{opacity:1}}' +
         '.wg-rv .rv-rank{position:relative;font-size:14px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:6px;opacity:0;animation:rvup .45s .6s ease forwards}' +
         '.wg-rv .rv-name{position:relative;font-size:24px;font-weight:900;text-align:center;padding:0 24px;word-break:keep-all;opacity:0;animation:rvup .5s .5s ease forwards;text-shadow:0 2px 10px rgba(0,0,0,.6)}' +
         '.wg-rv .rv-sub{position:relative;font-size:15px;margin-top:8px;opacity:0;animation:rvup .5s .75s ease forwards;color:rgba(255,255,255,.85);text-align:center;padding:0 24px}' +
         '.wg-rv .rv-tap{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:14px;color:rgba(255,255,255,.65);opacity:0;animation:rvup .5s 1.4s ease forwards}' +
         '.wg-rv .rv-dots{position:absolute;top:calc(22px + env(safe-area-inset-top));display:flex;gap:6px}.wg-rv .rv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.wg-rv .rv-dots i.on{background:#fff}' +
-        '@keyframes rvup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+        '@keyframes rvup{from{opacity:0}to{opacity:1}}' +
         '.wg-rv .rv-flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:rvflash .7s ease-out forwards}@keyframes rvflash{from{opacity:.95}to{opacity:0}}' +
         '@media (prefers-reduced-motion:reduce){.wg-rv *{animation:none!important;opacity:1!important}}';
       document.head.appendChild(st);
@@ -246,6 +245,11 @@
       img.onerror = function () { img.remove(); };
       box.appendChild(img); if (it.isNew !== false) box.appendChild(el('span', 'rv-new', 'NEW'));
       ov.appendChild(box);
+      if (opt.from && !RMO && i === 0) {   // 12/19 가르시아 "얌전히 가운데로 와서 10퍼센트 커졌다 작아지게" — 상자 자리에서 가운데로 미끄러져 온 뒤 한 번 톡
+        var fr = opt.from, to = box.getBoundingClientRect();
+        box.style.setProperty('--fx', Math.round(fr.left + fr.width / 2 - (to.left + to.width / 2)) + 'px'); box.style.setProperty('--fy', Math.round(fr.top + fr.height / 2 - (to.top + to.height / 2)) + 'px');
+        box.style.setProperty('--fs', Math.max(.2, Math.min(1, fr.width / to.width)).toFixed(2)); box.className = 'rv-item come';
+      }
       ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
       ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
