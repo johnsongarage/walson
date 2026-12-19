@@ -331,10 +331,9 @@
     go.addEventListener('click', close);
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
     // 휴대폰 뒤로 가기 = 하늘로
-    try { history.pushState({ wm: 1 }, ''); } catch (e) { /* 그대로 */ }
     window.addEventListener('popstate', function pop() { window.removeEventListener('popstate', pop); if (!fin && root.isConnected) { root.classList.remove('in'); setTimeout(function () { root.remove(); finish(); }, 300); } });
     var guard = setTimeout(function () { if (!ready) { root.remove(); finish(); } }, 3000);   // 그림을 못 그리면 건너뜀
-    var start = function () { paint(cur).then(function () { clearTimeout(guard); if (fin) return; document.body.appendChild(root); requestAnimationFrame(function () { root.classList.add('in'); }); }); };
+    var start = function () { paint(cur).then(function () { clearTimeout(guard); if (fin) return; document.body.appendChild(root); try { history.pushState({ wm: 1 }, ''); } catch (e) { /* 그대로 */ } requestAnimationFrame(function () { root.classList.add('in'); }); }); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start); else start();
   }
 

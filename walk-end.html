@@ -360,7 +360,7 @@
 <script src="walk-edit.js?v=17"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="walk-voice.js?v=9"></script>
-<script src="walk-meme.js?v=2"></script>
+<script src="walk-meme.js?v=3"></script>
 <script src="steady-stamp.js?v=8"></script>
 <script src="walk-screen.js?v=7"></script>
 <script src="mock-server.js?v=2"></script>
@@ -611,6 +611,15 @@
     try { firstTime = sessionStorage.getItem(seenKey) !== endId; sessionStorage.setItem(seenKey, endId);
       sessionStorage.setItem('walson_end_top', JSON.stringify({ wid: endId, title: document.getElementById('sum-label').textContent,
         sub: walk.durationMin + '분' + document.getElementById('sum-rest').textContent, chips: gotTexts })); } catch (e) { /* 칩 없이 */ }
+    // 12/18 안권 "산책 후에 별자리 나오고 왼쪽 상단 뒤로가기 누르면 다시 산책 후 어땠냐고 입력받는 거 나와요" — 이미 하늘로 넘긴 산책이면
+    // (짤 창 등이 쌓은 뒤로 가기 칸 때문에 이 화면이 다시 열려도) 기록 판을 또 띄우지 않고 바로 그 산책 별로
+    var doneKey = 'walson_end_done', wasDone = false;
+    try { wasDone = sessionStorage.getItem(doneKey) === endId; } catch (e) { /* 모르면 예전처럼 */ }
+    if (wasDone) { location.replace('sky.html?w=' + encodeURIComponent(endId)); return; }
+    window.addEventListener('pageshow', function (ev) {   // 뒤로 가기로 저장해 둔 화면 그대로 돌아온 경우(스크립트를 다시 안 돎)
+      var d2 = false; try { d2 = sessionStorage.getItem(doneKey) === endId; } catch (e) { /* 그대로 */ }
+      if (ev.persisted && d2) location.replace('sky.html?w=' + encodeURIComponent(endId));
+    });
     var rs = window.WalsonStars && WalsonStars.lastWalkStar ? WalsonStars.lastWalkStar(walks) : null;
     var skyUrl = firstTime && rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(endId);
     if (!window.WalsonWalkEdit) { location.replace(skyUrl + '&write=1'); return; }   // 판을 못 불렀으면 예전처럼 하늘에서
@@ -629,6 +638,7 @@
     var leaving = false, voicing = false;
     function goSky(url) {
       if (leaving) return; leaving = true;
+      try { sessionStorage.setItem(doneKey, endId); } catch (e) { /* 그대로 */ }
       if (reduceM) { location.replace(url); return; }
       skyBg.classList.add('clear');   // 흐림이 걷히며 하늘로
       setTimeout(function () { location.replace(url); }, 550);
