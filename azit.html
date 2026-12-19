@@ -4521,9 +4521,11 @@
     itemsOf(o, 'decal').forEach(function (it) {   // 옮길 수 있는 깔개(배변판, 11/24) — 누르는 순서는 맨 아래(위에 놓인 소품이 먼저 잡힌다)
       if (!it.move) return;
       var s = pic(it.spr), p = posOf(o, it); if (!s) return;
-      if (mirrorOf(o, it)) s = flipPic(s);
+      var dmir = mirrorOf(o, it); if (dmir) s = flipPic(s);
       var q = P(p.i, p.j), x = Math.round(q.x - s.width / 2), y = Math.round(q.y - s.height / 2);
-      wallHits.push({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: q.x, y: q.y }, img: s, decal: true, walkTap: !!it.tapWalk });
+      // 12/19 가르시아 "패드류·배변패드·카페트 테두리가 너무 크게 잡혀" — 깔개만 점 그림 모양(계단·실제 그림보다 큼)으로 테두리·누르는 곳을 잡았음 → 다른 소품처럼 그려진 원본 모양으로(색 입힌 것 포함)
+      var dhd = hdOf(dyedName(it.spr, dyeOf(o, it))) || hdOf(hdName(it));
+      wallHits.push(lazyShape({ id: it.id, x: x, y: y, w: s.width, h: s.height, foot: { x: q.x, y: q.y }, img: dhd ? null : s, src: s, hdn: dhd, hf: !!dmir, decal: true, walkTap: !!it.tapWalk }, !!dhd, s, dhd, !!dmir));
     });
     itemsOf(o, 'wall').forEach(function (it) {
       var p = posOf(o, it), nOff = neonOff(it), s = nOff ? oriented({ spr: NEON_OFF, face: it.face }, p.wall) : wallSprite(o, it, p.wall); if (!s) return;
