@@ -18,15 +18,13 @@
     '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:hidden}@media (max-height:560px){.wg-box{overflow-y:auto}}' +   // 12/18 가르시아 '카드 열 때 가로·세로 스크롤 생김' — 고른 카드 뒤 빛살·반짝이가 판 밖으로 번져 스크롤이 생겼음: 판 끝에서 자름(아주 낮은 화면만 세로로 굴림)
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
     // 12/19 상자 하나(카드 셋 대신) — 닫힘 · 테이프 · 활짝 세 장을 겹쳐 두고 바꿔 끼움, 기다리는 동안 들썩, 열리면 안에서 빛
-    '.wg-gbox{position:relative;display:block;width:min(62%,230px);aspect-ratio:666/560;margin:6px auto 40px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:wgwig 1.8s ease-in-out .6s infinite}' +
+    '.wg-gbox{position:relative;display:block;width:min(62%,230px);aspect-ratio:666/560;margin:6px auto 40px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +   // 12/19 좌우로 까딱이지 않게(가만히)
     '.wg-gbox img.st{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;-webkit-user-drag:none}.wg-gbox img.st.on{opacity:1}' +
     '.wg-gbox .wg-tap{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:800;color:var(--ink-soft);animation:wgfade .4s .8s ease both}' +
-    '.wg-gbox.opening{animation:wgshake .5s ease-in-out}.wg-gbox.opening .wg-tap{opacity:0;transition:opacity .2s}' +
+    '.wg-gbox.opening .wg-tap{opacity:0;transition:opacity .2s}' +   // 12/19 열 때 좌우로 흔들지 않음 — 테이프 → 활짝 그림만 바뀜
     '.wg-gbox .wg-glow{position:absolute;left:50%;top:38%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,190,.95) 0,rgba(255,214,120,.55) 30%,rgba(255,214,120,0) 68%)}' +
     '.wg-gbox.open .wg-glow{animation:wgglow .9s ease-out forwards}@keyframes wgglow{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}35%{opacity:1}100%{opacity:.8;transform:translate(-50%,-60%) scale(1.15)}}' +
-    '@keyframes wgwig{0%,72%,100%{transform:rotate(0)}78%{transform:rotate(-5deg)}84%{transform:rotate(4deg)}90%{transform:rotate(-2deg)}}' +
-    '@keyframes wgshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,1px) rotate(-3deg)}40%{transform:translate(4px,-1px) rotate(3deg)}60%{transform:translate(-3px,0) rotate(-2deg)}80%{transform:translate(2px,0)}}' +
-    '@media (prefers-reduced-motion:reduce){.wg-gbox,.wg-gbox.opening,.wg-gbox.open .wg-glow{animation:none!important}}' +
+    '@media (prefers-reduced-motion:reduce){.wg-gbox.open .wg-glow{animation:none!important}}' +
     '.wg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:6px 8px;perspective:900px;align-items:start}' +   // 12/18 가르시아 카드 열 때 가로 스크롤 — 고른 카드가 커질 자리(양옆 8px), 칸은 글자 길이로 안 넓어지게
     '.wg-card{position:relative;aspect-ratio:3/4.2;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.25,.85,.3,1.12)}' +
     // 12/04 가르시아 "너무 급하게 나와 — 선물 창 뜨고 카드가 한 장씩 들어오게 · 뒤집기 너무 짧아 · 뒤집었을 때 연출 더" —
@@ -198,9 +196,9 @@
         '.wg-rv .rv-glow{position:absolute;left:50%;top:44%;width:70vmin;height:70vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:rvpulse 1.8s ease-in-out infinite}' +
         '@keyframes rvpulse{50%{transform:translate(-50%,-50%) scale(1.08)}}' +
         '.wg-rv .rv-top{position:relative;font-size:15px;font-weight:800;letter-spacing:.06em;opacity:0;animation:rvup .5s .2s ease forwards;text-shadow:0 2px 8px rgba(0,0,0,.5)}' +
-        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvpop .8s cubic-bezier(.2,1.7,.4,1) both,rvfloat 2.6s .9s ease-in-out infinite}' +
+        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvbeat .5s ease-in-out both}' +   // 12/19 가르시아 "부르르 떠는 연출 없애라 · 좌우로 요동 칠 것도 없어 · 10퍼센트 확대되었다가 다시 줄어들게만" — 회전·튕김·둥실·좌우 흔들기 뺌
+        '@keyframes rvbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}' +
         '.wg-rv .rv-item img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}' +
-        '@keyframes rvpop{0%{transform:scale(.1) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes rvfloat{50%{transform:translateY(-8px)}}' +
         '.wg-rv .rv-new{position:absolute;top:-4px;right:-10px;background:#ff5a6e;color:#fff;font-size:14px;font-weight:900;padding:4px 10px;border-radius:999px;border:2px solid #fff;transform:rotate(12deg);animation:rvstamp .45s .55s cubic-bezier(.2,1.8,.4,1) both;box-shadow:0 3px 8px rgba(0,0,0,.35)}' +
         '@keyframes rvstamp{0%{transform:rotate(12deg) scale(2.6);opacity:0}100%{transform:rotate(12deg);opacity:1}}' +
         '.wg-rv .rv-rank{position:relative;font-size:14px;font-weight:900;padding:4px 12px;border-radius:999px;margin-bottom:6px;opacity:0;animation:rvup .45s .6s ease forwards}' +
@@ -210,7 +208,6 @@
         '.wg-rv .rv-dots{position:absolute;top:calc(22px + env(safe-area-inset-top));display:flex;gap:6px}.wg-rv .rv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.wg-rv .rv-dots i.on{background:#fff}' +
         '@keyframes rvup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
         '.wg-rv .rv-flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:rvflash .7s ease-out forwards}@keyframes rvflash{from{opacity:.95}to{opacity:0}}' +
-        '.wg-rv.shake .rv-item{animation:rvpop .8s cubic-bezier(.2,1.7,.4,1) both,rvshake .5s .35s ease,rvfloat 2.6s 1s ease-in-out infinite}@keyframes rvshake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}' +
         '@media (prefers-reduced-motion:reduce){.wg-rv *{animation:none!important;opacity:1!important}}';
       document.head.appendChild(st);
     }
