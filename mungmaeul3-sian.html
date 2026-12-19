@@ -1232,13 +1232,29 @@
     function fadeG(rgb, gy) {   // 위로 갈수록 투명해지는 선 — 뒤 길 사람·개모차를 바탕색으로 지우지 않게(12/19 여러 팀)
       var g = cx.createLinearGradient(0, gy - 150, 0, gy - 92); g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(1, 'rgba(' + rgb + ',1)'); return g;
     }
-    function leash(hx, hy, tx, ty, al, lw, noCoil) {   // 손에 감긴 목줄(고리 둘) → 늘어진 줄 → 개 목줄(고리)
-      cx.save(); cx.strokeStyle = SOFT + al + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
-      if (noCoil) { var lg = cx.createLinearGradient(0, hy, 0, hy + 70); lg.addColorStop(0, SOFT + '0)'); lg.addColorStop(1, SOFT + al + ')'); cx.strokeStyle = lg; }   // 손이 화면 위 — 줄 위 끝은 옅게
-      for (var i = 0; i < (noCoil ? 0 : 2); i++) { cx.beginPath(); cx.ellipse(hx + i * 3, hy + 6 + i * 7, 7, 4.5, -.3, 0, 7); cx.stroke(); }   // 손에 감긴 고리
-      cx.beginPath(); cx.moveTo(hx + 2, hy + 18); cx.quadraticCurveTo((hx + tx) / 2, Math.max(hy, ty) + 34, tx, ty); cx.stroke();   // 늘어진 줄
-      // 개 목에 감긴 고리는 뺌(12/19 가르시아 "목을 감는 부분만 빼고 주인하고 강아지는 연결해줘") — 줄만 목 자리까지
+    // 12/19 가르시아 "유모차 손으로 잡아야 할 것 같아 · 목줄도 손으로" — 위(견주 쪽)에서 내려오는 소매 + 쥔 손, 줄·손잡이는 그 손에서
+    function hand(hx, hy, al, ax, ay) {   // (hx, hy) = 쥔 주먹 가운데 · (ax, ay) = 팔이 올라가는 쪽(소매 위 끝, 옅어짐)
+      ax = ax == null ? 26 : ax; ay = ay == null ? -78 : ay;
+      cx.save(); cx.lineCap = 'round';
+      var g1 = cx.createLinearGradient(hx + ax, hy + ay, hx, hy), g2 = cx.createLinearGradient(hx + ax, hy + ay, hx, hy);
+      g1.addColorStop(0, SOFT + '0)'); g1.addColorStop(.45, SOFT + Math.min(1, al * 1.6) + ')'); g2.addColorStop(0, 'rgba(239,230,212,0)'); g2.addColorStop(.45, 'rgba(239,230,212,1)');
+      cx.beginPath(); cx.moveTo(hx + ax, hy + ay); cx.lineTo(hx + ax * .12, hy + ay * .12);
+      cx.strokeStyle = g1; cx.lineWidth = 19; cx.stroke(); cx.strokeStyle = g2; cx.lineWidth = 15.6; cx.stroke();   // 소매(윤곽 튜브)
+      var L = Math.hypot(ax, ay), ux = ax / L, uy = ay / L, kx = hx + ux * 14, ky = hy + uy * 14;   // 소맷부리 줄
+      cx.strokeStyle = SOFT + Math.min(1, al * 1.6) + ')'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(kx - uy * 9.5, ky + ux * 9.5); cx.lineTo(kx + uy * 9.5, ky - ux * 9.5); cx.stroke();
+      cx.globalAlpha = Math.min(1, al * 1.8); cx.fillStyle = '#efe6d4'; cx.strokeStyle = INK; cx.lineWidth = 1.6;
+      // 주먹(옆에서 본 쥔 손) — 손등 둥근 덩어리 + 앞쪽(왼쪽)에 말아 쥔 손가락 셋 + 위에 엄지
+      cx.beginPath(); cx.moveTo(hx + 7, hy - 9); cx.quadraticCurveTo(hx + 12, hy, hx + 7, hy + 10); cx.lineTo(hx - 5, hy + 10);
+      cx.quadraticCurveTo(hx - 11, hy + 9, hx - 11, hy + 3); cx.lineTo(hx - 11, hy - 4); cx.quadraticCurveTo(hx - 10, hy - 10, hx - 3, hy - 10); cx.closePath(); cx.fill(); cx.stroke();
+      [-4.5, 0, 4.5].forEach(function (d) { cx.beginPath(); cx.arc(hx - 9, hy + d + 1.5, 2.6, Math.PI * .5, Math.PI * 1.5); cx.stroke(); });   // 손가락 마디
+      cx.beginPath(); cx.moveTo(hx - 2, hy - 10); cx.quadraticCurveTo(hx - 10, hy - 9, hx - 9, hy - 3); cx.stroke();   // 엄지
       cx.restore();
+    }
+    function leash(hx, hy, tx, ty, al, lw, ax, ay) {   // 쥔 손 → 늘어진 줄 → 개 목 자리(목 고리는 뺌 — 12/19 "목을 감는 부분만 빼고")
+      cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(hx - 1, hy + 6); cx.quadraticCurveTo((hx + tx) / 2, Math.max(hy, ty) + 30, tx, ty); cx.stroke();
+      cx.restore();
+      hand(hx, hy, al, ax, ay);
     }
     function lineDog2(x, gy, ph, v, al) {   // 왼쪽을 보고 걷는 개(선)
       var k = v.k, L = 26 * v.long * k, T = 22 * v.tall * k, by = gy - T - 4 * k;
@@ -1297,8 +1313,9 @@
           cx.restore();
         }
       } else c = { cx: -60, cy: -30 };
-      leash(18, -118, c.cx, c.cy, al, 1.4 / sc);
       legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
+      var sw = sn > 0 ? 0 : Math.sin(dist / 26) * 5;   // 걸을 때 팔이 살짝 앞뒤로
+      leash(26 + sw, -138, c.cx, c.cy, al, 1.4 / sc, 10 - sw * .6, -96);   // 몸 옆에 내린 손(다리 앞)
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
@@ -1324,6 +1341,7 @@
       });
       cx.restore();
       cx.drawImage(I.front, X(bx[0]), Y(bx[1]), (bx[2] - bx[0]) * k, (bx[3] - bx[1]) * k);
+      hand(X(m.grip[0]) + 2, Y(m.grip[1]) + 4, al, 46, -70);   // 손잡이를 쥔 손
       if (o.pd && o.pd.length) { cx.fillStyle = INK; var px = X(m.dogs[0]); [-5, 5].forEach(function (d) { cx.beginPath(); cx.ellipse(px + d, rimY + 3, 4.5, 3, 0, Math.PI, 0); cx.fill(); }); }   // 앞발 둘이 테에 걸침
       cx.restore();
       [['wheel_s', m.axle_f, m.wr_f], ['wheel_b', m.axle_b, m.wr_b]].forEach(function (w) {   // 바퀴 — 걸은 거리만큼 굴러감(왼쪽으로 가니 반시계)
@@ -1425,7 +1443,7 @@
           cx.save(); cx.translate(fx, fy); cx.scale(fsc, fsc);
           cx.save(); cx.translate(52, -8); cx.scale(.85, .85); frontLegs(al * 1.4, o.fo); cx.restore();   // 견주는 개 뒤 조금 옆
           var fw = fr2.width / 2, fh = fr2.height / 2; cx.globalAlpha = Math.min(1, al / .6); cx.drawImage(fr2, -fw / 2, -fh, fw, fh);
-          leash(30, -215, 2, -fh * .36, al, 1.4 / fsc, true);   // 손은 화면 위 — 줄만 내려옴
+          leash(20, -120, 2, -fh * .36, al, 1.4 / fsc, -2, -90);   // 견주 오른손 = 화면 왼쪽(개 쪽)   // 견주 오른손(다리 옆)
           if (el > 2.6 && el < 4.6) {   // 마주 봄 — 콧김 두 줄이 깜빡(글자 없음)
             cx.globalAlpha = Math.min(1, (el - 2.6) * 3) * (el > 4.2 ? (4.6 - el) / .4 : 1) * (Math.sin((el - 2.6) * 10) > 0 ? 1 : .25);
             cx.strokeStyle = INK; cx.lineWidth = 1.6 / fsc; cx.lineCap = 'round';
