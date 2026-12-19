@@ -279,6 +279,8 @@
   body.short.out #dog { opacity: 0; transition: opacity 0s .9s; }
   body.short #dog { transition: opacity 0s; }
   body.short #walk { transition: opacity .9s ease-in-out; }
+  body.short #walk.pre { background-color: rgba(239,230,212,0); transition: none; }   /* 휙 전엔 오트밀 덮개 없이 색 풍경 그대로 */
+  body.short #walk:not(.pre) { transition: opacity .9s ease-in-out, background-color 1s ease-in-out; }
   body.short #walk .pins { grid-template-columns: repeat(2, 1fr); }
   body.short #walk .pins .nshort { display: none; }
   #walk .sx { display: none; text-align: left; }
@@ -1549,10 +1551,10 @@
       });
     }
     // 휙 — 우리 개 윤곽선이 꾹 웅크렸다 위로 쭉 늘어나며 튀어 나감 · 돌아올 땐 위에서 떨어져 납작 착지 → 통. 카메라는 가만히(12/19)
-    function dogSquash(sx, sy, dy, al) {   // 발(아래 가운데) 축으로 늘리고 줄임 · dy = 위로 옮긴 만큼
+    function dogSquash(sx, sy, dy, al, col) {   // 발(아래 가운데) 축으로 늘리고 줄임 · dy = 위로 옮긴 만큼 · col = 색 그림으로
       var g = api.dog; if (!g || !g.c || al <= 0) return;
       var w = g.r.width * sx, h = g.r.height * sy, x = g.r.left + (g.r.width - w) / 2, y = g.r.bottom - h - dy;
-      cx.save(); cx.globalAlpha = Math.min(1, al); cx.drawImage(g.c, x, y, w, h); cx.restore();
+      cx.save(); cx.globalAlpha = Math.min(1, al); cx.drawImage(col && g.col ? g.col : g.c, x, y, w, h); cx.restore();
     }
     function puffs(t, big) {   // 발밑 먼지 뭉게 — t 0~1
       var g = api.dog; if (!g || t <= 0 || t >= 1) return;
@@ -1616,10 +1618,11 @@
       var a = Math.min(1, el / 500);
       var say = DASH_SAY[dashPick % DASH_SAY.length], sk = el < 250 ? 0 : el < 400 ? (el - 250) / 150 : el < 1500 ? 1 : Math.max(0, 1 - (el - 1500) / 150);
       dogSay(say, el, sk); furTuft((el - 1550) / 1100);
-      if (el < 1300) { dogSquash(1, 1, 0, a); return; }
-      if (el < 1500) { var k = (el - 1300) / 200, e = Math.sin(k * Math.PI / 2); dogSquash(1 + .14 * e, 1 - .2 * e, 0, 1); return; }
+      var C = !!(api.dog && api.dog.col); if (C) a = 1;   // 색 그림이면 처음부터 그대로(풍경 속 우리 개 자리에서 바로)
+      if (el < 1300) { dogSquash(1, 1, 0, a, C); return; }
+      if (el < 1500) { var k = (el - 1300) / 200, e = Math.sin(k * Math.PI / 2); dogSquash(1 + .14 * e, 1 - .2 * e, 0, 1, C); return; }
       var t = (el - 1500) / 220;
-      if (t < 1) { var e2 = t * t; dogSquash(1.14 - .44 * Math.min(1, t * 2), .8 + 1 * Math.min(1, t * 2.5), e2 * (H + 200), 1 - t * .3); }
+      if (t < 1) { var e2 = t * t; dogSquash(1.14 - .44 * Math.min(1, t * 2), .8 + 1 * Math.min(1, t * 2.5), e2 * (H + 200), 1 - t * .3, C); }
       dustBurst((el - 1450) / 1500); zipLines((el - 1500) / 650);   // 12/19 "있던 자리에서 먼지가 좀 더 일어나게"
     }
     function dashIn(el) {   // 돌아올 때 — .7~.95초 위에서 떨어짐(늘어난 채) · 납작 착지 · 통 · 제자리
@@ -1825,6 +1828,13 @@
     if (SHORT) {   // 12/19 "뜬금없이 사라지면 어색" → 색이 빠짐: 풍경이 오트밀로 빠지고 우리 개만 윤곽선으로 남음 → 그 발밑에서 발자국이 걸어 나감
       var dr = dogEl.getBoundingClientRect();
       LW.dog = { c: lineDog(dr), r: dr };
+      if (DASH && !reduce) {   // 12/19 가르시아 "튀어 나갈 거면 튀어 나가고 나서 색이 변하는 게 맞지" — 색 있는 풍경에서 우리 개(색 그림)가 한마디·휙 → 먼지가 일 때 풍경이 오트밀로 빠짐
+        var cc = document.createElement('canvas'); cc.width = Math.round(dr.width * 2); cc.height = Math.round(dr.height * 2);
+        try { var cz = cc.getContext('2d'); cz.drawImage(dogImg, 0, 0, cc.width, cc.height);
+          cz.globalCompositeOperation = 'destination-out'; var gg = cz.createLinearGradient(0, cc.height * .8, 0, cc.height); gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(1, 'rgba(0,0,0,1)'); cz.fillStyle = gg; cz.fillRect(0, cc.height * .8, cc.width, cc.height * .2);   // 그림 아래 잘린 곳은 흐리게(늘어날 때 딱 잘려 보이지 않게)
+          LW.dog.col = cc; } catch (e) { /* 없음 */ }
+        walkEl.classList.add('pre'); setTimeout(function () { walkEl.classList.remove('pre'); }, 1650);
+      }
       walkEl.classList.add('on'); LW.go('intro');
       setTimeout(function () {
         walking.t0 = performance.now(); walkEl.classList.add('ready'); LW.go('walk');
