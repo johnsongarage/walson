@@ -1478,11 +1478,39 @@
       });
     }
     function dogLine(al) { var g = api.dog; if (!g || !g.c) return; cx.save(); cx.globalAlpha = al; cx.drawImage(g.c, g.r.left, g.r.top, g.r.width, g.r.height); cx.restore(); }
+    function dogZip(z, al) {   // 우리 개 윤곽선 — z 0 = 제자리 · 1 = 화면 위로 휙(작아지며, 빠를 땐 속도선) · 목줄 걸 자리(목) 돌려줌
+      var g = api.dog; if (!g || !g.c) return { x: W / 2, y: H * .5 };
+      var e = z * z, sc = 1 - .45 * e, w = g.r.width * sc, h = g.r.height * sc;
+      var x = g.r.left + (g.r.width - w) / 2 + (W / 2 - (g.r.left + g.r.width / 2)) * e, y = g.r.top + (-h - 30 - g.r.top) * e;
+      if (z < 1) {
+        cx.save(); cx.globalAlpha = al * (1 - e * .3); cx.drawImage(g.c, x, y, w, h);
+        if (z > .05 && z < .95) { cx.strokeStyle = SOFT + '.5)'; cx.lineWidth = 1.6; cx.lineCap = 'round'; [-.25, 0, .25].forEach(function (d) { var lx = x + w / 2 + d * w; cx.beginPath(); cx.moveTo(lx, y + h + 8); cx.lineTo(lx, y + h + 8 + 50 * (1 - Math.abs(z - .5) * 2)); cx.stroke(); }); }
+        cx.restore();
+      }
+      return { x: x + w * .5, y: y + h * .58 };
+    }
+    function myLeash(now, k, col) {   // 화면 아래 내 손(줄을 쥔 손 — 팔은 아래 판 뒤로) + 줄 — col 없으면 줄은 화면 위로(앞서 간 우리 개)
+      if (k <= 0) return;
+      var wb = walkEl.querySelector('.wbot'), base = H - 170;
+      if (walkEl.classList.contains('ready') && wb) { var r = wb.getBoundingClientRect(), r0 = walkEl.getBoundingClientRect(); base = Math.min(base, r.top - r0.top); }
+      var e = 1 - Math.pow(1 - k, 3), sw = Math.sin(now / 1100 * Math.PI) * 3;
+      var ex = Math.min(W - 40, W / 2 + 100) + sw, ey = base - 48 + (1 - e) * 220;   // 우리 개 오른쪽 아래 — 개를 가리지 않게
+      var tx = col ? col.x : W / 2 + 6 + Math.sin(now / 900) * 5, ty = col ? col.y : -20;
+      cx.save(); cx.strokeStyle = SOFT + '.9)'; cx.lineWidth = 1.8; cx.lineCap = 'round';
+      if (!col) { var g2 = cx.createLinearGradient(0, ey, 0, 0); g2.addColorStop(0, SOFT + '.9)'); g2.addColorStop(.8, SOFT + '.75)'); g2.addColorStop(1, SOFT + '0)'); cx.strokeStyle = g2; }
+      cx.beginPath(); cx.moveTo(ex, ey); cx.bezierCurveTo(ex - 4, ey - (ey - ty) * .35, tx + 24, ty + (ey - ty) * .45, tx, ty); cx.stroke(); cx.restore();
+      var m = HANDS.m && HANDS.m.front, im = HANDS.im.front;
+      if (m && im) {   // 정면 손 그림을 거꾸로 — 팔이 아래(나)에서 올라오고 줄이 위로
+        var hk = HAND_K * 1.7; cx.save(); cx.globalAlpha = Math.min(1, e * 1.2); cx.translate(ex, ey); cx.rotate(Math.PI); cx.drawImage(im, -m.ax * hk, -m.ay * hk, m.w * hk, m.h * hk); cx.restore();
+      }
+    }
     function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
       var top = H * .36, bot = H - 190, el = now - t0;
-      if (intro) {   // 색이 빠지는 동안 우리 개 윤곽선 → 그 발밑에서 발자국이 하나씩 쿵쿵 → 윤곽선은 옅어짐
-        var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = 1100;   // 발자국은 우리 개 옆 발치에서
-        dogLine(el < D ? Math.min(1, el / 500) : Math.max(0, 1 - (el - D) / 900));
+      if (intro) {   // 12/19 "내 손이 쥔 목줄로 이어 두기" — 색이 빠지며 우리 개 윤곽선 → 아래에서 내 손이 들어와 줄을 잡음 → 우리 개가 앞장서 휙 → 그 발치부터 발자국, 줄은 화면 위로 이어짐
+        var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = 1250;   // 발자국은 우리 개 옆 발치에서
+        var hin = Math.min(1, Math.max(0, (el - 350) / 550)), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
+        var col = dogZip(zip, el < 500 ? el / 500 : 1);
+        myLeash(now, hin, zip < 1 ? col : null);
         if (el < D) return;
         var n = Math.floor((el - D) / 260), i;
         for (i = 0; i <= Math.min(n, 7); i++) {
@@ -1499,8 +1527,9 @@
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
-        passBy(now);   // 지나가는 이웃은 발자국 위로
-    }
+      }
+      myLeash(now, 1, null);   // 내 손 — 줄은 앞서 간 우리 개에게(화면 위로)
+      passBy(now);   // 지나가는 이웃은 발자국 위로
     }
     // 12/19 "전봇대를 좀 더 확대해서 주둥이로 킁킁 대는 걸 잘 묘사 · 전봇대 주변이 풀이 있는 그림" — 밑동 가까이(위는 화면 밖), 둘레 풀
     var POLE = { x: .56, w: 46, base: .78 };
@@ -1589,8 +1618,11 @@
         var p = Math.min(1, (el - at) / 160), fade = el > 1500 ? Math.max(0, 1 - (el - 1500) / 500) : 1;
         paw(x, y, Math.PI + (i % 2 ? -.12 : .12), .9 * (1.35 - .35 * p), p * fade * .9, true);
       }
-      if (el > 900) dogLine(Math.min(1, (el - 900) / 500));
-      if (el > 1700 && !opt.fired) { opt.fired = 1; opt.done && opt.done(); }
+      // 줄을 따라 우리 개가 위에서 휙 돌아와 제자리에 → 내 손은 아래로 빠짐
+      var back = Math.min(1, Math.max(0, (el - 700) / 450)), hout = el > 1400 ? Math.max(0, 1 - (el - 1400) / 450) : Math.min(1, el / 300);
+      var col = back > 0 ? dogZip(1 - back, 1) : null;
+      myLeash(now, hout, col);
+      if (el > 1950 && !opt.fired) { opt.fired = 1; opt.done && opt.done(); }
     }
     function loop(now) {
       raf = 0; if (!mode) return;
