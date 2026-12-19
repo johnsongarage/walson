@@ -1337,7 +1337,7 @@
       } else c = { cx: -60, cy: -30 };
       legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
       var sw = 0;   // 손은 가만히(12/19 "움직이지 않게")
-      leash(26, -150, c.cx, c.cy, al, 1.4 / sc, 10, -96, 1, 'side');   // 몸 옆에 내린 손(다리 앞) · 앞으로 흔들 땐 흔든 손 그림
+      // 손·목줄은 그리지 않음(12/19 가르시아 "주인손과 목줄도 어색해") — 개는 견주 옆에서 같이 걸음
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
@@ -1363,7 +1363,7 @@
       });
       cx.restore();
       cx.drawImage(I.front, X(bx[0]), Y(bx[1]), (bx[2] - bx[0]) * k, (bx[3] - bx[1]) * k);
-      if (!handArt('push', X(m.grip[0]) + 4, Y(m.grip[1]) + 3, al, 1)) hand(X(m.grip[0]) + 2, Y(m.grip[1]) + 4, al, 46, -70);   // 손잡이를 쥔 손
+      // 손잡이를 쥔 손은 뺌(12/19 "주인손 어색해")
       if (o.pd && o.pd.length) { cx.fillStyle = INK; var px = X(m.dogs[0]); [-5, 5].forEach(function (d) { cx.beginPath(); cx.ellipse(px + d, rimY + 3, 4.5, 3, 0, Math.PI, 0); cx.fill(); }); }   // 앞발 둘이 테에 걸침
       cx.restore();
       [['wheel_s', m.axle_f, m.wr_f], ['wheel_b', m.axle_b, m.wr_b]].forEach(function (w) {   // 바퀴 — 걸은 거리만큼 굴러감(왼쪽으로 가니 반시계)
@@ -1410,8 +1410,8 @@
       cx.restore();
     }
     // 12/19 "한 팀만 오는 게 아니라 여러 팀도 · 개모차 위에 강아지들" — 줄(앞·뒤 길)마다 크기·높이가 다르고, 여러 팀이 겹쳐 지나감
-    var PASS_KINDS = ['rl', 'group', 'front', 'pram', 'cross', 'lr', 'down'], passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross)/) || [])[1], passI = 0;
-    var LANES = [{ dy: 0, sc: 1, al: .55 }, { dy: -78, sc: .7, al: .36 }];   // 0 앞 길 · 1 뒤 길(멀어서 작고 옅게)
+    var PASS_KINDS = ['rl', 'group', 'pram', 'cross', 'lr']   /* 12/19 가르시아 "화면 앞으로 다가와서 줌되니까 어색 · 뒷배경에서 작게" — 정면(front)·다가옴(down) 뺌, 주소 ?pass=로만 */, passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross)/) || [])[1], passI = 0;
+    var LANES = [{ dy: 0, sc: .42, al: .34 }, { dy: -46, sc: .3, al: .24 }];   // 0 앞 길 · 1 뒤 길 — 둘 다 뒷배경(12/19 "뒷배경에서 작게")
     function pickFront() { return FRONT_DOGS[Math.floor(Math.random() * FRONT_DOGS.length)]; }
     function pickDogs(n) { var a = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }); return a.slice(0, n); }
     function spawn(kind, now) {
@@ -1429,6 +1429,7 @@
       var sk = r() < .5;   // 차림 — 번갈아 섞이게
       passers.slice(n0).forEach(function (o) { o.ow = (sk = !sk) ? 'skirt' : 'jeans'; });
     }
+    var PASS_STOP = false;
     function passBy(now) {
       if (reduce) return;
       if (!passNext) passNext = now + (passForce ? 1500 : 3500);
@@ -1436,7 +1437,7 @@
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
         passNext = now + (passForce ? 9000 : 13000 + Math.random() * 10000);
       }
-      var gy = H - 172;
+      var gy = H * .56;   // 뒷배경 땅(발자국 줄 뒤) — 예전 H - 172(화면 앞)
       passers.sort(function (a, b) { return (b.lane || 0) - (a.lane || 0); });   // 뒤 길 먼저
       passers = passers.filter(function (o) {
         var el = (now - o.t) / 1000, k = o.kind, p, al;
@@ -1444,7 +1445,7 @@
         if (k === 'rl' || k === 'lr' || k === 'pram') {   // 옆으로 지나감
           var ln = LANES[o.lane || 0], fl = k === 'pram' ? !!o.flip : k === 'lr', span = 260 * ln.sc;
           var ds = el * o.v, sn = 0;
-          if (o.stop) {   // 12/19 "걷다가 잠깐 멈추는 연출" — 화면 가운데쯤에서 멈춰 개가 킁킁 → 다시 걸음
+          if (o.stop && PASS_STOP) {   // 12/19 "걷다가 잠깐 멈추는 연출" — 같은 날 "멈추니까 어색해"로 끔(PASS_STOP) — 화면 가운데쯤에서 멈춰 개가 킁킁 → 다시 걸음
             var ts = ((W * (1 - o.stop) + span) / ln.sc) / o.v, P = 3, e3 = el - ts;
             if (e3 > 0) { ds = o.v * ts + o.v * Math.max(0, e3 - P); if (e3 < P) sn = Math.min(1, e3 / .4) * Math.min(1, (P - e3) / .4); }
           }
@@ -1509,8 +1510,8 @@
       if (intro) {   // 12/19 "내 손이 쥔 목줄로 이어 두기" — 색이 빠지며 우리 개 윤곽선 → 아래에서 내 손이 들어와 줄을 잡음 → 우리 개가 앞장서 휙 → 그 발치부터 발자국, 줄은 화면 위로 이어짐
         var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = 1250;   // 발자국은 우리 개 옆 발치에서
         var hin = Math.min(1, Math.max(0, (el - 350) / 550)) * (el > 2200 ? Math.max(0, 1 - (el - 2200) / 600) : 1), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
-        var col = dogZip(zip, el < 500 ? el / 500 : 1);
-        myLeash(now, hin, zip < 1 ? col : null);
+        // 12/19 가르시아 "처음에 강아지가 위로 올라가는 연출은 빼자 · 주인손과 목줄도 어색해" — 우리 개 윤곽선은 제자리에서 옅어지기만, 손·줄 없음
+        dogLine(Math.min(1, el / 500) * (1 - zip));
         if (el < D) return;
         var n = Math.floor((el - D) / 260), i;
         for (i = 0; i <= Math.min(n, 7); i++) {
@@ -1520,6 +1521,7 @@
         }
         return;
       }
+      passBy(now);   // 지나가는 이웃은 뒷배경 — 발자국 아래에 먼저 그림
       var off = reduce ? 0 : (el / 1100) % 2 * STEP;   // 한 걸음 1.1초 — 천천히 뚜벅뚜벅
       var ph = Math.floor((reduce ? 0 : el / 1100) / 2);
       for (var j = -1; j < 9; j++) {
@@ -1528,8 +1530,7 @@
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
       }
-      // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자") — 나갈 때·돌아올 때만
-      passBy(now);   // 지나가는 이웃은 발자국 위로
+      // 산책 중엔 내 손·줄을 그리지 않음(12/19 가르시아 "이 부분은 빼자")
     }
     // 12/19 "전봇대를 좀 더 확대해서 주둥이로 킁킁 대는 걸 잘 묘사 · 전봇대 주변이 풀이 있는 그림" — 밑동 가까이(위는 화면 밖), 둘레 풀
     var POLE = { x: .56, w: 46, base: .78 };
@@ -1620,8 +1621,7 @@
       }
       // 줄을 따라 우리 개가 위에서 휙 돌아와 제자리에 → 내 손은 아래로 빠짐
       var back = Math.min(1, Math.max(0, (el - 700) / 450)), hout = el > 1400 ? Math.max(0, 1 - (el - 1400) / 450) : Math.min(1, el / 300);
-      var col = back > 0 ? dogZip(1 - back, 1) : null;
-      myLeash(now, hout, col);
+      if (back > 0) dogLine(back);   // 제자리에서 윤곽선이 다시 나타남(위에서 휙 내려오지 않음 · 손·줄 없음 — 12/19)
       if (el > 1950 && !opt.fired) { opt.fired = 1; opt.done && opt.done(); }
     }
     function loop(now) {
