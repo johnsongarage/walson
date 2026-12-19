@@ -15,7 +15,7 @@ rgb = np.where(mag[..., None] > .05, ink * mag[..., None] + a * (1 - mag[..., No
 rgb = np.where(mag[..., None] > .05, (a - np.array([255, 0, 255]) * mag[..., None]) / np.maximum(1 - mag[..., None], .05), a)
 rgb = np.clip(rgb, 0, 255)
 out = np.dstack([rgb, alpha * 255]).astype(np.uint8)
-for name, x0, x1 in (('nose', 0, W // 2), ('paw', W // 2, int(W * .92))):
+for name, x0, x1 in (('nose', 0, W // 2), ('paw', W // 2, int(W * .92)), ('flop', 0, int(W * .9))):   # flop = sian-ref/walk-trail/flop.webp 한 마리 판(12/19 드러눕기)
     if ONLY and name not in ONLY: continue
     part = out[int(H * .2):int(H * .8), x0:x1]
     ys, xs = np.where(part[..., 3] > 40)
