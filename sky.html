@@ -1263,7 +1263,8 @@ function start3d(renderer) {
   const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 800);
   // 들어올 때 카메라(11/30 가르시아 화면 "들어오면 이정도의 카메라 위치가 적당할것같다"): 이번 달 별자리(26° 높이)를 가운데가 아니라
   // 화면 위쪽에 두고 13° 높이를 본다 — 별자리 이름표와 산 능선이 아래 흐린 판 위로 보인다. 그 달로 날아갈 때도 같은 틀(DROP)
-  const DROP = THREE.MathUtils.degToRad(13), EL0 = THREE.MathUtils.degToRad(26) - DROP;
+  // 12/20 가르시아 "별자리에선 저 정도 위치로 줌인되는 게 기본": 처음 넓이는 Z0배(별자리가 화면을 채우고 사진 별이 흐리게 비침), 틀도 그 넓이에 맞춰 6° 아래
+  const Z0 = 0.6, DROP = THREE.MathUtils.degToRad(6), EL0 = THREE.MathUtils.degToRad(26) - DROP;
   camera.position.set(0, -Math.sin(EL0) * 0.01, Math.cos(EL0) * 0.01);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0, 0);
@@ -1771,7 +1772,7 @@ function start3d(renderer) {
   // 그 별자리를 정가운데가 아니라 들어올 때와 같은 틀로(DROP), 확대해 있었으면 날아가며 처음 넓이로
   function flyTo(i, cb) {
     const g = groups[i]; if (!g) { if (cb) cb(); return; }
-    flyDir(g.position.clone().normalize(), DROP, 1, cb);
+    flyDir(g.position.clone().normalize(), DROP, Z0, cb);
   }
   // 그 산책의 별에 금빛 고리 + 별자리 선 반짝 — 그날 첫 산책이 켠 뼈대 점들, 아니면 그 산책의 별가루(날짜·분으로 맞춤)
   const rings = [];
@@ -1833,7 +1834,7 @@ function start3d(renderer) {
   function unfocusStar() {
     if (fx && !REDUCE) fx.end = performance.now(); else clearFx();   // 점으로 오므라든 뒤 치운다(loop)
     controls.enabled = true;
-    flyDir(camera.position.clone().negate().normalize(), 0, 1, null, 800);   // 고개는 그대로, 넓이만 처음으로
+    flyDir(camera.position.clone().negate().normalize(), 0, Z0, null, 800);   // 고개는 그대로, 넓이만 처음으로(Z0)
   }
   // 쉬는 중인지 — 보는 것(고른 별 줄·별 카드·행성 창·올라온 판·2D)이 없고 날아가는 중도 아닐 때
   function calm() { return view === '3d' && !fly && !focus && $('pick').hidden && !$('dock').classList.contains('tall') && !document.querySelector('.wsc-back, .nx-pl'); }
@@ -1909,7 +1910,7 @@ function start3d(renderer) {
       });
     });
   }
-  let base = 60, zoom = 1;
+  let base = 60, zoom = Z0;
   const ZMIN = 0.28, R8 = THREE.MathUtils.degToRad(8.5), R60 = THREE.MathUtils.degToRad(60), ray = new THREE.Vector3();
   function applyZoom() {
     camera.fov = base * zoom; camera.updateProjectionMatrix();
