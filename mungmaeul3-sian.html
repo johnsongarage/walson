@@ -1176,7 +1176,7 @@
   var LW = (function () {
     var cv = document.getElementById('lwc'), cx = cv.getContext('2d'), W = 0, H = 0, mode = '', t0 = 0, opt = {}, raf = 0;
     var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
-    function size() { var r = walkEl.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+    function size() { var r = walkEl.getBoundingClientRect(), d = Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
     function paw(x, y, a, k, al, fill) {   // 발자국 하나(선)
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
       cx.strokeStyle = INK; cx.fillStyle = SOFT + '.12)'; cx.lineWidth = 1.8 / k; cx.lineJoin = 'round';
@@ -1785,6 +1785,14 @@
         var lum = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11, edge = A(x - 2, y) < 120 || A(x + 2, y) < 120 || A(x, y - 2) < 120 || A(x, y + 2) < 120;
         var mask = fadeBottom ? Math.min(1, Math.max(0, (h * .97 - y) / (h * .25))) : 1;   // 그림 아래(잘린 곳)는 흐리게
         if (edge || lum < 92) { b[i] = 58; b[i + 1] = 42; b[i + 2] = 28; b[i + 3] = 255 * mask * (edge ? 1 : Math.min(1, (92 - lum) / 40 + .35)); }
+      }
+      // 12/19 가르시아 "화면을 축소해서 보니 선이 깨져 보여 — 뭉개서 자연스럽게 · 강아지가 특히": 딱 끊긴 가장자리를 3×3 평균으로 한 번 번지게 + 살짝 굵게(작게 줄여도 점점이 갈라지지 않음)
+      var AL = new Float32Array(w * h); for (i = 0; i < w * h; i++) AL[i] = b[i * 4 + 3];
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var sum = 0, n = 0;
+        for (var yy = y - 1; yy <= y + 1; yy++) for (var xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) { sum += AL[yy * w + xx]; n++; }
+        var av = sum / n, aa = Math.min(255, Math.max(AL[y * w + x] * .7, av * 1.35));
+        i = (y * w + x) * 4; if (aa > 0) { b[i] = 58; b[i + 1] = 42; b[i + 2] = 28; } b[i + 3] = aa;
       }
       z.putImageData(o, 0, 0);
     } catch (e) { /* 못 그리면 빈 그림 */ }
