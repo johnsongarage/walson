@@ -1183,6 +1183,121 @@
       cx.restore();
     }
     var STEP = 46, LANE = 15;
+    // ── 지나가는 이웃(12/19 가르시아 "강아지랑 산책 중인 다른 사람들을 산책 모드에 — 선으로" → "나만 산책 중인 게 아니라는 느낌") ──
+    // 개 눈높이 — 사람은 무릎 아래 다리·리드줄만, 개는 온몸. 아주 가끔·한 팀씩·옅게, 글자·숫자 없음(지금 걷는 진짜 사람인 척 안 함 — 분위기 연출)
+    var PASS_DOGS = [['dachs', 54], ['golden', 74], ['shiba', 62], ['pom', 50]], PD = {};   // 견종 · 화면 키
+    PASS_DOGS.forEach(function (d) {
+      PD[d[0]] = { h: d[1], f: [] };
+      var fi = new Image(); fi.onload = function () { var hh = d[1] * 1.25, w = hh * fi.naturalWidth / fi.naturalHeight; PD[d[0]].front = lineDog({ width: w, height: hh }, fi, false); }; fi.src = srcOf(d[0]);   // 정면(앉은 그림)
+      for (var j = 0; j < 6; j++) (function (j) { var im = new Image(); im.onload = function () { var w = d[1] * im.naturalWidth / im.naturalHeight; PD[d[0]].f[j] = lineDog({ width: w, height: d[1] }, im, false); }; im.src = 'icons/soft/' + d[0] + '/walk6/' + j + '.webp'; })(j);
+    });
+    var passers = [], passNext = 0, PASS = [
+      { k: 1, long: 1.5, tall: .8, ear: 'drop', tail: 'up', pants: 1 },     // 닥스 같은 긴 개
+      { k: 1.2, long: 1, tall: 1, ear: 'prick', tail: 'curl', pants: 0 },   // 보통 개
+      { k: 1.5, long: 1.15, tall: 1.15, ear: 'drop', tail: 'down', pants: 1 } // 큰 개
+    ];
+    function legs(x, gy, ph, al) {   // 무릎 아래 사람 다리 두 개(바지 윤곽) + 신발(채움) — 위는 바탕색으로 옅어짐
+      cx.save(); cx.globalAlpha = al / .55 * .85; cx.lineCap = 'butt'; cx.lineJoin = 'round';
+      [Math.PI, 0].forEach(function (o) {   // 뒷다리 먼저
+        var a = Math.sin(ph + o), kx = x + a * 16, ky = gy - 70, ax = x + a * 30, ay = gy - 12, lift = Math.max(0, -Math.cos(ph + o)) * 8;
+        ay -= lift;
+        cx.strokeStyle = INK; cx.lineWidth = 22; cx.beginPath(); cx.moveTo(x, gy - 150); cx.lineTo(kx, ky); cx.lineTo(ax, ay); cx.stroke();
+        cx.strokeStyle = '#efe6d4'; cx.lineWidth = 18.6; cx.stroke();
+        cx.fillStyle = INK; cx.beginPath(); cx.moveTo(ax + 10, ay - 4); cx.lineTo(ax - 22, ay - 2); cx.quadraticCurveTo(ax - 27, ay + 7, ax - 18, ay + 9); cx.lineTo(ax + 11, ay + 9); cx.closePath(); cx.fill();
+      });
+      cx.restore();
+      var g = cx.createLinearGradient(0, gy - 152, 0, gy - 92); g.addColorStop(0, 'rgba(239,230,212,1)'); g.addColorStop(1, 'rgba(239,230,212,0)');
+      cx.fillStyle = g; cx.fillRect(x - 70, gy - 154, 140, 64);
+    }
+    function lineDog2(x, gy, ph, v, al) {   // 왼쪽을 보고 걷는 개(선)
+      var k = v.k, L = 26 * v.long * k, T = 22 * v.tall * k, by = gy - T - 4 * k;
+      cx.save(); cx.strokeStyle = SOFT + al + ')'; cx.fillStyle = SOFT + al + ')'; cx.lineWidth = 1.8; cx.lineCap = 'round'; cx.lineJoin = 'round';
+      // 다리 넷(종종걸음)
+      [[-L * .8, 0], [-L * .55, Math.PI], [L * .55, Math.PI], [L * .8, 0]].forEach(function (lg) { var s2 = Math.sin(ph * 1.6 + lg[1]) * 6 * k; cx.beginPath(); cx.moveTo(x + lg[0], by + 6 * k); cx.lineTo(x + lg[0] + s2, gy); cx.stroke(); });
+      // 몸
+      cx.beginPath(); cx.moveTo(x - L, by - 2 * k); cx.quadraticCurveTo(x, by - 9 * k, x + L, by - 3 * k); cx.quadraticCurveTo(x + L + 6 * k, by + 5 * k, x + L - 2 * k, by + 8 * k); cx.lineTo(x - L + 2 * k, by + 8 * k); cx.quadraticCurveTo(x - L - 6 * k, by + 4 * k, x - L, by - 2 * k); cx.stroke();
+      // 머리·주둥이·코
+      var hx = x - L - 6 * k, hy = by - 12 * k;
+      cx.beginPath(); cx.arc(hx, hy, 8 * k, Math.PI * .25, Math.PI * 1.9); cx.stroke();
+      cx.beginPath(); cx.moveTo(hx - 6 * k, hy - 2 * k); cx.lineTo(hx - 15 * k, hy + 1 * k); cx.lineTo(hx - 13 * k, hy + 5 * k); cx.lineTo(hx - 4 * k, hy + 6 * k); cx.stroke();
+      cx.beginPath(); cx.arc(hx - 15 * k, hy + 1.5 * k, 2 * k, 0, 7); cx.fill();
+      cx.beginPath(); cx.arc(hx - 3 * k, hy - 3 * k, 1.2 * k, 0, 7); cx.fill();   // 눈
+      if (v.ear === 'drop') { cx.beginPath(); cx.moveTo(hx + 1 * k, hy - 7 * k); cx.quadraticCurveTo(hx + 9 * k, hy - 2 * k, hx + 5 * k, hy + 9 * k); cx.stroke(); }
+      else { cx.beginPath(); cx.moveTo(hx - 1 * k, hy - 7 * k); cx.lineTo(hx + 3 * k, hy - 16 * k); cx.lineTo(hx + 6 * k, hy - 6 * k); cx.stroke(); }
+      // 꼬리(살랑)
+      var tw = Math.sin(ph * 2) * 4 * k; cx.beginPath(); cx.moveTo(x + L, by - 2 * k);
+      if (v.tail === 'curl') cx.quadraticCurveTo(x + L + 12 * k, by - 16 * k + tw, x + L + 2 * k, by - 14 * k);
+      else if (v.tail === 'up') cx.quadraticCurveTo(x + L + 10 * k, by - 10 * k, x + L + 14 * k + tw, by - 18 * k);
+      else cx.quadraticCurveTo(x + L + 12 * k, by + 2 * k, x + L + 14 * k + tw, by + 10 * k);
+      cx.stroke();
+      cx.restore();
+      return { cx: hx + 6 * k, cy: hy + 6 * k };   // 목줄 자리
+    }
+    function frontLegs(al) {   // 정면 다리 두 개(바지 윤곽) + 신발 앞코 — 땅(0) 기준
+      cx.save(); cx.globalAlpha = al; cx.lineCap = 'butt';
+      [-15, 15].forEach(function (d) {
+        cx.strokeStyle = INK; cx.lineWidth = 24; cx.beginPath(); cx.moveTo(d * .8, -160); cx.lineTo(d, -14); cx.stroke();
+        cx.strokeStyle = '#efe6d4'; cx.lineWidth = 20.6; cx.stroke();
+        cx.fillStyle = INK; cx.beginPath(); cx.ellipse(d, -6, 15, 8, 0, 0, 7); cx.fill();
+      });
+      cx.restore();
+      var g = cx.createLinearGradient(0, -162, 0, -100); g.addColorStop(0, 'rgba(239,230,212,1)'); g.addColorStop(1, 'rgba(239,230,212,0)');
+      cx.fillStyle = g; cx.fillRect(-60, -164, 120, 66);
+    }
+    function sideGroup(x, gy, el, sc, flip, al, b) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로
+      cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
+      var d = PD[b], fr = d && d.f[Math.floor(el / .11) % 6], c;
+      if (fr) {
+        var dw = fr.width / 2, dh = fr.height / 2, dx = -40 - dw;
+        cx.save(); cx.globalAlpha = al / .55 * .9; cx.translate(dx + dw, -dh + 2); cx.scale(-1, 1); cx.drawImage(fr, 0, 0, dw, dh); cx.restore();
+        c = { cx: dx + dw * .3, cy: -dh * .62 };
+      } else c = { cx: -60, cy: -30 };
+      cx.strokeStyle = SOFT + al + ')'; cx.lineWidth = 1.4 / sc; cx.beginPath(); cx.moveTo(22, -150); cx.quadraticCurveTo(-10, -40, c.cx, c.cy); cx.stroke();
+      legs(34, 0, el * 5.7, al);
+      cx.restore();
+    }
+    var PASS_KINDS = ['rl', 'lr', 'down', 'front'], passForce = (location.search.match(/[?&]pass=(rl|lr|down|front)/) || [])[1], passI = 0;
+    function passBy(now) {
+      if (reduce) return;
+      if (!passNext) passNext = now + (passForce ? 1500 : 3500);
+      if (now > passNext && !passers.length) {
+        var kind = passForce || PASS_KINDS[passI++ % PASS_KINDS.length];   // 시안은 차례대로 — 넷을 다 보게
+        passers.push({ t: now, kind: kind, b: PASS_DOGS[Math.floor(Math.random() * PASS_DOGS.length)][0] });
+        passNext = now + (passForce ? 9000 : 15000 + Math.random() * 12000);
+      }
+      var gy = H - 172;
+      passers = passers.filter(function (o) {
+        var el = (now - o.t) / 1000, k = o.kind, p, al;
+        if (k === 'rl' || k === 'lr') {   // 옆으로 지나감
+          var x = k === 'rl' ? W + 120 - el * 34 : -120 + el * 34;
+          if (x < -220 || x > W + 220) return false;
+          al = Math.min(.55, el * .4);
+          sideGroup(x, gy, el, 1, k === 'lr', al, o.b);
+        } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
+          p = el / 10; if (p > 1) return false;
+          var e = p * p * (3 - 2 * p), sx = W * .78 + (W * .12 - W * .78) * e, sy = H * .44 + (gy - H * .44) * e, sc = .4 + .75 * e;
+          al = Math.min(.55, el * .35) * (p > .85 ? (1 - p) / .15 : 1);
+          sideGroup(sx, sy, el, sc, false, al, o.b);
+        } else {   // 정면 — 다가와 우리 개 눈높이에서 마주 봄(킁) → 옆으로 비켜 감
+          var dd = PD[o.b], fr2 = dd && dd.front; if (!fr2) return el < 1;
+          var T = 7; if (el > T) return false;
+          var ap = Math.min(1, el / 2.4), e2 = ap * ap * (3 - 2 * ap), lv = Math.max(0, (el - 4.8) / 2.2);
+          var fsc = .5 + 1.35 * e2 + lv * .2, fx = W / 2 + 10 + lv * lv * W * .6, fy = H * .48 + (gy + 24 - H * .48) * e2;
+          al = Math.min(.6, el * .35) * (1 - lv); cx.save(); cx.fillStyle = 'rgba(239,230,212,' + (.85 * Math.min(1, el * .5) * (1 - lv)) + ')'; cx.beginPath(); cx.ellipse(W / 2 + 10, gy - 40, W * .42, 120, 0, 0, 7); cx.fill(); cx.restore();   // 정면 컷 — 뒤 발자국을 살짝 가림
+          cx.save(); cx.translate(fx, fy); cx.scale(fsc, fsc);
+          cx.save(); cx.translate(52, -8); cx.scale(.85, .85); frontLegs(al * 1.4); cx.restore();   // 견주는 개 뒤 조금 옆
+          var fw = fr2.width / 2, fh = fr2.height / 2; cx.globalAlpha = Math.min(1, al / .6); cx.drawImage(fr2, -fw / 2, -fh, fw, fh);
+          cx.strokeStyle = SOFT + al + ')'; cx.lineWidth = 1.4 / fsc; cx.beginPath(); cx.moveTo(40, -160); cx.quadraticCurveTo(24, -fh * .5, 4, -fh * .52); cx.stroke();
+          if (el > 2.6 && el < 4.6) {   // 마주 봄 — 콧김 두 줄이 깜빡(글자 없음)
+            cx.globalAlpha = Math.min(1, (el - 2.6) * 3) * (el > 4.2 ? (4.6 - el) / .4 : 1) * (Math.sin((el - 2.6) * 10) > 0 ? 1 : .25);
+            cx.strokeStyle = INK; cx.lineWidth = 1.6 / fsc; cx.lineCap = 'round';
+            [[-1, 1], [1, 1]].forEach(function (q) { var nx2 = q[0] * fw * .1, ny2 = -fh * .42; cx.beginPath(); cx.moveTo(nx2 + q[0] * 6, ny2 + 4); cx.lineTo(nx2 + q[0] * 14, ny2 + 10); cx.stroke(); });
+          }
+          cx.restore();
+        }
+        return true;
+      });
+    }
     function dogLine(al) { var g = api.dog; if (!g || !g.c) return; cx.save(); cx.globalAlpha = al; cx.drawImage(g.c, g.r.left, g.r.top, g.r.width, g.r.height); cx.restore(); }
     function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
       var top = H * .36, bot = H - 190, el = now - t0;
@@ -1205,7 +1320,8 @@
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
-      }
+        passBy(now);   // 지나가는 이웃은 발자국 위로
+    }
     }
     var POLE = { x: .5, top: .2, base: .74 };
     function pole(p) {   // 선으로 그린 전봇대 — p = 그려지는 정도(0~1)
@@ -1287,17 +1403,17 @@
       stop: function () { mode = ''; } };
     return api;
   })();
-  function lineDog(r) {   // 우리 개 그림 → 그 그림의 테두리·진한 선만 갈색으로(선 세계의 우리 개)
+  function lineDog(r, src, fadeBottom) {   // 우리 개 그림 → 그 그림의 테두리·진한 선만 갈색으로(선 세계의 우리 개)
     var w = Math.round(r.width * 2), h = Math.round(r.height * 2), c = document.createElement('canvas'), z = c.getContext('2d');
-    c.width = w; c.height = h;
+    c.width = w; c.height = h; src = src || dogImg; if (fadeBottom == null) fadeBottom = true;
     try {
-      z.drawImage(dogImg, 0, 0, w, h);
+      z.drawImage(src, 0, 0, w, h);
       var d = z.getImageData(0, 0, w, h), a = d.data, o = z.createImageData(w, h), b = o.data, x, y, i;
       function A(xx, yy) { return xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : a[(yy * w + xx) * 4 + 3]; }
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
         i = (y * w + x) * 4; if (a[i + 3] < 120) continue;
         var lum = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11, edge = A(x - 2, y) < 120 || A(x + 2, y) < 120 || A(x, y - 2) < 120 || A(x, y + 2) < 120;
-        var mask = Math.min(1, Math.max(0, (h * .97 - y) / (h * .25)));   // 그림 아래(잘린 곳)는 흐리게
+        var mask = fadeBottom ? Math.min(1, Math.max(0, (h * .97 - y) / (h * .25))) : 1;   // 그림 아래(잘린 곳)는 흐리게
         if (edge || lum < 92) { b[i] = 58; b[i + 1] = 42; b[i + 2] = 28; b[i + 3] = 255 * mask * (edge ? 1 : Math.min(1, (92 - lum) / 40 + .35)); }
       }
       z.putImageData(o, 0, 0);
