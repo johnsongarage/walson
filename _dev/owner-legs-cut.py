@@ -1,6 +1,6 @@
 # 견주 다리 걷기 영상 → 선 세상 다리 컷(12/19 가르시아가 준 청바지 걷기 영상)
 # python3 _dev/owner-legs-cut.py sian-ref/owner-legs/jeans.mp4 jeans [첫 프레임=24] [프레임 수=25]
-# python3 _dev/owner-legs-cut.py sian-ref/owner-legs/skirt.mp4 skirt 19 30 --line --top 40 --hk 1.5   (한 걸음 = 30컷 — 디딘 발 위치로 찾음, 21은 이음매가 튐)
+# python3 _dev/owner-legs-cut.py sian-ref/owner-legs/skirt.mp4 skirt 163 31 --line --top 40 --hk 1.5   (12/19 — 다리 모양이 처음과 거의 같아지는 구간을 골라 이음매가 안 튐: 194번 컷 ≈ 163번)
 #   --line: 이미 선 그림인 영상(치마) — 선을 벽으로 안쪽을 채움 · --top: 위에서 자를 줄(셔츠 빼기) · --hk: 그릴 키 배율(허리부터 보이는 차림은 크게)
 # 영상: 왼쪽으로 제자리 걷기 · 크림 바탕. 한 걸음 주기를 잘라 바탕을 빼고 윤곽 + 진한 선만 짙은 갈색으로,
 # 다리 안은 오트밀로 채워(뒤를 가림) 위쪽은 옅어지게 → icons/line/owner/<이름>/0..N-1.webp + meta.json
