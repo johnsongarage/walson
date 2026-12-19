@@ -251,6 +251,34 @@
   body.out #panel, body.out #tag, body.out #dots, body.out #hand { opacity: 0; pointer-events: none; }
   body.out #panel { transform: translateY(30px); }
   #panel { cursor: pointer; }
+  /* 압축 흐름(?flow=short) */
+  body.short #walk .pins { grid-template-columns: repeat(2, 1fr); }
+  body.short #walk .pins .nshort { display: none; }
+  #walk .sx { display: none; text-align: left; }
+  body.short #walk .sx { display: block; }
+  #walk .ch button.sel { background: #2c2018; color: #fff6e2; }
+  body.short #walk .ch button.full:not(.sel) { background: #fff; color: #2c2018; }
+  #walk .q2 { margin: 12px 0 6px; font-size: 14px; font-weight: 800; color: #6a5a46; }
+  #walk .ch2 { display: flex; gap: 6px; flex-wrap: wrap; }
+  #walk .ch2 button { flex: 1; min-height: 42px; border: 0; border-radius: 12px; background: #fff; color: #2c2018; box-shadow: 0 0 0 1.5px rgba(44,32,24,.18); font: inherit; font-size: 14px; font-weight: 700; }
+  #walk .ch2 button.sel { background: #2c2018; color: #fff6e2; }
+  #walk .rw { display: flex; gap: 8px; margin-top: 12px; }
+  #walk .ph2, #walk .more { flex: 1; min-height: 44px; border-radius: 12px; border: 1.5px dashed rgba(44,32,24,.35); background: rgba(255,255,255,.6); color: #2c2018; font: inherit; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #walk .ph2.got { border-style: solid; background: #fff3c4; }
+  #walk .morebox { display: none; margin-top: 10px; }
+  #walk .morebox.on { display: block; }
+  #walk .morebox input { box-sizing: border-box; margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 1.5px solid rgba(44,32,24,.2); padding: 0 12px; font: inherit; font-size: 15px; background: #fff; }
+  #walk .done2 { margin-top: 12px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #2c2018; color: #fff6e2; font: inherit; font-size: 16px; font-weight: 800; }
+  #walk .done2:disabled { opacity: .35; }
+  /* 판 맨 위 — 우리 개 한마디 + 받은 것 칩 */
+  #recap { display: none; position: relative; margin: 10px 4px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,253,246,.92); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  body.short #board.after #recap { display: block; }
+  body.short #board.after #note2 { display: none; }
+  #recap .say { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 800; color: #2c2018; }
+  #recap .say img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; background: #fff3d9; flex: none; }
+  #recap .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  #recap .chips span, #recap .chips a { padding: 5px 10px; border-radius: 99px; background: #f3e8cf; color: #2c2018; font-size: 13px; font-weight: 800; text-decoration: none; }
+  #recap .chips a { background: #33427a; color: #fff; cursor: pointer; }
   #bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 5px; z-index: 10; align-items: center; font-size: 13px; }
   #bar a, #bar button, #bar select { min-height: 32px; padding: 0 8px; white-space: nowrap; border-radius: 10px; border: 0; background: rgba(255,255,255,.75); color: #2c2018; font: inherit; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; }
   #bar .sp { flex: 1; }
@@ -342,6 +370,7 @@
   <div id="board" role="dialog" aria-label="전봇대 방명록">
     <i class="nail l"></i><i class="nail r"></i>
     <div class="ttl"><span id="ttlT">전봇대</span><small id="gbSub">오늘 다녀간 친구들</small></div>
+    <div id="recap"></div>
     <div class="paper" id="gbList"></div>
     <div class="foot" id="note2"></div>
     <button id="eye">개 눈으로 다시 보기 ›</button>
@@ -352,9 +381,15 @@
     <div class="wtop"><span class="lv"><i></i>산책 중</span><span class="t" id="walkT">0분</span><span class="wst" id="wst"><svg viewBox="-24 -24 48 48"><defs><clipPath id="wfc"><rect id="wfr" x="-24" y="15" width="48" height="0"/></clipPath></defs><path d="M0,-15 L4.4,-5.4 L14.8,-4.6 L6.9,2.4 L9.3,12.6 L0,7.3 L-9.3,12.6 L-6.9,2.4 L-14.8,-4.6 L-4.4,-5.4Z" fill="none" stroke="#b3a48f" stroke-width="2" stroke-linejoin="round"/><path d="M0,-15 L4.4,-5.4 L14.8,-4.6 L6.9,2.4 L9.3,12.6 L0,7.3 L-9.3,12.6 L-6.9,2.4 L-14.8,-4.6 L-4.4,-5.4Z" fill="#f2b52f" stroke="#d99a1a" stroke-width="2" stroke-linejoin="round" clip-path="url(#wfc)"/></svg></span></div>
     <div class="wnote" id="wnote"></div>
     <div class="wbot">
-      <div class="pins" id="wpins"><button data-k="응가">응가</button><button data-k="소변">소변</button><button data-k="친구">친구</button></div>
+      <div class="pins" id="wpins"><button data-k="응가" class="nshort">응가</button><button data-k="소변">소변</button><button data-k="친구">친구</button></div>
       <button class="wend" id="wend">끝내기</button>
-      <div class="wq"><div class="q">오늘 산책 어땠어요?</div><div class="ch" id="walkQ"><button data-m="short">아쉬워요</button><button data-m="ok">적당히</button><button data-m="full" class="full">실컷 킁킁</button></div></div>
+      <div class="wq"><div class="q">오늘 산책 어땠어요?</div><div class="ch" id="walkQ"><button data-m="short">아쉬워요</button><button data-m="ok">적당히</button><button data-m="full" class="full">실컷 킁킁</button></div>
+        <div class="sx">
+          <div class="q2">응가</div><div class="ch2" id="poopQ"><button data-p="0">안 했어요</button><button data-p="1">치웠어요</button><button data-p="2">못 치웠어요</button></div>
+          <div class="rw"><label class="ph2"><input type="file" accept="image/*" id="phIn" hidden><span id="phTx">＋ 사진</span></label><button class="more" id="moreB">더 적기</button></div>
+          <div class="morebox" id="moreBox"><div class="ch2" id="didQ"><button>물놀이</button><button>새 친구</button><button>간식</button><button>뛰기</button></div><input id="lineIn" maxlength="60" placeholder="별에 적을 한 줄 (안 적어도 돼요)"></div>
+          <button class="done2" id="doneB" disabled>다 됐어요</button>
+        </div></div>
     </div>
   </div>
   <div id="pick" aria-label="보여 주기 — 강아지 고르기">
@@ -386,7 +421,7 @@
   </div>
   <div id="reset" aria-hidden="true"></div>
   <div id="steps"></div>
-  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="cardSw" title="판 · 한 장씩 넘기기">판</button><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
+  <div id="bar"><a href="sian.html">‹ 시안</a><a href="mungmaeul-sian.html">1판</a><a href="mungmaeul2-sian.html">2판</a><span class="sp"></span><select id="skySel" aria-label="하늘"><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select><button id="flowSw" title="지금 흐름 · 압축 흐름">지금</button><button id="cardSw" title="판 · 한 장씩 넘기기">판</button><button id="again">처음부터</button><button id="fresh" title="첫 경험 연출을 다시">첫 경험</button></div>
 </div>
 <script>
 (function () {
@@ -398,6 +433,9 @@
   function srcOf(id) { return (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; }
   var BIG = dog === 'golden' ? 'husky' : 'golden', SMALL = dog === 'chihuahua' ? 'pom' : 'chihuahua', THIRD = dog === 'shiba' ? 'jindo' : 'shiba';   // 지어낸 이웃 — 우리 개와 다른 견종
   var STORY = /[?&]card=story/.test(q), CARDQ = STORY ? '&card=story' : '';
+  // 12/19 가르시아 "압축해야겠는데" → 압축 흐름(?flow=short): 응가는 다녀와서 · 사진·더 적기는 남김 · 선물 열기는 아지트로 · 별 보기는 선택 · 끝내기 두 번 그대로 · 돌아오면 판이 바로
+  var SHORT = /[?&]flow=short/.test(q);
+  if (SHORT) { CARDQ += '&flow=short'; document.body.classList.add('short'); }
   var SHOW = /[?&]show=1/.test(q), NM = (q.match(/[?&]nm=([^&]*)/) || [])[1];
   var NAME = ''; if (NM) { try { NAME = decodeURIComponent(NM).slice(0, 10); } catch (e) { NAME = ''; } } else if (!SHOW) try { var pf = window.WalsonStore && WalsonStore.profile(); NAME = (pf && pf.name) || ''; } catch (e) { NAME = ''; }
   function ga(n) { if (!n) return '우리 개가'; var c = n.charCodeAt(n.length - 1); return n + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이가' : '가'); }
@@ -741,7 +779,7 @@
   var stepsEl = document.getElementById('steps'), stepLast = '';
   function stepTick(el) {
     var w = document.getElementById('walk').classList.contains('on'), bo = board.classList.contains('on'), h;
-    if (w) h = document.getElementById('walk').classList.contains('ask') ? [4, '오늘 산책 어땠어요? — 답에 따라 열리는 소식 수가 달라요'] : [4, '산책 중 — 시안은 1초에 1분 · 5분이면 별 · [끝내기] 두 번'];
+    if (w) h = document.getElementById('walk').classList.contains('ask') ? (SHORT ? [4, '어땠어요·응가 고르고 [다 됐어요] — 사진·더 적기는 안 해도 돼요'] : [4, '오늘 산책 어땠어요? — 답에 따라 열리는 소식 수가 달라요']) : [4, '산책 중 — 시안은 1초에 30초 · 5분이면 별 · [끝내기] 두 번'];
     else if (on && !readAt) h = [phase === 'before' ? 2 : 6, '우리 개 혼잣말 한 줄 → 소식 · 화면을 누르면 건너뛰어요'];
     else if (bo && phase === 'before') h = [3, "[산책 나가기] — 우리 개가 길 저편으로 · 사진을 누르면 아지트(준비 중)"];
     else if (bo) h = [7, "킁·사진을 눌러 보고 [다 봤어요] → 질문지"];
@@ -996,7 +1034,8 @@
     document.getElementById('eye').textContent = ph === 'before' ? '개 눈으로 보기 ›' : '개 눈으로 다시 보기 ›';
     if (ph === 'before') go.textContent = '산책 나가기';
     if (ph === 'before') { n2.innerHTML = '남은 소식 <b>5개</b>는 ' + ga(NAME) + ' 맡아 올게'; go.style.display = ''; }
-    else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 전봇대 <b>조금만 더</b> 맡을래'; go.style.display = ''; go.textContent = '다 봤어요 ›'; }
+    board.classList.toggle('after', ph !== 'before'); if (ph !== 'before' && SHORT) paintRecap();
+    if (ph === 'before') {} else { n2.innerHTML = mood === 'full' ? '기다려 준 동안 <b>다 읽었어</b> · 고마워' : mood === 'ok' ? '둘은 냄새만 맡고 왔어 · 다음에 마저' : '다음엔 이 전봇대 <b>조금만 더</b> 맡을래'; go.style.display = ''; go.textContent = '다 봤어요 ›'; }
   }
   // ── 한 장씩 넘기기 ──
   var stI = 0, stN = 0, stT = 0, ST_MS = 4500;
@@ -1141,16 +1180,37 @@
     if (phase === 'after') { openSurvey(); return; }
     walkStart();
   };
+  var poopA = null, photoN = 0, lastStar = false;
+  function pickIn(box, bt) { Array.prototype.forEach.call(box.children, function (x) { x.classList.toggle('sel', x === bt); }); }
+  function shortReady() { document.getElementById('doneB').disabled = !(walkEl.dataset.m && poopA != null); }
+  if (SHORT) {
+    document.getElementById('poopQ').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); poopA = +b.dataset.p; pickIn(this, b); shortReady(); };
+    document.getElementById('didQ').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); b.classList.toggle('sel'); };
+    document.getElementById('moreB').onclick = function (e) { e.stopPropagation(); document.getElementById('moreBox').classList.toggle('on'); };
+    document.getElementById('phIn').onchange = function () { photoN += this.files.length; this.parentNode.classList.toggle('got', photoN > 0); document.getElementById('phTx').textContent = photoN ? '사진 ' + photoN + '장 ✓' : '＋ 사진'; };
+    document.getElementById('doneB').onclick = function (e) { e.stopPropagation(); goHome(walkEl.dataset.m); };
+  }
   document.getElementById('walkQ').onclick = function (e) {
     var bt = e.target.closest('button'); if (!bt) return;
-    e.stopPropagation(); mood = bt.dataset.m; phase = 'after'; walkEl.classList.remove('on', 'ready');
+    e.stopPropagation();
+    if (SHORT) { walkEl.dataset.m = bt.dataset.m; pickIn(this, bt); shortReady(); return; }
+    goHome(bt.dataset.m);
+  };
+  function goHome(m) {
+    mood = m; phase = 'after'; lastStar = !!(walking && walking.star); walkEl.classList.remove('on', 'ready');
     walkerRun(true, reduce ? 10 : 2400, function () {
       walking = null; document.body.classList.remove('out');
       dogEl.classList.add('carrying'); buzz(15);
+      if (SHORT) { setTimeout(function () { if (fullFirst()) { dogEl.classList.remove('carrying'); enter(); } else quickBoard(); }, 700); return; }   // 압축: 돌아오면 판이 바로(처음 한 번만 전체 연출)
       setTimeout(function () { var r = dogEl.getBoundingClientRect(); hand.style.left = (r.left + r.width * .6) + 'px'; hand.style.top = (r.top + r.height * .42) + 'px'; hand.classList.add('one', 'on'); }, 900);
     });
-  };
-  document.getElementById('again').onclick = function (e) { e.stopPropagation(); phase = 'before'; mood = 'full'; dogEl.classList.remove('carrying'); walkEl.classList.remove('on', 'ready', 'ask'); walking = null; clearInterval(wTick); walkerEl.style.display = 'none'; document.body.classList.remove('out'); leave(); setTimeout(function () { placeUi(); hand.classList.add('one', 'on'); }, 1100); };
+  }
+  function paintRecap() {   // 우리 개 한마디 한 줄 + 받은 것 칩(별·선물은 각자 화면을 띄우지 않음)
+    var say = mood === 'full' ? '실컷 맡았어! 다 읽어 왔어' : mood === 'ok' ? '몇 개는 냄새만 맡고 왔어' : '다음엔 전봇대 조금만 더 맡을래';
+    var chips = (lastStar ? '<span>✦ 별 하나</span>' : '') + '<span>🎁 선물 상자 1 · 아지트에서 열어요</span>' + (lastStar ? '<a href="sky.html" target="_blank">하늘에서 보기 ›</a>' : '');
+    document.getElementById('recap').innerHTML = '<div class="say"><img src="' + dogImg.src + '" alt="">' + say + '</div><div class="chips">' + chips + '</div>';
+  }
+  document.getElementById('again').onclick = function (e) { e.stopPropagation(); phase = 'before'; mood = 'full'; dogEl.classList.remove('carrying'); walkEl.classList.remove('on', 'ready', 'ask'); delete walkEl.dataset.m; poopA = null; photoN = 0; ['walkQ', 'poopQ', 'didQ'].forEach(function (id) { Array.prototype.forEach.call(document.getElementById(id).children, function (x) { x.classList.remove('sel'); }); }); document.getElementById('moreBox').classList.remove('on'); document.getElementById('lineIn').value = ''; document.getElementById('phTx').textContent = '＋ 사진'; document.getElementById('phIn').parentNode.classList.remove('got'); if (SHORT) shortReady(); walking = null; clearInterval(wTick); walkerEl.style.display = 'none'; document.body.classList.remove('out'); leave(); setTimeout(function () { placeUi(); hand.classList.add('one', 'on'); }, 1100); };
   // ── 보여 주기 모드 ──
   if (SHOW) {
     document.body.classList.add('show');
@@ -1168,9 +1228,11 @@
     rs.addEventListener('pointerdown', function () { rsT = setTimeout(function () { location.replace('?show=1' + CARDQ); }, 1200); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { rs.addEventListener(ev, function () { clearTimeout(rsT); }); });
   }
+  var flowSw = document.getElementById('flowSw'); flowSw.textContent = SHORT ? '압축' : '지금';
+  flowSw.onclick = function (e) { e.stopPropagation(); var u = location.search.replace(/[?&]flow=short/, ''); u = u.replace(/^&/, '?'); if (!SHORT) u += (u ? '&' : '?') + 'flow=short'; location.replace(location.pathname + u); };
   var cardSw = document.getElementById('cardSw');
   cardSw.textContent = STORY ? '1장' : '판';
-  cardSw.onclick = function (e) { e.stopPropagation(); STORY = !STORY; CARDQ = STORY ? '&card=story' : ''; cardSw.textContent = STORY ? '1장' : '판'; clearTimeout(stT);
+  cardSw.onclick = function (e) { e.stopPropagation(); STORY = !STORY; CARDQ = (STORY ? '&card=story' : '') + (SHORT ? '&flow=short' : ''); cardSw.textContent = STORY ? '1장' : '판'; clearTimeout(stT);
     if (board.classList.contains('on')) { fillBoard(phase); Array.prototype.forEach.call(document.querySelectorAll('.gc'), function (r) { r.classList.add('in'); }); } };
   document.getElementById('fresh').onclick = function (e) { e.stopPropagation(); try { localStorage.removeItem('walson_mm_seen'); } catch (x) { /* 없음 */ } document.getElementById('again').click(); };
   fit();
