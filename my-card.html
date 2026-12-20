@@ -69,6 +69,9 @@
   .pass-acts .qr-small { flex: none; width: 80px; min-height: 58px; border-radius: 12px; border: 1.5px solid var(--panel-border); background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
   .pass-acts .qr-small svg { width: 20px; height: 20px; }
   .pass-acts button.qr-small { font-family: inherit; cursor: pointer; padding: 0; }
+  .pass-acts .qr-small.dim { opacity: .45; }
+  #pass-note { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 72px) + 24px); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1100; }
+  #pass-note.on { opacity: 1; }
   .show-pass { position: fixed; inset: 0; z-index: 3000; background: var(--panel); display: flex; flex-direction: column; align-items: center; padding: calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
   .show-pass[hidden] { display: none; }
   .kr-goods { position: fixed; inset: 0; z-index: 3000; background: var(--bg); overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
@@ -1563,9 +1566,18 @@
     try { history.pushState({ sp: 1 }, ''); } catch (e) { /* 뒤로 가기 없이 */ }
   });
   // 12/17 우리 개 자랑 링크(dog-show.js — 받는 화면 show.html): 서버에 그림·소개·이번 달 숫자를 맡기고 링크로 보냄. 처음 한 번은 판에서 무엇이 가는지 보여 줌
+  // 12/20 밤: 샘플 중엔 버튼을 흐리게 두고 누르면 짧은 알림 — 알림창은 시연 흐름을 끊어서(워킹패스 정의 5-③)
+  var bragSample = window.PetwalkSample && PetwalkSample.isOn && PetwalkSample.isOn();
+  if (bragSample) { $('brag-go').classList.add('dim'); $('brag-go').setAttribute('aria-disabled', 'true'); }
+  function passNote(text) {
+    var n = document.getElementById('pass-note');
+    if (!n) { n = document.createElement('div'); n.id = 'pass-note'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+    n.textContent = text; n.classList.add('on');
+    clearTimeout(passNote.t); passNote.t = setTimeout(function () { n.classList.remove('on'); }, 2400);
+  }
   $('brag-go').addEventListener('click', function () {
     var sample = window.PetwalkSample && PetwalkSample.isOn && PetwalkSample.isOn();
-    if (sample) { alert('샘플을 보는 중엔 자랑 링크를 만들 수 없어요.'); return; }
+    if (sample) { passNote('샘플을 보는 중엔 자랑 링크를 만들 수 없어요'); return; }
     if (window.WalsonDogShow) WalsonDogShow.open({ from: 'pass' });
   });
   function closeShow() { $('show-pass').hidden = true; }
