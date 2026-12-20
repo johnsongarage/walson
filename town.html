@@ -2202,6 +2202,16 @@
       var emptyEl = document.getElementById('mine-empty');
       emptyEl.hidden = false;
       if (OPEN_LIST) emptyEl.style.top = Math.round(110 + (window.innerHeight - sheetPad - 110) / 2) + 'px';   // 펼친 목록 위 남은 지도 가운데
+      setTimeout(function () {   // 12/20 밤 점검 — 목록 위에 뜨는 [산책] 동그라미가 카드 오른쪽 끝·버튼을 덮었다: 겹치면 카드를 동그라미 위로
+        var fab = document.querySelector('.wf-fab'); if (!fab || fab.hidden || emptyEl.hidden) return;
+        var f = fab.getBoundingClientRect(), c = emptyEl.getBoundingClientRect();
+        if (c.bottom > f.top - 8 && c.right > f.left - 8) emptyEl.style.top = Math.round(Math.max(90 + c.height / 2, f.top - 12 - c.height / 2)) + 'px';
+        c = emptyEl.getBoundingClientRect();
+        if (c.bottom > f.top - 8 && c.right > f.left - 8) {   // 작은 폰 — 위로 올려도 모자라면 동그라미 왼쪽으로 비켜 섬
+          var w = Math.min(280, Math.round(f.left - 8 - 16));
+          emptyEl.style.width = w + 'px'; emptyEl.style.left = Math.round(16 + w / 2) + 'px';
+        }
+      }, 400);
       map.once('dragstart zoomstart', function () { emptyEl.hidden = true; });
       document.getElementById('mine-empty-go').addEventListener('click', function () { emptyEl.hidden = true; locateAndCenter(false); });
     }
