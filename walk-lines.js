@@ -138,10 +138,11 @@
     }
     // 12/20 가르시아 "등장인물들 손은 넣어 줘 · 손 크기 줄이고 줄하고 연결" — 손 그림의 줄 끝(ax, ay)을 (gx, gy)에 두고 그 끝에서 개 목까지 줄
     var HAND_S = .085;
-    function handLeash(pose, gx, gy, tx, ty, al, lw) {
+    // 12/20 "손의 위치와 각도 다시" — 주먹은 허벅지 가운데(다리 그림 위 끝) 높이, 손잡이 끝이 개 쪽(왼쪽)으로 기울게 줄 끝을 축으로 돌림 = 개가 당겨 팔이 앞으로 나간 모양
+    function handLeash(pose, gx, gy, tx, ty, al, lw, rot) {
       leashLine(gx, gy, tx, ty, al, lw);
       var m = HANDS.m && HANDS.m[pose], im = HANDS.im[pose]; if (!m || !im) return;
-      cx.save(); cx.globalAlpha = Math.min(1, al / .55 * .95); cx.drawImage(im, gx - m.ax * HAND_S, gy - m.ay * HAND_S, m.w * HAND_S, m.h * HAND_S); cx.restore();
+      cx.save(); cx.globalAlpha = Math.min(1, al / .55 * .95); cx.translate(gx, gy); cx.rotate(rot || 0); cx.drawImage(im, -m.ax * HAND_S, -m.ay * HAND_S, m.w * HAND_S, m.h * HAND_S); cx.restore();
     }
     function leashLine(hx, hy, tx, ty, al, lw) {   // 줄만(손 없음) — 손 자리에서 늘어져 개 목으로
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = lw; cx.lineCap = 'round';
@@ -225,7 +226,7 @@
       if (o.act === 'sniff') bob = Math.sin(el * 15) > 0 ? 1.2 : 0;
       cx.save(); cx.globalAlpha = Math.min(1, al / .55 * .9); cx.translate(rear + jit, -ph + 2 + bob); cx.scale(-1, 1); cx.drawImage(pic, 0, 0, pw, ph); cx.restore();
       var nk = o.act === 'poop' ? { x: px + pw * .34, y: -ph * .66 } : o.act === 'sniff' ? { x: px + pw * .42, y: -ph * .62 } : { x: px + pw * .5, y: -ph * .7 };   // 목 — 머리 뒤 위쪽(줄이 얼굴을 가로지르지 않게)
-      handLeash('front', 9, -94, nk.x, nk.y, al, 1 / sc);   // 견주 정면 손(다리 옆) → 줄 → 개 목
+      handLeash('front', 6, -112, nk.x, nk.y, al, 1 / sc, .18);   // 견주 정면 손(다리 옆) → 줄 → 개 목
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.fillStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = 1.1 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
       if (o.act === 'sniff') { grass(px + pw * .04, 0, 5, 12, o.b.length, 1); if (bob) [-1, 1].forEach(function (q) { cx.beginPath(); cx.moveTo(px - 3, -ph * .22 + q * 3); cx.lineTo(px - 10, -ph * .22 + q * 6); cx.stroke(); }); }
       if (o.act === 'growl' && el > 1.4 && Math.sin(el * 6) > -.3) {   // 입가에 지그재그 셋(글자 없음)
@@ -262,7 +263,7 @@
       } else c = { cx: -60, cy: -30 };
       legs(34, 0, el * 2 * Math.PI / 1.15, al, dist, sn > 0, ow);
       var sw = 0;   // 손은 가만히(12/19 "움직이지 않게")
-      handLeash('side', 24, -98, c.cx, c.cy, al, 1 / sc);   // 다리 옆에 내린 손 → 줄 → 개 목(12/20 손 다시 넣음, 작게) — 다리 옆 손 자리에서 개 목으로(12/19 "주인손 어색" → 같은 날 "줄은 연결해야겠다")
+      handLeash('side', 20, -142, c.cx, c.cy, al, 1 / sc, .32);   // 다리 옆에 내린 손 → 줄 → 개 목(12/20 손 다시 넣음, 작게) — 다리 옆 손 자리에서 개 목으로(12/19 "주인손 어색" → 같은 날 "줄은 연결해야겠다")
       cx.restore();
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
