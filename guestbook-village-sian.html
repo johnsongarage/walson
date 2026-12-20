@@ -71,6 +71,10 @@
   .gc .kb { margin-top: 8px; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: #f4ead6; color: #5a4632; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
   .gc .kb.on { background: #ffe27a; color: #2c2018; }
   .gc .kb.pop { animation: kpop .35s; } @keyframes kpop { 50% { transform: scale(1.18); } }
+  .gc.vil { cursor: pointer; }
+  .gc .say { position: absolute; left: 50%; bottom: calc(100% - 6px); z-index: 3; width: max-content; max-width: 170px; padding: 7px 10px; border-radius: 12px; background: #2c2018; color: #fff3d6; font-size: 13px; font-weight: 800; line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transform: translate(-50%, 6px) scale(.9); transition: opacity .18s, transform .18s; }
+  .gc .say::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #2c2018; }
+  .gc .say.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
   .gc .sent { display: inline-block; margin-top: 7px; padding: 2px 8px; border-radius: 8px; background: #ffe27a; font-size: 12px; font-weight: 900; }
   .gc.me .nm::after { content: '내 흔적'; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffe27a; font-size: 12px; font-weight: 800; vertical-align: 2px; }
   .gc .got { margin-top: 7px; font-size: 14px; font-weight: 800; color: #a2551a; }
@@ -130,7 +134,7 @@
   <ul>
     <li>주민 열 마리는 고정(이름·견종·하는 일·짖는 소리·잘 걷는 때). 같은 주민이 자주 와야 정이 들어요. 그림은 견종 카툰 그대로라 새 그림이 필요 없어요.</li>
     <li>주민 카드엔 <b>왈왈마을</b> 도장, 알록달록 메모지. 이용자 카드는 흰 종이에 도장 없음 — 섞여도 누가 주민인지 보여요.</li>
-    <li>메시지 칸은 없어요. 카드 칸은 이용자와 같아요: 얼굴 · 이름·언제 · 짖는 소리 한 줄 · 단서 아이콘 · 자랑 하나 · 킁.</li>
+    <li>메시지 칸은 없어요. 카드 칸은 이용자와 같아요: 얼굴 · 이름·언제 · 짖는 소리 한 줄 · 단서 아이콘 · 자랑 하나 · 킁(이용자만). 주민 카드엔 킁 버튼이 없고, 누르면 그 주민 한마디가 톡 나와요(12/20 — 마을 개에게 보내는 킁은 받는 개가 없어서).</li>
     <li>응원은 셋으로만: ① 주민 하나가 나에게 <b>킁</b>(산책 끝 판 한 줄 "○○가 킁 했어요") ② <b>같은 하늘</b> — 내 산책과 같은 시간대·날씨에 걸은 주민이 꼭 하나(카드에 '같은 비' 같은 검은 표) ③ <b>같은 꾸준함</b> — 3일째 넘으면 같은 날수 자랑 칩을 단 주민이 하나.</li>
     <li>누가 오는지는 산책마다 정해져요(같은 산책은 늘 같은 주민). 탓하거나 재촉하는 말 없음.</li>
     <li>이용자가 늘면 주민은 줄어요: 이용자 0이면 주민 넷, 둘이면 주민 셋, 다섯 넘으면 주민 하나(나에게 킁 보내는 주민만).</li>
@@ -139,7 +143,6 @@
   </ul>
   <h2>아직 안 정한 것</h2>
   <ul>
-    <li>주민 카드의 킁을 누르면 무엇이 되는지 — 시안은 숫자만 하나 올라가요(보상 없음).</li>
     <li>산책 중 전봇대 쪽지 얼굴을 이 주민들로 맞출지(지금은 무작위 견종).</li>
   </ul>
   <h2>주민 열 마리 (12/20 확정)</h2>
@@ -153,16 +156,16 @@
   function src(id) { return 'icons/soft/dex/' + id + '.webp' + V; }
   // 왈왈마을 주민 — 고정 열 마리(초안). tod = 잘 걷는 때, brag = 늘 거는 자랑
   var VILLAGE = [
-    { id: 'golden', n: '햇살', job: '왈왈마을 우체부', bark: '왈왈!', tod: ['morning', 'day'], brag: '켜고 걸었어' },
-    { id: 'shiba', n: '모모', job: '빵집 개', bark: '멍!', tod: ['morning', 'dawn'], brag: '처음 가 본 길' },
-    { id: 'chihuahua', n: '콩', job: '새벽 산책 단골', bark: '끄응…', tod: ['dawn', 'night'], brag: '새벽 산책' },
-    { id: 'bichon_cube', n: '두부', job: '미용실 개', bark: '멍멍!', tod: ['day', 'dusk'], brag: '미용한 날' },
-    { id: 'maltese_pinkear', n: '핑키', job: '밤 산책러', bark: '왈!', tod: ['night', 'dusk'], brag: '밤 산책' },
-    { id: 'poodle_pompom', n: '몽실', job: '꽃집 개', bark: '멍~', tod: ['day', 'morning'], brag: '별자리 완성' },
-    { id: 'beagle', n: '보리', job: '냄새 탐정', bark: '킁킁!', tod: ['dusk', 'day'], brag: '실컷 킁킁' },
-    { id: 'jindo', n: '진순', job: '마을 경비', bark: '워!', tod: ['night', 'dawn'], brag: '켜고 걸었어' },
-    { id: 'corgi', n: '감자', job: '공원 지킴이', bark: '왈왈왈!', tod: ['dusk', 'morning'], brag: '공원 한 바퀴' },
-    { id: 'frenchie', n: '까망', job: '카페 단골', bark: '푸흐!', tod: ['day', 'night'], brag: '비 오는 날' }
+    { id: 'golden', n: '햇살', job: '왈왈마을 우체부', bark: '왈왈!', tod: ['morning', 'day'], brag: '켜고 걸었어', say: '오늘도 소식 한 통 배달 왔어!' },
+    { id: 'shiba', n: '모모', job: '빵집 개', bark: '멍!', tod: ['morning', 'dawn'], brag: '처음 가 본 길', say: '갓 구운 빵 냄새 맡고 가~' },
+    { id: 'chihuahua', n: '콩', job: '새벽 산책 단골', bark: '끄응…', tod: ['dawn', 'night'], brag: '새벽 산책', say: '새벽 공기 최고였지?' },
+    { id: 'bichon_cube', n: '두부', job: '미용실 개', bark: '멍멍!', tod: ['day', 'dusk'], brag: '미용한 날', say: '털 정리하고 나왔어, 어때?' },
+    { id: 'maltese_pinkear', n: '핑키', job: '밤 산책러', bark: '왈!', tod: ['night', 'dusk'], brag: '밤 산책', say: '밤 산책은 별 보는 맛이지' },
+    { id: 'poodle_pompom', n: '몽실', job: '꽃집 개', bark: '멍~', tod: ['day', 'morning'], brag: '별자리 완성', say: '꽃 냄새 맡으러 또 와!' },
+    { id: 'beagle', n: '보리', job: '냄새 탐정', bark: '킁킁!', tod: ['dusk', 'day'], brag: '실컷 킁킁', say: '킁킁, 오늘 냄새 좋은데?' },
+    { id: 'jindo', n: '진순', job: '마을 경비', bark: '워!', tod: ['night', 'dawn'], brag: '켜고 걸었어', say: '마을 이상 없음. 잘 걷고 가' },
+    { id: 'corgi', n: '감자', job: '공원 지킴이', bark: '왈왈왈!', tod: ['dusk', 'morning'], brag: '공원 한 바퀴', say: '공원 한 바퀴 더 돌까?' },
+    { id: 'frenchie', n: '까망', job: '카페 단골', bark: '푸흐!', tod: ['day', 'night'], brag: '비 오는 날', say: '푸흐… 비 와도 나왔다구' }
   ];
   // 진짜 이용자 흉내(시안 — 이름·견종 지어냄, 앱에선 서버에 오늘 걸은 개)
   var USERS = [
@@ -238,7 +241,7 @@
     us.forEach(function (x, i) { cards.push({ k: 'u' + x.u.id, html: '<div class="gc user' + (x.live ? ' live' : '') + '"><div class="ph"><img src="' + src(x.u.id) + '" alt=""></div><div class="tx"><div class="nm">' + x.u.n + '<span>' + TOD_KO[x.tod] + '</span></div><div class="bk">' + x.u.bark + '</div><div class="cl">' + icons(x.tod, x.wx) + (x.same ? '<span class="same">' + x.same + '</span>' : '') + '<span class="brag">' + x.u.brag + '</span></div>' + kb('u' + x.u.id, 2 + i) + '</div></div>' }); });
     vs.forEach(function (x, i) {
       var v = x.v, brag = x.brag || v.brag;
-      cards.push({ k: 'v' + v.id, html: '<div class="gc' + (i === 0 ? ' live' : '') + '"><div class="ph"><img src="' + src(v.id) + '" alt=""><span class="stamp">왈왈<br>마을</span></div><div class="tx"><div class="nm">' + v.n + '<span>' + TOD_KO[x.tod] + '</span></div><div class="who">' + v.job + '</div><div class="bk">' + v.bark + '</div><div class="cl">' + icons(x.tod, x.wx) + (x.same ? '<span class="same">' + x.same + '</span>' : '') + '<span class="brag">' + brag + '</span></div>' + (x.kung ? '<span class="sent">나에게 킁</span>' : '') + kb('v' + v.id, 5 + i * 3) + '</div></div>' });
+      cards.push({ k: 'v' + v.id, html: '<div class="gc vil' + (i === 0 ? ' live' : '') + '" data-v="' + v.id + '"><div class="ph"><img src="' + src(v.id) + '" alt=""><span class="stamp">왈왈<br>마을</span></div><div class="tx"><div class="nm">' + v.n + '<span>' + TOD_KO[x.tod] + '</span></div><div class="who">' + v.job + '</div><div class="bk">' + v.bark + '</div><div class="cl">' + icons(x.tod, x.wx) + (x.same ? '<span class="same">' + x.same + '</span>' : '') + '<span class="brag">' + brag + '</span></div>' + (x.kung ? '<span class="sent">나에게 킁</span>' : '') + '</div><div class="say" data-say="' + v.id + '">' + v.say + '</div></div>' });
     });
     // 이용자를 먼저(진짜 소식이 위), 주민은 뒤
     document.getElementById('gbg').innerHTML = html + cards.map(function (c) { return c.html; }).join('');
@@ -255,6 +258,9 @@
   document.getElementById('gbg').addEventListener('click', function (e) {
     var k = e.target.closest('[data-kung]');
     if (k) { KUNG[k.dataset.kung] = !KUNG[k.dataset.kung]; paint(); var n = document.querySelector('[data-kung="' + k.dataset.kung + '"]'); if (n) n.classList.add('pop'); return; }
+    // 주민 카드 = 누르면 그 주민 한마디(12/20 가르시아 "주민 킁 빼기" — 마을 개에게 보내는 킁은 받는 개가 없어서 뺌, 킁은 진짜 개끼리만)
+    var vc = e.target.closest('.gc.vil');
+    if (vc) { var sy = vc.querySelector('.say'); sy.classList.remove('on'); void sy.offsetWidth; sy.classList.add('on'); clearTimeout(sy._t); sy._t = setTimeout(function () { sy.classList.remove('on'); }, 2400); return; }
     if (e.target.closest('[data-brag]')) { bragMine = (bragMine + 1) % myBrags().length; paint(); }
   });
   // 한 화면 폭이면 ① 줄을 눌러 ② 로(넓은 화면은 둘 다 보임)
