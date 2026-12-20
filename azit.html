@@ -4170,6 +4170,7 @@
 
   // ── 그리기 ──
   var canvas = $('room'), ctx = canvas.getContext('2d');
+  var LIVE_CANVAS = canvas, DIRTY_OFF = /[?&]dirty=0\b/.test(location.search);   // 12/20 렉 — ?dirty=0이면 늘 전체(비교용)
   // 보는 칸(11/26 고해상도) — 방 한 점 = CSS 1픽셀이 기본(휴대폰 화면 점 2·3개 = Z). 방(429점)이 칸보다 넓으면 가운데(XC)를 두고 양옆을 잘라 보이고
   // (문 쪽 왼쪽 끝·오른쪽 벽 끝), 칸이 VW_MIN보다 좁으면 방을 조금 줄인다. 위는 선반 위 트로피까지(OY), 아래는 바닥 앞 끝까지(VH).
   // K = 방 한 점의 CSS 크기, Z = 방 한 점의 화면 픽셀 수(정수가 아닐 수 있음 — 원본 그림은 곱게, 점 그림은 점째)
@@ -4229,7 +4230,16 @@
   // 들쭉날쭉하고, 방·매트·창 원본도 점 경계가 화면 픽셀 사이에 걸려 번졌다. ② 캔버스(906픽셀)와 화면 칸(905.6픽셀)이 어긋나 방 전체를 브라우저가 한 번 더 늘려 그렸다.
   // 이제 Z를 정수로 고르고 보는 칸(VW·VH 방 점)을 그만큼 넓히거나 좁히며, 캔버스 CSS 크기는 늘 캔버스 픽셀 ÷ 화면 배율(1:1).
   // 방이 칸보다 좁아지면(PC 등) 양옆은 방 바깥 바탕색, 넓어지면 양옆을 조금 더 자른다(보통 칸 300점까지 — 그보다 좁아지면 Z를 하나 내림).
-  function fit() {
+  // 보는 가운데(zc)만 옮김 — 강아지를 따라 스르륵(rvTick·camTick)은 틀마다라 fit 전체(방 칸 높이 재기 — 화면 다시 배치)를 돌리지 않는다(12/20)
+  var fitVy0 = 0, fitZc = false, panAt = -1e9;
+  function zcClamp() {
+    var vy0 = fitVy0;
+    OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
+    OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
+    zc.x = OX + VW / 2; zc.y = OY + VH / 2;
+  }
+  function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
+  function fit(panOnly) {
     if (SHOP) document.body.classList.toggle('land', TOUCH && window.innerWidth > window.innerHeight && window.innerHeight <= 600 && window.innerWidth >= 560);   // 멍카페 가로 화면(12/09)
     var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0, tall = false;
     if (full) {
@@ -4320,13 +4330,14 @@
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
     OY = vy0 + Math.round((RY1 - vy0 - VH) / 2);
-    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1))) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+    fitVy0 = vy0; fitZc = ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1)));
+    if (fitZc) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
       zc = zc || { x: XC, y: (vy0 + RY1) / 2 };
-      OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
-      OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
-      zc.x = OX + VW / 2; zc.y = OY + VH / 2;
+      zcClamp();
     }
-    canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
+    var cw0 = Math.round(VW * Z), ch0 = Math.round(VH * Z);
+    if (canvas.width !== cw0) canvas.width = cw0;   // 같은 값을 다시 넣어도 캔버스를 비우고 새로 잡는다 — 바뀔 때만(12/20)
+    if (canvas.height !== ch0) canvas.height = ch0;
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
     canvas.classList.toggle('crisp', !kCss);
     if ($('zout')) zoomSync();   // − 단추 — 1배에서도 한 단계 더 줄여 볼 수 있게(12/06)   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
@@ -4356,7 +4367,7 @@
       else { st.left = Math.max(0, Math.round((fw - cw) / 2 - edge)) + 'px'; st.top = Math.max(0, Math.round((fh - ch) / 2 - edge)) + 'px'; st.transform = ''; }
       }
     }
-    staticDirty = true;
+    if (!panOnly) staticDirty = true;
     placeVisit();
     rotSync();
   }
@@ -4379,7 +4390,8 @@
       return k === kind;
     });
   }
-  function toDots(g) { g.setTransform(Z, 0, 0, Z, Math.round(-OX * Z), Math.round(-OY * Z)); }   // 옮김은 화면 픽셀 정수로(12/06 — 배율이 소수여도 방 바탕·소품·강아지가 픽셀 칸에 딱)   // 아래 그리기는 모두 방 점 단위로
+  var dotsDX = 0, dotsDY = 0;   // 바탕 판을 화면보다 넓게 그릴 때 그 여백만큼 옮김(buildStatic만)
+  function toDots(g) { g.setTransform(Z, 0, 0, Z, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY); }   // 옮김은 화면 픽셀 정수로(12/06 — 배율이 소수여도 방 바탕·소품·강아지가 픽셀 칸에 딱)   // 아래 그리기는 모두 방 점 단위로
   // 창밖 비·눈 내리기(12/01 가르시아 "눈이나 비는 내리는 효과 있어야겠지?" → "응, 만들어 줘") — 창밖 판(비·눈)을 고르면 창유리 안에서만 내린다.
   // 그림은 배경만(밤 별처럼 내리는 건 앱이), 유리 자리 = 창밖 판의 보이는 곳(커튼이 덮은 곳은 판에서 빠져 있음) ∩ 유리 네 모서리(WIN_GLASS — 창턱 띠 빼기).
   // 비는 비스듬한 가는 줄이 빠르게, 눈은 작은 점이 흔들리며 천천히. 숫자는 창밖 판 픽셀(230×410) 단위. 동작 줄이기면 멈춘 한 장면
@@ -4506,14 +4518,28 @@
     return { wall: wall, floor: floor, curtain: o.me ? state.curtain || '' : sr ? sr.curtain || '' : '' };
   }
   function buildStatic() {
-    var o = cur, c = staticLayer || document.createElement('canvas');
-    if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+    // 12/20 아지트 렉 — 강아지를 따라 화면이 스르륵 움직이면(rvTick·camTick) 바탕 판 전체를 틀마다 새로 그렸다(10초에 600번).
+    // 화면(내 방 칸)일 땐 바탕 판을 사방 25%씩 넓게 그려 두고, 화면이 옮겨지면 판을 옮겨 붙이기만 — 여백을 벗어나거나 배율이 바뀔 때만 다시(render staticFits)
+    var o = cur, live = canvas === LIVE_CANVAS, c = staticLayer && staticLayer.__live === live ? staticLayer : document.createElement('canvas');
+    var pad = live && performance.now() - panAt < 4000;   // 여백은 화면이 막 따라 움직인 동안만(넓게 그리면 다시 그릴 때 그만큼 무거워서 — 소품 바뀜 등은 작게)
+    var mx = pad ? Math.round(canvas.width * 0.25) : 0, my = pad ? Math.round(canvas.height * 0.25) : 0;
+    if (c.width !== canvas.width + mx * 2 || c.height !== canvas.height + my * 2) { c.width = canvas.width + mx * 2; c.height = canvas.height + my * 2; }
+    c.__live = live; c.__z = Z; c.__tx = Math.round(-OX * Z) + mx; c.__ty = Math.round(-OY * Z) + my;
+    dotsDX = mx; dotsDY = my;
+    try { buildStaticIn(o, c); } finally { dotsDX = 0; dotsDY = 0; }
+  }
+  function staticFits() {   // 지금 화면이 바탕 판 안에 들어오나(배율·크기·여백)
+    var c = staticLayer; if (!c || c.__z !== Z || c.__live !== (canvas === LIVE_CANVAS)) return false;
+    var dx = Math.round(-OX * Z) - c.__tx, dy = Math.round(-OY * Z) - c.__ty;
+    return dx <= 0 && dy <= 0 && dx + c.width >= canvas.width && dy + c.height >= canvas.height;
+  }
+  function buildStaticIn(o, c) {
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
     var lk = roomLook(o), myWall = lk.wall, myFloor = lk.floor;   // 벽 색·바닥 — 내 방·모델하우스(집마다 12/10)·가게, 친구 방은 기본 벽지 그림
     var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, lk.curtain, myFloor, o.me ? state.curtainPat : '');
-    if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
+    if (rb) g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY);
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
@@ -5035,9 +5061,9 @@
     plateName = String(o.name || '').trim().slice(0, 8);   // 사장님 책상 이름표 — 그 방 강아지 이름
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (PRESS) { if (PRESS.st) staticDirty = true; if (!pressK()) PRESS = null; }   // 고른 소품 톡 — 바탕 판 소품이면 그동안만 바탕을 다시(끝난 틀도 한 번 더)
-    if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
+    if (staticDirty || !staticLayer || staticNight !== skyNow(o) || !staticFits()) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, Math.round(-OX * Z) - staticLayer.__tx, Math.round(-OY * Z) - staticLayer.__ty);
     toDots(ctx);   // 아래는 모두 방 점 단위로(보는 칸 밖은 잘려 안 보임)
     drawWeather(ctx, o);   // 창밖 비·눈(12/01) — 소품·강아지보다 먼저(앞에 선 것이 가린다)
     lastSprites = sprites; sprites = wallHits.slice();
@@ -8596,7 +8622,7 @@
     if (!rvGlide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) rvGlide = true;
     if (!rvGlide) return;
     var k = 1 - Math.exp(-(dt || 0.016) / 0.45), x0 = zc.x, y0 = zc.y;
-    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
+    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fitPan();   // 화면만 옮김 — 바탕 판은 옮겨 붙임(12/20)
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) rvGlide = false;
   }
   $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
@@ -8620,7 +8646,7 @@
     if (!CAM.glide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) CAM.glide = true;
     if (!CAM.glide) return;
     var k = 1 - Math.exp(-(dt || 0.016) / 0.35), x0 = zc.x, y0 = zc.y;
-    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
+    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fitPan();   // 화면만 옮김 — 바탕 판은 옮겨 붙임(12/20)
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) CAM.glide = false;   // 다 왔거나 방 끝이라 더 못 감
   }
   function zoomSync() {
@@ -10894,9 +10920,39 @@
       }
     });
     hdDeadline = performance.now() + 24; hdLate = false;
-    try { render(); } finally { hdDeadline = Infinity; }
+    var part = dirtyRect();
+    if (part) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(part[0], part[1], part[2], part[3]); ctx.clip(); }
+    try { render(); } finally { hdDeadline = Infinity; if (part) ctx.restore(); dirtyNote(!!part); }
     if (hdLate) { staticDirty = true; setTimeout(kick, 16); }   // 12/11 못 다 그린 소품 원본은 다음 틀에(그동안은 점 그림)
     schedule();
+  }
+  // 12/20 가르시아 "방 그림 두 겹으로 나누기" → 두 캔버스를 겹치니 휴대폰 흉내에서 오히려 무거워(큰 캔버스 둘을 겹쳐 그림) 대신:
+  //   강아지만 걷는 동안엔 방 전체가 아니라 강아지 둘레(지난 틀 자리 + 넉넉한 여백)만 지우고 다시 그림 — 그 밖은 그대로 둠.
+  //   움직이는 다른 것(던진 공·꼬리콥터·상황극·청소기·창밖 비·눈·피어나기·소품 톡·놀이·꾸미기·끌기·확대·멍카페)이 있으면 늘 전체,
+  //   놓친 것이 있어도 남지 않게 12번에 한 번은 전체(초당 30번이면 0.4초마다)
+  var dirtyN = 0, dirtyBoxes = [], dirtyW = 0, dirtyH = 0, dirtyStar = false, dirtyAt = '', dirtyAct = false;
+  function dirtyRect() {
+    if (DIRTY_OFF || canvas !== LIVE_CANVAS || !cur || dirtyN % 12 === 0 || !dirtyBoxes.length) return null;
+    if (canvas.width !== dirtyW || canvas.height !== dirtyH || staticDirty || !staticFits() || staticNight !== skyNow(cur) || dirtyAt !== OX + ',' + OY + ',' + Z) return null;   // 화면이 강아지를 따라 옮겨지는 틀도 전체
+    if (copter || PLAY || (SV && (SV.fx.length || SV.shake || SV.bits.length || SV.nod)) || fetchJob || VAC || PRESS || SHOP || HE || editMode || drag || moveSel || held || flashSel || dogMv || CAM || pan || pz || full) return null;
+    if (dirtyStar || weatherOn() || blBusy() || kidFading() || away) return null;   // 잔 둘 곳 기다리기는 fetchJob
+    if (dirtyAct || [host, guest].concat(kidsHere()).some(function (d) { return d && d.act; })) return null;   // 소품과 노는 동안(소품 그림이 바뀜) · 놀이가 막 끝난 틀도(켠 그림이 꺼짐)
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    dirtyBoxes.forEach(function (b) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+    var P0 = 26;   // 방 점 — 한 틀에 움직이는 거리보다 넉넉히, 위로는 말·Zzz·하트 자리까지
+    x0 -= P0; x1 += P0; y0 -= P0 * 2.2; y1 += P0 * 0.6;
+    var dx = Math.round(-OX * Z), dy = Math.round(-OY * Z);
+    var rx = Math.max(0, Math.floor(x0 * Z + dx)), ry = Math.max(0, Math.floor(y0 * Z + dy)), rx1 = Math.min(canvas.width, Math.ceil(x1 * Z + dx)), ry1 = Math.min(canvas.height, Math.ceil(y1 * Z + dy));
+    if (rx1 <= rx || ry1 <= ry) return null;
+    if ((rx1 - rx) * (ry1 - ry) > canvas.width * canvas.height * 0.6) return null;   // 넓으면 그냥 전체
+    return [rx, ry, rx1 - rx, ry1 - ry];
+  }
+  function dirtyNote(wasPart) {   // 이번 틀에 그린 강아지 자리를 다음 틀의 지울 칸으로
+    dirtyN = wasPart ? dirtyN + 1 : 1;
+    dirtyW = canvas.width; dirtyH = canvas.height; dirtyAt = OX + ',' + OY + ',' + Z;
+    dirtyAct = [host, guest].concat(kidsHere()).some(function (d) { return d && d.act; });
+    dirtyBoxes = [host, guest].concat(kidsHere()).filter(function (d) { return d && d.box && d.box.w; }).map(function (d) { return { x: d.box.x, y: d.box.y, w: d.box.w, h: d.box.h }; });
+    if (!wasPart) dirtyStar = sprites.some(function (q) { return /^star_/.test(q.id); }) || wallHits.some(function (q) { return /^star_/.test(q.id); });
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
