@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산책 시작 연출 시안 — 한마디 · 폴짝 · 선 세계</title>
+<!-- 12/20 가르시아 "기존에 만든 강아지 한마디 후 점프해서 사라지기 넣는 건 어떠냐" → "그렇게 시안 만들어줘"
+     [산책 나가기] → 우리 개 짧은 한마디("가자!") → 꾹 웅크렸다 위로 폴짝, 화면 밖으로 → 그동안 풍경 색이 오트밀로 바래며
+     선만 남음 → 선 세계(walk-lines.js, 산책 중 화면과 같은 그림)에서 발자국이 이어지고 시계가 0:00부터. 전체 약 0.8초.
+     연출 중에 누르면 바로 넘어감 · 동작 줄이기면 바로. 이 화면은 아무것도 저장·전송하지 않는다(시계도 가짜). -->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; background: #1d1a17; font-family: Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .phone { position: relative; width: 100%; max-width: 430px; flex: 1; min-height: 0; max-height: 900px; margin: 0 auto; overflow: hidden; background: #efe6d4; }
+
+  /* ① [산책] 탭 풍경 */
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  .bg { position: absolute; inset: 0; background: center bottom / cover no-repeat; transform-origin: 50% 70%; }
+  .wash { position: absolute; inset: 0; background: #efe6d4; opacity: 0; pointer-events: none; }
+  .title { position: absolute; left: 24px; top: 22px; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  .dock { position: absolute; left: 16px; right: 16px; bottom: 26px; padding: 16px; border-radius: 22px; background: rgba(255,255,255,.62);
+    border: 1px solid rgba(255,255,255,.8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .go { display: block; width: 100%; padding: 16px; border: 0; border-radius: 14px; background: #f2b52f; color: #2c2018; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .after { display: block; margin: 10px auto 0; text-align: center; font-size: 14px; color: #5a4636; text-decoration: underline; }
+
+  .dog { position: absolute; left: 50%; bottom: 128px; width: 132px; margin-left: -66px; z-index: 2; transform-origin: 50% 100%; pointer-events: none; }
+  .dog img { display: block; width: 100%; }
+  .say { position: absolute; left: 58%; bottom: calc(100% - 6px); white-space: nowrap; padding: 7px 13px; border-radius: 16px 16px 16px 4px;
+    background: #fff; color: #2c2018; font-size: 16px; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+    opacity: 0; transform: translateY(6px) scale(.6); transform-origin: 0 100%; }
+
+  /* ② 선 세계(산책 중 화면 흉내) */
+  .lines { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .lines.on { pointer-events: auto; }
+  #lwc { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .clock { position: absolute; left: 0; right: 0; top: 5vh; text-align: center; color: #3a2a1c; z-index: 1; opacity: 0; transform: translateY(-8px); }
+  .clock small { display: block; font-size: 15px; color: #8a7458; font-weight: 700; }
+  .clock b { font-size: 72px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .end { position: absolute; left: 24px; right: 24px; bottom: 30px; padding: 16px; border-radius: 14px; background: #3a2a1c; color: #efe6d4;
+    text-align: center; font-size: 17px; font-weight: 800; z-index: 1; opacity: 0; }
+
+  /* 움직임 */
+  .phone.run .say { animation: say .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .phone.run .dog { animation: leap var(--leap) cubic-bezier(.4,0,.7,1) forwards; }
+  .phone.run.fade .bg { animation: drain .62s .22s ease-in forwards; }
+  .phone.run.fade .wash { animation: wash .5s .34s ease-in forwards; }
+  .phone.run .dock, .phone.run .title { animation: out .3s .18s ease-in forwards; }
+  .phone.done .scene { visibility: hidden; }
+  .phone.done .lines { opacity: 1; transition: opacity .25s; }
+  .phone.done .clock { opacity: 1; transform: none; transition: opacity .35s .05s, transform .35s .05s; }
+  .phone.done .end { opacity: 1; transition: opacity .35s .2s; }
+  @keyframes say { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+  /* 꾹 웅크림(0~22%) → 쭉 늘며 위로(화면 밖) */
+  @keyframes leap {
+    0% { transform: none; }
+    20% { transform: translateY(4px) scale(1.12, .84); }
+    32% { transform: translateY(-26px) scale(.9, 1.14) rotate(-3deg); }
+    62% { transform: translateY(-28vh) scale(.94, 1.08) rotate(-6deg); }
+    100% { transform: translateY(-115vh) scale(.92, 1.08) rotate(-9deg); }
+  }
+  @keyframes drain { to { filter: grayscale(1) sepia(.35) contrast(1.9) brightness(1.55); transform: scale(1.06); } }
+  @keyframes wash { 0% { opacity: 0; } 55% { opacity: .62; } 100% { opacity: 1; } }
+  @keyframes out { to { opacity: 0; transform: translateY(12px); } }
+
+  /* 시안 손잡이 */
+  .ctl { flex: none; z-index: 50; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(20,16,12,.86); color: #fff; font-size: 13px; }
+  .ctl button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; cursor: pointer; }
+  .ctl button.on { background: #f2b52f; color: #2c2018; border-color: #f2b52f; }
+  .ctl .sep { width: 100%; height: 0; }
+  .note { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 50; max-width: 410px; width: calc(100% - 16px); padding: 7px 12px; border-radius: 10px; background: rgba(20,16,12,.8); color: #fff; font-size: 12px; line-height: 1.45; }
+  .note.hide { display: none; }
+</style>
+</head>
+<body>
+<div class="phone" id="ph">
+  <div class="scene">
+    <div class="bg" id="bg"></div>
+    <div class="wash"></div>
+    <div class="title">산책</div>
+    <div class="dog" id="dog"><img id="dogimg" alt=""><div class="say" id="say">가자!</div></div>
+    <div class="dock"><button class="go" id="go">산책 나가기</button><a class="after">다녀왔어요 · 몇 분만 적기</a></div>
+  </div>
+  <div class="lines" id="lines">
+    <div class="clock"><small>산책 중</small><b id="clk">0:00</b></div>
+    <div class="end">끝내기</div>
+  </div>
+</div>
+
+<div class="note" id="note">시안 — [산책 나가기]를 누르세요. 연출 중에 화면을 누르면 바로 넘어가요. 아무것도 저장하지 않아요. <u id="nx">닫기</u></div>
+<div class="ctl">
+  <button data-k="fade" data-v="1" class="on">개 + 색 빠짐</button><button data-k="fade" data-v="0">개만</button>
+  <button data-k="spd" data-v="1" class="on">0.8초</button><button data-k="spd" data-v="1.6">느리게 보기</button>
+  <span class="sep"></span>
+  <button data-k="dog" data-v="pom" class="on">포메</button><button data-k="dog" data-v="golden">골든</button><button data-k="dog" data-v="shiba">시바</button><button data-k="dog" data-v="maltese">말티즈</button><button data-k="dog" data-v="dachs">닥스</button>
+  <span class="sep"></span>
+  <button data-k="sky" data-v="day" class="on">낮</button><button data-k="sky" data-v="dusk">해 질 녘</button><button data-k="sky" data-v="night">밤</button><button data-k="sky" data-v="night_rain">비 오는 밤</button>
+  <button id="again">다시 보기</button>
+</div>
+
+<script src="walk-lines.js?v=3"></script>
+<script>
+(function () {
+  var ph = document.getElementById('ph'), dog = document.getElementById('dog'), say = document.getElementById('say'), img = document.getElementById('dogimg');
+  var bg = document.getElementById('bg'), clk = document.getElementById('clk'), linesEl = document.getElementById('lines');
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var opt = { fade: '1', spd: '1', dog: 'pom', sky: 'day' };
+  // 한마디 — 두세 글자, 돌아가며. 비 오는 날은 비 말
+  var SAY = ['가자!', '나간다!', '출발!', '신난다!', '가즈아!'], RAIN = ['우산 챙겼지?', '비 와도 가자!'], n = 0;
+  var lines = null, tick = 0, t0 = 0, timers = [];
+
+  function paint() {
+    bg.style.backgroundImage = 'url(icons/walk-scene/bg_' + opt.sky + '.webp)';
+    img.src = 'icons/soft/dex/' + opt.dog + '.webp';
+    document.querySelectorAll('.ctl [data-k]').forEach(function (b) { b.classList.toggle('on', opt[b.dataset.k] === b.dataset.v); });
+  }
+  function later(f, ms) { timers.push(setTimeout(f, ms * +opt.spd)); }
+  function reset() {
+    timers.forEach(clearTimeout); timers = []; clearInterval(tick);
+    if (lines) { lines.stop(); var c = document.getElementById('lwc'); if (c) c.remove(); lines = null; }
+    ph.className = 'phone'; ph.style.removeProperty('--leap'); clk.textContent = '0:00';
+    linesEl.classList.remove('on');
+  }
+  function finish() {   // ② 선 세계 — 발자국이 아래에서 이어지고 시계가 0:00부터
+    if (ph.classList.contains('done')) return;
+    timers.forEach(clearTimeout); timers = [];
+    ph.classList.add('done'); linesEl.classList.add('on');
+    lines = WalsonWalkLines.mount(linesEl, { bounds: function (W, H) { return { top: H * .26, bot: H - 110 }; }, elapsed: function () { return Date.now() - t0; } });
+    lines.start();
+    t0 = Date.now(); clearInterval(tick);
+    tick = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); clk.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 250);
+  }
+  function go() {
+    if (ph.classList.contains('run')) return;
+    var rain = /rain/.test(opt.sky);
+    say.textContent = rain && n % 2 === 0 ? RAIN[(n / 2) % RAIN.length] : SAY[n % SAY.length]; n++;
+    if (navigator.vibrate) navigator.vibrate(12);
+    if (REDUCE) { finish(); return; }
+    var k = +opt.spd;
+    ph.style.setProperty('--leap', (0.62 * k) + 's');
+    // 느리게 보기면 모든 애니메이션 길이를 같이 늘림
+    ph.querySelectorAll('.say,.bg,.wash,.dock,.title').forEach(function (e) { e.style.animationDuration = ''; e.style.animationDelay = ''; });
+    if (k !== 1) {
+      [['.say', .5, 0], ['.bg', .62, .22], ['.wash', .5, .34], ['.dock', .3, .18], ['.title', .3, .18]].forEach(function (a) {
+        var e = ph.querySelector(a[0]); e.style.animationDuration = (a[1] * k) + 's'; e.style.animationDelay = (a[2] * k) + 's';
+      });
+    }
+    ph.classList.toggle('fade', opt.fade === '1');
+    ph.classList.add('run');
+    later(finish, opt.fade === '1' ? 820 : 700);
+  }
+
+  document.getElementById('go').addEventListener('click', function (e) { e.stopPropagation(); go(); });
+  ph.addEventListener('click', function () { if (ph.classList.contains('run')) finish(); });   // 연출 중 누르면 바로
+  document.getElementById('again').addEventListener('click', function () { reset(); });
+  document.querySelectorAll('.ctl [data-k]').forEach(function (b) { b.addEventListener('click', function () { opt[b.dataset.k] = b.dataset.v; reset(); paint(); }); });
+  document.getElementById('nx').addEventListener('click', function () { document.getElementById('note').classList.add('hide'); });
+  paint();
+})();
+</script>
+</body>
+</html>
