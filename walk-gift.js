@@ -144,18 +144,22 @@
     try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     var src = bn ? 'icons/ui/' + bn.id + '.webp?v=1' : ((AZ.artSrc && AZ.artSrc(it.spr)) || 'icons/azit-hd/' + it.spr + '.webp?v=1');
     var pre = new Image(); pre.src = src;   // 여는 동안 미리 받아 둠
+    var preOk = null;   // 12/20 렉 — 큰 소품 그림을 연출 시작 순간에 풀면 툭 끊겨서, 상자를 누를 때 미리 풀어 둠
     function stage(n) { Array.prototype.forEach.call(gb.querySelectorAll('img.st'), function (im, k) { im.classList.toggle('on', k === n); }); }
     gb.addEventListener('click', function () {
       if (picked) return;
       picked = id; AZ.giftPick(key, id);
       gb.disabled = true; gb.classList.add('opening');
+      try { preOk = pre.decode ? pre.decode().catch(function () {}) : null; } catch (e) { preOk = null; }
       try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* 무시 */ }
       var T = RMO ? 0 : 1;
       setTimeout(function () { stage(1); }, 260 * T);   // 테이프가 들림
       // 12/19 가르시아 "박스 열면 박스는 사라져 · 이리저리 튀지 않게 · 열었을 때도 움직임 없애줘" — 테이프 → 활짝 그림만 바뀌고, 활짝 되는 순간 선물 창(상자)은 사라지고 소품이 그 자리에서 가운데로
       var bsub = bn ? (bn.kind === 'treat' ? josa(bn.name, '을', '를') + ' 받았어요 · 내 방에서 먹어요' : '오늘 하루 방에 ' + bn.name.replace(' 날리기', '') + (bn.id === 'petals' ? '이 날려요' : '이 떠올라요')) : '';
       paintBar(); paintSlots();
-      setTimeout(function () {
+      var t0 = Date.now();
+      setTimeout(function go() {
+        if (preOk && Date.now() - t0 < 1000) { var p = preOk; preOk = null; p.then(go, go); return; }   // 그림이 다 풀릴 때까지(늦어도 1초)
         stage(2); var fr = gb.getBoundingClientRect(); fr = { left: fr.left + fr.width * .2, top: fr.top + fr.height * .1, width: fr.width * .6, height: fr.height * .6 };
         try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
         back.style.transition = 'opacity .25s'; back.style.opacity = '0';
@@ -190,8 +194,9 @@
         '.wg-rv .rv-glow{position:absolute;left:50%;top:44%;width:70vmin;height:70vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:wgfade .5s ease both}' +
         '' +
         '.wg-rv .rv-top{position:relative;font-size:15px;font-weight:800;letter-spacing:.06em;opacity:0;animation:rvup .5s .2s ease forwards;text-shadow:0 2px 8px rgba(0,0,0,.5)}' +
-        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;animation:rvbeat .5s ease-in-out both}.wg-rv .rv-item.come{animation:rvcome .55s cubic-bezier(.25,.8,.35,1) both,rvbeat .5s .55s ease-in-out}@keyframes rvcome{from{transform:translate(var(--fx),var(--fy)) scale(var(--fs))}to{transform:none}}' +   // 12/19 가르시아 "부르르 떠는 연출 없애라 · 좌우로 요동 칠 것도 없어 · 10퍼센트 확대되었다가 다시 줄어들게만" — 회전·튕김·둥실·좌우 흔들기 뺌
-        '@keyframes rvbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}' +
+        '.wg-rv .rv-item{position:relative;width:min(56vw,250px);height:min(56vw,250px);margin:14px 0 6px;display:flex;align-items:center;justify-content:center;will-change:transform,opacity;animation:rvgrow .9s both}.wg-rv .rv-item.come{animation:rvcome .95s both}' +   // 12/20 가르시아 "갑자기 툭 튀어나오고 있어 — 조금씩 커지다가 줄어드는 게 맞는 것 같아": 작게 → 천천히 1.1배까지 → 1로(한 줄 움직임, 이어 붙인 두 번째 움직임 없음)
+        '@keyframes rvgrow{0%{transform:scale(.45);opacity:0;animation-timing-function:cubic-bezier(.3,.6,.4,1)}15%{opacity:1}70%{transform:scale(1.1);animation-timing-function:ease-in-out}100%{transform:scale(1);opacity:1}}' +
+        '@keyframes rvcome{0%{transform:translate(var(--fx),var(--fy)) scale(var(--fs));opacity:0;animation-timing-function:cubic-bezier(.3,.6,.4,1)}15%{opacity:1}70%{transform:translate(0,0) scale(1.1);animation-timing-function:ease-in-out}100%{transform:translate(0,0) scale(1);opacity:1}}' +   // 12/19 가르시아 "부르르 떠는 연출 없애라 · 좌우로 요동 칠 것도 없어 · 10퍼센트 확대되었다가 다시 줄어들게만" — 회전·튕김·둥실·좌우 흔들기 뺌
         '.wg-rv .rv-item img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}' +
         '.wg-rv .rv-new{position:absolute;top:-4px;right:-10px;background:#ff5a6e;color:#fff;font-size:14px;font-weight:900;padding:4px 10px;border-radius:999px;border:2px solid #fff;transform:rotate(12deg);animation:rvstamp .3s 1.05s ease both;box-shadow:0 3px 8px rgba(0,0,0,.35)}' +
         '@keyframes rvstamp{from{opacity:0}to{opacity:1}}' +
@@ -207,7 +212,7 @@
     }
     var RMO = false; try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     var ov = el('div', 'wg-rv'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-live', 'polite');
-    var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), parts = [], raf = 0, i = 0, busy = 0, dead = false;
+    var cv = null, ctx = null, parts = [], raf = 0, i = 0, busy = 0, dead = false;   // 12/20 렉 — 꽃가루(burst)를 12/19에 뺀 뒤로 화면 크기 그림판은 안 만듦
     function size() { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function burst(rk) {
       if (RMO) return;
@@ -248,23 +253,22 @@
       if (opt.from && !RMO && i === 0) {   // 12/19 가르시아 "얌전히 가운데로 와서 10퍼센트 커졌다 작아지게" — 상자 자리에서 가운데로 미끄러져 온 뒤 한 번 톡
         var fr = opt.from, to = box.getBoundingClientRect();
         box.style.setProperty('--fx', Math.round(fr.left + fr.width / 2 - (to.left + to.width / 2)) + 'px'); box.style.setProperty('--fy', Math.round(fr.top + fr.height / 2 - (to.top + to.height / 2)) + 'px');
-        box.style.setProperty('--fs', Math.max(.2, Math.min(1, fr.width / to.width)).toFixed(2)); box.className = 'rv-item come';
+        box.style.setProperty('--fs', Math.max(.2, Math.min(.5, fr.width / to.width * .6)).toFixed(2)); box.className = 'rv-item come';
       }
       ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
       ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
-      busy = Date.now() + (RMO ? 200 : 700);
+      busy = Date.now() + (RMO ? 200 : 950);
       try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }
     function next() {
       if (Date.now() < busy) return;
       i++; if (i < list.length) { show(); return; }
       dead = true; ov.style.transition = 'opacity .25s'; ov.style.opacity = '0';
-      document.removeEventListener('keydown', key); window.removeEventListener('resize', size);
+      document.removeEventListener('keydown', key);
       setTimeout(function () { ov.remove(); if (opt.done) opt.done(); }, 250);
     }
     function key(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }
-    ov.appendChild(cv); size(); window.addEventListener('resize', size);
     ov.addEventListener('click', function (e) { e.stopPropagation(); next(); });
     document.addEventListener('keydown', key);
     document.body.appendChild(ov); show();

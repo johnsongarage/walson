@@ -7,6 +7,10 @@
 <!-- 12/20 가르시아 "기존에 만든 강아지 한마디 후 점프해서 사라지기 넣는 건 어떠냐" → "그렇게 시안 만들어줘"
      [산책 나가기] → 우리 개 짧은 한마디("가자!") → 꾹 웅크렸다 위로 폴짝, 화면 밖으로 → 그동안 풍경 색이 오트밀로 바래며
      선만 남음 → 선 세계(walk-lines.js, 산책 중 화면과 같은 그림)에서 발자국이 이어지고 시계가 0:00부터. 전체 약 0.8초.
+     12/20 둘째 판(가르시아 "폴짝 뛸 때 쫀득함이 없어 · 강아지 밑에 효과 · 배경 먼저 색을 빼고 날아오르고 · 발자국이 하나씩 천천히
+     · 동시에 5초 안에 주변인 · 20초 안에 전봇대 한 번 · 응가·소변 남길 땐 주변인 바로 페이드 아웃 + 전봇대, 그동안 발자국 멈춤"):
+     한마디 + 풍경 색이 먼저 빠짐 → 꾹 웅크림(그림자 커짐) → 쭉 늘며 튕겨 오름(발밑 먼지 선 + 동그란 물결) → 선 세계에서 발자국이
+     하나씩 찍힘(그동안 줄은 제자리) → 2초쯤 이웃 · 15초에 전봇대 · 아래 [응가]·[소변]은 이웃을 지우고 전봇대 연출 뒤 다시 이어 감.
      연출 중에 누르면 바로 넘어감 · 동작 줄이기면 바로. 이 화면은 아무것도 저장·전송하지 않는다(시계도 가짜). -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -24,7 +28,17 @@
   .go { display: block; width: 100%; padding: 16px; border: 0; border-radius: 14px; background: #f2b52f; color: #2c2018; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
   .after { display: block; margin: 10px auto 0; text-align: center; font-size: 14px; color: #5a4636; text-decoration: underline; }
 
-  .dog { position: absolute; left: 50%; bottom: 128px; width: 132px; margin-left: -66px; z-index: 2; transform-origin: 50% 100%; pointer-events: none; }
+  .dog { position: absolute; left: 50%; bottom: 128px; width: 132px; margin-left: -66px; z-index: 3; transform-origin: 50% 100%; pointer-events: none; }
+  /* 발밑 효과 — 그림자 · 먼지 선 둘 · 동그란 물결(선 세계와 같은 진갈색 선) */
+  .fx { position: absolute; left: 50%; bottom: 122px; width: 0; height: 0; z-index: 2; pointer-events: none; }
+  .shadow { position: absolute; left: -46px; top: -9px; width: 92px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgba(58,42,28,.42), rgba(58,42,28,0)); opacity: .7; }
+  .puff { position: absolute; top: -18px; width: 30px; height: 22px; opacity: 0; }
+  .puff i { position: absolute; border: 2px solid #3a2a1c; border-radius: 50%; background: #efe6d4; }
+  .puff i:nth-child(1) { left: 0; top: 8px; width: 14px; height: 14px; } .puff i:nth-child(2) { left: 8px; top: 0; width: 18px; height: 18px; } .puff i:nth-child(3) { left: 18px; top: 9px; width: 12px; height: 12px; }
+  .puff.l { left: -62px; } .puff.r { left: 32px; transform: scaleX(-1); }
+  .ring { position: absolute; left: -40px; top: -9px; width: 80px; height: 18px; border: 2px solid #3a2a1c; border-radius: 50%; opacity: 0; }
+  .zip { position: absolute; top: -150px; width: 2px; height: 60px; border-radius: 2px; background: linear-gradient(#3a2a1c00, #3a2a1c); opacity: 0; }
+  .zip.a { left: -22px; } .zip.b { left: -1px; height: 78px; top: -168px; } .zip.c { left: 20px; }
   .dog img { display: block; width: 100%; }
   .say { position: absolute; left: 58%; bottom: calc(100% - 6px); white-space: nowrap; padding: 7px 13px; border-radius: 16px 16px 16px 4px;
     background: #fff; color: #2c2018; font-size: 16px; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,.15);
@@ -37,28 +51,45 @@
   .clock { position: absolute; left: 0; right: 0; top: 5vh; text-align: center; color: #3a2a1c; z-index: 1; opacity: 0; transform: translateY(-8px); }
   .clock small { display: block; font-size: 15px; color: #8a7458; font-weight: 700; }
   .clock b { font-size: 72px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .pins { position: absolute; left: 24px; right: 24px; bottom: 96px; display: flex; gap: 10px; z-index: 1; opacity: 0; }
+  .pins button { flex: 1; padding: 12px; border-radius: 999px; border: 1.5px solid #3a2a1c; background: #efe6d4; color: #3a2a1c; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .phone.done .pins { opacity: 1; transition: opacity .35s .3s; }
   .end { position: absolute; left: 24px; right: 24px; bottom: 30px; padding: 16px; border-radius: 14px; background: #3a2a1c; color: #efe6d4;
     text-align: center; font-size: 17px; font-weight: 800; z-index: 1; opacity: 0; }
 
   /* 움직임 */
-  .phone.run .say { animation: say .5s cubic-bezier(.2,1.6,.4,1) forwards; }
-  .phone.run .dog { animation: leap var(--leap) cubic-bezier(.4,0,.7,1) forwards; }
-  .phone.run.fade .bg { animation: drain .62s .22s ease-in forwards; }
-  .phone.run.fade .wash { animation: wash .5s .34s ease-in forwards; }
-  .phone.run .dock, .phone.run .title { animation: out .3s .18s ease-in forwards; }
+  /* 차례: 한마디 + 색 빠짐(0~0.55초) → 웅크림 → 튕겨 오름(0.55~1.35초) */
+  .phone.run .say { animation: say .62s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .phone.run .dog { animation: leap .8s .5s linear forwards; }
+  .phone.run .shadow { animation: shadow .8s .5s linear forwards; }
+  .phone.run .puff { animation: puff .55s .87s cubic-bezier(.15,.8,.3,1) forwards; }
+  .phone.run .puff.r { animation-name: puffR; }
+  .phone.run .ring { animation: ring .5s .86s ease-out forwards; }
+  .phone.run .zip { animation: zip .32s .9s ease-out forwards; }
+  .phone.run.fade .bg { animation: drain .5s .05s ease-in forwards; }
+  .phone.run.fade .wash { animation: wash .45s .18s ease-in forwards; }
+  .phone.run .dock, .phone.run .title { animation: out .3s .05s ease-in forwards; }
   .phone.done .scene { visibility: hidden; }
   .phone.done .lines { opacity: 1; transition: opacity .25s; }
   .phone.done .clock { opacity: 1; transform: none; transition: opacity .35s .05s, transform .35s .05s; }
   .phone.done .end { opacity: 1; transition: opacity .35s .2s; }
   @keyframes say { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
-  /* 꾹 웅크림(0~22%) → 쭉 늘며 위로(화면 밖) */
+  /* 쫀득: 살짝 들썩 → 천천히 꾹 눌림(버팀) → 탁 풀리며 쭉 늘어남 → 몸이 따라 출렁이며 화면 밖 */
   @keyframes leap {
-    0% { transform: none; }
-    20% { transform: translateY(4px) scale(1.12, .84); }
-    32% { transform: translateY(-26px) scale(.9, 1.14) rotate(-3deg); }
-    62% { transform: translateY(-28vh) scale(.94, 1.08) rotate(-6deg); }
-    100% { transform: translateY(-115vh) scale(.92, 1.08) rotate(-9deg); }
+    0% { transform: none; animation-timing-function: ease-out; }
+    10% { transform: translateY(-5px) scale(.96, 1.05); animation-timing-function: ease-in-out; }
+    34% { transform: translateY(5px) scale(1.24, .74); animation-timing-function: ease-in-out; }
+    44% { transform: translateY(6px) scale(1.3, .68); animation-timing-function: cubic-bezier(.2,0,0,1); }
+    52% { transform: translateY(-38px) scale(.72, 1.38) rotate(-2deg); animation-timing-function: ease-out; }
+    62% { transform: translateY(-17vh) scale(.88, 1.16) rotate(-5deg); animation-timing-function: ease-in-out; }
+    70% { transform: translateY(-27vh) scale(1.06, .95) rotate(-6deg); animation-timing-function: ease-in; }
+    100% { transform: translateY(-125vh) scale(.86, 1.2) rotate(-9deg); }
   }
+  @keyframes shadow { 0% { transform: none; opacity: .7; } 44% { transform: scale(1.45, 1.25); opacity: 1; } 56% { transform: scale(.7); opacity: .45; } 80% { transform: scale(.2); opacity: 0; } 100% { opacity: 0; } }
+  @keyframes puff { 0% { opacity: 0; transform: translate(26px, 4px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-6px, -8px) scale(1.1); } }
+  @keyframes puffR { 0% { opacity: 0; transform: scaleX(-1) translate(26px, 4px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scaleX(-1) translate(-6px, -8px) scale(1.1); } }
+  @keyframes ring { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.1, 1.7); } }
+  @keyframes zip { 0% { opacity: 0; transform: translateY(40px) scaleY(.3); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(-30px) scaleY(1); } }
   @keyframes drain { to { filter: grayscale(1) sepia(.35) contrast(1.9) brightness(1.55); transform: scale(1.06); } }
   @keyframes wash { 0% { opacity: 0; } 55% { opacity: .62; } 100% { opacity: 1; } }
   @keyframes out { to { opacity: 0; transform: translateY(12px); } }
@@ -79,11 +110,13 @@
     <div class="bg" id="bg"></div>
     <div class="wash"></div>
     <div class="title">산책</div>
+    <div class="fx"><div class="shadow"></div><div class="ring"></div><div class="puff l"><i></i><i></i><i></i></div><div class="puff r"><i></i><i></i><i></i></div><div class="zip a"></div><div class="zip b"></div><div class="zip c"></div></div>
     <div class="dog" id="dog"><img id="dogimg" alt=""><div class="say" id="say">가자!</div></div>
     <div class="dock"><button class="go" id="go">산책 나가기</button><a class="after">다녀왔어요 · 몇 분만 적기</a></div>
   </div>
   <div class="lines" id="lines">
     <div class="clock"><small>산책 중</small><b id="clk">0:00</b></div>
+    <div class="pins"><button id="pin-poop">응가</button><button id="pin-pee">소변</button></div>
     <div class="end">끝내기</div>
   </div>
 </div>
@@ -91,7 +124,7 @@
 <div class="note" id="note">시안 — [산책 나가기]를 누르세요. 연출 중에 화면을 누르면 바로 넘어가요. 아무것도 저장하지 않아요. <u id="nx">닫기</u></div>
 <div class="ctl">
   <button data-k="fade" data-v="1" class="on">개 + 색 빠짐</button><button data-k="fade" data-v="0">개만</button>
-  <button data-k="spd" data-v="1" class="on">0.8초</button><button data-k="spd" data-v="1.6">느리게 보기</button>
+  <button data-k="spd" data-v="1" class="on">보통</button><button data-k="spd" data-v="1.6">느리게 보기</button>
   <span class="sep"></span>
   <button data-k="dog" data-v="pom" class="on">포메</button><button data-k="dog" data-v="golden">골든</button><button data-k="dog" data-v="shiba">시바</button><button data-k="dog" data-v="maltese">말티즈</button><button data-k="dog" data-v="dachs">닥스</button>
   <span class="sep"></span>
@@ -99,7 +132,7 @@
   <button id="again">다시 보기</button>
 </div>
 
-<script src="walk-lines.js?v=3"></script>
+<script src="walk-lines.js?v=13"></script>
 <script>
 (function () {
   var ph = document.getElementById('ph'), dog = document.getElementById('dog'), say = document.getElementById('say'), img = document.getElementById('dogimg');
@@ -126,7 +159,9 @@
     if (ph.classList.contains('done')) return;
     timers.forEach(clearTimeout); timers = [];
     ph.classList.add('done'); linesEl.classList.add('on');
-    lines = WalsonWalkLines.mount(linesEl, { bounds: function (W, H) { return { top: H * .26, bot: H - 110 }; }, elapsed: function () { return Date.now() - t0; } });
+    // 발자국은 0.45초에 하나씩(다 찍힐 때까지 줄은 제자리) · 2초에 이웃 · 15초에 전봇대 · 응가·소변 땐 이웃 바로 사라짐(hush)
+    lines = WalsonWalkLines.mount(linesEl, { bounds: function (W, H) { return { top: H * .26, bot: H - 170 }; }, elapsed: function () { return Date.now() - t0; },
+      opt: { ramp: 450, passAt: 2000, poleAt: 15000, hush: true } });
     lines.start();
     t0 = Date.now(); clearInterval(tick);
     tick = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); clk.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 250);
@@ -138,21 +173,18 @@
     if (navigator.vibrate) navigator.vibrate(12);
     if (REDUCE) { finish(); return; }
     var k = +opt.spd;
-    ph.style.setProperty('--leap', (0.62 * k) + 's');
     // 느리게 보기면 모든 애니메이션 길이를 같이 늘림
-    ph.querySelectorAll('.say,.bg,.wash,.dock,.title').forEach(function (e) { e.style.animationDuration = ''; e.style.animationDelay = ''; });
-    if (k !== 1) {
-      [['.say', .5, 0], ['.bg', .62, .22], ['.wash', .5, .34], ['.dock', .3, .18], ['.title', .3, .18]].forEach(function (a) {
-        var e = ph.querySelector(a[0]); e.style.animationDuration = (a[1] * k) + 's'; e.style.animationDelay = (a[2] * k) + 's';
-      });
-    }
+    var A = [['.say', .62, 0], ['.dog', .8, .5], ['.shadow', .8, .5], ['.puff.l', .55, .87], ['.puff.r', .55, .87], ['.ring', .5, .86], ['.zip.a', .32, .9], ['.zip.b', .32, .9], ['.zip.c', .32, .9], ['.bg', .5, .05], ['.wash', .45, .18], ['.dock', .3, .05], ['.title', .3, .05]];
+    A.forEach(function (a) { var e = ph.querySelector(a[0]); e.style.animationDuration = k !== 1 ? (a[1] * k) + 's' : ''; e.style.animationDelay = k !== 1 ? (a[2] * k) + 's' : ''; });
     ph.classList.toggle('fade', opt.fade === '1');
     ph.classList.add('run');
-    later(finish, opt.fade === '1' ? 820 : 700);
+    later(finish, 1250);
   }
 
   document.getElementById('go').addEventListener('click', function (e) { e.stopPropagation(); go(); });
   ph.addEventListener('click', function () { if (ph.classList.contains('run')) finish(); });   // 연출 중 누르면 바로
+  document.getElementById('pin-poop').addEventListener('click', function (e) { e.stopPropagation(); if (lines) lines.pole('poop'); if (navigator.vibrate) navigator.vibrate(12); });
+  document.getElementById('pin-pee').addEventListener('click', function (e) { e.stopPropagation(); if (lines) lines.pole('mark'); if (navigator.vibrate) navigator.vibrate(12); });
   document.getElementById('again').addEventListener('click', function () { reset(); });
   document.querySelectorAll('.ctl [data-k]').forEach(function (b) { b.addEventListener('click', function () { opt[b.dataset.k] = b.dataset.v; reset(); paint(); }); });
   document.getElementById('nx').addEventListener('click', function () { document.getElementById('note').classList.add('hide'); });

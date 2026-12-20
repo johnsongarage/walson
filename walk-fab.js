@@ -83,7 +83,7 @@
       fab.setAttribute('aria-label', '산책 — 지금 나가기 또는 다녀왔어요');
     }
   }
-  // [동네]의 목록 시트(2026-11-18 — 요약 줄·볼 것·미션 카드) 바로 위에 붙는다. 시트를 반·펼침으로 올리면 숨는다.
+  // [동네]의 목록 시트(2026-11-18 — 요약 줄·볼 것·미션 카드) 바로 위에 붙는다(반으로 펼쳐도 — 12/20).
   // 지도만 보기(시트를 끝까지 내린 'hide', 11/23)에서는 손잡이 줄 바로 위로 같이 내려간다.
   // (예전 화면의 아래쪽 덩어리 #bottom-stack도 그대로 따른다 — 그 덩어리가 숨으면 같이 숨음)
   function anchor() { return document.getElementById('list-sheet') || document.getElementById('bottom-stack'); }
@@ -91,10 +91,14 @@
     var stack = anchor();
     if (!stack) return;
     var state = stack.getAttribute('data-state');
-    if (stack.hidden || (state && state !== 'peek' && state !== 'hide')) { fab.hidden = true; return; }
+    if (stack.hidden) { fab.hidden = true; return; }
     fab.hidden = false;
+    // 12/20 가르시아 "리스트를 펼친 상태더라도 산책하기 버튼은 옆에" — 반으로 펼쳐도 시트 바로 위, 끝까지 펼쳐 위에 자리가 없으면 목록 위 오른쪽 아래에 떠 있음
     var top = stack.getBoundingClientRect().top;
-    if (top > 0) fab.style.bottom = Math.round(window.innerHeight - top + 10) + 'px';
+    var over = state === 'full' || top < 150;
+    fab.style.zIndex = over ? '1003' : '';   // 목록(1001)·탭 막대(1002) 위로 — 산책 고르기 창(2000)보다는 아래
+    if (over) fab.style.bottom = '';
+    else if (top > 0) fab.style.bottom = Math.round(window.innerHeight - top + 10) + 'px';
   }
 
   // ── 창: 갈래 고르기 → (다녀왔어요) 몇 분 ──
