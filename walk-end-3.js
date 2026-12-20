@@ -1,6 +1,6 @@
 // 산책 끝 3박자(12/20 가르시아 "줌아웃 켠 3박자 흐름 앱에 넣어줘" — 시안 walk-end-3beat-sian.html 줌 켬).
 // 전역 window.WalsonEnd3. walk-end.html이 방금 끝낸 산책으로 부른다(?flow=old면 예전 기록 판 → 선물 → 한마디 → 하늘).
-//   ① 다녀왔어요 · 칩 두 줄(어땠어요 · 응가) → [별로 남기기] · [자세히 적기](예전 기록 판 walk-edit.js 그대로)
+//   ① 다녀왔어요 · 칩 두 줄(어땠어요 · 응가) → [기록 남기기] · [자세히 적기](예전 기록 판 walk-edit.js 그대로)
 //   ② 그림이 내려가고 하늘이 저묾 · 적은 한 줄이 별로 뭉쳐 이 달 별자리에 박힘 → 카메라가 물러나 넓은 하늘(둘레 지난달·다음 달 별자리) →
 //      오늘 별만 한 번 더 반짝 'O월의 N번째 별' · 우리 개 한마디는 창 없이 별 아래 말풍선(walk-voice.js 말)
 //   ③ 넓은 하늘 아래 판: 요약 한 줄 · 오늘 전봇대에 다녀간 친구들(지금은 상징 — 이름 없음, 누르면 킁) · 선물 상자는 아지트 문 앞에(상자는 아지트에서 엶) ·
@@ -121,7 +121,7 @@
       '<img class="day" src="icons/walk-scene/pole/bg_day.webp" alt=""><img class="dusk" src="icons/walk-scene/pole/bg_dusk.webp" alt=""><img class="night" src="icons/walk-scene/pole/bg_night.webp" alt="">' +
       '<canvas class="e3-sky"></canvas><div class="e3-tap" role="button" aria-label="별자리 크게 보기"></div></div>' +
       '<div class="e3-sheet"><div class="e3-input"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div><div class="e3-rows"></div>' +
-      '<button type="button" class="e3-save">별로 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
+      '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
       '<div class="e3-after"><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
       '<div class="e3-pole"><div class="t">오늘 전봇대에 다녀간 친구들 <em>누르면 킁</em></div><div class="e3-fs"></div></div>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
