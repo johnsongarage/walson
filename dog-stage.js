@@ -89,7 +89,10 @@
     '.dstg .nums li b{font-size:20px;font-weight:800;color:#2c2018;white-space:nowrap}' +
     '.dstg .nums .x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;font-size:24px;color:#6b5a4a;cursor:pointer}' +
     '.dstg.numsOn .stand{transform:translateY(var(--up,-150px)) scale(calc(var(--k,1)*.6))}' +
-    '.dstg.numsOn .prop,.dstg.numsOn .nm,.dstg.numsOn .cam{opacity:0;pointer-events:none}' +
+    '.dstg .nm .pen{width:15px;height:15px;margin-left:6px;vertical-align:-1px;opacity:.5}' +
+    '.dstg.hasGrd .nm{bottom:30px}' +
+    '.dstg .grd{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);border:0;background:none;padding:4px 10px;cursor:pointer;font:700 13px Pretendard,sans-serif;color:#7a6a52;white-space:nowrap;transition:opacity .25s}' +
+    '.dstg.numsOn .prop,.dstg.numsOn .nm,.dstg.numsOn .cam,.dstg.numsOn .grd{opacity:0;pointer-events:none}' +
     '.dstg .trace{position:absolute;left:8px;right:8px;bottom:4px;font:500 11px Pretendard,sans-serif;color:#8a7a6a;text-align:center;pointer-events:none}' +
     '.dstg-mon{flex:none;margin-left:auto;display:flex;align-items:center;gap:5px;min-height:40px;padding:4px 12px;border:1.5px solid var(--ink,#2c2018);border-radius:99px;background:var(--panel,#fffaf0);color:var(--ink,#2c2018);font:700 14px Pretendard,sans-serif;cursor:pointer}' +
     '.dstg-mon svg{width:18px;height:18px}' +
@@ -100,6 +103,7 @@
   var CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 
   // o.month: 이미 센 이번 달 숫자(monthOf 꼴 — 자랑 링크 show.html이 보낸 사람 숫자로) · o: { host, monthHost, name, src, walks, dogId, cam(bool), onName, onCam, onPed, props:[src…], trace(bool) } — 소품은 나중에 setProps로도
+  var PEN = '<svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   function mount(o) {
     if (!document.getElementById('dstg-css')) { var st = document.createElement('style'); st.id = 'dstg-css'; st.textContent = CSS; document.head.appendChild(st); }
     var d = o.month || monthOf(o.walks), dogId = o.dogId || 'main', host = o.host;
@@ -117,6 +121,11 @@
     });
     var say = el('div', 'say'); host.appendChild(say);
     var nm = el('button', 'nm'); nm.type = 'button'; nm.textContent = o.name || ''; nm.setAttribute('aria-label', (o.name || '우리 개') + ' 정보 고치기'); host.appendChild(nm);
+    if (o.onName) nm.insertAdjacentHTML('beforeend', PEN);   // 12/20 고칠 수 있다는 표시(예전엔 이름을 눌러야만 열려서 아무도 몰랐음)
+    if (o.grade) {   // 12/20 등급 한 줄 — 무대가 뜨면 아래 등급 막대가 숨어서 '경력'이 안 보였음. 누르면 받침과 같이 보상표
+      var grd = el('button', 'grd'); grd.type = 'button'; grd.textContent = o.grade; grd.onclick = function () { o.onPed && o.onPed(); };
+      host.appendChild(grd); host.classList.add('hasGrd');
+    }
     var nums = el('div', 'nums', '<button class="x" type="button" aria-label="닫기">×</button><h3></h3><ul></ul>'); nums.setAttribute('role', 'dialog'); nums.setAttribute('aria-label', '이번 달 숫자'); host.appendChild(nums);
     var trace = o.trace ? el('div', 'trace') : null; if (trace) host.appendChild(trace);
 
