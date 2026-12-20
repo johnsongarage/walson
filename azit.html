@@ -993,6 +993,7 @@
   /* 12/10 둘째(가르시아 "이게 안 고쳐져") — 한 줄 판(74px)에 한 줄(56px)+여백이 6px 넘쳐 PC에 스크롤 막대가 떴다: 여백 없이 위아래 가운데 */
   .shell.is-mine .sheet-body { overflow: hidden; padding: 0 2px; justify-content: center; }
   .shell.is-mine .walkline { margin-top: 0; margin-bottom: 0; }
+  .shell.is-mine .sheet-body:has(> .firstcard:not([hidden])) { overflow-y: auto; justify-content: flex-start; padding-bottom: 12px; }   /* 12/20 밤 — 첫 만남 카드가 판보다 길면(작은 폰) 판 안에서 스크롤 */
   .wl-gift { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-tint); display: flex; align-items: center; justify-content: center; color: var(--ink); }
   .wl-gift svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
   .walkline.has .wl-gift { background: var(--hl); color: var(--hl-ink); }
@@ -4252,6 +4253,13 @@
     zc.x = OX + VW / 2; zc.y = OY + VH / 2;
   }
   function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
+  // 12/20 밤 점검: 첫 만남 카드(이름·견종 → 산책 가자)는 키운 방(tall) 아래 한 줄 자리(70px)에 들어가 잘렸다 — 입력칸이 방 밑에,
+  //   [우리 개 만나기]가 탭 막대 밑에 깔려 이름을 못 넣었음. 카드가 보이는 동안은 카드 높이만큼(화면의 60%까지) 아래를 비워 두고 방을 줄인다
+  function sheetNeed() {
+    var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? 70 : SHEET_MIN;
+    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(window.innerHeight * 0.6)));
+    return base;
+  }
   function fit(panOnly) {
     if (SHOP) document.body.classList.toggle('land', TOUCH && window.innerWidth > window.innerHeight && window.innerHeight <= 600 && window.innerWidth >= 560);   // 멍카페 가로 화면(12/09)
     var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0, tall = false;
@@ -4318,7 +4326,7 @@
       if (tall) {
         var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
         var hA = Math.floor(window.innerHeight - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
-          - $('stage').offsetTop - 22 - ($('walkline') && !$('walkline').hidden ? 70 : SHEET_MIN);   // 12/09 내 방은 아래 판 대신 산책 한 줄
+          - $('stage').offsetTop - 22 - sheetNeed();   // 12/09 내 방은 아래 판 대신 산책 한 줄
         var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr;
         if (hA < 160) tall = false;
         else if (needH * Kc > hA) { var Kh = hA / needH; z = Kh * dpr; kCss = 0; vw = avail / Kh; vh = needH; }
@@ -11090,6 +11098,7 @@
   window.addEventListener('resize', function () { setTimeout(layoutSheet, 60); });
   // 11/30 이름을 sheetRO로 — 'var ro'가 조사 함수 ro(…으로)를 덮어써서, 사진 강아지를 쓰면 dogPicker가 멈추고 ui()가 중간에 끊겼다
   if (window.ResizeObserver) { var sheetRO = new ResizeObserver(function () { layoutSheet(); }); sheetRO.observe($('stage')); sheetRO.observe(document.querySelector('.head')); }
+  if (window.ResizeObserver) { var fcRO = new ResizeObserver(function () { fit(); staticDirty = true; kick(); }); fcRO.observe($('firstcard')); }   // 12/20 밤 — 첫 만남 카드가 뜨고 바뀌고 닫힐 때 방 칸 다시
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSheet);
   layoutSheet();
 
