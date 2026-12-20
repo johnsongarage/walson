@@ -36,11 +36,21 @@
   function loadImg(src) {
     return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no({ why: 'img' }); }; im.src = src; });
   }
+  // 12/20 밤 점검: 그림 서버가 아예 답을 안 하는 때가 있었다(다른 서버 함수는 바로 답함) — 기다림에 끝을 둔다.
+  //   ms 안에 답(본문까지)이 없으면 끊고 why 'slow'. 서버에서 그리던 것은 그쪽에서 끝날 수 있어 '세지 않아요'라고는 말하지 않음.
+  function post(body, ms) {
+    var ac = window.AbortController ? new AbortController() : null, cut = false;
+    var t = ac ? setTimeout(function () { cut = true; ac.abort(); }, ms) : 0;
+    var opt = { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify(body) };
+    if (ac) opt.signal = ac.signal;
+    return fetch(FN, opt)
+      .then(function (r) { return r.json().catch(function () { return { ok: false, why: cut ? 'slow' : 'http', code: r.status }; }); },
+        function () { throw { why: cut ? 'slow' : 'off' }; })
+      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+  }
   function call(body) {
     if (!FN) return Promise.reject({ why: 'off' });
-    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, why: 'http', code: r.status }; }); },
-        function () { throw { why: 'off' }; });
+    return post(body, 120000);
   }
 
   // ── 서버 판 확인 ──
@@ -51,8 +61,7 @@
       var c = JSON.parse(sessionStorage.getItem(PING) || 'null');
       if (c && Date.now() - c.at < 600000) return (pingP = Promise.resolve(c.r));
     } catch (e) { /* 기억 없음 */ }
-    pingP = (FN ? fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify({ ping: 1, dev: dev() }) })
-      .then(function (r) { return r.json().catch(function () { return null; }); }) : Promise.resolve(null))
+    pingP = (FN ? post({ ping: 1, dev: dev() }, 10000) : Promise.resolve(null))
       .then(function (j) {
         var r = { ok: !!(j && j.ok && j.v), char: !!(j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('char') >= 0), scenes: (j && j.ok && j.scenes) || [],
           outfits: (j && j.ok && Array.isArray(j.layouts) && j.layouts.indexOf('outfit') >= 0 && j.outfits) || [],
@@ -402,6 +411,7 @@
     if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
     if (w === 'paused') return '지금은 그림 그리기를 잠시 쉬고 있어요. 조금 뒤에 다시 해 주세요.';
     if (w === 'many') return '신청은 네 개까지 기다릴 수 있어요.';
+    if (w === 'slow') return '그림 공장이 지금 답이 없어요. 조금 뒤에 다시 해 주세요.';
     return '인터넷 연결을 확인하고 다시 해 주세요.';
   }
 
