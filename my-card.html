@@ -71,6 +71,22 @@
   .pass-acts button.qr-small { font-family: inherit; cursor: pointer; padding: 0; }
   .show-pass { position: fixed; inset: 0; z-index: 3000; background: var(--panel); display: flex; flex-direction: column; align-items: center; padding: calc(28px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom)); }
   .show-pass[hidden] { display: none; }
+  .kr-goods { position: fixed; inset: 0; z-index: 3000; background: var(--bg); overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+  .kr-goods[hidden] { display: none; }
+  .kr-goods .kg-in { max-width: 480px; margin: 0 auto; }
+  .kr-goods h2 { font-size: 20px; margin: 4px 48px 4px 0; }
+  .kr-goods .kg-sub { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; }
+  .kr-goods .kg-x { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--panel); color: var(--ink); font-size: 24px; cursor: pointer; }
+  .kr-goods .kg-name { display: flex; gap: 8px; align-items: center; font-size: 15px; margin: 0 0 12px; }
+  .kr-goods .kg-name input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--panel); color: var(--ink); }
+  .kr-goods .kg-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kr-goods .kg-face { background: repeating-conic-gradient(#efe5cf 0 25%, #f6eedb 0 50%) 0 0 / 16px 16px; border: 1px solid #d9c9ac; border-radius: 14px; padding: 10px 6px 8px; text-align: center; color: #2c2018; }
+  .kr-goods .kg-face canvas { width: 100%; height: auto; display: block; }
+  .kr-goods .kg-face b { display: block; font-size: 14px; margin-top: 4px; }
+  .kr-goods .kg-files { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .kr-goods .kg-files button { min-height: 44px; border: 1.5px solid var(--ink); background: var(--panel); color: var(--ink); border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .kr-goods .kg-files button.main { grid-column: 1 / -1; background: var(--hl); color: var(--hl-ink, var(--ink)); }
+  .kr-goods .kg-note { font-size: 14px; color: var(--ink-soft); line-height: 1.55; margin: 12px 0 0; }
   .show-pass .sp-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bg); color: var(--ink); font-size: 24px; cursor: pointer; }
   .show-pass .sp-pic { width: min(64vw, 260px); height: min(40vh, 280px); display: flex; align-items: flex-end; justify-content: center; margin-top: 4vh; }
   .show-pass .sp-pic img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 18px; }
@@ -660,6 +676,8 @@
     <!-- 만난 친구 마릿수 — 누르면 [아지트](친구 줄·방명록). 아직 없으면 숨김 -->
     <a class="friends-n" id="friends-count" href="azit.html" hidden></a>
     <a class="btn btn-secondary" id="keyring-link" href="keyring.html" hidden>키링 받기</a>
+    <!-- 12/20 가르시아 "키링 소프트 카툰체로 · 지난번 시안의 키링 타입으로" — 우리 개 굿즈 키링(keyring-goods.js), 운영자 기기에만 -->
+    <button type="button" class="btn btn-secondary" id="kr-goods-go" hidden>우리 개 키링 · 관리자만</button>
     <!-- 강아지 도감(2026-11-15 서버 가정 시험판): ?server=mock으로 켰을 때만 보인다(mock-server.js) -->
     <a class="btn btn-secondary" id="friends-link" href="friends.html" hidden data-drawer="pass-friends">스친 강아지 (서버 가정 시험판)</a>
   </div>
@@ -818,6 +836,7 @@
     if (/^[a-z_]+$/.test(profile.mixDog || '')) return 'icons/soft/dex/' + profile.mixDog + '.webp';   // 12/15 믹스 — 첫 별 화면에서 크기·털 색으로 고른 닮은 견종
     return 'icons/soft/dex/balloon.webp';   // 12/15 견종을 모르면 풍선 강아지(아지트와 같게)
   }
+  window.__krArt = { src: artSource(), name: profile.name || '' };   // 12/20 우리 개 키링(관리자만)이 같은 그림을 씀
   function backOpts() {
     return { ranks: RR.RANKS, places: RR.PLACES, slots: RR.SLOT_RULES, skill: skills[pick.skill], passive: passives[pick.passive],
       steadyTotal: steadyInfo ? steadyInfo.total : 0,
@@ -1963,6 +1982,65 @@
 </script>
 <script>
   if (window.RewardRules && RewardRules.KEYRING && RewardRules.KEYRING.open) document.getElementById('keyring-link').hidden = false;
+</script>
+<div class="kr-goods" id="kr-goods" hidden role="dialog" aria-label="우리 개 키링">
+  <button type="button" class="kg-x" id="kg-x" aria-label="닫기">×</button>
+  <div class="kg-in">
+    <h2>우리 개 키링</h2>
+    <p class="kg-sub">관리자만 보여요 · 윤곽대로 자른 투명 아크릴 · 앞뒤 같은 그림 · 높이 60mm</p>
+    <label class="kg-name">이름판 <input id="kg-name" maxlength="8"></label>
+    <div class="kg-duo">
+      <div class="kg-face"><canvas id="kg-f"></canvas><b>앞면</b></div>
+      <div class="kg-face"><canvas id="kg-b"></canvas><b>뒷면 (뒤에서 본 모습)</b></div>
+    </div>
+    <div class="kg-files">
+      <button type="button" class="main" data-f="all">업체에 보낼 파일 다섯 장 저장</button>
+      <button type="button" data-f="front">앞면 인쇄</button>
+      <button type="button" data-f="back">뒷면 인쇄</button>
+      <button type="button" data-f="cut">칼선</button>
+      <button type="button" data-f="wf">흰 바탕 · 앞</button>
+      <button type="button" data-f="wb">흰 바탕 · 뒤</button>
+    </div>
+    <p class="kg-note">업체에 이렇게 전해요: "투명 아크릴 양면 인쇄 · 앞뒤 같은 그림(뒷면 파일은 강아지만 좌우로 뒤집히고 글씨는 바로) · 칼선은 검은 선 · 흰 바탕은 검은 곳에만." 확인할 것: 윤곽 칼선값, 흰 바탕 인쇄, 개당 값.</p>
+  </div>
+</div>
+<script src="keyring-goods.js?v=1"></script>
+<script>
+  // 우리 개 굿즈 키링 — 운영자 기기(운영자 토큰 · 아지트 관리자 모드)만. 그림은 워킹패스 카드와 같은 우리 개 그림(window.__krArt)
+  (function () {
+    var admin = false;
+    try { admin = !!localStorage.getItem('petwalk_admin_token') || localStorage.getItem('walson_azit_admin') === '1'; } catch (e) { /* 아님 */ }
+    var go = document.getElementById('kr-goods-go');
+    if (!admin || !window.WalsonKeyringGoods || !go) return;
+    go.hidden = false;
+    var box = document.getElementById('kr-goods'), inp = document.getElementById('kg-name'), img = null, K = null;
+    function paint() {
+      if (!img) return;
+      K = WalsonKeyringGoods.build(img, inp.value);
+      [['kg-f', K.front], ['kg-b', K.back]].forEach(function (p) {
+        var c = document.getElementById(p[0]); c.width = K.W; c.height = K.H; c.getContext('2d').drawImage(p[1], 0, 0);
+      });
+    }
+    function close() { box.hidden = true; document.body.style.overflow = ''; }
+    go.addEventListener('click', function () {
+      var k = window.__krArt || {};
+      inp.value = k.name || '';
+      box.hidden = false; document.body.style.overflow = 'hidden';
+      img = new Image();
+      img.onload = function () { paint(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint); };
+      img.src = k.src || 'icons/soft/dex/balloon.webp';
+    });
+    inp.addEventListener('input', paint);
+    document.getElementById('kg-x').addEventListener('click', close);
+    [].forEach.call(box.querySelectorAll('.kg-files button'), function (b) {
+      b.addEventListener('click', function () {
+        if (!K) return;
+        var F = K.files(), k = b.dataset.f;
+        if (k === 'all') Object.keys(F).forEach(function (key, i) { setTimeout(function () { K.save(F[key][1], F[key][0]); }, i * 400); });
+        else K.save(F[k][1], F[k][0]);
+      });
+    });
+  })();
 </script>
 <script src="tabbar.js?v=36" data-tab="card"></script>
 </body>
