@@ -194,7 +194,7 @@
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="walk-screen.js?v=8"></script>
-<script src="walk-lines.js?v=1"></script>
+<script src="walk-lines.js?v=2"></script>
 </head>
 <body>
 
@@ -335,7 +335,7 @@
     var a = views.walking.querySelector('.ws-clock-area').getBoundingClientRect(), b = views.walking.querySelector('.ws-pinbox').getBoundingClientRect();
     if (b.height) lineBox = { top: a.bottom + 30, bot: b.top - 34 };   // 끝내기를 한 번 누른 동안엔 핀 줄이 숨으니 마지막 자리 그대로
     return lineBox || { top: H * .36, bot: H - 230 };
-  } }) : null, lineBox = null;
+  }, elapsed: function () { return active && active.startedAt ? Date.now() - active.startedAt : 0; } }) : null, lineBox = null;   // 12/20 전봇대 — 산책 4·11·18분에 지나감(walk-lines.js POLE_*)
   var show0 = show;
   show = function (name) { show0(name); if (!lines) return; document.body.classList.toggle('lw', name === 'walking'); if (name === 'walking') lines.start(); else lines.stop(); };
 
@@ -622,6 +622,7 @@
       if (k === 'note') { row.hidden = true; noteForm.hidden = false; noteText.focus(); return; }
       pick.hidden = true;
       if (k === 'poop') poopPop();
+      if (k === 'pee' && lines) lines.pole('mark');   // 12/20 소변 핀 — 그 자리에 전봇대 · 킁킁 · "내 이름 남겼어"(그림만)
       if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
       wait.then(function (got) {
         close();
