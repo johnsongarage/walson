@@ -44,7 +44,7 @@
     '.e3-voice{position:fixed;z-index:3021;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,calc(100vw - 32px));line-height:1.35;padding:7px 14px 7px 7px;border-radius:22px;background:rgba(255,250,240,.95);' +
       'box-shadow:0 2px 10px rgba(10,14,40,.3);font-size:15px;font-weight:800;color:#3a2a1c;transform:translate(-50%,8px);opacity:0;transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}' +
     '.e3-voice.on{opacity:1;transform:translate(-50%,0)}' +
-    '.e3-voice::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(255,250,240,.95)}' +
+    '.e3-voice::before{content:"";position:absolute;left:var(--tx,50%);top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(255,250,240,.95)}' +
     '.e3-vface{flex:none;width:34px;height:34px;border-radius:50%;background:#fff3d9 center 16%/150% no-repeat}' +
     '.e3-pole{margin:14px 0 0;padding:10px 12px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6}' +
     '.e3-pole .t{font-size:14px;font-weight:800;color:#8a735c;margin-bottom:8px;display:flex;justify-content:space-between}.e3-pole .t em{font-style:normal;font-weight:700;color:#b0977c}' +
@@ -333,9 +333,11 @@
         }
       });
       if (labelK > 0 && firstToday >= 0) {   // 오늘 별 이름 — 넓은 하늘에서 한 번
-        var tq = scr(pos(firstToday));
-        ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,240,196,' + labelK + ')';
-        ctx.fillText(Number(ym.slice(5, 7)) + '월의 ' + nth + '번째 별', tq[0], tq[1] + 24);
+        var tq = scr(pos(firstToday)), cc = scr({ x: BOX.x + BOX.w / 2, y: BOX.y + BOX.h / 2 }), rt = tq[0] >= cc[0];   // 별자리 바깥쪽 옆으로 — 선 위에 안 얹게
+        ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = rt ? 'left' : 'right'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        var lx = tq[0] + (rt ? 12 : -12), lt = Number(ym.slice(5, 7)) + '월의 ' + nth + '번째 별';
+        ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(14,18,48,' + (.85 * labelK) + ')'; ctx.strokeText(lt, lx, tq[1]);
+        ctx.fillStyle = 'rgba(255,240,196,' + labelK + ')'; ctx.fillText(lt, lx, tq[1]); ctx.textBaseline = 'alphabetic';
       }
     }
     var alive = true;
@@ -419,7 +421,12 @@
       $('.e3-vface', root).style.backgroundImage = src ? 'url("' + src + '")' : '';
       $('span', voice).textContent = txt;
       var sl = scene.getBoundingClientRect().left, tq = firstToday >= 0 ? scr(pos(firstToday)) : camPt(img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h));
-      var hw = voice.offsetWidth / 2 + 10; voice.style.left = Math.max(hw, Math.min(innerWidth - hw, tq[0] + sl)) + 'px'; voice.style.top = (tq[1] + (labelK ? 40 : 22)) + 'px';
+      var bot = tq[1];   // 별자리 맨 아래 밑으로 — 별자리·옆 달 이름을 덮지 않게(아래 판 위까지)
+      for (var i = 0; i < Math.min(P.length, all.length); i++) bot = Math.max(bot, scr(pos(i))[1]);
+      var vh = voice.offsetHeight, maxTop = after.getBoundingClientRect().top - vh - 14, top = Math.min(bot + 26, maxTop);
+      var hw = voice.offsetWidth / 2 + 10, cx = Math.max(hw, Math.min(innerWidth - hw, W / 2 + sl));
+      voice.style.left = cx + 'px'; voice.style.top = Math.max(tq[1] + 16, top) + 'px';
+      voice.style.setProperty('--tx', Math.max(22, Math.min(voice.offsetWidth - 22, tq[0] + sl - (cx - voice.offsetWidth / 2))) + 'px');
       voice.classList.add('on');
     }
 

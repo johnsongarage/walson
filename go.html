@@ -177,9 +177,9 @@
   body.lw .ws-pick { background: #f7f0e2; border-color: #3a2a1c; }
   /* 12/20 산책 시작 연출(시안 walk-start-sian.html) — [산책] 탭에서 [산책 나가기]로 막 시작했을 때만: 우리 개 한마디 + 풍경 색이 빠짐 → 꾹 웅크렸다 폴짝 → 선 세계. 누르면 바로 넘어감 */
   .gi { position: fixed; inset: 0; z-index: 9000; overflow: hidden; background: #efe6d4; }
-  .gi-bg { position: absolute; inset: 0; background: center bottom / cover no-repeat; transform-origin: 50% 70%; }
-  .gi-wash { position: absolute; inset: 0; background: #efe6d4; opacity: 0; }
-  .gi-dog { position: absolute; left: 50%; bottom: 17vh; width: 132px; margin-left: -66px; transform-origin: 50% 100%; }
+  .gi-bg { position: absolute; inset: 0; background: center bottom / cover no-repeat; transform-origin: 50% 70%; will-change: transform; }
+  .gi-wash { position: absolute; inset: 0; background: #efe6d4; opacity: 0; will-change: opacity; }
+  .gi-dog { position: absolute; left: 50%; bottom: 17vh; width: 132px; margin-left: -66px; transform-origin: 50% 100%; will-change: transform; }
   .gi-dog img { display: block; width: 100%; }
   .gi-say { position: absolute; left: 58%; bottom: calc(100% - 6px); white-space: nowrap; padding: 7px 13px; border-radius: 16px 16px 16px 4px; background: #fff; color: #2c2018; font-size: 16px; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,.15); opacity: 0; }
   .gi-fx { position: absolute; left: 50%; bottom: calc(17vh - 6px); width: 0; height: 0; }
@@ -217,7 +217,7 @@
   @keyframes giPuffR { 0% { opacity: 0; transform: scaleX(-1) translate(26px, 4px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scaleX(-1) translate(-6px, -8px) scale(1.1); } }
   @keyframes giRing { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.1, 1.7); } }
   @keyframes giZip { 0% { opacity: 0; transform: translateY(40px) scaleY(.3); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(-30px) scaleY(1); } }
-  @keyframes giDrain { to { filter: grayscale(1) sepia(.35) contrast(1.9) brightness(1.55); transform: scale(1.06); } }
+  @keyframes giDrain { to { transform: scale(1.06); } }   /* 12/20 렉 — 화면 가득 그림의 필터를 매 틀 다시 칠하던 것을 뺌(바래는 건 gi-wash가) */
   @keyframes giWash { 0% { opacity: 0; } 55% { opacity: .62; } 100% { opacity: 1; } }
   body.lw .ws-pick .pk-row button, body.lw .ws-pick .pk-note input { background: #efe6d4; border-color: rgba(58,42,28,.3); color: #3a2a1c; }
 </style>
@@ -240,7 +240,7 @@
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="walk-screen.js?v=8"></script>
-<script src="walk-lines.js?v=9"></script>
+<script src="walk-lines.js?v=12"></script>
 </head>
 <body>
 
@@ -387,7 +387,8 @@
     return lineBox || { top: H * .36, bot: H - 230 };
   }, elapsed: function () { return active && active.startedAt ? Date.now() - active.startedAt : 0; }, opt: lineOpt }) : null, lineBox = null;   // 12/20 전봇대 — 산책 4·11·18분에 지나감(walk-lines.js POLE_*)
   var show0 = show;
-  show = function (name) { show0(name); if (!lines) return; document.body.classList.toggle('lw', name === 'walking'); if (name === 'walking') lines.start(); else lines.stop(); };
+  show = function (name) { show0(name); if (!lines) return; document.body.classList.toggle('lw', name === 'walking'); if (name === 'walking') { if (!lineHold) lines.start(); } else lines.stop(); };
+  var lineHold = false;   // 12/20 렉 — 시작 연출이 덮고 있는 동안엔 선 세계를 그리지 않음(가려진 그림을 매 틀 그리던 것)
 
   var active = WalsonStore.activeWalk();
   var timer = null;
@@ -503,7 +504,8 @@
     try { d = JSON.parse(sessionStorage.getItem('walson_go_intro') || 'null'); sessionStorage.removeItem('walson_go_intro'); } catch (e) { d = null; }
     if (!d || !lines || !d.bg || !(Date.now() - d.at < 15000)) return null;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-    lineOpt.ramp = 450; lineOpt.rampAt = 1250; lineOpt.passAt = 3200;   // 연출이 걷힌 뒤 발자국이 하나씩, 이웃은 그 2초쯤 뒤
+    lineOpt.ramp = 450; lineOpt.rampAt = 120; lineOpt.passAt = 2000;   // 선 세계는 연출이 걷힐 때 시작 — 발자국이 하나씩, 이웃은 2초쯤 뒤
+    lineHold = true;
     var SAY = ['가자!', '나간다!', '출발!', '신난다!', '가즈아!'], RAIN = ['우산 챙겼지?', '비 와도 가자!'], n = Date.now() % 7;
     var g = document.createElement('div'); g.className = 'gi'; g.setAttribute('aria-hidden', 'true');
     g.innerHTML = '<div class="gi-bg"></div><div class="gi-wash"></div>' +
@@ -513,12 +515,24 @@
     if (d.dog) { g.querySelector('.gi-dog img').src = d.dog; g.querySelector('.gi-say').textContent = d.rain ? RAIN[n % RAIN.length] : SAY[n % SAY.length]; }
     document.body.appendChild(g);
     var done = false, T = 0;
-    function finish() { if (done) return; done = true; clearTimeout(T); g.classList.add('out'); setTimeout(function () { g.remove(); }, 300); }
+    function finish() { if (done) return; done = true; clearTimeout(T); lineHold = false; if (document.body.classList.contains('lw')) lines.start(); g.classList.add('out'); setTimeout(function () { g.remove(); }, 300); }
     g.addEventListener('click', finish);
+    // 12/20 렉 — 화면을 처음 그리는 무거운 순간(첫 배치·그림 풀기)이 지난 뒤에 움직이기 시작: 그림을 미리 풀고 두 틀 쉬었다가
+    var bgUrl = g.querySelector('.gi-bg').style.backgroundImage.slice(5, -2), pics = [bgUrl].concat(d.dog ? [d.dog] : []);
+    function ready() {
+      return Promise.race([Promise.all(pics.map(function (u) { var im = new Image(); im.src = u; return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); })),
+        new Promise(function (r) { setTimeout(r, 450); })]);
+    }
     return function () {
-      requestAnimationFrame(function () { g.classList.add('run'); });
-      try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
-      T = setTimeout(finish, 1250);
+      ready().then(function () {
+        if (done) return;
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          if (done) return;
+          g.classList.add('run');
+          try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
+          T = setTimeout(finish, 1250);
+        }); });
+      });
     };
   }
 
@@ -706,7 +720,7 @@
     });
     function leave(k, wait, kind) {
       pick.hidden = true;
-      if (k === 'poop') { poopPop(); if (lines) lines.pole('poop'); }   // 12/20 응가도 전봇대 연출(이웃 사라짐 · 발자국 멈춤 · 끄응…)
+      if (k === 'poop') { if (lines) lines.pole('poop'); else poopPop(); }   // 선 세계면 전봇대 장면만(카툰 응가 컷이 겹쳐 개가 둘로 보여서)   // 12/20 응가도 전봇대 연출(이웃 사라짐 · 발자국 멈춤 · 끄응…)
       if (k === 'pee' && lines) lines.pole('mark');   // 12/20 소변 핀 — 그 자리에 전봇대 · 킁킁 · "내 이름 남겼어"(그림만)
       if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
       wait.then(function (got) {
