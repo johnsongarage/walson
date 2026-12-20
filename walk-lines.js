@@ -589,12 +589,13 @@
     function poleStart(kind) {
       var pin = kind === 'mark' || kind === 'poop';
       if (pin && OPT.hush && !hushT) hushT = performance.now();   // 시안 — 응가·소변이면 이웃이 바로 사라짐
-      if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; if (PE.ph === 'out') { PE.ph = 'hold'; PE.h0 = 0; } } return false; }
+      if (PE && pin && PE.ph === 'out') PE = null;   // 지나가며 내려가던 전봇대는 버리고 새로 솟음(예전엔 화면 아래로 빠지던 자리에서 흐리게 다시 시작했음)
+      if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; if (PE.ph === 'hold') PE.h0 = 0; } return false; }   // 멈춰 킁킁하던 전봇대면 처음부터
       PE = { faces: poleFaces(kind === 'pass' ? 3 : 4), kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
     }
     // 12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로 — 강아지들도 SNS 하러 데리고 나가야지" — 킁킁하는 동안 전봇대에 다녀간 개 얼굴 말풍선이 하나씩 붙음
     // 지금은 상징(견종 그림 · 이름 없음 — 지어낸 이웃을 진짜처럼 보이지 않게). 서버에 오늘 걸은 개가 생기면 그 개들 얼굴로 바꿈
-    var FACE = {}, FACE_AT = [[30, -116], [66, -98], [32, -78], [68, -60]];   // 오른쪽 두 줄(왼쪽은 우리 개 코·내 말풍선 자리)
+    var FACE = {}, FACE_AT = [[30, -100], [66, -82], [32, -62], [68, -44]];   // 12/20 조금 내림 — 위 알림 칸과 안 겹치게   // 오른쪽 두 줄(왼쪽은 우리 개 코·내 말풍선 자리)
     function poleFaces(n) {
       var all = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }).slice(0, n);
       all.forEach(function (b) { if (!FACE[b]) { var im = new Image(); im.onload = function () { FACE[b] = im; }; im.src = 'icons/soft/dex/' + b + '.webp'; FACE[b] = 0; } });
@@ -624,7 +625,7 @@
     function poleStep(el, wel, top, bot) {   // 차례 넘기기 · 밑동 y 돌려줌
       if (!PE) return null;
       var v = STEP / 1100, mid = top + (bot - top) * .5;
-      if (!PE.t0) { PE.t0 = el; PE.w0 = wel; PE.y = PE.ph === 'pop' ? mid : top - 6; PE.yS = PE.y; }
+      if (!PE.t0) { PE.t0 = el; PE.w0 = wel; PE.y = PE.ph === 'pop' ? top + (bot - top) * .64 : top - 6; PE.yS = PE.y; }   // 핀 전봇대는 조금 아래 — 위 알림과 말풍선이 안 겹치게
       if (PE.ph === 'in') { PE.y = PE.yS + (wel - PE.w0) * v; if (PE.y >= mid) { PE.y = mid; PE.ph = 'hold'; PE.h0 = el; } }
       else if (PE.ph === 'pop') { if (el - PE.t0 > 650) { PE.ph = 'hold'; PE.h0 = el; } }
       else if (PE.ph === 'hold') { if (!PE.h0) PE.h0 = el; if (el - PE.h0 > PHOLD[PE.kind]) { PE.ph = 'out'; PE.w1 = wel; PE.y1 = PE.y; } }
@@ -681,7 +682,7 @@
           if (t > 2100) {
             var k2 = Math.min(1, (t - 2100) / 300), txt = pb.kind === 'poop' ? '끄응… 시원하다' : '내 이름 남겼어';
             cx.globalAlpha = al * outK * k2; cx.font = '800 16px Pretendard, sans-serif'; cx.textBaseline = 'middle';
-            var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - PW / 2 - bw - 6)), by = y - h * .55 - bh - 14 - (1 - k2) * 6;
+            var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - PW / 2 - bw - 6)), by = y - 15 - 23 - bh - 10 - (1 - k2) * 6;   // 우리 개 머리 바로 위(높이 올리면 위 알림과 겹침)
             cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; cx.beginPath(); cx.roundRect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
             cx.fillStyle = INK; cx.textAlign = 'center'; cx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
           }
