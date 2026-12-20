@@ -1308,8 +1308,9 @@
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
-<script src="dog-constellation.js?v=15"></script>
-<script src="walk-stars.js?v=46"></script>
+<script>window.WALSON_CONST_LATE = 1;</script>
+<script src="dog-constellation.js?v=16"></script>
+<script src="walk-stars.js?v=47"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="hint-hand.js?v=2"></script>
 <script>
@@ -3140,7 +3141,9 @@
       else { var d = AZ.byId(AZ.DOGS, id); if (d) return dotDog(d); }
     }).then(function () {
       if (!SOFT && id === 'jindo' && dogSrc.jindo && !dogSrc.husky) dogSrc.husky = dogSrc.jindo;
-      if (dogSrc[id]) heads[id] = softPose(id) ? anchorOf(id + '/dex', dogSrc[id].im, 'f') : headOf(dogSrc[id].im);
+      if (dogSrc[id]) { var im0 = dogSrc[id].im;   // 12/20 렉 — 표에 있으면 바로, 없으면 쉬는 틈에 잼(견종마다 그림을 통째로 읽어 처음 몇 초가 멈췄음)
+        var t0 = softPose(id) && window.WalsonAnchor ? WalsonAnchor.table()[id + '/dex'] : null;
+        if (t0) heads[id] = t0; else headLazy(id, softPose(id) ? function () { return anchorOf(id + '/dex', im0, 'f'); } : function () { return headOf(im0); }); }
       Object.keys(dogCache).forEach(function (k) { if (k.indexOf(id + '@') === 0 || k.indexOf(id + '~') === 0) delete dogCache[k]; });
       if (dogsDone) { staticDirty = true; if (typeof kick === 'function') kick(); }
     }));
@@ -3333,15 +3336,24 @@
   }
   // 컷 부착 자리 — 표에 있으면 바로, 없으면 쉬는 틈에 하나씩 잼(12/11 가르시아 "피버타임에 렉": 멍카페 손님·꼬리콥터 컷을 처음 받을 때 그 장면에서 재서 한 장면이 1초 넘게 멈췄음)
   var anchorQ = [], anchorBusy = false;
-  function anchorLater(key, tkey, im) {
+  function anchorLater(key, tkey, im, hint) {
     var t = tkey && window.WalsonAnchor ? WalsonAnchor.table()[tkey] : null;
     if (t) { heads[key] = t; return; }
-    anchorQ.push([key, tkey, im]);
+    anchorQueue(key, function () { return anchorOf(tkey, im, hint || ''); });
+  }
+  function headLazy(key, fn) {   // 처음 쓸 때 잼(나머지 견종은 방에 안 나오면 끝내 안 잼) — 다른 데서 값을 넣으면 그 값
+    var v, done = false;
+    Object.defineProperty(heads, key, { configurable: true, enumerable: true,
+      get: function () { if (!done) { done = true; v = fn(); } return v; },
+      set: function (x) { done = true; v = x; } });
+  }
+  function anchorQueue(key, fn) {
+    anchorQ.push([key, fn]);
     if (anchorBusy) return; anchorBusy = true;
     (function next() {
       var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 120); };
       ric(function () {
-        var q = anchorQ.shift(); if (q) { heads[q[0]] = anchorOf(q[1], q[2], ''); kick(); }
+        var q = anchorQ.shift(); if (q) { heads[q[0]] = q[1](); kick(); }
         if (anchorQ.length) next(); else anchorBusy = false;
       }, { timeout: 1500 });
     })();
@@ -3984,6 +3996,8 @@
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
   // 멍카페 가게(12/08 — 아래 '멍카페 가게 모드' 블록): azit.html?shop=cafe면 가게 방을 모델하우스 맨 뒤에 붙여 그 방으로(내 방은 그대로)
   var SHOP = /[?&]shop=cafe\b/.test(location.search) && !HE ? { v: 0, live: false, dogs: [], slot: [null, null, null], line: [], banQ: [] } : null;
+  var meC = null, meCT = 0;
+  function meCache() { var t = performance.now(); if (!meC || t - meCT > 1000) { meC = meModel(); meCT = t; } return meC; }   // 12/20 렉 — 손님 그리기는 1초에 한 번만 다시 셈(매 틀 소품 목록·저장 값을 다시 읽었음)
   function meModel() {
     return { me: true, name: myName || '우리 개', dog: (PLAY_DOG && AZ.byId(AZ.DOGS, PLAY_DOG) ? PLAY_DOG : myDogId()), theme: state.theme, acc: AZ.accOn(state, prog),
       level: prog.level, rank: prog.rank, items: playItems(AZ.placedItems(state, prog)), open: true };   // playItems — ?play= 시험 판에서만 책상·간식 통을 잠깐(저장 안 함)
@@ -5056,7 +5070,7 @@
     if (SHOP && CS) CS.shopThings(things);   // 멍카페 손님(12/08)
     else if (HE && HE.shop && CS) CS.shFurnThings(things);   // 가게 꾸미기 — 가구만
     if (view !== -1 && !SHOP) {   // 친구 방·모델하우스엔 우리 개가 손님으로(멍카페는 우리 개가 사장 — 손님 자리 없음)
-      var me = meModel(), gp = P(guest.i, guest.j);
+      var me = meCache(), gp = P(guest.i, guest.j);
       things.push({ dog: guest, z: guest.seat ? guest.seat.z : gp.y + 0.5, x: gp.x, y: gp.y, dogId: me.dog, acc: me.acc });
     }
     dogOnLow(things);   // 방석 위를 걷거나 서 있으면 방석보다 앞에(12/12)
@@ -8541,7 +8555,8 @@
       && !!$('firstcard') && $('firstcard').hidden;
   }
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
-  function dogZ() { return innerHeight < 720 ? 1.2 : DOG_Z; }
+  var ihC = innerHeight; addEventListener('resize', function () { ihC = innerHeight; });
+  function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
   function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
   function rvCenter() { return { x: XC, y: (TALL_Y0 + RY1) / 2 }; }
@@ -9612,9 +9627,11 @@
     ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.28; ctx.strokeStyle = '#fffaf3'; ctx.strokeText(txt, 0, 0);
     ctx.fillStyle = fill; ctx.fillText(txt, 0, 0); ctx.restore();
   }
+  var cssW = { v: 0, cw: 0, t: 0 };
   function drawPlayTop() {
     var now = nowSec(), hd0 = SV.head, sp = deskBox();
-    var cssDot = (canvas.getBoundingClientRect().width / canvas.width) * Z || 1, U = 1 / cssDot;   // U = 화면 1px이 방 몇 점 — 글씨는 화면 크기로 정함
+    var tN = performance.now(); if (!cssW.v || cssW.cw !== canvas.width || tN - cssW.t > 500) { cssW.v = canvas.getBoundingClientRect().width; cssW.cw = canvas.width; cssW.t = tN; }   // 12/20 렉 — 화면 크기는 0.5초에 한 번만 잼(매 틀 재면 휴대폰이 화면 배치를 다시 계산)
+    var cssDot = (cssW.v / canvas.width) * Z || 1, U = 1 / cssDot;   // U = 화면 1px이 방 몇 점 — 글씨는 화면 크기로 정함
     SV.fx = SV.fx.filter(function (f) { return now - f.t0 < f.sec; });
     SV.fx.forEach(function (f) {
       var a = now - f.t0, u = a / f.sec;
@@ -10804,8 +10821,13 @@
     var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = dogFree(clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 }));
     d.ti = c.i; d.tj = c.j;
   }
+  // 12/20 렉 — 강아지가 걷기만 할 땐 초당 30번만 그림(방 캔버스가 커서 60번이면 휴대폰이 칠하느라 바쁨). 손으로 만지는 동안·던지기·꼬리콥터·멍카페는 그대로 60번
+  var stepLast = 0;
+  function fastNow() { return !!(drag || moveSel || pan || pz || fetchJob || copter || PRESS || CAM || (SHOP && SHOP.live) || blBusy()); }
   function step(ts) {
     raf = 0;
+    if (stepLast && ts - stepLast < 30 && ts >= stepLast && !fastNow()) { raf = requestAnimationFrame(step); return; }
+    stepLast = ts;
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
     if (SHOP && CS) CS.shopTick(dt);   // 멍카페 — 시계·손님 오가기(12/08). 숨긴 동안은 dt 0이라 시간이 안 감
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
@@ -11829,9 +11851,11 @@
       // 12/13 가르시아 "멍카페 들어올 때 아지트 그림 안 받게" — 가게 화면(꾸미기 아님)은 나머지 소품 그림을 받지 않음(가게 방 그림은 위에서 다 받음, 빠진 건 pic()이 그때)
       if (!(SHOP && !HE)) setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(picsRestNow, { timeout: 4000 }); else picsRestNow(); }, 8000);
       function picsRest() {   // 나머지 소품 그림은 셋씩 천천히(꾸미기 판·집 구경에서 바로 보이게)
-        var q = picNames.filter(function (n) { return !picP[n]; }).concat(HD_NAMES.filter(function (n) { return !hdP[n]; }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
+        var q = picNames.filter(function (n) { return !picP[n] && !/^star_/.test(n); }).concat(HD_NAMES.filter(function (n) { return !hdP[n] && !/^star_/.test(n); }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
         function one(n) { return n.charAt(0) === '\u0001' ? hdLoad(n.slice(1)) : picLoad(n); }
-        (function next() { while (run < 3 && q.length) { run++; one(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
+        // 12/20 렉 — 하나씩, 휴대폰이 쉴 때만(손으로 만지는 동안은 쉼) — 셋씩 줄이며 그리던 일이 방을 만지는 동안 끊김을 만들었다
+        var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+        (function next() { if (!q.length) { trayDirty = true; if (editMode) tray(); return; } if (typeof fastNow === 'function' && fastNow()) { setTimeout(next, 400); return; } ric(function () { one(q.shift()).then(function () { setTimeout(next, editMode ? 0 : 40); }); }, { timeout: 1500 }); })();
       }
     });
   })();
