@@ -597,8 +597,10 @@
     // 지금은 상징(견종 그림 · 이름 없음 — 지어낸 이웃을 진짜처럼 보이지 않게). 서버에 오늘 걸은 개가 생기면 그 개들 얼굴로 바꿈
     // 12/20 가르시아 "좌우로 나오는 게 맞을까" → 허공 말풍선 대신 기둥에 붙은 쪽지(게시판으로 읽히게) — 왼쪽은 우리 개 코·내 말풍선 자리라 쪽지는 기둥 위·조금 오른쪽으로 쌓임
     var FACE = {}, FACE_AT = [[9, -112, -.09], [15, -84, .07], [8, -57, -.05], [15, -30, .08]], FACE_T0 = 1000;   // [x, y, 기울기] · 킁킁 1초 뒤부터 붙음
+    // 12/20 가르시아 "전봇대 쪽지 얼굴을 주민들로 맞춰줘" — 왈왈마을 주민 열 마리(방명록 시안 VILLAGE와 같은 견종, walk-end-3.js FACES도)
+    var VILLAGE = ['golden', 'shiba', 'chihuahua', 'bichon_cube', 'maltese_pinkear', 'poodle_pompom', 'beagle', 'jindo', 'corgi', 'frenchie'];
     function poleFaces(n) {
-      var all = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }).slice(0, n);
+      var all = VILLAGE.slice().sort(function () { return Math.random() - .5; }).slice(0, n);
       all.forEach(function (b) { if (!FACE[b]) { var im = new Image(); im.onload = function () { FACE[b] = im; }; im.src = 'icons/soft/dex/' + b + '.webp'; FACE[b] = 0; } });
       return all;
     }
