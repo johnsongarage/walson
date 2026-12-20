@@ -10,7 +10,7 @@
  *   요약  — refreshDashboard()가 log로 계산. 1시간마다 자동 실행되게 트리거를 건다.
  *
  * 2026-12-06 가르시아 "중요한 지표만" — 받는 이벤트를 일곱 가지로 줄였다(앱 track.js와 같은 이름):
- *   open(기기당 하루 한 번, kind new·back) · start_done(이름·견종 받음, 기기당 한 번) · art(사진 그리기 r ok·full·fail·ask·motion)
+ *   open(기기당 하루 한 번, kind new·back) · start_done(이름·견종 받음, 기기당 한 번) · art(사진 그리기 r ok·full·fail·ask·motion·more — more = 한 장 더 그리기 시험 누름, 12/20)
  *   walk_done(산책 마침 mode time·gps·after) · share(공유) · friend(친구 넣음) · store_visit(가게 QR) · game(멍카페 한 판 act start·end·quit)
  * 요약 맨 위: 이달의 수집가(그 달 기록한 날 8일 이상인 기기 — 북극성, 12/15).
  * 요약에서 보는 것: 유입별 새 기기 → 시작 마침 → 사진 그리기 → 7일 안 첫 산책 → 7일 재방문, 그리고 기준 숫자 '이번 주 산책 1번 이상 기기'.
@@ -152,7 +152,7 @@ function buildSummary_(rows) {
   var dev = {};     // 기기 → { first, old, days, from, start, art, walk1 (처음 잰 산책 날), walked, share }
   var day = {}, week = {}, months = {}, shops = {}, sizes = {};   // sizes: 주 → 크기 → 기기 → 날짜 → 그날 걸은 분(5분 칸 가운데 값 합)
   var thisMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
-  function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
+  function D(k) { return day[k] || (day[k] = { visit: {}, fresh: 0, back: {}, start: 0, ok: 0, full: 0, ask: 0, motion: 0, more: 0, walk: {}, share: {}, game: {}, plays: 0 }); }
   function weekOf(k) { var d = new Date(k + 'T00:00:00'); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
   function W(k) { var w = weekOf(k); return week[w] || (week[w] = { visit: {}, fresh: 0, walk: {}, share: {}, rec: {}, timer: 0, after: 0, pinned: 0, pins: 0 }); }
   function M(k) { var m = k.slice(0, 7); return months[m] || (months[m] = { visit: {}, fresh: {}, start: 0, walkers: {}, walks: 0, shopDev: {}, recDays: {} }); }
@@ -172,7 +172,7 @@ function buildSummary_(rows) {
     g.days[date] = 1; d.visit[id] = 1; w.visit[id] = 1; mo.visit[id] = 1;
     var measured = ev === 'walk_done' && (x.mode === 'time' || x.mode === 'gps');
     if (ev === 'start_done') { d.start++; mo.start++; g.start = true; }
-    if (ev === 'art') { if (['ok', 'full', 'ask', 'motion'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
+    if (ev === 'art') { if (['ok', 'full', 'ask', 'motion', 'more'].indexOf(x.r) >= 0) d[x.r]++; if (x.r === 'ok') g.art = true; }
     // 12/15 산책 다이어리 — 타이머·다녀와서 적음 모두 '기록', 타이머 산책에 남긴 핀(pins)
     if (ev === 'walk_done') {
       w.rec[id] = 1; if (!g.rec1) g.rec1 = date;
@@ -301,10 +301,10 @@ function buildSummary_(rows) {
   out.push(['기기', cf.n, pct(cf.end, cf.n), pct(cf.two, cf.n), pct(cf.five, cf.n), pct(cf.sh, cf.n)]);
 
   // 4) 일별
-  out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '산책한 기기', '공유한 기기', '멍카페 한 기기', '멍카페 끝낸 판']);
+  out.push([''], ['일별'], ['날짜', '방문 기기', '새 기기', '다시 온 기기', '시작 마침', '그림 됨', '그림 막힘(한도)', '사진 맡김', '움직임 신청', '한 장 더 누름', '산책한 기기', '공유한 기기', '멍카페 한 기기', '멍카페 끝낸 판']);
   Object.keys(day).sort().reverse().slice(0, 60).forEach(function (k) {
     var d = day[k];
-    out.push([k, n(d.visit), d.fresh, n(d.back), d.start, d.ok, d.full, d.ask, d.motion, n(d.walk), n(d.share), n(d.game), d.plays]);
+    out.push([k, n(d.visit), d.fresh, n(d.back), d.start, d.ok, d.full, d.ask, d.motion, d.more, n(d.walk), n(d.share), n(d.game), d.plays]);
   });
 
   // 5) 재방문율 — 새 기기
