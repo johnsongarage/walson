@@ -590,8 +590,9 @@
       var pin = kind === 'mark' || kind === 'poop';
       if (pin && OPT.hush && !hushT) hushT = performance.now();   // 시안 — 응가·소변이면 이웃이 바로 사라짐
       if (PE && pin && PE.ph === 'out') PE = null;   // 지나가며 내려가던 전봇대는 버리고 새로 솟음(예전엔 화면 아래로 빠지던 자리에서 흐리게 다시 시작했음)
-      if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; if (PE.ph === 'hold') PE.h0 = 0; } return false; }   // 멈춰 킁킁하던 전봇대면 처음부터
-      PE = { faces: poleFaces(kind === 'pass' ? 3 : 4), kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
+      if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; PE.faces = []; if (PE.ph === 'hold') PE.h0 = 0; } return false; }   // 멈춰 킁킁하던 전봇대면 처음부터
+      PE = { faces: kind === 'pass' ? poleFaces(3) : [],   // 12/20 가르시아 "오줌 눌 때 사진 보여주지 마 — 얼굴에 오줌 누는 연출 같아" — 다녀간 개 쪽지는 킁킁(지나감)만
+         kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
     }
     // 12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로 — 강아지들도 SNS 하러 데리고 나가야지" — 킁킁하는 동안 전봇대에 다녀간 개 얼굴 말풍선이 하나씩 붙음
     // 지금은 상징(견종 그림 · 이름 없음 — 지어낸 이웃을 진짜처럼 보이지 않게). 서버에 오늘 걸은 개가 생기면 그 개들 얼굴로 바꿈
