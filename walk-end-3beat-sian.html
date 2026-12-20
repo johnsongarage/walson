@@ -9,7 +9,7 @@
      ① 다녀왔어요 · 칩 두 줄(어땠어요 · 응가) → [별로 남기기]
      ② 그림이 내려가고 하늘이 저묾 · 적은 한 줄이 별로 뭉쳐 별자리에 박힘 · 우리 개 한마디는 따로 창 없이 별 아래 말풍선 한 줄
      ③ 요약 한 줄 + "선물 상자는 아지트 문 앞에 뒀어요"(상자는 아지트에서 엶 — gift-arrive 시안) · [자세히 적기] [닫기]
-     전봇대 킁킁은 뺌(산책 중 화면에 들어감) · 짤은 저절로 안 뜸(특별한 날만 작은 링크) · 같이 걸은 개들은 서버가 생기면 ③ 아래 한 줄.
+     전봇대 킁킁 장면은 뺌(산책 중 화면에 들어감) — 대신 ③에 "오늘 전봇대에 다녀간 친구들" 얼굴 줄(12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로") · 짤은 저절로 안 뜸(특별한 날만 작은 링크) · 같이 걸은 개들은 서버가 생기면 ③ 아래 한 줄.
      하늘을 누르면 전체 별자리(sky.html). 시험: ?sky=day|dusk|night · ?dog=견종 · 위 막대 '특별한 날'. 아무것도 저장·전송하지 않음. -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,8 +71,16 @@
   #voice.on { opacity: 1; transform: translate(-50%, 0); }
   #voice::before { content: ''; position: absolute; left: 50%; top: -6px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: rgba(255,250,240,.95); }
   #vface { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff3d9 center 16% / 150% no-repeat; }
+  /* ③ 전봇대 방명록 — 산책 중 전봇대에 붙었던 얼굴들(이름 없음, 지금은 상징) */
+  #pole { margin: 14px 0 0; padding: 10px 12px; border-radius: 16px; background: #fffaf1; border: 1.5px solid #e8dcc6; }
+  #pole .t { font-size: 13px; font-weight: 800; color: #8a735c; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  #pole .t em { font-style: normal; font-weight: 700; color: #b0977c; }
+  #pole .fs { display: flex; gap: 12px; }
+  .pf { position: relative; flex: none; display: block; width: 46px; height: 46px; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: #fff3d9 center 18% / 150% no-repeat; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #e8dcc6; cursor: pointer; }
+  .pf.kung { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #f0a37e; }
+  .pf.kung::after { content: '킁'; position: absolute; right: -6px; top: -6px; padding: 1px 5px; border-radius: 99px; background: #e0663a; color: #fff; font-size: 11px; font-weight: 900; }
   /* ③ 선물 한 줄 · 짤 링크 */
-  #gift { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; padding: 11px 14px; border-radius: 16px; background: #fffaf1; border: 1.5px solid #e8dcc6; color: #4a3a2a; font-size: 14.5px; font-weight: 800; text-decoration: none; }
+  #gift { display: flex; align-items: center; gap: 10px; margin: 10px 0 10px; padding: 11px 14px; border-radius: 16px; background: #fffaf1; border: 1.5px solid #e8dcc6; color: #4a3a2a; font-size: 14.5px; font-weight: 800; text-decoration: none; }
   #gift i { flex: none; width: 34px; height: 34px; background: url(icons/mungmaeul/box_0.webp) center / contain no-repeat; }
   #gift span { flex: 1; } #gift b { color: #b0977c; }
   #meme { display: none; margin: -2px 0 10px; text-align: center; font-size: 13.5px; font-weight: 800; color: #2f3a6e; text-decoration: none; }
@@ -107,6 +115,7 @@
     </div>
     <div id="after">
       <div id="sum"><span id="sumT"></span><small>오늘 별이 하늘에 박혔어요 · 걸은 날 12일째</small></div>
+      <div id="pole"><div class="t">오늘 전봇대에 다녀간 친구들 <em>누르면 킁</em></div><div class="fs" id="poleFs"></div></div>
       <a id="gift" href="#"><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>
       <a id="meme" href="#">불금 퇴근 보고 짤 보기 ›</a>
       <div class="btns"><button class="sub" id="more2">자세히 적기</button><button class="main" id="close">닫기</button></div>
@@ -274,6 +283,9 @@
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1500); }
   document.getElementById('gift').onclick = function (e) { e.preventDefault(); toast('(시안) 아지트로 — 문 앞 상자를 열어요'); };
   document.getElementById('meme').onclick = function (e) { e.preventDefault(); toast('(시안) 이번 주 짤 — 고른 사람만'); };
+  // 산책 중 전봇대에 붙었던 얼굴(앱에선 그 산책 PE.faces를 넘겨받음) — 누르면 킁 한 번
+  document.getElementById('poleFs').innerHTML = ['bichon', 'schnauzer', 'chihuahua_long', 'chihuahua'].map(function (b) { return '<button class="pf" aria-label="킁" style="background-image:url(icons/soft/dex/' + b + '.webp)"></button>'; }).join('');
+  document.getElementById('poleFs').addEventListener('click', function (e) { var b = e.target.closest('.pf'); if (!b) return; b.classList.add('kung'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* 없음 */ } });
   var spBtn = document.getElementById('spSel');
   spBtn.onclick = function () { var on = document.body.classList.toggle('sp'); spBtn.textContent = on ? '특별한 날(금) 켬' : '특별한 날 끔'; };
   document.getElementById('more').onclick = document.getElementById('more2').onclick = function () { toast('(시안) 같은 산책 톤 수첩이 펼쳐져요\n메모 · 사진 · 만난 친구'); };
@@ -281,7 +293,7 @@
   tap.onclick = function () { if (todayK) location.href = 'sky.html'; };
 
   function reset() {
-    T.forEach(clearTimeout); T = []; voice.classList.remove('on'); sheet.classList.remove('hide'); art.classList.remove('slow'); art.style.transform = ''; saved = false; nightK = todayK = lineK = landGlow = 0;
+    T.forEach(clearTimeout); T = []; voice.classList.remove('on'); document.querySelectorAll('.pf').forEach(function (b) { b.classList.remove('kung'); }); sheet.classList.remove('hide'); art.classList.remove('slow'); art.style.transform = ''; saved = false; nightK = todayK = lineK = landGlow = 0;
     input.classList.remove('gone'); after.classList.remove('on'); hint.classList.remove('on'); pill.style.opacity = 0; pill.className = '';
     setSkyNow(skySel.value);
     raised = true; art.classList.add('still'); art.style.setProperty('--up', UP + 'px'); void art.offsetWidth; art.classList.remove('still');

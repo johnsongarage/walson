@@ -590,7 +590,26 @@
       var pin = kind === 'mark' || kind === 'poop';
       if (pin && OPT.hush && !hushT) hushT = performance.now();   // 시안 — 응가·소변이면 이웃이 바로 사라짐
       if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; if (PE.ph === 'out') { PE.ph = 'hold'; PE.h0 = 0; } } return false; }
-      PE = { kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
+      PE = { faces: poleFaces(kind === 'pass' ? 3 : 4), kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
+    }
+    // 12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로 — 강아지들도 SNS 하러 데리고 나가야지" — 킁킁하는 동안 전봇대에 다녀간 개 얼굴 말풍선이 하나씩 붙음
+    // 지금은 상징(견종 그림 · 이름 없음 — 지어낸 이웃을 진짜처럼 보이지 않게). 서버에 오늘 걸은 개가 생기면 그 개들 얼굴로 바꿈
+    var FACE = {}, FACE_AT = [[30, -116], [66, -98], [32, -78], [68, -60]];   // 오른쪽 두 줄(왼쪽은 우리 개 코·내 말풍선 자리)
+    function poleFaces(n) {
+      var all = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }).slice(0, n);
+      all.forEach(function (b) { if (!FACE[b]) { var im = new Image(); im.onload = function () { FACE[b] = im; }; im.src = 'icons/soft/dex/' + b + '.webp'; FACE[b] = 0; } });
+      return all;
+    }
+    function faceBubble(b, x, y, side, k, al) {   // 동그란 말풍선(꼬리는 전봇대 쪽) + 견종 얼굴
+      var im = FACE[b], r = 17; if (!im || k <= 0) return;
+      var sk = k < .6 ? k / .6 * 1.12 : 1.12 - (k - .6) / .4 * .12;
+      cx.save(); cx.globalAlpha = al; cx.translate(x, y); cx.scale(sk, sk);
+      cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.6;
+      cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.moveTo(-side * (r - 3), 6); cx.lineTo(-side * (r + 8), 11); cx.lineTo(-side * (r - 6), 12); cx.fill(); cx.stroke();
+      cx.fillStyle = '#fffaf0'; cx.beginPath(); cx.arc(0, 0, r - .9, 0, 7); cx.fill();
+      cx.save(); cx.beginPath(); cx.arc(0, 0, r - 2.5, 0, 7); cx.clip();
+      var w = r * 3.1, h = w * im.height / im.width; cx.drawImage(im, -w / 2, -r * 1.05, w, h); cx.restore();   // 머리(그림 위쪽)만 보이게
+      cx.restore();
     }
     function poleDue(el, flop) {   // 정해진 때가 되면 A 한 번(드러눕는 중엔 미룸)
       if (!ELAPSED || reduce) return;
@@ -633,6 +652,10 @@
           var im = TRAIL.nose, hh = 46, ww = hh * im.width / im.height;
           cx.save(); cx.globalAlpha = al * inK * outK; cx.translate(x - PW / 2 - 1 - (1 - inK) * 30 + bump * .6, y - 15); cx.rotate(bump > 2 ? .06 : 0); cx.drawImage(im, -ww, -hh / 2, ww, hh); cx.restore();
         }
+        (PE && PE.faces || []).forEach(function (b, i) {   // 다녀간 개 얼굴 — 킁킁 시작하고 0.35초마다 하나씩 톡
+          var at = FACE_AT[i % FACE_AT.length], k3 = Math.min(1, Math.max(0, (t - 350 - i * 380) / 260));
+          faceBubble(b, x + at[0], y + at[1] * (h / PH), at[0] > 0 ? 1 : -1, k3, al * outK);
+        });
         if (pb.kind !== 'pass' && t > 1700) {   // 밑동에 자국(응가는 모자이크 — 12/19 "똥은 모자이크로") + 한마디
           var k = Math.min(1, (t - 1700) / 500);
           if (pb.kind === 'poop') {
@@ -646,7 +669,7 @@
           if (t > 2100) {
             var k2 = Math.min(1, (t - 2100) / 300), txt = pb.kind === 'poop' ? '끄응… 시원하다' : '내 이름 남겼어';
             cx.globalAlpha = al * outK * k2; cx.font = '800 16px Pretendard, sans-serif'; cx.textBaseline = 'middle';
-            var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - bw * .7)), by = y - h * .55 - bh - 14 - (1 - k2) * 6;
+            var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - PW / 2 - bw - 6)), by = y - h * .55 - bh - 14 - (1 - k2) * 6;
             cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; cx.beginPath(); cx.roundRect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
             cx.fillStyle = INK; cx.textAlign = 'center'; cx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
           }
