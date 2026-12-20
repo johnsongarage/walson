@@ -399,6 +399,11 @@
   .mine-row .mi svg { width: 22px; height: 22px; }
   .mine-row .tx { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
   .mine-row .tx small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+  .mine-row.memo-edit { flex-direction: column; align-items: stretch; }
+  .mine-row.memo-edit textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); resize: vertical; }
+  .mine-row .me-btns { display: flex; gap: 8px; }
+  .mine-row .me-btns .me-del { margin-right: auto; color: #b23a2a; }
+  .mine-row .me-btns .me-ok { background: var(--hl); color: var(--hl-ink, var(--ink)); }
   .mine-row button { flex: none; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
   .mine-none { padding: 18px 14px; font-size: 15px; color: var(--ink-soft); list-style: none; }
   .mine-day { display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 6px; padding: 0 6px 0 14px; border-radius: 14px; background: var(--ink); color: var(--panel); font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), .2); pointer-events: auto; }
@@ -904,7 +909,7 @@
     }));
   });
 
-  // 산책 중에 내가 찍어 둔 핀 — 여기서는 보기만 한다(지우기는 산책 화면에서)
+  // 산책 중에 내가 찍어 둔 핀 — 지도에선 보기만, 고치기·지우기는 아래 판 [메모] 목록에서(12/20)
   var PIN_LIST = [];   // 12/20 아래 판 [메모] 목록이 같이 씀(핀이 몰리면 지도에서 누르기 어려워서)
   WalsonStore.pins().forEach(function (p) {
     if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
@@ -921,7 +926,7 @@
     var mm = L.marker([p.lat, p.lng], { icon: icon, zIndexOffset: zOf('mine') }).bindPopup(wrap, PAD_OPTS);
     addTo('mine', mm);
     viewItems.push({ kind: 'mine', key: 'mine', memo: p.memo || '', marker: mm });
-    PIN_LIST.push({ p: p, marker: mm });
+    PIN_LIST.push({ p: p, marker: mm, memoEl: memo });
   });
 
   // 남긴 자리(12/08 가르시아 "2번 진행"): 지난 30일 산책 중 화면을 켜고 남긴 응가·소변·친구 자리 — 누른 그 자리라 정확하다.
@@ -1843,20 +1848,44 @@
     map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
     if (marker) setTimeout(function () { marker.openPopup(); }, 60);
   }
-  // 12/20 가르시아 "메모를 기록하면 밀집도가 높아서 눌러보기가 어렵네 리스트로" — 내 핀(메모)과 산책 중 남긴 한 줄을 최근 것부터 한 목록으로.
-  // 핀은 [지도]로 그 핀에 가서 팝업, 한 줄은 자리가 없어 그 산책을 [보기](지난 산책에 있을 때만). 이 휴대폰 기록만 읽음.
+  // 12/20 가르시아 "메모를 기록하면 밀집도가 높아서 눌러보기가 어렵네 리스트로" → "핀박기로 남기는걸 목록으로 볼 수 있고 따로 편집할 수만 있으면 돼":
+  // 내 핀만 최근 것부터. [지도]는 그 핀으로 가서 팝업, [고치기]는 그 줄에서 메모 고치기·핀 지우기. 이 휴대폰 기록만 읽고 씀(보내지 않음).
   function memoList() {
-    var out = PIN_LIST.map(function (o) { return { pin: o, t: Number(o.p.id) || 0, text: String(o.p.memo || '').trim() }; });
-    (WalsonStore.walks() || []).forEach(function (w) {
-      if (!w || w.demo || !Array.isArray(w.notes)) return;
-      w.notes.forEach(function (n) {
-        var text = String((n && n.text) || '').trim();
-        if (text) out.push({ w: w, t: Number(n.t) || Number(w.endedAt) || 0, text: text });
-      });
-    });
-    return out.sort(function (a, b) { return b.t - a.t; });
+    return PIN_LIST.map(function (o) { return { pin: o, t: Number(o.p.id) || 0, text: String(o.p.memo || '').trim() }; })
+      .sort(function (a, b) { return b.t - a.t; });
   }
-  var MEMO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#6b5d4e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>';
+  var memoEdit = null;   // 고치는 중인 핀 id
+  function pinSave(o, next) {
+    var id = o.p.id;
+    WalsonStore.savePins(WalsonStore.pins().map(function (x) { return x.id === id ? Object.assign({}, x, { memo: next }) : x; }));
+    o.p = Object.assign({}, o.p, { memo: next });
+    if (o.memoEl) o.memoEl.textContent = next || '메모 없음';
+    viewItems.forEach(function (v) { if (v.marker === o.marker) v.memo = next; });
+  }
+  function pinRemove(o) {
+    var id = o.p.id;
+    WalsonStore.savePins(WalsonStore.pins().filter(function (x) { return x.id !== id; }));
+    if (o.marker) { o.marker.remove(); Object.keys(layers).forEach(function (k) { if (layers[k] && layers[k].removeLayer) layers[k].removeLayer(o.marker); }); }
+    var i = PIN_LIST.indexOf(o); if (i >= 0) PIN_LIST.splice(i, 1);
+    for (var j = viewItems.length - 1; j >= 0; j--) if (viewItems[j].marker === o.marker) viewItems.splice(j, 1);
+  }
+  function memoEditRow(o) {
+    var li = mk('li', 'mine-row memo-edit');
+    var ta = document.createElement('textarea');
+    ta.value = o.p.memo || ''; ta.maxLength = 200; ta.rows = 2; ta.placeholder = '메모를 적어 주세요';
+    ta.setAttribute('aria-label', '핀 메모');
+    var row = mk('div', 'me-btns');
+    function btn(t, cls, fn) { var b = mk('button', cls, t); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); }
+    btn('핀 지우기', 'me-del', function () {
+      if (!confirm('이 핀을 지울까요? 지도에서도 사라져요.')) return;
+      pinRemove(o); memoEdit = null; renderSheet();
+    });
+    btn('취소', '', function () { memoEdit = null; renderSheet(); });
+    btn('저장', 'me-ok', function () { pinSave(o, ta.value.trim()); memoEdit = null; renderSheet(); });
+    li.appendChild(ta); li.appendChild(row);
+    lsList.appendChild(li);
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
+  }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
     [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['walk', '지난 산책']].forEach(function (t) {
@@ -1875,16 +1904,17 @@
       });
     } else if (MT === 'memo') {
       var ms = memoList();
-      if (!ms.length) return none('산책 중에 남긴 메모·한 줄이 여기 모여요');
-      ms.slice(0, 80).forEach(function (m) {
+      if (!ms.length) return none('산책 중에 꽂은 핀이 여기 모여요');
+      ms.slice(0, 100).forEach(function (m) {
+        var o = m.pin;
+        if (memoEdit === o.p.id) return memoEditRow(o);
         var when = m.t ? whenText(m.t) : '';
-        if (m.pin) {
-          mineRow('<span class="my-pin" style="display:block;width:18px;height:18px"></span>', m.text || '메모 없는 핀', (when ? when + ' · ' : '') + '핀',
-            '지도', function () { flyTo([m.pin.p.lat, m.pin.p.lng], map.hasLayer(m.pin.marker) ? m.pin.marker : null); });
-        } else {
-          var seen = MINE.walks.filter(function (x) { return x.startedAt === m.w.startedAt && x.endedAt === m.w.endedAt; })[0];   // 다시 읽은 기록이라 같은 산책을 시각으로 찾음
-          mineRow(MEMO_SVG, m.text, (when ? when + ' · ' : '') + '산책 중 한 줄', seen ? '보기' : '', function () { showDay(seen); });
-        }
+        mineRow('<span class="my-pin" style="display:block;width:18px;height:18px"></span>', m.text || '메모 없는 핀', when,
+          '지도', function () { flyTo([o.p.lat, o.p.lng], map.hasLayer(o.marker) ? o.marker : null); });
+        var li = lsList.lastChild, b = mk('button', '', '고치기');
+        b.type = 'button';
+        b.addEventListener('click', function () { memoEdit = o.p.id; renderSheet(); });
+        li.appendChild(b);
       });
     } else if (MT === 'park') {
       var parks = Object.keys(MINE.parks).map(function (k) { return MINE.parks[k]; }).sort(function (a, b) { return b.last - a.last; });
