@@ -650,7 +650,19 @@
         var sn = pb.kind !== 'pass' ? Math.min(t, 1700) : t, bump = sn > 300 && sn < 2300 ? Math.max(0, Math.sin((sn - 300) / 85)) * 4 : 0;
         if (TRAIL.nose) {   // 코끝(그림 오른쪽)이 밑동 왼쪽에
           var im = TRAIL.nose, hh = 46, ww = hh * im.width / im.height;
-          cx.save(); cx.globalAlpha = al * inK * outK; cx.translate(x - PW / 2 - 1 - (1 - inK) * 30 + bump * .6, y - 15); cx.rotate(bump > 2 ? .06 : 0); cx.drawImage(im, -ww, -hh / 2, ww, hh); cx.restore();
+          var bk = pb.kind === 'mark' ? Math.min(1, Math.max(0, (t - 1150) / 250), Math.max(0, (3050 - t) / 300)) : 0;   // 소변 — 얼굴은 잠깐 비키고(입에서 나오는 것처럼 안 보이게) 끝나면 돌아옴
+          cx.save(); cx.globalAlpha = al * inK * outK * (1 - bk); cx.translate(x - PW / 2 - 1 - (1 - inK) * 30 + bump * .6 - bk * 10, y - 15); cx.rotate(bump > 2 ? .06 : 0); cx.drawImage(im, -ww, -hh / 2, ww, hh); cx.restore();
+        }
+        if (pb.kind === 'mark' && t > 1450 && t < 2700) {   // 소변 줄기 — 선 세 가닥이 밑동으로(다리 드는 자세는 안 그림 — 암컷은 안 들어서, 12/20 가르시아 "줄기만")
+          var sk = Math.min(1, (t - 1450) / 220) * Math.min(1, (2700 - t) / 260), ox0 = x - PW / 2 - 42, oy0 = y - 18, hx = x - PW / 2 + 1, hy = y - 9;
+          cx.save(); cx.globalAlpha = al * outK * sk; cx.strokeStyle = '#c99a2e'; cx.lineCap = 'round';
+          [[0, 0, 1.8], [-3, 3, 1.2], [3, -2, 1.1]].forEach(function (q, i) {
+            cx.lineWidth = q[2]; cx.setLineDash([5, 4]); cx.lineDashOffset = -(t / 18) - i * 3;
+            cx.beginPath(); cx.moveTo(ox0 + q[0], oy0 + q[1]); cx.quadraticCurveTo(ox0 + 20 + q[0], oy0 - 10 + q[1], hx, hy + q[1] * .6); cx.stroke();
+          });
+          cx.setLineDash([]); cx.lineWidth = 1.2;   // 밑동에 튀는 물방울
+          for (var j = 0; j < 3; j++) { var a = -2.4 + j * .5 + Math.sin(t / 90 + j) * .15, d = 5 + ((t / 40 + j * 7) % 6); cx.beginPath(); cx.moveTo(hx - 1 + Math.cos(a) * 3, hy + Math.sin(a) * 3); cx.lineTo(hx - 1 + Math.cos(a) * d, hy + Math.sin(a) * d); cx.stroke(); }
+          cx.restore();
         }
         (PE && PE.faces || []).forEach(function (b, i) {   // 다녀간 개 얼굴 — 킁킁 시작하고 0.35초마다 하나씩 톡
           var at = FACE_AT[i % FACE_AT.length], k3 = Math.min(1, Math.max(0, (t - 350 - i * 380) / 260));
