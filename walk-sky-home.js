@@ -727,6 +727,8 @@
   go.className = 'wsh-go';
   go.addEventListener('touchstart', function () {}, { passive: true });
   go.addEventListener('click', function (e) {
+    // 12/20 가르시아 "산책 시작 연출 앱에 넣고 배포해줘"(시안 walk-start-sian.html) — 지금 풍경·우리 개를 산책 화면(go.html)에 넘겨 거기서 한마디 → 폴짝 → 선 세계
+    try { if (SCENE && sceneName) sessionStorage.setItem('walson_go_intro', JSON.stringify({ bg: sceneName, dog: window.__wshDog || '', rain: hero.classList.contains('wx-rain') ? 1 : 0, at: Date.now() })); } catch (x) { /* 연출 없이 */ }
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || !LAY_ON || REDUCE) return;
     var href = go.getAttribute('href'); if (!href) return;
     e.preventDefault(); hero.classList.add('leaving');
@@ -1209,13 +1211,14 @@
     var base = /^night/.test(img) ? 'night' : img === 'snow' ? 'cloudy' : img === 'dawn' ? 'day' : img;
     return { img: img, g: g, w: w, base: base };
   }
+  var sceneName = '';   // 12/20 산책 시작 연출 — 지금 보이는 풍경 그림 이름(go.html이 이어 받음)
   function sceneSet(kind) {
     if (!SCENE) return;
     if (WX_FORCE) kind = WX_FORCE;
     var L = sceneLook(kind);
     hero.classList.remove('day', 'cloudy', 'dusk', 'night', 'dawn', 'g-dawn', 'g-dim', 'g-dimdawn', 'g-nwet');
     hero.classList.add(L.base); if (L.g) L.g.split(' ').forEach(function (c) { hero.classList.add(c); });
-    sceneKind = kind;
+    sceneKind = kind; sceneName = L.img;
     fxSet(L.w); hero.classList.toggle('wx-rain', L.w === 'rain');
     var name = L.img;
     if (LAY_ON) { if (layState === 'off') layStart(name); else layApply(name); return; }   // 풍경 층(위 '풍경 층') — 한 장 그림은 층을 못 받았을 때만
@@ -1380,6 +1383,7 @@
       if (st && st.dogPhoto && st.photoDog) { var art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); one = (art && art.png) || st.photoDog.png; }
     } catch (e) { one = null; }
     var dex = (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp';
+    window.__wshDog = one || dex;   // 12/20 산책 시작 연출 — 폴짝 뛸 우리 개 그림(go.html이 이어 받음)
     var list = one ? ['one'] : FPOSE[state].slice(), side = one ? [] : FSIDE[state].slice(), at = Math.floor(Math.random() * list.length), sat = -1, pos = 0, cache = {};   // pos 0 가운데(정면) · 1 왼쪽 길가(오른쪽을 봄) · 2 오른쪽 길가(왼쪽을 봄)
     function srcOf(k) { return k === 'one' ? one : k === 'dex' ? dex : 'icons/soft/' + id + '/pose9/' + k + '.webp'; }
     function build(k, im) {   // 둘레 빈 칸을 잘라 내고 위쪽만
