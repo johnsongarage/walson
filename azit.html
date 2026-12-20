@@ -1290,7 +1290,7 @@
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=107"></script>
-<script src="walk-gift.js?v=20"></script>
+<script src="walk-gift.js?v=21"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=25"></script>
@@ -9445,6 +9445,7 @@
   function playStart(id, why, def0) {   // def0 = 그 자리에서 만든 대본(산책 보고 — 역할 상관없이)
     var fd = def0 ? { def: def0, role: RL.kind() } : playFind(id), def = fd && fd.def;
     if (!def || PLAY || !playHere() || !softMoves(cur && cur.dog) || !(PLAY_TEST || RL.kind() === fd.role)) return false;
+    if (giftOpen()) return false;   // 12/20 선물 상자·획득 연출이 떠 있는 동안엔 상황극 안 함
     if (def.need.some(function (n) { return !hasItem(n); })) return false;
     if (fetchJob) dropFetch(); if (aim) endAim();
     $('tip').hidden = true; hideCard();
@@ -9512,6 +9513,8 @@
     if (PLAY_TEST && was) setTimeout(function () { if (!PLAY) playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 5000);   // 시험 판은 다시
     kick();
   }
+  function giftOpen() { return !!document.querySelector('.wg-back,.wg-rv'); }
+  function giftOpenNow() { if (PLAY) playAbort(); if (window.WalsonGift) WalsonGift.open(); }   // 상자를 열면 하던 상황극은 그만
   function playAbort() {   // 끼어들면 — 하던 걸 그만두고 소품·얼굴을 처음 상태로(부스러기는 남김)
     if (!PLAY) return;
     playTrack('abort'); PLAY = null; kidsAway(false); camOut('play'); playChip(); playRestore(); SV.nod = null; SV.sinkFrom = SV.sinkTo = 0; SV.sinkDur = 0; SV.fx = []; SV.shake = null; host.wag = null;
@@ -10617,7 +10620,8 @@
         if (gp0) st.bell = day + ':' + gp0;   // 그 산책 선물 상자는 초인종 장면 없이 — 장면이 끝나면 선물 단추만 반짝(enterAfter)
         devPut(st); enterGlow = gp0 > 0;
         var rw = reportWalk();
-        if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
+        if (gp0) { if (rw) { var og = playSt(); og.rep = rw.id; playPut(og); } did = true; }   // 12/20 가르시아 "상자를 열었는데 아지트로 와서 상황극이 시작해버렸어 — 막아줘": 선물 상자가 기다리면 산책 보고·귀가 장면 없이 선물 단추만 반짝(상자를 열러 온 것)
+        else if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
           stopAct(host); unseat(host); var q0 = doorQ(); host.i = host.ti = q0.i; host.j = host.tj = q0.j;
           did = reportStart();
         }
@@ -10870,8 +10874,11 @@
   // 12/20 렉 — 강아지가 걷기만 할 땐 초당 30번만 그림(방 캔버스가 커서 60번이면 휴대폰이 칠하느라 바쁨). 손으로 만지는 동안·던지기·꼬리콥터·멍카페는 그대로 60번
   var stepLast = 0;
   function fastNow() { return !!(drag || moveSel || pan || pz || fetchJob || copter || PRESS || CAM || (SHOP && SHOP.live) || blBusy()); }
+  var giftUp = false;   // 12/20 가르시아 "박스 오픈할 때 렉" — 선물 상자·획득 연출이 덮은 동안 방은 초당 10번만(뒤에 비치기만 함)
+  try { new MutationObserver(function () { giftUp = giftOpen(); }).observe(document.body, { childList: true }); } catch (e) { /* 무시 */ }
   function step(ts) {
     raf = 0;
+    if (giftUp && stepLast && ts - stepLast < 100 && ts >= stepLast) { raf = requestAnimationFrame(step); return; }
     if (stepLast && ts - stepLast < 30 && ts >= stepLast && !fastNow()) { raf = requestAnimationFrame(step); return; }
     stepLast = ts;
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
@@ -11879,10 +11886,10 @@
     var done = AZ.giftBoxesToday ? AZ.giftBoxesToday() : 0;   // 12/15 적은 산책 상자까지 셈
     tx.innerHTML = (done >= per ? '내일' : '다음') + ' 산책에 <b>선물 상자</b>가 와요' + cnt;
   }
-  $('wl-open').addEventListener('click', function () { if (window.WalsonGift) WalsonGift.open(); });
+  $('wl-open').addEventListener('click', giftOpenNow);
   $('wl-house').addEventListener('click', function () { goTo(-2); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   if (window.WalsonGift) {
-    $('giftbtn').addEventListener('click', function () { WalsonGift.open(); });
+    $('giftbtn').addEventListener('click', giftOpenNow);
     WalsonGift.onClose = function () { prog = AZ.progress(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); };
   }
   giftBtn();
