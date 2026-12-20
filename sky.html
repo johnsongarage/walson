@@ -1465,6 +1465,7 @@ function start3d(renderer) {
     return o;
   }
   let figK = 1, figT0 = 0, figShown = -1;
+  const FIG_MODE = (location.search.match(/[?&]fig=(done|floor)/) || [])[1] || '', FIG_FLOOR = 0.45;
   const FIG_EVERY = 10000, FIG_IN = 1200, FIG_HOLD = 2000, FIG_OUT = 1200, FIG_FIRST = 1500;   // 선 그림이 잠깐 나오는 주기(ms) — 처음엔 1.5초 뒤
   function figPulse(e) {
     const c = ((e - FIG_FIRST) % FIG_EVERY + FIG_EVERY) % FIG_EVERY, sm = (x) => x * x * (3 - 2 * x);
@@ -2148,8 +2149,11 @@ function start3d(renderer) {
     { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) figK += (to - figK) * (REDUCE ? 1 : 0.14); else figK = to;
       // 12/18 가르시아 "배경 그림이 그대로 보이지 않고 10초마다 잠깐 나왔다 사라지게": 10초마다 1.2초 스며들고 2초 머물다 1.2초 걷힘(동작 줄이기면 그대로 보임)
       if (!figT0) figT0 = t;
-      const fk = figK * (REDUCE ? 1 : figPulse(t - figT0));
-      if (fk !== figShown) { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * fk; f.visible = fk > 0.01; } }); } }
+      // 12/20 비교(가르시아 "앱 별자리 그림부터 손봐줘"): ?fig=done = 완성한 달은 늘 보임 · ?fig=floor = 늘 은은하게(FIG_FLOOR) + 10초마다 또렷이 — 기본은 12/18 그대로
+      const pu = REDUCE ? 1 : figPulse(t - figT0), fk = figK * pu;
+      if (fk !== figShown || FIG_MODE) { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (!f) return;
+        const k = FIG_MODE === 'done' && g.userData.info && g.userData.info.done ? figK : FIG_MODE === 'floor' ? figK * Math.max(FIG_FLOOR, pu) : fk;
+        f.material.opacity = f.userData.base * k; f.visible = k > 0.01; }); } }
     if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t)); }
     if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {
