@@ -56,6 +56,7 @@
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
     '.e3-meme{display:block;margin:-2px 0 10px;text-align:center;font-size:14px;font-weight:800;color:#2f3a6e;text-decoration:none}' +
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
+    '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
     '.e3.wide .e3-sheet{background:linear-gradient(rgba(14,19,48,0) 0,rgba(14,19,48,.55) 60px,rgba(14,19,48,.88) 120px,#0e1330 160px)}' +
     '.e3.wide .e3-sum{color:#f4f0ff}.e3.wide .e3-sum small{color:#aab3dc}' +
