@@ -604,7 +604,7 @@
     return figUrl0(id);
   };
 
-  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, themeSrc, boxOf, faceOf, fitOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
+  window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, measure: measureTheme, themeSrc, boxOf, faceOf, fitOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
   // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
   setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 })();
