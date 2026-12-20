@@ -412,7 +412,15 @@
   ];
   var MOODS = ['신나요', '간식 생각', '산책 가고 싶어', '졸려요', '킁킁 탐색 중'];
 
-  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  // 12/20 모델하우스 렉 — 방을 그릴 때마다 소품마다 목록 전체(수백 줄)를 훑었다 → 목록마다 번호 표를 기억(자리가 바뀌었으면 다시 훑음)
+  var byIdMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function byId(list, id) {
+    if (byIdMemo && list) {
+      var m = byIdMemo.get(list); if (!m || m.n !== list.length) { m = { n: list.length, at: {} }; for (var k = 0; k < list.length; k++) if (list[k] && !(list[k].id in m.at)) m.at[list[k].id] = k; byIdMemo.set(list, m); }
+      var j = m.at[id]; if (j != null && list[j] && list[j].id === id) return list[j];
+    }
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null;
+  }
   function indexOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }
   function hexRgb(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
