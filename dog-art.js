@@ -464,6 +464,11 @@
     }, function () { /* 그대로 */ });
   }
   function asked() { return get(ASKED_KEY) === '1'; }
+  // 12/20 가르시아 "한 장 더 그리기 버튼 시험 만들어줘"(hq notes/petwalk-revenue-model.md 6절 — 제안): 결제를 붙이기 전에 수요만 본다.
+  //   무료(세 번·맡겨 두기 한 번)를 다 쓴 휴대폰에만 [한 장 더 그리기 · 1,000원] — 누르면 결제 없이 '준비 중 · 열리면 한 장 무료' 안내만,
+  //   통계 art r 'more'(이 휴대폰 처음 한 번만), 약속은 walson_art_more(누른 날 — 열 때 이 값이 있는 휴대폰에 한 장 무료). 끄려면 MORE.on = false
+  var MORE = { on: true, price: '1,000원' }, MORE_KEY = 'walson_art_more';
+  function moreWished() { return !!get(MORE_KEY); }
   function reasked() { return get(REASK_KEY) === '1'; }
 
   function maker(box, opt) {
@@ -488,8 +493,10 @@
     // 12/15 가르시아 "맡긴 그림 다시 그려 주세요 한 번 열어줘" — 맡겨서 받은 그림이 있을 때만, 한 번(walson_art_reasked) · 사진 찍는 법 → 사진 고르기 → 맡김
     var redo = el('button', 'dart-again dart-ask'); redo.type = 'button'; redo.hidden = true;
     var redoNote = el('p', 'dart-tip', '사진을 다시 골라 맡기면 운영자가 하루 안에 다시 그려 드려요 · 한 번'); redoNote.hidden = true;
+    var more = el('button', 'dart-again dart-more'); more.type = 'button'; more.hidden = true;
+    var moreNote = el('p', 'dart-tip'); moreNote.hidden = true;
     var root = el('div', 'dart');
-    [file, pick, note, busy, head, list, tip, again, msg, ask, askNote, redo, redoNote].forEach(function (n) { root.appendChild(n); });
+    [file, pick, note, busy, head, list, tip, again, msg, ask, askNote, redo, redoNote, more, moreNote].forEach(function (n) { root.appendChild(n); });
     box.appendChild(root);
     // [우리 개 사진 고르기] → 늘 사진 찍는 법 먼저(12/08 흐름 시안), 판 아래 [사진 고르기]로 사진첩 · 휴대폰 뒤로 가기로 판 닫힘
     function guideThenFile() {
@@ -521,6 +528,10 @@
     redo.addEventListener('click', function () {
       if (st.asking || st.busy) return;
       st.pickAsk = true; st.redo = true; guideThenFile();
+    });
+    more.addEventListener('click', function () {   // 한 장 더 그리기 시험 — 결제 없이 누른 수만 센다
+      if (moreWished()) return;
+      set(MORE_KEY, new Date().toISOString().slice(0, 10)); track('more'); render();
     });
     function askGo() {
       if (!st.photo || st.asking) return;
@@ -597,6 +608,13 @@
       redo.hidden = !showRedo; redoNote.hidden = !showRedo;
       redo.disabled = st.asking;
       redo.textContent = st.asking ? '맡기는 중…' : '맡긴 그림이 안 닮았어요 — 다시 그려 주세요';
+      // 무료를 다 쓴 뒤(맡김 기다리는 중·다시 그려 주세요가 남았으면 아직 아님)에만 한 장 더 그리기 시험
+      var noFree = !admin() && !st.busy && !st.asking && !st.paused && !waitQ && !showRedo && (st.offDraw ? asked() : left <= 0 && !canAsk);
+      var showMore = MORE.on && noFree;
+      more.hidden = !showMore || moreWished(); moreNote.hidden = !showMore;
+      more.textContent = '한 장 더 그리기 · ' + MORE.price;
+      moreNote.textContent = moreWished() ? '눌러 주셔서 고마워요! 한 장 더 그리기는 아직 준비 중이에요. 열리면 이 휴대폰에 한 장을 무료로 그려 드릴게요.'
+        : '다른 사진·표정으로 한 장 더 받을 수 있게 준비하고 있어요';
       if (st.paused) { pick.disabled = true; again.hidden = true; }
     }
     render();

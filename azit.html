@@ -1289,11 +1289,11 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=106"></script>
-<script src="walk-gift.js?v=18"></script>
+<script src="azit-room.js?v=107"></script>
+<script src="walk-gift.js?v=20"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=24"></script>
+<script src="dog-art.js?v=25"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
@@ -1308,8 +1308,9 @@
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
-<script src="dog-constellation.js?v=16"></script>
-<script src="walk-stars.js?v=47"></script>
+<script>window.WALSON_CONST_LATE = 1;</script>
+<script src="dog-constellation.js?v=17"></script>
+<script src="walk-stars.js?v=48"></script>
 <script src="star-memory.js?v=11"></script>
 <script src="hint-hand.js?v=2"></script>
 <script>
@@ -1721,16 +1722,29 @@
       c.getContext('2d').drawImage(smallCopy(big, s0.width, s0.height), 0, 0, s0.width, s0.height); return c;
     });
   }
+  var hdLateRoom = false, hdLateList = false, showNamesFor = null, showNamesMemo = {};
+  function showNames() {   // 지금 모델하우스 아래 목록이 쓰는 그림 이름
+    if (showNamesFor === cur) return showNamesMemo;
+    showNamesFor = cur; showNamesMemo = {};
+    if (cur && cur.show) (cur.items || []).concat(cur.acc ? [cur.acc] : []).forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id) || AZ.byId(AZ.ACCS, id); if (it) showNamesMemo[it.spr || it.id] = 1; });
+    return showNamesMemo;
+  }
   function hdLoad(n) {
     if (hdP[n]) return hdP[n];
     if (/^star_/.test(n)) return (hdP[n] = hdLoad(starBase(n)).then(function () { var b = hdPics[starBase(n)]; if (b) hdPics[n] = starArt(b, n);
       if (picUsed[n]) { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); } }));
     return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
       if (im) hdPics[n] = im;
-      if (!picUsed[n] && !editMode && !(cur && cur.show)) return;   // 12/11 속도 — 방에 안 쓰는 원본(뒤에서 미리 받은 것)은 다시 그리지 않음. 꾸미기 판은 열 때 trayDirty로
+      var inList = cur && cur.show && showNames()[n];   // 12/20 모델하우스 렉 — 뒤에서 미리 받는 원본이 올 때마다 방 바탕·아래 목록(40여 칸)을 통째로 다시 그렸다 → 이 집 목록에 있는 것만
+      if (!picUsed[n] && !editMode && !inList) return;   // 12/11 속도 — 방에 안 쓰는 원본(뒤에서 미리 받은 것)은 다시 그리지 않음. 꾸미기 판은 열 때 trayDirty로
       clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로) — 이미 줄여 둔 다른 소품 그림(bmpCache)은 버리지 않는다
       //   (12/11 가르시아 "글씨·그림이 깨졌다 돌아왔다 반복" — 원본이 하나 올 때마다 다 버려서 방 소품이 다시 줄여질 때까지 흐린 작은 그림으로 보였다)
-      hdLateT = setTimeout(function () { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); if (cur && cur.show) showList(); }, 120);
+      if (picUsed[n] || editMode) hdLateRoom = true; if (inList) hdLateList = true;
+      hdLateT = setTimeout(function () {
+        if (hdLateRoom) { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); if (cur && cur.me) tray(); }
+        if (hdLateList && cur && cur.show) showList();
+        hdLateRoom = hdLateList = false;
+      }, 120);
     }));
   }
   function hd(n) { picUsed[n] = 1; if (!hdPics[n] && hdKnown[n] && !hdP[n]) hdLoad(n); return hdPics[n] || null; }
@@ -3140,7 +3154,9 @@
       else { var d = AZ.byId(AZ.DOGS, id); if (d) return dotDog(d); }
     }).then(function () {
       if (!SOFT && id === 'jindo' && dogSrc.jindo && !dogSrc.husky) dogSrc.husky = dogSrc.jindo;
-      if (dogSrc[id]) heads[id] = softPose(id) ? anchorOf(id + '/dex', dogSrc[id].im, 'f') : headOf(dogSrc[id].im);
+      if (dogSrc[id]) { var im0 = dogSrc[id].im;   // 12/20 렉 — 표에 있으면 바로, 없으면 쉬는 틈에 잼(견종마다 그림을 통째로 읽어 처음 몇 초가 멈췄음)
+        var t0 = softPose(id) && window.WalsonAnchor ? WalsonAnchor.table()[id + '/dex'] : null;
+        if (t0) heads[id] = t0; else headLazy(id, softPose(id) ? function () { return anchorOf(id + '/dex', im0, 'f'); } : function () { return headOf(im0); }); }
       Object.keys(dogCache).forEach(function (k) { if (k.indexOf(id + '@') === 0 || k.indexOf(id + '~') === 0) delete dogCache[k]; });
       if (dogsDone) { staticDirty = true; if (typeof kick === 'function') kick(); }
     }));
@@ -3333,15 +3349,24 @@
   }
   // 컷 부착 자리 — 표에 있으면 바로, 없으면 쉬는 틈에 하나씩 잼(12/11 가르시아 "피버타임에 렉": 멍카페 손님·꼬리콥터 컷을 처음 받을 때 그 장면에서 재서 한 장면이 1초 넘게 멈췄음)
   var anchorQ = [], anchorBusy = false;
-  function anchorLater(key, tkey, im) {
+  function anchorLater(key, tkey, im, hint) {
     var t = tkey && window.WalsonAnchor ? WalsonAnchor.table()[tkey] : null;
     if (t) { heads[key] = t; return; }
-    anchorQ.push([key, tkey, im]);
+    anchorQueue(key, function () { return anchorOf(tkey, im, hint || ''); });
+  }
+  function headLazy(key, fn) {   // 처음 쓸 때 잼(나머지 견종은 방에 안 나오면 끝내 안 잼) — 다른 데서 값을 넣으면 그 값
+    var v, done = false;
+    Object.defineProperty(heads, key, { configurable: true, enumerable: true,
+      get: function () { if (!done) { done = true; v = fn(); } return v; },
+      set: function (x) { done = true; v = x; } });
+  }
+  function anchorQueue(key, fn) {
+    anchorQ.push([key, fn]);
     if (anchorBusy) return; anchorBusy = true;
     (function next() {
       var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 120); };
       ric(function () {
-        var q = anchorQ.shift(); if (q) { heads[q[0]] = anchorOf(q[1], q[2], ''); kick(); }
+        var q = anchorQ.shift(); if (q) { heads[q[0]] = q[1](); kick(); }
         if (anchorQ.length) next(); else anchorBusy = false;
       }, { timeout: 1500 });
     })();
@@ -3984,6 +4009,8 @@
   var view = -1, cur = null;   // view: -1 내 방, 0~ 친구(friends 순서), -2부터 아래로 왈슨 모델하우스(-2 = 첫 채)
   // 멍카페 가게(12/08 — 아래 '멍카페 가게 모드' 블록): azit.html?shop=cafe면 가게 방을 모델하우스 맨 뒤에 붙여 그 방으로(내 방은 그대로)
   var SHOP = /[?&]shop=cafe\b/.test(location.search) && !HE ? { v: 0, live: false, dogs: [], slot: [null, null, null], line: [], banQ: [] } : null;
+  var meC = null, meCT = 0;
+  function meCache() { var t = performance.now(); if (!meC || t - meCT > 1000) { meC = meModel(); meCT = t; } return meC; }   // 12/20 렉 — 손님 그리기는 1초에 한 번만 다시 셈(매 틀 소품 목록·저장 값을 다시 읽었음)
   function meModel() {
     return { me: true, name: myName || '우리 개', dog: (PLAY_DOG && AZ.byId(AZ.DOGS, PLAY_DOG) ? PLAY_DOG : myDogId()), theme: state.theme, acc: AZ.accOn(state, prog),
       level: prog.level, rank: prog.rank, items: playItems(AZ.placedItems(state, prog)), open: true };   // playItems — ?play= 시험 판에서만 책상·간식 통을 잠깐(저장 안 함)
@@ -4156,6 +4183,7 @@
 
   // ── 그리기 ──
   var canvas = $('room'), ctx = canvas.getContext('2d');
+  var LIVE_CANVAS = canvas, DIRTY_OFF = /[?&]dirty=0\b/.test(location.search);   // 12/20 렉 — ?dirty=0이면 늘 전체(비교용)
   // 보는 칸(11/26 고해상도) — 방 한 점 = CSS 1픽셀이 기본(휴대폰 화면 점 2·3개 = Z). 방(429점)이 칸보다 넓으면 가운데(XC)를 두고 양옆을 잘라 보이고
   // (문 쪽 왼쪽 끝·오른쪽 벽 끝), 칸이 VW_MIN보다 좁으면 방을 조금 줄인다. 위는 선반 위 트로피까지(OY), 아래는 바닥 앞 끝까지(VH).
   // K = 방 한 점의 CSS 크기, Z = 방 한 점의 화면 픽셀 수(정수가 아닐 수 있음 — 원본 그림은 곱게, 점 그림은 점째)
@@ -4215,7 +4243,16 @@
   // 들쭉날쭉하고, 방·매트·창 원본도 점 경계가 화면 픽셀 사이에 걸려 번졌다. ② 캔버스(906픽셀)와 화면 칸(905.6픽셀)이 어긋나 방 전체를 브라우저가 한 번 더 늘려 그렸다.
   // 이제 Z를 정수로 고르고 보는 칸(VW·VH 방 점)을 그만큼 넓히거나 좁히며, 캔버스 CSS 크기는 늘 캔버스 픽셀 ÷ 화면 배율(1:1).
   // 방이 칸보다 좁아지면(PC 등) 양옆은 방 바깥 바탕색, 넓어지면 양옆을 조금 더 자른다(보통 칸 300점까지 — 그보다 좁아지면 Z를 하나 내림).
-  function fit() {
+  // 보는 가운데(zc)만 옮김 — 강아지를 따라 스르륵(rvTick·camTick)은 틀마다라 fit 전체(방 칸 높이 재기 — 화면 다시 배치)를 돌리지 않는다(12/20)
+  var fitVy0 = 0, fitZc = false, panAt = -1e9;
+  function zcClamp() {
+    var vy0 = fitVy0;
+    OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
+    OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
+    zc.x = OX + VW / 2; zc.y = OY + VH / 2;
+  }
+  function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
+  function fit(panOnly) {
     if (SHOP) document.body.classList.toggle('land', TOUCH && window.innerWidth > window.innerHeight && window.innerHeight <= 600 && window.innerWidth >= 560);   // 멍카페 가로 화면(12/09)
     var avail = $('stage').clientWidth, dpr = window.devicePixelRatio || 1, vw, vh = RVH, z, k0, kCss = 0, tall = false;
     if (full) {
@@ -4306,13 +4343,14 @@
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
     OY = vy0 + Math.round((RY1 - vy0 - VH) / 2);
-    if ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1))) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
+    fitVy0 = vy0; fitZc = ((full && (editMode || bleed || zoom > 1) && (zoom > 1 || VW < RW - 1 || VH < RY1 - RY0 - 1)) || (!full && (zoom > 1 || VW < RW - 1)));
+    if (fitZc) {   // 확대 중·꽉 채워 양옆이 잘린 동안 — 보는 가운데(zc)를 따라, 방 밖으로 나가지 않게
       zc = zc || { x: XC, y: (vy0 + RY1) / 2 };
-      OX = Math.round(Math.max(Math.min(0, (RW - VW) / 2), Math.min(Math.max(RW - VW, (RW - VW) / 2), zc.x - VW / 2)));
-      OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
-      zc.x = OX + VW / 2; zc.y = OY + VH / 2;
+      zcClamp();
     }
-    canvas.width = Math.round(VW * Z); canvas.height = Math.round(VH * Z);
+    var cw0 = Math.round(VW * Z), ch0 = Math.round(VH * Z);
+    if (canvas.width !== cw0) canvas.width = cw0;   // 같은 값을 다시 넣어도 캔버스를 비우고 새로 잡는다 — 바뀔 때만(12/20)
+    if (canvas.height !== ch0) canvas.height = ch0;
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
     canvas.classList.toggle('crisp', !kCss);
     if ($('zout')) zoomSync();   // − 단추 — 1배에서도 한 단계 더 줄여 볼 수 있게(12/06)   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
@@ -4342,7 +4380,7 @@
       else { st.left = Math.max(0, Math.round((fw - cw) / 2 - edge)) + 'px'; st.top = Math.max(0, Math.round((fh - ch) / 2 - edge)) + 'px'; st.transform = ''; }
       }
     }
-    staticDirty = true;
+    if (!panOnly) staticDirty = true;
     placeVisit();
     rotSync();
   }
@@ -4365,7 +4403,8 @@
       return k === kind;
     });
   }
-  function toDots(g) { g.setTransform(Z, 0, 0, Z, Math.round(-OX * Z), Math.round(-OY * Z)); }   // 옮김은 화면 픽셀 정수로(12/06 — 배율이 소수여도 방 바탕·소품·강아지가 픽셀 칸에 딱)   // 아래 그리기는 모두 방 점 단위로
+  var dotsDX = 0, dotsDY = 0;   // 바탕 판을 화면보다 넓게 그릴 때 그 여백만큼 옮김(buildStatic만)
+  function toDots(g) { g.setTransform(Z, 0, 0, Z, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY); }   // 옮김은 화면 픽셀 정수로(12/06 — 배율이 소수여도 방 바탕·소품·강아지가 픽셀 칸에 딱)   // 아래 그리기는 모두 방 점 단위로
   // 창밖 비·눈 내리기(12/01 가르시아 "눈이나 비는 내리는 효과 있어야겠지?" → "응, 만들어 줘") — 창밖 판(비·눈)을 고르면 창유리 안에서만 내린다.
   // 그림은 배경만(밤 별처럼 내리는 건 앱이), 유리 자리 = 창밖 판의 보이는 곳(커튼이 덮은 곳은 판에서 빠져 있음) ∩ 유리 네 모서리(WIN_GLASS — 창턱 띠 빼기).
   // 비는 비스듬한 가는 줄이 빠르게, 눈은 작은 점이 흔들리며 천천히. 숫자는 창밖 판 픽셀(230×410) 단위. 동작 줄이기면 멈춘 한 장면
@@ -4492,14 +4531,28 @@
     return { wall: wall, floor: floor, curtain: o.me ? state.curtain || '' : sr ? sr.curtain || '' : '' };
   }
   function buildStatic() {
-    var o = cur, c = staticLayer || document.createElement('canvas');
-    if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+    // 12/20 아지트 렉 — 강아지를 따라 화면이 스르륵 움직이면(rvTick·camTick) 바탕 판 전체를 틀마다 새로 그렸다(10초에 600번).
+    // 화면(내 방 칸)일 땐 바탕 판을 사방 25%씩 넓게 그려 두고, 화면이 옮겨지면 판을 옮겨 붙이기만 — 여백을 벗어나거나 배율이 바뀔 때만 다시(render staticFits)
+    var o = cur, live = canvas === LIVE_CANVAS, c = staticLayer && staticLayer.__live === live ? staticLayer : document.createElement('canvas');
+    var pad = live && performance.now() - panAt < 4000;   // 여백은 화면이 막 따라 움직인 동안만(넓게 그리면 다시 그릴 때 그만큼 무거워서 — 소품 바뀜 등은 작게)
+    var mx = pad ? Math.round(canvas.width * 0.25) : 0, my = pad ? Math.round(canvas.height * 0.25) : 0;
+    if (c.width !== canvas.width + mx * 2 || c.height !== canvas.height + my * 2) { c.width = canvas.width + mx * 2; c.height = canvas.height + my * 2; }
+    c.__live = live; c.__z = Z; c.__tx = Math.round(-OX * Z) + mx; c.__ty = Math.round(-OY * Z) + my;
+    dotsDX = mx; dotsDY = my;
+    try { buildStaticIn(o, c); } finally { dotsDX = 0; dotsDY = 0; }
+  }
+  function staticFits() {   // 지금 화면이 바탕 판 안에 들어오나(배율·크기·여백)
+    var c = staticLayer; if (!c || c.__z !== Z || c.__live !== (canvas === LIVE_CANVAS)) return false;
+    var dx = Math.round(-OX * Z) - c.__tx, dy = Math.round(-OY * Z) - c.__ty;
+    return dx <= 0 && dy <= 0 && dx + c.width >= canvas.width && dy + c.height >= canvas.height;
+  }
+  function buildStaticIn(o, c) {
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
     var lk = roomLook(o), myWall = lk.wall, myFloor = lk.floor;   // 벽 색·바닥 — 내 방·모델하우스(집마다 12/10)·가게, 친구 방은 기본 벽지 그림
     var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, lk.curtain, myFloor, o.me ? state.curtainPat : '');
-    if (rb) g.drawImage(rb, Math.round(-OX * Z), Math.round(-OY * Z));
+    if (rb) g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY);
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
@@ -5021,9 +5074,9 @@
     plateName = String(o.name || '').trim().slice(0, 8);   // 사장님 책상 이름표 — 그 방 강아지 이름
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (PRESS) { if (PRESS.st) staticDirty = true; if (!pressK()) PRESS = null; }   // 고른 소품 톡 — 바탕 판 소품이면 그동안만 바탕을 다시(끝난 틀도 한 번 더)
-    if (staticDirty || !staticLayer || staticNight !== skyNow(o)) buildStatic();
+    if (staticDirty || !staticLayer || staticNight !== skyNow(o) || !staticFits()) buildStatic();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(staticLayer, Math.round(-OX * Z) - staticLayer.__tx, Math.round(-OY * Z) - staticLayer.__ty);
     toDots(ctx);   // 아래는 모두 방 점 단위로(보는 칸 밖은 잘려 안 보임)
     drawWeather(ctx, o);   // 창밖 비·눈(12/01) — 소품·강아지보다 먼저(앞에 선 것이 가린다)
     lastSprites = sprites; sprites = wallHits.slice();
@@ -5056,7 +5109,7 @@
     if (SHOP && CS) CS.shopThings(things);   // 멍카페 손님(12/08)
     else if (HE && HE.shop && CS) CS.shFurnThings(things);   // 가게 꾸미기 — 가구만
     if (view !== -1 && !SHOP) {   // 친구 방·모델하우스엔 우리 개가 손님으로(멍카페는 우리 개가 사장 — 손님 자리 없음)
-      var me = meModel(), gp = P(guest.i, guest.j);
+      var me = meCache(), gp = P(guest.i, guest.j);
       things.push({ dog: guest, z: guest.seat ? guest.seat.z : gp.y + 0.5, x: gp.x, y: gp.y, dogId: me.dog, acc: me.acc });
     }
     dogOnLow(things);   // 방석 위를 걷거나 서 있으면 방석보다 앞에(12/12)
@@ -7942,8 +7995,15 @@
   function startAct(d, now) {
     var a = d.act, x = P(d.i, d.j).x;
     a.on = true; a.t0 = now;
+    if (a.kind === 'poop' && !onPad(d, a.id)) { a.kind = 'look'; a.say = '킁킁, 여기다!'; }   // 12/20 가르시아 "끙 시원하다는 배변 패드 있을 때만" — 발이 보이는 배변판 위에 있을 때만 응가 자세·한마디
     if (a.fx != null && Math.abs(a.fx - x) > 2) d.flip = a.fx < x;   // 소품 쪽을 본다
     if (!a.quiet) showReact(d, a.role || d !== host || view !== -1 || !window.WalsonAzitRole ? a.say : WalsonAzitRole.act(a.kind, a.say));   // quiet = 상황극이 말을 따로 함
+  }
+  function onPad(d, id) {   // 우리 개 발이 화면에 보이는 배변판 그림 안에 있나
+    var s = sprites.filter(function (q) { return q.id === id; })[0]; if (!s) return false;
+    var f = P(d.i, d.j), m = Math.min(6, s.w / 5);
+    if (f.x < s.x + m || f.x > s.x + s.w - m || f.y < s.y + 2 || f.y > s.y + s.h + 2) return false;
+    return s.x >= OX - 2 && s.x + s.w <= OX + VW + 2 && s.y + s.h <= OY + VH + 2;   // 방 칸 밖으로 잘린 배변판은 없는 셈
   }
   function actStep(d, now) {   // 노는 동안 true — 통통 높이(d.hop)만 바꾼다
     var a = d.act, t = now - a.t0, hop = 0;
@@ -8541,7 +8601,8 @@
       && !!$('firstcard') && $('firstcard').hidden;
   }
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
-  function dogZ() { return innerHeight < 720 ? 1.2 : DOG_Z; }
+  var ihC = innerHeight; addEventListener('resize', function () { ihC = innerHeight; });
+  function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
   function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
   function rvCenter() { return { x: XC, y: (TALL_Y0 + RY1) / 2 }; }
@@ -8581,7 +8642,7 @@
     if (!rvGlide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) rvGlide = true;
     if (!rvGlide) return;
     var k = 1 - Math.exp(-(dt || 0.016) / 0.45), x0 = zc.x, y0 = zc.y;
-    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
+    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fitPan();   // 화면만 옮김 — 바탕 판은 옮겨 붙임(12/20)
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) rvGlide = false;
   }
   $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
@@ -8605,7 +8666,7 @@
     if (!CAM.glide && (Math.abs(dx) > VW * 0.18 || Math.abs(dy) > VH * 0.18)) CAM.glide = true;
     if (!CAM.glide) return;
     var k = 1 - Math.exp(-(dt || 0.016) / 0.35), x0 = zc.x, y0 = zc.y;
-    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fit(); staticDirty = true;
+    zc = { x: zc.x + dx * k, y: zc.y + dy * k }; fitPan();   // 화면만 옮김 — 바탕 판은 옮겨 붙임(12/20)
     if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || (Math.abs(zc.x - x0) < 0.2 && Math.abs(zc.y - y0) < 0.2)) CAM.glide = false;   // 다 왔거나 방 끝이라 더 못 감
   }
   function zoomSync() {
@@ -9612,9 +9673,11 @@
     ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.28; ctx.strokeStyle = '#fffaf3'; ctx.strokeText(txt, 0, 0);
     ctx.fillStyle = fill; ctx.fillText(txt, 0, 0); ctx.restore();
   }
+  var cssW = { v: 0, cw: 0, t: 0 };
   function drawPlayTop() {
     var now = nowSec(), hd0 = SV.head, sp = deskBox();
-    var cssDot = (canvas.getBoundingClientRect().width / canvas.width) * Z || 1, U = 1 / cssDot;   // U = 화면 1px이 방 몇 점 — 글씨는 화면 크기로 정함
+    var tN = performance.now(); if (!cssW.v || cssW.cw !== canvas.width || tN - cssW.t > 500) { cssW.v = canvas.getBoundingClientRect().width; cssW.cw = canvas.width; cssW.t = tN; }   // 12/20 렉 — 화면 크기는 0.5초에 한 번만 잼(매 틀 재면 휴대폰이 화면 배치를 다시 계산)
+    var cssDot = (cssW.v / canvas.width) * Z || 1, U = 1 / cssDot;   // U = 화면 1px이 방 몇 점 — 글씨는 화면 크기로 정함
     SV.fx = SV.fx.filter(function (f) { return now - f.t0 < f.sec; });
     SV.fx.forEach(function (f) {
       var a = now - f.t0, u = a / f.sec;
@@ -10661,7 +10724,7 @@
   function trActDone(d, a) {
     if (!a || !trHere()) return;
     if (a.kind === 'play' && view <= -2 && BALLS.indexOf(a.id) >= 0) { trNudge(a.id, d); return; }
-    if (a.id === 'pee_pad') { var pp = trFoot('pee_pad'); if (pp) trAdd('drip', pp.x + (d.flip ? -1 : 1) * 3, pp.y - 6, { s: Math.random(), pee: 1 }); return; }   // 12/14 배변판 위 노란 자국
+    if (a.id === 'pee_pad' && a.kind === 'poop') { var pp = trFoot('pee_pad'); if (pp) trAdd('drip', pp.x + (d.flip ? -1 : 1) * 3, pp.y - 6, { s: Math.random(), pee: 1 }); return; }   // 12/14 배변판 위 노란 자국
     if (a.id === 'pole') { var fp = trFoot('pole'); if (fp) trAdd('drip', fp.x + (d.flip ? -1 : 1) * 9, fp.y + 5, { s: Math.random(), pee: 1 }); return; }   // 12/13 전봇대 영역 표시
     if (DRINK.indexOf(a.id) < 0) return;
     var f = trFoot(a.id); if (!f) return;
@@ -10804,8 +10867,13 @@
     var s = SPOTS[Math.floor(Math.random() * SPOTS.length)], c = dogFree(clampFloor({ i: s[0] + Math.random() * 6 - 3, j: s[1] + Math.random() * 6 - 3 }));
     d.ti = c.i; d.tj = c.j;
   }
+  // 12/20 렉 — 강아지가 걷기만 할 땐 초당 30번만 그림(방 캔버스가 커서 60번이면 휴대폰이 칠하느라 바쁨). 손으로 만지는 동안·던지기·꼬리콥터·멍카페는 그대로 60번
+  var stepLast = 0;
+  function fastNow() { return !!(drag || moveSel || pan || pz || fetchJob || copter || PRESS || CAM || (SHOP && SHOP.live) || blBusy()); }
   function step(ts) {
     raf = 0;
+    if (stepLast && ts - stepLast < 30 && ts >= stepLast && !fastNow()) { raf = requestAnimationFrame(step); return; }
+    stepLast = ts;
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
     if (SHOP && CS) CS.shopTick(dt);   // 멍카페 — 시계·손님 오가기(12/08). 숨긴 동안은 dt 0이라 시간이 안 감
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
@@ -10872,9 +10940,46 @@
       }
     });
     hdDeadline = performance.now() + 24; hdLate = false;
-    try { render(); } finally { hdDeadline = Infinity; }
+    var part = dirtyRect();
+    if (part) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); part.forEach(function (r) { ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }); ctx.clip(); }
+    try { render(); } finally { hdDeadline = Infinity; if (part) ctx.restore(); dirtyNote(!!part); }
     if (hdLate) { staticDirty = true; setTimeout(kick, 16); }   // 12/11 못 다 그린 소품 원본은 다음 틀에(그동안은 점 그림)
     schedule();
+  }
+  // 12/20 가르시아 "방 그림 두 겹으로 나누기" → 두 캔버스를 겹치니 휴대폰 흉내에서 오히려 무거워(큰 캔버스 둘을 겹쳐 그림) 대신:
+  //   강아지만 걷는 동안엔 방 전체가 아니라 강아지 둘레(지난 틀 자리 + 넉넉한 여백)만 지우고 다시 그림 — 그 밖은 그대로 둠.
+  //   움직이는 다른 것(던진 공·꼬리콥터·상황극·청소기·창밖 비·눈·피어나기·소품 톡·놀이·꾸미기·끌기·확대·멍카페)이 있으면 늘 전체,
+  //   놓친 것이 있어도 남지 않게 12번에 한 번은 전체(초당 30번이면 0.4초마다)
+  var dirtyN = 0, dirtyBoxes = [], dirtyW = 0, dirtyH = 0, dirtyStar = false, dirtyAt = '';
+  function dirtyRect() {
+    if (DIRTY_OFF || canvas !== LIVE_CANVAS || !cur || dirtyN % 12 === 0 || !dirtyBoxes.length) return null;
+    if (canvas.width !== dirtyW || canvas.height !== dirtyH || staticDirty || !staticFits() || staticNight !== skyNow(cur) || dirtyAt !== OX + ',' + OY + ',' + Z) return null;   // 화면이 강아지를 따라 옮겨지는 틀도 전체
+    if (copter || PLAY || (SV && (SV.fx.length || SV.shake || SV.bits.length || SV.nod)) || fetchJob || VAC || PRESS || SHOP || HE || editMode || drag || moveSel || held || flashSel || dogMv || CAM || pan || pz || full) return null;
+    if (dirtyStar || weatherOn() || blBusy() || kidFading() || away) return null;   // 잔 둘 곳 기다리기는 fetchJob
+    // 12/20 모델하우스 렉 — 강아지가 둘(집주인·우리 개)이면 한 상자로 묶지 않고 칸마다 따로(겹치면 합침), 소품과 노는 동안엔 그 소품 칸도(dirtyNote)
+    var P0 = 26, dx = Math.round(-OX * Z), dy = Math.round(-OY * Z), rs = [];   // P0 방 점 — 한 틀에 움직이는 거리보다 넉넉히, 위로는 말·Zzz·하트 자리까지
+    dirtyBoxes.forEach(function (b) {
+      var p = b.item ? 6 : P0, x0 = b.x - p, x1 = b.x + b.w + p, y0 = b.y - (b.item ? p : P0 * 2.2), y1 = b.y + b.h + (b.item ? p : P0 * 0.6);
+      var r = [Math.max(0, Math.floor(x0 * Z + dx)), Math.max(0, Math.floor(y0 * Z + dy)), Math.min(canvas.width, Math.ceil(x1 * Z + dx)), Math.min(canvas.height, Math.ceil(y1 * Z + dy))];
+      if (r[2] <= r[0] || r[3] <= r[1]) return;
+      for (var k = 0; k < rs.length; k++) { var q = rs[k]; if (r[0] < q[2] && q[0] < r[2] && r[1] < q[3] && q[1] < r[3]) { q[0] = Math.min(q[0], r[0]); q[1] = Math.min(q[1], r[1]); q[2] = Math.max(q[2], r[2]); q[3] = Math.max(q[3], r[3]); return; } }
+      rs.push(r);
+    });
+    if (!rs.length) return null;
+    var area = rs.reduce(function (a, r) { return a + (r[2] - r[0]) * (r[3] - r[1]); }, 0);
+    if (area > canvas.width * canvas.height * 0.6) return null;   // 넓으면 그냥 전체
+    return rs;
+  }
+  function dirtyNote(wasPart) {   // 이번 틀에 그린 강아지 자리를 다음 틀의 지울 칸으로
+    dirtyN = wasPart ? dirtyN + 1 : 1;
+    dirtyW = canvas.width; dirtyH = canvas.height; dirtyAt = OX + ',' + OY + ',' + Z;
+    var ds = [host, guest].concat(kidsHere());
+    dirtyBoxes = ds.filter(function (d) { return d && d.box && d.box.w; }).map(function (d) { return { x: d.box.x, y: d.box.y, w: d.box.w, h: d.box.h }; });
+    ds.forEach(function (d) {   // 노는 소품(켠 그림·뚜껑·흔들림이 바뀜) — 그 소품 칸도 다음 틀에 다시
+      var id = d && d.act && d.act.id; if (!id) return;
+      sprites.forEach(function (q) { if (q.id === id && q.w) dirtyBoxes.push({ x: q.x, y: q.y, w: q.w, h: q.h, item: true }); });
+    });
+    if (!wasPart) dirtyStar = sprites.some(function (q) { return /^star_/.test(q.id); }) || wallHits.some(function (q) { return /^star_/.test(q.id); });
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
@@ -11829,9 +11934,11 @@
       // 12/13 가르시아 "멍카페 들어올 때 아지트 그림 안 받게" — 가게 화면(꾸미기 아님)은 나머지 소품 그림을 받지 않음(가게 방 그림은 위에서 다 받음, 빠진 건 pic()이 그때)
       if (!(SHOP && !HE)) setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(picsRestNow, { timeout: 4000 }); else picsRestNow(); }, 8000);
       function picsRest() {   // 나머지 소품 그림은 셋씩 천천히(꾸미기 판·집 구경에서 바로 보이게)
-        var q = picNames.filter(function (n) { return !picP[n]; }).concat(HD_NAMES.filter(function (n) { return !hdP[n]; }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
+        var q = picNames.filter(function (n) { return !picP[n] && !/^star_/.test(n); }).concat(HD_NAMES.filter(function (n) { return !hdP[n] && !/^star_/.test(n); }).map(function (n) { return '\u0001' + n; })), run = 0;   // 점 그림 다음에 원본
         function one(n) { return n.charAt(0) === '\u0001' ? hdLoad(n.slice(1)) : picLoad(n); }
-        (function next() { while (run < 3 && q.length) { run++; one(q.shift()).then(function () { run--; if (q.length) setTimeout(next, 30); else if (!run) { trayDirty = true; if (editMode) tray(); } }); } })();
+        // 12/20 렉 — 하나씩, 휴대폰이 쉴 때만(손으로 만지는 동안은 쉼) — 셋씩 줄이며 그리던 일이 방을 만지는 동안 끊김을 만들었다
+        var ric = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+        (function next() { if (!q.length) { trayDirty = true; if (editMode) tray(); return; } if (typeof fastNow === 'function' && fastNow()) { setTimeout(next, 400); return; } ric(function () { one(q.shift()).then(function () { setTimeout(next, editMode ? 0 : 40); }); }, { timeout: 1500 }); })();
       }
     });
   })();
@@ -12467,7 +12574,8 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
+  window.__azit = { pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
+    win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
     shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
     kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },

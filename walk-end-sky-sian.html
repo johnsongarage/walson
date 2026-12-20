@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산책 끝 — 전봇대 소식 + 하늘 별 (시안)</title>
+<!-- 합친 흐름(12/19 가르시아 멍마을3 압축 흐름 평가 뒤 "그렇게 해보자"): 멍마을3 산책 끝 + 이 시안 — [끝내기] → 다녀왔어요 · 어땠어요·응가 → [다 됐어요] → 그림 속 전봇대로 다가가 우리 개 코 → '○○ 왔다 갔네'(어땠어요 답만큼 2·3·4, 누르면 건너뜀) → 물러나며 그림을 내려 하늘 → 저묾 · 별 박힘 → '오늘 전봇대에 왔다 간 개들'(킁 · 방명록). 선 세상으로 바꾸지 않고 같은 그림 안에서(분위기 바뀜 줄임).
+     12/19 가르시아 "오트밀 창 위에는 별자리를 항상 그려 — 영역을 나누자 · 경계를 부드럽게 공들여서 · 기존 배경에 있던 하늘을 살려?" → "시안에 그려줘, 어색하지 않고 자연스럽게"
+     멍마을3 산책 배경(icons/walk-scene/pole/bg_day·dusk·night — 같은 그림 같은 구도) 그대로. 위 = 그림 속 하늘(별자리 자리), 경계 = 그림 속 건물·나무 지평선, 아래 = 오트밀 기록 칸(윗변은 그라데이션으로 풍경에 녹음).
+     흐름: 칩으로 간단히 → [별로 남기기] → 하늘이 저녁을 지나 밤으로(그림 겹쳐 바꿈 — 건물 불은 밤 그림에 이미 있음) · 별자리가 떠오름 → 적은 한 줄이 별로 뭉쳐 지평선 위로 올라가 빈자리에 박힘(튀거나 터지지 않음 — 같은 날 "얌전히") → 선 하나 이어짐 → 요약 한 줄 · 오늘 같이 걸은 개들(킁) · [자세히 적기] [닫기].
+     하늘을 누르면 전체 별자리(sky.html)로. 시험: ?sky=day|dusk|night(밤에 걸었으면 처음부터 밤 — 별자리만 떠오름) · ?dog=견종 -->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2140; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #2c2018; }
+  #bar { position: fixed; z-index: 50; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; align-items: center; }
+  #bar a, #bar button, #bar select { min-height: 32px; padding: 0 11px; border: 0; border-radius: 10px; background: rgba(255,250,240,.9); color: #2c2018; font: inherit; font-size: 13px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: pointer; }
+  #bar .sp { flex: 1; }
+
+  /* 배경 — 같은 구도 세 장을 겹쳐 두고 위 두 장의 투명도만 바꿈(그림이 움직이지 않음) */
+  #scene { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, calc(100vh * .5625)); transform: translateX(-50%); overflow: hidden; }   /* 넓은 화면에서도 폰 모양 틀(그림 비율) 안에서 — 12/19 컴퓨터에서 그림이 폭에 맞춰 커지며 기록 칸이 밖으로 밀리던 것 */
+  /* 12/19 가르시아 "적을 때 하늘만 보여 — 걸어온 길도 보이게, 그림을 살짝 올려서 적는 칸 확보 · 다 적으면 그림을 내리고 하늘을 당겨 보여주고 그 위로 날아가게" */
+  #art { position: absolute; inset: 0; transform-origin: 0 0; transform: translateY(var(--up, 0px)); transition: transform 1s cubic-bezier(.45,0,.25,1); will-change: transform; }
+  #art.slow { transition-duration: 1.15s; }
+  /* 12/19 합친 흐름 — 전봇대 킁킁은 선 세상으로 가지 않고 그림 속 전봇대로 다가가서(분위기 그대로) */
+  #nose { position: absolute; height: 84px; opacity: 0; transition: opacity .35s, transform .45s ease-out; pointer-events: none; z-index: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,.15)); }
+  .tag { position: absolute; z-index: 3; padding: 6px 11px; border-radius: 99px; background: rgba(255,250,240,.95); box-shadow: 0 1px 4px rgba(0,0,0,.18); font-size: 14px; font-weight: 800; color: #3a2a1c; white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none; }
+  .tag.on { opacity: 1; }
+  .tag i { display: inline-block; width: 20px; height: 20px; margin: -3px 5px -5px -4px; border-radius: 50%; background: #fff3d9 center 18% / cover no-repeat; }
+  #skip { position: absolute; z-index: 4; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: rgba(30,30,40,.45); color: #fff; font-size: 12.5px; font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #skip.on { opacity: 1; }
+  #sheet { transition: opacity .4s; }
+  #sheet.hide { opacity: 0; pointer-events: none; }
+  #art.still { transition: none; }
+  #art img { position: absolute; top: 0; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+  #art .dusk, #art .night { opacity: 0; transition: opacity 1.6s ease-in-out; }
+  /* 별자리 판 — 그림 속 하늘 위에. 지평선 쪽으로 갈수록 옅게(건물·나무 위로 별이 겹쳐 보이지 않게) */
+  #sky { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; -webkit-mask-image: linear-gradient(#000 0, #000 70%, transparent 100%); mask-image: linear-gradient(#000 0, #000 70%, transparent 100%); }
+  #skyTap { position: absolute; left: 0; right: 0; top: 0; cursor: pointer; }
+  #skyHint { position: absolute; left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 99px; background: rgba(20,26,60,.45); color: rgba(255,255,255,.85); font-size: 12.5px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #skyHint.on { opacity: 1; }
+
+  /* 오트밀 기록 칸 — 윗변을 자르지 않고 풍경 위로 서서히 진해짐(나무·벤치가 비쳐 보임) */
+  #sheet { z-index: 2; position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 18px calc(18px + env(safe-area-inset-bottom));
+    background: linear-gradient(rgba(246,239,226,0) 0, rgba(246,239,226,.35) 34px, rgba(246,239,226,.78) 78px, rgba(246,239,226,.96) 118px, #f6efe2 150px); transition: background 1.6s; }
+  .night-on #sheet { background: linear-gradient(rgba(236,226,208,0) 0, rgba(236,226,208,.22) 34px, rgba(236,226,208,.7) 80px, rgba(236,226,208,.95) 124px, #ece2d0 158px); }   /* 밤엔 크림을 조금 낮추고 경계를 더 길게 — 어두운 나무 위에 뿌연 띠가 생기지 않게 */
+  #sheet h2 { margin: 0 0 4px; font-size: 19px; font-weight: 900; }
+  #sheet .meta { font-size: 13.5px; color: #7a6450; font-weight: 700; margin-bottom: 12px; }
+  .row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 9px; }
+  .row b { width: 100%; font-size: 12.5px; color: #8a735c; font-weight: 800; }
+  .chip { padding: 8px 13px; border-radius: 99px; border: 1.5px solid #e1d3ba; background: #fffaf1; font: inherit; font-size: 14.5px; font-weight: 800; color: #4a3a2a; cursor: pointer; transition: background .15s, border-color .15s; }
+  .chip.on { background: #ffe39a; border-color: #d9ad4f; color: #2c2018; }
+  #save { width: 100%; margin-top: 8px; min-height: 52px; border: 0; border-radius: 16px; background: #2f3a6e; color: #fff; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #1c2450; }
+  #save:active { transform: translateY(2px); box-shadow: 0 1px 0 #1c2450; }
+  #more { display: block; margin: 10px auto 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: #8a735c; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  #input { transition: opacity .35s; }
+  #input.gone { opacity: 0; pointer-events: none; }
+
+  /* 적은 한 줄 → 별 */
+  #pill { position: fixed; z-index: 20; left: 50%; padding: 9px 16px; border-radius: 99px; background: #fffaf1; border: 1.5px solid #e1d3ba; font-size: 15px; font-weight: 900; white-space: nowrap; transform: translate(-50%, 0); opacity: 0; pointer-events: none;
+    line-height: 20px; max-height: 40px; transition: opacity .3s, max-width .5s ease-in, max-height .5s ease-in, padding .5s ease-in, font-size .4s ease-in, line-height .5s ease-in, background .5s, border-color .5s, color .3s; max-width: 340px; overflow: hidden; }
+  #pill.ball { max-width: 14px; max-height: 14px; padding: 0; width: 14px; height: 14px; font-size: 0; line-height: 0; background: #fff6cf; border-color: #fff6cf; color: transparent; box-shadow: 0 0 14px 6px rgba(255,236,170,.75); }
+
+  /* 끝난 뒤 */
+  #after { position: absolute; left: 18px; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); opacity: 0; pointer-events: none; transition: opacity .6s; }
+  #after.on { opacity: 1; pointer-events: auto; }
+  #sum { font-size: 17px; font-weight: 900; text-align: center; }
+  #sum small { display: block; margin-top: 3px; font-size: 13px; color: #8a735c; font-weight: 700; }
+  #pals { margin: 16px 0 12px; padding: 11px 12px; border-radius: 16px; background: #fffaf1; border: 1.5px solid #e8dcc6; }
+  #pals .t { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: #8a735c; margin-bottom: 9px; }
+  #pals .t a { color: #2f3a6e; text-decoration: none; }
+  #pals .fs { display: flex; gap: 10px; }
+  .pal { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+  .pal i { width: 48px; height: 48px; border-radius: 50%; background: #fff3d9 center 18% / cover no-repeat; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #e8dcc6; }
+  .pal span { font-size: 12px; font-weight: 800; color: #6a5440; }
+  .pal em { font-style: normal; font-size: 11.5px; font-weight: 900; color: #b0977c; transition: color .2s; }
+  .pal.kung em { color: #e0663a; }
+  .pal.kung i { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #f0a37e; }
+  .btns { display: flex; gap: 8px; }
+  .btns button { flex: 1; min-height: 50px; border: 0; border-radius: 15px; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .btns .sub { background: #ece2cf; color: #5a4632; }
+  .btns .main { background: #2f3a6e; color: #fff; }
+  #toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 14px; background: rgba(30,30,40,.86); color: #fff; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; }
+  #toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #art .dusk, #art .night, #pill, #after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="bar"><a href="sian.html">‹ 시안</a><span class="sp"></span>
+  <select id="skySel" aria-label="걸은 시간"><option value="day">낮에 걸음</option><option value="dusk">저녁에 걸음</option><option value="night">밤에 걸음</option></select>
+  <button id="again">다시</button></div>
+<div id="scene">
+  <div id="art" class="still">
+  <img class="day" src="icons/walk-scene/pole/bg_day.webp" alt="">
+  <img class="dusk" src="icons/walk-scene/pole/bg_dusk.webp" alt="">
+  <img class="night" src="icons/walk-scene/pole/bg_night.webp" alt="">
+  <canvas id="sky"></canvas>
+  <div id="skyTap" role="button" aria-label="별자리 크게 보기"></div>
+  <div id="skyHint">하늘을 누르면 별자리 전체</div>
+  </div>
+  <img id="nose" src="icons/walk-trail/nose.webp" alt="">
+  <div id="tags"></div>
+  <div id="skip">누르면 건너뛰어요</div>
+  <div id="sheet">
+    <div id="input">
+      <h2>다녀왔어요 · 콩이랑 37분</h2>
+      <div class="meta">1.8km · 공원 한 바퀴</div>
+      <div class="row" data-k="mood"><b>오늘 산책 어땠어요?</b><button class="chip">아쉬워요</button><button class="chip">적당히</button><button class="chip on">실컷 킁킁</button></div>
+      <div class="row" data-k="poo"><b>응가</b><button class="chip">안 했어요</button><button class="chip on">치웠어요</button><button class="chip">못 치웠어요</button></div>
+      <button id="save">다 됐어요</button>
+      <button id="more">자세히 적기</button>
+    </div>
+    <div id="after">
+      <div id="sum"><span id="sumT"></span><small>오늘 별이 하늘에 박혔어요 · 걸은 날 12일째</small></div>
+      <div id="pals"><div class="t"><span>오늘 전봇대에 왔다 간 개들</span><a href="#" id="palAll">방명록 ›</a></div><div class="fs" id="palFs"></div></div>
+      <div class="btns"><button class="sub" id="more2">자세히 적기</button><button class="main" id="close">닫기</button></div>
+    </div>
+  </div>
+</div>
+<div id="pill"></div>
+<div id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var q = location.search;
+  var dog = (q.match(/[?&]dog=([a-z_]+)/) || [])[1] || 'pom';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene = document.getElementById('scene'), dusk = scene.querySelector('.dusk'), night = scene.querySelector('.night');
+  var cv = document.getElementById('sky'), ctx = cv.getContext('2d'), tap = document.getElementById('skyTap'), hint = document.getElementById('skyHint');
+  var sheet = document.getElementById('sheet'), input = document.getElementById('input'), after = document.getElementById('after'), pill = document.getElementById('pill');
+  var skySel = document.getElementById('skySel'), toastEl = document.getElementById('toast');
+  var start = (q.match(/[?&]sky=(day|dusk|night)/) || [])[1] || 'day';
+  skySel.value = start;
+
+  // 화면 맞추기 — 배경은 위를 기준으로 화면 높이에 맞춰 덮음(object-position 50% 0). 그림 1125×2000에서 하늘은 위 ~43%, 건물·나무 지평선 ~43~66%
+  var IW = 1125, IH = 2000, W = 0, H = 0, sc = 1, ox = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+  function img2scr(x, y) { return [ox + x * sc, y * sc]; }
+  // 별자리 — 그림 점 좌표(하늘 안). 지난 산책 11개 + 오늘 빈자리 하나. 이어진 선
+  var STARS = [[250, 260], [360, 190], [470, 250], [430, 360], [560, 330], [650, 230], [760, 170], [850, 260], [800, 380], [690, 450], [560, 470]];
+  var TODAY = [430, 560];   // 오늘 별 자리(지평선 조금 위 — 별자리를 이어 감)
+  var LINES = [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10]];
+  var TODAY_LINE = 10;   // 오늘 별은 마지막 별(10)과 이어짐
+  var SKY_H = 0, UP = 0, raised = true, art = document.getElementById('art');
+  function fit() {
+    W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
+    art.querySelectorAll('img').forEach(function (im) { im.style.left = ox + 'px'; im.style.width = (IW * sc) + 'px'; });   // 잘라 내지 않고 그림 전체 — 화면 밖으로 넘친 쪽은 #scene이 가림
+    SKY_H = Math.round(IH * 0.47 * sc);
+    cv.style.height = SKY_H + 'px'; cv.width = W * DPR; cv.height = SKY_H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    tap.style.height = Math.round(IH * 0.4 * sc) + 'px';
+    hint.style.top = Math.round(IH * 0.4 * sc - 34) + 'px';
+    // 기록 칸은 아래에 붙여 내용만큼(작은 폰에서도 단추가 화면 안에) — 적을 때는 그림을 올려 벽돌길 가운데(그림 높이 90%)가 칸 글자 바로 위에 오게
+    var top = H - sheet.offsetHeight + 70;
+    UP = Math.min(0, Math.round(top - IH * 0.9 * sc));
+    art.style.setProperty('--up', (raised ? UP : 0) + 'px');
+    draw();
+  }
+  addEventListener('resize', fit);
+
+  // 그리기 — 별빛(night 0~1)만큼 별자리가 떠오름. 오늘 별(todayK 0~1)
+  var nightK = 0, todayK = 0, lineK = 0, landGlow = 0, t0 = performance.now();
+  function star(x, y, r, a, tw) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+    g.addColorStop(0, 'rgba(255,246,214,' + (.55 * a * tw) + ')'); g.addColorStop(1, 'rgba(255,246,214,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,252,240,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, SKY_H);
+    if (nightK <= 0.01 && todayK <= 0) return;
+    var now = (performance.now() - t0) / 1000, pts = STARS.map(function (p) { return img2scr(p[0], p[1]); });
+    // 선 — 별보다 조금 늦게
+    var la = Math.max(0, nightK - .35) / .65 * .32;
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(230,236,255,' + la + ')'; ctx.lineCap = 'round';
+    LINES.forEach(function (l) { ctx.beginPath(); ctx.moveTo(pts[l[0]][0], pts[l[0]][1]); ctx.lineTo(pts[l[1]][0], pts[l[1]][1]); ctx.stroke(); });
+    // 별 — 하나씩 차례로 떠오르고, 아주 느리게 숨 쉬듯 밝기만(움직임 없음)
+    pts.forEach(function (p, i) {
+      var a = Math.max(0, Math.min(1, nightK * 1.6 - i * .06)); if (!a) return;
+      var tw = .8 + .2 * Math.sin(now * 1.3 + i * 1.7);
+      star(p[0], p[1], i % 3 === 0 ? 2.4 : 1.9, a, tw);
+    });
+    // 오늘 별 + 이어지는 선
+    var tp = img2scr(TODAY[0], TODAY[1]);
+    if (lineK > 0) {
+      var a0 = pts[TODAY_LINE], ex = a0[0] + (tp[0] - a0[0]) * lineK, ey = a0[1] + (tp[1] - a0[1]) * lineK;
+      ctx.strokeStyle = 'rgba(255,240,190,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(ex, ey); ctx.stroke();
+    }
+    if (todayK > 0) {
+      if (landGlow > 0) { var g = ctx.createRadialGradient(tp[0], tp[1], 0, tp[0], tp[1], 34); g.addColorStop(0, 'rgba(255,236,170,' + (.5 * landGlow) + ')'); g.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tp[0], tp[1], 34, 0, 7); ctx.fill(); }
+      star(tp[0], tp[1], 3.2, todayK, .9 + .1 * Math.sin(now * 1.3));
+    }
+  }
+  function loop() { draw(); requestAnimationFrame(loop); }
+
+  function setSkyNow(s) {   // 걸은 시간대 그대로 시작
+    dusk.style.transition = night.style.transition = 'none';
+    dusk.style.opacity = s === 'dusk' || s === 'night' ? 1 : 0; night.style.opacity = s === 'night' ? 1 : 0;
+    void dusk.offsetWidth; dusk.style.transition = night.style.transition = '';
+    nightK = s === 'night' ? 0 : 0;   // 밤에 걸었어도 별자리는 남긴 뒤 떠오름
+    document.body.classList.toggle('night-on', s === 'night');
+  }
+  function tween(ms, fn, done) { var s = performance.now(); (function f(n) { var k = Math.min(1, (n - s) / ms); fn(k); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(s); }
+  function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  var T = [];
+  function later(ms, fn) { T.push(setTimeout(fn, reduce ? Math.min(ms, 80) : ms)); }
+
+  // 칩 고르기
+  Array.prototype.forEach.call(document.querySelectorAll('.row'), function (r) {
+    r.addEventListener('click', function (e) {
+      var c = e.target.closest('.chip'); if (!c) return;
+      r.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); });
+    });
+  });
+  function summary() {
+    var m = (document.querySelector('[data-k=mood] .chip.on') || {}).textContent || '';
+    var p = (document.querySelector('[data-k=poo] .chip.on') || {}).textContent || '';
+    return '37분 · ' + m + (p && p !== '안 했어요' ? ' · 응가 ' + p : '');
+  }
+
+  // ── 전봇대 킁킁(합친 흐름) — 그림 속 전봇대 밑동으로 다가가 우리 개 코 → 왔다 간 개 이름이 하나씩(어땠어요 답만큼) → 누르면 건너뜀
+  var POLE = [957, 1400], PALS = [['shiba', '모모'], ['golden', '햇살'], ['maltese', '구름'], ['corgi', '식빵']], nose = document.getElementById('nose'), tags = document.getElementById('tags'), skipEl = document.getElementById('skip'), sniffing = false, sniffT = [];
+  function howMany() { var m = (document.querySelector('[data-k=mood] .chip.on') || {}).textContent; return m === '아쉬워요' ? 2 : m === '적당히' ? 3 : 4; }
+  function sniffThen(done) {
+    var Z = 2.1, o = [ox + POLE[0] * sc, POLE[1] * sc], n = howMany(), fin = false;
+    var tg = [Math.max(W * .6, W - Z * (ox + IW * sc - o[0]) + 2), H * .66];   // 전봇대가 그림 오른쪽 끝 가까이라 — 그림 오른쪽 끝이 화면 안으로 들어오지 않을 만큼만 가운데로
+    sheet.classList.add('hide'); sniffing = true;
+    art.style.transform = 'translate(' + (tg[0] - Z * o[0]) + 'px,' + (tg[1] - Z * o[1]) + 'px) scale(' + Z + ')';
+    var nh = 84, nw = nh * 200 / 164, poleHalf = 16 * sc * Z;   // 코끝(그림 오른쪽 끝 · 높이 40%)이 기둥 왼쪽에 닿게
+    nose.style.height = nh + 'px'; nose.style.left = (tg[0] - poleHalf - nw * .96) + 'px'; nose.style.top = (tg[1] - 70 * sc * Z - nh * .4) + 'px'; nose.style.transform = 'translateX(-24px)';
+    tags.innerHTML = PALS.slice(0, n).map(function (p, i) {
+      var y = tg[1] - 70 * sc * Z - 70 - i * 40;   // 코 위로 한 줄씩 쌓음 — 전봇대가 오른쪽 끝 가까이라 모두 왼쪽(화면 밖으로 잘리지 않게), 겹치지 않게
+      return '<div class="tag" style="top:' + y + 'px;right:' + (W - tg[0] + poleHalf + 10) + 'px"><i style="background-image:url(icons/soft/dex/' + p[0] + '.webp)"></i>' + p[1] + ' 왔다 갔네</div>';
+    }).join('');
+    var D = reduce ? 0 : 1000;
+    sniffT.push(setTimeout(function () { nose.style.opacity = 1; nose.style.transform = 'none'; skipEl.classList.add('on'); }, D));
+    Array.prototype.forEach.call(tags.children, function (t, i) { sniffT.push(setTimeout(function () { t.classList.add('on'); try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* 없음 */ } }, D + 500 + i * 750)); });
+    function end() {
+      if (fin) return; fin = true; sniffing = false; sniffT.forEach(clearTimeout); sniffT = [];
+      nose.style.opacity = 0; skipEl.classList.remove('on'); Array.prototype.forEach.call(tags.children, function (t) { t.classList.remove('on'); });
+      done();
+    }
+    sniffEnd = end;
+    sniffT.push(setTimeout(end, D + 500 + n * 750 + 900));
+  }
+  var sniffEnd = null;
+  scene.addEventListener('click', function () { if (sniffing && sniffEnd) sniffEnd(); });
+
+  var saved = false;
+  document.getElementById('save').onclick = function (e) {
+    e.stopPropagation();   // 같은 누름이 화면 누름(건너뛰기)으로 번지지 않게
+    if (saved) return; saved = true;
+    var line = summary();
+    input.classList.add('gone');
+    sniffThen(function () { toSky(line); });
+  };
+  function toSky(line) {
+    var s = skySel.value;
+    sheet.classList.remove('hide');
+    var sr = { top: H - 150 };
+    // ① 적은 내용이 한 줄로 접힘 — 저장 단추 자리에 한 줄이 나타나고 입력 칸은 사라짐
+    pill.textContent = line; pill.className = ''; pill.style.transition = 'none'; pill.style.left = '50%'; pill.style.top = (sr.top + 4) + 'px'; pill.style.transform = 'translate(-50%,0)'; void pill.offsetWidth; pill.style.transition = '';
+    pill.style.opacity = 1;
+    raised = false; art.classList.add('slow'); art.style.transform = ''; art.style.setProperty('--up', '0px');   // 전봇대에서 물러나며 그림을 내리고 하늘을 당겨 보여 줌 — 그다음 저묾
+    var D = reduce ? 0 : 1100;
+    // ② 하늘이 저묾 — 낮 → 저녁 → 밤(그림만 겹쳐 바뀜), 별자리가 차례로 떠오름
+    var toNight = function () { night.style.opacity = 1; document.body.classList.add('night-on'); tween(reduce ? 50 : 1900, function (k) { nightK = k; }); };
+    if (s === 'day') { later(D, function () { dusk.style.opacity = 1; }); later(D + 1200, toNight); }
+    else if (s === 'dusk') later(D + 150, toNight);
+    else later(D, function () { tween(reduce ? 50 : 1600, function (k) { nightK = k; }); });
+    var skyDone = D + (s === 'day' ? 2700 : s === 'dusk' ? 1700 : 1300);
+    // ③ 한 줄이 별로 뭉침 → 지평선 위 빈자리로 천천히 올라감
+    later(skyDone - 500, function () { pill.classList.add('ball'); });
+    later(skyDone + 200, function () {
+      var r = pill.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, tp = img2scr(TODAY[0], TODAY[1]), sl = scene.getBoundingClientRect().left; tp = [tp[0] + sl, tp[1]];
+      var cx = x0 + (tp[0] - x0) * .2 + 60, cy = y0 - (y0 - tp[1]) * .55;   // 살짝 휘어 오르는 길(곡선 하나, 흔들림 없음)
+      pill.style.transition = 'opacity .3s';
+      tween(reduce ? 50 : 1300, function (k) {
+        var e = ease(k), u = 1 - e, x = u * u * x0 + 2 * u * e * cx + e * e * tp[0], y = u * u * y0 + 2 * u * e * cy + e * e * tp[1];
+        pill.style.left = x + 'px'; pill.style.top = y + 'px'; pill.style.transform = 'translate(-50%,-50%) scale(' + (1 - .55 * e) + ')';
+      }, function () {
+        // ④ 박힘 — 별이 켜지고 빛이 한 번 번졌다 가라앉음, 마지막 별에서 선이 이어짐
+        pill.style.opacity = 0; todayK = 1; landGlow = 1;
+        tween(reduce ? 50 : 1400, function (k) { landGlow = 1 - k; });
+        later(250, function () { tween(reduce ? 50 : 700, function (k) { lineK = ease(k); }); });
+        try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
+        // ⑤ 요약 한 줄 · 같이 걸은 개들 · 버튼
+        document.getElementById('sumT').textContent = line;
+        later(700, function () { after.classList.add('on'); hint.classList.add('on'); });
+        later(4200, function () { hint.classList.remove('on'); });
+      });
+    });
+  }
+
+  // 오늘 같이 걸은 개들 — 킁 한 번(화면은 안 바뀜)
+  document.getElementById('palFs').innerHTML = PALS.map(function (p) { return '<button class="pal" data-n="' + p[1] + '"><i style="background-image:url(icons/soft/dex/' + p[0] + '.webp)"></i><span>' + p[1] + '</span><em>킁</em></button>'; }).join('');
+  document.getElementById('palFs').addEventListener('click', function (e) {
+    var b = e.target.closest('.pal'); if (!b) return;
+    if (!b.classList.contains('kung')) { b.classList.add('kung'); b.querySelector('em').textContent = '킁 했어요'; try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* 없음 */ } }
+    else toast('(시안) ' + b.dataset.n + '네 아지트로 놀러 가요');
+  });
+  function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1500); }
+  document.getElementById('palAll').onclick = function (e) { e.preventDefault(); toast('(시안) 방명록이 열려요'); };
+  document.getElementById('more').onclick = document.getElementById('more2').onclick = function () { toast('(시안) 같은 산책 톤 수첩이 펼쳐져요\n메모 · 사진 · 만난 친구'); };
+  document.getElementById('close').onclick = function () { toast('(시안) 산책 끝 — 닫기'); };
+  tap.onclick = function () { if (todayK) location.href = 'sky.html'; };
+
+  function reset() {
+    T.forEach(clearTimeout); T = []; sniffT.forEach(clearTimeout); sniffT = []; sniffing = false; nose.style.opacity = 0; tags.innerHTML = ''; skipEl.classList.remove('on'); sheet.classList.remove('hide'); art.classList.remove('slow'); art.style.transform = ''; saved = false; nightK = todayK = lineK = landGlow = 0;
+    input.classList.remove('gone'); after.classList.remove('on'); hint.classList.remove('on'); pill.style.opacity = 0; pill.className = '';
+    document.querySelectorAll('.pal').forEach(function (b) { b.classList.remove('kung'); b.querySelector('em').textContent = '킁'; });
+    setSkyNow(skySel.value);
+    raised = true; art.classList.add('still'); art.style.setProperty('--up', UP + 'px'); void art.offsetWidth; art.classList.remove('still');
+  }
+  skySel.onchange = function () { history.replaceState(null, '', '?sky=' + skySel.value + (dog !== 'pom' ? '&dog=' + dog : '')); reset(); };
+  document.getElementById('again').onclick = reset;
+  setSkyNow(start); fit(); loop(); setTimeout(function () { art.classList.remove('still'); }, 50);
+})();
+</script>
+</body>
+</html>

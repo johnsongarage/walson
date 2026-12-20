@@ -148,6 +148,33 @@
   .poop-pop.on { transform: none; opacity: 1; }
   .poop-pop.off { transform: translateY(10px) scale(.85); opacity: 0; transition: transform .4s ease-in, opacity .4s ease-in; }
   @media (prefers-reduced-motion: reduce) { .poop-pop, .poop-pop.off { transition: opacity .2s; transform: none; } }
+  /* ── 선 세계(12/19 가르시아 "멍마을3 연출을 메인에 — 핀 박는 건 그대로, 색상만 맞춰 줘") — walk-lines.js ──
+     산책 중에만 body.lw: 오트밀 바탕 · 짙은 갈색 선 하나, 시간은 위로, 가운데는 발자국 줄·지나가는 이웃. ?lines=0이면 예전 화면 */
+  #lwc { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  body.lw .wrap { position: relative; z-index: 1; }
+  html:has(body.lw), html body.lw { background: #efe6d4 !important; }
+  html body.lw { --bg: #efe6d4; --panel: #f7f0e2; --panel-border: rgba(58,42,28,.22); --line: #3a2a1c; --ink: #3a2a1c; --ink-soft: #8a7458;
+    --accent: #3a2a1c; --accent-ink: #3a2a1c; --accent-tint: rgba(58,42,28,.1); --hl: #3a2a1c; color: #3a2a1c; }
+  body.lw .ws-clock-area { flex: none; min-height: 0; padding-top: 2vh; gap: 2px; }
+  body.lw .ws-clock span { font-size: 72px; }
+  body.lw .ws-who { color: #8a7458; }
+  body.lw .ws-tip { background: rgba(58,42,28,.07); color: #8a7458; }
+  body.lw .ws-chip, body.lw .ws-icon-btn, body.lw .ws-menu { background: #f7f0e2 !important; border-color: rgba(58,42,28,.22) !important; color: #3a2a1c !important; }
+  body.lw .ws-dot { background: #3a2a1c !important; }
+  body.lw .ws-bottom { margin-top: auto; }
+  html body.lw { min-height: 100vh; min-height: 100dvh; }   /* 12/20 안드로이드 주소창 — 보이는 높이로(아래 버튼이 화면 밖으로 밀리지 않게) */
+  /* 끝내기 한 번 누른 동안 핀 줄·기록 안 하기는 숨기되 자리는 남김 — 버튼이 아래로 밀리지 않게(12/20 가르시아 "산책 끝낼 때 버튼 밀려") */
+  html body.lw .ws-solo > .ws-pinbox { display: block !important; visibility: hidden; }
+  html body.lw .ws-solo > .ws-text-btn { display: inline-flex !important; visibility: hidden; }
+  @media (max-height: 720px) { body.lw .ws-tip { display: none; } body.lw .ws-clock span { font-size: 56px; } body.lw .ws-who { font-size: 15px; } }   /* 작은 폰 — 발자국 줄 자리를 남김 */
+  html body.lw #view-walking .ws-end, html body.lw #view-walking .ws-end:hover { background: #3a2a1c !important; color: #efe6d4 !important; border: 0 !important; box-shadow: none !important; }
+  html body.lw #view-walking .ws-end .ws-end-label { color: inherit !important; }
+  html body.lw #view-walking .ws-end.is-armed { background: #3a2a1c !important; color: #efe6d4 !important; }   /* 12/20 가르시아 "왜 빨갛게? 같은 진갈색" — 글만 바뀜 */
+  html body.lw #view-walking .ws-text-btn { color: #8a7458 !important; }
+  body.lw .ws-swipe { background: #f7f0e2; border-color: #3a2a1c; }
+  body.lw .ws-swipe .sw-knob { background: #3a2a1c; color: #efe6d4; }
+  body.lw .ws-pick { background: #f7f0e2; border-color: #3a2a1c; }
+  body.lw .ws-pick .pk-row button, body.lw .ws-pick .pk-note input { background: #efe6d4; border-color: rgba(58,42,28,.3); color: #3a2a1c; }
 </style>
 <script src="store.js?v=4"></script>
 <script src="dex-card.js?v=7"></script>
@@ -166,7 +193,8 @@
 <script src="infra-pins.js?v=30"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
-<script src="walk-screen.js?v=7"></script>
+<script src="walk-screen.js?v=8"></script>
+<script src="walk-lines.js?v=3"></script>
 </head>
 <body>
 
@@ -302,6 +330,14 @@
   })();
   var views = { start: document.getElementById('view-start'), ask: document.getElementById('view-ask'), walking: document.getElementById('view-walking'), fix: document.getElementById('view-fix') };
   function show(name) { Object.keys(views).forEach(function (k) { views[k].hidden = (k !== name); }); }
+  // 선 세계(12/19, walk-lines.js) — 산책 중 화면에서만 그림. ?lines=0이면 예전 화면
+  var lines = (window.WalsonWalkLines && !/[?&]lines=0/.test(location.search)) ? WalsonWalkLines.mount(views.walking, { bounds: function (W, H) {
+    var a = views.walking.querySelector('.ws-clock-area').getBoundingClientRect(), b = views.walking.querySelector('.ws-pinbox').getBoundingClientRect();
+    if (b.height) lineBox = { top: a.bottom + 30, bot: b.top - 34 };   // 끝내기를 한 번 누른 동안엔 핀 줄이 숨으니 마지막 자리 그대로
+    return lineBox || { top: H * .36, bot: H - 230 };
+  }, elapsed: function () { return active && active.startedAt ? Date.now() - active.startedAt : 0; } }) : null, lineBox = null;   // 12/20 전봇대 — 산책 4·11·18분에 지나감(walk-lines.js POLE_*)
+  var show0 = show;
+  show = function (name) { show0(name); if (!lines) return; document.body.classList.toggle('lw', name === 'walking'); if (name === 'walking') lines.start(); else lines.stop(); };
 
   var active = WalsonStore.activeWalk();
   var timer = null;
@@ -431,6 +467,7 @@
 
   // 끝내기는 두 번(walk-screen.js) — 첫 번째는 4초 동안 "한 번 더 누르면 끝나요"만
   WalkScreen.twoTap(document.getElementById('end-btn'), '끝내기', function () {
+    if (lines) lines.flop(false);
     var min = elapsedMin();
     if (min <= TOO_LONG_MIN) { finish(min); return; }
     // 3시간이 넘으면 끝내기를 잊은 것으로 보고 실제 시간을 고르게 한다
@@ -451,7 +488,7 @@
     keep.textContent = '정말 ' + h + '시간 ' + m + '분 걸었어요';
     keep.onclick = function () { finish(min); };
     show('fix');
-  });
+  }, { arm: function (on) { if (lines) lines.flop(on); } });   // 처음 누르면 강아지가 드러누움(walk-lines.js)
 
   // 가게 QR 찍기(메뉴) — 결과는 알림 띠로. 위치는 쓰지 않는다
   if (window.WalsonQR && window.ShopVisits) {
@@ -553,7 +590,7 @@
         if (poopSrc) { var im = new Image(); im.onerror = function () { poopSrc = null; }; im.src = poopSrc; }
       }
       if (window.WalsonAzit) { pickSrc(); return; }
-      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=106'; sc.onload = pickSrc; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=107'; sc.onload = pickSrc; document.head.appendChild(sc);
     }
     function poopPop() {
       if (!poopSrc) return;
@@ -585,6 +622,7 @@
       if (k === 'note') { row.hidden = true; noteForm.hidden = false; noteText.focus(); return; }
       pick.hidden = true;
       if (k === 'poop') poopPop();
+      if (k === 'pee' && lines) lines.pole('mark');   // 12/20 소변 핀 — 그 자리에 전봇대 · 킁킁 · "내 이름 남겼어"(그림만)
       if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
       wait.then(function (got) {
         close();

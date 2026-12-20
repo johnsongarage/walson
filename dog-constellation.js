@@ -590,7 +590,10 @@
   function themed(key) {
     const c = tCache()[key], s = themeSrc(key);
     if (c && c.v === TV && (c.bk || '') === (s && s.bk || '') && Array.isArray(c.pts) && c.pts.length === 15 && c.c && c.k) return c;
-    if (s) setTimeout(() => measureTheme(key), 2500);
+    if (s) {   // 12/20 렉 — [아지트]처럼 별자리가 작은 그림일 뿐인 화면(WALSON_CONST_LATE)은 방이 다 뜨고 휴대폰이 쉴 때 잼
+      if (window.WALSON_CONST_LATE && window.requestIdleCallback) setTimeout(() => requestIdleCallback(() => measureTheme(key), { timeout: 6000 }), 8000);
+      else setTimeout(() => measureTheme(key), 2500);
+    }
     return null;
   }
   // 미리 재 두기(이번 달·다음 달) — 차례로 하나씩
