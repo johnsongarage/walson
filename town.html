@@ -266,6 +266,7 @@
      손잡이를 누르거나 끌어 올리면 접힘으로 돌아온다. 지도를 누르거나 끌어도 다시 올라오지 않는다 */
   .list-sheet[data-state="hide"] .ls-head, .list-sheet[data-state="hide"] .ls-tools, .list-sheet[data-state="hide"] .ls-body { display: none; }
   .list-sheet[data-state="hide"] .ls-grab { padding: 10px 0 13px; }
+  .list-sheet[data-state="full"] .ls-body { padding-bottom: 92px; }   /* 12/20 끝까지 펼쳐도 산책 버튼이 목록 위 오른쪽 아래에 떠 있어서 마지막 줄을 가리지 않게 */
   .ls-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .ls-body .shop-list { overflow: visible; }
   .ls-body .sheet-note:empty { display: none; }
@@ -2187,25 +2188,30 @@
   window.addEventListener('resize', relayoutSheet);
   sheetReady = true;
   // 12/10 처음 열 때 — 지난 30일 남긴 자리·들른 공원이 있으면 그 둘레로, 하나도 없으면 가운데 [내 위치에서 보기]
+  // 12/20 가르시아 "동네 탭이 바로 지도만 나오게 하지 말자 — 리스트를 펼친 상태로" — 서랍 보기가 아니면 목록을 반으로 펼쳐서 연다(지도를 누르면 접힘)
   var MINE_FIT = false;
+  var OPEN_LIST = !DRAWER && !/[?&](spot|mission|guard)=/.test(location.search);
+  setSheet('peek');                 // 접힌 높이를 먼저 잰다(heights)
+  if (OPEN_LIST) setSheet('half');
   if (!DRAWER) {
+    var sheetPad = (OPEN_LIST ? heights().half : peekH) + 20;
     if (MINE.bounds.length && !/[?&](spot|mission|guard)/.test(location.search)) {
-      map.fitBounds(L.latLngBounds(MINE.bounds), { maxZoom: 16, paddingTopLeft: [30, 110], paddingBottomRight: [30, 190], animate: false });
+      map.fitBounds(L.latLngBounds(MINE.bounds), { maxZoom: 16, paddingTopLeft: [30, 110], paddingBottomRight: [30, sheetPad], animate: false });
       MINE_FIT = true;
     } else if (!MINE.bounds.length) {
       var emptyEl = document.getElementById('mine-empty');
       emptyEl.hidden = false;
+      if (OPEN_LIST) emptyEl.style.top = Math.round(110 + (window.innerHeight - sheetPad - 110) / 2) + 'px';   // 펼친 목록 위 남은 지도 가운데
       map.once('dragstart zoomstart', function () { emptyEl.hidden = true; });
       document.getElementById('mine-empty-go').addEventListener('click', function () { emptyEl.hidden = true; locateAndCenter(false); });
     }
   }
-  setSheet('peek');
   paintAreaBtns();                  // 근처 것만(처음엔 기준점이 없어서 동반 가게·지킴이는 숨김 — 위치를 읽거나 이 지역 탐색을 누르면)
   map.on('moveend', paintExplore);  // 지도를 옮기면 [이 지역 탐색] 알약을 다시
   window.__town = { map: map, basis: basis };   // 시험용(지도 옮겨 보기·기준점 확인)
   // 처음 열 때 동네 가운데가 '시트 위로 보이는 지도'의 가운데 오게 — 시트가 지도 아래쪽을 덮어서(첫 미션 깃발이 시트에 가리지 않게).
   // 수호견 예시 화면은 예시가 다 보이게 따로 맞춰 두었고(fitBounds), 주소로 가게를 열면(?spot=) 아래에서 그 자리로 옮긴다.
-  if (!InfraPins.GUARDIAN_DEMO) map.panBy([0, Math.round(peekH / 2)], { animate: false });
+  if (!InfraPins.GUARDIAN_DEMO && !MINE_FIT) map.panBy([0, Math.round(heights()[sheetState] / 2)], { animate: false });
   if (window.ResizeObserver) {
     // 머리(요약 줄·미션 카드)가 바뀌면 접힌 높이를 다시 — 글꼴이 늦게 들어오거나 미션 카드 문구가 바뀔 때
     new ResizeObserver(function () { if (sheetState === 'peek' && !sheetEl.classList.contains('is-dragging')) fitSheet(); }).observe(lsHead);
@@ -2272,10 +2278,17 @@
     locating.then(done, done);
     return locating;
   }
+  // 12/20 가르시아 "내 위치를 찾으면 그쪽으로 줌" — 목록이 지도 아래를 덮고 있으니 내 위치가 보이는 지도(시트 위) 가운데 오게
+  function viewMe(p, z, animate) {
+    var cover = heights()[sheetState] || 0;   // 높이가 바뀌는 중이어도 갈 높이로
+    var maxCover = Math.max(0, window.innerHeight - 220);   // 끝까지 펼쳤으면 위 칩 아래 조금 남은 자리
+    var pt = map.project([p.lat, p.lng], z).add([0, Math.round(Math.min(cover, maxCover) / 2)]);
+    map.setView(map.unproject(pt, z), z, { animate: animate });
+  }
   function locateAndCenter(quiet) {
     explore = null;   // [내 위치]를 누르면 이 지역 탐색을 끝낸다
     locate(quiet).then(function (p) {
-      map.setView([p.lat, p.lng], p.accuracy > 500 ? 15 : 17, { animate: true });
+      viewMe(p, p.accuracy > 500 ? 15 : 17, true);
       refreshShops();
     }, function () {});
   }
@@ -2292,7 +2305,7 @@
     map.once('dragstart zoomstart', function () { moved = true; });
     var go = function () {
       locate(true).then(function (p) {
-        if (!moved && !explore && !MINE_FIT) map.setView([p.lat, p.lng], 15, { animate: false });   // 12/10 남긴 자리 둘레로 연 땐 그대로
+        if (!moved && !explore) viewMe(p, p.accuracy > 500 ? 15 : 16, true);   // 12/20 남긴 자리 둘레로 열었어도 내 위치를 찾으면 그쪽으로 당김
         var me = document.getElementById('mine-empty'); if (me) me.hidden = true;
         refreshShops();
       }, function () {});
@@ -2312,6 +2325,6 @@
      sample-data.js는 [다녀왔어요]가 샘플을 보는 중인지 물을 때 쓴다(walk-fab.js) -->
 <script src="walk-photos.js?v=2"></script>
 <script src="sample-data.js?v=10"></script>
-<script src="walk-fab.js?v=9"></script>
+<script src="walk-fab.js?v=10"></script>
 </body>
 </html>
