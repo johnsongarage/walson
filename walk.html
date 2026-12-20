@@ -14,6 +14,7 @@
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
 <script src="store.js?v=4"></script>
+<script src="pin-kinds.js?v=1"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -225,6 +226,7 @@
     border: 1px solid var(--nt-line, #3a3a40); background: #232328; color: var(--nt-ink, #d4d4d8); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
   .ws-pick .pk-row button:active { background: #2e2a22; border-color: var(--nt-hl, #e3c48e); }
   .ws-pick .pk-row svg { width: 20px; height: 20px; flex: none; }
+  .ws-pick .pk-row .pk-kind-ic { flex: none; margin: -4px 0; }
   .ws-pick .pk-row .pk-ic { width: 28px; height: 28px; object-fit: contain; flex: none; margin: -4px 0; } /* 12/16 받은 카툰 아이콘 */
   .poop-pop { position: fixed; z-index: 60; width: 104px; height: 104px; margin-left: -52px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center;
     transform: translateY(18px) scale(.55); opacity: 0; transition: transform .32s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
@@ -307,10 +309,11 @@
         <div class="pk-row">
           <button type="button" data-k="poop"><img class="pk-ic" src="icons/ui/poop.webp?v=1" alt="" aria-hidden="true">응가</button>
           <button type="button" data-k="pee"><img class="pk-ic" src="icons/ui/pee.webp?v=1" alt="" aria-hidden="true">소변</button>
-          <button type="button" data-k="pin"><img class="pk-ic" src="icons/ui/pin.webp?v=1" alt="" aria-hidden="true">그냥</button>
+          <button type="button" data-k="pin"><img class="pk-ic" src="icons/ui/pin.webp?v=1" alt="" aria-hidden="true">핀</button>
           <button type="button" data-k="friend"><img class="pk-ic" src="icons/ui/friend.webp?v=1" alt="" aria-hidden="true">친구</button>
           <button type="button" data-k="note"><img class="pk-ic" src="icons/ui/note.webp?v=1" alt="" aria-hidden="true">한 줄</button>
         </div>
+          <div class="pk-row pk-kinds" id="pin-kinds" hidden aria-label="어떤 핀이에요"></div>
         <!-- 한 줄 — 휴대폰 자판의 마이크로 말해도 된다. 그날 별의 '내 한 줄'로 -->
         <form class="pk-note" id="pin-note" hidden>
           <input type="text" id="pin-note-text" enterkeyhint="done" autocomplete="off" aria-label="한 줄" placeholder="말하거나 적어요">
@@ -876,9 +879,10 @@
       setTimeout(function () { el.classList.add('off'); }, 1250);
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1700);
     }
-    var row = pick.querySelector('.pk-row'), noteForm = $('pin-note'), noteText = $('pin-note-text');
+    var row = pick.querySelector('.pk-row'), noteForm = $('pin-note'), noteText = $('pin-note-text'), kinds = $('pin-kinds');
+    if (window.WalsonPinKinds) kinds.innerHTML = WalsonPinKinds.buttons();   // 12/20 핀 종류 — [핀]을 고르면 이 줄로
     noteText.maxLength = E.NOTE_MAX || 120;
-    function close() { pick.hidden = true; row.hidden = false; noteForm.hidden = true; noteText.value = ''; busy = false; sw.classList.remove('is-busy'); fix = null; }
+    function close() { pick.hidden = true; row.hidden = false; kinds.hidden = true; noteForm.hidden = true; noteText.value = ''; busy = false; sw.classList.remove('is-busy'); fix = null; }
     // 한 줄(12/03) — 자리는 안 남기고 글만. 그날 별의 '내 한 줄'(star-memory.js)로 — 별 기억 카드에서 고칠 수 있다
     noteForm.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -889,9 +893,16 @@
     // 같은 날 가르시아 "남겼어요. 산책 마치고 수정 가능해요라고 안내도 해"
     var SAID = { poop: '응가 자리를 남겼어요 · 산책 마치고 고칠 수 있어요', pee: '소변 자리를 남겼어요', pin: '핀을 남겼어요' };   // 소변·핀은 산책 뒤 고치는 화면이 없어 "고칠 수 있어요"를 뺌(12/03)
     pick.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-k]'); if (!b || !fix) return;
-      var k = b.getAttribute('data-k'), wait = fix;
+      if (!fix) return;
+      var kb = e.target.closest('[data-pk]');
+      if (kb) return leave('pin', fix, kb.getAttribute('data-pk'));
+      var b = e.target.closest('[data-k]'); if (!b) return;
+      var k = b.getAttribute('data-k');
       if (k === 'note') { row.hidden = true; noteForm.hidden = false; noteText.focus(); return; }
+      if (k === 'pin' && window.WalsonPinKinds) { row.hidden = true; kinds.hidden = false; return; }   // 종류를 한 번 더 고름(위치는 이미 읽는 중)
+      leave(k, fix, '');
+    });
+    function leave(k, wait, kind) {
       pick.hidden = true;
       if (k === 'poop') poopPop();
       // 친구(12/03) — 자리를 남기면서 바로 QR 찍기(친구 카드 받아 두기 · 가게 도장도 같은 창)
@@ -902,7 +913,7 @@
         if (!r.ok || !at) { showWalkNotice('아직 위치를 못 받았어요. 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
         if (k === 'pin') {
           var pins = WalsonStore.pins(), id = Date.now();
-          pins.push({ id: id, lat: at[0], lng: at[1], memo: null, rough: r.weak || undefined });
+          pins.push({ id: id, lat: at[0], lng: at[1], memo: null, kind: kind || undefined, rough: r.weak || undefined });
           WalsonStore.savePins(pins);
           if (pinLayer) addPinMarker(id, at[0], at[1], null);
         } else {
@@ -910,9 +921,10 @@
           if (mapOpen) drawMap(false);
         }
         if (k === 'friend') return;   // 알림 띠는 QR 찍기 결과가 쓴다
-        showWalkNotice(SAID[k] + (r.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
+        var said = k === 'pin' && kind && window.WalsonPinKinds ? WalsonPinKinds.of(kind).label + ' 핀을 남겼어요' : SAID[k];
+        showWalkNotice(said + (r.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
       });
-    });
+    }
     $('pin-pick-x').addEventListener('click', close);
   })();
 
