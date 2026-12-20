@@ -222,8 +222,8 @@
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.fillStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = 1.1 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
       if (o.act === 'sniff') { grass(px + pw * .04, 0, 5, 12, o.b.length, 1); if (bob) [-1, 1].forEach(function (q) { cx.beginPath(); cx.moveTo(px - 3, -ph * .22 + q * 3); cx.lineTo(px - 10, -ph * .22 + q * 6); cx.stroke(); }); }
       if (o.act === 'growl' && el > 1.4 && Math.sin(el * 6) > -.3) {   // 입가에 지그재그 셋(글자 없음)
-        var mx = px - 8, my = -ph * .5;
-        [-1, 0, 1].forEach(function (q) { var a2 = q * .45, yy = my + q * 13; cx.save(); cx.translate(mx, yy); cx.rotate(a2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-7, -4); cx.lineTo(-14, 2); cx.lineTo(-21, -4); cx.stroke(); cx.restore(); });   // 입에서 퍼지는 지그재그 셋
+        var mx = px - 4, my = -ph * .5;   // 12/20 가르시아 "입에서 퍼지는 물결 방향 점검" — 예전엔 위 줄이 아래로·아래 줄이 위로 기울어 서로 모였음 → 입에서 부채꼴로 벌어지게
+        [-1, 0, 1].forEach(function (q) { var a2 = -q * .42, yy = my + q * 5; cx.save(); cx.translate(mx, yy); cx.rotate(a2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-7, -4); cx.lineTo(-14, 2); cx.lineTo(-21, -4); cx.stroke(); cx.restore(); });   // 입에서 퍼지는 지그재그 셋
       }
       if (o.act === 'poop' && el > 2.6) {   // 12/19 가르시아 "똥은 모자이크로" — 엉덩이 뒤를 작은 모자이크 네모(4×3칸)로 가림, 똥은 안 그림
         var k2 = Math.min(1, (el - 2.6) / .5), bx = rear - 4, by = -2, cs = 6, MZ = [.55, .3, .45, .7, .35, .6, .25, .5, .65, .4, .55, .3];
