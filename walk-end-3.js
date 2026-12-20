@@ -29,8 +29,8 @@
     '.e3-row b{width:100%;font-size:14px;color:#8a735c;font-weight:800}' +
     '.e3-chip{padding:8px 13px;border-radius:99px;border:1.5px solid #e1d3ba;background:#fffaf1;font:inherit;font-size:15px;font-weight:800;color:#4a3a2a;cursor:pointer}' +
     '.e3-chip[aria-pressed=true]{background:#ffe39a;border-color:#d9ad4f;color:#2c2018}' +
-    '.e3-save{width:100%;margin-top:8px;min-height:52px;border:0;border-radius:16px;background:#2f3a6e;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1c2450}' +
-    '.e3-save:active{transform:translateY(2px);box-shadow:0 1px 0 #1c2450}' +
+    '.e3-save{width:100%;margin-top:8px;min-height:52px;border:0;border-radius:16px;background:#f2b52f;color:#2c2018;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #c98f12}' +
+    '.e3-save:active{transform:translateY(2px);box-shadow:0 1px 0 #c98f12}' +
     '.e3-more{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.e3-input{transition:opacity .35s}.e3-input.gone{opacity:0;pointer-events:none}' +
     '.e3-pill{position:fixed;z-index:3020;left:50%;padding:9px 16px;border-radius:99px;background:#fffaf1;border:1.5px solid #e1d3ba;font-size:15px;font-weight:900;white-space:nowrap;transform:translate(-50%,0);opacity:0;pointer-events:none;' +
@@ -40,7 +40,7 @@
     '.e3-after.on{opacity:1;pointer-events:auto}' +
     '.e3-sum{font-size:17px;font-weight:900;text-align:center}.e3-sum small{display:block;margin-top:3px;font-size:14px;color:#8a735c;font-weight:700}' +
     '.e3-btns{display:flex;gap:8px}.e3-btns button{flex:1;min-height:50px;border:0;border-radius:15px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}' +
-    '.e3-btns .sub{background:#ece2cf;color:#5a4632}.e3-btns .main{background:#2f3a6e;color:#fff}' +
+    '.e3-btns .sub{background:#ece2cf;color:#5a4632}.e3-btns .main{background:#f2b52f;color:#2c2018}' +
     '.e3-voice{position:fixed;z-index:3021;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,calc(100vw - 32px));line-height:1.35;padding:7px 14px 7px 7px;border-radius:22px;background:rgba(255,250,240,.95);' +
       'box-shadow:0 2px 10px rgba(10,14,40,.3);font-size:15px;font-weight:800;color:#3a2a1c;transform:translate(-50%,8px);opacity:0;transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}' +
     '.e3-voice.on{opacity:1;transform:translate(-50%,0)}' +
@@ -70,8 +70,8 @@
     '.e3 .e3-chip,.e3 .e3-pf{border-radius:99px!important}.e3 .e3-chip{border:1.5px solid #e1d3ba!important;box-shadow:none!important;background:#fffaf1!important;color:#4a3a2a!important}' +
     '.e3 .e3-chip[aria-pressed=true]{background:#ffe39a!important;border-color:#d9ad4f!important;color:#2c2018!important}' +
     '.e3 .e3-pf{border:0!important;padding:0!important;width:46px!important;height:46px!important;min-width:0!important}' +
-    '.e3 .e3-save{border-radius:16px!important;border:0!important;background:#2f3a6e!important;color:#fff!important}' +
-    '.e3 .e3-btns button{border-radius:15px!important;border:0!important;box-shadow:none!important}.e3 .e3-btns .sub{background:#ece2cf!important;color:#5a4632!important}.e3 .e3-btns .main{background:#2f3a6e!important;color:#fff!important}' +
+    '.e3 .e3-save{border-radius:16px!important;border:0!important;background:#f2b52f!important;color:#2c2018!important}' +
+    '.e3 .e3-btns button{border-radius:15px!important;border:0!important;box-shadow:none!important}.e3 .e3-btns .sub{background:#ece2cf!important;color:#5a4632!important}.e3 .e3-btns .main{background:#f2b52f!important;color:#2c2018!important}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12)!important;color:#eef0ff!important}.e3.wide .e3-btns .main{background:#f6d77a!important;color:#2c2018!important}' +
     '.e3 .e3-more{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}' +
     '@media (prefers-reduced-motion:reduce){.e3-art .dusk,.e3-art .night,.e3-pill,.e3-after,.e3-art{transition:none!important}}';
