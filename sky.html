@@ -411,8 +411,8 @@
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
-<script src="dog-constellation.js?v=16"></script>
-<script src="walk-stars.js?v=47"></script>
+<script src="dog-constellation.js?v=17"></script>
+<script src="walk-stars.js?v=48"></script>
 <script src="paw-constellation-data.js?v=2"></script>
 <script src="paw-stars.js?v=2"></script>
 <script src="star-memory.js?v=11"></script>
@@ -1462,10 +1462,11 @@ function start3d(renderer) {
     const th = S.themeOf ? S.themeOf(ym) : 'walk';
     if (SHAPES[th]) return SHAPES[th];
     const o = SHAPES[th] = { th, pts: S.shapePoints(D.dog, ym), edges: S.shapeEdges(D.dog, ym), paths: S.shapePaths ? S.shapePaths(D.dog, ym) : null, newfig: !!(S.shapeNew && S.shapeNew(D.dog, ym)), tex: new THREE.Texture() };
-    (S.figUrl ? S.figUrl(D.dog, ym) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { o.tex.image = tx.image; o.tex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.th === th && g.userData.addFig) g.userData.addFig(o.tex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
+    (S.figUrl ? S.figUrl(D.dog, ym) : Promise.resolve('icons/walk-home/fig/' + D.dog + '.png?v=1')).then((u) => { if (!u) return; new THREE.TextureLoader().load(u, (tx) => { o.tex.image = tx.image; o.tex.needsUpdate = true; groups.forEach((g) => { if (g && g.userData.sh === o && g.userData.addFig) g.userData.addFig(o.tex); }); }, undefined, () => {}); });   // 그림 없는 견종은 선 그림 없이
     return o;
   }
   let figK = 1, figT0 = 0, figShown = -1;
+  const FIG_MODE = (location.search.match(/[?&]fig=(pulse|floor)/) || [])[1] || 'done', FIG_FLOOR = 0.45;   // 12/20 가르시아 "완성한 달은 늘 보이게" — 기본 done(진행 중인 달은 10초마다), ?fig=pulse = 12/18 그대로
   const FIG_EVERY = 10000, FIG_IN = 1200, FIG_HOLD = 2000, FIG_OUT = 1200, FIG_FIRST = 1500;   // 선 그림이 잠깐 나오는 주기(ms) — 처음엔 1.5초 뒤
   function figPulse(e) {
     const c = ((e - FIG_FIRST) % FIG_EVERY + FIG_EVERY) % FIG_EVERY, sm = (x) => x * x * (3 - 2 * x);
@@ -1590,7 +1591,7 @@ function start3d(renderer) {
     const back = md.back, az = THREE.MathUtils.degToRad(-back * 30), el = THREE.MathUtils.degToRad(back === 0 ? 26 : back % 2 ? 36 : 18);
     g.position.copy(dirOf(az, el).multiplyScalar(RADIUS));
     g.lookAt(0, 0, 0);
-    g.userData.md = md; g.userData.th = SH.th; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
+    g.userData.md = md; g.userData.th = SH.th; g.userData.sh = SH; g.userData.info = inf; g.userData.P = pts.map(at); g.userData.O = O;
     // 견종 선 그림 — 그림이 오면 붙임(완성 전 흐리게 · 완성 밝게 · 15일 금빛 · 잠든 달은 아주 옅게)
     g.userData.addFig = (tx) => {
       if (g.userData.fig || !tx.image || !tx.image.width) return;
@@ -1639,6 +1640,21 @@ function start3d(renderer) {
     return g;
   }
   D.months.forEach((md, i) => { groups[i] = buildMonth(md); scene.add(groups[i]); });
+  // 12/20 가르시아 "모양 버그도 고쳐줘": 그 달 모양을 아직 안 쟀으면 예전 모양으로 먼저 그렸다가, 다 재면 그 달만 다시 그림(보고 있는 달이면 닫은 뒤)
+  if (D.mine && !SHARED && S.shapeFin && S.shapeReady) D.months.forEach((md, i) => {
+    if (S.shapeFin(D.dog, md.ym)) return;
+    S.shapeReady(D.dog, md.ym).then((ok) => {
+      if (!ok) return;
+      const redo = () => {
+        if (focus && focus.i === i) { setTimeout(redo, 2000); return; }
+        const old = groups[i]; if (!old) return;
+        delete SHAPES[S.themeOf ? S.themeOf(md.ym) : 'walk'];
+        scene.remove(old); groups[i] = buildMonth(md); scene.add(groups[i]); figShown = -2;
+        if (hlGroup === old) hlGroup = groups[i];
+      };
+      redo();
+    });
+  });
   // 12/16 가르시아 "12개월치 별자리를 배치해 주고 그림자로" → "산책탭이 아니라 별자리 탭에 · 하늘을 둘러보면 12개월치가 나오게":
   //   이번 달 뒤 열한 달 별자리(그 달 주제 모양, walk-stars.js themeOf)를 윤곽을 채운 옅은 그림자 + 달 이름으로 하늘 둘레에.
   //   달 자리는 지난달과 같은 30° 간격 — 지난달은 -30°씩, 앞으로 올 달은 +30°씩(한 바퀴 돌면 지난달 자리와 만나므로, 별이 있는 지난달 자리면 더 높이).
@@ -2149,8 +2165,11 @@ function start3d(renderer) {
     { const to = focus ? 0 : 1; if (Math.abs(figK - to) > 0.002) figK += (to - figK) * (REDUCE ? 1 : 0.14); else figK = to;
       // 12/18 가르시아 "배경 그림이 그대로 보이지 않고 10초마다 잠깐 나왔다 사라지게": 10초마다 1.2초 스며들고 2초 머물다 1.2초 걷힘(동작 줄이기면 그대로 보임)
       if (!figT0) figT0 = t;
-      const fk = figK * (REDUCE ? 1 : figPulse(t - figT0));
-      if (fk !== figShown) { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (f) { f.material.opacity = f.userData.base * fk; f.visible = fk > 0.01; } }); } }
+      // 12/20 가르시아 "완성한 달은 늘 보이게": done(기본) = 완성한 달은 늘 보임 · ?fig=floor = 늘 은은하게(FIG_FLOOR) + 10초마다 또렷이 · ?fig=pulse = 12/18 그대로
+      const pu = REDUCE ? 1 : figPulse(t - figT0), fk = figK * pu;
+      if (fk !== figShown || FIG_MODE !== 'pulse') { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (!f) return;
+        const k = FIG_MODE === 'done' && g.userData.info && g.userData.info.done ? figK : FIG_MODE === 'floor' ? figK * Math.max(FIG_FLOOR, pu) : fk;
+        f.material.opacity = f.userData.base * k; f.visible = k > 0.01; }); } }
     if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t)); }
     if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {

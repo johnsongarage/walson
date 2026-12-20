@@ -5,7 +5,7 @@
 // 쓰는 법: WalsonWalkLines.mount(화면 칸, { bounds: function (W, H) { return { top, bot }; }, elapsed: function () { return 산책 ms; } }) → .start() · .stop() · .flop(true|false) · .pole('pass'|'mark')
 //   elapsed를 주면 전봇대가 정해진 때 저절로(A), .pole('mark')는 소변 핀 반응(C).
 (function () {
-  var ELAPSED = null, walkEl = null, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, DASH = false, BOUNDS = null, dogImg = null;
+  var ELAPSED = null, walkEl = null, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, DASH = false, BOUNDS = null, dogImg = null, OPT = {};   // OPT — 시안만 쓰는 옵션(ramp·passAt·poleAt·hush), 비면 예전 그대로
   function srcOf(id) { return (window.WalsonAzit && WalsonAzit.dogSrc) ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; }
   function build() {
   var LW = (function () {
@@ -358,8 +358,10 @@
     var PASS_STOP = false;
     function passBy(now) {
       if (reduce) return;
-      if (!passNext) passNext = now + (passForce ? 1500 : 2500);
-      if (now > passNext && !passers.length && !PE) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
+      if (!passNext) passNext = now + (passForce ? 1500 : OPT.passAt || 2500);
+      var HK = hushT ? Math.max(0, 1 - (now - hushT) / 350) : 1;   // 응가·소변 핀 — 이웃이 바로 스르륵 사라짐
+      if (hushT && HK <= 0) { passers = []; return; }
+      if (now > passNext && !passers.length && !PE && !hushT) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
         passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
@@ -379,23 +381,23 @@
           if (o.x0 == null) { o.len = W * .4; o.x0 = !fl ? W * (.5 + Math.random() * .42) : W * (.08 + Math.random() * .42); }
           var tr = ds * ln.sc; if (tr > o.len) return false;
           var x = !fl ? o.x0 - tr : o.x0 + tr, fo2 = (o.len - tr) / (o.v * ln.sc * 1.3);
-          al = ln.al * Math.min(1, el / 1.3, fo2);
+          al = ln.al * Math.min(1, el / 1.3, fo2) * HK;
           smoothDraw(function () { if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow); });
         } else if (k === 'stay') {
           if (el > o.dur) return false;
-          var L2 = LANES[o.lane || 0]; al = L2.al * Math.min(1, el / 1.2, (o.dur - el) / 1.2);
+          var L2 = LANES[o.lane || 0]; al = L2.al * Math.min(1, el / 1.2, (o.dur - el) / 1.2) * HK;
           smoothDraw(function () { stayGroup(o, o.x0, gy + L2.dy, L2.sc, el, al); });
         } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
           p = el / 10; if (p > 1) return false;
           var e = p * p * (3 - 2 * p), sx = W * .78 + (W * .12 - W * .78) * e, sy = H * .44 + (gy - H * .44) * e, sc = .4 + .75 * e;
-          al = Math.min(.55, el * .35) * (p > .85 ? (1 - p) / .15 : 1);
+          al = Math.min(.55, el * .35) * (p > .85 ? (1 - p) / .15 : 1) * HK;
           sideGroup(sx, sy, el, sc, false, al, o.b, null, null, 0, o.ow);
         } else {   // 정면 — 다가와 우리 개 눈높이에서 마주 봄(킁) → 옆으로 비켜 감
           var dd = PD[o.b], fr2 = dd && dd.front; if (!fr2) return el < 1;
           var T = 7; if (el > T) return false;   // 12/19 "상대편은 가만히 있는데 내가 가는 설정" — 그쪽은 서 있고 내가 다가가서 커짐 → 내가 옆을 지나쳐서 옆으로 빠짐
           var ap = Math.min(1, el / 3), e2 = ap * (2 - ap), lv = Math.max(0, (el - 4.6) / 2.4);
           var fsc = .5 + 1.35 * e2 + lv * .2, fx = W / 2 + 10 + lv * lv * W * .6, fy = H * .48 + (gy + 24 - H * .48) * e2;
-          al = Math.min(.6, el * .35) * (1 - lv); cx.save(); cx.fillStyle = 'rgba(239,230,212,' + (.85 * Math.min(1, el * .5) * (1 - lv)) + ')'; cx.beginPath(); cx.ellipse(W / 2 + 10, gy - 40, W * .42, 120, 0, 0, 7); cx.fill(); cx.restore();   // 정면 컷 — 뒤 발자국을 살짝 가림
+          al = Math.min(.6, el * .35) * (1 - lv) * HK; cx.save(); cx.fillStyle = 'rgba(239,230,212,' + (.85 * Math.min(1, el * .5) * (1 - lv)) + ')'; cx.beginPath(); cx.ellipse(W / 2 + 10, gy - 40, W * .42, 120, 0, 0, 7); cx.fill(); cx.restore();   // 정면 컷 — 뒤 발자국을 살짝 가림
           cx.save(); cx.translate(fx, fy); cx.scale(fsc, fsc);
           cx.save(); cx.translate(52, -8); cx.scale(.85, .85); frontLegs(al * 1.4, o.fo); cx.restore();   // 견주는 개 뒤 조금 옆
           var fw = fr2.width / 2, fh = fr2.height / 2; cx.globalAlpha = Math.min(1, al / .6); cx.drawImage(fr2, -fw / 2, -fh, fw, fh);
@@ -546,7 +548,8 @@
       // 12/19 가르시아 "드러눕게 해" — [끝내기] 처음 누르면 강아지가 발자국 줄에 철퍼덕(그동안 발자국 멈춤)
       var fl2 = flopT && TRAIL.flop;
       poleDue(el, fl2);
-      var hold = fl2 || (PE && PE.ph === 'hold');   // 드러눕기·전봇대 킁킁 동안 발자국 멈춤
+      var ramping = OPT.ramp && (el - (OPT.rampAt || 0)) / OPT.ramp < Math.floor((bot - top) / STEP) + 1;   // 시안 — 발자국이 다 찍힐 때까지 줄은 제자리
+      var hold = ramping || fl2 || (PE && (PE.ph === 'hold' || (OPT.hush && PE.ph === 'pop')));   // 드러눕기·전봇대 킁킁 동안 발자국 멈춤
       if (hold && !flopEl) flopEl = el; if (!hold && flopEl) { flopShift += el - flopEl; flopEl = 0; }
       var wel = (flopEl || el) - flopShift;
       var pb = poleStep(el, wel, top, bot);   // 전봇대 밑동 자리(없으면 null)
@@ -559,6 +562,7 @@
         var left = ((j + 2 * ph) % 2 + 2) % 2 === 0;
         var fade = Math.max(0, Math.min(1, (yy - top) / (bot - top))) * .85 + .1;
         var sid = j + 2 * ph;   // 이 발자국 차례 번호(흘러가도 그대로)
+        if (OPT.ramp) { var rn = (el - (OPT.rampAt || 0)) / OPT.ramp + 1; if (sid > rn) continue; var rp = Math.min(1, rn - sid); if (rp < 1) { paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9 * (1.35 - .35 * rp), fade * rp, true); continue; } }   // 시안 — 처음엔 빈 줄, 발자국이 하나씩 찍힘
         // 12/19 가르시아 "발바닥만 말고 코 킁킁도" → "코 들어가면 발바닥 없애" — 가끔 그 발자국 자리에 발자국 대신 코 + 냄새 물결
         if (!pb && ((sid * 7919) % 11 + 11) % 11 === 3) sniffMark(W / 2 + (left ? -LANE : LANE), yy, left, fade, el);
         else paw(W / 2 + (left ? -LANE : LANE), yy, left ? -.12 : .12, .9, fade, true);
@@ -571,18 +575,20 @@
     // A 지나감: 발자국 줄 오른쪽 위에서 전봇대 밑동이 발자국과 같은 빠르기로 내려옴 → 가운데쯤 오면 발자국이 멈추고 코가 밑동에 킁킁 → 다시 걸으며 아래로 지나감. 글자 없음.
     // C 남김(소변 핀): 바로 그 자리에 전봇대가 솟고 킁킁 → 밑동에 자국 → "내 이름 남겼어". 이름(남의 개)은 쓰지 않음 — 지어낸 이웃을 진짜처럼 보이지 않게.
     // 그림만 — 위치·기록은 안 읽음. 저절로 나오는 때는 mount 옵션 elapsed(산책 시간 ms)로: POLE_AT 처음 · 그 뒤 POLE_EVERY마다 · POLE_MAX번까지, 밀린 건 몰아서 안 보여 줌.
-    var POLE_AT = 240000, POLE_EVERY = 420000, POLE_MAX = 3, POLE_LATE = 20000, PE = null, poleN = 0, poleSeen = 0, PDX = 58, PW = 22, PH = 120;
-    var PHOLD = { pass: 2700, mark: 4200 };
+    var hushT = 0, POLE_AT = 240000, POLE_EVERY = 420000, POLE_MAX = 3, POLE_LATE = 20000, PE = null, poleN = 0, poleSeen = 0, PDX = 58, PW = 22, PH = 120;
+    var PHOLD = { pass: 2700, mark: 4200, poop: 4200 };
     function poleStart(kind) {
-      if (PE) { if (kind === 'mark' && PE.kind !== 'mark') { PE.kind = 'mark'; if (PE.ph === 'out') { PE.ph = 'hold'; PE.h0 = 0; } } return false; }
-      PE = { kind: kind, ph: kind === 'mark' ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
+      var pin = kind === 'mark' || kind === 'poop';
+      if (pin && OPT.hush && !hushT) hushT = performance.now();   // 시안 — 응가·소변이면 이웃이 바로 사라짐
+      if (PE) { if (pin && PE.kind !== kind) { PE.kind = kind; if (PE.ph === 'out') { PE.ph = 'hold'; PE.h0 = 0; } } return false; }
+      PE = { kind: kind, ph: pin ? 'pop' : 'in', t0: 0, w0: 0, h0: 0, y: 0 }; return true;
     }
     function poleDue(el, flop) {   // 정해진 때가 되면 A 한 번(드러눕는 중엔 미룸)
       if (!ELAPSED || reduce) return;
-      var ms = ELAPSED(); if (!(ms >= POLE_AT)) return;
-      var due = Math.min(POLE_MAX, Math.floor((ms - POLE_AT) / POLE_EVERY) + 1);
+      var PA = OPT.poleAt || POLE_AT, ms = ELAPSED(); if (!(ms >= PA)) return;
+      var due = Math.min(POLE_MAX, Math.floor((ms - PA) / POLE_EVERY) + 1);
       if (due <= poleSeen) return;
-      var late = ms - (POLE_AT + (due - 1) * POLE_EVERY);
+      var late = ms - (PA + (due - 1) * POLE_EVERY);
       if (late > POLE_LATE) { poleSeen = due; return; }   // 화면이 꺼져 있던 사이 지난 차례는 건너뜀
       if (flop || PE) return;
       poleSeen = due; poleStart('pass');
@@ -594,7 +600,7 @@
       if (PE.ph === 'in') { PE.y = PE.yS + (wel - PE.w0) * v; if (PE.y >= mid) { PE.y = mid; PE.ph = 'hold'; PE.h0 = el; } }
       else if (PE.ph === 'pop') { if (el - PE.t0 > 650) { PE.ph = 'hold'; PE.h0 = el; } }
       else if (PE.ph === 'hold') { if (!PE.h0) PE.h0 = el; if (el - PE.h0 > PHOLD[PE.kind]) { PE.ph = 'out'; PE.w1 = wel; PE.y1 = PE.y; } }
-      else if (PE.ph === 'out') { PE.y = PE.y1 + (wel - PE.w1) * v; if (PE.y > bot + 60) { PE = null; poleN++; return null; } }
+      else if (PE.ph === 'out') { PE.y = PE.y1 + (wel - PE.w1) * v; if (PE.y > bot + 60) { PE = null; poleN++; if (hushT) { hushT = 0; passNext = performance.now() + 2500; } return null; } }
       return { y: PE.y, hold: PE.ph === 'hold', ph: PE.ph, kind: PE.kind, h: PE.ph === 'hold' ? el - PE.h0 : 0, p: PE.ph === 'pop' ? Math.min(1, (el - PE.t0) / 650) : 1 };
     }
     function poleDraw(pb, el, top, bot) {
@@ -613,18 +619,23 @@
       cx.beginPath(); cx.moveTo(x - PW / 2 - 18, y); cx.lineTo(x + PW / 2 + 40, y); cx.stroke();   // 땅 한 줄
       if (pb.hold) {
         var t = pb.h, inK = Math.min(1, t / 300), outK = t > PHOLD[pb.kind] - 300 ? Math.max(0, (PHOLD[pb.kind] - t) / 300) : 1;
-        var sn = pb.kind === 'mark' ? Math.min(t, 1700) : t, bump = sn > 300 && sn < 2300 ? Math.max(0, Math.sin((sn - 300) / 85)) * 4 : 0;
+        var sn = pb.kind !== 'pass' ? Math.min(t, 1700) : t, bump = sn > 300 && sn < 2300 ? Math.max(0, Math.sin((sn - 300) / 85)) * 4 : 0;
         if (TRAIL.nose) {   // 코끝(그림 오른쪽)이 밑동 왼쪽에
           var im = TRAIL.nose, hh = 46, ww = hh * im.width / im.height;
           cx.save(); cx.globalAlpha = al * inK * outK; cx.translate(x - PW / 2 - 1 - (1 - inK) * 30 + bump * .6, y - 15); cx.rotate(bump > 2 ? .06 : 0); cx.drawImage(im, -ww, -hh / 2, ww, hh); cx.restore();
         }
-        if (pb.kind === 'mark' && t > 1700) {   // 밑동에 자국 + 한마디
+        if (pb.kind !== 'pass' && t > 1700) {   // 밑동에 자국(응가는 모자이크 — 12/19 "똥은 모자이크로") + 한마디
           var k = Math.min(1, (t - 1700) / 500);
-          cx.globalAlpha = al * outK * k * .8; cx.strokeStyle = INK; cx.lineWidth = 1.4;
-          cx.beginPath(); cx.ellipse(x + 4, y + 5, 10 + 12 * k, 4 + 2 * k, 0, 0, 7); cx.stroke();
-          cx.globalAlpha = al * outK * k * .5; cx.beginPath(); cx.ellipse(x + 8, y + 5, 4 + 5 * k, 1.6 + k, 0, 0, 7); cx.stroke();
+          if (pb.kind === 'poop') {
+            cx.globalAlpha = al * outK * k * .7; cx.fillStyle = INK;
+            [[0, 0], [7, 0], [14, 0], [3.5, -7], [10.5, -7], [7, -14]].forEach(function (q, i) { if (i < 1 + k * 5) cx.fillRect(x + 12 + q[0], y - 6 + q[1], 6, 6); });
+          } else {
+            cx.globalAlpha = al * outK * k * .8; cx.strokeStyle = INK; cx.lineWidth = 1.4;
+            cx.beginPath(); cx.ellipse(x + 4, y + 5, 10 + 12 * k, 4 + 2 * k, 0, 0, 7); cx.stroke();
+            cx.globalAlpha = al * outK * k * .5; cx.beginPath(); cx.ellipse(x + 8, y + 5, 4 + 5 * k, 1.6 + k, 0, 0, 7); cx.stroke();
+          }
           if (t > 2100) {
-            var k2 = Math.min(1, (t - 2100) / 300), txt = '내 이름 남겼어';
+            var k2 = Math.min(1, (t - 2100) / 300), txt = pb.kind === 'poop' ? '끄응… 시원하다' : '내 이름 남겼어';
             cx.globalAlpha = al * outK * k2; cx.font = '800 16px Pretendard, sans-serif'; cx.textBaseline = 'middle';
             var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - bw * .7)), by = y - h * .55 - bh - 14 - (1 - k2) * 6;
             cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; cx.beginPath(); cx.roundRect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
@@ -787,7 +798,7 @@
   }
   window.WalsonWalkLines = {
     mount: function (el, o) {
-      walkEl = el; BOUNDS = o && o.bounds; ELAPSED = o && o.elapsed || null;
+      walkEl = el; BOUNDS = o && o.bounds; ELAPSED = o && o.elapsed || null; OPT = (o && o.opt) || {};
       var cv = document.createElement('canvas'); cv.id = 'lwc'; cv.setAttribute('aria-hidden', 'true'); el.insertBefore(cv, el.firstChild);
       var LW = build();
       return { start: function () { LW.go('walk'); }, stop: function () { LW.stop(); }, flop: function (on) { LW.flop(on); }, pole: function (k) { return LW.pole(k); } };

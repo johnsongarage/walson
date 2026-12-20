@@ -438,6 +438,16 @@
     if (n && window.WalsonDogStars) return WalsonDogStars.figUrl(n.id);
     return Promise.resolve('icons/walk-home/fig/' + id + '.png?v=1');
   }
+  // 12/20 가르시아 "모양 버그도 고쳐줘": 그 달 모양을 아직 안 쟀으면 예전 모양으로 대신 그려서, 처음 연 화면과 다음에 연 화면의 별자리가 달랐다 —
+  //   shapeFin = 잰 모양인지, shapeReady = 재고 나서(Promise, 잰 모양이면 true) — 화면은 기다렸다 그리거나 다 재면 다시 그림
+  function shapeFin(id, ym) { var n = null; try { n = newShape(id, ym); } catch (e) {} return !n || n.fin !== false; }
+  function shapeReady(id, ym) {
+    if (shapeFin(id, ym)) return Promise.resolve(true);
+    var W = window.WalsonDogStars; if (!W || !W.measure) return Promise.resolve(false);
+    var th = themeOf(ym), art = false; try { var a0 = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); art = !!(a0 && a0.hi) && id === dogId() && ownSky(); } catch (e) {}
+    var p = th === 'sit' && art && W.ensure ? W.ensure() : W.measure(W.themeKey(th, id));
+    return Promise.resolve(p).then(function () { return shapeFin(id, ym); }, function () { return false; });
+  }
   function shapePoints(id, ym) {
     var n = newShape(id, ym);
     if (n) return n.pts.map(function (p, i) { var nm = n.names[i] || '', eye = nm.indexOf('eye') === 0; return { x: p[0], y: p[1], eye: eye, outline: !eye && nm !== 'nose' }; });
@@ -982,6 +992,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, skyShot: skyShot, prepShape: prepShape, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeFin: shapeFin, shapeReady: shapeReady, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();

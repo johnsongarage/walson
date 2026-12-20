@@ -3,9 +3,14 @@
 // 나머지(이 달 달력·한 달 카드·알림·접는 칸)는 아래 서랍 "O월 기록". 숫자·버튼·이번 주는 index.html이 그린 것을 그대로 읽어 씀(규칙은 거기 한 곳).
 // 별자리 완성 숫자는 앱 규칙대로 걸은 날(walk-stars.js DAYS 8일 — 12/12 가르시아 "앱 규칙 반영해"). 날씨 칸은 자료 출처를 정할 때까지 넣지 않음.
 // 위치는 읽지도 보내지도 않음(이 휴대폰 산책 기록만).
-(function () {
+(function run() {
   var S = window.WalsonStars, wrap = document.querySelector('.wrap'), who = document.querySelector('.who');
   if (!S || !wrap || !who || /[?&]wsh=0\b/.test(location.search)) return;
+  // 12/20 가르시아 "모양 버그도 고쳐줘": 이 달 별자리 모양을 아직 안 쟀으면(그 달 처음 연 때) 재고 나서 그림 — 늦어도 1.5초면 그냥 그림
+  if (!run.waited && S.shapeFin && S.shapeReady && !S.shapeFin(S.dogId(), null)) {
+    run.waited = 1; var go = function () { if (go.d) return; go.d = 1; run(); };
+    S.shapeReady(S.dogId(), null).then(go, go); setTimeout(go, 1500); return;
+  }
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var now = new Date(), mo = now.getMonth();
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
