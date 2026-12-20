@@ -585,7 +585,7 @@
     // C 남김(소변 핀): 바로 그 자리에 전봇대가 솟고 킁킁 → 밑동에 자국 → "내 이름 남겼어". 이름(남의 개)은 쓰지 않음 — 지어낸 이웃을 진짜처럼 보이지 않게.
     // 그림만 — 위치·기록은 안 읽음. 저절로 나오는 때는 mount 옵션 elapsed(산책 시간 ms)로: POLE_AT 처음 · 그 뒤 POLE_EVERY마다 · POLE_MAX번까지, 밀린 건 몰아서 안 보여 줌.
     var hushT = 0, POLE_AT = 240000, POLE_EVERY = 420000, POLE_MAX = 3, POLE_LATE = 20000, PE = null, poleN = 0, poleSeen = 0, PDX = 58, PW = 22, PH = 120;
-    var PHOLD = { pass: 2700, mark: 4200, poop: 4200 };
+    var PHOLD = { pass: 3200, mark: 4200, poop: 4200 };   // 12/20 가르시아 "킁킁 하고 바로 말풍선?" — 지나감은 쪽지가 다 붙고 읽을 틈까지 0.5초 늘림
     function poleStart(kind) {
       var pin = kind === 'mark' || kind === 'poop';
       if (pin && OPT.hush && !hushT) hushT = performance.now();   // 시안 — 응가·소변이면 이웃이 바로 사라짐
@@ -595,21 +595,22 @@
     }
     // 12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로 — 강아지들도 SNS 하러 데리고 나가야지" — 킁킁하는 동안 전봇대에 다녀간 개 얼굴 말풍선이 하나씩 붙음
     // 지금은 상징(견종 그림 · 이름 없음 — 지어낸 이웃을 진짜처럼 보이지 않게). 서버에 오늘 걸은 개가 생기면 그 개들 얼굴로 바꿈
-    var FACE = {}, FACE_AT = [[30, -100], [66, -82], [32, -62], [68, -44]];   // 12/20 조금 내림 — 위 알림 칸과 안 겹치게   // 오른쪽 두 줄(왼쪽은 우리 개 코·내 말풍선 자리)
+    // 12/20 가르시아 "좌우로 나오는 게 맞을까" → 허공 말풍선 대신 기둥에 붙은 쪽지(게시판으로 읽히게) — 왼쪽은 우리 개 코·내 말풍선 자리라 쪽지는 기둥 위·조금 오른쪽으로 쌓임
+    var FACE = {}, FACE_AT = [[9, -112, -.09], [15, -84, .07], [8, -57, -.05], [15, -30, .08]], FACE_T0 = 1000;   // [x, y, 기울기] · 킁킁 1초 뒤부터 붙음
     function poleFaces(n) {
       var all = PASS_DOGS.map(function (d) { return d[0]; }).sort(function () { return Math.random() - .5; }).slice(0, n);
       all.forEach(function (b) { if (!FACE[b]) { var im = new Image(); im.onload = function () { FACE[b] = im; }; im.src = 'icons/soft/dex/' + b + '.webp'; FACE[b] = 0; } });
       return all;
     }
-    function faceBubble(b, x, y, side, k, al) {   // 동그란 말풍선(꼬리는 전봇대 쪽) + 견종 얼굴
-      var im = FACE[b], r = 17; if (!im || k <= 0) return;
-      var sk = k < .6 ? k / .6 * 1.12 : 1.12 - (k - .6) / .4 * .12;
-      cx.save(); cx.globalAlpha = al; cx.translate(x, y); cx.scale(sk, sk);
-      cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.6;
-      cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.moveTo(-side * (r - 3), 6); cx.lineTo(-side * (r + 8), 11); cx.lineTo(-side * (r - 6), 12); cx.fill(); cx.stroke();
-      cx.fillStyle = '#fffaf0'; cx.beginPath(); cx.arc(0, 0, r - .9, 0, 7); cx.fill();
-      cx.save(); cx.beginPath(); cx.arc(0, 0, r - 2.5, 0, 7); cx.clip();
-      var w = r * 3.1, h = w * im.height / im.width; cx.drawImage(im, -w / 2, -r * 1.05, w, h); cx.restore();   // 머리(그림 위쪽)만 보이게
+    function faceNote(b, x, y, rot, k, al) {   // 기둥에 붙은 쪽지(테이프 한 줄) + 견종 얼굴 — 살짝 크게 붙었다 자리 잡음
+      var im = FACE[b], s = 15; if (!im || k <= 0) return;
+      var sk = k < .6 ? .7 + k / .6 * .42 : 1.12 - (k - .6) / .4 * .12;
+      cx.save(); cx.globalAlpha = al * Math.min(1, k * 2); cx.translate(x, y); cx.rotate(rot); cx.scale(sk, sk);
+      cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.rect(-s, -s, s * 2, s * 2); cx.fill(); cx.stroke();
+      cx.save(); cx.beginPath(); cx.rect(-s + 2.5, -s + 2.5, s * 2 - 5, s * 2 - 5); cx.clip();
+      var w = s * 2.9, h = w * im.height / im.width; cx.drawImage(im, -w / 2, -s * 1.05, w, h); cx.restore();   // 머리(그림 위쪽)만 보이게
+      cx.globalAlpha *= .55; cx.fillStyle = '#e7cf8a'; cx.fillRect(-7, -s - 3, 14, 6);   // 테이프
       cx.restore();
     }
     function poleDue(el, flop) {   // 정해진 때가 되면 A 한 번(드러눕는 중엔 미룸)
@@ -665,9 +666,9 @@
           for (var j = 0; j < 3; j++) { var a = -2.4 + j * .5 + Math.sin(t / 90 + j) * .15, d = 5 + ((t / 40 + j * 7) % 6); cx.beginPath(); cx.moveTo(hx - 1 + Math.cos(a) * 3, hy + Math.sin(a) * 3); cx.lineTo(hx - 1 + Math.cos(a) * d, hy + Math.sin(a) * d); cx.stroke(); }
           cx.restore();
         }
-        (PE && PE.faces || []).forEach(function (b, i) {   // 다녀간 개 얼굴 — 킁킁 시작하고 0.35초마다 하나씩 톡
-          var at = FACE_AT[i % FACE_AT.length], k3 = Math.min(1, Math.max(0, (t - 350 - i * 380) / 260));
-          faceBubble(b, x + at[0], y + at[1] * (h / PH), at[0] > 0 ? 1 : -1, k3, al * outK);
+        (PE && PE.faces || []).forEach(function (b, i) {   // 다녀간 개 쪽지 — 킁킁 1초 맡은 뒤 0.38초마다 하나씩 붙음
+          var at = FACE_AT[i % FACE_AT.length], k3 = Math.min(1, Math.max(0, (t - FACE_T0 - i * 380) / 260));
+          faceNote(b, x + at[0], y + at[1] * (h / PH), at[2], k3, al * outK);
         });
         if (pb.kind !== 'pass' && t > 1700) {   // 밑동에 자국(응가는 모자이크 — 12/19 "똥은 모자이크로") + 한마디
           var k = Math.min(1, (t - 1700) / 500);

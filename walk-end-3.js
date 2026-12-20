@@ -3,7 +3,7 @@
 //   ① 다녀왔어요 · 칩 두 줄(어땠어요 · 응가) → [기록 남기기] · [자세히 적기](예전 기록 판 walk-edit.js 그대로)
 //   ② 그림이 내려가고 하늘이 저묾 · 적은 한 줄이 별로 뭉쳐 이 달 별자리에 박힘 → 카메라가 물러나 넓은 하늘(둘레 지난달·다음 달 별자리) →
 //      오늘 별만 한 번 더 반짝 'O월의 N번째 별' · 우리 개 한마디는 창 없이 별 아래 말풍선(walk-voice.js 말)
-//   ③ 넓은 하늘 아래 판: 요약 한 줄 · 오늘 전봇대에 다녀간 친구들(지금은 상징 — 이름 없음, 누르면 킁) · 선물 상자는 아지트 문 앞에(상자는 아지트에서 엶) ·
+//   ③ 넓은 하늘 아래 판: 요약 한 줄 · 오늘 전봇대에서 맡은 냄새(상징 얼굴 — 이름 없음, 누르지 않음) · 선물 상자는 아지트 문 앞에(상자는 아지트에서 엶) ·
 //      특별한 날만 짤 링크 · [자세히 적기] [닫기]. 하늘을 누르면 그 별(sky.html).
 // 이 휴대폰 기록만 읽고 쓰고, 어디로도 보내지 않는다(위치도 안 씀).
 (function () {
@@ -49,7 +49,7 @@
     '.e3-pole{margin:14px 0 0;padding:10px 12px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6}' +
     '.e3-pole .t{font-size:14px;font-weight:800;color:#8a735c;margin-bottom:8px;display:flex;justify-content:space-between}.e3-pole .t em{font-style:normal;font-weight:700;color:#b0977c}' +
     '.e3-fs{display:flex;gap:12px}' +
-    '.e3-pf{position:relative;flex:none;display:block;width:46px;height:46px;min-height:0;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:#fff3d9 center 18%/150% no-repeat;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #e8dcc6;cursor:pointer}' +
+    '.e3-pf{position:relative;flex:none;display:block;width:46px;height:46px;min-height:0;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:#fff3d9 center 18%/150% no-repeat;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #e8dcc6;cursor:default}' +
     '.e3-pf.kung{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #f0a37e}' +
     '.e3-pf.kung::after{content:"킁";position:absolute;right:-6px;top:-6px;padding:1px 5px;border-radius:99px;background:#e0663a;color:#fff;font-size:12px;font-weight:900}' +
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
@@ -123,7 +123,7 @@
       '<div class="e3-sheet"><div class="e3-input"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div><div class="e3-rows"></div>' +
       '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
       '<div class="e3-after"><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
-      '<div class="e3-pole"><div class="t">오늘 전봇대에 다녀간 친구들 <em>누르면 킁</em></div><div class="e3-fs"></div></div>' +
+      '<div class="e3-pole"><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
       '<a class="e3-meme" href="#" hidden></a><div class="e3-keep" hidden></div>' +
       '<div class="e3-btns"><button type="button" class="sub e3-more2">자세히 적기</button><button type="button" class="main e3-close">닫기</button></div></div></div></div>' +
@@ -220,7 +220,7 @@
       cv.style.webkitMaskImage = cv.style.maskImage = m;
     }
     function fit() {
-      W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
+      W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = W - IW * sc;   // 12/20 오른쪽에 맞춤 — 오른쪽 끝 전봇대(쪽지 붙은 기둥)가 잘리지 않게
       Array.prototype.forEach.call(imgs, function (im) { im.style.left = ox + 'px'; im.style.width = (IW * sc) + 'px'; });
       SKY_H = Math.round(IH * .47 * sc);
       cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); maskSet();
@@ -435,8 +435,8 @@
     var pool = FACES.filter(function (b) { return b !== mine; }), hs = hash(endId), picks = [];
     while (picks.length < 4 && pool.length) { var ix = hs % pool.length; picks.push(pool.splice(ix, 1)[0]); hs = (hs * 1103515245 + 12345) >>> 0; }
     var V2 = window.WalsonAzit && WalsonAzit.DEX_V ? '?v=' + WalsonAzit.DEX_V : '';
-    $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<button type="button" class="e3-pf" aria-label="킁" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></button>'; }).join('');
-    $('.e3-fs', root).addEventListener('click', function (e) { var b = e.target.closest('.e3-pf'); if (!b) return; b.classList.add('kung'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* 없음 */ } });
+    $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<i class="e3-pf" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></i>'; }).join('');
+    // 12/20 가르시아 "킁 버튼은 어떤 의미?" — 상징 얼굴이라 눌러도 남는 게 없어 버튼을 뺌(진짜 개가 서버에 생기면 다시)
     var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift', root).hidden = false;
     var memeT = edition(walk0.date || '');
     if (memeT && window.WalsonMeme) {
