@@ -10,6 +10,8 @@
      ② 그림이 내려가고 하늘이 저묾 · 적은 한 줄이 별로 뭉쳐 별자리에 박힘 · 우리 개 한마디는 따로 창 없이 별 아래 말풍선 한 줄
      ③ 요약 한 줄 + "선물 상자는 아지트 문 앞에 뒀어요"(상자는 아지트에서 엶 — gift-arrive 시안) · [자세히 적기] [닫기]
      전봇대 킁킁 장면은 뺌(산책 중 화면에 들어감) — 대신 ③에 "오늘 전봇대에 다녀간 친구들" 얼굴 줄(12/20 가르시아 "전봇대를 강아지들의 방명록 게시판으로") · 짤은 저절로 안 뜸(특별한 날만 작은 링크) · 같이 걸은 개들은 서버가 생기면 ③ 아래 한 줄.
+     12/20 가르시아 "넓은 하늘 별자리에 기록이 하나하나 쌓인다는 느낌이 사라질 것 같아" → "줌아웃 넣어서 시안 만들어줘 선택버전으로": 위 막대 [줌아웃 켬](?zoom=0 끔) —
+     별이 박힌 뒤 누르지 않아도 카메라가 물러나 넓은 하늘(이 달 별자리 + 둘레 지난달·다음 달 그림자)이 보이고 오늘 별만 한 번 더 반짝 '12월의 12번째 별', ③은 그 하늘 아래 판으로.
      하늘을 누르면 전체 별자리(sky.html). 시험: ?sky=day|dusk|night · ?dog=견종 · 위 막대 '특별한 날'. 아무것도 저장·전송하지 않음. -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -85,6 +87,16 @@
   #gift span { flex: 1; } #gift b { color: #b0977c; }
   #meme { display: none; margin: -2px 0 10px; text-align: center; font-size: 13.5px; font-weight: 800; color: #2f3a6e; text-decoration: none; }
   body.sp #meme { display: block; }
+  /* 줌아웃(선택) — 거리 그림은 아래로 내려가며 흐려지고, 넓은 하늘 아래 판은 남색 유리로 */
+  #scene { background: linear-gradient(#0b1030, #1b2140 70%); }
+  #art img.zoomed { -webkit-mask-image: linear-gradient(transparent 0, #000 28%); mask-image: linear-gradient(transparent 0, #000 28%); transition: transform 1.7s cubic-bezier(.45,0,.25,1), filter 1.7s, opacity 1.6s ease-in-out !important; }
+  body.wide #sheet { background: linear-gradient(rgba(14,19,48,0) 0, rgba(14,19,48,.55) 60px, rgba(14,19,48,.88) 120px, #0e1330 160px); }
+  body.wide #sum { color: #f4f0ff; } body.wide #sum small { color: #aab3dc; }
+  body.wide #pole, body.wide #gift { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: #eef0ff; }
+  body.wide #pole .t { color: #c3cae8; } body.wide #pole .t em, body.wide #gift b { color: #8f98c4; }
+  body.wide .pf { box-shadow: 0 0 0 2px #1b2140, 0 0 0 3.5px rgba(255,255,255,.25); }
+  body.wide .btns .sub { background: rgba(255,255,255,.12); color: #eef0ff; } body.wide .btns .main { background: #f6d77a; color: #2c2018; }
+  body.wide #meme { color: #cfd6ff; }
   #toast { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 14px; background: rgba(30,30,40,.86); color: #fff; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; }
   #toast.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { #art .dusk, #art .night, #pill, #after { transition: none !important; } }
@@ -92,6 +104,7 @@
 </head>
 <body>
 <div id="bar"><a href="sian.html">‹ 시안</a><span class="sp"></span>
+  <button id="zoomSel">줌 켬</button>
   <button id="spSel">특별한 날 끔</button>
   <select id="skySel" aria-label="걸은 시간"><option value="day">낮에 걸음</option><option value="dusk">저녁에 걸음</option><option value="night">밤에 걸음</option></select>
   <button id="again">다시</button></div>
@@ -151,7 +164,7 @@
     W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = (W - IW * sc) / 2;
     art.querySelectorAll('img').forEach(function (im) { im.style.left = ox + 'px'; im.style.width = (IW * sc) + 'px'; });   // 잘라 내지 않고 그림 전체 — 화면 밖으로 넘친 쪽은 #scene이 가림
     SKY_H = Math.round(IH * 0.47 * sc);
-    cv.style.height = SKY_H + 'px'; cv.width = W * DPR; cv.height = SKY_H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; maskSet(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     tap.style.height = Math.round(IH * 0.4 * sc) + 'px';
     hint.style.top = Math.round(IH * 0.4 * sc - 34) + 'px';
     // 기록 칸은 아래에 붙여 내용만큼(작은 폰에서도 단추가 화면 안에) — 적을 때는 그림을 올려 벽돌길 가운데(그림 높이 90%)가 칸 글자 바로 위에 오게
@@ -164,6 +177,22 @@
 
   // 그리기 — 별빛(night 0~1)만큼 별자리가 떠오름. 오늘 별(todayK 0~1)
   var nightK = 0, todayK = 0, lineK = 0, landGlow = 0, t0 = performance.now();
+  // 줌아웃(선택) — zoomK 0 = 거리에서 본 하늘, 1 = 물러난 넓은 하늘. 그림 점 → 화면 점을 카메라로 한 번 더 옮김
+  var ZOOM = !/[?&]zoom=0/.test(q), zoomK = 0, labelK = 0, ZS = 0.5;
+  var MAIN_C = [550, 360];   // 이 달 별자리 가운데(그림 점)
+  // 둘레 달 그림자 — 이 달 모양을 조금씩 돌리고 뒤집어 다른 별자리처럼. 지난달은 흐린 실선, 다음 달은 점선(아직 비어 있음)
+  var MONTHS = [{ m: '10월', d: [-640, -560], r: .5, f: 1 }, { m: '11월', d: [-760, 80], r: -.35, f: -1 }, { m: '1월', d: [760, 40], r: .3, f: -1, next: 1 }, { m: '9월', d: [520, -600], r: -.6, f: 1 }];
+  function camPt(p) {
+    if (!zoomK) return p;
+    var c = img2scr(MAIN_C[0], MAIN_C[1]), s = 1 - zoomK + zoomK * ZS, T = [W / 2, H * 0.3];
+    return [p[0] * s + zoomK * (T[0] - ZS * c[0]), p[1] * s + zoomK * (T[1] - ZS * c[1])];
+  }
+  function camScale() { return 1 - zoomK + zoomK * ZS; }
+  function maskSet() {   // 별 판 아래 끝 — 거리 위 하늘만 보이다 물러나면 화면 거의 끝까지
+    var end = SKY_H + (H * .82 - SKY_H) * zoomK, m = 'linear-gradient(#000 0, #000 ' + Math.round(end * .7) + 'px, transparent ' + Math.round(end) + 'px)';
+    cv.style.webkitMaskImage = cv.style.maskImage = m;
+  }
+  var BG = []; (function () { var r = 7; function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; } for (var i = 0; i < 160; i++) BG.push([-900 + rnd() * 2900, -1100 + rnd() * 2600, rnd()]); })();
   function star(x, y, r, a, tw) {
     var g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
     g.addColorStop(0, 'rgba(255,246,214,' + (.55 * a * tw) + ')'); g.addColorStop(1, 'rgba(255,246,214,0)');
@@ -171,9 +200,10 @@
     ctx.fillStyle = 'rgba(255,252,240,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
   function draw() {
-    ctx.clearRect(0, 0, W, SKY_H);
+    ctx.clearRect(0, 0, W, H);
     if (nightK <= 0.01 && todayK <= 0) return;
-    var now = (performance.now() - t0) / 1000, pts = STARS.map(function (p) { return img2scr(p[0], p[1]); });
+    var now = (performance.now() - t0) / 1000, pts = STARS.map(function (p) { return camPt(img2scr(p[0], p[1])); });
+    if (zoomK > 0) drawWide(now);
     // 선 — 별보다 조금 늦게
     var la = Math.max(0, nightK - .35) / .65 * .32;
     ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(230,236,255,' + la + ')'; ctx.lineCap = 'round';
@@ -185,7 +215,7 @@
       star(p[0], p[1], i % 3 === 0 ? 2.4 : 1.9, a, tw);
     });
     // 오늘 별 + 이어지는 선
-    var tp = img2scr(TODAY[0], TODAY[1]);
+    var tp = camPt(img2scr(TODAY[0], TODAY[1]));
     if (lineK > 0) {
       var a0 = pts[TODAY_LINE], ex = a0[0] + (tp[0] - a0[0]) * lineK, ey = a0[1] + (tp[1] - a0[1]) * lineK;
       ctx.strokeStyle = 'rgba(255,240,190,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(ex, ey); ctx.stroke();
@@ -193,7 +223,39 @@
     if (todayK > 0) {
       if (landGlow > 0) { var g = ctx.createRadialGradient(tp[0], tp[1], 0, tp[0], tp[1], 34); g.addColorStop(0, 'rgba(255,236,170,' + (.5 * landGlow) + ')'); g.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tp[0], tp[1], 34, 0, 7); ctx.fill(); }
       star(tp[0], tp[1], 3.2, todayK, .9 + .1 * Math.sin(now * 1.3));
+      if (labelK > 0) {   // 오늘 별 이름 — 줌아웃이 끝나면 한 번
+        ctx.font = '800 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,240,196,' + labelK + ')';
+        ctx.fillText('12월의 12번째 별', tp[0], tp[1] + 24);
+      }
     }
+  }
+  function drawWide(now) {   // 넓은 하늘 — 바탕 별 · 둘레 달 그림자 · 달 이름
+    var k = zoomK, s = camScale();
+    BG.forEach(function (b, i) {
+      var p = camPt(img2scr(b[0], b[1])); if (p[0] < -4 || p[0] > W + 4 || p[1] < -4 || p[1] > H) return;
+      ctx.fillStyle = 'rgba(230,236,255,' + (k * (.18 + .4 * b[2]) * (.75 + .25 * Math.sin(now * .9 + i))) + ')';
+      ctx.beginPath(); ctx.arc(p[0], p[1], .5 + b[2] * .9, 0, 7); ctx.fill();
+    });
+    MONTHS.forEach(function (M) {
+      var co = Math.cos(M.r), si = Math.sin(M.r);
+      var pts = STARS.map(function (p) {
+        var x = (p[0] - MAIN_C[0]) * M.f, y = p[1] - MAIN_C[1];
+        return camPt(img2scr(MAIN_C[0] + M.d[0] + x * co - y * si, MAIN_C[1] + M.d[1] + x * si + y * co));
+      });
+      var a = k * (M.next ? .32 : .45);
+      ctx.strokeStyle = 'rgba(200,210,245,' + a * .55 + ')'; ctx.lineWidth = 1; ctx.setLineDash(M.next ? [3, 4] : []);
+      LINES.forEach(function (l) { ctx.beginPath(); ctx.moveTo(pts[l[0]][0], pts[l[0]][1]); ctx.lineTo(pts[l[1]][0], pts[l[1]][1]); ctx.stroke(); });
+      ctx.setLineDash([]);
+      pts.forEach(function (p) {
+        if (M.next) { ctx.strokeStyle = 'rgba(200,210,245,' + a + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, 7); ctx.stroke(); }
+        else { ctx.fillStyle = 'rgba(235,240,255,' + a + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], 1.4, 0, 7); ctx.fill(); }
+      });
+      var c = camPt(img2scr(MAIN_C[0] + M.d[0], MAIN_C[1] + M.d[1] + 260));
+      ctx.font = '700 11.5px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(190,200,240,' + a * 1.4 + ')';
+      ctx.fillText(M.m, c[0], c[1]);
+    });
+    var c0 = camPt(img2scr(MAIN_C[0], MAIN_C[1] - 250));   // 이 달 이름 — 위에(아래는 오늘 별 이름 자리)
+    ctx.font = '800 12.5px Pretendard, sans-serif'; ctx.fillStyle = 'rgba(255,236,180,' + k * .85 + ')'; ctx.fillText('12월', c0[0], c0[1]);
   }
   function loop() { draw(); requestAnimationFrame(loop); }
 
@@ -262,22 +324,34 @@
         later(250, function () { tween(reduce ? 50 : 700, function (k) { lineK = ease(k); }); });
         try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
         // ⑤ 우리 개 한마디 — 별 아래 말풍선(창 없음) → 요약 · 선물 한 줄 · 버튼
-        later(500, showVoice);
         document.getElementById('sumT').textContent = line;
+        if (ZOOM) { later(900, zoomOut); return; }
+        later(500, showVoice);
         later(1300, function () { after.classList.add('on'); });   // 하늘 안내 글은 우리 개 말풍선과 겹쳐 뺌
         later(4200, function () { hint.classList.remove('on'); });
       });
     });
   }
 
+  // 줌아웃 — 거리 그림은 아래로 내려가며 흐려지고, 카메라가 물러나 넓은 하늘. 끝나면 오늘 별만 한 번 더 반짝 + 이름
+  function zoomOut() {
+    document.body.classList.add('wide');
+    art.querySelectorAll('img').forEach(function (im) { im.classList.add('zoomed'); im.style.transform = 'translateY(' + Math.round(H * .62) + 'px)'; im.style.filter = 'brightness(.45)'; });
+    tween(reduce ? 50 : 1700, function (k) { zoomK = ease(k); maskSet(); }, function () {
+      landGlow = 1; tween(reduce ? 50 : 1400, function (k) { landGlow = 1 - k; });
+      tween(reduce ? 50 : 600, function (k) { labelK = k; });
+      later(400, showVoice);
+      later(1100, function () { after.classList.add('on'); });
+    });
+  }
   // 우리 개 한마디 — 산책 끝 답으로 고름(walk-voice.js 말투 · 탓·재촉 없음)
   var VOICE = { '실컷 킁킁': '냄새 진짜 많았어! 코가 바빴다', '적당히': '딱 좋았어. 내일도 가자', '아쉬워요': '짧아도 좋았어. 다음엔 저 골목까지!' };
   var voice = document.getElementById('voice');
   document.getElementById('vface').style.backgroundImage = 'url(icons/soft/dex/' + dog + '.webp)';
   function showVoice() {
-    var m = (document.querySelector('[data-k=mood] .chip.on') || {}).textContent || '적당히', tp = img2scr(TODAY[0], TODAY[1]), sl = scene.getBoundingClientRect().left;
+    var m = (document.querySelector('[data-k=mood] .chip.on') || {}).textContent || '적당히', tp = camPt(img2scr(TODAY[0], TODAY[1])), sl = scene.getBoundingClientRect().left;
     document.getElementById('vtxt').textContent = VOICE[m] || VOICE['적당히'];
-    voice.style.left = Math.max(160, Math.min(innerWidth - 160, tp[0] + sl)) + 'px'; voice.style.top = (tp[1] + 22) + 'px';
+    voice.style.left = Math.max(160, Math.min(innerWidth - 160, tp[0] + sl)) + 'px'; voice.style.top = (tp[1] + (labelK ? 40 : 22)) + 'px';
     voice.classList.add('on');
   }
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1500); }
@@ -286,6 +360,9 @@
   // 산책 중 전봇대에 붙었던 얼굴(앱에선 그 산책 PE.faces를 넘겨받음) — 누르면 킁 한 번
   document.getElementById('poleFs').innerHTML = ['bichon', 'schnauzer', 'chihuahua_long', 'chihuahua'].map(function (b) { return '<button class="pf" aria-label="킁" style="background-image:url(icons/soft/dex/' + b + '.webp)"></button>'; }).join('');
   document.getElementById('poleFs').addEventListener('click', function (e) { var b = e.target.closest('.pf'); if (!b) return; b.classList.add('kung'); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { /* 없음 */ } });
+  var zoomBtn = document.getElementById('zoomSel');
+  function zoomLabel() { zoomBtn.textContent = ZOOM ? '줌 켬' : '줌 끔'; }
+  zoomLabel(); zoomBtn.onclick = function () { ZOOM = !ZOOM; zoomLabel(); reset(); };
   var spBtn = document.getElementById('spSel');
   spBtn.onclick = function () { var on = document.body.classList.toggle('sp'); spBtn.textContent = on ? '특별한 날(금) 켬' : '특별한 날 끔'; };
   document.getElementById('more').onclick = document.getElementById('more2').onclick = function () { toast('(시안) 같은 산책 톤 수첩이 펼쳐져요\n메모 · 사진 · 만난 친구'); };
@@ -293,7 +370,8 @@
   tap.onclick = function () { if (todayK) location.href = 'sky.html'; };
 
   function reset() {
-    T.forEach(clearTimeout); T = []; voice.classList.remove('on'); document.querySelectorAll('.pf').forEach(function (b) { b.classList.remove('kung'); }); sheet.classList.remove('hide'); art.classList.remove('slow'); art.style.transform = ''; saved = false; nightK = todayK = lineK = landGlow = 0;
+    T.forEach(clearTimeout); T = []; voice.classList.remove('on'); document.querySelectorAll('.pf').forEach(function (b) { b.classList.remove('kung'); }); sheet.classList.remove('hide'); art.classList.remove('slow'); art.style.transform = ''; saved = false; nightK = todayK = lineK = landGlow = zoomK = labelK = 0; maskSet(); document.body.classList.remove('wide');
+    art.querySelectorAll('img').forEach(function (im) { im.classList.remove('zoomed'); im.style.transform = ''; im.style.filter = ''; });
     input.classList.remove('gone'); after.classList.remove('on'); hint.classList.remove('on'); pill.style.opacity = 0; pill.className = '';
     setSkyNow(skySel.value);
     raised = true; art.classList.add('still'); art.style.setProperty('--up', UP + 'px'); void art.offsetWidth; art.classList.remove('still');
