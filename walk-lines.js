@@ -11,7 +11,7 @@
   var LW = (function () {
     var cv = document.getElementById('lwc'), cx = cv.getContext('2d'), W = 0, H = 0, mode = '', t0 = 0, opt = {}, raf = 0;
     var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
-    function size() { var r = cv.getBoundingClientRect(), d = Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+    function size() { var r = cv.getBoundingClientRect(), d = mode === 'walk' ? 1.5 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 12/20 렉 — 산책 중 화면 가득 캔버스는 1.5배로(2배면 칠할 점이 1.8배) */ /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
     function paw(x, y, a, k, al, fill) {   // 발자국 하나(선) — 받은 그림이 있으면 그 그림
       if (typeof trailPic === 'function' && trailPic('paw', x, y, a, 24 * k, Math.min(1, al * 1.25))) return;
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
@@ -55,15 +55,18 @@
     // 정면(서 있는 상대)·개모차 얼굴은 그림이 많은 쪽이 좋아 더 넓게 — 걷기 그림 없는 견종도
     var FRONT_DOGS = PASS_DOGS.filter(function (d) { return d[1] <= 54; }).map(function (d) { return d[0]; }).concat(['beagle', 'cocker', 'minpin', 'spitz', 'bulldog', 'maltese_pinkear', 'chihuahua_long']);   // 미용한 푸들(poodle·poodle_pompom)은 뺌 — 12/19 가르시아 "선으로 그리면 형상이 너무 일그러지네"
     function lineOf(src, h, cb) { var im = new Image(); im.onload = function () { cb(lineDog({ width: h * im.naturalWidth / im.naturalHeight, height: h }, im, false)); }; im.src = src; }
-    FRONT_DOGS.forEach(function (b) { PD[b] = PD[b] || { h: 52, f: [] }; lineOf(srcOf(b), 52 * 1.25, function (c) { PD[b].front = c; }); });   // 정면(앉은 그림)
+    // 12/20 렉 — 선 그림은 미리 구워 둔 것(icons/line/dog — _dev/walk-lines-bake.js)을 받기만, 없으면 예전처럼 휴대폰에서 만듦
+    var LINE_V = 1;
+    function bakedOf(b, name, h, src, cb) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = function () { lineOf(src, h, cb); }; im.src = 'icons/line/dog/' + b + '/' + name + '.webp?v=' + LINE_V; }
+    FRONT_DOGS.forEach(function (b) { PD[b] = PD[b] || { h: 52, f: [] }; bakedOf(b, 'front', 52 * 1.25, srcOf(b), function (c) { PD[b].front = c; }); });   // 정면(앉은 그림)
     function warmDog(d) {   // 견종 그림은 필요할 때 받음(23종 × 10장을 처음에 다 받지 않게)
       if (PD[d[0]] && PD[d[0]].warm) return; PD[d[0]] = PD[d[0]] || { h: 52, f: [] }; PD[d[0]].warm = 1;
       PD[d[0]].h = d[1];
-      lineOf('icons/soft/' + d[0] + '/pose9/growl.webp', d[1], function (c) { PD[d[0]].growl = c; });   // 으르렁
-      lineOf('icons/soft/' + d[0] + '/pose9/poop.webp', d[1], function (c) { PD[d[0]].poop = c; });     // 응가 자세
-      lineOf('icons/soft/' + d[0] + '/pose9/sniff.webp', d[1], function (c) { PD[d[0]].sniff = c; });   // 멈춰 킁킁 — 몸 자세 판 킁킁 컷
-      lineOf('icons/soft/' + d[0] + '/pose9/stand.webp', d[1], function (c) { PD[d[0]].stand = c; });   // 멈춰 선 컷
-      for (var j = 0; j < 6; j++) (function (j) { var im = new Image(); im.onload = function () { var w = d[1] * im.naturalWidth / im.naturalHeight; PD[d[0]].f[j] = lineDog({ width: w, height: d[1] }, im, false); }; im.src = 'icons/soft/' + d[0] + '/walk6/' + j + '.webp'; })(j);
+      bakedOf(d[0], 'growl', d[1], 'icons/soft/' + d[0] + '/pose9/growl.webp', function (c) { PD[d[0]].growl = c; });   // 으르렁
+      bakedOf(d[0], 'poop', d[1], 'icons/soft/' + d[0] + '/pose9/poop.webp', function (c) { PD[d[0]].poop = c; });     // 응가 자세
+      bakedOf(d[0], 'sniff', d[1], 'icons/soft/' + d[0] + '/pose9/sniff.webp', function (c) { PD[d[0]].sniff = c; });   // 멈춰 킁킁 — 몸 자세 판 킁킁 컷
+      bakedOf(d[0], 'stand', d[1], 'icons/soft/' + d[0] + '/pose9/stand.webp', function (c) { PD[d[0]].stand = c; });   // 멈춰 선 컷
+      for (var j = 0; j < 6; j++) (function (j) { bakedOf(d[0], 'w' + j, d[1], 'icons/soft/' + d[0] + '/walk6/' + j + '.webp', function (c) { PD[d[0]].f[j] = c; }); })(j);
     }
     function dogReady(b) { var d = PD[b]; return d && d.f.filter(Boolean).length === 6 && d.stand && d.sniff && d.growl && d.poop; }
     PASS_DOGS.slice().sort(function () { return Math.random() - .5; }).slice(0, 6).forEach(warmDog);   // 처음엔 여섯 종만
@@ -360,7 +363,7 @@
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
         passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
-      var gy = H * .64; if (BOUNDS) { var b0 = BOUNDS(W, H); gy = b0.top + (b0.bot - b0.top) * .7; }   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
+      var gy = H * .64; if (BOUNDS) { var b0 = bbC || BOUNDS(W, H); gy = b0.top + (b0.bot - b0.top) * .7; }   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
       passers.sort(function (a, b) { return (b.lane || 0) - (a.lane || 0); });   // 뒤 길 먼저
       passers = passers.filter(function (o) {
         var el = (now - o.t) / 1000, k = o.kind, p, al;
@@ -520,9 +523,10 @@
         var hk = HAND_K * 1.7; cx.save(); cx.globalAlpha = .5 * e; cx.translate(ex, ey); cx.rotate(Math.PI); cx.drawImage(im, -m.ax * hk, -m.ay * hk, m.w * hk, m.h * hk); cx.restore();
       }
     }
+    var bbC = null, bbT = 0, bbW = 0, bbH = 0, lastDraw = 0;
     function trail(now, intro) {   // 화면 가운데를 위로 걸어가는 발자국 줄
       var top = H * .36, bot = H - 190, el = now - t0;
-      if (BOUNDS) { var bb = BOUNDS(W, H); top = bb.top; bot = bb.bot; }   // 메인 산책 화면 — 시간 아래 ~ 핀 줄 위
+      if (BOUNDS) { if (!bbC || now - bbT > 500 || bbW !== W || bbH !== H) { bbC = BOUNDS(W, H); bbT = now; bbW = W; bbH = H; } var bb = bbC; top = bb.top; bot = bb.bot; }   // 메인 산책 화면 — 자리는 0.5초마다만 잼(12/20 렉) — 시간 아래 ~ 핀 줄 위
       if (intro) {   // 12/19 "내 손이 쥔 목줄로 이어 두기" — 색이 빠지며 우리 개 윤곽선 → 아래에서 내 손이 들어와 줄을 잡음 → 우리 개가 앞장서 휙 → 그 발치부터 발자국, 줄은 화면 위로 이어짐
         var g = api.dog, fx = g ? g.r.left + g.r.width * .92 : W / 2, fy = g ? g.r.bottom - g.r.height * .05 : bot, D = DASH ? 1750 : 1250;   // 발자국은 우리 개 옆 발치에서
         var hin = Math.min(1, Math.max(0, (el - 350) / 550)) * (el > 2200 ? Math.max(0, 1 - (el - 2200) / 600) : 1), zip = Math.min(1, Math.max(0, (el - 1150) / 420));
@@ -742,6 +746,8 @@
     }
     function loop(now) {
       raf = 0; if (!mode) return;
+      if (mode === 'walk' && now - lastDraw < 30) { raf = requestAnimationFrame(loop); return; }   // 12/20 렉 — 산책 중 선 세계는 초당 30번만 그림
+      lastDraw = now;
       cx.clearRect(0, 0, W, H);
       if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now); else if (mode === 'home') home(now);
       raf = requestAnimationFrame(loop);
