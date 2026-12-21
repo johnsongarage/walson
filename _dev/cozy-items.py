@@ -42,7 +42,7 @@ JOBS = [('fireplace', 'cozy_fireplace', 'white', True, 88),
 WALL_L = {'cozy_wreath'}   # 정면 그림 → 왼쪽 벽 기울기로 밈
 MASK_OFF = {'cozy_garland', 'cozy_lantern'}
 # 바닥 그림을 방 바닥(2:1) 기울기로 — 그림 속 두 변 방향(긴 변·짧은 변)을 가로는 그대로 두고 세로만 x/2로 맞춤
-FLOOR_FIX = {'cozy_rug': ((1120, 677), (580, -332))}
+FLOOR_FIX = {'cozy_rug': ((1120, 677), (580, -332)), 'cozy_blanket': ((600, 330), (600, -330))}   # 담요: 윗면·바닥 변 평균 기울기 0.55 → 0.5
 ONLY = sys.argv[1:]
 
 

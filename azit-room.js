@@ -99,6 +99,9 @@
   //   붙박이 선반 둘은 오른쪽 벽 모서리 쪽, 창은 오른쪽 벽 u 44~89, 문은 왼쪽 벽 u 68~90(벽 소품은 왼쪽 벽 u 66까지).
   //   처음 자리는 고해상도 시안(azit-hd-sian.html — 다른 세션이 꾸민 꽉 찬 방) 배치를 바탕으로 다시 — 예전에 옮겨 둔 자리는 POS_V 3으로 새 처음 자리로.
   //   트로피는 새 그림에 벽 선반이 없어 붙박이 선반 위 소품으로, 가랜드는 모서리 대신 창 위에(azit.html GARLAND_AT).
+  // 크리스마스 시즌 소품(12/21 가르시아 "조명 상시, 소품만 시즌 — 내년 2월 1일 마감") — 트리·선물 상자·리스·전구 가랜드는 이 날 전에 아지트를 열면 생기고(받은 목록에 남아 계속 가짐),
+  // 이 날부터는 새로 생기지 않는다. 벽난로·랜턴·담요 같은 포근한 밤 소품과 '포근한 밤' 조명은 일년 내내
+  var XMAS_END = '2027-02-01';
   var ITEMS = [
     { id: 'frame', spr: 'frame_jelly_pink', face: 'L', wall: 'L', u: 54, h: 96, name: '등급 액자', need: { level: 1 } },
     { id: 'card0', spr: 'postcard_paw', face: 'L', wall: 'R', u: 40, h: 116, name: '엽서', need: { stamps: 1 } },
@@ -323,16 +326,16 @@
     // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 모두에게, 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
     { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
     { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
-    { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', stash: true },
-    { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', stash: true },
+    { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', need: { until: XMAS_END }, stash: true },
+    { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
     { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
     { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '담요 바구니', stash: true },
-    { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', stash: true },
+    { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
     { id: 'cozy_blanket', spr: 'cozy_blanket', i: 48, j: 30, mirror: true, name: '체크 담요 방석', stash: true },
     { id: 'cozy_rug', spr: 'cozy_rug', decal: true, move: true, tapWalk: true, i: 56, j: 50, mirror: true, name: '노르딕 러그', stash: true },
-    { id: 'cozy_wreath', spr: 'cozy_wreath', face: 'L', wall: 'L', u: 50, h: 110, name: '리스', stash: true },
+    { id: 'cozy_wreath', spr: 'cozy_wreath', face: 'L', wall: 'L', u: 50, h: 110, name: '리스', need: { until: XMAS_END }, stash: true },
     // 12/21 별빛 프로젝터(가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "프로젝터 선물 만들기") — 처음 별자리를 완성한 달(걸은 날 8일)에 옴.
     //   톡 = 그 달 산책 영화(film.html — 장면 고르기는 walk-film.js). 그림은 받은 카툰 끈 판(icons/soft/film/projector_off)
     { id: 'projector', spr: 'projector', i: 84, j: 30, name: '별빛 프로젝터', need: { films: 1 }, stash: true }
@@ -610,6 +613,7 @@
   function adminOn() { try { return localStorage.getItem(ADMIN_KEY) === '1' && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); } catch (e) { return false; } }
   function met(need, p) {
     if (adminOn()) return true;
+    if (need && need.until && todayKey() >= need.until) return false;   // 시즌 소품 — 마감 날부터는 새로 안 생김
     if (need && need.gift) return false;   // 12/15 선물 상자 소품은 상자에서 고른 것만(owns가 받은 목록으로 셈)
     if (need && need.star && !(p.star && p.star[need.star])) return false;
     if (need && need.or && met(need.or, p)) return true;   // 12/15 이정표 소품 — 예전 조건(공원·발도장 등)을 이미 채운 사람은 그대로
@@ -620,6 +624,7 @@
   // 소품을 누르면 뜨는 글(모델하우스·친구 방) — how: 어떻게 생기는지, mine: 나는 어떤지
   function howText(need, p) {
     if (need && need.gift) return { how: '산책 선물 상자에서 나와요', mine: '' };
+    if (need && need.until) { var e = need.until.split('-'); return { how: '크리스마스 시즌 소품이에요 — ' + (todayKey() < need.until ? +e[1] + '월 ' + +e[2] + '일 전에 아지트를 열면 생겨요' : '시즌이 끝났어요'), mine: '' }; }
     need = eff(need);
     var how;
     if (need.days) how = '산책한 날이 ' + need.days + '일이 되면 생겨요(걸은 날 이정표)';
