@@ -416,6 +416,19 @@
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=44"></script>
 <script src="site-config.js?v=21"></script>
+<script>
+  // 12/21 가르시아 "산책 별 그날, 아지트만 남기고 날리는 거야" → "워킹패스 날리기": [워킹패스] 탭은 서랍으로(tabbar.js).
+  // 서랍 보기(?drawer=1)가 아니면 이 화면은 '우리 개 정보'(이름·사진·견종·크기 고치기) 한 칸만 — 카드·오늘 인사·QR 교환·등급·키링은 숨김(코드는 그대로).
+  // 톱니 판 [우리 개 정보](quick-set.js)·[산책] 우리 개 얼굴·[아지트] 사진 넣기 링크가 여기로 온다.
+  try { if (!(window.WalsonDrawer && WalsonDrawer.on())) document.documentElement.classList.add('pass-cut'); } catch (e) { /* 모르면 예전 화면 */ }
+</script>
+<style>
+  html.pass-cut .wrap > :not(.topbar):not(#dog-info):not(#make-panel):not(.foot) { display: none !important; }
+  html.pass-cut #dog-pick, html.pass-cut #dog-info .di-head, html.pass-cut #pass-fold { display: none !important; }
+  html.pass-cut .topbar > :not(h1) { display: none !important; }
+  html.pass-cut #dog-info .save-bar { bottom: var(--tabbar-h, 72px); }
+  html.pass-cut .topbar h1.vh { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; margin: 0 !important; }
+</style>
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=5"></script>
 <script src="track.js?v=19"></script>
@@ -2052,6 +2065,19 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=36" data-tab="card"></script>
+<script>
+  // 12/21 워킹패스 날리기 — 서랍 밖에선 '우리 개 정보' 화면(위 html.pass-cut)
+  (function () {
+    if (!document.documentElement.classList.contains('pass-cut')) return;
+    document.title = '우리 개 정보';
+    var h = document.querySelector('.topbar h1'); if (h) h.textContent = '우리 개 정보';
+    var p = (window.WalsonStore && WalsonStore.profile()) || {};
+    if (p.name) { document.getElementById('dog-info').hidden = false; return; }
+    // 아직 우리 개가 없으면 첫 만남(이름·견종 → 아지트)으로
+    var mk = document.getElementById('make-panel');
+    if (mk) { var a = mk.querySelector('a'); if (a) { a.href = 'first-star.html'; a.textContent = '우리 개 등록하기'; } var t = mk.querySelector('p'); if (t) t.textContent = '이름만 적으면 바로 시작해요.'; }
+  })();
+</script>
+<script src="tabbar.js?v=37" data-tab="card"></script>
 </body>
 </html>

@@ -526,10 +526,13 @@
     }
     var before = R.computeProgress(walks.slice(0, -1)), now = R.computeProgress(walks);
     var counted = now.walks > before.walks;   // 이번 산책이 워킹패스 성장 횟수에 들어갔는지(5분 이상)
-    var shortNote = (R.RECORD_MIN_MINUTES || 5) + '분 미만이라 워킹패스 성장 제외';
+    // 12/21 워킹패스 날리기 — 서랍 보기가 아니면 '워킹패스 성장' 줄을 그리지 않는다(셈은 그대로 쌓임)
+    var passCut = !(window.WalsonDrawer && WalsonDrawer.on());
+    var shortNote = (R.RECORD_MIN_MINUTES || 5) + (passCut ? '분 미만 산책' : '분 미만이라 워킹패스 성장 제외');
     // 주민증 성장(11/16 자라는 주민증) — 센 산책 하나마다 주민증이 자란다(특기·특이 사항이 생기고 승급)
     var cardDrawn = false;   // 워킹패스 줄을 그렸는지 — 아래 '다음 보상'이 같은 말이면 빼려고(11/29)
     function cardRows() {
+      if (passCut) return;
       cardDrawn = true;
       var cardUps = R.newUnlocks(before, now).filter(function (t) { return t.indexOf('발도장') < 0; });
       var rankUp = cardUps.filter(function (t) { return t.indexOf('승급') >= 0; })[0];
@@ -569,7 +572,7 @@
     if (walk.rewardEligible === false) {
       // 짧은 산책 — 12/08부터 시간(5분)만 본다(예전 200m 조건은 뺐다 · 화면을 켜 두라고 재촉하지 않음). counted는 예전 기록(5분 넘고 200m 미만)
       if (counted) cardRows();
-      else note('5분 미만이라 ' + (R.STAMPS_ON ? '발도장·' : '') + '워킹패스 성장 제외', 'got-hint');
+      else if (!passCut || R.STAMPS_ON) note('5분 미만이라 ' + (R.STAMPS_ON ? '발도장' + (passCut ? '' : '·') : '') + (passCut ? '' : '워킹패스 성장') + ' 제외', 'got-hint');
     } else {
       var all = R.missions ? R.missions(now) : [];
       var doneBefore = R.missions ? R.missions(before).filter(function (m) { return m.done; }).length : 0;

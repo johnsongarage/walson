@@ -32,6 +32,12 @@
     { key: 'azit', label: '아지트', href: 'azit.html', icon: 'M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z', line: 'M96,152H160V208H144V160H112V208H96Z', fill: 'M208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z' },
     { key: 'card', label: '워킹패스', href: 'my-card.html', icon: 'M232,56V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z', line: 'M200,112a8,8,0,0,1-8,8H152a8,8,0,0,1,0-16h40A8,8,0,0,1,200,112Zm-8,24H152a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16ZM135.74,166a8,8,0,1,1-15.5,4c-2.63-10.26-13.06-18-24.25-18s-21.61,7.74-24.25,18a8,8,0,1,1-15.5-4,39.84,39.84,0,0,1,17.19-23.34,32,32,0,1,1,45.12,0A39.76,39.76,0,0,1,135.75,166ZM96,136a16,16,0,1,0-16-16A16,16,0,0,0,96,136Z', fill: 'M216,200V56H40V200H216Z' },
   ];
+  // 12/21 가르시아 "산책 별 그날, 아지트만 남기고 날리는 거야" → "워킹패스 날리기": 탭은 [산책] · [아지트] 둘.
+  // [동네]·[워킹패스]는 서랍(site-config.js WalsonDrawer, drawer.html)으로 — 서랍 보기(?drawer=1) 중엔 네 칸 그대로.
+  // 우리 개 정보 고치기는 my-card.html이 서랍 밖에선 '우리 개 정보' 한 칸만 보여 주는 화면이 됨(톱니 판 [우리 개 정보]).
+  var drawerOn = false;
+  try { drawerOn = window.WalsonDrawer ? WalsonDrawer.on() : sessionStorage.getItem('walson_drawer') === '1'; } catch (e) { drawerOn = false; }
+  if (!drawerOn) TABS = TABS.filter(function (t) { return t.key !== 'town' && t.key !== 'card'; });
   // 심플 비교판(12/14, site-config.js WalsonSimple): 탭 셋 — [동네]를 막대에서 뺌(화면은 그대로, [산책] 기록 서랍의 한 줄로 들어감)
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') TABS = TABS.filter(function (t) { return t.key !== 'town'; }); } catch (e) { /* 넷 그대로 */ }
 
