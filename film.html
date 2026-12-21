@@ -30,7 +30,15 @@
   .view button[aria-pressed="true"] { background: #f2c14e; color: #2c2018; }
   .view[hidden] { display: none; }
   .end { flex-wrap: wrap; padding: 0 12px; }
-  .rec { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff6e0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  /* 12/21 가르시아 "화면을 켜 둬야 녹화가 된다고 레이어 씌우고 녹화" — 녹화되는 건 영화 그림판(캔버스)뿐이라 이 막은 영상에 안 찍힘 */
+  .rec { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding: 20px 20px calc(28px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(4,5,20,.15) 40%, rgba(4,5,20,.82)); }
+  .rec .rc { width: 100%; max-width: 360px; padding: 16px 18px; border-radius: 18px; background: rgba(20,22,48,.92); border: 1px solid rgba(255,255,255,.14); color: #fff6e0; text-align: center; }
+  .rec b { display: block; font-size: 17px; font-weight: 800; }
+  .rec p { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: #cfd0ea; word-break: keep-all; }
+  .rec .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .rec .bar i { display: block; height: 100%; width: 0; background: #f2c14e; }
+  .rec small { display: block; margin-top: 8px; font-size: 13px; color: #b8bde6; }
+  .rec button { margin-top: 10px; min-height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: rgba(255,255,255,.12); color: #fff6e0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
   .rec[hidden], .clipsheet[hidden] { display: none; }
   .clipsheet { position: fixed; inset: 0; z-index: 5; background: rgba(4,5,20,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
   .clipsheet video { max-height: 58vh; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; background: #000; }
@@ -53,9 +61,9 @@
 <div class="view" id="view" role="group" aria-label="보는 자리"><button type="button" data-v="room">방에서 보기</button><button type="button" data-v="big">크게 보기</button></div>
 <div class="wrap"><canvas id="cv" width="720" height="1280" aria-label="이 달 산책 영화"></canvas></div>
 <div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 저장·공유</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
-<div class="rec" id="rec" hidden>짤 만드는 중… 화면을 켜 두세요</div>
+<div class="rec" id="rec" hidden><div class="rc"><b>영상 만드는 중</b><p>화면을 켜 둔 채 기다려 주세요<br>다른 앱으로 가면 멈춰요</p><div class="bar"><i id="recbar"></i></div><small id="recleft"></small><button type="button" id="recstop">그만두기</button></div></div>
 <div class="clipsheet" id="clipsheet" hidden><video id="clipv" controls playsinline muted loop></video><p id="clipmsg"></p>
-  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button id="clipx">닫기</button></div>
+  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button class="main" id="clipagain" hidden>다시 만들기</button><button id="clipx">닫기</button></div>
   <button class="clipfull" id="clipfull" hidden></button></div>
 <div class="none" id="none"><img src="icons/soft/film/projector_off.webp?v=2" alt=""><p id="noneMsg"></p><small id="noneSub"></small><a href="index.html">산책하러 가기</a></div>
 <script src="store.js?v=4"></script>
@@ -526,11 +534,12 @@
     var ok = false; try { ok = !!(file && window.WalsonDevice && WalsonDevice.canShare() && WalsonDevice.canShare({ files: [file] }) !== false); } catch (e) { ok = false; }
     sb.hidden = !ok;
     // 12/21 가르시아 "풀버전·요약버전 고르게" → 요약이 기본, 요약을 만든 뒤에만 아래 작은 줄로 전체 영화(장면이 넷 넘을 때만 — 셋 이하면 둘이 거의 같음)
+    var ag = document.getElementById('clipagain'); ag.hidden = clipAgain === null || !!url;
     var fb = document.getElementById('clipfull'), nAll = built && FULL_N;
     fb.hidden = !(url && !clipFullMade && nAll > 3);
     if (!fb.hidden) fb.textContent = '전체 영화로 만들기 · 약 ' + fullSec() + '초';
   }
-  var FULL_N = 0, clipFullMade = false;
+  var FULL_N = 0, clipFullMade = false, clipAgain = null;   // clipAgain — 멈춘 녹화를 다시 만들 때 전체 버전이었는지(null = 없음)
   function fullSec() { var lt = FULL_N * 0.22 + Math.max(0, (S.shape ? S.shape.P.length : 15) - FULL_N) * 0.09 + 0.6; return Math.round(T0.film + FULL_N * T0.per + lt + 4.2); }
   function clipRun(full) {
     var mime = pickMime();
@@ -542,7 +551,9 @@
       try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
       catch (e) { clipSheet('영상을 만들지 못했어요.'); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      var aborted = false;
       rec.onstop = function () {
+        if (aborted) return;
         var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
         clipFile = new File([blob], 'walson-' + YM + '-film' + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
         clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
@@ -550,21 +561,36 @@
       if (!full) Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });   // 전체 영화는 앱에서 보는 빠르기 그대로
       S.frames = idx.map(function (i) { return fr[i]; }); S.ended = false; S.state = 'play';
       document.getElementById('end').classList.remove('on'); document.getElementById('rec').hidden = false;
-      CLIP = { stop: function () {
-        setTimeout(function () {
-          try { rec.stop(); } catch (e) { /* 그대로 */ } stream.getTracks().forEach(function (tr) { tr.stop(); });
-          CLIP = null; Object.assign(T, keep.T); S.frames = keep.frames; document.getElementById('rec').hidden = true;
-          S.t0 = performance.now() - (filmEnd() + 20) * 1000; S.ended = false; if (!raf) raf = requestAnimationFrame(loop);   // 끝 화면으로
-        }, 250);
-      } };
+      var nS = S.frames.length, dur = T.film + nS * T.per + nS * 0.22 + Math.max(0, (S.shape ? S.shape.P.length : 15) - nS) * 0.09 + 0.6 + 4.45;
+      var KA = window.WalsonDevice && WalsonDevice.keepAwake; if (KA) KA.request();   // 녹화하는 동안 화면이 저절로 꺼지지 않게
+      var tick = setInterval(function () {
+        var e = (performance.now() - S.t0) / 1000;
+        document.getElementById('recbar').style.width = Math.min(100, e / dur * 100) + '%';
+        document.getElementById('recleft').textContent = '약 ' + Math.max(1, Math.ceil(dur - e)) + '초 남음';
+      }, 250);
+      function finish() {
+        clearInterval(tick); document.removeEventListener('visibilitychange', onHide); if (KA) KA.release();
+        try { rec.stop(); } catch (e) { /* 그대로 */ } stream.getTracks().forEach(function (tr) { tr.stop(); });
+        CLIP = null; Object.assign(T, keep.T); S.frames = keep.frames; document.getElementById('rec').hidden = true;
+        S.t0 = performance.now() - (filmEnd() + 20) * 1000; S.ended = false; if (!raf) raf = requestAnimationFrame(loop);   // 끝 화면으로
+      }
+      function abort(msg) {   // 녹화를 버림 — 멈춘 장면·건너뛴 장면이 섞인 영상을 보내지 않게
+        aborted = true; finish(); clipAgain = full;
+        clipSheet(msg);
+      }
+      function onHide() { if (document.visibilityState === 'hidden' && CLIP) abort('다른 화면으로 가서 멈췄어요.\n화면을 켜 둔 채 다시 만들어 주세요.'); }
+      document.addEventListener('visibilitychange', onHide);
+      document.getElementById('recstop').onclick = function () { if (CLIP) { aborted = true; finish(); } };
+      CLIP = { stop: function () { setTimeout(finish, 250); } };
       rec.start(200); S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
     });
   }
-  document.getElementById('clip').onclick = function () { if (CAN_CLIP && !CLIP) { clipFullMade = false; clipRun(false); } };   // 이번 달·예고편은 숨김(CAN_CLIP) — 혹시 눌려도 안 만듦
+  document.getElementById('clip').onclick = function () { if (CAN_CLIP && !CLIP) { clipFullMade = false; clipAgain = null; clipRun(false); } };   // 이번 달·예고편은 숨김(CAN_CLIP) — 혹시 눌려도 안 만듦
+  document.getElementById('clipagain').onclick = function () { if (CLIP || clipAgain === null) return; var f = clipAgain; clipAgain = null; document.getElementById('clipsheet').hidden = true; if (f) clipFullMade = false; clipRun(f); };
   document.getElementById('clipfull').onclick = function () {
     if (CLIP) return; document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause();
     try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film_full', how: 'make' }); } catch (e) { /* 그대로 */ }
-    clipRun(true);
+    clipAgain = null; clipRun(true);
   };
   document.getElementById('clipx').onclick = function () { document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause(); };
   document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film', how: 'save' }); } catch (e) { /* 그대로 */ } });

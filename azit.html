@@ -3776,6 +3776,13 @@
     //   저장은 shop-data.js(room 칸). 아지트 관리자 모드만 켠 기기도 열리고, 토큰이 없으면 [저장소에 저장]은 내용 복사
     var shop = /[?&]shop=cafe\b/.test(location.search);
     if (!tok && !(shop && AZ.adminOn && AZ.adminOn())) return null;
+    // 내 방 그대로(12/21 가르시아 "브라우저에 있는 아지트 정보를 그대로 모델하우스로") — 모델하우스 편집이 state·진행도를 바꾸기 전에
+    //   이 기기 내 방(놓인 소품·자리·벽지·바닥·커튼·창밖·창·문·강아지)을 떠 둔다. [＋ 내 방으로 새 방]이 이걸로 새 방(만드는 중 draft)을 만듦
+    var mine = null;
+    if (!shop) try {
+      var ids = AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog) && state.hidden.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
+      mine = { ids: ids, st: JSON.parse(JSON.stringify(state)), kit: KIT_MINE ? JSON.parse(JSON.stringify(KIT_MINE)) : null };
+    } catch (e) { mine = null; }
     window.__walsonHouseEdit = true;
     var sc = document.createElement('script'); sc.src = 'spot-github.js?v=6'; document.head.appendChild(sc);
     var rooms = (shop && window.WalsonCafeShop ? [window.WalsonCafeShop.roomEditable()] : AZ.SHOWROOMS).map(function (r) {
@@ -3829,8 +3836,28 @@
         '// 이 파일이 없거나 깨졌으면 azit-room.js 안의 기본 배치를 쓴다.\n' +
         'window.WALSON_SHOWROOMS = [\n' + rooms.map(function (r) { var o = JSON.parse(JSON.stringify(r)); if (!o.draft) delete o.draft; if (!o.wall) delete o.wall; if (!o.curtain) delete o.curtain; if (!o.sky) delete o.sky; return '  ' + JSON.stringify(o); }).join(',\n') + '\n];\n';
     }
+    function fromMine(base) {   // 떠 둔 내 방 → 새 방 하나(자리 적는 법은 sync와 같게)
+      if (!mine) return null;
+      var st = mine.st, pos = {}, r = JSON.parse(JSON.stringify(base));
+      mine.ids.forEach(function (id) {
+        var it = AZ.byId(AZ.ITEMS, id); if (!it) return;   // 모델하우스 전용 소품(house_*)도 그대로 — 모델하우스니까
+        var p = st.pos && st.pos[id];
+        if (it.corner || (p && p.corner)) pos[id] = { corner: 1 };
+        else if (p && p.wall) pos[id] = { wall: p.wall, u: r1(p.u), h: r1(p.h) };
+        else if (p && p.shelf != null) pos[id] = { shelf: p.shelf };
+        else if (p && isFinite(p.i)) pos[id] = { i: r1(p.i), j: r1(p.j) };
+        else pos[id] = it.wall ? { wall: it.wall, u: it.u, h: it.h } : it.sh != null ? { shelf: it.sh } : { i: it.i, j: it.j };
+      });
+      r.pos = pos; r.dog = st.dog || r.dog; r.theme = st.theme || r.theme; r.acc = st.acc || ''; r.turn = JSON.parse(JSON.stringify(st.turn || {}));
+      r.floor = st.floor ? JSON.parse(JSON.stringify(st.floor)) : null; r.wall = st.wall ? JSON.parse(JSON.stringify(st.wall)) : null;
+      r.curtain = st.curtain || ''; r.sky = st.sky || ''; r.pose = { seat: '', flip: false };
+      r.kit = mine.kit ? { slot: mine.kit.slot, ext: { r: mine.kit.ext.r | 0, l: mine.kit.ext.l | 0 } } : null;
+      if (r.kit && mine.kit.garden) r.kit.garden = mine.kit.garden;
+      r.id = 'room' + Date.now().toString(36).slice(-5); r.draft = 1;
+      return r;
+    }
     load(k);
-    return { rooms: rooms, load: load, sync: sync, fileText: fileText, k: function () { return k; }, orig: orig, shop: shop, tok: !!tok,
+    return { rooms: rooms, load: load, sync: sync, fileText: fileText, k: function () { return k; }, orig: orig, shop: shop, tok: !!tok, fromMine: fromMine, hasMine: !!mine,
       dirty: function (v) { if (v != null) dirty = v; return dirty; } };
   })();
   if (HE) save = function () {
@@ -12316,9 +12343,10 @@
       '.he-bar button.main{background:var(--accent);color:var(--panel);border-color:var(--accent)}.he-bar small{color:var(--ink-soft);display:block;margin-top:4px;line-height:1.5}';
     document.head.appendChild(st);
     bar.innerHTML = '<b>관리자 · 모델하우스 편집</b>' +
-      '<div class="row"><select id="he-room"></select><button type="button" id="he-new">＋ 새 방</button><button type="button" id="he-del">이 방 지우기</button></div>' +
+      '<div class="row"><select id="he-room"></select><button type="button" id="he-new">＋ 새 방</button><button type="button" id="he-mine">＋ 내 방으로 새 방</button><button type="button" id="he-del">이 방 지우기</button></div>' +
       '<div class="row"><input id="he-name" maxlength="30" placeholder="방 이름"><select id="he-level"></select></div>' +
       '<div class="row"><input id="he-line" maxlength="40" placeholder="한 줄 설명 (예: 산책 30번이면 이렇게 돼요)"></div>' +
+      '<div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="he-draft" style="flex:none;width:20px;height:20px"> 만드는 중 — 운영자만 보기</label></div>' +
       '<div class="row"><select id="he-dog" aria-label="강아지"></select><select id="he-acc" aria-label="머리 장식"></select></div>' +
       '<div class="row"><select id="he-theme" aria-label="벽지"></select><select id="he-pose" aria-label="시작 포즈"></select></div>' +
       '<div class="row"><button type="button" id="he-spot">강아지 자리 정하기</button><small id="he-spot-t" style="margin:0;flex:1"></small></div>' +
@@ -12361,7 +12389,7 @@
       var h = r.dogs && r.dogs.host; $('he-spot-t').textContent = h ? '지금 자리 ' + h[0] + ', ' + h[1] : '';
     }
     function fillFields() {
-      var r = R[HE.k()]; $('he-name').value = r.name; $('he-line').value = r.line || ''; lv.value = r.level;
+      var r = R[HE.k()]; $('he-name').value = r.name; $('he-line').value = r.line || ''; lv.value = r.level; $('he-draft').checked = !!r.draft;
       dsel.value = state.dog; asel.value = state.acc || ''; tsel.value = state.theme; fillPose();
     }
     dsel.addEventListener('change', function () { state.dog = this.value; save(); refreshModel(); ui(); });
@@ -12390,6 +12418,16 @@
       var c = JSON.parse(JSON.stringify(R[HE.k()]));
       c.id = 'room' + Date.now().toString(36).slice(-5); c.name = c.name + ' (복사)';
       R.push(c); HE.load(R.length - 1); save(); show(); status('지금 방을 복사해 새 방을 만들었어요. 꾸미고 저장소에 저장하세요.');
+    });
+    $('he-draft').addEventListener('change', function () { R[HE.k()].draft = this.checked ? 1 : 0; save(); fillRooms(); });   // 12/21 — 체크를 풀고 저장하면 모두의 [집 구경]에
+    $('he-mine').hidden = !HE.hasMine;
+    $('he-mine').addEventListener('click', function () {   // 12/21 — 이 기기 내 방을 그대로 새 모델하우스로(만드는 중 — 운영자만 보임)
+      HE.sync();
+      var c = HE.fromMine(R[HE.k()]); if (!c) { status('내 방을 읽지 못했어요.'); return; }
+      var nm = (profile && profile.name) ? String(profile.name).slice(0, 10) : '우리 개';
+      c.name = nm + '네 아지트'; c.line = '';
+      R.push(c); HE.load(R.length - 1); kitUse(c.kit || null); save(); show();
+      status('내 방을 그대로 새 방으로 불러왔어요(만드는 중 — 운영자만 보여요). 이름을 고치고 저장소에 저장하세요.');
     });
     $('he-del').addEventListener('click', function () {
       if (R.length <= 1) { status('방이 하나뿐이라 지울 수 없어요.'); return; }
