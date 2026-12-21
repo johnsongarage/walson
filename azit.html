@@ -577,6 +577,7 @@
   .itemcard .ic-pic canvas { display: block; image-rendering: pixelated; }
   .itemcard .ic-info { flex: 1; min-width: 0; }
   .itemcard .ic-name { font-weight: 800; font-size: 20px; line-height: 1.25; margin: 4px 0 6px; }
+  .itemcard .ic-tag { display: inline-block; vertical-align: 3px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #b8433a; color: #fff; font-size: 12px; font-weight: 700; }   /* 시즌 한정(12/21) */
   .itemcard .ic-line { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
   /* 11/26 가르시아 "닫기는 엑스로" — 창 오른쪽 위 X */
   .itemcard .ic-close { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center;
@@ -1292,7 +1293,7 @@
 <script src="soft-small-data.js?v=1"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=115"></script>
+<script src="azit-room.js?v=116"></script>
 <script src="walk-gift.js?v=21"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -7743,6 +7744,7 @@
     if (!it) return;
     $('tip').hidden = true; clearTimeout(tipTimer);
     var h = AZ.howText(it.need, prog), r = REACT[it.id] || REACT[it.spr] || ['look', '킁킁'];
+    if (it.need && it.need.until && AZ.hasItem(it, prog)) h.mine = '나도 있어요';   // 시즌 소품 — 마감 뒤에도 받아 둔 사람은 내 것
     // 그림 — 점이 번지지 않게 정수배로 키움(칸 100점 안), 화면 배율만큼 또렷하게
     var img = s.src || s.img, iw = img.width || img.naturalWidth || 1, ih = img.height || img.naturalHeight || 1;   // src = 그린 점 그림(img는 테두리·누르는 곳 모양)
     var sc = Math.max(1, Math.floor(Math.min(100 / iw, 100 / ih))); if (iw * sc > 100 || ih * sc > 100) sc = Math.min(100 / iw, 100 / ih);
@@ -7768,6 +7770,8 @@
       hq.src = hqSrc;
     }
     $('ic-name').textContent = it.name;
+    // 12/21 가르시아 "그대로 두고 크리스마스 한정 표시" — 시즌 소품(need.until)은 마감 뒤에도 가진 사람 방에 남고, 이름 옆에 '2026 크리스마스 한정'
+    if (it.need && it.need.until) $('ic-name').appendChild(el('span', 'ic-tag', (+it.need.until.slice(0, 4) - 1) + ' 크리스마스 한정'));
     // 11/26 가르시아 "아이템 누르면 텍스트가 너무 많네" — 표(얻는 법·배치·반응·놀이)와 아래 안내를 빼고 한 줄만:
     // 내 것이면 우리 개가 어떻게 노는지, 아직 없으면 얻는 법(얼마나 남았는지). 옮기기·던지기는 버튼이 알려 준다
     var how = h.how === '처음부터 있어요' ? '처음부터 가지고 있어요' : h.how;
