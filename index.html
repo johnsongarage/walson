@@ -190,6 +190,13 @@
   .td-say { font-size: 15px; display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }   /* 12/09 별 문장은 자르지 않음 */
   .panel.mo { padding: 0; overflow: hidden; }
   .panel.mo .skyhome { margin: 0; }
+  /* 12/21 산책 영화 개봉 띠(DECISIONS 12/21 ② — 다음 달 첫 방문에 "○월 영화가 나왔어요" 한 번, 누르거나 닫으면 그 달은 끝) */
+  .filmrel { position: fixed; z-index: 40; left: 16px; right: 16px; top: calc(126px + env(safe-area-inset-top)); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 10px;
+    border-radius: 18px; background: rgba(20, 25, 66, .92); box-shadow: 0 6px 20px rgba(10, 12, 40, .28); color: #fff6e0; text-decoration: none; font-size: 15px; font-weight: 800; }
+  .filmrel[hidden] { display: none; }
+  .filmrel i { flex: none; width: 40px; height: 40px; background: url(icons/soft/film/projector_on.webp?v=2) center / contain no-repeat; }
+  .filmrel span { flex: 1; min-width: 0; } .filmrel small { display: block; font-size: 13px; font-weight: 600; color: #b8bde6; }
+  .filmrel b { flex: none; color: #f2c14e; } .filmrel button { flex: none; width: 36px; height: 36px; border: 0; background: transparent; color: #b8bde6; font-size: 18px; cursor: pointer; }
   .panel.mo .sh-main { border-radius: 0; border: 0; }
   .panel.mo .sh-tx b { font-size: 18px; font-weight: 800; }
   .panel.mo .sh-tx small { font-weight: 600; }
@@ -571,7 +578,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
 <script src="showrooms-data.js?v=13"></script>
-<script src="azit-room.js?v=111"></script>
+<script src="azit-room.js?v=114"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -579,7 +586,7 @@
 <script src="dog-constellation.js?v=17"></script>
 <script src="walk-stars.js?v=48"></script>
 <script src="receipt-info.js?v=1"></script>
-<script src="star-memory.js?v=11"></script>
+<script src="star-memory.js?v=12"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=6"></script>
 <script src="star-card.js?v=12"></script>
@@ -1316,5 +1323,26 @@ window.addEventListener('load', function () {
 <script src="paw-stars.js?v=2"></script>
 <script src="ear-greet.js?v=1"></script>
 <script src="walk-sky-home.js?v=105"></script>
+<a class="filmrel" id="film-rel" href="film.html" hidden><i aria-hidden="true"></i><span id="film-rel-t"></span><b>보기 ›</b><button type="button" id="film-rel-x" aria-label="닫기">✕</button></a>
+<script>
+// 12/21 산책 영화 개봉 띠 — 지난달 별자리를 완성했으면 이번 달 처음 들어올 때 "○월 영화가 나왔어요 ›"(누르거나 ✕면 그 달은 다시 안 띄움 · walson_film_seen)
+//   영화는 film.html(release=1 → 끝 화면에 [짤로 저장·공유]). 샘플을 켠 동안은 안 띄움
+(function () {
+  try {
+    var S = window.WalsonStars, el = document.getElementById('film-rel'); if (!S || !el) return;
+    if (window.WalsonStore && WalsonStore.sampleOn && WalsonStore.sampleOn()) return;
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), py = m ? y : y - 1, pm = m ? m : 12;
+    var ym = py + '-' + ('0' + pm).slice(-2), KEY = 'walson_film_seen';
+    if (localStorage.getItem(KEY) === ym) return;
+    var mo = S.month(null, ym); if (!mo || !mo.full) return;
+    var name = ((S.dogName && S.dogName()) || '우리 개').replace(/[<>&]/g, ''), c = name.charCodeAt(name.length - 1);
+    name += c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '과' : '와';
+    document.getElementById('film-rel-t').innerHTML = pm + '월 영화가 나왔어요<small>' + name + ' 걸은 ' + pm + '월 한 달 · 끝까지 보면 짤로 보낼 수 있어요</small>';
+    el.href = 'film.html?ym=' + ym + '&release=1'; el.hidden = false;
+    var seen = function () { try { localStorage.setItem(KEY, ym); } catch (e) { /* 그대로 */ } };
+    el.addEventListener('click', function (e) { seen(); if (e.target && e.target.id === 'film-rel-x') { e.preventDefault(); el.hidden = true; } });
+  } catch (e) { /* 띠 없이 */ }
+})();
+</script>
 </body>
 </html>

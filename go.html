@@ -240,7 +240,7 @@
 <script src="install.js?v=5"></script>
 <script src="track.js?v=19"></script>
 <script src="walk-photos.js?v=2"></script>
-<script src="end-fx.js?v=1"></script>
+<script src="end-fx.js?v=2"></script>
 <script src="walk-return.js?v=1"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
@@ -249,7 +249,7 @@
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="walk-screen.js?v=8"></script>
-<script src="walk-lines.js?v=15"></script>
+<script src="walk-lines.js?v=16"></script>
 <style>
   /* 12/21 흐린 자리 안내 판(locTip) — 핀 줄 위, 화면을 덮지 않음 */
   .loc-tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabbar-h, 0px) + 205px); z-index: 60; max-width: 420px; margin: 0 auto;
@@ -259,6 +259,10 @@
   .loc-tip .lt-b { display: flex; gap: 8px; }
   .loc-tip .lt-go { flex: 1; text-align: center; padding: 11px 0; border-radius: 999px; background: #f2b52f; color: #2c2018; font-weight: 800; text-decoration: none; }
   .loc-tip .lt-x { flex: 1; padding: 11px 0; border-radius: 999px; border: 1.5px solid #3a2a1c; background: transparent; color: #3a2a1c; font: inherit; font-weight: 700; }
+  /* 12/21 가르시아 "소변 핀을 꽂으면 나오는 전봇대 그림이 '소변 자리를 남겼어요' 알림과 겹쳐" — 알림은 화면 위(머리 줄 아래)에 떠서 가운데 그림을 가리지 않게 */
+  /* 같은 날 "작은 폰에서 알림이 산책 중 글자를 가려" — 머리 줄의 [산책 중]과 메뉴 단추 사이 빈자리에 띄움(아래 시계·이름 줄을 덮지 않게) */
+  #walk-notice { position: fixed; z-index: 45; left: 112px; right: 66px; top: calc(env(safe-area-inset-top, 0px) + 20px); min-height: 44px; max-width: 360px; margin: 0 auto;
+    padding: 7px 12px; gap: 7px; justify-content: center; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
 </style>
 </head>
 <body>
@@ -573,7 +577,7 @@
     WalsonStore.clearActiveWalk();
     var w0 = walks[walks.length - 1], pinN = (w0.poopMarks || []).length + (w0.peeMarks || []).length + (w0.friendMarks || []).length + ((active && active.pinN) || 0);   // 12/15 남긴 핀 수만(자리는 안 보냄)
     window.WalsonTrack && WalsonTrack.send('walk_complete', { mode: 'time', min_bucket: WalsonTrack.minBucket(minutes), eligible: 0, pins: Math.min(pinN, 20) });
-    (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 12/04 밤 별가루 → 빛이 떠오르며 하늘로(end-fx.js)
+    (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 짧게 남색으로 가라앉아 넘어감(end-fx.js — 12/21 하늘로 오르는 건 기록 뒤 한 번만)
   }
 
   // 끝내기는 두 번(walk-screen.js) — 첫 번째는 4초 동안 "한 번 더 누르면 끝나요"만
@@ -718,7 +722,7 @@
         if (poopSrc) { var im = new Image(); im.onerror = function () { poopSrc = null; }; im.src = poopSrc; }
       }
       if (window.WalsonAzit) { pickSrc(); return; }
-      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=111'; sc.onload = pickSrc; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=114'; sc.onload = pickSrc; document.head.appendChild(sc);
     }
     function poopPop() {
       if (!poopSrc) return;
@@ -742,9 +746,9 @@
       if (!text || !walking()) return;
       (active.notes = active.notes || []).push({ t: Date.now(), text: text });
       saveActive();
-      showPinNotice('한 줄을 남겼어요 · 산책 마치고 고칠 수 있어요', 'info');
+      showPinNotice('한 줄을 남겼어요 · 나중에 고쳐요', 'info');
     });
-    var SAID = { poop: '응가 자리를 남겼어요 · 산책 마치고 고칠 수 있어요', pee: '소변 자리를 남겼어요', pin: '핀을 남겼어요' };
+    var SAID = { poop: '응가 자리를 남겼어요 · 나중에 고쳐요', pee: '소변 자리를 남겼어요', pin: '핀을 남겼어요' };
     pick.addEventListener('click', function (e) {
       if (!fix) return;
       var kb = e.target.closest('[data-pk]');
@@ -776,7 +780,7 @@
         if (k === 'friend') return;   // 알림 띠는 QR 찍기 결과가 쓴다
         var said = k === 'pin' && kind && window.WalsonPinKinds ? WalsonPinKinds.of(kind).label + ' 핀을 남겼어요' : SAID[k];
         if (got.weak && locTip(false)) return;   // 처음 두 번은 판으로 켜는 법을, 그 뒤엔 알림 끝 한마디만
-        showPinNotice(said + (got.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
+        showPinNotice(said + (got.weak ? ' · 대략 자리예요' : ''), 'info');
       });
     }
     $('pin-pick-x').addEventListener('click', close);
