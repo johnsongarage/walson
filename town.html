@@ -45,7 +45,7 @@
 <script src="pixel-map.js?v=3"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
-<script src="infra-pins.js?v=30"></script>
+<script src="infra-pins.js?v=31"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="map-deco.js?v=2"></script>
@@ -603,6 +603,7 @@
   var mapNight = document.documentElement.getAttribute('data-palette') === 'black';   // 지금 벡터 지도가 밤 색인지
   // 지도에 더 보기(12/10 가르시아 "급할 때는 빼 · 숨겨") — 화장실·병원은 기본 꺼짐, 켜면 이 휴대폰에 기억(walson_town_more). 서랍 보기에선 예전 칩대로
   var MORE_KEY = 'walson_town_more', MORE = {};
+  var kungOn = true;   // 12/21 킁킁명소 칩 — 저장 안 함(열 때마다 켜짐)
   try { MORE = JSON.parse(localStorage.getItem(MORE_KEY) || '{}') || {}; } catch (e) { MORE = {}; }
   var MINE_ON = !(window.WalsonDrawer && WalsonDrawer.on());
   if (window.WalsonQuickSet) WalsonQuickSet.attach(document.getElementById('set-btn'), {
@@ -661,6 +662,7 @@
   var DRAWER = !!(window.WalsonDrawer && WalsonDrawer.on());
   if (!DRAWER) document.body.classList.add('town-mine');
   var shops = DRAWER && InfraPins.category('spot') ? InfraPins.all().filter(function (p) { return InfraPins.isCompanionShop(p); }) : [];
+  var KUNG = InfraPins.category('kung') ? InfraPins.all().filter(function (p) { return p.cat === 'kung'; }) : [];   // 12/21 킁킁명소
   var shopUi = {};      // 가게 id → { pin, walkEl, regEl } — 칸을 끈 것은 null
   var shopPins = {};    // 지도에 올린 가게 id → pin(마커 Lv 배지를 다시 그릴 때)
   // 목록 시트 '지금 화면'에 올릴 것 — 지도에 올린 마커마다 { kind, key(레이어), marker, ... }. 그림 강아지는 누를 수 없어서 뺀다
@@ -1096,6 +1098,7 @@
       if (!DRAWER) {
         if (DAY) show = false;
         else if (key === 'mine') show = show && !filter.isOff('marks');
+        else if (key === 'kung') show = kungOn;   // 12/21 킁킁명소 — 확대 단계 없이 전국에서(운영자가 고른 곳만이라 적음)
         else if (key !== 'marks' && !MORE[key]) show = false;
       }
       if (show && !map.hasLayer(layers[key])) map.addLayer(layers[key]);
@@ -1200,6 +1203,15 @@
   });
   // 남긴 자리는 '갈 곳'에 넣지 않고 위 줄에 따로 한 칩(12/08 — 우리 개 기록이라 바로 켜고 끄게)
   if (counts.marks && lay.byKey.marks) chipsEl.appendChild(layerChip(lay.byKey.marks));
+  if (!DRAWER && counts.kung) {   // 12/21 킁킁명소 — 운영자가 고른 '가 볼 만한 곳', 처음부터 켜짐(이 화면에서만 끔)
+    var kchip = document.createElement('button');
+    kchip.type = 'button'; kchip.className = 'chip';
+    kchip.innerHTML = '<span class="dot" style="background:' + InfraPins.category('kung').color + '">' + InfraPins.iconSvg('kung', 11) + '</span>';
+    kchip.appendChild(span('', '킁킁명소'));
+    kchip.addEventListener('click', function () { map.closePopup(); kungOn = !kungOn; sync(); });
+    painters.push(function () { kchip.setAttribute('aria-pressed', kungOn ? 'true' : 'false'); return true; });
+    chipsEl.appendChild(kchip);
+  }
   if (!DRAWER && parkLayer.getLayers().length) {   // 들른 공원(12/10) — 이 화면에서만 켜고 끔
     var pchip = document.createElement('button');
     pchip.type = 'button'; pchip.className = 'chip';
@@ -1927,13 +1939,24 @@
   }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
-    [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['walk', '지난 산책']].filter(function (t) { return t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length; }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
+    [['mark', '남긴 자리'], ['memo', '메모'], ['kung', '킁킁명소'], ['park', '공원'], ['walk', '지난 산책']].filter(function (t) { return t[0] === 'kung' ? KUNG.length > 0 : (t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length); }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
       var b = mk('button', '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', MT === t[0] ? 'true' : 'false');
       b.addEventListener('click', function () { MT = t[0]; lsBody.scrollTop = 0; renderSheet(); });
       tabs.appendChild(b);
     });
     lsTools.appendChild(tabs);
     var none = function (t) { lsList.appendChild(mk('li', 'mine-none', t)); };
+    if (MT === 'kung') {   // 12/21 킁킁명소 — 가까운 순(내 위치 → 없으면 지금 지도 가운데), 거리만 이 화면에서 셈
+      var c0 = map.getCenter(), bs = basis() || { lat: c0.lat, lng: c0.lng, kind: 'map' };
+      KUNG.map(function (p) { return { p: p, d: ShopVisits.distanceM([bs.lat, bs.lng], [p.lat, p.lng]) }; })
+        .sort(function (a, b) { return a.d - b.d; }).slice(0, 60).forEach(function (o) {
+          var p = o.p, sub = (bs.kind === 'me' ? '내 위치에서 ' : '지도 가운데서 ') + ShopVisits.distText(o.d) + (p.note ? ' · ' + p.note : '');
+          mineRow('<i style="background:' + InfraPins.category('kung').color + '"></i>', p.name || '킁킁명소', sub, '지도', function () {
+            kungOn = true; sync(); flyTo([p.lat, p.lng], spotMarkers[p.id]);
+          });
+        });
+      return;
+    }
     if (MT === 'mark') {
       if (!MINE.marks.length) return none('지난 30일 동안 남긴 자리가 없어요');
       MINE.marks.slice(0, 60).forEach(function (m) {
