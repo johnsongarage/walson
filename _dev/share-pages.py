@@ -54,11 +54,11 @@ page('s/dog', '우리 강아지 좀 보세요 — 왈슨', '산책할 때마다 
      'og/walson-og-azit.png', 'show.html?from=share-dog')   # 12/17 우리 개 자랑 링크(dog-show.js) — #번호는 그대로 넘김
 page('s/cafe', '멍카페 — 왈슨', '우리 강아지가 바리스타! 30초 동안 몰려드는 손님 주문을 받아요.',
      'og/walson-og-cafe.jpg', 'cafe/?from=share-cafe')
-GRR_V = {'pom': 2, 'chihuahua': 2}   # 다시 찍은 견종 판(12/21 포메를 오른쪽으로 — og.html FIT)
+GRR_V = 3   # 다시 찍은 판 — 12/21 포메·치와와 오른쪽으로(og.html FIT) → 같은 날 문구 '이런 표정 짓죠?'로 모두
 dogs = sorted(f[:-4] for f in os.listdir('og/grr') if f.endswith('.png'))
 for d in dogs:
-    page('s/grr/' + d, '산책 안 가면 애가 이렇게 돼요 — 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.',
-         f'og/grr/{d}.png', '?from=share-grr', GRR_V.get(d))
+    page('s/grr/' + d, '산책 안 가면 이런 표정 짓죠? — 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.',
+         f'og/grr/{d}.png', '?from=share-grr', GRR_V)
 for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
     page('s/star/' + d, '산책 한 번에 별이 하나씩 — 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.',
          f'og/star/{d}.jpg', '?from=share-star')
@@ -66,7 +66,7 @@ for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
 # 고르는 화면은 promo.html(그 목록 PROMO와 같이 고친다).
 PROMO = [
   ('full', '산책만 했는데 풀옵션이 됐다 · 왈슨', '빈 방에서 풀옵션까지, 산책으로 키우는 우리 개 아지트. 밤하늘엔 우리 개 별자리도 떠요.', 'og/walson-og-azit.png'),
-  ('grr', '산책 안 가면 애가 이렇게 돼요 · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og.png'),
+  ('grr', '산책 안 가면 이런 표정 짓죠? · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og.png', 9),
   ('bark', '산책 가자고 짖는 중이에요 · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og-bark.png', 2),   # 12/21 포메를 작게 — 2
   ('star', '산책 한 번에 별이 하나씩 · 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.', 'og/walson-og-hyodo.png'),
 ]
