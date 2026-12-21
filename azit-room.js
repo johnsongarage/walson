@@ -824,9 +824,10 @@
   // 관리자 편집(azit.html?house=edit)이 그 파일을 저장소에 다시 쓴다. 파일이 없거나 방 모양이 이상하면 위 기본 배치를 그대로 쓴다.
   // 만드는 중인 집(draft)은 운영자만 — 모델하우스 편집(?house=edit)·아지트 관리자 모드. 다른 사람의 [집 구경]엔 안 보임
   var draftOk = adminOn() || /[?&]house=edit\b/.test(location.search);
-  var ROOM_FIRST = 'garden';   // 첫 모델하우스(12/10 정원 있는 집 — 공개)
+  var ROOM_FIRST = 'roomaf39g';   // 첫 모델하우스 — 12/21 가르시아 "크리스마스 맞이방을 첫번째로, 두번째를 큰방(마당 있는 멍하우스)으로 당분간"(12/10~ 정원 있는 집)
   // 12/16 가르시아 집 구경 순서 — 마당 있는 멍하우스 · 살림왕 집사네 · 발 디딜 틈 없는 방 · 밤마실 멍라운지(모르는 집은 그 뒤). 뺀 두 집은 예전 편집 화면이 파일에 다시 써도 안 보이게
-  var ROOM_ORDER = ['garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'];
+  // 12/21 크리스마스 맞이방 첫째 · 마당 있는 멍하우스 둘째(당분간) — 둘 다 공개(만드는 중 표시를 파일에 다시 써도 보이게 ROOM_OPEN)
+  var ROOM_ORDER = ['roomaf39g', 'garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'], ROOM_OPEN = ['garden'];
   function roomRank(r) { var k = ROOM_ORDER.indexOf(r.id); return k < 0 ? ROOM_ORDER.length : k; }
   // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
   function cleanKit(k) {
@@ -847,11 +848,11 @@
   }
   (function useData(list) {
     if (!Array.isArray(list) || !list.length) return;
-    var ok = list.map(cleanRoom).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
+    var ok = list.map(cleanRoom).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST || ROOM_OPEN.indexOf(r.id) >= 0); });
     // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
     ok = ok.filter(function (r) { return ROOM_GONE.indexOf(r.id) < 0; });
     ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST) || roomRank(a) - roomRank(b); });
-    ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
+    ok.forEach(function (r) { if (r.id === ROOM_FIRST || ROOM_OPEN.indexOf(r.id) >= 0) r.draft = 0; });
     if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방 한 채를 모양대로 다듬음 — showrooms-data.js와 방 구경 링크(12/17, 남이 만든 글자라 같은 규칙으로 꼼꼼히)가 같이 씀
@@ -890,7 +891,8 @@
   // 샘플을 끄면 원래대로(sample-data.js가 petwalk_azit을 보관했다 되돌린다). sample: true = 이 상태가 샘플용이라는 표시
   var SAMPLE_V = 8;   // 샘플 방 모양 번호 — 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
   function sampleState() {
-    var room = byId(SHOWROOMS, 'pink') || SHOWROOMS[0];   // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
+    var room = byId(SHOWROOMS, 'pink') || byId(SHOWROOMS, 'garden') || SHOWROOMS[0];   // 12/21 첫째가 크리스마스 맞이방이 되어도 샘플 방은 예전 그대로(정원 있는 집)
+      // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
     var all = ITEMS.map(function (it) { return it.id; }).concat(ACCS.map(function (a) { return a.id; }));
     return { sample: true, sampleV: SAMPLE_V, dog: 'chihuahua', dogAuto: false, dogPhoto: false, photoDog: null, theme: 'lilac', acc: 'crown',
       hidden: ITEMS.filter(function (it) { return !room.pos[it.id] && !it.base; }).map(function (it) { return it.id; }),
