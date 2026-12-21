@@ -93,7 +93,24 @@ def soften(im):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 
 
+# 바닥 그림자 판(옅은 회갈색, 바깥과 이어진 것)을 통째로 지움 — 방이 그림자를 따로 그림(12/21 책장 밑 회색 판)
+SHADOW_OFF = {'cozy_bookshelf'}
+def shadow_off(im):
+    from scipy import ndimage as ndi
+    a = np.array(im.convert('RGBA')); f = a[..., :3].astype(np.int16)
+    mn = f.min(2); sat = f.max(2) - mn
+    gray = (mn > 165) & (sat < 45) & (a[..., 3] > 0)
+    lab, n = ndi.label(gray)
+    out = ndi.binary_dilation(a[..., 3] < 128, iterations=2)
+    m = np.isin(lab, list(set(np.unique(lab[out & gray]).tolist()) - {0}))
+    m = ndi.binary_dilation(m, iterations=1) & (mn > 140)    # 가장자리 한 줄까지
+    a[..., 3] = np.where(m, 0, a[..., 3])
+    out = Image.fromarray(a, 'RGBA')
+    return out.crop(out.getbbox())
+
+
 def save(im, name, pw):
+    if name in SHADOW_OFF: im = shadow_off(im)
     if name in SOFTEN: im = soften(im)
     im.save(os.path.join(NEW, name + '.webp'), quality=90, method=6)
     p = im.resize((pw, max(1, round(im.height * pw / im.width))), Image.LANCZOS)
