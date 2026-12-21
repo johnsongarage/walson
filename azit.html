@@ -7683,7 +7683,7 @@
       else if (s.id === 'park_lamp') toggleParkLamp();
       else if (s.id === 'neon_chihuahua' && pic(NEON_OFF)) toggleNeon();
       else if (VAC_IDS.indexOf(s.id) >= 0) vacToggle(s.id);   // 12/14 청소기·로봇 청소기 — 톡 = 켜고 끄기
-      else if (s.id === 'projector' && view === -1) { goPlay(s); setTimeout(function () { location.href = 'film.html'; }, 900); }   // 12/21 별빛 프로젝터 — 우리 개가 가서 본 뒤 이 달 산책 영화
+      else if (s.id === 'projector' && view === -1) { goPlay(s); setTimeout(filmGo, 900); }   // 12/21 별빛 프로젝터 — 우리 개가 가서 본 뒤 이 달 산책 영화
       else if (ART[s.id]) { goPlay(s); setTimeout(function () { artView(s); }, 700); }   // 12/16 명화 — 우리 개가 가서 올려다본 뒤 감상 카드
       else if (s.id === 'chew') goPlay(s);   // 12/14 개껌 — 톡 = 엎드려 씹기(던지기는 끌어서)
       else if (canThrow(s.id)) throwTo(s.id, carryTarget());   // 공·장난감 — 아무 데나 던져 준다
@@ -7694,7 +7694,7 @@
     if (s.id === 'lamp' && !editMode) { toggleLamp(); return; }
     if (s.id === 'park_lamp' && !editMode) { toggleParkLamp(); return; }
     if (VAC_IDS.indexOf(s.id) >= 0 && !editMode) { vacToggle(s.id); return; }
-    if (s.id === 'projector' && !editMode && view === -1) { hideCard(); goPlay(s); setTimeout(function () { location.href = 'film.html'; }, 900); return; }   // 12/21 별빛 프로젝터 — 내 방에서 톡 = 영화
+    if (s.id === 'projector' && !editMode && view === -1) { hideCard(); goPlay(s); setTimeout(filmGo, 900); return; }   // 12/21 별빛 프로젝터 — 내 방에서 톡 = 영화
     if (ART[s.id] && !editMode && view !== -1) { hideCard(); artView(s); return; }   // 12/16 명화 — 남의 집에서도 감상 카드 + 얻는 길   // 12/14 청소기 — 모델하우스·친구 방에서도 톡 = 켜고 끄기
     if (s.id === 'neon_chihuahua' && !editMode && pic(NEON_OFF)) { toggleNeon(); return; }   // 조명은 톡 = 켜고 끄기(꾸미기 중엔 도구 줄)
     if (editMode) { showTip(s); return; }   // 꾸미기 — 우리 개는 외출 중이라 늘 도구 줄(옮기기·방향·색·빼기·정보)
@@ -11400,6 +11400,19 @@
       kick();
     }
     return c;
+  }
+  // 12/21 별빛 프로젝터 → 산책 영화(film.html) — 가르시아 "아지트에서 영상을 보는 각도라야 현장감" → 지금 내 방을 한 장(roomShot 배율 3, jpeg)
+  //   + 왼쪽 벽 자리(두 벽 모서리 바닥·왼쪽 벽 바닥 기울기)·프로젝터·우리 개 자리(방 사진 점)를 sessionStorage에 두고 감 — film.html [방에서 보기]가 그 벽에 틂.
+  //   이 휴대폰 안에서만(서버로 안 감). 못 담으면 film.html이 빈 방 그림으로
+  function filmGo() {
+    try {
+      var z = 3, c = roomShot(z), q = function (b) { return b ? { x: Math.round((b.x - 0) * z), y: Math.round((b.y - RY0) * z), w: Math.round(b.w * z), h: Math.round(b.h * z), mir: !!b.mir } : null; };
+      var pj = null; (sprites || []).forEach(function (sp) { if (sp && sp.id === 'projector') pj = sp; });
+      var dg = ctlDog && ctlDog(); dg = dg && dg.box;
+      sessionStorage.setItem('walson_film_room', c.toDataURL('image/jpeg', 0.82));
+      sessionStorage.setItem('walson_film_geo', JSON.stringify({ w: c.width, h: c.height, z: z, cx: Math.round(CX * z), cy: Math.round((CY - RY0) * z), sl: SL, pj: q(pj), dog: q(dg) }));
+    } catch (e) { try { sessionStorage.removeItem('walson_film_room'); sessionStorage.removeItem('walson_film_geo'); } catch (e2) { /* 그대로 */ } }
+    location.href = 'film.html';
   }
   function shotCard(room) {
     var S = 4 / 3, W = 1440, H = 1800, c = document.createElement('canvas'); c.width = W; c.height = H;
