@@ -18,7 +18,7 @@
       lines: ['있잖아, 오늘 전봇대마다 동네 소식이 빼곡했어~!', '오늘 냄새 지도를 새로 그렸다구~! 옆 동네 친구가 다녀간 것까지 알아냈어!', '코가 쉴 틈이 없었어~! 오늘 읽을 게 너무 많았다구!'] },
     { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 오는 날 냄새는 완전히 다른 세상이야~!', '젖은 풀 냄새 맡아 봤어? 최고였어~!', '빗소리 들으면서 걷는 거 은근 좋더라~!'] },
     { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['뽀득뽀득! 눈 밟는 소리는 매번 처음 듣는 것 같아~!', '눈 위에 내 발자국 봤어? 도장 쾅쾅 찍었어~!', '코끝은 차가운데 이상하게 신나~!'] },
-    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원~하게 해결했어! 몸이 깃털 같아~!', '오늘 볼일 완료~! 개운하다, 개운해!', '할 일 다 하고 오니까 세상이 다 내 거 같아~!'] },
+    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원하게 해결했어~! 몸이 깃털 같아!', '오늘 볼일 완료~! 개운하다, 개운해!', '할 일 다 하고 오니까 세상이 다 내 거 같아~!'] },
     { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['와아, 오늘 동네 끝까지 가 봤어! 다리가 기분 좋게 묵직해~.', '오늘은 탐험가였어~! 모르는 골목까지 다 가 봤어!'] },
     { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 괜찮아! 바깥 공기 한 모금이면 충분해~!', '잠깐이라도 바깥은 바깥이야~! 꼬리가 저절로 흔들렸어!'] },
     { k: 'weekend', soft: 1, when: function (w) { return w.dow === 0 || w.dow === 6; }, lines: ['주말이라 {you}랑 느긋하게 걸어서 좋았어~!', '주말 산책은 발걸음부터 달라~! 천천히 다 둘러봤어!'] },
@@ -54,7 +54,7 @@
   function settings() {
     var o = null; try { o = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); } catch (e) { o = null; }
     o = o && typeof o === 'object' ? o : {};
-    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '주인' };   // 12/21 가르시아 "너랑 대신 주인이랑" — 처음 부르는 말 너 → 주인
+    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', mixC: typeof o.c !== 'string', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '주인' };   // 12/21 가르시아 "너랑 대신 주인이랑" — 처음 부르는 말 너 → 주인
   }
   function setSettings(patch) {
     var o = settings(); for (var k in patch) o[k] = patch[k];
@@ -83,6 +83,7 @@
   function linesOf(walk, role, skip) {
     var w = factsOf(walk), t = null, a = null, i;
     var set = settings();
+    if (set.mixC) set.c = pick(['멍', '왈', '월'], w, 23);   // 12/21 가르시아 "멍과 왈 월 이렇게 섞어 주자" — 산책마다 말버릇 하나(한 산책 안에선 같게)
     var tk = '';
     // 12/21 앞 갈래(냄새·비·눈·응가·긴·짧은)는 먼저 맞는 것, 뒤 갈래(주말·계절·시간대)는 맞는 것 가운데 산책마다 하나(겨울 내내 같은 말만 나오지 않게)
     var soft = [];
