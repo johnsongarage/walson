@@ -207,6 +207,12 @@
   /* 밤하늘 화면에서 옮겨 온 것(11/30) — 사진 저장 · 첫 별 한 줄 · 지난 산책 모두 · 가장 오래 걸은 날 누르기 */
   .photo { display: block; width: 100%; min-height: 46px; margin-top: 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 14px;
     background: rgba(255, 255, 255, .08); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  /* 12/21 산책 영화 입구(가르시아 "하늘에 입구 두기") — 이 달 예고편(처음 걸은 달 · 걸은 날 3일+) 또는 완성한 달 영화 */
+  .film { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 6px 8px 6px 8px; border-radius: 12px; background: rgba(242, 193, 78, .12); border: 1px solid rgba(242, 193, 78, .4);
+    color: inherit; text-decoration: none; font-size: 15px; line-height: 1.4; word-break: keep-all; }
+  .film i { flex: none; width: 38px; height: 38px; background: url(icons/soft/film/projector_on.webp?v=1) center / contain no-repeat; }
+  .film span { flex: 1; min-width: 0; } .film small { display: block; font-size: 13px; color: var(--soft); }
+  .film b { flex: none; display: grid; place-items: center; height: 36px; padding: 0 12px; border-radius: 11px; background: #f2c14e; color: #2c2018; font-size: 14px; font-weight: 800; }
   .first { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 8px 8px 8px 12px; border-radius: 12px;
     background: rgba(208, 122, 150, .16); border: 1px solid rgba(208, 122, 150, .45); font-size: 15px; line-height: 1.45; word-break: keep-all; }
   .first span { flex: 1; min-width: 0; }
@@ -372,6 +378,7 @@
 <section class="dock" id="dock" aria-label="이 달 산책 기록"><div class="dock-in">
   <button type="button" class="grab" id="grab" aria-label="판 내리기" aria-expanded="false"></button>
   <div class="mrow"><button type="button" id="mprev" aria-label="지난달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.25 5.5 8.75 12l6.5 6.5"/></svg></button><b id="mym" aria-live="polite"></b><button type="button" id="mnext" aria-label="다음 달"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 5.5 15.25 12l-6.5 6.5"/></svg></button></div>
+  <a class="film" id="film" href="film.html" hidden><i aria-hidden="true"></i><span id="film-t"></span><b id="film-b"></b></a>
   <div class="first" id="first" hidden><span>산책하면 이 하늘에 첫 별이 떠요</span><a href="go.html">산책 나가기</a></div>
   <details class="fold" id="f-list"><summary>산책 목록 <small id="list-n"></small></summary><ul class="list" id="list"></ul></details>
   <details class="fold" id="f-nums"><summary>이 달 숫자 <small id="nums-sum"></small></summary><div class="nums" id="nums"></div><a class="more" href="rewards.html#stars">별이 뜨는 법 ›</a></details>
@@ -654,6 +661,15 @@ function paintDock() {
   const all = walksOf(ym), pool = {};
   // 이번 달 별이 아직 없으면 한 줄 + [산책 나가기](밤하늘 화면의 처음 안내). 산책이 하나도 없는 달은 빈 접는 칸 둘 대신 이 줄만
   $('first').hidden = !(sel === 0 && !m.days);
+  // 산책 영화 입구 — 완성한 달 = 그 달 영화 · 처음 걸은 달에 걸은 날 3일 넘음(아직 완성 전) = 예고편 다시 보기
+  let met = ''; try { met = S.metDay ? S.metDay().slice(0, 7) : ''; } catch (e) { met = ''; }
+  const fl = $('film'), full = !!m.full, trailer = !full && met === ym && m.days >= 3;
+  fl.hidden = !(full || trailer);
+  if (!fl.hidden) {
+    fl.href = 'film.html?ym=' + ym + (trailer ? '&trailer=1' : '');
+    $('film-t').innerHTML = full ? mo + '월 산책 영화<small>이 달 산책 장면을 별빛 프로젝터로</small>' : '첫 산책 영화 예고편<small>' + (S.DAYS - m.days) + '일 더 걸으면 ' + mo + '월 영화 개봉</small>';
+    $('film-b').textContent = full ? '보기' : '다시 보기';
+  }
   const none = !all.length;
   $('f-list').hidden = none; $('f-nums').hidden = none;
   if (none && $('dock').classList.contains('tall')) shrinkDock();
