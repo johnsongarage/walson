@@ -139,20 +139,54 @@
   //   장면마다 다른 데를 당겨 잘라 씀 — 넓게(지금 그대로) · 왼쪽(건물·벤치) · 오른쪽(쪽지 붙은 전봇대 — pole 그림, 그 시간대가 없으면 같은 거리 오른쪽).
   //   셋 다 땅(그림 점 y 1417 — 벽돌 길)이 화면 아래 93%에 오게 잘라 우리 개 발 자리는 같음. 새 장소 그림 명세는 hq walson/FILM_BG_SPEC.md
   var POLE_BG = { day: 1, dusk: 1, night: 1 }, GROUND_Y = 1417;
-  function bgFrame(k, bgName) {
+  function streetFrame(k, bgName) {
     var f = k % 3;
     if (f === 0) return { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 0, w: 1125 };
     if (f === 1) return { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 0, w: 760 };
     return POLE_BG[bgName] ? { src: 'icons/walk-scene/pole/bg_' + bgName + '.webp', x: 365, w: 760 } : { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 365, w: 760 };
   }
+  // 12/21 받은 장소 그림(icons/film-bg — 가로 1500×1000, 낮 한 장씩, 땅 아래 7%): 공원·강변·운동장 + 계절(벚꽃 3·4월 · 단풍 10·11월 · 눈 공원 12~2월).
+  //   그 달 계절 그림을 첫 장면부터 넣고 장소를 돌려 씀(같은 그림 연달아 안 씀) · 동네 거리(위)도 한 자리. 눈 온 날은 눈 공원, 비 온 날은 흐린 거리.
+  //   시간대(아침·저녁·밤·흐림)는 그림 위에 색을 입힘(bgTint). 위치는 안 씀 — 어디를 걸었는지 모르니 돌려 쓸 뿐. 골목은 아직 안 받음
+  var FILM_BG_V = 1;
+  function seasonOf(m) { return m === 12 || m <= 2 ? 'winter' : m <= 4 ? 'spring' : m >= 10 && m <= 11 ? 'autumn' : ''; }
+  var BGF = null;   // 장면마다 고른 배경 — 처음 한 번 차례대로 셈(사진 있는 장면은 건너뜀, 바로 앞과 같은 곳이면 다음 곳으로)
+  function bgPlan() {
+    var se = seasonOf(+(YM || '').slice(5, 7)), list = se ? [se, 'park', 'river', 'street', 'ground'] : ['park', 'river', 'street', 'ground'];
+    if (se === 'winter') list = ['winter', 'river', 'street', 'ground'];   // 초록 잔디 공원은 겨울엔 뺌
+    var j = 0, last = '', streets = 0;
+    BGF = PLAN.scenes.map(function (sc, k) {
+      if (sc.photo) return null;
+      var nx = PLAN.scenes[k + 1], nxP = nx && !nx.photo ? (nx.kind === 'snow' ? 'winter' : nx.kind === 'rain' ? 'street' : '') : '';
+      var p = sc.kind === 'snow' ? 'winter' : sc.kind === 'rain' ? 'street' : list[j++ % list.length];
+      if ((p === last || p === nxP) && sc.kind !== 'snow' && sc.kind !== 'rain') p = list[j++ % list.length];   // 바로 앞·바로 뒤(눈·비 날)와 같은 곳이면 다음 곳
+      last = p;
+      if (p !== 'street') return { place: p };
+      return sc.kind === 'rain' ? streetFrame(0, sc.bg) : streetFrame(streets++, sc.bg);
+    });
+  }
+  function bgFrame(k, sc) { if (!BGF) bgPlan(); return BGF[k] || streetFrame(k, sc.bg); }
+  function bgTint(cg, tod, cold) {   // 낮 그림 위에 시간대 색(방 영화 불 끄기와 같은 곱하기)
+    var T2 = { dawn: ['#ffe2d6', 'rgba(255,190,170,.10)'], dusk: ['#ffc89a', 'rgba(255,140,80,.08)'], night: ['#4e5890', 'rgba(40,50,110,.10)'], cloudy: ['#d6d9e0', ''] }[tod];
+    if (cold) { cg.globalCompositeOperation = 'color'; cg.globalAlpha = 0.25; cg.fillStyle = '#9aa7b8'; cg.fillRect(0, 0, 1200, 800); cg.globalAlpha = 1; }   // 겨울 달 초록 그림은 살짝 식힘
+    if (T2) {
+      cg.globalCompositeOperation = 'multiply'; cg.fillStyle = T2[0]; cg.fillRect(0, 0, 1200, 800);
+      if (T2[1]) { cg.globalCompositeOperation = 'screen'; cg.fillStyle = T2[1]; cg.fillRect(0, 0, 1200, 800); }
+    }
+    cg.globalCompositeOperation = 'source-over';
+  }
   function drawScene(sc, k) {
-    var fr = bgFrame(k || 0, sc.bg);
-    var srcs = [img(fr.src), img(dogSrc(DOG, sc.pose))];
+    var fr = bgFrame(k || 0, sc);
+    var srcs = [img(fr.place ? 'icons/film-bg/' + fr.place + '.webp?v=' + FILM_BG_V : fr.src), img(dogSrc(DOG, sc.pose))];
     if (sc.friend) srcs.push(img('icons/soft/' + sc.friend.breed + '/pose9/stand.webp'));
     return Promise.all(srcs).then(function (r) {
       var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
       cg.fillStyle = '#2a3050'; cg.fillRect(0, 0, 1200, 800);
-      if (bg) { var bk = bg.naturalWidth / 1125, sw = fr.w * bk, sh = sw / 1.5, sy = GROUND_Y * bk - 0.93 * sh; cg.drawImage(bg, fr.x * bk, sy, sw, sh, 0, 0, 1200, 800); }
+      if (bg && fr.place) {
+        if (sc.bg === 'cloudy') cg.filter = 'saturate(.6)';
+        cg.drawImage(bg, 0, 0, 1200, 800); cg.filter = 'none';
+        bgTint(cg, sc.bg, seasonOf(+(YM || '').slice(5, 7)) === 'winter' && fr.place !== 'winter');
+      } else if (bg) { var bk = bg.naturalWidth / 1125, sw = fr.w * bk, sh = sw / 1.5, sy = GROUND_Y * bk - 0.93 * sh; cg.drawImage(bg, fr.x * bk, sy, sw, sh, 0, 0, 1200, 800); }
       function put(im, cx, hs, flip) {
         if (!im) return;
         var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
