@@ -152,7 +152,7 @@
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.fillStyle = 'rgba(206,203,246,.92)'; g.font = "300 38px " + SERIF;
       var mon = Number(info.ym.slice(5, 7)) + '월';
-      if (!bare) g.fillText(info.nth ? mon + '의 ' + info.nth + '번째 별' : mon + '의 하늘', W / 2, 672);
+      if (!bare) g.fillText(info.nth ? mon + '의 ' + (info.nth === 1 ? '첫' : info.nth + '번째') + ' 별' : mon + '의 하늘', W / 2, 672);
       // 아래 글을 먼저 재고, 남는 높이에 사진
       var say = sentenceOf(w, info);
       // 산책 일기(opt.diary — 12/02 가르시아 "산책 기록을 다 적었더니 … 내가 적은 게 나오게"): 내가 적은 한 줄이 있으면 그것을 큰 글씨로, 앱이 지은 문장은 아래 작게

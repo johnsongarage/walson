@@ -388,7 +388,7 @@
     }
     function starLabel() {
       var tq = scr(pos(firstToday)), cc = scr({ x: BOX.x + BOX.w / 2, y: BOX.y + BOX.h / 2 }), rt = tq[0] >= cc[0];   // 별자리 바깥쪽 옆으로 — 선 위에 안 얹게
-      var t = Number(ym.slice(5, 7)) + '월의 ' + nth + '번째 별';
+      var t = Number(ym.slice(5, 7)) + '월의 ' + (nth === 1 ? '첫' : nth + '번째') + ' 별';   // 12/21 달 바뀌는 날 점검 — 1번째 별 → 첫 별
       ctx.font = '800 13px Pretendard,sans-serif'; var w = ctx.measureText(t).width;
       if (rt && tq[0] + 12 + w > W - 8) rt = false; else if (!rt && tq[0] - 12 - w < 8) rt = true;   // 화면 밖으로 나가면 반대쪽
       var lx = tq[0] + (rt ? 12 : -12);
