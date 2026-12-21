@@ -99,6 +99,9 @@
   //   붙박이 선반 둘은 오른쪽 벽 모서리 쪽, 창은 오른쪽 벽 u 44~89, 문은 왼쪽 벽 u 68~90(벽 소품은 왼쪽 벽 u 66까지).
   //   처음 자리는 고해상도 시안(azit-hd-sian.html — 다른 세션이 꾸민 꽉 찬 방) 배치를 바탕으로 다시 — 예전에 옮겨 둔 자리는 POS_V 3으로 새 처음 자리로.
   //   트로피는 새 그림에 벽 선반이 없어 붙박이 선반 위 소품으로, 가랜드는 모서리 대신 창 위에(azit.html GARLAND_AT).
+  // 크리스마스 시즌 소품(12/21 가르시아 "조명 상시, 소품만 시즌 — 내년 2월 1일 마감") — 트리·선물 상자·리스·전구 가랜드는 이 날 전에 아지트를 열면 생기고(받은 목록에 남아 계속 가짐),
+  // 이 날부터는 새로 생기지 않는다. 벽난로·랜턴·담요 같은 포근한 밤 소품과 '포근한 밤' 조명은 일년 내내
+  var XMAS_END = '2027-02-01';
   var ITEMS = [
     { id: 'frame', spr: 'frame_jelly_pink', face: 'L', wall: 'L', u: 54, h: 96, name: '등급 액자', need: { level: 1 } },
     { id: 'card0', spr: 'postcard_paw', face: 'L', wall: 'R', u: 40, h: 116, name: '엽서', need: { stamps: 1 } },
@@ -323,16 +326,16 @@
     // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 모두에게, 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
     { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
     { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
-    { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', stash: true },
-    { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', stash: true },
+    { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', need: { until: XMAS_END }, stash: true },
+    { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
     { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
     { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '담요 바구니', stash: true },
-    { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', stash: true },
+    { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
     { id: 'cozy_blanket', spr: 'cozy_blanket', i: 48, j: 30, mirror: true, name: '체크 담요 방석', stash: true },
     { id: 'cozy_rug', spr: 'cozy_rug', decal: true, move: true, tapWalk: true, i: 56, j: 50, mirror: true, name: '노르딕 러그', stash: true },
-    { id: 'cozy_wreath', spr: 'cozy_wreath', face: 'L', wall: 'L', u: 50, h: 110, name: '리스', stash: true },
+    { id: 'cozy_wreath', spr: 'cozy_wreath', face: 'L', wall: 'L', u: 50, h: 110, name: '리스', need: { until: XMAS_END }, stash: true },
     // 12/21 별빛 프로젝터(가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "프로젝터 선물 만들기") — 처음 별자리를 완성한 달(걸은 날 8일)에 옴.
     //   톡 = 그 달 산책 영화(film.html — 장면 고르기는 walk-film.js). 그림은 받은 카툰 끈 판(icons/soft/film/projector_off)
     { id: 'projector', spr: 'projector', i: 84, j: 30, name: '별빛 프로젝터', need: { films: 1 }, stash: true }
@@ -610,6 +613,7 @@
   function adminOn() { try { return localStorage.getItem(ADMIN_KEY) === '1' && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); } catch (e) { return false; } }
   function met(need, p) {
     if (adminOn()) return true;
+    if (need && need.until && todayKey() >= need.until) return false;   // 시즌 소품 — 마감 날부터는 새로 안 생김
     if (need && need.gift) return false;   // 12/15 선물 상자 소품은 상자에서 고른 것만(owns가 받은 목록으로 셈)
     if (need && need.star && !(p.star && p.star[need.star])) return false;
     if (need && need.or && met(need.or, p)) return true;   // 12/15 이정표 소품 — 예전 조건(공원·발도장 등)을 이미 채운 사람은 그대로
@@ -620,6 +624,7 @@
   // 소품을 누르면 뜨는 글(모델하우스·친구 방) — how: 어떻게 생기는지, mine: 나는 어떤지
   function howText(need, p) {
     if (need && need.gift) return { how: '산책 선물 상자에서 나와요', mine: '' };
+    if (need && need.until) { var e = need.until.split('-'); return { how: '크리스마스 시즌 소품이에요 — ' + (todayKey() < need.until ? +e[1] + '월 ' + +e[2] + '일 전에 아지트를 열면 생겨요' : '시즌이 끝났어요'), mine: met(need, p) ? '나도 있어요' : '나는 아직 없어요' }; }
     need = eff(need);
     var how;
     if (need.days) how = '산책한 날이 ' + need.days + '일이 되면 생겨요(걸은 날 이정표)';
@@ -663,6 +668,7 @@
     var ok = met(need, p);
     if (need.days) return ok ? '걸은 날 ' + need.days + '일' : '걸은 날 ' + (need.days - (p.days || 0)) + '일 더';
     if (need.films) return ok ? '별자리 완성' : '한 달 별자리 완성';
+    if (need.until) return '크리스마스 한정';   // 12/21 시즌 소품
     if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년에 온 강아지 선물');   // 12/16 '2026년 한정' → 선물(마감을 내밀지 않게)
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
     if (need.walks) return ok ? (need.walks === 1 ? '첫 산책' : '산책 ' + need.walks + '번') : '산책 ' + (need.walks - p.walks) + '번 더';
@@ -784,6 +790,7 @@
     return pos;
   }
   var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
+  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // (모델하우스 방마다 분위기를 읽느라 SHOWROOMS보다 위에, 12/21) 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   var SHOWROOMS = [
     // 12/16 가르시아 "살림왕 집사네 2번째, 발디딜틈없는방 3번째, 그다음이 밤마실 · 나머지 두 개는 제거" — 말랑 젤리 하우스·돗자리 피크닉 방 뺌
     { id: 'home', name: '살림왕 집사네', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
@@ -817,9 +824,10 @@
   // 관리자 편집(azit.html?house=edit)이 그 파일을 저장소에 다시 쓴다. 파일이 없거나 방 모양이 이상하면 위 기본 배치를 그대로 쓴다.
   // 만드는 중인 집(draft)은 운영자만 — 모델하우스 편집(?house=edit)·아지트 관리자 모드. 다른 사람의 [집 구경]엔 안 보임
   var draftOk = adminOn() || /[?&]house=edit\b/.test(location.search);
-  var ROOM_FIRST = 'garden';   // 첫 모델하우스(12/10 정원 있는 집 — 공개)
+  var ROOM_FIRST = 'roomaf39g';   // 첫 모델하우스 — 12/21 가르시아 "크리스마스 맞이방을 첫번째로, 두번째를 큰방(마당 있는 멍하우스)으로 당분간"(12/10~ 정원 있는 집)
   // 12/16 가르시아 집 구경 순서 — 마당 있는 멍하우스 · 살림왕 집사네 · 발 디딜 틈 없는 방 · 밤마실 멍라운지(모르는 집은 그 뒤). 뺀 두 집은 예전 편집 화면이 파일에 다시 써도 안 보이게
-  var ROOM_ORDER = ['garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'];
+  // 12/21 크리스마스 맞이방 첫째 · 마당 있는 멍하우스 둘째(당분간) — 둘 다 공개(만드는 중 표시를 파일에 다시 써도 보이게 ROOM_OPEN)
+  var ROOM_ORDER = ['roomaf39g', 'garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'], ROOM_OPEN = ['garden'];
   function roomRank(r) { var k = ROOM_ORDER.indexOf(r.id); return k < 0 ? ROOM_ORDER.length : k; }
   // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
   function cleanKit(k) {
@@ -840,11 +848,11 @@
   }
   (function useData(list) {
     if (!Array.isArray(list) || !list.length) return;
-    var ok = list.map(cleanRoom).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST); });
+    var ok = list.map(cleanRoom).filter(function (r) { return r && Object.keys(r.pos).length && (!r.draft || draftOk || r.id === ROOM_FIRST || ROOM_OPEN.indexOf(r.id) >= 0); });
     // 12/10 가르시아 "정원있는 방을 첫번째 모델하우스로" — 순서·공개를 코드에서도 정함(열려 있던 예전 편집 화면이 파일을 예전 순서·draft로 다시 써도 그대로)
     ok = ok.filter(function (r) { return ROOM_GONE.indexOf(r.id) < 0; });
     ok.sort(function (a, b) { return (b.id === ROOM_FIRST) - (a.id === ROOM_FIRST) || roomRank(a) - roomRank(b); });
-    ok.forEach(function (r) { if (r.id === ROOM_FIRST) r.draft = 0; });
+    ok.forEach(function (r) { if (r.id === ROOM_FIRST || ROOM_OPEN.indexOf(r.id) >= 0) r.draft = 0; });
     if (ok.length) { SHOWROOMS = ok; SHOWROOMS_FILE = true; }
   })(window.WALSON_SHOWROOMS);
   // 방 한 채를 모양대로 다듬음 — showrooms-data.js와 방 구경 링크(12/17, 남이 만든 글자라 같은 규칙으로 꼼꼼히)가 같이 씀
@@ -869,6 +877,7 @@
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
         sky: ['day', 'sunset', 'night', 'rain', 'snow'].indexOf(r.sky) >= 0 ? r.sky : '',   // 집마다 창밖(12/13) — '' = 받아 둔 날씨·시간 따라
+        vibe: cleanVibe(r.vibe),   // 12/21 가르시아 "모델하우스에는 톤 반영이 안 되어 있어 — 방별로 톤 정보가 저장" — 집마다 방 분위기(null = 원래 색)
         draft: r.draft ? 1 : 0 };
   }
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
@@ -882,7 +891,8 @@
   // 샘플을 끄면 원래대로(sample-data.js가 petwalk_azit을 보관했다 되돌린다). sample: true = 이 상태가 샘플용이라는 표시
   var SAMPLE_V = 8;   // 샘플 방 모양 번호 — 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
   function sampleState() {
-    var room = byId(SHOWROOMS, 'pink') || SHOWROOMS[0];   // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
+    var room = byId(SHOWROOMS, 'pink') || byId(SHOWROOMS, 'garden') || SHOWROOMS[0];   // 12/21 첫째가 크리스마스 맞이방이 되어도 샘플 방은 예전 그대로(정원 있는 집)
+      // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
     var all = ITEMS.map(function (it) { return it.id; }).concat(ACCS.map(function (a) { return a.id; }));
     return { sample: true, sampleV: SAMPLE_V, dog: 'chihuahua', dogAuto: false, dogPhoto: false, photoDog: null, theme: 'lilac', acc: 'crown',
       hidden: ITEMS.filter(function (it) { return !room.pos[it.id] && !it.base; }).map(function (it) { return it.id; }),
@@ -1029,7 +1039,6 @@
   function addLinkRoom(r) { if (!r) return false; SHOWROOMS = SHOWROOMS.filter(function (s) { return !s.link; }); SHOWROOMS.unshift(r); if (window.WalsonAzit) window.WalsonAzit.SHOWROOMS = SHOWROOMS; return true; }
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
-  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   function cleanVibe(v) {
     if (!v || typeof v !== 'object') return null;
     var n = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x * 100) / 100)) : d; };
