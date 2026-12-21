@@ -28,6 +28,16 @@
   .view button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: transparent; color: #cfd0ea; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
   .view button[aria-pressed="true"] { background: #f2c14e; color: #2c2018; }
   .view[hidden] { display: none; }
+  .end { flex-wrap: wrap; padding: 0 12px; }
+  .rec { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff6e0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .rec[hidden], .clipsheet[hidden] { display: none; }
+  .clipsheet { position: fixed; inset: 0; z-index: 5; background: rgba(4,5,20,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+  .clipsheet video { max-height: 58vh; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; background: #000; }
+  .clipsheet p { margin: 0; font-size: 14px; line-height: 1.5; color: #cfd0ea; white-space: pre-line; }
+  .clipsheet .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .clipsheet button, .clipsheet a { min-height: 46px; padding: 0 20px; border-radius: 23px; border: 0; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; background: rgba(255,255,255,.14); color: #fff6e0; }
+  .clipsheet .main { background: #f2c14e; color: #2c2018; }
+  .clipsheet [hidden] { display: none; }
   .none { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 2; }
   .none.on { display: flex; }
   .none img { width: 150px; opacity: .85; }
@@ -40,11 +50,15 @@
 <div class="top"><a class="x" href="azit.html" aria-label="닫기">✕</a></div>
 <div class="view" id="view" role="group" aria-label="보는 자리"><button type="button" data-v="room">방에서 보기</button><button type="button" data-v="big">크게 보기</button></div>
 <div class="wrap"><canvas id="cv" width="720" height="1280" aria-label="이 달 산책 영화"></canvas></div>
-<div class="end" id="end"><button class="sub" id="again">다시 보기</button><a class="main" id="home" href="azit.html">아지트로</a></div>
+<div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 저장·공유</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
+<div class="rec" id="rec" hidden>짤 만드는 중… 화면을 켜 두세요</div>
+<div class="clipsheet" id="clipsheet" hidden><video id="clipv" controls playsinline muted loop></video><p id="clipmsg"></p>
+  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button id="clipx">닫기</button></div></div>
 <div class="none" id="none"><img src="icons/soft/film/projector_off.webp?v=1" alt=""><p id="noneMsg"></p><small id="noneSub"></small><a href="index.html">산책하러 가기</a></div>
 <script src="store.js?v=4"></script>
 <script src="site-config.js?v=21"></script>
 <script src="track.js?v=19"></script>
+<script src="device.js?v=1"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
@@ -278,13 +292,19 @@
         g.fillText('걸은 날 ' + stt.days + '일 · ' + PLAN.need + '일 더 걸으면 ' + MON + ' 영화 개봉!', W / 2, y0 + 50);
         g.fillStyle = 'rgba(255,246,224,.75)'; g.fillText('그때 별빛 프로젝터가 아지트에 와요', W / 2, y0 + 88);
       } else {
-      g.fillText('산책 ' + stt.n + '번 · 걸은 날 ' + stt.days + '일 · ' + stt.km.toFixed(1) + 'km', W / 2, y0 + 50);
+      g.fillText('산책 ' + stt.n + '번 · 걸은 날 ' + stt.days + '일' + (stt.km >= 0.1 ? ' · ' + stt.km.toFixed(1) + 'km' : ''), W / 2, y0 + 50);
       g.fillText('함께 걸은 ' + (mins >= 60 ? Math.floor(mins / 60) + '시간 ' : '') + mins % 60 + '분' + (stt.friends ? ' · 친구 만난 날 ' + stt.friends + '번' : ''), W / 2, y0 + 88);
       }
       g.globalAlpha = 1;
     }
     var ba = ease((e - lt - 2.2) / 0.4);
     if (ba > 0 && o.bub) bubble(o.bub.x, o.bub.y, TRAILER ? '빨리 다 보고 싶다!' : '또 보고 싶다!', ba);
+    if (CLIP) {   // 짤 — 끝에 WALSON 두 줄, 조금 뒤 녹화 끝
+      var bra = ease((e - lt - 2.4) / 0.6);
+      if (bra > 0) { var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' }; g.globalAlpha = bra; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(B.name, W / 2, H - 150); g.fillStyle = '#b8bde6'; g.font = '500 24px Pretendard, sans-serif'; g.fillText(B.tagline, W / 2, H - 110); g.globalAlpha = 1; }
+      if (e > lt + 4.2 && CLIP.stop) { var st0 = CLIP.stop; CLIP.stop = null; st0(); }
+      return;
+    }
     if (e > lt + 2.6 && !S.ended) { S.ended = true; document.getElementById('end').classList.add('on'); }
   }
   function bubble(x, y, text, a) {
@@ -409,6 +429,64 @@
   });
   viewUi();
 
+  // ── 짤로 저장·공유(DECISIONS 12/21 ② — 한 달이 다 찬 지난달 영화 끝 화면에서만 권함) ──
+  //   지금 보는 자리(방·크게) 그대로 이 화면(캔버스)을 이 휴대폰에서 녹화(MediaRecorder) — 장면 3개 빠르게 + 별자리 + WALSON, 약 15초 · 서버 없음
+  //   사진이 들어가니 보낼지는 사람이 고름(보내기 창) · 통계는 원래 있던 공유 셈(share what film)만
+  var CLIP = null, clipFile = null;
+  var NOW_YM = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); })();
+  var CAN_CLIP = !TRAILER && PLAN.complete && YM < NOW_YM;
+  document.getElementById('clip').hidden = !CAN_CLIP;
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    var c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) { /* 다음 */ } }
+    return '';
+  }
+  function clipSheet(msg, url, file) {
+    var sh = document.getElementById('clipsheet'), v = document.getElementById('clipv'), sv = document.getElementById('clipsave'), sb = document.getElementById('clipshare');
+    sh.hidden = false; document.getElementById('clipmsg').textContent = msg;
+    v.hidden = !url; if (url) { v.src = url; v.play().catch(function () {}); }
+    sv.hidden = !url; if (url) { sv.href = url; sv.download = file.name; }
+    var ok = false; try { ok = !!(file && window.WalsonDevice && WalsonDevice.canShare() && WalsonDevice.canShare({ files: [file] }) !== false); } catch (e) { ok = false; }
+    sb.hidden = !ok;
+  }
+  function clipRun() {
+    var mime = pickMime();
+    if (mime === null || !cv.captureStream) { clipSheet('이 브라우저는 화면을 영상으로 만들지 못해요.\n휴대폰 화면 녹화로 찍어 주세요.'); return; }
+    built.then(function (fr) {
+      var keep = { T: JSON.parse(JSON.stringify(T)), frames: fr }, n = fr.length, idx = [0, Math.floor(n / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var stream = cv.captureStream(30), chunks = [], rec;
+      try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
+      catch (e) { clipSheet('영상을 만들지 못했어요.'); return; }
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
+        clipFile = new File([blob], 'walson-' + YM + '-film.' + ext, { type: type.split(';')[0] });
+        clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
+      };
+      Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });
+      S.frames = idx.map(function (i) { return fr[i]; }); S.ended = false; S.state = 'play';
+      document.getElementById('end').classList.remove('on'); document.getElementById('rec').hidden = false;
+      CLIP = { stop: function () {
+        setTimeout(function () {
+          try { rec.stop(); } catch (e) { /* 그대로 */ } stream.getTracks().forEach(function (tr) { tr.stop(); });
+          CLIP = null; Object.assign(T, keep.T); S.frames = keep.frames; document.getElementById('rec').hidden = true;
+          S.t0 = performance.now() - (filmEnd() + 20) * 1000; S.ended = false; if (!raf) raf = requestAnimationFrame(loop);   // 끝 화면으로
+        }, 250);
+      } };
+      rec.start(200); S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
+    });
+  }
+  document.getElementById('clip').onclick = function () { if (!CLIP) clipRun(); };
+  document.getElementById('clipx').onclick = function () { document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause(); };
+  document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film', how: 'save' }); } catch (e) { /* 그대로 */ } });
+  document.getElementById('clipshare').onclick = function () {
+    if (!clipFile) return;
+    var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '' }, url = St && St.appUrl ? St.appUrl() : '';
+    var text = josa(NAME, '과', '와') + ' 걸은 ' + MON + ' 산책 영화 ✦\n' + B.name + (B.tagline ? ' — ' + B.tagline : '') + (url ? '\n' + url : '');
+    WalsonDevice.share({ files: [clipFile], text: text }).then(function () { try { window.WalsonTrack && WalsonTrack.send('share_click', { what: 'film' }); } catch (e) { /* 그대로 */ } }).catch(function () { /* 닫음 */ });
+  };
+
   var raf = 0, built = buildScenes();
   function loop() { raf = 0; draw(); if (S.state === 'play' && !(S.ended && (performance.now() - S.t0) / 1000 > filmEnd() + 30)) raf = requestAnimationFrame(loop); }
   function play() {
@@ -419,6 +497,7 @@
   }
   // 보는 중에 누르면 다음 장면
   cv.addEventListener('click', function () {
+    if (CLIP) return;   // 짤 녹화 중엔 넘기지 않음
     if (S.state !== 'play') { play(); return; }
     var t = (performance.now() - S.t0) / 1000;
     if (t < T.film) S.t0 -= (T.film - t) * 1000;
