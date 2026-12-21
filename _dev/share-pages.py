@@ -54,10 +54,11 @@ page('s/dog', '우리 강아지 좀 보세요 — 왈슨', '산책할 때마다 
      'og/walson-og-azit.png', 'show.html?from=share-dog')   # 12/17 우리 개 자랑 링크(dog-show.js) — #번호는 그대로 넘김
 page('s/cafe', '멍카페 — 왈슨', '우리 강아지가 바리스타! 30초 동안 몰려드는 손님 주문을 받아요.',
      'og/walson-og-cafe.jpg', 'cafe/?from=share-cafe')
+GRR_V = {'pom': 2}   # 다시 찍은 견종 판(12/21 포메를 오른쪽으로 — og.html FIT)
 dogs = sorted(f[:-4] for f in os.listdir('og/grr') if f.endswith('.png'))
 for d in dogs:
     page('s/grr/' + d, '산책 안 가면 애가 이렇게 돼요 — 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.',
-         f'og/grr/{d}.png', '?from=share-grr')
+         f'og/grr/{d}.png', '?from=share-grr', GRR_V.get(d))
 for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
     page('s/star/' + d, '산책 한 번에 별이 하나씩 — 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.',
          f'og/star/{d}.jpg', '?from=share-star')
