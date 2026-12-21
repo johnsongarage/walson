@@ -54,6 +54,7 @@
     '.e3-pf.kung::after{content:"킁";position:absolute;right:-6px;top:-6px;padding:1px 5px;border-radius:99px;background:#e0663a;color:#fff;font-size:12px;font-weight:900}' +
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
+    '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=1)}' +   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
     '.e3-meme{display:block;margin:-2px 0 10px;text-align:center;font-size:14px;font-weight:800;color:#2f3a6e;text-decoration:none}' +
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
@@ -128,6 +129,7 @@
       '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
       '<div class="e3-after"><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
       '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
+      '<a class="e3-gift film" href="film.html" hidden><i></i><span></span><b>›</b></a>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
       '<a class="e3-meme" href="#" hidden></a><div class="e3-keep" hidden></div>' +
       '<div class="e3-btns"><button type="button" class="sub e3-more2">자세히 적기</button><button type="button" class="main e3-close">닫기</button></div></div></div></div>' +
@@ -381,7 +383,7 @@
       try { if (o.doneKey) sessionStorage.setItem(o.doneKey, endId); } catch (e) { /* 그대로 */ }
       try { if (!localStorage.getItem('walson_keep_tip')) sessionStorage.setItem('walson_keep_tip_due', '1'); } catch (e) { /* 그대로 */ }
       rs = S && S.lastWalkStar ? S.lastWalkStar() : null;
-      build();
+      build(); filmLine();
       var got = rs && rs.got && firstToday >= 0;
       input.classList.add('gone');
       var line = summary(w);
@@ -459,7 +461,16 @@
     var V2 = window.WalsonAzit && WalsonAzit.DEX_V ? '?v=' + WalsonAzit.DEX_V : '';
     $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<i class="e3-pf" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></i>'; }).join('');
     // 12/20 가르시아 "킁 버튼은 어떤 의미?" — 상징 얼굴이라 눌러도 남는 게 없어 버튼을 뺌(진짜 개가 서버에 생기면 다시)
-    var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift', root).hidden = false;
+    var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift:not(.film)', root).hidden = false;
+    // 12/21 별자리를 완성한 산책(걸은 날 8일) — 처음 완성한 달이면 별빛 프로젝터가 아지트에 오고, 그 달 영화를 바로 첫 상영(film.html first=1)
+    function filmLine() {
+      if (!(rs && rs.got && rs.milestone === '별자리를 완성했어요' && rs.month && rs.month.ym)) return;
+      var fm = $('.e3-gift.film', root), jm = [];
+      try { jm = window.WalsonAzit && WalsonAzit.jarMonths ? WalsonAzit.jarMonths() : []; } catch (e) { jm = []; }
+      fm.href = 'film.html?ym=' + rs.month.ym + '&first=1';
+      $('span', fm).textContent = jm.length <= 1 ? '별빛 프로젝터가 왔어요 · 지금 틀어 보기' : Number(rs.month.ym.slice(5, 7)) + '월 산책 영화가 생겼어요 · 지금 보기';
+      fm.hidden = false;
+    }
     var memeT = edition(walk0.date || '');
     if (memeT && window.WalsonMeme) {
       var mm = $('.e3-meme', root); mm.textContent = memeT; mm.hidden = false;
