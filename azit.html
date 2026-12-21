@@ -1289,6 +1289,7 @@
 <script src="dog-anchor-data.js?v=13"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
+<script src="soft-small-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=110"></script>
 <script src="walk-gift.js?v=21"></script>
@@ -1731,12 +1732,44 @@
     if (cur && cur.show) (cur.items || []).concat(cur.acc ? [cur.acc] : []).forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id) || AZ.byId(AZ.ACCS, id); if (it) showNamesMemo[it.spr || it.id] = 1; });
     return showNamesMemo;
   }
+  // 소품 원본 두 벌(12/21 가르시아 "두 벌 방식으로 진행해줘" — 원본이 화면에 필요한 크기의 2~5배라 휴대폰이 줄이느라 오래 멈췄음):
+  //   평소엔 방 한 점 8픽셀로 줄여 둔 작은 판(icons/soft-s — _dev/soft-small.py, 목록 soft-small-data.js)을 쓰고,
+  //   그릴 크기가 작은 판보다 커지면(전체 화면 끝까지 확대 등 — hdNeed) 그때 큰 원본을 받아 바꿔 끼움(hdBig). 큰 원본 주소(정보 카드 등)는 그대로.
+  var SMALL = window.WALSON_SOFT_SMALL || {}, SMALL_V = 1, SMALL_ON = !/[?&]small=0/.test(location.search), hdSmall = {}, hdBigP = {};
+  function smallKey(n) {
+    if (!SMALL_ON) return null;
+    var m = hdSrc(n).split('?')[0].match(/^icons\/(.+)\.webp$/);
+    return m && SMALL[m[1]] ? m[1] : null;
+  }
+  function hdNeed(n, im, W2, H2) {   // 작은 판으로 그리는데 화면이 더 크게 그려야 하면 큰 원본을 부름
+    var bn = n.replace(/[~@].*$/, ''); if (/^star_/.test(bn)) bn = starBase(bn);
+    if (!hdSmall[bn] || !im) return;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    if (W2 > iw * 1.05 || H2 > ih * 1.05) hdBig(bn);
+  }
+  function hdBig(n) {
+    if (!hdSmall[n] || hdBigP[n]) return hdBigP[n];
+    return (hdBigP[n] = loadImg(hdSrc(n)).then(function (im) {
+      if (!im) return;
+      hdPics[n] = im; delete hdSmall[n];
+      Object.keys(bmpCache).forEach(function (k) { if (k.indexOf(n + '|') === 0 || k.indexOf(n + '~') === 0 || k.indexOf(n + '@') === 0 || k.indexOf('fill|') === 0) delete bmpCache[k]; });
+      Object.keys(hdPics).forEach(function (k) {
+        if (k.indexOf(n + '~') === 0) delete hdPics[k];   // 물들인 그림은 다시 만듦(dyedName)
+        else if (/^star_/.test(k) && starBase(k) === n) hdPics[k] = starArt(im, k);
+      });
+      fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick();
+    }));
+  }
   function hdLoad(n) {
     if (hdP[n]) return hdP[n];
     if (/^star_/.test(n)) return (hdP[n] = hdLoad(starBase(n)).then(function () { var b = hdPics[starBase(n)]; if (b) hdPics[n] = starArt(b, n);
       if (picUsed[n]) { fillCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); } }));
-    return (hdP[n] = loadImg(hdSrc(n)).then(function (im) {
-      if (im) hdPics[n] = im;
+    var sk = smallKey(n);
+    return (hdP[n] = loadImg(sk ? 'icons/soft-s/' + sk + '.webp?v=' + SOFT_V + '.' + SMALL_V : hdSrc(n)).then(function (im) {
+      if (!im && sk) { sk = null; return loadImg(hdSrc(n)); }   // 작은 판을 못 받으면 큰 원본
+      return im;
+    }).then(function (im) {
+      if (im && !hdPics[n]) { hdPics[n] = im; if (sk) hdSmall[n] = 1; }
       var inList = cur && cur.show && showNames()[n];   // 12/20 모델하우스 렉 — 뒤에서 미리 받는 원본이 올 때마다 방 바탕·아래 목록(40여 칸)을 통째로 다시 그렸다 → 이 집 목록에 있는 것만
       if (!picUsed[n] && !editMode && !inList) return;   // 12/11 속도 — 방에 안 쓰는 원본(뒤에서 미리 받은 것)은 다시 그리지 않음. 꾸미기 판은 열 때 trayDirty로
       clearTimeout(hdLateT);   // 온 원본은 모아서 한 번 다시 그림(소품 칸 작은 그림도 원본으로) — 이미 줄여 둔 다른 소품 그림(bmpCache)은 버리지 않는다
@@ -2250,8 +2283,9 @@
     var im = hd(n); if (!im) return null;
     if (canWait && (performance.now() > hdDeadline || (hdDeadline !== Infinity && bmpLast[lk] && performance.now() - zAt < 220))) { hdLate = true; return null; }   // 확대·줄이는 중엔 줄이지 않고 지난 그림을 늘려 씀(bmpLast)
     if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }
-    else if (flip && MIRROR_ART.indexOf(n) >= 0 && hd(n + '_M')) { im = hd(n + '_M'); flip = false; }   // 글씨 판은 바로 읽히는 뒤집은 원본   // 뒤집기는 namedDesk가 함(글씨는 바로)
+    else if (flip && MIRROR_ART.indexOf(n) >= 0 && hd(n + '_M')) { im = hd(n + '_M'); flip = false; hdNeed(n + '_M', im, Math.round(w * Z), Math.round(h * Z)); }   // 글씨 판은 바로 읽히는 뒤집은 원본   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
+    hdNeed(n, im, W2, H2);
     var k = Math.min(W2 / im.naturalWidth, H2 / im.naturalHeight), dw = Math.max(1, Math.round(im.naturalWidth * k)), dh = Math.max(1, Math.round(im.naturalHeight * k));
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var g = c.getContext('2d');
@@ -2497,6 +2531,7 @@
     var key = 'fill|' + it.id + '|' + side + '|' + fs[0] + '|' + Z + (im ? '' : '|0');
     if (bmpCache[key]) return bmpCache[key];
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z)), c = document.createElement('canvas'); c.width = W2; c.height = H2;
+    hdNeed(it.spr, hd(it.spr), W2, H2);
     var g = c.getContext('2d');
     if (im) {
       var bc = document.createElement('canvas'); bc.width = w; bc.height = h; bc.getContext('2d').drawImage(base, 0, 0);
@@ -12677,7 +12712,8 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
+  window.__azit = { small: function () { return { small: Object.keys(hdSmall).length, big: Object.keys(hdBigP).length, Z: Z }; }, zoom: function (z) { setZoom(z); return zoom; },   // 시험용 — 작은 판·큰 원본 수 · 확대
+    pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
     win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
     shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
     kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
