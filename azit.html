@@ -10122,7 +10122,7 @@
     var land = copter.P.M.land.t0;
     if (nowSec() - copter.t0 < land) { copter.t0 = nowSec() - land; copter.skip = true; }
   }
-  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 6시간 넘게 안 봤고 오늘 아직 안 났으면)
+  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 오늘 한 시간 넘게 걸은 날, 하루 한 번 · 12/21)
     // 12/03 — 방·사진 강아지 그림을 아직 읽는 중이면(느린 휴대폰) 준비될 때까지 몇 번 더
     // 12/09 가르시아 "들어올 때 저절로 나는 것도 아이들 돌아가면서" — 대표 → 아이1 → 아이2 차례(v.turn), 그 아이가 못 날면 대표가
     var v = copterGet(), who = [null].concat(kids), turn = (v.turn || 0) % who.length, k = who[turn];
@@ -10571,6 +10571,15 @@
     }); } catch (e) { return null; }
     return best ? (WalsonStore.walkId ? WalsonStore.walkId(best) : String(best.endedAt)) : null;
   }
+  // 12/21 가르시아 "꼬리콥터 감흥이 사라졌어" → "한 시간 넘게 걸은 날만 날게": 저절로 나는 꼬리콥터는 오늘 한 시간 넘게 걸은 산책이 있는 날만(신나서 남)
+  var COPTER_LONG = 60;
+  function longWalkToday() {
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    try { return (WalsonStore.walks ? WalsonStore.walks() : []).some(function (w) { return w && (Number(w.durationMin) || 0) >= COPTER_LONG && (Number(w.endedAt) || 0) >= d0.getTime(); }); } catch (e) { return false; }
+  }
+  function walkMin(wid) {
+    try { var w = (WalsonStore.walks ? WalsonStore.walks() : []).filter(function (x) { return x && (WalsonStore.walkId ? WalsonStore.walkId(x) : String(x.endedAt)) === wid; })[0]; return w ? Number(w.durationMin) || 0 : 0; } catch (e) { return 0; }
+  }
   var devNightT = 0;
   var treatT = 0, treatTry = 0;
   function treatNow() {   // 12/15 안 먹은 덤 카드 간식 — 먹는 차례를 간식 이름으로 채워 돌림
@@ -10642,7 +10651,9 @@
         if (gp0) st.bell = day + ':' + gp0;   // 그 산책 선물 상자는 초인종 장면 없이 — 장면이 끝나면 선물 단추만 반짝(enterAfter)
         devPut(st); enterGlow = gp0 > 0;
         var rw = reportWalk();
+        var flownToday = cv.day === copterToday() && (cv.n || 0) >= 1;
         if (gp0) { if (rw) { var og = playSt(); og.rep = rw.id; playPut(og); } did = true; }   // 12/20 가르시아 "상자를 열었는데 아지트로 와서 상황극이 시작해버렸어 — 막아줘": 선물 상자가 기다리면 산책 보고·귀가 장면 없이 선물 단추만 반짝(상자를 열러 온 것)
+        else if (walkMin(wid) >= COPTER_LONG && !flownToday && !SHOP && copterCan()) { if (rw) { var oc = playSt(); oc.rep = rw.id; playPut(oc); } did = copterGo(); }   // 12/21 한 시간 넘게 걷고 온 산책 — 귀가·보고 대신 신나서 꼬리콥터
         else if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
           stopAct(host); unseat(host); var q0 = doorQ(); host.i = host.ti = q0.i; host.j = host.tj = q0.j;
           did = reportStart();
@@ -10657,10 +10668,10 @@
     }
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
+    if (!did && !SHOP && copterCan() && longWalkToday() && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 꼬리콥터 — 오늘 한 시간 넘게 걸은 날, 하루 한 번(12/21 — 예전 '6시간 넘게 안 봤으면' 대신 · 마중보다 앞: 신나는 날은 반김 대신 날아서) · 톡톡톡·멍카페 피버는 그대로
     if (!did && devHere() && !SHOP && window.WalsonEar && (why === 'load' || why === 'back') && WalsonEar.due(why, gone) && $('firstcard').hidden) {   // 12/21 세 순간 ① 마중 — 앱을 열 때(앱 안 탭 이동 X)·다른 앱에 3분 넘게 갔다 올 때
       did = devStart('greet'); if (did) WalsonEar.take();
     }
-    if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 시간대 — 꼬리콥터(12/16 가르시아 "자주 날지 않고 할 사람은 하게" — 저절로는 하루 한 번, 톡톡톡은 그대로)
     if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
     if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
       clearTimeout(devNightT);
