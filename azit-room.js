@@ -483,7 +483,7 @@
       if (!w) return;
       var live = isLive(w), sp = live ? cfg.live.special : cfg.after.special;   // 특별 소품을 받는 산책인가
       if (w.photoKey && sp) photos++;                             // 오늘의 한 장을 남긴 산책
-      var pp = Number(w.poop); if (sp && (pp === 1 || pp === 2)) poop += pp;   // "응가 치웠나요" — 1번·2번 이상(2로 셈)
+      var pp = Number(w.poop); if (sp && !w.poopLeft && (pp === 1 || pp === 2)) poop += pp;   // 못 치운 날(poopLeft)은 안 셈   // "응가 치웠나요" — 1번·2번 이상(2로 셈)
       var mins = Number(w.durationMin) || 0;
       var cnt = w.__cnt; delete w.__cnt;
       if (mins < 5 || !cnt) return;                               // 하루 3번째부터는 밤·겨울·긴·킁킁 산책에도 안 셈
