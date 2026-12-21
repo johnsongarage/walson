@@ -1297,6 +1297,7 @@
 <script src="dog-art.js?v=26"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
+<script src="ear-greet.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=15', 'cafe-shop.js?v=25'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
@@ -9699,6 +9700,16 @@
           playText('z', hd0.x + 9 * U * 1.6 + q * 14 * U, hd0.y + 4 * U - q * 26 * U, (15 + q * 8) * U, '#4a5a8a', 1);
         }
         ctx.globalAlpha = 1;
+      } else if (f.name === 'ear' && hd0) {   // 12/21 세 순간 ① 귀 쫑긋 — 머리 양옆 소리 물결
+        ctx.save(); ctx.strokeStyle = '#a3466a'; ctx.lineCap = 'round'; ctx.lineWidth = 2.6 * U;
+        for (var e = 0; e < 3; e++) {
+          var ea = Math.max(0, Math.min(1, (a - e * 0.12) / 0.3)) * Math.min(1, (f.sec - a) / 0.25); if (ea <= 0) continue;
+          ctx.globalAlpha = ea;
+          var er = (9 + e * 6) * U, ey = hd0.y - 2 * U;
+          ctx.beginPath(); ctx.arc(hd0.x - 6 * U, ey, er, Math.PI * 0.8, Math.PI * 1.2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(hd0.x + 6 * U, ey, er, -Math.PI * 0.2, Math.PI * 0.2); ctx.stroke();
+        }
+        ctx.restore(); ctx.globalAlpha = 1;
       } else if (f.name === 'excl' && hd0) {
         var pop = u < 0.2 ? 0.6 + 2 * u : 1;
         ctx.globalAlpha = Math.min(1, (f.sec - a) / 0.2);
@@ -10469,6 +10480,9 @@
     // 12/15 덤 카드 간식(walk-gift.js) — 선물 창에서 고른 간식을 내 방에서 먹음. 말은 간식 이름으로 devStart 때 채움
     treat: { name: '간식 — 덤 카드 간식을 먹어요', steps: [
       { fx: 'excl' }, { say: ['간식이다!'], sec: 1.6 }, { hop: 1 }, { use: 'drink', say: '냠냠' }, { say: ['맛있다!'], sec: 2.4 } ] },
+    // 12/21 세 순간 ① "네 발소리를 들었어"(ear-greet.js) — 앱을 열면 귀 쫑긋(소리 물결 + !) → 문으로 달려가 → 폴짝 반김. 알아낸 것 토스트 없음(quiet)
+    greet: { name: '마중 — 앱을 열면 문으로 달려와요', quiet: true, steps: [
+      { fx: 'ear', sec: 1.1, say: ['…!', '어? 이 발소리…'] }, { go: 'door' }, { hop: 1, fx: 'excl' }, { say: 'ear', sec: 2.8 } ] },
     night: { name: '불을 끄면 — 잠자리로 가요', steps: [
       { say: ['어, 깜깜하다', '이제 잘 시간이야?', '하암…'], sec: 1.8 }, { use: 'bed', say: '' }, { sleep: 1 } ] }
   };
@@ -10495,15 +10509,15 @@
   function devEnd(done) {
     var d = DEV; DEV = null; host.rest = 6 + Math.random() * 4;
     if (!d) return;
-    if (done) devFound(d.id);
+    if (done && !DEVS[d.id].quiet) devFound(d.id);
     kick();
   }
   function devFound(id) {   // 처음 본 장치 — 알아낸 것(이 휴대폰만)
     var st = devSt(); st.found = st.found || {};
     if (st.found[id]) return;
     st.found[id] = new Date().toISOString().slice(0, 10); devPut(st);
-    var n = Object.keys(st.found).filter(function (k) { return DEVS[k]; }).length;
-    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).length + ')');
+    var n = Object.keys(st.found).filter(function (k) { return DEVS[k] && !DEVS[k].quiet; }).length;
+    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).filter(function (k) { return !DEVS[k].quiet; }).length + ')');
   }
   function devNext() {
     var dv = DEV; if (!dv) return;
@@ -10511,7 +10525,7 @@
     for (;;) {
       dv.k++; st = dv.steps[dv.k]; dv.until = null; dv.end = now;
       if (!st) { devEnd(true); return; }
-      if (st.say && !st.use) { sayFor(d, pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
+      if (st.say && !st.use) { sayFor(d, st.say === 'ear' && window.WalsonEar ? WalsonEar.line() : pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
       if (st.fx && !(st.fx === 'zzz' && dv.skipBed)) { fxAdd(st.fx, st.sec); if (!st.say) dv.end = now + (st.fx === 'zzz' ? 2.4 : 0.6); }
       if (st.wait) dv.end = now + st.wait;
       if (st.at === 'door') { stopAct(d); unseat(d); var q0 = doorQ(); d.i = d.ti = q0.i; d.j = d.tj = q0.j; }
@@ -10643,6 +10657,9 @@
     }
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
+    if (!did && devHere() && !SHOP && window.WalsonEar && (why === 'load' || why === 'back') && WalsonEar.due(why, gone) && $('firstcard').hidden) {   // 12/21 세 순간 ① 마중 — 앱을 열 때(앱 안 탭 이동 X)·다른 앱에 3분 넘게 갔다 올 때
+      did = devStart('greet'); if (did) WalsonEar.take();
+    }
     if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 시간대 — 꼬리콥터(12/16 가르시아 "자주 날지 않고 할 사람은 하게" — 저절로는 하루 한 번, 톡톡톡은 그대로)
     if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
     if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면

@@ -181,6 +181,11 @@
     '.wsh-rise{clip-path:inset(-140% -80% 0 -80%);}.wsh-rise > div{transform:translateY(100%);transition:transform 1.1s cubic-bezier(.22,.9,.25,1);}.wsh-dog.up .wsh-rise > div{transform:none;}' +
     '.wsh-dog .wsh-coax{position:absolute;left:62%;bottom:calc(100% - 4px);white-space:nowrap;padding:7px 12px;border-radius:16px 16px 16px 4px;background:var(--glass);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:800;color:inherit;opacity:0;transform:translateY(6px) scale(.9);transform-origin:0 100%;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:2;}' +
     '.wsh-dog .wsh-coax.on{opacity:1;transform:none;}' +
+    '.wsh-dog .wsh-ear{position:absolute;left:50%;bottom:6px;width:120px;height:40px;margin-left:-60px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:2;}.wsh-dog .wsh-ear.on{opacity:1;}' +   // 12/21 세 순간 ① 소리 물결
+    '.wsh-dog .wsh-ear svg{width:100%;height:100%;overflow:visible;}.wsh-dog .wsh-ear path{fill:none;stroke:' + ink + ';stroke-width:3;stroke-linecap:round;opacity:0;animation:wshEar .65s ease-out both;}' +
+    '.wsh-dog .wsh-ear .e2{animation-delay:.12s;}.wsh-dog .wsh-ear .e3{animation-delay:.24s;}@keyframes wshEar{0%{opacity:0;transform:scale(.7)}40%{opacity:1}100%{opacity:.85;transform:none}}' +
+    '.wsh-dog.ear .wsh-rise > div{transition:transform .5s cubic-bezier(.3,1.45,.5,1);}' +   // 귀 쫑긋 — 쓱 올라오지 않고 튀어 오름
+    '.wsh-dog .wsh-excl{position:absolute;left:58%;top:-8%;font:900 30px/1 Pretendard,system-ui,sans-serif;color:#a3466a;text-shadow:0 0 6px var(--glass),0 0 2px #fff;animation:wshExcl .9s ease-out both;pointer-events:none;z-index:2;}@keyframes wshExcl{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.2)}40%{transform:none}80%{opacity:1}100%{opacity:0}}' +
     '.wsh-rise > div{position:relative;}.wsh-dog .wsh-umb{position:absolute;display:none;width:150%;max-width:none;left:-30%;bottom:40%;transform:rotate(-17deg);transform-origin:50% 60%;pointer-events:none;}.wsh.wx-rain .wsh-dog .wsh-umb{display:block;}.wsh.night .wsh-dog .wsh-umb{filter:brightness(.72) saturate(.85);}' +
     '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
@@ -1456,7 +1461,7 @@
           introGate(function goUp() {
             var sp = document.getElementById('splash');
             if (sp && !sp.classList.contains('is-leaving')) { setTimeout(goUp, 120); return; }
-            dogUp();
+            if (earDue('load')) earRun(false); else dogUp();
           });
         } else {
           var ri2 = sceneDog.querySelector('.wsh-rise > div'); if (ri2) { ri2.innerHTML = ''; ri2.appendChild(o.pic); }
@@ -1501,6 +1506,45 @@
       clearTimeout(coaxT); coaxT = setTimeout(function () { bb.classList.remove('on'); setTimeout(function () { bb.remove(); }, 400); }, 2200);
       go.classList.remove('ping'); void go.offsetWidth; go.classList.add('ping'); setTimeout(function () { go.classList.remove('ping'); }, 950);
     };
+    // 세 순간 ① "네 발소리를 들었어"(12/21 가르시아 "B안으로 가자, 첫 순간부터 만들어줘" — ear-greet.js): 앱을 열면 버튼 위로 소리 물결 →
+    //   우리 개가 귀 쫑긋(!) 튀어 올라와 폴짝 + 반기는 한마디. 앱 안 탭 이동엔 없음, 다른 앱에 3분 넘게 갔다 오면 버튼 아래로 쏙 들어갔다 다시
+    function earDue(why, gone) {
+      if (!window.WalsonEar || REDUCE || introMode === 'full') return false;
+      return WalsonEar.due(why, gone);
+    }
+    function earRun(back) {
+      WalsonEar.take();
+      sniffOff();
+      var old = sceneDog.querySelectorAll('.wsh-ear,.wsh-excl,.wsh-coax'); Array.prototype.forEach.call(old, function (n) { n.remove(); });
+      var ear = document.createElement('div'); ear.className = 'wsh-ear';
+      ear.innerHTML = '<svg viewBox="0 0 120 40"><path class="e1" d="M48,30 q-8,-10 0,-20"/><path class="e2" d="M40,34 q-13,-14 0,-28"/><path class="e3" d="M32,38 q-18,-18 0,-36"/>' +
+        '<path class="e1" d="M72,30 q8,-10 0,-20"/><path class="e2" d="M80,34 q13,-14 0,-28"/><path class="e3" d="M88,38 q18,-18 0,-36"/></svg>';
+      sceneDog.appendChild(ear);
+      function rise() {
+        sceneDog.classList.add('ear');
+        sceneDog.classList.remove('duck');
+        if (back) sceneDog.classList.add('up'); else dogUp();
+        setTimeout(function () {
+          ear.remove();
+          sceneDog.classList.remove('hop'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
+          var ex = document.createElement('div'); ex.className = 'wsh-excl'; ex.textContent = '!'; sceneDog.appendChild(ex);
+          setTimeout(function () { ex.remove(); }, 900);
+          var bb = document.createElement('div'); bb.className = 'wsh-coax'; bb.textContent = WalsonEar.line(); sceneDog.appendChild(bb);
+          setTimeout(function () { bb.classList.add('on'); }, 260);
+          clearTimeout(coaxT); coaxT = setTimeout(function () { bb.classList.remove('on'); setTimeout(function () { bb.remove(); }, 400); sceneDog.classList.remove('ear'); }, 3000);
+        }, 520);
+      }
+      requestAnimationFrame(function () { ear.classList.add('on'); });
+      setTimeout(rise, 650);
+    }
+    var hidAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { hidAt = Date.now(); return; }
+      var gone = hidAt ? Date.now() - hidAt : 0; hidAt = 0;
+      if (!sceneDog.classList.contains('up') || !earDue('back', gone)) return;
+      sceneDog.classList.add('duck');
+      setTimeout(function () { earRun(true); }, 700);
+    });
     show(list[at], true);
   }
   function sceneDogDraw() {
