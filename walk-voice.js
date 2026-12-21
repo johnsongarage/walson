@@ -12,20 +12,26 @@
   // 위에서부터 먼저 맞는 줄 하나(w = { min, h(시작 시각, 모르면 null), feel: lots|ok|short|'', poop: 숫자|-1, wx })
   // 12/07 "우리집 강아지가 직접 말하는 걸, 동물의숲 톤으로" — ~ 자리에 말버릇(", 멍"), {you} 자리에 나를 부르는 말. 시안 walk-voice-talk-sian.html과 같은 표
   function night(w) { return w.h != null && (w.h >= 22 || w.h < 5); }
+  // 12/21 가르시아 "강아지 말 몇 개 더" — 갈래마다 말을 늘리고, 계절(추운 달·더운 달)·주말 갈래를 더함. 같은 산책은 늘 같은 말(pick)
   var TRANSLATE = [
     { k: 'lots', when: function (w) { return w.feel === 'lots'; },
-      lines: ['있잖아, 오늘 전봇대마다 동네 소식이 빼곡했어~!', '오늘 냄새 지도를 새로 그렸다구~! 옆 동네 친구가 다녀간 것까지 알아냈어!'] },
-    { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 오는 날 냄새는 완전히 다른 세상이야~!', '젖은 풀 냄새 맡아 봤어? 최고였어~!'] },
-    { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['뽀득뽀득! 눈 밟는 소리는 매번 처음 듣는 것 같아~!'] },
-    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원~하게 해결했어! 몸이 깃털 같아~!', '오늘 볼일 완료~! 개운하다, 개운해!'] },
-    { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['와아, 오늘 동네 끝까지 가 봤어! 다리가 기분 좋게 묵직해~.'] },
-    { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 괜찮아! 바깥 공기 한 모금이면 충분해~!'] },
-    { k: 'morning', when: function (w) { return w.h != null && w.h >= 5 && w.h < 10; }, lines: ['좋은 아침! 아침 바람에 귀가 펄럭펄럭했어~!'] },
-    { k: 'evening', when: function (w) { return w.h != null && w.h >= 17 && w.h < 22; }, lines: ['저녁 냄새가 제일 진하다니까~! 퇴근한 친구들 소식 다 들었어!'] },
-    { k: 'night', when: night, lines: ['밤길은 조용해서 좋아~. 동네가 다 우리 거 같았어!'] },
-    { k: 'day', when: function (w) { return w.h != null; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?'] },
-    { k: 'any', when: function () { return true; }, lines: ['바깥 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?'] }   // 시각 모르는 산책(다녀와서 적음)
+      lines: ['있잖아, 오늘 전봇대마다 동네 소식이 빼곡했어~!', '오늘 냄새 지도를 새로 그렸다구~! 옆 동네 친구가 다녀간 것까지 알아냈어!', '코가 쉴 틈이 없었어~! 오늘 읽을 게 너무 많았다구!'] },
+    { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 오는 날 냄새는 완전히 다른 세상이야~!', '젖은 풀 냄새 맡아 봤어? 최고였어~!', '빗소리 들으면서 걷는 거 은근 좋더라~!'] },
+    { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['뽀득뽀득! 눈 밟는 소리는 매번 처음 듣는 것 같아~!', '눈 위에 내 발자국 봤어? 도장 쾅쾅 찍었어~!', '코끝은 차가운데 이상하게 신나~!'] },
+    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원~하게 해결했어! 몸이 깃털 같아~!', '오늘 볼일 완료~! 개운하다, 개운해!', '할 일 다 하고 오니까 세상이 다 내 거 같아~!'] },
+    { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['와아, 오늘 동네 끝까지 가 봤어! 다리가 기분 좋게 묵직해~.', '오늘은 탐험가였어~! 모르는 골목까지 다 가 봤어!'] },
+    { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 괜찮아! 바깥 공기 한 모금이면 충분해~!', '잠깐이라도 바깥은 바깥이야~! 꼬리가 저절로 흔들렸어!'] },
+    { k: 'weekend', soft: 1, when: function (w) { return w.dow === 0 || w.dow === 6; }, lines: ['주말이라 {you}랑 느긋하게 걸어서 좋았어~!', '주말 산책은 발걸음부터 달라~! 천천히 다 둘러봤어!'] },
+    { k: 'cold', soft: 1, when: function (w) { return w.mo === 12 || w.mo <= 2; }, lines: ['귀가 시려도 밖은 밖이야~! 다녀오니까 집이 더 포근해!', '하얀 입김이 폴폴 났어~! 나 용 같았지?'] },
+    { k: 'hot', soft: 1, when: function (w) { return w.mo >= 6 && w.mo <= 8; }, lines: ['더운데도 나갔다구~! 그늘마다 쉬어 가는 거 최고야!', '풀숲이 제일 시원한 자리야~! 오늘 거기 다 알아 뒀어!'] },
+    { k: 'morning', soft: 1, when: function (w) { return w.h != null && w.h >= 5 && w.h < 10; }, lines: ['좋은 아침! 아침 바람에 귀가 펄럭펄럭했어~!', '아침 공기는 차갑고 새거야~! 하루가 반짝반짝 시작됐어!'] },
+    { k: 'evening', soft: 1, when: function (w) { return w.h != null && w.h >= 17 && w.h < 22; }, lines: ['저녁 냄새가 제일 진하다니까~! 퇴근한 친구들 소식 다 들었어!', '노을 진 하늘 봤어~? 나 오늘 그 밑에서 걸었다구!'] },
+    { k: 'night', soft: 1, when: night, lines: ['밤길은 조용해서 좋아~. 동네가 다 우리 거 같았어!', '가로등 밑 내 그림자가 엄청 길었어~! 나 키 큰 개 같았지?'] },
+    { k: 'day', soft: 1, when: function (w) { return w.h != null && w.h >= 10 && w.h < 17; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '햇볕이 등을 따끈따끈 데워 줬어~!'] },
+    { k: 'any', soft: 1, when: function () { return true; }, lines: ['바깥 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '{you}랑 나가면 어디든 재밌어~!'] }   // 시각 모르는 산책(다녀와서 적음)
   ];
+  // 다 건너뛴 날(산책 끝 한 문장이 이미 다 말함) — 알아봐 주기(ACK)도 없으면 여기서
+  var TOGETHER = ['오늘도 같이 걸어서 좋았어~!', '{you}랑 걸으면 시간이 금방 가~!', '{you} 옆에서 걷는 게 제일 좋아~!'];
   var ACK = [
     { k: 'wet', when: function (w) { return w.wx === 'rain' || w.wx === 'snow'; },
       lines: ['비 오는데 나가 준 거 다 알아~! {you} 최고야!'],
@@ -43,18 +49,19 @@
       lines: ['바빴을 텐데 잠깐이라도 나가 줬잖아~. 그걸로 충분해!'],
       boss: '짧아도 결재는 결재. 다녀온 걸로 됐네.', chef: '간단한 한 접시도 요리죠. 고마워요.' }
   ];
-  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, 예전 sound 칸은 안 씀 }. 처음엔 멍·너
+  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, 예전 sound 칸은 안 씀 }. 처음엔 멍·주인
   var SET_KEY = 'walson_voice';
   function settings() {
     var o = null; try { o = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); } catch (e) { o = null; }
     o = o && typeof o === 'object' ? o : {};
-    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '너' };
+    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '주인' };   // 12/21 가르시아 "너랑 대신 주인이랑" — 처음 부르는 말 너 → 주인
   }
   function setSettings(patch) {
     var o = settings(); for (var k in patch) o[k] = patch[k];
     try { localStorage.setItem(SET_KEY, JSON.stringify({ c: o.c, you: o.you })); } catch (e) { /* 이번만 */ }
   }
-  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}/g, set.you); }
+  function hasBatchim(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
+  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}랑/g, set.you + (hasBatchim(set.you) ? '이랑' : '랑')).replace(/\{you\}/g, set.you); }   // 주인이랑 · 너랑
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
@@ -64,20 +71,29 @@
     var min = Math.max(0, Math.round(Number(walk.durationMin) || 0)), h = null;
     var t = walk.startedAt ? new Date(walk.startedAt) : walk.endedAt ? new Date(new Date(walk.endedAt).getTime() - min * 6e4) : null;
     if (t && !isNaN(t.getTime()) && walk.logged !== 'after') h = t.getHours();
-    var sn = Number(walk.sniff) || 0;
+    var sn = Number(walk.sniff) || 0, dd = walk.date ? new Date(walk.date + 'T12:00:00') : t;
+    var mo = dd && !isNaN(dd.getTime()) ? dd.getMonth() + 1 : 0, dow = dd && !isNaN(dd.getTime()) ? dd.getDay() : -1;
     var feel = walk.feel === 'short' ? 'short' : walk.feel === 'enough' ? (sn >= 4 ? 'lots' : 'ok') : '';
     var poop = walk.poop == null || walk.poop === '' ? -1 : Number(walk.poop);
-    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0 };
+    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0, mo: mo, dow: dow };
   }
-  function pick(list, w, i) { return list[Math.abs((w.h || 0) * 31 + w.min * 7 + w.salt + i) % list.length]; }
+  function mix(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return n >>> 0; }   // 12/21 고르는 수를 고루 섞음(비슷한 산책끼리 한 말로 쏠리지 않게)
+  function pick(list, w, i) { return list[mix(((w.h || 0) * 31 + w.min * 7 + w.salt) * 97 + i) % list.length]; }
   // skip — 건너뛸 말 갈래(12/21 산책 끝: 그날 한 문장이 이미 한 이야기는 우리 개가 또 하지 않게). 다 건너뛰면 마지막 한 줄
   function linesOf(walk, role, skip) {
     var w = factsOf(walk), t = null, a = null, i;
     var set = settings();
     var tk = '';
-    for (i = 0; i < TRANSLATE.length; i++) if ((!skip || skip.indexOf(TRANSLATE[i].k) < 0) && TRANSLATE[i].when(w)) { t = fill(pick(TRANSLATE[i].lines, w, i), set); tk = TRANSLATE[i].k; break; }
-    if (!t && skip) t = fill('오늘도 같이 걸어서 좋았어~!', set);
+    // 12/21 앞 갈래(냄새·비·눈·응가·긴·짧은)는 먼저 맞는 것, 뒤 갈래(주말·계절·시간대)는 맞는 것 가운데 산책마다 하나(겨울 내내 같은 말만 나오지 않게)
+    var soft = [];
+    for (i = 0; i < TRANSLATE.length; i++) {
+      var r = TRANSLATE[i]; if ((skip && skip.indexOf(r.k) >= 0) || !r.when(w)) continue;
+      if (r.soft) { if (r.k !== 'any' || !soft.length) soft.push(i); continue; }
+      t = fill(pick(r.lines, w, i), set); tk = r.k; break;
+    }
+    if (!t && soft.length) { var si = soft[mix(w.salt * 7919 + w.min * 131 + (w.h || 0) * 17 + 5) % soft.length]; t = fill(pick(TRANSLATE[si].lines, w, si), set); tk = TRANSLATE[si].k; }
     for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
+    if (!t && skip && !a) t = fill(pick(TOGETHER, w, 3), set);   // 알아봐 주기가 있으면 그 말(say 없음 → ack)
     // 12/14 가르시아 "산책 끝 한마디 창" — 첫 말이 응가 말이면 응가 자세, 실컷 킁킁이면 놀자 자세(몸 자세 판 — 없는 그림이면 예전 얼굴)
     var face = tk === 'poop' ? 'poop' : tk === 'lots' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';
     return { say: t, ack: a, face: face };

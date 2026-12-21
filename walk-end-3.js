@@ -531,6 +531,9 @@
       if (/밤/.test(memo)) skip.push('night');
       if (/아침/.test(memo)) skip.push('morning');
       if (/저녁/.test(memo)) skip.push('evening');
+      if (/주말/.test(memo)) skip.push('weekend');
+      if (/추운|추위|겨울/.test(memo)) skip.push('cold');
+      if (/더운|더위|여름/.test(memo)) skip.push('hot');
       try { var v = V && V.lines ? V.lines(w, '', skip) : null; txt = v ? (v.say || v.ack || '') : ''; } catch (e) { txt = ''; }
       if (!txt) { voiceTxt = ''; return ''; }
       txt = txt.replace(/ (\S{1,4})$/, '\u00a0$1');   // 끝 짧은 말('멍!')이 혼자 줄을 넘지 않게
