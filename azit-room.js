@@ -319,7 +319,20 @@
     { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '간식 선반', need: { days: 40 }, stash: true },
     // 12/16 가르시아 "미리 만들어 둔 개크·개흐를 보상 에셋으로 맛보게 · 나도 저렇게 만들어 보고 싶게" — 명화 패러디 액자 둘(_dev/masterpiece-frames.py, 걸은 날 이정표), 톡 = 감상 카드(azit.html artView)
     { id: 'art_gogh', spr: 'art_gogh', face: 'L', wall: 'L', u: 74, h: 96, name: '명화 「개흐의 자화상」', need: { days: 8 }, stash: true },
-    { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true }
+    { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true },
+    // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 모두에게, 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
+    { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
+    { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
+    { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', stash: true },
+    { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', stash: true },
+    { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
+    { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
+    { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '담요 바구니', stash: true },
+    { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', stash: true },
+    { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
+    { id: 'cozy_blanket', spr: 'cozy_blanket', i: 48, j: 30, mirror: true, name: '체크 담요 방석', stash: true },
+    { id: 'cozy_rug', spr: 'cozy_rug', decal: true, move: true, tapWalk: true, i: 56, j: 50, mirror: true, name: '노르딕 러그', stash: true },
+    { id: 'cozy_wreath', spr: 'cozy_wreath', face: 'L', wall: 'L', u: 50, h: 110, name: '리스', stash: true }
   ];
   // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
@@ -725,7 +738,7 @@
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
   var SOFT_SRC = {'bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','jar_shelf':'fix2','art_gogh':'fix2','art_munch':'fix2','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
   function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
-    var d = /^house_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
+    var d = /^(house|cozy)_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
   }
   // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — 첫 별 화면 [믹스]에서 크기·털 색을 고르면 이 표로 닮은 견종(손으로 고른 표 —
@@ -735,7 +748,9 @@
     small:  { white: 'maltese', cream: 'maltipoo', tan: 'pom', brown: 'poodle', gray: 'schnauzer', black: 'minpin' },
     medium: { white: 'spitz', cream: 'jindo', tan: 'shiba', brown: 'beagle', gray: 'schnauzer', black: 'bordercollie' },
     large:  { white: 'jindo', cream: 'golden', tan: 'golden', brown: 'sheltie', gray: 'husky', black: 'bordercollie' } };
-  function mixDog(size, fur) { var t = MIX[size] || MIX.medium; return t[fur] || null; }
+  // 12/21 가르시아 "믹스만 풍선으로" — 믹스는 닮은 견종 대신 풍선 강아지(색은 balloon_<색>). MIX 표는 예전 프로필 읽기용으로만 남김
+  function mixDog(size, col) { return /^balloon(_[a-z]+)?$/.test(col || '') ? col : 'balloon'; }
+  function mixBalloon(id) { return /^balloon(_[a-z]+)?$/.test(id || '') ? id : 'balloon'; }   // 예전 믹스 프로필(닮은 견종 mixDog)도 풍선으로
   function dogFromBreed(breed) {
     var b = String(breed || '');
     for (var i = 0; i < BREED_RULES.length; i++) if (BREED_RULES[i][0].test(b)) return BREED_RULES[i][1];
@@ -1008,7 +1023,7 @@
   function addLinkRoom(r) { if (!r) return false; SHOWROOMS = SHOWROOMS.filter(function (s) { return !s.link; }); SHOWROOMS.unshift(r); if (window.WalsonAzit) window.WalsonAzit.SHOWROOMS = SHOWROOMS; return true; }
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
-  var VIBES = ['', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];
+  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   function cleanVibe(v) {
     if (!v || typeof v !== 'object') return null;
     var n = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x * 100) / 100)) : d; };
@@ -1045,6 +1060,7 @@
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       neonOff: s.neonOff === true,
+      cozyOff: (function (m) { var o = {}; if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (/^cozy_[a-z]+$/.test(k) && m[k] === true) o[k] = true; }); return o; })(s.cozyOff),   // 12/21 끈 포근한 밤 소품(처음은 켬)
       parkLampOn: s.parkLampOn === true,   // 공원 가로등 켬(12/09 — 톡 누르면 켜고 끔)   // 칵테일 네온 끔(12/07 — 톡 누르면 켜고 끔, 기본은 켬)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
       undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), floor: cleanFloor(u.floor), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
@@ -1057,6 +1073,7 @@
     if (st.lampOn) o.lampOn = true;
     if (st.neonOff) o.neonOff = true;
     if (st.parkLampOn) o.parkLampOn = true;
+    if (st.cozyOff && Object.keys(st.cozyOff).length) o.cozyOff = st.cozyOff;
     if (st.sky) o.sky = st.sky;
     if (st.vibe) o.vibe = cleanVibe(st.vibe);
     if (st.wall) o.wall = st.wall;
@@ -1099,7 +1116,7 @@
     var p = WalsonStore.profile() || {};
     var b = dogFromBreed(p.breed);
     if (b) return b;
-    if (p.mixDog && byId(DOGS, p.mixDog)) return p.mixDog;   // 12/15 믹스 — 크기·털 색으로 고른 닮은 견종
+    if (p.mixDog || /믹스/.test(p.breed || '')) return mixBalloon(p.mixDog);   // 12/15 믹스 → 12/21 믹스는 풍선 강아지(예전에 고른 닮은 견종도 풍선으로)
     if (color) return guessDog(p.size, color);
     if (st && st.dog) return st.dog;
     return p.size ? guessDog(p.size, null) : 'balloon';   // 12/15 견종도 크기도 모르면 풍선 강아지(예전 포메)

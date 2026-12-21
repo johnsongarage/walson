@@ -278,7 +278,7 @@
 <script src="backup.js?v=21"></script>
 <script src="cloud-backup.js?v=26"></script>
 <script src="account.js?v=5"></script>
-<script src="azit-room.js?v=109"></script>
+<script src="azit-room.js?v=111"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -322,6 +322,10 @@
     { label: '⑦ 아지트', azit: true, star: 1, focus: 1, input: 'cta' }   // 하늘이 창밖 풍경이 되고(초점이 맞으며) 방이 드러남 — 글자는 startAzit이 만든다
   ];
   // 심플 비교판(12/14, site-config.js WalsonSimple): 이름만 묻고 바로 방으로 — 견종(④)·별자리 연출(⑥)을 뺌(견종은 [워킹패스]에서 나중에)
+  // 12/21 가르시아 "첫 화면에서 보여 줄 끝은 아지트 풀옵션 하나" — 별자리 연출(⑥)은 서랍 보기에서만(별자리는 첫 산책 끝에서 진짜로 처음 뜸)
+  //   12/21 모두에게 켬(예전 ?firstfull=1 시험)
+  var FF = true;   // 12/21 가르시아 "아지트 풀옵션도 main에 올려줘" — 모두에게 켬(?firstfull=1 시험 끝)
+  try { if (FF && !(window.WalsonDrawer && WalsonDrawer.on())) SCENES = SCENES.filter(function (sc) { return !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') SCENES = SCENES.filter(function (sc) { return sc.input !== 'breed' && !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
   // ("작은 별 하나가 내려왔어요" = 별이 박히는 장면, "아지트가 생겼어요" = 방이 드러나는 장면),
@@ -394,42 +398,37 @@
         mark(bt); balloonPick(st.breed); next();
       });
     }
-    // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — [믹스] 아래에 크기 셋 · 털 색 여섯, 둘 다 고르면 닮은 견종으로 펑(azit-room.js MIX).
-    //   [잘 모르겠어요]는 풍선 강아지 그대로. 프로필엔 견종 '믹스' + 크기 + mixDog(닮은 견종) + fur
+    // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" → 12/21 "믹스만 풍선으로": 닮은 견종을 고르면 우리 개와 안 닮아서(12/18 말티푸·닥스 어긋남)
+    //   [믹스]는 크기(방에서 그리는 키) + 풍선 강아지 색. 프로필엔 견종 '믹스' + 크기 + mixDog(balloon_<색>). 크기는 안 골라도 됨
     function mixOpen(bt) {
       clearTimeout(pickT); mark(bt);
       var old = f.querySelector('.own'); if (old) old.remove();
       var open0 = f.querySelector('.mix');
-      if (open0) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); return; }   // 다시 누르면 접고 견종 목록으로
-      var AZ = window.WalsonAzit, box = document.createElement('div'), pick = { size: '', fur: '' };
+      if (open0 && !open0.classList.contains('bcolor')) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; balloonTint('balloon'); return; }   // 다시 누르면 접고 견종 목록으로
+      if (open0) open0.remove();
+      var AZ = window.WalsonAzit, box = document.createElement('div');
       box.className = 'mix'; box.addEventListener('click', function (e) { e.stopPropagation(); });
+      st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; st.mixDog = 'balloon'; balloonPick('');
       function row(label, items, kind) {
         var l = document.createElement('div'), r = document.createElement('div');
         l.className = 'lab'; l.textContent = label; r.className = 'row';
-        items.forEach(function (it) {
-          var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-pressed', 'false');
-          if (kind === 'fur') { x.className = 'fur'; x.style.setProperty('--c', it[2]); x.setAttribute('aria-label', it[1]); x.title = it[1]; }
+        items.forEach(function (it, i) {
+          var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-pressed', String(kind === 'col' && i === 0));
+          if (kind === 'col') { x.className = 'fur'; x.style.setProperty('--c', it[2]); x.setAttribute('aria-label', it[1]); x.title = it[1]; }
           else x.textContent = it[1];
           x.addEventListener('click', function () {
-            pick[kind] = it[0];
+            if (kind === 'col') { st.mixDog = it[0]; balloonTint(it[0]); } else st.size = it[0];
             Array.prototype.forEach.call(r.querySelectorAll('button'), function (y) { y.setAttribute('aria-pressed', String(y === x)); });
-            done();
           });
           r.appendChild(x);
         });
         box.appendChild(l); box.appendChild(r);
       }
-      function done() {
-        if (!pick.size || !pick.fur) return;
-        var id = AZ && AZ.mixDog ? AZ.mixDog(pick.size, pick.fur) : null;
-        st.breed = id || ''; st.breedName = '믹스'; st.size = pick.size; st.fur = pick.fur; st.mixDog = id || '';
-        balloonPick(st.breed); next();
-      }
       row('크기', [['small', '작아요'], ['medium', '중간이에요'], ['large', '커요']], 'size');
-      row('털 색', (AZ && AZ.MIX_FUR) || [], 'fur');
-      var sk = document.createElement('button'); sk.type = 'button'; sk.className = 'mskip'; sk.textContent = '잘 모르겠어요';
-      sk.addEventListener('click', function () { st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; box.remove(); colorOpen(bt); });
-      box.appendChild(sk);
+      row('풍선 색', (AZ && AZ.BALLOON_COLORS) || [['balloon', '흰색', '#f4f1ea']], 'col');
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'go2'; go.textContent = '이 색으로 ›';
+      go.addEventListener('click', function () { if (my === seq) show(st.cur + 1); });
+      box.appendChild(go);
       bt.parentNode.insertBefore(box, bt.nextSibling); f.classList.add('mixing'); if (bdog) bdog.classList.add('lift');
       try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 무시 */ }
     }
@@ -688,7 +687,7 @@
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); leave(REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'); });
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); leave(REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'); });   // 모델하우스만 건너뛰고 입주식은
     // 12/09 가르시아 "첫 아지트 소개 줄이기 — A로": 모델하우스·역할 개 입주식은 서랍으로 — 버튼 하나로 바로 우리 집(짧은 환영은 azit.html azitTour)
-    if (!(window.WalsonDrawer && WalsonDrawer.on())) { enter.textContent = '우리 집 들어가기'; skip = null; }
+    if (!(window.WalsonDrawer && WalsonDrawer.on())) { enter.textContent = FF ? '다 채우면 어떻게 될까?' : '우리 집 들어가기'; skip = null; }   // 12/21 — 풀옵션 집 한 채 → 내 방(azit.html fullHouse)
     row.appendChild(enter); if (skip) row.appendChild(skip);
     bot.appendChild(row); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);

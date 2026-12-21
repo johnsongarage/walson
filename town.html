@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<!-- 12/21 [동네]를 서랍에 넣어 [산책]으로 넘기던 것 — 같은 날 가르시아 "동네 탭은 살려야"로 뺌(탭 셋 [산책]·[동네]·[아지트]) -->
 <script>/* 화면 바뀜 기록기 — ?trace=1이면 이 세션 동안 켜짐, ?trace=0이면 끔(screen-trace.js) */try{var q=location.search;if(/[?&]trace=1/.test(q))sessionStorage.setItem('walson_trace','1');if(/[?&]trace=0/.test(q))sessionStorage.removeItem('walson_trace');if(sessionStorage.getItem('walson_trace'))document.write('<script src="screen-trace.js?v=1"><\/script>')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>왈슨</title>
@@ -44,7 +45,7 @@
 <script src="pixel-map.js?v=3"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
-<script src="infra-pins.js?v=30"></script>
+<script src="infra-pins.js?v=31"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="map-deco.js?v=2"></script>
@@ -156,6 +157,19 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 4px 14px rgba(var(--shadow-rgb), 0.18);
   }
   .side button:active { transform: scale(0.94); }
+  /* 12/21 찾기 — 지도 위쪽 판 */
+  .find { position: fixed; top: 12px; left: 12px; right: 60px; z-index: 1003; background: var(--panel, #fffaf3); border-radius: 14px; box-shadow: 0 6px 20px rgba(var(--shadow-rgb), 0.22); overflow: hidden; }
+  .find-bar { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; }
+  .find-bar input { flex: 1; min-width: 0; border: none; background: transparent; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+  .find-bar button { width: 32px; height: 32px; border: none; border-radius: 10px; background: transparent; color: var(--ink-soft); font-size: 22px; line-height: 1; cursor: pointer; }
+  .find-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; border-top: 1px solid var(--line-soft, rgba(0,0,0,.08)); }
+  .find-list:empty { display: none; }
+  .find-list li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft, rgba(0,0,0,.06)); cursor: pointer; font-size: 15px; color: var(--ink); }
+  .find-list li i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+  .find-list li span { flex: 1; min-width: 0; }
+  .find-list li small { display: block; font-size: 13px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .find-list li.none { cursor: default; color: var(--ink-soft); font-size: 14px; }
+  .find-list a { display: block; padding: 11px 14px; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
   /* 내 위치 찾는 중 — 아이콘이 천천히 돈다 */
   .side button.is-busy svg { animation: locate-spin 1s linear infinite; }
   @keyframes locate-spin { to { transform: rotate(360deg); } }
@@ -430,7 +444,7 @@
 </style>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=44"></script>
 <script src="theme-pick.js?v=7"></script>
-<script src="quick-set.js?v=21"></script>
+<script src="quick-set.js?v=22"></script>
 <script src="site-config.js?v=21"></script>
 <script src="cloud-backup.js?v=26" defer></script>
 <script src="account.js?v=5" defer></script>
@@ -476,9 +490,15 @@
   </button>
   <button type="button" id="zoom-in" aria-label="확대">+</button>
   <button type="button" id="zoom-out" aria-label="축소">−</button>
+  <button type="button" id="find-btn" aria-label="찾기" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button type="button" id="locate-btn" aria-label="내 위치 보기">
     <svg width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,120H215.63A88.13,88.13,0,0,0,136,40.37V24a8,8,0,0,0-16,0V40.37A88.13,88.13,0,0,0,40.37,120H24a8,8,0,0,0,0,16H40.37A88.13,88.13,0,0,0,120,215.63V232a8,8,0,0,0,16,0V215.63A88.13,88.13,0,0,0,215.63,136H232a8,8,0,0,0,0-16Zm-104,80a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,200Zm0-112a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z"/></svg>
   </button>
+</div>
+<!-- 12/21 가르시아 "지도에 검색 기능 정도는" → "A와 C로": 왈슨 안의 것(킁킁명소·핀 메모·남긴 자리)을 이 휴대폰에서 찾고, 맨 아래 한 줄로 네이버 지도에 그 말만 넘김 -->
+<div class="find" id="find" hidden>
+  <div class="find-bar"><input id="find-q" type="text" placeholder="킁킁명소·핀 메모 찾기" autocomplete="off" enterkeyhint="search" aria-label="찾을 말"><button type="button" id="find-x" aria-label="닫기">×</button></div>
+  <ul class="find-list" id="find-list"></ul>
 </div>
 <div class="stars" id="stars" hidden aria-label="동네 스타"></div>
 <!-- 목록 시트(2026-11-18) — 지도 위에 끌어 올리는 목록. 접힘: 요약 줄 + 볼 것 버튼 + 미션 카드 / 반·펼침: 고른 것의 목록.
@@ -507,7 +527,7 @@
   </div>
 </section>
 
-<script src="tabbar.js?v=36" data-tab="town"></script>
+<script src="tabbar.js?v=38" data-tab="town"></script>
 <script>
 (function () {
   // 처음 보이는 곳 = 서울(11/25 가르시아 "지도가 너무 줌아웃된 상태로 나와, 일단 서울 줌인하고" — 11/24 전국판 땐 남한 전체 네모,
@@ -602,6 +622,7 @@
   var mapNight = document.documentElement.getAttribute('data-palette') === 'black';   // 지금 벡터 지도가 밤 색인지
   // 지도에 더 보기(12/10 가르시아 "급할 때는 빼 · 숨겨") — 화장실·병원은 기본 꺼짐, 켜면 이 휴대폰에 기억(walson_town_more). 서랍 보기에선 예전 칩대로
   var MORE_KEY = 'walson_town_more', MORE = {};
+  var kungOn = true;   // 12/21 킁킁명소 칩 — 저장 안 함(열 때마다 켜짐)
   try { MORE = JSON.parse(localStorage.getItem(MORE_KEY) || '{}') || {}; } catch (e) { MORE = {}; }
   var MINE_ON = !(window.WalsonDrawer && WalsonDrawer.on());
   if (window.WalsonQuickSet) WalsonQuickSet.attach(document.getElementById('set-btn'), {
@@ -660,6 +681,7 @@
   var DRAWER = !!(window.WalsonDrawer && WalsonDrawer.on());
   if (!DRAWER) document.body.classList.add('town-mine');
   var shops = DRAWER && InfraPins.category('spot') ? InfraPins.all().filter(function (p) { return InfraPins.isCompanionShop(p); }) : [];
+  var KUNG = InfraPins.category('kung') ? InfraPins.all().filter(function (p) { return p.cat === 'kung'; }) : [];   // 12/21 킁킁명소
   var shopUi = {};      // 가게 id → { pin, walkEl, regEl } — 칸을 끈 것은 null
   var shopPins = {};    // 지도에 올린 가게 id → pin(마커 Lv 배지를 다시 그릴 때)
   // 목록 시트 '지금 화면'에 올릴 것 — 지도에 올린 마커마다 { kind, key(레이어), marker, ... }. 그림 강아지는 누를 수 없어서 뺀다
@@ -960,6 +982,7 @@
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
   }
   function markMarker(k, p, old) {
+    if (Number(p[3]) > 0) return L.circle([p[0], p[1]], { radius: Math.min(300, Number(p[3])), color: k[2], weight: 1, opacity: 0.6, fillColor: k[2], fillOpacity: old ? 0.06 : 0.12, dashArray: '3 5' });   // 12/21 흐린 자리 = '이 근처'
     if (k[0] === 'friendMarks') {   // 친구 자리는 발바닥 동그라미(12/10 — 친구 이름은 자리에 안 남아서 얼굴 대신)
       return L.marker([p[0], p[1]], { icon: L.divIcon({ className: '', html: '<div class="friend-pin' + (old ? ' old' : '') + '">' + PAW_SVG + '</div>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] }) });
     }
@@ -1094,6 +1117,7 @@
       if (!DRAWER) {
         if (DAY) show = false;
         else if (key === 'mine') show = show && !filter.isOff('marks');
+        else if (key === 'kung') show = kungOn;   // 12/21 킁킁명소 — 확대 단계 없이 전국에서(운영자가 고른 곳만이라 적음)
         else if (key !== 'marks' && !MORE[key]) show = false;
       }
       if (show && !map.hasLayer(layers[key])) map.addLayer(layers[key]);
@@ -1198,6 +1222,15 @@
   });
   // 남긴 자리는 '갈 곳'에 넣지 않고 위 줄에 따로 한 칩(12/08 — 우리 개 기록이라 바로 켜고 끄게)
   if (counts.marks && lay.byKey.marks) chipsEl.appendChild(layerChip(lay.byKey.marks));
+  if (!DRAWER && counts.kung) {   // 12/21 킁킁명소 — 운영자가 고른 '가 볼 만한 곳', 처음부터 켜짐(이 화면에서만 끔)
+    var kchip = document.createElement('button');
+    kchip.type = 'button'; kchip.className = 'chip';
+    kchip.innerHTML = '<span class="dot" style="background:' + InfraPins.category('kung').color + '">' + InfraPins.iconSvg('kung', 11) + '</span>';
+    kchip.appendChild(span('', '킁킁명소'));
+    kchip.addEventListener('click', function () { map.closePopup(); kungOn = !kungOn; sync(); });
+    painters.push(function () { kchip.setAttribute('aria-pressed', kungOn ? 'true' : 'false'); return true; });
+    chipsEl.appendChild(kchip);
+  }
   if (!DRAWER && parkLayer.getLayers().length) {   // 들른 공원(12/10) — 이 화면에서만 켜고 끔
     var pchip = document.createElement('button');
     pchip.type = 'button'; pchip.className = 'chip';
@@ -1852,7 +1885,7 @@
     }
     var mm = MINE.marks.filter(function (m) { return m.t >= mon; }), fr = mm.filter(function (m) { return m.k[0] === 'friendMarks'; }).length;
     var pm = parks.filter(function (p) { return p.month > 0; }).length;
-    sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + ' · 들른 공원 ' + pm + '곳'));
+    sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + (pm ? ' · 들른 공원 ' + pm + '곳' : '')));   // 12/21 산책은 시간만 재서 공원은 예전 기록에만 — 0이면 안 적음
     sum.appendChild(mk('small', '', (fr ? '친구 ' + fr + '번 만났어요 · ' : '') + '지난 산책 ' + MINE.walks.length + '번'));
   }
   function mineRow(icon, title, sub, btn, onBtn) {
@@ -1925,13 +1958,24 @@
   }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
-    [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['walk', '지난 산책']].forEach(function (t) {
+    [['mark', '남긴 자리'], ['memo', '메모'], ['kung', '킁킁명소'], ['park', '공원'], ['walk', '지난 산책']].filter(function (t) { return t[0] === 'kung' ? KUNG.length > 0 : (t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length); }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
       var b = mk('button', '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', MT === t[0] ? 'true' : 'false');
       b.addEventListener('click', function () { MT = t[0]; lsBody.scrollTop = 0; renderSheet(); });
       tabs.appendChild(b);
     });
     lsTools.appendChild(tabs);
     var none = function (t) { lsList.appendChild(mk('li', 'mine-none', t)); };
+    if (MT === 'kung') {   // 12/21 킁킁명소 — 가까운 순(내 위치 → 없으면 지금 지도 가운데), 거리만 이 화면에서 셈
+      var c0 = map.getCenter(), bs = basis() || { lat: c0.lat, lng: c0.lng, kind: 'map' };
+      KUNG.map(function (p) { return { p: p, d: ShopVisits.distanceM([bs.lat, bs.lng], [p.lat, p.lng]) }; })
+        .sort(function (a, b) { return a.d - b.d; }).slice(0, 60).forEach(function (o) {
+          var p = o.p, sub = (bs.kind === 'me' ? '내 위치에서 ' : '지도 가운데서 ') + ShopVisits.distText(o.d) + (p.note ? ' · ' + p.note : '');
+          mineRow('<i style="background:' + InfraPins.category('kung').color + '"></i>', p.name || '킁킁명소', sub, '지도', function () {
+            kungOn = true; sync(); flyTo([p.lat, p.lng], spotMarkers[p.id]);
+          });
+        });
+      return;
+    }
     if (MT === 'mark') {
       if (!MINE.marks.length) return none('지난 30일 동안 남긴 자리가 없어요');
       MINE.marks.slice(0, 60).forEach(function (m) {
@@ -2190,6 +2234,54 @@
   // 12/10 처음 열 때 — 지난 30일 남긴 자리·들른 공원이 있으면 그 둘레로, 하나도 없으면 가운데 [내 위치에서 보기]
   // 12/20 가르시아 "동네 탭이 바로 지도만 나오게 하지 말자 — 리스트를 펼친 상태로" — 서랍 보기가 아니면 목록을 반으로 펼쳐서 연다(지도를 누르면 접힘)
   var MINE_FIT = false;
+  // ── 찾기(12/21 A+C) — 이 휴대폰 안 킁킁명소·핀 메모·남긴 자리만 찾고, 바깥으로는 사용자가 '네이버 지도에서 찾기'를 누를 때 찾을 말만 ──
+  (function findBox() {
+    var box = document.getElementById('find'), q = document.getElementById('find-q'), list = document.getElementById('find-list'), btn = document.getElementById('find-btn');
+    if (!box || !q || !btn) return;
+    function open(on) {
+      box.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { q.value = ''; paint(); setTimeout(function () { try { q.focus(); } catch (e) {} }, 30); }
+    }
+    btn.addEventListener('click', function () { open(box.hidden); });
+    document.getElementById('find-x').addEventListener('click', function () { open(false); });
+    function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+    function row(color, title, sub, go) {
+      var li = mk('li'), dot = mk('i'), tx = mk('span', '', title);
+      dot.style.background = color; if (sub) tx.appendChild(mk('small', '', sub));
+      li.appendChild(dot); li.appendChild(tx);
+      li.addEventListener('click', function () { open(false); try { q.blur(); } catch (e) {} go(); });
+      list.appendChild(li);
+    }
+    function paint() {
+      list.innerHTML = '';
+      var raw = q.value.trim(), w = norm(raw); if (!w) return;
+      var n = 0, kc = InfraPins.category('kung');
+      KUNG.forEach(function (p) {
+        if (n >= 20) return;
+        var tags = Array.isArray(p.tags) ? p.tags.join(' ') : (p.tags || '');
+        if (norm(p.name + ' ' + (p.note || '') + ' ' + tags + ' 킁킁명소').indexOf(w) < 0) return;
+        n++; row(kc ? kc.color : '#d9822b', p.name || '킁킁명소', '킁킁명소' + (p.note ? ' · ' + p.note : ''), function () { kungOn = true; sync(); flyTo([p.lat, p.lng], spotMarkers[p.id]); });
+      });
+      memoList().forEach(function (o) {
+        if (n >= 20) return;
+        var lab = o.pin.p.kind && PK ? PK.of(o.pin.p.kind).label : '핀';
+        if (norm(o.text + ' ' + lab).indexOf(w) < 0) return;
+        n++; row('#b8563a', o.text || lab, '내 핀 · ' + lab + (o.t ? ' · ' + whenText(o.t) : ''), function () { flyTo([o.pin.p.lat, o.pin.p.lng], o.pin.marker); });
+      });
+      MINE.marks.forEach(function (m) {
+        if (n >= 20) return;
+        if (norm(m.k[1]).indexOf(w) < 0) return;
+        n++; row(m.k[2] || '#999', m.k[1], '남긴 자리 · ' + whenText(m.t), function () { flyTo([m.p[0], m.p[1]], m.marker); });
+      });
+      if (!n) list.appendChild(mk('li', 'none', '왈슨 지도엔 \'' + raw + '\'이(가) 없어요'));
+      var a = mk('a', '', '네이버 지도에서 \'' + raw + '\' 찾기 ›');   // 12/21 가르시아 "카카오 대신 네이버로" — 넘기는 건 찾을 말만, 내 위치는 안 넘김
+      a.href = 'https://map.naver.com/p/search/' + encodeURIComponent(raw); a.target = '_blank'; a.rel = 'noopener';
+      var li = mk('li'); li.style.padding = '0'; li.appendChild(a); list.appendChild(li);
+    }
+    q.addEventListener('input', paint);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); if (e.key === 'Enter') { var f = list.querySelector('li:not(.none)'); if (f && !f.querySelector('a')) f.click(); } });
+  })();
+
   var OPEN_LIST = !DRAWER && !/[?&](spot|mission|guard)=/.test(location.search);
   setSheet('peek');                 // 접힌 높이를 먼저 잰다(heights)
   if (OPEN_LIST) setSheet('half');

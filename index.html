@@ -28,7 +28,10 @@
     var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) return;
     var here = location.origin + location.pathname.replace(/[^/]*$/, '');
-    if ((document.referrer || '').indexOf(here) === 0) return;
+    // 12/21 서랍에 넣은 [동네](town.html)가 넘겨준 것이면 바깥에서 온 것처럼 나눈다(공원·가게 링크로 온 처음 온 사람 → 첫 만남)
+    var fromCut = false;
+    try { fromCut = sessionStorage.getItem('walson_town_cut') === '1'; sessionStorage.removeItem('walson_town_cut'); } catch (e8) { fromCut = false; }
+    if (!fromCut && (document.referrer || '').indexOf(here) === 0) return;
     // 넘어가는 동안 이 화면은 그리지 않는다(11/18 가르시아 "가운데만 새로 바뀐 얼굴이 잠깐 떴다가 다시 또 화면이 바뀐다") —
     // 예전엔 넘어가기 직전에 여기 시작 화면이 잠깐 그려지고 '이번에 봤음' 표시까지 남겨서 [동네] 쪽 시작 화면은 안 나왔다.
     // no-splash면 splash.js가 표시를 남기지 않는다. 바탕은 앱 아이콘과 같은 크림(manifest background_color)
@@ -37,7 +40,9 @@
     try {
       var sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
       var lt = localStorage.getItem('walson_last_tab'), wk = JSON.parse(localStorage.getItem('petwalk_walks') || '[]');
-      var TAB_URL = { town: 'town.html', azit: 'azit.html', card: 'my-card.html' };
+      // 12/21 [동네]·[워킹패스]는 서랍으로(tabbar.js) — 서랍 보기가 아니면 마지막 탭이 그 둘이어도 [산책] 그대로
+      var drawerOn = sessionStorage.getItem('walson_drawer') === '1';
+      var TAB_URL = drawerOn ? { town: 'town.html', azit: 'azit.html', card: 'my-card.html' } : { azit: 'azit.html' };
       if (sa && lt && Array.isArray(wk) && wk.length && !/[?&]from=/.test(location.search) && localStorage.getItem('petwalk_sample_mode') !== '1' &&
           !localStorage.getItem('petwalk_active_walk') && !localStorage.getItem('petwalk_active_route')) {
         if (lt === 'today') return;   // [산책] = 여기 그대로
@@ -48,18 +53,21 @@
     // [아지트] 첫 만남(우리 개 이름·견종 → 방에 등장 → "산책 가자!" → [산책 나가기]). 지도가 비어 보이는 전국판에서 첫인상을 '우리 개'로.
     // 공원·가게 홍보로 들어온 사람(?from=park·partner — 그 장소 정보를 기대함)·산책 중·샘플은 [동네].
     // 12/09 가르시아 "탭은 산책 맨 앞": 한 번이라도 산책한 사람은 여기 [산책] 그대로(12/03 '[아지트]부터'를 번복) — 시작 화면(로고)도 여기서.
-    var q = location.search, first = false, toTown = /[?&]from=(park|partner)\b/.test(q);
+    // 12/21 [동네]는 서랍으로(tabbar.js) — 서랍 보기가 아니면 공원·가게 링크·샘플·산책 중이어도 [동네]로 보내지 않는다(처음 온 사람은 첫 별 화면부터)
+    var townOn = false;
+    try { townOn = sessionStorage.getItem('walson_drawer') === '1'; } catch (e7) { townOn = false; }
+    var q = location.search, first = false, toTown = townOn && /[?&]from=(park|partner)\b/.test(q);
     try {
       var ls = window.localStorage, w = JSON.parse(ls.getItem('petwalk_walks') || '[]');
       first = !(Array.isArray(w) && w.length) && ls.getItem('petwalk_sample_mode') !== '1' && !ls.getItem('petwalk_active_walk') && !ls.getItem('petwalk_active_route');
       // 심플 비교판(12/14 — 탭 셋, [동네] 없음): 샘플이어도 [산책] 그대로
       var simple = /[?&]simple=1\b/.test(q) || (ls.getItem('petwalk_sample_mode') === '1' && sessionStorage.getItem('walson_simple') === '1' && !/[?&]simple=0\b/.test(q));
-      if ((ls.getItem('petwalk_sample_mode') === '1' && !simple) || ls.getItem('petwalk_active_walk') || ls.getItem('petwalk_active_route')) toTown = true;
+      if (townOn && ((ls.getItem('petwalk_sample_mode') === '1' && !simple) || ls.getItem('petwalk_active_walk') || ls.getItem('petwalk_active_route'))) toTown = true;
     } catch (e2) { first = false; }
     // 12/01 가르시아 "첫 사용자 탄생 시안 적용해줘": 우리 개 이름도 아직 없으면 첫 별 화면(first-star.html — 밤하늘에 별이 내려와 이름·견종 → 아지트)부터
     var named = false;
     try { var pf = JSON.parse(window.localStorage.getItem('petwalk_profile') || 'null'); named = !!(pf && pf.name); } catch (e3) { named = false; }
-    var go = first && !/[?&]from=(park|partner)\b/.test(q) ? (named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : '')
+    var go = first && !toTown ? (named ? 'azit.html?first=1' : 'first-star.html') + (q ? (named ? '&' : '?') + q.slice(1) : '')
       : toTown ? 'town.html' + q : '';
     if (!go) return;   // [산책] 그대로
     // 넘어가는 동안 이 화면은 그리지 않는다(11/18) — 바탕은 앱 아이콘과 같은 크림(manifest background_color)
@@ -410,7 +418,7 @@
 <script src="inapp.js?v=5"></script>
 <script src="install.js?v=5"></script>
 <script src="theme-pick.js?v=7"></script>
-<script src="quick-set.js?v=21"></script>
+<script src="quick-set.js?v=22"></script>
 <script src="track.js?v=19"></script>
 </head>
 <body>
@@ -458,7 +466,7 @@
       <div class="td-pic" id="td-pic"></div>
       <div class="td-tx">
         <b id="td-big"></b>
-        <a class="td-reg" id="td-reg" href="start.html" hidden>우리 강아지 등록하기 ›</a>
+        <a class="td-reg" id="td-reg" href="first-star.html" hidden>우리 강아지 등록하기 ›</a>
         <p class="td-say" id="td-say" hidden></p>
       </div>
     </div>
@@ -466,7 +474,7 @@
     <div class="wk" id="wk"></div>
     <p class="td-week" id="wk-sum"></p>
     <template id="who-tpl">
-          <a class="td-who" id="td-who" href="my-card.html" title="우리 개 워킹패스">
+          <a class="td-who" id="td-who" href="my-card.html" title="우리 개 정보">
             <span class="face" id="face">
         <span class="face-clip"><span id="face-pup" aria-hidden="true"></span>
         <img id="face-img" alt="" hidden></span>
@@ -496,12 +504,12 @@
     <div class="cal" id="settle-card" hidden>
       <div id="cal"></div>
       <button type="button" class="mcard" id="month-card">한 달 카드 만들기 ›</button>
-      <a class="mcard" href="town.html" data-simple-only style="width:max-content;text-decoration:none">남긴 자리 지도 ›</a><!-- 심플 비교판(12/14): [동네] 탭 대신 여기 한 줄 -->
+      <a class="mcard" href="town.html" data-simple-only data-drawer="town" style="width:max-content;text-decoration:none">남긴 자리 지도 ›</a><!-- 심플 비교판(12/14): [동네] 탭 대신 여기 한 줄 -->
     </div>
   </section>
 
   <!-- 다음 갈 곳 한 줄 — [동네] 미션(다음 발도장 장소). 발도장 장소가 없거나 다 모았으면 안 보인다 -->
-  <section class="panel" id="next-panel" hidden>
+  <section class="panel" id="next-panel" hidden data-drawer="town"><!-- 12/21 [동네]는 서랍으로 -->
     <a class="next" href="town.html"><span class="pin" id="next-pin"></span><span class="tx"><small id="next-sub"></small><b id="next-name"></b></span><span class="go">지도 ›</span></a>
   </section>
 
@@ -563,7 +571,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
 <script src="showrooms-data.js?v=13"></script>
-<script src="azit-room.js?v=109"></script>
+<script src="azit-room.js?v=111"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -614,7 +622,7 @@
     });
   })();
 </script>
-<script src="tabbar.js?v=36" data-tab="today"></script>
+<script src="tabbar.js?v=38" data-tab="today"></script>
 <script>
 (function () {
   var SIGNALS = {
@@ -635,13 +643,13 @@
   var profile = WalsonStore.profile() || {};
   (function () {   // 12/09 — 얼굴은 오늘 줄 옆(누르면 [워킹패스]), 이름이 없으면 등록하기 한 줄
     var link = document.getElementById('td-who');
-    if (!profile.name) { link.href = 'start.html'; link.title = '우리 강아지 등록하기'; document.getElementById('td-reg').hidden = false; }
+    if (!profile.name) { link.href = 'first-star.html'; link.title = '우리 강아지 등록하기'; document.getElementById('td-reg').hidden = false; }
     document.getElementById('face-cam').hidden = !!profile.photo || !profile.name;   // 사진이 없으면 얼굴에 사진기 — 눌러서 넣으라는 뜻(글 대신)
     // 같이 사는 아이(사진이 있는 아이만) — 대표 얼굴 뒤에 살짝 겹쳐
     var kids = (Array.isArray(profile.others) ? profile.others : []).filter(function (o) { return o && o.photo; }).slice(0, 2);
     var kb = document.getElementById('td-kids');
     kids.forEach(function (o) { var im = document.createElement('img'); im.alt = ''; im.src = o.photo; kb.appendChild(im); });
-    if (profile.name && profile.others && profile.others.length) link.title = '우리 개들 워킹패스';
+    if (profile.name && profile.others && profile.others.length) link.title = '우리 개들 정보';
   })();
   // 도트 모드: [산책]·[동네] 지도에서 [도트]를 고른 사람만(localStorage walson_map_style, pixel-map.js와 같은 값)
   var pixelOn = false;

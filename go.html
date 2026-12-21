@@ -245,11 +245,21 @@
 <script src="sample-data.js?v=10"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=28"></script>
-<script src="infra-pins.js?v=30"></script>
+<script src="infra-pins.js?v=31"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
 <script src="walk-screen.js?v=8"></script>
 <script src="walk-lines.js?v=15"></script>
+<style>
+  /* 12/21 흐린 자리 안내 판(locTip) — 핀 줄 위, 화면을 덮지 않음 */
+  .loc-tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabbar-h, 0px) + 205px); z-index: 60; max-width: 420px; margin: 0 auto;
+    padding: 14px 16px; border-radius: 14px; background: #fffaf0; color: #3a2a1c; border: 1.5px solid #3a2a1c; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .loc-tip .lt-t { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+  .loc-tip .lt-s { margin: 0 0 12px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+  .loc-tip .lt-b { display: flex; gap: 8px; }
+  .loc-tip .lt-go { flex: 1; text-align: center; padding: 11px 0; border-radius: 999px; background: #f2b52f; color: #2c2018; font-weight: 800; text-decoration: none; }
+  .loc-tip .lt-x { flex: 1; padding: 11px 0; border-radius: 999px; border: 1.5px solid #3a2a1c; background: transparent; color: #3a2a1c; font: inherit; font-weight: 700; }
+</style>
 </head>
 <body>
 
@@ -515,7 +525,7 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     lineOpt.ramp = 450; lineOpt.rampAt = 120; lineOpt.passAt = 2000;   // 선 세계는 연출이 걷힐 때 시작 — 발자국이 하나씩, 이웃은 2초쯤 뒤
     lineHold = true;
-    var SAY = ['가자!', '나간다!', '출발!', '신난다!', '가즈아!'], RAIN = ['우산 챙겼지?', '비 와도 가자!'], n = Date.now() % 7;
+    var SAY = ['가자!', '나간다!', '출발!', '신난다!'], RAIN = ['우산 챙겼지?', '비 와도 가자!'], n = Date.now() % 7;
     var g = document.createElement('div'); g.className = 'gi'; g.setAttribute('aria-hidden', 'true');
     g.innerHTML = '<div class="gi-bg"></div><div class="gi-gray"></div><div class="gi-wash"></div>' +
       '<div class="gi-fx"><div class="gi-shadow"></div><div class="gi-ring"></div><div class="gi-puff l"><i></i><i></i><i></i></div><div class="gi-puff r"><i></i><i></i><i></i></div><div class="gi-zip a"></div><div class="gi-zip b"></div><div class="gi-zip c"></div></div>' +
@@ -633,13 +643,30 @@
     return new Promise(function (resolve) {
       if (!navigator.geolocation) { resolve({ ok: false }); return; }
       navigator.geolocation.getCurrentPosition(function (pos) {
-        var c = [r6(pos.coords.latitude), r6(pos.coords.longitude)], weak = pos.coords.accuracy > MAX_ACC;
-        lastHere = { c: c, at: Date.now(), weak: weak };
-        resolve({ ok: true, weak: weak, at: c, t: t });
-      }, function () {
-        resolve(lastHere ? { ok: true, weak: true, at: lastHere.c.slice(), t: t } : { ok: false });
+        var c = [r6(pos.coords.latitude), r6(pos.coords.longitude)], acc = Math.round(pos.coords.accuracy || 0), weak = acc > MAX_ACC;
+        lastHere = { c: c, at: Date.now(), weak: weak, acc: acc };
+        resolve({ ok: true, weak: weak, acc: acc, at: c, t: t });
+      }, function (err) {
+        var denied = !!(err && err.code === 1);
+        resolve(lastHere && !denied ? { ok: true, weak: true, acc: lastHere.acc || 0, at: lastHere.c.slice(), t: t } : { ok: false, denied: denied });
       }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 });
     });
+  }
+  // 12/21 가르시아 "정밀한 위치 옵션이 꺼져 있으면 엉뚱한 곳에 찍혀 — 제대로 찍히게 가이드도" → "넣는 걸로":
+  // 흐린 자리(오차 MAX_ACC m 넘음)·위치가 막혔을 때 작은 판 하나 — [켜는 법 보기](location-guide.html, 돌아오면 산책 그대로) · [괜찮아요].
+  // 이 휴대폰에서 두 번까지(walson_loc_tip_n) — 재촉하지 않게
+  var LOC_TIP = 'walson_loc_tip_n';
+  function locTip(denied) {
+    var n = 0; try { n = +localStorage.getItem(LOC_TIP) || 0; } catch (e) { n = 2; }
+    if (n >= 2 || document.getElementById('loc-tip')) return false;
+    try { localStorage.setItem(LOC_TIP, String(n + 1)); } catch (e) { /* 이번만 */ }
+    var box = document.createElement('div'); box.className = 'loc-tip'; box.id = 'loc-tip'; box.setAttribute('role', 'dialog');
+    box.innerHTML = '<p class="lt-t">' + (denied ? '위치가 막혀 있어요' : '위치가 흐려요') + '</p>' +
+      '<p class="lt-s">' + (denied ? '자리를 남기려면 위치를 허용하고 ‘정확한 위치’를 켜 주세요.' : '휴대폰의 ‘정확한 위치’가 꺼져 있으면 자리가 엉뚱한 곳에 찍혀요.') + '</p>' +
+      '<div class="lt-b"><a class="lt-go" href="location-guide.html?back=go">켜는 법 보기</a><button type="button" class="lt-x">괜찮아요</button></div>';
+    document.body.appendChild(box);
+    box.querySelector('.lt-x').addEventListener('click', function () { box.remove(); });
+    return true;
   }
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -691,7 +718,7 @@
         if (poopSrc) { var im = new Image(); im.onerror = function () { poopSrc = null; }; im.src = poopSrc; }
       }
       if (window.WalsonAzit) { pickSrc(); return; }
-      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=109'; sc.onload = pickSrc; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = 'azit-room.js?v=111'; sc.onload = pickSrc; document.head.appendChild(sc);
     }
     function poopPop() {
       if (!poopSrc) return;
@@ -735,19 +762,20 @@
       if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
       wait.then(function (got) {
         close();
-        if (!got.ok || !got.at) { showPinNotice('위치를 못 받았어요. 위치를 허용하고 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
+        if (!got.ok || !got.at) { if (!locTip(got.denied)) showPinNotice('위치를 못 받았어요. 위치를 허용하고 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
         if (!walking()) return;
         if (k === 'pin') {
           var pins = WalsonStore.pins();
-          pins.push({ id: Date.now(), lat: got.at[0], lng: got.at[1], memo: null, kind: kind || undefined, rough: got.weak || undefined });
+          pins.push({ id: Date.now(), lat: got.at[0], lng: got.at[1], memo: null, kind: kind || undefined, rough: got.weak || undefined, acc: got.weak ? got.acc : undefined });
           WalsonStore.savePins(pins);
           active.pinN = (active.pinN || 0) + 1; saveActive();   // 그냥 핀은 내 핀에 가니 통계 pins용으로 수만 셈
         } else {
-          (active[k] = active[k] || []).push([got.at[0], got.at[1], got.t]);
+          (active[k] = active[k] || []).push(got.weak ? [got.at[0], got.at[1], got.t, got.acc || MAX_ACC + 1] : [got.at[0], got.at[1], got.t]);   // 넷째 = 흐린 자리 오차(m) — 지도엔 '이 근처' 동그라미로
           saveActive();
         }
         if (k === 'friend') return;   // 알림 띠는 QR 찍기 결과가 쓴다
         var said = k === 'pin' && kind && window.WalsonPinKinds ? WalsonPinKinds.of(kind).label + ' 핀을 남겼어요' : SAID[k];
+        if (got.weak && locTip(false)) return;   // 처음 두 번은 판으로 켜는 법을, 그 뒤엔 알림 끝 한마디만
         showPinNotice(said + (got.weak ? ' · 위치가 흐려서 대략 자리예요' : ''), 'info');
       });
     }
