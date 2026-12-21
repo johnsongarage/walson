@@ -179,6 +179,7 @@
         var links = el('div', 'qs-links');
         var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
         link('my-card.html#dog-edit', '우리 개 정보');   // 12/09 프로필 고치기는 [워킹패스] 아래로
+        link('location-guide.html', '정확한 위치 켜는 법');   // 12/21 핀 자리가 엉뚱하게 찍힐 때
         link('profile.html#backup', '기록 옮기기');
         var inst = link('#', '홈 화면에 추가'); inst.hidden = true;
         var I = window.WalsonInstall;

@@ -86,6 +86,8 @@
       if (lines.length) L.circleMarker(lines[0][0], { radius: 5, color: '#fff', weight: 2, fillColor: '#b8563a', fillOpacity: 1, interactive: false }).addTo(map);
       KINDS.forEach(function (k) {
         pts(w[k[0]]).forEach(function (p) {
+          // 12/21 흐린 자리(넷째 칸 = 오차 m)는 또렷한 점 대신 옅은 '이 근처' 동그라미(반지름 = 오차, 300m까지)
+          if (Number(p[3]) > 0) { L.circle([p[0], p[1]], { radius: Math.min(300, Number(p[3])), color: k[2], weight: 1, opacity: 0.6, fillColor: k[2], fillOpacity: 0.12, dashArray: '3 5', interactive: false }).addTo(map); all.push([p[0], p[1]]); return; }
           var mk = L.circleMarker([p[0], p[1]], { radius: 7, color: '#fff', weight: 2, fillColor: k[2], fillOpacity: 1, interactive: false }).addTo(map);
           var m = minOf(w, p);
           if (m) tags.push({ mk: mk, m: m, t: Number(p[2]) });
