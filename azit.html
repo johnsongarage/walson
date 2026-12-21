@@ -1297,6 +1297,7 @@
 <script src="dog-art.js?v=26"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
+<script src="ear-greet.js?v=1"></script>
 <script src="azit-role.js?v=11"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-loop.js?v=15', 'cafe-shop.js?v=25'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
@@ -9712,6 +9713,16 @@
           playText('z', hd0.x + 9 * U * 1.6 + q * 14 * U, hd0.y + 4 * U - q * 26 * U, (15 + q * 8) * U, '#4a5a8a', 1);
         }
         ctx.globalAlpha = 1;
+      } else if (f.name === 'ear' && hd0) {   // 12/21 세 순간 ① 귀 쫑긋 — 머리 양옆 소리 물결
+        ctx.save(); ctx.strokeStyle = '#a3466a'; ctx.lineCap = 'round'; ctx.lineWidth = 2.6 * U;
+        for (var e = 0; e < 3; e++) {
+          var ea = Math.max(0, Math.min(1, (a - e * 0.12) / 0.3)) * Math.min(1, (f.sec - a) / 0.25); if (ea <= 0) continue;
+          ctx.globalAlpha = ea;
+          var er = (9 + e * 6) * U, ey = hd0.y - 2 * U;
+          ctx.beginPath(); ctx.arc(hd0.x - 6 * U, ey, er, Math.PI * 0.8, Math.PI * 1.2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(hd0.x + 6 * U, ey, er, -Math.PI * 0.2, Math.PI * 0.2); ctx.stroke();
+        }
+        ctx.restore(); ctx.globalAlpha = 1;
       } else if (f.name === 'excl' && hd0) {
         var pop = u < 0.2 ? 0.6 + 2 * u : 1;
         ctx.globalAlpha = Math.min(1, (f.sec - a) / 0.2);
@@ -10124,7 +10135,7 @@
     var land = copter.P.M.land.t0;
     if (nowSec() - copter.t0 < land) { copter.t0 = nowSec() - land; copter.skip = true; }
   }
-  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 6시간 넘게 안 봤고 오늘 아직 안 났으면)
+  function copterGo() {   // 들어올 때 꼬리콥터(고르는 건 enterMove — 오늘 한 시간 넘게 걸은 날, 하루 한 번 · 12/21)
     // 12/03 — 방·사진 강아지 그림을 아직 읽는 중이면(느린 휴대폰) 준비될 때까지 몇 번 더
     // 12/09 가르시아 "들어올 때 저절로 나는 것도 아이들 돌아가면서" — 대표 → 아이1 → 아이2 차례(v.turn), 그 아이가 못 날면 대표가
     var v = copterGet(), who = [null].concat(kids), turn = (v.turn || 0) % who.length, k = who[turn];
@@ -10482,6 +10493,9 @@
     // 12/15 덤 카드 간식(walk-gift.js) — 선물 창에서 고른 간식을 내 방에서 먹음. 말은 간식 이름으로 devStart 때 채움
     treat: { name: '간식 — 덤 카드 간식을 먹어요', steps: [
       { fx: 'excl' }, { say: ['간식이다!'], sec: 1.6 }, { hop: 1 }, { use: 'drink', say: '냠냠' }, { say: ['맛있다!'], sec: 2.4 } ] },
+    // 12/21 세 순간 ① "네 발소리를 들었어"(ear-greet.js) — 앱을 열면 귀 쫑긋(소리 물결 + !) → 문으로 달려가 → 폴짝 반김. 알아낸 것 토스트 없음(quiet)
+    greet: { name: '마중 — 앱을 열면 문으로 달려와요', quiet: true, steps: [
+      { fx: 'ear', sec: 1.1, say: ['…!', '어? 이 발소리…'] }, { go: 'door' }, { hop: 1, fx: 'excl' }, { say: 'ear', sec: 2.8 } ] },
     night: { name: '불을 끄면 — 잠자리로 가요', steps: [
       { say: ['어, 깜깜하다', '이제 잘 시간이야?', '하암…'], sec: 1.8 }, { use: 'bed', say: '' }, { sleep: 1 } ] }
   };
@@ -10508,15 +10522,15 @@
   function devEnd(done) {
     var d = DEV; DEV = null; host.rest = 6 + Math.random() * 4;
     if (!d) return;
-    if (done) devFound(d.id);
+    if (done && !DEVS[d.id].quiet) devFound(d.id);
     kick();
   }
   function devFound(id) {   // 처음 본 장치 — 알아낸 것(이 휴대폰만)
     var st = devSt(); st.found = st.found || {};
     if (st.found[id]) return;
     st.found[id] = new Date().toISOString().slice(0, 10); devPut(st);
-    var n = Object.keys(st.found).filter(function (k) { return DEVS[k]; }).length;
-    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).length + ')');
+    var n = Object.keys(st.found).filter(function (k) { return DEVS[k] && !DEVS[k].quiet; }).length;
+    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).filter(function (k) { return !DEVS[k].quiet; }).length + ')');
   }
   function devNext() {
     var dv = DEV; if (!dv) return;
@@ -10524,7 +10538,7 @@
     for (;;) {
       dv.k++; st = dv.steps[dv.k]; dv.until = null; dv.end = now;
       if (!st) { devEnd(true); return; }
-      if (st.say && !st.use) { sayFor(d, pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
+      if (st.say && !st.use) { sayFor(d, st.say === 'ear' && window.WalsonEar ? WalsonEar.line() : pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
       if (st.fx && !(st.fx === 'zzz' && dv.skipBed)) { fxAdd(st.fx, st.sec); if (!st.say) dv.end = now + (st.fx === 'zzz' ? 2.4 : 0.6); }
       if (st.wait) dv.end = now + st.wait;
       if (st.at === 'door') { stopAct(d); unseat(d); var q0 = doorQ(); d.i = d.ti = q0.i; d.j = d.tj = q0.j; }
@@ -10569,6 +10583,15 @@
       if (!best || t > best.endedAt) best = w;
     }); } catch (e) { return null; }
     return best ? (WalsonStore.walkId ? WalsonStore.walkId(best) : String(best.endedAt)) : null;
+  }
+  // 12/21 가르시아 "꼬리콥터 감흥이 사라졌어" → "한 시간 넘게 걸은 날만 날게": 저절로 나는 꼬리콥터는 오늘 한 시간 넘게 걸은 산책이 있는 날만(신나서 남)
+  var COPTER_LONG = 60;
+  function longWalkToday() {
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    try { return (WalsonStore.walks ? WalsonStore.walks() : []).some(function (w) { return w && (Number(w.durationMin) || 0) >= COPTER_LONG && (Number(w.endedAt) || 0) >= d0.getTime(); }); } catch (e) { return false; }
+  }
+  function walkMin(wid) {
+    try { var w = (WalsonStore.walks ? WalsonStore.walks() : []).filter(function (x) { return x && (WalsonStore.walkId ? WalsonStore.walkId(x) : String(x.endedAt)) === wid; })[0]; return w ? Number(w.durationMin) || 0 : 0; } catch (e) { return 0; }
   }
   var devNightT = 0;
   var treatT = 0, treatTry = 0;
@@ -10641,7 +10664,9 @@
         if (gp0) st.bell = day + ':' + gp0;   // 그 산책 선물 상자는 초인종 장면 없이 — 장면이 끝나면 선물 단추만 반짝(enterAfter)
         devPut(st); enterGlow = gp0 > 0;
         var rw = reportWalk();
+        var flownToday = cv.day === copterToday() && (cv.n || 0) >= 1;
         if (gp0) { if (rw) { var og = playSt(); og.rep = rw.id; playPut(og); } did = true; }   // 12/20 가르시아 "상자를 열었는데 아지트로 와서 상황극이 시작해버렸어 — 막아줘": 선물 상자가 기다리면 산책 보고·귀가 장면 없이 선물 단추만 반짝(상자를 열러 온 것)
+        else if (walkMin(wid) >= COPTER_LONG && !flownToday && !SHOP && copterCan()) { if (rw) { var oc = playSt(); oc.rep = rw.id; playPut(oc); } did = copterGo(); }   // 12/21 한 시간 넘게 걷고 온 산책 — 귀가·보고 대신 신나서 꼬리콥터
         else if (rw && roleHere() && $('firstcard').hidden && !PLAY_TEST) {   // 산책 보고(역할이 없으면 그냥 강아지 말) — 문으로 들어와서 보고(12/16 같이 산책: 문으로 나갔으니 문으로)
           stopAct(host); unseat(host); var q0 = doorQ(); host.i = host.ti = q0.i; host.j = host.tj = q0.j;
           did = reportStart();
@@ -10656,7 +10681,10 @@
     }
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
-    if (!did && !SHOP && seen0 && Date.now() - seen0 >= 6 * 3600e3 && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 시간대 — 꼬리콥터(12/16 가르시아 "자주 날지 않고 할 사람은 하게" — 저절로는 하루 한 번, 톡톡톡은 그대로)
+    if (!did && !SHOP && copterCan() && longWalkToday() && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 꼬리콥터 — 오늘 한 시간 넘게 걸은 날, 하루 한 번(12/21 — 예전 '6시간 넘게 안 봤으면' 대신 · 마중보다 앞: 신나는 날은 반김 대신 날아서) · 톡톡톡·멍카페 피버는 그대로
+    if (!did && devHere() && !SHOP && window.WalsonEar && (why === 'load' || why === 'back') && WalsonEar.due(why, gone) && $('firstcard').hidden) {   // 12/21 세 순간 ① 마중 — 앱을 열 때(앱 안 탭 이동 X)·다른 앱에 3분 넘게 갔다 올 때
+      did = devStart('greet'); if (did) WalsonEar.take();
+    }
     if (!did && (why === 'load' || (why === 'back' && gone > 60000))) roleEnter();   // 동작이 없으면 역할 한마디(말만) — 처음 열 때·다른 앱에 1분 넘게 갔다 올 때만(친구 방에서 돌아올 땐 말 없음)
     if (!did && devHere() && (hr >= 22 || hr < 5) && st.night !== day && devSprite('bed')) {   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 들어오고 70초쯤 집을 오간 뒤, 그때도 한가하면
       clearTimeout(devNightT);
@@ -12210,7 +12238,10 @@
     var s0 = getS() || 'house';
     if (s0 === 'sky') s0 = 'house';
     // 12/21 가르시아 "첫 화면에서 보여 줄 끝은 아지트 풀옵션 하나" — 짧은 판도 풀옵션 집 한 채(우리 개가 손님으로 구경)부터, 그다음 빈 내 방
-    if (!FULL && s0 === 'house') s0 = 'full';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
+    //   12/21 모두에게 켬(예전 ?firstfull=1 시험) — 서랍 보기·&full=1은 예전 모델하우스 두 채(FULL)
+    var FF = true;   // 12/21 가르시아 "아지트 풀옵션도 main에 올려줘" — 모두에게 켬(?firstfull=1 시험 끝)
+    if (!FULL && s0 === 'house') s0 = FF ? 'full' : 'cer';
+    if (s0 === 'full' && !FF && !FULL) s0 = 'cer';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
     if (s0 === 'done') { if (window.__trLift) window.__trLift(); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
     var ZS = { s: 1, tx: 0, ty: 0 };   // 입주식 줌인 상태(말풍선 자리 맞추기)
     var TM = [], layer = null, block = null, skipBtn = null, cap = null, alive = true;
