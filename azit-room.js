@@ -1010,7 +1010,7 @@
   function addLinkRoom(r) { if (!r) return false; SHOWROOMS = SHOWROOMS.filter(function (s) { return !s.link; }); SHOWROOMS.unshift(r); if (window.WalsonAzit) window.WalsonAzit.SHOWROOMS = SHOWROOMS; return true; }
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
-  var VIBES = ['', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];
+  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   function cleanVibe(v) {
     if (!v || typeof v !== 'object') return null;
     var n = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x * 100) / 100)) : d; };
