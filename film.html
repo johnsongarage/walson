@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05061a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<title>산책 영화 · 왈슨</title>
+<!-- 산책 영화(월정산) — 12/21 가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "프로젝터 선물 만들기".
+     별자리를 완성한 달(걸은 날 8일)에 별빛 프로젝터(아지트 소품)가 오고, 이 화면에서 그 달 영화를 틂.
+     film.html?ym=2026-12 — 그 달 영화 · &first=1 — 완성한 날 바로 트는 첫 상영("지금까지의 ○월")
+     장면 고르기·문장은 walk-film.js(시안 walk-film-sian.html과 같은 길). 사진은 이 휴대폰 IndexedDB에서만 꺼내 그리고 어디로도 안 보냄.
+     위치·걸은 길은 안 읽음. 완성 안 된 달은 영화 대신 "○일 더 걸으면 영화가 생겨요". -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05061a; color: #fff6e0; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; overflow: hidden; }
+  .wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; height: 100%; max-width: 100%; aspect-ratio: 9 / 16; object-fit: contain; touch-action: manipulation; }
+  .top { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; z-index: 3; }
+  .x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff6e0; text-decoration: none; font-size: 22px; }
+  .end { position: fixed; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  .end.on { opacity: 1; pointer-events: auto; }
+  .end button, .end a { min-height: 48px; padding: 0 20px; border-radius: 24px; border: 0; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+  .end .main { background: #f2c14e; color: #2c2018; }
+  .end .sub { background: rgba(255,255,255,.12); color: #fff6e0; }
+  .view { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 12px; z-index: 3; display: flex; padding: 3px; border-radius: 22px; background: rgba(255,255,255,.1); }
+  .view button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: transparent; color: #cfd0ea; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .view button[aria-pressed="true"] { background: #f2c14e; color: #2c2018; }
+  .view[hidden] { display: none; }
+  .end { flex-wrap: wrap; padding: 0 12px; }
+  .rec { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff6e0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .rec[hidden], .clipsheet[hidden] { display: none; }
+  .clipsheet { position: fixed; inset: 0; z-index: 5; background: rgba(4,5,20,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+  .clipsheet video { max-height: 58vh; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; background: #000; }
+  .clipsheet p { margin: 0; font-size: 14px; line-height: 1.5; color: #cfd0ea; white-space: pre-line; }
+  .clipsheet .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .clipsheet button, .clipsheet a { min-height: 46px; padding: 0 20px; border-radius: 23px; border: 0; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; background: rgba(255,255,255,.14); color: #fff6e0; }
+  .clipsheet .main { background: #f2c14e; color: #2c2018; }
+  .clipsheet [hidden] { display: none; }
+  .none { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 2; }
+  .none.on { display: flex; }
+  .none img { width: 150px; opacity: .85; }
+  .none p { margin: 0; font-size: 17px; line-height: 1.6; }
+  .none small { color: #b8b3d6; font-size: 14px; }
+  .none a { margin-top: 8px; min-height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(255,255,255,.12); color: #fff6e0; text-decoration: none; display: inline-flex; align-items: center; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="top"><a class="x" href="azit.html" aria-label="닫기">✕</a></div>
+<div class="view" id="view" role="group" aria-label="보는 자리"><button type="button" data-v="room">방에서 보기</button><button type="button" data-v="big">크게 보기</button></div>
+<div class="wrap"><canvas id="cv" width="720" height="1280" aria-label="이 달 산책 영화"></canvas></div>
+<div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 저장·공유</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
+<div class="rec" id="rec" hidden>짤 만드는 중… 화면을 켜 두세요</div>
+<div class="clipsheet" id="clipsheet" hidden><video id="clipv" controls playsinline muted loop></video><p id="clipmsg"></p>
+  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button id="clipx">닫기</button></div></div>
+<div class="none" id="none"><img src="icons/soft/film/projector_off.webp?v=1" alt=""><p id="noneMsg"></p><small id="noneSub"></small><a href="index.html">산책하러 가기</a></div>
+<script src="store.js?v=4"></script>
+<script src="site-config.js?v=21"></script>
+<script src="track.js?v=19"></script>
+<script src="device.js?v=1"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="spots-data.js"></script>
+<script src="reward-rules.js?v=28"></script>
+<script src="showrooms-data.js?v=13"></script>
+<script src="azit-room.js?v=113"></script>
+<script src="dog-anchor.js?v=4"></script>
+<script src="dog-constellation-data.js?v=2"></script>
+<script src="constellation-edit-data.js?v=2"></script>
+<script src="constellation-box-data.js?v=7"></script>
+<script src="dog-constellation.js?v=17"></script>
+<script src="walk-stars.js?v=48"></script>
+<script src="star-memory.js?v=11"></script>
+<script src="walk-film.js?v=1"></script>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var Q = new URLSearchParams(location.search), FIRST = Q.get('first') === '1';   // 예고편이면 아래에서 FIRST도 켬(바로 틂)
+  var St = window.WalsonStars, F = window.WalsonFilm;
+  function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  // 어느 달 — ?ym= 없으면 별자리를 완성한 가장 최근 달
+  var YM = /^\d{4}-\d{2}$/.test(Q.get('ym') || '') ? Q.get('ym') : null;
+  if (!YM) { var ms = F.months(); for (var mi = 0; mi < ms.length && !YM; mi++) if (F.month(ms[mi]).complete) YM = ms[mi]; YM = YM || ms[0] || null; }
+  var PLAN = YM ? F.month(YM) : null, MON = YM ? Number(YM.slice(5, 7)) + '월' : '';
+  // 예고편(12/21 DECISIONS ④ — 가르시아 "첫 달은 예고편으로"): 처음 걸은 달에만, 걸은 날 3일이면 장면 3개 짧은 영화. 완성한 달이면 그냥 영화
+  var TRAILER = false;
+  if (Q.get('trailer') === '1' && PLAN && !PLAN.complete && PLAN.stats.days >= 3) {
+    var met = ''; try { met = St.metDay ? St.metDay().slice(0, 7) : ''; } catch (e) { met = ''; }
+    if (met === YM) { TRAILER = true; PLAN = F.month(YM, { max: 3 }); FIRST = true; }
+  }
+  var DOG = PLAN ? PLAN.dog : 'pom', NAME = (St && St.dogName && St.dogName()) || '우리 개';
+  if (!PLAN || !(PLAN.complete || TRAILER) || !PLAN.scenes.length) {   // 완성 안 된 달 — 영화 대신 안내
+    document.getElementById('none').classList.add('on'); cv.style.visibility = 'hidden'; document.getElementById('view').hidden = true; document.querySelector('.x').href = 'azit.html';
+    document.getElementById('noneMsg').textContent = !PLAN || !PLAN.stats.n ? '아직 별 산책이 없어요' : MON + ' 별자리를 완성하면 영화가 생겨요';
+    document.getElementById('noneSub').textContent = PLAN && PLAN.stats.n ? '걸은 날 ' + PLAN.stats.days + '일 · ' + PLAN.need + '일 더 걸으면 돼요' : '걸은 날 8일이면 그 달 산책이 영화가 돼요';
+    return;
+  }
+
+  // ── 자리(세로 720×1280) — 위에 3:2 화면, 아래 바닥에 프로젝터, 그 사이 자막 ──
+  var SCR = { x: 40, y: 190, w: 640, h: 427 };
+  var PJ = { x: 360, y: 1130, h: 190 }, PJ_LENS = { x: 0.5, y: 0.33 };   // 정면에서 보듯 렌즈를 위로 — 그림을 90° 돌리지 않고 가운데서 빛이 나감
+  var T = { dark: 0.9, on: 1.3, title: 1.6, film: 4.0, per: 3.4, fade: 0.9 };
+  var S = { t0: 0, frames: null, shape: null, state: 'idle', ended: false };
+  function filmEnd() { return T.film + S.frames.length * T.per; }
+
+  var IMG = {}; function img(src) { if (!IMG[src]) { var im = new Image(); im.src = src; IMG[src] = new Promise(function (r) { im.onload = function () { r(im); }; im.onerror = function () { r(null); }; }); } return IMG[src]; }
+  function dogSrc(b, pose) { return pose === 'walk' ? 'icons/soft/' + b + '/walk6/2.webp' : 'icons/soft/' + b + '/pose9/' + pose + '.webp'; }
+  var pjOff = new Image(), pjOn = new Image(), dogSit = new Image();
+  pjOff.src = 'icons/soft/film/projector_off.webp?v=1'; pjOn.src = 'icons/soft/film/projector_on.webp?v=1'; dogSit.src = dogSrc(DOG, 'beg');
+
+  // ── 장면 — 사진 있는 날은 그 사진(이 휴대폰에서만), 없으면 그날 시간대 배경 + 그날 한 일 동작 ──
+  function buildScenes() {
+    return Promise.all(PLAN.scenes.map(function (sc) {
+      var meta = { d: sc.d, m: sc.m, line: sc.line };
+      return F.photo(sc.photo).then(function (im) { if (im) { meta.im = im; return meta; } return drawScene(sc).then(function (c) { meta.im = c; return meta; }); });
+    }));
+  }
+  function drawScene(sc) {
+    var srcs = [img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dogSrc(DOG, sc.pose))];
+    if (sc.friend) srcs.push(img('icons/soft/' + sc.friend.breed + '/pose9/stand.webp'));
+    return Promise.all(srcs).then(function (r) {
+      var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
+      cg.fillStyle = '#2a3050'; cg.fillRect(0, 0, 1200, 800);
+      if (bg) { var sw = bg.naturalWidth, sh = sw / 1.5, sy = bg.naturalHeight * 0.36; cg.drawImage(bg, 0, sy, sw, sh, 0, 0, 1200, 800); }
+      function put(im, cx, hs, flip) {
+        if (!im) return;
+        var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
+        cg.save(); cg.globalAlpha = 0.28; cg.fillStyle = '#2a2a3a'; cg.beginPath(); cg.ellipse(1200 * cx, 800 * 0.93 - 4, ww * 0.36, h * 0.05, 0, 0, 6.29); cg.fill(); cg.restore();
+        cg.save(); if (flip) { cg.translate(1200 * cx * 2, 0); cg.scale(-1, 1); } cg.drawImage(im, x, y, ww, h); cg.restore();
+      }
+      if (fd) { put(dg, 0.36, 0.44, false); put(fd, 0.66, 0.42, true); heart(cg, 600, 800 * 0.46); }
+      else put(dg, sc.pose === 'walk' ? 0.45 : 0.5, sc.pose === 'poop' ? 0.48 : sc.pose === 'lie' ? 0.36 : 0.46, sc.flip);
+      if (sc.kind === 'snow') { cg.fillStyle = 'rgba(255,255,255,.85)'; for (var i = 0; i < 90; i++) { cg.beginPath(); cg.arc((i * 137.5) % 1200, (i * 89.3) % 800, 3 + (i % 3) * 2, 0, 6.29); cg.fill(); } }
+      if (sc.kind === 'rain') { cg.strokeStyle = 'rgba(220,235,255,.6)'; cg.lineWidth = 3; for (var j = 0; j < 80; j++) { var rx = (j * 151.3) % 1200, ry = (j * 97.1) % 800; cg.beginPath(); cg.moveTo(rx, ry); cg.lineTo(rx - 10, ry + 34); cg.stroke(); } }
+      return c;
+    });
+  }
+  function heart(cg, x, y) { cg.save(); cg.fillStyle = '#ff6f8f'; cg.translate(x, y); cg.scale(3, 3); cg.beginPath(); cg.moveTo(0, 8); cg.bezierCurveTo(-14, -2, -8, -14, 0, -6); cg.bezierCurveTo(8, -14, 14, -2, 0, 8); cg.fill(); cg.restore(); }
+
+  // ── 별자리 모양(walk-stars.js와 같은 길 — 견종 모양을 재는 중이면 조금 기다림) ──
+  (function loadShape() {
+    var tries = 0;
+    (function go() {
+      var pts = St.shapePoints(DOG, YM), E = St.shapeEdges(DOG, YM), fin = St.shapeNew ? St.shapeNew(DOG, YM) : true;
+      if (pts && pts.length && (fin || tries > 25)) {
+        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+        var s = 1 / Math.max(x1 - x0, y1 - y0); S.shape = { P: pts.map(function (p) { return { x: (p.x - (x0 + x1) / 2) * s, y: (p.y - (y0 + y1) / 2) * s, eye: p.eye }; }), E: E || [] };
+        return;
+      }
+      if (++tries < 40) setTimeout(go, 500);
+    })();
+  })();
+
+  // 하늘 별(고정 무늬)
+  var SKY = []; for (var si = 0; si < 70; si++) SKY.push({ x: (si * 263.7) % W, y: (si * 151.9) % (H * 0.8), r: 0.6 + (si % 4) * 0.35, p: si * 1.7 });
+
+  // ── 화면 칸 ──
+  var RES = 2, scr = document.createElement('canvas'); scr.width = SCR.w * RES; scr.height = SCR.h * RES; var sg = scr.getContext('2d');
+  function kenBurns(f, i, u) {
+    var im = f.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cw = scr.width, ch = scr.height;
+    var base = Math.max(cw / iw, ch / ih), zoom = REDUCE ? 1.04 : (i % 2 ? 1.16 - 0.12 * u : 1.04 + 0.12 * u), sc = base * zoom;
+    var dx = REDUCE ? 0 : (i % 3 - 1) * 0.05 * cw * (u - 0.5), dy = REDUCE ? 0 : (i % 2 ? -1 : 1) * 0.03 * ch * (u - 0.5);
+    sg.drawImage(im, (cw - iw * sc) / 2 + dx, (ch - ih * sc) / 2 + dy, iw * sc, ih * sc);
+  }
+  function paintScreen(t) {
+    var cw = scr.width, ch = scr.height, fe = filmEnd(); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over';
+    sg.fillStyle = '#10142c'; sg.fillRect(0, 0, cw, ch);
+    if (t < T.film + 0.2) {   // 제목
+      var a = ease((t - T.title) / 0.7) * (1 - ease((t - T.film + 0.3) / 0.5));
+      sg.globalAlpha = a; sg.fillStyle = '#ffeab0'; sg.textAlign = 'center';
+      sg.font = '700 ' + 34 * RES + 'px Pretendard, sans-serif'; sg.fillText(TRAILER ? MON + ' 예고편' : FIRST ? '지금까지의 ' + MON : MON + ',', cw / 2, ch * 0.44);
+      sg.font = '600 ' + 28 * RES + 'px Pretendard, sans-serif'; sg.fillText(josa(NAME, '이와', '와') + ' 걸은 길', cw / 2, ch * 0.62);
+      sg.globalAlpha = 1;
+    } else if (t < fe + 0.4) {
+      var k = (t - T.film) / T.per, i = Math.min(S.frames.length - 1, Math.floor(k)), u = k - i;
+      kenBurns(S.frames[i], i, Math.min(1, u * T.per / (T.per + T.fade)));
+      if (u > 1 - T.fade / T.per && i + 1 < S.frames.length) { sg.globalAlpha = ease((u - (1 - T.fade / T.per)) / (T.fade / T.per)); kenBurns(S.frames[i + 1], i + 1, 0); sg.globalAlpha = 1; }
+      if (t > fe - 0.4) { sg.globalAlpha = ease((t - fe + 0.4) / 0.8); sg.fillStyle = '#10142c'; sg.fillRect(0, 0, cw, ch); sg.globalAlpha = 1; }
+    }
+    sg.globalCompositeOperation = 'soft-light'; sg.fillStyle = 'rgba(255, 220, 160, 0.35)'; sg.fillRect(0, 0, cw, ch);
+    sg.globalCompositeOperation = 'source-over';
+    var vg = sg.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, cw * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,10,30,0.55)');
+    sg.fillStyle = vg; sg.fillRect(0, 0, cw, ch);
+    if (!REDUCE) { sg.fillStyle = 'rgba(255,255,255,' + (0.025 + 0.02 * Math.sin(t * 23)) + ')'; sg.fillRect(0, 0, cw, ch); }
+  }
+
+  // ── 프로젝터 ──
+  function pjBox() { var w = PJ.h * (pjOff.naturalWidth || 400) / (pjOff.naturalHeight || 414); return { x: PJ.x - w / 2, y: PJ.y - PJ.h, w: w, h: PJ.h }; }
+  function lensAt() { var b = pjBox(); return { x: b.x + b.w * PJ_LENS.x, y: b.y + b.h * PJ_LENS.y }; }
+
+  function drawBig(tAt) {
+    var t = tAt != null ? tAt : S.state === 'idle' ? -1 : (performance.now() - S.t0) / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    var dk = t < 0 ? 0 : ease(t / T.dark);
+    // 방 — 처음엔 어스름한 남색, 불이 꺼지면 더 깊게
+    var bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, dk ? '#070a1e' : '#1a2048'); bgr.addColorStop(1, dk ? '#0d0f24' : '#2b2a4a');
+    g.fillStyle = bgr; g.fillRect(0, 0, W, H);
+    SKY.forEach(function (s) { g.globalAlpha = (0.25 + 0.5 * dk) * (0.6 + 0.4 * Math.sin((t > 0 ? t : 0) * 1.3 + s.p)); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.29); g.fill(); });
+    g.globalAlpha = 1;
+    // 바닥 띠
+    g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(0, PJ.y - 30, W, H - PJ.y + 30);
+    var fe = S.frames ? filmEnd() : 1e9, endT = t - fe, on = ease((t - T.on) / 0.6);
+    // 빛줄기
+    var L = lensAt(), beamA = on * (1 - ease((endT - 0.2) / 1.2) * 0.8);
+    if (beamA > 0 && S.frames) {
+      g.globalCompositeOperation = 'lighter';
+      var bg = g.createLinearGradient(L.x, L.y, L.x, SCR.y + SCR.h);
+      bg.addColorStop(0, 'rgba(255, 226, 150, ' + 0.34 * beamA + ')'); bg.addColorStop(1, 'rgba(200, 210, 255, ' + 0.06 * beamA + ')');
+      g.fillStyle = bg; g.beginPath(); g.moveTo(L.x - 6, L.y); g.lineTo(SCR.x, SCR.y + SCR.h); g.lineTo(SCR.x + SCR.w, SCR.y + SCR.h); g.lineTo(L.x + 6, L.y); g.closePath(); g.fill();
+      // 빛 속 먼지
+      if (!REDUCE) for (var di = 0; di < 26; di++) { var dy = L.y - ((t * 22 + di * 37) % (L.y - SCR.y - SCR.h)), dxw = (L.y - dy) / (L.y - SCR.y - SCR.h) * SCR.w * 0.45; g.fillStyle = 'rgba(255,240,200,' + 0.25 * beamA + ')'; g.beginPath(); g.arc(L.x + Math.sin(di * 2.1 + t * 0.4) * dxw, dy, 1.4, 0, 6.29); g.fill(); }
+      g.globalCompositeOperation = 'source-over';
+    }
+    // 화면
+    var scrA = S.frames ? on * (1 - ease((endT - 0.3) / 1.0)) : 0;
+    g.fillStyle = 'rgba(255,255,255,' + (0.05 * (1 - scrA)) + ')'; g.fillRect(SCR.x, SCR.y, SCR.w, SCR.h);   // 꺼진 막
+    if (scrA > 0) {
+      paintScreen(t);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; g.fillStyle = 'rgba(255,230,170,1)'; g.filter = 'blur(16px)'; g.fillRect(SCR.x - 10, SCR.y - 10, SCR.w + 20, SCR.h + 20); g.filter = 'none'; g.restore();
+      g.globalAlpha = 0.95 * scrA; g.drawImage(scr, SCR.x, SCR.y, SCR.w, SCR.h); g.globalAlpha = 1;
+    }
+    // 프로젝터 + 옆에 앉은 우리 개
+    var b = pjBox(), gl = t < 0 ? 0 : ease((t - 0.3) / 0.8), pim = gl > 0.5 && pjOn.complete && pjOn.naturalWidth ? pjOn : pjOff;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PJ.x, PJ.y - 4, b.w * 0.42, 14, 0, 0, 6.29); g.fill();
+    if (pim.complete && pim.naturalWidth) { g.globalAlpha = 1 - 0.35 * dk; g.drawImage(pim, b.x, b.y, b.w, b.h); g.globalAlpha = 1; }
+    if (gl > 0) { g.globalCompositeOperation = 'lighter'; var rg = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, 80); rg.addColorStop(0, 'rgba(255,226,150,' + 0.6 * gl + ')'); rg.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = rg; g.beginPath(); g.arc(L.x, L.y, 80, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
+    var DG = { x: PJ.x + b.w * 0.5 + 70, y: PJ.y };
+    if (dogSit.complete && dogSit.naturalWidth) { var dh = 150, dw = dh * dogSit.naturalWidth / dogSit.naturalHeight; g.globalAlpha = 1 - 0.3 * dk; g.save(); g.translate(DG.x, 0); g.scale(-1, 1); g.drawImage(dogSit, -dw / 2, DG.y - dh, dw, dh); g.restore(); g.globalAlpha = 1; }
+    if (t < 0) { hint(); return; }
+    if (!S.frames) return;
+    // 자막(화면 아래)
+    var k = (t - T.film) / T.per, i = Math.floor(k);
+    if (t > T.film && i >= 0 && i < S.frames.length) {
+      var u = k - i, a = ease(u / 0.12) * (1 - ease((u - 0.86) / 0.12)), f = S.frames[i];
+      g.globalAlpha = a; g.textAlign = 'center';
+      g.fillStyle = '#f2c14e'; g.font = '600 30px Pretendard, sans-serif'; g.fillText(f.d + (f.m ? ' · ' + f.m + '분' : ''), W / 2, SCR.y + SCR.h + 64);
+      g.fillStyle = '#fff6e0'; g.font = '600 36px Pretendard, sans-serif'; wrapText(f.line, W / 2, SCR.y + SCR.h + 118, W - 80, 48);
+      g.globalAlpha = 1;
+    }
+    // 진행 점
+    if (t > T.film && t < fe) { var n = S.frames.length; for (var pi = 0; pi < n; pi++) { g.fillStyle = pi <= i ? 'rgba(242,193,78,.9)' : 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(W / 2 + (pi - (n - 1) / 2) * 18, SCR.y - 26, 4, 0, 6.29); g.fill(); } }
+    if (endT > -0.2 && S.shape) drawEnding(endT, { at: S.shape.P.map(starPt), mid: { x: SCR.x + SCR.w / 2, y: SCR.y + SCR.h / 2 }, ty: SCR.y + SCR.h + 70, bub: { x: DG.x - 10, y: DG.y - 160 }, psz: 120 });
+  }
+  function wrapText(s, x, y, maxW, lh) {
+    if (g.measureText(s).width <= maxW) { g.fillText(s, x, y); return; }
+    var cut = s.length, words = s.split(' '), a = '', bline = '';
+    for (var wi = 0; wi < words.length; wi++) { var tr = a ? a + ' ' + words[wi] : words[wi]; if (g.measureText(tr).width > maxW && a) { bline = words.slice(wi).join(' '); break; } a = tr; }
+    if (!bline) { a = s.slice(0, Math.ceil(cut / 2)); bline = s.slice(Math.ceil(cut / 2)); }
+    g.fillText(a, x, y); g.fillText(bline, x, y + lh);
+  }
+  function hint() {
+    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif';
+    g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, SCR.y + SCR.h + 90);
+    g.fillStyle = 'rgba(255,246,224,.75)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, SCR.y + SCR.h + 136);
+  }
+  function starPt(p) { var sz = SCR.h * 0.95; return { x: W / 2 + p.x * sz, y: SCR.y + SCR.h * 0.55 + p.y * sz }; }
+  function glowAt(x, y, r, a) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,236,170,' + a + ')'); gr.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); }
+  // 끝 — 사진이 별이 되어 별자리로(o.at 별 자리 · o.mid 사진이 나오는 곳 · o.ty 글씨 줄 · o.bub 말풍선 — 모두 캔버스 점)
+  function drawEnding(e, o) {
+    var sh = S.shape, N = sh.P.length, n = S.frames.length, mid = o.mid, at = o.at;
+    var LIT = TRAILER ? Math.max(n, Math.min(N - 1, Math.round(N * PLAN.stats.days / ((St && St.DAYS) || 8)))) : N;   // 예고편 — 걸은 날만큼만 켜지고 나머지는 흐리게
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < N; i++) {
+      var st = i < n ? i * 0.22 : n * 0.22 + (i - n) * 0.09, f = ease((e - st) / 0.9), p = at[i];
+      if (e < st) continue;
+      if (i < n && f < 1) {
+        var x = mid.x + (p.x - mid.x) * f, y = mid.y + (p.y - mid.y) * f, sz = (o.psz || 120) * (1 - f) + 6;
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 - f * 0.6; g.drawImage(S.frames[i].im, x - sz * 0.75, y - sz / 2, sz * 1.5, sz);
+        g.globalCompositeOperation = 'lighter';
+      }
+      var a = i < n ? ease((e - st - 0.8) / 0.3) : ease((e - st) / 0.3);
+      if (a > 0 && i >= LIT) { g.globalAlpha = 0.5 * a; g.fillStyle = '#c9cff0'; g.beginPath(); g.arc(p.x, p.y, 3, 0, 6.29); g.fill(); g.globalAlpha = 1; continue; }
+      if (a > 0) { var tw = 0.85 + 0.2 * Math.sin(e * 2.3 + i); glowAt(p.x, p.y, 30 * tw, 0.6 * a); g.globalAlpha = a; g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(p.x, p.y, (sh.P[i].eye ? 3.6 : 5) * tw, 0, 6.29); g.fill(); g.globalAlpha = 1; }
+    }
+    var lt = n * 0.22 + Math.max(0, N - n) * 0.09 + 0.6;
+    g.lineCap = 'round';
+    sh.E.forEach(function (ed, j) {
+      var gr = ease((e - lt - j * 0.05) / 0.4); if (gr <= 0) return; var a = at[ed[0]], b = at[ed[1]];
+      g.strokeStyle = ed[0] < LIT && ed[1] < LIT ? 'rgba(255,231,168,0.75)' : 'rgba(200,207,240,0.3)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
+    });
+    g.restore();
+    var ta = ease((e - lt - 1.0) / 0.8);
+    if (ta > 0) {
+      var stt = PLAN.stats, mins = Math.round(stt.min), y0 = o.ty;
+      g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12;
+      g.font = '700 40px Pretendard, sans-serif'; g.fillText(MON + ' ' + (St.starName ? St.starName() : NAME + '자리') + (TRAILER ? ' · 예고편' : ''), W / 2, y0);
+      g.shadowBlur = 0; g.fillStyle = '#fff6e0'; g.font = '500 26px Pretendard, sans-serif';
+      if (TRAILER) {
+        g.fillText('걸은 날 ' + stt.days + '일 · ' + PLAN.need + '일 더 걸으면 ' + MON + ' 영화 개봉!', W / 2, y0 + 50);
+        g.fillStyle = 'rgba(255,246,224,.75)'; g.fillText('그때 별빛 프로젝터가 아지트에 와요', W / 2, y0 + 88);
+      } else {
+      g.fillText('산책 ' + stt.n + '번 · 걸은 날 ' + stt.days + '일' + (stt.km >= 0.1 ? ' · ' + stt.km.toFixed(1) + 'km' : ''), W / 2, y0 + 50);
+      g.fillText('함께 걸은 ' + (mins >= 60 ? Math.floor(mins / 60) + '시간 ' : '') + mins % 60 + '분' + (stt.friends ? ' · 친구 만난 날 ' + stt.friends + '번' : ''), W / 2, y0 + 88);
+      }
+      g.globalAlpha = 1;
+    }
+    var ba = ease((e - lt - 2.2) / 0.4);
+    if (ba > 0 && o.bub) bubble(o.bub.x, o.bub.y, TRAILER ? '빨리 다 보고 싶다!' : '또 보고 싶다!', ba);
+    if (CLIP) {   // 짤 — 끝에 WALSON 두 줄, 조금 뒤 녹화 끝
+      var bra = ease((e - lt - 2.4) / 0.6);
+      if (bra > 0) { var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' }; g.globalAlpha = bra; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(B.name, W / 2, H - 150); g.fillStyle = '#b8bde6'; g.font = '500 24px Pretendard, sans-serif'; g.fillText(B.tagline, W / 2, H - 110); g.globalAlpha = 1; }
+      if (e > lt + 4.2 && CLIP.stop) { var st0 = CLIP.stop; CLIP.stop = null; st0(); }
+      return;
+    }
+    if (e > lt + 2.6 && !S.ended) { S.ended = true; document.getElementById('end').classList.add('on'); }
+  }
+  function bubble(x, y, text, a) {
+    g.save(); g.globalAlpha = a; g.font = '600 26px Pretendard, sans-serif'; var w = g.measureText(text).width + 34, h = 50;
+    x = Math.min(W - w / 2 - 12, x);
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h, w, h, 18) : g.rect(x - w / 2, y - h, w, h); g.fill();
+    g.beginPath(); g.moveTo(x - 10, y - 1); g.lineTo(x, y + 14); g.lineTo(x + 10, y - 1); g.fill();
+    g.fillStyle = '#2c2018'; g.textAlign = 'center'; g.fillText(text, x, y - 16); g.restore();
+  }
+
+  // ── [방에서 보기] — 12/21 가르시아 "최초 시안처럼 아지트에서 영상을 보는 각도라야 현장감 · 선택할 수 있게" ──
+  //   아지트에서 프로젝터를 누르면 그때 내 방 한 장 + 벽 자리를 sessionStorage에 두고 옴(azit.html filmGo). 없으면(산책 끝 판에서 바로 등) 빈 방 그림 + 앱이 그린 프로젝터.
+  //   왼쪽 벽 위 3:2 화면 — 시안(walk-film-sian.html)과 같은 자리(모서리에서 35~425 · 바닥에서 위로 335, 배율 3 기준) · 벽 기울기는 방 그대로(sl)
+  //   12/21 "첫 상영도 내 방으로" — 세션에 없으면 아지트가 열 때마다 이 휴대폰 IndexedDB(walson_film · room · last)에 둔 방 한 장(조금 전 모습).
+  //   방 사진에 프로젝터가 없으면(아직 [내 소품]에 있음·막 받음) 앱이 바닥에 그려 놓음(RM.drawPj) — 첫 상영 = 내 방에 프로젝터가 온 순간
+  var RM = { own: false, geo: null, img: new Image(), drawPj: true, ready: null };
+  function rmSet(geo, src) {
+    var own = !!(geo && src && geo.w && geo.cx);
+    if (!own) geo = { w: 1930, h: 1536, z: 4.5, cx: 979, cy: 736, sl: 0.4325, pj: null, dog: null };
+    var k = geo.z / 3;
+    RM.own = own; RM.geo = geo; RM.uR = 35 * k; RM.uL = 425 * k; RM.vTop = 335 * k; RM.SW = RM.uL - RM.uR; RM.SH = RM.SW / 1.5;
+    RM.drawPj = !geo.pj;
+    if (!geo.pj) { var ph = 29 * geo.z, pw = ph * 387 / 406; geo.pj = { x: geo.cx + 284 * k, y: geo.cy + 258 * k, w: pw, h: ph, mir: false }; }   // 바닥 오른쪽 앞(아지트 처음 자리 i 84 · j 30 근처)
+    RM.img.src = own ? src : 'icons/azit-hd/room.webp?v=1';
+  }
+  rmSet(null, '');   // 읽는 동안 그릴 자리(빈 방)
+  RM.ready = new Promise(function (done) {
+    var geo = null, src = '';
+    try { geo = JSON.parse(sessionStorage.getItem('walson_film_geo') || 'null'); src = sessionStorage.getItem('walson_film_room') || ''; } catch (e) { geo = null; }
+    if (geo && src) { rmSet(geo, src); return done(); }
+    var fin = function (v) { if (fin.d) return; fin.d = 1; rmSet(v && v.geo, v && v.src); done(); };
+    setTimeout(fin, 1500);   // 못 읽으면 빈 방 그림
+    try {
+      var rq = indexedDB.open('walson_film', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('room'); };
+      rq.onerror = function () { fin(null); };
+      rq.onsuccess = function () { try { var db = rq.result, g2 = db.transaction('room').objectStore('room').get('last'); g2.onsuccess = function () { fin(g2.result); db.close(); }; g2.onerror = function () { fin(null); }; } catch (e) { fin(null); } };
+    } catch (e) { fin(null); }
+  });
+  function wallM() { var G = RM.geo; return [1, -G.sl, 0, 1, G.cx - RM.uL, G.cy + G.sl * RM.uL - RM.vTop]; }   // 화면 칸(0~SW, 0~SH) → 방 그림
+  function wallXY(sx, sy) { var G = RM.geo; return { x: G.cx - RM.uL + sx, y: G.cy + G.sl * (RM.uL - sx) - RM.vTop + sy }; }
+  function rmLens() { var b = RM.geo.pj; return b ? { x: b.mir ? b.x + b.w * 0.985 : b.x + b.w * 0.015, y: b.y + b.h * 0.34 } : { x: RM.geo.cx + 120, y: RM.geo.cy + 200 }; }
+  // 카메라 — 방 전체(가로 맞춤) ↔ 벽 화면 당겨 보기(화면 폭 600점, 캔버스 위쪽) · 끝나면 반쯤 물러남
+  function rmCam(t) {
+    var G = RM.geo, a = wallXY(0, 0), b = wallXY(RM.SW, RM.SH), c = wallXY(RM.SW, 0);
+    var s0 = W / G.w, x0 = G.w / 2, y0 = G.h * 0.5, Y0 = H * 0.46;
+    var s1 = 600 / RM.SW, x1 = (a.x + b.x) / 2, y1 = (c.y + b.y) / 2, Y1 = 470;
+    var zin = t < 0 ? 0 : ease((t - 1.5) / 2.2), fe = S.frames ? filmEnd() : 1e9;
+    zin *= 1 - 0.6 * ease((t - fe - 0.2) / 1.6);
+    var s = s0 + (s1 - s0) * zin, cx = x0 + (x1 - x0) * zin, cy = y0 + (y1 - y0) * zin, Y = Y0 + (Y1 - Y0) * zin;
+    return [s, 0, 0, s, W / 2 - cx * s, Y - cy * s];
+  }
+  function toCv(m, p) { return { x: m[0] * p.x + m[4], y: m[3] * p.y + m[5] }; }
+  function drawRoom(tAt) {
+    var t = tAt != null ? tAt : S.state === 'idle' ? -1 : (performance.now() - S.t0) / 1000, G = RM.geo;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
+    g.fillStyle = '#0d0f24'; g.fillRect(0, 0, W, H);
+    var m = rmCam(t); g.setTransform.apply(g, m);
+    if (RM.img.complete && RM.img.naturalWidth) g.drawImage(RM.img, 0, 0, G.w, G.h);
+    var gl = t < 0 ? 0 : ease((t - 0.3) / 0.8), b = G.pj, L = rmLens();
+    if (RM.drawPj && b) {   // 방 사진에 프로젝터가 없으면 앱이 그림(빈 방이면 우리 개도)
+      var pim = gl > 0.5 && pjOn.complete && pjOn.naturalWidth ? pjOn : pjOff;
+      g.fillStyle = 'rgba(40,30,20,.22)'; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + b.h - 4, b.w * 0.44, b.w * 0.13, 0, 0, 6.29); g.fill();
+      if (pim.complete && pim.naturalWidth) g.drawImage(pim, b.x, b.y, b.w, b.h);
+      if (!RM.own && dogSit.complete && dogSit.naturalWidth) { var dh = b.h * 1.15, dw = dh * dogSit.naturalWidth / dogSit.naturalHeight; g.drawImage(dogSit, b.x + b.w + 10, b.y + b.h - dh, dw, dh); }
+    }
+    // 불 끄기
+    var dk = t < 0 ? 0 : ease(t / T.dark);
+    if (dk > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = dk; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4b5694'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.45 * dk; g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.setTransform.apply(g, m); }
+    if (gl > 0) { g.globalCompositeOperation = 'lighter'; var rr = 70 * RM.geo.z / 3, rg = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, rr); rg.addColorStop(0, 'rgba(255,226,150,' + 0.6 * gl + ')'); rg.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = rg; g.beginPath(); g.arc(L.x, L.y, rr, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
+    if (t < 0 || !S.frames) { g.setTransform(1, 0, 0, 1, 0, 0); if (t < 0) rmHint(); return; }
+    var on = ease((t - T.on) / 0.6), fe = filmEnd(), endT = t - fe;
+    var q = [wallXY(0, 0), wallXY(RM.SW, 0), wallXY(RM.SW, RM.SH), wallXY(0, RM.SH)];
+    var beamA = on * (1 - ease((endT - 0.2) / 1.2) * 0.75);
+    if (beamA > 0) {   // 빛줄기 — 렌즈에서 화면 네 귀퉁이로
+      g.globalCompositeOperation = 'lighter';
+      var bg = g.createLinearGradient(L.x, L.y, (q[0].x + q[2].x) / 2, (q[0].y + q[2].y) / 2);
+      bg.addColorStop(0, 'rgba(255, 226, 150, ' + 0.3 * beamA + ')'); bg.addColorStop(1, 'rgba(200, 210, 255, ' + 0.05 * beamA + ')');
+      g.fillStyle = bg; g.beginPath(); g.moveTo(L.x, L.y); g.lineTo(q[0].x, q[0].y); g.lineTo(q[3].x, q[3].y); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(L.x, L.y); g.lineTo(q[1].x, q[1].y); g.lineTo(q[2].x, q[2].y); g.closePath(); g.globalAlpha = 0.6; g.fill(); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    var scrA = on * (1 - ease((endT - 0.3) / 1.0));
+    if (scrA > 0) {   // 벽 위 화면
+      paintScreen(t);
+      g.save(); g.transform.apply(g, wallM());
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; g.fillStyle = 'rgba(255,230,170,1)'; g.filter = 'blur(' + Math.round(14 * RM.geo.z / 3) + 'px)'; g.fillRect(-10, -10, RM.SW + 20, RM.SH + 20); g.filter = 'none';
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.94 * scrA; g.drawImage(scr, 0, 0, RM.SW, RM.SH);
+      g.restore();
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // 자막 — 아래 띠
+    var k2 = (t - T.film) / T.per, i = Math.floor(k2);
+    if (t > T.film && i >= 0 && i < S.frames.length) {
+      var u = k2 - i, a = ease(u / 0.12) * (1 - ease((u - 0.86) / 0.12)), f = S.frames[i], by = 900;
+      g.globalAlpha = a;
+      var band = g.createLinearGradient(0, by - 90, 0, by + 160); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.4, 'rgba(6,8,22,0.72)'); band.addColorStop(1, 'rgba(6,8,22,0.72)');
+      g.fillStyle = band; g.fillRect(0, by - 90, W, 250);
+      g.textAlign = 'center'; g.fillStyle = '#f2c14e'; g.font = '600 30px Pretendard, sans-serif'; g.fillText(f.d + (f.m ? ' · ' + f.m + '분' : ''), W / 2, by);
+      g.fillStyle = '#fff6e0'; g.font = '600 36px Pretendard, sans-serif'; wrapText(f.line, W / 2, by + 54, W - 80, 48);
+      g.globalAlpha = 1;
+    }
+    if (endT > -0.2 && S.shape) {
+      var mc = rmCam(t), sz = RM.SH * 0.8, at = S.shape.P.map(function (p) { return toCv(mc, wallXY(RM.SW / 2 + p.x * sz, RM.SH * 0.5 + p.y * sz)); });
+      var low = 0; at.forEach(function (p) { low = Math.max(low, p.y); });
+      var dg = G.dog || (G.pj ? { x: G.pj.x + G.pj.w + 10, y: G.pj.y - G.pj.h * 0.2, w: G.pj.h, h: G.pj.h } : null), bp = dg ? toCv(mc, { x: dg.x + dg.w / 2, y: dg.y }) : null;
+      drawEnding(endT, { at: at, mid: toCv(mc, wallXY(RM.SW / 2, RM.SH / 2)), ty: Math.min(H - 220, low + 80), bub: bp ? { x: bp.x, y: Math.max(bp.y - 10, low + 230) } : null, psz: 90 });
+    }
+  }
+  function rmHint() {
+    var y = H - 300, band = g.createLinearGradient(0, y - 80, 0, H); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.35, 'rgba(6,8,22,0.75)'); band.addColorStop(1, 'rgba(6,8,22,0.9)');
+    g.fillStyle = band; g.fillRect(0, y - 80, W, H - y + 80);
+    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, y);
+    g.fillStyle = 'rgba(255,246,224,.8)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, y + 46);
+  }
+  // 보는 자리 고르기 — 이 휴대폰에 기억(walson_film_view)
+  var VIEW = 'room'; try { VIEW = localStorage.getItem('walson_film_view') === 'big' ? 'big' : 'room'; } catch (e) { /* 그대로 */ }
+  function draw(tAt) { if (VIEW === 'room') drawRoom(tAt); else drawBig(tAt); }
+  function viewUi() { Array.prototype.forEach.call(document.querySelectorAll('#view button'), function (bt) { bt.setAttribute('aria-pressed', bt.getAttribute('data-v') === VIEW ? 'true' : 'false'); }); }
+  Array.prototype.forEach.call(document.querySelectorAll('#view button'), function (bt) {
+    bt.addEventListener('click', function () { VIEW = bt.getAttribute('data-v'); try { localStorage.setItem('walson_film_view', VIEW); } catch (e) { /* 그대로 */ } viewUi(); if (S.state !== 'play') draw(); });
+  });
+  viewUi();
+
+  // ── 짤로 저장·공유(DECISIONS 12/21 ② — 한 달이 다 찬 지난달 영화 끝 화면에서만 권함) ──
+  //   지금 보는 자리(방·크게) 그대로 이 화면(캔버스)을 이 휴대폰에서 녹화(MediaRecorder) — 장면 3개 빠르게 + 별자리 + WALSON, 약 15초 · 서버 없음
+  //   사진이 들어가니 보낼지는 사람이 고름(보내기 창) · 통계는 원래 있던 공유 셈(share what film)만
+  var CLIP = null, clipFile = null;
+  var NOW_YM = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); })();
+  var CAN_CLIP = !TRAILER && PLAN.complete && YM < NOW_YM;
+  document.getElementById('clip').hidden = !CAN_CLIP;
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    var c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) { /* 다음 */ } }
+    return '';
+  }
+  function clipSheet(msg, url, file) {
+    var sh = document.getElementById('clipsheet'), v = document.getElementById('clipv'), sv = document.getElementById('clipsave'), sb = document.getElementById('clipshare');
+    sh.hidden = false; document.getElementById('clipmsg').textContent = msg;
+    v.hidden = !url; if (url) { v.src = url; v.play().catch(function () {}); }
+    sv.hidden = !url; if (url) { sv.href = url; sv.download = file.name; }
+    var ok = false; try { ok = !!(file && window.WalsonDevice && WalsonDevice.canShare() && WalsonDevice.canShare({ files: [file] }) !== false); } catch (e) { ok = false; }
+    sb.hidden = !ok;
+  }
+  function clipRun() {
+    var mime = pickMime();
+    if (mime === null || !cv.captureStream) { clipSheet('이 브라우저는 화면을 영상으로 만들지 못해요.\n휴대폰 화면 녹화로 찍어 주세요.'); return; }
+    built.then(function (fr) {
+      var keep = { T: JSON.parse(JSON.stringify(T)), frames: fr }, n = fr.length, idx = [0, Math.floor(n / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var stream = cv.captureStream(30), chunks = [], rec;
+      try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
+      catch (e) { clipSheet('영상을 만들지 못했어요.'); return; }
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
+        clipFile = new File([blob], 'walson-' + YM + '-film.' + ext, { type: type.split(';')[0] });
+        clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
+      };
+      Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });
+      S.frames = idx.map(function (i) { return fr[i]; }); S.ended = false; S.state = 'play';
+      document.getElementById('end').classList.remove('on'); document.getElementById('rec').hidden = false;
+      CLIP = { stop: function () {
+        setTimeout(function () {
+          try { rec.stop(); } catch (e) { /* 그대로 */ } stream.getTracks().forEach(function (tr) { tr.stop(); });
+          CLIP = null; Object.assign(T, keep.T); S.frames = keep.frames; document.getElementById('rec').hidden = true;
+          S.t0 = performance.now() - (filmEnd() + 20) * 1000; S.ended = false; if (!raf) raf = requestAnimationFrame(loop);   // 끝 화면으로
+        }, 250);
+      } };
+      rec.start(200); S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
+    });
+  }
+  document.getElementById('clip').onclick = function () { if (!CLIP) clipRun(); };
+  document.getElementById('clipx').onclick = function () { document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause(); };
+  document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film', how: 'save' }); } catch (e) { /* 그대로 */ } });
+  document.getElementById('clipshare').onclick = function () {
+    if (!clipFile) return;
+    var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '' }, url = St && St.appUrl ? St.appUrl() : '';
+    var text = josa(NAME, '과', '와') + ' 걸은 ' + MON + ' 산책 영화 ✦\n' + B.name + (B.tagline ? ' — ' + B.tagline : '') + (url ? '\n' + url : '');
+    WalsonDevice.share({ files: [clipFile], text: text }).then(function () { try { window.WalsonTrack && WalsonTrack.send('share_click', { what: 'film' }); } catch (e) { /* 그대로 */ } }).catch(function () { /* 닫음 */ });
+  };
+
+  var raf = 0, built = buildScenes();
+  function loop() { raf = 0; draw(); if (S.state === 'play' && !(S.ended && (performance.now() - S.t0) / 1000 > filmEnd() + 30)) raf = requestAnimationFrame(loop); }
+  function play() {
+    built.then(function (fr) {
+      S.frames = fr; S.state = 'play'; S.ended = false; S.t0 = performance.now(); document.getElementById('end').classList.remove('on');
+      if (!raf) raf = requestAnimationFrame(loop);
+    });
+  }
+  // 보는 중에 누르면 다음 장면
+  cv.addEventListener('click', function () {
+    if (CLIP) return;   // 짤 녹화 중엔 넘기지 않음
+    if (S.state !== 'play') { play(); return; }
+    var t = (performance.now() - S.t0) / 1000;
+    if (t < T.film) S.t0 -= (T.film - t) * 1000;
+    else if (S.frames && t < filmEnd()) { var k = (t - T.film) / T.per; S.t0 -= (Math.floor(k) + 1 - k) * T.per * 1000; }
+  });
+  document.getElementById('again').onclick = play;
+  pjOff.onload = dogSit.onload = RM.img.onload = function () { if (S.state === 'idle') draw(); };
+  draw();
+  RM.ready.then(function () { if (S.state === 'idle') draw(); if (FIRST || TRAILER) setTimeout(function () { if (S.state === 'idle') play(); }, 900); });   // 완성한 날 바로 첫 상영(방 그림을 읽은 뒤)
+  window.__filmFrame = function (t) { return built.then(function (fr) { S.frames = fr; S.state = 'test'; draw(t); return { n: fr.length, end: filmEnd(), shape: !!S.shape }; }); };
+})();
+</script>
+</body>
+</html>
