@@ -285,17 +285,32 @@
   // ── [방에서 보기] — 12/21 가르시아 "최초 시안처럼 아지트에서 영상을 보는 각도라야 현장감 · 선택할 수 있게" ──
   //   아지트에서 프로젝터를 누르면 그때 내 방 한 장 + 벽 자리를 sessionStorage에 두고 옴(azit.html filmGo). 없으면(산책 끝 판에서 바로 등) 빈 방 그림 + 앱이 그린 프로젝터.
   //   왼쪽 벽 위 3:2 화면 — 시안(walk-film-sian.html)과 같은 자리(모서리에서 35~425 · 바닥에서 위로 335, 배율 3 기준) · 벽 기울기는 방 그대로(sl)
-  var RM = (function () {
-    var geo = null, src = '';
-    try { geo = JSON.parse(sessionStorage.getItem('walson_film_geo') || 'null'); src = sessionStorage.getItem('walson_film_room') || ''; } catch (e) { geo = null; }
+  //   12/21 "첫 상영도 내 방으로" — 세션에 없으면 아지트가 열 때마다 이 휴대폰 IndexedDB(walson_film · room · last)에 둔 방 한 장(조금 전 모습).
+  //   방 사진에 프로젝터가 없으면(아직 [내 소품]에 있음·막 받음) 앱이 바닥에 그려 놓음(RM.drawPj) — 첫 상영 = 내 방에 프로젝터가 온 순간
+  var RM = { own: false, geo: null, img: new Image(), drawPj: true, ready: null };
+  function rmSet(geo, src) {
     var own = !!(geo && src && geo.w && geo.cx);
     if (!own) geo = { w: 1930, h: 1536, z: 4.5, cx: 979, cy: 736, sl: 0.4325, pj: null, dog: null };
-    var k = geo.z / 3, o = { own: own, geo: geo, img: new Image() };
-    o.img.src = own ? src : 'icons/azit-hd/room.webp?v=1';
-    o.uR = 35 * k; o.uL = 425 * k; o.vTop = 335 * k; o.SW = o.uL - o.uR; o.SH = o.SW / 1.5;
-    if (!own) { var ph = 36 * geo.z * 1.15, pw = ph * 387 / 406; geo.pj = { x: geo.cx + 150 * k, y: geo.cy + 250 * k - ph, w: pw, h: ph, mir: false }; }   // 빈 방 — 바닥 오른쪽 앞에 앱이 놓음
-    return o;
-  })();
+    var k = geo.z / 3;
+    RM.own = own; RM.geo = geo; RM.uR = 35 * k; RM.uL = 425 * k; RM.vTop = 335 * k; RM.SW = RM.uL - RM.uR; RM.SH = RM.SW / 1.5;
+    RM.drawPj = !geo.pj;
+    if (!geo.pj) { var ph = 29 * geo.z, pw = ph * 387 / 406; geo.pj = { x: geo.cx + 284 * k, y: geo.cy + 258 * k, w: pw, h: ph, mir: false }; }   // 바닥 오른쪽 앞(아지트 처음 자리 i 84 · j 30 근처)
+    RM.img.src = own ? src : 'icons/azit-hd/room.webp?v=1';
+  }
+  rmSet(null, '');   // 읽는 동안 그릴 자리(빈 방)
+  RM.ready = new Promise(function (done) {
+    var geo = null, src = '';
+    try { geo = JSON.parse(sessionStorage.getItem('walson_film_geo') || 'null'); src = sessionStorage.getItem('walson_film_room') || ''; } catch (e) { geo = null; }
+    if (geo && src) { rmSet(geo, src); return done(); }
+    var fin = function (v) { if (fin.d) return; fin.d = 1; rmSet(v && v.geo, v && v.src); done(); };
+    setTimeout(fin, 1500);   // 못 읽으면 빈 방 그림
+    try {
+      var rq = indexedDB.open('walson_film', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('room'); };
+      rq.onerror = function () { fin(null); };
+      rq.onsuccess = function () { try { var db = rq.result, g2 = db.transaction('room').objectStore('room').get('last'); g2.onsuccess = function () { fin(g2.result); db.close(); }; g2.onerror = function () { fin(null); }; } catch (e) { fin(null); } };
+    } catch (e) { fin(null); }
+  });
   function wallM() { var G = RM.geo; return [1, -G.sl, 0, 1, G.cx - RM.uL, G.cy + G.sl * RM.uL - RM.vTop]; }   // 화면 칸(0~SW, 0~SH) → 방 그림
   function wallXY(sx, sy) { var G = RM.geo; return { x: G.cx - RM.uL + sx, y: G.cy + G.sl * (RM.uL - sx) - RM.vTop + sy }; }
   function rmLens() { var b = RM.geo.pj; return b ? { x: b.mir ? b.x + b.w * 0.985 : b.x + b.w * 0.015, y: b.y + b.h * 0.34 } : { x: RM.geo.cx + 120, y: RM.geo.cy + 200 }; }
@@ -317,11 +332,11 @@
     var m = rmCam(t); g.setTransform.apply(g, m);
     if (RM.img.complete && RM.img.naturalWidth) g.drawImage(RM.img, 0, 0, G.w, G.h);
     var gl = t < 0 ? 0 : ease((t - 0.3) / 0.8), b = G.pj, L = rmLens();
-    if (!RM.own && b) {   // 빈 방 — 프로젝터·우리 개를 앱이 그림
+    if (RM.drawPj && b) {   // 방 사진에 프로젝터가 없으면 앱이 그림(빈 방이면 우리 개도)
       var pim = gl > 0.5 && pjOn.complete && pjOn.naturalWidth ? pjOn : pjOff;
       g.fillStyle = 'rgba(40,30,20,.22)'; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + b.h - 4, b.w * 0.44, b.w * 0.13, 0, 0, 6.29); g.fill();
       if (pim.complete && pim.naturalWidth) g.drawImage(pim, b.x, b.y, b.w, b.h);
-      if (dogSit.complete && dogSit.naturalWidth) { var dh = b.h * 1.15, dw = dh * dogSit.naturalWidth / dogSit.naturalHeight; g.drawImage(dogSit, b.x + b.w + 10, b.y + b.h - dh, dw, dh); }
+      if (!RM.own && dogSit.complete && dogSit.naturalWidth) { var dh = b.h * 1.15, dw = dh * dogSit.naturalWidth / dogSit.naturalHeight; g.drawImage(dogSit, b.x + b.w + 10, b.y + b.h - dh, dw, dh); }
     }
     // 불 끄기
     var dk = t < 0 ? 0 : ease(t / T.dark);
@@ -399,7 +414,7 @@
   document.getElementById('again').onclick = play;
   pjOff.onload = dogSit.onload = RM.img.onload = function () { if (S.state === 'idle') draw(); };
   draw();
-  if (FIRST) setTimeout(function () { if (S.state === 'idle') play(); }, 900);   // 완성한 날 바로 첫 상영
+  RM.ready.then(function () { if (S.state === 'idle') draw(); if (FIRST) setTimeout(function () { if (S.state === 'idle') play(); }, 900); });   // 완성한 날 바로 첫 상영(방 그림을 읽은 뒤)
   window.__filmFrame = function (t) { return built.then(function (fr) { S.frames = fr; S.state = 'test'; draw(t); return { n: fr.length, end: filmEnd(), shape: !!S.shape }; }); };
 })();
 </script>

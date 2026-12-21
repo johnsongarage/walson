@@ -11404,16 +11404,43 @@
   // 12/21 별빛 프로젝터 → 산책 영화(film.html) — 가르시아 "아지트에서 영상을 보는 각도라야 현장감" → 지금 내 방을 한 장(roomShot 배율 3, jpeg)
   //   + 왼쪽 벽 자리(두 벽 모서리 바닥·왼쪽 벽 바닥 기울기)·프로젝터·우리 개 자리(방 사진 점)를 sessionStorage에 두고 감 — film.html [방에서 보기]가 그 벽에 틂.
   //   이 휴대폰 안에서만(서버로 안 감). 못 담으면 film.html이 빈 방 그림으로
+  function filmShot() {
+    var z = 3, c = roomShot(z), q = function (b) { return b ? { x: Math.round(b.x * z), y: Math.round((b.y - RY0) * z), w: Math.round(b.w * z), h: Math.round(b.h * z), mir: !!b.mir } : null; };
+    var pj = null; (sprites || []).forEach(function (sp) { if (sp && sp.id === 'projector') pj = sp; });
+    var dg = ctlDog && ctlDog(); dg = dg && dg.box;
+    return { src: c.toDataURL('image/jpeg', 0.82), geo: { w: c.width, h: c.height, z: z, cx: Math.round(CX * z), cy: Math.round((CY - RY0) * z), sl: SL, pj: q(pj), dog: q(dg) } };
+  }
   function filmGo() {
     try {
-      var z = 3, c = roomShot(z), q = function (b) { return b ? { x: Math.round((b.x - 0) * z), y: Math.round((b.y - RY0) * z), w: Math.round(b.w * z), h: Math.round(b.h * z), mir: !!b.mir } : null; };
-      var pj = null; (sprites || []).forEach(function (sp) { if (sp && sp.id === 'projector') pj = sp; });
-      var dg = ctlDog && ctlDog(); dg = dg && dg.box;
-      sessionStorage.setItem('walson_film_room', c.toDataURL('image/jpeg', 0.82));
-      sessionStorage.setItem('walson_film_geo', JSON.stringify({ w: c.width, h: c.height, z: z, cx: Math.round(CX * z), cy: Math.round((CY - RY0) * z), sl: SL, pj: q(pj), dog: q(dg) }));
+      var f = filmShot();
+      sessionStorage.setItem('walson_film_room', f.src);
+      sessionStorage.setItem('walson_film_geo', JSON.stringify(f.geo));
+      filmIdb(f);
     } catch (e) { try { sessionStorage.removeItem('walson_film_room'); sessionStorage.removeItem('walson_film_geo'); } catch (e2) { /* 그대로 */ } }
     location.href = 'film.html';
   }
+  // 12/21 가르시아 "첫 상영도 내 방으로" — 산책 끝 판에서 바로 여는 첫 상영은 아지트를 안 거쳐서, 내 방을 열 때마다 한 장을 이 휴대폰 IndexedDB(walson_film · room · last)에 둠.
+  //   별자리 완성이 가까운 달(걸은 날 5일 넘게)이나 이미 영화가 있으면만 · 내 방일 때만(친구 방·모델하우스·샘플은 안 찍음) · 서버로 안 감. 읽는 곳 film.html
+  var filmKeptAt = 0;
+  function filmIdb(f) {
+    try {
+      var rq = indexedDB.open('walson_film', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('room'); };
+      rq.onsuccess = function () { try { var db = rq.result, tx = db.transaction('room', 'readwrite'); tx.objectStore('room').put({ src: f.src, geo: f.geo, at: Date.now() }, 'last'); tx.oncomplete = function () { db.close(); }; } catch (e) { /* 그대로 */ } };
+    } catch (e) { /* 못 담으면 film.html이 빈 방 그림 */ }
+  }
+  function filmKeep() {
+    try {
+      if (view !== -1 || editMode || window.__walsonNoSave || (WalsonStore.sampleOn && WalsonStore.sampleOn()) || !window.indexedDB) return;
+      if (Date.now() - filmKeptAt < 15000) return;
+      var St = window.WalsonStars, d = new Date(), ym = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+      var days = St && St.month ? St.month(null, ym).days : 0;
+      if (!((prog && prog.films >= 1) || days >= 5)) return;
+      filmKeptAt = Date.now(); filmIdb(filmShot());
+    } catch (e) { /* 그대로 */ }
+  }
+  setTimeout(filmKeep, 3500);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') filmKeep(); });
   function shotCard(room) {
     var S = 4 / 3, W = 1440, H = 1800, c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
