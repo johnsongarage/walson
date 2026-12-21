@@ -45,7 +45,7 @@
       d.min += Number(w.durationMin) || 0;
       if (w.date === today) d.today = true;
       if (w.weather) d.rain = (d.rain || 0) + (w.weather === 'rain' || w.weather === 'snow' ? 1 : 0);
-      if (w.poop != null && w.poop !== '') d.poop = (d.poop || 0) + (Number(w.poop) || 0);
+      if (w.poop != null && w.poop !== '') d.poop = (d.poop || 0) + (w.poopLeft ? 0 : (Number(w.poop) || 0));   // 못 치운 날은 '치운 응가'에 안 셈
       var t = w.startedAt ? new Date(w.startedAt) : null;
       if (t && !isNaN(t.getTime()) && w.logged !== 'after') { var h = t.getHours(); if (h >= 22 || h < 7) d.night++; }
     });

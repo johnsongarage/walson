@@ -155,8 +155,10 @@
     (Array.isArray(w.did) ? w.did : []).forEach(function (k) { if (DID[k]) bits.push({ p: DID[k], why: '있었던 일 ' + DID[k][2] }); });
     if (WXS[w.weather]) bits.push({ p: WXS[w.weather], why: '하늘 ' + WXS[w.weather][2] });
     if (SNIFF[sn]) bits.push({ p: SNIFF[sn], why: '냄새 ' + sn + '/5' });
-    if (pp >= 2) bits.push({ p: ['응가를 두어 번 치우고', '응가를 두어 번 치운'], why: '응가 2번 이상' });
-    else if (pp === 1) bits.push({ p: ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
+    // 12/21 "못 치웠어요"(poopLeft — walk-end-3.js)를 고른 날도 '치운'이라 적던 것 — 못 치운 날은 '응가도 한'
+    var left = !!w.poopLeft;
+    if (pp >= 2) bits.push({ p: left ? ['응가를 두어 번 하고', '응가를 두어 번 한'] : ['응가를 두어 번 치우고', '응가를 두어 번 치운'], why: '응가 2번 이상' });
+    else if (pp === 1) bits.push({ p: left ? ['응가도 하고', '응가도 한'] : ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
     var feel = w.feel === 'enough' || w.feel === 'short' ? w.feel : null;
     if (!bits.length && !feel) return null;
     return { bits: bits, feel: feel };
