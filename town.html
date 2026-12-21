@@ -2,20 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script>
-  // 12/21 가르시아 "산책 별 그날, 아지트만 남기고 날리는 거야": [동네]는 서랍으로(tabbar.js). 서랍 보기(?drawer=1)가 아니면 [산책]으로 넘긴다.
-  // 운영자(스팟 편집 토큰 기기)·초안 미리 보기(?draft=1)·예시 지킴이(?guardian_demo=1)는 그대로 연다.
-  (function () {
-    try {
-      var q = location.search;
-      if (/[?&]drawer=1\b/.test(q) || sessionStorage.getItem('walson_drawer') === '1') return;
-      if (/[?&](draft|guardian_demo)=1\b/.test(q) || localStorage.getItem('petwalk_admin_token')) return;
-      document.documentElement.style.background = '#fff6e2';
-      sessionStorage.setItem('walson_town_cut', '1');   // index.html이 '앱 안에서 넘어옴'으로 보지 않고 처음 온 사람 나눔을 하게
-      location.replace('index.html' + q);
-    } catch (e) { /* 모르면 그대로 연다 */ }
-  })();
-</script>
+<!-- 12/21 [동네]를 서랍에 넣어 [산책]으로 넘기던 것 — 같은 날 가르시아 "동네 탭은 살려야"로 뺌(탭 셋 [산책]·[동네]·[아지트]) -->
 <script>/* 화면 바뀜 기록기 — ?trace=1이면 이 세션 동안 켜짐, ?trace=0이면 끔(screen-trace.js) */try{var q=location.search;if(/[?&]trace=1/.test(q))sessionStorage.setItem('walson_trace','1');if(/[?&]trace=0/.test(q))sessionStorage.removeItem('walson_trace');if(sessionStorage.getItem('walson_trace'))document.write('<script src="screen-trace.js?v=1"><\/script>')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>왈슨</title>
@@ -521,7 +508,7 @@
   </div>
 </section>
 
-<script src="tabbar.js?v=37" data-tab="town"></script>
+<script src="tabbar.js?v=38" data-tab="town"></script>
 <script>
 (function () {
   // 처음 보이는 곳 = 서울(11/25 가르시아 "지도가 너무 줌아웃된 상태로 나와, 일단 서울 줌인하고" — 11/24 전국판 땐 남한 전체 네모,
@@ -1867,7 +1854,7 @@
     }
     var mm = MINE.marks.filter(function (m) { return m.t >= mon; }), fr = mm.filter(function (m) { return m.k[0] === 'friendMarks'; }).length;
     var pm = parks.filter(function (p) { return p.month > 0; }).length;
-    sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + ' · 들른 공원 ' + pm + '곳'));
+    sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + (pm ? ' · 들른 공원 ' + pm + '곳' : '')));   // 12/21 산책은 시간만 재서 공원은 예전 기록에만 — 0이면 안 적음
     sum.appendChild(mk('small', '', (fr ? '친구 ' + fr + '번 만났어요 · ' : '') + '지난 산책 ' + MINE.walks.length + '번'));
   }
   function mineRow(icon, title, sub, btn, onBtn) {
@@ -1940,7 +1927,7 @@
   }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
-    [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['walk', '지난 산책']].forEach(function (t) {
+    [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['walk', '지난 산책']].filter(function (t) { return t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length; }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
       var b = mk('button', '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', MT === t[0] ? 'true' : 'false');
       b.addEventListener('click', function () { MT = t[0]; lsBody.scrollTop = 0; renderSheet(); });
       tabs.appendChild(b);

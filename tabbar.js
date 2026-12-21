@@ -37,7 +37,8 @@
   // 우리 개 정보 고치기는 my-card.html이 서랍 밖에선 '우리 개 정보' 한 칸만 보여 주는 화면이 됨(톱니 판 [우리 개 정보]).
   var drawerOn = false;
   try { drawerOn = window.WalsonDrawer ? WalsonDrawer.on() : sessionStorage.getItem('walson_drawer') === '1'; } catch (e) { drawerOn = false; }
-  if (!drawerOn) TABS = TABS.filter(function (t) { return t.key !== 'town' && t.key !== 'card'; });
+  // 12/21 같은 날 가르시아 "동네 탭은 살려야" → "늘 세 칸으로": [산책] · [동네] · [아지트] — [워킹패스]만 서랍
+  if (!drawerOn) TABS = TABS.filter(function (t) { return t.key !== 'card'; });
   // 심플 비교판(12/14, site-config.js WalsonSimple): 탭 셋 — [동네]를 막대에서 뺌(화면은 그대로, [산책] 기록 서랍의 한 줄로 들어감)
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') TABS = TABS.filter(function (t) { return t.key !== 'town'; }); } catch (e) { /* 넷 그대로 */ }
 
