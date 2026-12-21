@@ -41,6 +41,8 @@ JOBS = [('fireplace', 'cozy_fireplace', 'white', True, 88),
         ('wreath', 'cozy_wreath', 'white+', False, 30)]
 WALL_L = {'cozy_wreath'}   # 정면 그림 → 왼쪽 벽 기울기로 밈
 MASK_OFF = {'cozy_garland', 'cozy_lantern'}
+# 바닥 그림을 방 바닥(2:1) 기울기로 — 그림 속 두 변 방향(긴 변·짧은 변)을 가로는 그대로 두고 세로만 x/2로 맞춤
+FLOOR_FIX = {'cozy_rug': ((1120, 677), (580, -332))}
 ONLY = sys.argv[1:]
 
 
@@ -62,6 +64,19 @@ def wall_shear(im, side):
 
 # 바깥과 이어진 밝은 회백색(켠 그림 빛 번짐·바닥 그림자·전구 사이 흰 칸)을 흰 바탕 빼기로 옅게 — 안쪽 책장·천 같은 흰 면은 그대로
 SOFTEN = {'cozy_garland', 'cozy_garland_on', 'cozy_lantern_on', 'cozy_tree_on', 'cozy_tent_on', 'cozy_bookshelf', 'cozy_fireplace_on'}
+def floor_fix(im, a, b):
+    A = np.array([[a[0], b[0]], [a[1], b[1]]], float)
+    B = np.array([[a[0], b[0]], [a[0] / 2, -b[0] / 2]], float)
+    M = B @ np.linalg.inv(A)                     # 그림 → 2:1
+    w, h = im.size
+    cs = M @ np.array([[0, w, 0, w], [0, 0, h, h]], float)
+    x0, y0 = cs.min(1); W, H = np.ceil(cs.max(1) - cs.min(1)).astype(int)
+    Mi = np.linalg.inv(M)                        # 결과 점 → 그림 점
+    t = Mi @ np.array([x0, y0])
+    out = im.transform((W, H), Image.AFFINE, (Mi[0, 0], Mi[0, 1], t[0], Mi[1, 0], Mi[1, 1], t[1]), Image.BICUBIC)
+    return out.crop(out.getbbox())
+
+
 def soften(im):
     from scipy import ndimage as ndi
     a = np.array(im.convert('RGBA')).astype(np.float32); f = a[..., :3]; al = a[..., 3] / 255
@@ -94,6 +109,7 @@ for fn, name, bg, pair, pw in JOBS:
     if not pair:
         im = sc.clean(sc.cut(rgb, bg), name, NEW)
         if name in WALL_L: im = wall_shear(im, 'L')
+        if name in FLOOR_FIX: im = floor_fix(im, *FLOOR_FIX[name])
         save(im, name, pw); continue
     a, b = halves(rgb)
     off = sc.clean(sc.cut(a, bg), name, NEW)
