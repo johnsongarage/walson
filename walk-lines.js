@@ -11,7 +11,8 @@
   var LW = (function () {
     var cv = document.getElementById('lwc'), cx = cv.getContext('2d'), W = 0, H = 0, mode = '', t0 = 0, opt = {}, raf = 0;
     var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
-    function size() { var r = cv.getBoundingClientRect(), d = mode === 'walk' ? 1.5 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 12/20 렉 — 산책 중 화면 가득 캔버스는 1.5배로(2배면 칠할 점이 1.8배) */ /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+    var DPR = 1;
+    function size() { var r = cv.getBoundingClientRect(), d = DPR = mode === 'walk' ? 1.5 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 12/20 렉 — 산책 중 화면 가득 캔버스는 1.5배로(2배면 칠할 점이 1.8배) */ /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
     function paw(x, y, a, k, al, fill) {   // 발자국 하나(선) — 받은 그림이 있으면 그 그림
       if (typeof trailPic === 'function' && trailPic('paw', x, y, a, 24 * k, Math.min(1, al * 1.25))) return;
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
@@ -808,12 +809,19 @@
       raf = 0; if (!mode) return;
       if (mode === 'walk' && now - lastDraw < 30) { raf = requestAnimationFrame(loop); return; }   // 12/20 렉 — 산책 중 선 세계는 초당 30번만 그림
       lastDraw = now;
+      // 12/21 가르시아 "다른 거 하다 오면 발바닥이 가운데 아니라 왼쪽으로 밀려나 있어" — 휴대폰이 숨은 화면의 그림판을 비웠다 되살리면(contextlost/restored)
+      // 배율(setTransform)이 1로 풀려 그림이 1/1.5 크기로 왼쪽 위에 몰렸음 → 매 틀 배율을 다시 걸고, 크기가 바뀌었으면 다시 잼
+      var rr = cv.getBoundingClientRect();
+      if (Math.abs(rr.width - W) > 1 || Math.abs(rr.height - H) > 1 || cv.width !== Math.round(W * DPR) && cv.width !== Math.floor(W * DPR)) size();
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
       cx.clearRect(0, 0, W, H);
       if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now); else if (mode === 'home') home(now);
       raf = requestAnimationFrame(loop);
     }
     walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
     addEventListener('resize', function () { if (mode) size(); });
+    cv.addEventListener('contextrestored', function () { if (mode) size(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && mode) size(); });
     var api = { go: function (m, o) { mode = m; opt = o || {}; t0 = performance.now(); size(); if (!raf) raf = requestAnimationFrame(loop); if (m === 'sniff' && reduce) { opt.fired = 1; setTimeout(opt.done, 300); } },
       stop: function () { mode = ''; }, flop: function (on) { flopT = on ? performance.now() : 0; }, pole: function (k) { if (mode !== 'walk' || reduce) return false; return poleStart(k || 'pass'); } };
     return api;
