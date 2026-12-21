@@ -12,7 +12,9 @@
      12/21 가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "영화 시안 고치기": 한 달 기록(가짜 12월 13번)에서 장면을 고름 —
      사진 있는 날·한 줄 적은 날·친구 만난 날·가장 오래 걸은 날을 먼저, 8컷 안쪽, 날짜 순. 사진 없는 날은 그날 시간대 산책 배경 +
      그날 한 일로 고른 우리 개 동작(친구 → 두 마리·응가 → 응가 컷·킁킁 → 냄새 컷·가장 긴 날 → 걷는 컷) + 적은 한 줄(없으면 한 일로 만든 문장).
-     끝 숫자(산책 수·같이 걸은 시간)는 기록에서 셈. [사진 있는 날에 내 사진 넣기]는 고른 사진을 사진 있는 날 칸에 차례로. -->
+     끝 숫자(산책 수·같이 걸은 시간)는 기록에서 셈. [사진 있는 날에 내 사진 넣기]는 고른 사진을 사진 있는 날 칸에 차례로.
+     12/21 "실제 기록 연결부터": 고르기·문장은 walk-film.js(WalsonFilm — 앱에서도 같이 씀). 이 휴대폰에 별 산책이 있으면 가장 최근 달부터(위 [어느 달]),
+     사진은 그 산책 사진 열쇠로 이 휴대폰 IndexedDB에서 꺼냄 · 친구 이름은 그날 도감에 넣은 친구 · 우리 개 견종·이름은 앱 그대로. 위치는 안 읽음. -->
 <style>
   :root { --bg: #f6eedb; --ink: #2c2018; --soft: #6b5a4a; --hl: #f2b52f; --line: #2c2018; }
   * { box-sizing: border-box; }
@@ -47,6 +49,7 @@
 </header>
 <div class="stage"><canvas id="cv" width="1287" height="960"></canvas></div>
 <div class="bar">
+  <select id="src" aria-label="어느 달"></select>
   <button class="btn" id="play">불 끄고 보기</button>
   <button class="btn ghost" id="mine">사진 있는 날에 내 사진 넣기</button>
   <input type="file" id="pick" accept="image/*" multiple>
@@ -79,6 +82,7 @@
   <ul>
     <li>보상: 처음 별자리를 완성한 달에 <b>별빛 프로젝터</b> 하나 — 그 뒤로는 달마다 새 영화(소품 열두 개 대신).</li>
     <li>사진·문장은 이 휴대폰 기록에서만 읽고 어디로도 보내지 않음. 지도·위치는 넣지 않음.</li>
+    <li><b>실제 기록(12/21)</b>: 위 [어느 달]에 이 휴대폰 별 산책이 있는 달이 나와요(없으면 예시만). 읽는 것 — 날짜·시작 시각·분·km·응가·소변 수·냄새·하늘·있었던 일·내 한 줄·사진 열쇠, 그날 도감에 넣은 친구 이름. 걸은 길·좌표·공원 이름은 안 읽어요. 고르기는 <code>walk-film.js</code>(앱에서도 같이 씀).</li>
     <li><b>장면 고르기(12/21)</b>: 그 달 산책에서 8장면 안쪽 — 사진 있는 날 > 한 줄 적은 날 > 친구 만난 날 > 가장 오래 걸은 날 · 마지막 날, 그다음 킁킁·응가·걸은 시간. 같은 종류(친구·냄새·응가)가 몰리지 않게 하나 고를 때마다 같은 종류는 점수를 깎음. 보여 주는 건 날짜 순. 위 목록이 이번에 고른 것.</li>
     <li><b>사진 없는 날(12/21)</b>: 그날 시간대 산책 배경(아침·낮·저녁·밤) + 그날 한 일로 고른 우리 개 동작 — 친구 → 두 마리와 하트 · 가장 오래 → 걷는 컷 · 킁킁 많이 → 냄새 컷 · 응가 → 응가 컷(연달아 안 나오게) · 그 밖 → 서기·조르기·놀자. 자막은 적은 한 줄, 없으면 한 일로 만든 문장. 위치·길 모양은 안 씀.</li>
     <li>세로 짤: 이 휴대폰에서 바로 영상 파일(mp4, 안 되면 webm)로 녹화 — 서버 없음. 아이폰 홈 화면 앱에서도 되는지가 이번 시험의 핵심.</li>
@@ -93,7 +97,13 @@
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=7"></script>
 <script src="dog-constellation.js?v=17"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="spots-data.js"></script>
+<script src="showrooms-data.js?v=13"></script>
+<script src="azit-room.js?v=110"></script>
 <script src="walk-stars.js?v=48"></script>
+<script src="star-memory.js?v=11"></script>
+<script src="walk-film.js?v=1"></script>
 <script>
 (function () {
   var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
@@ -109,10 +119,11 @@
   var BREEDS = [['maltese', '말티즈'], ['pom', '포메라니안'], ['poodle', '푸들'], ['bichon', '비숑'], ['shiba', '시바'], ['jindo', '진돗개'], ['golden', '골든 리트리버'], ['beagle', '비글'], ['corgi', '코기'], ['dachs', '닥스훈트'], ['chihuahua', '치와와'], ['bordercollie', '보더콜리'], ['frenchie', '프렌치불독'], ['husky', '허스키'], ['schnauzer', '슈나우저'], ['spitz', '스피츠'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['maltipoo', '말티푸'], ['minpin', '미니핀'], ['cocker', '코카스파니엘'], ['bedlington', '베들링턴'], ['sheltie', '셸티'], ['greyhound', '그레이하운드']];
   BREEDS.forEach(function (b) { BREED_KO[b[0]] = b[1]; });
   var NAME = '콩이';
-  try { var pf = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); if (pf.name) NAME = pf.name; } catch (e) {}
+  try { var pf = JSON.parse(localStorage.getItem('petwalk_profile') || '{}'); if (pf.name) NAME = String(pf.name).slice(0, 8); } catch (e) {}
   function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
-  // ── 가짜 12월 기록(앱에선 이 휴대폰 산책 기록) — 날짜·시작 시각·분·km·활동(p 응가 · u 소변 · s 킁킁 · f 친구 견종)·한 줄·사진 있음 ──
-  var WALKS = [
+  // ── 예시(가짜 12월 13번) — walk-film.js 영화 재료와 같은 꼴(사진 있는 날은 photos에 가짜 열쇠 → 이 휴대폰엔 없어서 그림 또는 고른 내 사진) ──
+  //   p 응가 · u 소변 · s 킁킁(두 번 이상이면 냄새 4단계) · f 친구(견종)
+  var EX = [
     { d: 1, h: 8, m: 25, km: 1.4, ev: ['s', 'p', 'u'] },
     { d: 2, h: 19, m: 38, km: 2.3, ev: ['u', 's', ['f', 'corgi'], 'p'] },
     { d: 3, h: 21, m: 18, km: 1.0, ev: ['u', 's'] },
@@ -120,54 +131,30 @@
     { d: 7, h: 7, m: 22, km: 1.2, ev: ['u', 'p'] },
     { d: 7, h: 20, m: 15, km: 0.8, ev: ['s'] },
     { d: 9, h: 18, m: 33, km: 2.0, ev: ['s', 'u', 'p', 's'] },
-    { d: 10, h: 12, m: 28, km: 1.6, ev: [['f', 'poodle'], 's'] },
+    { d: 10, h: 12, m: 28, km: 1.6, ev: [['f', 'poodle'], 's'], weather: 'snow' },
     { d: 13, h: 15, m: 60, km: 3.8, ev: ['u', 's', 'p', 's', ['f', 'golden'], 'u'], note: '공원 한 바퀴 더 돌자고 버텼어요', photo: true },
     { d: 14, h: 22, m: 17, km: 0.9, ev: ['u'] },
-    { d: 16, h: 8, m: 30, km: 1.9, ev: ['s', 'p', 'u', 's', 's'] },
+    { d: 16, h: 8, m: 30, km: 1.9, ev: ['s', 'p', 'u', 's', 's'], did: ['new'] },
     { d: 18, h: 17, m: 35, km: 2.2, ev: [['f', 'bichon'], 's', 'p'], photo: true },
     { d: 21, h: 16, m: 41, km: 2.6, ev: ['s', 'u', 's', 'p'], note: '일 년 중 밤이 제일 긴 날, 해 있을 때 걸었어요' }
   ];
-  var MAX_SCENES = 8;
-  var TOD = [{ n: '아침', bg: 'dawn', from: 5, to: 11 }, { n: '낮', bg: 'day', from: 11, to: 17 }, { n: '저녁', bg: 'dusk', from: 17, to: 20 }, { n: '밤', bg: 'night', from: 20, to: 29 }];
-  function todOf(h) { for (var i = 0; i < 3; i++) if (h >= TOD[i].from && h < TOD[i].to) return TOD[i]; return TOD[3]; }
-  function friendOf(w) { for (var i = 0; i < w.ev.length; i++) if (Array.isArray(w.ev[i]) && w.ev[i][0] === 'f') return w.ev[i][1]; return null; }
-  // 장면 고르기 — 점수 높은 순으로 MAX_SCENES개, 보여 주는 건 날짜 순
-  function pickWalks() {
-    var longest = WALKS.reduce(function (a, w) { return w.m > a.m ? w : a; }, WALKS[0]), last = WALKS[WALKS.length - 1];
-    var list = WALKS.map(function (w, i) {
-      var why = [], sc = 0, f = friendOf(w), sn = w.ev.filter(function (e) { return e === 's'; }).length;
-      if (w.photo) { sc += 5; why.push('사진'); }
-      if (w.note) { sc += 3; why.push('한 줄'); }
-      if (f) { sc += 3; why.push('친구'); }
-      if (w === longest) { sc += 2; why.push('가장 오래'); }
-      if (w === last) { sc += 2; why.push('이 달 마지막'); }
-      if (w.ev.indexOf('p') >= 0) sc += 0.5;
-      sc += sn * 0.4 + w.m / 60;
-      return { w: w, i: i, sc: sc, why: why, longest: w === longest };
+  function exList() {
+    return EX.map(function (w) {
+      var n = function (k) { return w.ev.filter(function (e) { return e === k; }).length; }, f = null;
+      w.ev.forEach(function (e) { if (Array.isArray(e)) f = { name: '', breed: e[1] }; });
+      return { walk: {}, date: '2026-12-' + (w.d < 10 ? '0' : '') + w.d, d: w.d, h: w.h, min: w.m, km: w.km, poop: n('p'), pee: n('u'), sniff: n('s') >= 2 ? 4 : n('s') ? 2 : 0,
+        friend: f, weather: w.weather || '', did: w.did || [], line: w.note || '', photos: w.photo ? ['ex-' + w.d] : [] };
     });
-    // 같은 종류 장면(친구·냄새·응가·그냥)이 몰리지 않게 — 하나 고를 때마다 같은 종류 남은 것의 점수를 깎음
-    list.forEach(function (o) { var w = o.w, sn = w.ev.filter(function (e) { return e === 's'; }).length; o.kind = friendOf(w) ? 'f' : o.longest ? 'long' : sn >= 2 ? 's' : w.ev.indexOf('p') >= 0 ? 'p' : 'plain'; });
-    var left = list.slice(), top = [];
-    while (top.length < MAX_SCENES && left.length) {
-      left.sort(function (a, b) { return b.sc - a.sc; });
-      var o = left.shift(); top.push(o);
-      left.forEach(function (r) { if (r.kind === o.kind) r.sc -= 2.5; });
-    }
-    return top.sort(function (a, b) { return a.i - b.i; });
   }
-  // 사진 없는 날 — 그날 한 일로 동작·문장
-  function sceneFor(pk, k, prevPose) {
-    var w = pk.w, td = todOf(w.h), f = friendOf(w), sn = w.ev.filter(function (e) { return e === 's'; }).length, pooped = w.ev.indexOf('p') >= 0;
-    var pose, line;
-    if (f) { pose = 'stand'; line = (BREED_KO[f] || '동네') + ' 친구를 만나 코 인사했어요'; }
-    else if (pk.longest) { pose = 'walk'; line = w.m + '분, 이번 달 가장 오래 걸은 날'; }
-    else if (sn >= 2) { pose = 'sniff'; line = { 아침: '아침 화단 냄새를 실컷 맡았어요', 낮: '햇살 아래 냄새 탐정이 됐어요', 저녁: '노을 지는 길에서 킁킁, 또 킁킁', 밤: '밤 냄새를 하나하나 맡았어요' }[td.n]; }
-    else if (pooped && prevPose !== 'poop') { pose = 'poop'; line = { 아침: '아침부터 시원하게 해결!', 낮: '시원하게 해결하고 가볍게', 저녁: '저녁 산책, 시원하게 해결!', 밤: '밤 산책, 할 일은 다 했어요' }[td.n]; }
-    else { pose = ['stand', 'beg', 'bow'][k % 3]; line = { 아침: '아침 공기 마시며 천천히', 낮: '햇살 좋은 길을 천천히 걸었어요', 저녁: '노을 지는 길을 같이 걸었어요', 밤: '조용한 밤길을 둘이 걸었어요' }[td.n]; }
-    if (w.note) line = w.note;
-    if (pose === prevPose && pose !== 'walk') pose = pose === 'stand' ? 'beg' : 'stand';
-    return { bg: td.bg, pose: pose, friend: f, line: line, flip: k % 4 === 3 };
+  // 지금 고른 달의 영화 계획
+  var SRC = 'ex', PLAN = null;
+  function planNow() {
+    if (SRC === 'ex' || !window.WalsonFilm) PLAN = WalsonFilm.plan(exList(), { ym: '2026-12', dog: S.breed, doneDay: (window.WalsonStars && WalsonStars.DAYS) || 8 });
+    else PLAN = WalsonFilm.month(SRC, { dog: S.breed });
+    MON = Number(PLAN.ym.slice(5, 7)) + '월';
+    return PLAN;
   }
+  var MON = '12월';
   var S = { breed: 'maltese', state: 'idle', t0: 0, frames: null, mine: null, shape: null, tap: 0 };
   var room = new Image(); room.src = 'sian-ref/starlight/room.webp?v=1'; room.onload = function () { draw(); };
   var IMG = {}; function img(src) { if (!IMG[src]) { var im = new Image(); im.src = src; IMG[src] = new Promise(function (r) { im.onload = function () { r(im); }; im.onerror = function () { r(null); }; }); } return IMG[src]; }
@@ -175,36 +162,49 @@
   // ── 장면 만들기: 세로 산책 배경의 길 쪽을 3:2로 잘라 우리 개(친구면 두 마리)를 얹음 · 사진 있는 날에 고른 사진이 있으면 그 사진 ──
   function dogSrc(b, pose) { return pose === 'walk' ? 'icons/soft/' + b + '/walk6/2.webp' : 'icons/soft/' + b + '/pose9/' + pose + '.webp'; }
   function buildScenes() {
-    var b = S.breed, picks = pickWalks(), prev = null, ph = 0;
-    showPicks(picks);
-    return Promise.all(picks.map(function (pk, k) {
-      var w = pk.w, sc = sceneFor(pk, k, prev); prev = sc.pose;
-      var meta = { d: '12월 ' + w.d + '일', m: w.m, line: sc.line, km: w.km };
-      if (w.photo && S.mine && S.mine[ph]) { var mine = S.mine[ph++]; meta.im = mine.im; meta.line = w.note || '이날 찍은 사진'; return Promise.resolve(meta); }
-      var srcs = [img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dogSrc(b, sc.pose))];
-      if (sc.friend) srcs.push(img('icons/soft/' + sc.friend + '/pose9/stand.webp'));
-      return Promise.all(srcs).then(function (r) {
-        var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
-        if (bg) { var sw = bg.naturalWidth, sh = sw / 1.5, sy = bg.naturalHeight * 0.36; cg.drawImage(bg, 0, sy, sw, sh, 0, 0, 1200, 800); }
-        function put(im, cx, hs, flip) {
-          if (!im) return;
-          var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
-          cg.save(); cg.globalAlpha = 0.28; cg.fillStyle = '#2a2a3a'; cg.beginPath(); cg.ellipse(1200 * cx, 800 * 0.93 - 4, ww * 0.36, h * 0.05, 0, 0, 6.29); cg.fill(); cg.restore();   // 발밑 그림자
-          cg.save(); if (flip) { cg.translate(1200 * cx * 2, 0); cg.scale(-1, 1); } cg.drawImage(im, x, y, ww, h); cg.restore();
-        }
-        if (fd) { put(dg, 0.36, 0.44, false); put(fd, 0.66, 0.42, true); heart(cg, 600, 800 * 0.46); }
-        else put(dg, sc.pose === 'walk' ? 0.45 : 0.5, sc.pose === 'poop' ? 0.48 : 0.46, sc.flip);
-        if (w.photo) { cg.font = '600 30px Pretendard, sans-serif'; var tw = cg.measureText('사진 있는 날 — 앱에선 그 사진').width; cg.fillStyle = 'rgba(20,16,12,.55)'; cg.fillRect(24, 24, tw + 36, 52); cg.fillStyle = '#fff'; cg.textBaseline = 'middle'; cg.fillText('사진 있는 날 — 앱에선 그 사진', 42, 51); }
-        meta.im = c; return meta;
+    var b = S.breed, pl = planNow(), mineAt = 0;
+    showPicks(pl);
+    return Promise.all(pl.scenes.map(function (sc) {
+      var meta = { d: sc.d, m: sc.m, line: sc.line };
+      // 사진 있는 날 — 이 휴대폰 사진(실제 기록) → 없으면 고른 내 사진(예시) → 없으면 그림 + '사진 있는 날' 표
+      var real = sc.photo && SRC !== 'ex' ? WalsonFilm.photo(sc.photo) : Promise.resolve(null);
+      return real.then(function (im) {
+        if (im) { meta.im = im; return meta; }
+        if (sc.photo && S.mine && S.mine[mineAt]) { meta.im = S.mine[mineAt++].im; return meta; }
+        return drawScene(sc, b).then(function (c) { meta.im = c; return meta; });
       });
     }));
   }
+  function drawScene(sc, b) {
+    var srcs = [img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dogSrc(b, sc.pose))];
+    if (sc.friend) srcs.push(img('icons/soft/' + sc.friend.breed + '/pose9/stand.webp'));
+    return Promise.all(srcs).then(function (r) {
+      var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
+      if (bg) { var sw = bg.naturalWidth, sh = sw / 1.5, sy = bg.naturalHeight * 0.36; cg.drawImage(bg, 0, sy, sw, sh, 0, 0, 1200, 800); }
+      function put(im, cx, hs, flip) {
+        if (!im) return;
+        var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
+        cg.save(); cg.globalAlpha = 0.28; cg.fillStyle = '#2a2a3a'; cg.beginPath(); cg.ellipse(1200 * cx, 800 * 0.93 - 4, ww * 0.36, h * 0.05, 0, 0, 6.29); cg.fill(); cg.restore();   // 발밑 그림자
+        cg.save(); if (flip) { cg.translate(1200 * cx * 2, 0); cg.scale(-1, 1); } cg.drawImage(im, x, y, ww, h); cg.restore();
+      }
+      if (fd) { put(dg, 0.36, 0.44, false); put(fd, 0.66, 0.42, true); heart(cg, 600, 800 * 0.46); }
+      else put(dg, sc.pose === 'walk' ? 0.45 : 0.5, sc.pose === 'poop' ? 0.48 : sc.pose === 'lie' ? 0.36 : 0.46, sc.flip);
+      if (sc.kind === 'snow') { cg.fillStyle = 'rgba(255,255,255,.85)'; for (var i = 0; i < 90; i++) { cg.beginPath(); cg.arc((i * 137.5) % 1200, (i * 89.3) % 800, 3 + (i % 3) * 2, 0, 6.29); cg.fill(); } }
+      if (sc.kind === 'rain') { cg.strokeStyle = 'rgba(220,235,255,.6)'; cg.lineWidth = 3; for (var j = 0; j < 80; j++) { var rx = (j * 151.3) % 1200, ry = (j * 97.1) % 800; cg.beginPath(); cg.moveTo(rx, ry); cg.lineTo(rx - 10, ry + 34); cg.stroke(); } }
+      if (sc.photo) { cg.font = '600 30px Pretendard, sans-serif'; var tw = cg.measureText('사진 있는 날 — 앱에선 그 사진').width; cg.fillStyle = 'rgba(20,16,12,.55)'; cg.fillRect(24, 24, tw + 36, 52); cg.fillStyle = '#fff'; cg.textBaseline = 'middle'; cg.fillText('사진 있는 날 — 앱에선 그 사진', 42, 51); }
+      return c;
+    });
+  }
   function heart(cg, x, y) { cg.save(); cg.fillStyle = '#ff6f8f'; cg.translate(x, y); cg.scale(3, 3); cg.beginPath(); cg.moveTo(0, 8); cg.bezierCurveTo(-14, -2, -8, -14, 0, -6); cg.bezierCurveTo(8, -14, 14, -2, 0, 8); cg.fill(); cg.restore(); }
-  function showPicks(picks) {
+  function showPicks(pl) {
     var el = document.getElementById('picklist'); if (!el) return;
-    document.getElementById('pickinfo').textContent = '산책 ' + WALKS.length + '번 중 ' + picks.length + '장면 — 사진·한 줄·친구·가장 오래·마지막 날을 먼저 고르고 날짜 순으로 틀어요.';
+    var st = pl.stats, info = (SRC === 'ex' ? '예시(가짜 12월) · ' : '이 휴대폰 기록 · ') + '별 산책 ' + st.n + '번 · 걸은 날 ' + st.days + '일 — ' +
+      (pl.complete ? '별자리 완성한 달(앱에선 영화가 생겨요)' : '별자리까지 ' + pl.need + '일 더(앱에선 아직 영화 없음 — 시안이라 틀어 봐요)') +
+      ' · ' + pl.scenes.length + '장면: 사진·한 줄·친구·가장 오래·마지막·완성한 날을 먼저, 같은 종류는 덜, 날짜 순.';
+    document.getElementById('pickinfo').textContent = info;
     el.innerHTML = '';
-    picks.forEach(function (pk) { var li = document.createElement('li'), w = pk.w; li.textContent = '12/' + w.d + ' ' + todOf(w.h).n + ' · ' + w.m + '분' + (pk.why.length ? ' — ' + pk.why.join(' · ') : ''); el.appendChild(li); });
+    pl.scenes.forEach(function (sc) { var li = document.createElement('li'); li.textContent = sc.d + ' ' + sc.tod + ' · ' + sc.m + '분 — ' + sc.line + (sc.why.length ? ' (' + sc.why.join(' · ') + ')' : ''); el.appendChild(li); });
+    if (!pl.scenes.length) { var li = document.createElement('li'); li.textContent = '이 달엔 별 산책이 없어요.'; el.appendChild(li); }
   }
   function buildMine(files) {
     var list = Array.prototype.slice.call(files, 0, 10).sort(function (a, b) { return a.lastModified - b.lastModified; });
@@ -219,7 +219,7 @@
 
   // ── 별자리 모양(앱과 같은 길 — 견종 모양을 재는 중이면 조금 기다림) ──
   function loadShape() {
-    var tries = 0, want = S.breed, ym = '2026-12';
+    var tries = 0, want = S.breed, ym = PLAN ? PLAN.ym : '2026-12';
     (function go() {
       if (want !== S.breed || !window.WalsonStars) return;
       var pts = WalsonStars.shapePoints(want, ym), E = WalsonStars.shapeEdges(want, ym), fin = WalsonStars.shapeNew ? WalsonStars.shapeNew(want, ym) : true;
@@ -261,7 +261,7 @@
     if (t < fs + 0.2) {   // 제목
       var a = ease((t - T.title) / 0.7) * (1 - ease((t - fs + 0.3) / 0.5));
       sg.globalAlpha = a; sg.fillStyle = '#ffeab0'; sg.textAlign = 'center';
-      sg.font = '700 ' + 30 * RES + 'px Pretendard, sans-serif'; sg.fillText('12월,', cw / 2, ch * 0.44);
+      sg.font = '700 ' + 30 * RES + 'px Pretendard, sans-serif'; sg.fillText(MON + ',', cw / 2, ch * 0.44);
       sg.font = '600 ' + 26 * RES + 'px Pretendard, sans-serif'; sg.fillText(josa(NAME, '이와', '와') + ' 걸은 길', cw / 2, ch * 0.62);
       sg.globalAlpha = 1;
     } else if (t < fe + 0.4) {
@@ -384,10 +384,10 @@
     var ta = ease((e - lt - 1.0) / 0.8);
     if (ta > 0) {
       var top = Infinity, cx = 0; at.forEach(function (p) { top = Math.min(top, p.y); cx += p.x / N; });
-      var mins = WALKS.reduce(function (s, w) { return s + w.m; }, 0), km = WALKS.reduce(function (s, w) { return s + w.km; }, 0);
+      var stt = PLAN ? PLAN.stats : { n: 0, km: 0, min: 0 }, mins = Math.round(stt.min), km = stt.km;
       g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12;
-      g.font = '700 30px Pretendard, sans-serif'; g.fillText('12월 별자리', cx, top - 52);
-      g.font = '500 22px Pretendard, sans-serif'; g.fillText('산책 ' + WALKS.length + '번 · ' + km.toFixed(1) + 'km · 함께 걸은 ' + Math.floor(mins / 60) + '시간 ' + mins % 60 + '분', cx, top - 22);
+      g.font = '700 30px Pretendard, sans-serif'; g.fillText(MON + ' 별자리', cx, top - 52);
+      g.font = '500 22px Pretendard, sans-serif'; g.fillText('산책 ' + stt.n + '번 · ' + km.toFixed(1) + 'km · 함께 걸은 ' + Math.floor(mins / 60) + '시간 ' + mins % 60 + '분', cx, top - 22);
       g.shadowBlur = 0; g.globalAlpha = 1;
     }
     var ba = ease((e - lt - 2.2) / 0.4);
@@ -422,6 +422,15 @@
   BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; bs.appendChild(o); });
   var q = new URLSearchParams(location.search); if (q.get('breed')) bs.value = q.get('breed'); S.breed = bs.value;
   bs.onchange = function () { S.breed = bs.value; S.shape = null; loadShape(); if (S.state === 'play' && !S.mine) play(); };
+  // 어느 달 — 이 휴대폰 별 산책이 있는 달(최신이 위) + 예시. 기록이 있으면 가장 최근 달부터, 견종도 우리 개로
+  var srcSel = document.getElementById('src'), ms = window.WalsonFilm ? WalsonFilm.months() : [];
+  ms.forEach(function (ym) { var o = document.createElement('option'); o.value = ym; o.textContent = '내 기록 ' + ym.slice(0, 4) + '년 ' + Number(ym.slice(5, 7)) + '월'; srcSel.appendChild(o); });
+  (function () { var o = document.createElement('option'); o.value = 'ex'; o.textContent = '예시 (가짜 12월)'; srcSel.appendChild(o); })();
+  SRC = q.get('src') || (ms[0] || 'ex'); if (SRC !== 'ex' && ms.indexOf(SRC) < 0) SRC = 'ex'; srcSel.value = SRC;
+  if (SRC !== 'ex' && !q.get('breed')) { try { var myb = WalsonStars.dogId(); if (BREED_KO[myb]) { bs.value = myb; S.breed = myb; } } catch (e) {} }
+  if (window.WalsonStars && WalsonStars.dogName && WalsonStars.dogName()) NAME = WalsonStars.dogName();
+  srcSel.onchange = function () { SRC = srcSel.value; S.shape = null; loadShape(); planNow(); showPicks(PLAN); if (S.state === 'play') play(); };
+  planNow(); showPicks(PLAN);
   // ── 세로 짤: 같은 그리기 길을 빠른 시간표로 돌리고, 방 캔버스를 9:16으로 잘라 옮겨 그림 ──
   var vc = document.getElementById('vc'), vg = vc.getContext('2d'), VW = vc.width, VH = vc.height;
   var T_FILM = T, T_CLIP = { dark: 0.5, title: 0.6, zoom: 1.3, zoomLen: 0.7, per: 1.4, fade: 0.45 }, ZIN_CLIP = 1.35, TIGHT = 540;
@@ -456,7 +465,7 @@
     // 끝 — 위에 제목, 아래 WALSON 두 줄
     var endT = ct - filmEnd(), ea = ease((endT - 1.4) / 0.8);
     if (ea > 0) {
-      vText(['12월, ' + josa(NAME, '이와', '와') + ' 걸은 길'], 190, '800 48px Pretendard, sans-serif', '#ffeab0', 0, ea);
+      vText([MON + ', ' + josa(NAME, '이와', '와') + ' 걸은 길'], 190, '800 48px Pretendard, sans-serif', '#ffeab0', 0, ea);
       vText([BRAND.name], VH - 190, '900 64px Pretendard, sans-serif', '#fff6e0', 0, ea);
       vText([BRAND.tagline], VH - 130, '500 30px Pretendard, sans-serif', '#e8dcc0', 0, ea);
     }
