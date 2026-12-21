@@ -790,6 +790,7 @@
     return pos;
   }
   var SHOWROOMS_FILE = false;   // showrooms-data.js에서 읽었나(12/02 — 읽은 방엔 기본 선반을 덧붙이지 않음)
+  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // (모델하우스 방마다 분위기를 읽느라 SHOWROOMS보다 위에, 12/21) 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   var SHOWROOMS = [
     // 12/16 가르시아 "살림왕 집사네 2번째, 발디딜틈없는방 3번째, 그다음이 밤마실 · 나머지 두 개는 제거" — 말랑 젤리 하우스·돗자리 피크닉 방 뺌
     { id: 'home', name: '살림왕 집사네', owner: '왈슨', dog: 'chihuahua', theme: 'lilac', acc: 'ribbon', level: 1,
@@ -875,6 +876,7 @@
         kit: cleanKit(r.kit), floorRaw: r.floor || null, wallRaw: r.wall || null,
         curtain: typeof r.curtain === 'string' && /^[a-z]{2,8}$/.test(r.curtain) ? r.curtain : '',
         sky: ['day', 'sunset', 'night', 'rain', 'snow'].indexOf(r.sky) >= 0 ? r.sky : '',   // 집마다 창밖(12/13) — '' = 받아 둔 날씨·시간 따라
+        vibe: cleanVibe(r.vibe),   // 12/21 가르시아 "모델하우스에는 톤 반영이 안 되어 있어 — 방별로 톤 정보가 저장" — 집마다 방 분위기(null = 원래 색)
         draft: r.draft ? 1 : 0 };
   }
   // 방마다 놓은 소품 = pos에 자리가 있는 것(소품 순서대로)
@@ -1035,7 +1037,6 @@
   function addLinkRoom(r) { if (!r) return false; SHOWROOMS = SHOWROOMS.filter(function (s) { return !s.link; }); SHOWROOMS.unshift(r); if (window.WalsonAzit) window.WalsonAzit.SHOWROOMS = SHOWROOMS; return true; }
   var CURTAIN_PATS = ['', 'paw', 'stripe', 'dot', 'check'];   // 커튼 무늬(11/30 "커튼에 무늬도") — '' = 없음
   // 방 분위기(12/12 가르시아 "아지트 에셋의 채도를 조절 · 이 분위기 저 분위기") — 방 전체 그림에 거는 색 필터. p 고른 분위기 · s 채도 · b 밝기(내 방에서만, 친구에게 가는 방 모습엔 안 실음)
-  var VIBES = ['', 'cozy', 'warm', 'pastel', 'vintage', 'vivid', 'nordic', 'film', 'mono', 'night'];   // 12/21 포근한 밤(cozy) — 원래 색 바로 다음
   function cleanVibe(v) {
     if (!v || typeof v !== 'object') return null;
     var n = function (x, lo, hi, d) { x = +x; return isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x * 100) / 100)) : d; };
