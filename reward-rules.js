@@ -308,7 +308,9 @@
     //   적은 산책도 하루 afterPerDay상자(합쳐 perDay까지) · 새 소품은 그날 첫 상자만, 둘째 상자는 덤 카드(간식·방 효과) ·
     //   카드마다 등급 odds(보통·귀함·아주 귀함 %) · 귀함 이상이 pity-1상자 내리 안 나오면 다음 상자에 귀함 한 장 ·
     //   그날 산책(밤·비·공원·긴 산책)에 맞는 테마 소품이 한 장 먼저 — 테마는 어떤 소품이 끼는지만 바꾸고 양·확률은 그대로
-    gift: { on: true, from: '2026-11-29', perDay: 2, rule2: '2026-12-15', afterPerDay: 1, odds: [70, 25, 5], pity: 8 },
+    // 12/21 가르시아 "물방울 육포 군고구마 주는 거는 감흥이 거의 없어" → "덤 상자 통째로 빼기": bonus false — 둘째 상자(덤 카드)도, 소품이 다 떨어진 뒤 덤 상자도 없음.
+    //   rule2 날부터는 하루 한 상자(소품). 이미 받은 덤 간식·방 효과는 그대로 씀
+    gift: { on: true, from: '2026-11-29', perDay: 2, rule2: '2026-12-15', afterPerDay: 1, odds: [70, 25, 5], pity: 8, bonus: false },
     beta: {
       on: false, until: '', label: '베타 기간',
       live:  { dayCap: 3 },
@@ -330,7 +332,7 @@
       live:  { dayCap: pick('live', 'dayCap'), special: pick('live', 'special'), stars: pick('live', 'stars') },
       after: { dayCap: pick('after', 'dayCap'), special: pick('after', 'special'), stars: pick('after', 'stars'), starsPerDay: pick('after', 'starsPerDay') },
       starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES, rescuePerMonth: pick('rescuePerMonth'),
-      gift: (function (g) { g = g || {}; return { on: !!g.on, from: g.from || '', perDay: g.perDay || 2, rule2: g.rule2 || '', afterPerDay: g.afterPerDay || 0, odds: g.odds || [70, 25, 5], pity: g.pity || 8 }; })(WALK_REWARDS.gift),
+      gift: (function (g) { g = g || {}; return { on: !!g.on, from: g.from || '', perDay: g.perDay || 2, rule2: g.rule2 || '', afterPerDay: g.afterPerDay || 0, odds: g.odds || [70, 25, 5], pity: g.pity || 8, bonus: g.bonus !== false }; })(WALK_REWARDS.gift),
       betaOn: on, betaUntil: on ? (b.until || '') : '', betaLabel: b.label || '베타 기간'
     };
   }
