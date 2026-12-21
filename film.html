@@ -38,6 +38,7 @@
   .clipsheet button, .clipsheet a { min-height: 46px; padding: 0 20px; border-radius: 23px; border: 0; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; background: rgba(255,255,255,.14); color: #fff6e0; }
   .clipsheet .main { background: #f2c14e; color: #2c2018; }
   .clipsheet [hidden] { display: none; }
+  .clipsheet .clipfull { min-height: 0; padding: 6px 4px; background: none; font-size: 14px; font-weight: 600; color: #b8bde6; text-decoration: underline; text-underline-offset: 3px; }
   .none { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 2; }
   .none.on { display: flex; }
   .none img { width: 150px; opacity: .85; }
@@ -53,7 +54,8 @@
 <div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 저장·공유</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
 <div class="rec" id="rec" hidden>짤 만드는 중… 화면을 켜 두세요</div>
 <div class="clipsheet" id="clipsheet" hidden><video id="clipv" controls playsinline muted loop></video><p id="clipmsg"></p>
-  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button id="clipx">닫기</button></div></div>
+  <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button id="clipx">닫기</button></div>
+  <button class="clipfull" id="clipfull" hidden></button></div>
 <div class="none" id="none"><img src="icons/soft/film/projector_off.webp?v=2" alt=""><p id="noneMsg"></p><small id="noneSub"></small><a href="index.html">산책하러 가기</a></div>
 <script src="store.js?v=4"></script>
 <script src="site-config.js?v=21"></script>
@@ -102,7 +104,7 @@
   // ── 자리(세로 720×1280) — 위에 3:2 화면, 아래 바닥에 프로젝터, 그 사이 자막 ──
   var SCR = { x: 40, y: 190, w: 640, h: 427 };
   var PJ = { x: 360, y: 1130, h: 190 }, PJ_LENS = { x: 0.5, y: 0.33 };   // 정면에서 보듯 렌즈를 위로 — 그림을 90° 돌리지 않고 가운데서 빛이 나감
-  var T = { dark: 0.9, on: 1.3, title: 1.6, film: 4.0, per: 3.4, fade: 0.9 };
+  var T = { dark: 0.9, on: 1.3, title: 1.6, film: 4.0, per: 3.4, fade: 0.9 }, T0 = JSON.parse(JSON.stringify(T));   // T0 = 앱에서 보는 빠르기(전체 영화 짤 길이 셈)
   var S = { t0: 0, frames: null, shape: null, state: 'idle', ended: false };
   function filmEnd() { return T.film + S.frames.length * T.per; }
 
@@ -449,22 +451,29 @@
     sv.hidden = !url; if (url) { sv.href = url; sv.download = file.name; }
     var ok = false; try { ok = !!(file && window.WalsonDevice && WalsonDevice.canShare() && WalsonDevice.canShare({ files: [file] }) !== false); } catch (e) { ok = false; }
     sb.hidden = !ok;
+    // 12/21 가르시아 "풀버전·요약버전 고르게" → 요약이 기본, 요약을 만든 뒤에만 아래 작은 줄로 전체 영화(장면이 넷 넘을 때만 — 셋 이하면 둘이 거의 같음)
+    var fb = document.getElementById('clipfull'), nAll = built && FULL_N;
+    fb.hidden = !(url && !clipFullMade && nAll > 3);
+    if (!fb.hidden) fb.textContent = '전체 영화로 만들기 · 약 ' + fullSec() + '초';
   }
-  function clipRun() {
+  var FULL_N = 0, clipFullMade = false;
+  function fullSec() { var lt = FULL_N * 0.22 + Math.max(0, (S.shape ? S.shape.P.length : 15) - FULL_N) * 0.09 + 0.6; return Math.round(T0.film + FULL_N * T0.per + lt + 4.2); }
+  function clipRun(full) {
     var mime = pickMime();
     if (mime === null || !cv.captureStream) { clipSheet('이 브라우저는 화면을 영상으로 만들지 못해요.\n휴대폰 화면 녹화로 찍어 주세요.'); return; }
     built.then(function (fr) {
-      var keep = { T: JSON.parse(JSON.stringify(T)), frames: fr }, n = fr.length, idx = [0, Math.floor(n / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var keep = { T: JSON.parse(JSON.stringify(T)), frames: fr }, n = fr.length, idx = full ? fr.map(function (v, i) { return i; }) : [0, Math.floor(n / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+      FULL_N = n; if (full) clipFullMade = true;
       var stream = cv.captureStream(30), chunks = [], rec;
       try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
       catch (e) { clipSheet('영상을 만들지 못했어요.'); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
         var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
-        clipFile = new File([blob], 'walson-' + YM + '-film.' + ext, { type: type.split(';')[0] });
+        clipFile = new File([blob], 'walson-' + YM + '-film' + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
         clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
       };
-      Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });
+      if (!full) Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });   // 전체 영화는 앱에서 보는 빠르기 그대로
       S.frames = idx.map(function (i) { return fr[i]; }); S.ended = false; S.state = 'play';
       document.getElementById('end').classList.remove('on'); document.getElementById('rec').hidden = false;
       CLIP = { stop: function () {
@@ -477,7 +486,12 @@
       rec.start(200); S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
     });
   }
-  document.getElementById('clip').onclick = function () { if (!CLIP) clipRun(); };
+  document.getElementById('clip').onclick = function () { if (!CLIP) { clipFullMade = false; clipRun(false); } };
+  document.getElementById('clipfull').onclick = function () {
+    if (CLIP) return; document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause();
+    try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film_full', how: 'make' }); } catch (e) { /* 그대로 */ }
+    clipRun(true);
+  };
   document.getElementById('clipx').onclick = function () { document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause(); };
   document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film', how: 'save' }); } catch (e) { /* 그대로 */ } });
   document.getElementById('clipshare').onclick = function () {
