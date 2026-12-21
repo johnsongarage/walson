@@ -12252,7 +12252,12 @@
     var all = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it); }), got = all.filter(function (it) { return AZ.hasItem(it, prog); }).length;
     var nm = AZ.nextMile ? AZ.nextMile(prog) : null;   // 12/15 걸은 날 이정표 — 다음 묶음까지
     if (nm && !got && nm.left === 1) nm = null;   // 12/21 처음 온 사람 점검 — 아직 안 걸었으면 '1일 더 걸으면 첫 산책 선물'이 위 '다음 산책에 선물 상자가 와요'와 겹쳐 뺌
-    var cnt = '<small>모은 소품 ' + got + ' / ' + all.length + (nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
+    // 12/21 가르시아 "57/57로 되어 있어 — 추가된 거 반영" → "숫자에만 더하기": 상자 밖에서 바로 받는 새 소품(포근한 밤 열둘 · 별빛 프로젝터)도 '모은 소품'에 셈.
+    //   받는 길은 그대로. 시즌이 끝난 시즌 소품(트리·리스 등)은 이미 가졌을 때만 셈. '선물 소품을 다 모았어요'는 상자 소품만으로 그대로
+    var td = new Date(), tdk = td.getFullYear() + '-' + ('0' + (td.getMonth() + 1)).slice(-2) + '-' + ('0' + td.getDate()).slice(-2);
+    var ext = AZ.ITEMS.filter(function (it) { return /^cozy_|^projector$/.test(it.id) && !it.gone && (AZ.hasItem(it, prog) || !(it.need && it.need.until && tdk >= it.need.until)); });
+    var extGot = ext.filter(function (it) { return AZ.hasItem(it, prog); }).length;
+    var cnt = '<small>모은 소품 ' + (got + extGot) + ' / ' + (all.length + ext.length) + (nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
     if (!all.length) { tx.innerHTML = '산책할수록 방이 채워져요'; return; }
     if (got >= all.length) { tx.innerHTML = '선물 소품을 다 모았어요' + cnt; return; }
     if (!AZ.giftMode()) { tx.innerHTML = '산책할수록 방이 채워져요' + cnt; return; }
