@@ -18,18 +18,20 @@
       waterway: '#3a5b84', boundary: '#4a4658',
       text: '#eeeaf2', textRoad: '#f6cfe0', textWater: '#9dbbe3', textPark: '#d3b3dd', halo: '#121116'
     },
-    // 젤리(밝은 화면) — 예전 그림 지도의 파스텔 톤(town.html 필터 saturate·hue-rotate로 만들던 색)을 되살림(11/19 "파스텔톤이 잘 안 살아서 아쉽네"):
-    // 공원 연보라·분홍, 큰길 연분홍(하늘색은 강처럼 보여서 뺌), 중간 길 라벤더, 건물 연회색 보라. 물은 알아보게 연하늘(예전 필터는 베이지로 바뀌었음)
+    // 12/21 가르시아 "오트밀 산책으로 동네 지도에 적용해줘"(시안 map-color-sian.html) — 강아지 지도: 바탕은 앱 판 오트밀, 공원은 산책 탭 나무 초록·물은 청록으로 진하게,
+    // 차도·건물은 흐리게(핀 색 응가 갈색·소변 노랑·친구 파랑과 안 겹치게). 선은 옅게(아래 quiet — 산책로는 점선 없이 골목 비슷한 실선, 경계선 등 숨김), 건물 아래 옅은 그림자(shade).
+    // 예전 젤리 낮 색(11/19 파스텔): background #f7f5f8 · park #f3e4f3 · roadMajor #f6cbdd · path #9fb6df …(git 기록)
     day: {
-      background: '#f7f5f8', land: '#f5f3f6', park: '#f3e4f3', wood: '#ecd3e4', water: '#dfe9f5',
-      building: '#e4e2ea', buildingLine: '#cfcdd8',
-      roadMajor: '#f6cbdd', roadMid: '#ece2f3', roadMinor: '#ffffff', path: '#9fb6df', casing: '#d6d3dc', rail: '#c8c6cf',
-      waterway: '#b9cfe9', boundary: '#d9d2de',
-      text: '#3f3f46', textRoad: '#5d5d66', textWater: '#5b7fae', textPark: '#9a5c8a', halo: '#ffffff'
+      background: '#f3ecdf', land: '#f1e9da', park: '#b4d59a', wood: '#9cc683', water: '#a8d8d4',
+      building: '#e7dcc9', buildingLine: '#d8c9b0', shade: '#d6c5a8',
+      roadMajor: '#e0d6c6', roadMid: '#ebe3d5', roadMinor: '#fbf7ef', path: '#edd1c2', casing: '#d9ccb7', rail: '#cfc1aa',
+      waterway: '#99cecd', boundary: '#dccdb6',
+      text: '#5a4632', textRoad: '#7a6450', textWater: '#3d8a8c', textPark: '#3f7a36', halo: '#f6efe2'
     }
   };
 
-  var MAJOR = /motorway|trunk|primary/, MID = /secondary|tertiary/, PATH = /path|pedestrian|footway|track|steps|cycleway/;
+  // 12/21 track 뺌 — liberty의 service_track(단지 안 길·작은 찻길)이 산책로 색으로 칠해졌음(가르시아 "이 갈색선도 빼줘") → 골목 색
+  var MAJOR = /motorway|trunk|primary/, MID = /secondary|tertiary/, PATH = /path|pedestrian|footway|steps|cycleway/;
 
   function paint(l, k, v) { l.paint = l.paint || {}; l.paint[k] = v; }
 
@@ -68,6 +70,9 @@
         return;
       }
       if (l.type === 'line') {
+        // 12/21 가르시아 "점선과 실선 강조하지 말고" — 행정 경계·공원 테두리·철길 눈금·지하 물길·산책로 테두리는 숨기고, 남은 선은 점선 없이
+        if (c.lines !== 'raw' && (sl === 'boundary' || id === 'park_outline' || /hatching/.test(id) || (sl === 'waterway' && /tunnel/.test(id)) || (/path_pedestrian/.test(id) && /casing/.test(id)))) { hide(l); return; }
+        if (c.lines !== 'raw' && l.paint && l.paint['line-dasharray']) delete l.paint['line-dasharray'];   // c.lines 'raw' = 받은 그대로(시안 비교용)
         var col;
         if (sl === 'waterway') col = c.waterway;
         else if (sl === 'boundary') col = c.boundary;
@@ -97,6 +102,16 @@
         paint(l, 'text-halo-width', 1.4);
       }
     });
+    // 건물 아래 옅은 그림자(12/21 오트밀 산책) — 건물 칸을 아래로 조금 밀어 한 번 더 깔기
+    if (c.shade) {
+      var bi = -1;
+      style.layers.forEach(function (l, k) { if (bi < 0 && l['source-layer'] === 'building' && l.type === 'fill' && (!l.layout || l.layout.visibility !== 'none')) bi = k; });
+      if (bi >= 0) {
+        var sh = JSON.parse(JSON.stringify(style.layers[bi]));
+        sh.id = 'walson-building-shade'; sh.paint = { 'fill-color': c.shade, 'fill-translate': [0, 2.2], 'fill-translate-anchor': 'viewport' };
+        style.layers.splice(bi, 0, sh);
+      }
+    }
     return style;
   }
 

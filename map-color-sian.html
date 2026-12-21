@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=4.7.1">
 <script src="vendor/maplibre/maplibre-gl.js?v=4.7.1"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js?v=0.1.4"></script>
-<script src="map-vector.js?v=9"></script>
+<script src="map-vector.js?v=10"></script>
 <style>
   html, body { margin: 0; height: 100%; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #2c2018; background: #f6efe2; }
   * { box-sizing: border-box; }
@@ -84,8 +84,12 @@
       why: '지금 앱의 낮 지도(11/19 젤리 파스텔). 비교용.',
       c: null }
   ];
-  var nowC = window.WalsonVectorTiles && WalsonVectorTiles.COLORS ? WalsonVectorTiles.COLORS.day : null;
-  PALS[PALS.length - 1].c = nowC;
+  // 12/21 앱 낮 지도가 오트밀 산책이 됨 — 비교용 젤리는 예전 값 그대로 적어 둠
+  PALS[PALS.length - 1].c = { background: '#f7f5f8', land: '#f5f3f6', park: '#f3e4f3', wood: '#ecd3e4', water: '#dfe9f5',
+    building: '#e4e2ea', buildingLine: '#cfcdd8', roadMajor: '#f6cbdd', roadMid: '#ece2f3', roadMinor: '#ffffff', path: '#9fb6df', casing: '#d6d3dc', rail: '#c8c6cf',
+    waterway: '#b9cfe9', boundary: '#d9d2de', text: '#3f3f46', textRoad: '#5d5d66', textWater: '#5b7fae', textPark: '#9a5c8a', halo: '#ffffff' };
+  PALS[PALS.length - 1].name = '예전(젤리)'; PALS[PALS.length - 1].why = '11/19 젤리 파스텔 — 12/21까지 앱 낮 지도. 비교용.';
+  PALS[0].name = '오트밀 산책'; PALS[0].best = false; PALS[0].why = '지금 앱 [동네] 지도(12/21 적용). ' + PALS[0].why;
 
   var winter = false, shadeOn = true, quiet = true, pal = PALS[0];
   var map = L.map('map', { zoomControl: false }).setView([37.6233, 127.1596], 16);
@@ -131,7 +135,10 @@
     });
   }
   function build(raw, p) {
-    var c = colorsOf(p), st = WalsonVectorTiles.recolor(JSON.parse(raw), c);
+    var c = colorsOf(p);
+    if (!quiet) c.lines = 'raw';
+    if (!shadeOn) delete c.shade;
+    var st = WalsonVectorTiles.recolor(JSON.parse(raw), c);   // 선 줄이기·건물 그림자는 앱 칠하기(map-vector.js)가 함
     if (quiet) quietLines(st, c);
     else if (c.pathDash) st.layers.forEach(function (l) {
       if (l.type === 'line' && l['source-layer'] === 'transportation' && /path|pedestrian|footway|track|steps/.test(l.id) && !/casing/.test(l.id)) {
@@ -139,14 +146,6 @@
         l.paint['line-width'] = ['interpolate', ['linear'], ['zoom'], 14, 1.6, 16, 3, 18, 5];
       }
     });
-    if (shadeOn && c.shade) {
-      var i = -1; st.layers.forEach(function (l, k) { if (i < 0 && l['source-layer'] === 'building' && l.type === 'fill') i = k; });
-      if (i >= 0) {
-        var b = st.layers[i], sh = JSON.parse(JSON.stringify(b));
-        sh.id = 'walson-building-shade'; sh.paint = { 'fill-color': c.shade, 'fill-translate': [0, 2.2], 'fill-translate-anchor': 'viewport' };
-        st.layers.splice(i, 0, sh);
-      }
-    }
     return st;
   }
 
