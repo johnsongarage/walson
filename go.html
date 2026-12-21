@@ -110,6 +110,15 @@
   /* ── 핀 꽂기(12/15 가르시아 "타이머에 핀 꽂기 옮겨서" — 산책 모드는 타이머만, 위치는 핀을 꽂는 순간 한 번만) ──
      모양은 길 기록 산책(walk.html)의 핀 줄·고르기 판과 같게 — 한쪽을 고치면 다른 쪽도. 밤 화면은 없어 화면 색(theme.js)을 따른다 */
   .ws-pinbox { position: relative; }
+  /* 12/21 가르시아 "산책 일시정지 기능" — 시계 아래 작은 단추 하나. 멈춘 동안 시계는 흐리게, 강아지는 드러누움(walk-lines.js flop) */
+  .ws-pause { margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .ws-pause svg { width: 14px; height: 14px; }
+  .ws-pause .ic-play { display: none; }
+  body.is-paused .ws-pause { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  body.is-paused .ws-pause .ic-play { display: block; }
+  body.is-paused .ws-pause .ic-pause { display: none; }
+  body.is-paused .ws-clock { opacity: .45; }
+  body.is-paused .ws-tip { visibility: hidden; }   /* "화면을 꺼도 시간은 계속 가요"는 멈춘 동안엔 맞지 않음 */
   .ws-swipe { position: relative; height: 60px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel);
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
   .ws-swipe .sw-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; background: var(--accent-tint, rgba(0,0,0,.06)); }
@@ -320,6 +329,7 @@
       <span class="ws-who" id="who">산책 중</span>
       <div class="ws-clock"><span id="clock">0</span><small>분</small></div>
       <span class="ws-since" id="since"></span>
+      <button type="button" class="ws-pause" id="pause-btn" aria-pressed="false"><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="ic-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg><span id="pause-label">일시정지</span></button>
       <!-- 12/02 가르시아 글자 줄이기 — 한 줄만 보이고 나머지는 [자세히 보기] -->
       <p class="ws-note" data-drawer="walk-loc">걸은 길은 위치를 쓸 때만 남아요.</p>
       <details class="ws-more" data-drawer="walk-loc"><summary>자세히 보기</summary><p class="ws-note">오늘 목표·이번 주 기록·꾸준함 도장·워킹패스 성장에 들어가요.</p></details>
@@ -408,7 +418,7 @@
     var a = views.walking.querySelector('.ws-clock-area').getBoundingClientRect(), b = views.walking.querySelector('.ws-pinbox').getBoundingClientRect();
     if (b.height) lineBox = { top: a.bottom + 30, bot: b.top - 34 };   // 끝내기를 한 번 누른 동안엔 핀 줄이 숨으니 마지막 자리 그대로
     return lineBox || { top: H * .36, bot: H - 230 };
-  }, elapsed: function () { return active && active.startedAt ? Date.now() - active.startedAt : 0; }, opt: lineOpt }) : null, lineBox = null;   // 12/20 전봇대 — 산책 4·11·18분에 지나감(walk-lines.js POLE_*)
+  }, elapsed: function () { return active && active.startedAt ? elapsedMs() : 0; }, opt: lineOpt }) : null, lineBox = null;   // 12/20 전봇대 — 산책 4·11·18분에 지나감(walk-lines.js POLE_*)
   var show0 = show;
   show = function (name) { show0(name); if (!lines) return; document.body.classList.toggle('lw', name === 'walking'); if (name === 'walking') { if (!lineHold) lines.start(); } else lines.stop(); };
   var lineHold = false;   // 12/20 렉 — 시작 연출이 덮고 있는 동안엔 선 세계를 그리지 않음(가려진 그림을 매 틀 그리던 것)
@@ -422,7 +432,30 @@
     return;
   }
 
-  function elapsedMin() { return Math.max(0, Math.floor((Date.now() - active.startedAt) / 60000)); }
+  // 12/21 일시정지 — 진행 중 산책에 pausedAt(멈춘 때, 걷는 중이면 없음)·pausedMs(지난 멈춤 합). 걸은 시간 = 지금(멈췄으면 멈춘 때) − 출발 − 멈춘 시간
+  //   [산책] 탭·떠 있는 산책 단추(index.html·walk-fab.js)도 같은 셈. 출발 시각(startedAt)은 그대로
+  function pausedNow() { return !!(active && active.pausedAt); }
+  function elapsedMs() { return Math.max(0, (active.pausedAt || Date.now()) - active.startedAt - (active.pausedMs || 0)); }
+  function elapsedMin() { return Math.max(0, Math.floor(elapsedMs() / 60000)); }
+  function paintPause() {
+    var on = pausedNow();
+    document.body.classList.toggle('is-paused', on);
+    document.getElementById('pause-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    document.getElementById('pause-label').textContent = on ? '다시 걷기' : '일시정지';
+    document.getElementById('chip-text').textContent = on ? '일시정지' : (TIMER_ONLY ? '산책 중' : '시간만 재는 중 · 위치 안 씀');
+    if (lines) lines.flop(on);
+  }
+  function setPause(on) {
+    if (!active || on === pausedNow()) return;
+    var t = Date.now();
+    if (on) active.pausedAt = t;
+    else { active.pausedMs = (active.pausedMs || 0) + Math.max(0, t - active.pausedAt); delete active.pausedAt; }
+    active.seenAt = t; seenSavedAt = t;
+    WalsonStore.saveActiveWalk(active);
+    try { navigator.vibrate && navigator.vibrate(10); } catch (e) { /* 없음 */ }
+    paintPause(); tick();
+  }
+  document.getElementById('pause-btn').addEventListener('click', function () { setPause(!pausedNow()); });
   function tick() { document.getElementById('clock').textContent = elapsedMin(); markSeen(false); }
   // 오래 닫혀 있다 다시 열면 묻기(12/08 가르시아 — 길 기록 walk.html과 같은 규칙·같은 판 walk-return.js).
   // 시간만 재기는 위치가 없어 '같은 자리'를 모르니, 이 화면을 마지막으로 본 때(seenAt)에서 1시간 넘게 지났으면 묻는다
@@ -435,7 +468,7 @@
     WalsonStore.saveActiveWalk(active);
   }
   function askReturnIfAway() {
-    if (!active || returnAsking || !window.WalsonWalkReturn) return false;
+    if (!active || returnAsking || !window.WalsonWalkReturn || pausedNow()) return false;   // 일시정지 중엔 일부러 멈춘 것 — 묻지 않음
     var seen = active.seenAt || active.startedAt;
     if (Date.now() - seen <= WalsonWalkReturn.AWAY_MS) return false;
     returnAsking = true;
@@ -458,6 +491,7 @@
     clearInterval(timer);
     timer = setInterval(tick, 5000);
     show('walking');
+    paintPause();
   }
   // 다른 앱에 갔다 돌아오면 바로 시간을 다시 맞춘다(꺼져 있는 동안 타이머는 멈춰 있으므로)
   document.addEventListener('visibilitychange', function () {
@@ -567,6 +601,7 @@
     walks.push({
       date: dateKey(new Date(active.startedAt)), distanceKm: 0, durationMin: Math.max(1, minutes),
       route: [], stampRoute: [], rewardEligible: false, gapMin: 0, mode: 'time',
+      pauseMin: Math.round(((active.pausedMs || 0) + (active.pausedAt ? Date.now() - active.pausedAt : 0)) / 60000) || undefined,   // 12/21 일시정지한 분(걸은 시간엔 안 들어감)
       startedAt: active.startedAt   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
     });
     addMarks(walks[walks.length - 1]);
@@ -582,7 +617,7 @@
 
   // 끝내기는 두 번(walk-screen.js) — 첫 번째는 4초 동안 "한 번 더 누르면 끝나요"만
   WalkScreen.twoTap(document.getElementById('end-btn'), '끝내기', function () {
-    if (lines) lines.flop(false);
+    if (lines && !pausedNow()) lines.flop(false);
     var min = elapsedMin();
     if (min <= TOO_LONG_MIN) { finish(min); return; }
     // 3시간이 넘으면 끝내기를 잊은 것으로 보고 실제 시간을 고르게 한다
@@ -603,7 +638,7 @@
     keep.textContent = '정말 ' + h + '시간 ' + m + '분 걸었어요';
     keep.onclick = function () { finish(min); };
     show('fix');
-  }, { arm: function (on) { if (lines) lines.flop(on); } });   // 처음 누르면 강아지가 드러누움(walk-lines.js)
+  }, { arm: function (on) { if (lines && !pausedNow()) lines.flop(on); } });   // 일시정지 중엔 이미 드러누워 있음   // 처음 누르면 강아지가 드러누움(walk-lines.js)
 
   // 가게 QR 찍기(메뉴) — 결과는 알림 띠로. 위치는 쓰지 않는다
   if (window.WalsonQR && window.ShopVisits) {
@@ -630,7 +665,7 @@
   function addMarks(w) {
     if (!w || !active) return;
     // 끝난 시각 뒤에 남긴 것은 뺀다("산책 중이었나요?"에서 더 일찍 끝난 시간을 고른 경우 — 길 기록 trimAfter와 같게)
-    var endT = active.startedAt + (w.durationMin || 0) * 60000 + 60000;
+    var endT = active.startedAt + (w.durationMin || 0) * 60000 + (active.pausedMs || 0) + (active.pausedAt ? Date.now() - active.pausedAt : 0) + 60000;   // 멈춘 시간만큼 뒤로
     ['poop', 'pee', 'friend'].forEach(function (k) { if (active[k]) active[k] = active[k].filter(function (p) { return !p[2] || p[2] <= endT; }); });
     if (active.notes) active.notes = active.notes.filter(function (n) { return !n.t || n.t <= endT; });
     if (active.pee && active.pee.length) w.peeMarks = active.pee.slice();

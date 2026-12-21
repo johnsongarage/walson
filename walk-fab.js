@@ -18,7 +18,8 @@
   // 진행 중인 산책: 시간 재기(go.html, petwalk_active_walk) / 길 기록(walk.html, petwalk_active_route — 이어 하기가 들어오면)
   function activeWalk() {
     var t = WalsonStore.activeWalk();
-    if (t && typeof t.startedAt === 'number') return { href: 'go.html', label: '산책 중', startedAt: t.startedAt };
+    // 12/21 일시정지 — 걸은 시간은 멈춘 시간을 빼고(go.html elapsedMs와 같은 셈), 멈춘 동안은 '일시정지'
+    if (t && typeof t.startedAt === 'number') return { href: 'go.html', label: t.pausedAt ? '일시정지' : '산책 중', startedAt: t.startedAt + (t.pausedMs || 0) + (t.pausedAt ? Date.now() - t.pausedAt : 0) };
     var r = WalsonStore.activeRoute();
     if (r && typeof r.startedAt === 'number') return { href: 'walk.html', label: '길 기록 중', startedAt: r.startedAt };
     return null;
