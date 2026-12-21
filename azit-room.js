@@ -624,7 +624,7 @@
   // 소품을 누르면 뜨는 글(모델하우스·친구 방) — how: 어떻게 생기는지, mine: 나는 어떤지
   function howText(need, p) {
     if (need && need.gift) return { how: '산책 선물 상자에서 나와요', mine: '' };
-    if (need && need.until) { var e = need.until.split('-'); return { how: '크리스마스 시즌 소품이에요 — ' + (todayKey() < need.until ? +e[1] + '월 ' + +e[2] + '일 전에 아지트를 열면 생겨요' : '시즌이 끝났어요'), mine: '' }; }
+    if (need && need.until) { var e = need.until.split('-'); return { how: '크리스마스 시즌 소품이에요 — ' + (todayKey() < need.until ? +e[1] + '월 ' + +e[2] + '일 전에 아지트를 열면 생겨요' : '시즌이 끝났어요'), mine: met(need, p) ? '나도 있어요' : '나는 아직 없어요' }; }
     need = eff(need);
     var how;
     if (need.days) how = '산책한 날이 ' + need.days + '일이 되면 생겨요(걸은 날 이정표)';
@@ -668,6 +668,7 @@
     var ok = met(need, p);
     if (need.days) return ok ? '걸은 날 ' + need.days + '일' : '걸은 날 ' + (need.days - (p.days || 0)) + '일 더';
     if (need.films) return ok ? '별자리 완성' : '한 달 별자리 완성';
+    if (need.until) return '크리스마스 한정';   // 12/21 시즌 소품
     if (need.early) return ok ? '원조 멍주민' : (p.early && need.walks ? '산책 ' + (need.walks - (p.walks || 0)) + '번 더' : '2026년에 온 강아지 선물');   // 12/16 '2026년 한정' → 선물(마감을 내밀지 않게)
     if (need.level) return ok ? rankName(need.level) : '산책 ' + (rankMin(need.level) - (p.rankWalks != null ? p.rankWalks : p.walks)) + '번 더';
     if (need.walks) return ok ? (need.walks === 1 ? '첫 산책' : '산책 ' + need.walks + '번') : '산책 ' + (need.walks - p.walks) + '번 더';
