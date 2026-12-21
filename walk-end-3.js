@@ -464,6 +464,12 @@
     var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift:not(.film)', root).hidden = false;
     // 12/21 별자리를 완성한 산책(걸은 날 8일) — 처음 완성한 달이면 별빛 프로젝터가 아지트에 오고, 그 달 영화를 바로 첫 상영(film.html first=1)
     function filmLine() {
+      // 12/21 예고편 — 처음 걸은 달에 걸은 날 3일째 산책이면 '첫 산책 영화 예고편'(장면 3개, film.html trailer=1)
+      if (rs && rs.got && rs.newDay && rs.month && rs.month.ym && rs.month.days === 3 && !rs.month.full) {
+        var met = ''; try { met = S.metDay ? S.metDay().slice(0, 7) : ''; } catch (e) { met = ''; }
+        if (met === rs.month.ym) { var tl = $('.e3-gift.film', root); tl.href = 'film.html?ym=' + rs.month.ym + '&trailer=1'; $('span', tl).textContent = '첫 산책 영화 예고편이 나왔어요 · 지금 보기'; tl.hidden = false; }
+        return;
+      }
       if (!(rs && rs.got && rs.milestone === '별자리를 완성했어요' && rs.month && rs.month.ym)) return;
       var fm = $('.e3-gift.film', root), jm = [];
       try { jm = window.WalsonAzit && WalsonAzit.jarMonths ? WalsonAzit.jarMonths() : []; } catch (e) { jm = []; }

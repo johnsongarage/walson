@@ -62,7 +62,7 @@
 (function () {
   var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var Q = new URLSearchParams(location.search), FIRST = Q.get('first') === '1';
+  var Q = new URLSearchParams(location.search), FIRST = Q.get('first') === '1';   // 예고편이면 아래에서 FIRST도 켬(바로 틂)
   var St = window.WalsonStars, F = window.WalsonFilm;
   function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -71,8 +71,14 @@
   var YM = /^\d{4}-\d{2}$/.test(Q.get('ym') || '') ? Q.get('ym') : null;
   if (!YM) { var ms = F.months(); for (var mi = 0; mi < ms.length && !YM; mi++) if (F.month(ms[mi]).complete) YM = ms[mi]; YM = YM || ms[0] || null; }
   var PLAN = YM ? F.month(YM) : null, MON = YM ? Number(YM.slice(5, 7)) + '월' : '';
+  // 예고편(12/21 DECISIONS ④ — 가르시아 "첫 달은 예고편으로"): 처음 걸은 달에만, 걸은 날 3일이면 장면 3개 짧은 영화. 완성한 달이면 그냥 영화
+  var TRAILER = false;
+  if (Q.get('trailer') === '1' && PLAN && !PLAN.complete && PLAN.stats.days >= 3) {
+    var met = ''; try { met = St.metDay ? St.metDay().slice(0, 7) : ''; } catch (e) { met = ''; }
+    if (met === YM) { TRAILER = true; PLAN = F.month(YM, { max: 3 }); FIRST = true; }
+  }
   var DOG = PLAN ? PLAN.dog : 'pom', NAME = (St && St.dogName && St.dogName()) || '우리 개';
-  if (!PLAN || !PLAN.complete || !PLAN.scenes.length) {   // 완성 안 된 달 — 영화 대신 안내
+  if (!PLAN || !(PLAN.complete || TRAILER) || !PLAN.scenes.length) {   // 완성 안 된 달 — 영화 대신 안내
     document.getElementById('none').classList.add('on'); cv.style.visibility = 'hidden'; document.getElementById('view').hidden = true; document.querySelector('.x').href = 'azit.html';
     document.getElementById('noneMsg').textContent = !PLAN || !PLAN.stats.n ? '아직 별 산책이 없어요' : MON + ' 별자리를 완성하면 영화가 생겨요';
     document.getElementById('noneSub').textContent = PLAN && PLAN.stats.n ? '걸은 날 ' + PLAN.stats.days + '일 · ' + PLAN.need + '일 더 걸으면 돼요' : '걸은 날 8일이면 그 달 산책이 영화가 돼요';
@@ -151,7 +157,7 @@
     if (t < T.film + 0.2) {   // 제목
       var a = ease((t - T.title) / 0.7) * (1 - ease((t - T.film + 0.3) / 0.5));
       sg.globalAlpha = a; sg.fillStyle = '#ffeab0'; sg.textAlign = 'center';
-      sg.font = '700 ' + 34 * RES + 'px Pretendard, sans-serif'; sg.fillText(FIRST ? '지금까지의 ' + MON : MON + ',', cw / 2, ch * 0.44);
+      sg.font = '700 ' + 34 * RES + 'px Pretendard, sans-serif'; sg.fillText(TRAILER ? MON + ' 예고편' : FIRST ? '지금까지의 ' + MON : MON + ',', cw / 2, ch * 0.44);
       sg.font = '600 ' + 28 * RES + 'px Pretendard, sans-serif'; sg.fillText(josa(NAME, '이와', '와') + ' 걸은 길', cw / 2, ch * 0.62);
       sg.globalAlpha = 1;
     } else if (t < fe + 0.4) {
@@ -233,7 +239,7 @@
   }
   function hint() {
     g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif';
-    g.fillText(FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, SCR.y + SCR.h + 90);
+    g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, SCR.y + SCR.h + 90);
     g.fillStyle = 'rgba(255,246,224,.75)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, SCR.y + SCR.h + 136);
   }
   function starPt(p) { var sz = SCR.h * 0.95; return { x: W / 2 + p.x * sz, y: SCR.y + SCR.h * 0.55 + p.y * sz }; }
@@ -241,6 +247,7 @@
   // 끝 — 사진이 별이 되어 별자리로(o.at 별 자리 · o.mid 사진이 나오는 곳 · o.ty 글씨 줄 · o.bub 말풍선 — 모두 캔버스 점)
   function drawEnding(e, o) {
     var sh = S.shape, N = sh.P.length, n = S.frames.length, mid = o.mid, at = o.at;
+    var LIT = TRAILER ? Math.max(n, Math.min(N - 1, Math.round(N * PLAN.stats.days / ((St && St.DAYS) || 8)))) : N;   // 예고편 — 걸은 날만큼만 켜지고 나머지는 흐리게
     g.save(); g.globalCompositeOperation = 'lighter';
     for (var i = 0; i < N; i++) {
       var st = i < n ? i * 0.22 : n * 0.22 + (i - n) * 0.09, f = ease((e - st) / 0.9), p = at[i];
@@ -251,27 +258,33 @@
         g.globalCompositeOperation = 'lighter';
       }
       var a = i < n ? ease((e - st - 0.8) / 0.3) : ease((e - st) / 0.3);
+      if (a > 0 && i >= LIT) { g.globalAlpha = 0.5 * a; g.fillStyle = '#c9cff0'; g.beginPath(); g.arc(p.x, p.y, 3, 0, 6.29); g.fill(); g.globalAlpha = 1; continue; }
       if (a > 0) { var tw = 0.85 + 0.2 * Math.sin(e * 2.3 + i); glowAt(p.x, p.y, 30 * tw, 0.6 * a); g.globalAlpha = a; g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(p.x, p.y, (sh.P[i].eye ? 3.6 : 5) * tw, 0, 6.29); g.fill(); g.globalAlpha = 1; }
     }
     var lt = n * 0.22 + Math.max(0, N - n) * 0.09 + 0.6;
     g.lineCap = 'round';
     sh.E.forEach(function (ed, j) {
       var gr = ease((e - lt - j * 0.05) / 0.4); if (gr <= 0) return; var a = at[ed[0]], b = at[ed[1]];
-      g.strokeStyle = 'rgba(255,231,168,0.75)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
+      g.strokeStyle = ed[0] < LIT && ed[1] < LIT ? 'rgba(255,231,168,0.75)' : 'rgba(200,207,240,0.3)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
     });
     g.restore();
     var ta = ease((e - lt - 1.0) / 0.8);
     if (ta > 0) {
       var stt = PLAN.stats, mins = Math.round(stt.min), y0 = o.ty;
       g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12;
-      g.font = '700 40px Pretendard, sans-serif'; g.fillText(MON + ' ' + (St.starName ? St.starName() : NAME + '자리'), W / 2, y0);
+      g.font = '700 40px Pretendard, sans-serif'; g.fillText(MON + ' ' + (St.starName ? St.starName() : NAME + '자리') + (TRAILER ? ' · 예고편' : ''), W / 2, y0);
       g.shadowBlur = 0; g.fillStyle = '#fff6e0'; g.font = '500 26px Pretendard, sans-serif';
+      if (TRAILER) {
+        g.fillText('걸은 날 ' + stt.days + '일 · ' + PLAN.need + '일 더 걸으면 ' + MON + ' 영화 개봉!', W / 2, y0 + 50);
+        g.fillStyle = 'rgba(255,246,224,.75)'; g.fillText('그때 별빛 프로젝터가 아지트에 와요', W / 2, y0 + 88);
+      } else {
       g.fillText('산책 ' + stt.n + '번 · 걸은 날 ' + stt.days + '일 · ' + stt.km.toFixed(1) + 'km', W / 2, y0 + 50);
       g.fillText('함께 걸은 ' + (mins >= 60 ? Math.floor(mins / 60) + '시간 ' : '') + mins % 60 + '분' + (stt.friends ? ' · 친구 만난 날 ' + stt.friends + '번' : ''), W / 2, y0 + 88);
+      }
       g.globalAlpha = 1;
     }
     var ba = ease((e - lt - 2.2) / 0.4);
-    if (ba > 0 && o.bub) bubble(o.bub.x, o.bub.y, '또 보고 싶다!', ba);
+    if (ba > 0 && o.bub) bubble(o.bub.x, o.bub.y, TRAILER ? '빨리 다 보고 싶다!' : '또 보고 싶다!', ba);
     if (e > lt + 2.6 && !S.ended) { S.ended = true; document.getElementById('end').classList.add('on'); }
   }
   function bubble(x, y, text, a) {
@@ -384,7 +397,7 @@
   function rmHint() {
     var y = H - 300, band = g.createLinearGradient(0, y - 80, 0, H); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.35, 'rgba(6,8,22,0.75)'); band.addColorStop(1, 'rgba(6,8,22,0.9)');
     g.fillStyle = band; g.fillRect(0, y - 80, W, H - y + 80);
-    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, y);
+    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, y);
     g.fillStyle = 'rgba(255,246,224,.8)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, y + 46);
   }
   // 보는 자리 고르기 — 이 휴대폰에 기억(walson_film_view)
@@ -414,7 +427,7 @@
   document.getElementById('again').onclick = play;
   pjOff.onload = dogSit.onload = RM.img.onload = function () { if (S.state === 'idle') draw(); };
   draw();
-  RM.ready.then(function () { if (S.state === 'idle') draw(); if (FIRST) setTimeout(function () { if (S.state === 'idle') play(); }, 900); });   // 완성한 날 바로 첫 상영(방 그림을 읽은 뒤)
+  RM.ready.then(function () { if (S.state === 'idle') draw(); if (FIRST || TRAILER) setTimeout(function () { if (S.state === 'idle') play(); }, 900); });   // 완성한 날 바로 첫 상영(방 그림을 읽은 뒤)
   window.__filmFrame = function (t) { return built.then(function (fr) { S.frames = fr; S.state = 'test'; draw(t); return { n: fr.length, end: filmEnd(), shape: !!S.shape }; }); };
 })();
 </script>
