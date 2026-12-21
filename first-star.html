@@ -278,7 +278,7 @@
 <script src="backup.js?v=21"></script>
 <script src="cloud-backup.js?v=26"></script>
 <script src="account.js?v=5"></script>
-<script src="azit-room.js?v=109"></script>
+<script src="azit-room.js?v=110"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -399,42 +399,37 @@
         mark(bt); balloonPick(st.breed); next();
       });
     }
-    // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — [믹스] 아래에 크기 셋 · 털 색 여섯, 둘 다 고르면 닮은 견종으로 펑(azit-room.js MIX).
-    //   [잘 모르겠어요]는 풍선 강아지 그대로. 프로필엔 견종 '믹스' + 크기 + mixDog(닮은 견종) + fur
+    // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" → 12/21 "믹스만 풍선으로": 닮은 견종을 고르면 우리 개와 안 닮아서(12/18 말티푸·닥스 어긋남)
+    //   [믹스]는 크기(방에서 그리는 키) + 풍선 강아지 색. 프로필엔 견종 '믹스' + 크기 + mixDog(balloon_<색>). 크기는 안 골라도 됨
     function mixOpen(bt) {
       clearTimeout(pickT); mark(bt);
       var old = f.querySelector('.own'); if (old) old.remove();
       var open0 = f.querySelector('.mix');
-      if (open0) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); return; }   // 다시 누르면 접고 견종 목록으로
-      var AZ = window.WalsonAzit, box = document.createElement('div'), pick = { size: '', fur: '' };
+      if (open0 && !open0.classList.contains('bcolor')) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; balloonTint('balloon'); return; }   // 다시 누르면 접고 견종 목록으로
+      if (open0) open0.remove();
+      var AZ = window.WalsonAzit, box = document.createElement('div');
       box.className = 'mix'; box.addEventListener('click', function (e) { e.stopPropagation(); });
+      st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; st.mixDog = 'balloon'; balloonPick('');
       function row(label, items, kind) {
         var l = document.createElement('div'), r = document.createElement('div');
         l.className = 'lab'; l.textContent = label; r.className = 'row';
-        items.forEach(function (it) {
-          var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-pressed', 'false');
-          if (kind === 'fur') { x.className = 'fur'; x.style.setProperty('--c', it[2]); x.setAttribute('aria-label', it[1]); x.title = it[1]; }
+        items.forEach(function (it, i) {
+          var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-pressed', String(kind === 'col' && i === 0));
+          if (kind === 'col') { x.className = 'fur'; x.style.setProperty('--c', it[2]); x.setAttribute('aria-label', it[1]); x.title = it[1]; }
           else x.textContent = it[1];
           x.addEventListener('click', function () {
-            pick[kind] = it[0];
+            if (kind === 'col') { st.mixDog = it[0]; balloonTint(it[0]); } else st.size = it[0];
             Array.prototype.forEach.call(r.querySelectorAll('button'), function (y) { y.setAttribute('aria-pressed', String(y === x)); });
-            done();
           });
           r.appendChild(x);
         });
         box.appendChild(l); box.appendChild(r);
       }
-      function done() {
-        if (!pick.size || !pick.fur) return;
-        var id = AZ && AZ.mixDog ? AZ.mixDog(pick.size, pick.fur) : null;
-        st.breed = id || ''; st.breedName = '믹스'; st.size = pick.size; st.fur = pick.fur; st.mixDog = id || '';
-        balloonPick(st.breed); next();
-      }
       row('크기', [['small', '작아요'], ['medium', '중간이에요'], ['large', '커요']], 'size');
-      row('털 색', (AZ && AZ.MIX_FUR) || [], 'fur');
-      var sk = document.createElement('button'); sk.type = 'button'; sk.className = 'mskip'; sk.textContent = '잘 모르겠어요';
-      sk.addEventListener('click', function () { st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; box.remove(); colorOpen(bt); });
-      box.appendChild(sk);
+      row('풍선 색', (AZ && AZ.BALLOON_COLORS) || [['balloon', '흰색', '#f4f1ea']], 'col');
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'go2'; go.textContent = '이 색으로 ›';
+      go.addEventListener('click', function () { if (my === seq) show(st.cur + 1); });
+      box.appendChild(go);
       bt.parentNode.insertBefore(box, bt.nextSibling); f.classList.add('mixing'); if (bdog) bdog.classList.add('lift');
       try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 무시 */ }
     }
