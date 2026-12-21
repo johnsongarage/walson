@@ -54,7 +54,7 @@
     '.e3-pf.kung::after{content:"킁";position:absolute;right:-6px;top:-6px;padding:1px 5px;border-radius:99px;background:#e0663a;color:#fff;font-size:12px;font-weight:900}' +
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
-    '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=1)}' +   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
+    '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
     '.e3-meme{display:block;margin:-2px 0 10px;text-align:center;font-size:14px;font-weight:800;color:#2f3a6e;text-decoration:none}' +
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
