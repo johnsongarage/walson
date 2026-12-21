@@ -49,18 +49,19 @@
       lines: ['바빴을 텐데 잠깐이라도 나가 줬잖아~. 그걸로 충분해!'],
       boss: '짧아도 결재는 결재. 다녀온 걸로 됐네.', chef: '간단한 한 접시도 요리죠. 고마워요.' }
   ];
-  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, 예전 sound 칸은 안 씀 }. 처음엔 멍·너
+  // 말하는 꼴 설정 — 이 휴대폰 walson_voice { c: 말버릇, you: 나를 부르는 말, 예전 sound 칸은 안 씀 }. 처음엔 멍·주인
   var SET_KEY = 'walson_voice';
   function settings() {
     var o = null; try { o = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); } catch (e) { o = null; }
     o = o && typeof o === 'object' ? o : {};
-    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '너' };
+    return { c: typeof o.c === 'string' ? o.c.slice(0, 6) : '멍', you: typeof o.you === 'string' && o.you ? o.you.slice(0, 8) : '주인' };   // 12/21 가르시아 "너랑 대신 주인이랑" — 처음 부르는 말 너 → 주인
   }
   function setSettings(patch) {
     var o = settings(); for (var k in patch) o[k] = patch[k];
     try { localStorage.setItem(SET_KEY, JSON.stringify({ c: o.c, you: o.you })); } catch (e) { /* 이번만 */ }
   }
-  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}/g, set.you); }
+  function hasBatchim(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
+  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}랑/g, set.you + (hasBatchim(set.you) ? '이랑' : '랑')).replace(/\{you\}/g, set.you); }   // 주인이랑 · 너랑
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
