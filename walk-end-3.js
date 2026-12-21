@@ -38,7 +38,9 @@
       'line-height:20px;max-height:40px;transition:opacity .3s,max-width .5s ease-in,max-height .5s ease-in,padding .5s ease-in,font-size .4s ease-in,line-height .5s ease-in,background .5s,border-color .5s,color .3s;max-width:340px;overflow:hidden}' +
     '.e3-pill.ball{max-width:14px;max-height:14px;padding:0;width:14px;height:14px;font-size:0;line-height:0;background:#fff6cf;border-color:#fff6cf;color:transparent;box-shadow:0 0 14px 6px rgba(255,236,170,.75)}' +
     '.e3-after{position:absolute;left:0;right:0;bottom:0;height:var(--ah,auto);padding:0 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;opacity:0;pointer-events:none;transition:opacity .6s}' +
-    '.e3-after::-webkit-scrollbar{display:none}.e3-sp{height:0}.e3-after.on .e3-sp{transition:height .42s}.e3-btns{margin-top:14px}' +   // 12/21 가르시아 "소식이 있으면 살짝 보여서 스크롤 · 버튼을 위로" — 문장 → 단추 → 소식 줄, 넘치면 화면 아래 살짝 걸침
+    '.e3-after::-webkit-scrollbar{display:none}.e3-sp{height:0;flex:none}.e3-after.on .e3-sp{transition:height .42s}.e3-btns{margin-top:14px}' +
+    // 12/21 가르시아 "별자리를 너무 가려 — 버튼을 아래로, 글귀는 위아래 가운데": 위에서부터 별자리 자리(.e3-sp) → 한 문장(남는 높이 위아래 가운데) → 소식 줄 → 단추(바닥) → 기록 지키기
+    '.e3-after{display:flex;flex-direction:column}.e3-after>*{flex:none}.e3-after .e3-sum{order:1;margin:auto 0!important}.e3-after .e3-pole,.e3-after .e3-gift{order:2}.e3-after .e3-btns{order:3}.e3-after .e3-keep{order:4}' +   // 12/21 가르시아 "소식이 있으면 살짝 보여서 스크롤 · 버튼을 위로" — 문장 → 단추 → 소식 줄, 넘치면 화면 아래 살짝 걸침
     '' +
     '.e3-after.on{opacity:1;pointer-events:auto}' +
     // 12/21 가르시아 "문장으로 완성된 텍스트가 차오르는 게 먼저": 한 문장만 먼저 보이고(sumonly) 나머지 줄·단추는 넓은 하늘 뒤에
@@ -161,6 +163,8 @@
       PEND.push(it); T.push(it.id);
     }
     function tween(ms, fn, done) { if (reduce) ms = 40; var s = performance.now(); (function f(n) { var k = FAST ? 1 : Math.min(1, (n - s) / ms); fn(k); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(s); }
+    function flyTween(msf, fn, done) { var s0 = performance.now(), last = 0; (function f(n) { var k = FAST || reduce ? 1 : Math.min(1, Math.max(last, (n - s0) / msf())); last = k; fn(k); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(s0); }
+    var filled = false, fillNow = null, flyEnd = null;
     function skipAll() {
       if (FAST || !running) return; FAST = true;
       var list = PEND.slice().sort(function (a, b) { return a.due - b.due; }); PEND.length = 0;
@@ -450,14 +454,19 @@
       void sumEl.offsetWidth;
       sumEl.style.transition = 'transform .9s cubic-bezier(.3,0,.2,1),color 1.2s,text-shadow 1.2s'; sumEl.style.transform = 'translateY(' + rise + 'px)';
       if (FAST) sumEl.style.transition = 'none';
-      var per = Math.min(55, 2200 / Math.max(1, full.length)), n = 0, typeMs = 300 + per * full.length;
+      // 12/21 가르시아 "타이핑 속도가 좀 천천히 · 터치하면 바로 글씨 차게" — 한 글자 70~95ms(긴 문장도 4초 남짓), 처음 누르면 글씨만 바로 다 차고 빛도 곧 도착
+      var per = Math.max(70, Math.min(95, 3800 / Math.max(1, full.length))), n = 0, typeMs = 300 + per * full.length;
+      fillNow = function () { if (filled) return false; filled = true; if (typeT) { clearTimeout(typeT); typeT = 0; type(); } if (flyEnd) flyEnd(); return true; };
       if (got) later(120, fly); else later(typeMs + 1100, zoomOut);
-      later(300, function type() {
-        if (FAST) n = full.length; else n += 1;
+      var typeT = 0;
+      function type() {
+        typeT = 0;
+        if (FAST || filled) n = full.length; else n += 1;
         st.textContent = full.slice(0, n);
-        if (n < full.length) { T.push(setTimeout(type, per)); return; }
-        later(450, down);
-      });
+        if (n < full.length) { typeT = setTimeout(type, per); T.push(typeT); return; }
+        filled = true; later(450, down);
+      }
+      later(300, function () { if (!n) type(); });
       function down() {   // 제자리(별자리 밑)로 내려앉음
         sumEl.classList.remove('dayt');
         sumEl.style.transition = 'transform .75s cubic-bezier(.45,0,.25,1),color 1.2s,text-shadow 1.2s'; sumEl.style.transform = '';
@@ -469,8 +478,10 @@
         if (!sv.width) { x0 = innerWidth / 2; y0 = innerHeight * .8; }
         pill.textContent = ''; pill.className = 'e3-pill ball'; pill.style.transition = 'none'; pill.style.left = x0 + 'px'; pill.style.top = y0 + 'px'; pill.style.transform = 'translate(-50%,-50%)';
         void pill.offsetWidth; pill.style.transition = 'opacity .3s'; pill.style.opacity = 1;
-        var ms = Math.max(1400, typeMs + 300);
-        tween(ms, function (k) {
+        var ms = Math.max(1400, typeMs + 300), fs = performance.now();
+        flyEnd = function () { var el2 = performance.now() - fs; if (ms - el2 > 450) ms = el2 + 450; };   // 눌러서 글씨가 다 차면 빛도 곧 도착
+        if (filled) flyEnd();
+        flyTween(function () { return ms; }, function (k) {
           var cr = cv.getBoundingClientRect(), tq = scr(pos(firstToday)), tx = cr.left + tq[0], ty = cr.top + tq[1];   // 그림이 내려오는 중에도 따라감
           var cx = x0 + (tx - x0) * .25 + 70, cy = y0 - (y0 - ty) * .6;
           var e = ease(k), u = 1 - e, x = u * u * x0 + 2 * u * e * cx + e * e * tx, y = u * u * y0 + 2 * u * e * cy + e * e * ty;
@@ -512,28 +523,25 @@
       var ew = Math.max(40, x1 - x0) + 70, eh = Math.max(40, y1 - y0) + 24;   // 옆 'N번째 별' 글자 자리 · 별빛 여유
       // 12/21 가르시아 "여백이 너무 많아 — 버튼을 위로, 소식이 있으면 살짝 보여서 스크롤": 위에서부터 [우리 개] → 별자리 → 한 문장 → 단추 → 소식 줄.
       //   다 들어가면 묶음 전체를 가운데에, 안 들어가면 단추까지 한 화면 · 소식 줄은 화면 아래 살짝 걸쳐 보이고 밀어 올려 봄(하늘·우리 개도 같이 올라감)
-      var top = 20, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo'), bt = $('.e3-btns', root), sp = $('.e3-sp', root);
+      var top = 20, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo'), sp = $('.e3-sp', root);
       after.style.setProperty('--ah', H + 'px');
-      var padB = parseFloat(getComputedStyle(after).paddingBottom) || 18;
-      var news = Array.prototype.filter.call(after.children, function (x) { return x !== sp && x !== sumEl && x !== bt && !x.hidden && x.offsetHeight > 0; });
-      var steps = memo ? [[20, 6], [20, 2], [19, 2], [18, 0], [17, 0]] : [[20, 6]], si = 0, dh = 78, vh = 0, zone = 0, nb = 0, minS = Math.min(200, H * .26);
+      var padB = parseFloat(getComputedStyle(after).paddingBottom) || 18, GAP = 18;
+      // 12/21 가르시아 "버튼을 아래로 · 글귀는 위아래 가운데": 아래 묶음(소식 줄 · 단추 · 기록 지키기)은 바닥에 붙이고, 별자리가 남는 높이를 먼저 쓰고, 한 문장은 그 사이 가운데
+      var rest = Array.prototype.filter.call(after.children, function (x) { return x !== sp && x !== sumEl && !x.hidden && x.offsetHeight > 0; });
+      var steps = memo ? [[20, 6], [20, 2], [19, 2], [18, 0], [17, 0]] : [[20, 6]], si = 0, dh = 78, vh = 0, zone = 0, minS = Math.min(200, H * .26);
       function measure() {
         if (memo) { sumEl.style.setProperty('--sf', steps[si][0] + 'px'); sumEl.style.setProperty('--sm', steps[si][1] + 'px'); }
         talk.style.setProperty('--dh', dh + 'px'); vh = txt ? Math.max(dh, voice.offsetHeight + 8) : 0;
-        var btB = bt.offsetTop + bt.offsetHeight, below = 14 + (btB - sumEl.offsetTop);
-        var full = news.length ? news[news.length - 1].offsetTop + news[news.length - 1].offsetHeight - btB : 0;
-        var peek = news.length ? news[0].offsetTop - btB + 34 : 0;   // 첫 소식 줄 윗부분만
-        nb = nb < 0 ? peek : full;
-        zone = H - padB - top - (vh ? vh + 8 : 0) - 12 - below - nb;
+        var r0 = 1e9, r1 = -1e9; rest.forEach(function (x) { var mt = parseFloat(getComputedStyle(x).marginTop) || 0; r0 = Math.min(r0, x.offsetTop - mt); r1 = Math.max(r1, x.offsetTop + x.offsetHeight); });
+        var restH = rest.length ? r1 - r0 : 0;
+        zone = H - padB - top - (vh ? vh + 8 : 0) - 12 - (sumEl.offsetHeight + GAP * 2) - restH;
         ZS = Math.min((W - 24) / ew, zone / eh, 1.25);
       }
       measure();
       while (ZS * eh < minS && si < steps.length - 1) { si++; measure(); }
-      var peekMode = news.length && ZS * eh < minS;
-      if (peekMode) { nb = -1; measure(); }
       var left = zone - ZS * eh;
-      if (txt && left > 0) { dh = Math.min(118, dh + left * .45); if (peekMode) nb = -1; measure(); left = Math.max(0, zone - ZS * eh); }
-      var gTop = top + Math.max(0, left) * (peekMode ? 1 : .45), cTop = gTop + (vh ? vh + 8 : 0) + 12;
+      if (txt && left > 0) { dh = Math.min(118, dh + left * .3); measure(); left = Math.max(0, zone - ZS * eh); }
+      var gTop = top + Math.max(0, left) * .2, cTop = gTop + (vh ? vh + 8 : 0) + 12;   // 남는 높이는 조금만 위에, 나머지는 한 문장 위아래로
       sp.style.height = Math.round(cTop + ZS * eh + 14) + 'px';
       var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2);
       TGY = cTop - ZS * (y0 - c[1]);
@@ -648,7 +656,7 @@
     $('.e3-more2', root).addEventListener('click', function () { detail(function (kind) { if (kind === 'deleted') leave('index.html'); else if (!sumFill(fresh(), !!(rs && rs.got))) $('.e3-sumt', root).textContent = summary(fresh()); }); });
     function leave(url) { alive = false; T.forEach(clearTimeout); location.replace(url); }
     $('.e3-close', root).addEventListener('click', function () { leave('index.html'); });
-    root.addEventListener('click', function (e) { if (running && saved && !e.target.closest('a,button')) skipAll(); });
+    root.addEventListener('click', function (e) { if (running && saved && !e.target.closest('a,button')) { if (!(fillNow && fillNow())) skipAll(); } });   // 처음 누르면 글씨만 바로, 또 누르면 끝까지
     after.addEventListener('scroll', function () { SCR = after.scrollTop; if (talk.classList.contains('on')) { talk.classList.remove('mv'); placeTalk(); } }, { passive: true });
     after.addEventListener('click', function (e) { if (e.target === after || e.target.classList.contains('e3-sp')) tap.click(); });   // 판 빈 곳(하늘) 누르면 그 별
     tap.addEventListener('click', function () { if (!saved || !after.classList.contains('on')) return; leave(rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(endId)); });
