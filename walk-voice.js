@@ -70,11 +70,13 @@
     return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0 };
   }
   function pick(list, w, i) { return list[Math.abs((w.h || 0) * 31 + w.min * 7 + w.salt + i) % list.length]; }
-  function linesOf(walk, role) {
+  // skip — 건너뛸 말 갈래(12/21 산책 끝: 그날 한 문장이 이미 한 이야기는 우리 개가 또 하지 않게). 다 건너뛰면 마지막 한 줄
+  function linesOf(walk, role, skip) {
     var w = factsOf(walk), t = null, a = null, i;
     var set = settings();
     var tk = '';
-    for (i = 0; i < TRANSLATE.length; i++) if (TRANSLATE[i].when(w)) { t = fill(pick(TRANSLATE[i].lines, w, i), set); tk = TRANSLATE[i].k; break; }
+    for (i = 0; i < TRANSLATE.length; i++) if ((!skip || skip.indexOf(TRANSLATE[i].k) < 0) && TRANSLATE[i].when(w)) { t = fill(pick(TRANSLATE[i].lines, w, i), set); tk = TRANSLATE[i].k; break; }
+    if (!t && skip) t = fill('오늘도 같이 걸어서 좋았어~!', set);
     for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
     // 12/14 가르시아 "산책 끝 한마디 창" — 첫 말이 응가 말이면 응가 자세, 실컷 킁킁이면 놀자 자세(몸 자세 판 — 없는 그림이면 예전 얼굴)
     var face = tk === 'poop' ? 'poop' : tk === 'lots' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';

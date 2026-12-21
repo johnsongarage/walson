@@ -1263,6 +1263,7 @@
       var neu = !!c.rule2 && d >= c.rule2;
       if (!isLive(w)) { if (!neu) return; perAfter[d] = (perAfter[d] || 0) + 1; if (perAfter[d] > (c.afterPerDay || 0)) return; }
       per[d] = (per[d] || 0) + 1; if (per[d] > (c.perDay || 2)) return;
+      if (neu && per[d] > 1 && c.bonus === false) return;   // 12/21 덤 상자 뺌 — rule2 날부터 하루 한 상자
       out.push({ key: walkKey(w), w: w, box: neu && per[d] > 1 ? 'bonus' : 'item' });
     });
     return out;
@@ -1287,6 +1288,7 @@
     return giftTokens().filter(function (t) {
       if (g.used.indexOf(t.key) >= 0) return false;
       if (t.box === 'item' && left) return true;
+      if (giftCfg().bonus === false) return false;   // 12/21 덤 상자 뺌 — 소품을 다 모으면 상자도 끝
       return !!giftCfg().rule2 && (t.w.date || '') >= giftCfg().rule2 && daysAgo(t.w.date) <= 3;
     }).map(function (t) { return t.key; });
   }

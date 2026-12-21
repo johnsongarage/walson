@@ -2,9 +2,9 @@
 // 전역 window.WalsonEnd3. walk-end.html이 방금 끝낸 산책으로 부른다(?flow=old면 예전 기록 판 → 선물 → 한마디 → 하늘).
 //   ① 다녀왔어요 · 칩 두 줄(어땠어요 · 응가) → [기록 남기기] · [자세히 적기](예전 기록 판 walk-edit.js 그대로)
 //   ② 그림이 내려가고 하늘이 저묾 · 적은 한 줄이 별로 뭉쳐 이 달 별자리에 박힘 → 카메라가 물러나 넓은 하늘(둘레 지난달·다음 달 별자리) →
-//      오늘 별만 한 번 더 반짝 'O월의 N번째 별' · 우리 개 한마디는 창 없이 별 아래 말풍선(walk-voice.js 말)
+//      오늘 별만 한 번 더 반짝 'O월의 N번째 별' · 우리 개가 별자리 위에 톡 올라와 말풍선(walk-voice.js 말, 12/21)
 //   ③ 넓은 하늘 아래 판: 요약 한 줄 · 오늘 전봇대에서 맡은 냄새(상징 얼굴 — 이름 없음, 누르지 않음) · 선물 상자는 아지트 문 앞에(상자는 아지트에서 엶) ·
-//      특별한 날만 짤 링크 · [자세히 적기] [닫기]. 하늘을 누르면 그 별(sky.html).
+//      (12/21 짤 줄 뺌 · 영화와 선물이 같이 오면 '새 소식 2개' 한 줄) · [자세히 적기] [닫기]. 하늘을 누르면 그 별(sky.html).
 // 이 휴대폰 기록만 읽고 쓰고, 어디로도 보내지 않는다(위치도 안 씀).
 (function () {
   'use strict';
@@ -38,14 +38,28 @@
     '.e3-pill.ball{max-width:14px;max-height:14px;padding:0;width:14px;height:14px;font-size:0;line-height:0;background:#fff6cf;border-color:#fff6cf;color:transparent;box-shadow:0 0 14px 6px rgba(255,236,170,.75)}' +
     '.e3-after{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .6s}' +
     '.e3-after.on{opacity:1;pointer-events:auto}' +
+    // 12/21 가르시아 "문장으로 완성된 텍스트가 차오르는 게 먼저": 한 문장만 먼저 보이고(sumonly) 나머지 줄·단추는 넓은 하늘 뒤에
+    '.e3-after.sumonly{opacity:1}.e3-after>*{transition:opacity .5s}.e3-after.sumonly:not(.on)>:not(.e3-sum){opacity:0}' +
+    '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}.e3.wide .e3-sum.typing.dayt{color:#2c2018;text-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9)}' +   // 낮 하늘 위에선 진한 글씨.e3-sum small{transition:opacity .5s}' +
+    // 12/21 소식 묶음 — 영화·선물 상자가 같이 생긴 날만 한 줄(누르면 두 줄로 펼침)
+    '.e3 .e3-news{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;border-radius:16px!important;border:1.5px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.08)!important;color:#eef0ff!important;box-shadow:none!important}' +
+    '.e3-news i.n2{position:relative;width:46px;height:34px;background:none}.e3-news i.n2 s{position:absolute;top:0;width:32px;height:32px;background:center/contain no-repeat}' +
+    '.e3-news i.n2 s:first-child{left:0;background-image:url(icons/soft/film/projector_on.webp?v=2)}.e3-news i.n2 s+s{left:15px;top:4px;background-image:url(icons/mungmaeul/box_0.webp)}' +
+    '.e3-news span small{display:block;font-size:13px;font-weight:700;color:#8f98c4}' +
+    '.e3-talk.mv{transition:top .4s,left .4s}' +
     '.e3-sum{font-size:17px;font-weight:900;text-align:center}.e3-sum small{display:block;margin-top:3px;font-size:14px;color:#8a735c;font-weight:700}' +
     '.e3-btns{display:flex;gap:8px}.e3-btns button{flex:1;min-height:50px;border:0;border-radius:15px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}' +
     '.e3-btns .sub{background:#ece2cf;color:#5a4632}.e3-btns .main{background:#f2b52f;color:#2c2018}' +
-    '.e3-voice{position:fixed;z-index:3021;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,calc(100vw - 32px));line-height:1.35;padding:7px 14px 7px 7px;border-radius:22px;background:rgba(255,250,240,.95);' +
-      'box-shadow:0 2px 10px rgba(10,14,40,.3);font-size:15px;font-weight:800;color:#3a2a1c;transform:translate(-50%,8px);opacity:0;transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}' +
-    '.e3-voice.on{opacity:1;transform:translate(-50%,0)}' +
-    '.e3-voice::before{content:"";position:absolute;left:var(--tx,50%);top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(255,250,240,.95)}' +
-    '.e3-vface{flex:none;width:34px;height:34px;border-radius:50%;background:#fff3d9 center 16%/150% no-repeat}' +
+    // 12/21 가르시아 "별자리를 보여 주고 강아지가 그림으로 올라와서 한마디 — 말풍선": 별자리 위 줄에 우리 개 몸 그림(톡 올라와 콩콩) + 옆 말풍선
+    '.e3-talk{position:fixed;z-index:3021;display:flex;align-items:flex-end;gap:10px;pointer-events:none}' +
+    '.e3-dogi{flex:none;display:block;width:auto;object-fit:contain;object-position:bottom;opacity:0;transform:translateY(24px) scale(.55);transform-origin:50% 100%;transition:opacity .3s,transform .5s cubic-bezier(.2,1.5,.4,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}' +
+    '.e3-talk.on .e3-dogi{opacity:1;transform:none}.e3-talk.hop .e3-dogi{animation:e3hop .9s ease-in-out}' +
+    '@keyframes e3hop{0%,100%{transform:none}20%{transform:translateY(-12px)}40%{transform:none}60%{transform:translateY(-7px)}80%{transform:none}}' +
+    '.e3-voice{position:relative;margin-bottom:max(6px,calc(var(--dh,80px)*.38));max-width:min(300px,calc(100vw - var(--dh,80px) - 46px));line-height:1.4;padding:9px 14px;border-radius:18px;background:rgba(255,250,240,.96);' +
+      'box-shadow:0 2px 10px rgba(10,14,40,.3);font-size:15px;font-weight:800;color:#3a2a1c;word-break:keep-all;opacity:0;transform:scale(.7);transform-origin:0 100%;transition:opacity .3s,transform .4s cubic-bezier(.2,1.4,.4,1)}' +
+    '.e3-voice.on{opacity:1;transform:none}' +
+    '.e3-voice::before{content:"";position:absolute;left:-7px;bottom:12px;border:7px solid transparent;border-left:0;border-right-color:rgba(255,250,240,.96)}' +
+    '@media (prefers-reduced-motion:reduce){.e3-dogi,.e3-voice{transition:none!important;animation:none!important}}' +
     '.e3-pole{margin:14px 0 0;padding:10px 12px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6}' +
     '.e3-pole .t{font-size:14px;font-weight:800;color:#8a735c;margin-bottom:8px;display:flex;justify-content:space-between}.e3-pole .t em{font-style:normal;font-weight:700;color:#b0977c}' +
     '.e3-fs{display:flex;gap:12px}' +
@@ -55,19 +69,18 @@
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
     '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
-    '.e3-meme{display:block;margin:-2px 0 10px;text-align:center;font-size:14px;font-weight:800;color:#2f3a6e;text-decoration:none}' +
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
     '.e3.wide .e3-sheet{background:linear-gradient(rgba(14,19,48,0) 0,rgba(14,19,48,.55) 60px,rgba(14,19,48,.88) 120px,#0e1330 160px)}' +
     '.e3.wide .e3-sum{color:#f4f0ff}.e3.wide .e3-sum small{color:#aab3dc}' +
     // 12/21 가르시아 "2번 진행" — 그날 한 문장(하늘 별 하나 화면의 그 문장)을 산책 끝에서 바로: 별이 박힌 뒤 판 맨 위 큰 글씨가 그날 일기
-    '.e3-sum.memo .e3-sumt{display:block;font-size:18px;line-height:1.5;word-break:keep-all}.e3-sum.memo small{margin-top:6px}' +
+    '.e3-sum.memo .e3-sumt{display:block;font-size:var(--sf,20px);line-height:1.5;word-break:keep-all;margin:var(--sm,6px) 0}.e3-sum.memo small{margin-top:6px}' +   // 12/21 --sf·--sm은 아래 줄 수에 따라 plan()이 줄임
     '.e3.wide .e3-pole,.e3.wide .e3-gift{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef0ff}' +
     '.e3.wide .e3-pole .t{color:#c3cae8}.e3.wide .e3-pole .t em,.e3.wide .e3-gift b{color:#8f98c4}' +
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12);color:#eef0ff}.e3.wide .e3-btns .main{background:#f6d77a;color:#2c2018}' +
-    '.e3.wide .e3-meme{color:#cfd6ff}.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +
+    '.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +
     '.e3-toast{position:fixed;z-index:3030;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:rgba(30,30,40,.86);color:#fff;font-size:15px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}' +
     '.e3-toast.on{opacity:1}' +
     // 화면 색 테마(모노 등)가 단추 모서리·테·그림자를 덮어써도 시안 모양 그대로
@@ -86,7 +99,8 @@
   var FACES = ['golden', 'shiba', 'chihuahua', 'bichon_cube', 'maltese_pinkear', 'poodle_pompom', 'beagle', 'jindo', 'corgi', 'frenchie'];
   var IW = 1125, IH = 2000;
   var BOX = { x: 250, y: 150, w: 600, h: 430 };   // 이 달 별자리 자리(그림 점 — 하늘 안, 지평선 위)
-  var NEAR = [[-760, 90, -.35, -1], [-620, -560, .5, 1], [560, -600, -.6, 1], [760, 60, .3, -1]];   // 둘레 달 — [dx, dy, 돌림, 뒤집기]: 지난달·두 달 전·석 달 전·다음 달
+  // 둘레 달 — [dx, dy]: 지난달·두 달 전·석 달 전. 12/21 가르시아 "실제로 9월 10월은 저렇지 않아" — 걸은 달만, 하늘 화면 모양 그대로(돌리기·뒤집기·다음 달 점선 뺌)
+  var NEAR = [[-760, 90], [-640, -600], [640, -600]];
 
   function $(c, root) { return (root || document).querySelector(c); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -101,11 +115,6 @@
   function todOf(w) {   // 걸은 시간대 — 거리 그림 셋(낮·저녁·밤)
     var t = w.logged !== 'after' && (w.startedAt || w.endedAt) ? new Date(w.startedAt || w.endedAt) : new Date(), h = t.getHours();
     return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night';
-  }
-  function edition(date) {   // 짤 특별판(walk-meme.js edition과 같은 날)
-    var d = new Date(date + 'T12:00:00'); if (isNaN(d)) return '';
-    var n = new Date(d); n.setDate(n.getDate() + 1);
-    return n.getMonth() !== d.getMonth() ? '이 달 인사평가 짤 보기 ›' : d.getDay() === 1 ? '주간 회의록 짤 보기 ›' : d.getDay() === 5 ? '불금 퇴근 보고 짤 보기 ›' : '';
   }
   function keepTipOk() {   // sky.html keepTip과 같은 조건 — 첫 산책 저장 뒤 한 번
     try {
@@ -131,16 +140,26 @@
       '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
       '<a class="e3-gift film" href="film.html" hidden><i></i><span></span><b>›</b></a>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
-      '<a class="e3-meme" href="#" hidden></a><div class="e3-keep" hidden></div>' +
+      '<div class="e3-keep" hidden></div>' +
       '<div class="e3-btns"><button type="button" class="sub e3-more2">자세히 적기</button><button type="button" class="main e3-close">닫기</button></div></div></div></div>' +
-      '<div class="e3-pill"></div><div class="e3-voice"><i class="e3-vface"></i><span></span></div><div class="e3-toast"></div>';
+      '<div class="e3-pill"></div><div class="e3-talk"><img class="e3-dogi" alt=""><div class="e3-voice"><span></span></div></div><div class="e3-toast"></div>';
     document.body.appendChild(root);
     var scene = $('.e3-scene', root), art = $('.e3-art', root), imgs = art.querySelectorAll('img'), dusk = $('.dusk', root), night = $('.night', root);
     var cv = $('.e3-sky', root), ctx = cv.getContext('2d'), tap = $('.e3-tap', root), sheet = $('.e3-sheet', root), input = $('.e3-input', root), after = $('.e3-after', root);
-    var pill = $('.e3-pill', root), voice = $('.e3-voice', root), toastEl = $('.e3-toast', root);
-    var T = [];
-    function later(ms, fn) { T.push(setTimeout(fn, reduce ? Math.min(ms, 80) : ms)); }
-    function tween(ms, fn, done) { if (reduce) ms = 40; var s = performance.now(); (function f(n) { var k = Math.min(1, (n - s) / ms); fn(k); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(s); }
+    var pill = $('.e3-pill', root), voice = $('.e3-voice', root), talk = $('.e3-talk', root), dogi = $('.e3-dogi', root), toastEl = $('.e3-toast', root);
+    var T = [], PEND = [], FAST = false, running = false;
+    // 12/21 화면을 누르면 끝까지 바로(FAST) — 남은 차례를 순서대로 당겨 돌리고, 움직이던 것은 다음 그림에서 끝
+    function later(ms, fn) {
+      var it = { fn: fn, due: performance.now() + ms };
+      it.id = setTimeout(function () { var i = PEND.indexOf(it); if (i >= 0) PEND.splice(i, 1); fn(); }, FAST ? 0 : reduce ? Math.min(ms, 80) : ms);
+      PEND.push(it); T.push(it.id);
+    }
+    function tween(ms, fn, done) { if (reduce) ms = 40; var s = performance.now(); (function f(n) { var k = FAST ? 1 : Math.min(1, (n - s) / ms); fn(k); if (k < 1) requestAnimationFrame(f); else if (done) done(); })(s); }
+    function skipAll() {
+      if (FAST || !running) return; FAST = true;
+      var list = PEND.slice().sort(function (a, b) { return a.due - b.due; }); PEND.length = 0;
+      list.forEach(function (it) { clearTimeout(it.id); it.fn(); });
+    }
     function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600); }
 
     // ① 머리 · 칩
@@ -212,7 +231,8 @@
       if (!memo) return false;
       box.classList.add('memo');
       $('.e3-sumt', root).textContent = memo;
-      $('.e3-sum small', root).textContent = summary(w) + ' · 걸은 날 ' + (M ? M.days : 0) + '일째';
+      $('.e3-sum small', root).textContent = '';   // 12/21 가르시아 "한 문장이면 됨 — 그 밑 글귀는 없애" (분·킁킁·응가는 한 문장에 · 걸은 날은 'O월의 N번째 별')
+      $('.e3-sum small', root).hidden = true;
       return true;
     }
     function summary(w) {
@@ -231,11 +251,11 @@
 
     // 화면 맞추기 · 별 판
     var W = 0, H = 0, sc = 1, ox = 0, SKY_H = 0, UP = 0, raised = true, DPR = Math.min(2, window.devicePixelRatio || 1);
-    var nightK = 0, todayK = 0, lineK = 0, landGlow = 0, zoomK = 0, labelK = 0, ZS = .5, TGY = 0, t0 = performance.now();
+    var nightK = 0, todayK = 0, lineK = 0, landGlow = 0, zoomK = 0, labelK = 0, ZS = .5, TGY = 0, TGX = 0, t0 = performance.now();
     function img2scr(x, y) { return [ox + x * sc, y * sc]; }
     function camPt(q) {
       if (!zoomK) return q;
-      var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2), s = 1 - zoomK + zoomK * ZS, Tg = [W / 2, TGY || H * .26];
+      var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2), s = 1 - zoomK + zoomK * ZS, Tg = [TGX || W / 2, TGY || H * .26];
       return [q[0] * s + zoomK * (Tg[0] - ZS * c[0]), q[1] * s + zoomK * (Tg[1] - ZS * c[1])];
     }
     function maskSet() {
@@ -276,12 +296,13 @@
       all.forEach(function (it, i) { if (it.walk && idOf(it.walk) === endId) { todayIdx.push(i); if (firstToday < 0) firstToday = i; } });
       nth = 0; M.walks.forEach(function (x, i) { if (idOf(x.walk) === endId) nth = i + 1; });
       // 둘레 달 — 지난 석 달(켜진 만큼)·다음 달(빈 점선)
-      shadows = NEAR.map(function (d, k) {
-        var y2 = k < 3 ? ymShift(ym, -(k + 1)) : ymShift(ym, 1), sp = S.shapePoints(dogId, y2), lit = 0;
-        if (k < 3) { try { lit = S.month(null, y2).lit; } catch (e) { lit = 0; } }
-        var co = Math.cos(d[2]), si = Math.sin(d[2]), f2 = fitShape(sp, 0, 0, fz.s);
-        var q = sp.map(function (pt) { var g = f2.f(pt.x, pt.y), x = g[0] * d[3], y = g[1]; return [cx + d[0] + x * co - y * si, cy + d[1] + x * si + y * co]; });
-        return { m: Number(y2.slice(5, 7)) + '월', next: k === 3, lit: lit, q: q, e: S.shapeEdges(dogId, y2), c: [cx + d[0], cy + d[1] + 240] };
+      shadows = [];
+      NEAR.forEach(function (d, k) {
+        var y2 = ymShift(ym, -(k + 1)), mm = null;
+        try { mm = S.month(null, y2); } catch (e) { mm = null; }
+        if (!mm || !mm.walks || !mm.walks.length) return;   // 안 걸은 달은 하늘에 없음
+        var sp = S.shapePoints(dogId, y2), f2 = fitShape(sp, cx + d[0], cy + d[1], fz.s);
+        shadows.push({ m: Number(y2.slice(5, 7)) + '월', next: false, lit: mm.lit || 0, q: sp.map(function (pt) { return f2.f(pt.x, pt.y); }), e: S.shapeEdges(dogId, y2), c: [cx + d[0], cy + d[1] + 240] });
       });
       var r = 7; BG = [];
       for (var i = 0; i < 170; i++) { r = (r * 9301 + 49297) % 233280; var a = r / 233280; r = (r * 9301 + 49297) % 233280; var b = r / 233280; r = (r * 9301 + 49297) % 233280; BG.push([-900 + a * 2900, -1100 + b * 2600, r / 233280]); }
@@ -383,22 +404,22 @@
     }
     setSkyNow();
     requestAnimationFrame(function () { fit(); setTimeout(function () { art.classList.remove('still'); }, 50); });
-    window.addEventListener('resize', function () { if (alive) fit(); });
+    window.addEventListener('resize', function () { if (!alive) return; fit(); if (zoomK) relayout(); });
 
-    // ② 하늘로 — 한 줄이 별로 뭉쳐 박힘 → 넓은 하늘
+    // ② 하늘로 — 12/21 가르시아 "윗쪽에 문장으로 한마디 → 아래로 내리고 → 별자리 → 그 위에 강아지가 한마디":
+    //   그날 한 문장이 화면 위쪽에서 한 글자씩 차오름 → 제자리(단추 위)로 내려앉음 → 하늘이 저물고 문장에서 빛 하나가 별자리로 날아가 박힘 →
+    //   넓은 하늘 · 별자리 위로 우리 개가 톡 올라와 한마디 → 소식 줄·단추. 화면을 누르면 끝까지 바로
     var saved = false, rs = null;
     function toSky() {
-      if (saved) return; saved = true;
-      var w = save() || fresh();
+      if (saved) return; saved = true; running = true;
+      var w = save() || fresh(), t0s = performance.now();
       try { if (o.doneKey) sessionStorage.setItem(o.doneKey, endId); } catch (e) { /* 그대로 */ }
       try { if (!localStorage.getItem('walson_keep_tip')) sessionStorage.setItem('walson_keep_tip_due', '1'); } catch (e) { /* 그대로 */ }
       rs = S && S.lastWalkStar ? S.lastWalkStar() : null;
-      build(); filmLine();
+      build(); filmLine(); newsLine();
       var got = rs && rs.got && firstToday >= 0;
       input.classList.add('gone');
-      var line = summary(w);
-      pill.textContent = line; pill.className = 'e3-pill'; pill.style.transition = 'none'; pill.style.left = '50%'; pill.style.top = (H - 146) + 'px'; pill.style.transform = 'translate(-50%,0)'; void pill.offsetWidth; pill.style.transition = '';
-      pill.style.opacity = 1;
+      root.classList.add('wide');   // 아래 판을 남색으로 — 문장이 저무는 하늘 위에서 차오름
       raised = false; art.style.setProperty('--up', '0px');   // 그림을 내리고 하늘을 당겨 보여 줌 — 그다음 저묾
       var D = reduce ? 0 : 1100;
       var toNight = function () { night.style.opacity = 1; root.classList.add('night-on'); tween(1900, function (k) { nightK = k; }); };
@@ -406,21 +427,39 @@
       else if (tod === 'dusk') later(D + 150, toNight);
       else later(D, function () { tween(1600, function (k) { nightK = k; }); });
       var skyDone = D + (tod === 'day' ? 2700 : tod === 'dusk' ? 1700 : 1300);
-      var sum = $('.e3-sum small', root);
-      $('.e3-sumt', root).textContent = line;
-      if (got && sumFill(w, true)) { /* 한 문장 + 숫자 한 줄 */ }
-      else if (got) sum.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
-      else sum.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '적은 산책 별은 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
-      if (!got) {   // 별 없는 산책 — 한 줄은 그 자리에서 스러지고 넓은 하늘로
-        later(skyDone - 300, function () { pill.style.opacity = 0; });
-        later(skyDone + 300, zoomOut);
-        return;
+      var line = summary(w), small = $('.e3-sum small', root), sumEl = $('.e3-sum', root), st = $('.e3-sumt', root);
+      st.textContent = line;
+      if (got && sumFill(w, true)) { /* 한 문장만 */ }
+      else if (got) small.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
+      else small.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '적은 산책 별은 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
+      // 마지막 자리(글씨 크기까지)를 먼저 잡고, 그 높이 그대로 위쪽에서 차오르게
+      plan();
+      var full = st.textContent, r0 = sumEl.getBoundingClientRect(), scTop = scene.getBoundingClientRect().top;
+      sumEl.style.minHeight = r0.height + 'px';
+      sumEl.style.transition = 'none'; sumEl.style.transform = 'translateY(' + Math.round(H * .17 - (r0.top - scTop)) + 'px)';
+      sumEl.classList.add('typing'); if (tod === 'day') sumEl.classList.add('dayt'); small.style.opacity = 0; st.textContent = '';
+      after.classList.add('sumonly');
+      var per = Math.min(55, 2200 / Math.max(1, full.length)), n = 0;
+      later(450, function type() {
+        if (FAST) n = full.length; else n += 1;
+        st.textContent = full.slice(0, n);
+        if (n < full.length) { T.push(setTimeout(type, per)); return; }
+        later(650, down);
+      });
+      function down() {
+        sumEl.classList.remove('dayt');   // 하늘이 저무는 동안 밝은 글씨로
+        sumEl.style.transition = 'transform .75s cubic-bezier(.45,0,.25,1),color 1.2s,text-shadow 1.2s'; sumEl.style.transform = '';
+        if (FAST) sumEl.style.transition = 'none';
+        later(780, function () {
+          sumEl.classList.remove('typing'); small.style.opacity = '';
+          later(Math.max(0, skyDone - (performance.now() - t0s)), got ? fly : zoomOut);
+        });
       }
-      later(skyDone - 500, function () { pill.classList.add('ball'); });
-      later(skyDone + 200, function () {
-        var r = pill.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, sl = scene.getBoundingClientRect().left, tp = scr(pos(firstToday)); tp = [tp[0] + sl, tp[1]];
+      function fly() {   // 문장에서 빛 하나가 떨어져 나와 오늘 별 자리로
+        var r = st.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + 4, sl = scene.getBoundingClientRect().left, tp = scr(pos(firstToday)); tp = [tp[0] + sl, tp[1]];
         var cx = x0 + (tp[0] - x0) * .2 + 60, cy = y0 - (y0 - tp[1]) * .55;
-        pill.style.transition = 'opacity .3s';
+        pill.textContent = ''; pill.className = 'e3-pill ball'; pill.style.transition = 'none'; pill.style.left = x0 + 'px'; pill.style.top = y0 + 'px'; pill.style.transform = 'translate(-50%,-50%)';
+        void pill.offsetWidth; pill.style.transition = 'opacity .3s'; pill.style.opacity = 1;
         tween(1300, function (k) {
           var e = ease(k), u = 1 - e, x = u * u * x0 + 2 * u * e * cx + e * e * tp[0], y = u * u * y0 + 2 * u * e * cy + e * e * tp[1];
           pill.style.left = x + 'px'; pill.style.top = y + 'px'; pill.style.transform = 'translate(-50%,-50%) scale(' + (1 - .55 * e) + ')';
@@ -431,55 +470,105 @@
           try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
           later(900, zoomOut);
         });
-      });
+      }
     }
     function zoomOut() {
       root.classList.add('wide');
       if (nightK < 1) { night.style.opacity = 1; tween(900, function (k) { nightK = Math.max(nightK, k); }); }
       Array.prototype.forEach.call(imgs, function (im) { im.classList.add('zoomed'); im.style.transform = 'translateY(' + Math.round(H * .62) + 'px)'; im.style.filter = 'brightness(.45)'; });
-      TGY = packY();
+      plan();
       tween(1700, function (k) { zoomK = ease(k); maskSet(); }, function () {
         if (firstToday >= 0 && todayK) { landGlow = 1; tween(1400, function (k) { landGlow = 1 - k; }); tween(600, function (k) { labelK = k; }); }
         later(400, showVoice);
-        later(1100, function () { after.classList.add('on'); });
+        later(1700, function () { after.classList.add('on'); running = false; });
       });
     }
 
     // 우리 개 한마디 — walk-voice.js 말(통역 한 줄), 창 없이 오늘 별 아래 말풍선
     // 12/21 가르시아 "데이터 배치·글자 배치 정렬 — 빈 공간을 비워 놨더라도 보여 줄 것만으로 다시": 넓은 하늘에서 별자리를 화면 위 26%에 고정해 두면
     // 키 큰 휴대폰은 말풍선과 아래 판 사이가 비었다 — 별자리 → 말풍선 → 아래 판이 한 줄로 붙게 별자리 자리를 내림(위로는 안 올림 — 위는 하늘·둘레 달)
-    function packY() {
-      var base = H * .26, txt = prepVoice(), vh = txt ? voice.offsetHeight : 0;
-      var cy = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2)[1], mx = -1e9;
-      for (var i = 0; i < all.length; i++) { var q = pos(i); mx = Math.max(mx, img2scr(q.x != null ? q.x : q[0], q.y != null ? q.y : q[1])[1]); }
-      if (mx < -1e8) return base;
-      var aTop = after.getBoundingClientRect().top - scene.getBoundingClientRect().top;
-      var want = aTop - 14 - (vh ? vh + 26 : 18) - ZS * (mx - cy);
-      return Math.max(base, want);
+    // 12/21 가르시아 "별자리 윗공간 하늘이 너무 많이 차지 · 그 밑에 한 문장, 밑에 생긴 줄에 따라 간격 조절":
+    // 위에서부터 [우리 개 + 말풍선] → 별자리 → 아래 판(한 문장 · 선물·영화·짤 줄 · 단추). 남는 높이는 별자리가 먼저 쓰고,
+    // 모자라면 별자리 → 한 문장 위아래 간격 → 글씨(20→17px) 순서로 줄임. 남으면 우리 개를 키우고 묶음을 가운데보다 살짝 위에
+    function plan() {
+      var txt = prepVoice(), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      function add(q) { var z = img2scr(q.x != null ? q.x : q[0], q.y != null ? q.y : q[1]); x0 = Math.min(x0, z[0]); x1 = Math.max(x1, z[0]); y0 = Math.min(y0, z[1]); y1 = Math.max(y1, z[1]); }
+      P.forEach(add); for (var i = 0; i < all.length; i++) add(pos(i));
+      add([BOX.x + BOX.w / 2, BOX.y - 60]);   // 위 'O월' 글자
+      if (x1 < x0) { x0 = 0; x1 = W; y0 = 0; y1 = H * .4; }
+      var ew = Math.max(40, x1 - x0) + 70, eh = Math.max(40, y1 - y0) + 24;   // 옆 'N번째 별' 글자 자리 · 별빛 여유
+      var top = 20, sc0 = scene.getBoundingClientRect().top, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo');
+      var steps = memo ? [[20, 6], [20, 2], [19, 2], [18, 0], [17, 0]] : [[20, 6]], si = 0, dh = 78, vh = 0, zone = 0;
+      function measure() {
+        if (memo) { sumEl.style.setProperty('--sf', steps[si][0] + 'px'); sumEl.style.setProperty('--sm', steps[si][1] + 'px'); }
+        talk.style.setProperty('--dh', dh + 'px'); vh = txt ? Math.max(dh, voice.offsetHeight + 8) : 0;
+        var aTop = after.getBoundingClientRect().top - sc0;
+        zone = aTop - 14 - top - (vh ? vh + 8 : 0);
+        ZS = Math.min((W - 24) / ew, zone / eh, 1.25);
+        return aTop;
+      }
+      var aTop = measure();
+      while (ZS * eh < Math.min(200, H * .26) && si < steps.length - 1) { si++; aTop = measure(); }
+      var left = zone - ZS * eh;
+      if (txt && left > 0) { dh = Math.min(118, dh + left * .45); aTop = measure(); left = Math.max(0, zone - ZS * eh); }
+      var gTop = top + Math.max(0, left) * .4, cTop = gTop + (vh ? vh + 8 : 0) + 12;
+      var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2);
+      TGY = cTop - ZS * (y0 - c[1]);
+      TGX = W / 2 - ZS * ((x0 + x1) / 2 - c[0]);
+      talkTop = gTop; talkH = vh;
     }
+    var talkTop = 0, talkH = 0;
     var voiceTxt = null;
     function prepVoice() {
       if (voiceTxt !== null) return voiceTxt;
-      var V = window.WalsonVoice, w = fresh(), txt = '';
-      try { var v = V && V.lines ? V.lines(w, '') : null; txt = v ? (v.say || v.ack || '') : ''; } catch (e) { txt = ''; }
+      var V = window.WalsonVoice, w = fresh(), txt = '', memo = $('.e3-sum', root).classList.contains('memo') ? $('.e3-sumt', root).textContent : '';
+      // 12/21 한 문장이 이미 한 이야기(냄새·응가·비·눈·밤·아침·저녁)는 우리 개가 또 하지 않게 — 그 말은 건너뜀
+      var skip = [];
+      if (/냄새|킁킁/.test(memo)) skip.push('lots', 'rain', 'evening', 'day', 'any');
+      if (/응가|볼일/.test(memo)) skip.push('poop');
+      if (/비 |빗/.test(memo)) skip.push('rain');
+      if (/눈길|눈 |눈이|눈을/.test(memo)) skip.push('snow');
+      if (/밤/.test(memo)) skip.push('night');
+      if (/아침/.test(memo)) skip.push('morning');
+      if (/저녁/.test(memo)) skip.push('evening');
+      try { var v = V && V.lines ? V.lines(w, '', skip) : null; txt = v ? (v.say || v.ack || '') : ''; } catch (e) { txt = ''; }
       if (!txt) { voiceTxt = ''; return ''; }
+      txt = txt.replace(/ (\S{1,4})$/, '\u00a0$1');   // 끝 짧은 말('멍!')이 혼자 줄을 넘지 않게
       var src = '';
       try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.png && (!Array.isArray(w.dogs) || !w.dogs.length || w.dogs.indexOf('main') >= 0)) src = a.png; } catch (e) { /* 견종 그림 */ }
       if (!src && window.WalsonAzit) try { src = WalsonAzit.dogSrc(WalsonAzit.myDog(WalsonAzit.loadState())); } catch (e) { src = ''; }
-      $('.e3-vface', root).style.backgroundImage = src ? 'url("' + src + '")' : '';
+      if (src) dogi.src = src; else dogi.hidden = true;
       $('span', voice).textContent = txt;
       voiceTxt = txt; return txt;
     }
     function showVoice() {
       if (!prepVoice()) return;
-      var sl = scene.getBoundingClientRect().left, tq = firstToday >= 0 ? scr(pos(firstToday)) : camPt(img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h));
-      var bot = tq[1];   // 별자리 맨 아래 밑으로 — 별자리·옆 달 이름을 덮지 않게(아래 판 위까지)
-      for (var i = 0; i < Math.min(P.length, all.length); i++) bot = Math.max(bot, scr(pos(i))[1]);
-      var vh = voice.offsetHeight, maxTop = after.getBoundingClientRect().top - vh - 14, top = Math.min(bot + 26, maxTop);
-      var hw = voice.offsetWidth / 2 + 10, cx = Math.max(hw, Math.min(innerWidth - hw, W / 2 + sl));
-      voice.style.left = cx + 'px'; voice.style.top = Math.max(tq[1] + 16, top) + 'px';
-      voice.style.setProperty('--tx', Math.max(22, Math.min(voice.offsetWidth - 22, tq[0] + sl - (cx - voice.offsetWidth / 2))) + 'px');
-      voice.classList.add('on');
+      var sl = scene.getBoundingClientRect().left, st = scene.getBoundingClientRect().top;
+      var dh = parseFloat(talk.style.getPropertyValue('--dh')) || 78;
+      dogi.style.height = dh + 'px'; dogi.style.width = dh + 'px';
+      voice.style.width = ''; voice.style.height = ''; $('span', voice).textContent = voiceTxt;
+      voice.style.width = voice.offsetWidth + 'px'; voice.style.height = voice.offsetHeight + 'px';   // 한 글자씩 나와도 풍선 크기 그대로
+      placeTalk();
+      talk.classList.add('on');   // 톡 올라옴
+      later(520, function () { talk.classList.add('hop'); });   // 콩콩
+      var sp = $('span', voice), full = voiceTxt, n = 0;
+      sp.textContent = '';
+      later(380, function () {
+        voice.classList.add('on');
+        if (reduce) { sp.textContent = full; return; }
+        (function type() { if (!alive) return; n = FAST ? full.length : n + 1; sp.textContent = full.slice(0, n); if (n < full.length) setTimeout(type, 38); })();
+      });
+    }
+    function placeTalk() {
+      var sl = scene.getBoundingClientRect().left, st = scene.getBoundingClientRect().top, tw = talk.offsetWidth;
+      talk.style.left = (sl + Math.max(10, (W - tw) / 2)) + 'px';
+      talk.style.top = (st + talkTop + Math.max(0, talkH - talk.offsetHeight)) + 'px';
+    }
+    // 아래 판 높이가 바뀌면(소식 펼침·창 크기) 별자리·우리 개 자리를 다시 — 스르르
+    function relayout() {
+      var a = [ZS, TGX, TGY]; plan(); var b = [ZS, TGX, TGY];
+      tween(420, function (k) { var e = ease(k); ZS = a[0] + (b[0] - a[0]) * e; TGX = a[1] + (b[1] - a[1]) * e; TGY = a[2] + (b[2] - a[2]) * e; });
+      if (talk.classList.contains('on')) { talk.classList.add('mv'); placeTalk(); }
     }
 
     // ③ 전봇대 얼굴(상징 — 이 산책 번호로 고른 견종, 우리 개 견종은 뺌) · 선물 · 짤 · 지키기
@@ -505,10 +594,19 @@
       $('span', fm).textContent = jm.length <= 1 ? '별빛 프로젝터가 왔어요 · 지금 틀어 보기' : Number(rs.month.ym.slice(5, 7)) + '월 산책 영화가 생겼어요 · 지금 보기';
       fm.hidden = false;
     }
-    var memeT = edition(walk0.date || '');
-    if (memeT && window.WalsonMeme) {
-      var mm = $('.e3-meme', root); mm.textContent = memeT; mm.hidden = false;
-      mm.addEventListener('click', function (e) { e.preventDefault(); WalsonMeme.show(fresh(), function () {}); var wm = document.querySelector('.wm'); if (wm) wm.style.zIndex = 3050; });
+    // 12/21 가르시아 "주간 회의록 짤은 빼자" — 산책 끝 판에서 특별판 짤 줄(주간 회의록·불금·인사평가)을 뺌. 짤은 walk-meme.js 그대로
+    // 12/21 가르시아 "영화가 생겼고 선물이 문 앞에 와 있다를 묶을 수 있을까 — 누르면 두 가지 소식": 둘 다 있는 날만 '새 소식 2개' 한 줄, 누르면 두 줄로
+    function newsLine() {
+      var fm = $('.e3-gift.film', root), gb = $('.e3-gift:not(.film)', root);
+      if (fm.hidden || gb.hidden || $('.e3-news', root)) return;
+      var nb = el('button', 'e3-gift e3-news'); nb.type = 'button';
+      nb.innerHTML = '<i class="n2"><s></s><s></s></i><span>새 소식 2개<small>' + (/예고편/.test(fm.textContent) ? '영화 예고편' : '산책 영화') + ' · 선물 상자</small></span><b>›</b>';
+      fm.parentNode.insertBefore(nb, fm); fm.hidden = gb.hidden = true;
+      nb.addEventListener('click', function (e) {
+        e.stopPropagation(); nb.remove(); fm.hidden = gb.hidden = false;
+        fm.style.opacity = gb.style.opacity = 0; void fm.offsetWidth; fm.style.transition = gb.style.transition = 'opacity .4s'; fm.style.opacity = gb.style.opacity = '';
+        relayout();
+      });
     }
     var kk = keepTipOk();
     if (kk !== null) {
@@ -524,6 +622,7 @@
     $('.e3-more2', root).addEventListener('click', function () { detail(function (kind) { if (kind === 'deleted') leave('index.html'); else if (!sumFill(fresh(), !!(rs && rs.got))) $('.e3-sumt', root).textContent = summary(fresh()); }); });
     function leave(url) { alive = false; T.forEach(clearTimeout); location.replace(url); }
     $('.e3-close', root).addEventListener('click', function () { leave('index.html'); });
+    root.addEventListener('click', function (e) { if (running && saved && !e.target.closest('a,button')) skipAll(); });
     tap.addEventListener('click', function () { if (!saved || !after.classList.contains('on')) return; leave(rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(endId)); });
     return { root: root };
   }
