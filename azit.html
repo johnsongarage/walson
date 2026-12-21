@@ -3094,6 +3094,17 @@
   }
   // 창(지금 시각대로 낮·밤)
   function isNight() { var hr = new Date().getHours(); return hr >= 19 || hr < 6; }
+  // 12/21 가르시아 "아지트에서 산책으로 바로 가고 있어 — 화면 전환이 어색": [산책] 탭 [산책 나가기]처럼 산책 시작 연출(go.html goIntro —
+  //   지금 시간·날씨 풍경 위 우리 개 '가자!' → 폴짝 → 선 세계)을 이어 받게 같은 표시(walson_go_intro)를 남기고 넘어감. 아지트 → 산책 화면 길은 이것만 씀.
+  function goWalk() {
+    try {
+      var mode = wxNow() || (isNight() ? 'night' : new Date().getHours() >= 17 ? 'sunset' : 'day'), n = VIEW_BG[mode];
+      if ((mode === 'rain' || mode === 'snow') && isNight()) n = mode === 'rain' ? 'night_rain' : 'night_snow';
+      var dog = usingPhoto() ? state.photoDog.png : AZ.dogSrc(state.dog);
+      sessionStorage.setItem('walson_go_intro', JSON.stringify({ bg: n, v: 3, dog: dog || '', rain: mode === 'rain' ? 1 : 0, at: Date.now() }));
+    } catch (e) { /* 연출 없이 */ }
+    location.href = 'go.html';
+  }
 
   // ── 도트 강아지(받은 그림의 점 그대로 — 시안 B안 '원본') ──
   // 원래 점 격자로 되돌린 그림(icons/dot-dogs/px, 점 하나 = 한 픽셀)을 지금 화면 픽셀(Z)에 맞춰 가장 가까운 점으로 키운다.
@@ -12134,6 +12145,7 @@
     run();
     function run() {
     var card = $('firstcard'), named = !!(profile && profile.name);
+    $('fc-out').addEventListener('click', function (e) { e.preventDefault(); goWalk(); });   // 12/21 산책 시작 연출 이어 받기
     var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['믹스', '', 1], ['그 밖·잘 몰라요', '']];   // 12/08 믹스 — 도트는 기본, 프로필 견종엔 '믹스'(first-star.html과 같게)
     var pick = null, artCand = null;
     card.hidden = false;
@@ -12628,7 +12640,7 @@
       var now = el2('button', 'main', '첫 산책 나가기'), later = el2('button', '', '다음 산책 때');
       now.type = later.type = 'button';
       row.appendChild(now); row.appendChild(later); c.appendChild(row); var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
-      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } location.href = 'go.html'; });   // 뒤로 오면 그냥 아지트
+      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
       later.addEventListener('click', function () {
         track('end', 'later'); setS('done'); bg.remove();
         cleanup();
