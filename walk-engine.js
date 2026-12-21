@@ -546,7 +546,7 @@
       // 예전엔 저장이 실패해도 알림만 띄우고 끝 화면(지난 산책)으로 갔다 — 이제 산책을 남겨 두고 끝내지 않는다
       if (!commitWalks(walks)) { saveFailed(opts); return; }
       if (window.WalsonTrack && !isDemo()) WalsonTrack.send('walk_complete', { mode: 'time', min_bucket: WalsonTrack.minBucket(mins), eligible: 0 });
-      (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 12/04 밤 별가루 → 빛이 떠오르며 하늘로(end-fx.js)
+      (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 짧게 남색으로 가라앉아 넘어감(end-fx.js — 12/21 하늘로 오르는 건 기록 뒤 한 번만)
       return;
     }
     var progressBefore = window.RewardRules.computeProgress(loadWalks());
@@ -574,7 +574,7 @@
       if (newStamps) WalsonTrack.send('stamp_new', { count: newStamps });
     }
     // 끝 화면 하나로(2단계) — 보상(새 발도장·카드 성장·다음 미션)은 끝 화면에서 보여 준다
-    (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 12/04 밤 별가루 → 빛이 떠오르며 하늘로(end-fx.js)
+    (window.WalsonEndFx ? WalsonEndFx.go('walk-end.html') : location.replace('walk-end.html'));   // 짧게 남색으로 가라앉아 넘어감(end-fx.js — 12/21 하늘로 오르는 건 기록 뒤 한 번만)
   }
   // 시연 모드를 바꿀 때(화면이 먼저 묻고 부른다) — 지금 산책은 저장하지 않고 멈춘다.
   // 버린 산책을 다음에 열 때 이어 하지 않게 — 먼저 산책을 멈춰야 화면이 넘어가는 순간(pagehide) 다시 저장되지 않는다
