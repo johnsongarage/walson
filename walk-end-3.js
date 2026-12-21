@@ -79,7 +79,8 @@
 
   var MOOD = [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']];
   var POO = [['0', '안 했어요'], ['1', '치웠어요'], ['left', '못 치웠어요']];
-  var FACES = ['bichon', 'schnauzer', 'chihuahua_long', 'chihuahua', 'poodle', 'maltese', 'shiba', 'corgi', 'beagle', 'golden', 'frenchie', 'dachs', 'pom', 'spitz', 'jindo', 'yorkie', 'shihtzu', 'cocker', 'bedlington', 'minpin'];
+  // 12/20 가르시아 "전봇대 쪽지 얼굴을 주민들로 맞춰줘" — 왈왈마을 주민 열 마리(walk-lines.js VILLAGE와 같게)
+  var FACES = ['golden', 'shiba', 'chihuahua', 'bichon_cube', 'maltese_pinkear', 'poodle_pompom', 'beagle', 'jindo', 'corgi', 'frenchie'];
   var IW = 1125, IH = 2000;
   var BOX = { x: 250, y: 150, w: 600, h: 430 };   // 이 달 별자리 자리(그림 점 — 하늘 안, 지평선 위)
   var NEAR = [[-760, 90, -.35, -1], [-620, -560, .5, 1], [560, -600, -.6, 1], [760, 60, .3, -1]];   // 둘레 달 — [dx, dy, 돌림, 뒤집기]: 지난달·두 달 전·석 달 전·다음 달
