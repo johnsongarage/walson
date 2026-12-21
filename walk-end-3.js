@@ -9,9 +9,10 @@
 (function () {
   'use strict';
   if (window.WalsonEnd3) return;
-  var CSS = '.e3{position:fixed;inset:0;z-index:3000;background:#1b2140;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2c2018;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
+  var CSS = '.e3{position:fixed;inset:0;z-index:3000;background:#f6efe2;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2c2018;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
     '.e3 *{box-sizing:border-box}' +
-    '.e3-scene{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,calc(100vh*.5625));transform:translateX(-50%);overflow:hidden;background:linear-gradient(#0b1030,#1b2140 70%)}' +
+    '.e3-scene{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,calc(100vh*.5625));transform:translateX(-50%);overflow:hidden;background:#f6efe2}' +
+    '.e3.wide,.e3.wide .e3-scene{background:linear-gradient(#0b1030,#1b2140 70%)}' +   // 12/21 기록 적는 동안은 오트밀, 하늘로 갈 때만 남색(그림이 늦게 떠도 남색이 안 비침)
     '.e3-art{position:absolute;inset:0;transform:translateY(var(--up,0px));transition:transform 1.15s cubic-bezier(.45,0,.25,1);will-change:transform}' +
     '.e3-art.still{transition:none}' +
     '.e3-art img{position:absolute;top:0;height:100%;pointer-events:none;-webkit-user-drag:none}' +
@@ -45,10 +46,10 @@
     '.e3-after.sumonly:not(.on)>:not(.e3-sum){opacity:0}' +
     '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}.e3.wide .e3-sum.typing.dayt{color:#2c2018;text-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9)}' +   // 낮 하늘 위에선 진한 글씨.e3-sum small{transition:opacity .5s}' +
     // 12/21 소식 묶음 — 영화·선물 상자가 같이 생긴 날만 한 줄(누르면 두 줄로 펼침)
-    '.e3 .e3-news{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;border-radius:16px!important;border:1.5px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.08)!important;color:#eef0ff!important;box-shadow:none!important}' +
+    '.e3 .e3-news{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;border-radius:16px!important;border:1.5px solid #e9c25a!important;background:#f6d77a!important;color:#2c2018!important;box-shadow:none!important}' +
     '.e3-news i.n2{position:relative;width:46px;height:34px;background:none}.e3-news i.n2 s{position:absolute;top:0;width:32px;height:32px;background:center/contain no-repeat}' +
     '.e3-news i.n2 s:first-child{left:0;background-image:url(icons/soft/film/projector_on.webp?v=2)}.e3-news i.n2 s+s{left:15px;top:4px;background-image:url(icons/mungmaeul/box_0.webp)}' +
-    '.e3-news span small{display:block;font-size:13px;font-weight:700;color:#8f98c4}' +
+    '.e3-news span small{display:block;font-size:13px;font-weight:700;color:#7a5a1c}.e3 .e3-news b{color:#7a5a1c}' +
     '.e3-talk.mv{transition:top .4s,left .4s}' +
     '.e3-sum{font-size:17px;font-weight:900;text-align:center}.e3-sum small{display:block;margin-top:3px;font-size:14px;color:#8a735c;font-weight:700}' +
     '.e3-btns{display:flex;gap:8px}.e3-btns button{flex:1;min-height:50px;border:0;border-radius:15px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}' +
@@ -81,6 +82,7 @@
     '.e3-sum.memo .e3-sumt{display:block;font-size:var(--sf,20px);line-height:1.5;word-break:keep-all;margin:var(--sm,6px) 0}.e3-sum.memo small{margin-top:6px}' +   // 12/21 --sf·--sm은 아래 줄 수에 따라 plan()이 줄임
     '.e3.wide .e3-pole,.e3.wide .e3-gift{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef0ff}' +
     '.e3.wide .e3-pole .t{color:#c3cae8}.e3.wide .e3-pole .t em,.e3.wide .e3-gift b{color:#8f98c4}' +
+    '.e3.wide .e3-gift.film{background:#f6d77a;border-color:#e9c25a;color:#2c2018}.e3.wide .e3-gift.film b{color:#7a5a1c}' +   // 12/21 가르시아 "영화 알림은 노란 걸로"
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12);color:#eef0ff}.e3.wide .e3-btns .main{background:#f6d77a;color:#2c2018}' +
     '.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +

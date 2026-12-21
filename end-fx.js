@@ -4,14 +4,16 @@
 //   ① 거리 그림 위 기록 → ② 적은 한 줄이 별로 뭉쳐 하늘에 박힘이라, 별로 오르는 건 ②에서 한 번만. 여기선 숫자만 스러지고 남색으로 가라앉아 넘어감(약 0.45초).
 // 쓰는 곳: walk-engine.js(길 기록 산책)·go.html(시간만 재기). WalsonEndFx.go('walk-end.html')
 (function () {
-  var NAVY = '#0f1030';   // walk-end.html 첫 바탕과 같은 색(이어 보이게)
+  // 12/21 가르시아 "산책 끝나면 오트밀 그대로 — 왜 남색이 끼어드냐": 남색으로 가라앉지 않고 이 화면 바탕색 그대로 덮고 넘어감(walk-end.html 첫 바탕도 오트밀)
+  var NAVY = '#f6efe2';
+  function bgOf() { var c = document.body ? getComputedStyle(document.body).backgroundColor : ''; return c && !/rgba\(.*,\s*0\)|transparent/.test(c) ? c : NAVY; }
   function go(url) {
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !document.body) { location.replace(url); return; }
     var src = document.getElementById('clock');
     if (src) { src.style.transition = 'opacity .25s'; src.style.opacity = 0; if (src.parentNode) Array.prototype.forEach.call(src.parentNode.querySelectorAll('small'), function (n) { n.style.transition = 'opacity .25s'; n.style.opacity = 0; }); }
     var cv = document.createElement('div');
-    cv.style.cssText = 'position:fixed;inset:0;z-index:99999;background:' + NAVY + ';opacity:0;transition:opacity .4s ease-in;pointer-events:auto;touch-action:none';
+    cv.style.cssText = 'position:fixed;inset:0;z-index:99999;background:' + bgOf() + ';opacity:0;transition:opacity .4s ease-in;pointer-events:auto;touch-action:none';
     document.body.appendChild(cv);
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 진동 없는 기기 */ }
     var done = false;
