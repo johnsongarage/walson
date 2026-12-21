@@ -117,8 +117,22 @@
   function buildScenes() {
     return Promise.all(PLAN.scenes.map(function (sc) {
       var meta = { d: sc.d, m: sc.m, line: sc.line };
-      return F.photo(sc.photo).then(function (im) { if (im) { meta.im = im; return meta; } return drawScene(sc).then(function (c) { meta.im = c; return meta; }); });
+      return F.photo(sc.photo).then(function (im) { if (im) { meta.im = fitPhoto(im); meta.bk = blurBack(meta.im); return meta; } return drawScene(sc).then(function (c) { meta.im = c; return meta; }); });
     }));
+  }
+  // 12/21 가르시아 "사이즈가 큰 사진은 줄여서 · 가로 사진도 다 안 보여" — 큰 사진은 화면 칸(1280×854)에 맞게 미리 줄여 둠(그릴 때·짤 녹화 때 가벼움)
+  function fitPhoto(im) {
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 1600 / Math.max(iw, ih));
+    if (k >= 1) return im;
+    var c = document.createElement('canvas'); c.width = Math.round(iw * k); c.height = Math.round(ih * k);
+    var cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, c.width, c.height); return c;
+  }
+  // 사진이 화면을 다 못 채우는 칸 — 같은 사진을 흐리고 어둡게 깐 바탕(한 번만 만들어 둠)
+  function blurBack(im) {
+    var c = document.createElement('canvas'); c.width = 320; c.height = 214; var cg = c.getContext('2d');
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.max(c.width / iw, c.height / ih) * 1.15;
+    cg.filter = 'blur(10px) brightness(.55) saturate(1.1)'; cg.drawImage(im, (c.width - iw * s) / 2, (c.height - ih * s) / 2, iw * s, ih * s); cg.filter = 'none';
+    return c;
   }
   function drawScene(sc) {
     var srcs = [img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dogSrc(DOG, sc.pose))];
@@ -163,7 +177,21 @@
   var RES = 2, scr = document.createElement('canvas'); scr.width = SCR.w * RES; scr.height = SCR.h * RES; var sg = scr.getContext('2d');
   function kenBurns(f, i, u) {
     var im = f.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cw = scr.width, ch = scr.height;
-    var base = Math.max(cw / iw, ch / ih), zoom = REDUCE ? 1.04 : (i % 2 ? 1.16 - 0.12 * u : 1.04 + 0.12 * u), sc = base * zoom;
+    if (f.bk) {   // 올린 사진
+      sg.drawImage(f.bk, 0, 0, cw, ch);
+      // 12/21 가르시아 "가로 사진이어도 얼굴이 잘릴 수 있다 — 카메라가 위→아래·왼쪽→오른쪽 중 어디로 갈지 정해야" → "비율 기준으로 바꾸기":
+      //   잘리는 쪽은 가로·세로가 아니라 화면(3:2)과 비율로 정해짐 — 화면보다 좁은 사진(휴대폰 가로 4:3·정사각형·세로)은 위아래가 넘쳐 위 → 아래,
+      //   넓은 사진(16:9·파노라마)은 양옆이 넘쳐 왼쪽 → 오른쪽으로 사진 전체를 한 번 훑음. 넘치는 쪽은 화면의 1.3배까지만(더 길쭉하면 줄이고 남는 칸은 흐린 바탕).
+      //   처음은 잠깐 멈추고, 다음 장면이 겹쳐 들기 전에 끝에 닿아 머묾. 화면과 거의 같은 비율이면 꽉 채워 살짝만 당김. 동작 줄이기면 통째로 한 장
+      var r = (iw / ih) / (cw / ch);
+      if (REDUCE) { var cs = Math.min(cw / iw, ch / ih) * 0.98; sg.drawImage(im, (cw - iw * cs) / 2, (ch - ih * cs) / 2, iw * cs, ih * cs); return; }
+      if (Math.abs(r - 1) < 0.08) { var zs = Math.max(cw / iw, ch / ih) * (i % 2 ? 1.04 - 0.04 * u : 1 + 0.04 * u); sg.drawImage(im, (cw - iw * zs) / 2, (ch - ih * zs) / 2, iw * zs, ih * zs); return; }
+      var ue = (T.per - T.fade) / (T.per + T.fade) - 0.06, p = ease((u - 0.04) / (ue - 0.04)), ps, ww, hh;
+      if (r < 1) { ps = Math.min(cw / iw, ch * 1.3 / ih); ww = iw * ps; hh = ih * ps; sg.drawImage(im, (cw - ww) / 2, -(hh - ch) * p, ww, hh); }   // 위 → 아래
+      else { ps = Math.min(ch / ih, cw * 1.3 / iw); ww = iw * ps; hh = ih * ps; sg.drawImage(im, -(ww - cw) * p, (ch - hh) / 2, ww, hh); }   // 왼쪽 → 오른쪽
+      return;
+    }
+    var base = Math.max(cw / iw, ch / ih), zoom = REDUCE ? 1.04 : (i % 2 ? 1.16 - 0.12 * u : 1.04 + 0.12 * u), sc = base * zoom;   // 사진 없는 날 그림(3:2 그대로)
     var dx = REDUCE ? 0 : (i % 3 - 1) * 0.05 * cw * (u - 0.5), dy = REDUCE ? 0 : (i % 2 ? -1 : 1) * 0.03 * ch * (u - 0.5);
     sg.drawImage(im, (cw - iw * sc) / 2 + dx, (ch - ih * sc) / 2 + dy, iw * sc, ih * sc);
   }
