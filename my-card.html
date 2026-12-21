@@ -614,9 +614,9 @@
     </div>
 
     <!-- 털 색(12/18 가르시아 "믹스 정보를 처음에 입력했는데 워킹패스에서 수정하는 게 없어 — 색상 정보"): 견종이 '믹스'일 때만 보임.
-         첫 별 화면 [믹스]와 같은 여섯 색(azit-room.js MIX_FUR) — 저장하면 크기·털 색으로 닮은 견종(mixDog)을 다시 골라 카드·아지트 그림이 바뀜 -->
+         12/21 "믹스만 풍선으로" — 첫 별 화면 [믹스]와 같은 풍선 색 여섯(azit-room.js BALLOON_COLORS), 저장하면 mixDog = balloon_<색> -->
     <div class="field" id="fur-field" hidden>
-      <label id="fur-label">털 색</label>
+      <label id="fur-label">풍선 색</label>
       <div class="fur-row" id="f-fur" role="radiogroup" aria-labelledby="fur-label"></div>
     </div>
 
@@ -849,7 +849,7 @@
     if (dogId === 'main') { try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.png) return a.png; } catch (e) { /* 견종 그림으로 */ } }
     var b = String(profile.breed || '');
     for (var i = 0; i < DEX.length; i++) if (DEX[i][0].test(b)) return 'icons/soft/dex/' + DEX[i][1] + '.webp';
-    if (/^[a-z_]+$/.test(profile.mixDog || '')) return 'icons/soft/dex/' + profile.mixDog + '.webp';   // 12/15 믹스 — 첫 별 화면에서 크기·털 색으로 고른 닮은 견종
+    if (/^balloon(_[a-z]+)?$/.test(profile.mixDog || '')) return 'icons/soft/dex/' + profile.mixDog + '.webp';   // 풍선 색(12/21 믹스도 풍선 — 예전 닮은 견종 mixDog는 흰 풍선)
     return 'icons/soft/dex/balloon.webp';   // 12/15 견종을 모르면 풍선 강아지(아지트와 같게)
   }
   window.__krArt = { src: artSource(), name: profile.name || '' };   // 12/20 우리 개 키링(관리자만)이 같은 그림을 씀
@@ -1615,7 +1615,7 @@
     });
     if (hasCard) render();   // 카드 칸 폭이 바뀌었으니 다시
     // 곁의 소품 = 최근 받은 선물(아지트 선물 상자에서 고른 것, 최근 셋) — 아지트 소품 목록(azit-room.js)은 무대가 뜬 뒤 받음
-    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=109';
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=110';
     sc.onload = function () {
       var AZ = window.WalsonAzit; if (!AZ || !AZ.giftState) return;
       var got = (AZ.giftState().got || []).slice().reverse(), out = [];
@@ -1645,16 +1645,16 @@
   // 믹스 털 색(12/18) — 대표 강아지만(아지트·워킹패스 그림이 mixDog를 읽는 건 대표). 색 목록·닮은 견종 표는 azit-room.js 한 곳(필요할 때 받음)
   var furField = document.getElementById('fur-field'), furRow = document.getElementById('f-fur'), curFur = '';
   function needAZ(cb) {
-    if (window.WalsonAzit && WalsonAzit.MIX_FUR) { cb(WalsonAzit); return; }
-    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=109'; sc.onload = function () { if (window.WalsonAzit) cb(WalsonAzit); }; document.head.appendChild(sc);
+    if (window.WalsonAzit && WalsonAzit.BALLOON_COLORS) { cb(WalsonAzit); return; }
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=110'; sc.onload = function () { if (window.WalsonAzit) cb(WalsonAzit); }; document.head.appendChild(sc);
   }
   function paintFur() {
     var on = cur === 'main' && /믹스/.test(fBreed.value);
     furField.hidden = !on; if (!on) return;
     needAZ(function (AZ) {
-      if (furRow.children.length !== (AZ.MIX_FUR || []).length) {
+      if (furRow.children.length !== (AZ.BALLOON_COLORS || []).length) {
         furRow.innerHTML = '';
-        AZ.MIX_FUR.forEach(function (f) {
+        AZ.BALLOON_COLORS.forEach(function (f) {
           var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.f = f[0];
           b.style.setProperty('--c', f[2]); b.setAttribute('aria-label', f[1]); b.title = f[1];
           b.addEventListener('click', function () { curFur = f[0]; paintFur(); });
@@ -1752,7 +1752,7 @@
   function draftOf(o) {
     o = o || {};
     var fr = o.photoFrame, okFr = !!(o.photo && o.photoOrig && fr && fr.sig === sigOf(o.photo));
-    return { name: o.name || '', size: o.size || 'medium', signal: o.signal || '', tag: o.tag || '', breed: o.breed || '', fur: o.fur || '',
+    return { name: o.name || '', size: o.size || 'medium', signal: o.signal || '', tag: o.tag || '', breed: o.breed || '', fur: /^balloon(_[a-z]+)?$/.test(o.mixDog || '') ? o.mixDog : '',
       sexv: (o.sex === 'female' || o.sex === 'male') ? o.sex + (o.neutered ? '-n' : '') : '',
       photo: o.photo || null, photoOrig: okFr ? o.photoOrig : null, photoFrame: okFr ? fr : null };
   }
@@ -1941,11 +1941,8 @@
     if (t.sex && sx[1] === 'n') t.neutered = true; else delete t.neutered;
     var breed = (d.breed || '').replace(/\s+/g, ' ').trim().slice(0, 30);   // 긴 견종은 워킹패스에서 단어 단위로 줄을 나눈다
     if (breed) t.breed = breed; else delete t.breed;
-    // 믹스 털 색(대표만) — 크기·털 색으로 닮은 견종을 다시 고름(첫 별 화면 [믹스]와 같은 표 azit-room.js mixDog)
-    if (main && d.fur && /믹스/.test(breed)) {
-      t.fur = d.fur;
-      if (window.WalsonAzit && WalsonAzit.mixDog) { var md = WalsonAzit.mixDog(t.size, d.fur); if (md) t.mixDog = md; }
-    }
+    // 믹스 풍선 색(대표만, 12/21) — mixDog = balloon_<색>(첫 별 화면 [믹스]와 같음)
+    if (main && d.fur && /믹스/.test(breed) && /^balloon(_[a-z]+)?$/.test(d.fur)) { t.mixDog = d.fur; delete t.fur; }
   }
   function saveProfileNow() {
     formRead();

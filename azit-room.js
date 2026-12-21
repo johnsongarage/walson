@@ -735,7 +735,9 @@
     small:  { white: 'maltese', cream: 'maltipoo', tan: 'pom', brown: 'poodle', gray: 'schnauzer', black: 'minpin' },
     medium: { white: 'spitz', cream: 'jindo', tan: 'shiba', brown: 'beagle', gray: 'schnauzer', black: 'bordercollie' },
     large:  { white: 'jindo', cream: 'golden', tan: 'golden', brown: 'sheltie', gray: 'husky', black: 'bordercollie' } };
-  function mixDog(size, fur) { var t = MIX[size] || MIX.medium; return t[fur] || null; }
+  // 12/21 가르시아 "믹스만 풍선으로" — 믹스는 닮은 견종 대신 풍선 강아지(색은 balloon_<색>). MIX 표는 예전 프로필 읽기용으로만 남김
+  function mixDog(size, col) { return /^balloon(_[a-z]+)?$/.test(col || '') ? col : 'balloon'; }
+  function mixBalloon(id) { return /^balloon(_[a-z]+)?$/.test(id || '') ? id : 'balloon'; }   // 예전 믹스 프로필(닮은 견종 mixDog)도 풍선으로
   function dogFromBreed(breed) {
     var b = String(breed || '');
     for (var i = 0; i < BREED_RULES.length; i++) if (BREED_RULES[i][0].test(b)) return BREED_RULES[i][1];
@@ -1099,7 +1101,7 @@
     var p = WalsonStore.profile() || {};
     var b = dogFromBreed(p.breed);
     if (b) return b;
-    if (p.mixDog && byId(DOGS, p.mixDog)) return p.mixDog;   // 12/15 믹스 — 크기·털 색으로 고른 닮은 견종
+    if (p.mixDog || /믹스/.test(p.breed || '')) return mixBalloon(p.mixDog);   // 12/15 믹스 → 12/21 믹스는 풍선 강아지(예전에 고른 닮은 견종도 풍선으로)
     if (color) return guessDog(p.size, color);
     if (st && st.dog) return st.dog;
     return p.size ? guessDog(p.size, null) : 'balloon';   // 12/15 견종도 크기도 모르면 풍선 강아지(예전 포메)
