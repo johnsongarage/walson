@@ -60,6 +60,8 @@
     // 넓은 하늘 아래 판 — 남색 유리
     '.e3.wide .e3-sheet{background:linear-gradient(rgba(14,19,48,0) 0,rgba(14,19,48,.55) 60px,rgba(14,19,48,.88) 120px,#0e1330 160px)}' +
     '.e3.wide .e3-sum{color:#f4f0ff}.e3.wide .e3-sum small{color:#aab3dc}' +
+    // 12/21 가르시아 "2번 진행" — 그날 한 문장(하늘 별 하나 화면의 그 문장)을 산책 끝에서 바로: 별이 박힌 뒤 판 맨 위 큰 글씨가 그날 일기
+    '.e3-sum.memo .e3-sumt{display:block;font-size:18px;line-height:1.5;word-break:keep-all}.e3-sum.memo small{margin-top:6px}' +
     '.e3.wide .e3-pole,.e3.wide .e3-gift{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef0ff}' +
     '.e3.wide .e3-pole .t{color:#c3cae8}.e3.wide .e3-pole .t em,.e3.wide .e3-gift b{color:#8f98c4}' +
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
@@ -194,6 +196,23 @@
       return t;
     }
     function fresh() { var w = null; (WalsonStore.walks() || []).forEach(function (x) { if (idOf(x) === endId) w = x; }); return w || walk0; }
+    // 그날 한 문장 — sky.html sayOf와 같은 재료(star-memory.js sentence · 별 기억 카드에서 고친 문장이 있으면 그것)
+    function memoOf(w) {
+      var Mm = window.WalsonMemory; if (!Mm || !Mm.sentence || !M || !w) return '';
+      try {
+        var my = Mm.mine ? Mm.mine(w) : null; if (my && my.edit) return my.edit;
+        var days = {}; (M.walks || []).forEach(function (x) { if (x.date <= w.date) days[x.date] = 1; });
+        return Mm.sentence(w, { nth: Object.keys(days).length, monthStars: (M.walks || []).map(function (x) { return x.walk; }), name: (window.WalsonStars && WalsonStars.starName ? WalsonStars.starName() : '우리 개 별자리') }).text || '';
+      } catch (e) { return ''; }
+    }
+    function sumFill(w, got) {   // 별이 뜬 산책: 위 = 그날 한 문장, 아래 = 숫자 한 줄 / 아니면 예전처럼 숫자 한 줄
+      var memo = got ? memoOf(w) : '', box = $('.e3-sum', root);
+      if (!memo) return false;
+      box.classList.add('memo');
+      $('.e3-sumt', root).textContent = memo;
+      $('.e3-sum small', root).textContent = summary(w) + ' · 걸은 날 ' + (M ? M.days : 0) + '일째';
+      return true;
+    }
     function summary(w) {
       var m = moodOf(w), pp = pooOf(w), bits = [(w.durationMin || 0) + '분'];
       if (m) bits.push(MOOD.filter(function (x) { return x[0] === m; })[0][1]);
@@ -377,7 +396,8 @@
       var skyDone = D + (tod === 'day' ? 2700 : tod === 'dusk' ? 1700 : 1300);
       var sum = $('.e3-sum small', root);
       $('.e3-sumt', root).textContent = line;
-      if (got) sum.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
+      if (got && sumFill(w, true)) { /* 한 문장 + 숫자 한 줄 */ }
+      else if (got) sum.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
       else sum.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '적은 산책 별은 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
       if (!got) {   // 별 없는 산책 — 한 줄은 그 자리에서 스러지고 넓은 하늘로
         later(skyDone - 300, function () { pill.style.opacity = 0; });
@@ -456,7 +476,7 @@
     // 단추
     $('.e3-save', root).addEventListener('click', function (e) { e.stopPropagation(); toSky(); });
     $('.e3-more', root).addEventListener('click', function () { if (!save()) return; detail(function (kind) { if (kind === 'deleted') { leave('index.html'); return; } toSky(); }); });
-    $('.e3-more2', root).addEventListener('click', function () { detail(function (kind) { if (kind === 'deleted') leave('index.html'); else $('.e3-sumt', root).textContent = summary(fresh()); }); });
+    $('.e3-more2', root).addEventListener('click', function () { detail(function (kind) { if (kind === 'deleted') leave('index.html'); else if (!sumFill(fresh(), !!(rs && rs.got))) $('.e3-sumt', root).textContent = summary(fresh()); }); });
     function leave(url) { alive = false; T.forEach(clearTimeout); location.replace(url); }
     $('.e3-close', root).addEventListener('click', function () { leave('index.html'); });
     tap.addEventListener('click', function () { if (!saved || !after.classList.contains('on')) return; leave(rs && rs.got ? 'sky.html?new=1' : 'sky.html?w=' + encodeURIComponent(endId)); });
