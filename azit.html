@@ -2117,12 +2117,14 @@
   //   조각 방 조각(벽·바닥·창·문)을 아직 받는 중이면(kitPend) 다 올 때까지 기다린다 — 처음 6초까지만(못 받는 그림이 있어도 방은 그림)
   //   예전 방 그림용(벽·바닥 자리 지도·창밖·커튼 덧그림)은 조각 방 바탕에 안 쓰니 room=false — 방 바탕은 그대로 두고 소품 층만 다시
   var assetT = 0, kitPend = 0, assetT0 = Date.now(), assetRoom = false;
+  var roomAssetAt = 0;   // 12/21 — 방 바탕에 쓰는 그림이 마지막으로 도착한 때
   function assetDirty(room) {
-    if (room !== false) assetRoom = true;
+    if (room !== false) { assetRoom = true; roomAssetAt = performance.now(); }
     clearTimeout(assetT);
     assetT = setTimeout(function () {
       if (kitPend > 0 && Date.now() - assetT0 < 6000) { assetDirty(false); return; }
-      if (assetRoom) roomCache = {};
+      // 12/21 휴대폰 모델하우스 렉 — 그림이 다 온 뒤 이미 새로 만든 방 바탕이면 지우지 않음(예전엔 늦게 도는 이 정리가 방금 만든 바탕을 또 지워 휴대폰 1초를 한 번 더)
+      if (assetRoom && !(roomCache.c && roomCache.at > roomAssetAt)) roomCache = {};
       assetRoom = false; staticDirty = true; if (typeof kick === 'function') kick();
     }, 150);
   }
@@ -2957,7 +2959,7 @@
     var wup = L && L.wall ? wallRgb(L.wall.up) : L && L.theme && L.theme !== 'jelly' && ROOM[L.theme] ? hexRgb(ROOM[L.theme].paper) : null;   // 벽 앞 끝 단면도 벽 색으로
     cap(Bj, -1, wup || KITJ.wallL.end); cap(Bi, 1, wup ? wup.map(function (v) { return v * 0.97; }) : KITJ.wallR.end);
     g.lineWidth = lw * 0.73; seg(up(A), A);
-    roomCache = { key: key, c: c };
+    roomCache = { key: key, c: c, at: performance.now() };
     return c;
   }
   // 창·문 자리를 다른 그리기에 알려 줌 — 창 칸(WIN_BOX: 누르면 하늘, 가랜드 자리)·문(DOOR_U: 벽 소품은 문틀 위로, 발자국·드나드는 자리)
@@ -3071,7 +3073,7 @@
       if (cpat) cn = curtainPattern(cn, cpat, cw / CUR_BOX[2], cx, cy);
       c.getContext('2d').drawImage(cn, cx, cy);
     }
-    roomCache = { key: key, c: c };
+    roomCache = { key: key, c: c, at: performance.now() };
     return c;
   }
   // 친구 발자국 — 흰 발자국 그림을 그 친구 털색으로
@@ -5093,6 +5095,9 @@
   function render() {
     var o = cur;
     if (!o) return;
+    // 12/21 휴대폰 모델하우스 렉 — 집을 옮기면 그 집 창·문 조각을 받는 동안(kitPend) 가림판이 덮고 있는데도 방 바탕을 만들고(휴대폰 1초),
+    //   조각이 다 오면 또 만들었다 → 가림판이 덮은 동안 조각을 받는 중이면 그리지 않고 기다림(가림판은 늦어도 4초에 걷힘 — roomEnter)
+    if (kitPend > 0 && veilUp()) return;
     plateName = String(o.name || '').trim().slice(0, 8);   // 사장님 책상 이름표 — 그 방 강아지 이름
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (PRESS) { if (PRESS.st) staticDirty = true; if (!pressK()) PRESS = null; }   // 고른 소품 톡 — 바탕 판 소품이면 그동안만 바탕을 다시(끝난 틀도 한 번 더)
@@ -10863,10 +10868,12 @@
     picWant = {};
     var ids = (cur && cur.items) || [];
     ids.forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it) { picWant[it.spr] = 1; picWant[it.spr + '_L'] = 1; } });
-    try { staticDirty = true; render(); } catch (e) { /* 찾은 것만 */ }
+    // 12/21 가르시아 "휴대폰에서 모델하우스 보러 갈 때 렉" — 예전엔 여기서 방을 한 번 통째로 그려 보며(render) 쓸 그림 이름을 모았는데,
+    //   그 한 번에 소품 원본 줄이기·방 바탕이 몰려 휴대폰에서 1초 넘게 멈췄다 → 놓인 소품 이름만 모으고, 그 밖의 그림은 pic()이 그릴 때 받음
     var w = Object.keys(picWant); picWant = null;
     return { pics: w.filter(function (n) { return picKnown[n] && !pics[n]; }), hd: w.concat(w.map(function (n) { return n + '_M'; })).filter(function (n) { return hdKnown[n] && !hdPics[n]; }), n: ids.length };
   }
+  function veilUp() { var v = $('roomveil'); return !!v && !v.hidden && !v.classList.contains('off'); }
   function roomEnter(cb) {
     if (!picsDone) { picsReady.then(function () { setTimeout(cb, BLOOM ? 600 : 0); }); return; }   // 처음 열 때는 처음 가림판·피어나기가 맡음
     if (BLOOM) { blRoom((cur && cur.items || []).length); BL_GATE0 = Date.now(); blUser = false; }
