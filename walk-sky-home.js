@@ -246,7 +246,7 @@
   //   이 세션 처음 열 때는 짧게(약 1초), 탭을 오갈 땐 그대로. 그 뒤엔 나무·화단이 바람에 살랑, 가로등·길 끝 빛이 은은하게.
   //   움직임은 transform·opacity만, 누르기를 막지 않음(층은 pointer-events 없음). 동작 줄이기면 연출·흔들림 없이 서 있는 그림만.
   //   기본으로 켜짐(?lay=0 끔), ?intro=1 이면 늘 처음처럼, ?intro=0 이면 연출 없이.
-  var LAY_V = 5, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
+  var LAY_V = 6, LAY = null, layBack = null, layFront = null, layName = '', layState = 'off', sceneKind = null;
   // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
   var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
@@ -374,7 +374,7 @@
     [layBack, layFront].forEach(function (el) { el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.width = dw + 'px'; el.style.height = dh + 'px'; });
   }
   // 층 2판(12/15 — 층별로 받은 그림, _dev/walk-scene-layers2.py): 하늘 → 구름 → 길(소실점에서 앞으로 펼쳐짐) → 먼 도시 세로 조각 → 양옆 건물 조각(가운데부터)
-  //   → 먼 공원 나무·길가 덤불(mid) → 나무·가로등·벤치 톡 → 앞 화단 → 가로등·길 끝 빛. 시간대마다 같은 자리, 그림만(구름 층은 낮만 — 다른 시간은 하늘에 그대로).
+  //   → 먼 공원 나무·길가 덤불(mid) → 나무·전봇대·벤치 톡 → 앞 화단 → 가로등·길 끝 빛. 시간대마다 같은 자리, 그림만(구름 층은 낮만 — 다른 시간은 하늘에 그대로).
   function layEl(cls, box, k, src) {   // 상자 안에 그 층 그림을 같은 자리로
     var el = document.createElement('div'), mv = document.createElement('i'), im = layImg(src, LAY.box[k], box);
     el.className = cls; pct(el, box, LAY.W, LAY.H); im.setAttribute('data-k', k);
@@ -425,6 +425,12 @@
       o.mv.style.setProperty('--t', tt.toFixed(2) + 's'); sway.appendChild(o.el);
     });
     layFront.appendChild(sway);
+    // 전봇대(12/21 가르시아 "산책 탭 가로등도 전봇대로" — _dev/walk-scene-pole-lay.py) — 나무 앞, 흔들리지 않게 나무 칸 밖에. 그 자리 건물이 선 뒤 나무와 같이 톡
+    if (D.pole) {
+      var po = layEl('cr', D.pole, 'pole', laySrc('pole', n)), pt = (1.25 + D.crowns.length * .16) * k;
+      bs.forEach(function (s, i) { if (s[2] > D.pole[0] && s[0] < D.pole[2]) pt = Math.max(pt, stripT[i] + .1); });
+      lastT = Math.max(lastT, pt + .9); po.mv.style.setProperty('--t', pt.toFixed(2) + 's'); layFront.appendChild(po.el);
+    }
     var lastTree = lastT;
     // 앞 화단 — 땅에서 쑥
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) {
@@ -464,7 +470,7 @@
         sway.appendChild(lt); layProps.push({ id: 'lights', el: lt, fresh: fr });
       }
     }
-    // 빛 — 가로등 머리, 길 끝
+    // 빛 — 전봇대 작은 가로등 머리, 길 끝
     [['lamp', D.lamp[0], D.lamp[1], 150], ['road', D.road[0], D.road[1], 520]].forEach(function (g) {
       var el = document.createElement('div'); el.className = 'gl ' + g[0];
       pct(el, [g[1] - g[3] / 2, g[2] - g[3] / 2, g[1] + g[3] / 2, g[2] + g[3] / 2], W, D.H);

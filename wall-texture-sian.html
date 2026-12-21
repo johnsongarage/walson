@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 — 벽 재질 그림 타일</title>
+<style>
+  /* 12/21 가르시아 "내 벽지는 에셋이 아니어서 저런 질감이 안 사는 것 같아 — 벽돌도 템바보드도" → "그림 타일 시안 페이지".
+     지금 벽 무늬는 코드로 그린 회색 줄 몇 개(azit.html patTile)를 곱하기로만 얹어서 납작하다. 재질을 그림 한 장(반복 타일)으로 받아
+     ① 색 고르는 재질: 밝기 그림 → 그늘(곱하기) + 빛(밝게 얹기) 두 겹으로 나눠 고른 벽 색 위에 ② 원색 재질: 그림 그대로.
+     벽 기울기(2:1)는 앱이 밀어 준다 — 그림은 정면으로 받는다. 이 화면은 아무것도 저장·전송하지 않는다(올린 그림도 이 화면 안에서만). 앱은 그대로. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', -apple-system, sans-serif; background: #f6efe4; color: #3a2c22; font-size: 16px; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 18px 14px 80px; }
+  h1 { font-size: 21px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 900; margin: 30px 0 8px; }
+  p, li { color: #6a5644; }
+  b { color: #3a2c22; }
+  .refs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .refs figure { margin: 0; }
+  .refs img { width: 100%; display: block; border-radius: 12px; }
+  .refs figcaption { font-size: 13px; color: #7a6552; text-align: center; margin-top: 4px; }
+  .stage { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #e9dfd0; }
+  .stage canvas { width: 100%; display: block; }
+  .tag { position: absolute; left: 8px; top: 8px; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.8); padding: 2px 9px; border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .row .lb { font-size: 14px; font-weight: 800; color: #7a6552; min-width: 52px; }
+  .row button { font: inherit; font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 11px; border: 1.5px solid #d8c8b2; background: #fffaf2; color: #3a2c22; cursor: pointer; }
+  .row button.on { background: #f2b52f; border-color: #f2b52f; }
+  .row button.sw { width: 34px; height: 34px; padding: 0; }
+  .row button.sw.on { outline: 3px solid #f2b52f; outline-offset: 1px; }
+  .row input[type=range] { flex: 1; min-width: 140px; }
+  .up { display: none; background: #fffaf2; border: 1.5px dashed #d8c8b2; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .up.on { display: block; }
+  .up input[type=file] { font: inherit; font-size: 14px; }
+  .note { font-size: 14px; color: #7a6552; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid #e3d6c3; padding: 6px 4px; text-align: left; vertical-align: top; }
+  th { color: #7a6552; font-weight: 800; }
+  .cards { display: grid; gap: 10px; }
+  .card { background: #fffaf2; border: 1px solid #e3d6c3; border-radius: 14px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; font-weight: 900; }
+  .card .sub { font-size: 14px; color: #7a6552; }
+  .card .k { display: inline-block; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .k.c { background: #e6eef7; color: #3a5a80; } .k.o { background: #f7e6dc; color: #8a4a2a; } .k.p { background: #e9f2e1; color: #4a6a30; }
+  .card details summary { cursor: pointer; font-size: 14px; color: #b07a10; font-weight: 800; margin-top: 6px; }
+  pre { white-space: pre-wrap; word-break: keep-all; font: 13px/1.6 'Pretendard', sans-serif; background: #f3ebdf; padding: 10px; border-radius: 10px; margin: 8px 0 6px; }
+  .cp { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 0; background: #f2b52f; color: #2c2018; cursor: pointer; }
+  ol li, ul li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>벽 재질 그림 타일 — 시안</h1>
+  <p>지금 벽돌·템바보드는 코드로 그린 줄 몇 개라 납작해요. 재질을 그림 한 장으로 받아 벽에 반복해서 깔면 어떻게 달라지는지 봐요.</p>
+
+  <h2>참고 사진</h2>
+  <div class="refs">
+    <figure><img src="sian-ref/texture/cafe_brick.webp" alt="흰 벽돌 카페"><figcaption>흰 벽돌 · 회벽 · 넓은 마루</figcaption></figure>
+    <figure><img src="sian-ref/texture/cafe_bar.webp" alt="카페 바"><figcaption>크림 회벽 · 테라조 바닥</figcaption></figure>
+    <figure><img src="sian-ref/texture/listening.webp" alt="음악실"><figcaption>원목 템바보드</figcaption></figure>
+  </div>
+
+  <h2>방 벽에 깔아 보기</h2>
+  <div class="stage"><canvas id="cv" width="1320" height="900"></canvas><span class="tag" id="tag"></span></div>
+  <div class="row" id="mats"><span class="lb">재질</span></div>
+  <div class="row" id="sws"><span class="lb">벽 색</span></div>
+  <div class="row" id="zm"><span class="lb">보기</span><button data-z="1" class="on">방 전체</button><button data-z="2.4">확대</button></div>
+  <div class="up" id="up">
+    <div class="row" style="margin-top:0"><input type="file" id="file" accept="image/*"><span class="note" id="fname">받은 타일 그림을 골라요(이 화면 안에서만 써요)</span></div>
+    <div class="row"><span class="lb">쓰는 법</span><button data-um="color" class="on">색 고르기(밝기만)</button><button data-um="orig">원색 그대로</button></div>
+    <div class="row"><span class="lb">크기</span><input type="range" id="size" min="40" max="400" value="115"><span class="note" id="sizev"></span></div>
+  </div>
+  <p class="note">강아지는 앱과 같은 크기(앉은 키 44점), 벽 높이·폭도 앱의 기본 방(5×5칸)과 같아요. '지금' 두 칸은 앱 코드를 그대로 옮겼어요. '그림 타일 예시'는 받기 전 이 화면이 흉내 낸 임시 그림이에요.</p>
+
+  <h2>그림 타일을 쓰는 두 가지 방법</h2>
+  <ol>
+    <li><b>색 고르는 재질</b> — 거의 흰 한 가지 색으로 받아요. 앱이 밝기를 둘로 나눠 <b>그늘(곱하기)</b>과 <b>빛(밝게 얹기)</b>으로 고른 벽 색 위에 얹어요. 지금 벽 색 고르기가 그대로 살아요. (지금은 그늘만 있어서 하이라이트가 없어요.)</li>
+    <li><b>원색 재질</b> — 흰 벽돌·붉은 벽돌·원목처럼 색 자체가 재질인 것. 그림 그대로 깔고, 이 재질을 고르면 벽 색 고르기는 끄거나 아주 옅게만.</li>
+  </ol>
+  <p>공통: <b>정면</b>으로 받아요(기울기는 앱이 2:1로 밀어요) · <b>이음새 없는 반복 타일</b> · <b>빛은 고르게</b>(한쪽이 밝거나 가장자리가 어두우면 반복할 때 얼룩이 생겨요) · 줄 수를 정해서 받아야 크기를 맞추기 쉬워요.</p>
+
+  <h2>크기 기준</h2>
+  <table>
+    <tr><th>재질</th><th>지금(코드)</th><th>제안</th><th>받을 그림 한 장</th></tr>
+    <tr><td>벽돌</td><td>한 줄 약 2.9점 — 강아지 키에 15줄(너무 잘아요)</td><td>한 줄 약 6.3점 — 강아지 키에 7줄</td><td>8줄 = 강아지 키의 약 1.15배</td></tr>
+    <tr><td>템바보드</td><td>홈 하나 약 3.1점</td><td>막대 하나 약 4점(조금 굵게)</td><td>막대 24개 = 강아지 키의 약 2.2배 폭</td></tr>
+    <tr><td>넓은 나무 판</td><td>판 하나 약 14점</td><td>판 하나 약 16점</td><td>판 6장 = 강아지 키의 약 2.2배 폭</td></tr>
+    <tr><td>회벽</td><td>없음</td><td>흙손 자국·실금</td><td>강아지 키의 약 2.5배 정사각형</td></tr>
+  </table>
+
+  <h2>받을 그림 프롬프트</h2>
+  <p class="note">사진 세 장을 같이 올리고 프롬프트를 붙여 넣어요. 벽에 거는 두 개(맨 아래)는 소품처럼 흰 바탕으로 받아요.</p>
+  <div class="cards" id="cards"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  // ── 방 크기(앱 기본 방과 같게 — azit.html KIT: 한 칸 19점·5칸, 벽 높이 3.3칸 × 19√5, 앉은 강아지 44점, 2:1) ──
+  var S0 = 2.6, CELL = 19, N = 5, WALLH = 3.3 * CELL * Math.sqrt(5), DOG = 44, HS = 4.5;   // S = 화면 픽셀 / 방 점 · HS = 앱 무늬 칸 픽셀 / 방 점
+  var ZOOM = 1, S = S0, CX, CY, main = g;   // 확대(2.4배)는 큰 판에 그려서 모서리·강아지 둘레만 잘라 보여 줌
+  function P(i, j) { return { x: CX + (i - j) * 2 * S, y: CY + (i + j) * S }; }   // 바닥 점(i 오른쪽 벽 따라, j 왼쪽 벽 따라)
+
+  // ── 재질 칸 ──
+  var tiles = {};
+  function cnv(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  // 지금 앱 코드 그대로(azit.html patTile brick·flute) — 흰 바탕에 회색, 곱하기
+  function nowBrick() { var c = cnv(48, 26), q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 48, 26); q.fillStyle = 'rgb(196,196,196)'; q.fillRect(0, 0, 48, 2); q.fillRect(0, 13, 48, 2); q.fillRect(0, 2, 2, 11); q.fillRect(24, 15, 2, 11); q.fillStyle = 'rgb(236,236,236)'; q.fillRect(2, 2, 46, 2); q.fillRect(0, 15, 48, 2); return c; }
+  function nowFlute() { var c = cnv(14, 40), q = c.getContext('2d'); for (var x = 0; x < 14; x++) { var v = x === 0 ? 120 : x === 1 ? 190 : Math.round(255 - 26 * Math.pow(Math.abs((x - 7.5) / 6.5), 1.6)); q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; q.fillRect(x, 0, 1, 40); } return c; }
+  // 그림 타일 예시(받기 전 임시) — 벽돌마다 밝기 흔들림·윗모서리 빛·아랫모서리 그늘·잔 얼룩 / 둥근 막대 음영 + 빛 줄. 밝기 그림(가운데 = 바탕 밝기 200)
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function exBrick() {
+    var R = 8, B = 4, rh = 64, bw = 128, c = cnv(B * bw, R * rh), q = c.getContext('2d'); seed = 11;
+    q.fillStyle = 'rgb(150,146,142)'; q.fillRect(0, 0, c.width, c.height);   // 줄눈
+    for (var r = 0; r < R; r++) for (var b = -1; b < B; b++) {
+      var x = b * bw + (r % 2 ? bw / 2 : 0) + 4, y = r * rh + 4, w = bw - 8, h = rh - 8, v = 196 + Math.round((rnd() - 0.5) * 22);
+      [0, c.width].forEach(function (ox) {   // 끝에서 잘린 벽돌은 반대쪽에서 이어지게
+        var X = x + ox - (ox ? c.width : 0); if (ox && X + w <= c.width) return;
+        q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; roundRect(q, X, y, w, h, 7); q.fill();
+        q.fillStyle = 'rgba(255,255,255,.55)'; q.fillRect(X + 6, y + 3, w - 12, 4);          // 윗모서리 빛
+        q.fillStyle = 'rgba(0,0,0,.13)'; q.fillRect(X + 4, y + h - 7, w - 8, 5);             // 아랫모서리 그늘
+        for (var s = 0; s < 14; s++) { q.fillStyle = 'rgba(0,0,0,' + (0.04 + rnd() * 0.05) + ')'; q.beginPath(); q.arc(X + 8 + rnd() * (w - 16), y + 8 + rnd() * (h - 16), 1 + rnd() * 2.5, 0, 7); q.fill(); }
+      });
+    }
+    return c;
+  }
+  function exFlute() {
+    var n = 6, bw = 40, c = cnv(n * bw, 240), q = c.getContext('2d');
+    for (var x = 0; x < c.width; x++) {
+      var f = (x % bw) / bw, v = f < 0.06 ? 120 : 200 + 34 * Math.cos((f - 0.42) * Math.PI * 1.15) - 26 * Math.pow(Math.max(0, f - 0.7) / 0.3, 1.6);
+      v = Math.max(110, Math.min(255, Math.round(v))); q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; q.fillRect(x, 0, 1, c.height);
+    }
+    seed = 5; for (var s = 0; s < 60; s++) { q.fillStyle = 'rgba(0,0,0,.05)'; q.fillRect(Math.floor(rnd() * c.width), rnd() * c.height, 1, 20 + rnd() * 60); }   // 옅은 결
+    return c;
+  }
+  function roundRect(q, x, y, w, h, r) { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); }
+  // 밝기 그림 → 그늘(곱하기) · 빛(밝게 얹기) 두 장 — 가운데 밝기(중앙값)를 바탕으로 봄
+  function split(src) {
+    var w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data, lum = new Float32Array(w * h), hist = new Uint32Array(256);
+    for (var i = 0; i < w * h; i++) { var l = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; lum[i] = l; hist[Math.round(l)]++; }
+    var half = w * h / 2, acc = 0, med = 200; for (var k = 0; k < 256; k++) { acc += hist[k]; if (acc >= half) { med = Math.max(40, k); break; } }
+    var sh = cnv(w, h), li = cnv(w, h), sd = sh.getContext('2d').createImageData(w, h), ld = li.getContext('2d').createImageData(w, h);
+    for (i = 0; i < w * h; i++) {
+      var s = Math.min(1, lum[i] / med) * 255, a = Math.max(0, (lum[i] - med) / (255 - med));
+      sd.data[i * 4] = sd.data[i * 4 + 1] = sd.data[i * 4 + 2] = s; sd.data[i * 4 + 3] = 255;
+      ld.data[i * 4] = ld.data[i * 4 + 1] = ld.data[i * 4 + 2] = 255; ld.data[i * 4 + 3] = Math.round(a * 255 * 0.85);
+    }
+    sh.getContext('2d').putImageData(sd, 0, 0); li.getContext('2d').putImageData(ld, 0, 0);
+    return { shade: sh, light: li };
+  }
+  function scaled(src, f) { var c = cnv(src.width * f, src.height * f), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, c.width, c.height); return c; }
+
+  var MATS = [
+    ['none', '무늬 없음'], ['nowBrick', '지금 · 벽돌'], ['nowFlute', '지금 · 템바보드'],
+    ['exBrick', '그림 타일 예시 · 벽돌'], ['exFlute', '그림 타일 예시 · 템바보드'], ['up', '받은 그림 올려 보기']
+  ];
+  var SWS = [['#efe3cf', '크림'], ['#f5f2ec', '흰색'], ['#cbd5c0', '세이지'], ['#cddbe7', '하늘'], ['#dca88d', '테라코타'], ['#6a625b', '차콜']];
+  var mat = 'exBrick', wallCol = '#efe3cf', upImg = null, upMode = 'color', upSize = 1.15;
+  // 재질 → 화면 픽셀 크기로 맞춘 칸 {shade, light, orig}
+  function tileFor(m) {
+    var key = m + '|' + S + '|' + (m === 'up' ? upMode + upSize + (upImg ? upImg.src.length : 0) : '');
+    if (tiles[key]) return tiles[key];
+    var t = null;
+    if (m === 'nowBrick') t = { shade: scaled(nowBrick(), S / HS) };
+    else if (m === 'nowFlute') t = { shade: scaled(nowFlute(), S / HS) };
+    else if (m === 'exBrick') { var eb = exBrick(), f = DOG * 1.15 * S / eb.height, sp = split(scaled(eb, f)); t = sp; }
+    else if (m === 'exFlute') { var ef = exFlute(), f2 = (6 * 4) * S / ef.width, sp2 = split(scaled(ef, f2)); t = sp2; }
+    else if (m === 'up' && upImg) {
+      var src = cnv(upImg.naturalWidth, upImg.naturalHeight); src.getContext('2d').drawImage(upImg, 0, 0);
+      var f3 = DOG * upSize * S / src.height, sc = scaled(src, f3);
+      t = upMode === 'orig' ? { orig: sc } : split(sc);
+    }
+    return (tiles[key] = t);
+  }
+
+  var dogImg = new Image(); dogImg.onload = draw; dogImg.src = 'icons/soft/new/dog_chihuahua.webp';
+  function wallPath(side) {   // 벽 면(화면) — 왼쪽 벽: 모서리에서 왼쪽 아래로 / 오른쪽 벽: 오른쪽 아래로
+    var a = P(0, 0), b = side === 'L' ? P(0, N * CELL) : P(N * CELL, 0), H = WALLH * S;
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(b.x, b.y - H); g.lineTo(a.x, a.y - H); g.closePath();
+  }
+  function fillWall(side, t) {
+    g.save(); wallPath(side); g.clip();
+    g.fillStyle = wallCol; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    if (t) {
+      var a = P(0, 0), sgn = side === 'L' ? -1 : 1;
+      // 무늬 칸(u, v) → 화면: x = 모서리 ± u, y = v + u/2(2:1) — 앱 drawWallPattern과 같은 밀기
+      function lay(img, op) { g.save(); g.globalCompositeOperation = op; g.setTransform(sgn, 0.5, 0, 1, a.x, a.y - WALLH * S); g.fillStyle = g.createPattern(img, 'repeat'); g.fillRect(-2000, -2000, 4000, 4000); g.restore(); }
+      if (t.orig) lay(t.orig, 'source-over');
+      if (t.shade) lay(t.shade, 'multiply');
+      if (t.light) lay(t.light, 'source-over');
+    }
+    g.globalCompositeOperation = 'multiply';   // 벽 두 면 밝기 차이(앱 방처럼 오른쪽 벽이 조금 어둡게) + 위쪽 아주 옅은 그늘
+    var a2 = P(0, 0), gr = g.createLinearGradient(0, a2.y - WALLH * S, 0, a2.y);
+    gr.addColorStop(0, side === 'L' ? 'rgb(246,244,240)' : 'rgb(232,228,222)'); gr.addColorStop(1, side === 'L' ? 'rgb(255,255,255)' : 'rgb(240,236,230)');
+    g.fillStyle = gr; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.restore();
+    g.save(); wallPath(side); g.strokeStyle = '#8a6a50'; g.lineWidth = 2; g.stroke(); g.restore();
+  }
+  function draw() {
+    S = S0 * ZOOM;
+    var big = ZOOM === 1 ? cv : cnv(cv.width * ZOOM, cv.height * ZOOM); g = big.getContext('2d');
+    CX = big.width / 2; CY = 80 * ZOOM + WALLH * S;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, big.width, big.height);
+    var t = mat === 'none' ? null : tileFor(mat);
+    fillWall('L', t); fillWall('R', t);
+    // 바닥(넓은 마루 — 판 줄만)
+    var A = P(0, 0), B = P(N * CELL, 0), C = P(N * CELL, N * CELL), D = P(0, N * CELL);
+    g.save(); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(C.x, C.y); g.lineTo(D.x, D.y); g.closePath();
+    g.fillStyle = '#dcb98c'; g.fill(); g.clip();
+    g.strokeStyle = 'rgba(120,80,40,.22)'; g.lineWidth = 1.5;
+    for (var k = 1; k < N * 4; k++) { var p0 = P(0, k * CELL / 4), p1 = P(N * CELL, k * CELL / 4); g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke(); }
+    g.restore();
+    g.save(); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(C.x, C.y); g.lineTo(D.x, D.y); g.closePath(); g.strokeStyle = '#8a6a50'; g.lineWidth = 2; g.stroke(); g.restore();
+    // 강아지(앉은 키 44점) — 크기 기준
+    if (dogImg.complete && dogImg.naturalWidth) {
+      var q = P(26, 30), h = DOG * S, w = dogImg.naturalWidth * h / dogImg.naturalHeight;
+      g.fillStyle = 'rgba(60,40,20,.16)'; g.beginPath(); g.ellipse(q.x, q.y, w * 0.38, w * 0.12, 0, 0, 7); g.fill();
+      g.drawImage(dogImg, q.x - w / 2, q.y - h * 0.97, w, h);
+    }
+    if (big !== cv) {   // 모서리 아래쪽(강아지 둘레)을 화면 크기로 잘라 옮김
+      var fx = CX - cv.width / 2, fy = CY - cv.height * 0.42;
+      main.setTransform(1, 0, 0, 1, 0, 0); main.clearRect(0, 0, cv.width, cv.height); main.drawImage(big, fx, fy, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    }
+    g = main;
+    document.getElementById('tag').textContent = (ZOOM > 1 ? '확대 · ' : '') + MATS.filter(function (m) { return m[0] === mat; })[0][1];
+  }
+
+  // ── 고르는 칸 ──
+  var mb = document.getElementById('mats');
+  MATS.forEach(function (m) { var b = document.createElement('button'); b.type = 'button'; b.textContent = m[1]; b.dataset.m = m[0]; if (m[0] === mat) b.className = 'on'; mb.appendChild(b); });
+  mb.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; mat = b.dataset.m;
+    [].forEach.call(mb.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('up').classList.toggle('on', mat === 'up'); draw();
+  });
+  document.getElementById('zm').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; ZOOM = +b.dataset.z;
+    [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); draw();
+  });
+  var sb = document.getElementById('sws');
+  SWS.forEach(function (s) { var b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (s[0] === wallCol ? ' on' : ''); b.style.background = s[0]; b.title = s[1]; b.setAttribute('aria-label', s[1]); b.dataset.c = s[0]; sb.appendChild(b); });
+  sb.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; wallCol = b.dataset.c;
+    [].forEach.call(sb.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); draw();
+  });
+  document.getElementById('file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var im = new Image(); im.onload = function () { upImg = im; tiles = {}; document.getElementById('fname').textContent = f.name + ' · ' + im.naturalWidth + '×' + im.naturalHeight; draw(); };
+    im.src = URL.createObjectURL(f);
+  });
+  document.querySelector('#up .row:nth-child(2)').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; upMode = b.dataset.um;
+    [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); draw();
+  });
+  var sz = document.getElementById('size');
+  function szText() { upSize = sz.value / 100; document.getElementById('sizev').textContent = '그림 한 장 높이 = 강아지 키의 ' + upSize.toFixed(2) + '배'; }
+  sz.addEventListener('input', function () { szText(); draw(); }); szText();
+  draw();
+
+  // ── 받을 그림 프롬프트 ──
+  var STD = {
+    head: '같이 올린 사진(카페·음악실)의 재질 느낌을 참고해서, 아늑한 강아지 방 게임의 벽에 반복해서 깔 재질 그림 한 장을 그려 주세요.',
+    view: '시점: 정면에서 똑바로 본 평평한 벽면. 원근·기울기·아이소메트릭 없이, 가로줄은 정확히 수평, 세로줄은 정확히 수직(게임이 벽 기울기로 밀어서 써요).',
+    tile: '반복 타일(이음새 없는 seamless, tileable): 오른쪽 끝이 왼쪽 끝에, 아래 끝이 위 끝에 그대로 이어져야 해요. 끝에서 잘린 벽돌·판은 반대쪽 끝에서 나머지가 이어지게.',
+    light: '빛: 위에서 아주 고르게. 화면 한쪽이 밝거나 가장자리가 어두워지는 그러데이션·비네팅·빛 웅덩이·창 그림자는 넣지 마세요(반복하면 얼룩이 돼요). 재질 자체의 작은 입체(모서리의 밝은 선, 아래쪽 살짝 그늘)만.',
+    style: '그림체: 소프트 카툰(같이 올린 사진들의 그림체). 선은 아주 가늘고 연하게(재질 줄눈·홈 자리만), 부드러운 셀 음영, 따뜻하고 차분한 색. 도트(픽셀 아트)·사진 같은 질감·거친 노이즈는 안 돼요.',
+    gray: '색: 색 없이 밝은 회백색(거의 흰색) 한 가지로만. 무늬와 입체는 밝기 차이로만 그려 주세요 — 게임이 사용자가 고른 벽 색을 위에 입혀요. 바탕 밝기는 화면 대부분이 같은 밝기가 되게.',
+    end: '재질만 화면 가득(여백·테두리·프레임 없이). 가구·소품·창·문·바닥·천장·몰딩·그림자·글씨·워터마크는 넣지 마세요. 정사각형 1024×1024.'
+  };
+  // 벽에 거는 장식(소품처럼 흰 바탕) — 정면으로 받고 앱이 벽 기울기로 밈(리스와 같은 길, _dev/cozy-items.py wall_shear)
+  var PROP = {
+    head: '같이 올린 사진(카페·음악실)의 그림체로, 아늑한 강아지 방 게임의 벽에 붙이는 장식을 그려 주세요.',
+    view: '시점: 정면에서 똑바로 본 납작한 벽 장식(게임이 벽 기울기로 밀어서 써요). 원근·기울기 없이, 벽에서 튀어나온 두께는 아주 조금만.',
+    style: '그림체: 소프트 카툰. 따뜻한 짙은 갈색의 매끈한 외곽선, 부드러운 셀 음영, 따뜻하고 차분한 색. 도트·사진 같은 질감은 안 돼요.',
+    end: '바탕은 아무것도 없는 흰색(#FFFFFF). 장식 하나만. 글씨·숫자·바닥·가구·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 장식은 화면의 75% 정도 크기로 가운데에.'
+  };
+  // [이름, 종류(c 색 고르기 · o 원색 · p 벽 장식), 참고 사진, 내용 줄들, 크기 말, 왜]
+  var CARDS = [
+    ['흰 벽돌', 'o', '1번', ['재질: 흰 페인트를 칠한 벽돌 벽. 벽돌마다 흰색·아이보리가 아주 살짝 다르고, 몇 장은 모서리 페인트가 조금 벗겨져 연한 베이지가 보여요. 줄눈은 연한 회색.', '벽돌은 세로로 정확히 8줄, 한 줄에 4장(줄마다 반 장씩 엇갈림). 벽돌 모서리는 살짝 둥글게.'], '8줄 = 앉은 강아지 키의 약 1.15배', '사진 1번 카페 벽.'],
+    ['붉은 벽돌', 'o', '1번', ['재질: 따뜻한 적갈색 벽돌 벽. 벽돌마다 주황빛·갈색빛이 조금씩 다르고, 줄눈은 따뜻한 회베이지.', '벽돌은 세로로 정확히 8줄, 한 줄에 4장(줄마다 반 장씩 엇갈림).'], '8줄 = 앉은 강아지 키의 약 1.15배', '사진 1번 오른쪽 아치 기둥.'],
+    ['벽돌(색 고르기용)', 'c', '1번', ['재질: 벽돌 벽.', '벽돌은 세로로 정확히 8줄, 한 줄에 4장(줄마다 반 장씩 엇갈림). 줄눈은 벽돌보다 조금 어둡게, 벽돌 윗모서리에 가는 밝은 선, 아랫모서리에 옅은 그늘.'], '8줄 = 앉은 강아지 키의 약 1.15배', '지금 [벽돌] 무늬를 바꿈 — 벽 색은 그대로 고름.'],
+    ['원목 템바보드', 'o', '3번', ['재질: 꿀색 원목으로 된 세로 반원 막대가 촘촘히 늘어선 벽(템바보드). 막대마다 가운데가 밝고 양옆으로 둥글게 어두워지고, 막대 사이엔 좁고 진한 홈.', '막대는 가로로 정확히 24개. 나뭇결은 아주 옅게.'], '막대 24개 폭 = 앉은 강아지 키의 약 2.2배', '사진 3번 음악실 벽.'],
+    ['템바보드(색 고르기용)', 'c', '3번', ['재질: 세로 반원 막대가 촘촘히 늘어선 벽(템바보드). 막대마다 가운데가 밝고 양옆으로 둥글게 어두워지고, 막대 사이엔 좁고 진한 홈.', '막대는 가로로 정확히 24개.'], '막대 24개 폭 = 앉은 강아지 키의 약 2.2배', '지금 [템바보드] 무늬를 바꿈.'],
+    ['넓은 원목 판벽', 'o', '3번', ['재질: 연한 원목 세로 판을 이어 붙인 벽. 판 사이에 가는 홈, 옅은 나뭇결, 옹이 한두 개.', '판은 가로로 정확히 6장.'], '판 6장 폭 = 앉은 강아지 키의 약 2.2배', '[넓은 판] 무늬를 원목으로.'],
+    ['거친 회벽(색 고르기용)', 'c', '1·2번', ['재질: 손으로 미장한 회벽(크림 회벽). 흙손 자국이 아주 옅게 겹치고, 가는 실금 한두 개.', '큰 무늬·얼룩 없이 화면 전체가 고르게.'], '강아지 키의 약 2.5배 정사각형', '[무늬 없음] 대신 기본 벽 — 평평한 단색보다 따뜻해져요.'],
+    ['테라조(바닥용)', 'o', '2번', ['재질: 연한 회베이지 바탕에 작은 돌 조각(흰색·회색·연갈색)이 흩어진 테라조 바닥.', '돌 조각 크기는 고르게 작게, 큰 덩어리 없이.', '바닥에 깔아요 — 게임이 바닥 마름모(2:1)로 눕혀서 써요.'], '강아지 키의 약 2배 정사각형', '사진 2번 카페 바 바닥 — 바닥 재질에 하나 더.'],
+    ['벗겨진 회벽 조각', 'p', '1번', ['장식: 크림 회벽이 불규칙하게 떨어져 나가 안쪽의 흰 벽돌 몇 장이 드러난 조각. 가장자리는 회벽 두께가 살짝 보이게.', '모양은 가로로 긴 불규칙한 구름 모양, 벽돌은 4~5줄 보이게.'], '가로 = 앉은 강아지 키의 약 2배', '벽지를 바꾸지 않아도 사진 1번 느낌 — 아무 벽에나 붙임.'],
+    ['아치 벽돌 문틀', 'p', '1번', ['장식: 붉은 벽돌로 쌓은 반원 아치 테두리와 양쪽 기둥(문틀만). 아치 안쪽은 비워 두세요(흰 바탕 그대로).', '벽돌은 아치를 따라 부채꼴로 둘러 쌓임.'], '높이 = 앉은 강아지 키의 약 2.6배', '사진 1번 오른쪽 아치 — 벽 칸 앞에 세움.']
+  ];
+  var KN = { c: ['색 고르기', 'c'], o: ['원색', 'o'], p: ['벽 장식', 'p'] };
+  function prompt(c) {
+    if (c[1] === 'p') return [PROP.head, '', c[3].join('\n'), '크기: ' + c[4] + '.', '', PROP.style, PROP.view, '', PROP.end].join('\n');
+    var L2 = [STD.head, '참고: 같이 올린 사진 ' + c[2] + '.', '', c[3].join('\n')];
+    if (c[1] === 'c') L2.push(STD.gray);
+    L2.push('', STD.view, STD.tile, STD.light, STD.style, '', STD.end);
+    return L2.join('\n');
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  var box = document.getElementById('cards');
+  CARDS.forEach(function (c, i) {
+    var d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<h3>' + esc(c[0]) + '<span class="k ' + KN[c[1]][1] + '">' + KN[c[1]][0] + '</span></h3><div class="sub">' + esc(c[5]) + ' · ' + esc(c[4]) + '</div>' +
+      '<details><summary>프롬프트 보기</summary><pre>' + esc(prompt(c)) + '</pre><button class="cp" data-i="' + i + '">프롬프트 복사</button></details>';
+    box.appendChild(d);
+  });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('.cp'); if (!b) return; var t = prompt(CARDS[+b.dataset.i]);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '복사했어요'; }, function () { b.textContent = '글을 길게 눌러 복사해요'; });
+    setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
+  });
+})();
+</script>
+</body>
+</html>

@@ -41,10 +41,10 @@
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=4.7.1">
 <script src="vendor/maplibre/maplibre-gl.js?v=4.7.1"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js?v=0.1.4"></script>
-<script src="map-vector.js?v=8"></script>
+<script src="map-vector.js?v=9"></script>
 <script src="pixel-map.js?v=3"></script>
 <script src="spots-data.js"></script>
-<script src="reward-rules.js?v=29"></script>
+<script src="reward-rules.js?v=30"></script>
 <script src="infra-pins.js?v=31"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=5"></script>
@@ -449,7 +449,7 @@
 <script src="cloud-backup.js?v=26" defer></script>
 <script src="account.js?v=5" defer></script>
 <script src="inapp.js?v=5"></script>
-<script src="install.js?v=5"></script>
+<script src="install.js?v=6"></script>
 <script src="track.js?v=19"></script>
 <script src="geo.js?v=4"></script>
 <script src="mission-alert.js?v=2"></script>
@@ -1062,6 +1062,7 @@
     MINE.walks.sort(function (a, b) { return (Number(b.startedAt) || Number(b.endedAt) || 0) - (Number(a.startedAt) || Number(a.endedAt) || 0); });
   })();
   // 지난 산책 하나 다시 보기(12/10) — 그날 길(화면 켠 동안 조각)·남긴 자리·들른 공원만
+  //   12/21 [지난 산책] 탭을 빼서 지금은 부르는 곳이 없음(showDay) — 길 기록 산책을 다시 볼 곳이 생기면 여기로
   var dayLayer = L.layerGroup(), DAY = null;
   function walkTitle(w) {
     var d = new Date(Number(w.startedAt) || Number(w.endedAt) || Date.now());
@@ -1872,13 +1873,13 @@
     if (res.sub) sum.appendChild(mk('span', 'cnt', res.sub));
     lsNote.textContent = res.note || '';
   }
-  // ── 12/10 [동네] 아래 판: 이 달 한 줄 + 탭 셋(남긴 자리 · 공원 · 지난 산책) ──
+  // ── 12/10 [동네] 아래 판: 이 달 한 줄 + 탭(남긴 자리 · 메모 · 공원 · 킁킁명소) ──
   var MT = 'mark';
   function paintMineSummary(sum) {
     sum.className = 'sum two';
     var nowD = new Date(), mon = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime();
     var parks = Object.keys(MINE.parks).map(function (k) { return MINE.parks[k]; });
-    if (!MINE.marks.length && !parks.length && !MINE.walks.length && !memoList().length) {
+    if (!MINE.marks.length && !parks.length && !memoList().length) {
       sum.appendChild(mk('b', '', '아직 남긴 자리가 없어요'));
       sum.appendChild(mk('small', '', '산책 중에 남긴 자리가 여기 모여요'));
       return;
@@ -1886,7 +1887,8 @@
     var mm = MINE.marks.filter(function (m) { return m.t >= mon; }), fr = mm.filter(function (m) { return m.k[0] === 'friendMarks'; }).length;
     var pm = parks.filter(function (p) { return p.month > 0; }).length;
     sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + (pm ? ' · 들른 공원 ' + pm + '곳' : '')));   // 12/21 산책은 시간만 재서 공원은 예전 기록에만 — 0이면 안 적음
-    sum.appendChild(mk('small', '', (fr ? '친구 ' + fr + '번 만났어요 · ' : '') + '지난 산책 ' + MINE.walks.length + '번'));
+    // 12/21 가르시아 "지난 산책 탭 빼줘" — 그날 산책은 별자리에, 핀은 남긴 자리·메모에 있어서 [지난 산책] 탭과 'N번' 셈을 뺌(킁킁명소가 그 끝 자리로)
+    if (fr) sum.appendChild(mk('small', '', '친구 ' + fr + '번 만났어요'));
   }
   function mineRow(icon, title, sub, btn, onBtn) {
     var li = mk('li', 'mine-row'), ic = mk('span', 'mi'), tx = mk('span', 'tx', title);
@@ -1958,7 +1960,7 @@
   }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
-    [['mark', '남긴 자리'], ['memo', '메모'], ['kung', '킁킁명소'], ['park', '공원'], ['walk', '지난 산책']].filter(function (t) { return t[0] === 'kung' ? KUNG.length > 0 : (t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length); }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
+    [['mark', '남긴 자리'], ['memo', '메모'], ['park', '공원'], ['kung', '킁킁명소']].filter(function (t) { return t[0] === 'kung' ? KUNG.length > 0 : (t[0] !== 'park' || DRAWER || Object.keys(MINE.parks).length); }).forEach(function (t) {   // 12/21 공원 탭은 들른 공원이 있을 때만
       var b = mk('button', '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', MT === t[0] ? 'true' : 'false');
       b.addEventListener('click', function () { MT = t[0]; lsBody.scrollTop = 0; renderSheet(); });
       tabs.appendChild(b);
@@ -2021,15 +2023,6 @@
         var d = new Date(p.first);
         mineRow('<i style="background:#5aa36a;width:18px;height:18px"></i>', p.n, (p.month ? '이번 달 ' + p.month + '번 · ' : '') + '처음 ' + (d.getMonth() + 1) + '/' + d.getDate(),
           '지도', function () { flyTo(p.at, p.marker && map.hasLayer(parkLayer) ? p.marker : null); });
-      });
-    } else {
-      if (!MINE.walks.length) return none('지난 30일 동안 다시 볼 산책이 없어요');
-      MINE.walks.slice(0, 40).forEach(function (w) {
-        var n = MARK_KINDS.reduce(function (t, k) { return t + (Array.isArray(w[k[0]]) ? w[k[0]].length : 0); }, 0), bits = [];
-        if (Array.isArray(w.parks) && w.parks.length) bits.push(w.parks.map(function (pk) { return pk.n || '공원'; }).join('·'));
-        if (n) bits.push('남긴 자리 ' + n);
-        if (!(Array.isArray(w.route) && w.route.length > 1)) bits.push('길 없음');
-        mineRow('<svg viewBox="0 0 24 24" fill="none" stroke="#b8563a" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c4-1 3-7 8-7s4-6 8-7"/></svg>', walkTitle(w), bits.join(' · ') || ' ', '보기', function () { showDay(w); });
       });
     }
   }

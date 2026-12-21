@@ -9,7 +9,7 @@
 #      하늘은 마스터의 하늘 자리 + 가려진 곳은 메움(구름도 하늘에 같이 — 구름 층은 낮만)
 #   ⑤ 조각 자리(건물·먼 도시 세로 조각, 나무·덤불·화단·구름 덩어리)를 lay.json에
 # 나온 것: icons/walk-scene/lay/<층>_<시간>.webp(층 상자만큼 잘라) + lay.json, icons/walk-scene/bg_<시간>.webp(별 지운 마스터 — 층을 못 받을 때 쓰는 한 장)
-# 그림을 다시 받으면 이 스크립트를 다시 돌리고 walk-sky-home.js LAY_V·SV를 올림.
+# 그림을 다시 받으면 이 스크립트를 다시 돌리고 walk-sky-home.js LAY_V·SV를 올림. 그다음 _dev/walk-scene-pole-lay.py(가로등 → 전봇대)도 다시 돌림.
 import os, json
 import numpy as np, cv2
 from PIL import Image
