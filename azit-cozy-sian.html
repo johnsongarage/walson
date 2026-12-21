@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 — 포근한 밤 아지트</title>
+<style>
+  /* 12/21 가르시아 "지금 아지트는 밝은 톤 — 어두운데 조명으로 밝혀져 있고 벽난로가 돌아가는 포근한 아지트" 시안.
+     받은 빈 방 그림(sian-ref/softcartoon/room_a.webp)에 빛 지도를 곱해 본다: 방 전체를 한 겹 어둡게 덮는 게 아니라
+     어두운 바탕 + 빛이 닿는 곳만 원래 밝기(또는 더 밝게). 11/26 "켜면 방이 어두워지는 게 이상" · 12/13 "밤에는 너무 흐려"를 피하려고.
+     벽난로·전구 줄은 받기 전 임시 코드 그림. 이 화면은 아무것도 저장·전송하지 않는다. 앱(azit.html)은 그대로. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard', -apple-system, sans-serif; background: #1d1620; color: #f3e6d4; font-size: 16px; line-height: 1.55; }
+  main { max-width: 860px; margin: 0 auto; padding: 18px 14px 80px; }
+  h1 { font-size: 21px; font-weight: 900; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 900; margin: 30px 0 8px; }
+  p, li { color: #cdbba6; }
+  b { color: #fff3e0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 2000 / 1116; border-radius: 14px; overflow: hidden; background: #241a24; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .tag { position: absolute; left: 8px; top: 8px; font-size: 13px; font-weight: 800; background: rgba(0,0,0,.45); color: #ffe4bf; padding: 2px 9px; border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .row button { font: inherit; font-size: 15px; font-weight: 800; padding: 9px 14px; border-radius: 12px; border: 1.5px solid #6a5440; background: #2c2129; color: #f3e6d4; cursor: pointer; }
+  .row button.on { background: #f2b52f; color: #2c2018; border-color: #f2b52f; }
+  .sl { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 8px; margin: 10px auto 0; max-width: 460px; font-size: 15px; }
+  .sl input { width: 100%; }
+  .cards { display: grid; gap: 10px; }
+  .card { background: #2a2028; border: 1px solid #4a3a40; border-radius: 14px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; font-weight: 900; color: #fff3e0; }
+  .card .sub { font-size: 14px; color: #b9a58e; }
+  .card details summary { cursor: pointer; font-size: 14px; color: #f2b52f; margin-top: 6px; }
+  pre { white-space: pre-wrap; word-break: keep-all; font: 13px/1.6 'Pretendard', sans-serif; background: #1d1620; color: #e8d9c4; padding: 10px; border-radius: 10px; margin: 8px 0 6px; }
+  .cp { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 10px; border: 0; background: #f2b52f; color: #2c2018; cursor: pointer; }
+  .pal { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pal span { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #cdbba6; }
+  .pal i { width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); display: block; }
+  ol li, ul li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>포근한 밤 아지트 — 시안</h1>
+  <p>방은 어둡게, 빛이 닿는 곳만 밝게. 벽난로·전구 줄은 임시 그림이에요.</p>
+  <h2 style="margin-top:14px">목표 그림</h2>
+  <div class="stage" style="aspect-ratio:1152/864"><img src="sian-ref/cozy/target.webp" alt="포근한 밤 아지트 목표 그림" style="width:100%;height:100%;display:block;object-fit:cover"><span class="tag">목표</span></div>
+  <h2>지금 방에 입혀 보기</h2>
+
+  <div class="stage"><canvas id="cv" width="2000" height="1116"></canvas><span class="tag" id="tag">포근한 밤</span></div>
+  <div class="row" id="modes">
+    <button data-m="day">지금 방</button>
+    <button data-m="night" class="on">포근한 밤</button>
+  </div>
+  <div class="row" id="lights">
+    <button data-l="fire" class="on">벽난로</button>
+    <button data-l="lamp" class="on">스탠드</button>
+    <button data-l="bulbs" class="on">전구 줄</button>
+    <button data-l="moon" class="on">창밖 달빛</button>
+  </div>
+  <div class="sl"><span>어둠</span><input id="dark" type="range" min="0" max="100" value="82"><span id="darkv">82</span></div>
+
+  <h2>어떻게 만드나 — 제안</h2>
+  <ol>
+    <li><b>소품 그림은 그대로.</b> 지금 소품 100여 개는 낮 빛으로 그린 표준 그대로 두고, 밤 그림을 따로 받지 않아요. 밤 느낌은 앱이 빛 지도로 입혀요(이 시안처럼).</li>
+    <li><b>방 바탕만 어두운 색으로.</b> 벽지·바닥·몰딩은 앱이 칠하는 색이라 새 그림 없이 '밤 방' 색 묶음 하나로 돼요(아래 색).</li>
+    <li><b>새로 받을 건 빛을 내는 소품.</b> 벽난로·전구 줄·촛불처럼 켠/끈 짝으로 받고, 빛 번짐은 앱이 그려요 — 그래야 끄면 방이 어두워지는 게 자연스러워요.</li>
+    <li><b>흐려 보이지 않게.</b> 방 전체를 덮는 막이 아니라 빛이 닿는 곳은 원래 밝기 그대로라, 폰 밝기가 낮아도 강아지·소품이 보여요.</li>
+  </ol>
+
+  <h2>밤 방 색 — 목표 그림에서 뽑음</h2>
+  <div class="pal">
+    <span><i style="background:#3c2a2a"></i>벽 짙은 코코아</span>
+    <span><i style="background:#48342e"></i>벽 밝은 쪽</span>
+    <span><i style="background:#7b4e35"></i>바닥 호두나무</span>
+    <span><i style="background:#4b2e24"></i>몰딩 다크 초콜릿</span>
+    <span><i style="background:#5e1a17"></i>체크 커튼 와인</span>
+    <span><i style="background:#ffb86b"></i>빛 호박색</span>
+    <span><i style="background:#8a9ad0"></i>창 달빛</span>
+  </div>
+
+  <h2>받을 그림 — 표준 프롬프트</h2>
+  <p>각도 견본(2:1 격자)과 화풍 견본을 같이 올려요. 빛은 그리지 않게 해 두었어요.</p>
+  <div class="cards" id="cards"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 2000, H = 1116, RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var room = new Image(); room.src = 'sian-ref/softcartoon/room_a.webp';
+  var mode = 'night', on = { fire: true, lamp: true, bulbs: true, moon: true }, dark = 0.82;
+  // 빛 지도는 반 크기로 그려 늘림(부드러워서 티가 안 나고 가벼움)
+  var lm = document.createElement('canvas'); lm.width = W / 2; lm.height = H / 2; var lg = lm.getContext('2d');
+
+  // 방 그림 자리(room_a 2000px 기준) — 왼쪽 벽 바닥선 기울기, 벽난로 자리, 스탠드 갓, 창, 벽 윗선
+  var SLOPE = -0.406, FP = { x: 745, y: 593, w: 200, h: 232 };
+  var LAMP = { x: 1614, y: 508, fy: 744 }, WIN = { x: 1470, y: 430 };
+  var TOP_L = [[300, 372], [1000, 82]], TOP_R = [[1000, 82], [1700, 372]];
+
+  function mix(a, b, t) { return Math.round(a + (b - a) * t); }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function blob(c, x, y, r, col, a, sy) {   // 부드러운 둥근 빛(sy = 세로로 납작하게)
+    c.save(); c.translate(x, y); c.scale(1, sy || 1);
+    var gr = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    gr.addColorStop(0, rgba(col, a)); gr.addColorStop(0.45, rgba(col, a * 0.45)); gr.addColorStop(1, rgba(col, 0));
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  function bulbsOf(seg, n, sag) {   // 벽 윗선을 따라 늘어진 전구 자리
+    var p = [], a = seg[0], b = seg[1], k;
+    for (k = 0; k <= n; k++) {
+      var t = k / n, loop = (t * 4) % 1;
+      p.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(loop * Math.PI) * sag]);
+    }
+    return p;
+  }
+  var BULBS = bulbsOf(TOP_L, 24, 34).concat(bulbsOf(TOP_R, 24, 34).slice(1));
+  var BULB_COL = [[255, 196, 120], [255, 150, 110], [255, 222, 150], [170, 220, 160]];
+
+  // ── 임시 벽난로(코드 그림 — 받은 그림으로 바꿀 자리) ── 왼쪽 벽 면에 붙여 기울여 그림
+  function fireplace(t, flamesOnly) {
+    g.save(); g.setTransform(1, SLOPE, 0, 1, FP.x, FP.y);
+    var w = FP.w, h = FP.h;
+    if (flamesOnly) { flames(); candle(56, -h, 0, 1); candle(w - 40, -h, 1, 1); g.restore(); return; }
+    g.lineWidth = 5; g.strokeStyle = '#4a2e1e'; g.lineJoin = 'round';
+    // 벽돌 몸통
+    g.fillStyle = '#b9876a'; rr(0, -h + 26, w, h - 26, 10); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(90,50,30,.35)'; g.lineWidth = 2;
+    for (var r = 0; r < 7; r++) { var yy = -h + 50 + r * 26; g.beginPath(); g.moveTo(6, yy); g.lineTo(w - 6, yy); g.stroke();
+      for (var c = (r % 2) * 22; c < w; c += 44) { g.beginPath(); g.moveTo(c + 10, yy - 26); g.lineTo(c + 10, yy); g.stroke(); } }
+    // 선반(맨틀)
+    g.lineWidth = 5; g.strokeStyle = '#4a2e1e'; g.fillStyle = '#6b3f26'; rr(-14, -h, w + 28, 30, 8); g.fill(); g.stroke();
+    // 아궁이
+    g.fillStyle = '#2a1712'; g.beginPath(); g.moveTo(42, 0); g.lineTo(42, -88); g.quadraticCurveTo(42, -142, 100, -142); g.quadraticCurveTo(158, -142, 158, -88); g.lineTo(158, 0); g.closePath(); g.fill(); g.stroke();
+    // 장작
+    g.fillStyle = '#7a4a2a'; rr(56, -24, 88, 16, 8); g.fill(); g.stroke(); rr(64, -38, 70, 15, 7); g.fill(); g.stroke();
+    // 불꽃
+    flames();
+    // 위에 양말 둘·초 둘(장식)
+    sock(30, -h + 30, '#c8463d'); sock(w - 52, -h + 30, '#3e7a52');
+    candle(56, -h); candle(w - 40, -h, 1);
+    g.restore();
+    function flames() { if (!(on.fire && mode === 'night')) return;
+      var fl = [[100, 74, 0], [76, 52, 1.7], [124, 56, 3.1]];
+      fl.forEach(function (f) {
+        var k = 1 + Math.sin(t * 7 + f[2]) * 0.08 + Math.sin(t * 13 + f[2] * 2) * 0.05;
+        flame(f[0], -34, 30 * k, f[1] * k, ['#ff7a2e', '#ffb347', '#ffe9a8']);
+      });
+    }
+    function candle(x, y, s, fo) {
+      if (!fo) { g.lineWidth = 3; g.fillStyle = '#f5ead6'; rr(x, y - 34 + (s ? 8 : 0), 14, 34 - (s ? 8 : 0), 3); g.fill(); g.stroke(); }
+      if (mode === 'night' && on.fire) flame(x + 7, y - 34 + (s ? 8 : 0), 6, 16 + Math.sin(t * 9 + x) * 2, ['#ff9a3c', '#ffd27a', '#fff3c8']);
+    }
+  }
+  function sock(x, y, col) {
+    g.lineWidth = 3; g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20, y); g.lineTo(x + 20, y + 34); g.quadraticCurveTo(x + 20, y + 50, x + 4, y + 50); g.lineTo(x - 4, y + 50); g.quadraticCurveTo(x - 12, y + 50, x - 12, y + 42); g.quadraticCurveTo(x - 12, y + 34, x, y + 34); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#fbf3e4'; rr(x - 2, y, 24, 9, 3); g.fill(); g.stroke();
+  }
+  function flame(x, y, w, h, c) {
+    for (var i = 0; i < 3; i++) {
+      var s = 1 - i * 0.3; g.fillStyle = c[i];
+      g.beginPath(); g.moveTo(x, y - h * s - (h * 0.1)); g.bezierCurveTo(x + w * s, y - h * s * 0.5, x + w * s * 0.8, y, x, y); g.bezierCurveTo(x - w * s * 0.8, y, x - w * s, y - h * s * 0.5, x, y - h * s - h * 0.1); g.fill();
+    }
+  }
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  // ── 빛 지도: 어두운 바탕 + 빛을 더함 → 방에 곱함 ──
+  function lightMap(t) {
+    var amb = [mix(255, 62, dark), mix(255, 42, dark), mix(255, 50, dark)];
+    lg.setTransform(0.5, 0, 0, 0.5, 0, 0); lg.globalCompositeOperation = 'source-over';
+    lg.fillStyle = rgba(amb, 1); lg.fillRect(0, 0, W, H);
+    lg.globalCompositeOperation = 'lighter';
+    var fk = 1 + Math.sin(t * 5.3) * 0.06 + Math.sin(t * 11.7) * 0.04;
+    if (on.fire) {
+      blob(lg, FP.x + 100, FP.y - 100, 520 * fk, [255, 140, 60], 0.75);
+      blob(lg, FP.x + 230, FP.y + 120, 520 * fk, [255, 150, 70], 0.6, 0.5);   // 앞 바닥으로 번지는 빛
+    }
+    if (on.lamp) {
+      blob(lg, LAMP.x, LAMP.y + 40, 380, [255, 196, 120], 1);
+      blob(lg, LAMP.x - 70, LAMP.fy, 420, [255, 180, 110], 0.7, 0.45);
+    }
+    if (on.moon) blob(lg, WIN.x - 40, WIN.y + 160, 420, [110, 130, 200], 0.55, 0.6);
+    if (on.bulbs) BULBS.forEach(function (b, i) { blob(lg, b[0], b[1] + 40, 130, BULB_COL[i % 4], 0.07); });
+  }
+  function glow(t) {   // 곱한 뒤 광원 둘레만 반짝(screen)
+    g.save(); g.globalCompositeOperation = 'screen';
+    var fk = 1 + Math.sin(t * 6.1) * 0.08;
+    if (on.fire) blob(g, FP.x + 100, FP.y - 90, 210 * fk, [255, 140, 50], 0.55);
+    if (on.lamp) blob(g, LAMP.x, LAMP.y - 10, 170, [255, 210, 140], 0.75);
+    if (on.bulbs) BULBS.forEach(function (b, i) {
+      var tw = 0.65 + 0.35 * Math.sin(t * 2.2 + i * 1.7);
+      blob(g, b[0], b[1], 34, BULB_COL[i % 4], 0.9 * tw);
+    });
+    g.restore();
+  }
+  function wire() {
+    g.save(); g.strokeStyle = '#2a1d16'; g.lineWidth = 3;
+    [BULBS.slice(0, 25), BULBS.slice(24)].forEach(function (seg) {
+      g.beginPath(); seg.forEach(function (b, k) { if (k) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); g.stroke();
+    });
+    BULBS.forEach(function (b, i) { var c = BULB_COL[i % 4]; g.fillStyle = mode === 'night' && on.bulbs ? rgba(c, 1) : '#e9dfcf'; g.beginPath(); g.ellipse(b[0], b[1] + 9, 7, 10, 0, 0, Math.PI * 2); g.fill(); g.stroke(); });
+    g.restore();
+  }
+
+  function draw(ms) {
+    var t = RM ? 0 : ms / 1000;
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+    if (!room.complete || !room.naturalWidth) { requestAnimationFrame(draw); return; }
+    g.drawImage(room, 0, 0, W, H);
+    fireplace(t); wire();
+    if (mode === 'night') {
+      lightMap(t);
+      g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(lm, 0, 0, W, H); g.restore();
+      fireplace(t, true);   // 불꽃·초는 어두워지지 않게 한 번 더(빛나는 것은 곱하기 위에)
+      glow(t);
+      g.save(); g.globalCompositeOperation = 'multiply'; var vg = g.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, W * 0.62);
+      vg.addColorStop(0, 'rgba(255,255,255,1)'); vg.addColorStop(1, 'rgba(120,90,110,1)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); g.restore();
+    }
+    if (!RM) requestAnimationFrame(draw);
+  }
+  // 불꽃만 다시 그릴 때 벽돌까지 덧그려지는 건 같은 그림이라 티 안 남 — 시안이라 단순하게
+  room.onload = function () { requestAnimationFrame(draw); };
+  if (RM) room.addEventListener('load', function () { draw(0); });
+
+  function redraw() { if (RM) draw(0); }
+  document.getElementById('modes').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; mode = b.dataset.m;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('tag').textContent = mode === 'night' ? '포근한 밤' : '지금 방'; redraw();
+  });
+  document.getElementById('lights').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var k = b.dataset.l; on[k] = !on[k]; b.classList.toggle('on', on[k]); redraw();
+  });
+  document.getElementById('dark').addEventListener('input', function () { dark = this.value / 100; document.getElementById('darkv').textContent = this.value; redraw(); });
+
+  // ── 받을 그림 프롬프트(soft-items-plan.html STD와 같은 줄 — 그쪽을 고치면 여기도) ──
+  var ANG = '바닥 모서리 선이 가로 2칸 갈 때 세로 1칸 내려가는 2:1 비율(수평에서 약 26.6도)';
+  var STD = {
+    head: '같이 올린 견본 그림과 같은 그림체로, 아늑한 강아지 방 게임에 쓸 소품을 그려 주세요.',
+    style: '그림체: 소프트 카툰. 따뜻한 짙은 갈색의 매끈하고 깔끔한 외곽선, 부드러운 그러데이션이 들어간 셀 음영, 살짝 둥글고 통통한 모양, 따뜻하고 아늑한 파스텔 색. 도트(픽셀 아트)·디더링·계단처럼 깨진 가장자리·사진 같은 질감은 안 돼요.',
+    view: '시점: 견본과 같은 아이소메트릭(위에서 비스듬히 내려다봄). ' + ANG + '이에요. 그냥 아이소메트릭(30도)보다 조금 납작한 각도예요. 빛은 견본과 같은 방향에서 부드럽게.',
+    angle: '각도: 바닥에 닿는 모서리·윗면 모서리·벽에 붙은 선은 모두 가로 2칸에 세로 1칸(수평에서 26.6도)이에요. 30도로 그리지 마세요. 세로선은 똑바로 수직, 원근(멀수록 작아짐) 없이. 같이 올린 각도 견본(2:1 격자 그림)의 선과 평행하게 — 견본의 격자·숫자·글자는 그림에 넣지 마세요.',
+    place: {
+      floor: '바닥에 세워 두는 소품이에요. 앞모서리가 아래로 오게, 왼쪽 면과 오른쪽 면이 다 보이게 그려 주세요.',
+      wallR: '방 오른쪽 벽에 붙이는 소품이에요. 벽면과 나란히, 오른쪽으로 갈수록 아래로 2:1 기울기(약 26.6도)로 내려가는 각도로 그려 주세요(왼쪽 끝이 높게). 벽에서 튀어나온 두께는 조금만.',
+      shelf: '선반이나 테이블 위에 올리는 작은 소품이에요. 바닥 소품과 같은 각도로, 밑면이 평평하게.',
+      flat: '바닥에 납작하게 까는 소품이에요. 바닥 마름모 모양 그대로 눕혀서(2:1, 약 26.6도), 두께는 아주 얇게.'
+    },
+    pair: '같은 소품을 두 번 그려 주세요. 왼쪽은 끈(멈춘) 모습, 오른쪽은 켠(움직이는) 모습. 두 그림의 모양·크기·위치는 똑같이, 켜진 부분만 다르게. 켠 쪽 빛 번짐은 소품 둘레에만 살짝.',
+    ride: '강아지가 들어가거나 타는 소품이에요. 강아지는 그리지 말고 빈 채로. 강아지 얼굴이 보일 입구·창·등판은 앞쪽을 향하게, 안쪽은 어둡지 않은 단색으로.',
+    slot: '위에 다른 소품을 올려요. 윗면은 평평하고 넓게, 윗면 위에는 아무것도 올리지 말고 비워 두세요.',
+    // 이번 묶음에만 더하는 줄 — 밤 빛은 앱이 입히므로 그림은 낮 빛 표준 그대로
+    lit: '방이 어두운 밤 장면에도 쓰지만, 그림 자체는 견본처럼 밝고 고른 빛으로 그려 주세요. 어두운 배경·밤 색 보정·주변을 비추는 큰 빛 번짐은 넣지 마세요(밤 빛은 앱이 입혀요).',
+    end: '바탕은 아무것도 없는 흰색(#FFFFFF). 소품 하나만(또는 위에서 말한 만큼만). 글씨·이름표·숫자·소품 밖 바닥 그림자·방·벽·강아지·반짝이·워터마크는 넣지 마세요. 정사각형 2048×2048, 소품은 화면의 70% 정도 크기로 가운데에.'
+  };
+  var PLACE_N = { floor: '바닥', wallR: '벽에 붙임', shelf: '선반 위', flat: '바닥에 깖' };
+  // [이름, 놓는 곳, 크기(앉은 강아지 키 1), 모양·색·재질, 켠/끈 짝, 탐, 위에 올림, 덧붙일 줄, 왜]
+  var ITEMS = [
+    ['벽난로', 'wallR', '2.2', '둥근 벽돌 벽난로. 따뜻한 적갈색 벽돌, 위에 짙은 나무 선반(맨틀), 아궁이 속 장작 셋. 아궁이 앞엔 작은 돌판.', 1, 0, 1,
+      ['끈 모습은 장작만, 켠 모습은 장작 위에 주황·노랑 불꽃 셋(아궁이 안에만).', '벽에 붙지만 앞으로 꽤 튀어나와요 — 벽난로 깊이는 앉은 강아지 몸길이의 절반쯤.'], '이 분위기의 주인공. 켜면 앱이 불빛을 깜빡이게 입혀요.'],
+    ['담요 텐트', 'floor', '1.8', '나무 막대 둘에 크림색 천과 빨강·초록 체크 담요를 걸친 삼각 텐트, 입구 양쪽으로 천을 묶은 리본, 바닥엔 쿠션 둘, 꼭대기를 따라 작은 전구 줄.', 1, 1, 0,
+      ['끈 모습은 전구가 꺼진 크림색 알, 켠 모습은 전구가 따뜻한 노란빛.', '입구는 앞(오른쪽 아래)을 향하게 크게 열어 두세요 — 강아지가 안에 앉아 얼굴이 보여요.'], '아지트 속 아지트. 우리 개가 들어가 앉는 자리.'],
+    ['전구 가랜드', 'wallR', '2.5', '가는 짙은 전선에 둥근 전구 열둘이 살짝 늘어지며 달린 줄(전구 색은 호박·주황·연노랑·연초록 번갈아).', 1, 0, 0,
+      ['끈 모습은 전구가 연한 유리색, 켠 모습은 전구 속만 밝게.', '줄은 벽을 따라 2:1 기울기로, 전구는 똑바로 아래로 매달리게.'], '벽 윗선에 둘러 방 전체에 잔빛을 깔아요.'],
+    ['크리스마스 트리', 'floor', '2.4', '통통한 전나무, 빨강·금색 방울, 꼭대기에 노란 별, 아래 체크 천 받침과 선물 상자 둘.', 1, 0, 0,
+      ['끈 모습은 장식만, 켠 모습은 가지 사이 작은 전구 알이 노랗게.'], '겨울 한정(12월) 소품.'],
+    ['촛불 랜턴', 'shelf', '0.5', '짙은 철 테두리 유리 랜턴 안에 굵은 크림색 초 하나.', 1, 0, 0,
+      ['끈 모습은 심지만, 켠 모습은 작은 불꽃 하나.'], '선반·탁자 위 작은 빛.'],
+    ['코코아 쟁반', 'floor', '0.9', '낮은 나무 쟁반 위에 눈꽃 머그 둘(김이 살짝), 팝콘 그릇, 별 모양 쿠키 접시.', 0, 0, 0,
+      [], '바닥 러그 위에 두는 간식 자리.'],
+    ['체크 담요 방석', 'flat', '1.4', '초록·남색 체크 무늬 두툼한 담요를 접어 깐 방석, 모서리 한쪽이 살짝 접혀 올라감.', 0, 0, 0,
+      [], '벽난로 앞 강아지 자리.'],
+    ['노르딕 러그', 'flat', '3.2', '와인·짙은 초록·크림색 눈꽃과 사슴 줄무늬가 짜인 긴 직사각 러그, 짧은 양끝에 술.', 0, 0, 0,
+      [], '방 가운데 큰 면 — 목표 그림의 러그.'],
+    ['책장', 'floor', '2.2', '짙은 호두나무 4단 책장, 알록달록한 책·작은 트리·눈 장식 상자, 옆면에 카드 줄.', 0, 0, 0,
+      [], '벽 한쪽을 채우는 큰 가구.'],
+    ['담요 바구니', 'floor', '0.9', '둥근 버들 바구니에 체크 담요와 크림색 쿠션이 담김.', 0, 0, 0,
+      [], '벽난로 옆 자리 채움.'],
+    ['리스', 'wallR', '0.8', '전나무 잎 둥근 리스, 빨간 리본과 솔방울·빨간 열매.', 0, 0, 0,
+      [], '벽난로 굴뚝·문 위에 거는 장식.'],
+    ['선물 상자 더미', 'floor', '0.8', '빨강·초록·크림색 포장 상자 셋을 쌓음, 금색 리본.', 0, 0, 0,
+      [], '트리 아래.']
+  ];
+  function prompt(it) {
+    var L = [STD.head, '', '소품: ' + it[0] + ' — ' + it[3], STD.place[it[1]], '크기: 앉은 강아지 키를 1로 할 때 약 ' + it[2] + '배 크기의 물건이에요.'];
+    if (it[4]) L.push(STD.pair); if (it[5]) L.push(STD.ride); if (it[6]) L.push(STD.slot);
+    it[7].forEach(function (x) { L.push(x); });
+    L.push(STD.lit, '', STD.style, STD.view, STD.angle, '', STD.end);
+    return L.join('\n');
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var box = document.getElementById('cards');
+  ITEMS.forEach(function (it, i) {
+    var d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<h3>' + esc(it[0]) + '</h3><div class="sub">' + PLACE_N[it[1]] + (it[4] ? ' · 켠/끈 짝' : '') + (it[5] ? ' · 강아지가 들어감' : '') + ' — ' + esc(it[8]) + '</div>' +
+      '<details><summary>프롬프트 보기</summary><pre>' + esc(prompt(it)) + '</pre><button class="cp" data-i="' + i + '">프롬프트 복사</button></details>';
+    box.appendChild(d);
+  });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('.cp'); if (!b) return; var t = prompt(ITEMS[+b.dataset.i]);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '복사했어요'; }, function () { b.textContent = '글을 길게 눌러 복사해요'; });
+    setTimeout(function () { b.textContent = '프롬프트 복사'; }, 1800);
+  });
+})();
+</script>
+</body>
+</html>
