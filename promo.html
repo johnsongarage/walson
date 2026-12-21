@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>홍보 링크 고르기 · 왈슨</title>
+<!-- 12/21 가르시아 "카톡 링크 그림을 여러 버전으로 — 풀옵션 말고 강아지 버전으로도 홍보, 여러 버전 고를 수 있게".
+     카톡은 링크 주소마다 미리보기 그림이 하나라, 그림마다 주소를 따로 둔다(s/p/이름/ — _dev/share-pages.py PROMO가 만듦, 누르면 앱 첫 화면 ?from=promo-이름).
+     견종별 으르렁·별 판은 예전부터 있던 s/grr/견종/·s/star/견종/. 판을 더하면 share-pages.py PROMO와 아래 PROMO를 같이. 이 화면은 아무것도 보내지 않는다. -->
+<script src="theme.js?v=44"></script>
+<style>
+  body { margin: 0; background: var(--bg, #f6eedb); color: var(--ink, #2c2018); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  .sub { font-size: 14px; color: var(--ink-soft, #6b5a48); margin: 0 0 18px; }
+  h2 { font-size: 16px; margin: 26px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .card { background: var(--panel, #fff); border: 1px solid rgba(0,0,0,.12); border-radius: 12px; overflow: hidden; }
+  .card img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; background: #eee; }
+  .card .b { padding: 10px 12px 12px; }
+  .card b { display: block; font-size: 15px; }
+  .card small { display: block; font-size: 13px; color: var(--ink-soft, #6b5a48); margin: 3px 0 10px; word-break: break-all; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 0; border-radius: 8px; border: 2px solid var(--ink, #2c2018); background: var(--hl, #f2b52f); color: var(--hl-ink, #2c2018); cursor: pointer; }
+  .row button.sec { background: transparent; color: inherit; }
+  .pick { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 14px; }
+  .pick select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #2c2018; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  a.back { font-size: 14px; color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="sian.html">‹ 시안 모음</a>
+  <h1>홍보 링크 고르기</h1>
+  <p class="sub">카톡에 보낼 때 뜨는 그림이 링크마다 달라요. 그림을 고르고 링크를 복사해 보내세요. 누르면 모두 왈슨 첫 화면으로 가요.</p>
+
+  <h2>대표 그림</h2>
+  <div class="grid" id="main"></div>
+
+  <h2>견종별</h2>
+  <div class="pick">견종 <select id="breed"></select></div>
+  <div class="grid" id="breedGrid"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  var BASE = 'https://johnsongarage.co.kr/walson/';
+  // _dev/share-pages.py PROMO와 같은 차례·이름
+  var PROMO = [
+    { k: 'full', t: '풀옵션 아지트', d: '산책만 했는데 풀옵션이 됐다 · 빈 방 → 마당 있는 집', img: 'og/walson-og-azit.png' },
+    { k: 'grr', t: '으르렁 치와와', d: '산책 안 가면 애가 이렇게 돼요', img: 'og/walson-og.png' },
+    { k: 'bark', t: '짖는 포메', d: '산책 가자고 짖는 중이에요', img: 'og/walson-og-bark.png?v=2' },
+    { k: 'star', t: '별 하나씩 (치와와)', d: '산책 한 번에 별이 하나씩', img: 'og/walson-og-hyodo.png' }
+  ];
+  // 견종 판(s/grr·s/star) — og/grr에 있는 견종
+  var BREEDS = [['chihuahua','치와와'],['chihuahua_long','장모 치와와'],['pom','포메'],['maltese','말티즈'],['poodle','푸들'],['bichon','비숑'],['maltipoo','말티푸'],['shihtzu','시츄'],['yorkie','요크셔'],['dachs','닥스훈트'],['corgi','코기'],['shiba','시바'],['jindo','진돗개'],['golden','골든'],['beagle','비글'],['frenchie','프렌치불독'],['schnauzer','슈나우저'],['spitz','스피츠'],['husky','허스키'],['bordercollie','보더콜리'],['sheltie','셸티'],['cocker','코카'],['bedlington','베들링턴'],['minpin','미니핀'],['greyhound','그레이하운드']];
+
+  function toast(s) { var t = document.getElementById('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('on'); }, 1600); }
+  function copy(url) {
+    function ok() { toast('링크를 복사했어요'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
+    function fallback() { var a = document.createElement('textarea'); a.value = url; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { prompt('이 링크를 복사하세요', url); } a.remove(); }
+  }
+  function card(box, title, desc, img, path) {
+    var url = BASE + path;
+    var c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<img loading="lazy" alt=""><div class="b"><b></b><small></small><div class="row"><button>링크 복사</button>' + (navigator.share ? '<button class="sec">보내기</button>' : '') + '</div></div>';
+    c.querySelector('img').src = img; c.querySelector('b').textContent = title; c.querySelector('small').textContent = desc + ' · ' + url;
+    var bs = c.querySelectorAll('button');
+    bs[0].onclick = function () { copy(url); };
+    if (bs[1]) bs[1].onclick = function () { navigator.share({ url: url }).catch(function () {}); };
+    box.appendChild(c);
+  }
+  var main = document.getElementById('main');
+  PROMO.forEach(function (p) { card(main, p.t, p.d, p.img, 's/p/' + p.k + '/'); });
+
+  var sel = document.getElementById('breed');
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; sel.appendChild(o); });
+  function paintBreed() {
+    var g = document.getElementById('breedGrid'); g.innerHTML = '';
+    var d = sel.value, name = sel.options[sel.selectedIndex].text;
+    card(g, name + ' 으르렁', '산책 안 가면 애가 이렇게 돼요', 'og/grr/' + d + '.png', 's/grr/' + d + '/');
+    card(g, name + ' 별', '산책 한 번에 별이 하나씩', 'og/star/' + d + '.jpg', 's/star/' + d + '/');
+  }
+  sel.onchange = paintBreed; paintBreed();
+</script>
+</body>
+</html>

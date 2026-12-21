@@ -41,11 +41,11 @@ T = '''<!doctype html>
 </body>
 </html>
 '''
-def page(path, title, desc, img, go):
+def page(path, title, desc, img, go, v=None):
     up = '../' * (path.count('/') + 1)
     os.makedirs(path, exist_ok=True)
     open(path + '/index.html', 'w', encoding='utf-8').write(T.format(
-        title=title, desc=desc, url=f'{BASE}/{path}/', img=f'{BASE}/{img}?v={V}', up=up, go=go))
+        title=title, desc=desc, url=f'{BASE}/{path}/', img=f'{BASE}/{img}?v={v or V}', up=up, go=go))
 page('s/room', '우리 강아지 아지트 — 왈슨', '산책만 했는데 풀옵션이 됐다. 산책할수록 채워지는 우리 강아지 방.',
      'og/walson-og-azit.png', '?from=share-room')
 page('s/visit', '친구 강아지 방에 놀러 오세요 — 왈슨', '산책할수록 채워지는 강아지 방. 우리 개를 데리고 구경 가요.',
@@ -61,4 +61,14 @@ for d in dogs:
 for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
     page('s/star/' + d, '산책 한 번에 별이 하나씩 — 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.',
          f'og/star/{d}.jpg', '?from=share-star')
-print(len(dogs), 'grr + star pages')
+# 홍보용 주소(12/21 가르시아 "카톡 링크 그림을 여러 버전으로 골라 홍보할 수 있게") — 그림만 다르고 누르면 앱 첫 화면(?from=promo-이름).
+# 고르는 화면은 promo.html(그 목록 PROMO와 같이 고친다).
+PROMO = [
+  ('full', '산책만 했는데 풀옵션이 됐다 · 왈슨', '빈 방에서 풀옵션까지, 산책으로 키우는 우리 개 아지트. 밤하늘엔 우리 개 별자리도 떠요.', 'og/walson-og-azit.png'),
+  ('grr', '산책 안 가면 애가 이렇게 돼요 · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og.png'),
+  ('bark', '산책 가자고 짖는 중이에요 · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og-bark.png', 2),   # 12/21 포메를 작게 — 2
+  ('star', '산책 한 번에 별이 하나씩 · 왈슨', '우리 강아지와 걸은 날마다 하늘에 별이 떠요. 한 달이면 별자리가 돼요.', 'og/walson-og-hyodo.png'),
+]
+for k, t, d, img, *v in PROMO:
+    page('s/p/' + k, t, d, img, '?from=promo-' + k, v[0] if v else None)
+print(len(dogs), 'grr + star pages,', len(PROMO), 'promo pages')
