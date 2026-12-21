@@ -1290,6 +1290,7 @@
 <script src="dog-anchor.js?v=4"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="soft-small-data.js?v=1"></script>
+<script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=110"></script>
 <script src="walk-gift.js?v=21"></script>
@@ -2886,11 +2887,8 @@
     g.drawImage(t, 0, 0);
     return (KCUR[ck] = c);
   }
-  function kitBitmap(sky, L) {
-    var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z);
-    var key = 'kit|' + Z + '|' + sky + '|' + JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]) + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
-    if (roomCache.key === key) return roomCache.c;
-    var c = document.createElement('canvas'); c.width = W2; c.height = H2;
+  function* kitGen(c, sky, L, part) {   // part: 'base' = 벽·바닥까지(①~③) · 'top' = 창·문·커튼·단면(④⑤ — c에 바탕을 먼저 깔아 둠)
+    var W2 = c.width, H2 = c.height;
     var g = c.getContext('2d'), E = KIT.cell, hh = KIT.hh, ci = KIT.ci, cj = KIT.cj, th = Math.max(2, KITJ.floorThick * E * 2), lw = 2.2 * E / 60;
     function rgb(a, k) { k = k || 1; return 'rgb(' + Math.round(a[0] * k) + ',' + Math.round(a[1] * k) + ',' + Math.round(a[2] * k) + ')'; }
     function poly(ps) { g.beginPath(); ps.forEach(function (q, k) { if (k) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }); g.closePath(); }
@@ -2900,7 +2898,8 @@
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     kitSet(g, 1, 0, 0, 1, 0, 0);
     var A = KP(0, 0), Bi = KP(ci, 0), Bj = KP(0, cj), F = KP(ci, cj);
-    var gardenTop = null;
+    var gardenTop = null, w;
+    if (part !== 'top') {
     if (KIT.GJ) {   // ⓪ 방 앞 정원 띠(12/10) — 방 바닥보다 GS 낮은 잔디 + 흙 단면(앞·오른 두 면). 방 바닥 두께가 그 위를 덮어 한 단이 보임
       var gs = KIT.GS, gd = KIT.garden, sd = function (q, k) { return { x: q.x, y: q.y + k }; };
       var g0 = sd(Bj, gs), g1 = sd(F, gs), g2 = KP(ci, cj + gd), g3 = KP(0, cj + gd), gth = th * 2.6, lip = th * 0.55;
@@ -2911,6 +2910,7 @@
       poly([g1, g2, sd(g2, lip), sd(g1, lip)]); g.fillStyle = '#5f9a3c'; g.fill();          // 잔디 테
       poly([g3, g2, sd(g2, lip), sd(g3, lip)]); g.fillStyle = '#6fae46'; g.fill();
       g.fillStyle = 'rgba(70,40,24,.35)';                                                      // 흙 속 돌 점
+      yield;
       for (var gk = 0; gk < ci * 3; gk++) { var gt = (gk + 0.5) / (ci * 3), gq = { x: g3.x + (g2.x - g3.x) * gt, y: g3.y + (g2.y - g3.y) * gt + lip + (gth - lip) * (0.35 + 0.45 * ((gk * 37) % 7) / 7) }; g.beginPath(); g.ellipse(gq.x, gq.y, E * 0.05, E * 0.03, 0, 0, Math.PI * 2); g.fill(); }
     }
     // ① 바닥 두께(앞 두 변)
@@ -2950,16 +2950,18 @@
       return fc;
     }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(floorLayer(fl, [A, Bi, F, Bj]), 0, 0); g.restore();
-    (KIT.zones || []).forEach(function (z) {
-      var ps = [KP(z.i0, z.j0), KP(z.i1, z.j0), KP(z.i1, z.j1), KP(z.i0, z.j1)];
+    yield;
+    for (var zk = 0; zk < (KIT.zones || []).length; zk++) {
+      var z = KIT.zones[zk], ps = [KP(z.i0, z.j0), KP(z.i1, z.j0), KP(z.i1, z.j1), KP(z.i0, z.j1)];
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(floorLayer(z, ps), 0, 0); g.restore();
       kitSet(g, 1, 0, 0, 1, 0, 0); g.lineWidth = lw * 0.9; g.strokeStyle = 'rgba(' + KITJ.line.join(',') + ',.6)'; poly(ps); g.stroke();
-    });
+      yield;
+    }
     g.lineWidth = lw; g.strokeStyle = rgb(KITJ.line); g.lineJoin = 'round';
     seg(Bi, F); seg(dn(Bi), dn(F)); seg(Bj, F); seg(dn(Bj), dn(F)); seg(F, dn(F)); seg(Bi, dn(Bi)); seg(Bj, dn(Bj));
     if (gardenTop) { var gT = gardenTop, gB = function (q) { return { x: q.x, y: q.y + th * 2.6 }; }; g.lineWidth = lw * 0.9; seg(gT[1], gT[2]); seg(gT[2], gT[3]); seg(gB(gT[1]), gB(gT[2])); seg(gB(gT[2]), gB(gT[3])); seg(gT[2], gB(gT[2])); seg(gT[3], gB(gT[3])); seg(gT[1], gB(gT[1])); g.lineWidth = lw; }
     // ③ 벽 — 받은 세로 한 줄을 칸 길이만큼 늘여 기울임
-    var w = kitWalls(), g0 = g, wc = document.createElement('canvas'); wc.width = W2; wc.height = H2; g = wc.getContext('2d');
+    w = kitWalls(); var g0 = g, wc = document.createElement('canvas'); wc.width = W2; wc.height = H2; g = wc.getContext('2d');
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     function wallCell(side, p) {
       var ab = kitQuad(side, p[0], p[1]), a = ab[0], b = ab[1], im = KIM[side === 'L' ? 'wall_l' : 'wall_r'];
@@ -2967,11 +2969,14 @@
       else { kitSet(g, 1, 0, 0, 1, 0, 0); poly([up(a), up(b), b, a]); g.fillStyle = '#f3ebe0'; g.fill(); }
     }
     w.L.forEach(function (p) { wallCell('L', p); }); w.R.forEach(function (p) { wallCell('R', p); });
+    yield;
     g = g0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L ? kitTintWalls(wc, L) : wc, 0, 0); g.restore();
+    }
+    if (part === 'base') return;
+    w = w || kitWalls(); kitSet(g, 1, 0, 0, 1, 0, 0);
     // ④ 창·문 조각 + 커튼
     var mode = sky === 'night' ? 'night' : sky === 'sunset' ? 'sunset' : sky === 'rain' ? 'rain' : sky === 'snow' ? 'snow' : 'day';
-    ['L', 'R'].forEach(function (side) {
-      w[side].forEach(function (p) {
+    for (var sk = 0; sk < 2; sk++) for (var pk = 0; pk < w[sk ? 'R' : 'L'].length; pk++) { yield; (function (side, p) {
         var op = kitOpening(side, p[0], p[1]); if (!op) return;
         var ab = kitQuad(side, p[0], p[1]), a = ab[0], d = { x: ab[1].x - a.x, y: ab[1].y - a.y }, o = kitPiece(op.nm);
         if (!o) return;
@@ -2982,8 +2987,7 @@
           var cn = 'cur_open_' + side, co = kitPiece(cn);
           if (co) { g.save(); kitPlace(g, cn, side, a, d, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / k + 0.34, op.gw + 0.62); g.drawImage(L ? kitCurtain(cn, co.im, L.curtain || '', L.cpat || '') : co.im, 0, 0); g.restore(); }
         }
-      });
-    });
+      })(sk ? 'R' : 'L', w[sk ? 'R' : 'L'][pk]); }
     kitSet(g, 1, 0, 0, 1, 0, 0);
     // ⑤ 벽 앞 끝 단면 + 뒤 모서리 선
     var tw = 0.16;
@@ -2994,9 +2998,74 @@
     var wup = L && L.wall ? wallRgb(L.wall.up) : L && L.theme && L.theme !== 'jelly' && ROOM[L.theme] ? hexRgb(ROOM[L.theme].paper) : null;   // 벽 앞 끝 단면도 벽 색으로
     cap(Bj, -1, wup || KITJ.wallL.end); cap(Bi, 1, wup ? wup.map(function (v) { return v * 0.97; }) : KITJ.wallR.end);
     g.lineWidth = lw * 0.73; seg(up(A), A);
-    roomCache = { key: key, c: c, at: performance.now() };
-    return c;
   }
+  // 12/21 가르시아 "모델하우스 바탕 미리 굽기랑 쉬는 틈 나누기 진행해줘" — 방 바탕(벽·바닥)이 휴대폰에서 한 번에 1~2초 걸렸다:
+  //   ① 모델하우스는 벽·바닥을 미리 구운 그림(icons/soft/kit/bake/<번호>.webp — node _dev/kit-bake.js, 목록 kit-bake-data.js)을 깔기만
+  //   ② 그 밖(내 방 등)은 벽·바닥을 몇 조각으로 나눠 쉬는 틈에 만듦(kitGen yield · kitPump) — 그 사이엔 지난 바탕을 늘려 쓰거나(배율만 바뀐 때) 가림판이 기다림(kitBusy)
+  //   창·문·커튼(④⑤)은 가벼워서 그대로 한 번에. 벽·바닥은 창밖(sky)과 상관없어 따로 기억(roomCache.base) — 시간대가 바뀌어도 다시 안 만듦
+  var BAKE = window.WALSON_KIT_BAKE || {}, BAKE_V = 1, BAKE_ON = !/[?&]bake=0/.test(location.search), bakeImg = {}, bakeP = {}, bakeSkip = false;
+  var kitBusy = 0, kitJob = null, kitSliceOK = false, kitLast = null, kitReq = null;
+  function kitLayKey() { return JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]); }
+  function kitBaseKey(L) { return kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '') + '|' + KIT_V + '|' + BAKE_V; }
+  function kitHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function kitRun(it) { while (!it.next().done); }
+  function kitPump() {
+    var j = kitJob; if (!j) return;
+    var t = performance.now();
+    try {
+      while (performance.now() - t < 12) {
+        if (j.it.next().done) {
+          kitJob = null; kitBusy--;
+          if (roomCache === j.rc) j.done(j);
+          staticDirty = true; if (typeof kick === 'function') kick();
+          return;
+        }
+      }
+    } catch (e) { kitJob = null; kitBusy--; return; }
+    setTimeout(kitPump, 16);
+  }
+  function kitBase(L, W2, H2) {   // 벽·바닥 판(이 배율) — 아직이면 null
+    var bk = kitBaseKey(L), zk = bk + '|' + Z;
+    if (roomCache.bk === zk) return roomCache.base;
+    var h = BAKE_ON && !bakeSkip ? kitHash(bk) : null;
+    if (h && BAKE[h]) {
+      if (bakeImg[h]) return bakeImg[h];
+      if (!bakeP[h]) { kitBusy++; bakeP[h] = loadImg('icons/soft/kit/bake/' + h + '.webp?v=' + BAKE[h]).then(function (im) { kitBusy--; bakeImg[h] = im || false; staticDirty = true; if (typeof kick === 'function') kick(); }); }
+      if (bakeImg[h] !== false) return null;
+    }
+    var c = document.createElement('canvas'); c.width = W2; c.height = H2;
+    if (!kitSliceOK) { kitRun(kitGen(c, '', L, 'base')); roomCache.base = c; roomCache.bk = zk; return c; }
+    kitStart(zk, c, kitGen(c, '', L, 'base'), function (j) { roomCache.base = j.c; roomCache.bk = j.key; });
+    return null;
+  }
+  function kitStart(key, c, it, done) {   // 쉬는 틈에 나눠 만들기 — 같은 것을 만드는 중이면 그대로 둠
+    if (kitJob && kitJob.key === key && kitJob.rc === roomCache) return;
+    if (kitJob) kitBusy--;
+    kitJob = { key: key, c: c, it: it, rc: roomCache, done: done }; kitBusy++;
+    setTimeout(kitPump, 0);
+  }
+  function kitOld(lay, W2, H2) {   // 만드는 동안 — 같은 방 모양이면 지난 바탕을 이 배율로 늘려 씀
+    if (!kitLast || kitLast.lay !== lay) return null;
+    if (kitLast.z === Z) return kitLast.c;
+    if (kitLast.sz !== Z) { var sc = document.createElement('canvas'); sc.width = W2; sc.height = H2; var sg = sc.getContext('2d'); sg.imageSmoothingEnabled = true; sg.drawImage(kitLast.c, 0, 0, W2, H2); kitLast.s = sc; kitLast.sz = Z; }
+    return kitLast.s;
+  }
+  function kitBitmap(sky, L) {
+    var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), lay = view + '|' + kitLayKey();
+    var key = 'kit|' + Z + '|' + sky + '|' + kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
+    if (roomCache.key === key) return roomCache.c;
+    kitReq = { sky: sky, L: L };
+    var base = kitBase(L, W2, H2);
+    if (!base) return kitOld(lay, W2, H2);   // 벽·바닥을 만드는 중
+    var c = document.createElement('canvas'); c.width = W2; c.height = H2;
+    var cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high'; cg.drawImage(base, 0, 0, W2, H2);
+    var z0 = Z;
+    function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk }; kitLast = { lay: lay, c: j.c, z: z0 }; }
+    if (!kitSliceOK) { kitRun(kitGen(c, sky, L, 'top')); fin({ c: c }); return c; }
+    kitStart(key, c, kitGen(c, sky, L, 'top'), fin);   // 창·문·커튼·창밖(처음 한 번이 무거움 — 정원 집 큰 창)도 나눠서
+    return kitOld(lay, W2, H2);
+  }
+
   // 창·문 자리를 다른 그리기에 알려 줌 — 창 칸(WIN_BOX: 누르면 하늘, 가랜드 자리)·문(DOOR_U: 벽 소품은 문틀 위로, 발자국·드나드는 자리)
   function kitAnchors() {
     if (!KIT) return;
@@ -4610,7 +4679,9 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     staticNight = skyNow(o);
     var lk = roomLook(o), myWall = lk.wall, myFloor = lk.floor;   // 벽 색·바닥 — 내 방·모델하우스(집마다 12/10)·가게, 친구 방은 기본 벽지 그림
+    kitSliceOK = canvas === LIVE_CANVAS;
     var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, lk.curtain, myFloor, o.me ? state.curtainPat : '');
+    kitSliceOK = false;
     if (rb) g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY);
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
@@ -10909,19 +10980,31 @@
     return { pics: w.filter(function (n) { return picKnown[n] && !pics[n]; }), hd: w.concat(w.map(function (n) { return n + '_M'; })).filter(function (n) { return hdKnown[n] && !hdPics[n]; }), n: ids.length };
   }
   function veilUp() { var v = $('roomveil'); return !!v && !v.hidden && !v.classList.contains('off'); }
+  function kitReady(t0, cap, cb) {   // 방 조각이 다 오고 벽·바닥(kitBusy)도 다 만들 때까지 — 늦어도 cap ms
+    var calm = 0;
+    (function w() {
+      if (kitPend <= 0 && kitBusy <= 0) { if (++calm >= 2) { cb(); return; } staticDirty = true; if (typeof kick === 'function') kick(); }
+      else calm = 0;
+      if (Date.now() - t0 >= cap) { cb(); return; }
+      setTimeout(w, 50);
+    })();
+  }
   function roomEnter(cb) {
     if (!picsDone) { picsReady.then(function () { setTimeout(cb, BLOOM ? 600 : 0); }); return; }   // 처음 열 때는 처음 가림판·피어나기가 맡음
+    staticDirty = true; if (typeof kick === 'function') kick();
+    requestAnimationFrame(function () { roomEnter2(cb); });   // 한 틀 그려 보고(벽·바닥을 만들기 시작하는지 — kitBusy) 가림판을 정함
+  }
+  function roomEnter2(cb) {
     if (BLOOM) { blRoom((cur && cur.items || []).length); BL_GATE0 = Date.now(); blUser = false; }
     var need = roomNeeds(), vv = $('roomveil'), shown = false, t0 = Date.now();
-    if ((need.pics.length + need.hd.length > 0 || kitPend > 0) && vv) { vv.hidden = false; vv.classList.remove('off'); shown = true; }
+    if ((need.pics.length + need.hd.length > 0 || kitPend > 0 || kitBusy > 0) && vv) { vv.hidden = false; vv.classList.remove('off'); shown = true; }
     var loads = Promise.all(need.pics.map(picLoad).concat(need.hd.map(hdLoad)));
     Promise.race([loads, new Promise(function (r) { setTimeout(r, 4000); })]).then(function () {
-      (function kitWait() {
-        if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(kitWait, 60); return; }
+      kitReady(t0, 4000, function () {
         if (shown) { vv.classList.add('off'); setTimeout(function () { if (vv.classList.contains('off')) vv.hidden = true; }, 400); }
         fillCache = {}; staticDirty = true;
         setTimeout(function () { BL.on = true; kick(); cb(); }, shown && BLOOM ? 420 : 0);
-      })();
+      });
     });
   }
   function guestTourStart() {
@@ -12052,14 +12135,13 @@
   setTimeout(veilOff, 10000);
   if (BLOOM) (function blShell() {   // 피어나기(12/13) — 바탕 조각만 오면 걷고 소품은 그 위로 핌(늦어도 4초)
     var t0 = Date.now();
-    (function wait() {
-      if (kitPend > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 50); return; }
+    kitReady(t0, 4000, function () {
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
       setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, BL.full ? 450 : 0);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
       if (BL.first) setTimeout(function () { try { sessionStorage.setItem(BL_KEY, '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
-    })();
+    });
   })();
-  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
+  Promise.all([picsReady, dogsReady, photoReady]).then(function () { dogCache = {}; fillCache = {}; refreshModel(); ui(); kitReady(Date.now(), 4000, function () { requestAnimationFrame(function () { requestAnimationFrame(veilOff); }); }); if (HE && view === -1) applyPose(host, HE.rooms[HE.k()], true); else if (view <= -2) applyPose(host, AZ.SHOWROOMS[-2 - view]); });   // 그림이 다 오면 방·소품 칸·단짝 액자를 다시(워킹패스 사진 도트도)
   // ── 관리자 모델하우스 편집 막대(HE — 위 houseEdit) ── 방 고르기 · 이름 · 한 줄 · 등급 · 새 방 · 지우기 · 저장소에 저장 · 글자 복사
   (function heBar() {
     if (!HE) return;
@@ -12712,7 +12794,14 @@
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
   }
-  window.__azit = { small: function () { return { small: Object.keys(hdSmall).length, big: Object.keys(hdBigP).length, Z: Z }; }, zoom: function (z) { setZoom(z); return zoom; },   // 시험용 — 작은 판·큰 원본 수 · 확대
+  window.__azit = { bake: function () {   // 굽기(_dev/kit-bake.js) — 지금 보는 방의 벽·바닥을 원본 배율(HS)로 그려 돌려줌
+      var r = kitReq; if (!r) return null;
+      var z0 = Z; Z = HS; bakeSkip = true;
+      try { var bk = kitBaseKey(r.L), c = document.createElement('canvas'); c.width = Math.round(RW * HS); c.height = Math.round(RH * HS); kitRun(kitGen(c, '', r.L, 'base'));
+        return { h: kitHash(bk), url: c.toDataURL('image/webp', 0.9), w: c.width, hh: c.height, view: view }; }
+      finally { Z = z0; bakeSkip = false; }
+    }, kitInfo: function () { return { busy: kitBusy, pend: kitPend, job: !!kitJob, baked: Object.keys(bakeImg).length }; },
+    small: function () { return { small: Object.keys(hdSmall).length, big: Object.keys(hdBigP).length, Z: Z }; }, zoom: function (z) { setZoom(z); return zoom; },   // 시험용 — 작은 판·큰 원본 수 · 확대
     pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
     win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
     shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
