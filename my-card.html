@@ -425,7 +425,14 @@
 <style>
   html.pass-cut .wrap > :not(.topbar):not(#dog-info):not(#make-panel):not(.foot) { display: none !important; }
   html.pass-cut #dog-pick, html.pass-cut #dog-info .di-head, html.pass-cut #pass-fold { display: none !important; }
-  html.pass-cut #dog-edit .photo-picker { display: none !important; }   /* 12/21 가르시아 "사진 칸 빼는 걸로" — 사진은 서랍 보기에서만(넣어 둔 사진 값은 그대로 둠) */
+  html.pass-cut #dog-edit .photo-picker { display: none !important; }
+  .art-row { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 10px 12px; border: 1px solid var(--panel-border, #e6d6c1); border-radius: 14px; background: var(--panel); color: var(--ink); text-decoration: none; }
+  .art-row[hidden] { display: none; }
+  .art-row img { flex: none; width: 56px; height: 56px; object-fit: contain; }
+  .art-row .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .art-row .tx b { font-size: 16px; }
+  .art-row .tx small { font-size: 14px; color: var(--ink-soft); }
+  .art-row .go { flex: none; font-size: 14px; font-weight: 700; color: var(--accent-ink, var(--accent)); }   /* 12/21 가르시아 "사진 칸 빼는 걸로" — 사진은 서랍 보기에서만(넣어 둔 사진 값은 그대로 둠) */
   html.pass-cut .topbar > :not(h1) { display: none !important; }
   html.pass-cut #dog-info .save-bar { bottom: var(--tabbar-h, 72px); }
   html.pass-cut .topbar h1.vh { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; margin: 0 !important; }
@@ -572,6 +579,12 @@
     <div id="dog-edit">
       <div class="di-head"><b>우리 개 정보</b><button type="button" class="di-close" id="di-close">접기</button></div>
     <div class="dog-tabs" id="dog-tabs" role="group" aria-label="강아지 고르기" hidden></div>
+    <!-- 12/21 가르시아 "연결 한 줄 넣어줘" — 사진 칸을 서랍으로 보낸 자리: 우리 개 그림 + 그리는 곳(아지트 꾸미기 [강아지])으로 가는 길 -->
+    <a class="art-row" id="art-row" href="azit.html#dogart" hidden>
+      <img id="art-row-img" alt="">
+      <span class="tx"><b>우리 개 그림</b><small id="art-row-sub">사진 한 장이면 그려 드려요</small></span>
+      <span class="go">아지트에서 그리기 ›</span>
+    </a>
     <div class="photo-picker">
       <button type="button" class="photo-btn" id="photo-btn" aria-label="사진 고르기">
         <img id="photo-preview" alt="">
@@ -853,6 +866,11 @@
     if (/^balloon(_[a-z]+)?$/.test(profile.mixDog || '')) return 'icons/soft/dex/' + profile.mixDog + '.webp';   // 풍선 색(12/21 믹스도 풍선 — 예전 닮은 견종 mixDog는 흰 풍선)
     return 'icons/soft/dex/balloon.webp';   // 12/15 견종을 모르면 풍선 강아지(아지트와 같게)
   }
+  window.__dexOf = function (breed, mix) {   // 12/21 우리 개 정보 그림 줄(아래 편집 칸)이 같은 표를 씀
+    var b2 = String(breed || '');
+    for (var i = 0; i < DEX.length; i++) if (DEX[i][0].test(b2)) return 'icons/soft/dex/' + DEX[i][1] + '.webp';
+    return /^balloon(_[a-z]+)?$/.test(mix || '') ? 'icons/soft/dex/' + mix + '.webp' : 'icons/soft/dex/balloon.webp';
+  };
   window.__krArt = { src: artSource(), name: profile.name || '' };   // 12/20 우리 개 키링(관리자만)이 같은 그림을 씀
   function backOpts() {
     return { ranks: RR.RANKS, places: RR.PLACES, slots: RR.SLOT_RULES, skill: skills[pick.skill], passive: passives[pick.passive],
@@ -1773,6 +1791,21 @@
     paintTagSelect(d.tag);
     photoDataUrl = d.photo; photoOrig = d.photoOrig; photoFrame = d.photoFrame;
     showPhoto(photoDataUrl); paintFit(); note('');
+    paintArtRow(id, d);
+  }
+  function paintArtRow(id, d) {   // 12/21 우리 개 그림 줄 — 서랍 밖(pass-cut)에서만. 대표는 사진으로 그린 그림(walson_dog_art), 같이 사는 아이는 아지트에서 그린 그 아이 그림, 없으면 견종 그림
+    var row = document.getElementById('art-row'); if (!row) return;
+    if (!document.documentElement.classList.contains('pass-cut')) { row.hidden = true; return; }
+    var src = '', drawn = false;
+    try {
+      if (id === 'main') { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.png) { src = a.png; drawn = true; } }
+      else { var az = JSON.parse(localStorage.getItem('petwalk_azit') || 'null'), k = az && az.kids && az.kids[id]; if (k && k.art && k.png) { src = k.png; drawn = true; } }
+    } catch (e) { /* 견종 그림으로 */ }
+    if (!src && window.__dexOf) src = window.__dexOf(d && d.breed, d && d.fur);
+    document.getElementById('art-row-img').src = src || 'icons/soft/dex/balloon.webp';
+    document.getElementById('art-row-sub').textContent = drawn ? '사진으로 그린 그림이에요' : '사진 한 장이면 그려 드려요';
+    row.querySelector('.go').textContent = drawn ? '아지트에서 바꾸기 ›' : '아지트에서 그리기 ›';
+    row.hidden = false;
   }
   function paintTabs() {
     var rows = Array.prototype.filter.call(othersList.children, function (r) { return r.querySelector('input').value.trim(); });
