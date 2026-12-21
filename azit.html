@@ -10856,9 +10856,11 @@
     setTimeout(function () { if (GT && view <= -2) sayFor(guest, hi, 2.6); }, 900);
     kick();
   }
+  var GT_FIRST = '';   // 12/21 첫 소개 풀옵션 집 — 우리 개가 처음 갈 가구(소품 id, 한 번만)
   function guestNext() {
     if (!GT || !cur) return;
     GT.n++;
+    if (GT_FIRST) { var fq = sprites.filter(function (q) { return q.id === GT_FIRST; })[0]; GT_FIRST = ''; if (fq) { GT.seen[fq.id] = 1; goPlay(fq, guest); return; } }
     if (GT.n % 4 === 3 && windowVisit(guest)) return;   // 가끔 창가 구경
     var pool = sprites.filter(function (q) {
       var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.corner) return false;
@@ -12176,7 +12178,7 @@
   // 어디까지 했는지 walson_tour_v1 { s } — 다시 열면 그 차례부터. [건너뛰기]도 개껌은 준다. 통계 track azit_tour { s: 차례, how: start|skip|done }
   // 카트·덮개·케이크 그림은 icons/tour(_dev/tour-art.py), 문패는 icons/azit-hd/nameplate.webp — 글씨는 namedPlate
   (function azitTour() {
-    var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'cer', 'throw', 'end', 'done'];
+    var KEY = 'walson_tour_v1', STEPS = ['sky', 'house', 'full', 'cer', 'throw', 'end', 'done'];
     var TOUR_ART = { boss: AZ.dogSrc('pom'), chef: AZ.dogSrc('bordercollie'),
       cart: 'icons/tour/cart.webp?v=1', cloche: 'icons/tour/cloche.webp?v=1', cakeLit: 'icons/tour/cake_lit.webp?v=1', cakeOut: 'icons/tour/cake_out.webp?v=1' };
     if (SOFT) ['cart', 'cloche', 'cakeLit', 'cakeOut'].forEach(function (k) { TOUR_ART[k] = 'icons/soft/1c2/' + k.replace('L', '_l').replace('O', '_o') + '.webp?v=' + SOFT_V; });   // 카툰 시험 — 1-C 다시 받은 판
@@ -12195,7 +12197,8 @@
     }
     var s0 = getS() || 'house';
     if (s0 === 'sky') s0 = 'house';
-    if (!FULL && s0 === 'house') s0 = 'cer';   // 짧은 판은 모델하우스 없이   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
+    // 12/21 가르시아 "첫 화면에서 보여 줄 끝은 아지트 풀옵션 하나" — 짧은 판도 풀옵션 집 한 채(우리 개가 손님으로 구경)부터, 그다음 빈 내 방
+    if (!FULL && s0 === 'house') s0 = 'full';   // 12/04 저녁 — 별자리 예고는 첫 별 화면(first-star.html ⑥)이 진짜 3D 하늘에서 한다
     if (s0 === 'done') { if (window.__trLift) window.__trLift(); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } return; }
     var ZS = { s: 1, tx: 0, ty: 0 };   // 입주식 줌인 상태(말풍선 자리 맞추기)
     var TM = [], layer = null, block = null, skipBtn = null, cap = null, alive = true;
@@ -12300,16 +12303,17 @@
     // 12/04 가르시아 "건너뛰기는 입주식은 하는 걸로" — 첫 별 화면 [건너뛰기](?tour=1&skip=1)는 모델하우스만 건너뛰고 입주식부터
     if (SKIP_HOUSE) {
       try { history.replaceState(null, '', location.pathname + '?tour=1'); } catch (e) { /* 그대로 */ }
-      if (s0 === 'house') s0 = 'cer';
+      if (s0 === 'house' || s0 === 'full') s0 = 'cer';
     }
     track(s0, 'start');
     var darkEl = null;
-    if (s0 === 'house') { ensureLayer(); blockOn(true); darkEl = el2('div', 'tr-dark'); layer.insertBefore(darkEl, layer.firstChild); }   // 내 방이 먼저 비치지 않게 처음부터 어둡게
-    if (['house', 'cer'].indexOf(s0) >= 0 && state.hidden.indexOf('nameplate') < 0) { state.hidden.push('nameplate'); save(); refreshModel(); staticDirty = true; }   // 입주식 전엔 문패를 방에서 치워 둠(초창기 강아지는 이미 가졌을 수 있어서)
+    if (s0 === 'house' || s0 === 'full') { ensureLayer(); blockOn(true); darkEl = el2('div', 'tr-dark'); layer.insertBefore(darkEl, layer.firstChild); }   // 내 방이 먼저 비치지 않게 처음부터 어둡게
+    if (['house', 'full', 'cer'].indexOf(s0) >= 0 && state.hidden.indexOf('nameplate') < 0) { state.hidden.push('nameplate'); save(); refreshModel(); staticDirty = true; }   // 입주식 전엔 문패를 방에서 치워 둠(초창기 강아지는 이미 가졌을 수 있어서)
     setTimeout(function () { run(s0); if (window.__trLift) setTimeout(window.__trLift, 700); }, 60);   // 첫 별 화면에서 어둡게 넘어왔으면 방이 그려진 뒤 걷음
     function run(s) {
       setS(s);
       if (s === 'house') return house();
+      if (s === 'full') return FULL ? house() : fullHouse();
       if (s === 'cer') return FULL ? ceremony() : shortCer();
       if (s === 'throw') return endCard();   // 예전 개껌 던지기 차례에서 멈춘 사람
       if (s === 'end') return endCard();
@@ -12384,6 +12388,33 @@
           at(1300, function () { dark.remove(); });
         });
       }
+    }
+
+    // ①' 풀옵션 집 한 채(12/21 — 기본). 가르시아 "처음 온 사람은 산책까지 안 가고 끝낼 수도 · 2~3분 안에 휘어잡기 · 끝부분을 보여 주고 싶어"
+    //   → "첫 화면에서 보여 줄 끝은 아지트 풀옵션 하나": 마당 있는 멍하우스에 우리 개가 손님으로 들어가 침대에 눕고(집주인은 소파),
+    //   "산책 한 번에 하나씩 이렇게 채워져요" → 어두워졌다 빈 내 방 → 짧은 환영(shortCer) → 끝 카드(선물 상자 약속). 약 14초, 누를 것 없음
+    function fullHouse() {
+      var k = -1; AZ.SHOWROOMS.forEach(function (r, i) { if (r.id === 'garden' && k < 0) k = i; });
+      if (k < 0) { at(300, function () { run('cer'); }); return; }
+      try { setSheet(false); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
+      ensureLayer(); blockOn(true);
+      var dark = darkEl || el2('div', 'tr-dark'); if (!dark.parentNode) layer.insertBefore(dark, layer.firstChild);
+      GT_FIRST = ['house_bed_square', 'house_bed_flat'][Math.random() < 0.5 ? 0 : 1];
+      guestLamp = true; goTo(-2 - k); freeze(true);
+      var gone = false, T0 = window.__trLift ? 1500 : 500;
+      at(T0, function () { staticDirty = true; kick(); dark.classList.add('off'); caption('산책을 많이 다녀온 집이에요'); });
+      at(T0 + 3800, function () { if (!gone) caption('산책 한 번에 하나씩, 이렇게 채워져요'); });
+      at(T0 + 8200, function () { if (!gone) caption('이제 ' + myName2() + '네 집으로 가 볼까요?'); });
+      at(T0 + 10600, function () {
+        if (gone || !alive) return; gone = true;
+        dark.classList.remove('off');
+        at(900, function () {
+          if (cap) { cap.remove(); cap = null; } guestLamp = false; GT_FIRST = '';
+          goTo(-1); freeze(true); track('full', 'done');
+          run('cer'); if (layer) layer.insertBefore(dark, layer.firstChild);
+          dark.classList.add('off'); at(1300, function () { dark.remove(); });
+        });
+      });
     }
 
     // ③' 짧은 환영(12/09 — 기본). 12/18 가르시아 "인트로 케이크 씬 빼자 너무 어색한 상황이야" — 케이크 카트·촛불 톡을 뺌:
