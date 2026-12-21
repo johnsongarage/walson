@@ -189,6 +189,10 @@
 <script src="track.js?v=19"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
+<style>
+  /* 12/21 강아지 프로필 모드(서랍 밖) — 성향 단계·카드 없이 사진·이름·견종·크기 한 장 */
+  html.dog-pm .steps, html.dog-pm #back-btn, html.dog-pm #tag-field, html.dog-pm #intro { display: none !important; }
+</style>
 </head>
 <body>
 <div id="splash" role="img" aria-label="왈슨, 우리 동네 강아지 산책 앱. 제작 johnsongarage">
@@ -241,6 +245,20 @@
       <div class="field">
         <label for="f-name">강아지 이름</label>
         <input id="f-name" placeholder="코코" maxlength="10" autocomplete="off">
+      </div>
+      <!-- 12/21 가르시아 "우리 강아지 등록 — 워킹패스로 만들지 말고 강아지 프로필로 간소화": 서랍 밖에선 견종 칸도 여기서(아지트·[산책] 그림이 견종을 따라감) -->
+      <div class="field" id="breed-field" hidden>
+        <label for="f-breed">견종 <span style="font-weight:500;">(선택)</span></label>
+        <input id="f-breed" list="breed-list" maxlength="30" placeholder="예: 말티즈, 믹스" autocomplete="off">
+      <datalist id="breed-list">
+        <option value="믹스"></option><option value="말티즈"></option><option value="푸들"></option><option value="포메라니안"></option>
+        <option value="비숑 프리제"></option><option value="치와와"></option><option value="시츄"></option><option value="요크셔테리어"></option>
+        <option value="닥스훈트"></option><option value="스피츠"></option><option value="웰시코기"></option><option value="시바견"></option>
+        <option value="진돗개"></option><option value="비글"></option><option value="슈나우저"></option><option value="프렌치 불도그"></option>
+        <option value="보더콜리"></option><option value="골든 리트리버"></option><option value="래브라도 리트리버"></option>
+        <option value="말티푸"></option><option value="장모 치와와"></option><option value="미니핀"></option><option value="코카스파니엘"></option>
+        <option value="셔틀랜드 쉽독"></option><option value="베들링턴 테리어"></option><option value="그레이하운드"></option><option value="시베리안 허스키"></option>
+      </datalist>
       </div>
       <!-- 크기(선택, 2026-11-15): 산책 추천 시간에 쓰고, 익명 통계로 "소형견 몇 %" 같은 합계만 센다 -->
       <div class="field">
@@ -382,6 +400,23 @@
     window.scrollTo(0, 0);
   }
 
+  // ── 12/21 강아지 프로필 모드 — 서랍 밖에선 워킹패스(성향·카드 번호·카드)를 만들지 않고 강아지 프로필만 저장 ──
+  var PM = !/[?&]guardian=/.test(location.search) && !(window.WalsonDrawer && WalsonDrawer.on());
+  var fBreed = document.getElementById('f-breed');
+  if (PM) {
+    document.documentElement.classList.add('dog-pm');
+    document.title = '우리 강아지 등록';
+    document.querySelector('#step-2 h1').innerHTML = '우리 강아지를<br>알려 주세요';
+    document.getElementById('breed-field').hidden = false;
+    if (fBreed && !sampleShown) fBreed.value = profile.breed || '';
+    if (!sampleShown && profile.size) {
+      chosenSize = profile.size;
+      Array.prototype.forEach.call(document.querySelectorAll('#size-opts button'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-size') === chosenSize)); });
+    }
+    document.getElementById('make-btn').textContent = '저장하기';
+    showStep(2);
+  }
+
   // ── 1단계 ──
   Array.prototype.forEach.call(document.querySelectorAll('.signal-btn'), function (btn) {
     btn.addEventListener('click', function () {
@@ -469,6 +504,7 @@
 
   makeBtn.addEventListener('click', function () {
     var name = fName.value.trim();
+    if (PM) { savePM(name); return; }
     if (!name || !signal) return;
     // 이름에 전화번호·인터넷 주소는 안 받는다(11/24 — 친구 QR로 모르는 사람 휴대폰에도 보이는 이름, dex-card.js nameProblem)
     var bad = window.WalsonDexCard && WalsonDexCard.nameProblem(name);
@@ -494,6 +530,25 @@
     if (isNewCard) window.WalsonTrack && WalsonTrack.send('card_made', { signal: signal, size: chosenSize || 'unknown' });   // 통계: 처음 만든 워킹패스만(가입 대신), 크기는 고른 경우만
     renderCard().then(function () { showStep(3); });
   });
+
+  // 강아지 프로필만 저장(카드 번호·성향 없음) — 견종을 바꾸면 믹스 풍선 색(mixDog)·털 색은 버림(첫 별 화면 saveDog와 같은 규칙)
+  function savePM(name) {
+    if (!name) return;
+    var bad = window.WalsonDexCard && WalsonDexCard.nameProblem(name);
+    if (bad) { alert('강아지 이름에 ' + bad + '는 넣을 수 없어요.'); fName.focus(); return; }
+    if (window.PetwalkSample && PetwalkSample.isOn()) PetwalkSample.turnOff();
+    var p = loadProfile();
+    p.name = name;
+    if (photoDataUrl && photoDataUrl !== p.photo) { delete p.photoOrig; delete p.photoFrame; }
+    p.photo = photoDataUrl || p.photo || null;
+    var breed = fBreed ? fBreed.value.replace(/\s+/g, ' ').trim().slice(0, 30) : '';
+    if (breed !== (p.breed || '')) { if (breed) p.breed = breed; else delete p.breed; if (!/믹스/.test(breed)) { delete p.mixDog; delete p.fur; } }
+    if (chosenSize) p.size = chosenSize; else if (!p.size) p.size = 'medium';
+    if (!saveProfile(p)) { alert('저장에 실패했어요. 사진 용량이 너무 클 수 있어요.'); return; }
+    var back = /[?&]back=([^&#]+)/.exec(location.search);
+    var to = back && /^[a-z0-9-]+\.html/i.test(decodeURIComponent(back[1])) ? decodeURIComponent(back[1]) : 'index.html';
+    location.replace(to);
+  }
 
   // ── 3단계: 카드 그리기(id-card.js) ──
   // 주민 등급은 이 휴대폰의 산책 기록으로 셈(reward-rules.js) — 다시 들어온 사람에게는 자란 주민증이 보인다.
@@ -609,7 +664,7 @@
 
   // 이미 만든 적이 있으면 바로 카드를 보여 준다(다시 들어온 사람이 처음부터 하지 않게)
   var hasCard = !!(profile.name && SIGNALS[profile.signal] && profile.signal !== 'none' && profile.cardNo);
-  if (hasCard) {
+  if (hasCard && !PM) {
     renderCard().then(function () { showStep(3); });
   }
 
@@ -620,7 +675,7 @@
   var introSeen = false;
   try { introSeen = !!localStorage.getItem(INTRO_KEY); } catch (e) { introSeen = false; }
   var leaving = !!(window.WalsonInApp && WalsonInApp.escaped);
-  if (!hasCard && !introSeen && !leaving) openIntro();
+  if (!hasCard && !introSeen && !leaving && !PM) openIntro();
   function openIntro() {
     var box = document.getElementById('intro'), go = document.getElementById('intro-go');
     box.hidden = false;
