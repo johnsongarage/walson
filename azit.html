@@ -3462,7 +3462,11 @@
       loadImg(JOB_SRC[id][n]).then(function (im) {
         if (!im || !im.naturalWidth) return;
         var key = id + '~' + n; dogSrc[key] = { im: im, px: !JOB_SRC[id], h: JOB_CUTS[id][n] };   // 받은 카툰 컷(JOB_SRC)은 곱게
-        anchorLater(key, SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? id + '/' + SOFT_PCUT[n] : null, im); kick();
+        var tk = SOFT_PH[id] && SOFT && SOFT_PCUT[n] ? id + '/' + SOFT_PCUT[n] : null;
+        // 12/21 걷기 컷은 머리 자리를 쓸 때(머리 장식·물고 다니기)만 잼 — 쉬는 틈 줄에 넣으면 걸음을 떼는 순간과 겹쳐 렉(모델하우스 손님)
+        if (/^(k\d|o_walk2?)$/.test(n) && !(tk && window.WalsonAnchor && WalsonAnchor.table()[tk])) headLazy(key, function () { return anchorOf(tk, im, ''); });
+        else anchorLater(key, tk, im);
+        kick();
       });
     });
   }
@@ -3620,8 +3624,40 @@
 
   // 바닥 (px, py)에 발을 딛고 서 있는 강아지 — 발밑에 그림자. 걷는 모양은 poseOf(위)
   // 기울이거나 찌그러뜨릴 땐 ctx를 발 가운데 축으로 돌려 둔 채 돌려준다 — 머리 장식·입에 문 공도 같은 묶음으로 그린 뒤 render가 되돌린다(d.tf)
+  // 12/21 가르시아 "모델하우스에서 구경 왔어요 하고 강아지가 이동할 때 잠깐 렉" — 걷기 컷(6컷·두 장)을 처음 보일 때 그 자리에서 줄이고 톤을 맞춰
+  //   걸음을 떼는 순간 한 장씩 멈췄다. 서 있는 동안 쉬는 틈에 이 배율로 미리 만들어 둠(dogCache — 배율·강아지가 바뀌면 다시)
+  var warmQ = [], warmBusy = false;
+  function warmCuts(d, id) {
+    var sk = sizeK(d), tag = id + '@' + Z + '*' + sk;
+    if (d._warm === tag || !JOB_CUTS[id]) return;
+    var miss = 0;
+    Object.keys(JOB_CUTS[id]).forEach(function (n) {
+      if (!/^(k\d|o_walk2?)$/.test(n)) return;
+      var key = id + '~' + n;
+      if (!dogSrc[key]) { miss++; return; }   // 아직 안 받은 컷 — 다음에 다시
+      warmQ.push([key, sk, Z]);
+    });
+    if (!miss) d._warm = tag;
+    warmRun();
+  }
+  function warmRun() {
+    if (warmBusy || !warmQ.length) return; warmBusy = true;
+    var go = function (dl) {
+      warmBusy = false;
+      var t0 = performance.now();
+      while (warmQ.length) {
+        var w = warmQ.shift(); if (w[2] !== Z) continue;   // 그새 배율이 바뀜
+        dogBitmap(w[0], false, w[1]);
+        if (DRAWER) void heads[w[0]];   // 머리 장식을 그리는 서랍 보기면 머리 자리도 미리(headLazy)
+        if (performance.now() - t0 > 8 || (dl && dl.timeRemaining && dl.timeRemaining() < 4)) break;
+      }
+      warmRun();
+    };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 600 }); else setTimeout(go, 60);
+  }
   function drawDog(d, dogId, px, py) {
     d.headX = null; d.gid = dogId; d.cutId = null;
+    if (!d.act && (Math.abs(d.ti - d.i) + Math.abs(d.tj - d.j) < 0.5) && walk6(dogId)) warmCuts(d, dogId);   // 서 있는 동안 걷기 컷 미리
     if (copter && d === copDog() && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
     var sk = sizeK(d), cn = jobCut(d, dogId, nowSec()), b = cn && dogBitmap(dogId + '~' + cn, false, sk);
     if (b) { d.cutId = dogId + '~' + cn; dogId = d.cutId; } else b = dogBitmap(dogId, false, sk);

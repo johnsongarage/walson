@@ -1775,9 +1775,12 @@
   }
   function paintTabs() {
     var rows = Array.prototype.filter.call(othersList.children, function (r) { return r.querySelector('input').value.trim(); });
-    dogTabs.hidden = true;   // 12/09 — 고르는 아이는 위 이름 칸(dog-pick) 하나로
+    // 12/09 — 고르는 아이는 위 이름 칸(dog-pick) 하나로. 12/21 서랍 밖(pass-cut)은 위 이름 칸을 숨기니 이 칸으로(가르시아 "같이 사는 강아지들 추가는 되는데 편집이 안 돼")
+    var passCut = document.documentElement.classList.contains('pass-cut');
+    dogTabs.hidden = true;
     dogTabs.innerHTML = '';
     if (!rows.length) return;
+    dogTabs.hidden = !passCut;
     var mainName = cur === 'main' ? fName.value.trim() : (drafts.main && drafts.main.name);
     [{ id: 'main', name: mainName || '대표 강아지' }].concat(rows.map(function (r) {
       return { id: r.getAttribute('data-id'), name: r.querySelector('input').value.trim() };
@@ -1793,6 +1796,7 @@
     formRead(); cur = id; formLoad(id);
     othersField.hidden = cur !== 'main';   // 같이 사는 아이 더하기·빼기는 대표 칸에서만
     paintTabs();
+    try { if (window.WalsonDogs && (id === 'main' || rowOf(id))) WalsonDogs.setCurrent(id); } catch (e) { /* 그대로 */ }   // 저장 뒤 다시 열어도 그 아이 칸
   }
   fName.addEventListener('input', function () { if (!dogTabs.hidden) paintTabs(); });
 
