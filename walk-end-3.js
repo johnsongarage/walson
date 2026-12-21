@@ -65,6 +65,8 @@
       'box-shadow:0 2px 10px rgba(10,14,40,.3);font-size:15px;font-weight:800;color:#3a2a1c;word-break:keep-all;opacity:0;transform:scale(.7);transform-origin:0 100%;transition:opacity .3s,transform .4s cubic-bezier(.2,1.4,.4,1)}' +
     '.e3-voice.on{opacity:1;transform:none}' +
     '.e3-voice::before{content:"";position:absolute;left:-7px;bottom:12px;border:7px solid transparent;border-left:0;border-right-color:rgba(255,250,240,.96)}' +
+    // 12/21 가르시아 "강아지가 왼쪽에서 말할 때랑 오른쪽에서 말할 때랑 랜덤" — 산책마다 정해 우리 개가 오른쪽(.r)이면 말풍선 꼬리도 오른쪽
+    '.e3-talk.r{flex-direction:row-reverse}.e3-talk.r .e3-voice::before{left:auto;right:-7px;border:7px solid transparent;border-right:0;border-left-color:rgba(255,250,240,.96)}' +
     '@media (prefers-reduced-motion:reduce){.e3-dogi,.e3-voice{transition:none!important;animation:none!important}}' +
     '.e3-pole{margin:14px 0 0;padding:10px 12px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6}' +
     '.e3-pole .t{font-size:14px;font-weight:800;color:#8a735c;margin-bottom:8px;display:flex;justify-content:space-between}.e3-pole .t em{font-style:normal;font-weight:700;color:#b0977c}' +
@@ -442,7 +444,7 @@
       st.textContent = line;
       if (got && sumFill(w, true)) { /* 한 문장만 */ }
       else if (got) small.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
-      else small.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '적은 산책 별은 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
+      else small.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '다녀와서 적은 산책은 별이 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
       // 마지막 자리(글씨 크기·별자리 밑)를 먼저 잡고, 그 자리에서 화면 가운데쯤으로 떠오르며 써짐
       plan();
       var full = st.textContent, r0 = sumEl.getBoundingClientRect(), slot = after.getBoundingClientRect().top - scene.getBoundingClientRect().top + sumEl.offsetTop - after.scrollTop;
@@ -525,7 +527,7 @@
       //   다 들어가면 묶음 전체를 가운데에, 안 들어가면 단추까지 한 화면 · 소식 줄은 화면 아래 살짝 걸쳐 보이고 밀어 올려 봄(하늘·우리 개도 같이 올라감)
       var top = 20, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo'), sp = $('.e3-sp', root);
       after.style.setProperty('--ah', H + 'px');
-      var padB = parseFloat(getComputedStyle(after).paddingBottom) || 18, GAP = 18;
+      var padB = parseFloat(getComputedStyle(after).paddingBottom) || 18, GAP = 30;   // 12/21 가르시아 "글씨가 알림이랑 붙지 않게" — 한 문장 위아래 최소 30px, 모자라면 별자리를 줄여(자르지 않고) 맞춤
       // 12/21 가르시아 "버튼을 아래로 · 글귀는 위아래 가운데": 아래 묶음(소식 줄 · 단추 · 기록 지키기)은 바닥에 붙이고, 별자리가 남는 높이를 먼저 쓰고, 한 문장은 그 사이 가운데
       var rest = Array.prototype.filter.call(after.children, function (x) { return x !== sp && x !== sumEl && !x.hidden && x.offsetHeight > 0; });
       var steps = memo ? [[20, 6], [20, 2], [19, 2], [18, 0], [17, 0]] : [[20, 6]], si = 0, dh = 78, vh = 0, zone = 0, minS = Math.min(200, H * .26);
@@ -541,7 +543,10 @@
       while (ZS * eh < minS && si < steps.length - 1) { si++; measure(); }
       var left = zone - ZS * eh;
       if (txt && left > 0) { dh = Math.min(118, dh + left * .3); measure(); left = Math.max(0, zone - ZS * eh); }
-      var gTop = top + Math.max(0, left) * .2, cTop = gTop + (vh ? vh + 8 : 0) + 12;   // 남는 높이는 조금만 위에, 나머지는 한 문장 위아래로
+      // 12/21 가르시아 "글귀가 길어지면 맨 위 강아지 줄을 위로 당겨 공간 확보" — 한 문장이 세 줄 넘으면 위 여백을 줄이고 남는 높이도 위에 안 줌
+      var lh = parseFloat(getComputedStyle(sumEl).lineHeight) || 28, longS = sumEl.offsetHeight > lh * 2.6;
+      if (longS && top > 6) { top = 6; measure(); while (ZS * eh < minS && si < steps.length - 1) { si++; measure(); } left = Math.max(0, zone - ZS * eh); }
+      var gTop = top + Math.max(0, left) * (longS ? 0 : .2), cTop = gTop + (vh ? vh + 8 : 0) + 12;   // 남는 높이는 조금만 위에, 나머지는 한 문장 위아래로
       sp.style.height = Math.round(cTop + ZS * eh + 14) + 'px';
       var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2);
       TGY = cTop - ZS * (y0 - c[1]);
@@ -572,6 +577,7 @@
       try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.png && (!Array.isArray(w.dogs) || !w.dogs.length || w.dogs.indexOf('main') >= 0)) src = a.png; } catch (e) { /* 견종 그림 */ }
       if (!src && window.WalsonAzit) try { src = WalsonAzit.dogSrc(WalsonAzit.myDog(WalsonAzit.loadState())); } catch (e) { src = ''; }
       if (src) dogi.src = src; else dogi.hidden = true;
+      talk.classList.toggle('r', hash(endId + 'side') % 2 === 1);   // 산책마다 왼쪽·오른쪽 반반(같은 산책은 다시 열어도 같은 쪽)
       $('span', voice).textContent = txt;
       voiceTxt = txt; return txt;
     }
