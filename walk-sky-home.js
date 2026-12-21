@@ -5,7 +5,8 @@
 // 위치는 읽지도 보내지도 않음(이 휴대폰 산책 기록만).
 (function run() {
   var S = window.WalsonStars, wrap = document.querySelector('.wrap'), who = document.querySelector('.who');
-  if (!S || !wrap || !who || /[?&]wsh=0\b/.test(location.search)) return;
+  function unwait() { document.documentElement.classList.remove('wsh-wait'); }   // 12/21 예전 화면 가림막 걷기(index.html 머리)
+  if (!S || !wrap || !who || /[?&]wsh=0\b/.test(location.search)) { unwait(); return; }
   // 12/20 가르시아 "모양 버그도 고쳐줘": 이 달 별자리 모양을 아직 안 쟀으면(그 달 처음 연 때) 재고 나서 그림 — 늦어도 1.5초면 그냥 그림
   if (!run.waited && S.shapeFin && S.shapeReady && !S.shapeFin(S.dogId(), null)) {
     run.waited = 1; var go = function () { if (go.d) return; go.d = 1; run(); };
@@ -771,7 +772,7 @@
   cal.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
   var inapp = document.getElementById('inapp-note');
   if (inapp && !inapp.hidden) drawer(true);   // 카톡 안 브라우저 안내는 바로 보이게
-  document.body.classList.add('wsh-on'); if (SCENE) document.body.classList.add('wsh-scene');   // 풍경은 화면 끝까지(body 좌우 여백 없이)
+  document.body.classList.add('wsh-on'); unwait(); if (SCENE) document.body.classList.add('wsh-scene');   // 풍경은 화면 끝까지(body 좌우 여백 없이)
   // 잠그기 전에 내려가 있던 화면은 맨 위로(하늘 판이 위로 밀려 보이지 않게)
   function toTop() { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }
   toTop(); addEventListener('resize', toTop); addEventListener('pageshow', toTop);
@@ -1453,6 +1454,8 @@
     window.addEventListener('resize', function () { if (lifted) faceLift(lifted, false); });
     function show(k, first) {
       load(k, function (o) {
+        // 12/21 가르시아 "강아지가 옆으로 비비면서 등장 — 밑에서 위로 빼꼼이 맞아": 처음엔 자리·크기를 옮기는 움직임(left·translate·width·transform 1.4초)을 끄고 바로 제자리에 둔 뒤 빼꼼만
+        if (first) sceneDog.style.transition = 'none';
         sceneDog.classList.remove('sil'); sceneDog.classList.add('front');
         var isSide = side.indexOf(k) >= 0 || k === 'sniff';
         sceneDog.setAttribute('data-st', state); sceneDog.classList.toggle('lying', k === 'lie' || k === 'sleep'); sceneDog.classList.toggle('side', isSide); sceneDog.classList.toggle('r', isSide && pos === 2); sceneDog.style.translate = isSide ? '' : '-' + (o.hx * 100).toFixed(1) + '% 0';
@@ -1460,6 +1463,7 @@
         sceneDog.style.width = 'min(' + (lk * Math.min(46, 36 * Math.max(1, o.wide / .95))).toFixed(1) + 'vw,' + Math.round(lk * Math.min(190, 150 * Math.max(1, o.wide / .95))) + 'px)';   // 산책로를 가리지 않게 작게
         faceLift(o, k === 'lie' || k === 'sleep' || isSide);
         if (first) {
+          void sceneDog.offsetWidth; sceneDog.style.transition = '';
           sceneDog.innerHTML = ''; sceneDog.classList.remove('up');
           var rs = document.createElement('div'); rs.className = 'wsh-rise'; var ri = document.createElement('div');
           umbAdd(ri); ri.appendChild(o.pic); rs.appendChild(ri); sceneDog.appendChild(rs);
