@@ -170,5 +170,9 @@
     if (ml) ml.setStyle(recolor(JSON.parse(rawStyle), c));
     return true;
   };
-  window.WalsonVectorTiles.revive = function () { return revive(false); };   // 숨겨 둔 지도 칸을 펼친 뒤 부름(walk.html openMap)
+  window.WalsonVectorTiles.revive = function () { return revive(false); };
+  // 지도 색 시안(map-color-sian.html)이 같은 칠하기로 색 조합을 바꿔 보게 — 앱 화면은 안 씀
+  window.WalsonVectorTiles.recolor = function (style, c) { return recolor(style, c); };
+  window.WalsonVectorTiles.STYLE_URL = STYLE_URL;
+  window.WalsonVectorTiles.COLORS = COLORS;   // 숨겨 둔 지도 칸을 펼친 뒤 부름(walk.html openMap)
 })();
