@@ -114,9 +114,9 @@
 
   // ── 장면 — 사진 있는 날은 그 사진(이 휴대폰에서만), 없으면 그날 시간대 배경 + 그날 한 일 동작 ──
   function buildScenes() {
-    return Promise.all(PLAN.scenes.map(function (sc) {
+    return Promise.all(PLAN.scenes.map(function (sc, k) {
       var meta = { d: sc.d, m: sc.m, line: sc.line };
-      return F.photo(sc.photo).then(function (im) { if (im) { meta.im = fitPhoto(im); meta.bk = blurBack(meta.im); return meta; } return drawScene(sc).then(function (c) { meta.im = c; return meta; }); });
+      return F.photo(sc.photo).then(function (im) { if (im) { meta.im = fitPhoto(im); meta.bk = blurBack(meta.im); return meta; } return drawScene(sc, k).then(function (c) { meta.im = c; return meta; }); });
     }));
   }
   // 12/21 가르시아 "사이즈가 큰 사진은 줄여서 · 가로 사진도 다 안 보여" — 큰 사진은 화면 칸(1280×854)에 맞게 미리 줄여 둠(그릴 때·짤 녹화 때 가벼움)
@@ -133,13 +133,24 @@
     cg.filter = 'blur(10px) brightness(.55) saturate(1.1)'; cg.drawImage(im, (c.width - iw * s) / 2, (c.height - ih * s) / 2, iw * s, ih * s); cg.filter = 'none';
     return c;
   }
-  function drawScene(sc) {
-    var srcs = [img('icons/walk-scene/bg_' + sc.bg + '.webp'), img(dogSrc(DOG, sc.pose))];
+  // 12/21 가르시아 "사진이 적으면 배경이 늘 같다 — 배경 에셋 추가" → "거리 섞고 명세 쓰기": 새 장소 그림을 받기 전까진 같은 거리 그림(세로 1125×2000)을
+  //   장면마다 다른 데를 당겨 잘라 씀 — 넓게(지금 그대로) · 왼쪽(건물·벤치) · 오른쪽(쪽지 붙은 전봇대 — pole 그림, 그 시간대가 없으면 같은 거리 오른쪽).
+  //   셋 다 땅(그림 점 y 1417 — 벽돌 길)이 화면 아래 93%에 오게 잘라 우리 개 발 자리는 같음. 새 장소 그림 명세는 hq walson/FILM_BG_SPEC.md
+  var POLE_BG = { day: 1, dusk: 1, night: 1 }, GROUND_Y = 1417;
+  function bgFrame(k, bgName) {
+    var f = k % 3;
+    if (f === 0) return { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 0, w: 1125 };
+    if (f === 1) return { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 0, w: 760 };
+    return POLE_BG[bgName] ? { src: 'icons/walk-scene/pole/bg_' + bgName + '.webp', x: 365, w: 760 } : { src: 'icons/walk-scene/bg_' + bgName + '.webp', x: 365, w: 760 };
+  }
+  function drawScene(sc, k) {
+    var fr = bgFrame(k || 0, sc.bg);
+    var srcs = [img(fr.src), img(dogSrc(DOG, sc.pose))];
     if (sc.friend) srcs.push(img('icons/soft/' + sc.friend.breed + '/pose9/stand.webp'));
     return Promise.all(srcs).then(function (r) {
       var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
       cg.fillStyle = '#2a3050'; cg.fillRect(0, 0, 1200, 800);
-      if (bg) { var sw = bg.naturalWidth, sh = sw / 1.5, sy = bg.naturalHeight * 0.36; cg.drawImage(bg, 0, sy, sw, sh, 0, 0, 1200, 800); }
+      if (bg) { var bk = bg.naturalWidth / 1125, sw = fr.w * bk, sh = sw / 1.5, sy = GROUND_Y * bk - 0.93 * sh; cg.drawImage(bg, fr.x * bk, sy, sw, sh, 0, 0, 1200, 800); }
       function put(im, cx, hs, flip) {
         if (!im) return;
         var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
