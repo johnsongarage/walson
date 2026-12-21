@@ -322,6 +322,11 @@
     { label: '⑦ 아지트', azit: true, star: 1, focus: 1, input: 'cta' }   // 하늘이 창밖 풍경이 되고(초점이 맞으며) 방이 드러남 — 글자는 startAzit이 만든다
   ];
   // 심플 비교판(12/14, site-config.js WalsonSimple): 이름만 묻고 바로 방으로 — 견종(④)·별자리 연출(⑥)을 뺌(견종은 [워킹패스]에서 나중에)
+  // 12/21 가르시아 "첫 화면에서 보여 줄 끝은 아지트 풀옵션 하나" — 별자리 연출(⑥)은 서랍 보기에서만(별자리는 첫 산책 끝에서 진짜로 처음 뜸)
+  //   아직 시험 — 시안 모음에서 ?firstfull=1로 열 때만(이 탭 세션 walson_firstfull). 모두에게 켤 땐 FF를 늘 참으로
+  var FF = false;
+  try { if (q.has('firstfull')) sessionStorage.setItem('walson_firstfull', '1'); FF = sessionStorage.getItem('walson_firstfull') === '1'; } catch (e) { FF = q.has('firstfull'); }
+  try { if (FF && !(window.WalsonDrawer && WalsonDrawer.on())) SCENES = SCENES.filter(function (sc) { return !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') SCENES = SCENES.filter(function (sc) { return sc.input !== 'breed' && !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
   // ("작은 별 하나가 내려왔어요" = 별이 박히는 장면, "아지트가 생겼어요" = 방이 드러나는 장면),
@@ -688,7 +693,7 @@
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); leave(REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'); });
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); leave(REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'); });   // 모델하우스만 건너뛰고 입주식은
     // 12/09 가르시아 "첫 아지트 소개 줄이기 — A로": 모델하우스·역할 개 입주식은 서랍으로 — 버튼 하나로 바로 우리 집(짧은 환영은 azit.html azitTour)
-    if (!(window.WalsonDrawer && WalsonDrawer.on())) { enter.textContent = '우리 집 들어가기'; skip = null; }
+    if (!(window.WalsonDrawer && WalsonDrawer.on())) { enter.textContent = FF ? '다 채우면 어떻게 될까?' : '우리 집 들어가기'; skip = null; }   // 12/21 — 풀옵션 집 한 채 → 내 방(azit.html fullHouse)
     row.appendChild(enter); if (skip) row.appendChild(skip);
     bot.appendChild(row); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);
