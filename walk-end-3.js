@@ -127,7 +127,7 @@
       '<div class="e3-sheet"><div class="e3-input"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div><div class="e3-rows"></div>' +
       '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
       '<div class="e3-after"><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
-      '<div class="e3-pole"><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +
+      '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
       '<a class="e3-meme" href="#" hidden></a><div class="e3-keep" hidden></div>' +
       '<div class="e3-btns"><button type="button" class="sub e3-more2">자세히 적기</button><button type="button" class="main e3-close">닫기</button></div></div></div></div>' +
