@@ -50,10 +50,10 @@
 <script>
 (function () {
   'use strict';
-  // 색 조합 — 키는 map-vector.js COLORS와 같음 + 이 시안에서만 더 하는 것(pathDash 산책로 점선 · shade 건물 그림자)
+  // 색 조합 — 키는 map-vector.js COLORS와 같음 + 이 시안에서만 더 하는 것(pathDash 산책로 점선 — [선 원래대로]일 때만 · shade 건물 그림자)
   var PALS = [
     { id: 'oat', name: '오트밀 산책', best: true,
-      why: '앱 판과 같은 오트밀 바탕에 공원은 산책 탭 나무 초록, 보행로는 벽돌색 점선. 차도는 흐리게 물러나 강아지가 걷는 길이 먼저 보여요.',
+      why: '앱 판과 같은 오트밀 바탕에 공원은 산책 탭 나무 초록, 차도·건물은 흐리게 물러나고 선은 옅게 — 공원과 핀이 먼저 보여요.',
       c: { background: '#f3ecdf', land: '#f1e9da', park: '#b4d59a', wood: '#9cc683', water: '#a8d8d4',
         building: '#e7dcc9', buildingLine: '#d8c9b0', shade: '#d6c5a8',
         roadMajor: '#e0d6c6', roadMid: '#ebe3d5', roadMinor: '#fbf7ef', path: '#c8714f', casing: '#d9ccb7', rail: '#cfc1aa',
@@ -67,14 +67,14 @@
         waterway: '#6bb8d9', boundary: '#d9c6a8',
         text: '#4a3a2a', textRoad: '#6a5440', textWater: '#2f7ea3', textPark: '#2f6e2a', halo: '#fffaf1', pathDash: true } },
     { id: 'dusk', name: '저녁 살구',
-      why: '해 질 녘 하늘(산책 탭 저녁)과 맞춘 판. 오트밀이 살구빛으로 물들고 산책로는 진한 노을색 점선이에요. 저녁 시간에 자동으로 바꾸는 용도.',
+      why: '해 질 녘 하늘(산책 탭 저녁)과 맞춘 판. 오트밀이 살구빛으로 물들고 길은 노을빛으로 옅게. 저녁 시간에 자동으로 바꾸는 용도.',
       c: { background: '#f4ddcb', land: '#f2d8c4', park: '#a7bf86', wood: '#8fae72', water: '#9fbfd3',
         building: '#ebcbb5', buildingLine: '#dbb59b', shade: '#d3a98d',
         roadMajor: '#e8cdb9', roadMid: '#efd9c7', roadMinor: '#fbeee2', path: '#bf5c45', casing: '#dcbca5', rail: '#d1b09a',
         waterway: '#87abc4', boundary: '#dcbca6',
         text: '#5a3a2e', textRoad: '#7a5444', textWater: '#4a7590', textPark: '#4c6e36', halo: '#f8e6d8', pathDash: true } },
     { id: 'night', name: '밤 가로등',
-      why: '산책 탭 밤 하늘의 남청 바탕. 공원은 짙은 숲색, 산책로는 가로등빛 점선이라 밤에도 걸을 길이 먼저 보여요.',
+      why: '산책 탭 밤 하늘의 남청 바탕. 공원은 짙은 숲색, 길은 가로등빛으로 옅게 남아 밤에도 위치는 알아봐요.',
       c: { background: '#1c2136', land: '#1f2539', park: '#2c4636', wood: '#294031', water: '#1d3a50',
         building: '#2a3047', buildingLine: '#353c56', shade: '#151a2b',
         roadMajor: '#454a60', roadMid: '#575763', roadMinor: '#6b675f', path: '#efbd6a', casing: '#161a2a', rail: '#3f445a',
@@ -87,7 +87,7 @@
   var nowC = window.WalsonVectorTiles && WalsonVectorTiles.COLORS ? WalsonVectorTiles.COLORS.day : null;
   PALS[PALS.length - 1].c = nowC;
 
-  var winter = false, shadeOn = true, pal = PALS[0];
+  var winter = false, shadeOn = true, quiet = true, pal = PALS[0];
   var map = L.map('map', { zoomControl: false }).setView([37.6233, 127.1596], 16);
 
   // 견본 핀 — 앱과 같은 색(town.html MARK_KINDS), 지도 가운데 둘레에
@@ -113,10 +113,25 @@
     if (winter && p.id !== 'now') { var w = p.id === 'night' ? '#4a5570' : '#ffffff'; c.park = mix(c.park, w, .38); c.wood = mix(c.wood, w, .34); c.land = mix(c.land, w, .25); c.background = mix(c.background, w, .25); }
     return c;
   }
-  // 칠하기: 앱과 같은 recolor + 시안에서만 산책로 점선·건물 그림자
+  // 칠하기: 앱과 같은 recolor + 시안에서만 선 줄이기·건물 그림자
+  // 12/21 가르시아 "점선과 실선 강조하지 말고" — 선 줄이기(기본): 산책로는 점선 없이 골목과 비슷한 옅은 실선, 개울은 물 색에 가깝게,
+  //   행정 경계·공원 테두리·철길 눈금·지하 구간 점선은 숨김. [선 원래대로]면 받은 지도 그대로(산책로 점선 등)
+  function quietLines(st, c) {
+    var pathCol = mix(c.path, c.roadMinor, .72), wwCol = mix(c.waterway, c.water, .55);
+    st.layers.forEach(function (l) {
+      if (l.type !== 'line') return;
+      var sl = l['source-layer'] || '', id = l.id;
+      var off = sl === 'boundary' || id === 'park_outline' || /hatching/.test(id) || (sl === 'waterway' && /tunnel/.test(id)) || (/path_pedestrian/.test(id) && /casing/.test(id));
+      if (off) { l.layout = l.layout || {}; l.layout.visibility = 'none'; return; }
+      if (l.paint && l.paint['line-dasharray']) delete l.paint['line-dasharray'];
+      if (sl === 'transportation' && /path_pedestrian/.test(id)) l.paint['line-color'] = pathCol;
+      if (sl === 'waterway') l.paint['line-color'] = wwCol;
+    });
+  }
   function build(raw, p) {
     var c = colorsOf(p), st = WalsonVectorTiles.recolor(JSON.parse(raw), c);
-    if (c.pathDash) st.layers.forEach(function (l) {
+    if (quiet) quietLines(st, c);
+    else if (c.pathDash) st.layers.forEach(function (l) {
       if (l.type === 'line' && l['source-layer'] === 'transportation' && /path|pedestrian|footway|track|steps/.test(l.id) && !/casing/.test(l.id)) {
         l.paint['line-dasharray'] = [1.6, 1.1];
         l.paint['line-width'] = ['interpolate', ['linear'], ['zoom'], 14, 1.6, 16, 3, 18, 5];
@@ -163,6 +178,7 @@
     b.addEventListener('click', function () { set(!get()); sync(); paint(); });
     sync(); opts.appendChild(b);
   }
+  opt('선 원래대로', function () { return !quiet; }, function (v) { quiet = !v; });
   opt('겨울 한 겹', function () { return winter; }, function (v) { winter = v; });
   opt('건물 그림자', function () { return shadeOn; }, function (v) { shadeOn = v; });
   var here = document.createElement('button'); here.type = 'button'; here.textContent = '내 위치로';
