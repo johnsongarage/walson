@@ -95,7 +95,7 @@
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
     '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +
-    '.e3-gift.friend i{background-image:url(icons/soft/dex/beagle.webp)}' +   // 12/21 산책 중에 찍어 둔 친구 카드   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
+    '.e3-gift.friend i{background-image:url(icons/soft/dex/beagle.webp)}.e3-gift.walk i{background-size:contain}' +   // 12/21 산책 중에 찍어 둔 친구 카드   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
@@ -106,7 +106,7 @@
     '.e3-sum.memo .e3-sumt{display:block;font-size:var(--sf,20px);line-height:1.5;word-break:keep-all;margin:var(--sm,6px) 0}.e3-sum.memo small{margin-top:6px}' +   // 12/21 --sf·--sm은 아래 줄 수에 따라 plan()이 줄임
     '.e3.wide .e3-pole,.e3.wide .e3-gift{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef0ff}' +
     '.e3.wide .e3-pole .t{color:#c3cae8}.e3.wide .e3-pole .t em,.e3.wide .e3-gift b{color:#8f98c4}' +
-    '.e3.wide .e3-gift.film{background:#f6d77a;border-color:#e9c25a;color:#2c2018}.e3.wide .e3-gift.film b{color:#7a5a1c}' +   // 12/21 가르시아 "영화 알림은 노란 걸로"
+    '.e3.wide .e3-gift.film,.e3.wide .e3-gift.walk{background:#f6d77a;border-color:#e9c25a;color:#2c2018}.e3.wide .e3-gift.film b,.e3.wide .e3-gift.walk b{color:#7a5a1c}' +   // 12/21 가르시아 "영화 알림은 노란 걸로"
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12);color:#eef0ff}.e3.wide .e3-btns .main{background:#f6d77a;color:#2c2018}' +
     '.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +
@@ -171,6 +171,7 @@
       '<div class="e3-after"><div class="e3-ok"><span></span><small>저장됐어요 ✓</small></div><div class="e3-sp"></div><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
       '<div class="e3-slot"></div><div class="e3-btns"><button type="button" class="main e3-close">닫기</button></div>' +
       '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
+      '<a class="e3-gift walk" href="azit.html?gift=walk" hidden><i></i><span></span><b>›</b></a>' +   // 12/22 첫 산책 선물 — 걷는 모습(azit.html giftCard)
       '<a class="e3-gift film" href="film.html" hidden><i></i><span></span><b>›</b></a>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
       '<a class="e3-gift friend" href="dex.html?pending=1" hidden><i></i><span></span><b>›</b></a>' +   // 12/21 가르시아 "QR 찍은 친구 어디서 확인" — 산책 중에 받아 둔 카드, 넣을지 고르러
@@ -756,8 +757,21 @@
     var V2 = window.WalsonAzit && WalsonAzit.DEX_V ? '?v=' + WalsonAzit.DEX_V : '';
     $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<i class="e3-pf" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></i>'; }).join('');
     // 12/20 가르시아 "킁 버튼은 어떤 의미?" — 상징 얼굴이라 눌러도 남는 게 없어 버튼을 뺌(진짜 개가 서버에 생기면 다시)
-    function giftLine() { var G = window.WalsonGift; $('.e3-gift:not(.film):not(.friend)', root).hidden = !(G && G.pending && G.pending() > 0); }   // 하늘로 갈 때 다시 셈 — 이미 연 상자를 '문 앞에 뒀어요'라 하지 않게
+    function giftLine() { var G = window.WalsonGift; $('.e3-gift:not(.film):not(.friend):not(.walk)', root).hidden = !(G && G.pending && G.pending() > 0); }   // 하늘로 갈 때 다시 셈 — 이미 연 상자를 '문 앞에 뒀어요'라 하지 않게
     giftLine();
+    // 12/22 가르시아 "가입 없이 앱에 넣기" — 첫 산책 선물(우리 개 걷는 모습). 아지트가 서버에 물어 적어 둔 값(walson_gift_open)과 우리 개 그림이 있고, 아직 고르지 않았을 때만
+    (function walkLine() {
+      var ls = window.localStorage, art = null;
+      try {
+        if (ls.getItem('walson_gift_open') !== '1' || ls.getItem('walson_walk_gift') || (WalsonStore.sampleOn && WalsonStore.sampleOn())) return;
+        if (Object.keys(JSON.parse(ls.getItem('walson_outfit_q') || '{}') || {}).length) return;   // 다른 그림을 기다리는 중
+        art = JSON.parse(ls.getItem('walson_dog_art') || 'null');
+      } catch (e) { return; }
+      if (!art || !/^data:image\//.test(art.png || '')) return;
+      var wl = $('.e3-gift.walk', root), nmw = p.name ? String(p.name).slice(0, 8) : '';
+      $('i', wl).style.backgroundImage = 'url("' + art.png + '")';
+      $('span', wl).textContent = (nmw || '우리 개') + (nmw && /[가-힣]$/.test(nmw) && (nmw.charCodeAt(nmw.length - 1) - 0xAC00) % 28 ? '이' : '') + ' 걷는 모습 선물 받기'; wl.hidden = false;
+    })();
     // 12/21 산책 중 [QR 찍기]로 받아 둔 친구 카드 — "넣을지는 산책 끝나고 골라요"의 그 자리
     function friendLine() {
       var n = 0; try { n = window.WalsonDexCard && WalsonDexCard.pendingList ? WalsonDexCard.pendingList().length : WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { n = 0; }
@@ -783,7 +797,7 @@
     // 12/21 가르시아 "영화가 생겼고 선물이 문 앞에 와 있다를 묶을 수 있을까 — 누르면 두 가지 소식": 둘 다 있는 날만 '새 소식 2개' 한 줄, 누르면 두 줄로
     function newsLine() {   // 12/21 친구 카드 줄도 — 소식 줄이 둘 이상이면 '새 소식 N개' 한 줄로 묶고, 누르면 펼침
       if ($('.e3-news', root)) return;
-      var ls = Array.prototype.filter.call(root.querySelectorAll('.e3-after .e3-gift:not(.e3-news)'), function (x) { return !x.hidden; });
+      var ls = Array.prototype.filter.call(root.querySelectorAll('.e3-after .e3-gift:not(.e3-news):not(.walk)'), function (x) { return !x.hidden; });
       if (ls.length < 2) return;
       function nm(x) { return x.classList.contains('film') ? (/예고편/.test(x.textContent) ? '영화 예고편' : '산책 영화') : x.classList.contains('friend') ? '친구 카드' : '선물 상자'; }
       var nb = el('button', 'e3-gift e3-news'); nb.type = 'button';

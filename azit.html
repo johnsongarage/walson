@@ -910,6 +910,19 @@
   .gb-row .ph { flex: none; width: 30px; height: 38px; object-fit: cover; border: 2px solid var(--line); background: var(--bg); }
   .gb-row .tag { flex: none; margin-left: auto; padding-left: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
   .foot-note { font-size: 14px; color: var(--ink-soft); line-height: 1.55; margin: 0; word-break: keep-all; }
+  /* 첫 산책 선물 카드(12/22 — 시안 first-walk-gift-sian.html): 권하기 · 도착 · 내일도 가자 */
+  .giftcard .gc-pic { position: relative; height: 150px; margin: 4px 0 8px; }
+  .giftcard .gc-me { position: absolute; left: 50%; bottom: 4px; height: 118px; width: 150px; margin-left: -146px; object-fit: contain; object-position: 50% 100%; }
+  .giftcard .gc-think { position: absolute; left: 50%; top: 0; margin-left: -8px; width: 126px; height: 92px; border-radius: 50%; background: #fff; border: 2px solid #3f342b; display: flex; align-items: center; justify-content: center; }
+  .giftcard .gc-think::before, .giftcard .gc-think::after { content: ''; position: absolute; border-radius: 50%; background: #fff; border: 2px solid #3f342b; }
+  .giftcard .gc-think::before { width: 15px; height: 13px; left: -4px; bottom: -4px; }
+  .giftcard .gc-think::after { width: 8px; height: 7px; left: -15px; bottom: -13px; }
+  .giftcard .gc-think img { height: 56px; max-width: 88px; object-fit: contain; filter: brightness(0); opacity: .45; }
+  .giftcard.came .gc-me { margin-left: -75px; height: 138px; }
+  .giftcard .gc-t { margin: 0 0 4px; padding: 0; font-size: 19px; font-weight: 900; line-height: 1.35; word-break: keep-all; }
+  .giftcard .gc-s { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; text-wrap: pretty; }
+  .giftcard .ic-btns .pbtn { min-height: 48px; font-size: 16px; }
+  .giftcard .ic-btns .main { flex: 3 1 60%; }
   /* 처음 온 사람 첫 만남 카드(11/27) — 방 바로 아래, 색은 화면 색 변수로 */
   .firstcard { margin: 10px 0 4px; padding: 14px 14px 10px; background: var(--panel); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
   .firstcard[hidden], .firstcard [hidden] { display: none; }
@@ -1136,6 +1149,13 @@
         <button type="button" class="fc-skip" id="fc-skip2">방 먼저 둘러볼게요</button>
       </div>
     </div>
+    <!-- 첫 산책 선물(12/22) — 아래 giftCard -->
+    <div class="itemcard giftcard" id="giftcard" role="dialog" aria-labelledby="gc-t" hidden>
+      <button type="button" class="ic-close" id="gc-x" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      <div class="gc-pic"><img class="gc-me" id="gc-me" alt=""><div class="gc-think" id="gc-think" aria-hidden="true"><img id="gc-shade" alt=""></div></div>
+      <p class="gc-t" id="gc-t"></p><p class="gc-s" id="gc-s"></p>
+      <div class="ic-btns"><button type="button" class="pbtn main" id="gc-go"></button><button type="button" class="pbtn" id="gc-no"></button></div>
+    </div>
     <!-- 결재판(11/30 역할 — 개사장님): 하루 한 건, [승인]·[반려] → 한마디, 내일 기억. 소품 보기 창과 같은 모양 -->
     <div class="itemcard rolecard" id="rolecard" role="dialog" aria-label="결재판" hidden>
       <button type="button" class="ic-close" id="rc-close" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
@@ -1315,7 +1335,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=31"></script>
+<script src="dog-art.js?v=32"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -6047,13 +6067,22 @@
   function motionRow(box) {
     // 12/15 가르시아 "계정당 한 번 · 카톡 가입자에 한해서" → "계정당 3번이야 다른 사진으로 찍더라도" — 카카오 계정만, 계정 하나에 3번(서버가 셈)
     if (!window.WalsonDogArt || !WalsonDogArt.askMotion || qKinds.indexOf('motion') < 0 || HE) return;
+    // 12/22 첫 산책 선물(가입 없이 첫 한 번) — 기다리는 중 · 받기 · 산책 전 안내. 해당 없으면 아래 계정 줄로
+    var gq = WalsonDogArt.pending().motion, gs = WalsonDogArt.walkGift(artPing), gr = el('div', 'dogart-row');
+    if (gq && gq.gift) { gr.appendChild(el('small', '', '걷는 모습을 그리고 있어요 · ' + WalsonDogArt.dueText(gq.due) + ' 와요')); box.appendChild(gr); return; }
+    if (gs) {
+      if (!giftWalked()) gr.appendChild(el('small', '', '첫 산책을 마치면 걷는 모습을 선물로 그려 드려요'));
+      else if (gs === 'wait') gr.appendChild(el('small', '', '걷는 모습 선물은 기다리는 그림이 오면 받을 수 있어요'));
+      else { var gb = el('button', '', '첫 산책 선물 받기 — 걷는 모습'); gb.type = 'button'; gb.addEventListener('click', function () { giftCard('ask'); }); gr.appendChild(gb); }
+      box.appendChild(gr); return;
+    }
     if (!(artPing && artPing.macct)) return;   // 계정으로 세는 새 판 서버 전엔 신청 안 받음
     var art = WalsonDogArt.load(); if (!art) return;
     var who = WalsonDogArt.motionAcct(); if (who === 'closed') return;   // 이 휴대폰에 카카오 가입이 안 열렸으면 줄 없음
     var q = WalsonDogArt.pending().motion, row = el('div', 'dogart-row');
     if (q) row.appendChild(el('small', '', '움직임 그리는 중 · 하루 안에 와요'));   // 12/06 남은 시간 대신 '하루 안에'
     else if (who === 'out') {
-      var a = el('a', '', '카카오로 기록을 지키면 움직이는 우리 개를 그려 드려요 ›'); a.href = 'profile.html#account'; row.appendChild(a);
+      var a = el('a', '', WalsonDogArt.motion() ? '움직임이 아쉬우면 — 카카오로 기록을 지키고 한 번 더 받기 ›' : '카카오로 기록을 지키면 움직이는 우리 개를 그려 드려요 ›'); a.href = 'profile.html#account'; row.appendChild(a);
     } else {
       var left = WalsonDogArt.motionLeft();
       if (left === null) WalsonDogArt.motionCount().then(function (n) { if (n !== null) dogPicker(); });
@@ -6074,6 +6103,64 @@
       }
     }
     box.appendChild(row);
+  }
+  // ── 첫 산책 선물 카드(12/22 가르시아 "정착이 되게 하려면 3x3을 주는 게 맞을까" → "첫 산책 선물 시안" → "가입 없이 앱에 넣기") ──
+  // ask = 걷는 그림자로 맛보기 + [네, 그려 주세요] · wait = 연습 중 · came = 도착 · next = 내일도 가자(카카오로 지키기는 여기서 처음 권함)
+  // 산책 끝 화면 줄(walk-end-3.js → ?gift=walk)로 오거나, 첫 산책 뒤 아지트를 열면 한 번. [나중에]면 저절로는 안 뜨고 꾸미기 [강아지]에서.
+  var gcTimer = 0, gcMode = '', giftUrl = /[?&]gift=walk\b/.test(location.search);
+  var giftOp = giftUrl && (function () { try { return !!localStorage.getItem('walson_queue_key'); } catch (e) { return false; } })();   // 운영자 기기는 ?gift=walk로 몇 번이고 시험
+  function giftWalked() { try { return !(WalsonStore.sampleOn && WalsonStore.sampleOn()) && (WalsonStore.walks() || []).length > 0; } catch (e) { return false; } }
+  function giftClose() { clearInterval(gcTimer); gcMode = ''; $('giftcard').hidden = true; }
+  function giftCard(mode) {
+    var D = window.WalsonDogArt, art = D && D.load(), m = D && D.motion(); if (!art) return;
+    var nm = myName || '우리 개', nmi = myName && batchim(myName) ? myName + '이' : nm, g1 = myName ? nmi + '가' : '우리 개가', RM = matchMedia('(prefers-reduced-motion: reduce)').matches, n = 0;
+    hideCard(); clearInterval(gcTimer); gcMode = mode;
+    var box = $('giftcard'), me = $('gc-me'), sh = $('gc-shade'), go = $('gc-go'), no = $('gc-no'), came = (mode === 'came' || mode === 'next') && m;
+    box.classList.toggle('came', !!came); $('gc-think').hidden = !!came; $('gc-think').style.display = came ? 'none' : ''; go.disabled = false; no.hidden = false;
+    me.src = art.png;
+    if (came) {   // 받은 판의 여러 모습을 차례로
+      var cuts = ['walk1', 'happy', 'belly', 'sleep', 'walkmid'].filter(function (k) { return m.cuts[k]; }); me.src = m.cuts[mode === 'next' ? 'happy' : cuts[0]] || m.cuts[cuts[0]];
+      if (mode === 'came' && !RM) gcTimer = setInterval(function () { n = (n + 1) % cuts.length; me.src = m.cuts[cuts[n]]; }, 1100);
+    } else {      // 걷는 그림자 — 견종 걷기 컷(우리 개 그림은 아직 없으니 모양만)
+      var bd = AZ.dogFromBreed((profile || {}).breed || '') || state.dog, b6 = walk6(bd) ? bd : 'maltipoo', src = [0, 1, 2, 3, 4, 5].map(function (k) { return 'icons/soft/' + b6 + '/walk6/' + k + '.webp?v=' + SOFT_V; });
+      sh.src = src[0];
+      if (!RM) Promise.all(src.map(loadImg)).then(function () { if (gcMode === mode) { clearInterval(gcTimer); gcTimer = setInterval(function () { n = (n + 1) % 6; sh.src = src[n]; }, mode === 'wait' ? 200 : 130); } }, function () { /* 한 장으로 */ });
+    }
+    var q = D.pending().motion, day = (artPing && artPing.giftDays) || 1, late = day <= 1 ? '하루 안에' : day === 2 ? '모레까지' : day + '일 안에';
+    var A = window.WalsonAccount, canKeep = !!(A && A.open && A.open() && !(A.signedIn && A.signedIn()));
+    var X = mode === 'ask' ? ['첫 산책 선물이에요', g1 + ' 걷는 모습도 그려 드릴까요? 지금 이 모습으로 그려서, 늦어도 ' + late + ' 방에서 걸어 다녀요.', '네, 그려 주세요', '나중에']
+      : mode === 'wait' ? [(myName ? nmi : '우리 개') + '는' + ' 걷기 연습 중이에요', '늦어도 ' + D.dueText(q ? q.due : Date.now() + 864e5) + ' 그려서 보내 드려요. 그때 보러 와 주세요.', '알겠어요', '']
+      : mode === 'came' ? [g1 + ' 걸어요!', '첫 산책 선물이 도착했어요. 이제 방에서 걷고, 눕고, 킁킁거려요.', '다음', '']
+      : ['내일도 같이 걸을까요?', '산책한 날마다 ' + (myName ? nmi : '우리 개') + ' 별자리에 별이 켜져요.' + (canKeep ? ' 움직이는 모습은 이 휴대폰에만 있어요.' : ''), canKeep ? '카카오로 지켜 두기' : '좋아요', canKeep ? '나중에' : ''];
+    $('gc-t').textContent = X[0]; $('gc-s').textContent = X[1]; go.textContent = X[2]; no.textContent = X[3]; no.hidden = !X[3];
+    go.onclick = function () {
+      if (mode === 'ask') {
+        go.disabled = true; go.textContent = '보내는 중…';
+        D.askMotion({ ref: art.png, gift: true }).then(function () { giftCard('wait'); sayFor(host, '하나, 둘… 하나, 둘…', 3); dogPicker(); queueWatch(); },
+          function (e) { go.disabled = false; go.textContent = '네, 그려 주세요'; toast(D.errText(e)); if (e && (e.why === 'gused' || e.why === 'gclosed')) { giftClose(); dogPicker(); } });
+      } else if (mode === 'came') giftCard('next');
+      else if (mode === 'next' && canKeep) location.href = 'profile.html#account-start';
+      else giftClose();
+    };
+    no.onclick = $('gc-x').onclick = function () {
+      if (mode === 'ask' && !D.walkGiftState()) { D.setWalkGift('later'); toast('꾸미기 [강아지]에서 언제든 받을 수 있어요'); dogPicker(); }
+      giftClose();
+    };
+    if (mode === 'came') { D.setWalkGift('done'); sayFor(host, '나 봐, 나 걷는다!', 4); }
+    if (mode === 'next') sayFor(host, '내일도 가자!', 3);
+    box.hidden = false;
+  }
+  function giftWatch() {   // 방이 조용할 때(다른 카드·첫 소개·꾸미기 중이 아닐 때) 한 번
+    var D = window.WalsonDogArt; if (!D || !D.walkGift || HE || SHOP || TOUR_ON || /[?&](first|meme|play|arttry|house|trial)=/.test(location.search)) return;
+    var tries = 0, calm = 0;
+    (function look() {
+      var st = D.walkGiftState(), mode = st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : '';
+      if (!mode) return;
+      var busy = document.hidden || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) — 다 보고 나서
+      calm = busy ? 0 : calm + 1;
+      if (calm > 1) { giftOp = false; giftUrl = false; giftCard(mode); return; }
+      if (++tries < 40) setTimeout(look, 1500);
+    })();
   }
   function photoButton() {
     var box = $('dog-photo'); box.innerHTML = '';
@@ -10925,9 +11012,11 @@
     WalsonDogArt.checkQueue().then(function (got) {
       var clothes = got.filter(function (x) { return x !== 'char' && x !== 'motion' && x.indexOf('bad:') !== 0; });
       if (got.indexOf('char') >= 0) { var c = WalsonDogArt.takeArrived('char'); if (c) { applyArt(c, true); toast('맡겨 둔 사진으로 그린 우리 개가 방에 왔어요'); } }
-      if (got.indexOf('motion') >= 0) { motionSync(); kick(); dogPicker(); toast((myName || '우리 개') + ' 움직임이 도착했어요 — 이제 걷고 웃어요'); }
+      if (got.indexOf('motion') >= 0 && WalsonDogArt.walkGiftState() === 'came') { motionSync(); kick(); dogPicker(); giftWatch(); }   // 첫 산책 선물 — 알림 대신 도착 카드
+      else if (got.indexOf('motion') >= 0) { motionSync(); kick(); dogPicker(); toast((myName || '우리 개') + ' 움직임이 도착했어요 — 이제 걷고 웃어요'); }
       if (got.indexOf('bad:char') >= 0) toast('맡겨 둔 사진으로는 그림이 잘 안 나왔어요. 다른 사진으로 다시 맡겨 주세요.');
       if (got.indexOf('bad:motion') >= 0) { dogPicker(); toast('움직임 그림이 잘 안 나왔어요. 다시 신청해 주세요.'); }
+      if (got.some(function (x) { return x === 'bad:motion' || x.indexOf('back:motion') === 0; })) WalsonDogArt.ping().then(function (r) { artPing = r; dogPicker(); });   // 선물이 다시 열렸을 수 있음
       got.forEach(function (x) { var m = /^back:(\w+):(\w+)$/.exec(x); if (m) { dogPicker(); toast(WalsonDogArt.backText(m[2], m[1])); } });   // 12/15 운영자가 돌려보냄
       if (clothes.length) {
         toast(clothes.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
@@ -10939,7 +11028,7 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) queueWatch(); });
   if (RL && cur) { rolePicker(); signBtn(); }
-  photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
+  photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); if (window.WalsonDogArt) WalsonDogArt.ping().then(function () { setTimeout(giftWatch, 2600); }); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
   // ── 움직임 ── 움직일 때만 매 화면, 쉬는 동안은 천천히(배터리) · 다른 앱에 가 있으면 멈춤
   var raf = 0, idle = 0, last = 0;
