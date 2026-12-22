@@ -54,7 +54,9 @@
     // 12/21 가르시아 "문장으로 완성된 텍스트가 차오르는 게 먼저": 한 문장만 먼저 보이고(sumonly) 나머지 줄·단추는 넓은 하늘 뒤에
     '.e3-after.sumonly{opacity:1}.e3-after>*{transition:opacity .5s}' +
     '.e3-after.sumonly:not(.on)>:not(.e3-sum){opacity:0}' +
-    '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}.e3.wide .e3-sum.typing.dayt{color:#2c2018;text-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.9)}' +   // 낮 하늘 위에선 진한 글씨.e3-sum small{transition:opacity .5s}' +
+    '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}' +
+    // 12/22 가르시아 "글씨 적힐 때 주변을 둥글게 감싸고, 내려오면서 배경은 빼" — 낮·노을·밤 그림 어디서나 읽히게 반투명 남색(흰색은 뒤에 나오는 우리 개 말풍선과 헷갈림)
+    '.e3-sum{position:relative}.e3-sum::before{content:"";position:absolute;z-index:-1;inset:-14px -8px;border-radius:26px;background:rgba(16,21,54,.66);opacity:0;transition:opacity .6s;pointer-events:none}.e3-sum.e3-bub::before{opacity:1}' +
     // 12/21 소식 묶음 — 영화·선물 상자가 같이 생긴 날만 한 줄(누르면 두 줄로 펼침)
     '.e3 .e3-news{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;border-radius:16px!important;border:1.5px solid #e9c25a!important;background:#f6d77a!important;color:#2c2018!important;box-shadow:none!important}' +
     '.e3-news i.n2{position:relative;width:46px;height:34px;background:none}.e3-news i.n2 s{position:absolute;top:0;width:32px;height:32px;background:center/contain no-repeat}' +
@@ -476,7 +478,7 @@
       var rise = Math.round(Math.min(H * .4, slot) - slot);
       sumEl.style.minHeight = r0.height + 'px';
       sumEl.style.transition = 'none'; sumEl.style.transform = 'translateY(0px)';
-      sumEl.classList.add('typing'); if (tod === 'day') sumEl.classList.add('dayt'); small.style.opacity = 0; st.textContent = '';
+      sumEl.classList.add('typing', 'e3-bub'); small.style.opacity = 0; st.textContent = '';
       after.classList.add('sumonly');
       void sumEl.offsetWidth;
       sumEl.style.transition = 'transform .9s cubic-bezier(.3,0,.2,1),color 1.2s,text-shadow 1.2s'; sumEl.style.transform = 'translateY(' + rise + 'px)';
@@ -495,7 +497,7 @@
       }
       later(300, function () { if (!n) type(); });
       function down() {   // 제자리(별자리 밑)로 내려앉음
-        sumEl.classList.remove('dayt');
+        sumEl.classList.remove('e3-bub');   // 둥근 배경은 내려오면서 사라짐
         sumEl.style.transition = 'transform .75s cubic-bezier(.45,0,.25,1),color 1.2s,text-shadow 1.2s'; sumEl.style.transform = '';
         if (FAST) sumEl.style.transition = 'none';
         later(780, function () { sumEl.classList.remove('typing'); small.style.opacity = ''; });
