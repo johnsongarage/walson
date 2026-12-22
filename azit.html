@@ -353,6 +353,15 @@
     background: var(--panel); color: var(--ink-soft); border: 1.5px solid var(--panel-border, var(--line)); white-space: nowrap; }
   .editpanel .ep-sub button[aria-selected="true"] { background: var(--accent-tint); color: var(--ink); border-color: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
   .editpanel .ep-pane { padding-top: 10px; }
+  /* 12/22 가르시아 "작은 화면에서 강아지·소품·스킨 버튼이 커서 소품이 몇 개 안 보여" — 낮은 폰에선 아이콘·글자를 한 줄로 눕히고 안내 한 줄을 접어 소품 자리를 늘림 */
+  @media (max-height: 720px) {
+    .editpanel.bottom .ep-nav { padding: 6px 12px; }
+    .editpanel.bottom .ep-main button { flex-direction: row; justify-content: center; gap: 6px; min-height: 40px; padding: 4px; }
+    .editpanel.bottom .ep-main button svg { width: 20px; height: 20px; }
+    .editpanel.bottom .ep-sub { margin-top: 6px; }
+    .editpanel.bottom .ep-pane { padding-top: 6px; }
+    .editpanel.bottom #pane-item-item > .ep-note { display: none; }
+  }
   .editpanel .ep-pane[hidden] { display: none; }
   /* 소품 무대(12/12 가르시아 "상단 가운데 소품을 크게 보여 주고 버튼·드래그로 다른 걸 보게") — 휴대폰 꾸미기(판이 방 아래)에서만, 고르는 칸(ep-off) 자리에 */
   .stg { margin: 0 0 6px; }
@@ -717,8 +726,9 @@
   .dogpick small { display: block; font-size: 13px; color: var(--ink-soft); }
   .dogpick.bal { grid-column: span 2; display: flex; flex-direction: column; align-items: center; cursor: default; }
   .dogpick.bal .bal-main { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; width: 100%; }
-  .bal-dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
-  .bal-dots button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
+  /* 12/22 가르시아 "풍선 강아지 저렇게 보이는 문제" — 한 줄 여섯 개가 좁은 폰에서 칸 밖으로 넘쳤음 → 세 개씩 두 줄 */
+  .bal-dots { display: grid; grid-template-columns: repeat(3, 26px); gap: 6px 10px; justify-content: center; margin: 6px 0 4px; }
+  .bal-dots button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
   .bal-dots button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--hl); }
   .dogs .dog-link { grid-column: 1 / -1; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
   .dogpick { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 2px solid var(--line); padding: 5px 3px 4px; text-align: center; cursor: pointer; line-height: 1.3; word-break: keep-all; }
@@ -931,8 +941,12 @@
   .sheet { border-top: 0; background: var(--bg); }
   .sheet-grip { background: var(--bg); }
   .sheet-body { padding: 4px 2px 12px; }
+  /* 12/22 가르시아 "포근한 밤일 때 버튼이 거의 안 보여"(아이폰) — color-mix()를 모르는 구형 iOS(16.1까지)에선 var()가 든 color-mix 줄이 통째로 '투명'이 돼
+     앞줄에 적어 둔 대신 쓸 색도 안 먹는다. 그래서 바탕색은 변수로 — 처음은 판 색, 아는 브라우저만 94% */
+  :root { --room-btn: var(--panel); }
+  @supports (background: color-mix(in srgb, red 50%, blue)) { :root { --room-btn: color-mix(in srgb, var(--panel) 94%, transparent); } }
   .cafebtn, .addbtn, .fullbtn, .vtbtn, .giftbtn, .minebtn, .signbtn, .wholebtn, .vtrow button {
-    border: 0; border-radius: 999px; background: rgba(var(--panel-rgb, 255, 250, 243), .94); background: color-mix(in srgb, var(--panel) 94%, transparent);
+    border: 0; border-radius: 999px; background: var(--room-btn);
     box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .cafebtn, .addbtn, .giftbtn, .minebtn, .signbtn { height: 40px; padding: 0 14px; font-size: 15px; font-weight: 600; }
   .fullbtn, .vtbtn { width: 40px; height: 40px; }
@@ -959,9 +973,9 @@
   /* 전체 보기 오른쪽 아래 단추 줄(12/10 가르시아 "아지트 전체보기 ui가 깨지는거") — [전체 화면]과 같은 12px 줄·40px 둥근 단추:
      [✎ 꾸미기]는 바로 왼쪽, [사진]·[짤]은 위로 차례로(예전 8px·34px 네모 자리값이 남아 겹치고 어긋났다) */
   .stage.full:not(.edit) .addbtn:not([hidden]) ~ .fulledit { right: 60px; bottom: 12px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font-weight: 600;
-    background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .stage.full .snapbtn, #stage.full .snapbtn { right: 12px; bottom: 60px; width: 40px; height: 40px; border: 0 !important; border-radius: 999px;
-    background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .stage.full .snapbtn:active { transform: scale(.97); }
   .stage.full .gifbtn { bottom: 108px; }
   .stage.full:not(.edit) .zoombtns { left: 12px; bottom: 12px; }
@@ -969,7 +983,7 @@
   .stage.mine .vtbtn { top: 12px; bottom: auto; }
   /* 방 불 스위치(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방 오른쪽 위, ⋯ 왼쪽 */
   .lightbtn { position: absolute; top: 12px; right: 60px; z-index: 3; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer;
-    border: 0; border-radius: 999px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    border: 0; border-radius: 999px; background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .lightbtn svg { width: 22px; height: 22px; }
   .lightbtn.off { background: #1c2238; color: #f2d27a; }
   .lightbtn:active { transform: scale(.97); }
@@ -4312,7 +4326,7 @@
     var tf = TOYOFF[it.id];
     if (tf && o === cur && view <= -2 && !editMode) { var tk = Math.min(1, (nowSec() - tf.t0) / 0.6), te = tk * (2 - tk); return { i: tf.fi + (tf.ti - tf.fi) * te, j: tf.fj + (tf.tj - tf.fj) * te }; }   // 생활감(12/11) — 놀다 밀린 장난감
     var p = storedPos(o, it);
-    if (p && !it.corner && !p.corner && p.shelf == null) return KIT && p.wall ? kitWallFix(p, it) : p;
+    if (p && !it.corner && !p.corner && p.shelf == null) return KIT && p.wall ? (wallAvoid(o, it) && wallLayout(o)[it.id]) || kitWallFix(p, it) : p;
     if (it.winTop && GARLAND_POS) return kitWallFix(GARLAND_POS, it);   // 가랜드 처음 자리 = 창 위(12/13 벽 소품으로 — 옮기면 위 줄)   // 선반 자리가 막혔거나 다른 소품이 차지했으면 바닥 처음 자리로
     // 12/11 가르시아 "아지트 최초에 들어오면 문 위에 명패가 걸리게 — 지금 위치가 살짝 어긋나 있어": 조각 방은 문 칸 가운데 바로 위(옮겨 둔 자리가 있으면 그대로)
     if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; return kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it); }
@@ -4324,34 +4338,84 @@
   //   처음 자리(옮긴 적 없는 벽 소품)가 이미 걸린 벽 소품과 겹치면 같은 벽을 따라 가장 가까운 빈 곳으로 비킨다 — 옮겨 둔 자리·문패·가랜드는 그대로,
   //   처음 자리끼리는 방 목록에서 먼저 있는 것이 먼저. 빈 곳이 없으면 처음 자리 그대로. 저장은 안 함(옮기면 그 자리가 저장됨)
   var wlMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function wallBox(it, p) { var s = pic(it.spr), w = s ? s.width / 2 : 12, h = s ? s.height : 24; return { wall: p.wall, u: p.u, h: p.h, w: w, hh: h }; }
-  function wallHit(a, b) { return a.wall === b.wall && Math.abs(a.u - b.u) < (a.w + b.w) / 2 + 1.5 && Math.abs(a.h - b.h) < (a.hh + b.hh) / 2 + 2; }
+  function wallBox(it, p) { var s = pic(it.spr), w = s ? s.width / 2 : 12, h = s ? s.height : 24; return { wall: p.wall, u: p.u, h: p.h, w: w, hh: h, sh: !!it.slots }; }
+  // 선반끼리는 위아래로 나란히(12/22) — 그림 높이엔 벽 기울기가 들어 있어 그대로 재면 22점 떨어진 아래 선반도 겹친 것으로 쳐 창문 쪽으로 밀려났다
+  var SHELF_GAP = 20;
+  function wallHit(a, b) {
+    if (a.sh && b.sh) return a.wall === b.wall && Math.abs(a.u - b.u) < (a.w + b.w) / 2 + 1.5 && Math.abs(a.h - b.h) < SHELF_GAP;
+    return a.wall === b.wall && Math.abs(a.u - b.u) < (a.w + b.w) / 2 + 1.5 && Math.abs(a.h - b.h) < (a.hh + b.hh) / 2 + 2;
+  }
+  // 12/22 가르시아 "선반이 창문에 끼어 있는 현상 — 안 생기게": 창·문에 걸리는지 소품 가운데 한 점(kitOpenTop)이 아니라 폭 전체로 본다.
+  //   걸리면 가장 가까운 빈자리(같은 벽)로 비켜 그림 — 저장한 자리는 그대로라 창을 옮기면 제자리로. 모델하우스·가게·편집은 놓은 그대로,
+  //   창 위에 거는 것(가랜드)·문패는 뺌. 빈자리가 하나도 없으면 wallStuck → [내 소품]으로(shelfTidy)
+  function wallAvoid(o, it) { return !!KIT && !KIT.shop && !HE && !SHOP && !!o && !o.show && !it.corner && !it.winTop && it.id !== 'cozy_garland' && it.id !== 'nameplate'; }
+  function openHit(it, p) {
+    var s = pic(it.spr); if (!s) return false;
+    var hw = s.width / 4, a = WALL_ART[it.spr], th = Math.max(4, s.height - (a == null ? 0 : a) * s.width) / 2;   // 벽을 따라 잰 두께(그림 높이에서 기운 만큼 뺌)
+    return kitWalls()[p.wall].some(function (c) {
+      var op = kitOpening(p.wall, c[0], c[1]); if (!op) return false;
+      var u0 = ((p.wall === 'R' ? c[0] : c[1]) + op.uA) * KIT.C, u1 = u0 + op.gw * KIT.C, m = op.K.door ? 1 : 4;   // 창은 커튼 폭만큼 더
+      return p.u + hw > u0 - m && p.u - hw < u1 + m && p.h - th < op.top * KIT.cell + (it.slots && !op.K.door ? 12 : 0) && p.h + th > op.vb * KIT.cell;   // 선반은 커튼 봉 위로
+    });
+  }
+  function wallSpot(it, p, fixed) {   // 가장 가까운 빈자리(없으면 null)
+    var s = pic(it.spr), hw = s.width / 4, F = p.wall === 'R' ? KIT.FI : KIT.FJ, top = KIT.hh - s.height / 2 + 4, best = null, bd = 1e9;
+    for (var u = hw + 1; u <= F - hw - 1; u += 1.5) for (var h = 44; h <= top; h += 3) {
+      var d = Math.abs(u - p.u) + Math.abs(h - p.h); if (d >= bd) continue;
+      var q = { wall: p.wall, u: u, h: h }; if (openHit(it, q)) continue;
+      var b = wallBox(it, q); if (fixed.some(function (f) { return wallHit(b, f); })) continue;
+      best = q; bd = d;
+    }
+    return best;
+  }
   function wallLayout(o) {
     var sizes = '', key;
     var list = o.items.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) { return it && it.wall && !it.corner; });
     list.forEach(function (it) { var s = pic(it.spr); sizes += s ? s.width + 'x' + s.height + ',' : '-,'; });
     key = list.map(function (it) { return it.id; }).join(',') + '|' + sizes + '|' + (KIT ? KIT.FI + 'x' + KIT.FJ + JSON.stringify(KIT.slot || '') : '') + '|' + JSON.stringify(o.me ? state.pos : o.pos || {}) + JSON.stringify(visitPos);
     var m = wlMemo && wlMemo.get(o); if (m && m.key === key) return m.map;
-    var fixed = [], free = [], map = {};
+    var fixed = [], free = [], map = {}, stuck = [], moved = [];
     list.forEach(function (it) {
       var p = storedPos(o, it);
-      if (p && p.wall) fixed.push(wallBox(it, KIT ? kitWallFix(p, it) : p));
+      if (p && p.wall) { var pf = KIT ? kitWallFix(p, it) : p; if (wallAvoid(o, it) && openHit(it, pf)) moved.push([it, pf]); else fixed.push(wallBox(it, pf)); }
       else if (it.winTop && GARLAND_POS) fixed.push(wallBox(it, kitWallFix(GARLAND_POS, it)));
       else if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; fixed.push(wallBox(it, kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it))); }   // 문 위 — 비키지 않음(posOf가 따로)
       else free.push(it);
     });
+    moved.forEach(function (m) {   // 옮겨 둔 자리인데 창·문에 걸린 것(12/22)
+      var q = wallSpot(m[0], m[1], fixed); if (!q) stuck.push(m[0].id);
+      map[m[0].id] = q || m[1]; fixed.push(wallBox(m[0], q || m[1]));
+    });
     free.forEach(function (it) {
-      var p0 = wallDefault(it), lim = KIT ? (p0.wall === 'R' ? KIT.FI : KIT.FJ) - 4 : 96, best = p0;
+      var av = wallAvoid(o, it), ok = false, p0 = wallDefault(it), lim = KIT ? (p0.wall === 'R' ? KIT.FI : KIT.FJ) - 4 : 96, best = p0;
       for (var n = 0; n <= 40; n++) {
         var du = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 3, u = p0.u + du;
         if (u < 4 || u > lim) continue;
         var q = KIT ? kitWallFix({ wall: p0.wall, u: u, h: p0.h }, it) : { wall: p0.wall, u: u, h: p0.h }, b = wallBox(it, q);
-        if (!fixed.some(function (f) { return wallHit(b, f); })) { best = q; break; }
+        if (!(av && openHit(it, q)) && !fixed.some(function (f) { return wallHit(b, f); })) { best = q; ok = true; break; }
       }
+      if (!ok && av && pic(it.spr)) { var fs = wallSpot(it, p0, fixed); if (fs) best = fs; else if (openHit(it, best)) stuck.push(it.id); }
       map[it.id] = best; fixed.push(wallBox(it, best));
     });
-    if (wlMemo) wlMemo.set(o, { key: key, map: map });
+    if (wlMemo) wlMemo.set(o, { key: key, map: map, stuck: stuck });
     return map;
+  }
+  function wallStuck(o) { wallLayout(o); var m = wlMemo && wlMemo.get(o); return m ? m.stuck : []; }
+  // 예전 방 정리(12/22) — ① 처음부터 있던 아래 선반(12/11부터 새 방엔 없음): 한 번도 안 옮겼고 올린 것도 없으면 [내 소품]으로, 이 휴대폰에서 한 번만(다시 꺼내면 그대로 둠)
+  //   ② 창·문에 걸리는데 비킬 빈자리가 없는 벽 소품도 [내 소품]으로(선반에 올린 것이 있으면 둠)
+  function shelfTidy() {
+    if (!KIT || KIT.shop || HE || SHOP || view !== -1 || !cur || !cur.me || editMode || window.__walsonNoSave || WalsonStore.sampleOn()) return;
+    if (/[?&](first|tour|shop|house|play|meme|trial)=/.test(location.search)) return;
+    function bare(it) { return !it.slots || !Object.keys(shelfAt).some(function (id) { var n = shelfAt[id]; return n >= it.slot0 && n < it.slot0 + it.slots.length; }); }
+    var out = [], KEY1 = 'walson_azit_shelf1', low = AZ.byId(AZ.ITEMS, 'shelf_low'), done = null;
+    try { done = localStorage.getItem(KEY1); } catch (e) { done = '1'; }
+    if (!done) {
+      try { localStorage.setItem(KEY1, '1'); } catch (e) { return; }
+      if (low && cur.items.indexOf('shelf_low') >= 0 && !state.pos.shelf_low && bare(low)) out.push('shelf_low');
+    }
+    wallStuck(cur).forEach(function (id) { if (out.indexOf(id) < 0 && bare(AZ.byId(AZ.ITEMS, id))) out.push(id); });
+    out = out.filter(function (id) { return state.hidden.indexOf(id) < 0; }); if (!out.length) return;
+    state.hidden = state.hidden.concat(out); save(); refreshModel(); ui(); staticDirty = true; kick();
   }
   // 조각 방(12/06) — 벽 소품이 벽 끝을 넘거나 창·문 칸에 걸리면 벽 안·창틀 위로(저장한 자리는 그대로, 그릴 때만)
   function kitWallFix(p, it) {
@@ -7044,7 +7108,9 @@
   // 소품 그림 크기(12/1 "소품 크기로 측정 가능해") — 방에 놓였을 때 크기(방 점 — 점 그림, 팻말은 크게 그리는 만큼) × CSS 1픽셀. 아주 넓은 깔개만 판 폭에 맞춰 줄임
   function itemSize(it) {
     var s = pic(it.spr), k = it.turn ? SIGN_SCALE : 1;
-    return s ? { w: s.width * k, h: s.height * k } : { w: 30, h: 30 };
+    if (s) return { w: s.width * k, h: s.height * k };
+    var z = PIC_WH[it.spr], q = iscOf(iscBase(it.spr)) * k;   // 12/22 그림이 아직 안 왔으면 표의 크기로 — 30×30으로 재면 옆으로 긴 밧줄이 칸의 세 배로 커졌다
+    return z ? { w: z[0] * q, h: z[1] * q } : { w: 30, h: 30 };
   }
   var STK_K = 1.35;   // 12/1 가르시아 "소품 목록 사이즈 좀 키울 수 있어?" — 방 크기 × 1.35(크기 차이는 그대로)
   // 12/12 가르시아 "소품 작아서 불편했던 건 고를 때보다 놓을 때" → 휴대폰 꾸미기는 소품 무대 대신 예전 목록으로 되돌리고, 칸은 같은 크기(STK_UNI 상자 안에 비율대로) —
@@ -7052,10 +7118,12 @@
   var STK_UNI = 56;
   function stickerPic(it, dim, real) {
     var z = itemSize(it), w = z.w * STK_K, h = z.h * STK_K;
-    if (!real && quietEdit()) { var uk = STK_UNI / Math.max(w, h); w *= uk; h *= uk; }
+    var uni = !real && quietEdit();
+    if (uni) { var uk = STK_UNI / Math.max(w, h); w *= uk; h *= uk; }
     if (w > 190) { h = h * 190 / w; w = 190; }
     var c = slotCanvas(it.spr, dim, Math.max(8, Math.round(h)));
-    c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = 'none';
+    c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = uni ? STK_UNI + 'px' : 'none';
+    if (uni) c.style.objectFit = 'contain';   // 원본 비율이 표와 달라도 칸을 안 넘게(12/22)
     return c;
   }
   function slotOf(it, on, isNew) {   // 소품 하나 — 칸·이름 없이 그림만(이름은 aria-label·title)
@@ -7691,20 +7759,34 @@
     rideMasks = {}; SLOTS = slotsOf(cur);
     staticDirty = true; kick();
   }
-  function iscAll() {   // 저장할 값 — 파일 값 위에 초안
+  function iscAll(only) {   // 저장할 값 — 파일 값 위에 초안(only(이름)이 거짓인 초안은 빼고)
     var out = {}, f = window.WALSON_ITEM_SCALE || {};
     ['soft', 'base'].forEach(function (m) {
-      var o = {}, a = f[m] || {}, b = (iscDraft && iscDraft[m]) || {};
+      var o = {}, a = f[m] || {}, b0 = (iscDraft && iscDraft[m]) || {}, b = {};
+      Object.keys(b0).forEach(function (k) { if (!only || only(k)) b[k] = b0[k]; });
       Object.keys(a).concat(Object.keys(b)).forEach(function (k) { var v = b[k] != null ? b[k] : a[k]; if (+v > 0 && Math.abs(v - 1) > 0.001) o[k] = +v; });
       var so = {}; Object.keys(o).sort().forEach(function (k) { so[k] = o[k]; }); out[m] = so;
     });
     return out;
   }
-  function iscFileText() {
+  // 12/22 가르시아 "맞이방 소품 기본 크기를 늘려놨는데 다른 폰에선 줄어들어 보여" — 크기는 [크기] 막대 옆 [저장]을 따로 눌러야 올라가서, 모델하우스를 저장해도 이 휴대폰에만 남았음
+  // → 모델하우스 [저장소에 저장]이 소품 크기 초안도 같이 올린다('*' 모든 소품·'@dog' 강아지는 모든 방이 바뀌는 값이라 빼고, 예전처럼 제 [저장]으로만)
+  function iscItemKey(k) { return k !== '*' && k !== '@dog'; }
+  function iscWaiting() { var n = 0; ['soft', 'base'].forEach(function (m) { n += Object.keys((iscDraft && iscDraft[m]) || {}).filter(iscItemKey).length; }); return n; }
+  function iscPutItems() {   // 소품 크기 초안만 저장소로 — 올린 것만 초안에서 지움
+    var next = iscAll(iscItemKey);
+    return SpotGitHub.putFile('item-scale-data.js', iscFileText(next), '[아지트] 소품 크기 비율 고침(모델하우스 저장과 함께)').then(function () {
+      window.WALSON_ITEM_SCALE = next;
+      var rest = {}, left = 0; ['soft', 'base'].forEach(function (m) { rest[m] = {}; Object.keys((iscDraft && iscDraft[m]) || {}).forEach(function (k) { if (!iscItemKey(k)) { rest[m][k] = iscDraft[m][k]; left++; } }); });
+      iscDraft = left ? rest : null;
+      try { if (left) localStorage.setItem(ISC_KEY, JSON.stringify(rest)); else localStorage.removeItem(ISC_KEY); } catch (e) { /* 무시 */ }
+    });
+  }
+  function iscFileText(data) {
     return '// 왈슨 아지트 소품 크기 비율 — 관리자 모드 꾸미기에서 소품을 고르고 [크기] 막대로 맞춘 뒤 [모두에게 저장]하면 이 파일이 바뀐다(main 커밋), azit.html이 읽는다.\n' +
       '// 2026-12-06 가르시아 "아지트 소품의 비율을 관리자 모드로 들어가면 스크롤 바로 수치 조절 할 수 있게".\n' +
       '// soft: 소프트 카툰 시험(azit.html?soft=1) · base: 지금 그림 — 그림체마다 따로. { 소품 그림 이름(spr): 배율 } — 없는 소품은 1.\n' +
-      'window.WALSON_ITEM_SCALE = ' + JSON.stringify(iscAll(), null, 2) + ';\n';
+      'window.WALSON_ITEM_SCALE = ' + JSON.stringify(data || iscAll(), null, 2) + ';\n';
   }
   function iscSave(btn) {
     var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { tok = ''; }
@@ -11707,6 +11789,7 @@
       } else toast(newMsg);
     }
   }
+  veilReady.then(shelfTidy);   // 12/22 예전 방의 빈 아래 선반·창에 걸린 소품 정리
   if (projNew) veilReady.then(projPlace);
   if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !enterReveal && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)
   // 견종을 안 적었으면 프로필 사진 털색으로 한 번 더 골라 둔다(사용자가 고른 뒤엔 그대로)
@@ -12598,7 +12681,11 @@
       if (!window.SpotGitHub || !SpotGitHub.putFile) { status('저장 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
       var btn = this; btn.disabled = true; status('저장소에 올리는 중…');
       SpotGitHub.putFile('showrooms-data.js', HE.fileText(), '[아지트] 모델하우스 배치 고침(관리자 편집 — ' + R[HE.k()].name + ')').then(function () {
-        HE.dirty(false); status('저장했어요. 몇 분 뒤 모든 사람의 모델하우스에 보여요(휴대폰엔 새로고침 뒤).');
+        HE.dirty(false);
+        var n = iscWaiting(), ok = '몇 분 뒤 모든 사람의 모델하우스에 보여요(휴대폰엔 새로고침 뒤).';
+        if (!n) { status('저장했어요. ' + ok); return; }
+        return iscPutItems().then(function () { status('소품 크기 ' + n + '개까지 저장했어요. ' + ok); },
+          function (e) { status('방은 저장했는데 소품 크기는 못 올렸어요. 다시 눌러 주세요: ' + (e && e.message ? e.message : e)); });
       }, function (e) { status('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
     });
     window.addEventListener('beforeunload', function (e) { if (HE.dirty()) { e.preventDefault(); e.returnValue = ''; } });

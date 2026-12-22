@@ -13,6 +13,8 @@
     var INK = '#3a2a1c', SOFT = 'rgba(58,42,28,';
     var DPR = 1;
     function size() { var r = cv.getBoundingClientRect(), d = DPR = mode === 'walk' ? 1.5 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)); /* 12/20 렉 — 산책 중 화면 가득 캔버스는 1.5배로(2배면 칠할 점이 1.8배) */ /* 축소해 볼 때(배율 1 아래)도 캔버스는 1.5배 이상 — 선이 얇아져 끊기지 않게 */ W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+    // 12/22 가르시아 "소변을 전봇대에 누고서 그림이 멈춰있는 버그" — 아이폰 iOS 15 이하엔 roundRect가 없어 말풍선에서 오류가 나며 그리기가 통째로 멈췄음 → 직접 그림
+    function rrect(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
     function paw(x, y, a, k, al, fill) {   // 발자국 하나(선) — 받은 그림이 있으면 그 그림
       if (typeof trailPic === 'function' && trailPic('paw', x, y, a, 24 * k, Math.min(1, al * 1.25))) return;
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.globalAlpha = al;
@@ -471,7 +473,7 @@
       cx.save(); cx.globalAlpha = k; cx.font = '800 17px Pretendard, sans-serif';
       var tw = cx.measureText(txt).width, bw = tw + 28, bh = 38, bx = Math.max(10, Math.min(W - bw - 10, g.r.left + g.r.width / 2 - bw / 2)), by = g.r.top - bh - 18 - (1 - k) * 8;
       cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 2;
-      cx.beginPath(); cx.roundRect(bx, by, bw, bh, 18); cx.fill(); cx.stroke();
+      rrect(bx, by, bw, bh, 18); cx.fill(); cx.stroke();
       var tx = Math.max(bx + 20, Math.min(bx + bw - 20, g.r.left + g.r.width / 2));
       cx.beginPath(); cx.moveTo(tx - 7, by + bh - 1); cx.lineTo(tx, by + bh + 10); cx.lineTo(tx + 7, by + bh - 1); cx.fill();
       cx.beginPath(); cx.moveTo(tx - 7, by + bh); cx.lineTo(tx, by + bh + 10); cx.lineTo(tx + 7, by + bh); cx.stroke();
@@ -638,7 +640,9 @@
       return { y: PE.y, hold: PE.ph === 'hold', ph: PE.ph, kind: PE.kind, h: PE.ph === 'hold' ? el - PE.h0 : 0, p: PE.ph === 'pop' ? Math.min(1, (el - PE.t0) / 650) : 1 };
     }
     function poleDraw(pb, el, top, bot) {
-      var x = W / 2 + PDX, y = pb.y, h = PH * (pb.ph === 'pop' ? 1 - Math.pow(1 - pb.p, 3) : 1);
+      var x = W / 2 + PDX, y = pb.y,
+        ph0 = Math.max(70, Math.min(PH, (bot - top) * (pb.kind === 'pass' ? .5 : .64) + 26)),   // 12/22 작은 폰 — 기둥이 시계 칸에 잘리지 않게 자리만큼만 높게
+        h = ph0 * (pb.ph === 'pop' ? 1 - Math.pow(1 - pb.p, 3) : 1);
       var al = pb.ph === 'pop' ? Math.min(1, pb.p * 1.6) : Math.max(0, Math.min(1, (y - top + 20) / 70)) * (y > bot ? Math.max(0, 1 - (y - bot) / 60) : 1);
       if (al <= 0) return;
       cx.save(); cx.beginPath(); cx.rect(0, top - 34, W, bot - top + 110); cx.clip();   // 시간 칸·핀 줄로 넘치지 않게
@@ -688,7 +692,7 @@
             var k2 = Math.min(1, (t - 2100) / 300), txt = pb.kind === 'poop' ? '끄응… 시원하다' : '내 이름 남겼어';
             cx.globalAlpha = al * outK * k2; cx.font = '800 16px Pretendard, sans-serif'; cx.textBaseline = 'middle';
             var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - PW / 2 - bw - 6)), by = y - 15 - 23 - bh - 10 - (1 - k2) * 6;   // 우리 개 머리 바로 위(높이 올리면 위 알림과 겹침)
-            cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; cx.beginPath(); cx.roundRect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
+            cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; rrect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
             cx.fillStyle = INK; cx.textAlign = 'center'; cx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
           }
         }
@@ -815,7 +819,12 @@
       if (Math.abs(rr.width - W) > 1 || Math.abs(rr.height - H) > 1 || cv.width !== Math.round(W * DPR) && cv.width !== Math.floor(W * DPR)) size();
       cx.setTransform(DPR, 0, 0, DPR, 0, 0);
       cx.clearRect(0, 0, W, H);
-      if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now); else if (mode === 'home') home(now);
+      try {
+        if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now); else if (mode === 'home') home(now);
+      } catch (e) {   // 12/22 — 한 장면이 어느 폰에서 오류가 나도 산책 그림은 계속: 그 장면만 버리고 그림판을 새로(남은 save·clip까지 비움)
+        if (window.console) console.error(e);
+        PE = null; hushT = 0; passers = []; size();
+      }
       raf = requestAnimationFrame(loop);
     }
     walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
