@@ -353,6 +353,15 @@
     background: var(--panel); color: var(--ink-soft); border: 1.5px solid var(--panel-border, var(--line)); white-space: nowrap; }
   .editpanel .ep-sub button[aria-selected="true"] { background: var(--accent-tint); color: var(--ink); border-color: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
   .editpanel .ep-pane { padding-top: 10px; }
+  /* 12/22 가르시아 "작은 화면에서 강아지·소품·스킨 버튼이 커서 소품이 몇 개 안 보여" — 낮은 폰에선 아이콘·글자를 한 줄로 눕히고 안내 한 줄을 접어 소품 자리를 늘림 */
+  @media (max-height: 720px) {
+    .editpanel.bottom .ep-nav { padding: 6px 12px; }
+    .editpanel.bottom .ep-main button { flex-direction: row; justify-content: center; gap: 6px; min-height: 40px; padding: 4px; }
+    .editpanel.bottom .ep-main button svg { width: 20px; height: 20px; }
+    .editpanel.bottom .ep-sub { margin-top: 6px; }
+    .editpanel.bottom .ep-pane { padding-top: 6px; }
+    .editpanel.bottom #pane-item-item > .ep-note { display: none; }
+  }
   .editpanel .ep-pane[hidden] { display: none; }
   /* 소품 무대(12/12 가르시아 "상단 가운데 소품을 크게 보여 주고 버튼·드래그로 다른 걸 보게") — 휴대폰 꾸미기(판이 방 아래)에서만, 고르는 칸(ep-off) 자리에 */
   .stg { margin: 0 0 6px; }
@@ -717,8 +726,9 @@
   .dogpick small { display: block; font-size: 13px; color: var(--ink-soft); }
   .dogpick.bal { grid-column: span 2; display: flex; flex-direction: column; align-items: center; cursor: default; }
   .dogpick.bal .bal-main { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; width: 100%; }
-  .bal-dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
-  .bal-dots button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
+  /* 12/22 가르시아 "풍선 강아지 저렇게 보이는 문제" — 한 줄 여섯 개가 좁은 폰에서 칸 밖으로 넘쳤음 → 세 개씩 두 줄 */
+  .bal-dots { display: grid; grid-template-columns: repeat(3, 26px); gap: 6px 10px; justify-content: center; margin: 6px 0 4px; }
+  .bal-dots button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
   .bal-dots button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--hl); }
   .dogs .dog-link { grid-column: 1 / -1; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
   .dogpick { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 2px solid var(--line); padding: 5px 3px 4px; text-align: center; cursor: pointer; line-height: 1.3; word-break: keep-all; }
@@ -7749,20 +7759,34 @@
     rideMasks = {}; SLOTS = slotsOf(cur);
     staticDirty = true; kick();
   }
-  function iscAll() {   // 저장할 값 — 파일 값 위에 초안
+  function iscAll(only) {   // 저장할 값 — 파일 값 위에 초안(only(이름)이 거짓인 초안은 빼고)
     var out = {}, f = window.WALSON_ITEM_SCALE || {};
     ['soft', 'base'].forEach(function (m) {
-      var o = {}, a = f[m] || {}, b = (iscDraft && iscDraft[m]) || {};
+      var o = {}, a = f[m] || {}, b0 = (iscDraft && iscDraft[m]) || {}, b = {};
+      Object.keys(b0).forEach(function (k) { if (!only || only(k)) b[k] = b0[k]; });
       Object.keys(a).concat(Object.keys(b)).forEach(function (k) { var v = b[k] != null ? b[k] : a[k]; if (+v > 0 && Math.abs(v - 1) > 0.001) o[k] = +v; });
       var so = {}; Object.keys(o).sort().forEach(function (k) { so[k] = o[k]; }); out[m] = so;
     });
     return out;
   }
-  function iscFileText() {
+  // 12/22 가르시아 "맞이방 소품 기본 크기를 늘려놨는데 다른 폰에선 줄어들어 보여" — 크기는 [크기] 막대 옆 [저장]을 따로 눌러야 올라가서, 모델하우스를 저장해도 이 휴대폰에만 남았음
+  // → 모델하우스 [저장소에 저장]이 소품 크기 초안도 같이 올린다('*' 모든 소품·'@dog' 강아지는 모든 방이 바뀌는 값이라 빼고, 예전처럼 제 [저장]으로만)
+  function iscItemKey(k) { return k !== '*' && k !== '@dog'; }
+  function iscWaiting() { var n = 0; ['soft', 'base'].forEach(function (m) { n += Object.keys((iscDraft && iscDraft[m]) || {}).filter(iscItemKey).length; }); return n; }
+  function iscPutItems() {   // 소품 크기 초안만 저장소로 — 올린 것만 초안에서 지움
+    var next = iscAll(iscItemKey);
+    return SpotGitHub.putFile('item-scale-data.js', iscFileText(next), '[아지트] 소품 크기 비율 고침(모델하우스 저장과 함께)').then(function () {
+      window.WALSON_ITEM_SCALE = next;
+      var rest = {}, left = 0; ['soft', 'base'].forEach(function (m) { rest[m] = {}; Object.keys((iscDraft && iscDraft[m]) || {}).forEach(function (k) { if (!iscItemKey(k)) { rest[m][k] = iscDraft[m][k]; left++; } }); });
+      iscDraft = left ? rest : null;
+      try { if (left) localStorage.setItem(ISC_KEY, JSON.stringify(rest)); else localStorage.removeItem(ISC_KEY); } catch (e) { /* 무시 */ }
+    });
+  }
+  function iscFileText(data) {
     return '// 왈슨 아지트 소품 크기 비율 — 관리자 모드 꾸미기에서 소품을 고르고 [크기] 막대로 맞춘 뒤 [모두에게 저장]하면 이 파일이 바뀐다(main 커밋), azit.html이 읽는다.\n' +
       '// 2026-12-06 가르시아 "아지트 소품의 비율을 관리자 모드로 들어가면 스크롤 바로 수치 조절 할 수 있게".\n' +
       '// soft: 소프트 카툰 시험(azit.html?soft=1) · base: 지금 그림 — 그림체마다 따로. { 소품 그림 이름(spr): 배율 } — 없는 소품은 1.\n' +
-      'window.WALSON_ITEM_SCALE = ' + JSON.stringify(iscAll(), null, 2) + ';\n';
+      'window.WALSON_ITEM_SCALE = ' + JSON.stringify(data || iscAll(), null, 2) + ';\n';
   }
   function iscSave(btn) {
     var tok = ''; try { tok = localStorage.getItem('petwalk_admin_token') || ''; } catch (e) { tok = ''; }
@@ -12657,7 +12681,11 @@
       if (!window.SpotGitHub || !SpotGitHub.putFile) { status('저장 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
       var btn = this; btn.disabled = true; status('저장소에 올리는 중…');
       SpotGitHub.putFile('showrooms-data.js', HE.fileText(), '[아지트] 모델하우스 배치 고침(관리자 편집 — ' + R[HE.k()].name + ')').then(function () {
-        HE.dirty(false); status('저장했어요. 몇 분 뒤 모든 사람의 모델하우스에 보여요(휴대폰엔 새로고침 뒤).');
+        HE.dirty(false);
+        var n = iscWaiting(), ok = '몇 분 뒤 모든 사람의 모델하우스에 보여요(휴대폰엔 새로고침 뒤).';
+        if (!n) { status('저장했어요. ' + ok); return; }
+        return iscPutItems().then(function () { status('소품 크기 ' + n + '개까지 저장했어요. ' + ok); },
+          function (e) { status('방은 저장했는데 소품 크기는 못 올렸어요. 다시 눌러 주세요: ' + (e && e.message ? e.message : e)); });
       }, function (e) { status('저장하지 못했어요: ' + (e && e.message ? e.message : e)); }).then(function () { btn.disabled = false; });
     });
     window.addEventListener('beforeunload', function (e) { if (HE.dirty()) { e.preventDefault(); e.returnValue = ''; } });
