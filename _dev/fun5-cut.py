@@ -60,9 +60,9 @@ idx = ndi.distance_transform_edt(~(mx > 170), return_distances=False, return_ind
 r, gg, b = near[..., 0], near[..., 1], near[..., 2]
 base = np.zeros(rgb.shape, np.float32); base[:] = (255, 74, 158)
 base[(b < gg - 20) & (r > 150)] = (255, 190, 26); base[b > r + 25] = (32, 178, 245)
-# 글씨 "산책조아"(12/22 가르시아 "산책조아는 어떤데") — 둥근 주아체(OFL)를 관으로
-ft = ImageFont.truetype(sys.argv[1], 330); m = Image.new('L', (2000, 2000), 0); ImageDraw.Draw(m).text((966 * K, 972 * K), '산책조아', font=ft, fill=255, anchor='mm')
+# 글씨 "산책중독"(12/22 가르시아 "산책중독는 어떤데") — 둥근 주아체(OFL)를 관으로
+ft = ImageFont.truetype(sys.argv[1], 330); m = Image.new('L', (2000, 2000), 0); ImageDraw.Draw(m).text((966 * K, 972 * K), '산책중독', font=ft, fill=255, anchor='mm')
 bx = m.getbbox(); ft = ImageFont.truetype(sys.argv[1], int(330 * min(1130 * K / (bx[2] - bx[0]), 262 * K / (bx[3] - bx[1])))); m = Image.new('L', (2000, 2000), 0)
-ImageDraw.Draw(m).text((966 * K, 972 * K), '산책조아', font=ft, fill=255, anchor='mm'); ta = np.asarray(m).astype(np.float32) / 255
+ImageDraw.Draw(m).text((966 * K, 972 * K), '산책중독', font=ft, fill=255, anchor='mm'); ta = np.asarray(m).astype(np.float32) / 255
 solid = ndi.binary_fill_holes(ndi.binary_dilation(al > .5, iterations=30)); base[ta > .02] = (255, 206, 60); al = np.maximum(al, ta)
 neon3d.build('neon_walk', al, base, solid, PW['neon_walk'])
