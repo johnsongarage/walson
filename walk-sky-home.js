@@ -610,7 +610,7 @@
       : !borum ? STAR_NAME + ' 완성 ✦<br>' + goal + '일이면 별자리가 금빛으로 빛나요 · ' + left + '일 남았어요'
       : !galaxy ? '금빛 별자리 ✦<br>' + goal + '일이면 은하수가 흘러요 · ' + left + '일 남았어요'
       : '은하수까지 흘렀어요 ✦') +
-    '<small>5분 넘게 걸은 날마다 별이 하나씩 켜져요</small>';
+    '<small>산책한 날마다 별이 하나씩 켜져요</small>';
   hero.appendChild(bal); hero.appendChild(tip);
   // 발바닥 별 한 줄(12/13 가르시아 "하늘 + [산책] 한 줄" — paw-stars.js): 달이 바뀌어도 이어서 채우는 발바닥, 누르면 하늘에서 그쪽을 올려다봄
   if (window.WalsonPaw && !SCENE) {   // 풍경에선 발바닥 별 줄을 뺌(12/14 가르시아 "발바닥별 텍스트는 제거")

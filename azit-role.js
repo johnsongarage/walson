@@ -593,11 +593,11 @@
   var lastLine = '';
   function fresh(a) { var b = a.filter(function (x) { return x !== lastLine; }); var s = pick(b.length ? b : a); lastLine = s; return s; }
 
-  function todayWalkMin() {   // 오늘 [산책 시작]으로 잰 5분 넘는 산책(다녀와서 적은 것은 빼고 — 보상 차등과 같은 기준)
+  function todayWalkMin() {   // 오늘 [산책 시작]으로 잰 산책(다녀와서 적은 것은 빼고 — 보상 차등과 같은 기준)
     if (!window.WalsonStore) return 0;
     var k = dayKey(), m = 0;
     try {
-      WalsonStore.walks().forEach(function (w) { if (w && w.date === k && w.logged !== 'after' && (Number(w.durationMin) || 0) >= 5) m += Number(w.durationMin) || 0; });
+      WalsonStore.walks().forEach(function (w) { if (w && w.date === k && w.logged !== 'after' && (Number(w.durationMin) || 0) >= 1) m += Number(w.durationMin) || 0; });
     } catch (e) { return 0; }
     return Math.round(m);
   }

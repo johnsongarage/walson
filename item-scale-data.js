@@ -5,7 +5,15 @@ window.WALSON_ITEM_SCALE = {
   "soft": {
     "*": 0.8,
     "@dog": 0.8,
-    "house_robot": 2
+    "cozy_blanket": 1.5,
+    "cozy_bookshelf": 1.2,
+    "cozy_cocoa": 1.55,
+    "cozy_gifts": 1.3,
+    "cozy_rug": 1.6,
+    "cozy_tent": 1.7,
+    "cozy_tree": 1.3,
+    "house_robot": 2,
+    "lamp_stand": 1.35
   },
   "base": {}
 };
