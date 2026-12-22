@@ -12,6 +12,8 @@
      12/22 다시 — 가르시아 "산책 후 고르고 나서 연출 없이 결과를 바로가 기본이었는데, 버튼 누르기 전에 별자리까지 다 그려 버렸네":
      산책 끝 → 고르는 화면(산책로 그림 + 산책·응가 + 자세히 적기, 별자리·문장은 안 보임) → [기록 남기기] → 결과 바로 / 자세히 적기 [저장하기] → 풀 연출
      12/22 가르시아 "두 개만 골랐을 땐 타이핑 없이 문장 바로 · 별 박히는 건 빠르게 · 강아지 대사는 그 뒤에": 짧은 연출 1.2초쯤 — 문장·[닫기]는 처음부터, 별이 내려와 박힘(0.5초) → 우리 개 톡
+     12/22 가르시아 "글귀는 가운데에서 바로 띄우고, 글귀 내리고, 별자리 박히고, 강아지가 밑에서 말하게 — 지금은 글귀를 읽을 새가 없다":
+     가운데 글귀(길이에 맞춰 1.4~2.6초) → 아래로 → 별 박힘 → 우리 개. 화면을 누르면 바로 끝, [닫기]는 처음부터
      별자리·문장·한마디는 앱 그대로(walk-stars.js·star-memory.js·walk-voice.js), 기록은 가짜. 저장소를 이 화면 안 임시 칸으로 바꿔 두어 이 휴대폰의 진짜 기록은 읽지도 쓰지도 않음 -->
 <script>
 (function () {   // 임시 저장소 — 진짜 localStorage 대신
@@ -42,7 +44,7 @@
   .ok span { font-size: 14px; font-weight: 700; color: #aab3dc; }
   .sky { flex: 1 1 0; min-height: 120px; position: relative; }
   .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .say { flex: none; position: relative; margin: 4px 0 12px; font-size: 19px; line-height: 1.5; font-weight: 900; text-align: center; }
+  .say { flex: none; position: relative; margin: 4px 0 12px; padding: 0 14px; font-size: 19px; line-height: 1.5; font-weight: 900; text-align: center; }
   .say:empty { display: none; }
   .dog { flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .dog img { width: 58px; height: 58px; object-fit: contain; }
@@ -78,7 +80,8 @@
   #res > :not(.bgs) { position: relative; } #res > .btns { position: sticky; }
   #res.show .bgs { opacity: 1; } #res.show .bgs.n .night { opacity: 1; }
   .ok, .dog, .gift, .btns { transition: opacity .5s; }
-  .dog { transform-origin: 20% 100%; transition: opacity .25s, transform .35s cubic-bezier(.2, 1.5, .4, 1); } .dog.wait { opacity: 0; transform: translateY(14px) scale(.9); }
+  .dog { transform-origin: 20% 100%; transition: opacity .25s, transform .35s cubic-bezier(.2, 1.5, .4, 1); } #res.brief .dog { opacity: 0; transform: translateY(18px) scale(.9); }
+  .sky { transition: opacity .5s; } #res.read .sky { opacity: .12; } #res.read .gift { opacity: 0; } #res.brief .say { z-index: 2; }
   #res.quiet .ok, #res.quiet .dog, #res.quiet .gift, #res.quiet .btns { opacity: 0; pointer-events: none; }
   #res.quiet .sky { z-index: 1; }
   .say::before { content: ""; position: absolute; z-index: -1; inset: -12px -8px; border-radius: 24px; background: rgba(16, 21, 54, .7); opacity: 0; transition: opacity .6s; }
@@ -192,16 +195,25 @@
   }
   function scr(id) { ['walk', 'ask', 'res'].forEach(function (x) { $('#' + x).hidden = x !== id; }); }
   function askIt() { scr('ask'); rows(); }                       // 고르는 화면 — 별자리·문장은 아직 안 보임
-  function result() {   // 짧은 연출 — 문장·[닫기]는 바로, 별이 빠르게 박히고 우리 개는 그 뒤에
-    scr('res'); data(); $('.say').textContent = text(); dog();
+  function result() {   // 짧은 연출 — 가운데 글귀(읽을 새) → 내려옴 → 별 박힘 → 우리 개
+    scr('res'); data(); var y = $('.say'), t = text(), R = $('#res'); y.textContent = t; dog();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sky(); return; }
-    var D = $('.dog'), me = run; D.classList.add('wait'); target = null; starOff = true; sky();
-    var cb = $('.sky canvas').getBoundingClientRect(), o = $('.orb'), tx = cb.left + target.x, ty = cb.top + target.y, sx = tx + 70, sy = ty - 110;
+    target = null; starOff = true; sky(); R.classList.add('brief');
+    if (!t) { later(150, stamp); return; }   // 글귀 없는 날은 별부터
+    var rb = R.getBoundingClientRect(), yb = y.getBoundingClientRect(), up = rb.top + rb.height * .42 - (yb.top + yb.height / 2);
+    R.classList.add('read'); y.style.transition = 'none'; y.style.transform = 'translateY(' + up + 'px) scale(1.1)';
+    later(Math.max(1400, Math.min(2600, 400 + t.length * 45)), function () {
+      R.classList.remove('read'); y.style.transition = 'transform .55s cubic-bezier(.45,0,.25,1)'; y.style.transform = '';
+      later(480, stamp);
+    });
+  }
+  function stamp() {   // 빛이 떨어져 별이 박히고 → 우리 개가 밑에서 한마디
+    var me = run, cb = $('.sky canvas').getBoundingClientRect(), o = $('.orb'), tx = cb.left + target.x, ty = cb.top + target.y, sx = tx + 70, sy = ty - 110;
     o.style.left = sx + 'px'; o.style.top = sy + 'px'; o.style.opacity = 1;
-    later(120, function () { tween(420, function (k) { var e = k * k; o.style.left = sx + (tx - sx) * e + 'px'; o.style.top = sy + (ty - sy) * e + 'px'; }, function () {
+    later(100, function () { tween(450, function (k) { var e = k * k; o.style.left = sx + (tx - sx) * e + 'px'; o.style.top = sy + (ty - sy) * e + 'px'; }, function () {
       if (me !== run) return; o.style.opacity = 0; starOff = false; try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
       tween(500, function (k) { shine = 1.6 * (1 - k); sky(); });
-      later(300, function () { D.classList.remove('wait'); });
+      later(350, function () { $('#res').classList.remove('brief'); });
     }); });
   }
   function reset() { stop(); ans = { mood: '', poo: '' }; det = {}; scr('walk'); data(); S.shapeReady(S.dogId(), YM); }
@@ -220,7 +232,7 @@
   // ── 풀 연출 — 빛이 별자리로 오르는 동안 문장이 써지고, 별이 박히면 문장이 내려오고, 우리 개가 한마디. 누르면 바로 끝 ──
   var T = [], run = 0;
   function later(ms, fn) { T.push(setTimeout(fn, ms)); }
-  function stop() { T.forEach(clearTimeout); T = []; run++; starOff = false; shine = 0; $('.orb').style.opacity = 0; var y = $('.say'); y.classList.remove('bub'); y.style.transition = y.style.transform = y.style.minHeight = ''; $('#res').classList.remove('quiet', 'show'); $('.bgs').classList.remove('n'); $('.dog').classList.remove('wait'); }
+  function stop() { T.forEach(clearTimeout); T = []; run++; starOff = false; shine = 0; $('.orb').style.opacity = 0; var y = $('.say'); y.classList.remove('bub'); y.style.transition = y.style.transform = y.style.minHeight = ''; $('#res').classList.remove('quiet', 'show'); $('.bgs').classList.remove('n'); $('#res').classList.remove('brief', 'read'); }
   function tween(ms, step, end) { var me = run, t0 = performance.now(); (function f() { if (me !== run) return; var k = Math.min(1, (performance.now() - t0) / ms); step(k); if (k < 1) requestAnimationFrame(f); else if (end) end(); })(); }
   function full() {
     scr('res'); data(); dog(); var y = $('.say'), t = text(); y.textContent = t;
@@ -240,7 +252,7 @@
       later(1700, function () { R.classList.remove('quiet'); });
     });
   }
-  $('#res').addEventListener('click', function (e) { if (!$('#res').classList.contains('quiet')) return; e.stopPropagation(); stop(); $('.say').textContent = text(); sky(); }, true);
+  $('#res').addEventListener('click', function (e) { if (!/quiet|brief/.test($('#res').className) || ($('#res').classList.contains('brief') && e.target.closest('button'))) return; e.stopPropagation(); stop(); $('.say').textContent = text(); sky(); }, true);
 
   $('#walk .end').addEventListener('click', askIt);
   $('.keep').addEventListener('click', result);
