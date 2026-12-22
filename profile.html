@@ -182,9 +182,9 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
-<script src="backup.js?v=21"></script>
+<script src="backup.js?v=22"></script>
 <script src="cloud-backup.js?v=26"></script>
-<script src="account.js?v=5"></script>
+<script src="account.js?v=6"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -213,7 +213,7 @@
         <ul class="ac-list">
           <li><b>받는 것</b>: 카카오 회원번호·닉네임만(닉네임은 계정 표시에만 — 이메일·프로필 사진은 받지 않아요)</li>
           <li><b>맡기는 것</b>: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·남긴 답·내가 적은 한 줄·메모), 만난 친구·아지트 꾸밈, 앱 설정</li>
-          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-phnote hidden>(아래에서 고르면 산책 사진만 작게 줄여 맡겨요)</span><span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
+          <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-phnote hidden>(아래에서 고르면 산책 사진·우리 개 그림·워킹패스 사진도 맡겨요)</span><span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
           <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 카카오로 되찾기 위해서</li>
           <li><b>어디에</b>: Supabase(서울 지역 서버)에 맡겨요(처리 위탁). 잠그지 않아서 운영자가 볼 수 있어요.</li>
           <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
@@ -224,7 +224,7 @@
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
         <label class="ac-check"><input type="checkbox" id="ac-terms"> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</label>
         <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
-        <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 산책 사진도 맡겨요 — 긴 변 800px로 줄여서, 잠그지 않아 운영자가 볼 수 있어요</label>
+        <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 사진과 우리 개 그림도 맡겨요 — 산책 사진(긴 변 800px로 줄임)·사진으로 그린 우리 개 그림·워킹패스 강아지 사진. 잠그지 않아 운영자가 볼 수 있어요</label>
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
       </div>
     </div>
@@ -237,7 +237,10 @@
       <!-- 산책 사진 맡기기(12/12 — account.js setPhoto, site-config.js photoBackup). 미리 켜지 않는다 -->
       <div id="ac-ph" hidden style="margin-top:10px;">
         <label class="ac-check"><input type="checkbox" id="ac-phon"> 산책 사진도 맡기기</label>
-        <p class="ac-lead" style="margin:2px 0 0;">긴 변 800px로 줄여 맡겨요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버 사진을 바로 지워요. 강아지 그림 원본·위치는 보내지 않아요.</p>
+        <p class="ac-lead" style="margin:2px 0 0;">긴 변 800px로 줄여 맡겨요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버 사진을 바로 지워요. 위치는 보내지 않아요.</p>
+        <!-- 우리 개 그림·워킹패스 사진 맡기기(12/22 — account.js setPic). 산책 사진과 따로, 미리 켜지 않는다 -->
+        <label class="ac-check" style="margin-top:8px;"><input type="checkbox" id="ac-picon"> 우리 개 그림·워킹패스 사진도 맡기기</label>
+        <p class="ac-lead" style="margin:2px 0 0;">새 폰에서 카카오로 들어오면 사진으로 그린 우리 개와 강아지 사진이 그대로 따라와요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버에서 바로 지워요.</p>
       </div>
       <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">계정과 서버에 맡긴 기록 지우기 · 이 폰 기록은 그대로</span></button>
     </div>
@@ -589,13 +592,20 @@ window.openKeep = function (id) {
     lockNote();
     if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 마지막 저장 ' + when(s.savedAt);
     $('ac-ph').hidden = !(on && phOk);
-    if (phOk) $('ac-phon').checked = A.photoOn();
+    if (phOk) { $('ac-phon').checked = A.photoOn(); $('ac-picon').checked = A.picOn(); }
   }
   $('ac-phon').addEventListener('change', function () {
     var on = this.checked, box = this;
     if (!on && !confirm('서버에 맡긴 산책 사진을 지우고 끌까요?\n이 휴대폰 사진은 그대로예요.')) { box.checked = true; return; }
     box.disabled = true; busy(on ? '사진을 맡기는 중…' : '서버 사진을 지우는 중…');
     A.setPhoto(on).then(function () { busy(on ? '산책 사진도 맡겼어요(많으면 앱을 열 때마다 이어서 올려요).' : '서버에 맡긴 사진을 지웠어요.'); }, function (e) { busy(e.message); })
+      .then(function () { box.disabled = false; paint(); });
+  });
+  $('ac-picon').addEventListener('change', function () {
+    var on = this.checked, box = this;
+    if (!on && !confirm('서버에 맡긴 우리 개 그림·워킹패스 사진을 지우고 끌까요?\n이 휴대폰 것은 그대로예요.')) { box.checked = true; return; }
+    box.disabled = true; busy(on ? '그림을 맡기는 중…' : '서버 그림을 지우는 중…');
+    A.setPic(on).then(function () { busy(on ? '우리 개 그림·워킹패스 사진도 맡겼어요.' : '서버에 맡긴 그림·사진을 지웠어요.'); }, function (e) { busy(e.message); })
       .then(function () { box.disabled = false; paint(); });
   });
   function openConsent() { $('ac-consent').hidden = false; $('ac-start').hidden = true; }
@@ -607,6 +617,7 @@ window.openKeep = function (id) {
     $('ac-go').disabled = true; busy('카카오로 가는 중…');
     try { localStorage.setItem('walson_terms_ok', '2026-12-18'); } catch (e) { /* 그대로 */ }
     try { if (phOk && $('ac-photo').checked) localStorage.setItem('walson_photo_backup', '1'); else localStorage.removeItem('walson_photo_backup'); } catch (e) { /* 그대로 */ }
+    try { if (phOk && $('ac-photo').checked) localStorage.setItem('walson_pic_backup', '1'); else localStorage.removeItem('walson_pic_backup'); } catch (e) { /* 그대로 */ }
     A.start().catch(function (e) { busy(e.message); check(); });
   });
   $('ac-now').addEventListener('click', function () {
@@ -635,7 +646,7 @@ window.openKeep = function (id) {
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
       return B.importAll(r.remote.obj, merge).then(function () { return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
         .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
-        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + ').';
+        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림·사진 ' + x.pics + '장' : '') + ').' + (x.picFail ? '\n우리 개 그림은 다 받지 못했어요 — 다음에 앱을 열 때 이어서 받아요.' : '');
         if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
         alert(t + ' 처음 화면으로 갈게요.');
         location.replace('index.html');
