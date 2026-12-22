@@ -458,7 +458,7 @@
   }
   function guideLoad() {   // photo-guide.js를 따로 붙이지 않은 화면도 쓰게
     if (window.WalsonPhotoGuide || document.querySelector('script[data-pg]')) return;
-    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=5'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=6'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   // ── 받은 그림 · 바로 두 번 · 나머지는 신청(12/08 가르시아 — 흐름 시험 시안 dog-art-flow-sian.html을 앱으로) ──
@@ -526,9 +526,9 @@
     var root = el('div', 'dart');
     [file, pick, note, busy, head, list, tip, again, msg, ask, redo, why, askNote, redoNote].forEach(function (n) { root.appendChild(n); });
     box.appendChild(root);
-    // [우리 개 사진 고르기] → 늘 사진 찍는 법 먼저(12/08 흐름 시안), 판 아래 [사진 고르기]로 사진첩 · 휴대폰 뒤로 가기로 판 닫힘
+    // [우리 개 사진 고르기] → 처음 한 번만 사진 찍는 법(12/22 가르시아 "한 장으로 줄이기" — 12/08 '늘 먼저' 번복), 그 뒤엔 바로 사진첩. 다시 보기는 '잘 그려지는 사진 ›'
     function guideThenFile() {
-      if (window.WalsonPhotoGuide) WalsonPhotoGuide.open({ back: true, onPick: function () { file.click(); } });
+      if (window.WalsonPhotoGuide && !WalsonPhotoGuide.seen()) WalsonPhotoGuide.open({ back: true, onPick: function () { file.click(); } });
       else file.click();
     }
     pick.addEventListener('click', function () {
@@ -643,7 +643,7 @@
     triesSync().then(render);   // 12/15 서버가 센 횟수
     ping().then(function (r) {
       st.qOK = !!(r && r.qkinds && r.qkinds.indexOf('char') >= 0); st.rule = !!(r && r.rule11); st.qFull = !!(r && r.queueFull);
-      if (r && r.off && r.off.indexOf('char') >= 0) {
+      if (r && Array.isArray(r.off) && r.off.indexOf('char') >= 0) {   // 연결이 안 되면 off가 true로 온다
         if (st.qOK) st.offDraw = true;   // 꺼 둬도 맡기기는 받는다 — 사진을 고르면 [사진 맡겨 두기]
         else st.paused = true;
       }
