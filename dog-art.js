@@ -474,7 +474,7 @@
         top.appendChild(el('b', '', q.k === 'char' ? '우리 개 그림' : q.k === 'motion' ? '걷는 모습' : (opt.name ? opt.name(q.k) : '역할') + ' 옷')); top.appendChild(el('span', '', t[0]));
         li.appendChild(top); li.appendChild(el('p', '', t[1]));
         li.appendChild(el('small', '', String(q.id).charAt(0) === 'b' && q.at === q.end ? day(q.end) + ' 답' : day(q.at) + ' 신청' + (q.end ? ' · ' + day(q.end) + ' 답' : '')));
-        if (!had[q.k] && !p[q.k] && opt.retry && (q.st === 'back' || q.st === 'bad' || q.st === 'gone')) {   // 같은 종류는 가장 최근 것에만
+        if (!had[q.k] && !p[q.k] && opt.retry && (!opt.canRetry || opt.canRetry(q.k)) && (q.st === 'back' || q.st === 'bad' || q.st === 'gone')) {   // 같은 종류는 가장 최근 것에만
           var b = el('button', 'dart-again', '다시 신청하기'); b.type = 'button'; b.addEventListener('click', function () { close(); opt.retry(q.k); }); li.appendChild(b);
         }
         had[q.k] = 1; ul.appendChild(li);
