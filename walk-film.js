@@ -50,6 +50,8 @@
   //   사진 5 · 내 한 줄 3 · 친구 3 · 가장 오래 2 · 그 달 마지막 2 · 별자리 완성한 날 2 · 눈·비 1.5 · 새 길 1.5 · 응가 0.5 · 냄새 0.2×단계 · 분/60
   function kindOf(x, longest) {
     if (x.friend) return 'friend';
+    if (x.did.indexOf('carry') >= 0) return 'carry';       // 12/22 걷지 않은 외출 — '걸었어요' 자막 대신
+    if (x.did.indexOf('stroller') >= 0) return 'stroller';
     if (x === longest) return 'long';
     if (x.weather === 'snow' || x.weather === 'rain') return x.weather;
     if (x.did.indexOf('new') >= 0) return 'new';
@@ -89,6 +91,8 @@
   // ── 장면 하나 — 사진 없는 날 그림(그날 시간대 배경 + 한 일로 고른 동작) · 자막 ──
   var LINES = {
     friend: function (x) { return (x.friend.name ? x.friend.name + josa(x.friend.name, '를', '을') : '친구를') + ' 만나 코 인사했어요'; },
+    carry: function () { return '품에 안겨 바람을 쐤어요'; },
+    stroller: function () { return '개모차 타고 동네 구경'; },
     long: function (x) { return x.min + '분, 이번 달 가장 오래 걸은 날'; },
     snow: function () { return '눈을 맞으며 같이 걸었어요'; },
     rain: function () { return '빗속에서도 산책은 빼먹지 않았어요'; },
@@ -99,7 +103,7 @@
     poop: function (x, t) { return { 아침: '아침부터 시원하게 해결!', 낮: '시원하게 해결하고 가볍게', 저녁: '저녁 산책, 시원하게 해결!', 밤: '밤 산책, 할 일은 다 했어요' }[t.n]; },
     plain: function (x, t) { return { 아침: '아침 공기 마시며 천천히', 낮: '햇살 좋은 길을 천천히 걸었어요', 저녁: '노을 지는 길을 같이 걸었어요', 밤: '조용한 밤길을 둘이 걸었어요' }[t.n]; }
   };
-  var POSE = { friend: 'stand', long: 'walk', snow: 'stand', rain: 'stand', new: 'walk', run: 'walk', rest: 'lie', sniff: 'sniff', poop: 'poop', plain: 'stand' };
+  var POSE = { friend: 'stand', carry: 'stand', stroller: 'stand', long: 'walk', snow: 'stand', rain: 'stand', new: 'walk', run: 'walk', rest: 'lie', sniff: 'sniff', poop: 'poop', plain: 'stand' };
   function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? b : a; }
   function scenes(rows) {
     var prev = null;

@@ -682,12 +682,15 @@
     // 산책 보고 상황극 — 그 산책(w: durationMin·startedAt)으로 대본 한 벌. 실행기(azit.html PLAY)가 그대로 돌린다
     report: function (w) {
       var R = REPORT[st.kind] || REPORT[''], min = Math.round(Number(w && w.durationMin) || 0), when = whenOf(w || {});
+      // 12/22 걷지 않은 외출(안고 · 개모차)은 '걸었어' 대신
+      var did = w && Array.isArray(w.did) ? w.did : [], out = did.indexOf('carry') >= 0 ? ['품에 안겨서 바람 {min}분! 최고였어!', '{when} 바람 {min}분, 안겨서 다 맡았어!']
+        : did.indexOf('stroller') >= 0 ? ['개모차 타고 {min}분! 동네 구경 다 했어!', '{when} 바람 {min}분, 앉아서 다 봤어!'] : null;
       function fill(a) { return [pick(a).replace('{min}', String(min)).replace('{when}', when).replace('오늘에', '오늘')]; }
       return { title: R.title, need: [], tap: [pick(['헤헤, 보고 중이야!', '잠깐, 끝까지 들어 봐!'])], steps: [
         { do: 'sit', at: 'desk' },
         { do: 'say', pool: fill(R.open), sec: 2.4 },
         { do: 'wag', sec: 1.1 },
-        { do: 'say', pool: fill(R.body), sec: 3.2 },
+        { do: 'say', pool: fill(out || R.body), sec: 3.2 },
         { do: 'jump' }, { do: 'fx', name: 'excl' },
         { do: 'say', pool: fill(R.close), sec: 3 }] };
     },

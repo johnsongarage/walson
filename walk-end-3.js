@@ -104,6 +104,8 @@
     '@media (prefers-reduced-motion:reduce){.e3-art .dusk,.e3-art .night,.e3-pill,.e3-after,.e3-art{transition:none!important}}';
 
   var MOOD = [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']];
+  // 12/22 가르시아 "두 가지 넣기" — 걷지 않은 외출(노견·아픈 날). 있었던 일 did에 carry|stroller로 저장, 둘 중 하나만
+  var OUT = [['carry', '안고 바람 쐬기'], ['stroller', '개모차 타고']];
   var POO = [['0', '안 했어요'], ['1', '치웠어요'], ['left', '못 치웠어요']];
   // 12/20 가르시아 "전봇대 쪽지 얼굴을 주민들로 맞춰줘" — 왈왈마을 주민 열 마리(walk-lines.js VILLAGE와 같게)
   var FACES = ['golden', 'shiba', 'chihuahua', 'bichon_cube', 'maltese_pinkear', 'poodle_pompom', 'beagle', 'jindo', 'corgi', 'frenchie'];
@@ -122,6 +124,7 @@
   function idOf(w) { return window.WalsonStore && WalsonStore.walkId ? WalsonStore.walkId(w) : String(w.endedAt || w.loggedAt || w.startedAt || w.date); }
   function moodOf(w) { return w.feel === 'short' ? 'short' : w.feel === 'enough' ? (Number(w.sniff) >= 4 ? 'full' : 'ok') : ''; }
   function pooOf(w) { if (w.poop == null || w.poop === '') return (w.poopMarks && w.poopMarks.length) ? '1' : ''; return Number(w.poop) === 0 ? '0' : w.poopLeft ? 'left' : '1'; }
+  function outOf(w) { var d = w && Array.isArray(w.did) ? w.did : []; return d.indexOf('carry') >= 0 ? 'carry' : d.indexOf('stroller') >= 0 ? 'stroller' : ''; }
   function todOf(w) {   // 걸은 시간대 — 거리 그림 셋(낮·저녁·밤)
     var t = w.logged !== 'after' && (w.startedAt || w.endedAt) ? new Date(w.startedAt || w.endedAt) : new Date(), h = t.getHours();
     return h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night';
@@ -186,7 +189,7 @@
     var p = (window.WalsonStore && WalsonStore.profile && WalsonStore.profile()) || {};
     var others = Array.isArray(p.others) ? p.others.filter(function (x) { return x && x.id && x.name; }) : [];
     var dogs = others.length ? [['main', p.name || '대표 강아지']].concat(others.map(function (x) { return [x.id, x.name]; })) : [];
-    var ans = { mood: moodOf(walk0), poo: pooOf(walk0), dogs: [] };
+    var ans = { mood: moodOf(walk0), poo: pooOf(walk0), out: outOf(walk0), dogs: [] };
     if (dogs.length) {
       var ids = dogs.map(function (d) { return d[0]; });
       if (Array.isArray(walk0.dogs) && walk0.dogs.length) ans.dogs = walk0.dogs.filter(function (x) { return ids.indexOf(x) >= 0; });
@@ -199,7 +202,8 @@
     function paintRows() {
       $('.e3-rows', root).innerHTML = (dogs.length ? rowHtml('dogs', '누구랑 갔어요?', dogs, function (v) { return ans.dogs.indexOf(v) >= 0; }) : '') +
         rowHtml('mood', '오늘 산책 어땠어요?', MOOD, function (v) { return ans.mood === v; }) +
-        rowHtml('poo', '응가', POO, function (v) { return ans.poo === v; });
+        rowHtml('poo', '응가', POO, function (v) { return ans.poo === v; }) +
+        rowHtml('out', '걷지 않고 다녀왔다면', OUT, function (v) { return ans.out === v; });
     }
     paintRows();
     $('.e3-rows', root).addEventListener('click', function (e) {
@@ -222,6 +226,9 @@
       if (ans.poo === '0') { t.poop = 0; delete t.poopLeft; }
       else if (ans.poo) { t.poop = Math.max(1, Number(t.poop) || 1); if (ans.poo === 'left') t.poopLeft = 1; else delete t.poopLeft; }
       else { delete t.poop; delete t.poopLeft; }
+      var did = (Array.isArray(t.did) ? t.did : []).filter(function (k) { return k !== 'carry' && k !== 'stroller'; });
+      if (ans.out) did.unshift(ans.out);
+      if (did.length) t.did = did; else delete t.did;
       if (dogs.length) { t.dogs = ans.dogs.slice(); try { localStorage.setItem('walson_with_last', JSON.stringify(ans.dogs)); } catch (e) { /* 다음에 다시 고름 */ } }
       if (!t.weather) try {   // 날씨 칸이 3시간 안에 받은 하늘(기록 판과 같게 — 고치려면 자세히 적기)
         var wx = JSON.parse(localStorage.getItem('walson_wx') || 'null');
@@ -250,7 +257,8 @@
       return true;
     }
     function summary(w) {
-      var m = moodOf(w), pp = pooOf(w), bits = [(w.durationMin || 0) + '분'];
+      var m = moodOf(w), pp = pooOf(w), ot = outOf(w), bits = [(w.durationMin || 0) + '분'];
+      if (ot) bits.push(OUT.filter(function (x) { return x[0] === ot; })[0][1]);
       if (m) bits.push(MOOD.filter(function (x) { return x[0] === m; })[0][1]);
       if (pp === '1') bits.push('응가 치웠어요'); else if (pp === 'left') bits.push('응가 못 치웠어요');
       return bits.join(' · ');
@@ -258,8 +266,8 @@
     function detail(then) {   // 예전 기록 판 그대로(사진·하늘·있었던 일·한 줄·별로 올리기)
       if (!window.WalsonWalkEdit) { toast('기록 판을 불러오지 못했어요.'); return; }
       WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (walk0.durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [] },
-        onDone: function (kind) { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); paintRows(); if (then) then(kind, w); },
-        onClose: function () { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); paintRows(); } });
+        onDone: function (kind) { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); if (then) then(kind, w); },
+        onClose: function () { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); } });
       var we = document.querySelector('.we'); if (we) we.style.zIndex = 3050;
     }
 

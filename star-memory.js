@@ -150,13 +150,18 @@
   var SNIFF = { 5: ['냄새를 실컷 맡고', '냄새를 실컷 맡은'], 4: ['냄새를 많이 맡고', '냄새를 많이 맡은'], 3: ['냄새도 맡고', '냄새도 맡은'],
     2: ['냄새를 조금 맡고', '냄새를 조금 맡은'], 1: ['냄새는 거의 못 맡고', '냄새는 거의 못 맡은'] };
   // 12/01 기록 적는 칸 자세히 — 오늘 있었던 일(did, 여러 개)·하늘(weather)도 문장 재료로. 있었던 일이 먼저, 그다음 하늘·냄새·응가
+  // 12/22 걷지 않은 외출(안고 · 개모차) — '걸은'이라 적지 않게 하늘·마무리 말도 따로
+  var OUT = { carry: ['품에 안겨 바람을 쐬고', '품에 안겨 바람을 쐰', '안고 바람 쐼'], stroller: ['개모차를 타고 바람을 쐬고', '개모차를 타고 바람을 쐰', '개모차 탐'] };
+  var WXO = { clear: ['맑은 하늘을 보고', '맑은 하늘을 본', '맑음'], rain: ['빗소리를 듣고', '빗소리를 들은', '비'], snow: ['눈을 구경하고', '눈을 구경한', '눈'] };
+  function outOf(w) { var d = w && Array.isArray(w.did) ? w.did : []; return d.indexOf('carry') >= 0 ? 'carry' : d.indexOf('stroller') >= 0 ? 'stroller' : ''; }
   var DID = { new: ['새 길로 가서', '새 길로 간', '새 길'], friend: ['친구를 만나고', '친구를 만난', '친구를 만남'], run: ['신나게 뛰고', '신나게 뛴', '신나게 뜀'],
     slow: ['느긋하게 걷고', '느긋하게 걸은', '느긋하게 걸음'], rest: ['쉬엄쉬엄 쉬어 가고', '쉬엄쉬엄 쉬어 간', '쉬었다 옴'] };
   var WXS = { clear: ['맑은 하늘 아래 걷고', '맑은 하늘 아래 걸은', '맑음'], rain: ['빗속을 걷고', '빗속을 걸은', '비'], snow: ['눈을 맞으며 걷고', '눈을 맞으며 걸은', '눈'] };
   function endOf(w) {
-    var sn = Math.round(Number(w.sniff) || 0), pp = Math.round(Number(w.poop) || 0), bits = [];
+    var sn = Math.round(Number(w.sniff) || 0), pp = Math.round(Number(w.poop) || 0), bits = [], out = outOf(w), WXT = out ? WXO : WXS;
+    if (out) bits.push({ p: OUT[out], why: '있었던 일 ' + OUT[out][2] });
     (Array.isArray(w.did) ? w.did : []).forEach(function (k) { if (DID[k]) bits.push({ p: DID[k], why: '있었던 일 ' + DID[k][2] }); });
-    if (WXS[w.weather]) bits.push({ p: WXS[w.weather], why: '하늘 ' + WXS[w.weather][2] });
+    if (WXT[w.weather]) bits.push({ p: WXT[w.weather], why: '하늘 ' + WXT[w.weather][2] });
     if (SNIFF[sn]) bits.push({ p: SNIFF[sn], why: '냄새 ' + sn + '/5' });
     // 12/21 "못 치웠어요"(poopLeft — walk-end-3.js)를 고른 날도 '치운'이라 적던 것 — 못 치운 날은 '응가도 한'
     var left = !!w.poopLeft;
@@ -164,7 +169,7 @@
     else if (pp === 1) bits.push({ p: left ? ['응가도 하고', '응가도 한'] : ['응가도 치우고', '응가도 치운'], why: '응가 1번' });
     var feel = w.feel === 'enough' || w.feel === 'short' ? w.feel : null;
     if (!bits.length && !feel) return null;
-    return { bits: bits, feel: feel };
+    return { bits: bits, feel: feel, out: out };
   }
   // 문장 마무리(12/01 가르시아 "문장이 중요해서 완성하는 문장 마무리에 변화를") — 같은 말로만 끝나지 않게 산책마다 고른다.
   // 고르는 건 날짜·분·시작 시각으로 정해져서 같은 산책은 늘 같은 문장(열 때마다 바뀌지 않음). 산책 안 한 날을 탓하거나 "다음엔 더" 같은 재촉은 넣지 않는다
@@ -174,6 +179,11 @@
     none: ['이었어요.', '을 함께 걸었어요.', '이 하늘에 별을 띄웠어요.', '을 둘이서 걸었어요.']   // "46분" 뒤에 바로 붙는 꼴
   // 12/07 가르시아 "추모 느낌 — 고쳐서 배포": '별이 됐어요'(반려동물이 떠났을 때 쓰는 말)·'남았어요'·'기억이에요'를 빼고 뜨다·켜다·잇다로
   };
+  var TAIL_OUT = {
+    enough: [', 바깥 바람이 참 좋았어요.', ', 둘 다 흡족한 나들이였어요.', ', 콧바람을 넉넉히 쐤어요.'],
+    short: [', 잠깐이어도 좋은 바람이었어요.', ', 짧고 포근하게 다녀왔어요.'],
+    none: ['을 함께 다녀왔어요.', '이 하늘에 별을 띄웠어요.', ', 둘이서 같은 바람을 맞았어요.']
+  };
   var STAR = ['하늘에 별 하나를 띄웠어요.', '별자리에 빛 하나를 켰어요.', '별자리에 한 점을 보탰어요.', '별자리를 한 칸 이었어요.'];   // '산책이 ' 뒤에 붙음
   function pickOf(list, r) { return list[Math.abs(dayNum(r.date) * 7 + r.min * 3 + (r.start || 0)) % list.length]; }
   // 여는 말 + 산책 끝 답 — "해가 지던 무렵, 냄새를 실컷 맡고 응가도 치운 46분, 충분히 걸었어요." 여는 말이 긴 날은 응가·냄새 순으로 덜어 낸다(근거 줄도 문장에 든 것만)
@@ -181,6 +191,7 @@
     var a = r.start == null ? fs.filter(function (f) { return f.lead && /^(gap|term|longest|first|mile)$/.test(f.k); })[0]
       : fs.filter(function (f) { return f.lead; })[0];
     var lead = a ? a.lead : seasonText(r.date) + (r.tod ? '의 ' + r.tod : '');
+    if (end.out) lead = lead.replace('걸은 날', '나선 날').replace('걷다가', '나가다가');
     // 여럿이면 앞은 이어 쓰는 꼴(~고), 마지막만 꾸미는 꼴(~은) — 세 개까지, 길면 뒤에서부터 덜어 낸다
     var frontOf = function (u) { return u.map(function (x, i) { return i === u.length - 1 ? x.p[1] : x.p[0]; }).join(' '); };
     var use = end.bits.slice(0, 3);
@@ -190,7 +201,7 @@
     if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '조금 아쉬워요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
       ['걸은 시간 ' + r.min + '분' + (r.start != null ? ' · ' + hmText(r.start) + ' 시작' : '')]);
-    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + pickOf(TAIL[end.feel || 'none'], r), basis: basis, main: a ? a.k : 'end' };
+    return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + pickOf((end.out ? TAIL_OUT : TAIL)[end.feel || 'none'], r), basis: basis, main: a ? a.k : 'end' };
   }
 
   // ── 문장 ──

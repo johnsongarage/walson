@@ -30,6 +30,11 @@
     { k: 'day', soft: 1, when: function (w) { return w.h != null && w.h >= 10 && w.h < 17; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '햇볕이 등을 따끈따끈 데워 줬어~!'] },
     { k: 'any', soft: 1, when: function () { return true; }, lines: ['바깥 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '{you}랑 나가면 어디든 재밌어~!'] }   // 시각 모르는 산책(다녀와서 적음)
   ];
+  // 12/22 걷지 않은 외출(안고 · 개모차 — did carry|stroller) — 걸었다는 말 대신 늘 여기서
+  var OUTS = {
+    carry: ['{you} 품에서 보는 동네가 제일 좋아~!', '안겨서 맡는 바람 냄새도 최고야~!', '{you} 심장 소리 들으면서 바람 쐤어~. 포근했어!'],
+    stroller: ['개모차 타고 동네 한 바퀴~! 바람이 솔솔 불었어!', '앉아서 구경하는 것도 산책이야~! 다 봤어!', '{you}랑 개모차 산책~! 바람에 귀가 살랑살랑했어!']
+  };
   // 다 건너뛴 날(산책 끝 한 문장이 이미 다 말함) — 알아봐 주기(ACK)도 없으면 여기서
   var TOGETHER = ['오늘도 같이 걸어서 좋았어~!', '{you}랑 걸으면 시간이 금방 가~!', '{you} 옆에서 걷는 게 제일 좋아~!'];
   var ACK = [
@@ -74,8 +79,8 @@
     var sn = Number(walk.sniff) || 0, dd = walk.date ? new Date(walk.date + 'T12:00:00') : t;
     var mo = dd && !isNaN(dd.getTime()) ? dd.getMonth() + 1 : 0, dow = dd && !isNaN(dd.getTime()) ? dd.getDay() : -1;
     var feel = walk.feel === 'short' ? 'short' : walk.feel === 'enough' ? (sn >= 4 ? 'lots' : 'ok') : '';
-    var poop = walk.poop == null || walk.poop === '' ? -1 : Number(walk.poop);
-    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0, mo: mo, dow: dow };
+    var poop = walk.poop == null || walk.poop === '' ? -1 : Number(walk.poop), did = Array.isArray(walk.did) ? walk.did : [];
+    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, out: did.indexOf('carry') >= 0 ? 'carry' : did.indexOf('stroller') >= 0 ? 'stroller' : '', wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0, mo: mo, dow: dow };
   }
   function mix(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return n >>> 0; }   // 12/21 고르는 수를 고루 섞음(비슷한 산책끼리 한 말로 쏠리지 않게)
   function pick(list, w, i) { return list[mix(((w.h || 0) * 31 + w.min * 7 + w.salt) * 97 + i) % list.length]; }
@@ -87,13 +92,14 @@
     var tk = '';
     // 12/21 앞 갈래(냄새·비·눈·응가·긴·짧은)는 먼저 맞는 것, 뒤 갈래(주말·계절·시간대)는 맞는 것 가운데 산책마다 하나(겨울 내내 같은 말만 나오지 않게)
     var soft = [];
-    for (i = 0; i < TRANSLATE.length; i++) {
+    if (w.out) { t = fill(pick(OUTS[w.out], w, 41), set); tk = 'out'; }
+    else for (i = 0; i < TRANSLATE.length; i++) {
       var r = TRANSLATE[i]; if ((skip && skip.indexOf(r.k) >= 0) || !r.when(w)) continue;
       if (r.soft) { if (r.k !== 'any' || !soft.length) soft.push(i); continue; }
       t = fill(pick(r.lines, w, i), set); tk = r.k; break;
     }
     if (!t && soft.length) { var si = soft[mix(w.salt * 7919 + w.min * 131 + (w.h || 0) * 17 + 5) % soft.length]; t = fill(pick(TRANSLATE[si].lines, w, si), set); tk = TRANSLATE[si].k; }
-    for (i = 0; i < ACK.length; i++) if (ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
+    for (i = 0; i < ACK.length; i++) if (!(w.out && ACK[i].k === 'hour') && ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
     if (!t && skip && !a) t = fill(pick(TOGETHER, w, 3), set);   // 알아봐 주기가 있으면 그 말(say 없음 → ack)
     // 12/14 가르시아 "산책 끝 한마디 창" — 첫 말이 응가 말이면 응가 자세, 실컷 킁킁이면 놀자 자세(몸 자세 판 — 없는 그림이면 예전 얼굴)
     var face = tk === 'poop' ? 'poop' : tk === 'lots' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';

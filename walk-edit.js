@@ -10,7 +10,13 @@
   // 12/15 어디서 걸었어요(가르시아 "산책 끝에 어디서 걸었어요 질문" — 선물 상자 공원 테마 w.where, azit-room.js walkThemes). 안 골라도 됨
   var WHERE = [['town', '동네'], ['park', '공원'], ['far', '그 밖']];
   var WX = [['clear', '맑음'], ['partly', '구름 조금'], ['cloudy', '흐림'], ['rain', '비'], ['snow', '눈']];
-  var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요']];
+  var DID = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['slow', '느긋하게 걸었어요'], ['rest', '쉬었다 왔어요'],
+    ['carry', '안고 바람 쐤어요'], ['stroller', '개모차 탔어요']];   // 12/22 걷지 않은 외출(walk-end-3.js OUT) — 둘 중 하나만
+  function didTog(did, v) {
+    var i = did.indexOf(v); if (i >= 0) { did.splice(i, 1); return; }
+    if (v === 'carry' || v === 'stroller') ['carry', 'stroller'].forEach(function (k) { var j = did.indexOf(k); if (j >= 0) did.splice(j, 1); });
+    did.push(v);
+  }
   // 12/16 가르시아 "9개로" — 톡톡 판은 칩 아홉: '느긋하게 걸었어요'·'쉬었다 왔어요'는 '짧게 다녀왔어요'와 겹쳐 뺌(이미 고른 기록이면 보임, 기록 고치기 판엔 그대로)
   var TOK_DID = ['new', 'friend', 'run'];
   var css = document.createElement('style');
@@ -119,7 +125,7 @@
       var b = e.target.closest('.we-ch button'); if (!b || !ed) return;
       keepInputs();
       var f = b.parentNode.getAttribute('data-f'), v = b.getAttribute('data-v'), a = ed.a;
-      if (f === 'did') { var i = a.did.indexOf(v); if (i >= 0) a.did.splice(i, 1); else a.did.push(v); }
+      if (f === 'did') didTog(a.did, v);
       else if (f === 'dogs') { var j = a.dogs.indexOf(v); if (j >= 0) a.dogs.splice(j, 1); else a.dogs.push(v); }
       else if (f === 'sniff') a.sniff = String(a.sniff) === v ? 0 : +v;
       else if (f === 'tok') {
@@ -129,7 +135,7 @@
         else if (v === 'short') { if (a.feel === 'short') a.feel = undefined; else { a.feel = 'short'; a.sniff = 0; } }
         else if (v === 'park') a.where = a.where === 'park' ? undefined : 'park';
         else if (v === 'wx') { var ks = WX.map(function (x) { return x[0]; }), wi = ks.indexOf(a.weather); a.weather = wi < 0 ? ks[0] : wi === ks.length - 1 ? undefined : ks[wi + 1]; }
-        else if (v.indexOf('did:') === 0) { var dv = v.slice(4), di = a.did.indexOf(dv); if (di >= 0) a.did.splice(di, 1); else a.did.push(dv); }
+        else if (v.indexOf('did:') === 0) didTog(a.did, v.slice(4));
       }
       else if (f === 'mood') {   // 실컷 = enough·5 · 적당히 = enough·3 · 아쉬워요 = short(킁킁 안 적음) — 저장 값은 예전 그대로
         if (moodOf(a) === v) { a.feel = undefined; a.sniff = 0; }
@@ -193,7 +199,7 @@
       ['short', '짧게 다녀왔어요', a.feel === 'short'],
       ['park', '공원에 갔어요', a.where === 'park'],
       ['wx', wn ? '하늘 ' + wn : '하늘은?', !!wn]
-    ].concat(DID.filter(function (d) { return TOK_DID.indexOf(d[0]) >= 0 || a.did.indexOf(d[0]) >= 0; }).map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
+    ].concat(DID.filter(function (d) { return TOK_DID.indexOf(d[0]) >= 0 || (!opts.write && (d[0] === 'carry' || d[0] === 'stroller')) || a.did.indexOf(d[0]) >= 0; }).map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
     $('we-body').innerHTML = who +
       '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
