@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>첫 산책 선물 시안</title>
+<style>
+  :root { --bg: #f1e7d8; --panel: #fffaf3; --line: #e2d2bb; --ink: #3f342b; --soft: #6b5d4e; --go: #b8563a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
+  header { display: flex; align-items: center; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 8px; }
+  h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  header a { margin-left: auto; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; }
+  .stage { position: relative; flex: 1; min-height: 260px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stars { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; padding: 9px 13px; border-radius: 999px; background: #1d2656; }
+  .stars[hidden] { display: none; }
+  .stars i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #b9c4ec; }
+  .stars i.on { background: #ffd66e; border-color: #ffd66e; }
+  .stars i.next { border-color: #ffd66e; animation: tw 1.1s ease-in-out infinite alternate; }
+  @keyframes tw { to { background: #ffd66e; box-shadow: 0 0 9px #ffd66e; } }
+  .say { position: absolute; max-width: 220px; padding: 9px 13px; border-radius: 16px 16px 16px 4px; background: #fff; border: 1.5px solid var(--ink); font-size: 16px; font-weight: 700; line-height: 1.35; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .say.on { opacity: 1; }
+  .panel { padding: 16px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; }
+  .panel h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.35; text-wrap: balance; }
+  .panel p { margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
+  .msg { min-height: 104px; }
+  button, select { font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; min-height: 46px; padding: 8px 10px; cursor: pointer; }
+  .act { display: flex; gap: 8px; }
+  .go { flex: 1; min-height: 52px; font-size: 17px; font-weight: 800; background: var(--go); border-color: var(--go); color: #fff; }
+  .no { min-height: 52px; }
+  .nav { display: flex; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .nav button { flex: 1; font-weight: 700; padding: 8px 0; }
+  .nav button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .nav select { flex: 2.2; min-width: 0; }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .stars i.next { animation: none; background: #ffd66e; } }
+</style>
+</head>
+<body>
+<header><h1>첫 산책 선물</h1><a href="sian.html">시안 모음</a></header>
+<div class="stage"><canvas id="cv" role="img" aria-label="우리 개 방"></canvas><div class="stars" id="stars" hidden role="img" aria-label="별 여덟 개 가운데 하나를 모았어요"></div><div class="say" id="say" aria-live="polite"></div></div>
+<div class="panel">
+  <div class="msg"><h2 id="ttl"></h2><p id="sub"></p></div>
+  <div class="act"><button class="go" id="go" type="button"></button><button class="no" id="no" type="button" hidden></button></div>
+  <div class="nav" id="nav"><button type="button" data-s="0" aria-label="1 첫날">1</button><button type="button" data-s="1" aria-label="2 첫 산책 뒤">2</button><button type="button" data-s="2" aria-label="3 기다리는 동안">3</button><button type="button" data-s="3" aria-label="4 선물 도착">4</button><button type="button" data-s="4" aria-label="5 내일도 가자">5</button><select id="dog" aria-label="강아지 고르기"></select></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  // 12/22 가르시아 "정착이 되게 하려면 3x3을 주는 게 맞을까" → "첫 산책 선물 시안"
+  // 첫날 한 장 그림 → 첫 산책을 마치면 선물 권하기(그림자로 맛보기) → 기다리는 동안 → 다음에 열면 걷는다 → 내일도 가자.
+  // 이미 있는 견종 그림만 쓴다. 저장·전송 없음.
+  var $ = function (id) { return document.getElementById(id); }, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 자세 키 ÷ 서기 키 (azit.html SOFT_PH)
+  var DOGS = {
+    poodle: ['푸들', [1.0, 1.096, 0.892, 0.912, 0.85, 0.877, 0.577, 0.885, 0.942]],
+    maltese: ['말티즈', [1.0, 1.07, 0.946, 0.693, 0.914, 0.95, 0.652, 0.898, 0.973]],
+    pom: ['포메라니안', [1.0, 1.026, 0.917, 0.968, 0.919, 0.9, 0.653, 0.87, 0.955]],
+    shiba: ['시바', [1.0, 1.038, 0.851, 0.871, 0.882, 0.882, 0.523, 0.862, 0.949]],
+    bichon: ['비숑', [1.0, 1.126, 0.877, 1.019, 0.832, 0.912, 0.595, 0.941, 0.95]],
+    beagle: ['비글', [1.0, 1.053, 1.0, 0.947, 0.88, 0.935, 0.573, 0.942, 0.964]],
+    corgi: ['코기', [1.0, 1.125, 0.938, 0.99, 0.626, 0.944, 0.579, 0.966, 0.938]],
+    golden: ['골든 리트리버', [1.0, 1.06, 0.96, 0.97, 0.908, 0.916, 0.596, 0.884, 0.996]],
+    dachs: ['닥스훈트', [1.0, 1.263, 1.012, 1.035, 0.695, 0.949, 0.566, 0.965, 0.945]],
+    jindo: ['진돗개', [1.0, 1.043, 0.882, 0.888, 0.899, 0.862, 0.545, 0.886, 0.924]]
+  };
+  var PN = ['stand', 'beg', 'bow', 'belly', 'sniff', 'growl', 'sleep', 'lie'], name = '콩이';
+  try { name = String((JSON.parse(localStorage.getItem('petwalk_profile') || '{}') || {}).name || '').trim().slice(0, 8) || name; } catch (e) {}
+  var bat = (name.charCodeAt(name.length - 1) - 0xAC00) % 28 > 0 && /[가-힣]$/.test(name), ga = name + (bat ? '이가' : '가'), ya = name + (bat ? '이' : ''), neun = name + (bat ? '이는' : '는');
+  Object.keys(DOGS).forEach(function (k) { $('dog').appendChild(new Option(DOGS[k][0], k)); });
+  for (var n = 0; n < 8; n++) { var st = document.createElement('i'); if (!n) st.className = 'on'; if (n === 1) st.className = 'next'; $('stars').appendChild(st); }
+
+  var STEP = [
+    { t: ga + ' 방에 왔어요', s: '사진 한 장으로 첫날부터 우리 개예요. 아직은 한 가지 모습이에요.', go: '첫 산책 다녀오기', say: '산책 가자!' },
+    { t: '첫 산책 선물이에요', s: ga + ' 걷는 모습도 그려 드릴까요? 늦어도 하루 안에 방에서 걸어 다녀요.', go: '네, 그려 주세요', no: '나중에', say: '나도 걸어 볼래!' },
+    { t: neun + ' 걷기 연습 중이에요', s: '늦어도 내일 이맘때면 걸어요. 그때 보러 와 주세요.', go: '다음 날 열어 보기', say: '하나, 둘… 하나, 둘…' },
+    { t: ga + ' 걸어요!', s: '첫 산책 선물이 도착했어요. 이제 걷고, 눕고, 킁킁거려요.', go: '다음', say: '나 봐, 나 걷는다!' },
+    { t: '내일도 같이 걸을까요?', s: '한 번 더 걸으면 두 번째 별이 켜져요. 여덟 개면 ' + ya + ' 별자리가 돼요.', go: '움직이는 ' + ya + ' 지켜 두기', no: '나중에', say: '내일도 가자!' }
+  ];
+  var LATER = { t: '알겠어요, 선물은 남겨 둘게요', s: '언제든 방에서 ' + ya + '를' + ' 톡 누르면 받을 수 있어요.', go: '선물 받기', say: '기다릴게!' };
+  var KEEP = { t: '여기서 카카오 가입으로 이어져요', s: '휴대폰을 바꿔도 ' + ga + ' 그대로 걸어 다니게요. 시안이라 실제 가입은 안 돼요.', go: '처음부터 다시 보기', say: '고마워!' };
+
+  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0, step = 0, side = null, t0 = 0, art = null, job = 0, camX = 1000;
+  var room = new Image(); room.src = 'icons/soft/room/room_a.webp';
+  function img(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+  function load() {
+    var id = $('dog').value, me = ++job, S = 'icons/soft/' + id + '/', a = { r: DOGS[id][1], p: {}, w: [] };
+    Promise.all([img('icons/soft/dex/' + id + '.webp').then(function (i) { a.still = i; })]
+      .concat(PN.map(function (p) { return img(S + 'pose9/' + p + '.webp').then(function (i) { a.p[p] = i; }); }))
+      .concat([0, 1, 2, 3, 4, 5].map(function (k) { return img(S + 'walk6/' + k + '.webp').then(function (i) { a.w[k] = i; }); }))
+    ).then(function () { if (me === job) { art = a; t0 = performance.now(); } });
+  }
+  function ui() {
+    var s = side || STEP[step];
+    $('ttl').textContent = s.t; $('sub').textContent = s.s; $('go').textContent = s.go;
+    $('no').hidden = !s.no; $('no').textContent = s.no || ''; $('stars').hidden = step !== 4;
+    [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(+b.dataset.s === step)); });
+    $('say').classList.remove('on'); t0 = performance.now();
+  }
+  function to(n) { step = n; side = null; ui(); }
+  function size() { var r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+
+  // 방 그림 좌표(2000×1116). 도착 뒤 걷는 길: [자세, 초, x, y] — walk는 그 자리까지 걸어간다
+  var U = 235, HOME = [1000, 850], PLAN = [['stand', .9], ['walk', 2.2, 1230, 860], ['beg', 1.5], ['walk', 3.8, 800, 880], ['sniff', 1.4], ['walk', 1.8, 1000, 850], ['bow', 1.6], ['lie', 2.6], ['belly', 2]];
+  var LOOP = 0; PLAN.forEach(function (p) { LOOP += p[1]; });
+  function act(t) {   // 도착 뒤 t초의 모습
+    if (RM) return { p: 'stand', x: HOME[0], y: HOME[1] };
+    t = t % LOOP; var x = HOME[0], y = HOME[1], f = 1;
+    for (var i = 0; i < PLAN.length; i++) {
+      var q = PLAN[i], w = q[0] === 'walk'; if (w) f = q[2] > x ? 1 : -1;
+      if (t < q[1]) { if (w) { x += (q[2] - x) * t / q[1]; y += (q[3] - y) * t / q[1]; } return { p: q[0], x: x, y: y, f: f, t: t }; }
+      if (w) { x = q[2]; y = q[3]; } t -= q[1];
+    }
+  }
+  function put(im, x, y, h, f, sx, sy) { var w = h * im.naturalWidth / im.naturalHeight; g.save(); g.translate(x, y); g.scale((f || 1) * (sx || 1), sy || 1); g.drawImage(im, -w / 2, -h, w, h); g.restore(); }
+  var sh = document.createElement('canvas'), sg = sh.getContext('2d');
+  function shade(im, x, y, h, col) {   // 그림자 맛보기 — 견종 걷기 컷을 한 색으로
+    var k = Math.min(2, devicePixelRatio || 1), w = h * im.naturalWidth / im.naturalHeight; sh.width = Math.ceil(w * k); sh.height = Math.ceil(h * k);
+    sg.drawImage(im, 0, 0, sh.width, sh.height); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = col; sg.fillRect(0, 0, sh.width, sh.height); sg.globalCompositeOperation = 'source-over';
+    g.drawImage(sh, x - w / 2, y - h, w, h);
+  }
+  function paint(now) {
+    if (!room.naturalWidth || !W) return;
+    var t = (now - t0) / 1000, k = Math.max(W * 1.25 / 1420, H / 1116);
+    var cy = Math.min(1116 - H / k / 2, Math.max(H / k / 2, 690)), X = function (x) { return W / 2 + (x - camX) * k; }, Y = function (y) { return H / 2 + (y - cy) * k; };
+    g.fillStyle = '#f1e7d8'; g.fillRect(0, 0, W, H); g.drawImage(room, X(0), Y(0), 2000 * k, 1116 * k);
+    if (!art || !art.still) return;
+    var moving = step >= 3, wait = 1.1, o = moving && t > (step === 3 ? wait : 0) ? act(step === 3 ? t - wait : t) : null, dx = HOME[0], dy = HOME[1], hh = U * 1.12;
+    if (o) { dx = o.x; dy = o.y; }
+    g.fillStyle = 'rgba(70,45,20,.17)'; g.beginPath(); g.ellipse(X(dx), Y(dy) - 2, U * .42 * k, U * .1 * k, 0, 0, 7); g.fill();
+    if (o) {
+      var im = o.p === 'walk' ? art.w[Math.floor(o.t / .11) % 6] : art.p[o.p], r = o.p === 'walk' ? 1 : art.r[PN.indexOf(o.p)];
+      if (im) { put(im, X(dx), Y(dy), U * r * k, o.f); hh = U * r; }
+    } else {   // 한 장 그림 — 숨쉬기, 가끔 통통
+      var b = RM ? 0 : Math.sin(t * 2.2) * .012, hop = RM ? 0 : Math.max(0, Math.sin(t * 6)) * (t % 4 > 3 ? 18 : 0);
+      put(art.still, X(dx), Y(dy - hop), U * 1.12 * k, 1, 1 - b, 1 + b);
+    }
+    // 산책 뒤·기다리는 동안 — 생각 풍선 안에 걷는 그림자
+    if ((step === 1 || step === 2) && !side && t > .5) {
+      var bx = X(dx) + W * .2, by = Y(dy - hh) - 58, wk = art.w[RM ? 0 : Math.floor(t / (step === 2 ? .2 : .13)) % 6];
+      bx = Math.min(W - 72, bx); by = Math.max(56, by);
+      g.fillStyle = '#fff'; g.strokeStyle = '#3f342b'; g.lineWidth = 1.5;
+      [[bx, by, 62, 44], [bx - 46, by + 48, 8, 7], [bx - 58, by + 64, 4.5, 4]].forEach(function (c) { g.beginPath(); g.ellipse(c[0], c[1], c[2], c[3], 0, 0, 7); g.fill(); g.stroke(); });
+      if (wk) shade(wk, bx, by + 27, 54, '#8a7562');
+    }
+    // 도착 — 빛이 한 번 퍼지고 한 장 그림이 걷는 우리 개로
+    if (step === 3 && !RM && t < wait + .7) {
+      var q = t < wait ? t / wait : 1 - (t - wait) / .7, rr = U * k * (.5 + .9 * q), z = g.createRadialGradient(X(dx), Y(dy - 120), 0, X(dx), Y(dy - 120), rr);
+      z.addColorStop(0, 'rgba(255,244,205,' + q + ')'); z.addColorStop(.55, 'rgba(255,226,150,' + .75 * q + ')'); z.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = z; g.beginPath(); g.arc(X(dx), Y(dy - 120), rr, 0, 7); g.fill();
+    }
+    var el = $('say'), on = t > (step === 3 ? wait + .8 : .7);
+    if (on !== el.classList.contains('on')) { if (on) el.textContent = (side || STEP[step]).say; el.classList.toggle('on', on); }
+    if (on) {
+      var think = (step === 1 || step === 2) && !side, w = el.offsetWidth, l = think ? X(dx) - w - 8 : X(dx) + 14;
+      el.style.left = Math.max(10, Math.min(W - w - 10, l)) + 'px'; el.style.top = Math.max(step === 4 ? 56 : 10, Y(dy - hh * (think ? .95 : 1)) - el.offsetHeight - 8) + 'px';
+    }
+  }
+  $('go').onclick = function () { if (side === LATER) to(2); else if (side === KEEP) to(0); else if (step === 4) { side = KEEP; ui(); } else to(step + 1); };
+  $('no').onclick = function () { if (step === 1) { side = LATER; ui(); } else to(0); };
+  $('nav').onclick = function (e) { if (e.target.dataset.s) to(+e.target.dataset.s); };
+  $('dog').onchange = function () { load(); ui(); };
+  addEventListener('resize', size); size(); load(); ui();
+  (function loop(now) { if (!document.hidden) paint(now || 0); requestAnimationFrame(loop); })(performance.now());
+})();
+</script>
+</body>
+</html>
