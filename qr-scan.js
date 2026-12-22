@@ -4,7 +4,9 @@
 //     가게 방문 도장이 지금 쓰는 앱에 안 남을 수 있다. 앱 안에서 찍으면 지금 쓰는 앱에 바로 남는다.
 //     (가르시아 "0번 고치고 1번, 3번도 진행해줘" — 3번 = 장소 QR을 앱 안에서 찍기)
 // 카메라 화면에서 QR 글자만 읽고, 사진은 저장하거나 보내지 않는다.
-// 크롬 안드로이드는 BarcodeDetector, 없으면(아이폰 등) jsQR(MIT)을 그때 불러온다.
+// 크롬 안드로이드는 BarcodeDetector + jsQR을 번갈아, 없으면(아이폰 등) jsQR만.
+// 12/22 가르시아 "핸드폰 두 개로 QR 교환 시도했는데 인식이 안 돼": 폰 인식기가 있다고만 하고 못 읽으면(오류·늘 빈 답) 말없이 멈춰 있었음 → 늘 jsQR도 같이.
+//   화면은 1280까지 받고 가운데(눈에 보이는 네모)와 전체를 번갈아 봄 · 한참 못 읽으면 거리·밝기 안내 · 한 번 오류가 나도 계속 읽음
 // 화면(덮는 판 · 영상 · 네모 · 안내 · 닫기)은 이 파일이 만든다. 찍히면 진동(device.js — 먼저 불러 둘 것).
 // 2026-11-17 리팩토링: 도감(dex.html)에 따로 있던 같은 카메라 코드를 이 파일 하나로 — 도감 글·모양은 아래 선택 사항으로 넘긴다.
 //   나중에 앱(Capacitor 등)으로 감싸면 이 파일만 기기 QR 읽기로 바꾸면 된다.
@@ -36,7 +38,7 @@
   }
 
   var overlay = null, video, titleEl, hintEl, msgEl;
-  var stream = null, scanning = false, detector = null, opts = null, waitUntil = 0, pauseMs = 1500;
+  var stream = null, scanning = false, detector = null, opts = null, waitUntil = 0, pauseMs = 1500, turn = 0, startedAt = 0, hinted = false;
   var canvas = null, ctx = null;
 
   function build() {
@@ -143,24 +145,28 @@
     overlay.hidden = false;
     setMsg('카메라를 켜는 중…');
     var mine = o;   // 기다리는 동안 닫았다 다시 열면 앞의 것은 버린다
-    var useNative = 'BarcodeDetector' in window;
-    var prep = useNative
-      ? Promise.resolve(window.BarcodeDetector.getSupportedFormats ? BarcodeDetector.getSupportedFormats() : ['qr_code']).then(function (f) {
-          if (f.indexOf('qr_code') < 0) { useNative = false; return loadJsQR(); }
-          detector = new BarcodeDetector({ formats: ['qr_code'] });
-        })
-      : loadJsQR();
+    detector = null; turn = 0; startedAt = 0; hinted = false;
+    var jsReady = loadJsQR().then(function () { return true; }, function () { return false; });
+    var native = 'BarcodeDetector' in window
+      ? Promise.resolve().then(function () { return BarcodeDetector.getSupportedFormats ? BarcodeDetector.getSupportedFormats() : ['qr_code']; })
+          .then(function (f) { if (f.indexOf('qr_code') >= 0) detector = new BarcodeDetector({ formats: ['qr_code'] }); }).catch(function () { detector = null; })
+      : Promise.resolve();
+    var prep = native.then(function () { return detector ? true : jsReady; }).then(function (ok) { if (!ok) throw new Error('jsQR'); });
     prep.then(function () {
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     }).then(function (s) {
       if (opts !== mine) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s;
+      try {   // 초점이 저절로 맞춰지게(되는 폰만)
+        var tr = s.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+        if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () { /* 그대로 */ });
+      } catch (e) { /* 그대로 */ }
       video.srcObject = s;
       return video.play().then(function () {
         if (opts !== mine) return;
         setMsg('');
-        scanning = true;
-        loop(useNative);
+        scanning = true; startedAt = Date.now();
+        loop(mine);
       });
     }).catch(function (err) {
       if (opts !== mine) return;
@@ -170,26 +176,36 @@
     });
   }
 
-  function loop(useNative) {
-    if (!scanning) return;
-    var next = function () { setTimeout(function () { requestAnimationFrame(function () { loop(useNative); }); }, 120); };
+  // jsQR로 한 번 읽기 — center: 눈에 보이는 가운데 네모만(QR이 크게 잡힘), 아니면 화면 전체
+  function readJs(center) {
+    var w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h || !window.jsQR) return null;
+    var sw = center ? Math.min(w, h) : w, sh = center ? sw : h, scale = Math.min(1, 720 / Math.max(sw, sh));
+    canvas.width = Math.round(sw * scale); canvas.height = Math.round(sh * scale);
+    ctx.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+    var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    return code && code.data ? code.data : null;
+  }
+  function readNative() {   // 답이 안 오는 인식기도 있어 1.5초까지만 기다림. 오류면 이번 찍기에선 더 안 씀
+    var d = detector;
+    return Promise.race([d.detect(video), new Promise(function (ok, no) { setTimeout(function () { no(new Error('slow')); }, 1500); })])
+      .then(function (codes) { return codes.length ? codes[0].rawValue || null : null; }, function () { if (window.jsQR) detector = null; return null; });
+  }
+  function loop(mine) {
+    if (!scanning || opts !== mine) return;
+    var next = function () { setTimeout(function () { requestAnimationFrame(function () { loop(mine); }); }, 90); };
     if (video.readyState < 2 || Date.now() < waitUntil) { next(); return; }
-    var found = useNative
-      ? detector.detect(video).then(function (codes) { return codes.length ? codes[0].rawValue : null; }, function () { return null; })
-      : Promise.resolve((function () {
-          var w = video.videoWidth, h = video.videoHeight;
-          if (!w || !h) return null;
-          var scale = Math.min(1, 480 / Math.max(w, h));
-          canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          var code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-          return code ? code.data : null;
-        })());
+    if (!hinted && Date.now() - startedAt > 6000) {
+      hinted = true;
+      if (!msgEl.textContent) setMsg('한 뼘쯤 떨어져서 천천히 맞춰 주세요.');
+    }
+    var k = turn++ % 3;   // 폰 인식기 → 가운데 → 전체
+    var found = Promise.resolve().then(function () { return detector && k === 0 ? readNative() : readJs(k !== 2); }).catch(function () { return null; });
     found.then(function (text) {
-      if (!scanning) return;
+      if (!scanning || opts !== mine) return;
       if (!text) { next(); return; }
-      var r = opts && opts.onText ? opts.onText(text) : true;
+      var r = opts.onText ? opts.onText(text) : true;
       if (r === true) {
         if (window.WalsonDevice) WalsonDevice.vibrate(80);   // 진동 없는 기기는 조용히 넘어간다(device.js)
         close();
@@ -198,6 +214,9 @@
       setMsg(typeof r === 'string' ? r : '');
       waitUntil = Date.now() + pauseMs;   // 같은 QR을 계속 읽어 안내가 깜빡이지 않게 잠깐 쉰다(도감은 0 — 예전처럼 바로 다시)
       next();
+    }).catch(function (e) {   // 읽은 뒤 처리에서 오류 — 멈춘 채 두지 않음
+      if (window.console) console.error(e);
+      if (scanning && opts === mine) next();
     });
   }
 
