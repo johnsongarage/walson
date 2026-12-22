@@ -15,6 +15,40 @@
     petwalk_visits: function (v) { return v.s + '|' + v.d; },
     petwalk_dex: function (d) { return d.i; }   // 강아지 도감(dex.html) — 같은 강아지는 하나만
   };
+  // 12/22 가르시아 "보상 합치게 고치기" — 카카오로 되찾아 합치거나 파일을 불러와 합칠 때, 아래 칸은 통째로 덮어써서 이 휴대폰에서 받은 보상이 사라졌다
+  //   → 양쪽 것을 다 남긴다. 새 보상 칸(통째로 저장하는 목록·표)을 만들면 여기에도 한 줄. mine·theirs = 읽은 값(둘 다 있을 때만 부름)
+  function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function arr(x) { return Array.isArray(x) ? x : []; }
+  function union(a, b, id) { var seen = {}, out = []; arr(a).concat(arr(b)).forEach(function (x) { var k = id ? id(x || {}) : String(x); if (!seen['_' + k]) { seen['_' + k] = 1; out.push(x); } }); return out; }
+  function deepMax(a, b, or) {   // 숫자는 큰 쪽(별은 비트 합치기), 표는 칸마다, 나머지는 이 휴대폰 것
+    if (a == null) return b;
+    if (typeof a === 'number' && typeof b === 'number') return or ? a | b : Math.max(a, b);
+    if (isObj(a) && isObj(b)) { var o = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (!(k in o)) o[k] = k in a ? deepMax(a[k], b[k], or) : b[k]; }); return o; }
+    return a;
+  }
+  function cafeMerge(a, b) { var o = Object.assign({}, b, a); o.lv = Math.max(a.lv | 0, b.lv | 0); ['best', 'book', 'met', 'seen', 'plays'].forEach(function (k) { if (a[k] != null || b[k] != null) o[k] = deepMax(a[k], b[k]); }); if (a.stars || b.stars) o.stars = deepMax(a.stars, b.stars, true); return o; }
+  function placed(st) { var h = arr(st.hidden); return Object.keys(isObj(st.pos) ? st.pos : {}).filter(function (id) { return h.indexOf(id) < 0; }).length; }
+  // 방 배치는 섞지 않고 더 많이 꾸민 쪽(같으면 이 휴대폰 방) — 새 휴대폰에서 한 번 걷고 로그인해도 꾸며 둔 방이 빈 방으로 덮이지 않게.
+  //   다른 쪽 방에만 있던 소품은 방에 쏟지 않고 꾸미기 판에 넣어 둔다. 사진으로 그린 우리 개(서버엔 안 실림)는 이 휴대폰 것을 잇는다
+  function roomFromThem(a, b) { return placed(b) > placed(a); }
+  function roomMerge(a, b) {
+    var them = roomFromThem(a, b), o = Object.assign({}, them ? b : a), x = them ? a : b;
+    if (them && a.photoDog) ['dog', 'dogAuto', 'photoDog', 'dogPhoto'].forEach(function (k) { if (k in a) o[k] = a[k]; });
+    if (isObj(a.kids) || isObj(b.kids)) { o.kids = Object.assign({}, x.kids, o.kids); Object.keys(isObj(a.kids) ? a.kids : {}).forEach(function (k) { o.kids[k] = Object.assign({}, a.kids[k], o.kids[k]); }); }
+    var seen = arr(o.seen), more = arr(x.seen).filter(function (id) { return seen.indexOf(id) < 0; });
+    if (Array.isArray(o.seen)) { o.seen = seen.concat(more); o.hidden = union(o.hidden, more); }
+    return o;
+  }
+  var REWARD_MERGE = {
+    petwalk_azit_kept_v1: function (a, b) { return union(a, b); },   // 받은 소품
+    petwalk_gift_v1: function (a, b) {   // 선물 상자 — 나온 소품·연 산책·덤 카드
+      return Object.assign({}, b, a, { got: union(a.got, b.got), used: union(a.used, b.used), bonus: union(a.bonus, b.bonus, function (x) { return x.id + '|' + x.d; }), dry: Math.max(a.dry || 0, b.dry || 0) });
+    },
+    petwalk_azit: roomMerge,
+    walson_cafe_rush: cafeMerge, walson_cafe_regular: cafeMerge,   // 멍카페 단계·별
+    walson_star_memory: function (a, b) { return Object.assign({}, b, a); }   // 별에 적은 한 줄 — 산책마다, 겹치면 이 휴대폰 것
+  };
+  function parsed(t) { try { var v = JSON.parse(t); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
   function keys() {
     var out = [];
     for (var i = 0; i < localStorage.length; i++) {
@@ -103,7 +137,7 @@
     return { walks: walksOf(obj.data.petwalk_walks).length, photos: Object.keys(obj.photos || {}).length, name: p.name || '', at: (obj.at || '').slice(0, 10) };
   }
 
-  // 불러오기. merge=true면 산책·핀·방문 도장은 이 기기 것과 합치고(겹치는 건 하나로), 나머지는 파일 값으로.
+  // 불러오기. merge=true면 산책·핀·방문 도장·보상(REWARD_MERGE)은 이 기기 것과 합치고(겹치는 건 하나로), 나머지는 파일 값으로.
   // merge=false면 이 기기의 왈슨 기록을 파일 내용으로 바꾼다. 운영자 토큰은 어느 쪽이든 건드리지 않는다.
   function importAll(obj, merge, opts) {
     opts = opts || {};
@@ -113,9 +147,16 @@
     // 샘플을 보는 중이었다면 샘플 자료부터 걷어 낸다(파일은 진짜 기록)
     ['petwalk_sample_mode', 'petwalk_sample_backup', 'petwalk_sample_spots'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } });
     if (!merge) keys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } });
+    var roomA = merge && parsed(localStorage.getItem('petwalk_azit')), roomB = merge && parsed(data.petwalk_azit), keepRoom = !!(roomA && roomB) && !roomFromThem(roomA, roomB);
     Object.keys(data).forEach(function (k) {
       if (!/^(petwalk_|walson_)/.test(k) || SKIP.test(k)) return;
       var v = data[k];
+      if (merge && k === 'walson_kit_room' && keepRoom && localStorage.getItem(k)) return;   // 창·문·넓힌 방은 고른 방과 한 벌
+      if (merge && REWARD_MERGE[k]) {
+        var rA = parsed(localStorage.getItem(k)), rB = parsed(v);
+        if (rA && !rB) return;
+        if (rA && rB && Array.isArray(rA) === Array.isArray(rB)) { try { v = JSON.stringify(REWARD_MERGE[k](rA, rB)); } catch (e) { return; } }   // 못 합치면 이 휴대폰 것 그대로
+      }
       if (merge && ARRAY_MERGE[k]) {
         var mine = walksOf(localStorage.getItem(k)), theirs = walksOf(v), seen = {}, out = [];
         // 같은 것이면 하나로 — 한쪽에만 있는 칸(예: 위치 없이 되찾은 산책에 나중 백업의 걸은 길·자리)은 채워 넣는다(12/04)
