@@ -168,7 +168,7 @@
   }
   // 산책 끝에 처음 적는 판은 가볍게(12/02 가르시아 "질문 공세가 쏟아지고 글씨가 너무 많아 피로" — 12/10 "응 맞춰서 배포해줘"):
   // 어땠어요(충분했나요 + 킁킁을 한 번에) · 응가 치웠나요 · 하늘 · 사진, [더 적기]를 누르면 있었던 일·한 줄
-  var MOOD = [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']];
+  var MOOD = [['short', '짧게'], ['ok', '적당히'], ['full', '실컷 킁킁']];
   var MORE_KEY = 'walson_note_more';
   function moodOf(a) {
     if (a.feel === 'short') return 'short';

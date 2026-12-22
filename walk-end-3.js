@@ -34,13 +34,13 @@
     '.e3-save:active{transform:translateY(2px);box-shadow:0 1px 0 #c98f12}' +
     '.e3-more{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     // 12/22 가르시아 "좁은 공간에서는 윗 그림이 거의 안 보여 → 입력칸 줄이기": 낮은 화면에서만 머리 한 줄 · 짧은 제목을 칩 왼쪽에 · 자세히 적기는 맨 위 오른쪽
-    '.e3-row .s{display:none}' +
+    '.e3-row .s{display:none}.e3 .e3-fold{display:block;margin:-3px 0 0;padding:7px 8px 7px 0;min-height:34px;border:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '@media (max-height:740px){.e3-sheet{padding-top:48px}.e3-input{position:relative}.e3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding-right:66px;min-height:28px;margin-bottom:8px}' +
-      '.e3 .e3-head h2{margin:0;font-size:16px}.e3-head .e3-meta{margin:0;font-size:13px}.e3-head .e3-got{margin:0}.e3-head .e3-got span{padding:2px 6px}' +
+      '.e3 .e3-head h2{margin:0;font-size:17px}.e3-head .e3-meta{margin:0;font-size:13px}.e3-head .e3-got{display:none}' +
       '.e3-row{align-items:center;gap:6px;margin-bottom:7px}.e3-row b{width:auto;min-width:30px}.e3-row .l{display:none}.e3-row .s{display:inline}.e3-chip{padding:8px 11px}' +
       '.e3-input .e3-more{position:absolute;right:0;top:0;margin:0;padding:4px 0 10px 8px}' +
       '.e3:not(.wide) .e3-sheet{background:linear-gradient(rgba(246,239,226,0) 0,rgba(246,239,226,.82) 40px,rgba(246,239,226,.95) 64px,#f6efe2 96px)}.e3.night-on:not(.wide) .e3-sheet{background:linear-gradient(rgba(236,226,208,0) 0,rgba(236,226,208,.82) 40px,rgba(236,226,208,.95) 64px,#ece2d0 96px)}' +
-      '.e3:not(.wide) .e3-head .e3-meta,.e3:not(.wide) .e3-input .e3-more{color:#5f4a36}}' +
+      '.e3:not(.wide) .e3-head .e3-meta,.e3:not(.wide) .e3-input .e3-more,.e3:not(.wide) .e3-fold{color:#5f4a36}}' +
     '.e3-input{transition:opacity .35s}.e3-input.gone{opacity:0;pointer-events:none}' +
     '.e3-pill{position:fixed;z-index:3020;left:50%;padding:9px 16px;border-radius:99px;background:#fffaf1;border:1.5px solid #e1d3ba;font-size:15px;font-weight:900;white-space:nowrap;transform:translate(-50%,0);opacity:0;pointer-events:none;' +
       'line-height:20px;max-height:40px;transition:opacity .3s,max-width .5s ease-in,max-height .5s ease-in,padding .5s ease-in,font-size .4s ease-in,line-height .5s ease-in,background .5s,border-color .5s,color .3s;max-width:340px;overflow:hidden}' +
@@ -114,7 +114,7 @@
     '.e3 .e3-more{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}' +
     '@media (prefers-reduced-motion:reduce){.e3-art .dusk,.e3-art .night,.e3-pill,.e3-after,.e3-art{transition:none!important}}';
 
-  var MOOD = [['short', '아쉬워요'], ['ok', '적당히'], ['full', '실컷 킁킁']];
+  var MOOD = [['short', '짧게'], ['ok', '적당히'], ['full', '실컷 킁킁']];
   // 12/22 가르시아 "두 가지 넣기" — 걷지 않은 외출(노견·아픈 날). 있었던 일 did에 carry|stroller로 저장, 둘 중 하나만
   var OUT = [['carry', '안고 바람 쐬기'], ['stroller', '개모차 타고']];
   var POO = [['0', '안 했어요'], ['1', '치웠어요'], ['left', '못 치웠어요']];
@@ -207,6 +207,12 @@
       else { try { var last = JSON.parse(localStorage.getItem('walson_with_last')); if (Array.isArray(last)) ans.dogs = last.filter(function (x) { return ids.indexOf(x) >= 0; }); } catch (e) { /* 모두 */ } }
       if (!ans.dogs.length) ans.dogs = ids.slice();
     }
+    // 12/22 점검 — 가끔 쓰는 답이라 접어 둠. 바로 앞 산책에서 골랐으면 처음부터 펼침
+    var outOpen = (function () {
+      var at = function (x) { return x.endedAt || x.startedAt || x.loggedAt || Date.parse(x.date) || 0; }, pv = null;
+      try { WalsonStore.walks().forEach(function (x) { if (x && idOf(x) !== endId && (!pv || at(x) > at(pv))) pv = x; }); } catch (e) { pv = null; }
+      return !!outOf(pv);
+    })();
     function rowHtml(k, label, short, list, on) {   // short — 낮은 화면에서 칩 왼쪽에 붙는 짧은 제목
       return '<div class="e3-row" data-k="' + k + '"><b><span class="l">' + label + '</span><span class="s">' + short + '</span></b>' + list.map(function (x) { return '<button type="button" class="e3-chip" data-v="' + x[0] + '" aria-pressed="' + !!on(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     }
@@ -214,10 +220,12 @@
       $('.e3-rows', root).innerHTML = (dogs.length ? rowHtml('dogs', '누구랑 갔어요?', '누구랑', dogs, function (v) { return ans.dogs.indexOf(v) >= 0; }) : '') +
         rowHtml('mood', '오늘 산책 어땠어요?', '산책', MOOD, function (v) { return ans.mood === v; }) +
         rowHtml('poo', '응가', '응가', POO, function (v) { return ans.poo === v; }) +
-        rowHtml('out', '걷지 않고 다녀왔다면', '걷지 않고', OUT, function (v) { return ans.out === v; });
+        (outOpen || ans.out ? rowHtml('out', '걷지 않고 다녀왔다면', '걷지 않고', OUT, function (v) { return ans.out === v; })
+          : '<button type="button" class="e3-fold" aria-expanded="false">걷지 않았어요</button>');
     }
     paintRows();
     $('.e3-rows', root).addEventListener('click', function (e) {
+      if (e.target.closest('.e3-fold')) { outOpen = true; paintRows(); fit(); var fc = $('[data-k=out] .e3-chip', root); if (fc) fc.focus({ preventScroll: true }); return; }
       var b = e.target.closest('.e3-chip'); if (!b) return;
       var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v');
       if (k === 'dogs') { var i = ans.dogs.indexOf(v); if (i >= 0) { if (ans.dogs.length > 1) ans.dogs.splice(i, 1); } else ans.dogs.push(v); }

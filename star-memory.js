@@ -198,7 +198,7 @@
     while (use.length > 1 && (lead + frontOf(use)).length > (use.length >= 3 ? 40 : 32)) use = use.slice(0, -1);
     if ((lead + frontOf(use)).length > 36) use = [];
     var front = frontOf(use), why = use.map(function (u) { return u.why; });
-    if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '조금 아쉬워요');
+    if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '짧게 다녀왔어요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
       ['걸은 시간 ' + r.min + '분' + (r.start != null ? ' · ' + hmText(r.start) + ' 시작' : '')]);
     return { text: lead + ', ' + (front ? front + ' ' : '') + r.min + '분' + pickOf((end.out ? TAIL_OUT : TAIL)[end.feel || 'none'], r), basis: basis, main: a ? a.k : 'end' };
