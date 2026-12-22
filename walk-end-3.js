@@ -76,7 +76,8 @@
     '.e3-pf.kung::after{content:"킁";position:absolute;right:-6px;top:-6px;padding:1px 5px;border-radius:99px;background:#e0663a;color:#fff;font-size:12px;font-weight:900}' +
     '.e3-gift{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 14px;border-radius:16px;background:#fffaf1;border:1.5px solid #e8dcc6;color:#4a3a2a;font-size:15px;font-weight:800;text-decoration:none}' +
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
-    '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
+    '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +
+    '.e3-gift.friend i{background-image:url(icons/soft/dex/beagle.webp)}' +   // 12/21 산책 중에 찍어 둔 친구 카드   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
@@ -150,6 +151,7 @@
       '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
       '<a class="e3-gift film" href="film.html" hidden><i></i><span></span><b>›</b></a>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
+      '<a class="e3-gift friend" href="dex.html?pending=1" hidden><i></i><span></span><b>›</b></a>' +   // 12/21 가르시아 "QR 찍은 친구 어디서 확인" — 산책 중에 받아 둔 카드, 넣을지 고르러
       '<div class="e3-keep" hidden></div>' +
       '</div></div></div>' +
       '<div class="e3-pill"></div><div class="e3-talk"><img class="e3-dogi" alt=""><div class="e3-voice"><span></span></div></div><div class="e3-toast"></div>';
@@ -427,7 +429,7 @@
       try { if (o.doneKey) sessionStorage.setItem(o.doneKey, endId); } catch (e) { /* 그대로 */ }
       try { if (!localStorage.getItem('walson_keep_tip')) sessionStorage.setItem('walson_keep_tip_due', '1'); } catch (e) { /* 그대로 */ }
       rs = S && S.lastWalkStar ? S.lastWalkStar() : null;
-      build(); filmLine(); newsLine();
+      build(); filmLine(); friendLine(); newsLine();
       var got = rs && rs.got && firstToday >= 0;
       input.classList.add('gone');
       root.classList.add('wide');   // 아래 판을 남색으로 — 문장이 저무는 하늘 위에서 차오름
@@ -618,7 +620,13 @@
     var V2 = window.WalsonAzit && WalsonAzit.DEX_V ? '?v=' + WalsonAzit.DEX_V : '';
     $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<i class="e3-pf" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></i>'; }).join('');
     // 12/20 가르시아 "킁 버튼은 어떤 의미?" — 상징 얼굴이라 눌러도 남는 게 없어 버튼을 뺌(진짜 개가 서버에 생기면 다시)
-    var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift:not(.film)', root).hidden = false;
+    var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift:not(.film):not(.friend)', root).hidden = false;
+    // 12/21 산책 중 [QR 찍기]로 받아 둔 친구 카드 — "넣을지는 산책 끝나고 골라요"의 그 자리
+    function friendLine() {
+      var n = 0; try { n = window.WalsonDexCard && WalsonDexCard.pendingList ? WalsonDexCard.pendingList().length : WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { n = 0; }
+      var fr = $('.e3-gift.friend', root); if (!n) { fr.hidden = true; return; }
+      $('span', fr).textContent = '받아 둔 친구 카드 ' + n + '장 · 넣을지 고르기'; fr.hidden = false;
+    }
     // 12/21 별자리를 완성한 산책(걸은 날 8일) — 처음 완성한 달이면 별빛 프로젝터가 아지트에 오고, 그 달 영화를 바로 첫 상영(film.html first=1)
     function filmLine() {
       // 12/21 예고편 — 처음 걸은 달에 걸은 날 3일째 산책이면 '첫 산책 영화 예고편'(장면 3개, film.html trailer=1)
@@ -636,15 +644,20 @@
     }
     // 12/21 가르시아 "주간 회의록 짤은 빼자" — 산책 끝 판에서 특별판 짤 줄(주간 회의록·불금·인사평가)을 뺌. 짤은 walk-meme.js 그대로
     // 12/21 가르시아 "영화가 생겼고 선물이 문 앞에 와 있다를 묶을 수 있을까 — 누르면 두 가지 소식": 둘 다 있는 날만 '새 소식 2개' 한 줄, 누르면 두 줄로
-    function newsLine() {
-      var fm = $('.e3-gift.film', root), gb = $('.e3-gift:not(.film)', root);
-      if (fm.hidden || gb.hidden || $('.e3-news', root)) return;
+    function newsLine() {   // 12/21 친구 카드 줄도 — 소식 줄이 둘 이상이면 '새 소식 N개' 한 줄로 묶고, 누르면 펼침
+      if ($('.e3-news', root)) return;
+      var ls = Array.prototype.filter.call(root.querySelectorAll('.e3-after .e3-gift:not(.e3-news)'), function (x) { return !x.hidden; });
+      if (ls.length < 2) return;
+      function nm(x) { return x.classList.contains('film') ? (/예고편/.test(x.textContent) ? '영화 예고편' : '산책 영화') : x.classList.contains('friend') ? '친구 카드' : '선물 상자'; }
       var nb = el('button', 'e3-gift e3-news'); nb.type = 'button';
-      nb.innerHTML = '<i class="n2"><s></s><s></s></i><span>새 소식 2개<small>' + (/예고편/.test(fm.textContent) ? '영화 예고편' : '산책 영화') + ' · 선물 상자</small></span><b>›</b>';
-      fm.parentNode.insertBefore(nb, fm); fm.hidden = gb.hidden = true;
+      nb.innerHTML = '<i class="n2"><s></s><s></s></i><span>새 소식 ' + ls.length + '개<small>' + ls.map(nm).join(' · ') + '</small></span><b>›</b>';
+      var ss = nb.querySelectorAll('s');
+      [0, 1].forEach(function (k) { var bi = getComputedStyle($('i', ls[k])).backgroundImage; if (bi && bi !== 'none') ss[k].style.backgroundImage = bi; });
+      ls[0].parentNode.insertBefore(nb, ls[0]); ls.forEach(function (x) { x.hidden = true; });
       nb.addEventListener('click', function (e) {
-        e.stopPropagation(); nb.remove(); fm.hidden = gb.hidden = false;
-        fm.style.opacity = gb.style.opacity = 0; void fm.offsetWidth; fm.style.transition = gb.style.transition = 'opacity .4s'; fm.style.opacity = gb.style.opacity = '';
+        e.stopPropagation(); nb.remove();
+        ls.forEach(function (x) { x.hidden = false; x.style.opacity = 0; }); void ls[0].offsetWidth;
+        ls.forEach(function (x) { x.style.transition = 'opacity .4s'; x.style.opacity = ''; });
         relayout();
       });
     }
