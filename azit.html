@@ -3664,7 +3664,60 @@
     };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 600 }); else setTimeout(go, 60);
   }
+  // 12/22 가르시아 "사진으로 찍어 보낸 강아지가 나타날 때 사진만 바뀐 채로 들어와 — 적용하는 순간이 아무것도 아닌 것처럼 느껴져, 이펙트가 필요" →
+  //   등장 이펙트: 몽글 연기가 강아지를 감싸고(0~0.75초) → 연기 속에서 새 강아지가 톡 튀어나와 살짝 커졌다 제자리(0.28~0.75) → 반짝이가 사방으로(0.3~1.5) → 한마디
+  //   부르는 곳: arrive(d) — 사진 캐릭터를 고르거나 맡겨 둔 그림이 도착했을 때(대표·같이 사는 아이). 동작 줄이기(RM)면 반짝이만 짧게
+  var ARRIVE = null, ARRIVE_LEN = 1.6;
+  var ARRIVE_SAY = ['짠! 나 왔어!', '어때, 나 닮았지?', '여기가 우리 집이구나!', '헤헤, 이제 진짜 나야!'];
+  function arrive(d, n) {
+    if (!d) return;
+    if ((blBusy() || !picsDone) && (n || 0) < 40) { setTimeout(function () { arrive(d, (n || 0) + 1); }, 200); return; }   // 방이 피어나는 중이면 다 핀 뒤에
+    ARRIVE = { d: d, t0: performance.now(), said: false };
+    if (fetchJob && fetchJob.dog === d) dropFetch();
+    stopAct(d); d.ti = d.i; d.tj = d.j; d.fast = false; d.rest = 8;
+    if (d === host) camIn('arrive', 2.6);   // 우리 개 쪽으로 잠깐 당겨(꾸미기·친구 방에선 camIn이 알아서 안 함)
+    staticDirty = true; kick();
+  }
   function drawDog(d, dogId, px, py) {
+    var A = ARRIVE && ARRIVE.d === d ? ARRIVE : null;
+    if (!A) return drawDog0(d, dogId, px, py);
+    var t = (performance.now() - A.t0) / 1000;
+    if (t >= ARRIVE_LEN) { ARRIVE = null; return drawDog0(d, dogId, px, py); }
+    var V = DOG_VIS * sizeK(d), u = V / 44, cy = py - V * 0.45, top;
+    var sc = RM ? 1 : t < 0.28 ? 0 : t < 0.5 ? 1.16 * (1 - Math.pow(1 - (t - 0.28) / 0.22, 3)) : t < 0.75 ? 1.16 - 0.16 * ((t - 0.5) / 0.25) : 1;
+    var sq = RM ? 1 : t > 0.5 && t < 0.75 ? 1 - 0.07 * Math.sin((t - 0.5) / 0.25 * Math.PI) : 1;   // 내려앉으며 살짝 눌림
+    ctx.save();
+    if (sc < 0.02) ctx.globalAlpha = 0;
+    else { ctx.translate(px, py); ctx.scale(sc * (2 - sq), sc * sq); ctx.translate(-px, -py); }
+    top = drawDog0(d, dogId, px, py);
+    ctx.restore();
+    if (sc >= 0.02) top = py - (py - top) * sc * sq; else top = py - V;
+    if (!RM && t < 0.8) {   // 몽글 연기 — 부풀었다 흩어짐
+      var ck = t / 0.8, ca = ck < 0.25 ? ck / 0.25 : ck < 0.5 ? 1 : Math.max(0, 1 - (ck - 0.5) / 0.5);
+      ctx.save(); ctx.globalAlpha = 0.92 * ca; ctx.fillStyle = '#fffaf0';
+      for (var i = 0; i < 8; i++) {
+        var an = i / 8 * Math.PI * 2 + 0.4, rr = V * (0.2 + 0.42 * ck), cr = V * (0.24 + 0.1 * Math.sin(i * 1.7)) * (0.6 + 0.6 * Math.min(1, ck * 2.5));
+        ctx.beginPath(); ctx.arc(px + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.75, cr, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (!RM && t > 0.28 && t < 0.95) {   // 금빛 고리 — 톡 튀어나올 때 한 번 퍼짐
+      var rk = (t - 0.28) / 0.67;
+      ctx.save(); ctx.globalAlpha = 0.85 * (1 - rk); ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = Math.max(1, 3 * u * (1 - rk));
+      ctx.beginPath(); ctx.ellipse(px, cy, V * (0.3 + 0.9 * rk), V * (0.3 + 0.9 * rk) * 0.8, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    if (t > 0.3) {   // 반짝이 — 사방으로 퍼지며 작아짐
+      var sk = Math.min(1, (t - 0.3) / 1.2);
+      for (var j = 0; j < 12; j++) {
+        var a2 = j / 12 * Math.PI * 2 - Math.PI / 2 + (j % 2 ? 0.2 : 0), dist = V * (0.4 + 0.9 * (1 - Math.pow(1 - sk, 2))) * (j % 2 ? 0.75 : 1);
+        cpStar(px + Math.cos(a2) * dist, cy + Math.sin(a2) * dist * 0.8, (j % 2 ? 5 : 8) * u * (1 - sk), j % 3 ? '#F2C14E' : '#F29BB2');
+      }
+    }
+    if (!A.said && t > 0.85) { A.said = true; sayFor(d, pick(ARRIVE_SAY), 3.2); }
+    staticDirty = true;
+    return top;
+  }
+  function drawDog0(d, dogId, px, py) {
     d.headX = null; d.gid = dogId; d.cutId = null;
     if (!d.act && (Math.abs(d.ti - d.i) + Math.abs(d.tj - d.j) < 0.5) && walk6(dogId)) warmCuts(d, dogId);   // 서 있는 동안 걷기 컷 미리
     if (copter && d === copDog() && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
@@ -3953,7 +4006,7 @@
     });
     if (editKid !== 'main' && !kidOf(editKid)) editKid = 'main';
   }
-  function kidArt(k) {   // 사진으로 그린 캐릭터 — 그림이 바뀌었을 때만 다시 읽음
+  function kidArt(k, fx) {   // 사진으로 그린 캐릭터 — 그림이 바뀌었을 때만 다시 읽음
     var id = 'kid:' + k.kid, png = kidSt(k.kid).png || '';
     if (kidPng[id] === png) return;
     kidPng[id] = png;
@@ -3963,6 +4016,7 @@
       var im = r.im;
       if (kidPng[id] !== png || !im || !im.naturalWidth) return;
       dogSrc[id] = { im: im, px: r.px }; heads[id] = anchorOf(null, im, 'f'); staticDirty = true; kick();
+      if (fx) arrive(k);   // 12/22 등장 이펙트
       if (editMode && editKid === k.kid) dogPicker();
     });
   }
@@ -4169,11 +4223,12 @@
   var artOK = false, artMaker = null, qKinds = [], artPing = null;
   window.__walsonAzitLive = true;   // 맡겨 둔 캐릭터가 도착하면 dog-art.js가 저장소에 바로 쓰지 않고 이 화면이 방에 들인다(queueWatch)
   if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
-  function applyArt(c, persist) {
+  function applyArt(c, persist, fx) {
     if (!c) return;
     pickSeq++;
     state.photoDog = { sig: 'art', png: c.px, art: true }; state.dogPhoto = true; photoMsg = '';
     setPhotoSprite(c.px, c.hi).then(function () {
+      if (persist || fx) arrive(host);   // 12/22 등장 이펙트
       // 견종을 안 적었으면 단짝 휴대폰에 보일 닮은 도트 강아지를 캐릭터 털색으로(직접 고른 강아지·적은 견종이 있으면 그대로 — AZ.myDog)
       var s = dogSrc[PHOTO_ID], col = s && state.dogAuto !== false ? WalsonDogArt.furOf(s.im) : '';
       if (col) state.dog = AZ.myDog(state, col);
@@ -4185,7 +4240,7 @@
   // 12/08 시안(dog-art-result-sian.html)이 여는 azit.html?arttry=1 — 시안에서 올린 변환 그림(sessionStorage walson_art_try {hi, px})을 방 강아지로 잠깐.
   // 이 휴대폰 방·캐릭터엔 쓰지 않는다(위 __walsonNoSave, applyArt persist false)
   if (/[?&]arttry=1/.test(location.search)) setTimeout(function () {
-    try { var c = JSON.parse(sessionStorage.getItem('walson_art_try') || 'null'); if (c && c.px) applyArt(c, false); } catch (e) { /* 그림 없음 — 그냥 방 */ }
+    try { var c = JSON.parse(sessionStorage.getItem('walson_art_try') || 'null'); if (c && c.px) applyArt(c, false, true); } catch (e) { /* 그림 없음 — 그냥 방 */ }
   }, 300);
   function artBreed() {
     var dn = AZ.byId(AZ.DOGS, state.dog);
@@ -4212,7 +4267,7 @@
       onPick: function (c) {
         if (who === 'main') { applyArt(c, true); toast('사진으로 그린 우리 개가 방에 왔어요'); return; }
         var st = kidSt(who); st.png = c.px; st.art = true; save();   // 같이 사는 아이 — 이 휴대폰 방에만(역할 옷 바탕인 walson_dog_art는 대표 강아지 것)
-        var k = kidOf(who); if (k) kidArt(k);
+        var k = kidOf(who); if (k) kidArt(k, true);
         refreshModel(); ui(); toast('사진으로 그린 ' + kidName(who) + '(이)가 방에 왔어요');
       }
     });
@@ -5736,7 +5791,7 @@
     function pickArt(c) {
       if (c.px === artNow) return;
       if (!leave(null)) return;
-      if (kst) { kst.png = c.px; kst.art = true; save(); if (kk) kidArt(kk); refreshModel(); ui(); return; }
+      if (kst) { kst.png = c.px; kst.art = true; save(); if (kk) kidArt(kk, true); refreshModel(); ui(); return; }
       if (c.mine) { pickPhotoDog(); return; }   // 지금 그림(받은 그림 목록에 없는 예전 것)
       applyArt(c, true);
     }
@@ -11374,7 +11429,7 @@
   }
   function schedule() {
     if (raf || idle || document.hidden) return;
-    if (PRESS || VAC || copter || PLAY || trBusy() || blBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
+    if (ARRIVE || PRESS || VAC || copter || PLAY || trBusy() || blBusy() || (SHOP && SHOP.live) || (away && nowSec() - away.t0 < 0.6) || (SV && (SV.fx.length || SV.shake || SV.bits.length && SV.eat))) { raf = requestAnimationFrame(step); return; }
     if (kidFading() || kidsHere().some(function (k) { return moving(k) || motionBusy(k) || !!k.act; }) || moving(host) || (view !== -1 && moving(guest)) || motionBusy(host) || (view !== -1 && motionBusy(guest)) || drag || moveSel || flashSel || fetchJob || host.act || guest.act || host.mode === 'hop' || guest.mode === 'hop' || host.mode === 'stand' || guest.mode === 'stand' || host.mode === 'hopout' || guest.mode === 'hopout' || (host.mode === 'sit' && host.sink < seatSink(host)) || (guest.mode === 'sit' && guest.sink < seatSink(guest))) raf = requestAnimationFrame(step);
     else idle = setTimeout(function () { idle = 0; last = 0; raf = requestAnimationFrame(step); }, weatherOn() ? 40 : 150);   // 창밖 비·눈이 내리는 동안은 자주(12/01)
   }
@@ -12578,7 +12633,7 @@
           breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
           onPick: function (c) {
-            artCand = c; applyArt(c, false); seeRoom();
+            artCand = c; applyArt(c, false, true); seeRoom();
             setTimeout(function () { try { sayFor(host, '나 닮았어?', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 400);
           }
         });
@@ -13091,7 +13146,7 @@
     pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
     win: function () { var r = canvas.getBoundingClientRect(), cx = WIN_BOX[0] + WIN_BOX[2] / 2, cy = WIN_BOX[1] + WIN_BOX[3] / 2; return [r.left + (cx - OX) * r.width / VW, r.top + (cy - OY) * r.height / VH]; },   // 시험용 — 창 가운데 화면 자리
     shot: function (z, pad) { return roomShot(z || 3, pad).toDataURL('image/png'); }, copter: function () { return copterStart('tap'); },   // 시험용 — 지금 강아지를 바로 날림
-    kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
+    kit: function () { return KIT ? JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext })) : null; }, heKits: function () { if (!HE) return null; HE.sync(); return HE.rooms.map(function (r) { return r.kit ? r.kit.slot : null; }); }, spots: function () { var out = []; sprites.forEach(function (q) { var it = AZ.byId(AZ.ITEMS, q.id); if (!it || it.wall || it.corner || it.decal) return; var p = posOf(cur, it); if (!p || p.i == null || p.wall || p.shelf != null) return; var r = REACT[it.id] || REACT[it.spr] || ['look']; if (r[0] === 'rest') return; [{ i: 3, j: 90 }, { i: 160, j: 3 }].forEach(function (w) { var sp = playSpot(it, q, w, r[0]); out.push({ id: q.id, at: [Math.round(sp.i), Math.round(sp.j)], ok: spotOk(sp, q, false) }); }); }); return out; }, nav: function () { var G = navBuild(); if (!G) return null; var pts = []; for (var i = 0; i < G.ni; i++) for (var j = 0; j < G.nj; j++) if (G.b[i * G.nj + j]) pts.push(P((i + 0.5) * NAV_C, (j + 0.5) * NAV_C)); return { ni: G.ni, nj: G.nj, C: NAV_C, pts: pts }; }, shapeCheck: shapeCheck, curt: function (side, key, pat) { var o = kitPiece('cur_open_' + side); return o ? kitCurtain('cur_open_' + side, o.im, key, pat).toDataURL() : null; }, flash: function (id) { flashSel = { id: id, t0: performance.now(), here: true }; kick(); }, play: function (id) { var q = sprites.filter(function (x) { return x.id === id; })[0]; if (q) goPlay(q); }, playAs: function (n, id) { var q = sprites.filter(function (x) { return x.id === id; })[0], d = n < 0 ? host : kids[n]; if (q && d) goPlay(q, d); }, goTo: goTo, carry: function (id) { startCarry(id); }, copter: function (h) { return copterStart(h || 'test'); }, copterKid: function (n) { var k = kids[n || 0]; return k ? copterStart('test', k) : 'nokid'; }, copterWho: function () { return copter ? (copter.d === host ? 'main' : copter.d.kid) + ':' + copter.id : null; }, copterSheet: function (id) { return copterSheet(id); }, copterCut: function () { return copter ? copterState(copter.P, nowSec() - copter.t0).cut : null; }, brewing: function () { return brewing(); }, vac: function (id) { vacToggle(id); }, arrive: function () { arrive(host); }, dogBox: function () { var b = host.box; return b ? { x: (b.x + b.w / 2 - OX) * K, y: (b.y + b.h / 2 - OY) * K, act: host.act && host.act.kind } : null; }, vacState: function () { var d = VAC && VAC.d; return VAC ? { id: VAC.id, at: VAC.at && [Math.round(VAC.at.i), Math.round(VAC.at.j)], back: !!VAC.back, dog: d && [Math.round(d.i), Math.round(d.j)], bark: !!(d && d.act && d.act.kind === 'bark' && d.act.on) } : null; }, state: function () { return { zoom: zoom, view: view, open: cur && cur.open, dog: cur && cur.dog, theme: cur && cur.theme, items: cur && cur.items.slice(), R: Z, Z: Z, K: K, OX: OX, OY: OY, VW: VW, VH: VH, friends: friends.length, me: state.dog, photo: usingPhoto(), fetch: fetchJob ? fetchJob.phase + ':' + fetchJob.mood + ':' + fetchJob.n : null,
     to: [Math.round(host.ti * 100) / 100, Math.round(host.tj * 100) / 100] }; },
     pressing: function () { return PRESS && pressK() ? PRESS.id : null; },
     press: function (id) { var q = sprites.concat(wallHits).filter(function (x) { return x.id === id; })[0]; pressGo(q); return q ? { st: PRESS && PRESS.st, x: (q.x - OX) * K, y: (q.y - OY) * K, w: q.w * K, h: q.h * K } : null; }, items: function () { return { floor: sprites.map(function (q) { return q.id; }), wall: wallHits.map(function (q) { return q.id; }) }; },   // 시험용(12/18 고른 소품 톡)
