@@ -1315,7 +1315,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=28"></script>
+<script src="dog-art.js?v=29"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -5888,8 +5888,8 @@
         var wait = WalsonDogArt.pending().char, left = WalsonDogArt.triesLeft();
         var a = el('button', 'dogpick add'); a.type = 'button';
         a.appendChild(el('div', 'pic plus', '+'));
-        a.appendChild(document.createTextNode(wait ? '그리는 중' : off || left <= 0 ? '사진 맡겨 두기' : '사진으로 그리기'));
-        a.appendChild(el('small', '', wait ? '하루 안에 와요' : off ? '하루 안에 와요' : left <= 0 ? '세 번 다 그렸어요' : left + '번 남음'));
+        a.appendChild(document.createTextNode(wait ? '그리는 중' : off || left <= 0 ? '그림 신청하기' : '사진으로 그리기'));
+        a.appendChild(el('small', '', wait ? '하루 안에 와요' : off ? '하루 안에 와요' : left <= 0 ? '하루 안에 와요' : left + '번 남음'));
         a.addEventListener('click', openArt);
         g.appendChild(a);
       }
@@ -5961,11 +5961,12 @@
     } else {
       var left = WalsonDogArt.motionLeft();
       if (left === null) WalsonDogArt.motionCount().then(function (n) { if (n !== null) dogPicker(); });
-      // 12/22 가르시아 "맘에 안 드는 걸 다시 그려 달라는데 돈을 받는다?" → 무료: 새 판 서버(redoFree)면 다시 그리기는 횟수 대신 이유만 고름
-      var free = !!artPing.redoFree, again = free && (!!WalsonDogArt.motion() || left === 0);
-      if (left === 0 && !free) row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
+      // 12/22 가르시아 "맘에 안 드는 걸 다시 그려 달라는데 돈을 받는다?" → 무료: 다시 그리기는 이유를 고름. 횟수는 서버가 셈(mleft)
+      var again = !!WalsonDogArt.motion();
+      if (left === 0) row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
+      else if (artPing.rule11 && (Object.keys(WalsonDogArt.pending()).length || artPing.queueFull)) row.appendChild(el('small', '', '움직이는 우리 개 — ' + WalsonDogArt.errText({ why: Object.keys(WalsonDogArt.pending()).length ? 'one' : 'full' })));   // 12/22 룰: 한 번에 하나 · 하루 받는 수
       else {
-        var b = el('button', '', again ? '움직임이 아쉬워요 — 다시 그려 주세요' : (WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기') + (left && !free ? ' · ' + left + '번 남음' : '')); b.type = 'button';
+        var b = el('button', '', (again ? '움직임이 아쉬워요 — 다시 그려 주세요' : '움직이는 우리 개 신청하기') + (left ? ' · ' + left + '번 남음' : '')); b.type = 'button';
         var wr = null, go = function (why) {
           b.disabled = true; if (wr) wr.hidden = true;
           WalsonDogArt.askMotion({ ref: art.png, why: why || '' }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
@@ -11721,13 +11722,13 @@
             // 기다리던 사진 맡김(kind char)도 이 휴대폰에서만 지움
             var q = JSON.parse(localStorage.getItem('walson_outfit_q') || 'null');
             if (q && typeof q === 'object' && q.char) { delete q.char; localStorage.setItem('walson_outfit_q', JSON.stringify(q)); }
-            msg.textContent = '초기화했어요 — 그리기 세 번·맡겨 두기가 처음처럼';
+            msg.textContent = '초기화했어요 — 그리기 횟수가 처음처럼';
           } catch (e) { msg.textContent = '지우지 못했어요'; }
         });
         r.appendChild(b);
       }
       btn('그리기 횟수·맡겨 두기 초기화', ['walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_photo_guide'],
-        '이 휴대폰의 그리기 횟수(세 번)·맡겨 두기·사진 찍는 법 본 기록을 지울까요? 받은 그림은 남아요.');
+        '이 휴대폰의 그리기 횟수·신청·사진 찍는 법 본 기록을 지울까요? 받은 그림은 남아요.');
       btn('받은 그림 목록까지 모두 비우기', ['walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_photo_guide', 'walson_dog_art_got'],
         '받은 그림 목록까지 비울까요? 지금 방 강아지 그림은 그대로예요.');
       if (AZ.adminOn()) { var n = document.createElement('div'); n.className = 'adm-msg'; n.textContent = '관리자 모드에선 횟수가 안 줄어요 — 끄고 시험하세요'; r.appendChild(n); }
