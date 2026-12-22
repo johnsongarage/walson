@@ -33,6 +33,14 @@
     '.e3-save{width:100%;margin-top:8px;min-height:52px;border:0;border-radius:16px;background:#f2b52f;color:#2c2018;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #c98f12}' +
     '.e3-save:active{transform:translateY(2px);box-shadow:0 1px 0 #c98f12}' +
     '.e3-more{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
+    // 12/22 가르시아 "좁은 공간에서는 윗 그림이 거의 안 보여 → 입력칸 줄이기": 낮은 화면에서만 머리 한 줄 · 짧은 제목을 칩 왼쪽에 · 자세히 적기는 맨 위 오른쪽
+    '.e3-row .s{display:none}' +
+    '@media (max-height:680px){.e3-sheet{padding-top:48px}.e3-input{position:relative}.e3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding-right:66px;min-height:28px;margin-bottom:8px}' +
+      '.e3 .e3-head h2{margin:0;font-size:16px}.e3-head .e3-meta{margin:0;font-size:13px}.e3-head .e3-got{margin:0}.e3-head .e3-got span{padding:2px 6px}' +
+      '.e3-row{align-items:center;gap:6px;margin-bottom:7px}.e3-row b{width:auto;min-width:30px}.e3-row .l{display:none}.e3-row .s{display:inline}.e3-chip{padding:8px 11px}' +
+      '.e3-input .e3-more{position:absolute;right:0;top:0;margin:0;padding:4px 0 10px 8px}' +
+      '.e3:not(.wide) .e3-sheet{background:linear-gradient(rgba(246,239,226,0) 0,rgba(246,239,226,.82) 40px,rgba(246,239,226,.95) 64px,#f6efe2 96px)}.e3.night-on:not(.wide) .e3-sheet{background:linear-gradient(rgba(236,226,208,0) 0,rgba(236,226,208,.82) 40px,rgba(236,226,208,.95) 64px,#ece2d0 96px)}' +
+      '.e3:not(.wide) .e3-head .e3-meta,.e3:not(.wide) .e3-input .e3-more{color:#5f4a36}}' +
     '.e3-input{transition:opacity .35s}.e3-input.gone{opacity:0;pointer-events:none}' +
     '.e3-pill{position:fixed;z-index:3020;left:50%;padding:9px 16px;border-radius:99px;background:#fffaf1;border:1.5px solid #e1d3ba;font-size:15px;font-weight:900;white-space:nowrap;transform:translate(-50%,0);opacity:0;pointer-events:none;' +
       'line-height:20px;max-height:40px;transition:opacity .3s,max-width .5s ease-in,max-height .5s ease-in,padding .5s ease-in,font-size .4s ease-in,line-height .5s ease-in,background .5s,border-color .5s,color .3s;max-width:340px;overflow:hidden}' +
@@ -148,7 +156,7 @@
     root.innerHTML = '<div class="e3-scene"><div class="e3-art still">' +
       '<img class="day" src="icons/walk-scene/pole/bg_day.webp" alt=""><img class="dusk" src="icons/walk-scene/pole/bg_dusk.webp" alt=""><img class="night" src="icons/walk-scene/pole/bg_night.webp" alt="">' +
       '<canvas class="e3-sky"></canvas><div class="e3-tap" role="button" aria-label="별자리 크게 보기"></div></div>' +
-      '<div class="e3-sheet"><div class="e3-input"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div><div class="e3-rows"></div>' +
+      '<div class="e3-sheet"><div class="e3-input"><div class="e3-head"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div></div><div class="e3-rows"></div>' +
       '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
       '<div class="e3-after"><div class="e3-sp"></div><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
       '<div class="e3-btns"><button type="button" class="sub e3-more2">자세히 적기</button><button type="button" class="main e3-close">닫기</button></div>' +
@@ -197,14 +205,14 @@
       else { try { var last = JSON.parse(localStorage.getItem('walson_with_last')); if (Array.isArray(last)) ans.dogs = last.filter(function (x) { return ids.indexOf(x) >= 0; }); } catch (e) { /* 모두 */ } }
       if (!ans.dogs.length) ans.dogs = ids.slice();
     }
-    function rowHtml(k, label, list, on) {
-      return '<div class="e3-row" data-k="' + k + '"><b>' + label + '</b>' + list.map(function (x) { return '<button type="button" class="e3-chip" data-v="' + x[0] + '" aria-pressed="' + !!on(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    function rowHtml(k, label, short, list, on) {   // short — 낮은 화면에서 칩 왼쪽에 붙는 짧은 제목
+      return '<div class="e3-row" data-k="' + k + '"><b><span class="l">' + label + '</span><span class="s">' + short + '</span></b>' + list.map(function (x) { return '<button type="button" class="e3-chip" data-v="' + x[0] + '" aria-pressed="' + !!on(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     }
     function paintRows() {
-      $('.e3-rows', root).innerHTML = (dogs.length ? rowHtml('dogs', '누구랑 갔어요?', dogs, function (v) { return ans.dogs.indexOf(v) >= 0; }) : '') +
-        rowHtml('mood', '오늘 산책 어땠어요?', MOOD, function (v) { return ans.mood === v; }) +
-        rowHtml('poo', '응가', POO, function (v) { return ans.poo === v; }) +
-        rowHtml('out', '걷지 않고 다녀왔다면', OUT, function (v) { return ans.out === v; });
+      $('.e3-rows', root).innerHTML = (dogs.length ? rowHtml('dogs', '누구랑 갔어요?', '누구랑', dogs, function (v) { return ans.dogs.indexOf(v) >= 0; }) : '') +
+        rowHtml('mood', '오늘 산책 어땠어요?', '산책', MOOD, function (v) { return ans.mood === v; }) +
+        rowHtml('poo', '응가', '응가', POO, function (v) { return ans.poo === v; }) +
+        rowHtml('out', '걷지 않고 다녀왔다면', '걷지 않고', OUT, function (v) { return ans.out === v; });
     }
     paintRows();
     $('.e3-rows', root).addEventListener('click', function (e) {
@@ -292,7 +300,7 @@
       cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); maskSet();
       tap.style.height = Math.round(IH * .4 * sc) + 'px';
       var top = H - sheet.offsetHeight + 70;   // 적을 때는 그림을 올려 걸어온 길(그림 높이 90%)이 칸 바로 위에
-      UP = Math.min(0, Math.round(top - IH * .9 * sc));
+      UP = Math.min(0, Math.round(top - IH * (innerHeight <= 680 ? .84 : .9) * sc));   // 낮은 화면은 길바닥 대신 나무·벤치가 보이게
       art.style.setProperty('--up', (raised ? UP : 0) + 'px');
       build();
     }
