@@ -2,8 +2,9 @@
 #   sian-ref/softcartoon/fun5/<이름>.webp(2000점) → 바탕(흰색·네온은 검정)을 빼고
 #   · icons/soft/fun5/<이름>.webp(오른쪽 벽용 — 오른쪽으로 2:1 내려감) · <이름>_L.webp(왼쪽 벽용). 뒤집지 않고 따로 밀어 글씨·그림이 바로 읽힘
 #   · icons/soft/art/fun_<이름>.webp(크게 보기 카드용 정면 그림, 네온 빼고)
+#   네온 입체는 neon3d.py · 네온 글씨 때문에 주아체 자리를 줌: python3 _dev/fun5-cut.py <Jua-Regular.ttf>
 #   우리 개·이름·글씨는 앱이 얹음(azit.html FUN) — 거기 box가 이 스크립트가 찍는 자리(1932점 좌표)와 같아야 함
-import os, sys, numpy as np
+import os, sys, numpy as np; import neon3d
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,40 +60,9 @@ idx = ndi.distance_transform_edt(~(mx > 170), return_distances=False, return_ind
 r, gg, b = near[..., 0], near[..., 1], near[..., 2]
 base = np.zeros(rgb.shape, np.float32); base[:] = (255, 74, 158)
 base[(b < gg - 20) & (r > 150)] = (255, 190, 26); base[b > r + 25] = (32, 178, 245)
-d = ndi.distance_transform_edt(al > .5); R = np.maximum(ndi.maximum_filter(d, 61), 1); hgt = np.sqrt(np.clip(1 - (1 - np.clip(d / R, 0, 1)) ** 2, 0, 1)) * R   # 둥근 관 높이
-gy, gx = np.gradient(ndi.gaussian_filter(hgt, 2.0)); nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1); lit = (gx * .55 + gy * .65 + .75) * nz / 1.13   # 빛은 왼쪽 위
-core = np.clip(d / R, 0, 1) ** 2
-def tube(on):
-    if on: c = base * (.74 + .4 * np.clip(lit, 0, 1))[..., None]; c = c + (255 - c) * (.85 * core)[..., None]
-    else:
-        c = (base * .28 + np.array([196, 188, 192], np.float32) * .72) * (.5 + .62 * np.clip(lit, 0, 1))[..., None]
-    sp = np.clip((lit - .93) / .07, 0, 1) * (d > 2); return np.clip(c + (255 - c) * (sp * .85)[..., None], 0, 255)
-solid = ndi.binary_fill_holes(ndi.binary_dilation(al > .5, iterations=30))                          # 받침 = 관 둘레를 넉넉히 두른 투명 판
-plate = np.clip(ndi.gaussian_filter(solid.astype(np.float32), 6) * 6 - 2.5, 0, 1)
-ys, xs = np.nonzero(plate > .02); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-w = 520; h = round((y1 - y0) / (x1 - x0) * w / SQ); M = 40; pw = PW['neon_walk']
-def layer(c, a, L):   # 색·알파 → 벽으로 민 뒤 여백 M
-    o = shear(np.dstack([c * a[..., None], a]).astype(np.float32)[y0:y1, x0:x1], w, h, L); return np.pad(o, ((M, M), (M, M), (0, 0)))
-def over(dst, src): return src + dst * (1 - src[..., 3:4])
-def mv(p, dx, dy): return ndi.shift(p, (dy, dx, 0), order=1)
-def flat(c, a): return np.dstack([np.broadcast_to(np.array(c, np.float32), a.shape + (3,)) * a[..., None], a])
-for on in (True, False):
-    for L in (False, True):
-        s1 = 1 if L else -1                                  # 벽에서 앞으로 = 화면에서 (±2, 1) 쪽
-        P = layer(np.zeros_like(rgb), plate, L)[..., 3]; T = layer(tube(on), al, L); G = T[..., 3]
-        o = flat((70, 44, 34), np.clip(ndi.gaussian_filter(ndi.shift(P, (13, 5)), 6) * .30, 0, 1))       # 판 그림자
-        e = P * 0
-        for k in range(7): e = np.maximum(e, ndi.shift(P, (k * .5, s1 * k), order=1))
-        o = over(o, flat((176, 158, 176) if on else (186, 172, 170), np.clip(e, 0, 1) * .95))               # 판 옆면(두께)
-        F = ndi.shift(P, (3, s1 * 6), order=1); face = flat((74, 48, 84) if on else (112, 94, 112), F)
-        rim = np.clip(F - ndi.shift(ndi.minimum_filter(F, 5), (1.5, 1.5)), 0, 1); face = over(face, flat((214, 190, 216), rim * .55)); o = over(o, face)
-        o = over(o, flat((24, 10, 28), np.clip(ndi.gaussian_filter(ndi.shift(G, (10, s1 * 6 + 5)), 3) * .55, 0, 1) * F))   # 관 그림자(판 위에)
-        if on:
-            ga = ndi.gaussian_filter(T, (13, 13, 0)); o = over(o, np.clip(ga * 1.5, 0, 255) * np.array([1, 1, 1, .55], np.float32) * np.clip(1.0, 0, 1)); o[..., 3] = np.clip(o[..., 3], 0, 1)
-        side = T.copy(); side[..., :3] *= .55
-        for k in range(6, 13): o = over(o, mv(side, s1 * k, k * .5))                                          # 관 옆면 — 판에서 떠 있음
-        o = over(o, mv(T, s1 * 13, 6.5))
-        if L is False and on: a = o[..., 3]
-        im = unpm(o); m = 14; im = im.crop((m, m, im.width - m, im.height - m))
-        im.save(os.path.join(OUT, 'neon_walk' + ('' if on else '_off') + ('_L' if L else '') + '.webp'), 'WEBP', quality=90)
-print('neon_walk', im.size, 'PIC_WH', [pw, round(im.height * pw / im.width)])
+# 글씨 "산책조아"(12/22 가르시아 "산책조아는 어떤데") — 둥근 주아체(OFL)를 관으로
+ft = ImageFont.truetype(sys.argv[1], 330); m = Image.new('L', (2000, 2000), 0); ImageDraw.Draw(m).text((966 * K, 972 * K), '산책조아', font=ft, fill=255, anchor='mm')
+bx = m.getbbox(); ft = ImageFont.truetype(sys.argv[1], int(330 * min(1130 * K / (bx[2] - bx[0]), 262 * K / (bx[3] - bx[1])))); m = Image.new('L', (2000, 2000), 0)
+ImageDraw.Draw(m).text((966 * K, 972 * K), '산책조아', font=ft, fill=255, anchor='mm'); ta = np.asarray(m).astype(np.float32) / 255
+solid = ndi.binary_fill_holes(ndi.binary_dilation(al > .5, iterations=30)); base[ta > .02] = (255, 206, 60); al = np.maximum(al, ta)
+neon3d.build('neon_walk', al, base, solid, PW['neon_walk'])

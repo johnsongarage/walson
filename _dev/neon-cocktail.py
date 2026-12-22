@@ -5,20 +5,19 @@
 #  · 선글라스: 받은 그림은 알이 비어 있어 테 안쪽 구멍을 짙은 알로 채움
 #  · 켠 그림 = 관 + 관 색으로 번진 빛(앱 벽 위에서 은은하게) · 끈 그림 = 관 색을 빼 옅은 유리 + 번짐 없음
 #  · 벽 각도: 정면 그림을 오른쪽 벽용으로(오른쪽이 2:1로 내려가게, y' = y + 0.5x) — 왼쪽 벽에선 앱이 뒤집음(face R)
-# → icons/soft/new/neon_chihuahua.webp(켠) · neon_chihuahua_off.webp(끈) · 점 칸 _pic.png 둘
+# → icons/soft/fun5/neon_chihuahua.webp(켠) · neon_chihuahua_off.webp(끈) — 12/22부터 입체(neon3d.py)
 import os
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'icons', 'soft', 'new')
-PIC_W = 34                      # 방 점 폭(예전 네온 32 — 기울이면 조금 넓어짐)
 import sys
 # 받은 판마다 — 지울 곳(y0, y1, x0, x1), 알 자리(원본 좌표), 알 색
 # 12/07 프렌치불독(가르시아가 다시 받음 — 선글라스 알이 어둡고 벽에 붙인 테이프 셋) · 치와와(처음 판 — 알이 비어 있음)
 VARIANTS = {
     'frenchie': dict(src='neon_frenchie_black.webp', erase=[(1800, 2000, 1800, 2000)], tape=[(585, 1004), (916, 1418), (1071, 611)],
-                     lens=[(818, 859), (1232, 859)], lens_rgb=(44, 18, 24), pink_body=True),
+                     lens=[(818, 859), (1232, 859)], lens_rgb=(44, 18, 24), pink_body=True, body=[(740, 1200), (1320, 1200), (1440, 1420), (1485, 1640), (800, 1660), (700, 1400)]),
     'chihuahua': dict(src='neon_cocktail_black.webp', erase=[(1800, 2000, 1800, 2000), (1370, 1530, 870, 935)], tape=[],
                       lens=[(int(775 * 1.035), int(870 * 1.035)), (int(1060 * 1.035), int(740 * 1.035))], lens_rgb=(46, 24, 36)),
 }
@@ -74,45 +73,17 @@ for cx, cy in V['lens']:
     if k: lens |= holes == k
 lens = ndi.binary_dilation(lens, iterations=3) & ~ndi.binary_erosion(tube, iterations=1)
 print('알 넓이', int(lens.sum()))
-LENS = np.array(V['lens_rgb'], np.float32)
-
-def comp(tube_rgb, glow):
-    out = np.zeros((H, W, 4), np.float32)
-    if glow:      # 관 색으로 번진 빛 — 알파를 흐려 낮게
-        g = np.clip(ndi.gaussian_filter(al, 14) * 1.1, 0, 0.8)
-        gc = np.stack([ndi.gaussian_filter(col_on[..., i] * al, 14) for i in range(3)], -1) / np.maximum(ndi.gaussian_filter(al, 14), 1e-3)[..., None]
-        out[..., :3] = gc; out[..., 3] = g
-    la = lens * 0.92                                     # 알
-    out[..., :3] = out[..., :3] * (1 - la[..., None]) + LENS * la[..., None]; out[..., 3] = la + out[..., 3] * (1 - la)
-    a2 = al                                              # 관
-    out[..., :3] = (out[..., :3] * out[..., 3:4] * (1 - a2[..., None]) + tube_rgb * a2[..., None]) / np.maximum(a2 + out[..., 3] * (1 - a2), 1e-3)[..., None]
-    out[..., 3] = a2 + out[..., 3] * (1 - a2)
-    return out
-
-GLASS = np.array([168, 158, 166], np.float32)   # 꺼진 유리 — 밝은 벽에선 옅은 회분홍, 어두운 벽에서 덜 튀게
-off_rgb = (col * 0.30 + GLASS * 0.70) * (0.55 + 0.45 * (col.mean(2, keepdims=True) / 255))   # 꺼진 유리 — 관 색이 조금만 비침
-on = comp(col_on, True); off = comp(off_rgb, False)
-
-def shear(im):                  # 오른쪽 벽용: 세로선은 그대로, 오른쪽으로 갈수록 0.5씩 내려감
-    h, w = im.shape[:2]; H2 = h + int(np.ceil(0.5 * w)) + 2
-    dst = np.zeros((H2, w, 4), np.float32)
-    for x in range(w):
-        o = 0.5 * x; i0 = int(np.floor(o)); f = o - i0
-        dst[i0:i0 + h, x] += im[:, x] * (1 - f); dst[i0 + 1:i0 + 1 + h, x] += im[:, x] * f
-    return dst
-
-def pm(im):                     # 알파 곱한 색으로(밀 때 가장자리 섞임이 맞게) — 끝나면 되돌림
-    o = im.copy(); o[..., :3] *= o[..., 3:4]; return o
-on_s, off_s = shear(pm(on)), shear(pm(off))
-ys, xs = np.nonzero(on_s[..., 3] > 0.02)
-box = (xs.min() - 2, ys.min() - 2, xs.max() + 3, ys.max() + 3)
-for name, im in (('neon_chihuahua', on_s), ('neon_chihuahua_off', off_s)):
-    im = im[box[1]:box[3], box[0]:box[2]].copy()
-    im[..., :3] /= np.maximum(im[..., 3:4], 1e-4)
-    o = np.dstack([np.clip(im[..., :3], 0, 255), np.clip(im[..., 3] * 255, 0, 255)]).astype(np.uint8)
-    img = Image.fromarray(o, 'RGBA')
-    img = img.resize((img.width // 2, img.height // 2), Image.LANCZOS)   # 2000점 원본 → 반(다른 카툰 소품과 비슷한 크기)
-    img.save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=92)
-    ph = round(img.height * PIC_W / img.width)
-    img.resize((PIC_W, ph), Image.LANCZOS).save(os.path.join(OUT, name + '_pic.png'))
-    print(name, img.size, '점 칸', (PIC_W, ph))
+# 12/22 가르시아 "강아지 네온에도 입체감" — 벽으로 밀기·받침 판·관 두께는 neon3d.py(산책 네온과 같은 길), 출력은 icons/soft/fun5
+import neon3d
+al = np.clip(ndi.gaussian_filter(ndi.grey_dilation(al, size=(7, 7)), 1.0), 0, 1)
+src = np.where((al > 0)[..., None], col_on, 0); base = np.zeros_like(rgb); base[:] = (255, 74, 158)
+idx = ndi.distance_transform_edt(~(mx > 170), return_distances=False, return_indices=True); near = ndi.gaussian_filter(rgb, (3, 3, 0))[idx[0], idx[1]]
+if V.get('pink_body'):
+    rd = ndi.binary_dilation(red, iterations=9); gr = ndi.binary_dilation(green, iterations=9) & ~rd
+    base[gr] = (40, 214, 150); base[rd] = (255, 48, 34)
+solid = al > .5
+if V.get('body'):   # 몸통 아래 열린 데 — 잔에서 등까지 판을 이음
+    from PIL import ImageDraw
+    pm = Image.new('L', (W, H), 0); ImageDraw.Draw(pm).polygon(V['body'], fill=255); solid = solid | (np.asarray(pm) > 0)
+solid = ndi.binary_fill_holes(ndi.binary_dilation(solid, iterations=30))
+neon3d.build('neon_chihuahua', al, base, solid, 40, 460, (False,), lens)
