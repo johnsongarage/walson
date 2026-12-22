@@ -2,10 +2,10 @@
 #   sian-ref/softcartoon/fun5/<이름>.webp(2000점) → 바탕(흰색·네온은 검정)을 빼고
 #   · icons/soft/fun5/<이름>.webp(오른쪽 벽용 — 오른쪽으로 2:1 내려감) · <이름>_L.webp(왼쪽 벽용). 뒤집지 않고 따로 밀어 글씨·그림이 바로 읽힘
 #   · icons/soft/art/fun_<이름>.webp(크게 보기 카드용 정면 그림, 네온 빼고)
-#   네온 입체는 neon3d.py · 네온 글씨 때문에 주아체 자리를 줌: python3 _dev/fun5-cut.py <Jua-Regular.ttf>
+#   네온 입체는 neon3d.py
 #   우리 개·이름·글씨는 앱이 얹음(azit.html FUN) — 거기 box가 이 스크립트가 찍는 자리(1932점 좌표)와 같아야 함
-import os, sys, numpy as np; import neon3d
-from PIL import Image, ImageDraw, ImageFont
+import os, numpy as np; import neon3d
+from PIL import Image
 from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'sian-ref', 'softcartoon', 'fun5'); OUT = os.path.join(ROOT, 'icons', 'soft', 'fun5'); ART = os.path.join(ROOT, 'icons', 'soft', 'art')
@@ -60,9 +60,6 @@ idx = ndi.distance_transform_edt(~(mx > 170), return_distances=False, return_ind
 r, gg, b = near[..., 0], near[..., 1], near[..., 2]
 base = np.zeros(rgb.shape, np.float32); base[:] = (255, 74, 158)
 base[(b < gg - 20) & (r > 150)] = (255, 190, 26); base[b > r + 25] = (32, 178, 245)
-# 글씨 "산책중독"(12/22 가르시아 "산책중독는 어떤데") — 둥근 주아체(OFL)를 관으로
-ft = ImageFont.truetype(sys.argv[1], 330); m = Image.new('L', (2000, 2000), 0); ImageDraw.Draw(m).text((966 * K, 972 * K), '산책중독', font=ft, fill=255, anchor='mm')
-bx = m.getbbox(); ft = ImageFont.truetype(sys.argv[1], int(330 * min(1130 * K / (bx[2] - bx[0]), 262 * K / (bx[3] - bx[1])))); m = Image.new('L', (2000, 2000), 0)
-ImageDraw.Draw(m).text((966 * K, 972 * K), '산책중독', font=ft, fill=255, anchor='mm'); ta = np.asarray(m).astype(np.float32) / 255
-solid = ndi.binary_fill_holes(ndi.binary_dilation(al > .5, iterations=30)); base[ta > .02] = (255, 206, 60); al = np.maximum(al, ta)
+# 글씨는 없음 — 산책 갈 개?·산책조아·산책중독을 넣어 봤다가 12/22 가르시아 "글씨 빼자"
+solid = ndi.binary_fill_holes(ndi.binary_dilation(al > .5, iterations=30))
 neon3d.build('neon_walk', al, base, solid, PW['neon_walk'])
