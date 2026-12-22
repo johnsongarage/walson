@@ -10,7 +10,10 @@
     { name: '금',   minWalks: 30, stops: ['#c99a3a', '#f0cf7a', '#fff6d9', '#f0cf7a', '#c99a3a'], width: 16, ring: '#e2b45a' }
   ];
   var SLOT_RULES = { skill: 1, passive: 3 }; // 칸이 열리는 누적 산책 횟수(주민증 뒷면 특기·특이 사항)
-  var RECORD_MIN_MINUTES = 5;   // 주민증 성장에 세는 산책의 최소 시간 — 꾸준함 도장과 같은 기준(2026-11-17)
+  // 산책으로 세는 최소 시간 — 별·등급·꾸준함·소품·선물 모두(다른 파일의 같은 숫자: walk-stars.js MIN · star-memory.js · azit-room.js WALK_MIN · azit.html · azit-role.js)
+  // 12/22 가르시아 "모두 1분으로 낮추기" — 5분이던 것. 짧게 걷고 정직하게 끝낸 산책(노견 등)만 손해라서. 1분은 저장하는 가장 짧은 산책
+  var RECORD_MIN_MINUTES = 1;
+  var KEYRING_MIN_MINUTES = 5;   // 키링은 돈 드는 실물이라 그대로 5분(발도장도 walk-engine.js minRewardMinutes 5분 그대로)
 
   // ── 주민 등급(2026-11-16 가르시아 "자라는 카드를 주민증에 합쳐") ──
   // 예전 테두리(종이 0 · 나무 5 · 은 15 · 금 30)와 같은 숫자. 11/17부터 어떻게 기록했든 5분 이상 산책을 센다
@@ -89,7 +92,7 @@
   // 걷는 속도 구간의 점(stampRoute)으로만 판정하고, stampRoute가 없는 예전 기록만 전체 경로를 쓴다.
   //
   // 짤은 인질로 잡지 않는다(2026-11-17 가르시아 "공원 전에 해", hq DECISIONS 11/17):
-  //   - 주민증 성장(승급·특기·특이 사항)은 어떻게 기록했든 5분 이상 산책이면 센다 — 시간만 재기·다녀왔어요 포함.
+  //   - 주민증 성장(승급·특기·특이 사항)은 어떻게 기록했든 1분 이상 산책이면 센다(12/22 — 5분에서 낮춤) — 시간만 재기·다녀왔어요 포함.
   //     돈이 안 드는 짤이라 위치를 조작해 채워도 남에게 손해가 없다. 예전에 세던 산책(길 기록 5분·200m)은 그대로 센다.
   //   - 발도장·미션은 위치가 있어야 하니 그대로 길 기록 산책만(eligible).
   //   - 돈 드는 보상(키링)은 현장에서 강아지를 보고 준다 — 키링 화면의 산책 횟수 조건은 실시간 산책만(liveWalks, 11/27 — 예전엔 길 기록만 gpsWalks).
@@ -98,7 +101,7 @@
   }
   // 실시간 산책(11/27 가르시아): [시작]·[끝]을 눌러 잰 산책 — 길 기록·시간만 재기. 다녀와서 몇 분만 적은 것은 아님.
   // 웹앱은 화면이 꺼지면 길이 끊겨 거리가 짧게 나오니, 키링 조건은 거리(200m) 없이 시간(5분)만 본다.
-  function isLive(w) { return !!w && w.logged !== 'after' && (Number(w.durationMin) || 0) >= RECORD_MIN_MINUTES; }
+  function isLive(w) { return !!w && w.logged !== 'after' && (Number(w.durationMin) || 0) >= KEYRING_MIN_MINUTES; }
   function computeProgress(walks) {
     var eligible = (walks || []).filter(function (w) { return w && w.rewardEligible !== false; });
     var records = (walks || []).filter(countsForCard);
@@ -312,7 +315,7 @@
     //   그날 산책(밤·비·공원·긴 산책)에 맞는 테마 소품이 한 장 먼저 — 테마는 어떤 소품이 끼는지만 바꾸고 양·확률은 그대로
     // 12/21 가르시아 "물방울 육포 군고구마 주는 거는 감흥이 거의 없어" → "덤 상자 통째로 빼기": bonus false — 둘째 상자(덤 카드)도, 소품이 다 떨어진 뒤 덤 상자도 없음.
     //   rule2 날부터는 하루 한 상자(소품). 이미 받은 덤 간식·방 효과는 그대로 씀
-    gift: { on: true, from: '2026-11-29', perDay: 2, rule2: '2026-12-15', afterPerDay: 1, odds: [70, 25, 5], pity: 8, bonus: false },
+    gift: { on: true, from: '2026-11-29', perDay: 2, rule2: '2026-12-15', afterPerDay: 1, odds: [70, 25, 5], pity: 8, bonus: false, short: '2026-12-22' },   // short: 이 날부터 5분 안 된 산책도 상자(예전 짧은 산책 상자가 한꺼번에 몰려오지 않게)
     beta: {
       on: false, until: '', label: '베타 기간',
       live:  { dayCap: 3 },
@@ -334,7 +337,7 @@
       live:  { dayCap: pick('live', 'dayCap'), special: pick('live', 'special'), stars: pick('live', 'stars') },
       after: { dayCap: pick('after', 'dayCap'), special: pick('after', 'special'), stars: pick('after', 'stars'), starsPerDay: pick('after', 'starsPerDay') },
       starsPerDay: pick('starsPerDay'), needScale: pick('needScale'), minMinutes: RECORD_MIN_MINUTES, rescuePerMonth: pick('rescuePerMonth'),
-      gift: (function (g) { g = g || {}; return { on: !!g.on, from: g.from || '', perDay: g.perDay || 2, rule2: g.rule2 || '', afterPerDay: g.afterPerDay || 0, odds: g.odds || [70, 25, 5], pity: g.pity || 8, bonus: g.bonus !== false }; })(WALK_REWARDS.gift),
+      gift: (function (g) { g = g || {}; return { on: !!g.on, from: g.from || '', perDay: g.perDay || 2, rule2: g.rule2 || '', short: g.short || '', afterPerDay: g.afterPerDay || 0, odds: g.odds || [70, 25, 5], pity: g.pity || 8, bonus: g.bonus !== false }; })(WALK_REWARDS.gift),
       betaOn: on, betaUntil: on ? (b.until || '') : '', betaLabel: b.label || '베타 기간'
     };
   }

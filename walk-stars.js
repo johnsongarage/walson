@@ -1,6 +1,6 @@
 // 산책 별자리(2026-11-27 가르시아 "5번과 4번 2번 진행해" — 첫 경험 기획안 ②·④·⑤). 시안: constellation-sian.html.
 // 규칙(11/27 가르시아 "켜고 걸은 사람에게 이 정도 메리트는 있어야지" · "한 달 기준은 보름 이상으로" · "한 달 내내 걸은 가치도 인정"):
-//   5분 넘게 걸은 산책 = 별 1개 — 12/14부터 다녀와서 적은 산책도(하루 AFTER_PER_DAY개까지, reward-rules.js after.starsPerDay · 11/27~12/13엔 잰 산책만).
+//   산책 = 별 1개(1분부터 — 12/22 가르시아 "모두 1분으로", 예전 5분) — 12/14부터 다녀와서 적은 산책도(하루 AFTER_PER_DAY개까지, reward-rules.js after.starsPerDay · 11/27~12/13엔 잰 산책만).
 //   같은 날 또 걸으면 새 별 대신 그 별이 밝아진다(걸은 분을 더함). 보름(15일)이면 우리 개 머리 모양 별자리 완성 —
 //   윤곽 12 → 코 → 왼눈 → 오른눈(마지막 둘이 눈이라 다 채우면 "눈을 떠요"). 16일째부터는 별가루, 25일이면 은하수, 하루도 안 빠지면 보름달
 //   (달은 걸은 날만큼 차오른다). 크기 = 그날 걸은 분, 색 = 시간대(아침·낮·저녁·밤).
@@ -25,7 +25,7 @@
   //   하루에 여러 번 걸어도 뼈대는 그날 몫만 — 몰아서 채울 수 없고, 뼈대가 다 찬 뒤에도 산책하면 별은 늘 뜬다(그날 점 옆 작은 별 · 별가루).
   //   단계: DAYS(8)일 별자리 완성(눈을 떠요) → BORUM(15)일 보름(별자리가 반짝) → MILKY(25)일 은하수 → 하루도 안 빠지면 보름달(숨은 보너스, 목표로 안 내건다).
   //   GOAL은 예전 화면이 "점 수"로 쓰는 이름 그대로(15).
-  var GOAL = 15, DAYS = 8, BORUM = 15, PER_DAY = 1, MIN = 5, MILKY = 25, AFTER_KEEP = '2026-11-27', MET_KEY = 'walson_sky_met';
+  var GOAL = 15, DAYS = 8, BORUM = 15, PER_DAY = 1, MIN = 1, MILKY = 25, AFTER_KEEP = '2026-11-27', MET_KEY = 'walson_sky_met';
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function cfg() { return window.WALSON_CONFIG || {}; }
   function brand() { return cfg().brand || { name: 'WALSON', nameKo: '왈슨', tagline: '당신과 강아지의 유의미한 산책' }; }
@@ -89,13 +89,14 @@
   function rewardCfg() { try { var RR = window.RewardRules; return RR && RR.walkRewards ? RR.walkRewards() : null; } catch (e) { return null; } }
   function starsPerDay() { return PER_DAY; }   // 하루 1칸(예전 화면이 부르는 이름 그대로)
   function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= MIN; }
-  // 적은 산책 하루 별 수(12/14) — 그날 적은 산책 중 몇 번째인지(기록 차례, 5분 넘는 것만 셈, 별로 올린 것은 빼고)
+  // 적은 산책 하루 별 수(12/14) — 그날 적은 산책 중 몇 번째인지(기록 차례, MIN분부터 셈, 별로 올린 것은 빼고)
   function afterCap(cfg) { var n = cfg && cfg.after && cfg.after.starsPerDay; return n > 0 ? n : 2; }
   function afterRank(w, walks) {
     var r = 0, key = walkKey(w);
     (walks || allWalks()).some(function (x) {
       if (x === w || (x && walkKey(x) === key)) return true;   // 다른 곳에서 다시 읽은 같은 산책도
-      if (x && x.logged === 'after' && !x.rescued && x.date === w.date && countable(x)) r++;
+      // 12/22 전의 5분 안 된 산책은 자리를 차지하지 않는다 — 기준을 1분으로 낮추면서 이미 뜬 별이 사라지지 않게
+      if (x && x.logged === 'after' && !x.rescued && x.date === w.date && countable(x) && (x.date >= '2026-12-22' || x.durationMin >= 5)) r++;
       return false;
     });
     return r;
@@ -117,7 +118,7 @@
   function hasPhoto(w) { try { return !!(window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w).length : w && w.photoKey); } catch (e) { return !!(w && w.photoKey); } }
   function rescueUsed(ym) { return allWalks().filter(function (w) { return w && w.rescued && typeof w.date === 'string' && w.date.slice(0, 7) === ym; }).length; }
   function rescueLeft(ym) { return Math.max(0, rescueMax() - rescueUsed(ym)); }
-  // 올릴 수 있나 — 'ok' · 'star'(이미 별) · 'short'(5분 미만) · 'photo'(그날 사진 없음) · 'used'(이 달 다 씀)
+  // 올릴 수 있나 — 'ok' · 'star'(이미 별) · 'short'(MIN분 미만) · 'photo'(그날 사진 없음) · 'used'(이 달 다 씀)
   function rescueState(w) {
     if (!w || typeof w.date !== 'string') return 'none';
     if (starWalk(w, rewardCfg())) return 'star';
@@ -239,7 +240,7 @@
   function shareUrl(code) { return appUrl() + '/sky.html?from=sky#' + code; }
 
   // 마지막 산책이 별이 됐나(산책 끝 화면) — 기록이 저장된 뒤 부른다
-  //   → { got(새 별), index(그달 몇 번째 — 0부터), date, month, dust(16일째부터) } · got이 아니면 reason: 'brighter'(오늘 별이 더 밝아짐) · 'after'(다녀와서 적은 산책) · 'short'(5분 미만)
+  //   → { got(새 별), index(그달 몇 번째 — 0부터), date, month, dust(16일째부터) } · got이 아니면 reason: 'brighter'(오늘 별이 더 밝아짐) · 'after'(다녀와서 적은 산책) · 'short'(MIN분 미만)
   function lastWalkStar(walks) {
     walks = walks || allWalks();
     var w = walks[walks.length - 1];
@@ -862,7 +863,7 @@
       '<p class="wst-h"><b>' + esc(monthLabel(m.ym)) + ' 하늘 · ' + esc(nm) + '</b><span>' + esc(countText(m)) + '</span></p>' +
       '<p class="wst-sub">' + esc(goalText(m)) + '</p>' +
       '<div class="wst-sky"><canvas aria-label="이번 달 별자리 하늘"></canvas><span class="wst-tag">노란 별 · 우리가 만난 날 ' + esc(fmtDay(met)) + '</span></div>' +
-      (n ? '' : '<p class="wst-empty">노란 별은 우리가 만난 날 별이에요. 5분 넘게 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
+      (n ? '' : '<p class="wst-empty">노란 별은 우리가 만난 날 별이에요. 산책하고 오면 창밖에 첫 별이 떠요.</p>') +
       '<p class="wst-rule"><a href="rewards.html#stars" style="color:inherit;font-weight:800">보상 받는 법 ›</a></p>' +   // 11/29 4단계 — 별 누르기는 손가락으로(아래)   // 11/29 옛 규칙 줄(걸은 날마다 1개·보름 완성) 뺌 — 규칙은 보상 받는 법 한 곳
       // 별이 아직 없으면 공유는 숨긴다 — 처음 온 사람에게 "보내기"부터 보이지 않게(11/27). 3D는 앞으로 생길 얼굴 윤곽이 보여서 둔다
       '<a class="wst-3d" href="sky.html">✦ 하늘을 3D로 둘러보기 ›</a>' +

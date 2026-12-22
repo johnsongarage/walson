@@ -446,7 +446,7 @@
       st.textContent = line;
       if (got && sumFill(w, true)) { /* 한 문장만 */ }
       else if (got) small.textContent = '오늘 별이 하늘에 떴어요 · 걸은 날 ' + (M ? M.days : 0) + '일째';
-      else small.textContent = rs && rs.reason === 'short' ? '5분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '다녀와서 적은 산책은 별이 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
+      else small.textContent = rs && rs.reason === 'short' ? '1분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '다녀와서 적은 산책은 별이 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요';
       // 마지막 자리(글씨 크기·별자리 밑)를 먼저 잡고, 그 자리에서 화면 가운데쯤으로 떠오르며 써짐
       plan();
       var full = st.textContent, r0 = sumEl.getBoundingClientRect(), slot = after.getBoundingClientRect().top - scene.getBoundingClientRect().top + sumEl.offsetTop - after.scrollTop;

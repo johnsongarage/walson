@@ -81,7 +81,7 @@
   var THEMES = ['jelly', 'lilac', 'night', 'pink'];      // 벽지(그림 색은 azit.html). 방 모습에는 첫 글자 j·l·n·p — pink = 옛 분홍 방(11/24 기본이 크림으로 바뀌며 네 번째로 남김)
 
   // 소품 — 순서 고정(방 모습에 자리 번호로 실려 간다). 새 소품은 맨 뒤에.
-  // need: 생기는 조건 — walks 산책 횟수(워킹패스 성장과 같은 셈, 5분 이상) · level 산책 등급(1 산책 러버 · 2 프로 산책러 · 3 핑크 앰배서더)
+  // need: 생기는 조건 — walks 산책 횟수(워킹패스 성장과 같은 셈, 1분부터) · level 산책 등급(1 산책 러버 · 2 프로 산책러 · 3 핑크 앰배서더)
   //       stamps 받은 발도장 장소 수 · shop 가게 QR을 찍은 적 · steady 꾸준함 도장을 받은 주 수. 비어 있으면 처음부터.
   //   11/23 모델하우스 2단계에 더한 것: pass 워킹패스가 있음 · photos 오늘의 한 장 장수 · poop 산책 끝 "응가 치웠나요"에 답한 치운 횟수(1번·2번 이상)
   //       · keyring 키링을 받음 · park 공원 발도장 장소 수 · steady5 5일 도장 넘게 받은 도장판 수(12/16 — 주가 아니라 걸은 날 7칸 판). 모두 "산 것"이 아니라 "한 것".
@@ -456,6 +456,8 @@
   }
   // 실시간 산책 = [시작]·[끝]을 눌러 잰 산책(길 기록·시간만 재기). 다녀와서 몇 분만 적은 것(logged: 'after')은 아님
   function isLive(w) { return !!w && w.logged !== 'after'; }
+  var WALK_MIN = (window.RewardRules && window.RewardRules.RECORD_MIN_MINUTES) || 1;   // 산책으로 세는 최소 시간(12/22 가르시아 "모두 1분으로 낮추기" — 5분이던 것)
+  function minsOf(w) { return Number(w && w.durationMin) || 0; }
   function rewardCfg() {
     var RR = window.RewardRules;
     try { if (RR && RR.walkRewards) return RR.walkRewards(); } catch (e) { /* 아래 기본값 */ }
@@ -468,7 +470,7 @@
     var n = (p && p.walks) || 0, level = 0;
     for (var l = 1; l < 4; l++) if (n >= rankMin(l)) level = l;
     var prof = WalsonStore.profile(), visited = (p && p.visited) || {}, poop = 0, photos = 0;
-    var night = 0, winter = 0, long = 0, sniff = 0;                // 11/23 밤 새 소품 조건 — 5분 넘는 산책만 센다(산책 횟수와 같은 결)
+    var night = 0, winter = 0, long = 0, sniff = 0;                // 11/23 밤 새 소품 조건 — WALK_MIN분부터 센다(산책 횟수와 같은 결)
     // 소품 조건의 산책 셈은 하루 2번까지(11/24 가르시아 — 하루에 여러 번 짧게 나가 빨리 모으지 않게, 사람마다 속도를 비슷하게).
     // 등급(산책 입문자~핑크 앰배서더)은 워킹패스와 같게 RewardRules 셈 그대로
     // 11/27 가르시아 "12번 그렇게 해" — 실시간 산책(길 기록·시간만 재기: [시작]과 [끝]을 눌러 잰 것)과 다녀와서 적은 산책을 나눈다.
@@ -478,8 +480,9 @@
     var cfg = rewardCfg();
     var perDay = {}, perDayAfter = {}, itemWalks = 0, DAY_CAP = cfg.live.dayCap, AFTER_CAP = cfg.after.dayCap;
     // 같은 날이면 잰 산책을 먼저 센다 — 다녀왔어요는 시작 시각이 없어 맨 앞에 서서 잰 밤 산책 자리를 뺏었다
-    walks.slice().sort(function (a, b) { return (isLive(b) ? 1 : 0) - (isLive(a) ? 1 : 0) || String((a && a.startedAt) || '').localeCompare(String((b && b.startedAt) || '')); }).forEach(function (w) {
-      if (!w || (Number(w.durationMin) || 0) < 5) return;
+    // 12/22 5분 안 된 산책은 맨 뒤 — 짧은 산책이 하루 자리를 먼저 차지해 밤·긴 산책 소품이 빠지지 않게(예전에 센 것도 그대로)
+    walks.slice().sort(function (a, b) { return (minsOf(b) >= 5 ? 1 : 0) - (minsOf(a) >= 5 ? 1 : 0) || (isLive(b) ? 1 : 0) - (isLive(a) ? 1 : 0) || String((a && a.startedAt) || '').localeCompare(String((b && b.startedAt) || '')); }).forEach(function (w) {
+      if (minsOf(w) < WALK_MIN) return;
       var d = w.date || String(w.startedAt || '').slice(0, 10);
       if (!isLive(w)) { if ((perDayAfter[d] || 0) >= AFTER_CAP) { w.__cnt = 0; return; } }
       perDay[d] = (perDay[d] || 0) + 1;
@@ -492,7 +495,7 @@
       var pp = Number(w.poop); if (sp && !w.poopLeft && (pp === 1 || pp === 2)) poop += pp;   // 못 치운 날(poopLeft)은 안 셈   // "응가 치웠나요" — 1번·2번 이상(2로 셈)
       var mins = Number(w.durationMin) || 0;
       var cnt = w.__cnt; delete w.__cnt;
-      if (mins < 5 || !cnt) return;                               // 하루 3번째부터는 밤·겨울·긴·킁킁 산책에도 안 셈
+      if (mins < WALK_MIN || !cnt) return;                               // 하루 3번째부터는 밤·겨울·긴·킁킁 산책에도 안 셈
       var mo = /^\d{4}-(\d{2})/.exec(w.date || ''), m = mo ? Number(mo[1]) : 0;
       if (m === 12 || m === 1 || m === 2) winter++;               // 겨울(12~2월) 산책 — 다녀왔어요도
       if (!sp) return;                                            // 밤·긴·킁킁은 특별 소품을 받는 산책만(기본: 잰 산책)
@@ -504,9 +507,9 @@
     // 12/09 들른 공원(walk-merit.js가 길 기록 산책 끝에 적은 parks — 공원 안 3분 넘게) — 서로 다른 이름 수
     var parkSeen = {};
     walks.forEach(function (w) { ((w && w.parks) || []).forEach(function (pk) { if (pk && pk.n) parkSeen[pk.n] = 1; }); });
-    // 12/15 걸은 날 이정표 — 5분 넘게 걸은 서로 다른 날(잰 산책·적은 산책 모두, 하루 여러 번이어도 하루)
+    // 12/15 걸은 날 이정표 — 걸은 서로 다른 날(잰 산책·적은 산책 모두, 하루 여러 번이어도 하루)
     var daySeen = {};
-    walks.forEach(function (w) { if (!w || (Number(w.durationMin) || 0) < 5) return; var d = w.date || String(w.startedAt || '').slice(0, 10); if (d) daySeen[d] = 1; });
+    walks.forEach(function (w) { if (minsOf(w) < WALK_MIN) return; var d = w.date || String(w.startedAt || '').slice(0, 10); if (d) daySeen[d] = 1; });
     var park = ((RR && RR.PLACES) || []).filter(function (pl) { return pl.kind === 'park' && visited[pl.id]; }).length;
     var by = (st && st.byLevel) || [0, 0, 0];
     return {
@@ -1205,7 +1208,7 @@
     it.pool = { r: g[1], t: g[2] || '', w: ks.length === 1 && ks[0] === 'walks' ? n.walks : 0 };
     it.need = { gift: 1 };
   });
-  // 걸은 날 이정표(12/15 가르시아 "응 이정표도 넣어줘" — 시안 item-supply-sian.html MILES): 산책한 날(5분 넘게, 잰 산책·적은 산책 모두)이
+  // 걸은 날 이정표(12/15 가르시아 "응 이정표도 넣어줘" — 시안 item-supply-sian.html MILES): 산책한 날(잰 산책·적은 산책 모두)이
   //   N일이 되면 그 묶음 가구가 한꺼번에 생긴다. 모델하우스 큰 가구가 내 방으로 오는 길 — 2달쯤(35일)에 다 옴.
   //   예전 조건(공원·발도장 등)을 이미 채운 사람은 need.or로 그대로. 40·50·60일(쌓이는 소품)은 그림을 받으면 여기 줄을 더한다
   var MILESTONES = [
@@ -1258,7 +1261,9 @@
   function giftTokens() {
     var c = giftCfg(), per = {}, perAfter = {}, out = [];
     if (!c.on) return out;
-    WalsonStore.walks().filter(function (w) { return w && (Number(w.durationMin) || 0) >= 5; }).sort(function (a, b) { return String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
+    // 12/22 이미 상자를 연 산책이 그날 맨 앞 — 적은 산책 상자를 연 뒤 잰 산책이 앞에 서면 그날 상자가 하나 더 나오던 것 막음
+    var used = giftState().used, wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
+    WalsonStore.walks().filter(function (w) { return w && minsOf(w) >= (c.short && (w.date || '') >= c.short ? WALK_MIN : 5); }).sort(function (a, b) { return wasUsed(b) - wasUsed(a) || String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
       var neu = !!c.rule2 && d >= c.rule2;
       if (!isLive(w)) { if (!neu) return; perAfter[d] = (perAfter[d] || 0) + 1; if (perAfter[d] > (c.afterPerDay || 0)) return; }
