@@ -323,7 +323,7 @@
     // 12/16 가르시아 "미리 만들어 둔 개크·개흐를 보상 에셋으로 맛보게 · 나도 저렇게 만들어 보고 싶게" — 명화 패러디 액자 둘(_dev/masterpiece-frames.py, 걸은 날 이정표), 톡 = 감상 카드(azit.html artView)
     { id: 'art_gogh', spr: 'art_gogh', face: 'L', wall: 'L', u: 74, h: 96, name: '명화 「개흐의 자화상」', need: { days: 8 }, stash: true },
     { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true },
-    // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 모두에게, 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
+    // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 처음엔 모두에게 → 12/22 작은 다섯은 선물 상자(GIFT_POOL)·벽난로 14일·텐트 45일·책장 50일(MILESTONES), 시즌 넷만 모두에게. 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
     { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
     { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
     { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', need: { until: XMAS_END }, stash: true },
@@ -1200,6 +1200,8 @@
     ['shelf_ladder', 1], ['basket', 1], ['hanging_plant', 1, 'park'], ['feeder_blue', 1], ['grooming_basket', 1], ['basket_wicker', 1],
     ['house_robot', 1], ['house_blanket', 1, 'night'], ['house_tap', 1, 'park'], ['house_bed_flat', 1, 'night'], ['house_bed_fluffy', 1, 'night'],
     ['donut_cushion', 1, 'night'], ['bubble_interior', 1], ['rug', 1], ['cushion_mint', 1], ['cone_barricade', 1, 'rain'],
+    // 12/22 가르시아 "그렇게 옮기고" — 포근한 밤 작은 소품 다섯(처음부터 다 주던 것 → 상자에서). 이미 받은 사람은 받은 목록(KEPT_KEY)으로 그대로
+    ['cozy_cocoa', 0], ['cozy_lantern', 1, 'night'], ['cozy_basket', 1], ['cozy_blanket', 1], ['cozy_rug', 1],
     ['pet_stairs', 2, 'long'], ['panel_guestbook', 2], ['balloons', 2], ['pole', 2, 'long'], ['house_roof', 2, 'rain']
   ];
   GIFT_POOL.forEach(function (g) {
@@ -1214,10 +1216,10 @@
   var MILESTONES = [
     [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
     [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
-    [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
+    [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']], [15, '주방', ['house_counter', 'house_hood']],
     [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
     [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp', 'parasol_set']],
-    [40, '간식 선반', ['jar_shelf']]
+    [40, '간식 선반', ['jar_shelf']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']]   // 12/22 포근한 밤 큰 소품 셋(벽난로는 14일) — 처음부터 주던 것에서 옮김
   ];
   MILESTONES.forEach(function (m) {
     m[2].forEach(function (id) {
