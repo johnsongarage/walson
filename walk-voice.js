@@ -15,25 +15,49 @@
   // 12/21 가르시아 "강아지 말 몇 개 더" — 갈래마다 말을 늘리고, 계절(추운 달·더운 달)·주말 갈래를 더함. 같은 산책은 늘 같은 말(pick)
   var TRANSLATE = [
     { k: 'lots', when: function (w) { return w.feel === 'lots'; },
-      lines: ['있잖아, 오늘 전봇대마다 동네 소식이 빼곡했어~!', '오늘 냄새 지도를 새로 그렸다구~! 옆 동네 친구가 다녀간 것까지 알아냈어!', '코가 쉴 틈이 없었어~! 오늘 읽을 게 너무 많았다구!'] },
-    { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 오는 날 냄새는 완전히 다른 세상이야~!', '젖은 풀 냄새 맡아 봤어? 최고였어~!', '빗소리 들으면서 걷는 거 은근 좋더라~!'] },
-    { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['뽀득뽀득! 눈 밟는 소리는 매번 처음 듣는 것 같아~!', '눈 위에 내 발자국 봤어? 도장 쾅쾅 찍었어~!', '코끝은 차가운데 이상하게 신나~!'] },
-    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원하게 해결했어~! 몸이 깃털 같아!', '오늘 볼일 완료~! 개운하다, 개운해!', '할 일 다 하고 오니까 세상이 다 내 거 같아~!'] },
-    { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['와아, 오늘 동네 끝까지 가 봤어! 다리가 기분 좋게 묵직해~.', '오늘은 탐험가였어~! 모르는 골목까지 다 가 봤어!'] },
-    { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 괜찮아! 바깥 공기 한 모금이면 충분해~!', '잠깐이라도 바깥은 바깥이야~! 꼬리가 저절로 흔들렸어!'] },
-    { k: 'weekend', soft: 1, when: function (w) { return w.dow === 0 || w.dow === 6; }, lines: ['주말이라 {you}랑 느긋하게 걸어서 좋았어~!', '주말 산책은 발걸음부터 달라~! 천천히 다 둘러봤어!'] },
-    { k: 'cold', soft: 1, when: function (w) { return w.mo === 12 || w.mo <= 2; }, lines: ['귀가 시려도 밖은 밖이야~! 다녀오니까 집이 더 포근해!', '하얀 입김이 폴폴 났어~! 나 용 같았지?'] },
-    { k: 'hot', soft: 1, when: function (w) { return w.mo >= 6 && w.mo <= 8; }, lines: ['더운데도 나갔다구~! 그늘마다 쉬어 가는 거 최고야!', '풀숲이 제일 시원한 자리야~! 오늘 거기 다 알아 뒀어!'] },
-    { k: 'morning', soft: 1, when: function (w) { return w.h != null && w.h >= 5 && w.h < 10; }, lines: ['좋은 아침! 아침 바람에 귀가 펄럭펄럭했어~!', '아침 공기는 차갑고 새거야~! 하루가 반짝반짝 시작됐어!'] },
-    { k: 'evening', soft: 1, when: function (w) { return w.h != null && w.h >= 17 && w.h < 22; }, lines: ['저녁 냄새가 제일 진하다니까~! 퇴근한 친구들 소식 다 들었어!', '노을 진 하늘 봤어~? 나 오늘 그 밑에서 걸었다구!'] },
-    { k: 'night', soft: 1, when: night, lines: ['밤길은 조용해서 좋아~. 동네가 다 우리 거 같았어!', '가로등 밑 내 그림자가 엄청 길었어~! 나 키 큰 개 같았지?'] },
-    { k: 'day', soft: 1, when: function (w) { return w.h != null && w.h >= 10 && w.h < 17; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '햇볕이 등을 따끈따끈 데워 줬어~!'] },
-    { k: 'any', soft: 1, when: function () { return true; }, lines: ['바깥 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '{you}랑 나가면 어디든 재밌어~!'] }   // 시각 모르는 산책(다녀와서 적음)
+      lines: ['있잖아, 오늘 전봇대마다 동네 소식이 빼곡했어~!', '오늘 냄새 지도를 새로 그렸다구~! 옆 동네 친구가 다녀간 것까지 알아냈어!', '코가 쉴 틈이 없었어~! 오늘 읽을 게 너무 많았다구!',
+        '풀잎 하나하나 다 맡아 봤어~! 오늘 일기 쓸 거 많아!', '코로 신문 한 부 다 읽고 왔어~! 재밌는 소식 많더라!', '{you}가 기다려 줘서 끝까지 다 맡았어~! 고마워!', '이 동네 냄새는 이제 내가 박사야~!', '같은 길인데 냄새가 매일 달라~! 신기하지?', '코가 오늘 일 제일 많이 했어~! 칭찬해 줘!', '킁킁, 킁킁! 아직도 코끝에 바깥 냄새가 남아 있어~!', '구석구석 인사 다 하고 왔어~! 속이 시원해!', '모퉁이 돌 때마다 새 냄새가 있었어~! 보물찾기 같았어!'] },
+    { k: 'rain', when: function (w) { return w.wx === 'rain'; }, lines: ['비 오는 날 냄새는 완전히 다른 세상이야~!', '젖은 풀 냄새 맡아 봤어? 최고였어~!', '빗소리 들으면서 걷는 거 은근 좋더라~!',
+        '웅덩이에 내 얼굴 비치는 거 봤어~? 잘생겼더라!', '발은 젖었는데 마음은 뽀송해~!', '비 냄새랑 흙냄새 섞인 거 있지? 나 그거 좋아해~!'] },
+    { k: 'snow', when: function (w) { return w.wx === 'snow'; }, lines: ['뽀득뽀득! 눈 밟는 소리는 매번 처음 듣는 것 같아~!', '눈 위에 내 발자국 봤어? 도장 쾅쾅 찍었어~!', '코끝은 차가운데 이상하게 신나~!',
+        '눈 냄새 맡아 봤어~? 차갑고 깨끗한 냄새야!', '온 동네가 하얘졌어~! 우리가 먼저 밟았다구!', '눈송이가 코에 앉았다 갔어~! 간질간질했어!'] },
+    { k: 'poop', when: function (w) { return w.poop >= 1; }, lines: ['밖에서 시원하게 해결했어~! 몸이 깃털 같아!', '오늘 볼일 완료~! 개운하다, 개운해!', '할 일 다 하고 오니까 세상이 다 내 거 같아~!',
+        '자리 고르느라 빙글빙글 돌았는데 완벽했어~!', '속이 편하니까 발걸음도 사뿐사뿐했어~!', '큰일 하나 끝냈다구~! 이제 간식 생각나!', '오늘 자리 진짜 잘 골랐지~? 나 안목 있어!', '시원하다, 시원해~! 집에 오는 길이 날아갈 것 같았어!'] },
+    { k: 'long', when: function (w) { return w.min >= 40; }, lines: ['와아, 오늘 동네 끝까지 가 봤어! 다리가 기분 좋게 묵직해~.', '오늘은 탐험가였어~! 모르는 골목까지 다 가 봤어!',
+        '이만큼 걸었으니까 오늘은 꿀잠이야~!', '{you}랑 오래 있어서 제일 좋았어~!', '발바닥이 뿌듯해~! 오늘 진짜 많이 봤어!'] },
+    { k: 'short', when: function (w) { return w.min < 10 || w.feel === 'short'; }, lines: ['짧아도 괜찮아! 바깥 공기 한 모금이면 충분해~!', '잠깐이라도 바깥은 바깥이야~! 꼬리가 저절로 흔들렸어!',
+        '딱 한 바퀴, 딱 좋았어~!', '짧고 굵게 다녀왔어~! 나 기분 좋아!', '문 열리는 소리만으로도 벌써 신났었어~!', '금방 다녀와도 {you}랑이면 좋아~!'] },
+    { k: 'weekend', soft: 1, when: function (w) { return w.dow === 0 || w.dow === 6; }, lines: ['주말이라 {you}랑 느긋하게 걸어서 좋았어~!', '주말 산책은 발걸음부터 달라~! 천천히 다 둘러봤어!',
+        '주말엔 동네도 느긋해~! 친구들 냄새도 많더라!', '{you}가 안 바쁜 날이 제일 좋아~!'] },
+    { k: 'cold', soft: 1, when: function (w) { return w.mo === 12 || w.mo <= 2; }, lines: ['귀가 시려도 밖은 밖이야~! 다녀오니까 집이 더 포근해!', '하얀 입김이 폴폴 났어~! 나 용 같았지?',
+        '찬 바람 쐬고 와서 이불 속이 더 좋아졌어~!', '겨울 공기는 코가 뻥 뚫려~!', '나 털옷 입고 태어나서 다행이야~!'] },
+    { k: 'hot', soft: 1, when: function (w) { return w.mo >= 6 && w.mo <= 8; }, lines: ['더운데도 나갔다구~! 그늘마다 쉬어 가는 거 최고야!', '풀숲이 제일 시원한 자리야~! 오늘 거기 다 알아 뒀어!',
+        '다녀와서 마시는 물이 제일 시원해~!', '매미 소리 들었어~? 엄청 크더라!'] },
+    { k: 'morning', soft: 1, when: function (w) { return w.h != null && w.h >= 5 && w.h < 10; }, lines: ['좋은 아침! 아침 바람에 귀가 펄럭펄럭했어~!', '아침 공기는 차갑고 새거야~! 하루가 반짝반짝 시작됐어!',
+        '아침 이슬 냄새 맡아 봤어~? 상쾌해!', '오늘 하루 일등으로 시작했어~!'] },
+    { k: 'evening', soft: 1, when: function (w) { return w.h != null && w.h >= 17 && w.h < 22; }, lines: ['저녁 냄새가 제일 진하다니까~! 퇴근한 친구들 소식 다 들었어!', '노을 진 하늘 봤어~? 나 오늘 그 밑에서 걸었다구!',
+        '하루 끝에 {you}랑 걷는 게 제일 좋아~!', '저녁밥 냄새가 골목마다 달라~! 다 맡았어!'] },
+    { k: 'night', soft: 1, when: night, lines: ['밤길은 조용해서 좋아~. 동네가 다 우리 거 같았어!', '가로등 밑 내 그림자가 엄청 길었어~! 나 키 큰 개 같았지?',
+        '달이 우리 따라오는 거 봤어~?', '조용하니까 {you} 발소리가 잘 들렸어~!'] },
+    { k: 'day', soft: 1, when: function (w) { return w.h != null && w.h >= 10 && w.h < 17; }, lines: ['햇빛 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '햇볕이 등을 따끈따끈 데워 줬어~!',
+        '해가 높으니까 동네가 다 환했어~!', '햇볕 자리마다 잠깐씩 서 있었어~! 따뜻했어!'] },
+    { k: 'any', soft: 1, when: function () { return true; }, lines: ['바깥 냄새 잔뜩 묻혀 왔어~! 킁킁 맡아 볼래?', '{you}랑 나가면 어디든 재밌어~!',
+        '문밖은 언제 나가도 새로워~!', '다녀오니까 집이 더 좋아~!'] }   // 시각 모르는 산책(다녀와서 적음)
   ];
+  // 12/22 가르시아 "강아지 말도 늘리기" — 자세히 적기에서 고른 있었던 일(did)에도 우리 개가 대답
+  var DIDS = {
+    new: ['처음 가 본 길이었어~! 냄새가 전부 새거였다구!', '새 길은 모퉁이마다 두근두근해~!', '그 길 또 가 보고 싶어~! 아직 못 맡은 게 있어!', '오늘 내 지도가 조금 더 커졌어~!'],
+    friend: ['오늘 만난 친구, 냄새 좋더라~!', '친구랑 인사했어~! 꼬리로 말했어!', '아까 그 친구 또 만나고 싶어~!', '코 인사 한 번이면 벌써 친구야~!'],
+    run: ['바람보다 빨랐지~? 나 봤지?', '귀가 뒤로 쫙 날렸어~! 신났어!', '심장이 콩콩콩! 달리는 거 최고야~!', '{you}도 꽤 빠르던데~? 놀랐어!'],
+    slow: ['천천히 걸으니까 다 보였어~!', '내 걸음에 맞춰 줘서 고마워~!', '느릿느릿, 그게 내 속도야~! 좋았어!', '서두르지 않으니까 냄새도 더 진했어~!'],
+    rest: ['잠깐 앉아서 바람 쐰 거 좋았어~!', '쉬는 동안 구경도 많이 했어~!', '{you} 옆에 앉아 있으니까 편했어~!', '쉬엄쉬엄 가니까 다리가 편했어~!']
+  };
   // 12/22 걷지 않은 외출(안고 · 개모차 — did carry|stroller) — 걸었다는 말 대신 늘 여기서
   var OUTS = {
-    carry: ['{you} 품에서 보는 동네가 제일 좋아~!', '안겨서 맡는 바람 냄새도 최고야~!', '{you} 심장 소리 들으면서 바람 쐤어~. 포근했어!'],
-    stroller: ['개모차 타고 동네 한 바퀴~! 바람이 솔솔 불었어!', '앉아서 구경하는 것도 산책이야~! 다 봤어!', '{you}랑 개모차 산책~! 바람에 귀가 살랑살랑했어!']
+    carry: ['{you} 품에서 보는 동네가 제일 좋아~!', '안겨서 맡는 바람 냄새도 최고야~!', '{you} 심장 소리 들으면서 바람 쐤어~. 포근했어!',
+        '걷지 않아도 바깥은 다 느껴졌어~!', '{you} 팔이 내 전망대였어~! 다 보였어!', '안긴 채로 코만 킁킁했어~! 그것도 좋더라!'],
+    stroller: ['개모차 타고 동네 한 바퀴~! 바람이 솔솔 불었어!', '앉아서 구경하는 것도 산책이야~! 다 봤어!', '{you}랑 개모차 산책~! 바람에 귀가 살랑살랑했어!',
+        '내 자리에서 동네 구경 다 했어~!', '바퀴가 도르르, 나는 킁킁~! 편하고 좋았어!', '지나가는 친구들한테 앉아서 인사했어~!']
   };
   // 다 건너뛴 날(산책 끝 한 문장이 이미 다 말함) — 알아봐 주기(ACK)도 없으면 여기서
   var TOGETHER = ['오늘도 같이 걸어서 좋았어~!', '{you}랑 걸으면 시간이 금방 가~!', '{you} 옆에서 걷는 게 제일 좋아~!'];
@@ -80,29 +104,36 @@
     var mo = dd && !isNaN(dd.getTime()) ? dd.getMonth() + 1 : 0, dow = dd && !isNaN(dd.getTime()) ? dd.getDay() : -1;
     var feel = walk.feel === 'short' ? 'short' : walk.feel === 'enough' ? (sn >= 4 ? 'lots' : 'ok') : '';
     var poop = walk.poop == null || walk.poop === '' ? -1 : Number(walk.poop), did = Array.isArray(walk.did) ? walk.did : [];
-    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, out: did.indexOf('carry') >= 0 ? 'carry' : did.indexOf('stroller') >= 0 ? 'stroller' : '', wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0, mo: mo, dow: dow };
+    return { min: min, h: h, feel: feel, poop: isNaN(poop) ? -1 : poop, did: did, dn: dd && !isNaN(dd.getTime()) ? Math.round(dd.getTime() / 864e5) : 0, out: did.indexOf('carry') >= 0 ? 'carry' : did.indexOf('stroller') >= 0 ? 'stroller' : '', wx: walk.weather || '', salt: t ? t.getDate() * 13 + t.getMinutes() : 0, mo: mo, dow: dow };
   }
   function mix(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return n >>> 0; }   // 12/21 고르는 수를 고루 섞음(비슷한 산책끼리 한 말로 쏠리지 않게)
   function pick(list, w, i) { return list[mix(((w.h || 0) * 31 + w.min * 7 + w.salt) * 97 + i) % list.length]; }
+  // 12/22 같은 갈래 안에서는 날마다 다음 말로 — 매일 같은 걸 골라도 가짓수만큼은 되풀이되지 않게(오후 산책은 반 바퀴 뒤 말)
+  function turn(list, w, i) { return list[(w.dn + i * 5 + (w.h != null && w.h >= 14 ? Math.floor(list.length / 2) : 0)) % list.length]; }
   // skip — 건너뛸 말 갈래(12/21 산책 끝: 그날 한 문장이 이미 한 이야기는 우리 개가 또 하지 않게). 다 건너뛰면 마지막 한 줄
   function linesOf(walk, role, skip) {
     var w = factsOf(walk), t = null, a = null, i;
     var set = settings();
     if (set.mixC) set.c = pick(['멍', '왈', '월'], w, 23);   // 12/21 가르시아 "멍과 왈 월 이렇게 섞어 주자" — 산책마다 말버릇 하나(한 산책 안에선 같게)
     var tk = '';
-    // 12/21 앞 갈래(냄새·비·눈·응가·긴·짧은)는 먼저 맞는 것, 뒤 갈래(주말·계절·시간대)는 맞는 것 가운데 산책마다 하나(겨울 내내 같은 말만 나오지 않게)
+    // 12/21 앞 갈래(냄새·비·눈·응가·긴·짧은·있었던 일)는 맞는 것 가운데 하나, 뒤 갈래(주말·계절·시간대)는 맞는 것 가운데 산책마다 하나(겨울 내내 같은 말만 나오지 않게)
     var soft = [];
-    if (w.out) { t = fill(pick(OUTS[w.out], w, 41), set); tk = 'out'; }
-    else for (i = 0; i < TRANSLATE.length; i++) {
+    if (w.out) { t = fill(turn(OUTS[w.out], w, 41), set); tk = 'out'; }
+    else {
+    var hard = [];   // 고른 것·날씨처럼 오늘 일어난 일 — 여럿이면 산책마다 하나에 대답(12/22, 전엔 늘 맨 앞 것만)
+    for (i = 0; i < TRANSLATE.length; i++) {
       var r = TRANSLATE[i]; if ((skip && skip.indexOf(r.k) >= 0) || !r.when(w)) continue;
       if (r.soft) { if (r.k !== 'any' || !soft.length) soft.push(i); continue; }
-      t = fill(pick(r.lines, w, i), set); tk = r.k; break;
+      hard.push([r.k, r.lines, i]);
     }
-    if (!t && soft.length) { var si = soft[mix(w.salt * 7919 + w.min * 131 + (w.h || 0) * 17 + 5) % soft.length]; t = fill(pick(TRANSLATE[si].lines, w, si), set); tk = TRANSLATE[si].k; }
+    w.did.forEach(function (k, j) { if (DIDS[k] && !(skip && skip.indexOf(k) >= 0)) hard.push([k, DIDS[k], 50 + j]); });
+    if (hard.length) { var hi = hard[mix(w.dn * 7919 + w.min * 131 + (w.h || 0) * 17) % hard.length]; t = fill(turn(hi[1], w, hi[2]), set); tk = hi[0]; }
+    }
+    if (!t && soft.length) { var si = soft[mix(w.salt * 7919 + w.min * 131 + (w.h || 0) * 17 + 5) % soft.length]; t = fill(turn(TRANSLATE[si].lines, w, si), set); tk = TRANSLATE[si].k; }
     for (i = 0; i < ACK.length; i++) if (!(w.out && ACK[i].k === 'hour') && ACK[i].when(w)) { a = (role && ACK[i][role]) || fill(pick(ACK[i].lines, w, i + 9), set); break; }
     if (!t && skip && !a) t = fill(pick(TOGETHER, w, 3), set);   // 알아봐 주기가 있으면 그 말(say 없음 → ack)
     // 12/14 가르시아 "산책 끝 한마디 창" — 첫 말이 응가 말이면 응가 자세, 실컷 킁킁이면 놀자 자세(몸 자세 판 — 없는 그림이면 예전 얼굴)
-    var face = tk === 'poop' ? 'poop' : tk === 'lots' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';
+    var face = tk === 'poop' ? 'poop' : tk === 'lots' || tk === 'run' || tk === 'friend' ? 'play' : a ? 'proud' : (w.feel === 'lots' || w.poop >= 1) ? 'happy' : (w.min >= 40 || night(w)) ? 'tired' : 'sit';
     return { say: t, ack: a, face: face };
   }
 
