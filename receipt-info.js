@@ -65,9 +65,9 @@
   function infoFor(walks, R) {
     var info = [];
     var places = (R && R.PLACES) ? R.PLACES.filter(function (p) { return !p.pending; }) : [];
-    var minM = (R && R.STEADY_MIN_MINUTES) || 5;
+    var minM = (R && R.STEADY_MIN_MINUTES) || 1;
     var steps = (R && R.STEADY_STEPS) || [3, 5, 7];
-    // 꾸준함 도장: 주(월~일)마다 5분 넘게 산책한 날 — reward-rules.js steady()와 같은 기준
+    // 꾸준함 도장: 주(월~일)마다 산책한 날 — reward-rules.js steady()와 같은 기준
     var weekDays = {}, firstOfDay = {};
     walks.forEach(function (w, i) {
       if (!(w.durationMin >= minM)) return;

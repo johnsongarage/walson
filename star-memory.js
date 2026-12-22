@@ -42,7 +42,7 @@
     return { w: w, date: w.date, min: min, start: start, tod: start == null ? null : todName(start / 60 | 0),
       km: km || null, after: w.logged === 'after' };
   }
-  function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= 5; }
+  function countable(w) { return w && typeof w.date === 'string' && (Number(w.durationMin) || 0) >= 1; }   // walk-stars.js MIN과 같게(12/22)
 
   // ── 휴대폰 안에서 계산되는 것(밖으로 보내는 것 없음) ──
   function sunsetMin(date) {   // NOAA 근사식, 한국 시각(분)
