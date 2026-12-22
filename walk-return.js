@@ -9,15 +9,17 @@
 (function () {
   'use strict';
   var AWAY_MS = 60 * 60 * 1000, LONG_MS = 3 * 60 * 60 * 1000;
+  var AWAY_SHOW = 5;   // 이보다 짧으면(켜자마자 닫음) 닫은 때를 앞세우지 않음 — 앱을 끄고 걸은 사람
   var CHOICES = [10, 20, 30, 45, 60, 90, 120];
   var CSS = '.wr-back{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}' +
     '.wr-card{width:100%;max-width:420px;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:Pretendard,system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom)}' +
     '.wr-card h2{margin:0 0 6px;font-size:20px;font-weight:900}' +
     '.wr-card .wr-lead{margin:0 0 16px;font-size:16px;color:var(--ink-soft,#555);line-height:1.5}' +
     '.wr-card .wr-btn{display:block;width:100%;margin:0 0 8px;padding:14px;border-radius:14px;font:800 16px Pretendard,system-ui,sans-serif;cursor:pointer;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit}' +
-    '.wr-card .wr-main{border:0;background:var(--accent,#f2b431);color:var(--accent-ink,#2a2116)}' +
+    '.wr-card .wr-main{border:0;background:var(--accent,#3a2a1c);color:#fff}' +
     '.wr-card .wr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}' +
     '.wr-card .wr-chips button{flex:1 0 28%;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 16px Pretendard,system-ui,sans-serif;cursor:pointer}' +
+    '.wr-card .wr-note{margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--ink-soft,#666);word-break:keep-all}' +
     '.wr-card .wr-drop{display:block;margin:8px auto 0;border:0;background:none;color:var(--ink-soft,#666);font:600 14px Pretendard,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px}';
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -46,11 +48,12 @@
     card.appendChild(el('p', 'wr-lead', d.getHours() + '시 ' + pad2(d.getMinutes()) + '분 출발 · ' + hm(total) + ' 지났어요'));
     function done(fn, arg) { close(); if (fn) fn(arg); }
     var chips = el('div', 'wr-chips');
+    var byAway = long && awayMin >= AWAY_SHOW && awayMin < total;
     function fillChips() {
       chips.innerHTML = '';
       var list = CHOICES.filter(function (c) { return c < total; });
-      // 앱을 닫은 때까지(그 뒤로 정말 안 걸었으면) — 1분 넘을 때만, 고르는 칸과 겹치지 않으면
-      if (awayMin >= 1 && awayMin < total && list.indexOf(awayMin) < 0) list.push(awayMin);
+      // 앱을 닫은 때까지(그 뒤로 정말 안 걸었으면) — 5분은 넘을 때만, 고르는 칸과 겹치지 않으면
+      if (!byAway && awayMin >= AWAY_SHOW && awayMin < total && list.indexOf(awayMin) < 0) list.push(awayMin);
       list.sort(function (a, b) { return a - b; }).forEach(function (c) {
         var b = el('button', null, hm(c)); b.type = 'button';
         if (c === awayMin) b.title = '앱을 닫은 때까지';
@@ -67,8 +70,15 @@
       earlier.addEventListener('click', function () { earlier.replaceWith(chips); fillChips(); });
       card.appendChild(keep); card.appendChild(end); card.appendChild(earlier);
     } else {
+      // 12/22 가르시아 "그렇다고 답했어 — 이 흐름이 맞나": 앱을 닫은 때까지를 맨 위 큰 단추로, '정말 ○시간'은 작은 글씨로(무심코 누르지 않게)
+      if (byAway) {
+        var shut = el('button', 'wr-btn wr-main', '앱을 닫은 때까지 · ' + hm(awayMin)); shut.type = 'button';
+        shut.addEventListener('click', function () { done(o.onEnd, awayMin); });
+        card.appendChild(shut);
+      }
       fillChips(); card.appendChild(chips);
-      var all = el('button', 'wr-btn', '정말 ' + hm(total) + ' 걸었어요'); all.type = 'button';
+      card.appendChild(el('p', 'wr-note', '잘 모르겠으면 비슷한 걸 골라 주세요. 나중에 산책 기록에서 줄일 수 있어요.'));
+      var all = el('button', 'wr-drop', '정말 ' + hm(total) + ' 걸었어요'); all.type = 'button';
       all.addEventListener('click', function () { done(o.onEnd, total); });
       card.appendChild(all);
     }

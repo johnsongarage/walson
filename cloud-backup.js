@@ -149,7 +149,7 @@
     });
   }
   // 산책을 가리는 칸(backup.js ARRAY_MERGE petwalk_walks와 같은 칸 — 사진 열쇠는 빼고: 서버 기록엔 사진 열쇠가 없어서)
-  var WALK_ID = ['date', 'durationMin', 'distanceKm', 'loggedAt', 'endedAt'];
+  var WALK_ID = ['date', 'durationMin', 'origMin', 'distanceKm', 'loggedAt', 'endedAt'];
   function locPlain() {
     var walks = rd('petwalk_walks') || [], out = { v: 1, walks: [], pins: rd('petwalk_pins') || [], visits: rd('petwalk_visits') || [] };
     walks.forEach(function (w) {

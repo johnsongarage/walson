@@ -50,6 +50,8 @@
     '.we input::placeholder{color:rgba(230,224,255,.45)}' +
     '.we input[type=number]{width:110px}' +
     '.we-more{display:block;margin:16px 0 0;padding:8px 0;border:0;background:none;color:rgba(255,211,138,.95);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
+    '.we #we-min+.lockq{margin-top:8px}' +
+    '.we .lockq.bad{color:#ffc9a3;font-weight:700}' +
     '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
     '.we-ph label.on{font-size:13px;font-weight:700;pointer-events:none}' +
     '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer;' +
@@ -117,6 +119,7 @@
     $('we-x').addEventListener('click', function () { close(false); });
     box.addEventListener('click', function (e) {
       if (e.target === box) { close(false); return; }
+      if (e.target.closest('#we-fixmin') && ed) { keepInputs(); ed.minOpen = true; paint(); var mi = $('we-min'); if (mi) { mi.scrollIntoView({ block: 'center' }); mi.focus(); } return; }
       if (e.target.closest('#we-more') && ed) {
         keepInputs(); ed.more = true;
         try { localStorage.setItem(MORE_KEY, '1'); } catch (er) { /* 이번만 펼침 */ }
@@ -160,6 +163,15 @@
     });
   }
   function keepInputs() { if ($('we-line')) ed.line = $('we-line').value; if ($('we-min')) ed.min = $('we-min').value; }
+  // 12/22 가르시아 "5시간 걸었냐고 물어봐서 그렇다고 답했어 — 다시 수정할 수 있나" — 켜고 걸은 산책도 시간을 줄일 수 있게(처음 잰 분까지만, 거리는 그대로).
+  //   처음 분은 w.origMin에 남겨 선물·백업이 같은 산책으로 알아봄
+  var LONG_MIN = 180;   // 이보다 길면 산책 끝 판에서도 맨 위에 바로 펼침
+  function minCap(w) { return w.logged === 'after' ? 600 : Math.max(1, Math.round(Number(w.origMin) || Number(w.durationMin) || 1)); }
+  function minBox(w) {
+    var after = w.logged === 'after', cap = minCap(w);
+    return '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="' + cap + '" inputmode="numeric" aria-label="걸은 시간(분)" value="' + esc(ed.min) + '"> 분' +
+      (after ? '' : '<p class="lockq">잰 시간은 ' + cap + '분이에요. 실제로 더 짧았으면 줄여 주세요(늘릴 수는 없어요).</p>') + '</div>';
+  }
   function paint() {
     var a = ed.a, w = ed.w, after = w.logged === 'after', P = window.WalkPhotos;
     var dl = dogList();
@@ -204,12 +216,12 @@
     // 12/22 가르시아 "사진 맨 위로 올려 줘" — 맨 아래라 작은 폰에선 [저장하기]에 가려 안 보였음
     $('we-body').innerHTML =
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
-      who +
+      (opts.write && !after && minCap(w) > LONG_MIN ? minBox(w) : '') + who +
       '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
-      (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>'
-        : opts.write ? '' : '<div class="we-q"><b>걸은 시간</b><p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p></div>') +
+      (after || !opts.write || (ed.minOpen && minCap(w) <= LONG_MIN) ? minBox(w) : '') +
       (more ? '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
-        : '<button type="button" class="we-more" id="we-more">한 줄 적기</button>');
+        : '<button type="button" class="we-more" id="we-more">한 줄 적기</button>') +
+      (opts.write && !after && !ed.minOpen && minCap(w) > 1 && minCap(w) <= LONG_MIN ? '<button type="button" class="we-more" id="we-fixmin">걸은 시간 줄이기 · ' + (Number(ed.min) || w.durationMin) + '분</button>' : '');
     photos(); afterPaint(w);
   }
   function afterPaint(w) {
@@ -292,7 +304,15 @@
       if (a.dogs.length) t.dogs = a.dogs.slice(); else delete t.dogs;   // 아무도 안 고르면 예전처럼 대표 강아지
       if (opts.write && a.dogs.length) try { localStorage.setItem(LAST_WITH, JSON.stringify(a.dogs)); } catch (e) { /* 다음에 다시 고름 */ }
     }
-    if (t.logged === 'after') { var mn = Math.round(Number(ed.min)); if (mn >= 1 && mn <= 600) t.durationMin = mn; }
+    var mn = Math.round(Number(ed.min)), cap = minCap(t), was = Math.round(Number(t.durationMin) || 0);
+    if (mn !== was) {
+      if (mn >= 1 && mn <= cap) { if (!t.origMin) t.origMin = was; t.durationMin = mn; }
+      else if (quiet !== true) {
+        var why = mn > cap ? '걸은 시간은 ' + cap + '분까지만 적을 수 있어요.' : '걸은 시간을 1분 이상으로 적어 주세요.', mi = $('we-min'), nt = mi && mi.parentNode.querySelector('.lockq');
+        if (nt) { nt.textContent = why; nt.classList.add('bad'); } else toast(why);   // 칸 바로 밑에 — 알림은 판에 가려질 수 있음
+        if (mi) { mi.scrollIntoView({ block: 'center' }); mi.focus(); } return false;
+      }
+    }
     if (window.WalkPhotos) WalkPhotos.setKeys(t, ed.keys);
     if (!opts.write) t.edited = Date.now();   // 산책 끝에 처음 적는 건 고친 게 아님
     if (window.WalsonMemory && WalsonMemory.setLine) WalsonMemory.setLine(t, ed.line);

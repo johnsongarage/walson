@@ -1254,7 +1254,7 @@
     return g;
   }
   function giftSave(g) { try { if (WalsonStore.setJSON) WalsonStore.setJSON(GIFT_KEY, g); else localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch (e) { /* 못 저장하면 다음에 다시 */ } }
-  function walkKey(w) { return String(w.startedAt || '') + '|' + (w.date || '') + '|' + (w.durationMin || 0); }
+  function walkKey(w) { return String(w.startedAt || '') + '|' + (w.date || '') + '|' + (w.origMin || w.durationMin || 0); }   // origMin: 시간을 고친 산책의 처음 분(walk-edit.js) — 고쳐도 같은 산책, 선물 한 번만
   function daysAgo(d) { var t = Date.parse(d + 'T12:00:00'); return isNaN(t) ? 999 : Math.round((Date.now() - t) / 864e5); }
   // 선물을 받을 수 있는 산책 — [{ key, w, box: 'item'|'bonus' }]
   //   from부터 잰 산책 하루 perDay상자. rule2 날부터: 적은 산책도 하루 afterPerDay상자(합쳐 perDay까지) · 그날 첫 상자만 소품, 나머지는 덤 카드

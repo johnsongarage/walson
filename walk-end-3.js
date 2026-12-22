@@ -199,9 +199,9 @@
     function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600); }
 
     // ① 머리 · 칩
-    $('h2', root).textContent = (afterLog ? '다녀온 산책 적었어요' : '다녀왔어요') + ' · ' + (walk0.durationMin || 0) + '분';
+    function headMin(w) { $('h2', root).textContent = (afterLog ? '다녀온 산책 적었어요' : '다녀왔어요') + ' · ' + (w.durationMin || 0) + '분'; $('.e3-ok span', root).textContent = $('h2', root).textContent; }   // 자세히 적기에서 시간을 줄이면 다시
+    headMin(walk0);
     $('.e3-meta', root).textContent = (o.rest || '').replace(/^ · /, '');
-    $('.e3-ok span', root).textContent = $('h2', root).textContent;
     if (!o.rest) $('.e3-meta', root).hidden = true;
     var gotBox = $('.e3-got', root);
     (o.chips || []).slice(0, 3).forEach(function (t) { var sp = el('span'); sp.textContent = t; gotBox.appendChild(sp); });
@@ -293,8 +293,8 @@
     }
     function detail(then) {   // 예전 기록 판 그대로(사진·하늘·있었던 일·한 줄·별로 올리기)
       if (!window.WalsonWalkEdit) { toast('기록 판을 불러오지 못했어요.'); return; }
-      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (walk0.durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [], noGift: true },
-        onDone: function (kind) { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); if (then) then(kind, w); },
+      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (fresh().durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [], noGift: true },
+        onDone: function (kind) { var w = fresh(); headMin(w); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); if (then) then(kind, w); },
         onClose: function () { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); } });
       var we = document.querySelector('.we'); if (we) we.style.zIndex = 3050;
     }
