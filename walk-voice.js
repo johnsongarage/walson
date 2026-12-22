@@ -90,7 +90,7 @@
     try { localStorage.setItem(SET_KEY, JSON.stringify({ c: o.c, you: o.you })); } catch (e) { /* 이번만 */ }
   }
   function hasBatchim(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
-  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}랑/g, set.you + (hasBatchim(set.you) ? '이랑' : '랑')).replace(/\{you\}/g, set.you); }   // 주인이랑 · 너랑
+  function fill(s, set) { return s.replace(/~/g, set.c ? ', ' + set.c : '').replace(/\{you\}랑/g, set.you + (hasBatchim(set.you) ? '이랑' : '랑')).replace(/\{you\}가/g, set.you + (hasBatchim(set.you) ? '이' : '가')).replace(/\{you\}/g, set.you); }   // 주인이랑 · 너랑
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
