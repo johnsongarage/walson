@@ -86,7 +86,7 @@
     // 옮기기 주소를 만들 때 발도장을 장소 점으로 바꾸려면 장소 목록(reward-rules.js)도 있어야 한다
     return need('spots-data.js', function () { return !!window.PETWALK_SPOTS || !!window.RewardRules; })
       .then(function () { return need('reward-rules.js?v=32', function () { return !!window.RewardRules; }); })
-      .then(function () { return need('backup.js?v=23', function () { return !!window.WalsonBackup; }); });
+      .then(function () { return need('backup.js?v=25', function () { return !!window.WalsonBackup; }); });
   }
 
   // ── 권하는 창 ──

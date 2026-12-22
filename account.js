@@ -426,19 +426,72 @@
   }
 
   // ── 맡기기·꺼내기 ──
-  function save() {
+  // ── 두 곳에서 번갈아 쓰기(12/22 가르시아 "두 곳 저장 고치기") ──
+  // 카톡 창과 사파리·폰 두 대처럼 저장 공간이 다른 곳에서 같은 계정을 쓰면, 예전엔 나중에 저장한 쪽이 서버 기록을 통째로 덮었다.
+  // 이제 올리기 전에 서버가 그새 바뀌었는지(저장 시각) 먼저 보고, 바뀌었으면 받아서 합친 다음 올린다.
+  // BASE = 마지막으로 서버와 맞춘 때의 { uid, at, k: { 칸: 요약 } } — 그때와 견줘 어느 쪽이 바꾼 칸인지 가린다:
+  //   서버만 바꾼 칸 → 서버 값 · 여기만 바꾼 칸 → 여기 값 · 둘 다 → backup.js 합치기. 산책·보상은 늘 양쪽을 합치고, 지운 산책은 walson_walk_gone으로 뺀다
+  var BASE = 'walson_account_base', ALWAYS = ['petwalk_walks', 'walson_walk_gone', 'petwalk_azit_kept_v1', 'petwalk_gift_v1', 'walson_cafe_rush', 'walson_cafe_regular', 'walson_star_memory', 'petwalk_dex'];
+  function norm(v) {   // 목록 순서·칸 순서가 달라도 같은 내용이면 같게
+    if (Array.isArray(v)) return v.map(norm).map(function (x) { return JSON.stringify(x); }).sort();
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).sort().forEach(function (k) { if (k !== 'photoKey' && k !== 'photoKeys') o[k] = norm(v[k]); }); return o; }
+    return v;
+  }
+  function hashOf(t) { var s; try { s = JSON.stringify(norm(JSON.parse(t))); } catch (e) { s = String(t); } var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  function hashes(data) { var o = {}; Object.keys(data || {}).forEach(function (k) { o[k] = hashOf(data[k]); }); return o; }
+  function sameHashes(a, b) { var ks = Object.keys(a); return ks.length === Object.keys(b).length && ks.every(function (k) { return a[k] === b[k]; }); }
+  function setBase(uid, at, data) { write(BASE, { uid: uid, at: at || '', k: hashes(data) }); }
+  function getBase(uid) { var b = read(BASE); return b && b.uid === uid && b.k ? b : null; }
+  function script(src, ok) {
+    return ok() ? Promise.resolve() : new Promise(function (res, rej) {
+      var e = document.createElement('script'); e.src = src; e.onload = function () { if (ok()) res(); else rej(new Error('불러오지 못했어요.')); }; e.onerror = function () { rej(new Error('인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(e);
+    });
+  }
+  // 서버가 그새 바뀌었으면 받아서 합친다 → 이 휴대폰 기록이 달라졌으면 true. may — 합쳐도 되는 때인지(저절로 맞출 때만), 안 되면 멈춘다
+  function pull(may) {
+    var s0 = read(KEY), C = window.WalsonCloud, b = getBase(s0.uid);
+    return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
+      var row = x.j && x.j[0];
+      if (!row || (b && (row.at || '') === b.at)) return false;
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=25', function () { return !!window.WalsonBackup; }); })
+        .then(fetchMine).then(function (r) {
+          if (!r) return false;
+          if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
+          var here = C.payload(); if (!here) throw new Error('잠시 뒤 다시 해 주세요.');
+          var was = hashes(here), srv = hashes(r.obj.data), raw = Object.assign({}, r.obj.data), take = {};
+          if (b) Object.keys(raw).forEach(function (k) {
+            if (ALWAYS.indexOf(k) >= 0 || was[k] == null) return;
+            if (srv[k] === b.k[k]) delete raw[k];              // 서버는 그대로 — 여기 값
+            else if (was[k] === b.k[k]) take[k] = 1;           // 서버만 바뀜 — 서버 값
+          });
+          if (raw.petwalk_azit && !take.petwalk_azit) delete take.walson_kit_room;   // 방을 합칠 땐 창·문도 고른 방 것
+          if (may) window.__walsonNoSave = true;               // 열려 있는 아지트가 옛 방을 다시 쓰지 않게 — 곧 화면을 다시 엶
+          return window.WalsonBackup.importAll(Object.assign({}, r.obj, { data: raw }), true, { sync: true, take: take }).then(function () {
+            // 지도 기록: 서버에 있던 것을 이어 간다. 여기서 끈 것(전엔 맞춰 뒀는데 지금 꺼짐)이면 받지 않음
+            var off = b && b.loc && C.locOn && !C.locOn() && !(C.locPending && C.locPending());
+            return r.loc && C.locReceive && !off ? C.locReceive(r.loc) : false;
+          }).then(function () {
+            setBase(s0.uid, r.at, r.obj.data);
+            var ch = !sameHashes(was, hashes(C.payload())); if (ch) moved = true; return ch;
+          });
+        });
+    });
+  }
+
+  function save(may) {
+    may = typeof may === 'function' ? may : null;
     var C = window.WalsonCloud, s0 = read(KEY);
     if (!s0 || !s0.uid) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이라 올리지 않았어요. 샘플을 끄고 다시 해 주세요.'));
     var data = C && C.payload ? C.payload() : null;
     if (!data) return Promise.reject(new Error('잠시 뒤 다시 해 주세요.'));
-    var sum = '', at = new Date().toISOString(), phr = null, pcr = {};
+    var sum = '', at = '', phr = null, pcr = {}, pulled = false, hasLoc = false;
     // 사진(켠 사람만): 세션을 먼저 받아 저장소에 맞춘다 — 사진이 실패해도 기록은 올림(다음에 다시)
-    var photoJob = photoOn() ? session().then(photoSync).then(function (r) { phr = r; }, function () { phr = { fail: true }; }) : Promise.resolve();
-    return photoJob.then(picJob).then(function (r) {
+    return pull(may).then(function (p) { pulled = p; return photoOn() ? session().then(photoSync).then(function (r) { phr = r; }, function () { phr = { fail: true }; }) : null; }).then(picJob).then(function (r) {
       pcr = r; data = C.payload(); sum = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll();   // 그림을 되찾은 뒤의 내용으로
       return C.locPack ? C.locPack() : null;
     }).then(function (loc) {
+      at = new Date().toISOString(); hasLoc = !!loc;
       var row = { app: 'walson', kind: 'account', v: 1, at: at, data: data };
       if (loc) row.loc = loc;   // 잠긴 지도 기록(없으면 칸째 빠져 서버에서도 빠진다)
       if (phr && phr.ph) row.ph = phr.ph;
@@ -451,8 +504,9 @@
       if (phr && phr.ph) s.ph = phr.ph; else if (!photoOn()) delete s.ph;
       if (pcr.pics) s.pics = pcr.pics; else delete s.pics;
       write(KEY, s);
+      setBase(s0.uid, at, data); if (hasLoc) { var nb = read(BASE); nb.loc = 1; write(BASE, nb); }
       if (pcr.drop && pcr.drop.length) dropRemote(s, s.uid, pcr.drop).catch(function () { /* 다음 저장 때 다시 */ });
-      return { at: at, walks: walksIn(data), pics: pcr.back || 0, picFail: !!pcr.fail, picWhy: pcr.why || '' };
+      return { at: at, walks: walksIn(data), pics: pcr.back || 0, picFail: !!pcr.fail, picWhy: pcr.why || '', pulled: pulled };
     });
   }
   // 서버에 맡긴 내 기록 → { obj(backup.js importAll이 받는 모양), at, walks, name } 또는 null
@@ -476,7 +530,7 @@
   // 로그아웃 — 이 휴대폰에서만(기록은 그대로, 서버에 맡긴 것도 그대로)
   function logout() {
     var s = read(KEY);
-    write(KEY, null);
+    write(KEY, null); write(BASE, null);
     if (!s || !s.at || !conf()) return Promise.resolve();
     return fetch(base() + '/auth/v1/logout?scope=local', { method: 'POST', headers: headers(s.at) }).then(function () {}, function () {});
   }
@@ -484,17 +538,25 @@
   function remove() {
     // 사진 폴더를 먼저 비운다(Supabase는 SQL로 저장소 파일을 못 지움) — 켠 적이 없어도 한 번 살핌(목록이 비면 그냥 지나감)
     var wipe = photoSwitch() ? photoWipe().catch(function (e) { if (e && e.status === 400) return; throw e; }) : Promise.resolve();
-    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
+    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(BASE, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
   }
-  // 화면을 열 때: 로그인해 있고 내용이 바뀌었으면 조용히 올린다(10분에 한 번까지)
+  // 화면을 열 때: 로그인해 있으면 조용히 맞춘다(10분에 한 번까지) — 여기 내용이 바뀌었으면 올리고(올리기 전에 서버 새 기록부터 합침), 안 바뀌었어도 다른 곳에서 올린 게 있나 본다.
+  //   다른 곳 기록이 합쳐져 여기 화면이 옛것이 되면 한 번 다시 연다. 이미 만지기 시작했거나 놀이·꾸미기 같은 특별 화면이면 합치지 않고(올리지도 않고) 다음에 열 때로 미룬다
+  var touched = false, moved = false;   // moved — 다른 곳 기록이 이 휴대폰에 합쳐짐(화면이 옛것)
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { window.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
+  function calm() {
+    var pg = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '');
+    return !touched && !document.hidden && window.top === window.self && ['index', 'azit', 'town'].indexOf(pg) >= 0 && !/[?&](shop|house|play|meme|tour|first|arttry|sample|trial)=/.test(location.search);
+  }
+  function stamp(k) { try { if (Date.now() - Number(sessionStorage.getItem(k) || 0) < 10 * 60 * 1000) return false; sessionStorage.setItem(k, String(Date.now())); return true; } catch (e) { return true; } }
   function autoSync() {
-    if (!conf() || !read(KEY) || sample() || pendingCode || pendingError) return;
-    var last = 0; try { last = Number(sessionStorage.getItem('walson_account_try') || 0); } catch (e) { last = 0; }
-    if (Date.now() - last < 10 * 60 * 1000) return;
-    var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null;
-    if (!data || C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() === (read(KEY) || {}).sum) return;
-    try { sessionStorage.setItem('walson_account_try', String(Date.now())); } catch (e) { /* 그대로 */ }
-    save().catch(function () { /* 다음에 다시 */ });
+    if (!conf() || !read(KEY) || sample() || pendingCode || pendingError || window.__walsonNoSave) return;
+    var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null; if (!data) return;
+    var changed = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() !== (read(KEY) || {}).sum;
+    if (!stamp(changed ? 'walson_account_try' : 'walson_account_look')) return;
+    var job = changed ? save(calm) : pull(calm).then(function (p) { return p ? save(calm) : null; });
+    var end = function () { if (moved) location.reload(); else window.__walsonNoSave = false; };
+    job.then(end, end);   // 못 올렸으면 다음에 다시
   }
 
   window.WalsonAccount = {
@@ -505,7 +567,7 @@
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
-    start: start, finish: finish, save: save, fetchMine: fetchMine, logout: logout, remove: remove
+    mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
   };
   if (document.readyState === 'complete') setTimeout(autoSync, 1800);
   else window.addEventListener('load', function () { setTimeout(autoSync, 1800); });
