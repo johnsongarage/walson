@@ -54,7 +54,7 @@
   }
 
   // ── 서버 판 확인 ──
-  var pingP = null;
+  var pingP = null, GIFT_OPEN = 'walson_gift_open';
   // 12/22 5분 체험 시연(가르시아 "체험 버전은 내가 그린 사진을 고르고 그 결과를 보여 주게 — 그림 공장 가장 마지막 그림"):
   //   체험 화면(trial-sian.html) 안에 ?trial=1로 뜬 화면이면 서버에 그리지 않고, 체험 화면이 준 그림(window.parent.WalsonTrialArt → data URL)을 결과로
   var TRIAL = (function () { try { return /[?&]trial=1/.test(location.search) && window.parent !== window && typeof window.parent.WalsonTrialArt === 'function' ? window.parent.WalsonTrialArt : null; } catch (e) { return null; } })();
@@ -72,10 +72,12 @@
           queue: (j && j.ok && Number(j.queue)) || 0,
           qkinds: (j && j.ok && Array.isArray(j.qkinds) && j.qkinds) || [],   // 12/05 캐릭터·동작 신청 줄(새 판 서버만)
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
+          gift: !!(j && j.ok && j.gift), giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
           macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
           charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
+        if (r.ok) set(GIFT_OPEN, r.gift ? '1' : '');   // 산책 끝 화면(walk-end-3.js)이 서버에 묻지 않고 보는 값
         return r;
       }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
     return pingP;
@@ -277,7 +279,7 @@
   function motionCount(force) {   // 서버에 물어 기억 — 남은 수(모르면 null)
     var A = acct(); if (!A) return Promise.resolve(null);
     var o = mleftMemo(); if (o && !force && Date.now() - o.at < 600000) return Promise.resolve(motionLeft());
-    return A.token().then(function (t) { return call({ q: 'mleft', token: t }); }).then(function (j) {
+    return A.token().then(function (t) { return call({ q: 'mleft', token: t, dev: dev() }); }).then(function (j) {
       if (!j || !j.ok) return null;
       set(MLEFT_KEY, JSON.stringify({ uid: A.state().uid, used: Number(j.used) || 0, max: Number(j.max) || MOTION_MAX, at: Date.now() }));
       return motionLeft();
@@ -287,21 +289,40 @@
     if (!load() || pending().motion || motionAcct() !== 'in') return false;
     var n = motionLeft(); return n === null || n > 0;
   }
+  // 12/22 가르시아 "첫 산책 선물 시안" → "가입 없이 앱에 넣기": 첫 동작 판은 첫 산책을 마친 휴대폰에 가입 없이 선물로(서버 q ask gift — 휴대폰마다 한 번).
+  //   walson_walk_gift { s: 'later'(나중에) | 'asked'(그리는 중) | 'came'(도착, 아직 안 보여 줌) | 'done' } · 돌려보내졌거나 잘리지 않은 판이면 지워서 다시 받게
+  var WGIFT = 'walson_walk_gift';
+  function walkGiftState() { try { return (JSON.parse(get(WGIFT) || 'null') || {}).s || ''; } catch (e) { return ''; } }
+  function setWalkGift(s) {
+    if (s) { set(WGIFT, JSON.stringify({ s: s, at: Date.now() })); if (s !== 'later') set(GIFT_OPEN, ''); return; }
+    try { localStorage.removeItem(WGIFT); sessionStorage.removeItem(PING); } catch (e) { /* 그대로 */ }
+    pingP = null;   // 서버에 다시 물어 선물이 열렸는지 봄
+  }
+  function walkGift(r) {   // '' = 없음 · 'wait' = 다른 그림을 기다리는 중 · 'ready' = 받을 수 있음(첫 산책을 마쳤는지는 화면이 봄)
+    if (!r || !r.gift || !load() || motion() || pending().motion) return '';
+    if (walkGiftState() && walkGiftState() !== 'later') return '';
+    var n = motionLeft(); if (n !== null && n < MOTION_MAX) return '';   // 이 계정으로 이미 받아 봄
+    return Object.keys(pending()).length ? 'wait' : 'ready';
+  }
+  function dueText(due) {   // 약속한 때 — '내일 이맘때까지' · '모레까지' · 'N일 안에'
+    var h = (due - Date.now()) / 36e5; return h <= 0 ? '곧' : h <= 24 ? '내일 이맘때까지' : h <= 48 ? '모레까지' : Math.ceil(h / 24) + '일 안에';
+  }
   function askMotion(o) {
-    var A = acct(); if (!A) return Promise.reject({ why: 'macct' });
-    return Promise.all([padRef(o.ref), A.token()]).then(function (x) {
-      var body = { q: 'ask', dev: dev(), suit: 'motion', image: x[0], mime: 'image/png', token: x[1] }, op = get('walson_queue_key'); if (op) body.opKey = op; if (o.why) body.why = o.why;   // 12/22 마음에 안 드는 판 다시 — 이유
+    var A = acct(); if (!A && !o.gift) return Promise.reject({ why: 'macct' });
+    return Promise.all([padRef(o.ref), A ? A.token().catch(function (e) { if (o.gift) return ''; throw e; }) : '']).then(function (x) {
+      var body = { q: 'ask', dev: dev(), suit: 'motion', image: x[0], mime: 'image/png' }; if (x[1]) body.token = x[1]; if (o.gift) body.gift = true;
+      var op = get('walson_queue_key'); if (op) body.opKey = op; if (o.why) body.why = o.why;   // 12/22 마음에 안 드는 판 다시 — 이유
       return call(body).then(function (j) {
         if (!j || !j.ok) throw (j || {});
-        var p = pending(); p.motion = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; setPending(p);
+        var p = pending(); p.motion = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.gift) { p.motion.gift = 1; setWalkGift('asked'); } setPending(p);
         return p.motion;
       });
-    }).then(function (q) { motionCount(true); track('motion'); return q; },
-      function (e) { if (e && e.why === 'mlimit') motionCount(true); throw e; });
+    }).then(function (q) { motionCount(true); track(o.gift ? 'gift' : 'motion'); return q; },
+      function (e) { if (e && e.why === 'mlimit') motionCount(true); if (o.gift && e && (e.why === 'gused' || e.why === 'gclosed')) setWalkGift('done'); throw e; });
   }
   function motionBad(id) {   // 잘리지 않아 버린 판 — 계정마다 한 번 셈에서 뺌
-    var A = acct(); if (!A) return Promise.resolve();
-    return A.token().then(function (t) { return call({ q: 'mbad', id: id, token: t }); }).then(function () { return motionCount(true); }, function () { /* 그대로 */ });
+    var A = acct(); if (!A) return call({ q: 'mbad', id: id, dev: dev() }).catch(function () { /* 그대로 */ });   // 가입 없이 받은 첫 산책 선물 — 휴대폰 번호로
+    return A.token().then(function (t) { return call({ q: 'mbad', id: id, token: t, dev: dev() }); }).then(function () { return motionCount(true); }, function () { /* 그대로 */ });
   }
   // 동작 판 → 방 그림 컷(앉은 컷 키 88점에 맞춘 같은 배율). 이 휴대폰 walson_dog_motion { art: 캐릭터 at, cuts: {이름: 그림}, h: {이름: 앉은 컷 대비 높이} }
   var MOTION_KEY = 'walson_dog_motion', MOTION_NEED = ['sit1', 'walk1', 'walkmid', 'happy'];
@@ -336,10 +357,10 @@
       var got = [];
       return j.items.reduce(function (chain, it) {
         var k = ks.filter(function (x) { return p[x].id === it.id; })[0]; if (!k) return chain;
-        if (it.state === 'none') { delete p[k]; return chain; }
+        if (it.state === 'none') { if (p[k].gift) setWalkGift(''); delete p[k]; return chain; }
         if (it.state === 'back') {   // 12/15 운영자가 돌려보냄 — 쓴 기회는 서버가 돌려줬으니 이 휴대폰도 다시 맡길 수 있게
           if (k === 'char') { try { localStorage.removeItem(p[k].redo ? REASK_KEY : ASKED_KEY); } catch (e) { /* 그대로 */ } }
-          if (k === 'motion') motionCount(true);
+          if (k === 'motion') { motionCount(true); if (p[k].gift) setWalkGift(''); }
           delete p[k]; call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ });
           set(BACK_KEY, JSON.stringify({ k: k, why: it.why || 'other', at: Date.now() }));
           got.push('back:' + k + ':' + (it.why || 'other'));
@@ -349,13 +370,13 @@
         if (it.state !== 'done' || !it.image) { p[k].state = it.state; return chain; }
         var done = function () { delete p[k]; call({ q: 'got', id: it.id }).catch(function () { /* 서버가 7일 뒤 지운다 */ }); };
         return chain.then(function () { return loadImg('data:' + (it.mime || 'image/png') + ';base64,' + it.image); }).then(function (im) {
-          if (k === 'motion') { saveMotion(motionOf(im)); done(); got.push(k); return; }
+          if (k === 'motion') { saveMotion(motionOf(im)); if (p[k].gift) setWalkGift('came'); done(); got.push(k); return; }
           var cand = fromImage(im);
           if (k === 'char') { gotAdd(cand, true); save(cand); arrived.char = cand; if (!window.__walsonAzitLive) toAzit(cand); }   // 맡긴 사진 그림도 받은 그림 목록에(바로 그리기 횟수엔 안 셈)
           else saveOutfit(k, cand);
           done(); got.push(k);
         }, function () {
-          if (k === 'motion') return motionBad(it.id).then(function () { done(); got.push('bad:motion'); });   // 12/15 계정 셈에서 한 번 빼고 버림
+          if (k === 'motion') return motionBad(it.id).then(function () { var gf = p[k].gift; done(); if (gf) setWalkGift(''); got.push('bad:motion'); });   // 12/15 계정 셈에서 한 번 빼고 버림
           if (k === 'char') { done(); got.push('bad:' + k); }   // 그림이 잘 안 나왔으면 버리고 다시 신청하게
           /* 옷은 잘리지 않으면 다음에 다시 */
         });
@@ -414,6 +435,8 @@
     if (w === 'one') return '기다리는 그림이 있어요. 신청은 한 번에 하나씩이에요 — 그림이 오면 다시 신청해 주세요.';
     if (w === 'ipday') return '오늘은 이 인터넷에서 그림을 많이 그렸어요. 내일 다시 해 주세요.';
     if (w === 'mlimit') return '움직이는 우리 개는 한 계정에 ' + ((e && e.max) || MOTION_MAX) + '번까지 그려 드려요.';
+    if (w === 'gused') return '첫 산책 선물은 이미 받았어요.';
+    if (w === 'gclosed') return '선물을 준비하고 있어요. 조금 뒤에 다시 해 주세요.';
     if (w === 'macct') return '움직이는 우리 개는 카카오로 기록을 지키면 그려 드려요.';
     if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
     if (w === 'dog') return '이 사진으로는 다 그렸어요. 다른 사진으로 해 보세요.';
@@ -656,5 +679,5 @@
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
-    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
+    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
 })();
