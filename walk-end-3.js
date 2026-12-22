@@ -35,7 +35,7 @@
     '.e3-more{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     // 12/22 가르시아 "좁은 공간에서는 윗 그림이 거의 안 보여 → 입력칸 줄이기": 낮은 화면에서만 머리 한 줄 · 짧은 제목을 칩 왼쪽에 · 자세히 적기는 맨 위 오른쪽
     '.e3-row .s{display:none}' +
-    '@media (max-height:680px){.e3-sheet{padding-top:48px}.e3-input{position:relative}.e3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding-right:66px;min-height:28px;margin-bottom:8px}' +
+    '@media (max-height:740px){.e3-sheet{padding-top:48px}.e3-input{position:relative}.e3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding-right:66px;min-height:28px;margin-bottom:8px}' +
       '.e3 .e3-head h2{margin:0;font-size:16px}.e3-head .e3-meta{margin:0;font-size:13px}.e3-head .e3-got{margin:0}.e3-head .e3-got span{padding:2px 6px}' +
       '.e3-row{align-items:center;gap:6px;margin-bottom:7px}.e3-row b{width:auto;min-width:30px}.e3-row .l{display:none}.e3-row .s{display:inline}.e3-chip{padding:8px 11px}' +
       '.e3-input .e3-more{position:absolute;right:0;top:0;margin:0;padding:4px 0 10px 8px}' +
@@ -300,7 +300,7 @@
       cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); maskSet();
       tap.style.height = Math.round(IH * .4 * sc) + 'px';
       var top = H - sheet.offsetHeight + 70;   // 적을 때는 그림을 올려 걸어온 길(그림 높이 90%)이 칸 바로 위에
-      UP = Math.min(0, Math.round(top - IH * (innerHeight <= 680 ? .84 : .9) * sc));   // 낮은 화면은 길바닥 대신 나무·벤치가 보이게
+      UP = Math.min(0, Math.round(top - IH * (innerHeight <= 740 ? .84 : .9) * sc));   // 낮은 화면은 길바닥 대신 나무·벤치가 보이게
       art.style.setProperty('--up', (raised ? UP : 0) + 'px');
       build();
     }
