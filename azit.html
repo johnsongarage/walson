@@ -1315,7 +1315,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=27"></script>
+<script src="dog-art.js?v=28"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -5953,15 +5953,19 @@
     } else {
       var left = WalsonDogArt.motionLeft();
       if (left === null) WalsonDogArt.motionCount().then(function (n) { if (n !== null) dogPicker(); });
-      if (left === 0) row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
+      // 12/22 가르시아 "맘에 안 드는 걸 다시 그려 달라는데 돈을 받는다?" → 무료: 새 판 서버(redoFree)면 다시 그리기는 횟수 대신 이유만 고름
+      var free = !!artPing.redoFree, again = free && (!!WalsonDogArt.motion() || left === 0);
+      if (left === 0 && !free) row.appendChild(el('small', '', '움직이는 우리 개는 다 그렸어요'));
       else {
-        var b = el('button', '', (WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기') + (left ? ' · ' + left + '번 남음' : '')); b.type = 'button';
-        b.addEventListener('click', function () {
-          b.disabled = true;
-          WalsonDogArt.askMotion({ ref: art.png }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
+        var b = el('button', '', again ? '움직임이 아쉬워요 — 다시 그려 주세요' : (WalsonDogArt.motion() ? '움직임 다시 신청' : '움직이는 우리 개 신청하기') + (left && !free ? ' · ' + left + '번 남음' : '')); b.type = 'button';
+        var wr = null, go = function (why) {
+          b.disabled = true; if (wr) wr.hidden = true;
+          WalsonDogArt.askMotion({ ref: art.png, why: why || '' }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
             function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); if (e && (e.why === 'mlimit' || e.why === 'macct')) dogPicker(); });
-        });
+        };
         row.appendChild(b);
+        if (again) { wr = WalsonDogArt.whyRow(go); wr.hidden = true; row.appendChild(wr); b.setAttribute('aria-expanded', 'false'); }
+        b.addEventListener('click', function () { if (!again) return go(''); wr.hidden = !wr.hidden; b.setAttribute('aria-expanded', String(!wr.hidden)); });
       }
     }
     box.appendChild(row);
