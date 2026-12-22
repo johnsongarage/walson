@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>왈슨 5분 체험 (시안)</title>
+<!-- 12/22 가르시아 "말로만 물으면 어떤 기능인지 모름 · 다 체험하게 하기엔 너무 길다" → "체험 페이지 시안 만들어줘"
+     ① 1분 산책(시간만 재는 산책 go.html을 30배 빨리) → 끝 화면까지 직접
+     ② 한 달 뒤 모습 A(걸은 길까지 지도에 남김) / B(별과 핀만) — 같은 샘플 기록으로 지도만 바꿔 봄
+     ③ 질문 셋 → 답은 이 휴대폰에만, [답 복사하기]로 카톡에 붙여 보냄(서버로 안 감)
+     체험 동안은 샘플 기록(sample-data.js)을 켜 두고 끝나면 끔 — 원래 기록은 그대로 돌아온다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=4.7.1">
+<script src="store.js?v=4"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="sample-data.js?v=10"></script>
+<script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+<script src="vendor/maplibre/maplibre-gl.js?v=4.7.1"></script>
+<script src="vendor/maplibre/leaflet-maplibre-gl.js?v=0.1.4"></script>
+<script src="site-config.js?v=21"></script>
+<script src="map-vector.js?v=10"></script>
+<style>
+  :root { --bg: #f6efe2; --panel: #fffaf1; --line: #e6d8bf; --ink: #2c2018; --soft: #7a6450; --y: #f6d77a; --yb: #e9c25a; --acc: #f2b52f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-tap-highlight-color: transparent; }
+  .app { max-width: 480px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  .top { flex: none; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .dots { display: flex; gap: 5px; flex: 1; }
+  .dots b { flex: 1; height: 5px; border-radius: 9px; background: #e6d8bf; }
+  .dots b.on { background: var(--acc); }
+  .quit { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+  .hint { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--y); border: 1.5px solid var(--yb); font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+  .hint small { display: block; font-size: 13px; font-weight: 700; color: #7a5a1c; }
+  .body { flex: 1; min-height: 0; position: relative; }
+  .step { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .step.on { display: flex; }
+  .pad { padding: 8px 18px 18px; overflow-y: auto; }
+  h1 { margin: 26px 0 8px; font-size: 26px; font-weight: 900; line-height: 1.3; }
+  h2 { margin: 6px 0 4px; font-size: 19px; font-weight: 900; }
+  p { margin: 0 0 10px; font-size: 16px; line-height: 1.55; color: #4a3a2a; word-break: keep-all; }
+  .plan { margin: 18px 0; padding: 0; list-style: none; }
+  .plan li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 8px; border-radius: 16px; background: var(--panel); border: 1.5px solid var(--line); font-size: 16px; font-weight: 800; }
+  .plan li i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--y); display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; }
+  .plan li small { display: block; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .note { font-size: 14px; color: var(--soft); }
+  .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 16px; background: var(--acc); color: var(--ink); font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #c98f12; }
+  .btn:disabled { opacity: .45; box-shadow: none; }
+  .btn.sub { background: #ece2cf; box-shadow: none; color: #5a4632; }
+  .foot { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+  .foot .btn { flex: 1; }
+  iframe.phone { flex: 1; width: 100%; border: 0; background: var(--bg); }
+  /* ② 한 달 뒤 */
+  .seg { display: flex; gap: 6px; margin: 4px 0 10px; }
+  .seg button { flex: 1; min-height: 50px; padding: 6px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); font: inherit; font-size: 15px; font-weight: 900; color: #4a3a2a; cursor: pointer; line-height: 1.25; }
+  .seg button small { display: block; font-size: 12px; font-weight: 700; color: var(--soft); }
+  .seg button[aria-pressed=true] { background: var(--y); border-color: var(--yb); color: var(--ink); }
+  #map { height: 46vh; min-height: 260px; border-radius: 18px; border: 1.5px solid var(--line); overflow: hidden; background: #f1e9da; }
+  .cap { margin: 10px 2px 12px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--line); font-size: 15px; line-height: 1.5; font-weight: 700; word-break: keep-all; }
+  .cap b { font-weight: 900; }
+  .same { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; background: #1b2140; color: #eef0ff; font-size: 15px; font-weight: 800; border: 0; width: 100%; font-family: inherit; text-align: left; cursor: pointer; }
+  .same span { flex: 1; } .same small { display: block; font-size: 13px; font-weight: 600; color: #aab3dc; } .same b { color: var(--y); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 2px 0; font-size: 13px; font-weight: 700; color: var(--soft); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .sky-pop { position: fixed; inset: 0; z-index: 50; background: #0e1330; display: none; flex-direction: column; }
+  .sky-pop.on { display: flex; }
+  .sky-pop iframe { flex: 1; border: 0; width: 100%; }
+  .sky-pop .btn { margin: 10px 16px calc(12px + env(safe-area-inset-bottom)); width: auto; }
+  /* ③ 질문 */
+  .q { margin: 14px 0 18px; }
+  .q > b { display: block; font-size: 17px; font-weight: 900; margin-bottom: 8px; line-height: 1.4; word-break: keep-all; }
+  .q > b em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips button { padding: 9px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--panel); font: inherit; font-size: 15px; font-weight: 800; color: #4a3a2a; cursor: pointer; }
+  .chips button[aria-pressed=true] { background: var(--y); border-color: var(--yb); color: var(--ink); }
+  textarea { width: 100%; min-height: 78px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-size: 16px; resize: vertical; margin-bottom: 8px; }
+  .done-box { margin: 14px 0; padding: 14px; border-radius: 16px; background: var(--panel); border: 1.5px solid var(--line); font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: var(--y); border: 1.5px solid var(--yb); font-weight: 800; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 60; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="row"><div class="dots"><b></b><b></b><b></b><b></b></div><button type="button" class="quit" id="quit" hidden>그만하기</button></div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+  <div class="body">
+    <!-- 0 처음 -->
+    <section class="step on" data-s="0"><div class="pad">
+      <h1>왈슨을 5분만<br>써 봐 주세요</h1>
+      <p>강아지 산책 앱이에요. 직접 만져 보고 솔직한 느낌을 알려 주시면 앱에 그대로 반영할게요.</p>
+      <ul class="plan">
+        <li><i>1</i><span>1분 산책<small>시간이 빨리 가요 · 끝내면 어떤 화면이 나오는지</small></span></li>
+        <li><i>2</i><span>한 달 뒤 모습 두 가지<small>둘 중 어느 쪽이 좋은지 골라 주세요</small></span></li>
+        <li><i>3</i><span>질문 셋<small>1분이면 끝나요</small></span></li>
+      </ul>
+      <p class="note">체험하는 동안은 예시 기록으로 채워 두고, 끝나면 지우고 원래대로 돌려놔요. 지금 휴대폰의 기록은 건드리지 않아요. 답은 이 휴대폰에만 남아요.</p>
+    </div><div class="foot"><button type="button" class="btn" id="go0">시작하기</button></div></section>
+
+    <!-- 1 1분 산책 -->
+    <section class="step" data-s="1"><iframe class="phone" id="phone" title="1분 산책"></iframe>
+      <div class="foot"><button type="button" class="btn sub" id="skip1">넘어가기</button><button type="button" class="btn" id="go1" disabled>다음</button></div></section>
+
+    <!-- 2 한 달 뒤 -->
+    <section class="step" data-s="2"><div class="pad">
+      <h2>3주 동안 산책했다면</h2>
+      <p class="note" style="margin-bottom:8px">같은 산책 기록이에요. 지도에 무엇이 남는지만 달라요.</p>
+      <div class="seg" id="seg">
+        <button type="button" data-v="A" aria-pressed="true">A. 걸은 길까지<small>위치를 켜고 걸어요</small></button>
+        <button type="button" data-v="B" aria-pressed="false">B. 별과 핀만<small>핀 꽂을 때만 위치</small></button>
+      </div>
+      <div id="map"></div>
+      <div class="legend" id="legend"></div>
+      <div class="cap" id="cap"></div>
+      <button type="button" class="same" id="openSky"><span>별자리는 A·B 둘 다 똑같이 생겨요<small>산책한 날마다 별 하나 · 8일 걸으면 이 달 별자리</small></span><b>보기 ›</b></button>
+    </div><div class="foot"><button type="button" class="btn" id="go2">질문으로</button></div></section>
+
+    <!-- 3 질문 -->
+    <section class="step" data-s="3"><div class="pad" id="qs">
+      <div class="q" data-q="map"><b>한 달 뒤 모습, 어느 쪽으로 쓰고 싶어요?</b>
+        <div class="chips"><button type="button" data-v="A 걸은 길까지">A 걸은 길까지</button><button type="button" data-v="B 별과 핀만">B 별과 핀만</button><button type="button" data-v="상관없어요">상관없어요</button></div></div>
+      <div class="q" data-q="end"><b>1분 산책을 끝냈을 때 나온 화면은요?</b>
+        <div class="chips"><button type="button" data-v="좋았어요">좋았어요</button><button type="button" data-v="조금 길어요">조금 길어요</button><button type="button" data-v="뭔지 잘 모르겠어요">뭔지 잘 모르겠어요</button><button type="button" data-v="못 봤어요">못 봤어요</button></div></div>
+      <div class="q" data-q="want"><b>산책할 때 '이런 게 있었으면' 했던 게 있나요? <em>(아무거나)</em></b>
+        <textarea id="wantTx" placeholder="예: 비 오는 날 알려 주기, 같이 걸을 강아지 찾기 …"></textarea>
+        <b style="font-size:14px;color:#7a6450;font-weight:700;margin:2px 0 6px">생각이 안 나면 골라도 돼요 <em>(여러 개)</em></b>
+        <div class="chips multi"><button type="button" data-v="같이 걸을 친구 찾기">같이 걸을 친구 찾기</button><button type="button" data-v="근처 동반 카페·병원">근처 동반 카페·병원</button><button type="button" data-v="산책 시간 알림">산책 시간 알림</button><button type="button" data-v="날씨·미세먼지">날씨·미세먼지</button><button type="button" data-v="사진 일기">사진 일기</button><button type="button" data-v="걸은 거리·칼로리">걸은 거리·칼로리</button></div></div>
+    </div><div class="foot"><button type="button" class="btn" id="go3" disabled>다 했어요</button></div></section>
+
+    <!-- 4 끝 -->
+    <section class="step" data-s="4"><div class="pad">
+      <h1>고마워요!</h1>
+      <p>아래 답을 복사해서 카톡으로 보내 주세요. 체험용 기록은 지웠고, 원래 기록은 그대로예요.</p>
+      <div class="done-box" id="doneBox"></div>
+    </div><div class="foot"><button type="button" class="btn" id="copy">답 복사하기</button></div></section>
+  </div>
+</div>
+<div class="sky-pop" id="skyPop"><iframe id="skyFrame" title="별자리"></iframe><button type="button" class="btn" id="skyClose">닫기</button></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var SPEED = 30;   // 1분 = 30분
+  var KEY = 'walson_trial', st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 그대로 */ } }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 1600); }
+  function hint(h, s) { var e = $('hint'); if (!h) { e.hidden = true; return; } e.innerHTML = h + (s ? '<small>' + s + '</small>' : ''); e.hidden = false; }
+
+  var cur = 0;
+  function show(n) {
+    cur = n; st.step = n; keep();
+    Array.prototype.forEach.call(document.querySelectorAll('.step'), function (s) { s.classList.toggle('on', +s.dataset.s === n); });
+    Array.prototype.forEach.call(document.querySelectorAll('.dots b'), function (b, i) { b.classList.toggle('on', i < n || (n === 4)); });
+    $('quit').hidden = n === 0 || n === 4;
+    if (n === 1) startWalk();
+    else if (n === 2) { st.seen = st.seen || {}; st.seen[mode] = 1; keep(); hint('A와 B를 눌러 비교해 보세요', '지도는 손가락으로 움직이고 키울 수 있어요'); setTimeout(mapUp, 30); }
+    else if (n === 3) hint('');
+    else hint('');
+  }
+
+  // 체험용 기록 켜기·끄기 — 원래 샘플을 보고 있던 휴대폰이면 끌 때 건드리지 않음
+  function sampleIn() {
+    if (!window.PetwalkSample) return Promise.resolve();
+    if (PetwalkSample.isOn()) { if (st.mine == null) { st.mine = true; keep(); } return Promise.resolve(); }
+    st.mine = false; keep();
+    return PetwalkSample.turnOn();
+  }
+  function sampleOut() {
+    if (!window.PetwalkSample || st.mine || !PetwalkSample.isOn()) return Promise.resolve();
+    return PetwalkSample.turnOff();
+  }
+
+  // ① 1분 산책 — go.html을 안에 띄우고 그 안의 시계만 30배
+  var walkDone = false;
+  function startWalk() {
+    walkDone = false; $('go1').disabled = true;
+    var now = Date.now();   // 9분 걸은 데서 시작 — 30배라 20초면 5분을 넘어 별이 뜸(5분 아래는 별 없음)
+    try { localStorage.setItem('petwalk_active_walk', JSON.stringify({ startedAt: now - 9 * 60000, seenAt: now })); } catch (e) { /* 그대로 */ }
+    hint('산책 중이에요 — 시간이 30배 빨리 가요', '아래 손잡이를 밀어 핀(응가·쉬·친구)도 꽂아 보고, [끝내기]를 두 번 눌러 마쳐 보세요');
+    $('phone').src = 'go.html?trial=1';
+  }
+  $('phone').addEventListener('load', function () {
+    var w = $('phone').contentWindow, path = '';
+    if (cur !== 1) return;
+    try { path = w.location.pathname; } catch (e) { return; }
+    if (!/\.html$/.test(path)) return;   // about:blank
+    if (/go\.html$/.test(path)) {
+      // 시계만 빨리 — 누른 뒤 4.5초는 원래 빠르기(두 번 눌러 끝내기 같은 '4초 안에' 셈이 30배로 지나가 버리지 않게)
+      var real = w.Date.now.bind(w.Date), off = 0, seen = real(), tapAt = 0;
+      w.document.addEventListener('pointerdown', function () { tapAt = real(); }, true);
+      w.Date.now = function () { var r = real(); if (r - tapAt > 4500) off += (r - seen) * (SPEED - 1); seen = r; return r + off; };
+    } else if (/walk-end\.html$/.test(path)) {
+      hint('산책 끝! 오늘 어땠는지 고르고 [기록 남기기]', '별이 올라가는 것까지 봐 주세요');
+      setTimeout(function () { $('go1').disabled = false; }, 4000);
+    } else {
+      walkDone = true; $('go1').disabled = false;
+      hint('잘했어요! [다음]을 눌러 한 달 뒤 모습을 봐요');
+    }
+  });
+  $('go1').addEventListener('click', function () { st.walked = true; keep(); $('phone').src = 'about:blank'; show(2); });
+  $('skip1').addEventListener('click', function () { st.walked = !!walkDone; keep(); try { localStorage.removeItem('petwalk_active_walk'); } catch (e) { /* 그대로 */ } $('phone').src = 'about:blank'; show(2); });
+
+  // ② 한 달 뒤 — 같은 샘플 기록, A는 걸은 길 + 핀 / B는 핀만
+  var map = null, layA = null, layB = null, mode = 'A';
+  var KIND = { poop: ['#8a5a2b', '응가'], pee: ['#e3c048', '쉬'], friend: ['#5d9bd5', '친구'] };
+  function walks() { try { return JSON.parse(localStorage.getItem('petwalk_walks')) || []; } catch (e) { return []; } }
+  function marksOf(list) {   // 걸은 기록의 핀 · 샘플 길에는 핀이 없어 길 위 몇 곳을 체험용으로 골라 찍음(저장 안 함)
+    var out = [];
+    list.forEach(function (w, i) {
+      [['poop', w.poopMarks], ['pee', w.peeMarks], ['friend', w.friendMarks]].forEach(function (a) { (a[1] || []).forEach(function (p) { if (p && isFinite(p[0])) out.push([a[0], p[0], p[1]]); }); });
+      var r = Array.isArray(w.route) ? w.route : [];
+      if (r.length > 8) { out.push(['pee', r[(i * 5 + 3) % r.length][0], r[(i * 5 + 3) % r.length][1]]); if (i % 2 === 0) out.push(['poop', r[(i * 7 + 11) % r.length][0], r[(i * 7 + 11) % r.length][1]]); if (i % 4 === 1) out.push(['friend', r[(i * 3 + 20) % r.length][0], r[(i * 3 + 20) % r.length][1]]); }
+    });
+    return out;
+  }
+  function mapUp() {
+    if (!window.L) return;
+    var ws = walks(), routes = ws.filter(function (w) { return Array.isArray(w.route) && w.route.length > 1; }), marks = marksOf(ws), b = [];
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: false });
+      if (window.WalsonVectorTiles) WalsonVectorTiles(map, function (m) { if (window.WalsonMapTiles) WalsonMapTiles(m); });   // 벡터 지도가 안 되면 앱과 같은 예비 지도
+    }
+    if (layA) map.removeLayer(layA); if (layB) map.removeLayer(layB);
+    layA = L.layerGroup(); layB = L.layerGroup();
+    routes.forEach(function (w) { var ll = w.route.map(function (p) { b.push([p[0], p[1]]); return [p[0], p[1]]; }); L.polyline(ll, { color: '#c0703a', weight: 4, opacity: .55, lineJoin: 'round' }).addTo(layA); });
+    marks.forEach(function (m) {
+      b.push([m[1], m[2]]);
+      var o = { radius: 7, color: '#fff', weight: 2, fillColor: KIND[m[0]][0], fillOpacity: 1 };
+      L.circleMarker([m[1], m[2]], o).addTo(layA); L.circleMarker([m[1], m[2]], o).addTo(layB);
+    });
+    (mode === 'A' ? layA : layB).addTo(map);
+    if (b.length) map.fitBounds(b, { padding: [24, 24] }); else map.setView([37.5665, 126.978], 14);
+    map.invalidateSize();
+    paint(routes.length, marks.length);
+  }
+  function paint(nr, nm) {
+    $('legend').innerHTML = (mode === 'A' ? '<span><i style="background:#c0703a;border-radius:2px;height:4px;width:16px;vertical-align:3px"></i>걸은 길</span>' : '') +
+      Object.keys(KIND).map(function (k) { return '<span><i style="background:' + KIND[k][0] + '"></i>' + KIND[k][1] + '</span>'; }).join('');
+    $('cap').innerHTML = mode === 'A'
+      ? '<b>A. 걸은 길까지</b> — 산책마다 걸은 길이 선으로 남아요(' + nr + '번). 어디를 얼마나 걸었는지 한눈에 보여요. 대신 산책 내내 위치를 켜 둬요.'
+      : '<b>B. 별과 핀만</b> — 길은 안 남고, 산책 중에 직접 꽂은 핀(응가·쉬·친구)만 남아요. 위치는 핀을 꽂는 순간에만 한 번 읽어요.';
+  }
+  $('seg').addEventListener('click', function (e) {
+    var bt = e.target.closest('button'); if (!bt) return;
+    mode = bt.dataset.v; st.seen = st.seen || {}; st.seen[mode] = 1; keep();
+    Array.prototype.forEach.call($('seg').children, function (x) { x.setAttribute('aria-pressed', x === bt); });
+    if (map) { map.removeLayer(mode === 'A' ? layB : layA); (mode === 'A' ? layA : layB).addTo(map); }
+    paint((walks().filter(function (w) { return Array.isArray(w.route) && w.route.length > 1; })).length, 0);
+  });
+  $('openSky').addEventListener('click', function () { $('skyFrame').src = 'sky.html'; $('skyPop').classList.add('on'); });
+  $('skyClose').addEventListener('click', function () { $('skyPop').classList.remove('on'); $('skyFrame').src = 'about:blank'; });
+  $('go2').addEventListener('click', function () { show(3); });
+
+  // ③ 질문
+  st.ans = st.ans || { want: [] };
+  $('qs').addEventListener('click', function (e) {
+    var bt = e.target.closest('.chips button'); if (!bt) return;
+    var q = bt.closest('.q').dataset.q, multi = bt.parentNode.classList.contains('multi');
+    if (multi) { var on = bt.getAttribute('aria-pressed') !== 'true'; bt.setAttribute('aria-pressed', on); st.ans.want = Array.prototype.filter.call(bt.parentNode.children, function (x) { return x.getAttribute('aria-pressed') === 'true'; }).map(function (x) { return x.dataset.v; }); }
+    else { Array.prototype.forEach.call(bt.parentNode.children, function (x) { x.setAttribute('aria-pressed', x === bt); }); st.ans[q] = bt.dataset.v; }
+    keep(); check();
+  });
+  $('wantTx').addEventListener('input', function () { st.ans.wantTx = this.value; keep(); });
+  function check() { $('go3').disabled = !(st.ans.map && st.ans.end); }
+  function answerText() {
+    var a = st.ans;
+    return '[왈슨 5분 체험 답]\n' +
+      '· 한 달 뒤 모습: ' + (a.map || '-') + (st.seen ? ' (본 것: ' + Object.keys(st.seen).sort().join('·') + ')' : '') + '\n' +
+      '· 끝 화면: ' + (a.end || '-') + (st.walked ? '' : ' (산책 넘어감)') + '\n' +
+      '· 있었으면: ' + ([a.wantTx && a.wantTx.trim()].concat(a.want || []).filter(Boolean).join(', ') || '-');
+  }
+  $('go3').addEventListener('click', function () {
+    $('go3').disabled = true;
+    sampleOut().then(function () { st.done = Date.now(); keep(); $('doneBox').textContent = answerText(); show(4); });
+  });
+  $('copy').addEventListener('click', function () {
+    var t = answerText();
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('복사했어요 — 카톡에 붙여 넣어 주세요'); }, function () {
+      var r = document.createRange(); r.selectNodeContents($('doneBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('글을 길게 눌러 복사해 주세요');
+    });
+  });
+
+  // 시작 · 그만하기
+  $('go0').addEventListener('click', function () {
+    $('go0').disabled = true;
+    st = { step: 0, ans: { want: [] }, mine: st.mine }; keep();
+    sampleIn().then(function () { show(1); }, function (e) { $('go0').disabled = false; toast(e && e.message || '시작하지 못했어요'); });
+  });
+  $('quit').addEventListener('click', function () {
+    if (!confirm('체험을 그만할까요? 체험용 기록은 지우고 원래대로 돌려놔요.')) return;
+    $('phone').src = 'about:blank';
+    try { localStorage.removeItem('petwalk_active_walk'); } catch (e) { /* 그대로 */ }
+    sampleOut().then(function () { st = {}; keep(); location.reload(); });
+  });
+
+  // 다시 열었을 때 — 하던 데서(산책 중이던 건 처음부터)
+  if (st.step === 2 || st.step === 3) { show(st.step); if (st.ans) { Object.keys(st.ans).forEach(function (q) { var v = st.ans[q]; Array.prototype.forEach.call(document.querySelectorAll('.q[data-q="' + q + '"] .chips button'), function (x) { x.setAttribute('aria-pressed', Array.isArray(v) ? v.indexOf(x.dataset.v) >= 0 : x.dataset.v === v); }); }); if (st.ans.wantTx) $('wantTx').value = st.ans.wantTx; check(); } }
+  else if (st.step === 1) show(1);
+  else if (st.step === 4 && st.ans) { $('doneBox').textContent = answerText(); show(4); }
+})();
+</script>
+</body>
+</html>
