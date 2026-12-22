@@ -458,7 +458,7 @@
   }
   function guideLoad() {   // photo-guide.js를 따로 붙이지 않은 화면도 쓰게
     if (window.WalsonPhotoGuide || document.querySelector('script[data-pg]')) return;
-    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=6'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'photo-guide.js?v=7'; sc.setAttribute('data-pg', '1'); document.head.appendChild(sc);
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   // ── 받은 그림 · 바로 두 번 · 나머지는 신청(12/08 가르시아 — 흐름 시험 시안 dog-art-flow-sian.html을 앱으로) ──

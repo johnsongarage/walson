@@ -42,7 +42,8 @@
       '.pg-bad i{position:absolute;top:4px;right:4px;width:18px;height:18px;background:#c4564a;font-size:12px;line-height:1}' +
       '.pg-bad figcaption{margin-top:4px;font-size:14px;font-weight:700}' +
       '.pg-foot{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft,#6f6168);word-break:keep-all}' +
-      '.pg-go{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:12px;background:var(--accent,#a3466a);color:var(--bg,#fff);font:inherit;font-size:17px;font-weight:900;cursor:pointer}';
+      // 단추는 왈슨 노랑(12/22 가르시아 "버튼 노란색") — 어느 화면 색이어도 같게
+      '.pg-go{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:12px;background:#f2b52f;color:#2c2018;font:inherit;font-size:17px;font-weight:900;cursor:pointer}';
     document.head.appendChild(s);
   }
   function img(p) { return '<img src="icons/photo-guide/' + p + '.webp" alt="">'; }
