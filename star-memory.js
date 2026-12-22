@@ -175,7 +175,7 @@
   // 고르는 건 날짜·분·시작 시각으로 정해져서 같은 산책은 늘 같은 문장(열 때마다 바뀌지 않음). 산책 안 한 날을 탓하거나 "다음엔 더" 같은 재촉은 넣지 않는다
   var TAIL = {
     enough: [', 충분히 걸었어요.', ', 둘 다 흡족한 길이었어요.', ', 발걸음이 가벼웠어요.', ', 꽉 채워 걸었어요.', ', 오늘 몫을 다 걸었어요.'],
-    short: [', 조금 아쉬웠어요.', ', 조금 짧게 다녀왔어요.', ', 한 바퀴 더 돌고 싶었어요.', ', 짧고 가볍게 다녀왔어요.'],
+    short: [', 잠깐이어도 좋았어요.', ', 조금 짧게 다녀왔어요.', ', 가볍게 한 바퀴였어요.', ', 짧고 가볍게 다녀왔어요.'],   // 12/22 답이 '아쉬워요' → '짧게'라 아쉽다는 말 뺌
     none: ['이었어요.', '을 함께 걸었어요.', '이 하늘에 별을 띄웠어요.', '을 둘이서 걸었어요.']   // "46분" 뒤에 바로 붙는 꼴
   // 12/07 가르시아 "추모 느낌 — 고쳐서 배포": '별이 됐어요'(반려동물이 떠났을 때 쓰는 말)·'남았어요'·'기억이에요'를 빼고 뜨다·켜다·잇다로
   };
@@ -196,7 +196,7 @@
     var frontOf = function (u) { return u.map(function (x, i) { return i === u.length - 1 ? x.p[1] : x.p[0]; }).join(' '); };
     var use = end.bits.slice(0, 3);
     while (use.length > 1 && (lead + frontOf(use)).length > (use.length >= 3 ? 40 : 32)) use = use.slice(0, -1);
-    if ((lead + frontOf(use)).length > 36) use = [];
+    if (use.length < 3 && (lead + frontOf(use)).length > 36) use = [];   // 12/22 세 개가 37~40자면 위에서 통과하고 여기서 통째로 빠졌음 — 많이 적은 날일수록 빈 문장
     var front = frontOf(use), why = use.map(function (u) { return u.why; });
     if (end.feel) why.push(end.feel === 'enough' ? '충분했어요' : '짧게 다녀왔어요');
     var basis = (a ? [a.why] : ['계절 ' + seasonText(r.date) + '(날짜만)']).concat(why.length ? ['산책 끝에 고른 답 — ' + why.join(' · ')] : [],
