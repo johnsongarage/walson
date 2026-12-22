@@ -128,12 +128,12 @@
     { id: 'photo', spr: 'frame_photo', face: 'L', wall: 'L', u: 26, h: 96, name: '우리 개 사진 액자', need: { pass: 1 } },   // 11/24 아래 선반 위 → 두 선반 사이
     { id: 'basket', spr: 'basket_blue_carrot', i: 40, j: 72, name: '장난감 바구니', need: { walks: 15 } },
     { id: 'house', spr: 'sofa_bed', i: 66, j: 10, mirror: true, name: '강아지 소파', need: { walks: 20 } },   // 11/23 새 방부터 집 대신 소파
-    { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '사진 게시판', need: { photos: 3 } },
-    { id: 'poopbag', spr: 'bag_dispenser', face: 'L', wall: 'L', u: 12, h: 56, name: '응가 봉투 걸이', need: { poop: 10 } },   // 11/23 밤 받은 디스펜서 그림으로. 그림은 왼쪽 벽에 붙는 모양(벽 고리가 왼쪽 위, 몸통이 방 쪽으로 나옴) — face L(11/23 밤 가르시아 "풉백이 반대 방향으로 걸려")
+    { id: 'shelf', spr: 'board_postcard', face: 'R', wall: 'L', u: 43, h: 56, name: '사진 게시판', need: { photos: 2 } },
+    { id: 'poopbag', spr: 'bag_dispenser', face: 'L', wall: 'L', u: 12, h: 56, name: '응가 봉투 걸이', need: { poop: 13 } },   // 11/23 밤 받은 디스펜서 그림으로. 그림은 왼쪽 벽에 붙는 모양(벽 고리가 왼쪽 위, 몸통이 방 쪽으로 나옴) — face L(11/23 밤 가르시아 "풉백이 반대 방향으로 걸려")
     { id: 'keyhook', spr: 'keyhook_rail', face: 'R', wall: 'L', u: 28, h: 58, name: '키링 걸이', need: { keyring: 1 } },
     { id: 'lamp', spr: 'lamp_stand', i: 6, j: 22, name: '스탠드 조명', need: { steady: 1 } },
     { id: 'mat', spr: 'picnic_mat', i: 24, j: 72, decal: true, move: true, tapWalk: true, name: '피크닉 매트', need: { park: 1 } },
-    { id: 'garland', spr: 'garland_R', face: 'R', wall: 'R', u: 67, h: 140, winTop: true, name: '가랜드', need: { steady5: 1 } },   // 11/26 창 위 오른쪽 벽 · 12/13 가르시아 "가랜드도 소품처럼" — 모서리(corner) 대신 벽 소품: 옮기기·방향·빼기, 처음 자리는 창 위(winTop — 저장 값 {corner: 1}도 '처음 자리'로 읽음)
+    { id: 'garland', spr: 'garland_R', face: 'R', wall: 'R', u: 67, h: 140, winTop: true, name: '가랜드', need: { days: 9 } },   // 11/26 창 위 오른쪽 벽 · 12/13 가르시아 "가랜드도 소품처럼" — 모서리(corner) 대신 벽 소품: 옮기기·방향·빼기, 처음 자리는 창 위(winTop — 저장 값 {corner: 1}도 '처음 자리'로 읽음)
     // 단짝 액자(11/23 가르시아 "추천대로" — 교환 수 문턱 보상("단짝 3마리면 가랜드") 대신): 첫 단짝부터 걸리고 최근 단짝 도트 강아지가 들어간다.
     // 숫자를 채우는 보상이 아니라 방이 친구로 채워지는 것(11/23 결정 "방이 채워지는 것 자체가 보상"과 같은 결)
     { id: 'palframe', spr: 'frame_pal', face: 'R', wall: 'L', u: 40, h: 97, name: '단짝 액자', need: { pals: 1 } },
@@ -160,20 +160,20 @@
     { id: 'balloons', spr: 'balloons', i: 90, j: 30, name: '헬륨 풍선 다발', need: { walks: 50 }, stash: true },
     { id: 'cafe_cup', spr: 'cafe_cup', shelf: true, sh: 2, i: 80, j: 14, name: '동네 카페 컵', need: { shop: 2 }, stash: true },
     { id: 'stamp_regular', spr: 'stamp_regular', face: 'R', both: true, wall: 'R', u: 37, h: 44, name: '단골 인증 스탬프', need: { shop: 3 }, stash: true },
-    { id: 'sign_meetup', spr: 'sign_meetup', i: 94, j: 40, turn: true, name: '산책길 조우 팻말', need: { stamps: 5 }, stash: true },
+    { id: 'sign_meetup', spr: 'sign_meetup', i: 94, j: 40, turn: true, name: '산책길 조우 팻말', need: { stamps: 8 }, stash: true },
     { id: 'cone_barricade', spr: 'cone_barricade', i: 86, j: 64, name: '라바콘 바리케이드', need: { stamps: 8 }, stash: true },
     { id: 'parasol_set', spr: 'parasol_set', i: 76, j: 82, name: '편의점 파라솔', need: { stamps: 10 }, stash: true },
-    { id: 'bubble_poop', spr: 'bubble_poop', face: 'R', both: true, wall: 'L', u: 24, h: 116, name: '오늘도 똥줍 말풍선', need: { poop: 5 }, stash: true },
-    { id: 'trophy_poop', spr: 'trophy_poop', shelf: true, i: 46, j: 82, name: '황금 똥 트로피', need: { poop: 30 }, stash: true },
+    { id: 'bubble_poop', spr: 'bubble_poop', face: 'R', both: true, wall: 'L', u: 24, h: 116, name: '오늘도 똥줍 말풍선', need: { poop: 6 }, stash: true },
+    { id: 'trophy_poop', spr: 'trophy_poop', shelf: true, i: 46, j: 82, name: '황금 똥 트로피', need: { poop: 33 }, stash: true },
     { id: 'bubble_chihuahua', spr: 'bubble_chihuahua', face: 'R', both: true, wall: 'L', u: 38, h: 104, name: '참지않긔 말풍선', need: { steady: 2 }, stash: true },
     { id: 'leash_hook', spr: 'leash_hook', face: 'L', wall: 'L', u: 59, h: 60, name: '리드줄 걸이', need: { steady: 4 }, stash: true },
     { id: 'raincoat_rack', spr: 'raincoat_rack', i: 8, j: 70, name: '우비 옷걸이', need: { steady: 5 }, stash: true },
     { id: 'scroll_dogslife', spr: 'scroll_dogslife', face: 'R', both: true, wall: 'L', u: 64, h: 114, name: '개팔자 상팔자 족자', need: { level: 2 }, stash: true },
     { id: 'treat_jar', spr: 'treat_jar', shelf: true, sh: 3, i: 8, j: 44, name: '간식 통', need: { photos: 5 }, stash: true },
-    { id: 'neon_chihuahua', spr: 'neon_chihuahua', face: 'R', wall: 'L', u: 10, h: 96, name: '치와와 네온사인', need: { night: 5 }, stash: true },
-    { id: 'nosework_mat', spr: 'nosework_mat', i: 44, j: 44, name: '노즈워크 매트', need: { sniff: 5 }, stash: true },
-    { id: 'stroller', spr: 'stroller', i: 92, j: 8, mirror: true, name: '강아지 유모차', need: { long: 5 }, stash: true },
-    { id: 'cart_bungeoppang', spr: 'cart_bungeoppang', i: 76, j: 24, name: '붕어빵 포장마차', need: { winter: 5 }, stash: true },
+    { id: 'neon_chihuahua', spr: 'neon_chihuahua', face: 'R', wall: 'L', u: 10, h: 96, name: '치와와 네온사인', need: { night: 7 }, stash: true },
+    { id: 'nosework_mat', spr: 'nosework_mat', i: 44, j: 44, name: '노즈워크 매트', need: { sniff: 4 }, stash: true },
+    { id: 'stroller', spr: 'stroller', i: 92, j: 8, mirror: true, name: '강아지 유모차', need: { long: 6 }, stash: true },
+    { id: 'cart_bungeoppang', spr: 'cart_bungeoppang', i: 76, j: 24, name: '붕어빵 포장마차', need: { winter: 11 }, stash: true },
     // ── 11/24 꽉 찬 방(가르시아 "이런 느낌의 배치 가능하겠냐? 꽉 차 있고 선반 위에도 화분과 풀들이 … 선반 사이에 액자도" → "앱에 넣어 줘") — 19개 ──
     // 받은 그림(11/23 밤 시트)에 있었는데 아직 소품이 아니던 것(분홍 가시 공은 두 장이 같은 그림이라 하나). 모두 stash.
     // shelf: 붙박이 선반(SHELVES)에 올릴 수 있는 작은 것 — 끌어서 선반 가까이 놓으면 선반 위로(당근 인형·카페 컵·황금 똥 트로피·간식 통도).
@@ -182,12 +182,12 @@
     // 생기는 조건은 Claude 제안(11/24) — 모두 "한 것". 산책 횟수 사이사이(2·6·7·9·11 …)를 채워 걸을수록 방이 꾸준히 찬다.
     { id: 'daisy', spr: 'plant_daisy', shelf: true, sh: 1, i: 18, j: 64, name: '데이지 화분', need: { stamps: 3 }, stash: true },
     { id: 'cactus', spr: 'plant_cactus', shelf: true, sh: 4, i: 32, j: 4, name: '선인장 화분', need: { walks: 7 }, stash: true },
-    { id: 'bonsai', spr: 'plant_cherry_blossom', shelf: true, sh: 0, i: 3, j: 58, name: '벚꽃 분재', need: { steady: 6 }, stash: true },
+    { id: 'bonsai', spr: 'plant_cherry_blossom', shelf: true, sh: 0, i: 3, j: 58, name: '벚꽃 분재', need: { steady: 7 }, stash: true },
     // 걸이 화분은 모서리 왼쪽 천장에서(오른쪽은 오늘의 한 장 게시판 자리라) — 넝쿨이 위 선반 끝에 걸쳐 내려온다
     { id: 'hanging_plant', spr: 'plant_hanging', wall: 'L', u: 4, h: 124, name: '걸이 화분', need: { walks: 16 }, stash: true },
-    { id: 'frame_dog', spr: 'frame_dog', face: 'R', wall: 'L', u: 10, h: 124, name: '강아지 초상화', need: { photos: 8 }, stash: true },
-    { id: 'frame_gold', spr: 'frame_gold', face: 'L', wall: 'L', u: 60, h: 96, name: '금색 액자', need: { level: 2 }, stash: true },
-    { id: 'banner', spr: 'banner_flag_blue', face: 'R', wall: 'L', u: 56, h: 118, name: '파란 깃발 배너', need: { level: 3 }, stash: true },
+    { id: 'frame_dog', spr: 'frame_dog', face: 'R', wall: 'L', u: 10, h: 124, name: '강아지 초상화', need: { photos: 9 }, stash: true },
+    { id: 'frame_gold', spr: 'frame_gold', face: 'L', wall: 'L', u: 60, h: 96, name: '금색 액자', need: { steady: 8 }, stash: true },
+    { id: 'banner', spr: 'banner_flag_blue', face: 'R', wall: 'L', u: 56, h: 118, name: '파란 깃발 배너', need: { steady: 10 }, stash: true },
     { id: 'cushion_yellow', spr: 'cushion_yellow', i: 26, j: 30, name: '노란 방석', need: { walks: 9 }, stash: true },
     { id: 'cushion_blue', spr: 'cushion_blue', i: 40, j: 86, name: '파란 줄무늬 방석', need: { walks: 14 }, stash: true },
     { id: 'cushion_pink', spr: 'cushion_pink', i: 30, j: 40, name: '분홍 꽃 방석', need: { walks: 18 }, stash: true },
@@ -231,7 +231,7 @@
     { id: 'shelf_cloud', spr: 'shelf_cloud', gone: true, face: 'R', wall: 'L', u: 56, h: 78, name: '구름 벽 선반', need: { walks: 4 }, stash: true,
       slot0: 30, slots: [[12, 17, 16], [26, 24, 16]] },
     { id: 'record_player', spr: 'record_player', shelf: true, i: 30, j: 58, name: '레코드 플레이어', need: { walks: 12 }, stash: true },   // 놀면 도는 그림(record_player_on)
-    { id: 'telescope', spr: 'telescope', i: 64, j: 8, name: '망원경', need: { night: 3 }, stash: true },   // 창(오른쪽 벽) 아래에서 창 쪽을 본다
+    { id: 'telescope', spr: 'telescope', i: 64, j: 8, name: '망원경', need: { night: 4 }, stash: true },   // 창(오른쪽 벽) 아래에서 창 쪽을 본다
     { id: 'house_roof', spr: 'house_roof', i: 22, j: 62, name: '지붕 있는 개집', need: { walks: 26 }, stash: true },   // 들어가면 입구로 얼굴만(azit.html RIDES)
     { id: 'mirror_wall', spr: 'mirror_wall', face: 'R', wall: 'L', u: 30, h: 70, name: '거울', need: { walks: 6 }, stash: true },
     // 12/01 작은 테이블 · 커피잔(가르시아 "작은 테이블도 하나" → 받은 그림 "추가해 줘", _dev/azit-items-1201b.py) — 테이블은 위판에 소품 셋을 올리는 바닥 선반
@@ -323,14 +323,14 @@
     // 12/16 가르시아 "미리 만들어 둔 개크·개흐를 보상 에셋으로 맛보게 · 나도 저렇게 만들어 보고 싶게" — 명화 패러디 액자 둘(_dev/masterpiece-frames.py, 걸은 날 이정표), 톡 = 감상 카드(azit.html artView)
     { id: 'art_gogh', spr: 'art_gogh', face: 'L', wall: 'L', u: 74, h: 96, name: '명화 「개흐의 자화상」', need: { days: 8 }, stash: true },
     { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true },
-    // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 모두에게, 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
+    // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 처음엔 모두에게 → 12/22 작은 다섯은 선물 상자(GIFT_POOL)·벽난로 14일·텐트 45일·책장 50일(MILESTONES), 시즌 넷만 모두에게. 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
     { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
     { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
     { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
     { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
-    { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '담요 바구니', stash: true },
+    { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '포근한 담요 바구니', stash: true },
     { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
     { id: 'cozy_blanket', spr: 'cozy_blanket', i: 48, j: 30, mirror: true, name: '체크 담요 방석', stash: true },
@@ -702,10 +702,21 @@
     return '처음부터';
   }
 
+  // 지금은 받을 길이 닫힌 소품인가(12/22 가르시아 "그렇게" — '아직 안 생긴 것'에 못 받는 소품이 보이던 것): 역할·가게 QR·공원 들르기는 서랍, 키링은 나눔 전,
+  //   원조(2026년에 온 강아지)·시즌은 때가 지난 것. 커피잔은 커피 머신이 생긴 뒤부터 보임. 서랍 보기에선 다 보임. 이미 가진 것은 부르는 쪽에서 거른다
+  function closedNeed(need, p) {
+    if (!need || (window.WalsonDrawer && WalsonDrawer.on())) return false;
+    if (need.or && !closedNeed(need.or, p)) return false;
+    if (need.days || need.gift) return false;
+    return !!(need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.shop || need.parks ||
+      (need.keyring && !(window.RewardRules && RewardRules.KEYRING && RewardRules.KEYRING.open)) || (need.early && !p.early) || (need.until && todayKey() >= need.until) ||
+      (need.cups && !owns(byId(ITEMS, 'coffee_machine'), p)));
+  }
   // 모델하우스에서 소품을 누르면 뜨는 한 줄 — 얻는 길(12/10 가르시아 "8번부터" — 구경하다 갖고 싶어진 마음을 산책으로 잇게)
   function wantText(need, p) {
     if (met(need, p)) return '내 방에도 있어요';
     if (need && need.gift) return '산책하면 선물 상자에서 나와요';
+    if (need && !need.early && !need.until && !need.cups && closedNeed(need, p)) return '이 집에만 있는 가구예요';   // 12/22 닫힌 길은 안내하지 않음
     need = eff(need);
     var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
     if (need.house) return '이 집에만 있는 가구예요';
@@ -753,7 +764,7 @@
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
   var SOFT_SRC = {'projector':'new','bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'1c2','lamp_stand_on':'1c2','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'new','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'1b','cushion_blue':'2a','cushion_pink':'2a','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'2l','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'new','neon_chihuahua_off':'new','coffee_cup':'3s','stroller':'new','sign_snack':'3m','sign_snack_L':'3m','board_refuse':'3m','board_refuse_L':'3m','frame_jelly_pink':'fix2','frame_gold':'fix2','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'fix2','scroll_dogslife_L':'fix2','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'new','jar_shelf':'fix2','art_gogh':'fix2','art_munch':'fix2','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
   function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
-    var d = /^(house|cozy)_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
+    var d = n === 'house_roof' ? 'fix2' : /^(house|cozy)_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
   }
   // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — 첫 별 화면 [믹스]에서 크기·털 색을 고르면 이 표로 닮은 견종(손으로 고른 표 —
@@ -1200,6 +1211,8 @@
     ['shelf_ladder', 1], ['basket', 1], ['hanging_plant', 1, 'park'], ['feeder_blue', 1], ['grooming_basket', 1], ['basket_wicker', 1],
     ['house_robot', 1], ['house_blanket', 1, 'night'], ['house_tap', 1, 'park'], ['house_bed_flat', 1, 'night'], ['house_bed_fluffy', 1, 'night'],
     ['donut_cushion', 1, 'night'], ['bubble_interior', 1], ['rug', 1], ['cushion_mint', 1], ['cone_barricade', 1, 'rain'],
+    // 12/22 가르시아 "그렇게 옮기고" — 포근한 밤 작은 소품 다섯(처음부터 다 주던 것 → 상자에서). 이미 받은 사람은 받은 목록(KEPT_KEY)으로 그대로
+    ['cozy_cocoa', 0], ['cozy_lantern', 1, 'night'], ['cozy_basket', 1], ['cozy_blanket', 1], ['cozy_rug', 1],
     ['pet_stairs', 2, 'long'], ['panel_guestbook', 2], ['balloons', 2], ['pole', 2, 'long'], ['house_roof', 2, 'rain']
   ];
   GIFT_POOL.forEach(function (g) {
@@ -1209,15 +1222,18 @@
     it.need = { gift: 1 };
   });
   // 걸은 날 이정표(12/15 가르시아 "응 이정표도 넣어줘" — 시안 item-supply-sian.html MILES): 산책한 날(잰 산책·적은 산책 모두)이
-  //   N일이 되면 그 묶음 가구가 한꺼번에 생긴다. 모델하우스 큰 가구가 내 방으로 오는 길 — 2달쯤(35일)에 다 옴.
+  //   N일이 되면 그 묶음 가구가 한꺼번에 생긴다. 모델하우스 큰 가구가 내 방으로 오는 길 — 55일이면 다 옴.
   //   예전 조건(공원·발도장 등)을 이미 채운 사람은 need.or로 그대로. 40·50·60일(쌓이는 소품)은 그림을 받으면 여기 줄을 더한다
+  //   12/22 가르시아 "커피 머신은 주는 걸로" — 역할 소품이던 커피 머신을 주방 묶음(16일)에(커피잔 다섯도 내려서 생김). 역할로 이미 가진 사람은 need.or로 그대로
+  //   12/22 가르시아 "5일째 몰리는 거 분산해줘" — 하루에 상자 말고 셋(묶음은 하나로 셈)까지만 생기게 날을 나눔: 큰 화분 5→4 · 스피커 5→6 · 가랜드 9(예전 도장판 5일) ·
+  //   주방 15→16(15일은 산책 등급 소품) · 공원 나무 30→37 · 파라솔 35→42 · 스탠드 에어컨 18→55. 사진·응가·밤·긴·킁킁·겨울·도장 소품 횟수도 겹치지 않게(ITEMS need). 날이나 횟수를 바꾸면 겹침을 다시 볼 것
   var MILESTONES = [
-    [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
-    [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
-    [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [15, '주방', ['house_counter', 'house_hood']],
-    [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
-    [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp', 'parasol_set']],
-    [40, '간식 선반', ['jar_shelf']]
+    [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']], [4, '큰 화분', ['house_plant']],
+    [6, '음악', ['house_speaker', 'house_speaker2']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
+    [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']],
+    [16, '주방', ['house_counter', 'house_hood', 'coffee_machine']], [18, '시원한 집', ['house_aircon']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']],
+    [25, '큰 주방', ['house_lcounter']], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
+    [40, '간식 선반', ['jar_shelf']], [42, '편의점 파라솔', ['parasol_set']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']], [55, '스탠드 에어컨', ['house_aircon_stand']]
   ];
   MILESTONES.forEach(function (m) {
     m[2].forEach(function (id) {
@@ -1262,10 +1278,13 @@
     var c = giftCfg(), per = {}, perAfter = {}, out = [];
     if (!c.on) return out;
     // 12/22 이미 상자를 연 산책이 그날 맨 앞 — 적은 산책 상자를 연 뒤 잰 산책이 앞에 서면 그날 상자가 하나 더 나오던 것 막음
-    var used = giftState().used, wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
+    // 12/22 상자를 연 날은 끝 — 연 산책을 지우고 다시 적어도 그날 상자가 또 나오지 않게(열쇠 가운데 칸이 날짜)
+    var used = giftState().used, openedOn = {}; used.forEach(function (k) { openedOn[String(k).split('|')[1]] = 1; });
+    var wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
     WalsonStore.walks().filter(function (w) { return w && minsOf(w) >= (c.short && (w.date || '') >= c.short ? WALK_MIN : 5); }).sort(function (a, b) { return wasUsed(b) - wasUsed(a) || String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
       var neu = !!c.rule2 && d >= c.rule2;
+      if (neu && c.bonus === false && openedOn[d] && !wasUsed(w)) return;
       if (!isLive(w)) { if (!neu) return; perAfter[d] = (perAfter[d] || 0) + 1; if (perAfter[d] > (c.afterPerDay || 0)) return; }
       per[d] = (per[d] || 0) + 1; if (per[d] > (c.perDay || 2)) return;
       if (neu && per[d] > 1 && c.bonus === false) return;   // 12/21 덤 상자 뺌 — rule2 날부터 하루 한 상자
@@ -1380,7 +1399,7 @@
     for (var i = g.bonus.length - 1; i >= 0; i--) { var b = g.bonus[i], d = giftBonus(b.id); if (d && d.kind === 'fx' && b.d === t) return d; }
     return null;
   }
-  function giftBoxesToday() { var t = todayKey(); return giftTokens().filter(function (x) { return x.w.date === t; }).length; }
+  function giftBoxesToday() { var t = todayKey(); return Math.max(giftTokens().filter(function (x) { return x.w.date === t; }).length, giftState().used.some(function (k) { return String(k).split('|')[1] === t; }) ? 1 : 0); }
   function hasItem(it, p) { return owns(it, p); }
   function unlockedItems(p) {
     var kept = keptItems();
@@ -1431,7 +1450,7 @@
     ADMIN_KEY: ADMIN_KEY, adminOn: adminOn,   // 12/05 관리자 모드
     CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
-    STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
+    STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, closedNeed: closedNeed, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,

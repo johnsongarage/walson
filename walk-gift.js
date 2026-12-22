@@ -164,7 +164,7 @@
         try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
         back.style.transition = 'opacity .25s'; back.style.opacity = '0';
         // 화면 가득 획득 연출 — 닫으면 선물 창도 같이 닫힘(받은 소품은 이미 아지트 꾸미기에 들어가 있다)
-        reveal([{ src: src, name: it.name, rank: 0, sub: bn ? bsub : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
+        reveal([{ src: src, spr: bn ? '' : it.spr, name: it.name, rank: 0, sub: bn ? bsub : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
           { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close, from: fr });
       }, 620 * T);
       if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: draw.why || 'none', bonus: bn ? 1 : 0 }); } catch (e) { /* 무시 */ }
@@ -246,7 +246,8 @@
       ov.appendChild(glow);   // 12/19 — 도는 빛줄기(rv-ray)·사방 꽃가루(burst) 뺌, 둘레 빛만
       if (list.length > 1) { var dots = el('div', 'rv-dots'); list.forEach(function (_, k) { var d = el('i'); if (k === i) d.className = 'on'; dots.appendChild(d); }); ov.appendChild(dots); }
       ov.appendChild(el('div', 'rv-top', opt.title || '새 소품 획득!'));
-      var box = el('div', 'rv-item'), img = el('img'); img.alt = ''; img.src = it.src;
+      var box = el('div', 'rv-item'), img = el('img'); img.alt = '';
+      if (it.spr && window.WalsonGift.artOf) window.WalsonGift.artOf(it.spr, it.src, function (u) { img.src = u; }); else img.src = it.src;   // 12/22 글씨 판은 빈 그림이라 [아지트]가 글씨를 얹어 줌
       img.onerror = function () { img.remove(); };
       box.appendChild(img); if (it.isNew !== false) box.appendChild(el('span', 'rv-new', 'NEW'));
       ov.appendChild(box);
@@ -257,7 +258,7 @@
       }
       ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
-      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
+      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : (opt.more ? '외 ' + opt.more + '개도 생겼어요 · ' : '') + '눌러서 닫기'));
       busy = Date.now() + (RMO ? 200 : 950);
       try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }

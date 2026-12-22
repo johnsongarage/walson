@@ -1311,8 +1311,8 @@
 <script src="soft-small-data.js?v=1"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=121"></script>
-<script src="walk-gift.js?v=21"></script>
+<script src="azit-room.js?v=122"></script>
+<script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=29"></script>
@@ -7388,7 +7388,7 @@
         });
       }
       // 아직 안 생긴 것 — 접어 두고, 펼치면 종류마다 구분선 아래 회색 그림(누르면 어떻게 생기는지 한 줄)
-      var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !(it.need && it.need.parks && !(window.WalsonDrawer && WalsonDrawer.on())) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
+      var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !AZ.closedNeed(it.need, prog) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
       lockedN += locked.length;
       if (locked.length) lk.appendChild(divOf(t[0], locked.length));
       locked.forEach(function (it) {
@@ -11779,15 +11779,20 @@
       var newMsg = (mi ? '걸은 날 ' + mi.d + '일 이정표! ' : '') + '새로 생겼어요: ' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '') +
         (stashed.length ? ' — [✎ 꾸미기]에서 방에 놓아요' : '');
       // 12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어" — 알림 한 줄 대신 화면 가득 획득 연출(walk-gift.js reveal), 닫으면 꾸미기 안내 한 줄
-      var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; }).slice(0, 6).map(function (x) {
-        return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', name: x.name,
-          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 영화' : '' };   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
+      var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; });
+      // 12/22 이정표 가구를 맨 앞에(예전엔 목록 순서로 여섯이라 뒤로 밀려 안 나왔다) · 여섯 넘으면 마지막 카드에 '외 N개'
+      shows.sort(function (a, b) { return (b.mile ? b.mile.d : 0) - (a.mile ? a.mile.d : 0); });
+      var moreN = Math.max(0, shows.length - 6);
+      shows = shows.slice(0, 6).map(function (x) {
+        return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', spr: x.spr, name: x.name,
+          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 영화' :
+            x.need && Object.keys(x.need).length && !x.need.gift && AZ.met(x.need, prog) ? AZ.needText(x.need, prog) : '' };   // 12/22 왜 받았는지 한 줄(밤 산책 5번 · 사진 3장)   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
       });
       var plain = new URLSearchParams(location.search);
       if (shows.length && window.WalsonGift && WalsonGift.reveal && !plain.has('tour') && !plain.has('first') && !plain.has('shop') && !plain.has('house') && !plain.has('play') && !plain.has('meme')) {
         enterReveal = function (next) {   // 12/16 들어올 때 차례(enterDirect) — 귀가가 있으면 귀가 뒤에, 없으면 먼저
           veilReady.then(function () {
-            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
+            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', more: moreN, done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
           });
         };
       } else toast(newMsg);
@@ -12469,7 +12474,7 @@
     // 12/21 가르시아 "57/57로 되어 있어 — 추가된 거 반영" → "숫자에만 더하기": 상자 밖에서 바로 받는 새 소품(포근한 밤 열둘 · 별빛 프로젝터)도 '모은 소품'에 셈.
     //   받는 길은 그대로. 시즌이 끝난 시즌 소품(트리·리스 등)은 이미 가졌을 때만 셈. '선물 소품을 다 모았어요'는 상자 소품만으로 그대로
     var td = new Date(), tdk = td.getFullYear() + '-' + ('0' + (td.getMonth() + 1)).slice(-2) + '-' + ('0' + td.getDate()).slice(-2);
-    var ext = AZ.ITEMS.filter(function (it) { return /^cozy_|^projector$/.test(it.id) && !it.gone && (AZ.hasItem(it, prog) || !(it.need && it.need.until && tdk >= it.need.until)); });
+    var ext = AZ.ITEMS.filter(function (it) { return /^cozy_|^projector$/.test(it.id) && !it.gone && !AZ.isGiftItem(it) && (AZ.hasItem(it, prog) || !(it.need && it.need.until && tdk >= it.need.until)); });
     var extGot = ext.filter(function (it) { return AZ.hasItem(it, prog); }).length;
     var cnt = '<small>모은 소품 ' + (got + extGot) + ' / ' + (all.length + ext.length) + (nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
     if (!all.length) { tx.innerHTML = '산책할수록 방이 채워져요'; return; }
@@ -12483,6 +12488,18 @@
   $('wl-open').addEventListener('click', giftOpenNow);
   $('wl-house').addEventListener('click', function () { goTo(-2); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   if (window.WalsonGift) {
+    // 12/22 획득 연출의 글씨 판(말풍선·팻말·판넬 — SIGN_TEXT)이 빈 판으로 나오던 것: 방과 같은 글씨를 얹은 그림으로
+    WalsonGift.artOf = function (spr, src, cb) {
+      if (!SIGN_TEXT[spr]) { cb(src); return; }
+      var im = new Image(); im.onerror = function () { cb(src); };
+      im.onload = function () {
+        var go = function () {
+          try { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); signText(c, spr, false, 0, 0, c.width, c.height); cb(c.toDataURL()); } catch (e) { cb(src); }
+        }, f = document.fonts && document.fonts.load ? document.fonts.load('900 20px Pretendard') : null;
+        if (f) Promise.race([f, new Promise(function (ok) { setTimeout(ok, 600); })]).then(go, go); else go();
+      };
+      im.src = src;
+    };
     $('giftbtn').addEventListener('click', giftOpenNow);
     WalsonGift.onClose = function () { prog = AZ.progress(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); };
   }
