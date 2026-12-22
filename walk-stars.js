@@ -433,6 +433,8 @@
   }
   // 별 사이 선의 윤곽 점(그림 단위) — shapeEdges와 같은 차례, 곧은 줄이면 null
   function shapePaths(id, ym) { var n = newShape(id, ym); return n && n.paths ? n.paths : null; }
+  // 그림에서 잰 바깥 윤곽 전체(닫힌 고리, 그림 단위) — 별자리 탭 열두 달 그림자(sky.html)가 면을 채울 때. 없으면 null
+  function shapeOutline(id, ym) { var n = newShape(id, ym); return n && n.src && n.src.c && n.src.c.length > 2 ? n.src.c : null; }
   // 별자리 윤곽 그림 주소(Promise) — 새 모양이면 그 그림, 아니면 예전 선 그림
   function figUrl(id, ym) {
     var n = newShape(id, ym);
@@ -993,6 +995,6 @@
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, skyShot: skyShot, prepShape: prepShape, todOf: todOf,
     DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
-    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeFin: shapeFin, shapeReady: shapeReady, shapeEdges: shapeEdges, shapePaths: shapePaths, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
+    sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeFin: shapeFin, shapeReady: shapeReady, shapeEdges: shapeEdges, shapePaths: shapePaths, shapeOutline: shapeOutline, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };
 })();
