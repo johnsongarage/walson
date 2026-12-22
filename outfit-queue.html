@@ -95,7 +95,7 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=45"></script>
 <script src="site-config.js?v=21"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=27"></script>
+<script src="dog-art.js?v=28"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
@@ -105,6 +105,7 @@
   // 12/05 신청 줄에 캐릭터(사진 → 우리 개 한 장, 참고 = 진짜 사진)·동작(캐릭터 → 3×3 판)도 — 올릴 그림: 캐릭터는 앉은 한 장, 동작은 3×3 판(걷기 칸이 잘려야 보내짐)
   function kindText(k) { return k === 'char' ? '캐릭터(사진 → 우리 개)' : k === 'motion' ? '동작 3×3 판' : (LABEL[k] || k) + ' 옷'; }
   var LABEL = { boss: '개사장님', detective: '개탐정', chaebol: '개재벌', chef: '개요리사', barista: '개바리스타', housewife: '개주부' };
+  var WHY = { like: '안 닮았어요', color: '색이 달라요', shape: '모양이 이상해요' };   // 12/22 다시 그려 주세요 이유(서버 REDO_WHY와 같게)
   function $(id) { return document.getElementById(id); }
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function key() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
@@ -134,6 +135,7 @@
     var c = el('div', 'card'), img = el('img', 'ref'); img.src = 'data:' + (/^image\//.test(r.mime || '') ? r.mime : 'image/png') + ';base64,' + r.ref; img.alt = r.kind === 'char' ? '우리 개 사진' : '우리 개 캐릭터';
     var body = el('div'), lf = left(r.due);
     body.appendChild(el('div', 't', kindText(r.kind) + (r.state === 'drawing' ? ' · API로 그리는 중' : '')));
+    if (WHY[r.why]) body.appendChild(el('div', 'late', '다시 그려 주세요 — ' + WHY[r.why]));
     var m = el('div', 'm'); m.appendChild(document.createTextNode('신청 ' + when(r.at) + ' · ')); var sp = el('span', lf.late ? 'late' : '', lf.t); m.appendChild(sp); body.appendChild(m);
     var acts = el('div', 'acts'), msg = el('div', 'msg'), prev = el('div', 'prev'); prev.hidden = true;
     var dl = el('a', 'btn', '참고 그림 받기'); dl.href = img.src; dl.download = 'walson-' + r.kind + '-' + r.id.slice(0, 6) + '.png'; acts.appendChild(dl);
