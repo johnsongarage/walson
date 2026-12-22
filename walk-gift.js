@@ -257,7 +257,7 @@
       }
       ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
-      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : '눌러서 닫기'));
+      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : (opt.more ? '외 ' + opt.more + '개도 생겼어요 · ' : '') + '눌러서 닫기'));
       busy = Date.now() + (RMO ? 200 : 950);
       try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }

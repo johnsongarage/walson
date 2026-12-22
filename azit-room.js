@@ -330,7 +330,7 @@
     { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
     { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
-    { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '담요 바구니', stash: true },
+    { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '포근한 담요 바구니', stash: true },
     { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
     { id: 'cozy_blanket', spr: 'cozy_blanket', i: 48, j: 30, mirror: true, name: '체크 담요 방석', stash: true },
@@ -702,10 +702,21 @@
     return '처음부터';
   }
 
+  // 지금은 받을 길이 닫힌 소품인가(12/22 가르시아 "그렇게" — '아직 안 생긴 것'에 못 받는 소품이 보이던 것): 역할·가게 QR·공원 들르기는 서랍, 키링은 나눔 전,
+  //   원조(2026년에 온 강아지)·시즌은 때가 지난 것. 커피잔은 커피 머신이 생긴 뒤부터 보임. 서랍 보기에선 다 보임. 이미 가진 것은 부르는 쪽에서 거른다
+  function closedNeed(need, p) {
+    if (!need || (window.WalsonDrawer && WalsonDrawer.on())) return false;
+    if (need.or && !closedNeed(need.or, p)) return false;
+    if (need.days || need.gift) return false;
+    return !!(need.roleBoss || need.roleCafe || need.roleChef || need.roleHouse || need.shop || need.parks ||
+      (need.keyring && !(window.RewardRules && RewardRules.KEYRING && RewardRules.KEYRING.open)) || (need.early && !p.early) || (need.until && todayKey() >= need.until) ||
+      (need.cups && !owns(byId(ITEMS, 'coffee_machine'), p)));
+  }
   // 모델하우스에서 소품을 누르면 뜨는 한 줄 — 얻는 길(12/10 가르시아 "8번부터" — 구경하다 갖고 싶어진 마음을 산책으로 잇게)
   function wantText(need, p) {
     if (met(need, p)) return '내 방에도 있어요';
     if (need && need.gift) return '산책하면 선물 상자에서 나와요';
+    if (need && !need.early && !need.until && !need.cups && closedNeed(need, p)) return '이 집에만 있는 가구예요';   // 12/22 닫힌 길은 안내하지 않음
     need = eff(need);
     var n = function (k) { return need[k] - (p[k] || 0); }, tail = ' 내 방에도 와요';
     if (need.house) return '이 집에만 있는 가구예요';
@@ -1213,10 +1224,11 @@
   // 걸은 날 이정표(12/15 가르시아 "응 이정표도 넣어줘" — 시안 item-supply-sian.html MILES): 산책한 날(잰 산책·적은 산책 모두)이
   //   N일이 되면 그 묶음 가구가 한꺼번에 생긴다. 모델하우스 큰 가구가 내 방으로 오는 길 — 2달쯤(35일)에 다 옴.
   //   예전 조건(공원·발도장 등)을 이미 채운 사람은 need.or로 그대로. 40·50·60일(쌓이는 소품)은 그림을 받으면 여기 줄을 더한다
+  //   12/22 가르시아 "커피 머신은 주는 걸로" — 역할 소품이던 커피 머신을 15일 주방 묶음에(커피잔 다섯도 내려서 생김). 역할로 이미 가진 사람은 need.or로 그대로
   var MILESTONES = [
     [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']],
     [5, '음악', ['house_speaker', 'house_speaker2', 'house_plant']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
-    [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']], [15, '주방', ['house_counter', 'house_hood']],
+    [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']], [15, '주방', ['house_counter', 'house_hood', 'coffee_machine']],
     [18, '시원한 집', ['house_aircon', 'house_aircon_stand']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']], [25, '큰 주방', ['house_lcounter']],
     [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones', 'park_tree']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp', 'parasol_set']],
     [40, '간식 선반', ['jar_shelf']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']]   // 12/22 포근한 밤 큰 소품 셋(벽난로는 14일) — 처음부터 주던 것에서 옮김
@@ -1264,10 +1276,13 @@
     var c = giftCfg(), per = {}, perAfter = {}, out = [];
     if (!c.on) return out;
     // 12/22 이미 상자를 연 산책이 그날 맨 앞 — 적은 산책 상자를 연 뒤 잰 산책이 앞에 서면 그날 상자가 하나 더 나오던 것 막음
-    var used = giftState().used, wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
+    // 12/22 상자를 연 날은 끝 — 연 산책을 지우고 다시 적어도 그날 상자가 또 나오지 않게(열쇠 가운데 칸이 날짜)
+    var used = giftState().used, openedOn = {}; used.forEach(function (k) { openedOn[String(k).split('|')[1]] = 1; });
+    var wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
     WalsonStore.walks().filter(function (w) { return w && minsOf(w) >= (c.short && (w.date || '') >= c.short ? WALK_MIN : 5); }).sort(function (a, b) { return wasUsed(b) - wasUsed(a) || String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
       var neu = !!c.rule2 && d >= c.rule2;
+      if (neu && c.bonus === false && openedOn[d] && !wasUsed(w)) return;
       if (!isLive(w)) { if (!neu) return; perAfter[d] = (perAfter[d] || 0) + 1; if (perAfter[d] > (c.afterPerDay || 0)) return; }
       per[d] = (per[d] || 0) + 1; if (per[d] > (c.perDay || 2)) return;
       if (neu && per[d] > 1 && c.bonus === false) return;   // 12/21 덤 상자 뺌 — rule2 날부터 하루 한 상자
@@ -1382,7 +1397,7 @@
     for (var i = g.bonus.length - 1; i >= 0; i--) { var b = g.bonus[i], d = giftBonus(b.id); if (d && d.kind === 'fx' && b.d === t) return d; }
     return null;
   }
-  function giftBoxesToday() { var t = todayKey(); return giftTokens().filter(function (x) { return x.w.date === t; }).length; }
+  function giftBoxesToday() { var t = todayKey(); return Math.max(giftTokens().filter(function (x) { return x.w.date === t; }).length, giftState().used.some(function (k) { return String(k).split('|')[1] === t; }) ? 1 : 0); }
   function hasItem(it, p) { return owns(it, p); }
   function unlockedItems(p) {
     var kept = keptItems();
@@ -1433,7 +1448,7 @@
     ADMIN_KEY: ADMIN_KEY, adminOn: adminOn,   // 12/05 관리자 모드
     CUPS: CUPS, CUP_KEY: CUP_KEY, cupsMade: cupsMade, TOUR_GIFT: TOUR_GIFT,   // 12/01 커피잔
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
-    STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, rankName: rankName,
+    STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, closedNeed: closedNeed, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,

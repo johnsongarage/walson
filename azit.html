@@ -1312,7 +1312,7 @@
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=122"></script>
-<script src="walk-gift.js?v=21"></script>
+<script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=27"></script>
@@ -7384,7 +7384,7 @@
         });
       }
       // 아직 안 생긴 것 — 접어 두고, 펼치면 종류마다 구분선 아래 회색 그림(누르면 어떻게 생기는지 한 줄)
-      var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !(it.need && it.need.parks && !(window.WalsonDrawer && WalsonDrawer.on())) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
+      var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !AZ.closedNeed(it.need, prog) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
       lockedN += locked.length;
       if (locked.length) lk.appendChild(divOf(t[0], locked.length));
       locked.forEach(function (it) {
@@ -11775,15 +11775,20 @@
       var newMsg = (mi ? '걸은 날 ' + mi.d + '일 이정표! ' : '') + '새로 생겼어요: ' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '') +
         (stashed.length ? ' — [✎ 꾸미기]에서 방에 놓아요' : '');
       // 12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어" — 알림 한 줄 대신 화면 가득 획득 연출(walk-gift.js reveal), 닫으면 꾸미기 안내 한 줄
-      var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; }).slice(0, 6).map(function (x) {
+      var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; });
+      // 12/22 이정표 가구를 맨 앞에(예전엔 목록 순서로 여섯이라 뒤로 밀려 안 나왔다) · 여섯 넘으면 마지막 카드에 '외 N개'
+      shows.sort(function (a, b) { return (b.mile ? b.mile.d : 0) - (a.mile ? a.mile.d : 0); });
+      var moreN = Math.max(0, shows.length - 6);
+      shows = shows.slice(0, 6).map(function (x) {
         return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', name: x.name,
-          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 영화' : '' };   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
+          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 영화' :
+            x.need && Object.keys(x.need).length && !x.need.gift && AZ.met(x.need, prog) ? AZ.needText(x.need, prog) : '' };   // 12/22 왜 받았는지 한 줄(밤 산책 5번 · 사진 3장)   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
       });
       var plain = new URLSearchParams(location.search);
       if (shows.length && window.WalsonGift && WalsonGift.reveal && !plain.has('tour') && !plain.has('first') && !plain.has('shop') && !plain.has('house') && !plain.has('play') && !plain.has('meme')) {
         enterReveal = function (next) {   // 12/16 들어올 때 차례(enterDirect) — 귀가가 있으면 귀가 뒤에, 없으면 먼저
           veilReady.then(function () {
-            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
+            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', more: moreN, done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
           });
         };
       } else toast(newMsg);
