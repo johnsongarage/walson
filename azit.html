@@ -11784,7 +11784,7 @@
       shows.sort(function (a, b) { return (b.mile ? b.mile.d : 0) - (a.mile ? a.mile.d : 0); });
       var moreN = Math.max(0, shows.length - 6);
       shows = shows.slice(0, 6).map(function (x) {
-        return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', name: x.name,
+        return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', spr: x.spr, name: x.name,
           sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 영화' :
             x.need && Object.keys(x.need).length && !x.need.gift && AZ.met(x.need, prog) ? AZ.needText(x.need, prog) : '' };   // 12/22 왜 받았는지 한 줄(밤 산책 5번 · 사진 3장)   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
       });
@@ -12488,6 +12488,18 @@
   $('wl-open').addEventListener('click', giftOpenNow);
   $('wl-house').addEventListener('click', function () { goTo(-2); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   if (window.WalsonGift) {
+    // 12/22 획득 연출의 글씨 판(말풍선·팻말·판넬 — SIGN_TEXT)이 빈 판으로 나오던 것: 방과 같은 글씨를 얹은 그림으로
+    WalsonGift.artOf = function (spr, src, cb) {
+      if (!SIGN_TEXT[spr]) { cb(src); return; }
+      var im = new Image(); im.onerror = function () { cb(src); };
+      im.onload = function () {
+        var go = function () {
+          try { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); signText(c, spr, false, 0, 0, c.width, c.height); cb(c.toDataURL()); } catch (e) { cb(src); }
+        }, f = document.fonts && document.fonts.load ? document.fonts.load('900 20px Pretendard') : null;
+        if (f) Promise.race([f, new Promise(function (ok) { setTimeout(ok, 600); })]).then(go, go); else go();
+      };
+      im.src = src;
+    };
     $('giftbtn').addEventListener('click', giftOpenNow);
     WalsonGift.onClose = function () { prog = AZ.progress(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); };
   }
