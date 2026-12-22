@@ -284,7 +284,7 @@
     }
     function detail(then) {   // 예전 기록 판 그대로(사진·하늘·있었던 일·한 줄·별로 올리기)
       if (!window.WalsonWalkEdit) { toast('기록 판을 불러오지 못했어요.'); return; }
-      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (walk0.durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [] },
+      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (walk0.durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [], noGift: true },
         onDone: function (kind) { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); if (then) then(kind, w); },
         onClose: function () { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); } });
       var we = document.querySelector('.we'); if (we) we.style.zIndex = 3050;
@@ -462,7 +462,7 @@
       try { if (o.doneKey) sessionStorage.setItem(o.doneKey, endId); } catch (e) { /* 그대로 */ }
       try { if (!localStorage.getItem('walson_keep_tip')) sessionStorage.setItem('walson_keep_tip_due', '1'); } catch (e) { /* 그대로 */ }
       rs = S && S.lastWalkStar ? S.lastWalkStar() : null;
-      build(); filmLine(); friendLine(); newsLine();
+      build(); giftLine(); filmLine(); friendLine(); newsLine();
       var got = rs && rs.got && firstToday >= 0;
       input.classList.add('gone');
       root.classList.add('wide');   // 아래 판을 남색으로 — 문장이 저무는 하늘 위에서 차오름
@@ -654,7 +654,8 @@
     var V2 = window.WalsonAzit && WalsonAzit.DEX_V ? '?v=' + WalsonAzit.DEX_V : '';
     $('.e3-fs', root).innerHTML = picks.map(function (b) { return '<i class="e3-pf" style="background-image:url(icons/soft/dex/' + b + '.webp' + V2 + ')"></i>'; }).join('');
     // 12/20 가르시아 "킁 버튼은 어떤 의미?" — 상징 얼굴이라 눌러도 남는 게 없어 버튼을 뺌(진짜 개가 서버에 생기면 다시)
-    var G = window.WalsonGift; if (G && G.pending && G.pending() > 0) $('.e3-gift:not(.film):not(.friend)', root).hidden = false;
+    function giftLine() { var G = window.WalsonGift; $('.e3-gift:not(.film):not(.friend)', root).hidden = !(G && G.pending && G.pending() > 0); }   // 하늘로 갈 때 다시 셈 — 이미 연 상자를 '문 앞에 뒀어요'라 하지 않게
+    giftLine();
     // 12/21 산책 중 [QR 찍기]로 받아 둔 친구 카드 — "넣을지는 산책 끝나고 골라요"의 그 자리
     function friendLine() {
       var n = 0; try { n = window.WalsonDexCard && WalsonDexCard.pendingList ? WalsonDexCard.pendingList().length : WalsonStore.list((WalsonStore.KEYS && WalsonStore.KEYS.dexPending) || 'petwalk_dex_pending').length; } catch (e) { n = 0; }

@@ -238,7 +238,7 @@
     var el = $('we-top'), wr = opts.write; el.innerHTML = ''; if (!wr) return;
     if (wr.sub) { var p = document.createElement('p'); p.textContent = wr.sub; el.appendChild(p); }
     if (wr.chips && wr.chips.length) { var c = document.createElement('div'); c.className = 'we-chips'; wr.chips.forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; c.appendChild(sp); }); el.appendChild(c); }
-    if (window.WalsonGift) {
+    if (window.WalsonGift && !wr.noGift) {   // 12/22 가르시아 "선물 줄 빼기" — 산책 끝(walk-end-3.js)에선 적는 도중 선물로 안 빠지게, 여는 곳은 아지트 한 곳
       var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g);
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
       WalsonGift.tone = 'night';
