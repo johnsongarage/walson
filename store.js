@@ -4,6 +4,19 @@
 //   아직 직접 만지는 곳은 PLATFORM_PLAN.md 7절에 적어 둔다.
 // - 나중에 서버(로그인 뒤 백업)나 네이티브(Capacitor Preferences 등)로 갈 때 이 파일만 바꾸면 되게 한다.
 // - 사진은 IndexedDB에 따로 있다: walk-photos.js → window.WalkPhotos(데이터베이스 'petwalk-photos', 저장소 'photos').
+// 12/22 5분 체험(trial-sian.html)이 이 휴대폰 기록을 통째로 보관(walson_trial_backup)해 두고 예시 기록으로 바꿔 쓴다 —
+// 체험 창(같은 탭 sessionStorage walson_trial_on) 밖에서 앱을 열었는데 보관본이 남아 있으면 = 체험 중 창을 닫은 것 → 원래 기록으로 되돌림
+(function () {
+  try {
+    var b = localStorage.getItem('walson_trial_backup');
+    if (!b || sessionStorage.getItem('walson_trial_on') === '1' || /trial-sian\.html$/.test(location.pathname)) return;
+    var snap = JSON.parse(b), keep = {};
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^walson_trial(?!_backup)/.test(k)) keep[k] = localStorage.getItem(k); }
+    localStorage.clear();
+    Object.keys(snap).forEach(function (k) { localStorage.setItem(k, snap[k]); });
+    Object.keys(keep).forEach(function (k) { localStorage.setItem(k, keep[k]); });
+  } catch (e) { /* 못 되돌리면 보관본은 그대로 — 체험 화면을 다시 열면 되돌림 */ }
+})();
 (function () {
   // ── 키 목록(무엇·위치에서 나온 정보인지). '위치'는 좌표·경로·장소+시각이 들어 있다는 뜻 ──
   var K = {
