@@ -182,7 +182,7 @@
 
   // ── 산책 사진 맡기기(저화질, 12/12 가르시아 "그러자") ──
   // 카카오로 가입한 사람이 따로 켰을 때만(PH_ON '1', 미리 켜 두지 않음) 산책 사진을 긴 변 800px WebP로 줄여 비공개 저장소 walson-photos/<uid>/<사진 열쇠>에.
-  //   잠그지 않아 운영자가 볼 수 있다(동의 칸·개인정보 안내 #account). 강아지 그림 원본·워킹패스 사진·위치는 싣지 않는다.
+  //   잠그지 않아 운영자가 볼 수 있다(동의 칸·개인정보 안내 #account). 우리 개 그림·워킹패스 사진은 아래 PIC_ON으로 따로, 위치는 싣지 않는다.
   //   어느 산책 사진인지는 기록 줄 data.ph [{ d: 산책을 가리는 칸, k: [열쇠] }]에만 — 서버 SQL은 hq walson/docs/supabase-photo-backup.sql.
   //   앱에서 사진을 빼면 다음 저장 때 서버에서도 지우고, 끄거나 탈퇴하면 폴더를 비운다. 스위치 site-config.js photoBackup(true · 'admin' · 끔).
   var PH_ON = 'walson_photo_backup';   // '1' = 켬 — 백업·옮기기 파일엔 안 실음(cloud-backup.js·backup.js SKIP)
@@ -255,14 +255,14 @@
       return { ph: ph, left: todo.length - batch.length };
     });
   }
-  // 서버 사진 폴더 비우기(끄기·탈퇴) — 목록을 읽어 다 지운다
-  function photoWipe() {
+  // 서버 사진 폴더 비우기(끄기·탈퇴) — 목록을 읽어 다 지운다. only: 'walk' = 산책 사진만 · 'pic' = 우리 개 그림·프로필 사진만 · 없으면 모두
+  function photoWipe(only) {
     return session().then(function (s) {
       var all = [];
       function page(off) {
         return fetch(base() + '/storage/v1/object/list/' + BUCKET, { method: 'POST', headers: storageHead(s, 'application/json'),
           body: JSON.stringify({ prefix: s.uid + '/', limit: 1000, offset: off }) }).then(okOrThrow, offline).then(function (r) { return r.json(); }).then(function (list) {
-          (list || []).forEach(function (o) { if (o && o.name) all.push(o.name); });
+          (list || []).forEach(function (o) { if (o && o.name && (!only || (only === 'pic') === PIC_NAME.test(o.name))) all.push(o.name); });
           if (list && list.length === 1000) return page(off + 1000);
         });
       }
@@ -270,7 +270,7 @@
         var job = Promise.resolve();
         for (var i = 0; i < all.length; i += 100) (function (part) { job = job.then(function () { return dropRemote(s, s.uid, part); }); })(all.slice(i, i + 100));
         return job;
-      }).then(function () { write(PH_UP, null); });
+      }).then(function () { if (only !== 'pic') write(PH_UP, null); });
     });
   }
   // 되찾을 때: 기록 줄의 ph로 산책에 사진 열쇠를 다시 달고, 이 휴대폰에 없는 사진만 받아 { 열쇠: dataURL }로
@@ -311,9 +311,119 @@
   function setPhoto(on) {
     try { if (on) localStorage.setItem(PH_ON, '1'); else localStorage.removeItem(PH_ON); } catch (e) { /* 그대로 */ }
     if (!read(KEY)) return Promise.resolve();
-    return (on ? Promise.resolve() : photoWipe()).then(function () { return save(); });
+    return (on ? Promise.resolve() : photoWipe('walk')).then(function () { return save(); });
   }
   function photoSig() { if (!photoOn()) return '-'; var ks = localKeys(); return ks.length + ':' + ks.join(',').length + ':' + (ks[ks.length - 1] || ''); }
+
+  // ── 우리 개 그림·프로필 사진 맡기기(12/22 가르시아 "저것도 카카오가 하게 해주면 안 돼? · 카카오 로그인으로 옮기는 기능") ──
+  // 사진으로 그린 우리 개(캐릭터·받은 그림 목록·동작·역할 옷), 아지트 방 강아지 그림, 워킹패스 강아지 사진(같이 사는 아이까지)을
+  //   카카오로 다시 들어온 휴대폰에서 그대로 되찾게. 산책 사진과 따로 켠다(PIC_ON '1', 미리 켜지 않음) — 스위치는 photoBackup을 같이 쓴다.
+  // 담는 법: 그림은 같은 비공개 저장소 walson-photos/<uid>/pic-<내용 해시>에 한 장씩(같은 그림은 한 번만), 어느 칸의 그림인지는 기록 줄 data.pics에만
+  //   { v, j: 칸 모양 JSON — 그림 자리는 @pic:해시:형식 }. 휴대폰에 둔 크기 그대로(위치 정보는 이미 빠져 있음).
+  // 되찾기: 로그인하면 표를 PIC_WAIT에 두고, 다음 save()가 먼저 그림을 받아 비어 있는 칸만 채운다. 다 못 받으면 PIC_WAIT를 남겨
+  //   서버 표·그림을 그대로 두고(덮거나 지우지 않음) 다음에 다시 받는다.
+  var PIC_ON = 'walson_pic_backup', PIC_WAIT = 'walson_pic_wait';   // 백업·옮기기 파일엔 안 실음(backup.js SKIP)
+  var PIC_NAME = /^pic-[0-9a-f]{40}$/, PIC_REF = /@pic:([0-9a-f]{40}):(png|jpeg|webp)/g, PIC_DATA = /data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+\/=]+)/g;
+  var PIC_LS = ['walson_dog_art', 'walson_dog_outfit', 'walson_dog_motion', 'walson_dog_art_got'], PIC_PROF = ['photo', 'photoOrig', 'photoFrame'];
+  function picOn() { try { return photoSwitch() && localStorage.getItem(PIC_ON) === '1'; } catch (e) { return false; } }
+  function picWait() { try { return localStorage.getItem(PIC_WAIT) || ''; } catch (e) { return ''; } }
+  function photoPart(o) { var c = null; PIC_PROF.forEach(function (f) { if (o && o[f]) { c = c || {}; c[f] = o[f]; } }); return c && c.photo ? c : null; }
+  // 지금 이 휴대폰의 그림 칸 모양(그림 그대로 든 JSON 글자)
+  function picPack() {
+    var o = { ls: {}, main: null, others: {}, azit: null, kids: {} }, p = read('petwalk_profile') || {}, a = read('petwalk_azit') || {};
+    PIC_LS.forEach(function (k) { var v = read(k); if (v) o.ls[k] = v; });
+    o.main = photoPart(p);
+    (Array.isArray(p.others) ? p.others : []).forEach(function (d) { var c = d && d.id != null && photoPart(d); if (c) o.others[d.id] = c; });
+    if (a.photoDog) o.azit = { photoDog: a.photoDog, dogPhoto: a.dogPhoto === true };
+    Object.keys(a.kids || {}).forEach(function (k) { var d = a.kids[k]; if (d && d.png) o.kids[k] = { png: d.png, art: d.art }; });
+    return JSON.stringify(o);
+  }
+  function picSig() {
+    if (picWait()) return 'wait';
+    if (!picOn()) return '-';
+    var s = picPack(), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return s.length + ':' + h;
+  }
+  function sigAll() { var p = picSig(); return photoSig() + (p === '-' ? '' : '|' + p); }
+  function picList(s) {   // 서버에 지금 있는 그림 이름 — 다른 휴대폰이 지웠을 수 있어 늘 서버 목록을 믿는다
+    return fetch(base() + '/storage/v1/object/list/' + BUCKET, { method: 'POST', headers: storageHead(s, 'application/json'),
+      body: JSON.stringify({ prefix: s.uid + '/', search: 'pic-', limit: 1000, offset: 0 }) }).then(okOrThrow, offline).then(function (r) { return r.json(); })
+      .then(function (l) { return (l || []).map(function (o) { return o && o.name; }).filter(function (n) { return PIC_NAME.test(n || ''); }); });
+  }
+  function bytesOf(b64) { var b = atob(b64), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function each(list, n, job) {   // n개씩 나란히
+    var q = list.slice(); function next() { return q.length ? job(q.shift()).then(next) : Promise.resolve(); }
+    var w = []; for (var i = 0; i < n; i++) w.push(next()); return Promise.all(w);
+  }
+  // 없는 그림만 올리기 → { pics: 기록 줄에 실을 표, drop: 이제 안 쓰는 서버 그림(줄을 저장한 뒤 지움) }
+  function picSync(s) {
+    var text = picPack(), found = {}, m; PIC_DATA.lastIndex = 0;
+    while ((m = PIC_DATA.exec(text))) found[m[0]] = { type: m[1], b64: m[2] };
+    var urls = Object.keys(found);
+    return each(urls, 4, function (u) {
+      found[u].bytes = bytesOf(found[u].b64);
+      return crypto.subtle.digest('SHA-256', found[u].bytes).then(function (h) { found[u].h = hex(h).slice(0, 40); });
+    }).then(function () { return picList(s); }).then(function (have) {
+      var use = {}, todo = [];
+      urls.forEach(function (u) { var n = 'pic-' + found[u].h; if (!use[n] && have.indexOf(n) < 0) todo.push(u); use[n] = 1; });
+      return each(todo, 3, function (u) {
+        var f = found[u], type = 'image/' + f.type;
+        return fetch(objUrl(s.uid, 'pic-' + f.h), { method: 'POST', headers: Object.assign(storageHead(s, type), { 'x-upsert': 'true' }), body: new Blob([f.bytes], { type: type }) }).then(okOrThrow, offline);
+      }).then(function () {
+        return { pics: { v: 1, j: text.replace(PIC_DATA, function (u) { return '@pic:' + found[u].h + ':' + found[u].type; }) }, n: Object.keys(use).length,
+          drop: have.filter(function (n) { return !use[n]; }) };
+      });
+    });
+  }
+  // PIC_WAIT의 그림을 받아 이 휴대폰의 빈칸만 채운다 → 채운 그림 수(다 못 받으면 거절 — PIC_WAIT는 그대로)
+  function picRestore(s) {
+    var w = read(PIC_WAIT), got = {}, m, names = [];
+    if (!w || typeof w.j !== 'string') { write(PIC_WAIT, null); return Promise.resolve(0); }
+    if (window.__walsonAzitLive) return Promise.reject(new Error('아지트 밖에서 이어서'));   // 아지트가 열려 있으면 방 상태가 곧 덮어쓴다
+    PIC_REF.lastIndex = 0;
+    while ((m = PIC_REF.exec(w.j))) if (!got[m[1]]) { got[m[1]] = 1; names.push([m[1], m[2]]); }
+    return each(names, 4, function (n) {
+      return fetch(base() + '/storage/v1/object/authenticated/' + BUCKET + '/' + encodeURIComponent(s.uid) + '/pic-' + n[0], { headers: storageHead(s) }).then(okOrThrow, offline)
+        .then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+          var a = new Uint8Array(b), t = ''; for (var i = 0; i < a.length; i += 8192) t += String.fromCharCode.apply(null, a.subarray(i, i + 8192));
+          got[n[0]] = 'data:image/' + n[1] + ';base64,' + btoa(t);
+        });
+    }).then(function () {
+      var o = JSON.parse(w.j.replace(PIC_REF, function (x, h) { return got[h]; }));
+      function put(k, v) { localStorage.setItem(k, JSON.stringify(v)); }   // 자리가 모자라면 던짐 — 표는 남겨 둔다
+      var a = read('petwalk_azit') || {}, ch = false;
+      if (o.ls.walson_dog_art && !read('walson_dog_art')) put('walson_dog_art', o.ls.walson_dog_art);
+      if (o.azit && !a.photoDog) { a.photoDog = o.azit.photoDog; a.dogPhoto = o.azit.dogPhoto; ch = true; }
+      Object.keys(o.kids || {}).forEach(function (k) { var d = a.kids && a.kids[k]; if (d && !d.png) { d.png = o.kids[k].png; if (o.kids[k].art) d.art = o.kids[k].art; ch = true; } });
+      if (ch) put('petwalk_azit', a);
+      var p = read('petwalk_profile'), pc = false;
+      function fill(d, part) { if (d && part && !d.photo) { PIC_PROF.forEach(function (f) { if (part[f]) d[f] = part[f]; }); pc = true; } }
+      if (p) { fill(p, o.main); (Array.isArray(p.others) ? p.others : []).forEach(function (d) { if (d) fill(d, o.others[d.id]); }); if (pc) put('petwalk_profile', p); }
+      ['walson_dog_outfit', 'walson_dog_motion'].forEach(function (k) { if (o.ls[k] && !read(k)) put(k, o.ls[k]); });
+      if (o.ls.walson_dog_art_got && !read('walson_dog_art_got')) put('walson_dog_art_got', o.ls.walson_dog_art_got);
+      write(PIC_WAIT, null);
+      try { localStorage.setItem(PIC_ON, '1'); } catch (e) { /* 그대로 */ }   // 맡겨 둔 그림이 있으면 이 휴대폰도 이어서 맡김
+      return names.length;
+    });
+  }
+  // 저장 한 번의 그림 몫 → { pics, drop, n, back(되찾은 수), fail }
+  function picJob() {
+    var back = 0;
+    if (!picWait() && !picOn()) return Promise.resolve({});
+    return session().then(function (s) {
+      return (picWait() ? picRestore(s) : Promise.resolve(0)).then(function (n) { back = n; return picOn() ? picSync(s) : {}; });
+    }).then(function (r) { r.back = back; return r; }, function (e) {
+      return { fail: true, why: e && e.message, back: back, pics: read(PIC_WAIT) || (read(KEY) || {}).pics || null };   // 예전 표 그대로 — 서버 그림을 잃지 않게
+    });
+  }
+  function setPic(on) {
+    try { if (on) localStorage.setItem(PIC_ON, '1'); else { localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } } catch (e) { /* 그대로 */ }
+    if (!read(KEY)) return Promise.resolve();
+    return (on ? Promise.resolve() : photoWipe('pic')).then(save).then(function (r) {
+      if (on && r.picFail) throw new Error('그림을 다 맡기지 못했어요 — 다음에 앱을 열 때 다시 해요.' + (r.picWhy ? ' (' + r.picWhy + ')' : ''));
+      return r;
+    });
+  }
 
   // ── 맡기기·꺼내기 ──
   function save() {
@@ -322,21 +432,27 @@
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이라 올리지 않았어요. 샘플을 끄고 다시 해 주세요.'));
     var data = C && C.payload ? C.payload() : null;
     if (!data) return Promise.reject(new Error('잠시 뒤 다시 해 주세요.'));
-    var sum = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + photoSig(), at = new Date().toISOString(), phr = null;
+    var sum = '', at = new Date().toISOString(), phr = null, pcr = {};
     // 사진(켠 사람만): 세션을 먼저 받아 저장소에 맞춘다 — 사진이 실패해도 기록은 올림(다음에 다시)
     var photoJob = photoOn() ? session().then(photoSync).then(function (r) { phr = r; }, function () { phr = { fail: true }; }) : Promise.resolve();
-    return photoJob.then(function () { return C.locPack ? C.locPack() : null; }).then(function (loc) {
+    return photoJob.then(picJob).then(function (r) {
+      pcr = r; data = C.payload(); sum = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll();   // 그림을 되찾은 뒤의 내용으로
+      return C.locPack ? C.locPack() : null;
+    }).then(function (loc) {
       var row = { app: 'walson', kind: 'account', v: 1, at: at, data: data };
       if (loc) row.loc = loc;   // 잠긴 지도 기록(없으면 칸째 빠져 서버에서도 빠진다)
       if (phr && phr.ph) row.ph = phr.ph;
       else if (phr && phr.fail) { var old = (read(KEY) || {}).ph; if (old) row.ph = old; }   // 사진 맞추기가 실패하면 예전 표 그대로
+      if (pcr.pics) row.pics = pcr.pics;
       return rest('POST', '/rest/v1/' + TABLE + '?on_conflict=user_id', { user_id: s0.uid, data: row }, 'resolution=merge-duplicates,return=minimal');
     }).then(function (x) {
       var s = read(KEY) || x.s; s.savedAt = at;
-      s.sum = phr && (phr.fail || phr.left > 0) ? sum + '|more' : sum;   // 남은 사진이 있으면 다음에 앱을 열 때 이어서
+      s.sum = pcr.fail || (phr && (phr.fail || phr.left > 0)) ? sum + '|more' : sum;   // 남은 사진이 있으면 다음에 앱을 열 때 이어서
       if (phr && phr.ph) s.ph = phr.ph; else if (!photoOn()) delete s.ph;
+      if (pcr.pics) s.pics = pcr.pics; else delete s.pics;
       write(KEY, s);
-      return { at: at, walks: walksIn(data) };
+      if (pcr.drop && pcr.drop.length) dropRemote(s, s.uid, pcr.drop).catch(function () { /* 다음 저장 때 다시 */ });
+      return { at: at, walks: walksIn(data), pics: pcr.back || 0, picFail: !!pcr.fail, picWhy: pcr.why || '' };
     });
   }
   // 서버에 맡긴 내 기록 → { obj(backup.js importAll이 받는 모양), at, walks, name } 또는 null
@@ -346,6 +462,11 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=data,updated_at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0], d = row && row.data;
       if (!d || !d.data) return null;
+      try {   // 합칠 때 방은 서버 것으로 바뀌는데 서버 방엔 그림이 없다 — 이 휴대폰 방의 우리 개 그림은 지킨다
+        var az = read('petwalk_azit'), azN = d.data.petwalk_azit && JSON.parse(d.data.petwalk_azit);
+        if (az && az.photoDog && azN && !azN.photoDog) { azN.photoDog = az.photoDog; azN.dogPhoto = az.dogPhoto === true; d.data.petwalk_azit = JSON.stringify(azN); }
+      } catch (e) { /* 그대로 */ }
+      if (d.pics && typeof d.pics.j === 'string') write(PIC_WAIT, d.pics); else write(PIC_WAIT, null);   // 그림은 불러온 뒤 save()가 받는다
       var p = {}; try { p = JSON.parse(d.data.petwalk_profile || '{}') || {}; } catch (e) { p = {}; }
       return photoFetch(x.s, d.ph, d.data).catch(function () { return {}; }).then(function (photos) {
         return { obj: { app: 'walson', kind: 'backup', v: 2, at: d.at, data: d.data, photos: photos }, at: d.at || row.updated_at, walks: walksIn(d.data), name: p.name || '', loc: d.loc || null, photos: Object.keys(photos).length };
@@ -363,7 +484,7 @@
   function remove() {
     // 사진 폴더를 먼저 비운다(Supabase는 SQL로 저장소 파일을 못 지움) — 켠 적이 없어도 한 번 살핌(목록이 비면 그냥 지나감)
     var wipe = photoSwitch() ? photoWipe().catch(function (e) { if (e && e.status === 400) return; throw e; }) : Promise.resolve();
-    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); } catch (e) { /* 그대로 */ } });
+    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
   }
   // 화면을 열 때: 로그인해 있고 내용이 바뀌었으면 조용히 올린다(10분에 한 번까지)
   function autoSync() {
@@ -371,7 +492,7 @@
     var last = 0; try { last = Number(sessionStorage.getItem('walson_account_try') || 0); } catch (e) { last = 0; }
     if (Date.now() - last < 10 * 60 * 1000) return;
     var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null;
-    if (!data || C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + photoSig() === (read(KEY) || {}).sum) return;
+    if (!data || C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() === (read(KEY) || {}).sum) return;
     try { sessionStorage.setItem('walson_account_try', String(Date.now())); } catch (e) { /* 그대로 */ }
     save().catch(function () { /* 다음에 다시 */ });
   }
@@ -383,7 +504,7 @@
     open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
     returning: function () { return !!(pendingCode || pendingError); },
-    photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto,
+    photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
     start: start, finish: finish, save: save, fetchMine: fetchMine, logout: logout, remove: remove
   };
   if (document.readyState === 'complete') setTimeout(autoSync, 1800);

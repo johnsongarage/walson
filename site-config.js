@@ -1,4 +1,16 @@
 // 사이트 공통 설정(2026-11-15). 값만 바꾸면 여러 화면에 한꺼번에 반영된다.
+// 옛 주소(johnsongarage.co.kr/walson/…)로 열면 새 주소의 같은 화면으로 넘긴다(2026-12-22 walson.co.kr 이전 — ?·# 그대로).
+// 기록은 주소마다 따로라, 이 휴대폰에 산책·워킹패스·운영자 토큰이 있으면 넘기지 않는다(기록을 옮긴 뒤 직접 새 주소로).
+(function () {
+  if (!/^(www\.)?johnsongarage\.co\.kr$/.test(location.hostname) || !/^\/walson(\/|$)/.test(location.pathname)) return;
+  try {
+    var w = JSON.parse(localStorage.getItem('petwalk_walks') || '[]'), p = JSON.parse(localStorage.getItem('petwalk_profile') || '{}') || {};
+    if ((w && w.length) || p.name || p.cardNo || localStorage.getItem('petwalk_active_route') || localStorage.getItem('petwalk_active_walk') ||
+        localStorage.getItem('petwalk_admin_token')) return;
+  } catch (e) { return; }   // 모르면 넘기지 않는다
+  window.WALSON_TRACK_SKIP = true;   // 넘어간 쪽에서 한 번만 센다
+  location.replace('https://walson.co.kr/' + location.pathname.replace(/^\/walson\/?/, '') + location.search + location.hash);
+})();
 window.WALSON_CONFIG = {
   // 홍보물 필수 문구(2026-11-17 가르시아 "이 문구가 앞으로 홍보 전단에 반드시 들어가야 해") — 글자 그대로, 고칠 땐 여기 한 곳만.
   // 쓰는 곳: 공원 포스터·전단(poster.html), 방문 키트 안내지·명함(visit-kit.html), 제휴 제안서(partner-proposal.html),
@@ -26,7 +38,7 @@ window.WALSON_CONFIG = {
   // 친구 카드 QR(도감 화면·키링 뒷면)은 dex-card.js cardText. 링크 QR은 왈슨이 직접 내놓는 것(공원 안내판·가게 카운터·명함·제안서)만.
   cardQrText: "WALSON · 카카오톡에서 '왈슨' 검색",
   // 앱 주소(2026-11-27 별자리 공유) — 공유 그림 아래·공유 글에 글자로 적는다(받은 사람이 들어올 길). QR로는 넣지 않는다(위 QR 원칙).
-  appUrl: 'https://johnsongarage.co.kr/walson',
+  appUrl: 'https://walson.co.kr',
   // 운영자(사업자) 정보(2026-11-17 가르시아) — 카카오톡 채널 비즈니스 심사가 반려돼서: 홈페이지에서 서비스명(왈슨)과
   // 하단 사업자 정보가 같이 보여야 한다(카카오 '사업자-채널 연관성 확인 방법'). 사업자등록증 그대로 적는다.
   // 쓰는 곳: 왈슨 소개(about.html)·개인정보 안내(privacy.html) 맨 아래(아래 WalsonBizInfo). 심사가 11/18 승인돼서

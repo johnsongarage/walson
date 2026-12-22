@@ -1,6 +1,6 @@
 # 왈슨 — 댕댕이 산책 필수앱
 
-서비스: https://johnsongarage.co.kr/walson/ (2026-11-15 kery27/petwalk-dasan에서 옮김)
+서비스: https://walson.co.kr/ (2026-11-15 kery27/petwalk-dasan에서 옮김)
 
 ## 예전 이름: 산책 다이어리 (다산동 반려동물 산책 SNS)
 

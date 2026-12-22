@@ -8,7 +8,7 @@
 // 부르는 법: POST { ping: 1 } → { ok, v, key } · POST { lat, lon, pv, n } → { ok: true, t, feel, kind, label, pm, at } | { ok: false, why: 'nokey'|'bad'|'kma' }
 //   pm은 미세먼지·초미세먼지 중 나쁜 쪽 등급 글('좋음'|'보통'|'나쁨'|'매우 나쁨'), 못 받으면 null — 날씨만 보여 준다.
 const VERSION = '2026-12-12';
-const ORIGINS = ['https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
+const ORIGINS = ['https://walson.co.kr', 'https://www.walson.co.kr', 'https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const SIDO = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
 
 function cors(req: Request) {
