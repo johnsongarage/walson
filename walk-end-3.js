@@ -11,7 +11,7 @@
   if (window.WalsonEnd3) return;
   var CSS = '.e3{position:fixed;inset:0;z-index:3000;background:#f6efe2;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2c2018;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
     '.e3 *{box-sizing:border-box}' +
-    '.e3-scene{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,calc(100vh*.5625));transform:translateX(-50%);overflow:hidden;background:#f6efe2}' +
+    '.e3-scene{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,max(calc(100vh*.5625),480px));transform:translateX(-50%);overflow:hidden;background:#f6efe2}' +
     '.e3.wide,.e3.wide .e3-scene{background:linear-gradient(#0b1030,#1b2140 70%)}' +   // 12/21 기록 적는 동안은 오트밀, 하늘로 갈 때만 남색(그림이 늦게 떠도 남색이 안 비침)
     '.e3-art{position:absolute;inset:0;transform:translateY(var(--up,0px));transition:transform 1.15s cubic-bezier(.45,0,.25,1);will-change:transform}' +
     '.e3-art.still{transition:none}' +
@@ -58,7 +58,7 @@
     '.e3-btns .sub{background:#ece2cf;color:#5a4632}.e3-btns .main{background:#f2b52f;color:#2c2018}' +
     // 12/21 가르시아 "별자리를 보여 주고 강아지가 그림으로 올라와서 한마디 — 말풍선": 별자리 위 줄에 우리 개 몸 그림(톡 올라와 콩콩) + 옆 말풍선
     '.e3-talk{position:fixed;z-index:3021;display:flex;align-items:flex-end;gap:10px;pointer-events:none}' +
-    '.e3-dogi{flex:none;display:block;width:auto;object-fit:contain;object-position:bottom;opacity:0;transform:translateY(24px) scale(.55);transform-origin:50% 100%;transition:opacity .3s,transform .5s cubic-bezier(.2,1.5,.4,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}' +
+    '.e3-dogi{flex:none;display:block;width:var(--dh,80px);height:var(--dh,80px);object-fit:contain;object-position:bottom;opacity:0;transform:translateY(24px) scale(.55);transform-origin:50% 100%;transition:opacity .3s,transform .5s cubic-bezier(.2,1.5,.4,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}' +
     '.e3-talk.on .e3-dogi{opacity:1;transform:none}.e3-talk.hop .e3-dogi{animation:e3hop .9s ease-in-out}' +
     '@keyframes e3hop{0%,100%{transform:none}20%{transform:translateY(-12px)}40%{transform:none}60%{transform:translateY(-7px)}80%{transform:none}}' +
     '.e3-voice{position:relative;margin-bottom:max(6px,calc(var(--dh,80px)*.38));max-width:min(300px,calc(100vw - var(--dh,80px) - 46px));line-height:1.4;padding:9px 14px;border-radius:18px;background:rgba(255,250,240,.96);' +
@@ -81,7 +81,8 @@
     '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
-    '.e3.wide .e3-sheet{background:linear-gradient(rgba(14,19,48,0) 0,rgba(14,19,48,.55) 60px,rgba(14,19,48,.88) 120px,#0e1330 160px)}' +
+    // 12/22 가르시아 사진(작은 아이폰 — 별자리가 안 보임): 낮은 화면에선 이 판이 별자리까지 덮었다 — 짙어지는 자리를 별자리 아래(--cut, plan())부터로
+    '.e3.wide .e3-sheet{background:linear-gradient(rgba(14,19,48,0) var(--cut,0px),rgba(14,19,48,.55) calc(var(--cut,0px) + 60px),rgba(14,19,48,.88) calc(var(--cut,0px) + 120px),#0e1330 calc(var(--cut,0px) + 160px))}' +
     '.e3.wide .e3-sum{color:#f4f0ff}.e3.wide .e3-sum small{color:#aab3dc}' +
     // 12/21 가르시아 "2번 진행" — 그날 한 문장(하늘 별 하나 화면의 그 문장)을 산책 끝에서 바로: 별이 박힌 뒤 판 맨 위 큰 글씨가 그날 일기
     '.e3-sum.memo .e3-sumt{display:block;font-size:var(--sf,20px);line-height:1.5;word-break:keep-all;margin:var(--sm,6px) 0}.e3-sum.memo small{margin-top:6px}' +   // 12/21 --sf·--sm은 아래 줄 수에 따라 plan()이 줄임
@@ -286,7 +287,7 @@
     }
     function fit() {
       W = scene.clientWidth; H = scene.clientHeight; sc = H / IH; if (IW * sc < W) sc = W / IW; ox = W - IW * sc;   // 12/20 오른쪽에 맞춤 — 오른쪽 끝 전봇대(쪽지 붙은 기둥)가 잘리지 않게
-      Array.prototype.forEach.call(imgs, function (im) { im.style.left = ox + 'px'; im.style.width = (IW * sc) + 'px'; });
+      Array.prototype.forEach.call(imgs, function (im) { im.style.left = ox + 'px'; im.style.width = (IW * sc) + 'px'; im.style.height = (IH * sc) + 'px'; });
       SKY_H = Math.round(IH * .47 * sc);
       cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); maskSet();
       tap.style.height = Math.round(IH * .4 * sc) + 'px';
@@ -372,7 +373,13 @@
         var c0 = camPt(img2scr(BOX.x + BOX.w / 2, BOX.y - 40));
         ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,236,180,' + k * .85 * (LR ? 1 - labelK : 1) + ')'; ctx.fillText(Number(ym.slice(5, 7)) + '월', c0[0], c0[1]);   // 오늘 별 이름('12월의 N번째 별')이 뜨면 달 이름은 겹치니 걷음
       }
-      // 아직 안 뜬 윤곽(흐린 점)
+      // 아직 안 뜬 자리 — 12/22 가르시아 "처음 온 사람들은 별자리가 휑하니 비어 보여": 넓은 하늘에선 앞으로 이어질 우리 개 모양을 점선과 빈 고리로 미리 보여 줌
+      if (k > 0 && lit < P.length) {
+        ctx.lineWidth = 1.1; ctx.setLineDash([2, 5]); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(200,212,255,' + (.42 * k) + ')';
+        E.forEach(function (e, ei) { if (Math.max(e[0], e[1]) < lit) return; S.strokePoly(ctx, PL[ei].map(function (q) { var z = scr(q); return { x: z[0], y: z[1] }; }), 1); });
+        ctx.setLineDash([]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(214,224,255,' + (.62 * k) + ')'; ctx.fillStyle = 'rgba(16,22,56,' + k + ')';
+        for (var gi = lit; gi < P.length; gi++) { var gq = scr(P[gi]); ctx.beginPath(); ctx.arc(gq[0], gq[1], 2.4, 0, 7); ctx.fill(); ctx.stroke(); }
+      }
       for (var i = lit; i < P.length; i++) if (P[i].outline) { var u = scr(P[i]); ctx.fillStyle = 'rgba(200,210,245,' + (.22 * nightK) + ')'; ctx.beginPath(); ctx.arc(u[0], u[1], 1.3, 0, 7); ctx.fill(); }
       // 선 — 두 별이 다 뜨면(오늘 별에 닿는 선은 박힌 뒤 자람)
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -547,7 +554,7 @@
         var r0 = 1e9, r1 = -1e9; rest.forEach(function (x) { var mt = parseFloat(getComputedStyle(x).marginTop) || 0; r0 = Math.min(r0, x.offsetTop - mt); r1 = Math.max(r1, x.offsetTop + x.offsetHeight); });
         var restH = rest.length ? r1 - r0 : 0;
         zone = H - padB - top - (vh ? vh + 8 : 0) - 12 - (sumEl.offsetHeight + GAP * 2) - restH;
-        ZS = Math.min((W - 24) / ew, zone / eh, 1.25);
+        ZS = Math.min((W - 24) / ew, Math.max(zone, 70) / eh, 1.25);   // 아주 작은 폰에서도 별자리는 70px 아래로 안 줄임(넘치면 밀어 올려 봄)
       }
       measure();
       while (ZS * eh < minS && si < steps.length - 1) { si++; measure(); }
@@ -558,6 +565,7 @@
       if (longS && top > 6) { top = 6; measure(); while (ZS * eh < minS && si < steps.length - 1) { si++; measure(); } left = Math.max(0, zone - ZS * eh); }
       var gTop = top + Math.max(0, left) * (longS ? 0 : .2), cTop = gTop + (vh ? vh + 8 : 0) + 12;   // 남는 높이는 조금만 위에, 나머지는 한 문장 위아래로
       sp.style.height = Math.round(cTop + ZS * eh + 14) + 'px';
+      sheet.style.setProperty('--cut', Math.max(0, Math.round(cTop + ZS * eh - (H - sheet.offsetHeight))) + 'px');
       var c = img2scr(BOX.x + BOX.w / 2, BOX.y + BOX.h / 2);
       TGY = cTop - ZS * (y0 - c[1]);
       TGX = W / 2 - ZS * ((x0 + x1) / 2 - c[0]);
