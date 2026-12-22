@@ -9,6 +9,8 @@
      [산책 끝내기]를 누르면 기다림 없이 바로 결과 한 장. 산책은 이미 저장된 상태라 [닫기]만 눌러도 됨.
      12/22 고침 — 가르시아 "고르면 저장돼요는 없애자 · 두 개만 고른다 · 자세히 적기가 있다 · 자세히 적으면 문장 치는 풀 연출 · 두 개만 적으면 바로 완성":
      안 고름 = 문장 없음(첫 산책만 짧은 한 줄) · 산책/응가를 고름 = 문장이 그 자리에 바로 · [자세히 적기] 저장 = 빛이 오르며 문장이 써지고 별이 박히는 풀 연출(누르면 건너뜀)
+     12/22 다시 — 가르시아 "산책 후 고르고 나서 연출 없이 결과를 바로가 기본이었는데, 버튼 누르기 전에 별자리까지 다 그려 버렸네":
+     산책 끝 → 고르는 화면(산책로 그림 + 산책·응가 + 자세히 적기, 별자리·문장은 안 보임) → [기록 남기기] → 결과 바로 / 자세히 적기 [저장하기] → 풀 연출
      별자리·문장·한마디는 앱 그대로(walk-stars.js·star-memory.js·walk-voice.js), 기록은 가짜. 저장소를 이 화면 안 임시 칸으로 바꿔 두어 이 휴대폰의 진짜 기록은 읽지도 쓰지도 않음 -->
 <script>
 (function () {   // 임시 저장소 — 진짜 localStorage 대신
@@ -58,6 +60,16 @@
   .btns .sub { background: rgba(255, 255, 255, .12); color: #eef0ff; } .btns .main { background: #f6d77a; color: #2c2018; }
   .btns [hidden] { display: none; }
   .btns { position: sticky; bottom: 0; }
+  /* 고르는 화면 */
+  #ask { background: #f6efe2; color: #2c2018; }
+  .pic { flex: 1; min-height: 60px; position: relative; overflow: hidden; }
+  .pic img { position: absolute; left: 0; bottom: -14%; width: 100%; height: auto; min-height: 114%; object-fit: cover; object-position: right bottom; }
+  .pic::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(rgba(246, 239, 226, 0), #f6efe2); }
+  .form { flex: none; padding: 4px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .hd { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; } .hd b { font-size: 17px; font-weight: 900; } .hd span { font-size: 13px; font-weight: 700; color: #5f4a36; }
+  .hd .more { margin-left: auto; min-height: 36px; padding: 0 0 0 8px; border: 0; background: none; font-size: 14px; font-weight: 800; color: #5f4a36; text-decoration: underline; text-underline-offset: 3px; }
+  #ask .row b { color: #7a6450; } #ask .row button { border-color: #e1d3ba; background: #fffaf1; color: #4a3a2a; } #ask .row button[aria-pressed=true] { background: #ffe39a; border-color: #d9ad4f; color: #2c2018; }
+  .keep { width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 16px; background: #f2b52f; color: #2c2018; font-size: 17px; font-weight: 900; box-shadow: 0 3px 0 #c98f12; }
   /* 풀 연출 */
   #res { position: relative; }
   .bgs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1s; }
@@ -89,15 +101,18 @@
     <button type="button" data-v="first" aria-pressed="false">첫 산책</button>
   </div>
   <section class="scr" id="walk"><div class="t">13:24</div><p>산책 중</p><button type="button" class="end">산책 끝내기</button></section>
+  <section class="scr" id="ask" hidden>
+    <div class="pic"><img src="icons/walk-scene/pole/bg_day.webp" alt=""></div>
+    <div class="form"><div class="hd"><b>다녀왔어요 · 13분</b><span>16시 10분 출발</span><button type="button" class="more">자세히 적기</button></div><div class="rows"></div><button type="button" class="keep">기록 남기기</button></div>
+  </section>
   <section class="scr" id="res" hidden>
     <div class="bgs" aria-hidden="true"><img class="dusk" src="icons/walk-scene/pole/bg_dusk.webp" alt=""><img class="night" src="icons/walk-scene/pole/bg_night.webp" alt=""></div>
     <div class="ok"><b>다녀왔어요 · 13분</b><span>저장됐어요 ✓</span></div>
     <div class="sky"><canvas></canvas></div>
     <p class="say" aria-live="polite"></p>
     <div class="dog"><img alt=""><p></p></div>
-    <div class="rows"></div>
     <div class="gift"><img src="icons/mungmaeul/box_0.webp" alt="">선물 상자는 아지트 문 앞에 뒀어요</div>
-    <div class="btns"><button type="button" class="sub">자세히 적기</button><button type="button" class="main">닫기</button></div>
+    <div class="btns"><button type="button" class="main">닫기</button></div>
   </section>
 </div>
 <div class="sheet" hidden><div class="in" role="dialog" aria-label="자세히 적기"><h2>자세히 적기</h2><p>있었던 것만 톡</p><div class="toks"></div><button type="button" class="save">저장하기</button><button type="button" class="x">안 적을래요</button></div></div>
@@ -118,7 +133,7 @@
 (function () {
   if (!window.SIAN_SAFE) { document.querySelector('.app').textContent = '이 브라우저에서는 시안을 안전하게 열 수 없어요. 크롬이나 사파리에서 열어 주세요.'; return; }
   function $(s) { return document.querySelector(s); }
-  var S = WalsonStars, YM = '2026-12', many = true, done = false, ans = { mood: '', poo: '' }, det = {}, today = null, starOff = false, shine = 0, target = null;
+  var S = WalsonStars, YM = '2026-12', many = true, ans = { mood: '', poo: '' }, det = {}, today = null, starOff = false, shine = 0, target = null;
   var TOKS = [['new', '새 길로 갔어요'], ['friend', '친구를 만났어요'], ['run', '신나게 뛰었어요'], ['rest', '쉬었다 왔어요'], ['wx:clear', '하늘 맑음'], ['wx:rain', '비가 왔어요'], ['wx:snow', '눈이 왔어요'], ['carry', '안고 바람 쐤어요'], ['stroller', '개모차 탔어요']];
   var ROWS = [['mood', '산책', [['short', '짧게'], ['ok', '적당히'], ['full', '실컷 킁킁']]], ['poo', '응가', [['0', '안 했어요'], ['1', '치웠어요'], ['left', '못 치웠어요']]]];
   function walk(day, h, min, x) { var s = new Date(2026, 11, day, h, 10).getTime(), w = { date: YM + '-' + String(day).padStart(2, '0'), durationMin: min, mode: 'time', route: [], stampRoute: [], rewardEligible: false, distanceKm: 0, startedAt: s, endedAt: s + min * 6e4 }; for (var k in x || {}) w[k] = x[k]; return w; }
@@ -171,23 +186,23 @@
     }
   }
   function rows() {
-    $('.rows').hidden = done; $('.btns .sub').hidden = done;
-    $('.rows').innerHTML = done ? '' : ROWS.map(function (r) { return '<div class="row" data-k="' + r[0] + '"><b>' + r[1] + '</b>' + r[2].map(function (x) { return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (ans[r[0]] === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }).join('');
+    $('.rows').innerHTML = ROWS.map(function (r) { return '<div class="row" data-k="' + r[0] + '"><b>' + r[1] + '</b>' + r[2].map(function (x) { return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (ans[r[0]] === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }).join('');
   }
-  function paint() { data(); rows(); $('.say').textContent = text(); sky(); }
-  function show() { $('#walk').hidden = true; $('#res').hidden = false; paint(); dog(); S.shapeReady(S.dogId(), YM).then(sky); }
-  function reset() { stop(); ans = { mood: '', poo: '' }; det = {}; done = false; $('#walk').hidden = false; $('#res').hidden = true; }
+  function scr(id) { ['walk', 'ask', 'res'].forEach(function (x) { $('#' + x).hidden = x !== id; }); }
+  function askIt() { scr('ask'); rows(); }                       // 고르는 화면 — 별자리·문장은 아직 안 보임
+  function result() { scr('res'); data(); $('.say').textContent = text(); dog(); sky(); }   // 결과 — 움직임 없이 바로
+  function reset() { stop(); ans = { mood: '', poo: '' }; det = {}; scr('walk'); data(); S.shapeReady(S.dogId(), YM); }
 
   // ── 자세히 적기 ──
   function toks() { $('.toks').innerHTML = TOKS.map(function (t) { return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + !!det[t[0]] + '">' + t[1] + '</button>'; }).join(''); }
-  $('.btns .sub').addEventListener('click', function () { toks(); $('.sheet').hidden = false; });
+  $('.more').addEventListener('click', function () { toks(); $('.sheet').hidden = false; });
   $('.toks').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-t'), on = !det[k];
     if (on) TOKS.forEach(function (t) { if ((k.indexOf('wx:') === 0 && t[0].indexOf('wx:') === 0) || ((k === 'carry' || k === 'stroller') && (t[0] === 'carry' || t[0] === 'stroller'))) det[t[0]] = false; });
     det[k] = on; toks();
   });
-  $('.sheet .x').addEventListener('click', function () { det = {}; $('.sheet').hidden = true; paint(); });
-  $('.sheet .save').addEventListener('click', function () { $('.sheet').hidden = true; if (Object.keys(det).some(function (k) { return det[k]; })) full(); else paint(); });
+  $('.sheet .x').addEventListener('click', function () { det = {}; $('.sheet').hidden = true; });
+  $('.sheet .save').addEventListener('click', function () { $('.sheet').hidden = true; if (Object.keys(det).some(function (k) { return det[k]; })) full(); });
 
   // ── 풀 연출 — 빛이 별자리로 오르는 동안 문장이 써지고, 별이 박히면 문장이 내려오고, 우리 개가 한마디. 누르면 바로 끝 ──
   var T = [], run = 0;
@@ -195,7 +210,7 @@
   function stop() { T.forEach(clearTimeout); T = []; run++; starOff = false; shine = 0; $('.orb').style.opacity = 0; var y = $('.say'); y.classList.remove('bub'); y.style.transition = y.style.transform = y.style.minHeight = ''; $('#res').classList.remove('quiet', 'show'); $('.bgs').classList.remove('n'); }
   function tween(ms, step, end) { var me = run, t0 = performance.now(); (function f() { if (me !== run) return; var k = Math.min(1, (performance.now() - t0) / ms); step(k); if (k < 1) requestAnimationFrame(f); else if (end) end(); })(); }
   function full() {
-    done = true; data(); rows(); dog(); var y = $('.say'), t = text(); y.textContent = t;
+    scr('res'); data(); dog(); var y = $('.say'), t = text(); y.textContent = t;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sky(); return; }
     target = null; starOff = true; sky();
     var R = $('#res'), rb = R.getBoundingClientRect(), yb = y.getBoundingClientRect(), cb = $('.sky canvas').getBoundingClientRect(), rise = Math.min(0, rb.top + rb.height * .52 - yb.top);
@@ -214,13 +229,15 @@
   }
   $('#res').addEventListener('click', function (e) { if (!$('#res').classList.contains('quiet')) return; e.stopPropagation(); stop(); $('.say').textContent = text(); sky(); }, true);
 
-  $('#walk .end').addEventListener('click', show);
+  $('#walk .end').addEventListener('click', askIt);
+  $('.keep').addEventListener('click', result);
   $('.btns .main').addEventListener('click', reset);
-  $('.rows').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v'); ans[k] = ans[k] === v ? '' : v; paint(); });
+  $('.rows').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v'); ans[k] = ans[k] === v ? '' : v; rows(); });
   $('.pick').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; many = b.getAttribute('data-v') === 'many';
     document.querySelectorAll('.pick [data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); reset();
   });
+  reset();
   window.addEventListener('resize', sky);
 })();
 </script>
