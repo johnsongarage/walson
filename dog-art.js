@@ -420,10 +420,12 @@
 
   // 12/15 돌려보낸 이유 — 아지트 알림·사진 고르기 판 위 한 줄(BACK_KEY, 다시 맡기거나 하루 지나면 안 보임)
   var BACK_KEY = 'walson_art_back';
+  // 돌려보내기 이유 — 운영자 화면(outfit-queue.html)에서 고르는 말과 휴대폰에 뜨는 말이 같은 표(12/22 가르시아 "거절 사유가 정확히 표시가 안되고 있어" — 움직임·옷은 무엇을 골라도 한 문장이었음)
+  var BACK_WHY = { nodog: '강아지가 안 보여요', small: '너무 작거나 흐려요', many: '여러 마리예요', other: '그리기 어려워요' };
+  function backWhy(why) { return Object.prototype.hasOwnProperty.call(BACK_WHY, why) ? BACK_WHY[why] : BACK_WHY.other; }
   function backText(why, k) {
-    var s = why === 'nodog' ? '사진에서 우리 개를 찾지 못했어요' : why === 'small' ? '우리 개가 너무 작거나 흐리게 나왔어요' : why === 'many' ? '사진에 강아지가 여러 마리예요' : '이 사진으로는 그리기 어려웠어요';
-    if (k && k !== 'char') return '지금 그림으로는 ' + (k === 'motion' ? '움직임을' : '옷을') + ' 그리기 어려웠어요. 다시 신청해 주세요. 쓴 기회는 돌려드렸어요.';   // 움직임·옷은 사진이 아니라 우리 개 그림을 보냄
-    return s + ' — 우리 개 얼굴이 크게 나온 사진으로 다시 맡겨 주세요. 쓴 기회는 돌려드렸어요.';
+    var ph = !k || k === 'char', redo = why === 'nodog' || why === 'small' || why === 'many';   // 움직임·옷은 사진이 아니라 우리 개 그림을 보냄
+    return '이유: ' + backWhy(why) + '. ' + (ph ? '우리 개만 크게 나온 사진으로 다시 신청해 주세요.' : redo ? '우리 개 그림을 새로 그린 뒤 신청하면 더 잘 나와요.' : '다시 신청해 주세요.') + ' 쓴 기회는 돌려드렸어요.';
   }
   // ── 신청 내역(12/22 가르시아 "신청했어 내가 거절했어 … 서버에서 응답 온 거 어디서 볼 수 있는지 유저도 확인할 화면이 있어야겠는데") ──
   //   전엔 답이 아지트 알림 3초로 지나가고(휴대폰 꾸미기 중엔 그것도 안 뜸), 움직임·옷은 다시 볼 곳이 없었다. 신청마다 한 줄을 이 휴대폰에만 남긴다.
@@ -768,5 +770,5 @@
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
-    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, contactRow: contactRow, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
+    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, contactRow: contactRow, BACK_WHY: BACK_WHY, backWhy: backWhy, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
 })();

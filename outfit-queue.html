@@ -95,7 +95,7 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=45"></script>
 <script src="site-config.js?v=21"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=35"></script>
+<script src="dog-art.js?v=36"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
@@ -145,7 +145,7 @@
     var api = el('button', '', 'API로 그리기'); api.type = 'button'; acts.appendChild(api);
     // 12/15 돌려보내기 — 강아지가 안 보이는 사진 등. 쓴 기회를 돌려주고 휴대폰에 이유 한 줄
     var back = el('select'); back.setAttribute('aria-label', '돌려보내기');
-    [['', '돌려보내기…'], ['nodog', '강아지가 안 보여요'], ['small', '너무 작거나 흐려요'], ['many', '여러 마리예요'], ['other', '그리기 어려워요']]
+    [['', '돌려보내기…']].concat(Object.keys(WalsonDogArt.BACK_WHY).map(function (k) { return [k, WalsonDogArt.BACK_WHY[k]]; }))   // 휴대폰에 뜨는 말과 같은 표
       .forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; back.appendChild(op); });
     acts.appendChild(back);
     var del = el('button', '', '지우기'); del.type = 'button'; acts.appendChild(del);
@@ -200,7 +200,7 @@
       $('sub').textContent = (j.max ? '오늘 ' + j.today + '/' + j.max + '건 받음 · 낮 12시·밤 9시에 처리 · ' : '') + (j.rows.length ? '기다리는 신청 ' + j.rows.length + '개 — 마감 빠른 순' : '기다리는 신청이 없어요.');
       var L = $('list'); L.innerHTML = ''; j.rows.forEach(function (r) { L.appendChild(card(r)); });
       var D = $('done'); D.innerHTML = ''; $('doneh').hidden = !j.done.length;
-      j.done.forEach(function (r) { D.appendChild(el('div', '', kindText(r.kind) + ' · ' + (/^back:/.test(r.mime || '') ? '돌려보냄' : r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + (r.dev ? ' · 문의 번호 ' + r.dev : '') + ' (아직 안 받아 감)')); });
+      j.done.forEach(function (r) { D.appendChild(el('div', '', kindText(r.kind) + ' · ' + (/^back:/.test(r.mime || '') ? '돌려보냄(' + WalsonDogArt.backWhy(r.mime.slice(5)) + ')' : r.by === 'hand' ? '손으로' : 'API') + ' · ' + when(r.done_at) + (r.dev ? ' · 문의 번호 ' + r.dev : '') + ' (아직 안 받아 감)')); });
       if (!artLast) arts(false);
       if (!swNow) swLoad();
     }, function () { $('sub').textContent = '연결이 안 돼요.'; });
