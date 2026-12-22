@@ -81,11 +81,26 @@ async function addRow(path: string, body: Record<string, unknown>, why: string) 
   return await db(path, { method: 'POST', body, prefer: 'return=representation' });
 }
 async function notify(kind: string, reason = '') {
+  await push(async () => {
+    const n = ((await db('walson_outfit_q?state=neq.done&select=id')) || []).length;
+    return `왈슨 신청(${kind === 'motion_gift' ? '10건과 따로' : `오늘 ${await queueToday()}/${QUEUE_DAY}`}): ${Q_LABEL[kind] || kind}${REDO_WHY[reason] ? ' — ' + REDO_WHY[reason] : ''} · 기다리는 신청 ${n}개`;
+  });
+}
+// 12/22 가르시아 "바로 그리는 그림도 알람으로 지금은 받아볼수있게 하자 나중에 바꾸더라도" — 우리 개 그림을 바로 그려 준 뒤 알림 한 번.
+//   운영자 화면 스위치 drawalert로 끔(함수를 다시 올리지 않아도). 답을 먼저 주고 뒤에서 보낸다(사람이 기다리지 않게).
+async function notifyDraw(left: number | undefined, op: boolean) {
+  if ((await switches()).drawalert === false) return;
+  await push(async () => `왈슨 바로 그림: 우리 개 그림이 나왔어요 · ${op ? '운영자' : left ? `다시 그리기 ${left}번 남음` : '바로 그리기 다 씀'}`);
+}
+function later(p: Promise<unknown>) {
+  const q = p.catch((e) => console.log('later', String(e).slice(0, 120))), er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(q);
+}
+async function push(say: () => Promise<string>) {
   const url = (Deno.env.get('NOTIFY_URL') || '').trim().replace(/^["']|["']$/g, '');
   if (!/^https:\/\//.test(url)) { console.log('notify skip — NOTIFY_URL ' + (url ? 'https://로 시작하지 않음' : '없음')); return; }
   try {
-    const n = ((await db('walson_outfit_q?state=neq.done&select=id')) || []).length;
-    const text = `왈슨 신청(${kind === 'motion_gift' ? '10건과 따로' : `오늘 ${await queueToday()}/${QUEUE_DAY}`}): ${Q_LABEL[kind] || kind}${REDO_WHY[reason] ? ' — ' + REDO_WHY[reason] : ''} · 기다리는 신청 ${n}개`;
+    const text = await say();
     const discord = /discord(app)?\.com\/api\/webhooks\//.test(url);
     // ntfy.sh는 로그인 없는 요청을 IP마다 세는데 Supabase 함수는 남과 IP를 같이 써서 429가 난다 — 계정 토큰(비밀 값 NOTIFY_TOKEN, tk_…)이 있으면 계정으로 셈
     const tok = (Deno.env.get('NOTIFY_TOKEN') || '').trim();
@@ -99,7 +114,7 @@ async function notify(kind: string, reason = '') {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-22e';   // 12-22e = 첫 산책 선물(q ask gift — 첫 동작 판은 가입 없이 휴대폰마다 한 번, 하루 10건과 따로) · 12-22d = 룰: 바로 그리기 1+1 · 나머지는 신청(한 번에 하나 · 하루 모두 QUEUE_DAY건) · 옷은 늘 신청 · 12-15i = 운영자 [돌려보내기](q back — 강아지가 안 보이는 사진 등, 쓴 기회를 돌려주고 휴대폰에 이유) · 동작 판 계정당 2번 · 12-15h = 맡긴 그림 다시 그려 주세요 한 번(q ask redo, why reasked, 알림 '캐릭터 다시') · 12-15g = MOTION9 2번 칸 갸웃·7번 칸 혀 내민 웃음 · 12-15f = 움직이는 우리 개 3×3을 몸 자세 판(MOTION9, 12/09 ③ 6판)으로 — 자세 견본 첨부 없음 · 12-15e = q prompt에 3×3 동작 판 글·자세 견본 주소 · 12-15d = 운영자 q prompt(한 마리 그리는 글) · 12-15c = 사진 맡겨 두기도 서버가 셈(한 사람당 한 번 · 접속 주소 하루를 그리기와 같이, why asked) · 12-15b = 사진 그리기 횟수를 서버가 셈(비회원 휴대폰·접속 주소 하루, 카카오 계정 — ping charMax·charUsed, why tries·ipday) · 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-22f';   // 12-22f = 바로 그린 우리 개 그림도 운영자 알림(스위치 drawalert) · 12-22e = 첫 산책 선물(q ask gift — 첫 동작 판은 가입 없이 휴대폰마다 한 번, 하루 10건과 따로) · 12-22d = 룰: 바로 그리기 1+1 · 나머지는 신청(한 번에 하나 · 하루 모두 QUEUE_DAY건) · 옷은 늘 신청 · 12-15i = 운영자 [돌려보내기](q back — 강아지가 안 보이는 사진 등, 쓴 기회를 돌려주고 휴대폰에 이유) · 동작 판 계정당 2번 · 12-15h = 맡긴 그림 다시 그려 주세요 한 번(q ask redo, why reasked, 알림 '캐릭터 다시') · 12-15g = MOTION9 2번 칸 갸웃·7번 칸 혀 내민 웃음 · 12-15f = 움직이는 우리 개 3×3을 몸 자세 판(MOTION9, 12/09 ③ 6판)으로 — 자세 견본 첨부 없음 · 12-15e = q prompt에 3×3 동작 판 글·자세 견본 주소 · 12-15d = 운영자 q prompt(한 마리 그리는 글) · 12-15c = 사진 맡겨 두기도 서버가 셈(한 사람당 한 번 · 접속 주소 하루를 그리기와 같이, why asked) · 12-15b = 사진 그리기 횟수를 서버가 셈(비회원 휴대폰·접속 주소 하루, 카카오 계정 — ping charMax·charUsed, why tries·ipday) · 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://walson.co.kr', 'https://www.walson.co.kr', 'https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://walson.co.kr/sian-ref/dog-sheet/';
@@ -506,7 +521,7 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 // ── 켜기·끄기(11/30 가르시아 "토큰으로 이미지 생성하는 부분 — 관리자가 온오프") — 표 walson_switch(docs/supabase-art-switch.sql), 줄이 없으면 켜짐 ──
 // hand(12/08 가르시아 "맡겨두기는 한 사람당 한 번 · 운영자 손으로 받는 상한은 다 열어놔 · 닫아버리면 API가 하는 걸로"):
 //   맡긴 사진(char 신청)을 운영자가 손으로 받는지 — 끄면 마감을 기다리지 않고 휴대폰이 도착을 물을 때 API가 바로 그린다(기다리던 것도)
-const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet', 'hand'] as const;
+const SWITCH_KEYS = ['all', 'char', 'outfit', 'autoapi', 'role', 'hyodo', 'suit', 'sheet', 'hand', 'drawalert'] as const;   // drawalert = 바로 그린 그림 알림(그리기와 상관없음)
 let swCache: { at: number; m: Record<string, boolean> } | null = null;
 async function switches(fresh = false): Promise<Record<string, boolean>> {
   if (!fresh && swCache && Date.now() - swCache.at < 20_000) return swCache.m;
@@ -884,6 +899,7 @@ Deno.serve(async (req) => {
     if (b?.keepPhoto === true && b?.layout === 'char' && kind === 'photo') await keep(devOf(dog), 'photo', null, image, mime);   // 원본 사진 — 사진 고르기 화면에서 동의(기본 켬)했을 때만, 그 사진의 첫 그림 때
     if (outfit) await outfitCount(devOf(dog), outfit);   // 다 그려서 돌려줄 때만 센다(실패는 안 셈)
     await keep(devOf(dog), outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, outfit || (scene ? suit : null), pic.data, pic.mimeType || pic.mime_type || 'image/png');
+    if (isChar) later(notifyDraw(ct.left, op));
     return out({ ok: true, image: pic.data, mime: pic.mimeType || pic.mime_type || 'image/png', layout: outfit ? 'outfit' : char ? 'char' : scene ? 'scene' : layout, look, ...(scene ? { suit } : {}), ...(outfit ? { suit: outfit } : {}), ...(ct.max ? { left: ct.left, max: ct.max } : {}) });
   } catch (e) {
     console.log('fail', String(e).slice(0, 200));
