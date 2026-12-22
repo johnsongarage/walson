@@ -29,7 +29,7 @@
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function cfg() { return window.WALSON_CONFIG || {}; }
   function brand() { return cfg().brand || { name: 'WALSON', nameKo: '왈슨', tagline: '당신과 강아지의 유의미한 산책' }; }
-  function appUrl() { return cfg().appUrl || 'https://johnsongarage.co.kr/walson'; }
+  function appUrl() { return cfg().appUrl || 'https://walson.co.kr'; }
 
   // ── 별자리 자리(시안 DOGS — _dev/constellation-points.py가 icons/dot-dogs/px 그림에서 뽑은 것) ──
   var DOGS = {

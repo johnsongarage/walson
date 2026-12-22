@@ -7,7 +7,7 @@
 #   s/star/<견종>/ 별 카드·한 달 카드(우리 견종) → og/star/<견종>.jpg(밤하늘 + 앉은 견종) → 앱 첫 화면
 # 저장소 맨 위에서: python3 _dev/share-pages.py — 그림을 다시 찍으면 V를 올린다(카톡이 예전 그림을 오래 기억함).
 import os, json
-BASE = 'https://johnsongarage.co.kr/walson'
+BASE = 'https://walson.co.kr'
 V = 1
 T = '''<!doctype html>
 <html lang="ko">

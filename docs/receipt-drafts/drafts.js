@@ -81,7 +81,7 @@
     }
   }
   function brandLine() { var B = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || {}; return (B.name || 'WALSON') + ' · ' + (B.tagline || ''); }
-  var URL_TEXT = 'johnsongarage.co.kr/walson';
+  var URL_TEXT = 'walson.co.kr';
 
   // ══ 시안 1 · 정리한 영수증 — 모양은 그대로, 줄은 절반, 글씨는 두 배 ══
   function drawA(cv, d, photo) {

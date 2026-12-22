@@ -326,7 +326,7 @@
     return { tx: x, ty: Math.max(0.3, y) };   // 말풍선 자리보다 아래만
   }
   function shareText(kind, name, from) {
-    var K = KINDS[kind], base = String(CFG.appUrl || 'https://johnsongarage.co.kr/walson').replace(/\/+$/, '');
+    var K = KINDS[kind], base = String(CFG.appUrl || 'https://walson.co.kr').replace(/\/+$/, '');
     if (K.page) return K.title(name || '') + ' 🐾\n우리 집 강아지도 해 보기 👉 ' + base + '/' + K.page + '?from=' + (from || 'hyodo') + '\n' + BRAND.name + ' · ' + BRAND.tagline;
     return K.title(name || '') + ' 🐾\n' + BRAND.name + ' · ' + BRAND.tagline + '\n' + base + '/?from=' + (from || 'suit-' + kind);
   }

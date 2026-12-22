@@ -2,7 +2,7 @@
 // 공원에서 견주에게 보여 주거나, 기능을 한눈에 확인할 때 쓴다. 전역 window.PetwalkSample.
 //
 // 켜는 길은 둘뿐이다(2026-11-23 가르시아 "샘플 관련된 건 sample 링크로 다 몰아서 버튼 하나만" — 11/15 "샘플이 기본" 번복):
-//   ① 주소 johnsongarage.co.kr/walson/sample (sample/index.html → index.html?sample=on — [오늘]이 켠다)
+//   ① 주소 walson.co.kr/sample (sample/index.html → index.html?sample=on — [오늘]이 켠다)
 //   ② [오늘]·[기록] 톱니 판의 "샘플로 둘러보기"(같은 주소로 간다)
 // 처음 온 사람에게 저절로 켜지지 않는다. 끄는 길은 탭 위 "샘플 끄기" 띠(tabbar.js)와 톱니 판의 같은 줄.
 //

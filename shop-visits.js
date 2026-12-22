@@ -77,7 +77,7 @@
     return InfraPins.all().filter(function (p) { return p.id === id && p.cat === 'spot'; })[0] || null;
   }
   // 찍은 QR 글자 → 가게 번호. 우리 주소의 visit.html?s=… 일 때만(checkin-qr.html이 인쇄하는 모양), 아니면 null
-  var HOSTS = ['johnsongarage.co.kr', 'www.johnsongarage.co.kr', 'kery27.github.io'];
+  var HOSTS = ['walson.co.kr', 'www.walson.co.kr', 'johnsongarage.co.kr', 'www.johnsongarage.co.kr', 'kery27.github.io'];
   function idFromQr(text) {
     var u;
     try { u = new URL(String(text || '').trim(), location.href); } catch (e) { return null; }

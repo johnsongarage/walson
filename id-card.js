@@ -11,8 +11,8 @@
   var W = 1600, H = 1000;
   var PHOTO_BOX = { x: 96, y: 318, w: 460, h: 520 };   // 앞면 사진 칸 — 편집기가 이 칸 안에서 사진을 끌고 키운다
   // 카드에 찍는 "나도 만들기" 주소(2026-11-14 피드백: 카드를 본 사람이 들어올 입구가 없었다) — 내 도메인 주소(QR_RULES.md의 원칙)
-  var SHARE_URL = 'https://johnsongarage.co.kr/walson/start.html';
-  var SHARE_URL_TEXT = 'johnsongarage.co.kr/walson';
+  var SHARE_URL = 'https://walson.co.kr/start.html';
+  var SHARE_URL_TEXT = 'walson.co.kr';
   var SIGNALS = {
     green:  { line: '다가와도 좋아요', color: '#3f9b5b' },
     yellow: { line: '천천히 인사해요', color: '#dfa21f' },
