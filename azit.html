@@ -271,6 +271,8 @@
   .editpanel .ep-empty { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
   .stage.full.edit .fullbtn { display: none; }
   /* 산책 선물(11/29) — 안 연 선물이 있으면 방 왼쪽 아래에 */
+  .askbtn { position: absolute; left: 12px; top: 64px; z-index: 3; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(var(--shadow-rgb), .22); }   /* 12/22 그리지 못한 신청 — 볼 때까지 남음 */
+  .askbtn[hidden], .stage.edit .askbtn, .stage.full .askbtn { display: none; }
   .giftbtn { position: absolute; left: 8px; bottom: 8px; z-index: 3; height: 34px; padding: 0 10px; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer;
     background: var(--hl); color: var(--hl-ink); border: 2px solid var(--line); box-shadow: 2px 2px 0 var(--line); animation: giftbob 1.8s ease-in-out infinite; }
   .giftbtn[hidden], .stage.full .giftbtn { display: none; }
@@ -743,6 +745,7 @@
   .dogart-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 2px; }
   .dogart-row button, .dogart-row a { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--panel); border: 2px solid var(--ink);
     padding: 6px 10px; text-decoration: none; cursor: pointer; }
+  .dogart-row button.new { background: var(--hl); color: var(--hl-ink); }
   .dogart-row .qwrap { flex: 1 1 100%; }
   .dogart-row .qtext { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
   .dogart-row .qtext b { color: var(--ink); font-weight: 800; }
@@ -1102,6 +1105,7 @@
       <div class="closed" id="closed" hidden></div>
       <div class="dogfaces" id="dogfaces" role="group" aria-label="움직일 강아지" hidden></div>
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
+      <button type="button" class="askbtn" id="askbtn" hidden>신청한 그림에 답이 왔어요 ›</button>
       <button type="button" class="signbtn" id="signbtn" hidden></button>
       <button type="button" class="minebtn" id="minebtn" hidden>‹ 내 방 보러 가기</button>
       <a class="cafebtn" id="cafebtn" href="azit.html?shop=cafe" hidden>☕ 멍카페</a><script>(function () { var b = document.getElementById('cafebtn'), I = window.WalsonCafeIcons; if (b && I) b.innerHTML = I.html('cup', 20) + '&nbsp;멍카페'; })();</script>
@@ -1335,7 +1339,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=32"></script>
+<script src="dog-art.js?v=33"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -6012,6 +6016,7 @@
       box.appendChild(g);
       if (!kst && artNow) motionRow(box);
     }
+    askRow(box);
     // ② 기본 강아지
     t.appendChild(el('div', 'dgrp', '기본 강아지'));
     function card(id, tag) {
@@ -6062,6 +6067,12 @@
     ab.addEventListener('click', function () { if (st.png) { st.art = true; save(); refreshModel(); ui(); } else openArt(); });
     box.appendChild(ab);
     if (st.png && artOK) { var row = el('div', 'dogart-row'), re = el('button', '', '다시 그리기'); re.type = 'button'; re.addEventListener('click', openArt); row.appendChild(re); box.appendChild(row); }
+  }
+  function askRow(box) {   // 12/22 신청 내역 — 신청한 적이 있으면 늘
+    var D = window.WalsonDogArt; if (!D || !D.asks || HE) return;
+    var a = D.asks(); if (!a.length) return;
+    var w = a.filter(function (x) { return x.st === 'wait'; }).length, n = D.asksNew(), row = el('div', 'dogart-row'), b = el('button', '', '신청한 그림' + (n ? ' · 답이 왔어요' : w ? ' · 그리는 중' : '') + ' ›'); b.type = 'button';
+    if (n) b.classList.add('new'); b.addEventListener('click', openAsks); row.appendChild(b); box.appendChild(row);
   }
   // 12/05 움직이는 우리 개 신청(신청 줄 'motion') — 사진으로 그린 캐릭터가 있을 때만, 그리는 동안은 언제까지인지
   function motionRow(box) {
@@ -7456,6 +7467,7 @@
       var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epMain === m[0]));
       b.innerHTML = EP_ICON[m[0]]; b.appendChild(el('span', null, m[1]));   // 12/1 — 아이콘 + 글자(글자는 남김)
       if (m[0] === 'item' && (nw.items.length || (DRAWER && nw.accs.length))) b.appendChild(el('i', 'ndot'));
+      if (m[0] === 'dog' && !HE && window.WalsonDogArt && WalsonDogArt.asksNew && WalsonDogArt.asksNew()) b.appendChild(el('i', 'ndot'));   // 12/22 그리지 못한 신청 답
       b.addEventListener('click', function () { if (epMain !== m[0]) { epMain = m[0]; epShow(); } });
       mb.appendChild(b);
       if (epMain !== m[0]) return;
@@ -11003,21 +11015,40 @@
     }
     if (outMsg) box.appendChild(el('small', '', outMsg));
   }
+  // 신청 내역(12/22) — 그리지 못한 답은 볼 때까지 방 위에 [신청한 그림에 답이 왔어요 ›], 꾸미기 [강아지]엔 늘 [신청한 그림]
+  function askSync() {
+    var D = window.WalsonDogArt, b = $('askbtn'); if (!D || !D.asksNew || !b) return;
+    b.hidden = !(view === -1 && !HE && !SHOP && !TOUR_ON && D.asksNew() > 0);
+  }
+  function openAsks() {
+    WalsonDogArt.openAsks({
+      name: function (k) { return RL && RL.ROLES[k] ? RL.ROLES[k].label : '역할'; },
+      refresh: function () { return Promise.resolve(queueWatch()); },
+      onSeen: function () { askSync(); dogPicker(); if (editMode) epNav(); },
+      retry: function (k) {   // 신청하는 자리로 — 사진은 고르기 판, 움직임은 그 줄, 옷은 역할
+        epSub.dog = k !== 'char' && k !== 'motion' && DRAWER ? 'role' : 'dog'; if (!editMode) openEdit('dog'); else { epMain = 'dog'; epShow(); }
+        setTimeout(function () { if (k === 'char') { openArt(); $('dog-art').scrollIntoView({ block: 'nearest' }); } else { var r = k === 'motion' ? $('dog-photo') : $('role-out'); if (r) r.scrollIntoView({ block: 'center' }); } }, 350);
+      }
+    });
+  }
+  $('askbtn').addEventListener('click', openAsks);
   // 신청한 옷이 왔는지 — 열 때 · 다시 볼 때 · 기다리는 동안 2분마다
   var qTimer = 0;
   function queueWatch() {
     if (!window.WalsonDogArt || !WalsonDogArt.checkQueue || HE) return;
     clearTimeout(qTimer);
+    askSync();
     if (!Object.keys(WalsonDogArt.pending()).length) return;
-    WalsonDogArt.checkQueue().then(function (got) {
-      var clothes = got.filter(function (x) { return x !== 'char' && x !== 'motion' && x.indexOf('bad:') !== 0; });
+    return WalsonDogArt.checkQueue().then(function (got) {
+      var clothes = got.filter(function (x) { return x !== 'char' && x !== 'motion' && !/^(bad|back):/.test(x); });
       if (got.indexOf('char') >= 0) { var c = WalsonDogArt.takeArrived('char'); if (c) { applyArt(c, true); toast('맡겨 둔 사진으로 그린 우리 개가 방에 왔어요'); } }
       if (got.indexOf('motion') >= 0 && WalsonDogArt.walkGiftState() === 'came') { motionSync(); kick(); dogPicker(); giftWatch(); }   // 첫 산책 선물 — 알림 대신 도착 카드
       else if (got.indexOf('motion') >= 0) { motionSync(); kick(); dogPicker(); toast((myName || '우리 개') + ' 움직임이 도착했어요 — 이제 걷고 웃어요'); }
       if (got.indexOf('bad:char') >= 0) toast('맡겨 둔 사진으로는 그림이 잘 안 나왔어요. 다른 사진으로 다시 맡겨 주세요.');
       if (got.indexOf('bad:motion') >= 0) { dogPicker(); toast('움직임 그림이 잘 안 나왔어요. 다시 신청해 주세요.'); }
       if (got.some(function (x) { return x === 'bad:motion' || x.indexOf('back:motion') === 0; })) WalsonDogArt.ping().then(function (r) { artPing = r; dogPicker(); });   // 선물이 다시 열렸을 수 있음
-      got.forEach(function (x) { var m = /^back:(\w+):(\w+)$/.exec(x); if (m) { dogPicker(); toast(WalsonDogArt.backText(m[2], m[1])); } });   // 12/15 운영자가 돌려보냄
+      got.forEach(function (x) { var m = /^back:(\w+):(\w+)$/.exec(x); if (m) dogPicker(); });   // 12/15 운영자가 돌려보냄 — 12/22 알림 3초 대신 볼 때까지 남는 단추(askSync)
+      askSync(); if (got.length && editMode) { dogPicker(); epNav(); }
       if (clothes.length) {
         toast(clothes.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
         outfitSync().then(function () { ui(); if (RL && clothes.indexOf(RL.kind()) >= 0) roleSay(RL.enter(), 4); });
@@ -11955,7 +11986,7 @@
       }
       btn('그리기 횟수·맡겨 두기 초기화', ['walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_photo_guide'],
         '이 휴대폰의 그리기 횟수·신청·사진 찍는 법 본 기록을 지울까요? 받은 그림은 남아요.');
-      btn('받은 그림 목록까지 모두 비우기', ['walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_photo_guide', 'walson_dog_art_got'],
+      btn('받은 그림 목록까지 모두 비우기', ['walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_photo_guide', 'walson_dog_art_got', 'walson_art_log'],
         '받은 그림 목록까지 비울까요? 지금 방 강아지 그림은 그대로예요.');
       if (AZ.adminOn()) { var n = document.createElement('div'); n.className = 'adm-msg'; n.textContent = '관리자 모드에선 횟수가 안 줄어요 — 끄고 시험하세요'; r.appendChild(n); }
       r.appendChild(msg); body.appendChild(r);
