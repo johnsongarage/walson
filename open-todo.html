@@ -103,9 +103,12 @@
     <button type="button" class="btn soft" id="fold">모두 접기</button>
   </div>
   <details class="grp" id="g-recent" open><summary>최근 기록 <span class="n" id="n-recent"></span></summary><ul class="recent" id="recent"></ul></details>
-  <details class="grp" id="g-live" open><summary>하는 중 · 남은 것 <span class="n" id="n-live"></span></summary>
+  <details class="grp" id="g-live" open><summary>오픈 전 <span class="n" id="n-live"></span></summary>
     <div class="head"><span>끝</span><span>할 일</span><span>비고 · 마지막 기록</span><span style="text-align:right">최근</span><span></span></div>
     <div id="live"></div></details>
+  <details class="grp" id="g-after" open><summary>오픈 후 <span class="n" id="n-after"></span></summary>
+    <div class="head"><span>끝</span><span>할 일</span><span>비고 · 마지막 기록</span><span style="text-align:right">최근</span><span></span></div>
+    <div id="after"></div></details>
   <details class="grp" id="g-done"><summary>끝낸 것 <span class="n" id="n-done"></span></summary><div id="done"></div></details>
 </div>
 
@@ -120,7 +123,7 @@
     '// 오픈 전 할 일 — open-todo.html(시안 모음 위 [오픈 전 할 일] 단추)이 읽는다. 2026-12-08 가르시아 "오픈 전 할 일 리스트 화면 · 비고·진행 체크 표 · 이력 관리".\n' +
     '// 화면에서 고치면 그 기기에 초안으로 남고, [저장소에 저장](운영자 GitHub 토큰 — 스팟 편집과 같은 것)을 누르면 이 파일을 통째로 다시 써 main에 커밋한다.\n' +
     '// 손으로 고쳐도 된다(Claude도 일을 마치면 여기 log에 한 줄 + hq projects/petwalk-dasan.md). 지난 이력은 git 기록에.\n' +
-    '// items: id(바꾸지 않음) · title · state(todo 할 일 · doing 진행 중 · wait 가르시아 결정 기다림 · hold 보류 · done 끝) · who(맡은 사람) · desc · log[{ d 날짜, by, t 내용, s 바뀐 상태 }] — log는 오래된 것부터 쌓음\n';
+    '// items: id(바꾸지 않음) · title · state(todo 할 일 · doing 진행 중 · wait 가르시아 결정 기다림 · hold 보류 · done 끝) · who(맡은 사람) · desc · log[{ d 날짜, by, t 내용, s 바뀐 상태 }] · when(after = 오픈 후 묶음, 없으면 오픈 전) — log는 오래된 것부터 쌓음\n';
 
   var base = JSON.stringify(window.WALSON_TODO || { items: [] });
   var data = JSON.parse(base), dirty = false;
@@ -166,6 +169,7 @@
     var w = me();
     return (it.desc ? '<p class="desc">' + esc(it.desc) + '</p>' : '') +
       '<div class="chips" data-k="state">' + STATES.map(function (s) { return '<button type="button" data-s="' + s[0] + '" aria-pressed="' + (it.state === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="chips" data-k="when">' + [['before', '오픈 전'], ['after', '오픈 후']].map(function (s) { return '<button type="button" data-h="' + s[0] + '" aria-pressed="' + ((it.when === 'after') === (s[0] === 'after')) + '">' + s[1] + '</button>'; }).join('') + '</div>' +
       '<ul class="log">' + (it.log || []).map(function (e, i) { return { e: e, i: i }; }).reverse().map(function (o) {
         var e = o.e;
         return '<li><span class="m">' + short(e.d) + ' · ' + esc(e.by) + (e.s ? ' · → ' + SNAME[e.s] : '') + (e.d === today() ? '<button type="button" class="del" data-i="' + o.i + '">지우기</button>' : '') + '</span>' + esc(e.t) + '</li>';
@@ -183,9 +187,12 @@
     var items = data.items || [];
     var live = items.filter(function (it) { return it.state !== 'done'; }), done = items.filter(function (it) { return it.state === 'done'; });
     var shown = filter === 'all' ? live : live.filter(function (it) { return it.state === filter; });
-    $('live').innerHTML = shown.length ? sorted(shown).map(rowHtml).join('') : '<p class="empty">없어요</p>';
+    // 오픈 전·후 묶음(12/22) — when: 'after'면 오픈 후, 없으면 오픈 전
+    var pre = shown.filter(function (it) { return it.when !== 'after'; }), post = shown.filter(function (it) { return it.when === 'after'; });
+    $('live').innerHTML = pre.length ? sorted(pre).map(rowHtml).join('') : '<p class="empty">없어요</p>';
+    $('after').innerHTML = post.length ? sorted(post).map(rowHtml).join('') : '<p class="empty">없어요</p>';
     $('done').innerHTML = done.length ? sorted(done).map(rowHtml).join('') : '<p class="empty">아직 없어요</p>';
-    $('n-live').textContent = shown.length + '개'; $('n-done').textContent = done.length + '개';
+    $('n-live').textContent = pre.length + '개'; $('n-after').textContent = post.length + '개'; $('n-done').textContent = done.length + '개';
     // 보기 칩
     var cnt = { all: live.length }; live.forEach(function (it) { cnt[it.state] = (cnt[it.state] || 0) + 1; });
     $('sum').innerHTML = [['all', '전체']].concat(STATES.filter(function (s) { return s[0] !== 'done'; })).map(function (s) {
@@ -212,7 +219,7 @@
     var t = e.target;
     var f = t.closest('#sum button'); if (f) { filter = f.dataset.f; render(); return; }
     var rc = t.closest('#recent li');
-    if (rc) { var id0 = rc.dataset.id, it0 = find(id0); if (!it0) return; openId[id0] = true; if (it0.state === 'done') $('g-done').open = true; else { filter = 'all'; $('g-live').open = true; } render(); var r0 = document.querySelector('.row[data-id="' + id0 + '"]'); if (r0) r0.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (rc) { var id0 = rc.dataset.id, it0 = find(id0); if (!it0) return; openId[id0] = true; if (it0.state === 'done') $('g-done').open = true; else { filter = 'all'; $(it0.when === 'after' ? 'g-after' : 'g-live').open = true; } render(); var r0 = document.querySelector('.row[data-id="' + id0 + '"]'); if (r0) r0.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     var row = t.closest('.row'); if (!row) return;
     var it = find(row.dataset.id); if (!it) return;
     if (t.classList.contains('ck')) {
@@ -223,6 +230,8 @@
     if (sb) { if (sb.dataset.s !== it.state) { logIt(it, SNAME[sb.dataset.s] + '(으)로', sb.dataset.s); touch(); } return; }
     var wb = t.closest('[data-k="who"] button');
     if (wb) { try { localStorage.setItem(WHO, wb.dataset.w); } catch (x) { /* 그대로 */ } Array.prototype.forEach.call(wb.parentNode.children, function (b) { b.setAttribute('aria-pressed', String(b === wb)); }); return; }
+    var hb = t.closest('[data-k="when"] button');
+    if (hb) { var aft = hb.dataset.h === 'after'; if (aft !== (it.when === 'after')) { if (aft) it.when = 'after'; else delete it.when; logIt(it, aft ? '오픈 후로 옮김' : '오픈 전으로 옮김'); touch(); } return; }
     var a = t.dataset.a;
     if (a === 'log') { var ta = row.querySelector('.add textarea'), v = ta.value.trim(); if (!v) { ta.focus(); return; } logIt(it, v); touch(); return; }
     if (t.classList.contains('del')) { if (confirm('이 기록을 지울까요?')) { it.log.splice(+t.dataset.i, 1); touch(); } return; }
