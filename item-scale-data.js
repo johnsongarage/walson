@@ -13,7 +13,8 @@ window.WALSON_ITEM_SCALE = {
     "cozy_tent": 1.7,
     "cozy_tree": 1.3,
     "house_robot": 2,
-    "lamp_stand": 1.35
+    "lamp_stand": 1.35,
+    "scroll_dogslife": 1.3
   },
   "base": {}
 };
