@@ -484,7 +484,7 @@
   }
   function asked() { return get(ASKED_KEY) === '1'; }
   // 12/22 가르시아 "품질이 떨어져서 맘에 안 드는 걸 다시 그려 달라는데 돈을 받는다?" → "무료로 바꾸기": [한 장 더 그리기 · 1,000원] 시험(12/20)을 내림.
-  //   그 버튼은 다시 그려 달라고 한 뒤에만 떠서 아쉬운 사람에게만 돈 얘기를 했다. 고쳐 주기는 무료 — 이유를 고르고(REDO_WHY), 횟수는 서버가 셈(redoFree 판부터 모두 세 번 = 처음 1 + 다시 2).
+  //   그 버튼은 다시 그려 달라고 한 뒤에만 떠서 아쉬운 사람에게만 돈 얘기를 했다. 고쳐 주기는 무료 — 이유를 고르고(REDO_WHY), 횟수는 서버가 셈(redoFree 판부터 모두 두 번 = 처음 1 + 다시 1).
   //   누른 휴대폰의 약속(한 장 무료)은 walson_art_more(누른 날)에 그대로 남아 있음 — 다시 그리기가 무료라 지켜짐
   var REDO_WHY = [['like', '안 닮았어요'], ['color', '색이 달라요'], ['shape', '모양이 이상해요']];
   // 어떤 점이 아쉬웠는지 고르는 줄 — 누르면 cb(이유). 사진 고르기 판·아지트 움직임 줄이 같이 씀
@@ -626,7 +626,7 @@
       ask.textContent = st.asking ? '맡기는 중…' : st.full ? '사진 맡겨 두기' : '마음에 드는 게 없어요 — 사진 맡겨 두기';
       var showRedo = st.qOK && asked() && (st.redoFree ? get(REASK_KEY) !== 'end' : !reasked()) && !waitQ && !st.busy && !st.paused && st.cands.some(function (c) { return c.ask; });
       redo.hidden = !showRedo; redoNote.hidden = !showRedo; why.hidden = !showRedo || !st.whyOpen; redo.setAttribute('aria-expanded', String(!!st.whyOpen));
-      redoNote.textContent = '무료예요. 사진을 골라 맡기면(같은 사진도 돼요) 운영자가 하루 안에 다시 그려 드려요' + (st.redoFree ? ' · 두 번까지' : ' · 한 번');
+      redoNote.textContent = '무료예요. 사진을 골라 맡기면(같은 사진도 돼요) 운영자가 하루 안에 다시 그려 드려요' + ' · 한 번';
       redo.disabled = st.asking;
       redo.textContent = st.asking ? '맡기는 중…' : '맡긴 그림이 아쉬워요 — 다시 그려 주세요';
       if (st.paused) { pick.disabled = true; again.hidden = true; }
