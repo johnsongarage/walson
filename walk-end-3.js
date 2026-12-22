@@ -47,6 +47,8 @@
     '.e3-pill{position:fixed;z-index:3020;left:50%;padding:9px 16px;border-radius:99px;background:#fffaf1;border:1.5px solid #e1d3ba;font-size:15px;font-weight:900;white-space:nowrap;transform:translate(-50%,0);opacity:0;pointer-events:none;' +
       'line-height:20px;max-height:40px;transition:opacity .3s,max-width .5s ease-in,max-height .5s ease-in,padding .5s ease-in,font-size .4s ease-in,line-height .5s ease-in,background .5s,border-color .5s,color .3s;max-width:340px;overflow:hidden}' +
     '.e3-pill.ball{max-width:14px;max-height:14px;padding:0;width:14px;height:14px;font-size:0;line-height:0;background:#fff6cf;border-color:#fff6cf;color:transparent;box-shadow:0 0 14px 6px rgba(255,236,170,.75)}' +
+    // 12/22 가르시아 "사진을 넣으면 실제 별자리에 가서 조그맣게 박히는 연출" — 3D 하늘(sky.html thumbTex)의 사진 카드와 같은 모양
+    '.e3-photo{position:fixed;z-index:3021;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;pointer-events:none;opacity:0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}' +
     '.e3-after{position:absolute;left:0;right:0;bottom:0;height:var(--ah,auto);padding:0 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;opacity:0;pointer-events:none;transition:opacity .6s}' +
     '.e3-after::-webkit-scrollbar{display:none}.e3-sp{height:0;flex:none}.e3-after.on .e3-sp{transition:height .42s}.e3-btns{margin-top:14px}' +
     // 12/21 가르시아 "별자리를 너무 가려 — 버튼을 아래로, 글귀는 위아래 가운데": 위에서부터 별자리 자리(.e3-sp) → 한 문장(남는 높이 위아래 가운데) → 소식 줄 → 단추(바닥) → 기록 지키기
@@ -432,6 +434,10 @@
           star(q[0], q[1], r, a * (live ? 1 : .75), (.8 + .2 * Math.sin(now * 1.3 + i * 1.7)) * (live ? 1 : .7), L.c);
         }
       });
+      if (card && cardK > 0 && firstToday >= 0) {   // 오늘 별에 박힌 사진 — 톡 눌리듯 자리 잡음
+        var pq = scr(pos(firstToday)), pz = CARD * (1 + .35 * Math.sin(Math.PI * cardK));
+        ctx.save(); ctx.translate(pq[0], pq[1]); ctx.rotate(-.05); ctx.shadowColor = 'rgba(255,236,170,.75)'; ctx.shadowBlur = 14 * DPR; ctx.drawImage(card, -pz / 2, -pz / 2, pz, pz); ctx.restore();
+      }
       if (LR) {   // 오늘 별 이름 — 넓은 하늘에서 한 번
         ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         var lx = LR.lx, lt = LR.t;
@@ -442,19 +448,19 @@
     // 오늘 별 이름 자리 — 12/22 이름표가 별자리 선을 가리던 것: 별 둘레 여덟 자리 가운데 선·별을 가장 덜 덮는 자리(같으면 별자리 바깥쪽). 자리는 카메라가 바뀔 때만 다시 고름
     var labAt = null;
     function starLabel() {
-      var tq = scr(pos(firstToday)), key = [Math.round(tq[0]), Math.round(tq[1]), Math.round(ZS * 200), W, firstToday].join();
+      var tq = scr(pos(firstToday)), key = [Math.round(tq[0]), Math.round(tq[1]), Math.round(ZS * 200), W, firstToday, card ? 1 : 0].join();
       if (labAt && labAt.key === key) return labAt;
       var cc = scr({ x: BOX.x + BOX.w / 2, y: BOX.y + BOX.h / 2 }), out = tq[0] >= cc[0] ? 1 : -1;
       var t = Number(ym.slice(5, 7)) + '월의 ' + (nth === 1 ? '첫' : nth + '번째') + ' 별';   // 12/21 달 바뀌는 날 점검 — 1번째 별 → 첫 별
       ctx.font = '800 13px Pretendard,sans-serif'; var w = ctx.measureText(t).width, dots = [];
       PL.forEach(function (pl) { for (var i = 1; i < pl.length; i++) { var a = scr(pl[i - 1]), b = scr(pl[i]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (var k = 0; k <= n; k++) dots.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } });
       all.forEach(function (it, i) { var q = scr(pos(i)); if (i !== firstToday) for (var k = 0; k < 4; k++) dots.push(q); });
-      var best = null;
+      var best = null, cr = card ? CARD / 2 : 0;   // 사진이 박혔으면 그만큼 비켜서
       [[out, 0], [out, -1], [out, 1], [0, -1], [0, 1], [-out, 0], [-out, -1], [-out, 1]].forEach(function (d, i) {
-        var x = d[0] > 0 ? tq[0] + (d[1] ? 8 : 14) : d[0] < 0 ? tq[0] - (d[1] ? 8 : 14) - w : tq[0] - w / 2, y = tq[1] + d[1] * (d[0] ? 17 : 22);
+        var x = d[0] > 0 ? tq[0] + (d[1] ? 8 : 14) + (d[1] ? 0 : cr - 6 * !!cr) : d[0] < 0 ? tq[0] - (d[1] ? 8 : 14) - (d[1] ? 0 : cr - 6 * !!cr) - w : tq[0] - w / 2, y = tq[1] + d[1] * ((d[0] ? 17 : 22) + (cr ? cr - 4 : 0));
         x = Math.max(8, Math.min(W - 8 - w, x));
         var hit = dots.filter(function (q) { return q[0] > x - 4 && q[0] < x + w + 4 && Math.abs(q[1] - y) < 11; }).length;
-        if (Math.abs(tq[1] - y) < 11 && tq[0] > x - 8 && tq[0] < x + w + 8) hit += 20;   // 가장자리에 밀려 제 별을 덮는 자리
+        if (Math.abs(tq[1] - y) < 11 + cr && tq[0] > x - 8 - cr && tq[0] < x + w + 8 + cr) hit += 20;   // 가장자리에 밀려 제 별을 덮는 자리
         if (y + SCR < 48) hit += 20;                                                      // 맨 위 '저장됐어요' 줄
         var sc0 = hit + i * .1; if (!best || sc0 < best.s) best = { s: sc0, x: x, y: y, hit: hit };
       });
@@ -475,13 +481,41 @@
     // ② 하늘로 — 12/21 가르시아: 빛 하나가 별자리로 오르는 동안 한 문장이 떠오르며 써짐 → 별이 박히고 문장은 별자리 밑으로 →
     //   넓은 하늘 · 별자리 반짝 → 우리 개 한마디 → 소식 줄·단추. 화면을 누르면 끝까지 바로
     var saved = false, rs = null;
+    // 산책 사진 — 빛 대신 사진 카드가 날아가 오늘 별에 작게 박힘(이 휴대폰 사진 저장소에서만 읽음). 여러 장이면 뒤로 한두 장 겹쳐
+    var card = null, cardEl = null, cardK = 0, landed = false, CARD = 36;
+    function cardOf(img, more) {
+      var N = 208, c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d'), r = 22, b = 9;
+      function rr(x, y, w, h, q) { g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + w, y, x + w, y + h, q); g.arcTo(x + w, y + h, x, y + h, q); g.arcTo(x, y + h, x, y, q); g.arcTo(x, y, x + w, y, q); g.closePath(); }
+      var sz = more ? N - 36 : N - 6, at = (N - sz) / 2, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max((sz - 2 * b) / iw, (sz - 2 * b) / ih);
+      if (more) [[.17, 10, -3, .55], [-.13, -8, 6, .75]].slice(0, Math.min(2, more)).forEach(function (m) { g.save(); g.translate(N / 2 + m[1], N / 2 + m[2]); g.rotate(m[0]); g.globalAlpha = m[3]; g.fillStyle = '#fffaf0'; rr(-sz / 2, -sz / 2, sz, sz, r); g.fill(); g.restore(); });
+      g.fillStyle = '#fffaf0'; rr(at, at, sz, sz, r); g.fill();
+      g.save(); rr(at + b, at + b, sz - 2 * b, sz - 2 * b, r - 6); g.clip(); g.drawImage(img, at + (sz - iw * k) / 2, at + (sz - ih * k) / 2, iw * k, ih * k); g.restore();
+      return c;
+    }
+    function loadCard(w) {
+      var WP = window.WalkPhotos, ks = WP && WP.keysOf ? WP.keysOf(w) : []; if (!ks.length) return;
+      WP.get(ks[0]).then(function (blob) {
+        if (!blob || !alive) return;
+        var u = URL.createObjectURL(blob), im = new Image();
+        im.onload = function () { URL.revokeObjectURL(u); if (!alive) return; card = cardOf(im, ks.length - 1); cardEl = card; card.className = 'e3-photo'; root.appendChild(card); labAt = null; if (landed) cardIn(); };
+        im.onerror = function () { URL.revokeObjectURL(u); };
+        im.src = u;
+      }, function () { /* 사진 없이 */ });
+    }
+    function flyAt(x, y, s, p) {   // 날아가는 것 — 사진이 있으면 사진 카드(p 0 → 1에 크기 104 → 36), 없으면 빛
+      pill.style.left = x + 'px'; pill.style.top = y + 'px'; pill.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+      if (!cardEl) return;
+      pill.style.opacity = 0; cardEl.style.opacity = 1;
+      cardEl.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + (-.05 + .3 * Math.sin(p * Math.PI)) + 'rad) scale(' + (1 + (CARD / 104 - 1) * p) + ')';
+    }
+    function cardIn() { if (cardEl) cardEl.style.opacity = 0; if (card) tween(420, function (k) { cardK = k; }); }
     function toSky(wrote) {   // wrote — 자세히 적기에서 저장하고 옴(풀 연출)
       if (saved) return; saved = true; running = true;
       var w = save() || fresh(), t0s = performance.now();
       try { if (o.doneKey) sessionStorage.setItem(o.doneKey, endId); } catch (e) { /* 그대로 */ }
       try { if (!localStorage.getItem('walson_keep_tip')) sessionStorage.setItem('walson_keep_tip_due', '1'); } catch (e) { /* 그대로 */ }
       rs = S && S.lastWalkStar ? S.lastWalkStar() : null;
-      build(); giftLine(); filmLine(); friendLine(); newsLine();
+      loadCard(w); build(); giftLine(); filmLine(); friendLine(); newsLine();
       var got = rs && rs.got && firstToday >= 0;
       // 첫 산책 · 별자리를 완성한 산책은 고른 것과 상관없이 풀 연출
       var firstEver = got && (WalsonStore.walks() || []).length === 1, big = firstEver || (got && rs.milestone === '별자리를 완성했어요');
@@ -520,7 +554,7 @@
       var typeT = 0;
       function type() {
         typeT = 0;
-        if (FAST || filled) n = full.length; else n += 1;
+        if (FAST || filled || reduce) n = full.length; else n += 1;
         st.textContent = full.slice(0, n);
         if (n < full.length) { typeT = setTimeout(type, per); T.push(typeT); return; }
         filled = true; later(450, down);
@@ -544,9 +578,9 @@
           var cr = cv.getBoundingClientRect(), tq = scr(pos(firstToday)), tx = cr.left + tq[0], ty = cr.top + tq[1];   // 그림이 내려오는 중에도 따라감
           var cx = x0 + (tx - x0) * .25 + 70, cy = y0 - (y0 - ty) * .6;
           var e = ease(k), u = 1 - e, x = u * u * x0 + 2 * u * e * cx + e * e * tx, y = u * u * y0 + 2 * u * e * cy + e * e * ty;
-          pill.style.left = x + 'px'; pill.style.top = y + 'px'; pill.style.transform = 'translate(-50%,-50%) scale(' + (1 - .55 * e) + ')';
+          flyAt(x, y, 1 - .55 * e, e);
         }, function () {
-          pill.style.opacity = 0; todayK = 1; landGlow = 1;
+          pill.style.opacity = 0; todayK = 1; landGlow = 1; landed = true; cardIn();
           tween(1200, function (k) { landGlow = 1 - k; });
           later(150, function () { tween(650, function (k) { lineK = ease(k); }); });
           try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
@@ -579,8 +613,8 @@
         pill.textContent = ''; pill.className = 'e3-pill ball'; pill.style.transition = 'none'; pill.style.left = x0 + 'px'; pill.style.top = y0 + 'px'; pill.style.transform = 'translate(-50%,-50%) scale(.8)'; pill.style.opacity = 0;
         void pill.offsetWidth; pill.style.transition = 'opacity .15s'; pill.style.opacity = 1;
         later(100, function () {
-          tween(450, function (q) { var e = q * q; pill.style.left = x0 + (tx - x0) * e + 'px'; pill.style.top = y0 + (ty - y0) * e + 'px'; }, function () {
-            pill.style.opacity = 0; todayK = 1; landGlow = 1;
+          tween(450, function (q) { var e = q * q; flyAt(x0 + (tx - x0) * e, y0 + (ty - y0) * e, .8, .35 + .65 * e); }, function () {
+            pill.style.opacity = 0; todayK = 1; landGlow = 1; landed = true; cardIn();
             tween(900, function (q) { landGlow = 1 - q; }); tween(400, function (q) { lineK = ease(q); labelK = q; }); tween(1000, function (q) { shineK = Math.sin(Math.PI * q); });
             try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
             later(350, finish);

@@ -51,6 +51,7 @@
     '.we input[type=number]{width:110px}' +
     '.we-more{display:block;margin:16px 0 0;padding:8px 0;border:0;background:none;color:rgba(255,211,138,.95);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
+    '.we-ph label.on{font-size:13px;font-weight:700;pointer-events:none}' +
     '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer;' +
       'position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 22px rgba(12,14,40,.6)}' +   // 12/15 판이 길어도 [저장하기]는 늘 아래에 보이게(작은 폰에선 내려야 보였음)
     '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid rgba(255,211,138,.75);border-radius:14px;background:rgba(255,211,138,.12);color:#fff3dc;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
@@ -200,9 +201,11 @@
       ['park', '공원에 갔어요', a.where === 'park'],
       ['wx', wn ? '하늘 ' + wn : '하늘은?', !!wn]
     ].concat(DID.filter(function (d) { return TOK_DID.indexOf(d[0]) >= 0 || (!opts.write && (d[0] === 'carry' || d[0] === 'stroller')) || a.did.indexOf(d[0]) >= 0; }).map(function (d) { return ['did:' + d[0], d[1], a.did.indexOf(d[0]) >= 0]; }));
-    $('we-body').innerHTML = who +
-      '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
+    // 12/22 가르시아 "사진 맨 위로 올려 줘" — 맨 아래라 작은 폰에선 [저장하기]에 가려 안 보였음
+    $('we-body').innerHTML =
       '<div class="we-q"><b>사진<small>' + ed.keys.length + '/' + (P ? P.MAX : 10) + '</small></b><div class="we-ph" id="we-ph"></div></div>' +
+      who +
+      '<p class="we-lead">있었던 것만 톡</p><div class="we-ch we-tok" data-f="tok">' + tk.map(function (t) { return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + t[2] + '"' + (t[3] ? ' class="' + t[3] + '"' : '') + '>' + tokIcon(t[0], a) + t[1] + '</button>'; }).join('') + '</div>' +
       (after ? '<div class="we-q"><b>걸은 시간</b><input type="number" id="we-min" min="1" max="600" inputmode="numeric" value="' + esc(ed.min) + '"> 분</div>'
         : opts.write ? '' : '<div class="we-q"><b>걸은 시간</b><p class="lockq">[산책 시작]으로 잰 산책이라 시간·거리는 고칠 수 없어요 (' + (Number(w.durationMin) || 0) + '분)</p></div>') +
       (more ? '<div class="we-q"><b>별에 적을 한 줄</b><input type="text" id="we-line" maxlength="40" value="' + esc(ed.line) + '" placeholder="오늘 산책을 한 줄로"></div>'
@@ -261,15 +264,21 @@
       lb.textContent = '+'; lb.setAttribute('aria-label', '사진 더하기'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true;
       inp.addEventListener('change', function () {
         keepInputs();
+        var E = ed;   // 12/22 사진을 줄이는 중에 [저장하기]를 누르면 사진이 빠지던 것 — 다 담은 뒤 이어서 저장(save의 busy)
         var files = Array.prototype.slice.call(inp.files || [], 0, P.MAX - ed.keys.length);
-        files.reduce(function (pr, file) { return pr.then(function () { return P.shrink(file, 1080).then(function (blob) { var k = P.newKey(); return P.put(k, blob).then(function () { ed.keys.push(k); ed.added.push(k); draftPut(); }); }); }); }, Promise.resolve())
-          .then(paint, function () { toast('사진을 넣지 못했어요. 다른 사진으로 해 주세요.'); paint(); });
+        if (!files.length) return;
+        E.busy = true; lb.classList.add('on'); lb.firstChild.nodeValue = '담는 중';
+        var done = function () { E.busy = false; if (ed !== E) return; if (E.want) { E.want = false; saveOn(); if (save() === false) paint(); } else paint(); };
+        files.reduce(function (pr, file) { return pr.then(function () { return P.shrink(file, 1080).then(function (blob) { var k = P.newKey(); return P.put(k, blob).then(function () { if (ed !== E) { P.remove(k).catch(function () {}); return; } E.keys.push(k); E.added.push(k); draftPut(); }); }); }); }, Promise.resolve())
+          .then(done, function () { if (ed === E) { E.want = false; saveOn(); toast('사진을 넣지 못했어요. 다른 사진으로 해 주세요.'); } done(); });
       });
       lb.appendChild(inp); el.appendChild(lb);
     }
   }
+  function saveOn() { $('we-save').disabled = false; $('we-save').textContent = opts.write ? '저장하기' : '저장'; }
   function save(quiet) {
     if (!ed) return false; keepInputs();
+    if (ed.busy && quiet !== true) { ed.want = true; $('we-save').disabled = true; $('we-save').textContent = '사진 담는 중…'; return false; }
     var raw = WalsonStore.walks(), j = rawIndex(raw), a = ed.a;
     if (j < 0) { toast('이 산책을 찾지 못했어요. 화면을 새로 열어 주세요.'); return false; }
     var t = raw[j], date = t.date;
