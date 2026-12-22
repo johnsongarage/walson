@@ -745,6 +745,14 @@
     else if (list.length) $('pending').scrollIntoView({ block: 'start' });
   })();
   // [아지트] 탭의 "내 카드 보여 주기"로 들어온 경우(?show=me) — 바로 내 카드. 뒤로 가기·새로고침 때 또 뜨지 않게 주소에서 지운다
+  // 12/21 산책 중 메뉴 [내 QR 보여 주기]로 온 경우(&back=go·walk) — 내 카드를 닫으면 하던 산책 화면으로
+  var BACK = (/[?&]back=(go|walk)(&|$)/.exec(location.search) || [])[1];
+  if (BACK) {
+    Array.prototype.forEach.call(document.querySelectorAll('#my-sheet [data-close]'), function (b) {
+      b.textContent = '산책으로 돌아가기';
+      b.addEventListener('click', function () { location.replace(BACK + '.html'); });
+    });
+  }
   if (/[?&]show=me(&|$)/.test(location.search)) {
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* 무시 */ }
     if (!/[#&]d=/.test(location.hash)) showMyCard();

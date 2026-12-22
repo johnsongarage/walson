@@ -108,13 +108,16 @@
       if (run >= 3) out.push({ k: 'streak', score: 6, lead: (KO_N[run] || run + '일') + ' 내리 ' + tod + '마다 나간 길', why: '이어진 ' + run + '일 모두 ' + tod + ' 산책' });
     }
     var term = termOf(r.date);
+    if (term && (term.name === '동지' || term.name === '하지') && term.off) term = null;   // 12/21 처음 온 사람 점검 — '밤이 가장 긴 동지'가 전날·다음 날에도 나와 이틀 내리 같은 말이었음 → 동지·하지는 그날만
     if (term) out.push(term.name === '동지'
       ? { k: 'term', score: 8, lead: '일 년 중 밤이 가장 긴 동지', why: '절기 동지(날짜만)' }
       : term.name === '하지' ? { k: 'term', score: 8, lead: '일 년 중 낮이 가장 긴 하지', why: '절기 하지(날짜만)' }
       : { k: 'term', score: 5, lead: term.name + ' 무렵' + (r.tod ? '의 ' + r.tod : ''), second: term.name + ' 무렵이었어요.',
           why: '절기 ' + term.name + (term.off ? (term.off > 0 ? ' 다음 날' : ' 전날') : ' 당일') + '(날짜만)' });
     var ms = ctx.monthStars || [];
-    if (ms.length >= 3 && ms.every(function (o) { return (Number(o.durationMin) || 0) <= r.min; }))
+    // 12/21 처음 온 사람 점검 — 세 번 다 25분이어도 '가장 긴 산책'이라 했음 → 이 산책보다 짧은 게 하나는 있고 같은 길이는 이 산책뿐일 때만
+    if (ms.length >= 3 && ms.every(function (o) { return (Number(o.durationMin) || 0) <= r.min; }) && ms.some(function (o) { return (Number(o.durationMin) || 0) < r.min; }) &&
+        ms.filter(function (o) { return (Number(o.durationMin) || 0) === r.min; }).length <= 1)
       out.push({ k: 'longest', score: 7, lead: '이번 달 가장 길었던 산책', second: '이번 달 가장 긴 산책이에요.', why: '이번 달 산책 중 가장 김(' + r.min + '분)' });
     if (gap >= 4) {
       var gn = KO_N[gap] || gap + '일';
