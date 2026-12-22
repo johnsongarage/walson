@@ -931,8 +931,12 @@
   .sheet { border-top: 0; background: var(--bg); }
   .sheet-grip { background: var(--bg); }
   .sheet-body { padding: 4px 2px 12px; }
+  /* 12/22 가르시아 "포근한 밤일 때 버튼이 거의 안 보여"(아이폰) — color-mix()를 모르는 구형 iOS(16.1까지)에선 var()가 든 color-mix 줄이 통째로 '투명'이 돼
+     앞줄에 적어 둔 대신 쓸 색도 안 먹는다. 그래서 바탕색은 변수로 — 처음은 판 색, 아는 브라우저만 94% */
+  :root { --room-btn: var(--panel); }
+  @supports (background: color-mix(in srgb, red 50%, blue)) { :root { --room-btn: color-mix(in srgb, var(--panel) 94%, transparent); } }
   .cafebtn, .addbtn, .fullbtn, .vtbtn, .giftbtn, .minebtn, .signbtn, .wholebtn, .vtrow button {
-    border: 0; border-radius: 999px; background: rgba(var(--panel-rgb, 255, 250, 243), .94); background: color-mix(in srgb, var(--panel) 94%, transparent);
+    border: 0; border-radius: 999px; background: var(--room-btn);
     box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .cafebtn, .addbtn, .giftbtn, .minebtn, .signbtn { height: 40px; padding: 0 14px; font-size: 15px; font-weight: 600; }
   .fullbtn, .vtbtn { width: 40px; height: 40px; }
@@ -959,9 +963,9 @@
   /* 전체 보기 오른쪽 아래 단추 줄(12/10 가르시아 "아지트 전체보기 ui가 깨지는거") — [전체 화면]과 같은 12px 줄·40px 둥근 단추:
      [✎ 꾸미기]는 바로 왼쪽, [사진]·[짤]은 위로 차례로(예전 8px·34px 네모 자리값이 남아 겹치고 어긋났다) */
   .stage.full:not(.edit) .addbtn:not([hidden]) ~ .fulledit { right: 60px; bottom: 12px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font-weight: 600;
-    background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .stage.full .snapbtn, #stage.full .snapbtn { right: 12px; bottom: 60px; width: 40px; height: 40px; border: 0 !important; border-radius: 999px;
-    background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .stage.full .snapbtn:active { transform: scale(.97); }
   .stage.full .gifbtn { bottom: 108px; }
   .stage.full:not(.edit) .zoombtns { left: 12px; bottom: 12px; }
@@ -969,7 +973,7 @@
   .stage.mine .vtbtn { top: 12px; bottom: auto; }
   /* 방 불 스위치(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방 오른쪽 위, ⋯ 왼쪽 */
   .lightbtn { position: absolute; top: 12px; right: 60px; z-index: 3; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer;
-    border: 0; border-radius: 999px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+    border: 0; border-radius: 999px; background: var(--room-btn); box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .lightbtn svg { width: 22px; height: 22px; }
   .lightbtn.off { background: #1c2238; color: #f2d27a; }
   .lightbtn:active { transform: scale(.97); }
@@ -7044,7 +7048,9 @@
   // 소품 그림 크기(12/1 "소품 크기로 측정 가능해") — 방에 놓였을 때 크기(방 점 — 점 그림, 팻말은 크게 그리는 만큼) × CSS 1픽셀. 아주 넓은 깔개만 판 폭에 맞춰 줄임
   function itemSize(it) {
     var s = pic(it.spr), k = it.turn ? SIGN_SCALE : 1;
-    return s ? { w: s.width * k, h: s.height * k } : { w: 30, h: 30 };
+    if (s) return { w: s.width * k, h: s.height * k };
+    var z = PIC_WH[it.spr], q = iscOf(iscBase(it.spr)) * k;   // 12/22 그림이 아직 안 왔으면 표의 크기로 — 30×30으로 재면 옆으로 긴 밧줄이 칸의 세 배로 커졌다
+    return z ? { w: z[0] * q, h: z[1] * q } : { w: 30, h: 30 };
   }
   var STK_K = 1.35;   // 12/1 가르시아 "소품 목록 사이즈 좀 키울 수 있어?" — 방 크기 × 1.35(크기 차이는 그대로)
   // 12/12 가르시아 "소품 작아서 불편했던 건 고를 때보다 놓을 때" → 휴대폰 꾸미기는 소품 무대 대신 예전 목록으로 되돌리고, 칸은 같은 크기(STK_UNI 상자 안에 비율대로) —
@@ -7052,10 +7058,12 @@
   var STK_UNI = 56;
   function stickerPic(it, dim, real) {
     var z = itemSize(it), w = z.w * STK_K, h = z.h * STK_K;
-    if (!real && quietEdit()) { var uk = STK_UNI / Math.max(w, h); w *= uk; h *= uk; }
+    var uni = !real && quietEdit();
+    if (uni) { var uk = STK_UNI / Math.max(w, h); w *= uk; h *= uk; }
     if (w > 190) { h = h * 190 / w; w = 190; }
     var c = slotCanvas(it.spr, dim, Math.max(8, Math.round(h)));
-    c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = 'none';
+    c.style.height = Math.max(8, Math.round(h)) + 'px'; c.style.width = 'auto'; c.style.maxWidth = uni ? STK_UNI + 'px' : 'none';
+    if (uni) c.style.objectFit = 'contain';   // 원본 비율이 표와 달라도 칸을 안 넘게(12/22)
     return c;
   }
   function slotOf(it, on, isNew) {   // 소품 하나 — 칸·이름 없이 그림만(이름은 aria-label·title)
