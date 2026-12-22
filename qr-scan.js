@@ -198,7 +198,7 @@
     if (video.readyState < 2 || Date.now() < waitUntil) { next(); return; }
     if (!hinted && Date.now() - startedAt > 6000) {
       hinted = true;
-      if (!msgEl.textContent) setMsg('잘 안 읽히면 한 뼘쯤 떨어져서, 상대 화면을 밝게 해 주세요.');
+      if (!msgEl.textContent) setMsg('한 뼘쯤 떨어져서 천천히 맞춰 주세요.');
     }
     var k = turn++ % 3;   // 폰 인식기 → 가운데 → 전체
     var found = Promise.resolve().then(function () { return detector && k === 0 ? readNative() : readJs(k !== 2); }).catch(function () { return null; });
