@@ -3684,6 +3684,7 @@
       ctx.drawImage(b, x, top, w, h);
       ctx.restore();
       d.box = { x: x, y: top, w: w, h: h };   // 머리 장식 자리(headPoint)가 쓴다 · y는 우리 개 누르기(역할, 11/30)
+      drawJoy(d, x, top, w);
       return top;
     }
     var p = poseOf(d, nowSec()), vis = p.fx < 0;   // 보이는 방향
@@ -3884,11 +3885,31 @@
   // photoSig: 지금 워킹패스 사진 표 · failedSig: 이 화면에서 도트로 못 만든 사진 표(같은 사진으로 또 헛걸음하지 않게)
   // pickSeq: 강아지 칸을 누를 때마다 +1 — 만드는 사이에 다른 강아지를 고르면 다 만든 뒤에도 그 선택 그대로
   var photoSig = photoKey(photoSrcNow()), photoBusy = false, photoMsg = '', photoKept = false, failedSig = '', pickSeq = 0;
-  function setPhotoSprite(png) {
-    return loadImg(png).then(function (im) {
+  // 12/22 가르시아 "사진으로 생성한 우리 강아지가 테두리에 도트가 생기면서 깨져" — 방 그림(px)은 도트 시절(11/24~) 판: 키 88점·테두리 반투명 없이 딱 자름·점째 키움.
+  //   12/06부터 그림은 소프트 카툰이라 그 처리에 테두리가 계단·초록 찌꺼기 점으로 깨졌다 → 같이 저장된 큰 그림(hi — 긴 변 320, 테두리 부드러움)을 곱게 줄여 그린다.
+  //   찾는 곳: 그린 그림 목록(gotList)·역할 옷·대표 캐릭터(load — 대표 강아지 것만). 못 찾으면(워킹패스 사진 도트 등) 예전 점 그림 그대로
+  function artHiFor(png, main) {
+    var A = window.WalsonDogArt; if (!A || !png) return '';
+    try {
+      var g = A.gotList ? A.gotList() : [];
+      for (var i = 0; i < g.length; i++) if (g[i].px === png && g[i].hi) return g[i].hi;
+      var o = A.outfits ? A.outfits() : {};
+      for (var k in o) if (o[k] && o[k].px === png && o[k].hi) return o[k].hi;
+      if (main) { var a = A.load(); if (a && a.png) return a.png; }
+    } catch (e) { /* 없음 */ }
+    return '';
+  }
+  function artSrc(png, main) {   // → Promise<{ im, px }> — 큰 그림이 있으면 그것(px false = 곱게), 없으면 받은 그림 그대로(점째)
+    var hi = artHiFor(png, main);
+    if (!hi) return loadImg(png).then(function (im) { return { im: im, px: true }; });
+    return loadImg(hi).then(function (im) { return im && im.naturalWidth ? { im: im, px: false } : loadImg(png).then(function (im2) { return { im: im2, px: true }; }); },
+      function () { return loadImg(png).then(function (im2) { return { im: im2, px: true }; }); });
+  }
+  function setPhotoSprite(png, hi) {
+    return (hi ? loadImg(hi).then(function (im) { return { im: im, px: false }; }) : artSrc(png, !!(state.photoDog && state.photoDog.art))).then(function (r) { var im = r.im;
       Object.keys(dogCache).forEach(function (k) { if (k.indexOf(PHOTO_ID + '@') === 0) delete dogCache[k]; });
       Object.keys(rideCache || {}).forEach(function (k) { if (k.indexOf(PHOTO_ID + '@') === 0) delete rideCache[k]; });   // 개모차 안 얼굴도
-      if (im && im.naturalWidth) { dogSrc[PHOTO_ID] = { im: im, px: true }; heads[PHOTO_ID] = anchorOf(null, im, 'f'); }   // 사진마다 자세가 달라 머리 자리를 같이 잰다
+      if (im && im.naturalWidth) { dogSrc[PHOTO_ID] = { im: im, px: r.px }; heads[PHOTO_ID] = anchorOf(null, im, 'f'); }   // 사진마다 자세가 달라 머리 자리를 같이 잰다
       else { delete dogSrc[PHOTO_ID]; delete heads[PHOTO_ID]; }
     });
   }
@@ -3938,9 +3959,10 @@
     kidPng[id] = png;
     Object.keys(dogCache).forEach(function (c) { if (c.indexOf(id + '@') === 0) delete dogCache[c]; });
     if (!png) { delete dogSrc[id]; delete heads[id]; return; }
-    loadImg(png).then(function (im) {
+    artSrc(png, false).then(function (r) {
+      var im = r.im;
       if (kidPng[id] !== png || !im || !im.naturalWidth) return;
-      dogSrc[id] = { im: im, px: true }; heads[id] = anchorOf(null, im, 'f'); staticDirty = true; kick();
+      dogSrc[id] = { im: im, px: r.px }; heads[id] = anchorOf(null, im, 'f'); staticDirty = true; kick();
       if (editMode && editKid === k.kid) dogPicker();
     });
   }
@@ -4017,6 +4039,7 @@
     var st = kidSt(k.kid), now = Date.now();
     k.copTaps = (k.copTaps || []).filter(function (x) { return now - x < 1400; }); k.copTaps.push(now);
     if (k.copTaps.length >= 3 && copterStart('tap', k)) { k.copTaps = []; return; }   // 세 번 톡톡톡 = 꼬리콥터(12/09 가르시아 "같이 사는 아이도 날게")
+    if (k.copTaps.length >= 3 && photoArtId(kidDogId(k)) && joyTap(k)) { k.copTaps = []; return; }   // 사진 강아지는 폴짝 + 하트(12/22)
     if (now - k.tapT > 20000) k.tapN = 0;
     k.tapT = now; k.tapN++;
     var r = RL && RL.tapFor ? RL.tapFor(st.role, st.fl, k.tapN) : { say: '멍?', belly: false };
@@ -4057,8 +4080,9 @@
     Object.keys(dogCache).forEach(function (k) { if (k.indexOf(OUTFIT_ID + '@') === 0) delete dogCache[k]; });
     Object.keys(rideCache || {}).forEach(function (k) { if (k.indexOf(OUTFIT_ID + '@') === 0) delete rideCache[k]; });
     if (!w) { delete dogSrc[OUTFIT_ID]; delete heads[OUTFIT_ID]; refreshModel(); return Promise.resolve(); }
-    return loadImg(w.px).then(function (im) {
-      if (im && im.naturalWidth) { dogSrc[OUTFIT_ID] = { im: im, px: true }; heads[OUTFIT_ID] = anchorOf(null, im, 'f'); }
+    return artSrc(w.px, false).then(function (r) {
+      var im = r.im;
+      if (im && im.naturalWidth) { dogSrc[OUTFIT_ID] = { im: im, px: r.px }; heads[OUTFIT_ID] = anchorOf(null, im, 'f'); }
       refreshModel(); if (typeof kick === 'function') kick();
     });
   }
@@ -4149,7 +4173,7 @@
     if (!c) return;
     pickSeq++;
     state.photoDog = { sig: 'art', png: c.px, art: true }; state.dogPhoto = true; photoMsg = '';
-    setPhotoSprite(c.px).then(function () {
+    setPhotoSprite(c.px, c.hi).then(function () {
       // 견종을 안 적었으면 단짝 휴대폰에 보일 닮은 도트 강아지를 캐릭터 털색으로(직접 고른 강아지·적은 견종이 있으면 그대로 — AZ.myDog)
       var s = dogSrc[PHOTO_ID], col = s && state.dogAuto !== false ? WalsonDogArt.furOf(s.im) : '';
       if (col) state.dog = AZ.myDog(state, col);
@@ -7881,7 +7905,7 @@
     treat_jar: ['treat', '간식 주세요!'], jar_shelf: ['treat', '저 위에 간식… 하나만!'], projector: ['look', '불 끄자, 우리 영화 할 시간!'], art_gogh: ['look', '이 귀… 어디서 많이 봤는데?'], art_munch: ['look', '으아아… 나도 저 표정 할 수 있어!'], mirror_wall: ['mirror', '누구야?! 으르르…'], chew: ['chew', '질겅질겅…']
   };
   AZ.CUPS.forEach(function (id) { REACT[id] = REACT.coffee_cup; });   // 커피잔 다섯(12/01) 같은 한마디
-  var ACT_LEN = { treat: 3.4, mirror: 4.4, chew: 6, poop: 3, belly: 3.2, play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
+  var ACT_LEN = { joy: 2.6, treat: 3.4, mirror: 4.4, chew: 6, poop: 3, belly: 3.2, play: 2.4, eat: 2.4, rest: 2.8, read: 2.6, look: 2.4, walk: 2.4 };   // 한마디가 떠 있는 초
   // ── 12/14 소품 놀기 넷(가르시아 "1235 하고 내가 테스트 · 리드줄은 물어보고 넘어가게") ──
   // 간식 통: 조르기 → TREAT_FLY초 사이 간식이 통에서 입으로 날아옴 → 냠. 내 방은 하루 TREAT_MAX번(walson_treat — 이 휴대폰만), 넘으면 냄새만
   var TREAT_MAX = 3, TREAT_FLY = [1.0, 1.5], TREAT_KEY = 'walson_treat';
@@ -8305,6 +8329,7 @@
       if (t > 4 && !a.yum) { a.yum = true; showReact(d, pick(CHEW_SAY)); }
     }
     else if (a.kind === 'ride') hop = rideHop(d, a, t);   // 12/14 로봇 청소기 타기 — 높이는 vacTick이 정함
+    else if (a.kind === 'joy') hop = t < 0.42 ? Math.round(9 * Math.sin(t * Math.PI / 0.42)) : t > 0.5 && t < 0.86 ? Math.round(5 * Math.sin((t - 0.5) * Math.PI / 0.36)) : 0;   // 12/22 사진 강아지 폴짝 두 번
     else if (a.kind === 'jump') hop = t < 0.45 ? Math.round(10 * Math.sin(t * Math.PI / 0.45)) : 0;   // 상황극 화들짝
     else if (a.kind === 'bark') {   // 12/14 청소기 보고 으르렁 — 앞발 구르듯 통통, 늘 청소기 쪽을 봄
       var bt = t % 1.3; hop = bt < 0.5 ? Math.round(3 * Math.abs(Math.sin(bt * Math.PI / 0.25))) : 0;
@@ -9663,6 +9688,29 @@
     kick();
     if (r.n === 1) roleTrack('tap'); else if (r.belly) roleTrack('belly'); else if (r.heart) roleTrack('heart');
   }
+  // 12/22 사진 강아지 세 번 톡톡톡 — 그림 한 장으로도 자연스러운 폴짝 두 번 + 머리 위 하트(그리기는 drawJoy)
+  var JOY_SAY = ['헤헤, 또 불렀어?', '좋아좋아 멍!', '나 여기 있지롱', '쓰다듬어 줘서 신나!', '왈! 왈! 좋아!'];
+  function joyTap(d) {
+    if (!d || d.seat || PLAY) return false;
+    if (fetchJob && fetchJob.dog === d) dropFetch();
+    stopAct(d); d.ti = d.i; d.tj = d.j; d.fast = false; d.rest = 10 + Math.random() * 4;
+    d.act = { id: '', kind: 'joy', say: pick(JOY_SAY), fx: null, on: false, seat: null, role: true };
+    kick(); return true;
+  }
+  function drawJoy(d, x, top, w) {   // 하트 셋 — 차례로 피어올라 옅어짐
+    var a = d.act; if (!a || a.kind !== 'joy' || !a.on) return;
+    var t = nowSec() - a.t0, u = w / 40;
+    [[-0.62, 0, '#E86A8A'], [0.6, 0.22, '#F29BB2'], [-0.5, 0.5, '#F29BB2'], [0.66, 0.75, '#E86A8A']].forEach(function (h) {   // 머리 양옆에서(위는 말풍선 자리)
+      var k = (t - h[1]) / 1.4; if (k <= 0 || k >= 1) return;
+      var r = (3.2 + 1.6 * Math.min(1, k * 4)) * u, cx = x + w / 2 + h[0] * w, cy = top + w * 0.35 - k * 18 * u;
+      ctx.save(); ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3; ctx.fillStyle = h[2]; ctx.beginPath();
+      ctx.moveTo(cx, cy + r * 0.9);
+      ctx.bezierCurveTo(cx - r * 1.3, cy - r * 0.1, cx - r * 0.7, cy - r * 1.1, cx, cy - r * 0.45);
+      ctx.bezierCurveTo(cx + r * 0.7, cy - r * 1.1, cx + r * 1.3, cy - r * 0.1, cx, cy + r * 0.9);
+      ctx.fill(); ctx.restore();
+    });
+    staticDirty = true;
+  }
   function roleSay(line, sec) { if (!line) return; sayFor(host, line, sec || 4); kick(); }
   function roleEnter() {
     if (copter || copterBusy) return;   // 꼬리콥터로 들어오면 한마디는 건너뜀
@@ -10073,7 +10121,10 @@
   // 카툰 방(기본)에서 꼬리콥터 9컷이 없는 개(포메·도트 견종·움직임 없는 사진 캐릭터·역할 옷)는 지금 그림 한 장으로 난다(12/09 — softMoves로 막혀 안 날던 것)
   function softOne(id) { return SOFT && SOFT_COP.indexOf(id) < 0 && id !== 'knit' && !!dogSrc[id]; }
   function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || softOne(id) || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
-  function copterOk(id) { if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  // 12/22 가르시아 "이미지로 생성한 강아지 꼬리콥터 — 귀에서 프로펠러가 생성돼 감성 무너져" → 사진 강아지(우리 개 캐릭터·옷 입은 그림·같이 사는 아이 캐릭터)는
+  //   꼬리 그림이 없어 꼬리 자리를 짐작(얼굴 반대쪽 1/3 가장 위 점)하다 앉은 개 뒤통수·귀를 집었다 → 날지 않고, 세 번 톡톡톡은 폴짝 + 하트(joyTap). 짤 버튼도 숨음(memeDogOk)
+  function photoArtId(id) { return id === PHOTO_ID || id === OUTFIT_ID || /^kid:/.test(String(id)); }
+  function copterOk(id) { if (photoArtId(id)) return false; if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
   function copterSeatOk(k) { if (k) return !k.seat && !k.mode; return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
   function photoSheet(id) {
     var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
@@ -10422,6 +10473,7 @@
     if (copterTaps.length >= 3) {   // 세 번 톡톡톡 — 상황극 중이어도 그만두고 난다(12/03)
       var was = PLAY; if (was) playAbort();
       if (copterStart('tap')) { copterTaps = []; return; }
+      if (!was && photoArtId(myDogId()) && joyTap(host)) { copterTaps = []; return; }
       if (was) return;
     }
     if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
