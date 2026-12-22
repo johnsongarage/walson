@@ -26,6 +26,7 @@
 //     app: true,                   // 위 앱 링크·시연용 칸(산책 중 화면처럼 다른 화면으로 나가면 안 되는 곳엔 안 씀)
 //     demo: [{ label, onClick, id }],  // 시연용 칸에 더할 것(예: [기록] 데모 기록 지우기)
 //     toggles: { title, items: [{ label, get(), set(on) }] }   // 켜기·끄기 줄 묶음(12/10 [동네] '지도에 더 보기' — 화장실·병원)
+//     picks: [{ label, value(), open(), on }]   // 누르면 고르는 창을 여는 줄(12/22 [산책] '하루 목표') — 판은 닫힘. on = 값이 바뀌면 window에 오는 이벤트 이름
 //     notes: [{ title, text, href }]   // 접힌 안내 칸(2026-11-27 — [아지트] "어디로 가나요"를 화면에서 빼고 여기로). href = 더 보기 링크
 //   });
 //   qs.close()  // 지도를 닫을 때 등
@@ -46,6 +47,8 @@
     '.qs-seg{display:inline-flex;gap:2px;padding:2px;border:1.5px solid var(--panel-border);border-radius:999px;}' +
     '.qs-seg button{font:inherit;font-size:12px;font-weight:800;min-width:48px;padding:7px 11px;border:none;border-radius:999px;background:transparent;color:var(--ink-soft);cursor:pointer;}' +
     '.qs-seg button[aria-pressed="true"]{background:var(--hl);color:var(--hl-ink);}' +
+    '.qs-open{font:inherit;font-size:13px;font-weight:800;min-height:36px;padding:7px 13px;border:1.5px solid var(--panel-border);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;}' +
+    '.qs-open::after{content:" ›";color:var(--ink-soft);}' +
     '.qs-more{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:9px 2px 0;border-top:1px dashed var(--panel-border);' +
       'font-size:13px;font-weight:800;color:var(--ink);text-decoration:none;}' +
     '.qs-more::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
@@ -144,6 +147,18 @@
         });
         labelRow.appendChild(labelSeg); sec.appendChild(labelRow);
         box.appendChild(sec);
+      }
+
+      if (opt.picks && opt.picks.length) {
+        var psec = el('div', 'qs-sec');
+        opt.picks.forEach(function (t) {
+          var row = el('div', 'qs-row'), b = el('button', 'qs-open', t.value()); b.type = 'button';
+          row.appendChild(el('span', '', t.label));
+          b.addEventListener('click', function () { open(false); t.open(b); });
+          if (t.on) window.addEventListener(t.on, function () { b.textContent = t.value(); });
+          row.appendChild(b); psec.appendChild(row);
+        });
+        box.appendChild(psec);
       }
 
       // 켜기·끄기 줄 묶음(12/10 — [동네] 지도에 더 보기: 화장실·병원, 기본 꺼짐)

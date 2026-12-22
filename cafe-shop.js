@@ -1809,7 +1809,10 @@ window.WalsonCafeShop = function (E) {
     else (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { E.toast('초대 글을 복사했어요 — 카톡에 붙여 넣어요'); }, function () { prompt('이 글을 복사해 보내요', txt); });
     try { if (window.WalsonTrack) WalsonTrack.send('share', { what: 'cafe_invite', how: WalsonSave.isMobile() ? 'share' : 'copy' }); } catch (e) { /* 통계 실패는 그냥 */ }
   }
-  function shShareLabel() { return window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()) ? '짤 보내기' : '짤 저장'; }
+  // 12/22 가르시아 "멍카페에서 지워야 할 기능이 짤 생성 — 너무 렉이 심해": 판이 끝난 직후 가게 장면을 720×900으로 수십 장 다시 그려 GIF로 묶느라
+  //   영업 종료 창·미식 평이 뜨는 동안 휴대폰이 버벅였다 → 짤은 만들지 않고 그 자리에 결과 카드(이미 만드는 한 장)를 보여 주고 보냄. 되살리려면 true(shGif 코드는 그대로)
+  var SH_GIF = false;
+  function shShareLabel() { var m = window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()); return SH_GIF ? (m ? '짤 보내기' : '짤 저장') : (m ? '카드 보내기' : '카드 저장'); }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
     var txt = shBoss() + ' 사장님 오늘 커피 ' + (g ? g.served : 0) + '잔 뽑았어요. 나는 산책 줄만 잡았어요. ☕\n너네 강아지도 손님으로 와 줄래?\n' + shLink(g);   // 12/16 밈 문구 + 도전 링크(받은 사람 가게에 우리 개가 손님으로)
@@ -1820,7 +1823,7 @@ window.WalsonCafeShop = function (E) {
     var box = E.el('div', 'sx-share'); box.id = 'sx-share';
     var pic = E.el('div', 'sx-sh-pic'); box.appendChild(pic);
     var bt = E.el('button', 'sx-sh-go'); bt.type = 'button'; bt.id = 'sx-sh-go'; bt.textContent = shShareLabel(); box.appendChild(bt);
-    bt.addEventListener('click', function () { shShareSend(E.SHOP.g, 'gif'); });
+    bt.addEventListener('click', function () { shShareSend(E.SHOP.g, SH_GIF ? 'gif' : 'card'); });
     shShareFill(g, box); return box;
   }
   // 처음 온 사람 → 왈슨 소개(12/18 가르시아 "멍카페 한 판 하고 왈슨으로 들어오는 경로 · 산책 소개 후 별 만드는 루트로"):
@@ -1835,6 +1838,11 @@ window.WalsonCafeShop = function (E) {
   function shShareFill(g, box) {
     box = box || E.$('sx-share'); if (!box || !g) return;
     var pic = box.querySelector('.sx-sh-pic'), bt = box.querySelector('.sx-sh-go');
+    if (!SH_GIF) {   // 결과 카드 한 장
+      if (g.card) { if (!pic.firstChild || pic.firstChild.tagName !== 'IMG') { pic.textContent = ''; var ci = new Image(); ci.alt = '멍카페 결과 카드'; ci.src = g.cardUrl || (g.cardUrl = g.card.toDataURL('image/jpeg', 0.85)); pic.appendChild(ci); } bt.disabled = false; box.classList.remove('wait', 'fail'); }
+      else { pic.textContent = '카드 만드는 중…'; bt.disabled = true; box.classList.add('wait'); }
+      return;
+    }
     if (g.gifBlob) { if (!pic.firstChild || pic.firstChild.tagName !== 'IMG') { pic.textContent = ''; var im = new Image(); im.alt = '멍카페 짤'; im.src = g.gifUrl || (g.gifUrl = URL.createObjectURL(g.gifBlob)); pic.appendChild(im); } bt.disabled = false; box.classList.remove('wait', 'fail'); }
     else if (g.gifFail) { pic.textContent = '짤을 만들지 못했어요'; bt.disabled = true; box.classList.add('fail'); }
     else { pic.textContent = '짤 만드는 중…'; bt.disabled = true; box.classList.add('wait'); }
@@ -1959,8 +1967,9 @@ window.WalsonCafeShop = function (E) {
   function shResult(g) {
     var card = shCard(g); g.card = card;
     var v = E.$('sr-card'); v.getContext('2d').drawImage(card, 0, 0, v.width, v.height);
-    var box = E.$('sr-gif'); box.className = 'sr-gif wait'; box.textContent = '움직이는 짤 만드는 중…'; E.$('sr-gifsave').disabled = true;
-    E.$('shopres').hidden = false;
+    var box = E.$('sr-gif'); E.$('shopres').hidden = false;
+    if (!SH_GIF) { box.hidden = true; E.$('sr-gifsave').hidden = true; if (E.SHOP.coverG === g) shShareFill(g); return; }
+    box.hidden = false; E.$('sr-gifsave').hidden = false; box.className = 'sr-gif wait'; box.textContent = '움직이는 짤 만드는 중…'; E.$('sr-gifsave').disabled = true;
     setTimeout(function () { shGif(g); }, 60);
   }
   function shopInit() {
@@ -2311,7 +2320,7 @@ window.WalsonCafeShop = function (E) {
     //   우리 개를 아직 안 정한 휴대폰(사진으로 그린 캐릭터 없음 · 프로필 견종 없음)만 처음 카드에 한 줄 — 고르면 아지트 강아지(state.dog)로 저장하고 다시 엶
     var bs = E.el('div', 'sx-boss'); bs.id = 'sx-boss'; bs.hidden = true; card.appendChild(bs);
     var go = E.el('button', 'sx-go', '준비 중…'); go.type = 'button'; go.id = 'sx-go'; go.disabled = true; card.appendChild(go);
-    var rs = E.el('button', 'sx-res', '결과 카드·짤 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
+    var rs = E.el('button', 'sx-res', '결과 카드 보기 ↓'); rs.type = 'button'; rs.id = 'sx-res'; rs.hidden = true; card.appendChild(rs);
     rs.addEventListener('click', function () { E.$('shopx').hidden = true; E.$('shopres').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 창만 닫고 아래 결과로 — 예전엔 처음 판(영업 시작)으로 바꿔 가운데 띄워서 판이 끝나 버린 것처럼 보였음(12/11 가르시아 "짤 구경하려는데 게임 종료가 되버리네")
     var cx = E.el('button', 'sx-x'); cx.type = 'button'; cx.id = 'sx-x'; cx.hidden = true; cx.setAttribute('aria-label', '닫기');   // 영업 종료 창 닫기(12/09 가르시아 "종료하면 화면닫기 버튼도") — 처음 판(영업 시작)으로
     cx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; card.insertBefore(cx, card.firstChild);

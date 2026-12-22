@@ -277,7 +277,17 @@
     try { var s = localStorage.getItem('petwalk_dog_size'); if (GOAL_MINUTES[s]) return s; } catch (e) { /* 무시 */ }
     return 'medium';
   }
-  function goalMinutes(size) { return GOAL_MINUTES[size || dogSize()] || 60; }
+  // 목표 고르기(12/22 가르시아 "목표 고르기 만들기" — 천천히 걷는 아이에게 크기별 30분이 매일 못 채운 것처럼 보여서): 이 휴대폰 petwalk_day_goal
+  //   분(숫자) · 'off'(목표 없이) · 없으면 예전처럼 크기에 맞춰. 고르는 창은 index.html(산책 탭 '오늘 N분' 줄 · 톱니 판 '하루 목표')
+  var GOAL_KEY = 'petwalk_day_goal', GOAL_CHOICES = [5, 10, 20, 30, 45, 60, 90, 'off'];
+  function goalPick() {
+    var v = null; try { v = localStorage.getItem(GOAL_KEY); } catch (e) { return null; }
+    if (v === 'off') return 'off';
+    var n = Number(v); return n >= 1 && n <= 240 ? Math.round(n) : null;
+  }
+  function setGoalPick(v) { try { localStorage.setItem(GOAL_KEY, String(v)); return true; } catch (e) { return false; } }
+  // 0 = 목표 없이
+  function goalMinutes(size) { var p = goalPick(); return p === 'off' ? 0 : p || GOAL_MINUTES[size || dogSize()] || 60; }
   // 그날(date) 산책 시간 합계와 목표. uptoIndex를 주면 기록 순서로 그 산책까지만 센다(영수증 — 그 산책을 마친 때의 상태)
   function dayGoal(walks, date, uptoIndex, size) {
     var target = goalMinutes(size), total = 0;
@@ -286,7 +296,7 @@
       if (uptoIndex != null && i > uptoIndex) return;
       total += w.durationMin || 0;
     });
-    return { target: target, total: total, reached: total >= target, left: Math.max(0, target - total) };
+    return { target: target, total: total, reached: target > 0 && total >= target, left: Math.max(0, target - total) };   // target 0 = 목표 없이
   }
 
   // ── 산책 보상표(2026-11-27 가르시아 "산책 보상 테이블을 변경할 수 있게 해 두자") ──
@@ -375,6 +385,9 @@
     GOAL_MINUTES: GOAL_MINUTES,
     dogSize: dogSize,
     goalMinutes: goalMinutes,
+    GOAL_CHOICES: GOAL_CHOICES,
+    goalPick: goalPick,
+    setGoalPick: setGoalPick,
     dayGoal: dayGoal
   };
 })();
