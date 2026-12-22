@@ -167,6 +167,10 @@
     // 12/15 오늘 한 줄(충분해요 ✓) — 버튼 판 맨 위. 판이 한 줄만큼 높아지니 그림자 강아지도 같이 올림
     '.wsh-td{grid-column:1/-1;padding:9px 12px;border-bottom:1px solid var(--glassB);text-align:center;font-size:14px;font-weight:700;line-height:1.3;}' +
     '.wsh-td b{font-weight:800;}' +
+    // 12/22 목표 고르기 — 줄을 누르면 고르는 창(index.html)
+    'body .wsh-q button.wsh-td{display:block;width:100%;min-height:0;margin:0;padding:9px 12px;background:none;border:0;border-bottom:1px solid var(--glassB);border-radius:0 !important;color:inherit;font-family:inherit;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;}' +
+    'body.wsh-scene .wsh-q button.wsh-td{min-height:0;}' +
+    '.wsh-td i{font-style:normal;opacity:.7;margin-left:4px;}' +
     'body.wsh-scene.wsh-has-td .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 36px);}' +
     '.wsh-td small{display:block;margin-top:2px;font-size:12px;font-weight:600;opacity:.8;}' +
     'body.wsh-scene.wsh-has-td2 .wsh-dog{bottom:calc(var(--tabbar-h, 72px) + 10px + 14px + 54px);}' +
@@ -720,15 +724,24 @@
   //   ✓는 견주가 정한 목표 시간을 채웠거나 끝 화면에서 '충분했어요'를 고른 날만. 오늘 산책이 없거나 산책 중이면 안 보임
   var TD = window.__walsonToday;
   if (TD && TD.n && !TD.live) {
-    var td = document.createElement('div'); td.className = 'wsh-td';
+    // 12/22 가르시아 "목표 고르기 만들기" — 누르면 목표를 고른다. '목표 없이'면 나간 것만으로 ✓
+    var pickGoal = window.WalsonGoal, td = document.createElement(pickGoal ? 'button' : 'div'); td.className = 'wsh-td';
+    if (pickGoal) { td.type = 'button'; td.addEventListener('click', function () { WalsonGoal.open(td); }); window.addEventListener('walson-goal', paintTd); }
+    paintTd();
+  }
+  function paintTd() {
+    TD = window.__walsonToday;
     td.innerHTML = '오늘 ' + TD.min + '분 · ' + (TD.reached ? '<b>목표 ' + TD.target + '분 채웠어요 ✓</b>'
-      : TD.feel === 'enough' ? '<b>충분했다고 느꼈어요 ✓</b>' : '목표 ' + TD.target + '분');
+      : TD.feel === 'enough' ? '<b>충분했다고 느꼈어요 ✓</b>' : !TD.target ? '<b>다녀왔어요 ✓</b>' : '목표 ' + TD.target + '분') + (pickGoal ? '<i aria-hidden="true">›</i>' : '');
+    if (pickGoal) td.setAttribute('aria-label', td.textContent.replace('›', '') + ' — 누르면 하루 목표를 골라요');
     // 크기별 비교(hq DECISIONS 12/15): site-config.js sizeNorm에 그 크기 숫자가 있고 오늘 그보다 더 걸은 날만 한 줄 더 — 덜 걸은 날엔 숫자도 안 보임
     var NORM = ((window.WALSON_CONFIG || {}).sizeNorm || {})[TD.size] || 0, SZN = { small: '소형견', medium: '중형견', large: '대형견' };
     if (NORM > 0 && TD.min > NORM) {
       td.innerHTML += '<small>' + SZN[TD.size] + ' 견주들 보통 ' + NORM + '분 · 오늘 ' + (TD.min - NORM) + '분 더 걸었어요</small>';
       document.body.classList.add('wsh-has-td2');
     }
+  }
+  if (td) {
     q.appendChild(td); document.body.classList.add('wsh-has-td');
   }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
