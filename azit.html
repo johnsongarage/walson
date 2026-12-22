@@ -1339,7 +1339,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=33"></script>
+<script src="dog-art.js?v=34"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -1384,8 +1384,8 @@
   function ga(s) { return s + (batchim(s) ? '이' : '가'); }
   function ro(s) { s = String(s); var c = s.charCodeAt(s.length - 1); return s + (batchim(s) && (c - 0xAC00) % 28 !== 8 ? '으로' : '로'); }   // ㄹ 받침은 "로"
   function dayLabel(k) { return k ? Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일' : ''; }
-  function toast(msg) {
-    if (quietEdit()) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
+  function toast(msg, must) {   // must — 누른 것의 답(그림 신청)은 꾸미기 중에도(12/22)
+    if (quietEdit() && !must) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
     var t = el('div', 'toast', msg); t.setAttribute('role', 'status');
     // 전체 화면에선 방 위쪽에(12/1 가르시아 "알림이 전체 화면 버튼을 가리니까 바닥이 아닌 방 위에") — 방 칸 안이라 눕힌 방과 같이 돈다
     if (full) { t.classList.add('in-room'); $('stage').appendChild(t); } else document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
@@ -4388,7 +4388,7 @@
     var who = artFor;
     artMaker = WalsonDogArt.maker(inner, {
       breed: function () { if (who === 'main') return artBreed(); var k = kidOf(who); return (k && k.prof && k.prof.breed) || ''; },
-      onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); queueWatch(); },
+      onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요', true); dogPicker(); queueWatch(); },
       onPick: function (c) {
         if (who === 'main') { applyArt(c, true); toast('사진으로 그린 우리 개가 방에 왔어요'); return; }
         var st = kidSt(who); st.png = c.px; st.art = true; save();   // 같이 사는 아이 — 이 휴대폰 방에만(역할 옷 바탕인 walson_dog_art는 대표 강아지 것)
@@ -6084,7 +6084,7 @@
     if (gs) {
       if (!giftWalked()) gr.appendChild(el('small', '', '첫 산책을 마치면 걷는 모습을 선물로 그려 드려요'));
       else if (gs === 'wait') gr.appendChild(el('small', '', '걷는 모습 선물은 기다리는 그림이 오면 받을 수 있어요'));
-      else { var gb = el('button', '', '첫 산책 선물 받기 — 걷는 모습'); gb.type = 'button'; gb.addEventListener('click', function () { giftCard('ask'); }); gr.appendChild(gb); }
+      else { var gb = el('button', '', '첫 산책 선물 받기 — 걷는 모습'); gb.type = 'button'; gb.addEventListener('click', giftAsk); gr.appendChild(gb); }
       box.appendChild(gr); return;
     }
     if (!(artPing && artPing.macct)) return;   // 계정으로 세는 새 판 서버 전엔 신청 안 받음
@@ -6105,8 +6105,8 @@
         var b = el('button', '', (again ? '움직임이 아쉬워요 — 다시 그려 주세요' : '움직이는 우리 개 신청하기') + (left ? ' · ' + left + '번 남음' : '')); b.type = 'button';
         var wr = null, go = function (why) {
           b.disabled = true; if (wr) wr.hidden = true;
-          WalsonDogArt.askMotion({ ref: art.png, why: why || '' }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요'); dogPicker(); queueWatch(); },
-            function (e) { b.disabled = false; toast(WalsonDogArt.errText(e)); if (e && (e.why === 'mlimit' || e.why === 'macct')) dogPicker(); });
+          WalsonDogArt.askMotion({ ref: art.png, why: why || '' }).then(function () { toast('움직임을 신청했어요 — 그리면 방에서 걷고 웃어요', true); dogPicker(); queueWatch(); },
+            function (e) { b.disabled = false; toast(WalsonDogArt.errText(e), true); if (e && (e.why === 'mlimit' || e.why === 'macct')) dogPicker(); });
         };
         row.appendChild(b);
         if (again) { wr = WalsonDogArt.whyRow(go); wr.hidden = true; row.appendChild(wr); b.setAttribute('aria-expanded', 'false'); }
@@ -6161,13 +6161,31 @@
     if (mode === 'next') sayFor(host, '내일도 가자!', 3);
     box.hidden = false;
   }
+  function giftAsk() {   // 꾸미기에서 누르면 방으로 나와서 카드 — 꾸미기 화면이 카드를 덮어 '눌러도 반응이 없어'(12/22 가르시아)
+    if (editMode) hideAdd();
+    giftCard('ask');
+  }
+  // [신청한 그림]의 걷는 모습 [다시 신청하기] — 자리로 데려가기만 하면 '화면만 닫혔어'(12/22 가르시아)라서 여기서 바로 신청까지
+  function motionRetry() {
+    var D = window.WalsonDogArt, art = D.load();
+    if (editMode) hideAdd();
+    if (!art) { toast('먼저 사진으로 우리 개를 그려 주세요.', true); return; }
+    if (Object.keys(D.pending()).length) { toast(D.errText({ why: 'one' }), true); return; }
+    D.ping().then(function (r) {
+      artPing = r;
+      if (r && r.gift && D.walkGift(r) === 'ready') { if (giftWalked()) giftCard('ask'); else toast('첫 산책을 마치면 걷는 모습을 선물로 그려 드려요', true); return; }
+      if (D.motionAcct() !== 'in') { toast(D.errText({ why: 'macct' }), true); return; }
+      toast('신청을 보내는 중…', true);
+      D.askMotion({ ref: art.png }).then(function () { toast('움직임을 다시 신청했어요 — 그리면 방에서 걷고 웃어요', true); dogPicker(); queueWatch(); }, function (e) { toast(D.errText(e), true); });
+    });
+  }
   function giftWatch() {   // 방이 조용할 때(다른 카드·첫 소개·꾸미기 중이 아닐 때) 한 번
     var D = window.WalsonDogArt; if (!D || !D.walkGift || HE || SHOP || TOUR_ON || /[?&](first|meme|play|arttry|house|trial)=/.test(location.search)) return;
     var tries = 0, calm = 0;
     (function look() {
       var st = D.walkGiftState(), mode = st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : '';
       if (!mode) return;
-      var busy = document.hidden || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) — 다 보고 나서
+      var busy = document.hidden || full || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) — 다 보고 나서
       calm = busy ? 0 : calm + 1;
       if (calm > 1) { giftOp = false; giftUrl = false; giftCard(mode); return; }
       if (++tries < 40) setTimeout(look, 1500);
@@ -11025,9 +11043,11 @@
       name: function (k) { return RL && RL.ROLES[k] ? RL.ROLES[k].label : '역할'; },
       refresh: function () { return Promise.resolve(queueWatch()); },
       onSeen: function () { askSync(); dogPicker(); if (editMode) epNav(); },
-      retry: function (k) {   // 신청하는 자리로 — 사진은 고르기 판, 움직임은 그 줄, 옷은 역할
-        epSub.dog = k !== 'char' && k !== 'motion' && DRAWER ? 'role' : 'dog'; if (!editMode) openEdit('dog'); else { epMain = 'dog'; epShow(); }
-        setTimeout(function () { if (k === 'char') { openArt(); $('dog-art').scrollIntoView({ block: 'nearest' }); } else { var r = k === 'motion' ? $('dog-photo') : $('role-out'); if (r) r.scrollIntoView({ block: 'center' }); } }, 350);
+      canRetry: function (k) { return k === 'char' || k === 'motion' || DRAWER; },   // 역할 칸은 서랍 보기에서만
+      retry: function (k) {   // 사진은 고르기 판 · 걷는 모습은 바로 · 옷은 역할 칸
+        if (k === 'motion') { motionRetry(); return; }
+        epSub.dog = k === 'char' ? 'dog' : 'role'; if (!editMode) openEdit('dog'); else { epMain = 'dog'; epShow(); }
+        setTimeout(function () { if (k === 'char') { openArt(); $('dog-art').scrollIntoView({ block: 'nearest' }); } else { var r = $('role-out'); if (r) r.scrollIntoView({ block: 'center' }); } }, 350);
       }
     });
   }
@@ -12087,6 +12107,7 @@
   // 전체 화면 켜고 끄기(11/27) — 방 칸을 화면 가득 + 브라우저 전체 화면(안 되는 브라우저는 화면 안에서만). Esc·버튼으로 나온다
   function setFull(on) {
     if (full === on) return;
+    if (on && gcMode) giftClose();   // 12/22 선물 카드는 전체 화면·꾸미기에 덮이니 접음
     $('tools').hidden = true;   // 자리가 바뀌니 도구 줄은 닫는다
     full = on; zoom = 1; zc = null; CAM = null; vtOpen(false);
     var stg = $('stage'), b = $('fullbtn');
