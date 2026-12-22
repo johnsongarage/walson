@@ -20,13 +20,21 @@
   .cap b { display: block; font-size: 24px; font-weight: 800; }
   .cap span { display: block; margin-top: 4px; font-size: 16px; color: var(--soft); }
   .panel { padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-radius: 20px 20px 0 0; }
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   button, select { font: inherit; font-size: 16px; color: var(--ink); background: #1d2656; border: 1px solid var(--line); border-radius: 12px; min-height: 46px; padding: 8px 10px; cursor: pointer; }
-  .seg button { font-weight: 700; }
+  .seg button { font-weight: 700; padding: 8px 2px; min-height: 44px; }
   .seg button[aria-pressed=true] { background: var(--ink); color: #141a40; border-color: var(--ink); }
   .go { display: block; width: 100%; margin-top: 8px; min-height: 54px; font-size: 18px; font-weight: 800; background: var(--star); color: #2a1d08; border-color: var(--star); }
   .go:disabled { opacity: .55; cursor: default; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .all { display: block; width: 100%; margin-top: 6px; }
+  dialog { width: 100%; max-width: 520px; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; background: var(--sky); color: var(--ink); overflow-y: auto; }
+  .dh { position: sticky; top: 0; display: flex; align-items: center; background: var(--sky); padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; font-size: 18px; font-weight: 800; }
+  .dh button { margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 10px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .grid button { position: relative; padding: 0; overflow: hidden; min-height: 0; aspect-ratio: 130 / 165; font-weight: 800; }
+  .grid canvas { position: static; }
+  .grid span { position: absolute; left: 0; right: 0; top: 6px; }
   button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--star); outline-offset: 2px; }
 </style>
 </head>
@@ -34,10 +42,12 @@
 <header><h1>별자리 완성 장면</h1><a href="sian.html">시안 모음</a></header>
 <div class="stage"><canvas id="cv" role="img" aria-label="별자리 하늘"></canvas><div class="cap" id="cap" aria-live="polite"><b></b><span></span></div></div>
 <div class="panel">
-  <div class="seg" id="seg"><button type="button" data-m="bone">2월</button><button type="button" data-m="play">5월</button><button type="button" data-m="house">6월</button></div>
+  <div class="seg" id="seg"></div>
   <button class="go" id="go" type="button" disabled>마지막 별 켜기</button>
   <div class="row"><select id="dog" aria-label="강아지 고르기"></select><select id="mode" aria-label="완성 방식"><option value="new">새 완성 장면</option><option value="now">지금 앱처럼 (선만)</option></select></div>
+  <button class="all" id="all" type="button">열두 달 모아 보기</button>
 </div>
+<dialog id="dlg" aria-label="열두 달 모아 보기"><div class="dh">열두 달 모아 보기<button type="button" id="cls">닫기</button></div><div class="grid" id="grid"></div></dialog>
 <script src="site-config.js"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="store.js"></script>
@@ -54,12 +64,23 @@
   var $ = function (id) { return document.getElementById(id); };
   var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var DOGS = [['poodle', '푸들'], ['shiba', '시바'], ['pom', '포메라니안'], ['maltese', '말티즈'], ['bichon', '비숑'], ['beagle', '비글'], ['corgi', '코기'], ['golden', '골든 리트리버'], ['schnauzer', '슈나우저'], ['minpin', '미니핀']];
-  // line = 별자리가 되는 그림(null = 우리 개 온몸) · dog·thing = 다 된 뒤 자리(무대 너비·바닥 기준: x 가운데, w 너비, y 바닥에서 위로)
-  var MONTHS = {
-    bone:  { ym: '2월', src: 'icons/soft/1a/toy_bone.webp', say: '뼈다귀 찾았다!', dog: { x: .40, h: .56, y: 0 }, thing: { x: .74, w: .36, y: -.01 }, front: true },
-    play:  { ym: '5월', src: 'icons/soft/2b/ball_tennis.webp', say: '공 던져 줘!', dogLine: true, dog: { x: .42, h: .62, y: 0 }, thing: { x: .80, w: .22, y: -.01 }, front: true },
-    house: { ym: '6월', src: 'icons/soft/fix2/house_roof.webp', say: '여기 내 집이야', dog: { x: .68, h: .44, y: -.03 }, thing: { x: .42, w: .74, y: .02 } }
+  // 달 차례·별자리 모양은 앱과 같음(walk-stars.js THEMES). src = 물건 달의 별자리 그림, 없으면 우리 개가 별자리(face 얼굴 · body 온몸 · tilt 갸웃)
+  // dog·things = 다 된 뒤 자리(무대 비율 — x 가운데 · h 또는 w 크기 · y 바닥에서 위로), z 1 = 우리 개 앞 · in = 들어오는 모양 · air = 그 달 하늘에 날리는 것
+  var S = 'icons/soft/', MONTHS = {
+    12: { line: 'face', say: '선물은 내 거지?', dog: { x: .36, h: .50 }, things: [{ src: S + 'new/cozy_tree_on.webp', x: .73, h: .88, y: .02, in: 'drop' }, { src: S + 'new/cozy_gifts.webp', x: .63, h: .28, z: 1, in: 'pop' }], air: 'snow' },
+    1:  { line: 'body', say: '여기가 제일 따뜻해', dog: { x: .31, h: .50 }, things: [{ src: S + 'new/cozy_fireplace_on.webp', x: .68, h: .60, y: .04, in: 'grow' }], air: 'snow' },
+    2:  { src: S + '1a/toy_bone.webp', say: '뼈다귀 찾았다!', dog: { x: .40, h: .56, in: 'hop' }, at: { x: .74, w: .36, z: 1 } },
+    3:  { line: 'tilt', rot: -14, say: '킁킁, 봄 냄새!', dog: { x: .5, h: .56, y: .05 }, things: [{ src: S + 'new/house_flowers.webp', x: .20, w: .40, z: 1, in: 'grow' }, { src: S + 'new/house_flowers.webp', x: .82, w: .36, z: 1, y: .01, in: 'grow' }], air: 'petal' },
+    4:  { src: S + 'new/park_tree.webp', say: '그늘에서 쉬었다 가자', dog: { x: .30, h: .44, in: 'run' }, at: { x: .66, h: .98, y: .02 }, air: 'petal' },
+    5:  { line: 'body', say: '공 던져 줘!', dog: { x: .42, h: .62 }, things: [{ src: S + '2b/ball_tennis.webp', x: .80, w: .22, z: 1, in: 'roll' }] },
+    6:  { src: S + 'fix2/house_roof.webp', say: '여기 내 집이야', dog: { x: .68, h: .44, y: -.03, in: 'hop', from: -1 }, at: { x: .42, w: .74, y: .02 } },
+    7:  { src: S + 'new/house_umbrella.webp', say: '비 와도 나갈 거지?', dog: { x: .36, h: .54, in: 'hop' }, at: { x: .76, h: .60, y: .01 }, air: 'rain' },
+    8:  { line: 'tilt', rot: 13, say: '오늘은 여기서 자자', dog: { x: .72, h: .42, y: -.02 }, things: [{ src: S + 'new/tent.webp', x: .40, w: .78, y: .04, in: 'drop' }], air: 'fly' },
+    9:  { src: S + 'items/feeder.webp', say: '밥 먹자!', dog: { x: .44, h: .58, y: .06, in: 'run' }, at: { x: .66, w: .46, z: 1, y: -.02 } },
+    10: { src: S + 'new/house_shoes.webp', say: '신발 신어, 나가자!', dog: { x: .40, h: .58, y: .02, in: 'hop' }, at: { x: .72, w: .42, z: 1, y: -.01 }, air: 'leaf' },
+    11: { src: S + 'new/pole.webp', say: '킁킁, 누가 왔다 갔지?', dog: { x: .64, h: .46, in: 'peek' }, at: { x: .36, h: 1, y: .01 }, air: 'leaf' }
   };
+  var ORDER = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   var mine = null, name = '';
   try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); mine = a && a.hi || null; } catch (e) {}
   try { name = String((JSON.parse(localStorage.getItem('petwalk_profile') || '{}') || {}).name || '').trim().slice(0, 8); } catch (e) {}
@@ -67,7 +88,7 @@
   DOGS.forEach(function (d) { $('dog').appendChild(new Option(d[1], d[0])); });
   $('dog').value = DOGS[0][0];
 
-  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0, DPR = 1, month = 'bone', scene = null, t0 = null, job = 0, sky = [];
+  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0, DPR = 1, month = 12, scene = null, t0 = null, job = 0, sky = [];
   function img(u) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = u; }); }
   // 투명한 테두리를 뺀 그림 상자 — 바닥에 발이 닿게
   function trim(im) {
@@ -77,18 +98,27 @@
     for (var y = 0; y < c.height; y++) for (var q = 0; q < c.width; q++) if (d[(y * c.width + q) * 4 + 3] > 40) { x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     return { im: im, x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
   }
+  var IMG = {}, SC = {}; function pic(u) { return IMG[u] || (IMG[u] = img(u).then(trim)); }
+  function make(m, id) {
+    var key = m + '/' + id; if (SC[key]) return SC[key];
+    var M = MONTHS[m], list = (M.things || []).map(function (t) { return pic(t.src); });
+    return SC[key] = Promise.all([pic(id === 'me' ? mine : S + 'dex/' + id + '.webp?v=1'), M.src ? pic(M.src) : null].concat(list)).then(function (r) {
+      var D = WalsonDogStars, main = r[1] || r[0], o = { mode: 'outline' };
+      if (M.src) o.eye = false;
+      else if (M.line !== 'body') { o.bust = true; o.hint = 'f'; if (id !== 'me') { o.akey = id + '/dex'; o.box = D.boxOf('dex', id); o.face = D.faceOf('dex', id); var ft = D.fitOf('dex', id); o.pad = ft.pad; o.chest = ft.chest; } }
+      var sh = D.shapeOf(D.analyze(main.im, o)), all = [];
+      var dog = { T: r[0], o: M.dog, main: !M.src }, th = M.src ? [{ T: r[1], o: M.at, main: true }] : r.slice(2).map(function (T, i) { return { T: T, o: M.things[i] }; });
+      all = th.filter(function (t) { return !t.o.z; }).concat([dog], th.filter(function (t) { return t.o.z; }));
+      return { m: m, M: M, sh: sh, main: main, all: all, n: WalsonStars.outlineShape('fin:' + key, sh, null, 0) };
+    });
+  }
   function load() {
-    var my = ++job, M = MONTHS[month], id = $('dog').value; t0 = null; $('go').disabled = true; $('cap').className = 'cap';
-    Promise.all([img(id === 'me' ? mine : 'icons/soft/dex/' + id + '.webp?v=1'), img(M.src)]).then(function (r) {
-      if (my !== job) return;
-      var li = M.dogLine ? r[0] : r[1], D = WalsonDogStars, sh = D.shapeOf(D.analyze(li, { mode: 'outline', eye: M.dogLine ? undefined : false }));
-      scene = { M: M, dog: trim(r[0]), thing: trim(r[1]), line: li, sh: sh, n: WalsonStars.outlineShape('fin:' + month + id, sh, null, 0) };
-      $('go').disabled = false; $('go').textContent = '마지막 별 켜기'; paint(performance.now());
-    }).catch(function () { if (my === job) $('go').textContent = '그림을 불러오지 못했어요'; });
+    var my = ++job; scene = null; t0 = null; $('go').disabled = true; $('go').textContent = '마지막 별 켜기'; $('cap').className = 'cap';
+    setTimeout(function () { make(month, $('dog').value).then(function (s) { if (my !== job) return; scene = s; $('go').disabled = false; }).catch(function () { if (my === job) $('go').textContent = '그림을 불러오지 못했어요'; }); }, 30);
   }
   function size() {
     var r = cv.getBoundingClientRect(); DPR = Math.min(3, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    sky = []; for (var i = 0; i < 70; i++) sky.push([Math.random() * W, Math.random() * H * .9, .5 + Math.random() * 1.1, Math.random() * 6.3]);
+    sky = []; for (var i = 0; i < 70; i++) sky.push([Math.random(), Math.random() * .9, .5 + Math.random() * 1.1, Math.random() * 6.3]);
   }
   var clamp = function (v) { return Math.max(0, Math.min(1, v)); }, ease = function (v) { v = clamp(v); return v * v * (3 - 2 * v); }, out = function (v) { return 1 - Math.pow(1 - clamp(v), 3); };
   var back = function (v) { v = clamp(v); var c = 1.4; return 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2); };
@@ -96,72 +126,115 @@
     var q = g.createRadialGradient(x, y, 0, x, y, r * 4.5); q.addColorStop(0, 'rgba(255,240,200,' + .9 * a + ')'); q.addColorStop(.3, 'rgba(200,214,255,' + .3 * a + ')'); q.addColorStop(1, 'rgba(180,200,255,0)');
     g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 4.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
-  // 시간표(초): 0 별이 떨어져 0.7에 박힘 → 0.7~1.9 선을 따라 빛 한 바퀴 → 1.9~3.0 색이 번짐 → 3.0~4.0 제자리로 → 3.5~4.4 짝이 들어옴 → 4.3 글씨
+  // 그 달 하늘에 날리는 것 — 눈 · 꽃잎 · 비 · 낙엽 · 반딧불(완성 뒤에만)
+  function air(kind, t, a) {
+    if (!kind || a <= 0) return;
+    var T = RM ? 3 : t;
+    for (var i = 0; i < 26; i++) {
+      var r1 = (i * .618034) % 1, r2 = (i * .414214) % 1, sp = kind === 'rain' ? 1.5 : .07 + r2 * .07, y = ((r2 * 7 + T * sp) % 1) * (H + 30) - 15, x = r1 * W + (kind === 'rain' ? -y * .12 : Math.sin(T * .9 + i) * 16);
+      g.save(); g.globalAlpha = a * (kind === 'rain' ? .4 : .85); g.translate(x, y); if (SNAP) g.scale(.45, .45);
+      if (kind === 'snow') { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 1.6 + r2 * 2.2, 0, 7); g.fill(); }
+      else if (kind === 'rain') { g.strokeStyle = '#bcd2ff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(-2, 15); g.stroke(); }
+      else if (kind === 'fly') { g.translate(0, H * .1); star(0, 0, 1.6, .35 + .5 * Math.abs(Math.sin(T * 1.3 + i))); }
+      else { g.rotate(T * (.6 + r1) + i); g.fillStyle = kind === 'petal' ? '#ffc2d4' : ['#e8924a', '#d9683c', '#f0bb55'][i % 3]; g.beginPath(); g.ellipse(0, 0, kind === 'petal' ? 4 : 5.5, kind === 'petal' ? 2.6 : 3, 0, 0, 7); g.fill(); }
+      g.restore();
+    }
+  }
+  // 들어오는 모양 — p 0→1. 상자 b(다 된 자리)를 받아 지금 상자·기울기
+  function enter(kind, b, p, base, from) {
+    var d = from || 1, q = out(p), r = { x: b.x, y: b.y, w: b.w, h: b.h, rot: 0, a: clamp(p * 5) };
+    if (kind === 'roll') { r.x += (1 - q) * base * .6; r.y -= Math.abs(Math.cos(p * Math.PI * 2.5)) * (1 - p) * 70; r.rot = (1 - q) * base * .6 / (b.w / 2); }   // 굴러 와서 통통
+    else if (kind === 'grow') { var k = Math.max(.01, back(p)); r.w = b.w * (.5 + .5 * k); r.h = b.h * k; r.x = b.x + (b.w - r.w) / 2; r.y = b.y + b.h - r.h; }   // 땅에서 쑥
+    else if (kind === 'drop') { var e = p < .55 ? 1 - Math.pow(p / .55, 2) : 0, sq = p > .55 ? Math.sin((p - .55) / .45 * Math.PI) * .1 : 0; r.y = b.y - e * H * .8 + b.h * sq; r.h = b.h * (1 - sq); r.w = b.w * (1 + sq * .6); r.x = b.x - (r.w - b.w) / 2; }   // 위에서 쿵
+    else if (kind === 'pop') { var k2 = Math.max(.01, back(p)); r.w = b.w * k2; r.h = b.h * k2; r.x = b.x + (b.w - r.w) / 2; r.y = b.y + b.h - r.h; }
+    else if (kind === 'run') { r.x -= (1 - q) * base * .8 * d; r.y -= Math.abs(Math.sin(p * Math.PI * 4)) * (1 - p) * 34; r.rot = Math.sin(p * Math.PI * 4) * .06 * (1 - p); }   // 다다다
+    else if (kind === 'peek') { r.x -= (1 - ease(p)) * base * .26; r.rot = -.12 * Math.sin(p * Math.PI); }   // 뒤에서 슥
+    else { r.x -= (1 - back(p)) * base * .34 * d; r.y -= Math.sin(clamp(p * 1.1) * Math.PI) * 46; }   // 폴짝
+    return r;
+  }
+  // 시간표(초): 0 별이 떨어져 0.7에 박힘 → 0.7~1.9 선을 따라 빛 한 바퀴 → 1.9~3.0 색이 번짐 → 3.0~4.0 제자리로 → 3.4~4.6 짝이 들어옴 → 4.5 글씨
   function paint(now) {
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
     var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0e2a'); bg.addColorStop(1, '#2a2a66'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    sky.forEach(function (s) { g.globalAlpha = .35 + (RM ? .2 : .3 * Math.sin(now / 900 + s[3])); g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(s[0], s[1], s[2], 0, 7); g.fill(); }); g.globalAlpha = 1;
+    sky.forEach(function (s) { g.globalAlpha = .35 + (RM ? .2 : .3 * Math.sin(now / 900 + s[3])); g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(s[0] * W, s[1] * H, s[2], 0, 7); g.fill(); }); g.globalAlpha = 1;
     if (!scene) return;
-    var t = t0 == null ? -1 : (now - t0) / 1000, old = $('mode').value === 'now', M = scene.M, sh = scene.sh, n = scene.n, F = 6;
+    var t = t0 == null ? -1 : (now - t0) / 1000, old = $('mode').value === 'now' && !SNAP, M = scene.M, sh = scene.sh, n = scene.n, F = 6;
     if (RM && t >= 0) t = 9;
-    var top = 84, bot = H - 34, base = Math.min(W, 460), left = (W - base) / 2, areaH = bot - top;
-    // 별자리 자리(그림 단위 → 화면)
-    var fw = sh.fig.width, fh = sh.fig.height, k = Math.min(base * .8 / fw, areaH * .86 / fh), ox = W / 2 - fw * k / 2, oy = top + areaH / 2 - fh * k / 2;
-    var P = n.pts.map(function (p) { return [ox + p[0] * F * k, oy + p[1] * F * k]; }), last = P[P.length - 1];
-    // 색이 된 뒤 갈 자리 — 별자리에서 그 그림의 화면 상자(from) → 다 된 자리(to)
-    var box = function (T, o) { var w = o.w ? base * o.w : 0, h = o.h ? Math.min(areaH * o.h * 1.25, base * 1.0 * o.h * 1.5) : 0; if (w) h = w * T.h / T.w; else w = h * T.w / T.h; if (h > areaH * .95) { w *= areaH * .95 / h; h = areaH * .95; } return { x: left + base * o.x - w / 2, y: bot - h - areaH * (o.y || 0), w: w, h: h }; };
-    var main = M.dogLine ? scene.dog : scene.thing, pal = M.dogLine ? scene.thing : scene.dog, mTo = box(main, M.dogLine ? M.dog : M.thing), pTo = box(pal, M.dogLine ? M.thing : M.dog);
-    var sc = k * sh.m[0] / scene.line.naturalWidth, mFrom = { x: ox + sh.m[2] * k + main.x * sc, y: oy + sh.m[3] * k + main.y * sc, w: main.w * sc, h: main.h * sc };
-    var col = old ? 0 : clamp((t - 1.9) / 1.1), mv = old ? 0 : ease((t - 3) / 1), run = clamp((t - .7) / 1.2), lineA = (t >= .7 ? .95 : .42) * (1 - .9 * ease((t - 2.6) / .8) * (old ? 0 : 1));
-    var B = { x: mFrom.x + (mTo.x - mFrom.x) * mv, y: mFrom.y + (mTo.y - mFrom.y) * mv, w: mFrom.w + (mTo.w - mFrom.w) * mv, h: mFrom.h + (mTo.h - mFrom.h) * mv };
-    var draw = function (T, b, rot) { g.save(); g.translate(b.x + b.w / 2, b.y + b.h); if (rot) { g.translate(0, -b.h / 2); g.rotate(rot); g.translate(0, b.h / 2); } g.drawImage(T.im, T.x, T.y, T.w, T.h, -b.w / 2, -b.h, b.w, b.h); g.restore(); };
+    var top = SNAP ? 26 : 84, bot = H - (SNAP ? 12 : 34), base = Math.min(W, 460), left = (W - base) / 2, areaH = bot - top;
+    // 별자리 자리(그림 단위 → 화면) · 갸웃은 통째로 기울임
+    var fw = sh.fig.width, fh = sh.fig.height, k = Math.min(base * .8 / fw, areaH * .82 / fh), ox = W / 2 - fw * k / 2, oy = top + areaH / 2 - fh * k / 2;
+    var th = (M.rot || 0) * Math.PI / 180, CX = W / 2, CY = top + areaH / 2, R = function (x, y) { x -= CX; y -= CY; return [CX + x * Math.cos(th) - y * Math.sin(th), CY + x * Math.sin(th) + y * Math.cos(th)]; };
+    var P = n.pts.map(function (p) { return R(ox + p[0] * F * k, oy + p[1] * F * k); }), last = P[P.length - 1];
+    var box = function (T, o) { var w, h; if (o.w) { w = base * o.w; h = w * T.h / T.w; } else { h = Math.min(areaH, base * 1.05) * o.h; w = h * T.w / T.h; } var mx = o.w ? 1 : (o.h > .8 ? .5 : .62) * base / w; if (mx < 1) { w *= mx; h *= mx; } if (h > areaH) { w *= areaH / h; h = areaH; } return { x: left + base * o.x - w / 2, y: bot - h - areaH * (o.y || 0), w: w, h: h }; };
+    var A = scene.main, sc = k * sh.m[0] / A.im.naturalWidth, mFrom = { x: ox + sh.m[2] * k + A.x * sc, y: oy + sh.m[3] * k + A.y * sc, w: A.w * sc, h: A.h * sc };
+    var col = old ? 0 : clamp((t - 1.9) / 1.1), mv = old ? 0 : ease((t - 3) / 1), run = clamp((t - .7) / 1.2), fade = old ? 0 : ease((t - 2.6) / .8), lineA = (t >= .7 ? .95 : .42) * (1 - .9 * fade);
+    var draw = function (T, b, rot) { g.save(); g.translate(b.x + b.w / 2, b.y + b.h / 2); if (rot) g.rotate(rot); g.drawImage(T.im, T.x, T.y, T.w, T.h, -b.w / 2, -b.h / 2, b.w, b.h); g.restore(); };
     // 발밑 별빛(바닥)
     if (mv > 0) { g.save(); g.globalAlpha = mv; g.translate(W / 2, bot - 4); g.scale(1, .13); var q = g.createRadialGradient(0, 0, 0, 0, 0, base * .52); q.addColorStop(0, 'rgba(255,226,160,.6)'); q.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, base * .52, 0, 7); g.fill(); g.restore(); }
-    var pin = old ? 0 : clamp((t - 3.5) / .9), palDraw = function () {
-      if (pin <= 0) return;
-      if (M.dogLine) { var bx = (1 - out(pin)) * base * .6, hop = Math.abs(Math.cos(pin * Math.PI * 2.5)) * (1 - pin) * 70; draw(pal, { x: pTo.x + bx, y: pTo.y - hop, w: pTo.w, h: pTo.h }, bx / (pTo.w / 2)); }   // 공은 굴러서 통통
-      else { var s = back(pin), hp = Math.sin(clamp(pin * 1.1) * Math.PI) * 46; g.globalAlpha = clamp(pin * 4); draw(pal, { x: pTo.x - (1 - s) * base * .34 * (M.front ? 1 : -1), y: pTo.y - hp, w: pTo.w, h: pTo.h }); g.globalAlpha = 1; }   // 우리 개는 옆에서 폴짝
-    }, mainDraw = function () {
-      if (col <= 0) return;
-      g.save();
-      if (col < 1) { g.beginPath(); g.arc(last[0], last[1], Math.max(fw, fh) * k * 1.25 * ease(col), 0, 7); g.clip(); }
-      g.shadowColor = 'rgba(255,224,150,' + (.75 * (1 - mv * .6)) + ')'; g.shadowBlur = 26 * DPR; draw(main, B); g.restore();
-    };
-    // 뒤에 설 것부터: 개집은 뒤, 뼈다귀·공은 앞
-    if (M.front && !M.dogLine) { palDraw(); mainDraw(); } else { mainDraw(); palDraw(); }
-    // 별자리 선·별 — 색이 번지면 하늘로 스러짐
-    if (lineA > .01) {
-      g.save(); g.globalAlpha = lineA; g.drawImage(sh.fig, ox, oy, fw * k, fh * k);
-      g.lineCap = 'round'; g.lineWidth = t >= .7 ? 2 : 1.3; g.strokeStyle = '#b9caff';
-      n.paths.forEach(function (pl, i) { if (t < .7 && n.edges[i].indexOf(P.length - 1) >= 0) return; g.beginPath(); pl.forEach(function (p, j) { g[j ? 'lineTo' : 'moveTo'](ox + p[0] * F * k, oy + p[1] * F * k); }); g.stroke(); });
-      g.restore();
-    }
-    var starA = 1 - .75 * ease((t - 2.6) / .8) * (old ? 0 : 1);
-    P.forEach(function (p, i) {
-      if (i === P.length - 1) {
-        if (t < 0) { g.save(); g.strokeStyle = 'rgba(255,214,110,' + (.7 + (RM ? 0 : .3 * Math.sin(now / 300))) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 9, 0, 7); g.stroke(); g.restore(); return; }
-        var f = clamp(t / .7), e = f * f; if (f < 1) { var sx = W * .92, sy = -10, x = sx + (p[0] - sx) * e, y = sy + (p[1] - sy) * e; g.strokeStyle = 'rgba(255,226,150,.6)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (sx - p[0]) * .12, y + (sy - p[1]) * .12); g.stroke(); star(x, y, 4, 1); return; }
+    // 별자리 선·별 — 색이 번지면 하늘로 스러짐(그림 뒤에 남음)
+    var starA = 1 - .75 * fade, sky2 = function () {
+      if (lineA > .01) {
+        g.save(); g.globalAlpha = lineA; g.translate(CX, CY); g.rotate(th); g.translate(-CX, -CY); g.drawImage(sh.fig, ox, oy, fw * k, fh * k);
+        g.lineCap = 'round'; g.lineWidth = t >= .7 ? 2 : 1.3; g.strokeStyle = '#b9caff';
+        n.paths.forEach(function (pl, i) { if (t < .7 && n.edges[i].indexOf(P.length - 1) >= 0) return; g.beginPath(); pl.forEach(function (p, j) { g[j ? 'lineTo' : 'moveTo'](ox + p[0] * F * k, oy + p[1] * F * k); }); g.stroke(); });
+        g.restore();
       }
-      star(p[0], p[1], 3, starA);
+      P.forEach(function (p, i) {
+        if (i === P.length - 1) {
+          if (t < 0) { g.save(); g.strokeStyle = 'rgba(255,214,110,' + (.7 + (RM ? 0 : .3 * Math.sin(now / 300))) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 9, 0, 7); g.stroke(); g.restore(); return; }
+          var f = clamp(t / .7), e = f * f; if (f < 1) { var sx = W * .92, sy = -10, x = sx + (p[0] - sx) * e, y = sy + (p[1] - sy) * e; g.strokeStyle = 'rgba(255,226,150,.6)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (sx - p[0]) * .12, y + (sy - p[1]) * .12); g.stroke(); star(x, y, 4, 1); return; }
+        }
+        star(p[0], p[1], 3, starA);
+      });
+    };
+    if (col >= 1) sky2();
+    var others = 0, reach = Math.max(fw, fh) * k * 1.7 * ease(col);
+    scene.all.forEach(function (a) {
+      var to = box(a.T, a.o);
+      if (a.main) {
+        if (col <= 0) return;
+        g.save(); if (col < 1) { g.beginPath(); g.arc(last[0], last[1], reach, 0, 7); g.clip(); }
+        g.shadowColor = 'rgba(255,224,150,' + (.75 * (1 - mv * .6)) + ')'; g.shadowBlur = 26 * DPR;
+        var r2 = th * (1 - mv), c0 = [mFrom.x + mFrom.w / 2, mFrom.y + mFrom.h / 2], c1 = R(c0[0], c0[1]), L = function (u, v) { return u + (v - u) * mv; }, w = L(mFrom.w, to.w), h = L(mFrom.h, to.h), x = L(c1[0], to.x + to.w / 2), y = L(c1[1], to.y + to.h / 2);
+        draw(a.T, { x: x - w / 2, y: y - h / 2, w: w, h: h }, r2); g.restore(); return;
+      }
+      var p = old ? 0 : clamp((t - 3.4 - others++ * .3) / .9); if (p <= 0) return;
+      var b = enter(a.o.in, to, p, base, a.o.from); g.globalAlpha = b.a; draw(a.T, b, b.rot); g.globalAlpha = 1;
     });
+    if (col < 1) sky2();
     // 선을 따라 도는 빛
-    if (run > 0 && run < 1) { var all = []; n.paths.forEach(function (pl) { pl.forEach(function (p) { all.push(p); }); }); for (var c = 0; c < 9; c++) { var at = all[Math.floor(Math.max(0, run - c * .012) * (all.length - 1))]; star(ox + at[0] * F * k, oy + at[1] * F * k, 4.5 - c * .4, 1 - c * .1); } }
+    if (run > 0 && run < 1) { var all = []; n.paths.forEach(function (pl) { pl.forEach(function (p) { all.push(p); }); }); for (var c = 0; c < 9; c++) { var at = all[Math.floor(Math.max(0, run - c * .012) * (all.length - 1))], z0 = R(ox + at[0] * F * k, oy + at[1] * F * k); star(z0[0], z0[1], 4.5 - c * .4, 1 - c * .1); } }
     // 번지는 빛의 테두리 + 흩어지는 별가루
-    if (col > 0 && col < 1) { g.strokeStyle = 'rgba(255,232,170,' + .5 * (1 - col) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(last[0], last[1], Math.max(fw, fh) * k * 1.25 * ease(col), 0, 7); g.stroke(); }
-    var bt = old ? -1 : t - 2.7; if (bt > 0 && bt < 2) for (var z = 0; z < 26; z++) { var an = z * 2.399, rr = (60 + z * 6) * out(bt / 1.6); star(W / 2 + Math.cos(an) * rr, top + areaH * .5 + Math.sin(an) * rr + bt * bt * 16, 1.5, .8 * (1 - bt / 2)); }
-    var done = t >= (old ? 2 : 4.3);
+    if (col > 0 && col < 1) { g.strokeStyle = 'rgba(255,232,170,' + .5 * (1 - col) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(last[0], last[1], reach, 0, 7); g.stroke(); }
+    var bt = old || RM ? -1 : t - 2.7; if (bt > 0 && bt < 2) for (var z = 0; z < 26; z++) { var an = z * 2.399, rr = (60 + z * 6) * out(bt / 1.6); star(W / 2 + Math.cos(an) * rr, top + areaH * .5 + Math.sin(an) * rr + bt * bt * 16, 1.5, .8 * (1 - bt / 2)); }
+    if (!old) air(M.air, t, clamp((t - 3) / 1.2));
+    if (SNAP) return;
+    var done = t >= (old ? 2 : 4.5);
     if (done && !$('cap').classList.contains('on')) {
       var w = $('dog').value === 'me' && name ? name : '우리 개';
-      $('cap').children[0].textContent = M.ym + ' 별자리 완성'; $('cap').children[1].textContent = old ? '' : '“' + M.say + '”'; $('cap').classList.add('on');
-      cv.setAttribute('aria-label', M.ym + ' 별자리 완성 — ' + w); $('go').disabled = false; $('go').textContent = '다시 보기';
+      $('cap').children[0].textContent = scene.m + '월 별자리 완성'; $('cap').children[1].textContent = old ? '' : '“' + M.say + '”'; $('cap').classList.add('on');
+      cv.setAttribute('aria-label', scene.m + '월 별자리 완성 — ' + w); $('go').disabled = false; $('go').textContent = '다시 보기';
     }
   }
   $('go').onclick = function () { $('cap').className = 'cap'; t0 = performance.now(); this.disabled = true; };
-  function pick(m) { month = m; [].forEach.call($('seg').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); }); load(); }
+  var SNAP = false;
+  ORDER.forEach(function (m) { var b = document.createElement('button'); b.type = 'button'; b.dataset.m = m; b.textContent = m + '월'; $('seg').appendChild(b); });
+  function pick(m) { month = +m; [].forEach.call($('seg').children, function (b) { b.setAttribute('aria-pressed', String(+b.dataset.m === month)); }); load(); }
   $('seg').onclick = function (e) { if (e.target.dataset.m) pick(e.target.dataset.m); };
   $('dog').onchange = load;
   $('mode').onchange = function () { t0 = null; $('cap').className = 'cap'; $('go').disabled = !scene; $('go').textContent = '마지막 별 켜기'; };
-  addEventListener('resize', size); size(); pick('bone');
+  // 열두 달 모아 보기 — 다 된 장면을 작은 칸에 한 장씩(그림 재기가 있어 하나씩 차례로)
+  function snap(s, c) {
+    var keep = [cv, g, W, H, DPR, scene, t0]; cv = c; W = 130; H = 165; DPR = 3; c.width = W * DPR; c.height = H * DPR; g = c.getContext('2d'); scene = s; t0 = 0; SNAP = true;
+    try { paint(9000); } finally { SNAP = false; cv = keep[0]; g = keep[1]; W = keep[2]; H = keep[3]; DPR = keep[4]; scene = keep[5]; t0 = keep[6]; }
+  }
+  $('all').onclick = function () {
+    var id = $('dog').value, G = $('grid'); G.textContent = ''; $('dlg').showModal();
+    var cells = ORDER.map(function (m) { var b = document.createElement('button'), c = document.createElement('canvas'), l = document.createElement('span'); b.type = 'button'; l.textContent = m + '월'; b.append(c, l); b.onclick = function () { $('dlg').close(); pick(m); }; G.appendChild(b); return [m, c]; });
+    cells.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok) { setTimeout(ok, 0); }); }).then(function () { return $('dlg').open ? make(x[0], id).then(function (s) { snap(s, x[1]); }) : null; }).catch(function () {}); }, Promise.resolve()).then(function () { G.dataset.done = '1'; });
+  };
+  $('cls').onclick = function () { $('dlg').close(); };
+  addEventListener('resize', size); size(); pick(12);
   (function loop(now) { if (!document.hidden) paint(now || 0); requestAnimationFrame(loop); })();
 })();
 </script>
