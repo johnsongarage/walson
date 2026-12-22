@@ -19,14 +19,14 @@
   var KEY = 'walson_cloud';   // { code, auto, at(마지막 성공), sum(그때 내용 요약), consentAt }
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
   // 11/30 walson_dog_art(사진으로 그린 우리 개 캐릭터 — 사진처럼 이 휴대폰에만) · walson_art_dev(그림 한도 세는 번호) · walson_suit_test(현장 시험 기록)도 뺀다
-  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_show|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_art_got|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test|walson_cafe_party|walson_device|walson_from_first|walson_from_last|walson_open_day|walson_start_sent|walson_track_consent|walson_dog_motion|walson_trace|walson_trace_last|walson_trace_prev|walson_trace_tap|walson_anchor_draft|walson_ride_draft|walson_shop_draft|walson_todo_draft|walson_item_scale)$/;
+  var SKIP = /^(petwalk_admin_token|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_cloud_ask|walson_account|walson_account_base|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_show|petwalk_location_explained|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown|walson_dog_art|walson_dog_art_got|walson_dog_outfit|walson_outfit_q|walson_outfit_free|walson_queue_key|walson_art_dev|walson_suit_test|walson_cafe_party|walson_device|walson_from_first|walson_from_last|walson_open_day|walson_start_sent|walson_track_consent|walson_dog_motion|walson_trace|walson_trace_last|walson_trace_prev|walson_trace_tap|walson_anchor_draft|walson_ride_draft|walson_shop_draft|walson_todo_draft|walson_item_scale)$/;
   // 12/11 가르시아 "최소화 — 1번 지금해": 빼는 목록(SKIP) 대신 실을 것 목록 — 새 휴대폰에서 되살릴 기록·설정만 맡긴다.
   //   예전엔 petwalk_·walson_로 시작하는 칸을 다 실어 한 번 보고 지나간 표시·시안·운영자 초안까지 서버에 갔다(188칸 중 136칸).
   //   새 기록 칸을 만들어 카카오로 되찾게 하려면 여기에 한 줄 더한다(안 적으면 이 휴대폰에만 남는다). 위치 칸은 여기 말고 locPack.
   //   기록: 산책·워킹패스(사진 빼고)·아지트·받은 소품·선물·만난 친구·워킹패스 카드·별 문장·친구 목록(열쇠 빼고)·방명록·원조 자격·입주 선물·방 구조·역할·멍카페 단계·그림 횟수
   //   설정: 화면 색·그림체·지도 모양·낮 하늘·산책 중 밤 화면·말버릇·소리·[동네] 더 보기·사진 보관·[더 적기]·같이 간 아이·산책 위치 쓰기·행성 접기
   var ALLOW = new RegExp('^(' + [
-    'petwalk_walks', 'petwalk_profile', 'petwalk_azit', 'petwalk_azit_kept_v1', 'petwalk_gift_v1',
+    'petwalk_walks', 'walson_walk_gone', 'petwalk_profile', 'petwalk_azit', 'petwalk_azit_kept_v1', 'petwalk_gift_v1',
     'petwalk_dex', 'petwalk_dex_me', 'petwalk_dex_pending', 'petwalk_reward_card', 'petwalk_keyring', 'petwalk_walk_type',
     'walson_star_memory', 'walson_friends', 'walson_guestbook', 'walson_guestbook2', 'walson_sky_met',
     'walson_early', 'walson_tour_v1', 'walson_tour_gift', 'walson_kit_room', 'walson_azit_role', 'walson_azit_show', 'walson_azit_cups', 'walson_home_dev',

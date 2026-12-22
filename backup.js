@@ -5,7 +5,7 @@
 // 빼는 것: 운영자 토큰·스팟 편집 초안(운영자 기기 정보), 샘플 모드 자료(지어낸 기록), 통계 대기열.
 (function () {
   // walson_account·walson_account_pkce = 카카오 로그인 세션(12/01 account.js — 토큰이라 파일·주소에 넣지 않고, 불러오기도 건드리지 않음)
-  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_pic_backup|walson_pic_wait|walson_show)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
+  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_base|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_pic_backup|walson_pic_wait|walson_show)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
   var ARRAY_MERGE = {   // 합치기 때 겹침을 가리는 기준
     // loggedAt(다녀왔어요)·endedAt(길 기록)이 있으면 넣어서, 같은 날 같은 분 수의 다른 산책이 하나로 합쳐지지 않게(2026-11-16)
     // 12/04 사진 열쇠는 시각이 없을 때만 — 서버 백업은 사진 열쇠를 빼고 맡겨서, 넣어 두면 되찾아 합칠 때 같은 산책이 둘이 됐다
@@ -39,7 +39,24 @@
     if (Array.isArray(o.seen)) { o.seen = seen.concat(more); o.hidden = union(o.hidden, more); }
     return o;
   }
+  var WALK_LOCAL = ['route', 'stampRoute', 'routeBreaks', 'poopMarks', 'peeMarks', 'friendMarks', 'parks', 'photoKey', 'photoKeys'];   // 서버엔 안 실려 이 휴대폰 것을 지킬 칸
+  var GONE = 'walson_walk_gone';   // 지운 산책(walk-edit.js [이 산책 지우기]) — 다른 곳과 합칠 때 되살아나지 않게(account.js)
+  function walkId(w) { return ARRAY_MERGE.petwalk_walks(w || {}); }
+  // 이 휴대폰에서 안 바뀐 칸을 서버의 새 값으로(account.js) — 서버에 안 싣는 사진·우리 개 그림은 이 휴대폰 것을 지킴
+  function takeOver(k, a, b) {
+    var o = Object.assign({}, b), keepPhoto = function (to, from) { ['photo', 'photoOrig', 'photoFrame'].forEach(function (f) { if (to && from && to[f] == null && from[f] != null) to[f] = from[f]; }); return to; };
+    if (k === 'petwalk_profile') {
+      keepPhoto(o, a);
+      if (Array.isArray(o.others)) o.others = o.others.map(function (d) { var m = arr(a.others).filter(function (x) { return x && d && x.id === d.id; })[0]; return keepPhoto(Object.assign({}, d), m); });
+    }
+    if (k === 'petwalk_azit') {
+      if (a.photoDog && !o.photoDog) { o.photoDog = a.photoDog; o.dogPhoto = a.dogPhoto; }
+      Object.keys(isObj(o.kids) ? o.kids : {}).forEach(function (id) { var m = isObj(a.kids) && a.kids[id]; if (m && m.png && o.kids[id] && !o.kids[id].png) { o.kids[id].png = m.png; o.kids[id].art = m.art; } });
+    }
+    return o;
+  }
   var REWARD_MERGE = {
+    walson_walk_gone: function (a, b) { return union(a, b).slice(-300); },
     petwalk_azit_kept_v1: function (a, b) { return union(a, b); },   // 받은 소품
     petwalk_gift_v1: function (a, b) {   // 선물 상자 — 나온 소품·연 산책·덤 카드
       return Object.assign({}, b, a, { got: union(a.got, b.got), used: union(a.used, b.used), bonus: union(a.bonus, b.bonus, function (x) { return x.id + '|' + x.d; }), dry: Math.max(a.dry || 0, b.dry || 0) });
@@ -147,12 +164,15 @@
     // 샘플을 보는 중이었다면 샘플 자료부터 걷어 낸다(파일은 진짜 기록)
     ['petwalk_sample_mode', 'petwalk_sample_backup', 'petwalk_sample_spots'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } });
     if (!merge) keys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } });
-    var roomA = merge && parsed(localStorage.getItem('petwalk_azit')), roomB = merge && parsed(data.petwalk_azit), keepRoom = !!(roomA && roomB) && !roomFromThem(roomA, roomB);
+    var roomA = merge && parsed(localStorage.getItem('petwalk_azit')), roomB = merge && parsed(data.petwalk_azit), take = opts.take || {}, keepRoom = !!(roomA && roomB) && !take.petwalk_azit && !roomFromThem(roomA, roomB);
     Object.keys(data).forEach(function (k) {
       if (!/^(petwalk_|walson_)/.test(k) || SKIP.test(k)) return;
       var v = data[k];
       if (merge && k === 'walson_kit_room' && keepRoom && localStorage.getItem(k)) return;   // 창·문·넓힌 방은 고른 방과 한 벌
-      if (merge && REWARD_MERGE[k]) {
+      if (merge && take[k]) {
+        var tA = parsed(localStorage.getItem(k)), tB = parsed(v);
+        if (isObj(tA) && isObj(tB)) v = JSON.stringify(takeOver(k, tA, tB));
+      } else if (merge && REWARD_MERGE[k]) {
         var rA = parsed(localStorage.getItem(k)), rB = parsed(v);
         if (rA && !rB) return;
         if (rA && rB && Array.isArray(rA) === Array.isArray(rB)) { try { v = JSON.stringify(REWARD_MERGE[k](rA, rB)); } catch (e) { return; } }   // 못 합치면 이 휴대폰 것 그대로
@@ -164,14 +184,22 @@
           var id = ARRAY_MERGE[k](x || {});
           if (seen[id] == null) { seen[id] = out.length; out.push(x); return; }
           var a = out[seen[id]];
+          // 12/22 [기록 고치기]로 고친 산책(edited = 고친 시각)은 나중에 고친 쪽 답으로 — 걸은 길·자리·사진은 있던 것을 지킴
+          if (k === 'petwalk_walks' && a && x && (Number(x.edited) || 0) > (Number(a.edited) || 0)) {
+            var nx = Object.assign({}, x); WALK_LOCAL.forEach(function (f) { if (a[f] != null) nx[f] = a[f]; }); out[seen[id]] = nx; return;
+          }
           if (a && x && typeof a === 'object' && typeof x === 'object') Object.keys(x).forEach(function (f) {
             var have = a[f];
             if (have == null || (Array.isArray(have) && !have.length && Array.isArray(x[f]) && x[f].length)) a[f] = x[f];
           });
         });
+        if (k === 'petwalk_walks' && opts.sync) {   // 어느 쪽에서든 지운 산책은 뺀다
+          var gone = {}; arr(parsed(localStorage.getItem(GONE))).concat(arr(parsed(data[GONE]))).forEach(function (id) { gone['_' + id] = 1; });
+          out = out.filter(function (w) { return !gone['_' + walkId(w)]; });
+        }
         if (k === 'petwalk_walks') out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
         v = JSON.stringify(out);
-      } else if (merge && k === 'petwalk_profile' && localStorage.getItem(k)) {
+      } else if (merge && !take[k] && k === 'petwalk_profile' && localStorage.getItem(k)) {
         // 합치기: 프로필은 이 기기에 이미 있으면 그대로 두되, 비어 있는 칸만 파일에서 채운다
         try {
           var cur = JSON.parse(localStorage.getItem(k)) || {}, inc = JSON.parse(v) || {};
@@ -189,7 +217,12 @@
     try { if (keep) localStorage.setItem('petwalk_keyring', keep); } catch (e) { failed = true; }
     // 치팅 방지 ③: 기록을 불러온 적이 있음을 남긴다(키링 표에 작게 보인다). 파일에 이미 있던 날짜는 이어 간다.
     //   같은 휴대폰 안에서 카톡 → 크롬으로 옮긴 것(opts.moved)은 따로 "옮겨 옴"으로 약하게 남긴다.
-    try {
+    // 파일에서 되살린 산책은 지운 목록에서 뺀다(다음에 카카오와 맞출 때 또 사라지지 않게)
+    if (!opts.sync) try {
+      var gl = arr(parsed(localStorage.getItem(GONE)));
+      if (gl.length) { var back = {}; walksOf(data.petwalk_walks).forEach(function (w) { back['_' + walkId(w)] = 1; }); localStorage.setItem(GONE, JSON.stringify(gl.filter(function (id) { return !back['_' + id]; }))); }
+    } catch (e) { /* 그대로 */ }
+    if (!opts.sync || opts.mark) try {   // 카카오로 늘 맞추는 것은 '불러옴'으로 안 남김
       var markKey = opts.moved ? 'petwalk_moved_at' : 'petwalk_imported_at';
       var prevImports = localStorage.getItem(markKey);
       localStorage.setItem(markKey, today() + (prevImports && prevImports !== today() ? ',' + prevImports : ''));
@@ -333,6 +366,6 @@
     });
   }
 
-  window.WalsonBackup = { exportAll: exportAll, read: read, summary: summary, importAll: importAll,
+  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, read: read, summary: summary, importAll: importAll,
     moveLink: moveLink, hasMoveLink: hasMoveLink, receiveMove: receiveMove };
 })();

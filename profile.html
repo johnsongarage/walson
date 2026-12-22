@@ -182,9 +182,9 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
-<script src="backup.js?v=24"></script>
-<script src="cloud-backup.js?v=27"></script>
-<script src="account.js?v=6"></script>
+<script src="backup.js?v=25"></script>
+<script src="cloud-backup.js?v=28"></script>
+<script src="account.js?v=7"></script>
 <script src="sample-data.js?v=10"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -641,10 +641,10 @@ window.openKeep = function (id) {
       try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
       if (!r.remote && fromFirst) return A.save().then(function () { location.replace('first-star.html'); });
-      if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개).'); paint(); });
+      if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개). 카톡 창·사파리·다른 휴대폰에서도 왈슨을 썼다면, 거기서도 카카오로 들어오면 합쳐져요.'); paint(); });
       var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0, needPw = false;
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
-      return B.importAll(r.remote.obj, merge).then(function () { return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
+      return B.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { if (A.mark) A.mark(r.remote); return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
         .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
         var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림·사진 ' + x.pics + '장' : '') + ').' + (x.picFail ? '\n우리 개 그림은 다 받지 못했어요 — 다음에 앱을 열 때 이어서 받아요.' : '');
         if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
