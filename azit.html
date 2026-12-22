@@ -2222,9 +2222,9 @@
     sl = sl || PLATE_SL;
     var g = c.getContext('2d'), W2 = c.width, H2 = c.height, sh = sl * W2, FH = H2 - sh;   // FH = 민 판의 원래(평평한) 높이
     if (flip) g.setTransform(1, sl, 0, 1, 0, 0); else g.setTransform(1, -sl, 0, 1, 0, sh);   // 왼쪽 벽: 오른쪽이 올라감 · 오른쪽 벽: 왼쪽이 올라감
-    var maxW = W2 * 0.74, top = FH * (SOFT_SRC.nameplate ? 0.47 : 0.55), bot = FH * (SOFT_SRC.nameplate ? 0.81 : 0.9), mid = (top + bot) / 2;   // 카툰 문패는 판이 조금 위
+    var maxW = W2 * 0.82, top = FH * (SOFT_SRC.nameplate ? 0.47 : 0.55), bot = FH * (SOFT_SRC.nameplate ? 0.81 : 0.9), mid = (top + bot) / 2;   // 카툰 문패는 판이 조금 위
     var what = SHOP || (HE && HE.shop) ? '멍카페' : '아지트';   // 멍카페 가게 문 위 간판(12/08)
-    var one = name ? name + '네 ' + what : '우리 ' + what, lines = [one], px = Math.round(FH * 0.27);
+    var one = name ? name + '네 ' + what : '우리 ' + what, lines = [one], px = Math.round(FH * 0.3);
     var fit = function (t, k) { g.font = '900 ' + k + 'px Pretendard, sans-serif'; return g.measureText(t).width <= maxW; };
     var lim = Math.max(8, Math.round(FH * 0.19));   // 한 줄로 이보다 작아지면 두 줄로
     while (px > lim && !fit(one, px)) px--;
@@ -2233,27 +2233,29 @@
       while (px > 7 && !(fit(lines[0], px) && fit(lines[1], px))) px--;
     }
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    var vy = lines.length === 1 ? Math.max(1, Math.min(1.3, (bot - top) * 0.92 / px)) : 1;   // 12/22 한 줄이면 판 높이에 맞게 세로로 조금 늘려 크게
+    g.translate(W2 / 2, mid); g.scale(1, vy);
     lines.forEach(function (t, i) {
-      var y = lines.length === 1 ? mid : mid + (i - 0.5) * px * 1.08;
-      g.fillStyle = 'rgba(255, 236, 190, .8)'; g.fillText(t, W2 / 2, y + Math.max(1, px * 0.08), maxW);
-      g.fillStyle = '#4a2c10'; g.fillText(t, W2 / 2, y, maxW);
+      var y = lines.length === 1 ? 0 : (i - 0.5) * px * 1.08;
+      g.fillStyle = 'rgba(255, 236, 190, .8)'; g.fillText(t, 0, y + Math.max(1, px * 0.08), maxW);
+      g.fillStyle = '#4a2c10'; g.fillText(t, 0, y, maxW);
     });
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   // 12/07 가르시아 "팻말도 도트 느낌" — 카툰으로 받은 빈 팻말(icons/soft/3m — 왼쪽 벽용 _L은 빈 판을 뒤집은 것)에 글씨를 판 기울기대로 써 넣는다.
   // 판 앞면 = 그림 비율 좌표: 왼쪽 x0·오른쪽 x1, 왼쪽 끝에서 위 t·아래 b, 판 기울기 sl(오른쪽으로 갈수록 내려감, 받은 그림 그대로 잰 값)
   var SIGN_TEXT = {
-    sign_snack: { x0: 0.08, x1: 0.91, t: 0.035, b: 0.33, sl: 0.42, lines: ['간식', '내놔라'], ink: '#4a2a12', glow: 'rgba(255, 232, 190, .55)' },
-    board_refuse: { x0: 0.16, x1: 0.81, t: 0.15, b: 0.385, sl: 0.45, lines: ['안가', '안걸어'], ink: '#2f2622', glow: 'rgba(255, 255, 255, .6)' },
+    sign_snack: { x0: 0.08, x1: 0.91, t: 0.035, b: 0.345, sl: 0.42, lines: ['간식', '내놔라'], ink: '#4a2a12', glow: 'rgba(255, 232, 190, .55)' },
+    board_refuse: { x0: 0.14, x1: 0.83, t: 0.12, b: 0.415, sl: 0.45, w: 0.84, lines: ['안가', '안걸어'], ink: '#2f2622', glow: 'rgba(255, 255, 255, .6)' },
     // 12/09 가르시아 "다진행해" — 받은 빈 판 여덟(icons/soft/fix2, 앞면은 _dev/softcartoon-boards.py가 잰 값). vert = 세로쓰기(오른쪽 줄부터)
     bubble_visited: { x0: 0.073, x1: 0.925, t: 0.08, b: 0.479, sl: 0.43, lines: ['다녀감!'], ink: '#5a3a22', glow: 'rgba(255, 255, 255, .6)' },
     bubble_interior: { x0: 0.214, x1: 0.783, t: 0.107, b: 0.659, sl: 0.328, lines: ['인테리어', '맛집'], ink: '#ffffff', glow: 'rgba(150, 50, 80, .45)' },
     panel_guestbook: { x0: 0.136, x1: 0.828, t: 0.158, b: 0.618, sl: 0.452, lines: ['집사의', '삶'], ink: '#5a3a22', glow: 'rgba(255, 255, 255, .6)' },
     bubble_poop: { x0: 0.187, x1: 0.939, t: 0.136, b: 0.496, sl: 0.465, lines: ['오늘도 똥줍'], ink: '#24507a', glow: 'rgba(255, 255, 255, .6)' },
-    bubble_chihuahua: { x0: 0.125, x1: 0.722, t: 0.149, b: 0.432, sl: 0.475, lines: ['참지않긔'], ink: '#ffffff', glow: 'rgba(150, 70, 10, .5)' },
-    sign_meetup: { x0: 0.085, x1: 0.911, t: 0.084, b: 0.376, sl: 0.411, lines: ['산책길', '조우!'], ink: '#4a2a12', glow: 'rgba(255, 232, 190, .55)' },
-    scroll_dogslife: { x0: 0.253, x1: 0.715, t: 0.205, b: 0.631, sl: 0.507, lines: ['개팔자', '상팔자'], vert: true, ink: '#2f2622', glow: 'rgba(255, 255, 255, .5)' },
-    stamp_regular: { x0: 0.142, x1: 0.92, t: 0.16, b: 0.572, sl: 0.454, lines: ['단골', '인증'], ink: '#b0303a', glow: 'rgba(255, 255, 255, .6)' },
+    bubble_chihuahua: { x0: 0.115, x1: 0.70, t: 0.149, b: 0.432, sl: 0.475, lines: ['참지않긔'], ink: '#ffffff', glow: 'rgba(150, 70, 10, .5)' },
+    sign_meetup: { x0: 0.085, x1: 0.911, t: 0.07, b: 0.395, sl: 0.411, lines: ['산책길', '조우!'], ink: '#4a2a12', glow: 'rgba(255, 232, 190, .55)' },
+    scroll_dogslife: { x0: 0.185, x1: 0.835, t: 0.135, b: 0.69, sl: 0.45, w: 0.9, sy: 1.6, lines: ['개팔자', '상팔자'], vert: true, ink: '#2f2622', glow: 'rgba(255, 255, 255, .5)' },
+    stamp_regular: { x0: 0.25, x1: 0.93, t: 0.175, b: 0.63, sl: 0.454, w: 0.86, lines: ['단골', '인증'], ink: '#b0303a', glow: 'rgba(255, 255, 255, .6)' },
     // 12/16 받은 원조 멍주민 명패(남색 판 금테 — _dev/plaque-early-cut.py가 잰 앞면, 아치 아래 사각 칸)
     plaque_early: { x0: 0.080, x1: 0.894, t: 0.160, b: 0.540, sl: 0.497, lines: ['원조', '멍주민'], ink: '#f3d27a', glow: 'rgba(40, 24, 8, .6)' }
   };
@@ -2266,28 +2268,34 @@
     }
     var x0 = S.x0 * dw, x1 = S.x1 * dw, sl = S.sl, top = S.t * dh, bot = S.b * dh;   // 받은(오른쪽 벽) 그림 기준
     if (L) { top += sl * (x1 - x0); bot += sl * (x1 - x0); var nx0 = dw - x1; x1 = dw - x0; x0 = nx0; sl = -sl; }   // 뒤집은 판: 왼쪽 끝 높이 = 원래 오른쪽 끝
-    var fw = x1 - x0, fh = bot - top, maxW = fw * 0.86, px = Math.round(fh * 0.4);
+    var fw = x1 - x0, fh = bot - top, px;
     g.save(); g.setTransform(1, sl, 0, 1, ox + x0, oy + top);   // 판 위 평평한 칸(0..fw × 0..fh)
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    var fits = function () { g.font = '900 ' + px + 'px Pretendard, sans-serif'; return S.lines.every(function (t) { return g.measureText(t).width <= maxW; }); };
     if (S.vert) {   // 세로쓰기 — 줄마다 한 글자씩 아래로, 첫 줄이 오른쪽
       var nc = S.lines.length, nr = Math.max.apply(null, S.lines.map(function (t) { return t.length; }));
-      px = Math.floor(Math.min(fw * 0.86 / nc / 1.1, fh * 0.94 / nr / 1.02)); g.font = '900 ' + px + 'px Pretendard, sans-serif';
+      // 12/22 가르시아 "글씨가 꽉 차서 크게" — 칸 너비에 맞춰 키우고, 길쭉한 판이라 남는 높이는 붓글씨처럼 글자를 세로로 늘려(S.sy까지) 채움
+      px = fw * (S.w || 0.92) / nc / 0.94; var vy = Math.max(1, Math.min(S.sy || 1.4, fh * 0.96 / nr / (px * 0.98))), row = Math.min(px * vy * 1.12, fh * 0.98 / nr);
+      g.font = '900 ' + px + 'px Pretendard, sans-serif';
       S.lines.forEach(function (t, i) {
-        var cxv = fw / 2 + ((nc - 1) / 2 - i) * px * 1.15;
+        var cxv = fw / 2 + ((nc - 1) / 2 - i) * px * 0.94;
         t.split('').forEach(function (ch, j) {
-          var y = fh / 2 + (j - (t.length - 1) / 2) * px * 1.02;
-          g.fillStyle = S.glow; g.fillText(ch, cxv, y + Math.max(1, px * 0.06));
-          g.fillStyle = S.ink; g.fillText(ch, cxv, y);
+          g.save(); g.translate(cxv, fh / 2 + (j - (t.length - 1) / 2) * row); g.scale(1, vy);
+          g.fillStyle = S.glow; g.fillText(ch, 0, Math.max(1, px * 0.05));
+          g.fillStyle = S.ink; g.fillText(ch, 0, 0); g.restore();
         });
       });
       g.restore(); return;
     }
-    while (px > 6 && !fits()) px--;
+    // 12/22 판에 꽉 차게 — 가장 긴 줄이 칸 너비에, 줄들이 칸 높이에 닿는 데까지 키우고, 너비에 먼저 닿으면 글자를 세로로 조금(1.25배까지) 늘림
+    g.font = '900 100px Pretendard, sans-serif';
+    var wide = Math.max.apply(null, S.lines.map(function (t) { return g.measureText(t).width; })) || 100, nl = S.lines.length, hh = fh * (S.h || (nl > 1 ? 1.04 : 0.9));   // 글자 그림은 줄 높이보다 작아서 두 줄은 칸을 조금 넘겨 잡아도 안 삐져나옴
+    px = Math.min(fw * (S.w || 0.92) / wide * 100, hh / nl / 1.02); var sy = Math.max(1, Math.min(S.sy || 1.25, hh / nl / (px * 1.02)));
+    g.font = '900 ' + px + 'px Pretendard, sans-serif'; g.translate(fw / 2, fh / 2);
+    g.scale(Math.max(1, Math.min(1.2, fw * (S.w || 0.92) / (wide * px / 100))), sy);   // 높이에 먼저 닿으면 옆으로 조금
     S.lines.forEach(function (t, i) {
-      var y = fh / 2 + (i - (S.lines.length - 1) / 2) * px * 1.12;
-      g.fillStyle = S.glow; g.fillText(t, fw / 2, y + Math.max(1, px * 0.06));
-      g.fillStyle = S.ink; g.fillText(t, fw / 2, y);
+      var y = (i - (nl - 1) / 2) * px * 1.02;
+      g.fillStyle = S.glow; g.fillText(t, 0, y + Math.max(1, px * 0.05));
+      g.fillStyle = S.ink; g.fillText(t, 0, y);
     });
     g.restore();
   }
