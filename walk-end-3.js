@@ -508,7 +508,11 @@
       pill.style.opacity = 0; cardEl.style.opacity = 1;
       cardEl.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + (-.05 + .3 * Math.sin(p * Math.PI)) + 'rad) scale(' + (1 + (CARD / 104 - 1) * p) + ')';
     }
-    function cardIn() { if (cardEl) cardEl.style.opacity = 0; if (card) tween(420, function (k) { cardK = k; }); }
+    function cardIn() {   // 날던 카드 → 별자리 그림 속 사진으로. 한 장면도 비지 않게 잠깐 겹쳐서 넘김
+      if (!card) return;
+      cardK = .001; cardEl.style.transition = 'opacity .12s'; cardEl.style.opacity = 0;
+      tween(420, function (k) { cardK = Math.max(.001, k); });
+    }
     function toSky(wrote) {   // wrote — 자세히 적기에서 저장하고 옴(풀 연출)
       if (saved) return; saved = true; running = true;
       var w = save() || fresh(), t0s = performance.now();
@@ -550,14 +554,18 @@
       // 12/21 가르시아 "타이핑 속도가 좀 천천히 · 터치하면 바로 글씨 차게" — 한 글자 70~95ms(긴 문장도 4초 남짓), 처음 누르면 글씨만 바로 다 차고 빛도 곧 도착
       var per = Math.max(70, Math.min(95, 3800 / Math.max(1, full.length))), n = 0, typeMs = 300 + per * full.length;
       fillNow = function () { if (filled) return false; filled = true; if (typeT) { clearTimeout(typeT); typeT = 0; type(); } if (flyEnd) flyEnd(); return true; };
-      if (got) later(120, fly); else later(typeMs + 1100, zoomOut);
+      // 12/22 가르시아 "사진이 날아가는 동안 글씨까지 써져서 정신이 없어 — 글귀 다 나올 무렵부터 사진이 희미하게 나와서 날아가 박히게":
+      //   사진이 있으면 글귀(거의 다 써짐) → 글귀 아래에서 사진이 떠오름 → 날아가 박힘 → 그제야 글귀가 내려옴. 없으면 예전처럼 빛이 글씨와 같이
+      var withPic = !!(got && window.WalkPhotos && WalkPhotos.keysOf && WalkPhotos.keysOf(w).length), picOn = false;
+      if (got) { if (!withPic) later(120, fly); } else later(typeMs + 1100, zoomOut);
       var typeT = 0;
       function type() {
         typeT = 0;
         if (FAST || filled || reduce) n = full.length; else n += 1;
         st.textContent = full.slice(0, n);
+        if (withPic && !picOn && n >= full.length - 4) { picOn = true; later(n < full.length ? 0 : 250, picIn); }
         if (n < full.length) { typeT = setTimeout(type, per); T.push(typeT); return; }
-        filled = true; later(450, down);
+        filled = true; if (!withPic) later(450, down);
       }
       later(300, function () { if (!n) type(); });
       function down() {   // 제자리(별자리 밑)로 내려앉음
@@ -566,14 +574,20 @@
         if (FAST) sumEl.style.transition = 'none';
         later(780, function () { sumEl.classList.remove('typing'); small.style.opacity = ''; });
       }
-      function fly() {   // [기록 남기기] 자리에서 빛 하나가 별자리로 — 글씨가 다 써질 때 맞춰 도착
+      function picIn() {   // 글귀 바로 아래에서 희미하게 떠올라 잠깐 머문 뒤 날아감
+        if (!cardEl) { fly(); return; }   // 사진을 못 읽으면 빛으로
+        var b = sumEl.getBoundingClientRect(), x0 = innerWidth / 2, y0 = Math.min(b.bottom + 74, innerHeight - 70);
+        tween(800, function (k) { var e = ease(k); flyAt(x0, y0 + 14 * (1 - e), 0, 0); cardEl.style.opacity = e; }, function () { later(350, function () { fly(x0, y0); }); });
+      }
+      function fly(px, py) {   // [기록 남기기] 자리에서 빛 하나가 별자리로 — 글씨가 다 써질 때 맞춰 도착
         var sv = $('.e3-save', root).getBoundingClientRect(), x0 = sv.left + sv.width / 2, y0 = sv.top + sv.height / 2;
         if (!sv.width) { x0 = innerWidth / 2; y0 = innerHeight * .8; }
+        if (px != null) { x0 = px; y0 = py; }
         pill.textContent = ''; pill.className = 'e3-pill ball'; pill.style.transition = 'none'; pill.style.left = x0 + 'px'; pill.style.top = y0 + 'px'; pill.style.transform = 'translate(-50%,-50%)';
-        void pill.offsetWidth; pill.style.transition = 'opacity .3s'; pill.style.opacity = 1;
-        var ms = Math.max(1400, typeMs + 300), fs = performance.now();
+        void pill.offsetWidth; pill.style.transition = 'opacity .3s'; pill.style.opacity = px != null ? 0 : 1;
+        var ms = withPic ? 1300 : Math.max(1400, typeMs + 300), fs = performance.now();
         flyEnd = function () { var el2 = performance.now() - fs; if (ms - el2 > 450) ms = el2 + 450; };   // 눌러서 글씨가 다 차면 빛도 곧 도착
-        if (filled) flyEnd();
+        if (filled && !withPic) flyEnd();
         flyTween(function () { return ms; }, function (k) {
           var cr = cv.getBoundingClientRect(), tq = scr(pos(firstToday)), tx = cr.left + tq[0], ty = cr.top + tq[1];   // 그림이 내려오는 중에도 따라감
           var cx = x0 + (tx - x0) * .25 + 70, cy = y0 - (y0 - ty) * .6;
@@ -584,7 +598,8 @@
           tween(1200, function (k) { landGlow = 1 - k; });
           later(150, function () { tween(650, function (k) { lineK = ease(k); }); });
           try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
-          later(550, zoomOut);
+          if (withPic) later(250, down);
+          later(withPic ? 600 : 550, zoomOut);
         });
       }
     }
