@@ -31,6 +31,9 @@
   .dots { display: flex; gap: 5px; flex: 1; }
   .dots b { flex: 1; height: 5px; border-radius: 9px; background: #e6d8bf; }
   .dots b.on { background: var(--acc); }
+  .dots b[data-j] { cursor: pointer; position: relative; }
+  .dots b[data-j]::after { content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }   /* 누르기 쉽게 */
+  .dots b.now { box-shadow: 0 0 0 2px #c98f12; }
   .quit { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
   .hint { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--y); border: 1.5px solid var(--yb); font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
   .hint small { display: block; font-size: 13px; font-weight: 700; color: #7a5a1c; }
@@ -84,7 +87,7 @@
 <body>
 <div class="app">
   <div class="top">
-    <div class="row"><div class="dots"><b></b><b></b><b></b><b></b><b></b><b></b></div><button type="button" class="quit" id="quit" hidden>그만하기</button></div>
+    <div class="row"><div class="dots" id="dots"><b data-j="1" title="우리 개 만나기"></b><b data-j="2" title="1분 산책"></b><b data-j="3" title="아지트"></b><b data-j="4" title="한 달 뒤"></b><b data-j="5" title="질문"></b><b></b></div><button type="button" class="quit" id="quit" hidden>그만하기</button></div>
     <div class="hint" id="hint" hidden></div>
   </div>
   <div class="body">
@@ -99,7 +102,7 @@
         <li><i>4</i><span>한 달 뒤 모습 두 가지<small>둘 중 어느 쪽이 좋은지 골라 주세요</small></span></li>
         <li><i>5</i><span>질문 넷<small>1분이면 끝나요</small></span></li>
       </ul>
-      <p class="note">체험하는 동안은 체험용 기록으로 바꿔 두고, 끝나면 지우고 원래대로 돌려놔요. 지금 휴대폰의 기록은 건드리지 않아요. 답은 이 휴대폰에만 남아요.</p>
+      <p class="note">체험하는 동안은 체험용 기록으로 바꿔 두고, 끝나면 지우고 원래대로 돌려놔요. 지금 휴대폰의 기록은 건드리지 않아요. 답은 이 휴대폰에만 남아요. 위 막대를 누르면 단계를 건너뛸 수 있어요.</p>
     </div><div class="foot"><button type="button" class="btn" id="go0">시작하기</button></div></section>
 
     <!-- 1 우리 개 만나기(12/22 가르시아 "사진 캐릭터 단계도") — 앱의 첫 만남 그대로(azit.html?first=1): 이름 · 사진 → 캐릭터 · 견종 -->
@@ -155,6 +158,29 @@
 <script>
 (function () {
   'use strict';
+  // 시연 그림(12/22 가르시아 "체험 버전은 내가 그린 사진을 고를 거고 그 결과를 보여 주게 — 그림 공장 가장 마지막 그림"):
+  //   첫 만남에서 사진을 고르면 서버에 그리지 않고(dog-art.js ?trial=1), 그림 공장의 가장 최근 캐릭터 그림을 결과로 보여 줌.
+  //   그림 공장 목록은 운영자 열쇠(walson_queue_key)가 있는 휴대폰에서만 불러짐 → 한 번 불러오면 이 휴대폰에 기억(walson_trial_art — 체험 끝나도 남음)
+  var ART_KEY = 'walson_trial_art';
+  function latestArt() {
+    var CB = (window.WALSON_CONFIG || {}).cloudBackup || {}, FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '', key = '';
+    try { key = localStorage.getItem('walson_queue_key') || ''; } catch (e) { key = ''; }
+    var memo = null; try { memo = localStorage.getItem(ART_KEY); } catch (e) { memo = null; }
+    if (!FN || !key) return memo ? Promise.resolve(memo) : Promise.reject(new Error('no key'));
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CB.anonKey || '' }, body: JSON.stringify({ q: 'arts', before: 0, dev: '', key: key }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var row = j && j.ok && (j.rows || []).filter(function (r) { return r.layout === 'char' && r.url; })[0];
+        if (!row) throw new Error('no art');
+        return fetch(row.url).then(function (r) { return r.blob(); });
+      })
+      .then(function (b) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsDataURL(b); }); })
+      .then(function (d) { try { localStorage.setItem(ART_KEY, d); } catch (e) { /* 크면 기억 안 함 */ } return d; }, function (e) { if (memo) return memo; throw e; });
+  }
+  window.WalsonTrialArt = function () {   // dog-art.js(첫 만남 iframe)가 부름 — 그리는 척 잠깐 기다렸다가
+    var t0 = Date.now();
+    return latestArt().then(function (d) { return new Promise(function (ok) { setTimeout(function () { ok(d); }, Math.max(0, 4000 - (Date.now() - t0))); }); });
+  };
   var $ = function (id) { return document.getElementById(id); };
   var SPEED = 30;   // 1분 = 30분
   var KEY = 'walson_trial', st = {};
@@ -167,7 +193,7 @@
   function show(n) {
     cur = n; st.step = n; keep();
     Array.prototype.forEach.call(document.querySelectorAll('.step'), function (s) { s.classList.toggle('on', +s.dataset.s === n); });
-    Array.prototype.forEach.call(document.querySelectorAll('.dots b'), function (b, i) { b.classList.toggle('on', i < n || (n === 6)); });
+    Array.prototype.forEach.call(document.querySelectorAll('.dots b'), function (b, i) { b.classList.toggle('on', i < n || (n === 6)); b.classList.toggle('now', i === n - 1); });
     $('quit').hidden = n === 0 || n === 6;
     if (n !== 3 && $('azit').getAttribute('src')) $('azit').src = 'about:blank';
     if (n !== 1 && $('meet').getAttribute('src')) $('meet').src = 'about:blank';
@@ -192,8 +218,8 @@
         for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!/^walson_trial/.test(k)) snap[k] = localStorage.getItem(k); }
         localStorage.setItem(BK, JSON.stringify(snap));
       }
-      // 그림 서버 한도(이 휴대폰 번호·쓴 횟수)·로그인은 그대로 둠 — 체험할 때마다 새 휴대폰처럼 세 번씩 더 그리지 않게
-      var STAY = /^(walson_art_|walson_account$|walson_queue_key$|petwalk_admin_token$)/;
+      // 로그인·운영자 열쇠는 그대로 둠(시연 그림을 그림 공장에서 불러오려면 운영자 열쇠가 필요)
+      var STAY = /^(walson_account$|walson_queue_key$|petwalk_admin_token$)/;
       Object.keys(JSON.parse(localStorage.getItem(BK))).forEach(function (k) { if (!STAY.test(k)) localStorage.removeItem(k); });
       var now = Date.now(), w = [];
       [2, 1].forEach(function (ago) {   // 그저께·어제 15분씩(시간만 잰 산책) — 상자는 이미 열어 소품 둘
@@ -323,7 +349,7 @@
   var meetT = 0;
   function startMeet() {
     $('goM').disabled = true;
-    hint('우리 개를 만나요', '이름을 적고, 우리 개 사진을 고르면 캐릭터로 그려 줘요(잠깐 걸려요) · 사진이 없으면 견종만 골라도 돼요');
+    hint('우리 개를 만나요', '이름을 적고 [사진 고르기]로 아무 사진이나 골라 보세요 — 체험에선 시연용 그림이 나와요 · 견종만 골라도 돼요');
     $('meet').src = 'azit.html?first=1&trial=1';
     clearInterval(meetT);
     meetT = setInterval(function () {   // 이름을 저장했는지 · 캐릭터를 골랐는지
@@ -374,6 +400,19 @@
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('복사했어요 — 카톡에 붙여 넣어 주세요'); }, function () {
       var r = document.createRange(); r.selectNodeContents($('doneBox')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('글을 길게 눌러 복사해 주세요');
     });
+  });
+
+  // 단계 건너뛰기 — 위 막대를 눌러 아무 단계로(12/22 가르시아 "단계를 건너뛰게")
+  $('dots').addEventListener('click', function (e) {
+    var b = e.target.closest('b[data-j]'); if (!b) return;
+    var j = +b.dataset.j; if (j === cur || cur === 6) return;
+    $('phone').src = 'about:blank';
+    try { localStorage.removeItem('petwalk_active_walk'); } catch (er) { /* 그대로 */ }
+    var go = cur === 0 ? trialIn() : Promise.resolve();
+    if (cur === 0) st = { step: 0, ans: { want: [] } };
+    go.then(function () {
+      if (j <= 3 && window.PetwalkSample && PetwalkSample.isOn()) return PetwalkSample.turnOff();   // 한 달 뒤(예시 기록)에서 앞으로 → 체험 기록으로
+    }).then(function () { show(j); });
   });
 
   // 시작 · 그만하기

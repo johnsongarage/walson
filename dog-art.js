@@ -55,7 +55,11 @@
 
   // ── 서버 판 확인 ──
   var pingP = null;
+  // 12/22 5분 체험 시연(가르시아 "체험 버전은 내가 그린 사진을 고르고 그 결과를 보여 주게 — 그림 공장 가장 마지막 그림"):
+  //   체험 화면(trial-sian.html) 안에 ?trial=1로 뜬 화면이면 서버에 그리지 않고, 체험 화면이 준 그림(window.parent.WalsonTrialArt → data URL)을 결과로
+  var TRIAL = (function () { try { return /[?&]trial=1/.test(location.search) && window.parent !== window && typeof window.parent.WalsonTrialArt === 'function' ? window.parent.WalsonTrialArt : null; } catch (e) { return null; } })();
   function ping() {
+    if (TRIAL) return Promise.resolve({ ok: true, char: true, scenes: [], outfits: [], queue: 0, qkinds: [], outfitMax: 0, outfitUsed: 0, macct: false, charMax: 0, charUsed: 0, off: [] });
     if (pingP) return pingP;
     try {
       var c = JSON.parse(sessionStorage.getItem(PING) || 'null');
@@ -133,6 +137,9 @@
     return t.then(function (token) { var o = {}; if (token) o.token = token; if (op) o.opKey = op; return o; });
   }
   function draw(o) {
+    if (TRIAL) return TRIAL().then(loadImg).then(function (im) {
+      try { return fromImage(im); } catch (e) { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return { hi: hiOf(c), px: pxOf(c), at: Date.now() }; }   // 이미 잘린 그림이면 그대로
+    }, function () { throw { why: 'slow' }; });
     return drawAuth().then(function (au) {
       var body = { dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto };
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
