@@ -79,7 +79,7 @@
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         if (r.ok) set(GIFT_OPEN, r.gift ? '1' : '');   // 산책 끝 화면(walk-end-3.js)이 서버에 묻지 않고 보는 값
         return r;
-      }, function () { return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
+      }, function () { pingP = null; return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
     return pingP;
   }
 
@@ -463,7 +463,7 @@
     var old = document.querySelector('.dart-asks'); if (old) old.remove();
     var from = document.activeElement, bg = el('div', 'dart-asks'), bx = el('div', 'dart-asks-box'), hd = el('div', 'dart-asks-hd'), x = el('button', 'dart-asks-x', '×'), ul = el('div', 'dart-asks-list'), ft = el('p', 'dart-tip');
     bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', '신청한 그림'); x.type = 'button'; x.setAttribute('aria-label', '닫기');
-    hd.appendChild(el('b', '', '신청한 그림')); hd.appendChild(x); bx.appendChild(hd); bx.appendChild(ul); bx.appendChild(ft); bg.appendChild(bx); document.body.appendChild(bg);
+    hd.appendChild(el('b', '', '신청한 그림')); hd.appendChild(x); bx.appendChild(hd); bx.appendChild(ul); bx.appendChild(contactRow()); bx.appendChild(ft); bg.appendChild(bx); document.body.appendChild(bg);
     function close() { document.removeEventListener('keydown', key, true); bg.remove(); if (from && from.focus) try { from.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ } }
     function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
     function day(t) { var d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
@@ -488,6 +488,19 @@
     var tail = '이 목록은 이 휴대폰에만 남아요.';
     ft.textContent = tail;
     if (Object.keys(pending()).length && opt.refresh) { ft.textContent = '답이 왔는지 보는 중…'; opt.refresh().then(function () { if (bg.isConnected) { paint(); ft.textContent = '아지트를 열 때마다 답이 왔는지 확인해요. ' + tail; } }); }
+  }
+  // 문의 줄(12/22 가르시아 "고객 문의한다면 내 번호를 어디서 확인하냐") — 이 휴대폰 번호(전화번호 아님) · 복사 · 카톡 채널. 운영자 화면(outfit-queue.html)에서 이 번호로 찾는다
+  function contactRow() {
+    css();
+    var r = el('div', 'dart-no'), t = el('span', '', '문의 번호 '), b = el('button', '', '복사'), n = dev(), ch = (window.WALSON_CONFIG || {}).kakaoChannel; t.appendChild(el('b', '', n)); b.type = 'button';
+    b.addEventListener('click', function () {
+      var ok = function () { b.textContent = '복사했어요'; setTimeout(function () { b.textContent = '복사'; }, 2000); };
+      var old = function () { var i = el('textarea'); i.value = n; i.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; r.appendChild(i); i.select(); try { if (document.execCommand('copy')) ok(); } catch (e) { /* 번호는 보이니 직접 */ } i.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(ok, old); else old();
+    });
+    r.appendChild(t); r.appendChild(b);
+    if (ch) { var a = el('a', '', '카톡으로 문의'); a.href = ch.replace(/\/$/, '') + '/chat'; a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a); }
+    return r;
   }
   function backNote() { try { var o = JSON.parse(get(BACK_KEY) || 'null'); return o && Date.now() - o.at < 864e5 ? o : null; } catch (e) { return null; } }
   function errText(e) {
@@ -547,6 +560,8 @@
       'body.azit-rot .dart-asks{width:var(--az-h);height:var(--az-w);transform-origin:0 0;transform:translateX(var(--az-w)) rotate(90deg)}' +
       '.dart-asks-box{width:100%;max-width:420px;max-height:100%;overflow:auto;box-sizing:border-box;padding:16px;border-radius:18px;background:var(--panel,#fff);color:var(--ink,#2a2116)}' +
       '.dart-asks-hd{display:flex;align-items:center;justify-content:space-between;font-size:19px}.dart-asks-x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:inherit;font:inherit;font-size:26px;cursor:pointer}' +
+      '.dart-no{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 2px;border-top:1px solid var(--panel-border,#ddd);font-size:15px;color:var(--ink)}.dart-no span{flex:1 1 auto}.dart-no b{user-select:all;-webkit-user-select:all;letter-spacing:.04em}' +
+      '.dart-no button,.dart-no a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;box-sizing:border-box;border:1.5px solid var(--panel-border,#ccc);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer}' +
       '.dart-asks-li{padding:14px 0;border-top:1px solid var(--panel-border,#ddd)}.dart-asks-li:first-child{border-top:0}' +
       '.dart-asks-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}.dart-asks-top span{flex:none;padding:3px 9px;border-radius:999px;border:1px solid currentColor;font-size:13px;font-weight:800}' +
       '.dart-asks-li.is-back .dart-asks-top span,.dart-asks-li.is-bad .dart-asks-top span{background:var(--hl,#f2b431);color:var(--hl-ink,#2a2116)}' +
@@ -753,5 +768,5 @@
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
-    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
+    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, contactRow: contactRow, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
 })();

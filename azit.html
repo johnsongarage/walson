@@ -1339,7 +1339,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=34"></script>
+<script src="dog-art.js?v=35"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -6148,7 +6148,7 @@
       if (mode === 'ask') {
         go.disabled = true; go.textContent = '보내는 중…';
         D.askMotion({ ref: art.png, gift: true }).then(function () { giftCard('wait'); sayFor(host, '하나, 둘… 하나, 둘…', 3); dogPicker(); queueWatch(); },
-          function (e) { go.disabled = false; go.textContent = '네, 그려 주세요'; toast(D.errText(e)); if (e && (e.why === 'gused' || e.why === 'gclosed')) { giftClose(); dogPicker(); } });
+          function (e) { go.disabled = false; go.textContent = '네, 그려 주세요'; if (e && (e.why === 'gused' || e.why === 'gclosed')) { toast(D.errText(e)); giftClose(); dogPicker(); } else $('gc-s').textContent = D.errText(e); });   // 카드가 남으면 이유를 카드 안에(12/22 — 3초 알림이 단추를 가렸음)
       } else if (mode === 'came') giftCard('next');
       else if (mode === 'next' && canKeep) location.href = 'profile.html#account-start';
       else giftClose();
@@ -6171,7 +6171,10 @@
     if (editMode) hideAdd();
     if (!art) { toast('먼저 사진으로 우리 개를 그려 주세요.', true); return; }
     if (Object.keys(D.pending()).length) { toast(D.errText({ why: 'one' }), true); return; }
+    if (D.walkGift(artPing) === 'ready' && giftWalked()) { giftCard('ask'); return; }   // 이미 아는 답이면 바로
+    toast('서버에 확인하는 중…', true);   // 답이 늦으면 10초까지 — 그동안 아무 표시가 없었음
     D.ping().then(function (r) {
+      if (!r || !r.ok) { toast(D.errText({ why: 'slow' }), true); return; }
       artPing = r;
       if (r && r.gift && D.walkGift(r) === 'ready') { if (giftWalked()) giftCard('ask'); else toast('첫 산책을 마치면 걷는 모습을 선물로 그려 드려요', true); return; }
       if (D.motionAcct() !== 'in') { toast(D.errText({ why: 'macct' }), true); return; }
@@ -11068,6 +11071,7 @@
       if (got.indexOf('bad:motion') >= 0) { dogPicker(); toast('움직임 그림이 잘 안 나왔어요. 다시 신청해 주세요.'); }
       if (got.some(function (x) { return x === 'bad:motion' || x.indexOf('back:motion') === 0; })) WalsonDogArt.ping().then(function (r) { artPing = r; dogPicker(); });   // 선물이 다시 열렸을 수 있음
       got.forEach(function (x) { var m = /^back:(\w+):(\w+)$/.exec(x); if (m) dogPicker(); });   // 12/15 운영자가 돌려보냄 — 12/22 알림 3초 대신 볼 때까지 남는 단추(askSync)
+      if (gcMode === 'wait' && got.some(function (x) { return x === 'bad:motion' || x.indexOf('back:motion') === 0; })) giftClose();   // 돌려보냈는데 '연습 중' 카드가 남지 않게
       askSync(); if (got.length && editMode) { dogPicker(); epNav(); }
       if (clothes.length) {
         toast(clothes.map(function (x) { return RL && RL.ROLES[x] ? RL.ROLES[x].label : x; }).join('·') + ' 옷이 도착했어요');
@@ -11078,6 +11082,17 @@
     });
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) queueWatch(); });
+  // 12/22 앱을 닫지 않고 다른 앱에 갔다 오면 옛 화면이 며칠이고 남았다(고친 것이 안 보임) — 연 지 30분 넘은 방에 5분 넘게 떠났다 돌아오면 새로 읽는다. 꾸미는 중·카드가 떠 있을 땐 그대로
+  (function fresh() {
+    var born = Date.now(), away = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { away = Date.now(); return; }
+      var gone = away ? Date.now() - away : 0; away = 0;
+      if (gone < 300000 || Date.now() - born < 1800000 || navigator.onLine === false || full || !playOnly() || DEV || PLAY || window.__walsonNoSave) return;
+      if (document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .dart-asks, .wg-rv, .wg-back') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+      location.reload();
+    });
+  })();
   if (RL && cur) { rolePicker(); signBtn(); }
   photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); if (window.WalsonDogArt) WalsonDogArt.ping().then(function () { setTimeout(giftWatch, 2600); }); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
@@ -11938,6 +11953,7 @@
   // 톱니 [아지트 설정] 판 맨 아래 칸. 비밀번호는 코드에 해시(ADMIN_HASH = SHA-256('walson-azit:' + 비밀번호))만 — 웹 앱이라 임시 잠금 수준.
   // 켜면 이 휴대폰에서 모든 소품·머리 장식을 가진 것으로(azit-room.js adminOn) — 새로 생긴 것은 방에 쏟지 않고 다 넣어 둔다(꾸미기 판에서 놓기). 끄면 원래 받은 것만.
   var ADMIN_HASH = '8459fb2ad5edd56a6a6095efbb0baa9c9346f10a1c8a8c823263a41242f8b802';
+  if ($('azset-body') && window.WalsonDogArt && WalsonDogArt.contactRow) $('azset-body').appendChild(WalsonDogArt.contactRow());   // 12/22 문의 번호 — 신청한 그림이 없어도 톱니에서
   (function adminRow() {
     var body = $('azset-body'); if (!body) return;
     var box = document.createElement('div'); box.className = 'adm-box'; body.appendChild(box);
