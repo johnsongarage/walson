@@ -7,7 +7,21 @@
   // 12/21 가르시아 "산책 끝나면 오트밀 그대로 — 왜 남색이 끼어드냐": 남색으로 가라앉지 않고 이 화면 바탕색 그대로 덮고 넘어감(walk-end.html 첫 바탕도 오트밀)
   var NAVY = '#f6efe2';
   function bgOf() { var c = document.body ? getComputedStyle(document.body).backgroundColor : ''; return c && !/rgba\(.*,\s*0\)|transparent/.test(c) ? c : NAVY; }
+  // 12/22 기록 안전 점검: 지하·엘리베이터처럼 인터넷이 없을 때 끝내면 브라우저 오류 화면이 떴다(기록은 이미 저장됨).
+  //   → 저장됐다고 알려 주고, 인터넷이 돌아오면 저절로 끝 화면으로
+  function waitNet(url) {
+    var b = document.createElement('div');
+    b.id = 'endfx-off'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', '산책을 저장했어요');
+    b.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f6efe2;color:#3a2a1c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center;font-family:Pretendard,system-ui,sans-serif;word-break:keep-all';
+    b.innerHTML = '<b style="font-size:22px;font-weight:900">산책을 저장했어요</b><p style="margin:0;font-size:16px;line-height:1.6">지금 인터넷이 끊겨 있어요.<br>연결되면 이어서 보여 줄게요.<br>앱을 닫아도 기록은 남아요.</p>' +
+      '<button type="button" style="margin-top:10px;padding:14px 28px;border:0;border-radius:14px;background:#3a2a1c;color:#fff;font:800 16px Pretendard,system-ui,sans-serif">다시 열기</button>';
+    function next() { location.replace(url); }
+    b.querySelector('button').addEventListener('click', function () { if (navigator.onLine === false) { this.textContent = '아직 연결이 안 됐어요'; return; } next(); });
+    window.addEventListener('online', next);
+    document.body.appendChild(b);
+  }
   function go(url) {
+    if (navigator.onLine === false && document.body) { waitNet(url); return; }
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !document.body) { location.replace(url); return; }
     var src = document.getElementById('clock');

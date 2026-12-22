@@ -204,7 +204,7 @@
     try { on = localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { on = false; }
     if (!on) return Promise.resolve(true);
     var ready = window.PetwalkSample ? Promise.resolve()
-      : (window.WalkPhotos ? Promise.resolve() : loadScript('walk-photos.js?v=2')).then(function () { return loadScript('sample-data.js?v=10'); });
+      : (window.WalkPhotos ? Promise.resolve() : loadScript('walk-photos.js?v=2')).then(function () { return loadScript('sample-data.js?v=11'); });
     return ready.then(function () {
       if (!window.PetwalkSample) { alert('샘플을 끄지 못했어요. [산책]에서 "샘플 끄기"를 누른 뒤 다시 적어 주세요.'); return false; }
       return PetwalkSample.leaveForRealRecord('다녀온 산책을 기록하면');

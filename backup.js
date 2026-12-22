@@ -10,7 +10,8 @@
     // loggedAt(다녀왔어요)·endedAt(길 기록)이 있으면 넣어서, 같은 날 같은 분 수의 다른 산책이 하나로 합쳐지지 않게(2026-11-16)
     // 12/04 사진 열쇠는 시각이 없을 때만 — 서버 백업은 사진 열쇠를 빼고 맡겨서, 넣어 두면 되찾아 합칠 때 같은 산책이 둘이 됐다
     // 12/22 걸은 시간을 고친 산책은 처음 분(origMin)으로 — 고치기 전 백업과 합쳐도 둘이 되지 않게
-    petwalk_walks: function (w) { return [w.date, w.origMin || w.durationMin, w.distanceKm || 0, w.loggedAt || w.endedAt || w.photoKey || ''].join('|'); },
+    // 12/22 기록 안전 점검: 시간만 재기 산책엔 끝난 시각이 없어 같은 날 20분씩 두 번 걸으면 맞출 때 하나가 사라졌다(사진을 붙이면 거꾸로 둘이 됨) → 출발 시각도 본다
+    petwalk_walks: function (w) { return [w.date, w.origMin || w.durationMin, w.distanceKm || 0, w.loggedAt || w.endedAt || w.startedAt || w.photoKey || ''].join('|'); },
     petwalk_pins: function (p) { return p.id || [p.lat, p.lng, p.memo].join('|'); },
     petwalk_visits: function (v) { return v.s + '|' + v.d; },
     petwalk_dex: function (d) { return d.i; }   // 강아지 도감(dex.html) — 같은 강아지는 하나만
@@ -178,10 +179,13 @@
         if (rA && rB && Array.isArray(rA) === Array.isArray(rB)) { try { v = JSON.stringify(REWARD_MERGE[k](rA, rB)); } catch (e) { return; } }   // 못 합치면 이 휴대폰 것 그대로
       }
       if (merge && ARRAY_MERGE[k]) {
-        var mine = walksOf(localStorage.getItem(k)), theirs = walksOf(v), seen = {}, out = [];
+        var mine = walksOf(localStorage.getItem(k)), theirs = walksOf(v), seen = {}, out = [], nth = {};
         // 같은 것이면 하나로 — 한쪽에만 있는 칸(예: 위치 없이 되찾은 산책에 나중 백업의 걸은 길·자리)은 채워 넣는다(12/04)
-        mine.concat(theirs).forEach(function (x) {
+        mine.concat(theirs).forEach(function (x, i) {
           var id = ARRAY_MERGE[k](x || {});
+          if (k === 'petwalk_walks' && x && !(x.loggedAt || x.endedAt || x.startedAt)) {   // 시각이 하나도 없는 예전 산책 — 한쪽 안에서 똑같이 생긴 것끼리는 합치지 않게 몇 번째인지로 가름
+            var side = (i < mine.length ? 'm' : 't') + id; nth[side] = (nth[side] || 0) + 1; if (nth[side] > 1) id += '#' + nth[side];
+          }
           if (seen[id] == null) { seen[id] = out.length; out.push(x); return; }
           var a = out[seen[id]];
           // 12/22 [기록 고치기]로 고친 산책(edited = 고친 시각)은 나중에 고친 쪽 답으로 — 걸은 길·자리·사진은 있던 것을 지킴

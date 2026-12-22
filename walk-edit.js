@@ -343,7 +343,7 @@
     if (j < 0) { toast('이 산책을 찾지 못했어요. 화면을 새로 열어 주세요.'); return; }
     var gone = raw.splice(j, 1)[0], ks = window.WalkPhotos ? WalkPhotos.keysOf(gone).concat(ed.added) : [];
     // 12/22 지운 산책 표시 — 같은 카카오 계정을 쓰는 다른 곳과 합칠 때 되살아나지 않게(열쇠는 backup.js ARRAY_MERGE petwalk_walks와 같은 글자)
-    try { var gl = JSON.parse(localStorage.getItem('walson_walk_gone') || '[]') || []; gl.push([gone.date, gone.origMin || gone.durationMin, gone.distanceKm || 0, gone.loggedAt || gone.endedAt || gone.photoKey || ''].join('|')); localStorage.setItem('walson_walk_gone', JSON.stringify(gl.slice(-300))); } catch (e) { /* 표시만 못 남김 */ }
+    try { var gl = JSON.parse(localStorage.getItem('walson_walk_gone') || '[]') || []; gl.push([gone.date, gone.origMin || gone.durationMin, gone.distanceKm || 0, gone.loggedAt || gone.endedAt || gone.startedAt || gone.photoKey || ''].join('|')); localStorage.setItem('walson_walk_gone', JSON.stringify(gl.slice(-300))); } catch (e) { /* 표시만 못 남김 */ }
     if (!WalsonStore.saveWalks(raw)) { toast('지우지 못했어요. 저장 공간을 확인해 주세요.'); return; }
     if (window.WalkPhotos) ks.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
     ed.added = []; draftDrop(); var cb = opts.onDone, date = gone.date; close(true);

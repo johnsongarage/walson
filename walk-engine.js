@@ -533,6 +533,8 @@
     emit('onState', state(), 'stop');   // 화면: 화면 켜 두기 풀기
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     var endMs = opts.endMs || nowMs();
+    // 12/22 다른 창에서 이미 끝낸 산책이면 두 번 적지 않고 끝 화면으로
+    if (loadWalks().some(function (w) { return w && w.startedAt === walkStartTime; })) { clearActiveRoute(); location.replace('walk-end.html'); return; }
     if (routeCoords.length < 2) {
       // 길이 안 남았어도(위치를 거의 못 받음 — 화면이 꺼져 있었거나 다른 앱을 씀, 실내·높은 건물 사이) 걸은 시간은 남긴다.
       // 시간만 잰 산책과 같은 모양(보상 제외)에 noRoute를 붙여 끝 화면이 왜 길이 없는지 알려 준다

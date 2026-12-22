@@ -158,13 +158,11 @@
     } catch (e) { return true; }   // 모르면 있다고 보고 묻는다
   }
 
-  function restoreKeys(backup) {
-    KEYS.forEach(function (k) {
-      try {
-        if (backup && backup[k] != null) localStorage.setItem(k, backup[k]);
-        else localStorage.removeItem(k);
-      } catch (e) { /* 되돌리지 못한 값은 그대로 */ }
-    });
+  function restoreKeys(backup) {   // 다 되돌렸으면 true
+    var ok = true;
+    KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } });   // 샘플부터 비워 자리를 만든다
+    KEYS.forEach(function (k) { try { if (backup && backup[k] != null) localStorage.setItem(k, backup[k]); } catch (e) { ok = false; } });
+    return ok;
   }
 
   function turnOff() {
@@ -175,7 +173,16 @@
     try { walks = JSON.parse(localStorage.getItem('petwalk_walks')) || []; } catch (e) { walks = []; }
     var jobs = walks.map(function (w) { return w && w.photoKey; })
       .filter(function (k) { return k && k.indexOf(PHOTO_PREFIX) === 0; });
-    restoreKeys(backup || {});
+    // 12/22 기록 안전 점검: 저장 공간이 꽉 차 있으면 진짜 기록을 못 되돌린 채 보관본까지 지웠다 → 보관본 자리를 비우고 다시, 그래도 안 되면 보관본을 되돌려 두고 그만둔다
+    if (!restoreKeys(backup || {})) {
+      var raw = localStorage.getItem(BACKUP);
+      try { localStorage.removeItem(BACKUP); } catch (e) { /* 무시 */ }
+      if (!restoreKeys(backup || {})) {
+        restoreKeys({});
+        try { localStorage.setItem(BACKUP, raw); } catch (e) { /* 방금 비운 자리라 들어간다 */ }
+        return Promise.reject(new Error('저장 공간이 부족해서 샘플을 끄지 못했어요. 내 기록은 보관돼 있어요.'));
+      }
+    }
     try {
       localStorage.removeItem(BACKUP);
       localStorage.removeItem(SPOTS);
@@ -193,7 +200,7 @@
     var ok = confirm('지금은 샘플 기록으로 둘러보는 중이에요.\n이대로 ' + what + ' 그 기록은 샘플을 끌 때 같이 지워져요.\n\n' +
       '샘플을 끄고 내 기록으로 ' + what.replace(/하면$/, '할까요?').replace(/면$/, '까요?') + '\n(확인: 샘플 끄고 계속 · 취소: 그만두기)');
     if (!ok) return Promise.resolve(false);
-    return turnOff().then(function () { return true; }, function () { return true; });
+    return turnOff().then(function () { return true; }, function (e) { alert(e.message); return false; });
   }
 
   window.PetwalkSample = { isOn: isOn, turnOn: turnOn, turnOff: turnOff, leaveForRealRecord: leaveForRealRecord, hasOwnRecord: hasOwnRecord, SPOTS_KEY: SPOTS };

@@ -276,7 +276,7 @@
   }
 
   function upload(code) {
-    if (localStorage.getItem('petwalk_sample_mode') === '1') return Promise.reject(new Error('샘플 기록을 보는 중이라 백업하지 않았어요. 샘플을 끄고 다시 해 주세요.'));
+    if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('walson_trial_backup')) return Promise.reject(new Error('샘플 기록을 보는 중이라 백업하지 않았어요. 샘플을 끄고 다시 해 주세요.'));
     var data = payload();
     if (!data) return Promise.reject(new Error('잠시 뒤 다시 해 주세요(발도장 장소를 아직 못 읽었어요).'));
     var sum = summaryOf(data);
@@ -358,7 +358,7 @@
       if (!(window.WalsonAccount && WalsonAccount.available && WalsonAccount.available())) return null;   // 12/04 비회원 서버 백업 없음 — 카카오가 열린 기기에서만 묻는다
       if (window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn()) return null;   // 카카오로 이미 지키는 중(account.js)
       try {
-        if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return null;
+        if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('walson_trial_backup') || localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route')) return null;
       } catch (e) { return null; }
       if (window.WalsonInApp && WalsonInApp.name) return null;
       if (a.until && t < a.until) return null;
@@ -377,7 +377,7 @@
     autoSync: function () {
       var s = state();
       if (!api.available() || !s || !s.code || s.auto === false) return;
-      if (localStorage.getItem('petwalk_sample_mode') === '1') return;
+      if (localStorage.getItem('petwalk_sample_mode') === '1' || localStorage.getItem('walson_trial_backup')) return;
       var last = Number(sessionStorage.getItem('walson_cloud_try') || 0);
       if (Date.now() - last < 10 * 60 * 1000) return;
       var pl = payload();

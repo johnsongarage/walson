@@ -50,7 +50,7 @@
   function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
   function write(k, v) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* 이번만 */ } }
-  function sample() { try { return localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { return false; } }
+  function sample() { try { return localStorage.getItem('petwalk_sample_mode') === '1' || !!localStorage.getItem('walson_trial_backup'); /* 12/22 5분 체험 중의 가짜 산책이 내 계정에 올라가지 않게 */ } catch (e) { return false; } }
   function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function headers(token) {
     var h = { 'Content-Type': 'application/json', apikey: conf().anonKey };
@@ -453,7 +453,7 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=25', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=26', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
