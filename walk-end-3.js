@@ -109,6 +109,7 @@
     '.e3.wide .e3-gift.film,.e3.wide .e3-gift.walk{background:#f6d77a;border-color:#e9c25a;color:#2c2018}.e3.wide .e3-gift.film b,.e3.wide .e3-gift.walk b{color:#7a5a1c}' +   // 12/21 가르시아 "영화 알림은 노란 걸로"
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12);color:#eef0ff}.e3.wide .e3-btns .main{background:#f6d77a;color:#2c2018}' +
+    '.e3-after .e3-keep{margin:14px 0 4px}' +   // 12/23 가르시아 "버튼하고 간격 좀 벌려줘"
     '.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +
     '.e3-toast{position:fixed;z-index:3030;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:rgba(30,30,40,.86);color:#fff;font-size:15px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}' +
     '.e3-toast.on{opacity:1}' +
