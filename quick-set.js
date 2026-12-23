@@ -8,10 +8,10 @@
 //   - 지도 모양 [기본]·[도트]과 길·장소 이름 [끄기]·[켜기](도트 지도일 때만 — 기본 지도엔 이름이 원래 있다). 고른 것은 pixel-map.js가 기억하고 두 화면이 같이 쓴다.
 //   - (app: true일 때 — 2026-11-23 탭 정리, 가르시아 "복잡한 거 다 접어 버리고 싶어") 앱 링크:
 //     강아지 정보·프로필 · 기록 옮기기 · 홈 화면에 추가(둘 수 있을 때만, install.js) · 새 소식 받기(카톡 채널 — site-config.js에 주소가 있을 때만) ·
-//     산책 유형 테스트 · 샘플로 둘러보기(샘플을 보는 중엔 "샘플 끄기") · 왈슨 소개·개인정보 안내,
+//     산책 유형 테스트 · 샘플 끄기(샘플을 보는 중에만) · 왈슨 소개·개인정보 안내,
 //     그리고 접힌 '시연용'(시연 모드(가짜 위치) + 화면마다 넘긴 demo 항목).
 //     [오늘] 맨 아래 링크 줄과 [기록] 데모 기록 지우기를 여기로 모았다.
-//     샘플(11/23 밤 가르시아 "sample 링크로 다 몰아서 버튼 하나만"): 이 줄은 주소 sample/(→ index.html?sample=on)로 가고, 끄기는 index.html?sample=off.
+//     샘플(11/23 밤 가르시아 "sample 링크로 다 몰아서 버튼 하나만"): 켜기는 주소 sample/(→ index.html?sample=on)로만(12/23), 끄기는 index.html?sample=off.
 //     시연 모드(11/23 밤 가르시아 "시연 모드도 옮겨" — 산책 중 메뉴에서 옮김): 켜기 = 가짜 위치로 바로 새 산책(walk.html?start=1&demo=1),
 //     끄기 = 이 창의 시연 표시(demo-geo.js의 sessionStorage)를 지운다.
 // 색은 모두 화면 색 변수라 블랙에서도 그대로 보인다(theme-black.css에 더할 것 없음).
@@ -205,14 +205,11 @@
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
         if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)
-        // 처음 화면 다시 보기(12/04 가르시아 "인트로 이름 적고 하는 연출까지 다시 재연") — 첫 별 화면(이름·견종·별자리) → 방 → 모델하우스 → 입주식.
-        // replay=1: 적는 이름·견종은 저장하지 않는다(프로필 그대로)
-        link('first-star.html?again=1&replay=1', '처음 화면 다시 보기');
-        // 샘플 — 앱 안에서 켜는 버튼은 이 한 줄뿐(주소 sample/와 같은 곳으로 간다)
+        // 12/23 가르시아 "산책탭 샘플 둘러보기 첫화면 다시보기는 빼줘" — 두 줄 뺌. 켜는 길은 주소 sample/ 하나.
+        // 샘플을 보는 중일 때만 끄는 줄이 보인다(탭 위 띠와 같은 곳으로)
         var sOn = false;
         try { sOn = localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { sOn = false; }
-        var sa = link(sOn ? 'index.html?sample=off' : 'sample/', sOn ? '샘플 끄기 · 내 기록으로' : '샘플로 둘러보기');
-        sa.id = 'qs-sample';
+        if (sOn) link('index.html?sample=off', '샘플 끄기 · 내 기록으로').id = 'qs-sample';
         box.appendChild(links);
         addNotes();
         var foot = el('p', 'qs-foot');
