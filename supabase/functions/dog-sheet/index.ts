@@ -22,7 +22,7 @@
 // 한도: docs/supabase-dog-sheet.sql의 walson_art_take(하루 20장 · 한 마리 3장 · 이번 달 어림 8,000원).
 // 사진은 받아서 구글로 넘기고 바로 버린다 — 어디에도 저장하지 않고, 기록 표엔 번호·날짜·됐는지만.
 // 그린 그림 보관(11/30 가르시아 "오픈 전까지는 버리지 않는 걸로" → "그렇게 하자"): 결과 그림만 비공개 저장소 walson-art + 색인 표 walson_art_kept(docs/supabase-art-keep.sql),
-//   KEEP_UNTIL까지. 진짜 사진은 사진 고르기 화면에서 동의(keepPhoto, 기본 켬 — 11/30 가르시아 "컴플레인 오면 원본을 봐야" → "응 그렇게 하고 배포해")한 때만 같이 보관, 아니면 버린다. 운영자: { q: 'arts'|'purge', key } · 사용자: { q: 'forget', dev } — 그 휴대폰 번호의 그림만 지움.
+//   KEEP_UNTIL까지. 진짜 사진은 그리고 바로 버린다 — 개인정보 안내에서 [고른 사진 보관하기]를 켠 사람 것만 같이 보관(keepPhoto, 12/23 가르시아 "추천대로 만들기"로 기본 끔 — 11/30 기본 켬 번복). 운영자: { q: 'arts'|'purge', key } · 사용자: { q: 'forget', dev } — 그 휴대폰 번호의 그림만 지움.
 //
 // 수트 짤 장면(11/30 가르시아 "시험 도구 만들어 줘" — 강아지 수트 기획서를 앱 만들기 전에 현장에서 시험, suit-sian.html):
 //   layout: 'scene' + suit → 동작 그림이 아니라 정사각형 장면 한 장. 역할 열둘(boss 사장님 · chaebol 재벌 · detective 탐정 · chef 셰프 · barista 바리스타(11/30 더함) · dj · rocket 로켓 회사 대표 ·
