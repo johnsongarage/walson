@@ -88,6 +88,8 @@
   .ac-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink); margin: 8px 0; }
   .ac-check input { width: 20px; height: 20px; accent-color: var(--accent); }
   .ac-check[hidden] { display: none; }
+  .ac-q { margin: 4px 0 0; font-size: 18px; font-weight: 800; color: var(--ink); }
+  .ac-pick { display: block; width: 100%; margin-top: 8px; }
   .ac-msg { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); }
   .ac-msg:empty { display: none; }
   .cl-codebox { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--panel-border); background: var(--bg); }
@@ -176,16 +178,16 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=47"></script>
 <script src="site-config.js?v=22"></script>
 <script src="inapp.js?v=6"></script>
-<script src="install.js?v=10"></script>
+<script src="install.js?v=11"></script>
 <script src="track.js?v=19"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
-<script src="backup.js?v=27"></script>
+<script src="backup.js?v=28"></script>
 <script src="cloud-backup.js?v=30"></script>
-<script src="account.js?v=10"></script>
+<script src="account.js?v=11"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -230,6 +232,14 @@
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
       </div>
     </div>
+    <!-- 전과 다른 카카오로 들어왔을 때 한 번(12/24 — account.js choose). 고르기 전엔 아무것도 올리지 않는다 -->
+    <div id="ac-other" hidden>
+      <p class="ac-q">전에 쓰던 카카오와 달라요</p>
+      <p class="ac-lead" id="ac-oinfo"></p>
+      <button type="button" class="theme-opt ac-pick" id="ac-new"><span class="name">새로 시작하기</span><span class="desc" id="ac-newd"></span></button>
+      <button type="button" class="theme-opt ac-pick" id="ac-bring"><span class="name" id="ac-bringn"></span><span class="desc">이 카카오에 이어서 저장해요</span></button>
+      <button type="button" class="lb-link" id="ac-cancel">로그인 안 하기</button>
+    </div>
     <div id="ac-on" hidden>
       <p class="ac-lead" id="ac-who" style="font-weight:700;color:var(--ink);"></p>
       <div class="theme-opts">
@@ -244,6 +254,7 @@
         <label class="ac-check" style="margin-top:8px;"><input type="checkbox" id="ac-picon"> 우리 개 그림·워킹패스 사진도 맡기기</label>
         <p class="ac-lead" style="margin:2px 0 0;">새 폰에서 카카오로 들어오면 사진으로 그린 우리 개와 강아지 사진이 그대로 따라와요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버에서 바로 지워요.</p>
       </div>
+      <div id="ac-asides"></div>
       <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">계정과 서버에 맡긴 기록 지우기 · 이 폰 기록은 그대로</span></button>
     </div>
     <p class="ac-msg" id="ac-msg" role="status"></p>
@@ -589,12 +600,30 @@ window.openKeep = function (id) {
   function when(iso) { if (!iso) return '아직 저장 전'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function busy(t) { $('ac-msg').textContent = t || ''; }
   function paint() {
-    var s = A.state(), on = A.signedIn();
+    var s = A.state(), on = A.signedIn(); $('ac-other').hidden = true;
     $('ac-off').hidden = on; $('ac-on').hidden = !on;
     lockNote();
     if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 회원 번호 ' + String(s.uid || '').replace(/-/g, '').slice(0, 8).toUpperCase().replace(/^(.{4})/, '$1-') + ' · 마지막 저장 ' + when(s.savedAt);
     $('ac-ph').hidden = !(on && phOk);
     if (phOk) { $('ac-phon').checked = A.photoOn(); $('ac-picon').checked = A.picOn(); }
+    if (on) asides();
+  }
+  // 이 휴대폰에 따로 둔 앞사람 기록 — 그 카카오로 들어오면 저절로 돌아오고, 잘못 눌렀으면 여기서 가져온다
+  function asides() {
+    A.asides().then(function (l) {
+      var box = $('ac-asides'); box.textContent = '';
+      l.forEach(function (r) {
+        var b = document.createElement('button'), n = document.createElement('span'), d = document.createElement('span'), who = r.name || '이름 없는';
+        b.type = 'button'; b.className = 'theme-opt ac-pick'; n.className = 'name'; d.className = 'desc';
+        n.textContent = who + ' 기록 가져오기'; d.textContent = '이 휴대폰에 따로 둔 산책 ' + r.walks + '개';
+        b.appendChild(n); b.appendChild(d); box.appendChild(b);
+        b.addEventListener('click', function () {
+          if (!confirm(who + ' 기록을 지금 카카오에 합칠까요?\n합친 뒤에는 다시 나눌 수 없어요.')) return;
+          b.disabled = true; busy('가져오는 중…');
+          A.bringAside(r.id).then(function (x) { busy('가져왔어요(산책 ' + x.walks + '개).'); paint(); }, function (e) { b.disabled = false; busy(e.message); });
+        });
+      });
+    }, function () { /* 못 읽으면 안 보임 */ });
   }
   $('ac-phon').addEventListener('change', function () {
     var on = this.checked, box = this;
@@ -638,13 +667,15 @@ window.openKeep = function (id) {
   if (A.returning()) {
     // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
     busy('카카오 로그인 마무리하는 중…');
-    A.finish().then(function (r) {
+    var settle = function (r) {
+      if (r.other) { ask(r.other); return; }
       var fromFirst = false;
       try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
       if (!r.remote && fromFirst) return A.save().then(function () { location.replace('message.html?joined=1&from=first'); });
+      if (!r.remote && r.back) return A.save().then(function (x) { alert('이 휴대폰에 따로 둔 기록이 돌아왔어요(산책 ' + x.walks + '개). 처음 화면으로 갈게요.'); location.replace('index.html'); });
       if (!r.remote) return A.save().then(function () { location.replace('message.html?joined=1'); });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
-      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0, needPw = false;
+      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0 || r.back > 0, needPw = false;
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
       return B.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { if (A.mark) A.mark(r.remote); return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
         .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
@@ -653,7 +684,26 @@ window.openKeep = function (id) {
         alert(t + ' 처음 화면으로 갈게요.');
         location.replace('index.html');
       });
-    }).catch(function (e) { busy(e.message); paint(); });
+    };
+    var ask = function (o) {
+      var who = o.name || '이름 없는 강아지'; busy('');
+      $('ac-off').hidden = true; $('ac-on').hidden = true; $('ac-other').hidden = false;
+      $('ac-oinfo').textContent = '이 휴대폰에 ' + who + ' 기록이 있어요(산책 ' + o.walks + '개).';
+      $('ac-newd').textContent = who + ' 기록은 이 휴대폰에 따로 둬요';
+      $('ac-bringn').textContent = who + ' 기록 가져가기';
+      $('ac-other').scrollIntoView({ block: 'center' });
+      var bs = [$('ac-new'), $('ac-bring'), $('ac-cancel')];
+      ['new', 'bring', 'cancel'].forEach(function (m, i) {
+        bs[i].onclick = function () {
+          bs.forEach(function (b) { b.disabled = true; }); busy(m === 'cancel' ? '' : '기록을 정리하는 중…');
+          A.choose(m).then(function (r) {
+            if (r.cancel) { busy('로그인하지 않았어요. 기록은 그대로예요.'); paint(); return; }
+            return settle(r);
+          }).catch(function (e) { busy(e.message); var s = A.state(); if (s && s.hold) bs.forEach(function (b) { b.disabled = false; }); else paint(); });
+        };
+      });
+    };
+    A.finish().then(settle).catch(function (e) { busy(e.message); paint(); });
   } else if (location.hash === '#account-start' && !A.signedIn()) {
     // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
     openConsent();
