@@ -565,6 +565,7 @@
     state: function () { return read(KEY); },
     open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
+    rpc: function (name, body) { return rest('POST', '/rest/v1/rpc/' + name, body || {}).then(function (x) { return x.j; }); },   // 12/23 로그인한 사람이 부르는 서버 함수(message.js)
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
     mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
