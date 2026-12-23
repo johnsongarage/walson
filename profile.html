@@ -74,6 +74,9 @@
   .cl-list b { color: var(--ink); }
   .cl-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 6px 0; }
   .cl-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  /* 동의 내용은 한두 줄로 줄이고 나머지는 [자세히]에(12/23 가르시아 "말들 너무 많으니 요약해줘") — 동의에 필요한 내용이라 지우지는 않는다 */
+  .more { margin: 0 0 10px; } .more summary { cursor: pointer; padding: 6px 0; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+  .ac-lead b, #lb-main .sub b { color: var(--ink); } #cl-lead:empty { display: none; }
   /* 기록 옮기기(12/23 옮기기 번호) */
   .mv-p { margin-top: 12px; }
   .mv-go { display: block; width: 100%; margin-top: 10px; padding: 13px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 800 15px 'Pretendard', sans-serif; cursor: pointer; }
@@ -219,10 +222,12 @@
        [산책] 5일 판의 [카카오로 시작하기]는 #account-start로 와서 동의 내용을 펼친 채 연다. 만 14세·동의 체크는 미리 하지 않는다 -->
   <div class="sec" id="account" hidden>
     <h3>카카오로 기록 지키기</h3>
-    <p class="ac-lead">폰을 바꿔도 카카오로 다시 들어오면 기록이 그대로예요.</p>
+    <p class="ac-lead">폰을 바꿔도 기록이 그대로예요.</p>
     <div id="ac-off">
       <button type="button" class="ac-kakao" id="ac-start" style="background:#FEE500;color:rgba(0,0,0,.85);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 시작하기</button>
       <div id="ac-consent" hidden style="margin-top:12px;">
+        <p class="ac-lead">되찾을 수 있게 카카오 회원번호·닉네임, 산책 기록, 강아지 정보를 서버에 맡겨요. <b>운영자가 볼 수 있고</b>, 탈퇴하면 바로 지워요. 가입하지 않아도 앱은 그대로 써요.</p>
+        <details class="more"><summary>자세히</summary>
         <ul class="ac-list">
           <li><b>받는 것</b>: 카카오 회원번호·닉네임만(닉네임은 계정 표시에만 — 이메일·프로필 사진은 받지 않아요)</li>
           <li><b>맡기는 것</b>: 워킹패스(사진 빼고), 산책 기록(날짜·시간·거리·남긴 답·내가 적은 한 줄·메모), 만난 친구·아지트 꾸밈, 앱 설정</li>
@@ -234,11 +239,13 @@
           <li><b>자동</b>: 로그인한 동안 앱을 열 때 바뀐 기록이 있으면 알아서 올려요.</li>
           <li><b>사용 통계</b>: 지금처럼 이 휴대폰의 무작위 번호로만 세고 카카오 계정과 잇지 않아요(<a href="privacy.html#stats">개인정보 안내</a>에서 끌 수 있어요).</li>
           <li>동의하지 않아도 앱은 그대로 쓸 수 있어요. 아래 [기록 옮기기]도 그대로 돼요.</li>
+          <li data-phnote hidden><b>(선택) 사진과 그림</b>: 산책 사진(긴 변 800px로 줄임)·사진으로 그린 우리 개 그림·워킹패스 강아지 사진. 잠그지 않아 운영자가 볼 수 있고, 끄면 바로 지워요.</li>
         </ul>
+        </details>
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
         <label class="ac-check"><input type="checkbox" id="ac-terms"> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</label>
         <label class="ac-check"><input type="checkbox" id="ac-agree"> 위 내용을 읽고 가입에 동의해요</label>
-        <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 사진과 우리 개 그림도 맡겨요 — 산책 사진(긴 변 800px로 줄임)·사진으로 그린 우리 개 그림·워킹패스 강아지 사진. 잠그지 않아 운영자가 볼 수 있어요</label>
+        <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 사진과 우리 개 그림도 맡겨요. 운영자가 볼 수 있어요</label>
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
       </div>
     </div>
@@ -253,19 +260,18 @@
     <div id="ac-on" hidden>
       <p class="ac-lead" id="ac-who" style="font-weight:700;color:var(--ink);"></p>
       <div class="theme-opts">
-        <button type="button" class="theme-opt" id="ac-now"><span class="name">지금 저장</span><span class="desc">바로 올리기</span></button>
-        <button type="button" class="theme-opt" id="ac-out"><span class="name">로그아웃</span><span class="desc">이 폰 기록은 그대로</span></button>
+        <button type="button" class="theme-opt" id="ac-now"><span class="name">지금 저장</span></button>
+        <button type="button" class="theme-opt" id="ac-out"><span class="name">로그아웃</span></button>
       </div>
       <!-- 산책 사진 맡기기(12/12 — account.js setPhoto, site-config.js photoBackup). 미리 켜지 않는다 -->
       <div id="ac-ph" hidden style="margin-top:10px;">
         <label class="ac-check"><input type="checkbox" id="ac-phon"> 산책 사진도 맡기기</label>
-        <p class="ac-lead" style="margin:2px 0 0;">긴 변 800px로 줄여 맡겨요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버 사진을 바로 지워요. 위치는 보내지 않아요.</p>
         <!-- 우리 개 그림·워킹패스 사진 맡기기(12/22 — account.js setPic). 산책 사진과 따로, 미리 켜지 않는다 -->
-        <label class="ac-check" style="margin-top:8px;"><input type="checkbox" id="ac-picon"> 우리 개 그림·워킹패스 사진도 맡기기</label>
-        <p class="ac-lead" style="margin:2px 0 0;">새 폰에서 카카오로 들어오면 사진으로 그린 우리 개와 강아지 사진이 그대로 따라와요. 잠그지 않아 운영자가 볼 수 있어요. 끄면 서버에서 바로 지워요.</p>
+        <label class="ac-check"><input type="checkbox" id="ac-picon"> 우리 개 그림·강아지 사진도 맡기기</label>
+        <p class="ac-lead" style="margin:2px 0 0;">운영자가 볼 수 있어요. 끄면 바로 지워요.</p>
       </div>
       <div id="ac-asides"></div>
-      <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">계정과 서버에 맡긴 기록 지우기 · 이 폰 기록은 그대로</span></button>
+      <button type="button" class="theme-opt" id="ac-del" style="width:100%;margin-top:8px;"><span class="name">탈퇴하기</span><span class="desc">서버 기록만 지워요. 이 폰 기록은 그대로예요</span></button>
     </div>
     <p class="ac-msg" id="ac-msg" role="status"></p>
   </div>
@@ -295,19 +301,19 @@
     <div id="cl-on" hidden>
       <p class="sub" id="cl-when" style="font-weight:700;"></p>
       <div class="cl-codebox" id="cl-codebox" hidden>
-        <p class="sub" style="margin:0 0 6px;">복구 코드 — <b>꼭 캡처하거나 카톡 '나에게 보내기'로 보관하세요.</b> 잃어버리면 저희도 찾아 드릴 수 없고, 남이 알면 기록을 가져갈 수 있어요.</p>
+        <p class="sub" style="margin:0 0 6px;"><b>캡처해 두고 남에게 알려 주지 마세요.</b> 잃어버리면 찾을 수 없어요.</p>
         <p class="cl-code" id="cl-code"></p>
-        <button type="button" class="theme-opt" id="cl-copy" style="width:100%;"><span class="name">코드 복사 · 보내기</span><span class="desc">나에게 보내 두면 안전해요</span></button>
-        <button type="button" class="theme-opt" id="cl-saved" style="width:100%;margin-top:8px;"><span class="name">코드 보관했어요</span><span class="desc">캡처·나에게 보내기를 했다면 눌러 주세요</span></button>
+        <button type="button" class="theme-opt" id="cl-copy" style="width:100%;"><span class="name">코드 복사 · 보내기</span></button>
+        <button type="button" class="theme-opt" id="cl-saved" style="width:100%;margin-top:8px;"><span class="name">코드 보관했어요</span></button>
       </div>
       <div class="theme-opts" style="margin-top:10px;">
-        <button type="button" class="theme-opt" id="cl-now"><span class="name">지금 백업</span><span class="desc">바로 올리기</span></button>
-        <button type="button" class="theme-opt" id="cl-show"><span class="name">복구 코드 보기</span><span class="desc">다시 확인하기</span></button>
+        <button type="button" class="theme-opt" id="cl-now"><span class="name">지금 백업</span></button>
+        <button type="button" class="theme-opt" id="cl-show"><span class="name">복구 코드 보기</span></button>
       </div>
-      <label class="cl-check" style="margin-top:10px;"><input type="checkbox" id="cl-auto"> 앱을 열 때 바뀐 기록 자동 백업</label>
-      <button type="button" class="theme-opt" id="cl-del" style="width:100%;margin-top:8px;"><span class="name">서버 백업 지우기</span><span class="desc">서버에서 지우고 끄기 · 이 폰 기록은 그대로</span></button>
+      <label class="cl-check" style="margin-top:10px;"><input type="checkbox" id="cl-auto"> 자동 백업</label>
+      <button type="button" class="theme-opt" id="cl-del" style="width:100%;margin-top:8px;"><span class="name">서버 백업 지우기</span><span class="desc">이 폰 기록은 그대로예요</span></button>
     </div>
-    <button type="button" class="theme-opt" id="cl-restore" style="width:100%;margin-top:10px;"><span class="name">복구 코드로 되찾기</span><span class="desc">새 폰이거나 기록이 지워졌을 때</span></button>
+    <button type="button" class="theme-opt" id="cl-restore" style="width:100%;margin-top:10px;"><span class="name">복구 코드로 되찾기</span></button>
     <p class="sub" id="cl-msg" style="margin:10px 0 0;font-weight:700;"></p>
   </details>
 
@@ -315,24 +321,26 @@
        site-config.js locBackup 스위치가 켜져 있고 서버 백업이나 카카오 기록이 켜져 있을 때만 보인다. 위치정보라 다른 동의와 따로, 미리 체크하지 않는다 -->
   <div class="sec" id="locbk" hidden>
     <h3>지도 기록도 맡기기</h3>
-    <p class="sub">폰을 바꿔도 걸은 길과 지도에 남긴 핀까지 그대로 돌아와요.</p>
     <!-- 새 휴대폰에서 카카오로 되찾았는데 지도 기록이 잠겨 있을 때(cloud-backup.js locPending) -->
     <div id="lb-unlock" hidden>
-      <p class="sub" style="font-weight:700;color:var(--ink);">맡겨 둔 지도 기록이 잠겨 있어요. 정해 둔 비밀번호를 넣어 주세요.</p>
+      <p class="sub" style="font-weight:700;color:var(--ink);">비밀번호를 넣으면 지도 기록이 돌아와요.</p>
       <input type="password" id="lb-upw" class="lb-pw" autocomplete="current-password" placeholder="지도 기록 비밀번호" aria-label="지도 기록 비밀번호">
       <button type="button" class="theme-opt" id="lb-ugo" style="width:100%;margin-top:8px;"><span class="name">풀어서 되찾기</span></button>
       <button type="button" class="lb-link" id="lb-forget">비밀번호를 잊었어요</button>
     </div>
     <div id="lb-main">
+    <p class="sub">폰을 바꿔도 되찾게 걸은 길, 핀, 산책 중 남긴 자리, 가게 도장을 내 비밀번호로 잠가 맡겨요. 끄면 바로 지워요. <b>비밀번호를 잊으면 되찾을 수 없어요.</b></p>
+    <details class="more"><summary>자세히</summary>
     <ul class="cl-list">
       <li><b>맡기는 것</b>: 산책마다 걸은 길(위치 점 60개까지)과 산책 중 남긴 자리(응가·소변·친구 만난 곳), 들른 공원, 내가 꽂은 핀, 가게 방문 도장</li>
       <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 지도 기록까지 되찾기 위해서</li>
       <li><b>어떻게</b>: 이 휴대폰에서 내가 정한 비밀번호로 잠가서 보내요. 운영자도 읽을 수 없고, 다른 이용자에게도 보이지 않아요.</li>
       <li><b>어디에</b>: 카카오 기록과 같은 곳(Supabase 서울 지역 서버)</li>
       <li><b>얼마나</b>: 카카오 기록과 같아요. 끄면 바로 서버에서 빼요.</li>
-      <li>비밀번호를 잊으면 저희도 풀 수 없어서 지도 기록만 못 되찾아요(나머지 기록은 카카오로 그대로). 진행 중인 산책과 사진은 맡기지 않아요.</li>
+      <li>비밀번호를 잊으면 저희도 풀 수 없어서 지도 기록만 못 되찾아요(나머지 기록은 카카오로 그대로). 진행 중인 산책과 사진은 맡기지 않아요. 동의하지 않아도 앱은 그대로 쓸 수 있어요.</li>
     </ul>
-    <label class="cl-check"><input type="checkbox" id="lb-on"> 위 내용을 읽고 지도 기록(위치정보)도 맡기는 데 동의해요</label>
+    </details>
+    <label class="cl-check"><input type="checkbox" id="lb-on"> 지도 기록(위치정보)을 맡기는 데 동의해요</label>
     <div id="lb-set" hidden style="margin-top:8px;">
       <input type="password" id="lb-pw1" class="lb-pw" autocomplete="new-password" placeholder="비밀번호 정하기(6글자 이상)" aria-label="지도 기록 비밀번호 정하기">
       <input type="password" id="lb-pw2" class="lb-pw" autocomplete="new-password" placeholder="한 번 더" aria-label="지도 기록 비밀번호 한 번 더" style="margin-top:6px;">
@@ -352,14 +360,14 @@
     </div>
     <div id="mv-gp" class="mv-p" hidden>
       <div id="mv-ask">
-        <p class="sub">산책 기록과 강아지 정보를 잠가서 서버에 10분만 맡겨요. 한 번 쓰면 바로 지워져요. 사진과 지도 기록은 빼고 옮겨요. <a href="privacy.html#movecode">자세히</a></p>
+        <p class="sub">옮기려고 산책 기록과 강아지 정보를 잠가 서버에 10분만 맡겨요. 사진과 지도 기록은 빠져요. <a href="privacy.html#movecode">자세히</a></p>
         <label class="ac-check"><input type="checkbox" id="mv-ok"> 만 14세 이상이고, 맡기는 데 동의해요</label>
         <button type="button" class="mv-go" id="mv-make" disabled>옮기기 번호 만들기</button>
       </div>
       <div id="mv-done" hidden>
         <output class="mv-code" id="mv-code"></output>
         <p class="sub" id="mv-left"></p>
-        <p class="sub"><b>남에게 알려 주지 마세요.</b> 이 번호로 기록을 가져갈 수 있어요.</p>
+        <p class="sub"><b>남에게 알려 주지 마세요.</b></p>
         <div class="theme-opts"><button type="button" class="theme-opt" id="mv-copy"><span class="name">번호 복사</span></button><button type="button" class="theme-opt" id="mv-drop"><span class="name">번호 지우기</span></button></div>
       </div>
     </div>
@@ -370,7 +378,7 @@
     <p class="sub mv-msg" id="mv-msg" role="status"></p>
     </div>
     <!-- 카톡 창에서만: 크롬·사파리로 한 번에 옮기기(2026-11-15, 사진·걸은 길 제외) -->
-    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">이 휴대폰에서 한 번에 · 사진·걸은 길은 빼고</span></button>
+    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">사진과 걸은 길은 빠져요</span></button>
     <details class="mv-file" id="backup-filebox">
       <summary>사진까지 파일로 옮기기</summary>
       <input type="password" id="backup-pw" class="lb-pw" autocomplete="off" placeholder="파일 비밀번호(6글자 이상)" aria-label="파일 비밀번호">
@@ -387,8 +395,8 @@
   <div class="sec" id="walk-loc" data-drawer="walk-loc">
     <h3>산책할 때 위치</h3>
         <div class="theme-opts">
-      <button type="button" class="theme-opt" id="loc-on" aria-pressed="false"><span class="name">위치 쓰기</span><span class="desc">길도 기록해요</span></button>
-      <button type="button" class="theme-opt" id="loc-off" aria-pressed="false"><span class="name">시간만</span><span class="desc">위치를 쓰지 않아요</span></button>
+      <button type="button" class="theme-opt" id="loc-on" aria-pressed="false"><span class="name">위치 쓰기</span></button>
+      <button type="button" class="theme-opt" id="loc-off" aria-pressed="false"><span class="name">시간만</span></button>
     </div>
   </div>
     </div>
@@ -479,7 +487,7 @@
   function tick() {
     var s = Math.ceil((until - Date.now()) / 1000);
     if (s <= 0) { reset('10분이 지나서 번호가 사라졌어요.'); return; }
-    $('mv-left').textContent = '새 휴대폰의 [가져오기]에 넣어 주세요 · ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+    $('mv-left').textContent = '새 휴대폰에 넣어 주세요 · ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
   }
   $('mv-give').addEventListener('click', function () { pick(true); });
   $('mv-get').addEventListener('click', function () { pick(false); $('mv-in').focus(); });
@@ -600,7 +608,7 @@ window.openKeep = function (id) {
   var acOn = window.WalsonAccount && WalsonAccount.available();
   // 12/04 가르시아 "비회원은 서버 백업 못 한다" — 새로 켜기는 없음. 이미 켠 휴대폰만 관리 칸, 아니면 예전 코드로 되찾기만
   var had = !!((C.state() || {}).code);
-  if (!C.canStart()) { $('cl-start').hidden = true; $('cl-lead').textContent = had ? '예전에 켠 복구 코드 백업이에요. 이제 서버에 맡기기는 카카오로 기록 지키기 하나예요.' : '예전에 받은 복구 코드가 있으면 여기서 되찾아요.'; }
+  if (!C.canStart()) { $('cl-start').hidden = true; $('cl-lead').textContent = had ? '새로 켤 수는 없어요.' : ''; }
   if (acOn || !had) $('cl-sum').textContent = had ? '예전 방법 · 복구 코드 백업' : '예전 복구 코드로 되찾기';
   else if (had) { $('cloud').classList.add('flat'); $('cloud').open = true; }
   $('cloud').querySelector('summary').addEventListener('click', function (e) { if ($('cloud').classList.contains('flat')) e.preventDefault(); });
@@ -690,7 +698,7 @@ window.openKeep = function (id) {
     var s = A.state(), on = A.signedIn(); $('ac-other').hidden = true;
     $('ac-off').hidden = on; $('ac-on').hidden = !on;
     lockNote();
-    if (on) $('ac-who').textContent = '카카오로 로그인됨' + (s.name ? ' · ' + s.name : '') + ' · 회원 번호 ' + String(s.uid || '').replace(/-/g, '').slice(0, 8).toUpperCase().replace(/^(.{4})/, '$1-') + ' · 마지막 저장 ' + when(s.savedAt);
+    if (on) $('ac-who').textContent = (s.name || '카카오로 로그인됨') + ' · 마지막 저장 ' + when(s.savedAt);   // 회원 번호는 [알림]에 있음(message.html)
     $('ac-ph').hidden = !(on && phOk);
     if (phOk) { $('ac-phon').checked = A.photoOn(); $('ac-picon').checked = A.picOn(); }
     if (on) asides();
