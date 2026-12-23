@@ -327,7 +327,7 @@
     // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
     MM + ' .today-goal.is-done,' +
       M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
-    M + ' .sample-band a{color:var(--hl-ink) !important;}' +
+    M + ' .sample-band a{color:#fff !important;}' +   // 12/23 왈슨 모노에선 글씨색이 띠와 같아 [샘플 끄기]가 안 보였음
     // 끝내기 한 번 누름(두 번 눌러 끝내기) — 흰 버튼이 먹색 칸으로 뒤집힘
     MM + ' .ws-end.is-armed{background:var(--line) !important;color:var(--hl-ink) !important;}' +
     // 고른 것·지금 탭 — 먹색 면에 흰 글씨
@@ -513,6 +513,8 @@
   var css = ':where(a,button,[role="button"],summary,label){touch-action:manipulation;}' +
     // 한국어는 낱말 단위로 줄바꿈(12/12 — "파 / 일"처럼 낱말 가운데서 꺾이던 것), 넘치는 긴 낱말만 끊음
     'body{word-break:keep-all;overflow-wrap:break-word;}' +
+    // 끝줄에 한 낱말만 남는 줄바꿈을 줄임(12/23 글씨 점검) — 모르는 브라우저는 그냥 지나침
+    '@supports (text-wrap:pretty){body{text-wrap:pretty;}}h1,h2,h3{text-wrap:balance;}' +
     'button:not(:disabled):active,[role="button"]:active,a[href]:active,summary:active{filter:brightness(0.86);}' +
     '#walson-busy{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483646;pointer-events:none;opacity:0;' +
       'background:var(--hl,#f2b52f);box-shadow:0 0 0 1px rgba(0,0,0,0.08);transition:opacity .15s;}' +
