@@ -203,6 +203,7 @@
           inst.addEventListener('click', function (e) { e.preventDefault(); open(false); I.open(); });
         }
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
+        if (ch && window.WalsonCare) link('#', '문의하기').addEventListener('click', function (e) { e.preventDefault(); open(false); WalsonCare.contact(); });   // 12/23 care.js
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
         if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)
         // 12/23 가르시아 "산책탭 샘플 둘러보기 첫화면 다시보기는 빼줘" — 두 줄 뺌. 켜는 길은 주소 sample/ 하나.

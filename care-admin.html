@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공지 띠 · 화면 오류 — 왈슨 운영자</title>
+<!-- 운영자(2026-12-23). 여는 곳: 소식 보내기 화면. 운영자인지는 서버가 확인한다(hq walson/docs/supabase-care.sql) -->
+<link rel="stylesheet" href="message.css?v=3">
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
+</head>
+<body>
+<div class="mg">
+  <div class="mg-head"><a class="mg-back" href="message-admin.html" aria-label="돌아가기">←</a><h1>공지 띠 · 화면 오류</h1></div>
+  <p class="mg-empty" id="wait" role="status">불러오는 중…</p>
+  <div id="main" hidden>
+    <h3>공지 띠</h3>
+    <p class="mg-soft">가입하지 않은 사람까지 모두에게 화면 위에 보여요. 3분 안에 퍼져요.</p>
+    <div class="mg-box" id="now" hidden><p id="now-t" style="white-space:pre-line;overflow-wrap:anywhere"></p><p class="mg-soft" id="now-u"></p><button type="button" class="mg-btn" id="offb">공지 끄기</button></div>
+    <textarea class="mg-field" id="tx" maxlength="120" style="min-height:92px" aria-label="공지 내용" placeholder="지금 그림 그리기가 안 돼요. 고치고 있어요."></textarea>
+    <div class="mg-seg" id="hr" style="margin-top:8px"><button type="button" data-v="24">하루</button><button type="button" data-v="72">사흘</button><button type="button" data-v="">끌 때까지</button></div>
+    <button type="button" class="mg-btn" id="on">공지 켜기</button>
+    <p class="mg-soft mg-say" id="say" role="status"></p>
+    <h3>화면 오류</h3>
+    <p class="mg-soft">고친 것은 [고침]을 누르세요. 다시 나오면 또 올라와요.</p>
+    <div id="errs" style="margin-top:8px"></div>
+    <h3>오류 폰 알림</h3>
+    <p class="mg-soft" id="al-now"></p>
+    <input class="mg-field" id="al" type="url" autocomplete="off" aria-label="알림 주소" placeholder="https://ntfy.sh/내주제 또는 디스코드 웹훅">
+    <input class="mg-field" id="tk" type="password" autocomplete="off" aria-label="ntfy 토큰" placeholder="ntfy 토큰(있으면)">
+    <button type="button" class="mg-btn" id="als">저장하고 시험 알림 보내기</button>
+    <p class="mg-soft mg-say" id="al-say" role="status"></p>
+  </div>
+</div>
+<script src="site-config.js?v=21"></script>
+<script src="account.js?v=10"></script>
+<script src="message.js?v=2"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount, M = window.WalsonMsg, hours = '24', info = null;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function at(iso) { var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function draw() {
+    var n = info.notice, E = $('errs');
+    $('now').hidden = !n; if (n) { $('now-t').textContent = n.text; $('now-u').textContent = n.until ? at(n.until) + '까지 켜져 있어요' : '끌 때까지 켜져 있어요'; }
+    Array.prototype.forEach.call($('hr').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === hours)); });
+    $('on').disabled = !$('tx').value.trim(); $('on').textContent = n ? '이 공지로 바꾸기' : '공지 켜기';
+    $('al-now').textContent = info.alert ? '지금: ' + info.alert + '로 보내요. 새 오류만 하루 10번까지예요. 빈칸으로 저장하면 꺼져요.' : '지금: 꺼져 있어요. 새 오류가 나오면 폰으로 알려 줘요.';
+    E.textContent = '';
+    if (!info.errors.length) E.appendChild(el('p', 'mg-soft', '지금 남아 있는 오류가 없어요.'));
+    info.errors.forEach(function (e) {
+      var d = el('div', 'mg-log'), b = el('button', '', '고침'); b.type = 'button'; b.setAttribute('aria-label', '고침 — ' + e.msg);
+      d.appendChild(el('span', '', e.msg)); d.appendChild(el('span', 'mg-soft', e.page + ' · ' + e.src + ' · ' + e.n + '번 · ' + at(e.last) + ' · ' + e.ua));
+      b.addEventListener('click', function () { b.disabled = true; A.rpc('walson_care_err_done', { p_sig: e.sig }).then(load).catch(function (x) { $('say').textContent = x.message; b.disabled = false; }); });
+      d.appendChild(b); E.appendChild(d);
+    });
+  }
+  function load() { return A.rpc('walson_care_admin').then(function (r) { info = r; $('wait').hidden = true; $('main').hidden = false; draw(); }); }
+  function run(btn, say, name, body, done) {
+    btn.disabled = true; $(say).textContent = '하는 중…';
+    return A.rpc(name, body).then(function (r) { $(say).textContent = done(r); return load().catch(function () { /* 한 일은 끝남 */ }); }, function (e) { $(say).textContent = /bad url/.test(e.message) ? 'ntfy.sh 주소나 디스코드 웹훅 주소만 쓸 수 있어요.' : e.message; })
+      .then(function () { btn.disabled = false; draw(); });
+  }
+  $('hr').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { hours = b.dataset.v; draw(); } });
+  $('tx').addEventListener('input', draw);
+  $('on').addEventListener('click', function () {
+    var t = $('tx').value.trim(); if (!confirm('모두에게 이 공지를 켤까요?\n\n' + t)) return;
+    run($('on'), 'say', 'walson_care_notice_set', { p_text: t, p_hours: hours ? Number(hours) : null }, function () { $('tx').value = ''; return '켰어요.'; });
+  });
+  $('offb').addEventListener('click', function () { run($('offb'), 'say', 'walson_care_notice_set', { p_text: '', p_hours: null }, function () { return '껐어요.'; }); });
+  $('als').addEventListener('click', function () {
+    var u = $('al').value.trim(); if (!u && info.alert && !confirm('폰 알림을 끌까요?')) return;
+    run($('als'), 'al-say', 'walson_care_alert_set', { p_url: u, p_token: $('tk').value }, function (r) { $('al').value = ''; $('tk').value = ''; return !u ? '껐어요.' : r ? '저장했어요. 폰에 시험 알림이 오는지 봐 주세요.' : '저장했지만 보내지 못했어요. Supabase에서 pg_net 확장을 켜 주세요.'; });
+  });
+  if (!M.ready()) { $('wait').textContent = '운영자 카카오 계정으로 먼저 들어와 주세요.'; return; }
+  load().catch(function (e) { $('wait').textContent = e.status === 404 ? '서버 준비가 아직이에요(supabase-care.sql 실행 전).' : /not admin/.test(e.message) ? '운영자 계정만 쓸 수 있어요.' : e.message; });
+})();
+</script>
+</body>
+</html>
