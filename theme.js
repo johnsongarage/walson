@@ -327,7 +327,7 @@
     // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
     MM + ' .today-goal.is-done,' +
       M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
-    M + ' .sample-band a{color:var(--hl-ink) !important;}' +
+    M + ' .sample-band a{color:#fff !important;}' +   // 12/23 왈슨 모노에선 글씨색이 띠와 같아 [샘플 끄기]가 안 보였음
     // 끝내기 한 번 누름(두 번 눌러 끝내기) — 흰 버튼이 먹색 칸으로 뒤집힘
     MM + ' .ws-end.is-armed{background:var(--line) !important;color:var(--hl-ink) !important;}' +
     // 고른 것·지금 탭 — 먹색 면에 흰 글씨
@@ -513,6 +513,8 @@
   var css = ':where(a,button,[role="button"],summary,label){touch-action:manipulation;}' +
     // 한국어는 낱말 단위로 줄바꿈(12/12 — "파 / 일"처럼 낱말 가운데서 꺾이던 것), 넘치는 긴 낱말만 끊음
     'body{word-break:keep-all;overflow-wrap:break-word;}' +
+    // 끝줄에 한 낱말만 남는 줄바꿈을 줄임(12/23 글씨 점검) — 모르는 브라우저는 그냥 지나침
+    '@supports (text-wrap:pretty){body{text-wrap:pretty;}}h1,h2,h3{text-wrap:balance;}' +
     'button:not(:disabled):active,[role="button"]:active,a[href]:active,summary:active{filter:brightness(0.86);}' +
     '#walson-busy{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483646;pointer-events:none;opacity:0;' +
       'background:var(--hl,#f2b52f);box-shadow:0 0 0 1px rgba(0,0,0,0.08);transition:opacity .15s;}' +
@@ -552,23 +554,6 @@
   }
 })();
 
-// 글자 크기(12/12 가르시아 "모든 걸 노인으로 맞출 게 아니라 설정에서 조절할 수 있게 — 그러면 UI가 간섭받을 수밖에"):
-// 화면은 보통 크기로 짓고, 크게 보고 싶은 사람은 톱니 판 [글자 크기]에서 고름(quick-set.js) — 이 휴대폰 walson_font 's'|'m'|'l'.
-// 화면 통째로 CSS zoom(작게 0.9 · 크게 1.15). 지도·그림판 놀이처럼 누르는 자리를 캔버스·지도 좌표로 읽는 화면은 zoom이 어긋나게 해서 빼고(NOZOOM),
-// [산책] 탭은 하늘(그림판)은 그대로 두고 아래 서랍 내용만.
-(function () {
-  var Z = { s: 0.9, l: 1.15 }, v = 'm';
-  try { v = localStorage.getItem('walson_font') || 'm'; } catch (e) { v = 'm'; }
-  var NOZOOM = /\/(town|walk|azit|sky|first-star|cafe-rush|go|walk-end|night)\.html$/;
-  function apply(k) {
-    var de = document.documentElement, z = Z[k] || 1, page = location.pathname;
-    de.classList.remove('fz-s', 'fz-l'); if (Z[k]) de.classList.add('fz-' + k);
-    var st = document.getElementById('walson-fz') || document.createElement('style');
-    st.id = 'walson-fz';
-    st.textContent = z === 1 || NOZOOM.test(page) ? '' : /\/(index\.html)?$/.test(page) ? 'body.wsh-on .wrap.wsh-dr > :not(.wsh-grip){zoom:' + z + ';}body:not(.wsh-on){zoom:' + z + ';}' : 'body{zoom:' + z + ';}';
-    if (!st.parentNode) (document.head || de).appendChild(st);
-  }
-  apply(v);
-  window.WalsonFont = { get: function () { try { return localStorage.getItem('walson_font') || 'm'; } catch (e) { return 'm'; } },
-    set: function (k) { try { if (k === 'm') localStorage.removeItem('walson_font'); else localStorage.setItem('walson_font', k); } catch (e) { /* 이번만 */ } apply(k); } };
-})();
+// 글자 크기 고르기(12/12 [작게][보통][크게])는 12/23 가르시아 "사실상 의미 없는 옵션"으로 뺌 — 산책·동네·아지트·하늘처럼 자주 보는 화면엔 안 먹던 설정.
+// 골라 둔 사람도 보통 크기로 돌아오게 남은 값만 지운다
+try { localStorage.removeItem('walson_font'); } catch (e) { /* 무시 */ }

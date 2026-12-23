@@ -2011,7 +2011,7 @@ window.WalsonCafeShop = function (E) {
       '#she-s { background: var(--hl); color: var(--hl-ink); }',
       '.shopbtns[hidden] { display: none; }',
       '.shop-back { font-size: 14px; font-weight: 800; color: var(--ink-soft); text-decoration: none; padding: 6px 2px; min-width: 60px; }',
-      '.shop-t { flex: 1; text-align: center; font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.shop-t { flex: 1; text-align: center; font-size: clamp(16px, 4.8vw, 20px); font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
       '.shop-lv { min-width: 0; text-align: right; font-size: 14px; font-weight: 800; color: var(--ink-soft); }',
       '.shophud { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 18px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }',
       '.shophud .low { color: var(--hl); }',
