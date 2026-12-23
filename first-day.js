@@ -1,9 +1,9 @@
-// 첫 화면 낮 산책길(시안, 12/23 가르시아 "첫 화면 시안 만들기") — first-star.html?day=1 에서만 켜진다.
+// 첫 화면 낮 산책길(12/23 가르시아 "첫 화면 시안 만들기" → "일단 낮산책으로할게") — first-star.html 기본. 예전 밤하늘은 ?night=1.
 // 캄캄한 밤하늘에 별이 내려오며 이름을 묻는 장면이 추모처럼 읽혀서, 밝은 산책길이 숑숑 만들어지고 그 길 위에서 이름·견종을 묻는다(별은 첫 산책 끝에서 처음 뜸).
 // 길 그림·숑숑 차례는 first-flow-sian.html(12/15)과 같은 층(icons/walk-scene/v1). 밤에 열어도 늘 낮.
 (function () {
   'use strict';
-  if (!new URLSearchParams(location.search).has('day')) return;
+  if (new URLSearchParams(location.search).has('night')) return;   // ?night=1 — 예전 밤하늘(비교용)
   var css = [
     'html, body { background: #cfeaf6; }',
     '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
