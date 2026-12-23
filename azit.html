@@ -7870,7 +7870,8 @@
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
     save(); refreshModel();
-    if (cur && cur.me && freeSpot(it)) { save(); refreshModel(); }   // 다른 소품 뒤에 가려지는 자리면 빈자리로(12/01 밤)
+    if (state.pos[it.id]) { if (cur && cur.me && freeSpot(it)) { save(); refreshModel(); } }   // 다른 소품 뒤에 가려지는 자리면 빈자리로(12/01 밤)
+    else goodSpot(it, function (ok) { if (ok) { save(); refreshModel(); staticDirty = true; kick(); } });   // 처음 놓는 소품 — 문 앞을 비우고 빈자리로
     ui(); fillEdit(); staticDirty = true;
     // 12/01 저녁 가르시아 "추가하면 애니메이션 주지 마, 너무 느려져 · 테두리 잡고 정보창을 띄워 어디 있는지 알게 · 작은 건 테두리가 안 보인다" —
     // 반짝이는 고리 대신 가만히 있는 테두리 + 그 소품 바로 위에 "여기" 말풍선(아래로 꼭지 — 작은 소품도 어디인지 보인다). 손가락 안내도 띄우지 않는다
@@ -7925,6 +7926,59 @@
       var sc = k.all + d * 0.0025;
       if (sc < bs) { bs = sc; best = q; }
     }
+    if (!best) return false;
+    state.pos[it.id] = { i: Math.round(best.i * 10) / 10, j: Math.round(best.j * 10) / 10 };
+    return true;
+  }
+  // 새로 받은 소품의 알맞은 자리(12/23 가르시아 "사다리가 문 앞에 놓여지고 있어 — 기본적으로 알맞은 곳으로"): 한 번도 안 옮긴 바닥 소품·깔개만.
+  //   문 앞(드나드는 길)과 문 그림은 비우고, 다른 소품과 안 겹치게. 처음 자리가 벽에 붙은 가구(선반·수납장)는 그 벽을 따라서만 옮긴다.
+  //   그림이 아직 안 왔으면 폭을 몰라 못 고르니 받은 뒤에(예전엔 그래서 늘 처음 자리 그대로였다). done(옮겼나)
+  function goodSpot(it, done) {
+    if (!cur || !cur.me || !it || it.wall || it.corner || (it.decal && !it.move) || state.pos[it.id]) { done(false); return; }
+    var need = cur.items.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (o) { return o && !o.wall && !o.corner; }).concat([it]);
+    var once = false; function run() { if (once) return; once = true; done(!!cur && cur.me && !state.pos[it.id] && state.hidden.indexOf(it.id) < 0 && goodPick(it)); }
+    Promise.all(need.map(function (o) { return pic(o.spr) ? null : picLoad(o.spr); })).then(run, run); setTimeout(run, 4000);
+  }
+  function goodPick(it) {
+    var s = pic(it.spr), p0 = posOf(cur, it); if (!s || !p0 || p0.i == null) return false;
+    var FI = KIT ? KIT.FI : 101, FJ = KIT ? KIT.FJA : 95, w = s.width, h = s.height, area = w * h;
+    function rect(o, q, a, b) { var c = P(q.i, q.j); return o.decal ? { x: c.x - a / 2, y: c.y - b / 2, w: a, h: b, z: -1 } : { x: c.x - a / 2, y: c.y - b + 1, w: a, h: b, z: c.y }; }
+    function over(a, b) { var x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 0 && y > 0 ? x * y : 0; }
+    var others = [];
+    cur.items.forEach(function (id) {
+      if (id === it.id) return;
+      var o = AZ.byId(AZ.ITEMS, id); if (!o || o.wall || o.corner || !!o.decal !== !!it.decal) return;   // 깔개는 깔개끼리만(가구는 깔개 위에 놓여도 됨)
+      var q = posOf(cur, o), a = pic(o.spr); if (!q || q.i == null || !a) return;
+      others.push(rect(o, q, a.width, a.height));
+    });
+    var dr = KIT ? KIT.door : { side: 'L', u0: 57, u1: 76, h0: 0, h1: DOOR_U[1] }, db = null, path = null;
+    if (dr) {
+      var a1 = W(dr.side, dr.u0, dr.h1), a2 = W(dr.side, dr.u1, dr.h1), a3 = W(dr.side, dr.u0, 0), a4 = W(dr.side, dr.u1, 0), xs = [a1.x, a2.x, a3.x, a4.x], ys = [a1.y, a2.y, a3.y, a4.y];
+      db = { x: Math.min.apply(0, xs), y: Math.min.apply(0, ys) }; db.w = Math.max.apply(0, xs) - db.x; db.h = Math.max.apply(0, ys) - db.y;
+      path = dr.side === 'L' ? [0, 26, dr.u0 - 2, dr.u1 + 2] : [dr.u0 - 2, dr.u1 + 2, 0, 26];   // 문 앞 바닥 [i0, i1, j0, j1]
+    }
+    var fi = it.decal ? Math.max(w / 8, h / 4) : w / 8, ed = Math.min(24, Math.max(4, Math.ceil(w / 8)));   // 바닥에 닿는 반폭(칸)
+    function cost(q) {
+      var me = rect(it, q, w, h), c = 0;
+      others.forEach(function (o) { c += over(me, o) / Math.min(area, o.w * o.h) * (o.z > me.z ? 1.2 : 0.8); });
+      if (path) {
+        var x = Math.min(q.i + fi, path[1]) - Math.max(q.i - fi, path[0]), y = Math.min(q.j + fi, path[3]) - Math.max(q.j - fi, path[2]);
+        if (x > 0 && y > 0) c += 1.5 + x * y / (4 * fi * fi);
+        if (!it.decal) c += over(me, db) / area * 1.5;
+      }
+      return c;
+    }
+    var c0 = cost(p0); if (c0 < 0.08) return false;
+    var onL = !it.decal && p0.i <= 12, onR = !it.decal && !onL && p0.j <= 12, best = null, bs = c0;
+    function scan(ia, ib, ja, jb) {
+      for (var i = ia; i <= ib; i += 3) for (var j = ja; j <= jb; j += 3) {
+        var q = it.decal ? clampDecal({ i: i, j: j }, s) : clampFloor({ i: i, j: j }), sc = cost(q) + Math.hypot(q.i - p0.i, q.j - p0.j) * 0.0025;
+        if (sc < bs - 0.001) { bs = sc; best = q; }
+      }
+    }
+    var we = Math.ceil(w / 4) + 2;   // 벽을 따라선 그림 반폭이 벽 끝을 안 넘게
+    if (onL) scan(p0.i, p0.i, we, FJ - we); else if (onR) scan(we, FI - we, p0.j, p0.j);
+    if (!best || bs > 0.5) scan(ed, FI - ed, ed, FJ - ed);   // 벽 쪽이 다 찼으면 방 안 빈자리
     if (!best) return false;
     state.pos[it.id] = { i: Math.round(best.i * 10) / 10, j: Math.round(best.j * 10) / 10 };
     return true;
@@ -12149,7 +12203,7 @@
   // 방에 바로 놓은 프로젝터 — 방이 다 그려진 뒤 다른 소품에 가려지는 자리면 빈자리로 옮기고(freeSpot), 획득 연출이 닫히면 "여기" 테두리 + 안내 한 줄
   function projPlace() {
     var it = AZ.byId(AZ.ITEMS, 'projector'); if (!it) return;
-    setTimeout(function () { if (cur && cur.me && freeSpot(it)) { save(); refreshModel(); staticDirty = true; kick(); } }, 300);
+    setTimeout(function () { goodSpot(it, function (ok) { if (ok) { save(); refreshModel(); staticDirty = true; kick(); } }); }, 300);
     (function here() {
       if (enterReveal || enterBusy || document.querySelector('.wg-rv')) { setTimeout(here, 500); return; }   // 획득 연출(들어올 때 차례)이 다 끝난 뒤
       setTimeout(function () {
@@ -12943,8 +12997,12 @@
       var it = AZ.byId(AZ.ITEMS, id); prog = AZ.progress();
       if (state.seen && state.seen.indexOf(id) < 0) state.seen.push(id);
       state.hidden = state.hidden.filter(function (x) { return x !== id; }); dropNew(id);
-      save(); refreshModel(); if (freeSpot(it)) { save(); refreshModel(); }
-      ui(); staticDirty = true; flashSel = { id: id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
+      save();
+      goodSpot(it, function (ok) {   // 자리를 정한 뒤에 방에 나타남(놓였다 옮겨지는 것이 안 보이게)
+        if (ok) save();
+        if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 놓인 곳이 화면 밖일 수 있어 방 전체로
+        refreshModel(); ui(); staticDirty = true; flashSel = { id: id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
+      });
     },
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
     goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
