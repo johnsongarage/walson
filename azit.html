@@ -4443,7 +4443,16 @@
     // 12/11 가르시아 "아지트 최초에 들어오면 문 위에 명패가 걸리게 — 지금 위치가 살짝 어긋나 있어": 조각 방은 문 칸 가운데 바로 위(옮겨 둔 자리가 있으면 그대로)
     if (KIT && it.id === 'nameplate' && KIT.door) { var ds = pic(it.spr), dh = ds ? ds.height / 2 : 12; return kitWallFix({ wall: KIT.door.side, u: (KIT.door.u0 + KIT.door.u1) / 2, h: KIT.door.h1 + dh + 3 }, it); }
     if (it.wall) { var wl = wallLayout(o)[it.id]; if (wl) return wl; }
-    return it.wall ? wallDefault(it) : { i: it.i, j: it.j };
+    return it.wall ? wallDefault(it) : floorDefault(o, it);
+  }
+  // 바닥 소품 처음 자리(12/23 가르시아 "첫 산책 후 과일 바구니가 실제 아지트 영역 밖에 놓여 있어") — house_* 소품은 처음 자리가 넓은 모델하우스 기준(i 180쯤까지)이라
+  //   좁은 내 방(5칸 = 95)에선 바닥 밖 허공에 떴다. 밖이면 방 넓이만큼 줄여 안쪽으로 — 그림 폭만큼 끝에서 띄움. 옮겨 둔 자리·모델하우스·가게는 그대로
+  var HOME_FI = 180;
+  function floorDefault(o, it) {
+    if (!KIT || !o || o.show || HE || SHOP || (it.i <= KIT.FI - 3 && it.j <= KIT.FJA - 3)) return { i: it.i, j: it.j };
+    var s = pic(it.spr), m = Math.min(24, Math.max(4, s ? Math.ceil(s.width / 8) : 6));
+    var i = it.i > 104 ? it.i * KIT.FI / HOME_FI : it.i;   // 104까지는 예전 방(101칸) 자리 — 살짝만 안으로
+    return { i: Math.max(m, Math.min(KIT.FI - m, i)), j: Math.max(m, Math.min(KIT.FJA - m, it.j)) };
   }
   function wallDefault(it) { return KIT ? kitWallFix({ wall: it.wall, u: it.u, h: it.h }, it) : { wall: it.wall, u: it.u, h: it.h }; }
   // 12/14 가르시아 "첫 산책 하고 나면 에셋 이렇게 겹치는 거 처리해 줘" — 우리 개 사진 액자(u 26)가 첫날 벽시계(u 28) 자리에 그대로 겹쳤다.
@@ -12810,7 +12819,18 @@
       im.src = src;
     };
     $('giftbtn').addEventListener('click', giftOpenNow);
-    WalsonGift.onClose = function () { prog = AZ.progress(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); };
+    // 12/23 가르시아 "과일 바구니가 혼자 따로 놀고 있어" — 아지트에서 연 상자의 소품은 카드 말("꾸미기에 넣어 뒀어요")과 달리 방에 바로 그려졌다(다시 열 때만 stashNew를 거침) → 닫을 때 바로 넣어 둠
+    var giftStash = function () {
+      if (!state.seen) return;
+      var ids = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it) && AZ.hasItem(it, prog) && state.seen.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
+      if (!ids.length) return;
+      state.seen = state.seen.concat(ids);
+      var put = stashNew(ids, true), had = newList(); save();
+      if (!put.length) return;
+      setNew(had.concat(put.filter(function (id) { return had.indexOf(id) < 0; })));
+      toast('[✎ 꾸미기]에서 방에 놓아요');
+    };
+    WalsonGift.onClose = function () { prog = AZ.progress(); giftStash(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); };
   }
   giftBtn();
   // ?place=소품 — 선물 카드 [아지트에 놓기]에서 오면 꾸미기를 열고 그 소품을 놓을 곳을 고르게(빼 둔 상태면 넣으면서)
