@@ -91,6 +91,7 @@
   <div class="keyrow" id="findrow" hidden><input id="find" placeholder="문의 번호로 찾기(비우면 전체)" autocomplete="off"><button type="button" id="findgo">찾기</button></div>
   <!-- 12/23 문의 온 사람에게 그림 신청 한 번 더(서버 12-23d부터) -->
   <div class="keyrow" id="morerow" style="align-items:center" hidden><span id="moretx" style="flex:1"></span><button type="button" id="morebtn">한 번 더 열어 주기</button></div>
+  <div class="keyrow" id="more3row" style="align-items:center" hidden><span id="more3tx" style="flex:1"></span><button type="button" id="more3btn">한 번 더 열어 주기</button></div>
   <div class="arts" id="arts"></div>
   <p><button type="button" id="artmore" hidden>더 보기</button></p>
 </div>
@@ -98,7 +99,7 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=47"></script>
 <script src="site-config.js?v=21"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=38"></script>
+<script src="dog-art.js?v=39"></script>
 <script src="role-card.js?v=7"></script>
 <script>
 (function () {
@@ -290,7 +291,7 @@
   $('mode-api').addEventListener('click', function () { modeSet(true, false); });
   function swLoad() { call({ q: 'switch' }).then(function (j) { if (j && j.ok) { swNow = j.sw; $('sw').hidden = false; swPaint(); } }, function () { /* 다음에 */ }); }
   // ── 그린 그림 ──
-  var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진' }, artLast = 0;
+  var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진', '3x3': '걷는 모습' }, artLast = 0;
   var moreDev = '';
   function morePaint(dev, a, tail) {   // 번호로 찾았을 때만 — 신청 쓴 횟수와 [한 번 더 열어 주기]
     moreDev = a ? dev : ''; $('morerow').hidden = !a; if (!a) return;
@@ -301,10 +302,21 @@
     b.disabled = true;
     call({ q: 'more', dev: dev }).then(function (j) { if (j.ok) morePaint(dev, j, ' · 한 번 더 열었어요'); else { b.disabled = false; alert('못 열었어요(' + (j.why || '?') + ')'); } }, function () { b.disabled = false; alert('연결이 안 돼요.'); });
   });
+  // 12/23 가르시아 "3x3도 한 번 더 열어 주기" — 횟수가 카카오 계정에 적혀 있어 몇 번 남았는지는 모름. 보낸 장수와 열어 준 횟수만(서버 12-23e부터)
+  var more3 = null;
+  function more3Paint(dev, m) {
+    more3 = m ? { dev: dev, n: m.more } : null; $('more3row').hidden = !m; if (!m) return;
+    $('more3tx').textContent = '3×3 동작 판 ' + m.sent + '장 보냄' + (m.more ? ' · ' + m.more + '번 더 열어 줌' : ''); $('more3btn').disabled = false;
+  }
+  $('more3btn').addEventListener('click', function () {
+    var o = more3, b = $('more3btn'); if (!o || !confirm('문의 번호 ' + o.dev + ' — 3×3 동작 판을 한 번 더 열어 줄까요?' + (o.n ? ' 이미 ' + o.n + '번 더 열어 줬어요.' : ''))) return;
+    b.disabled = true;
+    call({ q: 'more', kind: 'motion', dev: o.dev }).then(function (j) { if (j.ok && j.motion) more3Paint(o.dev, j.motion); else { b.disabled = false; alert('못 열었어요(' + (j.why || '?') + ')'); } }, function () { b.disabled = false; alert('연결이 안 돼요.'); });
+  });
   function arts(more) {
     var who = ($('find').value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     call({ q: 'arts', before: more ? artLast : 0, dev: who }).then(function (j) {
-      if (!more) morePaint(who, j && j.ok && j.ask);
+      if (!more) { morePaint(who, j && j.ok && j.ask); more3Paint(who, j && j.ok && j.motion); }
       if (!j || !j.ok) return;   // 서버가 옛 판이면 칸을 숨긴 채로
       $('arthead').hidden = false; $('artsub').hidden = false; $('findrow').hidden = false;
       $('artsub').textContent = '모두 ' + j.total + '장 · ' + j.until + '까지 보관(원본 사진은 끄지 않은 사람 것). 그날이 지나면 [모두 지우기].';

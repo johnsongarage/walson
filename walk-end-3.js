@@ -389,8 +389,7 @@
         shadows.forEach(function (sh) {
           var q = sh.q.map(function (z) { return camPt(img2scr(z[0], z[1])); }), a = k * (sh.next ? .32 : .45);
           ctx.strokeStyle = 'rgba(200,210,245,' + a * .55 + ')'; ctx.lineWidth = 1;
-          sh.e.forEach(function (e) { if (!q[e[0]] || !q[e[1]]) return; ctx.setLineDash(sh.next || Math.max(e[0], e[1]) >= sh.lit ? [3, 4] : []); ctx.beginPath(); ctx.moveTo(q[e[0]][0], q[e[0]][1]); ctx.lineTo(q[e[1]][0], q[e[1]][1]); ctx.stroke(); });
-          ctx.setLineDash([]);
+          sh.e.forEach(function (e) { if (!q[e[0]] || !q[e[1]] || Math.max(e[0], e[1]) >= sh.lit) return; ctx.beginPath(); ctx.moveTo(q[e[0]][0], q[e[0]][1]); ctx.lineTo(q[e[1]][0], q[e[1]][1]); ctx.stroke(); });
           q.forEach(function (z, i) {
             if (i < sh.lit) { ctx.fillStyle = 'rgba(235,240,255,' + a * 1.3 + ')'; ctx.beginPath(); ctx.arc(z[0], z[1], 1.6, 0, 7); ctx.fill(); }
             else { ctx.strokeStyle = 'rgba(200,210,245,' + a * .7 + ')'; ctx.beginPath(); ctx.arc(z[0], z[1], 1.6, 0, 7); ctx.stroke(); }
@@ -402,11 +401,9 @@
         var c0 = camPt(img2scr(BOX.x + BOX.w / 2, BOX.y - 40));
         ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,236,180,' + k * .85 * (LR ? 1 - labelK : 1) + ')'; ctx.fillText(Number(ym.slice(5, 7)) + '월', c0[0], c0[1]);   // 오늘 별 이름('12월의 N번째 별')이 뜨면 달 이름은 겹치니 걷음
       }
-      // 아직 안 뜬 자리 — 12/22 가르시아 "처음 온 사람들은 별자리가 휑하니 비어 보여": 넓은 하늘에선 앞으로 이어질 우리 개 모양을 점선과 빈 고리로 미리 보여 줌
+      // 아직 안 뜬 자리 — 12/22 가르시아 "처음 온 사람들은 별자리가 휑하니 비어 보여": 넓은 하늘에선 앞으로 켜질 자리를 빈 고리로. 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 고리 사이 점선은 뺌
       if (k > 0 && lit < P.length) {
-        ctx.lineWidth = 1.1; ctx.setLineDash([2, 5]); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(200,212,255,' + (.42 * k) + ')';
-        E.forEach(function (e, ei) { if (Math.max(e[0], e[1]) < lit) return; S.strokePoly(ctx, PL[ei].map(function (q) { var z = scr(q); return { x: z[0], y: z[1] }; }), 1); });
-        ctx.setLineDash([]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(214,224,255,' + (.62 * k) + ')'; ctx.fillStyle = 'rgba(16,22,56,' + k + ')';
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(214,224,255,' + (.62 * k) + ')'; ctx.fillStyle = 'rgba(16,22,56,' + k + ')';
         for (var gi = lit; gi < P.length; gi++) { var gq = scr(P[gi]); ctx.beginPath(); ctx.arc(gq[0], gq[1], 2.4, 0, 7); ctx.fill(); ctx.stroke(); }
       }
       for (var i = lit; i < P.length; i++) if (P[i].outline) { var u = scr(P[i]); ctx.fillStyle = 'rgba(200,210,245,' + (.22 * nightK) + ')'; ctx.beginPath(); ctx.arc(u[0], u[1], 1.3, 0, 7); ctx.fill(); }

@@ -72,7 +72,9 @@ window.WALSON_CONFIG = {
   // 산책 사진도 카카오 기록에 맡기기(2026-12-12 가르시아 "그러자" — account.js 사진 맡기기, 서버 SQL은 hq walson/docs/supabase-photo-backup.sql).
   // 긴 변 800px WebP로 줄여 비공개 저장소에 — 잠그지 않아 운영자가 볼 수 있다. 가입한 사람이 프로필에서 따로 켜야 보낸다(미리 켜지 않음).
   // false = 칸이 안 보이고 사진은 안 보냄 · 'admin' = 운영자·초대 기기만 · true = 가입한 모두.
-  photoBackup: 'admin',
+  // 12/24 가르시아 "같이 켜줘" — 가입을 모두에게 여는 날 사진·우리 개 그림도 같이. 이 칸은 가입(account)이 열린 기기에서만 듣는다 —
+  //   그래서 미리 true로 두어도 account가 'admin'인 동안은 운영자·초대 기기만 그대로다. account를 true로 바꾸며 이 파일 번호(?v=)를 올리면 같이 켜진다.
+  photoBackup: true,
   // 카카오에 닉네임만 묻는 로그인(2026-12-12 — account.js kakaoKey): 카카오 REST API 키(공개 값). 비어 있으면 예전 길(Supabase가 이메일·프로필 사진까지 물음).
   // 넣기 전 준비: 카카오 앱 OpenID Connect 켬 · Redirect URI에 …/walson/profile.html · 클라이언트 시크릿 '사용 안 함' ·
   //   Supabase Kakao 공급자 Client IDs에 같은 키 · 'Allow users without an email' 켬(hq 남은 일).
