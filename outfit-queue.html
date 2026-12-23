@@ -20,7 +20,8 @@
   h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
   .sub { color: var(--ink-soft, #666); font-size: 14px; margin: 0 0 14px; }
   .keyrow { display: flex; gap: 8px; margin-bottom: 14px; }
-  .keyrow input { flex: 1; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid var(--ink, #222); background: var(--panel, #fff); color: var(--ink, #222); }
+  .keyrow[hidden] { display: none; }
+  .keyrow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid var(--ink, #222); background: var(--panel, #fff); color: var(--ink, #222); }
   button, .btn { font: inherit; font-size: 14px; font-weight: 800; color: var(--ink, #222); background: var(--panel, #fff); border: 2px solid var(--ink, #222);
     padding: 6px 10px; cursor: pointer; text-decoration: none; display: inline-block; }
   button.go { background: var(--accent, #ff5fa2); color: #fff; border-color: var(--accent, #ff5fa2); }
@@ -88,6 +89,8 @@
   <div class="arthead" id="arthead" hidden><h2 id="artsh">최근 그린 그림</h2><button type="button" id="purge">모두 지우기</button></div>
   <p class="sub" id="artsub" hidden></p>
   <div class="keyrow" id="findrow" hidden><input id="find" placeholder="문의 번호로 찾기(비우면 전체)" autocomplete="off"><button type="button" id="findgo">찾기</button></div>
+  <!-- 12/23 문의 온 사람에게 그림 신청 한 번 더(서버 12-23d부터) -->
+  <div class="keyrow" id="morerow" style="align-items:center" hidden><span id="moretx" style="flex:1"></span><button type="button" id="morebtn">한 번 더 열어 주기</button></div>
   <div class="arts" id="arts"></div>
   <p><button type="button" id="artmore" hidden>더 보기</button></p>
 </div>
@@ -288,15 +291,27 @@
   function swLoad() { call({ q: 'switch' }).then(function (j) { if (j && j.ok) { swNow = j.sw; $('sw').hidden = false; swPaint(); } }, function () { /* 다음에 */ }); }
   // ── 그린 그림 ──
   var NAMES = { photo: '원본 사진', char: '캐릭터', outfit: '옷', hand: '옷(손으로)', scene: '역할 사진' }, artLast = 0;
+  var moreDev = '';
+  function morePaint(dev, a, tail) {   // 번호로 찾았을 때만 — 신청 쓴 횟수와 [한 번 더 열어 주기]
+    moreDev = a ? dev : ''; $('morerow').hidden = !a; if (!a) return;
+    $('moretx').textContent = '그림 신청 ' + a.max + '번 중 ' + a.used + '번 씀' + (tail || ''); $('morebtn').disabled = !a.used;
+  }
+  $('morebtn').addEventListener('click', function () {
+    var dev = moreDev, b = $('morebtn'); if (!dev || !confirm('문의 번호 ' + dev + ' — 그림 신청을 한 번 더 열어 줄까요?')) return;
+    b.disabled = true;
+    call({ q: 'more', dev: dev }).then(function (j) { if (j.ok) morePaint(dev, j, ' · 한 번 더 열었어요'); else { b.disabled = false; alert('못 열었어요(' + (j.why || '?') + ')'); } }, function () { b.disabled = false; alert('연결이 안 돼요.'); });
+  });
   function arts(more) {
-    call({ q: 'arts', before: more ? artLast : 0, dev: ($('find').value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '') }).then(function (j) {
+    var who = ($('find').value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    call({ q: 'arts', before: more ? artLast : 0, dev: who }).then(function (j) {
+      if (!more) morePaint(who, j && j.ok && j.ask);
       if (!j || !j.ok) return;   // 서버가 옛 판이면 칸을 숨긴 채로
       $('arthead').hidden = false; $('artsub').hidden = false; $('findrow').hidden = false;
       $('artsub').textContent = '모두 ' + j.total + '장 · ' + j.until + '까지 보관(원본 사진은 끄지 않은 사람 것). 그날이 지나면 [모두 지우기].';
       var A = $('arts'); if (!more) A.innerHTML = '';
       j.rows.forEach(function (r) {
         var c = el('div', 'art'), im = el('img'); im.src = r.url; im.alt = ''; im.loading = 'lazy'; c.appendChild(im);
-        c.appendChild(el('div', '', r.layout === 'hand' && r.suit === 'char' ? '캐릭터(손으로)' : r.layout === 'hand' && r.suit === 'motion' ? '걷는 모습(손으로)' : (NAMES[r.layout] || r.layout) + (r.suit ? ' · ' + (r.suit === 'ask' ? '신청' : LABEL[r.suit] || r.suit) : '')));
+        c.appendChild(el('div', '', r.layout === 'hand' && r.suit === 'char' ? '캐릭터(손으로)' : r.layout === 'hand' && r.suit === 'motion' ? '걷는 모습(손으로)' : (NAMES[r.layout] || r.layout) + (r.suit ? ' · ' + (r.suit === 'ask' ? '신청' : /^ask:/.test(r.suit) ? '신청 · 돌려보냄(' + WalsonDogArt.backWhy(r.suit.slice(4)) + ')' : LABEL[r.suit] || r.suit) : '')));
         c.appendChild(el('div', 'w', when(r.at) + ' · ' + r.dev));
         A.appendChild(c); artLast = r.id;
       });

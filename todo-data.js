@@ -9,7 +9,7 @@ window.WALSON_TODO = {
       "title": "그림 서버 켜기 — SQL 둘 · 함수 최신판 · [룰대로] · 자동 그리기",
       "state": "doing",
       "who": "가르시아",
-      "desc": "① Supabase SQL supabase-redo-why.sql · supabase-photo-pics.sql 실행\n② dog-sheet 함수를 최신판(2026-12-22d)으로 올리기\n③ 운영자 화면에서 [룰대로]\n④ \"신청 — 하루가 지나면 자동으로 그리기\"도 따로 켜기([룰대로]로는 안 켜짐)\n⑤ 폰으로 사진 → 그림 → 다시 그리기 → 신청 → 받기 한 바퀴\n⑥ 12/23 새로: SQL supabase-art-limits.sql 실행 · dog-sheet 2026-12-23c로 올리기\n⑦ 구글 AI Studio 월 사용 한도 30달러로 · 충전 잔액 확인",
+      "desc": "① Supabase SQL supabase-redo-why.sql · supabase-photo-pics.sql 실행\n② dog-sheet 함수를 최신판(2026-12-22d)으로 올리기\n③ 운영자 화면에서 [룰대로]\n④ \"신청 — 하루가 지나면 자동으로 그리기\"도 따로 켜기([룰대로]로는 안 켜짐)\n⑤ 폰으로 사진 → 그림 → 다시 그리기 → 신청 → 받기 한 바퀴\n⑥ 12/23 새로: SQL supabase-art-limits.sql 실행 · dog-sheet 2026-12-23d로 올리기\n⑦ 구글 AI Studio 월 사용 한도 30달러로 · 충전 잔액 확인",
       "log": [
         { "d": "2026-12-22", "by": "Claude", "t": "서버 확인 — 아직 2026-12-15i 판이고 자동 그리기가 꺼져 있음. 12/22 그림 룰이 아직 안 돎", "s": "todo" },
         { "d": "2026-12-22", "by": "Claude", "t": "서버 확인 — dog-sheet 2026-12-22f · [룰대로] · 자동 그리기 켜짐. 사진 → 바로 그리기 됨(가르시아). 남음: 다시 그리기 → 신청 → 받기 한 바퀴", "s": "doing" },
