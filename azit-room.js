@@ -640,7 +640,7 @@
     need = eff(need);
     var how;
     if (need.days) how = '산책한 날이 ' + need.days + '일이 되면 생겨요(걸은 날 이정표)';
-    else if (need.films) how = '한 달에 8일 걸어 별자리를 완성하면 생겨요 — 그 달 산책을 영화로 틀어 줘요';
+    else if (need.films) how = '한 달에 8일 걸어 별자리를 완성하면 생겨요 — 그 달 산책을 필름으로 틀어 줘요';
     else if (need.early) how = need.walks ? '2026년에 온 강아지가 산책 ' + need.walks + '번 하면 생겨요' : '2026년에 온 강아지만 받았어요';
     else if (need.level) { var rn = rankName(need.level), c = rn.charCodeAt(rn.length - 1); how = rn + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '이' : '가') + ' 되면 생겨요'; }
     else if (need.walks) how = '산책 ' + need.walks + '번 하면 생겨요';

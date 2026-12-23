@@ -8,8 +8,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<title>산책 영화 · 왈슨</title>
-<!-- 산책 영화(월정산) — 12/21 가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "프로젝터 선물 만들기".
+<title>산책 필름 · 왈슨</title>
+<!-- 산책 필름(월정산, 12/24 가르시아가 이름을 "산책 영화"에서 바꿈 — 주석의 "영화"도 이것) — 12/21 가르시아 "한 달 정산은 영화 틀어 주는 게 맞다" → "프로젝터 선물 만들기".
      별자리를 완성한 달(걸은 날 8일)에 별빛 프로젝터(아지트 소품)가 오고, 이 화면에서 그 달 영화를 틂.
      film.html?ym=2026-12 — 그 달 영화 · &first=1 — 완성한 날 바로 트는 첫 상영("지금까지의 ○월")
      장면 고르기·문장은 walk-film.js(시안 walk-film-sian.html과 같은 길). 사진은 이 휴대폰 IndexedDB에서만 꺼내 그리고 어디로도 안 보냄.
@@ -60,8 +60,8 @@
 <body>
 <div class="top"><a class="x" href="azit.html" aria-label="닫기">✕</a></div>
 <div class="view" id="view" role="group" aria-label="보는 자리"><button type="button" data-v="room">방에서 보기</button><button type="button" data-v="big">크게 보기</button></div>
-<div class="wrap"><canvas id="cv" width="720" height="1280" aria-label="이 달 산책 영화"></canvas></div>
-<div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 저장·공유</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
+<div class="wrap"><canvas id="cv" width="720" height="1280" aria-label="이 달 산책 필름"></canvas></div>
+<div class="end" id="end"><button class="sub" id="again">다시 보기</button><button class="main" id="clip" hidden>짤로 보내기</button><a class="sub" id="home" href="azit.html">아지트로</a></div>
 <div class="rec" id="rec" hidden><div class="rc"><b>영상 만드는 중</b><p>화면을 켜 둔 채 기다려 주세요<br>다른 앱으로 가면 멈춰요</p><div class="bar"><i id="recbar"></i></div><small id="recleft"></small><button type="button" id="recstop">그만두기</button></div></div>
 <div class="clipsheet" id="clipsheet" hidden><video id="clipv" controls playsinline muted loop></video><p id="clipmsg"></p>
   <div class="row"><button class="main" id="clipshare" hidden>보내기</button><a id="clipsave" hidden>영상 저장</a><button class="main" id="clipagain" hidden>다시 만들기</button><button id="clipx">닫기</button></div>
@@ -75,7 +75,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="showrooms-data.js?v=15"></script>
-<script src="azit-room.js?v=128"></script>
+<script src="azit-room.js?v=129"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -86,10 +86,13 @@
 <script src="walk-film.js?v=2"></script>
 <script>
 (function () {
-  var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;   // W·H는 그리는 자리(720×1280) — 짤을 만들 땐 그림판만 작아지고(K) 자리는 그대로
+  var K = 1;
+  function tf(a, b, c, d, e, f) { g.setTransform(a * K, b * K, c * K, d * K, e * K, f * K); }
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var Q = new URLSearchParams(location.search), FIRST = Q.get('first') === '1';   // 예고편이면 아래에서 FIRST도 켬(바로 틂)
   var St = window.WalsonStars, F = window.WalsonFilm;
+  var ADDR = ((St && St.appUrl && St.appUrl()) || 'https://walson.co.kr').replace(/^https?:\/\//, '').replace(/\/$/, '');
   function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
@@ -106,8 +109,8 @@
   var DOG = PLAN ? PLAN.dog : 'pom', NAME = (St && St.dogName && St.dogName()) || '우리 개';
   if (!PLAN || !(PLAN.complete || TRAILER) || !PLAN.scenes.length) {   // 완성 안 된 달 — 영화 대신 안내
     document.getElementById('none').classList.add('on'); cv.style.visibility = 'hidden'; document.getElementById('view').hidden = true; document.querySelector('.x').href = 'azit.html';
-    document.getElementById('noneMsg').textContent = !PLAN || !PLAN.stats.n ? '아직 별 산책이 없어요' : MON + ' 별자리를 완성하면 영화가 생겨요';
-    document.getElementById('noneSub').textContent = PLAN && PLAN.stats.n ? '걸은 날 ' + PLAN.stats.days + '일 · ' + PLAN.need + '일 더 걸으면 돼요' : '걸은 날 8일이면 그 달 산책이 영화가 돼요';
+    document.getElementById('noneMsg').textContent = !PLAN || !PLAN.stats.n ? '아직 별 산책이 없어요' : MON + ' 별자리를 완성하면 필름이 생겨요';
+    document.getElementById('noneSub').textContent = PLAN && PLAN.stats.n ? '걸은 날 ' + PLAN.stats.days + '일 · ' + PLAN.need + '일 더 걸으면 돼요' : '걸은 날 8일이면 그 달 산책이 필름이 돼요';
     return;
   }
 
@@ -250,6 +253,14 @@
 
   // ── 화면 칸 ──
   var RES = 2, scr = document.createElement('canvas'); scr.width = SCR.w * RES; scr.height = SCR.h * RES; var sg = scr.getContext('2d');
+  // 12/24 짤 만들 때만 그림판을 작게(그리면서 녹화해 휴대폰이 버거움) — 큰 그림판 720×1280 → 540×960, 벽 화면은 그 반
+  function clipSize(small) { K = small ? 0.75 : 1; RES = small ? 1 : 2; cv.width = W * K; cv.height = H * K; scr.width = SCR.w * RES; scr.height = SCR.h * RES; }
+  // 화면 둘레 번짐 — 장면마다 흐리게(filter) 하지 않고 한 번 만들어 얹음(아이폰은 캔버스 filter가 없어 번지지 않던 것도 그림자로 번짐)
+  var GLOW = (function () {
+    var c = document.createElement('canvas'), z = c.getContext('2d'); c.width = 360; c.height = 253;   // 화면 640×427 + 둘레 40씩의 반
+    z.shadowColor = 'rgb(255,230,170)'; z.shadowBlur = 16; z.shadowOffsetX = 1000; z.fillStyle = '#fff'; z.fillRect(15 - 1000, 15, 330, 223); return c;
+  })();
+  function glowScr(x, y, w, h) { var p = w / SCR.w * 40; g.drawImage(GLOW, x - p, y - p, w + p * 2, h + p * 2); }
   function kenBurns(f, i, u) {
     var im = f.im, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cw = scr.width, ch = scr.height;
     if (f.bk) {   // 올린 사진
@@ -298,7 +309,7 @@
 
   function drawBig(tAt) {
     var t = tAt != null ? tAt : S.state === 'idle' ? -1 : (performance.now() - S.t0) / 1000;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    tf(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     var dk = t < 0 ? 0 : ease(t / T.dark);
     // 방 — 처음엔 어스름한 남색, 불이 꺼지면 더 깊게
     var bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, dk ? '#070a1e' : '#1a2048'); bgr.addColorStop(1, dk ? '#0d0f24' : '#2b2a4a');
@@ -324,7 +335,7 @@
     g.fillStyle = 'rgba(255,255,255,' + (0.05 * (1 - scrA)) + ')'; g.fillRect(SCR.x, SCR.y, SCR.w, SCR.h);   // 꺼진 막
     if (scrA > 0) {
       paintScreen(t);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; g.fillStyle = 'rgba(255,230,170,1)'; g.filter = 'blur(16px)'; g.fillRect(SCR.x - 10, SCR.y - 10, SCR.w + 20, SCR.h + 20); g.filter = 'none'; g.restore();
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; glowScr(SCR.x, SCR.y, SCR.w, SCR.h); g.restore();
       g.globalAlpha = 0.95 * scrA; g.drawImage(scr, SCR.x, SCR.y, SCR.w, SCR.h); g.globalAlpha = 1;
     }
     // 프로젝터 + 옆에 앉은 우리 개
@@ -358,7 +369,7 @@
   }
   function hint() {
     g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif';
-    g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, SCR.y + SCR.h + 90);
+    g.fillText(TRAILER ? '첫 산책 필름 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 필름', W / 2, SCR.y + SCR.h + 90);
     g.fillStyle = 'rgba(255,246,224,.75)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, SCR.y + SCR.h + 136);
   }
   function starPt(p) { var sz = SCR.h * 0.95; return { x: W / 2 + p.x * sz, y: SCR.y + SCR.h * 0.55 + p.y * sz }; }
@@ -383,18 +394,22 @@
     var lt = n * 0.22 + Math.max(0, N - n) * 0.09 + 0.6;
     g.lineCap = 'round';
     sh.E.forEach(function (ed, j) {
+      if (ed[0] >= LIT || ed[1] >= LIT) return;   // 12/23 '별자리는 완성 전에 모양을 미리 보여 주지 않는다' — 예고편은 이어진 데까지만
       var gr = ease((e - lt - j * 0.05) / 0.4); if (gr <= 0) return; var a = at[ed[0]], b = at[ed[1]];
-      g.strokeStyle = ed[0] < LIT && ed[1] < LIT ? 'rgba(255,231,168,0.75)' : 'rgba(200,207,240,0.3)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
+      g.strokeStyle = 'rgba(255,231,168,0.75)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + (b.x - a.x) * gr, a.y + (b.y - a.y) * gr); g.stroke();
     });
     g.restore();
     var ta = ease((e - lt - 1.0) / 0.8);
     if (ta > 0) {
       var stt = PLAN.stats, mins = Math.round(stt.min), y0 = o.ty;
-      g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12;
+      g.globalAlpha = ta; g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.shadowColor = 'rgba(242,193,78,.8)'; g.shadowBlur = 12 * K;
       g.font = '700 40px Pretendard, sans-serif'; g.fillText(MON + ' ' + (St.starName ? St.starName() : NAME + '자리') + (TRAILER ? ' · 예고편' : ''), W / 2, y0);
       g.shadowBlur = 0; g.fillStyle = '#fff6e0'; g.font = '500 26px Pretendard, sans-serif';
-      if (TRAILER) {
-        g.fillText('걸은 날 ' + stt.days + '일 · ' + PLAN.need + '일 더 걸으면 ' + MON + ' 영화 개봉!', W / 2, y0 + 50);
+      if (TRAILER && CLIP) {   // 받은 사람이 보는 짤 — 선물 이야기 대신 이만큼 걸었다
+        g.fillText('걸은 날 ' + stt.days + '일 · 함께 걸은 ' + (mins >= 60 ? Math.floor(mins / 60) + '시간 ' : '') + mins % 60 + '분', W / 2, y0 + 50);
+        g.fillText('별자리 완성까지 ' + PLAN.need + '일', W / 2, y0 + 88);
+      } else if (TRAILER) {
+        g.fillText('걸은 날 ' + stt.days + '일 · ' + PLAN.need + '일 더 걸으면 ' + MON + ' 필름 개봉!', W / 2, y0 + 50);
         g.fillStyle = 'rgba(255,246,224,.75)'; g.fillText('그때 별빛 프로젝터가 아지트에 와요', W / 2, y0 + 88);
       } else {
       g.fillText('산책 ' + stt.n + '번 · 걸은 날 ' + stt.days + '일' + (stt.km >= 0.1 ? ' · ' + stt.km.toFixed(1) + 'km' : ''), W / 2, y0 + 50);
@@ -406,7 +421,8 @@
     if (ba > 0 && o.bub) bubble(o.bub.x, o.bub.y, TRAILER ? '빨리 다 보고 싶다!' : '또 보고 싶다!', ba);
     if (CLIP) {   // 짤 — 끝에 WALSON 두 줄, 조금 뒤 녹화 끝
       var bra = ease((e - lt - 2.4) / 0.6);
-      if (bra > 0) { var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' }; g.globalAlpha = bra; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(B.name, W / 2, H - 150); g.fillStyle = '#b8bde6'; g.font = '500 24px Pretendard, sans-serif'; g.fillText(B.tagline, W / 2, H - 110); g.globalAlpha = 1; }
+      if (bra > 0) { var by = VIEW === 'room' ? H - 170 : 82, B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' }; g.globalAlpha = bra; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.font = '800 46px Pretendard, sans-serif'; g.fillText(B.name, W / 2, by); g.fillStyle = '#b8bde6'; g.font = '500 24px Pretendard, sans-serif'; g.fillText(B.tagline, W / 2, by + 38); g.fillStyle = '#f2c14e'; g.font = '800 38px Pretendard, sans-serif'; g.fillText(ADDR, W / 2, by + 92);   // 주소 — 영상만 퍼져도 찾아오게. 크게 보기는 아래에 프로젝터가 있어 위 빈 하늘에
+        g.globalAlpha = 1; }
       if (e > lt + 4.2 && CLIP.stop) { var st0 = CLIP.stop; CLIP.stop = null; st0(); }
       return;
     }
@@ -465,9 +481,9 @@
   function toCv(m, p) { return { x: m[0] * p.x + m[4], y: m[3] * p.y + m[5] }; }
   function drawRoom(tAt) {
     var t = tAt != null ? tAt : S.state === 'idle' ? -1 : (performance.now() - S.t0) / 1000, G = RM.geo;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
+    tf(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
     g.fillStyle = '#0d0f24'; g.fillRect(0, 0, W, H);
-    var m = rmCam(t); g.setTransform.apply(g, m);
+    var m = rmCam(t); tf.apply(null, m);
     if (RM.img.complete && RM.img.naturalWidth) g.drawImage(RM.img, 0, 0, G.w, G.h);
     var gl = t < 0 ? 0 : ease((t - 0.3) / 0.8), b = G.pj, L = rmLens();
     if (RM.drawPj && b) {   // 방 사진에 프로젝터가 없으면 앱이 그림(빈 방이면 우리 개도)
@@ -478,9 +494,9 @@
     }
     // 불 끄기
     var dk = t < 0 ? 0 : ease(t / T.dark);
-    if (dk > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = dk; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4b5694'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.45 * dk; g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.setTransform.apply(g, m); }
+    if (dk > 0) { tf(1, 0, 0, 1, 0, 0); g.globalAlpha = dk; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4b5694'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.45 * dk; g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; tf.apply(null, m); }
     if (gl > 0) { g.globalCompositeOperation = 'lighter'; var rr = 70 * RM.geo.z / 3, rg = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, rr); rg.addColorStop(0, 'rgba(255,226,150,' + 0.6 * gl + ')'); rg.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = rg; g.beginPath(); g.arc(L.x, L.y, rr, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
-    if (t < 0 || !S.frames) { g.setTransform(1, 0, 0, 1, 0, 0); if (t < 0) rmHint(); return; }
+    if (t < 0 || !S.frames) { tf(1, 0, 0, 1, 0, 0); if (t < 0) rmHint(); return; }
     var on = ease((t - T.on) / 0.6), fe = filmEnd(), endT = t - fe;
     var q = [wallXY(0, 0), wallXY(RM.SW, 0), wallXY(RM.SW, RM.SH), wallXY(0, RM.SH)];
     var beamA = on * (1 - ease((endT - 0.2) / 1.2) * 0.75);
@@ -496,11 +512,11 @@
     if (scrA > 0) {   // 벽 위 화면
       paintScreen(t);
       g.save(); g.transform.apply(g, wallM());
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; g.fillStyle = 'rgba(255,230,170,1)'; g.filter = 'blur(' + Math.round(14 * RM.geo.z / 3) + 'px)'; g.fillRect(-10, -10, RM.SW + 20, RM.SH + 20); g.filter = 'none';
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * scrA; glowScr(0, 0, RM.SW, RM.SH);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.94 * scrA; g.drawImage(scr, 0, 0, RM.SW, RM.SH);
       g.restore();
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    tf(1, 0, 0, 1, 0, 0);
     // 자막 — 아래 띠
     var k2 = (t - T.film) / T.per, i = Math.floor(k2);
     if (t > T.film && i >= 0 && i < S.frames.length) {
@@ -522,7 +538,7 @@
   function rmHint() {
     var y = H - 300, band = g.createLinearGradient(0, y - 80, 0, H); band.addColorStop(0, 'rgba(6,8,22,0)'); band.addColorStop(0.35, 'rgba(6,8,22,0.75)'); band.addColorStop(1, 'rgba(6,8,22,0.9)');
     g.fillStyle = band; g.fillRect(0, y - 80, W, H - y + 80);
-    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(TRAILER ? '첫 산책 영화 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 영화', W / 2, y);
+    g.textAlign = 'center'; g.fillStyle = '#ffeab0'; g.font = '700 34px Pretendard, sans-serif'; g.fillText(TRAILER ? '첫 산책 필름 예고편' : FIRST ? '별빛 프로젝터가 왔어요' : MON + ' 산책 필름', W / 2, y);
     g.fillStyle = 'rgba(255,246,224,.8)'; g.font = '500 24px Pretendard, sans-serif'; g.fillText('화면을 누르면 불을 끄고 틀어요', W / 2, y + 46);
   }
   // 보는 자리 고르기 — 이 휴대폰에 기억(walson_film_view)
@@ -534,12 +550,13 @@
   });
   viewUi();
 
-  // ── 짤로 저장·공유(DECISIONS 12/21 ② — 한 달이 다 찬 지난달 영화 끝 화면에서만 권함) ──
-  //   지금 보는 자리(방·크게) 그대로 이 화면(캔버스)을 이 휴대폰에서 녹화(MediaRecorder) — 장면 3개 빠르게 + 별자리 + WALSON, 약 15초 · 서버 없음
+  // ── 짤로 저장·공유(DECISIONS 12/21 ② · 12/24) ──
+  //   지금 보는 자리(방·크게) 그대로 이 화면(캔버스)을 이 휴대폰에서 녹화(MediaRecorder) — 장면 3개 빠르게 + 별자리 + WALSON·주소, 약 15초 · 서버 없음
   //   사진이 들어가니 보낼지는 사람이 고름(보내기 창) · 통계는 원래 있던 공유 셈(share what film)만
   var CLIP = null, clipFile = null;
-  var NOW_YM = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); })();
-  var CAN_CLIP = !TRAILER && PLAN.complete && YM < NOW_YM;
+  // 12/24 가르시아 "예고편 짤도 진행" — 예고편(걸은 날 3일)·완성한 그날부터 보낼 수 있게(12/21 '다음 달 완성본에서만' 번복: 첫 공유가 한 달 넘게 뒤였음)
+  //   가볍게: 그림판 540×960 · 1초 30장만 그림 · 2Mbps(예전 720×1280 · 60장 · 6Mbps)
+  var CAN_CLIP = TRAILER || PLAN.complete, WHAT = TRAILER ? 'film_trailer' : 'film', BPS = 2000000;
   document.getElementById('clip').hidden = !CAN_CLIP;
   function pickMime() {
     if (!window.MediaRecorder) return null;
@@ -558,7 +575,7 @@
     var ag = document.getElementById('clipagain'); ag.hidden = clipAgain === null || !!url;
     var fb = document.getElementById('clipfull'), nAll = built && FULL_N;
     fb.hidden = !(url && !clipFullMade && nAll > 3);
-    if (!fb.hidden) fb.textContent = '전체 영화로 만들기 · 약 ' + fullSec() + '초';
+    if (!fb.hidden) fb.textContent = '전체 필름으로 만들기 · 약 ' + fullSec() + '초';
   }
   var FULL_N = 0, clipFullMade = false, clipAgain = null;   // clipAgain — 멈춘 녹화를 다시 만들 때 전체 버전이었는지(null = 없음)
   function fullSec() { var lt = FULL_N * 0.22 + Math.max(0, (S.shape ? S.shape.P.length : 15) - FULL_N) * 0.09 + 0.6; return Math.round(T0.film + FULL_N * T0.per + lt + 4.2); }
@@ -568,15 +585,17 @@
     built.then(function (fr) {
       var keep = { T: JSON.parse(JSON.stringify(T)), frames: fr }, n = fr.length, idx = full ? fr.map(function (v, i) { return i; }) : [0, Math.floor(n / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
       FULL_N = n; if (full) clipFullMade = true;
-      var stream = cv.captureStream(30), chunks = [], rec;
-      try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
-      catch (e) { clipSheet('영상을 만들지 못했어요.'); return; }
+      clipSize(true);
+      var stream = cv.captureStream(), chunks = [], rec;
+      try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: BPS } : { videoBitsPerSecond: BPS }); }
+      catch (e) { clipSize(false); clipSheet('영상을 만들지 못했어요.'); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       var aborted = false;
       rec.onstop = function () {
+        if (!CLIP) { clipSize(false); draw(); }   // 녹화가 다 닫힌 뒤에 원래 크기로
         if (aborted) return;
         var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
-        clipFile = new File([blob], 'walson-' + YM + '-film' + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
+        clipFile = new File([blob], 'walson-' + YM + (TRAILER ? '-trailer' : '-film') + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
         clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
       };
       if (!full) Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });   // 전체 영화는 앱에서 보는 빠르기 그대로
@@ -606,7 +625,7 @@
       rec.start(200); S.t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
     });
   }
-  document.getElementById('clip').onclick = function () { if (CAN_CLIP && !CLIP) { clipFullMade = false; clipAgain = null; clipRun(false); } };   // 이번 달·예고편은 숨김(CAN_CLIP) — 혹시 눌려도 안 만듦
+  document.getElementById('clip').onclick = function () { if (CAN_CLIP && !CLIP) { clipFullMade = false; clipAgain = null; clipRun(false); } };
   document.getElementById('clipagain').onclick = function () { if (CLIP || clipAgain === null) return; var f = clipAgain; clipAgain = null; document.getElementById('clipsheet').hidden = true; if (f) clipFullMade = false; clipRun(f); };
   document.getElementById('clipfull').onclick = function () {
     if (CLIP) return; document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause();
@@ -614,16 +633,17 @@
     clipAgain = null; clipRun(true);
   };
   document.getElementById('clipx').onclick = function () { document.getElementById('clipsheet').hidden = true; var v = document.getElementById('clipv'); v.pause(); };
-  document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: 'film', how: 'save' }); } catch (e) { /* 그대로 */ } });
+  document.getElementById('clipsave').addEventListener('click', function () { try { window.WalsonTrack && WalsonTrack.send('card_saved', { what: WHAT, how: 'save' }); } catch (e) { /* 그대로 */ } });
   document.getElementById('clipshare').onclick = function () {
     if (!clipFile) return;
     var B = (St && St.brand && St.brand()) || { name: 'WALSON', tagline: '' }, url = St && St.appUrl ? St.appUrl() : '';
-    var text = josa(NAME, '과', '와') + ' 걸은 ' + MON + ' 산책 영화 ✦\n' + B.name + (B.tagline ? ' — ' + B.tagline : '') + (url ? '\n' + url : '');
-    WalsonDevice.share({ files: [clipFile], text: text }).then(function () { try { window.WalsonTrack && WalsonTrack.send('share_click', { what: 'film' }); } catch (e) { /* 그대로 */ } }).catch(function () { /* 닫음 */ });
+    var text = josa(NAME, '과', '와') + ' 걸은 ' + MON + ' ' + (TRAILER ? '첫 산책 필름 예고편' : '산책 필름') + ' ✦\n' + B.name + (B.tagline ? ' — ' + B.tagline : '') + (url ? '\n' + url : '');
+    WalsonDevice.share({ files: [clipFile], text: text }).then(function () { try { window.WalsonTrack && WalsonTrack.send('share_click', { what: WHAT }); } catch (e) { /* 그대로 */ } }).catch(function () { /* 닫음 */ });
   };
 
   var raf = 0, built = buildScenes();
-  function loop() { raf = 0; draw(); if (S.state === 'play' && !(S.ended && (performance.now() - S.t0) / 1000 > filmEnd() + 30)) raf = requestAnimationFrame(loop); }
+  var drawn = 0;
+  function loop(now) { raf = 0; if (!CLIP || !(now - drawn < 30)) { drawn = now; draw(); }   /* 짤은 1초 30장만 — 녹화(captureStream)에도 30을 걸면 둘이 어긋나 장면이 빠짐 */ if (S.state === 'play' && !(S.ended && (performance.now() - S.t0) / 1000 > filmEnd() + 30)) raf = requestAnimationFrame(loop); }
   function play() {
     built.then(function (fr) {
       S.frames = fr; S.state = 'play'; S.ended = false; S.t0 = performance.now(); document.getElementById('end').classList.remove('on');

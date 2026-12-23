@@ -781,14 +781,14 @@
       // 12/21 예고편 — 처음 걸은 달에 걸은 날 3일째 산책이면 '첫 산책 영화 예고편'(장면 3개, film.html trailer=1)
       if (rs && rs.got && rs.newDay && rs.month && rs.month.ym && rs.month.days === 3 && !rs.month.full) {
         var met = ''; try { met = S.metDay ? S.metDay().slice(0, 7) : ''; } catch (e) { met = ''; }
-        if (met === rs.month.ym) { var tl = $('.e3-gift.film', root); tl.href = 'film.html?ym=' + rs.month.ym + '&trailer=1'; $('span', tl).textContent = '첫 산책 영화 예고편이 나왔어요 · 지금 보기'; tl.hidden = false; }
+        if (met === rs.month.ym) { var tl = $('.e3-gift.film', root); tl.href = 'film.html?ym=' + rs.month.ym + '&trailer=1'; $('span', tl).textContent = '첫 산책 필름 예고편이 나왔어요 · 지금 보기'; tl.hidden = false; }
         return;
       }
       if (!(rs && rs.got && rs.milestone === '별자리를 완성했어요' && rs.month && rs.month.ym)) return;
       var fm = $('.e3-gift.film', root), jm = [];
       try { jm = window.WalsonAzit && WalsonAzit.jarMonths ? WalsonAzit.jarMonths() : []; } catch (e) { jm = []; }
       fm.href = 'film.html?ym=' + rs.month.ym + '&first=1';
-      $('span', fm).textContent = jm.length <= 1 ? '별빛 프로젝터가 왔어요 · 지금 틀어 보기' : Number(rs.month.ym.slice(5, 7)) + '월 산책 영화가 생겼어요 · 지금 보기';
+      $('span', fm).textContent = jm.length <= 1 ? '별빛 프로젝터가 왔어요 · 지금 틀어 보기' : Number(rs.month.ym.slice(5, 7)) + '월 산책 필름이 생겼어요 · 지금 보기';
       fm.hidden = false;
     }
     // 12/21 가르시아 "주간 회의록 짤은 빼자" — 산책 끝 판에서 특별판 짤 줄(주간 회의록·불금·인사평가)을 뺌. 짤은 walk-meme.js 그대로
@@ -797,7 +797,7 @@
       if ($('.e3-news', root)) return;
       var ls = Array.prototype.filter.call(root.querySelectorAll('.e3-after .e3-gift:not(.e3-news):not(.walk)'), function (x) { return !x.hidden; });
       if (ls.length < 2) return;
-      function nm(x) { return x.classList.contains('film') ? (/예고편/.test(x.textContent) ? '영화 예고편' : '산책 영화') : x.classList.contains('friend') ? '친구 카드' : '선물 상자'; }
+      function nm(x) { return x.classList.contains('film') ? (/예고편/.test(x.textContent) ? '필름 예고편' : '산책 필름') : x.classList.contains('friend') ? '친구 카드' : '선물 상자'; }
       var nb = el('button', 'e3-gift e3-news'); nb.type = 'button';
       nb.innerHTML = '<i class="n2"><s></s><s></s></i><span>새 소식 ' + ls.length + '개<small>' + ls.map(nm).join(' · ') + '</small></span><b>›</b>';
       var ss = nb.querySelectorAll('s');
