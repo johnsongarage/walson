@@ -254,11 +254,12 @@
     // 같은 날 가르시아 "개벽다구만 나오니까 유저를 놀리는 기분" → 입주 선물은 케이크(그 자리에서 먹음)·문패로 바꾸고 개껌은 원조 멍주민 몫만(이미 받은 사람은 남음)
     { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { retired: 1 } },   // 12/23 뼈다귀와 같은 그림이라 새로 안 줌(이미 받은 사람은 그대로)
     // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
-    { id: 'plaque_early', spr: 'plaque_early', face: 'R', both: true, wall: 'L', u: 46, h: 70, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },   // 12/23 가르시아 "너무 구석이야 — 시계 아래 왼쪽 여유 있는 공간쯤"
+    // 12/23 가르시아 "명패를 제거하고 입주식에서 빼자"(글씨가 깨져 보여서) — 원조 명패·문패 둘 다 gone: 이미 받은 사람 방에서도 빠짐. 줄은 남김(방 공유 글자가 줄 차례로 셈)
+    { id: 'plaque_early', spr: 'plaque_early', gone: true, face: 'R', both: true, wall: 'L', u: 46, h: 70, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },   // 12/23 가르시아 "너무 구석이야 — 시계 아래 왼쪽 여유 있는 공간쯤"
     // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 아지트"(12/04 저녁, 처음엔 "네 집")를 앱이 써 넣음(azit.html namedPlate).
     // 그림은 받기 전까지 임시 나무 판(sian-ref/azit-asset/nameplate_temp.png → _dev/azit-asset.py --width 34 --kind wall)
     // 12/04 밤 가르시아 "문패 다는 자리는 방문 위 · 벽 각도대로" — 왼쪽 벽 문 위(u 78.6 = 문 가운데), 그림은 왼쪽 벽 기울기(face 'L')
-    { id: 'nameplate', spr: 'nameplate', face: 'L', wall: 'L', u: 78.6, h: 92, name: '우리 아지트 문패', need: { tour: 1 } },
+    { id: 'nameplate', spr: 'nameplate', gone: true, face: 'L', wall: 'L', u: 78.6, h: 92, name: '우리 아지트 문패', need: { tour: 1 } },
     // 12/09 공원 소품(켜고 걸으면 더 2단계 — 가르시아 "2단계 공원 소품 프롬프트" → 받은 그림, _dev/park-items.py) — 서로 다른 공원 1·3·5곳(walk-merit.js parks).
     // 96번째부터라 친구에게 가는 방 모습 글자(snapshot)엔 안 실림(내 방에서만). 가로등은 톡 = 켜고 끄기(azit.html parkLampOn), 벤치엔 우리 개가 앉음(SEATS)
     { id: 'park_bench', spr: 'park_bench', i: 66, j: 60, mirror: true, name: '공원 벤치', need: { parks: 1 }, stash: true },
