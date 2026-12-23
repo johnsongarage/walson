@@ -110,7 +110,25 @@
   function walksOf(obj) { try { return JSON.parse(obj) || []; } catch (e) { return []; } }
 
   // 내보내기 → { app, kind, v, at, data:{키:문자열}, photos:{열쇠:dataURL} }
-  function exportAll() {
+  // ── 파일 잠그기(2026-12-23 가르시아 "남이 악용하기 너무 좋지 않나") — 파일엔 사진·걸은 길·핀까지 있어 비밀번호로 잠근다(PBKDF2 60만 번 → AES-GCM) ──
+  function b64(u) { var s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  function pwKey(pw, salt) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw)), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  function lockFile(obj, pw) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return pwKey(pw, salt).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj))); })
+      .then(function (ct) { return { app: 'walson', kind: 'backup-lock', v: 1, salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) }; });
+  }
+  function openFile(o, pw) {
+    return pwKey(pw, unb64(o.salt)).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, k, unb64(o.ct)); })
+      .then(function (buf) { return new TextDecoder().decode(buf); }, function () { var e = new Error('비밀번호가 맞지 않아요.'); e.needPw = true; throw e; });
+  }
+  function exportAll(pw) {
+    if (!pw || String(pw).length < 6) return Promise.reject(new Error('파일 비밀번호를 6글자 이상으로 정해 주세요.'));
     if (localStorage.getItem('petwalk_sample_mode') === '1') {
       return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
     }
@@ -130,18 +148,27 @@
       return signOf(obj);
     }).then(function (sig) {
       obj.sig = sig;
+      return lockFile(obj, pw);
+    }).then(function (locked) {
       var walks = walksOf(data.petwalk_walks).length;
-      var blob = new Blob([JSON.stringify(obj)], { type: 'text/plain' });   // 휴대폰 공유 창이 받는 형식(.txt)
+      var blob = new Blob([JSON.stringify(locked)], { type: 'text/plain' });   // 휴대폰 공유 창이 받는 형식(.txt)
       return { blob: blob, name: 'walson-backup-' + today() + '.txt', walks: walks, photos: Object.keys(photos).length };
     });
   }
 
-  function read(file) {
+  // pw: 잠긴 파일의 비밀번호. 없거나 틀리면 needPw 표시가 붙은 오류(화면이 비밀번호를 묻는다). 12/23 전의 안 잠긴 파일도 읽는다
+  function read(file, pw) {
     return new Promise(function (res, rej) {
       var r = new FileReader();
-      r.onload = function () {
+      r.onload = function () { got(r.result, false); };
+      function got(text, inner) {
         try {
-          var obj = JSON.parse(r.result);
+          var obj = JSON.parse(text);
+          if (!inner && obj && obj.app === 'walson' && obj.kind === 'backup-lock') {
+            if (!pw) { var ne = new Error('잠긴 파일이에요. 비밀번호를 넣어 주세요.'); ne.needPw = true; rej(ne); return; }
+            openFile(obj, pw).then(function (t) { got(t, true); }, rej);
+            return;
+          }
           if (!obj || obj.app !== 'walson' || obj.kind !== 'backup' || !obj.data) throw new Error('왈슨 기록 파일이 아니에요.');
           if (!obj.sig) throw new Error('예전 형식의 왈슨 기록 파일이에요. 기록이 있는 곳에서 다시 내보내 주세요.');
           signOf(obj).then(function (sig) {
@@ -150,7 +177,7 @@
           }, rej);
           return;
         } catch (e) { rej(new Error(/왈슨|예전 형식/.test(e.message) ? e.message : '파일을 읽지 못했어요(왈슨 기록 파일인지 확인해 주세요).')); }
-      };
+      }
       r.onerror = function () { rej(new Error('파일을 읽지 못했어요.')); };
       r.readAsText(file);
     });
@@ -375,6 +402,6 @@
     });
   }
 
-  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, read: read, summary: summary, importAll: importAll,
+  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, read: read, b64: b64, unb64: unb64, summary: summary, importAll: importAll,
     moveLink: moveLink, hasMoveLink: hasMoveLink, receiveMove: receiveMove };
 })();

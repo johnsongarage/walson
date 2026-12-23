@@ -258,11 +258,11 @@
 <script src="store.js?v=5"></script>
 <script src="inapp.js?v=6"></script><!-- 12/22 카톡 링크로 처음 온 사람은 여기부터 시작하는데 이 화면만 빠져 있어, 카톡 창에 기록이 갇혔다 -->
 <script>window.WALSON_IMPORT_LINK = true;   // 아이폰 홈 화면 왈슨 첫 실행 — 사파리 기록 가져오기는 저절로 안 띄우고 왼쪽 위 작은 글자로(12/02)</script>
-<script src="install.js?v=11"></script>
+<script src="install.js?v=12"></script>
 <script src="track.js?v=19"></script>
-<script src="backup.js?v=28"></script>
+<script src="backup.js?v=29"></script>
 <script src="cloud-backup.js?v=30"></script>
-<script src="account.js?v=11"></script>
+<script src="account.js?v=12"></script>
 <script src="azit-room.js?v=127"></script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
@@ -988,8 +988,10 @@
   //   휴대폰을 바꾼 사람이 바로 되찾게 왼쪽 위 작은 글자만. 동의 칸은 profile.html #account 한 곳, 새 가입이면 마치고 이 화면으로 돌아온다(walson_ac_from)
   (function () {
     var A = window.WalsonAccount, b = $('had');
-    if (!A || !A.available() || A.signedIn() || q.has('scene') || REPLAY) return;
+    if (q.has('scene') || REPLAY || (A && A.signedIn && A.signedIn())) return;
     b.hidden = false;
+    // 12/23 가입이 닫힌 휴대폰에서는 옮기기 번호 넣는 곳으로(move-code.js)
+    if (!A || !A.available()) { b.addEventListener('click', function (e) { e.stopPropagation(); track('move'); location.href = 'profile.html#backup-in'; }); return; }
     b.addEventListener('click', function (e) {
       e.stopPropagation(); track('login');
       try { sessionStorage.setItem('walson_ac_from', 'first'); } catch (e2) { /* 그대로 */ }

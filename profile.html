@@ -74,6 +74,15 @@
   .cl-list b { color: var(--ink); }
   .cl-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 6px 0; }
   .cl-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  /* 기록 옮기기(12/23 옮기기 번호) */
+  .mv-p { margin-top: 12px; }
+  .mv-go { display: block; width: 100%; margin-top: 10px; padding: 13px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 800 15px 'Pretendard', sans-serif; cursor: pointer; }
+  .mv-go:disabled { opacity: .45; cursor: default; }
+  .mv-code { display: block; padding: 14px 0 10px; text-align: center; font-size: 32px; font-weight: 800; letter-spacing: .06em; color: var(--ink); user-select: all; -webkit-user-select: all; }
+  #mv-left { text-align: center; font-weight: 700; }
+  .lb-pw.mv-in { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  #backup .mv-msg { margin: 10px 0 0; font-weight: 700; } #backup .mv-msg:empty { display: none; } .mv-p a { color: inherit; }
+  .mv-file { margin-top: 14px; } .mv-file summary { cursor: pointer; padding: 8px 0; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
   .lb-pw { display: block; width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--panel-border); background: var(--bg); color: var(--ink); font-size: 16px; }
   .lb-link { margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--ink-soft); font-size: 14px; text-decoration: underline; cursor: pointer; }
   /* 카카오로 기록 지키기(12/01 — account.js). 카카오 버튼 색은 style 속성으로(블랙 변환이 손대지 않게), 글씨는 14px 이상(11/29 글씨 기준) */
@@ -178,16 +187,17 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=47"></script>
 <script src="site-config.js?v=22"></script>
 <script src="inapp.js?v=6"></script>
-<script src="install.js?v=11"></script>
+<script src="install.js?v=12"></script>
 <script src="track.js?v=19"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
-<script src="backup.js?v=28"></script>
+<script src="backup.js?v=29"></script>
 <script src="cloud-backup.js?v=30"></script>
-<script src="account.js?v=11"></script>
+<script src="move-code.js?v=1"></script>
+<script src="account.js?v=12"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -223,7 +233,7 @@
           <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
           <li><b>자동</b>: 로그인한 동안 앱을 열 때 바뀐 기록이 있으면 알아서 올려요.</li>
           <li><b>사용 통계</b>: 지금처럼 이 휴대폰의 무작위 번호로만 세고 카카오 계정과 잇지 않아요(<a href="privacy.html#stats">개인정보 안내</a>에서 끌 수 있어요).</li>
-          <li>동의하지 않아도 앱은 그대로 쓸 수 있어요. 아래 [기록 옮기기] 파일 저장도 그대로 돼요.</li>
+          <li>동의하지 않아도 앱은 그대로 쓸 수 있어요. 아래 [기록 옮기기]도 그대로 돼요.</li>
         </ul>
         <label class="ac-check"><input type="checkbox" id="ac-age"> 만 14세 이상이에요</label>
         <label class="ac-check"><input type="checkbox" id="ac-terms"> <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</label>
@@ -332,19 +342,45 @@
     <p class="sub" id="lb-msg" role="status" style="margin:8px 0 0;font-weight:700;"></p>
   </div>
 
-    <!-- 기록 옮기기(2026-11-15): 카톡·크롬 창 ↔ 홈 화면 앱 ↔ 새 휴대폰. backup.js -->
+    <!-- 기록 옮기기: 옮기기 번호(12/23 — move-code.js, 10분·한 번)가 먼저, 사진까지 옮기는 파일(비밀번호로 잠금 — backup.js)은 접어서. 바로 오는 주소 #backup · 받기 #backup-in -->
   <div class="sec" id="backup">
     <h3>기록 옮기기</h3>
-    <p class="sub">카톡·크롬 창과 홈 화면 앱, 새 휴대폰은 기록이 따로예요. 파일로 옮겨요.</p>
+    <div id="mv-box">
     <div class="theme-opts">
-      <button type="button" class="theme-opt" id="backup-export"><span class="name">내보내기</span><span class="desc">워킹패스·산책·사진을 파일 하나로</span></button>
-      <button type="button" class="theme-opt" id="backup-import"><span class="name">불러오기</span><span class="desc">옮길 곳에서 그 파일 고르기</span></button>
+      <button type="button" class="theme-opt" id="mv-give" aria-expanded="false" aria-controls="mv-gp"><span class="name">보내기</span><span class="desc">옛 휴대폰에서</span></button>
+      <button type="button" class="theme-opt" id="mv-get" aria-expanded="false" aria-controls="mv-tp"><span class="name">가져오기</span><span class="desc">새 휴대폰에서</span></button>
+    </div>
+    <div id="mv-gp" class="mv-p" hidden>
+      <div id="mv-ask">
+        <p class="sub">산책 기록과 강아지 정보를 잠가서 서버에 10분만 맡겨요. 한 번 쓰면 바로 지워져요. 사진과 지도 기록은 빼고 옮겨요. <a href="privacy.html#movecode">자세히</a></p>
+        <label class="ac-check"><input type="checkbox" id="mv-ok"> 만 14세 이상이고, 맡기는 데 동의해요</label>
+        <button type="button" class="mv-go" id="mv-make" disabled>옮기기 번호 만들기</button>
+      </div>
+      <div id="mv-done" hidden>
+        <output class="mv-code" id="mv-code"></output>
+        <p class="sub" id="mv-left"></p>
+        <p class="sub"><b>남에게 알려 주지 마세요.</b> 이 번호로 기록을 가져갈 수 있어요.</p>
+        <div class="theme-opts"><button type="button" class="theme-opt" id="mv-copy"><span class="name">번호 복사</span></button><button type="button" class="theme-opt" id="mv-drop"><span class="name">번호 지우기</span></button></div>
+      </div>
+    </div>
+    <div id="mv-tp" class="mv-p" hidden>
+      <input type="text" id="mv-in" class="lb-pw mv-in" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="옮기기 번호 여덟 글자">
+      <button type="button" class="mv-go" id="mv-take">가져오기</button>
+    </div>
+    <p class="sub mv-msg" id="mv-msg" role="status"></p>
     </div>
     <!-- 카톡 창에서만: 크롬·사파리로 한 번에 옮기기(2026-11-15, 사진·걸은 길 제외) -->
-    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">파일 없이 한 번에 · 사진·걸은 길은 빼고</span></button>
-    <input type="file" id="backup-file" accept=".txt,.json,text/plain,application/json" hidden>
-    <p class="sub" id="backup-msg" style="margin:10px 0 0;font-weight:700;"></p>
-    
+    <button type="button" class="theme-opt" id="backup-move" hidden style="width:100%;margin-top:10px;"><span class="name">크롬으로 옮기기</span><span class="desc">이 휴대폰에서 한 번에 · 사진·걸은 길은 빼고</span></button>
+    <details class="mv-file" id="backup-filebox">
+      <summary>사진까지 파일로 옮기기</summary>
+      <input type="password" id="backup-pw" class="lb-pw" autocomplete="off" placeholder="파일 비밀번호(6글자 이상)" aria-label="파일 비밀번호">
+      <div class="theme-opts" style="margin-top:8px;">
+        <button type="button" class="theme-opt" id="backup-export"><span class="name">파일 만들기</span></button>
+        <button type="button" class="theme-opt" id="backup-import"><span class="name">파일 불러오기</span></button>
+      </div>
+      <input type="file" id="backup-file" accept=".txt,.json,text/plain,application/json" hidden>
+    </details>
+    <p class="sub mv-msg" id="backup-msg" role="status"></p>
   </div>
 
     <!-- 산책할 때 위치(2026-11-16 1단계): 산책 나가기는 "산책 시작" 하나 — 위치를 쓸지는 처음 산책 때 묻고 여기서도 바꾼다(go.html과 같은 값) -->
@@ -379,16 +415,16 @@
 <script>
 // 기록 옮기기
 (function () {
-  var B = window.WalsonBackup, msg = document.getElementById('backup-msg'), fileEl = document.getElementById('backup-file');
+  var B = window.WalsonBackup, msg = document.getElementById('backup-msg'), fileEl = document.getElementById('backup-file'), pwEl = document.getElementById('backup-pw'), waiting = null;   // waiting: 비밀번호를 기다리는 잠긴 파일
   if (!B) return;
   document.getElementById('backup-export').addEventListener('click', function () {
     msg.textContent = '파일 만드는 중…';
-    B.exportAll().then(function (r) {
-      msg.textContent = '산책 ' + r.walks + '개 · 사진 ' + r.photos + '장을 담았어요. 저장하거나 "나에게 보내기" 해 두세요.';
+    B.exportAll(pwEl.value).then(function (r) {
+      msg.textContent = '산책 ' + r.walks + '개 · 사진 ' + r.photos + '장을 담았어요. 비밀번호를 잊으면 파일을 열 수 없어요.';
       if (window.WalsonSave) WalsonSave.blob(r.blob, r.name);
     }).catch(function (e) { msg.textContent = e.message; });
   });
-  document.getElementById('backup-import').addEventListener('click', function () { fileEl.click(); });
+  document.getElementById('backup-import').addEventListener('click', function () { if (waiting && pwEl.value) open(waiting); else fileEl.click(); });
   var I = window.WalsonInApp, moveBtn = document.getElementById('backup-move');
   if (I && I.kakao && B.moveLink) {
     moveBtn.hidden = false;
@@ -404,8 +440,11 @@
   }
   fileEl.addEventListener('change', function () {
     var f = fileEl.files[0]; fileEl.value = '';
-    if (!f) return;
-    B.read(f).then(function (obj) {
+    if (f) open(f);
+  });
+  function open(f) {
+    waiting = null;
+    B.read(f, pwEl.value).then(function (obj) {
       var s = B.summary(obj);
       var mine = WalsonStore.walks();
       var sampleOn = localStorage.getItem('petwalk_sample_mode') === '1';
@@ -420,8 +459,55 @@
         alert('불러왔어요. 처음 화면으로 갈게요.');
         location.replace('index.html');
       });
-    }).catch(function (e) { msg.textContent = e.message; });
+    }).catch(function (e) {
+      if (e.needPw) { waiting = f; msg.textContent = (pwEl.value ? '비밀번호가 맞지 않아요. ' : '잠긴 파일이에요. ') + '비밀번호를 넣고 [파일 불러오기]를 다시 눌러 주세요.'; pwEl.value = ''; pwEl.focus(); return; }
+      msg.textContent = e.message;
+    });
+  }
+})();
+// 옮기기 번호(12/23 — move-code.js)
+(function () {
+  var M = window.WalsonMove, $ = function (id) { return document.getElementById(id); }, msg = $('mv-msg'), code = '', until = 0, timer = 0;
+  if (!M || !M.available()) { $('mv-box').hidden = true; $('backup-filebox').open = true; return; }
+  function say(t) { msg.textContent = t || ''; }
+  function pick(give) {
+    $('mv-gp').hidden = !give; $('mv-tp').hidden = give; say('');
+    $('mv-give').setAttribute('aria-expanded', String(give)); $('mv-get').setAttribute('aria-expanded', String(!give));
+    $('mv-give').setAttribute('aria-pressed', String(give)); $('mv-get').setAttribute('aria-pressed', String(!give));
+  }
+  function reset(t) { clearInterval(timer); code = ''; $('mv-code').textContent = ''; $('mv-done').hidden = true; $('mv-ask').hidden = false; say(t); }
+  function tick() {
+    var s = Math.ceil((until - Date.now()) / 1000);
+    if (s <= 0) { reset('10분이 지나서 번호가 사라졌어요.'); return; }
+    $('mv-left').textContent = '새 휴대폰의 [가져오기]에 넣어 주세요 · ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+  }
+  $('mv-give').addEventListener('click', function () { pick(true); });
+  $('mv-get').addEventListener('click', function () { pick(false); $('mv-in').focus(); });
+  $('mv-ok').addEventListener('change', function () { $('mv-make').disabled = !this.checked; });
+  $('mv-make').addEventListener('click', function () {
+    var b = this; b.disabled = true; say('번호 만드는 중…');
+    M.make().then(function (r) {
+      code = r.code; until = r.until; $('mv-code').textContent = code; $('mv-ask').hidden = true; $('mv-done').hidden = false; say('');
+      clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+    }).catch(function (e) { say(e.message); }).then(function () { b.disabled = !$('mv-ok').checked; });
   });
+  $('mv-copy').addEventListener('click', function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () { say('복사했어요.'); }, function () { say('번호를 길게 눌러 복사해 주세요.'); });
+  });
+  $('mv-drop').addEventListener('click', function () {
+    var b = this; b.disabled = true; say('지우는 중…');
+    M.drop(code).then(function (u) { reset(u ? '이미 기록을 옮긴 번호예요.' : '번호를 지웠어요.'); }, function (e) { say(e.message); }).then(function () { b.disabled = false; });
+  });
+  $('mv-take').addEventListener('click', function () {
+    var b = this, n = WalsonStore.walks().length, has = !!localStorage.getItem('petwalk_profile');
+    if (localStorage.getItem('petwalk_sample_mode') !== '1' && (n || has) && !confirm('이 휴대폰의 산책 ' + n + '개와 합칠까요?\n강아지 정보는 옮겨 온 것으로 바뀌어요.')) return;
+    b.disabled = true; say('가져오는 중…');
+    M.take($('mv-in').value).then(function (r) {
+      alert('산책 ' + r.walks + '개를 옮겨 왔어요.'); location.replace('index.html');
+    }).catch(function (e) { say(e.message); b.disabled = false; });
+  });
+  $('mv-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('mv-take').click(); });
+  if (location.hash === '#backup-in') pick(false);
 })();
 </script>
 
@@ -497,6 +583,7 @@ window.openKeep = function (id) {
 };
 (function () {
   var h = location.hash.replace('#', '').replace(/-start$/, '');
+  if (h === 'backup-in') h = 'backup';   // 새 휴대폰 첫 화면에서 바로 받기로(12/23)
   if (h === 'backup' || h === 'walk-loc') openKeep(h);   // 카카오·서버 백업은 아래 각 칸이 보일 때 연다
 })();
 </script>

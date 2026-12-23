@@ -86,7 +86,7 @@
     // 옮기기 주소를 만들 때 발도장을 장소 점으로 바꾸려면 장소 목록(reward-rules.js)도 있어야 한다
     return need('spots-data.js', function () { return !!window.PETWALK_SPOTS || !!window.RewardRules; })
       .then(function () { return need('reward-rules.js?v=32', function () { return !!window.RewardRules; }); })
-      .then(function () { return need('backup.js?v=28', function () { return !!window.WalsonBackup; }); });
+      .then(function () { return need('backup.js?v=29', function () { return !!window.WalsonBackup; }); });
   }
 
   // ── 권하는 창 ──
@@ -129,7 +129,7 @@
       '<button type="button" class="wi-btn" data-copy disabled>기록 담는 중…</button>' +
       '<p class="wi-ok" data-ok></p>' +
       '<button type="button" class="wi-btn sub" data-no>나중에</button>' +
-      (first ? '' : '<p style="margin:12px 0 0;font-size:12px;">걸은 길·산책 사진은 옮겨지지 않아요(사파리 왈슨엔 그대로 있어요). 다 옮기려면 프로필 → 기록 옮기기(파일).</p>'));
+      (first ? '' : '<p style="margin:12px 0 0;font-size:12px;">걸은 길·산책 사진은 옮겨지지 않아요(사파리 왈슨엔 그대로 있어요). 다 옮기려면 프로필 → 기록 옮기기 → 사진까지 파일로 옮기기.</p>'));
     var copyBtn = b.querySelector('[data-copy]'), ok = b.querySelector('[data-ok]');
     b.querySelector('[data-no]').addEventListener('click', function () { b.remove(); });
     // 복사는 버튼을 누른 그 순간에 해야 해서(아이폰 규칙) 주소를 미리 만들어 둔다
