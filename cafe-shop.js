@@ -14,7 +14,7 @@
     pos: { kitchen_chef: { i: 40, j: 12 }, hood_chef: { wall: 'R', u: 41, h: 57 },
       table_small: { i: 90, j: 16 }, treat_jar: { shelf: 40 }, cafe_cup: { shelf: 41 }, coffee_cup: { shelf: 42 },
       sign_snack: { i: 4, j: 40 }, plant: { i: 95, j: 4 },
-      neon_chihuahua: { wall: 'L', u: 12, h: 98 }, hanging_plant: { wall: 'L', u: 40, h: 120 }, garland: { corner: 1 }, nameplate: { wall: 'L', u: 78.6, h: 92 } } };
+      neon_chihuahua: { wall: 'L', u: 12, h: 98 }, hanging_plant: { wall: 'L', u: 40, h: 120 }, garland: { corner: 1 } } };
     r.items = Object.keys(r.pos); return r;
   }
   function shRoomIn(r, d) {   // 저장 값(room) → 방

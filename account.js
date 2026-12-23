@@ -431,7 +431,7 @@
   // 이제 올리기 전에 서버가 그새 바뀌었는지(저장 시각) 먼저 보고, 바뀌었으면 받아서 합친 다음 올린다.
   // BASE = 마지막으로 서버와 맞춘 때의 { uid, at, k: { 칸: 요약 } } — 그때와 견줘 어느 쪽이 바꾼 칸인지 가린다:
   //   서버만 바꾼 칸 → 서버 값 · 여기만 바꾼 칸 → 여기 값 · 둘 다 → backup.js 합치기. 산책·보상은 늘 양쪽을 합치고, 지운 산책은 walson_walk_gone으로 뺀다
-  var BASE = 'walson_account_base', ALWAYS = ['petwalk_walks', 'walson_walk_gone', 'petwalk_azit_kept_v1', 'petwalk_gift_v1', 'walson_cafe_rush', 'walson_cafe_regular', 'walson_star_memory', 'petwalk_dex'];
+  var BASE = 'walson_account_base', ALWAYS = ['walson_movein', 'petwalk_walks', 'walson_walk_gone', 'petwalk_azit_kept_v1', 'petwalk_gift_v1', 'walson_cafe_rush', 'walson_cafe_regular', 'walson_star_memory', 'petwalk_dex'];
   function norm(v) {   // 목록 순서·칸 순서가 달라도 같은 내용이면 같게
     if (Array.isArray(v)) return v.map(norm).map(function (x) { return JSON.stringify(x); }).sort();
     if (v && typeof v === 'object') { var o = {}; Object.keys(v).sort().forEach(function (k) { if (k !== 'photoKey' && k !== 'photoKeys') o[k] = norm(v[k]); }); return o; }
@@ -453,7 +453,7 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=26', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=27', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
@@ -565,6 +565,7 @@
     state: function () { return read(KEY); },
     open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
+    rpc: function (name, body) { return rest('POST', '/rest/v1/rpc/' + name, body || {}).then(function (x) { return x.j; }); },   // 12/23 로그인한 사람이 부르는 서버 함수(message.js)
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
     mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove

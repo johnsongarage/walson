@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알림 — 왈슨</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<!-- 가입한 사람이 받은 소식(2026-12-23 가르시아 "앱에 넣기", 시안 message-sian.html). 목록 → 누르면 #m번호로 한 통.
+     ?joined=1: 카카오로 처음 가입한 직후 한 번(profile.html이 보냄) — 카톡 채널 추가 · 이벤트 소식 동의(미리 체크하지 않음). &from=first면 첫 별 화면으로 이어서. -->
+<link rel="stylesheet" href="message.css?v=1">
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
+</head>
+<body>
+<div class="mg" id="app"><p class="mg-soft" role="status">불러오는 중…</p></div>
+<script src="site-config.js?v=21"></script>
+<script src="account.js?v=10"></script>
+<script src="message.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var M = window.WalsonMsg, app = document.getElementById('app'), data = null, q = new URLSearchParams(location.search);
+  var CH = (window.WALSON_CONFIG || {}).kakaoChannel || '';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function link(cls, text, href, out) { var a = el('a', cls, text); a.href = href; if (out) { a.target = '_blank'; a.rel = 'noopener'; } return a; }
+  function day(iso) {
+    var d = new Date(iso), n = new Date(), z = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()); }, k = Math.round((z(n) - z(d)) / 864e5);
+    return k === 0 ? '오늘' : k === 1 ? '어제' : (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '. ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function head(text, back) { var h = el('div', 'mg-head'), b = link('mg-back', '←', back); b.setAttribute('aria-label', '돌아가기'); h.appendChild(b); h.appendChild(el('h1', '', text)); return h; }
+  function clear() { app.textContent = ''; window.scrollTo(0, 0); }
+
+  // 이벤트 소식 켜고 끄기 — 바뀐 날을 바로 알려 준다
+  function adBox(help) {
+    var l = el('label', 'mg-check'), c = el('input'), s = el('span'), say = el('p', 'mg-soft mg-say'); say.setAttribute('role', 'status');
+    c.type = 'checkbox'; c.checked = !!data.ad; s.appendChild(el('b', '', help ? '이벤트 소식도 받기 (선택)' : '이벤트 소식 받기'));
+    if (help) s.appendChild(el('span', 'mg-soft', help));
+    l.appendChild(c); l.appendChild(s);
+    c.addEventListener('change', function () {
+      var on = c.checked; c.disabled = true;
+      M.ad(on).then(function () { data.ad = on; var d = new Date(); say.textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일, 왈슨 이벤트 소식을 ' + (on ? '받기로 했어요.' : '그만 받기로 했어요.'); },
+        function (e) { c.checked = !on; say.textContent = e.message; }).then(function () { c.disabled = false; });
+    });
+    var w = el('div'); w.appendChild(l); w.appendChild(say); return w;
+  }
+
+  function drawList() {
+    clear(); app.appendChild(head('알림', 'index.html'));
+    if (!data.items.length) app.appendChild(el('p', 'mg-empty', '아직 온 소식이 없어요.'));
+    else {
+      var box = el('div', 'mg-list');
+      data.items.forEach(function (m) {
+        var a = link('mg-item' + (m.read ? '' : ' new'), null, '#m' + m.id);
+        a.appendChild(el('span', 'mg-who' + (m.kind === 'me' ? ' me' : ''), M.label[m.kind] || '소식'));
+        a.appendChild(el('time', '', day(m.at)));
+        a.appendChild(el('b', '', M.title(m)));
+        if (!m.read) a.setAttribute('aria-label', '안 읽음 — ' + M.title(m));
+        box.appendChild(a);
+      });
+      app.appendChild(box);
+    }
+    app.appendChild(adBox());
+    var f = el('p', 'mg-foot'); f.appendChild(link('', '새로 생긴 기능 ›', 'news.html'));
+    if (data.admin) f.appendChild(link('', '소식 보내기(운영자) ›', 'message-admin.html'));
+    app.appendChild(f);
+  }
+  function drawOne(m) {
+    clear(); app.appendChild(head('알림', '#'));
+    app.appendChild(el('p', 'mg-soft', (M.label[m.kind] || '소식') + ' · ' + day(m.at)));
+    app.appendChild(el('h2', 'mg-title', M.title(m)));
+    app.appendChild(el('p', 'mg-body', m.body));
+    if (m.kind === 'me' && CH) app.appendChild(link('mg-btn kakao', '카톡으로 답하기', CH + '/chat', true));
+    if (m.kind === 'ad') {
+      app.appendChild(el('p', 'mg-soft mg-from', '보낸 곳: 왈슨(존슨거라지) · 문의: 카카오톡 채널 \'왈슨\''));
+      app.appendChild(adBox());
+    }
+    if (!m.read) { m.read = true; M.read(m.id).catch(function () { /* 다음에 열 때 다시 */ }); }
+  }
+  function route() {
+    var id = Number((/^#m(\d+)$/.exec(location.hash) || [])[1]), m = id && data.items.filter(function (x) { return x.id === id; })[0];
+    if (m) drawOne(m); else drawList();
+  }
+
+  function drawJoined() {
+    clear();
+    var h = el('div', 'mg-hi'), im = el('img'); im.src = 'icons/walk-scene/dog_chihuahua.webp'; im.alt = '';
+    var t = el('h1'); t.appendChild(document.createTextNode('이제 폰을 바꿔도')); t.appendChild(el('br')); t.appendChild(document.createTextNode('기록이 그대로예요'));
+    h.appendChild(im); h.appendChild(t); app.appendChild(h);
+    app.appendChild(el('p', 'mg-soft', '다른 휴대폰이나 카톡 창에서도 왈슨을 썼다면, 거기서도 카카오로 들어오면 합쳐져요.'));
+    if (CH) {
+      var b = el('div', 'mg-box'); b.appendChild(el('b', '', '왈슨 소식은 카톡으로 받을까요?'));
+      b.appendChild(el('p', 'mg-soft', '앱을 안 열어도 점검이나 중요한 소식을 알 수 있어요.'));
+      b.appendChild(link('mg-btn kakao', '카톡 채널 추가', CH, true)); app.appendChild(b);
+    }
+    if (data) app.appendChild(adBox('키링·선물 같은 광고 소식이에요. 알림 화면에서 언제든 끌 수 있어요.'));
+    app.appendChild(link('mg-btn', q.get('from') === 'first' ? '이어서 하기' : '산책하러 가기', q.get('from') === 'first' ? 'first-star.html' : 'index.html'));
+  }
+
+  var joined = q.get('joined') === '1';
+  if (!M.ready()) {
+    clear(); app.appendChild(head('알림', 'index.html')); app.appendChild(el('p', 'mg-empty', '카카오로 들어오면 왈슨이 보낸 소식을 볼 수 있어요.'));
+    if (window.WalsonAccount && WalsonAccount.open()) app.appendChild(link('mg-btn', '카카오로 들어가기', 'profile.html#account-start'));
+    return;
+  }
+  M.list().then(function (r) {
+    data = r;
+    if (joined) { drawJoined(); return; }
+    route(); window.addEventListener('hashchange', route);
+  }, function () {
+    if (joined) { drawJoined(); return; }   // 소식 서버가 아직 없어도 가입 안내는 보인다(이벤트 동의 칸만 빠짐)
+    clear(); app.appendChild(head('알림', 'index.html')); app.appendChild(el('p', 'mg-empty', '알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'));
+  });
+})();
+</script>
+</body>
+</html>

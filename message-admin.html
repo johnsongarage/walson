@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소식 보내기 — 왈슨 운영자</title>
+<!-- 운영자 보내기(2026-12-23, 시안 message-sian.html). 여는 곳: 알림 화면 맨 아래(운영자에게만 보임).
+     이 화면을 연다고 보낼 수 있는 게 아니다 — 서버가 카카오 계정으로 운영자인지 확인한다(hq walson/docs/supabase-message.sql walson_msg_admin). -->
+<link rel="stylesheet" href="message.css?v=1">
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
+</head>
+<body>
+<div class="mg">
+  <div class="mg-head"><a class="mg-back" href="message.html" aria-label="돌아가기">←</a><h1>소식 보내기</h1></div>
+  <p class="mg-empty" id="wait" role="status">불러오는 중…</p>
+  <div id="main" hidden>
+    <h3>누구에게</h3>
+    <div class="mg-seg" id="to"><button type="button" data-v="all">모두에게</button><button type="button" data-v="one">한 사람에게</button></div>
+    <div id="onebox"><input class="mg-field" id="q" type="search" placeholder="카카오 닉네임으로 찾기" aria-label="카카오 닉네임으로 찾기"><div class="mg-ppl" id="ppl"></div></div>
+    <div id="kindbox"><h3>어떤 소식</h3>
+    <div class="mg-seg" id="kind"><button type="button" data-v="must">꼭 알림</button><button type="button" data-v="news">새 소식</button><button type="button" data-v="ad">이벤트</button></div></div>
+    <p class="mg-soft" id="hint" style="margin-top:8px"></p>
+    <h3>내용</h3>
+    <input class="mg-field" id="tt" maxlength="60" aria-label="제목" placeholder="제목">
+    <textarea class="mg-field" id="bd" maxlength="1000" aria-label="내용" placeholder="내용"></textarea>
+    <button type="button" class="mg-btn" id="send"></button>
+    <p class="mg-soft mg-say" id="say" role="status"></p>
+    <h3>보낸 소식</h3>
+    <div id="logs"></div>
+  </div>
+</div>
+<script src="site-config.js?v=21"></script>
+<script src="account.js?v=10"></script>
+<script src="message.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount, M = window.WalsonMsg;
+  var to = 'all', kind = 'must', person = null, info = null, busy = false, seq = 0, timer = 0;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function md(iso) { var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  function who(p) { return p.name || '이름 없음'; }
+  function count() { return to === 'one' ? 1 : kind === 'ad' ? info.ads : info.all; }
+  function press(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+  function draw() {
+    press('to', to); press('kind', kind); press('ppl', person && person.id);
+    $('onebox').hidden = to !== 'one'; $('kindbox').hidden = to === 'one';
+    $('hint').textContent = to === 'one' ? '이 사람 알림에만 "나에게 온 소식"으로 보여요.' :
+      { must: '읽을 때까지 [산책] 위에 띠가 남아요. 점검·약관·기록 문제에만 써요.', news: '편지 단추에 숫자만 떠요.', ad: '동의한 사람에게만 가고 제목 앞에 (광고)가 붙어요. 아침 8시~밤 9시에만 보낼 수 있어요.' }[kind];
+    $('send').textContent = to === 'one' ? (person ? who(person) + '에게 보내기' : '받는 사람을 골라 주세요') : count() + '명에게 보내기';
+    $('send').disabled = busy || !$('tt').value.trim() || !$('bd').value.trim() || (to === 'one' ? !person : !count());
+  }
+  function logs() {
+    var L = $('logs'); L.textContent = '';
+    if (!info.items.length) L.appendChild(el('p', 'mg-soft', '아직 보낸 소식이 없어요.'));
+    info.items.forEach(function (m) {
+      var d = el('div', 'mg-log'); d.appendChild(el('span', '', M.title(m)));
+      d.appendChild(el('span', 'mg-soft', md(m.at) + ' · ' + (m.kind === 'me' ? (m.to || '이름 없음') + (m.reads ? ' 읽음' : ' 안 읽음') : M.label[m.kind] + ' · ' + m.n + '명에게 보냄 · ' + m.reads + '명 읽음')));
+      var b = el('button', '', '거두기'); b.type = 'button'; b.setAttribute('aria-label', '거두기 — ' + m.title);
+      b.addEventListener('click', function () {
+        if (!confirm('"' + m.title + '" 소식을 거둘까요?\n모두의 알림에서 지워져요. 이미 읽은 사람은 되돌릴 수 없어요.')) return;
+        b.disabled = true; A.rpc('walson_msg_take', { p_id: m.id }).then(load).then(function () { $('say').textContent = '거뒀어요.'; }, function (e) { $('say').textContent = e.message; b.disabled = false; });
+      });
+      d.appendChild(b); L.appendChild(d);
+    });
+  }
+  function load() { return A.rpc('walson_msg_sent').then(function (r) { info = r; $('wait').hidden = true; $('main').hidden = false; logs(); draw(); }); }
+  function find() {
+    var n = ++seq;
+    A.rpc('walson_msg_people', { p_q: $('q').value }).then(function (list) {
+      if (n !== seq) return;
+      var P = $('ppl'); P.textContent = ''; person = null;
+      if (!list.length) P.appendChild(el('p', 'mg-soft', '찾는 닉네임이 없어요.'));
+      list.forEach(function (p) {   // 닉네임이 같을 수 있어 가입한 날을 같이
+        var b = el('button'); b.type = 'button'; b.dataset.v = p.id; b.appendChild(el('span', '', who(p))); b.appendChild(el('span', 'mg-soft', md(p.joined) + ' 가입'));
+        b.addEventListener('click', function () { person = p; draw(); }); P.appendChild(b);
+      });
+      draw();
+    }, function (e) { $('say').textContent = e.message; });
+  }
+  $('to').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; to = b.dataset.v; if (to === 'one' && !$('ppl').children.length) find(); draw(); });
+  $('kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { kind = b.dataset.v; draw(); } });
+  $('q').addEventListener('input', function () { person = null; seq++; draw(); clearTimeout(timer); timer = setTimeout(find, 300); });
+  $('tt').addEventListener('input', draw); $('bd').addEventListener('input', draw);
+  $('send').addEventListener('click', function () {
+    var one = to === 'one', name = one ? who(person) + '에게' : count() + '명에게';
+    if (!confirm(name + ' 보낼까요?\n\n' + $('tt').value.trim())) return;
+    busy = true; draw(); $('say').textContent = '보내는 중…';
+    A.rpc('walson_msg_send', { p_kind: one ? 'me' : kind, p_title: $('tt').value, p_body: $('bd').value, p_to: one ? person.id : null })
+      .then(function (n) { $('tt').value = ''; $('bd').value = ''; $('say').textContent = (one ? name : n + '명에게') + ' 보냈어요.'; return load().catch(function () { /* 보내기는 끝남 */ }); },
+        function (e) { $('say').textContent = e.message; })
+      .then(function () { busy = false; draw(); });
+  });
+  if (!M.ready()) { $('wait').textContent = '운영자 카카오 계정으로 먼저 들어와 주세요.'; return; }
+  load().catch(function (e) { $('wait').textContent = e.status === 404 ? '서버 준비가 아직이에요(supabase-message.sql 실행 전).' : /not admin/.test(e.message) ? '운영자 계정만 쓸 수 있어요.' : e.message; });
+})();
+</script>
+</body>
+</html>

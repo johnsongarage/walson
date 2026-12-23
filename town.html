@@ -446,10 +446,10 @@
 <script src="theme-pick.js?v=7"></script>
 <script src="quick-set.js?v=23"></script>
 <script src="site-config.js?v=21"></script>
-<script src="cloud-backup.js?v=29" defer></script>
-<script src="account.js?v=8" defer></script>
+<script src="cloud-backup.js?v=30" defer></script>
+<script src="account.js?v=10" defer></script>
 <script src="inapp.js?v=6"></script>
-<script src="install.js?v=9"></script>
+<script src="install.js?v=10"></script>
 <script src="track.js?v=19"></script>
 <script src="geo.js?v=4"></script>
 <script src="mission-alert.js?v=2"></script>
@@ -2227,6 +2227,9 @@
   // 12/10 처음 열 때 — 지난 30일 남긴 자리·들른 공원이 있으면 그 둘레로, 하나도 없으면 가운데 [내 위치에서 보기]
   // 12/20 가르시아 "동네 탭이 바로 지도만 나오게 하지 말자 — 리스트를 펼친 상태로" — 서랍 보기가 아니면 목록을 반으로 펼쳐서 연다(지도를 누르면 접힘)
   var MINE_FIT = false;
+  // 12/23 가르시아 "탭 전환할 때마다 물어본다" — 탭을 옮기면 화면이 새로 열려서 카드가 매번 다시 떴다. 앱을 연 동안 한 번만(위치 값은 안 남김),
+  // 위치를 허용한 휴대폰은 카드 대신 바로 내 위치를 찾고, 못 찾았을 때만 묻는다(부르는 곳은 맨 아래 autoLocate)
+  var MINE_ASKED_KEY = 'walson_town_asked', showMineEmpty = function () {};
   // ── 찾기(12/21 A+C) — 이 휴대폰 안 킁킁명소·핀 메모·남긴 자리만 찾고, 바깥으로는 사용자가 '네이버 지도에서 찾기'를 누를 때 찾을 말만 ──
   (function findBox() {
     var box = document.getElementById('find'), q = document.getElementById('find-q'), list = document.getElementById('find-list'), btn = document.getElementById('find-btn');
@@ -2283,7 +2286,8 @@
     if (MINE.bounds.length && !/[?&](spot|mission|guard)/.test(location.search)) {
       map.fitBounds(L.latLngBounds(MINE.bounds), { maxZoom: 16, paddingTopLeft: [30, 110], paddingBottomRight: [30, sheetPad], animate: false });
       MINE_FIT = true;
-    } else if (!MINE.bounds.length) {
+    } else if (!MINE.bounds.length) showMineEmpty = function () {
+      try { if (sessionStorage.getItem(MINE_ASKED_KEY)) return; sessionStorage.setItem(MINE_ASKED_KEY, '1'); } catch (e) { /* 이번엔 그냥 띄움 */ }
       var emptyEl = document.getElementById('mine-empty');
       emptyEl.hidden = false;
       if (OPEN_LIST) emptyEl.style.top = Math.round(110 + (window.innerHeight - sheetPad - 110) / 2) + 'px';   // 펼친 목록 위 남은 지도 가운데
@@ -2299,7 +2303,7 @@
       }, 400);
       map.once('dragstart zoomstart', function () { emptyEl.hidden = true; });
       document.getElementById('mine-empty-go').addEventListener('click', function () { emptyEl.hidden = true; locateAndCenter(false); });
-    }
+    };
   }
   paintAreaBtns();                  // 근처 것만(처음엔 기준점이 없어서 동반 가게·지킴이는 숨김 — 위치를 읽거나 이 지역 탐색을 누르면)
   map.on('moveend', paintExplore);  // 지도를 옮기면 [이 지역 탐색] 알약을 다시
@@ -2329,11 +2333,11 @@
   // 정밀 위치가 늦으면 대략적인 위치로 다시 찾는다(geo.js). 찾는 동안 위치 버튼을 돌리고, 겹쳐 찾지 않게 한다.
   var myDot = null, myAcc = null, locating = null;
   var locateBtn = document.getElementById('locate-btn');
-  function locate(quiet) {
+  function locate(quiet, granted) {   // granted: 브라우저가 이미 허용한 상태 — 다른 화면에서 허용했으면 설명을 다시 안 기다린다
     if (locating) return locating;   // 찾는 중이면 그 결과를 같이 기다린다
     var explained = false;
     try { explained = localStorage.getItem(LOCATION_EXPLAINED_KEY) === '1'; } catch (e) { /* 다시 설명 */ }
-    if (!explained) {
+    if (!explained && !granted) {
       if (quiet) return Promise.reject();
       if (!confirm('내 위치를 지도에 점으로 보여 주고 가게까지 걸어서 몇 분인지 계산하려면 위치 정보 접근 권한이 필요합니다. 위치는 이 화면에서만 쓰고 저장하거나 보내지 않아요.' + (/Android/i.test(navigator.userAgent || '') ? '\n\n다음 창에서 ‘정확한 위치’가 골라진 채로 허용해 주세요. 미션 발도장에 필요해요.' : '') + '\n\n허용할까요?')) return Promise.reject();
       try { localStorage.setItem(LOCATION_EXPLAINED_KEY, '1'); } catch (e) { /* 다음에 다시 설명 */ }
@@ -2397,23 +2401,23 @@
   // 12/21 가르시아 "PC에서는 위치가 정확하지 않으니까 어림잡은 위치가 어딘가에 표시": PC는 GPS가 없어 와이파이·인터넷 주소로 어림잡은
   // 엉뚱한 자리에 파란 점·옅은 원을 그리고 지도를 그쪽으로 당겼다(휴대폰에서 꽂은 남긴 자리·메모와 따로 놂). PC는 저절로 찾지 않는다 — [내 위치]를 누를 때만.
   (function autoLocate() {
-    if (!PHONE) return;
+    if (!PHONE) { showMineEmpty(); return; }
     var explained = false, moved = false;
     try { explained = localStorage.getItem(LOCATION_EXPLAINED_KEY) === '1'; } catch (e) { /* 안 함 */ }
     map.once('dragstart zoomstart', function () { moved = true; });
-    var go = function () {
-      locate(true).then(function (p) {
+    var ask = function () { if (!moved) showMineEmpty(); };
+    var go = function (granted) {
+      locate(true, granted).then(function (p) {
         if (!moved && !explore) viewMe(p, p.accuracy > 500 ? 15 : 16, true);   // 12/20 남긴 자리 둘레로 열었어도 내 위치를 찾으면 그쪽으로 당김
-        var me = document.getElementById('mine-empty'); if (me) me.hidden = true;
         refreshShops();
-      }, function () {});
+      }, ask);
     };
     try {
       // 브라우저에서 이미 허용했으면(다른 화면에서 허용한 것도) 바로, 이유를 설명한 적 있으면 거절만 아니면
       navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
-        if (p.state === 'granted' || (explained && p.state !== 'denied')) go();
-      }, function () { if (explained) go(); });
-    } catch (e) { if (explained) go(); }
+        if (p.state === 'granted' || (explained && p.state !== 'denied')) go(p.state === 'granted'); else ask();
+      }, function () { if (explained) go(); else ask(); });
+    } catch (e) { if (explained) go(); else ask(); }
   })();
 })();
 </script>
