@@ -255,7 +255,7 @@
   // 12/15 맡겨 두기도 서버가 셈(한 사람당 한 번) — 계정 토큰·운영자 열쇠를 같이 보냄
   function askChar(o) {
     return drawAuth().then(function (au) {
-      var body = { q: 'ask', dev: dev(), suit: 'char', image: o.b64, mime: 'image/jpeg' };
+      var body = { q: 'ask', dev: dev(), suit: 'char', image: o.b64, mime: 'image/jpeg', keepPhoto: get(KEEP_KEY) !== '0' };   // 12/23 신청 사진도 보관(서버 12-23c부터)
       if (o.redo) body.redo = true;   // 옛 서버(12-15i)의 '다시 한 번'
       if (o.why) body.why = o.why;   // 12/22 이유
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });

@@ -292,11 +292,11 @@
     call({ q: 'arts', before: more ? artLast : 0, dev: ($('find').value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '') }).then(function (j) {
       if (!j || !j.ok) return;   // 서버가 옛 판이면 칸을 숨긴 채로
       $('arthead').hidden = false; $('artsub').hidden = false; $('findrow').hidden = false;
-      $('artsub').textContent = '모두 ' + j.total + '장 · ' + j.until + '까지 보관(원본 사진은 동의한 것만). 그날이 지나면 [모두 지우기].';
+      $('artsub').textContent = '모두 ' + j.total + '장 · ' + j.until + '까지 보관(원본 사진은 끄지 않은 사람 것). 그날이 지나면 [모두 지우기].';
       var A = $('arts'); if (!more) A.innerHTML = '';
       j.rows.forEach(function (r) {
         var c = el('div', 'art'), im = el('img'); im.src = r.url; im.alt = ''; im.loading = 'lazy'; c.appendChild(im);
-        c.appendChild(el('div', '', (NAMES[r.layout] || r.layout) + (r.suit ? ' · ' + (LABEL[r.suit] || r.suit) : '')));
+        c.appendChild(el('div', '', r.layout === 'hand' && r.suit === 'char' ? '캐릭터(손으로)' : r.layout === 'hand' && r.suit === 'motion' ? '걷는 모습(손으로)' : (NAMES[r.layout] || r.layout) + (r.suit ? ' · ' + (r.suit === 'ask' ? '신청' : LABEL[r.suit] || r.suit) : '')));
         c.appendChild(el('div', 'w', when(r.at) + ' · ' + r.dev));
         A.appendChild(c); artLast = r.id;
       });
