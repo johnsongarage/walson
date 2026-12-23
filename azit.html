@@ -11758,15 +11758,20 @@
       });
     });
   }
-  function guestTourStart() {
-    GT = null;
-    if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return;
+  function guestAtDoor() {   // 모델하우스 손님(우리 개)이 처음 서는 자리 — 못 세우는 화면이면 false
+    if (view > -2 || SHOP || HE || !cur || !cur.show || RM) return false;
     var dr = KIT && KIT.door, du = dr ? (dr.u0 + dr.u1) / 2 : 3.5 * (KIT ? KIT.C : 19);
     // 12/21 가르시아 "크리스마스 맞이방은 문을 없앴어 — 강아지가 가장 가운데에서 생성" — 문이 없는 집(조각 방)은 방 한가운데에서 나타남
     var st = clampFloor(!dr && KIT ? { i: KIT.FI / 2, j: KIT.FJ / 2 } : dr && dr.side === 'R' ? { i: du, j: 2 } : { i: 2, j: du });
     // 문 앞에서 시작해 처음 갈 곳부터 무작위(12/13 가르시아 "찾아가는 동선 랜덤이면 좋겠어 — 정원 있는 집은 무조건 베란다":
     //   예전엔 집마다 정해 둔 손님 자리(goTo dogs.guest)로 먼저 걸어 들어가서 늘 같은 곳) — 피어나는 동안은 문 앞에서 기다림
-    guest.i = guest.ti = st.i; guest.j = guest.tj = st.j; guest.rest = Math.max(0.6, (BL.dogT ? BL.dogT - performance.now() : BL.last + blDur() - performance.now()) / 1000) + 0.6 + Math.random() * 0.8;
+    guest.i = guest.ti = st.i; guest.j = guest.tj = st.j;
+    return true;
+  }
+  function guestTourStart() {
+    GT = null;
+    if (!guestAtDoor()) return;
+    guest.rest = Math.max(0.6, (BL.dogT ? BL.dogT - performance.now() : BL.last + blDur() - performance.now()) / 1000) + 0.6 + Math.random() * 0.8;
     GT = { seen: {}, n: 0 };
     var hi = GT_HI[Math.floor(Math.random() * GT_HI.length)];
     setTimeout(function () { if (GT && view <= -2) sayFor(guest, hi, 2.6); }, 900);
@@ -11983,7 +11988,9 @@
     var hd = d ? d.host : HOME_DOGS.host, gd = d ? d.guest : HOME_DOGS.guest;
     host.i = host.ti = hd[0]; host.j = host.tj = hd[1]; host.flip = false; host.rest = 5;
     guest.i = guest.ti = gd[0]; guest.j = guest.tj = gd[1]; guest.flip = true;
-    refreshModel(); ui();
+    refreshModel();
+    guestAtDoor();   // 12/23 가르시아 "엉뚱한 곳에서 나왔다가 순간이동해" — 처음 보일 때부터 문 앞(방이 다 핀 뒤 guestTourStart가 걷게 함)
+    ui();
     if (v <= -2) applyPose(host, AZ.SHOWROOMS[-2 - v]);
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
     trReset(); GT = null;
