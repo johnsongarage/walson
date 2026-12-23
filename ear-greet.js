@@ -1,5 +1,5 @@
 // 세 순간 ① "네 발소리를 들었어"(12/17 왈슨월드 · 12/21 가르시아 "B안으로 가자, 첫 순간부터 만들어줘")
-// 앱을 여는 것 = 내 발소리. 우리 개가 귀를 쫑긋 → 달려와 반김. 개가 주인 발소리·도어락을 먼저 알아채는 걸 그대로.
+// 앱을 여는 것 = 내 발소리. 우리 개가 달려와 "왔어?" 하고 반김.
 // 언제: 앱을 새로 열 때(같은 사이트에서 넘어온 게 아닐 때 — 앱 안 탭 이동은 아님) · 다른 앱에 3분 넘게 갔다 돌아올 때.
 //   한 번 반기면 10분은 다시 안 함(walson_ear_at). 이 탭 세션에 한 번 반긴 뒤 탭을 옮겨도 안 함(walson_ear_s).
 //   index.html이 마지막 탭으로 넘길 땐 walson_ear_go 표시를 남겨 넘겨받은 화면이 반김.
@@ -22,15 +22,8 @@
     return false;
   }
   function take() { try { localStorage.setItem('walson_ear_at', String(Date.now())); sessionStorage.setItem('walson_ear_s', '1'); } catch (e) { /* 다음에 또 반길 뿐 */ } }
-  var LINES = {
-    morning: ['네 발소리 들었어!', '왔다 왔다!', '좋은 아침! 너 깼구나'],
-    day: ['네 발소리 들었어!', '왔다 왔다!', '어? 너야? 너다!'],
-    evening: ['네 발소리 들었어!', '왔구나! 기다렸어', '발소리 듣고 바로 알았지'],
-    night: ['네 발소리 들었어!', '이 시간에 왔네? 반가워', '쉿, 나만 깼어']
-  };
-  function line() {
-    var h = new Date().getHours(), k = h >= 5 && h < 11 ? 'morning' : h < 17 ? 'day' : h < 22 ? 'evening' : 'night', L = LINES[k];
-    return L[Math.floor(Math.random() * L.length)];
-  }
-  window.WalsonEar = { due: due, take: take, line: line, LINES: LINES };
+  // 12/23 가르시아 "너야 너다 이거는 흐름상 이상해 — 밖에 진짜 누가 왔는지 알려 주는 것 같은데 '왔어?' 정도면 돼, 느낌표 연출은 빼자"
+  //   발소리·"너야? 너다!" 같은 말과 소리 물결·느낌표를 빼고, 온 사람(견주)에게 바로 건네는 한마디만
+  function line() { return '왔어?'; }
+  window.WalsonEar = { due: due, take: take, line: line };
 })();
