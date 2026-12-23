@@ -113,7 +113,7 @@
     // 12/04 가르시아 "원조 뼈다귀는 특별한 방법으로" → 초창기(2026년 안에 온) 강아지만 — 예전엔 산책 1번(need walks 1). 이미 받은 사람은 받은 목록(KEPT_KEY)에 남는다
     // 같은 날 저녁 가르시아 "그렇게 하자" — 원조 세 가지를 첫날 한꺼번에 주지 않고 첫 산책들에 하나씩(뼈다귀 1번 · 명패 2번 · 개껌 3번).
     //   자격(walson_early)은 12/31까지 써 본 것으로 정해지고, 산책은 그 뒤여도 받는다
-    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1, walks: 1 } },
+    { id: 'bone', spr: 'toy_bone', shelf: true, i: 50, j: 62, name: '원조 뼈다귀', need: { early: 1, walks: 1 }, stash: true },   // 12/23 가르시아 "비슷하게 생긴 두 개가 덩그러니 — 둘 중 하나만" → 방엔 처음 방 뼈다귀(bone_toy) 하나, 이건 꾸미기에 넣어 둠
     { id: 'carrot', spr: 'carrot_plush', shelf: true, i: 62, j: 36, name: '당근 인형', need: { walks: 5 } },
     { id: 'ball', spr: 'ball_yellow', shelf: true, i: 70, j: 44, name: '공', need: {} },   // 12/11 처음 자리 52·24 → 70·44(우리 개 처음 자리와 겹쳐 발밑에 가려져서)
     // 12/11 가르시아 "최초로 만든 방이 너무 썰렁해" → "침대·매트·시계, 선반은 하나만, 공이랑 뼈도 남겨 줘(던지며 상호작용)": 처음 방 기본 살림.
@@ -252,7 +252,7 @@
     // 12/04 입주 선물 개껌(가르시아 "개껌으로 할까 — 원조 뼈다귀는 나중에 특별한 방법으로") — 첫 아지트 소개(azit-tour.js) 입주식에서 받는다.
     // 그림은 받기 전까지 뼈다귀 그림을 빌려 씀(받으면 spr만 바꿈). 던질 수 있음(azit.html BALLS)
     // 같은 날 가르시아 "개벽다구만 나오니까 유저를 놀리는 기분" → 입주 선물은 케이크(그 자리에서 먹음)·문패로 바꾸고 개껌은 원조 멍주민 몫만(이미 받은 사람은 남음)
-    { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { early: 1, walks: 3 } },
+    { id: 'chew', spr: 'toy_bone', shelf: true, i: 64, j: 76, name: '개껌', need: { retired: 1 } },   // 12/23 뼈다귀와 같은 그림이라 새로 안 줌(이미 받은 사람은 그대로)
     // 12/04 초창기 강아지 명패(가르시아 "원조 멍주민") — 2026년 안에 온 강아지만. 그림은 받기 전까지 금색 액자를 빌려 씀(받으면 spr만 바꿈)
     { id: 'plaque_early', spr: 'plaque_early', face: 'R', both: true, wall: 'L', u: 46, h: 70, name: '원조 멍주민 명패', need: { early: 1, walks: 2 } },   // 12/23 가르시아 "너무 구석이야 — 시계 아래 왼쪽 여유 있는 공간쯤"
     // 12/04 입주 선물 문패(가르시아 "케이크 + ○○네 집 문패") — 입주식에서 받는다. 판에 그 방 강아지 이름 + "네 아지트"(12/04 저녁, 처음엔 "네 집")를 앱이 써 넣음(azit.html namedPlate).
@@ -316,7 +316,7 @@
     { id: 'pole', spr: 'pole', i: 22, j: 26, mirror: true, name: '동네 전봇대', need: { walks: 19 }, stash: true },
     // 12/15 왈슨 배구공(가르시아 "장난감으로 넣어주고 기믹도" — 왈슨이 윌슨을 아는 느낌, 상표·손바닥 얼굴 대신 발바닥 얼굴) — 처음 방 장난감(starter),
     //   던지면 우리 개가 "왈슨! 어디 가!" 하며 쫓아감(azit.html VOLLEY)
-    { id: 'volleyball', spr: 'volleyball', shelf: true, i: 46, j: 70, name: '왈슨 배구공', need: {}, starter: true },
+    { id: 'volleyball', spr: 'volleyball', shelf: true, i: 46, j: 70, name: '왈슨 배구공', need: {}, stash: true },   // 12/23 가르시아 "배구공도 처음부터 주지 마 — 나중에 제공되게" → 걸은 날 11일 이정표(MILESTONES)
     // 12/16 간식 선반(가르시아 "간식 선반은 늘려서 넣어줘" → "간식선반으로 바꾸고" — 받은 판 세로 1.23배, _dev/jar-shelf-cut.py) — 걸은 날 40일 이정표.
     //   빈 병 열두 개에 앱이 간식을 그려 넣고(azit.html jarFill), 톡 하면 우리 개가 조르고 간식이 날아와 냠(간식 통과 같은 길 — 하루 3번)
     { id: 'jar_shelf', spr: 'jar_shelf', face: 'L', wall: 'L', u: 40, h: 62, name: '간식 선반', need: { days: 40 }, stash: true },
@@ -1243,7 +1243,7 @@
   var MILESTONES = [
     [1, '첫 산책 선물', ['house']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']], [4, '큰 화분', ['house_plant']],
     [6, '음악', ['house_speaker', 'house_speaker2']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
-    [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']],
+    [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [11, '왈슨 배구공', ['volleyball']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']],
     [16, '주방', ['house_counter', 'house_hood', 'coffee_machine']], [18, '시원한 집', ['house_aircon']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']],
     [25, '큰 주방', ['house_lcounter']], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
     [40, '간식 선반', ['jar_shelf']], [42, '편의점 파라솔', ['parasol_set']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']], [55, '스탠드 에어컨', ['house_aircon_stand']]
