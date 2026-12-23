@@ -183,7 +183,10 @@
     body.lw { padding-top: 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     body.lw .ws-clock-area { padding-top: 0; }
     body.lw .ws-bottom > .ws-text-btn { min-height: 36px; margin-top: -6px; }
-    body.lw #walk-notice { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+    /* 12/23 가르시아 "작은 화면은 아래 버튼쪽을 작게 해서 줄이는 게 맞지" — 핀 줄·끝내기를 낮춰 가운데 산책 자리를 넓힘(누르는 높이는 48 이상) */
+    body.lw .ws-bottom { gap: 8px; padding-top: 8px; }
+    body.lw .ws-swipe { height: 50px; } body.lw .ws-swipe .sw-knob { top: 4px; left: 4px; height: 39px; }
+    body.lw .ws-end { height: 48px; }
   }
   html body.lw #view-walking .ws-end, html body.lw #view-walking .ws-end:hover { background: #3a2a1c !important; color: #efe6d4 !important; border: 0 !important; box-shadow: none !important; }
   html body.lw #view-walking .ws-end .ws-end-label { color: inherit !important; }
@@ -285,11 +288,9 @@
   .loc-tip .lt-b { display: flex; gap: 8px; }
   .loc-tip .lt-go { flex: 1; text-align: center; padding: 11px 0; border-radius: 999px; background: #f2b52f; color: #2c2018; font-weight: 800; text-decoration: none; }
   .loc-tip .lt-x { flex: 1; padding: 11px 0; border-radius: 999px; border: 1.5px solid #3a2a1c; background: transparent; color: #3a2a1c; font: inherit; font-weight: 700; }
-  /* 12/21 가르시아 "소변 핀을 꽂으면 나오는 전봇대 그림이 '소변 자리를 남겼어요' 알림과 겹쳐" — 알림은 화면 위(머리 줄 아래)에 떠서 가운데 그림을 가리지 않게 */
-  /* 같은 날 "작은 폰에서 알림이 산책 중 글자를 가려" — 머리 줄의 [일시정지]와 메뉴 단추 사이 빈자리에 띄움(아래 시계·이름 줄을 덮지 않게) */
-  #walk-notice { position: fixed; z-index: 45; left: 134px; right: 66px; top: calc(env(safe-area-inset-top, 0px) + 20px); min-height: 44px; max-width: 360px; margin: 0 auto;
-    padding: 7px 12px; gap: 7px; justify-content: center; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
-  @media (max-width: 350px) { #walk-notice { padding: 4px 6px; font-size: 12px; line-height: 1.3; } }   /* 12/22 SE — 두 줄이어도 단추 높이 안에 */
+  /* 알림은 방금 민 핀 줄 자리에 잠깐 — 12/23 가르시아 "큰 화면에서도 이게 맞을지"(머리 줄에 띄우니 [일시정지]를 덮음). 시계·전봇대 그림(12/21)·머리 줄을 아무것도 안 가림. 핀 줄을 다시 만지면 바로 걷힘 */
+  #walk-notice { position: absolute; z-index: 15; left: 0; right: 0; bottom: 0; min-height: 100%; box-sizing: border-box; margin: 0; padding: 6px 16px; border-radius: 30px;
+    gap: 8px; justify-content: center; text-align: center; line-height: 1.35; word-break: keep-all; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -358,7 +359,6 @@
       <details class="ws-more" data-drawer="walk-loc"><summary>자세히 보기</summary><p class="ws-note">오늘 목표·이번 주 기록·꾸준함 도장·워킹패스 성장에 들어가요.</p></details>
       <p class="fallback" id="fallback-note" hidden>위치를 쓸 수 없어서 시간만 재고 있어요(출발 시각은 그대로). 휴대폰 설정에서 이 앱(또는 브라우저)의 위치를 허용한 뒤, 산책 나가기 화면의 "바꾸기"로 다시 켤 수 있어요.</p>
     </div>
-    <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text"></span></div>
     <footer class="ws-bottom">
       <!-- 핀 꽂기(12/15) — 왼쪽 손잡이를 오른쪽으로 절반 넘게 밀면 그 순간 위치를 한 번 읽고 고르기 판. 고르는 순간 기록 -->
       <div class="ws-pinbox">
@@ -383,6 +383,7 @@
           <span class="sw-label" aria-hidden="true">밀어서 핀 꽂기<i>›››</i></span>
           <span class="sw-knob" id="pin-knob" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>핀</span>
         </div>
+        <div class="ws-notice" id="walk-notice" role="status" hidden><span class="ws-notice-icon" aria-hidden="true"></span><span class="ws-notice-text"></span></div>
       </div>
       <!-- 끝내기는 두 번 눌러야(0단계와 같음) — 주머니 속에서 잘못 눌려 끝나지 않게 -->
       <button type="button" class="ws-end" id="end-btn"><span class="ws-end-label">끝내기</span></button>
@@ -700,7 +701,12 @@
   // (길 기록 산책과 같은 모양 — [동네] 남긴 자리·산책 작은 지도·끝 화면 "응가 치웠나요?"가 그대로 읽는다), 그냥은 내 핀(WalsonStore.pins), 한 줄은 notes.
   // 모양·문구는 walk.html 핀 줄과 같게 — 한쪽을 고치면 다른 쪽도. 이 휴대폰에만 남는다
   var NOTE_MAX = 120, MAX_ACC = 50;   // walk-engine.js NOTE_MAX·maxAccuracyM과 같은 값
-  var showPinNotice = WalkScreen.notice(document.getElementById('walk-notice'));
+  var pinNoticeEl = document.getElementById('walk-notice'), pinNoticeShow = WalkScreen.notice(pinNoticeEl), pinNoticeT = null;
+  function showPinNotice(text, kind) {   // 핀 줄 자리에 뜨니 짧은 알림은 3.5초만(안내·주의는 예전대로 8초)
+    pinNoticeShow(text, kind); clearTimeout(pinNoticeT);
+    if (kind === 'info') pinNoticeT = setTimeout(function () { pinNoticeEl.hidden = true; }, 3500);
+  }
+  document.getElementById('pin-swipe').addEventListener('pointerdown', function () { pinNoticeEl.hidden = true; });
   function r6(v) { return Math.round(v * 1e6) / 1e6; }
   function addMarks(w) {
     if (!w || !active) return;
