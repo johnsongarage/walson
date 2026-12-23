@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script src="care.js?v=3"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공지사항 — 왈슨</title>
+<!-- 공지 게시판(2026-12-23 가르시아 "공지 게시판을 만들고 거기서 자세히 볼수있게"). 여는 곳: 공지 띠 [자세히 보기](#n번호) · 톱니 설정 판. 올리기는 care-admin.html -->
+<link rel="stylesheet" href="message.css?v=4">
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
+</head>
+<body>
+<div class="mg">
+  <div class="mg-head"><a class="mg-back" id="back" href="index.html" aria-label="돌아가기">←</a><h1>공지사항</h1></div>
+  <div id="app"><p class="mg-empty" role="status">불러오는 중…</p></div>
+  <p class="mg-foot" id="ask" hidden><a href="#">문의하기 ›</a></p>
+</div>
+<script src="site-config.js?v=21"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app'), C = window.WALSON_CONFIG || {}, B = C.cloudBackup || {};
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function day(iso) { var d = new Date(iso); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  function rich(p, text) {   // 글자 그대로 넣고 https 주소만 누를 수 있게
+    text.split(/(https:\/\/[^\s<>"']+)/).forEach(function (t, i) {
+      if (i % 2) { var a = el('a', '', t); a.href = t; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); } else p.appendChild(document.createTextNode(t));
+    });
+    return p;
+  }
+  function empty(text, again) {
+    app.textContent = ''; app.appendChild(el('p', 'mg-empty', text));
+    if (again) { var b = el('button', 'mg-btn', '다시 불러오기'); b.type = 'button'; b.addEventListener('click', load); app.appendChild(b); }
+  }
+  function open() { var d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }
+  function draw(list) {
+    if (!list.length) return empty('아직 공지가 없어요.');
+    var L = el('div', 'mg-list'); app.textContent = '';
+    list.forEach(function (n) {
+      var d = el(n.detail ? 'details' : 'div', 'nt'), h = el(n.detail ? 'summary' : 'div', n.detail ? '' : 'nt-one'); d.id = 'n' + n.id;
+      h.appendChild(el('b', '', n.title)); h.appendChild(el('time', '', day(n.at))); d.appendChild(h);
+      if (n.detail) { d.appendChild(rich(el('p', 'mg-body'), n.detail)); d.addEventListener('toggle', function () { if (d.open && window.WalsonCare) WalsonCare.seen(n.id, true); }); }   // 자세히 읽었으면 그 띠는 다시 안 뜸
+      L.appendChild(d);
+    });
+    app.appendChild(L); open();
+  }
+  function load() {
+    fetch(B.url + '/rest/v1/rpc/walson_care_board', { method: 'POST', headers: { apikey: B.anonKey, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); }).then(draw)
+      .catch(function () { empty('공지를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true); });
+  }
+  window.addEventListener('hashchange', open);
+  document.getElementById('back').addEventListener('click', function (e) { if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { e.preventDefault(); history.back(); } });
+  if (C.kakaoChannel && window.WalsonCare) { var k = document.getElementById('ask'); k.hidden = false; k.firstChild.addEventListener('click', function (e) { e.preventDefault(); WalsonCare.contact(); }); }
+  load();
+})();
+</script>
+</body>
+</html>

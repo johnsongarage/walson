@@ -61,7 +61,7 @@
   if (!pick) return;
 
   function show() {
-    if (document.querySelector('.live-band')) return;   // 산책 중이면 그쪽이 먼저
+    if (document.querySelector('.live-band, .care-band')) return;   // 산책 중이거나 공지가 떠 있으면 그쪽이 먼저
     st.d = day; st.n[pick.id] = (st.n[pick.id] || 0) + 1; save(st);
     var css = document.createElement('style');
     css.textContent =

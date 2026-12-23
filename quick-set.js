@@ -32,40 +32,40 @@
 //   qs.close()  // 지도를 닫을 때 등
 (function () {
   var CSS =
-    '.quick-set{position:fixed;z-index:10001;width:min(272px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
+    '.quick-set{position:fixed;z-index:10001;width:min(296px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
       'border:1.5px solid var(--panel-border);border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb),0.22);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;}' +
     '.quick-set[hidden]{display:none;}' +
     '.qs-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;}' +
     '.qs-head b{font-size:15px;font-weight:800;}' +
     '.qs-close{width:30px;height:30px;margin-right:-6px;border:none;border-radius:50%;background:transparent;color:var(--ink-soft);font:inherit;font-size:22px;line-height:1;cursor:pointer;}' +
-    '.qs-label{margin:4px 0 7px;font-size:13px;font-weight:800;color:var(--ink);}' +
-    '.qs-label small{font-size:11px;font-weight:700;color:var(--ink-soft);margin-left:4px;}' +
+    '.qs-label{margin:4px 0 7px;font-size:14px;font-weight:800;color:var(--ink);}' +
+    '.qs-label small{font-size:13px;font-weight:700;color:var(--ink-soft);margin-left:4px;}' +
     '.qs-sec{margin-top:10px;padding-top:8px;border-top:1px dashed var(--panel-border);}' +
     '.qs-sec[hidden],.qs-row[hidden]{display:none;}' +
     '.qs-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}' +
-    '.qs-row>span{font-size:13px;font-weight:800;}' +
+    '.qs-row>span{font-size:14px;font-weight:800;}' +
     '.qs-seg{display:inline-flex;gap:2px;padding:2px;border:1.5px solid var(--panel-border);border-radius:999px;}' +
-    '.qs-seg button{font:inherit;font-size:12px;font-weight:800;min-width:48px;padding:7px 11px;border:none;border-radius:999px;background:transparent;color:var(--ink-soft);cursor:pointer;}' +
+    '.qs-seg button{font:inherit;font-size:13px;font-weight:800;min-width:48px;padding:7px 11px;border:none;border-radius:999px;background:transparent;color:var(--ink-soft);cursor:pointer;}' +
     '.qs-seg button[aria-pressed="true"]{background:var(--hl);color:var(--hl-ink);}' +
-    '.qs-open{font:inherit;font-size:13px;font-weight:800;min-height:36px;padding:7px 13px;border:1.5px solid var(--panel-border);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;}' +
+    '.qs-open{font:inherit;font-size:14px;font-weight:800;min-height:36px;padding:7px 13px;border:1.5px solid var(--panel-border);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;}' +
     '.qs-open::after{content:" ›";color:var(--ink-soft);}' +
     '.qs-more{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:9px 2px 0;border-top:1px dashed var(--panel-border);' +
-      'font-size:13px;font-weight:800;color:var(--ink);text-decoration:none;}' +
+      'font-size:14px;font-weight:800;color:var(--ink);text-decoration:none;}' +
     '.qs-more::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
     // 앱 링크·시연용(app: true)
     '.qs-links{margin-top:10px;border-top:1px dashed var(--panel-border);}' +
     '.qs-links a{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:0 2px;border-bottom:1px solid var(--panel-border);' +
-      'font-size:13px;font-weight:800;color:var(--ink);text-decoration:none;}' +
+      'font-size:14px;font-weight:800;color:var(--ink);text-decoration:none;}' +
     '.qs-links a[hidden]{display:none;}' +
     '.qs-links a::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
-    '.qs-foot{margin:8px 2px 0;font-size:12px;font-weight:700;color:var(--ink-soft);}' +
-    '.qs-foot a{color:var(--ink-soft);}' +
+    '.qs-foot{margin:8px 2px 0;font-size:13px;line-height:1.6;font-weight:700;color:var(--ink-soft);}' +
+    '.qs-foot a{white-space:nowrap;color:var(--ink-soft);}' +
     '.qs-demo{margin-top:8px;}' +
-    '.qs-demo>summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--ink-soft);padding:4px 2px;}' +
+    '.qs-demo>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-soft);padding:4px 2px;}' +
     '.qs-dl{display:block;width:100%;margin-top:6px;padding:9px 10px;border:1px dashed var(--ink-soft);border-radius:999px;background:transparent;color:var(--ink-soft);' +
-      'font:inherit;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;box-sizing:border-box;}' +
+      'font:inherit;font-size:14px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;box-sizing:border-box;}' +
     '.qs-dl[hidden]{display:none;}' +
-    '.qs-note{margin:5px 4px 0;font-size:11.5px;font-weight:700;color:var(--ink-soft);text-align:center;word-break:keep-all;}';
+    '.qs-note{margin:5px 4px 0;font-size:13px;font-weight:700;color:var(--ink-soft);text-align:center;word-break:keep-all;}';
   var cssDone = false;
   function addCss() {
     if (cssDone) return; cssDone = true;
@@ -95,14 +95,6 @@
       if (!btn || (!hasPal && !map)) { if (btn) btn.hidden = true; return { close: function () {} }; }
       addCss();
       var box = el('div', 'quick-set'); box.hidden = true;
-      // 글자 크기(12/12 가르시아 "설정에서 조절할 수 있게") — 화면은 보통으로 짓고 크게 보고 싶은 사람이 고름(theme.js WalsonFont)
-      if (window.WalsonFont) {
-        var fzSec = el('div', 'qs-sec'), fzRow = el('div', 'qs-row');
-        fzRow.appendChild(el('span', '', '글자 크기'));
-        var fzSeg = seg('글자 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], function (v) { WalsonFont.set(v); fzSeg.paint(v); });
-        fzSeg.paint(WalsonFont.get());
-        fzRow.appendChild(fzSeg); fzSec.appendChild(fzRow); box.appendChild(fzSec);
-      }
       function addNotes() {   // 접힌 안내 칸(notes) — 화면에 늘 보이던 긴 안내를 옮겨 두는 곳
         (opt.notes || []).forEach(function (n) {
           if (!n || !n.title) return;
@@ -203,6 +195,8 @@
           inst.addEventListener('click', function (e) { e.preventDefault(); open(false); I.open(); });
         }
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
+        link('notice.html', '공지사항');   // 12/23 공지 게시판
+        if (ch && window.WalsonCare) link('#', '문의하기').addEventListener('click', function (e) { e.preventDefault(); open(false); WalsonCare.contact(); });   // 12/23 care.js
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
         if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)
         // 12/23 가르시아 "산책탭 샘플 둘러보기 첫화면 다시보기는 빼줘" — 두 줄 뺌. 켜는 길은 주소 sample/ 하나.
@@ -267,7 +261,7 @@
         var r = btn.getBoundingClientRect(), W = window.innerWidth, top;
         box.style.left = 'auto';
         if (opt.side === 'below') { top = Math.round(r.bottom + 8); box.style.right = Math.max(8, Math.round(W - r.right)) + 'px'; }
-        else { top = Math.round(r.top); box.style.right = Math.max(8, Math.round(W - r.left + 10)) + 'px'; }
+        else { top = Math.round(r.top); box.style.right = Math.max(8, Math.round(W - r.left + 10)) + 'px'; box.style.maxWidth = Math.max(200, Math.round(r.left - 18)) + 'px'; }   // 12/23 좁은 폰에서 왼쪽으로 넘치지 않게
         top = Math.max(8, top);
         box.style.top = top + 'px';
         box.style.maxHeight = Math.max(180, window.innerHeight - top - 12) + 'px';   // 낮은 화면에선 판 안에서 스크롤

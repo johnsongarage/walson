@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<script src="care.js?v=3"></script>
 <script>/* 화면 바뀜 기록기 — ?trace=1이면 이 세션 동안 켜짐, ?trace=0이면 끔(screen-trace.js) */try{var q=location.search;if(/[?&]trace=1/.test(q))sessionStorage.setItem('walson_trace','1');if(/[?&]trace=0/.test(q))sessionStorage.removeItem('walson_trace');if(sessionStorage.getItem('walson_trace'))document.write('<script src="screen-trace.js?v=1"><\/script>')}catch(e){}</script>
 <!-- 산책 끝 기록 판 뒤에 까는 하늘(walk-end.html iframe, ?bg=1) — 보기만, 버튼·판은 숨김 -->
 <script>if (/[?&]bg=1(&|$)/.test(location.search)) document.documentElement.className += ' bgmode';</script>
@@ -180,7 +181,7 @@
   .keeptip a.file { background: var(--btn, #f3dc8a); color: var(--btn-ink, #2a2414); }
   .keeptip button { flex: none; width: 32px; height: 32px; border: 0; background: none; color: inherit; opacity: .7; font-size: 20px; line-height: 1; cursor: pointer; }
   html.bgmode .keeptip { display: none; }
-  .toast { position: fixed; left: 50%; top: calc(140px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 32px); z-index: 6;
+  .toast { position: fixed; left: 50%; top: calc(140px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); z-index: 6;
     padding: 10px 14px; border-radius: 12px; background: #fff; color: #222; font-size: 15px; font-weight: 700; text-align: center; }
   /* 받은 하늘 — 흐린 판 대신 맨 아래 [우리 개 하늘 만들기] + WALSON 두 줄(홍보물 두 줄 — site-config.js brand) */
   .bot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 30px 16px calc(14px + env(safe-area-inset-bottom));
@@ -1745,6 +1746,7 @@ function start3d(renderer) {
   }
   // 발바닥 별(12/13 가르시아 "하늘 + [산책] 한 줄" · "발바닥 별" · 기본값 넷 "동의합니다" — paw-stars.js): 이번 달 별자리 위쪽 하늘에,
   // 달이 바뀌어도 이어서. 다 채우면 그 발바닥은 밝게 남고 옆에 흐린 발바닥이 새로. 지난번 본 뒤 새로 켜진 별은 들어올 때 차례로 반짝. 내 하늘에서만
+  const PAWV = new THREE.Vector3();
   const pawRoot = (() => {
     const PW = window.WalsonPaw; if (!D.mine || SHARED || !PW || !window.WALSON_PAW) return null;
     const st = PW.state(), root = new THREE.Group(), list = [];
@@ -1755,7 +1757,7 @@ function start3d(renderer) {
     lg.fillStyle = 'rgba(255,248,230,.95)'; lg.font = "600 40px 'Hahmlet', Pretendard, sans-serif"; spaced(lg, '발바닥 별' + (st.round > 0 ? ' · ' + st.round + '개 완성' : ''), 256, 48, 2);
     lg.fillStyle = 'rgba(214,220,255,.8)'; lg.font = "300 28px 'Hahmlet', Pretendard, sans-serif"; spaced(lg, st.cur + ' / ' + st.total, 256, 96, 1);
     const lb = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false }));
-    lb.scale.set(22, 5.2, 1); lb.position.set(0, -14.5, 0); root.add(lb);
+    lb.scale.set(22, 5.2, 1); lb.position.set(0, -14.5, 0); root.add(lb); root.userData.lb = lb;
     root.position.copy(dirOf(0, THREE.MathUtils.degToRad(PW.EL)).multiplyScalar(RADIUS)); root.lookAt(0, 0, 0);
     // 새로 켜진 별 — 지난번 본 수(처음이면 지금 수 그대로, 반짝 없음)
     const sv = PW.seen(), from = sv == null || sv > st.n ? st.n : sv;
@@ -2189,7 +2191,9 @@ function start3d(renderer) {
       if (fk !== figShown || FIG_MODE !== 'pulse') { figShown = fk; groups.forEach((g) => { const f = g && g.userData.fig; if (!f) return;
         const k = FIG_MODE === 'done' && g.userData.info && g.userData.info.done ? figK : FIG_MODE === 'floor' ? figK * Math.max(FIG_FLOOR, pu) : fk;
         f.material.opacity = f.userData.base * k; f.visible = k > 0.01; }); } }
-    if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t)); }
+    if (pawRoot) { pawRoot.visible = figK > 0.5; if (!REDUCE) pawRoot.userData.list.forEach((g) => g.userData.tick(t));
+      // 12/23 '발바닥 별' 글씨가 위 제목(12월 하늘 · ○○자리)과 겹치던 것 — 제목 줄에 닿으면 글씨만 옅어짐
+      const lb = pawRoot.userData.lb, lv = lb.getWorldPosition(PAWV).project(camera), ly = (0.5 - lv.y * 0.5) * innerHeight; lb.material.opacity = Math.max(0, Math.min(1, (ly - 92) / 24)); }
     if (!REDUCE) breathers.forEach((sp) => { const b = 0.5 + 0.5 * Math.sin(t / 950); sp.material.opacity = 0.14 + 0.26 * b; const s2 = 4.4 + 1.4 * b; sp.scale.set(s2, s2, 1); });
     if (fly) {
       const p = fly.dur ? Math.min(1, (t - fly.t0) / fly.dur) : 1, e = ease(p);

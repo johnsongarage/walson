@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<script src="care.js?v=3"></script>
 <!-- 12/21 [동네]를 서랍에 넣어 [산책]으로 넘기던 것 — 같은 날 가르시아 "동네 탭은 살려야"로 뺌(탭 셋 [산책]·[동네]·[아지트]) -->
 <script>/* 화면 바뀜 기록기 — ?trace=1이면 이 세션 동안 켜짐, ?trace=0이면 끔(screen-trace.js) */try{var q=location.search;if(/[?&]trace=1/.test(q))sessionStorage.setItem('walson_trace','1');if(/[?&]trace=0/.test(q))sessionStorage.removeItem('walson_trace');if(sessionStorage.getItem('walson_trace'))document.write('<script src="screen-trace.js?v=1"><\/script>')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -442,9 +443,9 @@
   .zone-tip.leaflet-tooltip { background: transparent; border: 0; box-shadow: none; padding: 0; font: 800 12px Pretendard, sans-serif; color: #8a6a10; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
   .zone-tip.leaflet-tooltip::before { display: none; }
 </style>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
-<script src="theme-pick.js?v=7"></script>
-<script src="quick-set.js?v=24"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=47"></script>
+<script src="theme-pick.js?v=8"></script>
+<script src="quick-set.js?v=26"></script>
 <script src="site-config.js?v=21"></script>
 <script src="cloud-backup.js?v=30" defer></script>
 <script src="account.js?v=10" defer></script>
@@ -527,7 +528,7 @@
   </div>
 </section>
 
-<script src="tabbar.js?v=38" data-tab="town"></script>
+<script src="tabbar.js?v=39" data-tab="town"></script>
 <script>
 (function () {
   // 처음 보이는 곳 = 서울(11/25 가르시아 "지도가 너무 줌아웃된 상태로 나와, 일단 서울 줌인하고" — 11/24 전국판 땐 남한 전체 네모,
@@ -2269,7 +2270,7 @@
         if (norm(m.k[1]).indexOf(w) < 0) return;
         n++; row(m.k[2] || '#999', m.k[1], '남긴 자리 · ' + whenText(m.t), function () { flyTo([m.p[0], m.p[1]], m.marker); });
       });
-      if (!n) list.appendChild(mk('li', 'none', '왈슨 지도엔 \'' + raw + '\'이(가) 없어요'));
+      if (!n) list.appendChild(mk('li', 'none', '\'' + raw + '\' — 왈슨 지도엔 없어요'));
       var a = mk('a', '', '네이버 지도에서 \'' + raw + '\' 찾기 ›');   // 12/21 가르시아 "카카오 대신 네이버로" — 넘기는 건 찾을 말만, 내 위치는 안 넘김
       a.href = 'https://map.naver.com/p/search/' + encodeURIComponent(raw); a.target = '_blank'; a.rel = 'noopener';
       var li = mk('li'); li.style.padding = '0'; li.appendChild(a); list.appendChild(li);
@@ -2291,6 +2292,14 @@
       var emptyEl = document.getElementById('mine-empty');
       emptyEl.hidden = false;
       if (OPEN_LIST) emptyEl.style.top = Math.round(110 + (window.innerHeight - sheetPad - 110) / 2) + 'px';   // 펼친 목록 위 남은 지도 가운데
+      // 12/23 글씨 점검 — 좁은 폰에서 카드가 오른쪽 버튼 줄(설정·찾기·내 위치) 밑으로 들어가던 것: 버튼 왼쪽에 맞춰 섬
+      var offSide = function () {
+        var sd = document.querySelector('.side').getBoundingClientRect(), sc = emptyEl.getBoundingClientRect();
+        if (sc.right <= sd.left - 8 || sc.top >= sd.bottom + 8) return;
+        var sw = Math.min(280, Math.round(sd.left - 8 - 16));
+        emptyEl.style.width = sw + 'px'; emptyEl.style.left = Math.round(16 + sw / 2) + 'px';
+      };
+      offSide();
       setTimeout(function () {   // 12/20 밤 점검 — 목록 위에 뜨는 [산책] 동그라미가 카드 오른쪽 끝·버튼을 덮었다: 겹치면 카드를 동그라미 위로
         var fab = document.querySelector('.wf-fab'); if (!fab || fab.hidden || emptyEl.hidden) return;
         var f = fab.getBoundingClientRect(), c = emptyEl.getBoundingClientRect();
@@ -2300,6 +2309,7 @@
           var w = Math.min(280, Math.round(f.left - 8 - 16));
           emptyEl.style.width = w + 'px'; emptyEl.style.left = Math.round(16 + w / 2) + 'px';
         }
+        offSide();   // 위로 올라가며 버튼 줄에 닿을 수 있어 한 번 더
       }, 400);
       map.once('dragstart zoomstart', function () { emptyEl.hidden = true; });
       document.getElementById('mine-empty-go').addEventListener('click', function () { emptyEl.hidden = true; locateAndCenter(false); });
