@@ -73,13 +73,14 @@
           queue: (j && j.ok && Number(j.queue)) || 0,
           qkinds: (j && j.ok && Array.isArray(j.qkinds) && j.qkinds) || [],   // 12/05 캐릭터·동작 신청 줄(새 판 서버만)
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
-          gift: !!(j && j.ok && j.gift), giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
+          gift: !!(j && j.ok && j.gift), giftMore: !!(j && j.ok && j.giftMore),   // 12/23 giftMore = 이미 받았는데 운영자가 한 번 더 열어 줌(서버 12-23e부터)
+          giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
           macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
           charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,
           askMax: (j && j.ok && Number(j.askMax)) || 0, askUsed: (j && j.ok && Number(j.askUsed)) || 0,   // 12/23 사진 신청 한도 · 쓴 횟수(서버 12-23b부터 — 옛 판은 0)   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
-        if (r.ok) set(GIFT_OPEN, r.gift ? '1' : '');   // 산책 끝 화면(walk-end-3.js)이 서버에 묻지 않고 보는 값
+        if (r.ok) set(GIFT_OPEN, r.gift && !r.giftMore ? '1' : '');   // 산책 끝 화면(walk-end-3.js)이 서버에 묻지 않고 보는 값
         return counts(r);
       }, function () { pingP = null; return { ok: false, off: true, char: false, scenes: [] }; });   // 연결이 안 되면 기억하지 않는다(다음에 다시)
     return pingP;
@@ -308,6 +309,10 @@
     var n = motionLeft(); if (n !== null && n < MOTION_MAX) return '';   // 이 계정으로 이미 받아 봄
     return Object.keys(pending()).length ? 'wait' : 'ready';
   }
+  function walkMore(r) {   // 운영자가 걷는 모습을 한 번 더 열어 줌(문의) — 가입 없이 선물로 받은 사람. 가입한 사람은 남은 횟수(mleft)로 저절로 열림. 값은 walkGift와 같음
+    if (!r || !r.giftMore || !load() || pending().motion || motionAcct() === 'in') return '';
+    return Object.keys(pending()).length ? 'wait' : 'ready';
+  }
   function dueText(due) {   // 약속한 때 — '내일 이맘때까지' · '모레까지' · 'N일 안에'
     var h = (due - Date.now()) / 36e5; return h <= 0 ? '곧' : h <= 24 ? '내일 이맘때까지' : h <= 48 ? '모레까지' : Math.ceil(h / 24) + '일 안에';
   }
@@ -321,8 +326,8 @@
         var p = pending(); p.motion = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.gift) { p.motion.gift = 1; setWalkGift('asked'); } setPending(p); askLog('motion', p.motion);
         return p.motion;
       });
-    }).then(function (q) { motionCount(true); track(o.gift ? 'gift' : 'motion'); return q; },
-      function (e) { if (e && e.why === 'mlimit') motionCount(true); if (o.gift && e && (e.why === 'gused' || e.why === 'gclosed')) setWalkGift('done'); throw e; });
+    }).then(function (q) { motionCount(true); if (o.gift) pingForget(); track(o.gift ? 'gift' : 'motion'); return q; },
+      function (e) { if (e && e.why === 'mlimit') motionCount(true); if (o.gift && e && (e.why === 'gused' || e.why === 'gclosed')) { setWalkGift('done'); pingForget(); } throw e; });
   }
   function motionBad(id) {   // 잘리지 않아 버린 판 — 계정마다 한 번 셈에서 뺌
     var A = acct(); if (!A) return call({ q: 'mbad', id: id, dev: dev() }).catch(function () { /* 그대로 */ });   // 가입 없이 받은 첫 산책 선물 — 휴대폰 번호로
@@ -796,5 +801,5 @@
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, asksLeft: asksLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
-    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, contactRow: contactRow, BACK_WHY: BACK_WHY, backWhy: backWhy, walkGift: walkGift, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
+    askChar: askChar, askMotion: askMotion, canAskMotion: canAskMotion, contactRow: contactRow, BACK_WHY: BACK_WHY, backWhy: backWhy, walkGift: walkGift, walkMore: walkMore, walkGiftState: walkGiftState, setWalkGift: setWalkGift, dueText: dueText, motionLeft: motionLeft, motionCount: motionCount, motionAcct: motionAcct, motionOf: motionOf, motion: motion, saveMotion: saveMotion, takeArrived: takeArrived, whyRow: whyRow };
 })();

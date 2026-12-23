@@ -114,7 +114,7 @@ async function push(say: () => Promise<string>) {
   } catch (e) { console.log('notify', String(e).slice(0, 120)); }   // 알림이 안 가도 신청은 그대로
 }
 const KEEP_UNTIL = '2027-01-31';   // 그린 그림 보관 마지막 날(서울) — 지나면 새로 보관하지 않는다. 개인정보 안내(privacy.html #art)와 같이 고친다   // 신청하고 늦어도 이 시간 안에 — 넘으면 API로
-const VERSION = '2026-12-23d';   // 12-23d = 운영자 [한 번 더 열어 주기](q more) · 번호로 찾으면 신청 쓴 횟수(arts ask) · 돌려보낸 이유를 보관한 사진에(suit ask:이유) · 12-23c = 신청한 원본 사진도 보관(q ask keepPhoto — walson_art_kept photo · suit ask) · 12-23b = 사진 신청 한 사람 모두 2번(ASK_MAX — why amax, ping askMax·askUsed. 23a의 '한 달 2번'은 올리기 전에 뺌) · 같은 접속 주소 하루 6 → 20(그리기·첫 산책 선물) · 12-22g = 신청 목록에 문의 번호(dev) · 12-22f = 바로 그린 우리 개 그림도 운영자 알림(스위치 drawalert) · 12-22e = 첫 산책 선물(q ask gift — 첫 동작 판은 가입 없이 휴대폰마다 한 번, 하루 10건과 따로) · 12-22d = 룰: 바로 그리기 1+1 · 나머지는 신청(한 번에 하나 · 하루 모두 QUEUE_DAY건) · 옷은 늘 신청 · 12-15i = 운영자 [돌려보내기](q back — 강아지가 안 보이는 사진 등, 쓴 기회를 돌려주고 휴대폰에 이유) · 동작 판 계정당 2번 · 12-15h = 맡긴 그림 다시 그려 주세요 한 번(q ask redo, why reasked, 알림 '캐릭터 다시') · 12-15g = MOTION9 2번 칸 갸웃·7번 칸 혀 내민 웃음 · 12-15f = 움직이는 우리 개 3×3을 몸 자세 판(MOTION9, 12/09 ③ 6판)으로 — 자세 견본 첨부 없음 · 12-15e = q prompt에 3×3 동작 판 글·자세 견본 주소 · 12-15d = 운영자 q prompt(한 마리 그리는 글) · 12-15c = 사진 맡겨 두기도 서버가 셈(한 사람당 한 번 · 접속 주소 하루를 그리기와 같이, why asked) · 12-15b = 사진 그리기 횟수를 서버가 셈(비회원 휴대폰·접속 주소 하루, 카카오 계정 — ping charMax·charUsed, why tries·ipday) · 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
+const VERSION = '2026-12-23e';   // 12-23e = 3×3도 [한 번 더 열어 주기](q more kind motion · ping giftMore · arts motion) · 12-23d = 운영자 [한 번 더 열어 주기](q more) · 번호로 찾으면 신청 쓴 횟수(arts ask) · 돌려보낸 이유를 보관한 사진에(suit ask:이유) · 12-23c = 신청한 원본 사진도 보관(q ask keepPhoto — walson_art_kept photo · suit ask) · 12-23b = 사진 신청 한 사람 모두 2번(ASK_MAX — why amax, ping askMax·askUsed. 23a의 '한 달 2번'은 올리기 전에 뺌) · 같은 접속 주소 하루 6 → 20(그리기·첫 산책 선물) · 12-22g = 신청 목록에 문의 번호(dev) · 12-22f = 바로 그린 우리 개 그림도 운영자 알림(스위치 drawalert) · 12-22e = 첫 산책 선물(q ask gift — 첫 동작 판은 가입 없이 휴대폰마다 한 번, 하루 10건과 따로) · 12-22d = 룰: 바로 그리기 1+1 · 나머지는 신청(한 번에 하나 · 하루 모두 QUEUE_DAY건) · 옷은 늘 신청 · 12-15i = 운영자 [돌려보내기](q back — 강아지가 안 보이는 사진 등, 쓴 기회를 돌려주고 휴대폰에 이유) · 동작 판 계정당 2번 · 12-15h = 맡긴 그림 다시 그려 주세요 한 번(q ask redo, why reasked, 알림 '캐릭터 다시') · 12-15g = MOTION9 2번 칸 갸웃·7번 칸 혀 내민 웃음 · 12-15f = 움직이는 우리 개 3×3을 몸 자세 판(MOTION9, 12/09 ③ 6판)으로 — 자세 견본 첨부 없음 · 12-15e = q prompt에 3×3 동작 판 글·자세 견본 주소 · 12-15d = 운영자 q prompt(한 마리 그리는 글) · 12-15c = 사진 맡겨 두기도 서버가 셈(한 사람당 한 번 · 접속 주소 하루를 그리기와 같이, why asked) · 12-15b = 사진 그리기 횟수를 서버가 셈(비회원 휴대폰·접속 주소 하루, 카카오 계정 — ping charMax·charUsed, why tries·ipday) · 12-15a = 동작 판 신청은 카카오 계정만·계정당 MOTION_MAX번(q mleft·mbad, ping motionMax·macct) · 12-09b = C19(표정은 사진의 평소 얼굴대로 — 근엄한 개는 입 다문 채, 웃는 개는 작은 미소까지, 화남·함박웃음 금지) · 12-09a = C18(주둥이 길이 — 눈→코 : 눈→정수리 비율을 사진대로, 긴 얼굴을 치비로 줄이지 않음) · 12-08i = C17(흰 스티커 테두리 금지 — 'like a sticker character'가 흰 테를 부름) · 12-08h = C16(눈 20% → 30% — 지금보다 약 10% 크게) · 12-08g = C15(시바·진도·아키타 볼은 뾰족한 털 대신 매끈한 곡선 볼륨) · 12-08f = 캐릭터 프롬프트 C14(C13에서 눈만 C6으로 되돌림 — 사진 색 그대로·흰자 없으면 꽉 찬 진한 눈·20%·흰 점 하나) · 12-08e = 캐릭터 프롬프트 C13(프렌치불독 눈 — 굵은 테·밝은 중간 갈색 홍채·진한 동공·흰 점 하나, 25% · 부드러운 그라데이션 음영) · 12-08d = C8 마지막 점검의 '브랜드 무늬 없음?' 줄을 옷 규칙에 맞춤 · 12-08c = 캐릭터 프롬프트 C8(옷 짜임·테두리·태그·무늬를 사진대로, 옷의 브랜드 무늬도 그대로 — 로고 금지 뺌) · 12-08b = 우리 개 캐릭터 프롬프트 C6(치비·늘 웃는 얼굴) · 12-08a = 맡긴 사진 운영자 손 받기 스위치 hand(닫으면 API가 바로) · 이 글을 고쳐 올릴 때마다 날짜를 바꾼다 — 앱이 { ping: 1 }로 서버 판을 확인한다 (30f = 30d + 개재벌 회장님 등(main), 30g = 30f + 역할 옷 신청 줄, 30h = 그린 그림 보관, 30i = 동의한 원본 사진·문의 번호 찾기, 30j = 으르렁 칸·옆모습 털(main) / 켜기·끄기(옷 브랜치) — 같은 이름이 둘이라 합친 판은 30k, 12-02a = 개주부 장면·옷, 12-03a = 출시판 옷 묶기 — 열린 역할·휴대폰마다 두 번, 12-05a = 캐릭터·동작 신청 줄 + 운영자 알림, 12-06a = 알림 로그·ping notify, 12-06b = ntfy 계정 토큰, 12-06c = 알림 로그에 토큰 여부·거절 이유, 12-06d = 우리 개 캐릭터·옷을 소프트 카툰으로)
 const ORIGINS = ['https://walson.co.kr', 'https://www.walson.co.kr', 'https://johnsongarage.co.kr', 'http://localhost', 'http://127.0.0.1'];
 const MAX_B64 = 3_000_000;   // 사진 약 2.2MB까지(앱이 1024px로 줄여 보낸다)
 const GUIDE_BASE = 'https://walson.co.kr/sian-ref/dog-sheet/';
@@ -393,8 +393,12 @@ async function acctOf(token: string): Promise<string> {   // 카카오 계정 �
 async function motionUsed(uid: string, dev = '', skip: string[] = []): Promise<number> {   // 표가 없으면 오류(던짐) — 받지 않게
   const a = await db(`walson_motion_acct?uid=eq.${uid}&bad=eq.false&select=id,qid`) || [];
   const g = await giftRows(dev, uid).catch(() => []);
-  return a.concat(g.filter((x: any) => !x.bad)).filter((x: any) => skip.indexOf(x.qid) < 0).length;
+  return Math.max(0, a.concat(g.filter((x: any) => !x.bad)).filter((x: any) => skip.indexOf(x.qid) < 0).length - moreN(g));
 }
+// 12/23 가르시아 "3x3도 한 번 더 열어 주기 만들어줘" — 운영자가 문의 번호에 열어 준 것 = walson_motion_gift의 bad true · qid 없는 줄. 쓴 횟수에서 그만큼 뺀다
+//   (동작 판 횟수는 카카오 계정으로만 적혀 있어 번호로 그 줄을 찾아 지울 수 없음 — 번호에 더해 주면 가입했든 안 했든 같은 방법)
+function moreN(g: any[]): number { return g.filter((x: any) => x.bad && !x.qid).length; }
+function giftUsed(g: any[], skip: string[] = []): number { return g.filter((x: any) => !x.bad && skip.indexOf(x.qid) < 0).length - moreN(g); }
 // 12/22 가르시아 "초기단계에는 … 신청하는사람 있을지 의심이되" → "첫 산책 선물 시안" → "가입 없이 앱에 넣기":
 //   첫 동작 판 하나는 첫 산책을 마친 휴대폰에 가입 없이 선물로(q ask, suit motion, gift true). 두 번째부터는 예전처럼 카카오 계정(선물도 MOTION_MAX에 같이 셈).
 //   하루 QUEUE_DAY건과 따로 세고, 하루 GIFT_DAY건이 넘으면 돌려보내지 않고 약속 날짜를 늦춘다(기다리는 선물 GIFT_DAY건마다 하루씩, 길어도 GIFT_LATE일).
@@ -411,14 +415,20 @@ async function giftRows(dev: string, uid = ''): Promise<any[]> {   // 표가 없
   if (lost.length) await db(`walson_motion_gift?id=in.(${lost.map((x: any) => x.id).join(',')})`, { method: 'DELETE' });
   return rows.filter((x: any) => lost.indexOf(x) < 0);
 }
+async function motionOf(dev: string): Promise<{ sent: number; more: number } | undefined> {   // 운영자가 문의 번호로 볼 때 — 이 번호로 보낸 동작 판(보관한 것) · 더 열어 준 횟수
+  try {
+    const k = await db(`walson_art_kept?dev=eq.${dev}&select=layout,suit&limit=1000`) || [];
+    return { sent: k.filter((x: any) => x.layout === '3x3' || (x.layout === 'hand' && x.suit === 'motion')).length, more: moreN(await giftRows(dev)) };
+  } catch { return undefined; }
+}
 async function giftDays(): Promise<number> {   // 지금 받으면 며칠 안에 — 하루 GIFT_DAY건까지 1일
   const day = (await db(`walson_motion_gift?at=gte.${today0()}&bad=eq.false&select=id`) || []).length;
   const wait = await db('walson_outfit_q?kind=eq.motion&state=neq.done&select=id') || [];
   const n = wait.length ? (await db(`walson_motion_gift?qid=in.(${wait.map((x: any) => x.id).join(',')})&select=id`) || []).length : 0;
   return day < GIFT_DAY && n < GIFT_DAY ? 1 : Math.min(GIFT_LATE, 1 + Math.max(1, Math.floor(n / GIFT_DAY)));
 }
-async function giftPing(dev: string): Promise<{ gift: boolean; giftDays?: number }> {
-  try { return (await giftRows(dev)).some((x: any) => !x.bad) ? { gift: false } : { gift: true, giftDays: await giftDays() }; } catch { return { gift: false }; }
+async function giftPing(dev: string): Promise<{ gift: boolean; giftMore?: boolean; giftDays?: number }> {   // giftMore = 이미 받았는데 운영자가 한 번 더 열어 줌
+  try { const g = await giftRows(dev); return giftUsed(g) > 0 ? { gift: false } : { gift: true, giftMore: g.some((x: any) => !x.bad), giftDays: await giftDays() }; } catch { return { gift: false }; }
 }
 // 12/15 가르시아 "사진 그리기 횟수 서버에서 세는 것부터" — 사진으로 우리 개 그리기(layout 'char')를 서버가 센다(예전엔 앱 walson_art_tries만 셈).
 //   비회원 = 휴대폰 번호(dev)마다 CHAR_MAX.guest번 + 같은 접속 주소에서 하루 CHAR_IP_DAY번(주소는 소금 친 해시로만, 2일 뒤 지움 — privacy.html #art)
@@ -649,7 +659,7 @@ async function queue(b: any, req: Request): Promise<[unknown, number]> {
       uid = await acctOf(String(b.token || ''));
       try {
         const got = await giftRows(dev);
-        if (!op && (got.some((x: any) => !x.bad && oldIds.indexOf(x.qid) < 0) || (uid && (await motionUsed(uid, dev, oldIds)) > 0))) return [{ ok: false, why: 'gused' }, 429];
+        if (!op && (giftUsed(got, oldIds) > 0 || (uid && (await motionUsed(uid, dev, oldIds)) > 0))) return [{ ok: false, why: 'gused' }, 429];
         giftIp = uid ? '' : await ipHash(req);
         await db(`walson_motion_gift?at=lt.${new Date(Date.now() - 2 * 864e5).toISOString()}&iph=not.is.null`, { method: 'PATCH', body: { iph: null } });   // 주소 해시는 2일만
         if (!op && giftIp && (await db(`walson_motion_gift?iph=eq.${giftIp}&at=gt.${new Date(Date.now() - 864e5).toISOString()}&select=id`) || []).length >= GIFT_IP_DAY) return [{ ok: false, why: 'ipday' }, 429];
@@ -718,7 +728,7 @@ async function queue(b: any, req: Request): Promise<[unknown, number]> {
       const g = await db(`walson_motion_gift?dev=eq.${gd}&select=id,qid,bad`).catch(() => null) || [], me = g.find((x: any) => x.qid === id);
       if (me) {
         const drawn = await db(`walson_outfit_q?id=eq.${id}&kind=eq.motion&state=eq.done&select=id`) || [];
-        if (!drawn.length || g.some((x: any) => x.bad)) return [{ ok: false, why: 'once' }, 200];
+        if (!drawn.length || g.some((x: any) => x.bad && x.qid)) return [{ ok: false, why: 'once' }, 200];
         await db(`walson_motion_gift?id=eq.${me.id}`, { method: 'PATCH', body: { bad: true } });
         return [{ ok: true, gift: true }, 200];
       }
@@ -784,12 +794,16 @@ async function queue(b: any, req: Request): Promise<[unknown, number]> {
       urls = rows.map((x: any) => { const f = (j || []).find((y: any) => y.path === x.path); return f && f.signedURL ? Deno.env.get('SUPABASE_URL') + '/storage/v1' + f.signedURL : ''; });
     }
     const total = (await db('walson_art_kept?select=id', { prefer: 'count=exact' }) || []).length;
-    const ask = who ? await askOf(who) : undefined;
-    return [{ ok: true, until: KEEP_UNTIL, total, ...(ask ? { ask } : {}), rows: rows.map((x: any, i: number) => ({ ...x, url: urls[i] })) }, 200];
+    const ask = who ? await askOf(who) : undefined, motion = who ? await motionOf(who) : undefined;
+    return [{ ok: true, until: KEEP_UNTIL, total, ...(ask ? { ask } : {}), ...(motion ? { motion } : {}), rows: rows.map((x: any, i: number) => ({ ...x, url: urls[i] })) }, 200];
   }
   if (q === 'more') {   // 12/23 가르시아 "두 가지 만들기" — 문의 온 사람에게 그림 신청을 한 번 더(쓴 줄 하나를 지움)
     const dev = String(b.dev || '');
     if (!/^[a-z0-9]{1,12}$/.test(dev)) return [{ ok: false, why: 'bad' }, 400];
+    if (b.kind === 'motion') {   // 3×3 동작 판
+      await db('walson_motion_gift', { method: 'POST', body: { dev, bad: true } });
+      return [{ ok: true, motion: await motionOf(dev) }, 200];
+    }
     if (!(await db(`walson_char_used?dev=eq.${dev}&ask=eq.true&select=id&limit=1`) || []).length) return [{ ok: false, why: 'none' }, 200];
     const uid = await askUid(dev);   // 지우기 전에 — 지우고 나면 이 번호에서 계정을 못 찾을 수 있음
     await askBack(dev);
