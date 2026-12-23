@@ -350,9 +350,10 @@
       WW + ' #rooms .room-chip[aria-pressed="true"]{background:var(--hl) !important;box-shadow:inset 0 0 0 1.5px var(--line), 0 1px 1px rgba(60, 40, 20, .18) !important;}' +
       W + ' .bar>i,' + W + ' .week .day.is-today .bar{background:var(--hl) !important;}' +
       // 지도 그림 — 모노의 회색 위에 크림빛을 살짝(핀·내 위치 점은 그대로)
-      W + ' .leaflet-tile-pane,' + W + ' .leaflet-layer canvas{filter:grayscale(1) sepia(.35) contrast(1.02);}' +
+      W + ' .leaflet-tile-pane{filter:grayscale(1) sepia(.35) contrast(1.02);}' +
       // 벡터 지도는 색을 map-vector.js COLORS가 정함(12/21 오트밀 산책 — 공원 초록·물 청록) — 회색으로 덮으면 온통 베이지로 보였음(12/23 가르시아 "지도가 오트밀만 보이는데")
-      W + ' .maplibregl-canvas{filter:none;}';
+      //   같은 날 "오트밀일때 지도의 구성도 내색 기본으로" — 벡터·도트 지도 모두 [내 색]일 때와 같은 색. 그림 지도(타일)만 크림빛 그대로
+      W + ' .maplibregl-canvas,' + W + ' .leaflet-layer canvas{filter:none;}';
   }
 
   // 왈슨 카툰(12/12) — 모든 화면 공통 모양만(화면마다 박힌 것은 손대지 않음). TT는 위 H 규칙(h1 굵기 800 등)보다 세게
