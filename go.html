@@ -205,7 +205,10 @@
   @media (max-aspect-ratio: 9/16) { .gi-bg, .gi-gray { background-size: auto 115%; } }
   .gi-dog { position: absolute; left: 50%; bottom: 17vh; width: 132px; margin-left: -66px; transform-origin: 50% 100%; will-change: transform; }
   .gi-dog img { display: block; width: 100%; }
-  .gi-say { position: absolute; left: 58%; bottom: calc(100% - 6px); white-space: nowrap; padding: 7px 13px; border-radius: 16px 16px 16px 4px; background: #fff; color: #2c2018; font-size: 16px; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,.15); opacity: 0; }
+  /* 12/23 가르시아 "말풍선이 보이지도 않아 — 튀어오르는 순간 말풍선, 1~1.5초 뒤에 가야 해": 두 박자 — .say(통 튀며 말풍선 톡, 읽을 만큼 그대로) → .run(색 빠짐·폴짝). 말풍선은 우리 개 머리 위 가운데, 길면 두 줄 */
+  .gi-sayw { position: absolute; left: calc(66px - 44vw); right: calc(66px - 44vw); bottom: calc(100% + 4px); display: flex; justify-content: center; }
+  .gi-say { position: relative; max-width: 250px; padding: 10px 16px; border-radius: 18px; background: #fff; color: #2c2018; font-size: 18px; line-height: 1.35; font-weight: 800; text-align: center; word-break: keep-all; white-space: pre-line; text-wrap: balance; box-shadow: 0 2px 10px rgba(0,0,0,.15); opacity: 0; transform-origin: 50% 100%; }
+  .gi-say::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
   .gi-fx { position: absolute; left: 50%; bottom: calc(17vh - 6px); width: 0; height: 0; }
   .gi-shadow { position: absolute; left: -46px; top: -9px; width: 92px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgba(58,42,28,.42), rgba(58,42,28,0)); opacity: .7; }
   .gi-puff { position: absolute; top: -18px; width: 30px; height: 22px; opacity: 0; }
@@ -215,18 +218,23 @@
   .gi-ring { position: absolute; left: -40px; top: -9px; width: 80px; height: 18px; border: 2px solid #3a2a1c; border-radius: 50%; opacity: 0; }
   .gi-zip { position: absolute; top: -150px; width: 2px; height: 60px; border-radius: 2px; background: linear-gradient(#3a2a1c00, #3a2a1c); opacity: 0; }
   .gi-zip.a { left: -22px; } .gi-zip.b { left: -1px; height: 78px; top: -168px; } .gi-zip.c { left: 20px; }
-  .gi.run .gi-say { animation: giSay .62s cubic-bezier(.2,1.6,.4,1) forwards; }
-  .gi.run .gi-dog { animation: giLeap .8s .5s linear forwards; }
-  .gi.run .gi-shadow { animation: giShadow .8s .5s linear forwards; }
-  .gi.run .gi-puff { animation: giPuff .55s .87s cubic-bezier(.15,.8,.3,1) forwards; }
+  .gi.say .gi-say { opacity: 1; animation: giSay .28s cubic-bezier(.2,1.6,.4,1); }
+  .gi.say .gi-dog { animation: giHop .46s ease-out; }
+  .gi.run .gi-say { opacity: 0; animation: giSayOut .2s ease-in; }
+  .gi.calm .gi-say, .gi.calm .gi-dog { animation: none; }   /* 동작 줄이기 — 움직임 없이 말풍선만 보였다 넘어감 */
+  .gi.run .gi-dog { animation: giLeap .8s .25s linear forwards; }
+  .gi.run .gi-shadow { animation: giShadow .8s .25s linear forwards; }
+  .gi.run .gi-puff { animation: giPuff .55s .62s cubic-bezier(.15,.8,.3,1) forwards; }
   .gi.run .gi-puff.r { animation-name: giPuffR; }
-  .gi.run .gi-ring { animation: giRing .5s .86s ease-out forwards; }
-  .gi.run .gi-zip { animation: giZip .32s .9s ease-out forwards; }
+  .gi.run .gi-ring { animation: giRing .5s .61s ease-out forwards; }
+  .gi.run .gi-zip { animation: giZip .32s .65s ease-out forwards; }
   .gi.run .gi-bg { animation: giDrain .5s .05s ease-in forwards; }
   .gi.run .gi-gray { animation: giGray .5s .05s ease-in forwards; }
   .gi.run .gi-wash { animation: giWash .45s .18s ease-in forwards; }
   .gi.out { opacity: 0; transition: opacity .25s; pointer-events: none; }
-  @keyframes giSay { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+  @keyframes giSay { 0% { opacity: 0; transform: translateY(8px) scale(.5); } 100% { opacity: 1; transform: none; } }
+  @keyframes giSayOut { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+  @keyframes giHop { 0% { transform: scale(1.1, .88); } 40% { transform: translateY(-20px) scale(.95, 1.07); } 78% { transform: translateY(0) scale(1.07, .93); } 100% { transform: none; } }
   @keyframes giLeap {
     0% { transform: none; animation-timing-function: ease-out; }
     10% { transform: translateY(-5px) scale(.96, 1.05); animation-timing-function: ease-in-out; }
@@ -266,7 +274,8 @@
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=6"></script>
 <script src="walk-screen.js?v=8"></script>
-<script src="walk-lines.js?v=18"></script>
+<script src="walk-lines.js?v=20"></script>
+<script src="walk-go-say.js?v=1"></script>
 <style>
   /* 12/21 흐린 자리 안내 판(locTip) — 핀 줄 위, 화면을 덮지 않음 */
   .loc-tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabbar-h, 0px) + 205px); z-index: 60; max-width: 420px; margin: 0 auto;
@@ -568,41 +577,55 @@
     enterWalking();
     if (intro) intro();
   }
-  // 12/20 산책 시작 연출 — [산책] 탭이 넘겨 준 풍경·우리 개(walk-sky-home.js 'walson_go_intro')로 한마디 + 색 빠짐 → 폴짝 → 선 세계(약 1.25초).
-  // 넘겨 준 게 없거나(다른 길로 옴) 동작 줄이기·?lines=0이면 바로 선 세계. 화면을 누르면 바로 넘어감. 그림만 — 저장·전송 없음
+  // 12/20 산책 시작 연출 — [산책] 탭이 넘겨 준 풍경·우리 개(walk-sky-home.js 'walson_go_intro')로 통 튀며 한마디(1.2~1.5초 읽게) → 색 빠짐·폴짝 → 선 세계.
+  // 12/23 말풍선이 0.6초 만에 사라지고 렉이면 아예 안 보이던 것 — 그림이 올 때까지 기다리고, 읽는 시간은 화면에 실제로 그려진 틀로만 센다(멈춘 동안은 안 셈). 말은 walk-go-say.js
+  // 넘겨 준 게 없거나(다른 길로 옴) ?lines=0이면 바로 선 세계, 동작 줄이기면 말풍선만. 말풍선이 뜬 뒤 화면을 누르면 바로 넘어감. 그림만 — 저장·전송 없음
   function goIntro() {
     var d = null;
     try { d = JSON.parse(sessionStorage.getItem('walson_go_intro') || 'null'); sessionStorage.removeItem('walson_go_intro'); } catch (e) { d = null; }
-    if (!d || !lines || !d.bg || !(Date.now() - d.at < 15000)) return null;
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if (!d || !lines || !d.bg || !(Date.now() - d.at < 60000)) return null;
+    var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     lineOpt.ramp = 450; lineOpt.rampAt = 120; lineOpt.passAt = 2000;   // 선 세계는 연출이 걷힐 때 시작 — 발자국이 하나씩, 이웃은 2초쯤 뒤
     lineHold = true;
-    var SAY = ['가자!', '나간다!', '출발!', '신난다!'], RAIN = ['우산 챙겼지?', '비 와도 가자!'], n = Date.now() % 7;
-    var g = document.createElement('div'); g.className = 'gi'; g.setAttribute('aria-hidden', 'true');
+    var say = window.WalsonGoSay ? WalsonGoSay.next({ walks: WalsonStore.walks(), rain: d.rain, snow: /snow/.test(d.bg) }) : '가자!';
+    var g = document.createElement('div'); g.className = 'gi' + (calm ? ' calm' : ''); g.setAttribute('aria-hidden', 'true');
     g.innerHTML = '<div class="gi-bg"></div><div class="gi-gray"></div><div class="gi-wash"></div>' +
       '<div class="gi-fx"><div class="gi-shadow"></div><div class="gi-ring"></div><div class="gi-puff l"><i></i><i></i><i></i></div><div class="gi-puff r"><i></i><i></i><i></i></div><div class="gi-zip a"></div><div class="gi-zip b"></div><div class="gi-zip c"></div></div>' +
-      (d.dog ? '<div class="gi-dog"><img alt=""><div class="gi-say"></div></div>' : '');
+      '<div class="gi-dog">' + (d.dog ? '<img alt="">' : '') + '<div class="gi-sayw"><div class="gi-say"></div></div></div>';
     var bgU = 'icons/walk-scene/bg_' + String(d.bg).replace(/[^a-z_]/g, '') + '.webp' + (d.v ? '?v=' + (+d.v || 0) : '');   // [산책] 탭이 미리 받아 둔 주소 그대로
     g.querySelector('.gi-bg').style.backgroundImage = g.querySelector('.gi-gray').style.backgroundImage = 'url(' + bgU + ')';
-    if (d.dog) { g.querySelector('.gi-dog img').src = d.dog; g.querySelector('.gi-say').textContent = d.rain ? RAIN[n % RAIN.length] : SAY[n % SAY.length]; }
+    if (d.dog) g.querySelector('.gi-dog img').src = d.dog;
+    g.querySelector('.gi-say').textContent = say.length > 14 ? say.replace(/([!?]) (?=[^!?]{3})/, '$1\n') : say;   // 긴 말은 문장 사이에서 두 줄로
     document.body.appendChild(g);
-    var done = false, T = 0;
+    var done = false, T = 0, seen = 0, HOLD = 280 + Math.max(1200, Math.min(1500, 850 + say.length * 40));   // 톡 뜨는 0.28초 + 읽는 시간(글자 수대로)
     function finish() { if (done) return; done = true; clearTimeout(T); lineHold = false; if (document.body.classList.contains('lw')) lines.start(); g.classList.add('out'); setTimeout(function () { g.remove(); }, 300); }
-    g.addEventListener('click', finish);
+    g.addEventListener('click', function () { if (seen > 600) finish(); });   // 버튼을 두 번 누른 손가락에 말풍선이 뜨기도 전에 넘어가지 않게
     // 12/20 렉 — 화면을 처음 그리는 무거운 순간(첫 배치·그림 풀기)이 지난 뒤에 움직이기 시작: 그림을 미리 풀고 두 틀 쉬었다가
-    var pics = [bgU].concat(d.dog ? [d.dog] : []);
-    function ready() {
-      return Promise.race([Promise.all(pics.map(function (u) { var im = new Image(); im.src = u; return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); })),
-        new Promise(function (r) { setTimeout(r, 250); })]);
+    // 12/23 우리 개 그림은 2.5초까지 기다림(예전 0.25초 — 늦으면 말풍선째 못 보고 넘어갔다), 풍경은 0.7초까지
+    function pic(u, ms) {
+      if (!u) return Promise.resolve();
+      var im = new Image(); im.src = u;
+      return Promise.race([im.decode ? im.decode().catch(function () {}) : Promise.resolve(), new Promise(function (r) { setTimeout(r, ms); })]);
+    }
+    function leap() {
+      if (done) return;
+      if (calm) { finish(); return; }
+      g.classList.remove('say'); g.classList.add('run');
+      T = setTimeout(finish, 1000);
     }
     return function () {
-      ready().then(function () {
-        if (done) return;
+      Promise.all([pic(d.dog, 2500), pic(bgU, 700)]).then(function () {
         requestAnimationFrame(function () {
           if (done) return;
-          g.classList.add('run');
+          g.classList.add('say');
           try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 없음 */ }
-          T = setTimeout(finish, 1250);
+          var last = 0;
+          requestAnimationFrame(function hold(t) {
+            if (done) return;
+            if (last) seen += Math.min(t - last, 100);   // 렉으로 멈춘 동안은 본 것으로 치지 않음
+            last = t;
+            if (seen >= HOLD) leap(); else requestAnimationFrame(hold);
+          });
         });
       });
     };

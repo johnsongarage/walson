@@ -219,6 +219,16 @@
       });
       cx.restore();
     }
+    function actFx(act, el, px, ph, rear, al) {   // 으르렁 지그재그 · 응가 모자이크 — 서 있는 이웃·걷다 멈춘 이웃이 같이 씀
+      if (act === 'growl' && el > 1.4 && Math.sin(el * 6) > -.3) {   // 입가에 지그재그 셋(글자 없음)
+        var mx = px - 4, my = -ph * .5;   // 12/20 가르시아 "입에서 퍼지는 물결 방향 점검" — 예전엔 위 줄이 아래로·아래 줄이 위로 기울어 서로 모였음 → 입에서 부채꼴로 벌어지게
+        [-1, 0, 1].forEach(function (q) { var a2 = -q * .42, yy = my + q * 5; cx.save(); cx.translate(mx, yy); cx.rotate(a2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-7, -4); cx.lineTo(-14, 2); cx.lineTo(-21, -4); cx.stroke(); cx.restore(); });   // 입에서 퍼지는 지그재그 셋
+      }
+      if (act === 'poop' && el > 2.6) {   // 12/19 가르시아 "똥은 모자이크로" — 엉덩이 뒤를 작은 모자이크 네모(4×3칸)로 가림, 똥은 안 그림
+        var k2 = Math.min(1, (el - 2.6) / .5), bx = rear - 4, by = -2, cs = 6, MZ = [.55, .3, .45, .7, .35, .6, .25, .5, .65, .4, .55, .3];
+        for (var mi = 0; mi < 12; mi++) { cx.globalAlpha = Math.min(1, al * 1.6) * k2 * (.45 + MZ[(mi + Math.floor(el * 3)) % 12]); cx.fillRect(bx + (mi % 4) * cs, by - (Math.floor(mi / 4) + 1) * cs, cs - .6, cs - .6); }
+      }
+    }
     function stayGroup(o, x, gy, sc, el, al) {   // 정면에 선 견주(앞모습 다리) + 옆을 보는 개 — 킁킁 · 으르렁 · 응가, 줄은 견주 손 자리에서
       var d = PD[o.b]; if (!d) return;
       var pic = o.act === 'growl' ? d.growl : o.act === 'poop' ? d.poop : d.sniff; if (!pic) pic = d.stand; if (!pic) return;
@@ -232,30 +242,27 @@
       handLeash('front', 6, -112, nk.x, nk.y, al, 1 / sc, .18);   // 견주 정면 손(다리 옆) → 줄 → 개 목
       cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.fillStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = 1.1 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
       if (o.act === 'sniff') { grass(px + pw * .04, 0, 5, 12, o.b.length, 1); if (bob) [-1, 1].forEach(function (q) { cx.beginPath(); cx.moveTo(px - 3, -ph * .22 + q * 3); cx.lineTo(px - 10, -ph * .22 + q * 6); cx.stroke(); }); }
-      if (o.act === 'growl' && el > 1.4 && Math.sin(el * 6) > -.3) {   // 입가에 지그재그 셋(글자 없음)
-        var mx = px - 4, my = -ph * .5;   // 12/20 가르시아 "입에서 퍼지는 물결 방향 점검" — 예전엔 위 줄이 아래로·아래 줄이 위로 기울어 서로 모였음 → 입에서 부채꼴로 벌어지게
-        [-1, 0, 1].forEach(function (q) { var a2 = -q * .42, yy = my + q * 5; cx.save(); cx.translate(mx, yy); cx.rotate(a2); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-7, -4); cx.lineTo(-14, 2); cx.lineTo(-21, -4); cx.stroke(); cx.restore(); });   // 입에서 퍼지는 지그재그 셋
-      }
-      if (o.act === 'poop' && el > 2.6) {   // 12/19 가르시아 "똥은 모자이크로" — 엉덩이 뒤를 작은 모자이크 네모(4×3칸)로 가림, 똥은 안 그림
-        var k2 = Math.min(1, (el - 2.6) / .5), bx = rear - 4, by = -2, cs = 6, MZ = [.55, .3, .45, .7, .35, .6, .25, .5, .65, .4, .55, .3];
-        for (var mi = 0; mi < 12; mi++) { cx.globalAlpha = Math.min(1, al * 1.6) * k2 * (.45 + MZ[(mi + Math.floor(el * 3)) % 12]); cx.fillRect(bx + (mi % 4) * cs, by - (Math.floor(mi / 4) + 1) * cs, cs - .6, cs - .6); }
-      }
+      actFx(o.act, el, px, ph, rear, al);
       cx.restore(); cx.restore();
     }
-    function sideGroup(x, gy, el, sc, flip, al, b, v, dist, sn, ow) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로 · sn = 멈춰 킁킁(0~1)
+    function sideGroup(x, gy, el, sc, flip, al, b, v, dist, sn, ow, act, ael) {   // 견주 다리 + 리드줄 + 견종 걷기 선 — 왼쪽으로 걷는 그림을 기준으로 · sn = 멈춰 킁킁(0~1)
       if (dist == null) dist = el * (v || 58); sn = sn || 0;
       cx.save(); cx.translate(x, gy); cx.scale(flip ? -sc : sc, sc);
       var d = PD[b], fr = d && d.f[sn > 0 ? 1 : Math.floor(dist / 6.4) % 6], c;   // 개 걸음도 걸은 거리로(발이 안 미끄러짐)
       if (fr) {
         var dw = fr.width / 2, dh = fr.height / 2, dx = -40 - dw, rear = dx + dw;   // 엉덩이(뒤 끝)를 같은 자리에 두고 그림만 바꿈
         // 12/19 "억지로 숙이니까 더 이상해 — 킁킁 모션으로": 멈추면 선 컷 → 몸 자세 판 킁킁 컷(코를 콩콩) → 다시 선 컷 → 걸음
-        var pic = sn >= 1 && d.sniff ? d.sniff : sn > 0 && d.stand ? d.stand : fr, pw, ph;
+        var doing = act === 'poop' || act === 'growl' ? d[act] : null, pic = sn >= 1 && (doing || d.sniff) ? doing || d.sniff : sn > 0 && d.stand ? d.stand : fr, pw, ph;
         if (pic === d.sniff) { pw = dw * 1.08; ph = pw * pic.height / pic.width; }
-        else if (pic === d.stand) { ph = dh; pw = ph * pic.width / pic.height; }
+        else if (pic === d.stand || pic === doing) { ph = dh; pw = ph * pic.width / pic.height; }
         else { pw = dw; ph = dh; }
-        var bob = pic === d.sniff && Math.sin(el * 15) > 0 ? 1.2 : 0, px = rear - pw;
-        cx.save(); cx.globalAlpha = al / .55 * .9; cx.translate(rear, -ph + 2 + bob); cx.scale(-1, 1); cx.drawImage(pic, 0, 0, pw, ph); cx.restore();
-        c = pic === d.sniff ? { cx: px + pw * .4, cy: -ph * .5 } : pic === d.stand ? { cx: px + pw * .45, cy: -ph * .48 } : { cx: dx + dw * .42, cy: -dh * .48 };   // 목 — 머리 뒤 아래(12/19 "줄이 눈에 가 있는 것 빼자")
+        var bob = pic === d.sniff && Math.sin(el * 15) > 0 ? 1.2 : 0, px = rear - pw, jit = pic === doing && act === 'growl' ? Math.sin(el * 40) * (Math.sin(el * 3) > 0 ? .9 : .2) : 0;
+        cx.save(); cx.globalAlpha = al / .55 * .9; cx.translate(rear + jit, -ph + 2 + bob); cx.scale(-1, 1); cx.drawImage(pic, 0, 0, pw, ph); cx.restore();
+        c = pic === doing ? { cx: px + pw * (act === 'poop' ? .34 : .5), cy: -ph * .68 } : pic === d.sniff ? { cx: px + pw * .4, cy: -ph * .5 } : pic === d.stand ? { cx: px + pw * .45, cy: -ph * .48 } : { cx: dx + dw * .42, cy: -dh * .48 };   // 목 — 머리 뒤 아래(12/19 "줄이 눈에 가 있는 것 빼자")
+        if (pic === doing) {
+          cx.save(); cx.strokeStyle = cx.fillStyle = SOFT + Math.min(1, al * 1.4) + ')'; cx.lineWidth = 1.1 / sc; cx.lineCap = 'round'; cx.lineJoin = 'round';
+          actFx(act, act === 'growl' ? ael + 1.4 : ael + 1.6, px, ph, rear, al); cx.restore();
+        }
         if (pic === d.sniff) {   // 코끝 — 풀 한 포기 · 콧김 선
           var nx = px + pw * .05, ny = -ph * .2;
           cx.save(); cx.strokeStyle = SOFT + Math.min(1, al * 1.5) + ')'; cx.lineWidth = 1.6 / sc; cx.lineCap = 'round';
@@ -340,8 +347,9 @@
       cx.restore();
     }
     // 12/19 "한 팀만 오는 게 아니라 여러 팀도 · 개모차 위에 강아지들" — 줄(앞·뒤 길)마다 크기·높이가 다르고, 여러 팀이 겹쳐 지나감
-    var PASS_KINDS = ['stay', 'rl', 'group', 'stay', 'pram', 'lr', 'stay', 'cross']   /* 12/19 가르시아 "화면 앞으로 다가와서 줌되니까 어색 · 뒷배경에서 작게" — 정면(front)·다가옴(down) 뺌, 주소 ?pass=로만 */, passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross|stay)/) || [])[1], passI = 0;
-    var LANES = [{ dy: 0, sc: .6, al: .42 }, { dy: -44, sc: .44, al: .3 }];   // 0 앞 길 · 1 뒤 길 — 뒷배경(12/19 "뒷배경에서 작게" → 같은 날 "너무 뒤로 배치한 감" — 조금 앞·크게)
+    var PASS_KINDS = ['do', 'rl', 'group', 'do', 'pram', 'lr', 'do', 'cross']   /* 12/23 가르시아 "끝까지 걷게 해 확실하게 · 크기도 조금 더 키워서" — 제자리에서 나타났다 사라지는 'stay'는 뺌(주소 ?pass=stay로만). 'do' = 걸어 들어와 멈춰 킁킁·응가·으르렁 한 번 하고 다시 걸어 나감(같은 날 "제자리 똥싸고 킁킁대는 애들도 있어야") */   /* 12/19 가르시아 "화면 앞으로 다가와서 줌되니까 어색 · 뒷배경에서 작게" — 정면(front)·다가옴(down) 뺌, 주소 ?pass=로만 */, passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross|stay|do)/) || [])[1], passI = 0;
+    var LANES = [{ dy: 0, sc: .76, al: .48 }, { dy: -50, sc: .56, al: .35 }], PASS_L = 180, PASS_R = 100;   // 12/23 조금 더 크게(.6·.44에서) · PASS_L/R = 한 팀이 앞(개·개모차)·뒤(견주)로 차지하는 폭
+    //   // 0 앞 길 · 1 뒤 길 — 뒷배경(12/19 "뒷배경에서 작게" → 같은 날 "너무 뒤로 배치한 감" — 조금 앞·크게)
     function pickFront() { return FRONT_DOGS[Math.floor(Math.random() * FRONT_DOGS.length)]; }
     function pickDogs(n) {   // 다 받은 견종에서 고르고, 안 받은 견종 둘을 미리 받아 둠
       var all = PASS_DOGS.map(function (d) { return d[0]; }), ok = all.filter(dogReady).sort(function () { return Math.random() - .5; });
@@ -353,51 +361,53 @@
       var ds = pickDogs(4), r = Math.random, n0 = passers.length;
       if (kind === 'group') {   // 같은 쪽으로 두세 팀이 차례로 — 가끔 개모차가 섞임, 앞·뒤 길 섞임
         var dir = r() < .5 ? 'rl' : 'lr', n = 2 + (r() < .5 ? 1 : 0);
-        for (var i = 0; i < n; i++) passers.push({ t: now + i * (1600 + r() * 1400), kind: i === 1 && r() < .5 ? 'pram' : dir, flip: dir === 'lr', lane: i % 2 ? 1 : 0, v: 82 + r() * 22, b: ds[i], pd: [pickFront()], stop: i === n - 1 ? .45 + r() * .2 : 0 });
+        for (var i = 0; i < n; i++) passers.push({ t: now + i * (1600 + r() * 1400), kind: i === 1 && r() < .5 ? 'pram' : dir, flip: dir === 'lr', lane: i % 2 ? 1 : 0, v: 82 + r() * 22, b: ds[i], pd: [pickFront()] });
       } else if (kind === 'cross') {   // 앞 길은 이쪽으로, 뒤 길은 저쪽으로 — 엇갈림
-        passers.push({ t: now, kind: 'rl', lane: 0, v: 92, stop: .5, b: ds[0] });
+        passers.push({ t: now, kind: 'rl', lane: 0, v: 92, b: ds[0] });
         passers.push({ t: now + 900, kind: 'lr', flip: true, lane: 1, v: 84, b: ds[1] });
         passers.push({ t: now + 5200, kind: 'pram', flip: true, lane: 1, v: 74, pd: [pickFront()] });
       } else if (kind === 'pram') {   // 개모차 — 두 마리 탄 날도
         var two = r() < .6, f1 = pickFront(), f2 = pickFront(); passers.push({ t: now, kind: 'pram', flip: r() < .5, lane: 0, v: 76, pd: two && f2 !== f1 ? [f1, f2] : [f1] });
+      } else if (kind === 'do') {
+        passers.push({ t: now, kind: r() < .5 ? 'rl' : 'lr', lane: r() < .7 ? 0 : 1, v: 92, b: ds[0], far: r() < .5, act: (location.search.match(/[?&]act=(sniff|poop|growl)/) || [])[1] || (r() < .5 ? 'sniff' : r() < .6 ? 'poop' : 'growl') });
       } else if (kind === 'stay') {   // 12/19 "주인은 정면에 서 있고 개는 킁킁 · 가끔 으르렁 · 똥 누는 자세" — 제자리에서 나타났다 사라짐
         var act = (location.search.match(/[?&]act=(sniff|poop|growl)/) || [])[1] || (r() < .5 ? 'sniff' : r() < .5 ? 'poop' : 'growl'), ln = r() < .6 ? 0 : 1;
         passers.push({ t: now, kind: 'stay', act: act, lane: ln, b: ds[0], fl: r() < .5, x0: r() < .5 ? W * (.12 + r() * .16) : W * (.72 + r() * .16), dur: act === 'poop' ? 7 : 6, fo: ['jeans', 'padding', 'skirt'][Math.floor(r() * 3)] });
-      } else passers.push({ t: now, kind: kind, lane: 0, v: 92, b: kind === 'front' ? FRONT_DOGS[Math.floor(r() * FRONT_DOGS.length)] : ds[0], fo: ['jeans', 'padding', 'skirt'][Math.floor(r() * 3)], stop: kind === 'rl' || kind === 'lr' ? .5 + r() * .15 : 0 });
+      } else passers.push({ t: now, kind: kind, lane: 0, v: 92, b: kind === 'front' ? FRONT_DOGS[Math.floor(r() * FRONT_DOGS.length)] : ds[0], fo: ['jeans', 'padding', 'skirt'][Math.floor(r() * 3)] });
       var sk = r() < .5;   // 차림 — 번갈아 섞이게
       passers.slice(n0).forEach(function (o) { o.ow = (sk = !sk) ? 'skirt' : 'jeans'; });
     }
-    var PASS_STOP = false;
     function passBy(now) {
       if (reduce) return;
       if (!passNext) passNext = now + (passForce ? 1500 : OPT.passAt || 2500);
       var HK = hushT ? Math.max(0, 1 - (now - hushT) / 350) : 1;   // 응가·소변 핀 — 이웃이 바로 스르륵 사라짐
       if (hushT && HK <= 0) { passers = []; return; }
-      if (now > passNext && !passers.length && !PE && !hushT) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
+      if (passers.length) passNext = Math.max(passNext, now + 4000);   // 다 나간 뒤 숨 돌릴 틈
+      if (now > passNext && !passers.length && !PE && !hushT && !poleWait) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
         passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
-      var gy = H * .64; if (BOUNDS) { var b0 = bbC || BOUNDS(W, H); gy = b0.top + (b0.bot - b0.top) * .7; }   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
+      var gy = H * .64, fit = 1; if (BOUNDS) { var b0 = bbC || BOUNDS(W, H); gy = b0.top + (b0.bot - b0.top) * .7; fit = Math.max(.5, Math.min(1, (gy - b0.top) / 170)); }   // fit — 작은 폰은 이웃이 시계 글자에 안 닿게 자리만큼 작게(12/23)
+      var LN = LANES.map(function (l) { return { dy: l.dy * fit, sc: l.sc * fit, al: l.al }; });   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
       passers.sort(function (a, b) { return (b.lane || 0) - (a.lane || 0); });   // 뒤 길 먼저
       passers = passers.filter(function (o) {
         var el = (now - o.t) / 1000, k = o.kind, p, al;
         if (el < 0) return true;
         if (k === 'rl' || k === 'lr' || k === 'pram') {   // 옆으로 지나감
-          var ln = LANES[o.lane || 0], fl = k === 'pram' ? !!o.flip : k === 'lr', span = 260 * ln.sc;
-          var ds = el * o.v, sn = 0;
-          if (o.stop && PASS_STOP) {   // 12/19 "걷다가 잠깐 멈추는 연출" — 같은 날 "멈추니까 어색해"로 끔(PASS_STOP) — 화면 가운데쯤에서 멈춰 개가 킁킁 → 다시 걸음
-            var ts = ((W * (1 - o.stop) + span) / ln.sc) / o.v, P = 3, e3 = el - ts;
-            if (e3 > 0) { ds = o.v * ts + o.v * Math.max(0, e3 - P); if (e3 < P) sn = Math.min(1, e3 / .4) * Math.min(1, (P - e3) / .4); }
+          var ln = LN[o.lane || 0], fl = k === 'pram' ? !!o.flip : k === 'lr';
+          var ds = el * o.v, sn = 0, ael = 0;
+          if (o.act) {   // 발자국 줄(가운데)을 비켜 들어온 쪽이나 나가는 쪽에 멈춤 — 선 컷 .4초 → 동작 → 선 컷 .4초 → 다시 걸음
+            var D0 = o.far ? W / ln.sc + PASS_L - 158 : PASS_L + 84, ts = D0 / o.v, P = o.act === 'poop' ? 4.6 : 3.8, e3 = el - ts;
+            if (e3 > 0) { ds = D0 + o.v * Math.max(0, e3 - P); if (e3 < P) { sn = Math.min(1, e3 / .4, (P - e3) / .4); ael = Math.max(0, e3 - .4); } }
           }
-          // 12/19 "지나가면서 사라지는 거 말고 페이드인아웃" — 화면 안 한 자리에서 스르륵 나타나 화면 폭 40%쯤 걷고 스르륵 사라짐
-          if (o.x0 == null) { o.len = W * .4; o.x0 = !fl ? W * (.5 + Math.random() * .42) : W * (.08 + Math.random() * .42); }
-          var tr = ds * ln.sc; if (tr > o.len) return false;
-          var x = !fl ? o.x0 - tr : o.x0 + tr, fo2 = (o.len - tr) / (o.v * ln.sc * 1.3);
-          al = ln.al * Math.min(1, el / 1.3, fo2) * HK;
-          smoothDraw(function () { if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow); });
+          // 12/23 가르시아 "끝까지 걷게 해 확실하게 표현하자" — 화면 밖 한쪽 끝에서 걸어 들어와 반대쪽 끝 밖으로 나감(12/19 한 자리에서 스르륵 나타났다 사라지던 것을 바꿈)
+          var tr = ds * ln.sc, aL = PASS_L * ln.sc, aR = PASS_R * ln.sc; if (tr > W + aL + aR) return false;
+          var x = !fl ? W + aL - tr : -aL + tr;
+          al = ln.al * HK;
+          smoothDraw(function () { if (k === 'pram') pram(x, gy + ln.dy, el, ln.sc, fl, al, o); else sideGroup(x, gy + ln.dy, el, ln.sc, fl, al, o.b, o.v, ds, sn, o.ow, o.act, ael); });
         } else if (k === 'stay') {
           if (el > o.dur) return false;
-          var L2 = LANES[o.lane || 0]; al = L2.al * Math.min(1, el / 1.2, (o.dur - el) / 1.2) * HK;
+          var L2 = LN[o.lane || 0]; al = L2.al * Math.min(1, el / 1.2, (o.dur - el) / 1.2) * HK;
           smoothDraw(function () { stayGroup(o, o.x0, gy + L2.dy, L2.sc, el, al); });
         } else if (k === 'down') {   // 멀리서(화면 안쪽) 다가와 옆으로 빠짐 — 점점 커짐
           p = el / 10; if (p > 1) return false;
@@ -587,7 +597,7 @@
     // A 지나감: 발자국 줄 오른쪽 위에서 전봇대 밑동이 발자국과 같은 빠르기로 내려옴 → 가운데쯤 오면 발자국이 멈추고 코가 밑동에 킁킁 → 다시 걸으며 아래로 지나감. 글자 없음.
     // C 남김(소변 핀): 바로 그 자리에 전봇대가 솟고 킁킁 → 밑동에 자국 → "내 이름 남겼어". 이름(남의 개)은 쓰지 않음 — 지어낸 이웃을 진짜처럼 보이지 않게.
     // 그림만 — 위치·기록은 안 읽음. 저절로 나오는 때는 mount 옵션 elapsed(산책 시간 ms)로: POLE_AT 처음 · 그 뒤 POLE_EVERY마다 · POLE_MAX번까지, 밀린 건 몰아서 안 보여 줌.
-    var hushT = 0, POLE_AT = 240000, POLE_EVERY = 420000, POLE_MAX = 3, POLE_LATE = 20000, PE = null, poleN = 0, poleSeen = 0, PDX = 58, PW = 22, PH = 120;
+    var poleWait = 0, hushT = 0, POLE_AT = 240000, POLE_EVERY = 420000, POLE_MAX = 3, POLE_LATE = 20000, PE = null, poleN = 0, poleSeen = 0, PDX = 58, PW = 22, PH = 120;
     var PHOLD = { pass: 3200, mark: 4200, poop: 4200 };   // 12/20 가르시아 "킁킁 하고 바로 말풍선?" — 지나감은 쪽지가 다 붙고 읽을 틈까지 0.5초 늘림
     function poleStart(kind) {
       var pin = kind === 'mark' || kind === 'poop';
@@ -625,9 +635,10 @@
       var due = Math.min(POLE_MAX, Math.floor((ms - PA) / POLE_EVERY) + 1);
       if (due <= poleSeen) return;
       var late = ms - (PA + (due - 1) * POLE_EVERY);
-      if (late > POLE_LATE) { poleSeen = due; return; }   // 화면이 꺼져 있던 사이 지난 차례는 건너뜀
-      if (flop || PE) return;
-      poleSeen = due; poleStart('pass');
+      if (late <= POLE_LATE && passers.length) { poleWait = due; return; }   // 12/23 이웃이 끝까지 걸어 나간 뒤에 전봇대가 옴
+      if (late > POLE_LATE && poleWait !== due) { poleSeen = due; poleWait = 0; return; }   // 화면이 꺼져 있던 사이 지난 차례는 건너뜀
+      if (flop || PE || passers.length) return;
+      poleSeen = due; poleWait = 0; poleStart('pass');
     }
     function poleStep(el, wel, top, bot) {   // 차례 넘기기 · 밑동 y 돌려줌
       if (!PE) return null;
@@ -823,7 +834,7 @@
         if (mode === 'intro') trail(now, true); else if (mode === 'walk') trail(now, false); else if (mode === 'sniff') sniff(now); else if (mode === 'home') home(now);
       } catch (e) {   // 12/22 — 한 장면이 어느 폰에서 오류가 나도 산책 그림은 계속: 그 장면만 버리고 그림판을 새로(남은 save·clip까지 비움)
         if (window.console) console.error(e);
-        PE = null; hushT = 0; passers = []; size();
+        PE = null; hushT = 0; poleWait = 0; passers = []; size();
       }
       raf = requestAnimationFrame(loop);
     }
