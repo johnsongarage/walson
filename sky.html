@@ -1578,15 +1578,7 @@ function start3d(renderer) {
       const lm = new THREE.LineBasicMaterial({ color: borum ? 0xffd27a : live ? liveCol : lineCol, transparent: true, opacity: borum ? 0.78 : done ? 0.6 : paths ? 0.7 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false });   // 15일 금빛
       const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), lm); ls.userData.base = lm.opacity; g.userData.lines = ls; g.add(ls);
     }
-    if (live && n < GOAL) {
-      const gp = [];
-      edges.forEach(([a, b], i) => { if (Math.max(a, b) >= n) segs(i, a, b, gp); });
-      if (gp.length) {
-        const gl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp),
-          new THREE.LineDashedMaterial({ color: 0xc8c4ff, dashSize: 1.2, gapSize: 1.4, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-        gl.computeLineDistances(); g.add(gl);
-      }
-    }
+    // 12/23 가르시아 "형상 선을 미리 그려두지 말자": 아직 안 이어진 줄의 점선은 뺌 — 남은 자리는 빈 고리만, 선은 켜진 별끼리만
     if (sleeping && n > 0) {   // 잠든 달 — 감은 눈(눈 별 자리만 — 12/14 새 별자리는 눈 하나, 예전엔 13·14번이 눈이라 윤곽 별에 선 둘이 그려졌음)
       const ep = [];
       pts.filter((s) => s.eye).forEach((s) => {
@@ -1612,6 +1604,7 @@ function start3d(renderer) {
     // 견종 선 그림 — 그림이 오면 붙임(완성 전 흐리게 · 완성 밝게 · 15일 금빛 · 잠든 달은 아주 옅게)
     g.userData.addFig = (tx) => {
       if (g.userData.fig || !tx.image || !tx.image.width) return;
+      if (!done && FIG_MODE === 'done') return;   // 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 그림은 완성한 달에만 처음 나타남
       const w = tx.image.width / FIG_S * sc, h = tx.image.height / FIG_S * sc;
       const mat = new THREE.MeshBasicMaterial({ map: tx, color: borum ? 0xffd890 : done ? 0xffefcf : 0xc9cdff, transparent: true, opacity: NEWFIG ? (done ? (borum ? 0.8 : 0.7) : live ? 0.14 + 0.36 * Math.min((md.stars || []).length, GOAL) / GOAL : 0.1) : done ? (borum ? 0.34 : 0.26) : live ? 0.1 : 0.06,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -1672,60 +1665,24 @@ function start3d(renderer) {
       redo();
     });
   });
-  // 12/16 가르시아 "12개월치 별자리를 배치해 주고 그림자로" → "산책탭이 아니라 별자리 탭에 · 하늘을 둘러보면 12개월치가 나오게":
-  //   이번 달 뒤 열한 달 별자리(그 달 주제 모양, walk-stars.js themeOf)를 윤곽을 채운 옅은 그림자 + 달 이름으로 하늘 둘레에.
-  //   달 자리는 지난달과 같은 30° 간격 — 지난달은 -30°씩, 앞으로 올 달은 +30°씩(한 바퀴 돌면 지난달 자리와 만나므로, 별이 있는 지난달 자리면 더 높이).
-  //   아직 안 잰 달 모양은 미리 재 두고(WalsonDogStars.warm) 다 되면 다시 그림. 받은 하늘·산책 끝 뒤 하늘에는 안 깜
-  const shadowGroups = [];
+  // 12/23 가르시아 "별자리에서 다음 달 것들을 ?로" — 앞으로 올 열한 달 그림자(12/16)를 빼고, 바로 다음 달 자리(+30°)에 '?'와 달 이름만. 나머지는 빈 하늘.
+  //   받은 하늘·산책 끝 뒤 하늘에는 안 깜
   const ymAdd = (ym, k) => { const n = (+ym.slice(0, 4)) * 12 + (+ym.slice(5, 7)) - 1 + k; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
-  function shadowPoly(ym) {
-    // 12/22 가르시아 "5월 그림자가 이상하게 꼬여 있어": 상반신 별자리는 아래가 열린 줄이라 별 사이 선의 양 끝을 곧게 이으면 얼굴을 가로질러 꼬였다 → 그림에서 잰 윤곽 그대로 채움
-    const oc = S.shapeOutline ? S.shapeOutline(D.dog, ym) : null;
-    if (oc) return oc.map((q) => [q[0], q[1]]);
-    const pp = S.shapePaths ? S.shapePaths(D.dog, ym) : null, poly = [];
-    if (pp && pp.length) pp.forEach((pl, i) => { if (pl) pl.forEach((q, z) => { if (i && !z) return; poly.push([q[0], q[1]]); }); });
-    if (poly.length < 3) S.shapePoints(D.dog, ym).forEach((p) => { if (p.outline) poly.push([p.x, p.y]); });
-    return poly;
-  }
-  let shadowSig = '';
-  function buildShadows() {
-    if (!D.mine || SHARED || BGM || !D.months.length) return;
-    const ym0 = D.months.find((x) => x.back === 0) ? D.months.find((x) => x.back === 0).ym : D.months[0].ym;
-    const taken = {}; D.months.forEach((x) => { taken[((-x.back) % 12 + 12) % 12] = 1; });
-    const list = []; for (let k = 1; k < 12; k++) { const ym = ymAdd(ym0, k); list.push({ k, ym, poly: shadowPoly(ym) }); }
-    const sig = list.map((o) => o.ym + ':' + o.poly.length + ',' + (o.poly[0] || []).join(',')).join(';');
-    if (sig === shadowSig) return; shadowSig = sig;
-    shadowGroups.forEach((g) => { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); });
-    shadowGroups.length = 0;
-    list.forEach((o) => {
-      if (o.poly.length < 3) return;
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      o.poly.forEach((q) => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
-      const sc = Math.min(40 / Math.max(1, x1 - x0), 32 / Math.max(1, y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      const V = o.poly.map((q) => new THREE.Vector2((q[0] - cx) * sc, -(q[1] - cy) * sc));
-      const g = new THREE.Group();
-      const fill = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(V)), new THREE.MeshBasicMaterial({ color: 0xaab2f0, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
-      fill.renderOrder = -2; g.add(fill);
-      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(V.map((v) => new THREE.Vector3(v.x, v.y, 0.05))), new THREE.LineBasicMaterial({ color: 0xc4caff, transparent: true, opacity: 0.22, depthWrite: false }));
-      edge.renderOrder = -2; g.add(edge);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(o.ym.slice(0, 4) + '년 ' + (+o.ym.slice(5, 7)) + '월', '', false), transparent: true, opacity: 0.85, depthWrite: false }));
-      label.scale.set(34, 10.6, 1); label.position.set(0, -(y1 - y0) * sc / 2 - 7.5, 0); g.add(label);
-      const az = THREE.MathUtils.degToRad(o.k * 30), el = THREE.MathUtils.degToRad(taken[o.k] ? 56 : o.k % 2 ? 18 : 36);
-      g.position.copy(dirOf(az, el).multiplyScalar(RADIUS)); g.lookAt(0, 0, 0);
-      g.userData.shadowYm = o.ym; scene.add(g); shadowGroups.push(g);
-    });
-  }
-  buildShadows();
-  if (D.mine && !SHARED && !BGM) {
-    setTimeout(() => {   // 열한 달 모양 미리 재기
-      const W = window.WalsonDogStars; if (!W || !W.warm || !W.themeKey || !S.themeOf || !D.months.length) return;
-      const ym0 = D.months[0].ym, keys = []; for (let k = 1; k < 12; k++) keys.push(W.themeKey(S.themeOf(ymAdd(ym0, k)), D.dog));
-      W.warm(keys);
-    }, 2500);
-    let tries = 0; const iv = setInterval(() => { buildShadows(); if (++tries > 15) clearInterval(iv); }, 3000);
+  let nextLabel = null;
+  if (D.mine && !SHARED && !BGM && D.months.length) {
+    const ym = ymAdd((D.months.find((x) => x.back === 0) || D.months[0]).ym, 1), g = new THREE.Group();
+    const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d');
+    q.font = '600 190px Pretendard, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.shadowColor = 'rgba(150,140,255,.8)'; q.shadowBlur = 24; q.fillStyle = 'rgba(214,218,255,1)'; q.fillText('?', 128, 136);
+    const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.45, depthWrite: false })); mark.scale.set(15, 15, 1); mark.position.set(0, 0, 0); g.add(mark);
+    const text = ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월';
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(text, '', false), transparent: true, opacity: 0.85, depthWrite: false })); label.scale.set(34, 10.6, 1); label.position.set(0, -14, 0); g.add(label);
+    nextLabel = { sp: label, text };
+    const taken = D.months.some((x) => x.back % 12 === 11);   // 열한 달 전 별자리와 같은 쪽이면 더 높이
+    g.position.copy(dirOf(THREE.MathUtils.degToRad(30), THREE.MathUtils.degToRad(taken ? 56 : 18)).multiplyScalar(RADIUS)); g.lookAt(0, 0, 0); scene.add(g);
   }
   // 달 이름표만 다시 그리기 — 글꼴이 늦게 왔을 때·글씨 시안을 바꿨을 때(별·고리는 그대로)
   function relabel() {
+    if (nextLabel) { const o = nextLabel.sp.material.map; nextLabel.sp.material.map = labelTex(nextLabel.text, '', false); o.dispose(); }
     groups.forEach((g) => {
       const lb = g.userData.label, inf = g.userData.info; if (!lb) return;
       const old = lb.material.map; lb.material.map = labelTex(inf.y + '년 ' + inf.m + '월', inf.name, inf.live); lb.material.needsUpdate = true;

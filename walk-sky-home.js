@@ -1010,10 +1010,11 @@
     // 0~5초 그림 · 5~8초 그림 위로 별이 하나둘 떠오르며 그림이 옅어짐 · 8~13초 선이 차례로 이어짐 · 15~19초 선이 거꾸로 걷힘 · 19~23초 별이 옅어지며 그림이 다시 · ~26초 그림
     var CYC = CALM && !REDUCE, cs = CYC ? (t % 26000) / 1000 : 0, FIG_LOW = .15;
     var cFig = !CYC ? 1 : cs < 5 ? 1 : cs < 8 ? 1 - (1 - FIG_LOW) * sm((cs - 5) / 3) : cs < 19 ? FIG_LOW : cs < 23 ? FIG_LOW + (1 - FIG_LOW) * sm((cs - 19) / 4) : 1;
-    var cDot = !CYC ? 1 : cs < 5 ? 0 : cs < 19 ? 1 : cs < 23 ? 1 - sm((cs - 19) / 4) : 0;
+    // 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 완성 전엔 그림 없이 별과 빈 고리가 늘 떠 있고, 켜진 별 사이 선만 이어졌다 걷힘
+    var cDot = !CYC || !full ? 1 : cs < 5 ? 0 : cs < 19 ? 1 : cs < 23 ? 1 - sm((cs - 19) / 4) : 0;
     // 선은 켜진 별(내가 걸은 데)까지만 차례로 이어지고, 잠깐 머문 뒤 끝에서부터 거꾸로 한 번 걷힘(12/14 가르시아 "내가 그린 지점까지만 오고 역주행 한번")
     var cLine = !CYC ? 1 : cs < 8 ? 0 : cs < 13 ? sm((cs - 8) / 5) : cs < 15 ? 1 : cs < 19 ? 1 - sm((cs - 15) / 4) : 0;
-    var cStar = function (k, n) { return !CYC || cs >= 19 ? 1 : sm((cs - 5 - 2.2 * k / Math.max(1, n)) / .8); };   // 별 하나씩 떠오름
+    var cStar = function (k, n) { return !CYC || !full || cs >= 19 ? 1 : sm((cs - 5 - 2.2 * k / Math.max(1, n)) / .8); };   // 별 하나씩 떠오름
     var yaw = (REDUCE ? .2 : CALM ? Math.sin(t / 15000) * .25 : Math.sin(t / 6500) * .45) + DRAG.yaw;
     if (sk.star > .6 && !SCENE) BG.forEach(function (b) {
       var a = b.b * (sk.star - .5) * 2 * (.75 + .25 * Math.sin(t / 900 + b.tw)), x = ((b.x * W - yaw * 70 * b.d) % W + W) % W;
@@ -1056,6 +1057,7 @@
     if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (CYC) figA = .6 * cFig;
+    if (!full) figA = 0;   // 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 그림은 완성한 달에만
     figA *= FIG_DIM;   // 12/16 가르시아 "배경 그림은 좀 더 연하게"
     if (FIG.naturalWidth && figA > .01) {
       // 그림을 칸으로 나눠 칸마다 원근대로(한 장을 비스듬히 펴면 돌릴수록 별에서 어긋남 — 12/13 가르시아 "드래그하면 그림하고 별자리하고 반대로")
