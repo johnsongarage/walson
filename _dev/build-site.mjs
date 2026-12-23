@@ -38,6 +38,12 @@ if (rules.length > 2000) { console.error('폴더 주소 규칙이 2,000개를 �
 fs.writeFileSync(path.join(OUT, '_redirects'), rules.join('\n') + '\n');
 
 // 캐시 10분 = GitHub Pages와 같게(sw.js 머리말 — 탭을 옮길 때마다 서버에 다시 묻지 않게). 임시 주소(workers.dev)는 검색에 안 잡히게.
+// 보안 헤더(12/23 보안 점검): 다른 사이트가 우리 화면을 끼워 쓰지 못하게(산책 끝 화면이 하늘을 끼워 쓰므로 우리끼리는 됨) · 파일 종류를 짐작하지 않게 ·
+//   바깥으로 나갈 때 주소 뒷부분은 안 알림 · 늘 https(1년, 하위 주소는 빼고). 카메라·위치는 우리 화면만
 fs.writeFileSync(path.join(OUT, '_headers'),
-  '/*\n  Cache-Control: public, max-age=600\n\nhttps://:project.:account.workers.dev/*\n  X-Robots-Tag: noindex\n');
+  '/*\n  Cache-Control: public, max-age=600\n' + [
+    'Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: SAMEORIGIN',
+    "Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'Referrer-Policy: strict-origin-when-cross-origin',
+    'Permissions-Policy: camera=(self), geolocation=(self), microphone=(self)',
+  ].map((h) => '  ' + h + '\n').join('') + '\nhttps://:project.:account.workers.dev/*\n  X-Robots-Tag: noindex\n');
 console.log(`dist: 파일 ${n}개, 폴더 주소 ${dirs.length}개`);

@@ -190,11 +190,30 @@
     return { walks: walksOf(obj.data.petwalk_walks).length, photos: Object.keys(obj.photos || {}).length, name: p.name || '', at: (obj.at || '').slice(0, 10) };
   }
 
+  // 바깥에서 들어오는 기록(옮기기 링크·번호·파일·카카오)은 여기 한 곳에서 거른다(12/23 보안 점검): 서명은 계산법이 공개라 누구나 만들 수 있고,
+  //   글 속에 숨긴 화면 코드(<img onerror=…>)가 그대로 그려지면 기록·로그인·운영자 열쇠를 빼 갈 수 있었다. 태그·on…=·javascript: 만 못 쓰는 글자로 바꾸고 나머지 글은 그대로("<3" 등)
+  function safeText(s) {
+    if (/^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]*$/i.test(s)) return s;   // 그림은 그대로
+    if (/^\s*[[{]/.test(s)) { try { return JSON.stringify(safeVal(JSON.parse(s))); } catch (e) { /* 그냥 글 */ } }
+    return s.replace(/<(?=[a-z\/!?])/gi, '＜').replace(/\b(on[a-z]+\s*)=/gi, '$1＝').replace(/\b(javascript\s*):/gi, '$1：');
+  }
+  function safeVal(v) {
+    if (typeof v === 'string') return safeText(v);
+    if (Array.isArray(v)) return v.map(safeVal);
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { if (k !== '__proto__') o[safeText(k)] = safeVal(v[k]); }); return o; }
+    return v;
+  }
+  function safeData(data) {
+    var out = {};
+    Object.keys(data || {}).forEach(function (k) { var v = data[k]; out[k] = typeof v === 'string' && /<|\\u00|on[a-z]+\s*=|javascript/i.test(v) ? safeText(v) : v; });
+    return out;
+  }
+
   // 불러오기. merge=true면 산책·핀·방문 도장·보상(REWARD_MERGE)은 이 기기 것과 합치고(겹치는 건 하나로), 나머지는 파일 값으로.
   // merge=false면 이 기기의 왈슨 기록을 파일 내용으로 바꾼다. 운영자 토큰은 어느 쪽이든 건드리지 않는다.
   function importAll(obj, merge, opts) {
     opts = opts || {};
-    var data = obj.data || {}, failed = false;
+    var data = safeData(obj.data), failed = false;
     // 치팅 방지 ①: "키링 받음"은 불러오기로 절대 지워지지 않는다(이 기기·파일 중 한쪽이라도 받았으면 유지)
     var keyringHere = localStorage.getItem('petwalk_keyring');
     // 샘플을 보는 중이었다면 샘플 자료부터 걷어 낸다(파일은 진짜 기록)
@@ -384,7 +403,8 @@
   // 주소의 #walson-move=… 를 읽어 검증 → 옮겨 담기. 없으면 null
   // hash: 주소 대신 받은 글(2026-11-18 아이폰 홈 화면 앱 — 사파리에서 복사해 붙여넣은 '#walson-move=…'). 없으면 지금 주소
   function hasMoveLink(hash) { return (hash || location.hash).indexOf(MOVE_PREFIX) === 0; }
-  function receiveMove(hash) {
+  // ask({ walks, name }): 받기 전에 묻기 — false면 아무것도 안 넣고 { canceled: true }(12/23 보안 점검: 남이 보낸 링크를 눌러도 저절로 들어오지 않게)
+  function receiveMove(hash, ask) {
     hash = hash || location.hash;
     if (!hasMoveLink(hash)) return Promise.resolve(null);
     var obj;
@@ -394,10 +414,12 @@
     } catch (e) { return Promise.reject(new Error('옮기기 주소가 잘려서 기록을 읽지 못했어요. 카톡 창에서 다시 눌러 주세요.')); }
     return signOf(obj).then(function (sig) {
       if (sig !== obj.sig) throw new Error('옮기기 주소 내용이 바뀌어서 불러오지 않았어요.');
+      if (ask && !ask(summary(obj))) return true;
       // 받는 쪽이 샘플을 보는 중이면 샘플부터 끈다(샘플 기록과 섞이지 않게, 샘플 전에 있던 내 기록은 살린다)
       var off = (window.PetwalkSample && PetwalkSample.isOn()) ? PetwalkSample.turnOff() : Promise.resolve();
       return off.then(function () {}, function () {});
-    }).then(function () {
+    }).then(function (no) {
+      if (no) return { canceled: true, walks: 0 };
       // 예전에 만든 주소에 들어 있던 진행 중 산책 궤적 등은 받지 않는다(서명을 확인한 뒤에 걷어 낸다)
       Object.keys(obj.data).forEach(function (k) { if (MOVE_SKIP.test(k)) delete obj.data[k]; });
       var mine = walksOf(localStorage.getItem('petwalk_walks'));
