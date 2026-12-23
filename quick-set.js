@@ -110,15 +110,6 @@
       var head = el('div', 'qs-head'); head.appendChild(el('b', '', '설정'));
       var x = el('button', 'qs-close', '×'); x.type = 'button'; x.setAttribute('aria-label', '설정 닫기'); head.appendChild(x);
       box.appendChild(head);
-      // (12/23 제목 [설정 ×]보다 위에 있던 것을 제목 아래로)
-      // 글자 크기(12/12 가르시아 "설정에서 조절할 수 있게") — 화면은 보통으로 짓고 크게 보고 싶은 사람이 고름(theme.js WalsonFont)
-      if (window.WalsonFont) {
-        var fzSec = el('div', 'qs-sec'), fzRow = el('div', 'qs-row');
-        fzRow.appendChild(el('span', '', '글자 크기'));
-        var fzSeg = seg('글자 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], function (v) { WalsonFont.set(v); fzSeg.paint(v); });
-        fzSeg.paint(WalsonFont.get());
-        fzRow.appendChild(fzSeg); fzSec.appendChild(fzRow); box.appendChild(fzSec);
-      }
 
       // 화면 색 — 색 세트마다 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색](theme-pick.js, 프로필과 같이). 누르면 바로 바뀌고 "✓ … 저장됐어요" 한 줄
       var picker = null;

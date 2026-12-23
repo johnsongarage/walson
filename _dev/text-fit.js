@@ -2,7 +2,7 @@
 // 앱 화면을 휴대폰 크기로 띄워 ① 화면 밖·잘린 글씨 ② 12px 아래 작은 글씨 ③ 낱말 중간 줄바꿈·끝줄 외톨이(2자 이하)·두 줄이 된 짧은 버튼
 // ④ 깨진 글자(undefined·NaN·□)를 찾는다. 찾은 것이 다 잘못은 아니다 — 캡처를 보고 고른다. 캔버스에 그린 글씨는 못 잰다(캡처로 본다).
 //
-//   node _dev/text-fit.js [--w 360] [--font s|m|l] [--name 강아지이름] [--min 12] [--shots 폴더] [--pretendard 폴더] [화면 …]
+//   node _dev/text-fit.js [--w 360] [--name 강아지이름] [--min 12] [--shots 폴더] [--pretendard 폴더] [화면 …]
 //
 // --pretendard: npm pretendard@1.3.9를 푼 폴더 — 주면 진짜 글꼴로 줄바꿈을 잰다(없으면 기기 기본 글꼴이라 줄바꿈이 다름).
 'use strict';
@@ -49,7 +49,7 @@ function audit(MIN) {
     const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
     const cs = getComputedStyle(el); if (cs.clipPath === 'inset(50%)' || (el.clientWidth === 1 && el.clientHeight === 1)) continue;
     const add = (k, x) => out.push({ k, t: t.trim().replace(/\s+/g, ' ').slice(0, 60), w: where(el), x });
-    // 배율(글자 크기 설정 zoom·transform)까지 넣은 보이는 크기
+    // 배율(zoom·transform)까지 넣은 보이는 크기
     const fs0 = parseFloat(cs.fontSize), scale = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1, px = fs0 * (scale || 1) * (el.currentCSSZoom && Math.abs(scale - 1) < .01 ? el.currentCSSZoom : 1);
     if (px < MIN - 0.1) add('작음', px.toFixed(1) + 'px');
     if (/undefined|NaN|\[object|\uFFFD|null/.test(t)) add('깨짐', '');
@@ -83,7 +83,7 @@ function audit(MIN) {
   if (opt.shots) fs.mkdirSync(opt.shots, { recursive: true });
   const mk = async () => {
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'ko-KR', timezoneId: 'Asia/Seoul', isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S911N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Mobile Safari/537.36' });
-    await ctx.addInitScript((f) => { try { sessionStorage.setItem('walson_splash_shown', '1'); localStorage.setItem('walson_track_consent', 'no'); localStorage.setItem('walson_font', f); } catch (e) { /* 그대로 */ } }, opt.font || 'm');
+    await ctx.addInitScript(() => { try { sessionStorage.setItem('walson_splash_shown', '1'); localStorage.setItem('walson_track_consent', 'no'); } catch (e) { /* 그대로 */ } });
     await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(base) || /^(data|blob):/.test(u)) return r.continue();
       const m = opt.pretendard && u.match(/pretendard@v?1\.3\.9\/(.+?)(\?|$)/), f = m && path.join(opt.pretendard, m[1]); return f && fs.existsSync(f) ? r.fulfill({ path: f, contentType: TYPES[path.extname(f)], headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
     const p = await ctx.newPage(); p.on('dialog', (d) => d.dismiss().catch(() => {}));
