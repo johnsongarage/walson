@@ -4,7 +4,7 @@
 // 흐름: 사진 고르기 → 1024px로 줄여 다시 그린 JPEG(찍은 곳 같은 사진 정보는 따라가지 않음) → 서버 함수(layout 'char') → Gemini가 그린 그림
 //       → dog-sheet.js 'char'로 초록 바탕 빼고 자르기 → 큰 그림(긴 변 320px — 역할 그림 참고·미리 보기) + 방 그림(키 88점, 점 하나 = 한 픽셀).
 //       바로 그리기는 모두 두 번(서버 CHAR_MAX — 처음 + 다시 그리기 1번), 그린 것 중 제일 닮은 걸 고른다. 그 뒤는 그림 신청 — 한 사람 모두 2번(서버 ASK_MAX, 12/23).
-// 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 결과 그림은 서버에 보관 기한(KEEP_UNTIL)까지 두고, 사진은 그리고 바로 버린다(개인정보 안내 #art에서 [사진 보관]을 켠 사람만 같이 둠)(서버 기록 표엔 번호·날짜·됐는지만),
+// 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 사진·결과 그림은 서버에 보관 기한(KEEP_UNTIL)까지 둔다 — 개인정보 안내 #art(사진 보관은 끌 수 있음)(서버 기록 표엔 번호·날짜·됐는지만),
 //   구글 쪽은 유료 API 약관대로 — 개인정보 안내 privacy.html#art.
 // 저장: 고른 캐릭터만 이 휴대폰(localStorage walson_dog_art — 서버 백업엔 빼고, cloud-backup.js SKIP). 사진은 저장하지 않는다.
 // 서버가 옛 판이면(ping에 layouts·'char'가 없음) 쓰지 않는다 — 화면은 예전처럼 견종 강아지로.
@@ -646,7 +646,7 @@
     var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
     var pick = el('button', 'dart-pick'); pick.type = 'button';
     // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
-    //   → 12/23 "추천대로 만들기": 기본은 그리고 바로 버림. 개인정보 안내(privacy.html #art)의 [사진 보관]을 켠 사람만 보냄(walson_keep_photo '1')
+    //   이 화면엔 안내를 더하지 않고 기본으로 보관(어떤 사진이 무엇으로 그려졌는지 봐야 해서 — 12/23 가르시아 "확인을 해야되는데 왜 지우냐"), 끄기·설명은 개인정보 안내(privacy.html #art) 한 곳에서(walson_keep_photo '0'이면 안 보냄)
     guideLoad();
     var note = el('p', 'dart-note');
     var gl = el('button', 'dart-guide', '잘 그려지는 사진 ›'); gl.type = 'button'; note.appendChild(gl);
@@ -720,7 +720,7 @@
       var first = !st.photo.drawn;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) === '1' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) {
           track('ok'); st.photo.drawn = true;
           if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
