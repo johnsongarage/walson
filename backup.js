@@ -63,6 +63,11 @@
       return Object.assign({}, b, a, { got: union(a.got, b.got), used: union(a.used, b.used), bonus: union(a.bonus, b.bonus, function (x) { return x.id + '|' + x.d; }), dry: Math.max(a.dry || 0, b.dry || 0) });
     },
     petwalk_azit: roomMerge,
+    walson_movein: function (a, b) {   // 이사 상자·집들이 할 일 — 한쪽에서라도 고른 상자·한 일·받은 것은 그대로
+      var o = Object.assign({}, b, a), pk = {}; arr(b.box).forEach(function (x) { if (x && x.p) pk[x.k] = x.p; });
+      o.box = arr(a.box).map(function (x) { return x && !x.p && pk[x.k] ? Object.assign({}, x, { p: pk[x.k] }) : x; });
+      o.done = Object.assign({}, b.done, a.done); o.got = Object.assign({}, b.got, a.got); o.mv = union(a.mv, b.mv); o.wish = a.wish || b.wish || ''; o.end = a.end || b.end || 0; return o;
+    },
     walson_cafe_rush: cafeMerge, walson_cafe_regular: cafeMerge,   // 멍카페 단계·별
     walson_star_memory: function (a, b) { return Object.assign({}, b, a); }   // 별에 적은 한 줄 — 산책마다, 겹치면 이 휴대폰 것
   };

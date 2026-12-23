@@ -224,7 +224,7 @@
     // (붙박이 선반 0~5와 안 겹치게 — 저장한 자리 {shelf: 번호}). 선반을 옮기면 올린 소품이 같이 간다(azit.html slotsOf). 바닥 선반 위 소품은 선반 바로 앞 순서로 그린다
     // 12/01 2단 → 1단(가르시아 "1단 수납으로 해야겠네 — 가운데 선반을 뚫고 있어서" → 받은 흰 수납장, _dev/azit-items-1201b.py). 자리 번호 10~13만(예전 14·15에 둔 소품은 바닥으로)
     { id: 'shelf_cubby', spr: 'shelf_cubby', i: 60, j: 6, name: '1단 수납장', need: { walks: 9 }, stash: true,
-      slot0: 10, slots: [[18, 9, 24], [37, 17, 24], [19, 32, 16, 15], [30, 36, 16, 15]] },   // 윗면 둘 · 아래 칸 둘(칸 높이 15점)
+      slot0: 10, slots: [[13, 10, 24], [43, 23, 24], [28, 16.5, 30]] },   // 12/23 가르시아 "흰색 수납장 위에 소품을 올려놓는 공간" — 윗면 셋(뒤·앞·가운데). 예전 아래 칸 둘은 지금 그림에 없는 칸이라 뺌(가운데 = 예전 12번)
     { id: 'shelf_ladder', spr: 'shelf_ladder', i: 6, j: 64, name: '사다리 선반', need: { walks: 15 }, stash: true,
       slot0: 20, slots: [[19, 14, 16], [18, 27, 17, 16], [17, 40, 18, 16], [17, 53, 20, 16]] },
     // 12/07 가르시아 "구름선반은 에셋에서 제거해 줘" — gone: 아무도 갖지 않음(관리자도)·선물·목록·친구 방에서 빠짐. 줄은 남겨 둠(친구에게 가는 방 글자가 목록 순서 번호라)
@@ -325,12 +325,12 @@
     { id: 'art_gogh', spr: 'art_gogh', face: 'L', wall: 'L', u: 74, h: 96, name: '명화 「개흐의 자화상」', need: { days: 8 }, stash: true },
     { id: 'art_munch', spr: 'art_munch', face: 'L', wall: 'L', u: 88, h: 96, name: '명화 「개크의 절규」', need: { days: 20 }, stash: true },
     // 12/21 포근한 밤 소품(가르시아가 받은 그림 열둘 — _dev/cozy-items.py, 시안 azit-cozy-sian.html): 처음엔 모두에게 → 12/22 작은 다섯은 선물 상자(GIFT_POOL)·벽난로 14일·텐트 45일·책장 50일(MILESTONES), 시즌 넷만 모두에게. 생기면 넣어 둠. 켜고 끄는 다섯은 azit.html COZY_LIT
-    { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', stash: true },
+    { id: 'cozy_fireplace', spr: 'cozy_fireplace', i: 50, j: 8, mirror: true, name: '벽난로', slot0: 70, slots: [[22, 11, 26], [40, 19, 26], [58, 27.5, 26], [74, 35, 22]], stash: true },
     { id: 'cozy_tent', spr: 'cozy_tent', i: 30, j: 44, mirror: true, name: '담요 텐트', stash: true },
     { id: 'cozy_tree', spr: 'cozy_tree', i: 86, j: 14, mirror: true, name: '크리스마스 트리', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_garland', spr: 'cozy_garland', face: 'R', wall: 'R', u: 40, h: 150, name: '전구 가랜드', need: { until: XMAS_END }, stash: true },
-    { id: 'cozy_lantern', spr: 'cozy_lantern', i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
-    { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', stash: true },
+    { id: 'cozy_lantern', spr: 'cozy_lantern', shelf: true, i: 22, j: 66, mirror: true, name: '촛불 랜턴', stash: true },
+    { id: 'cozy_bookshelf', spr: 'cozy_bookshelf', i: 14, j: 8, mirror: true, name: '책장', slot0: 80, slots: [[12, 9.5, 24], [27, 17, 30], [41, 24, 24]], stash: true },
     { id: 'cozy_basket', spr: 'cozy_basket', i: 68, j: 14, mirror: true, name: '포근한 담요 바구니', stash: true },
     { id: 'cozy_gifts', spr: 'cozy_gifts', i: 94, j: 26, mirror: true, name: '선물 상자', need: { until: XMAS_END }, stash: true },
     { id: 'cozy_cocoa', spr: 'cozy_cocoa', i: 54, j: 54, mirror: true, name: '코코아 쟁반', stash: true },
@@ -1316,8 +1316,10 @@
     if (isRoleItem(it)) return met(it.need, p);
     if (giftMode() && isGiftItem(it)) return keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
     if (isGiftItem(it) && !giftMode()) return !!giftCfg().on ? (!!(WalsonStore.sampleOn && WalsonStore.sampleOn()) || !!window.__walsonHouseEdit || keptItems().indexOf(it.id) >= 0) : keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;   // 샘플·모델하우스 편집은 다 가진 셈
-    return met(it.need, p) || keptItems().indexOf(it.id) >= 0 || (!!(it.need && it.need.retired) && giftState().got.indexOf(it.id) >= 0);
+    return met(it.need, p) || keptItems().indexOf(it.id) >= 0 || giftState().got.indexOf(it.id) >= 0;
   }
+  // 이사 상자·집들이 할 일(12/23 — azit-movein.js)에서 고른 소품을 가진 것으로. 받은 목록(petwalk_gift_v1 got)에 남아 카카오 저장에도 실림
+  function giveItem(id) { if (!byId(ITEMS, id)) return; var g = giftState(); if (g.got.indexOf(id) < 0) { g.got.push(id); giftSave(g); } }
   function giftLeft(p) { return ITEMS.filter(function (it) { return isGiftItem(it) && !owns(it, p); }); }
   // 아직 안 연 상자(산책 열쇠 목록). 소품 상자는 받을 소품이 남아 있을 때 — 다 떨어지면 덤 카드로.
   // 덤 카드 상자는 사흘 안 산책만(예전 산책이 한꺼번에 몰려오지 않게)
@@ -1469,7 +1471,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
