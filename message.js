@@ -15,8 +15,10 @@
     return A.rpc('walson_msg_read', { p_id: id });
   }
   function ad(on) { return A.rpc('walson_msg_ad', { p_on: on }); }
+  // 내 회원 번호(계정 고유값 앞 8자) — 닉네임이 겹쳐도 운영자가 사람을 가리게(12/23). 서버 walson_msg_code와 같은 모양
+  function code() { var u = uid().replace(/-/g, '').slice(0, 8).toUpperCase(); return u.length === 8 ? u.slice(0, 4) + '-' + u.slice(4) : ''; }
   function title(m) { return (m.kind === 'ad' ? '(광고) ' : '') + m.title; }
-  window.WalsonMsg = { ready: ready, list: list, last: last, read: read, ad: ad, title: title,
+  window.WalsonMsg = { ready: ready, list: list, last: last, read: read, ad: ad, title: title, code: code,
     label: { must: '꼭 알림', news: '새 소식', ad: '이벤트', me: '나에게 온 소식' } };
 
   // ── [산책] 편지 단추와 띠 ──

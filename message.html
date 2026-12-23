@@ -8,14 +8,14 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
 <!-- 가입한 사람이 받은 소식(2026-12-23 가르시아 "앱에 넣기", 시안 message-sian.html). 목록 → 누르면 #m번호로 한 통.
      ?joined=1: 카카오로 처음 가입한 직후 한 번(profile.html이 보냄) — 카톡 채널 추가 · 이벤트 소식 동의(미리 체크하지 않음). &from=first면 첫 별 화면으로 이어서. -->
-<link rel="stylesheet" href="message.css?v=1">
+<link rel="stylesheet" href="message.css?v=2">
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=46"></script>
 </head>
 <body>
 <div class="mg" id="app"><p class="mg-soft" role="status">불러오는 중…</p></div>
 <script src="site-config.js?v=21"></script>
 <script src="account.js?v=10"></script>
-<script src="message.js?v=1"></script>
+<script src="message.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -60,6 +60,12 @@
       app.appendChild(box);
     }
     app.appendChild(adBox());
+    if (M.code()) {
+      var me = el('div', 'mg-me'), cp = el('button', '', '복사'), no = el('span', '', '내 회원 번호 '); no.appendChild(el('b', '', M.code())); cp.type = 'button'; cp.setAttribute('aria-label', '회원 번호 복사');
+      cp.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(M.code()) : Promise.reject()).then(function () { cp.textContent = '복사했어요'; }, function () { cp.textContent = '번호를 길게 눌러 복사해 주세요'; }); });
+      me.appendChild(no); me.appendChild(cp); app.appendChild(me);
+      app.appendChild(el('p', 'mg-soft', '카톡으로 문의할 때 알려 주시면 바로 찾을 수 있어요.'));
+    }
     var f = el('p', 'mg-foot'); f.appendChild(link('', '새로 생긴 기능 ›', 'news.html'));
     if (data.admin) f.appendChild(link('', '소식 보내기(운영자) ›', 'message-admin.html'));
     app.appendChild(f);
