@@ -121,7 +121,26 @@
   var IMG = {}; function img(src) { if (!IMG[src]) { var im = new Image(); im.src = src; IMG[src] = new Promise(function (r) { im.onload = function () { r(im); }; im.onerror = function () { r(null); }; }); } return IMG[src]; }
   function dogSrc(b, pose) { return pose === 'walk' ? 'icons/soft/' + b + '/walk6/2.webp' : 'icons/soft/' + b + '/pose9/' + pose + '.webp'; }
   var pjOff = new Image(), pjOn = new Image(), dogSit = new Image();
-  pjOff.src = 'icons/soft/film/projector_off.webp?v=2'; pjOn.src = 'icons/soft/film/projector_on.webp?v=2'; dogSit.src = dogSrc(DOG, 'beg');
+  pjOff.src = 'icons/soft/film/projector_off.webp?v=2'; pjOn.src = 'icons/soft/film/projector_on.webp?v=2';
+  // 12/23 가르시아 "영화 상영할 때 보이는 강아지가 우리 강아지인지" → "우리 개로 바꾸기" — 아지트 방 강아지가 사진으로 그린 우리 개면
+  //   프로젝터 옆·사진 없는 날 장면·짤까지 그 그림 한 장으로(자세는 하나). 아니면 견종 그림. 읽기는 walk-meme.js dogOf와 같은 길
+  var OWN = (function () {
+    var st = null, art = null, src = '', px = false;
+    try { st = window.WalsonAzit && WalsonAzit.loadState(); } catch (e) { st = null; }
+    if (!(st && st.dogPhoto && st.photoDog)) return Promise.resolve(null);
+    try { art = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); } catch (e) { art = null; }
+    if (st.photoDog.art && art && art.png) src = art.png; else { src = st.photoDog.png; px = !st.photoDog.art; }
+    return img(src).then(function (im) { return im && trimDog(im, px ? 6 : 1); }).catch(function () { return null; });
+  })();
+  function trimDog(im, k) {   // 둘레 빈 칸을 잘라 발이 바닥에 닿게. k — 작은 점 그림은 또렷하게 키움
+    var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), z = c.getContext('2d'); c.width = w; c.height = h; z.drawImage(im, 0, 0);
+    var a = z.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    var o = document.createElement('canvas'), q = o.getContext('2d'); o.width = (x1 - x0 + 1) * k; o.height = (y1 - y0 + 1) * k; q.imageSmoothingEnabled = k === 1;
+    q.drawImage(im, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, o.width, o.height); return img(o.toDataURL('image/png'));
+  }
+  OWN.then(function (im) { dogSit.src = im ? im.src : dogSrc(DOG, 'beg'); });
 
   // ── 장면 — 사진 있는 날은 그 사진(이 휴대폰에서만), 없으면 그날 시간대 배경 + 그날 한 일 동작 ──
   function buildScenes() {
@@ -185,8 +204,8 @@
     cg.globalCompositeOperation = 'source-over';
   }
   function drawScene(sc, k) {
-    var fr = bgFrame(k || 0, sc);
-    var srcs = [img(fr.place ? 'icons/film-bg/' + fr.place + '.webp?v=' + FILM_BG_V : fr.src), img(dogSrc(DOG, sc.pose))];
+    var fr = bgFrame(k || 0, sc), mine = false;
+    var srcs = [img(fr.place ? 'icons/film-bg/' + fr.place + '.webp?v=' + FILM_BG_V : fr.src), OWN.then(function (o) { mine = !!o; return o || img(dogSrc(DOG, sc.pose)); })];
     if (sc.friend) srcs.push(img('icons/soft/' + sc.friend.breed + '/pose9/stand.webp'));
     return Promise.all(srcs).then(function (r) {
       var bg = r[0], dg = r[1], fd = r[2], c = document.createElement('canvas'); c.width = 1200; c.height = 800; var cg = c.getContext('2d');
@@ -198,11 +217,12 @@
       } else if (bg) { var bk = bg.naturalWidth / 1125, sw = fr.w * bk, sh = sw / 1.5, sy = GROUND_Y * bk - 0.93 * sh; cg.drawImage(bg, fr.x * bk, sy, sw, sh, 0, 0, 1200, 800); }
       function put(im, cx, hs, flip) {
         if (!im) return;
-        var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight, x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
+        var h = 800 * hs, ww = h * im.naturalWidth / im.naturalHeight; if (mine && im === dg && ww > 520) { h *= 520 / ww; ww = 520; } var x = 1200 * cx - ww / 2, y = 800 * 0.93 - h;
         cg.save(); cg.globalAlpha = 0.28; cg.fillStyle = '#2a2a3a'; cg.beginPath(); cg.ellipse(1200 * cx, 800 * 0.93 - 4, ww * 0.36, h * 0.05, 0, 0, 6.29); cg.fill(); cg.restore();
         cg.save(); if (flip) { cg.translate(1200 * cx * 2, 0); cg.scale(-1, 1); } cg.drawImage(im, x, y, ww, h); cg.restore();
       }
       if (fd) { put(dg, 0.36, 0.44, false); put(fd, 0.66, 0.42, true); heart(cg, 600, 800 * 0.46); }
+      else if (mine) put(dg, sc.pose === 'walk' ? 0.45 : 0.5, 0.48, sc.flip);
       else put(dg, sc.pose === 'walk' ? 0.45 : 0.5, sc.pose === 'poop' ? 0.48 : sc.pose === 'lie' ? 0.36 : 0.46, sc.flip);
       if (sc.kind === 'snow') { cg.fillStyle = 'rgba(255,255,255,.85)'; for (var i = 0; i < 90; i++) { cg.beginPath(); cg.arc((i * 137.5) % 1200, (i * 89.3) % 800, 3 + (i % 3) * 2, 0, 6.29); cg.fill(); } }
       if (sc.kind === 'rain') { cg.strokeStyle = 'rgba(220,235,255,.6)'; cg.lineWidth = 3; for (var j = 0; j < 80; j++) { var rx = (j * 151.3) % 1200, ry = (j * 97.1) % 800; cg.beginPath(); cg.moveTo(rx, ry); cg.lineTo(rx - 10, ry + 34); cg.stroke(); } }
@@ -313,7 +333,7 @@
     if (pim.complete && pim.naturalWidth) { g.globalAlpha = 1 - 0.35 * dk; g.drawImage(pim, b.x, b.y, b.w, b.h); g.globalAlpha = 1; }
     if (gl > 0) { g.globalCompositeOperation = 'lighter'; var rg = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, 80); rg.addColorStop(0, 'rgba(255,226,150,' + 0.6 * gl + ')'); rg.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = rg; g.beginPath(); g.arc(L.x, L.y, 80, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; }
     var DG = { x: PJ.x + b.w * 0.5 + 70, y: PJ.y };
-    if (dogSit.complete && dogSit.naturalWidth) { var dh = 150, dw = dh * dogSit.naturalWidth / dogSit.naturalHeight; g.globalAlpha = 1 - 0.3 * dk; g.save(); g.translate(DG.x, 0); g.scale(-1, 1); g.drawImage(dogSit, -dw / 2, DG.y - dh, dw, dh); g.restore(); g.globalAlpha = 1; }
+    if (dogSit.complete && dogSit.naturalWidth) { var dw = Math.min(210, 150 * dogSit.naturalWidth / dogSit.naturalHeight), dh = dw * dogSit.naturalHeight / dogSit.naturalWidth; DG.x = Math.max(DG.x, b.x + b.w + 8 + dw / 2); g.globalAlpha = 1 - 0.3 * dk; g.save(); g.translate(DG.x, 0); g.scale(-1, 1); g.drawImage(dogSit, -dw / 2, DG.y - dh, dw, dh); g.restore(); g.globalAlpha = 1; }
     if (t < 0) { hint(); return; }
     if (!S.frames) return;
     // 자막(화면 아래)
