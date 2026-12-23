@@ -262,6 +262,7 @@
         try {
           var cur = JSON.parse(localStorage.getItem(k)) || {}, inc = JSON.parse(v) || {};
           Object.keys(inc).forEach(function (f) { if (cur[f] == null || cur[f] === '') cur[f] = inc[f]; });
+          if (inc.name && inc.breed && !inc.starter) delete cur.starter;   // 12/23 견종 강아지로 쓰던 사람의 기록이면 새 휴대폰에서도 그 강아지(azit-room.js starter)
           v = JSON.stringify(cur);
         } catch (e) { /* 그대로 */ }
       }

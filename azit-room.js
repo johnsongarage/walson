@@ -1152,7 +1152,19 @@
   }
   // 우리 개 도트 강아지 — 직접 고른 것 → 견종 → 털색(color가 있으면 크기와 함께) → 지난번에 털색으로 골라 둔 것 → 크기 → 워킹패스가 없으면 포메(시안 B안 기본).
   // 직접 고르기 전(dogAuto)에는 열 때마다 다시 고른다 — 나중에 견종을 적거나 바꾸면 따라가게(11/23 빈틈)
-  function myDog(st, color) { return liveDog(myDog0(st, color)); }
+  // 12/23 가르시아 "풍선으로 만들기" — 견종을 골라도 완성된 견종 강아지를 주면 남의 개가 들어온 것 같아서, 새로 시작한 사람(프로필 starter)의
+  //   우리 개는 모두 풍선, 사진을 올리면 진짜 우리 개. 견종은 정보로만(그림 참고·워킹패스·별자리 모양 = starDog).
+  //   운영자가 사진 그리기를 끄면(dog-art.js ping → walson_breed_back '1') 예전처럼 견종 강아지로. 이미 쓰던 사람은 starter가 없어 그대로
+  function starter() {
+    var p = WalsonStore.profile() || {};
+    if (!p.starter) return '';
+    try { if (localStorage.getItem('walson_breed_back') === '1') return ''; } catch (e) { /* 풍선으로 */ }
+    return mixBalloon(p.mixDog);
+  }
+  function myDog(st, color) { return st && st.dog && st.dogAuto === false ? liveDog(st.dog) : starter() || liveDog(myDog0(st, color)); }
+  function starDog(st) {   // 별자리 모양에 쓰는 강아지 — 풍선이어도 고른 견종으로
+    return starter() && dogFromBreed((WalsonStore.profile() || {}).breed) || myDog(st, null);
+  }
   function myDog0(st, color) {
     if (st && st.dog && st.dogAuto === false) return st.dog;
     var p = WalsonStore.profile() || {};
@@ -1469,7 +1481,7 @@
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, closedNeed: closedNeed, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
-    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
+    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,

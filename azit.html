@@ -1350,17 +1350,17 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=127"></script>
+<script src="azit-room.js?v=128"></script>
 <script src="walk-gift.js?v=22"></script>
 <script src="azit-movein.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=40"></script>
+<script src="dog-art.js?v=41"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=28'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=29'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="dog-show.js?v=15"></script>
@@ -1373,7 +1373,7 @@
 <script src="constellation-box-data.js?v=8"></script>
 <script>window.WALSON_CONST_LATE = 1;</script>
 <script src="dog-constellation.js?v=17"></script>
-<script src="walk-stars.js?v=50"></script>
+<script src="walk-stars.js?v=51"></script>
 <script src="star-memory.js?v=16"></script>
 <script src="hint-hand.js?v=2"></script>
 <script>
@@ -4149,7 +4149,7 @@
         k = { kid: o.id, i: c.i, j: c.j, ti: c.i, tj: c.j, flip: n % 2 === 0, frame: 0, phase: 1 + n, rest: 3 + n * 3, tapN: 0, tapT: 0 };
       }
       k.name = String(o.name).slice(0, 12); k.prof = o;
-      var st = kidSt(o.id); if (!st.dog) st.dog = AZ.dogFromBreed(o.breed) || AZ.guessDog(o.size, null);   // 적은 견종 > 크기로 어림
+      var st = kidSt(o.id); if (!st.dog) st.dog = AZ.starter() && 'balloon' || AZ.dogFromBreed(o.breed) || AZ.guessDog(o.size, null);   // 적은 견종 > 크기로 어림
       kidArt(k);
       return k;
     });
@@ -4371,7 +4371,8 @@
   // 그림 서버가 준비돼야(ping에 'char') 보인다 — 아니면 예전처럼 워킹패스 사진 도트.
   var artOK = false, artMaker = null, qKinds = [], artPing = null;
   window.__walsonAzitLive = true;   // 맡겨 둔 캐릭터가 도착하면 dog-art.js가 저장소에 바로 쓰지 않고 이 화면이 방에 들인다(queueWatch)
-  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } } });
+  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } }
+    if (state.dogAuto && (profile || {}).starter) { var sd = AZ.myDog(state, null); if (sd !== state.dog) { state.dog = sd; save(); refreshModel(); ui(); } } });   // 12/23 운영자가 사진 그리기를 켜고 끄면 풍선 ↔ 견종
   function applyArt(c, persist, fx) {
     if (!c) return;
     pickSeq++;
@@ -6010,7 +6011,7 @@
     var artNow = kst ? (kst.art && kst.png ? kst.png : '') : (usingPhoto() && state.photoDog.art ? state.photoDog.png : '');
     var curDog = artNow ? null : (kst ? kst.dog : (usingPhoto() ? null : state.dog));
     var prof = (kst ? kk.prof : profile) || {};
-    var breedDog = AZ.dogFromBreed(prof.breed || '') || null;
+    var hasBreed = !!AZ.dogFromBreed(prof.breed || ''), breedDog = AZ.starter() ? null : AZ.dogFromBreed(prof.breed || '') || null;   // 12/23 풍선으로 시작한 사람에겐 완성된 견종 강아지를 안 보임
     var isBal = function (id) { return /^balloon/.test(id || ''); };
     var lastDog = kst ? kst.dog : state.dog;   // 그림을 쓰는 동안에도 고르기 전 강아지는 남아 있다(단짝 휴대폰용 닮은 강아지)
     var kept = lastDog && lastDog !== breedDog && !isBal(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
@@ -6093,7 +6094,7 @@
     });
     bal.appendChild(dots);
     t.appendChild(bal);
-    var ln = el('a', 'dog-link', breedDog ? '견종이 다르면 우리 개 정보에서 바꿔요 ›' : '견종은 우리 개 정보에서 적어요 ›');
+    var ln = el('a', 'dog-link', hasBreed ? '견종이 다르면 우리 개 정보에서 바꿔요 ›' : '견종은 우리 개 정보에서 적어요 ›');
     ln.href = 'my-card.html' + (kst ? '?dog=' + encodeURIComponent(editKid) : '') + '#dog-edit';
     t.appendChild(ln);
   }
@@ -6243,9 +6244,13 @@
       D.askMotion({ ref: art.png }).then(function () { toast('움직임을 다시 신청했어요 — 그리면 방에서 걷고 웃어요', true); dogPicker(); queueWatch(); }, function (e) { toast(D.errText(e), true); });
     });
   }
+  function photoCan() {   // 지금 바로 사진으로 그릴 수 있나 — 아직 안 그렸고, 횟수가 남았고, 그림 공장이 켜져 있음
+    var D = window.WalsonDogArt;
+    return !!(D && artOK) && !D.load() && !(state.photoDog && state.photoDog.art) && !D.pending().char && D.triesLeft() > 0 && !((artPing && artPing.off) || []).some(function (x) { return x === 'char' || x === 'all'; });
+  }
   function photoAsk() {   // 사진을 권할 사람 — 첫 산책을 마쳤고, 아직 안 그렸고, 지금 바로 그릴 수 있고, 권한 적 없음
-    var D = window.WalsonDogArt, seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
-    return !seen && artOK && giftWalked() && !D.load() && !(state.photoDog && state.photoDog.art) && !D.pending().char && D.triesLeft() > 0 && (artPing.off || []).indexOf('char') < 0;
+    var seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
+    return !seen && giftWalked() && photoCan();
   }
   var gwT = 0;
   function giftWatch() {   // 방이 조용할 때(다른 카드·첫 소개·꾸미기 중이 아닐 때) 한 번 — 열 때, 꾸미기를 나올 때, 상자를 닫을 때, 그림이 왔을 때
@@ -12273,7 +12278,8 @@
   if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !enterReveal && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)
   // 견종을 안 적었으면 프로필 사진 털색으로 한 번 더 골라 둔다(사용자가 고른 뒤엔 그대로)
   // 11/30 사진으로 그린 우리 개가 있으면 그 캐릭터 털색으로(단짝 휴대폰에 보일 닮은 도트 강아지)
-  if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && !profile.mixDog && state.photoDog && state.photoDog.art && window.WalsonDogArt) {
+  if (AZ.starter()) { /* 풍선 그대로 — 털색으로 어림하지 않음 */ }
+  else if (state.dogAuto && !AZ.dogFromBreed(profile.breed) && !profile.mixDog && state.photoDog && state.photoDog.art && window.WalsonDogArt) {
     photoReady.then(function () {
       var s = dogSrc[PHOTO_ID], col = s ? WalsonDogArt.furOf(s.im) : '', d = col && AZ.guessDog(profile.size, col);
       if (d && d !== state.dog && state.dogAuto) { state.dog = d; save(); refreshModel(); ui(); }
@@ -13272,9 +13278,9 @@
           pick = b; Array.prototype.forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', String(x === bt)); });
           // 고르자마자 방에 그 견종으로(11/29 가르시아 "견종 고르면 다시 아지트가 바로 보이게") — 판을 내려 방이 보이게, 저장은 [우리 개 만나기]에서
           // 사진으로 그린 우리 개가 있으면 방엔 그대로(견종은 그림 서버에 알려 주고, 단짝 휴대폰에 보일 닮은 도트로만)
-          state.dog = b[1] || AZ.myDog(state, null); state.dogPhoto = !!artCand; refreshModel(); ui();
+          state.dog = localStorage.getItem('walson_breed_back') === '1' && b[1] || 'balloon'; state.dogPhoto = !!artCand; refreshModel(); ui();
           seeRoom();
-          if (!artCand) setTimeout(function () { try { sayFor(host, b[1] ? '나 닮았어?' : '멍!', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 150);
+          if (!artCand) setTimeout(function () { try { sayFor(host, '멍!', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 150);
         });
         box.appendChild(bt);
       });
@@ -13282,10 +13288,11 @@
         var name = $('fc-input').value.replace(/\s+/g, ' ').trim().slice(0, 12);
         if (!name) { $('fc-input').focus(); toast('우리 개 이름을 적어 주세요'); return; }
         var p = WalsonStore.profile() || {};
+        if (!p.name && !p.breed) p.starter = 1;   // 12/23 새로 시작 — 풍선부터
         p.name = name;
         if (pick && (pick[1] || pick[2]) && !p.breed) p.breed = pick[0];
         if (!WalsonStore.saveProfile(p)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return; }
-        if (pick && pick[1]) { state.dog = pick[1]; state.dogAuto = true; save(); }   // 견종을 적었으니 앞으로도 견종 따라(dogAuto)
+        if (pick && pick[1]) { state.dogAuto = true; state.dog = AZ.starter() || pick[1]; save(); }   // 견종을 적었으니 앞으로도 견종 따라(dogAuto)
         if (artCand) { state.photoDog = { sig: 'art', png: artCand.px, art: true }; state.dogPhoto = true; save(); WalsonDogArt.save(artCand); }   // 고른 캐릭터
         try { if (window.WalsonTrack) WalsonTrack.send('start_done', { how: 'azit' }); } catch (e) { /* 통계 실패는 그냥 */ }   // 12/06 시작 마침(기기당 한 번 — track.js)
         location.replace('azit.html?first=2');
@@ -13394,7 +13401,7 @@
       '.tr-end p{margin:0 0 12px;font-size:16px;font-weight:800}.tr-end .note{margin:0 0 14px;font-size:16px;font-weight:700;color:rgba(230,224,255,.85)}' +
       '.tr-end .row{display:flex;gap:8px;justify-content:center}' +
       '.tr-end button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff}' +
-      '.tr-end button.main{background:#ffe7a8;color:#2b2140;border:0;font-weight:900}';
+      '.tr-end button.main{background:#ffe7a8;color:#2b2140;border:0;font-weight:900}.tr-end button.photo{display:block;width:100%;margin-top:8px}';
     document.head.appendChild(css);
 
     // 방 그림 점 → roomwrap 안 화면 자리
@@ -13720,7 +13727,14 @@
         bx.addEventListener('click', function () { track('end', 'box'); setS('done'); bg.remove(); cleanup(); giftBtn(); MI.open(); });
         row.appendChild(bx); later = null;
       }
-      row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row); var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
+      row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
+      // 12/23 가르시아 "우리 개랑 다른 개가 들어왔네" — 견종·풍선 그림이 남의 개처럼 보이면 첫 산책 전에 바로 사진으로. 안 누르면 첫 산책 뒤 권하기 카드는 그대로
+      if (photoCan()) {
+        var ph = el2('button', 'photo', '사진으로 진짜 ' + myName2() + ' 데려오기'); ph.type = 'button';
+        ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); cleanup(); giftBtn(); goArt('main'); });
+        c.appendChild(ph);
+      }
+      var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
       now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
       if (later) later.addEventListener('click', function () {
         track('end', 'later'); setS('done'); bg.remove();

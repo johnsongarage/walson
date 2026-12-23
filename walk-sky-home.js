@@ -1588,7 +1588,7 @@
     try { if (window.WalsonAzit) id = WalsonAzit.myDog(WalsonAzit.loadState()) || 'pom'; } catch (e) { id = 'pom'; }
     id = String(id).replace(/_(boss|chef|house|rider|knit)\b.*$/, '');
     if (!EAR[id]) id = (window.WalsonAzit && WalsonAzit.liveDog && WalsonAzit.liveDog(id)) || id;
-    if (!EAR[id]) { try { var pb = window.WalsonStore && WalsonStore.profile(); var gd = pb && pb.breed && WalsonAzit.dogFromBreed(pb.breed); if (gd && EAR[gd]) id = gd; } catch (e) { /* 견종 모름 */ } }   // 사진으로 그린 우리 개 — 프로필 견종으로
+    if (!EAR[id] && !(window.WalsonAzit && WalsonAzit.starter && WalsonAzit.starter())) { try { var pb = window.WalsonStore && WalsonStore.profile(); var gd = pb && pb.breed && WalsonAzit.dogFromBreed(pb.breed); if (gd && EAR[gd]) id = gd; } catch (e) { /* 견종 모름 */ } }   // 사진으로 그린 우리 개 — 프로필 견종으로
     var kind = EAR[id] || 'prick';
     if (FRONT) { frontDraw(id); return; }
     function img(src, cb, fail) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = fail || function () {}; im.src = src; }
