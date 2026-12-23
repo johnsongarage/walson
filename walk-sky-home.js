@@ -79,6 +79,7 @@
   });
   var LATEST = -1, latestD = '';
   ITEMS.forEach(function (it, k) { if (it.kind !== 'minor' && it.s && it.s.date > latestD) { latestD = it.s.date; LATEST = k; } });
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }   // 저장된 글을 화면 코드에 넣을 때(12/23 보안 점검)
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
   // 12/16 가르시아 "배경 그림은 좀 더 연하게": 별자리 뒤 그림을 FIG_DIM만큼 옅게(열두 달 그림자는 같은 날 "산책탭이 아니라 별자리 탭에" — sky.html로)
   var FIG_DIM = .5;
@@ -615,8 +616,8 @@
   bal.setAttribute('aria-label', '이 달 걸은 날 ' + days + '일' + (goal ? ', 다음 목표 ' + goal + '일' : ''));
   bal.innerHTML = '<i aria-hidden="true">✦</i><b>' + days + '</b>' + (goal ? '<span> / ' + goal + '</span>' : '');
   var tip = document.createElement('div'); tip.className = 'wsh-tip';
-  tip.innerHTML = (!full ? '걸은 날 ' + DAYS + '일이면 ' + STAR_NAME + '가 완성돼요' + (days ? '<br>' + left + '일 남았어요' : '')
-      : !borum ? STAR_NAME + ' 완성 ✦<br>' + goal + '일이면 별자리가 금빛으로 빛나요 · ' + left + '일 남았어요'
+  tip.innerHTML = (!full ? '걸은 날 ' + DAYS + '일이면 ' + esc(STAR_NAME) + '가 완성돼요' + (days ? '<br>' + left + '일 남았어요' : '')
+      : !borum ? esc(STAR_NAME) + ' 완성 ✦<br>' + goal + '일이면 별자리가 금빛으로 빛나요 · ' + left + '일 남았어요'
       : !galaxy ? '금빛 별자리 ✦<br>' + goal + '일이면 은하수가 흘러요 · ' + left + '일 남았어요'
       : '은하수까지 흘렀어요 ✦') +
     '<small>산책한 날마다 별이 하나씩 켜져요</small>';
@@ -656,8 +657,8 @@
     // 12/16 받은 카툰 날씨 아이콘(icons/ui) — 밤 맑음·구름 조금은 달
     var wi = { clear: 'sun', partly: 'suncloud', cloudy: 'cloudy', rain: 'rain', snow: 'snow' }[o.kind];
     if (sk.dark && (o.kind === 'clear' || o.kind === 'partly')) wi = 'moon';
-    wxEl.innerHTML = (wi ? '<img class="wsh-wxi" src="icons/ui/' + wi + '.webp?v=1" alt="" aria-hidden="true">' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg>') + '<b>' + o.t + '°</b><span>' + o.label + '</span>';
-    wxTip.innerHTML = p.n + ' · 체감 ' + o.feel + '°' + (o.pm ? '<br>미세먼지 ' + o.pm : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요<br>자료: 기상청·에어코리아</small><button type="button">동네 바꾸기</button>';
+    wxEl.innerHTML = (wi ? '<img class="wsh-wxi" src="icons/ui/' + wi + '.webp?v=1" alt="" aria-hidden="true">' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + wxIcon(o) + '</svg>') + '<b>' + esc(o.t) + '°</b><span>' + esc(o.label) + '</span>';
+    wxTip.innerHTML = esc(p.n) + ' · 체감 ' + esc(o.feel) + '°' + (o.pm ? '<br>미세먼지 ' + esc(o.pm) : '') + '<small>산책 끝 기록 판 \'하늘\'이 미리 골라져요<br>자료: 기상청·에어코리아</small><button type="button">동네 바꾸기</button>';
     wxTip.querySelector('button').onclick = function (e) { e.stopPropagation(); W.pick(wxRefresh); };
   }
   var sceneReady = false;
