@@ -6243,9 +6243,13 @@
       D.askMotion({ ref: art.png }).then(function () { toast('움직임을 다시 신청했어요 — 그리면 방에서 걷고 웃어요', true); dogPicker(); queueWatch(); }, function (e) { toast(D.errText(e), true); });
     });
   }
+  function photoCan() {   // 지금 바로 사진으로 그릴 수 있나 — 아직 안 그렸고, 횟수가 남았고, 그림 공장이 켜져 있음
+    var D = window.WalsonDogArt;
+    return !!(D && artOK) && !D.load() && !(state.photoDog && state.photoDog.art) && !D.pending().char && D.triesLeft() > 0 && ((artPing && artPing.off) || []).indexOf('char') < 0;
+  }
   function photoAsk() {   // 사진을 권할 사람 — 첫 산책을 마쳤고, 아직 안 그렸고, 지금 바로 그릴 수 있고, 권한 적 없음
-    var D = window.WalsonDogArt, seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
-    return !seen && artOK && giftWalked() && !D.load() && !(state.photoDog && state.photoDog.art) && !D.pending().char && D.triesLeft() > 0 && (artPing.off || []).indexOf('char') < 0;
+    var seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
+    return !seen && giftWalked() && photoCan();
   }
   var gwT = 0;
   function giftWatch() {   // 방이 조용할 때(다른 카드·첫 소개·꾸미기 중이 아닐 때) 한 번 — 열 때, 꾸미기를 나올 때, 상자를 닫을 때, 그림이 왔을 때
@@ -13369,7 +13373,7 @@
       '.tr-end p{margin:0 0 12px;font-size:16px;font-weight:800}.tr-end .note{margin:0 0 14px;font-size:16px;font-weight:700;color:rgba(230,224,255,.85)}' +
       '.tr-end .row{display:flex;gap:8px;justify-content:center}' +
       '.tr-end button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff}' +
-      '.tr-end button.main{background:#ffe7a8;color:#2b2140;border:0;font-weight:900}';
+      '.tr-end button.main{background:#ffe7a8;color:#2b2140;border:0;font-weight:900}.tr-end button.photo{display:block;width:100%;margin-top:8px}';
     document.head.appendChild(css);
 
     // 방 그림 점 → roomwrap 안 화면 자리
@@ -13695,7 +13699,14 @@
         bx.addEventListener('click', function () { track('end', 'box'); setS('done'); bg.remove(); cleanup(); giftBtn(); MI.open(); });
         row.appendChild(bx); later = null;
       }
-      row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row); var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
+      row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
+      // 12/23 가르시아 "우리 개랑 다른 개가 들어왔네" — 견종·풍선 그림이 남의 개처럼 보이면 첫 산책 전에 바로 사진으로. 안 누르면 첫 산책 뒤 권하기 카드는 그대로
+      if (photoCan()) {
+        var ph = el2('button', 'photo', '사진으로 진짜 ' + myName2() + ' 데려오기'); ph.type = 'button';
+        ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); cleanup(); giftBtn(); goArt('main'); });
+        c.appendChild(ph);
+      }
+      var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
       now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
       if (later) later.addEventListener('click', function () {
         track('end', 'later'); setS('done'); bg.remove();

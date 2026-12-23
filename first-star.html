@@ -59,7 +59,7 @@
   .say .kick { font-size: 12px; font-weight: 700; letter-spacing: .38em; text-indent: .38em; color: var(--birth); margin-bottom: 18px; }
   .say .main { font-size: 24px; font-weight: 500; line-height: 1.52; letter-spacing: -.01em; word-break: keep-all; }
   .say .ln { display: block; }
-  .say .tail { margin-top: 16px; font-size: 14px; font-weight: 400; line-height: 1.6; letter-spacing: .01em; color: var(--soft); word-break: keep-all; }
+  .say .tail { margin-top: 16px; font-size: 14px; font-weight: 400; line-height: 1.6; letter-spacing: .01em; color: var(--soft); word-break: keep-all; white-space: pre-line; }
   .say .nm, .az-wrap .nm { color: var(--birth); font-weight: 700; text-shadow: 0 0 1px hsla(0, 0%, 100%, .7), 0 0 14px hsla(0, 0%, 100%, .6), 0 0 30px hsla(48, 100%, 88%, .22); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -319,7 +319,7 @@
     { label: '① 산책길', kick: BRAND, main: HOOK, hold: 2000 },
     { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
     { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
-    { label: '④ 반가워요', main: ['{name}, 반가워요!'], tail: '산책하면 우리 집이 하나씩 채워져요', hold: 1800 },
+    { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 3000 },
     { label: '⑤ 아지트', azit: true, focus: 1, input: 'cta' }
   ];
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
@@ -815,10 +815,15 @@
     return true;
   }
   function track(act) { try { if (window.WalsonTrack) WalsonTrack.send('first_star', { act: act, scene: st.cur + 1, breed: st.breed || '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
+  // 12/23 가르시아 "견종을 골라서 우리 개랑 다른 개가 들어왔네로 인식해 버리는 문제" — 이름을 부르는 순간, 지금 그림은 진짜 우리 개가 아니라 대신 그린 것이라고 먼저 말함(견종·풍선 모두)
+  function standTail() {
+    return '지금은 ' + (st.breed && st.breedName ? st.breedName + ' 기본 그림이에요' : '풍선 강아지예요') + '\n사진으로 진짜 {name} 모습을 그려 볼 수 있어요';
+  }
   function show(i) {
     clearTimeout(timer); clearTimeout(hintT);
     if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
+    if (sc.stand) sc.tail = standTail();
     st.cur = i;
     var old = words.querySelectorAll('.say:not(.out)');
     Array.prototype.forEach.call(old, function (o) {
