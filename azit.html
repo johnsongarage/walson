@@ -6237,9 +6237,10 @@
     (function look() {
       var st = D.walkGiftState(), mode = photoOp ? 'photo' : st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : photoAsk() ? 'photo' : '';
       if (!mode) return;
-      var busy = document.hidden || veilUp() || full || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .toast, .wh-hand') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) — 다 보고 나서 · .toast·.wh-hand = 카드 단추를 가리는 알림·처음 한 번 손가락이 걷힌 뒤(12/23)
+      var busy = document.hidden || veilUp() || full || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .mi-back, .toast, .wh-hand') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) · .mi-back = 이사 상자·집들이 할 일 창 — 다 보고 나서 · .toast·.wh-hand = 카드 단추를 가리는 알림·처음 한 번 손가락이 걷힌 뒤(12/23)
       calm = busy ? 0 : calm + 1;
-      if (calm > (mode === 'photo' && window.WalsonGift && WalsonGift.pending() ? 13 : 1)) { giftOp = false; giftUrl = false; photoOp = false; giftCard(mode); return; }   // 안 연 선물 상자가 있으면 먼저 열게 20초쯤 더 기다림
+      var box = window.WalsonGift && WalsonGift.pending() || MI && MI.boxes();
+      if (calm > (mode === 'photo' && box ? 13 : 1)) { giftOp = false; giftUrl = false; photoOp = false; giftCard(mode); return; }   // 안 연 선물 상자·이사 상자가 있으면 먼저 열게 20초쯤 더 기다림
       if (++tries < 40) gwT = setTimeout(look, 1500);
     })();
   }
@@ -12886,7 +12887,7 @@
       save(); refreshModel(); if (freeSpot(it)) { save(); refreshModel(); }
       ui(); staticDirty = true; flashSel = { id: id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
     },
-    say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); },
+    say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
     goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
   giftBtn();
