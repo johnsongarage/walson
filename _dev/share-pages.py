@@ -65,7 +65,7 @@ for d in sorted(f[:-4] for f in os.listdir('og/star') if f.endswith('.jpg')):
 # 홍보용 주소(12/21 가르시아 "카톡 링크 그림을 여러 버전으로 골라 홍보할 수 있게") — 그림만 다르고 누르면 앱 첫 화면(?from=promo-이름).
 # 고르는 화면은 promo.html(그 목록 PROMO와 같이 고친다).
 PROMO = [
-  ('photo', '사진 한 장이면 우리 개가 캐릭터로 · 왈슨', '우리 개 사진을 고르면 그대로 그려 드려요. 그린 우리 개는 산책할수록 채워지는 방에 살아요.', 'og/walson-og-photo.jpg'),   # 12/23 — 누르면 사진 고르기부터(index.html·azit.html promo-photo)
+  ('photo', '사진 한 장이면 우리 개가 캐릭터로 · 왈슨', '강아지 산책 앱 왈슨이에요. 그린 우리 개와 산책하면 방이 하나씩 채워져요.', 'og/walson-og-photo.jpg'),   # 12/23 — 누르면 사진 고르기부터(index.html·azit.html promo-photo)
   ('full', '산책만 했는데 풀옵션이 됐다 · 왈슨', '빈 방에서 풀옵션까지, 산책으로 키우는 우리 개 아지트. 밤하늘엔 우리 개 별자리도 떠요.', 'og/walson-og-azit.png'),
   ('grr', '산책 안 가면 이런 표정 짓죠? · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og.png', 9),
   ('bark', '산책 가자고 짖는 중이에요 · 왈슨', '우리 강아지와 산책하면 별이 뜨고, 아지트가 채워져요.', 'og/walson-og-bark.png', 2),   # 12/21 포메를 작게 — 2
