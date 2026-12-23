@@ -337,6 +337,9 @@
       '.wsh-born{position:absolute;left:50%;top:36%;z-index:3;transform:translate(-50%,8px);padding:9px 18px;border-radius:999px;white-space:nowrap;pointer-events:none;' +
         'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
       '.wsh.night .wsh-born,.wsh.dusk .wsh-born{background:rgba(30,32,64,.78);color:#f4f1ff;}' +
+      // 새로 생긴 소품이 여럿이면 화면 밖으로 잘리던 것(12/23 가르시아 "줄바꿈 처리해줘") — 제목 한 줄 + 이름은 아래 줄에서 이름 단위로 꺾임
+      '.wsh-born.many{box-sizing:border-box;width:max-content;max-width:calc(100% - 40px);white-space:normal;text-align:center;line-height:1.5;border-radius:20px;text-wrap:balance;}' +
+      '.wsh-born.many b{display:block;font-weight:inherit;}.wsh-born.many span{display:inline-block;}' +
       '.wsh-born.on{opacity:1;transform:translate(-50%,0);}' +
       // 12/16 숑숑 2단 — 걸은 날마다 늘어나는 동네 소품(낮 그림 한 장 — 시간대 색은 filter로), 새로 생긴 것은 다 선 뒤에 톡 + 반짝
       '.wsh-lay .pp{position:absolute;}.wsh-lay .pp > i{position:absolute;inset:0;display:block;transform-origin:50% 100%;}.wsh-lay .pp img{position:absolute;left:0;top:0;width:100%;height:100%;}' +
@@ -514,7 +517,12 @@
     fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, D0 + i * 420); });
     if (sceneDog) setTimeout(function () { sceneDog.classList.remove('duck'); }, D0 + (fresh.length - 1) * 420 + 3300);
     var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
-    b.textContent = '동네에 새로 생겼어요 · ' + fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean).join(', ');
+    var ns = fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean);
+    if (ns.length > 1) {
+      b.classList.add('many');
+      var bt = document.createElement('b'); bt.textContent = '동네에 새로 생겼어요'; b.appendChild(bt);
+      ns.forEach(function (t, i) { var s = document.createElement('span'); s.textContent = t + (i < ns.length - 1 ? ',' : ''); if (i) b.appendChild(document.createTextNode(' ')); b.appendChild(s); });
+    } else b.textContent = '동네에 새로 생겼어요' + (ns.length ? ' · ' + ns[0] : '');
     setTimeout(function () {
       hero.appendChild(b); requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('on'); }); });
       setTimeout(function () { b.classList.remove('on'); setTimeout(function () { b.remove(); }, 700); }, 3000);
