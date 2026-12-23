@@ -3,7 +3,7 @@
 //     그림 공장(서버 함수 dog-sheet → Gemini)으로 우리 개 사진 한 장 → 우리 개 캐릭터 한 장(12/06부터 소프트 카툰 — 그 전 판은 도트)을 그려, 방 강아지와 역할 그림의 바탕으로 쓴다.
 // 흐름: 사진 고르기 → 1024px로 줄여 다시 그린 JPEG(찍은 곳 같은 사진 정보는 따라가지 않음) → 서버 함수(layout 'char') → Gemini가 그린 그림
 //       → dog-sheet.js 'char'로 초록 바탕 빼고 자르기 → 큰 그림(긴 변 320px — 역할 그림 참고·미리 보기) + 방 그림(키 88점, 점 하나 = 한 픽셀).
-//       바로 그리기는 모두 두 번(서버 CHAR_MAX — 처음 + 다시 그리기 1번), 그린 것 중 제일 닮은 걸 고른다. 그 뒤는 그림 신청 — 한 달 2번(서버 ASK_MAX, 12/23).
+//       바로 그리기는 모두 두 번(서버 CHAR_MAX — 처음 + 다시 그리기 1번), 그린 것 중 제일 닮은 걸 고른다. 그 뒤는 그림 신청 — 한 사람 모두 2번(서버 ASK_MAX, 12/23).
 // 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 결과 그림은 서버에 보관 기한(KEEP_UNTIL)까지 두고, 사진은 그리고 바로 버린다(개인정보 안내 #art에서 [사진 보관]을 켠 사람만 같이 둠)(서버 기록 표엔 번호·날짜·됐는지만),
 //   구글 쪽은 유료 API 약관대로 — 개인정보 안내 privacy.html#art.
 // 저장: 고른 캐릭터만 이 휴대폰(localStorage walson_dog_art — 서버 백업엔 빼고, cloud-backup.js SKIP). 사진은 저장하지 않는다.
@@ -15,8 +15,8 @@
 // WalsonDogArt.role({ ref, kind, breed }) → Promise<HTMLImageElement>   역할 장면 — ref = 고른 캐릭터(hi)
 // WalsonDogArt.load() → { png, at } | null · save(cand) → true/false · toAzit(cand) — 아지트 방 강아지로(다른 화면에서 고를 때)
 // WalsonDogArt.errText(e)
-// WalsonDogArt.asksLeft() → 이번 달 남은 그림 신청(null = 한도 없음·모름)
-// WalsonDogArt.maker(box, { breed(), onPick(cand), onBusy(bool), onAsk(신청), onLimit() 신청이 한 달 한도에 막힘 }) — 사진 고르기 · 그리는 중 · 고르기 · 다시 그리기(첫 만남·아지트·역할 사진)
+// WalsonDogArt.asksLeft() → 남은 그림 신청(null = 한도 없음·모름)
+// WalsonDogArt.maker(box, { breed(), onPick(cand), onBusy(bool), onAsk(신청), onLimit() 신청 횟수를 다 써서 막힘 }) — 사진 고르기 · 그리는 중 · 고르기 · 다시 그리기(첫 만남·아지트·역할 사진)
 (function () {
   if (window.WalsonDogArt) return;
   var CFG = window.WALSON_CONFIG || {}, CB = CFG.cloudBackup || {};
@@ -76,7 +76,7 @@
           gift: !!(j && j.ok && j.gift), giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
           macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
           charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,
-          askMax: (j && j.ok && Number(j.askMax)) || 0, askUsed: (j && j.ok && Number(j.askUsed)) || 0,   // 12/23 사진 신청 한 달 한도 · 이번 달 쓴 횟수(서버 12-23a부터 — 옛 판은 0)   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
+          askMax: (j && j.ok && Number(j.askMax)) || 0, askUsed: (j && j.ok && Number(j.askUsed)) || 0,   // 12/23 사진 신청 한도 · 쓴 횟수(서버 12-23b부터 — 옛 판은 0)   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
         try { sessionStorage.setItem(PING, JSON.stringify({ at: Date.now(), r: r })); } catch (e) { /* 그대로 */ }
         if (r.ok) set(GIFT_OPEN, r.gift ? '1' : '');   // 산책 끝 화면(walk-end-3.js)이 서버에 묻지 않고 보는 값
@@ -261,7 +261,7 @@
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
       return call(body);
     }).then(function (j) {
-      if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); if (j && j.why === 'reasked') set(REASK_KEY, '1'); if (j && j.why === 'amonth') { srvAsk = { max: j.max || 2, used: j.max || 2 }; pingForget(); } throw (j || {}); }
+      if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); if (j && j.why === 'reasked') set(REASK_KEY, '1'); if (j && j.why === 'amax') { srvAsk = { max: j.max || 2, used: j.max || 2 }; pingForget(); } throw (j || {}); }
       if (srvAsk) srvAsk.used++; pingForget();
       var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.redo) p.char.redo = 1; if (o.kid) p.char.kid = o.kid; /* 12/23 같이 사는 아이 그림 — 이 휴대폰에만 적어 두고(서버엔 안 보냄) 도착하면 그 아이에게 */ setPending(p); askLog('char', p.char);
       return p.char;
@@ -524,7 +524,7 @@
     var w = e && e.why;
     if ((w === 'day' || w === 'month') && asksLeft() === 0) return w === 'day' ? '오늘은 그림이 다 찼어요. 내일 다시 해 주세요.' : '이번 달은 그림이 다 찼어요. 다음 달 1일에 다시 열려요.';   // 맡길 횟수도 없음
     if (w === 'day' || w === 'month') return '왈슨 공장에서 한 장씩 그려요. 사진을 맡겨 주시면 길면 하루 걸려요.';
-    if (w === 'amonth') return '그림 신청은 한 달에 ' + ((e && e.max) || (srvAsk && srvAsk.max) || 2) + '번까지예요. 다음 달 1일에 다시 열려요.';
+    if (w === 'amax') return '그림 신청은 한 사람 ' + ((e && e.max) || (srvAsk && srvAsk.max) || 2) + '번까지예요.';
     if (w === 'limit') return '역할 옷은 ' + ((e && e.max) || 2) + '번까지 그려 드려요.';
     if (w === 'tries') return '우리 개 그림은 ' + ((e && e.max) || TRIES) + '번까지 그려 드려요.';
     if (w === 'asked') return '사진은 한 번만 맡길 수 있어요.';
@@ -608,7 +608,7 @@
   }
   function admin() { return get('walson_azit_admin') === '1'; }
   // 12/15 서버가 센 수(그린 뒤 받은 left·max, ping의 charMax·charUsed) — 이 휴대폰 기록과 큰 쪽으로. 숫자는 서버 CHAR_MAX가 정함
-  //   12/23 가르시아 "추천대로 만들기" — 그림 신청은 한 사람 한 달 2번(서버 ASK_MAX — ping askMax·askUsed). 매달 1일에 다시 열림, 돌려보내거나 못 쓴 그림은 안 셈
+  //   12/23 가르시아 "추천대로 만들기" — 그림 신청은 한 사람 모두 2번(서버 ASK_MAX — ping askMax·askUsed). 달이 바뀌어도 다시 안 열림, 돌려보내거나 못 쓴 그림은 안 셈
   var srvTries = null, srvAsk = null;
   function counts(r) {   // ping 답 — 서버가 센 이 휴대폰 수를 받아 둠(카카오 계정의 그리기 수는 그릴 때 받음)
     if (r && r.charMax && !(window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn())) srvTries = { max: r.charMax, used: r.charUsed || 0 };
@@ -703,7 +703,7 @@
       var re = !!st.redo; st.redo = false;
       askChar({ b64: st.photo.b64, redo: re, why: st.why || '', kid: opt.kid || '' }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); try { localStorage.removeItem(BACK_KEY); } catch (e) { /* 그대로 */ } st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) {
-          if (e && e.why === 'amonth') { st.err = st.full ? errText({ why: st.full }) : ''; if (opt.onLimit) opt.onLimit(); return; }   // 이유는 단추 아래 줄에
+          if (e && e.why === 'amax') { st.err = st.full ? errText({ why: st.full }) : ''; if (opt.onLimit) opt.onLimit(); return; }   // 이유는 단추 아래 줄에
           st.err = errText(e); if (e && e.why === 'full') st.qFull = true;
         })
         .then(function () { st.asking = false; render(); });
@@ -735,7 +735,7 @@
       if (!st.busy && timer) { clearInterval(timer); timer = 0; }
     }
     function render() {
-      var left = triesLeft(), P = pending(), waitQ = P.char, other = !waitQ && Object.keys(P).length > 0, canAsk = st.qOK && !waitQ && (st.rule || !asked()), aLeft = asksLeft(), noAsk = aLeft === 0;   // noAsk = 이번 달 신청을 다 씀
+      var left = triesLeft(), P = pending(), waitQ = P.char, other = !waitQ && Object.keys(P).length > 0, canAsk = st.qOK && !waitQ && (st.rule || !asked()), aLeft = asksLeft(), noAsk = aLeft === 0;   // noAsk = 신청을 다 씀
       pick.innerHTML = '';
       if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
@@ -770,8 +770,8 @@
       var showAsk = canAsk && !st.busy && !st.paused && (st.offDraw ? !!st.rule && (st.cands.length > 0 || other || st.qFull || noAsk) : st.full ? !!st.photo && !noAsk : left <= 0);
       ask.hidden = !showAsk; askNote.hidden = !showAsk;
       ask.disabled = st.asking || noAsk || (st.rule && (other || st.qFull)); ask.setAttribute('aria-expanded', String(!!st.whyOpen));
-      askNote.textContent = noAsk ? errText({ why: 'amonth' }) : st.rule && other ? errText({ why: 'one' }) : st.rule && st.qFull ? errText({ why: 'full' })
-        : '운영자가 직접 보고 늦어도 하루 안에 답해 드려요 · ' + (st.rule ? '오픈 기간 무료 · ' + (aLeft === null ? '한 번에 하나씩' : '이번 달 ' + aLeft + '번 남음') : '한 번');
+      askNote.textContent = noAsk ? errText({ why: 'amax' }) : st.rule && other ? errText({ why: 'one' }) : st.rule && st.qFull ? errText({ why: 'full' })
+        : '운영자가 직접 보고 늦어도 하루 안에 답해 드려요 · ' + (st.rule ? '오픈 기간 무료 · ' + (aLeft === null ? '한 번에 하나씩' : aLeft + '번 남음') : '한 번');
       ask.textContent = st.asking ? '맡기는 중…' : st.full ? '이 사진으로 신청하기' : '그림 신청하기';
       var showRedo = !st.rule && st.qOK && asked() && !reasked() && !waitQ && !st.busy && !st.paused && st.cands.some(function (c) { return c.ask; });
       redo.hidden = !showRedo; redoNote.hidden = !showRedo; why.hidden = !(showRedo || (showAsk && st.rule && !st.full && !ask.disabled)) || !st.whyOpen; redo.setAttribute('aria-expanded', String(!!st.whyOpen));
