@@ -143,7 +143,13 @@
   .sample-note .sn-btns { display: flex; gap: 8px; }
   .sample-note .sn-btns .pbtn { flex: 1; }
   #azset-body { display: flex; flex-direction: column; gap: 12px; }
-  /* 관리자 모드 칸(12/05) */
+  /* 관리자 모드 칸(12/05) — 12/23 접어 둠: 맨 아래 작은 [운영자] 줄을 눌러야 펼쳐진다 */
+  .adm-fold { border-top: 1px solid var(--line, rgba(0,0,0,.12)); }
+  .adm-fold summary { list-style: none; display: flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+  .adm-fold summary::-webkit-details-marker { display: none; }
+  .adm-fold summary::after { content: '▾'; margin-left: 6px; }
+  .adm-fold[open] summary::after { content: '▴'; }
+  .adm-fold .adm-box { border-top: 0; padding: 4px 0 12px; }
   .adm-box { border-top: 1px solid var(--line, rgba(0,0,0,.12)); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
   .adm-box b { font-size: 16px; }
   .adm-row { display: flex; gap: 8px; }
@@ -11972,12 +11978,16 @@
   window.addEventListener('hashchange', fromHash);
 
   // ── 아지트 관리자 모드(12/05 가르시아 "임시로 아지트 관리자 모드 — 기어 버튼에 관리자 활성화 칸, 비밀번호를 누르면 관리자 기능이 활성화되고 모든 에셋이 추가") ──
-  // 톱니 [아지트 설정] 판 맨 아래 칸. 비밀번호는 코드에 해시(ADMIN_HASH = SHA-256('walson-azit:' + 비밀번호))만 — 웹 앱이라 임시 잠금 수준.
+  // 톱니 [아지트 설정] 판 맨 아래 [운영자]를 펼치면 나오는 칸. 비밀번호는 코드에 해시(ADMIN_HASH = SHA-256('walson-azit:' + 비밀번호))만 — 웹 앱이라 임시 잠금 수준.
   // 켜면 이 휴대폰에서 모든 소품·머리 장식을 가진 것으로(azit-room.js adminOn) — 새로 생긴 것은 방에 쏟지 않고 다 넣어 둔다(꾸미기 판에서 놓기). 끄면 원래 받은 것만.
   var ADMIN_HASH = '8459fb2ad5edd56a6a6095efbb0baa9c9346f10a1c8a8c823263a41242f8b802';
   if ($('azset-body') && window.WalsonDogArt && WalsonDogArt.contactRow) $('azset-body').appendChild(WalsonDogArt.contactRow());   // 12/22 문의 번호 — 신청한 그림이 없어도 톱니에서
   (function adminRow() {
-    var body = $('azset-body'); if (!body) return;
+    var pane = $('azset-body'); if (!pane) return;
+    // 12/23 가르시아 "아지트에서 관리자 활성화는 접어줘 바로 안보이게" — 관리자 칸과 초기화 칸을 한 줄로 접음(톱니를 다시 열면 접힌 채로)
+    var body = document.createElement('details'), sum = document.createElement('summary'); body.className = 'adm-fold';
+    sum.textContent = AZ.adminOn() ? '운영자 · 켜짐' : '운영자'; body.appendChild(sum); pane.appendChild(body);
+    $('azset-btn').addEventListener('click', function () { body.open = false; });
     var box = document.createElement('div'); box.className = 'adm-box'; body.appendChild(box);
     function hash(t) {
       if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve('');
