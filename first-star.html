@@ -271,6 +271,7 @@
 <script src="dog-constellation.js?v=17"></script>
 <script src="walk-stars.js?v=50"></script>
 <script src="hint-hand.js?v=2"></script>
+<script src="first-day.js?v=1"></script><!-- 시안: ?day=1이면 밤하늘 대신 낮 산책길(없으면 아무것도 안 함) -->
 <script>
 // 장면·글자(3D보다 먼저) — 3D는 window.FIRST의 값(초점·새 별·별똥별 차례)만 읽어 따라가고, 별이 박히면 FIRST.landedId를 적는다
 (function () {
@@ -312,6 +313,15 @@
   var FF = true;   // 12/21 가르시아 "아지트 풀옵션도 main에 올려줘" — 모두에게 켬(?firstfull=1 시험 끝)
   try { if (FF && !(window.WalsonDrawer && WalsonDrawer.on())) SCENES = SCENES.filter(function (sc) { return !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') SCENES = SCENES.filter(function (sc) { return sc.input !== 'breed' && !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
+  // 시안(12/23) — 낮 산책길: 별 이야기 없이 길 → 이름 → 견종 → 반가워요 → 아지트. 별은 첫 산책 끝에서 처음 뜬다
+  var DAY = !!window.FirstDay, HOOK = (cfg.promo && cfg.promo.hook) || ['산책만 했는데', '풀옵션이 됐다'];
+  if (DAY) SCENES = [
+    { label: '① 산책길', kick: BRAND, main: HOOK, hold: 2000 },
+    { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
+    { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
+    { label: '④ 반가워요', main: ['{name}, 반가워요!'], tail: '산책하면 우리 집이 하나씩 채워져요', hold: 1800 },
+    { label: '⑤ 아지트', azit: true, focus: 1, input: 'cta' }
+  ];
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
   // ("작은 별 하나가 내려왔어요" = 별이 박히는 장면, "아지트가 생겼어요" = 방이 드러나는 장면),
   // "걸을 때마다 별이 떠요"는 마지막 [산책 나가기] 바로 위 한 줄로. 첫 질문까지 약 18초 → 약 8초, 견종 고른 뒤 방까지 약 20초 → 약 10초
@@ -494,6 +504,7 @@
   function balloonH() { return Math.round(Math.min(150, innerHeight * 0.2)); }
   function balloonBox() {
     var H = innerHeight, hh = balloonH(), sy = bdog && bdog._say;
+    if (DAY) { hh = Math.min(200, H * 0.24); return { top: H * 0.91 - hh, h: hh }; }   // 낮 — 길 위(first-day.js와 같은 자리)
     if (sy && sy.isConnected) return { top: Math.max(4, sy.getBoundingClientRect().top - stage.getBoundingClientRect().top), h: hh };
     return { top: H * 0.2 - hh / 2, h: hh };
   }
@@ -501,7 +512,7 @@
     if (bdog) return;
     var im = document.createElement('img');
     bdog = document.createElement('div'); bdog.className = 'bdog'; bdog.setAttribute('aria-hidden', 'true');
-    if (sy) { bdog._say = sy; sy.style.paddingTop = (balloonH() + 6) + 'px'; }
+    if (sy && !DAY) { bdog._say = sy; sy.style.paddingTop = (balloonH() + 6) + 'px'; }
     function place() { var b = balloonBox(); el.style.top = b.top + 'px'; el.style.height = b.h + 'px'; }
     im.src = dogImg('balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
     var el = bdog; place(); requestAnimationFrame(place);   // 글 묶음이 붙은 뒤 자리를 다시 잼
@@ -511,6 +522,10 @@
   function balloonPick(id) {
     if (!bdog) return;
     var el = bdog;
+    if (DAY && el._breed) {   // 낮 — 이미 우리 개가 나와 있으면 터뜨리지 않고 그림만 바꿈
+      el.querySelector('img').src = dogImg(id || st.mixDog).src; el._breed = id;
+      if (id) { balloonPick(''); return; }
+    }
     if (!id) {   // 견종 없음 — 풍선 그대로(터졌으면 다시 부풀어) 콩콩
       el.classList.remove('pop'); el.classList.remove('yay'); void el.offsetWidth;
       el.classList.add(el.classList.contains('on') ? 'yay' : 'on');
@@ -540,6 +555,11 @@
   function balloonHide() { if (!bdog) return; var el = bdog; bdog = null; el.classList.add('out'); setTimeout(function () { el.remove(); }, 700); }
   var dustCv = null, dustRaf = 0;
   function dust(id) {
+    if (DAY) {   // 낮 — 별가루 대신 풍선이 터진 자리에 고른 견종이 뿅
+      var bd = bdog; if (!bd || bd._breed) return;
+      setTimeout(function () { if (bdog !== bd || st.breed !== id) return; bd._breed = id; bd.querySelector('img').src = dogImg(id).src; bd.classList.remove('pop', 'out'); void bd.offsetWidth; bd.classList.add('on'); }, REDUCE ? 0 : 340);
+      return;
+    }
     if (REDUCE) return;
     var im = dogImg(id);
     if (!im.complete || !im.naturalWidth) { im.addEventListener('load', function () { dust(id); }, { once: true }); return; }
@@ -691,9 +711,10 @@
     for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2 + 0.3; burst.push({ a: a, v: 26 + (k * 37 % 19), s: 1.6 + (k % 3) * 0.7 }); }
     az = { my: my, raf: 0, ui: null };
     F.aim = { x: L.win.x, y: L.win.y, at: t0, dur: REDUCE ? 1 : PULL };
+    var HU = DAY ? 'hsla(40, 100%, 58%, ' : 'hsla(0, 0%, 100%, ';
     function star(x, y, r, al) {   // 작은 흰 별빛(빛무리 + 심)
       var gr = g.createRadialGradient(x, y, 0, x, y, r * 3);
-      gr.addColorStop(0, 'hsla(0, 0%, 100%, ' + al + ')'); gr.addColorStop(0.25, 'hsla(0, 0%, 100%, ' + (al * 0.7).toFixed(3) + ')'); gr.addColorStop(1, 'hsla(0, 0%, 100%, 0)');
+      gr.addColorStop(0, HU + al + ')'); gr.addColorStop(0.25, HU + (al * 0.7).toFixed(3) + ')'); gr.addColorStop(1, HU + '0)');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 3, 0, 7); g.fill();
     }
     function frame(now) {
@@ -796,7 +817,7 @@
   function track(act) { try { if (window.WalsonTrack) WalsonTrack.send('first_star', { act: act, scene: st.cur + 1, breed: st.breed || '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
   function show(i) {
     clearTimeout(timer); clearTimeout(hintT);
-    if (i === 4) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
+    if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
     st.cur = i;
     var old = words.querySelectorAll('.say:not(.out)');
@@ -805,7 +826,8 @@
       o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
     });
     if (az) stopAzit();
-    if (bdog && !(SCENES[i] && SCENES[i].input === 'breed')) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
+    if (DAY && !sc.azit) balloonShow(i ? 0.2 : 2.2, null);   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
+    if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
     if (faceEl) { var fe = faceEl; faceEl = null; fe.classList.add('go'); setTimeout(function () { fe.remove(); }, 900); }
     if (!sc.constel && !sc.azit && F.demo) F.demo = null;   // 앞으로 되돌아가면 별자리를 거둠(⑦ 방 창밖엔 남김)
     F.focus = sc.focus != null ? Math.max(sc.focus, blurBase()) : blurBase();
@@ -936,6 +958,7 @@
   function seeded(seed) { var a = seed | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var star2d = false;
   function paint2d(star) {
+    if (DAY) return;
     if (star != null) star2d = star;
     var c = $('c2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
@@ -983,7 +1006,7 @@
   track('open');
   // 시작 — 글씨(Pretendard)가 실린 뒤, 하늘이 먼저 잠깐 보이고 글자
   var startAt = intParam('scene', 1, SCENES.length, 1) - 1, started = false;
-  function go() { if (started) return; started = true; setTimeout(function () { show(startAt); }, 600); }
+  function go() { if (started) return; started = true; if (DAY) FirstDay.play(); setTimeout(function () { show(startAt); }, DAY ? 900 : 600); }
   // 12/24 가르시아 "그대로 두고 고쳐줘" — 처음 온 사람의 첫 화면에서 카카오 로그인 화면을 뺌(가입은 써 본 뒤 [산책]·아지트에서 권한다).
   //   휴대폰을 바꾼 사람이 바로 되찾게 왼쪽 위 작은 글자만. 동의 칸은 profile.html #account 한 곳, 새 가입이면 마치고 이 화면으로 돌아온다(walson_ac_from)
   (function () {
@@ -1002,8 +1025,9 @@
     Promise.race([
       Promise.all([document.fonts.load('500 24px Pretendard'), document.fonts.load('700 12px Pretendard'), document.fonts.load('400 14px Pretendard')]),
       new Promise(function (res) { setTimeout(res, 1500); })
-    ]).then(go, go);
-  } else go();
+    ]).then(go0, go0);
+  } else go0();
+  function go0() { if (DAY) Promise.race([FirstDay.ready, new Promise(function (res) { setTimeout(res, 3000); })]).then(go, go); else go(); }   // 낮 — 길 그림까지 기다림(3초까지)
 })();
 </script>
 <script type="module">
@@ -1429,7 +1453,7 @@ function start(renderer) {
 }
 
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); } catch (e) { renderer = null; }
+try { if (!window.FirstDay) renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); } catch (e) { renderer = null; }
 if (renderer && F) start(renderer);   // 못 그리면 2D 밤하늘 그대로
 </script>
 <script>
