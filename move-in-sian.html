@@ -18,8 +18,8 @@
   header a { margin-left: 0; }
   button { font: inherit; font-size: 16px; color: var(--ink); cursor: pointer; }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .stage { position: relative; width: 100%; aspect-ratio: 429 / 322; overflow: hidden; background: var(--room); touch-action: none; user-select: none; -webkit-user-select: none; }
-  .stage > .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .stage { position: relative; flex: none; width: 100%; aspect-ratio: 429 / 322; overflow: hidden; background: var(--room); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .stage > .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
   .it { position: absolute; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; transform-origin: 50% 100%; }
   .it img { width: 100%; display: block; pointer-events: none; }
   .it .ph { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; background: #dfe9e6 no-repeat 50% 8% / 190%; clip-path: polygon(0 24%, 100% 0, 100% 76%, 0 100%); }
@@ -43,6 +43,11 @@
   .pick { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; min-height: 148px; padding: 10px 4px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 15px; font-weight: 700; line-height: 1.25; }
   .pick span { height: 36px; display: flex; align-items: center; text-align: center; }
   .pick img { max-width: 88%; height: 78px; object-fit: contain; }
+  .pick[aria-pressed=true] { border: 2px solid var(--ink); background: #fdf0cf; }
+  .pick .two { height: auto; min-height: 42px; flex-direction: column; justify-content: center; gap: 2px; }
+  .pick small { font-size: 14px; font-weight: 500; color: var(--soft); }
+  .step { margin-bottom: 4px; font-size: 15px; font-weight: 700; color: var(--soft); }
+  .gap { height: 12px; }
   .pick:active { background: #fdf0cf; }
   .todo { list-style: none; margin: 0; padding: 0; }
   .todo li { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -93,11 +98,18 @@
   var BOX = [{ q: '어디에 앉힐까요?', o: ['cy', 'cb', 'cp'], i: 40, j: 74, say: '내 자리다!' }, { q: '뭘 놓을까요?', o: ['table', 'cubby', 'ladder'], i: 58, j: 74, say: '킁킁… 새 가구 냄새' }, { q: '바닥엔 뭘 깔까요?', o: ['rug', 'nordic', 'picnic'], i: 76, j: 74, say: '폭신폭신해!' }];
   var TODO = [
     { id: 'move', t: '소품 3개 옮기기', gift: ['plant'] }, { id: 'wall', t: '벽 색 바꾸기', gift: ['mirror'], go: '색 고르기' }, { id: 'photo', t: '우리 개 사진 넣기', gift: ['photo'], go: '사진 넣기' },
-    { id: 'visit', t: '친구 방 구경하기', gift: ['donut'], go: '구경하기' }, { id: 'walk', t: '첫 산책 다녀오기', gift: ['sofa', 'fruit'], go: '다녀온 셈', sub: '강아지 소파 + 선물 상자' }
+    { id: 'visit', t: '모델하우스 구경하기', gift: ['donut'], go: '구경하기' }, { id: 'walk', t: '첫 산책 다녀오기', gift: ['sofa', 'fruit'], go: '다녀온 셈', sub: '강아지 소파 + 선물 상자' }
+  ];
+  // 모델하우스 투어(12/23 가르시아 "친구네 방 구경하기가 모델하우스 투어로 해야할 거 같은데") — 친구 방은 서로 카드를 넣어야 열려 첫날엔 갈 곳이 없음.
+  //   방 그림은 앱 모델하우스 그대로 찍은 것(icons/azit-room/tour_*.webp), 날수는 azit-room.js MILESTONES. at = 우리 개 자리(그림 %)
+  var TOUR = [
+    { k: 'home', n: '살림왕 집사네', p: '꾸준히 걸으면 살림이 늘어요.', at: [62, 76], say: '소파다! 올라가도 돼?', it: [['소파', 3, 'new/house_sofa'], ['큰 화분', 4, 'new/house_plant'], ['커피 머신', 16, '3l/coffee_machine']] },
+    { k: 'night', n: '밤마실 멍라운지', p: '벽 색 하나로 분위기가 확 바뀌어요.', at: [48, 78], say: '여기 간식 냄새 나', it: [['가랜드', 9, '2e/garland_R'], ['현관 벤치', 21, 'new/house_bench'], ['큰 러그', 21, 'new/house_rug']] },
+    { k: 'garden', n: '마당 있는 멍하우스', p: '오래 걸으면 마당까지 생겨요.', at: [38, 72], say: '마당이 있어!', it: [['식탁', 7, 'new/house_table'], ['냉장고', 12, 'new/house_fridge'], ['공원 벤치', 35, 'new/park_bench']] }
   ];
   var WALL = { cream: ['크림', '#f3ece0'], mint: ['민트', '#cfe6da'], pink: ['분홍', '#f3d3da'], sky: ['하늘', '#c9dcee'] };
   var mode = 'new', st, sayT, dogT;
-  function fresh() { st = { items: BASE.map(function (k) { return mk(k); }), opened: [], wall: 'cream', moved: 0, done: {}, got: {}, view: 'home', dog: [46, 46, 'stand'] }; }
+  function fresh() { st = { items: BASE.map(function (k) { return mk(k); }), opened: [], wall: 'cream', moved: 0, done: {}, got: {}, view: 'home', house: 0, wish: null, dog: [46, 46, 'stand'] }; }
   function mk(k) { var a = IT[k]; return { k: k, i: a.i, j: a.j, x: a.x, y: a.y }; }
   function P(i, j) { return [214.5 + 2 * (i - j), 125 + i + j]; }
   function ck(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -120,7 +132,7 @@
   }
   function node(o, anew) {
     var a = IT[o.k], b = el('button', 'it' + (a.fl ? ' fl' : '') + (anew ? ' new' : '')), im = el('img'); b.type = 'button'; b.setAttribute('aria-label', a.n); im.src = S + a.s + '.webp'; im.alt = ''; im.draggable = false;
-    if (o.k === 'photo') { var ph = el('span', 'ph'); ph.style.backgroundImage = 'url(' + S + (st.view === 'friend' ? 'shiba' : 'maltese') + '/pose9/stand.webp)'; b.appendChild(ph); }   // 속이 빈 액자 뒤에 우리 개 얼굴
+    if (o.k === 'photo') { var ph = el('span', 'ph'); ph.style.backgroundImage = 'url(' + S + 'maltese/pose9/stand.webp)'; b.appendChild(ph); }   // 속이 빈 액자 뒤에 우리 개 얼굴
     b.appendChild(im);
     fit(o); place(b, o); if (st.view === 'home') drag(b, o); return b;
   }
@@ -155,10 +167,11 @@
   }
   function paintStage(newK) {
     stage.textContent = '';
-    var friend = st.view === 'friend', bg = el('img', 'bg'); bg.src = 'icons/azit-room/start_' + (friend ? 'sky' : mode === 'now' ? 'cream' : st.wall) + '.webp'; bg.alt = friend ? '보리네 방' : '내 방'; stage.appendChild(bg);
-    (friend ? ['nordic', 'sofa', 'plant', 'cb', 'photo', 'clock', 'shelf', 'ladder', 'fruit'].map(mk) : mode === 'now' ? BASE.map(mk) : st.items).forEach(function (o) { stage.appendChild(node(o, newK && newK.indexOf(o.k) >= 0)); });
-    if (friend) { stage.appendChild(dogNode(S + 'shiba/pose9/stand.webp', 58, 58)); }
-    else {
+    var h = st.view === 'tour' ? TOUR[st.house] : null, bg = el('img', 'bg'); bg.src = h ? 'icons/azit-room/tour_' + h.k + '.webp' : 'icons/azit-room/start_' + (mode === 'now' ? 'cream' : st.wall) + '.webp'; bg.alt = h ? h.n : '내 방'; stage.appendChild(bg);
+    if (!h) (mode === 'now' ? BASE.map(mk) : st.items).forEach(function (o) { stage.appendChild(node(o, newK && newK.indexOf(o.k) >= 0)); });
+    if (h) {   // 우리 개가 손님으로 — 집마다 한마디
+      var v = el('div', 'dog'), vi = el('img'); vi.src = pose('stand'); vi.alt = ''; v.appendChild(vi); v.style.width = h.k === 'garden' ? '5.2%' : '8%'; v.style.left = h.at[0] + '%'; v.style.top = h.at[1] + '%'; v.style.translate = '-50% -100%'; stage.appendChild(v);
+    } else {
       if (mode === 'new') BOX.forEach(function (x, n) {
         if (st.opened.indexOf(n) >= 0) return;
         var b = el('button', 'it box' + (st.open == null ? ' on' : '')), im = el('img'), p = P(x.i, x.j); b.type = 'button'; b.setAttribute('aria-label', '이사 상자 열기'); b.style.animationDelay = n * .2 + 's';
@@ -169,6 +182,7 @@
       stage.appendChild(el('div', 'cnt', '방에 놓인 소품 ' + (mode === 'now' ? BASE.length : st.items.length)));
     }
     var s = el('div', 'say'); s.id = 'say'; stage.appendChild(s);
+    if (h) { clearTimeout(dogT); s.textContent = h.say; s.style.left = ck(h.at[0], 26, 74) + '%'; s.style.top = h.at[1] - (h.k === 'garden' ? 9 : 13) + '%'; clearTimeout(sayT); sayT = setTimeout(function () { s.classList.add('on'); }, 350); }
   }
   function openBox(n) { st.open = n; paintStage(); paintPanel(); }
   function add(keys, line) { var os = keys.map(mk); st.items = st.items.concat(os); paintStage(keys); dogTo(os[0], line); }
@@ -178,7 +192,22 @@
   function btn(t, f) { var b = el('button', 'go', t); b.type = 'button'; b.addEventListener('click', f); panel.appendChild(b); }
   function paintPanel() {
     if (mode === 'now') { head('지금 첫날 방', '소품 일곱 개로 시작해요. 산책을 다녀오기 전에는 더 놓을 것이 없어요.'); btn('이사 온 날로 보기', function () { setMode('new'); }); return; }
-    if (st.view === 'friend') { head('보리네 방', '보리는 산책을 12일 했어요.'); btn('내 방으로', function () { st.view = 'home'; st.done.visit = 1; paintStage(); paintPanel(); say('나도 쿠션 갖고 싶어!'); }); return; }
+    if (st.view === 'tour') {
+      var h = TOUR[st.house], last = st.house === TOUR.length - 1;
+      head(h.n, h.p + ' 갖고 싶은 가구를 하나 찜해 봐요.'); panel.insertBefore(el('div', 'step', '모델하우스 ' + (st.house + 1) + '/' + TOUR.length), panel.firstChild);
+      var hs = el('div', 'picks');
+      h.it.forEach(function (x) {
+        var on = st.wish && st.wish[0] === x[0], b = el('button', 'pick'), im = el('img'); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); im.src = S + x[2] + '.webp'; im.alt = ''; b.appendChild(im);
+        var tx = el('span', 'two'); tx.appendChild(el('b', '', x[0])); tx.appendChild(el('small', '', on ? '찜했어요' : x[1] + '일 걸으면')); b.appendChild(tx);
+        b.addEventListener('click', function () { st.wish = on ? null : x; paintPanel(); }); hs.appendChild(b);
+      });
+      panel.appendChild(hs); panel.appendChild(el('div', 'gap'));
+      btn(last ? '내 방으로' : '다음 집', function () {
+        if (!last) { st.house++; paintStage(); paintPanel(); return; }
+        st.view = 'home'; st.done.visit = 1; paintStage(); paintPanel(); say(st.wish ? st.wish[0] + ', 우리도 놓자!' : '우리 집도 꾸미자!');
+      });
+      return;
+    }
     if (st.view === 'wall') {
       head('벽 색', ''); var g = el('div', 'sw');
       Object.keys(WALL).forEach(function (k) { var b = el('button', '', WALL[k][0]); b.type = 'button'; b.style.background = WALL[k][1]; b.setAttribute('aria-pressed', String(st.wall === k)); b.addEventListener('click', function () { if (k !== st.wall) { st.wall = k; st.done.wall = 1; } paintStage(); paintPanel(); }); g.appendChild(b); });
@@ -195,7 +224,7 @@
       btn('상자 열기', function () { for (var n = 0; n < BOX.length; n++) if (st.opened.indexOf(n) < 0) return openBox(n); }); return;
     }
     var gotN = TODO.filter(function (t) { return st.got[t.id]; }).length;
-    if (gotN === TODO.length) { head('집들이 끝!', '첫 주에 소품 ' + (st.items.length - BASE.length) + '개가 생겼어요. 이제부터는 산책 선물 상자에서 하나씩, 큰 가구는 걸은 날마다 와요.'); btn('처음부터 다시', reset); return; }
+    if (gotN === TODO.length) { head('집들이 끝!', '첫 주에 소품 ' + (st.items.length - BASE.length) + '개가 생겼어요. ' + (st.wish ? '찜한 ' + st.wish[0] + '까지 ' + (st.wish[1] - 1) + '일 더 걸으면 돼요.' : '이제부터는 산책 선물 상자에서 하나씩, 큰 가구는 걸은 날마다 와요.')); btn('처음부터 다시', reset); return; }
     head('집들이 할 일 ' + gotN + '/' + TODO.length, '하나 끝낼 때마다 소품을 받아요.');
     var ul = el('ul', 'todo');
     TODO.forEach(function (t) {
@@ -209,7 +238,7 @@
     });
     panel.appendChild(ul);
   }
-  function act(id) { if (id === 'wall') st.view = 'wall'; else if (id === 'visit') { st.view = 'friend'; paintStage(); } else st.done[id] = 1; paintPanel(); if (st.view !== 'home') window.scrollTo(0, 0); }
+  function act(id) { if (id === 'wall') st.view = 'wall'; else if (id === 'visit') { st.view = 'tour'; st.house = 0; paintStage(); } else st.done[id] = 1; paintPanel(); if (st.view !== 'home') window.scrollTo(0, 0); }
   function setMode(m) { mode = m; [].forEach.call($('seg').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); }); if (m === 'now') { st.view = 'home'; st.open = null; } paintStage(); paintPanel(); }
   function reset() { fresh(); setMode('new'); say('여기가 우리 집이야?'); }
   $('seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
