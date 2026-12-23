@@ -520,7 +520,7 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=29', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=30', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }

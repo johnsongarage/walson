@@ -127,15 +127,18 @@
     return pwKey(pw, unb64(o.salt)).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, k, unb64(o.ct)); })
       .then(function (buf) { return new TextDecoder().decode(buf); }, function () { var e = new Error('비밀번호가 맞지 않아요.'); e.needPw = true; throw e; });
   }
+  // 옮길 것 모으기 — 파일(exportAll)과 옮기기 번호(move-code.js)가 같은 것을 싣는다: 기록·지도 기록·설정 전부 + 산책 사진 열쇠(새 산책부터)
+  function collect() {
+    if (localStorage.getItem('petwalk_sample_mode') === '1') throw new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 다시 해 주세요.');
+    var data = {}, photoKeys = [];   // 한 산책에 여러 장(12/01 photoKeys)도 다 담는다
+    keys().forEach(function (k) { data[k] = localStorage.getItem(k); });
+    walksOf(data.petwalk_walks).slice().reverse().forEach(function (w) { (window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w) : (w && w.photoKey ? [w.photoKey] : [])).forEach(function (k) { if (photoKeys.indexOf(k) < 0) photoKeys.push(k); }); });
+    return { data: data, photoKeys: photoKeys, walks: walksOf(data.petwalk_walks).length };
+  }
   function exportAll(pw) {
     if (!pw || String(pw).length < 6) return Promise.reject(new Error('파일 비밀번호를 6글자 이상으로 정해 주세요.'));
-    if (localStorage.getItem('petwalk_sample_mode') === '1') {
-      return Promise.reject(new Error('지금은 샘플 기록을 보는 중이에요. [산책]에서 "샘플 끄기"를 누른 뒤 내보내 주세요.'));
-    }
-    var data = {};
-    keys().forEach(function (k) { data[k] = localStorage.getItem(k); });
-    var photoKeys = [];   // 한 산책에 여러 장(12/01 photoKeys)도 다 담는다
-    walksOf(data.petwalk_walks).forEach(function (w) { (window.WalkPhotos && WalkPhotos.keysOf ? WalkPhotos.keysOf(w) : (w && w.photoKey ? [w.photoKey] : [])).forEach(function (k) { if (photoKeys.indexOf(k) < 0) photoKeys.push(k); }); });
+    var c; try { c = collect(); } catch (e) { return Promise.reject(e); }
+    var data = c.data, photoKeys = c.photoKeys;
     var photos = {};
     var jobs = photoKeys.map(function (k) {
       return (window.WalkPhotos ? WalkPhotos.get(k) : Promise.resolve(null)).then(function (b) {
@@ -402,6 +405,6 @@
     });
   }
 
-  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, read: read, b64: b64, unb64: unb64, summary: summary, importAll: importAll,
+  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, collect: collect, read: read, b64: b64, unb64: unb64, summary: summary, importAll: importAll,
     moveLink: moveLink, hasMoveLink: hasMoveLink, receiveMove: receiveMove };
 })();
