@@ -253,8 +253,12 @@
   // 12/15 가르시아 "숑숑 기본으로 켜고 배포해줘" — 모두에게 켬. ?lay=0이면 이 탭 세션 동안 예전 한 장 그림(?lay=1 다시 켬)
   var LAY_ON = SCENE && (function () { try { var q = location.search.match(/[?&]lay=([01])\b/); if (q) sessionStorage.setItem('walson_lay', q[1]); return sessionStorage.getItem('walson_lay') !== '0'; } catch (e) { return true; } })();
   var introWait = [];   // 연출이 끝나면 부를 것(우리 개 올라오기)
-  function introGate(fn) { if (layState === 'intro' || layState === 'wait') introWait.push(fn); else fn(); }
-  function introOpen() { var a = introWait; introWait = []; a.forEach(function (f) { f(); }); }
+  // 12/23 가르시아 "빼꼼 나오려다 다시 들어갔다가 안내문이 보여 — 나오기 전에 안내문이 보였다가 강아지가 나와야": 새로 생긴 동네 소품이 있으면
+  //   안내(townPop)가 끝날 때까지 우리 개를 처음부터 내보내지 않음(townHold). 동네 그림을 못 받아도 9초면 나옴
+  var townHold = false;
+  function introGate(fn) { if (townHold || layState === 'intro' || layState === 'wait') introWait.push(fn); else fn(); }
+  function townFree() { if (!townHold) return; townHold = false; if (layState !== 'intro' && layState !== 'wait') introOpen(); }
+  function introOpen() { if (townHold) return; var a = introWait; introWait = []; a.forEach(function (f) { f(); }); }
   var introMode = (function () {
     if (!LAY_ON || REDUCE) return 'none';
     var q = (location.search.match(/[?&]intro=([01])\b/) || [])[1];
@@ -482,6 +486,7 @@
       pct(el, [g[1] - g[3] / 2, g[2] - g[3] / 2, g[1] + g[3] / 2, g[2] + g[3] / 2], W, D.H);
       el.style.setProperty('--t', T(2.1 + (g[0] === 'road' ? .25 : 0))); layFront.appendChild(el);
     });
+    if (!layProps.some(function (p) { return p.fresh; })) townFree();   // 새 소품이 없으면(낮이라 전구를 미룬 날 등) 기다리지 않음
     LAY.end = Math.max(lastT, full ? 2.5 : .85);
     hero.insertBefore(layBack, sceneBg.nextSibling);
     hero.insertBefore(layFront, cv);
@@ -507,13 +512,14 @@
   function townPop() {   // 새로 생긴 소품 — 하나씩 톡 + 반짝, 한 줄 알림. 다 보면 이 휴대폰에 '봤음'
     var fresh = layProps.filter(function (p) { return p.fresh; });
     if (!TOWN_TRY) try { localStorage.setItem('walson_town_seen', JSON.stringify(layProps.map(function (p) { return p.id; }))); } catch (e) { /* 다음에 또 톡 */ }
-    if (!fresh.length) return;
+    if (!fresh.length) { townFree(); return; }
     if (REDUCE) { fresh.forEach(function (p) { p.el.classList.add('on'); p.fresh = false; }); return; }
     // 12/16 가르시아 "거리에 에셋이 추가됐음을 알릴 때 강아지 잠깐 숨겨 줘 — 가려서 안 보여": 우리 개가 버튼 아래로 쏙 들어간 뒤 톡, 알림이 끝나면 다시 빼꼼
     var D0 = sceneDog && sceneDog.classList.contains('up') ? 550 : 0;
     if (sceneDog) sceneDog.classList.add('duck');
     fresh.forEach(function (p, i) { setTimeout(function () { p.el.classList.add('on'); p.fresh = false; }, D0 + i * 420); });
-    if (sceneDog) setTimeout(function () { sceneDog.classList.remove('duck'); }, D0 + (fresh.length - 1) * 420 + 3300);
+    if (townHold) { setTimeout(function () { sceneDog.classList.remove('duck'); townFree(); }, (fresh.length - 1) * 420 + 3300); }   // 안내가 걷힐 즈음 처음으로 빼꼼
+    else if (sceneDog) setTimeout(function () { sceneDog.classList.remove('duck'); }, D0 + (fresh.length - 1) * 420 + 3300);
     var nm = layTown && layTown.names || {}, b = document.createElement('div'); b.className = 'wsh-born'; b.setAttribute('role', 'status');
     var ns = fresh.map(function (p) { return nm[p.id] || ''; }).filter(Boolean);
     if (ns.length > 1) {
@@ -550,19 +556,24 @@
     hero.classList.remove('lay-pre', 'lay-go'); hero.classList.add('lay-idle');
     layState = 'idle';
     if (introMode === 'full' && SCENE && !REDUCE) setTimeout(btnPing, 2600); else btnPing();   // 처음 한 번은 우리 개가 걸어 들어와 앉은 뒤에(dogUp)
-    setTimeout(townPop, introMode === 'full' && !REDUCE ? 2200 : 250);   // 새로 생긴 동네 소품은 그다음
+    setTimeout(townPop, introMode === 'full' && !REDUCE && !townHold ? 2200 : 250);   // 새로 생긴 동네 소품은 그다음
     introOpen();
   }
   function layStart(n) {
     if (!LAY_ON) return;
     layName = n;
     layState = introMode === 'none' ? 'load' : 'wait';
+    if (!REDUCE && window.RewardRules && RewardRules.town) try {
+      var sn0 = townSeen(), tw0 = RewardRules.town(window.WalsonStore ? WalsonStore.walks() : []).props;
+      townHold = !!TOWN_TRY || !!sn0 && tw0.some(function (id) { return sn0.indexOf(id) < 0; });
+      if (townHold) setTimeout(townFree, 9000);
+    } catch (e) { townHold = false; }
     if (introMode !== 'none') hero.classList.add('lay-pre');
     var fail = function () {   // 층을 못 받으면 예전 한 장 그림
       if (layState === 'idle') return;
       LAY_ON = false; hero.classList.remove('lay-on', 'lay-pre', 'lay-go');
       if (layBack) { layBack.remove(); layFront.remove(); layBack = null; }
-      layState = 'off'; sceneSet(sceneKind); introOpen();
+      layState = 'off'; townHold = false; sceneSet(sceneKind); introOpen();
     };
     var guard = setTimeout(fail, 3500);
     var propsJ = fetch('icons/walk-scene/prop/props.json?v=' + PROP_V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });   // 소품을 못 받아도 풍경은 그대로
