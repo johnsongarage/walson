@@ -67,18 +67,22 @@
 
   // ── 공지 띠
   function band(n) {
-    if (!n || !n.id || !n.text || get(SEEN) === String(n.id) || document.querySelector('.care-band')) return;
+    var old = document.querySelector('.care-band'), on = n && n.id && n.text && get(SEEN) !== String(n.id);
+    if (old && on && old.getAttribute('data-id') === String(n.id)) return;
+    if (old) old.remove();   // 운영자가 껐거나 새 공지로 바꿈
+    if (!on) return;
     css();
-    var b = el('div', 'care-band'), x = el('button', '', '×'); b.setAttribute('role', 'status'); x.type = 'button'; x.setAttribute('aria-label', '공지 닫기');
+    var b = el('div', 'care-band'), x = el('button', '', '×'); b.setAttribute('role', 'status'); b.setAttribute('data-id', String(n.id)); x.type = 'button'; x.setAttribute('aria-label', '공지 닫기');
     x.addEventListener('click', function () { set(SEEN, String(n.id)); b.remove(); });
     b.appendChild(el('p', '', n.text)); b.appendChild(x); document.body.appendChild(b);
   }
+  // 묻는 때: 화면을 열 때 · 앱으로 돌아올 때 · 켜 둔 동안 1분마다(12/23 가르시아 "다시 공지를 올렸더니 안 갔어" — 3분 기억 + 새로 열 때만이라 늦었음)
   function notice() {
-    if (/^(go|walk|care-admin|message-admin)$/.test(page())) return;
+    if (/^(go|walk|care-admin|message-admin)$/.test(page()) || document.visibilityState === 'hidden') return;
     var c = null; try { c = JSON.parse(sessionStorage.getItem(CACHE) || 'null'); } catch (e) { c = null; }
-    if (c && Date.now() - c.at < 18e4) return band(c.n);   // 3분 — 탭을 옮길 때마다 묻지 않게
+    if (c && Date.now() - c.at < 2e4) return band(c.n);   // 20초 — 탭을 빠르게 옮길 때마다 묻지 않게
     var keep = function (n) { try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), n: n })); } catch (e) { /* 다음에 또 물음 */ } };
-    rpc('walson_care_notice').then(function (n) { keep(n); band(n); }, function () { keep(null); });
+    rpc('walson_care_notice').then(function (n) { keep(n); band(n); }, function () { keep(c && c.n); });
   }
 
   // ── 문의하기
@@ -112,6 +116,6 @@
     a.addEventListener('click', function () { copy(text).then(function () { say.textContent = '복사했어요. 채팅에 붙여 넣어 주세요.'; }, function () { say.textContent = '복사하지 못했어요. 위 글을 길게 눌러 복사해 주세요.'; }); });
   }
   window.WalsonCare = { contact: contact, info: info };
-  function start() { ready = true; flush(); notice(); }
+  function start() { ready = true; flush(); notice(); document.addEventListener('visibilitychange', notice); window.addEventListener('pageshow', function (e) { if (e.persisted) notice(); }); setInterval(notice, 6e4); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
