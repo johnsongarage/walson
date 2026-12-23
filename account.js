@@ -15,6 +15,8 @@
   var KEY = 'walson_account';        // { at, rt, exp(ms), uid, name, since, savedAt, sum } — 백업·옮기기 파일에 싣지 않는다(cloud-backup.js·backup.js SKIP)
   var PKCE = 'walson_account_pkce';  // { v(검증 글자), at } — 카카오에 다녀오는 동안만
   var TABLE = 'walson_account_backups';
+  // 이 휴대폰 기록이 어느 카카오 것인지 { uid } — 로그아웃해도 남는다. 다른 카카오로 들어오면 섞기 전에 묻는다(finish → choose, 12/24 가르시아 "그대로 두고 고쳐줘")
+  var OWNER = 'walson_account_owner';
   var pendingCode = null, pendingError = null, pendingState = null, refreshing = null;
 
   // 스위치: true = 모두 · 'admin' = 운영자 기기(GitHub 토큰 petwalk_admin_token — 모델하우스 편집과 같은 것)에서만 · 그 밖 = 끔(12/03 가르시아 "배포해 두고 관리자만").
@@ -62,7 +64,9 @@
       var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
       if (!r.ok) {
         var e = new Error((j && (j.error_description || j.msg || j.message)) ? '서버가 받지 않았어요(' + (j.error_description || j.msg || j.message) + ').' : '서버에 닿지 못했어요(' + r.status + '). 잠시 뒤 다시 해 주세요.');
-        e.status = r.status; throw e;
+        e.status = r.status; e.code = String((j && (j.error_code || j.error || j.code)) || ''); e.text = String((j && (j.error_description || j.msg || j.message)) || '');
+        if (r.status === 429) e.message = '지금 들어오는 사람이 많아요. 잠시 뒤 다시 해 주세요.';
+        throw e;
       }
       return j;
     });
@@ -78,8 +82,14 @@
       exp: r.expires_at ? r.expires_at * 1000 : Date.now() + (Number(r.expires_in) || 3600) * 1000,
       uid: u.id || old.uid, name: String(m.name || m.full_name || m.user_name || m.preferred_username || old.name || '').slice(0, 20),
       since: old.since || new Date().toISOString(), savedAt: old.savedAt || null, sum: old.sum || null };
+    if (old.hold) s.hold = 1;
     write(KEY, s);
     return s;
+  }
+  function own(uid) { if (uid) write(OWNER, { uid: uid }); }
+  function ended(e) {
+    return e.status >= 400 && e.status < 500 && e.status !== 429 &&
+      (/^(refresh_token_not_found|refresh_token_already_used|session_not_found|session_expired|user_not_found|user_banned|invalid_grant)$/.test(e.code || '') || /refresh token/i.test(e.text || ''));
   }
   // 쓸 수 있는 세션(시간이 다 됐으면 갱신 — 갱신이 거절되면 로그아웃된 것으로)
   function session() {
@@ -91,7 +101,9 @@
       .then(answer, offline)
       .then(function (r) { refreshing = null; return keep(r, s); }, function (e) {
         refreshing = null;
-        if (e.status >= 400 && e.status < 500) { write(KEY, null); throw new Error('로그인이 풀렸어요. 카카오로 다시 들어와 주세요.'); }
+        var now = read(KEY); if (now && now.rt && now.rt !== s.rt) return now;   // 다른 창이 먼저 갱신함
+        // 12/24 붐빔(429)·점검 같은 잠깐의 거절은 로그인을 그대로 두고 다음에 다시. 서버가 '이 로그인은 끝났다'고 할 때만 푼다
+        if (ended(e)) { own(s.uid); write(KEY, null); throw new Error('로그인이 풀렸어요. 카카오로 다시 들어와 주세요.'); }
         throw e;
       });
     return refreshing;
@@ -169,15 +181,70 @@
     }
     return signIn
       .then(function (r) {
-        keep(r, null);
-        if (!invited()) return fetchMine();
+        keep(r, { hold: 1 });   // 누구 기록인지 가리기 전엔 저절로 올리지 않게(hold)
+        if (!invited()) return sameOwner();
         // 초대받은 기기: 같은 코드로 한 번 더 확인해야 서버가 기록 칸을 열어 준다
         return rest('POST', '/rest/v1/rpc/walson_invite_confirm', { p_code: invite() }).then(function (x) {
           if (x.j !== true) { write(KEY, null); throw new Error('초대 코드를 확인하지 못했어요. 보낸 사람에게 새 코드를 받아 주세요.'); }
-          return fetchMine();
+          return sameOwner();
         });
-      })
-      .then(function (remote) { return { remote: remote }; });
+      });
+  }
+  // 이 휴대폰 기록이 지금 들어온 카카오 것인가 → 맞으면 { remote }, 다른 사람 것이면 { other: { name, walks } }(화면이 묻고 choose를 부른다)
+  function aside() { return script('account-aside.js?v=1', function () { return !!window.WalsonAside; }).then(function () { return window.WalsonAside; }); }
+  function hereInfo() { var p = read('petwalk_profile') || {}; return { name: String(p.name || '').slice(0, 20), walks: localWalks().length }; }
+  function sameOwner() {
+    var s = read(KEY), o = read(OWNER), h = hereInfo(), has = !!(h.name || h.walks);
+    return (o && o.uid ? Promise.resolve(o.uid !== s.uid) : asideOf(s.uid).then(function (l) { return l.length > 0; }, function () { return false; })).then(function (other) {
+      if (other && has) return { other: h };
+      if (other) return choose('new');   // 섞일 기록이 없음 — 따로 둔 것이 있으면 돌려받는다
+      return fetchMine().then(function (m) { release(); return { remote: m }; }, function (e) { release(); throw e; });
+    });
+  }
+  function asideOf(uid) { return aside().then(function (W) { return W.list(); }).then(function (l) { return l.filter(function (r) { return r.uid === uid; }); }); }
+  function release() { var s = read(KEY); if (s) { delete s.hold; own(s.uid); write(KEY, s); } }
+  // mode: 'new' = 앞 기록은 이 휴대폰에 따로 두고 새로 · 'bring' = 이 카카오에 합치기 · 'cancel' = 로그인 안 하기(아무것도 안 바뀜)
+  function choose(mode) {
+    var s = read(KEY), o = read(OWNER);
+    if (!s || !s.hold) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
+    if (mode === 'cancel') return logout().then(function () { return { cancel: true }; });
+    var W = null, put = null, back = [], remote = null;
+    function mergeBack(list) { return list.reduce(function (j, r) { return j.then(function () { return window.WalsonBackup.importAll({ app: 'walson', kind: 'backup', v: 2, data: r.data, photos: {} }, true, { sync: true }); }); }, Promise.resolve()); }
+    function finishUp() {
+      release();
+      return back.reduce(function (j, r) { return j.then(function () { return W.drop(r.id); }); }, Promise.resolve()).then(null, function () { /* 남아도 기록은 이미 돌아옴 */ })
+        .then(function () { return { remote: remote, back: back.length, fresh: mode === 'new' }; });
+    }
+    if (mode === 'new' && (localStorage.getItem('petwalk_active_walk') || localStorage.getItem('petwalk_active_route'))) return Promise.reject(new Error('산책 중이에요. 산책을 끝낸 뒤 다시 해 주세요.'));
+    // 먼저 서버에 닿는지 보고(닿지 않으면 아무것도 안 바꿈), 그다음 옮긴다
+    return rest('GET', '/rest/v1/' + TABLE + '?select=updated_at&user_id=eq.' + encodeURIComponent(s.uid)).then(aside).then(function (w) { W = w; return asideOf(s.uid); }).then(function (l) {
+      back = l;
+      if (mode === 'bring') return fetchMine().then(function (m) { remote = m; return mergeBack(back); }).then(finishUp);
+      var h = hereInfo();
+      return (h.name || h.walks ? W.put(o && o.uid) : Promise.resolve(null)).then(function (row) {
+        put = row; var was = row ? row.data : W.snap();
+        return Promise.resolve().then(function () {
+          W.clear(); write(BASE, null);
+          if (back[0]) W.fill(back[0].data);
+          return mergeBack(back.slice(1));
+        }).then(fetchMine).then(function (m) { remote = m; W.clearRoomShot(); return finishUp(); }).then(null, function (e) {
+          // 도중에 막히면 처음 모습으로 되돌리고 로그인도 푼다. 따로 둔 것은 되돌린 게 확실할 때만 지운다
+          W.clear(); W.fill(was); write(KEY, null);
+          return (put ? W.drop(put.id) : Promise.resolve()).then(null, function () {}).then(function () { throw e; });
+        });
+      });
+    });
+  }
+  // 이 휴대폰에 따로 둔 기록들(프로필에 보여 줌) · 지금 카카오로 가져오기
+  function asides() { return aside().then(function (W) { return W.list(); }).then(function (l) { return l.map(function (r) { return { id: r.id, name: r.name, walks: r.walks, at: r.at }; }); }); }
+  function bringAside(id) {
+    var s = read(KEY); if (!s || s.hold) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
+    return aside().then(function (W) {
+      return W.list().then(function (l) {
+        var r = l.filter(function (x) { return x.id === id; })[0]; if (!r) throw new Error('따로 둔 기록을 찾지 못했어요.');
+        return window.WalsonBackup.importAll({ app: 'walson', kind: 'backup', v: 2, data: r.data, photos: {} }, true, {}).then(function () { return save(); }).then(function (x) { return W.drop(id).then(function () { return x; }); });
+      });
+    });
   }
 
   // ── 산책 사진 맡기기(저화질, 12/12 가르시아 "그러자") ──
@@ -453,7 +520,7 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=27', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=28', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
@@ -481,7 +548,7 @@
   function save(may) {
     may = typeof may === 'function' ? may : null;
     var C = window.WalsonCloud, s0 = read(KEY);
-    if (!s0 || !s0.uid) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
+    if (!s0 || !s0.uid || s0.hold) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이라 올리지 않았어요. 샘플을 끄고 다시 해 주세요.'));
     var data = C && C.payload ? C.payload() : null;
     if (!data) return Promise.reject(new Error('잠시 뒤 다시 해 주세요.'));
@@ -503,7 +570,7 @@
       s.sum = pcr.fail || (phr && (phr.fail || phr.left > 0)) ? sum + '|more' : sum;   // 남은 사진이 있으면 다음에 앱을 열 때 이어서
       if (phr && phr.ph) s.ph = phr.ph; else if (!photoOn()) delete s.ph;
       if (pcr.pics) s.pics = pcr.pics; else delete s.pics;
-      write(KEY, s);
+      write(KEY, s); own(s0.uid);
       setBase(s0.uid, at, data); if (hasLoc) { var nb = read(BASE); nb.loc = 1; write(BASE, nb); }
       if (pcr.drop && pcr.drop.length) dropRemote(s, s.uid, pcr.drop).catch(function () { /* 다음 저장 때 다시 */ });
       return { at: at, walks: walksIn(data), pics: pcr.back || 0, picFail: !!pcr.fail, picWhy: pcr.why || '', pulled: pulled };
@@ -530,7 +597,8 @@
   // 로그아웃 — 이 휴대폰에서만(기록은 그대로, 서버에 맡긴 것도 그대로)
   function logout() {
     var s = read(KEY);
-    write(KEY, null); write(BASE, null);
+    if (s && !s.hold) { own(s.uid); write(BASE, null); }   // 고르기 전에 그만두면(hold) 이 휴대폰 기록의 주인은 그대로
+    write(KEY, null);
     if (!s || !s.at || !conf()) return Promise.resolve();
     return fetch(base() + '/auth/v1/logout?scope=local', { method: 'POST', headers: headers(s.at) }).then(function () {}, function () {});
   }
@@ -538,7 +606,7 @@
   function remove() {
     // 사진 폴더를 먼저 비운다(Supabase는 SQL로 저장소 파일을 못 지움) — 켠 적이 없어도 한 번 살핌(목록이 비면 그냥 지나감)
     var wipe = photoSwitch() ? photoWipe().catch(function (e) { if (e && e.status === 400) return; throw e; }) : Promise.resolve();
-    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(BASE, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
+    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(BASE, null); write(OWNER, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
   }
   // 화면을 열 때: 로그인해 있으면 조용히 맞춘다(10분에 한 번까지) — 여기 내용이 바뀌었으면 올리고(올리기 전에 서버 새 기록부터 합침), 안 바뀌었어도 다른 곳에서 올린 게 있나 본다.
   //   다른 곳 기록이 합쳐져 여기 화면이 옛것이 되면 한 번 다시 연다. 이미 만지기 시작했거나 놀이·꾸미기 같은 특별 화면이면 합치지 않고(올리지도 않고) 다음에 열 때로 미룬다
@@ -550,7 +618,7 @@
   }
   function stamp(k) { try { if (Date.now() - Number(sessionStorage.getItem(k) || 0) < 10 * 60 * 1000) return false; sessionStorage.setItem(k, String(Date.now())); return true; } catch (e) { return true; } }
   function autoSync() {
-    if (!conf() || !read(KEY) || sample() || pendingCode || pendingError || window.__walsonNoSave) return;
+    if (!conf() || !read(KEY) || read(KEY).hold || sample() || pendingCode || pendingError || window.__walsonNoSave) return;
     var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null; if (!data) return;
     var changed = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() !== (read(KEY) || {}).sum;
     if (!stamp(changed ? 'walson_account_try' : 'walson_account_look')) return;
@@ -559,16 +627,24 @@
     job.then(end, end);   // 못 올렸으면 다음에 다시
   }
 
+  // 고르다 만 로그인(화면을 닫음)은 없던 것으로 — 기록은 그대로
+  (function () { var s = read(KEY); if (s && s.hold) write(KEY, null); })();
+  // 다른 창·뒤로 가기로 살아난 화면이 앞사람 방을 다시 쓰지 않게: 주인이 바뀌었으면 새로 연다
+  var ownerAt = (read(OWNER) || {}).uid || '';
+  function ownerCheck() { var u = (read(OWNER) || {}).uid || ''; if (ownerAt && u && u !== ownerAt) { window.__walsonNoSave = true; location.reload(); } else if (u) ownerAt = u; }
+  window.addEventListener('storage', function (e) { if (e.key === OWNER) ownerCheck(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) ownerCheck(); });
+
   window.WalsonAccount = {
     available: function () { return !!conf() && !!(window.crypto && crypto.subtle) && !!(window.WalsonCloud && WalsonCloud.payload); },
-    signedIn: function () { var s = read(KEY); return !!(conf() && s && s.rt); },
+    signedIn: function () { var s = read(KEY); return !!(conf() && s && s.rt && !s.hold); },
     state: function () { return read(KEY); },
     open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
     rpc: function (name, body) { return rest('POST', '/rest/v1/rpc/' + name, body || {}).then(function (x) { return x.j; }); },   // 12/23 로그인한 사람이 부르는 서버 함수(message.js)
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
-    mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
+    mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, choose: choose, asides: asides, bringAside: bringAside, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
   };
   if (document.readyState === 'complete') setTimeout(autoSync, 1800);
   else window.addEventListener('load', function () { setTimeout(autoSync, 1800); });
