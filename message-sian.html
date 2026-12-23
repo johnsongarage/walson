@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가입한 사람에게 소식 보내기 (시안)</title>
+<!-- 12/23 가르시아 "계정 가입 오픈 후 운영한다면 고객한테 메세지를 전달할 방법 있어?" → "시안 만들기".
+     네 화면: 가입 직후(채널 추가 · 이벤트 소식 동의) → [산책] 머리 편지 단추 → 알림(모두에게 · 나에게) → 운영자 보내기.
+     운영자 화면에서 보내면 이 시안 안의 [산책]·[알림]에 바로 도착한다. 저장·전송 없음 — 새로 열면 처음으로. 이름·숫자는 지어낸 것. -->
+<style>
+  :root { --bg: #f6eedb; --panel: #fffdf8; --bd: #e7dbc3; --ink: #2c2018; --soft: #6b5a46; --accent: #33427a; --tint: #fbe7b0; --hl: #f2b52f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; background: #e9dfc8; color: var(--ink); font-family: "IBM Plex Sans KR", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #steps { position: sticky; top: 0; z-index: 9; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 430px; margin: 0 auto; padding: 8px; background: #e9dfc8; }
+  #steps button { min-height: 44px; padding: 0 2px; border: 1px solid var(--bd); border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; }
+  #steps button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .screen { position: relative; max-width: 414px; min-height: calc(100dvh - 68px); margin: 0 auto; background: var(--bg); overflow: hidden; }
+  .pad { padding: 20px 16px 32px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
+  h2 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+  p { margin: 0; line-height: 1.55; }
+  .soft { color: var(--soft); font-size: 14px; }
+  .box { padding: 16px; border: 1px solid var(--bd); border-radius: 6px; background: var(--panel); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--hl); font-size: 16px; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.kakao { background: #FEE500; color: rgba(0,0,0,.85); }
+  .btn.line { background: none; border: 1px solid var(--bd); }
+  .btn.text { background: none; min-height: 44px; font-weight: 400; color: var(--soft); }
+
+  /* 1 가입 직후 */
+  .done { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .done img { width: 84px; height: 84px; object-fit: cover; flex: none; border-radius: 50%; background: var(--tint); }
+  .box .btn { margin-top: 14px; }
+  .check { display: flex; align-items: flex-start; gap: 10px; padding: 16px; margin-top: 10px; border: 1px solid var(--bd); border-radius: 6px; background: var(--panel); cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+  .check b { display: block; font-weight: 600; line-height: 22px; }
+
+  /* 2 산책 */
+  #s-walk { background: #17264d url(icons/walk-scene/bg_night.webp) center bottom / cover; color: #fdf6e6; }
+  .whead { display: flex; align-items: center; padding: 12px 10px 0 18px; font-size: 21px; font-weight: 600; }
+  .whead .sp { flex: 1; }
+  .ic { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border: 0; background: none; color: inherit; }
+  .ic .dot { position: absolute; right: 7px; top: 7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--hl); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 18px; }
+  .band { display: flex; align-items: center; gap: 10px; width: calc(100% - 28px); margin: 8px 14px 0; padding: 12px 14px; border: 1px solid var(--hl); border-radius: 6px; background: var(--panel); color: var(--ink); text-align: left; font-size: 15px; font-weight: 600; }
+  .band small { flex: none; padding: 2px 7px; border-radius: 4px; background: var(--hl); font-size: 12px; }
+  .band span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wbtm { position: absolute; left: 14px; right: 14px; bottom: 16px; }
+  .wbtm .go { display: grid; grid-template-columns: 1fr 1fr; min-height: 54px; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(43,35,66,.92); place-items: center; font-size: 17px; font-weight: 600; }
+
+  /* 3 알림 */
+  .nh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; width: 100%; padding: 14px 16px; border: 1px solid var(--bd); border-bottom: 0; background: var(--panel); text-align: left; }
+  .item:first-child { border-radius: 6px 6px 0 0; }
+  .item:last-child { border-bottom: 1px solid var(--bd); border-radius: 0 0 6px 6px; }
+  .item:only-child { border-radius: 6px; }
+  .item .who { font-size: 13px; color: var(--soft); }
+  .item .who.me { color: var(--accent); font-weight: 600; }
+  .item time { font-size: 13px; color: var(--soft); }
+  .item b { grid-column: 1; font-size: 16px; font-weight: 400; line-height: 1.4; }
+  .item.new b { font-weight: 600; }
+  .item.new::after { content: ""; align-self: center; justify-self: end; width: 9px; height: 9px; border-radius: 50%; background: var(--hl); }
+  .read h1 { margin: 6px 0 14px; }
+  .read .body { font-size: 16px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+  .read .btn { margin-top: 20px; }
+  .back { min-height: 44px; padding: 0 12px 0 0; border: 0; background: none; font-size: 15px; color: var(--soft); }
+
+  /* 4 운영자 */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--bd); border-radius: 6px; overflow: hidden; background: var(--panel); }
+  .seg button { min-height: 46px; padding: 0 4px; border: 0; border-left: 1px solid var(--bd); background: none; font-size: 15px; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed="true"] { background: var(--tint); font-weight: 600; }
+  .field { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 6px; background: var(--panel); font-size: 16px; line-height: 1.5; }
+  textarea.field { min-height: 120px; resize: vertical; margin-top: 8px; }
+  .ppl { margin-top: 8px; }
+  .hint { margin: 8px 0 0; }
+  #send { margin-top: 20px; }
+  .log { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--bd); font-size: 15px; }
+  .log span:last-child { flex: none; color: var(--soft); font-size: 14px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 12px 16px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 15px; }
+</style>
+</head>
+<body>
+<nav id="steps" aria-label="시안 화면">
+  <button type="button" data-s="join">가입 직후</button><button type="button" data-s="walk">산책</button><button type="button" data-s="inbox">알림</button><button type="button" data-s="admin">운영자</button>
+</nav>
+
+<main>
+<section class="screen" id="s-join"><div class="pad">
+  <div class="done"><img src="icons/walk-scene/dog_chihuahua.webp" alt=""><h1>이제 폰을 바꿔도<br>기록이 그대로예요</h1></div>
+  <div class="box">
+    <p style="font-weight:600">왈슨 소식은 카톡으로 받을까요?</p>
+    <p class="soft">앱을 안 열어도 점검이나 중요한 소식을 알 수 있어요.</p>
+    <button type="button" class="btn kakao" id="ch">카톡 채널 추가</button>
+  </div>
+  <label class="check"><input type="checkbox" id="ad"><span><b>이벤트 소식도 받기 (선택)</b><span class="soft">키링·선물 같은 광고 소식이에요. 언제든 알림 화면에서 끌 수 있어요.</span></span></label>
+  <button type="button" class="btn" id="join-go" style="margin-top:24px">산책하러 가기</button>
+</div></section>
+
+<section class="screen" id="s-walk" hidden>
+  <div class="whead">산책<span class="sp"></span>
+    <button type="button" class="ic" id="mail"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg><span class="dot" id="dot"></span></button>
+  </div>
+  <button type="button" class="band" id="band"><small>꼭</small><span></span>›</button>
+  <div class="wbtm" aria-hidden="true"><div class="go"><span>산책 나가기</span><span>다녀온 산책 적기</span></div></div>
+</section>
+
+<section class="screen" id="s-inbox" hidden><div class="pad" id="inbox"></div></section>
+
+<section class="screen" id="s-admin" hidden><div class="pad">
+  <h1>소식 보내기</h1>
+  <h2>누구에게</h2>
+  <div class="seg" id="to"><button type="button" data-v="all">모두에게</button><button type="button" data-v="one">한 사람에게</button></div>
+  <div class="seg ppl" id="ppl"><button type="button" data-v="콩이네">콩이네 (나)</button><button type="button" data-v="두부네">두부네</button><button type="button" data-v="모모네">모모네</button></div>
+  <div id="kindbox"><h2>어떤 소식</h2>
+  <div class="seg" id="kind"><button type="button" data-v="must">꼭 알림</button><button type="button" data-v="news">새 소식</button><button type="button" data-v="ad">이벤트</button></div></div>
+  <p class="soft hint" id="hint"></p>
+  <h2>내용</h2>
+  <input class="field" id="tt" maxlength="40" aria-label="제목" placeholder="제목">
+  <textarea class="field" id="bd" maxlength="500" aria-label="내용" placeholder="내용"></textarea>
+  <button type="button" class="btn" id="send"></button>
+  <h2>보낸 소식</h2>
+  <div id="logs"></div>
+</div></section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var ALL = 128, AD = 46, ME = '콩이네';   // 지어낸 숫자 — 가입한 사람 · 이벤트 소식에 동의한 사람(나 빼고)
+  var adOn = false, open = null, to = 'all', person = ME, kind = 'must', toastT = 0;
+  var msgs = [   // 최신이 위. to: all | 이름
+    { id: 1, to: 'all', kind: 'must', at: '오늘', t: '내일 새벽 2시, 30분 동안 점검해요', b: '12월 24일 새벽 2시부터 2시 30분까지 카카오로 기록 저장이 잠깐 멈춰요.\n\n그동안에도 산책은 그대로 할 수 있고, 점검이 끝나면 기록이 알아서 저장돼요.', n: 128, r: 41 },
+    { id: 2, to: ME, kind: 'me', at: '어제', t: '물어보신 산책 기록, 되찾았어요', b: '안녕하세요, 콩이네.\n\n12월 20일 저녁 산책이 안 보인다고 하셨죠. 서버에 남아 있던 기록을 다시 넣어 두었어요. 앱을 한 번 껐다 켜면 보여요.', n: 1, r: 0 },
+    { id: 3, to: 'all', kind: 'news', at: '12/10', t: '멍카페에 단골이 생겼어요', b: '이름표를 단 단골들이 찾아와요. 뭘 마셨는지 기억해 두었다가 "늘 먹던 걸로!" 하면 그대로 내 주세요.', n: 128, r: 77, seen: true }
+  ];
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { $('toast').hidden = true; }, 2600); }
+  function mine() { return msgs.filter(function (m) { return (m.to === 'all' || m.to === ME) && !m.skip; }); }
+  function title(m) { return (m.kind === 'ad' ? '(광고) ' : '') + m.t; }
+  function read(m) { if (!m.seen) { m.seen = true; m.r++; } open = m; go('inbox', true); }
+
+  function drawWalk() {
+    var fresh = mine().filter(function (m) { return !m.seen; }), must = fresh.filter(function (m) { return m.kind === 'must'; })[0];
+    $('dot').hidden = !fresh.length; $('dot').textContent = fresh.length;
+    $('mail').setAttribute('aria-label', '알림' + (fresh.length ? ', 안 읽은 것 ' + fresh.length + '개' : ''));
+    $('band').hidden = !must;
+    if (must) { $('band').children[1].textContent = must.t; $('band').onclick = function () { read(must); }; }
+  }
+  function drawInbox() {
+    var box = $('inbox'); box.textContent = '';
+    if (open) {
+      var r = el('div', 'read');
+      r.appendChild(btn('back', '‹ 알림', function () { open = null; drawInbox(); }));
+      r.appendChild(el('h1', '', title(open)));
+      r.appendChild(el('p', 'body', open.b));
+      if (open.kind === 'me') r.appendChild(btn('btn kakao', '카톡으로 답하기', function () { toast('진짜 앱에선 왈슨 채널 1:1 채팅이 열려요'); }));
+      if (open.kind === 'ad') r.appendChild(btn('btn line', '이벤트 소식 그만 받기', function () { setAd(false); toast('이벤트 소식을 껐어요'); drawInbox(); }));
+      box.appendChild(r); return;
+    }
+    var h = el('div', 'nh'); h.appendChild(el('h1', '', '알림')); box.appendChild(h);
+    var list = el('div');
+    mine().forEach(function (m) {
+      var b = btn('item' + (m.seen ? '' : ' new'), null, function () { read(m); });
+      b.appendChild(el('span', 'who' + (m.kind === 'me' ? ' me' : ''), m.kind === 'me' ? '나에게 온 답장' : { must: '꼭 알림', news: '새 소식', ad: '이벤트' }[m.kind]));
+      b.appendChild(el('time', '', m.at));
+      b.appendChild(el('b', '', title(m)));
+      if (!m.seen) b.setAttribute('aria-label', '안 읽음, ' + title(m));
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    var l = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = adOn;
+    c.addEventListener('change', function () { setAd(c.checked); });
+    l.appendChild(c); l.appendChild(el('b', '', '이벤트 소식 받기')); l.style.marginTop = '20px'; box.appendChild(l);
+  }
+  function setAd(v) { adOn = v; $('ad').checked = v; }
+
+  function count() { return to === 'one' ? 1 : kind === 'ad' ? AD + (adOn ? 1 : 0) : ALL; }
+  function press(id, v) { [].forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+  function drawAdmin() {
+    press('to', to); press('ppl', person); press('kind', kind);
+    $('ppl').hidden = to !== 'one'; $('kindbox').hidden = to === 'one';
+    $('hint').textContent = to === 'one' ? '이 사람 알림에만 "나에게 온 답장"으로 보여요.' :
+      { must: '읽을 때까지 [산책] 위에 띠가 남아요. 점검·약관·기록 문제에만 써요.', news: '편지 단추에 숫자만 떠요.', ad: '이벤트 소식에 동의한 ' + count() + '명에게만 가요. 제목 앞에 (광고)가 붙어요.' }[kind];
+    $('send').textContent = to === 'one' ? person + '에게 보내기' : count() + '명에게 보내기';
+    $('send').disabled = !$('tt').value.trim() || !$('bd').value.trim();
+    var L = $('logs'); L.textContent = '';
+    msgs.forEach(function (m) { var d = el('div', 'log'); d.appendChild(el('span', '', title(m))); d.appendChild(el('span', '', m.to === 'all' ? m.n + '명 중 ' + m.r + '명 읽음' : m.to + (m.r ? ' 읽음' : ' 안 읽음'))); L.appendChild(d); });
+  }
+  function pick(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { fn(b.dataset.v); drawAdmin(); } }); }
+  pick('to', function (v) { to = v; }); pick('ppl', function (v) { person = v; }); pick('kind', function (v) { kind = v; });
+  $('tt').addEventListener('input', drawAdmin); $('bd').addEventListener('input', drawAdmin);
+  $('send').addEventListener('click', function () {
+    var n = count(), one = to === 'one', who = one ? person + '에게' : n + '명에게';
+    if (!confirm(who + ' 보낼까요? 보낸 뒤엔 되돌릴 수 없어요.\n(시안 — 진짜로 보내지지 않아요)')) return;
+    var skip = !one && kind === 'ad' && !adOn;
+    msgs.unshift({ id: Date.now(), to: one ? person : 'all', kind: one ? 'me' : kind, at: '방금', t: $('tt').value.trim(), b: $('bd').value.trim(), n: n, r: 0, skip: skip });
+    $('tt').value = ''; $('bd').value = ''; drawAdmin();
+    toast(skip ? '보냈어요. 나는 이벤트 소식을 꺼서 안 와요' : one && person !== ME ? '보냈어요. 내 알림엔 안 보여요' : '보냈어요. [산책]에서 확인해 보세요');
+  });
+
+  function go(s, keep) {
+    if (!keep) open = null;
+    ['join', 'walk', 'inbox', 'admin'].forEach(function (k) { $('s-' + k).hidden = k !== s; });
+    [].forEach.call($('steps').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === s)); });
+    ({ join: function () {}, walk: drawWalk, inbox: drawInbox, admin: drawAdmin })[s]();
+    window.scrollTo(0, 0);
+  }
+  $('steps').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(b.dataset.s); });
+  $('ch').addEventListener('click', function () { toast('진짜 앱에선 카톡 왈슨 채널이 열려요'); });
+  $('ad').addEventListener('change', function () { adOn = this.checked; });
+  $('join-go').addEventListener('click', function () { go('walk'); });
+  $('mail').addEventListener('click', function () { go('inbox'); });
+  go('join');
+})();
+</script>
+</body>
+</html>
