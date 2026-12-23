@@ -269,8 +269,12 @@
   }
   function dogId() {
     var id = 'pom';
-    try { if (window.WalsonAzit) id = WalsonAzit.myDog(WalsonAzit.loadState()) || 'pom'; } catch (e) { id = 'pom'; }
+    try { if (window.WalsonAzit) id = (WalsonAzit.starDog || WalsonAzit.myDog)(WalsonAzit.loadState()) || 'pom'; } catch (e) { id = 'pom'; }
     return DOGS[id] ? id : 'pom';
+  }
+  function petId() {   // 그림으로 보이는 우리 개(12/23 풍선일 수 있음) — 별자리 모양은 dogId
+    try { if (window.WalsonAzit && WalsonAzit.starter && WalsonAzit.starter()) return WalsonAzit.myDog(WalsonAzit.loadState()); } catch (e) { /* 아래로 */ }
+    return dogId();
   }
   function dogName() {
     var p = {};
@@ -900,7 +904,7 @@
         // 별 기억 카드(11/28 — star-memory.js가 있는 [아지트]에서만): 그날의 하늘·기록·문장. 카드 안 [별 카드]로 아래 별 카드(저장·공유)
         var hit = all[best], ds = window.WalsonMemory && hit.walk ? dayStar(hit.date) : null;
         if (ds) {
-          WalsonMemory.open(hit.walk, { nth: ds.nth, monthStars: ds.m.walks.map(function (x) { return x.walk; }), name: nm, dog: dogId(),
+          WalsonMemory.open(hit.walk, { nth: ds.nth, monthStars: ds.m.walks.map(function (x) { return x.walk; }), name: nm, dog: petId(),
             onChange: function () { mark(); if (REDUCE) sky.draw(g, 0); } });
           return;
         }
@@ -993,7 +997,7 @@
 
   window.WalsonStars = { isStar: function (w) { return starWalk(w, rewardCfg()); }, liveStar: liveStar, rescue: rescue, rescueState: rescueState, rescueLeft: rescueLeft, rescueMax: rescueMax, hasPhoto: hasPhoto, Sky: Sky, GOAL: GOAL, goalOf: goalOf, outlineShape: outlineShape, PER_DAY: PER_DAY, perDay: starsPerDay, MIN: MIN, MILKY: MILKY, month: month, lastWalkStar: lastWalkStar, metDay: metDay,
     starName: starName, countText: countText, goalText: goalText, thumb: thumb, open: open, card: card, skyShot: skyShot, prepShape: prepShape, todOf: todOf,
-    DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
+    DAYS: DAYS, BORUM: BORUM, dayCard: dayCard, openDay: openDay, dogId: dogId, petId: petId, dogName: dogName, fmtDay: fmtDay, milestone: milestone,
     // 3D 하늘(sky.html)이 같이 쓰는 것
     sky: sky, skyCount: skyCount, encode: encode, decode: decode, shareUrl: shareUrl, shapePoints: shapePoints, shapeFin: shapeFin, shapeReady: shapeReady, shapeEdges: shapeEdges, shapePaths: shapePaths, shapeOutline: shapeOutline, strokePoly: strokePoly, figUrl: figUrl, shapeNew: function (id, ym) { return !!newShape(id, ym); }, themeOf: themeOf, themeName: function (ym) { return THEME_NAME[themeOf(ym)]; }, starSize: starSize,
     rng: rng, SkyCanvas: Sky, MET_C: MET_C, brand: brand, appUrl: appUrl };

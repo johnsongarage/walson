@@ -260,16 +260,18 @@
 <script>window.WALSON_IMPORT_LINK = true;   // 아이폰 홈 화면 왈슨 첫 실행 — 사파리 기록 가져오기는 저절로 안 띄우고 왼쪽 위 작은 글자로(12/02)</script>
 <script src="install.js?v=14"></script>
 <script src="track.js?v=19"></script>
-<script src="backup.js?v=31"></script>
+<script src="backup.js?v=32"></script>
 <script src="cloud-backup.js?v=30"></script>
 <script src="account.js?v=14"></script>
-<script src="azit-room.js?v=127"></script>
+<script src="azit-room.js?v=128"></script>
+<script src="dog-art.js?v=41"></script><!-- 12/23 사진 그리기가 켜져 있는지 미리 물음(꺼져 있으면 견종 강아지로) -->
+<script>if (window.WalsonDogArt) WalsonDogArt.ping();</script>
 <script src="dog-anchor.js?v=4"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
 <script src="dog-constellation.js?v=17"></script>
-<script src="walk-stars.js?v=50"></script>
+<script src="walk-stars.js?v=51"></script>
 <script src="hint-hand.js?v=2"></script>
 <script src="first-day.js?v=2"></script><!-- 12/23 첫 화면 = 낮 산책길(?night=1이면 예전 밤하늘) -->
 <script>
@@ -337,6 +339,9 @@
   var F = window.FIRST = { focus: BLURS[st.blur].v, tau: 0.9, star: 0, lookStar: false, fall: null, landedId: 0 };
 
   var stage = $('stage'), words = $('words'), hint = $('hint'), seq = 0, timer = 0, hintT = 0, fallSeq = 0;
+  // 12/23 가르시아 "풍선으로 만들기" — 견종은 정보로만 받고 우리 개는 풍선(사진을 올리면 진짜 우리 개). 사진 그리기가 꺼져 있으면(walson_breed_back) 예전처럼 고른 견종
+  function breedBack() { try { return localStorage.getItem('walson_breed_back') === '1'; } catch (e) { return false; } }
+  function look() { return breedBack() ? st.breed : ''; }
   function nameText() { return st.name || '우리 개'; }
   function blurBase() { return BLURS[st.blur].v; }
 
@@ -374,7 +379,7 @@
     var f = document.createElement('div'), pickT = 0, n = 0;
     f.className = 'form breeds'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', '견종 고르기');
     function mark(bt) { Array.prototype.forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === bt)); x.classList.toggle('dim', !!bt && x !== bt); }); }
-    function next() { clearTimeout(pickT); if (st.breed) dust(st.breed); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 650 : 1500); }
+    function next() { clearTimeout(pickT); if (look()) dust(look()); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 650 : 1500); }
     function chip(label, cls, d) {
       var bt = document.createElement('button');
       bt.type = 'button'; bt.textContent = label; bt.setAttribute('aria-pressed', 'false'); if (cls) bt.className = cls;
@@ -390,7 +395,7 @@
         var mx = f.querySelector('.mix'); if (mx) { mx.remove(); f.classList.remove('mixing'); }
         st.mixDog = ''; st.fur = ''; st.size = '';
         st.breed = b[1]; st.breedName = b[1] || b[2] ? b[0] : '';   // b[2] — 도트는 없어도 견종 이름은 남김(믹스)
-        mark(bt); balloonPick(st.breed); next();
+        mark(bt); balloonPick(look()); next();
       });
     }
     // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" → 12/21 "믹스만 풍선으로": 닮은 견종을 고르면 우리 개와 안 닮아서(12/18 말티푸·닥스 어긋남)
@@ -482,7 +487,7 @@
         st.breed = id || ''; st.breedName = v; st.mixDog = ''; st.fur = ''; st.size = '';
         inp.blur();
         if (!id) { box.remove(); colorOpen(own); return; }   // 모르는 견종 — 풍선 강아지 색 고르기
-        balloonPick(st.breed); dust(st.breed); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 1300);
+        balloonPick(look()); if (look()) dust(look()); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 1300);
       }
       inp.addEventListener('input', sync);
       inp.addEventListener('click', function (e2) { e2.stopPropagation(); });
@@ -705,7 +710,7 @@
     var g = cv.getContext('2d');
     // 처음 크기 — 창유리 안쪽 네모가 화면을 다 덮을 만큼(창 너머 하늘만 보이다가 물러난다). 너무 크면 48배까지
     var S0 = REDUCE ? 1 : Math.min(48, 1.08 * Math.max(L.win.x / L.win.hw, (L.vw - L.win.x) / L.win.hw, L.win.y / L.win.hh, (L.vh - L.win.y) / L.win.hh));
-    var dog = dogImg(st.breed || st.mixDog), t0 = performance.now() - (instant ? 20000 : 0);
+    var dog = dogImg(look() || st.mixDog), t0 = performance.now() - (instant ? 20000 : 0);
     var sparkAt = REDUCE ? 0 : PULL + 150, popAt = REDUCE ? 700 : sparkAt + SPARK, trail = [], burst = [];
     var dc = { x: L.feet.x, y: L.feet.y - L.dogH * 0.55 }, wc = { x: L.win.x, y: L.win.y }, cc = { x: (wc.x + dc.x) / 2, y: Math.min(wc.y, dc.y) - 70 };
     for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2 + 0.3; burst.push({ a: a, v: 26 + (k * 37 % 19), s: 1.6 + (k % 3) * 0.7 }); }
@@ -800,7 +805,7 @@
     if (saved || REPLAY) return true;
     if (!st.typed || !st.name) return true;   // 이름을 안 받았으면(건너뜀) 저장할 것 없음
     var p = (window.WalsonStore && WalsonStore.profile()) || {};
-    p.name = st.name;
+    p.name = st.name; p.starter = 1;   // 새로 시작한 사람 — 우리 개는 풍선부터(azit-room.js starter)
     // 12/18 가르시아 "믹스견에 색깔 골랐는데 워킹패스는 말티푸, 아지트는 닥스훈트" — 여기서 고른 견종이 새 기준: 예전 값(앞서 연 첫 별·멍카페 바리스타 고르기)이
     //   남아 있어도 덮어쓰고, 아지트 강아지도 견종을 따라가게(dogAuto) — 워킹패스 그림(my-card.html artSource)과 아지트(azit-room.js myDog)가 같은 프로필을 읽음
     if (st.breedName) p.breed = st.breedName;
@@ -815,15 +820,16 @@
     return true;
   }
   function track(act) { try { if (window.WalsonTrack) WalsonTrack.send('first_star', { act: act, scene: st.cur + 1, breed: st.breed || '' }); } catch (e) { /* 통계 실패는 그냥 */ } }
-  // 12/23 가르시아 "견종을 골라서 우리 개랑 다른 개가 들어왔네로 인식해 버리는 문제" — 이름을 부르는 순간, 지금 그림은 진짜 우리 개가 아니라 대신 그린 것이라고 먼저 말함(견종·풍선 모두)
+  // 이름을 부르는 순간 — 고른 견종을 불러 주고(왜 물었는지), 풍선은 사진으로 진짜 우리 개가 된다고 먼저 말함
+  function standMain() { return [(st.breedName && st.breedName !== '믹스' ? st.breedName + ' ' : '') + '{name}, 반가워요!']; }
   function standTail() {
-    return '지금은 ' + (st.breed && st.breedName ? st.breedName + ' 기본 그림이에요' : '풍선 강아지예요') + '\n사진으로 진짜 {name} 모습을 그려 볼 수 있어요';
+    return breedBack() ? '산책하면 우리 집이 하나씩 채워져요' : '지금은 풍선이지만,\n사진을 올리면 진짜 {name}' + ga(nameText()) + ' 와요';
   }
   function show(i) {
     clearTimeout(timer); clearTimeout(hintT);
     if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
-    if (sc.stand) sc.tail = standTail();
+    if (sc.stand) { sc.main = standMain(); sc.tail = standTail(); }
     st.cur = i;
     var old = words.querySelectorAll('.say:not(.out)');
     Array.prototype.forEach.call(old, function (o) {
@@ -880,7 +886,7 @@
     // 12/04 밤 가르시아 "위에선 별 박히고 밑에선 글씨 — 시선이 분산" → 글과 그림을 번갈아: 첫 줄(가운데)만 읽고 → 글 없이 점·선·사진 →
     //   다 켜진 별자리 아래 마지막 한 줄 → 우리 개 얼굴. "함께 걸었던 길, 함께 보았던 풍경"은 사진이 보여 주니 뺌
     var t0 = performance.now(), n = 14, LEAD = REDUCE ? 0 : 3300;   // 코(우리 별)를 뺀 점 14 · 첫 줄 읽는 시간
-    F.demo = { id: ++demoSeq, at: t0 + LEAD, step: REDUCE ? 0 : DEMO_STEP, dog: dogImg(st.breed || st.mixDog).src, breed: st.breed || 'pom' };
+    F.demo = { id: ++demoSeq, at: t0 + LEAD, step: REDUCE ? 0 : DEMO_STEP, dog: dogImg(look() || st.mixDog).src, breed: st.breed || 'pom' };
     var built = REDUCE ? 600 : LEAD + n * DEMO_STEP + 700;
     setTimeout(function () {   // 별자리가 켜지기 직전 첫 줄을 걷음
       if (my !== seq) return;
@@ -905,7 +911,7 @@
     function faceStart() {
       if (my !== seq) return;
       var sw = words.querySelector('.say:not(.out)'); if (sw) sw.classList.add('out');
-      var r = F.scr, im = dogImg(st.breed || st.mixDog);
+      var r = F.scr, im = dogImg(look() || st.mixDog);
       if (!r || !im.naturalWidth) { faceDone(); return; }
       var f = faceEl = document.createElement('img'); f.className = 'cface'; f.alt = ''; f.src = im.src;
       var hh = Math.max(90, Math.min(r.h * 1.05, innerHeight * 0.34)); f.style.height = hh + 'px';
