@@ -195,6 +195,7 @@
           inst.addEventListener('click', function (e) { e.preventDefault(); open(false); I.open(); });
         }
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
+        link('notice.html', '공지사항');   // 12/23 공지 게시판
         if (ch && window.WalsonCare) link('#', '문의하기').addEventListener('click', function (e) { e.preventDefault(); open(false); WalsonCare.contact(); });   // 12/23 care.js
         if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
         if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)

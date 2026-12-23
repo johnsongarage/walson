@@ -61,7 +61,7 @@
       '@keyframes careIn{from{opacity:0;transform:translate(-50%,-24px)}}@media (prefers-reduced-motion:reduce){.care-band{animation:none}}' +
       '.care-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2c2018;color:#f2b52f}.care-ic svg{display:block;width:22px;height:22px}' +
       '.care-tx{flex:1;min-width:0}.care-tx b{display:block;font-size:14px;line-height:1.3;font-weight:700}.care-band p{margin:2px 0 0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}' +
-      '.care-band button{margin-top:-8px}.care-band button,.care-x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:#6b5a46;font-size:22px;line-height:1;cursor:pointer}.care-band button{color:#2c2018;font-size:24px}.care-band button:focus-visible{outline:2px solid #2c2018;outline-offset:-4px}' +
+      '.care-more{display:block;margin-top:4px;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px}a.care-tx{color:inherit;text-decoration:none}a.care-tx:focus-visible{outline:2px solid #2c2018;outline-offset:2px}.care-band button{margin-top:-8px}.care-band button,.care-x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:#6b5a46;font-size:22px;line-height:1;cursor:pointer}.care-band button{color:#2c2018;font-size:24px}.care-band button:focus-visible{outline:2px solid #2c2018;outline-offset:-4px}' +
       '.care-bg{position:fixed;inset:0;z-index:10010;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)}' +
       '.care-sh{box-sizing:border-box;width:min(100%,560px);max-height:88vh;overflow:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:6px 6px 0 0;background:#fffdf8;color:#2c2018;font:400 16px/1.55 Pretendard,-apple-system,"Malgun Gothic",sans-serif;word-break:keep-all;text-align:left}' +
       '.care-hd{display:flex;align-items:center;justify-content:space-between;margin-right:-12px}.care-hd h2{margin:0;font-size:19px;font-weight:600}.care-sh p{margin:4px 0 0}.care-sh pre{margin:14px 0 0;padding:12px 14px;border:1px solid #e7dbc3;border-radius:6px;font:inherit;font-size:14px;color:#6b5a46;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}' +
@@ -70,21 +70,26 @@
   }
 
   // ── 공지 띠
+  function seen(id, put) {   // 닫았거나 게시판에서 읽은 공지 번호들(최근 30개)
+    var a = (get(SEEN) || '').split(','), i = a.indexOf(String(id)); if (put && i < 0) set(SEEN, a.concat(String(id)).filter(Boolean).slice(-30).join(',')); return i >= 0;
+  }
   function band(n) {
-    var old = document.querySelector('.care-band'), on = n && n.id && n.text && get(SEEN) !== String(n.id);
+    var old = document.querySelector('.care-band'), on = n && n.id && n.text && !seen(n.id);
     if (old && on && old.getAttribute('data-id') === String(n.id)) return;
     if (old) old.remove();   // 운영자가 껐거나 새 공지로 바꿈
     if (!on) return;
     css();
     var b = el('div', 'care-band'), x = el('button', '', '×'); b.setAttribute('role', 'status'); b.setAttribute('data-id', String(n.id)); x.type = 'button'; x.setAttribute('aria-label', '공지 닫기');
-    x.addEventListener('click', function () { set(SEEN, String(n.id)); b.remove(); });
-    var ic = el('span', 'care-ic'), tx = el('div', 'care-tx'); ic.setAttribute('aria-hidden', 'true');
+    x.addEventListener('click', function () { seen(n.id, true); b.remove(); });
+    var ic = el('span', 'care-ic'), tx = el(n.more ? 'a' : 'div', 'care-tx'); ic.setAttribute('aria-hidden', 'true');
     ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L16 19V5L7.500 9.500z" fill="currentColor"/><path d="M8.500 15l1.200 5h2.300l-1-4M19 9.500a4 4 0 0 1 0 5"/></svg>';
-    tx.appendChild(el('b', '', '공지')); tx.appendChild(el('p', '', n.text)); b.appendChild(ic); b.appendChild(tx); b.appendChild(x); document.body.appendChild(b);
+    tx.appendChild(el('b', '', '공지')); tx.appendChild(el('p', '', n.text));
+    if (n.more) { tx.appendChild(el('span', 'care-more', '자세히 보기 ›')); tx.href = 'notice.html#n' + n.id; }   // 자세한 글은 게시판에서(12/23)
+    b.appendChild(ic); b.appendChild(tx); b.appendChild(x); document.body.appendChild(b);
   }
   // 묻는 때: 화면을 열 때 · 앱으로 돌아올 때 · 켜 둔 동안 1분마다(12/23 가르시아 "다시 공지를 올렸더니 안 갔어" — 3분 기억 + 새로 열 때만이라 늦었음)
   function notice() {
-    if (/^(go|walk|care-admin|message-admin)$/.test(page()) || document.visibilityState === 'hidden') return;
+    if (/^(go|walk|notice|care-admin|message-admin)$/.test(page()) || document.visibilityState === 'hidden') return;
     var c = null; try { c = JSON.parse(sessionStorage.getItem(CACHE) || 'null'); } catch (e) { c = null; }
     if (c && Date.now() - c.at < 2e4) return band(c.n);   // 20초 — 탭을 빠르게 옮길 때마다 묻지 않게
     var keep = function (n) { try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), n: n })); } catch (e) { /* 다음에 또 물음 */ } };
@@ -121,7 +126,7 @@
     document.addEventListener('keydown', key, true); x.addEventListener('click', close); bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
     a.addEventListener('click', function () { copy(text).then(function () { say.textContent = '복사했어요. 채팅에 붙여 넣어 주세요.'; }, function () { say.textContent = '복사하지 못했어요. 위 글을 길게 눌러 복사해 주세요.'; }); });
   }
-  window.WalsonCare = { contact: contact, info: info };
+  window.WalsonCare = { contact: contact, info: info, seen: seen };
   function start() { ready = true; flush(); notice(); document.addEventListener('visibilitychange', notice); window.addEventListener('pageshow', function (e) { if (e.persisted) notice(); }); setInterval(notice, 6e4); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
