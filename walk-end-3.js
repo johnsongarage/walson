@@ -52,7 +52,7 @@
     '.e3-after{position:absolute;left:0;right:0;bottom:0;height:var(--ah,auto);padding:0 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;opacity:0;pointer-events:none;transition:opacity .6s}' +
     '.e3-after::-webkit-scrollbar{display:none}.e3-sp{height:0;flex:none}.e3-after.on .e3-sp{transition:height .42s}.e3-btns{margin-top:14px}' +
     // 12/21 가르시아 "별자리를 너무 가려 — 버튼을 아래로, 글귀는 위아래 가운데": 위에서부터 별자리 자리(.e3-sp) → 한 문장(남는 높이 위아래 가운데) → 소식 줄 → 단추(바닥) → 기록 지키기
-    '.e3-after{display:flex;flex-direction:column}.e3-after>*{flex:none}.e3-after .e3-sum{order:1;margin:auto 0!important}.e3-after .e3-slot{order:2}.e3-after .e3-pole,.e3-after .e3-gift{order:3}.e3-after .e3-btns{order:4}.e3-after .e3-keep{order:5}' +   // 12/21 가르시아 "소식이 있으면 살짝 보여서 스크롤 · 버튼을 위로" — 문장 → 단추 → 소식 줄, 넘치면 화면 아래 살짝 걸침
+    '.e3-after{display:flex;flex-direction:column}.e3-after>*{flex:none}.e3-after .e3-sum{order:1;margin:auto 0!important}.e3-after .e3-slot{order:2}.e3-after .e3-pole,.e3-after .e3-gift{order:3}.e3-after .e3-tip{order:3}.e3-after .e3-btns{order:4}.e3-after .e3-keep{order:5}' +   // 12/21 가르시아 "소식이 있으면 살짝 보여서 스크롤 · 버튼을 위로" — 문장 → 단추 → 소식 줄, 넘치면 화면 아래 살짝 걸침
     '' +
     '.e3-after.on{opacity:1;pointer-events:auto}' +
     // 12/22 짧은 연출 — 글귀가 가운데 있는 동안(.read) 별자리는 흐리게, 소식 줄은 숨김 · [닫기]는 처음부터 · 우리 개 자리(.e3-slot)는 글귀 밑
@@ -109,6 +109,7 @@
     '.e3.wide .e3-gift.film,.e3.wide .e3-gift.walk{background:#f6d77a;border-color:#e9c25a;color:#2c2018}.e3.wide .e3-gift.film b,.e3.wide .e3-gift.walk b{color:#7a5a1c}' +   // 12/21 가르시아 "영화 알림은 노란 걸로"
     '.e3.wide .e3-pf{box-shadow:0 0 0 2px #1b2140,0 0 0 3.5px rgba(255,255,255,.25)}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12);color:#eef0ff}.e3.wide .e3-btns .main{background:#f6d77a;color:#2c2018}' +
+    '.e3-tip{margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.4;text-align:center;word-break:keep-all;color:#8a735c}.e3.wide .e3-tip{color:#c3cbee}.e3.read .e3-tip{opacity:0}' +
     '.e3.wide .e3-keep{color:#aab3dc}.e3.wide .e3-keep a{color:#f6d77a}' +
     '.e3-toast{position:fixed;z-index:3030;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:rgba(30,30,40,.86);color:#fff;font-size:15px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}' +
     '.e3-toast.on{opacity:1}' +
@@ -175,6 +176,7 @@
       '<a class="e3-gift film" href="film.html" hidden><i></i><span></span><b>›</b></a>' +
       '<a class="e3-gift" href="azit.html" hidden><i></i><span>선물 상자는 아지트 문 앞에 뒀어요</span><b>›</b></a>' +
       '<a class="e3-gift friend" href="dex.html?pending=1" hidden><i></i><span></span><b>›</b></a>' +   // 12/21 가르시아 "QR 찍은 친구 어디서 확인" — 산책 중에 받아 둔 카드, 넣을지 고르러
+      '<div class="e3-tip" hidden>다음엔 켜고 걸어 보세요. 별이 더 밝게 떠요</div>' +   // 12/23 다녀와서 적은 산책 처음 세 번만 — 켜고 걸은 산책과 다른 점(walk-stars.js liveStar)
       '<div class="e3-keep" hidden></div>' +
       '</div></div></div>' +
       '<div class="e3-pill"></div><div class="e3-talk"><img class="e3-dogi" alt=""><div class="e3-voice"><span></span></div></div><div class="e3-toast"></div>';
@@ -200,6 +202,7 @@
     function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600); }
 
     // ① 머리 · 칩
+    if (afterLog) try { $('.e3-tip', root).hidden = WalsonStore.walks().filter(function (x) { return x && x.logged === 'after'; }).length > 3; } catch (e) { /* 안 보임 */ }
     function headMin(w) { $('h2', root).textContent = (afterLog ? '다녀온 산책 적었어요' : '다녀왔어요') + ' · ' + (w.durationMin || 0) + '분'; $('.e3-ok span', root).textContent = $('h2', root).textContent; }   // 자세히 적기에서 시간을 줄이면 다시
     headMin(walk0);
     $('.e3-meta', root).textContent = (o.rest || '').replace(/^ · /, '');

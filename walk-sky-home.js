@@ -133,6 +133,8 @@
     '.wsh-wk .wait{width:16px;height:16px;margin:2px;border-radius:50%;border:1.5px dashed currentColor;opacity:.7;}' +
     '.wsh-q a,.wsh-q button{display:flex;align-items:center;justify-content:center;min-height:62px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-size:18px;font-weight:800;text-decoration:none;cursor:pointer;}' +
     '.wsh-q button{font-size:16px;font-weight:700;border-left:1px solid var(--glassB);}' +
+    // 12/23 두 버튼이 무엇이 다른지 — 이름 밑 작은 설명 한 줄(지금부터 재기 · 몇 분만 적기)
+    '.wsh-q a.has-sub,.wsh-q button.has-sub{flex-direction:column;gap:3px;line-height:1.2;text-align:center;}.wsh-q a .wsh-sub,.wsh-q button .wsh-sub{font-size:13px;font-weight:600;opacity:.85;white-space:nowrap;}html.walson-simple .wsh-q button .wsh-sub{display:none;}' +
     '.wsh-q.solo{grid-template-columns:1fr;}.wsh-q.solo button{display:none;}' +
     // 서랍 — 이 달 달력·한 달 카드·알림·접는 칸(index.html .wrap을 그대로 아래에서 올라오는 판으로)
     'body.wsh-on .wrap.wsh-dr{position:fixed;left:0;right:0;bottom:0;z-index:1000;max-width:none !important;margin:0 !important;max-height:84dvh;overflow-y:auto;overscroll-behavior:contain;' +
@@ -754,10 +756,14 @@
   }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
   var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '산책 나가기';
-  var af = document.createElement('button'); af.type = 'button'; af.textContent = '이미 다녀왔어요';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
+  var af = document.createElement('button'); af.type = 'button'; af.textContent = '다녀온 산책 적기';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
+  // 12/23 가르시아 "다녀왔어요는 실제 산책하고 어떤 점이 다른지 사용자들은 모를 것 같아" → "설명만 만들기" — 이름은 '이미 다녀왔어요'에서 '다녀온 산책 적기'로
+  function subLine(b, t) { var s = document.createElement('small'); s.className = 'wsh-sub'; s.textContent = t; b.classList.add('has-sub'); b.appendChild(s); }
+  subLine(af, '몇 분인지만 적어요');
   af.addEventListener('click', function () { if (af0) af0.click(); });
   // 12/15 첫인상 — 누르는 순간 눌림(아이폰은 touchstart가 있어야 :active), 나갈 땐 풍경이 길 안쪽으로 다가가듯 0.2초 뒤 넘어감
   go.className = 'wsh-go';
+  if (af0 && !af0.hidden) subLine(go, '지금부터 시간을 재요');   // 산책 중([산책 화면으로 돌아가기])엔 없음
   go.addEventListener('touchstart', function () {}, { passive: true });
   go.addEventListener('click', function (e) {
     // 12/20 가르시아 "산책 시작 연출 앱에 넣고 배포해줘"(시안 walk-start-sian.html) — 지금 풍경·우리 개를 산책 화면(go.html)에 넘겨 거기서 한마디 → 폴짝 → 선 세계
