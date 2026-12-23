@@ -29,7 +29,7 @@
     'petwalk_walks', 'walson_walk_gone', 'petwalk_profile', 'petwalk_azit', 'petwalk_azit_kept_v1', 'petwalk_gift_v1',
     'petwalk_dex', 'petwalk_dex_me', 'petwalk_dex_pending', 'petwalk_reward_card', 'petwalk_keyring', 'petwalk_walk_type',
     'walson_star_memory', 'walson_friends', 'walson_guestbook', 'walson_guestbook2', 'walson_sky_met',
-    'walson_early', 'walson_tour_v1', 'walson_tour_gift', 'walson_kit_room', 'walson_azit_role', 'walson_azit_show', 'walson_azit_cups', 'walson_home_dev',
+    'walson_early', 'walson_tour_v1', 'walson_tour_gift', 'walson_kit_room', 'walson_azit_role', 'walson_azit_show', 'walson_azit_cups', 'walson_home_dev', 'walson_movein',
     'walson_cafe_rush', 'walson_cafe_regular', 'walson_cafe_review', 'walson_art_tries', 'walson_art_asked', 'walson_art_reasked', 'walson_outfit_used',
     'walson_pass_dot', 'walson_pass_dog',
     'walson_theme', 'walson_palette', 'walson_palette_custom', 'walson_mono_tint', 'walson_mono_bg', 'walson_soft',
