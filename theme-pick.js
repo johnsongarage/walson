@@ -46,17 +46,7 @@
     '.tp-small .tp-edit{margin-top:6px;padding:6px 6px 2px;}' +
     '.tp-small .tp-rl{font-size:12px;margin-bottom:4px;}' +
     '.tp-small .tp-sws{gap:6px;}' +
-    '.tp-small .tp-sw{width:24px;height:24px;}' +
-    // 모노 포인트 색 게이지(12/09)
-    '.tp-tint{display:flex;align-items:center;gap:8px;}' +
-    '.tp-hue{flex:1;min-width:0;height:28px;margin:0;-webkit-appearance:none;appearance:none;border-radius:6px;border:1px solid var(--panel-border);cursor:pointer;}' +
-    '.tp-hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25);}' +
-    '.tp-hue::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);}' +
-    '.tp-hue.off::-webkit-slider-thumb{opacity:.45;}' +
-    '.tp-ink{flex:none;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--panel-border);background:var(--panel);color:var(--ink);cursor:pointer;}' +
-    '.tp-ink[aria-pressed="true"]{border:2px solid #151515;}' +
-    '.tp-small .tp-hue{height:22px;}' +
-    '.tp-small .tp-ink{font-size:12px;padding:3px 8px;}';
+    '.tp-small .tp-sw{width:24px;height:24px;}';
   var cssDone = false, uid = 0;
   function addCss() {
     if (cssDone) return; cssDone = true;
@@ -80,12 +70,13 @@
       var wrap = el('div', 'tp' + (opt.big ? ' tp-big' : opt.small ? ' tp-small' : ''));
       var grid = el('div', 'tp-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '화면 색 — 바탕 · 포인트 · 글씨');
       Object.keys(T.palettes).filter(function (k) { return !T.palettes[k].custom; })
-        // 12/14 가르시아 "왈슨모노 모노 내색 제외 서랍에 넣어" — 나머지 색 세트는 서랍 보기에서만(지금 쓰는 색은 보이게 둠, 저장 값은 그대로)
-        .filter(function (k) { return k === 'wmono' || k === 'mono' || k === T.palette || (window.WalsonDrawer && WalsonDrawer.on()); })
-        .sort(function (a, b) { var R = { wmono: 3, mono: 2, toon: 1 }; return (R[b] || 0) - (R[a] || 0); }).concat(['custom'])   /* 왈슨 모노(기본) · 모노가 맨 앞 */.forEach(function (k) {
+        // 12/14 가르시아 "왈슨모노 모노 내색 제외 서랍에 넣어" → 12/23 "모노 테마를 제거해줘 · 왈슨 모노, 내 색만 남기자" — 나머지 색 세트는 서랍 보기에서만(지금 쓰는 색은 보이게 둠, 저장 값은 그대로)
+        .filter(function (k) { return k === 'wmono' || k === T.palette || (window.WalsonDrawer && WalsonDrawer.on()); })
+        .sort(function (a, b) { var R = { wmono: 2, toon: 1 }; return (R[b] || 0) - (R[a] || 0); }).concat(['custom'])   /* 왈슨 모노(기본)가 맨 앞 */.forEach(function (k) {
         var b = el('button', 'tp-opt'); b.type = 'button'; b.setAttribute('data-pal', k);
         grid.appendChild(b);
       });
+      if (grid.children.length === 2) grid.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';   // 왈슨 모노 · 내 색 둘이면 반반
       var ed = el('div', 'tp-edit'); ed.hidden = true; ed.id = 'tp-edit-' + (++uid);
       var done = el('p', 'tp-done'); done.setAttribute('aria-live', 'polite');
       wrap.appendChild(grid); wrap.appendChild(ed); wrap.appendChild(done);
@@ -99,7 +90,6 @@
       function paintOpt(b) {
         var k = b.getAttribute('data-pal'), p = T.palettes[k], on = k === T.palette;
         b.innerHTML = '';
-        if (k === 'mono' && T.monoTint) p = { bg: T.monoBgColor ? T.monoBgColor(T.monoBg()) : p.bg, hl: T.monoColor(T.monoTint()), ink: p.ink, label: p.label, desc: p.desc };
         b.appendChild(chip(p)); b.appendChild(el('span', 'tp-nm', p.label));
         if (opt.big) b.appendChild(el('span', 'tp-desc', p.desc));
         b.title = p.label + ' — ' + p.desc;
@@ -107,36 +97,7 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         if (k === 'custom') { b.setAttribute('aria-controls', ed.id); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
       }
-      // 모노 — 포인트 색 게이지 한 줄 + [먹색]
-      function hueTrack(fn) {
-        var st = [];
-        for (var h = 0; h <= 360; h += 30) st.push(fn(h) + ' ' + (h / 3.6).toFixed(1) + '%');
-        return 'linear-gradient(90deg,' + st.join(',') + ')';
-      }
-      // 게이지 한 줄 — [이름, 지금 값, 색 만들기, 바꾸기, 되돌리기 글자, 바꿨어요 글]
-      function gauge(name, cur, fn, set, resetName, said) {
-        var row = el('div', 'tp-row'), lab = el('span', 'tp-rl', name);
-        lab.id = ed.id + '-' + name.replace(/\s/g, ''); row.appendChild(lab);
-        var line = el('div', 'tp-tint');
-        var r = el('input', 'tp-hue' + (cur == null ? ' off' : '')); r.type = 'range'; r.min = 0; r.max = 360; r.step = 1;
-        r.value = cur == null ? 200 : cur; r.style.background = hueTrack(fn);
-        r.setAttribute('aria-labelledby', lab.id);
-        var ink = el('button', 'tp-ink', resetName); ink.type = 'button'; ink.setAttribute('aria-pressed', cur == null ? 'true' : 'false');
-        r.addEventListener('input', function () { set(+r.value, false); r.classList.remove('off'); ink.setAttribute('aria-pressed', 'false'); paintChip(); });
-        r.addEventListener('change', function () { set(+r.value); done.textContent = '✓ ' + said + ' 바꿨어요 · 저장됐어요'; paintChip(); });
-        ink.addEventListener('click', function () { set(null); r.classList.add('off'); ink.setAttribute('aria-pressed', 'true'); done.textContent = '✓ ' + resetName + ro(resetName) + ' 돌렸어요'; paintChip(); });
-        line.appendChild(r); line.appendChild(ink); row.appendChild(line); ed.appendChild(row);
-      }
-      function paintMono() {
-        ed.innerHTML = '';
-        if (T.setMonoBg) gauge('바탕색', T.monoBg(), T.monoBgColor, function (h, sv) { T.setMonoBg(h, sv); }, '회색', '바탕색을');
-        gauge('포인트 색', T.monoTint(), T.monoColor, function (h, sv) { T.setMonoTint(h, sv); }, '먹색', '포인트 색을');
-      }
-      function paintChip() {
-        var b = grid.querySelector('[data-pal="mono"]'); if (b) paintOpt(b);
-      }
       function paintEdit() {
-        if (T.palette === 'mono' && T.setMonoTint) { ed.hidden = false; if (!ed.querySelector('.tp-hue')) paintMono(); return; }
         var on = T.palette === 'custom';
         ed.hidden = !on;
         if (!on) return;

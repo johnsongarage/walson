@@ -44,10 +44,7 @@
     pink: { label: '딸기우유', desc: '연분홍 · 딸기 분홍 · 자두색',
       bg: '#f8e9ec', panel: '#fffbfc', panelBorder: '#ecd2d8', ink: '#2e1c22', inkSoft: '#75585f',
       accent: '#b02f5b', accentTint: '#fcd7e2', hl: '#ff9ab8', hlInk: '#2e1c22', line: '#2e1c22', shadowRgb: '46, 28, 34' },
-    // 모노(12/09) — 흐린 글씨 #666은 흰 카드 위 5.7:1, 바탕 위 5.3:1 · 버튼 글씨 흰색은 먹색 위 18:1
-    mono: { label: '모노', desc: '연회색 · 먹색 · 먹색', flat: true,
-      bg: '#f5f5f4', panel: '#ffffff', panelBorder: '#e3e3e1', ink: '#151515', inkSoft: '#666666',
-      accent: '#151515', accentTint: '#ececeb', hl: '#151515', hlInk: '#ffffff', line: '#151515', shadowRgb: '0, 0, 0' },
+    // 회색 [모노]는 12/23 가르시아 "모노 테마를 제거해줘 — 왈슨 모노, 내 색만 남기자"로 없앰. 그 모양 규칙(data-palette="mono" · theme-mono.css · 아래 M 블록)은 왈슨 모노가 그대로 씀
     // 왈슨 모노(12/09 가르시아 "모노 모양에 왈슨 색" → 12/10 기본 테마) — 모노 모양(가는 선·작은 모서리·그림자 없음) + 크림 바탕 · 노랑 면 · 진갈색 글씨.
     // 화면엔 data-palette="mono" + data-wm(모노 규칙·theme-mono.css를 그대로 받고, 색만 아래 W 블록·theme-wmono.css가 덮음)
     wmono: { label: '왈슨 모노', desc: '크림 · 노랑 · 진갈색', flat: true, mono: true,
@@ -133,7 +130,7 @@
 
   var DEFAULT = 'wmono';   // 12/10 가르시아 "아지트 개편 반영됐어 이제 진행해"(12/09 정함): 고른 적 없는 사람은 왈슨 모노 — 왈슨 노랑·모노는 고르는 칸에 그대로. 예전 12/01 가르시아 "이 색상을 기본 테마로 — 핑크는 놔두고": 처음 온 사람·고른 적 없는 사람은 왈슨 노랑(젤리 화이트·딸기우유는 고르는 칸에 그대로)
   var key = DEFAULT;
-  try { var saved = localStorage.getItem(KEY); if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
+  try { var saved = localStorage.getItem(KEY); if (saved === 'mono') localStorage.setItem(KEY, saved = 'wmono');   /* 12/23 없앤 모노를 쓰던 휴대폰은 왈슨 모노로 */ if (PALETTES[saved]) key = saved; } catch (e) { /* 기본 색 */ }
   // 시안 비교(12/09 가르시아 "모노 모양에 왈슨 색을 입혀 기본으로 — 시안으로 비교해줘"): 주소 ?pal=이름이면 이 창(틀)만 그 색 — 저장하지 않음.
   // 틀 안에서 다른 화면으로 넘어가도 이어지게 window.name에 적음. 'wmono' = 왈슨 모노 안(모노 모양 + 크림 바탕 · 노랑 면 · 진갈색 글씨 · 굵기 600)
   var TRY = null;
@@ -184,31 +181,6 @@
     var p = PALETTES.custom, C = 'html[data-palette][data-custom]';
     return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
-  // 모노 포인트 색(12/09 가르시아 "모노톤 디자인에서 색상만 골라서 — 색상 게이지"): 바탕·글씨는 모노 그대로, 포인트(버튼 테·지금 탭·막대·링크)만 고른 색.
-  // 값은 색상 각도 0~360(이 휴대폰 walson_mono_tint, 없으면 먹색). 색은 흰 카드 위 4.5:1이 되게 밝기만 낮춘 것(노랑은 올리브빛으로)
-  var TKEY = 'walson_mono_tint', BKEY = 'walson_mono_bg';
-  function monoColor(h) { return readable(fromHsl(((h % 360) + 360) % 360, 0.62, 0.46), '#ffffff', 4.5); }
-  // 바탕색(12/09 가르시아 "바탕색도 게이지로") — 옅은 파스텔만(글씨·흐린 글씨가 그대로 읽히게), 카드는 그보다 더 흰 쪽
-  function monoBgColor(h) { return fromHsl(((h % 360) + 360) % 360, 0.42, 0.93); }
-  function loadHue(k) {
-    var v = null; try { v = localStorage.getItem(k); } catch (e) { v = null; }
-    v = v == null || v === '' ? null : Number(v);
-    return v != null && isFinite(v) && v >= 0 && v <= 360 ? v : null;
-  }
-  var tint = loadHue(TKEY), bgTint = loadHue(BKEY);
-  if (TRY) tint = bgTint = null;   // 시안 비교 틀은 이 휴대폰 게이지 값과 상관없이
-  function monoBg() { return bgTint == null ? PALETTES.mono.bg : monoBgColor(bgTint); }
-  function tintCss() {
-    if (tint == null && bgTint == null) return '';
-    var m = PALETTES.mono, c = tint == null ? m.hl : monoColor(tint), bg = monoBg(), v = '';
-    if (bgTint != null) v += '--bg:' + bg + ';--panel:' + mix(bg, '#ffffff', 0.65) + ';--panel-border:' + mix(bg, '#151515', 0.1) +
-      ';--accent-tint:' + mix(bg, c, tint == null ? 0.06 : 0.13) + ';';
-    if (tint != null) v += '--accent:' + c + ';--accent-ink:' + c + ';--hl:' + c + ';--line:' + c +
-      (bgTint == null ? ';--accent-tint:' + mix(bg, c, 0.13) + ';--panel-border:' + mix(m.panelBorder, c, 0.16) : '') + ';--hl-ink:#ffffff;--hl-rgb:' + rgbOf(c).join(', ') + ';';
-    return 'html[data-palette="mono"][data-mono-tint]{' + v + '}';
-  }
-  function applyTint() { if ((tint == null && bgTint == null) || key !== 'mono') root.removeAttribute('data-mono-tint'); else root.setAttribute('data-mono-tint', '1'); }
-  applyTint();
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
@@ -403,11 +375,6 @@
   cst.id = 'walson-theme-custom';
   cst.textContent = customCss();
   document.head.appendChild(cst);
-  var tst = document.createElement('style');   // 모노 포인트 색(게이지를 움직일 때마다 이것만 다시 씀)
-  tst.id = 'walson-theme-mono-tint';
-  tst.textContent = tintCss();
-  document.head.appendChild(tst);
-
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
     var fs = [['theme-mono.css?v=10', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']];
@@ -423,7 +390,7 @@
       }
     });
   }
-  if (key === 'mono' || PALETTES[key].mono) monoFiles();
+  if (PALETTES[key].mono) monoFiles();
 
   // 왈슨 카툰 제목 글꼴(주아) — 카툰일 때만
   function toonFont() {
@@ -444,7 +411,7 @@
 
   function paintMeta(k) {
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', k === 'mono' ? monoBg() : PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
+    if (m) m.setAttribute('content', PALETTES[k].bg);   // 휴대폰 위쪽 띠 색
   }
   paintMeta(key);
 
@@ -460,10 +427,9 @@
       if (!PALETTES[k]) return;
       try { localStorage.setItem(KEY, k); } catch (e) { /* 저장 못 해도 지금 화면엔 반영 */ }
       key = k;
-      if (k === 'mono' || PALETTES[k].mono) monoFiles();
+      if (PALETTES[k].mono) monoFiles();
       if (k === 'toon') toonFont();
       apply(k);
-      applyTint();
       paintMeta(k);
       this.palette = k;
     },
@@ -478,25 +444,6 @@
       this.setPalette('custom');
     },
     hasCustom: function () { return !!loadCustom(); },
-    // 모노 포인트 색 — h = 색상 각도(0~360), null = 먹색. save false면 화면에만(게이지를 끄는 동안)
-    monoTint: function () { return tint; },
-    monoColor: function (h) { return h == null ? PALETTES.mono.hl : monoColor(h); },
-    setMonoTint: function (h, save) {
-      tint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
-      if (save !== false) { try { if (tint == null) localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, String(tint)); } catch (e) { /* 지금 화면엔 반영 */ } }
-      tst.textContent = tintCss();
-      applyTint();
-    },
-    // 모노 바탕색 — h = 색상 각도, null = 원래 연회색
-    monoBg: function () { return bgTint; },
-    monoBgColor: function (h) { return h == null ? PALETTES.mono.bg : monoBgColor(h); },
-    setMonoBg: function (h, save) {
-      bgTint = h == null || !isFinite(h) ? null : Math.max(0, Math.min(360, Math.round(h)));
-      if (save !== false) { try { if (bgTint == null) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY, String(bgTint)); } catch (e) { /* 지금 화면엔 반영 */ } }
-      tst.textContent = tintCss();
-      applyTint();
-      if (this.palette === 'mono') paintMeta('mono');
-    },
     choices: CHOICES,
     isDark: isDark,
     contrast: contrast

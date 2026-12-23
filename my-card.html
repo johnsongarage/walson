@@ -415,7 +415,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="dex-card.js?v=7"></script>
 <script src="device.js?v=1"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=47"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
 <script src="site-config.js?v=21"></script>
 <script>
   // 12/21 가르시아 "산책 별 그날, 아지트만 남기고 날리는 거야" → "워킹패스 날리기": [워킹패스] 탭은 서랍으로(tabbar.js).
@@ -863,14 +863,22 @@
     [/스피츠|사모예드/, 'spitz'], [/코카|스패?니엘/, 'cocker'], [/골든|리트리버|래브라도/, 'golden'],
     [/(장모|롱코트).*치와와|치와와.*(장모|롱코트)/, 'chihuahua_long'], [/말티/, 'maltese'], [/치와와/, 'chihuahua'], [/닥스/, 'dachs'],
     [/진도|진돗/, 'jindo'], [/시바/, 'shiba'], [/허스키|말라뮤트/, 'husky'], [/비즐라/, 'vizsla'], [/캐틀/, 'cattledog']];
+  function balloonStart() {   // 12/23 새로 시작한 사람의 우리 개는 풍선 — azit-room.js starter·myDog와 같게('' = 견종 그림)
+    var p = WalsonStore.profile() || {}, a = null; if (!p.starter) return '';
+    try { if (localStorage.getItem('walson_breed_back') === '1') return ''; a = JSON.parse(localStorage.getItem('petwalk_azit') || 'null'); } catch (e) { /* 풍선 */ }
+    var id = a && a.dogAuto === false && dogId === 'main' ? a.dog : p.mixDog;
+    return 'icons/soft/dex/' + (/^balloon(_[a-z]+)?$/.test(id || '') ? id : 'balloon') + '.webp';
+  }
   function artSource() {
     if (dogId === 'main') { try { var a = JSON.parse(localStorage.getItem('walson_dog_art') || 'null'); if (a && a.png) return a.png; } catch (e) { /* 견종 그림으로 */ } }
+    var bs = balloonStart(); if (bs) return bs;
     var b = String(profile.breed || '');
     for (var i = 0; i < DEX.length; i++) if (DEX[i][0].test(b)) return 'icons/soft/dex/' + DEX[i][1] + '.webp';
     if (/^balloon(_[a-z]+)?$/.test(profile.mixDog || '')) return 'icons/soft/dex/' + profile.mixDog + '.webp';   // 풍선 색(12/21 믹스도 풍선 — 예전 닮은 견종 mixDog는 흰 풍선)
     return 'icons/soft/dex/balloon.webp';   // 12/15 견종을 모르면 풍선 강아지(아지트와 같게)
   }
   window.__dexOf = function (breed, mix) {   // 12/21 우리 개 정보 그림 줄(아래 편집 칸)이 같은 표를 씀
+    var bs2 = balloonStart(); if (bs2) return bs2;
     var b2 = String(breed || '');
     for (var i = 0; i < DEX.length; i++) if (DEX[i][0].test(b2)) return 'icons/soft/dex/' + DEX[i][1] + '.webp';
     return /^balloon(_[a-z]+)?$/.test(mix || '') ? 'icons/soft/dex/' + mix + '.webp' : 'icons/soft/dex/balloon.webp';
@@ -1638,7 +1646,7 @@
     });
     if (hasCard) render();   // 카드 칸 폭이 바뀌었으니 다시
     // 곁의 소품 = 최근 받은 선물(아지트 선물 상자에서 고른 것, 최근 셋) — 아지트 소품 목록(azit-room.js)은 무대가 뜬 뒤 받음
-    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=127';
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=128';
     sc.onload = function () {
       var AZ = window.WalsonAzit; if (!AZ || !AZ.giftState) return;
       var got = (AZ.giftState().got || []).slice().reverse(), out = [];
@@ -1669,7 +1677,7 @@
   var furField = document.getElementById('fur-field'), furRow = document.getElementById('f-fur'), curFur = '';
   function needAZ(cb) {
     if (window.WalsonAzit && WalsonAzit.BALLOON_COLORS) { cb(WalsonAzit); return; }
-    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=127'; sc.onload = function () { if (window.WalsonAzit) cb(WalsonAzit); }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'azit-room.js?v=128'; sc.onload = function () { if (window.WalsonAzit) cb(WalsonAzit); }; document.head.appendChild(sc);
   }
   function paintFur() {
     var on = cur === 'main' && /믹스/.test(fBreed.value);
@@ -1990,6 +1998,7 @@
     formRead();
     // start.html이 같이 저장해 둔 값(카드 번호·발급일)을 지우지 않게 기존 프로필 위에 덮어쓴다
     var profile = loadProfile() || {};
+    if (!profile.name && !profile.breed) profile.starter = 1;   // 12/23 새로 시작 — 우리 개는 풍선부터(azit-room.js starter)
     profile.name = drafts.main.name;
     applyDraft(profile, drafts.main, true);
     if (!profile.photo) profile.photo = null;   // 예전처럼 사진 없음은 null

@@ -1850,6 +1850,7 @@ window.WalsonCafeShop = function (E) {
   function shBossCan() {
     try {
       var st = E.AZ.loadState(); if (st && st.dogPhoto && st.photoDog) return false;
+      if (E.AZ.starter && E.AZ.starter()) return false;   // 12/23 풍선으로 시작한 사람은 완성된 견종을 고르지 않음
       var p = window.WalsonStore && WalsonStore.profile(); if (p && p.breed && E.AZ.dogFromBreed(p.breed)) return false;
       return true;
     } catch (e) { return false; }
