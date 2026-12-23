@@ -6,7 +6,7 @@
 // 서버 쪽: hq walson/docs/supabase-move-code.sql
 (function () {
   var ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 0·1·I·O 뺌
-  var enc = new TextEncoder();
+  var enc = new TextEncoder(), WAIT = 40000;
   function cfg() { var c = window.WALSON_CONFIG && WALSON_CONFIG.cloudBackup; return c && c.url && c.anonKey ? c : null; }
   function hex(u) { return Array.prototype.map.call(u, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function newCode() { var b = crypto.getRandomValues(new Uint8Array(8)), s = ''; for (var i = 0; i < 8; i++) s += ALPHA[b[i] & 31]; return s; }
@@ -26,10 +26,12 @@
   function rpc(name, args) {
     var c = cfg(), h = { 'Content-Type': 'application/json', apikey: c.anonKey };
     if (!/^sb_/.test(c.anonKey)) h.Authorization = 'Bearer ' + c.anonKey;
-    return fetch(c.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers: h, body: JSON.stringify(args) }).then(function (r) {
-      if (!r.ok) throw new Error('서버에 닿지 못했어요(' + r.status + '). 잠시 뒤 다시 해 주세요.');
+    // 답이 안 오면 끝없이 기다리지 않게 끊는다(WAIT) — 부르는 쪽이 다시 해 본다
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, WAIT);
+    return fetch(c.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers: h, body: JSON.stringify(args), signal: ac.signal }).then(function (r) {
+      if (!r.ok) { var e = new Error('서버에 닿지 못했어요(' + r.status + '). 잠시 뒤 다시 해 주세요.'); e.http = 1; throw e; }
       return r.json();
-    }, function () { throw new Error('인터넷 연결을 확인해 주세요.'); });
+    }).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e && e.http ? e : new Error('인터넷 연결을 확인하고 다시 해 주세요.'); });
   }
   var WHY = { big: '기록이 너무 커서 번호로 옮길 수 없어요. 아래에서 파일로 옮겨 주세요.', many: '너무 여러 번 했어요. 잠시 뒤 다시 해 주세요.', full: '지금 옮기는 분이 많아요. 잠시 뒤 다시 해 주세요.',
     used: '이미 쓴 번호예요. 옛 휴대폰에서 번호를 다시 만들어 주세요.', none: '번호가 틀렸거나 10분이 지났어요.' };
@@ -97,7 +99,7 @@
               return again(function () { return rpc('walson_move_part', { p_id: k.id, p_n: n, p_data: d }); }, 2);
             }).then(function (r) { if (!r || !r.ok) throw why(r); });
           }).then(function () { return seal(k, enc.encode(JSON.stringify({ v: 2, j: nj, n: jobs.length }))); })
-            .then(function (d) { return rpc('walson_move_put', { p_id: k.id, p_data: d, p_parts: jobs.length }); });
+            .then(function (d) { return again(function () { return rpc('walson_move_put', { p_id: k.id, p_data: d, p_parts: jobs.length }); }, 2); });   // 됐는데 답만 끊겼으면 'dup' → 새 번호로 다시
         }).then(function (r) {
           if (r && r.ok) return { code: show(code), until: Date.now() + 10 * 60 * 1000, walks: c.walks, photos: sent, left: left };   // 서버 시각과 휴대폰 시계가 달라도 맞게 남은 시간으로
           if (r && r.why === 'dup' && tries) return go(tries - 1);
