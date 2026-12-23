@@ -1339,7 +1339,7 @@
 <script src="walk-gift.js?v=22"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=36"></script>
+<script src="dog-art.js?v=37"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=1"></script>
@@ -4387,6 +4387,7 @@
     artFor = editKid;
     var who = artFor;
     artMaker = WalsonDogArt.maker(inner, {
+      kid: who === 'main' ? '' : who, cur: who === 'main' ? null : function () { var s = kidSt(who); return s.art ? s.png : ''; },
       breed: function () { if (who === 'main') return artBreed(); var k = kidOf(who); return (k && k.prof && k.prof.breed) || ''; },
       onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요', true); dogPicker(); queueWatch(); },
       onPick: function (c) {
@@ -11045,12 +11046,13 @@
     WalsonDogArt.openAsks({
       name: function (k) { return RL && RL.ROLES[k] ? RL.ROLES[k].label : '역할'; },
       refresh: function () { return Promise.resolve(queueWatch()); },
+      kidName: function (id) { return kidOf(id) ? kidName(id) : ''; },
       onSeen: function () { askSync(); dogPicker(); if (editMode) epNav(); },
       canRetry: function (k) { return k === 'char' || k === 'motion' || DRAWER; },   // 역할 칸은 서랍 보기에서만
-      retry: function (k) {   // 사진은 고르기 판 · 걷는 모습은 바로 · 옷은 역할 칸
+      retry: function (k, kid) {   // 사진은 고르기 판 · 걷는 모습은 바로 · 옷은 역할 칸
         if (k === 'motion') { motionRetry(); return; }
         epSub.dog = k === 'char' ? 'dog' : 'role'; if (!editMode) openEdit('dog'); else { epMain = 'dog'; epShow(); }
-        setTimeout(function () { if (k === 'char') { openArt(); $('dog-art').scrollIntoView({ block: 'nearest' }); } else { var r = $('role-out'); if (r) r.scrollIntoView({ block: 'center' }); } }, 350);
+        setTimeout(function () { if (k === 'char') { pickKid(kid && kidOf(kid) ? kid : 'main'); openArt(); $('dog-art').scrollIntoView({ block: 'nearest' }); } else { var r = $('role-out'); if (r) r.scrollIntoView({ block: 'center' }); } }, 350);
       }
     });
   }
@@ -11064,7 +11066,11 @@
     if (!Object.keys(WalsonDogArt.pending()).length) return;
     return WalsonDogArt.checkQueue().then(function (got) {
       var clothes = got.filter(function (x) { return x !== 'char' && x !== 'motion' && !/^(bad|back):/.test(x); });
-      if (got.indexOf('char') >= 0) { var c = WalsonDogArt.takeArrived('char'); if (c) { applyArt(c, true); toast('맡겨 둔 사진으로 그린 우리 개가 방에 왔어요'); } }
+      if (got.indexOf('char') >= 0) { var c = WalsonDogArt.takeArrived('char'); if (c && c.kid) {   // 12/23 같이 사는 아이 그림은 그 아이에게
+        var ck = kidOf(c.kid);
+        if (ck) { var cs = kidSt(c.kid); cs.png = c.px; cs.art = true; save(); kidArt(ck, true); refreshModel(); ui(); toast('맡겨 둔 사진으로 그린 ' + kidName(c.kid) + ' 그림이 방에 왔어요'); }
+        else toast('맡겨 둔 그림이 왔어요 — 꾸미기 [강아지]의 받은 그림에 있어요');
+      } else if (c) { applyArt(c, true); toast('맡겨 둔 사진으로 그린 우리 개가 방에 왔어요'); } }
       if (got.indexOf('motion') >= 0 && WalsonDogArt.walkGiftState() === 'came') { motionSync(); kick(); dogPicker(); giftWatch(); }   // 첫 산책 선물 — 알림 대신 도착 카드
       else if (got.indexOf('motion') >= 0) { motionSync(); kick(); dogPicker(); toast((myName || '우리 개') + ' 움직임이 도착했어요 — 이제 걷고 웃어요'); }
       if (got.indexOf('bad:char') >= 0) toast('맡겨 둔 사진으로는 그림이 잘 안 나왔어요. 다른 사진으로 다시 맡겨 주세요.');

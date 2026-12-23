@@ -259,7 +259,7 @@
       return call(body);
     }).then(function (j) {
       if (!j || !j.ok) { if (j && j.why === 'asked') set(ASKED_KEY, '1'); if (j && j.why === 'reasked') set(REASK_KEY, '1'); throw (j || {}); }
-      var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.redo) p.char.redo = 1; setPending(p); askLog('char', p.char);
+      var p = pending(); p.char = { id: j.id, at: Date.parse(j.at) || Date.now(), due: Date.parse(j.due) || Date.now() + 864e5 }; if (o.redo) p.char.redo = 1; if (o.kid) p.char.kid = o.kid; /* 12/23 같이 사는 아이 그림 — 이 휴대폰에만 적어 두고(서버엔 안 보냄) 도착하면 그 아이에게 */ setPending(p); askLog('char', p.char);
       return p.char;
     });
   }
@@ -374,7 +374,8 @@
         return chain.then(function () { return loadImg('data:' + (it.mime || 'image/png') + ';base64,' + it.image); }).then(function (im) {
           if (k === 'motion') { saveMotion(motionOf(im)); if (p[k].gift) setWalkGift('came'); done(); got.push(k); return; }
           var cand = fromImage(im);
-          if (k === 'char') { gotAdd(cand, true); save(cand); arrived.char = cand; if (!window.__walsonAzitLive) toAzit(cand); }   // 맡긴 사진 그림도 받은 그림 목록에(바로 그리기 횟수엔 안 셈)
+          if (k === 'char' && p[k].kid) { gotAdd(cand, true); cand.kid = p[k].kid; arrived.char = cand; if (!window.__walsonAzitLive) kidToAzit(cand); }   // 12/23 같이 사는 아이 사진 — 전엔 대표 강아지를 덮어써서 대표의 그림·걷는 모습이 사라져 보였다
+          else if (k === 'char') { gotAdd(cand, true); save(cand); arrived.char = cand; if (!window.__walsonAzitLive) toAzit(cand); }   // 맡긴 사진 그림도 받은 그림 목록에(바로 그리기 횟수엔 안 셈)
           else saveOutfit(k, cand);
           done(); got.push(k);
         }, function () {
@@ -418,6 +419,16 @@
     } catch (e) { return false; }
   }
 
+  function kidToAzit(cand) {   // 같이 사는 아이에게 — 그새 프로필에서 뺀 아이면 받은 그림 목록에만
+    try {
+      if (!window.WalsonAzit || !hasKid(cand.kid) || (window.WalsonStore && WalsonStore.sampleOn && WalsonStore.sampleOn())) return false;
+      var st = WalsonAzit.loadState(); if (!st.kids) st.kids = {};
+      st.kids[cand.kid] = Object.assign({ dog: null, acc: '', role: '', fl: 'tsun' }, st.kids[cand.kid], { png: cand.px, art: true });
+      WalsonAzit.saveState(st); return true;
+    } catch (e) { return false; }
+  }
+  function hasKid(id) { try { var p = JSON.parse(get('petwalk_profile') || 'null'); return !!(p && Array.isArray(p.others) && p.others.some(function (o) { return o && o.id === id; })); } catch (e) { return false; } }
+
   // 12/15 돌려보낸 이유 — 아지트 알림·사진 고르기 판 위 한 줄(BACK_KEY, 다시 맡기거나 하루 지나면 안 보임)
   var BACK_KEY = 'walson_art_back';
   // 돌려보내기 이유 — 운영자 화면(outfit-queue.html)에서 고르는 말과 휴대폰에 뜨는 말이 같은 표(12/22 가르시아 "거절 사유가 정확히 표시가 안되고 있어" — 움직임·옷은 무엇을 골라도 한 문장이었음)
@@ -446,7 +457,7 @@
     if (add) logPut(a);
     return a;
   }
-  function askLog(k, q) { var a = asks().filter(function (x) { return x.id !== q.id; }); a.push({ id: q.id, k: k, at: q.at, due: q.due, st: 'wait' }); logPut(a); }
+  function askLog(k, q) { var a = asks().filter(function (x) { return x.id !== q.id; }), x = { id: q.id, k: k, at: q.at, due: q.due, st: 'wait' }; if (q.kid) x.kid = q.kid; a.push(x); logPut(a); }
   function askEnd(id, st, why) {
     var a = asks(), x = a.filter(function (y) { return y.id === id; })[0]; if (!x || x.st !== 'wait') return;   // 이미 답을 받은 줄은 그대로
     x.st = st; x.why = why || ''; x.end = Date.now(); logPut(a);
@@ -473,11 +484,11 @@
       var a = asks(), p = pending(), had = {}; ul.innerHTML = '';
       a.sort(function (m, n) { return (n.at || 0) - (m.at || 0); }).forEach(function (q) {
         var t = askText(q), li = el('div', 'dart-asks-li is-' + q.st), top = el('div', 'dart-asks-top');
-        top.appendChild(el('b', '', q.k === 'char' ? '우리 개 그림' : q.k === 'motion' ? '걷는 모습' : (opt.name ? opt.name(q.k) : '역할') + ' 옷')); top.appendChild(el('span', '', t[0]));
+        top.appendChild(el('b', '', q.k === 'char' ? (q.kid && opt.kidName && opt.kidName(q.kid) || '우리 개') + ' 그림' : q.k === 'motion' ? '걷는 모습' : (opt.name ? opt.name(q.k) : '역할') + ' 옷')); top.appendChild(el('span', '', t[0]));
         li.appendChild(top); li.appendChild(el('p', '', t[1]));
         li.appendChild(el('small', '', String(q.id).charAt(0) === 'b' && q.at === q.end ? day(q.end) + ' 답' : day(q.at) + ' 신청' + (q.end ? ' · ' + day(q.end) + ' 답' : '')));
         if (!had[q.k] && !p[q.k] && opt.retry && (!opt.canRetry || opt.canRetry(q.k)) && (q.st === 'back' || q.st === 'bad' || q.st === 'gone')) {   // 같은 종류는 가장 최근 것에만
-          var b = el('button', 'dart-again', '다시 신청하기'); b.type = 'button'; b.addEventListener('click', function () { close(); opt.retry(q.k); }); li.appendChild(b);
+          var b = el('button', 'dart-again', '다시 신청하기'); b.type = 'button'; b.addEventListener('click', function () { close(); opt.retry(q.k, q.kid || ''); }); li.appendChild(b);
         }
         had[q.k] = 1; ul.appendChild(li);
       });
@@ -618,7 +629,8 @@
     opt = opt || {}; css();
     box.innerHTML = '';
     var st = { photo: null, cands: gotList(), sel: -1, busy: false, t0: 0, err: '', asking: false, pickAsk: false }, timer = 0;
-    var now = load(); if (now) st.cands.forEach(function (c, i) { if (c.at === now.at) st.sel = i; });
+    var now = load(); if (opt.cur) { var curPx = opt.cur(); st.cands.forEach(function (c, i) { if (curPx && c.px === curPx) st.sel = i; }); }   // 같이 사는 아이 — 그 아이가 쓰는 그림
+    else if (now) st.cands.forEach(function (c, i) { if (c.at === now.at) st.sel = i; });
     var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
     var pick = el('button', 'dart-pick'); pick.type = 'button';
     // 원본 사진 보관(11/30 가르시아 "컴플레인 오면 원본을 봐야" → 같은 날 "그렇게 상세하게 안내할 필요 없어, 다른 곳에 — 괜히 이탈할 것 같아"):
@@ -677,7 +689,7 @@
       if (!st.photo || st.asking) return;
       st.asking = true; render();
       var re = !!st.redo; st.redo = false;
-      askChar({ b64: st.photo.b64, redo: re, why: st.why || '' }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); try { localStorage.removeItem(BACK_KEY); } catch (e) { /* 그대로 */ } st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
+      askChar({ b64: st.photo.b64, redo: re, why: st.why || '', kid: opt.kid || '' }).then(function (q) { track('ask'); set(re ? REASK_KEY : ASKED_KEY, '1'); try { localStorage.removeItem(BACK_KEY); } catch (e) { /* 그대로 */ } st.full = false; st.err = ''; if (opt.onAsk) opt.onAsk(q); },
         function (e) { st.err = errText(e); if (e && e.why === 'full') st.qFull = true; })
         .then(function () { st.asking = false; render(); });
     }
