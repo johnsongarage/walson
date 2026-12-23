@@ -4,7 +4,7 @@
 // 흐름: 사진 고르기 → 1024px로 줄여 다시 그린 JPEG(찍은 곳 같은 사진 정보는 따라가지 않음) → 서버 함수(layout 'char') → Gemini가 그린 그림
 //       → dog-sheet.js 'char'로 초록 바탕 빼고 자르기 → 큰 그림(긴 변 320px — 역할 그림 참고·미리 보기) + 방 그림(키 88점, 점 하나 = 한 픽셀).
 //       바로 그리기는 모두 두 번(서버 CHAR_MAX — 처음 + 다시 그리기 1번), 그린 것 중 제일 닮은 걸 고른다. 그 뒤는 그림 신청 — 한 사람 모두 2번(서버 ASK_MAX, 12/23).
-// 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 사진·결과 그림은 서버에 보관 기한(KEEP_UNTIL)까지 둔다 — 개인정보 안내 #art(사진 보관은 끌 수 있음)(서버 기록 표엔 번호·날짜·됐는지만),
+// 보내는 것: 사진 한 장 → 왈슨 서버 함수 → 구글 Gemini가 그림을 그려 돌려준다. 사진·결과 그림은 서버에 받은 날부터 90일(서버 KEEP_DAYS) 둔다 — 개인정보 안내 #art(사진 보관은 끌 수 있음)(서버 기록 표엔 번호·날짜·됐는지만),
 //   구글 쪽은 유료 API 약관대로 — 개인정보 안내 privacy.html#art.
 // 저장: 고른 캐릭터만 이 휴대폰(localStorage walson_dog_art — 서버 백업엔 빼고, cloud-backup.js SKIP). 사진은 저장하지 않는다.
 // 서버가 옛 판이면(ping에 layouts·'char'가 없음) 쓰지 않는다 — 화면은 예전처럼 견종 강아지로.
@@ -22,7 +22,7 @@
   var CFG = window.WALSON_CONFIG || {}, CB = CFG.cloudBackup || {};
   var FN = CB.url ? String(CB.url).replace(/\/+$/, '') + '/functions/v1/dog-sheet' : '';
   var KEY = 'walson_dog_art', DEV = 'walson_art_dev', PING = 'walson_art_ping';
-  var KEEP_KEY = 'walson_keep_photo', KEEP_TEXT = '2027년 1월 31일';   // 원본 사진 보관(서버 KEEP_UNTIL과 같은 날)
+  var KEEP_KEY = 'walson_keep_photo';   // 원본 사진 보관(서버 KEEP_DAYS — 받은 날부터 90일)
   var TRIES = 2, PX_H = 88, HI = 320;   // HI: 큰 그림 긴 변 — 역할 그림 참고·미리 보기에 넉넉하고, localStorage에 무겁지 않게(PNG 100KB 안팎)
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
