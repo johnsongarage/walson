@@ -184,7 +184,7 @@
 <script src="reward-rules.js?v=32"></script>
 <script src="backup.js?v=26"></script>
 <script src="cloud-backup.js?v=29"></script>
-<script src="account.js?v=8"></script>
+<script src="account.js?v=9"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -216,6 +216,7 @@
           <li><b>맡기지 않는 것</b>: 걸은 길·실제 좌표·내 핀·가게 방문 도장, 사진<span data-phnote hidden>(아래에서 고르면 산책 사진·우리 개 그림·워킹패스 사진도 맡겨요)</span><span data-locnote hidden> — 지도 기록은 가입 뒤 아래 [지도 기록도 맡기기]에서 따로 동의하면 비밀번호로 잠가 맡겨요</span></li>
           <li><b>왜</b>: 폰을 바꾸거나 기록이 지워졌을 때 카카오로 되찾기 위해서</li>
           <li><b>어디에</b>: Supabase(서울 지역 서버)에 맡겨요(처리 위탁). 잠그지 않아서 운영자가 볼 수 있어요.</li>
+          <li><b>소식</b>: 점검·약관·기록 문제 같은 꼭 알릴 소식과 문의 답을 앱 안 알림으로 보내요. 무엇을 읽었는지 서버에 남아요. 이벤트 소식은 따로 동의한 사람에게만 보내요.</li>
           <li><b>얼마나</b>: 탈퇴할 때까지 — 아래 [탈퇴하기]를 누르면 바로 지워요.</li>
           <li><b>자동</b>: 로그인한 동안 앱을 열 때 바뀐 기록이 있으면 알아서 올려요.</li>
           <li><b>사용 통계</b>: 지금처럼 이 휴대폰의 무작위 번호로만 세고 카카오 계정과 잇지 않아요(<a href="privacy.html#stats">개인정보 안내</a>에서 끌 수 있어요).</li>
@@ -640,8 +641,8 @@ window.openKeep = function (id) {
       var fromFirst = false;
       try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
-      if (!r.remote && fromFirst) return A.save().then(function () { location.replace('first-star.html'); });
-      if (!r.remote) return A.save().then(function (x) { busy('카카오 계정에 기록을 맡겼어요(산책 ' + x.walks + '개). 카톡 창·사파리·다른 휴대폰에서도 왈슨을 썼다면, 거기서도 카카오로 들어오면 합쳐져요.'); paint(); });
+      if (!r.remote && fromFirst) return A.save().then(function () { location.replace('message.html?joined=1&from=first'); });
+      if (!r.remote) return A.save().then(function () { location.replace('message.html?joined=1'); });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
       var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0, needPw = false;
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
       return B.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { if (A.mark) A.mark(r.remote); return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
