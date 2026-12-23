@@ -12928,11 +12928,15 @@
   if (SHOP && CS) CS.shopInit();   // 멍카페 가게(12/08)
   if (HE && HE.shop && CS) { CS.shLoadData(); CS.shHeInit(); kick(); }   // 가게 꾸미기 — 가구 자리도 가게와 같게(12/08) · 카운터 위 소품 고치기(12/09)
   // 산책 선물(11/29 — walk-gift.js): 내 방에서 안 연 선물이 있으면 왼쪽 아래 [선물 n]. 고르면 소품이 생기니 방·판을 다시
+  // 12/23 가르시아 "첫 산책 뒤에 보이기" — 산책 전부터 게임이 보이면 첫 산책과 다툼. 끝낸 산책이 있거나 이미 해 본 사람만(멍카페 링크로는 언제든)
+  function cafeSeen() {
+    try { if ((WalsonStore.walks() || []).length) return true; return ['walson_cafe_rush', 'walson_cafe_regular'].some(function (k) { return ((JSON.parse(localStorage.getItem(k) || 'null') || {}).plays || 0) > 0; }); } catch (e) { return false; }
+  }
   function giftBtn() {
     var b = $('giftbtn'), n = window.WalsonGift && !HE ? WalsonGift.pending() : 0;
     b.hidden = true; b.textContent = '선물 ' + n;   // 12/09 — 방 위 [선물 n] 대신 방 아래 한 줄 [열기](walkLine)
     walkLine(n);
-    var cb = $('cafebtn'); if (cb) cb.hidden = view !== -1 || !!HE || /[?&](first|tour|meme|play|house)=/.test(location.search);
+    var cb = $('cafebtn'); if (cb) cb.hidden = view !== -1 || !!HE || !cafeSeen() || /[?&](first|tour|meme|play|house)=/.test(location.search);
   }
   // 방 아래 한 줄(12/09) — 안 연 선물 · 다음 산책에 오는 것 · 모은 소품 · [집 구경 ›]
   function walkLine(n) {
