@@ -13242,11 +13242,26 @@
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
     }
     if (!named) {
-      $('fc-name').hidden = false;
+      // 12/23 카톡 홍보 링크(?from=promo-photo)로 온 사람은 사진 칸을 맨 위에 — 그림 서버가 답할 때까지(3초까지) 카드를 비워 두고, 못 그리는 때면 예전 카드
+      var PHOTO1 = /[?&]from=promo-photo\b/.test(location.search), shown = false;
+      function showCard(photoTop) {
+        if (shown) return; shown = true;
+        if (photoTop) {
+          var aw = $('fc-art-wrap'), nm = $('fc-name');
+          nm.insertBefore(aw, nm.querySelector('label[for="fc-input"]'));
+          nm.querySelector('.fc-title').textContent = '사진 한 장이면 우리 개가 캐릭터로';
+          nm.querySelector('.fc-line').hidden = true; aw.querySelector('.fc-lab').hidden = true;
+        }
+        $('fc-name').hidden = false; card.hidden = false;
+        if (!photoTop) setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
+      }
+      if (PHOTO1 && window.WalsonDogArt) { card.hidden = true; setTimeout(showCard, 3000); } else showCard(false);
       // 11/30 사진 한 장 → 우리 개 캐릭터(그림 서버가 준비됐을 때만) — 그린 걸 고르면 바로 방에, 저장은 [우리 개 만나기]에서
       if (window.WalsonDogArt) WalsonDogArt.ping().then(function (r) {
-        if (!r || !r.char) return;
+        if (!r || !r.char) { showCard(false); return; }
+        var canDraw = (r.off || []).indexOf('char') < 0 || (r.qkinds || []).indexOf('char') >= 0;   // 운영자가 껐고 신청도 안 받으면 사진을 앞세우지 않는다
         $('fc-art-wrap').hidden = false;
+        showCard(PHOTO1 && canDraw);
         WalsonDogArt.maker($('fc-art'), {
           breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
@@ -13283,7 +13298,6 @@
         location.replace('azit.html?first=2');
       });
       $('fc-skip1').addEventListener('click', close);
-      setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
       return;
     }
     $('fc-walk').hidden = false;
@@ -13292,6 +13306,17 @@
     $('fc-skip2').addEventListener('click', close);
     setTimeout(function () { try { sayFor(host, '산책 가자!', 6); } catch (e) { /* 그림을 아직 못 읽었으면 말풍선은 건너뜀 */ } }, 900);
     }
+  })();
+
+  // 12/23 카톡 홍보 링크로 왔는데 이름은 있고 아직 안 그린 사람 — 꾸미기 [강아지]의 사진 그리기를 바로 연다(그림 서버가 답할 때만)
+  (function promoPhoto() {
+    if (!/[?&]from=promo-photo\b/.test(location.search) || /[?&]first=/.test(location.search) || HE || SHOP || TOUR_ON || !window.WalsonDogArt) return;
+    if (!(profile && profile.name) || (state.photoDog && state.photoDog.art)) return;
+    WalsonDogArt.ping().then(function (r) {
+      if (!r || !r.char || editMode) return;
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* 주소 그대로 */ }
+      toMine(false); setTimeout(function () { goArt('main'); }, 120);
+    });
   })();
 
   // ── 첫 아지트 소개(12/04 가르시아 "실제로 일단 반영해봐" — 시안 first-tour-sian.html 2판) ──
