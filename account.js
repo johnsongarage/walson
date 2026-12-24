@@ -45,10 +45,15 @@
     return fetch(base() + '/rest/v1/rpc/walson_invite_state', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
       .then(answer).then(function (s) { return /^(open|full|closed|none)$/.test(s) ? s : 'open'; }, function () { return 'open'; });
   }
+  // 로그인만(12/24 가르시아 "로그인 버튼이 달린 화면" — login.html): 이미 가입한 사람이 초대 링크 없이 들어온다. 새 가입은 여기로 안 된다(finish가 서버에 물어봄).
+  //   로그인했거나 했던 휴대폰(KEY·OWNER)과 카카오에 다녀오는 30분 동안은 이 기능이 열려 있다
+  var NOT_JOINED = '이 카카오로는 아직 가입하지 않았어요. 초대 링크로 먼저 가입해 주세요.';
+  var loginGo = (function () { var p = read(PKCE); return !!(p && p.lo && Date.now() - p.at < 30 * 60 * 1000); })();
+  function known() { return loginGo || !!read(KEY) || !!read(OWNER); }
   function conf() {
     var c = window.WALSON_CONFIG || {}, b = c.cloudBackup;
     if (!(b && b.url && b.anonKey)) return null;
-    return c.account === true || (c.account === 'admin' && (adminDevice() || !!invite())) ? b : null;
+    return c.account === true || (c.account === 'admin' && (adminDevice() || !!invite() || known())) ? b : null;
   }
   function base() { return conf().url.replace(/\/$/, ''); }
   // 카카오에 닉네임만 묻기(12/12 가르시아 "그러자"): Supabase의 카카오 로그인은 이메일·프로필 사진을 늘 같이 묻는다(supabase/auth kakao.go가 박아 둠).
@@ -127,12 +132,15 @@
   // ── 카카오로 다녀오기 ──
   // 돌아올 곳은 늘 profile.html(Supabase 대시보드 Redirect URLs에 이 주소를 넣어야 한다 — hq 설정 목록)
   function backUrl() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'profile.html'; }
-  function start() {
+  // login — 로그인만(가입 동의 없이). 운영자·초대 표시가 없는 휴대폰은 늘 로그인만
+  function start(login) {
+    login = login === true || ((window.WALSON_CONFIG || {}).account === 'admin' && !adminDevice() && !invite());
+    if (login) loginGo = true;
     if (!conf()) return Promise.reject(new Error('카카오 로그인이 아직 준비되지 않았어요.'));
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이에요. 샘플을 끄고 다시 해 주세요.'));
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
     // 초대받은 기기는 카카오로 가기 직전 서버에 코드를 보여 10분짜리 표를 연다(운영자 기기는 건너뜀)
-    var gate = invited() ? fetch(base() + '/rest/v1/rpc/walson_invite_open', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
+    var gate = invited() && !login ? fetch(base() + '/rest/v1/rpc/walson_invite_open', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
       .then(answer, offline).then(function (ok) { if (ok !== true) throw new Error('없는 초대예요. 받은 링크를 다시 눌러 주세요.'); }) : Promise.resolve();
     if (kakaoKey()) {
       var nonce = b64url(crypto.getRandomValues(new Uint8Array(24))), state = b64url(crypto.getRandomValues(new Uint8Array(12))), ch;
@@ -140,14 +148,14 @@
         ch = b64url(new Uint8Array(h));
         return crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
       }).then(function (nh) {
-        write(PKCE, { v: v, at: Date.now(), k: 1, n: nonce, st: state });
+        write(PKCE, { v: v, at: Date.now(), k: 1, n: nonce, st: state, lo: login ? 1 : 0 });
         location.assign('https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=' + encodeURIComponent(kakaoKey()) +
           '&redirect_uri=' + encodeURIComponent(backUrl()) + '&scope=openid,profile_nickname&nonce=' + hex(nh) + '&state=' + state +
           '&code_challenge=' + ch + '&code_challenge_method=S256');
       });
     }
     return gate.then(function () { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); }).then(function (h) {
-      write(PKCE, { v: v, at: Date.now() });
+      write(PKCE, { v: v, at: Date.now(), lo: login ? 1 : 0 });
       location.assign(base() + '/auth/v1/authorize?provider=kakao&redirect_to=' + encodeURIComponent(backUrl()) +
         '&code_challenge=' + b64url(new Uint8Array(h)) + '&code_challenge_method=s256');
     });
@@ -167,8 +175,12 @@
   })();
   // 돌아온 화면(profile.html)이 부른다 → { remote: 서버에 맡긴 기록(없으면 null) } — 합치기·되찾기는 화면이 정한다
   function finish() {
-    var p = read(PKCE); write(PKCE, null);
-    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error('카카오 로그인을 마치지 못했어요(' + why + ').')); }
+    var p = read(PKCE), login = !!(p && p.lo); write(PKCE, null);
+    if (login) return finishWith(p, true).then(null, function (e) { e.login = true; throw e; });
+    return finishWith(p, false);
+  }
+  function finishWith(p, login) {
+    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (login && /saving new user/i.test(why)) return Promise.reject(new Error(NOT_JOINED)); if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error('카카오 로그인을 마치지 못했어요(' + why + ').')); }
     var code = pendingCode; pendingCode = null;
     if (!code || !p || !p.v) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
     var signIn;
@@ -187,10 +199,15 @@
       signIn = fetch(base() + '/auth/v1/token?grant_type=pkce', { method: 'POST', headers: headers(), body: JSON.stringify({ auth_code: code, code_verifier: p.v }) })
         .then(answer, offline);
     }
-    return signIn.then(null, function (e) { throw invited() && /saving new user/i.test(e.text || '') ? new Error(NO_SEAT) : e; })
+    return signIn.then(null, function (e) { throw /saving new user/i.test(e.text || '') && (login || invited()) ? new Error(login ? NOT_JOINED : NO_SEAT) : e; })
       .then(function (r) {
         keep(r, { hold: 1 });   // 누구 기록인지 가리기 전엔 저절로 올리지 않게(hold)
-        if (!invited()) return sameOwner();
+        if (login ? adminDevice() : !invited()) return sameOwner();
+        // 로그인만: 빈 코드로 물으면 이미 가입한 사람만 true(walson_invite_confirm) — 아니면 들이지 않는다
+        if (login) return rest('POST', '/rest/v1/rpc/walson_invite_confirm', { p_code: '' }).then(function (x) {
+          if (x.j !== true) return logout().then(function () { throw new Error(NOT_JOINED); });
+          return sameOwner();
+        });
         // 초대받은 기기: 같은 코드로 한 번 더 확인해야 서버가 기록 칸을 열어 준다
         return rest('POST', '/rest/v1/rpc/walson_invite_confirm', { p_code: invite() }).then(function (x) {
           if (x.j !== true) { write(KEY, null); throw new Error(NO_SEAT); }
