@@ -17,7 +17,7 @@
   var HOLD = REDUCE ? 0 : FLOW ? 4100 : 1000, DROP = 2800;   // 하늘에 머무는 시간 · 내려오는 시간(ms)
   var css = [
     'html, body { background: #cfeaf6; }',
-    '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
+    '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #ffe9b3); }',
     '.stage.day #c2d, .stage.day #c3d, .stage.day .veil { display: none; }',
     '.dst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 1.4s ease .7s; }',
     '.stage.azit .dst { opacity: 0; }', '.stage.homeb .dst { transition: opacity 1.7s ease-in-out .2s; }',   // homeb = 집이 둘레에 생기기
@@ -72,7 +72,7 @@
     '.stage.day.dark .name-in { background-image: linear-gradient(#fff, #fff); } .stage.day.dark .name-in::placeholder { color: rgba(255,255,255,.7); } .stage.day.dark .name-in:focus { background-image: linear-gradient(#ffdf8a, #ffdf8a); }',
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
-    '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f0bd86); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 52%, #3c4378); }',
+    '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f8cf80); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 48%, #55507c 72%, #e8b768); }',
     // PC·가로 화면(12/24 가르시아 "피씨에서 이렇게 뜨는데 너무 별로다" — 세로 그림을 폭에 맞춰 키워 바닥만 보였음): 가르시아가 준 가로 산책길 석 장(icons/first-star/wide_*.webp 2000×1125).
     //   back = 그 그림 네모(fit), 위로는 하늘을 이어 붙이고 그림 윗부분은 서서히 섞음. 그림 아래 11%는 화면 밖
     '.sk .wd { display: none; } .dst.wide .sk .wd { display: block; position: absolute; inset: 0; z-index: 1; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); } .sk .wd img { width: 100%; height: 100%; }',
@@ -152,10 +152,19 @@
     return c;
   }
   function look(tod) { stage.classList.toggle('dark', tod !== 'day'); if (tc) tc.content = { day: '#a3d3f1', dusk: '#4f5990', night: '#0e1330' }[tod]; }
+  // 휴대폰 아래 띠(12/24 가르시아 "갤럭시에서 버튼 아래가 파란 색인데 노랑으로 보이게") — 갤럭시는 홈·뒤로 버튼 자리에 맨 뒤 바탕(html·body) 색이 비친다.
+  //   하늘을 보는 동안은 하늘색, 길에 닿으면 길 색, 아지트 장면이면 그 화면 맨 아래 노랑(.stage.day 바탕 끝 색과 같게)
+  var inRoom = false, landed = !SKY;
+  function ground(room) {
+    if (room != null) inRoom = room;
+    var c = inRoom ? { day: '#ffe9b3', dusk: '#f8cf80', night: '#e8b768' }[TOD] : landed ? { day: '#e8bba0', dusk: '#95604e', night: '#644c4f' }[TOD] : '';
+    if (c) document.documentElement.style.background = document.body.style.background = c;
+  }
   function drop() {   // 산책로로 내려오기(길은 다 만들어진 채 — 움직임은 카메라 하나만). 하늘이 흐르는 중에 넘기면 바로 맑은 하늘로
     if (dropped || !cam) return; dropped = true; tm.forEach(clearTimeout);
     if (FLOW) { sks[sks.length - 1].classList.add('fade'); look(TOD); }
     cam.classList.add('mv'); cam.classList.remove('up');
+    setTimeout(function () { landed = true; ground(); }, REDUCE ? 0 : DROP / 2);
       }
   function build() {
     back = document.createElement('div'); back.className = 'lay'; front = document.createElement('div'); front.className = 'lay fr';
@@ -187,7 +196,7 @@
   }
   window.addEventListener('resize', fit);
   window.FirstDay = {
-    sky: SKY, tod: TOD, drop: drop, heroAt: SKY && !REDUCE ? HOLD + 650 : 250, landAt: SKY ? HOLD + (REDUCE ? 0 : DROP) : 0,   // 길에 닿는 때(play부터 ms)
+    sky: SKY, tod: TOD, drop: drop, ground: ground, heroAt: SKY && !REDUCE ? HOLD + 650 : 250, landAt: SKY ? HOLD + (REDUCE ? 0 : DROP) : 0,   // 길에 닿는 때(play부터 ms)
     ready: fetch('icons/walk-scene/v1/lay.json?v=1').then(function (r) { return r.json(); }).then(function (d) { D = d; return build(); }).catch(function () { /* 그림을 못 받으면 하늘색 바탕 그대로 */ }),
     play: function () {
       if (SKY) {
