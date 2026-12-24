@@ -15,7 +15,7 @@
       go: 'azit.html?shop=cafe', goLabel: '멍카페 가기' },
     { id: 'marks', date: '2026-12-08', icon: '📍', img: 'pin', title: '[동네] 지도에 남긴 자리',
       short: '산책 중 남긴 응가·소변 자리를 지도에서',
-      desc: '산책 중 핀 줄을 밀어 남긴 응가·소변·친구 자리가 [동네] 지도에 점으로 보여요(지난 30일). 위 칩 [남긴 자리]로 켜고 끄고, 점을 누르면 언제·산책 몇 분째였는지 나와요. 이 휴대폰에만 남아요.',
+      desc: '산책 중 핀 줄을 밀어 남긴 응가·소변·친구 자리가 [동네] 지도에 점으로 보여요(지난 30일). 위 칩 [남긴 자리]로 켜고 끄고, 점을 누르면 언제·산책 몇 분째였는지 나와요. 나만 봐요.',
       go: 'town.html', goLabel: '[동네] 지도 보기' },
     { id: 'walkmap', date: '2026-12-08', icon: '🗺️', img: 'map', title: '산책마다 작은 지도',
       short: '별을 누르면 그 산책 길이 작은 지도로',
@@ -100,6 +100,7 @@
     setTimeout(hide, SHOW_MS + 450);
   }
   // 시작 화면(강아지 로고 2초)이 걷힌 뒤에
-  function later() { setTimeout(show, document.querySelector('.splash, #splash') ? 2600 : 900); }
+  // [아지트]에선 창들과 겹치지 않게 차례대로(notice-queue.js, 12/25)
+  function later() { setTimeout(function () { if (window.WalsonQueue) WalsonQueue.once('news', show, 2500); else show(); }, document.querySelector('.splash, #splash') ? 2600 : 900); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later); else later();
 })();

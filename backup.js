@@ -5,7 +5,7 @@
 // 빼는 것: 운영자 토큰·스팟 편집 초안(운영자 기기 정보), 샘플 모드 자료(지어낸 기록), 통계 대기열.
 (function () {
   // walson_account·walson_account_pkce = 카카오 로그인 세션(12/01 account.js — 토큰이라 파일·주소에 넣지 않고, 불러오기도 건드리지 않음)
-  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_base|walson_account_owner|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_pic_backup|walson_pic_wait|walson_show)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
+  var SKIP = /^(petwalk_admin_token|walson_queue_key|petwalk_spot_draft|petwalk_sample_.*|walson_track_queue|walson_cloud|walson_account|walson_account_base|walson_account_owner|walson_account_pkce|walson_invite|walson_visit_days|walson_loc_backup|walson_loc_key|walson_loc_pending|walson_loc_sync|walson_account_locwant|walson_azit_admin|walson_photo_backup|walson_photo_up|walson_pic_backup|walson_pic_wait|walson_show)$/;   // walson_cloud = 서버 백업 복구 코드(파일·주소에 넣지 않음, 11/23)
   var ARRAY_MERGE = {   // 합치기 때 겹침을 가리는 기준
     // loggedAt(다녀왔어요)·endedAt(길 기록)이 있으면 넣어서, 같은 날 같은 분 수의 다른 산책이 하나로 합쳐지지 않게(2026-11-16)
     // 12/04 사진 열쇠는 시각이 없을 때만 — 서버 백업은 사진 열쇠를 빼고 맡겨서, 넣어 두면 되찾아 합칠 때 같은 산책이 둘이 됐다
@@ -58,6 +58,7 @@
   }
   var REWARD_MERGE = {
     walson_walk_gone: function (a, b) { return union(a, b).slice(-300); },
+    walson_pin_gone: function (a, b) { return union(a, b).slice(-300); },   // 지운 핀 번호(store.js savePins)
     petwalk_azit_kept_v1: function (a, b) { return union(a, b); },   // 받은 소품
     petwalk_gift_v1: function (a, b) {   // 선물 상자 — 나온 소품·연 산책·덤 카드
       return Object.assign({}, b, a, { got: union(a.got, b.got), used: union(a.used, b.used), bonus: union(a.bonus, b.bonus, function (x) { return x.id + '|' + x.d; }), dry: Math.max(a.dry || 0, b.dry || 0) });
@@ -281,6 +282,12 @@
       var gl = arr(parsed(localStorage.getItem(GONE)));
       if (gl.length) { var back = {}; walksOf(data.petwalk_walks).forEach(function (w) { back['_' + walkId(w)] = 1; }); localStorage.setItem(GONE, JSON.stringify(gl.filter(function (id) { return !back['_' + id]; }))); }
     } catch (e) { /* 그대로 */ }
+    // 되살린 핀도 지운 목록에서 빼고, 핀·길 이어 보기는 서버 것과 처음부터 다시 맞춘다(파일로 바꾼 것이 서버 핀을 지우지 않게 — loc-sync.js)
+    if (!opts.sync) try {
+      var pl = arr(parsed(localStorage.getItem('walson_pin_gone')));
+      if (pl.length) { var pb = {}; walksOf(data.petwalk_pins).forEach(function (p) { if (p) pb['_' + p.id] = 1; }); localStorage.setItem('walson_pin_gone', JSON.stringify(pl.filter(function (id) { return !pb['_' + id]; }))); }
+      localStorage.removeItem('walson_loc_sync');
+    } catch (e) { /* 그대로 */ }
     if (!opts.sync || opts.mark) try {   // 카카오로 늘 맞추는 것은 '불러옴'으로 안 남김
       var markKey = opts.moved ? 'petwalk_moved_at' : 'petwalk_imported_at';
       var prevImports = localStorage.getItem(markKey);
@@ -303,7 +310,7 @@
   //    길 기록 중인 산책(petwalk_active_route)은 걸은 궤적 원본이라 가장 민감한데 빠져 있었다 — 주소가 브라우저 기록 등에
   //    남을 수 있어 2026-11-17 뺌(가르시아 "고쳐 줘", PLATFORM_PLAN 8절). 받는 쪽도 이 칸들은 받지 않는다(예전에 만든 주소).
   // 기기 번호·처음 유입 코드(walson_*)는 같이 넘겨, 통계에서 같은 사람이 두 기기로 세어지지 않게 한다.
-  var MOVE_SKIP = /^(petwalk_location_explained|petwalk_pins|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown)$/;
+  var MOVE_SKIP = /^(petwalk_location_explained|petwalk_pins|walson_pin_gone|petwalk_active_walk|petwalk_active_route|petwalk_course_builder_state|petwalk_mock_db|petwalk_mock_server|petwalk_demo_.*|petwalk_infra_shown)$/;
   var MOVE_PREFIX = '#walson-move=';
   var MOVE_MAX = 300000;   // 이보다 길면 강아지 사진을 빼고 보낸다
   function b64urlEncode(str) {
@@ -428,6 +435,6 @@
     });
   }
 
-  window.WalsonBackup = { walkId: walkId, exportAll: exportAll, collect: collect, read: read, b64: b64, unb64: unb64, summary: summary, importAll: importAll,
+  window.WalsonBackup = { walkId: walkId, safeVal: safeVal, exportAll: exportAll, collect: collect, read: read, b64: b64, unb64: unb64, summary: summary, importAll: importAll,
     moveLink: moveLink, hasMoveLink: hasMoveLink, receiveMove: receiveMove };
 })();

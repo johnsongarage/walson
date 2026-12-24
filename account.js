@@ -135,7 +135,7 @@
   // login — 로그인만(가입 동의 없이). 운영자·초대 표시가 없는 휴대폰은 늘 로그인만
   function start(login) {
     login = login === true || ((window.WALSON_CONFIG || {}).account === 'admin' && !adminDevice() && !invite());
-    if (login) loginGo = true;
+    if (login) { loginGo = true; try { localStorage.removeItem('walson_account_locwant'); } catch (e) { /* 그대로 */ } }   // 로그인만 할 땐 앞서 누르다 만 위치 동의를 쓰지 않는다
     if (!conf()) return Promise.reject(new Error('카카오 로그인이 아직 준비되지 않았어요.'));
     if (sample()) return Promise.reject(new Error('샘플 기록을 보는 중이에요. 샘플을 끄고 다시 해 주세요.'));
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -546,7 +546,7 @@
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
       if (may && may.pushOnly) { var o = new Error('나중에 맞춰요.'); o.later = true; throw o; }   // 산책 끝 — 다른 곳에서 올린 게 있으면 합치지 않고 다음에 열 때로
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=32', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=33', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
@@ -571,7 +571,29 @@
     });
   }
 
+  // ── 핀·걸은 길 이어 보기(12/24 가르시아 "저 기록연동이 빠진다면 엄청 손해야" → "둘 다 진행해줘") — loc-sync.js ──
+  // 스위치 site-config.js locSync가 꺼져 있으면 파일도 안 부르고 아무것도 안 묻는다. 켜는 건 위치기반서비스사업 신고를 마친 뒤.
+  function locSwitch() { var v = (window.WALSON_CONFIG || {}).locSync; return !!conf() && (v === true || (v === 'admin' && adminDevice())); }
+  function locVer() { return String(((window.WALSON_CONFIG || {}).locTerms || {}).date || '시험'); }
+  function locOpts(more) {
+    return Object.assign({ uid: (read(KEY) || {}).uid, ver: locVer(), rpc: function (n, b) { return rest('POST', '/rest/v1/rpc/' + n, b).then(function (x) { return x.j; }); } }, more);
+  }
+  function locMod() {
+    var s = read(KEY);
+    if (!locSwitch() || !s || !s.uid || s.hold || sample()) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
+    return script('backup.js?v=33', function () { return !!window.WalsonBackup; }).then(function () { return script('loc-sync.js?v=1', function () { return !!window.WalsonLocSync; }); }).then(function () { return window.WalsonLocSync; });
+  }
+  function locSync(may, due) {
+    if (!locSwitch()) return Promise.resolve(null);
+    return locMod().then(function (L) { return L.run(locOpts({ may: may && !may.pushOnly ? may : null, pushOnly: !!(may && may.pushOnly), due: due })); })
+      .then(function (r) { if (r && r.changed) moved = true; return r; });
+  }
   function save(may) {
+    return saveRow(may).then(function (r) {   // 핀·길이 안 맞춰져도 산책 기록은 이미 저장됨 — 다음에 다시
+      return locSync(typeof may === 'function' ? may : null).then(function (l) { r.loc = l; return r; }, function () { r.locFail = true; return r; });
+    });
+  }
+  function saveRow(may) {
     may = typeof may === 'function' ? may : null;
     var C = window.WalsonCloud, s0 = read(KEY);
     if (!s0 || !s0.uid || s0.hold) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
@@ -632,7 +654,7 @@
   function remove() {
     // 사진 폴더를 먼저 비운다(Supabase는 SQL로 저장소 파일을 못 지움) — 켠 적이 없어도 한 번 살핌(목록이 비면 그냥 지나감)
     var wipe = photoSwitch() ? photoWipe().catch(function (e) { if (e && e.status === 400) return; throw e; }) : Promise.resolve();
-    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(BASE, null); write(OWNER, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); } catch (e) { /* 그대로 */ } });
+    return wipe.then(function () { return rest('POST', '/rest/v1/rpc/walson_account_delete', {}); }).then(function () { write(KEY, null); write(BASE, null); write(OWNER, null); write(PH_UP, null); try { localStorage.removeItem(PH_ON); localStorage.removeItem(PIC_ON); localStorage.removeItem(PIC_WAIT); localStorage.removeItem('walson_loc_sync'); } catch (e) { /* 그대로 */ } });
   }
   // 화면을 열 때: 로그인해 있으면 조용히 맞춘다(10분에 한 번까지) — 여기 내용이 바뀌었으면 올리고(올리기 전에 서버 새 기록부터 합침), 안 바뀌었어도 다른 곳에서 올린 게 있나 본다.
   //   다른 곳 기록이 합쳐져 여기 화면이 옛것이 되면 한 번 다시 연다. 이미 만지기 시작했거나 놀이·꾸미기 같은 특별 화면이면 합치지 않고(올리지도 않고) 다음에 열 때로 미룬다
@@ -647,8 +669,9 @@
     if (!conf() || !read(KEY) || read(KEY).hold || sample() || pendingCode || pendingError || window.__walsonNoSave) return;
     var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null; if (!data) return;
     var changed = C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() !== (read(KEY) || {}).sum;
-    if (!stamp(changed ? 'walson_account_try' : 'walson_account_look')) return;
-    var job = changed ? save(calm) : pull(calm).then(function (p) { return p ? save(calm) : null; });
+    // 핀만 바뀐 때는 기록이 그대로라 따로 본다(여기 핀이 바뀌었을 때만, 10분에 한 번)
+    if (!stamp(changed ? 'walson_account_try' : 'walson_account_look')) { if (!locSwitch()) return; locSync(calm, function () { return stamp('walson_account_ltry'); }).then(null, function () {}).then(function () { if (moved) location.reload(); else window.__walsonNoSave = false; }); return; }
+    var job = changed ? save(calm) : pull(calm).then(function (p) { return p ? save(calm) : locSync(calm); });
     var end = function () { if (moved) location.reload(); else window.__walsonNoSave = false; };
     job.then(end, end);   // 못 올렸으면 다음에 다시
   }
@@ -681,6 +704,12 @@
     invited: invited, inviteState: inviteState,
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
+    // 핀·길 이어 보기: locAllowed 스위치 · locState { on, paused, at } · setLocSync 켜고 끄기(끄면 서버에서 바로 지움) · pauseLocSync · locLog 내 이용 기록
+    locAllowed: locSwitch, locState: function () { var s = read('walson_loc_sync'), me = read(KEY); return s && me && s.uid === me.uid ? s : { on: false }; },
+    setLocSync: function (on) { return locMod().then(function (L) { return L.set(locOpts(), on); }); },
+    pauseLocSync: function (on) { return locMod().then(function (L) { return L.pause(locOpts(), on); }); },
+    locLog: function () { return rest('POST', '/rest/v1/rpc/walson_loc_mylog', {}).then(function (x) { return x.j || []; }); },
+    locWant: function (on) { write('walson_account_locwant', on && locSwitch() ? { ver: locVer(), at: Date.now() } : null); },
     mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, choose: choose, asides: asides, bringAside: bringAside, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
   };
   if (/\/walk-end(\.html)?$/.test(location.pathname)) setTimeout(endSync, 400);   // 바로 닫아도 올라가게 그림을 기다리지 않음
