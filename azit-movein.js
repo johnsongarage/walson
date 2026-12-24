@@ -49,9 +49,9 @@
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
 
-  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add(id) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw()
+  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add(id) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
   window.WalsonMovein = function (H) {
-    var AZ = H.AZ, st = null, back = null, lastFocus = null, styled = false;
+    var AZ = H.AZ, nextT = 0, st = null, back = null, lastFocus = null, styled = false;
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
     if (!st || !Array.isArray(st.box) || !Array.isArray(st.todo)) st = null;
     function it(id) { return AZ.byId(AZ.ITEMS, id); }
@@ -115,7 +115,18 @@
     function pic(id) { var im = el('img'); im.src = AZ.artSrc(it(id).spr) || ''; im.alt = ''; return im; }
     function give(id, say) { AZ.giveItem(id); H.add(id); H.redraw(); setTimeout(function () { H.say(say); }, 350); }
 
+    // 12/24 가르시아 "3개 다 주고 묻는지 체크해" — 하나 고르면 방에 놓이고 우리 개 한마디 뒤 다음 상자가 이어서, 셋째까지 놓으면 boxEnd(첫 산책 카드)
+    function goNext() {
+      clearTimeout(nextT);
+      var n = 0;
+      nextT = setTimeout(function look() {
+        if (back) return;   // 그새 직접 연 창
+        if (!H.calm()) { if (++n < 60) nextT = setTimeout(look, 1000); return; }   // 꾸미기·집 구경 중이면 내 방으로 돌아온 뒤
+        if (boxes().length) openBox(); else H.boxEnd();
+      }, 2900);
+    }
     function openBox() {
+      clearTimeout(nextT);
       var l = boxes(), b = l[0]; if (!b) return openList();
       var o = b.o.filter(free); if (!o.length) { b.p = '-'; save(); H.redraw(); return openBox(); }   // 그새 다 가지게 된 상자
       var B = BOX[b.k], s = sheet(B.q); s.m.insertBefore(el('p', 'mi-step', '이사 상자 ' + (st.box.length - l.length + 1) + ' / ' + st.box.length), s.h);
@@ -123,7 +134,7 @@
       var c = el('div', 'mi-cards' + (o.length === 2 ? ' two' : ''));
       o.forEach(function (id) {
         var k = el('button', 'mi-card'); k.appendChild(pic(id)); k.appendChild(el('b', '', it(id).name));
-        k.addEventListener('click', function () { if (b.p) return; b.p = id; save(); track('box' + (b.k + 1), id); close(); give(id, B.say); });
+        k.addEventListener('click', function () { if (b.p) return; b.p = id; save(); track('box' + (b.k + 1), id); close(); give(id, B.say); goNext(); });
         c.appendChild(k);
       });
       s.m.appendChild(c);

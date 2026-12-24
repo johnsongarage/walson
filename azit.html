@@ -1352,7 +1352,7 @@
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=129"></script>
 <script src="walk-gift.js?v=22"></script>
-<script src="azit-movein.js?v=1"></script>
+<script src="azit-movein.js?v=2"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=41"></script>
@@ -3940,6 +3940,7 @@
   function hexOk(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#e8b77a'; }
   // 직접 고르기 전에는 열 때마다 견종 → (지난번 털색) → 크기로 다시 고르고, 아래에서 사진 털색으로 한 번 더(11/23 — 나중에 견종을 적어도 따라가게)
   if (!state.dog || state.dogAuto) { state.dog = AZ.myDog(state, null); state.dogAuto = true; }
+  var boxEnd = null;   // 이사 상자를 다 놓은 뒤 한 번 할 일(첫 소개 끝 카드 — endCard)
   var MI = null;   // 이사 상자·집들이 할 일(12/23 azit-movein.js) — 내 방에서만, 아래 giftBtn() 앞에서 켬
   function save() { if (!AZ.saveState(state)) toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); histPush(); if (standBy) standChat(); if (MI) MI.changed(); }
   // ── 꾸미기 되돌리기·다시 하기(12/1 가르시아 "되돌리기 기능 · 다시 하기도 화살표로 작은 아이콘 두 개") ──
@@ -13015,6 +13016,7 @@
       });
     },
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
+    calm: function () { return view === -1 && playOnly() && !document.hidden; }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
     goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
   giftBtn();
@@ -13727,19 +13729,19 @@
       var now = el2('button', 'main', '첫 산책 나가기'), later = el2('button', '', '다음 산책 때');
       now.type = later.type = 'button';
       if (mb) {
-        var bx = el2('button', 'main', '상자 열어 보기'); bx.type = 'button'; now.className = '';
-        bx.addEventListener('click', function () { track('end', 'box'); setS('done'); bg.remove(); cleanup(); giftBtn(); MI.open(); });
-        row.appendChild(bx); later = null;
+        var bx = el2('button', 'main', '상자 열어 보기'); bx.type = 'button';
+        bx.addEventListener('click', function () { track('end', 'box'); setS('done'); bg.remove(); cleanup(); giftBtn(); boxEnd = endCard; MI.open(); });
+        row.appendChild(bx); now = later = null;   // 12/24 가르시아 "3개 다 주고 묻는지 체크해" — 상자 셋을 다 놓은 뒤 이 카드가 다시 떠서 산책·사진을 물음
       }
-      row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
+      if (now) row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
       // 12/23 가르시아 "우리 개랑 다른 개가 들어왔네" — 견종·풍선 그림이 남의 개처럼 보이면 첫 산책 전에 바로 사진으로. 안 누르면 첫 산책 뒤 권하기 카드는 그대로
-      if (photoCan()) {
+      if (!mb && photoCan()) {
         var ph = el2('button', 'photo', '사진으로 진짜 ' + myName2() + ' 데려오기'); ph.type = 'button';
         ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); cleanup(); giftBtn(); goArt('main'); });
         c.appendChild(ph);
       }
       var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
-      now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
+      if (now) now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
       if (later) later.addEventListener('click', function () {
         track('end', 'later'); setS('done'); bg.remove();
         cleanup();
