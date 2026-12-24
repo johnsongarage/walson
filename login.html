@@ -4,48 +4,94 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfeaf6">
 <title>로그인 — 왈슨</title>
 <!-- 로그인만 하는 화면(2026-12-24 가르시아 "로그인 버튼이 달린 화면이 없어 만들어줘"). 이미 가입한 사람만 들어온다 —
+     12/24 가르시아 "처음에 하늘에서 산책로로 내려온 화면 위에 뜨는걸로" — 첫 화면과 같은 장면(first-day.js), 길에 닿을 때 로그인 칸이 올라온다. 누르면 바로.
      새 가입은 초대 링크(profile.html 동의 칸)에서만. 카카오에서는 profile.html로 돌아와 마무리하고(account.js finish), ?to=에 적힌 운영자 화면이면 그리로 간다. -->
 <script src="care.js?v=3"></script>
-<link rel="stylesheet" href="message.css?v=4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: #2c2018; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .stage canvas { display: block; }
+  .stage.now .cam.mv { transition: none !important; }
+  .stage.now .wm { display: none; }
+  .back { position: absolute; z-index: 6; left: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,252,245,.86); color: #2c2018; }
+  .sheet { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 440px; max-height: calc(100% - 76px); overflow-y: auto; margin: 0 auto; padding: 22px 20px 20px; border-radius: 18px; background: #fffcf5; box-shadow: 0 10px 34px rgba(44,32,24,.22);
+    visibility: hidden; opacity: 0; transform: translateY(40px); }
+  .stage.up .sheet { visibility: visible; opacity: 1; transform: none; transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .35s ease; }
+  .sheet h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .sheet p { margin: 0; font-size: 16px; line-height: 1.5; text-wrap: balance; }
+  .sheet .soft { margin-top: 14px; color: #6b5a46; font-size: 14px; }
+  .sheet #say:not(:empty) { margin-top: 12px; font-size: 15px; font-weight: 600; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 12px; background: #f2b52f; color: #2c2018; font: 700 16px Pretendard, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn.kakao { background: #FEE500; color: rgba(0,0,0,.85); }
+  .btn:disabled { opacity: .5; }
+  .soft a { color: inherit; }
+  :focus-visible { outline: 2px solid #33427a; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .stage.up .sheet { transition: none; } }
+</style>
 <script src="store.js?v=5"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
 <script src="site-config.js?v=23"></script>
 <script src="inapp.js?v=7"></script>
 </head>
 <body>
-<div class="mg">
-  <div class="mg-head"><a class="mg-back" href="index.html" id="back" aria-label="돌아가기">←</a><h1>로그인</h1></div>
-  <p id="lead">가입한 카카오로 들어오면 맡겨 둔 기록이 돌아와요.</p>
-  <button type="button" class="mg-btn kakao" id="go">카카오로 로그인</button>
-  <a class="mg-btn" id="next" href="index.html" hidden>산책하러 가기</a>
-  <p class="mg-soft mg-say" id="say" role="status"></p>
-  <p class="mg-soft" id="first" style="margin-top:20px">처음이면 받은 초대 링크로 가입해 주세요.</p>
+<div class="stage" id="stage">
+  <a class="back" href="index.html" id="back" aria-label="돌아가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <main class="sheet" id="sheet">
+    <h1 id="title">다시 만나 반가워요</h1>
+    <p id="lead">가입한 카카오로 들어오면 맡겨 둔 기록이 돌아와요.</p>
+    <button type="button" class="btn kakao" id="go"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 로그인</button>
+    <a class="btn" id="next" href="index.html" hidden>산책하러 가기</a>
+    <p id="say" role="status"></p>
+    <p class="soft" id="first">처음이면 받은 초대 링크로 가입해 주세요.</p>
+    <p class="soft" id="move" hidden><a href="profile.html#backup-in">옮기기 번호로 가져오기</a></p>
+  </main>
 </div>
+<script src="first-day.js?v=12"></script>
 <script src="account.js?v=16"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount;
   if ((window.WALSON_CONFIG || {}).account === true) { location.replace('profile.html#account-start'); return; }   // 모두에게 열면 가입·로그인이 한 곳
-  var to = (/^(invite-admin|message-admin|care-admin|message)$/.exec(new URLSearchParams(location.search).get('to') || '') || [])[1];
+  var q = new URLSearchParams(location.search), quick = false, to = (/^(invite-admin|message-admin|care-admin|message)$/.exec(q.get('to') || '') || [])[1];
   try {
     var why = sessionStorage.getItem('walson_login_why'); sessionStorage.removeItem('walson_login_why');
-    if (why) { $('say').textContent = why; $('first').hidden = true; }
+    if (why) { $('say').textContent = why; $('first').hidden = true; quick = true; }
     if (!to && why) to = sessionStorage.getItem('walson_login_to') || '';
     if (to) sessionStorage.setItem('walson_login_to', to); else sessionStorage.removeItem('walson_login_to');
   } catch (e) { /* 그대로 */ }
+  if (q.get('from') === 'first') { $('back').href = 'first-star.html'; $('move').hidden = false; quick = true; }
   if (A.signedIn()) {
     $('lead').textContent = ((A.state() || {}).name || '카카오') + ' 계정으로 로그인돼 있어요.';
     $('go').hidden = $('first').hidden = true; $('next').hidden = false;
     if (to) { $('next').href = to + '.html'; $('next').textContent = '이어서 하기'; }
+    quick = true; scene();
     return;
   }
+  scene();
   $('go').addEventListener('click', function () {
     $('go').disabled = true; $('say').textContent = '카카오로 가는 중…';
     A.start(true).catch(function (e) { $('say').textContent = e.message; $('go').disabled = false; });
   });
+  // 하늘 → 산책로 → 로그인 칸. quick(첫 화면에서 옴·까닭을 알려 줄 때·이미 로그인)은 다 내려온 모습으로 바로
+  function scene() {
+    var S = $('stage'), F = window.FirstDay, done = false, t = 0;
+    function up() { if (done) return; done = true; clearTimeout(t); S.classList.add('up'); }
+    if (!F) { up(); return; }
+    if (quick) S.classList.add('now');
+    var wait = new Promise(function (r) { setTimeout(r, 3000); });
+    Promise.race([F.ready, wait]).then(function () {
+      if (done) { F.drop(); return; }
+      if (quick) { F.drop(); up(); return; }
+      F.play(); t = setTimeout(up, Math.max(300, F.landAt - 500));
+    });
+    S.addEventListener('click', function (e) { if (!done && !e.target.closest('a')) { F.drop(); up(); } });
+  }
   window.addEventListener('pageshow', function (e) { if (e.persisted) { $('go').disabled = false; $('say').textContent = ''; } });
 })();
 </script>
