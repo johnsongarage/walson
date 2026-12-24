@@ -317,11 +317,11 @@
   try { if (FF && !(window.WalsonDrawer && WalsonDrawer.on())) SCENES = SCENES.filter(function (sc) { return !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') SCENES = SCENES.filter(function (sc) { return sc.input !== 'breed' && !sc.constel; }); } catch (e) { /* 장면 그대로 */ }
   // 12/23 가르시아 "일단 낮산책으로할게" — 낮 산책길: 별 이야기 없이 길 → 이름 → 견종 → 반가워요 → 아지트. 별은 첫 산책 끝에서 처음 뜬다
-  // 첫 문구는 12/24 가르시아 "왈슨 우리 강아지가 아지트에 살아요" — 위 작은 글씨가 WALSON. 홍보 훅(site-config.js promo '산책만 했는데 풀옵션이 됐다')은 카톡 링크에만
+  // 첫 문구는 12/24 가르시아 "사진 문구로 바꾸기"(제일 강조할 것 = 우리 개 사진이 왈슨으로 들어온다) — 그 전은 "왈슨 우리 강아지가 아지트에 살아요" — 위 작은 글씨가 WALSON. 홍보 훅(site-config.js promo '산책만 했는데 풀옵션이 됐다')은 카톡 링크에만
   var DAY = !!window.FirstDay;
   if (DAY && q.get('home') !== 'a') document.getElementById('stage').classList.add('homeb');
   if (DAY) SCENES = [
-    { label: '① 산책길', kick: BRAND, main: ['우리 강아지가', '아지트에 살아요'], tail: '산책하면 집이 채워져요', hero: !!FirstDay.sky, hold: !FirstDay.sky ? 2000 : FirstDay.landAt ? 1700 : 3000 },
+    { label: '① 산책길', kick: BRAND, main: ['우리 강아지가', '캐릭터가 돼요'], tail: '사진 한 장이면 돼요', photo: true, hero: !!FirstDay.sky, hold: !FirstDay.sky ? 2000 : FirstDay.landAt ? 1700 : 3000 },
     { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
     { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
     { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 3000 },
@@ -927,6 +927,7 @@
     clearTimeout(timer); clearTimeout(hintT);
     if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
+    if (sc.photo && breedBack()) { sc.main = ['우리 강아지가', '아지트에 살아요']; sc.tail = '산책하면 집이 채워져요'; }   // 사진 그리기가 꺼져 있을 때는 사진 약속을 안 함
     if (sc.stand) { sc.main = standMain(); sc.tail = standTail(); }
     st.cur = i;
     var old = words.querySelectorAll('.say:not(.out)');
