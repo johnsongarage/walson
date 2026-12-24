@@ -646,6 +646,16 @@
   }
   function reasked() { return get(REASK_KEY) === '1'; }
 
+  // 사진 한 장을 그리고 받은 그림·횟수까지 적어 둠 — 고르기 판(maker)과 첫 화면(first-star.html)이 같이 씀. o: { breed, kid }
+  function drawKeep(p, o) {
+    o = o || {}; var first = !p.drawn;
+    return draw({ again: drew(o.kid), b64: p.b64, sig: p.sig, breed: o.breed || '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+      .then(function (c) {
+        track('ok'); p.drawn = true; drewSet(o.kid);
+        if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
+        gotAdd(c, false); return c;
+      }, function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); throw e; });
+  }
   function maker(box, opt) {
     opt = opt || {}; css();
     box.innerHTML = '';
@@ -730,17 +740,14 @@
       if (st.busy || !st.photo) return;
       if (triesLeft() <= 0) { st.err = ''; render(); return; }
       if (st.offDraw) { track('full'); st.full = 'month'; st.err = errText({ why: 'month' }); render(); return; }   // 바로 그리기를 꺼 둔 동안은 맡기기만
-      var first = !st.photo.drawn;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ again: drew(opt.kid), b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+      drawKeep(st.photo, { breed: opt.breed ? opt.breed() : '', kid: opt.kid })
         .then(function (c) {
-          track('ok'); st.photo.drawn = true; drewSet(opt.kid);
-          if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
-          gotAdd(c, false); st.cands = gotList(); st.busy = false;
+          st.cands = gotList(); st.busy = false;
           var i = st.cands.length - 1; st.cands.forEach(function (x, k) { if (x.at === c.at) i = k; });
           choose(i);
-        }, function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); st.full = e && (e.why === 'day' || e.why === 'month') ? e.why : ''; st.err = errText(e); st.busy = false; })
+        }, function (e) { st.full = e && (e.why === 'day' || e.why === 'month') ? e.why : ''; st.err = errText(e); st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
     }
     function tick() {
@@ -806,7 +813,28 @@
     return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; }, pick: function () { if (!pick.hidden && !pick.disabled) pick.click(); }, sync: function () { mine(); return sync(); } };   // sync — 열어 둔 사이 신청의 답이 오면 다시 그림
   }
 
-  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker, guideLoad: guideLoad,
+  // 그림 → 선만 남긴 스케치(12/24 스케치 강아지 — 다 그린 순간 우리 개 스케치에 색이 칠해지게). _dev/starter-sketch.py와 같은 셈
+  function sketchImg(src) {
+    return loadImg(src).then(function (im) {
+      var k = Math.min(1, 420 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      function cv(a, b) { var c = document.createElement('canvas'); c.width = a; c.height = b; var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return { c: c, g: g }; }
+      var A = cv(w, h), B = cv(w, h), S = cv(Math.max(1, Math.round(w / 14)), Math.max(1, Math.round(h / 14))), T = cv(w, h);
+      A.g.drawImage(im, 0, 0, w, h);
+      B.g.fillStyle = '#fff'; B.g.fillRect(0, 0, w, h); B.g.drawImage(A.c, 0, 0);
+      S.g.drawImage(smallCopy(B.c, S.c.width, S.c.height), 0, 0); T.g.drawImage(S.c, 0, 0, w, h);
+      var a = A.g.getImageData(0, 0, w, h), p = a.data, q = B.g.getImageData(0, 0, w, h).data, r = T.g.getImageData(0, 0, w, h).data, al = new Uint8Array(w * h), e = 2, i, x, y;
+      for (i = 0; i < w * h; i++) al[i] = p[i * 4 + 3];
+      function lum(d, j) { return d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11; }
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        i = y * w + x; if (!al[i]) continue;
+        var j = i * 4, g0 = lum(q, j), n = Math.min(x < e ? 0 : al[i - e], x >= w - e ? 0 : al[i + e], y < e ? 0 : al[i - e * w], y >= h - e ? 0 : al[i + e * w]);
+        var v = Math.max(Math.min(1, Math.max(0, (lum(r, j) - g0 - 5) / 38)), Math.min(1, Math.max(0, (60 - g0) / 34)), Math.max(0, al[i] - n) / 255 * .95);
+        p[j] = 255 - 181 * v; p[j + 1] = 253 - 189 * v; p[j + 2] = 247 - 189 * v;
+      }
+      A.g.putImageData(a, 0, 0); return A.c.toDataURL('image/png');
+    });
+  }
+  window.WalsonDogArt = { sketchImg: sketchImg, ping: ping, photo: photo, draw: draw, drawKeep: drawKeep, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker, guideLoad: guideLoad,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, asksLeft: asksLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,

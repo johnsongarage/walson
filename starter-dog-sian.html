@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 · 처음 강아지 비교</title>
+<!-- 12/24 처음 강아지 비교 시안 — 풍선 · 스케치 · 그림자. 그림은 _dev/starter-sketch.py(있는 견종 그림에서 뽑음). 저장·전송 없음, 완성된 그림은 예시. -->
+<style>
+  :root { --ink:#2a2018; --soft:#66594b; --y:#f2b52f; --paper:#fffdf6; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:#f6eedb; color:var(--ink); font-family:Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; word-break:keep-all; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  button:focus-visible { outline:3px solid #2b5fc4; outline-offset:2px; }
+  .wrap { max-width:1140px; margin:0 auto; padding:24px 18px 48px; }
+  h1 { font-size:24px; margin:0 0 6px; } .lead { margin:0 0 22px; font-size:16px; line-height:1.6; color:var(--soft); }
+  .row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+  @media (max-width:860px) { .row { grid-template-columns:minmax(0,400px); justify-content:center; gap:36px; } }
+  h2 { font-size:20px; margin:0 0 10px; }
+  .room { position:relative; aspect-ratio:366/345; background:#d3c4ae url(sian-ref/starter-dog/room.webp) center/100% 100%; border-radius:12px; overflow:hidden; }
+  .spot { position:absolute; left:76%; top:44%; height:17%; transform:translateX(-50%); }
+  .spot::after { content:""; position:absolute; left:8%; right:8%; bottom:-3%; height:12%; border-radius:50%; background:rgba(70,40,20,.22); z-index:0; }
+  .d { position:relative; z-index:1; display:block; height:100%; width:auto; }
+  .card { margin-top:10px; padding:14px; border:1.5px solid var(--ink); border-radius:6px; background:var(--paper); display:grid; grid-template-columns:116px 1fr; gap:4px 14px; align-items:center; }
+  .big { position:relative; grid-row:span 2; height:132px; display:flex; align-items:flex-end; justify-content:center; }
+  .big img { height:132px; max-width:116px; object-fit:contain; object-position:50% 100%; }
+  .card b { align-self:end; font-size:18px; line-height:1.35; } .card span { align-self:start; font-size:15px; line-height:1.45; color:var(--soft); }
+  .go { grid-column:1/-1; min-height:52px; margin-top:10px; border:1.5px solid var(--ink); border-radius:10px; background:var(--y); font-size:16px; font-weight:800; }
+  .why { margin:14px 2px 0; font-size:15px; line-height:1.6; } .why p { margin:0 0 4px; }
+  .shape { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .shape button { min-height:44px; padding:0 13px; border:1.5px solid var(--ink); border-radius:10px; background:var(--paper); font-size:14px; font-weight:700; } .shape button[aria-pressed=true] { background:var(--ink); color:#fff; }
+  .new { position:absolute !important; z-index:2; bottom:0; left:50%; transform:translateX(-50%); height:100%; width:auto; max-width:none; }
+  .big .new { height:132px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .paint { animation:paint 1.5s ease-in-out .6s both; } @keyframes paint { from { clip-path:inset(100% -20% 0 -20%); } to { clip-path:inset(-5% -20% 0 -20%); } }
+    .quick { animation:qk .35s ease both; } @keyframes qk { to { opacity:0; } } .draft { animation:dr .4s ease .2s both; } @keyframes dr { from { opacity:0; } } .fadeout { animation:fo 1.5s ease both; } @keyframes fo { 55% { opacity:1; } 100% { opacity:0; } }
+    .burst { animation:bu .3s ease-out both; } @keyframes bu { 60% { transform:scale(1.25); opacity:1; } 100% { transform:scale(1.5); opacity:0; } }
+    .popin { animation:po .5s cubic-bezier(.2,1.6,.4,1) .28s both; } @keyframes po { from { transform:translateX(-50%) scale(.3); opacity:0; } }
+    .light { animation:li 1.2s ease both; } @keyframes li { from { filter:brightness(0); opacity:0; } 50% { filter:brightness(0); opacity:1; } to { filter:none; opacity:1; } }
+  }
+  .hide { visibility:hidden; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>처음 강아지, 어떤 모습으로 줄까?</h1>
+  <p class="lead">이름만 적고 방에 들어왔을 때예요. 노란 버튼을 누르면 사진으로 완성되는 순간을 볼 수 있어요. 완성된 그림은 예시예요.</p>
+  <div class="row" id="row"></div>
+</div>
+<script>
+(function () {
+  var D = 'sian-ref/starter-dog/', EX = 'icons/first-star/ex_char.webp';
+  var A = [
+    { k: 'balloon', t: '풍선 (지금)', src: 'icons/soft/dex/balloon.webp', b: '지금은 풍선 강아지예요', s: '사진을 올리면 진짜 콩이가 와요', go: '사진으로 진짜 콩이 데려오기', out: 'burst', inn: 'popin', why: ['귀엽지만 그 자체로 다 만든 캐릭터 같아요.', '왜 풍선인지 말로 알려 줘야 해요.'] },
+    { k: 'sketch', t: '스케치 (추천)', src: D + 'sketch-golden.webp', b: '콩이는 아직 스케치예요', s: '사진 한 장이면 색이 칠해져요', go: '사진으로 완성하기', out: 'quick', inn: 'paint', why: ['덜 그려진 게 바로 보여요.', '사진 버튼을 왜 누르는지 저절로 알아요.'], shape: 1 },
+    { k: 'shadow', t: '그림자', src: D + 'shadow.webp', b: '콩이는 어떤 모습일까요?', s: '사진을 올리면 모습이 나타나요', go: '사진으로 보여 주기', out: 'fadeout', inn: 'light', why: ['누구일지 궁금해져요.', '어둡고, 떠난 아이처럼 보일 수 있어요.'] }
+  ];
+  var row = document.getElementById('row');
+  A.forEach(function (o) {
+    var s = document.createElement('section');
+    s.innerHTML = '<h2>' + o.t + '</h2><div class="room"><div class="spot"><img class="d" alt="방에 있는 강아지" src="' + o.src + '"></div></div>' +
+      '<div class="card"><div class="big"><img class="d" alt="" src="' + o.src + '"></div><b>' + o.b + '</b><span>' + o.s + '</span><button type="button" class="go">' + o.go + '</button></div>' +
+      (o.shape ? '<div class="shape" role="group" aria-label="스케치 모양"><button type="button" data-n="golden" aria-pressed="true">처진 귀</button><button type="button" data-n="jindo" aria-pressed="false">선 귀</button><button type="button" data-n="maltipoo" aria-pressed="false">곱슬 털</button></div>' : '') +
+      '<div class="why">' + o.why.map(function (w) { return '<p>' + w + '</p>'; }).join('') + '</div>';
+    row.appendChild(s);
+    var go = s.querySelector('.go'), b = s.querySelector('b'), sp = s.querySelector('span'), on = false, hosts = [s.querySelector('.spot'), s.querySelector('.big')];
+    function reset() { on = false; hosts.forEach(function (h) { var d = h.querySelector('.d'); Array.prototype.forEach.call(h.querySelectorAll('.new'), function (n) { n.remove(); }); d.className = 'd'; }); b.textContent = o.b; sp.textContent = o.s; go.textContent = o.go; }
+    go.addEventListener('click', function () {
+      if (on) { reset(); return; }
+      on = true;
+      hosts.forEach(function (h) {
+        var d = h.querySelector('.d'), n = new Image(); n.src = EX; n.alt = '완성된 우리 개(예시)'; n.className = 'new ' + o.inn; d.classList.add(o.out);
+        if (o.k === 'sketch') { var q = new Image(); q.src = D + 'sketch-ex.webp'; q.alt = ''; q.className = 'new draft'; h.appendChild(q); }
+        h.appendChild(n);
+        setTimeout(function () { if (on) d.classList.add('hide'); }, o.out === 'burst' ? 300 : 1500);
+      });
+      b.textContent = '진짜 콩이가 왔어요!'; sp.textContent = '이제 같이 산책 가요'; go.textContent = '처음으로 되돌리기';
+    });
+    Array.prototype.forEach.call(s.querySelectorAll('.shape button'), function (x) { x.addEventListener('click', function () {
+      reset(); Array.prototype.forEach.call(s.querySelectorAll('.shape button'), function (y) { y.setAttribute('aria-pressed', String(y === x)); });
+      hosts.forEach(function (h) { h.querySelector('.d').src = D + 'sketch-' + x.dataset.n + '.webp'; });
+    }); });
+  });
+})();
+</script>
+</body>
+</html>

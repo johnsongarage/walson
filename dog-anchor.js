@@ -217,7 +217,7 @@
   }
   // key = '견종/컷'(예: pom/stand, pom/dex) — 표에 있으면 그 값, 없으면 그림을 잼
   function of(key, src, hint) {
-    var t = table()[key];
+    var t = table()[String(key).replace(/^sketch_/, '')];   // 스케치 강아지는 견종 그림과 자리가 같음(12/24)
     return t || (src ? measure(src, hint) : null);
   }
   // 입 자리(12/10 가르시아 "물어 오는 것들 — 걷는 동작이 생기면서 물체랑 입이 안 맞아, 입 위치 주변에 물체를 매칭") — 그림 안 비율 { x, y }
