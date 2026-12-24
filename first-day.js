@@ -14,7 +14,7 @@
   }
   if (!/^(auto|flow|day|dusk|night)$/.test(SKY)) SKY = '';
   var TOD = SKY === 'auto' ? todNow() : /^(dusk|night)$/.test(SKY) ? SKY : 'day', FLOW = SKY === 'flow' && !REDUCE, SKIES = FLOW ? ['dusk', 'night', 'day'] : [TOD];
-  var HOLD = REDUCE ? 0 : FLOW ? 4100 : 2000, DROP = 2800;   // 하늘에 머무는 시간 · 내려오는 시간(ms)
+  var HOLD = REDUCE ? 0 : FLOW ? 4100 : 1000, DROP = 2800;   // 하늘에 머무는 시간 · 내려오는 시간(ms)
   var css = [
     'html, body { background: #cfeaf6; }',
     '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
@@ -81,7 +81,7 @@
     '.dst.wide .sk.day .ext { background: linear-gradient(#6fb4e6, #a3d3f1 50%, #ceeaf5); } .dst.wide .sk.dusk .ext { background: linear-gradient(#3d4680, #525c95 50%, #79779d); } .dst.wide .sk.night .ext { background: linear-gradient(#0a0e28, #11153a 50%, #1d2248); }',
     // 하늘에 WALSON 크게 → 내려오면 하늘과 함께 위로 지나가고 문구가 크게(12/24 가르시아 "왈슨을 제일 크게 키울까? 문구들이 임팩트가 약한데")
     '.dst .wm { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--vh) * .4 - var(--up)); transform: translateY(-50%); text-align: center; font-weight: 900; font-size: clamp(60px, 18.5vw, 190px); line-height: 1; letter-spacing: -.02em; color: #2c2018; } .stage.dark .dst .wm { color: #fff; text-shadow: 0 4px 30px rgba(20,16,44,.35); }',
-    '.dst .wm span { display: inline-block; opacity: 0; animation: wmIn .8s cubic-bezier(.2,.8,.2,1) var(--d) forwards; } @keyframes wmIn { from { opacity: 0; transform: translateY(.28em); } to { opacity: 1; transform: none; } }',
+    '.dst .wm span { display: inline-block; opacity: 0; animation: wmIn .45s cubic-bezier(.2,.8,.2,1) var(--d) forwards; } @keyframes wmIn { from { opacity: 0; transform: translateY(.28em); } to { opacity: 1; transform: none; } }',
     '.stage.day .say.hero { max-width: 900px; left: 16px; right: 16px; top: calc(56px + env(safe-area-inset-top)); } .stage.day .say.hero .main { font-size: clamp(38px, min(11.6vw, 9.6vh), 82px); line-height: 1.16; letter-spacing: -.035em; } .stage.day .say.hero .tail { margin-top: 14px; font-size: clamp(16px, min(4.5vw, 2.9vh), 24px); font-weight: 600; } .stage.day .say.hero .kick { display: none; }',
     '@media (min-aspect-ratio: 9/10) and (min-height: 600px) { .stage.day .say:not(.hero) .main { font-size: 38px; } .stage.day .say:not(.hero) .tail { font-size: 18px; } }',
     '@media (min-aspect-ratio: 9/10) { .stage.day .skip:not(.x) { margin: 8px; padding: 10px 14px; border-radius: 999px; background: rgba(255,252,245,.86); color: #3d3027; opacity: 1; text-shadow: none; } } @media (max-height: 460px) { .stage.day .hint { display: none; } }',
@@ -192,7 +192,7 @@
     play: function () {
       if (SKY) {
         if (dropped) return;
-        if (wm && !/[?&]scene=/.test(location.search)) { 'WALSON'.split('').forEach(function (c, i) { var e = document.createElement('span'); e.textContent = c; e.style.setProperty('--d', (0.1 + i * 0.07).toFixed(2) + 's'); wm.appendChild(e); }); cam.appendChild(wm); }
+        if (wm && !/[?&]scene=/.test(location.search)) { 'WALSON'.split('').forEach(function (c, i) { var e = document.createElement('span'); e.textContent = c; e.style.setProperty('--d', (0.02 + i * 0.03).toFixed(2) + 's'); wm.appendChild(e); }); cam.appendChild(wm); }
         if (FLOW) [1, 2].forEach(function (i) { tm.push(setTimeout(function () { sks[i].classList.add('fade'); look(SKIES[i]); }, [0, 900, 2350][i])); });
         tm.push(setTimeout(drop, HOLD)); return;
       }
