@@ -129,7 +129,9 @@
     if (!locSwitch()) return false;
     var v = rd(LOC_KEY); return !!(v && v.on && locKey());
   }
-  function locPending() { try { var v = localStorage.getItem(LOC_PENDING); return /^l1\./.test(v || '') ? v : null; } catch (e) { return null; } }
+  function locPending() {
+    if (!locSwitch()) { wr(LOC_PENDING, null); return null; }   // 12/24 스위치를 끄면 못 푼 덩어리도 다시 보내지 않는다(다음 저장에서 서버에서도 빠짐)
+    try { var v = localStorage.getItem(LOC_PENDING); return /^l1\./.test(v || '') ? v : null; } catch (e) { return null; } }
   // 비밀번호 + 소금 → 열쇠 바이트(32)
   function locDerive(pw, salt) {
     return crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits']).then(function (base) {
@@ -204,8 +206,9 @@
           var plain = JSON.parse(new TextDecoder().decode(buf)) || {};
           return window.WalsonBackup.importAll({ app: 'walson', kind: 'backup', v: 2, data: {
             petwalk_walks: JSON.stringify(plain.walks || []), petwalk_pins: JSON.stringify(plain.pins || []), petwalk_visits: JSON.stringify(plain.visits || []) }, photos: {} }, true);
-        }).then(function () { return false; }, function () { wr(LOC_PENDING, packed); return true; });
+        }).then(function () { return false; }, function () { if (!locSwitch()) return false; wr(LOC_PENDING, packed); return true; });
     }
+    if (!locSwitch()) return Promise.resolve(false);   // 꺼져 있으면 비밀번호를 묻지 않는다
     wr(LOC_PENDING, packed);
     return Promise.resolve(true);
   }

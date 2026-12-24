@@ -40,12 +40,12 @@
   @media (prefers-reduced-motion: reduce) { .stage.up .sheet { transition: none; } }
 </style>
 <script src="store.js?v=5"></script>
-<script src="site-config.js?v=23"></script>
+<script src="site-config.js?v=24"></script>
 <script src="inapp.js?v=8"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="backup.js?v=32"></script>
-<script src="cloud-backup.js?v=30"></script>
+<script src="cloud-backup.js?v=31"></script>
 </head>
 <body>
 <div class="stage" id="stage">
@@ -136,13 +136,13 @@
       if (r.back && !fromFirst) { back('이 휴대폰에 따로 둔 산책 ' + x.walks + '개예요.'); return; }
       leave('message.html?joined=1' + (fromFirst || !((W && W.profile()) || {}).name ? '&from=first' : ''));   // 가입 직후 화면 — 우리 개가 아직 없으면 첫 만남으로 이어서
     });
-    var mine = (W && W.walks()) || [], merge = mine.length > 0 || r.back > 0 || !!r.bring, needPw = false;
-    // 잠긴 지도 기록은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 묻는다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
+    var mine = (W && W.walks()) || [], merge = mine.length > 0 || r.back > 0 || !!r.bring;
+    // 잠긴 지도 기록은 이 휴대폰 열쇠로 풀리면 합친다. 비밀번호 묻는 칸은 12/24에 뺌(가르시아 "끄고 창 없애줘") — 맡기기를 다시 켜면 profile.html [지도 기록도 맡기기]에서 푼다
     return window.WalsonBackup.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { A.mark(r.remote); return r.remote.loc && C.locReceive ? C.locReceive(r.remote.loc) : false; })
-      .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
+      .then(function () { return A.save(); }).then(function (x) {
         clearFrom();
         var t = (merge ? '이 휴대폰 기록과 합쳐서 ' : '') + '산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림 ' + x.pics + '장' : '') + (r.remote.photos || x.pics ? '이에요.' : '예요.') + (x.picFail ? ' 우리 개 그림은 다음에 열 때 이어서 받아요.' : '');
-        if (needPw) unlock(t); else back(t);
+        back(t);
       });
   }
   function choose(o) {   // 전에 쓰던 카카오와 다름 — 고르기 전엔 아무것도 올리지 않는다(account.js choose)
@@ -161,19 +161,6 @@
     bs = [add('button', 'pick', '새로 시작하기', pick('new'), who + ' 기록은 이 휴대폰에 따로 둬요'),
       add('button', 'pick', who + ' 기록 가져가기', pick('bring'), '이 카카오에 이어서 저장해요'),
       add('button', 'link', '로그인 안 하기', pick('cancel'))];
-  }
-  function unlock(t) {
-    view({ title: '지도 기록은 잠겨 있어요', lead: '맡길 때 정한 비밀번호를 넣으면 걸은 길과 핀이 돌아와요.' });
-    var f = add('form', '', ''), i = document.createElement('input'), b = document.createElement('button');
-    i.type = 'password'; i.autocomplete = 'current-password'; i.placeholder = '지도 기록 비밀번호'; i.setAttribute('aria-label', '지도 기록 비밀번호'); b.className = 'btn'; b.textContent = '풀어서 되찾기';
-    f.appendChild(i); f.appendChild(b); add('button', 'link', '나중에 하기', function () { back(t); });
-    f.addEventListener('submit', function (e) {
-      e.preventDefault(); if (!i.value) return;
-      b.disabled = true; $('say').textContent = '푸는 중…';
-      window.WalsonCloud.locUnlock(i.value).then(function (r) {
-        return A.save().catch(function () { /* 다음에 열 때 다시 올림 */ }).then(function () { back(t + ' 걸은 길 ' + r.walks + '번 · 핀 ' + r.pins + '개도 돌아왔어요.'); });
-      }, function (x) { $('say').textContent = x.message; b.disabled = false; });
-    });
   }
   // 하늘 → 산책로 → 로그인 칸. quick(첫 화면에서 옴·까닭을 알려 줄 때·이미 로그인)은 다 내려온 모습으로 바로
   function scene() {
