@@ -68,6 +68,7 @@
     '.stage.day .say, .stage.day .skip { transition: color .9s ease; }',
     // 어두운 하늘 — 글자만 밝게(크림 칸 안 글자는 그대로 짙게)
     '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; text-shadow: 0 1px 6px rgba(20,16,44,.6); } .stage.day.dark .skip { opacity: .92; }',
+    '.stage.day.dark.t-dusk .say .tail { color: #fff; text-shadow: 0 0 3px rgba(74,32,40,.75), 0 1px 8px rgba(74,32,40,.75), 0 0 18px rgba(74,32,40,.55); } .stage.day.dark.t-dusk .say .main { text-shadow: 0 1px 4px rgba(74,32,40,.4), 0 2px 14px rgba(74,32,40,.5); }',   // 노을 해 언저리(노란 하늘)에서 흰 글자가 묻히지 않게
     '.stage.day.dark .name-in { background-image: linear-gradient(#fff, #fff); } .stage.day.dark .name-in::placeholder { color: rgba(255,255,255,.7); } .stage.day.dark .name-in:focus { background-image: linear-gradient(#ffdf8a, #ffdf8a); }',
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
