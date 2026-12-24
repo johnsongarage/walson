@@ -4749,6 +4749,16 @@
     OY = VH >= RY1 - vy0 ? Math.round(vy0 + (RY1 - vy0 - VH) / 2) : Math.round(Math.max(vy0, Math.min(RY1 - VH, zc.y - VH / 2)));   // 줄여 봐서 방 높이보다 넓으면 가운데(12/06)
     zc.x = OX + VW / 2; zc.y = OY + VH / 2;
   }
+  // 12/24 가르시아 "아지트에서 화면이 깜빡깜빡 — 크리스마스 방에서 주로": 방 칸 크기가 바뀌면(주소창 접힘 등) 캔버스가 비워지는데, 방금 그린 틀이면
+  //   초당 30번 제한(step)이 다시 그리기를 한 번 건너뛰어 빈 화면이 비쳤다. 어느 방이나 같았고, 어두운 크리스마스 방에서 더 눈에 띔(추정) → 지난 그림을 새 크기로 옮겨 두고, 그때는 건너뛰지 않음
+  var cvStale = false, cvOld = null;
+  function cvKeep() {
+    if (canvas !== LIVE_CANVAS || !staticLayer || !canvas.width || !canvas.height) return null;   // 아직 그린 적 없음 · 사진 찍는 판
+    if (!cvOld) cvOld = document.createElement('canvas');
+    cvOld.width = canvas.width; cvOld.height = canvas.height;
+    cvOld.getContext('2d').drawImage(canvas, 0, 0);
+    return cvOld;
+  }
   function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
   // 12/20 밤 점검: 첫 만남 카드(이름·견종 → 산책 가자)는 키운 방(tall) 아래 한 줄 자리(70px)에 들어가 잘렸다 — 입력칸이 방 밑에,
   //   [우리 개 만나기]가 탭 막대 밑에 깔려 이름을 못 넣었음. 카드가 보이는 동안은 카드 높이만큼(화면의 60%까지) 아래를 비워 두고 방을 줄인다
@@ -4854,8 +4864,10 @@
       zcClamp();
     }
     var cw0 = Math.round(VW * Z), ch0 = Math.round(VH * Z);
+    var old = (canvas.width !== cw0 || canvas.height !== ch0) ? cvKeep() : null;
     if (canvas.width !== cw0) canvas.width = cw0;   // 같은 값을 다시 넣어도 캔버스를 비우고 새로 잡는다 — 바뀔 때만(12/20)
     if (canvas.height !== ch0) canvas.height = ch0;
+    if (old) { cvStale = true; ctx.drawImage(old, 0, 0, cw0, ch0); }
     canvas.style.width = (canvas.width * K / Z) + 'px'; canvas.style.height = (canvas.height * K / Z) + 'px';
     canvas.classList.toggle('crisp', !kCss);
     if ($('zout')) zoomSync();   // − 단추 — 1배에서도 한 단계 더 줄여 볼 수 있게(12/06)   // 1:1이면 브라우저가 혹시 늘려도 번지지 않게
@@ -11885,9 +11897,9 @@
   try { new MutationObserver(function () { giftUp = giftOpen(); }).observe(document.body, { childList: true }); } catch (e) { /* 무시 */ }
   function step(ts) {
     raf = 0;
-    if (giftUp && stepLast && ts - stepLast < 100 && ts >= stepLast) { raf = requestAnimationFrame(step); return; }
-    if (stepLast && ts - stepLast < 30 && ts >= stepLast && !fastNow()) { raf = requestAnimationFrame(step); return; }
-    stepLast = ts;
+    if (!cvStale && giftUp && stepLast && ts - stepLast < 100 && ts >= stepLast) { raf = requestAnimationFrame(step); return; }
+    if (!cvStale && stepLast && ts - stepLast < 30 && ts >= stepLast && !fastNow()) { raf = requestAnimationFrame(step); return; }
+    stepLast = ts; cvStale = false;
     var now = ts / 1000, dt = last ? Math.min(0.05, now - last) : 0; last = now;
     if (SHOP && CS) CS.shopTick(dt);   // 멍카페 — 시계·손님 오가기(12/08). 숨긴 동안은 dt 0이라 시간이 안 감
     fetchStep(nowSec());   // 공 던지기(던진 공·가지러 가기·물고 오기)
