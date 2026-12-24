@@ -45,7 +45,12 @@
     window.WALSON_TRACK_SKIP = true;
     openExternal(here);
     // 카톡 창은 그대로 남으니, 무슨 일이 있었는지 알려 준다
+    // 12/24 화면 오류(아이폰 카톡 · profile) — <head>에서 넘기면 아이폰은 남은 화면 읽기를 멈춰 body 없이 끝나기도 한다(안내도 없이 빈 화면).
+    //   그럴 땐 body를 만들어 안내를 붙이고, [카톡에서 그냥 보기]는 화면을 새로 읽는다(한 번 넘긴 창이라 다시 넘기지 않음)
+    var tried2 = function () { try { return sessionStorage.getItem('walson_inapp_tried') === '1'; } catch (e) { return false; } };   // 적어 두지 못했으면 새로 읽어도 또 넘어가서 그대로 둠
     var show = function () {
+      var cut = !document.body;
+      if (cut) document.documentElement.appendChild(document.createElement('body'));
       var d = document.createElement('div');
       d.id = 'inapp-escape';
       d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(247,237,226,.97);display:flex;align-items:center;justify-content:center;padding:24px;' +
@@ -59,6 +64,7 @@
       document.body.appendChild(d);
       document.getElementById('inapp-retry').addEventListener('click', function () { openExternal(here); });
       document.getElementById('inapp-stay').addEventListener('click', function () {
+        if (cut && tried2()) { location.reload(); return; }
         d.parentNode.removeChild(d);
         window.WALSON_TRACK_SKIP = false;
         if (window.WalsonTrack) WalsonTrack.send('page_view');   // 카톡에 남기로 했으니 여기서부터 센다
