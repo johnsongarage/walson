@@ -8,7 +8,8 @@
 <title>로그인 — 왈슨</title>
 <!-- 로그인만 하는 화면(2026-12-24 가르시아 "로그인 버튼이 달린 화면이 없어 만들어줘"). 이미 가입한 사람만 들어온다 —
      12/24 가르시아 "처음에 하늘에서 산책로로 내려온 화면 위에 뜨는걸로" — 첫 화면과 같은 장면(first-day.js), 길에 닿을 때 로그인 칸이 올라온다. 누르면 바로.
-     새 가입은 초대 링크(profile.html 동의 칸)에서만. 카카오에서는 profile.html로 돌아와 마무리하고(account.js finish), ?to=에 적힌 운영자 화면이면 그리로 간다. -->
+     새 가입은 초대 링크(profile.html 동의 칸)에서만. 카카오에서는 profile.html(등록된 주소)로 왔다가 바로 여기로 넘어와 마무리한다(가입도 같이 — 아래 finish).
+     직접 고를 것(다른 카카오·지도 기록 비밀번호)도 이 칸에서 묻고, ?to=에 적힌 운영자 화면이면 그리로 간다. -->
 <script src="care.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
@@ -30,6 +31,10 @@
   .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 12px; background: #f2b52f; color: #2c2018; font: 700 16px Pretendard, sans-serif; text-decoration: none; cursor: pointer; }
   .btn.kakao { background: #FEE500; color: rgba(0,0,0,.85); }
   .btn:disabled { opacity: .5; }
+  .pick { display: block; width: 100%; min-height: 56px; margin-top: 10px; padding: 11px 14px; border: 1px solid #d9cbb0; border-radius: 12px; background: #fff; color: #2c2018; font: 600 16px/1.4 Pretendard, sans-serif; text-align: left; cursor: pointer; }
+  .pick span { display: block; color: #6b5a46; font-size: 14px; font-weight: 400; } .pick:disabled { opacity: .5; }
+  .link { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #6b5a46; font: 400 15px Pretendard, sans-serif; text-decoration: underline; cursor: pointer; }
+  .sheet input { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 0 14px; border: 1px solid #d9cbb0; border-radius: 12px; background: #fff; color: #2c2018; font: 400 16px Pretendard, sans-serif; }
   .soft a { color: inherit; }
   :focus-visible { outline: 2px solid #33427a; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .stage.up .sheet { transition: none; } }
@@ -37,6 +42,10 @@
 <script src="store.js?v=5"></script>
 <script src="site-config.js?v=23"></script>
 <script src="inapp.js?v=7"></script>
+<script src="walk-photos.js?v=2"></script>
+<script src="reward-rules.js?v=32"></script>
+<script src="backup.js?v=32"></script>
+<script src="cloud-backup.js?v=30"></script>
 </head>
 <body>
 <div class="stage" id="stage">
@@ -45,6 +54,7 @@
     <h1 id="title">다시 만나 반가워요</h1>
     <p id="lead">가입한 카카오로 들어오면 맡겨 둔 기록이 돌아와요.</p>
     <button type="button" class="btn kakao" id="go"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 로그인</button>
+    <div id="ask"></div>
     <a class="btn" id="next" href="index.html" hidden>산책하러 가기</a>
     <p id="say" role="status"></p>
     <p class="soft" id="first">처음이면 받은 초대 링크로 가입해 주세요.</p>
@@ -56,9 +66,11 @@
 <script>
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount;
+  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount, quick = false;
+  var OK = /^(invite-admin|message-admin|care-admin|message)$/;
+  if (A.returning()) { quick = true; finish(); return; }
   if ((window.WALSON_CONFIG || {}).account === true) { location.replace('profile.html#account-start'); return; }   // 모두에게 열면 가입·로그인이 한 곳
-  var q = new URLSearchParams(location.search), quick = false, to = (/^(invite-admin|message-admin|care-admin|message)$/.exec(q.get('to') || '') || [])[1];
+  var q = new URLSearchParams(location.search), to = (OK.exec(q.get('to') || '') || [])[1];
   try {
     var why = sessionStorage.getItem('walson_login_why'); sessionStorage.removeItem('walson_login_why');
     if (why) { $('say').textContent = why; $('first').hidden = true; quick = true; }
@@ -78,14 +90,98 @@
     $('go').disabled = true; $('say').textContent = '카카오로 가는 중…';
     A.start(true).catch(function (e) { $('say').textContent = e.message; $('go').disabled = false; });
   });
+  // ── 카카오에서 돌아옴: 산책로 위에서 마무리(12/24 — 예전엔 profile.html) ──
+  function view(o) {   // 칸을 갈아 끼움 — 제목 · 한 줄 · 단추 자리
+    $('go').hidden = $('next').hidden = $('first').hidden = $('move').hidden = true; $('ask').textContent = '';
+    $('title').textContent = o.title; $('lead').textContent = o.lead || ''; $('say').textContent = o.say || '';
+  }
+  function add(tag, cls, text, on, sub) {
+    var b = document.createElement(tag); b.className = cls; b.textContent = text; if (tag === 'button') b.type = 'button';
+    if (sub) { var x = document.createElement('span'); x.textContent = sub; b.appendChild(x); }
+    if (on) b.addEventListener('click', on);
+    $('ask').appendChild(b); return b;
+  }
+  function wait(t) { view({ title: '들어오는 중…', lead: t || '' }); }
+  function leave(u) {   // 운영자 화면에서 로그인하러 왔으면 그 화면으로
+    var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; sessionStorage.removeItem('walson_login_to'); } catch (e) { /* 그대로 */ }
+    location.replace(OK.test(t) ? t + '.html' : u);
+  }
+  function back(lead) {   // 기록이 돌아왔어요 — 몇 개인지 보고 넘어감(운영자 화면으로 가는 길이면 바로)
+    var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; } catch (e) { /* 그대로 */ }
+    if (t) { leave('index.html'); return; }
+    view({ title: '기록이 돌아왔어요', lead: lead }); add('button', 'btn', '산책하러 가기', function () { leave('index.html'); });
+  }
+  function finish() {
+    wait(); scene();
+    A.finish().then(settle).catch(function (e) { trouble(e, e.login); });
+  }
+  function trouble(e, login) {
+    if (A.signedIn()) {   // 들어오긴 했는데 기록을 맡기거나 받다 막힘 — 이 휴대폰 기록은 그대로
+      view({ title: '로그인은 됐어요', lead: '기록을 맡기다 멈췄어요. 이 휴대폰 기록은 그대로예요.', say: e.message });
+      add('button', 'btn', '다시 해 보기', function () { wait(); A.fetchMine().then(function (m) { return settle({ remote: m }); }).catch(trouble); });
+      add('button', 'link', '나중에 하기', function () { leave('index.html'); }); return;
+    }
+    if (login) { try { sessionStorage.setItem('walson_login_why', e.message); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }
+    try { sessionStorage.setItem('walson_ac_why', e.message); } catch (x) { /* 그대로 */ }   // 가입하던 길이면 동의 칸으로
+    location.replace('profile.html#account-start');
+  }
+  // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
+  function settle(r) {
+    if (r.other) { choose(r.other); return; }
+    var W = window.WalsonStore, C = window.WalsonCloud, fromFirst = false;
+    try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; } catch (e) { /* 그대로 */ }
+    function clearFrom() { try { sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ } }
+    if (!r.remote) return A.save().then(function (x) {
+      clearFrom();
+      if (r.back && !fromFirst) { back('이 휴대폰에 따로 둔 산책 ' + x.walks + '개예요.'); return; }
+      leave('message.html?joined=1' + (fromFirst || !((W && W.profile()) || {}).name ? '&from=first' : ''));   // 가입 직후 화면 — 우리 개가 아직 없으면 첫 만남으로 이어서
+    });
+    var mine = (W && W.walks()) || [], merge = mine.length > 0 || r.back > 0 || !!r.bring, needPw = false;
+    // 잠긴 지도 기록은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 묻는다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
+    return window.WalsonBackup.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { A.mark(r.remote); return r.remote.loc && C.locReceive ? C.locReceive(r.remote.loc) : false; })
+      .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
+        clearFrom();
+        var t = (merge ? '이 휴대폰 기록과 합쳐서 ' : '') + '산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림 ' + x.pics + '장' : '') + (r.remote.photos || x.pics ? '이에요.' : '예요.') + (x.picFail ? ' 우리 개 그림은 다음에 열 때 이어서 받아요.' : '');
+        if (needPw) unlock(t); else back(t);
+      });
+  }
+  function choose(o) {   // 전에 쓰던 카카오와 다름 — 고르기 전엔 아무것도 올리지 않는다(account.js choose)
+    var who = o.name || '이름 없는 강아지', bs;
+    view({ title: '전에 쓰던 카카오와 달라요', lead: '이 휴대폰에 ' + who + ' 기록이 있어요(산책 ' + o.walks + '개).' });
+    function pick(m) {
+      return function () {
+        bs.forEach(function (b) { b.disabled = true; }); $('say').textContent = m === 'cancel' ? '' : '기록을 정리하는 중…';
+        A.choose(m).then(function (r) {
+          if (r.cancel) { try { sessionStorage.setItem('walson_login_why', '로그인하지 않았어요. 기록은 그대로예요.'); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }
+          r.bring = m === 'bring';   // 산책이 없어도 우리 개·방은 있을 수 있어, 가져가기면 늘 합침(통째로 바꾸면 사라짐)
+          return settle(r);
+        }).catch(function (e) { var s = A.state(); if (s && s.hold) { $('say').textContent = e.message; bs.forEach(function (b) { b.disabled = false; }); } else trouble(e, true); });
+      };
+    }
+    bs = [add('button', 'pick', '새로 시작하기', pick('new'), who + ' 기록은 이 휴대폰에 따로 둬요'),
+      add('button', 'pick', who + ' 기록 가져가기', pick('bring'), '이 카카오에 이어서 저장해요'),
+      add('button', 'link', '로그인 안 하기', pick('cancel'))];
+  }
+  function unlock(t) {
+    view({ title: '지도 기록은 잠겨 있어요', lead: '맡길 때 정한 비밀번호를 넣으면 걸은 길과 핀이 돌아와요.' });
+    var f = add('form', '', ''), i = document.createElement('input'), b = document.createElement('button');
+    i.type = 'password'; i.autocomplete = 'current-password'; i.placeholder = '지도 기록 비밀번호'; i.setAttribute('aria-label', '지도 기록 비밀번호'); b.className = 'btn'; b.textContent = '풀어서 되찾기';
+    f.appendChild(i); f.appendChild(b); add('button', 'link', '나중에 하기', function () { back(t); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); if (!i.value) return;
+      b.disabled = true; $('say').textContent = '푸는 중…';
+      window.WalsonCloud.locUnlock(i.value).then(function (r) {
+        return A.save().catch(function () { /* 다음에 열 때 다시 올림 */ }).then(function () { back(t + ' 걸은 길 ' + r.walks + '번 · 핀 ' + r.pins + '개도 돌아왔어요.'); });
+      }, function (x) { $('say').textContent = x.message; b.disabled = false; });
+    });
+  }
   // 하늘 → 산책로 → 로그인 칸. quick(첫 화면에서 옴·까닭을 알려 줄 때·이미 로그인)은 다 내려온 모습으로 바로
   function scene() {
     var S = $('stage'), F = window.FirstDay, done = false, t = 0;
     function up() { if (done) return; done = true; clearTimeout(t); S.classList.add('up'); }
     if (!F) { up(); return; }
     if (quick) S.classList.add('now');
-    var wait = new Promise(function (r) { setTimeout(r, 3000); });
-    Promise.race([F.ready, wait]).then(function () {
+    Promise.race([F.ready, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () {
       if (done) { F.drop(); return; }
       if (quick) { F.drop(); up(); return; }
       F.play(); t = setTimeout(up, Math.max(300, F.landAt - 500));

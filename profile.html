@@ -7,6 +7,8 @@
 // 그냥 profile.html(옛 링크)로 오면 워킹패스의 우리 개 정보로 넘긴다(?dog=는 들고 감).
 (function () {
   var q = location.search, h = location.hash;
+  // 카카오에서 돌아오는 주소는 여기(카카오에 등록된 곳)지만 마무리는 산책로 화면에서(12/24 가르시아 "산책로에서 마무리")
+  if (/[?&#](code|error|error_description)=/.test(q + h)) { try { if (localStorage.getItem('walson_account_pkce')) { location.replace('login.html' + q + h); return; } } catch (e) { /* 그대로 */ } }
   if (h || /[?&](code|invite|error|error_description)=/.test(q)) return;
   var m = q.match(/[?&]dog=([^&]+)/);
   location.replace('my-card.html' + (m ? '?dog=' + m[1] : '') + '#dog-edit');
@@ -250,14 +252,6 @@
         <label class="ac-check" data-phnote hidden><input type="checkbox" id="ac-photo"> (선택) 사진과 우리 개 그림도 맡겨요</label>
         <button type="button" class="ac-kakao" id="ac-go" disabled style="margin-top:8px;background:#FEE500;color:rgba(0,0,0,.85);">동의하고 카카오로 시작</button>
       </div>
-    </div>
-    <!-- 전과 다른 카카오로 들어왔을 때 한 번(12/24 — account.js choose). 고르기 전엔 아무것도 올리지 않는다 -->
-    <div id="ac-other" hidden>
-      <p class="ac-q">전에 쓰던 카카오와 달라요</p>
-      <p class="ac-lead" id="ac-oinfo"></p>
-      <button type="button" class="theme-opt ac-pick" id="ac-new"><span class="name">새로 시작하기</span><span class="desc" id="ac-newd"></span></button>
-      <button type="button" class="theme-opt ac-pick" id="ac-bring"><span class="name" id="ac-bringn"></span><span class="desc">이 카카오에 이어서 저장해요</span></button>
-      <button type="button" class="lb-link" id="ac-cancel">로그인 안 하기</button>
     </div>
     <div id="ac-on" hidden>
       <p class="ac-lead" id="ac-who" style="font-weight:700;color:var(--ink);"></p>
@@ -685,7 +679,7 @@ window.openKeep = function (id) {
 </script>
 
 <script>
-// 카카오로 기록 지키기(가입, 12/01) — account.js. 카카오에서 돌아오면 여기서 마무리한다(돌아오는 곳이 늘 이 화면)
+// 카카오로 기록 지키기(가입, 12/01) — account.js. 카카오에서 돌아오면 login.html이 마무리한다(맨 위 스크립트가 넘김)
 (function () {
   var A = window.WalsonAccount, B = window.WalsonBackup;
   if (!A || !A.available()) { var L = document.getElementById('ac-login'); if (L) L.hidden = !((window.WALSON_CONFIG || {}).account === 'admin'); return; }
@@ -693,11 +687,11 @@ window.openKeep = function (id) {
   $('account').hidden = false;
   var phOk = !!(A.photoAllowed && A.photoAllowed());
   Array.prototype.forEach.call(document.querySelectorAll('#account [data-phnote]'), function (el) { el.hidden = !phOk; });
-  if (location.hash === '#account' || location.hash === '#account-start' || A.returning()) openKeep('account');
+  if (location.hash === '#account' || location.hash === '#account-start') openKeep('account');
   function when(iso) { if (!iso) return '아직 저장 전'; var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function busy(t) { $('ac-msg').textContent = t || ''; }
   function paint() {
-    var s = A.state(), on = A.signedIn(); $('ac-other').hidden = true;
+    var s = A.state(), on = A.signedIn();
     $('ac-off').hidden = on; $('ac-on').hidden = !on;
     lockNote();
     if (on) $('ac-who').textContent = (s.name || '카카오로 로그인됨') + ' · 마지막 저장 ' + when(s.savedAt);   // 회원 번호는 [알림]에 있음(message.html)
@@ -761,60 +755,12 @@ window.openKeep = function (id) {
     busy('지우는 중…');
     A.remove().then(function () { busy('탈퇴했어요. 서버에 맡긴 기록을 지웠어요.'); paint(); }).catch(function (e) { busy(e.message); paint(); });
   });
-  if (A.returning()) {
-    // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
-    busy('카카오 로그인 마무리하는 중…');
-    // 운영자 화면에서 로그인하러 왔으면(login.html ?to=) 마치고 그 화면으로
-    var go = function (u) { var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; sessionStorage.removeItem('walson_login_to'); } catch (e) { /* 그대로 */ } location.replace(/^(invite-admin|message-admin|care-admin|message)$/.test(t) ? t + '.html' : u); };
-    var settle = function (r) {
-      if (r.other) { ask(r.other); return; }
-      var fromFirst = false;
-      try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
-      // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
-      if (!r.remote && fromFirst) return A.save().then(function () { go('message.html?joined=1&from=first'); });
-      if (!r.remote && r.back) return A.save().then(function (x) { alert('이 휴대폰에 따로 둔 기록이 돌아왔어요(산책 ' + x.walks + '개).'); go('index.html'); });
-      if (!r.remote) return A.save().then(function () {   // 12/24 초대 링크로 바로 가입해 우리 개가 아직 없으면 첫 만남으로 이어서
-        var p = (window.WalsonStore && WalsonStore.profile()) || {};
-        go('message.html?joined=1' + (p.name ? '' : '&from=first'));
-      });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
-      var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0 || r.back > 0, needPw = false;
-      // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
-      return B.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { if (A.mark) A.mark(r.remote); return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
-        .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
-        var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림·사진 ' + x.pics + '장' : '') + ').' + (x.picFail ? '\n우리 개 그림은 다 받지 못했어요 — 다음에 앱을 열 때 이어서 받아요.' : '');
-        if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
-        alert(t + '');
-        go('index.html');
-      });
-    };
-    var ask = function (o) {
-      var who = o.name || '이름 없는 강아지'; busy('');
-      $('ac-off').hidden = true; $('ac-on').hidden = true; $('ac-other').hidden = false;
-      $('ac-oinfo').textContent = '이 휴대폰에 ' + who + ' 기록이 있어요(산책 ' + o.walks + '개).';
-      $('ac-newd').textContent = who + ' 기록은 이 휴대폰에 따로 둬요';
-      $('ac-bringn').textContent = who + ' 기록 가져가기';
-      $('ac-other').scrollIntoView({ block: 'center' });
-      var bs = [$('ac-new'), $('ac-bring'), $('ac-cancel')];
-      ['new', 'bring', 'cancel'].forEach(function (m, i) {
-        bs[i].onclick = function () {
-          bs.forEach(function (b) { b.disabled = true; }); busy(m === 'cancel' ? '' : '기록을 정리하는 중…');
-          A.choose(m).then(function (r) {
-            if (r.cancel) { busy('로그인하지 않았어요. 기록은 그대로예요.'); paint(); return; }
-            return settle(r);
-          }).catch(function (e) { busy(e.message); var s = A.state(); if (s && s.hold) bs.forEach(function (b) { b.disabled = false; }); else paint(); });
-        };
-      });
-    };
-    A.finish().then(settle).catch(function (e) {
-      if (e.login) { try { sessionStorage.setItem('walson_login_why', e.message); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }   // 로그인 화면에서 왔으면 그리로
-      busy(e.message); paint();
-    });
-  } else if (location.hash === '#account-start' && !A.signedIn()) {
+  if (location.hash === '#account-start' && !A.signedIn()) {
     // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
     openConsent();
   }
   // 초대 링크로 온 사람(12/24) — 왜 이 화면인지 먼저. 자리가 없거나 닫혔어도 이미 가입한 사람은 다시 들어올 수 있어 버튼은 둔다
-  if (A.invited() && !A.signedIn() && !A.returning()) {
+  if (A.invited() && !A.signedIn()) {
     $('ac-title').textContent = '왈슨에 초대받으셨어요';
     $('ac-title').className = 'ac-q'; document.querySelector('.topbar h1').textContent = '초대';
     A.inviteState().then(function (s) {
@@ -824,6 +770,8 @@ window.openKeep = function (id) {
     });
   }
   paint();
+  // 가입을 마치지 못하고 돌아온 까닭(login.html이 남김)
+  try { var why = sessionStorage.getItem('walson_ac_why'); sessionStorage.removeItem('walson_ac_why'); if (why) busy(why); } catch (e) { /* 그대로 */ }
 })();
 </script>
 </body>
