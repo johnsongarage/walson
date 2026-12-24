@@ -23,7 +23,7 @@
       var p = el('p', '', on ? (A.state() || {}).name || '카카오 계정' : '로그인 안 했어요'); p.setAttribute('role', 'status');
       p.appendChild(el('small', '', on ? '카카오로 로그인돼 있어요' : said || '가입했다면 기록이 이어져요')); r.appendChild(p);
       var b = el(on ? 'button' : 'a', 'acrow-b', on ? '로그아웃' : '로그인');
-      if (!on) { b.href = 'login.html'; b.style.cssText = 'background:#FEE500;color:rgba(0,0,0,.85);border-color:#FEE500'; }   // 카카오 노랑은 style로 — 블랙 변환이 손대지 않게
+      if (!on) { b.href = 'login.html?go=1'; b.style.cssText = 'background:#FEE500;color:rgba(0,0,0,.85);border-color:#FEE500'; }   // 카카오 노랑은 style로 — 블랙 변환이 손대지 않게
       else {
         b.type = 'button';
         b.addEventListener('click', function () {
