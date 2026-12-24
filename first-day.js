@@ -78,6 +78,11 @@
     '.dst.wide .sk .lp, .dst.wide .lay.fr { display: none; } .dst.wide .sk .ext { left: var(--wx); right: auto; width: var(--ww); bottom: 87%; height: var(--eh); } .dst.wide .sk .cl { max-width: min(34%, 560px); }',
     '.dst.wide .sk canvas { left: var(--wx); width: var(--ww); top: auto; bottom: 86%; height: var(--sh); z-index: 2; }',
     '.dst.wide .sk.day .ext { background: linear-gradient(#6fb4e6, #a3d3f1 50%, #ceeaf5); } .dst.wide .sk.dusk .ext { background: linear-gradient(#3d4680, #525c95 50%, #79779d); } .dst.wide .sk.night .ext { background: linear-gradient(#0a0e28, #11153a 50%, #1d2248); }',
+    // 하늘에 WALSON 크게 → 내려오면 하늘과 함께 위로 지나가고 문구가 크게(12/24 가르시아 "왈슨을 제일 크게 키울까? 문구들이 임팩트가 약한데")
+    '.dst .wm { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--vh) * .4 - var(--up)); transform: translateY(-50%); text-align: center; font-weight: 900; font-size: clamp(60px, 18.5vw, 190px); line-height: 1; letter-spacing: -.02em; color: #2c2018; } .stage.dark .dst .wm { color: #fff; text-shadow: 0 4px 30px rgba(20,16,44,.35); }',
+    '.dst .wm span { display: inline-block; opacity: 0; animation: wmIn .8s cubic-bezier(.2,.8,.2,1) var(--d) forwards; } @keyframes wmIn { from { opacity: 0; transform: translateY(.28em); } to { opacity: 1; transform: none; } }',
+    '.stage.day .say.hero { max-width: 900px; left: 16px; right: 16px; top: calc(56px + env(safe-area-inset-top)); } .stage.day .say.hero .main { font-size: clamp(38px, min(11.6vw, 9.6vh), 82px); line-height: 1.16; letter-spacing: -.035em; } .stage.day .say.hero .tail { margin-top: 14px; font-size: clamp(16px, min(4.5vw, 2.9vh), 24px); font-weight: 600; } .stage.day .say.hero .kick { display: none; }',
+    '@media (min-aspect-ratio: 9/10) and (min-height: 600px) { .stage.day .say:not(.hero) .main { font-size: 38px; } .stage.day .say:not(.hero) .tail { font-size: 18px; } }',
     '@media (min-aspect-ratio: 9/10) { .stage.day .skip:not(.x) { margin: 8px; padding: 10px 14px; border-radius: 999px; background: rgba(255,252,245,.86); color: #3d3027; opacity: 1; text-shadow: none; } } @media (max-height: 460px) { .stage.day .hint { display: none; } }',
     '@media (prefers-reduced-motion: reduce) { .sk .cl, .sk canvas.tw { animation: none; } }'
   ] : []).join('\n');
@@ -88,7 +93,7 @@
 
   var box = document.createElement('div'); box.className = 'dst pre'; box.setAttribute('aria-hidden', 'true');
   stage.insertBefore(box, stage.firstChild);
-  var D = null, back, front, cam = null, sks = [], tm = [], dropped = false;
+  var D = null, back, front, cam = null, wm = null, sks = [], tm = [], dropped = false;
   function src(k) { return 'icons/walk-scene/v1/' + k + '_' + TOD + '.webp?v=1'; }
   function put(el, b, r) {   // b 네모를 r 네모 안 퍼센트로
     var w = r[2] - r[0], h = r[3] - r[1];
@@ -112,7 +117,7 @@
       gx = Math.min(0, Math.max(w - gw, w / 2 - gw * 0.48)); up = gh * (TOD === 'dusk' ? 0.52 : 0.68);
       box.style.setProperty('--ww', w + 'px'); box.style.setProperty('--wx', -gx + 'px'); box.style.setProperty('--eh', h * 1.2 + 'px'); box.style.setProperty('--sh', h * 1.463 + 'px');
     }
-    if (cam) cam.style.setProperty('--up', Math.round(up) + 'px');
+    if (cam) { cam.style.setProperty('--up', Math.round(up) + 'px'); cam.style.setProperty('--vh', h + 'px'); }
     [back, front].forEach(function (el) { el.style.width = gw + 'px'; el.style.height = gh + 'px'; el.style.left = gx + 'px'; el.style.top = gy + 'px'; });
   }
   // 하늘 한 장 = 산책로 하늘 그림(아래) + 그 위로 이어 그린 하늘(구름 — icons/first-star/cloud1~3, 노을 그림에서 떼어 냄 · 밤은 별과 달)
@@ -139,7 +144,7 @@
       g.beginPath(); g.arc(x, y, z, 0, 7); g.fill();
     }
     if (!tw) {   // 따뜻한 초승달
-      var mx = W / 2 + 190 * (W > 900 ? 1.5 : 1), my = FLOW ? 850 : 760, R = 44, h2 = g.createRadialGradient(mx, my, 10, mx, my, 190); g.globalAlpha = 1;
+      var mx = W / 2 + 190 * (W > 900 ? 1.5 : 1), my = FLOW ? 700 : W > 900 ? 760 : 610, R = 44, h2 = g.createRadialGradient(mx, my, 10, mx, my, 190); g.globalAlpha = 1;
       h2.addColorStop(0, 'rgba(255,232,170,.34)'); h2.addColorStop(1, 'rgba(255,232,170,0)'); g.fillStyle = h2; g.fillRect(mx - 200, my - 200, 400, 400);
       g.fillStyle = '#ffeeb8'; g.beginPath(); g.arc(mx, my, R, Math.PI * 0.62, Math.PI * 1.62, true); g.arc(mx - 17, my - 11, R * 0.86, Math.PI * 1.55, Math.PI * 0.69, false); g.closePath(); g.fill();
     }
@@ -156,6 +161,7 @@
     if (SKY) {
       box.className = 'dst' + (FLOW ? ' flow' : '');
       cam = document.createElement('div'); cam.className = 'cam' + (REDUCE ? '' : ' up'); cam.appendChild(back); cam.appendChild(front); box.appendChild(cam);
+      if (!REDUCE) { wm = document.createElement('div'); wm.className = 'wm'; }
       sks = SKIES.map(function (t) { var e = skyLayer(t); back.appendChild(e); return e; });
     } else {
       var lp = new Image(); lp.className = 'lp'; lp.alt = ''; lp.src = src('sky'); back.appendChild(lp);
@@ -180,11 +186,12 @@
   }
   window.addEventListener('resize', fit);
   window.FirstDay = {
-    sky: SKY, tod: TOD, drop: drop, landAt: SKY ? HOLD + (REDUCE ? 0 : DROP) : 0,   // 길에 닿는 때(play부터 ms)
+    sky: SKY, tod: TOD, drop: drop, heroAt: SKY && !REDUCE ? HOLD + 650 : 250, landAt: SKY ? HOLD + (REDUCE ? 0 : DROP) : 0,   // 길에 닿는 때(play부터 ms)
     ready: fetch('icons/walk-scene/v1/lay.json?v=1').then(function (r) { return r.json(); }).then(function (d) { D = d; return build(); }).catch(function () { /* 그림을 못 받으면 하늘색 바탕 그대로 */ }),
     play: function () {
       if (SKY) {
         if (dropped) return;
+        if (wm && !/[?&]scene=/.test(location.search)) { 'WALSON'.split('').forEach(function (c, i) { var e = document.createElement('span'); e.textContent = c; e.style.setProperty('--d', (0.1 + i * 0.07).toFixed(2) + 's'); wm.appendChild(e); }); cam.appendChild(wm); }
         if (FLOW) [1, 2].forEach(function (i) { tm.push(setTimeout(function () { sks[i].classList.add('fade'); look(SKIES[i]); }, [0, 900, 2350][i])); });
         tm.push(setTimeout(drop, HOLD)); return;
       }
