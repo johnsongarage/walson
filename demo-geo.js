@@ -2,7 +2,7 @@
 // 공원 현장 시연, 화면 캡처, 방송, 개발 시험에서 실제 위치(특히 집 근처)가 화면에 나오지 않게 한다.
 // CLAUDE.md "개인정보 취급": 스크린샷이 필요하면 가짜 경로로 만든다 — 그 가짜 경로를 만들어 주는 파일.
 //
-// 켜는 법: [오늘]·[기록] 톱니 판 '시연용'의 "시연 모드로 산책"(walk.html?start=1&demo=1 — 2026-11-23 밤 산책 중 메뉴에서 옮김) 또는 주소 뒤 ?demo=1
+// 켜는 법(12/24부터 운영자 기기만): [오늘]·[기록] 톱니 판 '시연용'의 "시연 모드로 산책"(walk.html?start=1&demo=1 — 2026-11-23 밤 산책 중 메뉴에서 옮김) 또는 주소 뒤 ?demo=1
 //   (끄기: 화면 배지의 "끄기", 톱니 판의 "시연 모드 끄기", 또는 ?demo=0).
 // 켜져 있는 동안 이 탭에서는 navigator.geolocation이 진짜 GPS 대신 가짜 좌표를 돌려준다. 진짜 위치는 읽지 않는다.
 //  - 경로: "랜덤"(다산중앙공원에서 출발해 방향을 조금씩 틀며 걷기, 1km 밖으로 나가면 돌아옴) / "공원 둘레"(원래 고리)
@@ -19,13 +19,17 @@
   var START_KEY = 'petwalk_demo_start';
   var SPEEDS = [1, 5, 10, 30];
   var m = /[?&]demo=([01])/.exec(location.search);
+  // 12/24 가르시아 "두 줄 숨기기": 운영자 기기(GitHub 토큰 petwalk_admin_token)에서만 켜진다 — 가짜 산책이 보상 횟수에 들어가서. 아니면 ?demo=1도 안 먹고, 켜 둔 표시도 지운다
+  var admin = false;
+  try { admin = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { admin = false; }
+  if (!admin) { m = null; try { sessionStorage.removeItem(KEY); } catch (e) { /* 무시 */ } }
   try {
     if (m) {
       if (m[1] === '1') sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY);
     }
   } catch (e) { /* sessionStorage를 못 쓰면 주소의 ?demo=1 만으로 판단 */ }
   var on = false;
-  try { on = sessionStorage.getItem(KEY) === '1'; } catch (e) { on = !!(m && m[1] === '1'); }
+  try { on = admin && sessionStorage.getItem(KEY) === '1'; } catch (e) { on = !!(m && m[1] === '1'); }
   function get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 무시 */ } }
 
@@ -46,7 +50,7 @@
     attachStartMarker: function () { return null; },
     speed: function () { return speed; },
     // 켜기/끄기(다시 불러서 진짜·가짜 위치를 바꾼다)
-    enable: function () { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* 무시 */ } location.reload(); },
+    enable: function () { if (!admin) return; try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* 무시 */ } location.reload(); },
     disable: function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* 무시 */ } location.href = location.pathname; }
   };
   if (!on || !navigator.geolocation) return;

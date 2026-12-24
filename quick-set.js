@@ -9,7 +9,7 @@
 //   - (app: true일 때 — 2026-11-23 탭 정리, 가르시아 "복잡한 거 다 접어 버리고 싶어") 앱 링크:
 //     강아지 정보·프로필 · 기록 옮기기 · 홈 화면에 추가(둘 수 있을 때만, install.js) · 새 소식 받기(카톡 채널 — site-config.js에 주소가 있을 때만) ·
 //     산책 유형 테스트 · 샘플 끄기(샘플을 보는 중에만) · 왈슨 소개·개인정보 안내,
-//     그리고 접힌 '시연용'(시연 모드(가짜 위치) + 화면마다 넘긴 demo 항목).
+//     그리고 접힌 '시연용' — 12/24부터 운영자 기기만(시연 모드(가짜 위치) + 화면마다 넘긴 demo 항목).
 //     [오늘] 맨 아래 링크 줄과 [기록] 데모 기록 지우기를 여기로 모았다.
 //     샘플(11/23 밤 가르시아 "sample 링크로 다 몰아서 버튼 하나만"): 켜기는 주소 sample/(→ index.html?sample=on)로만(12/23), 끄기는 index.html?sample=off.
 //     시연 모드(11/23 밤 가르시아 "시연 모드도 옮겨" — 산책 중 메뉴에서 옮김): 켜기 = 가짜 위치로 바로 새 산책(walk.html?start=1&demo=1),
@@ -260,7 +260,9 @@
           b.addEventListener('click', function () { open(false); if (d.onClick) d.onClick(); });
           demo.appendChild(b);
         });
-        more.appendChild(demo);
+        // 12/24 가르시아 "두 줄 숨기기" — 운영자 기기(GitHub 토큰)에서만. 주소 ?demo=1도 demo-geo.js가 같은 조건으로 막는다
+        var opDev = false; try { opDev = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { opDev = false; }
+        if (opDev) more.appendChild(demo);
         if (opt.extra) more.appendChild(opt.extra);   // [아지트] 운영자 칸
       } else if (opt.more && opt.more.href) {
         addNotes();
