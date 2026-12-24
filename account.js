@@ -545,6 +545,7 @@
     return rest('GET', '/rest/v1/' + TABLE + '?select=at:data->>at&user_id=eq.' + encodeURIComponent(s0.uid)).then(function (x) {
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
+      if (may && may.pushOnly) { var o = new Error('나중에 맞춰요.'); o.later = true; throw o; }   // 산책 끝 — 다른 곳에서 올린 게 있으면 합치지 않고 다음에 열 때로
       return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=32', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
@@ -652,6 +653,16 @@
     job.then(end, end);   // 못 올렸으면 다음에 다시
   }
 
+  // 산책을 마치면 바로(12/24 가르시아 "산책 마치면 바로 백업되게 고쳐줘") — 산책 끝 화면(walk-end.html)이 열릴 때 10분 제한 없이 한 번.
+  //   이 화면이 방금 산책을 들고 고쳐 쓰는 중이라 합치기는 안 함(올리기만). 못 올렸거나 여기서 더 적은 것은 다음에 [산책]·[아지트]를 열 때 autoSync가
+  function endSync() {
+    if (!conf() || !read(KEY) || read(KEY).hold || sample() || picWait() || window.__walsonNoSave || window.top !== window.self) return;
+    var C = window.WalsonCloud, data = C && C.payload ? C.payload() : null; if (!data) return;
+    if (C.summaryOf(data) + '|' + (C.locSum ? C.locSum() : '-') + '|' + sigAll() === (read(KEY) || {}).sum) return;
+    var only = function () { return false; }; only.pushOnly = true;
+    save(only).then(null, function () { /* 다음에 열 때 다시 */ });
+  }
+
   // 고르다 만 로그인(화면을 닫음)은 없던 것으로 — 기록은 그대로
   (function () { var s = read(KEY); if (s && s.hold) write(KEY, null); })();
   // 다른 창·뒤로 가기로 살아난 화면이 앞사람 방을 다시 쓰지 않게: 주인이 바뀌었으면 새로 연다
@@ -672,6 +683,7 @@
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
     mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, choose: choose, asides: asides, bringAside: bringAside, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove
   };
-  if (document.readyState === 'complete') setTimeout(autoSync, 1800);
+  if (/\/walk-end(\.html)?$/.test(location.pathname)) setTimeout(endSync, 400);   // 바로 닫아도 올라가게 그림을 기다리지 않음
+  else if (document.readyState === 'complete') setTimeout(autoSync, 1800);
   else window.addEventListener('load', function () { setTimeout(autoSync, 1800); });
 })();
