@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>처음 한 번 안내 시안 — 별자리 · 꾸미기</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; background: #f1e7d8; color: #2c2018; font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #2c2018; outline-offset: 2px; }
+  header { flex: none; width: 100%; max-width: 460px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; }
+  .seg { display: flex; padding: 3px; border-radius: 12px; background: #e0d0b8; }
+  .seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: none; font-size: 16px; font-weight: 700; }
+  .seg button[aria-pressed=true] { background: #fff; }
+  .re { margin-left: auto; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  header a { min-height: 44px; display: flex; align-items: center; color: #55473a; font-size: 15px; font-weight: 600; }
+  .seg button, .re, header a { white-space: nowrap; }
+  @media (max-width: 360px) { header { gap: 2px; padding-left: 8px; padding-right: 8px; } .seg button { padding: 0 11px; } .re { padding: 0 6px; } }
+  .wrap { flex: 1; position: relative; overflow: hidden; }
+  /* 실제 화면을 찍은 바탕(375×740)을 창에 맞춰 키움 */
+  .ph { position: absolute; left: 50%; top: 0; width: 375px; height: 740px; transform-origin: 0 0; overflow: hidden; background: #0b0a24; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .ph[hidden] { display: none; }
+  .ph img { display: block; pointer-events: none; -webkit-user-drag: none; }
+
+  /* 별자리 */
+  .world { position: absolute; left: 0; top: 0; width: 1000px; height: 740px; transform: translateX(calc(-312px + var(--x, 0px))); cursor: grab; }
+  .world img { width: 1000px; height: 740px; }
+  .slot { position: absolute; width: 0; height: 0; }
+  .slot::before { content: ""; position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #ffe08a; box-shadow: 0 0 12px rgba(255, 214, 110, .9); opacity: 0; }
+  .slot::after { content: ""; position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; background: radial-gradient(circle, #fff 0 12%, rgba(255, 224, 138, .95) 20%, rgba(255, 200, 90, .35) 42%, transparent 68%); transform: scale(0); opacity: 0; }
+  .s1 .slot::before { animation: ring 1.8s ease-in-out infinite; }
+  .s1 .slot.first::after, .s2 .slot::after { animation: lit .7s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0s) forwards; }
+  .s1 .slot.first::before { animation: none; }
+  .end .slot::after { transition: opacity .6s; opacity: 0; }
+  @keyframes ring { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  @keyframes lit { to { transform: scale(1); opacity: 1; } }
+  .top { position: absolute; left: 0; right: 0; top: 0; padding: 12px 14px; display: flex; gap: 12px; align-items: center; color: #fff; pointer-events: none; }
+  .top i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .18); display: grid; place-items: center; font-style: normal; font-size: 22px; line-height: 1; padding-bottom: 3px; }
+  .top b { display: block; font-size: 21px; } .top small { font-size: 14px; color: #c9c5de; }
+  .skyp { position: absolute; left: 0; bottom: 0; width: 375px; height: 188px; }
+
+  /* 꾸미기 */
+  .room, .panel { position: absolute; left: 0; width: 375px; } .room { top: 0; height: 321px; } .panel { top: 321px; height: 419px; }
+  .it { position: absolute; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; transform: translate(-50%, -100%); }
+  .it img { width: 100%; }
+  .it.on { filter: drop-shadow(0 0 0 #7d8fd0) drop-shadow(0 0 2px #5b6fc0); }
+  .it.pop { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes pop { from { transform: translate(-50%, -130%) scale(.3); opacity: 0; } }
+  .hot { position: absolute; width: 76px; height: 76px; border: 0; border-radius: 10px; background: none; }
+  .hot.glow { animation: glow 1.4s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(242, 176, 46, .3); } 50% { box-shadow: 0 0 0 5px rgba(242, 176, 46, .95); } }
+  .hot[aria-pressed=true]:not([data-i=table]) { background: rgba(250, 214, 130, .45); }
+  .done { position: absolute; left: 268px; top: 11px; width: 98px; height: 40px; border: 0; border-radius: 6px; background: none; }
+  .done.glow { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #f2b02e; }
+
+  /* 안내 — 투명한 흰 바탕 */
+  .veil { position: absolute; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px; background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: #2c2018; word-break: keep-all; text-wrap: balance; animation: vin .35s ease both; }
+  @keyframes vin { from { opacity: 0; } }
+  .veil.card { left: 18px; right: 18px; top: 382px; min-height: 160px; padding: 16px 14px; border-radius: 18px; background: rgba(255, 255, 255, .88); }
+  .veil.up { left: 0; top: 0; width: 375px; height: 321px; } .veil.dn { left: 0; top: 321px; width: 375px; height: 419px; }
+  .dots { display: flex; gap: 6px; margin-bottom: 10px; } .dots i { width: 8px; height: 8px; border-radius: 9px; background: #cdbfa9; } .dots i.on { width: 22px; background: #f2b02e; }
+  .veil b { font-size: 21px; line-height: 1.35; } .veil p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: #55473a; }
+  .veil .go { min-height: 44px; margin-top: 12px; padding: 0 26px; border: 0; border-radius: 10px; background: #f2b02e; font-size: 16px; font-weight: 700; }
+  .veil .sk { min-height: 44px; margin-top: 6px; padding: 0 12px; border: 0; background: none; font-size: 15px; color: #6b5d4e; text-decoration: underline; text-underline-offset: 3px; }
+  .hand { position: absolute; z-index: 6; width: 34px; height: 42px; pointer-events: none; animation: drag 2.4s ease-in-out infinite; }
+  @keyframes drag { 0%, 10% { transform: translateX(-35px); } 50%, 60% { transform: translateX(35px); } 100% { transform: translateX(-35px); } }
+  .hand.wide { animation-name: dragw; } @keyframes dragw { 0%, 10% { transform: translateX(-75px); } 50%, 60% { transform: translateX(75px); } 100% { transform: translateX(-75px); } }
+  .fin { position: absolute; z-index: 7; left: 50%; top: 190px; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: #2c2018; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; animation: vin .3s both; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; } .s1 .slot::before { opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="seg" role="group" aria-label="화면 고르기"><button type="button" data-t="sky" aria-pressed="true">별자리</button><button type="button" data-t="edit" aria-pressed="false">꾸미기</button></div>
+  <button class="re" type="button">처음부터</button><a href="sian.html">시안 목록</a>
+</header>
+<div class="wrap">
+  <div class="ph" id="sky">
+    <div class="world"><img src="sian-ref/first-guide/sky.webp" alt="12월 별자리 하늘. 아직 빈 동그라미 여덟 개"></div>
+    <div class="top"><i>‹</i><span><b>12월 하늘 · 콩이자리</b><small>별 0개 · 0일</small></span></div>
+    <img class="skyp" src="sian-ref/first-guide/skypanel.webp" alt="">
+  </div>
+  <div class="ph" id="edit" hidden>
+    <img class="room" src="sian-ref/first-guide/room.webp" alt="꾸미기 화면의 방">
+    <img class="panel" src="sian-ref/first-guide/panel.webp" alt="소품 목록">
+    <button class="done" type="button" aria-label="다 했어요"></button>
+    <button class="hot" type="button" data-i="table" aria-label="작은 테이블" aria-pressed="false" style="left:271px;top:532px"></button>
+    <button class="hot" type="button" data-i="tree" aria-label="크리스마스 트리" aria-pressed="false" style="left:13px;top:614px"></button>
+    <button class="hot" type="button" data-i="gift" aria-label="선물 상자" aria-pressed="false" style="left:99px;top:614px"></button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var HAND = '<svg viewBox="0 0 34 42" aria-hidden="true"><path d="M11 5a3 3 0 0 1 6 0v14l1.2-.5a3 3 0 0 1 3.6 1.2l.6-.3a3 3 0 0 1 4 1.6l.5-.2a3 3 0 0 1 4 2.6V31c0 5.5-4.5 10-10 10h-3.6c-3.2 0-6.2-1.6-8-4.3L3.4 29a3 3 0 0 1 4.7-3.8L11 28V5z" fill="#fff" stroke="#3a2e2e" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var SLOT = [[469, 98], [377, 188], [343, 256], [546, 275], [576, 319], [654, 275], [571, 226], [590, 122]];
+  var SPOT = { table: [150, 268, 54], tree: [250, 160, 34], gift: [215, 158, 28] };
+  var sky = $('#sky'), edit = $('#edit'), world = $('.world'), tab = 'sky', step = 0, x = 0, k = 1;
+
+  SLOT.forEach(function (p, i) { var e = document.createElement('i'); e.className = 'slot' + (i ? '' : ' first'); e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px'; e.style.setProperty('--d', (i ? i * 0.16 : 0.5) + 's'); world.appendChild(e); });
+  function fit() { var w = $('.wrap'); k = Math.min(w.clientWidth / 375, w.clientHeight / 740, 1.4); [sky, edit].forEach(function (e) { e.style.transform = 'scale(' + k + ') translateX(-50%)'; }); }
+  addEventListener('resize', fit); fit();
+  function clear() { all('.veil, .hand, .fin').forEach(function (e) { e.remove(); }); all('.glow').forEach(function (e) { e.classList.remove('glow'); }); }
+  function veil(ph, cls, n, of, title, text, btn, fn) {
+    var v = document.createElement('div'); v.className = 'veil ' + cls; v.setAttribute('role', 'status');
+    var d = ''; for (var i = 1; i <= of; i++) d += '<i' + (i === n ? ' class="on"' : '') + '></i>';
+    v.innerHTML = '<div class="dots" aria-hidden="true">' + d + '</div><b>' + title + '</b><p>' + text + '</p>';
+    var b = document.createElement('button'); b.type = 'button'; b.className = btn ? 'go' : 'sk'; b.textContent = btn || '건너뛰기'; b.addEventListener('click', fn || end); v.appendChild(b);
+    ph.appendChild(v);
+  }
+  function hand(ph, x, y, wide) { var h = document.createElement('div'); h.className = 'hand' + (wide ? ' wide' : ''); h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = HAND; ph.appendChild(h); }
+  function end() {
+    step = 0; clear(); sky.classList.remove('s1', 's2'); if (tab === 'sky') sky.classList.add('end');
+    var f = document.createElement('div'); f.className = 'fin'; f.textContent = '안내 끝 — 다음부터는 안 나와요'; (tab === 'sky' ? sky : edit).appendChild(f); setTimeout(function () { f.remove(); }, 2200);
+  }
+  function go(n) {
+    step = n; clear();
+    if (tab === 'sky') {
+      sky.classList.remove('end', 's1', 's2'); void sky.offsetWidth; sky.classList.add('s' + n);
+      if (n === 1) veil(sky, 'card', 1, 2, '빈 동그라미는 별이 뜰 자리예요', '산책하면 하나씩 켜져요', '다음', function () { go(2); });
+      else { veil(sky, 'card', 2, 2, '다 켜지면 콩이자리가 완성돼요', '하늘을 끌어서 둘러보세요'); hand(sky, 172, 336, true); }
+    } else if (n === 1) { veil(edit, 'dn', 1, 3, '소품을 눌러서 끌어 보세요', '손을 떼면 그 자리에 놓여요'); hand(edit, SPOT.table[0] - 14, SPOT.table[1] - 30); }
+    else if (n === 2) { veil(edit, 'up', 2, 3, '아래에서 소품을 눌러 보세요', '누르면 방에 들어오고, 다시 누르면 빠져요'); all('.hot').forEach(function (h) { if (h.dataset.i !== 'table') h.classList.add('glow'); }); }
+    else { veil(edit, 'dn', 3, 3, '다 꾸몄으면<br>[다 했어요]를 눌러요', '산책할 때마다 소품이 늘어나요', '알겠어요'); $('.done').classList.add('glow'); }
+  }
+  // 하늘 끌기
+  (function () {
+    var d = null;
+    world.addEventListener('pointerdown', function (e) { d = { x: e.clientX, x0: x, m: 0 }; world.setPointerCapture(e.pointerId); });
+    world.addEventListener('pointermove', function (e) { if (!d) return; var dx = (e.clientX - d.x) / k; d.m = Math.max(d.m, Math.abs(dx)); x = Math.max(-300, Math.min(300, d.x0 + dx)); world.style.setProperty('--x', x + 'px'); });
+    function up() { if (d && d.m > 40 && step === 2 && tab === 'sky') end(); d = null; }
+    world.addEventListener('pointerup', up); world.addEventListener('pointercancel', up);
+  })();
+  // 소품 넣기·빼기·끌기
+  function put(id, pop) {
+    var b = document.createElement('button'), s = SPOT[id], p = { x: s[0], y: s[1] }, d = null;
+    b.type = 'button'; b.className = 'it' + (pop ? ' pop' : ''); b.id = 'it-' + id; b.setAttribute('aria-label', '소품 옮기기'); b.innerHTML = '<img alt="" src="sian-ref/first-guide/' + id + '.webp">';
+    function at() { b.style.left = p.x + 'px'; b.style.top = p.y + 'px'; b.style.width = s[2] + 'px'; } at();
+    b.addEventListener('pointerdown', function (e) { d = { x: e.clientX, y: e.clientY, px: p.x, py: p.y, m: 0 }; b.setPointerCapture(e.pointerId); all('.it').forEach(function (o) { o.classList.toggle('on', o === b); }); all('.hand').forEach(function (h) { h.remove(); }); });
+    b.addEventListener('pointermove', function (e) { if (!d) return; var dx = (e.clientX - d.x) / k, dy = (e.clientY - d.y) / k; d.m = Math.max(d.m, Math.hypot(dx, dy)); p.x = Math.max(24, Math.min(350, d.px + dx)); p.y = Math.max(150, Math.min(312, d.py + dy)); at(); });
+    function up() { if (d && d.m > 12 && step === 1) setTimeout(function () { if (step === 1 && tab === 'edit') go(2); }, 500); d = null; }
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    edit.insertBefore(b, $('.done')); $('.hot[data-i=' + id + ']').setAttribute('aria-pressed', 'true');
+  }
+  all('.hot').forEach(function (h) { h.addEventListener('click', function () {
+    var id = h.dataset.i, o = $('#it-' + id); if (o) { o.remove(); h.setAttribute('aria-pressed', 'false'); } else put(id, true);
+    if (step === 2) setTimeout(function () { if (step === 2 && tab === 'edit') go(3); }, 900);
+  }); });
+  $('.done').addEventListener('click', function () { if (tab === 'edit') end(); });
+  function start() {
+    x = 0; world.style.setProperty('--x', '0px'); all('.it').forEach(function (o) { o.remove(); }); all('.hot').forEach(function (h) { h.setAttribute('aria-pressed', 'false'); }); put('table');
+    sky.hidden = tab !== 'sky'; edit.hidden = tab !== 'edit'; all('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); });
+    go(1);
+  }
+  all('.seg button').forEach(function (b) { b.addEventListener('click', function () { tab = b.dataset.t; start(); }); });
+  $('.re').addEventListener('click', start);
+  if (/[?&]t=edit/.test(location.search)) tab = 'edit';
+  start();
+})();
+</script>
+</body>
+</html>
