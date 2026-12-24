@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지인 초대 — 왈슨 운영자</title>
+<!-- 초대 링크 만들기·닫기(2026-12-24 가르시아 "링크 하나로 진행"). 여는 곳: 소식 보내기 화면 아래.
+     이 화면을 연다고 만들 수 있는 게 아니다 — 서버가 카카오 계정으로 운영자인지 확인한다(hq walson/docs/supabase-invite-link.sql). -->
+<link rel="stylesheet" href="message.css?v=4">
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
+</head>
+<body>
+<div class="mg">
+  <div class="mg-head"><a class="mg-back" href="message-admin.html" aria-label="돌아가기">←</a><h1>지인 초대</h1></div>
+  <p class="mg-empty" id="wait" role="status">불러오는 중…</p>
+  <div id="main" hidden>
+    <h3>몇 명까지</h3>
+    <div class="mg-seg" id="max"><button type="button" data-v="5">5명</button><button type="button" data-v="10">10명</button><button type="button" data-v="20">20명</button><button type="button" data-v="50">50명</button></div>
+    <h3>언제까지</h3>
+    <div class="mg-seg" id="days"><button type="button" data-v="7">1주</button><button type="button" data-v="14">2주</button><button type="button" data-v="30">30일</button></div>
+    <input class="mg-field" id="memo" maxlength="100" aria-label="메모" placeholder="메모 — 나만 봐요(예: 동네 친구들)">
+    <button type="button" class="mg-btn" id="make">초대 링크 만들기</button>
+    <p class="mg-soft mg-say" id="say" role="status"></p>
+    <h3>만든 링크</h3>
+    <div id="list"></div>
+  </div>
+</div>
+<script src="site-config.js?v=21"></script>
+<script src="account.js?v=15"></script>
+<script src="message.js?v=2"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount, M = window.WalsonMsg, pick = { max: '20', days: '14' };
+  var STATE = { open: '열림', full: '다 참', closed: '닫힘' };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function md(iso) { var d = new Date(iso); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  function press(id) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === pick[id])); }); }
+  function url(code) { return new URL('profile.html?invite=' + code + '#account-start', location.href).href; }
+  function copy(code) {
+    var u = url(code);
+    return (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { $('say').textContent = '링크를 복사했어요. 카톡에 붙여 넣어 주세요.'; }, function () { $('say').textContent = ''; prompt('이 링크를 복사해 보내요', u); });
+  }
+  function draw(list) {
+    var L = $('list'); L.textContent = '';
+    if (!list.length) L.appendChild(el('p', 'mg-soft', '아직 만든 링크가 없어요.'));
+    list.forEach(function (i) {
+      var box = el('div', 'mg-box'); box.style.marginTop = '10px';
+      box.appendChild(el('b', '', (i.memo || '초대') + ' · ' + i.n + '/' + i.max + '명 가입'));
+      box.appendChild(el('p', 'mg-soft', STATE[i.state] + ' · ' + (i.until ? md(i.until) + '까지' : '기한 없음')));
+      if (i.state !== 'closed') {
+        var c = el('button', 'mg-btn', '링크 복사'), row = el('div', 'mg-me'), x = el('button', '', '닫기');
+        c.type = x.type = 'button'; row.style.marginTop = '6px'; x.setAttribute('aria-label', '닫기 — ' + (i.memo || i.code));
+        c.addEventListener('click', function () { copy(i.code); });
+        x.addEventListener('click', function () {
+          if (!confirm('이 초대를 닫을까요?\n새로 가입할 수 없어요. 이미 가입한 사람은 그대로예요.')) return;
+          x.disabled = true; A.rpc('walson_invite_close', { p_code: i.code }).then(load).then(function () { $('say').textContent = '닫았어요.'; }, function (e) { $('say').textContent = e.message; x.disabled = false; });
+        });
+        box.appendChild(c); row.appendChild(el('span', '')); row.appendChild(x); box.appendChild(row);
+      }
+      L.appendChild(box);
+    });
+  }
+  function load() { return A.rpc('walson_invite_list').then(function (r) { $('wait').hidden = true; $('main').hidden = false; draw(r); }); }
+  ['max', 'days'].forEach(function (id) { press(id); $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { pick[id] = b.dataset.v; press(id); } }); });
+  $('make').addEventListener('click', function () {
+    $('make').disabled = true; $('say').textContent = '만드는 중…';
+    A.rpc('walson_invite_link_new', { p_memo: $('memo').value, p_max: Number(pick.max), p_days: Number(pick.days) })
+      .then(function () { $('memo').value = ''; $('say').textContent = '만들었어요. 아래에서 [링크 복사]를 누르세요.'; return load().catch(function () { /* 만들기는 끝남 */ }); }, function (e) { $('say').textContent = e.message; })
+      .then(function () { $('make').disabled = false; });
+  });
+  if (!M.ready()) { $('wait').textContent = '운영자 카카오 계정으로 먼저 들어와 주세요.'; return; }
+  load().catch(function (e) { $('wait').textContent = e.status === 404 ? '서버 준비가 아직이에요(supabase-invite-link.sql 실행 전).' : /not admin/.test(e.message) ? '운영자 계정만 쓸 수 있어요.' : e.message; });
+})();
+</script>
+</body>
+</html>

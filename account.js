@@ -23,7 +23,8 @@
   //   'admin'은 화면만 가리는 것 — 진짜 문은 서버(docs/supabase-account.sql 가입 문: 처음 한 명만 받고 그 뒤 새 가입은 서버가 거절)
   function adminDevice() { try { return !!localStorage.getItem('petwalk_admin_token'); } catch (e) { return false; } }
   // 초대(12/03 가르시아 "원하는 유저만 열어 주는 기능"): 운영자가 보낸 링크 ?invite=코드로 들어오면 이 휴대폰에 기억(walson_invite — 백업·옮기기 파일엔 안 실음).
-  //   'admin' 동안엔 운영자 기기와 초대받은 기기에만 보인다. 서버도 코드를 확인한다(supabase-account.sql walson_invite_open·confirm — 코드는 한 번만).
+  //   'admin' 동안엔 운영자 기기와 초대받은 기기에만 보인다. 서버도 코드를 확인한다(walson_invite_open·confirm).
+  //   12/24 링크 하나로 여러 명(hq walson/docs/supabase-invite-link.sql, 만들기 invite-admin.html) — 한 번 가입한 사람은 링크가 차거나 닫혀도 다시 들어온다.
   var INVITE = 'walson_invite';
   function invite() { try { var v = localStorage.getItem(INVITE) || ''; return /^[A-F0-9]{8}$/.test(v) ? v : ''; } catch (e) { return ''; } }
   (function catchInvite() {
@@ -37,6 +38,13 @@
     } catch (e) { /* 그대로 */ }
   })();
   function invited() { return !adminDevice() && !!invite(); }
+  var NO_SEAT = '초대 자리가 다 찼거나 닫혔어요. 보낸 사람에게 물어봐 주세요.';
+  // 초대 상태(화면에 먼저 알리기): open · full · closed · none. 못 물어보면 open으로 보고 나아간다 — 진짜 확인은 서버가 가입 때 한다
+  function inviteState() {
+    if (!invited() || !conf()) return Promise.resolve('');
+    return fetch(base() + '/rest/v1/rpc/walson_invite_state', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
+      .then(answer).then(function (s) { return /^(open|full|closed|none)$/.test(s) ? s : 'open'; }, function () { return 'open'; });
+  }
   function conf() {
     var c = window.WALSON_CONFIG || {}, b = c.cloudBackup;
     if (!(b && b.url && b.anonKey)) return null;
@@ -125,7 +133,7 @@
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
     // 초대받은 기기는 카카오로 가기 직전 서버에 코드를 보여 10분짜리 표를 연다(운영자 기기는 건너뜀)
     var gate = invited() ? fetch(base() + '/rest/v1/rpc/walson_invite_open', { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: invite() }) })
-      .then(answer, offline).then(function (ok) { if (ok !== true) throw new Error('초대 코드를 쓸 수 없어요(이미 썼거나 없는 코드예요). 보낸 사람에게 물어봐 주세요.'); }) : Promise.resolve();
+      .then(answer, offline).then(function (ok) { if (ok !== true) throw new Error('없는 초대예요. 받은 링크를 다시 눌러 주세요.'); }) : Promise.resolve();
     if (kakaoKey()) {
       var nonce = b64url(crypto.getRandomValues(new Uint8Array(24))), state = b64url(crypto.getRandomValues(new Uint8Array(12))), ch;
       return gate.then(function () { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); }).then(function (h) {
@@ -160,7 +168,7 @@
   // 돌아온 화면(profile.html)이 부른다 → { remote: 서버에 맡긴 기록(없으면 null) } — 합치기·되찾기는 화면이 정한다
   function finish() {
     var p = read(PKCE); write(PKCE, null);
-    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; return Promise.reject(new Error('카카오 로그인을 마치지 못했어요(' + why + ').')); }
+    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error('카카오 로그인을 마치지 못했어요(' + why + ').')); }
     var code = pendingCode; pendingCode = null;
     if (!code || !p || !p.v) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
     var signIn;
@@ -179,13 +187,13 @@
       signIn = fetch(base() + '/auth/v1/token?grant_type=pkce', { method: 'POST', headers: headers(), body: JSON.stringify({ auth_code: code, code_verifier: p.v }) })
         .then(answer, offline);
     }
-    return signIn
+    return signIn.then(null, function (e) { throw invited() && /saving new user/i.test(e.text || '') ? new Error(NO_SEAT) : e; })
       .then(function (r) {
         keep(r, { hold: 1 });   // 누구 기록인지 가리기 전엔 저절로 올리지 않게(hold)
         if (!invited()) return sameOwner();
         // 초대받은 기기: 같은 코드로 한 번 더 확인해야 서버가 기록 칸을 열어 준다
         return rest('POST', '/rest/v1/rpc/walson_invite_confirm', { p_code: invite() }).then(function (x) {
-          if (x.j !== true) { write(KEY, null); throw new Error('초대 코드를 확인하지 못했어요. 보낸 사람에게 새 코드를 받아 주세요.'); }
+          if (x.j !== true) { write(KEY, null); throw new Error(NO_SEAT); }
           return sameOwner();
         });
       });
@@ -642,6 +650,7 @@
     open: function () { return !!conf(); },   // 12/15 이 휴대폰에 카카오 가입이 열려 있는지(동작 판 신청)
     token: function () { return session().then(function (s) { return s.at; }); },   // 12/15 서버 함수가 계정을 확인할 토큰(dog-art.js 동작 판)
     rpc: function (name, body) { return rest('POST', '/rest/v1/rpc/' + name, body || {}).then(function (x) { return x.j; }); },   // 12/23 로그인한 사람이 부르는 서버 함수(message.js)
+    invited: invited, inviteState: inviteState,
     returning: function () { return !!(pendingCode || pendingError); },
     photoAllowed: photoSwitch, photoOn: photoOn, setPhoto: setPhoto, picOn: picOn, setPic: setPic,
     mark: function (r) { var s = read(KEY); if (s && r && r.obj) setBase(s.uid, r.at, r.obj.data); }, start: start, finish: finish, choose: choose, asides: asides, bringAside: bringAside, save: function () { return save(); }, fetchMine: fetchMine, logout: logout, remove: remove

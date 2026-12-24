@@ -189,7 +189,7 @@
 <script src="device.js?v=1"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
 <script src="site-config.js?v=23"></script>
-<script src="inapp.js?v=6"></script>
+<script src="inapp.js?v=7"></script>
 <script src="install.js?v=14"></script>
 <script src="track.js?v=19"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -200,7 +200,7 @@
 <script src="backup.js?v=32"></script>
 <script src="cloud-backup.js?v=30"></script>
 <script src="move-code.js?v=2"></script>
-<script src="account.js?v=14"></script>
+<script src="account.js?v=15"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -221,8 +221,8 @@
     <!-- 카카오로 기록 지키기(가입, 2026-12-01 — account.js, docs/supabase-account.sql). site-config.js account가 꺼져 있으면 숨는다.
        [산책] 5일 판의 [카카오로 시작하기]는 #account-start로 와서 동의 내용을 펼친 채 연다. 만 14세·동의 체크는 미리 하지 않는다 -->
   <div class="sec" id="account" hidden>
-    <h3>카카오로 기록 지키기</h3>
-    <p class="ac-lead">폰을 바꿔도 기록이 그대로예요.</p>
+    <h3 id="ac-title">카카오로 기록 지키기</h3>
+    <p class="ac-lead" id="ac-sub">폰을 바꿔도 기록이 그대로예요.</p>
     <div id="ac-off">
       <button type="button" class="ac-kakao" id="ac-start" style="background:#FEE500;color:rgba(0,0,0,.85);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.2c-5.3 0-9.6 3.4-9.6 7.6 0 2.7 1.8 5.1 4.5 6.4l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.5.1 1 .1 1.4.1 5.3 0 9.6-3.4 9.6-7.6S17.3 3.2 12 3.2z"/></svg>카카오로 시작하기</button>
       <div id="ac-consent" hidden style="margin-top:12px;">
@@ -769,7 +769,10 @@ window.openKeep = function (id) {
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
       if (!r.remote && fromFirst) return A.save().then(function () { location.replace('message.html?joined=1&from=first'); });
       if (!r.remote && r.back) return A.save().then(function (x) { alert('이 휴대폰에 따로 둔 기록이 돌아왔어요(산책 ' + x.walks + '개). 처음 화면으로 갈게요.'); location.replace('index.html'); });
-      if (!r.remote) return A.save().then(function () { location.replace('message.html?joined=1'); });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
+      if (!r.remote) return A.save().then(function () {   // 12/24 초대 링크로 바로 가입해 우리 개가 아직 없으면 첫 만남으로 이어서
+        var p = (window.WalsonStore && WalsonStore.profile()) || {};
+        location.replace('message.html?joined=1' + (p.name ? '' : '&from=first'));
+      });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
       var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0 || r.back > 0, needPw = false;
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
       return B.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { if (A.mark) A.mark(r.remote); return r.remote.loc && WalsonCloud.locReceive ? WalsonCloud.locReceive(r.remote.loc) : false; })
@@ -802,6 +805,16 @@ window.openKeep = function (id) {
   } else if (location.hash === '#account-start' && !A.signedIn()) {
     // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
     openConsent();
+  }
+  // 초대 링크로 온 사람(12/24) — 왜 이 화면인지 먼저. 자리가 없거나 닫혔어도 이미 가입한 사람은 다시 들어올 수 있어 버튼은 둔다
+  if (A.invited() && !A.signedIn() && !A.returning()) {
+    $('ac-title').textContent = '왈슨에 초대받으셨어요';
+    $('ac-title').className = 'ac-q'; document.querySelector('.topbar h1').textContent = '초대';
+    A.inviteState().then(function (s) {
+      var t = { full: '초대 자리가 다 찼어요.', closed: '초대가 끝났어요.' }[s];
+      if (t) { $('ac-title').textContent = t; $('ac-sub').textContent = '이미 가입했다면 카카오로 다시 들어올 수 있어요.'; }
+      else if (s === 'none') { $('ac-title').textContent = '없는 초대예요'; $('ac-sub').textContent = '받은 링크를 다시 눌러 주세요.'; }
+    });
   }
   paint();
 })();
