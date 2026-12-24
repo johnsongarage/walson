@@ -110,6 +110,7 @@
       var head = el('div', 'qs-head'); head.appendChild(el('b', '', '설정'));
       var x = el('button', 'qs-close', '×'); x.type = 'button'; x.setAttribute('aria-label', '설정 닫기'); head.appendChild(x);
       box.appendChild(head);
+      if (opt.app && window.WalsonAccountRow) box.appendChild(WalsonAccountRow(btn));   // 12/24 로그인·로그아웃(account-row.js)
 
       // 화면 색 — 색 세트마다 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색](theme-pick.js, 프로필과 같이). 누르면 바로 바뀌고 "✓ … 저장됐어요" 한 줄
       var picker = null;
