@@ -122,9 +122,10 @@
       clearTimeout(nextT);
       nextT = setTimeout(function look() { if (back || !H.calm()) { nextT = setTimeout(look, 700); return; } f(); }, ms);
     }
+    var asking = false;   // 상자를 다 놓고 '자리를 바꿔 볼까요?'를 물어 답할 때까지 — 그 사이엔 방이 다른 카드(크리스마스 방·선물·사진)를 안 띄움(12/25 겹쳐 뜨던 것)
     function place() {   // 고른 것들을 한꺼번에 방에(중간에 닫았으면 고른 만큼만)
       var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
-      st.pk = []; save();
+      st.pk = []; save(); if (all) asking = true;
       H.redraw();
       H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) whenCalm(2300, function () { askMove(ids); }); });
     }
@@ -136,7 +137,7 @@
       onClose = function () {
         track('try', mv ? 'edit' : 'no');
         if (mv) H.tryMove(ids.filter(function (id) { return BOX[1].o.indexOf(id) >= 0; })[0] || ids[0]);
-        whenCalm(mv ? 1200 : 300, H.boxEnd);
+        whenCalm(mv ? 1200 : 300, function () { asking = false; H.boxEnd(); H.redraw(); });
       };
       s.m.appendChild(go); s.m.appendChild(no);
     }
@@ -212,7 +213,7 @@
     }
     if (st.pk && st.pk.length) whenCalm(1500, place);
     return {
-      line: line, wish: wish, boxes: function () { return boxes().length; }, state: function () { return st; },
+      line: line, wish: wish, asking: function () { return asking; }, boxes: function () { return boxes().length; }, state: function () { return st; },
       open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); openList(); },
       moved: function (id) { if (st.end || st.done.move || st.mv.indexOf(id) >= 0) return; st.mv.push(id); save(); H.redraw(); },
       changed: function () { if (check()) H.redraw(); }
