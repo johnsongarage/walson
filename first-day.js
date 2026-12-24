@@ -60,11 +60,11 @@
     '.dst.pre .lay { transform: none; } .dst.pre .lp { opacity: 1; }',
     '.sk { position: absolute; inset: 0; } .sk + .sk { opacity: 0; } .sk.fade { opacity: 1; transition: opacity 1.25s ease-in-out; }',
     '.dst.flow .sk.dusk { transform: translateY(-17%); }',   // 차례로 흐를 때 노을은 주황빛이 보이게 조금 올려 둠
-    '.sk .ext { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 75%; }',
+    '.sk .ext { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 90%; }',
     '.sk.day .ext { background: linear-gradient(#6fb4e6, #a3d3f1 45%, #cfebf8); } .sk.dusk .ext { background: linear-gradient(#3d4680, #4f5990 45%, #636c9b); } .sk.night .ext { background: linear-gradient(#0a0e28, #0e1330 45%, #121733); }',
     '.sk .cl { position: absolute; height: auto; animation: skDrift 14s linear infinite alternate; } .sk.dusk .cl { opacity: .95; } .sk.night .cl { opacity: .1; }',
     '@keyframes skDrift { from { transform: translateX(-2.5%); } to { transform: translateX(5%); } }',
-    '.sk canvas { position: absolute; left: 0; width: 100%; top: -75%; height: 105%; } .sk canvas.tw { animation: skTw 2.6s ease-in-out infinite alternate; } @keyframes skTw { from { opacity: .25; } to { opacity: 1; } }',
+    '.sk canvas { position: absolute; left: 0; width: 100%; top: -75%; height: 105%; } .dst.wide .sk canvas { top: -90%; height: 120%; } .sk canvas.tw { animation: skTw 2.6s ease-in-out infinite alternate; } @keyframes skTw { from { opacity: .25; } to { opacity: 1; } }',
     '.stage.day .say, .stage.day .skip { transition: color .9s ease; }',
     // 어두운 하늘 — 글자만 밝게(크림 칸 안 글자는 그대로 짙게)
     '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; text-shadow: 0 1px 6px rgba(20,16,44,.6); } .stage.day.dark .skip { opacity: .92; }',
@@ -72,6 +72,12 @@
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
     '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f0bd86); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 52%, #3c4378); }',
+    // PC·가로 화면(12/24 가르시아 "피씨에서 이렇게 뜨는데 너무 별로다" — 세로 그림을 폭에 맞춰 키워 바닥만 보였음): 양옆 풍경까지 이어 그린 넓은 산책길(icons/first-star/wide_*.webp — _dev/first-wide-bg.py)을 깔고 가운데는 원래 그림
+    '.sk .wd { display: none; } .dst.wide .sk .wd { display: block; position: absolute; top: 0; height: 100%; overflow: hidden; } .sk.day .wd { background: #cfebf8; } .sk.dusk .wd { background: #636c9b; } .sk.night .wd { background: #121733; }',
+    '.sk .wd img { left: 50%; top: 0; height: 100%; width: auto; transform: translateX(-50%); }',
+    '.dst.wide .sk .ext, .dst.wide .sk .wd, .dst.wide .sk canvas { left: var(--wx); right: auto; width: var(--ww); } .dst.wide .sk .cl { max-width: min(34%, 560px); }',
+    '.dst.wide .sk .lp, .dst.wide .lay.fr { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }',
+    '@media (min-aspect-ratio: 9/10) { .stage.day .skip:not(.x) { margin: 8px; padding: 10px 14px; border-radius: 999px; background: rgba(255,252,245,.86); color: #3d3027; opacity: 1; text-shadow: none; } } @media (max-height: 460px) { .stage.day .hint { display: none; } }',
     '@media (prefers-reduced-motion: reduce) { .sk .cl, .sk canvas.tw { animation: none; } }'
   ] : []).join('\n');
   var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
@@ -97,24 +103,27 @@
   }
   function fit() {
     if (!D) return;
-    var w = stage.clientWidth, h = stage.clientHeight, k = Math.max(w / D.W, h / D.H);
-    if (cam) cam.style.setProperty('--up', Math.round(D.H * k * (FLOW ? 0.57 : { day: 0.6, dusk: 0.46, night: 0.6 }[TOD])) + 'px');
+    var w = stage.clientWidth, h = stage.clientHeight, k = Math.max(w / D.W, h / D.H), wide = !!cam && w / h > 0.9;
+    if (wide) k = h * 1.22 / D.H;
+    box.classList.toggle('wide', wide); box.style.setProperty('--ww', w + 'px'); box.style.setProperty('--wx', (D.W * k - w) / 2 + 'px');
+    if (cam) cam.style.setProperty('--up', Math.round(D.H * k * (wide ? { day: 0.84, dusk: 0.66, night: 0.84 }[TOD] : FLOW ? 0.57 : { day: 0.6, dusk: 0.46, night: 0.6 }[TOD])) + 'px');
     [back, front].forEach(function (el) { el.style.width = D.W * k + 'px'; el.style.height = D.H * k + 'px'; el.style.left = (w - D.W * k) / 2 + 'px'; el.style.top = h - D.H * k + 'px'; });
   }
   // 하늘 한 장 = 산책로 하늘 그림(아래) + 그 위로 이어 그린 하늘(구름 — icons/first-star/cloud1~3, 노을 그림에서 떼어 냄 · 밤은 별과 달)
   function skyLayer(tod) {
-    var el = document.createElement('div'), ext = document.createElement('div'), lp = new Image(); el.className = 'sk ' + tod; ext.className = 'ext';
-    [[1, 44, 14, 62], [2, tod === 'dusk' ? -24 : -8, tod === 'dusk' ? 46 : 40, 66], [3, 50, 62, 54], [1, -14, 74, 40]].forEach(function (c, i) {
+    var el = document.createElement('div'), ext = document.createElement('div'), lp = new Image(), wd = document.createElement('div'), wi = new Image(); el.className = 'sk ' + tod; ext.className = 'ext';
+    wd.className = 'wd'; wi.alt = ''; if (stage.clientWidth / stage.clientHeight > 0.9) wi.src = 'icons/first-star/wide_' + tod + '.webp?v=1'; wd.appendChild(wi);
+    [[1, 44, 14, 62], [2, tod === 'dusk' ? -24 : -8, tod === 'dusk' ? 46 : 36, 66], [3, 50, 62, 54], [1, -14, 74, 40]].forEach(function (c, i) {
       var im = new Image(); im.className = 'cl'; im.alt = ''; im.src = 'icons/first-star/cloud' + c[0] + (tod === 'dusk' ? 'd' : '') + '.webp?v=1';
       im.style.cssText = 'left:' + c[1] + '%;top:' + c[2] + '%;width:' + c[3] + '%;animation-duration:' + (26 + i * 7) + 's'; ext.appendChild(im);
     });
     lp.className = 'lp'; lp.alt = ''; lp.src = 'icons/walk-scene/v1/sky_' + tod + '.webp?v=1';
-    el.appendChild(ext); el.appendChild(lp);
+    el.appendChild(wd); el.appendChild(lp); el.appendChild(ext);
     if (tod === 'night') { el.appendChild(stars(0)); el.appendChild(stars(1)); }
     return el;
   }
   function stars(tw) {
-    var c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = 900, H = c.height = 1680, n = tw ? 34 : 130, sd = tw ? 77 : 5;
+    var c = document.createElement('canvas'), g = c.getContext('2d'), H = c.height = 1680, wideS = stage.clientWidth / stage.clientHeight, W = c.width = Math.round(wideS > 0.9 ? wideS * 1148 : 900), n = Math.round((tw ? 34 : 130) * W / 900), sd = tw ? 77 : 5;
     function rnd() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
     c.className = tw ? 'tw' : ''; rnd(); rnd();
     for (var i = 0; i < n; i++) {
@@ -124,7 +133,7 @@
       g.beginPath(); g.arc(x, y, z, 0, 7); g.fill();
     }
     if (!tw) {   // 따뜻한 초승달
-      var mx = 640, my = FLOW ? 850 : 760, R = 44, h2 = g.createRadialGradient(mx, my, 10, mx, my, 190); g.globalAlpha = 1;
+      var mx = W / 2 + 190 * (W > 900 ? 1.5 : 1), my = FLOW ? 850 : 760, R = 44, h2 = g.createRadialGradient(mx, my, 10, mx, my, 190); g.globalAlpha = 1;
       h2.addColorStop(0, 'rgba(255,232,170,.34)'); h2.addColorStop(1, 'rgba(255,232,170,0)'); g.fillStyle = h2; g.fillRect(mx - 200, my - 200, 400, 400);
       g.fillStyle = '#ffeeb8'; g.beginPath(); g.arc(mx, my, R, Math.PI * 0.62, Math.PI * 1.62, true); g.arc(mx - 17, my - 11, R * 0.86, Math.PI * 1.55, Math.PI * 0.69, false); g.closePath(); g.fill();
     }
@@ -137,7 +146,7 @@
     cam.classList.add('mv'); cam.classList.remove('up');
       }
   function build() {
-    back = document.createElement('div'); back.className = 'lay'; front = document.createElement('div'); front.className = 'lay';
+    back = document.createElement('div'); back.className = 'lay'; front = document.createElement('div'); front.className = 'lay fr';
     if (SKY) {
       box.className = 'dst' + (FLOW ? ' flow' : '');
       cam = document.createElement('div'); cam.className = 'cam' + (REDUCE ? '' : ' up'); cam.appendChild(back); cam.appendChild(front); box.appendChild(cam);
@@ -160,6 +169,7 @@
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) { piece('bd', b, 'fg', 1.2 + j * 0.13); });
     fit();
     var more = SKY ? SKIES.map(function (t) { return 'icons/walk-scene/v1/sky_' + t + '.webp?v=1'; }).concat((SKIES[0] === 'dusk' ? ['1d', '2d', '3d'] : [1, 2, 3]).map(function (n) { return 'icons/first-star/cloud' + n + '.webp?v=1'; })) : [];
+    if (SKY && stage.clientWidth / stage.clientHeight > 0.9) more = more.concat(SKIES.map(function (t) { return 'icons/first-star/wide_' + t + '.webp?v=1'; }));
     return Promise.all(['sky', 'bld', 'tree', 'fg'].map(src).concat(more).map(function (u) { var im = new Image(); im.src = u; return im.decode ? im.decode().catch(function () {}) : null; }));
   }
   window.addEventListener('resize', fit);
