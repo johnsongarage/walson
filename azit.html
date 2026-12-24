@@ -1355,7 +1355,7 @@
 <script src="azit-movein.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=41"></script>
+<script src="dog-art.js?v=42"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
@@ -6038,6 +6038,7 @@
     var got = window.WalsonDogArt ? WalsonDogArt.gotList() : [];
     if (hasArt && !got.some(function (c) { return c.px === hasArt; })) got.unshift({ px: hasArt, hi: hasArt, mine: true });
     var canAdd = artOK && window.WalsonDogArt;
+    if (canAdd) WalsonDogArt.guideLoad();   // [+]를 처음 눌렀을 때 사진 찍는 법이 먼저 뜨게 미리 받아 둠
     if (got.length || canAdd) {
       box.appendChild(el('div', 'dgrp', '사진으로 그린 ' + nm));
       var g = el('div', 'dogs arts');
@@ -6057,7 +6058,8 @@
         a.appendChild(el('div', 'pic plus', '+'));
         a.appendChild(document.createTextNode(wait ? '그리는 중' : off || left <= 0 ? '그림 신청하기' : '사진으로 그리기'));
         a.appendChild(el('small', '', wait ? '하루 안에 와요' : !off && left > 0 ? left + '번 남음' : WalsonDogArt.asksLeft() === 0 ? '2번 다 썼어요' : '하루 안에 와요'));   // 12/23 신청은 한 사람 모두 2번
-        a.addEventListener('click', openArt);
+        // 12/24 가르시아 "+를 눌러도 고르는 창이 뜨게 하는 게 맞지 않나" — 그릴 횟수가 있으면 [+]도 아래 [우리 개 사진 고르기]처럼 바로 사진 고르기. 신청(이유 먼저)·그리는 중은 판만
+        a.addEventListener('click', function () { openArt(); if (!wait && !off && left > 0 && artMaker) artMaker.pick(); });
         g.appendChild(a);
       }
       box.appendChild(g);

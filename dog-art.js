@@ -795,10 +795,11 @@
       render();
     }); }   // 운영자가 캐릭터 그리기를 꺼 두면 고르기부터 막는다
     render(); sync();
-    return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; }, sync: function () { mine(); return sync(); } };   // sync — 열어 둔 사이 신청의 답이 오면 다시 그림
+    // pick — 바깥 [+] 칸에서도 바로 사진 고르기(12/24, 누른 그 자리에서 불러야 휴대폰이 사진첩을 연다)
+    return { selected: function () { return st.cands[st.sel] || null; }, busy: function () { return st.busy; }, pick: function () { if (!pick.hidden && !pick.disabled) pick.click(); }, sync: function () { mine(); return sync(); } };   // sync — 열어 둔 사이 신청의 답이 오면 다시 그림
   }
 
-  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker,
+  window.WalsonDogArt = { ping: ping, photo: photo, draw: draw, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker, guideLoad: guideLoad,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, asksLeft: asksLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,
