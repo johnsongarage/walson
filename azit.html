@@ -1369,12 +1369,12 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=130"></script>
+<script src="azit-room.js?v=131"></script>
 <script src="walk-gift.js?v=22"></script>
 <script src="azit-movein.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=42"></script>
+<script src="dog-art.js?v=43"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
@@ -1382,7 +1382,7 @@
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=29'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
-<script src="dog-show.js?v=16"></script>
+<script src="dog-show.js?v=17"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
@@ -13349,33 +13349,12 @@
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
     }
     if (!named) {
-      // 12/23 카톡 홍보 링크(?from=promo-photo)로 온 사람은 사진 칸을 맨 위에 — 바로 보이고 그림 서버가 답할 때까지 '여는 중'(답이 3~4초 걸려 3초 기다리기로는 사진 칸이 아래로 밀렸음 — 12/24), 못 그리는 때면 예전 카드로 되돌림
-      var PHOTO1 = /[?&]from=promo-photo\b/.test(location.search), shown = false, photoBack = null;
-      function showCard(photoTop) {
-        if (shown) return; shown = true;
-        if (photoTop) {
-          var aw = $('fc-art-wrap'), nm = $('fc-name'), home = aw.nextSibling, ttl = nm.querySelector('.fc-title'), old = ttl.textContent;
-          var wait = document.createElement('p'); wait.className = 'fc-line'; wait.textContent = '사진 고르는 칸을 여는 중이에요…';
-          photoBack = function (ok) {   // 서버가 답함 — 그릴 수 있으면 '여는 중'만 치우고, 아니면 예전 카드로
-            photoBack = null; wait.remove(); if (ok) return;
-            home ? home.parentNode.insertBefore(aw, home) : nm.appendChild(aw);
-            ttl.textContent = old; nm.querySelector('.fc-line').hidden = false; aw.querySelector('.fc-lab').hidden = false;
-          };
-          nm.insertBefore(aw, nm.querySelector('label[for="fc-input"]'));
-          nm.querySelector('.fc-title').textContent = '사진 한 장이면 우리 개가 캐릭터로';
-          nm.querySelector('.fc-line').hidden = true; aw.querySelector('.fc-lab').hidden = true;
-          nm.insertBefore(wait, aw);
-        }
-        $('fc-name').hidden = false; card.hidden = false;
-        if (!photoTop) setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
-      }
-      showCard(PHOTO1 && !!window.WalsonDogArt);
+      $('fc-name').hidden = false; card.hidden = false;
+      setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
       // 11/30 사진 한 장 → 우리 개 캐릭터(그림 서버가 준비됐을 때만) — 그린 걸 고르면 바로 방에, 저장은 [우리 개 만나기]에서
       if (window.WalsonDogArt) WalsonDogArt.ping().then(function (r) {
-        if (!r || !r.char) { if (photoBack) photoBack(false); return; }
-        var canDraw = (r.off || []).indexOf('char') < 0 || (r.qkinds || []).indexOf('char') >= 0;   // 운영자가 껐고 신청도 안 받으면 사진을 앞세우지 않는다
+        if (!r || !r.char) return;
         $('fc-art-wrap').hidden = false;
-        if (photoBack) photoBack(canDraw);
         WalsonDogArt.maker($('fc-art'), {
           breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
