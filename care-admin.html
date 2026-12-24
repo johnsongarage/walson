@@ -29,6 +29,9 @@
     <h3>화면 오류</h3>
     <p class="mg-soft">고친 것은 [고침]을 누르세요. 다시 나오면 또 올라와요.</p>
     <div id="errs" style="margin-top:8px"></div>
+    <button type="button" class="mg-btn" id="ecp" hidden>오류 모두 복사</button>
+    <p class="mg-soft mg-say" id="ecp-say" role="status"></p>
+    <textarea class="mg-field" id="ecp-tx" readonly hidden aria-label="복사할 오류 내용"></textarea>
     <h3>오류 폰 알림</h3>
     <p class="mg-soft" id="al-now"></p>
     <input class="mg-field" id="al" type="url" autocomplete="off" aria-label="알림 주소" placeholder="https://ntfy.sh/내주제 또는 디스코드 웹훅">
@@ -59,7 +62,7 @@
       d.appendChild(b); L.appendChild(d);
     });
     $('al-now').textContent = info.alert ? '지금: ' + info.alert + '로 보내요. 새 오류만 하루 10번까지예요. 빈칸으로 저장하면 꺼져요.' : '지금: 꺼져 있어요. 새 오류가 나오면 폰으로 알려 줘요.';
-    E.textContent = '';
+    E.textContent = ''; $('ecp').hidden = !info.errors.length; $('ecp').textContent = '오류 모두 복사(' + info.errors.length + '개)';
     if (!info.errors.length) E.appendChild(el('p', 'mg-soft', '지금 남아 있는 오류가 없어요.'));
     info.errors.forEach(function (e) {
       var d = el('div', 'mg-log'), b = el('button', '', '고침'); b.type = 'button'; b.setAttribute('aria-label', '고침 — ' + e.msg);
@@ -68,6 +71,26 @@
       d.appendChild(b); E.appendChild(d);
     });
   }
+  // 12/24 가르시아 "오류 모두 복사 버튼 만들어줘" — 클로드에게 붙여 넣을 글. 화면에 보이는 그대로만 담음(사람을 가리는 것 없음)
+  function errText() {
+    return '[왈슨 화면 오류 ' + info.errors.length + '개] ' + at(new Date().toISOString()) + ' 복사\n\n' + info.errors.map(function (e, i) {
+      return (i + 1) + '. ' + e.msg + '\n   화면 ' + e.page + ' · 파일 ' + e.src + '\n   ' + e.n + '번 · 마지막 ' + at(e.last) + ' · ' + e.ua;
+    }).join('\n\n');
+  }
+  function copy(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(function () { return old(t); });
+    return old(t);
+  }
+  function old(t) {
+    var x = el('textarea'), ok = false; x.value = t; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } x.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy'));
+  }
+  $('ecp').addEventListener('click', function () {
+    var t = errText(), T = $('ecp-tx'); T.hidden = true;
+    copy(t).then(function () { $('ecp-say').textContent = '복사했어요. 클로드에게 붙여 넣으세요.'; },
+      function () { T.value = t; T.hidden = false; T.focus(); T.select(); $('ecp-say').textContent = '복사하지 못했어요. 아래 글을 길게 눌러 복사해 주세요.'; });
+  });
   function load() { return Promise.all([A.rpc('walson_care_admin'), A.rpc('walson_care_board')]).then(function (r) { info = r[0]; posts = r[1]; $('wait').hidden = true; $('main').hidden = false; draw(); }); }
   function run(btn, say, name, body, done) {
     btn.disabled = true; $(say).textContent = '하는 중…';
