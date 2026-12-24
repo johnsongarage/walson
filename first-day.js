@@ -36,7 +36,7 @@
     '.stage.day .say.a { top: calc(60px + env(safe-area-inset-top)); transform: none; }',
     '.stage.day .say .kick { margin-bottom: 8px; font-weight: 900; letter-spacing: .22em; text-indent: .22em; color: var(--ink); opacity: .75; }',
     '.stage.day .say .main { font-size: 28px; font-weight: 900; line-height: 1.28; letter-spacing: -.02em; }',
-    '.stage.day .say .tail { margin-top: 10px; font-size: 15px; font-weight: 500; }',
+    '.stage.day .say .tail { text-wrap: balance; margin-top: 10px; font-size: 15px; font-weight: 500; }',
     '.stage.day .say .nm { text-shadow: none; font-weight: 900; }',
     '.stage.day .say .form { margin-top: 18px; }',
     '.stage.day .name-in { font-weight: 700; background: linear-gradient(#2c2018, #2c2018) no-repeat 0 100% / 100% 2px; }',
