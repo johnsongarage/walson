@@ -122,12 +122,13 @@
       clearTimeout(nextT);
       nextT = setTimeout(function look() { if (back || !H.calm()) { nextT = setTimeout(look, 700); return; } f(); }, ms);
     }
-    var asking = false;   // 상자를 다 놓고 '자리를 바꿔 볼까요?'를 물어 답할 때까지 — 그 사이엔 방이 다른 카드(크리스마스 방·선물·사진)를 안 띄움(12/25 겹쳐 뜨던 것)
+    function turn(id, ms, f) { asking = false; WalsonQueue.once(id, f, ms); }   // 저절로 뜨는 창은 차례대로(notice-queue.js)
+    var asking = false;   // 상자를 다 놓고 '자리를 바꿔 볼까요?'를 물어 줄을 설 때까지 — 소품이 놓이는 동안엔 방이 다른 카드를 안 띄움(12/25)
     function place() {   // 고른 것들을 한꺼번에 방에(중간에 닫았으면 고른 만큼만)
       var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
-      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) whenCalm(2300, function () { askMove(ids); }); });
+      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('move', 2300, function () { askMove(ids); }); });
     }
     function askMove(ids) {
       var s = sheet('자리를 바꿔 볼까요?'), go = el('button', 'mi-btn', '꾸미기'), no = el('button', 'mi-off', '이대로 좋아요'), mv = false;
@@ -137,7 +138,7 @@
       onClose = function () {
         track('try', mv ? 'edit' : 'no');
         if (mv) H.tryMove(ids.filter(function (id) { return BOX[1].o.indexOf(id) >= 0; })[0] || ids[0]);
-        whenCalm(mv ? 1200 : 300, function () { asking = false; H.boxEnd(); H.redraw(); });
+        turn('end', mv ? 1200 : 300, function () { H.boxEnd(); H.redraw(); });
       };
       s.m.appendChild(go); s.m.appendChild(no);
     }

@@ -648,7 +648,9 @@
   .lent-box small { display: block; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
   .lent-box .pbtn { flex: none; min-height: 48px; }
   .stage .minebtn.lentgo:not(.home) { background: var(--hl); color: var(--hl-ink); font-weight: 700; }
-  .stage .minebtn.lentgo.up { bottom: 60px; }
+  .lowbtns { position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; pointer-events: none; }
+  .stage .lowbtns > * { position: static; pointer-events: auto; }
+  body:has(.mi-back, .tr-endbg, .tr-skip:not([hidden]), .wg-back, #giftcard:not([hidden]), #skcard:not([hidden])) .lowbtns { visibility: hidden; }   /* 창·첫 소개가 떠 있는 동안엔 뒤 버튼을 치움 — 반쯤 가려져 겹쳐 보이던 것 */
   .rooms { display: flex; gap: 6px; flex-wrap: wrap; }
   .room-chip { flex: 1 1 28%; min-width: 0;   /* 여섯 채(11/24) — 한 줄에 셋 */ font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 2px solid var(--line);
     padding: 6px 4px; cursor: pointer; line-height: 1.25; word-break: keep-all;
@@ -963,7 +965,6 @@
   .skbtn { position: absolute; z-index: 3; left: 12px; bottom: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .skbtn[hidden], .stage.full .skbtn, .stage.edit .skbtn { display: none; }
   .skbtn:active { transform: scale(.97); } .skbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .skbtn:not([hidden]) ~ .cafebtn, .skbtn:not([hidden]) ~ .signbtn { bottom: 66px; }
   .giftcard .sk-pic { position: relative; height: 172px; margin: 6px 0 10px; }
   .giftcard .sk-pic img { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 86%; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); }
   .giftcard .sk-pic .ph { height: 84%; bottom: 8%; max-width: 70%; border: 6px solid #fff; border-radius: 4px; object-fit: cover; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .3); transform: translateX(-50%) rotate(-3deg); }
@@ -989,6 +990,7 @@
   .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + 18px); transform: translateX(-50%); z-index: 1200; width: max-content; max-width: min(340px, calc(100vw - 32px)); text-wrap: balance;   /* 12/23 화면 반 폭에서 세 줄로 꺾이던 것 */
     background: #f6d77a; color: #2c2018; border: 1.5px solid #e9c25a; font-weight: 700; padding: 10px 14px; font-size: 15px; line-height: 1.45; border-radius: 10px; word-break: keep-all; text-align: center;   /* 12/21 가르시아 "알림이 남색 바탕이면 노란 걸로" */
     box-shadow: 0 6px 18px rgba(var(--shadow-rgb), .25); }
+  .toast.over { top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 4100; }   /* 창이 떠 있는데 꼭 보여야 하는 답 — 화면 위쪽 */
   .toast.in-room { position: absolute; top: 10px; bottom: auto; z-index: 6; max-width: calc(100% - 120px); pointer-events: none; }
   /* ── 12/09 [아지트] 탭 다시 짜기(가르시아 "아지트 탭 구성도 평가해봐" → 시안 azit-tab-sian.html → "1. 왼쪽 위 2. 그대로 앱에 넣어줘") ──
      다른 탭과 같은 모양: 굵은 테 상자·비껴 간 그림자 없음, 제목·톱니는 상자 밖처럼, 방은 둥근 칸, 방 위 버튼은 둥근 알약.
@@ -1155,13 +1157,16 @@
       </div>
       <div class="closed" id="closed" hidden></div>
       <div class="dogfaces" id="dogfaces" role="group" aria-label="움직일 강아지" hidden></div>
+      <button type="button" class="askbtn" id="askbtn" hidden>신청한 그림에 답이 왔어요 ›</button>
+      <!-- 왼쪽 아래 버튼은 모두 이 칸 안에 — 여럿이면 아래에서 위로 저절로 쌓임(12/25 저마다 자리를 잡아 [사진으로 완성하기]와 [크리스마스 방 가기]가 겹치던 것) -->
+      <div class="lowbtns">
       <button type="button" class="skbtn" id="skbtn" hidden>사진으로 완성하기</button>
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
-      <button type="button" class="askbtn" id="askbtn" hidden>신청한 그림에 답이 왔어요 ›</button>
       <button type="button" class="signbtn" id="signbtn" hidden></button>
       <button type="button" class="minebtn" id="minebtn" hidden>‹ 내 방 보러 가기</button>
-      <button type="button" class="minebtn lentgo" id="lent-go" hidden>이 방에서 지내보기</button>
       <a class="cafebtn" id="cafebtn" href="azit.html?shop=cafe" hidden>☕ 멍카페</a><script>(function () { var b = document.getElementById('cafebtn'), I = window.WalsonCafeIcons; if (b && I) b.innerHTML = I.html('cup', 20) + '&nbsp;멍카페'; })();</script>
+      <button type="button" class="minebtn lentgo" id="lent-go" hidden>이 방에서 지내보기</button>
+      </div>
       <!-- 휴대폰 꾸미기(12/1 "위아래 꽉 차게") — 판 머리줄 대신 방 위에 둥근 버튼: 왼쪽 아래 되돌리기·다시 하기, 오른쪽 위 [다 했어요] -->
       <div class="edfab" id="edfab"><button type="button" class="fab" id="fab-undo" aria-label="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H9"/></svg></button><button type="button" class="fab" id="fab-redo" aria-label="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h3"/></svg></button></div>
       <button type="button" class="fab-done" id="fab-done">다 했어요</button>
@@ -1396,7 +1401,8 @@
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=131"></script>
 <script src="walk-gift.js?v=23"></script>
-<script src="azit-movein.js?v=4"></script>
+<script src="notice-queue.js?v=1"></script>
+<script src="azit-movein.js?v=5"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=43"></script>
@@ -1446,10 +1452,15 @@
   function dayLabel(k) { return k ? Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일' : ''; }
   function toast(msg, must) {   // must — 누른 것의 답(그림 신청)은 꾸미기 중에도(12/22)
     if (quietEdit() && !must) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
+    // 12/25 알림 차례 — 아래 창이 떠 있으면 창을 닫은 뒤에(창 밑에 깔려 글자가 겹치던 것), 앞 알림이 남아 있으면 새것으로 바꿈
+    if (!must && cardUp()) { clearTimeout(toast.t); toast.t = setTimeout(function () { toast(msg); }, 400); return; }
+    Array.prototype.forEach.call(document.querySelectorAll('.toast'), function (x) { x.remove(); });
     var t = el('div', 'toast', msg); t.setAttribute('role', 'status');
+    if (cardUp()) t.classList.add('over');
     // 전체 화면에선 방 위쪽에(12/1 가르시아 "알림이 전체 화면 버튼을 가리니까 바닥이 아닌 방 위에") — 방 칸 안이라 눕힌 방과 같이 돈다
     if (full) { t.classList.add('in-room'); $('stage').appendChild(t); } else document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
   }
+  function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv'); }   // 저절로 뜨는 창이 떠 있나
   function msgText(m) { return DC.MSGS[m] ? DC.MSGS[m].t : ''; }
   function stampEl(m) { var s = el('span', 'stamp'); s.innerHTML = DC.stampSvg(DC.MSGS[m] ? DC.MSGS[m].s : 'paw'); return s; }   // 우리 코드가 만든 그림만
 
@@ -4505,10 +4516,10 @@
   function lent() { return LENT && view <= -2; }
   function xrGo() { xrSet('on'); LENT = true; goTo(xrView(), true); }
   function xrBtn() {   // 내 방 = [크리스마스 방 가기] · 집 구경의 그 방 = [이 방에서 지내보기]
-    var b = $('lent-go'), mine = view === -1 && !!cur && cur.me, cafe = $('cafebtn');
+    var b = $('lent-go'), mine = view === -1 && !!cur && cur.me;
     b.hidden = !xrOpen() || lent() || !(mine ? xrGet() : view === xrView());
     b.textContent = mine ? '크리스마스 방 가기' : '이 방에서 지내보기';
-    b.classList.toggle('home', mine); b.classList.toggle('up', !mine || !!(cafe && !cafe.hidden));
+    b.classList.toggle('home', mine);
   }
   function xrBye() { if (xrDay() < XR.to || xrGet() !== 'on') return; xrSet('end'); toast('크리스마스 방은 돌아갔어요. 트리와 리스는 내 소품에 있어요'); }
   function showModel(k) {
@@ -6397,8 +6408,10 @@
       skArt = { hi: c.hi, from: from }; skSt = 'done'; applyArt(c, true, true); skShow();
     }, function (e) { skErr = e || {}; skSt = 'fail'; skShow(); });
   }
-  function skShow() {   // 끝났을 때 — 다른 창(이사 상자·꾸미기)을 보는 중이면 버튼만 바꾸고, 아니면 카드를 연다
-    if (!$('skcard').hidden || !(editMode || full || view !== -1 || document.querySelector('.itemcard:not([hidden]), .mi-back, .wg-rv, .wg-back, .tr-endbg, .azset:not([hidden])'))) skOpen(); else { skBtn(); toast(skSt === 'done' ? '다 그렸어요 — 방에서 만나 보세요' : '그림을 못 그렸어요 — 방에서 다시 해 볼 수 있어요'); }
+  function skShow() {   // 끝났을 때 — 카드가 열려 있으면 그 자리에서, 아니면 차례를 기다려 연다(다른 창을 보는 중이면 버튼만 바꾸고 한 줄)
+    if (!$('skcard').hidden) { skOpen(); return; }
+    skBtn(); var was = skSt; if (quietBusy()) toast(skSt === 'done' ? '다 그렸어요 — 방에서 만나 보세요' : '그림을 못 그렸어요 — 방에서 다시 해 볼 수 있어요');
+    WalsonQueue.add({ id: 'sketch', want: function () { return skSt === was && was !== 'draw' && !!was; }, show: skOpen, calm: 600 });
   }
   $('skbtn').addEventListener('click', skOpen);
   $('sk-file').addEventListener('change', function () {
@@ -6409,21 +6422,23 @@
     var seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
     return !seen && giftWalked() && photoCan();
   }
-  var gwT = 0;
-  function giftWatch() {   // 방이 조용할 때(다른 카드·첫 소개·꾸미기 중이 아닐 때) 한 번 — 열 때, 꾸미기를 나올 때, 상자를 닫을 때, 그림이 왔을 때
-    var D = window.WalsonDogArt; if (!D || !D.walkGift || HE || SHOP || TOUR_ON || /[?&](first|meme|play|arttry|house|trial)=/.test(location.search)) return;
-    clearTimeout(gwT);
-    var tries = 0, calm = 0;
-    (function look() {
-      var st = D.walkGiftState(), mode = photoOp ? 'photo' : st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : xrOpen() && !xrGet() && !(MI && MI.boxes()) ? 'xmas' : photoAsk() ? 'photo' : '';
-      if (!mode) return;
-      var busy = document.hidden || !!(MI && MI.asking()) || veilUp() || full || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .quick-set:not([hidden]), .wg-rv, .wg-back, .mi-back, .tr-endbg, .toast, .wh-hand') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) · .mi-back = 이사 상자·집들이 할 일 창 — 다 보고 나서 · .toast·.wh-hand = 카드 단추를 가리는 알림·처음 한 번 손가락이 걷힌 뒤(12/23)
-      calm = busy ? 0 : calm + 1;
-      var box = window.WalsonGift && WalsonGift.pending() || MI && MI.boxes();
-      if (calm > (box && mode === 'photo' ? 13 : 1)) { giftOp = false; giftUrl = false; photoOp = false; giftCard(mode); return; }   // 안 연 선물 상자·이사 상자가 있으면 먼저 열게 20초쯤 더 기다림
-      if (++tries < 40) gwT = setTimeout(look, 1500);
-    })();
+  // ── 저절로 뜨는 창의 차례(12/25 가르시아 "알림 순서를 관리하는 뭔가를 하나 만들어서 순차적으로") — 차례표는 notice-queue.js ORDER 한 곳, 여기는 '지금 띄울 게 있나'만 적는다 ──
+  function quietBusy() {   // 다른 창·연출이 떠 있거나 방을 보고 있지 않음 — 새 창·연출을 만들면 여기에
+    return veilUp() || full || !playOnly() || !$('firstcard').hidden || cardUp() || !!window.__azitTourEv || !!DEV || !!PLAY || !!enterReveal || enterBusy || !!copter || !!(MI && MI.asking()) ||
+      !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .quick-set:not([hidden]), .walkask:not([hidden]), .toast, .wh-hand, .wn-band, .care-band, .care-bg, .pg-bg');
   }
+  function giftKinds() { var D = window.WalsonDogArt; return D && D.walkGift && !HE && !SHOP && !TOUR_ON && !/[?&](first|meme|play|arttry|house|trial)=/.test(location.search) ? D : null; }
+  function boxLeft() { return !!(window.WalsonGift && WalsonGift.pending() || MI && MI.boxes()); }   // 안 연 산책 선물 상자·이사 상자
+  WalsonQueue.busy = quietBusy;
+  WalsonQueue.add({ id: 'came', want: function () { var D = giftKinds(); return !!D && D.walkGiftState() === 'came' && !!D.motion(); }, show: function () { giftCard('came'); } });
+  WalsonQueue.add({ id: 'ask', want: function () {
+    var D = giftKinds(), st = D && D.walkGiftState(); if (!D) return false;
+    return !!(giftOp && D.load() && !D.pending().motion) || (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready';
+  }, show: function () { giftOp = false; giftUrl = false; giftCard('ask'); } });
+  WalsonQueue.add({ id: 'photo', want: function () { return !!giftKinds() && (photoOp || photoAsk()); }, calm: function () { return boxLeft() ? 20000 : 1500; }, show: function () { photoOp = false; giftCard('photo'); } });   // 안 연 상자가 있으면 먼저 열게 20초쯤 더 기다림
+  // 크리스마스 방은 맨 마지막 — 이사 상자를 다 놓았고, 앞 차례가 하나도 없고, 5초(안 연 선물 상자가 있으면 20초) 조용할 때
+  WalsonQueue.add({ id: 'xmas', want: function () { return !!giftKinds() && xrOpen() && !xrGet() && !(MI && MI.boxes()); }, calm: function () { return boxLeft() ? 20000 : 5000; }, show: function () { giftCard('xmas'); } });
+  function giftWatch() { WalsonQueue.wake(); }   // 열 때, 꾸미기를 나올 때, 상자를 닫을 때, 그림이 왔을 때
   function photoButton() {
     var box = $('dog-photo'); box.innerHTML = '';
     // 11/30 사진으로 그린 우리 개 — 그림 서버가 준비됐거나 이미 그려 둔 캐릭터가 있으면 이쪽(워킹패스 사진 도트 대신)
@@ -13946,7 +13961,7 @@
         var wrap = $('roomwrap'), ring = el2('div', 'tr-slot'), q = rp(WIN_BOX[0] + WIN_BOX[2] * .45, WIN_BOX[1] + WIN_BOX[3] * .4);
         ring.style.left = q.x + 'px'; ring.style.top = q.y + 'px'; ring.style.zIndex = 6; wrap.appendChild(ring);
         setTimeout(function () { ring.remove(); }, 9000);
-        if (window.WalsonInstall) setTimeout(function () { try { WalsonInstall.offer({ first: true }); } catch (e) { /* 권하기 실패는 그냥 */ } }, 1800);
+        if (window.WalsonInstall) WalsonQueue.once('install', function () { WalsonInstall.offer({ first: true }); }, 1800);
       });
     }
   })();
@@ -13994,6 +14009,6 @@
     dogs: function () { return [host, guest].concat(kids).map(function (d) { var q = P(d.i, d.j); return { kid: d.kid || null, box: d.box, rest: d.rest, ti: d.ti, i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
-<script src="tabbar.js?v=39" data-tab="azit"></script>
+<script src="tabbar.js?v=40" data-tab="azit"></script>
 </body>
 </html>

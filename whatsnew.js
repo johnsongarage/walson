@@ -100,6 +100,7 @@
     setTimeout(hide, SHOW_MS + 450);
   }
   // 시작 화면(강아지 로고 2초)이 걷힌 뒤에
-  function later() { setTimeout(show, document.querySelector('.splash, #splash') ? 2600 : 900); }
+  // [아지트]에선 창들과 겹치지 않게 차례대로(notice-queue.js, 12/25)
+  function later() { setTimeout(function () { if (window.WalsonQueue) WalsonQueue.once('news', show, 2500); else show(); }, document.querySelector('.splash, #splash') ? 2600 : 900); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later); else later();
 })();
