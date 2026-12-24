@@ -10,6 +10,7 @@
 // 강아지를 넣은 뒤 워킹패스를 만들러 가는 순간 바깥 브라우저로 넘어가며 방금 넣은 강아지가 안 보였다. 이제 찍자마자(#d= 그대로) 넘긴다.
 // (같은 날 밤부터 새 친구 QR은 링크가 아니라 카톡 코드 스캔으로는 안 열린다 — 카카오톡 대화방에서 "카드 주소" 링크를 열 때를 위해 그대로 둔다)
 (function () {
+  var here = location.href;   // 12/24 처음 열린 주소 — account.js가 ?invite=를 주소에서 걷어 낸 뒤에도 [다시 열기]가 초대를 들고 가게
   var ua = navigator.userAgent || '';
   var kakao = /KAKAOTALK/i.test(ua);
   var name = kakao ? '카톡' : /NAVER\(inapp/i.test(ua) ? '네이버 앱' : /Instagram/i.test(ua) ? '인스타그램' :
@@ -42,7 +43,7 @@
     try { sessionStorage.setItem('walson_inapp_tried', '1'); } catch (e) { /* 무시 */ }
     escaped = true;
     window.WALSON_TRACK_SKIP = true;
-    openExternal(location.href);
+    openExternal(here);
     // 카톡 창은 그대로 남으니, 무슨 일이 있었는지 알려 준다
     var show = function () {
       var d = document.createElement('div');
@@ -56,7 +57,7 @@
         '<button type="button" id="inapp-stay" style="margin-top:8px;width:100%;padding:12px;border:1px solid var(--panel-border,#e6d6c1);border-radius:999px;background:#fff;color:#4a3f35;font:800 14px inherit;">카톡에서 그냥 보기</button>' +
         '</div>';
       document.body.appendChild(d);
-      document.getElementById('inapp-retry').addEventListener('click', function () { openExternal(location.href); });
+      document.getElementById('inapp-retry').addEventListener('click', function () { openExternal(here); });
       document.getElementById('inapp-stay').addEventListener('click', function () {
         d.parentNode.removeChild(d);
         window.WALSON_TRACK_SKIP = false;
