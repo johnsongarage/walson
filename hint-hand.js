@@ -53,6 +53,7 @@
     pendTimer = setTimeout(function () {
       pendKey = '';
       if (!target.isConnected) return;
+      if (window.WalsonQueue && WalsonQueue.covered && WalsonQueue.covered()) return;   // [아지트] 창이 떠 있으면 그 위로 안 띄우고 다음 기회에(12/25)
       var rc = target.getBoundingClientRect();
       if (rc.width < 4 || rc.height < 4) return;   // 안 보이는 칸이면 다음 기회에
       var at = o.at || [0.5, 0.5], x = rc.left + window.scrollX + rc.width * at[0], y = rc.top + window.scrollY + rc.height * at[1];
